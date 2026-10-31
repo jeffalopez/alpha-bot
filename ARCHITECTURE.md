@@ -25,6 +25,7 @@ same strategy code runs unchanged in backtest, paper, and live modes.
 | `core/types.py` | ✅ | Shared types: `Timeframe` (1Min–1Week), `Account`, `Position`, `OrderRequest`, `TargetWeights` |
 | `data/base.py` | ✅ | `DataSource` protocol: `get_bars(symbols, timeframe, start, end)` |
 | `data/alpaca.py` | ✅ | `AlpacaDataSource`: SIP bars (free once >15 min old), fully adjusted for splits and dividends, pickle cache in `data/cache/` (gitignored) |
+| `data/edgar.py` | ✅ | **Point-in-time** SEC EDGAR data (free). Ticker↔CIK map; XBRL `companyfacts` → tidy facts keyed by `filed` date; `fundamentals_as_of(tickers, date)` (latest values filed ≤ date − `lag_days`, default 1; TTM = FY + YTD − prior YTD, YoY, gross profitability, debt/assets); `fundamentals_panel(tickers, dates)` (date × ticker, one snapshot per filing). Form 4 open-market P/S trades from SEC's quarterly Insider Transactions Data Sets (2015+): roles, CEO/CFO, 10b5-1 flag, "routine" flag; `insider_purchases()`, `insider_buy_signal()` (distinct buyers in 90d, cluster ≥2 in 30d). Cache in `data/cache/edgar/` |
 | `strategies/base.py` | ✅ | `Strategy` ABC (`timeframe`, `symbols`, `target_weights()`) and an `@register` name registry |
 | `strategies/builtin.py` | ✅ | `buy_and_hold` (benchmark) and `trend_sma` (S2 starter: hold while above the N-day average, else cash) |
 | `strategies/` (S1 quality, etc.) | 🔲 | See the ISSUES.md roadmap |
@@ -35,7 +36,7 @@ same strategy code runs unchanged in backtest, paper, and live modes.
 | `backtest/__main__.py` | ✅ | CLI: `python -m alpha_bot.backtest --strategy X --symbols A,B --start YYYY-MM-DD`; always prints a comparison with SPY buy-and-hold |
 | `reports/metrics.py` | ✅ | Total return, CAGR, volatility, Sharpe, max drawdown, alpha and beta vs benchmark, side-by-side report |
 | `config.py` | ✅ | Settings from env/`.env`. Paper by default; live requires `TRADING_MODE=live` **and** `LIVE_TRADING_APPROVED=yes` |
-| `tests/` | ✅ | `test_foundation.py` (config, risk, registry) and `test_backtest.py` (costs, no look-ahead, next-open fills, trend, metrics). All offline |
+| `tests/` | ✅ | `test_foundation.py` (config, risk, registry), `test_backtest.py` (costs, no look-ahead, next-open fills, trend, metrics), `test_edgar.py` (fixtures in `tests/fixtures/`: no-look-ahead proof, restatements, tag variants, TTM, insider parsing/signal). Offline by default; `pytest -m network` runs the opt-in SEC smoke test |
 
 Paths below are relative to `src/alpha_bot/` unless they start with `tests/`.
 
@@ -59,11 +60,13 @@ Paths below are relative to `src/alpha_bot/` unless they start with `tests/`.
 
 ## Tech stack
 
-Python ≥3.11, `alpaca-py`, `pandas`, `python-dotenv`. Dev tools: `pytest`, `ruff`. Packaged with hatchling in a src layout.
+Python ≥3.11, `alpaca-py`, `pandas`, `python-dotenv`, `requests` (SEC EDGAR). Dev tools: `pytest`, `ruff`. Packaged with hatchling in a src layout.
 **Multi-strategy by design:** every trading style (intraday, swing, long-term) is a `Strategy` with its own `Timeframe`,
 run by the same engine. A future allocator can split capital across vetted strategies.
 
 ## Change log (structural changes only, newest first)
+
+- 2026-10-31: Added `data/edgar.py` (point-in-time SEC fundamentals + Form 4 insider trades) with fixtures and a `network` pytest marker (deselected by default). `requests` is now a direct dependency.
 
 - 2026-10-31: Research-integrity rules added (CLAUDE.md §6). The campaign branches are built off this commit.
 - 2026-10-31: Backtester, Alpaca data adapter, metrics/report, built-in strategies, CLI. The daily loss limit now pauses instead of liquidating.

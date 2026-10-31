@@ -1,0 +1,11 @@
+ACCESSION_NUMBER	RPTOWNERCIK	RPTOWNERNAME	RPTOWNER_RELATIONSHIP	RPTOWNER_TITLE	RPTOWNER_TXT	RPTOWNER_STREET1	RPTOWNER_STREET2	RPTOWNER_CITY	RPTOWNER_STATE	RPTOWNER_ZIPCODE	RPTOWNER_STATE_DESC	FILE_NUMBER
+A1	0000000901	Boss Alice	Director,Officer	Chief Executive Officer								
+A2	0000000902	Board Bob	Director									
+A3	0000000902	Board Bob	Director									
+A4	0000000903	Money Carol	Officer	EVP & CFO								
+A5	0000000904	Planner Dan	Director									
+A6	0000000905	Big Fund LP	TenPercentOwner									
+A6	0000000906	Fund Partner Eve	Director									
+A7	0000000907	New Guy	Officer	VP								
+A8	0000000901	Boss Alice	Director,Officer	Chief Executive Officer								
+B1	0000000990	Beta Chair	Director									

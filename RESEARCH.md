@@ -14,6 +14,7 @@
 - [Strategy evidence: what actually beats the market](#strategy-evidence-what-actually-beats-the-market)
 - [Reference: "Investing 101" deck (Roni's long-term approach)](#reference-investing-101-deck-ronis-long-term-approach)
 - [SEC EDGAR free fundamentals and insider data](#sec-edgar-free-fundamentals-and-insider-data)
+- [Survivorship: does Alpaca have delisted stocks?](#survivorship-does-alpaca-have-delisted-stocks)
 - [Alpaca paper trading: keys and simulation limits](#alpaca-paper-trading-keys-and-simulation-limits)
 - [Broker choice: Alpaca vs IBKR vs Tradier](#broker-choice-alpaca-vs-ibkr-vs-tradier)
 - [Alpaca market data plans (free IEX vs paid SIP)](#alpaca-market-data-plans-free-iex-vs-paid-sip)
@@ -119,12 +120,70 @@ a bull market. The bot will measure this approach against SPY.
   can get your IP blocked.
 - We still have to handle ticker → CIK mapping, amended filings, and point-in-time
   correctness (use the *filing date*, not the period end, to avoid look-ahead).
-- Form 4 (insider) endpoint details weren't found. Next step: check sec.gov's
-  "Accessing EDGAR Data" page, or the `edgartools` library.
+- **Update 2026-10-31 (hands-on, built `data/edgar.py`):**
+  - companyfacts keeps each fact once **per filing** that reported it (`accn`, `form`,
+    `filed`), so comparatives and restatements show up again under later filing dates.
+    That makes it point-in-time usable: take the latest `filed <= date` per period.
+    `filed` is a date with no time of day, and filings often land after the close, so
+    we lag by 1 day by default.
+  - 10-Q income lines come as 3-month and YTD figures, but cash-flow lines are **YTD
+    only**. TTM = last FY + current YTD − prior-year YTD handles both.
+  - Tag drift is real: AAPL moved `SalesRevenueNet` → `RevenueFromContractWith...`
+    around 2018. JPM's 10-Qs use `RevenuesNetOfInterestExpense` after 2014 while its
+    10-Ks use `Revenues`. Banks have no `GrossProfit` or `CostOfRevenue`.
+  - **The ticker map is not point-in-time.** `company_tickers.json` lists only current
+    registrants. In 2026 **XOM moved to a new holding company (CIK 2115436, "ExxonMobil
+    Holdings Corp", first filing 2026-08-03)**, so the ticker map no longer finds old
+    Exxon (CIK 34088). We handle it with `PREDECESSOR_CIKS`. Delisted companies are
+    missing entirely, so pass their CIKs explicitly.
+  - **Insider data: use the bulk "Insider Transactions Data Sets"**
+    (sec.gov/data-research/sec-markets-data/insider-transactions-data-sets). That's one
+    zip per quarter, 2006q1 → latest (2026q3 as of today), about 13 MB each, holding
+    SUBMISSION, REPORTINGOWNER, NONDERIV_TRANS, FOOTNOTES, etc. as TSVs. That's about
+    47 downloads for 2015+, versus millions of per-filing XML fetches. Zip URLs moved
+    from `/files/structureddata/...` to `/files/datastandardsinnovation/...` in 2026q2,
+    so scrape the links from the listing page. Dates look like `31-JAN-2024`.
+  - The data has no acceptance time of day, only `FILING_DATE`. **The latest quarter
+    lags**: the bulk set is published after quarter end. Live trading would need daily
+    EDGAR index or Form 4 XML for the current quarter (not built).
+  - **10b5-1:** `SUBMISSION.AFF10B5ONE` (filing-level checkbox) exists only from
+    about April 2023 (the SEC rule amendments). Earlier years need footnote text. We
+    link footnotes to transactions via the `*_FN` columns and skip "not pursuant to"
+    phrasing. Flag rates: about 58% of sales and 9% of purchases in 2024q1, versus 44%
+    and 3% in 2015q1, when only footnotes were available. Pre-2023 plan coverage is
+    therefore incomplete.
+- **Implication:** fundamentals and insider signals are free and point-in-time. The
+  insider signal also needs a "routine trader" filter (Cohen-Malloy-Pomorski), which we
+  compute from the same data.
 
 Sources: [arkolith EDGAR API guide](https://arkolith.com/blog/sec-edgar-api-guide) ·
 [edgartools docs](https://edgartools.readthedocs.io/en/latest/configuration/) ·
-[Kestra companyfacts plugin](https://kestra.io/plugins/plugin-edgar/sec-edgar-xbrl/io.kestra.plugin.edgar.xbrl.companyfacts)
+[Kestra companyfacts plugin](https://kestra.io/plugins/plugin-edgar/sec-edgar-xbrl/io.kestra.plugin.edgar.xbrl.companyfacts) ·
+[SEC Insider Transactions Data Sets](https://www.sec.gov/data-research/sec-markets-data/insider-transactions-data-sets) ·
+[Data set readme (PDF)](https://www.sec.gov/files/insider_transactions_readme.pdf)
+
+## Survivorship: does Alpaca have delisted stocks?
+
+**Researched:** 2026-10-31 (hands-on API test, paper keys) · **Re-verify by:** 2027-04-30
+
+- `TradingClient.get_all_assets(status=inactive, us_equity)` returns about 19,160
+  inactive assets, but about 16,300 of them are OTC/CUSIP-style junk (CVRs, escrows).
+  It is **incomplete for well-known delistings**. XLNX, CELG, RHT, TIF, WORK and KSU
+  are in it. **TWTR, FRC, SIVB, ATVI, BBBY, YHOO, LNKD, CTXS and ANTM are not**, and
+  FB isn't either. SBNY shows as *active* (now OTC). So the asset list can't be the
+  historical universe.
+- **Historical bars DO exist for delisted symbols.** SIP daily bars with
+  `Adjustment.ALL` came back for TWTR (to 2022-10-27), FRC (to 2023-04-28), SIVB (to
+  2023-03-09, last close $106, so the wipe-out after the halt isn't in the bars), ATVI,
+  XLNX, CELG (to 2019-11-20), BBBY (to 2023-05-02, $0.08), YHOO and LNKD. Renames show
+  up under both symbols: FB to 2022-06-08, and META back to 2016.
+- **Gotcha:** alpaca-py 0.44's `get_all_assets` crashes with a pydantic error on the
+  new `TXSE` (Texas Stock Exchange) exchange value. Use `TradingClient(..., raw_data=True)`.
+- **Implication:** prices for delisted names are available, so a survivorship-free
+  backtest is possible. The *list* of what existed on each date has to come from
+  elsewhere, e.g. EDGAR (insider SUBMISSION `ISSUERTRADINGSYMBOL` by filing date, or
+  10-K filers by year). Delisting returns aren't in the bars (e.g. SIVB): model the
+  last price plus a delisting haircut.
 
 ## Alpaca paper trading: keys and simulation limits
 
