@@ -10,11 +10,122 @@
 
 ## Index
 
+- [Strategy evidence: what actually beats the market](#strategy-evidence-what-actually-beats-the-market)
+- [Reference: "Investing 101" deck (Roni's long-term approach)](#reference-investing-101-deck-ronis-long-term-approach)
+- [SEC EDGAR free fundamentals and insider data](#sec-edgar-free-fundamentals-and-insider-data)
+- [Alpaca paper trading: keys and simulation limits](#alpaca-paper-trading-keys-and-simulation-limits)
 - [Broker choice: Alpaca vs IBKR vs Tradier](#broker-choice-alpaca-vs-ibkr-vs-tradier)
 - [Alpaca market data plans (free IEX vs paid SIP)](#alpaca-market-data-plans-free-iex-vs-paid-sip)
 - [Pattern Day Trader (PDT) rule status](#pattern-day-trader-pdt-rule-status)
 
 ---
+
+## Strategy evidence: what actually beats the market
+
+**Researched:** 2026-10-31 · (academic findings don't go stale quickly; re-check yearly)
+
+- **Profitability/quality: strong evidence.** Novy-Marx (2012): gross profits ÷ assets
+  predicts returns about as well as value does (US, 1962–2010) and holds in 19
+  international markets. DFA measured the premium at about 4.4% a year in the US
+  (1982–2014). Low debt is part of most "quality" definitions, but a 2025 Novy-Marx and
+  Medhat study suggests it mostly overlaps with profitability, so profitability is the
+  core signal.
+- **Insider buying: moderate evidence.** Open-market purchases by insiders predict returns
+  (Lakonishok & Lee 2001; Jeng, Metrick & Zeckhauser 2003; Cohen, Malloy & Pomorski
+  2012). The signal is strongest for **small caps**, **clustered** buys (several insiders
+  within days of each other), **CEO** buys, and **"opportunistic"** buys that break an
+  insider's usual pattern. It's weak for mega-caps. Insider *selling* tells you little,
+  since insiders sell for many reasons. Some recent studies find the effect is weaker than
+  early papers claimed.
+- **Trend following and momentum: strong evidence, though not from this search.** Brock,
+  Lakonishok & LeBaron (1992) found moving-average rules worked historically, with
+  data-snooping caveats. Moskowitz, Ooi & Pedersen (2012) document "time-series
+  momentum" with 12-month lookbacks. These are from memory; verify against the
+  originals before relying on exact numbers.
+- **Support and resistance lines: weak evidence.** Mostly practitioner blogs. Grimes
+  (2012) reportedly found no reliable effect. Use them only as a backtested filter, never
+  as a core signal.
+- **Implication:** build long-term strategies on profitability plus insider-buy signals,
+  and use trend (e.g. price above its 200-day average) as the timing filter rather than
+  hand-drawn support/resistance. Treat every claim as a hypothesis our own backtester
+  must confirm after costs.
+
+Sources: [Swedroe/ETF.com on quality](https://www.etf.com/sections/index-investor-corner/swedroe-getting-cause-quality) ·
+[NBIM discussion note](https://www.nbim.no/contentassets/0660d8c611f94980ab0d33930cb2534e/nbim_discussionnotes_3-15.pdf) ·
+[Alpha Architect: value & quality](https://alphaarchitect.com/value-and-quality-stocks/) ·
+[Profitability factor, international](https://hedgefundalpha.com/strategies/the-profitability-factor-international-evidence/) ·
+[WisdomTree quality & growth](https://www.wisdomtree.com/us/insights/blog/from-see-s-candies-to-a-systematic-strategy-the-case-for-quality-and-growth/pdf) ·
+[IBKR: insider buying research](https://www.interactivebrokers.com/campus/traders-insight/securities/stocks/what-corporate-insider-buying-can-tell-investors-evidence-from-academic-research/) ·
+[Ozkan, EFMA 2013](https://www.efmaefm.org/0efmameetings/EFMA%20ANNUAL%20MEETINGS/2013-Reading/papers/EFMA2013_0294_fullpaper.pdf) ·
+[S&P Capital IQ insider study](https://press.spglobal.com/2013-10-28-S-P-Capital-IQ-Research-Finds-Hidden-Profits-in-Insider-Filings) ·
+[Harvard CorpGov: opportunism](https://corpgov.law.harvard.edu/2015/09/22/opportunism-as-a-managerial-trait) ·
+[S/R levels paper (arXiv 2101.07410)](https://ideas.repec.org/p/arx/papers/2101.07410.html)
+
+## Reference: "Investing 101" deck (Roni's long-term approach)
+
+**Source:** `~/Downloads/Investing 101.pptx`, by a friend of Jeff's (a software engineer
+who runs a finance YouTube channel and says he's been profitable for 6 years). Read on
+2026-10-31.
+
+The method has six steps. Each is listed with how the bot could automate it:
+
+1. **Read the 10-K:** business, risk factors, forward-looking statements, executive
+   team. *Bot:* pull filings from SEC EDGAR; later, have an LLM summarize them and flag
+   risks (optional, paid API).
+2. **Earnings calls:** are risks materializing, are promises being kept, did the company
+   beat expectations? *Bot:* earnings surprise data, plus an optional LLM read of
+   transcripts.
+3. **Balance sheet:** cash, short- and long-term investments, short- and long-term debt,
+   and "more debt than assets?" *Bot:* EDGAR XBRL facts, e.g. a debt-to-assets screen.
+4. **Income statement:** revenue, cost of revenue, R&D, net income. *Bot:* XBRL facts,
+   e.g. gross profitability and growth. This lines up with the strongest academic factor.
+5. **Insider buying** (openinsider.com): *Bot:* SEC Form 4 open-market purchases. Has
+   moderate evidence, best for smaller companies.
+6. **Timing with charts** (supply/demand, support/resistance on TradingView): *Bot:* trend
+   filter. The evidence for S/R is weak, so backtest it before trusting it.
+7. **Risk rules:** never go all-in at first (scale in), and don't get emotionally
+   attached (rules-based exits). *Bot:* already enforced by the RiskManager's position
+   caps.
+
+**Caveat:** "profitable for 6 years" isn't the same as beating SPY. 2020–2025 was mostly
+a bull market. The bot will measure this approach against SPY.
+
+## SEC EDGAR free fundamentals and insider data
+
+**Researched:** 2026-10-31 · **Re-verify by:** 2027-04-30
+
+- `https://data.sec.gov/api/xbrl/companyfacts/CIK##########.json` returns every XBRL
+  fact a company has reported (balance sheet, income statement). The CIK must be
+  zero-padded to 10 digits. A submissions endpoint lists filings.
+- Free, with no API key. A **User-Agent header with contact info is required**, and
+  missing it returns 403. The rate limit is **10 requests per second**, and going over it
+  can get your IP blocked.
+- We still have to handle ticker → CIK mapping, amended filings, and point-in-time
+  correctness (use the *filing date*, not the period end, to avoid look-ahead).
+- Form 4 (insider) endpoint details weren't found. Next step: check sec.gov's
+  "Accessing EDGAR Data" page, or the `edgartools` library.
+
+Sources: [arkolith EDGAR API guide](https://arkolith.com/blog/sec-edgar-api-guide) ·
+[edgartools docs](https://edgartools.readthedocs.io/en/latest/configuration/) ·
+[Kestra companyfacts plugin](https://kestra.io/plugins/plugin-edgar/sec-edgar-xbrl/io.kestra.plugin.edgar.xbrl.companyfacts)
+
+## Alpaca paper trading: keys and simulation limits
+
+**Researched:** 2026-10-31 · **Re-verify by:** 2027-01-31
+
+- Paper and live accounts have **separate API keys**, and every new paper account needs
+  its own keys. The paper endpoint is `https://paper-api.alpaca.markets`;
+  `alpaca-py`'s `paper=True` sets it for you.
+- **How fills differ from reality:** orders fill only when marketable. About 10% of fills
+  are randomly partial. Paper does **not** model market impact, latency slippage, queue
+  position, price improvement, regulatory fees, or **dividends**. Paper-only accounts
+  get IEX data only. *Implication:* our own backtester must add slippage and fees, and
+  we compare paper results against SPY *price* return, or we add dividends back
+  ourselves.
+- To reset, create a new paper account from the account-number menu, or delete one under
+  Account Settings.
+
+Sources: [Alpaca paper trading docs](https://docs.alpaca.markets/us/docs/paper-trading)
 
 ## Broker choice: Alpaca vs IBKR vs Tradier
 

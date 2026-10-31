@@ -17,6 +17,9 @@
 - 2026-10-31: **Alpaca** as the broker (see RESEARCH.md → Broker choice). Jeff asked for
   online research to confirm. Alpaca is the best fit for paper-first Python; IBKR is the
   upgrade path for wider markets.
+- 2026-10-31: **Claude chooses the strategies.** Jeff is new to investing and defers to
+  Claude, but wants the most capable, best-informed bot possible. Roni's "Investing 101"
+  deck is the reference for the long-term strategy (summarized in RESEARCH.md).
 - 2026-10-31: **All trading styles.** The bot is a multi-strategy platform covering
   intraday, swing, and long-term, all on one engine. Each strategy still gets vetted on
   its own (backtest → paper → live).
@@ -28,10 +31,10 @@
 - [ ] **Optional machine-wide clone hook:** a global git template that enables hooks on any
       plain `git clone` of a jeffalopez repo, even outside Claude Code. Needs Jeff to run
       it, since it changes global git config.
-- [ ] **Alpaca paper account and API keys.** Sign up at https://app.alpaca.markets,
-      generate *paper* keys, and put them in `.env` (never commit them).
-- [ ] **Which strategy to build first.** Recommended: a daily-bar strategy (trend or
-      momentum). Free data is good for daily bars; intraday needs the $99/month data plan.
+- [ ] **Alpaca paper API keys into `.env`.** The paper account exists (PA33TQDMN, $100k).
+      Generate the keys, put them in `.env`, then run `scripts/check_connection.py`.
+- [ ] **Optional, later: LLM analysis of 10-K filings and earnings calls** (Claude API,
+      a paid usage cost). Needed for steps 1–2 of Roni's method. Decide before strategy S1 v2.
 - [ ] **Market data budget (not urgent).** Alpaca's free data is enough for daily-bar
       strategies. Intraday strategies will need the $99/month plan or another vendor
       (see RESEARCH.md). Decide when we get to intraday.
@@ -40,6 +43,19 @@
 ## 🔨 In Progress
 
 - (nothing yet)
+
+## 🗺️ Strategy roadmap (each one goes backtest → paper → live, with Jeff's sign-off at each stage)
+
+- **S1 "Quality Compounder" (long-term, monthly rebalance).** Based on Roni's deck plus
+  the evidence. Universe: liquid US stocks. Rank by gross profitability, revenue and
+  income growth, and low debt-to-assets. Boost the score on clustered insider buying.
+  Buy only names trading above their 200-day average. Scale into positions and cap each
+  one with the RiskManager.
+- **S2 "Trend Rider" (swing, daily bars).** Time-series momentum and moving-average trend
+  following across stocks and ETFs. Fully free data.
+- **S3 "Intraday" (day trading).** Comes last. It needs paid SIP data ($99/month) and has
+  the weakest odds for retail traders. Only built after S1 and S2 work.
+- **Allocator (later).** Splits capital across whichever strategies prove themselves.
 
 ## 📋 Backlog
 
@@ -55,6 +71,8 @@
 
 ## ✅ Done
 
+- 2026-10-31: Researched strategy evidence, Roni's deck, SEC EDGAR, and Alpaca paper limits (RESEARCH.md).
+  Added `scripts/check_connection.py`.
 - 2026-10-31: Python skeleton: config (paper default, live double-gated), core types, Strategy/DataSource/Broker
   interfaces, RiskManager, 8 passing tests, ruff clean.
 - 2026-10-31: RESEARCH.md created and seeded with broker, market data, and PDT research.

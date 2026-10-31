@@ -44,6 +44,7 @@ Paths below are relative to `src/alpha_bot/` unless they start with `tests/`.
 | `.githooks/pre-push` | ✅ | Runs the doc gate before every push |
 | `scripts/check_docs.py` | ✅ | Doc gate: checks ISSUES/ARCHITECTURE updates and the CLAUDE.md size cap (RESEARCH.md counts as a doc) |
 | `scripts/setup.sh` | ✅ | Points `core.hooksPath` at `.githooks` (run once per clone) |
+| `scripts/check_connection.py` | ✅ | Verifies the Alpaca **paper** keys in `.env` (read-only, refuses live mode) |
 | `.claude/settings.json` | ✅ | Claude Code `SessionStart` hook: runs `setup.sh` if hooks aren't enabled |
 
 ## Key design rules
@@ -62,6 +63,7 @@ run by the same engine. A future allocator can split capital across vetted strat
 
 ## Change log (structural changes only, newest first)
 
+- 2026-10-31: Added `scripts/check_connection.py` (paper key check).
 - 2026-10-31: Python package skeleton: config, core types, Strategy/DataSource/Broker interfaces, RiskManager, tests. Added RESEARCH.md.
 - 2026-10-31: Added a Claude Code SessionStart hook so fresh clones enable git hooks automatically.
 - 2026-10-31: Repo scaffolded: docs, doc-gate hook, setup script. No trading code yet.
