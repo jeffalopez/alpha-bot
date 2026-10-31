@@ -141,7 +141,7 @@ Beating SPY's CAGR from there requires leverage, which our risk policy currently
 | **ML cross-sectional** (Gu-Kelly-Xiu 2020) | Real, but profits concentrate in illiquid names | LightGBM on 20–40 free features, monthly, rank target, long top decile. Purged walk-forward. Later phase |
 | **Lazy Prices** (10-K text changes, Cohen-Malloy-Nguyen 2020) | Strong historically, up to 188 bps/month long-short | Cheap: TF-IDF cosine similarity of Item 1A/7 year over year from EDGAR, **no LLM needed**. Underweight the bottom quintile. Selection add-on for S1 |
 | LLM news sentiment | Real but decaying and crowded; needs a paid news feed | ❌ for now |
-| **Intraday** | Retail day traders lose (Taiwan: losses in all 15 years; Brazil: 1.1% earned more than minimum wage). Opening-range breakout nets to about 0 after costs | Low priority. Test only the Gao et al. 2018 last-half-hour SPY momentum on 1-minute bars with 2+ bps per side. A cost drag of 2–5% a year eats most of the edge |
+| **Intraday** | Retail day traders lose (Taiwan: losses in all 15 years; Brazil: 1.1% earned more than minimum wage). Opening-range breakout nets to about 0 after costs | Low priority. Test only the Gao et al. 2018 last-half-hour SPY momentum on 1-minute bars with 2+ bps per side. A cost drag of 2–5% a year eats most of the edge. **Tested 2026-10-31 (Gao + noise-area, 6 trials): all fail after costs. See [Our backtest results → Intraday](#intraday-s3--pre-registered-trials-2026-10-31)** |
 
 **Validation methodology (adopted for the harness):**
 - Pre-register specs and count every trial.
@@ -275,6 +275,105 @@ adjustment repairs (Sharpe 0.66). Row 2 was the fixed data (0.68). Row 3 was the
 in a strong bull decade. Its whipsaws (selling, then rebuying higher) cost more than the
 crashes it dodged. It's a risk reducer, not a market beater, on its own. Next we'll test
 it as a *timing filter on top of* stock selection (S1), not as a standalone strategy.
+
+### Intraday (S3) — pre-registered trials, 2026-10-31
+
+**Setup:** Alpaca SIP 1-minute bars (`adjustment=all`), regular session from the exchange
+calendar (390 bars, or 210 on the 13 half-days), DEV window 2016-02-03 → 2022-12-30 (after
+a 21-session warm-up), 1,741 sessions. `backtest/intraday.py`: a decision at clock time T
+uses only bars that closed by T and **fills at the open of the bar starting at T**. MOC exits
+fill at the 15:59 bar's close (12:59 on half-days). Costs: 2 bps per side, plus 1 bp extra on
+MOC fills (so 5 bps per round trip), no leverage (|exposure| ≤ 1), flat every night,
+fractional shares. SPY buy-and-hold over the same window: **12.5% CAGR, Sharpe 0.71,
+max DD −33.8%**. The specs were fixed before any run (`strategies/intraday.py`,
+`scripts/intraday_trials.py`), and nothing was tuned afterwards.
+
+- **I1** `intraday_momentum_gao` (Gao-Han-Li-Zhou 2018): r1 = prior close → 10:00; at
+  15:30 (12:30 on half-days) go sign(r1), exit MOC. **I1b** = long-only (r1 > 0 days).
+- **I2** `intraday_momentum_gao_filtered`: as I1, but only when |r1| > the median |r1| of
+  the prior 20 sessions. **I2b** = long-only.
+- **I3** `noise_area_momentum` (Zarattini-Aziz-Barbon 2024): σ(m) = mean |close/open − 1|
+  at minute m over the prior 14 sessions; UB/LB = max/min(open, prev close)·(1 ± σ). Checks
+  every 30 min from 10:00: long if price > max(UB, VWAP), short if price < min(LB, VWAP);
+  exit when price crosses back over VWAP at a check, else MOC. Exposure fixed at 1.0 (the
+  paper uses up to 4×). **I3b** = long-only.
+
+| Trial | CAGR | Sharpe | Vol | Max DD | % days | Avg trade net (gross) | Corr SPY | PSR | DSR | Sharpe @4 bps | Sharpe @6 bps |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| I1 Gao L/S | −13.5% | −2.60 | 5.5% | −63.3% | 99.7% | −5.7 bp (−0.7) | 0.02 | 0.00 | 0.00 | −4.41 | −6.23 |
+| I1b Gao long-only | −8.5% | −2.50 | 3.5% | −46.1% | 54.8% | −6.4 bp (−1.4) | 0.25 | 0.00 | 0.00 | −3.99 | −5.40 |
+| I2 Gao filtered L/S | −8.0% | −1.81 | 4.5% | −43.6% | 49.9% | −6.5 bp (−1.5) | 0.03 | 0.00 | 0.00 | −2.88 | −3.92 |
+| I2b Gao filtered long-only | −4.5% | −1.59 | 2.9% | −28.2% | 29.4% | −6.2 bp (−1.2) | 0.18 | 0.00 | 0.00 | −2.56 | −3.46 |
+| I3 Noise area L/S | −0.6% | −0.05 | 7.4% | −21.0% | 59.6% | −0.2 bp (+4.3) | −0.04 | 0.45 | 0.00 | −1.07 | −2.06 |
+| **I3b Noise area long-only** (best) | **+0.8%** | **0.20** | 4.4% | −11.4% | 32.7% | +0.9 bp (+5.4) | 0.31 | 0.70 | 0.00 | −0.69 | −1.54 |
+| I3b on **QQQ** (robustness) | +3.1% | 0.57 | 5.8% | −7.9% | 32.2% | +3.5 bp (+8.0) | 0.31 | 0.94 | 0.00 | — | — |
+
+Cost-stress CAGRs (4 / 6 bps per side): I1 −21.8% / −29.3%, I1b −13.4% / −18.1%,
+I2 −12.5% / −16.8%, I2b −7.3% / −10.0%, I3 −7.9% / −14.7%, I3b −3.1% / −6.8%.
+
+Per-year returns (%, 2016 → 2022). SPY: +19.5, +21.7, −4.9, +31.1, +18.3, +28.7, −18.2.
+
+| Trial | 2016 | 2017 | 2018 | 2019 | 2020 | 2021 | 2022 |
+|---|---|---|---|---|---|---|---|
+| I1 | −13.1 | −14.2 | −13.0 | −12.0 | −5.5 | −19.0 | −16.2 |
+| I1b | −5.7 | −9.0 | −11.2 | −6.5 | −1.2 | −15.1 | −9.4 |
+| I2 | −7.2 | −6.7 | −10.1 | −4.9 | −2.9 | −11.4 | −11.6 |
+| I2b | −3.5 | −4.5 | −7.7 | −2.6 | +0.1 | −9.5 | −3.4 |
+| I3 | −11.6 | −10.5 | +12.8 | −7.1 | +1.3 | +3.9 | +9.8 |
+| I3b | −2.6 | −4.7 | −0.2 | −2.6 | +0.3 | +7.1 | +8.9 |
+| I3b QQQ | −2.4 | +0.2 | +0.3 | +3.7 | +4.5 | +2.9 | +13.2 |
+
+**Trial count and DSR:** 19 registry rows from this campaign (6 DEV + 12 stress + 1
+robustness), plus 3 earlier rows in this branch and 9 on main, give **N = 31**. The
+variance of per-period Sharpe across the registry is 0.0163; it's inflated by the very
+negative Gao rows, which makes the deflation harsh. DSR rounds to 0.00 for every row. The
+verdict doesn't depend on that choice, though: no SPY trial even reaches **PSR ≥ 0.95**
+against a zero Sharpe.
+
+**Sanity checks (no Sharpe > 1.5 to investigate):**
+- Gao's gross edge is ≈ 0. The correlation of r1 with the last-half-hour return is 0.05
+  over DEV, and it's positive only in 2020 (+0.16) and negative in 2017, 2018, 2021 and
+  2022. That's consistent with the documented post-2013 decay of the effect.
+- The 15:59 close, our MOC proxy, differs from Alpaca's official daily close by 1.8 bp on
+  average (absolute), with no bias (mean −0.01 bp).
+- Look-ahead tests use perturbation, and mutation-testing them confirms they catch one-bar
+  leaks in price, VWAP, and the bands.
+
+**Honest takeaway:**
+- **No intraday strategy passes.** None clears DSR > 0.95, none survives 4 bps per side,
+  and none beats SPY risk-adjusted (best: I3b Sharpe 0.20 vs SPY's 0.71, with a 0.8% CAGR).
+- Gao last-half-hour momentum loses money in every year: about 5 bps of round-trip cost
+  against a gross edge of about 0.
+- The noise-area breakout has a real but small gross edge: +4 to +5 bp per trade on SPY and
+  +8 bp on QQQ. Our ≥ 5 bp round-trip cost eats it, and so does the lack of the paper's 4×
+  leverage, which only multiplies the edge, not the cost ratio.
+- The edge is concentrated in 2018 and 2020–2022, the high-volatility years.
+- QQQ looks better (Sharpe 0.57, PSR 0.94), but it was a single robustness look chosen
+  *after* SPY. It's still below SPY B&H risk-adjusted, and it doesn't qualify as a
+  candidate. Testing it as one would be a new trial.
+- **Decision: S3 stays research-only.** No paper deployment, and no reason to buy the
+  $99/month SIP plan.
+- Any future deployment would be **long-only** (the "b" variants) unless Jeff changes the
+  no-shorts policy.
+- Revisit only with a new pre-registered hypothesis, for example noise-area on a
+  higher-volatility instrument, or with cheaper execution evidence.
+
+**Limitations:**
+- **IEX vs SIP:** the backtest uses consolidated SIP bars, but the free live feed is
+  IEX-only (about 2.5% of volume). Signals such as VWAP, 10:00 prices, and bands would differ
+  live unless we pay for SIP. That's moot while nothing passes.
+- **MOC realism:** we fill at the 15:59 bar close plus 1 bp, not at the actual closing-auction
+  price. A real MOC order must be in by about 15:50 (NYSE cutoff) and gets the auction price.
+  The average gap is about 1.8 bp, so it's noise, not bias.
+- **Fills:** entries and intraday exits take the next bar's open with fixed bps. There's no
+  queue, market-impact, or latency model. That's fine for SPY/QQQ at $100k but optimistic
+  for larger size.
+- **Shorts:** there's no borrow cost or locate on short legs, which flatters I1, I2 and I3.
+- **Exit rule:** I3's exit follows the pre-registration (VWAP cross). The paper's trailing
+  stop is max(UB, VWAP), and that variant wasn't tested.
+- **Trial budget:** about 6.9 years of daily observations. The deflation is harsh by design.
+- **Cost floor:** CLAUDE.md §6 asks for ≥ 5 bps. Our base case is 2 bps per side plus 1 bp
+  MOC, which is 5 bps per round trip, and the stress runs go to 12–13 bps per round trip.
 
 ## Strategy evidence: what actually beats the market
 
