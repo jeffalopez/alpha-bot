@@ -13,6 +13,11 @@
 
 ## 📌 Decisions made
 
+- 2026-10-31: **Risk policy: medium posture.** Jeff defers to Claude. No leverage, no
+  shorts, at most 10% per stock (broad ETFs exempt), at most 30% per sector (once sector
+  data exists). The 3% daily loss limit **pauses** trading and keeps positions, mainly as
+  bug protection. Target portfolio volatility at or below SPY's. Drawdown from peak: flag
+  Jeff at −15%, halt the bot for review at −25%. Live trading starts small and capped.
 - 2026-10-31: **Research campaign launched**, with the guardrails in CLAUDE.md §6:
   development 2016–2022, holdout 2023–today locked for one final test, point-in-time data
   only, every trial counted.
@@ -34,10 +39,6 @@
 - [ ] **Optional machine-wide clone hook:** a global git template that enables hooks on any
       plain `git clone` of a jeffalopez repo, even outside Claude Code. Needs Jeff to run
       it, since it changes global git config.
-- [ ] **Confirm the risk-rule change.** Hitting the 3% daily loss limit now *pauses
-      trading for the rest of that day and keeps positions*, instead of selling
-      everything. Liquidating on every bad market day was costly whipsaw. The manual kill
-      switch still sells everything. The limits themselves are unchanged.
 - [ ] **Optional, later: LLM analysis of 10-K filings and earnings calls** (Claude API,
       a paid usage cost). Needed for steps 1–2 of Roni's method. Decide before strategy S1 v2.
 - [ ] **Market data budget (not urgent).** Alpaca's free data is enough for daily-bar
@@ -66,6 +67,9 @@
 
 ## 📋 Backlog
 
+- [ ] Risk policy items not built yet: sector cap (needs SIC codes from EDGAR), drawdown
+      alert at −15% and halt at −25% (needs the live loop and notifications), order-size
+      sanity checks in execution, and volatility targeting (pending research results).
 - [ ] Data module: download and cache daily bars for SPY plus a small universe.
 - [ ] **Next: S1 Quality Compounder.** SEC EDGAR fundamentals adapter (point-in-time, by filing date), then the screen and backtest.
 - [ ] Backtest robustness tooling: walk-forward / out-of-sample splits and parameter-sensitivity sweeps, so we don't overfit.

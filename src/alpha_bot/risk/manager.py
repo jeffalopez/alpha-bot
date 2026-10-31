@@ -16,7 +16,7 @@ from alpha_bot.core.types import TargetWeights
 
 @dataclass(frozen=True)
 class RiskLimits:
-    max_position_weight: float = 0.20  # no single symbol above 20% of equity
+    max_position_weight: float = 0.10  # no single stock above 10% of equity (raise per-strategy for broad ETFs)
     max_gross_exposure: float = 1.00   # sum of |weights|; 1.0 = no leverage
     allow_short: bool = False
     daily_loss_limit: float = 0.03     # pause trading for the day after a 3% loss from day open

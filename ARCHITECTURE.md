@@ -49,6 +49,13 @@ Paths below are relative to `src/alpha_bot/` unless they start with `tests/`.
 | `scripts/check_connection.py` | ✅ | Verifies the Alpaca **paper** keys in `.env` (read-only, refuses live mode) |
 | `.claude/settings.json` | ✅ | Claude Code `SessionStart` hook: runs `setup.sh` if hooks aren't enabled |
 
+## Risk policy (medium posture; see ISSUES.md → Decisions)
+
+No leverage, no shorts, at most 10% per stock (`RiskLimits.max_position_weight`; strategies
+holding broad ETFs may raise it). The 3% daily loss limit pauses trading and keeps
+positions. `kill()` flattens. Planned: 30% sector cap, drawdown alert at −15% and halt at
+−25%, volatility at or below SPY's.
+
 ## Key design rules
 
 - **One code path for every mode.** Backtest, paper, and live differ only in which data
@@ -65,6 +72,7 @@ run by the same engine. A future allocator can split capital across vetted strat
 
 ## Change log (structural changes only, newest first)
 
+- 2026-10-31: Default per-position cap lowered to 10% (medium-risk policy).
 - 2026-10-31: Research-integrity rules added (CLAUDE.md §6). The campaign branches are built off this commit.
 - 2026-10-31: Backtester, Alpaca data adapter, metrics/report, built-in strategies, CLI. The daily loss limit now pauses instead of liquidating.
 - 2026-10-31: Added `scripts/check_connection.py` (paper key check).
