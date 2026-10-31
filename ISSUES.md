@@ -69,12 +69,19 @@
   one with the RiskManager.
 - **S2 "Trend Rider" (swing, daily bars).** Time-series momentum and moving-average trend
   following across stocks and ETFs. Fully free data.
-- **S3 "Intraday" (day trading).** Comes last. It needs paid SIP data ($99/month) and has
-  the weakest odds for retail traders. Only built after S1 and S2 work.
+- **S3 "Intraday" (day trading). Jeff wants full capability: build it, test it, and deploy
+  it only if it passes.** Minute-bar engine with realistic intraday costs (≥2 bps per
+  side plus close-auction slippage). Test the best-evidenced candidates on 2016–2022
+  1-minute SIP bars (free): Gao et al. last-half-hour SPY momentum, the Zarattini
+  noise-area filter, and any new candidates as research finds them. Same §6 bar (DSR,
+  cost stress). A strategy that passes gets its own capital slice under the allocator.
+  Live multi-stock intraday would need the $99/month SIP plan: ask Jeff only if a
+  strategy passes.
 - **Allocator (later).** Splits capital across whichever strategies prove themselves.
 
 ## 📋 Backlog
 
+- [ ] Cost stress test on every candidate: rerun at 2× and 4× the base slippage (10 and 20 bps); reject anything that only wins at 5 bps.
 - [ ] Risk policy items not built yet: sector cap (needs SIC codes from EDGAR) and
       volatility targeting (strategy library).
 - [ ] **Pro-level reliability suite**, required before paper trading runs unattended:
