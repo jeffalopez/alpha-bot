@@ -324,7 +324,9 @@ Per-year returns (%, 2016 → 2022). SPY: +19.5, +21.7, −4.9, +31.1, +18.3, +2
 | I3b QQQ | −2.4 | +0.2 | +0.3 | +3.7 | +4.5 | +2.9 | +13.2 |
 
 **Trial count and DSR:** 19 registry rows from this campaign (6 DEV + 12 stress + 1
-robustness), plus 3 earlier rows in this branch and 9 on main, give **N = 31**. The
+robustness), plus 3 earlier rows, give **N = 22**. *(The agent was told "9 rows on main"
+and used N = 31. That was a briefing error: main had only the 3 smoke rows. The correction
+doesn't change any verdict.)* The
 variance of per-period Sharpe across the registry is 0.0163; it's inflated by the very
 negative Gao rows, which makes the deflation harsh. DSR rounds to 0.00 for every row. The
 verdict doesn't depend on that choice, though: no SPY trial even reaches **PSR ≥ 0.95**
