@@ -5,8 +5,10 @@ description = "Multi-strategy stock-trading bot. Goal: beat buy-and-hold SPY aft
 requires-python = ">=3.11"
 dependencies = [
     "alpaca-py>=0.30",
+    "numpy>=1.26",
     "pandas>=2.2",
     "python-dotenv>=1.0",
+    "requests>=2.31",
 ]
 
 [project.optional-dependencies]

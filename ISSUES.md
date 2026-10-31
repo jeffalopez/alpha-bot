@@ -66,9 +66,9 @@
 
 ## 📋 Backlog
 
-- [ ] Data module: download and cache daily bars for SPY plus a small universe.
 - [ ] **Next: S1 Quality Compounder.** SEC EDGAR fundamentals adapter (point-in-time, by filing date), then the screen and backtest.
-- [ ] Backtest robustness tooling: walk-forward / out-of-sample splits and parameter-sensitivity sweeps, so we don't overfit.
+- [ ] Universe survivorship: find a source of pre-2018 delisted small/mid-cap tickers (e.g. EDGAR
+      CIK→ticker history) to close the gap documented in RESEARCH.md → Alpaca historical universe data.
 - [ ] Paper-trading loop against the broker's paper account.
 - [ ] Risk manager: caps, daily loss limit, kill switch.
 
@@ -77,6 +77,15 @@
 - (none)
 
 ## ✅ Done
+
+- 2026-10-31: **Research harness.** It has five parts:
+  - a fast vector engine that matches the bar-by-bar engine exactly on real SPY and 6-ETF data;
+  - a `SignalStrategy` interface with `scores_to_weights` and a look-ahead checker;
+  - a bulk Alpaca downloader and a survivorship-aware, monthly top-500 liquid universe;
+  - DEV-only tooling (hard clip, walk-forward, sweeps, trial registry `research/trials.csv`, PSR/DSR);
+  - a flag-gated, logged holdout runner.
+
+  Smoke test results (12-1 momentum) are in RESEARCH.md → Our backtest results.
 
 - 2026-10-31: Backtester built and run on real 2016–2026 data (results in RESEARCH.md → Our backtest results). 14 tests passing.
 - 2026-10-31: Alpaca paper keys installed. Connection verified (PA33TQDMN, active, $100k).

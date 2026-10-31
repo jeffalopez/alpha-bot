@@ -25,17 +25,25 @@ same strategy code runs unchanged in backtest, paper, and live modes.
 | `core/types.py` | ✅ | Shared types: `Timeframe` (1Min–1Week), `Account`, `Position`, `OrderRequest`, `TargetWeights` |
 | `data/base.py` | ✅ | `DataSource` protocol: `get_bars(symbols, timeframe, start, end)` |
 | `data/alpaca.py` | ✅ | `AlpacaDataSource`: SIP bars (free once >15 min old), fully adjusted for splits and dividends, pickle cache in `data/cache/` (gitignored) |
+| `data/bulk.py` | ✅ | `BulkBars`: batched multi-symbol daily-bar download (100 symbols/request, 10k-bar pages, ≤180 req/min, retries, drops invalid symbols), per-symbol pickle cache + manifest in `~/alpha-bot/data/cache/bulk_<adjustment>/`. `split_segments()` drops Alpaca's zero-volume filler bars and splits reused tickers into separate instruments |
+| `data/universe.py` | ✅ | Survivorship-aware universe: on each month-end, top N US common stocks by trailing 60-session median **raw** dollar volume, raw close > $5, using data ≤ that date. Candidates = active + inactive Alpaca assets + corporate-action symbols + `KNOWN_DELISTED` (ETFs/ADRs/preferreds rejected by current asset record). `reconcile_adjusted()` repairs Alpaca's misapplied spin-off/reverse-split adjustments against raw bars, and splits ticker transfers into separate instruments. `build_universe()` / `load_universe()` return `UniverseData` (adjusted `Panels` with a daily `universe` mask and SPY benchmark), cached as `universe_top{N}_{end}.pkl` |
 | `strategies/base.py` | ✅ | `Strategy` ABC (`timeframe`, `symbols`, `target_weights()`) and an `@register` name registry |
 | `strategies/builtin.py` | ✅ | `buy_and_hold` (benchmark) and `trend_sma` (S2 starter: hold while above the N-day average, else cash) |
+| `strategies/signal.py` | ✅ | `SignalStrategy` ABC for the vector engine (`weights(data: Panels, fundamentals) → dates × symbols`), `@register_signal` registry, `scores_to_weights()` (top-N / top-quantile; equal, score, or inverse-vol weights; weight cap; eligibility mask; market trend filter), `market_trend_filter()`, `trailing_volatility()`, and `check_no_lookahead()` (recomputes on truncated data; every new strategy should test with it) |
+| `strategies/smoke.py` | ✅ | `momentum_12_1`: trivial 12-1 momentum top-N, monthly. Pipeline smoke test only, not a candidate |
 | `strategies/` (S1 quality, etc.) | 🔲 | See the ISSUES.md roadmap |
 | `risk/manager.py` | ✅ | `RiskManager`: per-symbol cap, gross exposure cap, no shorts by default. Daily loss limit **pauses** trading for the day and holds positions; `kill()` **goes flat** permanently |
 | `execution/base.py` | ✅ | `Broker` protocol: account, positions, submit order |
 | `execution/` (Alpaca, engine) | 🔲 | Alpaca broker adapter; engine that turns weights into orders |
 | `backtest/engine.py` | ✅ | `run_backtest`: decides at bar *t* close and fills at bar *t+1* open (no look-ahead). Slippage defaults to 5 bps plus optional commission; fractional shares; 1% rebalance band |
+| `backtest/vector.py` | ✅ | Fast cross-sectional engine `run_vector_backtest(weights, opens, closes, ...)`: same timing as `engine.py` (decide at close t, fill at open t+1), slippage on turnover, daily/weekly/monthly rebalancing, rebalance band, forced exit at last close when a symbol's data ends (delisting), long-only, gross and weight caps, optional `RiskManager.apply` per rebalance. Matches the reference engine on BuyAndHold and TrendSMA (test). `Panels` = aligned OHLCV panels + universe mask + SPY benchmark |
+| `backtest/research.py` | ✅ | DEV-only research harness. `DEV`/`HOLDOUT` constants; `clip_to_dev()` physically removes rows after 2022-12-31 (prices and fundamentals) and raises `HoldoutViolation` past DEV; `run_dev()`, `per_year_metrics()`, `sweep()`, `walk_forward()` (expanding window, yearly steps); trial registry `research/trials.csv` (every run, with commit sha); PSR, expected max Sharpe, and the deflated Sharpe ratio (Bailey & López de Prado 2014). CLI: `python -m alpha_bot.backtest.research --strategy X --params '{...}'` |
+| `backtest/holdout.py` | ✅ | The **only** code path that evaluates the holdout. Needs `--i-understand-this-is-the-final-test`, prints the number of prior looks, and logs every look to `research/holdout_log.csv` |
+| `research/trials.csv` (repo root) | ✅ | Committed trial registry: every dev run (strategy, params, period, metrics, timestamp, commit sha) |
 | `backtest/__main__.py` | ✅ | CLI: `python -m alpha_bot.backtest --strategy X --symbols A,B --start YYYY-MM-DD`; always prints a comparison with SPY buy-and-hold |
 | `reports/metrics.py` | ✅ | Total return, CAGR, volatility, Sharpe, max drawdown, alpha and beta vs benchmark, side-by-side report |
 | `config.py` | ✅ | Settings from env/`.env`. Paper by default; live requires `TRADING_MODE=live` **and** `LIVE_TRADING_APPROVED=yes` |
-| `tests/` | ✅ | `test_foundation.py` (config, risk, registry) and `test_backtest.py` (costs, no look-ahead, next-open fills, trend, metrics). All offline |
+| `tests/` | ✅ | `test_foundation.py` (config, risk, registry) and `test_backtest.py` (costs, no look-ahead, next-open fills, trend, metrics), and `test_research_harness.py` (vector ≡ reference engine, rebalance/delisting rules, score→weights, look-ahead detector, universe rule, DEV clipping, trial registry, sweep/walk-forward, PSR/DSR against the paper's example, holdout lock). All offline |
 
 Paths below are relative to `src/alpha_bot/` unless they start with `tests/`.
 
@@ -59,11 +67,30 @@ Paths below are relative to `src/alpha_bot/` unless they start with `tests/`.
 
 ## Tech stack
 
-Python ≥3.11, `alpaca-py`, `pandas`, `python-dotenv`. Dev tools: `pytest`, `ruff`. Packaged with hatchling in a src layout.
+Python ≥3.11, `alpaca-py`, `pandas`, `numpy`, `requests` (bulk bar downloads), `python-dotenv`. Dev tools: `pytest`, `ruff`. Packaged with hatchling in a src layout.
 **Multi-strategy by design:** every trading style (intraday, swing, long-term) is a `Strategy` with its own `Timeframe`,
 run by the same engine. A future allocator can split capital across vetted strategies.
 
+## Research data flow
+
+```
+Alpaca assets (active+inactive) + corporate actions + KNOWN_DELISTED ─► candidates (~14k)
+   └─► BulkBars raw bars ─► split_segments ─► build_membership (month-end top N) ─► members
+         └─► BulkBars adjusted bars (members + SPY) ─► Panels(+universe mask, +SPY)
+               └─► clip_to_dev ─► SignalStrategy.weights ─► run_vector_backtest ─► metrics vs SPY
+                                                                    └─► research/trials.csv (+DSR)
+   holdout.py (flag-gated, logged) is the only consumer of data after 2022-12-31.
+```
+
+**Survivorship limits of the universe:** Alpaca's SIP history starts 2016-01-04, so signal
+warm-up eats into the start of DEV. Delisted names are only included if they appear in
+Alpaca's inactive-asset list, its corporate-actions feed (which only starts in mid-2018), or
+`KNOWN_DELISTED`. Exchange membership and "common stock" status come from today's asset
+metadata. See RESEARCH.md → Alpaca historical universe data.
+
 ## Change log (structural changes only, newest first)
+
+- 2026-10-31: Research harness: vector engine, `SignalStrategy` + `scores_to_weights`, bulk Alpaca downloader, survivorship-aware universe, DEV-only research tooling (walk-forward, sweeps, trial registry, PSR/DSR), and a flag-gated holdout runner. Added `numpy` and `requests` as direct dependencies.
 
 - 2026-10-31: Research-integrity rules added (CLAUDE.md §6). The campaign branches are built off this commit.
 - 2026-10-31: Backtester, Alpaca data adapter, metrics/report, built-in strategies, CLI. The daily loss limit now pauses instead of liquidating.
