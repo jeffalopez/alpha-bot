@@ -91,7 +91,8 @@
 - [ ] **Paper shadow test:** a daily job compares paper fills and equity with the
       simulator's prediction for the same days, then reports tracking error.
 - [ ] Data module: download and cache daily bars for SPY plus a small universe.
-- [ ] **Next: S1 Quality Compounder.** SEC EDGAR fundamentals adapter (point-in-time, by filing date), then the screen and backtest.
+- [ ] **Next: S1 Quality Compounder.** The EDGAR adapter is done (`data/edgar.py`). Next are the screen and the backtest on a point-in-time universe.
+- [ ] Insider data for the *current* quarter (the bulk sets lag a quarter): daily EDGAR index plus Form 4 XML, needed before paper-trading any insider signal.
 - [ ] Backtest robustness tooling: walk-forward / out-of-sample splits and parameter-sensitivity sweeps, so we don't overfit.
 - [ ] Paper-trading loop against the broker's paper account.
 - [ ] Risk manager: caps, daily loss limit, kill switch.
@@ -102,6 +103,11 @@
 
 ## ✅ Done
 
+- 2026-10-31: `data/edgar.py` built: point-in-time SEC fundamentals (by filing date, 1-day lag, TTM/YoY, monthly
+  panel) and Form 4 insider trades 2015+ from the bulk data sets (P/S, roles, 10b5-1 and routine flags, cluster-buy
+  signal). Offline tests include a no-look-ahead proof. Sanity-run on 10 large caps. Found that the XOM ticker moved to
+  a new CIK in 2026 (handled), and that Alpaca has bars for delisted stocks but an incomplete asset list
+  (RESEARCH.md → Survivorship).
 - 2026-10-31: Fix: agent worktree links committed by mistake were removed, and `.claude/worktrees/` is now gitignored.
 - 2026-10-31: Backtester built and run on real 2016–2026 data (results in RESEARCH.md → Our backtest results). 14 tests passing.
 - 2026-10-31: Alpaca paper keys installed. Connection verified (PA33TQDMN, active, $100k).
