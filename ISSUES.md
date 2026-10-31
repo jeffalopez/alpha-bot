@@ -56,9 +56,8 @@
 
 ## 🔨 In Progress
 
-- Research campaign (parallel agents): signal literature, event-study research, SEC
-  EDGAR data, a research harness (walk-forward, holdout lock, fast cross-sectional
-  engine, trial registry), and a price-signal strategy library.
+- Research campaign: research, the EDGAR data, and the harness are ✅ merged. **Next: the
+  strategy library and testing phase** (shortlists in RESEARCH.md).
 
 ## 🗺️ Strategy roadmap (each one goes backtest → paper → live, with Jeff's sign-off at each stage)
 
@@ -90,10 +89,10 @@
       partial fills, missing or stale data), and broker reconciliation.
 - [ ] **Paper shadow test:** a daily job compares paper fills and equity with the
       simulator's prediction for the same days, then reports tracking error.
-- [ ] Data module: download and cache daily bars for SPY plus a small universe.
 - [ ] **Next: S1 Quality Compounder.** The EDGAR adapter is done (`data/edgar.py`). Next are the screen and the backtest on a point-in-time universe.
 - [ ] Insider data for the *current* quarter (the bulk sets lag a quarter): daily EDGAR index plus Form 4 XML, needed before paper-trading any insider signal.
-- [ ] Backtest robustness tooling: walk-forward / out-of-sample splits and parameter-sensitivity sweeps, so we don't overfit.
+- [ ] Universe survivorship: find a source of pre-2018 delisted small/mid-cap tickers (e.g. EDGAR
+      CIK→ticker history) to close the gap documented in RESEARCH.md → Alpaca historical universe data.
 - [ ] Paper-trading loop against the broker's paper account.
 - [ ] Risk manager: caps, daily loss limit, kill switch.
 
@@ -109,6 +108,14 @@
   a new CIK in 2026 (handled), and that Alpaca has bars for delisted stocks but an incomplete asset list
   (RESEARCH.md → Survivorship).
 - 2026-10-31: Fix: agent worktree links committed by mistake were removed, and `.claude/worktrees/` is now gitignored.
+- 2026-10-31: **Research harness.** It has five parts:
+  - a fast vector engine that matches the bar-by-bar engine exactly on real SPY and 6-ETF data;
+  - a `SignalStrategy` interface with `scores_to_weights` and a look-ahead checker;
+  - a bulk Alpaca downloader and a survivorship-aware, monthly top-500 liquid universe;
+  - DEV-only tooling (hard clip, walk-forward, sweeps, trial registry `research/trials.csv`, PSR/DSR);
+  - a flag-gated, logged holdout runner.
+
+  Smoke test results (12-1 momentum) are in RESEARCH.md → Our backtest results.
 - 2026-10-31: Backtester built and run on real 2016–2026 data (results in RESEARCH.md → Our backtest results). 14 tests passing.
 - 2026-10-31: Alpaca paper keys installed. Connection verified (PA33TQDMN, active, $100k).
 - 2026-10-31: Researched strategy evidence, Roni's deck, SEC EDGAR, and Alpaca paper limits (RESEARCH.md).

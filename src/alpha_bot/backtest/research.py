@@ -1,0 +1,452 @@
+"""Research harness: development-period runs, walk-forward, sweeps, trial registry, deflated Sharpe.
+
+Rules (CLAUDE.md §6):
+- Everything here runs on the DEVELOPMENT period only, 2016-01-01 → 2022-12-31. Data is
+  hard-clipped, with rows after DEV end physically removed, *before* the strategy sees it.
+  Asking for an end date past DEV raises `HoldoutViolation`.
+- The holdout (2023-01-01 → today) is evaluated only by `backtest/holdout.py`.
+- Every run is appended to `research/trials.csv`: strategy, params, period, metrics,
+  timestamp, git sha. Report the trial count alongside the best result. The deflated
+  Sharpe ratio uses it.
+- Slippage below 5 bps is refused.
+
+CLI (dev run, logged, compared with SPY):
+  python -m alpha_bot.backtest.research --strategy momentum_12_1 --params '{"top_n": 50}'
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import itertools
+import json
+import math
+import os
+import subprocess
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from pathlib import Path
+from statistics import NormalDist
+from typing import Any
+
+import numpy as np
+import pandas as pd
+
+from alpha_bot.backtest.vector import Panels, VectorResult, backtest_panels, benchmark_equity, rebalance_dates
+from alpha_bot.reports.metrics import Metrics, compute_metrics, format_report, max_drawdown
+from alpha_bot.strategies.signal import SignalStrategy, get_signal_strategy
+
+DEV = (pd.Timestamp("2016-01-01"), pd.Timestamp("2022-12-31"))
+HOLDOUT = (pd.Timestamp("2023-01-01"), pd.Timestamp.today().normalize())
+MIN_SLIPPAGE_BPS = 5.0
+TRADING_DAYS = 252
+EULER_GAMMA = 0.5772156649015329
+_N = NormalDist()
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+
+
+def research_dir() -> Path:
+    return Path(os.environ.get("ALPHA_BOT_RESEARCH_DIR", REPO_ROOT / "research"))
+
+
+def trials_path() -> Path:
+    return research_dir() / "trials.csv"
+
+
+class HoldoutViolation(RuntimeError):
+    """Raised when development code asks for data inside the locked holdout period."""
+
+
+# ===================================================================== clipping
+def _clip_obj(obj: Any, end: pd.Timestamp) -> Any:
+    """Hard-clip a fundamentals-like object to rows dated ≤ end."""
+    if obj is None:
+        return None
+    if isinstance(obj, dict):
+        return {k: _clip_obj(v, end) for k, v in obj.items()}
+    if isinstance(obj, pd.DataFrame | pd.Series):
+        if isinstance(obj.index, pd.DatetimeIndex):
+            return obj.loc[:end]
+        if isinstance(obj, pd.DataFrame):
+            for col in ("accepted", "acceptance_datetime", "filed", "filing_date", "available_date", "date"):
+                if col in obj.columns:
+                    ts = pd.to_datetime(obj[col])
+                    if ts.dt.tz is not None:
+                        ts = ts.dt.tz_convert("America/New_York").dt.tz_localize(None)
+                    return obj[ts < end + pd.Timedelta(days=1)]   # anything during the end date
+    raise TypeError("Can't hard-clip fundamentals of this type to DEV: pass a DatetimeIndex-ed frame, a dict of "
+                    "them, or a long frame with a 'filed'/'accepted'/'available_date' column")
+
+
+def clip_to_dev(panels: Panels, fundamentals: Any | None = None, end: pd.Timestamp | None = None):
+    """Remove every row after the DEV end (or an earlier `end`). Returns (panels, fundamentals)."""
+    end = DEV[1] if end is None else pd.Timestamp(end)
+    if end > DEV[1]:
+        raise HoldoutViolation(f"end {end.date()} is inside the holdout (DEV ends {DEV[1].date()}). "
+                               "Use backtest/holdout.py for the final test.")
+    cut = panels.clip(end=end)
+    if len(cut.index) and cut.index.max() > DEV[1]:
+        raise HoldoutViolation("clipping failed")  # defensive; should be impossible
+    return cut, _clip_obj(fundamentals, end)
+
+
+# ===================================================================== Sharpe statistics
+def sharpe_per_period(returns: pd.Series) -> float:
+    r = pd.Series(returns).dropna()
+    sd = r.std()
+    return float(r.mean() / sd) if sd > 0 else 0.0
+
+
+def probabilistic_sharpe(sr: float, n_obs: int, skew: float = 0.0, kurt: float = 3.0, sr_benchmark: float = 0.0
+                         ) -> float:
+    """PSR (Bailey & López de Prado 2012): P(true Sharpe > sr_benchmark). `sr`, `sr_benchmark` are
+    PER-PERIOD (not annualized) Sharpe ratios; `kurt` is raw kurtosis (normal = 3)."""
+    if n_obs < 2:
+        return float("nan")
+    denom = 1 - skew * sr + (kurt - 1) / 4 * sr * sr
+    if denom <= 0:
+        return float("nan")
+    return _N.cdf((sr - sr_benchmark) * math.sqrt(n_obs - 1) / math.sqrt(denom))
+
+
+def expected_max_sharpe(n_trials: int, sr_variance: float) -> float:
+    """E[max Sharpe] across `n_trials` independent unskilled trials whose Sharpe estimates have
+    variance `sr_variance` (Bailey & López de Prado 2014, eq. for SR0). Same units as variance."""
+    if n_trials <= 1 or sr_variance <= 0:
+        return 0.0
+    n = n_trials
+    return math.sqrt(sr_variance) * ((1 - EULER_GAMMA) * _N.inv_cdf(1 - 1 / n)
+                                     + EULER_GAMMA * _N.inv_cdf(1 - 1 / (n * math.e)))
+
+
+def deflated_sharpe(sr: float, n_obs: int, n_trials: int, sr_variance: float, skew: float = 0.0,
+                    kurt: float = 3.0) -> float:
+    """DSR (Bailey & López de Prado 2014) = PSR against the expected max Sharpe of `n_trials`
+    unskilled trials. All Sharpe inputs PER-PERIOD; `sr_variance` = variance of the per-period
+    Sharpe estimates across the trials. With one trial DSR = PSR(0)."""
+    return probabilistic_sharpe(sr, n_obs, skew, kurt, expected_max_sharpe(n_trials, sr_variance))
+
+
+def return_moments(returns: pd.Series) -> tuple[float, float]:
+    """(skewness, raw kurtosis) of a return series."""
+    r = pd.Series(returns).dropna()
+    if len(r) < 4:
+        return 0.0, 3.0
+    return float(r.skew()), float(r.kurt() + 3.0)
+
+
+# ===================================================================== registry
+TRIAL_FIELDS = [
+    "timestamp", "git_sha", "strategy", "params", "kind", "period_start", "period_end", "n_obs",
+    "sharpe", "cagr", "total_return", "volatility", "max_drawdown", "alpha", "beta",
+    "bench_sharpe", "bench_cagr", "annual_turnover", "total_costs", "skew", "kurtosis",
+    "slippage_bps", "universe", "notes",
+]
+
+
+def git_sha() -> str:
+    try:
+        sha = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=REPO_ROOT, capture_output=True,
+                             text=True, timeout=10).stdout.strip()
+        dirty = subprocess.run(["git", "status", "--porcelain", "--untracked-files=no"], cwd=REPO_ROOT,
+                               capture_output=True, text=True, timeout=10).stdout.strip()
+        return (sha or "unknown") + ("-dirty" if dirty else "")
+    except (OSError, subprocess.SubprocessError):
+        return "unknown"
+
+
+def append_row(path: Path, fields: list[str], row: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    new = not path.exists() or path.stat().st_size == 0
+    with path.open("a", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=fields, extrasaction="ignore")
+        if new:
+            w.writeheader()
+        w.writerow({k: row.get(k, "") for k in fields})
+
+
+def log_trial(row: dict, path: Path | None = None) -> dict:
+    """Append one trial to the registry (default `research/trials.csv`). Fills timestamp and git sha."""
+    row = {"timestamp": datetime.now(UTC).isoformat(timespec="seconds"), "git_sha": git_sha(), **row}
+    if isinstance(row.get("params"), dict):
+        row["params"] = json.dumps(row["params"], sort_keys=True, default=str)
+    append_row(path or trials_path(), TRIAL_FIELDS, row)
+    return row
+
+
+def load_trials(path: Path | None = None) -> pd.DataFrame:
+    p = path or trials_path()
+    if not p.exists():
+        return pd.DataFrame(columns=TRIAL_FIELDS)
+    return pd.read_csv(p)
+
+
+def trial_stats(path: Path | None = None, strategy: str | None = None) -> tuple[int, float]:
+    """(number of trials, variance of their PER-PERIOD Sharpe) in the registry, optionally for one
+    strategy. Walk-forward summary rows are excluded (they reuse candidate runs)."""
+    t = load_trials(path)
+    if t.empty:
+        return 0, 0.0
+    t = t[t["kind"] != "walk_forward"]
+    if strategy is not None:
+        t = t[t["strategy"] == strategy]
+    sr = pd.to_numeric(t["sharpe"], errors="coerce").dropna() / math.sqrt(TRADING_DAYS)
+    return len(t), float(sr.var()) if len(sr) > 1 else 0.0
+
+
+# ===================================================================== runs
+@dataclass
+class DevRun:
+    strategy: str
+    params: dict
+    result: VectorResult
+    equity: pd.Series
+    bench_equity: pd.Series
+    metrics: Metrics
+    bench_metrics: Metrics
+    psr: float
+    trial: dict | None
+
+    @property
+    def returns(self) -> pd.Series:
+        return self.equity.pct_change().dropna()
+
+
+def _metrics_row(name: str, params: dict, kind: str, eq: pd.Series, beq: pd.Series, m: Metrics, bm: Metrics,
+                 res: VectorResult | None, slippage_bps: float, universe: str, notes: str) -> dict:
+    sk, ku = return_moments(eq.pct_change())
+    return {
+        "strategy": name, "params": params, "kind": kind,
+        "period_start": str(eq.index[0].date()), "period_end": str(eq.index[-1].date()),
+        "n_obs": len(eq) - 1, "sharpe": round(m.sharpe, 4), "cagr": round(m.cagr, 5),
+        "total_return": round(m.total_return, 5), "volatility": round(m.volatility, 5),
+        "max_drawdown": round(m.max_drawdown, 5),
+        "alpha": None if m.alpha is None else round(m.alpha, 5),
+        "beta": None if m.beta is None else round(m.beta, 4),
+        "bench_sharpe": round(bm.sharpe, 4), "bench_cagr": round(bm.cagr, 5),
+        "annual_turnover": None if res is None else round(res.annual_turnover, 3),
+        "total_costs": None if res is None else round(res.total_costs, 2),
+        "skew": round(sk, 4), "kurtosis": round(ku, 4), "slippage_bps": slippage_bps,
+        "universe": universe, "notes": notes,
+    }
+
+
+def run_dev(strategy: SignalStrategy, panels: Panels, *, fundamentals: Any | None = None,
+            start: str | pd.Timestamp | None = "auto", end: str | pd.Timestamp | None = None,
+            slippage_bps: float = 5.0, band: float = 0.002, initial_cash: float = 100_000.0,
+            max_weight: float | None = None, log: bool = True, registry: Path | None = None,
+            kind: str = "dev", notes: str = "", universe: str = "") -> DevRun:
+    """Backtest `strategy` on the DEV period (hard-clipped) and log the trial.
+
+    start="auto" starts the evaluation at the first rebalance decision (close) with non-zero
+    target weights, so signal warm-up isn't scored as cash. It never starts before DEV start.
+    SPY buy-and-hold is evaluated over exactly the same window.
+    """
+    if slippage_bps < MIN_SLIPPAGE_BPS:
+        raise ValueError(f"slippage_bps must be ≥ {MIN_SLIPPAGE_BPS} (CLAUDE.md §6)")
+    data, fund = clip_to_dev(panels, fundamentals, end)
+    w = strategy.weights(data, fund)
+    if w.index.max() > DEV[1]:
+        raise HoldoutViolation("strategy produced rows past DEV end")
+    if start == "auto":   # first rebalance decision that holds anything (skip warm-up)
+        decisions = rebalance_dates(w.index, strategy.rebalance)
+        held = w.loc[decisions].fillna(0).abs().sum(axis=1) > 0
+        active = decisions[held.to_numpy()]
+        start = max(DEV[0], active[0]) if len(active) else DEV[0]
+    start = max(DEV[0], pd.Timestamp(start)) if start is not None else DEV[0]
+    res = backtest_panels(w, data, start=start, slippage_bps=slippage_bps, band=band, initial_cash=initial_cash,
+                          rebalance=strategy.rebalance, max_weight=max_weight)
+    beq = benchmark_equity(data, start=start, initial_cash=initial_cash, slippage_bps=slippage_bps)
+    m = compute_metrics(res.equity, beq)
+    bm = compute_metrics(beq)
+    sk, ku = return_moments(res.returns)
+    psr = probabilistic_sharpe(sharpe_per_period(res.returns), len(res.returns), sk, ku)
+    row = None
+    if log:
+        row = log_trial(_metrics_row(strategy.name, strategy.params, kind, res.equity, beq, m, bm, res,
+                                     slippage_bps, universe, notes), registry)
+    return DevRun(strategy.name, dict(strategy.params), res, res.equity, beq, m, bm, psr, row)
+
+
+def per_year_metrics(equity: pd.Series, bench_equity: pd.Series | None = None) -> pd.DataFrame:
+    """Calendar-year return, Sharpe and max drawdown, plus the benchmark's return and the excess."""
+    rets = equity.pct_change().dropna()
+    rows = []
+    for y, r in rets.groupby(rets.index.year):
+        eq = (1 + r).cumprod()
+        row = {"year": int(y), "return": float(eq.iloc[-1] - 1),
+               "sharpe": float(r.mean() / r.std() * math.sqrt(TRADING_DAYS)) if r.std() > 0 else 0.0,
+               "max_drawdown": max_drawdown(pd.concat([pd.Series([1.0]), eq]))}
+        if bench_equity is not None:
+            b = bench_equity.pct_change().dropna()
+            b = b[b.index.year == y]
+            row["bench_return"] = float((1 + b).prod() - 1)
+            row["excess"] = row["return"] - row["bench_return"]
+        rows.append(row)
+    return pd.DataFrame(rows).set_index("year")
+
+
+def expand_grid(grid: dict[str, Iterable] | list[dict]) -> list[dict]:
+    if isinstance(grid, list):
+        return grid
+    keys = list(grid)
+    return [dict(zip(keys, vals, strict=True)) for vals in itertools.product(*(grid[k] for k in keys))]
+
+
+def sweep(strategy_cls: type[SignalStrategy], grid: dict[str, Iterable] | list[dict], panels: Panels, *,
+          registry: Path | None = None, **run_kw) -> pd.DataFrame:
+    """Run every parameter set on DEV, logging each as a trial. Returns one row per set with metrics,
+    PSR, and DSR deflated by (a) this sweep's size and (b) all trials in the registry."""
+    rows, runs = [], []
+    for params in expand_grid(grid):
+        run = run_dev(strategy_cls(**params), panels, registry=registry, kind="sweep", **run_kw)
+        runs.append(run)
+        rows.append({**params, "sharpe": run.metrics.sharpe, "cagr": run.metrics.cagr,
+                     "max_drawdown": run.metrics.max_drawdown, "alpha": run.metrics.alpha,
+                     "bench_sharpe": run.bench_metrics.sharpe, "turnover": run.result.annual_turnover,
+                     "psr": run.psr})
+    df = pd.DataFrame(rows)
+    srs = [sharpe_per_period(r.returns) for r in runs]
+    var_local = float(np.var(srs, ddof=1)) if len(srs) > 1 else 0.0
+    n_all, var_all = trial_stats(registry)
+    dsr_local, dsr_all = [], []
+    for r, sr in zip(runs, srs, strict=True):
+        sk, ku = return_moments(r.returns)
+        dsr_local.append(deflated_sharpe(sr, len(r.returns), len(runs), var_local, sk, ku))
+        dsr_all.append(deflated_sharpe(sr, len(r.returns), n_all, var_all, sk, ku))
+    df["dsr_sweep"] = dsr_local
+    df["dsr_registry"] = dsr_all
+    df.attrs["n_trials_registry"] = n_all
+    return df.sort_values("sharpe", ascending=False).reset_index(drop=True)
+
+
+@dataclass
+class WalkForwardResult:
+    oos_equity: pd.Series
+    bench_equity: pd.Series
+    chosen: pd.DataFrame          # per test year: chosen params and their in-sample score
+    metrics: Metrics
+    bench_metrics: Metrics
+    per_year: pd.DataFrame
+
+
+def walk_forward(strategy_cls: type[SignalStrategy], grid: dict[str, Iterable] | list[dict], panels: Panels, *,
+                 first_test_year: int = 2018, last_test_year: int = 2022, select_metric: str = "sharpe",
+                 registry: Path | None = None, **run_kw) -> WalkForwardResult:
+    """Expanding-window walk-forward inside DEV with yearly steps.
+
+    Each parameter set is backtested once over DEV and logged as a trial. Signals are
+    point-in-time, so the run's equity on [start, Y-1] is what you'd have seen at the start of
+    year Y. For each test year Y, pick the set with the best in-sample `select_metric`
+    ("sharpe" or "cagr") on [start, Y-1], then take *that* set's returns in Y. The stitched
+    out-of-sample curve is logged as a `walk_forward` trial.
+    """
+    if last_test_year > DEV[1].year:
+        raise HoldoutViolation("walk-forward test years must lie inside DEV")
+    params_list = expand_grid(grid)
+    runs = [run_dev(strategy_cls(**p), panels, registry=registry, kind="wf_candidate", **run_kw)
+            for p in params_list]
+    rets = [r.returns for r in runs]
+    oos, chosen = [], []
+    for y in range(first_test_year, last_test_year + 1):
+        scores = []
+        for r in rets:
+            ins = r[r.index.year < y]
+            if len(ins) < 60:
+                scores.append(-np.inf)
+                continue
+            if select_metric == "sharpe":
+                scores.append(sharpe_per_period(ins))
+            elif select_metric == "cagr":
+                scores.append(float((1 + ins).prod() ** (TRADING_DAYS / len(ins)) - 1))
+            else:
+                raise ValueError(select_metric)
+        best = int(np.argmax(scores))
+        chosen.append({"test_year": y, "params": json.dumps(params_list[best], sort_keys=True),
+                       "in_sample_score": scores[best]})
+        oos.append(rets[best][rets[best].index.year == y])
+    oos_r = pd.concat(oos)
+    oos_eq = (1 + oos_r).cumprod() * 100_000.0
+    first = oos_r.index[0]
+    bench = runs[0].bench_equity
+    bench = bench[bench.index >= bench.index[bench.index.get_indexer([first])[0] - 1]]
+    oos_eq = pd.concat([pd.Series([100_000.0], index=[bench.index[0]]), oos_eq])
+    m, bm = compute_metrics(oos_eq, bench), compute_metrics(bench)
+    log_trial(_metrics_row(strategy_cls.name, {"grid": params_list, "select": select_metric}, "walk_forward",
+                           oos_eq, bench, m, bm, None, run_kw.get("slippage_bps", 5.0),
+                           run_kw.get("universe", ""), f"{len(params_list)} candidates"), registry)
+    return WalkForwardResult(oos_eq, bench, pd.DataFrame(chosen).set_index("test_year"), m, bm,
+                             per_year_metrics(oos_eq, bench))
+
+
+# ===================================================================== CLI
+def load_strategy_modules() -> None:
+    """Import every module that registers signal strategies."""
+    import importlib
+    import pkgutil
+
+    import alpha_bot.strategies as pkg
+    for mod in pkgutil.iter_modules(pkg.__path__):
+        if mod.name not in {"base", "builtin", "signal"}:
+            importlib.import_module(f"alpha_bot.strategies.{mod.name}")
+
+
+def load_research_panels(universe_size: int = 500, loader: Callable | None = None) -> tuple[Panels, str]:
+    if loader is not None:
+        return loader(), "custom"
+    import dotenv
+    dotenv.load_dotenv(os.path.expanduser("~/alpha-bot/.env"))
+    from alpha_bot.data.universe import load_universe
+    ud = load_universe(universe_size)
+    return ud.panels, f"alpaca_top{universe_size}_mdv60_px5_{ud.info.get('end', '')}"
+
+
+def main(argv: list[str] | None = None) -> None:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--strategy", required=True)
+    p.add_argument("--params", default="{}", help="JSON dict of strategy params")
+    p.add_argument("--universe-size", type=int, default=500)
+    p.add_argument("--slippage-bps", type=float, default=5.0)
+    p.add_argument("--band", type=float, default=0.002)
+    p.add_argument("--start", default="auto", help="'auto' (after warm-up) or YYYY-MM-DD, within DEV")
+    p.add_argument("--walk-forward-grid", default=None,
+                   help="JSON dict of param lists; runs an expanding yearly walk-forward instead")
+    p.add_argument("--notes", default="")
+    a = p.parse_args(argv)
+
+    load_strategy_modules()
+    cls = get_signal_strategy(a.strategy)
+    panels, uni = load_research_panels(a.universe_size)
+    panels, _ = clip_to_dev(panels)
+    kw = dict(slippage_bps=a.slippage_bps, band=a.band, universe=uni, notes=a.notes)
+
+    if a.walk_forward_grid:
+        grid = {**{k: [v] for k, v in json.loads(a.params).items()}, **json.loads(a.walk_forward_grid)}
+        wf = walk_forward(cls, grid, panels, start=a.start, **kw)
+        print(wf.chosen.to_string())
+        print(format_report(f"{a.strategy}[wf]", wf.metrics, "SPY B&H", wf.bench_metrics))
+        print(wf.per_year.to_string(float_format=lambda x: f"{x:+.3f}"))
+        return
+
+    run = run_dev(cls(**json.loads(a.params)), panels, start=a.start, **kw)
+    first, last = run.equity.index[0].date(), run.equity.index[-1].date()
+    n_all, var_all = trial_stats()
+    n_strat, var_strat = trial_stats(strategy=a.strategy)
+    sr = sharpe_per_period(run.returns)
+    sk, ku = return_moments(run.returns)
+    print(f"\n{run.strategy} {run.params}\nDEV window {first} → {last} | universe {uni} | "
+          f"turnover {run.result.annual_turnover:.1f}x/yr | costs ${run.result.total_costs:,.0f}\n")
+    print(format_report(run.strategy, run.metrics, "SPY B&H", run.bench_metrics))
+    print("\nPer year:\n" + per_year_metrics(run.equity, run.bench_equity).to_string(
+        float_format=lambda x: f"{x:+.3f}"))
+    print(f"\nPSR(SR>0) = {run.psr:.3f}")
+    print(f"DSR vs {n_strat} trials of {a.strategy}: "
+          f"{deflated_sharpe(sr, len(run.returns), n_strat, var_strat, sk, ku):.3f}")
+    print(f"DSR vs all {n_all} trials in the registry: "
+          f"{deflated_sharpe(sr, len(run.returns), n_all, var_all, sk, ku):.3f}")
+    print(f"Logged to {trials_path()}")
+
+
+if __name__ == "__main__":
+    main()

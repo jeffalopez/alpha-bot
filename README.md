@@ -65,6 +65,19 @@ turn them on, either with `setup.sh` or with the Claude Code session hook above.
 
 The output always compares the strategy with simply buying and holding SPY.
 
+**Research runs (many stocks, development period only).** Cross-sectional strategies run on
+a liquid ~500-stock universe that is rebuilt every month-end from data available then. The
+universe and bar data are downloaded once (about 15 minutes) and cached in `data/cache/`.
+
+```bash
+.venv/bin/python -m alpha_bot.backtest.research --strategy momentum_12_1 --params '{"top_n": 50}'
+```
+
+These runs are hard-limited to 2016–2022. Every run is logged in `research/trials.csv` and
+reported with a deflated Sharpe ratio that accounts for how many ideas have been tried.
+The 2023-onward holdout is reserved for one final test via `python -m alpha_bot.backtest.holdout`,
+which refuses to run without `--i-understand-this-is-the-final-test` and logs every look.
+
 ## Disclaimer
 
 This is a personal learning project, not financial advice. Never trade money you can't

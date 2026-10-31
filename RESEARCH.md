@@ -12,6 +12,8 @@
 
 - [Stock-selection signals: what survives](#stock-selection-signals-what-survives-cross-sectional)
 - [Timing, allocation, ML, and intraday: evidence review](#timing-allocation-ml-and-intraday-evidence-review)
+- [Alpaca historical universe data (delisted names, survivorship)](#alpaca-historical-universe-data-delisted-names-survivorship)
+- [Deflated Sharpe ratio (multiple-testing correction)](#deflated-sharpe-ratio-multiple-testing-correction)
 - [Our backtest results](#our-backtest-results)
 - [Strategy evidence: what actually beats the market](#strategy-evidence-what-actually-beats-the-market)
 - [Reference: "Investing 101" deck (Roni's long-term approach)](#reference-investing-101-deck-ronis-long-term-approach)
@@ -171,6 +173,86 @@ Sources: [AQR century of trend](https://www.aqr.com/Insights/Research/Journal-Ar
 [Brazil day traders](https://ideas.repec.org/p/fgv/eesptd/525.html) ·
 [Intraday momentum](https://c.mql5.com/forextsd/forum/173/intraday_momentum_-_the_first_half-hour_return_predicts_the_last_half-hour_return.pdf) ·
 [ORB replication](https://www.mql5.com/en/blogs/post/776235) · [MinBTL via CXO](https://www.cxoadvisory.com/big-ideas/insidiousness-of-overfitting-investment-strategies-via-iterative-backtests)
+## Alpaca historical universe data (delisted names, survivorship)
+
+**Researched:** 2026-10-31, by probing the API directly · **Re-verify by:** 2027-04-30
+
+- **History starts 2016-01-04.** SIP daily bars requested from 2015 come back starting
+  2016-01-04, so a 12-month signal can't trade before about January 2017, and a 60-day
+  liquidity rank can't start before about April 2016.
+- **Delisted tickers still have bars.** For example TWTR (to 2022-10-27), ATVI, CTXS, CERN,
+  CELG, FRC (to 2023-04-28, at $3.51), SIVB (to 2023-03-09), MON, TWX, and LLL.
+- **The asset list is incomplete for dead names.** `/v2/assets?status=inactive` lists about
+  19.2k US equities. About 2.9k of them are on a listed exchange; the rest are OTC. It
+  includes XLNX, CERN, CELG, KSU, TIF, RHT, AGN, and some `XXX_DELISTED` entries. It is
+  **missing** many large delistings (TWTR, ATVI, CTXS, SIVB, FRC, MON, TWX, COL, LLL,
+  DISCA, CBS, VIAC, ANTM). The corporate-actions endpoint (mergers, renames,
+  worthless removals) has almost nothing before mid-2018 and is sparse until mid-2020.
+- **Filler bars:** dead tickers are padded with **zero-volume bars repeating the last price**,
+  sometimes for years (MON sat at 127.95 from 2018 to 2021). Drop bars with volume 0.
+- **Ticker reuse:** the same ticker can carry two different securities back to back, e.g.
+  MON (Monsanto, then a SPAC from 2021), LLL, CA, and FB (Facebook history, then a
+  ProShares ETF). After removing filler bars, split on gaps longer than 30 days.
+- **Renames:** with `adjustment=raw`, history sits under the *current* ticker (META raw
+  starts 2016; FB raw returns nothing). With `adjustment=all`, the old ticker *also* returns
+  the history (FB all = Facebook 2016–2022), so the same security can show up twice.
+  Build the universe from raw bars, and de-duplicate tickers whose recent bars are identical.
+- **Adjustment matters for filters:** `adjustment=all` prices are split- and
+  dividend-adjusted. For example, NVDA on 2016-01-04 is $0.79 adjusted vs $32.37 raw. Use
+  raw close for "price > $5" and raw close × raw volume for dollar volume. Use adjusted
+  bars for returns.
+- **API mechanics:** a multi-symbol request (we use 100 symbols per request) returns
+  10,000-bar pages in symbol order. One unknown symbol (e.g. `CA_DELISTED`) fails the whole
+  request with HTTP 400 `invalid symbol`.
+- **Bad adjustments:** `adjustment=all` sometimes misapplies spin-offs and reverse splits.
+  NVS on the 2019-04-09 Alcon spin-off shows −82% adjusted but −12% raw. CNX (2017), SRC
+  (2018), DB (2017 rights issue), AA (2016), and APTV/DLPH (2017) are similar.
+  `reconcile_adjusted()` fixes these days by matching the adjusted return to the raw return
+  (7 cases). When the ticker itself passed to the spun-off company (ARNC 2020-04-01, RTX
+  2020-04-03, DLPH, HRI, OCGN), it splits the series into two instruments (5 cases).
+  Spin-offs Alpaca **didn't** adjust at all (raw = adjusted, e.g. TNL 2018-06-01 −55%,
+  EQT 2018-11-13) stay as losses, which is conservative. Suspicious holdout-era jumps
+  (AZN +103% 2026-02-02, MRNA +177% 2026-08-19, CTVA −84% 2026-10-01) haven't been
+  investigated.
+- **Build stats (top 500, data to 2026-10-30):**
+  - 12,999 candidates: 5,164 active, 962 inactive listed, 246 inactive OTC "Q", 6,598 from
+    corporate actions, 29 from `KNOWN_DELISTED`. 10,898 have data.
+  - 1,183 names were in the top 500 at some point. 210 of them have since stopped trading.
+  - Each year's monthly universes include this share of names that later died: 16% (2017),
+    14% (2018), 11% (2019), 10% (2020), 8% (2021), 6% (2022).
+  - First full universe is 2016-03-31.
+  - Time: about 17 minutes and 1,137 requests from scratch (raw 8.5 min, adjusted 7 min),
+    about 70 s from cache.
+  - Residual leak: an old ETF segment that reused a ticker (RSX~20220304, VanEck Russia ETF)
+    can't be caught by name.
+- **Survivorship verdict:** much better than a current-constituents list, but **not
+  survivorship-free.** Dead companies are included only if Alpaca's inactive list,
+  corporate actions (from 2018), or our hand-written `KNOWN_DELISTED` list name them. Small
+  and mid-caps that died before 2018 and aren't in the inactive list are missing, which
+  biases results upward, most of all for small-cap, value, or distress strategies. Treat
+  the 500 most liquid names as reasonably covered and anything smaller as suspect.
+  Exchange and common-stock classification also come from today's asset metadata.
+
+Sources: direct API probes (`/v2/assets`, `/v2/stocks/bars`, `/v1/corporate-actions`) on
+2026-10-31. Code in `src/alpha_bot/data/bulk.py` and `data/universe.py`.
+
+## Deflated Sharpe ratio (multiple-testing correction)
+
+**Researched:** 2026-10-31 (from memory of the paper, then checked against its worked example)
+
+- PSR (Bailey & López de Prado 2012): `Φ((SR − SR*)·√(T−1) / √(1 − γ₃·SR + (γ₄−1)/4·SR²))`,
+  with per-period SR, skewness γ₃, and raw kurtosis γ₄.
+- DSR (Bailey & López de Prado 2014) is PSR with `SR* = SR₀ = √V[SR]·((1−γ)Φ⁻¹(1−1/N) +
+  γΦ⁻¹(1−1/(N·e)))`, where N = number of trials, V = variance of the trials' Sharpe
+  estimates, and γ = Euler–Mascheroni.
+- Our implementation reproduces the paper's example: annual SR 2.5, T = 1250, skew −3,
+  kurtosis 10, N = 100, V = 0.5 gives SR₀ = 0.1132 and DSR = 0.9004. This is a unit test.
+- We use the **whole trial registry** as N (the conservative choice), and also report N
+  for the single strategy family.
+
+Sources: Bailey & López de Prado, "The Deflated Sharpe Ratio", *Journal of Portfolio
+Management* 40(5), 2014 ·
+[SSRN 2460551](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=2460551)
 
 ## Our backtest results
 
@@ -182,6 +264,12 @@ Sources: [AQR century of trend](https://www.aqr.com/Insights/Research/Journal-Ar
 |---|---|---|---|---|---|---|---|
 | 2026-10-31 | `trend_sma` (200d) | SPY | 2016-01 → 2026-10 | 9.7% | 0.84 | −22.1% | ❌ Lower return and slightly lower Sharpe. Smaller drawdown |
 | 2026-10-31 | `trend_sma` (200d) | SPY, QQQ, IWM, EFA, TLT, GLD (1/6 each) | 2016-01 → 2026-10 | 7.4% | 0.90 | −13.1% | ≈ Sharpe edge of 0.02, which is noise. Less than half SPY's return. Drawdown about ⅓ of SPY's |
+
+| 2026-10-31 | `momentum_12_1` top 50, monthly, equal weight (**pipeline smoke test**, not a candidate) | Monthly top-500 liquid US stocks, survivorship-aware | DEV 2017-01-31 → 2022-12 | 18.7% | 0.68 | −42.6% | ≈ vs SPY's 11.0% CAGR, 0.63 Sharpe, −33.8% DD over the same window. Higher return, but the Sharpe edge is noise: it's almost all 2020 (+72% vs +19%). It lagged badly in 2017 (+6% vs +19%). Beta 1.17, volatility 33%, turnover 7.3×/yr. PSR 0.95, DSR 0.95 with 3 registry trials |
+
+The smoke test is logged three times in `research/trials.csv`. Row 1 ran on data before
+adjustment repairs (Sharpe 0.66). Row 2 was the fixed data (0.68). Row 3 was the fixed
+"auto" start date (0.68). They count as three trials.
 
 **Takeaways:** a plain trend filter cuts losses in crashes but gives up a lot of return
 in a strong bull decade. Its whipsaws (selling, then rebuying higher) cost more than the
