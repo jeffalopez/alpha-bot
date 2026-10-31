@@ -13,6 +13,9 @@
 
 ## 📌 Decisions made
 
+- 2026-10-31: **Research campaign launched**, with the guardrails in CLAUDE.md §6:
+  development 2016–2022, holdout 2023–today locked for one final test, point-in-time data
+  only, every trial counted.
 - 2026-10-31: **Python** for the language.
 - 2026-10-31: **Alpaca** as the broker (see RESEARCH.md → Broker choice). Jeff asked for
   online research to confirm. Alpaca is the best fit for paper-first Python; IBKR is the
@@ -44,7 +47,9 @@
 
 ## 🔨 In Progress
 
-- (nothing yet)
+- Research campaign (parallel agents): signal literature, event-study research, SEC
+  EDGAR data, a research harness (walk-forward, holdout lock, fast cross-sectional
+  engine, trial registry), and a price-signal strategy library.
 
 ## 🗺️ Strategy roadmap (each one goes backtest → paper → live, with Jeff's sign-off at each stage)
 

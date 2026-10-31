@@ -65,6 +65,7 @@ run by the same engine. A future allocator can split capital across vetted strat
 
 ## Change log (structural changes only, newest first)
 
+- 2026-10-31: Research-integrity rules added (CLAUDE.md §6). The campaign branches are built off this commit.
 - 2026-10-31: Backtester, Alpaca data adapter, metrics/report, built-in strategies, CLI. The daily loss limit now pauses instead of liquidating.
 - 2026-10-31: Added `scripts/check_connection.py` (paper key check).
 - 2026-10-31: Python package skeleton: config, core types, Strategy/DataSource/Broker interfaces, RiskManager, tests. Added RESEARCH.md.

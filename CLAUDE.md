@@ -92,7 +92,24 @@ failing tests. Add items that need Jeff's input to *Needs Jeff* in ISSUES.md, th
   bot, and source links. Add the topic to the Index.
 - When reporting research to Jeff, say whether it came from RESEARCH.md or fresh search.
 
-## 6. Conventions
+## 6. Research integrity: avoiding overfitting (non-negotiable)
+
+- **Development period: 2016-01-01 → 2022-12-31.** Every strategy design, comparison,
+  parameter sweep, and selection uses only this window.
+- **Holdout: 2023-01-01 → today. Locked.** It's touched exactly **once**, on the final
+  candidate, through `backtest/holdout.py`, and the run is logged in RESEARCH.md. Never
+  tune anything after seeing holdout results. If a candidate fails, we go back to
+  development with a *new* hypothesis, and the next holdout run is reported as the 2nd
+  look.
+- **Point-in-time only:** fundamentals keyed by SEC *filing/acceptance date*, insider
+  trades by Form 4 *filing date*, universes as they existed on each date. No current
+  index lists applied to past dates (survivorship bias).
+- **Count every trial.** Log every strategy and parameter set tested in the results
+  registry, not just the winners. Report how many trials were run alongside the best
+  result.
+- **Costs always on:** at least 5 bps slippage. Intraday strategies get more.
+
+## 7. Conventions
 
 - **Stack:** Python ≥3.11 in a src layout (`src/alpha_bot/`). Use the venv at `.venv`
   (`python3.12 -m venv .venv && .venv/bin/pip install -e ".[dev]"`).
