@@ -13,11 +13,19 @@
 
 ## 📌 Decisions made
 
-- 2026-10-31: **Risk policy: medium posture.** Jeff defers to Claude. No leverage, no
-  shorts, at most 10% per stock (broad ETFs exempt), at most 30% per sector (once sector
-  data exists). The 3% daily loss limit **pauses** trading and keeps positions, mainly as
-  bug protection. Target portfolio volatility at or below SPY's. Drawdown from peak: flag
-  Jeff at −15%, halt the bot for review at −25%. Live trading starts small and capped.
+- 2026-10-31: **Hands-off operation.** Jeff delegates all strategy, risk, and technical
+  decisions to Claude, with no human monitoring. The **daily loss limit and the
+  drawdown check-ins are removed.** Safety comes from code correctness plus automated
+  *bug* safeguards: input validation, data-integrity checks, broker reconciliation with
+  automatic retry, order sanity checks, and a paper-vs-simulator shadow test. Jeff's
+  only decisions: real money (go-live and amount) and spending money. **Go-live happens
+  only when Jeff and Claude both agree the code is solid**, after the reliability suite
+  and the paper shadow test pass. CLAUDE.md §3–4
+  were updated at his direction.
+- 2026-10-31: **Risk policy: medium posture.** No leverage, no shorts, at most 10% per
+  stock (broad ETFs exempt), at most 30% per sector (once sector data exists), and
+  portfolio volatility at or below SPY's via automated volatility targeting. *(The daily
+  loss limit and drawdown check-ins were superseded by the hands-off decision above.)*
 - 2026-10-31: **Research campaign launched**, with the guardrails in CLAUDE.md §6:
   development 2016–2022, holdout 2023–today locked for one final test, point-in-time data
   only, every trial counted.
@@ -67,9 +75,14 @@
 
 ## 📋 Backlog
 
-- [ ] Risk policy items not built yet: sector cap (needs SIC codes from EDGAR), drawdown
-      alert at −15% and halt at −25% (needs the live loop and notifications), order-size
-      sanity checks in execution, and volatility targeting (pending research results).
+- [ ] Risk policy items not built yet: sector cap (needs SIC codes from EDGAR) and
+      volatility targeting (strategy library).
+- [ ] **Pro-level reliability suite**, required before paper trading runs unattended:
+      property-based tests (`hypothesis`) for engine and risk invariants (cash ≥ 0, caps
+      never broken, no leverage), deterministic replay tests, failure drills (API down,
+      partial fills, missing or stale data), and broker reconciliation.
+- [ ] **Paper shadow test:** a daily job compares paper fills and equity with the
+      simulator's prediction for the same days, then reports tracking error.
 - [ ] Data module: download and cache daily bars for SPY plus a small universe.
 - [ ] **Next: S1 Quality Compounder.** SEC EDGAR fundamentals adapter (point-in-time, by filing date), then the screen and backtest.
 - [ ] Backtest robustness tooling: walk-forward / out-of-sample splits and parameter-sensitivity sweeps, so we don't overfit.

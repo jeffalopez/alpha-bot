@@ -46,22 +46,17 @@ def test_scales_down_gross_exposure():
     assert sum(out.values()) == pytest.approx(1.0)
 
 
-def test_daily_loss_pauses_trading_and_holds_positions():
-    rm = RiskManager(RiskLimits(daily_loss_limit=0.03))
-    rm.check_daily_loss(day_open_equity=100_000, equity=98_000)
-    assert not rm.paused_today
-    rm.check_daily_loss(day_open_equity=100_000, equity=96_900)
-    assert rm.paused_today
-    assert rm.apply({"SPY": 0.1}, current={"SPY": 0.15}) == {"SPY": 0.15}  # hold, no new orders
-    rm.new_day()
-    assert rm.apply({"SPY": 0.1}) == {"SPY": 0.1}
+def test_invalid_weights_are_dropped_not_traded():
+    rm = RiskManager()
+    out = rm.apply({"A": float("nan"), "B": float("inf"), "C": "0.1", "D": True, "E": 0.05})
+    assert out == {"E": 0.05}
+    assert {s for s, _ in rm.rejected} == {"A", "B", "C", "D"}
 
 
 def test_kill_switch_goes_flat_permanently():
     rm = RiskManager()
     rm.kill()
-    rm.new_day()
-    assert rm.apply({"SPY": 0.1}, current={"SPY": 0.15}) == {}
+    assert rm.apply({"SPY": 0.1}) == {}
 
 
 # --- strategy registry ------------------------------------------------------------------

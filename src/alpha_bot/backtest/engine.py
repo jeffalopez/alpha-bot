@@ -70,8 +70,6 @@ def run_backtest(
     pending: TargetWeights | None = None   # targets decided at prior close, filled at this open
     trades: list[Trade] = []
     equity_rows, weight_rows = [], []
-    current_day = None
-    day_open_equity = initial_cash
     slip = costs.slippage_bps / 10_000
 
     def mark(prices: pd.Series) -> float:
@@ -80,12 +78,6 @@ def run_backtest(
     for i, t in enumerate(times):
         open_px = opens.loc[t]
         close_px = closes.loc[t]
-
-        if current_day != t.date():
-            current_day = t.date()
-            risk.new_day()
-            prev_close = closes.iloc[i - 1] if i > 0 else close_px
-            day_open_equity = mark(prev_close)
 
         # 1) fill orders decided at the previous close, at today's open
         if pending is not None:
@@ -117,18 +109,17 @@ def run_backtest(
                 trades.append(Trade(t, s, dq, fill, dq * px[s] * slip + costs.commission_per_order))
             pending = None
 
-        # 2) mark to market at the close; risk check
+        # 2) mark to market at the close
         equity = mark(close_px)
         equity_rows.append(equity)
         cur_weights = {s: shares[s] * close_px[s] / equity for s in symbols if shares[s] and equity}
         weight_rows.append(cur_weights)
-        risk.check_daily_loss(day_open_equity, equity)
 
         # 3) strategy decides at the close using ONLY data up to t
         if i + 1 < len(times):
             history = {s: bars[s].loc[:t].tail(strategy.lookback_bars) for s in symbols}
             raw = strategy.target_weights(history, t.to_pydatetime())
-            pending = risk.apply(raw, cur_weights)
+            pending = risk.apply(raw)
 
     return BacktestResult(
         equity=pd.Series(equity_rows, index=times, name="equity"),

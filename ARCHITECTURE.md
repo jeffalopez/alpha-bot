@@ -28,7 +28,7 @@ same strategy code runs unchanged in backtest, paper, and live modes.
 | `strategies/base.py` | ✅ | `Strategy` ABC (`timeframe`, `symbols`, `target_weights()`) and an `@register` name registry |
 | `strategies/builtin.py` | ✅ | `buy_and_hold` (benchmark) and `trend_sma` (S2 starter: hold while above the N-day average, else cash) |
 | `strategies/` (S1 quality, etc.) | 🔲 | See the ISSUES.md roadmap |
-| `risk/manager.py` | ✅ | `RiskManager`: per-symbol cap, gross exposure cap, no shorts by default. Daily loss limit **pauses** trading for the day and holds positions; `kill()` **goes flat** permanently |
+| `risk/manager.py` | ✅ | `RiskManager`: per-symbol cap, gross exposure cap, no shorts by default, drops invalid weights, `kill()` goes flat. No loss-based pauses (hands-off design) |
 | `execution/base.py` | ✅ | `Broker` protocol: account, positions, submit order |
 | `execution/` (Alpaca, engine) | 🔲 | Alpaca broker adapter; engine that turns weights into orders |
 | `backtest/engine.py` | ✅ | `run_backtest`: decides at bar *t* close and fills at bar *t+1* open (no look-ahead). Slippage defaults to 5 bps plus optional commission; fractional shares; 1% rebalance band |
@@ -52,9 +52,10 @@ Paths below are relative to `src/alpha_bot/` unless they start with `tests/`.
 ## Risk policy (medium posture; see ISSUES.md → Decisions)
 
 No leverage, no shorts, at most 10% per stock (`RiskLimits.max_position_weight`; strategies
-holding broad ETFs may raise it). The 3% daily loss limit pauses trading and keeps
-positions. `kill()` flattens. Planned: 30% sector cap, drawdown alert at −15% and halt at
-−25%, volatility at or below SPY's.
+holding broad ETFs may raise it). **Hands-off:** there are no loss-based pauses.
+`RiskManager` drops invalid weights (NaN, inf, non-numeric) and enforces the caps.
+`kill()` flattens. Planned: a 30% sector cap, volatility targeting, and execution-layer
+safeguards (data integrity, broker reconciliation, order sanity, idempotency).
 
 ## Key design rules
 
@@ -72,6 +73,7 @@ run by the same engine. A future allocator can split capital across vetted strat
 
 ## Change log (structural changes only, newest first)
 
+- 2026-10-31: Hands-off risk model: daily loss limit removed from `RiskManager` and the engine; invalid-weight rejection added.
 - 2026-10-31: `.claude/worktrees/` (parallel agent copies) gitignored.
 - 2026-10-31: Default per-position cap lowered to 10% (medium-risk policy).
 - 2026-10-31: Research-integrity rules added (CLAUDE.md §6). The campaign branches are built off this commit.

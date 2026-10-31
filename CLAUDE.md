@@ -50,16 +50,21 @@ If hooks aren't active (`git config core.hooksPath` doesn't print `.githooks`), 
 - None of the "consult Jeff" triggers below apply.
 - Claude is certain, not guessing. If unsure, ask.
 
+**Operating model: hands-off (Jeff's decision, 2026-10-31).** Jeff is not a markets
+expert and has delegated **all** technical, strategy, risk, and sizing decisions to
+Claude. Don't ask him to review, monitor, or approve those. Decide like a professional
+quant, then document the decision and its reasoning in ISSUES.md. Only the triggers below
+need him.
+
 **Stop and consult Jeff before committing or pushing when:**
-- A decision needs his input: strategy choice, risk parameters, position sizing, capital,
-  broker or data vendor, paid services, or anything else listed under *Needs Jeff* in
-  ISSUES.md.
-- Anything touches **live trading or real money**: enabling live mode, raising caps,
-  changing order logic that runs against a live account.
+- **Real money:** switching any account to live, the amount of live capital, or raising
+  it. This is a one-time business decision, not monitoring.
+- **Spending money:** paid data, paid APIs (including LLM usage), or subscriptions.
 - Credentials, API keys, or account settings are involved.
 - The change is destructive: deleting data, files, or history, rewriting git history,
   or force-pushing.
-- The hooks, the doc gate, or sections 1–4 of this file would change.
+- The hooks, the doc gate, or sections 1–4 of this file would change, unless Jeff
+  directed the change.
 - Requirements are ambiguous, or the results look too good to be true. Treat that as a
   probable bug such as look-ahead bias, not as a win.
 
@@ -72,13 +77,20 @@ failing tests. Add items that need Jeff's input to *Needs Jeff* in ISSUES.md, th
   approval, recorded in ISSUES.md with the date.
 - Never hardcode credentials. Load them from environment variables or `.env`, which is
   gitignored.
-- Every live path needs a capital cap, a per-trade risk cap, a daily loss limit, and a
-  kill switch.
+- **No human in the loop.** Safety comes from code correctness and automated safeguards,
+  not from loss-based pauses or human check-ins. Every live path needs:
+  - pre-trade validation: finite weights, caps, no leverage or shorts, turnover sanity;
+  - data-integrity checks: stale, missing, or implausible prices;
+  - broker reconciliation: expected vs actual positions and equity, halting on mismatch
+    with automatic retry;
+  - idempotent order submission, a capital cap, and a kill switch.
+- **Paper shadow test before live:** daily paper fills vs the simulator's prediction for
+  the same days. Tracking error has to be small and explained before any live proposal.
 - Every backtest must model commissions and slippage, use only data available at decision
   time (no look-ahead bias), and report results next to buy-and-hold SPY over the same
   period.
-- Don't advance a strategy to the next stage (backtest → paper → live) without Jeff's
-  sign-off.
+- Claude advances strategies from backtest to paper when they pass the §6 validation bar.
+  **Paper → live needs Jeff's go-ahead on real money** (§3).
 
 ---
 
