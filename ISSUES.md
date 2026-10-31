@@ -31,8 +31,10 @@
 - [ ] **Optional machine-wide clone hook:** a global git template that enables hooks on any
       plain `git clone` of a jeffalopez repo, even outside Claude Code. Needs Jeff to run
       it, since it changes global git config.
-- [ ] **Alpaca paper API keys into `.env`.** The paper account exists (PA33TQDMN, $100k).
-      Generate the keys, put them in `.env`, then run `scripts/check_connection.py`.
+- [ ] **Confirm the risk-rule change.** Hitting the 3% daily loss limit now *pauses
+      trading for the rest of that day and keeps positions*, instead of selling
+      everything. Liquidating on every bad market day was costly whipsaw. The manual kill
+      switch still sells everything. The limits themselves are unchanged.
 - [ ] **Optional, later: LLM analysis of 10-K filings and earnings calls** (Claude API,
       a paid usage cost). Needed for steps 1–2 of Roni's method. Decide before strategy S1 v2.
 - [ ] **Market data budget (not urgent).** Alpaca's free data is enough for daily-bar
@@ -60,8 +62,8 @@
 ## 📋 Backlog
 
 - [ ] Data module: download and cache daily bars for SPY plus a small universe.
-- [ ] Backtester with commissions, slippage, and an SPY benchmark.
-- [ ] First strategy and its backtest report.
+- [ ] **Next: S1 Quality Compounder.** SEC EDGAR fundamentals adapter (point-in-time, by filing date), then the screen and backtest.
+- [ ] Backtest robustness tooling: walk-forward / out-of-sample splits and parameter-sensitivity sweeps, so we don't overfit.
 - [ ] Paper-trading loop against the broker's paper account.
 - [ ] Risk manager: caps, daily loss limit, kill switch.
 
@@ -71,6 +73,8 @@
 
 ## ✅ Done
 
+- 2026-10-31: Backtester built and run on real 2016–2026 data (results in RESEARCH.md → Our backtest results). 14 tests passing.
+- 2026-10-31: Alpaca paper keys installed. Connection verified (PA33TQDMN, active, $100k).
 - 2026-10-31: Researched strategy evidence, Roni's deck, SEC EDGAR, and Alpaca paper limits (RESEARCH.md).
   Added `scripts/check_connection.py`.
 - 2026-10-31: Python skeleton: config (paper default, live double-gated), core types, Strategy/DataSource/Broker

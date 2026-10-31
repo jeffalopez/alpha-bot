@@ -24,16 +24,18 @@ same strategy code runs unchanged in backtest, paper, and live modes.
 |---|---|---|
 | `core/types.py` | ✅ | Shared types: `Timeframe` (1Min–1Week), `Account`, `Position`, `OrderRequest`, `TargetWeights` |
 | `data/base.py` | ✅ | `DataSource` protocol: `get_bars(symbols, timeframe, start, end)` |
-| `data/` (Alpaca, cache) | 🔲 | Alpaca data adapter and local cache |
+| `data/alpaca.py` | ✅ | `AlpacaDataSource`: SIP bars (free once >15 min old), fully adjusted for splits and dividends, pickle cache in `data/cache/` (gitignored) |
 | `strategies/base.py` | ✅ | `Strategy` ABC (`timeframe`, `symbols`, `target_weights()`) and an `@register` name registry |
-| `strategies/` (concrete) | 🔲 | Actual strategies |
-| `risk/manager.py` | ✅ | `RiskManager`: per-symbol cap, gross exposure cap, no-short default, daily loss limit, kill switch |
+| `strategies/builtin.py` | ✅ | `buy_and_hold` (benchmark) and `trend_sma` (S2 starter: hold while above the N-day average, else cash) |
+| `strategies/` (S1 quality, etc.) | 🔲 | See the ISSUES.md roadmap |
+| `risk/manager.py` | ✅ | `RiskManager`: per-symbol cap, gross exposure cap, no shorts by default. Daily loss limit **pauses** trading for the day and holds positions; `kill()` **goes flat** permanently |
 | `execution/base.py` | ✅ | `Broker` protocol: account, positions, submit order |
 | `execution/` (Alpaca, engine) | 🔲 | Alpaca broker adapter; engine that turns weights into orders |
-| `backtest/` | 🔲 | Event-driven simulator with commissions and slippage; SPY benchmark |
-| `reports/` | 🔲 | Performance metrics: return, Sharpe, max drawdown, alpha vs SPY |
+| `backtest/engine.py` | ✅ | `run_backtest`: decides at bar *t* close and fills at bar *t+1* open (no look-ahead). Slippage defaults to 5 bps plus optional commission; fractional shares; 1% rebalance band |
+| `backtest/__main__.py` | ✅ | CLI: `python -m alpha_bot.backtest --strategy X --symbols A,B --start YYYY-MM-DD`; always prints a comparison with SPY buy-and-hold |
+| `reports/metrics.py` | ✅ | Total return, CAGR, volatility, Sharpe, max drawdown, alpha and beta vs benchmark, side-by-side report |
 | `config.py` | ✅ | Settings from env/`.env`. Paper by default; live requires `TRADING_MODE=live` **and** `LIVE_TRADING_APPROVED=yes` |
-| `tests/` | ✅ | `test_foundation.py`: config gating, risk limits, registry (offline) |
+| `tests/` | ✅ | `test_foundation.py` (config, risk, registry) and `test_backtest.py` (costs, no look-ahead, next-open fills, trend, metrics). All offline |
 
 Paths below are relative to `src/alpha_bot/` unless they start with `tests/`.
 
@@ -63,6 +65,7 @@ run by the same engine. A future allocator can split capital across vetted strat
 
 ## Change log (structural changes only, newest first)
 
+- 2026-10-31: Backtester, Alpaca data adapter, metrics/report, built-in strategies, CLI. The daily loss limit now pauses instead of liquidating.
 - 2026-10-31: Added `scripts/check_connection.py` (paper key check).
 - 2026-10-31: Python package skeleton: config, core types, Strategy/DataSource/Broker interfaces, RiskManager, tests. Added RESEARCH.md.
 - 2026-10-31: Added a Claude Code SessionStart hook so fresh clones enable git hooks automatically.

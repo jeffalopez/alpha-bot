@@ -9,7 +9,7 @@ even if only by a little.
 
 ## Status
 
-🟡 **Foundation.** Core interfaces, config, and risk manager are built. Paper trading only. See [`ISSUES.md`](./ISSUES.md) for what's in progress
+🟡 **Backtesting.** The backtester works on real data. No strategy has beaten SPY yet. Paper trading only. See [`ISSUES.md`](./ISSUES.md) for what's in progress
 and which decisions are still open.
 
 ## How this project works
@@ -56,6 +56,14 @@ unless:
 
 Git won't run hooks that arrive in a clone (a security feature), so each clone has to
 turn them on, either with `setup.sh` or with the Claude Code session hook above.
+
+## Running a backtest
+
+```bash
+.venv/bin/python -m alpha_bot.backtest --strategy trend_sma --symbols SPY --start 2016-01-01
+```
+
+The output always compares the strategy with simply buying and holding SPY.
 
 ## Disclaimer
 

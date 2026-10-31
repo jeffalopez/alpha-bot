@@ -10,6 +10,7 @@
 
 ## Index
 
+- [Our backtest results](#our-backtest-results)
 - [Strategy evidence: what actually beats the market](#strategy-evidence-what-actually-beats-the-market)
 - [Reference: "Investing 101" deck (Roni's long-term approach)](#reference-investing-101-deck-ronis-long-term-approach)
 - [SEC EDGAR free fundamentals and insider data](#sec-edgar-free-fundamentals-and-insider-data)
@@ -19,6 +20,22 @@
 - [Pattern Day Trader (PDT) rule status](#pattern-day-trader-pdt-rule-status)
 
 ---
+
+## Our backtest results
+
+> Our own experiments. Before re-running one, check here. Every row assumes 5 bps
+> slippage, $100k starting capital, and Alpaca SIP daily bars adjusted for splits and
+> dividends.
+
+| Date run | Strategy | Universe | Period | CAGR | Sharpe | Max DD | vs SPY B&H (14.7% CAGR, 0.88 Sharpe, −33.8% DD) |
+|---|---|---|---|---|---|---|---|
+| 2026-10-31 | `trend_sma` (200d) | SPY | 2016-01 → 2026-10 | 9.7% | 0.84 | −22.1% | ❌ Lower return and slightly lower Sharpe. Smaller drawdown |
+| 2026-10-31 | `trend_sma` (200d) | SPY, QQQ, IWM, EFA, TLT, GLD (1/6 each) | 2016-01 → 2026-10 | 7.4% | 0.90 | −13.1% | ≈ Sharpe edge of 0.02, which is noise. Less than half SPY's return. Drawdown about ⅓ of SPY's |
+
+**Takeaways:** a plain trend filter cuts losses in crashes but gives up a lot of return
+in a strong bull decade. Its whipsaws (selling, then rebuying higher) cost more than the
+crashes it dodged. It's a risk reducer, not a market beater, on its own. Next we'll test
+it as a *timing filter on top of* stock selection (S1), not as a standalone strategy.
 
 ## Strategy evidence: what actually beats the market
 
