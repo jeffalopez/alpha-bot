@@ -10,6 +10,7 @@
 
 ## Index
 
+- [Timing, allocation, ML, and intraday: evidence review](#timing-allocation-ml-and-intraday-evidence-review)
 - [Our backtest results](#our-backtest-results)
 - [Strategy evidence: what actually beats the market](#strategy-evidence-what-actually-beats-the-market)
 - [Reference: "Investing 101" deck (Roni's long-term approach)](#reference-investing-101-deck-ronis-long-term-approach)
@@ -20,6 +21,61 @@
 - [Pattern Day Trader (PDT) rule status](#pattern-day-trader-pdt-rule-status)
 
 ---
+
+## Timing, allocation, ML, and intraday: evidence review
+
+**Researched:** 2026-10-31 by the research agent (fresh web search) · re-check yearly ·
+deflated-Sharpe formulas are from memory, so verify against SSRN 2460551
+
+**Bottom line:** no credible timing or allocation overlay reliably beats SPY's *CAGR* in a
+bull decade like 2016–2026. The realistic win is a **higher Sharpe and smaller drawdown**.
+Beating SPY's CAGR from there requires leverage, which our risk policy currently forbids.
+
+| Approach | Evidence | Verdict / spec |
+|---|---|---|
+| **Volatility targeting (SPY)** | Moderate-strong for equities (Harvey et al. 2018: Sharpe roughly 0.40 → 0.50). Cederburg et al. 2020 find no systematic win across 103 strategies | **#1 overlay.** `w = min(cap, σ_target/σ̂_20d)`, σ_target set from development-period SPY volatility, cap 1.0, rebalance only if \|Δw\| > 0.10 |
+| **Multi-lookback trend, partial exposure** | Trend is strong over a century (Hurst-Ooi-Pedersen), weak recently (SG Trend −4% 2023, −10.5% H1 2025). Huang et al. 2020: single-asset time-series momentum is weak | **#2.** `exposure = mean over n∈{1,3,6,9,12} months of 1[P > SMA_n]`, monthly, optional 2% band. Targets our 200-day whipsaw problem |
+| Trend × volatility combination | Hurst-Ooi-Pedersen construction | **#3.** `w = exposure × min(1, σ_target/σ̂)` |
+| Dual momentum (GEM) | Moderate; no audited post-2016 record | #4. SPY vs BIL hurdle → SPY/VEU, else AGG. Test 12-month and blended 1/3/6/12-month as 2 pre-registered trials |
+| Faber GTAA-5 (10-month SMA) | Robust across 3–12 month lookbacks | #5. SPY, EFA, IEF, VNQ, DBC, cash in BIL. Better Sharpe and drawdown, lower CAGR |
+| Turn-of-month and May–Oct tilt | Mixed | #6, only as a modifier (exit veto, 0.7× in summer) |
+| Pre-FOMC drift | Gone after 2015 | ❌ skip |
+| Sector rotation, overnight-only, ML timing of SPY | Weak; too few observations (about 120 months) | ❌ skip |
+| **ML cross-sectional** (Gu-Kelly-Xiu 2020) | Real, but profits concentrate in illiquid names | LightGBM on 20–40 free features, monthly, rank target, long top decile. Purged walk-forward. Later phase |
+| **Lazy Prices** (10-K text changes, Cohen-Malloy-Nguyen 2020) | Strong historically, up to 188 bps/month long-short | Cheap: TF-IDF cosine similarity of Item 1A/7 year over year from EDGAR, **no LLM needed**. Underweight the bottom quintile. Selection add-on for S1 |
+| LLM news sentiment | Real but decaying and crowded; needs a paid news feed | ❌ for now |
+| **Intraday** | Retail day traders lose (Taiwan: losses in all 15 years; Brazil: 1.1% earned more than minimum wage). Opening-range breakout nets to about 0 after costs | Low priority. Test only the Gao et al. 2018 last-half-hour SPY momentum on 1-minute bars with 2+ bps per side. A cost drag of 2–5% a year eats most of the edge |
+
+**Validation methodology (adopted for the harness):**
+- Pre-register specs and count every trial.
+- Run walk-forward inside development, with purged k-fold plus an embargo for ML.
+- Compute **PSR and DSR**. Accept only if DSR > 0.95, and also compute PSR of the
+  *excess-over-SPY* returns.
+- Check **PBO via CSCV** and reject if it's > 0.5.
+- **Cost stress test** at 5, 10, and 20 bps; reject anything that only survives at 5.
+
+**⚠️ Key constraint, the trial budget:** the development window is effectively about 6
+years (2017–2022, after lookback warm-up). For a realistic +0.5 Sharpe edge over SPY,
+the **minimum backtest length allows only about 5 independent trials**. 10 trials would
+need about 10 years. → Keep the shortlist small, and use **pre-2016 ETF history** (free,
+e.g. Yahoo/Stooq) as an extra robustness check for ETF-level strategies.
+
+Sources: [AQR century of trend](https://www.aqr.com/Insights/Research/Journal-Article/A-Century-of-Evidence-on-Trend-Following-Investing) ·
+[Huang et al. 2020](https://ideas.repec.org/a/eee/jfinec/v135y2020i3p774-794.html) ·
+[SG Trend H1 2025](https://www.alternativeswatch.com/2025/07/01/trend-following-hedge-funds-loss-h1-societe-generale-index/) ·
+[Moreira-Muir](https://www.nber.org/papers/w22208.pdf) · [Cederburg et al.](https://www.lehigh.edu/~xuy219/research/COWY.pdf) ·
+[Man: volatility targeting](https://www.man.com/maninstitute/the-impact-of-volatility-targeting) ·
+[Antonacci GEM](https://files.advisorperspectives.com/articles/2019/05/06/global-equity-momentum-a-craftsmans-perspective) ·
+[Faber via CXO](https://www.cxoadvisory.com/?p=1115) · [Pre-FOMC gone](https://www.skidmore.edu/economics/documents/KurovWolfeGilbert-TheDisappearingPre-FOMC-Announce-Drift-200914.pdf) ·
+[Turn of month](https://quantpedia.com/strategies/turn-of-the-month-in-equity-indexes) ·
+[Overnight costs](https://alphaarchitect.com/trading-costs-wipe-out-the-overnight-return-anomaly/) ·
+[Halloween](https://www.bnains.org/backtest/periode/The_Halloween_Indicator_everywhere_and_all_the_time_-_Ben_Jacobsen_%26_Cherry_Y._Zhang.pdf) ·
+[Gu-Kelly-Xiu](https://www.nber.org/papers/w25398.pdf) · [PBO](https://papers.ssrn.com/abstract=2326253) · [PSR/DSR](https://papers.ssrn.com/abstract=2460551) ·
+[Lazy Prices](https://www.nber.org/papers/w25084) · [LLM sentiment](https://arxiv.org/abs/2304.07619v5) ·
+[Taiwan day traders](https://faculty.haas.berkeley.edu/odean/papers/day%20traders/Day%20Trading%20Skill%20110523.pdf) ·
+[Brazil day traders](https://ideas.repec.org/p/fgv/eesptd/525.html) ·
+[Intraday momentum](https://c.mql5.com/forextsd/forum/173/intraday_momentum_-_the_first_half-hour_return_predicts_the_last_half-hour_return.pdf) ·
+[ORB replication](https://www.mql5.com/en/blogs/post/776235) · [MinBTL via CXO](https://www.cxoadvisory.com/big-ideas/insidiousness-of-overfitting-investment-strategies-via-iterative-backtests)
 
 ## Our backtest results
 
