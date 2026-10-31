@@ -9,7 +9,7 @@ even if only by a little.
 
 ## Status
 
-🟡 **Planning.** No trading code yet. See [`ISSUES.md`](./ISSUES.md) for what's in progress
+🟡 **Foundation.** Core interfaces, config, and risk manager are built. Paper trading only. See [`ISSUES.md`](./ISSUES.md) for what's in progress
 and which decisions are still open.
 
 ## How this project works
@@ -31,11 +31,15 @@ The bot moves through stages, and it doesn't advance until the current stage pro
 | `CLAUDE.md` | Claude Code | Operating rules for the AI assistant (40k-character cap) |
 | `ARCHITECTURE.md` | Both | How the code is organized and how data flows |
 | `ISSUES.md` | Both | Current work, bugs, goals, and decisions waiting on you |
+| `RESEARCH.md` | Both | Everything researched so far, with dates and sources. Checked before any new web search |
 
 ## Setup (after cloning)
 
 ```bash
-./scripts/setup.sh   # turns on the repo's git hooks (required)
+./scripts/setup.sh                                 # turns on the repo's git hooks (required)
+python3.12 -m venv .venv && .venv/bin/pip install -e ".[dev]"
+cp .env.example .env                               # then add your Alpaca *paper* API keys
+.venv/bin/pytest -q                                # run the tests
 ```
 
 If you open the repo in **Claude Code**, you can skip this step: `.claude/settings.json`
@@ -47,7 +51,7 @@ A `pre-push` hook ([`scripts/check_docs.py`](./scripts/check_docs.py)) **blocks 
 unless:
 
 - `ISSUES.md` was updated in the commits being pushed,
-- `ARCHITECTURE.md` was updated whenever anything other than the four docs changed, and
+- `ARCHITECTURE.md` was updated whenever anything other than the docs changed, and
 - `CLAUDE.md` is 40,000 characters or fewer.
 
 Git won't run hooks that arrive in a clone (a security feature), so each clone has to

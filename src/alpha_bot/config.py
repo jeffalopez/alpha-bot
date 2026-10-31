@@ -1,0 +1,52 @@
+"""Settings loaded from environment / .env. Paper trading is the default; live is double-gated."""
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+from enum import StrEnum
+
+from dotenv import load_dotenv
+
+
+class TradingMode(StrEnum):
+    PAPER = "paper"
+    LIVE = "live"
+
+
+class LiveTradingNotApproved(RuntimeError):
+    """Raised when live mode is requested without explicit approval."""
+
+
+@dataclass(frozen=True)
+class Settings:
+    api_key: str
+    secret_key: str
+    mode: TradingMode
+
+    @property
+    def paper(self) -> bool:
+        return self.mode is TradingMode.PAPER
+
+
+def load_settings(env: dict[str, str] | None = None) -> Settings:
+    """Build Settings. Pass `env` in tests; otherwise reads os.environ (after loading .env)."""
+    if env is None:
+        load_dotenv()
+        env = dict(os.environ)
+
+    raw_mode = env.get("TRADING_MODE", "paper").strip().lower()
+    try:
+        mode = TradingMode(raw_mode)
+    except ValueError as e:
+        raise ValueError(f"TRADING_MODE must be 'paper' or 'live', got {raw_mode!r}") from e
+
+    if mode is TradingMode.LIVE and env.get("LIVE_TRADING_APPROVED", "").strip().lower() != "yes":
+        raise LiveTradingNotApproved(
+            "TRADING_MODE=live requires LIVE_TRADING_APPROVED=yes (Jeff's sign-off, logged in ISSUES.md)."
+        )
+
+    return Settings(
+        api_key=env.get("ALPACA_API_KEY", ""),
+        secret_key=env.get("ALPACA_SECRET_KEY", ""),
+        mode=mode,
+    )

@@ -12,7 +12,7 @@ import sys
 
 CLAUDE_LIMIT = 40_000
 CLAUDE_PRUNE_AT = 32_000
-DOCS = {"README.md", "CLAUDE.md", "ARCHITECTURE.md", "ISSUES.md"}
+DOCS = {"README.md", "CLAUDE.md", "ARCHITECTURE.md", "ISSUES.md", "RESEARCH.md"}
 
 
 def git(*args: str, check: bool = True) -> subprocess.CompletedProcess:

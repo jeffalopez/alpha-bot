@@ -7,9 +7,10 @@ basis, even marginally. Owner: Jeff.
 1. [`ISSUES.md`](./ISSUES.md): current work, open bugs, goals, and decisions waiting on Jeff.
 2. [`ARCHITECTURE.md`](./ARCHITECTURE.md): code layout, modules, and data flow.
 3. [`README.md`](./README.md): human-facing overview and setup. Don't restate it here.
+4. [`RESEARCH.md`](./RESEARCH.md): everything already researched. See the research rule below.
 
-This file holds **rules and conventions only**. Status belongs in ISSUES.md and structure
-belongs in ARCHITECTURE.md. Point to them; don't copy them.
+This file holds **rules and conventions only**. Status belongs in ISSUES.md, structure in
+ARCHITECTURE.md, and findings in RESEARCH.md. Point to them; don't copy them.
 
 ---
 
@@ -81,10 +82,26 @@ failing tests. Add items that need Jeff's input to *Needs Jeff* in ISSUES.md, th
 
 ---
 
-## 5. Conventions
+## 5. Research rule: check RESEARCH.md before the internet
 
-*To be filled in once the stack is chosen (see ISSUES.md → Needs Jeff).*
+- Before any web search, look up the topic in `RESEARCH.md`. If it's there and still
+  fresh (inside its *Re-verify by* date), use it and don't search.
+- If it's stale or missing, research online, then **update RESEARCH.md in the same
+  session**. Update the existing entry in place rather than adding a duplicate. Include the
+  date, a re-verify date for time-sensitive facts, the findings, what they mean for this
+  bot, and source links. Add the topic to the Index.
+- When reporting research to Jeff, say whether it came from RESEARCH.md or fresh search.
 
+## 6. Conventions
+
+- **Stack:** Python ≥3.11 in a src layout (`src/alpha_bot/`). Use the venv at `.venv`
+  (`python3.12 -m venv .venv && .venv/bin/pip install -e ".[dev]"`).
+- **Before every push:** `.venv/bin/ruff check .` and `.venv/bin/pytest -q` must both pass.
+- **Broker:** Alpaca via `alpaca-py`, only behind the `Broker` / `DataSource` interfaces.
+  Never call Alpaca directly from strategy or risk code.
+- **Strategies:** subclass `strategies.base.Strategy`, set a `timeframe`, return target
+  weights, and register with `@register`. Each strategy goes through backtest → paper →
+  live separately, and Jeff signs off at each stage.
 - Small, focused commits in Conventional Commit style (`feat:`, `fix:`, `docs:`,
   `test:`, `chore:`).
 - Strategy logic must be deterministic and testable without network access. Inject data
