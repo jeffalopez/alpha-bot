@@ -38,6 +38,7 @@ same strategy code runs unchanged in backtest, paper, and live modes.
 | `.githooks/pre-push` | ✅ | Runs the doc gate before every push |
 | `scripts/check_docs.py` | ✅ | Doc gate: checks ISSUES/ARCHITECTURE updates and the CLAUDE.md size cap |
 | `scripts/setup.sh` | ✅ | Points `core.hooksPath` at `.githooks` (run once per clone) |
+| `.claude/settings.json` | ✅ | Claude Code `SessionStart` hook: runs `setup.sh` if hooks aren't enabled |
 
 ## Key design rules
 
@@ -53,4 +54,5 @@ same strategy code runs unchanged in backtest, paper, and live modes.
 
 ## Change log (structural changes only, newest first)
 
+- 2026-10-31: Added a Claude Code SessionStart hook so fresh clones enable git hooks automatically.
 - 2026-10-31: Repo scaffolded: docs, doc-gate hook, setup script. No trading code yet.

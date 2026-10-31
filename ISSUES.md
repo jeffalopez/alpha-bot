@@ -11,8 +11,16 @@
    and then lose money.
 3. Never risk real money before a strategy passes backtest *and* paper trading.
 
+## 📌 Decisions made
+
+- 2026-10-31: **Paper trading only to start.** Jeff wants to vet the bot before any real
+  money. Live mode stays off until he explicitly approves it here.
+
 ## 🙋 Needs Jeff (decisions Claude can't make)
 
+- [ ] **Optional machine-wide clone hook:** a global git template that enables hooks on any
+      plain `git clone` of a jeffalopez repo, even outside Claude Code. Needs Jeff to run
+      it, since it changes global git config.
 - [ ] **Language/stack.** Recommended: Python (pandas, plus a broker SDK).
 - [ ] **Broker for paper and live trading.** Recommended: Alpaca. It's commission-free,
       has a solid API, and gives you a free paper account. Alternatives: Interactive
@@ -44,5 +52,6 @@
 
 ## ✅ Done
 
+- 2026-10-31: Hooks auto-enable in fresh clones opened with Claude Code (SessionStart hook).
 - 2026-10-31: Repo created (private), with README, CLAUDE.md, ARCHITECTURE.md, ISSUES.md,
   and a pre-push doc gate.

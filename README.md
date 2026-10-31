@@ -38,6 +38,9 @@ The bot moves through stages, and it doesn't advance until the current stage pro
 ./scripts/setup.sh   # turns on the repo's git hooks (required)
 ```
 
+If you open the repo in **Claude Code**, you can skip this step: `.claude/settings.json`
+runs `setup.sh` at the start of every session if the hooks aren't on yet.
+
 ### The doc gate
 
 A `pre-push` hook ([`scripts/check_docs.py`](./scripts/check_docs.py)) **blocks `git push`**
@@ -47,8 +50,8 @@ unless:
 - `ARCHITECTURE.md` was updated whenever anything other than the four docs changed, and
 - `CLAUDE.md` is 40,000 characters or fewer.
 
-The hook lives in the repo, but git won't run it until you've run `scripts/setup.sh` on that
-machine.
+Git won't run hooks that arrive in a clone (a security feature), so each clone has to
+turn them on, either with `setup.sh` or with the Claude Code session hook above.
 
 ## Disclaimer
 
