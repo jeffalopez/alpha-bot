@@ -1,0 +1,91 @@
+# alpha-bot: Claude Code Operating Manual
+
+Automated stock-trading bot. Goal: beat buy-and-hold SPY on a risk-adjusted, after-cost
+basis, even marginally. Owner: Jeff.
+
+**Read at the start of every session, in this order:**
+1. [`ISSUES.md`](./ISSUES.md): current work, open bugs, goals, and decisions waiting on Jeff.
+2. [`ARCHITECTURE.md`](./ARCHITECTURE.md): code layout, modules, and data flow.
+3. [`README.md`](./README.md): human-facing overview and setup. Don't restate it here.
+
+This file holds **rules and conventions only**. Status belongs in ISSUES.md and structure
+belongs in ARCHITECTURE.md. Point to them; don't copy them.
+
+---
+
+## ⛔ 1. Size limit: 40,000 characters (hard rule, self-pruning)
+
+- This file must stay **≤ 40,000 characters**. The pre-push hook enforces this and blocks
+  the push if it's exceeded.
+- Check with `wc -m CLAUDE.md` before every edit to this file.
+- **Self-prune at 32,000 characters (80%).** Before adding anything once the file is past
+  that mark, prune first, in this order:
+  1. Delete rules that are obsolete, duplicated, or already enforced by code or tooling.
+  2. Move status or history to `ISSUES.md` and structural detail to `ARCHITECTURE.md`,
+     leaving a one-line pointer.
+  3. Shorten wordy rules without changing what they mean.
+- **Never prune** sections 1–4 of this file. Changing them requires Jeff's approval.
+- Mention any pruning in the commit message (e.g. `docs(claude): prune stale conventions`).
+
+## ⛔ 2. Docs must be updated before every push
+
+The `pre-push` hook (`scripts/check_docs.py`) rejects a push unless the pushed commits:
+- update **`ISSUES.md`** (always): move items between sections and log what was done;
+- update **`ARCHITECTURE.md`** whenever any non-doc file changed: new or removed modules,
+  changed data flow or interfaces, new dependencies;
+- leave **`CLAUDE.md` ≤ 40,000 characters**.
+
+Update `README.md` when setup steps, status, or user-facing behavior change.
+Updates must be real. Don't touch a doc just to get past the hook.
+
+If hooks aren't active (`git config core.hooksPath` doesn't print `.githooks`), run
+`./scripts/setup.sh`.
+
+## ⛔ 3. Git protocol: push authority
+
+**Claude may commit and `git push` on its own only when ALL of these are true:**
+- The change is exactly what Jeff asked for, or a clearly implied, low-risk part of it.
+- Tests and linters pass (once they exist), and the pre-push hook passes.
+- None of the "consult Jeff" triggers below apply.
+- Claude is certain, not guessing. If unsure, ask.
+
+**Stop and consult Jeff before committing or pushing when:**
+- A decision needs his input: strategy choice, risk parameters, position sizing, capital,
+  broker or data vendor, paid services, or anything else listed under *Needs Jeff* in
+  ISSUES.md.
+- Anything touches **live trading or real money**: enabling live mode, raising caps,
+  changing order logic that runs against a live account.
+- Credentials, API keys, or account settings are involved.
+- The change is destructive: deleting data, files, or history, rewriting git history,
+  or force-pushing.
+- The hooks, the doc gate, or sections 1–4 of this file would change.
+- Requirements are ambiguous, or the results look too good to be true. Treat that as a
+  probable bug such as look-ahead bias, not as a win.
+
+**Never:** use `git push --no-verify` or `--force`, commit secrets, or push to `main` with
+failing tests. Add items that need Jeff's input to *Needs Jeff* in ISSUES.md, then ask him.
+
+## ⛔ 4. Trading safety rules
+
+- **Paper trading is the default.** Live trading requires an explicit config flag and Jeff's
+  approval, recorded in ISSUES.md with the date.
+- Never hardcode credentials. Load them from environment variables or `.env`, which is
+  gitignored.
+- Every live path needs a capital cap, a per-trade risk cap, a daily loss limit, and a
+  kill switch.
+- Every backtest must model commissions and slippage, use only data available at decision
+  time (no look-ahead bias), and report results next to buy-and-hold SPY over the same
+  period.
+- Don't advance a strategy to the next stage (backtest → paper → live) without Jeff's
+  sign-off.
+
+---
+
+## 5. Conventions
+
+*To be filled in once the stack is chosen (see ISSUES.md → Needs Jeff).*
+
+- Small, focused commits in Conventional Commit style (`feat:`, `fix:`, `docs:`,
+  `test:`, `chore:`).
+- Strategy logic must be deterministic and testable without network access. Inject data
+  and broker clients so tests can swap in fakes.

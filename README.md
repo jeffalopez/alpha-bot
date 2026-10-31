@@ -1,0 +1,56 @@
+# alpha-bot
+
+An experiment in building an automated stock-trading bot that tries to beat the market,
+even if only by a little.
+
+> **Honest framing:** most strategies, retail and professional, fail to beat a plain
+> S&P 500 index fund once fees, slippage, and taxes are counted. The goal here is to learn
+> and to *measure* honestly. The benchmark is always "what if I had just bought SPY?"
+
+## Status
+
+🟡 **Planning.** No trading code yet. See [`ISSUES.md`](./ISSUES.md) for what's in progress
+and which decisions are still open.
+
+## How this project works
+
+The bot moves through stages, and it doesn't advance until the current stage proves itself:
+
+1. **Research.** Pick a strategy idea and write down why it should work.
+2. **Backtest.** Run it on historical data, compare it to buy-and-hold SPY, and account for
+   fees and slippage.
+3. **Paper trade.** Run it live with fake money through a broker's paper account for weeks
+   or months.
+4. **Live, small.** Only with your explicit approval, a capital cap, and a kill switch.
+
+## Repo docs
+
+| File | Who it's for | What's in it |
+|---|---|---|
+| `README.md` | Humans | This overview and setup |
+| `CLAUDE.md` | Claude Code | Operating rules for the AI assistant (40k-character cap) |
+| `ARCHITECTURE.md` | Both | How the code is organized and how data flows |
+| `ISSUES.md` | Both | Current work, bugs, goals, and decisions waiting on you |
+
+## Setup (after cloning)
+
+```bash
+./scripts/setup.sh   # turns on the repo's git hooks (required)
+```
+
+### The doc gate
+
+A `pre-push` hook ([`scripts/check_docs.py`](./scripts/check_docs.py)) **blocks `git push`**
+unless:
+
+- `ISSUES.md` was updated in the commits being pushed,
+- `ARCHITECTURE.md` was updated whenever anything other than the four docs changed, and
+- `CLAUDE.md` is 40,000 characters or fewer.
+
+The hook lives in the repo, but git won't run it until you've run `scripts/setup.sh` on that
+machine.
+
+## Disclaimer
+
+This is a personal learning project, not financial advice. Never trade money you can't
+afford to lose.
