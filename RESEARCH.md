@@ -10,6 +10,7 @@
 
 ## Index
 
+- [Stock-selection signals: what survives](#stock-selection-signals-what-survives-cross-sectional)
 - [Timing, allocation, ML, and intraday: evidence review](#timing-allocation-ml-and-intraday-evidence-review)
 - [Our backtest results](#our-backtest-results)
 - [Strategy evidence: what actually beats the market](#strategy-evidence-what-actually-beats-the-market)
@@ -21,6 +22,99 @@
 - [Pattern Day Trader (PDT) rule status](#pattern-day-trader-pdt-rule-status)
 
 ---
+
+## Stock-selection signals: what survives (cross-sectional)
+
+**Researched:** 2026-10-31 by the research agent (fresh web search, plus our own recomputation
+of Ken French factor data) · re-check yearly
+
+> ⚠️ **Holdout contamination note:** this recomputation covered **2016-01 → 2026-09**, which
+> overlaps our locked holdout (2023+). It used market-wide factor returns, not our
+> strategies, but it can still bias signal choice. **Mitigation:** choose signals mainly
+> on their **1963–2015** record (column 1 below). Read the eventual holdout result as
+> slightly weaker evidence than a fully clean test.
+
+**Meta-evidence:**
+- Anomaly returns decay about 35–58% after publication (McLean & Pontiff 2016).
+- 65% of 452 anomalies fail once microcaps are controlled (Hou-Xue-Zhang 2020).
+- Most *themes* replicate globally, except seasonality, leverage, and size
+  (Jensen-Kelly-Pedersen 2023).
+- **Net of costs and decay, the average anomaly earns about 4 bps/month, and
+  combinations about 20 bps/month (≈2.4%/yr)** (Chen & Velikov 2022). That's the
+  realistic ceiling.
+- Low turnover (< 50% a month) plus **buy/hold buffers** is the main cost fix
+  (Novy-Marx & Velikov 2016).
+
+**Ken French, large-cap or long-leg returns vs the market (gross):**
+
+| Signal | 1963–2015 | 2016–2026 |
+|---|---|---|
+| Big high-profitability leg | +0.9%/yr | +1.8% (t=1.6) |
+| Low-accruals quintile | +2.1% (t=2.7) | +2.4% (t=1.3) |
+| Heavy issuers (avoid) | −3.6% (t=−4.2) | −4.5% (t=−1.3) |
+| Big momentum winners | +3.1% (t=3.4) | −0.2% |
+| Value (HML long-short) | +4.2% | +0.2% |
+| Low-beta quintile | +0.1% | −5.4% |
+| Short-term reversal | +5.8% | −0.5% |
+
+Over 2016+ only profitability, low accruals, and avoiding issuers pointed the right way,
+and **none is statistically significant**. The standard error of the Sharpe ratio over 7
+years is about 0.38, so **a Sharpe edge of 0.1–0.2 over SPY can't be detected in our
+development window.** Favor signals with long out-of-sample histories.
+
+**Shortlist (free data, code-ready).** Universe: top 1,000 US stocks by market cap,
+point-in-time, price ≥ $5, 60-day median dollar volume ≥ $5M. Score: percentile ranks,
+winsorized 1/99, equal-weight composite. Portfolio: long-only top ~50, monthly, **buy in
+the top 5% / sell below the top 15% (buffer)**. Fundamentals usable from the XBRL `filed`
+date + 1 trading day.
+
+1. **Gross profitability:** (Revenue TTM − COGS TTM) / assets. Core.
+2. **Low accruals / cash profitability:** −(NI TTM − CFO TTM) / average assets. Core.
+3. **Avoid net issuers:** −ln(split-adjusted shares_t / shares_t−12m), and hard-exclude
+   the top 20%. Core. ⚠️ Split-adjust, or splits look like issuance.
+4. **Insider cluster buys:** ≥2 insiders with open-market buys (code P) within 30 days.
+   Overlay, held 3–6 months.
+5. **Earnings momentum:** SUE from XBRL EPS (seasonal random walk, 8-quarter std), keyed to
+   the **8-K Item 2.02 date**, not the 10-Q date, plus the 3-day announcement return.
+   Largely subsumes price momentum (Novy-Marx).
+6. **52-week-high proximity:** close / 252-day max high.
+7. **Residual 12-1 momentum, volatility-scaled** (FF3 residuals, 36 months). About double
+   raw momentum's Sharpe; crash-prone.
+8. **Industry momentum** (6-month, FF-49 industries via SIC). Low weight.
+
+Optional: FINRA days-to-cover (free, using the publication date). Also Lazy Prices
+(10-K similarity), from the timing review above.
+
+**Don't bother:** analyst revisions (not free), short-term reversal, calendar
+seasonality, low-beta/BAB as alpha (use for sizing only), standalone Piotroski, asset
+growth, size, standalone value, deep learning stock pickers (Avramov et al. 2023: the
+payoff drops 62% without microcaps), and microcap-only anomalies.
+
+**Combining:** equal-weight rank composites are the default. Combining signals cuts costs
+about 65% and doubles the number of signals that stay significant after costs
+(DeMiguel et al. 2020). Lewellen 2015 finds simple combined forecasts work out of sample.
+Gradient boosting on ranks is at most a later comparison, counted as a separate trial.
+
+Sources: [McLean-Pontiff](https://Www.Gwern.net/doc/economics/2016-mclean.pdf) ·
+[Chen-Zimmermann](https://www.federalreserve.gov/econres/feds/files/2018033pap.pdf) ·
+[Open Source AP](https://arxiv.org/abs/2209.13623v3) · [Hou-Xue-Zhang](https://alphaarchitect.com/replicating-anomalies/) ·
+[JKP replication](https://www.nber.org/papers/w28432) ·
+[Chen-Velikov](https://www.federalreserve.gov/econres/feds/zeroing-in-on-the-expected-returns-of-anomalies.htm) ·
+[Novy-Marx & Velikov](https://www.nber.org/papers/w20721.pdf) · [Fama-French 2008](https://ideas.repec.org/a/bla/jfinan/v63y2008i4p1653-1678.html) ·
+[Ken French data](https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html) ·
+[Accruals demise](https://pure.psu.edu/en/publications/going-going-gone-the-apparent-demise-of-the-accruals-anomaly/) ·
+[Momentum crashes](https://www.nber.org/papers/w20439) ·
+[Residual momentum](https://www.cxoadvisory.com/momentum-investing/idiosyncratic-pure-or-residual-momentum-as-a-stock-return-predictor) ·
+[Fundamental momentum](https://mysimon.rochester.edu/novy-marx/research/FMFM.pdf) ·
+[52-week high](https://alphaarchitect.com/the-secret-to-momentum-is-the-52-week-high/) ·
+[PEAD debate](https://anderson-review.ucla.edu/is-post-earnings-announcement-drift-a-thing-again/) ·
+[Industry momentum](https://ideas.repec.org/a/bla/jfinan/v54y1999i4p1249-1290.html) ·
+[BAB critique](https://mysimon.rochester.edu/novy-marx/research/BABAB.pdf) ·
+[Piotroski reversal](https://www.cxoadvisory.com/fundamental-valuation/revisiting-performance-of-piotroskis-fscore/) ·
+[Days to cover](https://nber.org/papers/w21166) · [FINRA short interest](https://www.finra.org/finra-data/browse-catalog/equity-short-interest/data) ·
+[Combining characteristics](https://ideas.repec.org/a/oup/rfinst/v33y2020i5p2180-2222..html) ·
+[Lewellen 2015](https://nowpublishers.com/article/Details/CFR-0024) ·
+[ML limits](https://cbk.bschool.cuhk.edu.hk/the-limitations-of-using-ai-to-pick-stocks/)
 
 ## Timing, allocation, ML, and intraday: evidence review
 
