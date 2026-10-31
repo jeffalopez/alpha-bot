@@ -82,6 +82,7 @@
 
 ## ✅ Done
 
+- 2026-10-31: Fix: agent worktree links committed by mistake were removed, and `.claude/worktrees/` is now gitignored.
 - 2026-10-31: Backtester built and run on real 2016–2026 data (results in RESEARCH.md → Our backtest results). 14 tests passing.
 - 2026-10-31: Alpaca paper keys installed. Connection verified (PA33TQDMN, active, $100k).
 - 2026-10-31: Researched strategy evidence, Roni's deck, SEC EDGAR, and Alpaca paper limits (RESEARCH.md).

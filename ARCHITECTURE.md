@@ -72,6 +72,7 @@ run by the same engine. A future allocator can split capital across vetted strat
 
 ## Change log (structural changes only, newest first)
 
+- 2026-10-31: `.claude/worktrees/` (parallel agent copies) gitignored.
 - 2026-10-31: Default per-position cap lowered to 10% (medium-risk policy).
 - 2026-10-31: Research-integrity rules added (CLAUDE.md §6). The campaign branches are built off this commit.
 - 2026-10-31: Backtester, Alpaca data adapter, metrics/report, built-in strategies, CLI. The daily loss limit now pauses instead of liquidating.
