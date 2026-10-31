@@ -50,8 +50,9 @@
 - [ ] **Optional, later: LLM analysis of 10-K filings and earnings calls** (Claude API,
       a paid usage cost). Needed for steps 1–2 of Roni's method. Decide before strategy S1 v2.
 - [ ] **Market data budget (not urgent).** Alpaca's free data is enough for daily-bar
-      strategies. Intraday strategies will need the $99/month plan or another vendor
-      (see RESEARCH.md). Decide when we get to intraday.
+      strategies. Intraday strategies would need the $99/month plan or another vendor
+      (see RESEARCH.md). *2026-10-31: no intraday strategy passed DEV, so there's no
+      need to buy it now.*
 - [ ] **Risk tolerance & eventual live capital** (e.g. "max $X, stop if down Y%").
 
 ## 🔨 In Progress
@@ -69,7 +70,9 @@
 - **S2 "Trend Rider" (swing, daily bars).** Time-series momentum and moving-average trend
   following across stocks and ETFs. Fully free data.
 - **S3 "Intraday" (day trading). Jeff wants full capability: build it, test it, and deploy
-  it only if it passes.** Minute-bar engine with realistic intraday costs (≥2 bps per
+  it only if it passes.** *Status 2026-10-31: engine built; the Gao and noise-area trials all
+  failed after costs (RESEARCH.md). Not deployed. A new hypothesis would need a new
+  pre-registration.* Minute-bar engine with realistic intraday costs (≥2 bps per
   side plus close-auction slippage). Test the best-evidenced candidates on 2016–2022
   1-minute SIP bars (free): Gao et al. last-half-hour SPY momentum, the Zarattini
   noise-area filter, and any new candidates as research finds them. Same §6 bar (DSR,
@@ -102,6 +105,13 @@
 
 ## ✅ Done
 
+- 2026-10-31: **S3 intraday built and tested; nothing passes.** I built minute SIP data (DEV only, calendar sessions, DST and
+  half-days), an intraday backtester (fills at the next bar open, 2 bps/side + 1 bp MOC, no leverage, flat overnight), and the
+  Gao and noise-area strategies with offline look-ahead tests (mutation-checked). I ran 6 pre-registered trials (I1/I1b/I2/I2b/
+  I3/I3b), stress tests at 4 and 6 bps, and QQQ robustness, for 19 registry rows. Best: noise-area long-only, Sharpe 0.20 vs
+  SPY's 0.71, PSR 0.70, DSR 0.00 (N = 31), negative at 4 bps. Gao loses in every year. **Decision: intraday stays
+  research-only.** No paper deployment and no SIP plan purchase. Any future version would be long-only. Details are in
+  RESEARCH.md → Our backtest results → Intraday.
 - 2026-10-31: `data/edgar.py` built: point-in-time SEC fundamentals (by filing date, 1-day lag, TTM/YoY, monthly
   panel) and Form 4 insider trades 2015+ from the bulk data sets (P/S, roles, 10b5-1 and routine flags, cluster-buy
   signal). Offline tests include a no-look-ahead proof. Sanity-run on 10 large caps. Found that the XOM ticker moved to
