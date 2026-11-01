@@ -411,6 +411,8 @@ GUARDED_JOBS = [("paper-trade.yml", "prewarm", "prewarm"), ("paper-trade.yml", "
                 ("optional.yml", "thorough", "optional"), ("research-run.yml", "research", "research")]
 ESSENTIAL_JOBS = [("paper-trade.yml", "paper"), ("daylab.yml", "lab"), ("daylab.yml", "lab7"),
                   ("monitor.yml", "slot"), ("monitor.yml", "daylab"), ("monitor.yml", "daylab7")]
+# Jobs that run only after a guarded job said yes (they `need` it and check its `run` output).
+FOLLOWER_JOBS = [("research-run.yml", "publish", "research")]
 
 
 @pytest.mark.parametrize("wf_name, job_id, guard_job", GUARDED_JOBS)
@@ -425,15 +427,23 @@ def test_every_non_essential_job_is_behind_the_guard(wf_name, job_id, guard_job)
     assert g["env"]["BUDGET_OVERRIDE"] == "${{ vars.BUDGET_OVERRIDE }}" and "github.token" in g["env"]["GITHUB_TOKEN"]
     for s in steps[gi + 1:]:
         assert "steps.budget.outputs.run == 'true'" in str(s.get("if", "")), s.get("name", s.get("uses"))
-    assert wf["permissions"].get("actions") in ("read", "write")
+    assert wf["jobs"][job_id]["permissions"].get("actions") in ("read", "write")   # per-job (least privilege)
 
 
 def test_every_job_in_every_workflow_is_classified_essential_or_guarded():
-    guarded = {(w, j) for w, j, _ in GUARDED_JOBS}
+    guarded = {(w, j) for w, j, _ in GUARDED_JOBS} | {(w, j) for w, j, _ in FOLLOWER_JOBS}
     essential = set(ESSENTIAL_JOBS)
     for p in sorted(WORKFLOWS.glob("*.yml")):
         for jid in _wf(p.name)["jobs"]:
             assert (p.name, jid) in guarded | essential, f"{p.name}:{jid} must be essential or budget-guarded"
+
+
+@pytest.mark.parametrize("wf_name, job_id, leader", FOLLOWER_JOBS)
+def test_follower_jobs_run_only_after_their_guarded_job_said_yes(wf_name, job_id, leader):
+    job = _wf(wf_name)["jobs"][job_id]
+    assert job["needs"] == leader and f"needs.{leader}.outputs.run == 'true'" in job["if"]
+    assert _wf(wf_name)["jobs"][leader]["outputs"]["run"] == "${{ steps.budget.outputs.run }}"
+    assert job["timeout-minutes"] <= 5                              # bookkeeping only: at most a few billed minutes
 
 
 @pytest.mark.parametrize("wf_name, job_id", ESSENTIAL_JOBS)
@@ -456,7 +466,8 @@ def test_slot_dry_run_follows_the_selftest_guard_and_virtual_runs_once_a_day():
     lab = _wf("daylab.yml")["jobs"]["lab"]
     disp = next(s for s in lab["steps"] if "budget surplus" in s.get("run", ""))
     assert "--window intraday" in disp["run"] and "'20 19 * * 1-5'" in disp["if"]
-    assert _wf("daylab.yml")["permissions"]["actions"] == "write" and mon["permissions"]["actions"] == "write"
+    assert lab["permissions"]["actions"] == "write"                    # the jobs that dispatch
+    assert mon["jobs"]["daylab"]["permissions"]["actions"] == "write"
 
 
 def test_optional_intraday_matrix_matches_the_trading_slots():

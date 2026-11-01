@@ -173,7 +173,7 @@ def test_commands_match_the_workflows():
             in paper)
     assert 'python -m alpha_bot.execution.virtual --all --root "$OUT" --cache-dir data/cache/live' in paper
     assert 'python -m alpha_bot.execution.daylab run --slot "$SLOT" --root "$OUT" $MODE' in lab
-    assert "--phase \"${{ inputs.phase || 'auto' }}\" --cache-dir data/cache/daylab" in lab
+    assert '--phase "$PHASE" --cache-dir data/cache/daylab' in lab and "PHASE: ${{ inputs.phase || 'auto' }}" in lab
     assert 'python -m alpha_bot.execution.daylab monitor --slot slot4 --root "$OUT"' in mon
     assert 'python -m alpha_bot.monitor.combined --root "$OUT"' in mon
     paths = fb.Paths(home=Path("/h"), python=Path("/py"), log_file=Path("/l"), env_file=Path("/e"))

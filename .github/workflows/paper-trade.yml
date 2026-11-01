@@ -72,9 +72,9 @@ on:
         type: boolean
         default: false
 
+# Least privilege: read-only by default; each job asks for what it needs (tests/test_security.py checks).
 permissions:
-  contents: write
-  actions: read            # the budget guard reads the Actions runs/jobs API
+  contents: read
 
 env:
   TRADING_MODE: paper                       # hardcoded: this workflow never trades live
@@ -87,6 +87,8 @@ jobs:
     if: ${{ github.event.schedule != '30 5 * * 2-6' && !inputs.prewarm }}
     runs-on: ubuntu-latest
     timeout-minutes: 30          # a slot's first stock-strategy run builds the EDGAR cache cold (~5-15 min)
+    permissions:
+      contents: write            # push state + reports to paper-reports
     strategy:
       fail-fast: false
       matrix:
@@ -125,11 +127,14 @@ jobs:
       PAPER_STRATEGY: ${{ inputs.strategy || vars.PAPER_STRATEGY || '' }}
       PAPER_PARAMS: ${{ inputs.params || vars.PAPER_PARAMS || '' }}
       PAPER_SYMBOLS: ${{ vars.PAPER_SYMBOLS || '' }}
+      # dispatch inputs reach the shell only as env vars, never interpolated into `run:` (script injection)
+      WANT: ${{ inputs.slot || 'all' }}
+      EVENT_NAME: ${{ github.event_name }}
+      EXECUTE_INPUT: ${{ inputs.execute }}
     steps:
       - name: Selected?
         id: gate
         run: |
-          WANT="${{ inputs.slot || 'all' }}"
           if [ "$WANT" != "all" ] && [ "$WANT" != "$SLOT" ]; then
             echo "run=false" >> "$GITHUB_OUTPUT"; echo "slot $SLOT not selected ($WANT)"
           elif [ -z "$SLOT_KEY" ] || [ -z "$SLOT_SECRET" ]; then
@@ -137,10 +142,10 @@ jobs:
             echo "run=false" >> "$GITHUB_OUTPUT"; echo "::notice::$SLOT: $KEY_ENV / $SECRET_ENV not set; skipping"
           else echo "run=true" >> "$GITHUB_OUTPUT"; fi
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
         if: steps.gate.outputs.run == 'true'
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065   # v5.6.0
         if: steps.gate.outputs.run == 'true'
         with:
           python-version: "3.12"
@@ -163,7 +168,7 @@ jobs:
       # always re-downloaded (adjusted history changes).
       - name: Restore live data cache
         if: steps.gate.outputs.run == 'true'
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830   # v4.3.0
         with:
           path: data/cache/live
           key: live-${{ steps.month.outputs.ym }}-${{ matrix.slot }}-${{ github.run_id }}
@@ -190,7 +195,7 @@ jobs:
         timeout-minutes: 22      # leaves time for the cache save and the commit inside the job's 30
         run: |
           MODE="--execute"
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.execute }}" != "true" ]; then
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$EXECUTE_INPUT" != "true" ]; then
             MODE="--dry-run"
           fi
           # env indirection: this slot's keys under this slot's variable names, nothing else
@@ -199,7 +204,7 @@ jobs:
 
       - name: Save live data cache
         if: always() && steps.gate.outputs.run == 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830   # v4.3.0
         with:
           path: data/cache/live
           key: live-${{ steps.month.outputs.ym }}-${{ matrix.slot }}-${{ github.run_id }}
@@ -218,6 +223,9 @@ jobs:
     if: ${{ github.event.schedule == '30 5 * * 2-6' || inputs.prewarm }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read             # never commits
+      actions: read              # the budget guard reads the Actions runs/jobs API
     strategy:
       fail-fast: false
       matrix:
@@ -241,7 +249,7 @@ jobs:
       SLOT_KEY: ${{ secrets[matrix.key_env] }}
       SLOT_SECRET: ${{ secrets[matrix.secret_env] }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
 
       - name: Budget guard
         id: budget
@@ -250,7 +258,7 @@ jobs:
           BUDGET_OVERRIDE: ${{ vars.BUDGET_OVERRIDE }}
         run: PYTHONPATH=src python3 -m alpha_bot.ops.budget check --job prewarm --github-output
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065   # v5.6.0
         if: steps.budget.outputs.run == 'true'
         with:
           python-version: "3.12"
@@ -267,7 +275,7 @@ jobs:
 
       - name: Restore live data cache
         if: steps.budget.outputs.run == 'true'
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830   # v4.3.0
         with:
           path: data/cache/live
           key: live-${{ steps.month.outputs.ym }}-${{ matrix.slot }}-${{ github.run_id }}
@@ -287,7 +295,7 @@ jobs:
 
       - name: Save live data cache
         if: always() && steps.budget.outputs.run == 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830   # v4.3.0
         with:
           path: data/cache/live
           key: live-${{ steps.month.outputs.ym }}-${{ matrix.slot }}-${{ github.run_id }}
@@ -298,6 +306,9 @@ jobs:
     if: ${{ always() && github.event.schedule != '30 5 * * 2-6' && github.event.schedule != '50 13 * * 1-5' && !inputs.prewarm && (github.event_name == 'schedule' || inputs.virtual) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: write            # push the virtual ledgers to paper-reports
+      actions: read              # the budget guard reads the Actions runs/jobs API
     concurrency:
       group: paper-trade-virtual
       cancel-in-progress: false
@@ -305,7 +316,7 @@ jobs:
       ALPACA_API_KEY: ${{ secrets.ALPACA_API_KEY }}           # market data + calendar only (read-only)
       ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
 
       - name: Budget guard
         id: budget
@@ -314,7 +325,7 @@ jobs:
           BUDGET_OVERRIDE: ${{ vars.BUDGET_OVERRIDE }}
         run: PYTHONPATH=src python3 -m alpha_bot.ops.budget check --job virtual --github-output
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065   # v5.6.0
         if: steps.budget.outputs.run == 'true'
         with:
           python-version: "3.12"

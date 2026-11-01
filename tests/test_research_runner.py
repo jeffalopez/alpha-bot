@@ -350,8 +350,9 @@ def test_research_workflow_guard_first_research_only_and_never_main():
     on = wf[True]
     assert set(on) == {"workflow_dispatch"} and set(on["workflow_dispatch"]["inputs"]) == {"prereg", "ref"}
     assert wf["env"]["ALPHA_BOT_RESEARCH_ONLY"] == "1"
-    assert list(wf["jobs"]) == ["research"]
+    assert list(wf["jobs"]) == ["research", "publish"]
     job = wf["jobs"]["research"]
+    pub = wf["jobs"]["publish"]
     steps = job["steps"]
     # 1st: trusted checkout of the default branch; 2nd: the guard (no install before it)
     assert steps[0]["uses"].startswith("actions/checkout") and "default_branch" in steps[0]["with"]["ref"]
@@ -364,25 +365,38 @@ def test_research_workflow_guard_first_research_only_and_never_main():
     assert run["env"]["ALPHA_BOT_RESEARCH_ONLY"] == "1" and "alpha_bot.research.runner run" in run["run"]
     assert run["run"].count("ALPHA_BOT_RESEARCH_ONLY=1") == 2 and "env -u SLOT_KEY -u SLOT_SECRET" in run["run"]
     # secrets only in the runner step, and the Alpaca keys reach the runner only for alpaca_universe preregs
-    for s in steps:
+    for s in [*steps, *pub["steps"]]:
         if s is not run:
             assert "secrets." not in json.dumps(s), s.get("name")
+    for k in ("SLOT_KEY", "SLOT_SECRET"):
+        v = run["env"][k]
+        assert v.startswith("${{ steps.src.outputs.alpaca == 'true' && secrets.") and v.endswith("|| '' }}")
+    src = next(s for s in steps if s.get("id") == "src")
+    assert steps.index(src) < steps.index(run) and "alpaca_universe" in src["run"]
     work = next(s for s in steps if s.get("with", {}).get("path") == "work")
     assert work["with"]["ref"] == "${{ inputs.ref }}" and work["with"]["fetch-depth"] == 0
+    assert work["with"]["persist-credentials"] is False                 # branch code never sees a push token
+    # branch code runs with a read-only token; the push happens in a fresh job that runs no branch code
+    assert job["permissions"] == {"contents": "read", "actions": "read"}
+    assert pub["permissions"] == {"contents": "write"} and pub["needs"] == "research"
+    assert "needs.research.outputs.rc == '0'" in pub["if"]
+    assert not any("pip install" in s.get("run", "") or "python" in s.get("run", "") for s in pub["steps"])
+    assert any(s.get("uses", "").startswith("actions/download-artifact") for s in pub["steps"])
     # results go back to the research branch only; the default branch is refused twice (validate + push)
     text = WF.read_text()
     push_lines = [ln for ln in text.splitlines() if "git push" in ln]
     assert push_lines and all('HEAD:refs/heads/$REF' in ln for ln in push_lines)
     assert "push origin main" not in text and "HEAD:main" not in text
     val = next(s for s in steps if s.get("name") == "Validate inputs")
-    commit = next(s for s in steps if s.get("name", "").startswith("Commit results"))
-    for s in (val, commit):
+    val2 = next(s for s in pub["steps"] if s.get("name") == "Validate inputs")
+    commit = next(s for s in pub["steps"] if s.get("name", "").startswith("Commit results"))
+    for s in (val, val2, commit):
         assert 'main|master|"$DEFAULT"' in s["run"]
     assert "research/prereg/" in val["run"]
     assert any(s.get("uses", "").startswith("actions/upload-artifact") for s in steps)
     # never trades: no engine / broker entry points in the workflow
     assert "alpha_bot.execution" not in text and "--execute" not in text
-    assert wf["permissions"] == {"contents": "write", "actions": "read"}
+    assert wf["permissions"] == {"contents": "read"}
 
 
 def test_research_workflow_timeout_matches_the_budget_estimate():

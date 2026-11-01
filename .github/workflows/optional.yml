@@ -17,13 +17,14 @@ on:
         description: "Estimated minutes (config/budget.yml); the guard checks it against the spare minutes"
         default: "10"
 
+# Least privilege: read-only by default; each job asks for what it needs (tests/test_security.py checks).
 permissions:
-  contents: write          # commit results to paper-reports
-  actions: read            # the budget guard reads the Actions runs/jobs API
+  contents: read
 
 env:
   TRADING_MODE: paper
   OUT: ${{ github.workspace }}/../paper-out
+  COST: ${{ inputs.cost }}       # dispatch input: reaches the shell only as an env var (no injection)
 
 jobs:
   # Engine dry run of every trading slot on a copy of its state while the market is open: data feed, broker API,
@@ -33,6 +34,9 @@ jobs:
     if: ${{ inputs.task == 'intraday_check' }}
     runs-on: ubuntu-latest
     timeout-minutes: 3
+    permissions:
+      contents: write            # push the result to paper-reports
+      actions: read              # the budget guard reads the Actions runs/jobs API
     strategy:
       fail-fast: false
       matrix:
@@ -75,7 +79,7 @@ jobs:
             echo "run=false" >> "$GITHUB_OUTPUT"; echo "::notice::$SLOT: $KEY_ENV / $SECRET_ENV not set; skipping"
           else echo "run=true" >> "$GITHUB_OUTPUT"; fi
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
         if: steps.keys.outputs.run == 'true'
 
       - name: Budget guard
@@ -84,9 +88,9 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           BUDGET_OVERRIDE: ${{ vars.BUDGET_OVERRIDE }}
-        run: PYTHONPATH=src python3 -m alpha_bot.ops.budget check --job optional --cost "${{ inputs.cost }}" --github-output
+        run: PYTHONPATH=src python3 -m alpha_bot.ops.budget check --job optional --cost "$COST" --github-output
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065   # v5.6.0
         if: steps.keys.outputs.run == 'true' && steps.budget.outputs.run == 'true'
         with:
           python-version: "3.12"
@@ -103,7 +107,7 @@ jobs:
 
       - name: Restore live data cache (read-only)
         if: steps.keys.outputs.run == 'true' && steps.budget.outputs.run == 'true'
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830   # v4.3.0
         with:
           path: data/cache/live
           key: live-none
@@ -149,20 +153,23 @@ jobs:
     if: ${{ inputs.task == 'thorough_tests' }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    permissions:
+      contents: write            # push the result to paper-reports
+      actions: read              # the budget guard reads the Actions runs/jobs API
     concurrency:
       group: optional-thorough
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
 
       - name: Budget guard
         id: budget
         env:
           GITHUB_TOKEN: ${{ github.token }}
           BUDGET_OVERRIDE: ${{ vars.BUDGET_OVERRIDE }}
-        run: PYTHONPATH=src python3 -m alpha_bot.ops.budget check --job optional --cost "${{ inputs.cost }}" --github-output
+        run: PYTHONPATH=src python3 -m alpha_bot.ops.budget check --job optional --cost "$COST" --github-output
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065   # v5.6.0
         if: steps.budget.outputs.run == 'true'
         with:
           python-version: "3.12"
@@ -182,13 +189,15 @@ jobs:
 
       - name: Record the result on paper-reports
         if: always() && steps.budget.outputs.run == 'true'
+        env:
+          TESTS_RC: ${{ steps.t.outputs.rc }}
         run: |
           git fetch --depth=50 origin paper-reports:refs/remotes/origin/paper-reports
           git worktree add -B paper-reports "$OUT" origin/paper-reports
           D=$(TZ=America/New_York date +%Y-%m-%d)
           mkdir -p "$OUT/reports/optional/thorough"
           python -c 'import json,sys; print(json.dumps({"day": sys.argv[1], "rc": sys.argv[2], "summary": open(sys.argv[3]).read().splitlines()[-5:]}, indent=1))' \
-            "$D" "${{ steps.t.outputs.rc }}" "$RUNNER_TEMP/pytest.log" > "$OUT/reports/optional/thorough/$D.json"
+            "$D" "$TESTS_RC" "$RUNNER_TEMP/pytest.log" > "$OUT/reports/optional/thorough/$D.json"
           cd "$OUT"
           # commit + push with retries (rebase, jitter; missing paths skipped): one tested script
           bash "$GITHUB_WORKSPACE/scripts/push_paper_reports.sh" "optional: thorough tests $(date -u +%Y-%m-%dT%H:%MZ)" reports/optional

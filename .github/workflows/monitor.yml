@@ -50,9 +50,9 @@ on:
         type: boolean
         default: true
 
+# Least privilege: read-only by default; each job asks for what it needs (tests/test_security.py checks).
 permissions:
-  contents: write          # commit monitor files to paper-reports
-  actions: write           # budget: read the Actions runs/jobs API; dispatch optional.yml in the SURPLUS tier
+  contents: read
 
 concurrency:
   group: monitor
@@ -61,16 +61,20 @@ concurrency:
 env:
   TRADING_MODE: paper
   OUT: ${{ github.workspace }}/../paper-out
+  WEEKLY: ${{ inputs.weekly || 'auto' }}   # dispatch input: reaches the shell only as an env var (no injection)
 
 jobs:
   selftest:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read             # never commits
+      actions: read              # the budget guard reads the Actions runs/jobs API
     outputs:
       tests_rc: ${{ steps.t.outputs.tests_rc }}
       run: ${{ steps.budget.outputs.run }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
         if: ${{ github.event_name == 'schedule' || inputs.selftest }}
       - name: Budget guard
         id: budget
@@ -79,7 +83,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           BUDGET_OVERRIDE: ${{ vars.BUDGET_OVERRIDE }}
         run: PYTHONPATH=src python3 -m alpha_bot.ops.budget check --job selftest --github-output
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065   # v5.6.0
         if: steps.budget.outputs.run == 'true'
         with:
           python-version: "3.12"
@@ -102,6 +106,8 @@ jobs:
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: write            # push monitor files to paper-reports
     strategy:
       fail-fast: false
       matrix:
@@ -147,10 +153,10 @@ jobs:
             echo "run=false" >> "$GITHUB_OUTPUT"; echo "::notice::$SLOT: $KEY_ENV / $SECRET_ENV not set; skipping"
           else echo "run=true" >> "$GITHUB_OUTPUT"; fi
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
         if: steps.keys.outputs.run == 'true'
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065   # v5.6.0
         if: steps.keys.outputs.run == 'true'
         with:
           python-version: "3.12"
@@ -167,7 +173,7 @@ jobs:
 
       - name: Restore live data cache (read-only)
         if: steps.keys.outputs.run == 'true'
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830   # v4.3.0
         with:
           path: data/cache/live
           key: live-none
@@ -212,12 +218,14 @@ jobs:
         run: |
           ARGS=""
           if [ -n "$TESTS_RC" ]; then ARGS="--tests-rc $TESTS_RC"; fi
-          if [ -n "${{ steps.selftest.outputs.dryrun_rc }}" ]; then
-            ARGS="$ARGS --dryrun-rc ${{ steps.selftest.outputs.dryrun_rc }} --dryrun-log $RUNNER_TEMP/dryrun.log"
+          if [ -n "$DRYRUN_RC" ]; then
+            ARGS="$ARGS --dryrun-rc $DRYRUN_RC --dryrun-log $RUNNER_TEMP/dryrun.log"
           fi
           env "$KEY_ENV=$SLOT_KEY" "$SECRET_ENV=$SLOT_SECRET" \
             python -m alpha_bot.monitor --root "$OUT" --slot "$SLOT" \
-            --weekly "${{ inputs.weekly || 'auto' }}" --cache-dir data/cache/live $ARGS
+            --weekly "$WEEKLY" --cache-dir data/cache/live $ARGS
+        env:
+          DRYRUN_RC: ${{ steps.selftest.outputs.dryrun_rc }}
 
       - name: Commit monitor files to paper-reports
         if: always() && steps.keys.outputs.run == 'true'
@@ -232,13 +240,15 @@ jobs:
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: write            # push lab monitor files to paper-reports
     env:
       ALPACA_PAPER7_API_KEY: ${{ secrets.ALPACA_PAPER7_API_KEY }}     # slot7's own keys only
       ALPACA_PAPER7_SECRET_KEY: ${{ secrets.ALPACA_PAPER7_SECRET_KEY }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065   # v5.6.0
         with:
           python-version: "3.12"
           cache: pip
@@ -259,7 +269,7 @@ jobs:
           fi
 
       - name: Day-trade lab monitor (no-op "not_configured" without slot7 keys)
-        run: python -m alpha_bot.execution.daylab monitor --slot slot7 --root "$OUT" --weekly "${{ inputs.weekly || 'auto' }}"
+        run: python -m alpha_bot.execution.daylab monitor --slot slot7 --root "$OUT" --weekly "$WEEKLY"
 
       - name: Commit lab monitor files to paper-reports
         if: always()
@@ -274,13 +284,16 @@ jobs:
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: write            # push lab, budget and combined files to paper-reports
+      actions: write             # budget: read the Actions runs/jobs API; dispatch optional.yml in the SURPLUS tier
     env:
       ALPACA_PAPER4_API_KEY: ${{ secrets.ALPACA_PAPER4_API_KEY }}     # slot4's own keys only
       ALPACA_PAPER4_SECRET_KEY: ${{ secrets.ALPACA_PAPER4_SECRET_KEY }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065   # v5.6.0
         with:
           python-version: "3.12"
           cache: pip
@@ -301,7 +314,7 @@ jobs:
           fi
 
       - name: Day-trade lab monitor (no-op "not_configured" without slot4 keys)
-        run: python -m alpha_bot.execution.daylab monitor --slot slot4 --root "$OUT" --weekly "${{ inputs.weekly || 'auto' }}"
+        run: python -m alpha_bot.execution.daylab monitor --slot slot4 --root "$OUT" --weekly "$WEEKLY"
 
       # Budget bookkeeping (never fails the job): full rescan of this month's billed minutes, the odds of
       # reaching the cap, then the after-close optional jobs if the month has spare minutes (SURPLUS).
@@ -325,7 +338,7 @@ jobs:
 
       - name: Combined health + weekly digest
         if: always()
-        run: python -m alpha_bot.monitor.combined --root "$OUT" --weekly "${{ inputs.weekly || 'auto' }}"
+        run: python -m alpha_bot.monitor.combined --root "$OUT" --weekly "$WEEKLY"
 
       # Jeff's one-page phone dashboard (DASHBOARD.md + dashboard/*.svg); reads health.json, never fails the job.
       - name: Dashboard
