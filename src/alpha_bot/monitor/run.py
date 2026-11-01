@@ -66,6 +66,8 @@ class MonitorConfig:
     slot: str | None = None                 # paper slot (execution/slots.py); None = legacy single account
     role: str | None = None                 # slot role (champion / challenger_a / ...), for the digest
     wait_s: float = 2.0
+    crosscheck: bool = False                # second-source close check of held symbols (CLI turns it on)
+    crosscheck_budget_s: float = 20.0
     run_id: str | None = field(default_factory=lambda: os.environ.get("GITHUB_RUN_ID"))
 
 
@@ -100,7 +102,7 @@ def _day_returns(data, symbols: list[str], today: date) -> dict[str, float] | No
     return out
 
 
-def run_monitor(cfg: MonitorConfig, broker=None, data=None) -> dict[str, Any]:
+def run_monitor(cfg: MonitorConfig, broker=None, data=None, yahoo=None) -> dict[str, Any]:
     log = _Log()
     root = Path(cfg.root)
     lay = Layout(root, cfg.slot)
@@ -173,6 +175,20 @@ def run_monitor(cfg: MonitorConfig, broker=None, data=None) -> dict[str, Any]:
         except Exception as e:  # noqa: BLE001
             findings.append(Finding("broker_unreachable", LOG, f"{type(e).__name__}: {e}"[:500],
                                     {"log": log.lines[-10:]}, ["retried with backoff; fill/equity checks skipped"]))
+
+    # 3b. second-source price cross-check of held symbols (LOG only; monitor/crosscheck.py) ------------
+    xcheck_path = lay.monitor_dir / "crosscheck.csv"
+    if cfg.crosscheck and is_session and positions and data is not None:
+        from alpha_bot.monitor import crosscheck as xc
+
+        res = xc.run_crosscheck(sorted(positions), data, today, yahoo=yahoo, budget_s=cfg.crosscheck_budget_s)
+        f, ev = xc.findings_from(res)
+        findings += f
+        if ev:
+            evaluated.add(xc.CHECK)
+        info["crosscheck"] = {"summary": res["summary"], "errors": res["errors"], "elapsed_s": res["elapsed_s"]}
+        if cfg.write and res["rows"]:
+            xc.append_csv(xcheck_path, res["rows"])
 
     # 4. drift ----------------------------------------------------------------------------
     f, ev, metrics = drift.compute(rec, acct=acct, positions=positions, today=str(today))
@@ -286,6 +302,11 @@ def run_monitor(cfg: MonitorConfig, broker=None, data=None) -> dict[str, Any]:
             spy=dg.spy_levels(rec, spy), holdings=hold, cash=cash, total_equity=eq_total, holdings_asof=asof,
             metrics=metrics, resolved=resolved_dir_items + resolved_now, today_orders=today_orders,
             expect_from=cfg.expect_from)
+        if cfg.crosscheck or xcheck_path.exists():
+            from alpha_bot.monitor.crosscheck import weekly_section
+
+            weekly_text = weekly_text.rstrip("\n") + "\n\n" + "\n".join(
+                weekly_section(xcheck_path, week_start(today), today))
         weekly_path = lay.weekly_dir / f"{today}.md"
         health["last_weekly"] = str(weekly_path.relative_to(root))
 
