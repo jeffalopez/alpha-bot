@@ -939,3 +939,175 @@ def bad_8k_events_for_cik(cik: int, subs: pd.DataFrame, holidays: pd.DatetimeInd
     return out
 
 
+# ======================================================================== E-PEAD8K: earnings 8-Ks (Item 2.02)
+# Spec: research/prereg/explore_pead_8k.md. Event type ``earnings_8k``: one row per 8-K carrying Item 2.02,
+# timed by the header ACCEPTANCE-DATETIME; ``fields``: ts_source, json_ts. The announcement session d0
+# (:func:`announcement_sessions`) and SUE dated at the 8-K (:func:`sue_at_announcement`) live here too.
+EPS_TAG = ("us-gaap", "EarningsPerShareDiluted")
+EPS_UNIT = "USD/shares"
+EPS_FORMS = {"10-Q", "10-K"}          # matching filing: originals only
+PRE_OPEN = pd.Timedelta(hours=9, minutes=30)
+_EPS_COLS = ["start", "end", "days", "val", "accn", "form", "filed"]
+
+
+def earnings_8k_candidates(subs: pd.DataFrame) -> pd.DataFrame:
+    """DEV 8-Ks (not 8-K/A) of one issuer's submissions table whose items include 2.02."""
+    s = subs[(subs["form"] == "8-K") & (subs["accepted_ts"] >= DEV_START)
+             & (subs["accepted_ts"] < INDEX_END + pd.Timedelta(days=1))]
+    return s[s["items"].map(lambda x: EARNINGS_ITEM in parse_items(x)).astype(bool)].reset_index(drop=True)
+
+
+def earnings_8k_events_for_cik(cik: int, subs: pd.DataFrame,
+                               accept_fn: Callable[[int, str], pd.Timestamp] | None = None,
+                               keep_fn: Callable[[pd.Timestamp], bool] | None = None) -> list[dict]:
+    """``earnings_8k`` rows for one issuer. ``keep_fn(json_ts)`` pre-filters before any header fetch
+    (e.g. "issuer in the universe near this date"); ``accept_fn`` as in :func:`bad_8k_events_for_cik`
+    (NaT → the submissions-JSON time, UTC → Eastern)."""
+    out: list[dict] = []
+    for r in earnings_8k_candidates(subs).itertuples(index=False):
+        if keep_fn is not None and not keep_fn(pd.Timestamp(r.accepted_ts)):
+            continue
+        ts = accept_fn(cik, r.accession) if accept_fn is not None else pd.NaT
+        src = "header"
+        if ts is None or pd.isna(ts):
+            ts, src = pd.Timestamp(r.accepted_ts), "json"
+        _check_dev(ts)
+        out.append(_row(cik, ts, "8-K", str(r.items or ""), "earnings_8k", r.accession,
+                        {"ts_source": src, "json_ts": pd.Timestamp(r.accepted_ts)}))
+    return out
+
+
+def announcement_sessions(accepted_ts: pd.Series | Iterable, sessions: pd.DatetimeIndex) -> pd.Series:
+    """d0 per acceptance time (tz-naive Eastern): the acceptance day if it is a session and the time is
+    strictly before 09:30:00, else the next session (NaT past the last session)."""
+    ts = pd.to_datetime(accepted_ts if isinstance(accepted_ts, pd.Series) else pd.Series(list(accepted_ts)))
+    sess = pd.DatetimeIndex(sessions).sort_values()
+    # first session s with s + 09:30 > t  ⇔  s > t − 09:30
+    pos = sess.searchsorted((ts - PRE_OPEN).to_numpy(), side="right")
+    return pd.Series(pd.to_datetime([sess[p] if p < len(sess) else pd.NaT for p in pos]), index=ts.index)
+
+
+def dedupe_announcements(ev: pd.DataFrame, min_gap_days: int = 30, key: str = "cik") -> pd.DataFrame:
+    """One event per (key, d0) (earliest acceptance), then drop any event whose d0 is < ``min_gap_days``
+    calendar days after the previously *kept* event of the same key. Needs columns key, d0, accepted_ts."""
+    ev = ev.sort_values("accepted_ts").drop_duplicates([key, "d0"]).sort_values([key, "d0"])
+    keep, last = [], {}
+    for k, d in zip(ev[key], ev["d0"], strict=True):
+        prev = last.get(k)
+        ok = prev is None or (pd.Timestamp(d) - prev).days >= min_gap_days
+        keep.append(ok)
+        if ok:
+            last[k] = pd.Timestamp(d)
+    return ev[keep].sort_values("accepted_ts").reset_index(drop=True)
+
+
+def _empty_eps() -> pd.DataFrame:
+    return pd.DataFrame({c: pd.Series(dtype="datetime64[ns]" if c in ("start", "end", "filed") else
+                                      float if c in ("val", "days") else object) for c in _EPS_COLS})
+
+
+def parse_eps_facts(raw: dict, filed_max: pd.Timestamp = INDEX_END) -> pd.DataFrame:
+    """Diluted EPS duration facts (USD/shares, 10-Q/10-K family) of a companyfacts JSON filed ≤ ``filed_max``
+    (default: the DEV end, so no 2023+ document is ever read). One row per (accn, start, end)."""
+    tax, tag = EPS_TAG
+    e = raw.get("facts", {}).get(tax, {}).get(tag, {}).get("units", {}).get(EPS_UNIT, [])
+    rows = [{"start": x["start"], "end": x["end"], "val": x["val"], "accn": x["accn"], "form": x["form"],
+             "filed": x["filed"]} for x in e if x.get("form") in edgar.PERIODIC_FORMS and x.get("start")]
+    if not rows:
+        return _empty_eps()
+    df = pd.DataFrame(rows)
+    for c in ("start", "end", "filed"):
+        df[c] = pd.to_datetime(df[c])
+    df["val"] = df["val"].astype(float)
+    df["days"] = (df["end"] - df["start"]).dt.days.astype(float)
+    df = df[df["filed"] <= pd.Timestamp(filed_max)]
+    return df.drop_duplicates(["accn", "start", "end"]).sort_values(["filed", "end"]).reset_index(drop=True)[_EPS_COLS]
+
+
+def load_eps_facts(cik: int, cache_dir: Path = SHARED_EDGAR_CACHE) -> pd.DataFrame:
+    """Cached companyfacts diluted EPS of one CIK (empty if not cached; never downloads)."""
+    p = cache_dir / f"companyfacts/CIK{int(cik):010d}.json"
+    return parse_eps_facts(json.loads(p.read_text())) if p.exists() else _empty_eps()
+
+
+def latest_known(eps: pd.DataFrame) -> pd.DataFrame:
+    """Latest filed value per (start, end) among the given facts."""
+    return eps.sort_values("filed").drop_duplicates(["start", "end"], keep="last")
+
+
+def quarterly_eps(known: pd.DataFrame) -> pd.Series:
+    """Quarter end → quarterly diluted EPS (3-month facts; a missing fiscal Q4 = FY − 9-month YTD, same start)."""
+    k = latest_known(known)
+    q = k[k["days"].between(75, 105)].drop_duplicates("end", keep="last")
+    vals = dict(zip(q["end"], q["val"], strict=True))
+    nine = k[k["days"].between(255, 290)]
+    for a in k[k["days"].between(340, 390)].itertuples(index=False):
+        if any(abs((e - a.end).days) <= 10 for e in vals):
+            continue
+        m = nine[(nine["start"] - a.start).abs() <= pd.Timedelta(days=10)]
+        if len(m):
+            vals[a.end] = a.val - m.iloc[-1]["val"]
+    return pd.Series(vals, dtype=float).sort_index()
+
+
+def matching_filing(eps: pd.DataFrame, accepted: pd.Timestamp, max_lag_days: int = 75,
+                    max_age_days: int = 120) -> tuple[str, pd.Timestamp, str] | None:
+    """(accn, period end, form) of the earliest original 10-Q/10-K filed in [acceptance date, +max_lag_days]
+    whose period end (latest duration end in it) is 0–``max_age_days`` days before the acceptance date."""
+    d = pd.Timestamp(accepted).normalize()
+    f = eps[eps["form"].isin(EPS_FORMS) & (eps["filed"] >= d) & (eps["filed"] <= d + pd.Timedelta(days=max_lag_days))]
+    if f.empty:
+        return None
+    g = f.groupby("accn").agg(filed=("filed", "min"), end=("end", "max"), form=("form", "first")).sort_values("filed")
+    for accn, r in g.iterrows():
+        if 0 <= (d - r["end"]).days <= max_age_days:
+            return str(accn), pd.Timestamp(r["end"]), str(r["form"])
+    return None
+
+
+def sue_at_announcement(eps: pd.DataFrame, accepted: pd.Timestamp, n_hist: int = 8, min_hist: int = 6,
+                        max_lag_days: int = 75) -> dict | None:
+    """SUE dated at the 8-K: EPS_q from the matching 10-Q/10-K (:func:`matching_filing`); EPS_{q−4} and the
+    ``n_hist`` earlier seasonal changes only from facts filed **before** the acceptance date.
+
+    Returns {sue, eps_q, eps_q4, quarter_end, accn, form, n_hist} or None."""
+    m = matching_filing(eps, accepted, max_lag_days)
+    if m is None:
+        return None
+    accn, end, form = m
+    prior = eps[eps["filed"] < pd.Timestamp(accepted).normalize()]
+    own = eps[eps["accn"] == accn]
+    near = (own["end"] - end).abs() <= pd.Timedelta(days=3)
+    cur = own[own["days"].between(75, 105) & near]
+    if len(cur):
+        eps_q = float(cur.iloc[-1]["val"])
+    else:     # fiscal Q4 in a 10-K: FY − the 9-month YTD known before the 8-K
+        fy = own[own["days"].between(340, 390) & near]
+        if fy.empty:
+            return None
+        n9 = prior[prior["days"].between(255, 290) & ((prior["start"] - fy.iloc[-1]["start"]).abs()
+                                                       <= pd.Timedelta(days=10))]
+        if n9.empty:
+            return None
+        eps_q = float(fy.iloc[-1]["val"]) - float(n9.sort_values("filed").iloc[-1]["val"])
+    qv = quarterly_eps(prior)
+    qv = qv[qv.index < end - pd.Timedelta(days=20)]
+    ends = list(qv.index)
+
+    def prior_year(e: pd.Timestamp) -> pd.Timestamp | None:
+        c = [x for x in ends if abs((e - x).days - 364) <= 12]
+        return c[0] if c else None
+
+    p4 = prior_year(end)
+    if p4 is None:
+        return None
+    hist = [qv[e] - qv[p] for e in ends if (p := prior_year(e)) is not None][-n_hist:]
+    if len(hist) < min_hist:
+        return None
+    sd = float(pd.Series(hist).std(ddof=1))
+    if not sd > 0:
+        return None
+    return {"sue": (eps_q - float(qv[p4])) / sd, "eps_q": eps_q, "eps_q4": float(qv[p4]), "quarter_end": end,
+            "accn": accn, "form": form, "n_hist": len(hist)}
+
+
