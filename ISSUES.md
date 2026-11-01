@@ -13,6 +13,15 @@
 
 ## 📌 Decisions made
 
+- 2026-10-31: **Round 3 (ETF sleeves): R3-1 `spy_carver` and R3-2 `b1_trend_blend` both PASS their
+  pre-registered bars** (`research/prereg/round3_*.md`; RESEARCH.md → Round 3). R3-1: PRE_DEV Sharpe
+  0.77 vs B1 0.63 and max DD −20% vs −45% at 5 and 10 bps; DEV ties B1 (0.755). R3-2 blend: PRE_DEV
+  2007–2015 Sharpe 0.79 vs 0.59, sleeve–B1 correlation 0.17, 2008 −4.9% vs −22.2%; DEV 0.90 vs 0.755.
+  **Decision:** both become *holdout-eligible confirmation candidates*, ranked behind B1 (whose
+  holdout look comes first). They are drawdown reducers with lower CAGR than B1, not return
+  enhancers. The paper bot stays on B1 for now: switching would restart B1's incubation, and
+  neither candidate has a holdout look yet. Each holdout look is counted separately. A combined
+  R3-1 + sleeve portfolio is untested and would need its own pre-registration.
 - 2026-10-31: **Trial counting for DSR:** every registry row, including `robustness_*`,
   `exploration*`, and `stress` rows, counts toward **N** (conservative). Only daily-return
   strategy rows (`dev`, `exploration`, `robustness_predev`) feed the **variance of Sharpe**.
@@ -186,6 +195,11 @@
 
 ## 📋 Backlog
 
+- [ ] `trial_stats()`: apply the decided variance rule (daily-return rows only), and consider
+  excluding intraday rows from the Sharpe variance. Right now DSR ≈ 0 for every strategy because
+  intraday Sharpes (down to −2.6) blow up the cross-trial variance (RESEARCH.md → Round 3).
+- [ ] Round 3 follow-ups (each pre-registered): holdout looks for R3-1 and R3-2 after B1's; a
+  1987 stress for R3-1 on VFINX (the FDM was estimated on 1981–1992, so this is not clean OOS).
 - [ ] **Exploration: EDGAR event harness** plus the 8 unconventional ideas (RESEARCH.md → Unconventional). Start with the red-flag veto overlay and activist 13D drift.
 - [ ] Exploration E1 (LightGBM ranker vs composite, 1 trial) and E2 (ChronoBERT Lazy Prices 2.0). Specs are in RESEARCH.md → Frontier AI/ML.
 - [ ] **GP and SUE implementation check** (DEV-only diagnostics, flagged by the OSAP sanity
@@ -253,6 +267,10 @@
 
 ## ✅ Done
 
+- 2026-10-31: **Round 3 run once** (pre-registered before running, commit 37dd948):
+  `strategies/round3.py`, `tests/test_round3.py`, `scripts/round3_trials.py`. 30 registry rows were
+  logged (trials, stress at 10/20 bps, B1 comparators); the registry now has 94. Both trials passed.
+  A post-run look-ahead check on real data (truncation at 6 dates in 2000–2015) came back clean.
 - 2026-10-31: Paper bot verified end-to-end on GitHub Actions (dry run OK). Fixed a secret-upload bug (`--body -` stored a literal "-"). The first live paper orders go in Mon 2026-11-02.
 - 2026-10-31: Alpaca paper keys stored as encrypted GitHub Actions secrets (`ALPACA_API_KEY`, `ALPACA_SECRET_KEY`).
 - 2026-10-31: Doc gate now treats `research/` records as docs (Jeff approved).

@@ -22,7 +22,7 @@
 - [Timing, allocation, ML, and intraday: evidence review](#timing-allocation-ml-and-intraday-evidence-review)
 - [Alpaca historical universe data (delisted names, survivorship)](#alpaca-historical-universe-data-delisted-names-survivorship)
 - [Deflated Sharpe ratio (multiple-testing correction)](#deflated-sharpe-ratio-multiple-testing-correction)
-- [Our backtest results](#our-backtest-results) (incl. [Pre-2016 signal check (OSAP/French)](#pre-2016-signal-check-osapfrench-round-1-run-2026-10-31))
+- [Our backtest results](#our-backtest-results) (incl. [Pre-2016 signal check (OSAP/French)](#pre-2016-signal-check-osapfrench-round-1-run-2026-10-31), [Round 3 ETF sleeves](#round-3-etf-sleeves-pre-registered-r3-1-and-r3-2-run-once-2026-10-31))
 - [Strategy evidence: what actually beats the market](#strategy-evidence-what-actually-beats-the-market)
 - [Reference: "Investing 101" deck (Roni's long-term approach)](#reference-investing-101-deck-ronis-long-term-approach)
 - [SEC EDGAR free fundamentals and insider data](#sec-edgar-free-fundamentals-and-insider-data)
@@ -1147,6 +1147,92 @@ against a zero Sharpe.
 - **Trial budget:** about 6.9 years of daily observations. The deflation is harsh by design.
 - **Cost floor:** CLAUDE.md §6 asks for ≥ 5 bps. Our base case is 2 bps per side plus 1 bp
   MOC, which is 5 bps per round trip, and the stress runs go to 12–13 bps per round trip.
+
+### Round 3 (ETF sleeves): pre-registered R3-1 and R3-2, run once 2026-10-31
+
+Pre-registrations: `research/prereg/round3_spy_carver.md` and `round3_etf_trend_sleeve.md`
+(committed 37dd948 before any run). Code: `strategies/round3.py`; runner
+`scripts/round3_trials.py` (one run, `--log`). Data: longhist (Yahoo + FRED DTB3, `extend=True`)
+for **both** PRE_DEV and DEV, cash = `CASH` T-bills. Weights are computed causally on all
+history ≤ the window end (proxy history serves as warm-up), and evaluation starts at the
+window's first session. B1 is re-run on identical data, windows, and costs as the comparator.
+Sharpe uses rf = 0. **30 registry rows** were added (trials + stress + B1 comparators), bringing
+the registry to 94.
+
+**R3-1 `spy_carver`:** w = min(1, 16%/σ̂₂₀ × max(F, 0)/10), where F = FDM × (0.5·10 +
+0.5·mean of EWMAC 16/64, 32/128, 64/256), with Carver's published scalars (3.75/2.65/1.87),
+caps of ±20, and a 0.10 band. **FDM = 1.13**, estimated once on VFINX 1981–1992 (uncentered
+forecast correlations: constant vs EWMAC 0.50/0.61/0.73, EWMACs with each other 0.72–0.92).
+The mean |forecast| came out at 8.5/9.4/10.6 before 1993 and 8.5/9.5/11.2 in PRE_DEV, so the
+published scalars are about right for SPY.
+
+| Window, bps | CAGR | Sharpe | Vol | Max DD | Turnover/yr | 2000–02 | 2008 | 2020 | 2022 | COVID crash (2/19–3/23) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| PRE_DEV 1993-01-29 → 2015, 5 | 8.3% | **0.77** | 11.2% | **−20.0%** | 3.4 | −17.3% | −10.6% | | | |
+| B1, same window, 5 | 8.0% | 0.63 | 13.8% | −44.9% | 2.5 | −38.2% | −22.2% | | | |
+| PRE_DEV, 10 | 8.2% | 0.76 | | −20.6% | | | | | | |
+| B1, 10 | 7.8% | 0.62 | | −45.3% | | | | | | |
+| PRE_DEV, 20 | 7.8% | 0.73 | | −21.8% | | | | | | |
+| B1, 20 | 7.6% | 0.60 | | −46.0% | | | | | | |
+| DEV 2016-01-04 → 2022, 5 | 8.0% | 0.755 | 11.1% | −16.6% | 3.9 | | | +5.5% | −15.6% | −15.7% |
+| B1, DEV, 5 | 9.6% | 0.755 | 13.3% | −19.5% | 2.7 | | | +9.5% | −15.5% | −19.1% |
+| DEV, 10 / 20 | 7.8% / 7.4% | 0.74 / 0.70 | | −16.8% / −17.2% | | | | | | |
+| B1, DEV, 10 / 20 | 9.5% / 9.2% | 0.745 / 0.725 | | | | | | | | |
+
+SPY B&H: PRE_DEV Sharpe 0.55, max DD −55%; DEV Sharpe 0.67, max DD −34%. Daily correlation
+with B1 is 0.90 (PRE_DEV) and 0.94 (DEV); with SPY, 0.76 and 0.80.
+**Speed limit:** cost in Sharpe units at 10 bps is 0.031, against a limit of ⅓ × 0.75 × 0.79
+= 0.197 ✅.
+**Verdict: ✅ PASS.** PRE_DEV Sharpe 0.77 ≥ 0.63 and max DD −20% vs −45%, at both 5 and 10 bps.
+The speed limit is met. DEV is non-inferior (0.755 vs 0.755, bar ≥ 0.655).
+
+**R3-2 `b1_trend_blend`** (B1 + `etf_trend_sleeve` at 70/30 *risk*; B1's capital share
+averaged 0.49, range 0.39–0.58). The primary window starts **2007-02-28**, the first month-end
+on which DBC has 12 months of history.
+
+| Window, bps | Blend CAGR / Sharpe / DD | Sleeve CAGR / Sharpe / DD | B1 CAGR / Sharpe / DD | Blend / sleeve / B1 2008 | 2020 | 2022 | COVID crash |
+|---|---|---|---|---|---|---|---|
+| PRE_DEV 2007-02-28 → 2015, 5 | 6.2% / **0.79** / −13.6% | 4.9% / 0.82 / −9.2% | 7.6% / 0.59 / −35.1% | **−4.9%** / +13.8% / −22.2% | | | |
+| PRE_DEV primary, 10 | 6.1% / 0.77 / −13.7% | 4.6% / 0.78 / −9.2% | 7.4% / 0.58 / −35.3% | −5.1% / +13.7% / −22.4% | | | |
+| PRE_DEV primary, 20 | 5.7% / 0.72 / −14.0% | 4.1% / 0.70 / −9.3% | 7.1% / 0.56 / −35.9% | | | | |
+| PRE_DEV 2003-01-31 → 2015 (secondary), 5 | 7.5% / 0.96 / −13.6% | 5.6% / 0.96 / −9.2% | 9.3% / 0.74 / −35.1% | | | | |
+| DEV 2016 → 2022, 5 | 6.6% / 0.90 / −11.2% | 3.5% / 0.75 / −6.3% | 9.6% / 0.755 / −19.5% | | +8.7% / +6.6% / +9.5% | −7.6% / −0.5% / −15.5% | −9.6% / −0.5% / −19.1% |
+| DEV, 10 / 20 | 0.88 / 0.83 Sharpe | 0.70 / 0.61 | 0.745 / 0.725 | | | | |
+
+Correlation of daily sleeve returns with B1: **0.17** (primary), 0.26 (2003+), 0.30 (DEV;
+monthly 0.40). With SPY: 0.03, 0.12, and 0.18. Turnover: sleeve 4.6×/yr, blend 3.7×/yr.
+**Speed limit** (sleeve): 0.076 against a limit of ⅓ × 0.75 × 0.86 = 0.214 ✅.
+**Verdict: ✅ PASS.** Every bar holds at 5 and 10 bps: Sharpe 0.79 > 0.59, correlation
+0.17 < 0.5, and 2008 −4.9% > −22.2%. DEV is non-inferior (0.90 vs 0.755) and the DEV
+correlation is 0.30 < 0.5.
+
+**Multiple testing:** PSR is ≥ 0.97 for every 5-bps row. Under the registry convention
+(N = 94, Sharpe variance from daily rows), DSR comes out at about 0 for **every** strategy,
+B1 included. The cross-trial Sharpe dispersion is dominated by the intraday rows (Sharpe as
+low as −2.6, so the annualized SD across trials is 0.93). Leaving those out (N kept at 94,
+SD 0.12), DSR is: R3-1 PRE_DEV 0.987, DEV 0.878 (B1 0.879); blend PRE_DEV 0.923, DEV 0.938;
+sleeve PRE_DEV 0.937. Only R3-1 on PRE_DEV clears 0.95. `trial_stats()` should apply the
+ISSUES.md variance rule (see Backlog).
+
+**Honest reading:**
+- Both pass their pre-registered bars, but both are **risk reducers, not return enhancers**.
+  R3-1 trades 1.6 points of DEV CAGR (8.0% vs 9.6%) for a smaller drawdown. Its PRE_DEV edge
+  comes almost entirely from leaving 2000–02 and 2008 early, which is exactly what Faber's
+  SMA showed on the same data. The blend cuts CAGR by 1.4 pp (PRE_DEV) and 3.0 pp (DEV) relative
+  to B1, because half the capital sits in a 5–6% vol sleeve. Neither beats SPY's CAGR.
+- R3-1 is a B1 variant (ρ = 0.90), not a new return source. On DEV its Sharpe merely ties B1's.
+  It gave up 4 points in 2020 (re-entered late after the V-shaped recovery), and in 2022 it
+  roughly equalled B1.
+- The R3-2 primary window (2007–2015) was a secular Treasury bull market, so IEF and TLT carried
+  the sleeve. The 2022 stock-bond regime (both falling) is only in DEV, where the sleeve was
+  flat (−0.5%) because the trend rule exited bonds. That is the right behavior, but it's a
+  single episode.
+- The idea itself isn't independent of the windows: trend's 2000–02 and 2008 performance is
+  famous, and that fame is why trend was proposed. PRE_DEV is out-of-sample for *our*
+  parameters, not for the literature.
+- **Next (not done; each needs its own registration):** holdout look(s) via
+  `backtest/holdout.py` (counted as separate looks after B1's), and paper incubation. A
+  combined R3-1 + sleeve portfolio has **not** been tested and would be a new trial.
 
 ## Strategy evidence: what actually beats the market
 
