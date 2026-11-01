@@ -145,7 +145,7 @@ jobs:
           cd "$OUT"
           git config user.name "alpha-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A state/slot4 reports/slot4 2>/dev/null || true
+          for p in state/slot4 reports/slot4; do git add -A "$p" 2>/dev/null || true; done
           git add -A ops/dispatched 2>/dev/null || true      # separate: a missing path would void the whole add
           if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
           git commit -qm "daylab: slot4 $(date -u +%Y-%m-%dT%H:%MZ)"
@@ -234,7 +234,7 @@ jobs:
           cd "$OUT"
           git config user.name "alpha-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A state/slot7 reports/slot7 2>/dev/null || true
+          for p in state/slot7 reports/slot7; do git add -A "$p" 2>/dev/null || true; done
           if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
           git commit -qm "daylab: slot7 $(date -u +%Y-%m-%dT%H:%MZ)"
           for i in 1 2 3 4 5; do

@@ -222,6 +222,43 @@ def test_repeated_misses_alert_and_retries_stop_at_max_retries(world, tmp_path):
     assert [bool(a) for a in alerts] == [False, False, False, True, False]   # > 2 consecutive runs
 
 
+def test_paper_partial_fills_are_not_reported_as_collar_misses(world, tmp_path):  # noqa: F811
+    """Alpaca paper fills auction orders at the opening quote with random partials and cancels the rest
+    ~30 s after the open. A partly filled collared leg (open inside the collar) is not a collar miss: it is
+    recorded as ``partial_fill``, repaired, and never raises the "persistent gap or bad limit?" alert."""
+    sim = Sim(world, tmp_path, order_policy=C2)
+    days = [D1, D2, D3, D4, D5]
+    alerts = []
+    for i, d in enumerate(days):
+        rep = sim.run(d)
+        assert rep["status"] == "ok", rep["checks"]
+        alerts += [a for a in rep["alerts"] if "consecutive" in a or "collar" in a]
+        if i:
+            rows = rep["reconciliation"]["collar_unfilled"]
+            assert rows and {r["kind"] for r in rows} == {"partial_fill"}
+            assert any("partial fill" in n for n in rep["notes"])
+            assert not any("not filled (collar)" in n for n in rep["notes"])
+        ts = pd.Timestamp(d)
+        sim.broker.fill_at_open(sim.open_of(d), partial={"SPY": 0.5},
+                                highs={s: float(df.at[ts, "high"]) for s, df in sim.bars.items()},
+                                lows={s: float(df.at[ts, "low"]) for s, df in sim.bars.items()})
+        sim.broker.set_close(sim.close_of(d))
+    assert alerts == []
+    st = sim.state()
+    assert st["collar_misses"] == 0 and st["collar_partials"] == 4
+
+
+def test_zero_fill_collar_miss_is_labelled(world, tmp_path):  # noqa: F811
+    _gap(world, "SPY", D1, +0.05)
+    sim = Sim(world, tmp_path, order_policy=C2)
+    sim.run(D1)
+    _trade(sim, D1)
+    rep = sim.run(D2)
+    rows = rep["reconciliation"]["collar_unfilled"]
+    assert rows and {r["kind"] for r in rows} == {"zero_fill"}
+    assert sim.state()["collar_misses"] == 1
+
+
 def test_market_default_unchanged_on_gap(world, tmp_path):  # noqa: F811
     _gap(world, "SPY", D1, +0.05)
     sim = Sim(world, tmp_path)

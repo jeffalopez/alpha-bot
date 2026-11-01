@@ -202,7 +202,7 @@ def run_monitor(cfg: MonitorConfig, broker=None, data=None) -> dict[str, Any]:
     mstate = load_monitor_state(mpath)
     sym = f"--symbols {cfg.symbols}" if cfg.symbols else ""
     transitions = apply_findings(mstate, findings, evaluated, today,
-                                 context={"strategy": cfg.strategy, "symbols": sym})
+                                 context={"strategy": cfg.strategy, "symbols": sym}, rerun_fresh=SELFTEST_CHECKS)
     for t in transitions:
         heal.append({"action": f"alert_{t['action']}", "detail": f"{t['id']} [{t['tier']}] {t['detail']}"[:300]})
     alerts = mstate["alerts"]

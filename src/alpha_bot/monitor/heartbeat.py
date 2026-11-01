@@ -13,6 +13,7 @@ Evaluated once per session day, after the close (monitor.yml, 21:30 UTC):
 | engine alerts in today's report | LOG | engine repairs |
 | kill switch active | LOG | none (operator action) |
 | ``held`` (the monitor's own hold) | (alive, no finding) | |
+| buys cut to the broker's buying power (``bp_clipped`` in the report) | LOG | repair buys the rest |
 
 Streak = consecutive sessions (ending today) whose classification is aborted/halted/error; held
 and missing days break it. Before the first execute run (or ``expect_from``) nothing is expected.
@@ -42,7 +43,7 @@ ABS_MOVE = 0.15
 OWN_PREFIX = "ab-"
 
 HEARTBEAT_CHECKS = {"missed_run", "late_run", "run_error", "reconciliation_halt", "safeguard_abort",
-                    "engine_alerts", "kill_switch"}
+                    "engine_alerts", "kill_switch", "bp_clipped"}
 BROKER_CHECKS = {"unfilled_orders", "stale_orders_canceled", "equity_sanity"}
 
 
@@ -95,6 +96,12 @@ def heartbeat_findings(rec: PaperRecords, days: list[date], d: date, expect_from
     if rep.get("alerts"):
         out.append(Finding("engine_alerts", LOG, "; ".join(rep["alerts"])[:900],
                            {"report": f"{rec.report_rel}/{d}.json", "alerts": rep["alerts"][:20],
+                            "run_ids": ev.get("run_ids", [])}))
+    if rep.get("bp_clipped"):
+        c = rep["bp_clipped"]
+        out.append(Finding("bp_clipped", LOG, f"session {d}: buys cut by ${c.get('clipped_reserve', 0):,.0f} to fit "
+                                              f"buying power ${c.get('available', 0):,.0f} (repair buys the rest)",
+                           {"report": f"{rec.report_rel}/{d}.json", "bp_clipped": c,
                             "run_ids": ev.get("run_ids", [])}))
     if rep.get("kill_switch") and cls != "kill_switch":
         out.append(Finding("kill_switch", LOG, f"session {d}: kill switch = {rep['kill_switch']}", ev))

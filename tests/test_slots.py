@@ -517,6 +517,25 @@ def _wf(name: str) -> dict:
     return yaml.safe_load((WORKFLOWS / name).read_text())
 
 
+@pytest.mark.parametrize("name", sorted(p.name for p in WORKFLOWS.glob("*.yml")))
+def test_commit_steps_add_one_path_at_a_time(name):
+    """`git add -A a b c` stages NOTHING if any one path doesn't exist ("pathspec did not match"), and the
+    workflows hide that with `2>/dev/null || true`: the job then reports "nothing to commit" and the run's
+    state is silently lost. Seen on paper-reports 2026-11-01: monitor.yml's slot7 add listed
+    reports/weekly/slot7 (Fridays only), so health/slot7.json was never committed; paper-trade.yml's add
+    lists `alerts`, which exists only while some alert file does. Every add must name exactly one path."""
+    import re
+    import shlex
+    bad = []
+    for i, line in enumerate((WORKFLOWS / name).read_text().splitlines(), 1):
+        if line.lstrip().startswith("#"):
+            continue
+        m = re.search(r"\bgit add -A (.*?)(?:2>|\|\||;|#|$)", line)
+        if m and len(shlex.split(m.group(1))) != 1:
+            bad.append(f"{name}:{i}: {line.strip()}")
+    assert not bad, "\n".join(bad)
+
+
 @pytest.mark.parametrize("name", ["paper-trade.yml", "monitor.yml"])
 def test_workflow_yaml_parses_and_matrix_matches_config(name):
     wf = _wf(name)

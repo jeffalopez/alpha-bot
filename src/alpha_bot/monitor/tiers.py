@@ -71,6 +71,11 @@ CATALOG: dict[str, dict[str, str]] = {
                       "cause": "Rejected/canceled orders, failed submissions, or reconciliation notes; the engine "
                                "repairs these itself on the following days.",
                       "reproduce": "cat <paper-reports>/reports/paper/alerts.log | tail -20"},
+    "bp_clipped": {"title": "Buys were cut to fit the account's buying power",
+                   "cause": "Collared limit buys reserve buying power at their limit (prior close x (1 + collar)); at "
+                            "max_margin_multiplier 1 an all-in plan doesn't fit. The engine clipped the buys; the "
+                            "repair path buys the rest after the fills.",
+                   "reproduce": "jq .bp_clipped <paper-reports>/reports/<slot>/{day}.json"},
     "kill_switch": {"title": "The kill switch is active",
                     "cause": "Repo variable ALPHA_BOT_KILL_SWITCH or state/paper/KILL_SWITCH is set.",
                     "reproduce": "gh variable list ; ls <paper-reports>/state/paper"},
@@ -175,12 +180,14 @@ def overall_tier(alerts: dict[str, dict]) -> str:
 
 
 def apply_findings(mstate: dict, findings: list[Finding], evaluated: set[str], day: date, *,
-                   context: dict[str, Any]) -> list[dict]:
+                   context: dict[str, Any], rerun_fresh: set[str] | frozenset[str] = frozenset()) -> list[dict]:
     """Open/update/resolve alerts in `mstate["alerts"]`. Returns the transitions (for selfheal.log).
 
     `evaluated`: checks evaluated today on fresh evidence (a passing check counts as clean only
     then; the caller leaves out e.g. heartbeat and drift checks on non-session days).
-    Repeated monitor runs on the same day don't double-count (``last_eval``).
+    Repeated monitor runs on the same day don't double-count (``last_eval``), except for the checks in
+    `rerun_fresh` (the self-tests): a re-run executes them again on the current code, so a pass after a
+    same-day fix is new evidence and clears the alert that day.
     """
     alerts = mstate.setdefault("alerts", {})
     ds = str(day)
@@ -209,7 +216,7 @@ def apply_findings(mstate: dict, findings: list[Finding], evaluated: set[str], d
     for aid, a in list(alerts.items()):
         if a.get("status") != "open" or aid in seen:
             continue
-        if aid not in evaluated or a.get("last_eval") == ds:
+        if aid not in evaluated or (a.get("last_eval") == ds and aid not in rerun_fresh):
             continue
         a["clean_checks"] = a.get("clean_checks", 0) + 1
         a["last_eval"] = ds

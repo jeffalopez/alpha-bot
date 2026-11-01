@@ -224,7 +224,8 @@ jobs:
           cd "$OUT"
           git config user.name "alpha-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A state reports alerts health 2>/dev/null || true
+          # one path at a time: `git add -A a b c` stages NOTHING if any path is missing
+          for p in state reports alerts health; do git add -A "$p" 2>/dev/null || true; done
           if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
           git commit -qm "monitor: ${SLOT} $(date -u +%Y-%m-%dT%H:%MZ)"
           for i in 1 2 3 4 5; do
@@ -276,7 +277,10 @@ jobs:
           cd "$OUT"
           git config user.name "alpha-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A state/slot7 reports/slot7 reports/weekly/slot7 health/slot7.json 2>/dev/null || true
+          # one path at a time: reports/weekly/slot7 exists only on Fridays and would void a combined add
+          for p in state/slot7 reports/slot7 reports/weekly/slot7 health/slot7.json; do
+            git add -A "$p" 2>/dev/null || true
+          done
           if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
           git commit -qm "monitor: slot7 daylab $(date -u +%Y-%m-%dT%H:%MZ)"
           for i in 1 2 3 4 5; do
