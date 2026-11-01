@@ -199,6 +199,24 @@ class MinuteBars:
             return r.json()
 
 
+def load_daily_auction_bars(symbol: str, start: date = DEV_START, end: date = DEV_END,
+                            cache_dir: Path | str = "~/alpha-bot/data/cache") -> pd.DataFrame:
+    """Daily SIP bars (`adjustment=all`) for `symbol` over DEV, from the `BulkBars` cache.
+
+    The daily `open` is the opening print and `close` the official closing-auction price
+    (checked against minute bars: RESEARCH.md → Intraday round 2), so these price auction
+    (OPG / CLS) fills. Rows past `end` are dropped; ends past DEV raise `HoldoutViolation`.
+    """
+    _check_dev(start, end)
+    import dotenv
+
+    from alpha_bot.data.bulk import BulkBars
+    dotenv.load_dotenv(os.path.expanduser("~/alpha-bot/.env"))
+    df = BulkBars(cache_dir=cache_dir).fetch([symbol], start, end)[symbol]
+    df = df[(df.index >= pd.Timestamp(start)) & (df.index <= pd.Timestamp(end))]
+    return df[df["volume"] > 0]
+
+
 def load_minute_bars(symbol: str, start: date = DEV_START, end: date = DEV_END,
                      cache_dir: Path | str = DEFAULT_CACHE) -> tuple[pd.DataFrame, pd.DataFrame]:
     """(gridded regular-session minute bars, calendar) for `symbol` over DEV. Loads `.env` keys."""
