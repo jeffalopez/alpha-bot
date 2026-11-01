@@ -282,6 +282,20 @@ def run_vector_backtest(
     )
 
 
+def with_initial_decision(index: pd.DatetimeIndex, rebalance: str | pd.DatetimeIndex, start) -> pd.DatetimeIndex:
+    """Decision dates of `rebalance` on `index` plus the first session ≥ `start`.
+
+    An evaluation window that opens between two decision dates must still hold the strategy's current
+    target from its first session. Without this, a change-date schedule (B1-style `_SpyTiming`, whose
+    `rebalance` lists only the days the banded exposure moved) or a month-end schedule with a mid-month
+    start stays flat, with no position and no cash yield, until its next decision inside the window."""
+    dates = rebalance_dates(index, rebalance)
+    if start is None:
+        return dates
+    first = index[index >= pd.Timestamp(start)]
+    return dates.union(first[:1]) if len(first) else dates
+
+
 def backtest_panels(weights: pd.DataFrame, panels: Panels, **kwargs) -> VectorResult:
     """`run_vector_backtest` on a `Panels` bundle."""
     return run_vector_backtest(weights, panels.open, panels.close, **kwargs)

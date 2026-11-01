@@ -29,7 +29,14 @@ from alpha_bot.backtest.research import (
     return_moments,
     sharpe_per_period,
 )
-from alpha_bot.backtest.vector import Panels, VectorResult, backtest_panels, benchmark_equity, rebalance_dates
+from alpha_bot.backtest.vector import (
+    Panels,
+    VectorResult,
+    backtest_panels,
+    benchmark_equity,
+    rebalance_dates,
+    with_initial_decision,
+)
 from alpha_bot.reports.metrics import Metrics, compute_metrics
 
 LONG_HISTORY_START = pd.Timestamp("1993-01-29")   # SPY's first bar; the earliest ETF-only date
@@ -77,7 +84,8 @@ def run_predev(strategy, panels: Panels, *, start: str | pd.Timestamp | None = "
         start = active[0] if len(active) else data.index[0]
     start = max(data.index[0], pd.Timestamp(start)) if start is not None else data.index[0]
     res = backtest_panels(w, data, start=start, slippage_bps=slippage_bps, band=band, initial_cash=initial_cash,
-                          rebalance=strategy.rebalance, max_weight=max_weight)
+                          rebalance=with_initial_decision(data.index, strategy.rebalance, start),
+                          max_weight=max_weight)
     beq = benchmark_equity(data, start=start, initial_cash=initial_cash, slippage_bps=slippage_bps)
     rfs = resolve_rf(rf, data, res.equity.index)
     m, bm = compute_metrics(res.equity, beq, rf=rfs), compute_metrics(beq, rf=rfs)
