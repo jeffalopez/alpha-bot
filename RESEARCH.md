@@ -271,6 +271,90 @@ The smoke test is logged three times in `research/trials.csv`. Row 1 ran on data
 adjustment repairs (Sharpe 0.66). Row 2 was the fixed data (0.68). Row 3 was the fixed
 "auto" start date (0.68). They count as three trials.
 
+### Strategy library, pre-registered trials A1–C1 (DEV only, run 2026-10-31)
+
+Six trials were fixed before any result was seen: A1 `quality_core`, A2 `quality_plus`, A3
+`quality_plus_mom`, B1 `spy_voltarget`, B2 `spy_trend_vol`, C1 `best_A_voltarget`. Code:
+`strategies/library.py`, inputs `data/stock_inputs.py`, runner `scripts/run_strategy_library.py`.
+
+**Setup (A, C):** point-in-time monthly top-500 universe, monthly decisions, long-only, 50 names
+equal weight, buffer (enter in the top 50, exit only outside the top 100), 10% cap, 5 bps.
+Composite = mean of percentile ranks (winsorized 1/99 per date), ≥ 2 signals. Fundamentals by
+filing date + 1 day. Financials (SIC 6000–6999, today's SIC) get no GP/accruals, so A1 holds
+almost no financials. SUE uses quarterly net income keyed to the 10-Q/10-K filing date, not the
+8-K date (that would need each company's filing index). **Delisting haircut:** −30% on the exit
+when a held name stops trading with a last raw close < $5, a "Q" ticker, or a known bankruptcy
+(9 instruments in DEV: AKS, FTR, GPOR, JCP, OAS, OCGN(old), QEP, VAL, WLL(2020)). Other delistings
+exit at the last close. **B:** SPY with the rest in BIL, σ_target = **16% fixed up front**
+(not estimated from DEV), exposure traded only when it moves > 0.10. **C1** = the best A by DEV
+Sharpe (a selection step): A3 at 0.590 vs A1 at 0.590 and A2 at 0.580, a coin flip. It is scaled
+by the B1 rule on the sleeve's own 20-day vol.
+
+| Trial | Window | CAGR | Sharpe | Vol | Max DD | Beta | Alpha | Turnover/yr | Costs ($100k) | SPY same window (CAGR / Sharpe / DD) | PSR | PSR excess vs SPY | DSR, N=16 all rows | DSR, family N |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| A1 `quality_core` | 2016-03-31 → 2022-12 | 11.2% | 0.59 | 22.1% | −38.8% | 1.09 | −0.8% | 2.0 | 1,160 | 11.6% / 0.68 / −33.8% | 0.93 | 0.53 | 0.86 | 0.92 (A, N=5) |
+| A2 `quality_plus` | 2016-03-31 → 2022-12 | 10.1% | 0.58 | 20.0% | −36.9% | 1.00 | −1.1% | 4.8 | 2,343 | 11.6% / 0.68 / −33.8% | 0.93 | 0.35 | 0.86 | 0.92 |
+| A3 `quality_plus_mom` | 2016-03-31 → 2022-12 | 10.4% | 0.59 | 20.2% | −34.3% | 0.97 | −0.5% | 4.4 | 2,087 | 11.6% / 0.68 / −33.8% | 0.93 | 0.40 | 0.86 | 0.92 |
+| B1 `spy_voltarget` | 2016-02-02 → 2022-12 | 10.2% | **0.80** | 13.3% | −19.9% | 0.67 | +1.6% | 2.7 | 1,490 | 12.4% / 0.72 / −33.8% | 0.98 | 0.17 | 0.949 | 0.97 (B, N=4) |
+| B2 `spy_trend_vol` | 2016-12-30 → 2022-12 | 6.9% | 0.70 | 10.4% | −14.8% | 0.35 | +2.9% | 5.3 | 2,093 | 11.1% / 0.64 / −33.8% | 0.95 | 0.20 | 0.90 | 0.94 |
+| C1 `best_A_voltarget` (A3) | 2016-03-31 → 2022-12 | 6.9% | 0.53 | 14.8% | −20.1% | 0.65 | −0.4% | 7.1 | 3,157 | 11.6% / 0.68 / −33.8% | 0.91 | 0.12 | 0.83 | 0.90 |
+| *stress* B1 @ 10 bps | | 10.0% | 0.79 | | −20.0% | | | | 2,964 | 12.4% / 0.72 | 0.98 | 0.16 | 0.95 | |
+| *stress* B1 @ 20 bps | | 9.7% | 0.76 | | −20.1% | | | | 5,864 | 12.4% / 0.72 | 0.98 | 0.14 | 0.94 | |
+| *stress* B2 @ 10 bps | | 6.7% | 0.67 | | −15.1% | | | | 4,149 | 11.1% / 0.64 | 0.95 | 0.19 | 0.89 | |
+| *stress* B2 @ 20 bps | | 6.1% | 0.62 | | −15.6% | | | | 8,151 | 11.1% / 0.64 | 0.93 | 0.17 | 0.87 | |
+
+Per-year return, strategy / SPY:
+
+| Trial | 2016 (partial) | 2017 | 2018 | 2019 | 2020 | 2021 | 2022 |
+|---|---|---|---|---|---|---|---|
+| A1 | +4.2 / +11.1 | +23.8 / +21.7 | +4.2 / −5.0 | +31.1 / +31.1 | +22.1 / +18.5 | +24.2 / +28.6 | −23.6 / −18.2 |
+| A2 | +7.9 / +11.1 | +19.7 / +21.7 | −3.9 / −5.0 | +22.1 / +31.1 | +10.0 / +18.5 | +30.9 / +28.6 | −12.5 / −18.2 |
+| A3 | +7.9 / +11.1 | +16.2 / +21.7 | −5.0 / −5.0 | +19.0 / +31.1 | +18.4 / +18.5 | +26.7 / +28.6 | −8.5 / −18.2 |
+| B1 | +16.5 / +18.6 | +21.7 / +21.7 | −6.5 / −5.0 | +25.7 / +31.1 | +10.1 / +18.5 | +26.3 / +28.6 | −15.7 / −18.2 |
+| B2 | — | +19.7 / +20.9 | −4.6 / −5.0 | +12.7 / +31.1 | +9.9 / +18.5 | +22.6 / +28.6 | −13.8 / −18.2 |
+| C1 | +5.0 / +11.1 | +16.3 / +21.7 | −6.1 / −5.0 | +14.9 / +31.1 | +8.8 / +18.5 | +21.7 / +28.6 | −9.8 / −18.2 |
+
+Sub-periods, top 2 by Sharpe (CAGR / Sharpe / max DD vs SPY's): **B1** 2017–19 12.5% / 1.10 /
+−17.0% vs 14.7% / 1.14 / −19.3%; 2020–22 5.1% / 0.40 / −19.9% vs 7.3% / 0.41 / −33.8%. **B2**
+2017–19 8.8% / 0.92 / −14.5%; 2020–22 4.8% / 0.48 / −14.8%. In both halves B1's Sharpe is about
+equal to SPY's. Its whole-period edge comes from cutting the 2020 and 2022 drawdowns.
+
+**Registry:** 16 rows. 3 smoke rows, 6 trials, 3 bug-fix reruns (B1, B2, C1 after the BIL repair
+below, with identical results), and 4 stress rows. The DSR with N = all rows is deliberately
+conservative. Note that DSR tests "Sharpe > the best of N unskilled trials", **not "beats SPY"**.
+
+**Bugs found and fixed before or during the runs (inputs only; the engine is unchanged):**
+1. Net issuance: when the post-split share count was dated a few days *before* the price
+   ex-date, GOOGL's 2022 20:1 split read as a 20× issuance. Now the split candidate that best
+   explains the share change is chosen from the exact and ±30-day windows, never past the
+   decision date.
+2. XBRL unit errors in share counts (EIX, PSA, AJG ~10⁶×; WTW, RMD ~10³×). |log change| > ln 10 is
+   now dropped.
+3. **BIL:** Alpaca's `adjustment=all` bars leave BIL's 1-for-2 reverse split (2017-11-30)
+   unadjusted, a +100% day. `repair_unadjusted_splits()` fixes it. It didn't affect results: every
+   BIL-using sleeve was 100% SPY that day, since 2017 vol was about 7%.
+4. Six delisted names had no CIK (CBS, VIAC, VIAB, DISCK, LBRDK, pre-merger RTX). They were
+   mapped by hand and verified against EDGAR entity names. 23 instruments remain unmapped
+   (mostly foreign filers, SPAC remnants, and failed banks).
+
+**Takeaway (honest):**
+- **None of the six beats SPY with statistical confidence.** PSR of excess-over-SPY returns is
+  0.12–0.53 everywhere.
+- The quality composites (A1–A3) had a *lower* Sharpe than SPY (0.58–0.59 vs 0.68) and slightly
+  negative alpha. Adding insider, SUE, 52-week-high, and momentum signals didn't help (A1 ≈ A3),
+  consistent with the "≈ 4–20 bps/month after decay" prior above. A1 did beat SPY in 2017–19
+  (Sharpe 1.26 vs 1.14), then lost it in 2020–22. That is one regime, not evidence.
+- B1 (SPY vol targeting at 16%) is the only result consistent with the literature: Sharpe +0.07
+  over SPY, max drawdown −20% vs −34%, about 2 points/yr less CAGR. It survives 20 bps
+  (Sharpe 0.76 > 0.72). Its DSR is 0.949 with N = 16, just under the 0.95 bar.
+- B2's extra trend filter cut the drawdown further but gave up too much in 2019–2020, and at
+  20 bps its Sharpe drops to SPY's.
+- C1: vol-scaling the stock sleeve cut the drawdown but also the Sharpe (0.53). It kept only
+  +8.8% of A3's +18.4% in 2020 by de-risking after the crash.
+- **Final candidate (DEV evidence only): B1 alone, 100% weight.** See ISSUES.md for the reasoning.
+  It doesn't beat SPY's CAGR. The goal it addresses is risk-adjusted. Read the holdout result as
+  roughly a coin flip on "Sharpe above SPY's".
+
 **Takeaways:** a plain trend filter cuts losses in crashes but gives up a lot of return
 in a strong bull decade. Its whipsaws (selling, then rebuying higher) cost more than the
 crashes it dodged. It's a risk reducer, not a market beater, on its own. Next we'll test

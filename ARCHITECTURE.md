@@ -32,7 +32,10 @@ same strategy code runs unchanged in backtest, paper, and live modes.
 | `strategies/builtin.py` | ✅ | `buy_and_hold` (benchmark) and `trend_sma` (S2 starter: hold while above the N-day average, else cash) |
 | `strategies/signal.py` | ✅ | `SignalStrategy` ABC for the vector engine (`weights(data: Panels, fundamentals) → dates × symbols`), `@register_signal` registry, `scores_to_weights()` (top-N / top-quantile; equal, score, or inverse-vol weights; weight cap; eligibility mask; market trend filter), `market_trend_filter()`, `trailing_volatility()`, and `check_no_lookahead()` (recomputes on truncated data; every new strategy should test with it) |
 | `strategies/smoke.py` | ✅ | `momentum_12_1`: trivial 12-1 momentum top-N, monthly. Pipeline smoke test only, not a candidate |
-| `strategies/` (S1 quality, etc.) | 🔲 | See the ISSUES.md roadmap |
+| `strategies/library.py` | ✅ | Pre-registered strategy library. `quality_core` (A1: gross profitability, cash accruals, net issuance), `quality_plus` (A2: + insider buyers, SUE, 52-week-high proximity), `quality_plus_mom` (A3: + vol-scaled 12-1 momentum): winsorized percentile-rank composite (≥2 signals), monthly, 50 names equal weight, **buffer** (enter top 50, exit outside top 100), 10% cap. `spy_voltarget` (B1) and `spy_trend_vol` (B2): SPY exposure from a fixed 16% vol target (× multi-lookback trend for B2), rest in BIL, traded only when the exposure moves > 0.10 (`banded_exposure`; the strategy sets `self.rebalance` to those dates). `best_A_voltarget` (C1): an A sleeve scaled by the same rule on its own trailing 20-day vol (sleeve simulated causally with the vector engine). Month-end decisions come from `Panels.meta["calendar"]` so truncation can't create fake month-ends |
+| `data/stock_inputs.py` | ✅ | Point-in-time monthly signal inputs from EDGAR: instrument → CIK (`resolve_ciks`: Form 4 issuer CIK reported for that ticker while it traded, else SEC's current ticker map), SIC from EDGAR submissions (current, not point-in-time; financials 6000–6999 get no GP/accruals), GP/assets, accruals, split-adjusted net issuance (`split_ratio` from raw vs adjusted prices, rounded to clean split ratios), SUE on quarterly net income keyed to the 10-Q/10-K filing date, distinct non-10b5-1 insider buyers in 90 days. `repair_unadjusted_splits()` fixes split jumps Alpaca left in cash-ETF bars (BIL 2017). Shared cache `~/alpha-bot/data/cache/edgar/`; built panels in `~/alpha-bot/data/cache/stock_inputs_dev.pkl` |
+| `backtest/delisting.py` | ✅ | `apply_delisting_haircut()`: pure data transform. Names whose bars end inside the window with last raw close < $5, a "Q" ticker, or a `KNOWN_BANKRUPTCIES` entry get a synthetic bar at last close × 0.7 (no open, not in universe) on the next session, so the engine exits them at −30%. Other delistings (acquisitions) still exit at the last close |
+| `strategies/` (S2 trend rider, intraday, etc.) | 🔲 | See the ISSUES.md roadmap |
 | `risk/manager.py` | ✅ | `RiskManager`: per-symbol cap, gross exposure cap, no shorts by default, drops invalid weights, `kill()` goes flat. No loss-based pauses (hands-off design) |
 | `execution/base.py` | ✅ | `Broker` protocol: account, positions, submit order |
 | `execution/` (Alpaca, engine) | 🔲 | Alpaca broker adapter; engine that turns weights into orders |
@@ -44,7 +47,7 @@ same strategy code runs unchanged in backtest, paper, and live modes.
 | `backtest/__main__.py` | ✅ | CLI: `python -m alpha_bot.backtest --strategy X --symbols A,B --start YYYY-MM-DD`; always prints a comparison with SPY buy-and-hold |
 | `reports/metrics.py` | ✅ | Total return, CAGR, volatility, Sharpe, max drawdown, alpha and beta vs benchmark, side-by-side report |
 | `config.py` | ✅ | Settings from env/`.env`. Paper by default; live requires `TRADING_MODE=live` **and** `LIVE_TRADING_APPROVED=yes` |
-| `tests/` | ✅ | `test_foundation.py` (config, risk, registry), `test_backtest.py` (costs, no look-ahead, next-open fills, trend, metrics), `test_edgar.py` (point-in-time fundamentals and insider trades, offline fixtures), and `test_research_harness.py` (vector vs reference engine, score→weights look-ahead, DEV clipping, registry, DSR). Network tests are opt-in (`-m network`) |
+| `tests/` | ✅ | `test_foundation.py` (config, risk, registry), `test_backtest.py` (costs, no look-ahead, next-open fills, trend, metrics), `test_edgar.py` (point-in-time fundamentals and insider trades, offline fixtures), and `test_research_harness.py` (vector vs reference engine, score→weights look-ahead, DEV clipping, registry, DSR), and `test_strategy_library.py` (look-ahead checks for all six library strategies, buffer, composite, vol-target exposure and band, delisting haircut, split-adjusted issuance, SUE and insider builders, CIK resolution). Network tests are opt-in (`-m network`) |
 
 Paths below are relative to `src/alpha_bot/` unless they start with `tests/`.
 
@@ -88,6 +91,8 @@ Alpaca assets (active+inactive) + corporate actions + KNOWN_DELISTED ─► cand
          └─► BulkBars adjusted bars (members + SPY) ─► Panels(+universe mask, +SPY)
                └─► clip_to_dev ─► SignalStrategy.weights ─► run_vector_backtest ─► metrics vs SPY
                                                                     └─► research/trials.csv (+DSR)
+   EDGAR companyfacts + submissions + Form 4 sets ─► data/stock_inputs (month-end PIT panels)
+         └─► strategies/library (A/C) ; delisting haircut applied to the clipped panels
    holdout.py (flag-gated, logged) is the only consumer of data after 2022-12-31.
 ```
 
@@ -98,6 +103,8 @@ Alpaca's inactive-asset list, its corporate-actions feed (which only starts in m
 metadata. See RESEARCH.md → Alpaca historical universe data.
 
 ## Change log (structural changes only, newest first)
+
+- 2026-10-31: Strategy library: `strategies/library.py` (A1–A3 quality composites with buffer, B1–B2 SPY vol-target/trend sleeves, C1 vol-scaled A), `data/stock_inputs.py` (point-in-time EDGAR signal panels, CIK resolution, SIC), `backtest/delisting.py` (bankruptcy haircut), `scripts/build_stock_inputs.py` and `scripts/run_strategy_library.py` (DEV campaign runner). Engine and harness unchanged; signal strategies may now set `self.rebalance` to a date list inside `weights()`.
 
 - 2026-10-31: Added `data/edgar.py` (point-in-time SEC fundamentals + Form 4 insider trades) with fixtures and a `network` pytest marker (deselected by default). `requests` is now a direct dependency.
 - 2026-10-31: Hands-off risk model: daily loss limit removed from `RiskManager` and the engine; invalid-weight rejection added.

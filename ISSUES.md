@@ -13,6 +13,21 @@
 
 ## 📌 Decisions made
 
+- 2026-10-31: **Final DEV candidate = B1 `spy_voltarget` alone, 100% of capital** (SPY at
+  w = min(1, 16%/σ̂₂₀), rest in BIL, traded only when |Δw| > 0.10). Reasoning, from DEV evidence only
+  (RESEARCH.md → Our backtest results):
+  - It is the only one of the 6 pre-registered trials with a Sharpe above SPY's (0.80 vs 0.72)
+    that survives 20 bps (0.76). It halves the drawdown (−20% vs −34%), and its DSR is 0.949 at
+    N = 16.
+  - The quality composites (A1–A3) had a lower Sharpe than SPY and negative alpha, and the
+    extra signals added nothing.
+  - C1 (vol-scaled A) was worse than both.
+  - Blending A with B1 would be a new, untested trial, and DEV gives no reason to expect A to
+    add value. A blend would have to be pre-registered and counted.
+  - σ_target 16% was fixed before any run.
+  - Caveat: the excess-over-SPY PSR is only 0.17, so "beats SPY" isn't established. B1 trades
+    some CAGR (−2 pts/yr) for lower risk.
+
 - 2026-10-31: **Hands-off operation.** Jeff delegates all strategy, risk, and technical
   decisions to Claude, with no human monitoring. The **daily loss limit and the
   drawdown check-ins are removed.** Safety comes from code correctness plus automated
@@ -56,8 +71,9 @@
 
 ## 🔨 In Progress
 
-- Research campaign: research, the EDGAR data, and the harness are ✅ merged. **Next: the
-  strategy library and testing phase** (shortlists in RESEARCH.md).
+- Research campaign: research, the EDGAR data, the harness, and the first strategy library (6
+  pre-registered trials) are ✅ done. **Next: the holdout run on the final candidate, B1
+  `spy_voltarget`** (not run yet, see Decisions), then the reliability suite and paper loop.
 
 ## 🗺️ Strategy roadmap (each one goes backtest → paper → live, with Jeff's sign-off at each stage)
 
@@ -81,15 +97,17 @@
 ## 📋 Backlog
 
 - [ ] Cost stress test on every candidate: rerun at 2× and 4× the base slippage (10 and 20 bps); reject anything that only wins at 5 bps.
-- [ ] Risk policy items not built yet: sector cap (needs SIC codes from EDGAR) and
-      volatility targeting (strategy library).
+- [ ] Risk policy items not built yet: sector cap (SIC codes are now fetched in
+      `data/stock_inputs.py`; today's SIC, not point-in-time).
+- [ ] Stock-selection follow-ups (each one a new, counted trial): SUE keyed to the 8-K Item 2.02
+      date; GP coverage is only ~57% of the universe (many firms don't tag COGS/GrossProfit);
+      share-class duplicates (GOOG/GOOGL, FOX/FOXA, UA/UAA, LBTYA/K) can both be held.
 - [ ] **Pro-level reliability suite**, required before paper trading runs unattended:
       property-based tests (`hypothesis`) for engine and risk invariants (cash ≥ 0, caps
       never broken, no leverage), deterministic replay tests, failure drills (API down,
       partial fills, missing or stale data), and broker reconciliation.
 - [ ] **Paper shadow test:** a daily job compares paper fills and equity with the
       simulator's prediction for the same days, then reports tracking error.
-- [ ] **Next: S1 Quality Compounder.** The EDGAR adapter is done (`data/edgar.py`). Next are the screen and the backtest on a point-in-time universe.
 - [ ] Insider data for the *current* quarter (the bulk sets lag a quarter): daily EDGAR index plus Form 4 XML, needed before paper-trading any insider signal.
 - [ ] Universe survivorship: find a source of pre-2018 delisted small/mid-cap tickers (e.g. EDGAR
       CIK→ticker history) to close the gap documented in RESEARCH.md → Alpaca historical universe data.
@@ -101,6 +119,19 @@
 - (none)
 
 ## ✅ Done
+
+- 2026-10-31: **Strategy library + 6 pre-registered DEV trials.** It has these parts:
+  - `strategies/library.py` (A1–A3 quality composites with a 50/100 buffer, B1–B2 SPY
+    vol-target/trend sleeves, C1 vol-scaled A);
+  - `data/stock_inputs.py` (point-in-time EDGAR signal panels, CIK resolution via Form 4 issuer
+    CIKs, SIC, split-adjusted issuance, SUE, insider buyers);
+  - `backtest/delisting.py` (−30% bankruptcy haircut);
+  - runner scripts and 23 new tests (look-ahead checks for all six strategies, buffer,
+    haircut, vol target).
+
+  Bugs fixed: the GOOGL-type split timing in issuance, XBRL share-unit errors, and BIL's
+  unadjusted 2017 reverse split. Results, DSRs, and stress tests are in RESEARCH.md. None
+  beats SPY with confidence; B1 is the candidate. Registry now has 16 rows. Holdout not touched.
 
 - 2026-10-31: `data/edgar.py` built: point-in-time SEC fundamentals (by filing date, 1-day lag, TTM/YoY, monthly
   panel) and Form 4 insider trades 2015+ from the bulk data sets (P/S, roles, 10b5-1 and routine flags, cluster-buy
