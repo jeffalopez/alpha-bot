@@ -712,7 +712,20 @@
   (4) don't re-propose R2I-2 QQQ on measured auction costs alone (its prior is now much weaker);
   (5) DatedGPT checkpoints are public, so a $0 point-in-time LLM exploration test is feasible.
   slot5: the LETF fee table in `data/levered.py` is conservative vs the issuers' current fees, so no rerun is needed.
-
+- [ ] **Needs-review (literature audit 2026-11, `research/audit/2026-11_literature_strategy_audit.md`; no config
+  change made):**
+  - **slot2 `stmom_top500_long`:** Medhat-Schmeling never tested long-only or the top-500 long leg, and the
+    0.62%/month net figure is a different (NYSE-median, 3×3) strategy; no out-of-sample replication exists. Keep it as
+    learning only; never promote it on the paper's evidence.
+  - **slot1 B1 `spy_voltarget`:** with a 1.0 cap, the literature supports drawdown control, not a Sharpe gain
+    (Cederburg 2020; Harvey 2018 is uncapped); the "live = 0.75× backtest" haircut was unsourced. Judge B1 on max
+    drawdown, worst month and time underwater vs SPY.
+  - **slot5 `core_growth`:** vol-drag theory supports the de-levering design, but there is no live or peer-reviewed
+    evidence for vol-targeted leveraged-ETF portfolios (grade C). In the G3 shadow test, track the real-vs-synthetic
+    gap per fund (TMF and TYD ≈ 1 pp/yr in the data check).
+  - **`quality_core` / `smallmid_composite` / any v2 stock sleeve:** plan on ≈ half the backtest return
+    (Chen-Lopez-Lira-Zimmermann) and ≤ 20 bps/month net for composites (Chen-Velikov). The low-accruals leg is
+    weak in the US since the 2000s (Green-Hand-Soliman).
 - [ ] **DRAFT prereg (research scout 2026-11, not registered, not run):** `research/prereg/draft_202611_sector_rs_rotation.md`
   (industry momentum on 9 SPDR sector ETFs; prior: probably fails). Needs a working session to finalize and commit
   as a registration before any trial.
@@ -948,6 +961,13 @@
   corrections made in place (marked ✎ with A/B/C grades). The Nov 2026 scout was redone from the papers. Deliverable:
   `research/audit/2026-11_literature_intraday_altdata_audit.md`, plus the draft `research/prereg/draft_20261101_tlt_month_end.md`.
   Docs only.
+- 2026-11-01: **Literature audit, strategy/method sections** (docs only). Checked 117 claims in 9 RESEARCH.md
+  sections against primary sources: 32 A, 59 B, 26 C. Found and corrected 28 errors in place (each with an
+  "Audit 2026-11" note), and added inline [A]/[B]/[C] grades. Top fixes: STMOM net and long-side claims
+  misattributed; vol-targeting Sharpe gain overstated; McLean-Pontiff decay 26%/58% (was 35–58%); Carver 0.75×
+  unsourced; fundamental-law years ≈ 830 (was 600); DeMiguel 2020 figures; index effect 7.6% → 0.8%; FINRA TAF
+  paused Oct–Dec 2026. Report: `research/audit/2026-11_literature_strategy_audit.md`. Review notes are in
+  Backlog. No code, config, trials or holdout touched.
 - 2026-11-01: Merged the Actions minute-budget guard (`ops/budget.py`, `config/budget.yml`, `optional.yml`). Its tiers are GREEN, AMBER, RED and SURPLUS, with a reserve floor; essential jobs are never skipped. Updated for 9 slots: lab7 and daylab7 are essential, slot8/slot9 are in the optional intraday matrix, and the prior profile is now paper 14, lab 14 and monitor 9 jobs per weekday.
 
 - 2026-11-01: Wired slots 7–9 into the GitHub workflows (lab7, daylab7, slot8/slot9 matrices). All start 2026-11-02.
