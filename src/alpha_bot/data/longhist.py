@@ -221,6 +221,45 @@ def total_return_bars(bars: pd.DataFrame, dividends: pd.Series, end: pd.Timestam
     return b
 
 
+def accrued_income_close(bars: pd.DataFrame, dividends: pd.Series, end: pd.Timestamp,
+                         income_max_yield: float = 0.015) -> pd.Series:
+    """Total-return close for a daily-accrual bond mutual fund (e.g. VUSTX), with income spread over time.
+
+    Vanguard bond funds declare income daily and pay it monthly, so the NAV does not drop on the
+    distribution date, and Yahoo dates those distributions on the month's last session. The standard
+    `total_return_bars` then books a whole month of income on that one day: harmless for monthly
+    returns, wrong for any within-month timing study (LAB-TME prereg §8). Here a distribution below
+    `income_max_yield` of the prior close is income: each later session accrues the *previous*
+    income distribution's yield × calendar days since the prior session ÷ calendar days that
+    distribution covered (known at each close: no look-ahead). Larger ones (capital gains, with a
+    real NAV drop) keep the ex-date factor (with `repair_dividend_dates`). Last close = actual close.
+    """
+    b = clean_ohlc(bars.loc[:end])
+    if b.empty:
+        return b["close"]
+    c = b["close"]
+    divs = dividends.loc[b.index[0] + pd.Timedelta(days=1):b.index[-1]]
+    prev_close = pd.Series([float(c.asof(d - pd.Timedelta(days=1))) for d in divs.index], index=divs.index)
+    yld = divs / prev_close
+    income = yld[yld < income_max_yield].dropna()
+    big = divs[(yld >= income_max_yield).to_numpy()]
+    big, _ = repair_dividend_dates(c, big)
+    f = dividend_factors(c, big)
+    adj = c * f
+    r = adj.pct_change().fillna(0.0)
+    days = c.index.to_series().diff().dt.days.fillna(0.0)
+    acc = pd.Series(0.0, index=c.index)
+    inc_dates = list(income.index)
+    for i, d in enumerate(inc_dates):
+        span_start = inc_dates[i - 1] if i > 0 else d - pd.Timedelta(days=30)
+        span = max((d - span_start).days, 1)
+        nxt = inc_dates[i + 1] if i + 1 < len(inc_dates) else c.index[-1] + pd.Timedelta(days=1)
+        sel = (c.index > d) & (c.index <= nxt)
+        acc[sel] = float(income[d]) * days[sel] / span
+    level = (1 + r + acc).cumprod()
+    return level / level.iloc[-1] * float(c.iloc[-1])
+
+
 def cash_index(dtb3: pd.Series, end: pd.Timestamp) -> pd.DataFrame:
     """3-month T-bill total-return index (starts at 100) from FRED DTB3 (percent, discount basis).
 

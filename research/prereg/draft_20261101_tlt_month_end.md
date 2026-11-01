@@ -1,5 +1,7 @@
 # DRAFT pre-registration: LAB-TME `tlt_month_end` (EXPLORATION track, then lab sleeve) — NOT REGISTERED
 
+**Superseded 2026-11-01 by the registered `research/prereg/lab_tme_tlt_month_end.md` (amendments A1–A11 there).**
+
 **Status: DRAFT, 2026-11-01** (research audit, `research/audit/2026-11_literature_intraday_altdata_audit.md`).
 Not committed as a registration: nothing has been run, no DEV return of this rule has been looked at,
 0 trials. Before the first run, copy to `research/prereg/<id>.md`, confirm §4's window against the

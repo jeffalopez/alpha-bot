@@ -28,6 +28,8 @@ Decisions use only prices known before the auction they trade in.
   lags IEF's at the close of T−4, hold SPY from the open of T−3 to the close of T.
 - `turn_of_month` (R2I-4): hold from the close of T−1 to the close of the 3rd session of
   the next month.
+- `tlt_month_end` (LAB-TME, Hartley-Schwarz 2019): hold from the close of T−3 to the close of T
+  (month-end Treasury index-extension demand), every month.
 """
 from __future__ import annotations
 
@@ -231,4 +233,20 @@ def turn_of_month(sessions: pd.DatetimeIndex, *, entry_from_end: int = 1, exit_d
     x = _exposure(pos.index)
     x.loc[(pos["from_end"] < entry_from_end) | (pos["k"] <= exit_day), "day"] = 1.0
     x.loc[(pos["from_end"] <= entry_from_end) | (pos["k"] < exit_day), "night"] = 1.0
+    return x
+
+
+@register_auction("tlt_month_end")
+def tlt_month_end(sessions: pd.DatetimeIndex, *, hold_sessions: int = 3) -> pd.DataFrame:
+    """LAB-TME (research/prereg/lab_tme_tlt_month_end.md; Hartley-Schwarz 2019): buy in the closing auction
+    of T−`hold_sessions` and sell in the closing auction of T, the month's last session. Earns
+    close(T−k) → close(T), one auction cost per side. Months with ≤ k sessions in `sessions` (a partial
+    first month) are skipped. Needs only the exchange calendar, so no price can leak into the decision."""
+    if hold_sessions < 1:
+        raise ValueError("hold_sessions must be ≥ 1")
+    pos = month_position(sessions)
+    x = _exposure(pos.index)
+    ok = pos["n"] > hold_sessions
+    x.loc[ok & (pos["from_end"] <= hold_sessions) & (pos["from_end"] >= 1), "night"] = 1.0
+    x.loc[ok & (pos["from_end"] < hold_sessions), "day"] = 1.0
     return x
