@@ -1,13 +1,12 @@
 """Merge review 2026-11-02 (reports/preflight/2026-11-02_merge_review.md): failing tests that pin real
-interaction bugs between the 2026-11-01 merges. Every test is ``xfail(strict=False)`` on purpose: the monitor's
-self-test runs the whole suite and a hard failure (or an XPASS under strict) would DEGRADE every slot.
-Remove the marker when the finding is fixed."""
+interaction bugs between the 2026-11-01 merges. The tests were ``xfail(strict=False)`` until fixed
+(a hard failure in the monitor's self-test would DEGRADE every slot); MR-1, MR-3 and MR-6 are fixed and unmarked.
+"""
 from __future__ import annotations
 
 from datetime import date
 
 import pandas as pd
-import pytest
 from test_execution import Sim, world  # noqa: F401 - pytest fixture re-used
 from test_monitor import RootSim, _monitor
 
@@ -20,8 +19,6 @@ from alpha_bot.ops.budget import AMBER, RED, decide
 
 
 # ---------------------------------------------------------------------------------------------- MR-1
-@pytest.mark.xfail(strict=False, reason="MR-1: a selftest DEGRADE can't clear while the budget guard skips the "
-                                        "self-test (AMBER: Mondays only, RED: never); every slot stays held")
 def test_mr1_selftest_degrade_is_not_stuck_when_the_selftest_is_budget_skipped(world, tmp_path):  # noqa: F811
     sim = RootSim(world, tmp_path)
     sd = tmp_path / "state" / "paper"
@@ -44,8 +41,6 @@ def test_mr1_selftest_degrade_is_not_stuck_when_the_selftest_is_budget_skipped(w
 
 
 # ---------------------------------------------------------------------------------------------- MR-3
-@pytest.mark.xfail(strict=False, reason="MR-3: persistent partial fills exhaust the repair retries without any "
-                                        "alert (partials reset collar_misses; monitor hides partial limit legs)")
 def test_mr3_persistent_partial_fills_on_a_monthly_slot_raise_an_alert(world, tmp_path):  # noqa: F811
     days = [date(2026, 10, 20), date(2026, 10, 21), date(2026, 10, 22), date(2026, 10, 23), date(2026, 10, 26)]
     sim = Sim(world, tmp_path, strategy="test_monthly_alternating", symbols=["AAA", "BBB"],
@@ -62,14 +57,32 @@ def test_mr3_persistent_partial_fills_on_a_monthly_slot_raise_an_alert(world, tm
                                 lows={s: float(df.at[ts, "low"]) for s, df in sim.bars.items()})
         sim.broker.set_close(sim.close_of(d))
     st = sim.state()
-    assert reasons[:3] == ["bootstrap", "repair", "repair"] and reasons[3:] == [None, None]
-    assert not st["last_target"]["complete"]                        # gave up, under-invested until next month
-    assert alerts, "repairs exhausted on partial fills with no alert anywhere"
+    # fixed: partial-only shortfalls don't use the retry budget (max_retries=2), so repair keeps buying the rest
+    assert reasons == ["bootstrap", "repair", "repair", "repair", "repair"], reasons
+    assert st["last_target"]["repair_attempts"] == 0 and st["last_target"]["partial_repairs"] == 4
+    assert any("not fully filled on 3 consecutive runs" in a for a in alerts), alerts
+
+
+def test_mr3_repairs_exhausted_raise_an_alert_once(world, tmp_path):  # noqa: F811
+    """Zero fills (real collar misses) do use the retry budget; when it runs out with the target still
+    incomplete, the engine says so once instead of silently sitting under target until next month."""
+    from test_execution_collar import _gap, _trade
+
+    days = [date(2026, 10, 20), date(2026, 10, 21), date(2026, 10, 22), date(2026, 10, 23), date(2026, 10, 26)]
+    for d in days[:4]:
+        _gap(world, "BBB", d, +0.05)
+    sim = Sim(world, tmp_path, strategy="test_monthly_alternating", symbols=["AAA", "BBB"],
+              order_policy=OrderPolicy("collar", 0.02, max_retries=2))
+    exhausted = []
+    for d in days:
+        rep = sim.run(d)
+        exhausted.append([a for a in rep["alerts"] if "repairs exhausted" in a])
+        _trade(sim, d)
+    assert [bool(a) for a in exhausted] == [False, False, False, True, False], exhausted
+    assert sim.state()["last_target"]["exhausted_alerted"] is True
 
 
 # ---------------------------------------------------------------------------------------------- MR-6
-@pytest.mark.xfail(strict=False, reason="MR-6: the buying-power clip turns a whole-share `day` leg "
-                                        "(order_style day, non-fractionable) into a fractional quantity")
 def test_mr6_clip_keeps_whole_share_day_legs_whole():
     o = PlannedOrder("XYZ", Side.BUY, 10.0, "day", 100.0, "d")
     legs = [("cid-XYZ-d", o, to_order_spec("XYZ", Side.BUY, 10.0, "day", 100.0, MARKET, "d"))]
@@ -77,3 +90,22 @@ def test_mr6_clip_keeps_whole_share_day_legs_whole():
     assert info is not None
     q = out[0][1].qty
     assert q == int(q), f"whole-share leg clipped to {q} shares"
+
+
+# ---------------------------------------------------------------------------------------------- MR-7
+def test_mr7_cost_log_quotes_are_fetched_before_the_last_clock_check(world, tmp_path, monkeypatch):  # noqa: F811
+    import alpha_bot.execution.live as live
+
+    calls = []
+    real_cost, real_win = live.LiveEngine._cost_info, live.LiveEngine._still_in_window
+    monkeypatch.setattr(live.LiveEngine, "_cost_info", lambda self, *a: calls.append("quotes") or real_cost(self, *a))
+    monkeypatch.setattr(live.LiveEngine, "_still_in_window", lambda self: calls.append("clock") or real_win(self))
+    sim = Sim(world, tmp_path, cost_log=True)
+    rep = sim.run(date(2026, 11, 2))
+    assert rep["status"] == "ok" and sim.broker.submitted
+    assert calls == ["quotes", "clock"], calls
+    # a quote fetch that runs past the cutoff makes the run abort cleanly: nothing is submitted
+    monkeypatch.setattr(live.LiveEngine, "_still_in_window", lambda self: False)
+    sim2 = Sim(world, tmp_path / "late", cost_log=True)
+    rep = sim2.run(date(2026, 11, 2))
+    assert rep["status"] == "aborted" and sim2.broker.submitted == []

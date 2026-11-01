@@ -1,0 +1,85 @@
+"""Self-test classification for the monitor (pre-flight 2026-11-02, M3).
+
+The monitor's offline pytest guards the code the paper slots trade with. A failure there is a reason to stop
+submitting orders (DEGRADE) only when the failing test covers the trading path; a broken research, dashboard or
+Mac-fallback test says nothing about whether tomorrow's orders are right, so it is LOG (``selftest_tests_other``).
+
+**Trading-critical test set** (`TRADING_CRITICAL`, explicit; a test elsewhere never DEGRADEs):
+  - ``execution/``: the live engine, rebalance planner, order policy, broker adapters, slots, day lab;
+  - ``risk/``: the risk manager and core order types;
+  - ``data/live*``: the live input loaders (prices, universes, Form 4);
+  - the monitor's alert tiers, flags and run (what holds or releases trading).
+`REVIEWED_NON_CRITICAL` lists the test files that import those modules but test something else (backtests,
+research, the fallback, the dashboard, the budget guard); `tests/test_monitor.py` checks that every test file
+importing a trading module is in exactly one of the two lists, so a new test can't drift out unclassified.
+
+Unknown failures (pytest exited non-zero but no ``FAILED``/``ERROR`` node ids were passed: a crash, a timeout,
+a collection error with no id) stay DEGRADE: they can't be shown to be harmless.
+"""
+from __future__ import annotations
+
+import re
+from collections.abc import Iterable
+
+TRADING_CRITICAL: frozenset[str] = frozenset({
+    # execution/
+    "tests/test_execution.py", "tests/test_execution_collar.py", "tests/test_bp_clip.py",
+    "tests/test_orders_policy.py", "tests/test_order_path_gaps.py", "tests/test_small_account.py",
+    "tests/test_slots.py", "tests/test_daylab.py", "tests/test_daylab_gaps.py", "tests/test_daylab_monday.py",
+    "tests/test_smallmid_live.py",
+    "tests/property/test_prop_execution.py", "tests/property/test_prop_slots.py",
+    # risk/ (+ core order types)
+    "tests/test_foundation.py", "tests/property/test_prop_risk.py",
+    # data/live*
+    "tests/test_live_inputs.py", "tests/test_live_inputs_prices.py", "tests/test_form4_live.py",
+    # monitor tiers / flags / run
+    "tests/test_monitor.py", "tests/test_chaos_monitor.py", "tests/test_monitor_cli.py",
+    "tests/property/test_prop_monitor.py",
+    # merge review pins (execution + monitor interactions)
+    "tests/test_review_merge_2026_11_01.py",
+    # end-to-end paper-week rehearsal (engine + monitor + fake paper fills)
+    "tests/test_rehearsal_fill_model.py", "tests/test_rehearsal_scenarios.py", "tests/test_rehearsal_week.py",
+})
+
+# import a trading module, but test research / backtests / ops tooling / reporting: failures are LOG
+REVIEWED_NON_CRITICAL: frozenset[str] = frozenset({
+    "tests/property/test_prop_engine.py", "tests/property/test_prop_fallback.py",
+    "tests/replay/test_golden_replay.py", "tests/test_allocator.py", "tests/test_bands.py",
+    "tests/test_budget.py", "tests/test_chaos_fallback.py", "tests/test_crosscheck.py", "tests/test_dashboard.py",
+    "tests/test_fwd0.py",
+    "tests/test_fallback.py", "tests/test_reliability_regressions.py", "tests/test_research_harness.py",
+    "tests/test_research_runner.py", "tests/test_riskfree.py", "tests/test_round4.py",
+})
+
+# a test file importing one of these is trading-relevant and must be classified in one of the two sets above
+TRADING_IMPORT = re.compile(r"alpha_bot\.(execution|risk)\b|alpha_bot\.data\.live|alpha_bot\.monitor\.(tiers|run|flags)"
+                            r"|from alpha_bot\.monitor import .*\b(tiers|run|flags)\b")
+
+_NODE = re.compile(r"^(?:FAILED|ERROR)\s+(\S+)", re.M)
+
+
+def parse_failed(text: str) -> list[str]:
+    """Node ids from pytest's short summary (``FAILED tests/x.py::t - …`` / ``ERROR tests/x.py``), or a plain
+    whitespace/comma-separated list of node ids (a workflow job output)."""
+    ids = _NODE.findall(text)
+    if ids:
+        return ids
+    return [t for t in re.split(r"[\s,]+", text.strip()) if t.startswith("tests/")]
+
+
+def node_file(node_id: str) -> str:
+    """``tests/x.py`` from ``tests/x.py::test_y[param]`` (or an absolute/checkout-prefixed path)."""
+    f = node_id.split("::", 1)[0].strip()
+    return "tests/" + f.split("tests/", 1)[1] if "tests/" in f else f
+
+
+def is_trading_critical(node_id: str) -> bool:
+    return node_file(node_id) in TRADING_CRITICAL
+
+
+def split_failures(failed: Iterable[str]) -> tuple[list[str], list[str]]:
+    """(trading-critical, other) failures."""
+    crit, other = [], []
+    for n in failed:
+        (crit if is_trading_critical(n) else other).append(n)
+    return crit, other

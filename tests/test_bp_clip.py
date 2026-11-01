@@ -126,13 +126,15 @@ def test_without_the_clip_multiplier_1_rejects_the_last_legs(world, tmp_path, mo
     assert rep["status"] == "error" and any("insufficient buying power" in str(o["status"]) for o in rep["orders"])
 
 
-@pytest.mark.parametrize("m", [None, 2, 4])
-def test_clip_is_a_noop_when_buying_power_is_ample(world, tmp_path, m):  # noqa: F811
+@pytest.mark.parametrize("m", [2, 4])
+def test_ample_order_buying_power_never_binds_only_cash_does(world, tmp_path, m):  # noqa: F811
+    """With multiplier ≥ 2 the broker's order buying power is ample: the clip is the cash term alone (H1), so the
+    orders are identical to the no-model broker (cash term only) at any multiplier."""
     ref = _sim(world, tmp_path / "ref", None)
     ref_rep = ref.run(D1)
     sim = _sim(world, tmp_path / "x", m)
     rep = sim.run(D1)
-    assert "bp_clipped" not in rep and "bp_clipped" not in (sim.state()["last_target"] or {})
+    assert rep["bp_clipped"]["binding"] == "cash" and ref_rep["bp_clipped"]["binding"] == "cash"
     assert [(o.symbol, o.qty, o.time_in_force, o.limit_price) for o in sim.broker.submitted] == \
         [(o.symbol, o.qty, o.time_in_force, o.limit_price) for o in ref.broker.submitted]
     assert [o["status"] for o in rep["orders"]] == [o["status"] for o in ref_rep["orders"]]
@@ -155,3 +157,117 @@ def test_monitor_logs_bp_clipped_as_log_tier(world, tmp_path):  # noqa: F811
     f, ev, _ = heartbeat_findings(rec, [d for d in SESSIONS if d <= D1], D1, D1)
     bp = [x for x in f if x.check == "bp_clipped"]
     assert bp and bp[0].tier == LOG and "bp_clipped" in ev
+
+
+# ====================================================================== H1: never borrow at any multiplier
+def _gap_trade(sim: Sim, d: date, gap: float) -> None:
+    """Every symbol opens `gap` above the prior close (inside the collar) and closes there."""
+    prev = sim.close_of(sim.prev_session(d))
+    px = {s: p * (1 + gap) for s, p in prev.items()}
+    sim.broker.fill_at_open(px)
+    sim.broker.set_close(px)
+
+
+@pytest.mark.parametrize("m", [None, 1, 4])
+def test_gap_up_inside_the_collar_never_drives_cash_negative(world, tmp_path, m):  # noqa: F811
+    """H1 (pre-flight 2026-11-02): at multiplier 4 the broker's buying power is ample, but the buys reserve ~101%
+    of cash at their limits; a +1.5% gap fills them above cash. The cash term of the clip prevents that."""
+    from alpha_bot.monitor.heartbeat import equity_findings
+
+    sim = _sim(world, tmp_path, m)
+    rep = sim.run(D1)
+    assert rep["status"] == "ok" and not rep["alerts"], (rep.get("error"), rep["alerts"])
+    clip = rep["bp_clipped"]
+    assert clip["available"] == pytest.approx(100_000.0 * (1 - BP_SAFETY))
+    assert clip["cash_available"] == pytest.approx(100_000.0)
+    assert _reserve(sim.broker.submitted) <= 100_000.0 + 1e-6
+    _gap_trade(sim, D1, 0.015)
+    assert sim.broker.cash >= 0
+    acct = sim.broker.get_account()
+    assert not [f for f in equity_findings(acct, sim.broker.get_positions(), None) if f.tier != "LOG"]
+    rep2 = sim.run(D2)                                       # repair buys the remainder, still within cash
+    assert rep2["status"] == "ok" and not rep2["alerts"], rep2["checks"]
+    assert rep2["trade_reason"] in ("repair", "rebalance_day")
+    assert any(o["side"] == "buy" for o in rep2["orders"])
+    _gap_trade(sim, D2, 0.015)
+    assert sim.broker.cash >= 0
+    w = sim.broker.qty["SPY"] * sim.broker.prices["SPY"] / sim.broker.equity()
+    assert w > 0.975
+
+
+def test_without_the_cash_term_multiplier_4_gap_up_borrows(world, tmp_path, monkeypatch):  # noqa: F811
+    """Reproduces H1: the old clip only looked at the broker's order buying power (4 × cash)."""
+    import alpha_bot.execution.live as live
+    monkeypatch.setattr(live, "_cash_for_buys", lambda acct, existing, prices, offset: math.inf)
+    sim = _sim(world, tmp_path, 4)
+    rep = sim.run(D1)
+    assert "bp_clipped" not in rep
+    _gap_trade(sim, D1, 0.015)
+    assert sim.broker.cash < -1.0
+
+
+def test_cash_term_nets_open_buys_already_at_the_broker(world, tmp_path):  # noqa: F811
+    """A same-day rerun: the legs already submitted reserve cash too, so the remaining legs fit what is left."""
+    sim = _sim(world, tmp_path, 4)
+    sim.run(D1)
+    first = list(sim.broker.submitted)
+    rep = sim.run(D1, at=pd.Timestamp("2026-11-02 09:05").time())
+    assert [o for o in sim.broker.submitted if o not in first] == []          # nothing new: everything is there
+    assert all(str(o["status"]).startswith("already submitted") for o in rep["orders"])
+
+
+@pytest.mark.parametrize("m", [None, 1, 2, 4])
+def test_market_policy_days_are_unchanged_when_the_clip_does_not_bind(world, tmp_path, m):  # noqa: F811
+    """Normal days: market legs reserve at the sizing price (99% < 99.5% of cash), so nothing is clipped and the
+    orders are byte-identical to the legacy (no buying-power model) broker."""
+    from alpha_bot.execution.orders_policy import MARKET
+    ref = Sim(world, tmp_path / "ref", order_policy=MARKET)
+    ref_rep = ref.run(D1)
+    sim = Sim(world, tmp_path / "x", order_policy=MARKET)
+    sim.broker = FakeBroker(cash=100_000.0, margin_multiplier=m)
+    rep = sim.run(D1)
+    assert "bp_clipped" not in rep and "bp_clipped" not in ref_rep
+    assert [(o.symbol, o.qty, o.time_in_force, o.limit_price) for o in sim.broker.submitted] == \
+        [(o.symbol, o.qty, o.time_in_force, o.limit_price) for o in ref.broker.submitted]
+    assert [o["status"] for o in rep["orders"]] == [o["status"] for o in ref_rep["orders"]]
+
+
+# ====================================================================== F3: an overdraft heals itself
+def _overdrawn(world, tmp_path, frac):  # noqa: F811
+    sim = _sim(world, tmp_path, 4)
+    sim.run(D1)
+    _trade(sim, D1)
+    sim.run(D2)                                   # the repair after the clip
+    _trade(sim, D2)
+    sim.broker.cash = -frac * sim.broker.equity()          # force an overdraft (any cause: market legs, a bug)
+    return sim
+
+
+def test_small_overdraft_is_log_and_the_next_run_raises_cash(world, tmp_path):  # noqa: F811
+    from alpha_bot.monitor.heartbeat import equity_findings
+
+    sim = _overdrawn(world, tmp_path, 0.01)
+    f = equity_findings(sim.broker.get_account(), sim.broker.get_positions(), None)
+    assert [(x.check, x.tier) for x in f] == [("cash_overdraft", "LOG")]
+    rep = sim.run(D3)
+    assert rep["trade_reason"] == "raise_cash" and rep["status"] == "ok", rep["checks"]
+    assert rep["orders"] and all(o["side"] == "sell" for o in rep["orders"])
+    _trade(sim, D3)
+    assert sim.broker.cash >= 0
+    assert sim.state()["last_target"]["complete"] is False   # the target trade resumes as a repair
+
+
+def test_large_overdraft_halts_but_the_held_engine_still_raises_cash(world, tmp_path):  # noqa: F811
+    from alpha_bot.monitor.flags import HALT_FILE, write_flag
+    from alpha_bot.monitor.heartbeat import equity_findings
+
+    sim = _overdrawn(world, tmp_path, 0.05)
+    f = equity_findings(sim.broker.get_account(), sim.broker.get_positions(), None)
+    assert [(x.check, x.tier) for x in f] == [("equity_sanity", "HALT_SAFE")]
+    write_flag(tmp_path / "state", HALT_FILE, {"since": str(D2), "alerts": ["equity_sanity"]})
+    rep = sim.run(D3)
+    assert rep["trade_reason"] == "raise_cash" and rep["status"] == "ok" and rep["monitor_hold"], rep["checks"]
+    assert rep["orders"] and all(o["side"] == "sell" for o in rep["orders"])
+    _trade(sim, D3)
+    assert sim.broker.cash >= 0                                # so the monitor's clean checks can clear the hold
+    assert not equity_findings(sim.broker.get_account(), sim.broker.get_positions(), None)

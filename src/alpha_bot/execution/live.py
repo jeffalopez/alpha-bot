@@ -88,7 +88,7 @@ from alpha_bot.backtest.vector import Panels, rebalance_dates
 from alpha_bot.core.types import OrderRequest, Side
 from alpha_bot.execution.base import BrokerError, DuplicateClientOrderId, ExecutionBroker, OrderInfo
 from alpha_bot.execution.orders_policy import MARKET, OrderPolicy, to_order_spec
-from alpha_bot.execution.rebalance import RebalanceConfig, plan_rebalance
+from alpha_bot.execution.rebalance import RebalanceConfig, plan_rebalance, raise_cash_plan
 from alpha_bot.execution.report import write_report
 from alpha_bot.execution.safeguards import (
     Check,
@@ -187,6 +187,8 @@ def policy_dict(p: OrderPolicy) -> dict:
             "max_retries": p.max_retries}
 
 
+OVERDRAFT_TOL = 1.0        # F3: cash below -$1 makes the next run a sell-only raise_cash run (even under a hold)
+PARTIAL_REPAIR_LIMIT = 6   # MR-3: repairs after partial-only fills (paper auction partials) have their own cap
 BP_SAFETY = 0.005          # buying-power clip: keep this fraction of the broker's order buying power unused
 
 
@@ -225,7 +227,9 @@ def clip_buys_to_buying_power(legs: list[tuple], available: float, min_fractiona
         k = max(w - excess, 0.0) / w if w > 0 else 0.0
         for i in whole:
             q = qty[i] * k
-            integral = legs[i][1].qty == int(legs[i][1].qty) and legs[i][1].time_in_force in ("opg", "cls")
+            # MR-6: a whole-share quantity stays whole on any non-fractional leg (also `day` legs of
+            # non-fractionable assets); only a leg that is already fractional is cut to 1e-6 shares
+            integral = legs[i][1].qty == int(legs[i][1].qty)
             qty[i] = float(math.floor(q)) if integral else math.floor(q * 1e6) / 1e6
     out, rows = [], []
     for i, (cid, o, s) in enumerate(legs):
@@ -241,6 +245,20 @@ def clip_buys_to_buying_power(legs: list[tuple], available: float, min_fractiona
     after = sum(o.qty * px(o, s) for _, o, s in out if o.side is Side.BUY)
     return out, {"reserve_before": reserve, "reserve_after": after, "clipped_reserve": reserve - after,
                  "legs": rows}
+
+
+def _cash_for_buys(acct, existing: dict, prices: dict[str, float], offset: float) -> float:
+    """Cash new buy legs may still spend without borrowing (H1, pre-flight 2026-11-02): the account's cash (which
+    already includes the proceeds of sells that have FILLED; unfilled sells count for nothing, since a collared
+    sell can miss while the buys fill) minus the capital-cap `offset`, minus what this fill day's open buy orders
+    already at the broker can still spend (qty left × limit, or × the sizing price for market legs)."""
+    held = 0.0
+    for o in existing.values():
+        if o.side != "buy" or o.is_terminal:
+            continue
+        px = o.limit_price if o.limit_price is not None else prices.get(o.symbol, 0.0)
+        held += max(float(o.qty) - float(o.filled_qty or 0.0), 0.0) * float(px)
+    return float(acct.cash) - offset - held
 
 
 # ====================================================================== strategy adapters
@@ -529,7 +547,9 @@ class LiveEngine:
         if self.checks.aborted:
             rep["status"] = "halted"
             return self._finish(state, spath, rep, complete=False)
-        if self._reconcile_only_day(strat, state, sessions, t, fill_day, ks, hold, resync):
+        self._alert_if_repairs_exhausted(state, fill_day)
+        overdrawn = acct.cash < -OVERDRAFT_TOL and ks != "flatten"
+        if not overdrawn and self._reconcile_only_day(strat, state, sessions, t, fill_day, ks, hold, resync):
             return self._light_run(state, spath, acct, positions, prev_fills, sessions, t, rcfg,
                                    getattr(strat.strategy, "rebalance", "monthly"))
 
@@ -570,11 +590,13 @@ class LiveEngine:
             reason, targets = "kill_switch_flatten", {}
         elif lt is not None and lt.get("fill_date") == str(fill_day.date()):
             reason = lt.get("reason") or "rerun"     # same-day re-run after a crash: resume the same trade
+        elif overdrawn:
+            reason = "raise_cash"                    # F3: cash < 0: sell just enough to restore it, then repair
         elif lt is None:
             reason = "bootstrap"                     # first trade of this strategy: enter the latest target
         elif dec.is_decision_day:
             reason = "rebalance_day"
-        elif not lt.get("complete", True) and lt.get("repair_attempts", 0) < cfg.repair_limit:
+        elif not lt.get("complete", True) and self._repairs_left(lt):
             reason = "repair"
         elif state.get("held") or resync:
             reason = "resume"                        # catch up a trade skipped by a hold or a missed session
@@ -609,6 +631,11 @@ class LiveEngine:
         plan = plan_rebalance(approved, positions, prices, equity, cash,
                               fractionable={s: a.fractionable for s, a in assets.items()}, cfg=rcfg, frozen=frozen,
                               buying_power=acct.buying_power - (acct.equity - equity))
+        if reason == "raise_cash":
+            plan = raise_cash_plan(positions, prices, cash, equity)
+            rep["notes"].append(f"raise_cash: cash {acct.cash:,.2f} < 0; selling "
+                                f"{[(o.symbol, o.qty) for o in plan.orders]} to restore it (allowed even under a "
+                                f"monitor hold); the target trade resumes as a repair")
         gross_now = sum(abs(q) * prices.get(s, 0.0) for s, q in positions.items()) / equity
         boot = sum(approved.values()) if reason == "bootstrap" else (gross_now if reason == "kill_switch_flatten"
                                                                      else None)
@@ -628,7 +655,7 @@ class LiveEngine:
                              for o in plan.orders]
             return self._finish(state, spath, rep, complete=False)
 
-        if hold and reason != "kill_switch_flatten":   # monitor hold: plan and checks ran, submit nothing
+        if hold and reason not in ("kill_switch_flatten", "raise_cash"):   # monitor hold: submit nothing
             prev = state.get("held") or {}
             state["held"] = {"since": prev.get("since") or str(fill_day.date()), "tier": hold["tier"],
                              "alerts": hold["alerts"], "skipped_reason": reason, "last": str(fill_day.date())}
@@ -639,6 +666,9 @@ class LiveEngine:
             return self._finish(state, spath, rep, complete=True)
 
         # 6. idempotent submission ------------------------------------------------------
+        # MR-7: the cost-log quotes (network) are fetched BEFORE the last clock check, so a slow quote API can
+        # only make the run abort cleanly, never submit after the OPG cutoff
+        cost_info = self._cost_info(bars, [o.symbol for o in plan.orders], prices, t) if cfg.cost_log else {}
         if cfg.execute and not self._still_in_window():
             self.checks.add(Check("submission_window", False, "abort",
                                   f"OPG window closed before submission ({cfg.window_end:%H:%M} ET); retry next run"))
@@ -653,13 +683,15 @@ class LiveEngine:
         # limits are collared around the sizing price (= the prior close, which plan_rebalance sized at)
         intents = [(client_order_id(fill_day.date(), cfg.strategy, o.symbol, o.side, o.leg, cfg.slot), o,
                     self._spec(o, prices, reason)) for o in plan.orders]
-        intents, clip = self._clip_to_buying_power(intents, existing, acct, equity)
+        intents, clip = self._clip_to_buying_power(intents, existing, acct, equity, prices)
         same_day_clip = bool(lt and lt.get("fill_date") == str(fill_day.date()) and lt.get("bp_clipped"))
-        cost_info = self._cost_info(bars, [o.symbol for o in plan.orders], prices, t) if cfg.cost_log else {}
+        intents = self._defer_legs(state, intents, existing, clip, fill_day)
         error = None
         if cfg.execute:
             pend = state.get("pending") if (state.get("pending") or {}).get("fill_date") == str(fill_day.date()) \
                 else {"fill_date": str(fill_day.date()), "orders": {}}
+            if rep.get("deferred"):
+                pend.setdefault("deferred", {}).update({d["client_order_id"]: d for d in rep["deferred"]})
             for cid, o, spec in intents:
                 pend["orders"].setdefault(cid, {"symbol": o.symbol, "side": o.side.value, "qty": o.qty,
                                                 "tif": o.time_in_force, "leg": o.leg, "order_type": spec.order_type,
@@ -667,8 +699,12 @@ class LiveEngine:
             state["pending"] = pend
             state["last_target"] = {"decision_date": str(t.date()), "fill_date": str(fill_day.date()),
                                     "weights": approved, "complete": False, "reason": reason,
-                                    "repair_attempts": (lt or {}).get("repair_attempts", 0) + 1 if reason == "repair"
-                                    else 0, "turnover_limit": lim}
+                                    "repair_attempts": ((lt or {}).get("repair_attempts", 0)
+                                                        + (0 if (lt or {}).get("partial_only") else 1))
+                                    if reason == "repair" else 0,
+                                    "partial_repairs": ((lt or {}).get("partial_repairs", 0)
+                                                        + (1 if (lt or {}).get("partial_only") else 0))
+                                    if reason == "repair" else 0, "turnover_limit": lim}
             if clip or same_day_clip:          # buys were cut to fit buying power: incomplete, repair buys the rest
                 state["last_target"]["bp_clipped"] = True
             save_state(spath, state)            # intent recorded before anything is sent
@@ -683,14 +719,29 @@ class LiveEngine:
             if error:
                 rep["orders"].append(self._order_row(o, cid, "not submitted (earlier error)", spec))
                 continue
+            if o.leg == "f" and state.get("whole_only"):
+                rep["orders"].append(self._order_row(o, cid, "not submitted (whole shares only today: a fractional "
+                                                             "leg was rejected)", spec))
+                continue
             status = self._submit(OrderRequest(o.symbol, o.qty, o.side, o.time_in_force, cid,
                                                spec.order_type, spec.limit_price))
+            if status.startswith("error: rejected") and o.leg == "f":
+                # audit risk #1: Alpaca may refuse a pre-market fractional `day` leg. It's independent of the other
+                # legs: keep submitting them, and go whole-shares-only for the rest of the day (no error, no hold)
+                state["whole_only"] = {"fill_date": str(fill_day.date()), "order": cid, "detail": status[:300]}
+                rep["notes"].append(f"fractional leg {cid} rejected ({status[:200]}); whole-share legs continue, "
+                                    f"fractional legs skipped for {fill_day.date()}")
+                self.log(f"fractional leg rejected, whole shares only today: {cid}")
+                rep["orders"].append(self._order_row(o, cid, status, spec))
+                continue
             if status.startswith("error"):
                 error = status
                 self._alert(state, f"order {cid} failed: {status}; remaining orders skipped, next run resumes")
             rep["orders"].append(self._order_row(o, cid, status, spec))
         if cfg.execute and not error:   # verify what the broker accepted
             for row in rep["orders"]:
+                if str(row["status"]).startswith(("not submitted", "error: rejected")):
+                    continue                    # known: a skipped or rejected fractional leg (noted above)
                 info = self._lookup(row["client_order_id"])
                 row["broker_status"] = info.status if info else "missing"
                 if info is None or info.status in ("rejected", "canceled", "expired"):
@@ -714,31 +765,88 @@ class LiveEngine:
         return self._finish(state, spath, rep, complete=not error)
 
     # -------------------------------------------------------------- pieces
-    def _clip_to_buying_power(self, intents: list[tuple], existing: dict, acct, equity: float
-                              ) -> tuple[list[tuple], dict | None]:
-        """Cut the not-yet-submitted buy legs to the broker's order buying power (`clip_buys_to_buying_power`).
-        The broker's figure is already net of the open orders' reservations, so legs already at the broker are
-        left out of the sum. No-op when the broker doesn't report it or it is ample (margin multiplier ≥ 2)."""
+    def _clip_to_buying_power(self, intents: list[tuple], existing: dict, acct, equity: float,
+                              prices: dict[str, float]) -> tuple[list[tuple], dict | None]:
+        """Cut the not-yet-submitted buy legs (`clip_buys_to_buying_power`) so that what they reserve at their
+        LIMIT prices fits ``effective = min(broker order buying power, cash for buys)``, minus `BP_SAFETY`.
+
+        - Order buying power (Alpaca `buying_power`, net of open orders): binds at margin multiplier 1 (H0).
+        - Cash for buys (`_cash_for_buys`): binds at ANY multiplier (H1). A collared buy fills at or below its
+          limit, so when the reserve ≤ cash the account can never go negative, whatever the opening gap inside
+          the collar; without it a +1..2% gap (+5% slot5) at multiplier 4 overspends cash and the monitor
+          HALT_SAFEs the slot (`equity_sanity`). Never borrow is a design rule, not a margin setting.
+        Legs already at the broker are left out of the sum (both figures already net them out). Market legs
+        reserve at the sizing price (no bound exists for a market fill; every live slot uses the collar)."""
+        offset = acct.equity - equity                                # capital cap: same offset as the plan
         obp = acct.order_buying_power
         if self.cfg.assume_cash_buying_power:      # dry-run only: emulate max_margin_multiplier=1
             obp = min(obp, acct.cash) if obp is not None else acct.cash
-        if obp is None:
-            return intents, None
-        avail = (obp - (acct.equity - equity)) * (1 - BP_SAFETY)     # capital cap: same offset as the plan
+        cash_avail = _cash_for_buys(acct, existing, prices, offset)
+        effective = cash_avail if obp is None else min(obp - offset, cash_avail)
+        avail = effective * (1 - BP_SAFETY)
         new = [x for x in intents if x[0] not in existing]
         clipped, info = clip_buys_to_buying_power(new, avail)
         if info is None:
             return intents, None
         keep = {x[0]: x for x in clipped}
         out = [x if x[0] in existing else keep[x[0]] for x in intents if x[0] in existing or x[0] in keep]
-        info = {"order_buying_power": obp, "safety": BP_SAFETY, "available": avail, **info,
-                "emulated_multiplier_1": bool(self.cfg.assume_cash_buying_power)}
+        binding = "cash" if obp is None or cash_avail <= obp - offset else "order_buying_power"
+        info = {"order_buying_power": obp, "cash_available": cash_avail, "binding": binding, "safety": BP_SAFETY,
+                "available": avail, **info, "emulated_multiplier_1": bool(self.cfg.assume_cash_buying_power)}
         self.report["bp_clipped"] = info
         self.report["notes"].append(
-            f"bp_clipped: buys reserve ${info['reserve_before']:,.0f} at their limits > buying power "
-            f"${avail:,.0f}; cut by ${info['clipped_reserve']:,.0f} ({len(info['legs'])} legs). The trade stays "
-            f"incomplete and the repair path buys the rest after the fills")
+            f"bp_clipped ({binding}): buys reserve ${info['reserve_before']:,.0f} at their limits > "
+            f"${avail:,.0f} available; cut by ${info['clipped_reserve']:,.0f} ({len(info['legs'])} legs). The trade "
+            f"stays incomplete and the repair path buys the rest after the fills")
         return out, info
+
+    def _defer_legs(self, state: dict, intents: list[tuple], existing: dict, clip: dict | None,
+                    fill_day: pd.Timestamp) -> list[tuple]:
+        """F1 (rehearsal 2026-11-01): legs that must not be sent by this run, recorded as ``deferred``.
+
+        - Legs this fill day's state already deferred (an earlier run's buying-power clip cut them): never sent
+          later the same day; the next run's repair buys the rest after the fills.
+        - A racing runner: the broker has orders for this fill day that this state's pending record doesn't know
+          (a second runner on a stale checkout, or a lost push). Only legs already at the broker are kept; the
+          rest is deferred, so the race can never add an order the other runner's state doesn't know.
+        - Fractional legs on a whole-shares-only day (a fractional leg was rejected earlier today).
+        Never touches legs already at the broker."""
+        rep, fd = self.report, str(fill_day.date())
+        if state.get("whole_only") and state["whole_only"].get("fill_date") != fd:
+            state.pop("whole_only")                 # whole-shares-only lasts one fill day
+        pend = state.get("pending") or {}
+        same = pend.get("fill_date") == fd
+        known = set(pend.get("orders", {})) if same else set()
+        prior = set(pend.get("deferred", {})) if same else set()
+        foreign = sorted(c for c in existing if c not in known)
+        racing = bool(foreign) and self.cfg.execute
+        clipped = {r["client_order_id"]: r for r in (clip or {}).get("legs", []) if r["qty_after"] < r["qty_before"]}
+        out, deferred = [], []
+        for cid, o, spec in intents:
+            why = None
+            if cid not in existing:
+                if racing:
+                    why = (f"racing runner: {len(foreign)} order(s) for {fd} at the broker are unknown to this "
+                           f"state")
+                elif cid in prior:
+                    why = "deferred by an earlier run today (buying-power clip)"
+                elif o.leg == "f" and state.get("whole_only"):
+                    why = "whole shares only today (a fractional leg was rejected)"
+            if why:
+                deferred.append({"client_order_id": cid, "symbol": o.symbol, "side": o.side.value, "qty": o.qty,
+                                 "leg": o.leg, "reason": why})
+                continue
+            out.append((cid, o, spec))
+        for cid, r in clipped.items():              # cut or dropped by this run's clip
+            if r["qty_after"] == 0 or cid not in {x[0] for x in out}:
+                deferred.append({"client_order_id": cid, "symbol": r["symbol"], "leg": r["leg"],
+                                 "qty": r["qty_before"], "reason": "buying-power clip (dropped)"})
+        if deferred:
+            rep["deferred"] = deferred
+            if racing:
+                rep["notes"].append(f"racing runner: orders {foreign[:5]} for {fd} are at the broker but not in "
+                                    f"this state; submitting no new legs ({len(deferred)} deferred to the repair)")
+        return out
 
     def _still_in_window(self) -> bool:
         """Re-read the clock right before submitting (a long input build can run past the OPG cutoff)."""
@@ -764,9 +872,26 @@ class LiveEngine:
         lt = state.get("last_target")
         if lt is None or lt.get("fill_date") == str(fill_day.date()):
             return False
-        if not lt.get("complete", True) and lt.get("repair_attempts", 0) < cfg.repair_limit:
+        if not lt.get("complete", True) and self._repairs_left(lt):
             return False
         return not (state.get("held") or resync)
+
+    def _repairs_left(self, lt: dict) -> bool:
+        """MR-3: a repair after a run whose only shortfall was paper partial fills doesn't use the retry budget
+        (`repair_attempts` < `repair_limit`); those repairs have their own cap, `PARTIAL_REPAIR_LIMIT`."""
+        return (lt.get("repair_attempts", 0) < self.cfg.repair_limit
+                and lt.get("partial_repairs", 0) < PARTIAL_REPAIR_LIMIT)
+
+    def _alert_if_repairs_exhausted(self, state: dict, fill_day: pd.Timestamp) -> None:
+        """MR-3: the last trade is still incomplete and no repair is left: say so once (LOG via engine_alerts)."""
+        lt = state.get("last_target")
+        if (not lt or lt.get("complete", True) or lt.get("fill_date") == str(fill_day.date())
+                or self._repairs_left(lt) or lt.get("exhausted_alerted")):
+            return
+        lt["exhausted_alerted"] = True
+        self._alert(state, f"trade of {lt.get('fill_date')} ({lt.get('reason')}) still incomplete after "
+                           f"{lt.get('repair_attempts', 0)} repair(s) + {lt.get('partial_repairs', 0)} partial-fill "
+                           f"repair(s): repairs exhausted, under target until the next rebalance or resume")
 
     def _light_run(self, state: dict, spath: Path, acct, positions: dict[str, float], prev_fills,
                    sessions: pd.DatetimeIndex, t: pd.Timestamp, rcfg: RebalanceConfig, rb: str) -> dict:
@@ -959,7 +1084,8 @@ class LiveEngine:
         if pend and not same_day:
             full = not never and all(o.status == "filled" for o in infos)
             lt = state.get("last_target")
-            if lt and lt.get("fill_date") == pend["fill_date"]:
+            matched = bool(lt and lt.get("fill_date") == pend["fill_date"])
+            if matched:
                 lt["complete"] = full and not lt.get("bp_clipped")   # clipped buys: repair buys the rest
             # collared limit legs that ended (partly) unfilled: a known zero/short fill, retried by repair.
             # Two causes, kept apart (audit 2026-11 #3): a ZERO fill is a collar miss (the open was outside the
@@ -994,6 +1120,17 @@ class LiveEngine:
             else:
                 state["collar_misses"] = 0
             other = [o for o in infos if o.status != "filled" and o not in collar]
+            # MR-3: zero and partial fills count together for the "still not filled" streak (a partial day no
+            # longer resets it); the repair after a partial-only shortfall doesn't use the retry budget
+            state["collar_unfilled_runs"] = state.get("collar_unfilled_runs", 0) + 1 if collar else 0
+            if (collar and state["collar_unfilled_runs"] > cfg.collar_miss_alert_after
+                    and not (zero and state["collar_misses"] > cfg.collar_miss_alert_after)):
+                self._alert(state, f"collared orders not fully filled on {state['collar_unfilled_runs']} consecutive "
+                                   f"runs (zero fills {len(zero)}, partial fills {len(part)} this run: "
+                                   f"{sorted({o.symbol for o in collar})}); repair keeps retrying")
+            if matched:
+                lt["partial_only"] = bool(part) and not zero and not other and not never \
+                    and not lt.get("bp_clipped")
             if other or never:
                 self.report["notes"].append(f"orders of {pend['fill_date']} not fully filled: "
                                             f"{[(o.symbol, o.status, o.filled_qty, o.qty) for o in infos]}"

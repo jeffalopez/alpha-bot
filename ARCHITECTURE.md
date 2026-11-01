@@ -180,7 +180,8 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 |---|---|
 | `monitor/__init__.py` | Package docstring: tiers, heartbeat, drift, digest. |
 | `monitor/__main__.py` | CLI `python -m alpha_bot.monitor --root <paper-reports> --slot NAME`. |
-| `monitor/run.py` | The daily per-slot monitor run (after the close). |
+| `monitor/run.py` | The daily per-slot monitor run (after the close; before the close today is not evaluated). |
+| `monitor/selftest.py` | `TRADING_CRITICAL` test set: only those self-test failures DEGRADE; stale self-test holds clear. |
 | `monitor/records.py` | Reads the `paper-reports` layout (`Layout`), trading calendar, retries. |
 | `monitor/heartbeat.py` | Dead-man checks, safeguard outcome → tier, after-close broker checks. |
 | `monitor/drift.py` | Implementation drift (fills, TE, turnover, cash, weights) and model drift (vol, KS, PSI). |

@@ -58,7 +58,7 @@ from alpha_bot.execution.rebalance import RebalancePlan
 
 ETF_NAME = re.compile(r"\bETF\b|\bETN\b|\bETP\b|\bFund\b|iShares|SPDR|ProShares|Direxion|Invesco|Vanguard|"
                       r"WisdomTree|Schwab .*Index|\bTrust\b.*\bSeries\b|Select Sector", re.IGNORECASE)
-CLEAN_SPLITS = sorted({*(float(x) for x in (1.5, 2, 3, 4, 5, 6, 8, 10, 15, 20, 25, 30, 40, 50)),
+CLEAN_SPLITS = sorted({*(float(x) for x in (1.5, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50)),
                        *(1 / x for x in (1.5, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50))})
 
 
@@ -270,7 +270,12 @@ def _is_clean_split(expected: float, actual: float) -> bool:
     if expected <= 0 or actual <= 0:
         return False
     r = actual / expected
-    return any(abs(r / c - 1) < 1e-3 for c in CLEAN_SPLITS)
+    if not (r > 0 and math.isfinite(r)):
+        return False
+    # symmetric (2026-11-01, found by hypothesis): a log-distance tolerance on a reciprocal-closed ratio set (12:1
+    # added next to 1:12), so reconcile(e, a) and reconcile(a, e) always agree
+    lr = math.log(r)
+    return any(abs(lr - math.log(c)) < math.log1p(1e-3) for c in CLEAN_SPLITS)
 
 
 def reconcile_positions(expected: dict[str, float], actual: dict[str, float], cfg: SafeguardConfig | None = None
