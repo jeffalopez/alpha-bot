@@ -500,6 +500,55 @@ def test_dry_run_never_commits_and_uses_a_copy(remote, tmp_path):
     assert "touched" not in (repo.path / "reports/slot1/runs.log").read_text()
 
 
+@MAC_ONLY
+def test_code_update_restarts_on_the_new_code_before_planning(remote, tmp_path, monkeypatch):
+    """The launchd process imports fallback.py and reads paper_slots.yml from the code clone BEFORE the run
+    updates it. A clone last updated before slots 7-9 existed would plan Monday without them, so a run that
+    moves the clone restarts itself (once, after releasing the lock) instead of planning on the old code."""
+    code_bare = tmp_path / "code.git"
+    subprocess.run(["git", "init", "-q", "--bare", str(code_bare)], check=True)
+    dev = tmp_path / "dev"
+    subprocess.run(["git", "init", "-q", "-b", "main", str(dev)], check=True)
+    write(dev / "README", "v1\n")
+    _git(dev, "add", "-A")
+    _git(dev, "commit", "-qm", "v1")
+    _git(dev, "remote", "add", "origin", str(code_bare))
+    _git(dev, "push", "-q", "origin", "main")
+    paths = fb.Paths(home=tmp_path / "home", python=Path("/py"), log_file=tmp_path / "logs/fallback.log",
+                     env_file=tmp_path / ".env")
+    subprocess.run(["git", "clone", "-q", "--branch", "main", str(code_bare), str(paths.code)], check=True)
+    write(dev / "README", "v2\n")                          # main moves on after the clone was made
+    _git(dev, "commit", "-qam", "v2")
+    _git(dev, "push", "-q", "origin", "main")
+    repo = fb.Repo(_clone(remote, paths.home / "paper-reports"), sleep=lambda s: None)
+    monkeypatch.delenv(fb.REEXEC_ENV, raising=False)
+    calls: list = []
+    restarts: list = []
+
+    def reexec():
+        with fb.instance_lock(paths.lock):                 # the lock is free when the restart happens
+            restarts.append(_git(paths.code, "rev-parse", "HEAD").strip())
+
+    def make():
+        return fb.Fallback(paths, "morning", now=at(MON, 9, 13), env=KEYS, cfg=CFG,
+                           calendar=_fake_calendar([sess(FRI), sess(MON)]),
+                           runner=lambda *a: calls.append(a[0]) or 0, repo=repo, reexec=reexec)
+    f = make()
+    assert f.run()["status"] == "reexec"
+    assert restarts == [_git(dev, "rev-parse", "HEAD").strip()]    # restarted, on v2
+    assert calls == [] and f.jobs == []                            # nothing planned or run on the old code
+    # the restarted process (flag set by _reexec_self) finds the clone current and plans normally
+    monkeypatch.setenv(fb.REEXEC_ENV, "1")
+    f2 = make()
+    f2.run()
+    assert len(restarts) == 1 and by_name(f2.jobs)["paper:slot1"].action == "run"
+    # an up-to-date clone without the flag doesn't restart either
+    monkeypatch.delenv(fb.REEXEC_ENV)
+    f3 = make()
+    f3.run()
+    assert len(restarts) == 1 and f3.jobs
+
+
 # ====================================================================== launchd files
 @pytest.mark.parametrize("phase,first", [("morning", (6, 12)), ("afternoon", (12, 40)), ("evening", (15, 0))])
 def test_launchd_plists(phase, first):

@@ -49,7 +49,8 @@ each process holds only the keys it was given. ``--dry-run`` works on a throwawa
 checkout, passes ``--dry-run`` to every engine (read-only at the broker), commits and pushes nothing.
 
 Local layout (``--home``, default ``~/alpha-bot-fallback``): ``code/`` (clone of ``main``, updated each
-run: the same code Actions runs), ``paper-reports/`` (clone of that branch), ``run/<slot>/`` (per-job
+run: the same code Actions runs; a run that moved the clone restarts itself once on the new code, so its plan and
+slot config are never the previous commit's),``paper-reports/`` (clone of that branch), ``run/<slot>/`` (per-job
 working dir holding ``data/cache/...``, like Actions' per-slot cache), ``envhome/``, ``rejected/``,
 ``fallback.lock``. Log: ``~/alpha-bot/logs/fallback.log``. No notifications.
 """
@@ -78,6 +79,7 @@ log = logging.getLogger("alpha_bot.fallback")
 
 PHASES = ("morning", "afternoon", "evening")
 PUSH_ATTEMPTS = 5
+REEXEC_ENV = "ALPHA_BOT_FALLBACK_REEXECED"   # set in the re-exec'd process: re-exec at most once per start
 MAX_WAIT_S = 15 * 60          # started early: wait for the deadline at most this long, else do nothing
 
 
@@ -546,6 +548,7 @@ class Fallback:
     update_code: bool = True
     parallel: int = 4
     plan_only: bool = False                     # `status`: detection only, nothing runs (implies dry_run)
+    reexec: Callable[[], None] | None = None    # restart on new code (default: os.execve of this command)
     jobs: list[Job] = field(default_factory=list)
 
     def __post_init__(self) -> None:
@@ -563,10 +566,13 @@ class Fallback:
             return {"status": "disabled"}
         try:
             with instance_lock(p.lock):
-                return self._run()
+                res = self._run()
         except LockBusy as e:
             log.info("%s: %s; exiting", self.phase, e)
             return {"status": "busy"}
+        if res.get("status") == "reexec":      # lock released first: the new process takes it again
+            (self.reexec or _reexec_self)()
+        return res
 
     def _run(self) -> dict:
         p = self.paths
@@ -598,8 +604,12 @@ class Fallback:
             now = self.now + timedelta(seconds=wait + 1) if self.now else datetime.now(NY)
 
         repo = self.repo or Repo(p.reports, rejected_dir=p.rejected)
-        if not self.dry_run and self.update_code and p.code_dir is None:
-            self._update_code()
+        if not self.dry_run and self.update_code and p.code_dir is None and self._update_code() \
+                and not os.environ.get(REEXEC_ENV):
+            # This process (fallback.py and the slot config) was loaded from the clone BEFORE the update: a clone
+            # last updated before slots 7-9 existed would plan without them. Restart on the new code.
+            log.info("%s: code updated; restarting on the new code", tag)
+            return {"status": "reexec"}
         try:
             log.info("%s: paper-reports %s", tag, repo.sync() if not self.dry_run else self._sync_readonly(repo))
         except GitError as e:     # e.g. the branch doesn't exist (fresh repo): never run without the state
@@ -624,14 +634,19 @@ class Fallback:
         return {"status": "ok", "ran": [j.name for j in todo], "jobs": [j.__dict__ for j in self.jobs]}
 
     # -------------------------------------------------------------- pieces
-    def _update_code(self) -> None:
+    def _update_code(self) -> bool:
+        """Check out the latest origin/main in the code clone. True when the checked-out commit changed."""
         code = Repo(self.paths.code, branch="main")
         try:
+            before = code.git("rev-parse", "HEAD", check=False).stdout.strip()
             code.fetch()
             code.git("checkout", "-q", "--detach", "origin/main")
-            log.info("code at origin/main %s", code.git("rev-parse", "--short", "HEAD").stdout.strip())
+            after = code.git("rev-parse", "HEAD").stdout.strip()
+            log.info("code at origin/main %s%s", after[:7], f" (was {before[:7]})" if before != after else "")
+            return before != after
         except GitError as e:
             log.warning("could not update the code clone (%s); using what is checked out", e)
+            return False
 
     def _sync_readonly(self, repo: Repo) -> str:
         try:
@@ -792,6 +807,15 @@ class Fallback:
             if j.kind == "combined":
                 return monitor_ran(root, None, day) is not None
             return False
+
+
+def _reexec_self() -> None:
+    """Replace this process with the same command on the freshly checked-out code (launchd's PYTHONPATH points
+    at the code clone). The flock is not inherited (Python fds are close-on-exec); the new process re-takes it."""
+    for h in log.handlers:
+        h.flush()
+    env = {**os.environ, REEXEC_ENV: "1"}
+    os.execve(sys.executable, [sys.executable, "-m", "alpha_bot.ops.fallback", *sys.argv[1:]], env)
 
 
 # ====================================================================== setup
