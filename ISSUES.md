@@ -13,6 +13,11 @@
 
 ## 📌 Decisions made
 
+- 2026-11-01: **Jeff approved a hard size cap on RESEARCH.md, like CLAUDE.md's** (enforced by the pre-push
+  doc gate). Plan, after the 4 research audits merge: RESEARCH.md becomes a short graded summary
+  (≤ 40,000 chars, prune at 32k). Details go to one file per topic under `research/topics/`, and superseded
+  material goes to `research/archive/` (git keeps history). The weekly scout keeps it pruned, updating in
+  place rather than appending.
 - 2026-11-01: **Research quality upgrade** (Jeff: "it's so important that it's strong research"). The cloud
   routines now run on Opus 5.5. The research scout is **weekly** (Sun 15:00 UTC), with a rotating focus
   (day-trade labs, stock selection, risk/allocation, data/broker) and primary-source reading with A/B/C
