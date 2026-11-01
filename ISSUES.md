@@ -118,6 +118,8 @@
 
 ## 📋 Backlog
 
+- [ ] **Execution vehicle:** trade VOO (or IVV) for the "SPY" sleeve while keeping SPY as the benchmark (+6–7 bps/yr), with cash in SGOV/BIL. The B1 holdout is still evaluated on SPY as pre-registered.
+- [ ] **Tax-aware backtesting** (`tax/` module: lot ledger, after-tax IRR vs SPY). Measure B1's tax drag. Build only if the account will be taxable.
 - [ ] **Pro process upgrades** (RESEARCH.md → professional quant funds):
       - `research/prereg/<id>.md` required before any trial, enforced by `log_trial`;
       - a plateau test (±25% neighbors);

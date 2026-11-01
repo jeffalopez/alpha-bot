@@ -10,6 +10,7 @@
 
 ## Index
 
+- [Structural edges: taxes, leverage, costs, and pre-2016 stock data](#structural-edges-taxes-leverage-costs-and-pre-2016-stock-data)
 - [How professional quant funds work, and a target architecture](#how-professional-quant-funds-work-and-a-target-architecture)
 - [Stock-selection signals: what survives](#stock-selection-signals-what-survives-cross-sectional)
 - [Timing, allocation, ML, and intraday: evidence review](#timing-allocation-ml-and-intraday-evidence-review)
@@ -26,6 +27,78 @@
 - [Pattern Day Trader (PDT) rule status](#pattern-day-trader-pdt-rule-status)
 
 ---
+
+## Structural edges: taxes, leverage, costs, and pre-2016 stock data
+
+**Researched:** 2026-10-31 by the research agent (fresh web search) · **Re-verify by:**
+2027-01-31 for rates and fees, 2027-10 for tax rules
+
+- **⚠️ B1's edge may vanish in a taxable account.** Its 2.7× annual turnover realizes
+  gains (many short-term) that buy-and-hold SPY never does. Estimated tax drag is
+  30–100 bps/yr (unverified, to be measured), versus a Sharpe edge of only 0.08. In an
+  IRA it doesn't matter. → **Account type is decisive.**
+- **Alpaca can't choose which tax lots to sell.** It uses compressed FIFO, and its 1099
+  flags wash sales only on an exact symbol in the same account. Any tax-aware strategy
+  needs its own lot ledger.
+- **Tax-loss harvesting / direct indexing (taxable only):**
+  - Chaudhuri-Burnham-Lo 2020 found 0.82%/yr under wash-sale rules (1926–2018), and
+    Vanguard 2024 found 0.47–1.27%/yr.
+  - The benefit decays without new cash: AQR's cumulative losses cap at about 30% of
+    capital.
+  - Wealthfront's S&P 500 direct index tracks within 0.63%. Use about 200 names to stay
+    within about 1% tracking error.
+  - Realistic value: +50–100 bps/yr for years 1–5, then +20–40.
+  - Wash-sale window is 61 days, applies across your own and your spouse's accounts,
+    and an IRA repurchase permanently disallows the loss.
+  - 2026 long-term rates are 0/15/20% plus 3.8% NIIT. Net losses offset $3k/yr of
+    ordinary income, and the rest carries forward.
+- **Leverage (a policy change):**
+  - Alpaca margin is 6.50% (about T-bill + 2.6 pp), and Reg T allows 2× overnight.
+  - SSO (2× S&P, 0.84% expense ratio) is cheaper leverage, at roughly 1.2–1.3 pp per
+    unit of extra exposure.
+  - Levering B1 to SPY's vol (about 1.43× cap) adds an estimated **+30–90 bps/yr with
+    wide error bars**. It's negative if B1's true Sharpe edge is 0. Max drawdown goes
+    back to about SPY's.
+  - Box-spread financing on Alpaca is not yet confirmed for retail.
+- **Free cost wins:**
+  - **Trade VOO/IVV (0.03%) instead of SPY (0.0945%), keeping SPY as the benchmark:
+    about +6–7 bps/yr.**
+  - Keep cash in SGOV/BIL (about 3.75%, Treasury interest usually state-tax-exempt)
+    rather than Alpaca's 3.56% sweep: +2–10 bps.
+  - SEC fee is $20.60/M of sales and FINRA TAF $0.000195/share (passed through), so
+    about 0.3 bps/yr for B1.
+  - Real SPY-class slippage is likely 1–2 bps vs our 5 bps assumption, so our
+    backtests are conservative.
+  - Securities lending: skip. It's near 0 for mega-caps, payments-in-lieu are taxed as
+    ordinary income, and lent shares lose SIPC coverage.
+- **Pre-2016 stock-level testing:**
+  - **Best free path: Open Source Asset Pricing (Chen-Zimmermann, CRSP-based, 209
+    signals' portfolio returns) plus Ken French portfolios.** Test our signal
+    definitions on value-weighted top quintile minus market, 1990–2015, **post-
+    publication months only**. That's 25 extra years for free.
+  - Tiingo's free tier includes some dead tickers but has tight limits; check coverage
+    first. Yahoo and Stooq lack delisted names. Clean paid options (Sharadar, Norgate,
+    CRSP) would be Jeff's decision.
+
+Sources: [Chaudhuri-Burnham-Lo](https://dspace.mit.edu/bitstream/handle/1721.1/135992/SSRN-id3351382.pdf) ·
+[AQR direct indexing](https://www.aqr.com/-/media/AQR/Documents/Journal-Articles/AQR-JBISFall23-Beyond-Direct-Indexing-Dynamic-Direct-LongShort-Investing.pdf?sc_lang=en) ·
+[Vanguard TLH](https://corporate.vanguard.com/content/dam/corp/research/pdf/tax_loss_harvesting_why_a_personalized_approach_is_important.pdf) ·
+[Wealthfront S&P direct](https://research.wealthfront.com/whitepapers/s-p-500-direct/) ·
+[Parametric position counts](https://parametricportfolio.com/blog/how-position-counts-can-affect-direct-indexing-potential) ·
+[Kitces wash sales](https://www.kitces.com/blog/irs-shuts-down-wash-sale-evasion-technique/) ·
+[2026 cap-gains thresholds](https://www.kiplinger.com/taxes/irs-updates-capital-gains-tax-thresholds) ·
+[Alpaca lot methods](https://docs.alpaca.markets/us/docs/position-average-entry-price-calculation) ·
+[Alpaca 1099 FAQ](https://alpaca.markets/support/frequently-asked-questions-about-your-2025-1099-tax-statements) ·
+[Alpaca fractional](https://docs.alpaca.markets/us/docs/fractional-trading) ·
+[Alpaca margin rate](https://alpaca.markets/support/determine-margin-account) ·
+[Alpaca margin rules](https://docs.alpaca.markets/us/docs/margin-and-short-selling) ·
+[SSO](https://www.proshares.com/our-etfs/leveraged-and-inverse/sso) ·
+[SEC fee 2026](https://www.sec.gov/rules-regulations/fee-rate-advisories/2026-2) ·
+[Alpaca reg fees](https://docs.alpaca.markets/us/docs/regulatory-fees) ·
+[Alpaca high-yield cash](https://alpaca.markets/blog/alpaca-launches-high-yield-cash-program-for-trading-api-users-enabling-growth-on-deposits/) ·
+[Alpaca securities lending](https://docs.alpaca.markets/us/docs/fully-paid-securities-lending) ·
+[Open Source Asset Pricing](https://www.openassetpricing.com/) ·
+[BAB](https://research-api.cbs.dk/ws/portalfiles/portal/60082899/lasse_heje_pedersen_et_al_betting_against_beta_publishersversion.pdf)
 
 ## How professional quant funds work, and a target architecture
 
