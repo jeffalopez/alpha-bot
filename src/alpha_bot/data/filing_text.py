@@ -92,8 +92,12 @@ MAX_STALE_DAYS = edgar.MAX_STALE_DAYS
 SECTIONS = ("full", "1a", "7")
 MEASURES = ("cos_tf", "cos_tfidf", "jaccard", "edit", "len_chg")
 PRIOR_WINDOW = (270, 450)  # days between a 10-K and the prior-year 10-K it is compared with
-MIN_WORDS = {"1a": 300, "7": 800}  # below this an extracted section counts as a failure
-TEXT_VERSION = 5  # bump to re-extract from cached text (re-checks Exhibit 13 only where a section is missing)
+EXTRA_SECTIONS = ("1",)  # extracted and featurized (term counts) but not year-over-year scored
+MIN_WORDS = {"1a": 300, "7": 800, "1": 500}  # below this an extracted section counts as a failure
+# bump to re-extract from cached text. v6 added Item 1 (Business): docs already at v5 are re-extracted
+# locally from their cached text (Exhibit 13 already appended), with no network request.
+TEXT_VERSION = 6
+LOCAL_REEXTRACT_FROM = 5
 
 
 # ======================================================================== holdout guard
@@ -203,6 +207,13 @@ _FLAGS = re.IGNORECASE | re.MULTILINE
 EXHIBIT_MARK = "[[EXHIBIT 13]]"  # line separating the 10-K from appended Exhibit 13 text; ends any section
 _EXHIBIT_END = re.compile(r"^\[\[EXHIBIT 13\]\]$", re.MULTILINE)
 _SECTION_RULES: dict[str, dict[str, list[re.Pattern]]] = {
+    "1": {  # Item 1. Business (not 1A/1B/10..: "1\b" fails before a letter or digit)
+        "start": [re.compile(_ITEM + r"1\b(?!\s*[abc]\b)" + _SEP + r"(?:business|$)", _FLAGS)],
+        "end": [re.compile(_ITEM + r"(?:1\s*a\b|1\s*b\b|2\b)", _FLAGS), _EXHIBIT_END],
+        "head_start": [re.compile(r"^[ \t]*business[ \t]*$", _FLAGS)],
+        "head_end": [re.compile(r"^[ \t]*(?:risk\s+factors|unresolved\s+staff\s+comments|properties)[ \t]*$", _FLAGS),
+                     _EXHIBIT_END],
+    },
     "1a": {
         "start": [re.compile(_ITEM + r"1\s*a\b" + _SEP + r"(?:risk\s+factors)?", _FLAGS)],
         "end": [re.compile(_ITEM + r"(?:1\s*b|1\s*c|2|3)\b", _FLAGS), _EXHIBIT_END],
@@ -267,9 +278,9 @@ def _best_span(text: str, starts: list[re.Pattern], ends: list[re.Pattern]) -> t
 
 
 def extract_sections(text: str, min_words: dict[str, int] | None = None) -> dict:
-    """Locate Item 1A and Item 7 in stripped 10-K text.
+    """Locate Item 1 (Business), Item 1A and Item 7 in stripped 10-K text.
 
-    Returns ``{"1a": {...}, "7": {...}}`` with ``start``/``end`` character offsets into
+    Returns ``{"1": {...}, "1a": {...}, "7": {...}}`` with ``start``/``end`` character offsets into
     ``text``, ``method`` (``item`` = "Item 1A"/"Item 7" headers, ``heading`` = bare
     "Risk Factors" / "Management's Discussion and Analysis..." headings, ``fallback_full`` =
     not found, use the whole document), ``words``, and ``incorporated`` (the found section
@@ -286,7 +297,7 @@ def extract_sections(text: str, min_words: dict[str, int] | None = None) -> dict
                 continue
             body = text[span[0]:span[1]]
             w = _n_words(body)
-            if w >= min_words[sec] and (span[1] - span[0]) < 0.8 * n_total:
+            if w >= min_words.get(sec, MIN_WORDS[sec]) and (span[1] - span[0]) < 0.8 * n_total:
                 res.update(start=span[0], end=span[1], method=method, words=w, incorporated=False)
                 break
             if _INCORPORATED.search(body[:3000]):
@@ -334,9 +345,10 @@ def sentence_hashes(text: str) -> list[int]:
 
 
 def doc_features(text: str, sections: dict) -> dict:
-    """Per section: term counts, sentence hashes, word count, extraction method."""
+    """Per section: term counts, sentence hashes, word count, extraction method. Extra sections
+    (Item 1) are included when ``sections`` has them; scoring uses :data:`SECTIONS` only."""
     feats = {}
-    for sec in SECTIONS:
+    for sec in (*SECTIONS, *(s for s in EXTRA_SECTIONS if s in sections)):
         body = section_text(text, sections, sec)
         toks = tokenize(body)
         feats[sec] = {
@@ -657,7 +669,13 @@ def process_filing(row: dict, client: edgar.EdgarClient, cache_dir: Path) -> dic
         text = html_to_text(client.get(url))
         doc = {"cik": cik, "accession": acc, "url": url, "text": text, "primary_chars": len(text)}
         stale = True
-    if stale:
+    if stale and doc.get("version", 0) >= LOCAL_REEXTRACT_FROM:
+        # Exhibit 13 handling is unchanged since v5: re-run section extraction on the cached text only
+        doc["sections"] = extract_sections(doc["text"])
+        doc["version"] = TEXT_VERSION
+        _write_gz_json(fp, doc_features(doc["text"], doc["sections"]))
+        _write_gz_json(tp, doc)
+    elif stale:
         # re-derive from the primary document's text (appended exhibits are rebuilt below)
         doc["text"] = doc["text"][: doc.get("primary_chars", len(doc["text"]))]
         doc["primary_chars"] = len(doc["text"])
@@ -677,8 +695,8 @@ def process_filing(row: dict, client: edgar.EdgarClient, cache_dir: Path) -> dic
         _write_gz_json(fp, doc_features(doc["text"], doc["sections"]))
     sec = doc["sections"]
     return {"accession": acc, "chars": len(doc["text"]), "ex13": bool(doc.get("ex13")),
-            **{f"method_{k}": sec[k]["method"] for k in ("1a", "7")},
-            **{f"words_sec_{k}": sec[k]["words"] for k in ("1a", "7")},
+            **{f"method_{k}": sec[k]["method"] for k in ("1", "1a", "7") if k in sec},
+            **{f"words_sec_{k}": sec[k]["words"] for k in ("1", "1a", "7") if k in sec},
             **{f"incorporated_{k}": sec[k]["incorporated"] for k in ("1a", "7")}}
 
 
