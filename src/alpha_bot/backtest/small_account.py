@@ -25,6 +25,16 @@ What it models (defaults = the paper engine's defaults):
   Commissions are $0 at Alpaca. CAT fees are optional (`cat_per_share`, default 0).
 - **Retries:** under a collar policy an unfilled leg is re-planned at the next close toward the
   then-current target, up to `policy.max_retries` times (the engine's ``repair`` path).
+- **Per-symbol costs (optional, scaling study):** `slippage_by_symbol` (bps, e.g. half the quoted spread of a
+  thin leveraged ETF) replaces `slippage_bps` for that symbol, and `impact` adds a square-root market-impact
+  term `impact_coef · σ_daily · √(order notional / ADV)` per order (`impact = {symbol: (σ_daily, ADV $)}`).
+- **Cash account (optional):** with `sells_fund_buys=False`, buys are submitted pre-open next to the sells, so
+  they can only use the cash held *before* the session's sells fill, reserved at the limit price (or the
+  reference price for a market order). A buy that doesn't fit is rejected (``bp_rejected``) and the shortfall
+  is re-planned at the next close (the repair path), whatever the order policy. This is how a no-margin
+  account behaves if pending sell proceeds don't count as buying power (paper's 4× margin hides it).
+  `bp_clip=True` models the engine fix: shrink the buy to fit the buying power left (at the limit price)
+  and let the repair path buy the rest after the sells settle into cash.
 
 Not modeled (see docs/GO_LIVE.md → limitations): dividends as cash (prices are total-return
 adjusted, so dividends are reinvested implicitly), share counts on *adjusted* rather than actual
@@ -85,6 +95,20 @@ class SmallAccountConfig:
     fees: FeeSchedule = field(default_factory=FeeSchedule)
     policy: OrderPolicy = MARKET
     fractionable: dict[str, bool] | None = None    # None = every symbol fractionable
+    slippage_by_symbol: dict[str, float] | None = None       # bps per symbol; others use slippage_bps
+    impact: dict[str, tuple[float, float]] | None = None     # symbol -> (daily vol, ADV in $): √-law impact
+    impact_coef: float = 1.0
+    sells_fund_buys: bool = True      # False = cash account: buys limited to pre-open cash, reserved at limit
+    bp_clip: bool = False             # cash account: shrink a buy to the buying power left instead of rejecting it
+
+
+def order_cost_bps(cfg: SmallAccountConfig, symbol: str, notional: float) -> float:
+    """Slippage + market impact in bps for one order of `notional` dollars in `symbol`."""
+    base = (cfg.slippage_by_symbol or {}).get(symbol, cfg.slippage_bps)
+    imp = (cfg.impact or {}).get(symbol)
+    if imp is None or not (imp[1] > 0) or notional <= 0:
+        return base
+    return base + cfg.impact_coef * imp[0] * math.sqrt(notional / imp[1]) * 1e4
 
 
 @dataclass
@@ -137,26 +161,42 @@ def simulate_small_account(weights: pd.DataFrame, panels: Panels, *, capital: fl
     eq, cash_s, rows = [], [], []
     tot_fee = tot_slip = 0.0
     ev = {"rebalances": 0, "orders": 0, "unfilled": 0, "retries": 0, "cash_short": 0, "skipped_min_notional": 0,
-          "dust_dropped": 0}
+          "dust_dropped": 0, "bp_rejected": 0, "bp_clipped": 0}
 
     for i, d in enumerate(idx):
         unfilled = False
+        bp_rej = False
         if pending is not None:
             orders = sorted(pending.orders, key=lambda o: o.side is Side.BUY)    # sells first
+            bp_left = cash                                   # cash account: pre-open cash only
             for o in orders:
                 spec = to_order_spec(o.symbol, o.side, o.qty, o.time_in_force, o.est_price, pol, o.leg)
                 op, hi, lo = OP.at[d, o.symbol], H.at[d, o.symbol], L.at[d, o.symbol]
-                fp = simulate_fill(spec, op, hi, lo, cfg.slippage_bps)
                 row = {"date": d, "symbol": o.symbol, "side": o.side.value, "leg": o.leg, "tif": o.time_in_force,
                        "order_type": spec.order_type, "limit": spec.limit_price, "ref": o.est_price,
                        "qty": o.qty, "filled": 0.0, "price": None, "fee": 0.0, "open": op}
                 ev["orders"] += 1
+                oq = o.qty
+                if not cfg.sells_fund_buys and o.side is Side.BUY:
+                    px_res = spec.limit_price or o.est_price
+                    if oq * px_res > bp_left + 1e-9:
+                        bp_rej = True
+                        fit = max(bp_left, 0.0) / px_res
+                        fit = math.floor(fit) if o.leg == "w" else math.trunc(fit * 1e6) / 1e6
+                        if not cfg.bp_clip or fit * o.est_price < max(cfg.rebalance.min_fractional_notional, 1e-9):
+                            ev["bp_rejected"] += 1
+                            rows.append(row)
+                            continue
+                        ev["bp_clipped"] += 1
+                        oq = fit
+                    bp_left -= oq * px_res
+                fp = simulate_fill(spec, op, hi, lo, order_cost_bps(cfg, o.symbol, oq * o.est_price))
                 if fp is None:
                     unfilled = True
                     ev["unfilled"] += 1
                     rows.append(row)
                     continue
-                q = o.qty
+                q = oq
                 if o.side is Side.SELL:
                     q = min(q, shares.get(o.symbol, 0.0))
                     fee = order_fees(Side.SELL, q, fp, cfg.fees)
@@ -179,7 +219,7 @@ def simulate_small_account(weights: pd.DataFrame, panels: Panels, *, capital: fl
                 row.update(filled=q, price=fp, fee=fee)
                 rows.append(row)
             pending = None
-            if not unfilled:
+            if not unfilled and not bp_rej:
                 retries = 0
 
         px = C.loc[d]
@@ -190,7 +230,7 @@ def simulate_small_account(weights: pd.DataFrame, panels: Panels, *, capital: fl
 
         if i + 1 >= len(idx):
             continue
-        retry = unfilled and pol.mode != "market" and retries < pol.max_retries
+        retry = ((unfilled and pol.mode != "market") or bp_rej) and retries < pol.max_retries
         if d in reb or retry:
             if retry and d not in reb:
                 retries += 1
@@ -277,5 +317,5 @@ def cfg_with(cfg: SmallAccountConfig | None = None, **kw) -> SmallAccountConfig:
 
 
 __all__ = ["CAPITALS", "FeeSchedule", "SmallAccountConfig", "SmallAccountResult", "ZERO_FEES", "cfg_with",
-           "order_fees", "references", "simulate_small_account", "small_account_table", "tracking_stats",
-           "with_vehicle"]
+           "order_cost_bps", "order_fees", "references", "simulate_small_account", "small_account_table",
+           "tracking_stats", "with_vehicle"]
