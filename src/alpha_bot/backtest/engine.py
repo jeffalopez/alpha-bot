@@ -7,6 +7,11 @@ Timing (no look-ahead):
 
 Costs: slippage in basis points of the fill price (default 5 bps) plus an optional
 per-order commission. Fractional shares are allowed, as on Alpaca.
+
+Long-only (CLAUDE.md §4: no shorts, no leverage). A short is a liability with unbounded loss, and
+this engine has no margin, borrow cost or forced buy-in, so simulating one would be wrong, not
+merely unrealistic. `run_backtest` therefore refuses a `RiskManager` that allows shorts, and fails
+loudly if the risk gate ever approves a negative target (a bug in a custom gate).
 """
 from __future__ import annotations
 
@@ -47,6 +52,20 @@ class BacktestResult:
         return sum(t.cost for t in self.trades)
 
 
+def _require_long_only(risk) -> None:
+    """Refuse a risk gate configured to allow shorts: the research engines are long-only (§4)."""
+    if getattr(getattr(risk, "limits", None), "allow_short", False):
+        raise ValueError("the backtest engines are long-only (CLAUDE.md §4: no shorts); "
+                         "RiskLimits.allow_short must be False")
+
+
+def _check_no_short_targets(targets: TargetWeights, when) -> None:
+    """A negative weight after the risk gate is a bug in the gate, not a strategy choice: fail loudly."""
+    bad = {s: w for s, w in targets.items() if w < 0}
+    if bad:
+        raise ValueError(f"risk gate approved short targets at {when}: {bad} (the engines are long-only)")
+
+
 def run_backtest(
     strategy: Strategy,
     bars: dict[str, pd.DataFrame],
@@ -58,6 +77,7 @@ def run_backtest(
     """Simulate `strategy` over `bars` (symbol -> OHLCV DataFrame indexed by timestamp)."""
     costs = costs or CostModel()
     risk = risk or RiskManager(RiskLimits(max_position_weight=1.0))
+    _require_long_only(risk)
     symbols = [s for s in strategy.symbols if s in bars and not bars[s].empty]
     if not symbols:
         raise ValueError("No bars for any strategy symbol")
@@ -134,6 +154,7 @@ def run_backtest(
             history = {s: bars[s].loc[:t].tail(strategy.lookback_bars) for s in symbols}
             raw = strategy.target_weights(history, t.to_pydatetime())
             pending = risk.apply(raw)
+            _check_no_short_targets(pending, t)
 
     return BacktestResult(
         equity=pd.Series(equity_rows, index=times, name="equity"),

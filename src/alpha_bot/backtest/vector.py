@@ -23,9 +23,11 @@ Rules:
   the panel) is sold at its last close, with slippage, on the next session. This assumes
   holders were cashed out at the last traded price. For bankruptcies that's usually
   optimistic.
-- Long-only by default. Weights are clipped at 0, capped at `max_weight` if given, and
-  scaled down if gross exceeds `max_gross`. An optional `RiskManager` is applied to each
-  rebalance target via `risk.apply(targets)`.
+- Long-only, always (CLAUDE.md §4: no shorts). Weights are clipped at 0, capped at `max_weight`
+  if given, and scaled down if gross exceeds `max_gross`. An optional `RiskManager` is applied to
+  each rebalance target via `risk.apply(targets)`. `long_only=False`, a risk gate that allows
+  shorts, or a gate that approves a negative target raise `ValueError`: the engine has no margin,
+  borrow or buy-in model, so a short's unbounded loss could drive equity below zero.
 """
 from __future__ import annotations
 
@@ -167,6 +169,11 @@ def run_vector_backtest(
     from data ≤ the decision close must already be shifted to the fill row, see `backtest/costs.py`).
     Missing cells fall back to the last known value for that name, then to `slippage_bps`.
     """
+    from alpha_bot.backtest.engine import _check_no_short_targets, _require_long_only
+    if not long_only:
+        raise ValueError("the backtest engines are long-only (CLAUDE.md §4: no shorts); long_only must be True")
+    if risk is not None:
+        _require_long_only(risk)
     closes = closes.sort_index()
     if start is not None or end is not None:
         closes = closes.loc[pd.Timestamp(start) if start is not None else None:
@@ -184,10 +191,9 @@ def run_vector_backtest(
 
     W = w.to_numpy(dtype=float)
     W = np.where(np.isfinite(W), W, 0.0)                  # ±inf is as invalid as NaN: no target
-    if long_only:
-        W = np.clip(W, 0.0, None)
+    W = np.clip(W, 0.0, None)                             # long-only (validated above)
     if max_weight is not None:
-        W = np.clip(W, -max_weight, max_weight)
+        W = np.clip(W, 0.0, max_weight)
     gross = np.abs(W).sum(axis=1, keepdims=True)
     W = np.where(gross > max_gross, W * (max_gross / np.where(gross > 0, gross, 1)), W)
 
@@ -304,6 +310,7 @@ def run_vector_backtest(
             target = W[i]
             if risk is not None:
                 approved = risk.apply({s: float(x) for s, x in zip(syms, target, strict=True) if x != 0})
+                _check_no_short_targets(approved, idx[i])
                 target = np.array([approved.get(s, 0.0) for s in syms])
             pending = target
 

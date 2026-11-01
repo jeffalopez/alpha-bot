@@ -39,9 +39,8 @@ class PanelStrategy(Strategy):
         return {s: float(x) for s, x in row.items()}
 
 
-def run_ref(m: Market, w: pd.DataFrame, slip=5.0, commission=0.0, cap=1.0, max_gross=1.0, threshold=0.01,
-            allow_short=False):
-    risk = RiskManager(RiskLimits(max_position_weight=cap, max_gross_exposure=max_gross, allow_short=allow_short))
+def run_ref(m: Market, w: pd.DataFrame, slip=5.0, commission=0.0, cap=1.0, max_gross=1.0, threshold=0.01):
+    risk = RiskManager(RiskLimits(max_position_weight=cap, max_gross_exposure=max_gross))
     return run_backtest(PanelStrategy(w), m.bars(), CASH, CostModel(slip, commission), risk=risk,
                         rebalance_threshold=threshold)
 
@@ -62,24 +61,24 @@ def _has_bars(m: Market) -> bool:
 
 
 @fewer(2)
-@given(data=st.data(), m=markets(max_days=25), allow_short=st.booleans(), **common)
-def test_core_invariants(data, m, slip, commission, cap, max_gross, threshold, allow_short):
-    """Equity finite and positive, no shorts unless allowed, gross ≤ 1 (cash ≥ 0), costs ≥ 0, and the
-    strategy never sees a bar after its decision time."""
+@given(data=st.data(), m=markets(max_days=25), **common)
+def test_core_invariants(data, m, slip, commission, cap, max_gross, threshold):
+    """Equity finite and positive, no shorts, gross ≤ 1 (cash ≥ 0), costs ≥ 0, and the strategy never
+    sees a bar after its decision time. (The engines are long-only, CLAUDE.md §4; shorts are refused,
+    see test_engines_refuse_shorts.)"""
     if not _has_bars(m):
         return
     w = data.draw(weight_panels(m.index, m.symbols))
     strat = PanelStrategy(w)
-    risk = RiskManager(RiskLimits(max_position_weight=cap, max_gross_exposure=max_gross, allow_short=allow_short))
+    risk = RiskManager(RiskLimits(max_position_weight=cap, max_gross_exposure=max_gross))
     res = run_backtest(strat, m.bars(), CASH, CostModel(slip, commission), risk=risk, rebalance_threshold=threshold)
     eq = res.equity.to_numpy()
     assert np.isfinite(eq).all() and (eq > 0).all()
     W = dense_weights(res, m.symbols)
     assert np.isfinite(W).all()
-    if not allow_short:
-        assert (W >= -EPS).all()
-        # Σ ≤ 1 ⇔ cash ≥ 0; only exception: selling a position worth less than its commission
-        assert (W.sum(axis=1) <= 1 + EPS + commission * len(m.symbols) / eq).all(), "cash went negative / leverage"
+    assert (W >= -EPS).all()
+    # Σ ≤ 1 ⇔ cash ≥ 0; only exception: selling a position worth less than its commission
+    assert (W.sum(axis=1) <= 1 + EPS + commission * len(m.symbols) / eq).all(), "cash went negative / leverage"
     assert all(t.cost >= 0 and np.isfinite(t.cost) and np.isfinite(t.qty) for t in res.trades)
     assert all(seen <= t for seen, t in zip(strat.seen_max, res.equity.index, strict=False))
 
@@ -184,3 +183,48 @@ def test_buy_and_hold_matches_analytical(m, slip, commission):
     assert res.equity.iloc[-1] == pytest.approx(expected, rel=1e-9)
     assert len(res.trades) == 1
     assert res.total_costs == pytest.approx((CASH - commission) * s / (1 + s) + commission, rel=1e-9)
+
+
+# --- regression: shorts (thorough-profile counterexample, 2026-11-01) --------------------------------
+# A 0.5 short whose price triples lost 1.0 × equity and drove equity negative: the engines have no margin,
+# borrow or buy-in model, and the bot is long-only (CLAUDE.md §4), so both engines now refuse shorts.
+
+def _tripling_market() -> Market:
+    idx = pd.date_range("2020-01-01", periods=4, freq="B")
+    px = pd.DataFrame({"A": [10.0, 10.0, 30.0, 30.0]}, index=idx)
+    return Market(px.copy(), px.copy())
+
+
+class _LeakyGate(RiskManager):
+    """A buggy custom gate that emits shorts although its limits say long-only (the vector engine clips
+    raw targets at 0 before the gate, so the bug has to be in the gate itself to reach the fill loop)."""
+
+    def apply(self, targets):
+        return {s: -abs(float(w)) for s, w in targets.items()}
+
+
+def test_engines_refuse_shorts():
+    m = _tripling_market()
+    w = pd.DataFrame({"A": -0.5}, index=m.index)
+    short_ok = RiskManager(RiskLimits(max_position_weight=1.0, allow_short=True))
+    with pytest.raises(ValueError, match="long-only"):
+        run_backtest(PanelStrategy(w), m.bars(), CASH, risk=short_ok)
+    with pytest.raises(ValueError, match="long-only"):
+        run_vector_backtest(w, m.opens, m.closes, risk=short_ok)
+    with pytest.raises(ValueError, match="long-only"):
+        run_vector_backtest(w, m.opens, m.closes, long_only=False)
+    leaky = _LeakyGate(RiskLimits(max_position_weight=1.0))
+    with pytest.raises(ValueError, match="short targets"):
+        run_backtest(PanelStrategy(w), m.bars(), CASH, risk=leaky)
+    with pytest.raises(ValueError, match="short targets"):
+        run_vector_backtest(w.abs(), m.opens, m.closes, risk=leaky)
+
+
+def test_negative_targets_are_flat_not_short_in_both_engines():
+    """With the default long-only gate a -0.5 target is clipped to 0: no trade, equity stays positive."""
+    m = _tripling_market()
+    w = pd.DataFrame({"A": -0.5}, index=m.index)
+    ref = run_ref(m, w)
+    vec = run_vector_backtest(w, m.opens, m.closes, initial_cash=CASH)
+    assert (ref.equity == CASH).all() and not ref.trades
+    assert (vec.equity == CASH).all() and int(vec.trades.sum()) == 0
