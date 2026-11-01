@@ -141,10 +141,14 @@ Newest first, one line each; the full text is behind each [full] link.
 
 ### Forward exam and go-live
 
-- [ ] **Build `scripts/forward_exam.py` before session 126 (2027-05-05)**: it implements
-  `research/prereg/forward_exam_2026-11.md` §5–§8 exactly (research re-run on total-return bars, dividends
-  added back to paper, block vol by SPY regime, B4 episodes, one-sided C test). Test it on synthetic data. It may
-  not change any number. Then run the independent audit (CLAUDE.md §6) and take the single-shot verdict.
+- [ ] **Forward exam verdict (evaluator built 2026-11-01, see Done):** before session 126 (2027-05-05), run
+  `scripts/forward_exam.py status` once with live data to check the data path end to end (the first run with real
+  fills; nothing is scored). After the session-126 close: a fresh independent audit of the evaluator, data and
+  reproducibility (CLAUDE.md §6) written as `research/audit/*forward_exam*.md` with the header lines the evaluator
+  checks (`Audit date:`, `Evaluator commit:`, `Candidates:`, `Audit verdict: CLEARED`), then
+  `scripts/forward_exam.py verdict --candidate <b1|core|growth>` once per candidate. Log each in RESEARCH.md and
+  Decisions (§8.5). Explanations for fills > 25 bps (A5) or trade/no-trade disagreements (A6) go in this file
+  with the order id or `slotN YYYY-MM-DD`.
 - [ ] Review the shadow-test tracking error after ~20 paper sessions. It must be small and
       explained before any live proposal (CLAUDE.md §4).
 - [ ] **Collared orders: verify on paper (first execute runs, from 2026-11-02).** Check in the first reports: (1)
@@ -326,6 +330,14 @@ infrastructure chaos drills (`scripts/push_paper_reports.sh`), slot-5 leveraged-
 of the order path, CG-1 congressional study (❌ FAIL), security review + hardening, pre-flight review fixes
 (buying-power clip), cross-source data validation, FWD-0 real-fund forward benchmarks, P7 return stacking (❌ FAIL), fallback waits for in-progress GitHub runs (MR-5), Mac fallback verified for Monday.
 
+- 2026-11-01: **Forward exam evaluator built** (`scripts/forward_exam.py`, `research/forward_exam.py`), before any
+  forward data. It implements `research/prereg/forward_exam_2026-11.md` §4–§10 and refuses to run if any number
+  it uses isn't printed in the committed prereg or disagrees with the calibration JSON (rounded bands: the
+  narrower is used). Modes: `status` (progress + provisional readings marked NOT A VERDICT), `verdict` and
+  `review` (refuse when too early, when already logged, without a fresh committed audit, or from uncommitted code;
+  log once to `reports/forward_exam/verdicts.jsonl`). Control void → SUSPENDED. 16 ambiguous readings, all the
+  stricter one, are listed in the module (`AMBIGUITIES`) and in every verdict. 35 tests on synthetic data
+  (`tests/test_forward_exam.py`). No weekly-digest line (not trivial: it needs market data).
 - 2026-11-01: **Docs/gate cleanup** (Jeff-approved). ARCHITECTURE.md 200k → 30k chars, ISSUES.md 198k → 30k; change
   logs, Done items, full decision text and stale/duplicate items moved verbatim to `docs/history/` (100% line
   coverage). Gate: ARCHITECTURE.md only on structural changes; 40k caps (warn 32k) on all four core docs. Tests:
