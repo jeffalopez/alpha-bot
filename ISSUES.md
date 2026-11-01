@@ -18,6 +18,27 @@
   slot9 = PA3KSYXFK ($1M): SPY buy-and-hold control. GitHub Actions minutes get a budget guard with
   a hard reserve plus a "use it" surplus tier, and there's a local Mac fallback runner. Jeff keeps the
   Mac awake and plugged in on weekday mornings.
+- 2026-11-01: **Local fallback runner on Jeff's Mac** (`ops/fallback.py`, launchd; ARCHITECTURE.md → Local
+  fallback data flow). Why: the paper bot's only runner is GitHub Actions, and the free 2,000-minute cap, an
+  outage or a cron that never fires would silently skip a trading day. Decisions: (1) **act only on missing
+  evidence**: a job runs locally only if `paper-reports` shows no execute trace of GitHub's run for today's
+  session after a grace deadline; any trace (even a noop/halt/error) counts as "ran", so the fallback never
+  becomes a second retry loop. (2) **Deadlines (ET)**: morning 09:12 (paper slots act until 09:24, before the
+  09:28 OPG cutoff; lab exits until 12:00), afternoon 15:40 (lab CLS entries until 15:48; none on early-close
+  days), evening **18:00, not 17:30**: GitHub's 21:30 UTC monitor cron is itself 17:30 EDT in summer, so 17:30
+  would race it every summer day. (3) **One launchd time all year**: ET and PT change DST on the same dates, so
+  Pacific 06:12 / 12:40 / 15:00 (+ a retry each) are the same ET times in PDT and PST; the script decides from
+  the ET clock and the Alpaca calendar. (4) **Same code, same command, same keys rule**: a clone of `main`, the
+  workflow's exact argv, a child env with only that slot's two key variables and `HOME` pointed at an empty dir
+  (the engines' own `~/alpha-bot/.env` loading then finds nothing). (5) **GitHub's record wins** on a git
+  conflict (local commit saved as a patch, dropped); duplicate orders are impossible because client ids carry no
+  runner component and existing ids are skipped (tested with FakeBroker). (6) Not before a slot's `since`; slots
+  without keys in `.env` are skipped. **The Mac must be awake ~06:00–06:30 PT on weekdays** for the trading
+  run (12:40 and 15:00 PT for the lab and monitor); asleep = that day is simply missed, as before. No
+  `pmset`/`caffeinate`: launchd runs a missed start once on wake and the script refuses if it's too late.
+  Limitation: the GitHub repo *variable* `ALPHA_BOT_KILL_SWITCH` isn't readable from the Mac (gh is logged in
+  to another account); use the `state/<slot>/KILL_SWITCH` file on `paper-reports` (stops both runners), or
+  `ALPHA_BOT_KILL_SWITCH` in `~/alpha-bot/.env` (stops the fallback), or `touch ~/alpha-bot-fallback/DISABLE`.
 - 2026-11-01: **Slot audit rule (pre-stated before any correlation was computed).** Owner's directive: "make
   sure each slot is earning its keep." Rule: each real paper account must answer a question that a virtual
   (simulated) forward test can't, or that no other slot answers. A slot whose strategy's daily returns
@@ -553,6 +574,10 @@
 
 ## 🔨 In Progress
 
+- **Local fallback runner** ✅ built and dry-run tested; **install pending** (main session, after review and
+  after the branch is on `main`: the agents run `main`'s code): `./scripts/install_fallback.sh`. Then check
+  `~/alpha-bot/logs/fallback.log` after the first weekday morning.
+
 - **Day-trade lab (slot4)** ✅ built (see Decisions 2026-11-01). Starts with the first scheduled run after the
   branch is merged and the repo secrets `ALPACA_PAPER4_API_KEY` / `ALPACA_PAPER4_SECRET_KEY` exist (see Needs
   Jeff). Review the fill-realism log after ~20 sessions: if paper fills differ from the auction prints by more
@@ -792,6 +817,18 @@
 ## ✅ Done
 
 - 2026-11-01: **Monthly research scout** (docs only): no RESEARCH.md entry was past its re-verify date; added the 2026-11 scouting entry (anomaly decay, vol targeting, LLM look-ahead, attention, PDT/Alpaca; no Alpaca fee change found) and two DRAFT preregs (see Backlog). No code, trials or holdout touched.
+- 2026-11-01: **Local fallback runner** (see Decisions). `src/alpha_bot/ops/fallback.py` (`run` / `status` /
+  `setup`), `ops/launchd/*.plist`, `scripts/install_fallback.sh` / `uninstall_fallback.sh`, 29 tests in
+  `tests/test_fallback.py` (detection per job, DST/early-close windows, lock, kill switch + HALT_SAFE, zero new
+  orders when GitHub ran first (both "state not yet pushed" and "stale state → unknown_order halt"), push retry,
+  conflict → GitHub's record wins, interrupted-run recovery, non-session and unknown-calendar no-ops, dry run).
+  **Dry run against the real `paper-reports` branch** (read-only at the broker): today (Sun 2026-11-01) → not a
+  session, nothing; last session (Fri 10-30, 09:13 ET) → every slot "not started (since 2026-11-02)", virtual
+  present; **as of Mon 2026-11-02 09:13 ET** (nothing from GitHub yet) → all 5 paper slots + lab exits
+  "missing", run in parallel with only their own keys in 46 s (warm caches seeded from `~/alpha-bot/data/cache/live`):
+  slot1 4 orders, slot2 77, slot3 50, slot5 9, slot6 100 (all bootstrap), lab 0 (no lots); virtual present
+  (through 10-30). Afternoon/evening detection for Monday: lab entries and all monitors "missing". Nothing
+  committed; the clone stayed clean.
 - 2026-11-01: Fixed a live-inputs credential bug. Stock slots fetched prices with slot1's key variables, and their GitHub jobs don't hold those (401). Local runs hid it because `.env` holds every key. Verified with a CI-like harness (only the slot's own keys, `.env` loading off): slot2 77 orders, slot3 50, slot6 100, all status ok.
 
 - 2026-11-01: **Slot audit + three stock learning slots** (see Decisions → Slot audit result). Config: slot2

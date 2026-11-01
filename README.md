@@ -216,6 +216,23 @@ checks for a safety pause, 1 for smaller issues). It also catches up on any trad
 It retries broker errors, cancels its own leftover orders, and never trades on stale prices. Self-healing never
 changes the strategy or its settings. Thresholds and tiers: ARCHITECTURE.md → Monitoring data flow.
 
+### Backup runner on the Mac (if GitHub doesn't run)
+
+If GitHub Actions doesn't run a job (the free minutes run out, an outage, a schedule that never
+fires), the Mac can run it instead. It checks the `paper-reports` branch a little after each
+scheduled time and runs only what is missing, with the same command and the same safety checks,
+then saves the result to the same branch. It can't place an order twice, even if GitHub runs late.
+The Mac must be awake around **06:12–06:30 Pacific** on weekdays (that's the run that trades; also
+12:40 and 15:00 for the day-trade lab and the monitor). If the Mac sleeps through, it simply does
+nothing that day. Details: ARCHITECTURE.md → Local fallback data flow.
+
+```bash
+./scripts/install_fallback.sh      # install (safe to re-run)
+./scripts/uninstall_fallback.sh    # remove
+```
+
+Pause it without uninstalling: `touch ~/alpha-bot-fallback/DISABLE`. Log: `~/alpha-bot/logs/fallback.log`.
+
 To run the monitor by hand against a local checkout of `paper-reports` (writes nothing):
 
 ```bash

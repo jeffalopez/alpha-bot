@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- alpha-bot local fallback, afternoon phase (src/alpha_bot/ops/fallback.py): day-lab CLS entries.
+     Installed by scripts/install_fallback.sh, which replaces __HOME__. Times are the Mac's local time
+     (Pacific): 12:40 PT = 15:40 ET in both PDT and PST (same DST dates); 12:44 is a retry. The script acts
+     only in [close - 20, close - 12) of today's Alpaca session, never on early-close days or holidays. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.alphabot.fallback.afternoon</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>__HOME__/alpha-bot/.venv/bin/python</string>
+    <string>-m</string>
+    <string>alpha_bot.ops.fallback</string>
+    <string>run</string>
+    <string>--phase</string>
+    <string>afternoon</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PYTHONPATH</key>
+    <string>__HOME__/alpha-bot-fallback/code/src</string>
+    <key>PATH</key>
+    <string>/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin:/usr/local/bin</string>
+  </dict>
+  <key>WorkingDirectory</key>
+  <string>__HOME__/alpha-bot-fallback</string>
+  <key>StandardOutPath</key>
+  <string>__HOME__/alpha-bot/logs/fallback.launchd.log</string>
+  <key>StandardErrorPath</key>
+  <string>__HOME__/alpha-bot/logs/fallback.launchd.log</string>
+  <key>RunAtLoad</key>
+  <false/>
+  <key>ProcessType</key>
+  <string>Background</string>
+  <key>StartCalendarInterval</key>
+  <array>
+    <dict><key>Weekday</key><integer>1</integer><key>Hour</key><integer>12</integer><key>Minute</key><integer>40</integer></dict>
+    <dict><key>Weekday</key><integer>2</integer><key>Hour</key><integer>12</integer><key>Minute</key><integer>40</integer></dict>
+    <dict><key>Weekday</key><integer>3</integer><key>Hour</key><integer>12</integer><key>Minute</key><integer>40</integer></dict>
+    <dict><key>Weekday</key><integer>4</integer><key>Hour</key><integer>12</integer><key>Minute</key><integer>40</integer></dict>
+    <dict><key>Weekday</key><integer>5</integer><key>Hour</key><integer>12</integer><key>Minute</key><integer>40</integer></dict>
+    <dict><key>Weekday</key><integer>1</integer><key>Hour</key><integer>12</integer><key>Minute</key><integer>44</integer></dict>
+    <dict><key>Weekday</key><integer>2</integer><key>Hour</key><integer>12</integer><key>Minute</key><integer>44</integer></dict>
+    <dict><key>Weekday</key><integer>3</integer><key>Hour</key><integer>12</integer><key>Minute</key><integer>44</integer></dict>
+    <dict><key>Weekday</key><integer>4</integer><key>Hour</key><integer>12</integer><key>Minute</key><integer>44</integer></dict>
+    <dict><key>Weekday</key><integer>5</integer><key>Hour</key><integer>12</integer><key>Minute</key><integer>44</integer></dict>
+  </array>
+</dict>
+</plist>

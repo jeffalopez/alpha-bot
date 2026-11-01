@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- alpha-bot local fallback, evening phase (src/alpha_bot/ops/fallback.py): the after-close monitor.
+     Installed by scripts/install_fallback.sh, which replaces __HOME__. Times are the Mac's local time
+     (Pacific): 15:00 PT = 18:00 ET all year (same DST dates); 16:30 PT is a retry. 18:00 ET, not 17:30:
+     GitHub's 21:30 UTC monitor cron is itself 17:30 EDT in summer. Never trades. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.alphabot.fallback.evening</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>__HOME__/alpha-bot/.venv/bin/python</string>
+    <string>-m</string>
+    <string>alpha_bot.ops.fallback</string>
+    <string>run</string>
+    <string>--phase</string>
+    <string>evening</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PYTHONPATH</key>
+    <string>__HOME__/alpha-bot-fallback/code/src</string>
+    <key>PATH</key>
+    <string>/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin:/usr/local/bin</string>
+  </dict>
+  <key>WorkingDirectory</key>
+  <string>__HOME__/alpha-bot-fallback</string>
+  <key>StandardOutPath</key>
+  <string>__HOME__/alpha-bot/logs/fallback.launchd.log</string>
+  <key>StandardErrorPath</key>
+  <string>__HOME__/alpha-bot/logs/fallback.launchd.log</string>
+  <key>RunAtLoad</key>
+  <false/>
+  <key>ProcessType</key>
+  <string>Background</string>
+  <key>StartCalendarInterval</key>
+  <array>
+    <dict><key>Weekday</key><integer>1</integer><key>Hour</key><integer>15</integer><key>Minute</key><integer>0</integer></dict>
+    <dict><key>Weekday</key><integer>2</integer><key>Hour</key><integer>15</integer><key>Minute</key><integer>0</integer></dict>
+    <dict><key>Weekday</key><integer>3</integer><key>Hour</key><integer>15</integer><key>Minute</key><integer>0</integer></dict>
+    <dict><key>Weekday</key><integer>4</integer><key>Hour</key><integer>15</integer><key>Minute</key><integer>0</integer></dict>
+    <dict><key>Weekday</key><integer>5</integer><key>Hour</key><integer>15</integer><key>Minute</key><integer>0</integer></dict>
+    <dict><key>Weekday</key><integer>1</integer><key>Hour</key><integer>16</integer><key>Minute</key><integer>30</integer></dict>
+    <dict><key>Weekday</key><integer>2</integer><key>Hour</key><integer>16</integer><key>Minute</key><integer>30</integer></dict>
+    <dict><key>Weekday</key><integer>3</integer><key>Hour</key><integer>16</integer><key>Minute</key><integer>30</integer></dict>
+    <dict><key>Weekday</key><integer>4</integer><key>Hour</key><integer>16</integer><key>Minute</key><integer>30</integer></dict>
+    <dict><key>Weekday</key><integer>5</integer><key>Hour</key><integer>16</integer><key>Minute</key><integer>30</integer></dict>
+  </array>
+</dict>
+</plist>

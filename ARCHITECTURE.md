@@ -177,6 +177,9 @@ Paths below are relative to `src/alpha_bot/` unless they start with `tests/`.
 | `.githooks/pre-push` | ✅ | Runs the doc gate before every push |
 | `scripts/check_docs.py` | ✅ | Doc gate: checks ISSUES/ARCHITECTURE updates and the CLAUDE.md size cap (RESEARCH.md counts as a doc) |
 | `scripts/setup.sh` | ✅ | Points `core.hooksPath` at `.githooks` (run once per clone) |
+| `src/alpha_bot/ops/fallback.py` | ✅ | **Local fallback runner** (Jeff's Mac, launchd): `python -m alpha_bot.ops.fallback run --phase morning\|afternoon\|evening [--dry-run [--as-of ISO]]`, `status --phase P`, `setup`. Runs a workflow job locally only when the paper-reports branch shows no trace of GitHub's run for today's session after the grace deadline. See "Local fallback data flow" |
+| `ops/launchd/com.alphabot.fallback.{morning,afternoon,evening}.plist` | ✅ | launchd agents (weekdays, Pacific 06:12+06:20 / 12:40+12:44 / 15:00+16:30 = ET 09:12 / 15:40 / 18:00 all year); `__HOME__` is filled in by the installer |
+| `scripts/install_fallback.sh`, `scripts/uninstall_fallback.sh` | ✅ | Idempotent install (`fallback setup`, plists into `~/Library/LaunchAgents`, `launchctl bootout` + `bootstrap gui/$UID`, read-only `status`) / removal (keeps `~/alpha-bot-fallback`) |
 | `scripts/intraday_trials.py` | ✅ | Runs the pre-registered intraday trials (I1–I3b), 4/6 bps stress and the QQQ robustness run; writes to the registry only with `--log` |
 | `scripts/round4_macro_trials.py` | ✅ | One-shot runner for C3 (`round4_growth_trend.md`): longhist SPY + CASH + UNRATE vintages, PRE_DEV / DEV / stress vs B1 `rerun` comparators, gate episodes and false signals, speed limit, SPA; logs with returns saved (`--log`) |
 | `scripts/round3_trials.py` | ✅ | One-shot runner for the round-3 pre-registrations: longhist panels (`extend=True`), causal weights on history ≤ window end, PRE_DEV / DEV / stress runs vs B1 re-runs, correlations, episodes, speed limit, verdicts; logs everything at the end with `--log` |
@@ -295,6 +298,11 @@ virtual list); fund prices only gate availability, signals use the underlyings.
 
 ## Change log (structural changes only, newest first)
 
+- 2026-11-01: **Local fallback runner.** New package `ops/` with `ops/fallback.py` (+ `tests/test_fallback.py`),
+  `ops/launchd/*.plist`, `scripts/install_fallback.sh` / `uninstall_fallback.sh`. Runs a missed GitHub job on
+  Jeff's Mac with the workflow's exact command and only that slot's keys; integrates through the `paper-reports`
+  branch only (commits prefixed `fallback:`, `reports/fallback/runs.log`). No engine change. See "Local fallback
+  data flow".
 - 2026-11-01: **Slot audit + SM-1 on a real paper account.** `scripts/slot_audit.py` (correlation rule + amendments pre-stated in ISSUES.md, slots 1/2/3/5/6): `b1_trend_blend`, `spy_carver` and `core_portfolio` move to the virtual list; slot2 → `stmom_top500_long` (`scripts/rerun_stmom_for_audit.py`), slot3 → `quality_core`, slot6 → `smallmid_composite` (forward/learning tests). New: `data/live_13d.py`, `execution/costlog.py`, `scripts/smallmid_collar_study.py`, `tests/test_smallmid_live.py`. Changed: `data/live.py` (`universe_band`, `_ranks`, `latest_quotes`), `data/live_inputs.py` (`opp_insider`, `live_smallmid_inputs`, periodic state save), `execution/live.py` (`universe_band`, `light_off_rebalance`, `cost_log`, submission-window recheck, CLI `--universe-band`), `execution/slots.py` (stock-slot options), `monitor/digest.py` (cost line), both workflows (split cache restore/save, step timeouts, `prewarm` job, monitor self-test timeout). No new dependencies.
 - 2026-11-01: fix: `SignalAdapter` now passes the slot's own `AlpacaLiveData` to live-input functions as `prices=` (via `_accepts`). Before, `live_inputs._default_prices` built a client from slot1's key variables, which other slots' GitHub jobs don't hold (prewarm 401 on slots 2/3/6). Regression test: `tests/test_live_inputs_prices.py`.
 - 2026-11-01: **slot6** (second Alpaca login, PA3ZM6X06) runs `core_portfolio` (R4-1) as a real paper account, 2% collar, lookback 1260. It's added to `config/paper_slots.yml` and to the `paper-trade.yml` / `monitor.yml` matrices (`ALPACA_PAPER6_*` secrets). The virtual `core_portfolio` entry stays, as a simulated-vs-real-fill comparison. Tests: `tests/test_slots.py`, `tests/test_execution_collar.py`.
@@ -416,6 +424,47 @@ threshold.
 
 HALT_SAFE resolves after **2** consecutive clean evaluated checks, DEGRADE and LOG after **1**.
 Holidays and checks that couldn't run (no broker) neither fail nor count as clean.
+
+## Local fallback data flow (ops/fallback.py, launchd on Jeff's Mac)
+
+Purpose: the paper bot keeps trading if GitHub Actions doesn't run (free-minute cap, outage, a cron that
+never fires). It integrates with GitHub (and the minute-budget guard) only through the `paper-reports`
+branch: evidence of a run is read from it, results are committed to it.
+
+```
+launchd (weekdays, PT) ─► fallback run --phase P ─► flock ~/alpha-bot-fallback/fallback.lock (busy → exit)
+  ├─ DISABLE file? → exit       ├─ Alpaca calendar (slot1 data keys, read-only); unknown → exit; non-session → exit
+  ├─ code/ := origin/main (git fetch + detached checkout)   ├─ paper-reports/: fetch; leftovers of an interrupted
+  │                                                          │  run are committed, unpushed commits replayed + pushed
+  ├─ plan(): per job, evidence on the branch for TODAY's session → present | run | skip (keys / since / window)
+  ├─ run missing jobs with the workflow's exact argv; cwd run/<slot>/ (own data/cache, like Actions' per-slot
+  │  cache); child env = PATH, HOME=envhome/, PYTHONPATH=code/src, TRADING_MODE=paper, ALPHA_BOT_KILL_SWITCH
+  │  (trading jobs) + that job's two key variables only. Trading jobs run in parallel (separate state dirs).
+  └─ one commit per job ("fallback: <job> <utc>", only that job's paths + reports/fallback/runs.log), then a
+     plain push; rejected → fetch, cherry-pick each local commit onto origin, retry ×5. A commit that conflicts
+     (GitHub's late run touched the same files) is saved to rejected/ as a patch and dropped: GitHub's record wins.
+```
+
+| phase | jobs | evidence that GitHub ran (today's session, ET) | act window (ET) |
+|---|---|---|---|
+| morning | `paper:<slot>` (live.py, slots 1/2/3/5/6) | `state/<slot>/*.json` `last_completed == today`, or a `runs.log` line dated today with ` execute ` | [open − 18, open − 6) = [09:12, 09:24) |
+| morning | `daylab_am:slot4` (daylab run, exits) | `reports/slot4/runs.log` execute line before 12:00 | [09:12, 12:00) |
+| morning | `virtual` | every `state/virtual/<name>.json` `through ≥` previous session | [09:12, 16:00) |
+| afternoon | `daylab_pm:slot4` (entries) | `state/slot4/daylab.json` `sessions[today].decision/blocked`, or an execute line ≥ 12:00 not `entry=before_window` | [close − 20, close − 12) = [15:40, 15:48); none on early-close days |
+| evening | `monitor:<slot>`, `monitor_lab:slot4`, `combined` | `health/<slot>.json` / `health.json` `day == today` | [18:00, 23:30) |
+
+Any execute trace counts as "ran" (even a noop/halt/error): the fallback replaces a run that never happened,
+not a retry of one that failed. Slots before their `since` and slots without keys in `~/alpha-bot/.env` are
+skipped (as the workflows skip missing secrets). Duplicate orders are impossible by construction: client ids are
+deterministic per (fill day, slot, strategy, symbol, side, leg) with no runner component, the engine skips ids
+already at the broker, Alpaca rejects duplicate ids, and an engine on a stale state halts on `unknown_order`
+(tests/test_fallback.py drills both with FakeBroker). Kill switch / HALT_SAFE / DEGRADE / RESYNC are not
+re-implemented: the engines read them from the checkout (state files) and the env. The GitHub repo *variable*
+`ALPHA_BOT_KILL_SWITCH` is not readable from the Mac; the state-file switch stops both runners. `--dry-run`
+copies the checkout to a temp dir, passes `--dry-run` (and `--now` with `--as-of`) to every engine, skips the
+pytest self-test and the lab monitor (no dry-run mode), and commits nothing. Local dirs: `~/alpha-bot-fallback/`
+(`code/`, `paper-reports/`, `run/<slot>/data/cache/…` seeded once from `~/alpha-bot/data/cache/live` for
+stock slots, `envhome/`, `rejected/`); log `~/alpha-bot/logs/fallback.log` + `logs/fallback-runs/` (gitignored).
 
 ## Change log (structural changes only, newest first)
 

@@ -1,0 +1,828 @@
+"""Local fallback runner: keeps the paper bot trading from Jeff's Mac when GitHub Actions doesn't run.
+
+    python -m alpha_bot.ops.fallback setup                       # clone code + paper-reports, seed caches
+    python -m alpha_bot.ops.fallback status --phase morning      # detection only: what is present / missing
+    python -m alpha_bot.ops.fallback run --phase morning|afternoon|evening [--dry-run [--as-of ISO]]
+
+launchd (ops/launchd/, scripts/install_fallback.sh) starts ``run`` a few minutes after each GitHub
+schedule's grace deadline. The script itself decides from the ET clock and the Alpaca calendar whether
+to act, so an early, late or repeated start is harmless.
+
+**What it does.** For every job of the phase it looks at the ``paper-reports`` branch for evidence
+that GitHub already ran that job for today's session (``*_ran`` functions below). Only a job with no
+evidence, inside its window, is run locally, with exactly the workflow's command and only that slot's
+two key variables (env indirection, as in Actions). The result is committed to ``paper-reports`` as
+``fallback: <job> <utc>`` and pushed (plain push, never ``--force``; on rejection: fetch, rebase,
+retry ×5). A rebase conflict means another run (GitHub, late) touched the same files: the local commit
+is saved as a patch under ``<home>/rejected/`` and dropped, so GitHub's record wins. Orders can't be
+doubled in that race: client order ids are deterministic per (fill day, slot, strategy, symbol, side,
+leg) (``safeguards.client_order_id``; the day-trade lab: per session/sleeve), the engine skips ids
+already at the broker, Alpaca rejects a duplicate id, and an engine that finds orders its own state
+doesn't know halts on ``unknown_order`` (tests/test_fallback.py drills both).
+
+Phases and windows (America/New_York, relative to the Alpaca calendar's open/close of today's session):
+
+| phase | job | GitHub schedule (ET) | deadline (act from) | act until |
+|---|---|---|---|---|
+| morning | paper slots (live.py) | 08:50 EDT; 07:50+08:50 EST | open − 18 (09:12) | open − 6 (09:24; OPG cut 09:28) |
+| morning | day-lab exits (daylab run) | 08:50 / 09:15 | 09:12 | 12:00 (after the open: late market sells) |
+| morning | virtual forward tests | after the paper jobs | 09:12 | 16:00 |
+| afternoon | day-lab entries | 15:20 / 15:36 | close − 20 (15:40) | close − 12 (15:48; CLS cutoff 15:50) |
+| evening | monitor (per slot, lab, combined) | 17:30 EDT / 16:30 EST | 18:00 | 23:30 |
+
+The evening deadline is 18:00 ET, not 17:30: GitHub's 21:30 UTC cron *is* 17:30 EDT in summer, so a
+17:30 deadline would race every summer run. Early-close days: no afternoon entries (the lab's
+``trade_early_close`` default); morning and evening run as usual. Non-sessions (weekends, holidays):
+nothing runs. Unknown calendar (Alpaca unreachable): nothing runs (fail closed).
+
+Safety: paper only (``TRADING_MODE=paper`` is forced, as in the workflows). The kill switch and the
+monitor's flags are respected exactly as the engines do, because the engines read them: the
+``state/<slot>/KILL_SWITCH`` / ``HALT_SAFE`` / ``DEGRADE`` files come with the paper-reports checkout and
+``ALPHA_BOT_KILL_SWITCH`` is passed through from the local environment or ``~/alpha-bot/.env`` (the
+GitHub repo *variable* of that name can't be read from the Mac: use the state files, which stop both).
+A ``<home>/DISABLE`` file turns the fallback off. A lock file (``flock``) stops two instances. Child
+processes get ``HOME=<home>/envhome`` so the engines' own ``~/alpha-bot/.env`` loading finds nothing and
+each process holds only the keys it was given. ``--dry-run`` works on a throwaway copy of the
+checkout, passes ``--dry-run`` to every engine (read-only at the broker), commits and pushes nothing.
+
+Local layout (``--home``, default ``~/alpha-bot-fallback``): ``code/`` (clone of ``main``, updated each
+run: the same code Actions runs), ``paper-reports/`` (clone of that branch), ``run/<slot>/`` (per-job
+working dir holding ``data/cache/...``, like Actions' per-slot cache), ``envhome/``, ``rejected/``,
+``fallback.lock``. Log: ``~/alpha-bot/logs/fallback.log``. No notifications.
+"""
+from __future__ import annotations
+
+import argparse
+import contextlib
+import fcntl
+import json
+import logging
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time as _time
+from collections.abc import Callable, Iterator
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass, field
+from datetime import UTC, date, datetime, time, timedelta
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+NY = ZoneInfo("America/New_York")
+log = logging.getLogger("alpha_bot.fallback")
+
+PHASES = ("morning", "afternoon", "evening")
+PUSH_ATTEMPTS = 5
+MAX_WAIT_S = 15 * 60          # started early: wait for the deadline at most this long, else do nothing
+
+
+# ====================================================================== paths
+@dataclass(frozen=True)
+class Paths:
+    home: Path
+    python: Path
+    log_file: Path
+    env_file: Path
+    code_dir: Path | None = None        # override: run this checkout's code instead of the main clone
+
+    @classmethod
+    def default(cls, home: str | None = None, **kw) -> Paths:
+        h = Path(os.path.expanduser(home or os.environ.get("ALPHA_BOT_FALLBACK_HOME") or "~/alpha-bot-fallback"))
+        repo = Path(os.path.expanduser("~/alpha-bot"))
+        return cls(home=h, python=Path(kw.get("python") or repo / ".venv/bin/python"),
+                   log_file=Path(kw.get("log_file") or repo / "logs/fallback.log"),
+                   env_file=Path(kw.get("env_file") or repo / ".env"),
+                   code_dir=Path(kw["code_dir"]) if kw.get("code_dir") else None)
+
+    @property
+    def code(self) -> Path:
+        return self.code_dir or self.home / "code"
+
+    @property
+    def reports(self) -> Path:
+        return self.home / "paper-reports"
+
+    @property
+    def lock(self) -> Path:
+        return self.home / "fallback.lock"
+
+    @property
+    def envhome(self) -> Path:
+        return self.home / "envhome"
+
+    @property
+    def rejected(self) -> Path:
+        return self.home / "rejected"
+
+    def run_dir(self, name: str) -> Path:
+        return self.home / "run" / name
+
+
+# ====================================================================== lock
+class LockBusy(RuntimeError):
+    pass
+
+
+@contextlib.contextmanager
+def instance_lock(path: Path) -> Iterator[None]:
+    """Exclusive non-blocking ``flock``; released by the OS even if the process dies."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fh = open(path, "a+")  # noqa: SIM115 - held for the duration of the context
+    try:
+        try:
+            fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as e:
+            raise LockBusy(f"another fallback instance holds {path}") from e
+        fh.seek(0)
+        fh.truncate()
+        fh.write(f"{os.getpid()} {datetime.now(NY).isoformat(timespec='seconds')}\n")
+        fh.flush()
+        yield
+    finally:
+        with contextlib.suppress(OSError):
+            fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+        fh.close()
+
+
+# ====================================================================== sessions and windows
+@dataclass(frozen=True)
+class Session:
+    date: date
+    open: datetime
+    close: datetime
+
+    @property
+    def early_close(self) -> bool:
+        return self.close.astimezone(NY).time() < time(16, 0)
+
+
+def windows(phase: str, s: Session) -> dict[str, tuple[datetime, datetime]]:
+    """Job kind → [act from, act until) in ET for `phase` on session `s`."""
+    o, c = s.open.astimezone(NY), s.close.astimezone(NY)
+    day = s.date
+    if phase == "morning":
+        dl = o - timedelta(minutes=18)
+        return {"paper": (dl, o - timedelta(minutes=6)),
+                "daylab_am": (dl, datetime.combine(day, time(12, 0), NY)),
+                "virtual": (dl, datetime.combine(day, time(16, 0), NY))}
+    if phase == "afternoon":
+        return {"daylab_pm": (c - timedelta(minutes=20), c - timedelta(minutes=12))}
+    if phase == "evening":
+        return {"monitor": (datetime.combine(day, time(18, 0), NY), datetime.combine(day, time(23, 30), NY))}
+    raise ValueError(f"phase must be one of {PHASES}, got {phase!r}")
+
+
+# ====================================================================== evidence (pure, read the checkout)
+def _runs_lines(path: Path, day: date) -> list[str]:
+    if not path.exists():
+        return []
+    return [x for x in path.read_text(errors="replace").splitlines()
+            if x.startswith(str(day)) and " execute " in x]
+
+
+def _json(path: Path) -> dict | None:
+    try:
+        v = json.loads(path.read_text())
+        return v if isinstance(v, dict) else None
+    except (OSError, ValueError):
+        return None
+
+
+def paper_ran(root: Path, slot, day: date) -> str | None:
+    """Evidence that an execute run of paper slot `slot` happened for session `day` (any outcome)."""
+    d = root / "state" / slot.name
+    # any engine state file (the strategy can be overridden for slot1), never a dry-run copy
+    for p in sorted(d.glob("*.json")) if d.is_dir() else []:
+        if p.name.endswith(".dry-run.json") or p.name == "monitor.json":
+            continue
+        st = _json(p)
+        if st and st.get("last_completed") == str(day):
+            return f"state {p.name} last_completed={day}"
+    lines = _runs_lines(root / "reports" / slot.name / "runs.log", day)
+    return f"runs.log: {lines[-1][:120]}" if lines else None
+
+
+def daylab_morning_ran(root: Path, slot, day: date) -> str | None:
+    lines = [x for x in _runs_lines(root / "reports" / slot.name / "runs.log", day) if x[11:13] < "12"]
+    return f"runs.log: {lines[-1][:120]}" if lines else None
+
+
+def daylab_afternoon_ran(root: Path, slot, day: date) -> str | None:
+    st = _json(root / "state" / slot.name / "daylab.json") or {}
+    sess = (st.get("sessions") or {}).get(str(day)) or {}
+    if sess.get("decision") or sess.get("blocked"):
+        return "state: afternoon " + ("decision" if sess.get("decision") else "blocked") + " recorded"
+    lines = [x for x in _runs_lines(root / "reports" / slot.name / "runs.log", day)
+             if x[11:13] >= "12" and "entry=before_window" not in x and "entry=-" not in x]
+    return f"runs.log: {lines[-1][:120]}" if lines else None
+
+
+def virtual_ran(root: Path, names: list[str], last_session: date) -> str | None:
+    behind = []
+    for n in names:
+        st = _json(root / "state" / "virtual" / f"{n}.json") or {}
+        if (st.get("through") or "") < str(last_session):
+            behind.append(n)
+    return None if behind else f"all {len(names)} ledgers through {last_session}"
+
+
+def monitor_ran(root: Path, slot_name: str | None, day: date) -> str | None:
+    h = _json(root / ("health.json" if slot_name is None else f"health/{slot_name}.json"))
+    return f"health day={day}" if h and h.get("day") == str(day) else None
+
+
+# ====================================================================== jobs
+@dataclass
+class Job:
+    name: str                      # "paper:slot2", "daylab_am:slot4", "virtual", "monitor:slot1", ...
+    kind: str                      # paper | daylab_am | daylab_pm | virtual | monitor | monitor_lab | combined
+    slot: str | None
+    window: tuple[datetime, datetime]
+    keys: tuple[str, str] | None   # (key_env, secret_env) passed to the child, nothing else
+    commit_paths: tuple[str, ...]
+    label: str                     # commit message body, after "fallback: "
+    action: str = "pending"        # run | present | skip
+    reason: str = ""
+    rc: int | None = None
+    pushed: str | None = None
+
+
+def plan(phase: str, now: datetime, session: Session | None, prev_session: date | None, cfg, root: Path,
+         env: dict[str, str]) -> list[Job]:
+    """Every job of `phase` with its action (run / present / skip) and why. Pure: no network."""
+    if session is None:
+        return []
+    win = windows(phase, session)
+    day = session.date
+    jobs: list[Job] = []
+
+    def has_keys(slot) -> bool:
+        return bool((env.get(slot.key_env) or "").strip() and (env.get(slot.secret_env) or "").strip())
+
+    def add(job: Job, evidence: str | None, *, since=None, keys_ok=True, extra_skip: str | None = None):
+        lo, hi = job.window
+        if not keys_ok:
+            job.action, job.reason = "skip", f"keys not set ({job.keys[0]} / {job.keys[1]})"
+        elif since is not None and day < since:
+            job.action, job.reason = "skip", f"not started (since {since})"
+        elif extra_skip:
+            job.action, job.reason = "skip", extra_skip
+        elif evidence:
+            job.action, job.reason = "present", evidence
+        elif now < lo:
+            job.action, job.reason = "skip", f"before the deadline {lo:%H:%M} ET"
+        elif now >= hi:
+            job.action, job.reason = "skip", f"missing, but past {hi:%H:%M} ET (too late to act)"
+        else:
+            job.action, job.reason = "run", "missing on paper-reports after the deadline"
+        jobs.append(job)
+
+    lab = next(iter(cfg.lab_slots().values()), None)
+    if phase == "morning":
+        for s in cfg.trading_slots().values():
+            add(Job(f"paper:{s.name}", "paper", s.name, win["paper"], (s.key_env, s.secret_env),
+                    (f"state/{s.name}", f"reports/{s.name}", f"alerts/{s.name}"), f"paper {s.name}"),
+                paper_ran(root, s, day), since=s.since, keys_ok=has_keys(s))
+        if lab is not None:
+            add(Job(f"daylab_am:{lab.name}", "daylab_am", lab.name, win["daylab_am"], (lab.key_env, lab.secret_env),
+                    (f"state/{lab.name}", f"reports/{lab.name}"), f"daylab {lab.name} (morning)"),
+                daylab_morning_ran(root, lab, day), since=lab.since, keys_ok=has_keys(lab))
+        v = cfg.virtual
+        if v is not None and v.strategies:
+            vk = (v.data_key_env, v.data_secret_env)
+            add(Job("virtual", "virtual", None, win["virtual"], vk, ("state/virtual", "reports/virtual"),
+                    "virtual forward tests"),
+                virtual_ran(root, sorted(v.strategies), prev_session) if prev_session else None,
+                keys_ok=bool(env.get(vk[0]) and env.get(vk[1])))
+    elif phase == "afternoon":
+        if lab is not None:
+            early = None
+            if session.early_close and not bool((lab.params or {}).get("trade_early_close", False)):
+                early = "early-close day: the lab takes no entries"
+            add(Job(f"daylab_pm:{lab.name}", "daylab_pm", lab.name, win["daylab_pm"], (lab.key_env, lab.secret_env),
+                    (f"state/{lab.name}", f"reports/{lab.name}"), f"daylab {lab.name} (afternoon)"),
+                daylab_afternoon_ran(root, lab, day), since=lab.since, keys_ok=has_keys(lab), extra_skip=early)
+    else:
+        for s in cfg.trading_slots().values():
+            add(Job(f"monitor:{s.name}", "monitor", s.name, win["monitor"], (s.key_env, s.secret_env),
+                    (f"state/{s.name}", f"reports/{s.name}", f"reports/monitor/{s.name}", f"reports/weekly/{s.name}",
+                     f"alerts/{s.name}", f"health/{s.name}.json"), f"monitor {s.name}"),
+                monitor_ran(root, s.name, day), keys_ok=has_keys(s))
+        if lab is not None:   # no keys → the lab monitor itself writes "not_configured" (as in monitor.yml)
+            add(Job(f"monitor_lab:{lab.name}", "monitor_lab", lab.name, win["monitor"], (lab.key_env, lab.secret_env),
+                    (f"state/{lab.name}", f"reports/{lab.name}", f"reports/weekly/{lab.name}",
+                     f"health/{lab.name}.json"),
+                    f"monitor {lab.name} daylab"), monitor_ran(root, lab.name, day))
+        add(Job("combined", "combined", None, win["monitor"], None, ("health.json", "reports/weekly"),
+                "monitor combined"), monitor_ran(root, None, day))
+    return jobs
+
+
+# ====================================================================== commands (mirror the workflows)
+def job_env(paths: Paths, env: dict[str, str], keys: tuple[str, str] | None, *, kill_switch: bool) -> dict[str, str]:
+    """The child's whole environment: no inherited secrets, this job's two key variables only."""
+    out = {"PATH": os.environ.get("PATH") or "/usr/bin:/bin:/usr/sbin:/sbin",
+           "HOME": str(paths.envhome), "LANG": "en_US.UTF-8", "PYTHONUNBUFFERED": "1",
+           "PYTHONPATH": str(paths.code / "src"), "TRADING_MODE": "paper",
+           "TMPDIR": os.environ.get("TMPDIR") or tempfile.gettempdir()}
+    if kill_switch:
+        out["ALPHA_BOT_KILL_SWITCH"] = (env.get("ALPHA_BOT_KILL_SWITCH") or "").strip()
+    for k in ("PAPER_STRATEGY", "PAPER_PARAMS", "PAPER_SYMBOLS"):   # slot1-only overrides (repo vars in CI)
+        if env.get(k):
+            out[k] = env[k]
+    if keys:
+        for k in keys:
+            out[k] = env.get(k, "")
+    return out
+
+
+def commands(job: Job, paths: Paths, out: Path, *, dry_run: bool, now_arg: str | None) -> list[list[str]]:
+    """The argv of each step: exactly the workflow's, with ``--dry-run`` (+ ``--now``) in a dry run."""
+    py = str(paths.python)
+    mode = "--dry-run" if dry_run else "--execute"
+    now = ["--now", now_arg] if (dry_run and now_arg) else []
+    if job.kind == "paper":
+        return [[py, "-m", "alpha_bot.execution.live", "--slot", job.slot, "--root", str(out), mode,
+                 "--cache-dir", "data/cache/live", *now]]
+    if job.kind in ("daylab_am", "daylab_pm"):
+        return [[py, "-m", "alpha_bot.execution.daylab", "run", "--slot", job.slot, "--root", str(out), mode,
+                 "--phase", "auto", "--cache-dir", "data/cache/daylab", *now]]
+    if job.kind == "virtual":
+        return [[py, "-m", "alpha_bot.execution.virtual", "--all", "--root", str(out), "--cache-dir", "data/cache/live",
+                 *(["--dry-run"] if dry_run else [])]]
+    if job.kind == "monitor_lab":
+        return [[py, "-m", "alpha_bot.execution.daylab", "monitor", "--slot", job.slot, "--root", str(out),
+                 "--weekly", "auto"]]
+    if job.kind == "combined":
+        return [[py, "-m", "alpha_bot.monitor.combined", "--root", str(out), "--weekly", "auto",
+                 *(["--dry-run"] if dry_run else [])]]
+    raise ValueError(f"no single command for {job.kind}")   # monitor: see Fallback._monitor
+
+
+# ====================================================================== git
+class GitError(RuntimeError):
+    pass
+
+
+class Repo:
+    """The local paper-reports clone. Plain pushes only; never --force."""
+
+    TRACKED = ("state", "reports", "alerts", "health", "health.json")
+
+    def __init__(self, path: Path, git: str | None = None, sleep: Callable[[float], None] = _time.sleep,
+                 rejected_dir: Path | None = None, branch: str = "paper-reports") -> None:
+        self.path = Path(path)
+        self.git_bin = git or shutil.which("git") or "/usr/bin/git"
+        self.sleep = sleep
+        self.rejected_dir = rejected_dir
+        self.branch = branch
+        self.dropped: list[str] = []          # subjects of local commits dropped after a conflict
+
+    def git(self, *args: str, check: bool = True) -> subprocess.CompletedProcess:
+        p = subprocess.run([self.git_bin, "-C", str(self.path), *args], capture_output=True, text=True,
+                           timeout=300)
+        if check and p.returncode != 0:
+            raise GitError(f"git {' '.join(args)}: {p.stderr.strip() or p.stdout.strip()}")
+        return p
+
+    def fetch(self) -> None:
+        self.git("fetch", "-q", "origin", f"+refs/heads/{self.branch}:refs/remotes/origin/{self.branch}")
+
+    def local_commits(self) -> list[str]:
+        return [c for c in self.git("rev-list", "--reverse", f"origin/{self.branch}..HEAD").stdout.split() if c]
+
+    def replay(self) -> list[str]:
+        """Put the local commits back on top of origin one by one. A commit that conflicts (another run,
+        normally GitHub's own late run, touched the same files) is saved as a patch and dropped: the
+        remote record wins. Returns the dropped commits' subjects."""
+        commits = self.local_commits()
+        self.git("reset", "-q", "--hard", f"origin/{self.branch}")
+        dropped = []
+        for c in commits:
+            if self.git("cherry-pick", "--allow-empty", c, check=False).returncode == 0:
+                continue
+            self.git("cherry-pick", "--abort", check=False)
+            subj = self.git("log", "-1", "--format=%s", c).stdout.strip()
+            if self.rejected_dir is not None:
+                d = self.rejected_dir / datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+                d.mkdir(parents=True, exist_ok=True)
+                self.git("format-patch", "-q", "-1", "-o", str(d), c)
+                log.warning("conflict: dropped local commit %r (patch saved in %s)", subj, d)
+            dropped.append(subj)
+        self.dropped += dropped
+        return dropped
+
+    def sync(self) -> str:
+        """Fetch and bring the clone up to date. Results an interrupted run left uncommitted are committed
+        first (never thrown away); local unpushed commits are replayed on top of origin and pushed."""
+        self.fetch()
+        if self.git("status", "--porcelain", "--", *self.TRACKED).stdout.strip():
+            self.commit(self.TRACKED, f"fallback: recovered uncommitted results {datetime.now(UTC):%Y-%m-%dT%H:%MZ}")
+        if not self.local_commits():
+            self.git("reset", "-q", "--hard", f"origin/{self.branch}")
+            return "up to date"
+        dropped = self.replay()
+        res = self.push() if self.local_commits() else "nothing left to push"
+        return f"unpushed local commits: {res}" + (f"; dropped {dropped}" if dropped else "")
+
+    def commit(self, paths: tuple[str, ...], message: str) -> bool:
+        keep = [p for p in paths if (self.path / p).exists() or self.git("ls-files", "--", p).stdout.strip()]
+        if not keep:
+            return False
+        self.git("add", "-A", "--", *keep)
+        if self.git("diff", "--cached", "--quiet", check=False).returncode == 0:
+            return False
+        self.git("-c", "user.name=alpha-bot", "-c", "user.email=alpha-bot-fallback@users.noreply.github.com",
+                 "commit", "-qm", message)
+        return True
+
+    def push(self) -> str:
+        """Push HEAD (plain push). Rejected → fetch, replay the local commits on origin, retry (×5)."""
+        for attempt in range(1, PUSH_ATTEMPTS + 1):
+            if not self.local_commits():
+                return "nothing to push"
+            if self.git("push", "-q", "origin", f"HEAD:{self.branch}", check=False).returncode == 0:
+                return "pushed" if attempt == 1 else f"pushed (attempt {attempt})"
+            log.info("push rejected; replaying on the latest %s (attempt %d)", self.branch, attempt)
+            self.sleep(attempt * 5)
+            try:
+                self.fetch()
+            except GitError as e:
+                log.warning("fetch failed: %s", e)
+                continue
+            self.replay()
+        return "not pushed (retries exhausted; the next run pushes it)"
+
+
+# ====================================================================== the runner
+Runner = Callable[[list[str], dict[str, str], Path, float, Path | None], int]
+
+
+def subprocess_runner(argv: list[str], env: dict[str, str], cwd: Path, timeout: float, out: Path | None) -> int:
+    cwd.mkdir(parents=True, exist_ok=True)
+    fh = open(out, "w") if out else subprocess.DEVNULL  # noqa: SIM115
+    try:
+        return subprocess.run(argv, env=env, cwd=cwd, stdout=fh, stderr=subprocess.STDOUT,
+                              timeout=timeout).returncode
+    except subprocess.TimeoutExpired:
+        return 124
+    finally:
+        if out:
+            fh.close()
+
+
+TIMEOUTS = {"paper": 22 * 60, "daylab_am": 25 * 60, "daylab_pm": 25 * 60, "virtual": 15 * 60,
+            "monitor": 30 * 60, "monitor_lab": 10 * 60, "combined": 10 * 60}
+
+
+def load_env(paths: Paths) -> dict[str, str]:
+    """``~/alpha-bot/.env`` values under the process environment (process wins, as python-dotenv does).
+    Read into a dict only: nothing is exported to this process's own environment."""
+    from dotenv import dotenv_values
+
+    vals = {k: v for k, v in dotenv_values(paths.env_file).items() if v is not None} \
+        if paths.env_file.exists() else {}
+    return {**vals, **os.environ}
+
+
+def alpaca_sessions(cfg, env: dict[str, str]) -> Callable[[date, date], list[Session]]:
+    """Calendar from Alpaca with the virtual runner's read-only data keys (slot1's)."""
+    from alpha_bot.config import load_settings
+    from alpha_bot.execution.alpaca_broker import AlpacaBroker
+
+    v = cfg.virtual
+    kenv, senv = (v.data_key_env, v.data_secret_env) if v else ("ALPACA_API_KEY", "ALPACA_SECRET_KEY")
+    sub = {"TRADING_MODE": "paper", kenv: env.get(kenv, ""), senv: env.get(senv, "")}
+
+    def get(start: date, end: date) -> list[Session]:
+        b = AlpacaBroker(load_settings(sub, key_env=kenv, secret_env=senv))
+        return [Session(s.date, s.open, s.close) for s in b.get_calendar(start, end)]
+    return get
+
+
+@dataclass
+class Fallback:
+    paths: Paths
+    phase: str
+    dry_run: bool = False
+    now: datetime | None = None                 # as-of (dry-run) or test clock
+    env: dict[str, str] | None = None
+    cfg: object = None
+    calendar: Callable[[date, date], list[Session]] | None = None
+    runner: Runner = subprocess_runner
+    repo: Repo | None = None
+    sleep: Callable[[float], None] = _time.sleep
+    update_code: bool = True
+    parallel: int = 4
+    plan_only: bool = False                     # `status`: detection only, nothing runs (implies dry_run)
+    jobs: list[Job] = field(default_factory=list)
+
+    def __post_init__(self) -> None:
+        if self.plan_only:
+            self.dry_run = True
+
+    def clock(self) -> datetime:
+        return (self.now or datetime.now(NY)).astimezone(NY)
+
+    # -------------------------------------------------------------- top level
+    def run(self) -> dict:
+        p = self.paths
+        if (p.home / "DISABLE").exists():
+            log.info("%s: %s exists; fallback disabled", self.phase, p.home / "DISABLE")
+            return {"status": "disabled"}
+        try:
+            with instance_lock(p.lock):
+                return self._run()
+        except LockBusy as e:
+            log.info("%s: %s; exiting", self.phase, e)
+            return {"status": "busy"}
+
+    def _run(self) -> dict:
+        p = self.paths
+        tag = f"{self.phase}{' [dry-run]' if self.dry_run else ''}"
+        env = self.env if self.env is not None else load_env(p)
+        now = self.clock()
+        if self.cfg is None:
+            from alpha_bot.execution.slots import load_slots
+            self.cfg = load_slots(p.code / "config" / "paper_slots.yml")
+        cal = self.calendar or alpaca_sessions(self.cfg, env)
+        try:
+            rows = cal(now.date() - timedelta(days=10), now.date())
+        except Exception as e:  # noqa: BLE001 - unknown calendar: never act
+            log.error("%s: calendar unavailable (%s): doing nothing", tag, e)
+            return {"status": "no_calendar", "error": str(e)}
+        session = next((s for s in rows if s.date == now.date()), None)
+        prev = max((s.date for s in rows if s.date < now.date()), default=None)
+        if session is None:
+            log.info("%s: %s is not a trading session: nothing to do", tag, now.date())
+            return {"status": "not_session", "day": str(now.date())}
+        lo = min(w[0] for w in windows(self.phase, session).values())
+        if now < lo and not self.dry_run:
+            wait = (lo - now).total_seconds()
+            if wait > MAX_WAIT_S:
+                log.info("%s: %s ET is before the deadline %s ET: nothing to do", tag, f"{now:%H:%M}", f"{lo:%H:%M}")
+                return {"status": "too_early"}
+            log.info("%s: waiting %.0fs for the deadline %s ET", tag, wait, f"{lo:%H:%M}")
+            self.sleep(wait + 1)
+            now = self.now + timedelta(seconds=wait + 1) if self.now else datetime.now(NY)
+
+        repo = self.repo or Repo(p.reports, rejected_dir=p.rejected)
+        if not self.dry_run and self.update_code and p.code_dir is None:
+            self._update_code()
+        log.info("%s: paper-reports %s", tag, repo.sync() if not self.dry_run else self._sync_readonly(repo))
+        self.jobs = plan(self.phase, now, session, prev, self.cfg, repo.path, env)
+        for j in self.jobs:
+            log.info("%s: %-18s %-7s %s", tag, j.name, j.action, j.reason)
+        todo = [j for j in self.jobs if j.action == "run"]
+        if not todo or self.plan_only:
+            return {"status": "ok", "ran": [], "jobs": [j.__dict__ for j in self.jobs]}
+        self._flags_note(repo.path, todo)
+
+        with self._workspace(repo) as out:
+            now_arg = now.isoformat(timespec="seconds") if self.now else None
+            self._execute(todo, out, env, now_arg)
+            if not self.dry_run:
+                self._commit_push(repo, todo, session.date)
+        for j in todo:
+            log.info("%s: %s rc=%s %s", tag, j.name, j.rc, j.pushed or ("dry-run: nothing committed"
+                                                                       if self.dry_run else ""))
+        return {"status": "ok", "ran": [j.name for j in todo], "jobs": [j.__dict__ for j in self.jobs]}
+
+    # -------------------------------------------------------------- pieces
+    def _update_code(self) -> None:
+        code = Repo(self.paths.code, branch="main")
+        try:
+            code.fetch()
+            code.git("checkout", "-q", "--detach", "origin/main")
+            log.info("code at origin/main %s", code.git("rev-parse", "--short", "HEAD").stdout.strip())
+        except GitError as e:
+            log.warning("could not update the code clone (%s); using what is checked out", e)
+
+    def _sync_readonly(self, repo: Repo) -> str:
+        try:
+            repo.fetch()
+            clean = not repo.git("status", "--porcelain", "--", *repo.TRACKED).stdout.strip()
+            if clean and not repo.local_commits():    # fast-forward only; never touch a real run's leftovers
+                repo.git("reset", "-q", "--hard", f"origin/{repo.branch}")
+                return "fetched and fast-forwarded (dry-run)"
+            return "fetched (dry-run; local changes left alone)"
+        except GitError as e:
+            return f"fetch failed ({e}); using the local copy"
+
+    def _flags_note(self, root: Path, todo: list[Job]) -> None:
+        for j in todo:
+            if j.slot:
+                fl = [f for f in ("KILL_SWITCH", "HALT_SAFE", "DEGRADE", "RESYNC")
+                      if (root / "state" / j.slot / f).exists()]
+                if fl:
+                    log.info("%s: flags on paper-reports %s (the engine applies them)", j.name, fl)
+
+    @contextlib.contextmanager
+    def _workspace(self, repo: Repo) -> Iterator[Path]:
+        if not self.dry_run:
+            yield repo.path
+            return
+        with tempfile.TemporaryDirectory(prefix="fallback-dry-") as d:
+            out = Path(d) / "paper-reports"
+            shutil.copytree(repo.path, out, ignore=shutil.ignore_patterns(".git"))
+            yield out
+
+    def _execute(self, todo: list[Job], out: Path, env: dict[str, str], now_arg: str | None) -> None:
+        trading = [j for j in todo if j.kind in ("paper", "daylab_am", "daylab_pm")]
+        rest = [j for j in todo if j not in trading]
+        if trading:    # separate state dirs and caches (run/<slot>): safe in parallel, like the Actions matrix
+            with ThreadPoolExecutor(max_workers=max(1, self.parallel)) as ex:
+                list(ex.map(lambda j: self._one(j, out, env, now_arg), trading))
+        for j in [x for x in rest if x.kind == "virtual"]:
+            self._one(j, out, env, now_arg)
+        monitors = [x for x in rest if x.kind == "monitor"]
+        tests_rc = self._selftest() if monitors else None
+        for j in monitors:
+            self._monitor(j, out, env, tests_rc, now_arg)
+        for j in [x for x in rest if x.kind in ("monitor_lab", "combined")]:
+            if j.kind == "monitor_lab" and self.dry_run:
+                j.rc, j.reason = 0, j.reason + "; dry-run: the lab monitor has no dry-run mode, not run"
+                continue
+            self._one(j, out, env, now_arg)
+
+    def _logfile(self, j: Job, step: str = "") -> Path:
+        d = self.paths.log_file.parent / "fallback-runs"
+        d.mkdir(parents=True, exist_ok=True)
+        return d / f"{self.clock():%Y%m%d}-{j.name.replace(':', '-')}{step}.log"
+
+    def _one(self, j: Job, out: Path, env: dict[str, str], now_arg: str | None) -> None:
+        argv = commands(j, self.paths, out, dry_run=self.dry_run, now_arg=now_arg)[0]
+        cenv = job_env(self.paths, env, j.keys, kill_switch=j.kind in ("paper", "daylab_am", "daylab_pm"))
+        cwd = self.paths.run_dir(j.slot or j.kind)
+        log.info("%s: running %s", j.name, " ".join(argv[1:]))
+        j.rc = self.runner(argv, cenv, cwd, TIMEOUTS[j.kind], self._logfile(j))
+
+    def _selftest(self) -> int | None:
+        if self.dry_run:
+            return None
+        argv = [str(self.paths.python), "-m", "pytest", "-q"]
+        cenv = job_env(self.paths, {}, None, kill_switch=False)
+        return self.runner(argv, cenv, self.paths.code, 15 * 60, self.paths.log_file.parent / "fallback-pytest.log")
+
+    def _monitor(self, j: Job, out: Path, env: dict[str, str], tests_rc: int | None, now_arg: str | None) -> None:
+        """monitor.yml's slot job: a dry run on a COPY of the slot's state, then the monitor itself."""
+        py, cwd = str(self.paths.python), self.paths.run_dir(j.slot)
+        cenv = job_env(self.paths, env, j.keys, kill_switch=False)
+        with tempfile.TemporaryDirectory(prefix="fallback-mon-") as d:
+            st, rep, dlog = Path(d) / "st", Path(d) / "rep", Path(d) / "dryrun.log"
+            st.mkdir()
+            rep.mkdir()
+            src = out / "state" / j.slot
+            if not src.is_dir() and j.slot == "slot1":
+                src = out / "state" / "paper"
+            if src.is_dir():
+                shutil.copytree(src, st, dirs_exist_ok=True)
+            dry = [py, "-m", "alpha_bot.execution.live", "--slot", j.slot, "--dry-run", "--state-dir", str(st),
+                   "--report-dir", str(rep), "--cache-dir", "data/cache/live",
+                   *(["--now", now_arg] if now_arg else [])]
+            drc = self.runner(dry, cenv, cwd, 15 * 60, dlog)
+            argv = [py, "-m", "alpha_bot.monitor", "--root", str(out), "--slot", j.slot, "--weekly", "auto",
+                    "--cache-dir", "data/cache/live"]
+            if tests_rc is not None:
+                argv += ["--tests-rc", str(tests_rc)]
+            argv += ["--dryrun-rc", str(drc), "--dryrun-log", str(dlog)]
+            if self.dry_run:
+                argv.append("--dry-run")
+            j.rc = self.runner(argv, cenv, cwd, TIMEOUTS["monitor"], self._logfile(j))
+
+    def _commit_push(self, repo: Repo, todo: list[Job], day: date) -> None:
+        """One commit per job (only that job's paths, as its workflow adds them), then one push. Every
+        output is committed before anything is pushed, so a conflict on one job can't lose another's."""
+        msgs: dict[str, Job] = {}
+        for j in todo:
+            rec = repo.path / "reports" / "fallback" / "runs.log"
+            rec.parent.mkdir(parents=True, exist_ok=True)
+            with rec.open("a") as fh:
+                fh.write(f"{datetime.now(NY).isoformat(timespec='seconds')} phase={self.phase} job={j.name} "
+                         f"session={day} rc={j.rc} reason={j.reason}\n")
+            msg = f"fallback: {j.label} {datetime.now(UTC):%Y-%m-%dT%H:%MZ}"
+            if repo.commit((*j.commit_paths, "reports/fallback"), msg):
+                msgs[msg] = j
+                j.pushed = "committed"
+            else:
+                j.pushed = "nothing to commit"
+        if not msgs:
+            return
+        before = len(repo.dropped)
+        res = repo.push()
+        for subj in repo.dropped[before:]:
+            j = msgs.get(subj)
+            if j is not None:
+                ran = self._remote_has(repo, j, day)
+                j.pushed = "discarded: " + ("GitHub ran meanwhile (its record wins; order ids are idempotent)"
+                                            if ran else "conflict with a newer remote change (patch saved)")
+        for j in msgs.values():
+            if j.pushed == "committed":
+                j.pushed = res
+
+    def _remote_has(self, repo: Repo, j: Job, day: date) -> bool:
+        """After a conflict: does origin now show GitHub's own run of this job?"""
+        def show(rel: str) -> str | None:
+            p = repo.git("show", f"origin/{repo.branch}:{rel}", check=False)
+            return p.stdout if p.returncode == 0 else None
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            slot = self.cfg.slot(j.slot) if j.slot else None
+            rels = [f"reports/{j.slot}/runs.log", f"state/{j.slot}/daylab.json", f"health/{j.slot}.json"] if slot else \
+                ["health.json"]
+            if slot is not None and j.kind == "paper":
+                ls = repo.git("ls-tree", "--name-only", f"origin/{repo.branch}", f"state/{j.slot}/", check=False)
+                rels += [x for x in ls.stdout.split() if x.endswith(".json")]
+            for rel in rels:
+                txt = show(rel)
+                if txt is not None:
+                    (root / rel).parent.mkdir(parents=True, exist_ok=True)
+                    (root / rel).write_text(txt)
+            if j.kind == "paper":
+                return paper_ran(root, slot, day) is not None
+            if j.kind == "daylab_am":
+                return daylab_morning_ran(root, slot, day) is not None
+            if j.kind == "daylab_pm":
+                return daylab_afternoon_ran(root, slot, day) is not None
+            if j.kind in ("monitor", "monitor_lab"):
+                return monitor_ran(root, j.slot, day) is not None
+            if j.kind == "combined":
+                return monitor_ran(root, None, day) is not None
+            return False
+
+
+# ====================================================================== setup
+def setup(paths: Paths, origin: str | None = None, seed_cache: Path | None = None) -> list[str]:
+    """Create the clones and per-slot working dirs (idempotent). Returns what was done."""
+    done = []
+    git = shutil.which("git") or "/usr/bin/git"
+    if origin is None:
+        origin = subprocess.run([git, "-C", os.path.expanduser("~/alpha-bot"), "remote", "get-url", "origin"],
+                                capture_output=True, text=True, check=True).stdout.strip()
+    for d, branch in ((paths.home / "code", "main"), (paths.reports, "paper-reports")):
+        if not (d / ".git").exists():
+            subprocess.run([git, "clone", "-q", "--single-branch", "--branch", branch, origin, str(d)], check=True)
+            done.append(f"cloned {branch} into {d}")
+    for d in (paths.envhome, paths.rejected, paths.home / "run", paths.log_file.parent):
+        d.mkdir(parents=True, exist_ok=True)
+    seed = seed_cache or Path(os.path.expanduser("~/alpha-bot/data/cache/live"))
+    from alpha_bot.execution.slots import load_slots
+    cfg = load_slots(paths.code / "config" / "paper_slots.yml")
+    for s in cfg.trading_slots().values():
+        dst = paths.run_dir(s.name) / "data" / "cache" / "live"
+        if s.fundamentals and seed.is_dir() and not dst.exists():
+            shutil.copytree(seed, dst)
+            done.append(f"seeded {dst} from {seed}")
+        dst.mkdir(parents=True, exist_ok=True)
+    return done
+
+
+# ====================================================================== CLI
+def _setup_logging(paths: Paths, verbose: bool = True) -> None:
+    paths.log_file.parent.mkdir(parents=True, exist_ok=True)
+    fmt = logging.Formatter("%(asctime)s %(levelname)s %(message)s")
+    log.setLevel(logging.INFO)
+    if not any(isinstance(h, logging.FileHandler) for h in log.handlers):
+        fh = logging.FileHandler(paths.log_file)
+        fh.setFormatter(fmt)
+        log.addHandler(fh)
+    if verbose and not any(type(h) is logging.StreamHandler for h in log.handlers):
+        sh = logging.StreamHandler(sys.stdout)
+        sh.setFormatter(fmt)
+        log.addHandler(sh)
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("command", choices=["run", "status", "setup"])
+    p.add_argument("--phase", choices=PHASES)
+    p.add_argument("--dry-run", action="store_true", help="never submit, commit or push (engines get --dry-run)")
+    p.add_argument("--as-of", default=None, help="ISO time (ET if naive) to evaluate; implies --dry-run for run")
+    p.add_argument("--home", default=None, help="fallback dir (default ~/alpha-bot-fallback)")
+    p.add_argument("--code-dir", default=None, help="run this checkout's code instead of the main clone")
+    p.add_argument("--python", default=None)
+    p.add_argument("--log-file", default=None)
+    p.add_argument("--origin", default=None, help="setup: clone URL (default: ~/alpha-bot's origin)")
+    a = p.parse_args(argv)
+    paths = Paths.default(a.home, python=a.python, log_file=a.log_file, code_dir=a.code_dir)
+    _setup_logging(paths)
+    if a.command == "setup":
+        for line in setup(paths, a.origin) or ["already set up"]:
+            log.info("setup: %s", line)
+        return 0
+    if not a.phase:
+        p.error("--phase is required")
+    now = None
+    if a.as_of:
+        now = datetime.fromisoformat(a.as_of)
+        now = now if now.tzinfo else now.replace(tzinfo=NY)
+    dry = a.dry_run or a.as_of is not None
+    res = Fallback(paths, a.phase, dry_run=dry, now=now, plan_only=a.command == "status").run()
+    failed = [j for j in res.get("jobs", []) if j.get("action") == "run" and j.get("rc") not in (0, None)]
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
