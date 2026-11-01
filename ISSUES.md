@@ -13,6 +13,14 @@
 
 ## 📌 Decisions made
 
+- 2026-10-31: **Freakonomics round 1 (exploration, `research/prereg/explore_freakonomics_r1.md`): X1, X2 and
+  X3 all FAIL. None becomes a candidate, and none is to be re-run as a variant on DEV.** X1 hidden text peers: the
+  1-month IC is +0.025 (t_NW 1.96 < 2), and all of it comes from own-stock reversal, not peers (peer term
+  +0.004). The portfolio's excess Sharpe is 0.003 and its speed limit fails. X2 hype veto: the wrong sign
+  (flagged names beat others by +1.05%/month, t +0.96, mostly 2020). The veto adds +0.005 Sharpe to A1 (PSR
+  0.56). X3 opportunistic insiders: IC ≈ 0 (routine buys are only 5% of the set); the portfolio's PSR(excess) is
+  0.58 and its speed limit fails. Reasoning: in a post-2016 top-500 universe these inattention effects
+  look arbitraged away. The papers find them mostly in small caps. 14 trials + 3 reruns logged (N = 170).
 - 2026-10-31: **B1 holdout look #1: FAIL** (Sharpe 1.344 vs SPY 1.356; DD −16.0% vs
   −18.8%). Per the pre-commitment, B1 is **not eligible for real money**. It keeps running in
   paper slot 1 as the reference strategy, and paper evidence accumulates regardless. Next
@@ -324,7 +332,7 @@
 ## 📋 Backlog
 
 - [ ] **Next:** registered `core_portfolio` wrapper plus parity test, then holdout look #2 for R4-1.
-- [ ] **Freakonomics exploration round** (RESEARCH.md → Freakonomics-style): text-peer lead-lag, hype veto, opportunistic insiders, geographic lead-lag, Friday-8-K veto. One pre-registered trial each.
+- [ ] **Freakonomics exploration round 2** (RESEARCH.md → Freakonomics-style, items 4–5): geographic lead-lag, Friday/after-hours 8-K bad-news veto. One pre-registered trial each. Round 1 (items 1–3: text peers, hype veto, opportunistic insiders) is done and all three failed; don't re-run variants of them on DEV.
 - [ ] `trial_stats()`: apply the decided variance rule (daily-return rows only), and consider
   excluding intraday rows from the Sharpe variance. Right now DSR ≈ 0 for every strategy because
   intraday Sharpes (down to −2.6) blow up the cross-trial variance (RESEARCH.md → Round 3).
@@ -459,6 +467,13 @@
 
 ## ✅ Done
 
+- 2026-10-31: **Freakonomics exploration round 1** run once on DEV (prereg committed first, with the frozen
+  44-phrase lexicon). Item 1 (Business) is now extracted from the cached 10-K text (TEXT_VERSION 6, local
+  re-extraction, 95.6% native). New modules: `data/text_peers.py`, `data/hype_text.py`,
+  `strategies/freakonomics.py`, `scripts/explore_freakonomics_r1.py`, `tests/test_freakonomics.py`. Insider
+  data sets for 2012–2014 were downloaded so the routine flag covers DEV. Results: RESEARCH.md → *Our backtest
+  results → Freakonomics round 1*. The RESEARCH.md scouting section's body (missing since e0a8fe0) was
+  written.
 - 2026-10-31: FRED key also stored as a GitHub secret (Jeff approved).
 - 2026-10-31: **Live fundamentals provider** `data/live_inputs.py` (`live_fundamentals`, `live_stmom_inputs`)
   for `--fundamentals`. Same functions as the backtest (`edgar.fundamentals_panel`, `stock_inputs.*`,

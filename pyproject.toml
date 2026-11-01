@@ -14,7 +14,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.6", "hypothesis>=6.100"]
+dev = ["pytest>=8", "ruff>=0.6", "hypothesis>=6.100", "scipy>=1.11"]   # scipy: research-only sparse TF-IDF (data/text_peers.py)
 ml = ["lightgbm>=4.0"]   # E1 exploration; macOS also needs `brew install libomp`
 
 [build-system]
