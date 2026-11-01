@@ -366,6 +366,7 @@ Essential (never guarded): paper-trade `paper`, daylab `lab`, monitor `slot` + `
 
 ## Change log (structural changes only, newest first)
 
+- 2026-11-01: tests: bands provenance matched by `returns_hash`; fallback git-race drills `MAC_ONLY`; `config/expected_bands.json` row ids re-mapped.
 - 2026-11-01: **Research knowledge base restructure.** RESEARCH.md (360k chars) split verbatim into `research/topics/*.md` (23 files) + a ≤ 40k graded summary; `research/archive/` and `research/README.md` added. `scripts/check_docs.py` gains `check_sizes()`/`topic_files()` (RESEARCH.md cap 40k, warn 32k; topic cap 60k) + `tests/test_check_docs.py`. Docstring/comment references in `src/` and `scripts/` re-pointed to topic files (no behaviour change). No new dependencies.
 - 2026-11-01: **Autonomous research runner.** New package `research/` (`alpha_bot.research.prereg` front-matter schema
   v1 + validator, `alpha_bot.research.runner` CLI), `.github/workflows/research-run.yml`, `tests/test_research_runner.py`,

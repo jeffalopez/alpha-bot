@@ -13,6 +13,7 @@
 
 ## 📌 Decisions made
 
+- 2026-11-01: **CI self-test fixed** (it had set DEGRADE on every trading slot). Band provenance now matches registry rows by returns_hash. The dashboard test fixtures match the validated budget cache and the shared push script. The fallback git-race drills are macOS-only, where the fallback runs.
 - 2026-11-01: **No paid data, ever** (Jeff). Ideas that need paid feeds (X/Twitter API, paid news, I/B/E/S) are parked, not proposed. Free official sources only.
 - 2026-11-01: **Borrowing cap test** (Jeff approved). slot7 was set to `max_margin_multiplier=1` (buying power = cash). slot9 follows once the buying-power clip fix is merged and dry-run verified (collared buys reserve at the limit price and would be rejected at 1×).
 - 2026-11-01: **The evidence ranking of live candidates changed** (R8-BEAR crash test + outcomes study). `core_portfolio` (slot8) is the strongest real-money candidate: crash protection grade A in all 99 bears. B1 (slot1) is downgraded to crash-protection C, though it keeps the 'champion' slot for continuity. Growth (slot5) has no crash protection. The forward exam rules are unchanged (pre-registered).
