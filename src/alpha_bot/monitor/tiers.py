@@ -247,9 +247,11 @@ def sync_flags(state_dir: Path, alerts: dict[str, dict], day: date) -> list[dict
     return out
 
 
-def write_alert_files(root: Path, alerts: dict[str, dict]) -> None:
-    """alerts/open/<id>.json for open alerts; resolved ones move to alerts/resolved/<id>-<date>.json."""
-    od, rd = Path(root) / "alerts" / "open", Path(root) / "alerts" / "resolved"
+def write_alert_files(root: Path, alerts: dict[str, dict], alerts_dir: Path | None = None) -> None:
+    """alerts/open/<id>.json for open alerts; resolved ones move to alerts/resolved/<id>-<date>.json.
+    `alerts_dir` (default ``<root>/alerts``) is ``alerts/<slot>`` for a paper slot."""
+    base = Path(alerts_dir) if alerts_dir is not None else Path(root) / "alerts"
+    od, rd = base / "open", base / "resolved"
     od.mkdir(parents=True, exist_ok=True)
     for aid, a in list(alerts.items()):
         p = od / f"{aid}.json"

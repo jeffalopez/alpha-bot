@@ -1,6 +1,11 @@
 """Daily paper-trading run: strategy → safeguards → rebalance → market-on-open orders → report.
 
     python -m alpha_bot.execution.live --strategy NAME [--params JSON] [--execute]
+    python -m alpha_bot.execution.live --slot slot2 [--root <paper-reports>] [--execute]
+
+`--slot` reads ``config/paper_slots.yml`` (execution/slots.py): the strategy, params, symbols and
+lookback of that slot, its own key env vars (no fallback to other keys), ``state/<slot>/`` and
+``reports/<slot>/`` under ``--root``, and slot-tagged client order ids.
 
 `--dry-run` is the default. Without `--execute`, nothing is submitted and the real state file is
 never modified.
@@ -105,6 +110,8 @@ class LiveConfig:
     submit_retries: int = 2
     retry_wait_s: float = 3.0
     now: datetime | None = None               # override the broker clock (tests / dry-run only)
+    slot: str | None = None                   # paper slot name (client ids, logs); None = single account
+    expected_account: str | None = None       # broker account number this slot must be connected to
 
 
 # ====================================================================== strategy adapters
@@ -253,8 +260,11 @@ class LiveEngine:
         if self.cfg.execute:
             p.parent.mkdir(parents=True, exist_ok=True)
             with p.open("a") as fh:
-                fh.write(f"{stamp} [{self.cfg.strategy}] {msg}\n")
+                fh.write(f"{stamp} [{self._tag()}] {msg}\n")
         self.log(f"ALERT: {msg}")
+
+    def _tag(self) -> str:
+        return f"{self.cfg.slot}/{self.cfg.strategy}" if self.cfg.slot else self.cfg.strategy
 
     def _runs_log(self, status: str, detail: str) -> None:
         p = Path(self.cfg.report_dir) / "runs.log"
@@ -292,7 +302,8 @@ class LiveEngine:
     def _run(self, spath: Path) -> dict[str, Any]:
         cfg, broker = self.cfg, self.broker
         rep = self.report
-        rep.update(strategy=cfg.strategy, params=cfg.params, mode="execute" if cfg.execute else "dry-run",
+        rep.update(strategy=cfg.strategy, slot=cfg.slot, params=cfg.params,
+                   mode="execute" if cfg.execute else "dry-run",
                    generated_at=datetime.now(NY).isoformat(timespec="seconds"), orders=[], skipped=[],
                    alerts=[], notes=[], run_id=os.environ.get("GITHUB_RUN_ID"))
 
@@ -349,7 +360,14 @@ class LiveEngine:
         acct = broker.get_account()
         positions = {s: p.qty for s, p in broker.get_positions().items()}
         rep["account"] = {"equity": acct.equity, "cash": acct.cash, "buying_power": acct.buying_power,
-                          "last_equity": acct.last_equity}
+                          "last_equity": acct.last_equity, "account_number": acct.account_number}
+        if cfg.expected_account and acct.account_number and acct.account_number != cfg.expected_account:
+            # wrong keys for this slot: never reconcile or trade against another slot's account
+            self.checks.add(Check("account_identity", False, "halt",
+                                  f"connected to account {acct.account_number}, slot {cfg.slot} expects "
+                                  f"{cfg.expected_account}"))
+            rep["status"] = "halted"
+            return self._finish(state, spath, rep, complete=False)
         prev_fills = self._reconcile(state, positions, fill_day, now)
         if self.checks.aborted:
             rep["status"] = "halted"
@@ -465,11 +483,12 @@ class LiveEngine:
             return self._finish(state, spath, rep, complete=True)
 
         # 6. idempotent submission ------------------------------------------------------
-        prefix = cid_prefix(fill_day.date(), cfg.strategy)
+        prefix = cid_prefix(fill_day.date(), cfg.strategy, cfg.slot)
         since = datetime.combine(fill_day.date() - timedelta(days=1), time(12, 0), NY)
         existing = {o.client_order_id: o for o in broker.get_orders(after=since)
                     if o.client_order_id.startswith(prefix)}
-        intents = [(client_order_id(fill_day.date(), cfg.strategy, o.symbol, o.side, o.leg), o) for o in plan.orders]
+        intents = [(client_order_id(fill_day.date(), cfg.strategy, o.symbol, o.side, o.leg, cfg.slot), o)
+                   for o in plan.orders]
         error = None
         if cfg.execute:
             pend = state.get("pending") if (state.get("pending") or {}).get("fill_date") == str(fill_day.date()) \
@@ -717,18 +736,21 @@ class LiveEngine:
 # ====================================================================== CLI
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--strategy", required=True)
-    p.add_argument("--params", default="{}", help="JSON dict of strategy params")
+    p.add_argument("--slot", default=None, help="paper slot from config/paper_slots.yml (e.g. slot1)")
+    p.add_argument("--root", default=".", help="with --slot: paper-reports checkout (state/<slot>, reports/<slot>)")
+    p.add_argument("--slots-file", default=None, help="slot config (default config/paper_slots.yml)")
+    p.add_argument("--strategy", default=None, help="registered strategy (required without --slot)")
+    p.add_argument("--params", default=None, help="JSON dict of strategy params")
     g = p.add_mutually_exclusive_group()
     g.add_argument("--dry-run", action="store_true", default=True, help="(default) plan and report, submit nothing")
     g.add_argument("--execute", action="store_true", help="submit orders to the Alpaca PAPER account")
     p.add_argument("--symbols", default=None, help="comma-separated universe for signal strategies")
     p.add_argument("--universe-size", type=int, default=500)
-    p.add_argument("--lookback", type=int, default=320, help="sessions of history for signal strategies")
+    p.add_argument("--lookback", type=int, default=None, help="sessions of history for signal strategies (320)")
     p.add_argument("--fundamentals", default=None, help="module:function providing fundamentals")
     p.add_argument("--capital-cap", type=float, default=None)
-    p.add_argument("--state-dir", default="state/paper")
-    p.add_argument("--report-dir", default="reports/paper")
+    p.add_argument("--state-dir", default=None, help="default state/paper, or <root>/state/<slot> with --slot")
+    p.add_argument("--report-dir", default=None, help="default reports/paper, or <root>/reports/<slot>")
     p.add_argument("--cache-dir", default="data/cache/live")
     p.add_argument("--band", type=float, default=None)
     p.add_argument("--min-notional", type=float, default=25.0)
@@ -740,7 +762,29 @@ def build_parser() -> argparse.ArgumentParser:
     return p
 
 
-def config_from_args(a: argparse.Namespace) -> LiveConfig:
+def resolve_slot(a: argparse.Namespace, env: dict[str, str] | None = None):
+    """Fill strategy/params/symbols/lookback/dirs from the slot config (explicit CLI flags win)."""
+    if not a.slot:
+        if not a.strategy:
+            raise SystemExit("--strategy is required without --slot")
+        return None
+    from alpha_bot.execution.slots import apply_overrides, load_slots
+
+    slot = apply_overrides(load_slots(a.slots_file).slot(a.slot), env)
+    a.strategy = a.strategy or slot.strategy
+    same = a.strategy == slot.strategy
+    if a.params is None:
+        a.params = json.dumps(slot.params if same else {})
+    if a.symbols is None and slot.symbols and same:
+        a.symbols = ",".join(slot.symbols)
+    if a.lookback is None:
+        a.lookback = slot.lookback
+    a.state_dir = a.state_dir or str(slot.state_dir(a.root))
+    a.report_dir = a.report_dir or str(slot.report_dir(a.root))
+    return slot
+
+
+def config_from_args(a: argparse.Namespace, slot=None) -> LiveConfig:
     rcfg = None
     if a.band is not None or a.min_notional != 25.0 or a.cash_buffer != 0.01 or a.order_style != "opg":
         rcfg = RebalanceConfig(min_notional=a.min_notional, cash_buffer=a.cash_buffer, order_style=a.order_style,
@@ -751,32 +795,44 @@ def config_from_args(a: argparse.Namespace) -> LiveConfig:
             raise SystemExit("--now is only allowed with --dry-run")
         now = datetime.fromisoformat(a.now)
         now = now if now.tzinfo else now.replace(tzinfo=NY)
-    return LiveConfig(strategy=a.strategy, params=json.loads(a.params), execute=bool(a.execute),
+    return LiveConfig(strategy=a.strategy, params=json.loads(a.params or "{}"), execute=bool(a.execute),
                       symbols=[s.strip().upper() for s in a.symbols.split(",")] if a.symbols else None,
-                      universe_size=a.universe_size, lookback_sessions=a.lookback, fundamentals=a.fundamentals,
-                      capital_cap=a.capital_cap, state_dir=Path(a.state_dir), report_dir=Path(a.report_dir),
-                      rebalance=rcfg, now=now,
+                      universe_size=a.universe_size, lookback_sessions=a.lookback or 320,
+                      fundamentals=a.fundamentals, capital_cap=a.capital_cap,
+                      state_dir=Path(a.state_dir or "state/paper"), report_dir=Path(a.report_dir or "reports/paper"),
+                      rebalance=rcfg, now=now, slot=slot.name if slot else None,
+                      expected_account=slot.account if slot else None,
                       safeguards=replace(SafeguardConfig(), max_turnover=a.max_turnover,
                                          max_stock_weight=a.max_stock_weight))
 
 
 def main(argv: list[str] | None = None) -> int:
     a = build_parser().parse_args(argv)
-    cfg = config_from_args(a)
     import dotenv
 
     dotenv.load_dotenv(os.path.expanduser("~/alpha-bot/.env"))
     dotenv.load_dotenv()
+    slot = resolve_slot(a)
+    cfg = config_from_args(a, slot)
     from alpha_bot.config import load_settings
     from alpha_bot.data.live import AlpacaLiveData
     from alpha_bot.execution.alpaca_broker import AlpacaBroker
 
-    settings = load_settings()
+    if slot is not None:
+        from alpha_bot.execution.slots import migrate_legacy, slot_settings
+
+        if cfg.execute:
+            for m in migrate_legacy(slot, a.root):
+                print(f"[live] {slot.name}: migrated {m}")
+        settings = slot_settings(slot)        # only this slot's key env vars; no fallback
+    else:
+        settings = load_settings()
     broker = AlpacaBroker(settings)
     data = AlpacaLiveData(settings, cache_dir=a.cache_dir, broker=broker)
     t0 = _time.monotonic()
     rep = LiveEngine(cfg, broker, data).run()
-    print(f"[live] {cfg.strategy} {rep.get('mode')} status={rep.get('status')} fill={rep.get('fill_date')} "
+    tag = f"{cfg.slot} " if cfg.slot else ""
+    print(f"[live] {tag}{cfg.strategy} {rep.get('mode')} status={rep.get('status')} fill={rep.get('fill_date')} "
           f"orders={len(rep.get('orders', []))} in {_time.monotonic() - t0:.0f}s"
           + (f" reason={rep.get('reason')}" if rep.get("reason") else ""))
     for p in rep.get("report_paths", []):

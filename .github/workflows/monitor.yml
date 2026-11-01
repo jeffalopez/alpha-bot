@@ -1,17 +1,23 @@
-# Daily after-close monitor + Friday weekly digest (Alpaca PAPER account only; never trades).
+# Daily after-close monitor for every paper slot + combined health + Friday weekly digest.
+# Alpaca PAPER accounts only; never trades.
 #
 # Timing: 21:30 UTC = 17:30 EDT / 16:30 EST, after the 16:00 ET close (also after 13:00 half-days).
 # Weekdays only; the monitor itself skips heartbeat checks on market holidays (Alpaca calendar).
 #
-# What it does (src/alpha_bot/monitor/run.py):
-#   1. Self-test: offline pytest + an engine dry run on a COPY of the paper state. A failure sets
-#      DEGRADE automatically (the next paper run plans but submits nothing) until it passes again.
-#   2. Heartbeat, safeguard outcomes, broker fills/equity sanity, drift metrics → tiered alerts.
-#   3. Writes to the paper-reports branch: state/paper/{monitor.json,HALT_SAFE,DEGRADE,RESYNC},
-#      alerts/open|resolved/*.json, health.json, reports/monitor/*, reports/weekly/YYYY-MM-DD.md (Fridays).
+# Jobs:
+#   selftest  offline pytest once (shared by all slots; the code is the same).
+#   slot      matrix over config/paper_slots.yml's slots (tests/test_slots.py keeps the lists equal):
+#             an engine dry run on a COPY of that slot's state, then src/alpha_bot/monitor/run.py
+#             with that slot's keys only: heartbeat, safeguard outcomes, broker fills/equity sanity,
+#             drift → tiered alerts. Writes state/<slot>/{monitor.json,HALT_SAFE,DEGRADE,RESYNC},
+#             alerts/<slot>/, health/<slot>.json, reports/monitor/<slot>/, and on Fridays
+#             reports/weekly/<slot>/YYYY-MM-DD.md. A failed self-test sets DEGRADE for that slot.
+#   combined  monitor/combined.py: health.json (worst tier, all slots, open alerts, leaderboard of
+#             paper slots + virtual forward tests) and on Fridays reports/weekly/YYYY-MM-DD.md.
 # No GitHub Issues, no emails (Jeff's choice): the files are read by the scheduled maintenance agent.
 #
-# Budget: ~3-4 min per run (install ~60 s, pytest ~90 s, dry run ~30 s) × ~22 weekdays ≈ 80 min/month.
+# Budget (jobs bill rounded up to the minute): selftest ~3 min + 3 slots × ~2-3 min + combined
+# ~1 min ≈ 12 min × ~22 weekdays ≈ 270 min/month.
 name: monitor
 
 on:
@@ -36,18 +42,62 @@ concurrency:
 
 env:
   TRADING_MODE: paper
-  ALPACA_API_KEY: ${{ secrets.ALPACA_API_KEY }}
-  ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
-  STRATEGY: ${{ vars.PAPER_STRATEGY || 'buy_and_hold' }}
-  PARAMS: ${{ vars.PAPER_PARAMS || '{}' }}
-  SYMBOLS: ${{ vars.PAPER_SYMBOLS || '' }}
-  EXPECT_FROM: ${{ vars.MONITOR_EXPECT_FROM || '2026-11-02' }}   # first session a paper run is expected
   OUT: ${{ github.workspace }}/../paper-out
 
 jobs:
-  monitor:
+  selftest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      tests_rc: ${{ steps.t.outputs.tests_rc }}
+    steps:
+      - uses: actions/checkout@v4
+        if: ${{ github.event_name == 'schedule' || inputs.selftest }}
+      - uses: actions/setup-python@v5
+        if: ${{ github.event_name == 'schedule' || inputs.selftest }}
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Offline tests
+        id: t
+        if: ${{ github.event_name == 'schedule' || inputs.selftest }}
+        run: |
+          pip install -e ".[dev]" -q
+          set +e
+          pytest -q > "$RUNNER_TEMP/pytest.log" 2>&1
+          echo "tests_rc=$?" >> "$GITHUB_OUTPUT"
+          tail -5 "$RUNNER_TEMP/pytest.log"
+          exit 0
+
+  slot:
+    name: monitor ${{ matrix.slot }}
+    needs: selftest
+    if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - slot: slot1
+            key_env: ALPACA_API_KEY
+            secret_env: ALPACA_SECRET_KEY
+          - slot: slot2
+            key_env: ALPACA_PAPER2_API_KEY
+            secret_env: ALPACA_PAPER2_SECRET_KEY
+          - slot: slot3
+            key_env: ALPACA_PAPER3_API_KEY
+            secret_env: ALPACA_PAPER3_SECRET_KEY
+    env:
+      SLOT: ${{ matrix.slot }}
+      KEY_ENV: ${{ matrix.key_env }}
+      SECRET_ENV: ${{ matrix.secret_env }}
+      SLOT_KEY: ${{ secrets[matrix.key_env] }}
+      SLOT_SECRET: ${{ secrets[matrix.secret_env] }}
+      TESTS_RC: ${{ needs.selftest.outputs.tests_rc }}
+      PAPER_STRATEGY: ${{ vars.PAPER_STRATEGY || '' }}     # slot1-only overrides (back-compat)
+      PAPER_PARAMS: ${{ vars.PAPER_PARAMS || '' }}
+      PAPER_SYMBOLS: ${{ vars.PAPER_SYMBOLS || '' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -57,7 +107,7 @@ jobs:
           cache: pip
 
       - name: Install
-        run: pip install -e ".[dev]"
+        run: pip install -e .
 
       - name: Restore live data cache (read-only)
         uses: actions/cache/restore@v4
@@ -79,33 +129,31 @@ jobs:
             git rm -rfq . || true
           fi
 
-      - name: Self-test (offline tests + engine dry run on a copy of the state)
+      - name: Self-test dry run (engine on a copy of this slot's state)
         id: selftest
         if: ${{ github.event_name == 'schedule' || inputs.selftest }}
         run: |
           set +e
-          pytest -q > "$RUNNER_TEMP/pytest.log" 2>&1
-          echo "tests_rc=$?" >> "$GITHUB_OUTPUT"
-          tail -5 "$RUNNER_TEMP/pytest.log"
           mkdir -p "$RUNNER_TEMP/st" "$RUNNER_TEMP/rep"
-          if [ -d "$OUT/state/paper" ]; then cp -r "$OUT/state/paper/." "$RUNNER_TEMP/st/"; fi
-          SYM_ARGS=""
-          if [ -n "$SYMBOLS" ]; then SYM_ARGS="--symbols $SYMBOLS"; fi
-          python -m alpha_bot.execution.live --strategy "$STRATEGY" --params "$PARAMS" --dry-run $SYM_ARGS \
+          if [ -d "$OUT/state/$SLOT" ]; then cp -r "$OUT/state/$SLOT/." "$RUNNER_TEMP/st/"
+          elif [ "$SLOT" = "slot1" ] && [ -d "$OUT/state/paper" ]; then cp -r "$OUT/state/paper/." "$RUNNER_TEMP/st/"; fi
+          env "$KEY_ENV=$SLOT_KEY" "$SECRET_ENV=$SLOT_SECRET" \
+            python -m alpha_bot.execution.live --slot "$SLOT" --dry-run \
             --state-dir "$RUNNER_TEMP/st" --report-dir "$RUNNER_TEMP/rep" --cache-dir data/cache/live \
             > "$RUNNER_TEMP/dryrun.log" 2>&1
           echo "dryrun_rc=$?" >> "$GITHUB_OUTPUT"
-          cat "$RUNNER_TEMP/dryrun.log" | tail -20
+          tail -20 "$RUNNER_TEMP/dryrun.log"
           exit 0
 
-      - name: Run the monitor
+      - name: Run the monitor (${{ matrix.slot }})
         run: |
           ARGS=""
-          if [ -n "${{ steps.selftest.outputs.tests_rc }}" ]; then
-            ARGS="--tests-rc ${{ steps.selftest.outputs.tests_rc }} --dryrun-rc ${{ steps.selftest.outputs.dryrun_rc }} --dryrun-log $RUNNER_TEMP/dryrun.log"
+          if [ -n "$TESTS_RC" ]; then ARGS="--tests-rc $TESTS_RC"; fi
+          if [ -n "${{ steps.selftest.outputs.dryrun_rc }}" ]; then
+            ARGS="$ARGS --dryrun-rc ${{ steps.selftest.outputs.dryrun_rc }} --dryrun-log $RUNNER_TEMP/dryrun.log"
           fi
-          if [ -n "$SYMBOLS" ]; then ARGS="$ARGS --symbols $SYMBOLS"; fi
-          python -m alpha_bot.monitor --root "$OUT" --strategy "$STRATEGY" --expect-from "$EXPECT_FROM" \
+          env "$KEY_ENV=$SLOT_KEY" "$SECRET_ENV=$SLOT_SECRET" \
+            python -m alpha_bot.monitor --root "$OUT" --slot "$SLOT" \
             --weekly "${{ inputs.weekly || 'auto' }}" --cache-dir data/cache/live $ARGS
 
       - name: Commit monitor files to paper-reports
@@ -114,16 +162,54 @@ jobs:
           cd "$OUT"
           git config user.name "alpha-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A state reports alerts health.json 2>/dev/null || true
-          if git diff --cached --quiet; then
-            echo "nothing to commit"
-            exit 0
-          fi
-          git commit -qm "monitor: ${STRATEGY} $(date -u +%Y-%m-%dT%H:%MZ)"
-          for i in 1 2 3; do
-            if git push origin paper-reports; then exit 0; fi
+          git add -A state reports alerts health 2>/dev/null || true
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -qm "monitor: ${SLOT} $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3 4 5; do
+            if git push origin HEAD:paper-reports; then exit 0; fi
             echo "push rejected; rebasing on the latest paper-reports (attempt $i)"
-            sleep $((i * 10))
+            sleep $((i * 5))
+            git pull --rebase -q origin paper-reports || { git rebase --abort; exit 1; }
+          done
+          exit 1
+
+  combined:
+    needs: slot
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: pip install -e .
+
+      - name: Check out the paper-reports branch
+        run: |
+          git fetch --depth=50 origin paper-reports:refs/remotes/origin/paper-reports
+          git worktree add -B paper-reports "$OUT" origin/paper-reports
+
+      - name: Combined health + weekly digest
+        run: python -m alpha_bot.monitor.combined --root "$OUT" --weekly "${{ inputs.weekly || 'auto' }}"
+
+      - name: Commit to paper-reports
+        if: always()
+        run: |
+          cd "$OUT"
+          git config user.name "alpha-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A health.json reports/weekly 2>/dev/null || true
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -qm "monitor: combined $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3 4 5; do
+            if git push origin HEAD:paper-reports; then exit 0; fi
+            echo "push rejected; rebasing on the latest paper-reports (attempt $i)"
+            sleep $((i * 5))
             git pull --rebase -q origin paper-reports || { git rebase --abort; exit 1; }
           done
           exit 1

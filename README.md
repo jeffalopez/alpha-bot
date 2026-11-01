@@ -9,7 +9,7 @@ even if only by a little.
 
 ## Status
 
-🟡 **Backtesting.** The backtester works on real data. No strategy has beaten SPY yet. The paper-trading engine is built and runs the SPY benchmark until a strategy qualifies (see below). Paper trading only. See [`ISSUES.md`](./ISSUES.md) for what's in progress
+🟡 **Backtesting.** The backtester works on real data. No strategy has beaten SPY yet. Paper trading runs three paper accounts (B1 as champion, two round-3 challengers) plus virtual forward tests (see below). Paper trading only. See [`ISSUES.md`](./ISSUES.md) for what's in progress
 and which decisions are still open.
 
 ## How this project works
@@ -81,9 +81,19 @@ which refuses to run without `--i-understand-this-is-the-final-test` and logs ev
 
 ## The paper-trading bot
 
-The bot trades the Alpaca **paper** account by itself, with no human in the loop. A GitHub
-Actions workflow (`.github/workflows/paper-trade.yml`) runs every weekday morning before the
-market opens:
+The bot trades three Alpaca **paper** accounts ("slots") by itself, with no human in the loop,
+and follows a few more strategies "virtually" (simulated on live prices, no account). Which
+strategy runs where is set in **`config/paper_slots.yml`**:
+
+| Slot | Role | Strategy | Paper account |
+|---|---|---|---|
+| slot1 | champion | `spy_voltarget` (B1): S&P 500 vs Treasury bills, steady risk | PA33TQDMN ($100k) |
+| slot2 | challenger A | `b1_trend_blend`: B1 + a trend-following ETF sleeve (stocks abroad, bonds, gold, commodities) | PA3KM8HIF ($1M) |
+| slot3 | challenger B | `spy_carver`: S&P 500 vs Treasury bills, sized by trend strength and risk | PA3N9OKES ($1M) |
+| virtual | forward tests | `spy_vixtarget`, `etf_trend_sleeve` (from 2026-10-30) | none |
+
+A GitHub Actions workflow (`.github/workflows/paper-trade.yml`) runs every weekday morning before
+the market opens, once per slot (each with only its own keys), then updates the virtual tests:
 
 1. It checks the market clock and calendar. On holidays, outside 06:00–09:25 ET, or after
    today's run has finished, it does nothing.
@@ -94,12 +104,14 @@ market opens:
 4. It runs the safety checks: bad or stale prices, impossible weights, unusually large trading.
    If any fails, it places no orders.
 5. It places market-on-open orders, which fill at the opening price as the backtests assume.
-   Each order has an ID derived from the date, strategy, symbol, and side, so a repeated run
-   never trades twice.
+   Each order has an ID derived from the date, slot, strategy, symbol, and side, so a repeated
+   run never trades twice and two accounts can never be confused.
 6. It writes a report.
 
 **Where to look:** daily reports are on the **`paper-reports`** branch, in
-`reports/paper/YYYY-MM-DD.md` (with a `.json` copy). Each report shows equity, cash, positions,
+`reports/<slot>/YYYY-MM-DD.md` (with a `.json` copy; slot1's history before the slots lives in
+`reports/paper/`). Virtual tests: `reports/virtual/leaderboard.md` and
+`reports/virtual/<strategy>/latest.md`. Each report shows equity, cash, positions,
 the orders placed or skipped and why, every safety check, the return since the start next to
 SPY's, and the **shadow test** (actual fills vs the opening prices the simulator assumed, and
 the paper-vs-simulator tracking gap). `runs.log` and `alerts.log` are in the same folder.
@@ -107,14 +119,20 @@ the paper-vs-simulator tracking gap). `runs.log` and `alerts.log` are in the sam
 To run it by hand:
 
 ```bash
+.venv/bin/python -m alpha_bot.execution.live --slot slot2                          # dry run of a slot (config + its own keys)
+.venv/bin/python -m alpha_bot.execution.virtual --all --root ../paper-reports       # update the virtual forward tests
 .venv/bin/python -m alpha_bot.execution.live --strategy buy_and_hold                # dry run (default): plans, places nothing
 .venv/bin/python -m alpha_bot.execution.live --strategy buy_and_hold --execute      # really submits to the PAPER account
 .venv/bin/python -m alpha_bot.execution.live --strategy momentum_12_1 --params '{"top_n": 50}'
 ```
 
-Setup for the scheduled bot: add the repo secrets `ALPACA_API_KEY` and `ALPACA_SECRET_KEY`
-(paper keys). Optional repo variables: `PAPER_STRATEGY`, `PAPER_PARAMS`, and
-`ALPHA_BOT_KILL_SWITCH` (`halt` stops trading, `flatten` sells everything at the next open).
+Setup for the scheduled bot: repo secrets `ALPACA_API_KEY`/`ALPACA_SECRET_KEY` (slot1),
+`ALPACA_PAPER2_API_KEY`/`ALPACA_PAPER2_SECRET_KEY` (slot2) and
+`ALPACA_PAPER3_API_KEY`/`ALPACA_PAPER3_SECRET_KEY` (slot3), all paper keys. A slot whose keys are
+missing refuses to run (it never borrows another slot's keys). Optional repo variables:
+`PAPER_STRATEGY`, `PAPER_PARAMS`, `PAPER_SYMBOLS` (override **slot1 only**, for back-compat) and
+`ALPHA_BOT_KILL_SWITCH` (`halt` stops trading, `flatten` sells everything at the next open; all
+slots). Actions usage: about 650 of the 2,000 free minutes a month.
 The workflow never trades live: `TRADING_MODE=paper` is hardcoded, and the broker adapter
 refuses live mode.
 
@@ -126,11 +144,12 @@ sane, and that real results track the simulation. It also re-runs the test suite
 (dry) run. **It never emails anyone and never opens GitHub Issues.** Everything is written as
 files on the `paper-reports` branch:
 
-- **`reports/weekly/YYYY-MM-DD.md`**: every Friday, a plain-English one-pager (how the bot did vs
+- **`reports/weekly/YYYY-MM-DD.md`**: every Friday, a plain-English report covering every
+  account: which strategy is doing best and what that means, then for each account how it did vs
   the S&P 500 this week and since the start, what it owns, trades and why, alerts, and a
-  green/yellow/red health line). Optional reading.
-- `health.json` and `alerts/open|resolved/*.json`: precise, machine-readable details for the
-  scheduled maintenance check (Claude).
+  green/yellow/red health line, then the virtual leaderboard. Optional reading.
+- `health.json` (all slots combined), `health/<slot>.json` and `alerts/<slot>/open|resolved/*.json`:
+  precise, machine-readable details for the scheduled maintenance check (Claude).
 
 When something is wrong the bot protects itself automatically. It pauses new trades (positions
 are held), keeps checking daily, and resumes by itself once the problem has cleared (2 clean
@@ -141,8 +160,8 @@ changes the strategy or its settings. Thresholds and tiers: ARCHITECTURE.md → 
 To run the monitor by hand against a local checkout of `paper-reports` (writes nothing):
 
 ```bash
-PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root ../paper-reports --strategy spy_voltarget \
-  --symbols SPY,BIL --weekly force --dry-run
+PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root ../paper-reports --slot slot1 --weekly force --dry-run
+PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor.combined --root ../paper-reports --weekly force --dry-run
 ```
 
 ## Disclaimer

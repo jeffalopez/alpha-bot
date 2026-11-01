@@ -109,7 +109,7 @@ class AlpacaBroker:
             raise BrokerError(f"account blocked (status={a.get('status')})")
         return Account(equity=float(a["equity"]), cash=float(a["cash"]),
                        buying_power=float(a.get("non_marginable_buying_power") or a["buying_power"]),
-                       last_equity=_f(a.get("last_equity")))
+                       last_equity=_f(a.get("last_equity")), account_number=a.get("account_number"))
 
     def get_positions(self) -> dict[str, Position]:
         rows = self._call("get_positions", self.client.get_all_positions)

@@ -38,7 +38,7 @@ Reconciliation (`reconcile_positions`)
   on their own, and a stable difference is an external event (corporate action, manual trade).
 
 Idempotency (`client_order_id`)
-- one deterministic id per (fill date, strategy, symbol, side, leg). The broker refuses
+- one deterministic id per (fill date, slot, strategy, symbol, side, leg). The broker refuses
   duplicates, and the engine skips ids already present at the broker, so a re-run never
   double-trades.
 """
@@ -304,11 +304,15 @@ def strategy_tag(strategy: str) -> str:
     return hashlib.sha1(strategy.encode()).hexdigest()[:6]
 
 
-def cid_prefix(fill_date: date, strategy: str) -> str:
-    return f"ab-{fill_date:%Y%m%d}-{strategy_tag(strategy)}-"
+def cid_prefix(fill_date: date, strategy: str, slot: str | None = None) -> str:
+    """``ab-YYYYMMDD-<tag>-`` (single account) or ``ab-YYYYMMDD-<slot>-<tag>-`` (paper slots), so ids from
+    different slots can never collide even if two slots run the same strategy."""
+    mid = f"{slot}-" if slot else ""
+    return f"ab-{fill_date:%Y%m%d}-{mid}{strategy_tag(strategy)}-"
 
 
-def client_order_id(fill_date: date, strategy: str, symbol: str, side: Side | str, leg: str) -> str:
-    """Deterministic id per (fill date, strategy, symbol, side, leg); ≤ 40 chars (Alpaca allows 128)."""
+def client_order_id(fill_date: date, strategy: str, symbol: str, side: Side | str, leg: str,
+                    slot: str | None = None) -> str:
+    """Deterministic id per (fill date, slot, strategy, symbol, side, leg); ≤ 60 chars (Alpaca allows 128)."""
     side_s = side.value if isinstance(side, Side) else str(side)
-    return f"{cid_prefix(fill_date, strategy)}{symbol}-{side_s[0]}{leg}"
+    return f"{cid_prefix(fill_date, strategy, slot)}{symbol}-{side_s[0]}{leg}"

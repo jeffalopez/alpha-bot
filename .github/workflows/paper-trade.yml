@@ -1,14 +1,25 @@
-# Daily paper-trading run (Alpaca PAPER account only).
+# Daily paper-trading run: three Alpaca PAPER accounts ("slots") + virtual forward tests.
+#
+# Slots, strategies and key names live in config/paper_slots.yml (single source of truth). The
+# matrix below repeats only the slot names and the names of their key secrets, because GitHub
+# needs them to pick secrets; tests/test_slots.py fails if the two drift apart.
 #
 # Timing: market-on-open orders must be in before 09:28 ET. GitHub cron is UTC with no DST, and
 # scheduled runs often start 5–20 min late, so two entries fire before the open:
 #   12:50 UTC = 08:50 EDT / 07:50 EST    13:50 UTC = 09:50 EDT (outside window → no-op) / 08:50 EST
-# The script decides: it does nothing outside [06:00, 09:25) ET, on market holidays, or once
-# today's run has completed. So the second entry is a free retry in winter and a ~2-min no-op in
-# summer.
+# The engine decides: it does nothing outside [06:00, 09:25) ET, on market holidays, or once
+# today's run has completed. So the second entry is a free retry in winter and a no-op in summer.
 #
-# State and reports live on the `paper-reports` branch (never main). Budget: ~2 min per run
-# (setup ~60 s, run 10–60 s), 2 runs × ~22 weekdays ≈ 90 min/month of the 2,000 free.
+# Key isolation: each matrix job receives only its own slot's two secrets (secrets[matrix.key_env]),
+# and passes them to the engine under the slot's own variable names (env indirection). No job ever
+# holds another slot's keys. The virtual job only needs market data (slot1's keys, read-only).
+#
+# State and reports live on the `paper-reports` branch (never main), per slot:
+# state/<slot>/, reports/<slot>/; virtual: state/virtual/, reports/virtual/.
+#
+# Budget (Actions bills each job rounded up to the minute): per trigger 3 slot jobs × ~2 min +
+# virtual ~2 min ≈ 8 min; 2 triggers × ~22 weekdays ≈ 350 min/month. With monitor.yml (~300) the
+# total is ≈ 650 of the 2,000 free minutes.
 name: paper-trade
 
 on:
@@ -17,65 +28,103 @@ on:
     - cron: "50 13 * * 1-5"
   workflow_dispatch:
     inputs:
+      slot:
+        description: "Slot to run: all | slot1 | slot2 | slot3"
+        default: "all"
       strategy:
-        description: "Registered strategy name"
+        description: "Override slot1's strategy (back-compat; ignored for slot2/slot3)"
         default: ""
       params:
-        description: "Strategy params (JSON)"
-        default: "{}"
+        description: "Override slot1's params (JSON)"
+        default: ""
       execute:
         description: "Submit orders (otherwise dry-run)"
+        type: boolean
+        default: true
+      virtual:
+        description: "Also update the virtual forward tests"
         type: boolean
         default: true
 
 permissions:
   contents: write
 
-concurrency:
-  group: paper-trade
-  cancel-in-progress: false
-
 env:
   TRADING_MODE: paper                       # hardcoded: this workflow never trades live
-  ALPACA_API_KEY: ${{ secrets.ALPACA_API_KEY }}
-  ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
-  ALPHA_BOT_KILL_SWITCH: ${{ vars.ALPHA_BOT_KILL_SWITCH }}   # optional repo variable: halt | flatten
-  STRATEGY: ${{ inputs.strategy || vars.PAPER_STRATEGY || 'buy_and_hold' }}
-  PARAMS: ${{ inputs.params || vars.PAPER_PARAMS || '{}' }}
-  SYMBOLS: ${{ vars.PAPER_SYMBOLS || '' }}                    # optional repo variable, e.g. SPY,BIL
+  ALPHA_BOT_KILL_SWITCH: ${{ vars.ALPHA_BOT_KILL_SWITCH }}   # optional repo variable: halt | flatten (all slots)
   OUT: ${{ github.workspace }}/../paper-out
 
 jobs:
   paper:
+    name: paper ${{ matrix.slot }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - slot: slot1
+            key_env: ALPACA_API_KEY
+            secret_env: ALPACA_SECRET_KEY
+          - slot: slot2
+            key_env: ALPACA_PAPER2_API_KEY
+            secret_env: ALPACA_PAPER2_SECRET_KEY
+          - slot: slot3
+            key_env: ALPACA_PAPER3_API_KEY
+            secret_env: ALPACA_PAPER3_SECRET_KEY
+    concurrency:
+      group: paper-trade-${{ matrix.slot }}
+      cancel-in-progress: false
+    env:
+      SLOT: ${{ matrix.slot }}
+      KEY_ENV: ${{ matrix.key_env }}
+      SECRET_ENV: ${{ matrix.secret_env }}
+      SLOT_KEY: ${{ secrets[matrix.key_env] }}
+      SLOT_SECRET: ${{ secrets[matrix.secret_env] }}
+      # Back-compat overrides: the engine applies them to slot1 only (execution/slots.py).
+      PAPER_STRATEGY: ${{ inputs.strategy || vars.PAPER_STRATEGY || '' }}
+      PAPER_PARAMS: ${{ inputs.params || vars.PAPER_PARAMS || '' }}
+      PAPER_SYMBOLS: ${{ vars.PAPER_SYMBOLS || '' }}
     steps:
+      - name: Selected?
+        id: gate
+        run: |
+          WANT="${{ inputs.slot || 'all' }}"
+          if [ "$WANT" = "all" ] || [ "$WANT" = "$SLOT" ]; then echo "run=true" >> "$GITHUB_OUTPUT"
+          else echo "run=false" >> "$GITHUB_OUTPUT"; echo "slot $SLOT not selected ($WANT)"; fi
+
       - uses: actions/checkout@v4
+        if: steps.gate.outputs.run == 'true'
 
       - uses: actions/setup-python@v5
+        if: steps.gate.outputs.run == 'true'
         with:
           python-version: "3.12"
           cache: pip
 
       - name: Install
+        if: steps.gate.outputs.run == 'true'
         run: pip install -e .
 
       - name: Month key for the data cache
+        if: steps.gate.outputs.run == 'true'
         id: month
         run: echo "ym=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
 
       # Small cache: the monthly live universe (JSON) and nothing heavy. Daily bars are always
       # re-downloaded (adjusted history changes after splits/dividends).
       - name: Restore live data cache
+        if: steps.gate.outputs.run == 'true'
         uses: actions/cache@v4
         with:
           path: data/cache/live
-          key: live-${{ steps.month.outputs.ym }}-${{ github.run_id }}
+          key: live-${{ steps.month.outputs.ym }}-${{ matrix.slot }}-${{ github.run_id }}
           restore-keys: |
             live-${{ steps.month.outputs.ym }}-
             live-
 
       - name: Check out the paper-reports branch (state + reports)
+        if: steps.gate.outputs.run == 'true'
         run: |
           if git ls-remote --exit-code --heads origin paper-reports >/dev/null; then
             git fetch --depth=50 origin paper-reports:refs/remotes/origin/paper-reports
@@ -87,27 +136,87 @@ jobs:
             git rm -rfq . || true
           fi
 
-      - name: Run the paper engine
+      - name: Run the paper engine (${{ matrix.slot }})
+        if: steps.gate.outputs.run == 'true'
         run: |
           MODE="--execute"
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.execute }}" != "true" ]; then
             MODE="--dry-run"
           fi
-          SYM_ARGS=""
-          if [ -n "$SYMBOLS" ]; then SYM_ARGS="--symbols $SYMBOLS"; fi
-          python -m alpha_bot.execution.live --strategy "$STRATEGY" --params "$PARAMS" $MODE $SYM_ARGS \
-            --state-dir "$OUT/state/paper" --report-dir "$OUT/reports/paper" --cache-dir data/cache/live
+          # env indirection: this slot's keys under this slot's variable names, nothing else
+          env "$KEY_ENV=$SLOT_KEY" "$SECRET_ENV=$SLOT_SECRET" \
+            python -m alpha_bot.execution.live --slot "$SLOT" --root "$OUT" $MODE --cache-dir data/cache/live
 
       - name: Commit state and report to paper-reports
+        if: always() && steps.gate.outputs.run == 'true'
+        run: |
+          cd "$OUT"
+          git config user.name "alpha-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A state reports alerts 2>/dev/null || true
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -qm "paper: ${SLOT} $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3 4 5; do
+            if git push origin HEAD:paper-reports; then exit 0; fi
+            echo "push rejected; rebasing on the latest paper-reports (attempt $i)"
+            sleep $((i * 5))
+            git pull --rebase -q origin paper-reports || { git rebase --abort; exit 1; }
+          done
+          exit 1
+
+  virtual:
+    name: virtual forward tests
+    needs: paper
+    if: ${{ always() && (github.event_name == 'schedule' || inputs.virtual) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: paper-trade-virtual
+      cancel-in-progress: false
+    env:
+      ALPACA_API_KEY: ${{ secrets.ALPACA_API_KEY }}           # market data + calendar only (read-only)
+      ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: pip install -e .
+
+      - name: Check out the paper-reports branch
+        run: |
+          if git ls-remote --exit-code --heads origin paper-reports >/dev/null; then
+            git fetch --depth=50 origin paper-reports:refs/remotes/origin/paper-reports
+            git worktree add -B paper-reports "$OUT" origin/paper-reports
+          else
+            git worktree add --detach "$OUT"
+            cd "$OUT"
+            git checkout --orphan paper-reports
+            git rm -rfq . || true
+          fi
+
+      # Idempotent: a strategy already updated through the last completed session is skipped, so
+      # the second cron entry costs only the job start-up.
+      - name: Update the virtual forward tests
+        run: python -m alpha_bot.execution.virtual --all --root "$OUT" --cache-dir data/cache/live
+
+      - name: Commit virtual ledgers and reports to paper-reports
         if: always()
         run: |
           cd "$OUT"
           git config user.name "alpha-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A state reports 2>/dev/null || true
-          if git diff --cached --quiet; then
-            echo "nothing to commit"
-          else
-            git commit -qm "paper: ${STRATEGY} $(date -u +%Y-%m-%dT%H:%MZ)"
-            git push origin paper-reports
-          fi
+          git add -A state/virtual reports/virtual 2>/dev/null || true
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -qm "virtual: forward tests $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3 4 5; do
+            if git push origin HEAD:paper-reports; then exit 0; fi
+            echo "push rejected; rebasing on the latest paper-reports (attempt $i)"
+            sleep $((i * 5))
+            git pull --rebase -q origin paper-reports || { git rebase --abort; exit 1; }
+          done
+          exit 1

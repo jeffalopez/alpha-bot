@@ -30,7 +30,7 @@ import pandas as pd
 from alpha_bot.monitor import digest as dg
 from alpha_bot.monitor import drift, heartbeat
 from alpha_bot.monitor.flags import RESYNC_FILE, read_hold, request_resync, resync_requested
-from alpha_bot.monitor.records import classify, load_records, retry, sessions, week_start
+from alpha_bot.monitor.records import Layout, classify, load_records, retry, sessions, week_start
 from alpha_bot.monitor.tiers import (
     DEGRADE,
     HEALTH,
@@ -61,6 +61,8 @@ class MonitorConfig:
     dryrun_rc: int | None = None
     dryrun_log: Path | None = None
     write: bool = True                      # False: compute and print, change nothing (local dry run)
+    slot: str | None = None                 # paper slot (execution/slots.py); None = legacy single account
+    role: str | None = None                 # slot role (champion / challenger_a / ...), for the digest
     wait_s: float = 2.0
     run_id: str | None = field(default_factory=lambda: os.environ.get("GITHUB_RUN_ID"))
 
@@ -99,7 +101,8 @@ def _day_returns(data, symbols: list[str], today: date) -> dict[str, float] | No
 def run_monitor(cfg: MonitorConfig, broker=None, data=None) -> dict[str, Any]:
     log = _Log()
     root = Path(cfg.root)
-    state_dir = root / "state" / "paper"
+    lay = Layout(root, cfg.slot)
+    state_dir = lay.state_dir
     heal: list[dict] = []                         # every automatic action, for selfheal.log
 
     def healed(action: str, detail: str) -> str:
@@ -116,7 +119,7 @@ def run_monitor(cfg: MonitorConfig, broker=None, data=None) -> dict[str, Any]:
     today = today or datetime.now(NY).date()
     days, cal_src = sessions(today - timedelta(days=45), today, broker, log, cfg.wait_s)
     is_session = today in days
-    rec = load_records(root, cfg.strategy)
+    rec = load_records(root, cfg.strategy, cfg.slot)
     findings: list[Finding] = []
     evaluated: set[str] = set()
     info: dict[str, Any] = {"session": is_session, "calendar": cal_src}
@@ -198,8 +201,8 @@ def run_monitor(cfg: MonitorConfig, broker=None, data=None) -> dict[str, Any]:
     mpath = state_dir / "monitor.json"
     mstate = load_monitor_state(mpath)
     sym = f"--symbols {cfg.symbols}" if cfg.symbols else ""
-    transitions = apply_findings(mstate, findings, evaluated, today, context={"strategy": cfg.strategy,
-                                                                             "symbols": sym})
+    transitions = apply_findings(mstate, findings, evaluated, today,
+                                 context={"strategy": cfg.strategy, "symbols": sym})
     for t in transitions:
         heal.append({"action": f"alert_{t['action']}", "detail": f"{t['id']} [{t['tier']}] {t['detail']}"[:300]})
     alerts = mstate["alerts"]
@@ -214,10 +217,11 @@ def run_monitor(cfg: MonitorConfig, broker=None, data=None) -> dict[str, Any]:
     for d in reversed(days):
         c, ev = classify(rec, d)
         if c == "ok" and str(d) in rec.reports:
-            last_ok = {"session": str(d), "run_ids": ev.get("run_ids", []), "report": f"reports/paper/{d}.json"}
+            last_ok = {"session": str(d), "run_ids": ev.get("run_ids", []), "report": f"{lay.report_rel}/{d}.json"}
             break
     health = {"generated_at": datetime.now(NY).isoformat(timespec="seconds"), "monitor_run_id": cfg.run_id,
-              "day": str(today), "strategy": cfg.strategy, "health": HEALTH[tier], "tier": tier,
+              "day": str(today), "strategy": cfg.strategy, "slot": cfg.slot, "role": cfg.role,
+              "health": HEALTH[tier], "tier": tier,
               "flags": {"halt_safe": (state_dir / "HALT_SAFE").exists(), "degrade": (state_dir / "DEGRADE").exists(),
                         "resync": (state_dir / RESYNC_FILE).exists(), "engine_hold": read_hold(state_dir)},
               "open_alerts": sorted(a["id"] for a in open_detail), "open_alerts_detail": open_detail,
@@ -252,7 +256,7 @@ def run_monitor(cfg: MonitorConfig, broker=None, data=None) -> dict[str, Any]:
                 spy = data.daily_bars(["SPY"], s0, today, "split")["SPY"]["close"]
             except Exception:  # noqa: BLE001 - fall back to the reports' SPY figures
                 spy = None
-        resolved_dir_items = dg.resolved_between(root, week_start(today), today)
+        resolved_dir_items = dg.resolved_between(root, week_start(today), today, lay.alerts_dir)
         resolved_now = [a for a in alerts.values() if a.get("status") == "resolved"]
         weekly_text = dg.render_weekly(
             rec, today, days, health=health,
@@ -260,25 +264,26 @@ def run_monitor(cfg: MonitorConfig, broker=None, data=None) -> dict[str, Any]:
             spy=dg.spy_levels(rec, spy), holdings=hold, cash=cash, total_equity=eq_total, holdings_asof=asof,
             metrics=metrics, resolved=resolved_dir_items + resolved_now, today_orders=today_orders,
             expect_from=cfg.expect_from)
-        weekly_path = root / "reports" / "weekly" / f"{today}.md"
-        health["last_weekly"] = f"reports/weekly/{today}.md"
+        weekly_path = lay.weekly_dir / f"{today}.md"
+        health["last_weekly"] = str(weekly_path.relative_to(root))
 
     if cfg.write:
-        write_alert_files(root, alerts)
+        write_alert_files(root, alerts, lay.alerts_dir)
         save_json(mpath, mstate)
-        save_json(root / "health.json", health)
-        save_json(root / "reports" / "monitor" / f"{today}.json",
+        save_json(lay.health_path, health)
+        save_json(lay.monitor_dir / f"{today}.json",
                   {**health, "findings": [x.as_dict() for x in findings], "evaluated": sorted(evaluated),
                    "log": log.lines})
-        sl = root / "reports" / "monitor" / "selfheal.log"
+        sl = lay.monitor_dir / "selfheal.log"
         with sl.open("a") as fh:
             stamp = datetime.now(NY).isoformat(timespec="seconds")
+            tag = f"{cfg.slot}/{cfg.strategy}" if cfg.slot else cfg.strategy
             for h in heal:
-                fh.write(f"{stamp} {cfg.strategy} {h['action']}: {h['detail']}"
+                fh.write(f"{stamp} {tag} {h['action']}: {h['detail']}"
                          f"{f' run={cfg.run_id}' if cfg.run_id else ''}\n")
             for line in log.lines:
                 if line.startswith("retry "):
-                    fh.write(f"{stamp} {cfg.strategy} retry: {line}\n")
+                    fh.write(f"{stamp} {tag} retry: {line}\n")
         if weekly_path is not None:
             weekly_path.parent.mkdir(parents=True, exist_ok=True)
             weekly_path.write_text(weekly_text)

@@ -28,8 +28,10 @@ class Settings:
         return self.mode is TradingMode.PAPER
 
 
-def load_settings(env: dict[str, str] | None = None) -> Settings:
-    """Build Settings. Pass `env` in tests; otherwise reads os.environ (after loading .env)."""
+def load_settings(env: dict[str, str] | None = None, *, key_env: str = "ALPACA_API_KEY",
+                  secret_env: str = "ALPACA_SECRET_KEY") -> Settings:
+    """Build Settings. Pass `env` in tests; otherwise reads os.environ (after loading .env).
+    `key_env` / `secret_env` name the variables holding the keys (one pair per paper slot)."""
     if env is None:
         load_dotenv()
         env = dict(os.environ)
@@ -46,7 +48,7 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         )
 
     return Settings(
-        api_key=env.get("ALPACA_API_KEY", ""),
-        secret_key=env.get("ALPACA_SECRET_KEY", ""),
+        api_key=env.get(key_env, ""),
+        secret_key=env.get(secret_env, ""),
         mode=mode,
     )

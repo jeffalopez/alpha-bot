@@ -1,0 +1,245 @@
+"""Combined health and weekly digest over every paper slot and the virtual forward tests.
+
+    python -m alpha_bot.monitor.combined --root <paper-reports> [--today YYYY-MM-DD] [--weekly auto|force|off]
+
+Runs after the per-slot monitors (``python -m alpha_bot.monitor --slot NAME``, which write
+``health/<slot>.json``, ``alerts/<slot>/`` and on Fridays ``reports/weekly/<slot>/<day>.md``) and the
+virtual runner (``reports/virtual/leaderboard.json``). It writes:
+
+- ``health.json``: the worst tier over all slots, each slot's health, every open alert tagged with
+  its slot, and a leaderboard of paper slots + virtual strategies. A slot whose monitor didn't
+  report today counts as yellow (``monitor_missing``). This is what the maintenance agent reads.
+- ``reports/weekly/YYYY-MM-DD.md`` (Fridays, or ``--weekly force``): one plain-English page for
+  Jeff: which strategy is doing best and what that means, then each account's own digest and
+  the virtual leaderboard.
+
+It only reads and summarizes: no broker calls, no flags, no trading decisions.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import re
+import sys
+from datetime import date, datetime
+from pathlib import Path
+from typing import Any
+from zoneinfo import ZoneInfo
+
+import pandas as pd
+
+from alpha_bot.monitor.digest import HEALTH_WORDS
+from alpha_bot.monitor.records import Layout, load_records
+from alpha_bot.monitor.tiers import HEALTH, LOG, OK, RANK, save_json
+
+NY = ZoneInfo("America/New_York")
+ROLE_WORDS = {"champion": "champion (main paper account)", "challenger_a": "challenger A (paper account 2)",
+              "challenger_b": "challenger B (paper account 3)"}
+SHORT_HISTORY_DAYS = 126          # ~6 months: below this, rankings are mostly luck
+
+
+def _read(p: Path) -> dict | None:
+    try:
+        return json.loads(p.read_text()) if p.exists() else None
+    except ValueError:
+        return None
+
+
+def _pct(x: Any) -> str:
+    return "n/a" if x is None or (isinstance(x, float) and not math.isfinite(x)) else f"{x:+.2%}"
+
+
+def slot_summary(root: Path, slot, today: date) -> dict[str, Any]:
+    lay = Layout(root, slot.name)
+    h = _read(lay.health_path)
+    rec = load_records(root, slot.strategy, slot.name)
+    rep = rec.latest_report() or {}
+    perf = rep.get("performance") or {}
+    eq = pd.Series({pd.Timestamp(k): v for k, v in ((rec.state or {}).get("equity_log") or {}).items()},
+                   dtype=float).sort_index()
+    mdd = float((eq / eq.cummax() - 1).min()) if len(eq) >= 2 else None
+    days = max(len(eq) - 1, 0)
+    out = {"slot": slot.name, "role": slot.role, "strategy": slot.strategy, "account": slot.account,
+           "health": None, "tier": None, "open_alerts": [], "flags": None, "last_successful_run": None,
+           "health_file": str(lay.health_path.relative_to(root)),
+           "performance": {"start": perf.get("start_session"), "days": days, "return": perf.get("paper_return"),
+                           "spy_return": perf.get("spy_return"), "max_drawdown": mdd,
+                           "as_of": rep.get("fill_date")}}
+    if h is None or h.get("day") != str(today):
+        out.update(health=HEALTH[LOG], tier=LOG, monitor_missing=True,
+                   open_alerts=["monitor_missing"],
+                   note=f"no monitor result for {today}" + (f" (last {h.get('day')})" if h else ""))
+        if h:
+            out["open_alerts"] += list(h.get("open_alerts", []))
+            out["tier"] = h["tier"] if RANK.get(h.get("tier"), 0) > RANK[LOG] else LOG
+            out["health"] = HEALTH[out["tier"]]
+        return out
+    out.update(health=h.get("health"), tier=h.get("tier"), open_alerts=list(h.get("open_alerts", [])),
+               open_alerts_detail=h.get("open_alerts_detail", []), flags=h.get("flags"),
+               last_successful_run=h.get("last_successful_run"), tracking=h.get("tracking"))
+    return out
+
+
+def leaderboard(slots: list[dict], virtual: dict | None) -> list[dict]:
+    rows = []
+    for s in slots:
+        p = s["performance"]
+        if p.get("return") is None:
+            continue
+        ex = p["return"] - p["spy_return"] if p.get("spy_return") is not None else None
+        rows.append({"name": s["strategy"], "where": f"paper {s['slot']} ({s['role']})", "kind": "paper",
+                     "start": p.get("start"), "days": p.get("days"), "return": p["return"],
+                     "spy_return": p.get("spy_return"), "excess_vs_spy": ex, "max_drawdown": p.get("max_drawdown")})
+    for r in (virtual or {}).get("rows", []):
+        if r.get("error") or r.get("return") is None:
+            continue
+        rows.append({"name": r["name"], "where": "virtual (simulated, no account)", "kind": "virtual",
+                     "start": r.get("start"), "days": r.get("days"), "return": r["return"],
+                     "spy_return": r.get("spy_return"), "excess_vs_spy": r.get("excess_vs_spy"),
+                     "max_drawdown": r.get("max_drawdown")})
+    return sorted(rows, key=lambda x: -(x["excess_vs_spy"] if x["excess_vs_spy"] is not None else -1e9))
+
+
+def build_health(root: Path, cfg, today: date) -> dict[str, Any]:
+    slots = [slot_summary(root, s, today) for s in cfg.slots.values()]
+    tier = OK
+    for s in slots:
+        if RANK.get(s["tier"] or OK, 0) > RANK[tier]:
+            tier = s["tier"]
+    virtual = _read(root / "reports" / "virtual" / "leaderboard.json")
+    detail = []
+    for s in slots:
+        for a in s.get("open_alerts_detail", []) or []:
+            detail.append({**a, "slot": s["slot"], "strategy": s["strategy"]})
+    return {"generated_at": datetime.now(NY).isoformat(timespec="seconds"), "day": str(today),
+            "health": HEALTH[tier], "tier": tier, "layout": "slots",
+            "slots": {s["slot"]: s for s in slots},
+            "open_alerts": sorted(f"{s['slot']}:{a}" for s in slots for a in s["open_alerts"]),
+            "open_alerts_detail": detail,
+            "virtual": {"through": (virtual or {}).get("through"), "start": (virtual or {}).get("start"),
+                        "rows": (virtual or {}).get("rows", []), "skipped": (virtual or {}).get("skipped", {})},
+            "leaderboard": leaderboard(slots, virtual)}
+
+
+def _demote(md: str) -> str:
+    """Drop the H1 and push every other heading down one level (for embedding)."""
+    out = []
+    for line in md.splitlines():
+        if line.startswith("# "):
+            continue
+        out.append(("#" + line) if re.match(r"^#{2,5} ", line) else line)
+    return "\n".join(out).strip()
+
+
+def what_it_means(rows: list[dict]) -> list[str]:
+    if not rows:
+        return ["No strategy has a full trading day yet, so there is nothing to rank."]
+    best = rows[0]
+    days = best.get("days") or 0
+    ex = best.get("excess_vs_spy")
+    L = [f"**Doing best so far: `{best['name']}`** ({best['where']}): {_pct(best['return'])} since "
+         f"{best['start']}, while the S&P 500 (SPY) did {_pct(best.get('spy_return'))} over the same days "
+         f"({_pct(ex)} {'ahead' if (ex or 0) >= 0 else 'behind'})."]
+    if days < SHORT_HISTORY_DAYS:
+        L.append(f"What that means: very little yet. {days} trading days is far too short to tell skill from luck; "
+                 "rankings this early mostly reflect how much each strategy happened to own stocks while markets "
+                 "moved. A fair verdict needs at least 6-12 months and, above all, a market drop: these strategies "
+                 "are built to fall less than the S&P 500 in bad markets, not to beat it every week.")
+    else:
+        L.append("What that means: after six months or more, a lead like this starts to say something, but the main "
+                 "test is still how each one behaved during market drops (see 'Worst drop').")
+    L.append("Nothing switches automatically: the champion keeps its account unless a challenger beats it over a "
+             "full evaluation period, and any change is documented first.")
+    return L
+
+
+def render_weekly(root: Path, cfg, health: dict, today: date) -> str:
+    rows = health["leaderboard"]
+    L = [f"# Weekly bot report {today}", "", f"**Overall health:** {HEALTH_WORDS[health['health']]}", ""]
+    for s in health["slots"].values():
+        word = {"green": "🟢", "yellow": "🟡", "red": "🔴"}.get(s["health"], "⚪")
+        L.append(f"- {word} {ROLE_WORDS.get(s['role'], s['role'])}: `{s['strategy']}`"
+                 + (f" ({s['note']})" if s.get("note") else ""))
+    L += ["", "## Which strategy is doing best?", ""]
+    L += what_it_means(rows)
+    if rows:
+        L += ["", "| # | Strategy | Where | Since | Return | S&P 500 same days | vs S&P 500 | Worst drop |",
+              "|---:|---|---|---|---:|---:|---:|---:|"]
+        for i, r in enumerate(rows, 1):
+            L.append(f"| {i} | `{r['name']}` | {r['where']} | {r['start']} | {_pct(r['return'])} | "
+                     f"{_pct(r.get('spy_return'))} | {_pct(r.get('excess_vs_spy'))} | {_pct(r.get('max_drawdown'))} |")
+        L += ["", "_Paper accounts use real broker fills (no dividends paid in paper; SPY is price-only there). "
+                  "Virtual strategies are simulated at the next day's opening price with costs, dividends included, "
+                  "SPY on the same basis._"]
+    L.append("")
+    for s in health["slots"].values():
+        w = ROLE_WORDS.get(s["role"], s["role"])
+        L += [f"## {w[:1].upper() + w[1:]}: `{s['strategy']}`", ""]
+        p = Layout(root, s["slot"]).weekly_dir / f"{today}.md"
+        if p.exists():
+            L += [_demote(p.read_text()), ""]
+        else:
+            L += ["(This account's weekly section wasn't produced today; its monitor may not have run.)", ""]
+    v = health.get("virtual") or {}
+    L += ["## Virtual forward tests", "",
+          "Strategies we're watching on live prices without giving them an account. Started "
+          f"{v.get('start') or 'n/a'}, data through {v.get('through') or 'n/a'}.", ""]
+    vr = [r for r in v.get("rows", [])]
+    if vr:
+        L += ["| Strategy | Days | Return | S&P 500 | vs S&P 500 | Worst drop |", "|---|---:|---:|---:|---:|---:|"]
+        for r in vr:
+            if r.get("error"):
+                L.append(f"| `{r['name']}` | | error (retries next run) | | | |")
+                continue
+            L.append(f"| `{r['name']}` | {r.get('days') or 0} | {_pct(r.get('return'))} | "
+                     f"{_pct(r.get('spy_return'))} | {_pct(r.get('excess_vs_spy'))} | {_pct(r.get('max_drawdown'))} |")
+    else:
+        L.append("(no virtual results yet)")
+    if v.get("skipped"):
+        L += ["", "Not running yet: " + "; ".join(f"`{k}` ({w})" for k, w in sorted(v["skipped"].items())) + "."]
+    L += ["", "_You don't need to do anything. Machine-readable details are in `health.json`, `health/<slot>.json` "
+              "and `alerts/<slot>/` on this branch._", ""]
+    return "\n".join(L)
+
+
+def run_combined(root: Path | str, cfg, today: date, weekly: str = "auto", write: bool = True) -> dict[str, Any]:
+    root = Path(root)
+    health = build_health(root, cfg, today)
+    text = None
+    if weekly == "force" or (weekly == "auto" and today.weekday() == 4):
+        text = render_weekly(root, cfg, health, today)
+        health["last_weekly"] = f"reports/weekly/{today}.md"
+    if write:
+        save_json(root / "health.json", health)
+        if text is not None:
+            p = root / "reports" / "weekly" / f"{today}.md"
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(text)
+    return {"health": health, "weekly": text}
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--root", required=True)
+    p.add_argument("--slots-file", default=None)
+    p.add_argument("--today", default=None)
+    p.add_argument("--weekly", default="auto", choices=["auto", "force", "off"])
+    p.add_argument("--dry-run", action="store_true")
+    a = p.parse_args(argv)
+    from alpha_bot.execution.slots import load_slots
+
+    cfg = load_slots(a.slots_file)
+    today = date.fromisoformat(a.today) if a.today else datetime.now(NY).date()
+    out = run_combined(Path(a.root), cfg, today, a.weekly, write=not a.dry_run)
+    h = out["health"]
+    print(f"[combined] {h['day']}: health={h['health']} tier={h['tier']} open={h['open_alerts']}")
+    for r in h["leaderboard"]:
+        print(f"[combined]   {r['name']:20s} {r['where']:32s} {_pct(r['return'])} vs SPY {_pct(r.get('spy_return'))}")
+    if a.dry_run and out["weekly"]:
+        print(out["weekly"])
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

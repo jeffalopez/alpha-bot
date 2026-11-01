@@ -1,0 +1,80 @@
+# Paper slots and virtual forward tests: the single source of truth for what runs where.
+#
+# Alpaca allows 3 paper accounts per login, so there are three reusable "slots". Strategies move
+# between the challenger slots by editing this file, not by renaming accounts or secrets.
+# The GitHub workflows (paper-trade.yml, monitor.yml) list the same slots and key names in their
+# matrix; tests/test_slots.py fails if they drift apart.
+#
+# Keys: each slot names the env vars (= GitHub Actions secrets) that hold its paper keys. Only those
+# two variables are read for that slot; there is no fallback to another slot's keys.
+# Back-compat: repo variables PAPER_STRATEGY / PAPER_PARAMS / PAPER_SYMBOLS still override slot1
+# only (the original single-account setup). They never affect slot2 or slot3.
+#
+# Params are passed to the strategy as-is. Strategy logic is unchanged; the params below only bind
+# the live cash ETF (BIL instead of the research "CASH" T-bill index) and, for spy_carver, the
+# pre-registered FDM frozen in research (VFINX before 1993-01-29; research/trials.csv R3-1 rows),
+# because the live lookback can't reach 1993 to re-estimate it.
+version: 1
+
+slots:
+  slot1:
+    role: champion
+    account: PA33TQDMN                 # Alpaca paper account number, checked against the broker
+    strategy: spy_voltarget            # B1
+    params: {}
+    symbols: [SPY, BIL]
+    key_env: ALPACA_API_KEY
+    secret_env: ALPACA_SECRET_KEY
+    lookback: 320                      # sessions of history per decision
+    since: "2026-11-02"                # first session an execute run is expected
+    legacy_state_dir: state/paper      # pre-slot layout, copied once into state/slot1
+    legacy_report_dir: reports/paper
+
+  slot2:
+    role: challenger_a
+    account: PA3KM8HIF
+    strategy: b1_trend_blend           # R3-2: B1 + ETF trend sleeve at 70/30 risk weights
+    params: {cash_symbol: BIL}
+    symbols: [SPY, EFA, IEF, TLT, GLD, DBC, BIL]
+    key_env: ALPACA_PAPER2_API_KEY
+    secret_env: ALPACA_PAPER2_SECRET_KEY
+    lookback: 800                      # 252-day trend + 252-day blend vol (min 126 obs) need ~2.5 years
+    since: "2026-11-02"
+
+  slot3:
+    role: challenger_b
+    account: PA3N9OKES
+    strategy: spy_carver               # R3-1: Carver EWMAC forecast x vol target
+    params: {cash_symbol: BIL, fdm: 1.131574531594665}
+    symbols: [SPY, BIL]
+    key_env: ALPACA_PAPER3_API_KEY
+    secret_env: ALPACA_PAPER3_SECRET_KEY
+    lookback: 1000                     # EWMA 64/256 warm-up (~3x the slow span)
+    since: "2026-11-02"
+
+# Virtual forward tests: no broker account. Every trading day the runner computes target weights
+# from live data with the same adapters as the paper engine, simulates fills at the next open with
+# 5 bps slippage, and keeps a ledger + equity curve vs SPY (reports/virtual/<name>/).
+# These are out-of-sample forward tests: nothing before `start` is ever simulated.
+virtual:
+  start: "2026-10-30"                  # first decision close; first simulated fill = next session's open
+  initial_equity: 100000
+  slippage_bps: 5
+  data_key_env: ALPACA_API_KEY         # market data only (read-only); slot1's keys
+  data_secret_env: ALPACA_SECRET_KEY
+  strategies:
+    spy_vixtarget:                     # R2-2 (failed its pre-registered bar; watched forward only)
+      strategy: spy_vixtarget
+      params: {}
+      symbols: [SPY, BIL]
+      inputs: [VIX]                    # FRED VIXCLS, a signal series (never traded)
+      lookback: 320
+    etf_trend_sleeve:                  # R3-2 sleeve on its own
+      strategy: etf_trend_sleeve
+      params: {cash_symbol: BIL}
+      symbols: [SPY, EFA, IEF, TLT, GLD, DBC, BIL]
+      lookback: 500
+  skipped:                             # wanted, but not runnable yet (see ISSUES.md)
+    b1_gold: "not implemented: no registered strategy of that name"
+    stmom_top500_long: "needs live point-in-time share counts (the live fundamentals provider isn't built)"
+    quality_core: "needs live EDGAR fundamentals (the live fundamentals provider isn't built)"

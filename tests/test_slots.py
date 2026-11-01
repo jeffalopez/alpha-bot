@@ -1,0 +1,484 @@
+"""Paper slots (config, key isolation, per-slot state, client ids), virtual forward tests, combined
+monitor, and the workflow files. All offline."""
+from __future__ import annotations
+
+import argparse
+import copy
+import json
+from dataclasses import replace
+from datetime import date
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+import yaml
+from test_execution import Sim, world  # noqa: F401 - pytest fixture re-used
+
+from alpha_bot.execution.fake import FakeData, weekday_sessions
+from alpha_bot.execution.live import (
+    LiveConfig,
+    _import_strategy_modules,
+    build_parser,
+    config_from_args,
+    resolve_slot,
+)
+from alpha_bot.execution.safeguards import cid_prefix, client_order_id
+from alpha_bot.execution.slots import (
+    DEFAULT_CONFIG,
+    SlotConfigError,
+    SlotKeyMissing,
+    VirtualConfig,
+    VirtualSpec,
+    apply_overrides,
+    load_slots,
+    migrate_legacy,
+    parse_slots,
+    slot_keys,
+    slot_settings,
+)
+from alpha_bot.execution.virtual import load_ledger, metrics, new_ledger, run_all, update_ledger
+from alpha_bot.monitor.combined import build_health, run_combined
+from alpha_bot.monitor.run import MonitorConfig, run_monitor
+from alpha_bot.strategies.signal import SignalStrategy, get_signal_strategy, register_signal
+
+REPO = Path(__file__).resolve().parents[1]
+WORKFLOWS = REPO / ".github" / "workflows"
+ALL_KEYS = {"ALPACA_API_KEY": "k1", "ALPACA_SECRET_KEY": "s1", "ALPACA_PAPER2_API_KEY": "k2",
+            "ALPACA_PAPER2_SECRET_KEY": "s2", "ALPACA_PAPER3_API_KEY": "k3", "ALPACA_PAPER3_SECRET_KEY": "s3",
+            "TRADING_MODE": "paper"}
+
+
+def _doc() -> dict:
+    return yaml.safe_load(DEFAULT_CONFIG.read_text())
+
+
+# ====================================================================== config parsing
+def test_committed_config_parses_and_matches_the_plan():
+    cfg = load_slots()
+    assert list(cfg.slots) == ["slot1", "slot2", "slot3"]
+    s1, s2, s3 = cfg.slots.values()
+    assert (s1.role, s1.strategy, s1.symbols, s1.key_env) == ("champion", "spy_voltarget", ["SPY", "BIL"],
+                                                             "ALPACA_API_KEY")
+    assert (s2.role, s2.strategy, s2.key_env) == ("challenger_a", "b1_trend_blend", "ALPACA_PAPER2_API_KEY")
+    assert s2.symbols == ["SPY", "EFA", "IEF", "TLT", "GLD", "DBC", "BIL"] and s2.params["cash_symbol"] == "BIL"
+    assert (s3.role, s3.strategy, s3.symbols) == ("challenger_b", "spy_carver", ["SPY", "BIL"])
+    assert s3.params["fdm"] == pytest.approx(1.131574531594665)   # the frozen R3-1 FDM
+    assert [s.account for s in cfg.slots.values()] == ["PA33TQDMN", "PA3KM8HIF", "PA3N9OKES"]
+    v = cfg.virtual
+    assert v.start == date(2026, 10, 30) and v.slippage_bps >= 5
+    assert set(v.strategies) == {"spy_vixtarget", "etf_trend_sleeve"}
+    assert {"b1_gold", "stmom_top500_long", "quality_core"} <= set(v.skipped)
+
+
+def test_every_configured_strategy_is_registered_and_params_are_accepted():
+    _import_strategy_modules()
+    cfg = load_slots()
+    for name, params in [(s.strategy, s.params) for s in cfg.slots.values()] + \
+                        [(v.strategy, v.params) for v in cfg.virtual.strategies.values()]:
+        cls = get_signal_strategy(name)
+        st = cls(**params)
+        for k, val in params.items():
+            assert st.params[k] == val
+
+
+def test_slot_names_double_as_short_identifiers():
+    doc = _doc()
+    doc["slots"]["slot with space"] = doc["slots"].pop("slot3")
+    with pytest.raises(SlotConfigError):
+        parse_slots(doc)
+
+
+@pytest.mark.parametrize("mutate, msg", [
+    (lambda d: d["slots"]["slot2"].update(key_env="ALPACA_API_KEY"), "never share keys"),
+    (lambda d: d["slots"]["slot3"].update(secret_env="ALPACA_PAPER2_SECRET_KEY"), "never share keys"),
+    (lambda d: d["slots"]["slot3"].update(account="PA33TQDMN"), "already used"),
+    (lambda d: d["slots"]["slot2"].update(secret_env=d["slots"]["slot2"]["key_env"]), "must differ"),
+    (lambda d: d["slots"]["slot2"].pop("strategy"), "missing strategy"),
+    (lambda d: d["virtual"].update(slippage_bps=2), "≥ 5"),
+    (lambda d: d.update(version=2), "version"),
+])
+def test_unsafe_or_malformed_config_is_rejected(mutate, msg):
+    doc = _doc()
+    mutate(doc)
+    with pytest.raises(SlotConfigError, match=msg):
+        parse_slots(doc)
+
+
+# ====================================================================== key selection
+def test_each_slot_reads_only_its_own_keys():
+    cfg = load_slots()
+    got = {n: slot_keys(s, ALL_KEYS) for n, s in cfg.slots.items()}
+    assert got == {"slot1": ("k1", "s1"), "slot2": ("k2", "s2"), "slot3": ("k3", "s3")}
+    st = slot_settings(cfg.slots["slot3"], ALL_KEYS)
+    assert (st.api_key, st.secret_key, st.paper) == ("k3", "s3", True)
+
+
+def test_missing_slot_keys_never_fall_back_to_another_slot():
+    cfg = load_slots()
+    env = {k: v for k, v in ALL_KEYS.items() if not k.startswith("ALPACA_PAPER2")}
+    with pytest.raises(SlotKeyMissing, match="ALPACA_PAPER2_API_KEY"):
+        slot_settings(cfg.slots["slot2"], env)
+    env = {**ALL_KEYS, "ALPACA_PAPER3_SECRET_KEY": "  "}
+    with pytest.raises(SlotKeyMissing, match="ALPACA_PAPER3_SECRET_KEY"):
+        slot_keys(cfg.slots["slot3"], env)
+    # slot1 is unaffected by the others being absent
+    assert slot_keys(cfg.slots["slot1"], {"ALPACA_API_KEY": "k1", "ALPACA_SECRET_KEY": "s1"}) == ("k1", "s1")
+
+
+def test_live_mode_still_double_gated_per_slot():
+    from alpha_bot.config import LiveTradingNotApproved
+
+    with pytest.raises(LiveTradingNotApproved):
+        slot_settings(load_slots().slots["slot2"], {**ALL_KEYS, "TRADING_MODE": "live"})
+
+
+def test_repo_variable_overrides_apply_to_slot1_only():
+    cfg = load_slots()
+    env = {"PAPER_STRATEGY": "buy_and_hold", "PAPER_SYMBOLS": "QQQ", "PAPER_PARAMS": '{"x": 1}'}
+    s1 = apply_overrides(cfg.slots["slot1"], env)
+    assert (s1.strategy, s1.symbols, s1.params) == ("buy_and_hold", ["QQQ"], {"x": 1})
+    assert s1.key_env == "ALPACA_API_KEY"                    # keys never change with an override
+    for n in ("slot2", "slot3"):
+        assert apply_overrides(cfg.slots[n], env) == cfg.slots[n]
+    # the workflow passes the current value: same strategy → config params/symbols kept
+    same = apply_overrides(cfg.slots["slot1"], {"PAPER_STRATEGY": "spy_voltarget", "PAPER_PARAMS": "{}"})
+    assert same == cfg.slots["slot1"]
+
+
+def test_cli_slot_resolution_sets_strategy_dirs_and_account(tmp_path):
+    a = build_parser().parse_args(["--slot", "slot2", "--root", str(tmp_path)])
+    slot = resolve_slot(a, env={})
+    cfg = config_from_args(a, slot)
+    assert cfg.strategy == "b1_trend_blend" and cfg.params == {"cash_symbol": "BIL"}
+    assert cfg.symbols == ["SPY", "EFA", "IEF", "TLT", "GLD", "DBC", "BIL"] and cfg.lookback_sessions == 800
+    assert cfg.state_dir == tmp_path / "state" / "slot2" and cfg.report_dir == tmp_path / "reports" / "slot2"
+    assert (cfg.slot, cfg.expected_account, cfg.execute) == ("slot2", "PA3KM8HIF", False)
+    # explicit flags still win (the monitor's self-test runs on a copy of the state)
+    a = build_parser().parse_args(["--slot", "slot3", "--state-dir", str(tmp_path / "copy")])
+    cfg = config_from_args(a, resolve_slot(a, env={}))
+    assert cfg.state_dir == tmp_path / "copy" and cfg.strategy == "spy_carver"
+
+
+def test_single_account_cli_unchanged():
+    a = build_parser().parse_args(["--strategy", "buy_and_hold"])
+    cfg = config_from_args(a, resolve_slot(a))
+    assert (cfg.slot, cfg.state_dir, cfg.report_dir, cfg.lookback_sessions) == (
+        None, Path("state/paper"), Path("reports/paper"), 320)
+    with pytest.raises(SystemExit):
+        resolve_slot(argparse.Namespace(slot=None, strategy=None))
+
+
+# ====================================================================== client ids
+def test_client_ids_are_unique_per_slot_and_legacy_format_is_kept():
+    d = date(2026, 11, 2)
+    ids = {s: client_order_id(d, "spy_voltarget", "SPY", "buy", "w", s) for s in ("slot1", "slot2", "slot3")}
+    assert len(set(ids.values())) == 3
+    for s, cid in ids.items():
+        assert cid.startswith(cid_prefix(d, "spy_voltarget", s)) and f"-{s}-" in cid and len(cid) <= 128
+        for other in set(ids) - {s}:
+            assert not cid.startswith(cid_prefix(d, "spy_voltarget", other))
+    legacy = client_order_id(d, "spy_voltarget", "SPY", "buy", "w")
+    assert legacy.startswith("ab-20261102-") and "slot" not in legacy
+    assert all(c.startswith("ab-") for c in ids.values())        # monitor's own-order prefix still matches
+
+
+# ====================================================================== per-slot engine runs
+class _SlotSim(Sim):
+    def __init__(self, bars, root: Path, slot: str, account: str | None = None, **kw):
+        super().__init__(bars, root, **kw)
+        self.slot = slot
+        self.account = account
+        if account:
+            acct_fn = self.broker.get_account
+
+            def get_account():
+                a = acct_fn()
+                return replace(a, account_number=account)
+            self.broker.get_account = get_account
+
+    def cfg(self, execute=True, **kw):
+        return LiveConfig(strategy=self.strategy, params=self.params, execute=execute,
+                          state_dir=self.tmp / "state" / self.slot, report_dir=self.tmp / "reports" / self.slot,
+                          retry_wait_s=0.0, slot=self.slot, **{**self.cfg_kw, **kw})
+
+
+def test_slot_runs_are_isolated_and_tag_their_orders(world, tmp_path):  # noqa: F811
+    d = date(2026, 11, 2)
+    sims = {s: _SlotSim(world, tmp_path, s) for s in ("slot2", "slot3")}
+    for s, sim in sims.items():
+        rep = sim.run(d)
+        assert rep["status"] == "ok" and rep["slot"] == s, rep.get("error") or rep["checks"]
+        assert sim.broker.submitted and all(f"-{s}-" in o.client_order_id for o in sim.broker.submitted)
+    assert (tmp_path / "state" / "slot2" / "buy_and_hold.json").exists()
+    assert (tmp_path / "state" / "slot3" / "buy_and_hold.json").exists()
+    assert not (tmp_path / "state" / "buy_and_hold.json").exists()
+    s2 = json.loads((tmp_path / "state" / "slot2" / "buy_and_hold.json").read_text())
+    s3 = json.loads((tmp_path / "state" / "slot3" / "buy_and_hold.json").read_text())
+    assert set(s2["pending"]["orders"]).isdisjoint(s3["pending"]["orders"])
+    assert "[slot2]" in (tmp_path / "reports" / "slot2" / f"{d}.md").read_text()
+    assert "slot2" not in (tmp_path / "reports" / "slot3" / "runs.log").read_text().replace("slot3", "")
+    # a flag in one slot holds only that slot
+    (tmp_path / "state" / "slot3" / "HALT_SAFE").write_text('{"alerts": ["x"]}')
+    for sim in sims.values():
+        sim.trade_day(d)
+    r2 = sims["slot2"].run(date(2026, 11, 3))
+    r3 = sims["slot3"].run(date(2026, 11, 3))
+    assert r2["monitor_hold"] is None and r3["monitor_hold"]["tier"] == "HALT_SAFE"
+
+
+def test_wrong_account_for_slot_halts_before_any_order(world, tmp_path):  # noqa: F811
+    sim = _SlotSim(world, tmp_path, "slot2", account="PA33TQDMN")
+    rep = sim.run(date(2026, 11, 2), expected_account="PA3KM8HIF")
+    assert rep["status"] == "halted" and sim.broker.submitted == []
+    assert any(c["name"] == "account_identity" and not c["ok"] for c in rep["checks"])
+    ok = _SlotSim(world, tmp_path / "b", "slot2", account="PA3KM8HIF")
+    assert ok.run(date(2026, 11, 2), expected_account="PA3KM8HIF")["status"] == "ok"
+
+
+def test_legacy_layout_is_copied_once_and_never_overwritten(tmp_path):
+    slot = load_slots().slots["slot1"]
+    (tmp_path / "state" / "paper").mkdir(parents=True)
+    (tmp_path / "state" / "paper" / "spy_voltarget.json").write_text('{"v": "old"}')
+    (tmp_path / "reports" / "paper").mkdir(parents=True)
+    (tmp_path / "reports" / "paper" / "runs.log").write_text("line\n")
+    done = migrate_legacy(slot, tmp_path)
+    assert len(done) == 2
+    assert (tmp_path / "state" / "slot1" / "spy_voltarget.json").read_text() == '{"v": "old"}'
+    (tmp_path / "state" / "slot1" / "spy_voltarget.json").write_text('{"v": "new"}')
+    assert migrate_legacy(slot, tmp_path) == []
+    assert (tmp_path / "state" / "slot1" / "spy_voltarget.json").read_text() == '{"v": "new"}'
+    assert (tmp_path / "state" / "paper" / "spy_voltarget.json").exists()     # nothing deleted
+    assert migrate_legacy(load_slots().slots["slot2"], tmp_path) == []        # only slot1 has a legacy layout
+
+
+def test_monitor_writes_per_slot_files(world, tmp_path):  # noqa: F811
+    sim = _SlotSim(world, tmp_path, "slot2")
+    d = date(2026, 11, 2)
+    assert sim.run(d)["status"] == "ok"
+    sim.trade_day(d)
+    out = run_monitor(MonitorConfig(root=tmp_path, strategy="buy_and_hold", slot="slot2", role="challenger_a",
+                                    today=d, expect_from=d, weekly="force", wait_s=0.0), broker=None)
+    assert out["health"]["slot"] == "slot2"
+    assert (tmp_path / "health" / "slot2.json").exists() and not (tmp_path / "health.json").exists()
+    assert (tmp_path / "state" / "slot2" / "monitor.json").exists()
+    assert (tmp_path / "reports" / "monitor" / "slot2" / f"{d}.json").exists()
+    assert (tmp_path / "reports" / "weekly" / "slot2" / f"{d}.md").exists()
+    assert not (tmp_path / "state" / "paper").exists()
+
+
+# ====================================================================== virtual forward tests
+@register_signal
+class _TestAllSpy(SignalStrategy):
+    """Test-only: 100% SPY, monthly."""
+    name = "test_all_spy"
+    rebalance = "monthly"
+    default_params = {}
+
+    def weights(self, data, fundamentals=None):
+        w = pd.DataFrame(0.0, index=data.index, columns=data.symbols)
+        w["SPY"] = 1.0
+        return w
+
+
+def _flat_bars(days, spy_path: dict[date, tuple[float, float]] | None = None):
+    idx = pd.DatetimeIndex(days)
+    op = pd.Series(100.0, index=idx)
+    cl = pd.Series(100.0, index=idx)
+    for d, (o, c) in (spy_path or {}).items():
+        op[pd.Timestamp(d)], cl[pd.Timestamp(d)] = o, c
+    spy = pd.DataFrame({"open": op, "high": np.maximum(op, cl), "low": np.minimum(op, cl), "close": cl,
+                        "volume": 1e6})
+    bil = pd.DataFrame({"open": 90.0, "high": 90.0, "low": 90.0, "close": 90.0, "volume": 1e6}, index=idx)
+    return {"SPY": spy, "BIL": bil}
+
+
+def _vcfg(start: date, **kw) -> tuple[VirtualSpec, VirtualConfig]:
+    spec = VirtualSpec(name="t", strategy="test_all_spy", symbols=["SPY", "BIL"], lookback=60, **kw)
+    return spec, VirtualConfig(start=start, strategies={"t": spec}, slippage_bps=5.0)
+
+
+def test_virtual_ledger_math_fills_next_open_with_costs():
+    days = weekday_sessions(date(2026, 7, 1), date(2026, 12, 31))
+    cal = pd.DatetimeIndex(days)
+    start, d1, d2 = date(2026, 10, 30), date(2026, 11, 2), date(2026, 11, 3)
+    bars = _flat_bars([d for d in days if d <= d2], {d2: (100.0, 110.0)})
+    spec, vcfg = _vcfg(start)
+    led, res = update_ledger(spec, new_ledger(spec, vcfg, start), FakeData(bars), cal, d2)
+    assert [(x["decision_date"], x["fill_date"], x["reason"]) for x in led["decisions"]] == [
+        (str(start), str(d1), "bootstrap")]
+    eq = res["equity"]["equity"]
+    assert list(eq.index.date) == [start, d1, d2]
+    shares = 99_000 / 100.0                                    # 1% cash buffer, bought at the open
+    cash = 100_000 - shares * 100.0 * (1 + 5e-4)               # 5 bps against us
+    assert eq.iloc[0] == pytest.approx(100_000)
+    assert eq.iloc[1] == pytest.approx(cash + shares * 100.0)
+    assert eq.iloc[2] == pytest.approx(cash + shares * 110.0)
+    m = res["metrics"]
+    assert m["return"] == pytest.approx(eq.iloc[2] / 100_000 - 1)
+    assert m["spy_return"] == pytest.approx(0.10) and m["excess_vs_spy"] == pytest.approx(m["return"] - 0.10)
+
+
+def test_virtual_is_append_only_waits_for_data_and_ignores_the_past():
+    days = weekday_sessions(date(2026, 7, 1), date(2026, 12, 31))
+    cal = pd.DatetimeIndex(days)
+    start = date(2026, 10, 30)
+    full = _flat_bars([d for d in days if d <= date(2026, 11, 6)])
+    spec, vcfg = _vcfg(start)
+    led, _ = update_ledger(spec, new_ledger(spec, vcfg, start), FakeData(full), cal, date(2026, 11, 4))
+    assert led["last_decision_date"] == "2026-11-04" and led["decisions"][0]["decision_date"] == str(start)
+    frozen = copy.deepcopy(led["decisions"])
+    # later data revisions never rewrite recorded decisions
+    revised = {s: df * 1.5 for s, df in full.items()}
+    led2, _ = update_ledger(spec, led, FakeData(revised), cal, date(2026, 11, 6))
+    assert led2["decisions"][: len(frozen)] == frozen and led2["last_decision_date"] == "2026-11-06"
+    # missing input on t → stop there and wait (no fabricated decision)
+    gap = {s: df.drop(pd.Timestamp("2026-11-05")) for s, df in full.items()}
+    led3, _ = update_ledger(spec, led, FakeData(gap), cal, date(2026, 11, 6))
+    assert led3["waiting"]["decision_date"] == "2026-11-05" and led3["last_decision_date"] == "2026-11-04"
+    # nothing before the configured start is simulated
+    assert all(d["decision_date"] >= str(start) for d in led2["decisions"])
+
+
+def test_virtual_monthly_strategy_trades_only_on_decision_days():
+    days = weekday_sessions(date(2026, 7, 1), date(2027, 1, 29))
+    cal = pd.DatetimeIndex(days)
+    start = date(2026, 11, 2)
+    bars = _flat_bars([d for d in days if d <= date(2026, 12, 4)])
+    spec, vcfg = _vcfg(start)
+    led, _ = update_ledger(spec, new_ledger(spec, vcfg, start), FakeData(bars), cal, date(2026, 12, 4))
+    reasons = [(x["decision_date"], x["reason"]) for x in led["decisions"]]
+    assert reasons == [("2026-11-02", "bootstrap"), ("2026-11-30", "rebalance_day")]
+
+
+def test_virtual_inputs_are_signals_not_holdings():
+    days = weekday_sessions(date(2026, 7, 1), date(2026, 12, 31))
+    cal = pd.DatetimeIndex(days)
+    start = date(2026, 10, 30)
+    bars = _flat_bars([d for d in days if d <= date(2026, 11, 3)])
+    spec, vcfg = _vcfg(start, inputs=["VIX"])
+    seen = []
+
+    def vix(name, s, e):
+        seen.append(name)
+        idx = pd.DatetimeIndex([d for d in days if d <= e])
+        return pd.DataFrame({"open": 20.0, "high": 20.0, "low": 20.0, "close": 20.0, "volume": 0.0}, index=idx)
+
+    led, _ = update_ledger(spec, new_ledger(spec, vcfg, start), FakeData(bars), cal, date(2026, 11, 3), inputs=vix)
+    assert seen == ["VIX"] and all("VIX" not in d["weights"] for d in led["decisions"])
+    with pytest.raises(RuntimeError, match="provider"):
+        update_ledger(spec, new_ledger(spec, vcfg, start), FakeData(bars), cal, date(2026, 11, 3))
+
+
+def test_virtual_run_all_writes_files_and_is_idempotent(tmp_path):
+    days = weekday_sessions(date(2026, 7, 1), date(2026, 12, 31))
+    cal = pd.DatetimeIndex(days)
+    start, through = date(2026, 10, 30), date(2026, 11, 4)
+    data = FakeData(_flat_bars([d for d in days if d <= through]))
+    spec, vcfg = _vcfg(start)
+    vcfg = replace(vcfg, skipped={"b1_gold": "not implemented"})
+    res = run_all(vcfg, tmp_path, data, cal, through, log=lambda _m: None)
+    assert "error" not in res["t"], res["t"].get("traceback")
+    for p in ("state/virtual/t.json", "reports/virtual/t/latest.md", "reports/virtual/t/equity.csv",
+              "reports/virtual/leaderboard.md", "reports/virtual/leaderboard.json"):
+        assert (tmp_path / p).exists(), p
+    assert "b1_gold" in (tmp_path / "reports/virtual/leaderboard.md").read_text()
+    n_calls = len(data.calls)
+    again = run_all(vcfg, tmp_path, data, cal, through, log=lambda _m: None)
+    assert again["t"]["unchanged"] and len(data.calls) == n_calls          # no data fetched, nothing rewritten
+    led = load_ledger(tmp_path / "state/virtual/t.json", spec, vcfg)
+    assert led["through"] == str(through)
+
+
+def test_metrics_drawdown_and_sharpe_need_enough_days():
+    idx = pd.bdate_range("2026-11-02", periods=5)
+    f = pd.DataFrame({"equity": [100, 110, 99, 105, 120.0], "spy_close": [1, 1, 1, 1, 1.1]}, index=idx)
+    m = metrics(f)
+    assert m["max_drawdown"] == pytest.approx(99 / 110 - 1) and m["sharpe"] is None
+    assert m["return"] == pytest.approx(0.2) and m["excess_vs_spy"] == pytest.approx(0.1)
+
+
+# ====================================================================== combined monitor
+def test_combined_health_takes_the_worst_slot_and_flags_missing_monitors(tmp_path):
+    cfg = load_slots()
+    d = date(2026, 11, 6)
+    (tmp_path / "health").mkdir()
+    (tmp_path / "health" / "slot1.json").write_text(json.dumps(
+        {"day": str(d), "health": "green", "tier": "OK", "open_alerts": []}))
+    (tmp_path / "health" / "slot2.json").write_text(json.dumps(
+        {"day": str(d), "health": "red", "tier": "HALT_SAFE", "open_alerts": ["missed_run"],
+         "open_alerts_detail": [{"id": "missed_run", "tier": "HALT_SAFE"}]}))
+    h = build_health(tmp_path, cfg, d)
+    assert h["tier"] == "HALT_SAFE" and h["health"] == "red"
+    assert h["slots"]["slot3"]["monitor_missing"] and h["slots"]["slot3"]["tier"] == "LOG"
+    assert "slot2:missed_run" in h["open_alerts"] and "slot3:monitor_missing" in h["open_alerts"]
+    assert h["open_alerts_detail"][0]["slot"] == "slot2"
+
+
+def test_combined_weekly_ranks_and_explains_in_plain_english(tmp_path):
+    cfg = load_slots()
+    d = date(2026, 11, 6)
+    for s in cfg.slots:
+        (tmp_path / "health").mkdir(exist_ok=True)
+        (tmp_path / "health" / f"{s}.json").write_text(json.dumps(
+            {"day": str(d), "health": "green", "tier": "OK", "open_alerts": []}))
+    (tmp_path / "reports" / "weekly" / "slot1").mkdir(parents=True)
+    (tmp_path / "reports" / "weekly" / "slot1" / f"{d}.md").write_text("# Weekly bot report\n\n## How did it do?\nok\n")
+    vdir = tmp_path / "reports" / "virtual"
+    vdir.mkdir(parents=True)
+    (vdir / "leaderboard.json").write_text(json.dumps({"through": "2026-11-05", "start": "2026-10-30", "rows": [
+        {"name": "etf_trend_sleeve", "start": "2026-10-30", "days": 4, "return": 0.02, "spy_return": 0.01,
+         "excess_vs_spy": 0.01, "max_drawdown": -0.01},
+        {"name": "spy_vixtarget", "start": "2026-10-30", "days": 4, "return": 0.0, "spy_return": 0.01,
+         "excess_vs_spy": -0.01, "max_drawdown": -0.02}], "skipped": {"b1_gold": "not implemented"}}))
+    out = run_combined(tmp_path, cfg, d, weekly="auto")                   # 2026-11-06 is a Friday
+    text = out["weekly"]
+    assert (tmp_path / "health.json").exists() and (tmp_path / "reports" / "weekly" / f"{d}.md").exists()
+    assert "Doing best so far: `etf_trend_sleeve`" in text and "far too short" in text
+    assert "### How did it do?" in text and "b1_gold" in text
+    assert [r["name"] for r in out["health"]["leaderboard"]] == ["etf_trend_sleeve", "spy_vixtarget"]
+
+
+# ====================================================================== workflows
+def _wf(name: str) -> dict:
+    return yaml.safe_load((WORKFLOWS / name).read_text())
+
+
+@pytest.mark.parametrize("name", ["paper-trade.yml", "monitor.yml"])
+def test_workflow_yaml_parses_and_matrix_matches_config(name):
+    wf = _wf(name)
+    assert wf["name"] and True in wf or "on" in wf                      # PyYAML reads `on:` as True
+    job = wf["jobs"]["paper" if name == "paper-trade.yml" else "slot"]
+    mx = job["strategy"]["matrix"]["include"]
+    assert job["strategy"]["fail-fast"] is False
+    cfg = load_slots()
+    assert [(m["slot"], m["key_env"], m["secret_env"]) for m in mx] == [
+        (s.name, s.key_env, s.secret_env) for s in cfg.slots.values()]
+    env = job["env"]
+    assert env["SLOT_KEY"] == "${{ secrets[matrix.key_env] }}"
+    assert env["SLOT_SECRET"] == "${{ secrets[matrix.secret_env] }}"
+    text = (WORKFLOWS / name).read_text()
+    assert "secrets.ALPACA_PAPER2" not in text and "secrets.ALPACA_PAPER3" not in text   # no static cross-slot keys
+    assert wf["env"]["TRADING_MODE"] == "paper"
+    run_steps = " ".join(s.get("run", "") for s in job["steps"])
+    assert '--slot "$SLOT"' in run_steps and 'env "$KEY_ENV=$SLOT_KEY" "$SECRET_ENV=$SLOT_SECRET"' in run_steps
+    assert "git pull --rebase" in run_steps
+
+
+def test_paper_workflow_has_per_slot_concurrency_and_a_virtual_job():
+    wf = _wf("paper-trade.yml")
+    assert wf["jobs"]["paper"]["concurrency"]["group"] == "paper-trade-${{ matrix.slot }}"
+    v = wf["jobs"]["virtual"]
+    assert v["needs"] == "paper" and "always()" in v["if"]
+    assert any("alpha_bot.execution.virtual --all" in s.get("run", "") for s in v["steps"])
+    assert "--execute" in " ".join(s.get("run", "") for s in wf["jobs"]["paper"]["steps"])
+    assert "--execute" not in " ".join(s.get("run", "") for s in v["steps"])
+
+
+def test_monitor_workflow_combines_after_slots():
+    wf = _wf("monitor.yml")
+    c = wf["jobs"]["combined"]
+    assert c["needs"] == "slot" and "always()" in c["if"]
+    assert any("alpha_bot.monitor.combined" in s.get("run", "") for s in c["steps"])
+    assert wf["jobs"]["slot"]["needs"] == "selftest"
+    assert "--execute" not in (WORKFLOWS / "monitor.yml").read_text()

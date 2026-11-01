@@ -1,4 +1,4 @@
-"""Daily paper report: ``reports/paper/YYYY-MM-DD.json`` (everything) + ``.md`` (human summary).
+"""Daily paper report: ``reports/<slot or paper>/YYYY-MM-DD.json`` (everything) + ``.md`` (human summary).
 
 Dry runs write ``YYYY-MM-DD.dry-run.{json,md}`` so they never overwrite a real run's report.
 """
@@ -24,7 +24,8 @@ def _bps(x: Any) -> str:
 
 def render_markdown(r: dict) -> str:
     L: list[str] = []
-    title = f"# Paper run {r.get('fill_date')}: {r.get('strategy')} ({r.get('mode')})"
+    slot = f"[{r['slot']}] " if r.get("slot") else ""
+    title = f"# Paper run {r.get('fill_date')}: {slot}{r.get('strategy')} ({r.get('mode')})"
     L += [title, "", f"- **Status:** {r.get('status')}" + (f" ({r['reason']})" if r.get("reason") else ""),
           f"- Generated {r.get('generated_at')} (clock {r.get('now')}); decision close **{r.get('decision_date')}** "
           f"→ fill at the open of **{r.get('fill_date')}**; in OPG window: {r.get('in_window')}",

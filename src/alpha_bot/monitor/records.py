@@ -12,6 +12,11 @@ Layout under ``root`` (a checkout of paper-reports):
     reports/weekly/YYYY-MM-DD.md     weekly digest
     alerts/{open,resolved}/          alert files
     health.json                      machine-readable health
+
+With paper slots (execution/slots.py) each slot has its own copy of the per-account files:
+``state/<slot>/``, ``reports/<slot>/``, ``alerts/<slot>/``, ``reports/monitor/<slot>/``,
+``reports/weekly/<slot>/`` and ``health/<slot>.json``; ``health.json`` and ``reports/weekly/`` at the
+root combine all slots (monitor/combined.py). `Layout` maps both.
 """
 from __future__ import annotations
 
@@ -68,6 +73,45 @@ def sessions(start: date, end: date, broker=None, log: Callable[[str], None] | N
     return [d.date() for d in pd.bdate_range(start, end) if d.date() not in NYSE_HOLIDAYS], "fallback"
 
 
+@dataclass(frozen=True)
+class Layout:
+    """Where one account's files live under the paper-reports root (legacy single account or a slot)."""
+    root: Path
+    slot: str | None = None
+
+    @property
+    def state_rel(self) -> str:
+        return f"state/{self.slot}" if self.slot else "state/paper"
+
+    @property
+    def report_rel(self) -> str:
+        return f"reports/{self.slot}" if self.slot else "reports/paper"
+
+    @property
+    def state_dir(self) -> Path:
+        return self.root / self.state_rel
+
+    @property
+    def report_dir(self) -> Path:
+        return self.root / self.report_rel
+
+    @property
+    def alerts_dir(self) -> Path:
+        return self.root / "alerts" / self.slot if self.slot else self.root / "alerts"
+
+    @property
+    def monitor_dir(self) -> Path:
+        return self.root / "reports" / "monitor" / self.slot if self.slot else self.root / "reports" / "monitor"
+
+    @property
+    def weekly_dir(self) -> Path:
+        return self.root / "reports" / "weekly" / self.slot if self.slot else self.root / "reports" / "weekly"
+
+    @property
+    def health_path(self) -> Path:
+        return self.root / "health" / f"{self.slot}.json" if self.slot else self.root / "health.json"
+
+
 @dataclass
 class RunLine:
     ts: datetime
@@ -87,14 +131,23 @@ class PaperRecords:
     reports: dict[str, dict] = field(default_factory=dict)        # fill_date → execute report
     runs: list[RunLine] = field(default_factory=list)
     alerts_log: list[str] = field(default_factory=list)
+    slot: str | None = None
+
+    @property
+    def layout(self) -> Layout:
+        return Layout(self.root, self.slot)
+
+    @property
+    def report_rel(self) -> str:
+        return self.layout.report_rel
 
     @property
     def state_dir(self) -> Path:
-        return self.root / "state" / "paper"
+        return self.layout.state_dir
 
     @property
     def report_dir(self) -> Path:
-        return self.root / "reports" / "paper"
+        return self.layout.report_dir
 
     def runs_on(self, d: date, mode: str = "execute") -> list[RunLine]:
         return [r for r in self.runs if r.mode == mode and r.ts.date() == d and r.strategy == self.strategy]
@@ -109,11 +162,12 @@ class PaperRecords:
         return self.reports[ks[-1]] if ks else None
 
 
-def load_records(root: Path | str, strategy: str) -> PaperRecords:
+def load_records(root: Path | str, strategy: str, slot: str | None = None) -> PaperRecords:
     root = Path(root)
-    sp = root / "state" / "paper" / f"{strategy}.json"
+    lay = Layout(root, slot)
+    sp = lay.state_dir / f"{strategy}.json"
     state = json.loads(sp.read_text()) if sp.exists() else None
-    rd = root / "reports" / "paper"
+    rd = lay.report_dir
     reports: dict[str, dict] = {}
     if rd.exists():
         for p in sorted(rd.iterdir()):
@@ -138,7 +192,7 @@ def load_records(root: Path | str, strategy: str) -> PaperRecords:
             runs.append(RunLine(ts, m["strategy"], m["mode"], m["status"], m["detail"], m["run_id"], line))
     al = rd / "alerts.log"
     alerts = al.read_text().splitlines() if al.exists() else []
-    return PaperRecords(root, strategy, state, reports, runs, alerts)
+    return PaperRecords(root, strategy, state, reports, runs, alerts, slot)
 
 
 BAD = ("aborted", "halted", "error")
@@ -157,7 +211,7 @@ def classify(rec: PaperRecords, d: date) -> tuple[str, dict[str, Any]]:
                                             ({rep["run_id"]} if rep and rep.get("run_id") else set()))}
     if rep is not None:
         st = rep.get("status", "error")
-        ev["report"] = f"reports/paper/{d}.json"
+        ev["report"] = f"{rec.report_rel}/{d}.json"
         ev["status"] = st
         if st in BAD:
             ev["failed_checks"] = [c for c in rep.get("checks", []) if not c.get("ok")][:10]
