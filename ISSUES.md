@@ -71,6 +71,10 @@
 
 ## 🙋 Needs Jeff (decisions Claude can't make)
 
+- [ ] **Later, after paper trading proves out:** first live test size (recommended: a small
+      amount that would be fine to lose, cash only, no margin), and account type (taxable vs
+      IRA). Account type decides whether tax-loss harvesting is worth building. Margin
+      stays off unless the holdout shows a clear net benefit and Jeff opts in.
 - [ ] **Optional machine-wide clone hook:** a global git template that enables hooks on any
       plain `git clone` of a jeffalopez repo, even outside Claude Code. Needs Jeff to run
       it, since it changes global git config.
