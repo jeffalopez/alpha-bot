@@ -39,6 +39,7 @@ CALENDAR_URL = "https://paper-api.alpaca.markets/v2/calendar"
 NY = "America/New_York"
 DEV_START = date(2016, 1, 1)
 DEV_END = date(2022, 12, 31)
+SIP_FIRST_SESSION = date(2016, 1, 4)   # Alpaca SIP history starts here
 DEFAULT_CACHE = Path("~/alpha-bot/data/cache/minute")
 COLUMNS = ["open", "high", "low", "close", "volume", "trade_count", "vwap"]
 _RENAME = {"o": "open", "h": "high", "l": "low", "c": "close", "v": "volume", "n": "trade_count", "vw": "vwap"}
@@ -212,7 +213,9 @@ def load_daily_auction_bars(symbol: str, start: date = DEV_START, end: date = DE
 
     from alpha_bot.data.bulk import BulkBars
     dotenv.load_dotenv(os.path.expanduser("~/alpha-bot/.env"))
-    df = BulkBars(cache_dir=cache_dir).fetch([symbol], start, end)[symbol]
+    # Ask from the first SIP session (2016-01-04): a 2016-01-01 start misses manifests that begin
+    # on 01-04 and would re-download, overwriting a shared cache file with a DEV-only copy.
+    df = BulkBars(cache_dir=cache_dir).fetch([symbol], max(start, SIP_FIRST_SESSION), end)[symbol]
     df = df[(df.index >= pd.Timestamp(start)) & (df.index <= pd.Timestamp(end))]
     return df[df["volume"] > 0]
 
