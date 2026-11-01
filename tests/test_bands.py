@@ -236,8 +236,10 @@ def test_committed_bands_cover_every_slot_with_provenance():
             continue
         assert e["period"][1] <= "2022-12-31"                       # never 2023+
         for src in e["sources"]:
-            row = t.loc[src["row"]]
-            assert row["returns_hash"] == src["returns_hash"] and row["period_end"] <= "2022-12-31"
+            # match by returns_hash: row numbers shift when merges renormalize research/trials.csv
+            rows = t[t["returns_hash"] == src["returns_hash"]]
+            assert len(rows), f"{name}: source {src['returns_hash']} not in the registry"
+            assert (rows["period_end"] <= "2022-12-31").all()
         for cell in e["horizons"].values():
             for m, g in cell.items():
                 if m == "spy_terciles":

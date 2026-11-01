@@ -169,7 +169,7 @@ def test_budget_and_weekly_review_sections(tmp_path):
     _normal(tmp_path)
     ops = tmp_path / "ops"
     ops.mkdir()
-    (ops / "budget.json").write_text(json.dumps({"summary": {
+    (ops / "budget.json").write_text(json.dumps({"month": "2026-11", "runs": {}, "summary": {
         "month": "2026-11", "as_of": "2026-11-06T21:40:00Z", "tier": "amber", "used": 912, "cap": 2000,
         "projected": {"full": 1880.4, "essential": 1300}, "skipped_jobs": [{"job": "selftest"}]}}))
     repo = tmp_path / "repo"
@@ -234,7 +234,7 @@ def test_monitor_workflow_runs_the_dashboard_in_the_combined_job():
     runs = [s.get("run", "") for s in lab["steps"]]
     i_comb = next(i for i, r in enumerate(runs) if "alpha_bot.monitor.combined" in r)
     i_dash = next(i for i, r in enumerate(runs) if "alpha_bot.monitor.dashboard" in r)
-    i_commit = next(i for i, r in enumerate(runs) if "git commit" in r)
+    i_commit = next(i for i, r in enumerate(runs) if "push_paper_reports.sh" in r or "git commit" in r)
     assert i_comb < i_dash < i_commit
     step = lab["steps"][i_dash]
     assert step.get("continue-on-error") is True and "always()" in step["if"]

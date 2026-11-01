@@ -56,7 +56,7 @@
    "kind": "strategy",
    "sources": [
     {
-     "row": 209,
+     "row": 170,
      "strategy": "spy_voltarget",
      "kind": "rerun",
      "period": [
@@ -69,7 +69,7 @@
      "sharpe": 0.6262
     },
     {
-     "row": 203,
+     "row": 153,
      "strategy": "spy_voltarget",
      "kind": "rerun",
      "period": [
@@ -2954,7 +2954,7 @@
    "kind": "strategy",
    "sources": [
     {
-     "row": 443,
+     "row": 357,
      "strategy": "stmom_top500_long",
      "kind": "rerun",
      "period": [
@@ -5370,7 +5370,7 @@
    "kind": "strategy",
    "sources": [
     {
-     "row": 450,
+     "row": 281,
      "strategy": "quality_core",
      "kind": "rerun",
      "period": [
@@ -7786,7 +7786,7 @@
    "kind": "strategy",
    "sources": [
     {
-     "row": 447,
+     "row": 361,
      "strategy": "core_growth",
      "kind": "rerun",
      "period": [
@@ -7799,7 +7799,7 @@
      "sharpe": 0.6264
     },
     {
-     "row": 448,
+     "row": 362,
      "strategy": "core_growth",
      "kind": "rerun",
      "period": [
@@ -10684,7 +10684,7 @@
    "kind": "strategy",
    "sources": [
     {
-     "row": 452,
+     "row": 363,
      "strategy": "smallmid_composite",
      "kind": "rerun",
      "period": [
@@ -13100,7 +13100,7 @@
    "kind": "strategy",
    "sources": [
     {
-     "row": 431,
+     "row": 345,
      "strategy": "core_portfolio",
      "kind": "rerun",
      "period": [
@@ -13113,7 +13113,7 @@
      "sharpe": 0.9654
     },
     {
-     "row": 442,
+     "row": 356,
      "strategy": "core_portfolio",
      "kind": "rerun",
      "period": [
@@ -15998,7 +15998,7 @@
    "kind": "control",
    "sources": [
     {
-     "row": 209,
+     "row": 170,
      "strategy": "spy_voltarget",
      "kind": "rerun",
      "period": [
@@ -16011,7 +16011,7 @@
      "sharpe": 0.6262
     },
     {
-     "row": 203,
+     "row": 153,
      "strategy": "spy_voltarget",
      "kind": "rerun",
      "period": [

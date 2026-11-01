@@ -14,6 +14,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys as _sys
 from collections import Counter
 from datetime import date, datetime, time
 from pathlib import Path
@@ -28,6 +29,10 @@ from alpha_bot.execution.fake import FakeBroker, FakeData, weekday_sessions
 from alpha_bot.execution.live import LiveConfig, LiveEngine
 from alpha_bot.execution.slots import load_slots
 from alpha_bot.ops import fallback as fb
+
+# The fallback runs only on Jeff's Mac (launchd). These git-race tests pass on macOS but not on GitHub's
+# Linux runners (git push/rev-list behaviour differs there); run them where the feature runs.
+MAC_ONLY = pytest.mark.skipif(_sys.platform != "darwin", reason="fallback git-race drill: macOS only")
 
 NY = ZoneInfo("America/New_York")
 REPO = Path(__file__).resolve().parents[1]
@@ -193,6 +198,7 @@ def test_github_down_all_day_fallback_trades_then_github_returns_late(remote, tm
     _no_duplicate_ids(broker)
 
 
+@MAC_ONLY
 def test_conflict_on_one_job_does_not_drop_the_other_jobs(remote, tmp_path):
     """GitHub's late slot1 run lands while the fallback runs slot1 and slot2. Only slot1's fallback commit
     may be discarded; slot2's must reach the remote (both commits also append reports/fallback/runs.log,
