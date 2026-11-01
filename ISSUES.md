@@ -13,6 +13,7 @@
 
 ## 📌 Decisions made
 
+- 2026-11-01: **NI-SM net-issuance small/mid sleeve, 1970–2015 academic data: exploration PASS, weak after 1993; nothing deployed** (Claude). Prereg `research/prereg/explore_netiss_smallmid.md`, results `research/results/explore_netiss_smallmid.md`, 19 `exploration` rows (N = 316). Ken French ME2+ME3 net repurchasers (VW, micro excluded) net of 75/50/37 bps per side: +3.1%/yr vs market (t 2.6) 1970–2015, Sharpe 0.53 vs 0.39; 1994–2015 +2.3% (t 1.3), Sharpe 0.60 vs 0.48; 2009–15 +0.7%. About half is the small/mid size tilt; the edge after 1993 sits in 2000–04. Break-even ≈ 270 bps/side, so costs aren't the problem; significance is. Decision: the lead stays open only as a future confirmation prereg (point-in-time own build, forward-only paper, bar vs SPY). No DEV or holdout data used.
 - 2026-11-01: **New rule (CLAUDE.md §6): an independent audit comes before any one-time look** (holdout or forward-exam verdict). Lesson from the 2026-10-31 looks, which ran before the audits. Rechecked: neither verdict would have changed (erratum + 2026-11 own-research audit).
 - 2026-11-01: **Forward exam ("paper exam") replaces the unpassable holdout gate** (Claude, hands-off; registered
   before the first fills on 2026-11-02). Both holdout looks failed (B1 #1, R4-1 #2), and no more looks are allowed
