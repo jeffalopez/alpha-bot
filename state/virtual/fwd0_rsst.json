@@ -1,0 +1,40 @@
+{
+ "decisions": [
+  {
+   "decision_date": "2026-10-30",
+   "fill_date": "2026-11-02",
+   "reason": "bootstrap",
+   "trade": true,
+   "weights": {
+    "RSST": 1.0
+   }
+  }
+ ],
+ "initial_equity": 100000.0,
+ "inputs": [],
+ "last_decision_date": "2026-10-30",
+ "last_target": {
+  "decision_date": "2026-10-30",
+  "fill_date": "2026-11-02",
+  "weights": {
+   "RSST": 1.0
+  }
+ },
+ "lookback": 30,
+ "name": "fwd0_rsst",
+ "params": {
+  "rebalance": "never",
+  "weights": {
+   "RSST": 1.0
+  }
+ },
+ "slippage_bps": 5.0,
+ "start": "2026-10-30",
+ "strategy": "fixed_weights",
+ "symbols": [
+  "RSST"
+ ],
+ "through": "2026-10-30",
+ "version": 1,
+ "waiting": null
+}

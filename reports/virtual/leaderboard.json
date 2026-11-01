@@ -1,9 +1,49 @@
 {
+ "financing_gap": {
+  "assumed_spread": 0.005,
+  "cash_symbol": "BIL",
+  "funds": {
+   "EFO": {
+    "days": 0,
+    "fee": 0.0128,
+    "multiple": 2,
+    "underlying": "EFA"
+   },
+   "TMF": {
+    "days": 0,
+    "fee": 0.0104,
+    "multiple": 3,
+    "underlying": "TLT"
+   },
+   "TYD": {
+    "days": 0,
+    "fee": 0.0108,
+    "multiple": 3,
+    "underlying": "IEF"
+   },
+   "UGL": {
+    "days": 0,
+    "fee": 0.0119,
+    "multiple": 2,
+    "underlying": "GLD"
+   },
+   "UPRO": {
+    "days": 0,
+    "fee": 0.0091,
+    "multiple": 3,
+    "underlying": "SPY"
+   }
+  },
+  "start": "2026-10-30",
+  "through": "2026-10-30",
+  "waiting": null
+ },
  "rows": [
   {
    "days": 0,
    "error": null,
    "excess_vs_spy": null,
+   "kind": "strategy",
    "max_drawdown": null,
    "name": "spy_vixtarget",
    "return": null,
@@ -22,6 +62,7 @@
    "days": 0,
    "error": null,
    "excess_vs_spy": null,
+   "kind": "strategy",
    "max_drawdown": null,
    "name": "etf_trend_sleeve",
    "return": null,
@@ -35,6 +76,7 @@
    "days": 0,
    "error": null,
    "excess_vs_spy": null,
+   "kind": "strategy",
    "max_drawdown": null,
    "name": "b1_trend_blend",
    "return": null,
@@ -48,6 +90,7 @@
    "days": 0,
    "error": null,
    "excess_vs_spy": null,
+   "kind": "strategy",
    "max_drawdown": null,
    "name": "spy_carver",
    "return": null,
@@ -61,6 +104,7 @@
    "days": 0,
    "error": null,
    "excess_vs_spy": null,
+   "kind": "strategy",
    "max_drawdown": null,
    "name": "core_portfolio",
    "return": null,
@@ -74,6 +118,7 @@
    "days": 0,
    "error": null,
    "excess_vs_spy": null,
+   "kind": "strategy",
    "max_drawdown": null,
    "name": "core_growth",
    "return": null,
@@ -82,10 +127,109 @@
    "start": "2026-10-30",
    "strategy": "core_growth",
    "waiting": null
+  },
+  {
+   "days": 0,
+   "error": null,
+   "excess_vs_spy": null,
+   "kind": "benchmark",
+   "max_drawdown": null,
+   "name": "fwd0_ntsx",
+   "return": null,
+   "sharpe": null,
+   "spy_return": null,
+   "start": "2026-10-30",
+   "strategy": "fixed_weights",
+   "waiting": null
+  },
+  {
+   "days": 0,
+   "error": null,
+   "excess_vs_spy": null,
+   "kind": "benchmark",
+   "max_drawdown": null,
+   "name": "fwd0_gde",
+   "return": null,
+   "sharpe": null,
+   "spy_return": null,
+   "start": "2026-10-30",
+   "strategy": "fixed_weights",
+   "waiting": null
+  },
+  {
+   "days": 0,
+   "error": null,
+   "excess_vs_spy": null,
+   "kind": "benchmark",
+   "max_drawdown": null,
+   "name": "fwd0_rssb",
+   "return": null,
+   "sharpe": null,
+   "spy_return": null,
+   "start": "2026-10-30",
+   "strategy": "fixed_weights",
+   "waiting": null
+  },
+  {
+   "days": 0,
+   "error": null,
+   "excess_vs_spy": null,
+   "kind": "benchmark",
+   "max_drawdown": null,
+   "name": "fwd0_rsst",
+   "return": null,
+   "sharpe": null,
+   "spy_return": null,
+   "start": "2026-10-30",
+   "strategy": "fixed_weights",
+   "waiting": null
+  },
+  {
+   "days": 0,
+   "error": null,
+   "excess_vs_spy": null,
+   "kind": "benchmark",
+   "max_drawdown": null,
+   "name": "fwd0_dbmf",
+   "return": null,
+   "sharpe": null,
+   "spy_return": null,
+   "start": "2026-10-30",
+   "strategy": "fixed_weights",
+   "waiting": null
+  },
+  {
+   "days": 0,
+   "error": null,
+   "excess_vs_spy": null,
+   "kind": "benchmark",
+   "max_drawdown": null,
+   "name": "fwd0_kmlm",
+   "return": null,
+   "sharpe": null,
+   "spy_return": null,
+   "start": "2026-10-30",
+   "strategy": "fixed_weights",
+   "waiting": null
+  },
+  {
+   "days": 0,
+   "error": null,
+   "excess_vs_spy": null,
+   "kind": "benchmark",
+   "max_drawdown": null,
+   "name": "fwd0_sso_ief",
+   "return": null,
+   "sharpe": null,
+   "spy_return": null,
+   "start": "2026-10-30",
+   "strategy": "fixed_weights",
+   "waiting": null
   }
  ],
  "skipped": {
   "b1_gold": "not implemented: no registered strategy of that name",
+  "fwd0_aqmix": "AQMIX is a mutual fund, not on Alpaca (assets endpoint, 2026-11-01); fwd0_kmlm tracks managed futures instead",
   "quality_core": "runs on paper slot3 instead (virtual runner has no top-500 universe)",
   "smallmid_composite": "runs on paper slot6 instead (virtual runner has no rank-band universe)",
   "stmom_top500_long": "runs on paper slot2 instead (virtual runner has no top-500 universe)"

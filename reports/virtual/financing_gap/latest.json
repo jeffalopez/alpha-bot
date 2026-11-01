@@ -1,0 +1,39 @@
+{
+ "assumed_spread": 0.005,
+ "cash_symbol": "BIL",
+ "funds": {
+  "EFO": {
+   "days": 0,
+   "fee": 0.0128,
+   "multiple": 2,
+   "underlying": "EFA"
+  },
+  "TMF": {
+   "days": 0,
+   "fee": 0.0104,
+   "multiple": 3,
+   "underlying": "TLT"
+  },
+  "TYD": {
+   "days": 0,
+   "fee": 0.0108,
+   "multiple": 3,
+   "underlying": "IEF"
+  },
+  "UGL": {
+   "days": 0,
+   "fee": 0.0119,
+   "multiple": 2,
+   "underlying": "GLD"
+  },
+  "UPRO": {
+   "days": 0,
+   "fee": 0.0091,
+   "multiple": 3,
+   "underlying": "SPY"
+  }
+ },
+ "start": "2026-10-30",
+ "through": "2026-10-30",
+ "waiting": null
+}
