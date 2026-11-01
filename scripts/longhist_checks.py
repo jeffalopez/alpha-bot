@@ -1,6 +1,8 @@
 """Long-history (pre-2016) data checks and PRE_DEV sanity runs. See RESEARCH.md → Long price history.
 
   PYTHONPATH=src .venv/bin/python scripts/longhist_checks.py crossval   # Yahoo vs Alpaca, 2016–2022
+  PYTHONPATH=src .venv/bin/python scripts/longhist_checks.py crossval --symbols XLK,EWJ --fetch
+      # other ETFs; --fetch downloads missing Alpaca DEV bars into the bulk cache (needs .env keys)
   PYTHONPATH=src .venv/bin/python scripts/longhist_checks.py proxies    # proxy vs ETF tracking on overlap
   PYTHONPATH=src .venv/bin/python scripts/longhist_checks.py sanity [--log]   # PRE_DEV runs on SPY
 
@@ -33,12 +35,36 @@ def cagr(r: pd.Series) -> float:
     return float((1 + r).prod() ** (252 / len(r)) - 1)
 
 
-def crossval() -> pd.DataFrame:
+def alpaca_dev_closes(symbols: list[str], fetch: bool = False) -> dict[str, pd.Series]:
+    """Alpaca adjustment=all DEV closes. Cached bulk pickles are read as stored; with `fetch`, symbols
+    missing from the cache are downloaded through `BulkBars` (split-repaired, zero-volume bars dropped)."""
+    out, missing = {}, []
+    for s in symbols:
+        p = ALPACA_BULK / f"{s}.pkl"
+        if p.exists():
+            out[s] = pd.read_pickle(p).loc[DEV[0]:DEV[1], "close"]
+        else:
+            missing.append(s)
+    if missing and fetch:
+        from alpha_bot.data.bulk import BulkBars, clean_bars
+        bb = BulkBars(cache_dir=ALPACA_BULK.parent)
+        got = bb.fetch(missing, DEV[0].date(), DEV[1].date(), adjustment="all")
+        for s in missing:
+            if len(got.get(s, [])):
+                out[s] = clean_bars(got[s]).loc[DEV[0]:DEV[1], "close"]
+    if [s for s in symbols if s not in out]:
+        raise FileNotFoundError(f"no Alpaca bars for {[s for s in symbols if s not in out]} (try --fetch)")
+    return out
+
+
+def crossval(symbols: list[str] | None = None, fetch: bool = False) -> pd.DataFrame:
     """Daily close-to-close total returns, Yahoo (our adjustment) vs Alpaca adjustment=all, on DEV."""
-    yh = load_long_history(ETFS, DEV[0], DEV[1])
+    symbols = symbols or ETFS
+    yh = load_long_history(symbols, DEV[0], DEV[1])
+    al = alpaca_dev_closes(symbols, fetch)
     rows = []
-    for s in ETFS:
-        a = pd.read_pickle(ALPACA_BULK / f"{s}.pkl").loc[DEV[0]:DEV[1], "close"]
+    for s in symbols:
+        a = al[s]
         y = yh[s]["close"]
         j = pd.concat([y.rename("y"), a.rename("a")], axis=1, join="inner").dropna()
         ry, ra = j["y"].pct_change().dropna(), j["a"].pct_change().dropna()
@@ -163,11 +189,14 @@ def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("what", choices=["crossval", "proxies", "sanity"])
     ap.add_argument("--log", action="store_true")
+    ap.add_argument("--symbols", default=None, help="comma-separated ETFs for crossval (default: ETFS)")
+    ap.add_argument("--fetch", action="store_true", help="crossval: download missing Alpaca DEV bars")
     a = ap.parse_args(argv)
     pd.set_option("display.width", 220)
     pd.set_option("display.max_columns", 30)
     if a.what == "crossval":
-        print(crossval().to_string(float_format=lambda x: f"{x:.4f}"))
+        syms = a.symbols.split(",") if a.symbols else None
+        print(crossval(syms, a.fetch).to_string(float_format=lambda x: f"{x:.4f}"))
     elif a.what == "proxies":
         print(proxies().to_string(float_format=lambda x: f"{x:.4f}"))
     else:
