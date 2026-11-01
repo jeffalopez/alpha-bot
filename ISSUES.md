@@ -387,14 +387,7 @@
       deployed cash symbol first.
 - [ ] Stress bootstrap sensitivity: 63- and 126-session blocks, or a stationary bootstrap. 21-session blocks
       understate multi-year bears (real 2000–02 B1 −44.9% is past the 5-year p99 of −43%).
-- [ ] **Round 2: pre-register Lazy Prices trial.** The signal data is built (`data/filing_text.py`, RESEARCH.md →
-      Lazy Prices signal data) but **never tested against returns**. Before any backtest, pre-register (use
-      `research/prereg/TEMPLATE.md` once it's on this branch, plus the SPA/speed-limit gates in CLAUDE.md §6):
-      one primary measure (suggested: `cos_tfidf_1a` falling back to `cos_tfidf_full` when 1A isn't extracted), the use
-      (exclude / underweight the bottom quintile inside S1, or a standalone long-only top-quintile tilt), monthly
-      rebalance, costs, and that it counts as N new trials in `research/trials.csv`. Pick one spec, not a sweep of the
-      5 measures × 3 sections, which would burn the ~5-trial DEV budget.
-- [ ] Lazy Prices data, phase 2 (optional): 10-Qs (same-quarter prior-year comparison; Part I Item 2 MD&A and Part II
+- [ ] Lazy Prices data, phase 2 (optional; the 10-K signal failed R4-1, so this would be a *new* pre-registration): 10-Qs (same-quarter prior-year comparison; Part I Item 2 MD&A and Part II
       Item 1A need their own header rules), and 10-K/A handling.
 - [ ] Cost stress test on every candidate: rerun at 2× and 4× the base slippage (10 and 20 bps); reject anything that only wins at 5 bps.
 - [ ] Risk policy items not built yet: sector cap (SIC codes are now fetched in
@@ -489,6 +482,7 @@
     about one day to fetch. `quality_plus` dry run: 50 names / 100 orders, insider coverage through
     2026-10-30, no warnings. Other sources can still be plugged in (`insider_source=` or
     `ALPHA_BOT_INSIDER_SOURCE=mod:fn`).
+- 2026-10-31: **R4-1 Lazy Prices tested, ❌ FAIL on both pre-registered bars** (`research/prereg/round4_lazy_prices.md`; RESEARCH.md → Our backtest results → Round 4). (a) The 3-month IC over the v2 top-500 universe is +0.0097 with Newey-West t 1.20 (bar 2.0), and the 1-month IC is +0.0048 (t 0.81). All of it comes from 2017–18. (b) A1 minus the bottom text quintile has Sharpe 0.611 vs 0.593 at 10 bps (ΔSharpe +0.018 < 0.05; PSR(diff) 0.60 < 0.80). Q5−Q1 is +0.02%/month (t 0.1). DSR 0.000 (N = 137), SPA p = 0.755, and the excess-basis speed limit fails. 8 registry rows. **Decision:** the text signal won't enter any candidate, and no DEV variants of it (other measures, sections, or cuts). Harness fix: `clip_to_dev` passes undated identifier lists, and `cross_sectional_ic` gains `horizon=` and a Newey-West t.
 - 2026-10-31: FRED API key added to local `.env` and verified (ALFRED UNRATE vintages from 1960). It isn't uploaded to GitHub, since it's only needed locally for research. C3 growth-trend trial launched.
 - 2026-10-31: 3 paper slots wired and **verified end-to-end on GitHub Actions** (dry run: slot1 B1, slot2 b1_trend_blend, slot3 spy_carver, plus virtual forward tests). The first live paper orders go in Mon 2026-11-02 pre-open.
 - 2026-10-31: **Live-readiness case (no orders, nothing live).**

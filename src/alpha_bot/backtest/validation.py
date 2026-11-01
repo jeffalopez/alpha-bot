@@ -453,8 +453,23 @@ class ICResult:
                 + "\nLag-1 IC by year:\n" + self.by_year.to_string(float_format=lambda v: f"{v:+.4f}"))
 
 
+def newey_west_t(x: pd.Series | np.ndarray, lags: int) -> float:
+    """t-statistic of the mean of `x` with a Newey-West (Bartlett) HAC standard error, `lags` lags.
+    lags = 0 gives mean / (σ_ddof0 / √n). Use lags = h − 1 for overlapping h-period returns."""
+    v = np.asarray(pd.Series(x).dropna(), dtype=float)
+    n = len(v)
+    if n < 3:
+        return float("nan")
+    d = v - v.mean()
+    lr = float(d @ d) / n
+    for k in range(1, min(int(lags), n - 1) + 1):
+        lr += 2 * (1 - k / (lags + 1)) * float(d[k:] @ d[:-k]) / n
+    return float(v.mean() / math.sqrt(lr / n)) if lr > 0 else float("nan")
+
+
 def cross_sectional_ic(scores: pd.DataFrame, prices: pd.DataFrame, *, universe: pd.DataFrame | None = None,
-                       lags: Iterable[int] = range(1, 7), min_names: int = 20, entry: str = "next") -> ICResult:
+                       lags: Iterable[int] = range(1, 7), min_names: int = 20, entry: str = "next",
+                       horizon: int = 1) -> ICResult:
     """Monthly cross-sectional Spearman IC of `scores` (dates × symbols, higher = better, point-in-time)
     vs the one-month return `lag` months ahead.
 
@@ -462,7 +477,9 @@ def cross_sectional_ic(scores: pd.DataFrame, prices: pd.DataFrame, *, universe: 
     *open* panel and each month's return runs from the open after one decision to the open after the
     next one — the backtests' "decide at close t, fill at open t+1". entry="same" uses prices on the
     decision dates themselves (close-to-close). Lag L at decision k is the return over month k+L−1 → k+L.
-    Names that stop trading before the next price point drop out (mild survivorship optimism)."""
+    Names that stop trading before the next price point drop out (mild survivorship optimism).
+    `horizon` = h > 1 uses the cumulative h-month return (decision k → k+h) instead of one month; the
+    monthly IC series then overlaps, so the summary's `t_nw` (Newey-West, h − 1 lags) is the honest t."""
     prices = prices.sort_index()
     idx = prices.index
     dec = month_end_dates(idx)
@@ -475,7 +492,7 @@ def cross_sectional_ic(scores: pd.DataFrame, prices: pd.DataFrame, *, universe: 
         px = prices.loc[dec]
     else:
         raise ValueError(entry)
-    monthly = px.shift(-1) / px - 1                           # return attributed to the decision it starts at
+    monthly = px.shift(-int(horizon)) / px - 1                # return attributed to the decision it starts at
     sc = scores.reindex(index=dec, columns=prices.columns)
     if universe is not None:
         sc = sc.where(universe.reindex(index=dec, columns=prices.columns).fillna(False).astype(bool))
@@ -491,6 +508,7 @@ def cross_sectional_ic(scores: pd.DataFrame, prices: pd.DataFrame, *, universe: 
         x = ic[lag].dropna()
         sd = x.std(ddof=1) if len(x) > 1 else float("nan")
         rows[lag] = {"mean_ic": x.mean(), "std_ic": sd, "t_stat": x.mean() / sd * math.sqrt(len(x)) if sd else np.nan,
+                     "t_nw": newey_west_t(x, int(horizon) - 1),
                      "icir_ann": x.mean() / sd * math.sqrt(12) if sd else np.nan, "hit_rate": (x > 0).mean(),
                      "months": float(len(x))}
     summary = pd.DataFrame(rows).T

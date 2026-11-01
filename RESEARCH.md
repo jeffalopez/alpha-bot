@@ -28,6 +28,7 @@
 - [Deflated Sharpe ratio (multiple-testing correction)](#deflated-sharpe-ratio-multiple-testing-correction)
 - [Our backtest results](#our-backtest-results) (incl. [Pre-2016 signal check (OSAP/French)](#pre-2016-signal-check-osapfrench-round-1-run-2026-10-31), [Round 3 ETF sleeves](#round-3-etf-sleeves-pre-registered-r3-1-and-r3-2-run-once-2026-10-31), [Round 4 ETF portfolios](#round-4-etf-portfolios-c2-b1_gold-and-r4-1-core_portfolio-run-once-2026-10-31))
 - [Our backtest results](#our-backtest-results) (incl. [Pre-2016 signal check (OSAP/French)](#pre-2016-signal-check-osapfrench-round-1-run-2026-10-31), [Round 3 ETF sleeves](#round-3-etf-sleeves-pre-registered-r3-1-and-r3-2-run-once-2026-10-31), [Round 4 C3 growth-trend](#round-4-macro-c3-b1_growth_trend-run-once-2026-10-31))
+- [Our backtest results](#our-backtest-results) (incl. [Pre-2016 signal check (OSAP/French)](#pre-2016-signal-check-osapfrench-round-1-run-2026-10-31), [Round 3 ETF sleeves](#round-3-etf-sleeves-pre-registered-r3-1-and-r3-2-run-once-2026-10-31), [Round 4 Lazy Prices](#round-4-r4-1-lazy-prices-10-k-text-ic-test--a1-exclusion-overlay-run-once-2026-10-31--fail))
 - [Our backtest results](#our-backtest-results) (incl. [Validation toolkit: SPA, PBO, haircuts, speed limit, IC](#validation-toolkit-on-the-round-1-registry-run-2026-10-31), [Pre-2016 signal check (OSAP/French)](#pre-2016-signal-check-osapfrench-round-1-run-2026-10-31))
 - [Strategy evidence: what actually beats the market](#strategy-evidence-what-actually-beats-the-market)
 - [Reference: "Investing 101" deck (Roni's long-term approach)](#reference-investing-101-deck-ronis-long-term-approach)
@@ -857,7 +858,11 @@ extracted: 84–88%. Missing member-months (41,000 total): foreign filers with n
   "found" sections may be imperfect spans; the longest-span rule favors the body over the
   table of contents.
 
-**Implication for round 2:** pre-register **one** measure and **one** use before looking at
+**Tested 2026-10-31 (R4-1): ❌ FAIL.** 3-month IC +0.010 (Newey-West t 1.2), Q5−Q1 ≈ 0, and the
+A1 exclusion overlay adds +0.02 Sharpe (PSR 0.60). See *Our backtest results → Round 4*. DEV
+has now seen this signal's returns.
+
+**Implication for round 2 (written before the test):** pre-register **one** measure and **one** use before looking at
 returns. Suggested: `cos_tfidf_1a` (fall back to `cos_tfidf_full` when `ok_1a` is false),
 used to exclude or underweight the bottom quintile inside the S1 quality strategy, on a monthly
 rebalance. Count it in the trial registry. Sweeping 5 measures × 3 sections would be 15
@@ -2215,6 +2220,85 @@ the speed limit passes. No re-run, no variants (prereg §5).
   new hypothesis with its own pre-registration, and DEV can no longer serve as evidence for it.
 - Real-data look-ahead check (truncation at 6 dates incl. the 2001/2008/2020 switches) is clean; the
   gate table reproduces published UNRATE first prints (e.g. Oct-2008 6.5% as of 2008-11-07).
+
+### Round 4: R4-1 Lazy Prices (10-K text) IC test + A1 exclusion overlay, run once 2026-10-31: ❌ FAIL
+
+Pre-registration: `research/prereg/round4_lazy_prices.md` (committed d3d07b1 before any return
+was computed; exploration track). Code: `strategies/round4_text.py`
+(`QualityCoreLazyExcl`, `text_signal`, `quintile_spread`), `validation.cross_sectional_ic(horizon=)`
+with a Newey-West `t_nw`; runner `scripts/round4_lazy_prices.py`. Results pickle:
+`~/alpha-bot/data/cache/round4_lazy_prices_results.pkl`.
+
+**Spec:** signal = `cos_tfidf_1a` (fallback `cos_tfidf_full` when Item 1A isn't natively extracted in
+both years), usable from acceptance + 1 day, stale after 456 days. Universe = v2 point-in-time top 500
+(`load_universe(tag="v2")`), DEV 2016–2022, delisting haircut as A1. Signal coverage of month-end
+members: 90.5% on average. Entry at the next open after each month-end.
+
+**Run note:** the first run logged the IC and Q5−Q1 rows, then crashed in `run_dev`'s DEV clipper
+(it couldn't clip the ticker → CIK map). I fixed the clipper so undated identifier lists pass
+through, and resumed only the overlay with `--resume-overlay`. The IC/Q5−Q1 numbers were recomputed
+identically and not re-logged. The spec didn't change. **8 registry rows** were added (N = 137 now):
+IC (dev), Q5−Q1 (dev, descriptive, no Sharpe), overlay and A1-on-v2 at 5 bps (dev) and at 10/20 bps
+(stress).
+
+**(a) Monthly cross-sectional Spearman IC, top-500 v2** (bar: 3-month mean IC > 0 with Newey-West
+t ≥ 2):
+
+| Horizon | Mean IC | t (naive) | t (NW, h−1 lags) | Hit rate | Months |
+|---|---|---|---|---|---|
+| Next 1 month | +0.0048 | +0.81 | +0.81 | 52.5% | 80 |
+| **Next 3 months** | **+0.0097** | +1.60 | **+1.20** | 61.5% | 78 |
+
+By year (mean IC, 1-month / 3-month): 2016 +0.000 / +0.017 · 2017 +0.025 / +0.042 · 2018 +0.024 /
++0.028 · 2019 −0.004 / −0.017 · 2020 −0.012 / −0.016 · 2021 +0.010 / +0.017 · 2022 −0.014 / −0.007.
+The sign is right, but **all of it comes from 2017–2018.** It's negative in 2019, 2020, and 2022.
+**FAIL** (t_nw 1.20 < 2.0).
+
+**Descriptive Q5 − Q1** (equal weight, monthly, not a bar): +0.017%/month (t = +0.11), about
++0.1%/yr, annualized Sharpe 0.04, over 80 months. Top quintile +1.149%/month vs bottom +1.132%. By
+year: +0.39%/month in 2017 and 2018, and −0.34% in 2020 and 2022. The paper reports roughly
+30–60 bps/month for 10-K-based sorts in the broad 1995–2014 cross-section. In our post-publication,
+large-cap-only sample the spread is essentially zero.
+
+**(b) Overlay: A1 minus the bottom text quintile vs plain A1, identical v2 data** (bar: ΔSharpe ≥
+0.05 at 10 bps AND PSR(overlay − A1 daily) ≥ 0.80):
+
+| Costs | Sharpe overlay | Sharpe A1 | ΔSharpe | PSR(diff) | CAGR overlay / A1 | Max DD overlay / A1 | Turnover/yr | SPY Sharpe |
+|---|---|---|---|---|---|---|---|---|
+| 5 bps | 0.616 | 0.597 | +0.019 | 0.61 | 11.7% / 11.4% | −37.3% / −38.8% | 2.04 / 2.00 | 0.686 |
+| **10 bps** | **0.611** | **0.593** | **+0.018** | **0.60** | 11.6% / 11.3% | −37.3% / −38.8% | 2.04 / 2.00 | 0.686 |
+| 20 bps | 0.600 | 0.585 | +0.015 | 0.58 | 11.4% / 11.1% | −37.5% / −38.8% | 2.04 / 2.00 | 0.685 |
+
+Daily return correlation with A1 is 0.992. Per-year at 10 bps (overlay / A1 / SPY): 2016 +5.9 /
++3.8 / +11.0 · 2017 +20.9 / +24.8 / +21.7 · 2018 +6.8 / +3.8 / −4.5 · 2019 +29.1 / +32.1 / +31.1 ·
+2020 +33.1 / +22.1 / +18.5 · 2021 +19.4 / +24.2 / +28.6 · 2022 −25.2 / −23.7 / −18.2. The whole gain
+is 2020 (+11 points) and 2018. The overlay lost to A1 in four of seven years. **FAIL** on both
+parts (ΔSharpe +0.018 < 0.05, and PSR 0.60 < 0.80).
+
+**Reported gates (not bars, exploration):** overlay at 5 bps PSR(excess vs SPY) 0.58, **DSR
+(registry rule, N = 137) 0.000**. The registry's Sharpe variance is dominated by the intraday rows,
+so the expected-max hurdle is far above any daily SR here. Harvey-Liu haircut Sharpe is 0. Carver
+speed limit at 10 bps: absolute PASS (0.009 vs 0.155 SR/yr), **excess basis FAIL** (0.024 vs a
+0.023 limit, because the excess-vs-SPY Sharpe is only 0.09). Hansen SPA vs SPY over the A family +
+R4-1 (5 strategies, B = 5,000): p(SPA_c) = 0.755.
+
+**Verdict and lessons:**
+- **The 10-K Lazy Prices signal does not work in our large-cap DEV window.** The IC is +0.01 at
+  3 months with t_nw = 1.2, the long-short spread is ≈ 0, and the overlay adds +0.02 Sharpe
+  (a coin flip). This is consistent with post-publication decay plus a top-500-only universe,
+  and with Grinold-Kahn: IC 0.01 at about 450 names gives a long-short IR of ≈ 0.2 before
+  costs, and a long-only overlay with a low transfer coefficient (~5–10% of A1's names are
+  touched) gets much less.
+- Not tested, and **not to be re-run as variants on DEV:** other measures or sections, the
+  10-Q signal, a different cut, value weighting. Those would be new pre-registrations against a
+  DEV window that has now seen this signal's returns. If text gets revisited, the honest
+  routes are (i) the 10-Q data (phase 2, more frequent, the paper's stronger signal) on a fresh
+  pre-registration counted as a new trial, or (ii) the ChronoBERT E2 idea (RESEARCH.md → Frontier
+  AI/ML).
+- Limitations: v2 adds ~39 top-500 names (mostly 2016–18) that have no CIK map and no
+  fundamentals, so they carry no score (coverage 88% in 2016). The IC drops names that stop
+  trading before the next price point (mild survivorship optimism, the same in every IC here).
+  Q5−Q1 is equal-weight and gross of costs. Sharpe uses rf = 0.
 
 ## Strategy evidence: what actually beats the market
 
