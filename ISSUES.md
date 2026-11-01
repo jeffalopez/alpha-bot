@@ -322,6 +322,15 @@
       deployed cash symbol first.
 - [ ] Stress bootstrap sensitivity: 63- and 126-session blocks, or a stationary bootstrap. 21-session blocks
       understate multi-year bears (real 2000–02 B1 −44.9% is past the 5-year p99 of −43%).
+- [ ] **Round 2: pre-register Lazy Prices trial.** The signal data is built (`data/filing_text.py`, RESEARCH.md →
+      Lazy Prices signal data) but **never tested against returns**. Before any backtest, pre-register (use
+      `research/prereg/TEMPLATE.md` once it's on this branch, plus the SPA/speed-limit gates in CLAUDE.md §6):
+      one primary measure (suggested: `cos_tfidf_1a` falling back to `cos_tfidf_full` when 1A isn't extracted), the use
+      (exclude / underweight the bottom quintile inside S1, or a standalone long-only top-quintile tilt), monthly
+      rebalance, costs, and that it counts as N new trials in `research/trials.csv`. Pick one spec, not a sweep of the
+      5 measures × 3 sections, which would burn the ~5-trial DEV budget.
+- [ ] Lazy Prices data, phase 2 (optional): 10-Qs (same-quarter prior-year comparison; Part I Item 2 MD&A and Part II
+      Item 1A need their own header rules), and 10-K/A handling.
 - [ ] Cost stress test on every candidate: rerun at 2× and 4× the base slippage (10 and 20 bps); reject anything that only wins at 5 bps.
 - [ ] Risk policy items not built yet: sector cap (SIC codes are now fetched in
       `data/stock_inputs.py`; today's SIC, not point-in-time).
@@ -573,6 +582,12 @@
   - Backfill to 2026-10-30: 9,314 filings in 33 min, done. A daily run takes about 1 min (1–5 min on spike days).
   - Decision: the live primary owner on tied joint filings is the first XML owner. It's deterministic, while bulk's
     choice isn't reproducible. No edgar.py edits.
+- 2026-10-31: **Lazy Prices signal data built** (`data/filing_text.py`; signal data only, with 0 trials and no returns
+  looked at). It holds 7,596 10-Ks (2013–2022) for 889 CIKs of the ever-top-500 universe, with 0 download errors
+  and 6,680 year-over-year pairs. Item 1A was extracted for 98.9% of filings and Item 7 for 97.5% (with the
+  Exhibit 13 fallback). Universe coverage is 90–92% per year. IDF uses only earlier filings. A hard guard blocks
+  2023+ filings. The panel is keyed by acceptance + 1 day and goes stale after 15 months. 18 offline tests.
+  Diagnostics are in RESEARCH.md → Lazy Prices signal data.
 - 2026-10-31: Intraday branch merged. Corrected its trial count from N = 31 to 22 in RESEARCH.md; no verdict changed.
 - 2026-10-31: **S3 intraday built and tested; nothing passes.** I built minute SIP data (DEV only, calendar sessions, DST and
   half-days), an intraday backtester (fills at the next bar open, 2 bps/side + 1 bp MOC, no leverage, flat overnight), and the
