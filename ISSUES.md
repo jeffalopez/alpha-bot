@@ -13,6 +13,13 @@
 
 ## 📌 Decisions made
 
+- 2026-11-01: **Run both side by side** (Jeff). Keep the smooth-ride portfolio, and add a
+  **growth** version (slot 5) that targets returns above SPY by taking more risk with
+  guardrails, implemented with leveraged ETFs, no margin, never a margin call. Add a
+  **day-trade lab** (slot 4), a learning track for auction-based intraday strategies that
+  measures how realistic paper fills are. Slots 4–5 are new paper accounts under Jeff's
+  second email (Alpaca staff say separate logins are allowed). They're wired to no-op
+  until `ALPACA_PAPER4_*` / `ALPACA_PAPER5_*` are in `.env` and GitHub secrets.
 - 2026-11-01: **R6-1 `spy_crash_only` (crash-only vol overlay): ❌ FAIL, no variants, not added to the virtual
   list** (prereg `research/prereg/round6_crash_only.md`, committed before the run; RESEARCH.md → Our backtest
   results → Round 6). Rule: 100% SPY unless 20-day vol > 25% (p95 of 1980–1992 VFINX), then a 20% vol target.

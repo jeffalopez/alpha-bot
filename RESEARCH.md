@@ -3982,8 +3982,8 @@ Terms: public US government data, free to use; declared User-Agent required.
   Account Settings.
 - **Limit: 3 paper accounts per login** (plus 1 live), per an Alpaca staff forum answer.
   There's no official help page for it, so check in the dashboard. Separate logins could get more,
-  but **we don't do that** (it conflicts with the spirit of the terms). → We use 3 reusable
-  "slots". (Researched 2026-10-31. Sources: [forum: 3 paper + 1 live](https://forum.alpaca.markets/t/live-trading-accounts/11141),
+  and Alpaca staff say that's allowed. Initially we kept to 3 slots; on 2026-11-01 Jeff added
+  slots 4–5 under a second login. (Researched 2026-10-31. Sources: [forum: 3 paper + 1 live](https://forum.alpaca.markets/t/live-trading-accounts/11141),
   [forum: more accounts request](https://forum.alpaca.markets/t/feature-request-more-paper-trading-accounts/18125))
 
 Sources: [Alpaca paper trading docs](https://docs.alpaca.markets/us/docs/paper-trading)
