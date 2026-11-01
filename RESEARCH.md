@@ -1457,6 +1457,23 @@ Proxy checks: the 10y par-bond proxy vs IEF 2002–2022 has monthly correlation 
 market vs SPY 1993–2022: 0.987. Monthly-average gold vs GLD: 0.59, with vol 13% vs 17% (averaging smooths), so the
 gold trend signal is lagged one extra month.
 
+### 🔧 Erratum (2026-11-01): holdout looks #1 and #2 recomputed with the harness fix. **Verdicts unchanged.**
+
+The `with_initial_decision` bug (found by R6-1) could have left a strategy flat at the start of an
+evaluation window. Both looks were recomputed on identical data with the fix applied. This is a
+pure recomputation that mirrors `run_holdout`. `holdout_log.csv` is unchanged (verified by md5),
+so it is **not** a new look.
+
+| 10 bps, 2023-01-03 → 2026-10-30 | Sharpe (rf = 0), buggy → fixed | excess Sharpe | Max DD | Jan-2023 return |
+|---|---|---|---|---|
+| B1 | 1.344 → 1.337 | 1.002 → 0.996 | −16.0% | +5.8% → +5.5% |
+| Core | 1.407 → 1.395 | 0.885 → 0.874 | −10.1% | +3.6% → +3.3% |
+| SPY | 1.356 | 1.056 | −18.8% | +6.0% |
+
+Both strategies were already invested going into 2023, because of earlier decisions inside the
+warm-up. The fix only adds an explicit first-day rebalance, which costs a few bps. **Look #1
+(B1): still FAIL. Look #2 (core): still FAIL.**
+
 ### 🔒 HOLDOUT look #2: R4-1 `core_portfolio` (2026-11-01): ❌ FAIL (narrowly, on excess Sharpe)
 
 The pre-committed rule, including the stricter amendment added before the gates ran: Sharpe

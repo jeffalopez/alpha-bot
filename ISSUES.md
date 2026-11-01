@@ -629,6 +629,7 @@
 
 ## ✅ Done
 
+- 2026-11-01: **Erratum:** holdout looks #1 and #2 were recomputed with the `with_initial_decision` harness fix (holdout log unchanged, no new look). Verdicts are unchanged (both FAIL) and the numbers moved by ≤ 0.012 Sharpe. See RESEARCH.md.
 - 2026-11-01: **Excess-of-T-bill Sharpe reported everywhere** (Claude). New `data/riskfree.py`: daily
   T-bill returns from longhist `CASH` (FRED DTB3) for windows up to 2022, and a recent-rates path for
   live/paper/holdout (FRED API key, then the keyless CSV, then BIL total return). `compute_metrics(rf=)`
