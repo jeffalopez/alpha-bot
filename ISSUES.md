@@ -159,9 +159,30 @@
 
 ## 🐛 Known Bugs
 
-- (none)
+- [ ] **Alpaca's adjusted BIL bars are wrong:** BIL's 1-for-2 reverse split on 2017-11-30 isn't
+      applied, which creates a fake **+100% day**. Found by the long-history cross-check
+      (RESEARCH.md → Long price history). Any DEV strategy that parks cash in Alpaca BIL (GTAA,
+      dual momentum) is badly inflated. Fix: repair the split in the Alpaca loader (the
+      `reconcile_adjusted` approach), or use `longhist` `CASH`/BIL for cash.
+      **Partly handled:** `data/stock_inputs.repair_unadjusted_splits()` already repairs it for the
+      strategy library (B1/B2/C1 were rerun, with identical results). Still to do: move the repair
+      into the Alpaca loader itself, so every user gets clean BIL.
+- [ ] **Alpaca's adjusted SPY misses two dividends** (ex 2016-03-18 and 2018-06-15, ~0.5% each),
+      so the DEV SPY benchmark is understated by ~15 bp/yr. Also, Alpaca's daily closes differ
+      from the official close on volatile days (e.g. SPY 2020-03-12: 255.24 vs 248.11). This is
+      noise, not bias. Low priority: note it when an edge vs SPY is under ~0.2%/yr.
 
 ## ✅ Done
+
+- 2026-10-31: **Long pre-2016 history for ETF robustness.** Added `data/longhist.py` (Yahoo chart API + FRED DTB3,
+  free and keyless; Stooq is now CAPTCHA-gated and Tiingo needs a key). It computes its own total-return adjustment,
+  which matches Yahoo's adjclose to 0.0 bp, repairs misdated distributions, adds a T-bill `CASH` index and optional
+  mutual-fund proxies back to 1980, and refuses holdout dates. Also added `backtest/periods.py` (`PRE_DEV` 1993–2015
+  and `run_predev`, logged as `robustness_predev`), `scripts/longhist_checks.py`, and offline tests. Cross-checked
+  against Alpaca on DEV: 10 of 13 ETFs agree within ±6 bp/yr. SPY is +15 bp (Alpaca misses dividends), DBC is −21 bp,
+  and BIL is broken in Alpaca (see Known Bugs). There were 3 sanity trials on PRE_DEV. Faber 10-month SMA: 10.1% CAGR,
+  Sharpe 0.81, −20% DD, vs SPY's 8.9%, 0.54, −55%. `trend_sma` 200d: 6.8%, 0.59, −29%. Details are in RESEARCH.md.
+  **Decision:** PRE_DEV is a run-once robustness check per finished DEV candidate, never a tuning set.
 
 - 2026-10-31: Intraday branch merged. Corrected its trial count from N = 31 to 22 in RESEARCH.md; no verdict changed.
 - 2026-10-31: **S3 intraday built and tested; nothing passes.** I built minute SIP data (DEV only, calendar sessions, DST and
