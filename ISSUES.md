@@ -13,6 +13,13 @@
 
 ## 📌 Decisions made
 
+- 2026-11-01: **Jeff approved a docs/gate cleanup.** (1) ARCHITECTURE.md describes the current structure only.
+  Change logs are removed because git history is the changelog. (2) The doc gate requires an ARCHITECTURE.md
+  update only on STRUCTURAL changes (new/removed/renamed modules or files under src/, new dependencies in
+  pyproject, workflow or config-schema changes), not on every code edit. (3) ISSUES.md keeps only current
+  material (goals, decisions, needs-Jeff, in progress, backlog, known bugs). Done items roll into
+  `docs/history/done-YYYY-MM.md` monthly. (4) Size caps for ARCHITECTURE.md and ISSUES.md, enforced by the gate
+  like CLAUDE.md and RESEARCH.md.
 - 2026-11-01: **Jeff approved a hard size cap on RESEARCH.md, like CLAUDE.md's** (enforced by the pre-push
   doc gate). Plan, after the 4 research audits merge: RESEARCH.md becomes a short graded summary
   (≤ 40,000 chars, prune at 32k). Details go to one file per topic under `research/topics/`, and superseded
