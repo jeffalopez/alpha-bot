@@ -20,6 +20,7 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 ## 📌 Decisions made
 
+- 2026-11-01 (night): Merged day-lab multi-night sleeve support (`tlt_month_end`, per-sleeve lots, CLS exits, missed-exit safety, crash-safe order lookup). Existing sleeves are proven unchanged by a replay golden file. slot7's config is unchanged. The DRAFT prereg switches `o_tlt`→`tlt_month_end` on 2027-02-03 (after 63 sessions).
 - 2026-11-01 (night): Merged the forward-exam evaluator (`scripts/forward_exam.py`, `research/forward_exam.py`). It enforces the pre-registered thresholds exactly. `verdict` refuses before the verdict session or without a fresh audit file, and 16 ambiguities are resolved strictly. One real-data `status` run is needed well before 2027-05-05.
 - 2026-11-01 (night): Merged P10 thorough-profile fixes. Both research engines refuse shorts, and orders worth less than their commission are skipped. 42 rerun rows reproduce exactly. Fixed the two execution items it found: split-check symmetry (already on main) and `.inf` in slot int fields (lookback, max_retries) now raises SlotConfigError.
 - 2026-11-01 (night): **Cutover extended** (Jeff). Changes may roll into main up to 15 min before the 12:50 UTC trade (12:35 UTC), but only if the full pytest (exit code checked) AND a full GitHub dry run of every slot pass first. A merge whose dry run can't finish by 12:35 UTC waits for the next session. Once the `last-green` release pipeline is live, trading uses only verified releases, so later merges are safe by construction.
