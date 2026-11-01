@@ -9,6 +9,8 @@
  "alerts": [],
  "bp_clipped": {
   "available": 995000.0,
+  "binding": "cash",
+  "cash_available": 1000000.0,
   "clipped_reserve": 15423.53592833993,
   "emulated_multiplier_1": false,
   "legs": [
@@ -86,17 +88,26 @@
   "rebalance": "daily"
  },
  "decision_date": "2026-10-30",
+ "deferred": [
+  {
+   "client_order_id": "ab-20261102-slot9-037ce9-SPY-bf",
+   "leg": "f",
+   "qty": 0.008998,
+   "reason": "buying-power clip (dropped)",
+   "symbol": "SPY"
+  }
+ ],
  "fill_date": "2026-11-02",
- "generated_at": "2026-11-01T16:42:28-05:00",
+ "generated_at": "2026-11-01T18:09:17-05:00",
  "in_window": false,
  "kill_switch": null,
  "mode": "dry-run",
  "monitor_hold": null,
  "notes": [
   "dry-run: 2026-11-01 is not a trading day; planning for the next session 2026-11-02",
-  "bp_clipped: buys reserve $1,009,794 at their limits > buying power $995,000; cut by $15,424 (2 legs). The trade stays incomplete and the repair path buys the rest after the fills"
+  "bp_clipped (cash): buys reserve $1,009,794 at their limits > $995,000 available; cut by $15,424 (2 legs). The trade stays incomplete and the repair path buys the rest after the fills"
  ],
- "now": "2026-11-01T16:42:28-05:00",
+ "now": "2026-11-01T18:09:17-05:00",
  "order_policy": {
   "collar_pct": 0.02,
   "max_retries": 3,
@@ -170,7 +181,7 @@
   "order_style": "opg",
   "qty_decimals": 6
  },
- "run_id": "41353352891",
+ "run_id": "41360652806",
  "skipped": [],
  "slot": "slot9",
  "status": "ok",
