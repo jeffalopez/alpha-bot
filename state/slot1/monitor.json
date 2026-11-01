@@ -1,38 +1,5 @@
 {
- "alerts": {
-  "selftest_tests": {
-   "check": "selftest_tests",
-   "clean_checks": 0,
-   "clear_after": 1,
-   "consecutive": 1,
-   "detail": "offline pytest exited 1",
-   "evidence": {
-    "run_ids": [
-     "41349717822"
-    ]
-   },
-   "first_seen": "2026-11-01",
-   "history": [
-    {
-     "day": "2026-11-01",
-     "detail": "offline pytest exited 1",
-     "tier": "DEGRADE"
-    }
-   ],
-   "id": "selftest_tests",
-   "last_eval": "2026-11-01",
-   "last_seen": "2026-11-01",
-   "occurrences": 1,
-   "reproduce": ".venv/bin/pytest -q",
-   "self_heal": [
-    "DEGRADE flag set: engine runs checks but submits no orders until this clears"
-   ],
-   "status": "open",
-   "suggested_cause": "A code change on main broke tests, or a dependency upgrade (pip install is unpinned).",
-   "tier": "DEGRADE",
-   "title": "The offline test suite failed in the monitor's self-test"
-  }
- },
+ "alerts": {},
  "history": [
   {
    "classification": null,
@@ -44,14 +11,12 @@
   {
    "classification": null,
    "day": "2026-11-01",
-   "health": "yellow",
-   "open": [
-    "selftest_tests"
-   ],
-   "tier": "DEGRADE"
+   "health": "green",
+   "open": [],
+   "tier": "OK"
   }
  ],
- "last_check": "2026-11-01T16:03:55-05:00",
+ "last_check": "2026-11-01T16:18:44-05:00",
  "last_session_checked": null,
  "version": 1
 }

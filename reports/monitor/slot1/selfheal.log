@@ -1,2 +1,4 @@
 2026-11-01T14:14:04-05:00 slot1/spy_voltarget alert_open: selftest_tests [DEGRADE] offline pytest exited 1 run=41340472531
 2026-11-01T14:14:04-05:00 slot1/spy_voltarget set_DEGRADE: selftest_tests run=41340472531
+2026-11-01T16:18:44-05:00 slot1/spy_voltarget alert_resolve: selftest_tests [DEGRADE] clean for 1 consecutive check(s) run=41351061651
+2026-11-01T16:18:44-05:00 slot1/spy_voltarget clear_DEGRADE: trigger cleared; trading resumes next run run=41351061651
