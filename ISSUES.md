@@ -13,6 +13,10 @@
 
 ## 📌 Decisions made
 
+- 2026-10-31: **Hosting: GitHub Actions** (Jeff). The paper bot runs daily before the
+  open on a schedule. Alpaca *paper* keys go in encrypted repo secrets, which Jeff sets
+  with one command once the workflow is ready. Daily reports go to the `paper-reports`
+  branch.
 - 2026-10-31: **Hands-off operation.** Jeff delegates all strategy, risk, and technical
   decisions to Claude, with no human monitoring. The **daily loss limit and the
   drawdown check-ins are removed.** Safety comes from code correctness plus automated
@@ -57,8 +61,9 @@
 
 ## 🔨 In Progress
 
-- Research campaign: research, the EDGAR data, and the harness are ✅ merged. **Next: the
-  strategy library and testing phase** (shortlists in RESEARCH.md).
+- Research campaign: research, the EDGAR data, the harness, and intraday (all failed) are ✅ merged.
+  **Running:** strategy library (6 pre-registered trials), the paper-trading engine with the
+  GitHub Actions workflow, and the reliability suite (property-based tests).
 
 ## 🗺️ Strategy roadmap (each one goes backtest → paper → live, with Jeff's sign-off at each stage)
 
