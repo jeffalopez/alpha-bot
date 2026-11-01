@@ -73,8 +73,10 @@ we have is A on return or Sharpe.
 1. **A** · 2026-11-01 · No strategy we tested beats SPY on return after the search: SPA over the whole ETF
    family p = 0.18–0.73 on raw returns; DSR ≈ 0 for every candidate (N = 297 global, 70 for the ETF family) →
    [results-audit-holdouts](research/topics/results-audit-holdouts.md#-audit-erratum-and-evidence-grades-2026-11-01-own-research-audit)
-2. **A** · 2026-11-01 · B1 `spy_voltarget` and R4-1 `core_portfolio` give **much smaller drawdowns** than SPY
-   (DEV, pre-2016 and holdout) → [results-audit-holdouts](research/topics/results-audit-holdouts.md#key-results-restated-excess-of-t-bill-sharpe)
+2. **A** · 2026-11-01 · R4-1 `core_portfolio` gives **much smaller drawdowns** than the market in **every** tested bear
+   (median ≈ 0.22× the market's drop over 99 US + international bears since 1961, never worse; R8-BEAR). **B1 only
+   ≈ 0.85× (grade C: late de-risking)**; R7-1 growth ≈ 0.94× (no crash protection) →
+   [research/results/round8_bear_markets_oos.md](research/results/round8_bear_markets_oos.md)
 3. **C** · 2026-10-31 · B1's Sharpe ≥ SPY's **failed holdout look #1** (excess Sharpe 0.990 vs 1.045, 2023–26) →
    [results-audit-holdouts](research/topics/results-audit-holdouts.md#-holdout-look-1-b1-spy_voltarget-2026-10-31--fail-narrowly)
 4. **B−** · 2026-11-01 · R4-1 core's higher excess Sharpe is historical and bear-market-only; **failed holdout
@@ -143,14 +145,14 @@ The 9 paper slots (`config/paper_slots.yml`). None is A-grade on "beats SPY"; ea
 
 | Slot | Strategy | Role | Supporting evidence | Grade |
 |---|---|---|---|---|
-| slot1 | B1 `spy_voltarget` | main candidate | Drawdown A; Sharpe ≥ SPY failed holdout #1; vol-targeting literature (DD benefit B, Sharpe gain unreliable A) → [results-audit-holdouts](research/topics/results-audit-holdouts.md), [strategy-evidence](research/topics/strategy-evidence.md) | DD **A** / Sharpe **C** |
+| slot1 | B1 `spy_voltarget` | main candidate | Drawdown only ≈ 0.85× market across 1926–2015 bears (R8-BEAR, late de-risking); Sharpe ≥ SPY failed holdout #1 → [round8_bear_markets_oos](research/results/round8_bear_markets_oos.md), [results-audit-holdouts](research/topics/results-audit-holdouts.md) | DD **C** / Sharpe **C** |
 | slot2 | R2-1 `stmom_top500_long` | learning (failed bar) | Medhat-Schmeling 2022 STMOM (+0.42%/mo gross, top 500) [B]; our R2-1 FAILED → [results-rounds2-3](research/topics/results-rounds2-3.md), [alt-data-behavioral](research/topics/alt-data-behavioral.md#behavioral-and-pattern-recognition-edges-round-2-scouting) | **C** |
 | slot3 | A1 `quality_core` | learning (failed bar) | Profitability literature [B]; A1 Sharpe below SPY on DEV → [results-round1](research/topics/results-round1.md), [strategy-evidence](research/topics/strategy-evidence.md) | **C** |
 | slot4 | day-trade lab 1 (R2I-2 / R2I-1 overnight, QQQ/SPY) | LAB, learning data | Overnight drift B, ≈ vanished since 2021; R2I-2 near miss → [results-intraday](research/topics/results-intraday.md), [intraday-literature](research/topics/intraday-literature.md) | **C** |
 | slot5 | R7-1 `core_growth` | growth book | PASS on seen data, noise-sized margin; LETF facts A → [results-rounds6-7](research/topics/results-rounds6-7.md), [leverage-costs-taxes](research/topics/leverage-costs-taxes.md) | **C** |
 | slot6 | SM-1 `smallmid_composite` | learning (failed IC bar) | Beats IWM C+, SPY C; anomaly decay A → [results-exploration-stocks](research/topics/results-exploration-stocks.md) | **C+ / C** |
 | slot7 | day-trade lab 2 (IWM/TLT overnight, SPY after down day) | LAB, learning data | Never backtested (r_spy); asset-class comparison of overnight drift → [intraday-literature](research/topics/intraday-literature.md) | none (LAB) |
-| slot8 | R4-1 `core_portfolio` | challenger, G3 shadow test | Drawdown A; excess Sharpe B−; failed holdout #2 → [results-audit-holdouts](research/topics/results-audit-holdouts.md), [results-round4](research/topics/results-round4.md) | DD **A** / Sharpe **B−** |
+| slot8 | R4-1 `core_portfolio` | challenger, G3 shadow test | Drawdown **A** in all 99 tested bears (≈ 0.22× market, R8-BEAR); excess Sharpe B−; failed holdout #2 → [results-audit-holdouts](research/topics/results-audit-holdouts.md), [results-round4](research/topics/results-round4.md) | DD **A** / Sharpe **B−** |
 | slot9 | buy-and-hold SPY | control | Paper-execution noise baseline (not a claim) | n/a |
 
 Virtual forward tests (no account): R2-2 `spy_vixtarget` (FAILED, C), R3-2 `b1_trend_blend` (B−, as the core),
