@@ -7,7 +7,7 @@
   "halt_safe": false,
   "resync": false
  },
- "generated_at": "2026-11-01T16:47:33-05:00",
+ "generated_at": "2026-11-01T18:23:21-05:00",
  "health": "green",
  "last_successful_run": null,
  "metrics": {
@@ -19,7 +19,7 @@
   },
   "score_input_psi": "not applicable (no logged score inputs for this strategy)"
  },
- "monitor_run_id": "41353522560",
+ "monitor_run_id": "41360874148",
  "open_alerts": [],
  "open_alerts_detail": [],
  "role": "champion",
