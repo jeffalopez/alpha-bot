@@ -1,0 +1,26 @@
+{
+ "generated_at": "2026-10-31T22:59:56-04:00",
+ "last_decision_date": "2026-10-30",
+ "last_target": {
+  "decision_date": "2026-10-30",
+  "fill_date": "2026-11-02",
+  "weights": {
+   "BIL": 0.27521473070891644,
+   "DBC": 0.04793570840692867,
+   "EFA": 0.07550158553499697,
+   "SPY": 0.601347975349158
+  }
+ },
+ "metrics": {
+  "days": 0,
+  "equity": 100000.0,
+  "first": "2026-10-30",
+  "last": "2026-10-30"
+ },
+ "name": "core_portfolio",
+ "start": "2026-10-30",
+ "strategy": "core_portfolio",
+ "through": "2026-10-30",
+ "trades": 1,
+ "waiting": null
+}
