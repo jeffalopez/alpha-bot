@@ -26,6 +26,7 @@ from alpha_bot.execution.live import (
 from alpha_bot.execution.safeguards import cid_prefix, client_order_id
 from alpha_bot.execution.slots import (
     DEFAULT_CONFIG,
+    NEXT_SESSION,
     SlotConfigError,
     SlotKeyMissing,
     VirtualConfig,
@@ -37,7 +38,15 @@ from alpha_bot.execution.slots import (
     slot_keys,
     slot_settings,
 )
-from alpha_bot.execution.virtual import load_ledger, metrics, new_ledger, run_all, update_ledger
+from alpha_bot.execution.virtual import (
+    FIXED_WEIGHTS,
+    load_ledger,
+    make_adapter,
+    metrics,
+    new_ledger,
+    run_all,
+    update_ledger,
+)
 from alpha_bot.monitor.combined import build_health, run_combined
 from alpha_bot.monitor.run import MonitorConfig, run_monitor
 from alpha_bot.strategies.signal import SignalStrategy, get_signal_strategy, register_signal
@@ -97,8 +106,15 @@ def test_committed_config_parses_and_matches_the_plan():
     assert s5.symbols == growth_syms and s5.params == {"cash_symbol": "BIL"} and s5.lookback >= 1323
     v = cfg.virtual
     assert v.start == date(2026, 10, 30) and v.slippage_bps >= 5
+    fwd0 = {"fwd0_ntsx", "fwd0_gde", "fwd0_rssb", "fwd0_rsst", "fwd0_dbmf", "fwd0_kmlm", "fwd0_sso_ief"}
     assert set(v.strategies) == {"spy_vixtarget", "etf_trend_sleeve", "b1_trend_blend", "spy_carver", "core_portfolio",
-                                 "core_growth"}
+                                 "core_growth"} | fwd0
+    for n in fwd0:                                    # FWD-0: buy-and-hold real funds, forward from the merge only
+        assert v.strategies[n].strategy == "fixed_weights" and v.strategies[n].start == NEXT_SESSION
+    assert v.strategies["fwd0_sso_ief"].params == {"weights": {"SSO": 0.5, "IEF": 0.5}, "rebalance": "monthly"}
+    assert all(v.strategies[n].start is None for n in set(v.strategies) - fwd0)     # existing ledgers untouched
+    assert v.financing_gap.funds == ["UPRO", "EFO", "TYD", "TMF", "UGL"] and v.financing_gap.cash_symbol == "BIL"
+    assert v.financing_gap.start == NEXT_SESSION and "fwd0_aqmix" in v.skipped
     assert v.strategies["spy_carver"].params["fdm"] == pytest.approx(1.131574531594665)   # the frozen R3-1 FDM
     assert v.strategies["core_growth"].symbols == growth_syms
     core = v.strategies["core_portfolio"]
@@ -112,8 +128,12 @@ def test_every_configured_strategy_is_registered_and_params_are_accepted():
 
     _import_strategy_modules()
     cfg = load_slots()
+    for v in cfg.virtual.strategies.values():                 # virtual-only buy-and-hold: validated by its adapter
+        if v.strategy == FIXED_WEIGHTS:
+            assert make_adapter(v, LiveConfig(strategy=v.strategy)).weights == v.params["weights"]
     for name, params in [(s.strategy, s.params) for s in cfg.trading_slots().values()] + \
-                        [(v.strategy, v.params) for v in cfg.virtual.strategies.values()]:
+                        [(v.strategy, v.params) for v in cfg.virtual.strategies.values()
+                         if v.strategy != FIXED_WEIGHTS]:
         ad = load_live_strategy(name, params, LiveConfig(strategy=name))     # what the live engine loads
         if ad.kind == "bar":                     # bar strategies (buy_and_hold): params are constructor args
             for k, val in params.items():

@@ -190,7 +190,7 @@ def leaderboard(slots: list[dict], virtual: dict | None) -> list[dict]:
                      "spy_return": p.get("spy_return"), "excess_vs_spy": ex, "max_drawdown": p.get("max_drawdown"),
                      "vs_control": p.get("vs_control")})
     for r in (virtual or {}).get("rows", []):
-        if r.get("error") or r.get("return") is None:
+        if r.get("error") or r.get("return") is None or r.get("kind") == "benchmark":   # FWD-0 funds: not ranked
             continue
         rows.append({"name": r["name"], "where": "virtual (simulated, no account)", "kind": "virtual",
                      "start": r.get("start"), "days": r.get("days"), "return": r["return"],
@@ -243,7 +243,8 @@ def build_health(root: Path, cfg, today: date) -> dict[str, Any]:
             "open_alerts": sorted(f"{s['slot']}:{a}" for s in slots for a in s["open_alerts"]),
             "open_alerts_detail": detail, "control": control,
             "virtual": {"through": (virtual or {}).get("through"), "start": (virtual or {}).get("start"),
-                        "rows": (virtual or {}).get("rows", []), "skipped": (virtual or {}).get("skipped", {})},
+                        "rows": (virtual or {}).get("rows", []), "skipped": (virtual or {}).get("skipped", {}),
+                        "financing_gap": (virtual or {}).get("financing_gap")},
             "leaderboard": leaderboard(slots, virtual), "budget": budget_block(root)}
 
 
@@ -325,7 +326,7 @@ def render_weekly(root: Path, cfg, health: dict, today: date) -> str:
     L += ["## Virtual forward tests", "",
           "Strategies we're watching on live prices without giving them an account. Started "
           f"{v.get('start') or 'n/a'}, data through {v.get('through') or 'n/a'}.", ""]
-    vr = [r for r in v.get("rows", [])]
+    vr = [r for r in v.get("rows", []) if r.get("kind") != "benchmark"]
     if vr:
         L += ["| Strategy | Days | Return | S&P 500 | vs S&P 500 | Worst drop |", "|---|---:|---:|---:|---:|---:|"]
         for r in vr:
@@ -338,12 +339,46 @@ def render_weekly(root: Path, cfg, health: dict, today: date) -> str:
         L.append("(no virtual results yet)")
     if v.get("skipped"):
         L += ["", "Not running yet: " + "; ".join(f"`{k}` ({w})" for k, w in sorted(v["skipped"].items())) + "."]
+    L += render_fwd0(v)
     L += ["", "## GitHub Actions minutes", ""]
     b = health.get("budget")
     L += (b["words"] if b else ops_budget.plain_english(None))
     L += ["", "_You don't need to do anything. Machine-readable details are in `health.json`, `health/<slot>.json` "
               "and `alerts/<slot>/` on this branch._", ""]
     return "\n".join(L)
+
+
+def render_fwd0(v: dict) -> list[str]:
+    """FWD-0 weekly section: real-fund buy-and-hold benchmarks and the leveraged-ETF financing gap."""
+    rows = [r for r in v.get("rows", []) if r.get("kind") == "benchmark"]
+    gap = v.get("financing_gap")
+    if not rows and not gap:
+        return []
+    L = ["", "### Real funds we're watching (FWD-0, information only)", "",
+         "Bought once at the next day's open (the 50/50 SSO + IEF mix is reset monthly), dividends included, "
+         "same basis as the S&P 500 column. These are funds that already do ideas we can't test well yet "
+         "(\"return stacking\", trend-following). No pass/fail: this builds their real after-fee record.", ""]
+    if rows:
+        L += ["| Fund | Since | Days | Return | S&P 500 | vs S&P 500 | Worst drop |",
+              "|---|---|---:|---:|---:|---:|---:|"]
+        for r in rows:
+            if r.get("error"):
+                L.append(f"| `{r['name']}` | {r.get('start')} | | error (retries next run) | | | |")
+                continue
+            L.append(f"| `{r['name']}` | {r.get('start')} | {r.get('days') or 0} | {_pct(r.get('return'))} | "
+                     f"{_pct(r.get('spy_return'))} | {_pct(r.get('excess_vs_spy'))} | {_pct(r.get('max_drawdown'))} |")
+    if gap and gap.get("funds"):
+        L += ["", f"Leveraged-ETF cost check for the growth account (slot5), since {gap.get('start')}: each fund's "
+                  "daily return minus what our simulation's formula predicts (m × its index − borrowing at the "
+                  "T-bill rate − its fee). Negative = costs more than the formula; the simulation assumes an extra "
+                  f"{(gap.get('assumed_spread') or 0):.2%}/yr of borrowing cost on top.", "",
+              "| Fund | Days | Gap so far | Gap per year | Implied extra borrowing cost |", "|---|---:|---:|---:|---:|"]
+        for sym, r in gap["funds"].items():
+            L.append(f"| {sym} ({r.get('multiple')}× {r.get('underlying')}) | {r.get('days') or 0} | "
+                     f"{_pct(r.get('cum_gap'))} | {_pct(r.get('gap_per_year'))} | {_pct(r.get('implied_spread'))} |")
+    elif gap and gap.get("error"):
+        L += ["", f"Leveraged-ETF cost check: error ({gap['error']}); retries next run."]
+    return L
 
 
 def render_control(c: dict | None) -> list[str]:
