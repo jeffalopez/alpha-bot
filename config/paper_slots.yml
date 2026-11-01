@@ -96,6 +96,23 @@ slots:
       capital_cap: 100000
       cash_buffer: 0.03
 
+  # R7-1 growth (prereg research/prereg/round7_growth.md; PASSED its bars 2026-11-01, RESEARCH.md → Round 7):
+  # the R4-1 core scaled to a 20% vol target through daily-reset leveraged ETFs (UPRO/EFO/TYD/TMF/UGL), gross
+  # exposure ≤ 2.5x. No margin: weights sum ≤ 1, the account never borrows. Paper account on the second login.
+  # If the ALPACA_PAPER5_* secrets are ever missing, both workflows skip this slot cleanly.
+  slot5:
+    role: growth
+    account: PA3TDVDQG                 # second Alpaca login
+    strategy: core_growth
+    params: {cash_symbol: BIL}         # σ* 20%, gross cap 2.5, 63-day vol, fund table: strategy defaults
+    symbols: [SPY, EFA, IEF, TLT, GLD, DBC, BIL, UPRO, EFO, TYD, TMF, UGL]
+    key_env: ALPACA_PAPER5_API_KEY
+    secret_env: ALPACA_PAPER5_SECRET_KEY
+    since: "2026-11-02"
+    lookback: 1400                     # the core's 1260 + the 63-day vol of the core's own simulated returns
+    order_policy: collar
+    collar_pct: 0.05                   # not studied: 3x funds gap ~3x as far as SPY, so the widest standard collar
+
   slot6:
     role: challenger_core
     account: PA3ZM6X06                 # second Alpaca login
@@ -136,6 +153,11 @@ virtual:
       params: {cash_symbol: BIL}       # fdm defaults to the frozen R3-1 value (1.131574531594665)
       symbols: [SPY, EFA, IEF, TLT, GLD, DBC, BIL]
       lookback: 1260                   # EWMA 64/256 warm-up (~1000) + trend 252d/63d vol + allocator 252d cov
+    core_growth:                       # R7-1 growth (also paper slot5 once its keys exist): core × 20% vol via 3x/2x ETFs
+      strategy: core_growth
+      params: {cash_symbol: BIL}
+      symbols: [SPY, EFA, IEF, TLT, GLD, DBC, BIL, UPRO, EFO, TYD, TMF, UGL]
+      lookback: 1400
   skipped:                             # wanted, but not runnable yet (see ISSUES.md)
     b1_gold: "not implemented: no registered strategy of that name"
     stmom_top500_long: "virtual runner has no top-500 universe yet (inputs: data/live_inputs.py:live_stmom_inputs)"
