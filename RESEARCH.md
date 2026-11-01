@@ -27,6 +27,7 @@
 - [Alpaca historical universe data (delisted names, survivorship)](#alpaca-historical-universe-data-delisted-names-survivorship)
 - [Deflated Sharpe ratio (multiple-testing correction)](#deflated-sharpe-ratio-multiple-testing-correction)
 - [Our backtest results](#our-backtest-results) (incl. [Pre-2016 signal check (OSAP/French)](#pre-2016-signal-check-osapfrench-round-1-run-2026-10-31), [Round 3 ETF sleeves](#round-3-etf-sleeves-pre-registered-r3-1-and-r3-2-run-once-2026-10-31), [Round 4 ETF portfolios](#round-4-etf-portfolios-c2-b1_gold-and-r4-1-core_portfolio-run-once-2026-10-31))
+- [Our backtest results](#our-backtest-results) (incl. [Pre-2016 signal check (OSAP/French)](#pre-2016-signal-check-osapfrench-round-1-run-2026-10-31), [Round 3 ETF sleeves](#round-3-etf-sleeves-pre-registered-r3-1-and-r3-2-run-once-2026-10-31), [Round 4 C3 growth-trend](#round-4-macro-c3-b1_growth_trend-run-once-2026-10-31))
 - [Our backtest results](#our-backtest-results) (incl. [Validation toolkit: SPA, PBO, haircuts, speed limit, IC](#validation-toolkit-on-the-round-1-registry-run-2026-10-31), [Pre-2016 signal check (OSAP/French)](#pre-2016-signal-check-osapfrench-round-1-run-2026-10-31))
 - [Strategy evidence: what actually beats the market](#strategy-evidence-what-actually-beats-the-market)
 - [Reference: "Investing 101" deck (Roni's long-term approach)](#reference-investing-101-deck-ronis-long-term-approach)
@@ -180,6 +181,7 @@ on cached Alpaca bars) · **Re-verify by:** 2027-04-30 for Alpaca options detail
     BAA10Y and T10Y3M have full history. **NFCI is revised: use ALFRED vintages
     (2011+).**
   - Growth-trend timing (unemployment trend + 10-month SMA) is plausible but in-sample.
+    Tested as C3 on 2026-10-31: PRE_DEV Sharpe 0.93 vs B1 0.63, but DEV 0.60 vs 0.755 (fail).
   - **DEV contains only 1 recession, so macro filters must be judged on pre-2016 data.**
 - **Cross-asset sleeves (DEV correlation with B1):**
   - **GLD 0.11**, IEF 0.06 (it flipped positive in 2022), DBC 0.43, EFA 0.81 (no
@@ -197,6 +199,10 @@ on cached Alpaca bars) · **Re-verify by:** 2027-04-30 for Alpaca options detail
   (Sharpe 0.74 vs B1 0.63, max DD −26% vs −35%); see Our backtest results → Round 4.*
 - **C3** (unemployment trend × 10-month SMA overlay, using ALFRED vintages) needs a
   **free FRED API key**.
+  already seen, it's judged on 2005–2015 plus the holdout only.
+- **C3** (unemployment trend × 10-month SMA overlay on B1, ALFRED vintages): **run once
+  2026-10-31, ❌ FAIL** (DEV non-inferiority). Strong on PRE_DEV, worse than B1 on DEV. See
+  "Our backtest results" → Round 4.
 - Exploration: an own-ETF trend sleeve as a managed-futures proxy, a BAA10Y-change
   credit filter, and a BTC weekly-trend 3% sleeve.
 
@@ -2148,6 +2154,67 @@ SPY/TLT trend book on VFINX/VUSTX NAVs.
 - **Draft demotion bands (p99, quarterly review):** core −12.2% in a quarter, −19.7% in a year,
   −26.0% over three years, underwater > 725 sessions (3y). Blend −13.0% / −20.8% / −27.2%.
   The 21-day-block bootstrap understates multi-year bears (see the B1 caveat).
+
+### Round 4 (macro): C3 `b1_growth_trend`, run once 2026-10-31
+
+Pre-registration: `research/prereg/round4_growth_trend.md` (commit df7bc01, before any run). Code:
+`data/alfred.py` (ALFRED vintages), `strategies/round4_macro.py`; runner `scripts/round4_macro_trials.py`
+(one run, `--log`). Data: longhist SPY (Yahoo, VFINX proxy before 1993-01-29 for warm-up) + `CASH`
+(DTB3), and **UNRATE ALFRED vintages** (754 releases 1960-03-15 → 2022-12-31; every vintage in this
+range adds a new month, none is a pure revision). Weights are causal on all history ≤ window end;
+B1 is re-run on identical data, windows and costs (its numbers reproduce the R3 comparator exactly:
+PRE_DEV 0.626 / −44.9%, DEV 0.755). **12 registry rows**: 6 C3 trials (`robustness_predev`, `dev`,
+4 `stress`) + 6 B1 `rerun` rows, all with daily returns saved; registry N = 135 trials.
+
+**Rule:** on the first session after each jobs report, E = 0 iff (latest UNRATE as published that
+day > mean of its last 12 values) **and** (SPY's last month-end close < its 10-month-end SMA); else 1.
+SPY weight = E × B1 weight, rest in T-bills.
+
+| Window, bps | CAGR | Sharpe | Vol | Max DD | Turnover/yr | Avg SPY wt | PSR(excess) | 2001 | 2008 | 2000–02 | 2020 | 2022 | COVID crash |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| PRE_DEV 1993-01-29 → 2015, 5 | 11.1% | **0.93** | 12.1% | **−16.3%** | 2.4 | 0.77 | 0.64 | +4.0% | −1.3% | −4.0% | | | |
+| B1, same, 5 | 8.0% | 0.63 | 13.8% | −44.9% | 2.5 | 0.87 | 0.15 | −17.3% | −22.2% | −38.2% | | | |
+| PRE_DEV, 10 / 20 | 11.0% / 10.7% | 0.92 / 0.90 | | −16.3% / −16.4% | | | | | | | | | |
+| B1, 10 / 20 | 7.8% / 7.6% | 0.62 / 0.60 | | −45.3% / −46.0% | | | | | | | | | |
+| DEV 2016-01-04 → 2022, 5 | 7.3% | **0.60** | 13.2% | −19.8% | 3.1 | 0.84 | 0.08 | | | | **+0.3%** | −15.5% | −19.1% |
+| B1, DEV, 5 | 9.6% | 0.755 | 13.3% | −19.5% | 2.7 | 0.87 | 0.20 | | | | +9.5% | −15.5% | −19.1% |
+| DEV, 10 / 20 | 7.1% / 6.8% | 0.59 / 0.56 | | −19.9% / −20.2% | | | | | | | | | |
+| B1, DEV, 10 / 20 | 9.5% / 9.2% | 0.745 / 0.725 | | | | | | | | | | | |
+
+SPY B&H: PRE_DEV Sharpe 0.55, max DD −55% (2001 −11.8%, 2008 −36.8%, 2000–02 −37.5%); DEV Sharpe
+0.67, max DD −34% (2020 +18.3%, 2022 −18.2%). Daily correlation with B1: 0.88 (PRE_DEV), 0.99 (DEV).
+
+**Gate episodes (exit → re-entry; "false" = SPY beat T-bills while out):**
+- PRE_DEV (time in market 85.5%, 275 decisions, 5 exits, **1 false**): 1998-10-05 → 11-06 (SPY
+  +15.6%, false); 2001-02-05 → 2002-04-08 (SPY −15.5%); 2002-05-06 → 10-07 (−24.4%); 2002-12-09 →
+  2003-02-10 (−5.7%); 2008-01-07 → 2009-07-06 (−34.0%).
+- DEV (time in market 95.1%, 84 decisions, 2 exits, **2 false**): 2019-01-07 → 03-11 (SPY +9.5%);
+  2020-04-06 → 06-08 (SPY +22.0%). The 2020 exit came *after* the crash (the March report still showed
+  4.4%; the April report on 2020-05-08 showed 14.7%), so C3 took the full COVID drawdown and then
+  missed the rebound: 2020 +0.3% vs B1 +9.5%.
+
+**Gates:** speed limit (absolute, PRE_DEV, 10 bps) cost 0.020 vs limit ⅓ × 0.75 × 0.94 = 0.235 ✅.
+SPA vs SPY (excess, family = this one spec, B = 5000): PRE_DEV p(SPA_c) = 0.32 (mean excess +0.9%/yr;
+vol-matched p = 0.002), DEV p = 1.00 (−4.9%/yr). Not a bar, but C3 does **not** show a significant
+excess *return* over SPY anywhere; its PRE_DEV edge is risk-adjusted.
+
+**Verdict: ❌ FAIL** on the pre-registered DEV non-inferiority bar (0.60 < 0.755 − 0.10 = 0.655). The
+PRE_DEV bars all pass by wide margins (Sharpe 0.93 vs 0.63, max DD −16% vs −45% at 5 and 10 bps) and
+the speed limit passes. No re-run, no variants (prereg §5).
+
+**Honest reading:**
+- PRE_DEV is where the rule shines, but it is the window the rule was *published on* (GTT's 2016
+  write-up covers 1930s–2015), and it contains two slow, recession-led bear markets, the ideal case.
+  Out of sample for our code, not for the idea.
+- DEV shows the known failure mode: a fast, exogenous crash (COVID) is over before monthly
+  unemployment data move, so the gate exits at the bottom and re-enters after the rebound. The
+  2018-Q4 selloff plus a small UNRATE uptick above its 12-month mean also triggered a false exit.
+- Overlap with R3-1 (`spy_carver`, PASS): both earn their PRE_DEV edge by leaving 2000–02 and 2008.
+  C3 does it more cleanly on PRE_DEV (0.93 vs 0.77) but is clearly worse on DEV (0.60 vs 0.755). R3-1
+  remains the trend-overlay candidate. A C3 re-design (e.g. a faster labour indicator) would be a
+  new hypothesis with its own pre-registration, and DEV can no longer serve as evidence for it.
+- Real-data look-ahead check (truncation at 6 dates incl. the 2001/2008/2020 switches) is clean; the
+  gate table reproduces published UNRATE first prints (e.g. Oct-2008 6.5% as of 2008-11-07).
 
 ## Strategy evidence: what actually beats the market
 
