@@ -13,6 +13,11 @@
 
 ## 📌 Decisions made
 
+- 2026-10-31: **B1 holdout look #1: FAIL** (Sharpe 1.344 vs SPY 1.356; DD −16.0% vs
+  −18.8%). Per the pre-commitment, B1 is **not eligible for real money**. It keeps running in
+  paper slot 1 as the reference strategy, and paper evidence accumulates regardless. Next
+  in the sequence: R4-1 core portfolio (holdout look #2, rule: Sharpe ≥ B1's − 0.10 and max
+  DD ≤ B1's), after the `core_portfolio` registered wrapper and parity test are built.
 - 2026-10-31: **Account type: a regular (taxable) brokerage account for the first live test**
   (Claude's recommendation; Jeff defers). Reasons: the small test needs penalty-free
   access, IRA contribution caps make it awkward, and at $5–10k the tax difference is
@@ -313,6 +318,7 @@
 
 ## 📋 Backlog
 
+- [ ] **Next:** registered `core_portfolio` wrapper plus parity test, then holdout look #2 for R4-1.
 - [ ] **Freakonomics exploration round** (RESEARCH.md → Freakonomics-style): text-peer lead-lag, hype veto, opportunistic insiders, geographic lead-lag, Friday-8-K veto. One pre-registered trial each.
 - [ ] `trial_stats()`: apply the decided variance rule (daily-return rows only), and consider
   excluding intraday rows from the Sharpe variance. Right now DSR ≈ 0 for every strategy because

@@ -1120,6 +1120,28 @@ Management* 40(5), 2014 ·
 
 ## Our backtest results
 
+### 🔒 HOLDOUT look #1: B1 `spy_voltarget` (2026-10-31): ❌ FAIL (narrowly)
+
+The pre-committed rule was **Sharpe ≥ SPY's AND max DD smaller, at 10 bps**, over
+2023-01-03 → 2026-10-30 (Alpaca SPY+BIL with the BIL split repaired and the SPY
+total-return patch, via `backtest/holdout.run_holdout`; logged in
+`research/holdout_log.csv`).
+
+| | CAGR | Sharpe | Max DD | Vol |
+|---|---|---|---|---|
+| B1 | 18.1% | **1.344** | **−16.0%** | 13.0% |
+| SPY | 21.0% | 1.356 | −18.8% | 14.9% |
+
+By year (B1 / SPY): 2023 +25.0/+25.8 · 2024 +24.0/+25.6 · 2025 +11.2/+18.0 ·
+2026 YTD +10.1/+11.5. The drawdown condition passed, but **Sharpe fell short by 0.012**, so
+the rule fails. Interpretation: a strong, mostly calm bull market is B1's worst case. It
+stayed close to SPY's risk-adjusted return with a smaller drawdown, which is consistent
+with its purpose (drawdown control, an expected live Sharpe edge of about 0), but it
+didn't clear the bar. **No re-tuning.** Per the sequential holdout rule (ISSUES.md), the next
+candidate in line (R4-1 core portfolio) is eligible for look #2 once its registered
+wrapper and parity test exist.
+
+
 ### Stress rehearsals: B1 vs SPY on 1980–2022 (2026-10-31, not trials)
 
 Crash rehearsals with `backtest/stress.py` (`scripts/stress_rehearsal.py`). Full tables are in
