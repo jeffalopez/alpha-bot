@@ -1219,6 +1219,22 @@
   judged forward (evidence-map FWD-0).** 40 registry rows (N 426 → 466). Code `strategies/stacking.py`,
   `scripts/p7_return_stacking.py` (own family runner: `research/runner.py` has no SSO-synthetic source), tests
   `tests/test_stacking.py`. Write-up `research/results/p7_return_stacking.md`; topic `research/topics/results-stacking.md`.
+- 2026-11-01: **Fallback no longer races a GitHub run still in progress** (merge review MR-5). The branch alone
+  can't tell "missing" from "still running" (a heavy bootstrap / month-end run, or one about to hit its
+  22-min step timeout), so a 09:12 fallback could start a second engine for the same slot (orders safe via
+  deterministic ids, but state pushes race). Now `ops/fallback.py` asks the Actions API (gh token) per
+  workflow: in progress → wait and re-read the branch; still running at the cutoff → skip; finished/killed
+  with no trace → act; API unknown → wait until 09:20 ET (afternoon 15:44), then act. No new dependencies.
+- 2026-11-01: **Mac fallback verified for Monday 2026-11-02** (read-only: launchctl print, `status`, `run --dry-run
+  --as-of` 09:13 / 15:41 / 18:05 ET with main's code). All 3 launchd jobs loaded (06:12+06:20, 12:40+12:44,
+  15:00+16:30 PT, weekdays), python + module exist. Plans: 7 paper slots + slot4/slot7 morning and afternoon, 7
+  monitors + 2 lab monitors + combined; every engine dry-run rc=0; a simulated paper-reports with GitHub's
+  execute traces → those jobs `present`, only the missing ones run. **Bug fixed:** the launchd process imports
+  `fallback.py` and reads `paper_slots.yml` from the code clone *before* the run updates it, so the first run
+  after main moved planned on the old commit (the installed clone predates slots 7-9: Monday's 06:12 run would
+  have skipped slot7/8/9). Now a run that moves the clone releases the lock and re-execs itself once on the
+  new code (`tests/test_fallback.py::test_code_update_restarts_on_the_new_code_before_planning`). The installed
+  clone still runs the old fallback.py at its next start; the 06:20 start covers slot7/8/9 if 06:12 finished.
 - 2026-11-01: **Coverage audit of the order path + risk-ranked tests** (`reports/quality/coverage_2026-11.md`).
   Line+branch coverage measured per module (combined 80.8% → 82.3%; order path e.g. alpaca_broker 51 → 82%, rebalance 91 → 97%, monitor CLI 0 → 87%); uncovered code ranked by risk
   and the top branches tested: property suites `tests/property/test_prop_{execution,monitor,slots,budget,fallback,

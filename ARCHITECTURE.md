@@ -581,8 +581,13 @@ branch: evidence of a run is read from it, results are committed to it.
 launchd (weekdays, PT) ─► fallback run --phase P ─► flock ~/alpha-bot-fallback/fallback.lock (busy → exit)
   ├─ DISABLE file? → exit       ├─ Alpaca calendar (slot1 data keys, read-only); unknown → exit; non-session → exit
   ├─ code/ := origin/main (git fetch + detached checkout)   ├─ paper-reports/: fetch; leftovers of an interrupted
-  │                                                          │  run are committed, unpushed commits replayed + pushed
+  │  moved? → release the lock, os.execve the same command  │  run are committed, unpushed commits replayed + pushed
+  │  once (ALPHA_BOT_FALLBACK_REEXECED=1): fallback.py and paper_slots.yml were loaded from the old checkout
   ├─ plan(): per job, evidence on the branch for TODAY's session → present | run | skip (keys / since / window)
+  ├─ GitHub gate (Actions API, token from `gh auth token --user jeffalopez`): a recent run of the job's workflow
+  │  (paper-trade/daylab/monitor.yml) queued or in progress → poll 30 s, re-sync, re-plan (its record wins; one
+  │  extra re-read after it finishes); still running at window end − 90 s or after 25 min → skip, never double.
+  │  API unknown (no token, network) → wait until open − 10 (09:20 ET; afternoon close − 16), then act
   ├─ run missing jobs with the workflow's exact argv; cwd run/<slot>/ (own data/cache, like Actions' per-slot
   │  cache); child env = PATH, HOME=envhome/, PYTHONPATH=code/src, TRADING_MODE=paper, ALPHA_BOT_KILL_SWITCH
   │  (trading jobs) + that job's two key variables only. Trading jobs run in parallel (separate state dirs).
@@ -597,7 +602,7 @@ launchd (weekdays, PT) ─► fallback run --phase P ─► flock ~/alpha-bot-fa
 
 | phase | jobs | evidence that GitHub ran (today's session, ET) | act window (ET) |
 |---|---|---|---|
-| morning | `paper:<slot>` (live.py, slots 1/2/3/5/6) | `state/<slot>/*.json` `last_completed == today`, or a `runs.log` line dated today with ` execute ` | [open − 18, open − 6) = [09:12, 09:24) |
+| morning | `paper:<slot>` (live.py, every trading slot: 1/2/3/5/6/8/9) | `state/<slot>/*.json` `last_completed == today`, or a `runs.log` line dated today with ` execute ` | [open − 18, open − 6) = [09:12, 09:24) |
 | morning | `daylab_am:<lab>` per lab slot (slot4, slot7; daylab run, exits) | `reports/<lab>/runs.log` execute line before 12:00 | [09:12, 12:00) |
 | morning | `virtual` | every `state/virtual/<name>.json` `through ≥` previous session | [09:12, 16:00) |
 | afternoon | `daylab_pm:<lab>` (entries) | `state/<lab>/daylab.json` `sessions[today].decision/blocked`, or an execute line ≥ 12:00 not `entry=before_window` | [close − 20, close − 12) = [15:40, 15:48); none on early-close days |
