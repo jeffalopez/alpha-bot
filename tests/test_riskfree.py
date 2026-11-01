@@ -196,6 +196,24 @@ def test_resolve_rf_prefers_panel_cash():
     assert research.resolve_rf(None, None, idx) is None
 
 
+def test_resolve_rf_ignores_a_stock_named_cash(monkeypatch):
+    """Audit 2026-11 bug: the top-2000 v2 universe holds a real stock with ticker CASH (Pathward /
+    Meta Financial). `resolve_rf("auto")` took it for the longhist T-bill index, so the "risk-free"
+    rate became the stock's ~26%/yr return (SM-1 rerun row: sharpe_excess −0.28 instead of 0.59).
+    Only a T-bill index (volume 0, open = close every day) may be used as rf; otherwise fall back."""
+    from alpha_bot.backtest.vector import FIELDS, Panels
+    idx = pd.bdate_range("2016-01-04", periods=60)
+    rng = np.random.default_rng(0)
+    close = pd.Series(20 * np.cumprod(1 + rng.normal(0.002, 0.02, 60)), index=idx)
+    stock = {"open": close.shift(1).fillna(20.0), "high": close * 1.01, "low": close * 0.99, "close": close,
+             "volume": pd.Series(1e6, index=idx)}
+    fr = {f: pd.DataFrame({"CASH": stock[f], "AAA": close}) for f in FIELDS}
+    dtb3 = pd.Series(1e-4, index=idx)
+    monkeypatch.setattr(riskfree, "tbill_returns", lambda index, download=False: dtb3.reindex(index))
+    rf = research.resolve_rf("auto", Panels(**fr), idx[1:])
+    assert rf.to_numpy() == pytest.approx(np.full(59, 1e-4))     # the T-bill path, not the stock's returns
+
+
 # ------------------------------------------------------------------ reports
 def test_paper_report_and_digest_plain_english():
     eq = _equity(np.r_[[0.002, -0.001] * 15], start="2024-01-02")

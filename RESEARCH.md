@@ -10,6 +10,7 @@
 
 ## Index
 
+- [Research quality standard](#research-quality-standard) (grades A/B/C, primary sources, net of cost, OOS, reproducibility) and the [audit erratum and evidence grades, 2026-11](#-audit-erratum-and-evidence-grades-2026-11-01-own-research-audit)
 - [Monthly research scout, 2026-11](#monthly-research-scout-2026-11-anomaly-decay-vol-targeting-llm-look-ahead-pdtalpaca-attention)
 - [Leveraged ETFs for the core's legs (funds, fees, inception, data quality)](#leveraged-etfs-for-the-cores-legs-funds-fees-inception-data-quality)
 - [Our backtest results → Round 7: R7-1 `core_growth` (core × 20% vol via leveraged ETFs) ✅ PASS](#round-7-r7-1-core_growth-core--20-vol-via-leveraged-etfs-run-once-2026-11-01--pass)
@@ -1395,7 +1396,84 @@ Sources: Bailey & López de Prado, "The Deflated Sharpe Ratio", *Journal of Port
 Management* 40(5), 2014 ·
 [SSRN 2460551](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=2460551)
 
+## Research quality standard
+
+**Adopted 2026-11-01 (own-research audit, `research/audit/2026-11_own_research_audit.md`).** It applies to every
+result in this file and to every literature entry used to justify a trial.
+
+- **Grade every claim.**
+  - **A (strong):** net of costs, out of sample (holdout or genuinely unseen history), survives the family's
+    multiple testing (SPA or DSR with the family N), and holds in more than one regime.
+  - **B (suggestive):** real in history, but regime-dependent, or not confirmed out of sample.
+  - **C (weak or unsupported):** inside the noise (the CI spans zero), or no independent test (designed after
+    seeing the data).
+
+  "Beats SPY" needs A. Paper slots may run B or C strategies as learning or forward tests, labeled as such.
+- **Primary sources.** A literature claim cites the paper or official document actually read, not a blog's or a
+  model's summary. Unread claims are marked "unverified".
+- **Net of cost, excess of T-bills.** At least 5 bps per side (per-name spread costs below the top 500). Sharpe in
+  excess of T-bills (DTB3) next to rf = 0, against SPY total return over the same days and costs. Leverage in
+  comparisons is financed at T-bills (`excess_matrix(mode="vol_matched_rf")`), never at 0%.
+- **Out of sample.** Design on DEV only. Say which windows were seen before a test was designed. A test on seen
+  data is reported as such and can't earn grade A.
+- **Uncertainty.** Report the Sharpe SE or a bootstrap CI of the difference vs SPY, plus the family's trial count
+  (N distinct configurations), next to every headline number.
+- **Reproducibility.** Every registry row saves its daily returns (`returns_hash`). Headline results are re-run
+  from the frozen spec before they're relied on (`kind="rerun"`, max daily difference 0). An error gets a dated
+  erratum with before/after numbers; rows and text are never silently overwritten.
+
 ## Our backtest results
+
+### 🔧 Audit erratum and evidence grades (2026-11-01, own-research audit)
+
+Full report: `research/audit/2026-11_own_research_audit.md`. No 2023+ data was touched. **No pass/fail verdict
+and no paper slot changes.**
+
+- **Reproducibility ✅:** B1, R4-1, R7-1, SM-1 and A1 re-run from their frozen specs reproduce the registry and
+  the saved daily series exactly (max daily difference 0 to 7e-16). Nine `rerun` rows were added. End-to-end
+  truncation tests on the real 1993–2015 panel (weights, change-date schedules and engine) show zero look-ahead
+  for B1, R4-1 and R7-1.
+- **Bug B-1 (latent): `resolve_rf` took the stock CASH (Pathward, in the top-2000 v2 universe) as the T-bill
+  index.** Fixed. It affected only an audit rerun row: SM-1 `sharpe_excess` −0.282 in registry row 449,
+  corrected 0.588 in row 452. No published figure used that path.
+- **Bug B-2: `trial_stats()` double-counted 49 duplicated registry rows.** N 346 → **297** (variance 0.00107 →
+  0.00127). Every N quoted below before this date is the old count. Every DSR stays ≈ 0.
+- **B-3 (method): the vol-matched SPA financed the leverage at 0%,** which counts a low-vol book's T-bill income
+  as alpha. Before → after with rf-financed matching:
+
+  | Test | rf = 0 | rf-financed |
+  |---|---|---|
+  | R4-1 G-plateau family (K = 7) | 0.024 | 0.039 |
+  | R7-1 family (K = 7) | 0.145 | 0.164 |
+  | Whole ETF family 1993–2015 (K = 23) | 0.001 | 0.027 |
+  | Whole ETF family 2007–15 (K = 18) | 0.035 | 0.063 |
+  | Whole ETF family DEV (K = 30) | 0.212 | 0.370 |
+
+  The raw-return SPA vs SPY over the whole family is p = 0.18 / 0.43 / 0.73 on these windows. **No configuration
+  beats SPY on return after the search.**
+- **The risk-adjusted edge is regime-dependent.** Excess-of-T-bill Sharpe minus SPY's over 1993–2015, with 95%
+  bootstrap CI:
+  - B1 +0.03 [−0.11, 0.18]
+  - R4-1 core +0.24 [−0.01, 0.48]
+  - R7-1 +0.09 [−0.12, 0.28]
+
+  Excluding 2000–02 and 2008: B1 +0.00, core +0.02, growth −0.09. The whole edge is the two slow bear markets,
+  consistent with both holdout failures in the 2023–26 calm bull.
+
+**Grades** (Research quality standard, above):
+
+| Strategy | Claim | Grade |
+|---|---|---|
+| B1 `spy_voltarget` | Smaller drawdowns than SPY | A |
+| B1 `spy_voltarget` | Sharpe ≥ SPY's | C (holdout failed) |
+| R4-1 `core_portfolio` | Much smaller drawdowns | A |
+| R4-1 `core_portfolio` | Higher excess Sharpe than SPY | B− (historical, bear-market only, failed holdout look #2) |
+| R7-1 `core_growth` | More return at SPY-like risk | **C**: active +2.2%/yr [−1.5, +6.0], designed after seeing the core's history, no holdout |
+| SM-1 | Beats IWM | C+ |
+| SM-1 | Beats SPY | C |
+| A1, R2-1 STMOM, R3-1, trend sleeve | Beats SPY | C |
+| R3-2 | Beats SPY | B− (as the core) |
+
 
 ### Round 7: R7-1 `core_growth` (core × 20% vol via leveraged ETFs), run once 2026-11-01: ✅ PASS
 
@@ -1432,7 +1510,8 @@ UGL −0.61 (0.996), TYD +1.33 (0.84), EFO −0.14 (0.81). The synthetic model i
 SPY) ✅ **narrowly**: cost 0.051 SR vs limit 0.056. Plateau ✅ all six neighbors beat SPY on excess Sharpe and
 max DD: σ* 15% / 25% → CAGR 9.9% / 12.2%, excess Sharpe 0.510 / 0.502, DD −37.1% / −50.9%; cap 1.875 / 3.125 →
 10.9% / 11.4%, 0.522 / 0.497, −39.6% / −48.3%; window 47 / 79 → 10.9% / 11.5%, 0.484 / 0.513, −46.2% / −45.4%.
-Reported: SPA vs SPY over the 7-run family p = 0.088 (vol-matched 0.145); PSR(excess vs SPY) 0.80; DSR ≈ 0
+Reported: SPA vs SPY over the 7-run family p = 0.088 (vol-matched 0.145; *audit 2026-11: 0.164 rf-financed, and
+raw p = 0.177 over the whole ETF family, K = 23*); PSR(excess vs SPY) 0.80; DSR ≈ 0
 (N = 327); excess-vs-SPY Sharpe 0.17; correlation with SPY 0.79. Episodes: 2000–02 −42.5% (SPY −47.2%), 2008 GFC
 −35.1% (SPY −54.8%), 2011-08 −13.7% (−17.5%), 2015-08 −13.6% (−9.1%). Calendar 2008 −18.7% vs −36.8%; worse than
 SPY in 1994 (−8.3 vs +0.4), 2001 (−18.4 vs −11.8), 2005, 2007, 2009 (+10.8 vs +26.4), 2015 (−10.6 vs +1.2).
@@ -1473,7 +1552,12 @@ COVID −23.1% (SPY −33.4%), 2022 bear −24.8% (SPY −24.1%). Worst day −9
 - **Monte Carlo 1-year 1-in-100 max DD: −41.3% (SPY −39.0%)**; 3-year −55.3% (SPY −50.4%). On short-horizon
   tails it is as risky as SPY or slightly worse, by design (vol target ≈ SPY's vol).
 
-**What it means (plain English):** this is "SPY-sized risk, more return". Over 1993–2015 it earned 11.1%/yr vs
+**Evidence grade (audit 2026-11): C.** The PASS is real under the frozen rule, but the bars were set after the
+core's 1993–2015 and DEV results were seen, and the margin is noise-sized. Active return vs SPY is +2.2%/yr
+(95% CI −1.5 to +6.0); the Sharpe difference is +0.09 (CI −0.12 to +0.28), and −0.01 without 2008. Forward paper
+trading is the only real test.
+
+**What it means (plain English):** this is "SPY-sized risk, more return" *(an expectation, not a demonstrated edge)*. Over 1993–2015 it earned 11.1%/yr vs
 SPY's 8.9% with the same day-to-day swings (20% vs 19% vol) and a smaller worst crash (−46% vs −55%). In 2008 it
 lost 35% peak to trough (SPY 55%); in calendar 2008, −19% vs −37%. But it is **not** a smooth ride: in a 1987-style
 crash it loses as much as SPY, it lagged SPY in rate shocks (1981, 1994, 2022) and in V-shaped rebounds (2009,
@@ -1489,7 +1573,7 @@ error and a fixed 0.50% swap spread. Before 1993 the underlyings are mutual-fund
 EFO and TYD are illiquid (AUM ≈ $25M / small): live spreads will be wider than 10 bps, and their open prints can be
 stale (collared limit orders mitigate). International uses non-investable synthetic 2× country funds. Taxes ignored
 (turnover 6–8×/yr). The 21-day block bootstrap understates multi-year bears. Registry: 21 rows, **19 trials + 2
-`rerun`**; N (`trial_stats()`) is now 346.
+`rerun`**; N (`trial_stats()`) is now 346 *(297 after the audit's duplicate-row fix, 2026-11-01)*.
 
 ### Round 6: R6-1 `spy_crash_only` (crash-only vol overlay), run once 2026-11-01: ❌ FAIL
 
@@ -1701,7 +1785,7 @@ as a descriptive add-on before the amendment arrived; the amendment only swaps t
   - Vol window 15 / 25 days: 0.802 / 0.828, −10.4% / −10.1%.
 
   Worst Sharpe ratio 0.92× (bar 0.8×), and on excess-of-T-bills Sharpe 0.644 vs center 0.717 = 0.90×; worst DD
-  ratio 1.17× (bar 1.5×). Three of six neighbors beat the center: a flat surface, not a tuned peak. SPA over the 7-run family: p = 1.00 on raw excess vs SPY, 0.024 vol-matched.
+  ratio 1.17× (bar 1.5×). Three of six neighbors beat the center: a flat surface, not a tuned peak. SPA over the 7-run family: p = 1.00 on raw excess vs SPY, 0.024 vol-matched. *(Audit 2026-11: 0.039 with the leverage financed at T-bills; the rf = 0 match flattered it.)*
 - **G-international ✅** (frozen core with EWJ/EWG/EWU/EWC/EWA/EWL/EWQ in place of SPY in the B1 and R3-1
   sleeves, trend sleeve unchanged, US T-bills; USD view; 2000-01-03 → 2022-12-30, 10 bps). Core Sharpe beat the
   country's buy-and-hold in **7/7** (Japan 0.45 vs 0.15 … Canada 0.70 vs 0.37). Median max DD −15.0% vs −61.4%.
@@ -1850,7 +1934,8 @@ B1 held about 4% BIL on average over the holdout.
   The look #1 verdict (FAIL) doesn't change. It's now clearer than "narrowly".
 - **What this doesn't change:** none of these were ever established as "beats SPY" on return.
   Hansen SPA vs SPY on excess-over-SPY returns is p = 1.00 for the whole round-3/4 ETF family
-  (Round 4). Only the ex-post vol-matched version (p = 0.037, not implementable without leverage)
+  (Round 4). Only the ex-post vol-matched version (p = 0.037, not implementable without leverage; *at rf = 0: financed at
+  T-bills the whole-family figure is 0.063 for 2007–15, see the audit erratum*)
   supports a risk-adjusted edge, and it was computed at rf = 0. Every candidate earns a lower CAGR
   than SPY in DEV (B1 9.6%, C2 9.5%, R3-1 8.0%, R3-2 / R4-1 about 6.6–6.7%, vs 11.6%). The honest claim is still "about the same
   or better return per unit of risk, with much smaller drawdowns", and from now on it's stated net

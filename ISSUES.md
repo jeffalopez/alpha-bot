@@ -13,6 +13,16 @@
 
 ## 📌 Decisions made
 
+- 2026-11-01: **Own-research audit (Claude, owner: "if it's not good, redo it").** Report:
+  `research/audit/2026-11_own_research_audit.md`; RESEARCH.md → "Research quality standard" + "Audit erratum and
+  evidence grades". Decisions: (1) every claim gets an A/B/C grade; "beats SPY" needs A. (2) Comparisons that lever
+  a book to SPY's vol finance it at T-bills (`excess_matrix(mode="vol_matched_rf")`); the rf = 0 `vol_matched`
+  mode stays only for reproducing old numbers. (3) For an ETF-book DSR use the family N (70 distinct ETF
+  timing/allocation configs). The global N (now 297 after dedup) is the conservative upper bound. (4) **No slot
+  changes:** no verdict flipped. Grades: B1 drawdown A / Sharpe C; R4-1 drawdown A / Sharpe B−; R7-1 C (PASS on
+  seen data, noise-sized margin); SM-1, A1, STMOM C. Paper slots run them as forward tests, which is what they
+  are.
+
 - 2026-11-01: **Third Alpaca login added.** Keys are verified and in `.env`. slot7 = PA320QDK4 ($100k):
   second day-trade lab. slot8 = PA3SWK4K4 ($1M): core_portfolio (the G3 shadow test for R4-1).
   slot9 = PA3KSYXFK ($1M): SPY buy-and-hold control. GitHub Actions minutes get a budget guard with
@@ -232,7 +242,8 @@
   - Risk in plain English: SPY-sized swings (20% vol). 1987-style crash ≈ −33% (same as SPY), 2008 ≈ −35% peak to
     trough (SPY −55%), 2022 ≈ −25%, 1-in-100 bad year ≈ −41% (SPY −39%). Worst day −18.8% (1987-10-19).
   - No holdout (motivated after looks #1/#2; the vol/trend family gets no more looks). Forward paper is the test:
-    ≥ 3 months before any live proposal. Trials: 19 + 2 `rerun` (N = 346).
+    ≥ 3 months before any live proposal. Trials: 19 + 2 `rerun` (N = 346; 297 after the 2026-11-01 audit's
+    duplicate-row fix).
 - 2026-11-01: **R6-1 `spy_crash_only` (crash-only vol overlay): ❌ FAIL, no variants, not added to the virtual
   list** (prereg `research/prereg/round6_crash_only.md`, committed before the run; RESEARCH.md → Our backtest
   results → Round 6). Rule: 100% SPY unless 20-day vol > 25% (p95 of 1980–1992 VFINX), then a 20% vol target.
@@ -687,6 +698,17 @@
 
 ## 📋 Backlog
 
+- [ ] **Needs review (own-research audit 2026-11, no verdict changed):**
+  - (a) **R7-1 `core_growth` (slot5) is evidence grade C.** Its PASS used windows seen while designing it.
+    Before any live proposal, require its own forward paper record (G3) and a pre-registered forward bar.
+    Don't cite the PRE_DEV PASS as validation.
+  - (b) **slot1's role label `champion` overstates B1:** it failed holdout look #1 and its Sharpe edge is grade C
+    (the drawdown edge is A). Consider renaming the role at the next config touch.
+  - (c) **R2-1 STMOM has DEV evidence only on the v1 universe** (no EDGAR dead tickers). Re-run once on v2 as a
+    `robustness` row if it is ever considered beyond learning.
+  - (d) Scripts that print `vol_matched` SPA (`round4_trials.py`, `robustness_gates.py`, `round5_trials.py`,
+    `round6_crash_only.py`, `round7_growth.py`) should add `vol_matched_rf` the next time they're touched.
+
 - [ ] **DRAFT prereg (research scout 2026-11, not registered, not run):** `research/prereg/draft_202611_sector_rs_rotation.md`
   (industry momentum on 9 SPDR sector ETFs; prior: probably fails). Needs a working session to finalize and commit
   as a registration before any trial.
@@ -871,7 +893,9 @@
 
 ## 🐛 Known Bugs
 
-- [ ] **Holdout looks #1/#2 may have started flat for a few sessions (unsized).** `holdout.run_holdout` had the
+- [x] *(Resolved 2026-11-01: sized by the erratum in RESEARCH.md → "Erratum (2026-11-01): holdout looks #1 and #2
+      recomputed"; verdicts unchanged, holdout_log.csv untouched. Confirmed by the own-research audit.)*
+      **Holdout looks #1/#2 may have started flat for a few sessions (unsized).** `holdout.run_holdout` had the
       no-initial-decision bug fixed 2026-11-01 (see Decisions). B1 (look #1) would have held nothing from
       2023-01-03 until its first exposure change in 2023. The core (look #2) would have held nothing until its
       first sleeve change or month-end decision, which comes by 2023-01-31 at the latest. SPY rose in January
@@ -890,6 +914,17 @@
       ~0.2%/yr. (The cache-overwrite, BIL-split and SPY-dividend bugs were fixed 2026-10-31; see Done.)
 
 ## ✅ Done
+
+- 2026-11-01: **Own-research audit** (`research/audit/2026-11_own_research_audit.md`).
+  - Reproducibility: re-ran B1, R4-1, R7-1, SM-1 and A1 from their frozen specs (9 `rerun` rows). All exact (max
+    daily difference ≤ 7e-16).
+  - Look-ahead: end-to-end truncation checks on the real 1993–2015 panel are exact zeros.
+  - Fixed, each with a failing test first:
+    - `resolve_rf` used the stock CASH as T-bills (registry row 449 wrong, row 452 corrected);
+    - `trial_stats()` double-counted 49 copied rows (N 346 → 297);
+    - vol-matched SPA financed leverage at 0% (new `vol_matched_rf`).
+  - Added an end-to-end truncation guard test.
+  - RESEARCH.md: quality standard, erratum and grades. No verdict or slot changed.
 
 - 2026-11-01: Merged the Actions minute-budget guard (`ops/budget.py`, `config/budget.yml`, `optional.yml`). Its tiers are GREEN, AMBER, RED and SURPLUS, with a reserve floor; essential jobs are never skipped. Updated for 9 slots: lab7 and daylab7 are essential, slot8/slot9 are in the optional intraday matrix, and the prior profile is now paper 14, lab 14 and monitor 9 jobs per weekday.
 

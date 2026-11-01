@@ -162,6 +162,10 @@ TRIAL_FIELDS = [
 # identical-spec re-runs; the Sharpe variance uses daily-return strategy rows only.
 NOT_TRIALS = {"walk_forward", "rerun"}
 SR_VARIANCE_KINDS = {"dev", "exploration", "robustness_predev", "sweep", "wf_candidate"}
+# Columns that identify one trial result. Rows equal on all of them are copies of one trial (counted once);
+# timestamp, git sha, notes and the later-backfilled `sharpe_excess` / `returns_hash` don't make a new trial.
+DUPLICATE_KEY = ["strategy", "params", "kind", "period_start", "period_end", "n_obs", "slippage_bps", "universe",
+                 "sharpe", "cagr", "max_drawdown"]
 
 
 def git_sha() -> str:
@@ -261,13 +265,16 @@ def trial_stats(path: Path | None = None, strategy: str | None = None) -> tuple[
     """(number of trials N, variance of their PER-PERIOD Sharpe) in the registry, optionally for one
     strategy. Rule (ISSUES.md Decisions): N counts every row (stress, robustness_*, exploration*
     included) except `walk_forward` summaries (they reuse candidate runs) and `rerun` rows
-    (identical-spec re-runs, e.g. to save return series). The variance uses only daily-return
+    (identical-spec re-runs, e.g. to save return series); a row logged twice (`DUPLICATE_KEY`) counts
+    once. The variance uses only daily-return
     strategy rows (`SR_VARIANCE_KINDS`): `robustness_osap` (monthly academic), `*_informal`,
     `stress` and other rows are excluded from it."""
     t = load_trials(path)
     if t.empty:
         return 0, 0.0
     t = t[~t["kind"].isin(NOT_TRIALS)]
+    # A row logged twice (same spec, window, costs and metrics) is one trial (audit 2026-11: 49 such copies).
+    t = t.drop_duplicates([c for c in DUPLICATE_KEY if c in t.columns])
     if strategy is not None:
         t = t[t["strategy"] == strategy]
     v = t[t["kind"].isin(SR_VARIANCE_KINDS)]
@@ -323,10 +330,24 @@ def _total_return_benchmark(data: Panels, notes: str) -> tuple[Panels, str]:
     return out, notes
 
 
+def _is_tbill_index(data: Panels, symbol: str) -> bool:
+    """True if `symbol` looks like longhist's synthetic T-bill index (`longhist.cash_index`: volume 0 and
+    open = close on every bar), not a traded security that happens to use the ticker (the stock CASH,
+    Pathward, is in the top-2000 universe; audit 2026-11)."""
+    c, o = data.close[symbol], data.open[symbol]
+    v = data.volume[symbol] if symbol in data.volume.columns else pd.Series(0.0, index=c.index)
+    ok = c.notna()
+    if not ok.any():
+        return False
+    return bool((v[ok].fillna(0.0) == 0).all() and np.allclose(o[ok].to_numpy(dtype=float),
+                                                                c[ok].to_numpy(dtype=float), equal_nan=True))
+
+
 def resolve_rf(rf: Any, data: Panels | None, index: pd.DatetimeIndex) -> pd.Series | None:
     """Daily T-bill returns on `index` for excess-of-T-bill Sharpe.
 
-    rf="auto": the panel's own `CASH` column (longhist T-bill index) if it covers the window, else
+    rf="auto": the panel's own `CASH` column if it is the longhist T-bill index (`_is_tbill_index`; a stock
+    with the ticker CASH is ignored) and covers the window, else
     longhist's cached FRED DTB3 for windows ending ≤ 2022 (cache only, no download; None if the
     cache is missing, e.g. in CI), else for later windows the recent-rates path
     (`riskfree.recent_tbill_returns`, with the panel's `BIL` closes as the fallback).
@@ -339,7 +360,7 @@ def resolve_rf(rf: Any, data: Panels | None, index: pd.DatetimeIndex) -> pd.Seri
     idx = pd.DatetimeIndex(index)
     if not len(idx):
         return None
-    if data is not None and "CASH" in data.symbols:
+    if data is not None and "CASH" in data.symbols and _is_tbill_index(data, "CASH"):
         cash = data.close["CASH"].dropna()
         if len(cash) and cash.index.min() < idx[0] and cash.index.max() >= idx.max():
             return riskfree.rf_from_levels(cash, idx)
