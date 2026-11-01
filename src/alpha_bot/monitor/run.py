@@ -1,0 +1,286 @@
+"""The daily monitor run (monitor.yml, weekdays 21:30 UTC, after the close).
+
+    python -m alpha_bot.monitor --root <paper-reports checkout> --strategy spy_voltarget \
+        [--tests-rc N --dryrun-rc N --dryrun-log FILE] [--weekly auto|force|off] [--no-broker] [--dry-run]
+
+1. Load the paper bot's records (records.py) and the trading calendar (broker, else built-in).
+2. Heartbeat (heartbeat.py) on session days: did today's run happen, what did its safeguards say.
+   Self-heal: a RESYNC flag after a missed/late session.
+3. Broker after the close (if paper keys are present): cancel own leftover open orders, check
+   today's fills, equity sanity. All broker calls retry with exponential backoff (2 s, 4 s).
+4. Drift (drift.py): implementation and model metrics.
+5. Self-test results passed in by the workflow (offline pytest + engine dry run) → DEGRADE on failure.
+6. Alerts lifecycle (tiers.py) → flags HALT_SAFE / DEGRADE in the state dir (the engine obeys
+   them), ``alerts/open|resolved/*.json``, ``health.json``, ``reports/monitor/YYYY-MM-DD.json``,
+   ``reports/monitor/selfheal.log`` (every automatic action), and on Fridays the weekly digest.
+
+Self-healing is operational only: it never changes a strategy, its params, or a threshold.
+"""
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass, field
+from datetime import date, datetime, timedelta
+from pathlib import Path
+from typing import Any
+from zoneinfo import ZoneInfo
+
+import pandas as pd
+
+from alpha_bot.monitor import digest as dg
+from alpha_bot.monitor import drift, heartbeat
+from alpha_bot.monitor.flags import RESYNC_FILE, read_hold, request_resync, resync_requested
+from alpha_bot.monitor.records import classify, load_records, retry, sessions, week_start
+from alpha_bot.monitor.tiers import (
+    DEGRADE,
+    HEALTH,
+    LOG,
+    MAX_HISTORY,
+    Finding,
+    apply_findings,
+    load_monitor_state,
+    overall_tier,
+    save_json,
+    sync_flags,
+    write_alert_files,
+)
+
+NY = ZoneInfo("America/New_York")
+SELFTEST_CHECKS = {"selftest_tests", "selftest_dryrun"}
+
+
+@dataclass
+class MonitorConfig:
+    root: Path
+    strategy: str
+    symbols: str | None = None              # e.g. "SPY,BIL" (for reproduce commands)
+    today: date | None = None
+    expect_from: date | None = None         # first session a run is expected (default: first execute run)
+    weekly: str = "auto"                    # auto (Fridays) | force | off
+    tests_rc: int | None = None
+    dryrun_rc: int | None = None
+    dryrun_log: Path | None = None
+    write: bool = True                      # False: compute and print, change nothing (local dry run)
+    wait_s: float = 2.0
+    run_id: str | None = field(default_factory=lambda: os.environ.get("GITHUB_RUN_ID"))
+
+
+class _Log:
+    def __init__(self) -> None:
+        self.lines: list[str] = []
+
+    def __call__(self, msg: str) -> None:
+        self.lines.append(msg)
+
+
+def _tail(path: Path | None, n: int = 40) -> list[str]:
+    if not path or not Path(path).exists():
+        return []
+    return Path(path).read_text(errors="replace").splitlines()[-n:]
+
+
+def _day_returns(data, symbols: list[str], today: date) -> dict[str, float] | None:
+    if data is None or not symbols:
+        return None
+    try:
+        bars = data.daily_bars(symbols, today - timedelta(days=10), today, "split")
+    except Exception:  # noqa: BLE001 - equity check falls back to the absolute bound
+        return None
+    out = {}
+    for s in symbols:
+        df = bars.get(s)
+        if df is None or len(df) < 2 or pd.Timestamp(df.index.max()).date() != today:
+            return None
+        c = df["close"]
+        out[s] = float(c.iloc[-1] / c.iloc[-2] - 1)
+    return out
+
+
+def run_monitor(cfg: MonitorConfig, broker=None, data=None) -> dict[str, Any]:
+    log = _Log()
+    root = Path(cfg.root)
+    state_dir = root / "state" / "paper"
+    heal: list[dict] = []                         # every automatic action, for selfheal.log
+
+    def healed(action: str, detail: str) -> str:
+        heal.append({"action": action, "detail": detail})
+        return f"{action}: {detail}"
+
+    today = cfg.today
+    if today is None and broker is not None:
+        try:
+            clock = retry(broker.get_clock, what="get_clock", log=log, wait_s=cfg.wait_s)
+            today = clock.timestamp.astimezone(NY).date()
+        except Exception:  # noqa: BLE001
+            today = None
+    today = today or datetime.now(NY).date()
+    days, cal_src = sessions(today - timedelta(days=45), today, broker, log, cfg.wait_s)
+    is_session = today in days
+    rec = load_records(root, cfg.strategy)
+    findings: list[Finding] = []
+    evaluated: set[str] = set()
+    info: dict[str, Any] = {"session": is_session, "calendar": cal_src}
+
+    # 2. heartbeat --------------------------------------------------------------------
+    if is_session:
+        f, ev, hb = heartbeat.heartbeat_findings(rec, days, today, cfg.expect_from)
+        info["heartbeat"] = hb
+        evaluated |= ev
+        for x in f:
+            if x.check in ("missed_run", "late_run"):
+                if resync_requested(state_dir):
+                    x.self_heal.append("RESYNC flag already set; the next run catches up")
+                elif cfg.write:
+                    request_resync(state_dir, x.check, str(today))
+                    x.self_heal.append(healed("set_RESYNC", f"{x.check} on {today}: next run trades toward the "
+                                                            f"current target"))
+                else:
+                    x.self_heal.append("(dry-run) would set RESYNC")
+        findings += f
+
+    # 3. broker after the close ---------------------------------------------------------
+    acct = positions = None
+    today_orders: list[dict] | None = None
+    if broker is not None:
+        evaluated.add("broker_unreachable")
+        try:
+            if cfg.write:
+                canceled = heartbeat.cancel_stale_own_orders(broker, log, cfg.wait_s)
+                evaluated.add("stale_orders_canceled")
+                if canceled:
+                    ids = ", ".join(o["client_order_id"] for o in canceled)
+                    findings.append(Finding("stale_orders_canceled", LOG,
+                                            f"canceled {len(canceled)} own order(s) still open after the close",
+                                            {"orders": canceled}, [healed("cancel_orders", ids)]))
+            acct = retry(broker.get_account, what="get_account", log=log, wait_s=cfg.wait_s)
+            positions = retry(broker.get_positions, what="get_positions", log=log, wait_s=cfg.wait_s)
+            if is_session:
+                evaluated |= {"unfilled_orders", "equity_sanity"}
+                today_orders = heartbeat.todays_order_status(rec, broker, today, log, cfg.wait_s)
+                bad = [o for o in today_orders if o["status"] != "filled"]
+                if bad:
+                    findings.append(Finding("unfilled_orders", LOG,
+                                            f"{len(bad)}/{len(today_orders)} of today's orders not filled: "
+                                            + ", ".join(f"{o['symbol']} {o['side']} {o['status']}" for o in bad),
+                                            {"orders": today_orders},
+                                            ["engine repairs an incomplete rebalance on up to 3 following runs"]))
+                findings += heartbeat.equity_findings(acct, positions, _day_returns(data, sorted(positions), today))
+        except Exception as e:  # noqa: BLE001
+            findings.append(Finding("broker_unreachable", LOG, f"{type(e).__name__}: {e}"[:500],
+                                    {"log": log.lines[-10:]}, ["retried with backoff; fill/equity checks skipped"]))
+
+    # 4. drift ----------------------------------------------------------------------------
+    f, ev, metrics = drift.compute(rec, acct=acct, positions=positions, today=str(today))
+    findings += f
+    if is_session:                        # no fresh evidence on holidays: don't count clean checks
+        evaluated |= ev
+
+    # 5. self-test -------------------------------------------------------------------------
+    selftest: dict[str, Any] = {}
+    if cfg.tests_rc is not None:
+        evaluated.add("selftest_tests")
+        selftest["tests_rc"] = cfg.tests_rc
+        if cfg.tests_rc != 0:
+            findings.append(Finding("selftest_tests", DEGRADE, f"offline pytest exited {cfg.tests_rc}",
+                                    {"run_ids": [cfg.run_id] if cfg.run_id else []}))
+    if cfg.dryrun_rc is not None:
+        evaluated.add("selftest_dryrun")
+        selftest["dryrun_rc"] = cfg.dryrun_rc
+        if cfg.dryrun_rc != 0:
+            findings.append(Finding("selftest_dryrun", DEGRADE, f"engine dry run exited {cfg.dryrun_rc}",
+                                    {"log_excerpt": _tail(cfg.dryrun_log),
+                                     "run_ids": [cfg.run_id] if cfg.run_id else []}))
+    for x in findings:
+        if x.tier in ("HALT_SAFE", "DEGRADE") and cfg.write:
+            x.self_heal.append(f"{x.tier} flag set: engine runs checks but submits no orders until this clears")
+
+    # 6. alert lifecycle, flags, files -----------------------------------------------------------
+    mpath = state_dir / "monitor.json"
+    mstate = load_monitor_state(mpath)
+    sym = f"--symbols {cfg.symbols}" if cfg.symbols else ""
+    transitions = apply_findings(mstate, findings, evaluated, today, context={"strategy": cfg.strategy,
+                                                                             "symbols": sym})
+    for t in transitions:
+        heal.append({"action": f"alert_{t['action']}", "detail": f"{t['id']} [{t['tier']}] {t['detail']}"[:300]})
+    alerts = mstate["alerts"]
+    tier = overall_tier(alerts)
+    if cfg.write:
+        for a in sync_flags(state_dir, alerts, today):
+            heal.append({"action": a["action"], "detail": a.get("detail") or ", ".join(a.get("alerts", []))})
+    open_detail = [{k: a.get(k) for k in ("id", "tier", "title", "first_seen", "last_seen", "consecutive",
+                                           "detail", "self_heal")}
+                   for a in alerts.values() if a.get("status") == "open"]
+    last_ok = None
+    for d in reversed(days):
+        c, ev = classify(rec, d)
+        if c == "ok" and str(d) in rec.reports:
+            last_ok = {"session": str(d), "run_ids": ev.get("run_ids", []), "report": f"reports/paper/{d}.json"}
+            break
+    health = {"generated_at": datetime.now(NY).isoformat(timespec="seconds"), "monitor_run_id": cfg.run_id,
+              "day": str(today), "strategy": cfg.strategy, "health": HEALTH[tier], "tier": tier,
+              "flags": {"halt_safe": (state_dir / "HALT_SAFE").exists(), "degrade": (state_dir / "DEGRADE").exists(),
+                        "resync": (state_dir / RESYNC_FILE).exists(), "engine_hold": read_hold(state_dir)},
+              "open_alerts": sorted(a["id"] for a in open_detail), "open_alerts_detail": open_detail,
+              "last_successful_run": last_ok, "today": info, "tracking": metrics.get("tracking"),
+              "fills": metrics.get("fills"), "metrics": {k: v for k, v in metrics.items() if k != "thresholds"},
+              "thresholds": metrics.get("thresholds"), "selftest": selftest, "transitions": transitions}
+    if not cfg.write:
+        health["flags"]["note"] = "dry-run: flags not written"
+    mstate["last_check"] = health["generated_at"]
+    if is_session:
+        mstate["last_session_checked"] = str(today)
+    mstate["history"] = ([h for h in mstate.get("history", []) if h["day"] != str(today)] +
+                         [{"day": str(today), "tier": tier, "health": HEALTH[tier], "open": health["open_alerts"],
+                           "classification": (info.get("heartbeat") or {}).get("classification")}])[-MAX_HISTORY:]
+
+    weekly_path = None
+    weekly_text = None
+    if cfg.weekly == "force" or (cfg.weekly == "auto" and today.weekday() == 4):
+        if acct is not None and positions is not None:
+            hold = {s: p.market_value for s, p in positions.items()}
+            cash, eq_total, asof = acct.cash, acct.equity, f"{today}, after the close (from the broker)"
+        else:
+            r = rec.latest_report() or {}
+            hold = {s: p.get("value") or 0.0 for s, p in (r.get("positions") or {}).items()} if r else None
+            a = r.get("account") or {}
+            cash, eq_total = a.get("cash"), a.get("equity")
+            asof = f"the morning of {r.get('fill_date')} (before that day's trades)" if r else "n/a"
+        spy = None
+        if data is not None and (rec.state or {}).get("start"):
+            try:
+                s0 = date.fromisoformat(rec.state["start"]["session"])
+                spy = data.daily_bars(["SPY"], s0, today, "split")["SPY"]["close"]
+            except Exception:  # noqa: BLE001 - fall back to the reports' SPY figures
+                spy = None
+        resolved_dir_items = dg.resolved_between(root, week_start(today), today)
+        resolved_now = [a for a in alerts.values() if a.get("status") == "resolved"]
+        weekly_text = dg.render_weekly(
+            rec, today, days, health=health,
+            equity=drift.equity_series(rec, str(today), acct.equity if acct is not None else None),
+            spy=dg.spy_levels(rec, spy), holdings=hold, cash=cash, total_equity=eq_total, holdings_asof=asof,
+            metrics=metrics, resolved=resolved_dir_items + resolved_now, today_orders=today_orders,
+            expect_from=cfg.expect_from)
+        weekly_path = root / "reports" / "weekly" / f"{today}.md"
+        health["last_weekly"] = f"reports/weekly/{today}.md"
+
+    if cfg.write:
+        write_alert_files(root, alerts)
+        save_json(mpath, mstate)
+        save_json(root / "health.json", health)
+        save_json(root / "reports" / "monitor" / f"{today}.json",
+                  {**health, "findings": [x.as_dict() for x in findings], "evaluated": sorted(evaluated),
+                   "log": log.lines})
+        sl = root / "reports" / "monitor" / "selfheal.log"
+        with sl.open("a") as fh:
+            stamp = datetime.now(NY).isoformat(timespec="seconds")
+            for h in heal:
+                fh.write(f"{stamp} {cfg.strategy} {h['action']}: {h['detail']}"
+                         f"{f' run={cfg.run_id}' if cfg.run_id else ''}\n")
+            for line in log.lines:
+                if line.startswith("retry "):
+                    fh.write(f"{stamp} {cfg.strategy} retry: {line}\n")
+        if weekly_path is not None:
+            weekly_path.parent.mkdir(parents=True, exist_ok=True)
+            weekly_path.write_text(weekly_text)
+    return {"health": health, "findings": findings, "self_heal": heal, "weekly": weekly_text,
+            "weekly_path": str(weekly_path) if weekly_path else None, "log": log.lines}

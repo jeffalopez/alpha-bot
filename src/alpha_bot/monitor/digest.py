@@ -1,0 +1,225 @@
+"""Weekly digest: a plain-English one-pager for Jeff (optional reading; nothing to act on).
+
+Written every Friday after the close to ``reports/weekly/YYYY-MM-DD.md`` on paper-reports.
+Language rule: no jargon. Percentages, dollars, and what the bot did by itself.
+"""
+from __future__ import annotations
+
+import json
+import math
+from datetime import date, timedelta
+from pathlib import Path
+from typing import Any
+
+import pandas as pd
+
+from alpha_bot.monitor.records import PaperRecords, classify, week_start
+from alpha_bot.monitor.tiers import HALT_SAFE
+
+NAMES = {"SPY": "S&P 500 fund (SPY): the 500 biggest US companies",
+         "BIL": "Treasury bills fund (BIL): very short US government loans, basically cash that earns interest",
+         "IEF": "medium-term US government bonds fund (IEF)", "GLD": "gold fund (GLD)", "QQQ": "Nasdaq-100 fund (QQQ)"}
+WHY = {"bootstrap": "first day: the bot bought its starting mix",
+       "rebalance_day": "market swings changed the bot's target, so it rebalanced between stocks and Treasury bills "
+                        "to keep its risk steady",
+       "repair": "it finished an earlier trade that hadn't fully gone through",
+       "resume": "it caught up on a trade it had skipped during a safety pause or a missed day",
+       "rerun": "it re-ran the same day's planned trade after an interruption",
+       "kill_switch_flatten": "it sold everything because the kill switch was set"}
+TIER_WORDS = {"HALT_SAFE": "Safety pause: no new trades until this clears (checked daily, resumes by itself)",
+              "DEGRADE": "Skipping trades until the next check passes (resumes by itself)",
+              "LOG": "Noted for the maintenance check; trading continues normally"}
+HEALTH_WORDS = {"green": "🟢 **GREEN**: everything ran normally.",
+                "yellow": "🟡 **YELLOW**: the bot is running; a few things are being watched (see Alerts).",
+                "red": "🔴 **RED**: the bot paused new trades as a safety measure. It keeps checking every day and "
+                       "resumes by itself once the problem clears."}
+
+
+def _plain_heal(actions: list[str]) -> list[str]:
+    out = []
+    for a in actions:
+        s = ("set it up to catch up on the missed trade at the next run" if "RESYNC" in a else
+             "canceled leftover orders" if a.startswith("cancel") else
+             "retried automatically" if "retried" in a else
+             "it will finish any incomplete trade over the next days" if "repairs" in a else None)
+        if s and s not in out:
+            out.append(s)
+    return out
+
+
+def _pct(x: float | None, digits: int = 2) -> str:
+    return "n/a" if x is None or (isinstance(x, float) and not math.isfinite(x)) else f"{x:+.{digits}%}"
+
+
+def _usd(x: float | None) -> str:
+    return "n/a" if x is None else f"${x:,.0f}"
+
+
+def _ret(s: pd.Series, base_day: pd.Timestamp, end_day: pd.Timestamp) -> tuple[float | None, str | None]:
+    s = s.dropna().sort_index()
+    a, b = s.loc[:base_day], s.loc[:end_day]
+    if not len(a) or not len(b) or b.index[-1] <= a.index[-1]:
+        return (0.0 if len(a) and len(b) else None), (str(b.index[-1].date()) if len(b) else None)
+    return float(b.iloc[-1] / a.iloc[-1] - 1), str(b.index[-1].date())
+
+
+def spy_levels(rec: PaperRecords, spy_closes: pd.Series | None = None) -> pd.Series:
+    """SPY level by session: real closes if given, else from each report's since-start SPY return."""
+    if spy_closes is not None and len(spy_closes):
+        return spy_closes.sort_index()
+    st = (rec.state or {}).get("start") or {}
+    pts = {pd.Timestamp(st["session"]): 1.0} if st.get("session") else {}
+    for r in rec.reports.values():
+        p = r.get("performance") or {}
+        if p.get("spy_return") is not None and r.get("decision_date"):
+            pts[pd.Timestamp(r["decision_date"])] = 1.0 + float(p["spy_return"])
+    return pd.Series(pts, dtype=float).sort_index()
+
+
+def trades_in(rec: PaperRecords, start: date, end: date, today_orders: list[dict] | None = None) -> list[dict]:
+    fills = (rec.state or {}).get("shadow_fills", [])
+    out = []
+    for k in sorted(rec.reports):
+        if not (str(start) <= k <= str(end)):
+            continue
+        r = rec.reports[k]
+        sent = [o for o in r.get("orders", []) if str(o.get("status", "")).startswith(("submitted", "already"))]
+        if not sent:
+            continue
+        agg: dict[tuple[str, str], dict] = {}
+        for o in sent:
+            a = agg.setdefault((o["symbol"], o["side"]), {"qty": 0.0, "notional": 0.0})
+            a["qty"] += o["qty"]
+            a["notional"] += o.get("est_notional") or 0.0
+        got = [f for f in fills if f["fill_date"] == k]
+        if not got and today_orders and k == str(end):
+            got = [{"symbol": o["symbol"], "side": o["side"], "qty": o["filled_qty"],
+                    "notional": (o["filled_qty"] or 0) * (o["filled_avg_price"] or 0)} for o in today_orders]
+        filled: dict[tuple[str, str], float] = {}
+        for f in got:
+            filled[(f["symbol"], f["side"])] = filled.get((f["symbol"], f["side"]), 0.0) + float(f.get("notional", 0))
+        out.append({"day": k, "reason": r.get("trade_reason"), "legs": [
+            {"symbol": s, "side": sd, "qty": a["qty"], "planned": a["notional"],
+             "filled": filled.get((s, sd)) if got else None} for (s, sd), a in sorted(agg.items())]})
+    return out
+
+
+def render_weekly(rec: PaperRecords, today: date, days: list[date], *, health: dict[str, Any],
+                  equity: pd.Series, spy: pd.Series, holdings: dict[str, float] | None, cash: float | None,
+                  total_equity: float | None, holdings_asof: str, metrics: dict[str, Any],
+                  resolved: list[dict], today_orders: list[dict] | None = None,
+                  expect_from: date | None = None) -> str:
+    st = rec.state or {}
+    start = st.get("start") or {}
+    ws = week_start(today)
+    base = pd.Timestamp(ws - timedelta(days=1))
+    end = pd.Timestamp(today)
+    L = [f"# Weekly bot report {today}", "", f"**Health:** {HEALTH_WORDS[health['health']]}", ""]
+    if not start:
+        L += ["The bot hasn't completed its first trading day yet, so there is nothing to compare.", ""]
+    else:
+        s0 = pd.Timestamp(start["session"])
+        eq = equity.copy()
+        eq.loc[s0] = eq.get(s0, start.get("equity"))
+        bw, bw_d = _ret(eq, max(base, s0), end)
+        bs, _ = _ret(eq, s0, end)
+        sw, sw_d = _ret(spy, max(base, s0), end)
+        ss, _ = _ret(spy, s0, end)
+        L += ["## How did it do?", "", f"| | This week | Since the start ({start['session']}) |", "|---|---:|---:|",
+              f"| The bot | {_pct(bw)} | {_pct(bs)} |", f"| S&P 500 (SPY) | {_pct(sw)} | {_pct(ss)} |", ""]
+        if bs is not None and ss is not None:
+            diff = bs - ss
+            word = "ahead of" if diff > 0.0005 else "behind" if diff < -0.0005 else "even with"
+            L.append(f"Since the start the bot is **{word}** the S&P 500 ({_pct(diff)} difference). "
+                     f"Its goal is smaller drops than the S&P 500 in bad markets, so it can trail a little when "
+                     f"markets rise. Short-term differences mean very little.")
+        L.append(f"_Bot figures through {bw_d or 'n/a'}, S&P 500 through {sw_d or 'n/a'}._")
+        L.append("")
+    L += ["## What it owns now", ""]
+    if holdings is None:
+        L += ["(not available)", ""]
+    else:
+        L += ["| Holding | Value | Share of account |", "|---|---:|---:|"]
+        for s, v in sorted(holdings.items(), key=lambda kv: -kv[1]):
+            share = v / total_equity if total_equity else None
+            L.append(f"| {NAMES.get(s, s)} | {_usd(v)} | {share:.0%} |" if share is not None else
+                     f"| {NAMES.get(s, s)} | {_usd(v)} | n/a |")
+        if cash is not None:
+            share = f"{cash / total_equity:.0%}" if total_equity else ""
+            L.append(f"| Cash | {_usd(cash)} | {share} |")
+        L += [f"| **Total** | **{_usd(total_equity)}** | |", "", f"_As of {holdings_asof}._", ""]
+    L += ["## Trades this week", ""]
+    tr = trades_in(rec, ws, today, today_orders)
+    if not tr:
+        L += ["No trades. That's normal: the bot only trades when its target mix of stocks and Treasury bills "
+              "moves by more than 10 percentage points.", ""]
+    for t in tr:
+        d = date.fromisoformat(t["day"])
+        L.append(f"- **{d:%a %b} {d.day}**: {WHY.get(t['reason'], t['reason'] or 'scheduled trade')}.")
+        for g in t["legs"]:
+            verb = "Bought" if g["side"] == "buy" else "Sold"
+            done = f", filled {_usd(g['filled'])}" if g["filled"] is not None else ", fill confirmed next morning"
+            L.append(f"  - {verb} {round(g['qty'], 2):g} shares of {g['symbol']} (about {_usd(g['planned'])}{done})")
+    if tr:
+        L.append("")
+    L += ["## Alerts", ""]
+    open_alerts = health.get("open_alerts_detail", [])
+    if not open_alerts and not resolved:
+        L += ["None this week.", ""]
+    for a in sorted(open_alerts, key=lambda a: a["tier"] != HALT_SAFE):
+        L.append(f"- **{a['title']}** (since {a['first_seen']}). {TIER_WORDS[a['tier']]}.")
+        did = _plain_heal(a.get("self_heal") or [])
+        if did:
+            L.append(f"  - What the bot already did: {'; '.join(did)}.")
+    for a in resolved:
+        L.append(f"- ✅ Fixed itself: {a.get('title', a['id'])} (open {a.get('first_seen')} → cleared "
+                 f"{a.get('resolved_at')}).")
+    if open_alerts or resolved:
+        L.append("")
+    L += ["## Does real trading match the simulation?", ""]
+    trk = metrics.get("tracking") or {}
+    fills = metrics.get("fills") or {}
+    if trk.get("cumulative_gap") is None and not fills:
+        L += ["Not enough trading days yet to compare.", ""]
+    else:
+        if trk.get("cumulative_gap") is not None:
+            ok = abs(trk["cumulative_gap"]) <= 0.01
+            L.append(f"- Real results vs the simulation: {_pct(trk['cumulative_gap'])} difference over "
+                     f"{trk.get('days', 0)} trading days ({'healthy' if ok else 'larger than we like'}; we want it "
+                     f"within ±1%).")
+        if fills.get("weighted_bps") is not None:
+            L.append(f"- Trade prices were on average {abs(fills['weighted_bps']) / 1e4:.2%} "
+                     f"{'worse' if fills['weighted_bps'] > 0 else 'better'} than the opening price "
+                     f"(the simulation assumes 0.05% worse), over {fills['n']} fills.")
+        L.append("")
+    first = expect_from or rec.first_execute_day()
+    ran = [d for d in days if ws <= d <= today and first is not None and d >= first]
+    ok = [d for d in ran if classify(rec, d)[0] in ("ok", "held")]
+    st_ = health.get("selftest") or {}
+    if not st_:
+        selftest = "not run"
+    elif st_.get("tests_rc") == 0 and st_.get("dryrun_rc") == 0:
+        selftest = "passed"
+    else:
+        selftest = "FAILED (new trades are skipped until it passes again)"
+    L += ["## Self-checks", "",
+          (f"- Daily runs: {len(ok)} of {len(ran)} trading days this week ran normally." if ran else
+           "- Daily runs: none expected yet this week (the bot hasn't started)."),
+          f"- Nightly self-test (tests + practice run): {selftest}.",
+          "", "_You don't need to do anything. Machine-readable details for the maintenance check are in "
+              "`health.json` and `alerts/` on this branch._", ""]
+    return "\n".join(L)
+
+
+def resolved_between(root: Path, start: date, end: date) -> list[dict]:
+    d = Path(root) / "alerts" / "resolved"
+    out = []
+    if d.exists():
+        for p in sorted(d.glob("*.json")):
+            try:
+                a = json.loads(p.read_text())
+            except ValueError:
+                continue
+            if a.get("resolved_at") and str(start) <= a["resolved_at"] <= str(end):
+                out.append(a)
+    return out
