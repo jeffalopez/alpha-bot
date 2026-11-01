@@ -1,7 +1,7 @@
 {
  "alerts": [],
  "baseline": {
-  "as_of": "2026-11-01T16:42:33.238356-05:00",
+  "as_of": "2026-11-01T18:09:21.654830-05:00",
   "positions": {}
  },
  "decisions": [
@@ -26,6 +26,7 @@
  },
  "last_completed": null,
  "last_target": {
+  "bp_clipped": true,
   "complete": false,
   "decision_date": "2026-10-30",
   "fill_date": "2026-11-02",

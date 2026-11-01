@@ -7,6 +7,51 @@
   "last_equity": 100000.0
  },
  "alerts": [],
+ "bp_clipped": {
+  "available": 99500.0,
+  "binding": "cash",
+  "cash_available": 100000.0,
+  "clipped_reserve": 2216.3595018299966,
+  "emulated_multiplier_1": false,
+  "legs": [
+   {
+    "client_order_id": "ab-20261102-slot1-448013-BIL-bw",
+    "leg": "w",
+    "qty_after": 34.0,
+    "qty_before": 35.0,
+    "reserve_price": 93.53,
+    "symbol": "BIL"
+   },
+   {
+    "client_order_id": "ab-20261102-slot1-448013-BIL-bf",
+    "leg": "f",
+    "qty_after": 0.0,
+    "qty_before": 0.693062,
+    "reserve_price": 93.53,
+    "symbol": "BIL"
+   },
+   {
+    "client_order_id": "ab-20261102-slot1-448013-SPY-bw",
+    "leg": "w",
+    "qty_after": 124.0,
+    "qty_before": 126.0,
+    "reserve_price": 770.83,
+    "symbol": "SPY"
+   },
+   {
+    "client_order_id": "ab-20261102-slot1-448013-SPY-bf",
+    "leg": "f",
+    "qty_after": 0.0,
+    "qty_before": 0.669859,
+    "reserve_price": 770.83,
+    "symbol": "SPY"
+   }
+  ],
+  "order_buying_power": 400000.0,
+  "reserve_after": 98762.94,
+  "reserve_before": 100979.29950183,
+  "safety": 0.005
+ },
  "checks": [
   {
    "action": "none",
@@ -59,16 +104,33 @@
   "rebalance": "custom dates"
  },
  "decision_date": "2026-10-30",
+ "deferred": [
+  {
+   "client_order_id": "ab-20261102-slot1-448013-BIL-bf",
+   "leg": "f",
+   "qty": 0.693062,
+   "reason": "buying-power clip (dropped)",
+   "symbol": "BIL"
+  },
+  {
+   "client_order_id": "ab-20261102-slot1-448013-SPY-bf",
+   "leg": "f",
+   "qty": 0.669859,
+   "reason": "buying-power clip (dropped)",
+   "symbol": "SPY"
+  }
+ ],
  "fill_date": "2026-11-02",
- "generated_at": "2026-11-01T16:42:33-05:00",
+ "generated_at": "2026-11-01T18:09:21-05:00",
  "in_window": false,
  "kill_switch": null,
  "mode": "dry-run",
  "monitor_hold": null,
  "notes": [
-  "dry-run: 2026-11-01 is not a trading day; planning for the next session 2026-11-02"
+  "dry-run: 2026-11-01 is not a trading day; planning for the next session 2026-11-02",
+  "bp_clipped (cash): buys reserve $100,979 at their limits > $99,500 available; cut by $2,216 (4 legs). The trade stays incomplete and the repair path buys the rest after the fills"
  ],
- "now": "2026-11-01T16:42:33-05:00",
+ "now": "2026-11-01T18:09:21-05:00",
  "order_policy": {
   "collar_pct": 0.02,
   "max_retries": 3,
@@ -82,55 +144,29 @@
  "orders": [
   {
    "client_order_id": "ab-20261102-slot1-448013-BIL-bw",
-   "est_notional": 3209.5,
+   "est_notional": 3117.8,
    "est_price": 91.7,
    "leg": "w",
    "limit_price": 93.53,
    "order_type": "limit",
-   "qty": 35.0,
+   "qty": 34.0,
    "side": "buy",
    "status": "dry-run (not submitted)",
    "symbol": "BIL",
    "tif": "opg"
-  },
-  {
-   "client_order_id": "ab-20261102-slot1-448013-BIL-bf",
-   "est_notional": 63.553785399999995,
-   "est_price": 91.7,
-   "leg": "f",
-   "limit_price": 93.53,
-   "order_type": "limit",
-   "qty": 0.693062,
-   "side": "buy",
-   "status": "dry-run (not submitted)",
-   "symbol": "BIL",
-   "tif": "day"
   },
   {
    "client_order_id": "ab-20261102-slot1-448013-SPY-bw",
-   "est_notional": 95220.72,
+   "est_notional": 93709.28,
    "est_price": 755.72,
    "leg": "w",
    "limit_price": 770.83,
    "order_type": "limit",
-   "qty": 126.0,
+   "qty": 124.0,
    "side": "buy",
    "status": "dry-run (not submitted)",
    "symbol": "SPY",
    "tif": "opg"
-  },
-  {
-   "client_order_id": "ab-20261102-slot1-448013-SPY-bf",
-   "est_notional": 506.22584348,
-   "est_price": 755.72,
-   "leg": "f",
-   "limit_price": 770.83,
-   "order_type": "limit",
-   "qty": 0.669859,
-   "side": "buy",
-   "status": "dry-run (not submitted)",
-   "symbol": "SPY",
-   "tif": "day"
   }
  ],
  "params": {},
@@ -178,7 +214,7 @@
   "order_style": "opg",
   "qty_decimals": 6
  },
- "run_id": "41353352891",
+ "run_id": "41360652806",
  "skipped": [],
  "slot": "slot1",
  "status": "ok",
