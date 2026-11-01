@@ -58,6 +58,11 @@
     under CLAUDE.md §3) and a **monthly research scout** (queues new pre-registered
     ideas). New strategies still pass the full validation and paper pipeline before
     getting capital.
+- 2026-10-31: **C3 `b1_growth_trend` FAILS its pre-registration** (`research/prereg/round4_growth_trend.md`; RESEARCH.md → Round 4). PRE_DEV passes easily (Sharpe 0.93 vs B1 0.63, max DD −16% vs −45% at 5 and
+  10 bps; speed limit ✅), but DEV non-inferiority fails (0.60 vs bar 0.655): the monthly unemployment
+  gate exited after the COVID crash and missed the rebound, plus a false exit in early 2019.
+  **Decision:** C3 is dropped; no variants or re-runs. R3-1 stays the trend-overlay candidate.
+  `data/alfred.py` stays as point-in-time macro infrastructure for future pre-registered ideas.
 - 2026-10-31: **Round 3 (ETF sleeves): R3-1 `spy_carver` and R3-2 `b1_trend_blend` both PASS their
   pre-registered bars** (`research/prereg/round3_*.md`; RESEARCH.md → Round 3). R3-1: PRE_DEV Sharpe
   0.77 vs B1 0.63 and max DD −20% vs −45% at 5 and 10 bps; DEV ties B1 (0.755). R3-2 blend: PRE_DEV
@@ -215,7 +220,6 @@
 
 ## 🙋 Needs Jeff (decisions Claude can't make)
 
-- [ ] **Create a free FRED API key** (https://fredaccount.stlouisfed.org/apikeys) and add `FRED_API_KEY=` to `.env`. It's needed for point-in-time (ALFRED) macro data, for trial C3.
 - [ ] **Optional spend:** E3, a forward-only Claude filing reader (about $8–10/month, $25 hard cap). It logs only, with no trading for 12–24 months.
 - [ ] **Later, after paper trading proves out:** first live test size (recommended: a small
       amount that would be fine to lose, cash only, no margin), and account type (taxable vs
@@ -393,6 +397,11 @@
 
 ## ✅ Done
 
+- 2026-10-31: **C3 run once** (pre-registered first, commit df7bc01): FRED API key is in `.env` (item
+  removed from Needs Jeff). Added `data/alfred.py`, `strategies/round4_macro.py`,
+  `scripts/round4_trials.py`, `tests/test_round4_macro.py` (14 offline tests). 12 registry rows (6 C3
+  trials + 6 B1 `rerun` comparators, returns saved); registry N = 135. Real-data look-ahead
+  truncation check clean. Result: ❌ FAIL (DEV non-inferiority).
 - 2026-10-31: Global clone hook installed (Jeff approved): `~/.git-templates/hooks/post-checkout` plus `init.templateDir`. It enables `.githooks` on fresh clones of jeffalopez repos, verified on a real clone.
 - 2026-10-31: Scheduled cloud routines created (Sonnet 5.5, repo-only, no connectors):
   - **weekly maintenance**: Saturdays 16:00 UTC (8am PT), https://claude.ai/code/routines/trig_01P92hg9GoMk5KUYfRbP6m83;
