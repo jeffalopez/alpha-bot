@@ -46,24 +46,24 @@
   "version": 1
  },
  "budget": {
-  "as_of": "2026-11-01T21:49:02Z",
+  "as_of": "2026-11-01T23:24:48Z",
   "cap": 2000,
-  "headroom": 351.3,
+  "headroom": 262.7,
   "month": "2026-11",
   "optional_dispatched": [],
   "override": null,
   "p_cap": 0.0,
-  "projected": 1506.5,
-  "projected_essential": 1316.0,
-  "reserve": 1367.7,
+  "projected": 1582.5,
+  "projected_essential": 1392.0,
+  "reserve": 1422.3,
   "skipped_jobs": [],
   "tier": "green",
-  "tier_reason": "projected 1506 (scheduled 1506)",
-  "used": 281,
+  "tier_reason": "projected 1582 (scheduled 1582)",
+  "used": 315,
   "warnings": [],
   "words": [
-   "GitHub Actions minutes this month (2026-11): **281 of 2,000 used**, on course for about **1,506** by month-end. Budget level: \ud83d\udfe2 green (everything runs).",
-   "Chance of hitting the free limit this month: under 0.01% (a 1,368-minute reserve is held back for trading and monitoring).",
+   "GitHub Actions minutes this month (2026-11): **315 of 2,000 used**, on course for about **1,582** by month-end. Budget level: \ud83d\udfe2 green (everything runs).",
+   "Chance of hitting the free limit this month: under 0.01% (a 1,422-minute reserve is held back for trading and monitoring).",
    "No jobs have been skipped this month."
   ]
  },
@@ -79,7 +79,7 @@
   "start": null
  },
  "day": "2026-11-01",
- "generated_at": "2026-11-01T16:49:06-05:00",
+ "generated_at": "2026-11-01T18:24:52-05:00",
  "health": "green",
  "layout": "slots",
  "leaderboard": [],
@@ -388,11 +388,51 @@
  },
  "tier": "OK",
  "virtual": {
+  "financing_gap": {
+   "assumed_spread": 0.005,
+   "cash_symbol": "BIL",
+   "funds": {
+    "EFO": {
+     "days": 0,
+     "fee": 0.0128,
+     "multiple": 2,
+     "underlying": "EFA"
+    },
+    "TMF": {
+     "days": 0,
+     "fee": 0.0104,
+     "multiple": 3,
+     "underlying": "TLT"
+    },
+    "TYD": {
+     "days": 0,
+     "fee": 0.0108,
+     "multiple": 3,
+     "underlying": "IEF"
+    },
+    "UGL": {
+     "days": 0,
+     "fee": 0.0119,
+     "multiple": 2,
+     "underlying": "GLD"
+    },
+    "UPRO": {
+     "days": 0,
+     "fee": 0.0091,
+     "multiple": 3,
+     "underlying": "SPY"
+    }
+   },
+   "start": "2026-10-30",
+   "through": "2026-10-30",
+   "waiting": null
+  },
   "rows": [
    {
     "days": 0,
     "error": null,
     "excess_vs_spy": null,
+    "kind": "strategy",
     "max_drawdown": null,
     "name": "spy_vixtarget",
     "return": null,
@@ -411,6 +451,7 @@
     "days": 0,
     "error": null,
     "excess_vs_spy": null,
+    "kind": "strategy",
     "max_drawdown": null,
     "name": "etf_trend_sleeve",
     "return": null,
@@ -424,6 +465,7 @@
     "days": 0,
     "error": null,
     "excess_vs_spy": null,
+    "kind": "strategy",
     "max_drawdown": null,
     "name": "b1_trend_blend",
     "return": null,
@@ -437,6 +479,7 @@
     "days": 0,
     "error": null,
     "excess_vs_spy": null,
+    "kind": "strategy",
     "max_drawdown": null,
     "name": "spy_carver",
     "return": null,
@@ -450,6 +493,7 @@
     "days": 0,
     "error": null,
     "excess_vs_spy": null,
+    "kind": "strategy",
     "max_drawdown": null,
     "name": "core_portfolio",
     "return": null,
@@ -463,6 +507,7 @@
     "days": 0,
     "error": null,
     "excess_vs_spy": null,
+    "kind": "strategy",
     "max_drawdown": null,
     "name": "core_growth",
     "return": null,
@@ -471,10 +516,109 @@
     "start": "2026-10-30",
     "strategy": "core_growth",
     "waiting": null
+   },
+   {
+    "days": 0,
+    "error": null,
+    "excess_vs_spy": null,
+    "kind": "benchmark",
+    "max_drawdown": null,
+    "name": "fwd0_ntsx",
+    "return": null,
+    "sharpe": null,
+    "spy_return": null,
+    "start": "2026-10-30",
+    "strategy": "fixed_weights",
+    "waiting": null
+   },
+   {
+    "days": 0,
+    "error": null,
+    "excess_vs_spy": null,
+    "kind": "benchmark",
+    "max_drawdown": null,
+    "name": "fwd0_gde",
+    "return": null,
+    "sharpe": null,
+    "spy_return": null,
+    "start": "2026-10-30",
+    "strategy": "fixed_weights",
+    "waiting": null
+   },
+   {
+    "days": 0,
+    "error": null,
+    "excess_vs_spy": null,
+    "kind": "benchmark",
+    "max_drawdown": null,
+    "name": "fwd0_rssb",
+    "return": null,
+    "sharpe": null,
+    "spy_return": null,
+    "start": "2026-10-30",
+    "strategy": "fixed_weights",
+    "waiting": null
+   },
+   {
+    "days": 0,
+    "error": null,
+    "excess_vs_spy": null,
+    "kind": "benchmark",
+    "max_drawdown": null,
+    "name": "fwd0_rsst",
+    "return": null,
+    "sharpe": null,
+    "spy_return": null,
+    "start": "2026-10-30",
+    "strategy": "fixed_weights",
+    "waiting": null
+   },
+   {
+    "days": 0,
+    "error": null,
+    "excess_vs_spy": null,
+    "kind": "benchmark",
+    "max_drawdown": null,
+    "name": "fwd0_dbmf",
+    "return": null,
+    "sharpe": null,
+    "spy_return": null,
+    "start": "2026-10-30",
+    "strategy": "fixed_weights",
+    "waiting": null
+   },
+   {
+    "days": 0,
+    "error": null,
+    "excess_vs_spy": null,
+    "kind": "benchmark",
+    "max_drawdown": null,
+    "name": "fwd0_kmlm",
+    "return": null,
+    "sharpe": null,
+    "spy_return": null,
+    "start": "2026-10-30",
+    "strategy": "fixed_weights",
+    "waiting": null
+   },
+   {
+    "days": 0,
+    "error": null,
+    "excess_vs_spy": null,
+    "kind": "benchmark",
+    "max_drawdown": null,
+    "name": "fwd0_sso_ief",
+    "return": null,
+    "sharpe": null,
+    "spy_return": null,
+    "start": "2026-10-30",
+    "strategy": "fixed_weights",
+    "waiting": null
    }
   ],
   "skipped": {
    "b1_gold": "not implemented: no registered strategy of that name",
+   "fwd0_aqmix": "AQMIX is a mutual fund, not on Alpaca (assets endpoint, 2026-11-01); fwd0_kmlm tracks managed futures instead",
    "quality_core": "runs on paper slot3 instead (virtual runner has no top-500 universe)",
    "smallmid_composite": "runs on paper slot6 instead (virtual runner has no rank-band universe)",
    "stmom_top500_long": "runs on paper slot2 instead (virtual runner has no top-500 universe)"
