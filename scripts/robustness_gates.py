@@ -63,7 +63,7 @@ from alpha_bot.backtest import monthly_proxy as mp
 from alpha_bot.backtest.periods import PRE_DEV
 from alpha_bot.backtest.research import DEV, _metrics_row, log_trial, trial_stats
 from alpha_bot.backtest.stress import CORRELATION_ONE_DAY, Shock, per_day_sizes, run_strategy, shock_table
-from alpha_bot.backtest.validation import excess_matrix, spa_test
+from alpha_bot.backtest.validation import excess_matrix, spa_test, spa_vol_matched
 from alpha_bot.data import deephist as dh
 from alpha_bot.data.longhist import CASH, COUNTRY_ETFS, country_panels, long_panels
 from alpha_bot.strategies.library import SpyVolTarget
@@ -123,10 +123,12 @@ def gate_plateau(fdm: float) -> dict:
         rows[label] = row
     fam = {f"core|{k}": rets(v) for k, v in runs.items()}
     spa = spa_test(excess_matrix(fam), n_boot=2000)
-    spa_vm = spa_test(excess_matrix(fam, "vol_matched"), n_boot=2000, mode="vol_matched")
+    spa_vm = spa_test(excess_matrix(fam, "vol_matched"), n_boot=2000, mode="vol_matched")   # legacy rf = 0
+    spa_vmrf = spa_vol_matched(fam, n_boot=2000)   # default since audit 2026-11: leverage financed at T-bills
     return {"window": f"{start.date()} → {PRE_DEV[1].date()}", "bps": PLATEAU_BPS, "rows": rows, "PASS": bool(ok),
             "bars": {"sharpe_min": 0.8 * c.sharpe, "max_dd_floor": 1.5 * c.max_drawdown},
             "spa_excess_p": spa.p_spa_consistent, "spa_volmatched_p": spa_vm.p_spa_consistent,
+            "spa_volmatched_rf_p": spa_vmrf.p_spa_consistent,
             "_runs": runs}
 
 

@@ -24,7 +24,7 @@ touches the holdout and never selects anything by itself.
   of backtest overfitting over a matrix of trial return series (16 blocks by default).
 
 CLI:
-  python -m alpha_bot.backtest.validation spa --strategies spy_voltarget,spy_trend_vol [--mode vol_matched]
+  python -m alpha_bot.backtest.validation spa --strategies spy_voltarget,spy_trend_vol [--mode vol_matched_rf]
   python -m alpha_bot.backtest.validation pbo --family round1
   python -m alpha_bot.backtest.validation haircut --strategy spy_voltarget
   python -m alpha_bot.backtest.validation speed-limit --strategy spy_voltarget --cost-bps 10
@@ -131,7 +131,24 @@ def registry_returns(registry: Path | None = None, strategies: Iterable[str] | N
     return out
 
 
-def excess_matrix(series: dict[str, pd.DataFrame], mode: str = "excess", rf: pd.Series | None = None
+VOL_MATCHED_DEFAULT = "vol_matched_rf"   # audit 2026-11 (B-3): vol-matched comparisons finance leverage at T-bills
+
+
+def family_rf(series: dict[str, pd.DataFrame]) -> pd.Series:
+    """Daily T-bill returns (FRED DTB3 via longhist CASH, local cache only) on the union of the series'
+    dates. Research windows only (≤ 2022-12-31; later dates raise `HoldoutViolation` in longhist).
+    Raises ValueError if the DTB3 cache is missing (e.g. CI), so a vol-matched SPA never silently
+    falls back to rf = 0."""
+    from alpha_bot.data import riskfree  # lazy: riskfree → longhist → research
+
+    idx = pd.DatetimeIndex(sorted(set().union(*[pd.DatetimeIndex(df.index) for df in series.values()])))
+    rf = riskfree.tbill_returns(idx, download=False) if len(idx) else None
+    if rf is None:
+        raise ValueError("vol_matched_rf: no T-bill series (DTB3 cache missing); pass rf explicitly")
+    return rf
+
+
+def excess_matrix(series: dict[str, pd.DataFrame], mode: str = "excess", rf: pd.Series | str | None = None
                   ) -> pd.DataFrame:
     """Dates × strategies matrix of daily excess-over-benchmark returns on the common dates.
 
@@ -141,9 +158,14 @@ def excess_matrix(series: dict[str, pd.DataFrame], mode: str = "excess", rf: pd.
     k = σ(b − rf)/σ(r − rf), i.e. the leverage is financed at T-bills, so a positive mean ⇔ a higher
     Sharpe *in excess of T-bills* than the benchmark. Prefer it: at rf = 0 matching scales the T-bill
     yield of a low-vol book up as if it were alpha (audit 2026-11: 1993–2015 family p 0.001 → 0.027).
+    rf="auto" loads the T-bill series from the local DTB3 cache (`family_rf`).
     mode="raw": r (no benchmark)."""
     if mode == "vol_matched_rf" and rf is None:
-        raise ValueError("mode='vol_matched_rf' needs rf (daily T-bill returns)")
+        raise ValueError("mode='vol_matched_rf' needs rf (daily T-bill returns, or 'auto')")
+    if mode == "vol_matched_rf" and isinstance(rf, str):
+        if rf != "auto":
+            raise ValueError(f"rf must be 'auto' or a Series, not {rf!r}")
+        rf = family_rf(series)
     cols = {}
     for k, df in series.items():
         r = df["ret"]
@@ -309,7 +331,16 @@ def spa_registry(strategies: Iterable[str] | None = None, *, registry: Path | No
     series = registry_returns(registry, strategies, kinds, slippage_bps)
     if not series:
         raise ValueError("no registry rows with saved returns match")
-    return spa_test(excess_matrix(series, mode), mode=mode, **kw)
+    rf = kw.pop("rf", "auto" if mode == "vol_matched_rf" else None)
+    return spa_test(excess_matrix(series, mode, rf=rf), mode=mode, **kw)
+
+
+def spa_vol_matched(series: dict[str, pd.DataFrame], *, rf: pd.Series | str = "auto", **kw) -> SPAResult:
+    """The default vol-matched SPA (audit 2026-11 follow-up): each book levered to the benchmark's
+    volatility with the leverage financed at T-bills (`excess_matrix(mode="vol_matched_rf")`), so a
+    positive mean means a higher excess-of-T-bill Sharpe than SPY. The rf = 0 `vol_matched` variant is
+    kept only to compare with results published before 2026-11."""
+    return spa_test(excess_matrix(series, VOL_MATCHED_DEFAULT, rf=rf), mode=VOL_MATCHED_DEFAULT, **kw)
 
 
 # ===================================================================== haircut Sharpe
@@ -607,7 +638,7 @@ def pbo_registry(strategies: Iterable[str] | str | None = "round1", *, registry:
     series = registry_returns(registry, strategies, kinds)
     if len(series) < 2:
         raise ValueError("PBO needs ≥ 2 registry rows with saved returns")
-    return pbo(excess_matrix(series, mode), n_blocks)
+    return pbo(excess_matrix(series, mode, rf="auto" if mode == "vol_matched_rf" else None), n_blocks)
 
 
 # ===================================================================== summaries
@@ -753,11 +784,13 @@ def main(argv: list[str] | None = None) -> None:
     sub = p.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("spa")
     s.add_argument("--strategies", default="round1", help="family name or comma list ('all' = every row)")
-    s.add_argument("--mode", default="excess", choices=["excess", "vol_matched"])
+    s.add_argument("--mode", default="excess", choices=["excess", "vol_matched_rf", "vol_matched"],
+                   help="vol_matched_rf: leverage financed at T-bills (default vol matching); "
+                        "vol_matched: rf 0 (legacy)")
     s.add_argument("--n-boot", type=int, default=2000)
     s = sub.add_parser("pbo")
     s.add_argument("--family", default="round1")
-    s.add_argument("--mode", default="raw", choices=["raw", "excess", "vol_matched"])
+    s.add_argument("--mode", default="raw", choices=["raw", "excess", "vol_matched_rf", "vol_matched"])
     s.add_argument("--blocks", type=int, default=16)
     for name in ("haircut", "speed-limit"):
         s = sub.add_parser(name)

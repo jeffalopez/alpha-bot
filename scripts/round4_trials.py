@@ -23,7 +23,13 @@ from round3_trials import corr, evaluate, first_full_month_end, summary
 
 from alpha_bot.backtest.periods import PRE_DEV, PREDEV_KIND
 from alpha_bot.backtest.research import DEV, _metrics_row, log_trial, trial_stats
-from alpha_bot.backtest.validation import excess_matrix, spa_test, speed_limit_from_returns, summarize
+from alpha_bot.backtest.validation import (
+    excess_matrix,
+    spa_test,
+    spa_vol_matched,
+    speed_limit_from_returns,
+    summarize,
+)
 from alpha_bot.data.longhist import CASH, long_panels
 from alpha_bot.strategies.library import SpyVolTarget
 from alpha_bot.strategies.round3 import FDM_END, TREND_ASSETS, B1TrendBlend, EtfTrendSleeve, SpyCarver, estimate_fdm
@@ -168,7 +174,9 @@ def main(argv=None) -> None:
            "etf_trend_sleeve": rets(runs[("sleeve", "primary", 5.0)]),
            "b1_trend_blend": rets(runs[("blend", "primary", 5.0)]), "b1_gold": rets(runs[("c2", "pre2016", 5.0)])}
     spa["etf_family_primary"] = spa_test(excess_matrix(fam), n_boot=2000)
-    spa["etf_family_primary_volmatched"] = spa_test(excess_matrix(fam, "vol_matched"), n_boot=2000, mode="vol_matched")
+    spa["etf_family_primary_volmatched_rf"] = spa_vol_matched(fam, n_boot=2000)   # default: financed at T-bills
+    spa["etf_family_primary_volmatched"] = spa_test(excess_matrix(fam, "vol_matched"), n_boot=2000,
+                                                    mode="vol_matched")   # legacy rf = 0 (pre-2026-11 tables)
     spa["c2_pre2016"] = spa_test(excess_matrix({"b1_gold": rets(runs[("c2", "pre2016", 5.0)])}), n_boot=2000)
     for k, v in spa.items():
         print(f"SPA {k}:", v)

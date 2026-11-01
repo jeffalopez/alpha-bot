@@ -41,7 +41,7 @@ from alpha_bot.backtest.stress import (
     shock_table,
     write_report,
 )
-from alpha_bot.backtest.validation import excess_matrix, spa_test, speed_limit_from_returns
+from alpha_bot.backtest.validation import excess_matrix, spa_test, spa_vol_matched, speed_limit_from_returns
 from alpha_bot.data import deephist as dh
 from alpha_bot.data.longhist import CASH, COUNTRY_ETFS, country_panels, long_panels
 from alpha_bot.strategies.library import SpyVolTarget
@@ -144,7 +144,8 @@ def part_predev() -> dict:
     }
     fam = {"spy_crash_only": rets(runs[("co", 10.0)]), "spy_voltarget": rets(runs[("b1", 10.0)])}
     spa = spa_test(excess_matrix(fam), n_boot=2000)
-    spa_vm = spa_test(excess_matrix(fam, "vol_matched"), n_boot=2000, mode="vol_matched")
+    spa_vm = spa_test(excess_matrix(fam, "vol_matched"), n_boot=2000, mode="vol_matched")   # legacy rf = 0
+    spa_vmrf = spa_vol_matched(fam, n_boot=2000)   # default since audit 2026-11: leverage financed at T-bills
     calm = {y: {"crash_only": c["years"].get(y), "b1": b["years"].get(y), "spy": c["SPY_years"].get(y)}
             for y in CALM_YEARS + CRISIS_YEARS if y in c["years"]}
     eps = episode_table({"crash_only": runs[("co", 10.0)]["eq"], "b1": runs[("b1", 10.0)]["eq"],
@@ -155,6 +156,7 @@ def part_predev() -> dict:
                 "spy_sharpe": c["SPY_sharpe"], "b1_sharpe_minus_0.05": b["sharpe"] - 0.05,
                 "cagr_floor": c["SPY_cagr"] - 0.005, "max_dd_floor": 0.8 * c["SPY_max_dd"]},
             "spa_excess_p": spa.p_spa_consistent, "spa_volmatched_p": spa_vm.p_spa_consistent,
+            "spa_volmatched_rf_p": spa_vmrf.p_spa_consistent,
             "years_selected": calm, "episodes": eps.to_dict(orient="records"), "_runs": runs}
 
 

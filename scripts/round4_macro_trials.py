@@ -158,8 +158,9 @@ def main(argv=None) -> None:
     for w in windows:
         r = runs[("c3", w, 5.0)]
         df = pd.DataFrame({"ret": r["res"].returns, "bench": r["beq"].pct_change()}).dropna()
-        for mode in ("excess", "vol_matched"):
-            res = V.spa_test(V.excess_matrix({"b1_growth_trend": df}, mode), mode=mode, n_boot=5000)
+        for mode in ("excess", "vol_matched_rf", "vol_matched"):   # vol_matched (rf = 0) kept as legacy
+            res = V.spa_test(V.excess_matrix({"b1_growth_trend": df}, mode,
+                                             rf="auto" if mode == "vol_matched_rf" else None), mode=mode, n_boot=5000)
             spa[f"{w}|{mode}"] = {"p_spa_c": res.p_spa_consistent, "p_rc": res.p_rc,
                                   "mean_excess_ann": float(res.table["mean_excess_ann"].iloc[0])}
     print("SPA:", json.dumps(spa, indent=1))

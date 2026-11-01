@@ -243,6 +243,37 @@ def test_excess_matrix_vol_matched_rf_finances_leverage_at_tbills():
         V.excess_matrix({"x": pd.DataFrame({"ret": r, "bench": b})}, "vol_matched_rf")
 
 
+def test_vol_matched_spa_defaults_to_tbill_financing(monkeypatch):
+    """Audit 2026-11 follow-up: the vol-matched SPA the round scripts report is rf-financed by default
+    (`spa_vol_matched`, `spa_registry(mode="vol_matched_rf")`), with rf="auto" loading DTB3 from the cache.
+    With no T-bill cache it raises instead of silently using rf = 0."""
+    from alpha_bot.data import riskfree
+
+    rng = np.random.default_rng(5)
+    idx = pd.bdate_range("2005-01-03", periods=800)
+    rf = pd.Series(0.03 / 252, index=idx)
+    b = rf + rng.normal(0.05 / 252, 0.18 / math.sqrt(252), len(idx))
+    fam = {"x": pd.DataFrame({"ret": rf + 0.3 * (b - rf), "bench": b}),
+           "y": pd.DataFrame({"ret": rf + 0.5 * (b - rf) + rng.normal(0, 0.002, len(idx)), "bench": b})}
+    seen = {}
+
+    def fake_tbill(index, download=False):
+        seen["download"] = download
+        return rf.reindex(pd.DatetimeIndex(index))
+
+    monkeypatch.setattr(riskfree, "tbill_returns", fake_tbill)
+    explicit = V.spa_test(V.excess_matrix(fam, "vol_matched_rf", rf=rf), n_boot=200, mode="vol_matched_rf")
+    auto = V.spa_vol_matched(fam, n_boot=200)
+    assert auto.mode == V.VOL_MATCHED_DEFAULT == "vol_matched_rf" and seen["download"] is False
+    assert auto.p_spa_consistent == explicit.p_spa_consistent
+    pd.testing.assert_frame_equal(auto.table, explicit.table)
+    legacy = V.spa_test(V.excess_matrix(fam, "vol_matched"), n_boot=200, mode="vol_matched")
+    assert legacy.table["mean_excess_ann"].max() > auto.table["mean_excess_ann"].max()   # rf = 0 flatters
+    monkeypatch.setattr(riskfree, "tbill_returns", lambda index, download=False: None)
+    with pytest.raises(ValueError, match="T-bill"):
+        V.spa_vol_matched(fam, n_boot=200)
+
+
 def test_returns_store_and_header_migration(tmp_path):
     reg = tmp_path / "trials.csv"
     old_fields = research.TRIAL_FIELDS[:research.TRIAL_FIELDS.index("returns_hash")]   # pre-returns_hash header

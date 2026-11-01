@@ -25,7 +25,13 @@ from round3_trials import corr, evaluate, summary
 from alpha_bot.backtest.periods import PREDEV_KIND
 from alpha_bot.backtest.research import DEV, _metrics_row, log_trial, trial_stats
 from alpha_bot.backtest.stress import EPISODES as STRESS_EPISODES
-from alpha_bot.backtest.validation import excess_matrix, spa_test, speed_limit_from_returns, summarize
+from alpha_bot.backtest.validation import (
+    excess_matrix,
+    spa_test,
+    spa_vol_matched,
+    speed_limit_from_returns,
+    summarize,
+)
 from alpha_bot.data.longhist import CASH, long_panels
 from alpha_bot.strategies.library import SpyVolTarget, month_end_decisions
 from alpha_bot.strategies.round3 import TREND_ASSETS, B1TrendBlend, EtfTrendSleeve
@@ -188,7 +194,9 @@ def main(argv=None) -> None:
     for wname in WINDOWS:
         fam = {k: rets(runs[(k, wname, 5.0)]) for k in strategies}
         spa[f"family_{wname}"] = spa_test(excess_matrix(fam), n_boot=2000)
-        spa[f"family_{wname}_volmatched"] = spa_test(excess_matrix(fam, "vol_matched"), n_boot=2000, mode="vol_matched")
+        spa[f"family_{wname}_volmatched_rf"] = spa_vol_matched(fam, n_boot=2000)   # default: financed at T-bills
+        spa[f"family_{wname}_volmatched"] = spa_test(excess_matrix(fam, "vol_matched"), n_boot=2000,
+                                                     mode="vol_matched")   # legacy rf = 0 (pre-2026-11 tables)
     for k, s in spa.items():
         print(f"SPA {k}:", s)
 

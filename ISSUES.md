@@ -750,10 +750,12 @@
     Don't cite the PRE_DEV PASS as validation.
   - (b) **slot1's role label `champion` overstates B1:** it failed holdout look #1 and its Sharpe edge is grade C
     (the drawdown edge is A). Consider renaming the role at the next config touch.
-  - (c) **R2-1 STMOM has DEV evidence only on the v1 universe** (no EDGAR dead tickers). Re-run once on v2 as a
-    `robustness` row if it is ever considered beyond learning.
-  - (d) Scripts that print `vol_matched` SPA (`round4_trials.py`, `robustness_gates.py`, `round5_trials.py`,
-    `round6_crash_only.py`, `round7_growth.py`) should add `vol_matched_rf` the next time they're touched.
+  - ~~(c) R2-1 STMOM on v2~~ ✅ done 2026-11-01 (one `rerun` row; Sharpe 0.520 → 0.521, same FAILs;
+    `research/results/r2-1_stmom_v2_rerun.md`).
+  - ~~(d) `vol_matched_rf` in the round scripts~~ ✅ done 2026-11-01 (default via `validation.spa_vol_matched`;
+    `research/results/registry_hygiene_2026-11.md`).
+  - (e) `validation spa --strategies round1` (CLI default) fails in every mode: the family mixes 1993–2015 and
+    DEV windows, so there are no common dates. Low priority; add a `--window` filter when the CLI is next touched.
 - [ ] **DRAFT prereg (research scout 2026-11, not registered, not run):** `research/prereg/draft_202611_sector_rs_rotation.md`
   (industry momentum on 9 SPDR sector ETFs; prior: probably fails). Needs a working session to finalize and commit
   as a registration before any trial.
@@ -769,7 +771,7 @@
 - [ ] **Workflows (latent):** `git add -A a b c` aborts entirely if any path is missing; the paper and slot-monitor commit
   steps rely on `alerts/` existing on paper-reports. The new budget steps add paths one at a time.
 - [x] ~~**Report excess-of-T-bill Sharpe everywhere**~~ (done 2026-11-01, see Done).
-- [ ] Fill `sharpe_excess` for the 137 registry rows without saved returns (older stock/intraday trials) only if a decision needs them: it takes deterministic `rerun`s, not new trials.
+- [ ] Fill `sharpe_excess` for the 161 registry rows without saved returns (older stock/intraday trials, monthly osap/deephist rows) only if a decision needs them: it takes deterministic `rerun`s, not new trials. (2026-11-01: the 171 rows *with* saved returns were backfilled; provenance in `research/trials_corrections.csv`.)
 - [x] ~~Registered `core_portfolio` wrapper plus parity test~~ (done 2026-10-31, see Done).
 - [ ] **Next:** holdout look #2 for R4-1 `core_portfolio` (pre-committed rule: Sharpe ≥ B1's − 0.10 and max
   DD ≤ B1's). The holdout CLI's default loader is the Alpaca top-500 universe, so check that its panels
@@ -984,6 +986,19 @@
 
 ## ✅ Done
 
+- 2026-11-01: **Registry hygiene (own-research audit follow-ups; no trial, no verdict or config change).** Details:
+  `research/results/registry_hygiene_2026-11.md`.
+  - `sharpe_excess` was backfilled for the 171 rows with saved returns but a blank cell (121 → 292 of 453 rows).
+    Blank cells only, byte-preserving. Provenance is in the new append-only `research/trials_corrections.csv`. The
+    120 values already present were recomputed and all match except row 449 (bug B-1). That cell is kept as logged,
+    and the corrected 0.5879 is recorded in the sidecar.
+  - Vol-matched SPA now finances leverage at T-bills by default (`validation.spa_vol_matched`, `rf="auto"`, CLI
+    `--mode vol_matched_rf`). The round scripts report it next to the legacy rf = 0 column.
+  - R2-1 STMOM was re-run once on the v2 universe (`kind="rerun"`, N stays 297). Sharpe 0.5197 → 0.5206, excess
+    Sharpe 0.4694 → 0.4703, correlation 0.9999. It fails the same PSR and speed-limit bars, so the grade stays C
+    (`research/results/r2-1_stmom_v2_rerun.md`).
+  - RESEARCH.md is not edited (restructure in progress). On merge, fold these two results files into the STMOM
+    entry and the audit erratum.
 - 2026-11-01: Fixed audit follow-up #1. `heartbeat.cancel_stale_own_orders` now cancels only after today's close (or on a non-session day), so a pre-open manual or delayed monitor run can no longer cancel the morning's OPG orders. Test: `test_never_cancels_pre_open_auction_orders`.
 
 - 2026-11-01: Research audit of the data, broker and ops notes in RESEARCH.md (Alpaca paper trading, order types, data plans, universe, survivorship, EDGAR, long history, live readiness, broker choice, Investing 101). Claims were checked against the primary docs and read-only Alpaca/SEC probes, graded A/B/C, and corrected in place. Report: `research/audit/2026-11_data_broker_ops_audit.md`. Code follow-ups are under Known Bugs → "Needs review: research audit 2026-11".
