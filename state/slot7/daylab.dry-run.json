@@ -1,0 +1,34 @@
+{
+ "alerts": [],
+ "equity_log": {},
+ "events": [],
+ "orders": [],
+ "params": {
+  "capital_cap": 100000,
+  "cash_buffer": 0.03,
+  "feed": "iex",
+  "sleeves": {
+   "o_iwm": {
+    "fraction": 0.3,
+    "strategy": "overnight_hold",
+    "symbol": "IWM"
+   },
+   "o_tlt": {
+    "fraction": 0.3,
+    "strategy": "overnight_hold",
+    "symbol": "TLT"
+   },
+   "r_spy": {
+    "fraction": 0.3,
+    "strategy": "overnight_after_down_day",
+    "symbol": "SPY",
+    "threshold": -0.015
+   }
+  }
+ },
+ "runs": 1,
+ "sessions": {},
+ "start": null,
+ "strategy": "daylab",
+ "version": 1
+}
