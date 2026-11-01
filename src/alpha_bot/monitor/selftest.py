@@ -34,6 +34,8 @@ TRADING_CRITICAL: frozenset[str] = frozenset({
     # monitor tiers / flags / run
     "tests/test_monitor.py", "tests/test_chaos_monitor.py", "tests/test_monitor_cli.py",
     "tests/property/test_prop_monitor.py",
+    # merge review pins (execution + monitor interactions)
+    "tests/test_review_merge_2026_11_01.py",
 })
 
 # import a trading module, but test research / backtests / ops tooling / reporting: failures are LOG

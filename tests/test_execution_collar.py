@@ -233,11 +233,12 @@ def test_paper_partial_fills_are_not_reported_as_collar_misses(world, tmp_path):
     recorded as ``partial_fill``, repaired, and never raises the "persistent gap or bad limit?" alert."""
     sim = Sim(world, tmp_path, order_policy=C2)
     days = [D1, D2, D3, D4, D5]
-    alerts = []
+    alerts, streak = [], []
     for i, d in enumerate(days):
         rep = sim.run(d)
         assert rep["status"] == "ok", rep["checks"]
-        alerts += [a for a in rep["alerts"] if "consecutive" in a or "collar" in a]
+        alerts += [a for a in rep["alerts"] if "persistent gap" in a]
+        streak += [a for a in rep["alerts"] if "not fully filled" in a]
         if i:
             rows = rep["reconciliation"]["collar_unfilled"]
             assert rows and {r["kind"] for r in rows} == {"partial_fill"}
@@ -249,8 +250,12 @@ def test_paper_partial_fills_are_not_reported_as_collar_misses(world, tmp_path):
                                 lows={s: float(df.at[ts, "low"]) for s, df in sim.bars.items()})
         sim.broker.set_close(sim.close_of(d))
     assert alerts == []
+    # MR-3: partials do count towards the "not fully filled" streak (a separate, LOG-level alert) and their
+    # repairs don't use the retry budget
+    assert len(streak) == 2 and "partial fills" in streak[0]
     st = sim.state()
-    assert st["collar_misses"] == 0 and st["collar_partials"] == 4
+    assert st["collar_misses"] == 0 and st["collar_partials"] == 4 and st["collar_unfilled_runs"] == 4
+    assert st["last_target"]["repair_attempts"] == 0
 
 
 def test_zero_fill_collar_miss_is_labelled(world, tmp_path):  # noqa: F811

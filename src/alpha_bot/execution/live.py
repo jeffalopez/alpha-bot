@@ -187,6 +187,7 @@ def policy_dict(p: OrderPolicy) -> dict:
             "max_retries": p.max_retries}
 
 
+PARTIAL_REPAIR_LIMIT = 6   # MR-3: repairs after partial-only fills (paper auction partials) have their own cap
 BP_SAFETY = 0.005          # buying-power clip: keep this fraction of the broker's order buying power unused
 
 
@@ -225,7 +226,9 @@ def clip_buys_to_buying_power(legs: list[tuple], available: float, min_fractiona
         k = max(w - excess, 0.0) / w if w > 0 else 0.0
         for i in whole:
             q = qty[i] * k
-            integral = legs[i][1].qty == int(legs[i][1].qty) and legs[i][1].time_in_force in ("opg", "cls")
+            # MR-6: a whole-share quantity stays whole on any non-fractional leg (also `day` legs of
+            # non-fractionable assets); only a leg that is already fractional is cut to 1e-6 shares
+            integral = legs[i][1].qty == int(legs[i][1].qty)
             qty[i] = float(math.floor(q)) if integral else math.floor(q * 1e6) / 1e6
     out, rows = [], []
     for i, (cid, o, s) in enumerate(legs):
@@ -543,6 +546,7 @@ class LiveEngine:
         if self.checks.aborted:
             rep["status"] = "halted"
             return self._finish(state, spath, rep, complete=False)
+        self._alert_if_repairs_exhausted(state, fill_day)
         if self._reconcile_only_day(strat, state, sessions, t, fill_day, ks, hold, resync):
             return self._light_run(state, spath, acct, positions, prev_fills, sessions, t, rcfg,
                                    getattr(strat.strategy, "rebalance", "monthly"))
@@ -588,7 +592,7 @@ class LiveEngine:
             reason = "bootstrap"                     # first trade of this strategy: enter the latest target
         elif dec.is_decision_day:
             reason = "rebalance_day"
-        elif not lt.get("complete", True) and lt.get("repair_attempts", 0) < cfg.repair_limit:
+        elif not lt.get("complete", True) and self._repairs_left(lt):
             reason = "repair"
         elif state.get("held") or resync:
             reason = "resume"                        # catch up a trade skipped by a hold or a missed session
@@ -653,6 +657,9 @@ class LiveEngine:
             return self._finish(state, spath, rep, complete=True)
 
         # 6. idempotent submission ------------------------------------------------------
+        # MR-7: the cost-log quotes (network) are fetched BEFORE the last clock check, so a slow quote API can
+        # only make the run abort cleanly, never submit after the OPG cutoff
+        cost_info = self._cost_info(bars, [o.symbol for o in plan.orders], prices, t) if cfg.cost_log else {}
         if cfg.execute and not self._still_in_window():
             self.checks.add(Check("submission_window", False, "abort",
                                   f"OPG window closed before submission ({cfg.window_end:%H:%M} ET); retry next run"))
@@ -669,7 +676,6 @@ class LiveEngine:
                     self._spec(o, prices, reason)) for o in plan.orders]
         intents, clip = self._clip_to_buying_power(intents, existing, acct, equity, prices)
         same_day_clip = bool(lt and lt.get("fill_date") == str(fill_day.date()) and lt.get("bp_clipped"))
-        cost_info = self._cost_info(bars, [o.symbol for o in plan.orders], prices, t) if cfg.cost_log else {}
         error = None
         if cfg.execute:
             pend = state.get("pending") if (state.get("pending") or {}).get("fill_date") == str(fill_day.date()) \
@@ -681,8 +687,12 @@ class LiveEngine:
             state["pending"] = pend
             state["last_target"] = {"decision_date": str(t.date()), "fill_date": str(fill_day.date()),
                                     "weights": approved, "complete": False, "reason": reason,
-                                    "repair_attempts": (lt or {}).get("repair_attempts", 0) + 1 if reason == "repair"
-                                    else 0, "turnover_limit": lim}
+                                    "repair_attempts": ((lt or {}).get("repair_attempts", 0)
+                                                        + (0 if (lt or {}).get("partial_only") else 1))
+                                    if reason == "repair" else 0,
+                                    "partial_repairs": ((lt or {}).get("partial_repairs", 0)
+                                                        + (1 if (lt or {}).get("partial_only") else 0))
+                                    if reason == "repair" else 0, "turnover_limit": lim}
             if clip or same_day_clip:          # buys were cut to fit buying power: incomplete, repair buys the rest
                 state["last_target"]["bp_clipped"] = True
             save_state(spath, state)            # intent recorded before anything is sent
@@ -787,9 +797,26 @@ class LiveEngine:
         lt = state.get("last_target")
         if lt is None or lt.get("fill_date") == str(fill_day.date()):
             return False
-        if not lt.get("complete", True) and lt.get("repair_attempts", 0) < cfg.repair_limit:
+        if not lt.get("complete", True) and self._repairs_left(lt):
             return False
         return not (state.get("held") or resync)
+
+    def _repairs_left(self, lt: dict) -> bool:
+        """MR-3: a repair after a run whose only shortfall was paper partial fills doesn't use the retry budget
+        (`repair_attempts` < `repair_limit`); those repairs have their own cap, `PARTIAL_REPAIR_LIMIT`."""
+        return (lt.get("repair_attempts", 0) < self.cfg.repair_limit
+                and lt.get("partial_repairs", 0) < PARTIAL_REPAIR_LIMIT)
+
+    def _alert_if_repairs_exhausted(self, state: dict, fill_day: pd.Timestamp) -> None:
+        """MR-3: the last trade is still incomplete and no repair is left: say so once (LOG via engine_alerts)."""
+        lt = state.get("last_target")
+        if (not lt or lt.get("complete", True) or lt.get("fill_date") == str(fill_day.date())
+                or self._repairs_left(lt) or lt.get("exhausted_alerted")):
+            return
+        lt["exhausted_alerted"] = True
+        self._alert(state, f"trade of {lt.get('fill_date')} ({lt.get('reason')}) still incomplete after "
+                           f"{lt.get('repair_attempts', 0)} repair(s) + {lt.get('partial_repairs', 0)} partial-fill "
+                           f"repair(s): repairs exhausted, under target until the next rebalance or resume")
 
     def _light_run(self, state: dict, spath: Path, acct, positions: dict[str, float], prev_fills,
                    sessions: pd.DatetimeIndex, t: pd.Timestamp, rcfg: RebalanceConfig, rb: str) -> dict:
@@ -982,7 +1009,8 @@ class LiveEngine:
         if pend and not same_day:
             full = not never and all(o.status == "filled" for o in infos)
             lt = state.get("last_target")
-            if lt and lt.get("fill_date") == pend["fill_date"]:
+            matched = bool(lt and lt.get("fill_date") == pend["fill_date"])
+            if matched:
                 lt["complete"] = full and not lt.get("bp_clipped")   # clipped buys: repair buys the rest
             # collared limit legs that ended (partly) unfilled: a known zero/short fill, retried by repair.
             # Two causes, kept apart (audit 2026-11 #3): a ZERO fill is a collar miss (the open was outside the
@@ -1017,6 +1045,17 @@ class LiveEngine:
             else:
                 state["collar_misses"] = 0
             other = [o for o in infos if o.status != "filled" and o not in collar]
+            # MR-3: zero and partial fills count together for the "still not filled" streak (a partial day no
+            # longer resets it); the repair after a partial-only shortfall doesn't use the retry budget
+            state["collar_unfilled_runs"] = state.get("collar_unfilled_runs", 0) + 1 if collar else 0
+            if (collar and state["collar_unfilled_runs"] > cfg.collar_miss_alert_after
+                    and not (zero and state["collar_misses"] > cfg.collar_miss_alert_after)):
+                self._alert(state, f"collared orders not fully filled on {state['collar_unfilled_runs']} consecutive "
+                                   f"runs (zero fills {len(zero)}, partial fills {len(part)} this run: "
+                                   f"{sorted({o.symbol for o in collar})}); repair keeps retrying")
+            if matched:
+                lt["partial_only"] = bool(part) and not zero and not other and not never \
+                    and not lt.get("bp_clipped")
             if other or never:
                 self.report["notes"].append(f"orders of {pend['fill_date']} not fully filled: "
                                             f"{[(o.symbol, o.status, o.filled_qty, o.qty) for o in infos]}"

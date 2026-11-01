@@ -1180,6 +1180,32 @@
 
 ## ✅ Done
 
+- 2026-11-01: **Merge review MR-1 / MR-3 / MR-6 / MR-7 fixed** (`reports/preflight/2026-11-02_merge_review.md`;
+  the pinned tests in `tests/test_review_merge_2026_11_01.py` lose their xfail marks and now pass).
+  - **MR-1.** `ops/budget.py`: the guard never skips the self-test while any `state/<slot>/DEGRADE` on
+    paper-reports lists a `selftest_*` alert, or is unreadable (`GitHub.selftest_holds`, one listing request +
+    one per slot; `decide(selftest_hold=)`; on API trouble it runs the self-test). Cost: ~4 min/day only while
+    such a hold is open. Together with M3's stale-clear this means a self-test hold can't outlive the fix.
+    Test: `tests/test_budget.py::test_selftest_runs_whatever_the_tier_while_a_selftest_hold_is_open`.
+  - **MR-3.** `execution/live.py`: zero and partial collar fills count together in
+    `state["collar_unfilled_runs"]`; above `collar_miss_alert_after` the engine raises "collared orders not
+    fully filled on N consecutive runs" (LOG via `engine_alerts`; the zero-fill "persistent gap" alert is
+    unchanged). A repair after a *partial-only* shortfall (`last_target.partial_only`) doesn't use the
+    `max_retries` budget; it counts in `last_target.partial_repairs`, capped at `PARTIAL_REPAIR_LIMIT` = 6. When
+    repairs are exhausted with the trade still incomplete, one alert says so ("repairs exhausted";
+    `last_target.exhausted_alerted`), also on light-run slots. Tests:
+    `tests/test_review_merge_2026_11_01.py::test_mr3_persistent_partial_fills_on_a_monthly_slot_raise_an_alert`,
+    `::test_mr3_repairs_exhausted_raise_an_alert_once`; `tests/test_execution_collar.py::test_paper_partial_fills_are_not_reported_as_collar_misses`
+    updated (no "persistent gap" alert, but the streak alert after 3 runs).
+  - **MR-6.** The clip keeps any whole-share quantity whole on every non-fractional leg (not only opg/cls).
+    Test: `::test_mr6_clip_keeps_whole_share_day_legs_whole`.
+  - **MR-7.** The cost-log quotes are fetched before the final OPG-window clock check, so a slow quote API
+    makes the run abort cleanly instead of submitting late. Test: `::test_mr7_cost_log_quotes_are_fetched_before_the_last_clock_check`.
+  - **Found on the way (hypothesis, randomized default profile):** `safeguards._is_clean_split` was asymmetric
+    (one-sided 0.1% tolerance; 1:12 listed but not 12:1), so `test_prop_execution.py::test_reconcile_is_symmetric_and_halts_iff_mismatch`
+    failed on some seeds: a trading-critical self-test failure, i.e. a random DEGRADE of every slot. Now a
+    log-distance tolerance on a reciprocal-closed ratio set (12:1 added); a zero/denormal ratio is never a split.
+    Test: `::test_reconcile_split_tolerance_is_symmetric_at_the_edge`.
 - 2026-11-01: **Pre-flight H1 / M3 / M4 fixed** (`reports/preflight/2026-11-02_review.md`; tests first).
   - **H1, never borrow (decision: Claude-main, sizing).** The buying-power clip now budgets new buy legs at
     their LIMIT against `min(broker order buying power, cash for buys)` × (1 − 0.5%), on every slot and any
@@ -1216,7 +1242,7 @@
     trading module is in neither `TRADING_CRITICAL` nor `REVIEWED_NON_CRITICAL`. New CLI flag
     `--tests-failed "<ids>"` or `@pytest.log`. **Workflow follow-up (not done here, workflows are owned elsewhere):**
     monitor.yml's selftest job should output the `FAILED`/`ERROR` ids and pass `--tests-failed`; the budget-guard
-    fix from the review (run the self-test while a `selftest_*` alert is open) is still worth doing. Tests:
+    fix from the review (run the self-test while a `selftest_*` alert is open) is done too (MR-1, above). Tests:
     `tests/test_monitor.py::test_selftest_failure_outside_the_trading_path_is_log_not_degrade`,
     `::test_selftest_degrade_clears_when_stale_and_the_selftest_was_skipped`,
     `::test_trading_critical_test_set_is_explicit_and_complete`.

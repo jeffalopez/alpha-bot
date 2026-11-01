@@ -375,6 +375,7 @@ Essential (never guarded): paper-trade `paper`, daylab `lab`, monitor `slot` + `
 
 ## Change log (structural changes only, newest first)
 
+- 2026-11-01: merge review MR-1/3/6/7. `ops/budget.GitHub.selftest_holds` + `decide(selftest_hold=)` (the guard runs the self-test while a `selftest_*` DEGRADE is open); engine state gains `collar_unfilled_runs` and `last_target.partial_only` / `partial_repairs` / `exhausted_alerted` (`live.PARTIAL_REPAIR_LIMIT`); cost-log quotes fetched before the last window check.
 - 2026-11-01: pre-flight H1/M3/M4. `LiveEngine._clip_to_buying_power` budgets buys against `min(order buying power, live._cash_for_buys)` (never borrow at any margin multiplier; `report.bp_clipped` gains `cash_available`, `binding`). New `monitor/selftest.py` (explicit `TRADING_CRITICAL` test set, `parse_failed`); `MonitorConfig.tests_failed` / CLI `--tests-failed` (non-critical failures → LOG `selftest_tests_other`); stale skipped self-test DEGRADE clears after `SELFTEST_STALE_SESSIONS`=2; `MonitorConfig.now` and pre-close guard (a session day is evaluated only after its close).
 - 2026-11-01: `execution/live.kill_switch` fails closed; `Account.order_buying_power` + buying-power clip (`report.bp_clipped`, `--assume-cash-buying-power` for dry runs); FakeBroker `margin_multiplier=`.
 - 2026-11-01: tests: bands provenance matched by `returns_hash`; fallback git-race drills `MAC_ONLY`; `config/expected_bands.json` row ids re-mapped.
