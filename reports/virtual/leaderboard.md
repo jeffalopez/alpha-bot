@@ -7,6 +7,7 @@ Strategies simulated on live prices without a broker account (fills at the next 
 | 1 | spy_vixtarget | 2026-10-30 | 0 | n/a | n/a | n/a | n/a |
 | 2 | etf_trend_sleeve | 2026-10-30 | 0 | n/a | n/a | n/a | n/a |
 | 3 | core_portfolio | 2026-10-30 | 0 | n/a | n/a | n/a | n/a |
+| 4 | core_growth | 2026-10-30 | 0 | n/a | n/a | n/a | n/a |
 
 Not running yet:
 

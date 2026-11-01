@@ -43,6 +43,19 @@
    "start": "2026-10-30",
    "strategy": "core_portfolio",
    "waiting": null
+  },
+  {
+   "days": 0,
+   "error": null,
+   "excess_vs_spy": null,
+   "max_drawdown": null,
+   "name": "core_growth",
+   "return": null,
+   "sharpe": null,
+   "spy_return": null,
+   "start": "2026-10-30",
+   "strategy": "core_growth",
+   "waiting": null
   }
  ],
  "skipped": {

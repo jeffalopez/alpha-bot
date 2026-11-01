@@ -1,0 +1,27 @@
+{
+ "generated_at": "2026-11-01T03:55:01-05:00",
+ "last_decision_date": "2026-10-30",
+ "last_target": {
+  "decision_date": "2026-10-30",
+  "fill_date": "2026-11-02",
+  "weights": {
+   "DBC": 0.14286429691801666,
+   "EFA": 0.018620218938882653,
+   "EFO": 0.1031997635680639,
+   "SPY": 0.15662011098994957,
+   "UPRO": 0.5786956095850871
+  }
+ },
+ "metrics": {
+  "days": 0,
+  "equity": 100000.0,
+  "first": "2026-10-30",
+  "last": "2026-10-30"
+ },
+ "name": "core_growth",
+ "start": "2026-10-30",
+ "strategy": "core_growth",
+ "through": "2026-10-30",
+ "trades": 1,
+ "waiting": null
+}
