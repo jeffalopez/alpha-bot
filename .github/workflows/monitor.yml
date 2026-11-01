@@ -346,6 +346,13 @@ jobs:
         if: always()
         run: python -m alpha_bot.monitor.combined --root "$OUT" --weekly "${{ inputs.weekly || 'auto' }}"
 
+      # Jeff's one-page phone dashboard (DASHBOARD.md + dashboard/*.svg); reads health.json, never fails the job.
+      - name: Dashboard
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 2
+        run: python -m alpha_bot.monitor.dashboard --root "$OUT" --repo-dir "$GITHUB_WORKSPACE"
+
       - name: Commit lab, budget and combined files to paper-reports
         if: always()
         run: |
@@ -353,7 +360,7 @@ jobs:
           git config user.name "alpha-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           # one path at a time: a missing path (e.g. ops/ if the budget refresh failed) would void the whole add
-          for p in state/slot4 reports/slot4 reports/weekly health/slot4.json health.json ops; do
+          for p in state/slot4 reports/slot4 reports/weekly health/slot4.json health.json ops DASHBOARD.md dashboard; do
             git add -A "$p" 2>/dev/null || true
           done
           if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
