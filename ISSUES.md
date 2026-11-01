@@ -313,6 +313,7 @@
 
 ## 📋 Backlog
 
+- [ ] **Freakonomics exploration round** (RESEARCH.md → Freakonomics-style): text-peer lead-lag, hype veto, opportunistic insiders, geographic lead-lag, Friday-8-K veto. One pre-registered trial each.
 - [ ] `trial_stats()`: apply the decided variance rule (daily-return rows only), and consider
   excluding intraday rows from the Sharpe variance. Right now DSR ≈ 0 for every strategy because
   intraday Sharpes (down to −2.6) blow up the cross-trial variance (RESEARCH.md → Round 3).
@@ -454,6 +455,7 @@
 
 ## ✅ Done
 
+- 2026-10-31: FRED key also stored as a GitHub secret (Jeff approved).
 - 2026-10-31: **Live fundamentals provider** `data/live_inputs.py` (`live_fundamentals`, `live_stmom_inputs`)
   for `--fundamentals`. Same functions as the backtest (`edgar.fundamentals_panel`, `stock_inputs.*`,
   `round2.build_stmom_inputs`), computed point-in-time per month-end row; incremental EDGAR cache in

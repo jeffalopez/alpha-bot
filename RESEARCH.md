@@ -10,6 +10,7 @@
 
 ## Index
 
+- [Freakonomics-style incentive and linkage edges](#freakonomics-style-incentive-and-linkage-edges-exploration-scouting)
 - [Live readiness: small accounts, protective orders, GitHub live-key isolation](#live-readiness-small-accounts-protective-orders-github-live-key-isolation)
 - [Books: actionable lessons](#books-actionable-lessons-book-playbook)
 - [Macro, cross-asset, and options edges](#macro-cross-asset-and-options-edges)
