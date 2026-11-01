@@ -56,8 +56,19 @@ Timing (America/New_York; all relative to the Alpaca calendar's open/close of th
   the open the run waits (≤ 4 min, execute mode) and then sells at market. After the open → market
   ``day`` sells, flagged as late exits (``held_past_open`` alert). A lot is never carried into a second
   night: entries are refused while any lot or broker position is still open.
+- **Post-open repair** (``--phase repair``, the 14:45 UTC cron = 09:45 EST): exits only, and only in
+  [open, open + 120 min). Alpaca paper fills OPG sells partly at random and cancels the rest ~30 s after the
+  open; the rest is sold at market (event ``opg_partial_exit``, info; a lot with no OPG sell at all is still
+  ``held_past_open``). A run that sells at market and then decides entries re-reads orders and positions
+  first, so a sell that already filled doesn't block that day's entries as ``not_flat``.
 - Whole shares only (CLS/OPG don't take fractional orders); long-only; Σ fractions ≤ 1 − cash buffer
-  and the buys are scaled to the non-marginable buying power, so there is never leverage.
+  and the buys are scaled to the non-marginable buying power, so there is never leverage. The buys are
+  budgeted at last price × (1 + ``reserve_buffer`` 4%) against the smallest of cash, non-marginable and the
+  broker's order buying power: Alpaca checks a core-session market buy at the ask (older docs: 104% of order
+  value), and at ``max_margin_multiplier = 1`` (slot7) an over-reserving CLS leg is rejected.
+- **Unreadable state** (truncated/corrupt ``daylab.json``): `run` never crashes. It blocks entries
+  (``state_unreadable``), sells whatever the broker holds, works from ``daylab.recovery.json`` and never
+  overwrites the bad file; `monitor` writes health with a HALT_SAFE ``state_unreadable`` finding.
 
 Safety (CLAUDE.md §4): reconciliation of broker positions against the lots in the state (mismatch →
 no entries this run, alert; exits still sell what the broker actually holds, never more), data checks
@@ -99,6 +110,7 @@ from alpha_bot.execution.state import save_state
 NY = ZoneInfo("America/New_York")
 STATE_VERSION = 1
 STATE_NAME = "daylab.json"
+PHASES = ("auto", "morning", "afternoon", "repair")
 MODEL_COST_BPS = 1.0                 # the research's base auction cost per side (prereg round 2)
 MAX_EVENTS = 200
 
@@ -137,6 +149,11 @@ class LabParams:
     capital_cap: float = 100_000.0
     cash_buffer: float = 0.03
     price_buffer: float = 0.005         # size off price × 1.005 (the close can drift up from D)
+    # What Alpaca may charge a CLS market buy against buying power: core session = the ask (far side of the
+    # NBBO), its older docs 104% of order value. The buys together stay ≤ cash at that price (slot7 runs at
+    # max_margin_multiplier 1, where buying power = cash and an over-reserving leg is rejected).
+    reserve_buffer: float = 0.04
+    repair_window_min: int = 120        # phase "repair" (post-open exit repair) acts in [open, open + 120 min)
     max_abs_late_return: float = 0.10   # implausible → skip
     max_abs_day_return: float = 0.25    # prev close → D beyond ±25% is a data error (or a split) → skip
     max_bar_age_min: int = 5            # the bar used must have ended ≤ 5 min before the time asked
@@ -179,6 +196,8 @@ class LabParams:
             raise ValueError("daylab: decision/cutoff offsets are inconsistent (CLS cutoff is close − 10)")
         if self.capital_cap <= 0:
             raise ValueError("daylab: capital_cap must be positive")
+        if not 0 <= self.reserve_buffer < 0.2 or not 0 < self.repair_window_min <= 300:
+            raise ValueError("daylab: reserve_buffer must be in [0, 0.2) and repair_window_min in (0, 300]")
 
 
 # ====================================================================== timing (pure)
@@ -235,6 +254,18 @@ def exit_mode(now: datetime, s: SessionInfo | None, p: LabParams) -> tuple[str |
     if now < c - timedelta(minutes=2):
         return "market", 0.0
     return None, 0.0
+
+
+def repair_status(now: datetime, s: SessionInfo | None, p: LabParams) -> str:
+    """Phase "repair" (the ~09:45 ET run): "ok" in [open, open + repair_window_min), else why not."""
+    if s is None:
+        return "closed"
+    now, o = _ny(now), _ny(s.open)
+    if now < o:
+        return "before_open"
+    if now >= o + timedelta(minutes=p.repair_window_min) or now >= _ny(s.close) - timedelta(minutes=2):
+        return "outside_window"
+    return "ok"
 
 
 # ====================================================================== signal (pure)
@@ -376,12 +407,24 @@ def new_lab_state(params: dict) -> dict[str, Any]:
             "sessions": {}, "equity_log": {}, "events": [], "runs": 0}
 
 
+RECOVERY_NAME = "daylab.recovery.json"   # the scratch state used while daylab.json is unreadable
+
+
+class StateUnreadable(ValueError):
+    """state/<slot>/daylab.json is truncated, corrupt or not a lab state."""
+
+
 def load_lab_state(path: Path, params: dict) -> dict[str, Any]:
     if not path.exists():
         return new_lab_state(params)
-    s = json.loads(path.read_text())
-    if s.get("version") != STATE_VERSION or s.get("strategy") != "daylab":
-        raise ValueError(f"{path} is not a day-trade lab state (version {s.get('version')})")
+    try:
+        s = json.loads(path.read_text())
+    except (OSError, UnicodeDecodeError, ValueError) as e:
+        raise StateUnreadable(f"{path.name}: {type(e).__name__}: {e}") from e
+    if not isinstance(s, dict) or s.get("version") != STATE_VERSION or s.get("strategy") != "daylab" \
+            or not isinstance(s.get("orders"), list) or not isinstance(s.get("sessions"), dict):
+        v = s.get("version") if isinstance(s, dict) else type(s).__name__
+        raise StateUnreadable(f"{path.name}: not a day-trade lab state (version {v})")
     return s
 
 
@@ -440,11 +483,36 @@ class DayLab:
         self.log, self.sleep = log, sleep
         self.raw_params = raw_params or {}
         self.expected_account = expected_account
+        self.state_unreadable = False
 
     # ------------------------------------------------------------ plumbing
     @property
     def state_path(self) -> Path:
         return self.state_dir / STATE_NAME
+
+    @property
+    def save_path(self) -> Path:
+        """Where execute runs write the state: never over an unreadable daylab.json (the evidence)."""
+        return self.state_dir / RECOVERY_NAME if self.state_unreadable else self.state_path
+
+    def _load(self, rep: dict) -> dict:
+        """The lab state; if daylab.json is unreadable, the recovery scratch state (never overwriting the bad
+        file: a maintenance agent restores it from git history). In that mode entries are blocked and exits
+        sell what the broker actually holds (every position is a residual)."""
+        try:
+            self.state_unreadable = False
+            return load_lab_state(self.state_path, self.raw_params)
+        except StateUnreadable as e:
+            self.state_unreadable = True
+            rep["state_unreadable"] = str(e)[:300]
+        try:
+            state = load_lab_state(self.state_dir / RECOVERY_NAME, self.raw_params)
+        except StateUnreadable:
+            state = new_lab_state(self.raw_params)
+        state["recovery"] = True
+        self._event(state, rep, "state_unreadable", f"{rep['state_unreadable']}; entries blocked, broker positions "
+                    f"are sold; working from {RECOVERY_NAME}", "alert")
+        return state
 
     def now(self) -> datetime:
         if self._now is not None:
@@ -507,7 +575,7 @@ class DayLab:
         if not self.execute:
             rec["status"] = "dry_run"
             return
-        save_state(self.state_path, state)          # intent survives a crash mid-submit
+        save_state(self.save_path, state)           # intent survives a crash mid-submit
         existing = self.broker.get_order_by_client_id(rec["cid"])
         try:
             oid = existing.id if existing is not None else self.broker.submit_order(OrderRequest(
@@ -552,6 +620,12 @@ class DayLab:
                         "; ".join(f"{s}: expected {e:g}, broker {a:g}" for s, (e, a) in sorted(bad.items())), "alert")
         return not bad
 
+    def _reconcile(self, state: dict, rep: dict, positions: dict[str, float]) -> bool:
+        if self.state_unreadable:            # no lots to compare with: nothing reconciles, entries are blocked
+            rep["reconciliation"] = {"skipped": "state_unreadable", "broker": positions}
+            return False
+        return self.reconcile(state, rep, positions)
+
     # ------------------------------------------------------------ exits
     def exits(self, state: dict, rep: dict, session: SessionInfo, positions: dict[str, float]) -> None:
         now = self.now()
@@ -570,9 +644,20 @@ class DayLab:
             return
         tif = "opg" if mode == "opg" else "day"
         stale = [x for x in ol if date.fromisoformat(x["entry"]["session"]) < session.date and mode == "market"]
-        if stale:
+        # a lot whose OPG sell of this session filled only in part (Alpaca paper's random partial; the rest is
+        # canceled ~30 s after the open) is routine: repaired at market, logged as info, not a missed morning
+        partial = [x for x in stale if any(o["kind"] == "exit" and o.get("lot") == x["entry"]["cid"]
+                                           and o["tif"] == "opg" and o["session"] == str(session.date)
+                                           and (o.get("filled_qty") or 0) > 0 and not active(o)
+                                           for o in state["orders"])]
+        missed = [x for x in stale if x not in partial]
+        if partial:
+            self._event(state, rep, "opg_partial_exit",
+                        f"{len(partial)} lot(s) partly filled in the opening auction of {session.date}; "
+                        "selling the rest at market")
+        if missed:
             self._event(state, rep, "held_past_open",
-                        f"{len(stale)} lot(s) still open after the open of {session.date}; selling at market",
+                        f"{len(missed)} lot(s) still open after the open of {session.date}; selling at market",
                         "alert")
         # available = broker qty − qty of sells already working
         working = {}
@@ -653,7 +738,12 @@ class DayLab:
         out["sleeves"] = sleeves
         return out
 
-    def size(self, decision: dict, equity: float, cash: float, buying_power: float) -> dict[str, int]:
+    def size(self, decision: dict, equity: float, cash: float, buying_power: float,
+             order_buying_power: float | None = None) -> dict[str, int]:
+        """Whole shares per signalled sleeve: fraction × min(equity, cap) at price × (1 + price_buffer), then
+        scaled down so the buys, valued as the broker may reserve them (price × (1 + reserve_buffer)), fit in
+        (1 − cash_buffer) × the smallest of cash, non-marginable buying power and the broker's own order
+        buying power (= cash − open buys' reservations at max_margin_multiplier 1). Never margin."""
         base = min(equity, self.p.capital_cap)
         qty = {}
         for name, s in decision["sleeves"].items():
@@ -663,9 +753,10 @@ class DayLab:
             q = math.floor(s["fraction"] * base / (px * (1 + self.p.price_buffer)))
             if q >= 1:
                 qty[name] = q
-        cost = sum(q * decision["symbols"][decision["sleeves"][n]["symbol"]]["last_price"] * (1 + self.p.price_buffer)
+        cost = sum(q * decision["symbols"][decision["sleeves"][n]["symbol"]]["last_price"] * (1 + self.p.reserve_buffer)
                    for n, q in qty.items())
-        room = max(min(cash, buying_power), 0.0) * (1 - self.p.cash_buffer)
+        caps = [cash, buying_power] + ([order_buying_power] if order_buying_power is not None else [])
+        room = max(min(caps), 0.0) * (1 - self.p.cash_buffer)
         if cost > room > 0:
             k = room / cost
             qty = {n: math.floor(q * k) for n, q in qty.items()}
@@ -687,21 +778,25 @@ class DayLab:
             return
         sess = state["sessions"].setdefault(str(session.date), {})
         blockers = self._flags()
-        if not reconciled:
+        if self.state_unreadable:
+            blockers.append("state_unreadable")
+        elif not reconciled:
             blockers.append("reconciliation")
         if open_lots(state) or any(q > 1e-9 for q in positions.values()):
             blockers.append("not_flat")
         if blockers:
             rep["entry_status"] = "blocked: " + ", ".join(blockers)
             sess.setdefault("blocked", sorted(set(blockers)))
-            self._event(state, rep, "entries_blocked", ", ".join(blockers), "alert" if "not_flat" in blockers
-                        or "reconciliation" in blockers else "info")
+            self._event(state, rep, "entries_blocked", ", ".join(blockers), "alert"
+                        if {"not_flat", "reconciliation", "state_unreadable"} & set(blockers) else "info")
             return
         if "decision" not in sess:
             sess["decision"] = self.decide(session, past, now)
             a = self.broker.get_account()
+            obp = getattr(a, "order_buying_power", None)
             sess["sizing"] = {"equity": a.equity, "cash": a.cash, "buying_power": a.buying_power,
-                              "qty": self.size(sess["decision"], a.equity, a.cash, a.buying_power)}
+                              "order_buying_power": obp, "reserve_buffer": self.p.reserve_buffer,
+                              "qty": self.size(sess["decision"], a.equity, a.cash, a.buying_power, obp)}
         dec = sess["decision"]
         rep["decision"] = dec
         assets = self.broker.get_assets(sorted({s.symbol for s in self.p.sleeves}))
@@ -752,12 +847,12 @@ class DayLab:
 
     # ------------------------------------------------------------ run
     def run(self, phase: str = "auto") -> dict:
-        if phase not in ("auto", "morning", "afternoon"):
-            raise ValueError(f"phase must be auto|morning|afternoon, got {phase!r}")
+        if phase not in PHASES:
+            raise ValueError(f"phase must be {'|'.join(PHASES)}, got {phase!r}")
         now = self.now()
         rep: dict[str, Any] = {"slot": self.slot, "mode": "execute" if self.execute else "dry-run", "phase": phase,
                                "now": now.isoformat(timespec="seconds"), "orders": [], "events": []}
-        state = load_lab_state(self.state_path, self.raw_params)
+        state = self._load(rep)
         before = copy.deepcopy(state)
         try:
             if self.expected_account and not self.ignore_positions:
@@ -770,20 +865,31 @@ class DayLab:
                 state["start"] = str(session.date)
             self.refresh_orders(state)
             positions = self._positions()
-            reconciled = self.reconcile(state, rep, positions)
+            reconciled = self._reconcile(state, rep, positions)
             if session is not None:
+                if phase == "repair":
+                    st = repair_status(now, session, self.p)
+                    if st == "ok":
+                        self.exits(state, rep, session, positions)
+                    else:
+                        rep["exit_status"] = f"outside_repair_window ({st})"
                 if phase in ("auto", "morning"):
                     self.exits(state, rep, session, positions)
                 if phase in ("auto", "afternoon"):
+                    if self.execute and any(o["kind"] == "exit" and o.get("submitted") for o in rep["orders"]):
+                        # a market sell just sent may have filled already: re-read, or entries see "not_flat"
+                        self.refresh_orders(state)
+                        positions = self._positions()
+                        reconciled = self._reconcile(state, rep, positions)
                     self.entries(state, rep, session, past, positions, reconciled)
                 if not self.ignore_positions:
                     a = self.broker.get_account()
-                    key = "am" if now.time() < time(12, 0) else "pm"
+                    key = "repair" if phase == "repair" else "am" if now.time() < time(12, 0) else "pm"
                     state["equity_log"].setdefault(str(session.date), {})[key] = a.equity
                     rep["equity"] = a.equity
             cal = {s.date: s for s in past + ([session] if session else [])}
             rep["measured"] = self.measure(state, now, cal)
-            rep["status"] = "ok"
+            rep["status"] = "degraded" if self.state_unreadable else "ok"
         except Exception as e:  # noqa: BLE001 - report and retry next run
             rep["status"] = "error"
             rep["error"] = f"{type(e).__name__}: {e}"
@@ -791,7 +897,7 @@ class DayLab:
         state["runs"] = int(state.get("runs", 0)) + 1
         changed = _strip(state) != _strip(before)
         if self.execute:
-            save_state(self.state_path, state)
+            save_state(self.save_path, state)
         else:
             save_state(self.state_path.with_name("daylab.dry-run.json"), state)
         self.write_outputs(state, rep, changed)
@@ -878,6 +984,7 @@ def trips(state: dict) -> list[dict]:
 
 
 def write_csvs(state: dict, report_dir: Path, suffix: str = "") -> None:
+    Path(report_dir).mkdir(parents=True, exist_ok=True)
     for name, cols, rows in (("fill_realism", FILL_COLUMNS, fill_rows(state)), ("trips", TRIP_COLUMNS, trips(state))):
         p = Path(report_dir) / f"{name}{suffix}.csv"
         tmp = p.with_suffix(".tmp")
@@ -1072,10 +1179,25 @@ def run_lab_monitor(params: LabParams, broker: ExecutionBroker | None, data, *, 
     state_dir, report_dir = root / "state" / slot, root / "reports" / slot
     now = _ny(now or (broker.get_clock().timestamp if broker else datetime.now(NY)))
     today = now.date()
-    state = load_lab_state(state_dir / STATE_NAME, {})
     findings: list[dict] = []
     session = None
-    if status == "ok" and broker is not None:
+    try:
+        state, unreadable = load_lab_state(state_dir / STATE_NAME, {}), None
+    except StateUnreadable as e:          # never blind: HALT_SAFE (no entries); the lab's runs still sell
+        state, unreadable = new_lab_state({}), str(e)
+        held = "unknown (no broker)"
+        if status == "ok" and broker is not None:
+            try:
+                pos = DayLab(params, broker, data, state_dir=state_dir, report_dir=report_dir, slot=slot,
+                             now=now)._positions()
+                held = ", ".join(f"{q:g} {s}" for s, q in sorted(pos.items())) or "none"
+            except BrokerError as be:
+                held = f"unknown ({be})"
+        findings.append({"id": "state_unreadable", "tier": "HALT_SAFE",
+                         "detail": f"{unreadable[:300]}; broker positions: {held}. Entries are blocked; the lab's "
+                                   f"runs sell what the broker holds. Restore state/{slot}/{STATE_NAME} from git "
+                                   "history (paper-reports)."})
+    if unreadable is None and status == "ok" and broker is not None:
         lab = DayLab(params, broker, data, state_dir=state_dir, report_dir=report_dir, slot=slot, now=now)
         session, past = lab._sessions(today)
         lab.refresh_orders(state)
@@ -1089,7 +1211,7 @@ def run_lab_monitor(params: LabParams, broker: ExecutionBroker | None, data, *, 
     for f in findings:
         if RANK[f["tier"]] > RANK[tier]:
             tier = f["tier"]
-    if write and status == "ok":
+    if write and (status == "ok" or unreadable):
         if any(f["tier"] == "HALT_SAFE" for f in findings):
             write_flag(state_dir, HALT_FILE, {"since": str(today), "alerts": [f["id"] for f in findings
                                                                               if f["tier"] == "HALT_SAFE"],
@@ -1124,7 +1246,8 @@ def build_parser() -> argparse.ArgumentParser:
     g = p.add_mutually_exclusive_group()
     g.add_argument("--dry-run", action="store_true", default=True, help="(default) plan and report, submit nothing")
     g.add_argument("--execute", action="store_true", help="submit orders to the slot's Alpaca PAPER account")
-    p.add_argument("--phase", default="auto", choices=["auto", "morning", "afternoon"])
+    p.add_argument("--phase", default="auto", choices=list(PHASES),
+                   help="repair = the post-open exit repair (~09:45 ET): exits only, in [open, open + 120 min)")
     p.add_argument("--weekly", default="auto", choices=["auto", "force", "off"])
     p.add_argument("--cache-dir", default="data/cache/daylab")
     p.add_argument("--now", default=None, help="ISO time override (dry-run only, for testing)")
