@@ -18,6 +18,8 @@ from alpha_bot.core.types import TargetWeights
 from alpha_bot.risk.manager import RiskLimits, RiskManager
 from alpha_bot.strategies.base import Strategy
 
+DUST = 1e-9   # orders smaller than this fraction of equity are float noise, not trades
+
 
 @dataclass(frozen=True)
 class CostModel:
@@ -61,8 +63,11 @@ def run_backtest(
         raise ValueError("No bars for any strategy symbol")
 
     opens = pd.DataFrame({s: bars[s]["open"] for s in symbols}).sort_index()
-    closes = pd.DataFrame({s: bars[s]["close"] for s in symbols}).sort_index()
-    closes = closes.ffill()
+    raw_closes = pd.DataFrame({s: bars[s]["close"] for s in symbols}).sort_index()
+    # bad prints (≤ 0, ±inf) are treated as missing data
+    opens = opens.where((opens > 0) & (opens < float("inf")))
+    raw_closes = raw_closes.where((raw_closes > 0) & (raw_closes < float("inf")))
+    closes = raw_closes.ffill()
     times = closes.index
 
     cash = initial_cash
@@ -81,16 +86,19 @@ def run_backtest(
 
         # 1) fill orders decided at the previous close, at today's open
         if pending is not None:
-            px = open_px.fillna(close_px)
+            fill_px = open_px.fillna(raw_closes.loc[t])   # a symbol trades only on a day it has a bar
+            px = fill_px.fillna(close_px)                 # held names without a bar are marked at last close
             equity_at_open = mark(px)
             deltas = {}
             for s in symbols:
-                if pd.isna(px[s]):
+                if pd.isna(fill_px[s]) or pd.isna(close_px[s]):   # no bar today / no close to mark at yet
                     continue
                 target_qty = pending.get(s, 0.0) * equity_at_open / px[s]
                 cur_w = shares[s] * px[s] / equity_at_open if equity_at_open else 0.0
                 if abs(pending.get(s, 0.0) - cur_w) >= rebalance_threshold or (pending.get(s, 0.0) == 0 and shares[s]):
-                    deltas[s] = target_qty - shares[s]
+                    dq = target_qty - shares[s]
+                    if abs(dq) * px[s] > DUST * equity_at_open:   # skip float-noise "orders"
+                        deltas[s] = dq
             # sells first to free cash, then buys (scaled down if cash is short)
             for s, dq in sorted(deltas.items(), key=lambda kv: kv[1]):
                 if dq < 0:
@@ -99,10 +107,16 @@ def run_backtest(
                     shares[s] += dq
                     trades.append(Trade(t, s, dq, fill, -dq * px[s] * slip + costs.commission_per_order))
             buys = {s: dq for s, dq in deltas.items() if dq > 0}
-            need = sum(dq * px[s] * (1 + slip) + costs.commission_per_order for s, dq in buys.items())
-            scale = min(1.0, cash / need) if need > 0 else 1.0
+            need = sum(dq * px[s] * (1 + slip) for s, dq in buys.items())
+            # scale buys so notional + slippage + commissions fit in cash (never borrow)
+            avail = cash - costs.commission_per_order * len(buys)
+            scale = min(1.0, avail / need) if need > 0 else 1.0
+            if scale <= 0:
+                buys, scale = {}, 1.0
             for s, dq in buys.items():
                 dq *= scale
+                if dq * px[s] <= DUST * equity_at_open:   # scaled down to nothing (cash ~ 0)
+                    continue
                 fill = px[s] * (1 + slip)
                 cash -= dq * fill + costs.commission_per_order
                 shares[s] += dq

@@ -18,7 +18,7 @@ Rules:
 - Costs: `slippage_bps` of each fill's notional (|Δweight| × equity), plus an optional
   per-order commission. Sells execute first, then buys, scaled down if cash runs short.
 - A symbol with no open price on a fill day isn't traded that day, and it's marked at its
-  last close.
+  last close. Non-positive or infinite prices are treated as missing.
 - **Delisting:** a held symbol whose bars have ended (no valid close after that date in
   the panel) is sold at its last close, with slippage, on the next session. This assumes
   holders were cashed out at the last traded price. For bankruptcies that's usually
@@ -35,6 +35,7 @@ import numpy as np
 import pandas as pd
 
 FIELDS = ("open", "high", "low", "close", "volume")
+DUST = 1e-9   # orders smaller than this fraction of equity are float noise, not trades
 
 
 @dataclass
@@ -62,12 +63,20 @@ class Panels:
         return list(self.close.columns)
 
     def clip(self, start=None, end=None) -> Panels:
-        """Slice every panel to [start, end] (inclusive). Rows outside are removed, not hidden."""
-        sl = slice(pd.Timestamp(start) if start is not None else None,
-                   pd.Timestamp(end) if end is not None else None)
+        """Slice every panel to [start, end] (inclusive). Rows outside are removed, not hidden.
+        Boolean masks, not `.loc[start:end]`, so an unsorted index can't leak rows outside the range."""
+        lo = pd.Timestamp(start) if start is not None else None
+        hi = pd.Timestamp(end) if end is not None else None
 
         def c(x):
-            return None if x is None else x.loc[sl]
+            if x is None:
+                return None
+            keep = np.ones(len(x), dtype=bool)
+            if lo is not None:
+                keep &= x.index >= lo
+            if hi is not None:
+                keep &= x.index <= hi
+            return x[keep]
         return replace(self, open=c(self.open), high=c(self.high), low=c(self.low), close=c(self.close),
                        volume=c(self.volume), universe=c(self.universe), benchmark=c(self.benchmark),
                        meta=dict(self.meta))
@@ -148,7 +157,7 @@ def run_vector_backtest(
 
     `opens`/`closes` are dates × symbols price panels. `weights` is aligned to them: reindexed
     to the price index, forward-filled (so a strategy can emit only rebalance-date rows), and
-    NaN is treated as 0. `start`/`end` restrict the simulated window. The first decision is at
+    NaN / ±inf is treated as 0. `start`/`end` restrict the simulated window. The first decision is at
     the close of the first session ≥ start.
     """
     closes = closes.sort_index()
@@ -160,10 +169,14 @@ def run_vector_backtest(
         raise ValueError("Need at least two sessions to backtest")
     syms = list(closes.columns)
     opens = opens.reindex(index=idx, columns=syms)
-    w = weights.reindex(columns=syms)
+    # bad prints (≤ 0, ±inf) are treated as missing data
+    closes = closes.where((closes > 0) & (closes < np.inf))
+    opens = opens.where((opens > 0) & (opens < np.inf))
+    w = weights.reindex(columns=syms).fillna(0.0)          # NaN cell = 0; only *missing rows* carry forward
     w = w.reindex(w.index.union(idx)).ffill().reindex(idx).fillna(0.0)
 
     W = w.to_numpy(dtype=float)
+    W = np.where(np.isfinite(W), W, 0.0)                  # ±inf is as invalid as NaN: no target
     if long_only:
         W = np.clip(W, 0.0, None)
     if max_weight is not None:
@@ -211,7 +224,8 @@ def run_vector_backtest(
                 shares[dead] = 0.0
 
         if pending is not None:
-            tradable = ~np.isnan(OPN[i])
+            # needs a fill price today, a close to mark it at, and not past its last close (delisted)
+            tradable = ~np.isnan(OPN[i]) & ~np.isnan(C[i]) & (last_valid >= i)
             px = mark_open
             equity_open = cash + float(np.dot(shares, px))
             if equity_open > 0:
@@ -220,13 +234,23 @@ def run_vector_backtest(
                 trade = tradable & ((diff >= band) | ((pending == 0) & (shares != 0)))
                 target_qty = np.where(px > 0, pending * equity_open / np.where(px > 0, px, 1), 0.0)
                 dq = np.where(trade, target_qty - shares, 0.0)
+                dq = np.where(np.abs(dq) * px > DUST * equity_open, dq, 0.0)   # skip float-noise "orders"
                 sells = dq < 0
                 buys = dq > 0
                 sell_notional = -dq[sells] * px[sells]
                 cash += float(np.sum(sell_notional) * (1 - slip)) - commission_per_order * sells.sum()
-                buy_need = float(np.sum(dq[buys] * px[buys] * (1 + slip))) + commission_per_order * buys.sum()
-                scale = min(1.0, cash / buy_need) if buy_need > 0 else 1.0
+                buy_need = float(np.sum(dq[buys] * px[buys] * (1 + slip)))
+                # scale buys so notional + slippage + commissions fit in cash (never borrow)
+                avail = cash - commission_per_order * buys.sum()
+                scale = min(1.0, avail / buy_need) if buy_need > 0 else 1.0
+                if scale <= 0:
+                    dq[buys] = 0.0
+                    buys = np.zeros_like(buys)
+                    scale = 1.0
                 dq[buys] *= scale
+                dust = buys & (dq * px <= DUST * equity_open)            # scaled down to nothing (cash ~ 0)
+                dq[dust] = 0.0
+                buys = buys & ~dust
                 buy_notional = dq[buys] * px[buys]
                 cash -= float(np.sum(buy_notional) * (1 + slip)) + commission_per_order * buys.sum()
                 shares += dq

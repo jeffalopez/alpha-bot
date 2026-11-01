@@ -12,6 +12,7 @@ Data-integrity checks and broker reconciliation live in the execution layer.
 from __future__ import annotations
 
 import math
+import numbers
 from dataclasses import dataclass
 
 from alpha_bot.core.types import TargetWeights
@@ -22,6 +23,19 @@ class RiskLimits:
     max_position_weight: float = 0.10  # no single stock above 10% of equity (raise per-strategy for broad ETFs)
     max_gross_exposure: float = 1.00   # sum of |weights|; 1.0 = no leverage
     allow_short: bool = False
+
+    def __post_init__(self) -> None:
+        # A NaN/negative/inf limit would silently disable a cap (NaN comparisons are False) or flip
+        # the long-only floor, so a misconfigured limit fails loudly instead.
+        for name in ("max_position_weight", "max_gross_exposure"):
+            v = getattr(self, name)
+            if not _is_number(v) or not math.isfinite(v) or v < 0:
+                raise ValueError(f"RiskLimits.{name} must be a finite number ≥ 0, got {v!r}")
+
+
+def _is_number(w: object) -> bool:
+    """A real number (python or numpy scalar), not a bool."""
+    return isinstance(w, numbers.Real) and not isinstance(w, bool)   # numpy bools aren't numbers.Real
 
 
 class RiskManager:
@@ -40,16 +54,20 @@ class RiskManager:
         cap = self.limits.max_position_weight
         floor = -cap if self.limits.allow_short else 0.0
         clamped: TargetWeights = {}
-        for s, w in targets.items():
-            if not isinstance(w, int | float) or isinstance(w, bool) or not math.isfinite(w):
-                self.rejected.append((s, w))
+        for s, raw in targets.items():
+            try:
+                w = float(raw) if _is_number(raw) else math.nan
+            except OverflowError:          # e.g. an int beyond float range
+                w = math.nan
+            if not math.isfinite(w):
+                self.rejected.append((s, raw))
                 continue
-            w = min(max(float(w), floor), cap)
+            w = min(max(w, floor), cap)
             if w != 0.0:
                 clamped[s] = w
 
         gross = sum(abs(w) for w in clamped.values())
         if gross > self.limits.max_gross_exposure:
             scale = self.limits.max_gross_exposure / gross
-            clamped = {s: w * scale for s, w in clamped.items()}
+            clamped = {s: w * scale for s, w in clamped.items() if w * scale != 0.0}
         return clamped

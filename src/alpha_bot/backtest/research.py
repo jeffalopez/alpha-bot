@@ -67,7 +67,9 @@ def _clip_obj(obj: Any, end: pd.Timestamp) -> Any:
         return {k: _clip_obj(v, end) for k, v in obj.items()}
     if isinstance(obj, pd.DataFrame | pd.Series):
         if isinstance(obj.index, pd.DatetimeIndex):
-            return obj.loc[:end]
+            # boolean mask, not .loc[:end]: on an unsorted index that slices by position and can
+            # keep holdout rows that sit before the `end` label
+            return obj[obj.index <= end]
         if isinstance(obj, pd.DataFrame):
             for col in ("accepted", "acceptance_datetime", "filed", "filing_date", "available_date", "date"):
                 if col in obj.columns:
