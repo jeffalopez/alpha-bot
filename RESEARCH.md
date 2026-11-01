@@ -55,6 +55,8 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
 
 *(Max 10 lines, newest first, one line each; pruned monthly. Detail goes into the topic file.)*
 
+- 2026-11-01: live execution-vehicle map (SPY→IVV, EFA→IEFA, GLD→GLDM, BIL→SGOV; ≈ +5–11 bps/yr); EFO/TYD too thin
+  for live ≥ $100k → [execution_vehicles_2026-11](research/results/execution_vehicles_2026-11.md).
 - 2026-11-01: RESEARCH.md restructured into this summary + `research/topics/` (content moved verbatim; old Index
   archived in `research/archive/RESEARCH_index_pre_2026-11-01.md`).
 - 2026-11-01: four audits (own backtests, strategy literature, intraday/alt-data, data/broker) graded every
@@ -138,6 +140,9 @@ we have is A on return or Sharpe.
     (free SIP is 15 min delayed) → [broker-alpaca-live](research/topics/broker-alpaca-live.md#alpaca-market-data-plans-free-iex-vs-paid-sip)
 25. **A** · 2026-11-01 · DSR/PSR formulas verified against the paper's worked example (unit-tested) →
     [validation-methods](research/topics/validation-methods.md)
+26. **A** (facts) / **B** ($) · 2026-11-01 · Live vehicles: SPY's 5-y tracking gap is −0.14 vs IVV −0.02 pp/yr (UIT); trade
+    IVV/IEFA/GLDM/SGOV live (paper unchanged) for ≈ +11 (B1) / +10 (core) / +5 (growth) bps/yr; EFO/TYD block R7-1 live ≥ $100k →
+    [execution_vehicles_2026-11](research/results/execution_vehicles_2026-11.md)
 
 ## Evidence per paper slot
 
