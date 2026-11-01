@@ -374,6 +374,7 @@ Essential (never guarded): paper-trade `paper`, daylab `lab`, monitor `slot` + `
 
 ## Change log (structural changes only, newest first)
 
+- 2026-11-01: daylab `--phase repair` + `SCHEDULE` env; `StateUnreadable`; `reserve_buffer`; ops/budget lab profile 16 jobs/weekday. FWD-0: virtual `fixed_weights` adapter, `VirtualConfig.financing_gap`.
 - 2026-11-01: FWD-0 real-fund forward benchmarks: `execution/virtual.py` gains `FixedWeightsAdapter` (`strategy: fixed_weights`, virtual-only buy-and-hold of `params.weights`, `rebalance: never|monthly`; rows tagged `kind: benchmark`), per-entry `start` (date or `next_session`, resolved once when the ledger is created) and the `financing_gap` data check (`reports/virtual/financing_gap/{latest.md,latest.json,daily.csv}`, `state/virtual/financing_gap.json`: slot5 leveraged ETFs vs m·underlying − (m − 1)·BIL − fee via `levered.tracking_residuals`). `execution/slots.py`: `VirtualSpec.start`, `FinancingGapConfig`, `VirtualConfig.financing_gap`. `monitor/combined.py`: benchmark rows kept out of the ranking, weekly `render_fwd0` section. `tests/test_fwd0.py`.
 - 2026-11-01: `execution/live.kill_switch` fails closed; `Account.order_buying_power` + buying-power clip (`report.bp_clipped`, `--assume-cash-buying-power` for dry runs); FakeBroker `margin_multiplier=`.
 - 2026-11-01: tests: bands provenance matched by `returns_hash`; fallback git-race drills `MAC_ONLY`; `config/expected_bands.json` row ids re-mapped.
