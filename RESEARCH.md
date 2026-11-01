@@ -226,6 +226,15 @@ deployment-environments reference:
   (Jeff's $4/mo decision), free fallback with repo secrets plus a test that only `live-trade.yml` may
   reference `ALPACA_LIVE_*`.
 
+**Audit 2026-11-01** (primary pages re-read): SEC $20.60/$1M from **2026-04-04** (it was $0.00 before
+that), and FINRA TAF 2026/2027: **B**. Alpaca's fee page says fees accrue intraday, are **charged at the end
+of the day per trading day**, and the *total* is rounded up. So per-order rounding is conservative, as
+modeled. GitHub environment rules: **B** (verbatim). Pro's price is still C ($4 isn't on github.com/pricing).
+**Team** is listed at $4/user/month and also unlocks private-repo environment secrets. The plans page lists
+Actions compute as dollars: Free **$12/month** (= 2,000 min at Linux 2-core $0.006/min), Pro $18 (= 3,000 min).
+With no payment method, usage is **blocked** once that's used up (**B**).
+The small-account and collar numbers are our own simulations (internal, not re-run).
+
 **Small-account simulation** (`backtest/small_account.py`, `scripts/live_readiness_study.py`, DEV
 2016–2022, cash traded through BIL; full tables in `reports/live_readiness/`):
 - Fees are negligible: B1 0.35–1.2 bps/yr ($2.56 over 7 years at $2k, $9.43 at $25k); blend ≤ 3.3 bps/yr.
@@ -255,6 +264,8 @@ Sources: [SEC fee rate advisory 2026](https://www.sec.gov/rules-regulations/fee-
 [FINRA Information Notice 2026-03-17](https://www.finra.org/rules-guidance/notices/information-notice-20260317) ·
 [Alpaca regulatory fees](https://docs.alpaca.markets/us/docs/regulatory-fees) ·
 [GitHub: deployments and environments](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments) ·
+[GitHub Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions) ·
+[GitHub plans](https://docs.github.com/en/get-started/learning-about-github/githubs-plans) ·
 [GitHub Pro price (third-party)](https://creditforstartups.com/resources/github-pro-pricing)
 
 ## Books: actionable lessons (Book Playbook)
@@ -913,6 +924,11 @@ strategies can also be checked on 1993–2015, which includes 2000–02 and 2008
 | Tiingo free tier | Needs an account and an API key (a CLAUDE.md §3 credentials trigger). About 500 symbols/month, 50 requests/hour, 1,000/day (third-party figures) | Good adjusted OHLC | Personal use, no redistribution | Backup only. Jeff would have to create a key |
 | yfinance (Python library) | Wraps the same Yahoo endpoint | Same | Same | Not needed: one `requests` call does the job without a new dependency |
 
+*Audit 2026-11-01 (**A**, re-probed):* the Yahoo chart call still works (SPY from 1993-01-29, 8,497 bars,
+136 dividends). FRED DTB3 CSV works with no key. Stooq still serves a JavaScript challenge page. Yahoo's
+terms and the Tiingo limits are **C**. "Alpaca's SIP daily close includes post-close prints" is **C**
+(it fits the data but isn't confirmed by Alpaca). Re-verify by stays 2027-01-31.
+
 **Adjustment method (ours):** we start from Yahoo's split-adjusted OHLC and its dividend
 events. Every bar before an ex-date is multiplied by `1 − D/close(ex−1)` (the CRSP/Yahoo
 method), using only ex-dates ≤ the requested `end`, and the series is normalized so the last
@@ -1288,7 +1304,8 @@ Sources: [AQR century of trend](https://www.aqr.com/Insights/Research/Journal-Ar
 
 - **History starts 2016-01-04.** SIP daily bars requested from 2015 come back starting
   2016-01-04, so a 12-month signal can't trade before about January 2017, and a 60-day
-  liquidity rank can't start before about April 2016.
+  liquidity rank can't start before about April 2016. *(Audit 2026-11-01: **A**, re-probed. IEX bars
+  start 2018-11-01. A batch with one unknown symbol still returns HTTP 400 `invalid symbol`, **A**.)*
 - **Delisted tickers still have bars.** For example TWTR (to 2022-10-27), ATVI, CTXS, CERN,
   CELG, FRC (to 2023-04-28, at $3.51), SIVB (to 2023-03-09), MON, TWX, and LLL.
 - **The asset list is incomplete for dead names.** `/v2/assets?status=inactive` lists about
@@ -1306,6 +1323,11 @@ Sources: [AQR century of trend](https://www.aqr.com/Insights/Research/Journal-Ar
   starts 2016; FB raw returns nothing). With `adjustment=all`, the old ticker *also* returns
   the history (FB all = Facebook 2016–2022), so the same security can show up twice.
   Build the universe from raw bars, and de-duplicate tickers whose recent bars are identical.
+  *Audit 2026-11-01 (**A**, probe), correction:* **FB raw now returns data too**: Facebook from 2016-01-04
+  to 2022-06 (identical to META), then the ProShares ETF to today ($45, about 1k shares a day). So the same
+  security appears under both tickers in raw as well. `dollar_volume_ranks` de-duplicates on the last
+  5 bars at each date, and FB is now an active ARCA fund (non-common), so builds stay correct. Only the
+  "FB raw returns nothing" fact was wrong.
 - **Adjustment matters for filters:** `adjustment=all` prices are split- and
   dividend-adjusted. For example, NVDA on 2016-01-04 is $0.79 adjusted vs $32.37 raw. Use
   raw close for "price > $5" and raw close × raw volume for dollar volume. Use adjusted
@@ -3921,7 +3943,11 @@ Sources: [Swedroe/ETF.com on quality](https://www.etf.com/sections/index-investo
 who runs a finance YouTube channel and says he's been profitable for 6 years). Read on
 2026-10-31.
 
-The method has six steps. Each is listed with how the bot could automate it:
+**Audit 2026-11-01:** grade **C**. The deck is no longer in `~/Downloads` (no copy was found on the Mac),
+so this summary can't be checked against the source. The list has seven items: six research steps plus
+the risk rules. Nothing in the code depends on it.
+
+The method has six steps plus risk rules. Each is listed with how the bot could automate it:
 
 1. **Read the 10-K:** business, risk factors, forward-looking statements, executive
    team. *Bot:* pull filings from SEC EDGAR; later, have an LLM summarize them and flag
@@ -4075,6 +4101,19 @@ a bull market. The bot will measure this approach against SPY.
 - **Implication:** fundamentals and insider signals are free and point-in-time. The
   insider signal also needs a "routine trader" filter (Cohen-Malloy-Pomorski), which we
   compute from the same data.
+- **Audit 2026-11-01** (SEC pages re-read, plus 8 polite requests):
+  - 10 req/s and the declared User-Agent are **A**: a request without a UA got 403. companyfacts rows
+    carry `accn, filed, form, fp, fy, frame, start, end, val` (**A**). XOM → CIK 2115436 (**A**).
+    Insider zips: 2026q1 is under `/files/structureddata/`, 2026q2+ under `/files/datastandardsinnovation/` (**A**).
+  - Daily index posted at about 22:00 ET: **A**. The master files for 10-28, 10-29 and 10-30 have
+    `last-modified` 02:01 GMT, which is 22:01 EDT. SEC says "updated nightly starting about 10:00 p.m."
+  - **Added (B):** SEC's page says submissions that begin after **17:30 ET** are disseminated the next
+    business day, but **Forms 3/4/5 have a 22:00 cutoff**. So a Form 4 dated D can be accepted as late as
+    22:00 on D, and a 10-K accepted on the evening of D is dated D+1 (later, so no leak). The 1-day
+    `lag_days` default covers both.
+  - Correction: the submissions JSON holds "at least one year **or** 1,000 filings, whichever is more", not
+    "about the last 1,000" (**B**). The bulk `companyfacts.zip` and `submissions.zip` are rebuilt nightly
+    at about 03:00 ET (**B**). The API updates in under a minute.
 
 Sources: [arkolith EDGAR API guide](https://arkolith.com/blog/sec-edgar-api-guide) ·
 [edgartools docs](https://edgartools.readthedocs.io/en/latest/configuration/) ·
@@ -4100,6 +4139,9 @@ Sources: [arkolith EDGAR API guide](https://arkolith.com/blog/sec-edgar-api-guid
   up under both symbols: FB to 2022-06-08, and META back to 2016.
 - **Gotcha:** alpaca-py 0.44's `get_all_assets` crashes with a pydantic error on the
   new `TXSE` (Texas Stock Exchange) exchange value. Use `TradingClient(..., raw_data=True)`.
+- *Audit 2026-11-01 (**A**, re-probed):* 19,160 inactive assets, 2,883 of them not OTC. TWTR, FRC, SIVB,
+  ATVI, CTXS, ANTM and FB are missing; XLNX, CELG, TIF and KSU are present. The 0.44 `AssetExchange` enum
+  has no `TXSE`, which fits the crash.
 - **Implication:** prices for delisted names are available, so a survivorship-free
   backtest is possible. The *list* of what existed on each date has to come from
   elsewhere. Delisting returns aren't in the bars (e.g. SIVB): model the last price plus
@@ -4145,6 +4187,9 @@ Sources: [arkolith EDGAR API guide](https://arkolith.com/blog/sec-edgar-api-guid
       (FTR → FYBR, DNR → DEN, WFT) look "renamed", so renamed rows are re-checked for 1.03.
   - **Raw bars of bankrupt names sit under the final OTC "Q" ticker.** SIVB raw returns
     nothing; SIVBQ holds the listed history. `attach_bars()` falls back to `TICKERQ`.
+    *Audit 2026-11-01 (**A**, probe): no longer true.* SIVB raw now returns the same 1,808 bars as SIVBQ
+    (2016-01-04 → 2023-03-09, last close 106.04). The fallback is harmless, but don't rely on "raw returns
+    nothing" to detect a bankruptcy.
   - **Not fixable from these sources:** when a company emerges from bankruptcy under the
     *same* ticker (CHK 2021, OAS, WLL), Alpaca shows one continuous instrument across
     the equity cancellation, and EDGAR shows one (ticker, CIK). The wipe-out is
@@ -4179,8 +4224,14 @@ Terms: public US government data, free to use; declared User-Agent required.
 - **Limit: 3 paper accounts per login** (plus 1 live), per an Alpaca staff forum answer.
   There's no official help page for it, so check in the dashboard. Separate logins could get more,
   and Alpaca staff say that's allowed. Initially we kept to 3 slots; on 2026-11-01 Jeff added
-  slots 4–5 under a second login. (Researched 2026-10-31. Sources: [forum: 3 paper + 1 live](https://forum.alpaca.markets/t/live-trading-accounts/11141),
+  slots 4–6 and 7–9 under a second and third login. (Researched 2026-10-31. Sources: [forum: 3 paper + 1 live](https://forum.alpaca.markets/t/live-trading-accounts/11141),
   [forum: more accounts request](https://forum.alpaca.markets/t/feature-request-more-paper-trading-accounts/18125))
+- **Audit 2026-11-01** (A = docs + probe, B = docs, C = forum/unverified): keys, fill rules, partials,
+  no dividends or fees, IEX-only: **B**. Account limit: **C**. Probe (**A**): `shorting_enabled` true and
+  config `no_shorting` false, so only our own validation blocks a short. **Paper OPG (C, Alpaca staff,
+  2024):** there's no auction. It fills like a market order at the opening *quote* (buy at ask, sell at bid),
+  random partials apply, and the rest is **canceled 30 s after the open**. Expect shadow-test noise and
+  partial legs. ([forum](https://forum.alpaca.markets/t/recently-seeing-partial-fills-on-market-opg-order-s-p500-stocks/13906))
 
 Sources: [Alpaca paper trading docs](https://docs.alpaca.markets/us/docs/paper-trading)
 
@@ -4215,8 +4266,19 @@ Sources: [Alpaca paper trading docs](https://docs.alpaca.markets/us/docs/paper-t
   `get_all_assets`.
 - Paper account probe (2026-10-31): margin multiplier 4 (`buying_power` 4× cash). The engine uses
   `non_marginable_buying_power` and its own cash check, so it never borrows.
+- **Audit 2026-11-01** (docs + read-only probes; grades and detail: `research/audit/2026-11_data_broker_ops_audit.md`):
+  OPG and CLS cutoffs and auction-only cancellation **B**. Early-close CLS cutoff isn't documented (C); the lab
+  skips early closes (2026-11-27 and 12-24, calendar **A**). Fractional orders `day`-only **B**; the test symbols
+  are `fractionable` (**A**). A pre-market fractional `day` *limit* is still unverified until 2026-11-02.
+  **Missed rule (B):** outside market hours, a second fractional *sell* of the same symbol is rejected if it
+  could go short, and any *notional* sell after a sell is rejected. Qty sells summing to at most the
+  position are fine, and that's what the engine sends. Never make the fractional leg `notional`.
+  `client_order_id` ≤ **128** chars (**B**, API reference). Duplicate-id text is still C, but the adapter
+  looks the id up anyway. SIP `end`=today returns 403 even on a Sunday (**A**); the loader clips to now − 16 min.
 
 Sources: [Orders at Alpaca](https://docs.alpaca.markets/docs/orders-at-alpaca),
+[Fractional trading](https://docs.alpaca.markets/docs/fractional-trading),
+[POST /v2/orders reference](https://docs.alpaca.markets/reference/postorder),
 [Working with /orders](https://docs.alpaca.markets/docs/working-with-orders), alpaca-py 0.44
 `TimeInForce` docstring.
 
@@ -4239,6 +4301,9 @@ Sources: [Orders at Alpaca](https://docs.alpaca.markets/docs/orders-at-alpaca),
   broker sits behind the `Broker` interface, so switching later is contained.
 - **Caveat:** many "best broker" rankings earn affiliate fees, so we relied on official
   docs where possible.
+- **Audit 2026-11-01:** Alpaca's 200 calls/min is **A** (rate-limit header on the trading API). No
+  dividends in paper is **B**. The IBKR and Tradier details are **C** (rankings only). They don't drive
+  any code, so no recheck was needed.
 
 Sources: [Alpaca paper trading docs](https://docs.alpaca.markets/us/docs/paper-trading) ·
 [Alpaca Trading API](https://docs.alpaca.markets/us/docs/trading-api) ·
@@ -4262,6 +4327,10 @@ Sources: [Alpaca paper trading docs](https://docs.alpaca.markets/us/docs/paper-t
   are allowed). Intraday and day-trading strategies need SIP-quality data, because IEX
   prices and volume differ from the consolidated tape. Budget for the paid plan, or
   another vendor, before running intraday strategies.
+- **Audit 2026-11-01:** price, limits, and "since 2016" (that's the **SIP** history; daily SIP SPY starts
+  2016-01-04) are **A** (docs, plus the `X-Ratelimit-Limit: 200` header and a 403 "subscription does not
+  permit querying recent SIP data"). **Correction:** **IEX** daily bars start only **2018-11-01** (**A**).
+  IEX share: SPY on 2026-10-30 was 2.47M of 77.9M shares, **3.2%**. The "2.5%" figure is C.
 
 Sources: [Alpaca market data docs](https://docs.alpaca.markets/us/docs/about-market-data-api) ·
 [Alpaca historical data guide](https://alpaca.markets/learn/fetch-historical-data) ·
