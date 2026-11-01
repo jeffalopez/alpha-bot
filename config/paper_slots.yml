@@ -74,6 +74,11 @@ virtual:
       params: {cash_symbol: BIL}
       symbols: [SPY, EFA, IEF, TLT, GLD, DBC, BIL]
       lookback: 500
+    core_portfolio:                    # R4-1 (holdout look #2 pending): B1 + R3-1 + R3-2 sleeve via the allocator
+      strategy: core_portfolio
+      params: {cash_symbol: BIL}       # fdm defaults to the frozen R3-1 value (1.131574531594665)
+      symbols: [SPY, EFA, IEF, TLT, GLD, DBC, BIL]
+      lookback: 1260                   # EWMA 64/256 warm-up (~1000) + trend 252d/63d vol + allocator 252d cov
   skipped:                             # wanted, but not runnable yet (see ISSUES.md)
     b1_gold: "not implemented: no registered strategy of that name"
     stmom_top500_long: "virtual runner has no top-500 universe yet (inputs: data/live_inputs.py:live_stmom_inputs)"

@@ -26,7 +26,7 @@
 - [Timing, allocation, ML, and intraday: evidence review](#timing-allocation-ml-and-intraday-evidence-review)
 - [Alpaca historical universe data (delisted names, survivorship)](#alpaca-historical-universe-data-delisted-names-survivorship)
 - [Deflated Sharpe ratio (multiple-testing correction)](#deflated-sharpe-ratio-multiple-testing-correction)
-- [Our backtest results](#our-backtest-results) (incl. [Pre-2016 signal check (OSAP/French)](#pre-2016-signal-check-osapfrench-round-1-run-2026-10-31), [Round 3 ETF sleeves](#round-3-etf-sleeves-pre-registered-r3-1-and-r3-2-run-once-2026-10-31), [Round 4 ETF portfolios](#round-4-etf-portfolios-c2-b1_gold-and-r4-1-core_portfolio-run-once-2026-10-31))
+- [Our backtest results](#our-backtest-results) (incl. [Pre-2016 signal check (OSAP/French)](#pre-2016-signal-check-osapfrench-round-1-run-2026-10-31), [Round 3 ETF sleeves](#round-3-etf-sleeves-pre-registered-r3-1-and-r3-2-run-once-2026-10-31), [Round 4 ETF portfolios](#round-4-etf-portfolios-c2-b1_gold-and-r4-1-core_portfolio-run-once-2026-10-31), [Round 5 levered core (exploration)](#round-5-exploration-levered-core-portfolio-run-once-2026-10-31-beats-spy-only-partially))
 - [Our backtest results](#our-backtest-results) (incl. [Pre-2016 signal check (OSAP/French)](#pre-2016-signal-check-osapfrench-round-1-run-2026-10-31), [Round 3 ETF sleeves](#round-3-etf-sleeves-pre-registered-r3-1-and-r3-2-run-once-2026-10-31), [Round 4 C3 growth-trend](#round-4-macro-c3-b1_growth_trend-run-once-2026-10-31))
 - [Our backtest results](#our-backtest-results) (incl. [Pre-2016 signal check (OSAP/French)](#pre-2016-signal-check-osapfrench-round-1-run-2026-10-31), [Round 3 ETF sleeves](#round-3-etf-sleeves-pre-registered-r3-1-and-r3-2-run-once-2026-10-31), [Round 4 Lazy Prices](#round-4-r4-1-lazy-prices-10-k-text-ic-test--a1-exclusion-overlay-run-once-2026-10-31--fail))
 - [Our backtest results](#our-backtest-results) (incl. [Validation toolkit: SPA, PBO, haircuts, speed limit, IC](#validation-toolkit-on-the-round-1-registry-run-2026-10-31), [Pre-2016 signal check (OSAP/French)](#pre-2016-signal-check-osapfrench-round-1-run-2026-10-31))
@@ -534,6 +534,10 @@ Sources: [JKX](https://www.aidf.nus.edu.sg/wp-content/uploads/2022/02/Xiu-Re-Ima
     wide error bars**. It's negative if B1's true Sharpe edge is 0. Max drawdown goes
     back to about SPY's.
   - Box-spread financing on Alpaca is not yet confirmed for retail.
+  - **Tested 2026-10-31 on the R4-1 core portfolio** (round 5 exploration, Our backtest results → Round 5):
+    levered to SPY's vol with a 2× cap at T-bill + 2.6 pp, it beat SPY in 1993–2015 (10.3% vs 8.9% CAGR)
+    but not in DEV (10.5% vs 11.6%), with no margin calls in 1980–2022. The 2× ETF route was within
+    0.1–0.6 pp of margin. (That run charged SSO 0.89%/yr, the prereg's conservative figure, vs 0.84% here.)
 - **Free cost wins:**
   - **Trade VOO/IVV (0.03%) instead of SPY (0.0945%), keeping SPY as the benchmark:
     about +6–7 bps/yr.**
@@ -1150,7 +1154,8 @@ stayed close to SPY's risk-adjusted return with a smaller drawdown, which is con
 with its purpose (drawdown control, an expected live Sharpe edge of about 0), but it
 didn't clear the bar. **No re-tuning.** Per the sequential holdout rule (ISSUES.md), the next
 candidate in line (R4-1 core portfolio) is eligible for look #2 once its registered
-wrapper and parity test exist.
+wrapper and parity test exist. *(Built 2026-10-31: `core_portfolio` is a registered strategy with exact
+parity to `core_portfolio()` on PRE_DEV and DEV. Holdout look #2 not run yet.)*
 
 
 ### Stress rehearsals: B1 vs SPY on 1980–2022 (2026-10-31, not trials)
@@ -2043,6 +2048,96 @@ ISSUES.md variance rule (see Backlog).
   `backtest/holdout.py` (counted as separate looks after B1's), and paper incubation. A
   combined R3-1 + sleeve portfolio has **not** been tested and would be a new trial. *(Done in Round 4:
   R4-1 `core_portfolio`, ✅ PASS.)*
+
+### Round 5 (exploration): levered core portfolio, run once 2026-10-31: beats SPY only partially
+
+**Information only. Leverage is a policy change Jeff hasn't approved; nothing here is deployable.**
+Pre-registration: `research/prereg/round5_core_levered.md` (commit 29eae58, before the run). Code:
+`backtest/leverage.py`, runner `scripts/round5_core_levered.py --log` (one run), report
+`reports/leverage/round5_core_levered.md`. 11 registry rows: 9 trials (`exploration` / `stress`) and 2
+`rerun`. Registry N = 165.
+
+**Spec:** the registered R4-1 core (`CorePortfolio`, CASH, frozen FDM) levered by L = σ_SPY / σ_core
+(trailing 252 days, set at month-ends, 0.10 band, **L capped at 2.0**, gross ≤ 2). (a) **Margin**: debit
+at T-bill (FRED DTB3) + 2.6 pp, accrued daily on act/360; credit balance earns T-bills; 30% maintenance
+on longs, with forced pro-rata selling back to 50% equity. (b) **2× ETF proxy**: only the SPY leg is
+levered, through a synthetic SSO (2·r_SPY − r_T-bill − 0.89%/yr, daily reset) with the same capital;
+other legs unlevered, no borrowing. 5 bps; longhist (Yahoo + DTB3). Sharpe uses rf = 0 (house
+convention); "ex T-bill" = Sharpe of returns over T-bills.
+
+| Window (5 bps) | Curve | CAGR | Sharpe | Sharpe ex T-bill | Vol | Max DD |
+|---|---|---|---|---|---|---|
+| **PRE_DEV 1993-01-29 → 2015** | (a) margin | **10.3%** | 0.79 | 0.59 | 13.6% | −28.5% |
+| | (b) 2× ETF leg | 9.7% | 0.77 | 0.57 | 13.2% | −30.7% |
+| | core, unlevered | 7.8% | 0.99 | 0.65 | 7.9% | −12.5% |
+| | SPY | 8.9% | 0.55 | 0.41 | 18.9% | −55.2% |
+| **R4-1 window 2007-02-28 → 2015** | (a) margin | **10.0%** | 0.74 | 0.70 | 14.3% | −19.7% |
+| | (b) 2× ETF leg | 9.4% | 0.72 | 0.68 | 13.8% | −22.7% |
+| | core | 6.4% | 0.82 | 0.74 | 8.0% | −10.2% |
+| | SPY | 6.6% | 0.40 | 0.38 | 21.7% | −55.2% |
+| **DEV 2016–2022** | (a) margin | 10.5% | 0.80 | 0.72 | 13.7% | −21.8% |
+| | (b) 2× ETF leg | 10.4% | 0.81 | 0.73 | 13.3% | −20.7% |
+| | core | 6.7% | 0.90 | 0.75 | 7.5% | −11.3% |
+| | SPY | **11.6%** | 0.67 | 0.61 | 19.0% | −33.7% |
+
+PRE_DEV at 10 bps: (a) 10.1% / 0.77 / −28.9%, (b) 9.5% / 0.75 / −31.1%. Margin diagnostics: mean L 1.69
+(PRE_DEV) / 1.79 (2007+) / 1.83 (DEV), but **mean gross only 1.27–1.34**, because the core holds ~25–35%
+T-bills inside its sleeves and L multiplies only the risky part. Max gross 2.01–2.04 (drift between
+trades), minimum equity / LMV 0.49–0.50, **no margin call in any window**. Financing cost (all debit
+interest) 1.1–1.3% of equity per year. In (b), the mean SSO weight is 0.33–0.41.
+
+**Margin stress, 1980–2022** (full longhist history from the core's first decision, 1980-01-30; a
+rehearsal, not logged):
+
+| Episode | (a) margin ret / max DD / worst day | (b) 2× ETF | Core | SPY | (a) L, gross at start | (a) min equity/LMV | Fall that would trigger a call (start → min) |
+|---|---|---|---|---|---|---|---|
+| 1987-08-25 → 12-04 | −20.8% / −22.3% / −12.1% | −20.8% / −22.3% | −18.1% / −20.4% | −32.9% / −33.1% / −20.5% | 1.10, 0.87 | 1.15 (no loan) | never (no loan) |
+| 2007-10-09 → 2009-03-09 | −17.2% / −19.7% / −2.4% | −21.7% / −22.7% | −8.3% / −10.2% | −54.8% / −55.2% / −9.8% | 1.58, 1.55 | 0.64 | −49% → −48% |
+| 2020-02-19 → 03-23 | −19.1% / −21.8% / −5.2% | −19.6% / −20.7% | −9.8% / −11.3% | −33.4% / −33.7% / −10.9% | 2.00, 1.80 | 0.54 | −37% → −35% |
+
+Full 1980–2022: (a) 10.6% / Sharpe 0.78 / −28.5%, (b) 10.2% / 0.76 / −30.7%, core 8.3% / 0.94 / −20.4%,
+SPY 10.4% / 0.64 / −55.2%. Zero margin calls and no wipe-out in 43 years.
+
+**Pre-committed reading: NO, only partially.** (a) beats SPY on CAGR **and** Sharpe on PRE_DEV 1993–2015
+(+1.4 pp CAGR, Sharpe 0.79 vs 0.55, half the drawdown), but **not on DEV** (CAGR 10.5% vs 11.6%; Sharpe
+is still higher, 0.80 vs 0.67, and the drawdown smaller, −21.8% vs −33.7%). The rule needed both.
+
+**Plain English:**
+- Borrowing to scale the core up makes it *safer than SPY* (lower vol, about half SPY's worst drop),
+  and it earned *more* than SPY in 1993–2015, a period with two −50% crashes. In 2016–2022, a strong bull
+  market, it earned about 1 pp/yr *less* than SPY.
+- The financing is real but isn't the main reason. The spread part (2.6 pp on the borrowed ≈ 25–35% of
+  equity) costs about 0.7 pp/yr in PRE_DEV and 0.9 pp/yr in DEV. Even borrowing at the T-bill rate with
+  no spread would have left DEV about 0.2 pp short of SPY (arithmetic from the reported drag, not a
+  backtest). The bigger limit is the 2.0 cap on
+  L: the core is so low-vol (≈ 8%) that matching SPY's vol needs ≈ 2.3–2.5×, so the levered core ran at
+  ≈ 13.5% vol, not SPY's 19%. It's a higher-Sharpe, lower-vol portfolio. It isn't an "SPY-risk" one.
+- **The 2× ETF route gives almost the same answer without a margin loan** (−0.1 to −0.6 pp CAGR vs
+  margin). It can't get a margin call, but it carries the same crash exposure through the fund (1987:
+  −20.8%, like margin).
+- **Margin-call risk was small at this sizing.** The worst case was COVID: it entered at gross 1.8, and a
+  one-day fall of ≈ 35% in the long book would have been needed for a call, against an actual worst day of
+  −5.2%. In 1987 the strategy held no loan (calm markets had already pushed L to 1.1, and the trend
+  sleeve held cash). Caveats: the trend and vol rules had already de-risked before these crashes.
+  A 1987-style gap from a calm, fully levered start (gross 2 → a −28.6% one-day fall triggers a call) is
+  the scenario to fear, and it didn't occur in the sample.
+
+**Limitations:**
+- One spec, no plateau. L cap = 2 was frozen, so the result can't say what 2.5× would have done (that
+  needs portfolio margin, which isn't Reg T).
+- Margin rate fixed at T-bill + 2.6 pp over 1980–2022. Real retail spreads were wider before ~2010 (an
+  optimistic assumption for (a)).
+- The synthetic SSO has no tracking error and charges the 0.89% fee from 1980 (SSO launched 2006).
+  Pre-1993 SPY is VFINX NAV (no intraday gaps), so the open-gap check is weak before 1993.
+- Liquidation is pro rata at the next open with 5 bps. A real broker can liquidate intraday at worse
+  prices. Taxes are ignored (higher turnover and interest deductibility both matter in a taxable account).
+- The DEV result was seen for the unlevered core, and the ex-post vol-matched SPA had previewed the
+  frictionless direction (Round 4). The same R3-2 caveats apply: a secular bond bull, with 2022 as the
+  only stock-bond-down year.
+- **Decision (Claude):** no proposal to Jeff. The pre-committed answer is NO, and the case for margin is
+  "lower risk at roughly SPY's return", not "beats SPY". Margin stays off. If Jeff ever wants a
+  higher-return version of the core, the 2× ETF route is the one to consider first (no margin account, no
+  call risk), and it would need its own confirmation pre-registration and holdout look.
 
 ### Round 4 (ETF portfolios): C2 `b1_gold` and R4-1 `core_portfolio`, run once 2026-10-31
 

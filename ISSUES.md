@@ -28,6 +28,19 @@
 
   If R4-1 fails a gate, the holdout isn't spent on it. The next candidate in sequence
   (R3-2 blend) must pass the same gates.
+- 2026-10-31: **Round 5 exploration (levered core) → NO, only partially; margin stays off** (Claude).
+  `research/prereg/round5_core_levered.md`, RESEARCH.md → Round 5. Levered to SPY's vol (L ≤ 2) at
+  T-bill + 2.6 pp, R4-1 core beat SPY in 1993–2015 (CAGR 10.3% vs 8.9%, Sharpe 0.79 vs 0.55, DD −28.5% vs
+  −55%) but not in DEV (10.5% vs 11.6%; Sharpe 0.80 vs 0.67). A synthetic 2× ETF on the SPY leg came
+  within 0.1–0.6 pp of margin. No margin calls in 1980–2022. No proposal to Jeff: the result reads as
+  "lower risk at about SPY's return", not "beats SPY". Any future levered version would need a new
+  confirmation prereg (2× ETF route first) plus Jeff's policy sign-off.
+- 2026-10-31: **`core_portfolio` registered** (`strategies/round4.py::CorePortfolio`; frozen R4-1 spec, FDM
+  1.131574531594665, cash CASH research / BIL live). Exact parity with `core_portfolio()` on PRE_DEV 1993 /
+  2007 and DEV (weights, decision dates, equity; Sharpe 0.8189 primary, 0.8991 DEV, matching Round 4). Added
+  to the **virtual** forward list (lookback 1260), not a paper slot: slot 2 goes to it only if holdout
+  look #2 passes. Holdout look #2 is now unblocked (run by name: `--strategy core_portfolio --params
+  '{"cash_symbol": "BIL"}'`; the panels must include SPY/EFA/IEF/TLT/GLD/DBC/BIL).
 - 2026-10-31: **B1 holdout look #1: FAIL** (Sharpe 1.344 vs SPY 1.356; DD −16.0% vs
   −18.8%). Per the pre-commitment, B1 is **not eligible for real money**. It keeps running in
   paper slot 1 as the reference strategy, and paper evidence accumulates regardless. Next
@@ -338,16 +351,21 @@
 
 ## 📋 Backlog
 
-- [ ] **Next:** registered `core_portfolio` wrapper plus parity test, then holdout look #2 for R4-1.
+- [x] ~~Registered `core_portfolio` wrapper plus parity test~~ (done 2026-10-31, see Done).
+- [ ] **Next:** holdout look #2 for R4-1 `core_portfolio` (pre-committed rule: Sharpe ≥ B1's − 0.10 and max
+  DD ≤ B1's). The holdout CLI's default loader is the Alpaca top-500 universe, so check that its panels
+  carry SPY/EFA/IEF/TLT/GLD/DBC/BIL, or pass a `loader` that builds exactly those (as B1's look used
+  SPY+BIL), with `cash_symbol: BIL`.
 - [ ] **Freakonomics exploration round** (RESEARCH.md → Freakonomics-style): text-peer lead-lag, hype veto, opportunistic insiders, geographic lead-lag, Friday-8-K veto. One pre-registered trial each.
 - [ ] `trial_stats()`: apply the decided variance rule (daily-return rows only), and consider
   excluding intraday rows from the Sharpe variance. Right now DSR ≈ 0 for every strategy because
   intraday Sharpes (down to −2.6) blow up the cross-trial variance (RESEARCH.md → Round 3).
 - [ ] Holdout queue (ISSUES → Decisions, Round 4): B1, then R4-1 `core_portfolio`, then R3-2, C2, R3-1,
-  each only if every earlier one fails. Before R4-1's look and paper: `core_portfolio` isn't a
-  registered `SignalStrategy`, and the paper engine (`execution/live.py`) loads strategies by registered
-  name. Add a registered wrapper (frozen config, FDM fixed at 1.1316) with a parity test against
-  `core_portfolio()` first, then the holdout CLI can run it by name.
+  each only if every earlier one fails. B1 failed look #1; R4-1 is now registered by name
+  (`core_portfolio`) and runs in the virtual forward tests.
+- [ ] `config/paper_slots.yml` still lists `b1_gold` under virtual `skipped` as "not implemented", but
+  `b1_gold` is registered (`strategies/round4.py::B1Gold`). Decide whether to add it as a virtual
+  forward test (needs SPY/GLD/BIL).
 - [x] ~~1987 stress for R3-1 on VFINX~~: done in Round 4 rehearsals (`reports/stress/spy_carver.md`: −22.6%
   vs SPY −32.9%; not clean OOS since the FDM was estimated on 1981–1992).
 - [ ] Rehearsal shocks for multi-asset portfolios hit SPY/EFA only. A "correlation-1 day" shock
@@ -473,6 +491,18 @@
       ~0.2%/yr. (The cache-overwrite, BIL-split and SPY-dividend bugs were fixed 2026-10-31; see Done.)
 
 ## ✅ Done
+
+- 2026-10-31: **`core_portfolio` registered + parity test + virtual forward test.** `CorePortfolio` in
+  `strategies/round4.py` (and `R3_1_FDM`); tests in `tests/test_round4.py` (registration, frozen defaults,
+  synthetic parity, BIL binding via the live `SignalAdapter`, no look-ahead, real-data parity on PRE_DEV
+  1993-01-29 / 2007-02-28 → 2015 and DEV: identical weights, decision dates and equity; nothing logged).
+  Virtual dry run (`python -m alpha_bot.execution.virtual --only core_portfolio --dry-run`): bootstrap target
+  decided 2026-10-30, fill 2026-11-02: SPY 60.1%, BIL 27.5%, EFA 7.6%, DBC 4.8%. Paper-engine dry run
+  (`live --strategy core_portfolio`, scratch state dirs, no orders) status ok, 8 planned orders.
+- 2026-10-31: **Round 5 exploration run once** (prereg committed first, 29eae58): `backtest/leverage.py`,
+  `scripts/round5_core_levered.py`, `tests/test_leverage.py` (12 tests), `reports/leverage/round5_core_levered.md`.
+  11 registry rows (9 trials: 6 `exploration` levered + 1 `exploration` unlevered core on 1993–2015, 2
+  `stress` at 10 bps; 2 `rerun`); registry N = 165. Result: NO, only partially (see Decisions).
 
 - 2026-10-31: FRED key also stored as a GitHub secret (Jeff approved).
 - 2026-10-31: **Live fundamentals provider** `data/live_inputs.py` (`live_fundamentals`, `live_stmom_inputs`)
