@@ -63,6 +63,8 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=str(OUT))
     ap.add_argument("--dry", action="store_true")
+    ap.add_argument("--resume-overlay", action="store_true",
+                    help="(a) and Q5-Q1 rows already logged (first run crashed in the overlay): recompute only")
     a = ap.parse_args()
     panels, fund, uni, delist = load(a.dry)
     print(f"universe {uni}: {panels.index[0].date()} → {panels.index[-1].date()}, {len(panels.symbols)} instruments;"
@@ -95,14 +97,15 @@ def main() -> None:
 
     # ---------------------------------------------------------------- log IC + Q5−Q1 rows (trials, no Sharpe)
     p0, p1 = str(panels.index[0].date()), str(panels.index[-1].date())
-    R.log_trial({"strategy": "lazy_prices_ic", "params": SPEC, "kind": "dev", "period_start": p0, "period_end": p1,
+    log_ic = (lambda row: None) if a.resume_overlay else R.log_trial
+    log_ic({"strategy": "lazy_prices_ic", "params": SPEC, "kind": "dev", "period_start": p0, "period_end": p1,
                  "n_obs": int(s3["months"]), "universe": uni,
                  "notes": (f"R4-1(a) pre-registered IC test; IC1 mean {ic1.summary.loc[1, 'mean_ic']:+.4f} "
                            f"t {ic1.summary.loc[1, 't_stat']:+.2f}; IC3 mean {s3['mean_ic']:+.4f} "
                            f"t {s3['t_stat']:+.2f} "
                            f"t_nw {s3['t_nw']:+.2f} months {int(s3['months'])}; bar t_nw>=2 → "
                            f"{'PASS' if pass_a else 'FAIL'}; no Sharpe (not a return series)")})
-    R.log_trial({"strategy": "lazy_prices_q5q1", "params": {**SPEC, "quintiles": 5, "weight": "equal"}, "kind": "dev",
+    log_ic({"strategy": "lazy_prices_q5q1", "params": {**SPEC, "quintiles": 5, "weight": "equal"}, "kind": "dev",
                  "period_start": p0, "period_end": p1, "n_obs": int(q_stats["months"]), "universe": uni,
                  "notes": (f"R4-1 descriptive long-short Q5-Q1 monthly mean {q_stats['mean_m']:+.4%} "
                            f"t {q_stats['t']:+.2f} ann {q_stats['ann']:+.2%} SR_ann {q_stats['sharpe_ann']:+.2f}; "

@@ -355,3 +355,12 @@ def test_holdout_cli_refuses_without_flag(monkeypatch, tmp_path, capsys):
     assert e.value.code == 2
     assert "Prior holdout looks logged: 0" in capsys.readouterr().out
     assert not (tmp_path / "holdout_log.csv").exists()
+
+
+def test_clip_to_dev_passes_undated_identifier_lists():
+    from alpha_bot.backtest.research import _clip_obj
+    f = {"cik_map": {"AAA": [1, 2]}, "s": pd.DataFrame({"filing_date": pd.to_datetime(["2022-12-30", "2023-01-03"])})}
+    out = _clip_obj(f, pd.Timestamp("2022-12-31"))
+    assert out["cik_map"] == {"AAA": [1, 2]} and len(out["s"]) == 1
+    with pytest.raises(TypeError):
+        _clip_obj({"x": [pd.Timestamp("2023-01-03")]}, pd.Timestamp("2022-12-31"))

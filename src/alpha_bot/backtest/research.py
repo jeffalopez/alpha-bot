@@ -65,6 +65,8 @@ def _clip_obj(obj: Any, end: pd.Timestamp) -> Any:
         return None
     if isinstance(obj, dict):
         return {k: _clip_obj(v, end) for k, v in obj.items()}
+    if isinstance(obj, list | tuple) and all(isinstance(x, int | str) for x in obj):
+        return obj   # undated identifiers (e.g. a ticker → CIK chain map): nothing to clip
     if isinstance(obj, pd.DataFrame | pd.Series):
         if isinstance(obj.index, pd.DatetimeIndex):
             return obj.loc[:end]
