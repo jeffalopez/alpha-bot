@@ -480,6 +480,13 @@ def load_facts(
     return out
 
 
+def _has_stale(snap: dict[str, object], cutoff: pd.Timestamp, max_stale_days: int = MAX_STALE_DAYS) -> bool:
+    """Does a snapshot taken at an earlier filing date hold a value that is stale as of ``cutoff``?
+    If not, ``snapshot(f, cutoff)`` equals it (no filing in between, and nothing ages out)."""
+    oldest = cutoff - pd.Timedelta(days=max_stale_days)
+    return any(k.endswith("_end") and not pd.isna(v) and v < oldest for k, v in snap.items())
+
+
 def fundamentals_panel(
     tickers: Sequence[str],
     dates: Iterable[DateLike],
@@ -512,7 +519,10 @@ def fundamentals_panel(
             ev = pd.Timestamp(events[i])
             if ev not in cache:
                 cache[ev] = snapshot(f, ev)
-            rows.append({"date": d, "ticker": t, "cutoff": cutoff, **cache[ev]})
+            snap = cache[ev]
+            if _has_stale(snap, cutoff):   # staleness runs from the cutoff, not the last filing
+                snap = snapshot(f, cutoff)
+            rows.append({"date": d, "ticker": t, "cutoff": cutoff, **snap})
         if rows:
             frames.append(pd.DataFrame(rows))
     if not frames:

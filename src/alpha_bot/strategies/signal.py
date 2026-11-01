@@ -138,7 +138,8 @@ def scores_to_weights(
         selected = rank <= top_n
     else:
         count = s.notna().sum(axis=1)
-        k = np.maximum(np.ceil(count * top_quantile), 1).where(count > 0, 0)
+        # − 1e-9: 100 × 0.07 = 7.000000000000001 in floats must still select 7 names, not 8
+        k = np.maximum(np.ceil(count * top_quantile - 1e-9), 1).where(count > 0, 0)
         selected = rank.le(k, axis=0)
 
     if weighting == "equal":

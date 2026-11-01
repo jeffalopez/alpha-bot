@@ -114,7 +114,9 @@ class MinutePanel:
 # ===================================================================== backtest
 @dataclass
 class IntradayResult:
-    equity: pd.Series            # session-close equity, first point = starting capital
+    equity: pd.Series            # session-close equity, first point = starting capital (the close before
+    #                              the window; if the window starts on the panel's first session, that
+    #                              session is the base: its P&L is in equity[0] and not in `returns`)
     returns: pd.Series
     trades: pd.DataFrame         # one row per trade with fills, net return and costs
     sessions_in_window: int

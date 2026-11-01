@@ -90,6 +90,13 @@
       property-based tests (`hypothesis`) for engine and risk invariants (cash ≥ 0, caps
       never broken, no leverage), deterministic replay tests, failure drills (API down,
       partial fills, missing or stale data), and broker reconciliation.
+      *Progress 2026-10-31:* ✅ property suite (`tests/property/`) and golden-master replay
+      (`tests/replay/`) for the backtest/risk/research/data modules. 🔲 Failure drills and
+      broker reconciliation belong to the execution layer and are **owned by the execution
+      agent** (`execution/alpaca_broker.py`, `rebalance.py`, `safeguards.py`, `live.py`).
+- [ ] Rebuild `data/cache/fundamentals_panel_dev.pkl` (and anything derived from it) after the
+      `fundamentals_panel` staleness fix merges: the cached copy has stale values in 3,519 of
+      91,449 rows (478 tickers) that `fundamentals_as_of` would have NaN'd.
 - [ ] **Paper shadow test:** a daily job compares paper fills and equity with the
       simulator's prediction for the same days, then reports tracking error.
 - [ ] **Next: S1 Quality Compounder.** The EDGAR adapter is done (`data/edgar.py`). Next are the screen and the backtest on a point-in-time universe.
@@ -105,6 +112,29 @@
 
 ## ✅ Done
 
+- 2026-10-31: **Reliability suite (property + replay) and 12 bug fixes.** Added `tests/property/` (61 property
+  invariants; `ci` profile by default, `HYPOTHESIS_PROFILE=thorough` for 3,000 examples), `tests/replay/` (golden
+  master on a committed synthetic scenario) and `tests/test_reliability_regressions.py` (one regression per bug; all
+  fail on the old code). Thorough run: ~144k generated examples
+  (3,000 per light property, 600–1,500 for heavy ones). The first thorough run found bug 12, which the ci profile
+  had missed. The final run is green. **Bugs fixed:** (1) engine+vector: commissions left out of buy cash-scaling → cash < 0;
+  (2) engine: cash short of fees gave a negative scale ("buys" that sold) and recorded zero-qty buys; (3) engine traded
+  a symbol at its stale close on days it had no bar (incl. after delisting); (4) engine+vector: 0/negative/inf price
+  prints → NaN equity or trading at 0 (now = missing); (5) vector: a NaN weight cell inherited the previous row's
+  target (documented as 0) and a ±inf cell zeroed the rest of the row; (6) `RiskLimits` accepted NaN/negative/inf
+  limits, silently disabling caps or forcing shorts; (7) `RiskManager` dropped numpy float32/int64 targets as invalid
+  and crashed on huge ints; (8) `scores_to_weights(top_quantile=…)` over-selected (7% of 100 names → 8);
+  (9) **holdout leak:** `clip_to_dev` / `Panels.clip` used `.loc[:end]`, which on an unsorted index keeps rows after
+  the end label; (10) `fundamentals_panel` skipped the 15-month staleness rule that `fundamentals_as_of` applies;
+  (11) float-noise dust orders (each would pay a commission); (12) vector bought names with an open but no close yet
+  (or past their last close) → NaN equity. **Impact on past results: none.** Re-ran `momentum_12_1` (top 50, ± trend
+  filter) on the cached top-500 universe and the SPY / 6-ETF engine backtests with old vs new code: final equity and
+  costs identical to the cent (only the 6-ETF engine trade *count* drops 539 → 267, the zero-qty records of bug 2).
+  RESEARCH.md numbers stand; intraday code paths were unchanged. Known, documented limits (not bugs): the vector
+  delisting rule knows a name never trades again (cash-out at last close, by design); the reference engine never
+  liquidates delisted names; a noise-free *constant* return series gets a meaningless huge Sharpe (std is float
+  noise); a commission larger than a sale's proceeds can leave cash slightly negative; if an intraday window starts
+  on the panel's first session, that session is the equity base (its P&L isn't in `returns`).
 - 2026-10-31: Intraday branch merged. Corrected its trial count from N = 31 to 22 in RESEARCH.md; no verdict changed.
 - 2026-10-31: **S3 intraday built and tested; nothing passes.** I built minute SIP data (DEV only, calendar sessions, DST and
   half-days), an intraday backtester (fills at the next bar open, 2 bps/side + 1 bp MOC, no leverage, flat overnight), and the

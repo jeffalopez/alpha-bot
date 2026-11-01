@@ -126,6 +126,7 @@ failing tests. Add items that need Jeff's input to *Needs Jeff* in ISSUES.md, th
 - **Stack:** Python ≥3.11 in a src layout (`src/alpha_bot/`). Use the venv at `.venv`
   (`python3.12 -m venv .venv && .venv/bin/pip install -e ".[dev]"`).
 - **Before every push:** `.venv/bin/ruff check .` and `.venv/bin/pytest -q` must both pass.
+- Run `HYPOTHESIS_PROFILE=thorough` before merging engine/risk changes.
 - **Broker:** Alpaca via `alpaca-py`, only behind the `Broker` / `DataSource` interfaces.
   Never call Alpaca directly from strategy or risk code.
 - **Strategies:** subclass `strategies.base.Strategy`, set a `timeframe`, return target
