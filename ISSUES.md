@@ -301,6 +301,16 @@
     3 years. Tables are in RESEARCH.md → Stress rehearsals and `reports/stress/`.
   - **Decision (Claude):** B1's kill rules use these p99 bands at quarterly review only (draft in
     `portfolio/deployments.py`). They get recorded when B1 goes to paper.
+- 2026-10-31: **E1 exploration (LightGBM ranker vs equal-weight composite): ❌ no edge.** I pre-registered
+  it (`research/prereg/explore_e1_lgbm.md`) before training, then built `ml/` (PIT 25-feature panel, purged
+  and embargoed annual walk-forward, 5 seeds × 3 windows, 50% neutralization) and `strategies/ml.py`. Over
+  60 test eras (Dec 2017 → Nov 2022) the model's IC was −0.0005 (t −0.03) vs the composite's +0.031 (t 1.19),
+  with a paired t of −0.80. At 10 bps the model's Sharpe was 0.32 (beta 1.23, turnover 8.5×), vs 0.39 for the
+  composite and 0.52 for SPY. DSR with N = 46 is 0.00. Six registry rows were added (`kind=exploration`).
+  **Decision:** no ML stock-selection follow-up on DEV. Gradient boosting doesn't add value over a linear
+  composite on our large-cap universe, consistent with the literature. Exploration-track only; nothing goes
+  to paper. Dependency: optional `ml` extra (`lightgbm`) plus `brew install libomp` on macOS (installed
+  locally, free).
 - 2026-10-31: Alpaca paper keys stored as encrypted GitHub Actions secrets (`ALPACA_API_KEY`, `ALPACA_SECRET_KEY`).
 - 2026-10-31: Doc gate now treats `research/` records as docs (Jeff approved).
 - 2026-10-31: **Long pre-2016 history for ETF robustness.** Added `data/longhist.py` (Yahoo chart API + FRED DTB3,

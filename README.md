@@ -38,6 +38,7 @@ The bot moves through stages, and it doesn't advance until the current stage pro
 ```bash
 ./scripts/setup.sh                                 # turns on the repo's git hooks (required)
 python3.12 -m venv .venv && .venv/bin/pip install -e ".[dev]"
+.venv/bin/pip install -e ".[ml]"                   # optional: ML research (E1); macOS: brew install libomp
 cp .env.example .env                               # then add your Alpaca *paper* API keys
 .venv/bin/pytest -q                                # run the tests
 ```
