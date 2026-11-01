@@ -10,6 +10,7 @@
 
 ## Index
 
+- [How professional quant funds work, and a target architecture](#how-professional-quant-funds-work-and-a-target-architecture)
 - [Stock-selection signals: what survives](#stock-selection-signals-what-survives-cross-sectional)
 - [Timing, allocation, ML, and intraday: evidence review](#timing-allocation-ml-and-intraday-evidence-review)
 - [Alpaca historical universe data (delisted names, survivorship)](#alpaca-historical-universe-data-delisted-names-survivorship)
@@ -25,6 +26,74 @@
 - [Pattern Day Trader (PDT) rule status](#pattern-day-trader-pdt-rule-status)
 
 ---
+
+## How professional quant funds work, and a target architecture
+
+**Researched:** 2026-10-31 by the research agent (fresh web search) · re-check yearly
+
+**Key evidence:**
+- **Backtest → live decay is brutal.**
+  - 215 bank alt-beta strategies: median Sharpe fell from **1.20 in backtest to 0.31
+    live**, and the most complex decayed the most (Suhonen et al.).
+  - 888 Quantopian algorithms: backtest Sharpe predicted live Sharpe with **R² < 0.025**.
+  - Smart-beta indexes earned about 2.77%/yr of alpha before launch, which mostly
+    vanished afterward.
+- **The industry record:** about 84% of active US large-cap funds trail the S&P 500 over
+  10 years (SPIVA), and persistence decays toward random. QUAL and USMV trailed SPY over
+  10 years, and even AQR Style Premia had 3 losing years in a row.
+- **Our round-1 result is the expected outcome, not a bug.**
+- **Allocation:** 1/N beats optimizers (DeMiguel-Garlappi-Uppal 2009), so never estimate
+  expected returns for the allocator. Use risk-based weights with shrinkage (Ledoit-Wolf).
+  HRP is pointless for fewer than 5 sleeves.
+- **B1 and a quality sleeve are both US-equity beta** (correlation likely > 0.9), so real
+  diversification needs a different return source, e.g. a multi-asset trend sleeve
+  (GTAA-5).
+- **Costs:** at our size, market impact is about 0. Trading partway toward an "aim"
+  portfolio with bands (Gârleanu-Pedersen) is right, and our buffers and bands are crude
+  versions of it.
+- **Detecting a +0.3 Sharpe edge live at t = 2 takes about 44 years.** So live kill
+  rules must target *implementation drift* and distribution breaks, not "is the alpha
+  significant".
+- **Unattended operation, lessons from Knight Capital:** 97 unread error emails and no
+  aggregate pre-send limit. Every alert must change the system's state automatically:
+  - **HALT-SAFE:** freeze orders and hold positions (reconciliation mismatch, bad data,
+    failed validation, caps exceeded, missed heartbeat);
+  - **DEGRADE:** skip the rebalance and retry;
+  - **LOG:** weekly digest.
+
+**Process rules adopted (see ISSUES.md backlog):**
+1. A committed pre-registration file before every trial, with the primary metric being
+   PSR of excess-over-SPY returns.
+2. At most 3 free parameters, set to literature defaults. A plateau test: ±25%
+   neighbors must also pass.
+3. Evidence from outside DEV is required: pre-2016 history plus CSCV/PBO < 0.5, and a
+   Harvey-Liu haircut using the global trial count.
+4. A new sleeve is admitted on its *marginal* contribution: it must raise the combined
+   portfolio's excess PSR, survive 20 bps, and have correlation < 0.7 with existing
+   sleeves.
+5. Pre-committed incubation and kill rules: at least 3 months of paper before live,
+   pass/fail on implementation tracking, and demotion only at quarterly review on
+   99th-percentile Monte Carlo drawdown or time-underwater breaches. Never demote on
+   short-run underperformance.
+
+**Honest target:** Sharpe about +0.05 to +0.15 over SPY, max drawdown 50–70% of SPY's,
+and CAGR 1–3 points/yr *below* SPY in bull markets, catching up in bear markets. The
+bot's real edge is discipline (no behavior gap, low cost, risk control), not a hidden
+alpha source.
+
+Sources: [Suhonen via CXO](https://www.cxoadvisory.com/big-ideas/live-performance-of-alternative-beta-products/) ·
+[Quantopian OOS](https://quantpedia.com/quantopians-academic-paper-about-in-vs-out-of-sample-performance-of-trading-alg/) ·
+[Smart-beta decay](https://www.investmentnews.com/smart-beta-funds-dont-live-up-backtesting-196778) ·
+[SPIVA YE2025](https://www.spglobal.com/spdji/en/spiva/article/spiva-us-year-end-2025/) ·
+[SPIVA persistence](https://www.spglobal.com/spdji/en/documents/spiva/persistence-scorecard-year-end-2025.pdf) ·
+[Factor ETFs vs SPY](https://stockanalysis.com/etf/compare/spy-vs-qual-vs-mtum-vs-usmv/) ·
+[DeMiguel et al.](https://ideas.repec.org/a/oup/rfinst/v22y2009i5p1915-1953.html) ·
+[Ledoit-Wolf](https://econ-papers.upf.edu/papers/691.pdf) · [HRP](https://papers.ssrn.com/abstract=2708678) ·
+[Gârleanu-Pedersen](https://www.nber.org/papers/w15205) · [AQR trading costs](https://papers.ssrn.com/abstract=3229719) ·
+[Craftsmanship alpha](https://www.aqr.com/Insights/Research/Journal-Article/Craftsmanship-Alpha-An-Application-to-Style-Investing) ·
+[Asness on factor timing](https://quantpedia.com/cliff-asnesss-aqr-view-on-factor-timing/) ·
+[Harvey-Liu backtesting](https://people.duke.edu/~charvey/Research/Published_Papers/P120_Backtesting.PDF) ·
+[JKP replication](https://www.nber.org/papers/w28432) · [Knight Capital SEC](https://www.sec.gov/news/press-release/2013-222)
 
 ## Stock-selection signals: what survives (cross-sectional)
 

@@ -118,6 +118,17 @@
 
 ## 📋 Backlog
 
+- [ ] **Pro process upgrades** (RESEARCH.md → professional quant funds):
+      - `research/prereg/<id>.md` required before any trial, enforced by `log_trial`;
+      - a plateau test (±25% neighbors);
+      - CSCV/PBO and a Harvey-Liu haircut;
+      - marginal-contribution admission for new sleeves;
+      - `research/deployments.csv` (sha, frozen params, kill rules);
+      - `monitor/` with HALT-SAFE, DEGRADE, and LOG tiers, a heartbeat, and PSI/KS input
+        drift;
+      - a portfolio-level allocator (fixed risk budgets blended with Ledoit-Wolf inverse
+        volatility, quarterly rebalance).
+- [ ] Candidate diversifying sleeve: multi-asset trend (GTAA-5), tested on DEV *and* pre-2016.
 - [ ] Cost stress test on every candidate: rerun at 2× and 4× the base slippage (10 and 20 bps); reject anything that only wins at 5 bps.
 - [ ] Risk policy items not built yet: sector cap (SIC codes are now fetched in
       `data/stock_inputs.py`; today's SIC, not point-in-time).
