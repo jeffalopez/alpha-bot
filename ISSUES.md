@@ -81,6 +81,17 @@
     `prewarm` dry run builds month-end inputs before the rebalance morning. Cache restore/save are split,
     so a cold build (est. 30–60 min for SM-1 on a runner) completes over 2–3 runs. The engine aborts
     and retries if the OPG window closes before submission.
+  - **Local read-only dry runs with each slot's own keys (fill 2026-11-02, bootstrap):** slot6 PA3ZM6X06:
+    1,500-name band, 1,499 mapped to CIKs, 100 collared whole-share OPG limits (~$9.9k each, turnover 0.99
+    vs limit 1.05), modeled cost median 30.6 bps (max 80), 2 universe names frozen (±40% moves); cold
+    inputs 1,703 s on this Mac, warm rerun 129 s. slot3 PA3N9OKES: 50 orders, cold 804 s. slot2
+    PA3KM8HIF: 77 orders, 30 s on the shared cache. All safeguards otherwise green. The first dry run
+    found that SEC answers 403 (not 404) for a missing daily index (the 2026-07-03 holiday), so the 13D
+    reader now reads each quarter's listing first.
+  - **Known limits:** paper fills are simulated by Alpaca (no real auction or impact), so measured
+    costs are a lower bound on live costs. Pre-market IEX quotes for small caps are often stale (the
+    quote timestamp is logged). The 13D flag covers only the last 3 month-ends at a cold start. The
+    first GitHub runs of slot6 will be slow, and possibly incomplete, until the cache is warm.
 - 2026-11-01: **Second Alpaca login added** (jeff.lopez.albert@gmail.com). Keys are verified and in
   `.env`. slot4 = PA3JTDXQT ($100k): day-trade lab. slot5 = PA3TDVDQG ($1M): growth.
   slot6 = PA3ZM6X06 ($1M): `core_portfolio` (R4-1) with real paper fills, from 2026-11-02 (Jeff: no idle accounts). GitHub secrets
