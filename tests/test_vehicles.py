@@ -325,3 +325,23 @@ def test_vehicles_preview_prints_the_mapped_plan(tmp_path):
     text = format_preview(rep)
     assert "SPY -> IVV" in text and "BIL -> SGOV" in text and "[signal SPY]" in text
     assert "no vehicle map" in format_preview(Desk(world(), tmp_path / "n").run(D[0], execute=False))
+
+
+@pytest.mark.parametrize("m", [1, 4])
+def test_mapped_buys_are_budgeted_at_the_vehicles_own_limits_within_cash(tmp_path, m):
+    """Never borrow (H0/H1 budgeting) holds for the traded funds: Σ qty × limit of the vehicle buys fits the cash at
+    any margin multiplier, with each limit collared around that fund's own prior close."""
+    from alpha_bot.execution.live import BP_SAFETY
+
+    bars = world()
+    desk = Desk(bars, tmp_path, order_policy=C2, vehicles=MAP,
+                broker=FakeBroker(cash=100_000.0, assets=assets(), margin_multiplier=m))
+    rep = desk.run(D[0])
+    assert rep["status"] == "ok", rep["checks"]
+    buys = [o for o in desk.broker.submitted if o.side.value == "buy"]
+    assert buys and {o.symbol for o in buys} <= {"IVV", "SGOV"}
+    assert sum(o.qty * o.limit_price for o in buys) <= 100_000.0 * (1 - BP_SAFETY) + 1e-6
+    for o in buys:
+        assert o.limit_price == pytest.approx(_prior_close(bars, o.symbol, D[0]) * 1.02, abs=0.011)
+    desk.trade(D[0])
+    assert desk.broker.cash >= 0

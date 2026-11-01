@@ -374,8 +374,9 @@ built: an optional per-slot `vehicles:` map in `config/paper_slots.yml` (`execut
   - A map added while the account holds the old symbol, a map removed, or both symbols held are each traded as
     **one rotation**: reason `vehicle_transition` if nothing else trades, sells first, and the rotation's own
     turnover added to the turnover limit.
-  - At `max_margin_multiplier = 1` the buying-power clip cuts the buys to cash, and the repair run buys the rest
-    after the sells fill, so the account never borrows.
+  - The engine's never-borrow budgeting applies unchanged to the traded funds. Buys are reserved at each fund's
+    own limit price, within the smaller of buying power and the cash on hand before the auction, at any margin
+    multiplier. Unfilled sell proceeds count for nothing. The repair run buys the rest after the sells fill.
 
 Go-live steps:
 1. **Day −7:** re-measure spreads and auction depth for the vehicles (`scripts/execution_vehicle_study.py`, with

@@ -509,3 +509,51 @@ def test_health_without_budget_data_says_so(tmp_path):
 
     out = run_combined(tmp_path, load_slots(), date(2026, 11, 20), weekly="force", write=False)
     assert out["health"]["budget"] is None and "no budget data yet" in out["weekly"]
+
+
+# ====================================================================== MR-1: never skip the self-test while it holds
+class HoldAPI(FakeAPI):
+    """FakeAPI plus a paper-reports `state/` tree: {slot: DEGRADE flag payload or None}."""
+
+    def __init__(self, flags: dict[str, dict | str | None], **kw):
+        super().__init__([], {}, **kw)
+        self.flags = flags
+
+    def __call__(self, path, params):
+        if path.endswith("/contents/state"):
+            self.calls.append(path)
+            return [{"name": s, "type": "dir"} for s in self.flags] + [{"name": "README", "type": "file"}]
+        if "/contents/state/" in path:
+            self.calls.append(path)
+            slot = path.split("/contents/state/")[1].split("/")[0]
+            f = self.flags.get(slot)
+            if f is None:
+                raise FileNotFoundError(path)
+            raw = f if isinstance(f, str) else json.dumps(f)
+            return {"content": base64.b64encode(raw.encode()).decode()}
+        return super().__call__(path, params)
+
+
+def test_selftest_runs_whatever_the_tier_while_a_selftest_hold_is_open():
+    now = datetime(2026, 11, 17, 21, 30, tzinfo=UTC)                  # Tuesday: AMBER would skip it
+    cache = _sched_month(10, NORMAL)
+    held = {"slot1": {"alerts": ["selftest_tests"], "since": "2026-11-16"}, "slot2": None}
+    for tier in ("amber", "red"):
+        r = B.run_check("selftest", B.GitHub("o/r", None, getter=HoldAPI(held)), now, tier,
+                        cache=copy.deepcopy(cache), log=lambda _m: None)
+        assert r["run"] and "self-test hold" in r["reason"] and r["selftest_holds"] == ["slot1"], r
+    # a DEGRADE for another reason, or none: the tier decides as before
+    other = {"slot1": {"alerts": ["fill_drift"]}, "slot2": None}
+    r = B.run_check("selftest", B.GitHub("o/r", None, getter=HoldAPI(other)), now, "amber",
+                    cache=copy.deepcopy(cache), log=lambda _m: None)
+    assert not r["run"]
+    # an unreadable flag still holds (flags.py): run the self-test so it can clear
+    r = B.run_check("selftest", B.GitHub("o/r", None, getter=HoldAPI({"slot3": "{trunc"})), now, "red",
+                    cache=copy.deepcopy(cache), log=lambda _m: None)
+    assert r["run"]
+    # other guarded jobs never look
+    api = HoldAPI(held)
+    B.run_check("virtual", B.GitHub("o/r", None, getter=api), now, "red", cache=copy.deepcopy(cache),
+                log=lambda _m: None)
+    assert not any("/contents/state" in c for c in api.calls)
+    assert B.decide("selftest", B.RED, now.date(), selftest_hold=True)[0]

@@ -20,6 +20,8 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 ## 📌 Decisions made
 
+- 2026-11-01 (night): **Cutover extended** (Jeff). Changes may roll into main up to 15 min before the 12:50 UTC trade (12:35 UTC), but only if the full pytest (exit code checked) AND a full GitHub dry run of every slot pass first. A merge whose dry run can't finish by 12:35 UTC waits for the next session. Once the `last-green` release pipeline is live, trading uses only verified releases, so later merges are safe by construction.
+- 2026-11-01 (night): **Never-borrow + self-healing fixes merged** (pre-flight H1/M3/M4, merge-review MR-1/3/6/7, rehearsal F1/F2/F3, fractional-rejection handling). Buys are budgeted at the limit price within min(buying power, cash) for every slot. Small overdrafts (≤2% of equity) are LOG + a sell-only `raise_cash` run. The self-test DEGRADEs only on the trading-critical test set (`monitor/selftest.py`) and never stays stale. Day 1 entries are trimmed ~1.5% (slot5 ~4.5%) and topped up by Tuesday's repair. Follow-ups: monitor.yml passes failed test ids to `--tests-failed`; the shadow simulator should model the one-day rotation lag.
 Newest first, one line each; the full text is behind each [full] link.
 
 - 2026-11-01 (night): **Day-lab hardening and FWD-0 merged** (post-open repair run, unreadable-state safety). [full][d11]
@@ -165,10 +167,8 @@ Newest first, one line each; the full text is behind each [full] link.
       accounts, account-config fields, the 2026-10 liquidity snapshot.
 - [ ] Record B1's deployment row (kill rules from `reports/stress/spy_voltarget.md` p99 bands, BIL/SGOV cash)
       in `research/deployments.csv`. Re-run `scripts/stress_rehearsal.py` with the deployed cash symbol first.
-- [ ] **Execution vehicle (studied 2026-11-01, `research/results/execution_vehicles_2026-11.md`):** live money trades
-      SPY→IVV, EFA→IEFA, GLD→GLDM, BIL→SGOV (PDBC if taxable); paper slots keep their symbols. Engine map ✅ built
-      (Done below). Left for go-live (GO_LIVE Part G → "Vehicle switch"): re-measure spreads, `--vehicles-preview`
-      dry run on the live account (G7), the live slot's `vehicles:` entry, G3 vehicle-gap allowance. [full][o11]
+- [ ] **Execution vehicle** (`research/results/execution_vehicles_2026-11.md`): engine map ✅ (Done). At go-live
+      (GO_LIVE Part G): re-measure spreads, `--vehicles-preview` live dry run (G7), the live slot's `vehicles:`. [full][o11]
 - [ ] **R7-1 live blocker (≥ ≈ $100k): EFO and TYD are too thin**; any fix is a strategy change needing a new
       prereg before R7-1 can be proposed above ~$100k. [full][o11]
 - [ ] **Hash-locked Python dependencies (security review #5, required before live):** `requirements.lock` with
@@ -280,6 +280,8 @@ Newest first, one line each; the full text is behind each [full] link.
 - [ ] Net issuance / A1 composite IC rises with horizon (t ≈ 2–2.5 at lags 3–6): a quarterly version needs a prereg.
 - [ ] Diversifying sleeve: multi-asset trend (GTAA-5), on DEV *and* pre-2016.
 - [ ] Stock selection: an 8-K-timed SUE (forward data only); GP coverage ~57%; share-class duplicates can both be held.
+- [ ] SCV-1 follow-up (passed exploration, grade B): confirmation only on unseen data, e.g. French international 2×3
+      size/value (developed ex-US, 1990–2015) or forward paper; treat as an equity-leg tilt choice, not a new slot.
 
 ## 🐛 Known Bugs
 
@@ -327,13 +329,13 @@ infrastructure chaos drills (`scripts/push_paper_reports.sh`), slot-5 leveraged-
 of the order path, CG-1 congressional study (❌ FAIL), security review + hardening, pre-flight review fixes
 (buying-power clip), cross-source data validation, FWD-0 real-fund forward benchmarks, P7 return stacking (❌ FAIL), fallback waits for in-progress GitHub runs (MR-5), Mac fallback verified for Monday.
 
-- 2026-11-01: **Signal → traded symbol map** (`execution/vehicles.py`, slot option `vehicles:`; no paper slot
-  uses it). Strategies compute on the research symbol. Orders, positions, reconciliation, price checks, collar,
-  shadow and reports use the vehicle at its own prices. Run-time fallback to the signal symbol (LOG alert) when a
-  side isn't tradable or fractionable, unless the vehicle is held. Map added, removed or both held → one rotation
-  (sells first, rotation turnover added to the limit, clip + repair at multiplier 1). `--vehicles-preview` /
-  `--vehicles` are dry-run only. No map = byte-identical (golden test against the pre-map engine).
-  `tests/test_vehicles.py`.
+- 2026-11-01: **Signal → traded symbol map** (`execution/vehicles.py`, slot `vehicles:`; no paper slot uses it):
+  orders/positions/checks/collar/shadow/reports use the fund at its own prices; fallback + rotation handling;
+  no map = byte-identical to main (golden). `tests/test_vehicles.py`.
+- 2026-11-01: **SCV-1 small-cap value tilt (exploration) ✅ PASS, grade B.** 75% French market + 25% 2×3 SMALL HiBM,
+  December rebalance, net 0.25% fee + era costs: +1.22 pp/yr 1926–2015 (t 3.3), 7/9 decades, DD −84.7% vs −83.7%,
+  plateau 15/35% pass; post-1993 +0.88 (t 1.45), DEV +0.02 (report only); rebalance tax ≈ 0.25 pp/yr. 7 registry
+  rows. Prereg committed first. → `research/results/explore_scv1_smallvalue_tilt.md`. No slot or config changed.
 - 2026-11-01: **Docs/gate cleanup** (Jeff-approved). ARCHITECTURE.md 200k → 30k chars, ISSUES.md 198k → 30k; change
   logs, Done items, full decision text and stale/duplicate items moved verbatim to `docs/history/` (100% line
   coverage). Gate: ARCHITECTURE.md only on structural changes; 40k caps (warn 32k) on all four core docs. Tests:

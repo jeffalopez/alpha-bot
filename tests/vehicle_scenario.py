@@ -3,11 +3,12 @@
 `run_scenario` drives a two-leg monthly signal strategy (SPY + BIL) and buy-and-hold on FakeBroker for eight
 sessions (bootstrap, fills, a month-end rebalance, a collared bp-clipped account at multiplier 1) and returns
 everything the engine writes, normalized for wall-clock fields. `tests/fixtures/vehicles_no_map_golden.json` was
-produced by this same function on the code BEFORE the vehicle map existed (commit 9662074); the test asserts the
-current engine without a map reproduces it byte for byte.
+produced by this same function on main's engine WITHOUT the vehicle map (main at fc15bc5, which includes the
+never-borrow / self-healing changes); the test asserts the current engine without a map reproduces it.
 
-Regenerate (only if an intended engine change alters the output, never to paper over a vehicle-map diff):
-    PYTHONPATH=<old src>:tests python -c "import vehicle_scenario as v; v.write_golden()"
+Regenerate only from an engine that does NOT contain the vehicle map (e.g. `git archive` of a pre-map commit that
+has the intended engine change), never from a branch with the map, and never to paper over a vehicle-map diff:
+    PYTHONPATH=<pre-map src>:tests python -c "import vehicle_scenario as v; v.write_golden()"
 """
 from __future__ import annotations
 

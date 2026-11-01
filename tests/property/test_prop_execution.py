@@ -155,6 +155,17 @@ def test_reconcile_is_symmetric_and_halts_iff_mismatch(e, a):
     assert mismatch_signature(bad) == mismatch_signature(dict(bad))
 
 
+def test_reconcile_split_tolerance_is_symmetric_at_the_edge():
+    """Hypothesis found it (2026-11-01): 21003 vs 3497 is 6 × 1.0010 one way and (1/6) × 0.9990 the other, so the
+    old one-sided |r/c − 1| < 1e-3 accepted the split in one direction only."""
+    _, bad = reconcile_positions({"DDD-W": 3497.0}, {"DDD-W": 21003.0})
+    _, bad2 = reconcile_positions({"DDD-W": 21003.0}, {"DDD-W": 3497.0})
+    assert set(bad) == set(bad2) == {"DDD-W"}
+    _, bad = reconcile_positions({"DDD-W": 3270.0}, {"DDD-W": 39263.0})     # 12.007: 1/12 was listed, 12 not
+    _, bad2 = reconcile_positions({"DDD-W": 39263.0}, {"DDD-W": 3270.0})
+    assert set(bad) == set(bad2)
+
+
 @given(st.sampled_from(SYMS), st.integers(1, 10_000), st.sampled_from(CLEAN_SPLITS))
 def test_reconcile_accepts_clean_split_ratios(s, q, r):
     checks, bad = reconcile_positions({s: float(q)}, {s: q * r})

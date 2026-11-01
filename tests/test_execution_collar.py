@@ -119,11 +119,16 @@ def test_engine_submits_collared_limits_with_unchanged_client_ids(world, tmp_pat
     rep = c.run(D1)
     assert rep["status"] == "ok" and rep["order_policy"]["mode"] == "collar"
     ref = c.close_of(date(2026, 10, 30))["SPY"]
-    assert [o.client_order_id for o in c.broker.submitted] == [o.client_order_id for o in m.broker.submitted]
+    c_ids, m_ids = [o.client_order_id for o in c.broker.submitted], [o.client_order_id for o in m.broker.submitted]
+    # same ids; an all-in collared bootstrap reserves ~101% of cash at its limits, so the never-borrow clip (H1)
+    # trims it: legs it dropped are missing, every other id is unchanged and in the same order
+    dropped = {r["client_order_id"] for r in rep["bp_clipped"]["legs"] if r["qty_after"] == 0}
+    assert c_ids == [i for i in m_ids if i not in dropped] and rep["bp_clipped"]["binding"] == "cash"
     assert all(o.order_type == "market" and o.limit_price is None for o in m.broker.submitted)
     for o in c.broker.submitted:
         assert o.order_type == "limit" and o.limit_price == limit_price(Side.BUY, ref, 0.02)
-    assert {o.time_in_force for o in c.broker.submitted} == {"opg", "day"}
+    assert {o.time_in_force for o in c.broker.submitted} | {"day" for _ in dropped} == {"opg", "day"}
+    assert all(r["reserve_price"] == limit_price(Side.BUY, ref, 0.02) for r in rep["bp_clipped"]["legs"])
     assert all(r["limit_price"] == limit_price(Side.BUY, ref, 0.02) for r in rep["orders"])
     pend = c.state()["pending"]["orders"]
     assert all(v["order_type"] == "limit" and v["limit_price"] for v in pend.values())
@@ -228,11 +233,12 @@ def test_paper_partial_fills_are_not_reported_as_collar_misses(world, tmp_path):
     recorded as ``partial_fill``, repaired, and never raises the "persistent gap or bad limit?" alert."""
     sim = Sim(world, tmp_path, order_policy=C2)
     days = [D1, D2, D3, D4, D5]
-    alerts = []
+    alerts, streak = [], []
     for i, d in enumerate(days):
         rep = sim.run(d)
         assert rep["status"] == "ok", rep["checks"]
-        alerts += [a for a in rep["alerts"] if "consecutive" in a or "collar" in a]
+        alerts += [a for a in rep["alerts"] if "persistent gap" in a]
+        streak += [a for a in rep["alerts"] if "not fully filled" in a]
         if i:
             rows = rep["reconciliation"]["collar_unfilled"]
             assert rows and {r["kind"] for r in rows} == {"partial_fill"}
@@ -244,8 +250,12 @@ def test_paper_partial_fills_are_not_reported_as_collar_misses(world, tmp_path):
                                 lows={s: float(df.at[ts, "low"]) for s, df in sim.bars.items()})
         sim.broker.set_close(sim.close_of(d))
     assert alerts == []
+    # MR-3: partials do count towards the "not fully filled" streak (a separate, LOG-level alert) and their
+    # repairs don't use the retry budget
+    assert len(streak) == 2 and "partial fills" in streak[0]
     st = sim.state()
-    assert st["collar_misses"] == 0 and st["collar_partials"] == 4
+    assert st["collar_misses"] == 0 and st["collar_partials"] == 4 and st["collar_unfilled_runs"] == 4
+    assert st["last_target"]["repair_attempts"] == 0
 
 
 def test_zero_fill_collar_miss_is_labelled(world, tmp_path):  # noqa: F811

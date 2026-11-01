@@ -25,10 +25,11 @@ What uses which symbol (execution/live.py):
 Transitions (`resolve` → ``transitions``): a held symbol the current map no longer targets: the signal symbol
 while a map to a vehicle is active (map added), or a previous run's vehicle the map dropped (map removed). The
 engine trades them as ONE rotation (sell old, buy new: plan_rebalance lists sells first and budgets buys against
-them; at max_margin_multiplier = 1 the buying-power clip cuts the buys and the repair path buys the rest after
-the sells fill, so the account never borrows). The rotation's own turnover (2 × the held value) is added to the
-turnover limit, which is otherwise a bug guard sized on the strategy's normal trading. Holding both symbols is the
-same case: the old one is sold in full, the vehicle traded to target.
+them; the engine's never-borrow budgeting reserves the buys at each fund's own limit within min(buying power, cash
+before the auction) at any margin multiplier, and the repair path buys the rest after the sells fill). The
+rotation's own turnover (2 × the held value) is added to the turnover limit, which is otherwise a bug guard sized
+on the strategy's normal trading. Holding both symbols is the same case: the old one is sold in full, the vehicle
+traded to target.
 
 Without a configured map and with no map recorded in the state, every function here is the identity and the
 engine's behaviour, reports and state are byte-identical to before (tests/test_vehicles.py).
