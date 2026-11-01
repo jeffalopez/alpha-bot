@@ -161,9 +161,9 @@ def test_cash_account_defers_buys_funded_by_same_session_sells():
     spy = np.where(np.arange(n) < 10, 0.0, 0.98)              # switch BIL -> SPY at the close of day 10
     w = pd.DataFrame({"SPY": spy, "BIL": 0.98 - spy}, index=p.index)
     reb = pd.DatetimeIndex([p.index[0], p.index[10]])
-    margin = simulate_small_account(w, p, capital=10_000, rebalance=reb)
+    margin = simulate_small_account(w, p, capital=10_000, rebalance=reb, cfg=SmallAccountConfig(engine_budget=False))
     cash = simulate_small_account(w, p, capital=10_000, rebalance=reb,
-                                  cfg=SmallAccountConfig(sells_fund_buys=False))
+                                  cfg=SmallAccountConfig(sells_fund_buys=False, engine_budget=False))
     assert margin.events["bp_rejected"] == 0
     assert cash.events["bp_rejected"] >= 1 and cash.events["retries"] >= 1
     o = cash.orders
@@ -177,7 +177,7 @@ def test_cash_account_limit_reservation_and_clip():
     p = panels()
     w = pd.DataFrame({"SPY": 1.0}, index=p.index)
     col = OrderPolicy("collar", 0.02)
-    cfg = SmallAccountConfig(sells_fund_buys=False, policy=col,
+    cfg = SmallAccountConfig(sells_fund_buys=False, policy=col, engine_budget=False,
                              rebalance=RebalanceConfig(order_style="opg_whole"))
     rej = simulate_small_account(w, p, capital=1_000_000, rebalance=pd.DatetimeIndex([p.index[0]]), cfg=cfg)
     assert rej.events["bp_rejected"] >= 1 and rej.cash.iloc[-1] / rej.equity.iloc[-1] > 0.9

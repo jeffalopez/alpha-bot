@@ -285,13 +285,13 @@ def test_shadow_simulator_uses_the_same_policy():
                                  "low": [100, 105, 105, 106, 107.0], "close": [100, 105, 105, 106, 107.0]}, index=idx)}
     start = {"session": "2026-10-26", "cash": 10_000, "positions_value": {}}
     decs = [{"fill_date": "2026-10-27", "weights": {"SPY": 1.0}, "trade": True}]
-    rc = RebalanceConfig(cash_buffer=0.0, band=0.0)
+    rc = RebalanceConfig(cash_buffer=0.03, band=0.0)     # 97% × 1.02 limit fits the never-borrow budget
     mkt = simulate_equity(start, decs, bars, idx, rc, slippage_bps=0)
     col = simulate_equity(start, decs, bars, idx, rc, slippage_bps=0, policy=C2)
     assert mkt.iloc[1] == pytest.approx(10_000)                        # bought at the 105 gap open
     assert col.iloc[1] == pytest.approx(10_000)                        # skipped: 105 > 102 limit, all cash
-    q = 10_000 / 105                                                   # retried: sized at the prior close,
-    assert col.iloc[-1] == pytest.approx(q * 107 - q * 0.1)            # filled at the 105.1 open
+    q = 0.97 * 10_000 / 105                                            # retried: sized at the prior close,
+    assert col.iloc[-1] == pytest.approx(10_000 + q * (107 - 105.1))   # filled at the 105.1 open
     logged = [dict(decs[0], order_policy={"mode": "market"})]
     assert simulate_equity(start, logged, bars, idx, rc, slippage_bps=0, policy=C2).equals(mkt)   # log wins
 

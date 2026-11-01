@@ -24,6 +24,7 @@ from collections.abc import Iterable
 TRADING_CRITICAL: frozenset[str] = frozenset({
     # execution/
     "tests/test_execution.py", "tests/test_execution_collar.py", "tests/test_bp_clip.py",
+    "tests/test_engine_budget_parity.py",
     "tests/test_orders_policy.py", "tests/test_order_path_gaps.py", "tests/test_small_account.py",
     "tests/test_slots.py", "tests/test_daylab.py", "tests/test_daylab_gaps.py", "tests/test_daylab_monday.py",
     "tests/test_daylab_multinight.py",
