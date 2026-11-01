@@ -1,0 +1,52 @@
+#!/bin/sh
+# Install the local fallback runner (src/alpha_bot/ops/fallback.py) as three launchd agents.
+# Idempotent: re-running replaces the agents with the current plists.
+#
+#   ./scripts/install_fallback.sh            # set up ~/alpha-bot-fallback and load the agents
+#   ./scripts/uninstall_fallback.sh          # unload and remove them (keeps ~/alpha-bot-fallback)
+#
+# The Mac must be awake (and online) around the start times, Pacific: 06:12-06:30 (morning, the one that
+# trades), 12:40-12:50 (day-lab entries) and 15:00 (monitor). There is no pmset/caffeinate step: launchd
+# runs a missed start once when the Mac wakes, and the script itself decides from the ET clock whether it
+# is still in time. Logs: ~/alpha-bot/logs/fallback.log. Nothing here ever notifies anyone.
+set -eu
+
+REPO="$(cd "$(dirname "$0")/.." && pwd)"
+HOME_DIR="${HOME:?}"
+FB="$HOME_DIR/alpha-bot-fallback"
+PY="$HOME_DIR/alpha-bot/.venv/bin/python"
+AGENTS="$HOME_DIR/Library/LaunchAgents"
+UID_NUM="$(id -u)"
+
+[ "$(uname)" = "Darwin" ] || { echo "macOS only"; exit 1; }
+[ -x "$PY" ] || { echo "missing $PY (create the venv first: see README Setup)"; exit 1; }
+
+tz="$(readlink /etc/localtime 2>/dev/null || true)"
+case "$tz" in
+  *America/Los_Angeles*) ;;
+  *) echo "WARNING: the Mac's time zone is '$tz', not America/Los_Angeles. The plists' times are Pacific;"
+     echo "         edit ops/launchd/*.plist (09:12 / 15:40 / 18:00 ET in local time) before installing." ;;
+esac
+
+# 1. clones (code = main, paper-reports) and per-slot working dirs; seeds stock-slot caches once
+PYTHONPATH="$REPO/src" "$PY" -m alpha_bot.ops.fallback setup
+if [ ! -f "$FB/code/src/alpha_bot/ops/fallback.py" ]; then
+  echo "main does not contain src/alpha_bot/ops/fallback.py yet: merge the fallback branch to main first"
+  exit 1
+fi
+mkdir -p "$AGENTS" "$HOME_DIR/alpha-bot/logs"
+
+# 2. agents (bootout first, so re-running is safe)
+for phase in morning afternoon evening; do
+  label="com.alphabot.fallback.$phase"
+  dst="$AGENTS/$label.plist"
+  sed "s#__HOME__#$HOME_DIR#g" "$REPO/ops/launchd/$label.plist" > "$dst"
+  plutil -lint -s "$dst"
+  launchctl bootout "gui/$UID_NUM/$label" 2>/dev/null || true
+  launchctl bootstrap "gui/$UID_NUM" "$dst"
+  echo "loaded $label"
+done
+
+# 3. a read-only check that keys, calendar and paper-reports are reachable
+PYTHONPATH="$FB/code/src" "$PY" -m alpha_bot.ops.fallback status --phase morning || true
+echo "installed. Turn off without uninstalling: touch $FB/DISABLE"
