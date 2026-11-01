@@ -16,16 +16,19 @@ Rules:
 - Rebalance band: a symbol trades only if |target − current weight| ≥ `band`, or if the
   target is 0 while a position is held (always exit). Same rule as the reference engine.
 - Costs: `slippage_bps` of each fill's notional (|Δweight| × equity), plus an optional
-  per-order commission. Sells execute first, then buys, scaled down if cash runs short.
+  per-order commission. Sells execute first, then buys, scaled down if cash runs short. An order
+  worth no more than its commission is not placed (exits excepted), so fees can't bleed cash negative.
 - A symbol with no open price on a fill day isn't traded that day, and it's marked at its
   last close. Non-positive or infinite prices are treated as missing.
 - **Delisting:** a held symbol whose bars have ended (no valid close after that date in
   the panel) is sold at its last close, with slippage, on the next session. This assumes
   holders were cashed out at the last traded price. For bankruptcies that's usually
   optimistic.
-- Long-only by default. Weights are clipped at 0, capped at `max_weight` if given, and
-  scaled down if gross exceeds `max_gross`. An optional `RiskManager` is applied to each
-  rebalance target via `risk.apply(targets)`.
+- Long-only, always (CLAUDE.md §4: no shorts). Weights are clipped at 0, capped at `max_weight`
+  if given, and scaled down if gross exceeds `max_gross`. An optional `RiskManager` is applied to
+  each rebalance target via `risk.apply(targets)`. `long_only=False`, a risk gate that allows
+  shorts, or a gate that approves a negative target raise `ValueError`: the engine has no margin,
+  borrow or buy-in model, so a short's unbounded loss could drive equity below zero.
 """
 from __future__ import annotations
 
@@ -167,6 +170,11 @@ def run_vector_backtest(
     from data ≤ the decision close must already be shifted to the fill row, see `backtest/costs.py`).
     Missing cells fall back to the last known value for that name, then to `slippage_bps`.
     """
+    from alpha_bot.backtest.engine import _check_no_short_targets, _require_long_only
+    if not long_only:
+        raise ValueError("the backtest engines are long-only (CLAUDE.md §4: no shorts); long_only must be True")
+    if risk is not None:
+        _require_long_only(risk)
     closes = closes.sort_index()
     if start is not None or end is not None:
         closes = closes.loc[pd.Timestamp(start) if start is not None else None:
@@ -184,10 +192,9 @@ def run_vector_backtest(
 
     W = w.to_numpy(dtype=float)
     W = np.where(np.isfinite(W), W, 0.0)                  # ±inf is as invalid as NaN: no target
-    if long_only:
-        W = np.clip(W, 0.0, None)
+    W = np.clip(W, 0.0, None)                             # long-only (validated above)
     if max_weight is not None:
-        W = np.clip(W, -max_weight, max_weight)
+        W = np.clip(W, 0.0, max_weight)
     gross = np.abs(W).sum(axis=1, keepdims=True)
     W = np.where(gross > max_gross, W * (max_gross / np.where(gross > 0, gross, 1)), W)
 
@@ -255,10 +262,14 @@ def run_vector_backtest(
             if equity_open > 0:
                 cur_w = shares * px / equity_open
                 diff = np.abs(pending - cur_w)
-                trade = tradable & ((diff >= band) | ((pending == 0) & (shares != 0)))
+                exits = (pending == 0) & (shares != 0)
+                trade = tradable & ((diff >= band) | exits)
                 target_qty = np.where(px > 0, pending * equity_open / np.where(px > 0, px, 1), 0.0)
                 dq = np.where(trade, target_qty - shares, 0.0)
-                dq = np.where(np.abs(dq) * px > DUST * equity_open, dq, 0.0)   # skip float-noise "orders"
+                notional = np.abs(dq) * px
+                # skip float-noise "orders", and orders worth no more than their own commission (exits excepted;
+                # same rule as the reference engine)
+                dq = np.where((notional > DUST * equity_open) & (exits | (notional > commission_per_order)), dq, 0.0)
                 sells = dq < 0
                 buys = dq > 0
                 sell_notional = -dq[sells] * px[sells]
@@ -276,7 +287,7 @@ def run_vector_backtest(
                     buys = np.zeros_like(buys)
                     scale = 1.0
                 dq[buys] *= scale
-                dust = buys & (dq * px <= DUST * equity_open)            # scaled down to nothing (cash ~ 0)
+                dust = buys & (dq * px <= max(DUST * equity_open, commission_per_order))   # scaled to ~nothing
                 dq[dust] = 0.0
                 buys = buys & ~dust
                 buy_notional = dq[buys] * px[buys]
@@ -304,6 +315,7 @@ def run_vector_backtest(
             target = W[i]
             if risk is not None:
                 approved = risk.apply({s: float(x) for s, x in zip(syms, target, strict=True) if x != 0})
+                _check_no_short_targets(approved, idx[i])
                 target = np.array([approved.get(s, 0.0) for s in syms])
             pending = target
 
