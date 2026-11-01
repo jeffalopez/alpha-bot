@@ -146,7 +146,9 @@ X13F-1, X13F-2, XWIKI-1, XWIKI-2: 4 exploration + 4 stress rows, plus 2 IC rows 
 Found while checking that the parser works (aggregate values of single CUSIPs came out above
 $5T, i.e. some filers report `VALUE` in dollars instead of thousands):
 - **Market-weight proxy** uses Σ shares × the cross-filer **median** implied price (not Σ VALUE),
-  so a filer's unit error can't inflate a CUSIP's aggregate.
+  so a filer's unit error can't inflate a CUSIP's aggregate. Rows whose own implied price is
+  outside [0.5, 2] × that median (share-count typos) and debt CUSIPs (letters in issue
+  characters 7–8, e.g. convertibles reported as SH) are left out of the aggregate.
 - **Manager unit check:** a filing is skipped if the median, over its holdings, of
   (its implied price ÷ the cross-filer median implied price) is outside [0.5, 2].
 - **"US common stock"** = OpenFIGI `securityType` "Common Stock" or "REIT" (ETFs, ADRs, LPs,
