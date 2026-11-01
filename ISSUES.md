@@ -14,6 +14,18 @@
 ## 📌 Decisions made
 
 - 2026-11-01: **New rule (CLAUDE.md §6): an independent audit comes before any one-time look** (holdout or forward-exam verdict). Lesson from the 2026-10-31 looks, which ran before the audits. Rechecked: neither verdict would have changed (erratum + 2026-11 own-research audit).
+- 2026-11-01: **Forward exam ("paper exam") replaces the unpassable holdout gate** (Claude, hands-off; registered
+  before the first fills on 2026-11-02). Both holdout looks failed (B1 #1, R4-1 #2), and no more looks are allowed
+  for the family, so GO_LIVE G1 as written could never pass. G1 is now "holdout pass OR forward exam pass"
+  (`research/prereg/forward_exam_2026-11.md`, numbers from `forward_exam_2026-11_calibration.{py,json}`, PRE_DEV +
+  DEV only). G2–G9 are unchanged. Candidates: slot1 B1, slot8 R4-1 core, slot5 R7-1 growth, with slot9 as the
+  control. The verdict is single-shot at session 126 (**earliest pass 2027-05-06**, after an independent audit).
+  It covers (A) G3 fidelity plus signal fidelity and research-re-run TE, (B) vol/turnover/exposure bands by SPY
+  regime and the crash cushion if SPY falls ≥ 10%, and (C) a one-sided no-shortfall test vs the strategy's own
+  re-run. Beating SPY is reported only. Fail means demote to virtual, with no re-tuning; a new variant needs a
+  new prereg and its own clock. The 12- and 24-month reviews can demote (beta/corr bands etc.).
+  `scripts/forward_exam.py` must be built and tested before session 126.
+  ⚠️ **Passing makes a strategy eligible only: any real money still needs Jeff's dated approval under G9.**
 - 2026-11-01: **Jeff approved a docs/gate cleanup.** (1) ARCHITECTURE.md describes the current structure only.
   Change logs are removed because git history is the changelog. (2) The doc gate requires an ARCHITECTURE.md
   update only on STRUCTURAL changes (new/removed/renamed modules or files under src/, new dependencies in
@@ -716,6 +728,11 @@
 - **Allocator: ✅ built** (`portfolio/allocator.py`, 2026-10-31). It splits capital across whichever strategies prove themselves. With B1 alone it's a pass-through until a second sleeve is admitted.
 
 ## 📋 Backlog
+
+- [ ] **Build `scripts/forward_exam.py` before session 126 (2027-05-05)**: it implements
+  `research/prereg/forward_exam_2026-11.md` §5–§8 exactly (research re-run on total-return bars, dividends
+  added back to paper, block vol by SPY regime, B4 episodes, one-sided C test). Test it on synthetic data. It may
+  not change any number. Then run the independent audit (CLAUDE.md §6) and take the single-shot verdict.
 
 - [ ] **Needs review: research audit 2026-11 (intraday/alt-data/LETF/PDT; no config changed)**, from
   `research/audit/2026-11_literature_intraday_altdata_audit.md`. The authors of the overnight drift (Boyarchenko-Larsen-Whelan, NY Fed
