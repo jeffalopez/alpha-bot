@@ -114,7 +114,7 @@ SURPLUS_Z = 3.3                # surplus spending keeps 3.3 sigma of the remaini
 OVERRUN = 1.6                  # optional jobs time out at <= 1.6x their estimate; charged at that worst case
 
 # Prior profile (jobs per weekday, billed minutes per job) for the schedule as of 2026-11-01: paper 2 triggers
-# x 5 slots; virtual 1 run; prewarm 3 stock slots x 5 nights / 5 weekdays; lab 7 runs; monitor 5 slots + the
+# x 5 slots; virtual 1 run; prewarm 3 stock slots x 5 nights / 5 weekdays; lab 8 runs; monitor 5 slots + the
 # lab monitor (which also does the combined health); selftest 1. Minutes: this repo's workflow_dispatch runs
 # on 2026-11-01 (warm caches: paper/virtual/monitor/lab jobs 1 min, warm prewarm 1-2, pytest job 3-4), rounded
 # up where a weekday run does more work (paper 1.5, virtual 1.5). Replaced by measurements as the month runs
@@ -123,7 +123,7 @@ DEFAULT_PROFILE: dict[str, dict[str, float]] = {
     "paper": {"jobs_per_weekday": 14, "avg_minutes": 1.5},     # 2 triggers x 7 trading slots (since 2026-11-02)
     "virtual": {"jobs_per_weekday": 1, "avg_minutes": 1.5},
     "prewarm": {"jobs_per_weekday": 3, "avg_minutes": 2.0},
-    "lab": {"jobs_per_weekday": 14, "avg_minutes": 1.0},       # 7 triggers x 2 labs (slot4, slot7)
+    "lab": {"jobs_per_weekday": 16, "avg_minutes": 1.0},       # 8 triggers x 2 labs (slot4, slot7; + 14:45 repair)
     "monitor": {"jobs_per_weekday": 9, "avg_minutes": 1.0},    # 7 slot monitors + 2 lab monitors
     "selftest": {"jobs_per_weekday": 1, "avg_minutes": 4.0},
 }

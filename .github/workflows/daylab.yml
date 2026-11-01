@@ -13,6 +13,10 @@
 #   morning (target 08:50 ET; OPG sells until 09:27 ET, then market sells flagged as late exits):
 #     12:50 UTC = 08:50 EDT / 07:50 EST     13:15 UTC = 09:15 EDT / 08:15 EST (retry)
 #     13:50 UTC = 09:50 EDT (catch-up: a lot still open after the open is sold at market) / 08:50 EST
+#   post-open exit repair (phase `repair`; exits only, acts only in [open, open + 120 min) ET):
+#     14:45 UTC = 09:45 EST / 10:45 EDT. Alpaca paper fills OPG sells partly at random and cancels the rest
+#     ~30 s after the open; without this run the rest was held until 14:20 EST and blocked that day's entries
+#     (reports/preflight/2026-11-02_review.md H2). In EDT the 13:50 UTC run already does this (a cheap no-op).
 # Early closes (13:00 ET): the afternoon runs arrive after the close, so no entry that day (the engine
 # also skips early-close days explicitly); the CLS cutoff logic is relative to the calendar close.
 #
@@ -20,7 +24,7 @@
 # missing the job no-ops cleanly (the engine exits 0 with "not configured"; nothing is committed).
 # State and reports go to the paper-reports branch: state/slot4/daylab.json, reports/slot4/.
 #
-# Budget: ~1 min per run x 7 entries x ~22 weekdays ~ 155 min/month. The lab job is essential: the budget guard
+# Budget: ~1 min per run x 8 entries x 2 labs x ~22 weekdays ~ 350 min/month. The lab job is essential: the budget guard
 # never skips it. Its 19:20 UTC run (market open in both DST regimes) also runs the intraday surplus planner
 # (src/alpha_bot/ops/budget.py, config/budget.yml): only in the SURPLUS tier does it dispatch optional.yml's
 # intraday check. That step can't fail the lab job (continue-on-error, 2-minute step timeout).
@@ -35,6 +39,7 @@ on:
     - cron: "50 12 * * 1-5"
     - cron: "15 13 * * 1-5"
     - cron: "50 13 * * 1-5"
+    - cron: "45 14 * * 1-5"
   workflow_dispatch:
     inputs:
       execute:
@@ -42,7 +47,7 @@ on:
         type: boolean
         default: false
       phase:
-        description: "auto | morning | afternoon"
+        description: "auto | morning | afternoon | repair"
         default: "auto"
 
 # Least privilege: read-only by default; each job asks for what it needs (tests/test_security.py checks).
@@ -60,6 +65,7 @@ env:
   SLOT: slot4
   # dispatch inputs reach the shell only as env vars, never interpolated into `run:` (script injection)
   EVENT_NAME: ${{ github.event_name }}
+  SCHEDULE: ${{ github.event.schedule }}    # which cron fired ("45 14 * * 1-5" = the post-open repair run)
   EXECUTE_INPUT: ${{ inputs.execute }}
   PHASE: ${{ inputs.phase || 'auto' }}
 
@@ -133,6 +139,9 @@ jobs:
           MODE="--execute"
           if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$EXECUTE_INPUT" != "true" ]; then
             MODE="--dry-run"
+          fi
+          if [ "$SCHEDULE" = "45 14 * * 1-5" ]; then
+            PHASE=repair        # post-open exit repair: exits only, and only in [open, open + 120 min)
           fi
           python -m alpha_bot.execution.daylab run --slot "$SLOT" --root "$OUT" $MODE \
             --phase "$PHASE" --cache-dir data/cache/daylab
@@ -222,6 +231,9 @@ jobs:
           MODE="--execute"
           if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$EXECUTE_INPUT" != "true" ]; then
             MODE="--dry-run"
+          fi
+          if [ "$SCHEDULE" = "45 14 * * 1-5" ]; then
+            PHASE=repair        # post-open exit repair: exits only, and only in [open, open + 120 min)
           fi
           python -m alpha_bot.execution.daylab run --slot "$SLOT" --root "$OUT" $MODE \
             --phase "$PHASE" --cache-dir data/cache/daylab
