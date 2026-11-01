@@ -20,6 +20,7 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 ## 📌 Decisions made
 
+- 2026-11-01 (night): Merged the go-live gate checker (`scripts/go_live_status.py`, `ops/golive.py`, dashboard 'Road to real money'). Each candidate passes 1/9 gates today, and the earliest all-gates date is 2027-05-06. `reports/golive/status.json` must be refreshed after paper data arrives (backlog). Growth fails G5 at $5k.
 - 2026-11-01 (night): Shadow simulator + small-account model apply the live engine's never-borrow budget (`shadow.plan_engine_legs`, the same clip function, parity-tested against LiveEngine). Merged before the first fill, so no forward-exam clock restarts. Consequence: B1's G5 small-account TE is ~45 bps vs the 30 bps bound (core 28–30). A post-open buy leg to remove the one-session rotation lag is being built (ships after Monday via the release pipeline).
 - 2026-11-01 (night): Merged day-lab multi-night sleeve support (`tlt_month_end`, per-sleeve lots, CLS exits, missed-exit safety, crash-safe order lookup). Existing sleeves are proven unchanged by a replay golden file. slot7's config is unchanged. The DRAFT prereg switches `o_tlt`→`tlt_month_end` on 2027-02-03 (after 63 sessions).
 - 2026-11-01 (night): Merged the forward-exam evaluator (`scripts/forward_exam.py`, `research/forward_exam.py`). It enforces the pre-registered thresholds exactly. `verdict` refuses before the verdict session or without a fresh audit file, and 16 ambiguities are resolved strictly. One real-data `status` run is needed well before 2027-05-05.
