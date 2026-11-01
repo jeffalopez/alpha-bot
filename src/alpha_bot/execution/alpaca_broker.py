@@ -7,8 +7,9 @@
   `get_all_assets`.
 - Transient failures (network errors, timeouts, 429, 5xx) are retried with backoff and then
   raised as `BrokerError`. Order submission is safe to retry because every order carries a
-  deterministic `client_order_id`: after a failed POST we look the id up first, and a duplicate-id
-  rejection resolves to the existing order.
+  deterministic `client_order_id`: after ANY failed POST we look the id up first
+  (GET /v2/orders:by_client_order_id), so an order that exists resolves to that order whatever the
+  error text says. The (undocumented) duplicate-id text is only a fallback when the lookup misses.
 - Research lock: with `ALPHA_BOT_RESEARCH_ONLY=1` (always set by the research runner and research-run.yml)
   `submit_order` and `cancel_order` raise `ResearchOnlyRefused` before touching the client.
 """
@@ -81,6 +82,17 @@ def _is_transient(e: Exception) -> bool:
     return code is not None and (code == 429 or code >= 500)
 
 
+def _is_duplicate_id_error(e: Exception) -> bool:
+    """Best-effort reading of a duplicate-client-id rejection (Alpaca's text is not documented: used only
+    when the by-client-id lookup can't find the order). Needs a 4xx (or no code) AND a message about the
+    client order id being taken; ``must be unique`` on another field doesn't count."""
+    code = _status_code(e)
+    if code is not None and not 400 <= code < 500:
+        return False
+    text = str(e).lower()
+    return "client_order_id" in text and any(w in text for w in ("unique", "duplicate", "already exists"))
+
+
 def parse_order(o: dict) -> OrderInfo:
     return OrderInfo(
         id=str(o["id"]), client_order_id=str(o.get("client_order_id") or ""), symbol=o["symbol"],
@@ -131,7 +143,8 @@ class AlpacaBroker:
             raise BrokerError(f"account blocked (status={a.get('status')})")
         return Account(equity=float(a["equity"]), cash=float(a["cash"]),
                        buying_power=float(a.get("non_marginable_buying_power") or a["buying_power"]),
-                       last_equity=_f(a.get("last_equity")), account_number=a.get("account_number"))
+                       last_equity=_f(a.get("last_equity")), account_number=a.get("account_number"),
+                       order_buying_power=_f(a.get("buying_power")))
 
     def get_positions(self) -> dict[str, Position]:
         rows = self._call("get_positions", self.client.get_all_positions)
@@ -160,6 +173,10 @@ class AlpacaBroker:
         return MarketOrderRequest(**kw)
 
     def submit_order(self, order: OrderRequest) -> str:
+        """Submit and return the broker's order id. Idempotent by `client_order_id`: after ANY failed POST
+        the id is looked up (GET /v2/orders:by_client_order_id) before deciding, so an order that exists
+        (an earlier attempt landed, or a duplicate-id rejection) resolves to that order instead of an error,
+        whatever the error text says."""
         refuse_if_research_only(f"submit {order.symbol}")     # before anything else, incl. the request build
         req = self.build_request(order)
         try:
@@ -167,13 +184,19 @@ class AlpacaBroker:
             return str(o["id"])
         except Exception as e:  # noqa: BLE001
             cid = order.client_order_id
-            text = str(e).lower()
-            duplicate = _status_code(e) == 422 and "client_order_id" in text or "must be unique" in text
-            if cid and duplicate:
-                existing = self.get_order_by_client_id(cid)
+            if cid and not _is_transient(e):
+                # A rejection. If an order with this id exists, it is ours (ids are deterministic per slot and
+                # fill day): treat it as submitted. The broker's text is only a fallback for a lookup miss.
+                try:
+                    existing = self.get_order_by_client_id(cid)
+                except BrokerError:
+                    existing = None      # can't tell: decide from the error below (the engine looks again)
                 if existing is not None:
                     return existing.id
-                raise DuplicateClientOrderId(f"duplicate client_order_id {cid}", 422) from e
+                if _is_duplicate_id_error(e):
+                    raise DuplicateClientOrderId(f"duplicate client_order_id {cid}", _status_code(e) or 422) from e
+                raise BrokerError(f"submit {order.symbol} {order.side.value} {order.qty} rejected: {e}",
+                                  _status_code(e)) from e
             if cid and _is_transient(e):
                 # The POST may have landed. Look before retrying (client id makes the retry safe anyway).
                 for attempt in range(self.retries):

@@ -85,7 +85,7 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 
 from alpha_bot.backtest.vector import Panels, rebalance_dates
-from alpha_bot.core.types import OrderRequest
+from alpha_bot.core.types import OrderRequest, Side
 from alpha_bot.execution.base import BrokerError, DuplicateClientOrderId, ExecutionBroker, OrderInfo
 from alpha_bot.execution.orders_policy import MARKET, OrderPolicy, to_order_spec
 from alpha_bot.execution.rebalance import RebalanceConfig, plan_rebalance
@@ -167,6 +167,7 @@ class LiveConfig:
     universe_band: tuple[int, int] | None = None   # dollar-volume ranks (lo, hi) instead of the top universe_size
     light_off_rebalance: bool = False         # reconcile-only runs on non-rebalance days (monthly stock slots)
     cost_log: bool = False                    # per-order cost capture (execution/costlog.py)
+    assume_cash_buying_power: bool = False    # dry-run only: clip buys as if max_margin_multiplier = 1
 
     @property
     def repair_limit(self) -> int:
@@ -184,6 +185,62 @@ class LiveConfig:
 def policy_dict(p: OrderPolicy) -> dict:
     return {"mode": p.mode, "collar_pct": p.collar_pct if p.mode == "collar" else None,
             "max_retries": p.max_retries}
+
+
+BP_SAFETY = 0.005          # buying-power clip: keep this fraction of the broker's order buying power unused
+
+
+def clip_buys_to_buying_power(legs: list[tuple], available: float, min_fractional_notional: float = 1.0
+                              ) -> tuple[list[tuple], dict | None]:
+    """Scale the BUY legs of `legs` (``(client_order_id, PlannedOrder, OrderSpec)``) down so that what they
+    reserve at the broker, Σ qty × limit price (× the sizing price for market legs), fits `available`.
+
+    Why: with Alpaca's ``max_margin_multiplier=1`` buying power = cash, and a collared limit buy reserves at
+    its LIMIT (prior close × (1 + collar)), so an all-in plan sized at the prior close reserves > 100% of cash
+    and the last legs are rejected. Order: the fractional legs (``leg == "f"``) are trimmed first (largest
+    first; dropped below `min_fractional_notional`), then the whole-share legs pro rata, rounded down. Sells
+    are untouched (their proceeds aren't buying power until they fill) and no order is ever increased.
+    Returns (legs, None) unchanged when the buys already fit, else (clipped legs without zero-qty legs, info)."""
+    def px(o, s) -> float:
+        return float(s.limit_price if s.limit_price is not None else o.est_price)
+
+    buys = [i for i, (_, o, _s) in enumerate(legs) if o.side is Side.BUY]
+    reserve = sum(legs[i][1].qty * px(legs[i][1], legs[i][2]) for i in buys)
+    if reserve <= available + 1e-9:
+        return legs, None
+    qty = {i: float(legs[i][1].qty) for i in buys}
+    excess = reserve - max(available, 0.0)
+    for i in sorted((i for i in buys if legs[i][1].leg == "f"), key=lambda i: -qty[i] * px(legs[i][1], legs[i][2])):
+        if excess <= 1e-9:
+            break
+        p, q = px(legs[i][1], legs[i][2]), qty[i]
+        nq = max(math.floor((q - excess / p) * 1e6) / 1e6, 0.0)
+        if nq * p < min_fractional_notional:
+            nq = 0.0
+        excess -= (q - nq) * p
+        qty[i] = nq
+    if excess > 1e-9:
+        whole = [i for i in buys if legs[i][1].leg != "f" and qty[i] > 0]
+        w = sum(qty[i] * px(legs[i][1], legs[i][2]) for i in whole)
+        k = max(w - excess, 0.0) / w if w > 0 else 0.0
+        for i in whole:
+            q = qty[i] * k
+            integral = legs[i][1].qty == int(legs[i][1].qty) and legs[i][1].time_in_force in ("opg", "cls")
+            qty[i] = float(math.floor(q)) if integral else math.floor(q * 1e6) / 1e6
+    out, rows = [], []
+    for i, (cid, o, s) in enumerate(legs):
+        if i not in qty:
+            out.append((cid, o, s))
+            continue
+        nq = min(qty[i], float(o.qty))                      # never increase
+        if nq != o.qty:
+            rows.append({"client_order_id": cid, "symbol": o.symbol, "leg": o.leg, "qty_before": o.qty,
+                         "qty_after": nq, "reserve_price": px(o, s)})
+        if nq > 0:
+            out.append((cid, replace(o, qty=nq), replace(s, qty=nq)))
+    after = sum(o.qty * px(o, s) for _, o, s in out if o.side is Side.BUY)
+    return out, {"reserve_before": reserve, "reserve_after": after, "clipped_reserve": reserve - after,
+                 "legs": rows}
 
 
 # ====================================================================== strategy adapters
@@ -589,6 +646,8 @@ class LiveEngine:
         # limits are collared around the sizing price (= the prior close, which plan_rebalance sized at)
         intents = [(client_order_id(fill_day.date(), cfg.strategy, o.symbol, o.side, o.leg, cfg.slot), o,
                     self._spec(o, prices, reason)) for o in plan.orders]
+        intents, clip = self._clip_to_buying_power(intents, existing, acct, equity)
+        same_day_clip = bool(lt and lt.get("fill_date") == str(fill_day.date()) and lt.get("bp_clipped"))
         cost_info = self._cost_info(bars, [o.symbol for o in plan.orders], prices, t) if cfg.cost_log else {}
         error = None
         if cfg.execute:
@@ -603,6 +662,8 @@ class LiveEngine:
                                     "weights": approved, "complete": False, "reason": reason,
                                     "repair_attempts": (lt or {}).get("repair_attempts", 0) + 1 if reason == "repair"
                                     else 0, "turnover_limit": lim}
+            if clip or same_day_clip:          # buys were cut to fit buying power: incomplete, repair buys the rest
+                state["last_target"]["bp_clipped"] = True
             save_state(spath, state)            # intent recorded before anything is sent
         for cid, o, spec in intents:
             if cid in existing:
@@ -633,7 +694,8 @@ class LiveEngine:
         state["decisions"] = dlog
         if not cfg.execute:
             state["last_target"] = {"decision_date": str(t.date()), "fill_date": str(fill_day.date()),
-                                    "weights": approved, "complete": False, "reason": reason, "repair_attempts": 0}
+                                    "weights": approved, "complete": False, "reason": reason, "repair_attempts": 0,
+                                    **({"bp_clipped": True} if clip else {})}
         rep["status"] = "error" if error else "ok"
         if error:
             rep["error"] = error
@@ -645,6 +707,32 @@ class LiveEngine:
         return self._finish(state, spath, rep, complete=not error)
 
     # -------------------------------------------------------------- pieces
+    def _clip_to_buying_power(self, intents: list[tuple], existing: dict, acct, equity: float
+                              ) -> tuple[list[tuple], dict | None]:
+        """Cut the not-yet-submitted buy legs to the broker's order buying power (`clip_buys_to_buying_power`).
+        The broker's figure is already net of the open orders' reservations, so legs already at the broker are
+        left out of the sum. No-op when the broker doesn't report it or it is ample (margin multiplier ≥ 2)."""
+        obp = acct.order_buying_power
+        if self.cfg.assume_cash_buying_power:      # dry-run only: emulate max_margin_multiplier=1
+            obp = min(obp, acct.cash) if obp is not None else acct.cash
+        if obp is None:
+            return intents, None
+        avail = (obp - (acct.equity - equity)) * (1 - BP_SAFETY)     # capital cap: same offset as the plan
+        new = [x for x in intents if x[0] not in existing]
+        clipped, info = clip_buys_to_buying_power(new, avail)
+        if info is None:
+            return intents, None
+        keep = {x[0]: x for x in clipped}
+        out = [x if x[0] in existing else keep[x[0]] for x in intents if x[0] in existing or x[0] in keep]
+        info = {"order_buying_power": obp, "safety": BP_SAFETY, "available": avail, **info,
+                "emulated_multiplier_1": bool(self.cfg.assume_cash_buying_power)}
+        self.report["bp_clipped"] = info
+        self.report["notes"].append(
+            f"bp_clipped: buys reserve ${info['reserve_before']:,.0f} at their limits > buying power "
+            f"${avail:,.0f}; cut by ${info['clipped_reserve']:,.0f} ({len(info['legs'])} legs). The trade stays "
+            f"incomplete and the repair path buys the rest after the fills")
+        return out, info
+
     def _still_in_window(self) -> bool:
         """Re-read the clock right before submitting (a long input build can run past the OPG cutoff)."""
         if self.cfg.now is not None:
@@ -865,24 +953,37 @@ class LiveEngine:
             full = not never and all(o.status == "filled" for o in infos)
             lt = state.get("last_target")
             if lt and lt.get("fill_date") == pend["fill_date"]:
-                lt["complete"] = full
-            # collared limit legs that expired (partly) unfilled: a known zero/short fill, retried by repair
+                lt["complete"] = full and not lt.get("bp_clipped")   # clipped buys: repair buys the rest
+            # collared limit legs that ended (partly) unfilled: a known zero/short fill, retried by repair.
+            # Two causes, kept apart (audit 2026-11 #3): a ZERO fill is a collar miss (the open was outside the
+            # limit); a PARTIAL fill is Alpaca paper's random partial auction fill (remainder canceled ~30 s after
+            # the open), not a gap. Only zero fills count towards the "persistent gap or bad limit?" alert.
             intent = pend["orders"]
             collar = [o for o in infos if (intent.get(o.client_order_id, {}).get("order_type") or o.order_type)
                       == "limit" and o.status in COLLAR_MISS_STATUSES and o.filled_qty < o.qty - 1e-9]
+            zero = [o for o in collar if o.filled_qty <= 1e-9]
+            part = [o for o in collar if o.filled_qty > 1e-9]
             self.report["reconciliation"]["collar_unfilled"] = [
                 {"client_order_id": o.client_order_id, "symbol": o.symbol, "side": o.side, "qty": o.qty,
-                 "filled_qty": o.filled_qty, "status": o.status,
+                 "filled_qty": o.filled_qty, "status": o.status, "filled_avg_price": o.filled_avg_price,
+                 "kind": "zero_fill" if o.filled_qty <= 1e-9 else "partial_fill",
                  "limit_price": intent.get(o.client_order_id, {}).get("limit_price", o.limit_price)} for o in collar]
-            if collar:
+            if part:
+                state["collar_partials"] = state.get("collar_partials", 0) + 1
+                self.report["notes"].append(
+                    f"partial fill on {pend['fill_date']} (paper auction partial; the rest was canceled): "
+                    f"{[(o.symbol, o.side, o.filled_qty, o.qty) for o in part]}; repair retries next run")
+            else:
+                state["collar_partials"] = 0
+            if zero:
                 state["collar_misses"] = state.get("collar_misses", 0) + 1
                 self.report["notes"].append(
                     f"not filled (collar) on {pend['fill_date']}: "
-                    f"{[(o.symbol, o.side, o.filled_qty, o.qty) for o in collar]}; repair retries next run "
+                    f"{[(o.symbol, o.side, o.filled_qty, o.qty) for o in zero]}; repair retries next run "
                     f"(consecutive runs with collar misses: {state['collar_misses']})")
                 if state["collar_misses"] > cfg.collar_miss_alert_after:
                     self._alert(state, f"collared orders unfilled on {state['collar_misses']} consecutive runs "
-                                       f"({sorted({o.symbol for o in collar})}): persistent gap or bad limit?")
+                                       f"({sorted({o.symbol for o in zero})}): persistent gap or bad limit?")
             else:
                 state["collar_misses"] = 0
             other = [o for o in infos if o.status != "filled" and o not in collar]
@@ -1014,6 +1115,8 @@ def build_parser() -> argparse.ArgumentParser:
                    help="market or collared limit orders (default: the slot's order_policy, else market)")
     p.add_argument("--collar-pct", type=float, default=None, help="collar width (default: the slot's, else 0.02)")
     p.add_argument("--now", default=None, help="ISO time override (dry-run only, for testing)")
+    p.add_argument("--assume-cash-buying-power", action="store_true",
+                   help="dry-run only: clip buys to cash as if the account's max_margin_multiplier were 1")
     return p
 
 
@@ -1059,6 +1162,8 @@ def config_from_args(a: argparse.Namespace, slot=None) -> LiveConfig:
             raise SystemExit("--now is only allowed with --dry-run")
         now = datetime.fromisoformat(a.now)
         now = now if now.tzinfo else now.replace(tzinfo=NY)
+    if getattr(a, "assume_cash_buying_power", False) and a.execute:
+        raise SystemExit("--assume-cash-buying-power is only allowed with --dry-run")
     band = None
     if getattr(a, "universe_band", None):
         lo, hi = (int(x) for x in str(a.universe_band).split("-"))
@@ -1080,6 +1185,7 @@ def config_from_args(a: argparse.Namespace, slot=None) -> LiveConfig:
                       expected_account=slot.account if slot else None, universe_band=band,
                       light_off_rebalance=bool(same and slot.off_rebalance == "reconcile_only"),
                       cost_log=bool(same and slot.cost_log),
+                      assume_cash_buying_power=bool(getattr(a, "assume_cash_buying_power", False)),
                       safeguards=replace(SafeguardConfig(), max_turnover=a.max_turnover,
                                          max_stock_weight=a.max_stock_weight))
 

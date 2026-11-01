@@ -1028,7 +1028,37 @@
       new orders ("already submitted"); the next day trades with no duplicate client id; calendar API down →
       0 orders; DST-switch days (2026-11-02, 2027-03-15) trade once on the in-window cron and no-op on the
       other; early-close day trades normally; a broker clock past 09:25 ET → 0 orders.
+- [ ] **Pre-flight review 2026-11-02, open items** (`reports/preflight/2026-11-02_review.md`; the critical ones
+      and follow-ups a/b are fixed, see Done):
+      - **H1. A gap-up fill can drive cash negative, and the monitor then sets HALT_SAFE.** The cash buffer is
+        1%, but collared buy limits go up to +2% (slot5: +5%). If SPY opens more than ~1% up, a 99% bootstrap
+        or a full rebalance overspends cash on the margin-enabled paper accounts. `heartbeat.equity_findings`
+        (cash < −$1) then sets HALT_SAFE for ≥ 2 sessions. Fix options:
+        - budget buys at the worst-case collar price in `plan_rebalance` (pass `collar_pct` from `live.py` and
+          `shadow.py`);
+        - or treat `cash ≥ −collar_pct × equity` after collared fills as LOG.
 
+        **Claude-main decides.**
+      - **H2. Lab: winter partial OPG exits.** In EST no lab run happens between the open and 14:20. A paper
+        partial OPG exit is held for ~5 h, sold at market (`held_past_open`), and blocks that day's entries
+        (`not_flat`, because state isn't refreshed after the sell). Fix:
+        - add cron `45 14 * * 1-5` to `daylab.yml` (~2 min/weekday);
+        - refresh orders and positions between `exits()` and `entries()`.
+      - **M3. A skipped self-test can't clear its DEGRADE.** The budget guard skips the self-test (AMBER on
+        non-Mondays, RED always), so `selftest_tests` is never evaluated and its DEGRADE never clears. Fix:
+        make the guard run the self-test while a `selftest_*` alert is open.
+      - **M4. A pre-close monitor run sets HALT_SAFE.** A monitor dispatch on a session day before the morning
+        run classifies the day as `missing` and opens `missed_run` HALT_SAFE. Fix: skip today's heartbeat
+        before the close. Until then, never dispatch monitor.yml before the close on a session day.
+      - **M5. GitHub vs fallback push conflict: the loser's state is discarded.** Orders are safe (ids, M2
+        fix). Rare (GitHub ≥ 22 min late).
+      - **M6. Equity-sanity "explained" return ignores entry timing.** It uses close-to-close returns, while
+        positions bought at the open earned only open-to-close. This could set a false HALT_SAFE on a slot5
+        fill day with a > 3% gap.
+      - **Low:**
+        - the account pin fails open when `account_number` is missing;
+        - a held run isn't retried at 13:50;
+        - slot6 rebalance traffic is near the 200 calls/min rate limit (429s are retried).
 - [ ] **Needs review: research audit 2026-11 (data/broker/ops), code assumptions vs Alpaca docs**
       (`research/audit/2026-11_data_broker_ops_audit.md`). Nothing blocks the 2026-11-02 runs, and no code was
       changed. Ordered by risk:
@@ -1041,15 +1071,10 @@
          Only our pre-trade validation prevents a short (an oversell from a stale position view would open
          one). Setting `no_shorting=true` through `PATCH /v2/account/configurations` is a broker-side
          backstop. It's an account-settings change (CLAUDE.md §3), so the main session decides.
-      3. Paper fills OPG at the opening *quote* with random partials and cancels the rest 30 s after the open
-         (Alpaca staff, forum). `execution/live.py:869-884` counts any partially filled collared leg as a
-         "collar miss" and alerts after `collar_miss_alert_after` runs as "persistent gap or bad limit?". On
-         paper the cause can be a random partial. Consider recording `partial` vs `zero fill` (and open vs
-         limit) so the G3 shadow test doesn't misread paper noise.
-      4. `src/alpha_bot/execution/alpaca_broker.py:150` duplicate-id detection relies on the unverified 422
-         text, and `and`/`or` precedence makes `"must be unique"` alone sufficient. Low risk: `live.py:587-588`
-         skips ids already at the broker before submitting. Confirm the real text the first time a duplicate
-         shows up in the logs.
+      3. ~~Partial fills counted as collar misses~~: fixed 2026-11-01 (pre-flight review). The rows now carry
+         `kind` = `zero_fill` | `partial_fill`; only zero fills count towards the alert.
+      4. ~~Duplicate-id detection relies on the 422 text~~: fixed 2026-11-01 (pre-flight review). Every rejection
+         now looks the client id up first; the text is only a fallback.
       5. Never change the fractional leg to `notional`. Outside market hours Alpaca rejects a notional sell
          after another sell of the same symbol (orders doc). The qty legs used today are allowed.
 - [ ] **Holdout looks #1/#2 may have started flat for a few sessions (unsized).** `holdout.run_holdout` had the
@@ -1186,6 +1211,30 @@
   month, broker clock beats a skewed runner clock, calendar down (monitor: built-in holidays; fallback/engine:
   nothing runs), DST-switch days, early close. Engine follow-ups → Known Bugs "Needs-review (chaos drills)".
 - 2026-11-01: Slot-5 (`core_growth`) leveraged-ETF tracking study (`research/results/levered_etf_tracking_2026-11.md`, `scripts/levered_tracking_study.py`). UPRO's real drag equals the sim (1.9%/yr); UGL/EFO cost ≈ 0.5 pp/yr more, TMF 0.7 less; the financing spread rises with rates (≈ 0.5% at 0%, ≈ 1.0% at 4–5%); equity funds lose extra on high-variance days (SSO −6% in 2008-Q4). R7-1 re-runs (8 `robustness` rows): excess-Sharpe and drawdown bars hold under every variant; the CAGR ≥ SPY + 2 pp bar fails under the worst-of costs (10.76% vs 10.94%), with EFO/TYD trading costs, and at the noise p05. Verdict and slot 5 unchanged (grade C). Proposals P1–P5 (drop EFO; keep UPRO over SSO; TYD fallback; measured cost model; UGL futures shortfall) need their own prereg.
+- 2026-11-01: **Pre-flight review of the live paper-order path** before the first execute runs. Read-only
+  account probes and dry runs only. Report: `reports/preflight/2026-11-02_review.md`. Fixed, tests first:
+  - **C2: workflow commit steps voided their whole add.** `git add -A state reports alerts` stages nothing
+    if one path is missing, and paper-reports had no `alerts/` before 19:14Z Sunday. So no paper-slot run
+    had ever been committed, and `health/slot7.json` was committed only on Fridays. Every add in paper-trade,
+    monitor and daylab is now one path at a time. Guard: `test_commit_steps_add_one_path_at_a_time`.
+  - **C1 enabler:** a same-day monitor re-run with a passing self-test now clears the self-test DEGRADE
+    (`apply_findings(rerun_fresh=)`). Before, the 2026-11-01 failed self-test's DEGRADE on all 7 trading
+    slots could only clear on Monday evening, so Monday's first execute runs would all have been held.
+  - **Audit follow-ups:** #3 (partial vs zero fill) and #4 (client-id lookup after any rejection).
+  - **Buying-power clip for `max_margin_multiplier = 1`** (scaling playbook). At multiplier 1, collared buys
+    reserve at their limit, so an all-in plan reserves > 100% of cash and Alpaca rejects the last legs.
+    - The engine cuts the not-yet-submitted buy legs to the broker's `buying_power` × (1 − 0.5%): fractional
+      legs first, then whole legs pro rata, never increasing an order.
+    - It records `report.bp_clipped` (monitor finding: LOG `bp_clipped`) and keeps the trade incomplete, so
+      `repair` buys the rest.
+    - It is a no-op at multiplier ≥ 2.
+    - FakeBroker `margin_multiplier=` reservation model; `--assume-cash-buying-power` emulates multiplier 1
+      in dry runs.
+    - slot9 dry run: 1,310 → 1,290 SPY, reserve 99.44% of cash.
+    - **Claude-main:** set slot9's multiplier only after this is on main.
+
+  **Still to do:** the main session must clear the DEGRADE flags before 12:50 UTC 2026-11-02 (see the
+  report's last section).
 - 2026-11-01: Fixed audit follow-up #1. `heartbeat.cancel_stale_own_orders` now cancels only after today's close (or on a non-session day), so a pre-open manual or delayed monitor run can no longer cancel the morning's OPG orders. Test: `test_never_cancels_pre_open_auction_orders`.
 
 - 2026-11-01: Research audit of the data, broker and ops notes in RESEARCH.md (Alpaca paper trading, order types, data plans, universe, survivorship, EDGAR, long history, live readiness, broker choice, Investing 101). Claims were checked against the primary docs and read-only Alpaca/SEC probes, graded A/B/C, and corrected in place. Report: `research/audit/2026-11_data_broker_ops_audit.md`. Code follow-ups are under Known Bugs → "Needs review: research audit 2026-11".

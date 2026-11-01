@@ -9,6 +9,10 @@ with zero slippage: an ``opg`` limit that isn't marketable at the open is cancel
 ``day`` limit fills at its limit if the session's `highs`/`lows` reach it, else expires.
 `fail` injects failures: {"method_name": [exc, exc, ...]} pops one
 exception per call to that method.
+`margin_multiplier` (optional) models Alpaca's buying-power reservation: order buying power =
+cash × multiplier − what open buy orders reserve (qty left × limit price, or × the last price for market
+orders); a buy that would reserve more is rejected (403 "insufficient buying power"). Unfilled sells add
+nothing. None (default) = no model (`Account.order_buying_power` is None).
 """
 from __future__ import annotations
 
@@ -43,8 +47,9 @@ class FakeBroker:
     def __init__(self, cash: float = 100_000.0, positions: dict[str, float] | None = None,
                  prices: dict[str, float] | None = None, now: datetime | None = None,
                  assets: dict[str, AssetInfo] | None = None, holidays: set[date] | None = None,
-                 early_closes: dict[date, time] | None = None) -> None:
+                 early_closes: dict[date, time] | None = None, margin_multiplier: float | None = None) -> None:
         self.cash = cash
+        self.margin_multiplier = margin_multiplier
         self.qty: dict[str, float] = dict(positions or {})
         self.prices: dict[str, float] = dict(prices or {})
         self.now = now or datetime(2026, 11, 2, 9, 0, tzinfo=NY)
@@ -65,6 +70,18 @@ class FakeBroker:
 
     def equity(self) -> float:
         return self.cash + sum(q * self.prices.get(s, 0.0) for s, q in self.qty.items())
+
+    def _reservation(self, side: str, qty: float, symbol: str, limit_price: float | None) -> float:
+        if side != "buy":
+            return 0.0
+        return qty * (limit_price if limit_price is not None else self.prices.get(symbol, 0.0))
+
+    def order_buying_power(self) -> float | None:
+        if self.margin_multiplier is None:
+            return None
+        held = sum(self._reservation(o["side"], o["qty"] - o["filled_qty"], o["symbol"], o.get("limit_price"))
+                   for o in self.orders.values() if o["status"] in ("new", "accepted", "partially_filled"))
+        return max(self.cash, 0.0) * self.margin_multiplier - held
 
     def _info(self, o: dict) -> OrderInfo:
         return OrderInfo(o["id"], o["client_order_id"], o["symbol"], o["side"], o["qty"], o["filled_qty"],
@@ -120,7 +137,8 @@ class FakeBroker:
         self._maybe_fail("get_account")
         eq = self.equity()
         return Account(equity=eq, cash=self.cash, buying_power=max(self.cash, 0.0),
-                       last_equity=self.last_equity if self.last_equity is not None else eq)
+                       last_equity=self.last_equity if self.last_equity is not None else eq,
+                       order_buying_power=self.order_buying_power())
 
     def get_positions(self) -> dict[str, Position]:
         self._maybe_fail("get_positions")
@@ -135,6 +153,11 @@ class FakeBroker:
             raise BrokerError("fractional orders must be day orders", 422)
         if order.side is Side.SELL and order.qty > self.qty.get(order.symbol, 0.0) + 1e-9:
             raise BrokerError(f"insufficient qty for {order.symbol} (no shorting in the fake)", 403)
+        bp = self.order_buying_power()
+        need = self._reservation(order.side.value, float(order.qty), order.symbol, order.limit_price)
+        if bp is not None and need > bp + 1e-6:
+            raise BrokerError(f'{{"code":40310000,"message":"insufficient buying power"}} (needs {need:.2f}, '
+                              f"has {bp:.2f})", 403)
         oid = f"o{next(self._ids)}"
         self.orders[oid] = {"id": oid, "client_order_id": cid, "symbol": order.symbol, "side": order.side.value,
                             "qty": float(order.qty), "filled_qty": 0.0, "filled_avg_price": None,

@@ -214,6 +214,84 @@ def test_alpaca_broker_retries_transient_and_resolves_duplicate():
     assert b.submit_order(OrderRequest("SPY", 1, Side.BUY, "opg", "ab-x")) == "abc"
 
 
+class _ApiErr(Exception):
+    def __init__(self, code, msg="err"):
+        super().__init__(msg)
+        self.status_code = code
+
+
+class _SubmitClient:
+    """submit_order always fails with `err`; the by-client-id lookup returns `existing` (or 404 / `lookup_err`)."""
+
+    def __init__(self, err, existing: bool, lookup_err=None):
+        self.err, self.existing, self.lookup_err = err, existing, lookup_err
+        self.submits = 0
+        self.lookups = 0
+
+    def submit_order(self, req):
+        self.submits += 1
+        raise self.err
+
+    def get_order_by_client_id(self, cid):
+        self.lookups += 1
+        if self.lookup_err is not None:
+            raise self.lookup_err
+        if not self.existing:
+            raise _ApiErr(404, '{"code":40410000,"message":"order not found"}')
+        return {"id": "existing-1", "client_order_id": cid, "symbol": "SPY", "side": "buy", "qty": "1",
+                "filled_qty": "0", "filled_avg_price": None, "status": "accepted", "time_in_force": "opg"}
+
+
+def _submit_with(client):
+    from alpha_bot.core.types import OrderRequest
+    b = AlpacaBroker(load_settings({}), client=client, sleep=lambda s: None)
+    return b.submit_order(OrderRequest("SPY", 1, Side.BUY, "opg", "ab-20261102-slot9-x-SPY-bw"))
+
+
+@pytest.mark.parametrize("err", [_ApiErr(422, "some new wording nobody verified"), _ApiErr(409, "conflict"),
+                                 _ApiErr(400, "bad request")])
+def test_alpaca_submit_rejection_resolves_to_existing_order_whatever_the_text(err):
+    """Any rejection: look the client id up first; an existing order with our id is ours (audit 2026-11 #4)."""
+    c = _SubmitClient(err, existing=True)
+    assert _submit_with(c) == "existing-1"
+    assert c.submits == 1 and c.lookups == 1                 # never re-POSTed
+
+
+def test_alpaca_submit_duplicate_text_with_lookup_miss_is_duplicate():
+    c = _SubmitClient(_ApiErr(422, '{"code":40010001,"message":"client_order_id must be unique"}'), existing=False)
+    from alpha_bot.execution.base import DuplicateClientOrderId
+    with pytest.raises(DuplicateClientOrderId):
+        _submit_with(c)
+
+
+@pytest.mark.parametrize("err", [
+    _ApiErr(422, '{"message":"symbol must be unique in a multi-leg order"}'),   # "must be unique", other field
+    _ApiErr(403, '{"code":40310000,"message":"insufficient buying power"}'),
+    _ApiErr(422, '{"message":"qty must be > 0"}'),
+])
+def test_alpaca_submit_genuine_rejection_is_an_error_not_a_duplicate(err):
+    """`"must be unique"` alone (old and/or precedence bug) or any other rejection with no order at the broker
+    is a real rejection: BrokerError with its 4xx code, never DuplicateClientOrderId (= "already submitted")."""
+    from alpha_bot.execution.base import DuplicateClientOrderId
+    c = _SubmitClient(err, existing=False)
+    with pytest.raises(BrokerError) as ei:
+        _submit_with(c)
+    assert not isinstance(ei.value, DuplicateClientOrderId)
+    assert ei.value.status_code == err.status_code
+    assert c.submits == 1
+
+
+def test_alpaca_submit_rejection_with_failing_lookup_falls_back_to_the_text():
+    from alpha_bot.execution.base import DuplicateClientOrderId
+    dup = _ApiErr(422, "client_order_id must be unique")
+    with pytest.raises(DuplicateClientOrderId):
+        _submit_with(_SubmitClient(dup, existing=True, lookup_err=_ApiErr(503, "unavailable")))
+    other = _ApiErr(403, "insufficient buying power")
+    with pytest.raises(BrokerError) as ei:
+        _submit_with(_SubmitClient(other, existing=True, lookup_err=_ApiErr(503, "unavailable")))
+    assert ei.value.status_code == 403
+
+
 # ====================================================================== shadow
 def test_fill_slippage_sign_and_simulator():
     from alpha_bot.execution.base import OrderInfo

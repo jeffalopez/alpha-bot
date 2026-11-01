@@ -315,6 +315,26 @@ def test_selftest_dryrun_failure_degrades_until_it_passes(world, tmp_path):  # n
     assert read_hold(sd) is None and out["health"]["health"] == "green", out["findings"]
 
 
+def test_same_day_rerun_with_passing_selftest_clears_degrade(world, tmp_path):  # noqa: F811
+    """2026-11-01: a monitor run whose pytest failed set DEGRADE on every slot; the fix was on main the same
+    day, but a re-run that day could not clear it (``last_eval`` == today), so the next morning's first
+    execute runs would all have been held. A self-test re-run is fresh evidence: it clears the same day."""
+    sim = RootSim(world, tmp_path)
+    sd = tmp_path / "state" / "paper"
+    sun = date(2026, 11, 1)                           # a non-session day, as on 2026-11-01
+    out = _monitor(sim, tmp_path, sun, tests_rc=1, dryrun_rc=0)
+    assert read_hold(sd)["tier"] == DEGRADE and "selftest_tests" in out["health"]["open_alerts"]
+    out = _monitor(sim, tmp_path, sun, tests_rc=0, dryrun_rc=0)
+    assert read_hold(sd) is None, out["findings"]
+    assert "selftest_tests" not in out["health"]["open_alerts"]
+    # non-selftest alerts keep the once-per-day rule (no double-counted clean checks)
+    ms = new_monitor_state()
+    apply_findings(ms, [Finding("missed_run", HALT_SAFE, "x")], {"missed_run"}, date(2026, 11, 3), context=CTX)
+    apply_findings(ms, [], {"missed_run"}, date(2026, 11, 4), context=CTX)
+    apply_findings(ms, [], {"missed_run"}, date(2026, 11, 4), context=CTX)
+    assert ms["alerts"]["missed_run"]["status"] == "open" and ms["alerts"]["missed_run"]["clean_checks"] == 1
+
+
 def test_broker_down_is_log_only(world, tmp_path):  # noqa: F811
     sim = RootSim(world, tmp_path)
     sim.run(date(2026, 11, 2))

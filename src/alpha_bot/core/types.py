@@ -34,6 +34,9 @@ class Account:
     buying_power: float
     last_equity: float | None = None   # equity at the previous session's close (Alpaca `last_equity`)
     account_number: str | None = None  # broker account id (e.g. PA33TQDMN); checked against the slot config
+    # The broker's own order buying power (Alpaca `buying_power`: what new buy orders are checked against, net of
+    # open orders' reservations; = cash at max_margin_multiplier 1). None = unknown (no clip).
+    order_buying_power: float | None = None
 
 
 @dataclass(frozen=True)
