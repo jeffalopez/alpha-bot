@@ -7,6 +7,33 @@
   "last_equity": 1000000.0
  },
  "alerts": [],
+ "bp_clipped": {
+  "available": 995000.0,
+  "clipped_reserve": 15423.53592833993,
+  "emulated_multiplier_1": false,
+  "legs": [
+   {
+    "client_order_id": "ab-20261102-slot9-037ce9-SPY-bw",
+    "leg": "w",
+    "qty_after": 1290.0,
+    "qty_before": 1310.0,
+    "reserve_price": 770.83,
+    "symbol": "SPY"
+   },
+   {
+    "client_order_id": "ab-20261102-slot9-037ce9-SPY-bf",
+    "leg": "f",
+    "qty_after": 0.0,
+    "qty_before": 0.008998,
+    "reserve_price": 770.83,
+    "symbol": "SPY"
+   }
+  ],
+  "order_buying_power": 1000000.0,
+  "reserve_after": 994370.7000000001,
+  "reserve_before": 1009794.23592834,
+  "safety": 0.005
+ },
  "checks": [
   {
    "action": "none",
@@ -60,52 +87,39 @@
  },
  "decision_date": "2026-10-30",
  "fill_date": "2026-11-02",
- "generated_at": "2026-11-01T15:29:37-05:00",
+ "generated_at": "2026-11-01T16:21:16-05:00",
  "in_window": false,
  "kill_switch": null,
  "mode": "dry-run",
- "monitor_hold": {
-  "alerts": [
-   "selftest_tests"
-  ],
-  "since": "2026-11-01",
-  "tier": "DEGRADE"
- },
+ "monitor_hold": null,
  "notes": [
-  "dry-run: 2026-11-01 is not a trading day; planning for the next session 2026-11-02"
+  "dry-run: 2026-11-01 is not a trading day; planning for the next session 2026-11-02",
+  "bp_clipped: buys reserve $1,009,794 at their limits > buying power $995,000; cut by $15,424 (2 legs). The trade stays incomplete and the repair path buys the rest after the fills"
  ],
- "now": "2026-11-01T15:29:37-05:00",
+ "now": "2026-11-01T16:21:16-05:00",
  "order_policy": {
+  "collar_pct": 0.02,
+  "max_retries": 3,
+  "mode": "collar"
+ },
+ "order_policy_used": {
   "collar_pct": 0.02,
   "max_retries": 3,
   "mode": "collar"
  },
  "orders": [
   {
-   "client_order_id": null,
-   "est_notional": 989993.2000000001,
+   "client_order_id": "ab-20261102-slot9-037ce9-SPY-bw",
+   "est_notional": 974878.8,
    "est_price": 755.72,
    "leg": "w",
    "limit_price": 770.83,
    "order_type": "limit",
-   "qty": 1310.0,
+   "qty": 1290.0,
    "side": "buy",
-   "status": "not submitted (monitor DEGRADE)",
+   "status": "dry-run (not submitted)",
    "symbol": "SPY",
    "tif": "opg"
-  },
-  {
-   "client_order_id": null,
-   "est_notional": 6.799968560000001,
-   "est_price": 755.72,
-   "leg": "f",
-   "limit_price": 770.83,
-   "order_type": "limit",
-   "qty": 0.008998,
-   "side": "buy",
-   "status": "not submitted (monitor DEGRADE)",
-   "symbol": "SPY",
-   "tif": "day"
   }
  ],
  "params": {
@@ -148,7 +162,6 @@
   "turnover_limit": 1.05
  },
  "positions": {},
- "reason": "monitor DEGRADE: selftest_tests",
  "rebalance_config": {
   "band": 0.01,
   "cash_buffer": 0.01,
@@ -157,10 +170,10 @@
   "order_style": "opg",
   "qty_decimals": 6
  },
- "run_id": "41347078700",
+ "run_id": "41351541429",
  "skipped": [],
  "slot": "slot9",
- "status": "held",
+ "status": "ok",
  "strategy": "buy_and_hold",
  "strategy_kind": "bar",
  "trade_reason": "bootstrap",
