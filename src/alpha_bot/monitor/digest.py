@@ -211,8 +211,8 @@ def render_weekly(rec: PaperRecords, today: date, days: list[date], *, health: d
     return "\n".join(L)
 
 
-def resolved_between(root: Path, start: date, end: date) -> list[dict]:
-    d = Path(root) / "alerts" / "resolved"
+def resolved_between(root: Path, start: date, end: date, alerts_dir: Path | None = None) -> list[dict]:
+    d = (Path(alerts_dir) if alerts_dir is not None else Path(root) / "alerts") / "resolved"
     out = []
     if d.exists():
         for p in sorted(d.glob("*.json")):

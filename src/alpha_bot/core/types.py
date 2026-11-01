@@ -33,6 +33,7 @@ class Account:
     cash: float
     buying_power: float
     last_equity: float | None = None   # equity at the previous session's close (Alpaca `last_equity`)
+    account_number: str | None = None  # broker account id (e.g. PA33TQDMN); checked against the slot config
 
 
 @dataclass(frozen=True)

@@ -13,6 +13,27 @@
 
 ## 📌 Decisions made
 
+- 2026-10-31: **Slot assignments** (Claude, hands-off; `config/paper_slots.yml` is the single source of
+  truth, the workflows' matrix is test-checked against it):
+  - **slot1 champion = `spy_voltarget` (B1)**, SPY/BIL, account PA33TQDMN ($100k). Unchanged, so B1's
+    paper incubation isn't restarted. Its pre-slot state/reports (`state/paper`, `reports/paper`) are
+    copied once into `state/slot1`, `reports/slot1` (nothing deleted). Repo variables
+    `PAPER_STRATEGY`/`PAPER_PARAMS`/`PAPER_SYMBOLS` still override slot1 only.
+  - **slot2 challenger A = `b1_trend_blend` (R3-2)**, SPY/EFA/IEF/TLT/GLD/DBC + BIL, account PA3KM8HIF
+    ($1M), lookback 800 sessions (252-day trend + 252-day blend vol).
+  - **slot3 challenger B = `spy_carver` (R3-1)**, SPY/BIL, account PA3N9OKES ($1M), lookback 1000,
+    `fdm` frozen at 1.131574531594665 (the pre-registered estimate on VFINX < 1993-01-29; the live
+    lookback can't re-estimate it).
+  - Live params only bind `cash_symbol: BIL` (research used the `CASH` T-bill index). No strategy logic
+    changed. Both challengers are confirmation candidates without a holdout look; paper is a forward
+    test, not the holdout, and does not count as a look.
+  - **Virtual forward tests from 2026-10-30** (decision close; first simulated fill 2026-11-02 open,
+    5 bps): `spy_vixtarget` (R2-2, VIX from FRED VIXCLS) and `etf_trend_sleeve` (R3-2 sleeve alone).
+    Skipped: `b1_gold` (not implemented), `stmom_top500_long` and `quality_core` (need the live
+    fundamentals provider, not built).
+  - Safety: each slot reads only its own two key variables (no fallback), the engine halts if the
+    broker's account number isn't the slot's, and client order ids carry the slot
+    (`ab-YYYYMMDD-<slot>-<tag>-…`).
 - 2026-10-31: **Three reusable paper "slots"** (Alpaca's cap is 3 per login):
   - **slot 1 = champion** (B1; the original account PA33TQDMN; `ALPACA_API_KEY`);
   - **slot 2 = challenger A** (`ALPACA_PAPER2_*`);
@@ -220,8 +241,8 @@
   `spy_voltarget`** (not run yet, see Decisions), then the reliability suite and paper loop.
 - Research campaign: research, the EDGAR data, and the harness are ✅ merged. **Next: the
   strategy library and testing phase** (shortlists in RESEARCH.md).
-- Paper engine ✅ built. It runs `buy_and_hold` SPY until a strategy passes the §6 bar. Then set
-  the `PAPER_STRATEGY` variable. Stock-selection strategies that need fundamentals also need a
+- Paper engine ✅ built, now **three slots + virtual forward tests** (see Decisions → Slot
+  assignments). Stock-selection strategies that need fundamentals also need a
   live `--fundamentals module:function` provider (wrapping `data/stock_inputs.py`), which isn't
   built yet.
 
@@ -316,6 +337,11 @@
 - [ ] **Reliability suite, rest:** property-based tests (`hypothesis`) for engine, rebalance and
       risk invariants (cash ≥ 0, caps never broken, no leverage), and deterministic replay tests.
       Failure drills and reconciliation are done (`tests/test_execution.py`).
+- [ ] **Virtual forward tests, follow-ups:** FRED VIXCLS lags 1-2 sessions, so `spy_vixtarget`'s
+      virtual decisions are processed late (still causal: data ≤ t, fill at the open after t). A
+      same-day VIX source would be needed before it could ever run on a paper slot. Add `b1_gold`
+      (not implemented), `stmom_top500_long` and `quality_core` once the live fundamentals provider
+      exists.
 - [ ] **Live fundamentals provider** for the paper engine (`--fundamentals`): latest EDGAR
       signals for the current universe (needs the current-quarter insider data below for
       insider signals). EDGAR cache would join `actions/cache`.
@@ -345,6 +371,16 @@
 
 ## ✅ Done
 
+- 2026-10-31: **Three paper slots + virtual forward tests.** `config/paper_slots.yml`,
+  `execution/slots.py` (parsing/validation, per-slot keys with no fallback, slot1-only overrides,
+  one-time legacy copy), `live.py --slot` (state/reports per slot, slot-tagged client ids, account
+  number check), `execution/virtual.py` (forward ledger via the engine's adapters + the shadow
+  simulator), `monitor --slot` (per-slot alerts/health/digest) and `monitor/combined.py` (combined
+  `health.json`, weekly digest with a plain-English leaderboard). `paper-trade.yml` = 3-slot matrix
+  (fail-fast off, per-slot concurrency, `secrets[matrix.key_env]` passed under the slot's own names)
+  + virtual job; `monitor.yml` = selftest → 3-slot matrix → combined; all push with rebase-retry.
+  ~650 Actions min/month estimated. `tests/test_slots.py` (33 tests). New dependency `pyyaml`.
+  Dry runs against all three real accounts planned bootstrap buys with every safeguard passing.
 - 2026-10-31: **Round 3 run once** (pre-registered before running, commit 37dd948):
   `strategies/round3.py`, `tests/test_round3.py`, `scripts/round3_trials.py`. 30 registry rows were
   logged (trials, stress at 10/20 bps, B1 comparators); the registry now has 94. Both trials passed.

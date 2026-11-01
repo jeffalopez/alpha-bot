@@ -1,0 +1,256 @@
+"""Paper slots and virtual forward tests, read from ``config/paper_slots.yml``.
+
+A *slot* is one Alpaca paper account (Alpaca allows three per login) with one strategy. The file
+says which strategy runs in which slot, which env vars hold that slot's keys, and where its state
+and reports live on the ``paper-reports`` branch:
+
+    state/<slot>/<strategy>.json     engine state, monitor state, flags (HALT_SAFE, DEGRADE, RESYNC)
+    reports/<slot>/YYYY-MM-DD.*      daily engine reports, runs.log, alerts.log
+    alerts/<slot>/{open,resolved}/   monitor alert files
+    health/<slot>.json               per-slot health (health.json at the root combines all slots)
+
+Key isolation: `slot_settings` reads exactly the two variables the slot names (``key_env``,
+``secret_env``). It never falls back to another slot's keys, and `load_slots` rejects a file where
+two slots share a key variable. The engine also checks the broker's account number against
+``account`` when the broker reports it.
+
+Back-compat: ``PAPER_STRATEGY`` / ``PAPER_PARAMS`` / ``PAPER_SYMBOLS`` override slot1 only.
+"""
+from __future__ import annotations
+
+import json
+import os
+import shutil
+from dataclasses import dataclass, field, replace
+from datetime import date
+from pathlib import Path
+from typing import Any
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+DEFAULT_CONFIG = REPO_ROOT / "config" / "paper_slots.yml"
+OVERRIDE_SLOT = "slot1"
+
+
+class SlotConfigError(ValueError):
+    """The slot file is malformed or unsafe (e.g. two slots share keys)."""
+
+
+class SlotKeyMissing(RuntimeError):
+    """The env vars a slot names are empty: refuse to run rather than use other keys."""
+
+
+@dataclass(frozen=True)
+class Slot:
+    name: str
+    role: str
+    strategy: str
+    key_env: str
+    secret_env: str
+    params: dict = field(default_factory=dict)
+    symbols: list[str] | None = None
+    account: str | None = None
+    lookback: int = 320
+    since: date | None = None
+    legacy_state_dir: str | None = None
+    legacy_report_dir: str | None = None
+
+    def state_dir(self, root: Path | str = ".") -> Path:
+        return Path(root) / "state" / self.name
+
+    def report_dir(self, root: Path | str = ".") -> Path:
+        return Path(root) / "reports" / self.name
+
+
+@dataclass(frozen=True)
+class VirtualSpec:
+    name: str
+    strategy: str
+    params: dict = field(default_factory=dict)
+    symbols: list[str] = field(default_factory=list)
+    inputs: list[str] = field(default_factory=list)      # non-tradable signal series (e.g. VIX)
+    lookback: int = 320
+
+
+@dataclass(frozen=True)
+class VirtualConfig:
+    start: date
+    strategies: dict[str, VirtualSpec]
+    skipped: dict[str, str] = field(default_factory=dict)
+    initial_equity: float = 100_000.0
+    slippage_bps: float = 5.0
+    data_key_env: str = "ALPACA_API_KEY"
+    data_secret_env: str = "ALPACA_SECRET_KEY"
+
+
+@dataclass(frozen=True)
+class SlotsConfig:
+    slots: dict[str, Slot]
+    virtual: VirtualConfig | None = None
+
+    def slot(self, name: str) -> Slot:
+        try:
+            return self.slots[name]
+        except KeyError:
+            raise SlotConfigError(f"unknown slot {name!r}; configured: {sorted(self.slots)}") from None
+
+
+def _symbols(x: Any, where: str) -> list[str] | None:
+    if x is None:
+        return None
+    if isinstance(x, str):
+        x = [s for s in x.split(",") if s.strip()]
+    if not isinstance(x, list) or not all(isinstance(s, str) and s.strip() for s in x):
+        raise SlotConfigError(f"{where}: symbols must be a list of tickers")
+    return [s.strip().upper() for s in x]
+
+
+def _date(x: Any, where: str) -> date | None:
+    if x is None or x == "":
+        return None
+    if isinstance(x, date):
+        return x
+    try:
+        return date.fromisoformat(str(x))
+    except ValueError as e:
+        raise SlotConfigError(f"{where}: bad date {x!r}") from e
+
+
+def _params(x: Any, where: str) -> dict:
+    if x is None:
+        return {}
+    if not isinstance(x, dict):
+        raise SlotConfigError(f"{where}: params must be a mapping")
+    return dict(x)
+
+
+def parse_slots(doc: dict) -> SlotsConfig:
+    """Validate a parsed YAML document (see config/paper_slots.yml)."""
+    if not isinstance(doc, dict) or doc.get("version") != 1:
+        raise SlotConfigError("paper_slots: expected a mapping with version: 1")
+    raw = doc.get("slots")
+    if not isinstance(raw, dict) or not raw:
+        raise SlotConfigError("paper_slots: no slots")
+    slots: dict[str, Slot] = {}
+    seen_env: dict[str, str] = {}
+    seen_acct: dict[str, str] = {}
+    for name, s in raw.items():
+        where = f"slot {name}"
+        if not isinstance(name, str) or not name.isidentifier() or len(name) > 12:
+            raise SlotConfigError(f"{where}: name must be a short identifier (≤ 12 chars)")
+        if not isinstance(s, dict):
+            raise SlotConfigError(f"{where}: must be a mapping")
+        for req in ("role", "strategy", "key_env", "secret_env"):
+            if not s.get(req) or not isinstance(s[req], str):
+                raise SlotConfigError(f"{where}: missing {req}")
+        if s["key_env"] == s["secret_env"]:
+            raise SlotConfigError(f"{where}: key_env and secret_env must differ")
+        for env_name in (s["key_env"], s["secret_env"]):
+            if env_name in seen_env:
+                raise SlotConfigError(f"{where}: {env_name} is already used by {seen_env[env_name]} "
+                                      f"(slots must never share keys)")
+            seen_env[env_name] = name
+        acct = s.get("account")
+        if acct:
+            if acct in seen_acct:
+                raise SlotConfigError(f"{where}: account {acct} is already used by {seen_acct[acct]}")
+            seen_acct[acct] = name
+        lookback = int(s.get("lookback", 320))
+        if lookback < 30:
+            raise SlotConfigError(f"{where}: lookback must be ≥ 30 sessions")
+        slots[name] = Slot(name=name, role=s["role"], strategy=s["strategy"], key_env=s["key_env"],
+                           secret_env=s["secret_env"], params=_params(s.get("params"), where),
+                           symbols=_symbols(s.get("symbols"), where), account=acct, lookback=lookback,
+                           since=_date(s.get("since"), where), legacy_state_dir=s.get("legacy_state_dir"),
+                           legacy_report_dir=s.get("legacy_report_dir"))
+    virtual = None
+    v = doc.get("virtual")
+    if v:
+        if not isinstance(v, dict):
+            raise SlotConfigError("virtual: must be a mapping")
+        start = _date(v.get("start"), "virtual")
+        if start is None:
+            raise SlotConfigError("virtual: missing start date")
+        specs = {}
+        for name, x in (v.get("strategies") or {}).items():
+            where = f"virtual {name}"
+            if not isinstance(x, dict) or not x.get("strategy"):
+                raise SlotConfigError(f"{where}: missing strategy")
+            syms = _symbols(x.get("symbols"), where)
+            if not syms:
+                raise SlotConfigError(f"{where}: needs an explicit symbol list")
+            specs[name] = VirtualSpec(name=name, strategy=x["strategy"], params=_params(x.get("params"), where),
+                                      symbols=syms, inputs=_symbols(x.get("inputs"), where) or [],
+                                      lookback=int(x.get("lookback", 320)))
+        virtual = VirtualConfig(start=start, strategies=specs, skipped=dict(v.get("skipped") or {}),
+                                initial_equity=float(v.get("initial_equity", 100_000)),
+                                slippage_bps=float(v.get("slippage_bps", 5.0)),
+                                data_key_env=v.get("data_key_env", "ALPACA_API_KEY"),
+                                data_secret_env=v.get("data_secret_env", "ALPACA_SECRET_KEY"))
+        if virtual.slippage_bps < 5:
+            raise SlotConfigError("virtual: slippage_bps must be ≥ 5 (CLAUDE.md §6)")
+    return SlotsConfig(slots=slots, virtual=virtual)
+
+
+def load_slots(path: Path | str | None = None) -> SlotsConfig:
+    import yaml
+
+    p = Path(path) if path else Path(os.environ.get("ALPHA_BOT_SLOTS_FILE") or DEFAULT_CONFIG)
+    return parse_slots(yaml.safe_load(p.read_text()))
+
+
+def apply_overrides(slot: Slot, env: dict[str, str] | None = None) -> Slot:
+    """Repo variables PAPER_STRATEGY / PAPER_PARAMS / PAPER_SYMBOLS override slot1 only (back-compat)."""
+    env = dict(os.environ) if env is None else env
+    if slot.name != OVERRIDE_SLOT:
+        return slot
+    out = slot
+    strat = (env.get("PAPER_STRATEGY") or "").strip()
+    if strat and strat != slot.strategy:
+        # a different strategy: the slot's params/symbols belong to the old one
+        out = replace(out, strategy=strat, params={}, symbols=None)
+    raw_params = (env.get("PAPER_PARAMS") or "").strip()
+    if raw_params and raw_params != "{}":
+        out = replace(out, params=json.loads(raw_params))
+    syms = (env.get("PAPER_SYMBOLS") or "").strip()
+    if syms:
+        out = replace(out, symbols=_symbols(syms, "PAPER_SYMBOLS"))
+    return out
+
+
+def slot_keys(slot: Slot, env: dict[str, str] | None = None) -> tuple[str, str]:
+    """(api key, secret) from exactly the slot's two env vars. Raises SlotKeyMissing if either is empty."""
+    env = dict(os.environ) if env is None else env
+    key, secret = (env.get(slot.key_env) or "").strip(), (env.get(slot.secret_env) or "").strip()
+    missing = [n for n, v in ((slot.key_env, key), (slot.secret_env, secret)) if not v]
+    if missing:
+        raise SlotKeyMissing(f"{slot.name}: {', '.join(missing)} not set; refusing to fall back to other keys")
+    return key, secret
+
+
+def slot_settings(slot: Slot, env: dict[str, str] | None = None):
+    """Paper `Settings` for this slot (TRADING_MODE still gates live; AlpacaBroker is paper-only)."""
+    from alpha_bot.config import load_settings
+
+    env = dict(os.environ) if env is None else env
+    slot_keys(slot, env)
+    return load_settings(env, key_env=slot.key_env, secret_env=slot.secret_env)
+
+
+def migrate_legacy(slot: Slot, root: Path | str) -> list[str]:
+    """Copy the pre-slot single-account layout into the slot's dirs, once: each legacy dir is copied
+    only if its slot counterpart doesn't exist yet. Nothing is deleted. Returns what was copied.
+    Both the engine (--execute) and the monitor call it before writing anything for the slot."""
+    root = Path(root)
+    done: list[str] = []
+    if not slot.legacy_state_dir:
+        return done
+    pairs = [(root / slot.legacy_state_dir, slot.state_dir(root))]
+    if slot.legacy_report_dir:
+        pairs.append((root / slot.legacy_report_dir, slot.report_dir(root)))
+    pairs.append((root / "alerts" / "open", root / "alerts" / slot.name / "open"))
+    pairs.append((root / "alerts" / "resolved", root / "alerts" / slot.name / "resolved"))
+    for src, dst in pairs:
+        if src.is_dir() and not dst.exists():
+            shutil.copytree(src, dst)
+            done.append(f"{src.relative_to(root)} -> {dst.relative_to(root)}")
+    return done

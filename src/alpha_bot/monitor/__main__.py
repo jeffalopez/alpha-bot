@@ -1,4 +1,8 @@
-"""CLI: ``python -m alpha_bot.monitor --root <paper-reports checkout> --strategy NAME``. See run.py."""
+"""CLI: ``python -m alpha_bot.monitor --root <paper-reports checkout> (--slot NAME | --strategy NAME)``.
+
+With ``--slot`` the strategy, symbols, first expected session and broker keys come from
+``config/paper_slots.yml`` (only that slot's key env vars are read). See run.py and combined.py.
+"""
 from __future__ import annotations
 
 import argparse
@@ -14,7 +18,9 @@ from alpha_bot.monitor.run import MonitorConfig, run_monitor
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--root", required=True, help="checkout of the paper-reports branch")
-    p.add_argument("--strategy", required=True)
+    p.add_argument("--slot", default=None, help="paper slot from config/paper_slots.yml")
+    p.add_argument("--slots-file", default=None)
+    p.add_argument("--strategy", default=None, help="required without --slot")
     p.add_argument("--symbols", default=None)
     p.add_argument("--today", default=None, help="YYYY-MM-DD (default: broker clock / now, New York)")
     p.add_argument("--expect-from", default=None, help="first session a paper run is expected")
@@ -30,7 +36,29 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     a = build_parser().parse_args(argv)
+    import dotenv
+
+    dotenv.load_dotenv(os.path.expanduser("~/alpha-bot/.env"))
+    dotenv.load_dotenv()
+    slot = None
+    if a.slot:
+        from alpha_bot.execution.slots import apply_overrides, load_slots
+
+        slot = apply_overrides(load_slots(a.slots_file).slot(a.slot))
+        a.strategy = a.strategy or slot.strategy
+        if a.symbols is None and slot.symbols and a.strategy == slot.strategy:
+            a.symbols = ",".join(slot.symbols)
+        if a.expect_from is None and slot.since:
+            a.expect_from = str(slot.since)
+        if not a.dry_run:
+            from alpha_bot.execution.slots import migrate_legacy
+
+            for m in migrate_legacy(slot, a.root):
+                print(f"[monitor] {slot.name}: migrated {m}")
+    elif not a.strategy:
+        raise SystemExit("--strategy is required without --slot")
     cfg = MonitorConfig(root=Path(a.root), strategy=a.strategy, symbols=a.symbols,
+                        slot=slot.name if slot else None, role=slot.role if slot else None,
                         today=date.fromisoformat(a.today) if a.today else None,
                         expect_from=date.fromisoformat(a.expect_from) if a.expect_from else None, weekly=a.weekly,
                         tests_rc=a.tests_rc, dryrun_rc=a.dryrun_rc,
@@ -38,22 +66,24 @@ def main(argv: list[str] | None = None) -> int:
     broker = data = None
     if not a.no_broker:
         try:
-            import dotenv
-
-            dotenv.load_dotenv(os.path.expanduser("~/alpha-bot/.env"))
-            dotenv.load_dotenv()
             from alpha_bot.config import load_settings
             from alpha_bot.data.live import AlpacaLiveData
             from alpha_bot.execution.alpaca_broker import AlpacaBroker
 
-            settings = load_settings()
+            if slot is not None:
+                from alpha_bot.execution.slots import slot_settings
+
+                settings = slot_settings(slot)
+            else:
+                settings = load_settings()
             broker = AlpacaBroker(settings)
             data = AlpacaLiveData(settings, cache_dir=a.cache_dir, broker=broker, log=None)
         except Exception as e:  # noqa: BLE001 - monitoring still runs on the files alone
             print(f"[monitor] broker unavailable ({type(e).__name__}: {e}); file checks only")
     out = run_monitor(cfg, broker, data)
     h = out["health"]
-    print(f"[monitor] {h['day']} {cfg.strategy}: health={h['health']} tier={h['tier']} open={h['open_alerts']}")
+    tag = f"{cfg.slot} " if cfg.slot else ""
+    print(f"[monitor] {h['day']} {tag}{cfg.strategy}: health={h['health']} tier={h['tier']} open={h['open_alerts']}")
     for f in out["findings"]:
         print(f"[monitor]   {f.tier:9s} {f.check}: {f.detail}")
     for x in out["self_heal"]:

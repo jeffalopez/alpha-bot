@@ -92,7 +92,7 @@ def heartbeat_findings(rec: PaperRecords, days: list[date], d: date, expect_from
     rep = rec.reports.get(str(d)) or {}
     if rep.get("alerts"):
         out.append(Finding("engine_alerts", LOG, "; ".join(rep["alerts"])[:900],
-                           {"report": f"reports/paper/{d}.json", "alerts": rep["alerts"][:20],
+                           {"report": f"{rec.report_rel}/{d}.json", "alerts": rep["alerts"][:20],
                             "run_ids": ev.get("run_ids", [])}))
     if rep.get("kill_switch") and cls != "kill_switch":
         out.append(Finding("kill_switch", LOG, f"session {d}: kill switch = {rep['kill_switch']}", ev))
