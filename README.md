@@ -174,6 +174,8 @@ with a notice (the job still succeeds) and the monitor shows it as "not started"
 `PAPER_STRATEGY`, `PAPER_PARAMS`, `PAPER_SYMBOLS` (override **slot1 only**, for back-compat) and
 `ALPHA_BOT_KILL_SWITCH` (`halt` stops trading, `flatten` sells everything at the next open; all
 slots). Slots 7–9 (third login) use `ALPACA_PAPER7_*`, `ALPACA_PAPER8_*`, `ALPACA_PAPER9_*`. Actions usage: about 650 of the 2,000 free minutes a month.
+slots). Actions usage: about 920 of the 2,000 free minutes a month with 6 slots (about 1,310 with 9),
+before spare-minute jobs; see "GitHub Actions minutes" below.
 The workflow never trades live: `TRADING_MODE=paper` is hardcoded, and the broker adapter
 refuses live mode.
 
@@ -255,6 +257,27 @@ To run the monitor by hand against a local checkout of `paper-reports` (writes n
 PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root ../paper-reports --slot slot1 --weekly force --dry-run
 PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor.combined --root ../paper-reports --weekly force --dry-run
 ```
+
+### GitHub Actions minutes (budget guard; nothing for Jeff to do)
+
+The repo is private on GitHub Free: 2,000 Linux minutes a month, and with no payment method GitHub
+**blocks every workflow** at the cap until the 1st of next month, which would stop paper trading. A
+budget guard (`src/alpha_bot/ops/budget.py`) keeps that from happening and spends the spare minutes:
+
+- It measures this month's billed minutes from the Actions API (each job rounded up to a whole minute),
+  projects the month-end, and holds back a **reserve** for the jobs that must always run (paper trading,
+  the day-trade lab, the slot monitors).
+- **Levels:** *surplus* (spare minutes: optional checks from `config/budget.yml` are dispatched, aiming at
+  about 1,950 but never into the reserve), *green* (everything runs), *amber* (the self-test runs on
+  Mondays only, the data prewarm only before the monthly rebalance, the virtual forward tests every 2nd
+  weekday), *red* (only trading and monitoring). Trading and monitoring are never skipped.
+- The daily monitor writes the level, minutes used / projected, the reserve and the simulated odds of
+  hitting the cap to `health.json` (`budget`) and `ops/budget.json`; the Friday report says it in plain
+  English. Skipped jobs are logged there, never emailed.
+- Force a level with the repo variable `BUDGET_OVERRIDE` (`surplus` | `green` | `amber` | `red`).
+- By hand (read-only): `gh auth token | .venv/bin/python src/alpha_bot/ops/budget.py report --full --token-stdin`.
+
+Rules and thresholds: ISSUES.md → Decisions (Actions minute budget); structure: ARCHITECTURE.md.
 
 ## Disclaimer
 

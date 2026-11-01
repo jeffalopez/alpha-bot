@@ -34,10 +34,13 @@
 # est. 30-60 min on a runner) finishes over 2-3 runs instead of never being saved. The EDGAR store
 # persists its fetch markers every 100 companies.
 #
-# Budget (Actions bills each job rounded up to the minute): per trigger 5 slot jobs × ~2 min +
-# virtual ~2 min ≈ 12 min; 2 triggers × ~22 weekdays ≈ 530 min/month; prewarm 3 jobs × ~3 min × 22
-# ≈ 200 (month-end night ~10-15 min each). With monitor.yml (~400) and daylab.yml the total stays under the
-# 2,000 free minutes (est. ~1,250).
+# Budget (Actions bills each job rounded up to the minute; GitHub Free blocks ALL runs at 2,000 min/month):
+# per weekday 2 triggers × 5 slot jobs × ~1.5 min + virtual once ~1.5 + prewarm 3 × ~2 ≈ 22.5 min. The paper
+# jobs are essential and never budget-guarded. `prewarm` and `virtual` start with a "Budget guard" step
+# (src/alpha_bot/ops/budget.py, stdlib only, before any install): in AMBER the prewarm runs only the night
+# before the monthly rebalance and the virtual job every 2nd weekday; in RED neither runs (a skipped job still
+# bills its 1 minute). Virtual runs on the 12:50 trigger only: the 13:50 run would be an idempotent no-op that
+# still bills its start-up (the ledger catches up on any later run). See ISSUES.md "Actions minute budget".
 name: paper-trade
 
 on:
@@ -71,6 +74,7 @@ on:
 
 permissions:
   contents: write
+  actions: read            # the budget guard reads the Actions runs/jobs API
 
 env:
   TRADING_MODE: paper                       # hardcoded: this workflow never trades live
@@ -249,19 +253,30 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Budget guard
+        id: budget
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          BUDGET_OVERRIDE: ${{ vars.BUDGET_OVERRIDE }}
+        run: PYTHONPATH=src python3 -m alpha_bot.ops.budget check --job prewarm --github-output
+
       - uses: actions/setup-python@v5
+        if: steps.budget.outputs.run == 'true'
         with:
           python-version: "3.12"
           cache: pip
 
       - name: Install
+        if: steps.budget.outputs.run == 'true'
         run: pip install -e .
 
       - name: Month key for the data cache
+        if: steps.budget.outputs.run == 'true'
         id: month
         run: echo "ym=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
 
       - name: Restore live data cache
+        if: steps.budget.outputs.run == 'true'
         uses: actions/cache/restore@v4
         with:
           path: data/cache/live
@@ -272,6 +287,7 @@ jobs:
             live-
 
       - name: Dry run on an empty state (fills the cache; read-only at the broker)
+        if: steps.budget.outputs.run == 'true'
         timeout-minutes: 24
         run: |
           mkdir -p "$RUNNER_TEMP/pw"
@@ -280,7 +296,7 @@ jobs:
             --cache-dir data/cache/live
 
       - name: Save live data cache
-        if: always()
+        if: always() && steps.budget.outputs.run == 'true'
         uses: actions/cache/save@v4
         with:
           path: data/cache/live
@@ -289,7 +305,7 @@ jobs:
   virtual:
     name: virtual forward tests
     needs: paper
-    if: ${{ always() && github.event.schedule != '30 5 * * 2-6' && !inputs.prewarm && (github.event_name == 'schedule' || inputs.virtual) }}
+    if: ${{ always() && github.event.schedule != '30 5 * * 2-6' && github.event.schedule != '50 13 * * 1-5' && !inputs.prewarm && (github.event_name == 'schedule' || inputs.virtual) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     concurrency:
@@ -301,15 +317,25 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Budget guard
+        id: budget
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          BUDGET_OVERRIDE: ${{ vars.BUDGET_OVERRIDE }}
+        run: PYTHONPATH=src python3 -m alpha_bot.ops.budget check --job virtual --github-output
+
       - uses: actions/setup-python@v5
+        if: steps.budget.outputs.run == 'true'
         with:
           python-version: "3.12"
           cache: pip
 
       - name: Install
+        if: steps.budget.outputs.run == 'true'
         run: pip install -e .
 
       - name: Check out the paper-reports branch
+        if: steps.budget.outputs.run == 'true'
         run: |
           if git ls-remote --exit-code --heads origin paper-reports >/dev/null; then
             git fetch --depth=50 origin paper-reports:refs/remotes/origin/paper-reports
@@ -321,13 +347,14 @@ jobs:
             git rm -rfq . || true
           fi
 
-      # Idempotent: a strategy already updated through the last completed session is skipped, so
-      # the second cron entry costs only the job start-up.
+      # Idempotent and gap-tolerant: a strategy already updated through the last completed session is skipped,
+      # and a ledger that missed days (AMBER: every 2nd weekday) processes every session since its last one.
       - name: Update the virtual forward tests
+        if: steps.budget.outputs.run == 'true'
         run: python -m alpha_bot.execution.virtual --all --root "$OUT" --cache-dir data/cache/live
 
       - name: Commit virtual ledgers and reports to paper-reports
-        if: always()
+        if: always() && steps.budget.outputs.run == 'true'
         run: |
           cd "$OUT"
           git config user.name "alpha-bot"

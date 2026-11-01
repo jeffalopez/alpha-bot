@@ -1,0 +1,44 @@
+# Optional ("use it") jobs for spare GitHub Actions minutes. Read by src/alpha_bot/ops/budget.py (`surplus`).
+#
+# When the month is in the SURPLUS tier (scheduled work projects below 1,800 of the 2,000 free minutes), the
+# planner dispatches these jobs (workflow_dispatch of .github/workflows/optional.yml, task=<name>) in priority
+# order, spending at most min(1,950 - projection, 2,000 - safety margin - projection, 2,000 - used - reserve -
+# future scheduled non-essential minutes), spread over the remaining weekdays. A job is charged at 1.6x its
+# estimate (its jobs time out at that bound; tests/test_budget.py checks the timeouts against these numbers).
+# Each optional job re-checks the budget guard when it starts and never runs in AMBER / RED.
+#
+#   window:   intraday    -> dispatched from the 19:20 UTC day-lab run (14:20 EST / 15:20 EDT, market open)
+#             after_close -> dispatched from the monitor's lab+combined job (21:30 UTC)
+#   cadence:  daily | weekly (at most once per ISO week)
+#   cost:     cost_minutes + cost_per_slot x number of trading slots (config/paper_slots.yml, non-lab)
+#   enabled:  false keeps an entry documented without dispatching it
+version: 1
+
+optional_jobs:
+  intraday_check:
+    priority: 1
+    window: intraday
+    cadence: daily
+    cost_minutes: 0
+    cost_per_slot: 2             # one matrix job per trading slot (own keys only), ~1-2 min each
+    what: >
+      Engine dry run of every trading slot on a copy of its state while the market is open (read-only at the
+      broker): data feed, broker API, reconciliation and the decision path checked midday, not only after the
+      close. Result per slot in reports/intraday/<slot>/<day>.json on paper-reports.
+  thorough_tests:
+    priority: 2
+    window: after_close
+    cadence: weekly
+    cost_minutes: 25             # full suite with HYPOTHESIS_PROFILE=thorough (3,000 examples per property)
+    what: >
+      The CLAUDE.md "thorough" property-test run, weekly instead of only before engine/risk merges.
+      Result in reports/optional/thorough/<day>.json.
+  research_rerun:
+    priority: 3
+    window: after_close
+    cadence: weekly
+    cost_minutes: 20
+    enabled: false               # needs the research data caches on the runner (they live on the dev machine)
+    what: >
+      Registry reproducibility check: re-run a frozen-spec row of research/trials.csv (kind="rerun") and
+      compare its returns hash. Not wired yet: the DEV data caches aren't available on GitHub runners.

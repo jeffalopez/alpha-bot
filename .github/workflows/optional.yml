@@ -1,0 +1,212 @@
+# Optional ("use it") jobs for spare Actions minutes. Never scheduled: the budget planner
+# (python -m alpha_bot.ops.budget surplus, see config/budget.yml) dispatches a task here when the month is in
+# the SURPLUS tier. Every job re-checks the budget guard first (`--job optional`): it runs only in SURPLUS /
+# GREEN and only if the minutes above the essential reserve cover its cost; otherwise every later step is
+# skipped (the job bills 1 minute). Paper accounts only, read-only at the broker; never trades.
+#
+# Timeouts are the cost bound the planner charges (1.6x the config estimate; tests/test_budget.py checks it).
+name: optional
+
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "intraday_check | thorough_tests"
+        required: true
+      cost:
+        description: "Estimated minutes (config/budget.yml); the guard checks it against the spare minutes"
+        default: "10"
+
+permissions:
+  contents: write          # commit results to paper-reports
+  actions: read            # the budget guard reads the Actions runs/jobs API
+
+env:
+  TRADING_MODE: paper
+  OUT: ${{ github.workspace }}/../paper-out
+
+jobs:
+  # Engine dry run of every trading slot on a copy of its state while the market is open: data feed, broker API,
+  # reconciliation and the decision path checked midday. Each matrix job holds only its own slot's keys.
+  intraday:
+    name: optional intraday ${{ matrix.slot }}
+    if: ${{ inputs.task == 'intraday_check' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - slot: slot1
+            key_env: ALPACA_API_KEY
+            secret_env: ALPACA_SECRET_KEY
+          - slot: slot2
+            key_env: ALPACA_PAPER2_API_KEY
+            secret_env: ALPACA_PAPER2_SECRET_KEY
+          - slot: slot3
+            key_env: ALPACA_PAPER3_API_KEY
+            secret_env: ALPACA_PAPER3_SECRET_KEY
+          - slot: slot5
+            key_env: ALPACA_PAPER5_API_KEY
+            secret_env: ALPACA_PAPER5_SECRET_KEY
+          - slot: slot6
+            key_env: ALPACA_PAPER6_API_KEY
+            secret_env: ALPACA_PAPER6_SECRET_KEY
+          - slot: slot8
+            key_env: ALPACA_PAPER8_API_KEY
+            secret_env: ALPACA_PAPER8_SECRET_KEY
+          - slot: slot9
+            key_env: ALPACA_PAPER9_API_KEY
+            secret_env: ALPACA_PAPER9_SECRET_KEY
+    concurrency:
+      group: optional-intraday-${{ matrix.slot }}
+      cancel-in-progress: false
+    env:
+      SLOT: ${{ matrix.slot }}
+      KEY_ENV: ${{ matrix.key_env }}
+      SECRET_ENV: ${{ matrix.secret_env }}
+      SLOT_KEY: ${{ secrets[matrix.key_env] }}
+      SLOT_SECRET: ${{ secrets[matrix.secret_env] }}
+    steps:
+      - name: Keys present?
+        id: keys
+        run: |
+          if [ -z "$SLOT_KEY" ] || [ -z "$SLOT_SECRET" ]; then
+            echo "run=false" >> "$GITHUB_OUTPUT"; echo "::notice::$SLOT: $KEY_ENV / $SECRET_ENV not set; skipping"
+          else echo "run=true" >> "$GITHUB_OUTPUT"; fi
+
+      - uses: actions/checkout@v4
+        if: steps.keys.outputs.run == 'true'
+
+      - name: Budget guard
+        id: budget
+        if: steps.keys.outputs.run == 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          BUDGET_OVERRIDE: ${{ vars.BUDGET_OVERRIDE }}
+        run: PYTHONPATH=src python3 -m alpha_bot.ops.budget check --job optional --cost "${{ inputs.cost }}" --github-output
+
+      - uses: actions/setup-python@v5
+        if: steps.keys.outputs.run == 'true' && steps.budget.outputs.run == 'true'
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        if: steps.keys.outputs.run == 'true' && steps.budget.outputs.run == 'true'
+        run: pip install -e .
+
+      - name: Month key for the data cache
+        if: steps.keys.outputs.run == 'true' && steps.budget.outputs.run == 'true'
+        id: month
+        run: echo "ym=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore live data cache (read-only)
+        if: steps.keys.outputs.run == 'true' && steps.budget.outputs.run == 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: data/cache/live
+          key: live-none
+          restore-keys: |
+            live-${{ steps.month.outputs.ym }}-${{ matrix.slot }}-
+            live-${{ steps.month.outputs.ym }}-
+            live-
+
+      - name: Check out the paper-reports branch
+        if: steps.keys.outputs.run == 'true' && steps.budget.outputs.run == 'true'
+        run: |
+          git fetch --depth=50 origin paper-reports:refs/remotes/origin/paper-reports
+          git worktree add -B paper-reports "$OUT" origin/paper-reports
+
+      - name: Intraday dry run (engine on a copy of this slot's state; read-only at the broker)
+        if: steps.keys.outputs.run == 'true' && steps.budget.outputs.run == 'true'
+        run: |
+          set +e
+          mkdir -p "$RUNNER_TEMP/st" "$RUNNER_TEMP/rep"
+          if [ -d "$OUT/state/$SLOT" ]; then cp -r "$OUT/state/$SLOT/." "$RUNNER_TEMP/st/"; fi
+          env "$KEY_ENV=$SLOT_KEY" "$SECRET_ENV=$SLOT_SECRET" \
+            python -m alpha_bot.execution.live --slot "$SLOT" --dry-run \
+            --state-dir "$RUNNER_TEMP/st" --report-dir "$RUNNER_TEMP/rep" --cache-dir data/cache/live \
+            > "$RUNNER_TEMP/dryrun.log" 2>&1
+          RC=$?
+          tail -20 "$RUNNER_TEMP/dryrun.log"
+          D=$(TZ=America/New_York date +%Y-%m-%d)
+          mkdir -p "$OUT/reports/intraday/$SLOT"
+          python -c 'import json,sys,datetime; print(json.dumps({"slot": sys.argv[1], "day": sys.argv[2], "rc": int(sys.argv[3]), "at": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"), "log_tail": open(sys.argv[4]).read().splitlines()[-20:]}, indent=1))' \
+            "$SLOT" "$D" "$RC" "$RUNNER_TEMP/dryrun.log" > "$OUT/reports/intraday/$SLOT/$D.json"
+          exit 0
+
+      - name: Commit the result to paper-reports
+        if: always() && steps.keys.outputs.run == 'true' && steps.budget.outputs.run == 'true'
+        run: |
+          cd "$OUT"
+          git config user.name "alpha-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A "reports/intraday/$SLOT" 2>/dev/null || true
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -qm "optional: intraday ${SLOT} $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3 4 5; do
+            if git push origin HEAD:paper-reports; then exit 0; fi
+            sleep $((i * 5))
+            git pull --rebase -q origin paper-reports || { git rebase --abort; exit 1; }
+          done
+          exit 1
+
+  # The CLAUDE.md "thorough" property-test run (HYPOTHESIS_PROFILE=thorough), weekly with spare minutes.
+  thorough:
+    name: optional thorough tests
+    if: ${{ inputs.task == 'thorough_tests' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    concurrency:
+      group: optional-thorough
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Budget guard
+        id: budget
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          BUDGET_OVERRIDE: ${{ vars.BUDGET_OVERRIDE }}
+        run: PYTHONPATH=src python3 -m alpha_bot.ops.budget check --job optional --cost "${{ inputs.cost }}" --github-output
+
+      - uses: actions/setup-python@v5
+        if: steps.budget.outputs.run == 'true'
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Thorough tests
+        id: t
+        if: steps.budget.outputs.run == 'true'
+        timeout-minutes: 36
+        run: |
+          pip install -e ".[dev]" -q
+          set +e
+          HYPOTHESIS_PROFILE=thorough pytest -q > "$RUNNER_TEMP/pytest.log" 2>&1
+          echo "rc=$?" >> "$GITHUB_OUTPUT"
+          tail -5 "$RUNNER_TEMP/pytest.log"
+          exit 0
+
+      - name: Record the result on paper-reports
+        if: always() && steps.budget.outputs.run == 'true'
+        run: |
+          git fetch --depth=50 origin paper-reports:refs/remotes/origin/paper-reports
+          git worktree add -B paper-reports "$OUT" origin/paper-reports
+          D=$(TZ=America/New_York date +%Y-%m-%d)
+          mkdir -p "$OUT/reports/optional/thorough"
+          python -c 'import json,sys; print(json.dumps({"day": sys.argv[1], "rc": sys.argv[2], "summary": open(sys.argv[3]).read().splitlines()[-5:]}, indent=1))' \
+            "$D" "${{ steps.t.outputs.rc }}" "$RUNNER_TEMP/pytest.log" > "$OUT/reports/optional/thorough/$D.json"
+          cd "$OUT"
+          git config user.name "alpha-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A reports/optional
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -qm "optional: thorough tests $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3 4 5; do
+            if git push origin HEAD:paper-reports; then exit 0; fi
+            sleep $((i * 5))
+            git pull --rebase -q origin paper-reports || { git rebase --abort; exit 1; }
+          done
+          exit 1
