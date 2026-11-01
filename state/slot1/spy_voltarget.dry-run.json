@@ -1,0 +1,47 @@
+{
+ "alerts": [],
+ "baseline": {
+  "as_of": "2026-10-31T20:56:58.631797-04:00",
+  "positions": {}
+ },
+ "decisions": [
+  {
+   "decision_date": "2026-10-30",
+   "fill_date": "2026-11-02",
+   "reason": "bootstrap",
+   "trade": true,
+   "weights": {
+    "BIL": 0.03306114961410289,
+    "SPY": 0.9669388503858971
+   }
+  }
+ ],
+ "equity_log": {
+  "2026-10-30": 100000.0
+ },
+ "last_completed": null,
+ "last_target": {
+  "complete": false,
+  "decision_date": "2026-10-30",
+  "fill_date": "2026-11-02",
+  "reason": "bootstrap",
+  "repair_attempts": 0,
+  "weights": {
+   "BIL": 0.03306114961410289,
+   "SPY": 0.9669388503858971
+  }
+ },
+ "mismatch": null,
+ "params": {},
+ "pending": null,
+ "runs": 1,
+ "shadow_fills": [],
+ "start": {
+  "cash": 100000.0,
+  "equity": 100000.0,
+  "positions_value": {},
+  "session": "2026-10-30"
+ },
+ "strategy": "spy_voltarget",
+ "version": 1
+}

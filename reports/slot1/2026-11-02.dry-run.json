@@ -1,0 +1,167 @@
+{
+ "account": {
+  "buying_power": 100000.0,
+  "cash": 100000.0,
+  "equity": 100000.0,
+  "last_equity": 100000.0
+ },
+ "alerts": [],
+ "checks": [
+  {
+   "action": "none",
+   "detail": "first run: baseline = broker positions",
+   "name": "reconciliation",
+   "ok": true,
+   "symbol": null
+  },
+  {
+   "action": "none",
+   "detail": "SPY current through 2026-10-30",
+   "name": "benchmark_data",
+   "ok": true,
+   "symbol": null
+  },
+  {
+   "action": "none",
+   "detail": "2 names, gross 1.0000",
+   "name": "weights_valid",
+   "ok": true,
+   "symbol": null
+  },
+  {
+   "action": "none",
+   "detail": "0 frozen, 0.0% of target weight",
+   "name": "frozen_weight",
+   "ok": true,
+   "symbol": null
+  },
+  {
+   "action": "none",
+   "detail": "turnover 99.0% \u2264 limit 105.0%",
+   "name": "turnover",
+   "ok": true,
+   "symbol": null
+  },
+  {
+   "action": "none",
+   "detail": "4 orders, buys $99,000, sells $0",
+   "name": "order_sanity",
+   "ok": true,
+   "symbol": null
+  }
+ ],
+ "decision": {
+  "gross": 1.0,
+  "is_decision_day": false,
+  "last_decision": "2026-04-24",
+  "n_targets": 2,
+  "rebalance": "custom dates"
+ },
+ "decision_date": "2026-10-30",
+ "fill_date": "2026-11-02",
+ "generated_at": "2026-10-31T20:56:58-04:00",
+ "in_window": false,
+ "kill_switch": null,
+ "mode": "dry-run",
+ "notes": [
+  "dry-run: 2026-10-31 is not a trading day; planning for the next session 2026-11-02"
+ ],
+ "now": "2026-10-31T20:56:58-04:00",
+ "orders": [
+  {
+   "client_order_id": "ab-20261102-448013-BIL-bw",
+   "est_notional": 3209.5,
+   "est_price": 91.7,
+   "leg": "w",
+   "qty": 35.0,
+   "side": "buy",
+   "status": "dry-run (not submitted)",
+   "symbol": "BIL",
+   "tif": "opg"
+  },
+  {
+   "client_order_id": "ab-20261102-448013-BIL-bf",
+   "est_notional": 63.553785399999995,
+   "est_price": 91.7,
+   "leg": "f",
+   "qty": 0.693062,
+   "side": "buy",
+   "status": "dry-run (not submitted)",
+   "symbol": "BIL",
+   "tif": "day"
+  },
+  {
+   "client_order_id": "ab-20261102-448013-SPY-bw",
+   "est_notional": 95220.72,
+   "est_price": 755.72,
+   "leg": "w",
+   "qty": 126.0,
+   "side": "buy",
+   "status": "dry-run (not submitted)",
+   "symbol": "SPY",
+   "tif": "opg"
+  },
+  {
+   "client_order_id": "ab-20261102-448013-SPY-bf",
+   "est_notional": 506.22584348,
+   "est_price": 755.72,
+   "leg": "f",
+   "qty": 0.669859,
+   "side": "buy",
+   "status": "dry-run (not submitted)",
+   "symbol": "SPY",
+   "tif": "day"
+  }
+ ],
+ "params": {},
+ "performance": {
+  "assumed_slippage_bps": 5.0,
+  "equity": 100000.0,
+  "paper_return": 0.0,
+  "shadow_fills_last": [],
+  "shadow_slippage_all": {
+   "mean_bps": null,
+   "n": 0,
+   "weighted_bps": null
+  },
+  "shadow_slippage_last": {
+   "mean_bps": null,
+   "n": 0,
+   "weighted_bps": null
+  },
+  "spy_return": 0.0,
+  "start_equity": 100000.0,
+  "start_session": "2026-10-30",
+  "tracking": {
+   "days": 0
+  }
+ },
+ "plan": {
+  "buy_notional": 98999.99962888,
+  "buy_scale": 1.0,
+  "effective_targets": {
+   "BIL": 0.03273053811796186,
+   "SPY": 0.9572694618820381
+  },
+  "equity_used": 100000.0,
+  "notes": [],
+  "sell_notional": 0,
+  "turnover": 0.9899999962888,
+  "turnover_limit": 1.05
+ },
+ "positions": {},
+ "rebalance_config": {
+  "band": 0.002,
+  "cash_buffer": 0.01,
+  "min_fractional_notional": 1.0,
+  "min_notional": 25.0,
+  "order_style": "opg",
+  "qty_decimals": 6
+ },
+ "skipped": [],
+ "status": "ok",
+ "strategy": "spy_voltarget",
+ "strategy_kind": "signal",
+ "trade_reason": "bootstrap",
+ "universe_size": 2
+}
