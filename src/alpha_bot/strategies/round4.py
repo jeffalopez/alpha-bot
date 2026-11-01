@@ -7,7 +7,8 @@
   fraction is more than `drift_band` (5 pp) from 80%. B1's own exposure-change days are also trade
   days (they move SPY/cash inside the B1 sleeve). Before the gold symbol has a price, the portfolio
   is B1 alone.
-- **R4-1 `core_portfolio`** (`core_portfolio()` factory, not a registered class): the allocator
+- **R4-1 `core_portfolio`** (`core_portfolio()` factory; also registered as the `CorePortfolio` signal
+  strategy of the same name, for the paper engine, the virtual runner and the holdout CLI): the allocator
   (`portfolio/allocator.py`, method "blend" = ½ fixed budgets + ½ Ledoit-Wolf inverse-vol, quarterly
   evaluation, 5% band, no portfolio vol overlay) over three sleeves: B1 `spy_voltarget`, R3-1
   `spy_carver` and the R3-2 `etf_trend_sleeve`, with fixed budgets `CORE_BUDGETS` (40/20/40).
@@ -17,6 +18,7 @@ All weight rows use data ≤ t only (tests call `check_no_lookahead`). Month-end
 """
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Any
 
 import numpy as np
@@ -29,6 +31,9 @@ from alpha_bot.strategies.round3 import EtfTrendSleeve, SpyCarver, _simulate
 from alpha_bot.strategies.signal import SignalStrategy, register_signal
 
 CASH_SYMBOL = "CASH"
+# R3-1's FDM, estimated once on VFINX before 1993-01-29 (`round3.estimate_fdm`; the value used by the R3-1
+# and R4-1 trials, and slot3's `fdm` in config/paper_slots.yml). Frozen: live/holdout data can't reach 1993.
+R3_1_FDM = 1.131574531594665
 
 
 # ------------------------------------------------------------------ C2
@@ -110,3 +115,35 @@ def core_portfolio(fdm: float | None = None, *, slippage_bps: float = 5.0,
         "trend": EtfTrendSleeve(cash_symbol=CASH_SYMBOL),
     }
     return PortfolioStrategy(sleeves, config, slippage_bps=slippage_bps, name="core_portfolio")
+
+
+@register_signal
+class CorePortfolio(SignalStrategy):
+    """R4-1 `core_portfolio` as a registered `SignalStrategy`, loadable by name (paper engine, virtual
+    forward runner, holdout CLI). Same frozen spec as `core_portfolio()`: sleeves B1 / R3-1 / trend
+    sleeve, budgets `CORE_BUDGETS`, `CORE_ALLOCATOR` (blend 0.5, quarterly, 5% band, no overlay).
+    Params bind only the cash asset (`CASH` in research, `BIL` live), R3-1's FDM (frozen at `R3_1_FDM`;
+    None re-estimates it, which needs pre-1993 data) and the cost of the sleeves' own simulations.
+    Parity with `core_portfolio()` is tested on synthetic data and on PRE_DEV/DEV longhist data."""
+    name = "core_portfolio"
+    rebalance: Any = "daily"
+    default_params = {"cash_symbol": CASH_SYMBOL, "fdm": R3_1_FDM, "slippage_bps": 5.0}
+
+    def __init__(self, **params: Any) -> None:
+        super().__init__(**params)
+        p = self.params
+        cash = p["cash_symbol"]
+        sleeves: dict[str, SignalStrategy] = {
+            "b1": SpyVolTarget(cash_symbol=cash),
+            "carver": SpyCarver(fdm=p["fdm"], cash_symbol=cash),
+            "trend": EtfTrendSleeve(cash_symbol=cash),
+        }
+        self.portfolio = PortfolioStrategy(sleeves, replace(CORE_ALLOCATOR, cash_symbol=cash),
+                                           slippage_bps=p["slippage_bps"], name=self.name)
+        self.last: dict[str, Any] = {}
+
+    def weights(self, data: Panels, fundamentals: Any | None = None) -> pd.DataFrame:
+        w = self.portfolio.weights(data, fundamentals)
+        self.rebalance = self.portfolio.rebalance
+        self.last = self.portfolio.last
+        return w

@@ -67,7 +67,10 @@ def test_committed_config_parses_and_matches_the_plan():
     assert [s.account for s in cfg.slots.values()] == ["PA33TQDMN", "PA3KM8HIF", "PA3N9OKES"]
     v = cfg.virtual
     assert v.start == date(2026, 10, 30) and v.slippage_bps >= 5
-    assert set(v.strategies) == {"spy_vixtarget", "etf_trend_sleeve"}
+    assert set(v.strategies) == {"spy_vixtarget", "etf_trend_sleeve", "core_portfolio"}
+    core = v.strategies["core_portfolio"]
+    assert core.params == {"cash_symbol": "BIL"} and core.lookback >= 1000
+    assert core.symbols == ["SPY", "EFA", "IEF", "TLT", "GLD", "DBC", "BIL"]
     assert {"b1_gold", "stmom_top500_long", "quality_core"} <= set(v.skipped)
 
 
