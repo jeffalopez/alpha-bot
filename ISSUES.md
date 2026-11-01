@@ -13,6 +13,13 @@
 
 ## 📌 Decisions made
 
+- 2026-11-01: **Research quality upgrade** (Jeff: "it's so important that it's strong research"). The cloud
+  routines now run on Opus 5.5. The research scout is **weekly** (Sun 15:00 UTC), with a rotating focus
+  (day-trade labs, stock selection, risk/allocation, data/broker) and primary-source reading with A/B/C
+  grades mandatory. Weekly maintenance now also writes a **per-account review**
+  (`research/reviews/weekly_*.md`). **Lab rule changes stay monthly at most, after ≥20 sessions, via a
+  DRAFT pre-registration.** Weekly rule changes would fit noise. Four independent audits of all existing
+  research are under way (own backtests, strategy literature, intraday/alt-data, data/broker facts).
 - 2026-11-01: **Third Alpaca login added.** Keys are verified and in `.env`. slot7 = PA320QDK4 ($100k):
   second day-trade lab. slot8 = PA3SWK4K4 ($1M): core_portfolio (the G3 shadow test for R4-1).
   slot9 = PA3KSYXFK ($1M): SPY buy-and-hold control. GitHub Actions minutes get a budget guard with
