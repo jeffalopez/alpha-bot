@@ -10,6 +10,7 @@
 
 ## Index
 
+- [Behavioral and pattern-recognition edges](#behavioral-and-pattern-recognition-edges-round-2-scouting)
 - [Structural edges: taxes, leverage, costs, and pre-2016 stock data](#structural-edges-taxes-leverage-costs-and-pre-2016-stock-data)
 - [How professional quant funds work, and a target architecture](#how-professional-quant-funds-work-and-a-target-architecture)
 - [Stock-selection signals: what survives](#stock-selection-signals-what-survives-cross-sectional)
@@ -27,6 +28,55 @@
 - [Pattern Day Trader (PDT) rule status](#pattern-day-trader-pdt-rule-status)
 
 ---
+
+## Behavioral and pattern-recognition edges (round-2 scouting)
+
+**Researched:** 2026-10-31 by the research agent (fresh web search plus full-text reads of
+JKX 2023, Medhat-Schmeling 2022, and Božović 2024) · re-check yearly
+
+- **Short-term momentum (STMOM; Medhat-Schmeling 2022 RFS): the key finding.** Last
+  month's return × turnover. High-turnover winners continue; low-turnover stocks reverse.
+  - **The effect grows with size.** Top-500 value-weighted median sorts: **+0.42%/month,
+    t = 4.91**. The large-cap version skipping the last 3 days nets 0.62%/month after
+    half-spread costs.
+  - All profits are on the **long side**, so it fits a long-only bot. Turnover is about
+    85%/month.
+  - The paper's sample ends in 2018, so only 2019+ is truly out of sample.
+  - → **Pre-registered as R2-1** (`research/prereg/round2_stmom.md`).
+- **VIX-managed market exposure (Božović 2024, 1990–2023):** Sharpe +0.10 vs +0.05 for
+  realized-vol scaling, with steadier weights. Testable on 1993–2015, outside DEV.
+  → **Pre-registered as R2-2** (`research/prereg/round2_vixtarget.md`). A conditional
+  R2-3 halves exposure when VIX/VIX3M stays above 1 for 5 days.
+- **CNN chart images (Jiang-Kelly-Xiu 2023):** equal-weight Sharpe 2.35, but
+  value-weight only about 0.5, with 175%/month turnover. Weak in large caps (2026
+  study). A 20-stock replication got AUC 0.517. We can't train on a pre-DEV era. ❌
+- **Classic chart patterns** (Lo-Mamaysky-Wang: informative but not profitable after
+  costs; head-and-shoulders loses before costs) ❌. **LSTM / deep learning on prices:**
+  Fischer-Krauss' edge was arbitraged away by 2010 ❌.
+- **Attention and herding:** Robinhood herding is followed by −5% next month, but the
+  data feed ended in 2020 ❌. Google Trends isn't reproducible point-in-time ❌. The MAX
+  lottery effect is a short-leg, low-institutional-ownership effect ❌. High-volume
+  premium is subsumed by STMOM.
+- **Sentiment:** Baker-Wurgler (stale, lagged) ❌, AAII (weak) ❌, put-call ratio (no
+  post-2010 evidence) ❌. Variance risk premium: quarterly regression signal, unproven as
+  an exposure rule. VIX term structure: inversions don't predict direction but widen
+  dispersion about 60%, so it's a sizing input only.
+- **Events:** S&P addition effect fell from 7.4% to 0.3% ❌. Buyback drift is gone in
+  large caps ❌. Spin-off ETF lagged and Alpaca's spin-off adjustments are unreliable ❌.
+  Earnings-announcement premium has disappeared ❌. Large-cap short-term reversal earns
+  −2 bps/month ❌.
+
+Sources: [JKX](https://www.aidf.nus.edu.sg/wp-content/uploads/2022/02/Xiu-Re-Imagining-Price-Trends.pdf) ·
+[CNN large-cap weakness](https://www.sciencedirect.com/science/article/abs/pii/S1544612326001169) ·
+[BSIC replication](https://bsic.it/technical-analysis-on-steroids/) · [Lo-Mamaysky-Wang](https://web.mit.edu/~alo/www/Papers/techanal.html) ·
+[Fischer-Krauss](https://arxiv.org/pdf/1801.01777.pdf) · [Robinhood herding](https://www.smallake.kr/wp-content/uploads/2020/12/SSRN-id3715077.pdf) ·
+[Da-Engelberg-Gao](https://rady.ucsd.edu/faculty/directory/engelberg/pub/portfolios/GOOGLE.pdf) ·
+[Bollerslev-Tauchen-Zhou VRP](https://public.econ.duke.edu/~boller/Published_Papers/rfs_09.pdf) ·
+[VIX term structure study](https://flashalpha.com/articles/vix-term-structure-inversions-since-2018-data-study) ·
+[Božović 2024](https://www.efmaefm.org/0EFMAMEETINGS/EFMA%20ANNUAL%20MEETINGS/2024-Lisbon/papers/EFMA%202024_stage-6443_question-Full%20Paper_id-25.pdf) ·
+[Index effect decay](https://www.nber.org/system/files/working_papers/w30748/w30748.pdf) ·
+[Buyback decay](https://cxoadvisory.com/buybacks-secondaries/market-adapted-to-buybacks-and-secondaries) ·
+[Medhat-Schmeling STMOM](https://openaccess.city.ac.uk/id/eprint/31278/1/MS_short_term_mom_v27.pdf)
 
 ## Structural edges: taxes, leverage, costs, and pre-2016 stock data
 

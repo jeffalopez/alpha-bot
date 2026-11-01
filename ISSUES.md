@@ -13,6 +13,14 @@
 
 ## 📌 Decisions made
 
+- 2026-10-31: **Two research tracks** (Jeff wants continuous improvement, including
+  offbeat ideas):
+  - **Exploration:** cheap and unconventional tests, labeled exploratory, never
+    deployable directly.
+  - **Confirmation:** pre-registered in `research/prereg/`, must pass DEV + pre-2016 +
+    holdout + paper incubation before getting capital.
+
+  Round 2 confirmation candidates: R2-1 STMOM and R2-2 VIX-target.
 - 2026-10-31: **Round-1 candidate: B1 `spy_voltarget`** (SPY at w = min(1, 16%/σ̂₂₀d), the
   rest in BIL, 0.10 band), chosen on DEV evidence only. Its DEV Sharpe was 0.80 vs SPY's
   0.72, max drawdown −20% vs −34%, about 2 points a year less CAGR, and it survives 20 bps.
