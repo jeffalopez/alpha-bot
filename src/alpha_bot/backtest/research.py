@@ -141,8 +141,12 @@ TRIAL_FIELDS = [
     "timestamp", "git_sha", "strategy", "params", "kind", "period_start", "period_end", "n_obs",
     "sharpe", "cagr", "total_return", "volatility", "max_drawdown", "alpha", "beta",
     "bench_sharpe", "bench_cagr", "annual_turnover", "total_costs", "skew", "kurtosis",
-    "slippage_bps", "universe", "notes",
+    "slippage_bps", "universe", "notes", "returns_hash",
 ]
+# DSR trial-counting rule (ISSUES.md Decisions): N = every row except walk-forward summaries and
+# identical-spec re-runs; the Sharpe variance uses daily-return strategy rows only.
+NOT_TRIALS = {"walk_forward", "rerun"}
+SR_VARIANCE_KINDS = {"dev", "exploration", "robustness_predev", "sweep", "wf_candidate"}
 
 
 def git_sha() -> str:
@@ -159,6 +163,12 @@ def git_sha() -> str:
 def append_row(path: Path, fields: list[str], row: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     new = not path.exists() or path.stat().st_size == 0
+    if not new:   # migrate an older header that is a prefix of `fields` (new columns appended)
+        with path.open(newline="") as f:
+            header = next(csv.reader(f), [])
+        if header != fields and fields[:len(header)] == header:
+            old = pd.read_csv(path, dtype=str, keep_default_na=False)
+            old.reindex(columns=fields, fill_value="").to_csv(path, index=False)
     with path.open("a", newline="") as f:
         w = csv.DictWriter(f, fieldnames=fields, extrasaction="ignore")
         if new:
@@ -166,11 +176,16 @@ def append_row(path: Path, fields: list[str], row: dict) -> None:
         w.writerow({k: row.get(k, "") for k in fields})
 
 
-def log_trial(row: dict, path: Path | None = None) -> dict:
-    """Append one trial to the registry (default `research/trials.csv`). Fills timestamp and git sha."""
+def log_trial(row: dict, path: Path | None = None, returns: pd.Series | pd.DataFrame | None = None) -> dict:
+    """Append one trial to the registry (default `research/trials.csv`). Fills timestamp and git sha.
+    `returns` (daily returns, or a frame with `ret` and `bench` columns) is saved by content hash via
+    `validation.save_returns`; the hash goes in the row's `returns_hash` (used by SPA / PBO)."""
     row = {"timestamp": datetime.now(UTC).isoformat(timespec="seconds"), "git_sha": git_sha(), **row}
     if isinstance(row.get("params"), dict):
         row["params"] = json.dumps(row["params"], sort_keys=True, default=str)
+    if returns is not None:
+        from alpha_bot.backtest.validation import save_returns
+        row["returns_hash"] = save_returns(returns, row, registry=path)
     append_row(path or trials_path(), TRIAL_FIELDS, row)
     return row
 
@@ -183,15 +198,20 @@ def load_trials(path: Path | None = None) -> pd.DataFrame:
 
 
 def trial_stats(path: Path | None = None, strategy: str | None = None) -> tuple[int, float]:
-    """(number of trials, variance of their PER-PERIOD Sharpe) in the registry, optionally for one
-    strategy. Walk-forward summary rows are excluded (they reuse candidate runs)."""
+    """(number of trials N, variance of their PER-PERIOD Sharpe) in the registry, optionally for one
+    strategy. Rule (ISSUES.md Decisions): N counts every row (stress, robustness_*, exploration*
+    included) except `walk_forward` summaries (they reuse candidate runs) and `rerun` rows
+    (identical-spec re-runs, e.g. to save return series). The variance uses only daily-return
+    strategy rows (`SR_VARIANCE_KINDS`): `robustness_osap` (monthly academic), `*_informal`,
+    `stress` and other rows are excluded from it."""
     t = load_trials(path)
     if t.empty:
         return 0, 0.0
-    t = t[t["kind"] != "walk_forward"]
+    t = t[~t["kind"].isin(NOT_TRIALS)]
     if strategy is not None:
         t = t[t["strategy"] == strategy]
-    sr = pd.to_numeric(t["sharpe"], errors="coerce").dropna() / math.sqrt(TRADING_DAYS)
+    v = t[t["kind"].isin(SR_VARIANCE_KINDS)]
+    sr = pd.to_numeric(v["sharpe"], errors="coerce").dropna() / math.sqrt(TRADING_DAYS)
     return len(t), float(sr.var()) if len(sr) > 1 else 0.0
 
 
@@ -236,7 +256,7 @@ def run_dev(strategy: SignalStrategy, panels: Panels, *, fundamentals: Any | Non
             start: str | pd.Timestamp | None = "auto", end: str | pd.Timestamp | None = None,
             slippage_bps: float = 5.0, band: float = 0.002, initial_cash: float = 100_000.0,
             max_weight: float | None = None, log: bool = True, registry: Path | None = None,
-            kind: str = "dev", notes: str = "", universe: str = "") -> DevRun:
+            kind: str = "dev", notes: str = "", universe: str = "", save_returns: bool = True) -> DevRun:
     """Backtest `strategy` on the DEV period (hard-clipped) and log the trial.
 
     start="auto" starts the evaluation at the first rebalance decision (close) with non-zero
@@ -264,8 +284,9 @@ def run_dev(strategy: SignalStrategy, panels: Panels, *, fundamentals: Any | Non
     psr = probabilistic_sharpe(sharpe_per_period(res.returns), len(res.returns), sk, ku)
     row = None
     if log:
+        rets = pd.DataFrame({"ret": res.returns, "bench": beq.pct_change()}).dropna() if save_returns else None
         row = log_trial(_metrics_row(strategy.name, strategy.params, kind, res.equity, beq, m, bm, res,
-                                     slippage_bps, universe, notes), registry)
+                                     slippage_bps, universe, notes), registry, returns=rets)
     return DevRun(strategy.name, dict(strategy.params), res, res.equity, beq, m, bm, psr, row)
 
 
@@ -445,6 +466,9 @@ def main(argv: list[str] | None = None) -> None:
           f"{deflated_sharpe(sr, len(run.returns), n_strat, var_strat, sk, ku):.3f}")
     print(f"DSR vs all {n_all} trials in the registry: "
           f"{deflated_sharpe(sr, len(run.returns), n_all, var_all, sk, ku):.3f}")
+    from alpha_bot.backtest.validation import format_summary
+    print(format_summary(run.trial or {}, returns=run.returns, bench=run.bench_equity.pct_change(),
+                         turnover=run.result.annual_turnover))
     print(f"Logged to {trials_path()}")
 
 

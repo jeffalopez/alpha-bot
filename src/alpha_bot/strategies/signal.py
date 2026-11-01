@@ -40,6 +40,12 @@ class SignalStrategy(ABC):
     def weights(self, data: Panels, fundamentals: Any | None = None) -> pd.DataFrame:
         """Target weights, dates × symbols, indexed like `data.close`. Row t uses data ≤ t only."""
 
+    def scores(self, data: Panels, fundamentals: Any | None = None) -> pd.DataFrame:
+        """Optional: the cross-sectional score panel (dates × symbols, higher = better, row t uses
+        data ≤ t) behind `weights()`. Stock-selection strategies should implement it so
+        `backtest.validation.cross_sectional_ic` can screen the signal over the whole universe."""
+        raise NotImplementedError(f"{self.name} does not expose scores()")
+
     def __repr__(self) -> str:
         return f"{self.name}({self.params})"
 

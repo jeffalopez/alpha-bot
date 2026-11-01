@@ -57,8 +57,10 @@ same strategy code runs unchanged in backtest, paper, and live modes.
 | `strategies/intraday.py` | ✅ | Intraday research strategies → trade lists: `intraday_momentum_gao` (Gao et al. 2018; `filtered`, `long_only`), `noise_area_momentum` (Zarattini et al. 2024: `noise_sigma` from prior 14 sessions only, gap-adjusted `noise_bands`, VWAP; `long_only`). Shorts are research-only |
 | `backtest/academic.py` | ✅ | Academic portfolio returns for robustness checks of fixed signal definitions: cached OSAP (Chen-Zimmermann release 2026.10, Hugging Face parquet, CC-BY-4.0) long legs (`load_osap_long_legs`, highest port of the pre-signed sort), Ken French CSV tables (`parse_french_csv`, `load_french`, `market_and_rf`). **Every loader drops rows after 2022-12-31.** Metrics: `leg_stats` (long minus Mkt, t, Sharpe vs market, max DD), `passes` (pre-registered bar), `post_pub_months`, leg `composite`, `excess_corr`. Cache `~/alpha-bot/data/cache/osap/` |
 | `scripts/osap_check.py` | ✅ | Runs the pre-registered round-1 pre-2016 check (`research/prereg/round1_osap_check.md`) and the DEV sanity comparison (our top-quintile legs vs the academic ones); `--log` writes `kind=robustness_osap` rows |
+| `backtest/validation.py` | ✅ | Validation toolkit over the trial registry (never touches the holdout): return store (`save_returns`/`load_returns`/`registry_returns`; `log_trial(..., returns=)` writes `<hash>.parquet` to `~/alpha-bot/data/cache/research_returns/`, gitignored, and the hash to the row's `returns_hash`); White's Reality Check + Hansen SPA (`spa_test`, `spa_registry`; stationary bootstrap, Politis-White block length) on excess-over-SPY (or vol-matched) daily returns; Carver 0.75× and Harvey-Liu Bonferroni/Holm/BHY haircut Sharpe; Carver speed limit; monthly cross-sectional Spearman IC with lag 1–6 decay (`cross_sectional_ic`, `strategy_ic` via the optional `SignalStrategy.scores()`); CSCV/PBO (`pbo`, 16 blocks); `summarize`/`format_summary` (printed by the research CLI). CLI: `python -m alpha_bot.backtest.validation {spa,pbo,haircut,speed-limit}`. Runner on the round-1 registry: `scripts/validation_round1.py` |
 | `backtest/holdout.py` | ✅ | The **only** code path that evaluates the holdout. Needs `--i-understand-this-is-the-final-test`, prints the number of prior looks, and logs every look to `research/holdout_log.csv` |
-| `research/trials.csv` (repo root) | ✅ | Committed trial registry: every dev run (strategy, params, period, metrics, timestamp, commit sha) |
+| `research/trials.csv` (repo root) | ✅ | Committed trial registry: every dev run (strategy, params, period, metrics, timestamp, commit sha, `returns_hash` of the saved daily returns). Old headers are migrated in place when a column is appended. `trial_stats()` rule: N = all rows except `walk_forward` and `rerun`; Sharpe variance from `SR_VARIANCE_KINDS` only |
+| `research/prereg/TEMPLATE.md` | ✅ | Pre-registration template: hypothesis, who pays us, Berkin-Swedroe, ≤3 literature-default params, ±25% plateau, PSR(excess) primary metric, SPA + speed-limit gates, windows, track |
 | `backtest/__main__.py` | ✅ | CLI: `python -m alpha_bot.backtest --strategy X --symbols A,B --start YYYY-MM-DD`; always prints a comparison with SPY buy-and-hold |
 | `reports/metrics.py` | ✅ | Total return, CAGR, volatility, Sharpe, max drawdown, alpha and beta vs benchmark, side-by-side report |
 | `config.py` | ✅ | Settings from env/`.env`. Paper by default; live requires `TRADING_MODE=live` **and** `LIVE_TRADING_APPROVED=yes` |
@@ -111,6 +113,8 @@ Alpaca assets (active+inactive) + corporate actions + KNOWN_DELISTED ─► cand
          └─► BulkBars adjusted bars (members + SPY) ─► Panels(+universe mask, +SPY)
                └─► clip_to_dev ─► SignalStrategy.weights ─► run_vector_backtest ─► metrics vs SPY
                                                                     └─► research/trials.csv (+DSR)
+                                                                    └─► data/cache/research_returns/<hash>.parquet
+                                                                          └─► validation.py (SPA, PBO, haircuts, speed limit)
    EDGAR companyfacts + submissions + Form 4 sets ─► data/stock_inputs (month-end PIT panels)
          └─► strategies/library (A/C) ; delisting haircut applied to the clipped panels
    holdout.py (flag-gated, logged) is the only consumer of data after 2022-12-31.
@@ -128,6 +132,7 @@ It never feeds DEV selection, and it can't reach the holdout without `allow_hold
 
 ## Change log (structural changes only, newest first)
 
+- 2026-10-31: `backtest/validation.py` (SPA/RC, haircut Sharpe, speed limit, cross-sectional IC, CSCV/PBO) + `scripts/validation_round1.py` + `research/prereg/TEMPLATE.md`. Registry gains `returns_hash`; `log_trial(returns=)`, `run_dev`/`run_predev(save_returns=True)`; `trial_stats()` implements the DSR counting rule; `SignalStrategy.scores()` optional hook. No new dependencies.
 - 2026-10-31: Paper-trading engine merged (`execution/*`, `data/live.py`, GitHub Actions `paper-trade.yml`). The workflow supports a `PAPER_SYMBOLS` repo variable.
 - 2026-10-31: The doc gate treats `research/` records (trial registry, pre-registrations) as docs (Jeff approved).
 - 2026-10-31: `research/prereg/` added for confirmation-track pre-registrations (round 2: STMOM, VIX-target).

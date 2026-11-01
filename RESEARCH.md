@@ -22,7 +22,7 @@
 - [Timing, allocation, ML, and intraday: evidence review](#timing-allocation-ml-and-intraday-evidence-review)
 - [Alpaca historical universe data (delisted names, survivorship)](#alpaca-historical-universe-data-delisted-names-survivorship)
 - [Deflated Sharpe ratio (multiple-testing correction)](#deflated-sharpe-ratio-multiple-testing-correction)
-- [Our backtest results](#our-backtest-results) (incl. [Pre-2016 signal check (OSAP/French)](#pre-2016-signal-check-osapfrench-round-1-run-2026-10-31))
+- [Our backtest results](#our-backtest-results) (incl. [Validation toolkit: SPA, PBO, haircuts, speed limit, IC](#validation-toolkit-on-the-round-1-registry-run-2026-10-31), [Pre-2016 signal check (OSAP/French)](#pre-2016-signal-check-osapfrench-round-1-run-2026-10-31))
 - [Strategy evidence: what actually beats the market](#strategy-evidence-what-actually-beats-the-market)
 - [Reference: "Investing 101" deck (Roni's long-term approach)](#reference-investing-101-deck-ronis-long-term-approach)
 - [SEC EDGAR free fundamentals and insider data](#sec-edgar-free-fundamentals-and-insider-data)
@@ -817,6 +817,17 @@ Sources: direct API probes (`/v2/assets`, `/v2/stocks/bars`, `/v1/corporate-acti
   kurtosis 10, N = 100, V = 0.5 gives SR₀ = 0.1132 and DSR = 0.9004. This is a unit test.
 - We use the **whole trial registry** as N (the conservative choice), and also report N
   for the single strategy family.
+- **Counting rule (implemented in `trial_stats()`, 2026-10-31):** N = every registry row except
+  `walk_forward` summaries and `rerun` rows (identical-spec re-runs); the Sharpe variance uses only
+  daily-return strategy rows (`dev`, `exploration`, `robustness_predev`, plus `sweep`/`wf_candidate`).
+  Consequence: the intraday DEV rows (Sharpe −2.6 … +0.2) dominate the variance, so DSR is ≈ 0 for
+  every round-1 trial at N = 64 (see *Validation toolkit* below). DSR only tests "Sharpe > best of N
+  unskilled"; the excess-vs-SPY question is answered by Hansen SPA (`backtest/validation.py`).
+- Companion tools (`backtest/validation.py`): Hansen (2005) SPA / White (2000) Reality Check with
+  the Politis-Romano (1994) stationary bootstrap and Politis-White (2004) block length; Harvey & Liu
+  (2015) haircut Sharpe (Bonferroni, Holm, BHY); Bailey, Borwein, López de Prado & Zhu (2017)
+  CSCV/PBO. Implemented from the papers' definitions; unit tests use synthetic data with known answers
+  (noise → SPA rejects ≈ 5%, PBO ≈ 0.5; planted edge → p ≈ 0, PBO ≈ 0).
 
 Sources: Bailey & López de Prado, "The Deflated Sharpe Ratio", *Journal of Portfolio
 Management* 40(5), 2014 ·
@@ -966,6 +977,92 @@ conservative. Note that DSR tests "Sharpe > the best of N unskilled trials", **n
 in a strong bull decade. Its whipsaws (selling, then rebuying higher) cost more than the
 crashes it dodged. It's a risk reducer, not a market beater, on its own. Next we'll test
 it as a *timing filter on top of* stock selection (S1), not as a standalone strategy.
+
+### Validation toolkit on the round-1 registry (run 2026-10-31)
+
+Tools: `backtest/validation.py`, runner `scripts/validation_round1.py`. DEV only; nothing touches the
+holdout. To get daily return series, A1–A3, B1, B2 and C1 were **re-run once with identical specs**
+(same code path, Sharpe reproduced to 4 decimals) and logged as `kind="rerun"`. Re-runs of an
+identical spec are not new trials, so `trial_stats()` excludes them from N (ISSUES.md Decisions).
+Registry after the re-runs: **N = 64 trials** (70 rows − 6 reruns), per-period Sharpe variance 4.6e-3 from the 23 daily-return strategy rows.
+
+**1. Hansen SPA / White Reality Check vs SPY** (stationary bootstrap, B = 5,000, Politis-White
+block length, common window 2016-12-30 → 2022-12-30, 1,510 days):
+
+| Set | Mode | Best | p(SPA_c) | p(SPA) lower / upper | p(RC) |
+|---|---|---|---|---|---|
+| B family (B1, B2) | excess (r − SPY) | B1 | **1.000** | 1.000 / 1.000 | 0.93 |
+| B family | vol-matched (r·σ_SPY/σ_r − SPY) | B1 | **0.47** | 0.47 / 0.47 | 0.47 |
+| Round 1 (6 trials) | excess | A1 | 0.77 | 0.54 / 0.77 | 0.75 |
+| Round 1 | vol-matched | B1 | 0.82 | 0.70 / 0.82 | 0.79 |
+
+Excess-over-SPY means are negative for B1 (−3.0%/yr) and B2 (−5.2%/yr), so there is nothing to
+test (p = 1). Vol-matched (the Sharpe-equivalent comparison), B1's edge is +0.8%/yr, t ≈ 0.4:
+**no evidence any round-1 trial beats SPY**, consistent with PSR(excess) 0.12–0.53.
+
+**2. PBO (CSCV, 16 blocks, 12,870 splits, 6 round-1 configs):** on raw Sharpe **PBO = 0.80**
+(degradation slope −0.83: the in-sample Sharpe winner — usually B1/B2 — tends to rank below the OOS
+median of this tiny set), on excess-over-SPY Sharpe PBO = 0.29 but P(OOS excess Sharpe < 0) = 0.66.
+With N = 6 heterogeneous configs PBO is coarse; read it as "selection among round-1 trials adds no
+reliable information", not as a precise probability.
+
+**3. Haircut Sharpe** (N = 64; Harvey-Liu with the other trials' own p-values; excess version
+padded, so Holm = Bonferroni):
+
+| Trial | DEV Sharpe | Carver ×0.75 | HL Bonferroni / Holm / BHY | Excess Sharpe vs SPY | HL excess (Bonf.) | DSR (rule) | DSR, round-1 variance* | PSR excess |
+|---|---|---|---|---|---|---|---|---|
+| A1 | 0.59 | 0.44 | 0.00 / 0.00 / 0.07 | +0.03 | 0.00 | 0.00 | 0.82 | 0.53 |
+| A2 | 0.58 | 0.44 | 0.00 / 0.00 / 0.06 | −0.15 | — | 0.00 | 0.81 | 0.35 |
+| A3 | 0.59 | 0.44 | 0.00 / 0.00 / 0.07 | −0.10 | — | 0.00 | 0.82 | 0.40 |
+| B1 | 0.80 | **0.60** | 0.00 / 0.00 / 0.30 | −0.36 | — | 0.00 | 0.93 | 0.17 |
+| B2 | 0.70 | 0.52 | 0.00 / 0.00 / 0.15 | −0.35 | — | 0.00 | 0.87 | 0.20 |
+| C1 | 0.53 | 0.40 | 0.00 / 0.00 / 0.01 | −0.46 | — | 0.00 | 0.78 | 0.12 |
+
+\* Context only: N = 64 but the Sharpe variance of the 6 round-1 trials alone. Under the registry
+rule the variance is dominated by the intraday rows (Sharpes −2.6 … +0.2), which pushes the
+expected-max Sharpe far above any round-1 result, so **DSR = 0.00 for every round-1 trial**. B1's
+earlier "DSR 0.949 at N = 16" predates the intraday merge and no longer holds. Harvey-Liu on
+absolute Sharpe (rf = 0) is also near-total: 6.8 years of DEV give t ≈ 2.1 for B1, which doesn't
+survive 64 tests. (Long-only absolute Sharpes mostly measure the equity premium; the excess column
+is the honest one, and it is ≤ 0.)
+
+**4. Carver speed limit at 10 bps** (cost in Sharpe units vs ⅓ × 0.75 × pre-cost Sharpe):
+
+| Trial | Turnover/yr | Absolute: cost / limit | Pass | Excess basis: cost / limit | Pass |
+|---|---|---|---|---|---|
+| B1 | 2.7 | 0.020 / 0.201 | ✅ | 0.034 / −0.087 | ❌ (no pre-cost excess edge) |
+| B2 | 5.3 | 0.052 / 0.181 | ✅ | 0.036 / −0.083 | ❌ |
+| A1 / A2 / A3 | 2.0 / 4.8 / 4.4 | 0.009–0.024 / ~0.15 | ✅ | 0.023–0.064 / ≤ 0.011 | ❌ |
+| C1 | 7.1 | 0.048 / 0.138 | ✅ | 0.066 / −0.106 | ❌ |
+
+B1 and B2 are cheap to run (cost ≈ 0.02–0.05 Sharpe/yr); they fail the excess basis only because
+their pre-cost excess Sharpe vs SPY is already negative.
+
+**5. Monthly cross-sectional IC (Spearman, top-500 PIT universe, entry at next open, DEV, 69–80
+months):**
+
+| Signal | IC lag 1 | t | hit rate | IC lag 3 | IC lag 6 | Comment |
+|---|---|---|---|---|---|---|
+| A1 composite | +0.015 | 1.40 | 55% | +0.025 (t 2.4) | +0.023 (t 2.2) | slow; peaks at 3–4 months |
+| A2 composite | +0.020 | 1.54 | 54% | +0.028 (t 2.3) | +0.014 | |
+| A3 composite | +0.023 | 1.34 | 58% | +0.026 (t 1.7) | +0.012 | |
+| gross_profitability | +0.009 | 0.71 | 54% | +0.019 | +0.018 | |
+| accruals | +0.003 | 0.26 | 50% | +0.002 | −0.004 | ≈ 0 |
+| net_issuance | +0.024 | 1.45 | 55% | +0.031 (t 1.9) | +0.038 (t 2.5) | best, slow |
+| insider | −0.002 | −0.27 | 55% | −0.001 | −0.005 | ≈ 0 |
+| sue | +0.004 | 0.46 | 55% | +0.012 | −0.002 | ≈ 0 |
+| high_52w | +0.030 | 1.03 | 59% | +0.029 | +0.006 | volatile (std 0.24) |
+| momentum (vol-scaled 12-1) | +0.013 | 0.50 | 50% | +0.010 | +0.003 | |
+
+No signal reaches the lag-1 bar (t ≥ 2). By year the composites' IC is driven by 2017, 2018 and
+2021, and is negative in 2016 and 2019. Net issuance and the A1 composite have a slow, persistent IC
+(t ≈ 2–2.5 at lags 3–6), so a quarterly-horizon quality/issuance signal is the only stock-selection
+lead worth a *new* pre-registration (multiple lags were looked at here: treat it as exploration).
+Diagnostics on already-counted definitions; not logged as trials.
+
+**Verdict:** the new gates confirm the round-1 conclusion. Nothing beats SPY on excess return after
+the search (SPA p ≥ 0.47). B1 remains a risk-reduction sleeve (cheap, speed-limit pass on the absolute
+basis, Carver-haircut Sharpe 0.60 < SPY's 0.72) whose pre-committed holdout rule stays as written.
 
 ### Pre-2016 signal check (OSAP/French), round 1 (run 2026-10-31)
 
