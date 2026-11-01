@@ -9,9 +9,12 @@
   raised as `BrokerError`. Order submission is safe to retry because every order carries a
   deterministic `client_order_id`: after a failed POST we look the id up first, and a duplicate-id
   rejection resolves to the existing order.
+- Research lock: with `ALPHA_BOT_RESEARCH_ONLY=1` (always set by the research runner and research-run.yml)
+  `submit_order` and `cancel_order` raise `ResearchOnlyRefused` before touching the client.
 """
 from __future__ import annotations
 
+import os
 import time
 from collections.abc import Callable
 from datetime import date, datetime
@@ -35,6 +38,23 @@ T = TypeVar("T")
 
 class LiveBrokerRefused(RuntimeError):
     """AlpacaBroker is paper-only."""
+
+
+RESEARCH_ONLY_ENV = "ALPHA_BOT_RESEARCH_ONLY"
+
+
+class ResearchOnlyRefused(RuntimeError):
+    """An order action was attempted in a research-only process (`ALPHA_BOT_RESEARCH_ONLY=1`)."""
+
+
+def research_only() -> bool:
+    """True when this process is a research run (set by `research/runner.py` and research-run.yml)."""
+    return os.environ.get(RESEARCH_ONLY_ENV, "").strip().lower() not in ("", "0", "false", "no")
+
+
+def refuse_if_research_only(what: str) -> None:
+    if research_only():
+        raise ResearchOnlyRefused(f"{what} refused: {RESEARCH_ONLY_ENV} is set (research runs never touch orders)")
 
 
 def _f(x: Any) -> float | None:
@@ -140,6 +160,7 @@ class AlpacaBroker:
         return MarketOrderRequest(**kw)
 
     def submit_order(self, order: OrderRequest) -> str:
+        refuse_if_research_only(f"submit {order.symbol}")     # before anything else, incl. the request build
         req = self.build_request(order)
         try:
             o = self.client.submit_order(req)
@@ -198,6 +219,7 @@ class AlpacaBroker:
             raise
 
     def cancel_order(self, order_id: str) -> None:
+        refuse_if_research_only(f"cancel {order_id}")
         self._call("cancel_order", lambda: self.client.cancel_order_by_id(order_id))
 
     def get_clock(self) -> ClockInfo:

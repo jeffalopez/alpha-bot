@@ -42,3 +42,19 @@ optional_jobs:
     what: >
       Registry reproducibility check: re-run a frozen-spec row of research/trials.csv (kind="rerun") and
       compare its returns hash. Not wired yet: the DEV data caches aren't available on GitHub runners.
+  research_run:
+    priority: 4
+    workflow: research-run.yml
+    window: after_close
+    cadence: daily
+    cost_minutes: 25             # one research runner job (research-run.yml times out at 40 = 1.6 x 25)
+    enabled: false               # the main session's switch. The guard reads it from the DEFAULT BRANCH copy of
+                                 # this file, so a research branch can't turn itself on. While false, every
+                                 # research-run.yml dispatch skips after the guard (bills 1 minute).
+    what: >
+      Autonomous research: run one committed pre-registration (research/prereg/<file>.md with the runner
+      front-matter) through `python -m alpha_bot.research.runner run` with ALPHA_BOT_RESEARCH_ONLY=1, on a
+      research branch (never main). Dispatched by the cloud research agent, not by the surplus planner: the
+      guard (`check --job research`) lets it run only in the SURPLUS tier, above the reserve, within today's
+      share of the spare minutes, charged at 1.6x. Results are committed back to the same branch and uploaded
+      as an artifact.

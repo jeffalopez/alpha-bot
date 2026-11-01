@@ -1,0 +1,2 @@
+id,path,sha256,prereg_commit,first_run,last_run,runs,last_verdict
+rerun-r6-1-crash-only,research/prereg/rerun_r6_1_crash_only.md,173c1ad7bd9a35c376d4d520c6407b0a0a7d4008ad80400e06bb3a9a085e924a,8e21627e2e49a84b7fcfbb2c9aa059c61dcea73f,2026-11-01T20:07:44+00:00,2026-11-01T20:07:44+00:00,1,FAIL

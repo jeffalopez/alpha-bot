@@ -80,6 +80,7 @@ def test_classify_jobs_and_budget_skip_detection():
     assert B.classify("monitor", "monitor slot4 (day-trade lab) + combined") == "monitor"
     assert B.classify("monitor", "combined") == "monitor"
     assert B.classify("optional", "optional intraday slot1") == "optional"
+    assert B.classify("research-run", "research run") == "research"
     assert B.classify("ci", "lint") == "other"
     steps = [{"name": n, "conclusion": c} for n, c in [
         ("Set up job", "success"), ("Run actions/checkout@v4", "success"), ("Budget guard", "success"),
@@ -266,6 +267,29 @@ def test_guarded_jobs_never_spend_into_the_reserve():
     assert not B.decide("optional", B.AMBER, d, headroom=500.0, cost=1.0)[0]
 
 
+def test_research_runs_only_on_surplus_minutes_and_only_when_enabled_on_main():
+    d = date(2026, 11, 17)
+    assert B.decide("research", B.SURPLUS, d, headroom=500.0, cost=25.0, surplus_left_today=60.0)[0]
+    assert not B.decide("research", B.GREEN, d, headroom=500.0, cost=25.0, surplus_left_today=60.0)[0]
+    assert not B.decide("research", B.SURPLUS, d, headroom=39.0, cost=25.0)[0]          # charged at 1.6 x 25 = 40
+    assert not B.decide("research", B.SURPLUS, d, headroom=500.0, cost=25.0, surplus_left_today=30.0)[0]
+    assert not B.decide("research", B.SURPLUS, d, headroom=None, cost=25.0)[0]           # unknown budget: no
+    on = "optional_jobs:\n  research_run:\n    priority: 4\n    enabled: true   # on\n  other:\n    enabled: false\n"
+    off = on.replace("enabled: true", "enabled: false")
+    assert B.task_enabled(on, "research_run") and not B.task_enabled(off, "research_run")
+    assert not B.task_enabled("optional_jobs:\n  thorough_tests:\n    priority: 2\n", "research_run")   # missing
+    api = B.GitHub("o/r", None, getter=lambda *_: (_ for _ in ()).throw(AssertionError("no API when disabled")))
+    now = datetime(2026, 11, 17, 21, 30, tzinfo=UTC)
+    r = B.run_check("research", api, now, "surplus", config_text=off, log=lambda _m: None)
+    assert not r["run"] and "disabled" in r["reason"] and api.requests == 0
+    # enabled but the API is down: research fails closed (optional jobs would fall back to GREEN)
+    boom = B.GitHub("o/r", None, getter=lambda *_: (_ for _ in ()).throw(OSError("down")))
+    assert not B.run_check("research", boom, now, None, config_text=on, cost=25, log=lambda _m: None)["run"]
+    # the real config ships it disabled, and the surplus counter includes research minutes
+    assert not B.task_enabled((REPO / "config" / "budget.yml").read_text(), "research_run")
+    assert "research" in B.SURPLUS_CLASSES and "research" in B.GUARDED
+
+
 def test_override_forces_a_tier_and_bad_values_are_ignored():
     cache = _sched_month(10, NORMAL)
     runs = []
@@ -328,7 +352,7 @@ def _surplus_summary(per_day=40.0, tier=B.SURPLUS):
 
 def test_budget_config_parses_and_every_enabled_task_has_a_job_with_a_bounded_timeout():
     tasks = _tasks()
-    assert [t["name"] for t in tasks] == ["intraday_check", "thorough_tests", "research_rerun"]
+    assert [t["name"] for t in tasks] == ["intraday_check", "thorough_tests", "research_rerun", "research_run"]
     wf = yaml.safe_load((WORKFLOWS / "optional.yml").read_text())
     by_task = {}
     for job in wf["jobs"].values():
@@ -352,6 +376,9 @@ def test_plan_surplus_priority_cadence_and_allowance():
     now = datetime(2026, 11, 17, 21, 35, tzinfo=UTC)           # Tue after close
     picks, _ = B.plan_surplus(_surplus_summary(60), tasks, [], now, "after_close", 5)
     assert [p["name"] for p in picks] == ["thorough_tests"]    # research_rerun disabled; intraday is another window
+    on = [{**t, "enabled": True} for t in tasks]                # research_run is agent-dispatched, never planned
+    assert "research_run" not in [p["name"] for p in B.plan_surplus(_surplus_summary(500), on, [], now,
+                                                                       "after_close", 5)[0]]
     picks, _ = B.plan_surplus(_surplus_summary(60), tasks, [], now.replace(hour=19, minute=25), "intraday", 5)
     assert [p["name"] for p in picks] == ["intraday_check"] and picks[0]["cost"] == 10
     # weekly cadence: already ran this ISO week
@@ -381,7 +408,7 @@ def _wf(name):
 
 GUARDED_JOBS = [("paper-trade.yml", "prewarm", "prewarm"), ("paper-trade.yml", "virtual", "virtual"),
                 ("monitor.yml", "selftest", "selftest"), ("optional.yml", "intraday", "optional"),
-                ("optional.yml", "thorough", "optional")]
+                ("optional.yml", "thorough", "optional"), ("research-run.yml", "research", "research")]
 ESSENTIAL_JOBS = [("paper-trade.yml", "paper"), ("daylab.yml", "lab"), ("daylab.yml", "lab7"),
                   ("monitor.yml", "slot"), ("monitor.yml", "daylab"), ("monitor.yml", "daylab7")]
 

@@ -1,0 +1,397 @@
+"""Research runner (src/alpha_bot/research/): front-matter schema, refusals (holdout, uncommitted, edited after a
+run, > 3 free params), the RESEARCH_ONLY broker lock, an end-to-end run on synthetic data, and research-run.yml.
+Offline: data comes from a fake provider, git from a throwaway repo."""
+from __future__ import annotations
+
+import csv
+import json
+import os
+import subprocess
+from dataclasses import replace
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+import yaml
+
+from alpha_bot.backtest.vector import FIELDS, Panels
+from alpha_bot.research import prereg as P
+from alpha_bot.research import runner as RR
+
+REPO = Path(__file__).resolve().parents[1]
+WF = REPO / ".github" / "workflows" / "research-run.yml"
+
+BASE = {
+    "schema": 1, "id": "t-crash", "kind": "exploration", "family": "t_crash",
+    "strategy": "alpha_bot.strategies.round6:SpyCrashOnly", "params": {"cash_symbol": "CASH"},
+    "free_params": ["v_hi"], "plateau": False,
+    "data": {"source": "longhist", "symbols": ["SPY", "CASH"], "extend": True}, "benchmark": "SPY",
+    "costs": {"base_bps": 5, "stress_bps": [10], "gate_bps": 10}, "speed_limit_basis": "absolute",
+    "windows": ["DEV", {"name": "PRE_DEV", "start": "1995-01-03"}],
+    "comparators": [{"label": "b1", "strategy": "alpha_bot.strategies.library:SpyVolTarget",
+                     "params": {"cash_symbol": "CASH"}}],
+    "bars": [{"window": "DEV", "metric": "psr_excess", "op": ">=", "value": 0.0},
+             {"window": "DEV", "metric": "spa_p", "op": "<=", "value": 1.0},
+             {"window": "PRE_DEV", "metric": "sharpe", "op": ">=", "ref": "b1.sharpe", "plus": -10},
+             {"window": "DEV", "metric": "speed_limit_pass", "op": "==", "value": 1}],
+}
+
+
+def write_prereg(path: Path, fm: dict, body: str = "# prose\n") -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("---\n" + yaml.safe_dump(fm, sort_keys=False) + "---\n" + body)
+    return path
+
+
+# ====================================================================== synthetic data + fake provider
+def _panels(start="1988-01-04", end="2022-12-30", seed=3, sym="SPY") -> Panels:
+    idx = pd.bdate_range(start, end)
+    rng = np.random.default_rng(seed)
+    vol = 0.01 * np.exp(np.cumsum(rng.normal(0, 0.05, len(idx))).clip(-1, 1))     # clustered volatility
+    r = rng.normal(0.0003, 1, len(idx)) * vol
+    px = 100 * np.cumprod(1 + r)
+    cash = 100 * np.cumprod(np.full(len(idx), 1 + 0.02 / 252))
+    o = np.r_[px[0], px[:-1]] * (1 + rng.normal(0, 0.001, len(idx)))
+    spy = pd.DataFrame({"open": o, "high": np.maximum(o, px), "low": np.minimum(o, px), "close": px,
+                        "volume": 1e6}, index=idx)
+    csh = pd.DataFrame({"open": cash, "high": cash, "low": cash, "close": cash, "volume": 0.0}, index=idx)
+    fields = {f: pd.DataFrame({sym: spy[f], "CASH": csh[f]}) for f in FIELDS}
+    return Panels(**fields, benchmark=spy, meta={"calendar": idx})
+
+
+class FakeProvider:
+    def __init__(self, leak_holdout: bool = False):
+        self.full = _panels(end="2023-06-30" if leak_holdout else "2022-12-30")
+        self.leak = leak_holdout
+
+    def longhist(self, symbols, end, extend):
+        d = self.full if self.leak else self.full.clip(end=end)
+        d.meta = {"calendar": d.index}
+        return d.select(list(symbols))
+
+    def country(self, country, end, extend):
+        d = _panels(seed=sum(map(ord, country)), sym=country).clip(end=end)
+        return replace(d, meta={"calendar": d.index})
+
+    def alpaca(self, n):
+        raise AssertionError("not used")
+
+    def deep(self, end):
+        raise AssertionError("not used")
+
+
+# ====================================================================== git sandbox
+def _git(repo: Path, *a: str) -> str:
+    env = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t",
+           "GIT_COMMITTER_EMAIL": "t@t"}
+    return subprocess.run(["git", "-C", str(repo), *a], capture_output=True, text=True, env=env, check=True).stdout
+
+
+@pytest.fixture(autouse=True)
+def _restore_research_only(monkeypatch):
+    """The runner sets ALPHA_BOT_RESEARCH_ONLY=1 for its process; undo it after each test so other test modules'
+    broker tests aren't locked."""
+    monkeypatch.setenv(RR.RESEARCH_ONLY_ENV, "0")
+
+
+@pytest.fixture
+def sandbox(tmp_path, monkeypatch):
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _git(repo, "init", "-q")
+    _git(repo, "commit", "-q", "--allow-empty", "-m", "init")
+    rd = repo / "research"
+    rd.mkdir()
+    monkeypatch.setenv(RR.RESEARCH_ONLY_ENV, "0")     # restored after the test (the runner sets it to 1)
+    monkeypatch.delenv("ALPHA_BOT_RETURNS_DIR", raising=False)
+
+    def commit(path: Path, msg="prereg"):
+        _git(repo, "add", str(path))
+        _git(repo, "commit", "-q", "-m", msg)
+
+    def runner(path: Path, provider=None) -> RR.Runner:
+        return RR.Runner(path, provider=provider or FakeProvider(), registry=rd / "trials.csv", research_dir=rd,
+                         repo=repo, log=lambda _m: None, spa_boot=200, check_code=False)
+
+    return {"repo": repo, "rd": rd, "commit": commit, "runner": runner}
+
+
+# ====================================================================== schema
+def test_valid_front_matter_parses_with_defaults(tmp_path):
+    pr = P.parse(write_prereg(tmp_path / "a.md", BASE))
+    assert pr.id == "t-crash" and pr.free_params == ("v_hi",) and pr.base_bps == 5.0
+    dev, pre = pr.windows
+    assert dev.name == "DEV" and dev.start == pd.Timestamp("2016-01-01") and dev.end == pd.Timestamp("2022-12-31")
+    assert dev.bps == (5.0, 10.0) and pre.start == pd.Timestamp("1995-01-03") and pre.end.year == 2015
+    assert pr.sha256 == P.file_sha256(tmp_path / "a.md")
+    assert P.validate(tmp_path / "a.md") == []
+
+
+@pytest.mark.parametrize("patch, needle", [
+    ({"free_params": ["v_hi", "v_target", "vol_window", "band"]}, "4 > 3 free parameters"),
+    ({"windows": [{"name": "DEV", "end": "2023-03-01"}]}, "holdout"),
+    ({"windows": ["HOLDOUT"]}, "not allowed"),
+    ({"windows": [{"name": "PRE_DEV", "start": "1995-01-03", "end": "2024-01-01"}]}, "holdout"),
+    ({"params": {"cash_symbol": "CASH", "until": "2024-05-01"}}, "inside the locked holdout"),
+    ({"costs": {"base_bps": 2}}, "≥ 5 bps"),
+    ({"strategy": "os:system"}, "alpha_bot.strategies"),
+    ({"bogus": 1}, "unknown keys"),
+    ({"bars": [{"window": "DEV", "metric": "alpha_magic", "op": ">", "value": 0}]}, "metric 'alpha_magic'"),
+    ({"bars": [{"window": "DEV", "metric": "sharpe", "op": ">", "ref": "zz.sharpe"}]}, "ref"),
+    ({"bars": [{"window": "INTL", "metric": "sharpe", "op": ">", "value": 0}]}, "not in this prereg"),
+    ({"kind": "trial"}, "must include"),            # BASE has SPA + speed limit bars: drop them below
+    ({"kind": "rerun"}, "rerun_of"),
+    ({"benchmark": "QQQ"}, "only SPY"),
+    ({"data": {"source": "alpaca_universe", "universe_size": 500}}, "only the DEV window"),
+])
+def test_schema_refusals(tmp_path, patch, needle):
+    fm = {**BASE, **patch}
+    if patch.get("kind") == "trial":
+        fm["bars"] = [b for b in BASE["bars"] if b["metric"] not in ("spa_p",)]
+    errs = P.validate(write_prereg(tmp_path / "x.md", fm))
+    assert errs and any(needle in e for e in errs), errs
+
+
+def test_missing_front_matter_and_missing_keys(tmp_path):
+    p = tmp_path / "plain.md"
+    p.write_text("# just prose\n")
+    with pytest.raises(P.PreregError, match="no front-matter"):
+        P.parse(p)
+    fm = {k: v for k, v in BASE.items() if k != "bars"}
+    assert any("missing required key 'bars'" in e for e in P.validate(write_prereg(tmp_path / "m.md", fm)))
+
+
+def test_template_and_proof_prereg_front_matter():
+    tmpl = REPO / "research" / "prereg" / "TEMPLATE.md"
+    raw, _ = P.split_front_matter(tmpl.read_text())
+    assert raw["schema"] == 1 and "bars" in raw          # the template carries the block (placeholders invalid)
+    assert P.validate(REPO / "research" / "prereg" / "rerun_r6_1_crash_only.md") == []
+
+
+# ====================================================================== refusals
+def test_uncommitted_prereg_is_refused_and_nothing_logged(sandbox):
+    p = write_prereg(sandbox["repo"] / "research" / "prereg" / "a.md", BASE)
+    with pytest.raises(RR.RunnerRefused, match="not committed"):
+        sandbox["runner"](p).run()
+    sandbox["commit"](p)
+    p.write_text(p.read_text() + "\nlate edit\n")
+    with pytest.raises(RR.RunnerRefused, match="uncommitted changes"):
+        sandbox["runner"](p).run()
+    assert not (sandbox["rd"] / "trials.csv").exists()
+
+
+def test_prereg_outside_git_is_refused(tmp_path):
+    p = write_prereg(tmp_path / "loose" / "a.md", BASE)
+    with pytest.raises(RR.RunnerRefused, match="git"):
+        RR.Runner(p, provider=FakeProvider(), research_dir=tmp_path, check_code=False, log=lambda _m: None).run()
+
+
+def test_holdout_window_refused_before_any_data(sandbox):
+    p = write_prereg(sandbox["repo"] / "research" / "prereg" / "h.md",
+                     {**BASE, "windows": [{"name": "DEV", "end": "2023-06-30"}]})
+    sandbox["commit"](p)
+    with pytest.raises(P.PreregError, match="holdout"):
+        sandbox["runner"](p).run()
+
+
+def test_data_reaching_the_holdout_is_refused(sandbox):
+    """Even if a loader leaked 2023+ rows, no non-DEV window may see them (DEV is hard-clipped by run_dev)."""
+    fm = {**BASE, "windows": [{"name": "PRE_DEV", "start": "1995-01-03"}],
+          "bars": [{"window": "PRE_DEV", "metric": "sharpe", "op": ">", "value": -9}]}
+    p = write_prereg(sandbox["repo"] / "research" / "prereg" / "leak.md", fm)
+    sandbox["commit"](p)
+    with pytest.raises(RR.RunnerRefused, match="holdout"):
+        sandbox["runner"](p, FakeProvider(leak_holdout=True)).run()
+    assert not (sandbox["rd"] / "trials.csv").exists()
+
+
+def test_more_than_three_free_params_refused(sandbox):
+    p = write_prereg(sandbox["repo"] / "research" / "prereg" / "f.md",
+                     {**BASE, "free_params": ["v_hi", "v_target", "vol_window", "band"]})
+    sandbox["commit"](p)
+    with pytest.raises(P.PreregError, match="free parameters"):
+        sandbox["runner"](p).run()
+
+
+def test_unknown_params_and_non_strategy_refused(sandbox):
+    p = write_prereg(sandbox["repo"] / "research" / "prereg" / "u.md", {**BASE, "params": {"nope": 1}})
+    sandbox["commit"](p)
+    with pytest.raises(RR.RunnerRefused, match="unknown params"):
+        sandbox["runner"](p).run()
+    p2 = write_prereg(sandbox["repo"] / "research" / "prereg" / "u2.md",
+                      {**BASE, "strategy": "alpha_bot.strategies.signal:market_trend_filter"})
+    sandbox["commit"](p2)
+    with pytest.raises(RR.RunnerRefused, match="SignalStrategy"):
+        sandbox["runner"](p2).run()
+
+
+# ====================================================================== end to end
+def test_end_to_end_run_logs_gates_verdict_and_refuses_edits_after_the_run(sandbox):
+    fm = {**BASE, "plateau": True}
+    p = write_prereg(sandbox["repo"] / "research" / "prereg" / "e2e.md", fm)
+    sandbox["commit"](p)
+    res = sandbox["runner"](p).run()
+    assert os.environ[RR.RESEARCH_ONLY_ENV] == "1"                  # the run locked the broker
+    rows = list(csv.DictReader((sandbox["rd"] / "trials.csv").open()))
+    # DEV: 5 bps (main, 2 plateau, b1) + 10 bps stress (main, 2 plateau, b1); PRE_DEV: main + b1 at 5 and 10
+    assert len(rows) == 12 and res["rows_logged"] == 12
+    kinds = [(r["strategy"], r["kind"], r["slippage_bps"]) for r in rows]
+    assert kinds.count(("spy_crash_only", "exploration", "5.0")) == 3            # main + 2 plateau neighbours
+    assert all(k == "rerun" for s, k, _ in kinds if s == "spy_voltarget")        # comparators never count
+    assert ("spy_crash_only", "robustness_predev", "5.0") in kinds and ("spy_crash_only", "stress", "10.0") in kinds
+    assert all("[family:t_crash]" in r["notes"] and f"[prereg:t-crash@{res['prereg_sha256'][:12]}]" in r["notes"]
+               for r in rows)
+    assert all(r["period_end"] <= "2022-12-31" for r in rows) and all(r["returns_hash"] for r in rows)
+    assert res["gates"]["n_trials"] == 8                              # true registry N after logging
+    spa = res["gates"]["spa"]["DEV"]
+    assert spa["p"] is not None and len(spa["members"]) == 4          # main + 2 plateau + b1
+    main_dev = next(r for r in res["runs"] if r["label"] == "main" and r["window"] == "DEV" and r["bps"] == 5)
+    assert main_dev["metrics"]["dsr"] is not None and main_dev["metrics"]["psr_excess"] is not None
+    assert res["verdict"] in ("PASS", "FAIL") and len(res["bars"]) == len(BASE["bars"]) + 1   # + plateau bar
+    assert res["bars"][2]["ok"]                                       # sharpe >= b1 - 10: always true
+    assert (sandbox["rd"] / "results" / "t-crash.md").read_text().startswith("# Research result: `t-crash`")
+    saved = json.loads((sandbox["rd"] / "results" / "t-crash.json").read_text())
+    assert saved["verdict"] == res["verdict"] and saved["prereg_commit"]
+    reg = list(csv.DictReader((sandbox["rd"] / "prereg_runs.csv").open()))
+    assert reg[0]["id"] == "t-crash" and reg[0]["sha256"] == res["prereg_sha256"] and reg[0]["runs"] == "1"
+
+    # identical re-run: deterministic, every row kind="rerun", registry match reproduced
+    res2 = sandbox["runner"](p).run()
+    rows2 = list(csv.DictReader((sandbox["rd"] / "trials.csv").open()))[12:]
+    assert len(rows2) == 12 and all(r["kind"] == "rerun" for r in rows2)
+    assert res2["reproduced"] is True and res2["gates"]["n_trials"] == 8
+    assert [r["metrics"]["sharpe"] for r in res2["runs"]] == [r["metrics"]["sharpe"] for r in res["runs"]]
+    assert res2["gates"]["spa"]["DEV"]["p"] == res["gates"]["spa"]["DEV"]["p"]
+
+    # edited after its first run (even if committed): refused, nothing logged
+    p.write_text(p.read_text().replace("# prose", "# prose, tweaked after seeing the result"))
+    sandbox["commit"](p, "edit")
+    n = len(list(csv.DictReader((sandbox["rd"] / "trials.csv").open())))
+    with pytest.raises(RR.RunnerRefused, match="edited after its first run"):
+        sandbox["runner"](p).run()
+    assert len(list(csv.DictReader((sandbox["rd"] / "trials.csv").open()))) == n
+
+
+def test_intl_window_counts_countries(sandbox):
+    fm = {**BASE, "windows": [{"name": "INTL", "countries": ["EWJ", "EWG", "EWU"]}], "comparators": [],
+          "bars": [{"window": "INTL", "metric": "sharpe", "op": ">", "value": -99, "min_count": 2},
+                   {"window": "INTL", "metric": "sharpe", "op": ">", "value": 99, "min_count": 1}]}
+    p = write_prereg(sandbox["repo"] / "research" / "prereg" / "intl.md", fm)
+    sandbox["commit"](p)
+    res = sandbox["runner"](p).run()
+    assert [b["ok"] for b in res["bars"]] == [True, False] and res["verdict"] == "FAIL"
+    assert {r["country"] for r in res["runs"]} == {"EWJ", "EWG", "EWU"}
+    assert all(r["kind"] == "robustness_intl" for r in res["runs"])
+
+
+def test_dry_run_checks_everything_and_logs_nothing(sandbox):
+    p = write_prereg(sandbox["repo"] / "research" / "prereg" / "d.md", BASE)
+    sandbox["commit"](p)
+    out = sandbox["runner"](p).run(dry_run=True)
+    assert out["valid"] and out["windows"] == ["DEV", "PRE_DEV"] and not out["would_be_rerun"]
+    assert not (sandbox["rd"] / "trials.csv").exists()
+
+
+def test_cli_refusal_exit_code(tmp_path, capsys):
+    p = write_prereg(tmp_path / "a.md", {**BASE, "windows": ["HOLDOUT"]})
+    assert RR.main(["validate", str(p)]) == 2
+    assert RR.main(["run", str(p)]) == 3
+    assert "REFUSED" in capsys.readouterr().err
+
+
+# ====================================================================== RESEARCH_ONLY broker lock
+class _Client:
+    def __init__(self):
+        self.calls = []
+
+    def submit_order(self, req):
+        self.calls.append("submit")
+        return {"id": "x"}
+
+    def cancel_order_by_id(self, oid):
+        self.calls.append("cancel")
+
+
+def test_research_only_lock_blocks_submit_and_cancel(monkeypatch):
+    from alpha_bot.config import load_settings
+    from alpha_bot.core.types import OrderRequest, Side
+    from alpha_bot.execution.alpaca_broker import AlpacaBroker, ResearchOnlyRefused, research_only
+
+    c = _Client()
+    b = AlpacaBroker(load_settings({}), client=c, sleep=lambda s: None)
+    order = OrderRequest("SPY", 1, Side.BUY, "opg", "ab-x")
+    monkeypatch.setenv("ALPHA_BOT_RESEARCH_ONLY", "1")
+    assert research_only()
+    with pytest.raises(ResearchOnlyRefused):
+        b.submit_order(order)
+    with pytest.raises(ResearchOnlyRefused):
+        b.cancel_order("abc")
+    assert c.calls == []                                   # the client was never reached
+    monkeypatch.setenv("ALPHA_BOT_RESEARCH_ONLY", "0")
+    assert b.submit_order(order) == "x"
+    b.cancel_order("abc")
+    assert c.calls == ["submit", "cancel"]
+
+
+def test_runner_cli_sets_research_only(monkeypatch, tmp_path):
+    monkeypatch.setenv("ALPHA_BOT_RESEARCH_ONLY", "0")
+    RR.main(["validate", str(write_prereg(tmp_path / "a.md", BASE))])
+    assert os.environ["ALPHA_BOT_RESEARCH_ONLY"] == "1"
+
+
+# ====================================================================== research-run.yml
+def _wf():
+    return yaml.safe_load(WF.read_text())
+
+
+def test_research_workflow_guard_first_research_only_and_never_main():
+    wf = _wf()
+    on = wf[True]
+    assert set(on) == {"workflow_dispatch"} and set(on["workflow_dispatch"]["inputs"]) == {"prereg", "ref"}
+    assert wf["env"]["ALPHA_BOT_RESEARCH_ONLY"] == "1"
+    assert list(wf["jobs"]) == ["research"]
+    job = wf["jobs"]["research"]
+    steps = job["steps"]
+    # 1st: trusted checkout of the default branch; 2nd: the guard (no install before it)
+    assert steps[0]["uses"].startswith("actions/checkout") and "default_branch" in steps[0]["with"]["ref"]
+    g = steps[1]
+    assert g["name"] == "Budget guard" and g["id"] == "budget" and g["working-directory"] == "trusted"
+    assert "--job research" in g["run"] and "--config config/budget.yml" in g["run"] and "--github-output" in g["run"]
+    for s in steps[2:]:
+        assert "steps.budget.outputs.run == 'true'" in str(s.get("if", "")), s.get("name", s.get("uses"))
+    run = next(s for s in steps if s.get("id") == "run")
+    assert run["env"]["ALPHA_BOT_RESEARCH_ONLY"] == "1" and "alpha_bot.research.runner run" in run["run"]
+    assert run["run"].count("ALPHA_BOT_RESEARCH_ONLY=1") == 2 and "env -u SLOT_KEY -u SLOT_SECRET" in run["run"]
+    # secrets only in the runner step, and the Alpaca keys reach the runner only for alpaca_universe preregs
+    for s in steps:
+        if s is not run:
+            assert "secrets." not in json.dumps(s), s.get("name")
+    work = next(s for s in steps if s.get("with", {}).get("path") == "work")
+    assert work["with"]["ref"] == "${{ inputs.ref }}" and work["with"]["fetch-depth"] == 0
+    # results go back to the research branch only; the default branch is refused twice (validate + push)
+    text = WF.read_text()
+    push_lines = [ln for ln in text.splitlines() if "git push" in ln]
+    assert push_lines and all('HEAD:refs/heads/$REF' in ln for ln in push_lines)
+    assert "push origin main" not in text and "HEAD:main" not in text
+    val = next(s for s in steps if s.get("name") == "Validate inputs")
+    commit = next(s for s in steps if s.get("name", "").startswith("Commit results"))
+    for s in (val, commit):
+        assert 'main|master|"$DEFAULT"' in s["run"]
+    assert "research/prereg/" in val["run"]
+    assert any(s.get("uses", "").startswith("actions/upload-artifact") for s in steps)
+    # never trades: no engine / broker entry points in the workflow
+    assert "alpha_bot.execution" not in text and "--execute" not in text
+    assert wf["permissions"] == {"contents": "write", "actions": "read"}
+
+
+def test_research_workflow_timeout_matches_the_budget_estimate():
+    from alpha_bot.ops import budget as B
+
+    task = next(t for t in B.load_tasks(REPO / "config" / "budget.yml") if t["name"] == B.RESEARCH_TASK)
+    assert task["enabled"] is False and task["workflow"] == "research-run.yml"      # off until main enables it
+    job = _wf()["jobs"]["research"]
+    assert job["timeout-minutes"] <= B.OVERRUN * B.task_cost(task, 0) + 1e-9
+    g = job["steps"][1]["run"]
+    assert f"--cost {task['cost_minutes']:.0f}" in g
+    assert B.task_enabled((REPO / "config" / "budget.yml").read_text(), B.RESEARCH_TASK) is False

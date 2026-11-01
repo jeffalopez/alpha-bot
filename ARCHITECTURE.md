@@ -165,6 +165,12 @@ same strategy code runs unchanged in backtest, paper, and live modes.
 | `backtest/holdout.py` | ✅ | The **only** code path that evaluates the holdout. Needs `--i-understand-this-is-the-final-test`, prints the number of prior looks, and logs every look to `research/holdout_log.csv` |
 | `research/trials.csv` (repo root) | ✅ | Committed trial registry: every dev run (strategy, params, period, metrics, timestamp, commit sha, `returns_hash` of the saved daily returns). Old headers are migrated in place when a column is appended (`migrate_columns`: csv-module rewrite, every existing cell keeps its bytes; `set_column` fills one column). `sharpe_excess` (2026-11-01): Sharpe in excess of T-bills, written by `run_dev`/`run_predev`/`walk_forward` (`rf="auto"` → `research.resolve_rf`: panel `CASH` only if it is the T-bill index (`_is_tbill_index`: volume 0, open = close; the stock CASH is ignored), else cached DTB3, else the recent-rates path past 2022) and backfilled from saved returns by `validation.backfill_sharpe_excess` (CLI `validation backfill-excess`). `trial_stats()` rule: N = all rows except `walk_forward` and `rerun`, duplicates on `DUPLICATE_KEY` counted once; Sharpe variance from `SR_VARIANCE_KINDS` only. Audits of the research: `research/audit/` |
 | `research/prereg/TEMPLATE.md` | ✅ | Pre-registration template: hypothesis, who pays us, Berkin-Swedroe, ≤3 literature-default params, ±25% plateau, PSR(excess) primary metric, SPA + speed-limit gates, windows, track |
+| `research/trials.csv` (repo root) | ✅ | Committed trial registry: every dev run (strategy, params, period, metrics, timestamp, commit sha, `returns_hash` of the saved daily returns). Old headers are migrated in place when a column is appended (`migrate_columns`: csv-module rewrite, every existing cell keeps its bytes; `set_column` fills one column). `sharpe_excess` (2026-11-01): Sharpe in excess of T-bills, written by `run_dev`/`run_predev`/`walk_forward` (`rf="auto"` → `research.resolve_rf`: panel `CASH`, else cached DTB3, else the recent-rates path past 2022) and backfilled from saved returns by `validation.backfill_sharpe_excess` (CLI `validation backfill-excess`). `trial_stats()` rule: N = all rows except `walk_forward` and `rerun`; Sharpe variance from `SR_VARIANCE_KINDS` only |
+| `research/prereg/TEMPLATE.md` | ✅ | Pre-registration template: hypothesis, who pays us, Berkin-Swedroe, ≤3 literature-default params, ±25% plateau, PSR(excess) primary metric, SPA + speed-limit gates, windows, track. Starts with the runner's YAML front-matter block (schema v1) |
+| `research/prereg.py` (`alpha_bot.research.prereg`) | ✅ | Front-matter schema v1 for machine-readable preregs: `parse(path)` → `Prereg` (id, kind trial/exploration/rerun, family, `module:Class` under `alpha_bot.strategies`, params, ≤ 3 `free_params`, plateau, data source longhist/alpaca_universe, SPY benchmark, costs ≥ 5 bps, windows DEV/PRE_DEV/INTL/DEEPHIST with bounds, comparators, bars), `validate(path)` → every problem. Refuses any window or spec date ≥ 2023-01-01, a HOLDOUT window, unknown keys/metrics; `kind: trial` must carry the SPA and speed-limit bars |
+| `research/runner.py` (`alpha_bot.research.runner`) | ✅ | Autonomous research runner. CLI `run <prereg> [--dry-run]` / `validate` / `status`. Sets `ALPHA_BOT_RESEARCH_ONLY=1`; refuses (exit 3) an uncommitted prereg, dirty/untracked strategy code, a prereg edited after its first run (sha256 in `research/prereg_runs.csv`), data reaching 2023. Runs windows × costs × (main, plateau ×0.75/×1.25, comparators) via `research.run_dev` (DEV) and the round-script `evaluate` semantics (PRE_DEV, INTL via `SymbolSwap` + `country_panels`, DEEPHIST via `deephist` + `stress.run_strategy`, monthly); computes first, then `log_trial` (returns saved, notes `[prereg:<id>@<sha12>] [family:<tag>]`; comparators / reruns → `kind="rerun"`); gates: family SPA (this run + registry rows with the family tag), speed limit at `gate_bps`, PSR(excess), DSR with the registry N after logging; bars → PASS/FAIL; registry-match table (identical specs: metrics + saved returns). Writes `research/results/<id>.{md,json}` (data fingerprints per panel). `DataProvider` injectable for tests |
+| `research/prereg_runs.csv`, `research/results/` | ✅ | Runner records: one row per prereg (id, path, sha256 at first run, prereg commit, runs, last verdict); per-prereg result report + json |
+| `.github/workflows/research-run.yml` | ✅ | Venue B for the runner: `workflow_dispatch(prereg, ref)` → default-branch checkout → budget guard `--job research` (switch read from the default branch's `config/budget.yml`) → input validation (never the default branch) → research-branch checkout (full history) → research data cache (`research-data-v1-<ym>-…`: longhist, deephist, riskfree, research_returns, Alpaca `*.pkl`; live EDGAR cache read-only) → runner with RESEARCH_ONLY=1 (slot1 Alpaca keys only for `alpaca_universe` preregs) → commit results/registry to the same branch → artifact `research-<run id>` |
 | `backtest/__main__.py` | ✅ | CLI: `python -m alpha_bot.backtest --strategy X --symbols A,B --start YYYY-MM-DD`; always prints a comparison with SPY buy-and-hold |
 | `reports/metrics.py` | ✅ | Total return, CAGR, volatility, Sharpe (rf = 0), max drawdown, alpha and beta vs benchmark, side-by-side report. `compute_metrics(..., rf=)` (daily T-bill returns) adds `sharpe_excess` = mean(r − rf)/std(r − rf)·√252 and `alpha_excess` (Jensen alpha on excess returns); other fields unchanged. `sharpe_ratio(r, rf)`, `align_rf`, `risk_adjusted_summary(equity, bench, rf)` for paper/digest. `format_report` shows both conventions |
 | `config.py` | ✅ | Settings from env/`.env`. Paper by default; live requires `TRADING_MODE=live` **and** `LIVE_TRADING_APPROVED=yes` |
@@ -305,6 +311,24 @@ bootstrap bands ─► `reports/stress/<name>.md` ─► kill thresholds in `res
 vector engine (same as every other strategy; no margin path). Live: the same strategy on Alpaca bars (slot5 /
 virtual list); fund prices only gate availability, signals use the underlyings.
 
+**Autonomous research (research/runner.py):**
+
+```
+cloud agent: strategies/<module>.py + research/prereg/<id>.md (front-matter) ─► commit on a research branch
+  ├─ venue A (data hosts reachable): python -m alpha_bot.research.runner run research/prereg/<id>.md
+  └─ venue B: POST .../actions/workflows/research-run.yml/dispatches {ref, inputs: {prereg, ref}}
+        ─► guard (--job research: SURPLUS only, switch on the default branch) ─► runner (RESEARCH_ONLY=1)
+runner: prereg.parse (schema, holdout dates, ≤ 3 free params) ─► git: prereg + code committed, sha256 unchanged since
+  the first run (research/prereg_runs.csv) ─► DataProvider (longhist / country_panels / deephist / Alpaca universe;
+  every panel < 2023-01-01) ─► run_dev | evaluate | deephist ─► metrics vs SPY ─► registry match (before logging)
+  ─► log_trial (trials.csv + research_returns/<hash>.parquet) ─► trial_stats (N) ─► DSR, family SPA, speed limit
+  ─► bars ─► research/results/<id>.{md,json} ─► (venue B) commit to the research branch + artifact
+```
+
+The holdout stays reachable only through `backtest/holdout.py`; the runner has no HOLDOUT window and no flag for it.
+Every trading path stays unreachable: `ALPHA_BOT_RESEARCH_ONLY=1` makes `AlpacaBroker.submit_order` /
+`cancel_order` raise `ResearchOnlyRefused` before the client is touched.
+
 ## Actions minute budget data flow (ops/budget.py)
 
 ```
@@ -316,11 +340,18 @@ monitor lab job 21:30 UTC: refresh (full rescan, odds) ─► surplus after_clos
 daylab 19:20 UTC: surplus intraday ─► ops/dispatched/<day>-<task>.json ─► optional.yml (re-checks the guard)
 ```
 
-Essential (never guarded): paper-trade `paper`, daylab `lab`, monitor `slot` + `daylab`. Guarded: monitor `selftest` (+ the slots' dry-run step), paper-trade `prewarm` and `virtual`, optional.yml. `tests/test_budget.py` fails if a new job is neither.
+Essential (never guarded): paper-trade `paper`, daylab `lab`, monitor `slot` + `daylab`. Guarded: monitor `selftest` (+ the slots' dry-run step), paper-trade `prewarm` and `virtual`, optional.yml, research-run.yml (`research` class: SURPLUS tier only, above the reserve, within today's spare share net of surplus minutes already spent today, charged at 1.6×; fails closed on API trouble; off while `research_run` is disabled in the default branch's `config/budget.yml`; never dispatched by the surplus planner). `optional_used` counts both `optional` and `research` minutes. `tests/test_budget.py` fails if a new job is neither.
 
 ## Change log (structural changes only, newest first)
 
 - 2026-11-01: **Research knowledge base restructure.** RESEARCH.md (360k chars) split verbatim into `research/topics/*.md` (23 files) + a ≤ 40k graded summary; `research/archive/` and `research/README.md` added. `scripts/check_docs.py` gains `check_sizes()`/`topic_files()` (RESEARCH.md cap 40k, warn 32k; topic cap 60k) + `tests/test_check_docs.py`. Docstring/comment references in `src/` and `scripts/` re-pointed to topic files (no behaviour change). No new dependencies.
+- 2026-11-01: **Autonomous research runner.** New package `research/` (`alpha_bot.research.prereg` front-matter schema
+  v1 + validator, `alpha_bot.research.runner` CLI), `.github/workflows/research-run.yml`, `tests/test_research_runner.py`,
+  research records `research/prereg_runs.csv` and `research/results/`. `execution/alpaca_broker.py`: RESEARCH_ONLY lock
+  (`research_only()`, `ResearchOnlyRefused`) in `submit_order` / `cancel_order`. `ops/budget.py`: job class `research`
+  (`GUARDED`, `SURPLUS_CLASSES`, `decide(..., surplus_left_today)`, `task_enabled`, `check --config`, summary
+  `surplus_used_today`; the planner skips `research_run`). `config/budget.yml`: `research_run` (disabled).
+  `research/prereg/TEMPLATE.md` gains the front-matter block. No new dependencies.
 - 2026-11-01: **Local fallback runner.** New package `ops/` with `ops/fallback.py` (+ `tests/test_fallback.py`),
   `ops/launchd/*.plist`, `scripts/install_fallback.sh` / `uninstall_fallback.sh`. Runs a missed GitHub job on
   Jeff's Mac with the workflow's exact command and only that slot's keys; integrates through the `paper-reports`
