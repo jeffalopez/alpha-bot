@@ -62,7 +62,7 @@ FAMILIES: dict[str, list[str]] = {
     "B": ["spy_voltarget", "spy_trend_vol"],
 }
 # Rows whose `sharpe` comes from monthly data (for p-values in the Harvey-Liu haircut).
-MONTHLY_KINDS = {"robustness_osap"}
+MONTHLY_KINDS = {"robustness_osap", "robustness_deephist"}
 
 
 # ===================================================================== return store

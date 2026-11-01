@@ -22,6 +22,28 @@
   worse than the R3-2 blend (0.703 vs 0.748) and gives up crisis protection (2008 −7.8% vs −5.3%). No
   re-run, no variants. Nothing changes in R4-1 / R3-2 or the paper slots. A nested-group redesign
   would be a new hypothesis, and PRE_DEV 2008–2015 and DEV can't serve as its evidence.
+- 2026-10-31: **R4-1 robustness gates: ✅ PASS → R4-1 may spend holdout look #2** (once the registered
+  `core_portfolio` wrapper and parity test exist; see Backlog). Run once, `scripts/robustness_gates.py --log`
+  (spec committed 1a0a43a before the run). Report: `reports/robustness/core_portfolio_gates.md`;
+  RESEARCH.md → Our backtest results.
+  - **G-plateau ✅:** six ±25% neighbors on PRE_DEV 2007-02 → 2015 at 10 bps. Worst Sharpe 0.731 vs center
+    0.796 (0.92×, bar 0.8×), worst max DD −12.1% vs −10.4% (1.17×, bar 1.5×). Three of six neighbors beat the
+    center.
+  - **G-international ✅:** core vs country buy-and-hold, 2000–2022, 10 bps. Sharpe higher in 7/7 countries
+    (bar ≥ 4); median max DD −15.0% vs −61.4%. B1 alone won only 3/7.
+  - **Excess-of-T-bills amendment** (the coordinator's stricter rule, pre-committed on main): both gates also
+    pass with Sharpe in excess of `CASH`. Plateau worst 0.644 vs center 0.717 = 0.90×; international 7/7.
+    Disclosure: the excess Sharpes had been computed descriptively before the amendment arrived.
+  - The R3-2 blend didn't need the gates, so they weren't run on it.
+  - **Trial accounting:** 27 trials (6 `plateau`, 16 `robustness_intl`, 5 `robustness_deephist`) + 1 `rerun`.
+    **Plateau rows count toward N** (now 183, registry 204 rows).
+  - **Report-only findings that matter for go-live:**
+    - On a correlated stock+bond+gold+commodity down day, the core loses ~70% of SPY's loss (median −5.5% vs
+      −8%, worst −6.9%). In a 2022-style month it loses −6.4% vs −9.2%, and the rules can't act within the
+      month. The live size should make a −7% day and a −8% month tolerable.
+    - The 1970–1992 proxy edge over the market (excess Sharpe 0.39 vs 0.28; 1973–74 −9% vs −46%) comes from 1970–74
+      (T-bills plus gold in the bear; gold, about half of it, wasn't investable for US persons). After 1975 the core roughly ties the market on
+      excess Sharpe, with smaller drawdowns.
 - 2026-10-31: **Extra robustness gates before holdout look #2** (pre-committed before any of
   these results exist; stricter only). R4-1 core portfolio spends the holdout only if:
   - **G-plateau:** each free parameter moved ±25% (σ_target 12%/20%; fixed budgets shifted
@@ -387,6 +409,8 @@
       excess of T-bills next to the rf = 0 figure. Cash-heavy sleeves look better at rf = 0: R5-1's
       DEV edge over R3-2 shrinks from +0.15 to +0.03 net of T-bills.
 - [ ] **Next:** registered `core_portfolio` wrapper plus parity test, then holdout look #2 for R4-1.
+- [ ] **Next:** registered `core_portfolio` wrapper plus parity test, then holdout look #2 for R4-1. The robustness
+  gates are ✅ PASS (Decisions, 2026-10-31), so the wrapper is the only thing left before the look.
 - [ ] **Freakonomics exploration round** (RESEARCH.md → Freakonomics-style): text-peer lead-lag, hype veto, opportunistic insiders, geographic lead-lag, Friday-8-K veto. One pre-registered trial each.
 - [ ] `trial_stats()`: apply the decided variance rule (daily-return rows only), and consider
   excluding intraday rows from the Sharpe variance. Right now DSR ≈ 0 for every strategy because
@@ -399,9 +423,9 @@
   forward test (needs SPY/GLD/BIL).
 - [x] ~~1987 stress for R3-1 on VFINX~~: done in Round 4 rehearsals (`reports/stress/spy_carver.md`: −22.6%
   vs SPY −32.9%; not clean OOS since the FDM was estimated on 1981–1992).
-- [ ] Rehearsal shocks for multi-asset portfolios hit SPY/EFA only. A "correlation-1 day" shock
-  (equities, Treasuries and gold falling together, as in mid-March 2020) isn't in `DEFAULT_SHOCKS`;
-  add it before any multi-asset sleeve goes live.
+- [x] ~~Correlation-1-day shock for multi-asset portfolios~~: done in the R4-1 robustness gates.
+  `backtest/stress.py` takes per-symbol sizes (`shock_symbols` dict, `CORRELATION_ONE_DAY`, `per_day_sizes`);
+  the core loses ~70% of SPY's loss on such a day (`reports/robustness/core_portfolio_gates.md`).
 - [ ] Share counts: per-class counts for multi-class filers (V, BRK, GOOG/GOOGL) and 20-F filers
       (TSM, AZN, BP) are missing from companyfacts. Fixing that needs the filing's XBRL instance
       (dimensional facts). It matters for any future value-weighted or turnover signal.
@@ -576,6 +600,17 @@
   OK except XLF (spin-off) and EWA (bad print), see Known Bugs. Crash rehearsal reports:
   `reports/stress/broad_trend_sleeve.md`, `b1_broad_blend.md`. Data loader unchanged (it already
   loads any Yahoo symbol; 23 new symbols cached).
+- 2026-10-31: **R4-1 robustness gates run once** (pre-committed gates 8faa59f; code and run spec 1a0a43a before the run):
+  - New code: `strategies/robustness.py` (`core_variant`, `PLATEAU_NEIGHBORS`, `SymbolSwap`, `country_core`) and
+    `longhist.country_panels` + `COUNTRY_ETFS` (iShares single-country ETFs from Yahoo, holdout refused).
+  - `data/deephist.py`: Ken French monthly/daily market, FRED DGS10 → 10y par-bond returns, datahub.io monthly
+    gold, DTB3 cash, CPI. Holdout refused with no override.
+  - `backtest/monthly_proxy.py` (monthly B1 / trend sleeve / allocator approximations) and per-symbol
+    correlated shocks in `backtest/stress.py`.
+  - Scripts: `scripts/robustness_gates.py` and `scripts/robustness_gates_extra.py` (excess-of-T-bills Sharpe and
+    the amended verdicts; trend attribution). Tests: `tests/test_robustness_gates.py` (24).
+  - Outputs: `reports/robustness/` (report and JSON); 28 registry rows.
+  - Verdict: both gates PASS, on rf 0 and on excess-of-T-bills Sharpe (see Decisions).
 - 2026-10-31: FRED key also stored as a GitHub secret (Jeff approved).
 - 2026-10-31: **Live fundamentals provider** `data/live_inputs.py` (`live_fundamentals`, `live_stmom_inputs`)
   for `--fundamentals`. Same functions as the backtest (`edgar.fundamentals_panel`, `stock_inputs.*`,

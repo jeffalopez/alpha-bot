@@ -9,7 +9,10 @@ through VFINX, cash = `CASH` T-bills), each reported next to SPY buy-and-hold:
    open, a week of −3% days, a vol spike with no price trend, a flash crash at the open that
    recovers by the close, and an intraday-only flash crash. The strategy is re-run on the
    shocked prices, so it reacts with its own logic; the impact is measured against the
-   unshocked run.
+   unshocked run. `shock_symbols` picks the shocked symbols; as a dict symbol → size it gives
+   each its own size, for correlated multi-asset shocks (`CORRELATION_ONE_DAY`: stocks, bonds,
+   gold and commodities falling the same day; `per_day_sizes` spreads a month's joint decline
+   over a `selloff`).
 3. **Monte Carlo** circular block bootstrap of the strategy's daily returns (`bootstrap_table`):
    percentile tables of max drawdown and longest time underwater per horizon. These are the
    reference distributions for kill/demotion rules (RESEARCH.md → professional quant funds:
@@ -242,46 +245,86 @@ def shock_factors(n: int, i0: int, shock: Shock) -> tuple[np.ndarray, np.ndarray
     return of, cf, lf
 
 
-def apply_shock(panels: Panels, shock: Shock, date: Any, symbols: list[str] | None = None) -> Panels:
+ShockSymbols = list[str] | dict[str, float] | None
+
+
+def _shock_sizes(panels: Panels, shock: Shock, symbols: ShockSymbols) -> dict[str, float]:
+    """symbol → shock size. A list (or None = every non-cash symbol) uses `shock.size` for each; a dict
+    gives each symbol its own size (a correlated multi-asset shock: e.g. SPY −8%, TLT −5% the same day).
+    For `selloff` / `vol_spike` the size is per day, as in `Shock`."""
+    if symbols is None:
+        return {s: shock.size for s in panels.symbols if s not in CASH_LIKE}
+    if isinstance(symbols, dict):
+        bad = {s: v for s, v in symbols.items() if not v > -1}
+        if bad:
+            raise ValueError(f"shock sizes must be > −100%: {bad}")
+        return {s: float(v) for s, v in symbols.items()}
+    return {s: shock.size for s in symbols}
+
+
+def apply_shock(panels: Panels, shock: Shock, date: Any, symbols: ShockSymbols = None) -> Panels:
     """Copy of `panels` with `shock` injected from the first session ≥ `date` into `symbols`
-    (default: every non-cash symbol). The benchmark (SPY) is shocked too when SPY is shocked,
-    so comparisons stay on the same path."""
+    (default: every non-cash symbol). `symbols` may be a dict symbol → size to give each symbol its own
+    size (same kind, days and date; see `_shock_sizes`). The benchmark (SPY) is shocked too when SPY is
+    shocked (with SPY's size), so comparisons stay on the same path."""
     idx = panels.index
     i0 = int(idx.searchsorted(pd.Timestamp(date)))
     if i0 >= len(idx):
         raise ValueError(f"shock date {date} is after the data")
-    syms = symbols if symbols is not None else [s for s in panels.symbols if s not in CASH_LIKE]
-    of, cf, lf = shock_factors(len(idx), i0, shock)
+    sizes = _shock_sizes(panels, shock, symbols)
+    missing = [s for s in sizes if s not in panels.symbols]
+    if missing:
+        raise KeyError(f"shock symbols not in the panel: {missing}")
+    factors: dict[float, tuple[np.ndarray, np.ndarray, np.ndarray]] = {}
 
-    def bars(o, h, lo, c):
+    def bars(o, h, lo, c, size):
+        if size not in factors:
+            factors[size] = shock_factors(len(idx), i0, replace(shock, size=size))
+        of, cf, lf = factors[size]
         o2, c2 = o * of, c * cf
         lo2 = np.minimum(np.minimum(lo * np.minimum(lf, np.minimum(of, cf)), o2), c2)
         h2 = np.maximum(np.maximum(h * np.maximum(of, cf), o2), c2)
         return o2, h2, lo2, c2
 
     new = {f: getattr(panels, f).copy() for f in ("open", "high", "low", "close")}
-    for s in syms:
+    for s, size in sizes.items():
         o, h, lo, c = (getattr(panels, f)[s].to_numpy(dtype=float) for f in ("open", "high", "low", "close"))
-        for f, v in zip(("open", "high", "low", "close"), bars(o, h, lo, c), strict=True):
+        for f, v in zip(("open", "high", "low", "close"), bars(o, h, lo, c, size), strict=True):
             new[f][s] = v
     bench = panels.benchmark
-    if bench is not None and "SPY" in syms:
+    if bench is not None and "SPY" in sizes:
         bench = bench.copy()
         o, h, lo, c = (bench[f].to_numpy(dtype=float) for f in ("open", "high", "low", "close"))
-        bench["open"], bench["high"], bench["low"], bench["close"] = bars(o, h, lo, c)
-    meta = {**panels.meta, "shock": {"name": shock.name, "date": str(idx[i0].date()), "symbols": syms}}
+        bench["open"], bench["high"], bench["low"], bench["close"] = bars(o, h, lo, c, sizes["SPY"])
+    meta = {**panels.meta, "shock": {"name": shock.name, "date": str(idx[i0].date()), "symbols": list(sizes),
+                                     "sizes": sizes}}
     return replace(panels, **new, benchmark=bench, meta=meta)
+
+
+# Correlated multi-asset shocks (ISSUES.md robustness gates, report-only). Sizes fixed before any run.
+CORRELATION_ONE_DAY: dict[str, float] = {"SPY": -0.08, "EFA": -0.08, "TLT": -0.05, "IEF": -0.03, "GLD": -0.05,
+                                         "DBC": -0.06}
+
+
+def per_day_sizes(totals: dict[str, float], days: int) -> dict[str, float]:
+    """Per-day `selloff` sizes that compound to each symbol's total move over `days` sessions."""
+    if days < 1:
+        raise ValueError("days must be ≥ 1")
+    return {s: float((1 + t) ** (1 / days) - 1) for s, t in totals.items()}
 
 
 def shock_table(strategy: SignalStrategy, panels: Panels, shocks: tuple[Shock, ...] = DEFAULT_SHOCKS,
                 dates: tuple[str, ...] = DEFAULT_SHOCK_DATES, horizon: int = 63, slippage_bps: float = 5.0,
-                base: VectorResult | None = None, shock_symbols: list[str] | None = None) -> pd.DataFrame:
+                base: VectorResult | None = None, shock_symbols: ShockSymbols = None) -> pd.DataFrame:
     """Re-run `strategy` on each shocked path (`shock_symbols`: which symbols get the shock; default
     every non-cash symbol, see `apply_shock`). Per (shock, date): the strategy's return and max DD
     over the shock day's prior close → `horizon` sessions later, the same for SPY buy-and-hold on
     the shocked path, the strategy's impact vs its unshocked run, its exposure (non-cash gross)
-    going in, and sessions until it regains the pre-shock equity."""
+    going in, and sessions until it regains the pre-shock equity. `impact_shock_end` (and
+    `spy_impact_shock_end`) = shocked vs unshocked equity on the shock's last session (day 0 for a
+    one-day shock, day 21 of a 21-day selloff): the loss the shock itself caused."""
     base = base or run_strategy(strategy, panels, slippage_bps=slippage_bps)
+    base_beq: pd.Series | None = None
     rows = []
     for d in dates:
         i0 = int(panels.index.searchsorted(pd.Timestamp(d)))
@@ -309,12 +352,18 @@ def shock_table(strategy: SignalStrategy, panels: Panels, shocks: tuple[Shock, .
             b_ret = base_ret if s0 == d0 else window_stats(base.equity, s0, s1)["return"]
             ex_in = exposure_in if s0 == d0 else float(
                 base.weights.loc[panels.index[panels.index.get_loc(s0) - 1], risky].sum())
+            # last session of the shock itself (day 0 for one-day shocks): shocked vs unshocked equity there
+            s_end = panels.index[min(panels.index.get_loc(s0) + sh.days - 1, len(panels.index) - 1)]
+            if base_beq is None:
+                base_beq = benchmark_equity(panels, start=base.equity.index[0], slippage_bps=slippage_bps)
             rows.append({"shock": sh.name, "date": str(s0.date()), "exposure_in": ex_in,
                          "return": s["return"], "max_dd": s["max_dd"], "impact_vs_base": s["return"] - b_ret,
+                         "impact_shock_end": float(res.equity.loc[s_end] / base.equity.loc[s_end] - 1),
                          "sessions_to_recover": s["sessions_to_regain_start"],
                          "traded_day0": bool(res.trades.loc[s0] > 0),
                          "traded_notional_day0": float(res.turnover.loc[s0]),
                          "spy_return": b["return"], "spy_max_dd": b["max_dd"],
+                         "spy_impact_shock_end": float(beq.loc[s_end] / base_beq.loc[s_end] - 1),
                          "spy_sessions_to_recover": b["sessions_to_regain_start"]})
     return pd.DataFrame(rows)
 
@@ -412,7 +461,7 @@ def rehearse(strategy: SignalStrategy, panels: Panels, *, name: str | None = Non
              episodes: tuple[Episode, ...] = EPISODES, shocks: tuple[Shock, ...] = DEFAULT_SHOCKS,
              shock_dates: tuple[str, ...] = DEFAULT_SHOCK_DATES, horizon: int = 63, slippage_bps: float = 5.0,
              n_paths: int = 10_000, block: int = 21, seed: int = 0,
-             horizons: tuple[int, ...] = HORIZONS, shock_symbols: list[str] | None = None) -> Rehearsal:
+             horizons: tuple[int, ...] = HORIZONS, shock_symbols: ShockSymbols = None) -> Rehearsal:
     """Run every rehearsal for one strategy on `panels` (needs `panels.benchmark` = SPY).
     `shock_symbols` limits the synthetic shocks to those symbols (default: every non-cash symbol).
     For multi-asset strategies pass the equity symbols, so an equity crash isn't also a bond crash."""

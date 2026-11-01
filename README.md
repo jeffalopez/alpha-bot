@@ -17,7 +17,7 @@ No real money.
 | **Slot 1: B1** (SPY + volatility dial) | Passed its 2016–22 and 1993–2015 tests. **Narrowly failed its one-shot 2023+ final test** (Sharpe 1.344 vs SPY 1.356; smaller drawdown). Kept as the paper reference |
 | **Slot 2: B1 + multi-asset trend** | Passed its pre-registered tests (2008: about −5% vs SPY −37%). Earns less than SPY in bull markets |
 | **Slot 3: Carver trend combination** | Passed its pre-registered tests. A drawdown reducer |
-| **Core portfolio** (all three combined) | Passed its pre-registered tests. **Next in line for the final test** after robustness gates |
+| **Core portfolio** (all three combined) | Passed its pre-registered tests and the extra robustness gates (nearby settings, 7 of 7 foreign markets). **Next in line for the final test** once its paper-trading wrapper is built. Weak spot: on a day when stocks, bonds and gold all fall, it loses about 70% as much as SPY |
 | Stock picking, day trading, AI/ML, text signals, macro timing | Tested honestly. Nothing beat SPY after costs and multiple-testing corrections (see RESEARCH.md → Our backtest results) |
 | Broader trend sleeve (33 ETFs instead of 6) | Failed its pre-registered test. It did better on its own but moved too much with stocks to help B1, so slot 2 keeps the 6-ETF sleeve |
 
