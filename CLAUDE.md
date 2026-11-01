@@ -32,7 +32,8 @@ ARCHITECTURE.md, and findings in RESEARCH.md. Point to them; don't copy them.
 
 The `pre-push` hook (`scripts/check_docs.py`) rejects a push unless the pushed commits:
 - update **`ISSUES.md`** (always): move items between sections and log what was done;
-- update **`ARCHITECTURE.md`** whenever any non-doc file changed: new or removed modules,
+- update **`ARCHITECTURE.md`** whenever any non-doc file changed (research records under
+  `research/` count as docs): new or removed modules,
   changed data flow or interfaces, new dependencies;
 - leave **`CLAUDE.md` ≤ 40,000 characters**.
 

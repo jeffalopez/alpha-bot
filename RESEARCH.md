@@ -10,6 +10,7 @@
 
 ## Index
 
+- [Unconventional and alternative-data edges](#unconventional-and-alternative-data-edges-exploration-scouting)
 - [Frontier AI/ML for market prediction](#frontier-aiml-for-market-prediction-20232026)
 - [Behavioral and pattern-recognition edges](#behavioral-and-pattern-recognition-edges-round-2-scouting)
 - [Structural edges: taxes, leverage, costs, and pre-2016 stock data](#structural-edges-taxes-leverage-costs-and-pre-2016-stock-data)
@@ -30,6 +31,83 @@
 - [Pattern Day Trader (PDT) rule status](#pattern-day-trader-pdt-rule-status)
 
 ---
+
+## Unconventional and alternative-data edges (exploration scouting)
+
+**Researched:** 2026-10-31 by the research agent (fresh web search) · re-check yearly.
+Several numbers come from abstracts or secondary summaries, so check primary texts
+before relying on them.
+
+- **⚠️ Alpaca may charge $100 per client per voluntary corporate action** (Broker API
+  docs; check whether it applies to the Trading API). If so, it kills odd-lot tenders and
+  small SPAC redemptions.
+- **Congressional trading:** average members are uninformed and lag the index (Chen &
+  Sacerdote 2026; Eggers-Hainmueller), but **leaders beat matched peers by about 47
+  pp/yr after taking the role** (Wei & Zhou 2025). NANC beat SPY 2023–26, but with a beta
+  of 1.16 and mega-cap tech; that's mostly beta. Disclosures lag up to 45 days, and
+  usage terms restrict scraping.
+- **13F copying:** best ideas beat the market by 2.8–4.5%/yr historically, and small
+  funds' best ideas by much more (Cohen-Polk-Silli), but a 1,500-fund study finds the
+  edge decayed. GURU returned 11.8%/yr over 10 years, likely below SPY.
+- **Activist 13D filings:** +7–8% over ±20 days (Brav et al.). **The Feb 2024 rule cut
+  the filing deadline from 10 to 5 business days**, an untested natural experiment.
+- **Short-seller report targets** fall about 11% in 3 days and drift to about −20%. For a
+  long-only bot, use them only as a veto.
+- **Free alternative data:**
+  - **Wikipedia pageview changes** (free API since Oct 2015) give unexplained alphas
+    over 2016–2023. The best free attention signal.
+  - Google Trends isn't reproducible. WallStreetBets lost predictive power after
+    Jan 2021.
+  - **Technology links** (patent similarity, Lee et al. 2019): 117 bps/month, t = 5.47.
+  - Customer momentum decayed after publication. Auditor resignations (8-K 4.01)
+    precede drift.
+- **Special situations:** SPAC open-market arbitrage is about T-bill + a little (99.6%
+  median redemption). Merger arbitrage is about 4% excess with a short-put payoff; the
+  live ETF MNA did about 2.7%/yr. CEF discounts mean-revert (half-life about 7.7
+  months). The index-deletion effect is gone or reversed. Spin-offs: Alpaca adjustments
+  are unreliable.
+- **Macro:** Goyal-Welch-Zafirov 2024 find most equity-premium predictors fail out of
+  sample, and a handful survive. VRP evidence is mixed. Cross-asset carry is strong but
+  futures-based.
+- **Options on Alpaca:** Level 1 (covered calls, cash-secured puts) works in paper.
+  Multi-leg and SPX/XSP options went live Feb 2026. **Historical options data exists
+  only from Feb 2024**, so skew signals can't be backtested. Cboe PUT index: Sharpe 0.67
+  vs 0.47 over 1986–2015, but **0.49 vs 0.60 over 2007–2025**, so the edge has eroded.
+
+**Exploration list (shared EDGAR event harness, next-open entry after acceptance):**
+1. Activist 13D drift, before vs after the 2024 rule.
+2. **Red-flag veto overlay:** auditor resignation, CFO exit without a successor,
+   going-concern language, lockup expiry, late filings. Low regret.
+3. Wikipedia attention shock.
+4. Technology-link momentum (patents, or a 10-K text-similarity fallback).
+5. 13F best ideas of concentrated small managers.
+6. Cash merger arbitrage as a T-bill substitute when trend is off.
+7. Congressional *leaders'* purchases.
+8. CEF discount-z rotation.
+
+Honourable mention: the surviving Goyal-Welch predictors plus VRP as a combined
+exposure modifier.
+
+**Fun but don't:** odd-lot tenders and SPACs (fees), WSB, Google Trends, GitHub
+activity, NANC-style congress clones, index-addition front-running, customer momentum,
+option-skew stock picking, naked put-writing, shorting.
+
+Sources: [Alpaca voluntary CA fee](https://docs.alpaca.markets/us/v1.4.2/docs/voluntary-corporate-actions) ·
+[Chen-Sacerdote](https://www.nber.org/papers/w35041) · [Wei-Zhou](https://www.nber.org/papers/w34524) ·
+[Eggers-Hainmueller](https://www.mit.edu/~jhainm/Paper/CL.pdf) · [GURU](https://globalxetfs.com/funds/guru/) ·
+[Best Ideas](https://personal.lse.ac.uk/polk/research/BestIdeas.pdf) · [Brav et al.](https://www.ecgi.global/sites/default/files/working_papers/documents/ssrn-id913362.pdf) ·
+[13D rule 2024](https://www.olshanlaw.com/Securities-Law-Blog/sec-adopts-updates-to-schedule-13d-and-13g-reporting) ·
+[Short campaigns](https://corpgov.law.harvard.edu/2018/10/01/public-short-selling-by-activist-hedge-funds/) ·
+[Wikipedia attention](https://alphainacademia.substack.com/p/recent-academic-research-fd2) ·
+[WSB](https://www.ebsco.com/articles/business-and-management/cf6a3620-b1a9-5907-94b9-b492bd0db320/place-your-bets-the-value-of-investment-research-on-reddit-s-wallstreetbets) ·
+[Tech links](https://alphaarchitect.com/2019/09/technological-links-and-predictable-returns/) ·
+[Customer momentum decay](https://arxiv.org/pdf/2301.11394) · [SPAC returns](https://site.warrington.ufl.edu/ritter/files/SPACs.pdf) ·
+[Merger arb](https://ideas.repec.org/a/bla/jfinan/v56y2001i6p2135-2175.html) · [MNA](https://ns1.myplaniq.com/invest/quote/MNA) ·
+[CEF discounts](https://hedgefundalpha.com/strategies/closed-end-fund-discounts/) ·
+[Index effect gone](https://ioandc.com/sp-uncovers-index-effect-disappearing-act) ·
+[Goyal-Welch-Zafirov](https://www.sfi.ch/en/publications/a-comprehensive-2022-look-at-the-empirical-performance-of-equity-premium-prediction) ·
+[Alpaca options](https://docs.alpaca.markets/docs/options-trading) · [Alpaca options data](https://docs.alpaca.markets/docs/historical-option-data) ·
+[Cboe PUT](https://cdn.cboe.com/resources/indices/factsheet/CboeGlobalIndices_PUT-Index.pdf)
 
 ## Frontier AI/ML for market prediction (2023–2026)
 

@@ -133,6 +133,7 @@
 
 ## 📋 Backlog
 
+- [ ] **Exploration: EDGAR event harness** plus the 8 unconventional ideas (RESEARCH.md → Unconventional). Start with the red-flag veto overlay and activist 13D drift.
 - [ ] Exploration E1 (LightGBM ranker vs composite, 1 trial) and E2 (ChronoBERT Lazy Prices 2.0). Specs are in RESEARCH.md → Frontier AI/ML.
 - [ ] **Execution vehicle:** trade VOO (or IVV) for the "SPY" sleeve while keeping SPY as the benchmark (+6–7 bps/yr), with cash in SGOV/BIL. The B1 holdout is still evaluated on SPY as pre-registered.
 - [ ] **Tax-aware backtesting** (`tax/` module: lot ledger, after-tax IRR vs SPY). Measure B1's tax drag. Build only if the account will be taxable.
@@ -182,6 +183,8 @@
 
 ## ✅ Done
 
+- 2026-10-31: Alpaca paper keys stored as encrypted GitHub Actions secrets (`ALPACA_API_KEY`, `ALPACA_SECRET_KEY`).
+- 2026-10-31: Doc gate now treats `research/` records as docs (Jeff approved).
 - 2026-10-31: **Long pre-2016 history for ETF robustness.** Added `data/longhist.py` (Yahoo chart API + FRED DTB3,
   free and keyless; Stooq is now CAPTCHA-gated and Tiingo needs a key). It computes its own total-return adjustment,
   which matches Yahoo's adjclose to 0.0 bp, repairs misdated distributions, adds a T-bill `CASH` index and optional

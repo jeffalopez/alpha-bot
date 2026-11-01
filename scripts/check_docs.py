@@ -13,6 +13,12 @@ import sys
 CLAUDE_LIMIT = 40_000
 CLAUDE_PRUNE_AT = 32_000
 DOCS = {"README.md", "CLAUDE.md", "ARCHITECTURE.md", "ISSUES.md", "RESEARCH.md"}
+# Research records (trial registry, pre-registrations) count as docs: Jeff approved 2026-10-31.
+RECORD_PREFIXES = ("research/",)
+
+
+def is_doc(path: str) -> bool:
+    return path in DOCS or path.startswith(RECORD_PREFIXES)
 
 
 def git(*args: str, check: bool = True) -> subprocess.CompletedProcess:
@@ -38,7 +44,7 @@ def check_ref(local_ref: str, local: str, remote: str) -> list[str]:
 
     if "ISSUES.md" not in files:
         errors.append("ISSUES.md was not updated. Log what you did / what changed.")
-    code_changes = sorted(files - DOCS)
+    code_changes = sorted(f for f in files if not is_doc(f))
     if code_changes and "ARCHITECTURE.md" not in files:
         shown = ", ".join(code_changes[:5]) + (" ..." if len(code_changes) > 5 else "")
         errors.append(f"Non-doc files changed ({shown}) but ARCHITECTURE.md was not updated.")

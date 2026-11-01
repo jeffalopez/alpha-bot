@@ -51,7 +51,7 @@ A `pre-push` hook ([`scripts/check_docs.py`](./scripts/check_docs.py)) **blocks 
 unless:
 
 - `ISSUES.md` was updated in the commits being pushed,
-- `ARCHITECTURE.md` was updated whenever anything other than the docs changed, and
+- `ARCHITECTURE.md` was updated whenever anything other than the docs (or `research/` records) changed, and
 - `CLAUDE.md` is 40,000 characters or fewer.
 
 Git won't run hooks that arrive in a clone (a security feature), so each clone has to
