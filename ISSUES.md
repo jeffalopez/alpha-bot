@@ -199,9 +199,6 @@
       (`.github/workflows/paper-trade.yml`) runs once they exist and the branch is pushed. Nothing
       else is needed. Optional repo *variables* (not secrets): `PAPER_STRATEGY` (default
       `buy_and_hold`), `PAPER_PARAMS`, `ALPHA_BOT_KILL_SWITCH` (`halt`/`flatten`).
-- [ ] **Optional machine-wide clone hook:** a global git template that enables hooks on any
-      plain `git clone` of a jeffalopez repo, even outside Claude Code. Needs Jeff to run
-      it, since it changes global git config.
 - [ ] **Optional, later: LLM analysis of 10-K filings and earnings calls** (Claude API,
       a paid usage cost). Needed for steps 1–2 of Roni's method. Decide before strategy S1 v2.
 - [ ] **Market data budget (not urgent).** Alpaca's free data is enough for daily-bar
@@ -332,7 +329,6 @@
 - [ ] Review the shadow-test tracking error after ~20 paper sessions. It must be small and
       explained before any live proposal (CLAUDE.md §4).
 - [ ] **Next: S1 Quality Compounder.** The EDGAR adapter is done (`data/edgar.py`). Next are the screen and the backtest on a point-in-time universe.
-- [ ] Insider data for the *current* quarter (the bulk sets lag a quarter): daily EDGAR index plus Form 4 XML, needed before paper-trading any insider signal.
 - [ ] Universe survivorship: find a source of pre-2018 delisted small/mid-cap tickers (e.g. EDGAR
       CIK→ticker history) to close the gap documented in RESEARCH.md → Alpaca historical universe data.
 - [ ] Survivorship follow-ups (after `data/delisted.py`):
@@ -343,6 +339,9 @@
       - bank-only registrants (FRC, SBNY) and same-ticker bankruptcy emergences (CHK 2021) are still
         invisible (RESEARCH.md → Survivorship).
 - [ ] Paper-trading loop against the broker's paper account.
+- [ ] Paper-trading loop against the broker's paper account. For any insider signal, its daily job should call
+      `form4_live.load_insider_trades_live(as_of=today)` pre-open (D's index is posted about 10 pm ET on D), keep
+      `lag_days=1`, and alert if the latest cached index day is more than 1 business day old.
 - [ ] Risk manager: caps, daily loss limit, kill switch.
 
 ## 🐛 Known Bugs
@@ -353,6 +352,7 @@
 
 ## ✅ Done
 
+- 2026-10-31: Global clone hook installed (Jeff approved): `~/.git-templates/hooks/post-checkout` plus `init.templateDir`. It enables `.githooks` on fresh clones of jeffalopez repos, verified on a real clone.
 - 2026-10-31: Scheduled cloud routines created (Sonnet 5.5, repo-only, no connectors):
   - **weekly maintenance**: Saturdays 16:00 UTC (8am PT), https://claude.ai/code/routines/trig_01P92hg9GoMk5KUYfRbP6m83;
   - **monthly research scout**: 1st of the month 16:00 UTC, https://claude.ai/code/routines/trig_01Je5omoWkPpK1iCLC7hF2Lv.
@@ -520,6 +520,17 @@
   18.4/17.0/14.1%; 2019+ unchanged. Bigger effect at top 2000: 2016 26→32%, 2017 26→29%. **Decision:** the
   default `load_universe()` is unchanged so running research isn't silently changed. Use `tag="v2"` for new work,
   and always for anything below the top 500. `delisted.end_reason()` exported for the delisting haircut.
+- 2026-10-31: **Current-quarter insider data closed: built `data/form4_live.py`.** It discovers Form 4/4-A filings from
+  EDGAR's daily master index, fetches each filing's XML, converts it to bulk-format rows, and runs the unchanged
+  `edgar.parse_form345`, so the schema and dtypes are identical and `insider_purchases`/`insider_buy_signal` work
+  unchanged. The per-day cache is incremental, resumable, and idempotent, and failed fetches are retried.
+  `load_insider_trades_live()` combines bulk + feed with edgar's amendment de-dupe and routine flag.
+  - Validation on 2026-09-14 → 09-30 against the bulk set: 5,225/5,225 rows reproduced (100%), 0 extra. All
+    remaining differences are bulk-side: an arbitrary co-owner order on joint filings, a quoting artifact, and one
+    bulk row-mix-up (RESEARCH.md → SEC EDGAR).
+  - Backfill to 2026-10-30: 9,314 filings in 33 min, done. A daily run takes about 1 min (1–5 min on spike days).
+  - Decision: the live primary owner on tied joint filings is the first XML owner. It's deterministic, while bulk's
+    choice isn't reproducible. No edgar.py edits.
 - 2026-10-31: Intraday branch merged. Corrected its trial count from N = 31 to 22 in RESEARCH.md; no verdict changed.
 - 2026-10-31: **S3 intraday built and tested; nothing passes.** I built minute SIP data (DEV only, calendar sessions, DST and
   half-days), an intraday backtester (fills at the next bar open, 2 bps/side + 1 bp MOC, no leverage, flat overnight), and the

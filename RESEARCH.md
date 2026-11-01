@@ -1974,8 +1974,63 @@ a bull market. The bot will measure this approach against SPY.
     from `/files/structureddata/...` to `/files/datastandardsinnovation/...` in 2026q2,
     so scrape the links from the listing page. Dates look like `31-JAN-2024`.
   - The data has no acceptance time of day, only `FILING_DATE`. **The latest quarter
-    lags**: the bulk set is published after quarter end. Live trading would need daily
-    EDGAR index or Form 4 XML for the current quarter (not built).
+    lags**: the bulk set is published after quarter end. For the current quarter we
+    built `data/form4_live.py` (next bullet).
+  - **Update 2026-10-31 (hands-on, built `data/form4_live.py`): live Form 4 feed.**
+    - Discovery: `https://www.sec.gov/Archives/edgar/daily-index/YYYY/QTRn/master.YYYYMMDD.idx`
+      (`CIK|Company|Form Type|Date Filed|File Name`). The dir's `index.json` lists the
+      published days, and there's no file on weekends or holidays. Each day's file is
+      posted at about **10 pm ET** that day (`last-modified`), so a pre-open run on D+1
+      sees all of D. A filing is listed once per filer (the issuer plus each reporting
+      owner), so de-dupe on the accession in the path. "Date Filed" equals the bulk
+      `FILING_DATE`. In late Sep 2026, per-day accession counts matched the bulk
+      SUBMISSION Form 4/4-A counts. Volume is about 300–700 unique Form 4/4-A a day,
+      with spikes (1,502 on 2026-10-02).
+    - Fetch: the full submission `edgar/data/<cik>/<accession>.txt` (one request,
+      about 5–20 KB) contains the `<ownershipDocument>` XML inside `<XML>` tags. It also
+      has `<ACCEPTANCE-DATETIME>`, which we don't use yet. The submissions API isn't
+      needed. The cost is one request per filing, so at ≤5 req/s a day takes about
+      1–2 minutes (300–600 filings) and up to about 5 minutes on spike days. The index
+      itself takes under a second. Passing `issuer_ciks=` fetches only filings that
+      list the universe's CIKs.
+    - **Bulk conventions** (from SEC's data-set readme, checked against the 2026q3
+      TSVs): relationship = comma-joined `Director,Officer,TenPercentOwner,Other`;
+      `RPTOWNER_TITLE` = `officerTitle` (and `otherText` goes to `RPTOWNER_TXT`); `*_FN`
+      = cited footnote ids joined by `", "`, with `transactionCoding` footnotes going to
+      `EQUITY_SWAP_TRANS_CD_FN`; dates as `DD-MON-YYYY`; `AFF10B5ONE` copied verbatim
+      (`0/1/true/false`). **Numbers are stored rounded to 2 decimals** (price 63.167 →
+      63.17), and we round half-up to match, which the cross-source amendment de-dupe
+      needs. FOOTNOTE_TXT and REMARKS are VARCHAR(4000).
+    - **Validation**, 2026-09-14 → 09-30 (13 index days, 5,722 Form 4/4-A
+      filings, about 1,170 s to fetch at about 4.9 req/s, 0 failures, every filing had
+      XML):
+      **5,225 of 5,225 bulk P/S rows reproduced (100%), with 0 extra rows.** Code,
+      dates, shares, price, value, the 10b5-1 flag, and the CEO/CFO and officer/director
+      flags match on every row. 88.6% of rows are identical in all 28 columns, and
+      99.5% once co-owner tie-breaks are excluded. The remaining differences are all
+      bulk-side:
+      1. **Co-owner tie-break** (571 rows, 77 filings): joint filings by several
+         equally ranked owners (fund families, 10% groups). SEC's bulk REPORTINGOWNER
+         row order is arbitrary (the same owner set appears in three different orders
+         across three filings), and `parse_form345` takes the first. The live feed takes
+         the first owner in the XML. This changes `owner_cik/name` and sometimes
+         `relationship`/`is_ten_pct_owner`, never the trade.
+      2. Bulk CSV-quoting artifact in `security_title`, e.g. `"Common Stock (""CS"")"`
+         (15 rows).
+      3. One bulk filing whose owner titles are attached to the wrong owners (11 rows).
+    - **Timings** (5 req/s):
+      - **Backfill** of 2026-10-01 → 10-30 (21 index days, 9,314 filings, 6,340 P/S
+        rows): 1,955 s, 0 failures. That's a one-time job.
+      - **Daily incremental run** (1 new day of 318 filings): 68 s.
+      - **No-op re-run:** 0.3 s. Parsed trades are memoized per day, and a cold
+        re-parse of the month takes about 20 s.
+      - **Full bulk 2015+ plus feed** (`load_insider_trades_live`): about 20–40 s for
+        edgar's bulk load, plus about 15–30 s to combine, which is mostly
+        `edgar.flag_routine` over 1.3M rows.
+    - Implication: the live feed is a faithful continuation of the bulk set, so signals
+      computed on bulk + live match bulk-only logic. When SEC publishes the next
+      quarter's bulk set, `load_insider_trades_live` switches those days to bulk
+      automatically.
   - **10b5-1:** `SUBMISSION.AFF10B5ONE` (filing-level checkbox) exists only from
     about April 2023 (the SEC rule amendments). Earlier years need footnote text. We
     link footnotes to transactions via the `*_FN` columns and skip "not pursuant to"
@@ -1990,7 +2045,8 @@ Sources: [arkolith EDGAR API guide](https://arkolith.com/blog/sec-edgar-api-guid
 [edgartools docs](https://edgartools.readthedocs.io/en/latest/configuration/) ·
 [Kestra companyfacts plugin](https://kestra.io/plugins/plugin-edgar/sec-edgar-xbrl/io.kestra.plugin.edgar.xbrl.companyfacts) ·
 [SEC Insider Transactions Data Sets](https://www.sec.gov/data-research/sec-markets-data/insider-transactions-data-sets) ·
-[Data set readme (PDF)](https://www.sec.gov/files/insider_transactions_readme.pdf)
+[Data set readme (PDF)](https://www.sec.gov/files/insider_transactions_readme.pdf) ·
+[EDGAR daily index](https://www.sec.gov/Archives/edgar/daily-index/) (hands-on, 2026-10-31)
 
 ## Survivorship: does Alpaca have delisted stocks?
 

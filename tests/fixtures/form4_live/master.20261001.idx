@@ -1,0 +1,14 @@
+Description:           Daily Index of EDGAR Dissemination Feed
+Last Data Received:    Oct 01, 2026
+Comments:              webmaster@sec.gov
+Anonymous FTP:         ftp://ftp.sec.gov/edgar/
+
+CIK|Company Name|Form Type|Date Filed|File Name
+--------------------------------------------------------------------------------
+1001838|SOUTHERN COPPER CORP/|4|20261001|edgar/data/1001838/0001223260-26-000011.txt
+1001838|SOUTHERN COPPER CORP/|8-K|20261001|edgar/data/1001838/0001001838-26-000099.txt
+1072627|KINGSWAY Corp|4|20261001|edgar/data/1072627/0001072627-26-000055.txt
+1072627|KINGSWAY Corp|4|20261001|edgar/data/1072627/0001072627-26-000056.txt
+1093557|DEXCOM INC|4|20261001|edgar/data/1093557/0001093557-26-000181.txt
+1223260|VELASCO GERMAN LARREA MOTA|4|20261001|edgar/data/1223260/0001223260-26-000011.txt
+1584349|Fitzgerald John Taylor Maloney|4|20261001|edgar/data/1584349/0001072627-26-000056.txt
