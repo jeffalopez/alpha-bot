@@ -883,6 +883,29 @@
 
 ## 🐛 Known Bugs
 
+- [ ] **Needs review: research audit 2026-11 (data/broker/ops), code assumptions vs Alpaca docs**
+      (`research/audit/2026-11_data_broker_ops_audit.md`). Nothing blocks the 2026-11-02 runs, and no code was
+      changed. Ordered by risk:
+      1. `src/alpha_bot/monitor/heartbeat.py:104-110` `cancel_stale_own_orders` cancels **every** open
+         own-prefix order whenever `clock.is_open` is false, and `monitor/run.py:150-151` calls it on any
+         `write` run. The 16:30 ET schedule is safe. A monitor or fallback run **before the open** (manual
+         dispatch, a re-run, a badly delayed job) would cancel that morning's OPG and `day` orders. Fix: cancel
+         only when now ≥ today's session close (or the order was submitted before today's open). Add a test.
+      2. Paper accounts have `shorting_enabled: true` and account config `no_shorting: false` (probe, slot1).
+         Only our pre-trade validation prevents a short (an oversell from a stale position view would open
+         one). Setting `no_shorting=true` through `PATCH /v2/account/configurations` is a broker-side
+         backstop. It's an account-settings change (CLAUDE.md §3), so the main session decides.
+      3. Paper fills OPG at the opening *quote* with random partials and cancels the rest 30 s after the open
+         (Alpaca staff, forum). `execution/live.py:869-884` counts any partially filled collared leg as a
+         "collar miss" and alerts after `collar_miss_alert_after` runs as "persistent gap or bad limit?". On
+         paper the cause can be a random partial. Consider recording `partial` vs `zero fill` (and open vs
+         limit) so the G3 shadow test doesn't misread paper noise.
+      4. `src/alpha_bot/execution/alpaca_broker.py:150` duplicate-id detection relies on the unverified 422
+         text, and `and`/`or` precedence makes `"must be unique"` alone sufficient. Low risk: `live.py:587-588`
+         skips ids already at the broker before submitting. Confirm the real text the first time a duplicate
+         shows up in the logs.
+      5. Never change the fractional leg to `notional`. Outside market hours Alpaca rejects a notional sell
+         after another sell of the same symbol (orders doc). The qty legs used today are allowed.
 - [ ] **Holdout looks #1/#2 may have started flat for a few sessions (unsized).** `holdout.run_holdout` had the
       no-initial-decision bug fixed 2026-11-01 (see Decisions). B1 (look #1) would have held nothing from
       2023-01-03 until its first exposure change in 2023. The core (look #2) would have held nothing until its
@@ -902,6 +925,8 @@
       ~0.2%/yr. (The cache-overwrite, BIL-split and SPY-dividend bugs were fixed 2026-10-31; see Done.)
 
 ## ✅ Done
+
+- 2026-11-01: Research audit of the data, broker and ops notes in RESEARCH.md (Alpaca paper trading, order types, data plans, universe, survivorship, EDGAR, long history, live readiness, broker choice, Investing 101). Claims were checked against the primary docs and read-only Alpaca/SEC probes, graded A/B/C, and corrected in place. Report: `research/audit/2026-11_data_broker_ops_audit.md`. Code follow-ups are under Known Bugs → "Needs review: research audit 2026-11".
 
 - 2026-11-01: Merged the Actions minute-budget guard (`ops/budget.py`, `config/budget.yml`, `optional.yml`). Its tiers are GREEN, AMBER, RED and SURPLUS, with a reserve floor; essential jobs are never skipped. Updated for 9 slots: lab7 and daylab7 are essential, slot8/slot9 are in the optional intraday matrix, and the prior profile is now paper 14, lab 14 and monitor 9 jobs per weekday.
 
