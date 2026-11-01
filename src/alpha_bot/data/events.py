@@ -1065,18 +1065,37 @@ def matching_filing(eps: pd.DataFrame, accepted: pd.Timestamp, max_lag_days: int
     return None
 
 
+SPLIT_TOL = 0.2
+
+
+def split_factor(prior: pd.DataFrame, own: pd.DataFrame, tol: float = SPLIT_TOL) -> float:
+    """Old-basis / new-basis EPS ratio when a stock split happened between the earlier filings and the matching
+    one (1.0 otherwise). Compares the most recent period reported both before the 8-K and as a comparative in
+    the matching filing (same start/end); only a ratio outside 1 ± ``tol`` with both values of the same sign
+    counts as a split, so ordinary small restatements never change the pre-8-K history."""
+    p = latest_known(prior)
+    m = p.merge(own[["start", "end", "val"]], on=["start", "end"], suffixes=("_old", "_new"))
+    m = m[(m["val_new"].abs() > 0.02) & (m["val_old"] * m["val_new"] > 0)].sort_values("end")
+    if m.empty:
+        return 1.0
+    r = float(m.iloc[-1]["val_old"] / m.iloc[-1]["val_new"])
+    return r if abs(r - 1) > tol else 1.0
+
+
 def sue_at_announcement(eps: pd.DataFrame, accepted: pd.Timestamp, n_hist: int = 8, min_hist: int = 6,
                         max_lag_days: int = 75) -> dict | None:
     """SUE dated at the 8-K: EPS_q from the matching 10-Q/10-K (:func:`matching_filing`); EPS_{q−4} and the
     ``n_hist`` earlier seasonal changes only from facts filed **before** the acceptance date.
 
-    Returns {sue, eps_q, eps_q4, quarter_end, accn, form, n_hist} or None."""
+    Pre-8-K values are put on the matching filing's per-share basis when a stock split happened in between
+    (:func:`split_factor`). Returns {sue, eps_q, eps_q4, quarter_end, accn, form, n_hist, split} or None."""
     m = matching_filing(eps, accepted, max_lag_days)
     if m is None:
         return None
     accn, end, form = m
     prior = eps[eps["filed"] < pd.Timestamp(accepted).normalize()]
     own = eps[eps["accn"] == accn]
+    split = split_factor(prior, own)          # old-basis / new-basis (stock split between filings), else 1
     near = (own["end"] - end).abs() <= pd.Timedelta(days=3)
     cur = own[own["days"].between(75, 105) & near]
     if len(cur):
@@ -1089,8 +1108,8 @@ def sue_at_announcement(eps: pd.DataFrame, accepted: pd.Timestamp, n_hist: int =
                                                        <= pd.Timedelta(days=10))]
         if n9.empty:
             return None
-        eps_q = float(fy.iloc[-1]["val"]) - float(n9.sort_values("filed").iloc[-1]["val"])
-    qv = quarterly_eps(prior)
+        eps_q = float(fy.iloc[-1]["val"]) - float(n9.sort_values("filed").iloc[-1]["val"]) / split
+    qv = quarterly_eps(prior) / split
     qv = qv[qv.index < end - pd.Timedelta(days=20)]
     ends = list(qv.index)
 
@@ -1108,6 +1127,6 @@ def sue_at_announcement(eps: pd.DataFrame, accepted: pd.Timestamp, n_hist: int =
     if not sd > 0:
         return None
     return {"sue": (eps_q - float(qv[p4])) / sd, "eps_q": eps_q, "eps_q4": float(qv[p4]), "quarter_end": end,
-            "accn": accn, "form": form, "n_hist": len(hist)}
+            "accn": accn, "form": form, "n_hist": len(hist), "split": split}
 
 

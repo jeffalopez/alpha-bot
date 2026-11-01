@@ -259,3 +259,19 @@ def test_scores_month_end_latest_event():
     sc = P.PeadTopQuintile(signal="sue").scores(p, {"events": ev})
     d = sc.index[sc.index > SESS[70]][0]                    # month-end after S0's 2nd event (d0 = SESS[65])
     assert sc.at[d, "S0"] == pytest.approx(-1.0)
+
+
+def test_sue_split_puts_history_on_new_basis():
+    eps, vals = _eps_rows()
+    accepted = T("2018-10-25 16:05")
+    base = E.sue_at_announcement(eps, accepted)
+    # 2:1 split before the 2018Q3 10-Q: its values (and its 2017Q3 comparative) are halved
+    e2 = eps.copy()
+    m = e2["accn"] == "q10"
+    e2.loc[m, "val"] /= 2
+    comp = pd.DataFrame([(T("2017-07-01"), T("2017-09-30"), 91.0, vals[T("2017-09-30")] / 2, "q10", "10-Q",
+                          T("2018-11-04"))], columns=["start", "end", "days", "val", "accn", "form", "filed"])
+    s = E.sue_at_announcement(pd.concat([e2, comp[E._EPS_COLS]], ignore_index=True), accepted)
+    assert s["split"] == pytest.approx(2.0)
+    assert s["sue"] == pytest.approx(base["sue"])        # SUE is scale-free once both sides share one basis
+    assert s["eps_q4"] == pytest.approx(vals[T("2017-09-30")] / 2)

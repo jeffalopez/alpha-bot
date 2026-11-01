@@ -144,3 +144,13 @@ or Risk Premium?", *JAR* 27. Chan, L., Jegadeesh, N. & Lakonishok, J. (1996), "M
 Strategies", *JF* 51(5). Martineau, C. (2022), "Rest in Peace Post-Earnings Announcement Drift",
 *Critical Finance Review* 11(3–4). Novy-Marx, R. (2015), "Fundamentally, Momentum is Fundamental
 Momentum", NBER w20984. PEAD debate summary: UCLA Anderson Review (link in RESEARCH.md).
+
+## Amendment 2026-10-31 (before any result; no prices or returns seen)
+Implementation check on three issuers' SUE values (EDGAR only, no prices) showed that pre-8-K EPS facts are on
+the **pre-split** per-share basis while the matching filing is post-split (AAPL 4:1, Aug 2020: SUE −5.6 that
+should be ≈ −0.3). Fix, applied to the SUE definition above: when the most recent period reported both before
+the 8-K and as a comparative in the matching filing differs by a ratio outside 1 ± 0.2 (same sign), all
+pre-8-K EPS values are divided by that ratio (`data.events.split_factor`). Ordinary small restatements are
+ignored, so the "history only from facts filed before the 8-K" rule is otherwise unchanged. The split ratio
+is the one fact taken from the matching filing besides EPS_q (also printed in the press release's
+year-ago column). Nothing else changes.
