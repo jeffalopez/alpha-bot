@@ -2,7 +2,7 @@
 
 - Pre-registration: `research/prereg/rerun_r6_1_crash_only.md` (sha256 `173c1ad7bd9a`, committed in `8e21627e2e49`); kind `rerun`, family `r6_crash_only`; re-run of `research/prereg/round6_crash_only.md`
 - Strategy `alpha_bot.strategies.round6:SpyCrashOnly` params `{"cash_symbol": "CASH"}`; free params ['v_hi', 'v_target']
-- Code `0347df1e87f8`, run 2026-11-01T21:50:41+00:00 on local; 24 registry rows (0 trials, the rest `rerun`); registry N = 426 trials
+- Code `0a9af3c171da`, run 2026-11-01T22:41:22+00:00 on local; 24 registry rows (0 trials, the rest `rerun`); registry N = 426 trials
 - Holdout (2023-01-01 → today): **not evaluated** (the runner cannot; only `backtest/holdout.py` can).
 
 ## Bars (pre-registered; PASS needs all)

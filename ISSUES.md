@@ -1220,7 +1220,13 @@
   row matching the registry ("Reproduced: True", `research/results/rerun-*.md`). New rerun preregs:
   `research/prereg/rerun_r3_1_spy_carver.md`, `rerun_r3_2_etf_trend_sleeve.md`. The only other thorough (and
   intermittent default-profile) failure was in `execution/` (reconciliation split check): written up under Known
-  Bugs with a repro, tests quarantined with xfail marks, code not touched.
+  Bugs with a repro, tests quarantined with xfail marks, code not touched. A second thorough pass found
+  `tests/property/test_prop_vector.py::test_core_invariants` failing (fee bleed): fully invested, band 0, $1
+  commission, so both engines trimmed each name by ~$0.50 for $1 every day and cash drifted below −$2. Fix: both
+  engines skip non-exit orders (and scaled-down buys) worth no more than their commission; with commission 0 (all
+  research) the rule is implied by the dust check. Regression: `test_no_fee_bleed_orders_worth_less_than_their_commission`.
+  The three reruns were repeated on the final code (commit `0a9af3c`): all 42 registry-match rows ✅, verdicts as
+  originally recorded (R6-1 FAIL, R3-1 PASS, R3-2 sleeve report-only PASS).
 - 2026-11-01: **Coverage audit of the order path + risk-ranked tests** (`reports/quality/coverage_2026-11.md`).
   Line+branch coverage measured per module (combined 80.8% → 82.3%; order path e.g. alpaca_broker 51 → 82%, rebalance 91 → 97%, monitor CLI 0 → 87%); uncovered code ranked by risk
   and the top branches tested: property suites `tests/property/test_prop_{execution,monitor,slots,budget,fallback,

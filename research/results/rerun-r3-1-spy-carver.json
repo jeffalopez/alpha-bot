@@ -22,8 +22,8 @@
   "trend_weight",
   "vol_window"
  ],
- "git_sha": "0347df1e87f8",
- "run_at": "2026-11-01T21:50:58+00:00",
+ "git_sha": "0a9af3c171da",
+ "run_at": "2026-11-01T22:41:28+00:00",
  "verdict": "PASS",
  "bars": [
   {
@@ -652,8 +652,8 @@
    "bps": 5.0,
    "country": null,
    "strategy": "spy_carver",
-   "registry_timestamp": "2026-11-01T01:12:09+00:00",
-   "registry_kind": "robustness_predev",
+   "registry_timestamp": "2026-11-01T21:50:56+00:00",
+   "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
      "new": 0.7738,
@@ -676,7 +676,7 @@
      "ok": true
     }
    },
-   "returns_identical": null,
+   "returns_identical": true,
    "match": true
   },
   {
@@ -685,7 +685,7 @@
    "bps": 5.0,
    "country": null,
    "strategy": "spy_voltarget",
-   "registry_timestamp": "2026-11-01T21:50:37+00:00",
+   "registry_timestamp": "2026-11-01T22:41:20+00:00",
    "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
@@ -718,8 +718,8 @@
    "bps": 10.0,
    "country": null,
    "strategy": "spy_carver",
-   "registry_timestamp": "2026-11-01T01:12:09+00:00",
-   "registry_kind": "stress",
+   "registry_timestamp": "2026-11-01T21:50:56+00:00",
+   "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
      "new": 0.7585,
@@ -742,7 +742,7 @@
      "ok": true
     }
    },
-   "returns_identical": null,
+   "returns_identical": true,
    "match": true
   },
   {
@@ -751,7 +751,7 @@
    "bps": 10.0,
    "country": null,
    "strategy": "spy_voltarget",
-   "registry_timestamp": "2026-11-01T21:50:36+00:00",
+   "registry_timestamp": "2026-11-01T22:41:20+00:00",
    "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
@@ -784,8 +784,8 @@
    "bps": 20.0,
    "country": null,
    "strategy": "spy_carver",
-   "registry_timestamp": "2026-11-01T01:12:09+00:00",
-   "registry_kind": "stress",
+   "registry_timestamp": "2026-11-01T21:50:56+00:00",
+   "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
      "new": 0.7279,
@@ -808,7 +808,7 @@
      "ok": true
     }
    },
-   "returns_identical": null,
+   "returns_identical": true,
    "match": true
   },
   {
@@ -817,7 +817,7 @@
    "bps": 20.0,
    "country": null,
    "strategy": "spy_voltarget",
-   "registry_timestamp": "2026-11-01T21:50:37+00:00",
+   "registry_timestamp": "2026-11-01T22:41:20+00:00",
    "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
@@ -850,7 +850,7 @@
    "bps": 5.0,
    "country": null,
    "strategy": "spy_carver",
-   "registry_timestamp": "2026-11-01T02:05:41+00:00",
+   "registry_timestamp": "2026-11-01T21:50:56+00:00",
    "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
@@ -883,7 +883,7 @@
    "bps": 5.0,
    "country": null,
    "strategy": "spy_voltarget",
-   "registry_timestamp": "2026-11-01T20:02:55+00:00",
+   "registry_timestamp": "2026-11-01T21:50:56+00:00",
    "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
@@ -916,8 +916,8 @@
    "bps": 10.0,
    "country": null,
    "strategy": "spy_carver",
-   "registry_timestamp": "2026-11-01T01:12:10+00:00",
-   "registry_kind": "stress",
+   "registry_timestamp": "2026-11-01T21:50:56+00:00",
+   "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
      "new": 0.7372,
@@ -940,7 +940,7 @@
      "ok": true
     }
    },
-   "returns_identical": null,
+   "returns_identical": true,
    "match": true
   },
   {
@@ -949,7 +949,7 @@
    "bps": 10.0,
    "country": null,
    "strategy": "spy_voltarget",
-   "registry_timestamp": "2026-11-01T21:50:38+00:00",
+   "registry_timestamp": "2026-11-01T22:41:21+00:00",
    "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
@@ -982,8 +982,8 @@
    "bps": 20.0,
    "country": null,
    "strategy": "spy_carver",
-   "registry_timestamp": "2026-11-01T01:12:10+00:00",
-   "registry_kind": "stress",
+   "registry_timestamp": "2026-11-01T21:50:57+00:00",
+   "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
      "new": 0.7022,
@@ -1006,7 +1006,7 @@
      "ok": true
     }
    },
-   "returns_identical": null,
+   "returns_identical": true,
    "match": true
   },
   {
@@ -1015,7 +1015,7 @@
    "bps": 20.0,
    "country": null,
    "strategy": "spy_voltarget",
-   "registry_timestamp": "2026-11-01T02:54:45+00:00",
+   "registry_timestamp": "2026-11-01T21:50:57+00:00",
    "registry_kind": "rerun",
    "metrics": {
     "sharpe": {

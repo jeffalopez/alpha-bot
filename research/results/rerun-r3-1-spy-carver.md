@@ -2,7 +2,7 @@
 
 - Pre-registration: `research/prereg/rerun_r3_1_spy_carver.md` (sha256 `d23d4917f102`, committed in `0347df1e87f8`); kind `rerun`, family `r3_spy_carver`; re-run of `research/prereg/round3_spy_carver.md`
 - Strategy `alpha_bot.strategies.round3:SpyCarver` params `{"band": 0.1, "cash_symbol": "CASH", "fdm": 1.131574531594665, "fdm_end": "1993-01-29", "sigma_target": 0.16, "trend_weight": 0.5, "vol_window": 20}`; free params ['sigma_target', 'trend_weight', 'vol_window']
-- Code `0347df1e87f8`, run 2026-11-01T21:50:58+00:00 on local; 12 registry rows (0 trials, the rest `rerun`); registry N = 426 trials
+- Code `0a9af3c171da`, run 2026-11-01T22:41:28+00:00 on local; 12 registry rows (0 trials, the rest `rerun`); registry N = 426 trials
 - Holdout (2023-01-01 → today): **not evaluated** (the runner cannot; only `backtest/holdout.py` can).
 
 ## Bars (pre-registered; PASS needs all)
@@ -40,17 +40,17 @@
 
 | Run | Window | bps | Sharpe new / registry | CAGR new / registry | Max DD new / registry | Returns identical | Match |
 |---|---|---|---|---|---|---|---|
-| main | PRE_DEV | 5 | 0.7738 / 0.7738 | 0.08340 / 0.08340 | -0.20039 / -0.20039 | None | ✅ |
+| main | PRE_DEV | 5 | 0.7738 / 0.7738 | 0.08340 / 0.08340 | -0.20039 / -0.20039 | True | ✅ |
 | b1 | PRE_DEV | 5 | 0.6262 / 0.6262 | 0.07966 / 0.07966 | -0.44903 / -0.44903 | True | ✅ |
-| main | PRE_DEV | 10 | 0.7585 / 0.7585 | 0.08155 / 0.08155 | -0.20616 / -0.20616 | None | ✅ |
+| main | PRE_DEV | 10 | 0.7585 / 0.7585 | 0.08155 / 0.08155 | -0.20616 / -0.20616 | True | ✅ |
 | b1 | PRE_DEV | 10 | 0.6173 / 0.6173 | 0.07832 / 0.07832 | -0.45255 / -0.45255 | True | ✅ |
-| main | PRE_DEV | 20 | 0.7279 / 0.7279 | 0.07786 / 0.07786 | -0.21759 / -0.21759 | None | ✅ |
+| main | PRE_DEV | 20 | 0.7279 / 0.7279 | 0.07786 / 0.07786 | -0.21759 / -0.21759 | True | ✅ |
 | b1 | PRE_DEV | 20 | 0.5994 / 0.5994 | 0.07567 / 0.07567 | -0.45951 / -0.45951 | True | ✅ |
 | main | DEV | 5 | 0.7547 / 0.7547 | 0.08034 / 0.08034 | -0.16619 / -0.16619 | True | ✅ |
 | b1 | DEV | 5 | 0.7553 / 0.7553 | 0.09616 / 0.09616 | -0.19529 / -0.19529 | True | ✅ |
-| main | DEV | 10 | 0.7372 / 0.7372 | 0.07826 / 0.07826 | -0.16801 / -0.16801 | None | ✅ |
+| main | DEV | 10 | 0.7372 / 0.7372 | 0.07826 / 0.07826 | -0.16801 / -0.16801 | True | ✅ |
 | b1 | DEV | 10 | 0.7452 / 0.7452 | 0.09469 / 0.09469 | -0.19587 / -0.19587 | True | ✅ |
-| main | DEV | 20 | 0.7022 / 0.7022 | 0.07412 / 0.07412 | -0.17189 / -0.17189 | None | ✅ |
+| main | DEV | 20 | 0.7022 / 0.7022 | 0.07412 / 0.07412 | -0.17189 / -0.17189 | True | ✅ |
 | b1 | DEV | 20 | 0.7250 / 0.7250 | 0.09175 / 0.09175 | -0.19705 / -0.19705 | True | ✅ |
 
 **Reproduced:** True

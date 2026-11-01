@@ -374,7 +374,7 @@ Essential (never guarded): paper-trade `paper`, daylab `lab`, monitor `slot` + `
 
 ## Change log (structural changes only, newest first)
 
-- 2026-11-01: `backtest/engine.py` and `backtest/vector.py` refuse shorts (interface change: `run_vector_backtest(long_only=False)` and `RiskLimits(allow_short=True)` now raise `ValueError`; no caller used them). Rerun preregs `research/prereg/rerun_r3_{1_spy_carver,2_etf_trend_sleeve}.md`.
+- 2026-11-01: `backtest/engine.py` and `backtest/vector.py` refuse shorts (interface change: `run_vector_backtest(long_only=False)` and `RiskLimits(allow_short=True)` now raise `ValueError`; no caller used them); both engines skip non-exit orders worth no more than their commission. Rerun preregs `research/prereg/rerun_r3_{1_spy_carver,2_etf_trend_sleeve}.md`.
 - 2026-11-01: `execution/live.kill_switch` fails closed; `Account.order_buying_power` + buying-power clip (`report.bp_clipped`, `--assume-cash-buying-power` for dry runs); FakeBroker `margin_multiplier=`.
 - 2026-11-01: tests: bands provenance matched by `returns_hash`; fallback git-race drills `MAC_ONLY`; `config/expected_bands.json` row ids re-mapped.
 - 2026-11-01: **Coverage audit (order path).** `reports/quality/coverage_2026-11.md` (per-module line+branch

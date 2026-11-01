@@ -29,8 +29,8 @@
  "free_params": [
   "vol_window"
  ],
- "git_sha": "0347df1e87f8",
- "run_at": "2026-11-01T21:51:20+00:00",
+ "git_sha": "0a9af3c171da",
+ "run_at": "2026-11-01T22:41:31+00:00",
  "verdict": "PASS",
  "bars": [
   {
@@ -414,7 +414,7 @@
    "bps": 5.0,
    "country": null,
    "strategy": "etf_trend_sleeve",
-   "registry_timestamp": "2026-11-01T02:05:41+00:00",
+   "registry_timestamp": "2026-11-01T21:51:18+00:00",
    "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
@@ -447,7 +447,7 @@
    "bps": 10.0,
    "country": null,
    "strategy": "etf_trend_sleeve",
-   "registry_timestamp": "2026-11-01T02:05:41+00:00",
+   "registry_timestamp": "2026-11-01T21:51:18+00:00",
    "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
@@ -480,8 +480,8 @@
    "bps": 20.0,
    "country": null,
    "strategy": "etf_trend_sleeve",
-   "registry_timestamp": "2026-11-01T01:12:12+00:00",
-   "registry_kind": "stress",
+   "registry_timestamp": "2026-11-01T21:51:19+00:00",
+   "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
      "new": 0.7035,
@@ -504,7 +504,7 @@
      "ok": true
     }
    },
-   "returns_identical": null,
+   "returns_identical": true,
    "match": true
   },
   {
@@ -513,7 +513,7 @@
    "bps": 5.0,
    "country": null,
    "strategy": "etf_trend_sleeve",
-   "registry_timestamp": "2026-11-01T20:05:57+00:00",
+   "registry_timestamp": "2026-11-01T21:51:19+00:00",
    "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
@@ -546,7 +546,7 @@
    "bps": 10.0,
    "country": null,
    "strategy": "etf_trend_sleeve",
-   "registry_timestamp": "2026-11-01T02:54:45+00:00",
+   "registry_timestamp": "2026-11-01T21:51:19+00:00",
    "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
@@ -579,7 +579,7 @@
    "bps": 20.0,
    "country": null,
    "strategy": "etf_trend_sleeve",
-   "registry_timestamp": "2026-11-01T02:54:45+00:00",
+   "registry_timestamp": "2026-11-01T21:51:19+00:00",
    "registry_kind": "rerun",
    "metrics": {
     "sharpe": {

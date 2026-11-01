@@ -2,7 +2,7 @@
 
 - Pre-registration: `research/prereg/rerun_r3_2_etf_trend_sleeve.md` (sha256 `9e475962a61f`, committed in `0347df1e87f8`); kind `rerun`, family `r3_etf_trend_sleeve`; re-run of `research/prereg/round3_etf_trend_sleeve.md`
 - Strategy `alpha_bot.strategies.round3:EtfTrendSleeve` params `{"assets": ["SPY", "EFA", "IEF", "TLT", "GLD", "DBC"], "cash_symbol": "CASH", "horizons": [21, 63, 126, 252], "vol_window": 63}`; free params ['vol_window']
-- Code `0347df1e87f8`, run 2026-11-01T21:51:20+00:00 on local; 6 registry rows (0 trials, the rest `rerun`); registry N = 426 trials
+- Code `0a9af3c171da`, run 2026-11-01T22:41:31+00:00 on local; 6 registry rows (0 trials, the rest `rerun`); registry N = 426 trials
 - Holdout (2023-01-01 → today): **not evaluated** (the runner cannot; only `backtest/holdout.py` can).
 
 ## Bars (pre-registered; PASS needs all)
@@ -33,7 +33,7 @@
 |---|---|---|---|---|---|---|---|
 | main | PRE_DEV | 5 | 0.8172 / 0.8172 | 0.04858 / 0.04858 | -0.09184 / -0.09184 | True | ✅ |
 | main | PRE_DEV | 10 | 0.7795 / 0.7795 | 0.04619 / 0.04619 | -0.09237 / -0.09237 | True | ✅ |
-| main | PRE_DEV | 20 | 0.7035 / 0.7035 | 0.04143 / 0.04143 | -0.09334 / -0.09334 | None | ✅ |
+| main | PRE_DEV | 20 | 0.7035 / 0.7035 | 0.04143 / 0.04143 | -0.09334 / -0.09334 | True | ✅ |
 | main | DEV | 5 | 0.7478 / 0.7478 | 0.03547 / 0.03547 | -0.06278 / -0.06278 | True | ✅ |
 | main | DEV | 10 | 0.7016 / 0.7016 | 0.03317 / 0.03317 | -0.06377 / -0.06377 | True | ✅ |
 | main | DEV | 20 | 0.6092 / 0.6092 | 0.02860 / 0.02860 | -0.06575 / -0.06575 | True | ✅ |
