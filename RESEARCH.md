@@ -47,7 +47,7 @@
 
 ---
 
-## Freakonomics-style incentive and linkage edges (exploration scouting)
+## Freakonomics-style edges: geographic lead-lag (item 4)
 
 **Researched:** 2026-10-31 (this entry covers exploration item 4, geographic lead-lag; items 1–3 are
 pre-registered in `research/prereg/explore_freakonomics_r1.md` and get their own entries) · no
