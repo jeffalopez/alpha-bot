@@ -1,0 +1,5453 @@
+{
+ "track": {
+  "since_inception": {
+   "UPRO": {
+    "underlying": "SPY",
+    "multiple": 3,
+    "fee_net": 0.0091,
+    "etf_fee": 0.000945,
+    "first": "2009-06-26",
+    "last": "2022-12-30",
+    "total": {
+     "n": 3376.0,
+     "drag": 0.01885,
+     "spread_tbill": 0.006293,
+     "spread_ff": 0.006244,
+     "spread_libor": 0.003668
+    },
+    "sim_drag": 0.0191,
+    "by_year": {
+     "2009": {
+      "n": 129.0,
+      "drag": 0.012996,
+      "spread_tbill": 0.003365,
+      "spread_ff": 0.003112,
+      "spread_libor": 0.001016
+     },
+     "2010": {
+      "n": 250.0,
+      "drag": 0.014111,
+      "spread_tbill": 0.003923,
+      "spread_ff": 0.003549,
+      "spread_libor": 0.001879
+     },
+     "2011": {
+      "n": 250.0,
+      "drag": 0.022193,
+      "spread_tbill": 0.007964,
+      "spread_ff": 0.007477,
+      "spread_libor": 0.005146
+     },
+     "2012": {
+      "n": 248.0,
+      "drag": 0.010271,
+      "spread_tbill": 0.002003,
+      "spread_ff": 0.001473,
+      "spread_libor": -0.001399
+     },
+     "2013": {
+      "n": 250.0,
+      "drag": 0.020044,
+      "spread_tbill": 0.00689,
+      "spread_ff": 0.00639,
+      "spread_libor": 0.004797
+     },
+     "2014": {
+      "n": 250.0,
+      "drag": 0.018198,
+      "spread_tbill": 0.005966,
+      "spread_ff": 0.005408,
+      "spread_libor": 0.003964
+     },
+     "2015": {
+      "n": 250.0,
+      "drag": 0.017917,
+      "spread_tbill": 0.005826,
+      "spread_ff": 0.005003,
+      "spread_libor": 0.003181
+     },
+     "2016": {
+      "n": 250.0,
+      "drag": 0.014472,
+      "spread_tbill": 0.004104,
+      "spread_ff": 0.003365,
+      "spread_libor": -0.000145
+     },
+     "2017": {
+      "n": 250.0,
+      "drag": 0.019187,
+      "spread_tbill": 0.006461,
+      "spread_ff": 0.005896,
+      "spread_libor": 0.003177
+     },
+     "2018": {
+      "n": 249.0,
+      "drag": 0.021882,
+      "spread_tbill": 0.007808,
+      "spread_ff": 0.009171,
+      "spread_libor": 0.004094
+     },
+     "2019": {
+      "n": 250.0,
+      "drag": 0.021831,
+      "spread_tbill": 0.007783,
+      "spread_ff": 0.007184,
+      "spread_libor": 0.005098
+     },
+     "2020": {
+      "n": 251.0,
+      "drag": 0.024002,
+      "spread_tbill": 0.008868,
+      "spread_ff": 0.008809,
+      "spread_libor": 0.005948
+     },
+     "2021": {
+      "n": 250.0,
+      "drag": 0.020154,
+      "spread_tbill": 0.006944,
+      "spread_ff": 0.006618,
+      "spread_libor": 0.005794
+     },
+     "2022": {
+      "n": 249.0,
+      "drag": 0.023866,
+      "spread_tbill": 0.008801,
+      "spread_ff": 0.012476,
+      "spread_libor": 0.007894
+     }
+    },
+    "noise": {
+     "te_daily_ann": 0.031063,
+     "te_weekly_ann": 0.010341,
+     "ac1": -0.49376,
+     "price_noise_sd": 0.001375,
+     "corr_daily": 0.998282,
+     "corr_weekly": 0.999813
+    },
+    "crash_slope": {
+     "const_bp_per_week": -3.570051,
+     "t_const": -3.032155,
+     "slope_abs": -0.000112,
+     "t_abs": -0.043134,
+     "slope_r": -4.6e-05,
+     "t_r": -0.01446,
+     "weeks": 706
+    },
+    "crash_fit": {
+     "const_bp_per_month": -10.685655,
+     "var_slope": -0.174163,
+     "t_var": -5.054309,
+     "rate_slope": -0.151763,
+     "t_rate": -0.595454,
+     "r2": 0.138554,
+     "months": 162
+    },
+    "liquidity": {
+     "2009": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.0,
+      "median_dollar_volume": 126514176.506253,
+      "abdi_ranaldo_spread_median": 0.007901
+     },
+     "2010": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.003968,
+      "median_dollar_volume": 198899539.294842,
+      "abdi_ranaldo_spread_median": 0.00642
+     },
+     "2011": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.003968,
+      "median_dollar_volume": 158290414.934671,
+      "abdi_ranaldo_spread_median": 0.009888
+     },
+     "2012": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.008,
+      "median_dollar_volume": 166872176.459715,
+      "abdi_ranaldo_spread_median": 0.0
+     },
+     "2013": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.0,
+      "median_dollar_volume": 163423490.500652,
+      "abdi_ranaldo_spread_median": 0.006217
+     },
+     "2014": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.003968,
+      "median_dollar_volume": 147639284.570729,
+      "abdi_ranaldo_spread_median": 0.003913
+     },
+     "2015": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.0,
+      "median_dollar_volume": 184594964.268859,
+      "abdi_ranaldo_spread_median": 0.002308
+     },
+     "2016": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.0,
+      "median_dollar_volume": 166101802.549735,
+      "abdi_ranaldo_spread_median": 0.002635
+     },
+     "2017": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.007968,
+      "median_dollar_volume": 136474623.904095,
+      "abdi_ranaldo_spread_median": 0.003504
+     },
+     "2018": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.0,
+      "median_dollar_volume": 239275099.281312,
+      "abdi_ranaldo_spread_median": 0.0
+     },
+     "2019": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.003968,
+      "median_dollar_volume": 184172997.618615,
+      "abdi_ranaldo_spread_median": 0.0
+     },
+     "2020": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.003953,
+      "median_dollar_volume": 366777596.235992,
+      "abdi_ranaldo_spread_median": 0.00859
+     },
+     "2021": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.0,
+      "median_dollar_volume": 490357570.435608,
+      "abdi_ranaldo_spread_median": 0.006475
+     },
+     "2022": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.003984,
+      "median_dollar_volume": 484689440.914587,
+      "abdi_ranaldo_spread_median": 0.012828
+     }
+    },
+    "worst_resid_days": {
+     "2009-07-17": -0.034592,
+     "2010-10-18": -0.028744,
+     "2011-01-20": -0.028319,
+     "2020-03-16": -0.021145,
+     "2020-03-19": -0.012719
+    },
+    "best_resid_days": {
+     "2009-07-16": 0.031609,
+     "2011-01-19": 0.028262,
+     "2010-10-19": 0.025381,
+     "2020-03-17": 0.024607,
+     "2020-03-13": 0.0212
+    },
+    "extreme": {
+     "2020-02/03 (COVID)": {
+      "cum_resid": -0.01035,
+      "drag_annualized": 0.052467,
+      "worst_day_resid": -0.021145,
+      "worst_day": "2020-03-16",
+      "te_daily_ann": 0.100408,
+      "biggest_underlying_days": {
+       "2020-03-16": {
+        "r_u": -0.109424,
+        "fund": -0.349461,
+        "model": -0.328316
+       },
+       "2020-03-12": {
+        "r_u": -0.095677,
+        "fund": -0.29012,
+        "model": -0.287054
+       },
+       "2020-03-24": {
+        "r_u": 0.090603,
+        "fund": 0.279657,
+        "model": 0.271809
+       }
+      }
+     },
+     "2022 (rates)": {
+      "cum_resid": -0.016539,
+      "drag_annualized": 0.021182,
+      "worst_day_resid": -0.004194,
+      "worst_day": "2022-06-17",
+      "te_daily_ann": 0.01318,
+      "biggest_underlying_days": {
+       "2022-09-13": {
+        "r_u": -0.043482,
+        "fund": -0.129855,
+        "model": -0.13062
+       },
+       "2022-05-18": {
+        "r_u": -0.040312,
+        "fund": -0.119189,
+        "model": -0.120994
+       },
+       "2022-06-13": {
+        "r_u": -0.037968,
+        "fund": -0.114382,
+        "model": -0.114129
+       }
+      }
+     }
+    }
+   },
+   "EFO": {
+    "underlying": "EFA",
+    "multiple": 2,
+    "fee_net": 0.0095,
+    "etf_fee": 0.0033,
+    "first": "2009-06-05",
+    "last": "2022-12-30",
+    "total": {
+     "n": 3391.0,
+     "drag": 0.006186,
+     "spread_tbill": 0.003286,
+     "spread_ff": 0.003236,
+     "spread_libor": 0.000654
+    },
+    "sim_drag": 0.0178,
+    "by_year": {
+     "2009": {
+      "n": 144.0,
+      "drag": -0.005746,
+      "spread_tbill": -0.008646,
+      "spread_ff": -0.008899,
+      "spread_libor": -0.011196
+     },
+     "2010": {
+      "n": 250.0,
+      "drag": 0.012035,
+      "spread_tbill": 0.009135,
+      "spread_ff": 0.008761,
+      "spread_libor": 0.00709
+     },
+     "2011": {
+      "n": 250.0,
+      "drag": 0.052872,
+      "spread_tbill": 0.049972,
+      "spread_ff": 0.049485,
+      "spread_libor": 0.047154
+     },
+     "2012": {
+      "n": 248.0,
+      "drag": 0.006722,
+      "spread_tbill": 0.003822,
+      "spread_ff": 0.003292,
+      "spread_libor": 0.00042
+     },
+     "2013": {
+      "n": 250.0,
+      "drag": 0.01053,
+      "spread_tbill": 0.00763,
+      "spread_ff": 0.007131,
+      "spread_libor": 0.005537
+     },
+     "2014": {
+      "n": 250.0,
+      "drag": -0.113184,
+      "spread_tbill": -0.116084,
+      "spread_ff": -0.116642,
+      "spread_libor": -0.118086
+     },
+     "2015": {
+      "n": 250.0,
+      "drag": -0.051076,
+      "spread_tbill": -0.053976,
+      "spread_ff": -0.054799,
+      "spread_libor": -0.05662
+     },
+     "2016": {
+      "n": 250.0,
+      "drag": 0.017004,
+      "spread_tbill": 0.014104,
+      "spread_ff": 0.013365,
+      "spread_libor": 0.009855
+     },
+     "2017": {
+      "n": 250.0,
+      "drag": 0.015365,
+      "spread_tbill": 0.012465,
+      "spread_ff": 0.0119,
+      "spread_libor": 0.009181
+     },
+     "2018": {
+      "n": 249.0,
+      "drag": 0.02966,
+      "spread_tbill": 0.02676,
+      "spread_ff": 0.028123,
+      "spread_libor": 0.023045
+     },
+     "2019": {
+      "n": 250.0,
+      "drag": 0.022293,
+      "spread_tbill": 0.019393,
+      "spread_ff": 0.018795,
+      "spread_libor": 0.016708
+     },
+     "2020": {
+      "n": 251.0,
+      "drag": 0.032319,
+      "spread_tbill": 0.029419,
+      "spread_ff": 0.02936,
+      "spread_libor": 0.026499
+     },
+     "2021": {
+      "n": 250.0,
+      "drag": 0.02268,
+      "spread_tbill": 0.01978,
+      "spread_ff": 0.019453,
+      "spread_libor": 0.01863
+     },
+     "2022": {
+      "n": 249.0,
+      "drag": 0.03008,
+      "spread_tbill": 0.02718,
+      "spread_ff": 0.030855,
+      "spread_libor": 0.026273
+     }
+    },
+    "noise": {
+     "te_daily_ann": 0.249784,
+     "te_weekly_ann": 0.143404,
+     "ac1": -0.394823,
+     "price_noise_sd": 0.009888,
+     "corr_daily": 0.809706,
+     "corr_weekly": 0.937793
+    },
+    "crash_slope": {
+     "const_bp_per_week": 13.042998,
+     "t_const": 0.789476,
+     "slope_abs": -0.032594,
+     "t_abs": -0.967571,
+     "slope_r": -0.08448,
+     "t_r": -2.187147,
+     "weeks": 709
+    },
+    "crash_fit": {
+     "const_bp_per_month": 7.018824,
+     "var_slope": -0.123347,
+     "t_var": -0.497414,
+     "rate_slope": -1.647629,
+     "t_rate": -0.964637,
+     "r2": 0.006734,
+     "months": 163
+    },
+    "liquidity": {
+     "2009": {
+      "zero_volume_share": 0.054422,
+      "stale_close_share": 0.054422,
+      "median_dollar_volume": 96640.502965,
+      "abdi_ranaldo_spread_median": 0.0
+     },
+     "2010": {
+      "zero_volume_share": 0.134921,
+      "stale_close_share": 0.138889,
+      "median_dollar_volume": 68002.871704,
+      "abdi_ranaldo_spread_median": 0.010655
+     },
+     "2011": {
+      "zero_volume_share": 0.071429,
+      "stale_close_share": 0.071429,
+      "median_dollar_volume": 107616.021776,
+      "abdi_ranaldo_spread_median": 0.001923
+     },
+     "2012": {
+      "zero_volume_share": 0.204,
+      "stale_close_share": 0.204,
+      "median_dollar_volume": 54361.052964,
+      "abdi_ranaldo_spread_median": 0.002463
+     },
+     "2013": {
+      "zero_volume_share": 0.22619,
+      "stale_close_share": 0.230159,
+      "median_dollar_volume": 40104.353373,
+      "abdi_ranaldo_spread_median": 0.003445
+     },
+     "2014": {
+      "zero_volume_share": 0.25,
+      "stale_close_share": 0.238095,
+      "median_dollar_volume": 70053.065508,
+      "abdi_ranaldo_spread_median": 0.0
+     },
+     "2015": {
+      "zero_volume_share": 0.238095,
+      "stale_close_share": 0.230159,
+      "median_dollar_volume": 76436.895975,
+      "abdi_ranaldo_spread_median": 0.007635
+     },
+     "2016": {
+      "zero_volume_share": 0.111111,
+      "stale_close_share": 0.115079,
+      "median_dollar_volume": 185068.481249,
+      "abdi_ranaldo_spread_median": 0.0
+     },
+     "2017": {
+      "zero_volume_share": 0.091633,
+      "stale_close_share": 0.095618,
+      "median_dollar_volume": 94464.414578,
+      "abdi_ranaldo_spread_median": 0.000646
+     },
+     "2018": {
+      "zero_volume_share": 0.215139,
+      "stale_close_share": 0.243028,
+      "median_dollar_volume": 36810.980823,
+      "abdi_ranaldo_spread_median": 0.00118
+     },
+     "2019": {
+      "zero_volume_share": 0.043651,
+      "stale_close_share": 0.007937,
+      "median_dollar_volume": 29711.611551,
+      "abdi_ranaldo_spread_median": 0.003924
+     },
+     "2020": {
+      "zero_volume_share": 0.039526,
+      "stale_close_share": 0.019763,
+      "median_dollar_volume": 50843.998718,
+      "abdi_ranaldo_spread_median": 0.004385
+     },
+     "2021": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.007937,
+      "median_dollar_volume": 119978.001785,
+      "abdi_ranaldo_spread_median": 0.001719
+     },
+     "2022": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.003984,
+      "median_dollar_volume": 58578.001785,
+      "abdi_ranaldo_spread_median": 0.007419
+     }
+    },
+    "worst_resid_days": {
+     "2014-12-04": -0.242675,
+     "2014-12-26": -0.212891,
+     "2015-01-05": -0.121916,
+     "2015-01-09": -0.115447,
+     "2011-08-11": -0.101003
+    },
+    "best_resid_days": {
+     "2014-12-08": 0.301212,
+     "2014-12-29": 0.26586,
+     "2015-01-12": 0.164574,
+     "2015-01-06": 0.129315,
+     "2011-08-12": 0.079208
+    },
+    "extreme": {
+     "2020-02/03 (COVID)": {
+      "cum_resid": 0.025863,
+      "drag_annualized": -0.13111,
+      "worst_day_resid": -0.041031,
+      "worst_day": "2020-03-24",
+      "te_daily_ann": 0.223147,
+      "biggest_underlying_days": {
+       "2020-03-12": {
+        "r_u": -0.109902,
+        "fund": -0.21588,
+        "model": -0.219815
+       },
+       "2020-03-16": {
+        "r_u": -0.103194,
+        "fund": -0.204064,
+        "model": -0.206411
+       },
+       "2020-03-24": {
+        "r_u": 0.084731,
+        "fund": 0.12843,
+        "model": 0.169462
+       }
+      }
+     },
+     "2022 (rates)": {
+      "cum_resid": -0.016907,
+      "drag_annualized": 0.021652,
+      "worst_day_resid": -0.011419,
+      "worst_day": "2022-04-29",
+      "te_daily_ann": 0.045181,
+      "biggest_underlying_days": {
+       "2022-03-09": {
+        "r_u": 0.041827,
+        "fund": 0.089375,
+        "model": 0.083645
+       },
+       "2022-10-04": {
+        "r_u": 0.040091,
+        "fund": 0.07772,
+        "model": 0.080089
+       },
+       "2022-03-16": {
+        "r_u": 0.035888,
+        "fund": 0.068839,
+        "model": 0.071763
+       }
+      }
+     }
+    }
+   },
+   "TYD": {
+    "underlying": "IEF",
+    "multiple": 3,
+    "fee_net": 0.0108,
+    "etf_fee": 0.0015,
+    "first": "2009-04-17",
+    "last": "2022-12-30",
+    "total": {
+     "n": 3425.0,
+     "drag": 0.009607,
+     "spread_tbill": 0.001653,
+     "spread_ff": 0.001603,
+     "spread_libor": -0.001024
+    },
+    "sim_drag": 0.0208,
+    "by_year": {
+     "2009": {
+      "n": 178.0,
+      "drag": 0.100928,
+      "spread_tbill": 0.047314,
+      "spread_ff": 0.04708,
+      "spread_libor": 0.043881
+     },
+     "2010": {
+      "n": 250.0,
+      "drag": 0.03286,
+      "spread_tbill": 0.01328,
+      "spread_ff": 0.012906,
+      "spread_libor": 0.011236
+     },
+     "2011": {
+      "n": 250.0,
+      "drag": 0.000315,
+      "spread_tbill": -0.002993,
+      "spread_ff": -0.00348,
+      "spread_libor": -0.005811
+     },
+     "2012": {
+      "n": 248.0,
+      "drag": 0.000516,
+      "spread_tbill": -0.002892,
+      "spread_ff": -0.003422,
+      "spread_libor": -0.006294
+     },
+     "2013": {
+      "n": 250.0,
+      "drag": 0.002762,
+      "spread_tbill": -0.001769,
+      "spread_ff": -0.002268,
+      "spread_libor": -0.003861
+     },
+     "2014": {
+      "n": 250.0,
+      "drag": 0.003091,
+      "spread_tbill": -0.001605,
+      "spread_ff": -0.002163,
+      "spread_libor": -0.003607
+     },
+     "2015": {
+      "n": 250.0,
+      "drag": 0.006992,
+      "spread_tbill": 0.000346,
+      "spread_ff": -0.000477,
+      "spread_libor": -0.002298
+     },
+     "2016": {
+      "n": 250.0,
+      "drag": -0.004897,
+      "spread_tbill": -0.005598,
+      "spread_ff": -0.006337,
+      "spread_libor": -0.009847
+     },
+     "2017": {
+      "n": 250.0,
+      "drag": -0.004102,
+      "spread_tbill": -0.005201,
+      "spread_ff": -0.005766,
+      "spread_libor": -0.008485
+     },
+     "2018": {
+      "n": 249.0,
+      "drag": -0.023534,
+      "spread_tbill": -0.014917,
+      "spread_ff": -0.013554,
+      "spread_libor": -0.018631
+     },
+     "2019": {
+      "n": 250.0,
+      "drag": 0.014652,
+      "spread_tbill": 0.004176,
+      "spread_ff": 0.003577,
+      "spread_libor": 0.001491
+     },
+     "2020": {
+      "n": 251.0,
+      "drag": 0.017748,
+      "spread_tbill": 0.005724,
+      "spread_ff": 0.005665,
+      "spread_libor": 0.002803
+     },
+     "2021": {
+      "n": 250.0,
+      "drag": 0.010232,
+      "spread_tbill": 0.001966,
+      "spread_ff": 0.001639,
+      "spread_libor": 0.000816
+     },
+     "2022": {
+      "n": 249.0,
+      "drag": 0.003581,
+      "spread_tbill": -0.001359,
+      "spread_ff": 0.002316,
+      "spread_libor": -0.002266
+     }
+    },
+    "noise": {
+     "te_daily_ann": 0.113928,
+     "te_weekly_ann": 0.061993,
+     "ac1": -0.26624,
+     "price_noise_sd": 0.003703,
+     "corr_daily": 0.852392,
+     "corr_weekly": 0.949162
+    },
+    "crash_slope": {
+     "const_bp_per_week": -4.089537,
+     "t_const": -0.477105,
+     "slope_abs": 0.016933,
+     "t_abs": 0.336416,
+     "slope_r": -0.063468,
+     "t_r": -1.360764,
+     "weeks": 716
+    },
+    "crash_fit": {
+     "const_bp_per_month": -18.637939,
+     "var_slope": 2.607133,
+     "t_var": 0.66414,
+     "rate_slope": 0.488026,
+     "t_rate": 0.265019,
+     "r2": 0.003282,
+     "months": 164
+    },
+    "liquidity": {
+     "2009": {
+      "zero_volume_share": 0.044199,
+      "stale_close_share": 0.044199,
+      "median_dollar_volume": 261965.689405,
+      "abdi_ranaldo_spread_median": 0.0
+     },
+     "2010": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.007937,
+      "median_dollar_volume": 438275.799152,
+      "abdi_ranaldo_spread_median": 0.005186
+     },
+     "2011": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.003968,
+      "median_dollar_volume": 912187.654911,
+      "abdi_ranaldo_spread_median": 0.004484
+     },
+     "2012": {
+      "zero_volume_share": 0.044,
+      "stale_close_share": 0.048,
+      "median_dollar_volume": 143442.670833,
+      "abdi_ranaldo_spread_median": 0.0
+     },
+     "2013": {
+      "zero_volume_share": 0.103175,
+      "stale_close_share": 0.119048,
+      "median_dollar_volume": 48731.11003,
+      "abdi_ranaldo_spread_median": 0.002519
+     },
+     "2014": {
+      "zero_volume_share": 0.214286,
+      "stale_close_share": 0.218254,
+      "median_dollar_volume": 29105.655869,
+      "abdi_ranaldo_spread_median": 0.003574
+     },
+     "2015": {
+      "zero_volume_share": 0.146825,
+      "stale_close_share": 0.154762,
+      "median_dollar_volume": 39889.466502,
+      "abdi_ranaldo_spread_median": 0.005551
+     },
+     "2016": {
+      "zero_volume_share": 0.25,
+      "stale_close_share": 0.285714,
+      "median_dollar_volume": 21354.354988,
+      "abdi_ranaldo_spread_median": 0.006337
+     },
+     "2017": {
+      "zero_volume_share": 0.227092,
+      "stale_close_share": 0.258964,
+      "median_dollar_volume": 19665.434999,
+      "abdi_ranaldo_spread_median": 0.000481
+     },
+     "2018": {
+      "zero_volume_share": 0.151394,
+      "stale_close_share": 0.183267,
+      "median_dollar_volume": 18274.707363,
+      "abdi_ranaldo_spread_median": 0.003802
+     },
+     "2019": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.0,
+      "median_dollar_volume": 188299.094508,
+      "abdi_ranaldo_spread_median": 0.005012
+     },
+     "2020": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.003953,
+      "median_dollar_volume": 425910.701449,
+      "abdi_ranaldo_spread_median": 0.002167
+     },
+     "2021": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.0,
+      "median_dollar_volume": 293783.002436,
+      "abdi_ranaldo_spread_median": 0.0
+     },
+     "2022": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.0,
+      "median_dollar_volume": 707791.145044,
+      "abdi_ranaldo_spread_median": 0.004101
+     }
+    },
+    "worst_resid_days": {
+     "2014-11-26": -0.132243,
+     "2015-10-09": -0.058111,
+     "2016-05-19": -0.051548,
+     "2009-05-22": -0.044159,
+     "2016-03-03": -0.040497
+    },
+    "best_resid_days": {
+     "2014-12-01": 0.165673,
+     "2015-10-08": 0.056491,
+     "2016-02-24": 0.051401,
+     "2016-05-25": 0.045113,
+     "2016-02-22": 0.044832
+    },
+    "extreme": {
+     "2020-02/03 (COVID)": {
+      "cum_resid": -0.003138,
+      "drag_annualized": 0.015906,
+      "worst_day_resid": -0.015441,
+      "worst_day": "2020-03-20",
+      "te_daily_ann": 0.097693,
+      "biggest_underlying_days": {
+       "2020-03-16": {
+        "r_u": 0.026417,
+        "fund": 0.084936,
+        "model": 0.079205
+       },
+       "2020-03-20": {
+        "r_u": 0.025478,
+        "fund": 0.06099,
+        "model": 0.076431
+       },
+       "2020-03-17": {
+        "r_u": -0.025073,
+        "fund": -0.088956,
+        "model": -0.075231
+       }
+      }
+     },
+     "2022 (rates)": {
+      "cum_resid": -0.002582,
+      "drag_annualized": 0.003307,
+      "worst_day_resid": -0.007886,
+      "worst_day": "2022-03-23",
+      "te_daily_ann": 0.029534,
+      "biggest_underlying_days": {
+       "2022-09-28": {
+        "r_u": 0.022525,
+        "fund": 0.065398,
+        "model": 0.067394
+       },
+       "2022-06-13": {
+        "r_u": -0.01777,
+        "fund": -0.055319,
+        "model": -0.053535
+       },
+       "2022-09-26": {
+        "r_u": -0.016629,
+        "fund": -0.048694,
+        "model": -0.050411
+       }
+      }
+     }
+    }
+   },
+   "TMF": {
+    "underlying": "TLT",
+    "multiple": 3,
+    "fee_net": 0.01,
+    "etf_fee": 0.0015,
+    "first": "2009-04-17",
+    "last": "2022-12-30",
+    "total": {
+     "n": 3425.0,
+     "drag": 0.019907,
+     "spread_tbill": 0.007203,
+     "spread_ff": 0.007153,
+     "spread_libor": 0.004526
+    },
+    "sim_drag": 0.0204,
+    "by_year": {
+     "2009": {
+      "n": 178.0,
+      "drag": 0.131778,
+      "spread_tbill": 0.063139,
+      "spread_ff": 0.062905,
+      "spread_libor": 0.059705
+     },
+     "2010": {
+      "n": 250.0,
+      "drag": 0.022239,
+      "spread_tbill": 0.00837,
+      "spread_ff": 0.007996,
+      "spread_libor": 0.006325
+     },
+     "2011": {
+      "n": 250.0,
+      "drag": 0.022028,
+      "spread_tbill": 0.008264,
+      "spread_ff": 0.007777,
+      "spread_libor": 0.005446
+     },
+     "2012": {
+      "n": 248.0,
+      "drag": 0.006075,
+      "spread_tbill": 0.000287,
+      "spread_ff": -0.000243,
+      "spread_libor": -0.003114
+     },
+     "2013": {
+      "n": 250.0,
+      "drag": 0.01252,
+      "spread_tbill": 0.00351,
+      "spread_ff": 0.003011,
+      "spread_libor": 0.001418
+     },
+     "2014": {
+      "n": 250.0,
+      "drag": 0.011448,
+      "spread_tbill": 0.002974,
+      "spread_ff": 0.002415,
+      "spread_libor": 0.000972
+     },
+     "2015": {
+      "n": 250.0,
+      "drag": 0.022059,
+      "spread_tbill": 0.00828,
+      "spread_ff": 0.007457,
+      "spread_libor": 0.005635
+     },
+     "2016": {
+      "n": 250.0,
+      "drag": 0.006031,
+      "spread_tbill": 0.000266,
+      "spread_ff": -0.000473,
+      "spread_libor": -0.003983
+     },
+     "2017": {
+      "n": 250.0,
+      "drag": 0.012722,
+      "spread_tbill": 0.003611,
+      "spread_ff": 0.003046,
+      "spread_libor": 0.000327
+     },
+     "2018": {
+      "n": 249.0,
+      "drag": 0.003471,
+      "spread_tbill": -0.001015,
+      "spread_ff": 0.000348,
+      "spread_libor": -0.004729
+     },
+     "2019": {
+      "n": 250.0,
+      "drag": 0.015339,
+      "spread_tbill": 0.004919,
+      "spread_ff": 0.004321,
+      "spread_libor": 0.002234
+     },
+     "2020": {
+      "n": 251.0,
+      "drag": 0.011831,
+      "spread_tbill": 0.003165,
+      "spread_ff": 0.003106,
+      "spread_libor": 0.000245
+     },
+     "2021": {
+      "n": 250.0,
+      "drag": 0.024714,
+      "spread_tbill": 0.009607,
+      "spread_ff": 0.00928,
+      "spread_libor": 0.008457
+     },
+     "2022": {
+      "n": 249.0,
+      "drag": 0.009073,
+      "spread_tbill": 0.001787,
+      "spread_ff": 0.005462,
+      "spread_libor": 0.00088
+     }
+    },
+    "noise": {
+     "te_daily_ann": 0.038443,
+     "te_weekly_ann": 0.023715,
+     "ac1": -0.457379,
+     "price_noise_sd": 0.001635,
+     "corr_daily": 0.996463,
+     "corr_weekly": 0.998459
+    },
+    "crash_slope": {
+     "const_bp_per_week": 3.606319,
+     "t_const": 1.465579,
+     "slope_abs": -0.021814,
+     "t_abs": -3.518818,
+     "slope_r": 0.016519,
+     "t_r": 2.691986,
+     "weeks": 716
+    },
+    "crash_fit": {
+     "const_bp_per_month": -20.130504,
+     "var_slope": 0.199006,
+     "t_var": 1.414321,
+     "rate_slope": 0.301406,
+     "t_rate": 0.631739,
+     "r2": 0.014176,
+     "months": 164
+    },
+    "liquidity": {
+     "2009": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.0,
+      "median_dollar_volume": 1109507.74144,
+      "abdi_ranaldo_spread_median": 0.0
+     },
+     "2010": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.007937,
+      "median_dollar_volume": 1919731.749148,
+      "abdi_ranaldo_spread_median": 0.005728
+     },
+     "2011": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.0,
+      "median_dollar_volume": 6800068.728069,
+      "abdi_ranaldo_spread_median": 0.011224
+     },
+     "2012": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.004,
+      "median_dollar_volume": 6465714.557898,
+      "abdi_ranaldo_spread_median": 0.001048
+     },
+     "2013": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.0,
+      "median_dollar_volume": 5009256.786554,
+      "abdi_ranaldo_spread_median": 0.004301
+     },
+     "2014": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.0,
+      "median_dollar_volume": 6820152.990055,
+      "abdi_ranaldo_spread_median": 0.001568
+     },
+     "2015": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.003968,
+      "median_dollar_volume": 14664033.873843,
+      "abdi_ranaldo_spread_median": 0.006863
+     },
+     "2016": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.0,
+      "median_dollar_volume": 11043876.683375,
+      "abdi_ranaldo_spread_median": 0.007178
+     },
+     "2017": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.003984,
+      "median_dollar_volume": 7209309.831097,
+      "abdi_ranaldo_spread_median": 0.00731
+     },
+     "2018": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.015936,
+      "median_dollar_volume": 7451446.712638,
+      "abdi_ranaldo_spread_median": 0.003768
+     },
+     "2019": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.003968,
+      "median_dollar_volume": 12984207.647986,
+      "abdi_ranaldo_spread_median": 0.005331
+     },
+     "2020": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.003953,
+      "median_dollar_volume": 37253968.835884,
+      "abdi_ranaldo_spread_median": 0.00671
+     },
+     "2021": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.0,
+      "median_dollar_volume": 31073975.22962,
+      "abdi_ranaldo_spread_median": 0.008623
+     },
+     "2022": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.003984,
+      "median_dollar_volume": 57224830.023041,
+      "abdi_ranaldo_spread_median": 0.014478
+     }
+    },
+    "worst_resid_days": {
+     "2020-03-16": -0.026637,
+     "2020-03-20": -0.021997,
+     "2020-02-28": -0.020185,
+     "2009-04-24": -0.018909,
+     "2009-04-22": -0.015928
+    },
+    "best_resid_days": {
+     "2020-12-10": 0.022025,
+     "2020-03-17": 0.020795,
+     "2020-03-02": 0.01857,
+     "2009-04-27": 0.016574,
+     "2009-05-29": 0.015452
+    },
+    "extreme": {
+     "2020-02/03 (COVID)": {
+      "cum_resid": -0.013176,
+      "drag_annualized": 0.066794,
+      "worst_day_resid": -0.026637,
+      "worst_day": "2020-03-16",
+      "te_daily_ann": 0.126353,
+      "biggest_underlying_days": {
+       "2020-03-20": {
+        "r_u": 0.075196,
+        "fund": 0.203587,
+        "model": 0.225584
+       },
+       "2020-03-17": {
+        "r_u": -0.066683,
+        "fund": -0.179267,
+        "model": -0.200062
+       },
+       "2020-03-16": {
+        "r_u": 0.064765,
+        "fund": 0.167614,
+        "model": 0.194251
+       }
+      }
+     },
+     "2022 (rates)": {
+      "cum_resid": -0.00936,
+      "drag_annualized": 0.011987,
+      "worst_day_resid": -0.00577,
+      "worst_day": "2022-04-01",
+      "te_daily_ann": 0.030645,
+      "biggest_underlying_days": {
+       "2022-03-02": {
+        "r_u": -0.034183,
+        "fund": -0.10173,
+        "model": -0.102566
+       },
+       "2022-09-28": {
+        "r_u": 0.033482,
+        "fund": 0.099394,
+        "model": 0.100263
+       },
+       "2022-06-13": {
+        "r_u": -0.031379,
+        "fund": -0.094891,
+        "model": -0.094361
+       }
+      }
+     }
+    }
+   },
+   "UGL": {
+    "underlying": "GLD",
+    "multiple": 2,
+    "fee_net": 0.0095,
+    "etf_fee": 0.004,
+    "first": "2008-12-04",
+    "last": "2022-12-30",
+    "total": {
+     "n": 3516.0,
+     "drag": 0.023839,
+     "spread_tbill": 0.022339,
+     "spread_ff": 0.02229,
+     "spread_libor": 0.019426
+    },
+    "sim_drag": 0.0169,
+    "by_year": {
+     "2009": {
+      "n": 250.0,
+      "drag": 0.040755,
+      "spread_tbill": 0.039255,
+      "spread_ff": 0.039165,
+      "spread_libor": 0.033871
+     },
+     "2010": {
+      "n": 250.0,
+      "drag": 0.026173,
+      "spread_tbill": 0.024673,
+      "spread_ff": 0.024299,
+      "spread_libor": 0.022629
+     },
+     "2011": {
+      "n": 250.0,
+      "drag": 0.029705,
+      "spread_tbill": 0.028205,
+      "spread_ff": 0.027718,
+      "spread_libor": 0.025387
+     },
+     "2012": {
+      "n": 248.0,
+      "drag": 0.02667,
+      "spread_tbill": 0.02517,
+      "spread_ff": 0.02464,
+      "spread_libor": 0.021768
+     },
+     "2013": {
+      "n": 250.0,
+      "drag": 0.010518,
+      "spread_tbill": 0.009018,
+      "spread_ff": 0.008519,
+      "spread_libor": 0.006925
+     },
+     "2014": {
+      "n": 250.0,
+      "drag": 0.005284,
+      "spread_tbill": 0.003784,
+      "spread_ff": 0.003226,
+      "spread_libor": 0.001782
+     },
+     "2015": {
+      "n": 250.0,
+      "drag": 0.011434,
+      "spread_tbill": 0.009934,
+      "spread_ff": 0.009111,
+      "spread_libor": 0.007289
+     },
+     "2016": {
+      "n": 250.0,
+      "drag": 0.014459,
+      "spread_tbill": 0.012959,
+      "spread_ff": 0.01222,
+      "spread_libor": 0.008711
+     },
+     "2017": {
+      "n": 250.0,
+      "drag": 0.019157,
+      "spread_tbill": 0.017657,
+      "spread_ff": 0.017092,
+      "spread_libor": 0.014373
+     },
+     "2018": {
+      "n": 249.0,
+      "drag": 0.01432,
+      "spread_tbill": 0.01282,
+      "spread_ff": 0.014183,
+      "spread_libor": 0.009106
+     },
+     "2019": {
+      "n": 250.0,
+      "drag": 0.022711,
+      "spread_tbill": 0.021211,
+      "spread_ff": 0.020612,
+      "spread_libor": 0.018526
+     },
+     "2020": {
+      "n": 251.0,
+      "drag": 0.063277,
+      "spread_tbill": 0.061777,
+      "spread_ff": 0.061718,
+      "spread_libor": 0.058857
+     },
+     "2021": {
+      "n": 250.0,
+      "drag": 0.025685,
+      "spread_tbill": 0.024185,
+      "spread_ff": 0.023858,
+      "spread_libor": 0.023034
+     },
+     "2022": {
+      "n": 249.0,
+      "drag": 0.017825,
+      "spread_tbill": 0.016325,
+      "spread_ff": 0.020001,
+      "spread_libor": 0.015419
+     }
+    },
+    "noise": {
+     "te_daily_ann": 0.028016,
+     "te_weekly_ann": 0.019717,
+     "ac1": -0.376227,
+     "price_noise_sd": 0.001082,
+     "corr_daily": 0.996332,
+     "corr_weekly": 0.998343
+    },
+    "crash_slope": {
+     "const_bp_per_week": -8.857567,
+     "t_const": -3.991818,
+     "slope_abs": 0.011719,
+     "t_abs": 2.103978,
+     "slope_r": 0.012238,
+     "t_r": 2.557405,
+     "weeks": 735
+    },
+    "crash_fit": {
+     "const_bp_per_month": -24.72043,
+     "var_slope": 0.114722,
+     "t_var": 0.760541,
+     "rate_slope": 0.4764,
+     "t_rate": 1.221162,
+     "r2": 0.010059,
+     "months": 169
+    },
+    "liquidity": {
+     "2008": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.0,
+      "median_dollar_volume": 2293795.027161,
+      "abdi_ranaldo_spread_median": 0.0
+     },
+     "2009": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.007937,
+      "median_dollar_volume": 8561697.822952,
+      "abdi_ranaldo_spread_median": 0.0
+     },
+     "2010": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.007937,
+      "median_dollar_volume": 10050825.009918,
+      "abdi_ranaldo_spread_median": 0.000902
+     },
+     "2011": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.003968,
+      "median_dollar_volume": 24705035.693741,
+      "abdi_ranaldo_spread_median": 0.0
+     },
+     "2012": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.004,
+      "median_dollar_volume": 14551434.266281,
+      "abdi_ranaldo_spread_median": 0.0
+     },
+     "2013": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.003968,
+      "median_dollar_volume": 7695018.049622,
+      "abdi_ranaldo_spread_median": 0.0
+     },
+     "2014": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.015873,
+      "median_dollar_volume": 2071269.979858,
+      "abdi_ranaldo_spread_median": 0.002725
+     },
+     "2015": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.003968,
+      "median_dollar_volume": 969925.517464,
+      "abdi_ranaldo_spread_median": 0.0
+     },
+     "2016": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.0,
+      "median_dollar_volume": 1780675.536346,
+      "abdi_ranaldo_spread_median": 0.000889
+     },
+     "2017": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.003984,
+      "median_dollar_volume": 1409429.062271,
+      "abdi_ranaldo_spread_median": 0.0
+     },
+     "2018": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.023904,
+      "median_dollar_volume": 1068649.95575,
+      "abdi_ranaldo_spread_median": 0.0
+     },
+     "2019": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.007937,
+      "median_dollar_volume": 2838546.053123,
+      "abdi_ranaldo_spread_median": 0.001787
+     },
+     "2020": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.0,
+      "median_dollar_volume": 9660144.313812,
+      "abdi_ranaldo_spread_median": 0.0
+     },
+     "2021": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.003968,
+      "median_dollar_volume": 7292348.454094,
+      "abdi_ranaldo_spread_median": 0.0
+     },
+     "2022": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.0,
+      "median_dollar_volume": 7104024.041748,
+      "abdi_ranaldo_spread_median": 0.001495
+     }
+    },
+    "worst_resid_days": {
+     "2020-04-14": -0.026379,
+     "2020-03-30": -0.019864,
+     "2020-04-07": -0.015713,
+     "2020-04-16": -0.01092,
+     "2008-12-12": -0.010087
+    },
+    "best_resid_days": {
+     "2020-03-24": 0.021584,
+     "2020-04-06": 0.016669,
+     "2020-04-02": 0.013948,
+     "2020-04-08": 0.012494,
+     "2020-04-09": 0.010453
+    },
+    "extreme": {
+     "2008-Q4 (GFC)": {
+      "cum_resid": -0.007521,
+      "drag_annualized": 0.098036,
+      "worst_day_resid": -0.010087,
+      "worst_day": "2008-12-12",
+      "te_daily_ann": 0.088549,
+      "biggest_underlying_days": {
+       "2008-12-10": {
+        "r_u": 0.044805,
+        "fund": 0.086957,
+        "model": 0.08961
+       },
+       "2008-12-26": {
+        "r_u": 0.025641,
+        "fund": 0.050152,
+        "model": 0.051282
+       },
+       "2008-12-08": {
+        "r_u": 0.022544,
+        "fund": 0.036585,
+        "model": 0.045087
+       }
+      }
+     },
+     "2020-02/03 (COVID)": {
+      "cum_resid": 0.000527,
+      "drag_annualized": -0.002672,
+      "worst_day_resid": -0.026379,
+      "worst_day": "2020-04-14",
+      "te_daily_ann": 0.12619,
+      "biggest_underlying_days": {
+       "2020-03-24": {
+        "r_u": 0.04853,
+        "fund": 0.118644,
+        "model": 0.09706
+       },
+       "2020-03-23": {
+        "r_u": 0.04418,
+        "fund": 0.095423,
+        "model": 0.088355
+       },
+       "2020-03-12": {
+        "r_u": -0.039888,
+        "fund": -0.078435,
+        "model": -0.079788
+       }
+      }
+     },
+     "2022 (rates)": {
+      "cum_resid": -0.01488,
+      "drag_annualized": 0.019057,
+      "worst_day_resid": -0.004889,
+      "worst_day": "2022-07-28",
+      "te_daily_ann": 0.017784,
+      "biggest_underlying_days": {
+       "2022-03-09": {
+        "r_u": -0.029711,
+        "fund": -0.060505,
+        "model": -0.059432
+       },
+       "2022-03-08": {
+        "r_u": 0.027359,
+        "fund": 0.058682,
+        "model": 0.054707
+       },
+       "2022-06-13": {
+        "r_u": -0.026412,
+        "fund": -0.055601,
+        "model": -0.052937
+       }
+      }
+     }
+    }
+   },
+   "SSO": {
+    "underlying": "SPY",
+    "multiple": 2,
+    "fee_net": 0.0089,
+    "etf_fee": 0.000945,
+    "first": "2006-06-22",
+    "last": "2022-12-30",
+    "total": {
+     "n": 4129.0,
+     "drag": 0.017267,
+     "spread_tbill": 0.010257,
+     "spread_ff": 0.009492,
+     "spread_libor": 0.006176
+    },
+    "sim_drag": null,
+    "by_year": {
+     "2006": {
+      "n": 132.0,
+      "drag": 0.015553,
+      "spread_tbill": 0.008543,
+      "spread_ff": 0.006527,
+      "spread_libor": 0.003521
+     },
+     "2007": {
+      "n": 249.0,
+      "drag": 0.020189,
+      "spread_tbill": 0.013179,
+      "spread_ff": 0.007615,
+      "spread_libor": 0.003806
+     },
+     "2008": {
+      "n": 251.0,
+      "drag": 0.077972,
+      "spread_tbill": 0.070962,
+      "spread_ff": 0.065609,
+      "spread_libor": 0.055451
+     },
+     "2009": {
+      "n": 250.0,
+      "drag": 0.010271,
+      "spread_tbill": 0.003261,
+      "spread_ff": 0.003171,
+      "spread_libor": -0.002123
+     },
+     "2010": {
+      "n": 250.0,
+      "drag": 0.009358,
+      "spread_tbill": 0.002348,
+      "spread_ff": 0.001974,
+      "spread_libor": 0.000303
+     },
+     "2011": {
+      "n": 250.0,
+      "drag": 0.013379,
+      "spread_tbill": 0.006369,
+      "spread_ff": 0.005882,
+      "spread_libor": 0.003551
+     },
+     "2012": {
+      "n": 248.0,
+      "drag": 0.008975,
+      "spread_tbill": 0.001965,
+      "spread_ff": 0.001435,
+      "spread_libor": -0.001437
+     },
+     "2013": {
+      "n": 250.0,
+      "drag": 0.014174,
+      "spread_tbill": 0.007164,
+      "spread_ff": 0.006665,
+      "spread_libor": 0.005072
+     },
+     "2014": {
+      "n": 250.0,
+      "drag": 0.012088,
+      "spread_tbill": 0.005078,
+      "spread_ff": 0.004519,
+      "spread_libor": 0.003075
+     },
+     "2015": {
+      "n": 250.0,
+      "drag": 0.012121,
+      "spread_tbill": 0.005111,
+      "spread_ff": 0.004288,
+      "spread_libor": 0.002466
+     },
+     "2016": {
+      "n": 250.0,
+      "drag": 0.013939,
+      "spread_tbill": 0.006929,
+      "spread_ff": 0.00619,
+      "spread_libor": 0.00268
+     },
+     "2017": {
+      "n": 250.0,
+      "drag": 0.012325,
+      "spread_tbill": 0.005315,
+      "spread_ff": 0.00475,
+      "spread_libor": 0.002032
+     },
+     "2018": {
+      "n": 249.0,
+      "drag": 0.015449,
+      "spread_tbill": 0.008439,
+      "spread_ff": 0.009802,
+      "spread_libor": 0.004725
+     },
+     "2019": {
+      "n": 250.0,
+      "drag": 0.015532,
+      "spread_tbill": 0.008522,
+      "spread_ff": 0.007923,
+      "spread_libor": 0.005837
+     },
+     "2020": {
+      "n": 251.0,
+      "drag": 0.012411,
+      "spread_tbill": 0.005401,
+      "spread_ff": 0.005342,
+      "spread_libor": 0.00248
+     },
+     "2021": {
+      "n": 250.0,
+      "drag": 0.014342,
+      "spread_tbill": 0.007332,
+      "spread_ff": 0.007006,
+      "spread_libor": 0.006182
+     },
+     "2022": {
+      "n": 249.0,
+      "drag": 0.014496,
+      "spread_tbill": 0.007486,
+      "spread_ff": 0.011161,
+      "spread_libor": 0.006579
+     }
+    },
+    "noise": {
+     "te_daily_ann": 0.037575,
+     "te_weekly_ann": 0.015102,
+     "ac1": -0.46757,
+     "price_noise_sd": 0.001619,
+     "corr_daily": 0.995726,
+     "corr_weekly": 0.99922
+    },
+    "crash_slope": {
+     "const_bp_per_week": 1.033894,
+     "t_const": 0.777861,
+     "slope_abs": -0.009859,
+     "t_abs": -3.810314,
+     "slope_r": -0.025007,
+     "t_r": -7.450738,
+     "weeks": 863
+    },
+    "crash_fit": {
+     "const_bp_per_month": -4.373806,
+     "var_slope": -0.25889,
+     "t_var": -12.041396,
+     "rate_slope": -0.108014,
+     "t_rate": -0.806187,
+     "r2": 0.422732,
+     "months": 198
+    },
+    "liquidity": {
+     "2006": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.0,
+      "median_dollar_volume": 5483327.859809,
+      "abdi_ranaldo_spread_median": 0.0
+     },
+     "2007": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.003984,
+      "median_dollar_volume": 48688436.677086,
+      "abdi_ranaldo_spread_median": 0.009238
+     },
+     "2008": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.003953,
+      "median_dollar_volume": 593318188.750086,
+      "abdi_ranaldo_spread_median": 0.002973
+     },
+     "2009": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.003968,
+      "median_dollar_volume": 1088085416.870786,
+      "abdi_ranaldo_spread_median": 0.007182
+     },
+     "2010": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.007937,
+      "median_dollar_volume": 588492346.467794,
+      "abdi_ranaldo_spread_median": 0.005689
+     },
+     "2011": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.003968,
+      "median_dollar_volume": 659743185.209017,
+      "abdi_ranaldo_spread_median": 0.003591
+     },
+     "2012": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.024,
+      "median_dollar_volume": 378223284.499561,
+      "abdi_ranaldo_spread_median": 0.0
+     },
+     "2013": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.003968,
+      "median_dollar_volume": 434703386.429041,
+      "abdi_ranaldo_spread_median": 0.004093
+     },
+     "2014": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.0,
+      "median_dollar_volume": 448732301.623801,
+      "abdi_ranaldo_spread_median": 0.00274
+     },
+     "2015": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.003968,
+      "median_dollar_volume": 292061353.985535,
+      "abdi_ranaldo_spread_median": 0.001313
+     },
+     "2016": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.0,
+      "median_dollar_volume": 191576845.986782,
+      "abdi_ranaldo_spread_median": 0.001786
+     },
+     "2017": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.0,
+      "median_dollar_volume": 134448495.694793,
+      "abdi_ranaldo_spread_median": 0.002038
+     },
+     "2018": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.003984,
+      "median_dollar_volume": 215198239.363815,
+      "abdi_ranaldo_spread_median": 0.0
+     },
+     "2019": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.0,
+      "median_dollar_volume": 154286257.525768,
+      "abdi_ranaldo_spread_median": 0.0
+     },
+     "2020": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.0,
+      "median_dollar_volume": 246150911.887534,
+      "abdi_ranaldo_spread_median": 0.00574
+     },
+     "2021": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.0,
+      "median_dollar_volume": 221029278.428406,
+      "abdi_ranaldo_spread_median": 0.004515
+     },
+     "2022": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.0,
+      "median_dollar_volume": 279550498.07674,
+      "abdi_ranaldo_spread_median": 0.008661
+     }
+    },
+    "worst_resid_days": {
+     "2008-10-14": -0.049229,
+     "2008-10-20": -0.032066,
+     "2008-11-18": -0.030309,
+     "2008-09-30": -0.023828,
+     "2008-11-24": -0.02354
+    },
+    "best_resid_days": {
+     "2008-10-24": 0.029327,
+     "2008-11-19": 0.028689,
+     "2008-10-31": 0.027914,
+     "2008-10-15": 0.025811,
+     "2008-10-10": 0.024959
+    },
+    "extreme": {
+     "2008-Q4 (GFC)": {
+      "cum_resid": -0.059603,
+      "drag_annualized": 0.197773,
+      "worst_day_resid": -0.049229,
+      "worst_day": "2008-10-14",
+      "te_daily_ann": 0.229731,
+      "biggest_underlying_days": {
+       "2008-10-14": {
+        "r_u": 0.128249,
+        "fund": 0.207241,
+        "model": 0.25647
+       },
+       "2008-10-28": {
+        "r_u": 0.116855,
+        "fund": 0.221189,
+        "model": 0.233687
+       },
+       "2008-10-15": {
+        "r_u": -0.098448,
+        "fund": -0.171094,
+        "model": -0.196905
+       }
+      }
+     },
+     "2020-02/03 (COVID)": {
+      "cum_resid": -0.002757,
+      "drag_annualized": 0.013976,
+      "worst_day_resid": -0.014712,
+      "worst_day": "2020-03-16",
+      "te_daily_ann": 0.06693,
+      "biggest_underlying_days": {
+       "2020-03-16": {
+        "r_u": -0.109424,
+        "fund": -0.233582,
+        "model": -0.21887
+       },
+       "2020-03-12": {
+        "r_u": -0.095677,
+        "fund": -0.190938,
+        "model": -0.191366
+       },
+       "2020-03-24": {
+        "r_u": 0.090603,
+        "fund": 0.188929,
+        "model": 0.181206
+       }
+      }
+     },
+     "2022 (rates)": {
+      "cum_resid": -0.010655,
+      "drag_annualized": 0.013645,
+      "worst_day_resid": -0.002613,
+      "worst_day": "2022-06-17",
+      "te_daily_ann": 0.007914,
+      "biggest_underlying_days": {
+       "2022-09-13": {
+        "r_u": -0.043482,
+        "fund": -0.086634,
+        "model": -0.087051
+       },
+       "2022-05-18": {
+        "r_u": -0.040312,
+        "fund": -0.080121,
+        "model": -0.080653
+       },
+       "2022-06-13": {
+        "r_u": -0.037968,
+        "fund": -0.076232,
+        "model": -0.076048
+       }
+      }
+     }
+    }
+   },
+   "QLD": {
+    "underlying": "QQQ",
+    "multiple": 2,
+    "fee_net": 0.0095,
+    "etf_fee": 0.002,
+    "first": "2006-06-22",
+    "last": "2022-12-30",
+    "total": {
+     "n": 4129.0,
+     "drag": 0.016733,
+     "spread_tbill": 0.011233,
+     "spread_ff": 0.010469,
+     "spread_libor": 0.007152
+    },
+    "sim_drag": null,
+    "by_year": {
+     "2006": {
+      "n": 132.0,
+      "drag": 0.014298,
+      "spread_tbill": 0.008798,
+      "spread_ff": 0.006782,
+      "spread_libor": 0.003776
+     },
+     "2007": {
+      "n": 249.0,
+      "drag": 0.019191,
+      "spread_tbill": 0.013691,
+      "spread_ff": 0.008126,
+      "spread_libor": 0.004317
+     },
+     "2008": {
+      "n": 251.0,
+      "drag": 0.06331,
+      "spread_tbill": 0.05781,
+      "spread_ff": 0.052456,
+      "spread_libor": 0.042298
+     },
+     "2009": {
+      "n": 250.0,
+      "drag": 0.014543,
+      "spread_tbill": 0.009043,
+      "spread_ff": 0.008953,
+      "spread_libor": 0.003659
+     },
+     "2010": {
+      "n": 250.0,
+      "drag": 0.016282,
+      "spread_tbill": 0.010782,
+      "spread_ff": 0.010409,
+      "spread_libor": 0.008738
+     },
+     "2011": {
+      "n": 250.0,
+      "drag": 0.012863,
+      "spread_tbill": 0.007363,
+      "spread_ff": 0.006876,
+      "spread_libor": 0.004545
+     },
+     "2012": {
+      "n": 248.0,
+      "drag": 0.010742,
+      "spread_tbill": 0.005242,
+      "spread_ff": 0.004711,
+      "spread_libor": 0.00184
+     },
+     "2013": {
+      "n": 250.0,
+      "drag": 0.009275,
+      "spread_tbill": 0.003775,
+      "spread_ff": 0.003276,
+      "spread_libor": 0.001683
+     },
+     "2014": {
+      "n": 250.0,
+      "drag": 0.012247,
+      "spread_tbill": 0.006747,
+      "spread_ff": 0.006188,
+      "spread_libor": 0.004745
+     },
+     "2015": {
+      "n": 250.0,
+      "drag": 0.0117,
+      "spread_tbill": 0.0062,
+      "spread_ff": 0.005377,
+      "spread_libor": 0.003555
+     },
+     "2016": {
+      "n": 250.0,
+      "drag": 0.01278,
+      "spread_tbill": 0.00728,
+      "spread_ff": 0.006541,
+      "spread_libor": 0.003032
+     },
+     "2017": {
+      "n": 250.0,
+      "drag": 0.012904,
+      "spread_tbill": 0.007404,
+      "spread_ff": 0.006839,
+      "spread_libor": 0.004121
+     },
+     "2018": {
+      "n": 249.0,
+      "drag": 0.014106,
+      "spread_tbill": 0.008606,
+      "spread_ff": 0.009969,
+      "spread_libor": 0.004892
+     },
+     "2019": {
+      "n": 250.0,
+      "drag": 0.012784,
+      "spread_tbill": 0.007284,
+      "spread_ff": 0.006685,
+      "spread_libor": 0.004599
+     },
+     "2020": {
+      "n": 251.0,
+      "drag": 0.016241,
+      "spread_tbill": 0.010741,
+      "spread_ff": 0.010682,
+      "spread_libor": 0.007821
+     },
+     "2021": {
+      "n": 250.0,
+      "drag": 0.01456,
+      "spread_tbill": 0.00906,
+      "spread_ff": 0.008733,
+      "spread_libor": 0.00791
+     },
+     "2022": {
+      "n": 249.0,
+      "drag": 0.015357,
+      "spread_tbill": 0.009857,
+      "spread_ff": 0.013533,
+      "spread_libor": 0.008951
+     }
+    },
+    "noise": {
+     "te_daily_ann": 0.043625,
+     "te_weekly_ann": 0.020922,
+     "ac1": -0.491942,
+     "price_noise_sd": 0.001928,
+     "corr_daily": 0.995245,
+     "corr_weekly": 0.998789
+    },
+    "crash_slope": {
+     "const_bp_per_week": 2.146663,
+     "t_const": 1.340115,
+     "slope_abs": -0.011046,
+     "t_abs": -3.913871,
+     "slope_r": -0.008653,
+     "t_r": -2.664169,
+     "weeks": 863
+    },
+    "crash_fit": {
+     "const_bp_per_month": -2.325613,
+     "var_slope": -0.257688,
+     "t_var": -7.642639,
+     "rate_slope": -0.101254,
+     "t_rate": -0.558384,
+     "r2": 0.228121,
+     "months": 198
+    },
+    "liquidity": {
+     "2006": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.0,
+      "median_dollar_volume": 23603214.182194,
+      "abdi_ranaldo_spread_median": 0.0
+     },
+     "2007": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.003984,
+      "median_dollar_volume": 126384991.558934,
+      "abdi_ranaldo_spread_median": 0.003967
+     },
+     "2008": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.003953,
+      "median_dollar_volume": 1114834928.068083,
+      "abdi_ranaldo_spread_median": 0.011574
+     },
+     "2009": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.007937,
+      "median_dollar_volume": 608276703.427376,
+      "abdi_ranaldo_spread_median": 0.001757
+     },
+     "2010": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.0,
+      "median_dollar_volume": 392085353.126308,
+      "abdi_ranaldo_spread_median": 0.006346
+     },
+     "2011": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.0,
+      "median_dollar_volume": 332065208.080294,
+      "abdi_ranaldo_spread_median": 0.004972
+     },
+     "2012": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.004,
+      "median_dollar_volume": 198019347.27677,
+      "abdi_ranaldo_spread_median": 0.0
+     },
+     "2013": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.0,
+      "median_dollar_volume": 144279445.202288,
+      "abdi_ranaldo_spread_median": 0.003041
+     },
+     "2014": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.0,
+      "median_dollar_volume": 211446628.099794,
+      "abdi_ranaldo_spread_median": 0.000796
+     },
+     "2015": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.0,
+      "median_dollar_volume": 143705187.805588,
+      "abdi_ranaldo_spread_median": 0.0
+     },
+     "2016": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.003968,
+      "median_dollar_volume": 89194212.228503,
+      "abdi_ranaldo_spread_median": 0.005388
+     },
+     "2017": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.003984,
+      "median_dollar_volume": 75442476.332748,
+      "abdi_ranaldo_spread_median": 0.005671
+     },
+     "2018": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.0,
+      "median_dollar_volume": 133900189.708681,
+      "abdi_ranaldo_spread_median": 0.004107
+     },
+     "2019": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.0,
+      "median_dollar_volume": 104588659.215052,
+      "abdi_ranaldo_spread_median": 0.0
+     },
+     "2020": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.003953,
+      "median_dollar_volume": 198455429.756141,
+      "abdi_ranaldo_spread_median": 0.007295
+     },
+     "2021": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.0,
+      "median_dollar_volume": 203424186.935542,
+      "abdi_ranaldo_spread_median": 0.007307
+     },
+     "2022": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.0,
+      "median_dollar_volume": 284153093.575539,
+      "abdi_ranaldo_spread_median": 0.007584
+     }
+    },
+    "worst_resid_days": {
+     "2008-09-29": -0.034241,
+     "2008-09-19": -0.027182,
+     "2008-04-18": -0.023716,
+     "2008-10-09": -0.023572,
+     "2008-09-25": -0.021569
+    },
+    "best_resid_days": {
+     "2008-09-30": 0.046285,
+     "2008-07-18": 0.033389,
+     "2008-10-10": 0.027636,
+     "2008-10-07": 0.02671,
+     "2008-03-27": 0.023832
+    },
+    "extreme": {
+     "2008-Q4 (GFC)": {
+      "cum_resid": -0.049387,
+      "drag_annualized": 0.163876,
+      "worst_day_resid": -0.034241,
+      "worst_day": "2008-09-29",
+      "te_daily_ann": 0.187049,
+      "biggest_underlying_days": {
+       "2008-10-28": {
+        "r_u": 0.110491,
+        "fund": 0.209216,
+        "model": 0.22096
+       },
+       "2008-10-15": {
+        "r_u": -0.089557,
+        "fund": -0.182736,
+        "model": -0.179123
+       },
+       "2008-09-29": {
+        "r_u": -0.079357,
+        "fund": -0.193027,
+        "model": -0.158787
+       }
+      }
+     },
+     "2020-02/03 (COVID)": {
+      "cum_resid": -0.005042,
+      "drag_annualized": 0.025563,
+      "worst_day_resid": -0.016822,
+      "worst_day": "2020-03-17",
+      "te_daily_ann": 0.073529,
+      "biggest_underlying_days": {
+       "2020-03-16": {
+        "r_u": -0.119788,
+        "fund": -0.24281,
+        "model": -0.239598
+       },
+       "2020-03-12": {
+        "r_u": -0.091691,
+        "fund": -0.185085,
+        "model": -0.183394
+       },
+       "2020-03-13": {
+        "r_u": 0.084706,
+        "fund": 0.190541,
+        "model": 0.169402
+       }
+      }
+     },
+     "2022 (rates)": {
+      "cum_resid": -0.010065,
+      "drag_annualized": 0.01289,
+      "worst_day_resid": -0.003603,
+      "worst_day": "2022-01-25",
+      "te_daily_ann": 0.015843,
+      "biggest_underlying_days": {
+       "2022-09-13": {
+        "r_u": -0.054837,
+        "fund": -0.110153,
+        "model": -0.10976
+       },
+       "2022-05-05": {
+        "r_u": -0.050364,
+        "fund": -0.099388,
+        "model": -0.100753
+       },
+       "2022-05-18": {
+        "r_u": -0.04909,
+        "fund": -0.099364,
+        "model": -0.09821
+       }
+      }
+     }
+    }
+   },
+   "TQQQ": {
+    "underlying": "QQQ",
+    "multiple": 3,
+    "fee_net": 0.009,
+    "etf_fee": 0.002,
+    "first": "2010-02-12",
+    "last": "2022-12-30",
+    "total": {
+     "n": 3219.0,
+     "drag": 0.022994,
+     "spread_tbill": 0.009997,
+     "spread_ff": 0.00996,
+     "spread_libor": 0.007354
+    },
+    "sim_drag": null,
+    "by_year": {
+     "2010": {
+      "n": 222.0,
+      "drag": 0.023698,
+      "spread_tbill": 0.010349,
+      "spread_ff": 0.009982,
+      "spread_libor": 0.008252
+     },
+     "2011": {
+      "n": 250.0,
+      "drag": 0.020805,
+      "spread_tbill": 0.008903,
+      "spread_ff": 0.008416,
+      "spread_libor": 0.006084
+     },
+     "2012": {
+      "n": 248.0,
+      "drag": 0.006641,
+      "spread_tbill": 0.001821,
+      "spread_ff": 0.00129,
+      "spread_libor": -0.001581
+     },
+     "2013": {
+      "n": 250.0,
+      "drag": 0.01637,
+      "spread_tbill": 0.006685,
+      "spread_ff": 0.006186,
+      "spread_libor": 0.004593
+     },
+     "2014": {
+      "n": 250.0,
+      "drag": 0.016405,
+      "spread_tbill": 0.006702,
+      "spread_ff": 0.006144,
+      "spread_libor": 0.0047
+     },
+     "2015": {
+      "n": 250.0,
+      "drag": 0.01817,
+      "spread_tbill": 0.007585,
+      "spread_ff": 0.006762,
+      "spread_libor": 0.004941
+     },
+     "2016": {
+      "n": 250.0,
+      "drag": 0.014158,
+      "spread_tbill": 0.005579,
+      "spread_ff": 0.00484,
+      "spread_libor": 0.00133
+     },
+     "2017": {
+      "n": 250.0,
+      "drag": 0.018637,
+      "spread_tbill": 0.007819,
+      "spread_ff": 0.007253,
+      "spread_libor": 0.004535
+     },
+     "2018": {
+      "n": 249.0,
+      "drag": 0.025585,
+      "spread_tbill": 0.011292,
+      "spread_ff": 0.012655,
+      "spread_libor": 0.007578
+     },
+     "2019": {
+      "n": 250.0,
+      "drag": 0.01904,
+      "spread_tbill": 0.00802,
+      "spread_ff": 0.007421,
+      "spread_libor": 0.005335
+     },
+     "2020": {
+      "n": 251.0,
+      "drag": 0.058527,
+      "spread_tbill": 0.027764,
+      "spread_ff": 0.027705,
+      "spread_libor": 0.024843
+     },
+     "2021": {
+      "n": 250.0,
+      "drag": 0.024523,
+      "spread_tbill": 0.010762,
+      "spread_ff": 0.010435,
+      "spread_libor": 0.009612
+     },
+     "2022": {
+      "n": 249.0,
+      "drag": 0.036441,
+      "spread_tbill": 0.016721,
+      "spread_ff": 0.020396,
+      "spread_libor": 0.015814
+     }
+    },
+    "noise": {
+     "te_daily_ann": 0.03248,
+     "te_weekly_ann": 0.021283,
+     "ac1": -0.399167,
+     "price_noise_sd": 0.001293,
+     "corr_daily": 0.998738,
+     "corr_weekly": 0.999377
+    },
+    "crash_slope": {
+     "const_bp_per_week": 4.444935,
+     "t_const": 2.39268,
+     "slope_abs": -0.019465,
+     "t_abs": -5.5974,
+     "slope_r": -0.012948,
+     "t_r": -3.189277,
+     "weeks": 673
+    },
+    "crash_fit": {
+     "const_bp_per_month": 4.149137,
+     "var_slope": -0.69967,
+     "t_var": -15.749382,
+     "rate_slope": 0.361596,
+     "t_rate": 1.060992,
+     "r2": 0.617197,
+     "months": 154
+    },
+    "liquidity": {
+     "2010": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.008889,
+      "median_dollar_volume": 29053273.336391,
+      "abdi_ranaldo_spread_median": 0.0
+     },
+     "2011": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.0,
+      "median_dollar_volume": 55896194.875468,
+      "abdi_ranaldo_spread_median": 0.008421
+     },
+     "2012": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.008,
+      "median_dollar_volume": 90493482.77394,
+      "abdi_ranaldo_spread_median": 0.0
+     },
+     "2013": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.003968,
+      "median_dollar_volume": 104601272.328123,
+      "abdi_ranaldo_spread_median": 0.003424
+     },
+     "2014": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.003968,
+      "median_dollar_volume": 188721339.637007,
+      "abdi_ranaldo_spread_median": 0.001441
+     },
+     "2015": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.0,
+      "median_dollar_volume": 329570448.837282,
+      "abdi_ranaldo_spread_median": 0.0
+     },
+     "2016": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.0,
+      "median_dollar_volume": 271063859.537272,
+      "abdi_ranaldo_spread_median": 0.007614
+     },
+     "2017": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.003984,
+      "median_dollar_volume": 327451084.139853,
+      "abdi_ranaldo_spread_median": 0.007835
+     },
+     "2018": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.0,
+      "median_dollar_volume": 817925018.49202,
+      "abdi_ranaldo_spread_median": 0.006309
+     },
+     "2019": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.0,
+      "median_dollar_volume": 952247579.727368,
+      "abdi_ranaldo_spread_median": 0.0
+     },
+     "2020": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.0,
+      "median_dollar_volume": 3354911931.538965,
+      "abdi_ranaldo_spread_median": 0.010583
+     },
+     "2021": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.0,
+      "median_dollar_volume": 3890115553.456838,
+      "abdi_ranaldo_spread_median": 0.008789
+     },
+     "2022": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.007968,
+      "median_dollar_volume": 5049326677.780415,
+      "abdi_ranaldo_spread_median": 0.006886
+     }
+    },
+    "worst_resid_days": {
+     "2020-03-17": -0.064559,
+     "2010-05-21": -0.02539,
+     "2020-03-02": -0.018108,
+     "2010-10-19": -0.011687,
+     "2010-11-29": -0.011619
+    },
+    "best_resid_days": {
+     "2010-05-24": 0.020339,
+     "2020-03-13": 0.015786,
+     "2020-03-16": 0.014757,
+     "2010-11-26": 0.013492,
+     "2020-02-28": 0.013308
+    },
+    "extreme": {
+     "2020-02/03 (COVID)": {
+      "cum_resid": -0.041505,
+      "drag_annualized": 0.210408,
+      "worst_day_resid": -0.064559,
+      "worst_day": "2020-03-17",
+      "te_daily_ann": 0.167649,
+      "biggest_underlying_days": {
+       "2020-03-16": {
+        "r_u": -0.119788,
+        "fund": -0.344652,
+        "model": -0.359409
+       },
+       "2020-03-12": {
+        "r_u": -0.091691,
+        "fund": -0.274084,
+        "model": -0.275097
+       },
+       "2020-03-13": {
+        "r_u": 0.084706,
+        "fund": 0.269884,
+        "model": 0.254098
+       }
+      }
+     },
+     "2022 (rates)": {
+      "cum_resid": -0.026085,
+      "drag_annualized": 0.033407,
+      "worst_day_resid": -0.004619,
+      "worst_day": "2022-07-19",
+      "te_daily_ann": 0.024226,
+      "biggest_underlying_days": {
+       "2022-09-13": {
+        "r_u": -0.054837,
+        "fund": -0.164565,
+        "model": -0.164683
+       },
+       "2022-05-05": {
+        "r_u": -0.050364,
+        "fund": -0.149027,
+        "model": -0.151141
+       },
+       "2022-05-18": {
+        "r_u": -0.04909,
+        "fund": -0.145934,
+        "model": -0.14733
+       }
+      }
+     }
+    }
+   },
+   "UST": {
+    "underlying": "IEF",
+    "multiple": 2,
+    "fee_net": 0.0095,
+    "etf_fee": 0.0015,
+    "first": "2010-02-03",
+    "last": "2022-12-30",
+    "total": {
+     "n": 3226.0,
+     "drag": 0.006753,
+     "spread_tbill": 0.000253,
+     "spread_ff": 0.000216,
+     "spread_libor": -0.002388
+    },
+    "sim_drag": null,
+    "by_year": {
+     "2010": {
+      "n": 229.0,
+      "drag": -0.006777,
+      "spread_tbill": -0.013277,
+      "spread_ff": -0.013641,
+      "spread_libor": -0.015357
+     },
+     "2011": {
+      "n": 250.0,
+      "drag": 0.016461,
+      "spread_tbill": 0.009961,
+      "spread_ff": 0.009474,
+      "spread_libor": 0.007143
+     },
+     "2012": {
+      "n": 248.0,
+      "drag": 0.003678,
+      "spread_tbill": -0.002822,
+      "spread_ff": -0.003353,
+      "spread_libor": -0.006224
+     },
+     "2013": {
+      "n": 250.0,
+      "drag": 0.004328,
+      "spread_tbill": -0.002172,
+      "spread_ff": -0.002671,
+      "spread_libor": -0.004264
+     },
+     "2014": {
+      "n": 250.0,
+      "drag": 0.008353,
+      "spread_tbill": 0.001853,
+      "spread_ff": 0.001294,
+      "spread_libor": -0.000149
+     },
+     "2015": {
+      "n": 250.0,
+      "drag": 0.006373,
+      "spread_tbill": -0.000127,
+      "spread_ff": -0.000949,
+      "spread_libor": -0.002771
+     },
+     "2016": {
+      "n": 250.0,
+      "drag": 0.009855,
+      "spread_tbill": 0.003355,
+      "spread_ff": 0.002616,
+      "spread_libor": -0.000894
+     },
+     "2017": {
+      "n": 250.0,
+      "drag": 0.007631,
+      "spread_tbill": 0.001131,
+      "spread_ff": 0.000566,
+      "spread_libor": -0.002153
+     },
+     "2018": {
+      "n": 249.0,
+      "drag": 0.009194,
+      "spread_tbill": 0.002694,
+      "spread_ff": 0.004057,
+      "spread_libor": -0.001021
+     },
+     "2019": {
+      "n": 250.0,
+      "drag": 0.005497,
+      "spread_tbill": -0.001003,
+      "spread_ff": -0.001602,
+      "spread_libor": -0.003688
+     },
+     "2020": {
+      "n": 251.0,
+      "drag": 0.010741,
+      "spread_tbill": 0.004241,
+      "spread_ff": 0.004182,
+      "spread_libor": 0.00132
+     },
+     "2021": {
+      "n": 250.0,
+      "drag": 0.010397,
+      "spread_tbill": 0.003897,
+      "spread_ff": 0.00357,
+      "spread_libor": 0.002747
+     },
+     "2022": {
+      "n": 249.0,
+      "drag": 0.000844,
+      "spread_tbill": -0.005656,
+      "spread_ff": -0.001981,
+      "spread_libor": -0.006563
+     }
+    },
+    "noise": {
+     "te_daily_ann": 0.03091,
+     "te_weekly_ann": 0.013075,
+     "ac1": -0.468707,
+     "price_noise_sd": 0.001333,
+     "corr_daily": 0.971024,
+     "corr_weekly": 0.994733
+    },
+    "crash_slope": {
+     "const_bp_per_week": 1.776415,
+     "t_const": 1.163513,
+     "slope_abs": -0.0204,
+     "t_abs": -2.228897,
+     "slope_r": -0.018077,
+     "t_r": -2.11383,
+     "weeks": 674
+    },
+    "crash_fit": {
+     "const_bp_per_month": -6.86146,
+     "var_slope": 0.374291,
+     "t_var": 0.668028,
+     "rate_slope": -0.010949,
+     "t_rate": -0.042703,
+     "r2": 0.002873,
+     "months": 155
+    },
+    "liquidity": {
+     "2010": {
+      "zero_volume_share": 0.056034,
+      "stale_close_share": 0.056034,
+      "median_dollar_volume": 189409.083616,
+      "abdi_ranaldo_spread_median": 0.00289
+     },
+     "2011": {
+      "zero_volume_share": 0.055556,
+      "stale_close_share": 0.055556,
+      "median_dollar_volume": 486073.673592,
+      "abdi_ranaldo_spread_median": 0.002949
+     },
+     "2012": {
+      "zero_volume_share": 0.008,
+      "stale_close_share": 0.008,
+      "median_dollar_volume": 2387090.722422,
+      "abdi_ranaldo_spread_median": 0.00118
+     },
+     "2013": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.003968,
+      "median_dollar_volume": 1666032.628519,
+      "abdi_ranaldo_spread_median": 0.002057
+     },
+     "2014": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.011905,
+      "median_dollar_volume": 5244755.150403,
+      "abdi_ranaldo_spread_median": 0.0
+     },
+     "2015": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.007937,
+      "median_dollar_volume": 1752906.274436,
+      "abdi_ranaldo_spread_median": 0.002496
+     },
+     "2016": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.0,
+      "median_dollar_volume": 699601.533998,
+      "abdi_ranaldo_spread_median": 0.001175
+     },
+     "2017": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.015936,
+      "median_dollar_volume": 218162.699963,
+      "abdi_ranaldo_spread_median": 0.001293
+     },
+     "2018": {
+      "zero_volume_share": 0.003984,
+      "stale_close_share": 0.015936,
+      "median_dollar_volume": 371575.646244,
+      "abdi_ranaldo_spread_median": 0.001323
+     },
+     "2019": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.015873,
+      "median_dollar_volume": 518222.566259,
+      "abdi_ranaldo_spread_median": 0.0
+     },
+     "2020": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.01581,
+      "median_dollar_volume": 572031.30809,
+      "abdi_ranaldo_spread_median": 0.001144
+     },
+     "2021": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.011905,
+      "median_dollar_volume": 238174.171983,
+      "abdi_ranaldo_spread_median": 0.002049
+     },
+     "2022": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.003984,
+      "median_dollar_volume": 250615.523219,
+      "abdi_ranaldo_spread_median": 0.0028
+     }
+    },
+    "worst_resid_days": {
+     "2020-03-16": -0.015216,
+     "2010-11-18": -0.012923,
+     "2010-11-16": -0.012657,
+     "2010-12-27": -0.012206,
+     "2020-03-30": -0.011133
+    },
+    "best_resid_days": {
+     "2010-11-17": 0.0223,
+     "2010-12-28": 0.016987,
+     "2010-05-10": 0.015241,
+     "2020-03-11": 0.014246,
+     "2020-03-17": 0.014055
+    },
+    "extreme": {
+     "2020-02/03 (COVID)": {
+      "cum_resid": -0.001574,
+      "drag_annualized": 0.007978,
+      "worst_day_resid": -0.015216,
+      "worst_day": "2020-03-16",
+      "te_daily_ann": 0.07761,
+      "biggest_underlying_days": {
+       "2020-03-16": {
+        "r_u": 0.026417,
+        "fund": 0.037595,
+        "model": 0.052811
+       },
+       "2020-03-20": {
+        "r_u": 0.025478,
+        "fund": 0.041853,
+        "model": 0.050954
+       },
+       "2020-03-17": {
+        "r_u": -0.025073,
+        "fund": -0.036097,
+        "model": -0.050152
+       }
+      }
+     },
+     "2022 (rates)": {
+      "cum_resid": 0.000946,
+      "drag_annualized": -0.001211,
+      "worst_day_resid": -0.006557,
+      "worst_day": "2022-01-04",
+      "te_daily_ann": 0.034907,
+      "biggest_underlying_days": {
+       "2022-09-28": {
+        "r_u": 0.022525,
+        "fund": 0.043328,
+        "model": 0.04496
+       },
+       "2022-06-13": {
+        "r_u": -0.01777,
+        "fund": -0.035735,
+        "model": -0.035653
+       },
+       "2022-09-26": {
+        "r_u": -0.016629,
+        "fund": -0.031257,
+        "model": -0.03352
+       }
+      }
+     }
+    }
+   },
+   "UBT": {
+    "underlying": "TLT",
+    "multiple": 2,
+    "fee_net": 0.0095,
+    "etf_fee": 0.0015,
+    "first": "2010-01-22",
+    "last": "2022-12-30",
+    "total": {
+     "n": 3234.0,
+     "drag": 0.007062,
+     "spread_tbill": 0.000562,
+     "spread_ff": 0.000523,
+     "spread_libor": -0.002077
+    },
+    "sim_drag": null,
+    "by_year": {
+     "2010": {
+      "n": 237.0,
+      "drag": 0.001656,
+      "spread_tbill": -0.004844,
+      "spread_ff": -0.00521,
+      "spread_libor": -0.006912
+     },
+     "2011": {
+      "n": 250.0,
+      "drag": 9.8e-05,
+      "spread_tbill": -0.006402,
+      "spread_ff": -0.006889,
+      "spread_libor": -0.00922
+     },
+     "2012": {
+      "n": 248.0,
+      "drag": 0.000367,
+      "spread_tbill": -0.006133,
+      "spread_ff": -0.006663,
+      "spread_libor": -0.009535
+     },
+     "2013": {
+      "n": 250.0,
+      "drag": 0.007956,
+      "spread_tbill": 0.001456,
+      "spread_ff": 0.000957,
+      "spread_libor": -0.000636
+     },
+     "2014": {
+      "n": 250.0,
+      "drag": -3e-06,
+      "spread_tbill": -0.006503,
+      "spread_ff": -0.007062,
+      "spread_libor": -0.008506
+     },
+     "2015": {
+      "n": 250.0,
+      "drag": 0.021802,
+      "spread_tbill": 0.015302,
+      "spread_ff": 0.014479,
+      "spread_libor": 0.012657
+     },
+     "2016": {
+      "n": 250.0,
+      "drag": 0.003472,
+      "spread_tbill": -0.003028,
+      "spread_ff": -0.003767,
+      "spread_libor": -0.007277
+     },
+     "2017": {
+      "n": 250.0,
+      "drag": 0.006761,
+      "spread_tbill": 0.000261,
+      "spread_ff": -0.000304,
+      "spread_libor": -0.003023
+     },
+     "2018": {
+      "n": 249.0,
+      "drag": 0.006412,
+      "spread_tbill": -8.8e-05,
+      "spread_ff": 0.001275,
+      "spread_libor": -0.003802
+     },
+     "2019": {
+      "n": 250.0,
+      "drag": 0.010594,
+      "spread_tbill": 0.004094,
+      "spread_ff": 0.003495,
+      "spread_libor": 0.001409
+     },
+     "2020": {
+      "n": 251.0,
+      "drag": 0.014634,
+      "spread_tbill": 0.008134,
+      "spread_ff": 0.008074,
+      "spread_libor": 0.005213
+     },
+     "2021": {
+      "n": 250.0,
+      "drag": 0.016694,
+      "spread_tbill": 0.010194,
+      "spread_ff": 0.009867,
+      "spread_libor": 0.009044
+     },
+     "2022": {
+      "n": 249.0,
+      "drag": 0.001033,
+      "spread_tbill": -0.005467,
+      "spread_ff": -0.001792,
+      "spread_libor": -0.006374
+     }
+    },
+    "noise": {
+     "te_daily_ann": 0.054471,
+     "te_weekly_ann": 0.023167,
+     "ac1": -0.508846,
+     "price_noise_sd": 0.002448,
+     "corr_daily": 0.983725,
+     "corr_weekly": 0.996735
+    },
+    "crash_slope": {
+     "const_bp_per_week": 6.67483,
+     "t_const": 2.768088,
+     "slope_abs": -0.022969,
+     "t_abs": -3.75506,
+     "slope_r": -0.020893,
+     "t_r": -3.389727,
+     "weeks": 676
+    },
+    "crash_fit": {
+     "const_bp_per_month": -2.696629,
+     "var_slope": -0.163485,
+     "t_var": -1.789634,
+     "rate_slope": 0.016462,
+     "t_rate": 0.052981,
+     "r2": 0.020297,
+     "months": 155
+    },
+    "liquidity": {
+     "2010": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.004167,
+      "median_dollar_volume": 2833283.057177,
+      "abdi_ranaldo_spread_median": 0.002146
+     },
+     "2011": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.007937,
+      "median_dollar_volume": 3176843.784348,
+      "abdi_ranaldo_spread_median": 0.007102
+     },
+     "2012": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.004,
+      "median_dollar_volume": 854841.332826,
+      "abdi_ranaldo_spread_median": 0.002544
+     },
+     "2013": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.003968,
+      "median_dollar_volume": 555467.440879,
+      "abdi_ranaldo_spread_median": 0.003874
+     },
+     "2014": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.003968,
+      "median_dollar_volume": 1090292.047018,
+      "abdi_ranaldo_spread_median": 0.0
+     },
+     "2015": {
+      "zero_volume_share": 0.003968,
+      "stale_close_share": 0.003968,
+      "median_dollar_volume": 1749817.18442,
+      "abdi_ranaldo_spread_median": 0.007063
+     },
+     "2016": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.003968,
+      "median_dollar_volume": 867047.503307,
+      "abdi_ranaldo_spread_median": 0.001683
+     },
+     "2017": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.011952,
+      "median_dollar_volume": 819052.480984,
+      "abdi_ranaldo_spread_median": 0.002886
+     },
+     "2018": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.023904,
+      "median_dollar_volume": 987811.106188,
+      "abdi_ranaldo_spread_median": 0.003615
+     },
+     "2019": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.0,
+      "median_dollar_volume": 892449.843289,
+      "abdi_ranaldo_spread_median": 0.000204
+     },
+     "2020": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.0,
+      "median_dollar_volume": 1997022.036411,
+      "abdi_ranaldo_spread_median": 0.004401
+     },
+     "2021": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.0,
+      "median_dollar_volume": 2010849.620805,
+      "abdi_ranaldo_spread_median": 0.005226
+     },
+     "2022": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.003984,
+      "median_dollar_volume": 1445526.75447,
+      "abdi_ranaldo_spread_median": 0.010137
+     }
+    },
+    "worst_resid_days": {
+     "2020-03-19": -0.058542,
+     "2020-03-10": -0.053785,
+     "2020-03-12": -0.034939,
+     "2020-03-16": -0.030107,
+     "2020-03-20": -0.020344
+    },
+    "best_resid_days": {
+     "2020-03-11": 0.087636,
+     "2020-03-18": 0.037946,
+     "2020-03-09": 0.036855,
+     "2020-03-17": 0.026639,
+     "2020-03-24": 0.019066
+    },
+    "extreme": {
+     "2020-02/03 (COVID)": {
+      "cum_resid": -0.00547,
+      "drag_annualized": 0.02773,
+      "worst_day_resid": -0.058542,
+      "worst_day": "2020-03-19",
+      "te_daily_ann": 0.324436,
+      "biggest_underlying_days": {
+       "2020-03-20": {
+        "r_u": 0.075196,
+        "fund": 0.130046,
+        "model": 0.15039
+       },
+       "2020-03-17": {
+        "r_u": -0.066683,
+        "fund": -0.106733,
+        "model": -0.133373
+       },
+       "2020-03-16": {
+        "r_u": 0.064765,
+        "fund": 0.099402,
+        "model": 0.129508
+       }
+      }
+     },
+     "2022 (rates)": {
+      "cum_resid": 0.002984,
+      "drag_annualized": -0.003822,
+      "worst_day_resid": -0.00888,
+      "worst_day": "2022-09-30",
+      "te_daily_ann": 0.038212,
+      "biggest_underlying_days": {
+       "2022-03-02": {
+        "r_u": -0.034183,
+        "fund": -0.069753,
+        "model": -0.068374
+       },
+       "2022-09-28": {
+        "r_u": 0.033482,
+        "fund": 0.06781,
+        "model": 0.066873
+       },
+       "2022-06-13": {
+        "r_u": -0.031379,
+        "fund": -0.061275,
+        "model": -0.06287
+       }
+      }
+     }
+    }
+   },
+   "EZJ": {
+    "underlying": "EWJ",
+    "multiple": 2,
+    "fee_net": 0.0095,
+    "etf_fee": 0.005,
+    "first": "2009-06-08",
+    "last": "2022-12-30",
+    "total": {
+     "n": 3390.0,
+     "drag": 0.019379,
+     "spread_tbill": 0.019879,
+     "spread_ff": 0.019829,
+     "spread_libor": 0.017249
+    },
+    "sim_drag": null,
+    "by_year": {
+     "2009": {
+      "n": 143.0,
+      "drag": 0.023027,
+      "spread_tbill": 0.023527,
+      "spread_ff": 0.023275,
+      "spread_libor": 0.021027
+     },
+     "2010": {
+      "n": 250.0,
+      "drag": 0.002605,
+      "spread_tbill": 0.003105,
+      "spread_ff": 0.002731,
+      "spread_libor": 0.001061
+     },
+     "2011": {
+      "n": 250.0,
+      "drag": 0.027495,
+      "spread_tbill": 0.027995,
+      "spread_ff": 0.027508,
+      "spread_libor": 0.025177
+     },
+     "2012": {
+      "n": 248.0,
+      "drag": 0.007046,
+      "spread_tbill": 0.007546,
+      "spread_ff": 0.007016,
+      "spread_libor": 0.004144
+     },
+     "2013": {
+      "n": 250.0,
+      "drag": 0.017472,
+      "spread_tbill": 0.017972,
+      "spread_ff": 0.017473,
+      "spread_libor": 0.01588
+     },
+     "2014": {
+      "n": 250.0,
+      "drag": 0.01586,
+      "spread_tbill": 0.01636,
+      "spread_ff": 0.015801,
+      "spread_libor": 0.014357
+     },
+     "2015": {
+      "n": 250.0,
+      "drag": 0.008308,
+      "spread_tbill": 0.008808,
+      "spread_ff": 0.007985,
+      "spread_libor": 0.006164
+     },
+     "2016": {
+      "n": 250.0,
+      "drag": 0.026855,
+      "spread_tbill": 0.027355,
+      "spread_ff": 0.026615,
+      "spread_libor": 0.023106
+     },
+     "2017": {
+      "n": 250.0,
+      "drag": 0.016741,
+      "spread_tbill": 0.017241,
+      "spread_ff": 0.016675,
+      "spread_libor": 0.013957
+     },
+     "2018": {
+      "n": 249.0,
+      "drag": 0.020314,
+      "spread_tbill": 0.020814,
+      "spread_ff": 0.022177,
+      "spread_libor": 0.017099
+     },
+     "2019": {
+      "n": 250.0,
+      "drag": 0.030932,
+      "spread_tbill": 0.031432,
+      "spread_ff": 0.030833,
+      "spread_libor": 0.028747
+     },
+     "2020": {
+      "n": 251.0,
+      "drag": 0.022981,
+      "spread_tbill": 0.023481,
+      "spread_ff": 0.023422,
+      "spread_libor": 0.02056
+     },
+     "2021": {
+      "n": 250.0,
+      "drag": 0.018303,
+      "spread_tbill": 0.018803,
+      "spread_ff": 0.018476,
+      "spread_libor": 0.017653
+     },
+     "2022": {
+      "n": 249.0,
+      "drag": 0.035036,
+      "spread_tbill": 0.035536,
+      "spread_ff": 0.039211,
+      "spread_libor": 0.034629
+     }
+    },
+    "noise": {
+     "te_daily_ann": 0.129329,
+     "te_weekly_ann": 0.064224,
+     "ac1": -0.424326,
+     "price_noise_sd": 0.005307,
+     "corr_daily": 0.933291,
+     "corr_weekly": 0.982066
+    },
+    "crash_slope": {
+     "const_bp_per_week": 5.12052,
+     "t_const": 0.752391,
+     "slope_abs": -0.021435,
+     "t_abs": -1.418273,
+     "slope_r": -0.048624,
+     "t_r": -3.177758,
+     "weeks": 708
+    },
+    "crash_fit": {
+     "const_bp_per_month": -10.792224,
+     "var_slope": -0.071303,
+     "t_var": -0.380461,
+     "rate_slope": -0.68684,
+     "t_rate": -0.89961,
+     "r2": 0.005476,
+     "months": 163
+    },
+    "liquidity": {
+     "2009": {
+      "zero_volume_share": 0.157534,
+      "stale_close_share": 0.157534,
+      "median_dollar_volume": 122447.472377,
+      "abdi_ranaldo_spread_median": 0.0068
+     },
+     "2010": {
+      "zero_volume_share": 0.095238,
+      "stale_close_share": 0.099206,
+      "median_dollar_volume": 98553.470498,
+      "abdi_ranaldo_spread_median": 0.008085
+     },
+     "2011": {
+      "zero_volume_share": 0.015873,
+      "stale_close_share": 0.015873,
+      "median_dollar_volume": 518501.672683,
+      "abdi_ranaldo_spread_median": 0.009444
+     },
+     "2012": {
+      "zero_volume_share": 0.06,
+      "stale_close_share": 0.072,
+      "median_dollar_volume": 94800.877772,
+      "abdi_ranaldo_spread_median": 0.0
+     },
+     "2013": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.003968,
+      "median_dollar_volume": 918811.002723,
+      "abdi_ranaldo_spread_median": 0.008059
+     },
+     "2014": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.003968,
+      "median_dollar_volume": 381529.836935,
+      "abdi_ranaldo_spread_median": 0.004339
+     },
+     "2015": {
+      "zero_volume_share": 0.015873,
+      "stale_close_share": 0.019841,
+      "median_dollar_volume": 275895.189099,
+      "abdi_ranaldo_spread_median": 0.000517
+     },
+     "2016": {
+      "zero_volume_share": 0.230159,
+      "stale_close_share": 0.25,
+      "median_dollar_volume": 53337.858007,
+      "abdi_ranaldo_spread_median": 0.0
+     },
+     "2017": {
+      "zero_volume_share": 0.262948,
+      "stale_close_share": 0.282869,
+      "median_dollar_volume": 27208.864954,
+      "abdi_ranaldo_spread_median": 0.000271
+     },
+     "2018": {
+      "zero_volume_share": 0.243028,
+      "stale_close_share": 0.270916,
+      "median_dollar_volume": 33321.84462,
+      "abdi_ranaldo_spread_median": 0.00152
+     },
+     "2019": {
+      "zero_volume_share": 0.15873,
+      "stale_close_share": 0.027778,
+      "median_dollar_volume": 7211.996449,
+      "abdi_ranaldo_spread_median": 0.0
+     },
+     "2020": {
+      "zero_volume_share": 0.063241,
+      "stale_close_share": 0.019763,
+      "median_dollar_volume": 14062.926968,
+      "abdi_ranaldo_spread_median": 0.001852
+     },
+     "2021": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.007937,
+      "median_dollar_volume": 87103.123954,
+      "abdi_ranaldo_spread_median": 0.008008
+     },
+     "2022": {
+      "zero_volume_share": 0.0,
+      "stale_close_share": 0.007968,
+      "median_dollar_volume": 40740.716468,
+      "abdi_ranaldo_spread_median": 0.0
+     }
+    },
+    "worst_resid_days": {
+     "2009-10-05": -0.075325,
+     "2018-10-25": -0.06047,
+     "2018-04-03": -0.054543,
+     "2016-06-23": -0.044936,
+     "2012-07-23": -0.043882
+    },
+    "best_resid_days": {
+     "2018-10-24": 0.064035,
+     "2016-02-26": 0.063103,
+     "2009-10-01": 0.050306,
+     "2018-10-10": 0.049139,
+     "2012-07-20": 0.047933
+    },
+    "extreme": {
+     "2020-02/03 (COVID)": {
+      "cum_resid": -0.012743,
+      "drag_annualized": 0.064601,
+      "worst_day_resid": -0.042623,
+      "worst_day": "2020-03-17",
+      "te_daily_ann": 0.218307,
+      "biggest_underlying_days": {
+       "2020-03-12": {
+        "r_u": -0.098047,
+        "fund": -0.212935,
+        "model": -0.196106
+       },
+       "2020-03-24": {
+        "r_u": 0.069444,
+        "fund": 0.131742,
+        "model": 0.138888
+       },
+       "2020-03-16": {
+        "r_u": -0.065917,
+        "fund": -0.097452,
+        "model": -0.131857
+       }
+      }
+     },
+     "2022 (rates)": {
+      "cum_resid": -0.022543,
+      "drag_annualized": 0.028871,
+      "worst_day_resid": -0.007295,
+      "worst_day": "2022-04-25",
+      "te_daily_ann": 0.048194,
+      "biggest_underlying_days": {
+       "2022-03-07": {
+        "r_u": -0.035142,
+        "fund": -0.071277,
+        "model": -0.070312
+       },
+       "2022-09-13": {
+        "r_u": -0.032963,
+        "fund": -0.068287,
+        "model": -0.066012
+       },
+       "2022-10-04": {
+        "r_u": 0.031973,
+        "fund": 0.062655,
+        "model": 0.063852
+       }
+      }
+     }
+    }
+   }
+  },
+  "overlap_2010_2022": {
+   "UPRO": {
+    "total": {
+     "n": 3247.0,
+     "drag": 0.019084,
+     "spread_tbill": 0.006409,
+     "spread_ff": 0.006368,
+     "spread_libor": 0.003775
+    },
+    "sim_drag": 0.0191,
+    "noise": {
+     "te_daily_ann": 0.028249,
+     "te_weekly_ann": 0.012278,
+     "ac1": -0.490187,
+     "price_noise_sd": 0.001246,
+     "corr_daily": 0.998587,
+     "corr_weekly": 0.999701
+    },
+    "crash_slope": {
+     "const_bp_per_week": -3.732304,
+     "t_const": -3.114222,
+     "slope_abs": 0.000173,
+     "t_abs": 0.065615,
+     "slope_r": 0.000433,
+     "t_r": 0.132575,
+     "weeks": 678
+    },
+    "crash_fit": {
+     "const_bp_per_month": -10.582791,
+     "var_slope": -0.173875,
+     "t_var": -5.027659,
+     "rate_slope": -0.158844,
+     "t_rate": -0.617741,
+     "r2": 0.141972,
+     "months": 156
+    }
+   },
+   "EFO": {
+    "total": {
+     "n": 3247.0,
+     "drag": 0.006714,
+     "spread_tbill": 0.003814,
+     "spread_ff": 0.003773,
+     "spread_libor": 0.001179
+    },
+    "sim_drag": 0.0178,
+    "noise": {
+     "te_daily_ann": 0.252044,
+     "te_weekly_ann": 0.172245,
+     "ac1": -0.391453,
+     "price_noise_sd": 0.009935,
+     "corr_daily": 0.804775,
+     "corr_weekly": 0.899899
+    },
+    "crash_slope": {
+     "const_bp_per_week": 13.029587,
+     "t_const": 0.765937,
+     "slope_abs": -0.033501,
+     "t_abs": -0.960337,
+     "slope_r": -0.08918,
+     "t_r": -2.201027,
+     "weeks": 678
+    },
+    "crash_fit": {
+     "const_bp_per_month": 6.426955,
+     "var_slope": -0.114078,
+     "t_var": -0.458358,
+     "rate_slope": -1.62383,
+     "t_rate": -0.942499,
+     "r2": 0.006591,
+     "months": 156
+    }
+   },
+   "TYD": {
+    "total": {
+     "n": 3247.0,
+     "drag": 0.004624,
+     "spread_tbill": -0.000838,
+     "spread_ff": -0.000879,
+     "spread_libor": -0.003473
+    },
+    "sim_drag": 0.0208,
+    "noise": {
+     "te_daily_ann": 0.114557,
+     "te_weekly_ann": 0.072187,
+     "ac1": -0.263615,
+     "price_noise_sd": 0.003705,
+     "corr_daily": 0.843155,
+     "corr_weekly": 0.930986
+    },
+    "crash_slope": {
+     "const_bp_per_week": -5.892026,
+     "t_const": -0.665474,
+     "slope_abs": 0.038517,
+     "t_abs": 0.725527,
+     "slope_r": -0.11873,
+     "t_r": -2.393691,
+     "weeks": 678
+    },
+    "crash_fit": {
+     "const_bp_per_month": -15.753388,
+     "var_slope": 3.09986,
+     "t_var": 0.750942,
+     "rate_slope": 0.231502,
+     "t_rate": 0.122649,
+     "r2": 0.003842,
+     "months": 156
+    }
+   },
+   "TMF": {
+    "total": {
+     "n": 3247.0,
+     "drag": 0.013803,
+     "spread_tbill": 0.004151,
+     "spread_ff": 0.004111,
+     "spread_libor": 0.001517
+    },
+    "sim_drag": 0.0204,
+    "noise": {
+     "te_daily_ann": 0.032408,
+     "te_weekly_ann": 0.016104,
+     "ac1": -0.508274,
+     "price_noise_sd": 0.001455,
+     "corr_daily": 0.997496,
+     "corr_weekly": 0.999288
+    },
+    "crash_slope": {
+     "const_bp_per_week": 3.952426,
+     "t_const": 1.960619,
+     "slope_abs": -0.01911,
+     "t_abs": -3.738138,
+     "slope_r": -0.00682,
+     "t_r": -1.326038,
+     "weeks": 678
+    },
+    "crash_fit": {
+     "const_bp_per_month": -16.325446,
+     "var_slope": 0.235395,
+     "t_var": 2.063747,
+     "rate_slope": 0.067205,
+     "t_rate": 0.17339,
+     "r2": 0.026681,
+     "months": 156
+    }
+   },
+   "UGL": {
+    "total": {
+     "n": 3247.0,
+     "drag": 0.022101,
+     "spread_tbill": 0.020601,
+     "spread_ff": 0.02056,
+     "spread_libor": 0.017966
+    },
+    "sim_drag": 0.0169,
+    "noise": {
+     "te_daily_ann": 0.027362,
+     "te_weekly_ann": 0.020703,
+     "ac1": -0.366509,
+     "price_noise_sd": 0.001044,
+     "corr_daily": 0.996297,
+     "corr_weekly": 0.997873
+    },
+    "crash_slope": {
+     "const_bp_per_week": -10.333064,
+     "t_const": -4.45523,
+     "slope_abs": 0.017376,
+     "t_abs": 2.884358,
+     "slope_r": 0.019225,
+     "t_r": 3.730233,
+     "weeks": 678
+    },
+    "crash_fit": {
+     "const_bp_per_month": -25.371863,
+     "var_slope": 0.225288,
+     "t_var": 1.368975,
+     "rate_slope": 0.443061,
+     "t_rate": 1.108411,
+     "r2": 0.016017,
+     "months": 156
+    }
+   },
+   "SSO": {
+    "total": {
+     "n": 3247.0,
+     "drag": 0.012967,
+     "spread_tbill": 0.005957,
+     "spread_ff": 0.005917,
+     "spread_libor": 0.003323
+    },
+    "sim_drag": null,
+    "noise": {
+     "te_daily_ann": 0.014851,
+     "te_weekly_ann": 0.007538,
+     "ac1": -0.510255,
+     "price_noise_sd": 0.000668,
+     "corr_daily": 0.999131,
+     "corr_weekly": 0.999738
+    },
+    "crash_slope": {
+     "const_bp_per_week": -3.138709,
+     "t_const": -4.536266,
+     "slope_abs": 0.001856,
+     "t_abs": 1.221025,
+     "slope_r": -0.000132,
+     "t_r": -0.070014,
+     "weeks": 678
+    },
+    "crash_fit": {
+     "const_bp_per_month": -8.456366,
+     "var_slope": -0.071663,
+     "t_var": -3.393892,
+     "rate_slope": -0.095666,
+     "t_rate": -0.609354,
+     "r2": 0.071369,
+     "months": 156
+    }
+   },
+   "QLD": {
+    "total": {
+     "n": 3247.0,
+     "drag": 0.013218,
+     "spread_tbill": 0.007718,
+     "spread_ff": 0.007678,
+     "spread_libor": 0.005084
+    },
+    "sim_drag": null,
+    "noise": {
+     "te_daily_ann": 0.017396,
+     "te_weekly_ann": 0.006331,
+     "ac1": -0.396243,
+     "price_noise_sd": 0.00069,
+     "corr_daily": 0.999134,
+     "corr_weekly": 0.999867
+    },
+    "crash_slope": {
+     "const_bp_per_week": -1.836649,
+     "t_const": -1.760096,
+     "slope_abs": -0.001362,
+     "t_abs": -0.697301,
+     "slope_r": -0.003378,
+     "t_r": -1.487095,
+     "weeks": 678
+    },
+    "crash_fit": {
+     "const_bp_per_month": -5.922496,
+     "var_slope": -0.153068,
+     "t_var": -7.105407,
+     "rate_slope": 0.080837,
+     "t_rate": 0.49016,
+     "r2": 0.244684,
+     "months": 156
+    }
+   },
+   "TQQQ": {
+    "total": {
+     "n": 3219.0,
+     "drag": 0.022994,
+     "spread_tbill": 0.009997,
+     "spread_ff": 0.00996,
+     "spread_libor": 0.007354
+    },
+    "sim_drag": null,
+    "noise": {
+     "te_daily_ann": 0.03248,
+     "te_weekly_ann": 0.021283,
+     "ac1": -0.399167,
+     "price_noise_sd": 0.001293,
+     "corr_daily": 0.998738,
+     "corr_weekly": 0.999377
+    },
+    "crash_slope": {
+     "const_bp_per_week": 4.444935,
+     "t_const": 2.39268,
+     "slope_abs": -0.019465,
+     "t_abs": -5.5974,
+     "slope_r": -0.012948,
+     "t_r": -3.189277,
+     "weeks": 673
+    },
+    "crash_fit": {
+     "const_bp_per_month": 4.149137,
+     "var_slope": -0.69967,
+     "t_var": -15.749382,
+     "rate_slope": 0.361596,
+     "t_rate": 1.060992,
+     "r2": 0.617197,
+     "months": 154
+    }
+   },
+   "UST": {
+    "total": {
+     "n": 3226.0,
+     "drag": 0.006753,
+     "spread_tbill": 0.000253,
+     "spread_ff": 0.000216,
+     "spread_libor": -0.002388
+    },
+    "sim_drag": null,
+    "noise": {
+     "te_daily_ann": 0.03091,
+     "te_weekly_ann": 0.013075,
+     "ac1": -0.468707,
+     "price_noise_sd": 0.001333,
+     "corr_daily": 0.971024,
+     "corr_weekly": 0.994733
+    },
+    "crash_slope": {
+     "const_bp_per_week": 1.776415,
+     "t_const": 1.163513,
+     "slope_abs": -0.0204,
+     "t_abs": -2.228897,
+     "slope_r": -0.018077,
+     "t_r": -2.11383,
+     "weeks": 674
+    },
+    "crash_fit": {
+     "const_bp_per_month": -6.86146,
+     "var_slope": 0.374291,
+     "t_var": 0.668028,
+     "rate_slope": -0.010949,
+     "t_rate": -0.042703,
+     "r2": 0.002873,
+     "months": 155
+    }
+   },
+   "UBT": {
+    "total": {
+     "n": 3234.0,
+     "drag": 0.007062,
+     "spread_tbill": 0.000562,
+     "spread_ff": 0.000523,
+     "spread_libor": -0.002077
+    },
+    "sim_drag": null,
+    "noise": {
+     "te_daily_ann": 0.054471,
+     "te_weekly_ann": 0.023167,
+     "ac1": -0.508846,
+     "price_noise_sd": 0.002448,
+     "corr_daily": 0.983725,
+     "corr_weekly": 0.996735
+    },
+    "crash_slope": {
+     "const_bp_per_week": 6.67483,
+     "t_const": 2.768088,
+     "slope_abs": -0.022969,
+     "t_abs": -3.75506,
+     "slope_r": -0.020893,
+     "t_r": -3.389727,
+     "weeks": 676
+    },
+    "crash_fit": {
+     "const_bp_per_month": -2.696629,
+     "var_slope": -0.163485,
+     "t_var": -1.789634,
+     "rate_slope": 0.016462,
+     "t_rate": 0.052981,
+     "r2": 0.020297,
+     "months": 155
+    }
+   },
+   "EZJ": {
+    "total": {
+     "n": 3247.0,
+     "drag": 0.019218,
+     "spread_tbill": 0.019718,
+     "spread_ff": 0.019677,
+     "spread_libor": 0.017084
+    },
+    "sim_drag": null,
+    "noise": {
+     "te_daily_ann": 0.122046,
+     "te_weekly_ann": 0.057914,
+     "ac1": -0.426216,
+     "price_noise_sd": 0.00502,
+     "corr_daily": 0.940981,
+     "corr_weekly": 0.984734
+    },
+    "crash_slope": {
+     "const_bp_per_week": 5.792032,
+     "t_const": 0.9165,
+     "slope_abs": -0.023654,
+     "t_abs": -1.68897,
+     "slope_r": -0.032112,
+     "t_r": -2.2383,
+     "weeks": 678
+    },
+    "crash_fit": {
+     "const_bp_per_month": -10.512851,
+     "var_slope": -0.069256,
+     "t_var": -0.395428,
+     "rate_slope": -0.701011,
+     "t_rate": -0.976984,
+     "r2": 0.006657,
+     "months": 156
+    }
+   }
+  },
+  "underlying_liquidity_median": {
+   "EFA": {
+    "zero_volume_share": 0.0,
+    "stale_close_share": 0.007937,
+    "median_dollar_volume": 959774091.500132,
+    "abdi_ranaldo_spread_median": 0.00183
+   },
+   "EWJ": {
+    "zero_volume_share": 0.0,
+    "stale_close_share": 0.02381,
+    "median_dollar_volume": 321270969.322736,
+    "abdi_ranaldo_spread_median": 0.002873
+   },
+   "GLD": {
+    "zero_volume_share": 0.0,
+    "stale_close_share": 0.003968,
+    "median_dollar_volume": 1157404437.670898,
+    "abdi_ranaldo_spread_median": 0.0
+   },
+   "IEF": {
+    "zero_volume_share": 0.0,
+    "stale_close_share": 0.007905,
+    "median_dollar_volume": 167228362.808551,
+    "abdi_ranaldo_spread_median": 0.000875
+   },
+   "QQQ": {
+    "zero_volume_share": 0.0,
+    "stale_close_share": 0.003968,
+    "median_dollar_volume": 3261954817.57779,
+    "abdi_ranaldo_spread_median": 0.002793
+   },
+   "SPY": {
+    "zero_volume_share": 0.0,
+    "stale_close_share": 0.003968,
+    "median_dollar_volume": 17783226806.165146,
+    "abdi_ranaldo_spread_median": 0.001271
+   },
+   "TLT": {
+    "zero_volume_share": 0.0,
+    "stale_close_share": 0.003953,
+    "median_dollar_volume": 862165692.488222,
+    "abdi_ranaldo_spread_median": 0.002514
+   }
+  },
+  "ted_by_year": {
+   "1986": 0.008596,
+   "1987": 0.014099,
+   "1988": 0.013035,
+   "1989": 0.011743,
+   "1990": 0.007833,
+   "1991": 0.006067,
+   "1992": 0.003994,
+   "1993": 0.003068,
+   "1994": 0.00495,
+   "1995": 0.005475,
+   "1996": 0.00509,
+   "1997": 0.006828,
+   "1998": 0.007867,
+   "1999": 0.007739,
+   "2000": 0.007132,
+   "2001": 0.003845,
+   "2002": 0.001922,
+   "2003": 0.002066,
+   "2004": 0.002466,
+   "2005": 0.004124,
+   "2006": 0.004687,
+   "2007": 0.009381,
+   "2008": 0.01548,
+   "2009": 0.005379,
+   "2010": 0.002067,
+   "2011": 0.002835,
+   "2012": 0.003436,
+   "2013": 0.002101,
+   "2014": 0.002004,
+   "2015": 0.002643,
+   "2016": 0.00428,
+   "2017": 0.003298,
+   "2018": 0.003707,
+   "2019": 0.002666,
+   "2020": 0.002911,
+   "2021": 0.001159,
+   "2022": 0.001131
+  }
+ },
+ "post2022": {
+  "UPRO": {
+   "underlying": "SPY",
+   "multiple": 3,
+   "fee_net": 0.0091,
+   "etf_fee": 0.000945,
+   "first": "2023-01-03",
+   "last": "2026-10-29",
+   "total": {
+    "n": 954.0,
+    "drag": 0.026739,
+    "spread_tbill": 0.010237,
+    "spread_ff": 0.010728
+   },
+   "sim_drag": 0.0191,
+   "by_year": {
+    "2023": {
+     "n": 249.0,
+     "drag": 0.021949,
+     "spread_tbill": 0.007842,
+     "spread_ff": 0.009599
+    },
+    "2024": {
+     "n": 250.0,
+     "drag": 0.024296,
+     "spread_tbill": 0.009015,
+     "spread_ff": 0.008605
+    },
+    "2025": {
+     "n": 248.0,
+     "drag": 0.03499,
+     "spread_tbill": 0.014363,
+     "spread_ff": 0.013879
+    },
+    "2026": {
+     "n": 207.0,
+     "drag": 0.025519,
+     "spread_tbill": 0.009627,
+     "spread_ff": 0.010867
+    }
+   },
+   "noise": {
+    "te_daily_ann": 0.026168,
+    "te_weekly_ann": 0.006268,
+    "ac1": -0.495617,
+    "price_noise_sd": 0.001161,
+    "corr_daily": 0.99853,
+    "corr_weekly": 0.999916
+   },
+   "crash_slope": {
+    "const_bp_per_week": 4.651151,
+    "t_const": 2.836988,
+    "slope_abs": -0.028906,
+    "t_abs": -6.405408,
+    "slope_r": -0.019054,
+    "t_r": -4.469672,
+    "weeks": 200
+   },
+   "crash_fit": {
+    "const_bp_per_month": -26.217856,
+    "var_slope": -0.322485,
+    "t_var": -7.628036,
+    "rate_slope": 0.256875,
+    "t_rate": 1.150462,
+    "r2": 0.57065,
+    "months": 46
+   },
+   "liquidity": {
+    "2023": {
+     "zero_volume_share": 0.0,
+     "stale_close_share": 0.008,
+     "median_dollar_volume": 303301237.286431,
+     "abdi_ranaldo_spread_median": 0.0
+    },
+    "2024": {
+     "zero_volume_share": 0.0,
+     "stale_close_share": 0.0,
+     "median_dollar_volume": 327638928.439183,
+     "abdi_ranaldo_spread_median": 0.010315
+    },
+    "2025": {
+     "zero_volume_share": 0.0,
+     "stale_close_share": 0.004,
+     "median_dollar_volume": 416953210.05156,
+     "abdi_ranaldo_spread_median": 0.011575
+    },
+    "2026": {
+     "zero_volume_share": 0.0,
+     "stale_close_share": 0.0,
+     "median_dollar_volume": 364945269.817115,
+     "abdi_ranaldo_spread_median": 0.008415
+    }
+   }
+  },
+  "EFO": {
+   "underlying": "EFA",
+   "multiple": 2,
+   "fee_net": 0.0095,
+   "etf_fee": 0.0033,
+   "first": "2023-01-03",
+   "last": "2026-10-29",
+   "total": {
+    "n": 954.0,
+    "drag": 0.025391,
+    "spread_tbill": 0.022491,
+    "spread_ff": 0.022982
+   },
+   "sim_drag": 0.0178,
+   "by_year": {
+    "2023": {
+     "n": 249.0,
+     "drag": 0.037695,
+     "spread_tbill": 0.034795,
+     "spread_ff": 0.036551
+    },
+    "2024": {
+     "n": 250.0,
+     "drag": 0.022521,
+     "spread_tbill": 0.019621,
+     "spread_ff": 0.019211
+    },
+    "2025": {
+     "n": 248.0,
+     "drag": 0.019199,
+     "spread_tbill": 0.016299,
+     "spread_ff": 0.015816
+    },
+    "2026": {
+     "n": 207.0,
+     "drag": 0.021543,
+     "spread_tbill": 0.018643,
+     "spread_ff": 0.019883
+    }
+   },
+   "noise": {
+    "te_daily_ann": 0.046918,
+    "te_weekly_ann": 0.024378,
+    "ac1": -0.493681,
+    "price_noise_sd": 0.002077,
+    "corr_daily": 0.987666,
+    "corr_weekly": 0.997124
+   },
+   "crash_slope": {
+    "const_bp_per_week": -1.955621,
+    "t_const": -0.392599,
+    "slope_abs": -0.010821,
+    "t_abs": -0.809767,
+    "slope_r": 0.021633,
+    "t_r": 1.973963,
+    "weeks": 200
+   },
+   "crash_fit": {
+    "const_bp_per_month": -18.465487,
+    "var_slope": 0.026093,
+    "t_var": 0.069279,
+    "rate_slope": -0.082723,
+    "t_rate": -0.064818,
+    "r2": 0.00023,
+    "months": 46
+   },
+   "liquidity": {
+    "2023": {
+     "zero_volume_share": 0.0,
+     "stale_close_share": 0.008,
+     "median_dollar_volume": 71816.422985,
+     "abdi_ranaldo_spread_median": 0.0
+    },
+    "2024": {
+     "zero_volume_share": 0.0,
+     "stale_close_share": 0.003968,
+     "median_dollar_volume": 51812.581219,
+     "abdi_ranaldo_spread_median": 0.0
+    },
+    "2025": {
+     "zero_volume_share": 0.0,
+     "stale_close_share": 0.008,
+     "median_dollar_volume": 152024.364796,
+     "abdi_ranaldo_spread_median": 0.0
+    },
+    "2026": {
+     "zero_volume_share": 0.0,
+     "stale_close_share": 0.0,
+     "median_dollar_volume": 320641.823729,
+     "abdi_ranaldo_spread_median": 0.003577
+    }
+   }
+  },
+  "TYD": {
+   "underlying": "IEF",
+   "multiple": 3,
+   "fee_net": 0.0108,
+   "etf_fee": 0.0015,
+   "first": "2023-01-03",
+   "last": "2026-10-29",
+   "total": {
+    "n": 954.0,
+    "drag": 0.017938,
+    "spread_tbill": 0.005819,
+    "spread_ff": 0.00631
+   },
+   "sim_drag": 0.0208,
+   "by_year": {
+    "2023": {
+     "n": 249.0,
+     "drag": 0.006922,
+     "spread_tbill": 0.000311,
+     "spread_ff": 0.002068
+    },
+    "2024": {
+     "n": 250.0,
+     "drag": 0.014141,
+     "spread_tbill": 0.003921,
+     "spread_ff": 0.00351
+    },
+    "2025": {
+     "n": 248.0,
+     "drag": 0.028486,
+     "spread_tbill": 0.011093,
+     "spread_ff": 0.010609
+    },
+    "2026": {
+     "n": 207.0,
+     "drag": 0.023092,
+     "spread_tbill": 0.008396,
+     "spread_ff": 0.009636
+    }
+   },
+   "noise": {
+    "te_daily_ann": 0.022,
+    "te_weekly_ann": 0.011889,
+    "ac1": -0.44048,
+    "price_noise_sd": 0.00092,
+    "corr_daily": 0.994517,
+    "corr_weekly": 0.998379
+   },
+   "crash_slope": {
+    "const_bp_per_week": -5.371579,
+    "t_const": -2.239061,
+    "slope_abs": 0.012089,
+    "t_abs": 0.900926,
+    "slope_r": -0.009463,
+    "t_r": -0.879911,
+    "weeks": 200
+   },
+   "crash_fit": {
+    "const_bp_per_month": -37.785343,
+    "var_slope": 2.530581,
+    "t_var": 2.416219,
+    "rate_slope": 0.32963,
+    "t_rate": 0.656611,
+    "r2": 0.188072,
+    "months": 46
+   },
+   "liquidity": {
+    "2023": {
+     "zero_volume_share": 0.0,
+     "stale_close_share": 0.008,
+     "median_dollar_volume": 907144.199268,
+     "abdi_ranaldo_spread_median": 0.0
+    },
+    "2024": {
+     "zero_volume_share": 0.0,
+     "stale_close_share": 0.015873,
+     "median_dollar_volume": 1117385.386745,
+     "abdi_ranaldo_spread_median": 0.0
+    },
+    "2025": {
+     "zero_volume_share": 0.0,
+     "stale_close_share": 0.024,
+     "median_dollar_volume": 889865.15215,
+     "abdi_ranaldo_spread_median": 0.000499
+    },
+    "2026": {
+     "zero_volume_share": 0.0,
+     "stale_close_share": 0.009569,
+     "median_dollar_volume": 494955.332538,
+     "abdi_ranaldo_spread_median": 0.002093
+    }
+   }
+  },
+  "TMF": {
+   "underlying": "TLT",
+   "multiple": 3,
+   "fee_net": 0.01,
+   "etf_fee": 0.0015,
+   "first": "2023-01-03",
+   "last": "2026-10-29",
+   "total": {
+    "n": 954.0,
+    "drag": 0.029148,
+    "spread_tbill": 0.011824,
+    "spread_ff": 0.012315
+   },
+   "sim_drag": 0.0204,
+   "by_year": {
+    "2023": {
+     "n": 249.0,
+     "drag": 0.025603,
+     "spread_tbill": 0.010052,
+     "spread_ff": 0.011808
+    },
+    "2024": {
+     "n": 250.0,
+     "drag": 0.03224,
+     "spread_tbill": 0.01337,
+     "spread_ff": 0.012959
+    },
+    "2025": {
+     "n": 248.0,
+     "drag": 0.029752,
+     "spread_tbill": 0.012126,
+     "spread_ff": 0.011643
+    },
+    "2026": {
+     "n": 207.0,
+     "drag": 0.028924,
+     "spread_tbill": 0.011712,
+     "spread_ff": 0.012952
+    }
+   },
+   "noise": {
+    "te_daily_ann": 0.027078,
+    "te_weekly_ann": 0.011572,
+    "ac1": -0.454891,
+    "price_noise_sd": 0.00115,
+    "corr_daily": 0.998175,
+    "corr_weekly": 0.999608
+   },
+   "crash_slope": {
+    "const_bp_per_week": -5.335609,
+    "t_const": -1.758819,
+    "slope_abs": -0.000792,
+    "t_abs": -0.095117,
+    "slope_r": -0.023761,
+    "t_r": -3.501237,
+    "weeks": 200
+   },
+   "crash_fit": {
+    "const_bp_per_month": -32.50673,
+    "var_slope": 0.291228,
+    "t_var": 0.662368,
+    "rate_slope": 0.089005,
+    "t_rate": 0.112391,
+    "r2": 0.017242,
+    "months": 46
+   },
+   "liquidity": {
+    "2023": {
+     "zero_volume_share": 0.0,
+     "stale_close_share": 0.02,
+     "median_dollar_volume": 152331063.435589,
+     "abdi_ranaldo_spread_median": 0.002742
+    },
+    "2024": {
+     "zero_volume_share": 0.0,
+     "stale_close_share": 0.003968,
+     "median_dollar_volume": 355731241.929364,
+     "abdi_ranaldo_spread_median": 0.0
+    },
+    "2025": {
+     "zero_volume_share": 0.0,
+     "stale_close_share": 0.004,
+     "median_dollar_volume": 250189359.3501,
+     "abdi_ranaldo_spread_median": 0.0
+    },
+    "2026": {
+     "zero_volume_share": 0.0,
+     "stale_close_share": 0.014354,
+     "median_dollar_volume": 147379054.486878,
+     "abdi_ranaldo_spread_median": 0.0
+    }
+   }
+  },
+  "UGL": {
+   "underlying": "GLD",
+   "multiple": 2,
+   "fee_net": 0.0095,
+   "etf_fee": 0.004,
+   "first": "2023-01-03",
+   "last": "2026-10-29",
+   "total": {
+    "n": 954.0,
+    "drag": 0.024778,
+    "spread_tbill": 0.023278,
+    "spread_ff": 0.023769
+   },
+   "sim_drag": 0.0169,
+   "by_year": {
+    "2023": {
+     "n": 249.0,
+     "drag": 0.02502,
+     "spread_tbill": 0.02352,
+     "spread_ff": 0.025277
+    },
+    "2024": {
+     "n": 250.0,
+     "drag": 0.016582,
+     "spread_tbill": 0.015082,
+     "spread_ff": 0.014671
+    },
+    "2025": {
+     "n": 248.0,
+     "drag": 0.03642,
+     "spread_tbill": 0.03492,
+     "spread_ff": 0.034436
+    },
+    "2026": {
+     "n": 207.0,
+     "drag": 0.020401,
+     "spread_tbill": 0.018901,
+     "spread_ff": 0.020142
+    }
+   },
+   "noise": {
+    "te_daily_ann": 0.026532,
+    "te_weekly_ann": 0.020421,
+    "ac1": -0.287577,
+    "price_noise_sd": 0.000897,
+    "corr_daily": 0.99785,
+    "corr_weekly": 0.998626
+   },
+   "crash_slope": {
+    "const_bp_per_week": -1.913069,
+    "t_const": -0.523848,
+    "slope_abs": -0.007387,
+    "t_abs": -1.016188,
+    "slope_r": 0.008345,
+    "t_r": 1.102023,
+    "weeks": 200
+   },
+   "crash_fit": {
+    "const_bp_per_month": 13.531611,
+    "var_slope": -0.186191,
+    "t_var": -1.012708,
+    "rate_slope": -0.727634,
+    "t_rate": -0.667807,
+    "r2": 0.022122,
+    "months": 46
+   },
+   "liquidity": {
+    "2023": {
+     "zero_volume_share": 0.0,
+     "stale_close_share": 0.004,
+     "median_dollar_volume": 6189724.084473,
+     "abdi_ranaldo_spread_median": 0.0
+    },
+    "2024": {
+     "zero_volume_share": 0.0,
+     "stale_close_share": 0.003968,
+     "median_dollar_volume": 15010282.292175,
+     "abdi_ranaldo_spread_median": 0.004394
+    },
+    "2025": {
+     "zero_volume_share": 0.0,
+     "stale_close_share": 0.008,
+     "median_dollar_volume": 61070073.024559,
+     "abdi_ranaldo_spread_median": 0.0
+    },
+    "2026": {
+     "zero_volume_share": 0.0,
+     "stale_close_share": 0.004785,
+     "median_dollar_volume": 137183542.005157,
+     "abdi_ranaldo_spread_median": 0.011771
+    }
+   }
+  },
+  "SSO": {
+   "underlying": "SPY",
+   "multiple": 2,
+   "fee_net": 0.0089,
+   "etf_fee": 0.000945,
+   "first": "2023-01-03",
+   "last": "2026-10-29",
+   "total": {
+    "n": 954.0,
+    "drag": 0.016915,
+    "spread_tbill": 0.009905,
+    "spread_ff": 0.010396
+   },
+   "sim_drag": null,
+   "by_year": {
+    "2023": {
+     "n": 249.0,
+     "drag": 0.013484,
+     "spread_tbill": 0.006474,
+     "spread_ff": 0.00823
+    },
+    "2024": {
+     "n": 250.0,
+     "drag": 0.016194,
+     "spread_tbill": 0.009184,
+     "spread_ff": 0.008773
+    },
+    "2025": {
+     "n": 248.0,
+     "drag": 0.021349,
+     "spread_tbill": 0.014339,
+     "spread_ff": 0.013856
+    },
+    "2026": {
+     "n": 207.0,
+     "drag": 0.016569,
+     "spread_tbill": 0.009559,
+     "spread_ff": 0.010799
+    }
+   },
+   "noise": {
+    "te_daily_ann": 0.016791,
+    "te_weekly_ann": 0.00395,
+    "ac1": -0.505651,
+    "price_noise_sd": 0.000753,
+    "corr_daily": 0.998602,
+    "corr_weekly": 0.999927
+   },
+   "crash_slope": {
+    "const_bp_per_week": 1.563567,
+    "t_const": 1.975367,
+    "slope_abs": -0.014569,
+    "t_abs": -6.686853,
+    "slope_r": -0.006512,
+    "t_r": -3.164088,
+    "weeks": 200
+   },
+   "crash_fit": {
+    "const_bp_per_month": -16.569466,
+    "var_slope": -0.196854,
+    "t_var": -7.04318,
+    "rate_slope": 0.158676,
+    "t_rate": 1.074941,
+    "r2": 0.531394,
+    "months": 46
+   },
+   "liquidity": {
+    "2023": {
+     "zero_volume_share": 0.0,
+     "stale_close_share": 0.004,
+     "median_dollar_volume": 187116582.360658,
+     "abdi_ranaldo_spread_median": 0.0
+    },
+    "2024": {
+     "zero_volume_share": 0.0,
+     "stale_close_share": 0.003968,
+     "median_dollar_volume": 190950772.92438,
+     "abdi_ranaldo_spread_median": 0.006737
+    },
+    "2025": {
+     "zero_volume_share": 0.0,
+     "stale_close_share": 0.004,
+     "median_dollar_volume": 205692523.918209,
+     "abdi_ranaldo_spread_median": 0.00785
+    },
+    "2026": {
+     "zero_volume_share": 0.0,
+     "stale_close_share": 0.0,
+     "median_dollar_volume": 213205742.643841,
+     "abdi_ranaldo_spread_median": 0.005543
+    }
+   }
+  },
+  "QLD": {
+   "underlying": "QQQ",
+   "multiple": 2,
+   "fee_net": 0.0095,
+   "etf_fee": 0.002,
+   "first": "2023-01-03",
+   "last": "2026-10-29",
+   "total": {
+    "n": 954.0,
+    "drag": 0.015765,
+    "spread_tbill": 0.010265,
+    "spread_ff": 0.010756
+   },
+   "sim_drag": null,
+   "by_year": {
+    "2023": {
+     "n": 249.0,
+     "drag": 0.012561,
+     "spread_tbill": 0.007061,
+     "spread_ff": 0.008817
+    },
+    "2024": {
+     "n": 250.0,
+     "drag": 0.014977,
+     "spread_tbill": 0.009477,
+     "spread_ff": 0.009067
+    },
+    "2025": {
+     "n": 248.0,
+     "drag": 0.019442,
+     "spread_tbill": 0.013942,
+     "spread_ff": 0.013459
+    },
+    "2026": {
+     "n": 207.0,
+     "drag": 0.016142,
+     "spread_tbill": 0.010642,
+     "spread_ff": 0.011882
+    }
+   },
+   "noise": {
+    "te_daily_ann": 0.00958,
+    "te_weekly_ann": 0.003933,
+    "ac1": -0.457555,
+    "price_noise_sd": 0.000408,
+    "corr_daily": 0.999722,
+    "corr_weekly": 0.999958
+   },
+   "crash_slope": {
+    "const_bp_per_week": 0.365658,
+    "t_const": 0.295906,
+    "slope_abs": -0.006562,
+    "t_abs": -2.624089,
+    "slope_r": -0.009182,
+    "t_r": -4.335036,
+    "weeks": 200
+   },
+   "crash_fit": {
+    "const_bp_per_month": -24.495211,
+    "var_slope": -0.096583,
+    "t_var": -2.060686,
+    "rate_slope": 0.38098,
+    "t_rate": 1.224589,
+    "r2": 0.121294,
+    "months": 46
+   },
+   "liquidity": {
+    "2023": {
+     "zero_volume_share": 0.0,
+     "stale_close_share": 0.0,
+     "median_dollar_volume": 223215982.507883,
+     "abdi_ranaldo_spread_median": 0.005124
+    },
+    "2024": {
+     "zero_volume_share": 0.0,
+     "stale_close_share": 0.007937,
+     "median_dollar_volume": 256252559.294802,
+     "abdi_ranaldo_spread_median": 0.004632
+    },
+    "2025": {
+     "zero_volume_share": 0.0,
+     "stale_close_share": 0.0,
+     "median_dollar_volume": 339914713.390064,
+     "abdi_ranaldo_spread_median": 0.006834
+    },
+    "2026": {
+     "zero_volume_share": 0.0,
+     "stale_close_share": 0.004785,
+     "median_dollar_volume": 361746523.65251,
+     "abdi_ranaldo_spread_median": 0.006739
+    }
+   }
+  },
+  "TQQQ": {
+   "underlying": "QQQ",
+   "multiple": 3,
+   "fee_net": 0.009,
+   "etf_fee": 0.002,
+   "first": "2023-01-03",
+   "last": "2026-10-29",
+   "total": {
+    "n": 954.0,
+    "drag": 0.027703,
+    "spread_tbill": 0.012351,
+    "spread_ff": 0.012843
+   },
+   "sim_drag": null,
+   "by_year": {
+    "2023": {
+     "n": 249.0,
+     "drag": 0.022906,
+     "spread_tbill": 0.009953,
+     "spread_ff": 0.01171
+    },
+    "2024": {
+     "n": 250.0,
+     "drag": 0.02514,
+     "spread_tbill": 0.01107,
+     "spread_ff": 0.01066
+    },
+    "2025": {
+     "n": 248.0,
+     "drag": 0.033684,
+     "spread_tbill": 0.015342,
+     "spread_ff": 0.014858
+    },
+    "2026": {
+     "n": 207.0,
+     "drag": 0.029378,
+     "spread_tbill": 0.013189,
+     "spread_ff": 0.01443
+    }
+   },
+   "noise": {
+    "te_daily_ann": 0.01524,
+    "te_weekly_ann": 0.00601,
+    "ac1": -0.439717,
+    "price_noise_sd": 0.000637,
+    "corr_daily": 0.999719,
+    "corr_weekly": 0.999957
+   },
+   "crash_slope": {
+    "const_bp_per_week": 2.448792,
+    "t_const": 1.339656,
+    "slope_abs": -0.015185,
+    "t_abs": -4.104905,
+    "slope_r": -0.019786,
+    "t_r": -6.315013,
+    "weeks": 200
+   },
+   "crash_fit": {
+    "const_bp_per_month": -44.017798,
+    "var_slope": -0.149461,
+    "t_var": -2.773663,
+    "rate_slope": 0.677125,
+    "t_rate": 1.893096,
+    "r2": 0.214016,
+    "months": 46
+   },
+   "liquidity": {
+    "2023": {
+     "zero_volume_share": 0.0,
+     "stale_close_share": 0.004,
+     "median_dollar_volume": 3580380830.665492,
+     "abdi_ranaldo_spread_median": 0.007741
+    },
+    "2024": {
+     "zero_volume_share": 0.0,
+     "stale_close_share": 0.003968,
+     "median_dollar_volume": 3452602198.792093,
+     "abdi_ranaldo_spread_median": 0.006708
+    },
+    "2025": {
+     "zero_volume_share": 0.0,
+     "stale_close_share": 0.0,
+     "median_dollar_volume": 4973671390.588051,
+     "abdi_ranaldo_spread_median": 0.010153
+    },
+    "2026": {
+     "zero_volume_share": 0.0,
+     "stale_close_share": 0.0,
+     "median_dollar_volume": 4612966971.153506,
+     "abdi_ranaldo_spread_median": 0.009844
+    }
+   }
+  },
+  "UST": {
+   "underlying": "IEF",
+   "multiple": 2,
+   "fee_net": 0.0095,
+   "etf_fee": 0.0015,
+   "first": "2023-01-03",
+   "last": "2026-10-29",
+   "total": {
+    "n": 954.0,
+    "drag": 0.00379,
+    "spread_tbill": -0.00271,
+    "spread_ff": -0.002219
+   },
+   "sim_drag": null,
+   "by_year": {
+    "2023": {
+     "n": 249.0,
+     "drag": 0.009961,
+     "spread_tbill": 0.003461,
+     "spread_ff": 0.005218
+    },
+    "2024": {
+     "n": 250.0,
+     "drag": -0.005354,
+     "spread_tbill": -0.011854,
+     "spread_ff": -0.012264
+    },
+    "2025": {
+     "n": 248.0,
+     "drag": 0.011014,
+     "spread_tbill": 0.004514,
+     "spread_ff": 0.004031
+    },
+    "2026": {
+     "n": 207.0,
+     "drag": -0.001239,
+     "spread_tbill": -0.007739,
+     "spread_ff": -0.006499
+    }
+   },
+   "noise": {
+    "te_daily_ann": 0.030003,
+    "te_weekly_ann": 0.01532,
+    "ac1": -0.434555,
+    "price_noise_sd": 0.001246,
+    "corr_daily": 0.977575,
+    "corr_weekly": 0.994112
+   },
+   "crash_slope": {
+    "const_bp_per_week": 1.419391,
+    "t_const": 0.448188,
+    "slope_abs": -0.013981,
+    "t_abs": -0.789291,
+    "slope_r": 0.030434,
+    "t_r": 2.143624,
+    "weeks": 200
+   },
+   "crash_fit": {
+    "const_bp_per_month": -24.517883,
+    "var_slope": -3.5265,
+    "t_var": -1.36281,
+    "rate_slope": 0.928257,
+    "t_rate": 0.748385,
+    "r2": 0.038886,
+    "months": 46
+   },
+   "liquidity": {
+    "2023": {
+     "zero_volume_share": 0.0,
+     "stale_close_share": 0.008,
+     "median_dollar_volume": 155944.865204,
+     "abdi_ranaldo_spread_median": 0.0
+    },
+    "2024": {
+     "zero_volume_share": 0.0,
+     "stale_close_share": 0.003968,
+     "median_dollar_volume": 224062.245521,
+     "abdi_ranaldo_spread_median": 0.0
+    },
+    "2025": {
+     "zero_volume_share": 0.0,
+     "stale_close_share": 0.016,
+     "median_dollar_volume": 258945.063506,
+     "abdi_ranaldo_spread_median": 0.001788
+    },
+    "2026": {
+     "zero_volume_share": 0.0,
+     "stale_close_share": 0.014354,
+     "median_dollar_volume": 177474.185961,
+     "abdi_ranaldo_spread_median": 0.000411
+    }
+   }
+  },
+  "UBT": {
+   "underlying": "TLT",
+   "multiple": 2,
+   "fee_net": 0.0095,
+   "etf_fee": 0.0015,
+   "first": "2023-01-03",
+   "last": "2026-10-29",
+   "total": {
+    "n": 954.0,
+    "drag": 0.007811,
+    "spread_tbill": 0.001311,
+    "spread_ff": 0.001803
+   },
+   "sim_drag": null,
+   "by_year": {
+    "2023": {
+     "n": 249.0,
+     "drag": 0.008894,
+     "spread_tbill": 0.002394,
+     "spread_ff": 0.004151
+    },
+    "2024": {
+     "n": 250.0,
+     "drag": 0.008056,
+     "spread_tbill": 0.001556,
+     "spread_ff": 0.001145
+    },
+    "2025": {
+     "n": 248.0,
+     "drag": 0.006967,
+     "spread_tbill": 0.000467,
+     "spread_ff": -1.7e-05
+    },
+    "2026": {
+     "n": 207.0,
+     "drag": 0.007229,
+     "spread_tbill": 0.000729,
+     "spread_ff": 0.001969
+    }
+   },
+   "noise": {
+    "te_daily_ann": 0.041121,
+    "te_weekly_ann": 0.020557,
+    "ac1": -0.510758,
+    "price_noise_sd": 0.001851,
+    "corr_daily": 0.989433,
+    "corr_weekly": 0.997047
+   },
+   "crash_slope": {
+    "const_bp_per_week": -3.004349,
+    "t_const": -0.741702,
+    "slope_abs": 0.004508,
+    "t_abs": 0.405664,
+    "slope_r": -0.025969,
+    "t_r": -2.865917,
+    "weeks": 200
+   },
+   "crash_fit": {
+    "const_bp_per_month": -6.351844,
+    "var_slope": -0.116524,
+    "t_var": -0.219817,
+    "rate_slope": 0.046097,
+    "t_rate": 0.048279,
+    "r2": 0.001251,
+    "months": 46
+   },
+   "liquidity": {
+    "2023": {
+     "zero_volume_share": 0.0,
+     "stale_close_share": 0.0,
+     "median_dollar_volume": 1522353.18413,
+     "abdi_ranaldo_spread_median": 0.0
+    },
+    "2024": {
+     "zero_volume_share": 0.0,
+     "stale_close_share": 0.015873,
+     "median_dollar_volume": 1817684.55129,
+     "abdi_ranaldo_spread_median": 0.0
+    },
+    "2025": {
+     "zero_volume_share": 0.0,
+     "stale_close_share": 0.02,
+     "median_dollar_volume": 1709061.077114,
+     "abdi_ranaldo_spread_median": 0.001234
+    },
+    "2026": {
+     "zero_volume_share": 0.0,
+     "stale_close_share": 0.033493,
+     "median_dollar_volume": 849482.807048,
+     "abdi_ranaldo_spread_median": 0.003808
+    }
+   }
+  },
+  "EZJ": {
+   "underlying": "EWJ",
+   "multiple": 2,
+   "fee_net": 0.0095,
+   "etf_fee": 0.005,
+   "first": "2023-01-03",
+   "last": "2026-10-29",
+   "total": {
+    "n": 954.0,
+    "drag": 0.023076,
+    "spread_tbill": 0.023576,
+    "spread_ff": 0.024067
+   },
+   "sim_drag": null,
+   "by_year": {
+    "2023": {
+     "n": 249.0,
+     "drag": 0.027522,
+     "spread_tbill": 0.028022,
+     "spread_ff": 0.029779
+    },
+    "2024": {
+     "n": 250.0,
+     "drag": 0.019129,
+     "spread_tbill": 0.019629,
+     "spread_ff": 0.019219
+    },
+    "2025": {
+     "n": 248.0,
+     "drag": 0.022872,
+     "spread_tbill": 0.023372,
+     "spread_ff": 0.022889
+    },
+    "2026": {
+     "n": 207.0,
+     "drag": 0.022771,
+     "spread_tbill": 0.023271,
+     "spread_ff": 0.024512
+    }
+   },
+   "noise": {
+    "te_daily_ann": 0.053542,
+    "te_weekly_ann": 0.020734,
+    "ac1": -0.555197,
+    "price_noise_sd": 0.002513,
+    "corr_daily": 0.989824,
+    "corr_weekly": 0.99851
+   },
+   "crash_slope": {
+    "const_bp_per_week": -3.280444,
+    "t_const": -0.674614,
+    "slope_abs": -0.002939,
+    "t_abs": -0.279821,
+    "slope_r": 0.002047,
+    "t_r": 0.246308,
+    "weeks": 200
+   },
+   "crash_fit": {
+    "const_bp_per_month": -7.078773,
+    "var_slope": -0.02292,
+    "t_var": -0.170853,
+    "rate_slope": -0.299736,
+    "t_rate": -0.537361,
+    "r2": 0.006307,
+    "months": 46
+   },
+   "liquidity": {
+    "2023": {
+     "zero_volume_share": 0.004,
+     "stale_close_share": 0.004,
+     "median_dollar_volume": 83411.752487,
+     "abdi_ranaldo_spread_median": 0.002103
+    },
+    "2024": {
+     "zero_volume_share": 0.0,
+     "stale_close_share": 0.0,
+     "median_dollar_volume": 140159.676662,
+     "abdi_ranaldo_spread_median": 0.004625
+    },
+    "2025": {
+     "zero_volume_share": 0.0,
+     "stale_close_share": 0.008,
+     "median_dollar_volume": 63902.164228,
+     "abdi_ranaldo_spread_median": 0.007286
+    },
+    "2026": {
+     "zero_volume_share": 0.0,
+     "stale_close_share": 0.019139,
+     "median_dollar_volume": 177833.435646,
+     "abdi_ranaldo_spread_median": 0.004948
+    }
+   }
+  }
+ },
+ "robust": {
+  "calibration": {
+   "UPRO": {
+    "underlying": "SPY",
+    "D_raw": 0.019084,
+    "D": 0.019084,
+    "sim_drag": 0.0191,
+    "ted_cost": 0.005269,
+    "rate_cost": 0.001262,
+    "k": 0.17,
+    "crash_cost": 0.005267,
+    "c_level": 0.013814,
+    "c_crash": 0.008547,
+    "c_worst": 0.0091
+   },
+   "EFO": {
+    "underlying": "EFA",
+    "D_raw": 0.022859,
+    "D": 0.022859,
+    "sim_drag": 0.0178,
+    "ted_cost": 0.002686,
+    "rate_cost": 0.000738,
+    "k": 0.11,
+    "crash_cost": 0.004328,
+    "c_level": 0.020173,
+    "c_crash": 0.015844,
+    "c_worst": 0.015107
+   },
+   "TYD": {
+    "underlying": "IEF",
+    "D_raw": 0.004624,
+    "D": 0.0108,
+    "sim_drag": 0.0208,
+    "ted_cost": 0.005269,
+    "rate_cost": 0.001262,
+    "k": 0.0,
+    "crash_cost": 0.0,
+    "c_level": 0.005531,
+    "c_crash": 0.005531,
+    "c_worst": 0.014269
+   },
+   "TMF": {
+    "underlying": "TLT",
+    "D_raw": 0.013803,
+    "D": 0.013803,
+    "sim_drag": 0.0204,
+    "ted_cost": 0.005269,
+    "rate_cost": 0.001262,
+    "k": 0.0,
+    "crash_cost": 0.0,
+    "c_level": 0.008534,
+    "c_crash": 0.008534,
+    "c_worst": 0.013869
+   },
+   "UGL": {
+    "underlying": "GLD",
+    "D_raw": 0.022101,
+    "D": 0.022101,
+    "sim_drag": 0.0169,
+    "ted_cost": 0.002635,
+    "rate_cost": 0.000631,
+    "k": 0.0,
+    "crash_cost": 0.0,
+    "c_level": 0.019466,
+    "c_crash": 0.019466,
+    "c_worst": 0.018836
+   }
+  },
+  "windows": {
+   "PRE_DEV": {
+    "base": {
+     "window": "1993-01-29 \u2192 2015-12-31",
+     "bps": 10.0,
+     "cagr": 0.111227,
+     "sharpe": 0.626418,
+     "excess_sharpe": 0.494062,
+     "vol": 0.200644,
+     "max_dd": -0.459706,
+     "turnover": 6.479369,
+     "worst_day": -0.098064,
+     "worst_day_date": "2007-02-27",
+     "longest_underwater": 1184,
+     "SPY_cagr": 0.089432,
+     "SPY_sharpe": 0.547768,
+     "SPY_excess_sharpe": 0.407293,
+     "SPY_vol": 0.188985,
+     "SPY_max_dd": -0.551894,
+     "SPY_worst_day": -0.098448,
+     "mean_L": 2.803433,
+     "max_L": 6.634826,
+     "min_L": 1.515719,
+     "mean_gross_target": 1.973997,
+     "max_gross_target": 2.5,
+     "share_days_gross_at_cap": 0.247662,
+     "mean_fund_weight": 0.510683,
+     "max_fund_weight": 0.845149,
+     "mean_cash_weight": 0.004456,
+     "L_changes_per_year": 10.256321,
+     "years": {
+      "1993": 0.1429,
+      "1994": -0.082591,
+      "1995": 0.769245,
+      "1996": 0.198651,
+      "1997": 0.221762,
+      "1998": 0.302043,
+      "1999": 0.189678,
+      "2000": -0.124919,
+      "2001": -0.183842,
+      "2002": -0.149376,
+      "2003": 0.426162,
+      "2004": 0.180954,
+      "2005": -0.014459,
+      "2006": 0.199578,
+      "2007": 0.010918,
+      "2008": -0.186554,
+      "2009": 0.10816,
+      "2010": 0.236899,
+      "2011": 0.001611,
+      "2012": 0.200704,
+      "2013": 0.521903,
+      "2014": 0.193054,
+      "2015": -0.105957
+     },
+     "fund_weight_in_episodes": {
+      "2008-Q4 (GFC)": {
+       "UPRO": 0.04545,
+       "EFO": 0.0,
+       "TYD": 0.061563,
+       "TMF": 0.038766,
+       "UGL": 0.006304
+      }
+     }
+    },
+    "level": {
+     "window": "1993-01-29 \u2192 2015-12-31",
+     "bps": 10.0,
+     "cagr": 0.110427,
+     "sharpe": 0.622831,
+     "excess_sharpe": 0.490473,
+     "vol": 0.200643,
+     "max_dd": -0.458876,
+     "turnover": 6.478911,
+     "worst_day": -0.098067,
+     "worst_day_date": "2007-02-27",
+     "longest_underwater": 1184,
+     "SPY_cagr": 0.089432,
+     "SPY_sharpe": 0.547768,
+     "SPY_excess_sharpe": 0.407293,
+     "SPY_vol": 0.188985,
+     "SPY_max_dd": -0.551894,
+     "SPY_worst_day": -0.098448,
+     "mean_L": 2.803433,
+     "max_L": 6.634826,
+     "min_L": 1.515719,
+     "mean_gross_target": 1.973997,
+     "max_gross_target": 2.5,
+     "share_days_gross_at_cap": 0.247662,
+     "mean_fund_weight": 0.510664,
+     "max_fund_weight": 0.845115,
+     "mean_cash_weight": 0.004456,
+     "L_changes_per_year": 10.256321,
+     "years": {
+      "1993": 0.14438,
+      "1994": -0.084077,
+      "1995": 0.765661,
+      "1996": 0.197102,
+      "1997": 0.219651,
+      "1998": 0.297983,
+      "1999": 0.187757,
+      "2000": -0.125918,
+      "2001": -0.182443,
+      "2002": -0.146911,
+      "2003": 0.429449,
+      "2004": 0.182103,
+      "2005": -0.01568,
+      "2006": 0.197055,
+      "2007": 0.005889,
+      "2008": -0.192704,
+      "2009": 0.107304,
+      "2010": 0.237583,
+      "2011": 0.002011,
+      "2012": 0.201651,
+      "2013": 0.52218,
+      "2014": 0.194003,
+      "2015": -0.105184
+     }
+    },
+    "crash": {
+     "window": "1993-01-29 \u2192 2015-12-31",
+     "bps": 10.0,
+     "cagr": 0.11082,
+     "sharpe": 0.624549,
+     "excess_sharpe": 0.492207,
+     "vol": 0.200666,
+     "max_dd": -0.459305,
+     "turnover": 6.478852,
+     "worst_day": -0.098249,
+     "worst_day_date": "2007-02-27",
+     "longest_underwater": 1184,
+     "SPY_cagr": 0.089432,
+     "SPY_sharpe": 0.547768,
+     "SPY_excess_sharpe": 0.407293,
+     "SPY_vol": 0.188985,
+     "SPY_max_dd": -0.551894,
+     "SPY_worst_day": -0.098448,
+     "mean_L": 2.803433,
+     "max_L": 6.634826,
+     "min_L": 1.515719,
+     "mean_gross_target": 1.973997,
+     "max_gross_target": 2.5,
+     "share_days_gross_at_cap": 0.247662,
+     "mean_fund_weight": 0.510669,
+     "max_fund_weight": 0.845153,
+     "mean_cash_weight": 0.004456,
+     "L_changes_per_year": 10.256321,
+     "years": {
+      "1993": 0.146358,
+      "1994": -0.082744,
+      "1995": 0.768895,
+      "1996": 0.197956,
+      "1997": 0.219455,
+      "1998": 0.298018,
+      "1999": 0.187771,
+      "2000": -0.126259,
+      "2001": -0.182793,
+      "2002": -0.147703,
+      "2003": 0.429921,
+      "2004": 0.183904,
+      "2005": -0.013851,
+      "2006": 0.199123,
+      "2007": 0.006496,
+      "2008": -0.193744,
+      "2009": 0.106384,
+      "2010": 0.237537,
+      "2011": 0.001971,
+      "2012": 0.201707,
+      "2013": 0.5224,
+      "2014": 0.194206,
+      "2015": -0.105143
+     },
+     "illiquidity_charge": {
+      "cagr": 0.108909,
+      "cost_per_year": 0.001704
+     }
+    },
+    "gfc": {
+     "window": "1993-01-29 \u2192 2015-12-31",
+     "bps": 10.0,
+     "cagr": 0.111198,
+     "sharpe": 0.626393,
+     "excess_sharpe": 0.494008,
+     "vol": 0.200598,
+     "max_dd": -0.459305,
+     "turnover": 6.479516,
+     "worst_day": -0.100065,
+     "worst_day_date": "2007-02-27",
+     "longest_underwater": 1184,
+     "SPY_cagr": 0.089432,
+     "SPY_sharpe": 0.547768,
+     "SPY_excess_sharpe": 0.407293,
+     "SPY_vol": 0.188985,
+     "SPY_max_dd": -0.551894,
+     "SPY_worst_day": -0.098448,
+     "mean_L": 2.803433,
+     "max_L": 6.634826,
+     "min_L": 1.515719,
+     "mean_gross_target": 1.973997,
+     "max_gross_target": 2.5,
+     "share_days_gross_at_cap": 0.247662,
+     "mean_fund_weight": 0.510667,
+     "max_fund_weight": 0.844587,
+     "mean_cash_weight": 0.004456,
+     "L_changes_per_year": 10.256321,
+     "years": {
+      "1993": 0.146358,
+      "1994": -0.082744,
+      "1995": 0.768895,
+      "1996": 0.197956,
+      "1997": 0.219455,
+      "1998": 0.298018,
+      "1999": 0.187771,
+      "2000": -0.126259,
+      "2001": -0.182793,
+      "2002": -0.147703,
+      "2003": 0.429921,
+      "2004": 0.183904,
+      "2005": -0.013851,
+      "2006": 0.198731,
+      "2007": 0.014175,
+      "2008": -0.193955,
+      "2009": 0.107256,
+      "2010": 0.237537,
+      "2011": 0.001971,
+      "2012": 0.201707,
+      "2013": 0.5224,
+      "2014": 0.194206,
+      "2015": -0.105143
+     },
+     "upro_actual_start": "2006-06-21"
+    },
+    "worst": {
+     "window": "1993-01-29 \u2192 2015-12-31",
+     "bps": 10.0,
+     "cagr": 0.107604,
+     "sharpe": 0.610237,
+     "excess_sharpe": 0.47785,
+     "vol": 0.200598,
+     "max_dd": -0.466043,
+     "turnover": 6.479432,
+     "worst_day": -0.100067,
+     "worst_day_date": "2007-02-27",
+     "longest_underwater": 1186,
+     "SPY_cagr": 0.089432,
+     "SPY_sharpe": 0.547768,
+     "SPY_excess_sharpe": 0.407293,
+     "SPY_vol": 0.188985,
+     "SPY_max_dd": -0.551894,
+     "SPY_worst_day": -0.098448,
+     "mean_L": 2.803433,
+     "max_L": 6.634826,
+     "min_L": 1.515719,
+     "mean_gross_target": 1.973997,
+     "max_gross_target": 2.5,
+     "share_days_gross_at_cap": 0.247662,
+     "mean_fund_weight": 0.510641,
+     "max_fund_weight": 0.844577,
+     "mean_cash_weight": 0.004456,
+     "L_changes_per_year": 10.256321,
+     "years": {
+      "1993": 0.139614,
+      "1994": -0.086604,
+      "1995": 0.752232,
+      "1996": 0.191868,
+      "1997": 0.215199,
+      "1998": 0.28981,
+      "1999": 0.185488,
+      "2000": -0.129995,
+      "2001": -0.188477,
+      "2002": -0.150767,
+      "2003": 0.425628,
+      "2004": 0.180464,
+      "2005": -0.018803,
+      "2006": 0.194325,
+      "2007": 0.012572,
+      "2008": -0.195609,
+      "2009": 0.10648,
+      "2010": 0.23694,
+      "2011": 0.001493,
+      "2012": 0.200527,
+      "2013": 0.521889,
+      "2014": 0.19327,
+      "2015": -0.105929
+     },
+     "illiquidity_charge": {
+      "cagr": 0.105699,
+      "cost_per_year": 0.001704
+     }
+    },
+    "noise_bootstrap": {
+     "seeds": 20,
+     "cagr_p05": 0.108901,
+     "cagr_p50": 0.110307,
+     "cagr_p95": 0.111614,
+     "excess_sharpe_p05": 0.482945,
+     "excess_sharpe_p50": 0.489584,
+     "excess_sharpe_p95": 0.495535,
+     "max_dd_p05": -0.466419,
+     "max_dd_p50": -0.459145,
+     "max_dd_p95": -0.455754,
+     "vol_p05": 0.200737,
+     "vol_p50": 0.201032,
+     "vol_p95": 0.201228
+    }
+   },
+   "DEV": {
+    "base": {
+     "window": "2016-01-04 \u2192 2022-12-30",
+     "bps": 10.0,
+     "cagr": 0.127135,
+     "sharpe": 0.718293,
+     "excess_sharpe": 0.660359,
+     "vol": 0.192752,
+     "max_dd": -0.29134,
+     "turnover": 7.750964,
+     "worst_day": -0.090903,
+     "worst_day_date": "2018-02-05",
+     "longest_underwater": 473,
+     "SPY_cagr": 0.115875,
+     "SPY_sharpe": 0.671778,
+     "SPY_excess_sharpe": 0.613163,
+     "SPY_vol": 0.190332,
+     "SPY_max_dd": -0.337173,
+     "SPY_worst_day": -0.109424,
+     "mean_L": 3.020473,
+     "max_L": 5.857224,
+     "min_L": 1.56437,
+     "mean_gross_target": 1.919817,
+     "max_gross_target": 2.5,
+     "share_days_gross_at_cap": 0.3916,
+     "mean_fund_weight": 0.517532,
+     "max_fund_weight": 0.858404,
+     "mean_cash_weight": 0.035242,
+     "L_changes_per_year": 14.015891,
+     "years": {
+      "2016": 0.127045,
+      "2017": 0.49926,
+      "2018": -0.166726,
+      "2019": 0.405369,
+      "2020": 0.113943,
+      "2021": 0.375577,
+      "2022": -0.238854
+     },
+     "fund_weight_in_episodes": {
+      "2020-02/03 (COVID)": {
+       "UPRO": 0.071182,
+       "EFO": 0.012651,
+       "TYD": 0.017534,
+       "TMF": 0.007775,
+       "UGL": 0.015694
+      },
+      "2022 (rates)": {
+       "UPRO": 0.063848,
+       "EFO": 0.005803,
+       "TYD": 0.0,
+       "TMF": 0.0,
+       "UGL": 0.010408
+      }
+     }
+    },
+    "level": {
+     "window": "2016-01-04 \u2192 2022-12-30",
+     "bps": 10.0,
+     "cagr": 0.127537,
+     "sharpe": 0.720152,
+     "excess_sharpe": 0.662217,
+     "vol": 0.19275,
+     "max_dd": -0.291424,
+     "turnover": 7.751006,
+     "worst_day": -0.090907,
+     "worst_day_date": "2018-02-05",
+     "longest_underwater": 473,
+     "SPY_cagr": 0.115875,
+     "SPY_sharpe": 0.671778,
+     "SPY_excess_sharpe": 0.613163,
+     "SPY_vol": 0.190332,
+     "SPY_max_dd": -0.337173,
+     "SPY_worst_day": -0.109424,
+     "mean_L": 3.020473,
+     "max_L": 5.857224,
+     "min_L": 1.56437,
+     "mean_gross_target": 1.919817,
+     "max_gross_target": 2.5,
+     "share_days_gross_at_cap": 0.3916,
+     "mean_fund_weight": 0.517534,
+     "max_fund_weight": 0.858399,
+     "mean_cash_weight": 0.035242,
+     "L_changes_per_year": 14.015891,
+     "years": {
+      "2016": 0.127834,
+      "2017": 0.498549,
+      "2018": -0.166799,
+      "2019": 0.40687,
+      "2020": 0.115119,
+      "2021": 0.375948,
+      "2022": -0.238881
+     }
+    },
+    "crash": {
+     "window": "2016-01-04 \u2192 2022-12-30",
+     "bps": 10.0,
+     "cagr": 0.127667,
+     "sharpe": 0.720739,
+     "excess_sharpe": 0.662805,
+     "vol": 0.192754,
+     "max_dd": -0.291409,
+     "turnover": 7.750971,
+     "worst_day": -0.090923,
+     "worst_day_date": "2018-02-05",
+     "longest_underwater": 473,
+     "SPY_cagr": 0.115875,
+     "SPY_sharpe": 0.671778,
+     "SPY_excess_sharpe": 0.613163,
+     "SPY_vol": 0.190332,
+     "SPY_max_dd": -0.337173,
+     "SPY_worst_day": -0.109424,
+     "mean_L": 3.020473,
+     "max_L": 5.857224,
+     "min_L": 1.56437,
+     "mean_gross_target": 1.919817,
+     "max_gross_target": 2.5,
+     "share_days_gross_at_cap": 0.3916,
+     "mean_fund_weight": 0.517536,
+     "max_fund_weight": 0.858401,
+     "mean_cash_weight": 0.035242,
+     "L_changes_per_year": 14.015891,
+     "years": {
+      "2016": 0.127887,
+      "2017": 0.499159,
+      "2018": -0.166761,
+      "2019": 0.407045,
+      "2020": 0.115163,
+      "2021": 0.376114,
+      "2022": -0.238866
+     },
+     "illiquidity_charge": {
+      "cagr": 0.125935,
+      "cost_per_year": 0.001471
+     }
+    },
+    "gfc": {
+     "window": "2016-01-04 \u2192 2022-12-30",
+     "bps": 10.0,
+     "cagr": 0.127667,
+     "sharpe": 0.720739,
+     "excess_sharpe": 0.662805,
+     "vol": 0.192754,
+     "max_dd": -0.291409,
+     "turnover": 7.750971,
+     "worst_day": -0.090923,
+     "worst_day_date": "2018-02-05",
+     "longest_underwater": 473,
+     "SPY_cagr": 0.115875,
+     "SPY_sharpe": 0.671778,
+     "SPY_excess_sharpe": 0.613163,
+     "SPY_vol": 0.190332,
+     "SPY_max_dd": -0.337173,
+     "SPY_worst_day": -0.109424,
+     "mean_L": 3.020473,
+     "max_L": 5.857224,
+     "min_L": 1.56437,
+     "mean_gross_target": 1.919817,
+     "max_gross_target": 2.5,
+     "share_days_gross_at_cap": 0.3916,
+     "mean_fund_weight": 0.517536,
+     "max_fund_weight": 0.858401,
+     "mean_cash_weight": 0.035242,
+     "L_changes_per_year": 14.015891,
+     "years": {
+      "2016": 0.127887,
+      "2017": 0.499159,
+      "2018": -0.166761,
+      "2019": 0.407045,
+      "2020": 0.115163,
+      "2021": 0.376114,
+      "2022": -0.238866
+     },
+     "upro_actual_start": "2006-06-21"
+    },
+    "worst": {
+     "window": "2016-01-04 \u2192 2022-12-30",
+     "bps": 10.0,
+     "cagr": 0.126961,
+     "sharpe": 0.717481,
+     "excess_sharpe": 0.659549,
+     "vol": 0.192756,
+     "max_dd": -0.291442,
+     "turnover": 7.750947,
+     "worst_day": -0.090924,
+     "worst_day_date": "2018-02-05",
+     "longest_underwater": 473,
+     "SPY_cagr": 0.115875,
+     "SPY_sharpe": 0.671778,
+     "SPY_excess_sharpe": 0.613163,
+     "SPY_vol": 0.190332,
+     "SPY_max_dd": -0.337173,
+     "SPY_worst_day": -0.109424,
+     "mean_L": 3.020473,
+     "max_L": 5.857224,
+     "min_L": 1.56437,
+     "mean_gross_target": 1.919817,
+     "max_gross_target": 2.5,
+     "share_days_gross_at_cap": 0.3916,
+     "mean_fund_weight": 0.517531,
+     "max_fund_weight": 0.858401,
+     "mean_cash_weight": 0.035242,
+     "L_changes_per_year": 14.015891,
+     "years": {
+      "2016": 0.126593,
+      "2017": 0.498839,
+      "2018": -0.166879,
+      "2019": 0.404695,
+      "2020": 0.114127,
+      "2021": 0.375762,
+      "2022": -0.23888
+     },
+     "illiquidity_charge": {
+      "cagr": 0.125231,
+      "cost_per_year": 0.001471
+     }
+    },
+    "noise_bootstrap": {
+     "seeds": 20,
+     "cagr_p05": 0.125735,
+     "cagr_p50": 0.127056,
+     "cagr_p95": 0.129716,
+     "excess_sharpe_p05": 0.652159,
+     "excess_sharpe_p50": 0.658364,
+     "excess_sharpe_p95": 0.671696,
+     "max_dd_p05": -0.29452,
+     "max_dd_p50": -0.291479,
+     "max_dd_p95": -0.288803,
+     "vol_p05": 0.192654,
+     "vol_p50": 0.193197,
+     "vol_p95": 0.193629
+    }
+   }
+  },
+  "half_spread_used": {
+   "EFO": 0.0010965,
+   "TYD": 0.001844
+  }
+ }
+}
