@@ -1,0 +1,767 @@
+"""EDGAR event table: activist 13Ds and red flags, keyed by **acceptance time** (DEV only).
+
+One row per event: ``cik`` (the issuer the event is about), ``ticker`` (filled by
+:func:`map_tickers`), ``accepted_ts`` (tz-naive America/New_York), ``form``, ``items``
+(8-K items), ``event_type``, ``accession``, ``fields`` (dict of extras).
+
+Event types (spec: ``research/prereg/explore_events.md``):
+
+* ``activist_13d``: initial ``SC 13D`` (never ``/A``) whose Item 4 shows activist intent
+  (:func:`classify_item4`). ``fields`` carries filer CIKs, the 13G flag and the
+  repeat-activist count. Source: quarterly ``full-index/master.gz`` + the submission text
+  header (``ACCEPTANCE-DATETIME``, SUBJECT COMPANY, FILED BY) + the main document.
+* ``auditor_resign``: 8-K Item 4.01 where the auditor resigned or declined to stand.
+* ``cfo_exit_no_successor``: 8-K Item 5.02, CFO departs, no successor named.
+* ``late_filing``: ``NT 10-K`` / ``NT 10-Q``.
+* ``going_concern``: 10-K with going-concern language (EDGAR full-text search hit, then
+  verified on the document text).
+* ``lockup_expiry``: IPO date (earliest 424B4) + 180 days (see :func:`lockup_events`).
+
+The 8-K / NT / 10-K / 424B4 rows come from each issuer's submissions JSON, whose
+``acceptanceDateTime`` is **UTC** (checked against the text header, which is Eastern).
+
+**Holdout lock:** nothing after :data:`INDEX_END` (2022-12-31) is indexed or returned; asking
+for a later quarter raises :class:`~alpha_bot.backtest.research.HoldoutViolation`.
+
+Everything downloaded is cached under ``~/alpha-bot/data/cache/edgar/events/`` (raw
+documents gzip-compressed). Submissions JSON shares ``~/alpha-bot/data/cache/edgar/``.
+"""
+from __future__ import annotations
+
+import gzip
+import html
+import json
+import os
+import re
+import time
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass
+from pathlib import Path
+
+import pandas as pd
+
+from alpha_bot.backtest.research import HoldoutViolation
+from alpha_bot.data import edgar
+
+EVENTS_CACHE = Path(os.path.expanduser("~/alpha-bot/data/cache/edgar/events"))
+SHARED_EDGAR_CACHE = Path(os.path.expanduser("~/alpha-bot/data/cache/edgar"))
+INDEX_URL = "https://www.sec.gov/Archives/edgar/full-index/{y}/QTR{q}/master.gz"
+ARCHIVE_URL = "https://www.sec.gov/Archives/"
+SUBMISSIONS_URL = "https://data.sec.gov/submissions/{name}"
+FTS_URL = "https://efts.sec.gov/LATEST/search-index"
+INDEX_START = pd.Timestamp("2014-01-01")    # 2014–15 only for filer history (repeat activist, 13G)
+DEV_START = pd.Timestamp("2016-01-01")
+INDEX_END = pd.Timestamp("2022-12-31")      # DEV end: never index or return anything later
+ET = "America/New_York"
+INDEX_FORMS = {"SC 13D", "SC 13D/A", "SC 13G", "SC 13G/A"}
+EVENT_COLUMNS = ["cik", "ticker", "accepted_ts", "form", "items", "event_type", "accession", "fields"]
+RED_FLAGS = ("auditor_resign", "cfo_exit_no_successor", "late_filing", "going_concern", "lockup_expiry")
+
+Log = Callable[[str], None]
+
+
+def _check_dev(ts: pd.Timestamp | str) -> None:
+    if pd.Timestamp(ts).normalize() > INDEX_END:
+        raise HoldoutViolation(f"{pd.Timestamp(ts).date()} is after {INDEX_END.date()}: EDGAR events are DEV-only")
+
+
+def empty_events() -> pd.DataFrame:
+    return pd.DataFrame({c: pd.Series(dtype="datetime64[ns]" if c == "accepted_ts" else object)
+                         for c in EVENT_COLUMNS})
+
+
+# ======================================================================== HTTP
+def events_client(cache_dir: Path | str = SHARED_EDGAR_CACHE) -> edgar.EdgarClient:
+    """Polite SEC client (User-Agent, ≤ 5 req/s) on the shared EDGAR cache."""
+    return edgar.EdgarClient(cache_dir=cache_dir, max_rps=5.0)
+
+
+def _throttle(client: edgar.EdgarClient) -> None:
+    wait = client._min_interval - (time.monotonic() - client._last)
+    if wait > 0:
+        time.sleep(wait)
+    client._last = time.monotonic()
+
+
+def fetch_head(client: edgar.EdgarClient, url: str, path: Path, max_bytes: int = 600_000, retries: int = 4) -> bytes:
+    """First ``max_bytes`` of ``url`` (most filings' main document is near the top), cached gzip at ``path``."""
+    if path.exists():
+        return gzip.decompress(path.read_bytes())
+    for attempt in range(retries + 1):
+        _throttle(client)
+        try:
+            with client.session.get(url, timeout=60, stream=True) as r:
+                if r.status_code == 200:
+                    buf = bytearray()
+                    for chunk in r.iter_content(65536):
+                        buf.extend(chunk)
+                        if len(buf) >= max_bytes:
+                            break
+                    data = bytes(buf[:max_bytes])
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    tmp = path.with_suffix(".part")
+                    tmp.write_bytes(gzip.compress(data))
+                    tmp.replace(path)
+                    return data
+                if r.status_code == 404:
+                    return b""
+                if r.status_code not in (429, 500, 502, 503, 504) or attempt == retries:
+                    r.raise_for_status()
+        except (OSError, ValueError) as e:  # network resets: back off and retry
+            if attempt == retries:
+                raise
+            _ = e
+        time.sleep(2.0 * (attempt + 1))
+    return b""
+
+
+# ======================================================================== text helpers
+_TAG = re.compile(r"<[^>]+>")
+_WS = re.compile(r"\s+")
+
+
+def html_to_text(raw: str) -> str:
+    """Strip tags/entities and collapse whitespace (good enough for keyword rules)."""
+    raw = re.sub(r"(?is)<(script|style)[^>]*>.*?</\1>", " ", raw)
+    raw = re.sub(r"(?i)<br\s*/?>|</p>|</div>|</tr>", " ", raw)
+    txt = html.unescape(_TAG.sub(" ", raw)).replace("\xa0", " ")
+    return _WS.sub(" ", txt).strip()
+
+
+def split_documents(sub: str) -> list[dict]:
+    """Documents of a full submission .txt: [{type, filename, text}] (text is raw, may be HTML)."""
+    out = []
+    for m in re.finditer(r"(?s)<DOCUMENT>(.*?)(?:</DOCUMENT>|$)", sub):
+        body = m.group(1)
+        t = re.search(r"<TYPE>([^\n<]+)", body)
+        f = re.search(r"<FILENAME>([^\n<]+)", body)
+        x = re.search(r"(?s)<TEXT>(.*?)(?:</TEXT>|$)", body)
+        out.append({"type": t.group(1).strip() if t else "", "filename": f.group(1).strip() if f else "",
+                    "text": x.group(1) if x else body})
+    return out
+
+
+def _cik_blocks(header: str, label: str) -> list[tuple[int, str]]:
+    out = []
+    stop = r"(?=\n(?:SUBJECT COMPANY|FILED BY|FILER|REPORTING-OWNER|ISSUER):|</SEC-HEADER>|$)"
+    for m in re.finditer(rf"(?s){label}:\s*(.*?){stop}", header):
+        blk = m.group(1)
+        k = re.search(r"CENTRAL INDEX KEY:\s*(\d+)", blk)
+        n = re.search(r"COMPANY CONFORMED NAME:\s*([^\n]+)", blk)
+        if k:
+            out.append((int(k.group(1)), n.group(1).strip() if n else ""))
+    return out
+
+
+def parse_sec_header(sub: str) -> dict:
+    """Fields from the <SEC-HEADER> of a full submission text.
+
+    ``accepted_ts`` comes from ACCEPTANCE-DATETIME, which is Eastern local time (tz-naive).
+    """
+    end = sub.find("</SEC-HEADER>")
+    header = sub[: end + 13] if end >= 0 else sub[:20000]
+
+    def one(pat: str) -> str | None:
+        m = re.search(pat, header)
+        return m.group(1).strip() if m else None
+
+    acc = one(r"<ACCEPTANCE-DATETIME>\s*(\d{14})")
+    filed = one(r"FILED AS OF DATE:\s*(\d{8})")
+    subj = _cik_blocks(header, "SUBJECT COMPANY")
+    return {
+        "accession": one(r"ACCESSION NUMBER:\s*([\d-]+)"),
+        "form": one(r"CONFORMED SUBMISSION TYPE:\s*([^\n]+)"),
+        "accepted_ts": pd.Timestamp(pd.to_datetime(acc, format="%Y%m%d%H%M%S")) if acc else pd.NaT,
+        "filed": pd.Timestamp(pd.to_datetime(filed, format="%Y%m%d")) if filed else pd.NaT,
+        "subject": subj[0] if subj else None,
+        "filers": _cik_blocks(header, "FILED BY"),
+    }
+
+
+# ======================================================================== master index
+def parse_master_index(text: str, forms: set[str] | None = None) -> pd.DataFrame:
+    """``master.idx`` → DataFrame[cik, company, form, date_filed, accession, filename]."""
+    rows = []
+    started = False
+    for line in text.splitlines():
+        if not started:
+            started = line.startswith("-----")
+            continue
+        parts = line.split("|")
+        if len(parts) != 5 or not parts[0].isdigit():
+            continue
+        if forms is not None and parts[2] not in forms:
+            continue
+        rows.append((int(parts[0]), parts[1], parts[2], parts[3], parts[4]))
+    df = pd.DataFrame(rows, columns=["cik", "company", "form", "date_filed", "filename"])
+    df["date_filed"] = pd.to_datetime(df["date_filed"])
+    df["accession"] = df["filename"].str.extract(r"(\d{10}-\d{2}-\d{6})", expand=False)
+    return df[["cik", "company", "form", "date_filed", "accession", "filename"]]
+
+
+def quarters(start: pd.Timestamp = INDEX_START, end: pd.Timestamp = INDEX_END) -> list[tuple[int, int]]:
+    _check_dev(end)
+    qs = pd.period_range(pd.Timestamp(start), pd.Timestamp(end), freq="Q")
+    return [(p.year, p.quarter) for p in qs]
+
+
+def load_master_index(year: int, q: int, client: edgar.EdgarClient | None = None,
+                      cache_dir: Path = EVENTS_CACHE, forms: set[str] = INDEX_FORMS) -> pd.DataFrame:
+    """Rows of one quarter's master index for ``forms`` (cached as a small pickle)."""
+    _check_dev(pd.Period(year=year, quarter=q, freq="Q").start_time)
+    pkl = cache_dir / "index" / f"{year}q{q}.pkl"
+    if pkl.exists():
+        return pd.read_pickle(pkl)
+    c = client or events_client()
+    raw = c.get(INDEX_URL.format(y=year, q=q))
+    text = gzip.decompress(raw).decode("latin-1")
+    df = parse_master_index(text, forms)
+    pkl.parent.mkdir(parents=True, exist_ok=True)
+    df.to_pickle(pkl)
+    return df
+
+
+def load_index(start: pd.Timestamp = INDEX_START, end: pd.Timestamp = INDEX_END,
+               client: edgar.EdgarClient | None = None, log: Log = print) -> pd.DataFrame:
+    frames = []
+    for y, q in quarters(start, end):
+        frames.append(load_master_index(y, q, client))
+    df = pd.concat(frames, ignore_index=True)
+    df = df[df["date_filed"] <= INDEX_END]
+    log(f"[events] master index {len(df)} rows ({df['form'].value_counts().to_dict()})")
+    return df
+
+
+# ======================================================================== 13D classification
+_ITEM4 = re.compile(r"item\s*(?:no\.?\s*)?4\s*[\.\-–—:)]*\s*(?:\(?\s*)?purpose\s+of\s+(?:the\s+)?transactions?", re.I)
+_ITEM5 = re.compile(r"item\s*(?:no\.?\s*)?5\s*[\.\-–—:)]*\s*(?:\(?\s*)?interests?\s+in\s+(?:the\s+)?securities", re.I)
+_ITEM4_LOOSE = re.compile(r"item\s*4\b", re.I)
+_ITEM5_LOOSE = re.compile(r"item\s*5\b", re.I)
+
+ACTIVIST_PATTERNS = {
+    "nominate": r"\bnominat(?:e|es|ed|ing|ion|ions)\b",
+    "proxy": r"proxy\s+(?:contest|fight|solicitation)|solicit(?:ing|ation\s+of)?\s+proxies|\bsolicitation\b",
+    "board_seat": r"board\s+representation|board\s+seats?\b|seats?\s+on\s+the\s+board",
+    "strategic_alternatives": r"strategic\s+alternatives",
+    "sale_of_company": r"sale\s+of\s+the\s+(?:company|issuer)",
+    "maximize_value": r"maximi[sz]e\s+(?:shareholder|stockholder)\s+value",
+    "undervalued": r"\bundervalued\b",
+    "special_meeting": r"special\s+meeting",
+    "agreement": r"(?:cooperation|nomination|settlement|standstill)\s+agreement",
+    "letter": r"letter\s+to\s+the\s+(?:board|company|issuer)|(?:sent|delivered)\s+(?:a\s+)?letter",
+    "discussions": r"engag(?:e|ed|ing)\s+in\s+(?:discussions|dialogue|a\s+dialogue)\s+with\s+(?:the\s+)?"
+                   r"(?:management|board|issuer|company)",
+    "board_change": r"changes?\s+(?:to|in)\s+the\s+(?:composition\s+of\s+the\s+)?board",
+}
+DEAL_PATTERNS = {
+    "merger_agreement": r"merger\s+agreement|agreement\s+and\s+plan\s+of\s+merger",
+    "tender_offer": r"tender\s+offer",
+    "voting_agreement": r"voting\s+agreement|support\s+agreement",
+    "exchange_agreement": r"exchange\s+agreement",
+}
+# Instruction-(d) boilerplate many 13Ds copy; it must not count as board-change intent.
+_BOILERPLATE = re.compile(
+    r"any\s+change\s+in\s+the\s+present\s+board\s+of\s+directors\s+or\s+management\s+of\s+the\s+issuer[^.;]*", re.I)
+_ACT = {k: re.compile(v, re.I) for k, v in ACTIVIST_PATTERNS.items()}
+_DEAL = {k: re.compile(v, re.I) for k, v in DEAL_PATTERNS.items()}
+
+
+def extract_item4(text: str, max_chars: int = 30_000) -> str:
+    """Item 4 ("Purpose of Transaction") of a 13D in plain text, up to Item 5. Skips table-of-contents hits."""
+    for rx4, rx5 in ((_ITEM4, _ITEM5), (_ITEM4_LOOSE, _ITEM5_LOOSE)):
+        for m in rx4.finditer(text):
+            m5 = rx5.search(text, m.end())
+            seg = text[m.end(): m5.start()] if m5 else text[m.end(): m.end() + 6000]
+            if len(seg.strip()) >= 80:
+                return seg[:max_chars].strip()
+    return ""
+
+
+def classify_item4(item4: str) -> dict:
+    """{activist: bool, deal: bool, keywords: [...], deal_keywords: [...]} for a 13D's Item 4 text."""
+    t = _BOILERPLATE.sub(" ", item4)
+    kw = [k for k, rx in _ACT.items() if rx.search(t)]
+    deal = [k for k, rx in _DEAL.items() if rx.search(t)]
+    return {"activist": bool(kw) and not deal, "deal": bool(deal), "keywords": kw, "deal_keywords": deal}
+
+
+def filing_url(filename: str) -> str:
+    return ARCHIVE_URL + filename
+
+
+def parse_13d_submission(sub: str) -> dict:
+    """Header + Item 4 classification of one SC 13D full submission text."""
+    h = parse_sec_header(sub)
+    docs = split_documents(sub)
+    main = next((d for d in docs if d["type"].upper().startswith("SC 13D")), docs[0] if docs else None)
+    text = html_to_text(main["text"]) if main else ""
+    item4 = extract_item4(text)
+    return {**h, "item4_chars": len(item4), **classify_item4(item4)}
+
+
+def fetch_13d_filings(index: pd.DataFrame, client: edgar.EdgarClient | None = None,
+                      cache_dir: Path = EVENTS_CACHE, start: pd.Timestamp = DEV_START,
+                      end: pd.Timestamp = INDEX_END, log: Log = print) -> pd.DataFrame:
+    """Download (cached) and parse every initial SC 13D filed in [start, end]. One row per accession."""
+    _check_dev(end)
+    c = client or events_client()
+    ix = index[(index["form"] == "SC 13D") & (index["date_filed"] >= start) & (index["date_filed"] <= end)]
+    ix = ix.drop_duplicates("accession")
+    rows = []
+    t0 = time.monotonic()
+    for i, r in enumerate(ix.itertuples(index=False)):
+        raw = fetch_head(c, filing_url(r.filename), cache_dir / "13d" / f"{r.accession}.txt.gz")
+        if not raw:
+            continue
+        p = parse_13d_submission(raw.decode("latin-1"))
+        p["index_date"] = r.date_filed
+        p["accession"] = p["accession"] or r.accession
+        rows.append(p)
+        if i % 500 == 0:
+            log(f"[13d] {i}/{len(ix)} filings, {time.monotonic() - t0:.0f}s")
+    return pd.DataFrame(rows)
+
+
+def filer_history(index: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """(13D participations, 13G participations): one row per (accession, cik) with date_filed.
+
+    Index rows can't tell filer from subject; each filing is listed under every party.
+    """
+    d = index[index["form"] == "SC 13D"][["accession", "cik", "date_filed"]].drop_duplicates()
+    g = index[index["form"].isin({"SC 13G", "SC 13G/A"})][["accession", "cik", "date_filed"]].drop_duplicates()
+    return d, g
+
+
+def activist_13d_events(parsed: pd.DataFrame, index: pd.DataFrame, issuer_ciks: set[int] | None = None,
+                        require_activist: bool = True) -> pd.DataFrame:
+    """Event rows for initial SC 13Ds (activist-intent only when ``require_activist``).
+
+    ``fields``: filers, keywords, ``filed_13g_before`` (any non-issuer filer CIK on an SC 13G[/A]
+    filed before the event; ``issuer_ciks`` = CIKs in SEC's ticker map, treated as probable 13G
+    *subjects*), ``prior_13d`` (max over filers of earlier initial SC 13Ds with another subject),
+    ``repeat`` (prior_13d ≥ 2), ``activist``, ``deal``.
+    """
+    if parsed.empty:
+        return empty_events()
+    d13, g13 = filer_history(index)
+    parties = d13.groupby("accession")["cik"].agg(set).to_dict()
+    d_by = {k: g.sort_values("date_filed") for k, g in d13.groupby("cik")}
+    g_first = g13.groupby("cik")["date_filed"].min()
+    issuer_ciks = issuer_ciks or set()
+    rows = []
+    for r in parsed.itertuples(index=False):
+        if r.form is None or r.form.strip() != "SC 13D" or r.subject is None or pd.isna(r.accepted_ts):
+            continue
+        if require_activist and not r.activist:
+            continue
+        subj = int(r.subject[0])
+        filers = [int(k) for k, _ in r.filers if int(k) != subj]
+        day = pd.Timestamp(r.accepted_ts).normalize()
+        g13_before = any(k in g_first.index and g_first[k] < day and k not in issuer_ciks for k in filers)
+        prior = 0
+        for k in filers:
+            h = d_by.get(k)
+            if h is None:
+                continue
+            accs = h.loc[(h["date_filed"] < day) & (h["accession"] != r.accession), "accession"].unique()
+            # every party of a filing is listed in the index, so "another subject" = subj not a party
+            prior = max(prior, sum(1 for a in accs if subj not in parties.get(a, set())))
+        rows.append({
+            "cik": subj, "ticker": None, "accepted_ts": pd.Timestamp(r.accepted_ts), "form": "SC 13D", "items": "",
+            "event_type": "activist_13d" if r.activist else "sc13d_other", "accession": r.accession,
+            "fields": {"filers": filers, "filer_names": [n for k, n in r.filers if int(k) != subj],
+                       "subject_name": r.subject[1], "keywords": list(r.keywords), "deal": bool(r.deal),
+                       "activist": bool(r.activist), "filed_13g_before": bool(g13_before), "prior_13d": int(prior),
+                       "repeat": prior >= 2},
+        })
+    out = pd.DataFrame(rows, columns=EVENT_COLUMNS) if rows else empty_events()
+    return out[out["accepted_ts"] <= INDEX_END + pd.Timedelta(days=1)].reset_index(drop=True)
+
+
+# ======================================================================== submissions JSON
+def parse_submissions_block(block: dict, cik: int) -> pd.DataFrame:
+    """One ``filings.recent``-style block → DataFrame (accepted_ts converted UTC → Eastern, tz-naive)."""
+    if not block or not block.get("accessionNumber"):
+        return pd.DataFrame(columns=["cik", "accession", "form", "filing_date", "accepted_ts", "items", "primary_doc"])
+    df = pd.DataFrame({
+        "accession": block["accessionNumber"], "form": block["form"],
+        "filing_date": pd.to_datetime(block["filingDate"]),
+        "accepted_ts": pd.to_datetime(block["acceptanceDateTime"], utc=True, errors="coerce"),
+        "items": block.get("items", [""] * len(block["accessionNumber"])),
+        "primary_doc": block.get("primaryDocument", [""] * len(block["accessionNumber"])),
+    })
+    df["accepted_ts"] = df["accepted_ts"].dt.tz_convert(ET).dt.tz_localize(None)
+    df.insert(0, "cik", int(cik))
+    return df
+
+
+def load_submissions(cik: int, client: edgar.EdgarClient | None = None, start: pd.Timestamp = INDEX_START,
+                     end: pd.Timestamp = INDEX_END) -> pd.DataFrame:
+    """All filings of ``cik`` with filing_date in [start, end] (recent block + overflow files)."""
+    _check_dev(end)
+    c = client or events_client()
+    name = f"CIK{int(cik):010d}.json"
+    try:
+        j = json.loads(c.cached(SUBMISSIONS_URL.format(name=name), f"submissions/{name}").read_text())
+    except Exception:  # noqa: BLE001 — unknown CIK: no filings
+        return parse_submissions_block({}, cik)
+    blocks = [parse_submissions_block(j.get("filings", {}).get("recent", {}), cik)]
+    for f in j.get("filings", {}).get("files", []):
+        if pd.Timestamp(f["filingTo"]) < start or pd.Timestamp(f["filingFrom"]) > end:
+            continue
+        p = c.cached(SUBMISSIONS_URL.format(name=f["name"]), f"submissions/{f['name']}")
+        blocks.append(parse_submissions_block(json.loads(p.read_text()), cik))
+    df = pd.concat(blocks, ignore_index=True).drop_duplicates("accession")
+    return df[(df["filing_date"] >= start) & (df["filing_date"] <= end)].reset_index(drop=True)
+
+
+def primary_doc_url(cik: int, accession: str, doc: str) -> str:
+    return f"{ARCHIVE_URL}edgar/data/{int(cik)}/{accession.replace('-', '')}/{doc}"
+
+
+def fetch_primary_text(client: edgar.EdgarClient, cik: int, accession: str, doc: str,
+                       cache_dir: Path = EVENTS_CACHE, max_bytes: int = 400_000) -> str:
+    """Plain text of a filing document (first ``max_bytes``; the cache path encodes the limit)."""
+    if not doc:
+        return ""
+    sub = "docs" if max_bytes <= 400_000 else "docs_full"
+    raw = fetch_head(client, primary_doc_url(cik, accession, doc), cache_dir / sub / f"{accession}.gz", max_bytes)
+    return html_to_text(raw.decode("latin-1")) if raw else ""
+
+
+# ======================================================================== 8-K rules
+_AUD_RESIGN = re.compile(
+    r"\bresign(?:ed|s|ation)?\b|declin(?:ed|es|e|ing)\s+to\s+stand|will\s+not\s+stand\s+for|not\s+to\s+stand\s+for|"
+    r"declin(?:ed|es|e|ing)\s+(?:to\s+seek\s+)?re-?(?:appointment|election|engagement)", re.I)
+_DISMISS = re.compile(r"\bdismiss", re.I)
+_CFO = r"(?:chief\s+financial\s+officer|\bC\.?F\.?O\.?\b|principal\s+financial\s+officer)"
+_DEPART = re.compile(r"\bresign|\bretire|\bretirement\b|step(?:ped|s|ping)?\s+down|\bdepart|\bterminat|"
+                     r"\bseparat(?:e|ion|ed)\b|will\s+leave|\bleaving\b", re.I)
+_APPOINT = re.compile(r"\bappoint|\bnamed\b|\bname\s|\belect(?:ed|ion)?\b|\bpromot|\belevat|\bhired?\b|\bsucceed|"
+                      r"\bsuccessor\b(?!\s+(?:has|is)\s+not)|"
+                      r"will\s+(?:serve|become)|\bbec(?:ame|omes)\b|assume\s+the\s+(?:role|position|duties)|"
+                      r"to\s+serve\s+as", re.I)
+_NO_SUCCESSOR = re.compile(r"search\s+for\s+(?:a|her|his|their)\s+(?:permanent\s+)?(?:successor|replacement)|"
+                           r"has\s+(?:commenced|begun|initiated)\s+a\s+search|successor\s+(?:has|is)\s+not|"
+                           r"not\s+yet\s+(?:named|appointed|identified)", re.I)
+_CFO_RX = re.compile(_CFO, re.I)
+# sentence break: ". " / "; " before a capital, but not after an initial or a common abbreviation
+_ABBR = ("[A-Z]", "Mr", "Ms", "Dr", "Jr", "Sr", "Mrs", "Inc", "Co", "No", "St", "Ltd", "Corp", "Messrs")
+_SENT = re.compile(r"(?<=[.;])" + "".join(rf"(?<!\b{a}\.)" for a in _ABBR) + r"\s+(?=[A-Z(])")
+_DIRECTOR = re.compile(r"member\s+of\s+the\s+board|as\s+a\s+director|from\s+the\s+board", re.I)
+
+
+_NEXT_ITEM = re.compile(r"(?i:\bitem)\s*\d{1,2}\.\d{2}\b|\bSIGNATURES?\b")
+
+
+def item_section(text: str, item: str, min_chars: int = 60) -> str:
+    """Text of 8-K Item ``item`` ("5.02") up to the next item heading or the signatures.
+
+    Uses the first heading occurrence followed by at least ``min_chars`` of text; "" if none.
+    """
+    rx = re.compile(rf"\bitem\s*{re.escape(item)}\b\.?", re.I)
+    for m in rx.finditer(text):
+        nxt = _NEXT_ITEM.search(text, m.end() + 5)
+        seg = text[m.end(): nxt.start() if nxt else len(text)]
+        if len(seg.strip()) >= min_chars:
+            return seg.strip()
+    return ""
+
+
+def sentences(text: str) -> list[str]:
+    return [s for s in _SENT.split(text) if s.strip()]
+
+
+def auditor_resigned(text: str) -> bool:
+    """Item 4.01: the accountant resigned or declined to stand (auditor-initiated), not a plain dismissal."""
+    # sentence level, so the Item 304 heading/boilerplate "resigned ... or was dismissed" doesn't count
+    return any(_AUD_RESIGN.search(s) and not _DISMISS.search(s) and not _DIRECTOR.search(s) for s in sentences(text))
+
+
+def cfo_departure_without_successor(text: str) -> dict:
+    """Item 5.02 heuristic: {departure, successor_named, flag}. See module/prereg spec."""
+    sents = sentences(text)
+    dep = [s for s in sents if _CFO_RX.search(s) and _DEPART.search(s) and not _DIRECTOR.search(s)]
+    app = [s for s in sents if _CFO_RX.search(s) and _APPOINT.search(s) and not _NO_SUCCESSOR.search(s)]
+    succ = bool(app)
+    return {"departure": bool(dep), "successor_named": succ, "flag": bool(dep) and not succ}
+
+
+# ======================================================================== going concern
+_GC_STATE = re.compile(r"raised?s?\s+substantial\s+doubt|substantial\s+doubt\s+(?:exists|existed)|"
+                       r"there\s+(?:is|was)\s+substantial\s+doubt|alleviated?s?\s+(?:the\s+)?substantial\s+doubt", re.I)
+_GC_CONCERN = re.compile(r"going\s+concern|alleviat", re.I)
+# hypothetical / accounting-standard boilerplate (ASU 2014-15 "evaluate whether there is substantial doubt")
+_GC_HEDGE = re.compile(r"\b(?:whether|evaluat\w*|assess\w*|if|when|may|might|could|would|should|guidance|ASU|"
+                       r"standards?|requires?|required|unless|event\s+that|defin\w*|deemed|subtopic|determin\w*|"
+                       r"no\s+substantial|not\s+(?:raise|believe))\b", re.I)
+
+
+def going_concern_language(text: str) -> bool:
+    """True if a sentence *states* substantial doubt about going concern (or that it was alleviated).
+
+    Sentences with hedges or standard-setting language ("whether", "may", "could", "ASU",
+    "requires" ...) don't count, so ASU 2014-15 boilerplate and risk-factor hypotheticals are ignored.
+    """
+    if not _GC_STATE.search(text):
+        return False
+    return bool(going_concern_sentence(text))
+
+
+def going_concern_sentence(text: str) -> str:
+    """The first sentence that states going-concern doubt ("" if none)."""
+    if not _GC_STATE.search(text):
+        return ""
+    return next((s for s in sentences(text) if _GC_STATE.search(s) and _GC_CONCERN.search(s)
+                 and not _GC_HEDGE.search(s)), "")
+
+
+def verified_going_concern_text(client: edgar.EdgarClient, cik: int, accession: str, doc: str,
+                                cache_dir: Path = EVENTS_CACHE) -> str:
+    """Fetch a whole 10-K document (not kept) and return its going-concern sentence; caches only the result."""
+    path = cache_dir / "gc_verify" / f"{accession}_{re.sub(r'[^A-Za-z0-9._-]', '_', doc)}.json"
+    if path.exists():
+        return json.loads(path.read_text())["sentence"]
+    tmp = cache_dir / "gc_verify" / "_tmp.gz"
+    tmp.unlink(missing_ok=True)
+    raw = fetch_head(client, primary_doc_url(cik, accession, doc), tmp, max_bytes=40_000_000)
+    tmp.unlink(missing_ok=True)
+    sent = going_concern_sentence(html_to_text(raw.decode("latin-1"))) if raw else ""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"sentence": sent, "bytes": len(raw)}))
+    return sent
+
+
+def fts_going_concern(ciks: Iterable[int], year: int, client: edgar.EdgarClient | None = None,
+                      cache_dir: Path = EVENTS_CACHE, batch: int = 60) -> pd.DataFrame:
+    """EDGAR full-text search hits for 10-K "substantial doubt" + "going concern" filed in ``year``.
+
+    Returns DataFrame[accession, cik, file_date, doc]. Cached per (year, batch).
+    """
+    _check_dev(pd.Timestamp(f"{year}-01-01"))
+    c = client or events_client()
+    ciks = sorted({int(k) for k in ciks})
+    rows = []
+    for b in range(0, len(ciks), batch):
+        chunk = ciks[b: b + batch]
+        path = cache_dir / "fts" / f"gc_{year}_{chunk[0]}_{chunk[-1]}_{len(chunk)}.json"
+        if path.exists():
+            hits = json.loads(path.read_text())
+        else:
+            hits, start, fails = [], 0, 0
+            while True:
+                params = {"q": '"substantial doubt" "going concern"', "forms": "10-K", "dateRange": "custom",
+                          "startdt": f"{year}-01-01", "enddt": f"{year}-12-31",
+                          "ciks": ",".join(f"{k:010d}" for k in chunk), "from": start}
+                _throttle(c)
+                r = c.session.get(FTS_URL, params=params, timeout=60)
+                if r.status_code in (429, 500, 502, 503):
+                    time.sleep(5)
+                    continue
+                r.raise_for_status()
+                body = r.json()
+                if "hits" not in body:          # transient search-backend error: back off and retry
+                    fails += 1
+                    if fails > 6:
+                        raise RuntimeError(f"EDGAR full-text search failing: {str(body)[:200]}")
+                    time.sleep(5 * fails)
+                    continue
+                j = body["hits"]
+                for h in j["hits"]:
+                    s = h["_source"]
+                    hits.append({"id": h["_id"], "ciks": s.get("ciks", []), "file_date": s.get("file_date"),
+                                 "form": s.get("form"), "root_forms": s.get("root_forms", [])})
+                start += len(j["hits"])
+                if not j["hits"] or start >= j["total"]["value"]:
+                    break
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps(hits))
+        for h in hits:
+            if h.get("form") != "10-K":
+                continue
+            acc, _, doc = h["id"].partition(":")
+            for k in h["ciks"]:
+                if int(k) in set(chunk):
+                    rows.append({"accession": acc, "cik": int(k), "file_date": pd.Timestamp(h["file_date"]),
+                                 "doc": doc})
+    return pd.DataFrame(rows, columns=["accession", "cik", "file_date", "doc"]).drop_duplicates(["accession", "cik"])
+
+
+# ======================================================================== red-flag events
+def _row(cik, accepted, form, items, etype, acc, fields) -> dict:
+    return {"cik": int(cik), "ticker": None, "accepted_ts": pd.Timestamp(accepted), "form": form, "items": items,
+            "event_type": etype, "accession": acc, "fields": fields}
+
+
+def red_flag_events_for_cik(cik: int, subs: pd.DataFrame, client: edgar.EdgarClient | None,
+                            gc_hits: pd.DataFrame | None = None, cache_dir: Path = EVENTS_CACHE,
+                            text_fn: Callable[..., str] | None = None) -> list[dict]:
+    """Red flags (except lockups) from one issuer's DEV filings.
+
+    ``text_fn(cik, accession, doc, full=False)`` → text (``full``: whole 10-K, not the first 400 KB).
+    """
+    if text_fn is None:
+        c = client or events_client()
+
+        def text_fn(k, a, d, full=False):
+            if full:
+                return verified_going_concern_text(c, k, a, d, cache_dir)
+            return fetch_primary_text(c, k, a, d, cache_dir)
+    out: list[dict] = []
+    s = subs[(subs["accepted_ts"] >= DEV_START) & (subs["accepted_ts"] <= INDEX_END + pd.Timedelta(days=1))]
+    for r in s.itertuples(index=False):
+        items = str(r.items or "")
+        if r.form in ("NT 10-K", "NT 10-Q"):
+            out.append(_row(cik, r.accepted_ts, r.form, items, "late_filing", r.accession, {}))
+        elif r.form == "8-K":
+            its = {x.strip() for x in items.split(",")}
+            if "4.01" in its:
+                t = item_section(text_fn(cik, r.accession, r.primary_doc), "4.01")
+                if t and auditor_resigned(t):
+                    out.append(_row(cik, r.accepted_ts, r.form, items, "auditor_resign", r.accession, {}))
+            if "5.02" in its:
+                t = item_section(text_fn(cik, r.accession, r.primary_doc), "5.02")
+                res = cfo_departure_without_successor(t) if t else {"flag": False}
+                if res["flag"]:
+                    out.append(_row(cik, r.accepted_ts, r.form, items, "cfo_exit_no_successor", r.accession, res))
+    if gc_hits is not None and len(gc_hits):
+        acc_ts = s.set_index("accession")["accepted_ts"].to_dict()
+        for h in gc_hits[gc_hits["cik"] == cik].itertuples(index=False):
+            ts = acc_ts.get(h.accession)
+            if ts is None:
+                continue
+            t = text_fn(cik, h.accession, h.doc, full=True)
+            if t and going_concern_language(t):
+                out.append(_row(cik, ts, "10-K", "", "going_concern", h.accession,
+                                {"doc": h.doc, "sentence": t[:300]}))
+    return out
+
+
+def lockup_events(subs: pd.DataFrame, first_bar: pd.Timestamp | None, cik: int, days: int = 180,
+                  window_before: int = 30) -> list[dict]:
+    """IPO lockup expiry: earliest 424B4 within −5…+10 days of the ticker's first Alpaca bar.
+
+    The event row's ``accepted_ts`` is the **start of the flag window** (expiry − 30 days, known in
+    advance from the prospectus); ``fields`` holds ipo/expiry dates.
+    """
+    if first_bar is None or pd.isna(first_bar):
+        return []
+    p = subs[subs["form"] == "424B4"].sort_values("filing_date")
+    if p.empty:
+        return []
+    ipo = p.iloc[0]
+    gap = (pd.Timestamp(first_bar) - ipo["filing_date"]).days
+    if not -5 <= gap <= 10:
+        return []
+    expiry = ipo["filing_date"] + pd.Timedelta(days=days)
+    start = expiry - pd.Timedelta(days=window_before)
+    if start > INDEX_END or start < DEV_START:
+        return []
+    return [_row(cik, start, "424B4", "", "lockup_expiry", ipo["accession"],
+                 {"ipo": ipo["filing_date"], "expiry": expiry})]
+
+
+# ======================================================================== ticker mapping
+@dataclass
+class TickerSources:
+    """Inputs for CIK → ticker at a date.
+
+    ``universe_map``: instrument → CIK (stock_inputs cik_map) with spans (first/last session).
+    ``insider_symbols``: (issuer_cik, ticker, first, last, n) from Forms 3/4/5.
+    ``current_map``: SEC current ticker → CIK. ``bars_span``: ticker/instrument → (first, last) Alpaca bar.
+    """
+    universe_map: pd.DataFrame          # index instrument; columns cik, first, last
+    insider_symbols: pd.DataFrame
+    current_map: pd.DataFrame
+    bars_span: pd.DataFrame             # index instrument; columns first, last
+    _by_base: dict | None = None
+
+    def instruments(self, ticker: str) -> list[str]:
+        """Instruments (``TK`` and older ``TK~YYYYMMDD`` segments) that traded under ``ticker``."""
+        if self._by_base is None:
+            d: dict[str, list[str]] = {}
+            for n in self.bars_span.index:
+                d.setdefault(str(n).split("~")[0], []).append(str(n))
+            self._by_base = d
+        return self._by_base.get(ticker, [])
+
+
+def map_ticker(cik: int, when: pd.Timestamp, src: TickerSources, pad_days: int = 180) -> tuple[str | None, str]:
+    """(instrument, source) for an issuer CIK at ``when``; the instrument's bars must cover ``when``."""
+    when = pd.Timestamp(when).normalize()
+    ciks = {int(cik), *edgar.PREDECESSOR_CIKS.get(int(cik), ())}
+    succ = [k for k, preds in edgar.PREDECESSOR_CIKS.items() if int(cik) in preds]
+    ciks |= set(succ)
+    um = src.universe_map
+    cand = um[um["cik"].isin(ciks) & (um["first"] <= when + pd.Timedelta(days=5)) & (um["last"] >= when)]
+    if len(cand):
+        return str(cand.index[0]), "universe"
+    def covering(tk: str) -> str | None:
+        for n in src.instruments(tk):
+            f, last = src.bars_span.at[n, "first"], src.bars_span.at[n, "last"]
+            if f <= when + pd.Timedelta(days=5) and last >= when:
+                return n
+        return None
+
+    ins = src.insider_symbols
+    pad = pd.Timedelta(days=pad_days)
+    g = ins[ins["issuer_cik"].isin(ciks) & (ins["first"] <= when + pad) & (ins["last"] >= when - pad)]
+    for tk in g.groupby("ticker")["n"].sum().sort_values(ascending=False).index:
+        n = covering(str(tk))
+        if n:
+            return n, "insider"
+    cm = src.current_map
+    for tk in cm.loc[cm["cik"].isin(ciks), "ticker"]:
+        n = covering(str(tk).replace("-", "."))
+        if n:
+            return n, "ticker_map"
+    return None, "unmapped"
+
+
+def map_tickers(events: pd.DataFrame, src: TickerSources) -> pd.DataFrame:
+    ev = events.copy()
+    res = [map_ticker(k, t, src) for k, t in zip(ev["cik"], ev["accepted_ts"], strict=True)]
+    ev["ticker"] = [r[0] for r in res]
+    ev["ticker_source"] = [r[1] for r in res]
+    return ev
+
+
+def bars_spans(frames: dict[str, pd.DataFrame]) -> pd.DataFrame:
+    rows = {k: (f.index[0], f.index[-1]) for k, f in frames.items() if len(f)}
+    return pd.DataFrame.from_dict(rows, orient="index", columns=["first", "last"])
+
+
+def load_insider_symbols(cache_dir: Path = SHARED_EDGAR_CACHE, start_year: int = 2015) -> pd.DataFrame:
+    """Per-quarter (issuer_cik, ticker, first, last, n) tables from Forms 3/4/5 (built by the
+    delisted-names work into ``insider_symbols/``); falls back to P/S trades' issuer tickers."""
+    frames = []
+    for y in range(start_year, INDEX_END.year + 1):
+        for q in range(1, 5):
+            p = cache_dir / "insider_symbols" / f"{y}q{q}.pkl"
+            if p.exists():
+                frames.append(pd.read_pickle(p))
+    if frames:
+        df = pd.concat(frames, ignore_index=True)
+        return df.groupby(["issuer_cik", "ticker"], as_index=False).agg(first=("first", "min"), last=("last", "max"),
+                                                                          n=("n", "sum"))
+    t = edgar.load_insider_trades(start_year=start_year, end_year=INDEX_END.year,
+                                  client=edgar.EdgarClient(cache_dir=cache_dir))
+    t = t.dropna(subset=["issuer_cik", "issuer_ticker"])
+    t = t.assign(ticker=t["issuer_ticker"].astype(str).str.upper().str.replace("-", ".", regex=False))
+    return t.groupby(["issuer_cik", "ticker"], as_index=False).agg(first=("filing_date", "min"),
+                                                                     last=("filing_date", "max"),
+                                                                     n=("filing_date", "size"))
+
+
+def dedupe_events(events: pd.DataFrame) -> pd.DataFrame:
+    """One event per (cik, event_type, accepted day): keeps the earliest."""
+    ev = events.sort_values("accepted_ts")
+    key = ev["accepted_ts"].dt.normalize()
+    return ev[~pd.DataFrame({"c": ev["cik"], "t": ev["event_type"], "d": key}).duplicated()].reset_index(drop=True)
+
+
+def clip_events(events: pd.DataFrame) -> pd.DataFrame:
+    """Drop anything accepted after the DEV end (belt and braces)."""
+    return events[events["accepted_ts"] < INDEX_END + pd.Timedelta(days=1)].reset_index(drop=True)
+
+
