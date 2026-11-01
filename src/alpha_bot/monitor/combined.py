@@ -32,6 +32,11 @@ control's own ``control`` block compares it with SPY's split-adjusted price retu
 return over the same sessions: the first gap is paper-execution noise (fills, collar, cash buffer), the
 second adds the dividends paper accounts never receive.
 
+**Expected ranges** (monitor/bands.py, config/expected_bands.json): ``health.json`` ``bands`` places each slot's
+trailing-window return, return minus SPY, worst drop, volatility, turnover and invested share in its pre-2023
+backtest band (percentile); outside 5-95 is a LOG-tier note in ``bands.notes`` that changes no tier. The weekly
+page says it in plain English ("slot5 is at the 30th percentile of what we expected: normal").
+
 It only reads and summarizes: no broker calls, no flags, no trading decisions.
 """
 from __future__ import annotations
@@ -48,6 +53,7 @@ from zoneinfo import ZoneInfo
 
 import pandas as pd
 
+from alpha_bot.monitor import bands as expected_bands
 from alpha_bot.monitor.digest import HEALTH_WORDS
 from alpha_bot.monitor.records import Layout, load_records
 from alpha_bot.monitor.tiers import HEALTH, LOG, OK, RANK, save_json
@@ -241,6 +247,14 @@ def build_health(root: Path, cfg, today: date) -> dict[str, Any]:
             "leaderboard": leaderboard(slots, virtual), "budget": budget_block(root)}
 
 
+def bands_block(root: Path, cfg, health: dict) -> dict[str, Any]:
+    """Expected-range placements (never raises: a broken band file must not stop the monitor)."""
+    try:
+        return expected_bands.assess(root, cfg, health)
+    except Exception as e:  # noqa: BLE001
+        return {"available": False, "error": f"{type(e).__name__}: {e}", "slots": {}, "notes": []}
+
+
 def _demote(md: str) -> str:
     """Drop the H1 and push every other heading down one level (for embedding)."""
     out = []
@@ -296,6 +310,7 @@ def render_weekly(root: Path, cfg, health: dict, today: date) -> str:
                   "strategies). Virtual strategies are simulated at the next day's opening price with costs, "
                   "dividends included, SPY on the same basis._"]
     L += [""] + render_control(health.get("control"))
+    L += expected_bands.render(health.get("bands"))
     L.append("")
     for s in health["slots"].values():
         w = role_words(s["role"], s["slot"])
@@ -354,6 +369,7 @@ def render_control(c: dict | None) -> list[str]:
 def run_combined(root: Path | str, cfg, today: date, weekly: str = "auto", write: bool = True) -> dict[str, Any]:
     root = Path(root)
     health = build_health(root, cfg, today)
+    health["bands"] = bands_block(root, cfg, health)
     text = None
     if weekly == "force" or (weekly == "auto" and today.weekday() == 4):
         text = render_weekly(root, cfg, health, today)
