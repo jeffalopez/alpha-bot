@@ -91,6 +91,20 @@ class VirtualSpec:
     symbols: list[str] = field(default_factory=list)
     inputs: list[str] = field(default_factory=list)      # non-tradable signal series (e.g. VIX)
     lookback: int = 320
+    # Per-entry first decision close (overrides the section's `start`): a date, or NEXT_SESSION = the first
+    # session after the run that creates the ledger (fixed in the ledger then; forward-only from the merge).
+    start: date | str | None = None
+
+
+NEXT_SESSION = "next_session"
+
+
+@dataclass(frozen=True)
+class FinancingGapConfig:
+    """Daily leveraged-ETF financing-gap tracker (FWD-0): each fund vs m·underlying − (m−1)·T-bill − fee."""
+    funds: list[str]
+    cash_symbol: str = "BIL"
+    start: date | str = NEXT_SESSION
 
 
 @dataclass(frozen=True)
@@ -102,6 +116,7 @@ class VirtualConfig:
     slippage_bps: float = 5.0
     data_key_env: str = "ALPACA_API_KEY"
     data_secret_env: str = "ALPACA_SECRET_KEY"
+    financing_gap: FinancingGapConfig | None = None
 
 
 @dataclass(frozen=True)
@@ -143,6 +158,10 @@ def _date(x: Any, where: str) -> date | None:
         return date.fromisoformat(str(x))
     except ValueError as e:
         raise SlotConfigError(f"{where}: bad date {x!r}") from e
+
+
+def _vstart(x: Any, where: str) -> date | str | None:
+    return NEXT_SESSION if x == NEXT_SESSION else _date(x, where)
 
 
 def _params(x: Any, where: str) -> dict:
@@ -264,12 +283,21 @@ def _parse_slots(doc: dict) -> SlotsConfig:
                 raise SlotConfigError(f"{where}: needs an explicit symbol list")
             specs[name] = VirtualSpec(name=name, strategy=x["strategy"], params=_params(x.get("params"), where),
                                       symbols=syms, inputs=_symbols(x.get("inputs"), where) or [],
-                                      lookback=int(x.get("lookback", 320)))
+                                      lookback=int(x.get("lookback", 320)), start=_vstart(x.get("start"), where))
+        fg = v.get("financing_gap")
+        gap = None
+        if fg:
+            if not isinstance(fg, dict) or not _symbols(fg.get("funds"), "virtual financing_gap"):
+                raise SlotConfigError("virtual financing_gap: needs a funds list")
+            gap = FinancingGapConfig(funds=_symbols(fg.get("funds"), "virtual financing_gap"),
+                                     cash_symbol=str(fg.get("cash_symbol", "BIL")),
+                                     start=_vstart(fg.get("start"), "virtual financing_gap") or NEXT_SESSION)
         virtual = VirtualConfig(start=start, strategies=specs, skipped=dict(v.get("skipped") or {}),
                                 initial_equity=float(v.get("initial_equity", 100_000)),
                                 slippage_bps=float(v.get("slippage_bps", 5.0)),
                                 data_key_env=v.get("data_key_env", "ALPACA_API_KEY"),
-                                data_secret_env=v.get("data_secret_env", "ALPACA_SECRET_KEY"))
+                                data_secret_env=v.get("data_secret_env", "ALPACA_SECRET_KEY"),
+                                financing_gap=gap)
         if not 0 < virtual.initial_equity < float("inf"):
             raise SlotConfigError("virtual: initial_equity must be a positive, finite amount")
         if not virtual.slippage_bps >= 5:          # `not >=`: a NaN must fail too
