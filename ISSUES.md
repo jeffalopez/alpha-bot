@@ -13,6 +13,7 @@
 
 ## 📌 Decisions made
 
+- 2026-11-01: **C1 factor-ETF sleeve (exploration): "promising" on risk bars, not candidate-grade; no slot, no holdout look.** Prereg `research/prereg/c1_factor_etf.md` (committed before any run); results `research/results/c1_factor_etf.md`. Equal-risk QUAL+USMV+MTUM × B1 vol overlay, DEV xT-bill Sharpe 0.696 vs SPY 0.614, max DD −19.7% vs −33.7%, CAGR 9.7% vs 11.6%; 2013-10→2015 window 0.94 vs 0.73. But vs B1 it is +0.02 Sharpe, same DD, correlation 0.97, so it adds nothing to slot1; PSR 0.22, DSR 0.03, SPA p 1.00 all fail. No single factor ETF beat SPY on DEV. 22 exploration rows + 1 rerun (N = 319). Literature grade C for the factor edge (Smart Beta Mirage [B]).
 - 2026-11-01: **New rule (CLAUDE.md §6): an independent audit comes before any one-time look** (holdout or forward-exam verdict). Lesson from the 2026-10-31 looks, which ran before the audits. Rechecked: neither verdict would have changed (erratum + 2026-11 own-research audit).
 - 2026-11-01: **Jeff approved a docs/gate cleanup.** (1) ARCHITECTURE.md describes the current structure only.
   Change logs are removed because git history is the changelog. (2) The doc gate requires an ARCHITECTURE.md
