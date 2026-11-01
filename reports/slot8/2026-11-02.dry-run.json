@@ -52,7 +52,7 @@
   }
  ],
  "decision": {
-  "gross": 0.9999999999999999,
+  "gross": 1.0,
   "is_decision_day": true,
   "last_decision": "2026-10-30",
   "n_targets": 4,
@@ -60,7 +60,7 @@
  },
  "decision_date": "2026-10-30",
  "fill_date": "2026-11-02",
- "generated_at": "2026-11-01T16:21:14-05:00",
+ "generated_at": "2026-11-01T16:42:41-05:00",
  "in_window": false,
  "kill_switch": null,
  "mode": "dry-run",
@@ -68,7 +68,7 @@
  "notes": [
   "dry-run: 2026-11-01 is not a trading day; planning for the next session 2026-11-02"
  ],
- "now": "2026-11-01T16:21:14-05:00",
+ "now": "2026-11-01T16:42:41-05:00",
  "order_policy": {
   "collar_pct": 0.02,
   "max_retries": 3,
@@ -214,16 +214,16 @@
   "buy_notional": 989999.9994263301,
   "buy_scale": 1.0,
   "effective_targets": {
-   "BIL": 0.2724625834018271,
-   "DBC": 0.04745635132285935,
-   "EFA": 0.07474656967964695,
-   "SPY": 0.5953344955956666
+   "BIL": 0.2724625834018273,
+   "DBC": 0.047456351322859386,
+   "EFA": 0.074746569679647,
+   "SPY": 0.5953344955956664
   },
   "equity_used": 1000000.0,
   "notes": [],
   "sell_notional": 0,
   "turnover": 0.9899999994263301,
-  "turnover_limit": 1.1975753705365684
+  "turnover_limit": 1.1975753705365695
  },
  "positions": {},
  "rebalance_config": {
@@ -234,7 +234,7 @@
   "order_style": "opg",
   "qty_decimals": 6
  },
- "run_id": "41351541429",
+ "run_id": "41353352891",
  "skipped": [],
  "slot": "slot8",
  "status": "ok",
