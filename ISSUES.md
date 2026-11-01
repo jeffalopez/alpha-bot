@@ -506,6 +506,8 @@
 - [ ] **GP and SUE implementation check** (DEV-only diagnostics, flagged by the OSAP sanity
       check: excess-return corr with the academic legs 0.16 / 0.17 vs ≥ 0.3 expected). Look at
       GP coverage (~57%), financials exclusion, SUE on NI vs EPS and the filing-date lag.
+      *(SUE lag/EPS part answered by E-PEAD8K 2026-10-31: diluted EPS dated at the 8-K has a monotone but
+      insignificant drift; XBRL EPS needs split adjustment (`data.events.split_factor`).)*
 - [ ] `scripts/run_strategy_library.dsr_for` still uses its own (older) counting; switch it to
       `trial_stats()` next time that script is touched.
 - [ ] **DSR variance is dominated by the intraday rows** (Sharpe −2.6 … +0.2), so DSR ≈ 0 for any
@@ -557,8 +559,9 @@
 - [ ] Cost stress test on every candidate: rerun at 2× and 4× the base slippage (10 and 20 bps); reject anything that only wins at 5 bps.
 - [ ] Risk policy items not built yet: sector cap (SIC codes are now fetched in
       `data/stock_inputs.py`; today's SIC, not point-in-time).
-- [ ] Stock-selection follow-ups (each one a new, counted trial): SUE keyed to the 8-K Item 2.02
-      date; GP coverage is only ~57% of the universe (many firms don't tag COGS/GrossProfit);
+- [ ] Stock-selection follow-ups (each one a new, counted trial): ~~SUE keyed to the 8-K Item 2.02
+      date~~ (done 2026-10-31, E-PEAD8K: not promising; an 8-K-timed SUE using press-release EPS from
+      the exhibit text would be a new confirmation pre-registration on forward/paper data only); GP coverage is only ~57% of the universe (many firms don't tag COGS/GrossProfit);
       share-class duplicates (GOOG/GOOGL, FOX/FOXA, UA/UAA, LBTYA/K) can both be held.
 - [ ] **Pro-level reliability suite**, required before paper trading runs unattended:
       property-based tests (`hypothesis`) for engine and risk invariants (cash ≥ 0, caps
@@ -639,6 +642,7 @@
 
 ## ✅ Done
 
+- 2026-10-31: **E-PEAD8K, post-earnings-announcement drift keyed to the 8-K Item 2.02 (exploration, DEV only): ❌ not promising.** Pre-registered in `research/prereg/explore_pead_8k.md` before any result, plus one dated amendment before any result (split basis for pre-8-K EPS). Added additive `earnings_8k` helpers to `data/events.py` (d0 = acceptance session if before 09:30 ET, else next; dedupe; diluted-EPS XBRL parsing; SUE dated at the 8-K with pre-8-K history only), `strategies/explore_pead.py` (`PeadTopQuintile`, EAR, drift CAR), `scripts/explore_pead_8k.py`, and 27 offline tests (`tests/test_explore_pead.py`). 13,768 Item 2.02 8-Ks were timed by their SEC header, with no fallback and 0 disagreements > 1 s. 12,215 top-500 events had a full CAR[d0+2,d0+61]. **EAR top quintile −0.10% (t −0.14, n 2,454): fail.** **SUE top quintile +0.79% (t 1.82): fail**, Q5−Q1 +0.95% (t 1.63). Calendar-time portfolios at 10 bps: EAR −3.4%/yr vs SPY (Sharpe 0.42 vs 0.68). SUE +1.2%/yr vs SPY (t 0.5, Sharpe 0.67, PSR excess 0.68). IC lag-1: EAR +0.003, SUE +0.008 (both t < 1). 4 rows (2 `exploration`, 2 `stress`, returns saved); the registry N is now 324. Two crash fixes happened between runs (empty EPS history; then a per-year table reporting bug after the event-time tables printed). The identical spec was re-run once, with byte-identical event-time output. **Decision:** no EAR or 8-K SUE sleeve. Large-cap PEAD is gone for announcement returns (Martineau 2022 holds on DEV). The surprise-based SUE drift is directionally there but too small to detect in 7 years. Details: RESEARCH.md → Our backtest results → E-PEAD8K.
 - 2026-11-01: **Erratum:** holdout looks #1 and #2 were recomputed with the `with_initial_decision` harness fix (holdout log unchanged, no new look). Verdicts are unchanged (both FAIL) and the numbers moved by ≤ 0.012 Sharpe. See RESEARCH.md.
 - 2026-11-01: **Excess-of-T-bill Sharpe reported everywhere** (Claude). New `data/riskfree.py`: daily
   T-bill returns from longhist `CASH` (FRED DTB3) for windows up to 2022, and a recent-rates path for
