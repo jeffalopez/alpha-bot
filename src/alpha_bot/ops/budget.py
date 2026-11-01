@@ -94,7 +94,10 @@ SURPLUS, GREEN, AMBER, RED = "surplus", "green", "amber", "red"
 TIERS = (SURPLUS, GREEN, AMBER, RED)
 ESSENTIAL = ("paper", "lab", "monitor")                  # never skipped by the guard
 SCHEDULED_GUARDED = ("selftest", "virtual", "prewarm")   # scheduled, skipped by policy in AMBER / RED
-GUARDED = SCHEDULED_GUARDED + ("optional",)              # optional = surplus jobs (optional.yml)
+GUARDED = SCHEDULED_GUARDED + ("optional", "research")  # optional = surplus jobs (optional.yml); research =
+#   research-run.yml (dispatched by the autonomous research agent; SURPLUS tier only, see `decide`)
+SURPLUS_CLASSES = ("optional", "research")               # minutes that are spent from the surplus, not scheduled
+RESEARCH_TASK = "research_run"                            # its config/budget.yml entry (must be enabled on main)
 PROFILE_CLASSES = ESSENTIAL + SCHEDULED_GUARDED
 GUARD_STEP = "Budget guard"
 MIN_MEASURED_WEEKDAYS = 3      # below this, per-day job counts come from the prior profile
@@ -186,6 +189,8 @@ def classify(workflow: str, job_name: str) -> str:
             return "monitor"
     elif wf.startswith("optional"):
         return "optional"
+    elif wf.startswith("research"):
+        return "research"
     return "other"
 
 
@@ -263,10 +268,12 @@ def is_month_edge(d: date) -> bool:
 
 # ====================================================================== policy
 def decide(job: str, tier: str, today_et: date, headroom: float | None = None,
-           cost: float | None = None) -> tuple[bool, str]:
+           cost: float | None = None, surplus_left_today: float | None = None) -> tuple[bool, str]:
     """Should ``job`` run at ``tier`` on ET date ``today_et``? Essential jobs always run.
 
-    ``headroom`` = 2,000 - used - reserve; a non-essential job never spends into the reserve."""
+    ``headroom`` = 2,000 - used - reserve; a non-essential job never spends into the reserve.
+    ``research`` (research-run.yml) is pure surplus spending: SURPLUS tier only, charged at its worst case
+    (cost x 1.6, the job's timeout), and only while today's share of the spare minutes still covers it."""
     if job in ESSENTIAL:
         return True, f"{job} is essential: never skipped by the budget guard"
     if job not in GUARDED:
@@ -275,6 +282,18 @@ def decide(job: str, tier: str, today_et: date, headroom: float | None = None,
         return False, "red: only essential jobs run until the 1st of next month"
     if headroom is not None and headroom < (cost or 0):
         return False, f"reserve floor: {headroom:.0f} min above the reserve < this job's ~{cost or 0:.0f} min"
+    if job == "research":
+        worst = (cost or 0) * OVERRUN
+        if tier != SURPLUS:
+            return False, f"{tier}: research runs spend only surplus minutes (SURPLUS tier)"
+        if headroom is None:
+            return False, "research: no measured headroom (forced tier or API down): fail closed"
+        if headroom < worst:
+            return False, f"reserve floor: {headroom:.0f} min above the reserve < research worst case {worst:.0f}"
+        if surplus_left_today is not None and surplus_left_today < worst:
+            return False, (f"surplus: {surplus_left_today:.0f} min of today's spare share left < research worst "
+                           f"case {worst:.0f}")
+        return True, f"surplus: research run fits ({worst:.0f} min worst case)"
     if job == "optional":
         ok = tier in (SURPLUS, GREEN)
         return ok, f"{tier}: optional jobs run only with spare minutes" + ("" if ok else " (none now)")
@@ -557,7 +576,8 @@ def summarize(cache: dict, live: dict, now: datetime, override: str | None = Non
     month = _month_key(today)
     jobs = list(_iter_jobs(cache, live, month))
     used = sum(j["minutes"] for j in jobs)
-    optional_used = sum(j["minutes"] for j in jobs if j["cls"] == "optional")
+    optional_used = sum(j["minutes"] for j in jobs if j["cls"] in SURPLUS_CLASSES)
+    surplus_today = sum(j["minutes"] for j in jobs if j["cls"] in SURPLUS_CLASSES and j["completed"][:10] == str(today))
     by_cls: dict[str, int] = {}
     by_wf: dict[str, int] = {}
     for j in jobs:
@@ -592,7 +612,8 @@ def summarize(cache: dict, live: dict, now: datetime, override: str | None = Non
     skipped = [{"day": j["completed"][:10], "workflow": j["wf"], "job": j["name"], "class": j["cls"]}
                for j in jobs if j["skipped"]]
     out = {"month": month, "as_of": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "cap": CAP, "target": TARGET,
-           "used": used, "optional_used": optional_used, "remaining": CAP - used,
+           "used": used, "optional_used": optional_used, "surplus_used_today": surplus_today,
+           "remaining": CAP - used,
            "used_by_class": dict(sorted(by_cls.items())), "used_by_workflow": dict(sorted(by_wf.items())),
            "profile": profile, "profile_stats": {k: v for k, v in stats.items() if k != "daily_totals"},
            "daily": daily, "remaining_weekdays": future, "projected": proj,
@@ -710,6 +731,8 @@ def plan_surplus(summary: dict, tasks: list[dict], dispatched: list[dict], now: 
     for t in tasks:
         if not t["enabled"] or t["window"] != window:
             continue
+        if t["name"] == RESEARCH_TASK:      # dispatched by the research agent (with a prereg), never by the planner
+            continue
         mine = [x for x in dispatched if x.get("task") == t["name"]]
         if t["cadence"] == "daily" and any(x.get("day") == str(today) for x in mine):
             continue
@@ -814,16 +837,45 @@ def _api(args) -> GitHub:
     return GitHub(repo, tok)
 
 
+def task_enabled(config_text: str, task: str) -> bool:
+    """`enabled:` of one optional_jobs entry of config/budget.yml, read with the standard library only (the guard
+    runs before any pip install). Missing task -> False; a task without `enabled:` -> True (load_tasks' default)."""
+    inside, found, enabled = False, False, True
+    for line in config_text.splitlines():
+        body = line.split("#", 1)[0].rstrip()
+        if not body.strip():
+            continue
+        indent = len(body) - len(body.lstrip())
+        if indent == 2 and body.strip().endswith(":"):
+            inside = body.strip()[:-1] == task
+            found = found or inside
+            continue
+        if indent <= 2:
+            inside = False
+            continue
+        if inside and body.strip().startswith("enabled:"):
+            enabled = body.split(":", 1)[1].strip().lower() in ("true", "yes", "on", "1")
+    return found and enabled
+
+
 def run_check(job: str, api: GitHub | None, now: datetime, override_raw: str | None, cache: dict | None = None,
-              cost: float | None = None, log: Callable[[str], None] = print) -> dict[str, Any]:
-    """The guard. Never raises for API trouble: falls back to the cached tier, then GREEN."""
+              cost: float | None = None, log: Callable[[str], None] = print,
+              config_text: str | None = None) -> dict[str, Any]:
+    """The guard. Never raises for API trouble: falls back to the cached tier, then GREEN (research: refused).
+
+    ``config_text`` (research only): config/budget.yml as on the default branch; the research job runs only
+    while its `research_run` entry there is enabled (the main session's switch, not the research branch's)."""
     override = parse_override(override_raw)
     today_et = now.astimezone(NY).date()
+    if job == "research" and not task_enabled(config_text or "", RESEARCH_TASK):
+        return {"job": job, "run": False, "tier": override or "n/a", "source": "config",
+                "reason": f"{RESEARCH_TASK} is disabled (or missing) in config/budget.yml on the default branch",
+                "requests": 0, "seconds": 0}
     if job in ESSENTIAL:                     # no API call at all: nothing can skip an essential job
         _, why = decide(job, override or GREEN, today_et)
         return {"job": job, "run": True, "tier": override or "n/a", "reason": why, "source": "essential",
                 "requests": 0, "seconds": 0}
-    summary, source, headroom = None, "api", None
+    summary, source, headroom, left_today = None, "api", None, None
     t0 = time.monotonic()
     try:
         if api is None:
@@ -833,6 +885,7 @@ def run_check(job: str, api: GitHub | None, now: datetime, override_raw: str | N
         cache2, live = refresh(api, cache, now, log=log)
         summary = summarize(cache2, live, now, override)
         tier, headroom = summary["tier"], summary["headroom"]
+        left_today = summary["surplus"]["per_day"] - summary.get("surplus_used_today", 0)
         if cost is None and job in summary["profile"]:
             cost = summary["profile"][job]["avg_minutes"]
     except Exception as e:  # noqa: BLE001 - the guard must never fail its job
@@ -843,9 +896,11 @@ def run_check(job: str, api: GitHub | None, now: datetime, override_raw: str | N
         else:
             tier, source = override or GREEN, f"fallback green ({type(e).__name__}: {e})"
         log(f"::warning::budget guard: API unavailable, using {source}")
-    if override and job != "optional":
-        headroom = None                      # a forced tier is obeyed as is (the reserve still binds optional jobs)
-    run, why = decide(job, tier, today_et, headroom, cost)
+        if job == "research":
+            headroom = None                  # research is pure surplus: never on a stale or guessed budget
+    if override and job not in SURPLUS_CLASSES:
+        headroom = None                      # a forced tier is obeyed as is (the reserve still binds surplus jobs)
+    run, why = decide(job, tier, today_et, headroom, cost, left_today if job == "research" else None)
     out = {"job": job, "run": run, "tier": tier, "reason": why, "source": source,
            "seconds": round(time.monotonic() - t0, 2), "requests": api.requests if api else 0}
     if summary:
@@ -867,6 +922,8 @@ def main(argv: list[str] | None = None) -> int:
             sp.add_argument("--job", required=True, choices=list(ESSENTIAL + GUARDED))
             sp.add_argument("--cost", type=float, default=None, help="expected minutes (optional jobs)")
             sp.add_argument("--github-output", action="store_true", help="append run=/tier= to $GITHUB_OUTPUT")
+            sp.add_argument("--config", default=None,
+                            help="config/budget.yml to read the research_run switch from (default branch copy)")
         if name == "report":
             sp.add_argument("--json", action="store_true")
             sp.add_argument("--full", action="store_true", help="rescan the whole month (ignore the cache window)")
@@ -880,7 +937,13 @@ def main(argv: list[str] | None = None) -> int:
     override_raw = os.environ.get("BUDGET_OVERRIDE")
     api = _api(a)
     if a.cmd == "check":
-        res = run_check(a.job, api, now, override_raw, cache=load_local(a.root), cost=a.cost)
+        cfg = None
+        if a.job == "research":
+            try:
+                cfg = Path(a.config or REPO_ROOT / "config" / "budget.yml").read_text()
+            except OSError:
+                cfg = ""
+        res = run_check(a.job, api, now, override_raw, cache=load_local(a.root), cost=a.cost, config_text=cfg)
         line = (f"[budget] job={res['job']} run={str(res['run']).lower()} tier={res['tier']} "
                 f"used={res.get('used', '?')} projected={res.get('projected', '?')} reserve={res.get('reserve', '?')} "
                 f"({res['reason']}; {res.get('requests', 0)} requests, {res.get('seconds', 0)}s; {res['source']})")

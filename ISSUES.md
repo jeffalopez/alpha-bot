@@ -649,6 +649,17 @@
 
 ## 🔨 In Progress
 
+- **Autonomous research runner** ✅ built on branch `worktree-agent-adf122d8f8a8c0119` (see Done 2026-11-01). Main
+  session, after merging: (1) decide whether to set `research_run.enabled: true` in `config/budget.yml` on `main`
+  (the guard reads the switch from the default branch only); (2) point the cloud research agent at the loop in
+  README → "How autonomous research works"; (3) merge PASS/FAIL result branches by hand (results land on the
+  research branch, never on `main`). Known limits: research-branch code runs on GitHub with the repo's secrets in
+  the environment of the runner step only when the prereg uses `alpaca_universe` (slot1 **paper** keys); the
+  RESEARCH_ONLY lock covers `AlpacaBroker` (the only order path), but code that called alpaca-py directly would
+  bypass it, so result branches still need review before merge. `alpaca_universe` preregs build the top-500
+  universe cache cold on the first Actions run (may exceed the 34-minute step); longhist/deephist preregs take
+  ~1 minute warm. PBO and cross-sectional IC are not computed by the runner yet.
+
 - **Local fallback runner** ✅ built and dry-run tested; **install pending** (main session, after review and
   after the branch is on `main`: the agents run `main`'s code): `./scripts/install_fallback.sh`. Then check
   `~/alpha-bot/logs/fallback.log` after the first weekday morning.
@@ -939,6 +950,21 @@
       ~0.2%/yr. (The cache-overwrite, BIL-split and SPY-dividend bugs were fixed 2026-10-31; see Done.)
 
 ## ✅ Done
+
+- 2026-11-01: **Autonomous research runner.** `python -m alpha_bot.research.runner run research/prereg/<file>.md`
+  executes a pre-registration's YAML front-matter (schema v1, `src/alpha_bot/research/prereg.py`; template in
+  `research/prereg/TEMPLATE.md`) with the existing harness, logs every run (`log_trial`, returns saved, family tag),
+  computes the §6 gates (family SPA vs SPY, speed limit at 10 bps, PSR/DSR with the true registry N) and a PASS/FAIL
+  per pre-registered bar, and writes `research/results/<id>.{md,json}`. Refuses: uncommitted prereg or code, a prereg
+  edited after its first run (`research/prereg_runs.csv`), > 3 free params, any window/date ≥ 2023-01-01, costs
+  < 5 bps. Re-runs → `kind="rerun"`. RESEARCH_ONLY lock: `ALPHA_BOT_RESEARCH_ONLY=1` makes `AlpacaBroker`
+  submit/cancel raise. Venue B: `.github/workflows/research-run.yml` (budget guard `--job research`: SURPLUS only,
+  switch `research_run` in `config/budget.yml`, disabled; results committed to the research branch + artifact).
+  **Proof:** `research/prereg/rerun_r6_1_crash_only.md` (R6-1's frozen spec + bars as front-matter, every row
+  `rerun`) reproduced all 23 matching registry rows exactly (PRE_DEV 5/10/20 bps, 7 countries, DEV, deep history;
+  metrics and saved return series identical, plus B1 comparators), the same SPA (p = 1.00, vol-matched 0.156) and
+  the same verdict, FAIL (PRE_DEV drawdown bar; international 2/7 and 2/7 Sharpe wins). Result:
+  `research/results/rerun-r6-1-crash-only.md`. Tests: `tests/test_research_runner.py`, `tests/test_budget.py`.
 
 - 2026-11-01: Fixed audit follow-up #1. `heartbeat.cancel_stale_own_orders` now cancels only after today's close (or on a non-session day), so a pre-open manual or delayed monitor run can no longer cancel the morning's OPG orders. Test: `test_never_cancels_pre_open_auction_orders`.
 

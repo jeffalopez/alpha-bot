@@ -1,7 +1,35 @@
+---
+# Machine-readable spec for the research runner (schema v1, src/alpha_bot/research/prereg.py). Fill it in, commit,
+# then run `python -m alpha_bot.research.runner run research/prereg/<id>.md` (or dispatch research-run.yml on a
+# research branch). The runner refuses: an uncommitted file, any edit after the first run (sha256 recorded in
+# research/prereg_runs.csv), > 3 free params, costs < 5 bps, and any window or date on/after 2023-01-01.
+schema: 1
+id: <id>                               # [a-z0-9][a-z0-9_-]; results in research/results/<id>.md + .json
+kind: trial                            # trial (confirmation) | exploration | rerun (needs rerun_of)
+family: <family>                       # SPA family tag shared by every prereg of this idea (default: id)
+strategy: alpha_bot.strategies.<module>:<Class>
+params: {}                             # overrides of the class's default_params
+free_params: []                        # ≤ 3 names, each a literature default (§4)
+plateau: true                          # also run every free param at x0.75 / x1.25 (§5, logged trials)
+data: {source: longhist, symbols: [SPY, CASH], extend: true}   # or {source: alpaca_universe, universe_size: 500}
+benchmark: SPY
+costs: {base_bps: 5, stress_bps: [10, 20], gate_bps: 10}
+speed_limit_basis: excess              # excess | absolute (risk-reduction sleeve)
+windows:                               # DEV | PRE_DEV | INTL | DEEPHIST (the first one is the primary)
+  - DEV
+  - PRE_DEV
+comparators: []                        # e.g. {label: b1, strategy: alpha_bot.strategies.library:SpyVolTarget, params: {cash_symbol: CASH}}
+bars:                                  # §7, decided now; PASS needs every bar
+  - {window: DEV, metric: psr_excess, op: ">=", value: 0.80}
+  - {window: DEV, metric: dsr, op: ">", value: 0.95}
+  - {window: DEV, metric: spa_p, op: "<=", value: 0.10}
+  - {window: DEV, metric: speed_limit_pass, op: "==", value: 1}
+  - {window: DEV, bps: 20, metric: sharpe, op: ">", ref: bench.sharpe}
+---
 # Pre-registration: <ID> `<strategy_name>` (<EXPLORATION | CONFIRMATION> track)
 
-Copy this file to `research/prereg/<id>.md`, fill in every section, and **commit it before
-the first run**. Nothing below may change after a result is seen. Amendments are allowed only
+Copy this file to `research/prereg/<id>.md`, fill in every section **and the front-matter block above** (the
+runner executes exactly that block; the prose explains it), and **commit it before the first run**. Nothing below may change after a result is seen. Amendments are allowed only
 before any result, must be dated, and may only make the bars stricter.
 
 Registered: YYYY-MM-DD, before any results. Results seen so far for this idea: <none | list them;
@@ -74,6 +102,13 @@ SPY buy-and-hold over exactly the same dates. Secondary: Sharpe, max drawdown, C
   confirmation pre-registration.
 - **Confirmation:** must pass DEV (or pre-2016 if DEV is seen) + PRE_DEV + holdout + ≥ 3 months of
   paper incubation before capital.
+
+Front-matter bar metrics: `sharpe`, `sharpe_tbill` (in excess of T-bills), `cagr`, `vol`, `max_drawdown`,
+`abs_max_drawdown`, `turnover`, `psr_excess`, `sharpe_vs_bench`, `dsr` (N = the whole registry), `speed_limit_pass`
+(1/0 at `gate_bps`), `speed_limit_cost`, `n_obs`; per window `spa_p`, `spa_p_volmatched`. Compare with `value`, or
+with `ref: bench.<m>` / `<comparator label>.<m>` (× `times` + `plus`); INTL bars count countries (`min_count`).
+`kind: trial` must include the `spa_p` and `speed_limit_pass` bars (§6). CSCV PBO and the cross-sectional IC are
+not computed by the runner yet: run them by hand if §7 needs them.
 
 ## 10. Trial accounting
 Expected number of registry rows (base + plateau + stress + robustness): <n>. Every row is logged;

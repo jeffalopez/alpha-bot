@@ -279,6 +279,37 @@ budget guard (`src/alpha_bot/ops/budget.py`) keeps that from happening and spend
 
 Rules and thresholds: ISSUES.md → Decisions (Actions minute budget); structure: ARCHITECTURE.md.
 
+## How autonomous research works (no human, no Mac)
+
+The bot can now test new strategy ideas on its own, so it keeps learning while nobody is watching, without
+being able to cheat or to trade.
+
+1. **Write the idea down first.** A research agent (Claude in the cloud) writes the strategy code and a
+   *pre-registration*: a file in `research/prereg/` that says, before any result exists, exactly what will be
+   tested, on which years, at what trading costs, and what counts as a pass. Its top block is machine-readable
+   (format in `research/prereg/TEMPLATE.md`). It commits both on its own branch (never `main`).
+2. **Run it.** Either on the agent's own machine, if it can reach the free data sources:
+   `PYTHONPATH=src .venv/bin/python -m alpha_bot.research.runner run research/prereg/<file>.md`,
+   or on GitHub (the `research-run` workflow, started with the branch name and the file path), which has the
+   data caches. The GitHub run commits the results back to the same branch and attaches them as a download.
+3. **The runner enforces the rules, so nobody has to.** It refuses to run a pre-registration that isn't
+   committed, or that was changed after its first run (moving the goalposts), or that has more than 3 tuned
+   settings, or that touches any date from 2023 on (those years are kept sealed for the one final exam). It
+   logs every run in the results registry (`research/trials.csv`), so lucky winners are discounted by how many
+   ideas were tried, and it compares everything with simply holding SPY over the same dates and costs.
+4. **It can't trade.** Research runs set a lock (`ALPHA_BOT_RESEARCH_ONLY=1`) that makes any order to the
+   broker fail immediately. On GitHub the paper-account keys are only passed when a test needs Alpaca's
+   price data.
+5. **It only uses spare GitHub minutes.** The research workflow runs only when the budget guard says there
+   are surplus minutes (and only after the main Claude session switches it on in `config/budget.yml`). Paper
+   trading always comes first.
+6. **Read the answer.** Each run writes `research/results/<id>.md`: PASS or FAIL against the bars set in
+   advance, the gates every candidate must clear (Hansen SPA, Carver's speed limit, PSR and DSR), and, for a
+   re-run, whether it reproduced the registry exactly. A PASS earns a place in the forward (paper) test, not
+   real money.
+
+`... runner validate <file>` checks a pre-registration without running it; `... runner status` lists them all.
+
 ## Disclaimer
 
 This is a personal learning project, not financial advice. Never trade money you can't
