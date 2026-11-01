@@ -1526,6 +1526,11 @@ Sources: [arkolith EDGAR API guide](https://arkolith.com/blog/sec-edgar-api-guid
   ourselves.
 - To reset, create a new paper account from the account-number menu, or delete one under
   Account Settings.
+- **Limit: 3 paper accounts per login** (plus 1 live), per an Alpaca staff forum answer.
+  There's no official help page for it, so check in the dashboard. Separate logins could get more,
+  but **we don't do that** (it conflicts with the spirit of the terms). → We use 3 reusable
+  "slots". (Researched 2026-10-31. Sources: [forum: 3 paper + 1 live](https://forum.alpaca.markets/t/live-trading-accounts/11141),
+  [forum: more accounts request](https://forum.alpaca.markets/t/feature-request-more-paper-trading-accounts/18125))
 
 Sources: [Alpaca paper trading docs](https://docs.alpaca.markets/us/docs/paper-trading)
 

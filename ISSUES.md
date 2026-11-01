@@ -13,6 +13,14 @@
 
 ## 📌 Decisions made
 
+- 2026-10-31: **Three reusable paper "slots"** (Alpaca's cap is 3 per login):
+  - **slot 1 = champion** (B1; the original account PA33TQDMN; `ALPACA_API_KEY`);
+  - **slot 2 = challenger A** (`ALPACA_PAPER2_*`);
+  - **slot 3 = challenger B** (`ALPACA_PAPER3_*`).
+
+  Strategies rotate through the challenger slots, and the slot→strategy mapping lives in a
+  config file, not in account names. Exploration ideas run as virtual shadow portfolios
+  (simulated forward, no broker account needed).
 - 2026-10-31: **No notifications to Jeff; the bot self-heals** (Jeff). Alerts and weekly
   digests are written as files on `paper-reports` (`alerts/`, `reports/weekly/`,
   `health.json`), with no emails or issues.
