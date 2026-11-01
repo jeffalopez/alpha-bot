@@ -32,13 +32,18 @@ class Account:
     equity: float
     cash: float
     buying_power: float
+    last_equity: float | None = None   # equity at the previous session's close (Alpaca `last_equity`)
 
 
 @dataclass(frozen=True)
 class OrderRequest:
+    """A market order. `time_in_force`: "day" (default) or "opg" (market-on-open, whole shares only).
+    `client_order_id` makes submission idempotent: the broker refuses a second order with the same id."""
     symbol: str
     qty: float
     side: Side
+    time_in_force: str = "day"
+    client_order_id: str | None = None
 
 
 # A strategy's output: symbol -> target portfolio weight (fraction of equity, -1.0..1.0).

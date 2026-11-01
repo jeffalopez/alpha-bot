@@ -1,0 +1,110 @@
+# Daily paper-trading run (Alpaca PAPER account only).
+#
+# Timing: market-on-open orders must be in before 09:28 ET. GitHub cron is UTC with no DST, and
+# scheduled runs often start 5–20 min late, so two entries fire before the open:
+#   12:50 UTC = 08:50 EDT / 07:50 EST    13:50 UTC = 09:50 EDT (outside window → no-op) / 08:50 EST
+# The script decides: it does nothing outside [06:00, 09:25) ET, on market holidays, or once
+# today's run has completed. So the second entry is a free retry in winter and a ~2-min no-op in
+# summer.
+#
+# State and reports live on the `paper-reports` branch (never main). Budget: ~2 min per run
+# (setup ~60 s, run 10–60 s), 2 runs × ~22 weekdays ≈ 90 min/month of the 2,000 free.
+name: paper-trade
+
+on:
+  schedule:
+    - cron: "50 12 * * 1-5"
+    - cron: "50 13 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      strategy:
+        description: "Registered strategy name"
+        default: ""
+      params:
+        description: "Strategy params (JSON)"
+        default: "{}"
+      execute:
+        description: "Submit orders (otherwise dry-run)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: paper-trade
+  cancel-in-progress: false
+
+env:
+  TRADING_MODE: paper                       # hardcoded: this workflow never trades live
+  ALPACA_API_KEY: ${{ secrets.ALPACA_API_KEY }}
+  ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+  ALPHA_BOT_KILL_SWITCH: ${{ vars.ALPHA_BOT_KILL_SWITCH }}   # optional repo variable: halt | flatten
+  STRATEGY: ${{ inputs.strategy || vars.PAPER_STRATEGY || 'buy_and_hold' }}
+  PARAMS: ${{ inputs.params || vars.PAPER_PARAMS || '{}' }}
+  OUT: ${{ github.workspace }}/../paper-out
+
+jobs:
+  paper:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: pip install -e .
+
+      - name: Month key for the data cache
+        id: month
+        run: echo "ym=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+
+      # Small cache: the monthly live universe (JSON) and nothing heavy. Daily bars are always
+      # re-downloaded (adjusted history changes after splits/dividends).
+      - name: Restore live data cache
+        uses: actions/cache@v4
+        with:
+          path: data/cache/live
+          key: live-${{ steps.month.outputs.ym }}-${{ github.run_id }}
+          restore-keys: |
+            live-${{ steps.month.outputs.ym }}-
+            live-
+
+      - name: Check out the paper-reports branch (state + reports)
+        run: |
+          if git ls-remote --exit-code --heads origin paper-reports >/dev/null; then
+            git fetch --depth=50 origin paper-reports:refs/remotes/origin/paper-reports
+            git worktree add -B paper-reports "$OUT" origin/paper-reports
+          else
+            git worktree add --detach "$OUT"
+            cd "$OUT"
+            git checkout --orphan paper-reports
+            git rm -rfq . || true
+          fi
+
+      - name: Run the paper engine
+        run: |
+          MODE="--execute"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.execute }}" != "true" ]; then
+            MODE="--dry-run"
+          fi
+          python -m alpha_bot.execution.live --strategy "$STRATEGY" --params "$PARAMS" $MODE \
+            --state-dir "$OUT/state/paper" --report-dir "$OUT/reports/paper" --cache-dir data/cache/live
+
+      - name: Commit state and report to paper-reports
+        if: always()
+        run: |
+          cd "$OUT"
+          git config user.name "alpha-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A state reports 2>/dev/null || true
+          if git diff --cached --quiet; then
+            echo "nothing to commit"
+          else
+            git commit -qm "paper: ${STRATEGY} $(date -u +%Y-%m-%dT%H:%MZ)"
+            git push origin paper-reports
+          fi

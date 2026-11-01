@@ -9,7 +9,7 @@ even if only by a little.
 
 ## Status
 
-🟡 **Backtesting.** The backtester works on real data. No strategy has beaten SPY yet. Paper trading only. See [`ISSUES.md`](./ISSUES.md) for what's in progress
+🟡 **Backtesting.** The backtester works on real data. No strategy has beaten SPY yet. The paper-trading engine is built and runs the SPY benchmark until a strategy qualifies (see below). Paper trading only. See [`ISSUES.md`](./ISSUES.md) for what's in progress
 and which decisions are still open.
 
 ## How this project works
@@ -77,6 +77,45 @@ These runs are hard-limited to 2016–2022. Every run is logged in `research/tri
 reported with a deflated Sharpe ratio that accounts for how many ideas have been tried.
 The 2023-onward holdout is reserved for one final test via `python -m alpha_bot.backtest.holdout`,
 which refuses to run without `--i-understand-this-is-the-final-test` and logs every look.
+
+## The paper-trading bot
+
+The bot trades the Alpaca **paper** account by itself, with no human in the loop. A GitHub
+Actions workflow (`.github/workflows/paper-trade.yml`) runs every weekday morning before the
+market opens:
+
+1. It checks the market clock and calendar. On holidays, outside 06:00–09:25 ET, or after
+   today's run has finished, it does nothing.
+2. It checks that the broker's positions match what the bot expects. If they don't, it stops
+   for the day and tries again next run.
+3. It downloads recent prices and asks the strategy for its target portfolio. A monthly
+   strategy only trades on the first trading day of a new month.
+4. It runs the safety checks: bad or stale prices, impossible weights, unusually large trading.
+   If any fails, it places no orders.
+5. It places market-on-open orders, which fill at the opening price as the backtests assume.
+   Each order has an ID derived from the date, strategy, symbol, and side, so a repeated run
+   never trades twice.
+6. It writes a report.
+
+**Where to look:** daily reports are on the **`paper-reports`** branch, in
+`reports/paper/YYYY-MM-DD.md` (with a `.json` copy). Each report shows equity, cash, positions,
+the orders placed or skipped and why, every safety check, the return since the start next to
+SPY's, and the **shadow test** (actual fills vs the opening prices the simulator assumed, and
+the paper-vs-simulator tracking gap). `runs.log` and `alerts.log` are in the same folder.
+
+To run it by hand:
+
+```bash
+.venv/bin/python -m alpha_bot.execution.live --strategy buy_and_hold                # dry run (default): plans, places nothing
+.venv/bin/python -m alpha_bot.execution.live --strategy buy_and_hold --execute      # really submits to the PAPER account
+.venv/bin/python -m alpha_bot.execution.live --strategy momentum_12_1 --params '{"top_n": 50}'
+```
+
+Setup for the scheduled bot: add the repo secrets `ALPACA_API_KEY` and `ALPACA_SECRET_KEY`
+(paper keys). Optional repo variables: `PAPER_STRATEGY`, `PAPER_PARAMS`, and
+`ALPHA_BOT_KILL_SWITCH` (`halt` stops trading, `flatten` sells everything at the next open).
+The workflow never trades live: `TRADING_MODE=paper` is hardcoded, and the broker adapter
+refuses live mode.
 
 ## Disclaimer
 

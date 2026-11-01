@@ -1,0 +1,204 @@
+"""In-memory `ExecutionBroker` and `LiveDataSource` for offline tests and failure drills.
+
+`FakeBroker` keeps cash, positions, and orders. `fill_at_open()` plays the opening auction:
+open orders fill at the given prices, optionally partially (`partial={sym: fraction}`) or
+rejected (`reject={sym}`). `fail` injects failures: {"method_name": [exc, exc, ...]} pops one
+exception per call to that method.
+"""
+from __future__ import annotations
+
+import itertools
+from datetime import UTC, date, datetime, time, timedelta
+from zoneinfo import ZoneInfo
+
+import pandas as pd
+
+from alpha_bot.core.types import Account, OrderRequest, Position
+from alpha_bot.execution.base import (
+    AssetInfo,
+    BrokerError,
+    ClockInfo,
+    DuplicateClientOrderId,
+    OrderInfo,
+    SessionInfo,
+)
+
+NY = ZoneInfo("America/New_York")
+
+
+def weekday_sessions(start: date, end: date, holidays: set[date] | None = None) -> list[date]:
+    holidays = holidays or set()
+    return [d.date() for d in pd.bdate_range(start, end) if d.date() not in holidays]
+
+
+class FakeBroker:
+    paper = True
+
+    def __init__(self, cash: float = 100_000.0, positions: dict[str, float] | None = None,
+                 prices: dict[str, float] | None = None, now: datetime | None = None,
+                 assets: dict[str, AssetInfo] | None = None, holidays: set[date] | None = None) -> None:
+        self.cash = cash
+        self.qty: dict[str, float] = dict(positions or {})
+        self.prices: dict[str, float] = dict(prices or {})
+        self.now = now or datetime(2026, 11, 2, 9, 0, tzinfo=NY)
+        self.assets = assets
+        self.holidays = holidays or set()
+        self.orders: dict[str, dict] = {}
+        self.fail: dict[str, list[Exception]] = {}
+        self.submitted: list[OrderRequest] = []
+        self.last_equity: float | None = None
+        self._ids = itertools.count(1)
+
+    # -------------------------------------------------------------- helpers
+    def _maybe_fail(self, name: str) -> None:
+        q = self.fail.get(name)
+        if q:
+            raise q.pop(0)
+
+    def equity(self) -> float:
+        return self.cash + sum(q * self.prices.get(s, 0.0) for s, q in self.qty.items())
+
+    def _info(self, o: dict) -> OrderInfo:
+        return OrderInfo(o["id"], o["client_order_id"], o["symbol"], o["side"], o["qty"], o["filled_qty"],
+                         o["filled_avg_price"], o["status"], o["tif"], o["submitted_at"])
+
+    def fill_at_open(self, open_prices: dict[str, float], partial: dict[str, float] | None = None,
+                     reject: set[str] | None = None) -> None:
+        """Execute every open order at `open_prices` (the opening auction), then cancel leftovers."""
+        partial, reject = partial or {}, reject or set()
+        for o in self.orders.values():
+            if o["status"] not in ("new", "accepted"):
+                continue
+            s = o["symbol"]
+            if s in reject or s not in open_prices:
+                o["status"] = "rejected" if s in reject else "canceled"
+                continue
+            q = o["qty"] * partial.get(s, 1.0)
+            px = open_prices[s]
+            sign = 1 if o["side"] == "buy" else -1
+            self.qty[s] = self.qty.get(s, 0.0) + sign * q
+            if abs(self.qty[s]) < 1e-12:
+                del self.qty[s]
+            self.cash -= sign * q * px
+            o.update(filled_qty=q, filled_avg_price=px, status="filled" if q >= o["qty"] - 1e-12 else "canceled")
+        self.prices.update(open_prices)
+
+    def set_close(self, prices: dict[str, float]) -> None:
+        self.prices.update(prices)
+        self.last_equity = self.equity()
+
+    # -------------------------------------------------------------- Broker
+    def get_account(self) -> Account:
+        self._maybe_fail("get_account")
+        eq = self.equity()
+        return Account(equity=eq, cash=self.cash, buying_power=max(self.cash, 0.0),
+                       last_equity=self.last_equity if self.last_equity is not None else eq)
+
+    def get_positions(self) -> dict[str, Position]:
+        self._maybe_fail("get_positions")
+        return {s: Position(s, q, q * self.prices.get(s, 0.0)) for s, q in self.qty.items() if abs(q) > 1e-12}
+
+    def submit_order(self, order: OrderRequest) -> str:
+        self._maybe_fail("submit_order")
+        cid = order.client_order_id or f"auto-{next(self._ids)}"
+        if any(o["client_order_id"] == cid for o in self.orders.values()):
+            raise DuplicateClientOrderId(f"client_order_id {cid} must be unique", 422)
+        if order.time_in_force == "opg" and order.qty != int(order.qty):
+            raise BrokerError("fractional orders must be day orders", 422)
+        oid = f"o{next(self._ids)}"
+        self.orders[oid] = {"id": oid, "client_order_id": cid, "symbol": order.symbol, "side": order.side.value,
+                            "qty": float(order.qty), "filled_qty": 0.0, "filled_avg_price": None,
+                            "status": "accepted", "tif": order.time_in_force,
+                            "submitted_at": self.now.astimezone(UTC)}
+        self.submitted.append(order)
+        return oid
+
+    # -------------------------------------------------------------- ExecutionBroker
+    def get_orders(self, after: datetime | None = None, status: str = "all") -> list[OrderInfo]:
+        self._maybe_fail("get_orders")
+        out = []
+        for o in self.orders.values():
+            if after is not None and o["submitted_at"] <= after:
+                continue
+            info = self._info(o)
+            if status == "open" and info.is_terminal or status == "closed" and not info.is_terminal:
+                continue
+            out.append(info)
+        return out
+
+    def get_order_by_client_id(self, client_order_id: str) -> OrderInfo | None:
+        self._maybe_fail("get_order_by_client_id")
+        for o in self.orders.values():
+            if o["client_order_id"] == client_order_id:
+                return self._info(o)
+        return None
+
+    def cancel_order(self, order_id: str) -> None:
+        self._maybe_fail("cancel_order")
+        if self.orders[order_id]["status"] in ("new", "accepted"):
+            self.orders[order_id]["status"] = "canceled"
+
+    def get_clock(self) -> ClockInfo:
+        self._maybe_fail("get_clock")
+        local = self.now.astimezone(NY)
+        is_session = local.date() in {d for d in weekday_sessions(local.date(), local.date(), self.holidays)}
+        return ClockInfo(self.now, is_session and time(9, 30) <= local.time() < time(16, 0))
+
+    def get_calendar(self, start: date, end: date) -> list[SessionInfo]:
+        self._maybe_fail("get_calendar")
+        return [SessionInfo(d, datetime.combine(d, time(9, 30), NY), datetime.combine(d, time(16, 0), NY))
+                for d in weekday_sessions(start, end, self.holidays)]
+
+    def get_assets(self, symbols: list[str]) -> dict[str, AssetInfo]:
+        self._maybe_fail("get_assets")
+        if self.assets is None:
+            return {s: AssetInfo(s, True, True, f"{s} ETF" if s in ("SPY", "BIL", "QQQ") else f"{s} Inc")
+                    for s in symbols}
+        return {s: self.assets[s] for s in symbols if s in self.assets}
+
+
+class FakeData:
+    """`LiveDataSource` over in-memory bars (symbol → OHLCV frame with session-date index)."""
+
+    def __init__(self, bars: dict[str, pd.DataFrame], corporate_actions: set[str] | None = None,
+                 members: list[str] | None = None) -> None:
+        self.bars = bars
+        self.ca = corporate_actions or set()
+        self.members = members
+        self.calls: list[tuple] = []
+        self.fail: list[Exception] = []
+
+    def daily_bars(self, symbols, start, end, adjustment="all"):
+        self.calls.append(("bars", tuple(sorted(symbols)), start, end, adjustment))
+        if self.fail:
+            raise self.fail.pop(0)
+        out = {}
+        for s in symbols:
+            df = self.bars.get(s)
+            if df is not None:
+                part = df.loc[pd.Timestamp(start):pd.Timestamp(end)]
+                if not part.empty:
+                    out[s] = part
+        return out
+
+    def corporate_action_symbols(self, symbols, start, end):
+        return set(symbols) & self.ca
+
+    def universe(self, n, asof, sessions):
+        return sorted(self.members or [s for s in self.bars if s != "SPY"])[:n]
+
+
+def make_bars(closes: dict[str, list[float]] | dict[str, pd.Series], end: date, opens_gap: float = 0.0,
+              holidays: set[date] | None = None) -> dict[str, pd.DataFrame]:
+    """Synthetic daily bars ending on session `end` (open = previous close × (1 + gap))."""
+    out = {}
+    for s, c in closes.items():
+        c = list(c)
+        days = weekday_sessions(end - timedelta(days=3 * len(c) + 10), end, holidays)[-len(c):]
+        idx = pd.DatetimeIndex(days)
+        close = pd.Series(c, index=idx, dtype=float)
+        op = close.shift(1).fillna(close.iloc[0]) * (1 + opens_gap)
+        out[s] = pd.DataFrame({"open": op, "high": pd.concat([op, close], axis=1).max(axis=1),
+                               "low": pd.concat([op, close], axis=1).min(axis=1), "close": close,
+                               "volume": 1e6})
+    return out
