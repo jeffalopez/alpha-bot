@@ -99,3 +99,36 @@ def test_excess_corr():
     alpha = pd.Series([0.01, -0.01, 0.02, -0.02, 0.0, 0.01], idx)
     raw, exc, n = A.excess_corr(b1 + alpha, b1, b1 * 0.5 + 2 * alpha, b1 * 0.5)
     assert n == 6 and exc == pytest.approx(1.0)
+
+
+def test_osap_named_port_and_clip():
+    frame = pd.DataFrame({
+        "signalname": ["X"] * 4 + ["Y"] * 2,
+        "port": ["SH", "SL", "SH", "SH", "SH", "BH"],
+        "date": ["1990-01-15", "1990-01-15", "1990-02-15", "2023-01-31", "1990-01-31", "1990-01-31"],
+        "ret": [1.0, 2.0, -1.0, 9.0, 3.0, 4.0]})
+    out = A.osap_port(frame, ["X", "Y"], "SH")
+    assert list(out.index) == list(pd.to_datetime(["1990-01-31", "1990-02-28"]))
+    assert out.loc["1990-01-31", "X"] == pytest.approx(0.01)
+    assert out.loc["1990-01-31", "Y"] == pytest.approx(0.03)
+    assert out.index.max() <= A.LAST_MONTH
+
+
+def test_bucket_value_weighted():
+    idx = pd.to_datetime(["2000-01-31", "2000-02-29"])
+    r = pd.DataFrame({"a": [0.10, 0.0], "b": [0.0, np.nan]}, index=idx)
+    n = pd.DataFrame({"a": [1, 1], "b": [3, 3]}, index=idx)
+    cap = pd.DataFrame({"a": [100.0, 100.0], "b": [100.0, 100.0]}, index=idx)
+    out = A.bucket_value_weighted(r, n, cap, ["a", "b"])
+    assert out.iloc[0] == pytest.approx(0.025)
+    assert math.isnan(out.iloc[1])
+
+
+def test_cost_drag_schedule():
+    idx = pd.date_range("1996-11-30", "2001-02-28", freq="ME")
+    d = A.cost_drag(idx, [("1970-01-01", 75), ("1997-01-01", 50), ("2001-01-01", 37)], turnover=1.0)
+    assert d["1996-12-31"] == pytest.approx(2 * 0.0075 / 12)
+    assert d["1997-01-31"] == pytest.approx(2 * 0.0050 / 12)
+    assert d["2001-02-28"] == pytest.approx(2 * 0.0037 / 12)
+    d2 = A.cost_drag(idx, [("1970-01-01", 75)], turnover=1.5, factor=2.0)
+    assert d2.iloc[0] == pytest.approx(2 * 1.5 * 2 * 0.0075 / 12)

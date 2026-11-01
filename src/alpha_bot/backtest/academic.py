@@ -35,6 +35,9 @@ OSAP_URL = "https://huggingface.co/datasets/OpenSourceAP/CrossSection/resolve/{r
 OSAP_FILES = {
     "quintiles_vw": "Portfolios/Full Sets Alt/PredictorAltPorts_QuintilesVW.parquet",
     "deciles_vw": "Portfolios/Full Sets Alt/PredictorAltPorts_DecilesVW.parquet",
+    "quintiles_ew": "Portfolios/Full Sets Alt/PredictorAltPorts_QuintilesEW.parquet",
+    "liq_me_gt_nyse20": "Portfolios/Full Sets Alt/PredictorAltPorts_LiqScreen_ME_gt_NYSE20pct.parquet",
+    "ff93": "Portfolios/Full Sets Alt/PredictorAltPorts_FF93style.parquet",
     "signal_doc": "SignalDoc.csv",
 }
 FRENCH_URL = "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/{name}_CSV.zip"
@@ -85,6 +88,24 @@ def osap_long_legs(frame: pd.DataFrame, signals: Iterable[str], end: pd.Timestam
     out = df.pivot_table(index="date", columns="signalname", values="ret", aggfunc="first") / 100.0
     out.columns.name = None
     return _clip(out.sort_index(), end)
+
+
+def osap_port(frame: pd.DataFrame, signals: Iterable[str], port: str, end: pd.Timestamp = LAST_MONTH
+              ) -> pd.DataFrame:
+    """Wide (month-end × signal) decimal returns of one named port (e.g. 'SH' in the FF93-style file)."""
+    df = frame[frame["signalname"].isin(list(signals)) & (frame["port"].astype(str) == port)].copy()
+    df["date"] = month_end(df["date"])
+    out = df.pivot_table(index="date", columns="signalname", values="ret", aggfunc="first") / 100.0
+    out.columns.name = None
+    return _clip(out.sort_index(), end)
+
+
+def load_osap_port(kind: str, signals: Iterable[str], port: str | None = None, cache_dir: Path = CACHE_DIR
+                   ) -> pd.DataFrame:
+    """`port=None`: each signal's long leg (highest numeric port); otherwise the named port."""
+    signals = list(signals)
+    frame = pd.read_parquet(download_osap(kind, cache_dir), filters=[("signalname", "in", signals)])
+    return osap_long_legs(frame, signals) if port is None else osap_port(frame, signals, port)
 
 
 def load_osap_long_legs(kind: str, signals: Iterable[str], cache_dir: Path = CACHE_DIR) -> pd.DataFrame:
@@ -140,6 +161,30 @@ def load_french(name: str, table: int = 0, cache_dir: Path = CACHE_DIR) -> pd.Da
 def market_and_rf(cache_dir: Path = CACHE_DIR) -> tuple[pd.Series, pd.Series]:
     ff = load_french("F-F_Research_Data_Factors", 0, cache_dir)
     return (ff["Mkt-RF"] + ff["RF"]).rename("MKT"), ff["RF"].rename("RF")
+
+
+def bucket_value_weighted(rets: pd.DataFrame, n_firms: pd.DataFrame, avg_cap: pd.DataFrame,
+                          columns: Iterable[str]) -> pd.Series:
+    """Value-weighted average of the portfolios `columns` (e.g. all NI groups of one size bucket), weights
+    = number of firms × average market cap from the same French file and month. Months where any weight
+    or return is missing are NaN."""
+    cols = list(columns)
+    w = (n_firms[cols] * avg_cap[cols]).reindex(rets.index)
+    r = rets[cols]
+    ok = (w.notna() & r.notna()).all(axis=1) & (w.sum(axis=1) > 0)
+    return ((r * w).sum(axis=1) / w.sum(axis=1)).where(ok)
+
+
+def cost_drag(index: pd.DatetimeIndex, schedule: Iterable[tuple[str, float]], turnover: float,
+              factor: float = 1.0) -> pd.Series:
+    """Monthly cost drag (decimal) = 2 × one-way annual `turnover` × cost per side / 12.
+    `schedule` = [(first month 'YYYY-MM-DD', bps per side), ...] in date order; each cost applies from
+    its date until the next one. Months before the first date get the first cost."""
+    sched = sorted((pd.Timestamp(d), float(b)) for d, b in schedule)
+    bps = pd.Series(sched[0][1], index=index, dtype=float)
+    for d, b in sched:
+        bps[index >= d] = b
+    return 2.0 * turnover * factor * bps / 1e4 / 12.0
 
 
 # ------------------------------------------------------------------ metrics
