@@ -269,6 +269,49 @@ PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root ../paper-reports --s
 PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor.combined --root ../paper-reports --weekly force --dry-run
 ```
 
+### How updates reach trading (verified releases; nothing for Jeff to do)
+
+Development lands on `main` all day, but the trading accounts never run a change the moment it is merged.
+Every push to `main` starts `release.yml`: lint, the full test suite, and a practice run (dry run, no orders) of
+every account, both day-trade labs, the virtual tests, the monitor and the dashboard, each with its own keys. Only
+when **all** of them pass does it move the `last-green` tag to that commit and add a permanent record
+(`release/history/<time>-run<id>` tag). Every trading run, and the Mac backup, uses the commit `last-green` points
+to (code and `config/`); state stays on `paper-reports`. A change that fails any check simply never trades.
+
+1. **Seed (once, right after this is merged):** the main session tags the current verified `main` (ruff + pytest
+   green locally) as the first release, then checks the next trading run's log says `source last-green`:
+   ```bash
+   git fetch origin && SHA=$(git rev-parse origin/main) && REC=release/history/$(date -u +%Y%m%dT%H%M%SZ)-run0 && \
+     git tag "$REC" "$SHA" && git tag -a last-green -m "seed: $SHA" "$SHA" && \
+     git push --atomic origin "refs/tags/$REC" refs/tags/last-green
+   ```
+   (The merge push itself also starts `release.yml`, which promotes on its own if every check passes; seeding by
+   hand just doesn't wait ~16 minutes.) Until a release exists, trading runs `main` HEAD and every run logs a
+   `no_green_release` alert.
+2. **Roll back** to an earlier green release: `bash scripts/rollback_release.sh <sha>` (refuses any commit without
+   a green record). Equivalent by hand: `git tag -f last-green <sha> && git push -f origin last-green`; this tag move
+   is the one allowed force push (tags only, never a branch). The next new green commit moves the tag forward
+   again; to hold the rollback until a fix lands, set the repo variable `RELEASE_FREEZE=1`.
+3. **Test a branch by hand:** dispatch any trading workflow with `ref` = the branch (default `last-green`).
+4. **What's running:** `health.json` → `release` and the dashboard's "Code version" (sha, age); LOG alerts if
+   a run used untested `main`, the tag was missing or hand-moved, or no release was promoted for 3 days while
+   `main` moved on (`release_stuck`).
+
+Safety details: if `last-green` is deleted or points to a commit with no record, trading uses the newest recorded
+commit; a promote that lands while a job starts can't split it (jobs check out the resolved sha); the tag only moves
+from a run on `main`, forward (an older re-run can't move it back) and atomically with its record. Older code
+refuses state written by a newer schema version (HALT_SAFE `state_schema_newer`) instead of misreading it.
+
+**Residual risk:** GitHub always runs the workflow *files* of `main` as they are when a schedule fires, so a broken
+edit to `.github/workflows/*.yml` reaches trading immediately, release or not. The workflows are kept thin (check
+out the release, run its code) and `release.yml`'s workflow check runs on every push and fails loudly. Requiring
+that check before merging (branch protection) isn't offered for private repos on GitHub Free, and would also block
+the cloud routines that push straight to `main`. If the repo ever moves to a paid plan: Settings → Branches → Add
+branch ruleset → target `main` → "Require status checks to pass" → add `release workflow check`.
+
+Budget: ~16 minutes per verified push; rapid pushes are batched (only the newest is checked), at most 4 / 2 / 1 /
+0 verified runs a day by budget level, plus a nightly catch-up at 07:15 UTC.
+
 ### GitHub Actions minutes (budget guard; nothing for Jeff to do)
 
 The repo is private on GitHub Free: 2,000 Linux minutes a month, and with no payment method GitHub

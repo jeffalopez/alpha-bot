@@ -408,11 +408,17 @@ def _wf(name):
 
 GUARDED_JOBS = [("paper-trade.yml", "prewarm", "prewarm"), ("paper-trade.yml", "virtual", "virtual"),
                 ("monitor.yml", "selftest", "selftest"), ("optional.yml", "intraday", "optional"),
-                ("optional.yml", "thorough", "optional"), ("research-run.yml", "research", "research")]
+                ("optional.yml", "thorough", "optional"), ("research-run.yml", "research", "research"),
+                ("release.yml", "tests", "release")]
+# release.yml `workflows`: the workflow-structure check of every push to main is never budget-skipped (~2 min):
+# GitHub runs main's workflow YAML at trigger time whatever the release tag says.
 ESSENTIAL_JOBS = [("paper-trade.yml", "paper"), ("daylab.yml", "lab"), ("daylab.yml", "lab7"),
-                  ("monitor.yml", "slot"), ("monitor.yml", "daylab"), ("monitor.yml", "daylab7")]
+                  ("monitor.yml", "slot"), ("monitor.yml", "daylab"), ("monitor.yml", "daylab7"),
+                  ("release.yml", "workflows")]
 # Jobs that run only after a guarded job said yes (they `need` it and check its `run` output).
 FOLLOWER_JOBS = [("research-run.yml", "publish", "research")]
+# release.yml's dry runs and promote: they need the guarded `tests` job and run only if it said yes.
+RELEASE_FOLLOWERS = [("release.yml", j) for j in ("slot", "lab", "rest", "promote")]
 
 
 @pytest.mark.parametrize("wf_name, job_id, guard_job", GUARDED_JOBS)
@@ -431,7 +437,7 @@ def test_every_non_essential_job_is_behind_the_guard(wf_name, job_id, guard_job)
 
 
 def test_every_job_in_every_workflow_is_classified_essential_or_guarded():
-    guarded = {(w, j) for w, j, _ in GUARDED_JOBS} | {(w, j) for w, j, _ in FOLLOWER_JOBS}
+    guarded = {(w, j) for w, j, _ in GUARDED_JOBS} | {(w, j) for w, j, _ in FOLLOWER_JOBS} | set(RELEASE_FOLLOWERS)
     essential = set(ESSENTIAL_JOBS)
     for p in sorted(WORKFLOWS.glob("*.yml")):
         for jid in _wf(p.name)["jobs"]:
@@ -444,6 +450,46 @@ def test_follower_jobs_run_only_after_their_guarded_job_said_yes(wf_name, job_id
     assert job["needs"] == leader and f"needs.{leader}.outputs.run == 'true'" in job["if"]
     assert _wf(wf_name)["jobs"][leader]["outputs"]["run"] == "${{ steps.budget.outputs.run }}"
     assert job["timeout-minutes"] <= 5                              # bookkeeping only: at most a few billed minutes
+
+
+@pytest.mark.parametrize("wf_name, job_id", RELEASE_FOLLOWERS)
+def test_release_followers_run_only_after_the_guarded_tests_said_yes(wf_name, job_id):
+    jobs = _wf(wf_name)["jobs"]
+    job = jobs[job_id]
+    needs = job["needs"] if isinstance(job["needs"], list) else [job["needs"]]
+    assert "tests" in needs and "needs.tests.outputs.run == 'true'" in job["if"]
+    assert jobs["tests"]["outputs"]["run"] == "${{ steps.budget.outputs.run }}"
+
+
+def test_release_policy_daily_cap_by_tier_reserve_and_nightly_catch_up():
+    d = date(2026, 11, 17)
+    assert B.classify("release", "release tests") == "release"
+    assert B.classify("release", "release dry run slot3") == "release"
+    assert "release" in B.GUARDED and "release" in B.SURPLUS_CLASSES and "release" not in B.ESSENTIAL
+    for tier, cap in B.RELEASE_MAX_PER_DAY.items():
+        if tier == B.RED:
+            assert not B.decide("release", tier, d, releases_today=0)[0]
+            assert not B.decide("release", tier, d, catch_up=True)[0]          # the nightly obeys RED too
+            continue
+        assert B.decide("release", tier, d, headroom=500, cost=16, releases_today=cap - 1)[0]
+        assert not B.decide("release", tier, d, headroom=500, cost=16, releases_today=cap)[0]   # batched
+        assert B.decide("release", tier, d, headroom=500, cost=16, releases_today=cap + 5, catch_up=True)[0]
+        assert not B.decide("release", tier, d, headroom=10, cost=16, catch_up=True)[0]       # never the reserve
+    assert B.RELEASE_MAX_PER_DAY[B.SURPLUS] > B.RELEASE_MAX_PER_DAY[B.GREEN] > B.RELEASE_MAX_PER_DAY[B.AMBER] > 0
+
+
+def test_release_runs_today_count_verified_runs_not_no_ops():
+    now = datetime(2026, 11, 17, 20, 0, tzinfo=UTC)
+    runs = [_run(i, "release", f"2026-11-17T1{i}:00:00Z", event="push") for i in range(1, 5)]
+    jobs = {1: [_job("release tests", "2026-11-17T11:00:10", 200),
+                _job("release dry run slot1", "2026-11-17T11:04:00", 70)],
+            2: [_job("release tests", "2026-11-17T12:00:10", 230)],      # cancelled after its tests: counts
+            3: [_job("release tests", "2026-11-17T13:00:10", 40)],       # already released / skipped: 1 min
+            4: [_job("release workflow check", "2026-11-17T14:00:10", 100)]}
+    cache, live = B.refresh(B.GitHub("o/r", None, getter=FakeAPI(runs, jobs)), None, now)
+    s = B.summarize(cache, live, now)
+    assert s["releases_today"] == 2
+    assert s["used_by_class"]["release"] == 4 + 2 + 4 + 1 + 2
 
 
 @pytest.mark.parametrize("wf_name, job_id", ESSENTIAL_JOBS)

@@ -37,6 +37,12 @@ trailing-window return, return minus SPY, worst drop, volatility, turnover and i
 backtest band (percentile); outside 5-95 is a LOG-tier note in ``bands.notes`` that changes no tier. The weekly
 page says it in plain English ("slot5 is at the 30th percentile of what we expected: normal").
 
+**Release in use** (``release``; ops/release.py): every trading job writes which commit it ran to
+``release/used/<job>.json`` on paper-reports. ``release`` lists them (last ``RELEASE_FRESH_DAYS`` days), the
+commit(s) in use, and LOG-tier alerts (``release:<id>`` in ``open_alerts``; they change no tier): a job that ran
+untested main (``no_green_release``), a missing or hand-moved tag, or ``release_stuck`` (the release in use is
+older than 3 days while main has moved on).
+
 It only reads and summarizes: no broker calls, no flags, no trading decisions.
 """
 from __future__ import annotations
@@ -70,6 +76,7 @@ ROLE_WORDS = {"champion": "champion (main paper account)", "challenger_a": "chal
               "learning_largecap": "learning test: quality large caps ({acct})",
               "learning_smallmid": "learning test: small/mid caps ({acct})"}
 CONTROL_ROLE = "control"
+RELEASE_FRESH_DAYS = 3            # release/used/<job>.json older than this is a job that no longer runs
 SHORT_HISTORY_DAYS = 126          # ~6 months: below this, rankings are mostly luck
 
 
@@ -215,6 +222,39 @@ def budget_block(root: Path) -> dict[str, Any] | None:
             "warnings": s.get("warnings") or [], "words": ops_budget.plain_english(s, disp)}
 
 
+def release_block(root: Path, now: datetime | None = None) -> dict[str, Any] | None:
+    """Which verified release each trading job ran (release/used/*.json) and the release alerts (LOG tier)."""
+    d = root / "release" / "used"
+    if not d.is_dir():
+        return None
+    now = now or datetime.now(NY)
+    jobs, alerts = {}, {}
+    for p in sorted(d.glob("*.json")):
+        r = _read(p)
+        if not isinstance(r, dict) or not r.get("at"):
+            continue
+        try:
+            at = datetime.fromisoformat(str(r["at"]))
+        except ValueError:
+            continue
+        if (now - at).total_seconds() > RELEASE_FRESH_DAYS * 86400:
+            continue
+        rec = r.get("record") or {}
+        jobs[p.stem] = {"at": r["at"], "sha": r.get("sha"), "ref": r.get("ref"), "source": r.get("source"),
+                        "record": rec.get("name"), "released_at": rec.get("at"), "age_days": r.get("age_days"),
+                        "alerts": [a.get("id") for a in r.get("alerts") or []]}
+        for a in r.get("alerts") or []:
+            alerts.setdefault(a.get("id"), {"id": a.get("id"), "tier": LOG, "detail": a.get("detail"), "jobs": []})
+            alerts[a.get("id")]["jobs"].append(p.stem)
+    if not jobs:
+        return None
+    shas = sorted({j["sha"] or j["ref"] or "?" for j in jobs.values()})
+    newest = max(jobs.values(), key=lambda j: j["at"])
+    return {"jobs": jobs, "in_use": shas, "latest": {k: newest[k] for k in ("sha", "source", "record", "released_at",
+                                                                            "age_days")},
+            "alerts": sorted(alerts.values(), key=lambda a: a["id"])}
+
+
 def build_health(root: Path, cfg, today: date) -> dict[str, Any]:
     slots = [slot_summary(root, s, today) for s in cfg.slots.values()]
     ctrl = next((s for s in cfg.slots.values() if s.role == CONTROL_ROLE), None)
@@ -237,15 +277,17 @@ def build_health(root: Path, cfg, today: date) -> dict[str, Any]:
     for s in slots:
         for a in s.get("open_alerts_detail", []) or []:
             detail.append({**a, "slot": s["slot"], "strategy": s["strategy"]})
+    release = release_block(root)
+    rel_alerts = [f"release:{a['id']}" for a in (release or {}).get("alerts", [])]
     return {"generated_at": datetime.now(NY).isoformat(timespec="seconds"), "day": str(today),
             "health": HEALTH[tier], "tier": tier, "layout": "slots",
             "slots": {s["slot"]: s for s in slots},
-            "open_alerts": sorted(f"{s['slot']}:{a}" for s in slots for a in s["open_alerts"]),
+            "open_alerts": sorted(f"{s['slot']}:{a}" for s in slots for a in s["open_alerts"]) + rel_alerts,
             "open_alerts_detail": detail, "control": control,
             "virtual": {"through": (virtual or {}).get("through"), "start": (virtual or {}).get("start"),
                         "rows": (virtual or {}).get("rows", []), "skipped": (virtual or {}).get("skipped", {}),
                         "financing_gap": (virtual or {}).get("financing_gap")},
-            "leaderboard": leaderboard(slots, virtual), "budget": budget_block(root)}
+            "leaderboard": leaderboard(slots, virtual), "budget": budget_block(root), "release": release}
 
 
 def bands_block(root: Path, cfg, health: dict) -> dict[str, Any]:
