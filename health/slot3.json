@@ -1,0 +1,54 @@
+{
+ "day": "2026-10-31",
+ "fills": null,
+ "flags": {
+  "degrade": false,
+  "engine_hold": null,
+  "halt_safe": false,
+  "resync": false
+ },
+ "generated_at": "2026-10-31T23:37:08-04:00",
+ "health": "green",
+ "last_successful_run": null,
+ "metrics": {
+  "score_input_psi": "not applicable (no logged score inputs for this strategy)"
+ },
+ "monitor_run_id": "41269658433",
+ "open_alerts": [],
+ "open_alerts_detail": [],
+ "role": "challenger_b",
+ "selftest": {
+  "dryrun_rc": 0,
+  "tests_rc": 0
+ },
+ "slot": "slot3",
+ "strategy": "spy_carver",
+ "thresholds": {
+  "cash_drag": 0.03,
+  "fill_bps": 50.0,
+  "fill_min_n": 5,
+  "fill_weighted_bps": 15.0,
+  "gap_break": 0.02,
+  "gap_break_window": 5,
+  "gap_log": 0.01,
+  "ks_min_n": 40,
+  "ks_p": 0.001,
+  "psi": 0.25,
+  "te_log": 0.02,
+  "te_min_days": 20,
+  "turnover_hi": 1.25,
+  "turnover_lo": 0.8,
+  "turnover_min": 0.05,
+  "vol_ratio": 1.5,
+  "vol_window": 20,
+  "weight_drift_extra": 0.05,
+  "weight_drift_min": 0.1
+ },
+ "tier": "OK",
+ "today": {
+  "calendar": "broker",
+  "session": false
+ },
+ "tracking": null,
+ "transitions": []
+}
