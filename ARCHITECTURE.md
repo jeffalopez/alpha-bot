@@ -45,6 +45,8 @@ same strategy code runs unchanged in backtest, paper, and live modes.
 | `backtest/research.py` | ✅ | DEV-only research harness. `DEV`/`HOLDOUT` constants; `clip_to_dev()` physically removes rows after 2022-12-31 (prices and fundamentals) and raises `HoldoutViolation` past DEV; `run_dev()`, `per_year_metrics()`, `sweep()`, `walk_forward()` (expanding window, yearly steps); trial registry `research/trials.csv` (every run, with commit sha); PSR, expected max Sharpe, and the deflated Sharpe ratio (Bailey & López de Prado 2014). CLI: `python -m alpha_bot.backtest.research --strategy X --params '{...}'` |
 | `backtest/intraday.py` | ✅ | Intraday backtester for single-instrument day strategies. `MinutePanel` (sessions × minute matrices; `price_before(m)` / `vwap_before()` = data from bars that closed before bar *m*). `run_intraday(panel, trades)`: trades = (session, entry_minute, exit_minute or NaN = MOC, weight); fills at the entry bar's **open**, MOC at the last bar's close; `cost_bps` per side (≥ 2) + `moc_extra_bps` (1); \|weight\| ≤ 1, non-overlapping, flat by the close; returns **daily** equity so `reports/metrics.py` and the research PSR/DSR/registry work. `evaluate()` = metrics vs SPY, per-year, correlation, PSR, and `log_trial` |
 | `strategies/intraday.py` | ✅ | Intraday research strategies → trade lists: `intraday_momentum_gao` (Gao et al. 2018; `filtered`, `long_only`), `noise_area_momentum` (Zarattini et al. 2024: `noise_sigma` from prior 14 sessions only, gap-adjusted `noise_bands`, VWAP; `long_only`). Shorts are research-only |
+| `backtest/academic.py` | ✅ | Academic portfolio returns for robustness checks of fixed signal definitions: cached OSAP (Chen-Zimmermann release 2026.10, Hugging Face parquet, CC-BY-4.0) long legs (`load_osap_long_legs`, highest port of the pre-signed sort), Ken French CSV tables (`parse_french_csv`, `load_french`, `market_and_rf`). **Every loader drops rows after 2022-12-31.** Metrics: `leg_stats` (long minus Mkt, t, Sharpe vs market, max DD), `passes` (pre-registered bar), `post_pub_months`, leg `composite`, `excess_corr`. Cache `~/alpha-bot/data/cache/osap/` |
+| `scripts/osap_check.py` | ✅ | Runs the pre-registered round-1 pre-2016 check (`research/prereg/round1_osap_check.md`) and the DEV sanity comparison (our top-quintile legs vs the academic ones); `--log` writes `kind=robustness_osap` rows |
 | `backtest/holdout.py` | ✅ | The **only** code path that evaluates the holdout. Needs `--i-understand-this-is-the-final-test`, prints the number of prior looks, and logs every look to `research/holdout_log.csv` |
 | `research/trials.csv` (repo root) | ✅ | Committed trial registry: every dev run (strategy, params, period, metrics, timestamp, commit sha) |
 | `backtest/__main__.py` | ✅ | CLI: `python -m alpha_bot.backtest --strategy X --symbols A,B --start YYYY-MM-DD`; always prints a comparison with SPY buy-and-hold |
@@ -83,7 +85,7 @@ safeguards (data integrity, broker reconciliation, order sanity, idempotency).
 
 ## Tech stack
 
-Python ≥3.11, `alpaca-py`, `pandas`, `numpy`, `requests` (SEC EDGAR + bulk bar downloads), `python-dotenv`. Dev tools: `pytest`, `ruff`. Packaged with hatchling in a src layout.
+Python ≥3.11, `alpaca-py`, `pandas`, `numpy`, `pyarrow` (OSAP parquet), `requests` (SEC EDGAR + bulk bar downloads), `python-dotenv`. Dev tools: `pytest`, `ruff`. Packaged with hatchling in a src layout.
 **Multi-strategy by design:** every trading style (intraday, swing, long-term) is a `Strategy` with its own `Timeframe`,
 run by the same engine. A future allocator can split capital across vetted strategies.
 
@@ -108,6 +110,7 @@ metadata. See RESEARCH.md → Alpaca historical universe data.
 
 ## Change log (structural changes only, newest first)
 
+- 2026-10-31: Pre-2016 signal check: `backtest/academic.py` (OSAP / Ken French loaders, clipped at 2022-12, long-leg metrics), `scripts/osap_check.py`, `tests/test_academic.py`, `research/prereg/` (pre-registrations). New dependency `pyarrow` (OSAP parquet). Engine, data modules and strategies unchanged.
 - 2026-10-31: Intraday capability: `data/minute.py` (DEV-only minute SIP bars, calendar-based regular session), `backtest/intraday.py` (minute-bar day-trading backtester, daily equity out), `strategies/intraday.py` (Gao momentum, noise-area momentum), `scripts/intraday_trials.py`, `tests/test_intraday.py`. Minute cache in `~/alpha-bot/data/cache/minute/`.
 - 2026-10-31: Strategy library: `strategies/library.py` (A1–A3 quality composites with buffer, B1–B2 SPY vol-target/trend sleeves, C1 vol-scaled A), `data/stock_inputs.py` (point-in-time EDGAR signal panels, CIK resolution, SIC), `backtest/delisting.py` (bankruptcy haircut), `scripts/build_stock_inputs.py` and `scripts/run_strategy_library.py` (DEV campaign runner). Engine and harness unchanged; signal strategies may now set `self.rebalance` to a date list inside `weights()`.
 - 2026-10-31: Added `data/edgar.py` (point-in-time SEC fundamentals + Form 4 insider trades) with fixtures and a `network` pytest marker (deselected by default). `requests` is now a direct dependency.

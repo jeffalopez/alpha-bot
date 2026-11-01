@@ -13,6 +13,12 @@
 
 ## 📌 Decisions made
 
+- 2026-10-31: **Stock selection is not round 2's main bet.** The pre-registered OSAP/French check
+  shows the long legs of our signals (and their composites) have had no detectable edge over a
+  value-weighted market after publication, and none after 2005. This confirms the DEV result
+  for A1–A3. B1 stays the round-1 candidate. Re-weighting or tweaking these same signals
+  won't be tried; any stock-selection round 2 needs a new hypothesis with a post-2005
+  out-of-sample record. Insider buying couldn't be tested (no OSAP predictor).
 - 2026-10-31: **Round-1 candidate: B1 `spy_voltarget`** (SPY at w = min(1, 16%/σ̂₂₀d), the
   rest in BIL, 0.10 band), chosen on DEV evidence only. Its DEV Sharpe was 0.80 vs SPY's
   0.72, max drawdown −20% vs −34%, about 2 points a year less CAGR, and it survives 20 bps.
@@ -118,6 +124,12 @@
 
 ## 📋 Backlog
 
+- [ ] **GP and SUE implementation check** (DEV-only diagnostics, flagged by the OSAP sanity
+      check: excess-return corr with the academic legs 0.16 / 0.17 vs ≥ 0.3 expected). Look at
+      GP coverage (~57%), financials exclusion, SUE on NI vs EPS and the filing-date lag.
+- [ ] **Registry hygiene:** decide whether `robustness_osap` rows (monthly, gross, academic data)
+      should count in DSR's N and Sharpe variance. `trial_stats()` and `run_strategy_library.dsr_for`
+      currently include them (conservative, but their Sharpes are from monthly data).
 - [ ] **Execution vehicle:** trade VOO (or IVV) for the "SPY" sleeve while keeping SPY as the benchmark (+6–7 bps/yr), with cash in SGOV/BIL. The B1 holdout is still evaluated on SPY as pre-registered.
 - [ ] **Tax-aware backtesting** (`tax/` module: lot ledger, after-tax IRR vs SPY). Measure B1's tax drag. Build only if the account will be taxable.
 - [ ] **Pro process upgrades** (RESEARCH.md → professional quant funds):
@@ -155,6 +167,15 @@
 
 ## ✅ Done
 
+- 2026-10-31: **Pre-2016 signal check (OSAP/French), round 1.** Pre-registered in
+  `research/prereg/round1_osap_check.md` before any download. Built `backtest/academic.py`
+  (OSAP 2026.10 + Ken French loaders, clipped at 2022-12) and `scripts/osap_check.py`; 6 offline
+  tests; added `pyarrow`. 17 registry rows (`kind=robustness_osap`). Post-publication, 1990–2015,
+  VW top quintile vs market: **only SUE passes** (+1.3%/yr, t 1.6, not robust to deciles); accruals,
+  net issuance, 52-week high, momentum and residual momentum fail; GP inconclusive (24 months).
+  COMP-A1 −0.3%/yr, COMP-A2 +0.5% (t 0.6): both fail. Post-2005 every leg is ≈ 0 or negative.
+  DEV sanity: our issuance/52w/momentum legs track the academic ones (excess corr 0.45–0.62);
+  GP (0.16) and SUE (0.17) don't. Details: RESEARCH.md → Pre-2016 signal check.
 - 2026-10-31: Intraday branch merged. Corrected its trial count from N = 31 to 22 in RESEARCH.md; no verdict changed.
 - 2026-10-31: **S3 intraday built and tested; nothing passes.** I built minute SIP data (DEV only, calendar sessions, DST and
   half-days), an intraday backtester (fills at the next bar open, 2 bps/side + 1 bp MOC, no leverage, flat overnight), and the
