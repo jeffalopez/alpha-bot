@@ -13,6 +13,15 @@
 
 ## 📌 Decisions made
 
+- 2026-11-01: **Holdout look #2 (R4-1 core): FAIL** (excess-of-T-bill Sharpe 0.885 vs bar
+  0.902; rf = 0 Sharpe and DD passed). **Decision: no further holdout looks for the
+  vol-target/trend family** (R3-2 blend, C2, R3-1). They're near-duplicates of what has
+  already failed: R3-2's blend is a sub-portfolio of the core, and spending more looks on
+  them would be "try until something passes", the overfitting trap the holdout exists to
+  prevent. The holdout has now been used twice. **From here, forward paper trading
+  (slots 1–3 plus virtual tests) is the arbiter** for this family. Any genuinely new
+  hypothesis still needs DEV, PRE_DEV and the gates, and a later holdout look is reported as
+  look #3 with a caution that it's no longer pristine.
 - 2026-10-31: **R5-1 broad trend sleeve: ❌ FAIL, so the R3-2 six-ETF sleeve stays** (prereg
   `research/prereg/round5_broad_trend.md`; RESEARCH.md → Our backtest results → Round 5). 33 ETFs in 9
   groups at equal group risk beat the R3-2 sleeve standalone (PRE_DEV 2008–2015 Sharpe 0.839 vs 0.679

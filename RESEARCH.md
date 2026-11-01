@@ -1216,6 +1216,27 @@ Proxy checks: the 10y par-bond proxy vs IEF 2002–2022 has monthly correlation 
 market vs SPY 1993–2022: 0.987. Monthly-average gold vs GLD: 0.59, with vol 13% vs 17% (averaging smooths), so the
 gold trend signal is lagged one extra month.
 
+### 🔒 HOLDOUT look #2: R4-1 `core_portfolio` (2026-11-01): ❌ FAIL (narrowly, on excess Sharpe)
+
+The pre-committed rule, including the stricter amendment added before the gates ran: Sharpe
+≥ B1's − 0.10 **on both rf = 0 and excess-of-T-bills**, and max DD ≤ B1's, at 10 bps, over
+2023-01-03 → 2026-10-30. Data: Alpaca SPY/EFA/IEF/TLT/GLD/DBC/BIL (BIL split repaired);
+cash = BIL; the excess measure uses BIL daily returns as the T-bill rate. B1's figures are a
+recomputation of look #1 on identical data (matches 1.344), not a new look.
+
+| | CAGR | Sharpe (rf = 0) | Sharpe (excess of T-bills) | Max DD |
+|---|---|---|---|---|
+| Core | 12.3% | 1.407 ✅ (bar 1.244) | **0.885 ❌ (bar 0.902)** | −10.1% ✅ |
+| B1 | 18.1% | 1.344 | 1.002 | −16.0% |
+| SPY | 21.0% | 1.356 | 1.056 | −18.8% |
+
+By year (core / SPY): 2023 +12.9/+25.8 · 2024 +16.8/+25.6 · 2025 +11.1/+18.0 ·
+2026 YTD +6.7/+11.5. **Interpretation:** the core did what it was built for, with the
+smallest drawdown (−10%). But in a strong 2023–26 bull market its large T-bill and
+diversifier holdings cost return, and once cash interest is credited properly its
+risk-adjusted edge disappears. The amendment is exactly what caught this; under rf = 0 alone
+it would have "passed".
+
 ### 🔒 HOLDOUT look #1: B1 `spy_voltarget` (2026-10-31): ❌ FAIL (narrowly)
 
 The pre-committed rule was **Sharpe ≥ SPY's AND max DD smaller, at 10 bps**, over
