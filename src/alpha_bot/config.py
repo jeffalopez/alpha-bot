@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import StrEnum
 
 from dotenv import load_dotenv
@@ -19,8 +19,9 @@ class LiveTradingNotApproved(RuntimeError):
 
 @dataclass(frozen=True)
 class Settings:
-    api_key: str
-    secret_key: str
+    # repr=False: a logged or printed Settings (or an object holding one) never shows the keys
+    api_key: str = field(repr=False)
+    secret_key: str = field(repr=False)
     mode: TradingMode
 
     @property

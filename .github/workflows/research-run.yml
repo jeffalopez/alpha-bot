@@ -4,20 +4,25 @@
 #   POST /repos/<owner>/<repo>/actions/workflows/research-run.yml/dispatches
 #        {"ref": "<research-branch>", "inputs": {"prereg": "research/prereg/<file>.md", "ref": "<research-branch>"}}
 #
-# Order of steps (tests/test_research_runner.py checks it):
+# Two jobs, so research-branch code (untrusted: written by an agent, possibly from web content) never runs next to
+# a token that can push (security review 2026-11, reports/security/2026-11_review.md):
+#
+# `research` (contents: READ; tests/test_research_runner.py checks the step order):
 #   1. check out the DEFAULT branch (trusted code), then the budget guard (`check --job research`): SURPLUS tier only,
 #      above the reserve, within today's spare share, charged at 1.6 x 25 = 40 min (this job's timeout); and only while
 #      `research_run` is enabled in config/budget.yml ON THE DEFAULT BRANCH (a research branch can't enable itself).
 #      If it says no, every later step is skipped (the job bills 1 minute).
 #   2. validate the inputs (the branch is never the default branch; the prereg path is research/prereg/*.md);
-#   3. check out the research branch (full history: the runner checks the prereg is committed), install, restore the
-#      data caches (longhist / deephist / riskfree / Alpaca bars + the research return store; the live EDGAR cache
-#      read-only);
-#   4. run `python -m alpha_bot.research.runner run` with ALPHA_BOT_RESEARCH_ONLY=1 (broker submit/cancel raise).
-#      Alpaca keys (slot1, paper, data only) are passed ONLY when the prereg's data.source is alpaca_universe;
-#   5. commit research/results, research/trials.csv and research/prereg_runs.csv back to the SAME branch (never the
-#      default branch) and upload them (plus the saved return series and the log) as the artifact
-#      research-<run id>, downloadable via api.github.com.
+#   3. check out the research branch (full history: the runner checks the prereg is committed) WITHOUT persisting the
+#      job token in .git/config, install, restore the data caches (longhist / deephist / riskfree / Alpaca bars + the
+#      research return store; the live EDGAR cache read-only);
+#   4. read the prereg's data.source (no secrets in that step), then run `python -m alpha_bot.research.runner run` with
+#      ALPHA_BOT_RESEARCH_ONLY=1 (broker submit/cancel raise). Alpaca keys (slot1, paper, data only) are put into the
+#      step's environment ONLY when the prereg's data.source is alpaca_universe;
+#   5. upload research/results, research/trials.csv, research/prereg_runs.csv (plus the saved return series and the
+#      log) as the artifact research-<run id>, downloadable via api.github.com.
+# `publish` (contents: write; a fresh runner that executes no branch code): downloads that artifact and commits only
+#   those three paths back to the SAME branch (never the default branch).
 name: research-run
 
 on:
@@ -30,9 +35,9 @@ on:
         description: "research branch to check out and commit results to (never the default branch)"
         required: true
 
+# Least privilege: read-only by default; each job asks for what it needs (tests/test_security.py checks).
 permissions:
-  contents: write          # commit results back to the research branch
-  actions: read            # the budget guard reads the Actions runs/jobs API
+  contents: read
 
 env:
   ALPHA_BOT_RESEARCH_ONLY: "1"
@@ -43,14 +48,21 @@ jobs:
     name: research run
     runs-on: ubuntu-latest
     timeout-minutes: 40    # = 1.6 x the 25-minute estimate in config/budget.yml (research_run)
+    permissions:
+      contents: read       # branch code runs here: it must not hold a token that can push
+      actions: read        # the budget guard reads the Actions runs/jobs API
+    outputs:
+      run: ${{ steps.budget.outputs.run }}
+      rc: ${{ steps.run.outputs.rc }}
     concurrency:
       group: research-run-${{ inputs.ref }}
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
         with:
           ref: ${{ github.event.repository.default_branch }}
           path: trusted
+          persist-credentials: false
 
       - name: Budget guard
         id: budget
@@ -72,15 +84,19 @@ jobs:
           esac
           [[ "$REF" =~ ^[A-Za-z0-9._/-]+$ ]] || { echo "::error::bad ref"; exit 1; }
           [[ "$PREREG" =~ ^research/prereg/[A-Za-z0-9._-]+\.md$ ]] || { echo "::error::bad prereg path"; exit 1; }
+          # dispatched ON the research branch: then any cache this job writes is scoped to that branch and can never
+          # be restored by the paper jobs on main (a run dispatched on main would write main-scoped caches)
+          [ "$GITHUB_REF" = "refs/heads/$REF" ] || { echo "::error::dispatch with ref=$REF (got $GITHUB_REF)"; exit 1; }
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
         if: steps.budget.outputs.run == 'true'
         with:
           ref: ${{ inputs.ref }}
           path: work
           fetch-depth: 0
+          persist-credentials: false
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065   # v5.6.0
         if: steps.budget.outputs.run == 'true'
         with:
           python-version: "3.12"
@@ -98,9 +114,10 @@ jobs:
 
       # Research data (free sources: Yahoo + FRED + Ken French; Alpaca bars when a prereg uses them) and the
       # research return store (saved series of earlier runs, for the family SPA). Saved again at the job's end.
+      # Caches written here are scoped to the research branch: runs on main never restore them.
       - name: Restore research data cache
         if: steps.budget.outputs.run == 'true'
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830   # v4.3.0
         with:
           path: |
             ~/alpha-bot/data/cache/longhist
@@ -115,7 +132,7 @@ jobs:
 
       - name: Restore live data cache (EDGAR inputs, read-only)
         if: steps.budget.outputs.run == 'true'
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830   # v4.3.0
         with:
           path: work/data/cache/live
           key: live-none
@@ -123,6 +140,17 @@ jobs:
             live-${{ steps.month.outputs.ym }}-slot1-
             live-${{ steps.month.outputs.ym }}-
             live-
+
+      # No secrets in this step: it only decides whether the runner step gets the Alpaca data keys.
+      - name: Data source of the prereg
+        id: src
+        if: steps.budget.outputs.run == 'true'
+        working-directory: work
+        env:
+          PREREG: ${{ inputs.prereg }}
+        run: |
+          SRC=$(PYTHONPATH=src python -c 'import sys; from alpha_bot.research.prereg import parse; print(parse(sys.argv[1], strict=False).data.get("source", ""))' "$PREREG" 2>/dev/null)
+          if [ "$SRC" = "alpaca_universe" ]; then echo "alpaca=true" >> "$GITHUB_OUTPUT"; else echo "alpaca=false" >> "$GITHUB_OUTPUT"; fi
 
       - name: Research runner (RESEARCH_ONLY; never trades)
         id: run
@@ -132,12 +160,13 @@ jobs:
         env:
           ALPHA_BOT_RESEARCH_ONLY: "1"
           PREREG: ${{ inputs.prereg }}
-          SLOT_KEY: ${{ secrets.ALPACA_API_KEY }}
-          SLOT_SECRET: ${{ secrets.ALPACA_SECRET_KEY }}
+          ALPACA_SOURCE: ${{ steps.src.outputs.alpaca }}
+          # empty unless the prereg's data.source is alpaca_universe
+          SLOT_KEY: ${{ steps.src.outputs.alpaca == 'true' && secrets.ALPACA_API_KEY || '' }}
+          SLOT_SECRET: ${{ steps.src.outputs.alpaca == 'true' && secrets.ALPACA_SECRET_KEY || '' }}
         run: |
           set +e
-          SRC=$(PYTHONPATH=src python -c 'import sys; from alpha_bot.research.prereg import parse; print(parse(sys.argv[1], strict=False).data.get("source", ""))' "$PREREG" 2>/dev/null)
-          if [ "$SRC" = "alpaca_universe" ]; then
+          if [ "$ALPACA_SOURCE" = "true" ]; then
             env -u SLOT_KEY -u SLOT_SECRET ALPHA_BOT_RESEARCH_ONLY=1 ALPACA_API_KEY="$SLOT_KEY" ALPACA_SECRET_KEY="$SLOT_SECRET" \
               PYTHONPATH=src python -m alpha_bot.research.runner run "$PREREG" > "$RUNNER_TEMP/runner.log" 2>&1
           else
@@ -149,8 +178,65 @@ jobs:
           echo "rc=$RC" >> "$GITHUB_OUTPUT"
           exit 0
 
+      - name: Collect the artifact
+        if: always() && steps.budget.outputs.run == 'true'
+        run: |
+          A="$RUNNER_TEMP/artifact"
+          mkdir -p "$A/research" "$A/research_returns"
+          cp -r work/research/results "$A/research/" 2>/dev/null || true
+          cp work/research/trials.csv work/research/prereg_runs.csv "$A/research/" 2>/dev/null || true
+          cp ~/alpha-bot/data/cache/research_returns/*.parquet "$A/research_returns/" 2>/dev/null || true
+          cp "$RUNNER_TEMP/runner.log" "$A/" 2>/dev/null || true
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4.6.2
+        if: always() && steps.budget.outputs.run == 'true'
+        with:
+          name: research-${{ github.run_id }}
+          path: ${{ runner.temp }}/artifact
+          retention-days: 30
+
+      - name: Runner exit code
+        if: always() && steps.budget.outputs.run == 'true'
+        env:
+          RC: ${{ steps.run.outputs.rc }}
+        run: |
+          echo "runner exit code: $RC (0 = ran, verdict in the results; 3 = refused; see runner.log)"
+          [ "$RC" = "0" ]
+
+  # Fresh runner, no branch code executed: only copies the artifact's data files into the branch and pushes.
+  publish:
+    name: commit results to the research branch
+    needs: research
+    if: always() && needs.research.outputs.run == 'true' && needs.research.outputs.rc == '0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write      # push results back to the research branch (never the default branch)
+    concurrency:
+      group: research-run-${{ inputs.ref }}-publish
+      cancel-in-progress: false
+    steps:
+      - name: Validate inputs
+        env:
+          REF: ${{ inputs.ref }}
+          DEFAULT: ${{ github.event.repository.default_branch }}
+        run: |
+          case "$REF" in
+            ""|main|master|"$DEFAULT"|refs/*|-*|*..*) echo "::error::ref '$REF' is not a research branch"; exit 1;;
+          esac
+          [[ "$REF" =~ ^[A-Za-z0-9._/-]+$ ]] || { echo "::error::bad ref"; exit 1; }
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
+        with:
+          ref: ${{ inputs.ref }}
+          path: work
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093   # v4.3.0
+        with:
+          name: research-${{ github.run_id }}
+          path: ${{ runner.temp }}/artifact
+
       - name: Commit results to the research branch (never the default branch)
-        if: always() && steps.budget.outputs.run == 'true' && steps.run.outputs.rc == '0'
         working-directory: work
         env:
           PREREG: ${{ inputs.prereg }}
@@ -158,6 +244,11 @@ jobs:
           DEFAULT: ${{ github.event.repository.default_branch }}
         run: |
           case "$REF" in ""|main|master|"$DEFAULT") echo "::error::refusing to push to $REF"; exit 1;; esac
+          A="$RUNNER_TEMP/artifact/research"
+          if [ -n "$(find "$A" -type l 2>/dev/null)" ]; then echo "::error::symlink in the artifact"; exit 1; fi
+          mkdir -p research
+          if [ -d "$A/results" ]; then cp -R "$A/results" research/; fi
+          for f in trials.csv prereg_runs.csv; do if [ -f "$A/$f" ]; then cp "$A/$f" "research/$f"; fi; done
           git config user.name "alpha-bot research"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add research/results research/trials.csv research/prereg_runs.csv
@@ -169,26 +260,3 @@ jobs:
             git pull --rebase -q origin "$REF" || { git rebase --abort; exit 1; }
           done
           exit 1
-
-      - name: Collect the artifact
-        if: always() && steps.budget.outputs.run == 'true'
-        run: |
-          A="$RUNNER_TEMP/artifact"
-          mkdir -p "$A/research" "$A/research_returns"
-          cp -r work/research/results "$A/research/" 2>/dev/null || true
-          cp work/research/trials.csv work/research/prereg_runs.csv "$A/research/" 2>/dev/null || true
-          cp ~/alpha-bot/data/cache/research_returns/*.parquet "$A/research_returns/" 2>/dev/null || true
-          cp "$RUNNER_TEMP/runner.log" "$A/" 2>/dev/null || true
-
-      - uses: actions/upload-artifact@v4
-        if: always() && steps.budget.outputs.run == 'true'
-        with:
-          name: research-${{ github.run_id }}
-          path: ${{ runner.temp }}/artifact
-          retention-days: 30
-
-      - name: Runner exit code
-        if: always() && steps.budget.outputs.run == 'true'
-        run: |
-          echo "runner exit code: ${{ steps.run.outputs.rc }} (0 = ran, verdict in the results; 3 = refused; see runner.log)"
-          [ "${{ steps.run.outputs.rc }}" = "0" ]

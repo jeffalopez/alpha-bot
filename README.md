@@ -294,8 +294,8 @@ being able to cheat or to trade.
    (format in `research/prereg/TEMPLATE.md`). It commits both on its own branch (never `main`).
 2. **Run it.** Either on the agent's own machine, if it can reach the free data sources:
    `PYTHONPATH=src .venv/bin/python -m alpha_bot.research.runner run research/prereg/<file>.md`,
-   or on GitHub (the `research-run` workflow, started with the branch name and the file path), which has the
-   data caches. The GitHub run commits the results back to the same branch and attaches them as a download.
+   or on GitHub (the `research-run` workflow, started *on the research branch itself* with the branch name and
+   the file path; a run started on `main` is refused), which has the data caches. The GitHub run commits the results back to the same branch and attaches them as a download.
 3. **The runner enforces the rules, so nobody has to.** It refuses to run a pre-registration that isn't
    committed, or that was changed after its first run (moving the goalposts), or that has more than 3 tuned
    settings, or that touches any date from 2023 on (those years are kept sealed for the one final exam). It

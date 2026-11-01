@@ -158,6 +158,26 @@ no margin, no automatic deposits, so the worst case is bounded by the cap either
 - *Run live from Jeff's computer* (keys in the macOS Keychain): best key isolation, but the bot
   would stop whenever the computer is asleep at 08:50 ET. Kept as a contingency only.
 
+### Security review 2026-11 additions (reports/security/2026-11_review.md)
+
+- **Option B is not safe enough for real money.** On a private Free repo every workflow on every branch can
+  read every repository secret, and cloud agents push to `main` and to research branches without review. With
+  live keys as repository secrets, one bad push (a bug, or an agent misled by web content) could read them.
+  Treat Option A (Pro + environment `live` + rulesets) as a **precondition** for go-live, not an option.
+- **Even Option A trusts whatever is on the environment's allowed branch.** If that branch is `main`, every
+  unreviewed push to `main` runs with the live keys the next morning. Strongest choice: point the `live`
+  environment at a protected branch `live` that changes only through a pull request Jeff merges (rare: only
+  when the live code changes). Weaker but hands-off: allow `main`, and rely on the Alpaca-side bound below.
+- **Live keys never go on the Mac**: not in `~/alpha-bot/.env`, not in the fallback. The engines load `.env`
+  wholesale, and the fallback runs the newest `main` with all `.env` values in its own process.
+- **The real backstop is the account itself:** only the approved amount deposited, cash account (no margin), no
+  automatic deposits. To our knowledge Alpaca trading-API keys can place orders but cannot move money out of the
+  account; re-verify on the Alpaca dashboard at go-live.
+- **The `live-trade.yml` template below must also:** pin every action to a commit SHA (as the paper workflows now
+  do, `tests/test_security.py`); install from a hash-locked requirements file, not `pip install -e .` with open
+  ranges; not use `cache: pip` or restore any data cache other workflows write (the paper jobs' caches hold
+  pickles); keep `${{ }}` out of `run:` blocks.
+
 ### `live-trade.yml` template (do not commit before go-live)
 
 ```yaml

@@ -661,9 +661,37 @@
       IRA; decides whether tax-loss harvesting is worth building), and consent of anyone who
       co-owns the money. Margin stays off unless the holdout shows a clear net benefit and Jeff opts in.
       Nothing to do now: go-live waits for gates G1–G9.
-- [ ] **Optional spend, only at go-live: GitHub Pro (about $4/month)** so the live keys can be
-      *environment* secrets usable only from `main` (private Free repos can't do that, and required
-      reviewers need Enterprise on private repos). Free fallback exists (docs/GO_LIVE.md Part C).
+- [ ] **Spend, only at go-live (now a precondition, not optional): GitHub Pro (about $4/month).** The security
+      review (`reports/security/2026-11_review.md` #1) found the free fallback (live keys as ordinary repo
+      secrets) unsafe. On a private Free repo every workflow on every branch can read every secret, and agents
+      push without review. Nothing to do until go-live. Then, in this order:
+      1. github.com → your avatar → Settings → Billing and plans → Plans → upgrade to **Pro**.
+      2. Repo → Settings → Rules → Rulesets → **New branch ruleset**: name `protect`, Enforcement **Active**,
+         Target branches → Add target → Include by pattern → `main`, again for `paper-reports` (and `live` once it
+         exists). Tick **Restrict deletions** and **Block force pushes** only. Leave "Require a pull request" and
+         "Require status checks" **off** (they would stop the bot's own pushes). Save.
+      3. Repo → Settings → Environments → **New environment** `live` → Deployment branches and tags → **Selected
+         branches** → add `live`. Then **Add environment secret** twice: `ALPACA_LIVE_API_KEY`, `ALPACA_LIVE_SECRET_KEY`
+         (from the Alpaca **live** dashboard). Never put these in `~/alpha-bot/.env` or anywhere on the Mac.
+      4. In the ruleset from step 2, for the `live` branch only, also tick **Require a pull request before merging**
+         (1 approval). Claude opens a PR to `live` only when the live code changes, and you click Merge.
+      Claude does the rest (live-trade.yml, tests) per docs/GO_LIVE.md Part C.
+- [ ] **Two free security clicks (5 minutes, any time; nothing breaks):** repo → Settings → Actions → General.
+      (a) *Actions permissions*: choose **Allow jeffalopez, and select non-jeffalopez, actions and reusable
+      workflows**, tick **Allow actions created by GitHub**, leave the other boxes unticked, Save.
+      (b) *Workflow permissions*: choose **Read repository contents and packages permissions**, untick **Allow
+      GitHub Actions to create and approve pull requests**, Save. Every workflow already asks for exactly what it
+      needs, so this only protects against a future workflow that forgets to.
+- [ ] **Optional, low priority: give the Mac a key that can only touch this repo.** github.com → Settings → SSH
+      and GPG keys. If a key named for this Mac is listed there, it can push to all your repos. To narrow it:
+      ask Claude to create a new key on the Mac and show you its public half. Add it under repo → Settings →
+      Deploy keys → Add deploy key, with **Allow write access** ticked. Then delete the old key from SSH and GPG
+      keys, but only if nothing else uses it. Claude switches `~/.ssh/config` to the new key.
+- [ ] **Optional, low priority: a data-only paper account.** The virtual forward tests, the fallback's calendar
+      check and research runs use slot1's *trading* keys just to read prices (Alpaca has no read-only keys). If
+      you create one more paper account (Alpaca dashboard → switch account → new paper account), add its keys as
+      repo secrets `ALPACA_DATA_API_KEY` / `ALPACA_DATA_SECRET_KEY` and to `.env` under the same names. Claude
+      then points those uses at it.
 - [ ] **Set two GitHub Actions secrets** (repo → Settings → Secrets and variables → Actions):
       `ALPACA_API_KEY` and `ALPACA_SECRET_KEY` (the **paper** keys from `.env`). The paper bot
       (`.github/workflows/paper-trade.yml`) runs once they exist and the branch is pushed. Nothing
@@ -740,6 +768,16 @@
 - **Allocator: ✅ built** (`portfolio/allocator.py`, 2026-10-31). It splits capital across whichever strategies prove themselves. With B1 alone it's a pass-through until a second sleeve is admitted.
 
 ## 📋 Backlog
+
+- [ ] **Hash-locked Python dependencies (security review #5, required before live).** Today `pip install -e .`
+  installs the newest release of every dependency on every run, inside jobs that hold keys and a push token.
+  Plan: `requirements.lock` (linux / py3.12, `--generate-hashes`), then `pip install --require-hashes -r
+  requirements.lock && pip install --no-deps -e .`. Roll out to optional.yml first, then monitor `selftest`, then
+  the trading jobs after a week of green runs. Refresh the lock weekly in its own commit. The Mac fallback venv
+  follows the same lock.
+- [ ] **Small security chores (review #6, #12):** `chmod 700 ~/alpha-bot/logs ~/alpha-bot-fallback`. When an action
+  needs updating, change the pinned SHA and its `# vX.Y.Z` comment together (`tests/test_security.py` enforces
+  SHA pins).
 
 - [ ] **Build `scripts/forward_exam.py` before session 126 (2027-05-05)**: it implements
   `research/prereg/forward_exam_2026-11.md` §5–§8 exactly (research re-run on total-return bars, dividends
@@ -1006,6 +1044,27 @@
       ~0.2%/yr. (The cache-overwrite, BIL-split and SPY-dividend bugs were fixed 2026-10-31; see Done.)
 
 ## ✅ Done
+
+- 2026-11-01: **Security review + hardening** (`reports/security/2026-11_review.md`, campaign agent D6). Verified:
+  - no Alpaca or FRED key, or key-shaped string, anywhere in the git history (all branches + paper-reports), the
+    logs, the fallback dir or the reports (checked against the real `.env` values, names only);
+  - `.env` is mode 600;
+  - cross-slot key isolation holds in every workflow and in the fallback.
+
+  Fixed:
+  - research-run.yml split into a read-only `research` job (no persisted token; keys only for `alpaca_universe`
+    preregs; must be dispatched on the research branch) and a push-only `publish` job that runs no branch code;
+  - dispatch inputs (`slot`, `weekly`, `phase`, `cost`) and step outputs moved out of `run:` into env vars
+    (script injection);
+  - per-job least-privilege permissions in every workflow (default `contents: read`);
+  - all 38 action references pinned to commit SHAs;
+  - `Settings` repr hides keys;
+  - `.gitignore` covers key files.
+
+  New `tests/test_security.py` keeps all of this in place. Still open:
+  - "whoever can push to `main` gets every key", accepted for paper. For live: GitHub Pro + `live` environment
+    on a PR-only `live` branch + no live keys on the Mac (GO_LIVE Part C additions; Needs Jeff);
+  - hash-locked dependencies (Backlog).
 
 - 2026-11-01: **Research knowledge base restructured** (Jeff-approved size cap, Decisions 2026-11-01). Docs + gate only:
   no trial, holdout, strategy or slot touched. RESEARCH.md 359,813 → ~22k chars: research quality standard (verbatim),

@@ -2,6 +2,12 @@
 .env
 .env.*
 !.env.example
+.envrc
+.netrc
+*.pem
+*.key
+*.p12
+.claude/settings.local.json
 
 # Python
 __pycache__/
