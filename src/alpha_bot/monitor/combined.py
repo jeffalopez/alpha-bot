@@ -13,6 +13,11 @@ virtual runner (``reports/virtual/leaderboard.json``). It writes:
   Jeff: which strategy is doing best and what that means, then each account's own digest and
   the virtual leaderboard.
 
+The day-trade lab slot (role ``daylab``, execution/daylab.py) is summarised from its own
+``health/<slot>.json`` (written by ``python -m alpha_bot.execution.daylab monitor``). It is a learning
+track: it never enters the leaderboard, and its weekly section is "Day-trade lab". If its keys aren't
+configured its health says ``not_configured`` and it counts as green.
+
 It only reads and summarizes: no broker calls, no flags, no trading decisions.
 """
 from __future__ import annotations
@@ -35,7 +40,8 @@ from alpha_bot.monitor.tiers import HEALTH, LOG, OK, RANK, save_json
 
 NY = ZoneInfo("America/New_York")
 ROLE_WORDS = {"champion": "champion (main paper account)", "challenger_a": "challenger A (paper account 2)",
-              "challenger_b": "challenger B (paper account 3)"}
+              "challenger_b": "challenger B (paper account 3)",
+              "daylab": "day-trade lab (paper account 4, learning track)"}
 SHORT_HISTORY_DAYS = 126          # ~6 months: below this, rankings are mostly luck
 
 
@@ -50,7 +56,23 @@ def _pct(x: Any) -> str:
     return "n/a" if x is None or (isinstance(x, float) and not math.isfinite(x)) else f"{x:+.2%}"
 
 
+def lab_summary(root: Path, slot, today: date) -> dict[str, Any]:
+    lay = Layout(root, slot.name)
+    h = _read(lay.health_path)
+    out = {"slot": slot.name, "role": slot.role, "strategy": slot.strategy, "account": slot.account,
+           "health_file": str(lay.health_path.relative_to(root)), "performance": {}, "lab": True}
+    if h is None or h.get("day") != str(today):
+        return out | {"health": HEALTH[LOG], "tier": LOG, "monitor_missing": True, "open_alerts": ["monitor_missing"],
+                      "note": f"no lab monitor result for {today}" + (f" (last {h.get('day')})" if h else "")}
+    note = "not set up yet (no paper account 4 keys)" if h.get("status") == "not_configured" else None
+    return out | {"health": h.get("health"), "tier": h.get("tier"), "open_alerts": list(h.get("open_alerts", [])),
+                  "open_alerts_detail": h.get("open_alerts_detail", []), "status": h.get("status"),
+                  "lab_summary": h.get("lab"), **({"note": note} if note else {})}
+
+
 def slot_summary(root: Path, slot, today: date) -> dict[str, Any]:
+    if slot.role == "daylab":
+        return lab_summary(root, slot, today)
     lay = Layout(root, slot.name)
     h = _read(lay.health_path)
     rec = load_records(root, slot.strategy, slot.name)
@@ -175,7 +197,8 @@ def render_weekly(root: Path, cfg, health: dict, today: date) -> str:
     L.append("")
     for s in health["slots"].values():
         w = ROLE_WORDS.get(s["role"], s["role"])
-        L += [f"## {w[:1].upper() + w[1:]}: `{s['strategy']}`", ""]
+        L += ["## Day-trade lab (paper account 4, learning track)" if s.get("lab")
+              else f"## {w[:1].upper() + w[1:]}: `{s['strategy']}`", ""]
         p = Layout(root, s["slot"]).weekly_dir / f"{today}.md"
         if p.exists():
             L += [_demote(p.read_text()), ""]

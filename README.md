@@ -9,7 +9,7 @@ even if only by a little.
 
 ## Status
 
-🟡 **Paper trading starts Mon 2026-11-02** (3 Alpaca paper accounts plus virtual forward tests).
+🟡 **Paper trading starts Mon 2026-11-02** (3 Alpaca paper accounts plus virtual forward tests, and a 4th paper account as a day-trade lab once its secrets are set).
 No real money.
 
 | | Where it stands (2026-10-31) |
@@ -112,6 +112,7 @@ strategy runs where is set in **`config/paper_slots.yml`**:
 | slot2 | challenger A | `b1_trend_blend`: B1 + a trend-following ETF sleeve (stocks abroad, bonds, gold, commodities) | PA3KM8HIF ($1M) |
 | slot3 | challenger B | `spy_carver`: S&P 500 vs Treasury bills, sized by trend strength and risk | PA3N9OKES ($1M) |
 | slot6 | challenger core | `core_portfolio`: the blended core portfolio (the main live candidate) | PA3ZM6X06 ($1M, second login) |
+| slot4 | day-trade lab | learning experiment: overnight QQQ/SPY bought in the closing auction, sold in the next opening auction (see below) | PA3JTDXQT ($100k) |
 | virtual | forward tests | `spy_vixtarget`, `etf_trend_sleeve` (from 2026-10-30) | none |
 
 A GitHub Actions workflow (`.github/workflows/paper-trade.yml`) runs every weekday morning before
@@ -160,6 +161,27 @@ missing refuses to run (it never borrows another slot's keys). Optional repo var
 slots). Actions usage: about 650 of the 2,000 free minutes a month.
 The workflow never trades live: `TRADING_MODE=paper` is hardcoded, and the broker adapter
 refuses live mode.
+
+### The day-trade lab (slot4, a learning experiment)
+
+Every intraday idea we backtested failed after costs, so slot4 doesn't try to make money: it
+learns how real (paper) auction orders behave. Its own workflow (`.github/workflows/daylab.yml`)
+runs twice a day on weekdays:
+
+- **Afternoon (~15:20 ET, decision no later than 15:44):** if QQQ or SPY fell more than usual
+  between 15:00 and now (the bottom third of the same window over the past year), it buys in the
+  closing auction (a market-on-close order, sent before Alpaca's 15:50 cutoff). A second part buys
+  QQQ every afternoon as a baseline. 30% of the account each, never borrowed money.
+- **Morning (~08:50 ET):** it sells everything in the opening auction (a market-on-open order,
+  before 09:28). Nothing is ever held into a second day; if the morning run is missed, the next run
+  sells at market and raises an alert.
+- **What it measures:** each fill vs the official closing/opening auction price (from the next day's
+  daily bars). `reports/slot4/fill_realism.csv` and `trips.csv` on `paper-reports`, and the
+  "Day-trade lab" section of the Friday report.
+
+Setup: repo secrets `ALPACA_PAPER4_API_KEY` / `ALPACA_PAPER4_SECRET_KEY`. Without them the lab does
+nothing. By hand: `PYTHONPATH=src .venv/bin/python -m alpha_bot.execution.daylab run --root ../paper-reports`
+(dry run; `--now 2026-10-30T15:32` simulates a time).
 
 ### Monitoring and the weekly report (nothing for Jeff to do)
 

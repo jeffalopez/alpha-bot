@@ -1,0 +1,145 @@
+# Day-trade lab (paper slot4; LAB track, learning data only). Engine: src/alpha_bot/execution/daylab.py.
+#
+# Auction-only: entries are market-on-close (CLS) buys decided intraday and submitted before Alpaca's
+# 15:50 ET CLS cutoff; exits are market-on-open (OPG) sells submitted before the 09:28 ET OPG cutoff.
+# Scheduled GitHub runs often start 5-20 min late, so only these auction orders are reliable.
+#
+# Cron is UTC with no DST. Two entries per target, one per US offset; the engine itself decides from the
+# Alpaca clock and calendar and no-ops outside its windows, on holidays and on early-close days:
+#   afternoon (target 15:20 ET; entry window 15:00-15:48 ET, decision capped at 15:44):
+#     19:20 UTC = 15:20 EDT / 14:20 EST (before the window -> no-op)
+#     20:20 UTC = 16:20 EDT (after the close -> no-op) / 15:20 EST
+#     19:36 / 20:36 UTC: retries (idempotent client ids; a session already decided is not re-decided)
+#   morning (target 08:50 ET; OPG sells until 09:27 ET, then market sells flagged as late exits):
+#     12:50 UTC = 08:50 EDT / 07:50 EST     13:15 UTC = 09:15 EDT / 08:15 EST (retry)
+#     13:50 UTC = 09:50 EDT (catch-up: a lot still open after the open is sold at market) / 08:50 EST
+# Early closes (13:00 ET): the afternoon runs arrive after the close, so no entry that day (the engine
+# also skips early-close days explicitly); the CLS cutoff logic is relative to the calendar close.
+#
+# Secrets: ALPACA_PAPER4_API_KEY / ALPACA_PAPER4_SECRET_KEY only (slot4's own account). If they are
+# missing the job no-ops cleanly (the engine exits 0 with "not configured"; nothing is committed).
+# State and reports go to the paper-reports branch: state/slot4/daylab.json, reports/slot4/.
+#
+# Budget: ~1-2 min per run x 7 entries x ~22 weekdays ~ 250 min/month (with paper-trade ~350 and
+# monitor ~300: ~900 of the 2,000 free minutes).
+name: daylab
+
+on:
+  schedule:
+    - cron: "20 19 * * 1-5"
+    - cron: "36 19 * * 1-5"
+    - cron: "20 20 * * 1-5"
+    - cron: "36 20 * * 1-5"
+    - cron: "50 12 * * 1-5"
+    - cron: "15 13 * * 1-5"
+    - cron: "50 13 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      execute:
+        description: "Submit orders to the slot4 PAPER account (otherwise dry-run)"
+        type: boolean
+        default: false
+      phase:
+        description: "auto | morning | afternoon"
+        default: "auto"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daylab
+  cancel-in-progress: false
+
+env:
+  TRADING_MODE: paper                       # hardcoded: the lab never trades live
+  ALPHA_BOT_KILL_SWITCH: ${{ vars.ALPHA_BOT_KILL_SWITCH }}   # halt | flatten: no lab entries (exits continue)
+  OUT: ${{ github.workspace }}/../paper-out
+  SLOT: slot4
+
+jobs:
+  lab:
+    name: day-trade lab (slot4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25          # the engine may wait up to 10 min for its decision window
+    env:
+      ALPACA_PAPER4_API_KEY: ${{ secrets.ALPACA_PAPER4_API_KEY }}
+      ALPACA_PAPER4_SECRET_KEY: ${{ secrets.ALPACA_PAPER4_SECRET_KEY }}
+    steps:
+      - name: Keys configured?
+        id: keys
+        run: |
+          if [ -z "$ALPACA_PAPER4_API_KEY" ] || [ -z "$ALPACA_PAPER4_SECRET_KEY" ]; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "slot4 secrets ALPACA_PAPER4_API_KEY / ALPACA_PAPER4_SECRET_KEY are not set: the day-trade lab is not configured; nothing to do."
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.keys.outputs.run == 'true'
+
+      - uses: actions/setup-python@v5
+        if: steps.keys.outputs.run == 'true'
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        if: steps.keys.outputs.run == 'true'
+        run: pip install -e .
+
+      - name: Month key for the minute-bar cache
+        if: steps.keys.outputs.run == 'true'
+        id: month
+        run: echo "ym=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+
+      # Completed months of late-session IEX minute bars (the sell-off threshold history); small pickles.
+      - name: Restore lab data cache
+        if: steps.keys.outputs.run == 'true'
+        uses: actions/cache@v4
+        with:
+          path: data/cache/daylab
+          key: daylab-${{ steps.month.outputs.ym }}-${{ github.run_id }}
+          restore-keys: |
+            daylab-${{ steps.month.outputs.ym }}-
+            daylab-
+
+      - name: Check out the paper-reports branch (state + reports)
+        if: steps.keys.outputs.run == 'true'
+        run: |
+          if git ls-remote --exit-code --heads origin paper-reports >/dev/null; then
+            git fetch --depth=50 origin paper-reports:refs/remotes/origin/paper-reports
+            git worktree add -B paper-reports "$OUT" origin/paper-reports
+          else
+            git worktree add --detach "$OUT"
+            cd "$OUT"
+            git checkout --orphan paper-reports
+            git rm -rfq . || true
+          fi
+
+      - name: Run the day-trade lab
+        if: steps.keys.outputs.run == 'true'
+        run: |
+          MODE="--execute"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.execute }}" != "true" ]; then
+            MODE="--dry-run"
+          fi
+          python -m alpha_bot.execution.daylab run --slot "$SLOT" --root "$OUT" $MODE \
+            --phase "${{ inputs.phase || 'auto' }}" --cache-dir data/cache/daylab
+
+      - name: Commit state and reports to paper-reports
+        if: always() && steps.keys.outputs.run == 'true'
+        run: |
+          cd "$OUT"
+          git config user.name "alpha-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A state/slot4 reports/slot4 2>/dev/null || true
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -qm "daylab: slot4 $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3 4 5; do
+            if git push origin HEAD:paper-reports; then exit 0; fi
+            echo "push rejected; rebasing on the latest paper-reports (attempt $i)"
+            sleep $((i * 5))
+            git pull --rebase -q origin paper-reports || { git rebase --abort; exit 1; }
+          done
+          exit 1
