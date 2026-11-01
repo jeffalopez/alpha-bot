@@ -13,6 +13,38 @@
 
 ## 📌 Decisions made
 
+- 2026-11-01: **Slots 7–9 (third Alpaca login; keys `ALPACA_PAPER{7,8,9}_*` in `.env`)** (Claude, at Jeff's request
+  to put the third login's accounts to work). All start 2026-11-02 with the others; account numbers are pinned in
+  `config/paper_slots.yml` and checked against the broker before every run.
+  - **slot7 PA320QDK4 ($100k) = second day-trade lab (role `daylab`, LAB track: learning data, no trial count,
+    never a promotion path).** Same engine and workflow job as slot4 (`execution/daylab.py --slot slot7`; sleeve
+    types are now pluggable), different sleeves, each chosen to answer something slot4 can't:
+    - `r_spy` **L3 `overnight_after_down_day`** on SPY, 30%: buy CLS when the price at the decision time D is
+      ≥ 1.5% below the previous session's official close, sell OPG. Rationale (RESEARCH.md → Intraday round 2):
+      R2I-2 showed that conditioning the overnight hold on selling doubles its edge (+7.0 / +9.5 bp gross vs +3.5 /
+      +4.2 unconditional; Boyarchenko-Larsen-Whelan; Bogousslavsky-Muravyev: closing pressure reverses by the
+      open). L3 asks the same question at the daily horizon with a rule slot4 doesn't run, and it fires rarely
+      (a large down day), so it is close to free in costs. Never backtested.
+    - `o_iwm` / `o_tlt` **L2 `overnight_hold`** on IWM and TLT, 30% each: the every-night baseline on small caps and
+      long Treasuries next to slot4's QQQ. R2I-1 measured the night effect only on SPY/QQQ; the tug-of-war
+      evidence (Lou-Polk-Skouras) is about equities. Comparing the live overnight drift across asset classes (TLT
+      is close to a placebo) tells us whether the effect is an equity risk premium, and gives auction-fill
+      samples on two more listings (IWM NYSE Arca, TLT Nasdaq).
+    - **Not possible under the cron constraints** (decide intraday, act only via CLS before 15:50 or OPG before
+      09:28; GitHub starts jobs 5–20 min late): an **opening-gap fade** needs an entry after the open is seen;
+      **intraday momentum** (Gao "last half hour follows the first", round-1 I1/I2) and noise-area breakouts need
+      intraday entries/exits; R2I-4 turn-of-month needs a multi-night hold with a CLS exit (the lab never
+      carries a lot into a second night). None of these can be a sleeve type.
+  - **slot8 PA3SWK4K4 ($1M) = R4-1 `core_portfolio`** (role `challenger_core`; params as the virtual entry,
+    lookback 1260, 2% collar). Purpose: the GO_LIVE G3 paper shadow test for R4-1 (≥ 63 sessions of its own real
+    fills vs the simulator). The virtual `core_portfolio` entry stays (simulated vs real fills side by side). R4-1
+    failed holdout look #2, so slot8 is evidence for a future pre-registration, not a live candidacy.
+  - **slot9 PA3KSYXFK ($1M) = buy-and-hold SPY control** (role `control`; the built-in bar strategy
+    `buy_and_hold`, run through the same engine, 2% collar and safeguards). It measures pure paper-execution noise.
+    The combined digest now shows every paper slot's return **minus slot9's over the same days** ("vs control"),
+    and slot9's own return vs SPY's price return (= execution noise) and vs SPY's official total return (adds the
+    dividends paper accounts never receive; the engine now records `spy_total_return`).
+
 - 2026-11-01: **Slot audit rule (pre-stated before any correlation was computed).** Owner's directive: "make
   sure each slot is earning its keep." Rule: each real paper account must answer a question that a virtual
   (simulated) forward test can't, or that no other slot answers. A slot whose strategy's daily returns
@@ -548,6 +580,11 @@
 
 ## 🔨 In Progress
 
+- **Slots 7–9** ✅ built on branch `worktree-agent-ab23c094cf3095feb` (see Decisions 2026-11-01). Waiting for the main
+  session to wire the workflow matrices (paper-trade.yml / monitor.yml: slot8, slot9; daylab.yml + monitor.yml
+  `daylab` job: slot7) and then empty `tests/test_slots.py::WORKFLOW_PENDING`; GitHub secrets
+  `ALPACA_PAPER{7,8,9}_*` must exist (Jeff's hand, as for slots 4–6). Without them every job no-ops cleanly.
+
 - **Day-trade lab (slot4)** ✅ built (see Decisions 2026-11-01). Starts with the first scheduled run after the
   branch is merged and the repo secrets `ALPACA_PAPER4_API_KEY` / `ALPACA_PAPER4_SECRET_KEY` exist (see Needs
   Jeff). Review the fill-realism log after ~20 sessions: if paper fills differ from the auction prints by more
@@ -780,6 +817,19 @@
       ~0.2%/yr. (The cache-overwrite, BIL-split and SPY-dividend bugs were fixed 2026-10-31; see Done.)
 
 ## ✅ Done
+
+- 2026-11-01: Slots 7–9 added. Code: `execution/daylab.py` (pluggable `SLEEVE_TYPES`, L3 `overnight_after_down_day`,
+  slot-generic texts), `monitor/combined.py` ("vs control", control tracking, per-lab sections), `execution/live.py`
+  (`spy_total_return`). Tests: `tests/test_daylab.py` (slot7 params, per-type option validation, L3 guards, slot7
+  afternoon/morning cycle with slot7 ids, weekly text), `tests/test_slots.py` (9 slots, pinned accounts, trading
+  1,2,3,5,6,8,9 / lab 4,7, vs-control math, `spy_total_return`). **Local dry runs with only each slot's own keys and
+  `.env` loading disabled:** slot9 PA3KSYXFK: status ok, fill 2026-11-02, 2 collared buys (1,310 SPY OPG limit
+  770.83 + a 0.009-share `day` leg), no failed checks. slot8 PA3SWK4K4: status ok, 8 collared orders (SPY 787,
+  BIL 2,971, EFA 723, DBC 1,411 shares + fractional legs), no failed checks. slot7 PA320QDK4: Sunday run = no
+  session, no-op; `--now 2026-10-30T15:25` afternoon: SPY at 753.01 vs 769.36 the day before (−2.13%) →
+  `r_spy` buy 39 SPY CLS, `o_iwm` 107 IWM CLS, `o_tlt` 365 TLT CLS (dry run, 4 data requests, 3 s); morning phase
+  no-op (nothing held); lab monitor green. slot4 re-checked after the refactor: same decision path (L1 no
+  sell-off, L2 43 QQQ CLS).
 
 - 2026-11-01: Fixed a live-inputs credential bug. Stock slots fetched prices with slot1's key variables, and their GitHub jobs don't hold those (401). Local runs hid it because `.env` holds every key. Verified with a CI-like harness (only the slot's own keys, `.env` loading off): slot2 77 orders, slot3 50, slot6 100, all status ok.
 

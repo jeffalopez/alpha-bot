@@ -47,7 +47,12 @@ WORKFLOWS = REPO / ".github" / "workflows"
 ALL_KEYS = {"ALPACA_API_KEY": "k1", "ALPACA_SECRET_KEY": "s1", "ALPACA_PAPER2_API_KEY": "k2",
             "ALPACA_PAPER2_SECRET_KEY": "s2", "ALPACA_PAPER3_API_KEY": "k3", "ALPACA_PAPER3_SECRET_KEY": "s3",
             "ALPACA_PAPER5_API_KEY": "k5", "ALPACA_PAPER5_SECRET_KEY": "s5",
-            "ALPACA_PAPER6_API_KEY": "k6", "ALPACA_PAPER6_SECRET_KEY": "s6", "TRADING_MODE": "paper"}
+            "ALPACA_PAPER6_API_KEY": "k6", "ALPACA_PAPER6_SECRET_KEY": "s6",
+            "ALPACA_PAPER8_API_KEY": "k8", "ALPACA_PAPER8_SECRET_KEY": "s8",
+            "ALPACA_PAPER9_API_KEY": "k9", "ALPACA_PAPER9_SECRET_KEY": "s9", "TRADING_MODE": "paper"}
+# Slots added to config/paper_slots.yml whose workflow matrix entries are wired in a separate change (the
+# workflows are owned by another branch). Empty this set once paper-trade.yml / monitor.yml list them.
+WORKFLOW_PENDING = {"slot8", "slot9"}
 
 
 def _doc() -> dict:
@@ -57,12 +62,25 @@ def _doc() -> dict:
 # ====================================================================== config parsing
 def test_committed_config_parses_and_matches_the_plan():
     cfg = load_slots()
-    assert list(cfg.slots) == ["slot1", "slot2", "slot3", "slot4", "slot5", "slot6"]
-    assert list(cfg.trading_slots()) == ["slot1", "slot2", "slot3", "slot5", "slot6"]
-    assert list(cfg.lab_slots()) == ["slot4"]
-    s1, s2, s3, s5, s6 = cfg.trading_slots().values()
-    s4 = cfg.slots["slot4"]
+    assert list(cfg.slots) == [f"slot{i}" for i in range(1, 10)]
+    assert list(cfg.trading_slots()) == ["slot1", "slot2", "slot3", "slot5", "slot6", "slot8", "slot9"]
+    assert list(cfg.lab_slots()) == ["slot4", "slot7"]
+    s1, s2, s3, s5, s6, s8, s9 = cfg.trading_slots().values()
+    s4, s7 = cfg.slots["slot4"], cfg.slots["slot7"]
     assert (s4.role, s4.key_env, s4.secret_env) == ("daylab", "ALPACA_PAPER4_API_KEY", "ALPACA_PAPER4_SECRET_KEY")
+    assert (s7.role, s7.key_env, s7.secret_env) == ("daylab", "ALPACA_PAPER7_API_KEY", "ALPACA_PAPER7_SECRET_KEY")
+    # third login (2026-11-01): pinned account numbers, one per slot
+    assert {n: s.account for n, s in cfg.slots.items()} == {
+        "slot1": "PA33TQDMN", "slot2": "PA3KM8HIF", "slot3": "PA3N9OKES", "slot4": "PA3JTDXQT", "slot5": "PA3TDVDQG",
+        "slot6": "PA3ZM6X06", "slot7": "PA320QDK4", "slot8": "PA3SWK4K4", "slot9": "PA3KSYXFK"}
+    core_syms = ["SPY", "EFA", "IEF", "TLT", "GLD", "DBC", "BIL"]
+    assert (s8.role, s8.strategy, s8.params, s8.symbols, s8.lookback) == (
+        "challenger_core", "core_portfolio", {"cash_symbol": "BIL"}, core_syms, 1260)
+    assert (s8.order_policy, s8.collar_pct, s8.since, s8.key_env) == ("collar", 0.02, date(2026, 11, 2),
+                                                                     "ALPACA_PAPER8_API_KEY")
+    assert (s9.role, s9.strategy, s9.symbols, s9.params) == ("control", "buy_and_hold", ["SPY"], {"symbols": ["SPY"]})
+    assert (s9.order_policy, s9.collar_pct, s9.since, s9.secret_env) == ("collar", 0.02, date(2026, 11, 2),
+                                                                        "ALPACA_PAPER9_SECRET_KEY")
     # slot audit 2026-11-01 (ISSUES.md): spy_carver and core_portfolio moved to virtual; stock learning slots
     assert (s6.role, s6.strategy, s6.key_env) == ("learning_smallmid", "smallmid_composite", "ALPACA_PAPER6_API_KEY")
     assert s6.universe_band == (501, 2000) and s6.fundamentals.endswith(":live_smallmid_inputs")
@@ -73,8 +91,6 @@ def test_committed_config_parses_and_matches_the_plan():
     assert s2.symbols is None and s2.fundamentals.endswith(":live_stmom_inputs") and s2.cost_log
     assert (s3.role, s3.strategy, s3.symbols) == ("learning_largecap", "quality_core", None)
     assert s3.fundamentals.endswith(":live_fundamentals") and s3.cost_log and s3.off_rebalance == "reconcile_only"
-    assert [s.account for s in cfg.trading_slots().values()] == ["PA33TQDMN", "PA3KM8HIF", "PA3N9OKES", "PA3TDVDQG",
-                                                               "PA3ZM6X06"]
     growth_syms = ["SPY", "EFA", "IEF", "TLT", "GLD", "DBC", "BIL", "UPRO", "EFO", "TYD", "TMF", "UGL"]
     assert (s5.role, s5.strategy, s5.key_env, s5.secret_env) == ("growth", "core_growth", "ALPACA_PAPER5_API_KEY",
                                                                  "ALPACA_PAPER5_SECRET_KEY")
@@ -92,14 +108,25 @@ def test_committed_config_parses_and_matches_the_plan():
 
 
 def test_every_configured_strategy_is_registered_and_params_are_accepted():
+    from alpha_bot.execution.live import load_live_strategy
+
     _import_strategy_modules()
     cfg = load_slots()
     for name, params in [(s.strategy, s.params) for s in cfg.trading_slots().values()] + \
                         [(v.strategy, v.params) for v in cfg.virtual.strategies.values()]:
+        ad = load_live_strategy(name, params, LiveConfig(strategy=name))     # what the live engine loads
+        if ad.kind == "bar":                     # bar strategies (buy_and_hold): params are constructor args
+            for k, val in params.items():
+                assert getattr(ad.strategy, k) == val
+            continue
         cls = get_signal_strategy(name)
         st = cls(**params)
         for k, val in params.items():
             assert st.params[k] == val
+    # the control trades exactly SPY
+    s9 = cfg.slots["slot9"]
+    assert load_live_strategy(s9.strategy, s9.params, LiveConfig(strategy=s9.strategy)).symbols(None, None, None) \
+        == ["SPY"]
 
 
 def test_slot_names_double_as_short_identifiers():
@@ -130,7 +157,7 @@ def test_each_slot_reads_only_its_own_keys():
     cfg = load_slots()
     got = {n: slot_keys(s, ALL_KEYS) for n, s in cfg.trading_slots().items()}
     assert got == {"slot1": ("k1", "s1"), "slot2": ("k2", "s2"), "slot3": ("k3", "s3"), "slot5": ("k5", "s5"),
-                   "slot6": ("k6", "s6")}
+                   "slot6": ("k6", "s6"), "slot8": ("k8", "s8"), "slot9": ("k9", "s9")}
     st = slot_settings(cfg.slots["slot3"], ALL_KEYS)
     assert (st.api_key, st.secret_key, st.paper) == ("k3", "s3", True)
 
@@ -475,7 +502,8 @@ def test_workflow_yaml_parses_and_matrix_matches_config(name):
     assert job["strategy"]["fail-fast"] is False
     cfg = load_slots()
     assert [(m["slot"], m["key_env"], m["secret_env"]) for m in mx] == [
-        (s.name, s.key_env, s.secret_env) for s in cfg.trading_slots().values()]   # the lab slot is workflow-only
+        (s.name, s.key_env, s.secret_env) for s in cfg.trading_slots().values()
+        if s.name not in WORKFLOW_PENDING or s.name in {m["slot"] for m in mx}]   # the lab slots are workflow-only
     assert all(m["slot"] not in cfg.lab_slots() for m in mx)
     env = job["env"]
     assert env["SLOT_KEY"] == "${{ secrets[matrix.key_env] }}"
@@ -548,3 +576,57 @@ def test_workflows_skip_a_slot_whose_keys_are_missing(name, job):
     gid = gate["id"]
     for s in steps[1:]:
         assert f"steps.{gid}.outputs.run == 'true'" in str(s.get("if", "")), s.get("name", s.get("uses"))
+
+
+# ====================================================================== control slot (slot9)
+def _paper_slot(root: Path, slot: str, strategy: str, equity: dict[str, float], perf: dict) -> None:
+    (root / "state" / slot).mkdir(parents=True, exist_ok=True)
+    (root / "state" / slot / f"{strategy}.json").write_text(json.dumps({"equity_log": equity}))
+    (root / "reports" / slot).mkdir(parents=True, exist_ok=True)
+    last = sorted(equity)[-1]
+    (root / "reports" / slot / f"{last}.json").write_text(json.dumps(
+        {"mode": "execute", "strategy": strategy, "fill_date": last, "performance": perf}))
+
+
+def test_vs_control_column_and_control_tracking(tmp_path):
+    cfg = load_slots()
+    d = date(2026, 11, 6)
+    (tmp_path / "health").mkdir()
+    for s in cfg.slots:
+        (tmp_path / "health" / f"{s}.json").write_text(json.dumps(
+            {"day": str(d), "health": "green", "tier": "OK", "open_alerts": []}))
+    days = ["2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05"]
+    # control: 100 → 102 (+2%); SPY price +2.1%, total return +2.2% over the same sessions
+    _paper_slot(tmp_path, "slot9", "buy_and_hold", dict(zip(days, [100.0, 101.0, 101.5, 102.0], strict=True)),
+                {"start_session": days[0], "paper_return": 0.02, "spy_return": 0.021, "spy_total_return": 0.022})
+    # slot8 started a day later: compared with the control only on the shared days
+    _paper_slot(tmp_path, "slot8", "core_portfolio", dict(zip(days[1:], [200.0, 201.0, 206.0], strict=True)),
+                {"start_session": days[1], "paper_return": 0.03, "spy_return": 0.01})
+    out = run_combined(tmp_path, cfg, d, weekly="force", write=False)
+    h = out["health"]
+    p8 = h["slots"]["slot8"]["performance"]
+    assert p8["vs_control"] == pytest.approx(206 / 200 - 102 / 101) and p8["vs_control_days"] == 2
+    assert p8["vs_control_since"] == "2026-11-03"
+    assert h["slots"]["slot9"]["performance"]["vs_control"] == 0.0
+    assert h["slots"]["slot1"]["performance"].get("vs_control") is None          # no equity log yet
+    assert "vs_control" not in h["slots"]["slot4"]["performance"]                 # labs aren't compared
+    c = h["control"]
+    assert c["slot"] == "slot9" and c["noise_vs_price"] == pytest.approx(-0.001)
+    assert c["gap_vs_total_return"] == pytest.approx(-0.002) and c["dividends_missed"] == pytest.approx(0.001)
+    row = next(r for r in h["leaderboard"] if r["where"].startswith("paper slot8"))
+    assert row["vs_control"] == pytest.approx(p8["vs_control"])
+    assert all(r["vs_control"] is None for r in h["leaderboard"] if r["kind"] == "virtual")
+    text = out["weekly"]
+    assert "| vs control |" in text and "How noisy are paper fills? (control account)" in text
+    assert "Paper-execution noise (control minus SPY's price move): **-0.10%**" in text
+    assert "control: buy-and-hold SPY (paper account 9" in text
+
+
+def test_live_report_has_spy_total_return(world, tmp_path):  # noqa: F811
+    sim = _SlotSim(world, tmp_path, "slot9")
+    sim.run(date(2026, 11, 2))
+    sim.trade_day(date(2026, 11, 2))
+    rep = sim.run(date(2026, 11, 3))
+    perf = rep["performance"]
+    assert "spy_total_return" in perf and perf["spy_return"] is not None
+    assert any(c[0] == "bars" and c[1] == ("SPY",) and c[4] == "all" for c in sim.data.calls)

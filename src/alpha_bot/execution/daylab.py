@@ -1,7 +1,17 @@
-"""Day-trade lab (paper slot4): auction-only overnight trades, measured against the real auctions.
+"""Day-trade labs (paper slots 4 and 7): auction-only overnight trades, measured against the real auctions.
 
-    python -m alpha_bot.execution.daylab run     --root <paper-reports> [--execute] [--phase auto|morning|afternoon]
-    python -m alpha_bot.execution.daylab monitor --root <paper-reports> [--weekly auto|force|off]
+    python -m alpha_bot.execution.daylab run     --slot slot4|slot7 --root <paper-reports> [--execute] [--phase ...]
+    python -m alpha_bot.execution.daylab monitor --slot slot4|slot7 --root <paper-reports> [--weekly auto|force|off]
+
+One engine, one workflow job per lab slot (parameterized by ``--slot``). Every lab slot (role ``daylab``) has
+its own account, keys, state (state/<slot>/daylab.json) and reports (reports/<slot>/). What differs between
+labs is the list of sleeves in config/paper_slots.yml; each sleeve names a **sleeve type** from
+`SLEEVE_TYPES` (pluggable: a type says which inputs it needs and maps them to buy-tonight / stay-flat).
+Every sleeve type has the same shape, forced by the cron constraints (decide intraday, act only through
+the auctions): decide between close − 60 and close − 12, buy in today's closing auction (CLS, before
+Alpaca's 15:50 cutoff), sell in the next opening auction (OPG, before 09:28). Rules that need an entry
+or exit at any other time (opening-gap fades, intraday breakouts, multi-day holds with a CLS exit) can't
+be expressed as a sleeve type.
 
 **LAB track, not confirmation.** Nothing here passed the research bar (RESEARCH.md → Intraday round 2:
 nothing graduated; R2I-2 QQQ was the near miss). The lab exists to learn from real paper execution:
@@ -9,13 +19,20 @@ how Alpaca paper fills market-on-close (CLS) and market-on-open (OPG) orders com
 auction prices, and what the overnight drift does live. Results are learning data and never promote a
 strategy by themselves.
 
-Strategies (sleeves; capital split by fixed fractions of equity, `LabParams.sleeves`):
+Sleeve types (capital split by fixed fractions of equity, `LabParams.sleeves`):
 - **L1 `overnight_after_late_selloff`** (R2I-2, Boyarchenko-Larsen-Whelan 2023) on QQQ and SPY: if the
   return from 15:00 ET to the decision time is at or below the 1/3 quantile of the same-window return
   over the previous 252 sessions (min 60), buy in today's closing auction (CLS), sell in tomorrow's
   opening auction (OPG).
 - **L2 `overnight_hold`** (R2I-1) on QQQ: buy every close, sell every open. The baseline: it trades
-  every night, so it measures auction fill quality and the overnight drift every day.
+  every night, so it measures auction fill quality and the overnight drift every day. Slot7 runs it on
+  IWM and TLT to compare the overnight drift across asset classes with slot4's QQQ.
+- **L3 `overnight_after_down_day`** (slot7, LAB only, never tested in research): if the price at the
+  decision time is at least 1.5% below the previous session's official close (`threshold`, per sleeve),
+  buy CLS, sell OPG. A daily-horizon cousin of L1 (Boyarchenko-Larsen-Whelan: the overnight return is
+  concentrated after sell-offs; Bogousslavsky-Muravyev: closing pressure reverses by the open). The
+  previous close is the raw SIP daily close (data/daylab_data.py `auction_bars`); on an ex-dividend day
+  the raw return is understated by the dividend (~0.3% for SPY), which the 1.5% threshold tolerates.
 
 Adaptation of R2I-2 to cron lateness (documented in ISSUES.md / ARCHITECTURE.md):
 - research: r_late = price before 15:50 ÷ price before 15:00 − 1 (SIP), threshold from the previous
@@ -44,14 +61,14 @@ Timing (America/New_York; all relative to the Alpaca calendar's open/close of th
 Safety (CLAUDE.md §4): reconciliation of broker positions against the lots in the state (mismatch →
 no entries this run, alert; exits still sell what the broker actually holds, never more), data checks
 (stale or missing bars → that sleeve skips; |r_late| > 10% → skips), deterministic client order ids per
-(session, slot4, sleeve, symbol, side, leg) so re-runs never double-trade, a capital cap, the kill
-switch (``ALPHA_BOT_KILL_SWITCH`` / ``state/slot4/KILL_SWITCH``: no entries; exits continue) and the
+(session, <slot>, sleeve, symbol, side, leg) so re-runs never double-trade, a capital cap, the kill
+switch (``ALPHA_BOT_KILL_SWITCH`` / ``state/<slot>/KILL_SWITCH``: no entries; exits continue) and the
 monitor's ``HALT_SAFE`` flag (no entries). `--dry-run` is the default and submits nothing.
 
 Measurement (the main output): every filled order is compared with the official auction price of its
 session from the daily SIP bar (CLS buy vs the closing-auction price, OPG sell vs the opening print):
 ``gap_bps`` = (fill − auction) ÷ auction, ``cost_bps`` = the same signed so that positive = worse for
-us. Round trips also get the auction-to-auction return. Written to ``reports/slot4/fill_realism.csv``
+us. Round trips also get the auction-to-auction return. Written to ``reports/<slot>/fill_realism.csv``
 and ``trips.csv``; the monitor summarises them in the weekly digest (section "Day-trade lab").
 """
 from __future__ import annotations
@@ -64,7 +81,8 @@ import math
 import os
 import sys
 import time as _time
-from dataclasses import dataclass
+from collections.abc import Callable
+from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
 from typing import Any
@@ -80,7 +98,6 @@ from alpha_bot.execution.state import save_state
 NY = ZoneInfo("America/New_York")
 STATE_VERSION = 1
 STATE_NAME = "daylab.json"
-STRATEGIES = ("overnight_after_late_selloff", "overnight_hold")
 MODEL_COST_BPS = 1.0                 # the research's base auction cost per side (prereg round 2)
 MAX_EVENTS = 200
 
@@ -92,6 +109,11 @@ class Sleeve:
     strategy: str
     symbol: str
     fraction: float
+    options: tuple[tuple[str, float], ...] = ()     # per-sleeve parameters of its sleeve type
+
+    def opts(self) -> dict[str, float]:
+        """The sleeve type's defaults overridden by this sleeve's options."""
+        return dict(SLEEVE_TYPES[self.strategy].defaults) | dict(self.options)
 
 
 DEFAULT_SLEEVES = (Sleeve("l1_qqq", "overnight_after_late_selloff", "QQQ", 0.30),
@@ -115,6 +137,7 @@ class LabParams:
     cash_buffer: float = 0.03
     price_buffer: float = 0.005         # size off price × 1.005 (the close can drift up from D)
     max_abs_late_return: float = 0.10   # implausible → skip
+    max_abs_day_return: float = 0.25    # prev close → D beyond ±25% is a data error (or a split) → skip
     max_bar_age_min: int = 5            # the bar used must have ended ≤ 5 min before the time asked
     trade_early_close: bool = False
 
@@ -122,8 +145,7 @@ class LabParams:
     def from_dict(cls, d: dict | None) -> LabParams:
         d = dict(d or {})
         sl = d.pop("sleeves", None)
-        sleeves = DEFAULT_SLEEVES if sl is None else tuple(
-            Sleeve(name, str(v["strategy"]), str(v["symbol"]).upper(), float(v["fraction"])) for name, v in sl.items())
+        sleeves = DEFAULT_SLEEVES if sl is None else tuple(_sleeve(name, v) for name, v in sl.items())
         known = {f for f in cls.__dataclass_fields__ if f != "sleeves"}
         bad = set(d) - known
         if bad:
@@ -139,10 +161,14 @@ class LabParams:
         if len(set(names)) != len(names):
             raise ValueError("daylab: duplicate sleeve names")
         for s in self.sleeves:
-            if s.strategy not in STRATEGIES:
+            if s.strategy not in SLEEVE_TYPES:
                 raise ValueError(f"daylab: unknown strategy {s.strategy!r} (known: {STRATEGIES})")
             if not (0 < s.fraction <= 1) or not math.isfinite(s.fraction):
                 raise ValueError(f"daylab: sleeve {s.name} fraction must be in (0, 1]")
+            bad = {k for k, _ in s.options} - set(SLEEVE_TYPES[s.strategy].defaults)
+            if bad:
+                raise ValueError(f"daylab: sleeve {s.name}: unknown options {sorted(bad)} for {s.strategy}")
+            SLEEVE_TYPES[s.strategy].check(s)
         if sum(s.fraction for s in self.sleeves) > 1 - self.cash_buffer + 1e-12:
             raise ValueError("daylab: sleeve fractions exceed 1 − cash_buffer (no leverage)")
         if not 0 < self.quantile < 1 or self.min_periods < 20 or self.lookback < self.min_periods:
@@ -268,6 +294,79 @@ def selloff_decision(r_today: float | None, history: pd.Series, p: LabParams) ->
     thr = float(h.quantile(p.quantile))
     return out | {"threshold": thr, "signal": bool(r_today <= thr),
                   "reason": "sell_off" if r_today <= thr else "no_sell_off"}
+
+
+def down_day_decision(r_day: float | None, threshold: float, p: LabParams) -> dict:
+    """L3: signal on when the move from the previous official close to the decision time ≤ `threshold`."""
+    out = {"threshold": threshold, "signal": False, "r_day": r_day}
+    if r_day is None or not math.isfinite(r_day):
+        return out | {"reason": "no_price"}
+    if abs(r_day) > p.max_abs_day_return:
+        return out | {"reason": "implausible_move"}
+    return out | {"signal": bool(r_day <= threshold), "reason": "down_day" if r_day <= threshold else "no_down_day"}
+
+
+# ====================================================================== sleeve types (pluggable)
+@dataclass(frozen=True)
+class SleeveType:
+    """One kind of lab sleeve. `needs` names the per-symbol inputs `DayLab.decide` must compute beyond
+    today's late window and last price: ``"late_history"`` (the 15:00 → D return of the previous
+    `lookback` sessions) and ``"prev_close"`` (the previous session's official close). `signal(info,
+    sleeve, params)` maps the symbol's inputs to ``{"signal": bool, "reason": str, ...}``; extra keys go
+    into the decision record and the run report. `defaults` are the per-sleeve options the type accepts.
+    `blurb` is the plain-English line for the weekly digest. Every type trades the same way: CLS buy
+    today, OPG sell at the next open (the only orders the cron schedule can place reliably)."""
+    name: str
+    needs: frozenset[str]
+    signal: Callable[[dict, Sleeve, LabParams], dict]
+    blurb: str
+    defaults: dict[str, float] = field(default_factory=dict)
+    bounds: dict[str, tuple[float, float]] = field(default_factory=dict)   # option → [lo, hi)
+
+    def check(self, s: Sleeve) -> None:
+        for k, v in s.opts().items():
+            lo, hi = self.bounds.get(k, (-math.inf, math.inf))
+            if not (math.isfinite(v) and lo <= v < hi):
+                raise ValueError(f"daylab: sleeve {s.name}: {k} must be in [{lo}, {hi})")
+
+
+def _sig_selloff(info: dict, s: Sleeve, p: LabParams) -> dict:
+    sig = {k: info["selloff"][k] for k in ("signal", "reason", "threshold", "n_history")}
+    sig["r_late"] = info["late"]["r"] if info["late"] else None
+    return sig
+
+
+def _sig_hold(info: dict, s: Sleeve, p: LabParams) -> dict:
+    ok = info["last_price"] is not None
+    return {"signal": ok, "reason": "every_night" if ok else "no_price"}
+
+
+def _sig_down_day(info: dict, s: Sleeve, p: LabParams) -> dict:
+    day = info.get("day") or {}
+    d = down_day_decision(day.get("r"), s.opts()["threshold"], p)
+    return {"signal": d["signal"], "reason": d["reason"], "threshold": d["threshold"], "r_day": d["r_day"],
+            "prev_close": day.get("prev_close"), "prev_session": day.get("prev_session")}
+
+
+SLEEVE_TYPES: dict[str, SleeveType] = {t.name: t for t in (
+    SleeveType("overnight_after_late_selloff", frozenset({"late_history"}), _sig_selloff,
+               "buys only after a late-afternoon sell-off (the idea that came closest in our research)"),
+    SleeveType("overnight_hold", frozenset(), _sig_hold,
+               "buys every night: a baseline that measures fill quality and the overnight move every day"),
+    SleeveType("overnight_after_down_day", frozenset({"prev_close"}), _sig_down_day,
+               "buys only after a big down day (well below yesterday's close), betting on a bounce by the next "
+               "open", defaults={"threshold": -0.015}, bounds={"threshold": (-0.10, 0.0)}),
+)}
+STRATEGIES = tuple(SLEEVE_TYPES)
+
+
+def _sleeve(name: str, v: dict) -> Sleeve:
+    v = dict(v)
+    try:
+        strat, sym, frac = str(v.pop("strategy")), str(v.pop("symbol")).upper(), float(v.pop("fraction"))
+    except KeyError as e:
+        raise ValueError(f"daylab: sleeve {name} is missing {e}") from None
+    return Sleeve(name, strat, sym, frac, tuple(sorted((k, float(x)) for k, x in v.items())))
 
 
 # ====================================================================== state
@@ -507,25 +606,28 @@ class DayLab:
                "window_min": round(self.p.from_offset_min - to_off, 1), "to_offset_min": to_off,
                "feed": self.p.feed, "symbols": {}}
         minutes = self.p.from_offset_min + 15
-        for sym in sorted({s.symbol for s in self.p.sleeves}):
+        needs: dict[str, set[str]] = {}
+        for s in self.p.sleeves:
+            needs.setdefault(s.symbol, set()).update(SLEEVE_TYPES[s.strategy].needs)
+        prev = past[-1] if past else None
+        closes: dict[str, pd.DataFrame] = {}
+        want_close = sorted(sym for sym, n in needs.items() if "prev_close" in n)
+        if want_close and prev is not None:
+            closes = self.data.auction_bars(want_close, prev.date, prev.date)
+        for sym in sorted(needs):
             bars_today = self.data.window_bars(sym, [session], minutes, d, self.p.feed)
             r = late_return(bars_today, session, to_off, self.p)
-            info: dict[str, Any] = {"late": r}
-            if any(s.symbol == sym and s.strategy == "overnight_after_late_selloff" for s in self.p.sleeves):
+            info: dict[str, Any] = {"late": r, "last_price": r["p_to"] if r else None}
+            if "late_history" in needs[sym]:
                 hb = self.data.window_bars(sym, hist_sessions, minutes, d, self.p.feed)
                 h = threshold_history(hb, hist_sessions, to_off, self.p)
                 info["selloff"] = selloff_decision(r["r"] if r else None, h, self.p)
-            info["last_price"] = r["p_to"] if r else None
+            if "prev_close" in needs[sym]:
+                info["day"] = _prev_close_move(closes.get(sym), prev, info["last_price"])
             out["symbols"][sym] = info
         sleeves = {}
         for s in self.p.sleeves:
-            info = out["symbols"][s.symbol]
-            if s.strategy == "overnight_hold":
-                sig = {"signal": info["last_price"] is not None,
-                       "reason": "every_night" if info["last_price"] is not None else "no_price"}
-            else:
-                sig = {k: info["selloff"][k] for k in ("signal", "reason", "threshold", "n_history")}
-                sig["r_late"] = info["late"]["r"] if info["late"] else None
+            sig = SLEEVE_TYPES[s.strategy].signal(out["symbols"][s.symbol], s, self.p)
             sleeves[s.name] = {"strategy": s.strategy, "symbol": s.symbol, "fraction": s.fraction, **sig}
         out["sleeves"] = sleeves
         return out
@@ -692,6 +794,20 @@ class DayLab:
         write_csvs(state, rd, suffix)
 
 
+def _prev_close_move(df: pd.DataFrame | None, prev: SessionInfo | None, last: float | None) -> dict:
+    """{"prev_session", "prev_close", "r"}: the move from the previous session's official close to `last`."""
+    out: dict[str, Any] = {"prev_session": str(prev.date) if prev else None, "prev_close": None, "r": None}
+    if df is None or prev is None or pd.Timestamp(prev.date) not in df.index:
+        return out
+    c = float(df.loc[pd.Timestamp(prev.date), "close"])
+    if not (math.isfinite(c) and c > 0):
+        return out
+    out["prev_close"] = c
+    if last:
+        out["r"] = last / c - 1
+    return out
+
+
 def _strip(state: dict) -> dict:
     s = copy.deepcopy(state)
     s.pop("runs", None)
@@ -764,11 +880,12 @@ def render_run(rep: dict) -> str:
     d = rep.get("decision")
     if d:
         L += [f"## Decision at {d['decision_time']} (window {d['window_min']} min from 15:00, feed {d['feed']})", "",
-              "| Sleeve | Strategy | Symbol | r(15:00 → D) | Threshold | Signal | Reason |",
-              "|---|---|---|---:|---:|---|---|"]
+              "| Sleeve | Strategy | Symbol | r(15:00 → D) | r(prev close → D) | Threshold | Signal | Reason |",
+              "|---|---|---|---:|---:|---:|---|---|"]
         for n, s in d["sleeves"].items():
             L.append(f"| {n} | {s['strategy']} | {s['symbol']} | {_f(s.get('r_late'), '{:+.3%}')} | "
-                     f"{_f(s.get('threshold'), '{:+.3%}')} | {'buy at close' if s['signal'] else 'flat'} | "
+                     f"{_f(s.get('r_day'), '{:+.3%}')} | {_f(s.get('threshold'), '{:+.3%}')} | "
+                     f"{'buy at close' if s['signal'] else 'flat'} | "
                      f"{s['reason']} |")
         L.append("")
     if rep.get("orders"):
@@ -854,19 +971,40 @@ def monitor_checks(state: dict, today: SessionInfo | None, positions: dict[str, 
     return out
 
 
+def account_word(slot: str) -> str:
+    """"paper account 7" for slot7 (the digest's name for a slot)."""
+    n = "".join(ch for ch in slot if ch.isdigit())
+    return f"paper account {n}" if n else slot
+
+
+def describe_sleeves(params: LabParams) -> list[str]:
+    """One plain-English bullet per sleeve (from its sleeve type's blurb)."""
+    out = []
+    for s in params.sleeves:
+        extra = ""
+        if s.strategy == "overnight_after_down_day":
+            extra = f" (threshold {s.opts()['threshold']:+.1%})"
+        out.append(f"- `{s.name}` ({s.symbol}, {s.fraction:.0%} of the account): {SLEEVE_TYPES[s.strategy].blurb}"
+                   f"{extra}")
+    return out
+
+
 def render_weekly(summary: dict, total: dict, week_start: date, today: date, alerts: list[dict],
-                  status: str = "ok") -> str:
+                  status: str = "ok", params: LabParams | None = None, slot: str = "slot4",
+                  keys: tuple[str, str] | None = None) -> str:
     L = ["# Day-trade lab", ""]
+    acct = account_word(slot)
     if status == "not_configured":
-        return "\n".join(L + ["The day-trade lab (paper account 4) isn't set up yet: its API keys "
-                              "(ALPACA_PAPER4_API_KEY / ALPACA_PAPER4_SECRET_KEY) aren't configured, so it did "
-                              "nothing.",
-                              ""])
+        k = keys or (f"ALPACA_PAPER{acct.split()[-1]}_API_KEY", f"ALPACA_PAPER{acct.split()[-1]}_SECRET_KEY")
+        return "\n".join(L + [f"The day-trade lab ({acct}) isn't set up yet: its API keys "
+                              f"({k[0]} / {k[1]}) aren't configured, so it did nothing.", ""])
+    params = params or LabParams()
+    syms = sorted({s.symbol for s in params.sleeves})
     L += ["**What it is:** a learning experiment, not a strategy we expect to beat the market. Each afternoon it "
-          "decides whether to buy QQQ and SPY in the closing auction and sells them in the next morning's opening "
-          "auction. One part buys only after a late-afternoon sell-off (the idea that came closest in our "
-          "research); the other buys every night as a baseline. The real question is how paper fills compare with "
-          "the official auction prices.", "",
+          f"decides whether to buy {', '.join(syms)} in the closing auction and sells them in the next morning's "
+          "opening auction. Its parts:", ""] + describe_sleeves(params) + [
+          "", "The real question is how paper fills compare with the official auction prices, and how the "
+          "overnight move behaves live.", "",
           f"## This week ({week_start} → {today})", ""]
 
     def body(s: dict) -> list[str]:
@@ -904,7 +1042,7 @@ def render_weekly(summary: dict, total: dict, week_start: date, today: date, ale
 
 def run_lab_monitor(params: LabParams, broker: ExecutionBroker | None, data, *, root: Path, slot: str = "slot4",
                     since: date | None = None, now: datetime | None = None, weekly: str = "auto",
-                    write: bool = True, status: str = "ok") -> dict:
+                    write: bool = True, status: str = "ok", keys: tuple[str, str] | None = None) -> dict:
     """Refresh fills and auction prices, run the checks, write health/<slot>.json, flags, weekly section."""
     from alpha_bot.monitor.flags import HALT_FILE, remove_flag, write_flag
     from alpha_bot.monitor.tiers import HEALTH, OK, RANK, save_json
@@ -944,7 +1082,8 @@ def run_lab_monitor(params: LabParams, broker: ExecutionBroker | None, data, *, 
               "lab": {"start": state.get("start"), "week": lab_summary(state, since=week_start), "total": total}}
     text = None
     if weekly == "force" or (weekly == "auto" and today.weekday() == 4):
-        text = render_weekly(health["lab"]["week"], total, week_start, today, findings, status)
+        text = render_weekly(health["lab"]["week"], total, week_start, today, findings, status, params=params,
+                             slot=slot, keys=keys)
     if write:
         save_json(root / "health" / f"{slot}.json", health)
         if text is not None:
@@ -1000,10 +1139,11 @@ def main(argv: list[str] | None = None) -> int:
     try:
         settings = slot_settings(key_slot)
     except SlotKeyMissing as e:
-        print(f"[daylab] {e}. The day-trade lab is not configured; nothing to do.")
+        print(f"[daylab] {e}. The day-trade lab {slot.name} is not configured; nothing to do.")
         if a.command == "monitor":
             out = run_lab_monitor(params, None, None, root=root, slot=slot.name, since=slot.since, now=now,
-                                  weekly=a.weekly, write=True, status="not_configured")
+                                  weekly=a.weekly, write=True, status="not_configured",
+                                  keys=(slot.key_env, slot.secret_env))
             print(f"[daylab] monitor: {out['health']['status']}")
         return 0
     from alpha_bot.data.daylab_data import AlpacaLabData
@@ -1033,9 +1173,9 @@ def main(argv: list[str] | None = None) -> int:
     if d:
         print(f"[daylab] decision at {d['decision_time']} (window {d['window_min']} min):")
         for n, s in d["sleeves"].items():
-            print(f"[daylab]   {n:7s} {s['symbol']} signal={s['signal']} reason={s['reason']} "
-                  f"r_late={_f(s.get('r_late'), '{:+.4%}')} thr={_f(s.get('threshold'), '{:+.4%}')} "
-                  f"n={s.get('n_history', '-')}")
+            print(f"[daylab]   {n:7s} {s['symbol']} {s['strategy']} signal={s['signal']} reason={s['reason']} "
+                  f"r_late={_f(s.get('r_late'), '{:+.4%}')} r_day={_f(s.get('r_day'), '{:+.4%}')} "
+                  f"thr={_f(s.get('threshold'), '{:+.4%}')} n={s.get('n_history', '-')}")
     for o in rep.get("orders", []):
         print(f"[daylab]   order {o['kind']} {o['side']} {o['qty']:g} {o['symbol']} {o['tif']} {o['status']} "
               f"{o['cid']}")

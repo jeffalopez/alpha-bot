@@ -924,6 +924,7 @@ class LiveEngine:
                 sb = self.data.daily_bars(syms, s0, t.date(), "split")
                 spy = sb[bench]["close"]
                 perf["spy_return"] = float(spy.loc[:t].iloc[-1] / spy.loc[pd.Timestamp(s0)] - 1)
+                perf["spy_total_return"] = self._total_return(bench, s0, t)
                 sessions = spy.loc[pd.Timestamp(s0):t].index
                 decs = [d for d in state.get("decisions", []) if pd.Timestamp(d["fill_date"]) <= t]
                 sim = simulate_equity(st, decs, sb, sessions, rcfg, self.cfg.slippage_bps,
@@ -946,6 +947,20 @@ class LiveEngine:
         rep["positions"] = {s: {"qty": q, "price": prices.get(s), "value": q * prices.get(s, float("nan")),
                                 "weight": q * prices.get(s, float("nan")) / acct.equity if acct.equity else None}
                             for s, q in positions.items()}
+
+    def _total_return(self, symbol: str, s0: date, t: pd.Timestamp) -> float | None:
+        """The benchmark's official total return (dividends reinvested: `adjustment=all`) over the same
+        sessions as `spy_return` (split-adjusted price only). Paper accounts get no dividends, so the gap
+        between the two is the dividend the paper books can't earn; the control slot (slot9) reports
+        both (monitor/combined.py)."""
+        try:
+            df = self.data.daily_bars([symbol], s0, t.date(), "all").get(symbol)
+            c = df["close"].loc[pd.Timestamp(s0):t] if df is not None else None
+            if c is None or len(c) < 1 or pd.Timestamp(s0) not in c.index:
+                return None
+            return float(c.iloc[-1] / c.loc[pd.Timestamp(s0)] - 1)
+        except Exception:  # noqa: BLE001 - informational only; never fails the run
+            return None
 
     def _finish(self, state: dict, spath: Path, rep: dict, complete: bool) -> dict:
         cfg = self.cfg

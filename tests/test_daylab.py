@@ -236,6 +236,101 @@ def test_committed_slot4_params_parse():
         LabParams.from_dict({"lookbak": 10})
 
 
+# ====================================================================== slot7: pluggable sleeve types
+P7 = LabParams.from_dict(load_slots().slot("slot7").params)
+PREV = EST_DAY - timedelta(days=1)                      # 2026-11-02, the session before EST_DAY
+
+
+def test_committed_slot7_params_parse_and_differ_from_slot4():
+    s7 = load_slots().slot("slot7")
+    assert (s7.role, s7.account, s7.since) == ("daylab", "PA320QDK4", date(2026, 11, 2))
+    assert [(s.name, s.strategy, s.symbol, s.fraction) for s in P7.sleeves] == [
+        ("r_spy", "overnight_after_down_day", "SPY", 0.3), ("o_iwm", "overnight_hold", "IWM", 0.3),
+        ("o_tlt", "overnight_hold", "TLT", 0.3)]
+    assert P7.sleeves[0].opts() == {"threshold": -0.015} and P7.capital_cap == 100_000
+    s4 = {(s.strategy, s.symbol) for s in LabParams.from_dict(load_slots().slot("slot4").params).sleeves}
+    assert s4.isdisjoint({(s.strategy, s.symbol) for s in P7.sleeves})       # every slot7 sleeve is new
+    assert set(dl.STRATEGIES) == set(dl.SLEEVE_TYPES) >= {"overnight_after_down_day", "overnight_hold"}
+
+
+@pytest.mark.parametrize("sleeve, msg", [
+    ({"strategy": "overnight_hold", "symbol": "IWM", "fraction": 0.3, "threshold": -0.02}, "unknown options"),
+    ({"strategy": "overnight_after_down_day", "symbol": "SPY", "fraction": 0.3, "threshold": 0.01}, "threshold"),
+    ({"strategy": "overnight_after_down_day", "symbol": "SPY", "fraction": 0.3, "threshold": -0.5}, "threshold"),
+    ({"strategy": "overnight_after_down_day", "symbol": "SPY"}, "missing"),
+    ({"strategy": "gap_fade", "symbol": "SPY", "fraction": 0.3}, "unknown strategy"),
+])
+def test_sleeve_options_are_validated_per_type(sleeve, msg):
+    with pytest.raises(ValueError, match=msg):
+        LabParams.from_dict({"sleeves": {"x": sleeve}})
+
+
+def test_down_day_decision_threshold_and_guards():
+    assert dl.down_day_decision(-0.02, -0.015, P7)["signal"]
+    assert dl.down_day_decision(-0.015, -0.015, P7)["reason"] == "down_day"           # at the threshold: on
+    assert dl.down_day_decision(-0.01, -0.015, P7)["reason"] == "no_down_day"
+    assert dl.down_day_decision(None, -0.015, P7)["reason"] == "no_price"
+    assert dl.down_day_decision(-0.40, -0.015, P7)["reason"] == "implausible_move"     # split / bad print
+
+
+def _lab7_data(today_r: float, prev_close: float | None) -> FakeLabData:
+    days = weekday_sessions(EST_DAY - timedelta(days=30), EST_DAY)
+    r = {sym: {d: 0.0 for d in days} for sym in ("SPY", "IWM", "TLT")}
+    r["SPY"][EST_DAY] = today_r
+    auction = {}
+    if prev_close is not None:
+        auction["SPY"] = pd.DataFrame({"open": [prev_close], "close": [prev_close]}, index=pd.DatetimeIndex([PREV]))
+    return FakeLabData(r, auction)
+
+
+def _lab7(tmp_path, data, **kw):
+    b = FakeBroker(cash=100_000.0, prices={"SPY": 100.0, "IWM": 100.0, "TLT": 100.0}, now=ny(EST_DAY, 15, 27, 30))
+    lab = DayLab(P7, b, data, state_dir=tmp_path / "state" / "slot7", report_dir=tmp_path / "reports" / "slot7",
+                 slot="slot7", execute=True, log=lambda _m: None, sleep=lambda _s: None, **kw)
+    return b, lab
+
+
+def test_slot7_buys_after_a_down_day_and_every_night_on_iwm_tlt(tmp_path):
+    data = _lab7_data(0.0, prev_close=103.0)               # SPY at 100 vs 103 yesterday: −2.9%
+    b, lab = _lab7(tmp_path, data)
+    rep = lab.run()
+    assert rep["status"] == "ok", rep.get("error")
+    sl = rep["decision"]["sleeves"]
+    assert sl["r_spy"]["signal"] and sl["r_spy"]["reason"] == "down_day"
+    assert sl["r_spy"]["r_day"] == pytest.approx(100 / 103 - 1) and sl["r_spy"]["prev_session"] == str(PREV)
+    assert sl["o_iwm"]["reason"] == sl["o_tlt"]["reason"] == "every_night"
+    assert sorted((o.symbol, o.time_in_force) for o in b.submitted) == [("IWM", "cls"), ("SPY", "cls"), ("TLT", "cls")]
+    assert all(o.client_order_id.startswith("ab-20261103-slot7-") for o in b.submitted)
+    # only today's window per symbol (no sell-off history needed) and one daily bar for yesterday's close
+    assert sorted(c for c in data.calls if c[0] == "window") == [("window", s, 1, "iex") for s in ("IWM", "SPY", "TLT")]
+    assert [c for c in data.calls if c[0] == "auction"] == [("auction", ("SPY",), PREV, PREV)]
+    assert "r(prev close → D)" in (lab.report_dir / "2026-11-03-pm.md").read_text()
+    # next morning: every lot sold in the opening auction, with slot7's ids
+    b.now = ny(EST_DAY, 16, 0)
+    b.fill_auction({"SPY": 100.0, "IWM": 100.0, "TLT": 100.0}, "cls")
+    b.now = ny(EST_DAY + timedelta(days=1), 8, 50)
+    lab.run()
+    sells = [o for o in b.submitted if o.side.value == "sell"]
+    assert sorted(o.symbol for o in sells) == ["IWM", "SPY", "TLT"] and all(o.time_in_force == "opg" for o in sells)
+    assert all(o.client_order_id.startswith("ab-20261104-slot7-") for o in sells)
+
+
+@pytest.mark.parametrize("prev_close, reason", [(100.5, "no_down_day"), (None, "no_price")])
+def test_slot7_down_day_sleeve_stays_flat_without_a_big_drop_or_a_close(tmp_path, prev_close, reason):
+    b, lab = _lab7(tmp_path, _lab7_data(0.0, prev_close))
+    rep = lab.run()
+    assert rep["decision"]["sleeves"]["r_spy"]["reason"] == reason
+    assert sorted(o.symbol for o in b.submitted) == ["IWM", "TLT"]
+
+
+def test_slot7_weekly_describes_its_own_sleeves(tmp_path):
+    out = dl.run_lab_monitor(P7, None, None, root=tmp_path, slot="slot7", now=ny(EST_DAY, 17, 30), weekly="force",
+                             write=False)
+    t = out["weekly"]
+    assert "buy IWM, SPY, TLT in the closing auction" in t and "`r_spy` (SPY, 30% of the account)" in t
+    assert "threshold -1.5%" in t and "QQQ" not in t
+
+
 def test_early_close_day_places_no_entries(tmp_path):
     b = FakeBroker(cash=100_000.0, prices={"QQQ": 100.0, "SPY": 100.0}, now=ny(HALF_DAY, 12, 20),
                    early_closes={HALF_DAY: time(13, 0)})
@@ -429,11 +524,25 @@ def test_combined_weekly_has_a_day_trade_lab_section(tmp_path):
                                                                     "open_alerts": []}))
     out = dl.run_lab_monitor(P, None, None, root=tmp_path, now=ny(d, 17, 30), weekly="force", status="not_configured")
     assert out["health"]["status"] == "not_configured" and out["health"]["health"] == "green"
+    s7 = cfg.slot("slot7")
+    out7 = dl.run_lab_monitor(LabParams.from_dict(s7.params), None, None, root=tmp_path, slot="slot7",
+                              now=ny(d, 17, 30), weekly="force", status="not_configured",
+                              keys=(s7.key_env, s7.secret_env))
+    assert "ALPACA_PAPER7_API_KEY / ALPACA_PAPER7_SECRET_KEY" in out7["weekly"] and "paper account 7" in out7["weekly"]
     res = run_combined(tmp_path, cfg, d, weekly="force")
     assert res["health"]["tier"] == "OK" and res["health"]["slots"]["slot4"]["note"].startswith("not set up")
+    assert res["health"]["slots"]["slot7"]["note"] == "not set up yet (no paper account 7 keys)"
     assert "## Day-trade lab (paper account 4, learning track)" in res["weekly"]
+    assert "## Day-trade lab (paper account 7, learning track)" in res["weekly"]
     assert "isn't set up yet" in res["weekly"]
-    assert all(r["kind"] != "daylab" and "slot4" not in r["where"] for r in res["health"]["leaderboard"])
+    assert all(r["kind"] != "daylab" and "slot4" not in r["where"] and "slot7" not in r["where"]
+               for r in res["health"]["leaderboard"])
+    # a lab with no health file before its start date is "not started" (green), after it "monitor_missing"
+    (tmp_path / "health" / "slot7.json").rename(tmp_path / "slot7.json.bak")
+    early = run_combined(tmp_path, cfg, date(2026, 10, 30), weekly="off", write=False)["health"]["slots"]["slot7"]
+    assert early["not_started"] and early["tier"] == "OK"
+    late = run_combined(tmp_path, cfg, d, weekly="off", write=False)["health"]["slots"]["slot7"]
+    assert late["monitor_missing"]
 
 
 # ====================================================================== CLI: missing secrets, refusals
