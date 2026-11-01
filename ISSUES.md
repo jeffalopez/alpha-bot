@@ -1207,6 +1207,18 @@
   on the same simulated basis rather than vs the slot9 paper control (paper is price-only, so slot9 would credit
   the funds with dividends the control never gets). Runtime: local cold-cache dry run 5.3 s → 8.5 s (7 more
   small bar requests + 1 for the gap check), well inside the virtual job's existing 1-minute billing.
+- 2026-11-01: **P7 return stacking (evidence-map lead R1/R4/R5) run once: ❌ all four members FAIL.** One
+  family prereg `research/prereg/p7_return_stacking.md` (committed `f7c63f4` before any run): 50% SSO (actual 2006+,
+  synthetic before with the measured `worst` cost model) + 50% overlay, monthly: STK-T (frozen R3-2 trend sleeve),
+  STK-G (GLD; cash before 2004-11), STK-B (IEF), STK-MIX (inverse-vol mix), plus the LEV-0 control (1.25×/1.5× SPY).
+  PRE_DEV 1993–2015 @10 bps: best MIX 9.46% vs SPY 8.94% (bar +1 pp), Sharpe(T-bill) 0.442 vs 0.407, PSR 0.66,
+  family SPA (vol_matched_rf, 12 series) p 0.30; speed limit fails on T/B/MIX (tiny pre-cost excess Sharpe). The
+  stacks beat LEV-0 at equal vol by +0.7 to +1.4 pp/yr, but the SSO wrapper costs ≈ 1.5 pp/yr at 0.5 units. Deep
+  history 1970–92: every stack loses to the market; gold flag fired (−3.4 pp/yr). Tax: ≈ 6–7%/yr of equity realized
+  as gains vs 0 for SPY. **Decision (Claude): no paper slot; don't build stacks from SSO; stacking ETFs can only be
+  judged forward (evidence-map FWD-0).** 40 registry rows (N 426 → 466). Code `strategies/stacking.py`,
+  `scripts/p7_return_stacking.py` (own family runner: `research/runner.py` has no SSO-synthetic source), tests
+  `tests/test_stacking.py`. Write-up `research/results/p7_return_stacking.md`; topic `research/topics/results-stacking.md`.
 - 2026-11-01: **Coverage audit of the order path + risk-ranked tests** (`reports/quality/coverage_2026-11.md`).
   Line+branch coverage measured per module (combined 80.8% → 82.3%; order path e.g. alpaca_broker 51 → 82%, rebalance 91 → 97%, monitor CLI 0 → 87%); uncovered code ranked by risk
   and the top branches tested: property suites `tests/property/test_prop_{execution,monitor,slots,budget,fallback,
