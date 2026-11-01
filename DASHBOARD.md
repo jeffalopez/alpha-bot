@@ -1,28 +1,28 @@
 # alpha-bot dashboard
 
-_Updated Sun 1 Nov, 4:05 pm ET. Paper money only: no real money is at risk._
+_Updated Sun 1 Nov, 4:20 pm ET. Paper money only: no real money is at risk._
 
-## 7 of 9 need attention ⚠️ (the bot is fixing it)
+## All 9 accounts healthy ✅
 
-Nothing for you to do: each problem below already has an automatic fix running.
+Nothing for you to do.
 
 | | Account | Since start | vs S&P 500 |
 |:-:|:--|--:|--:|
-| ⚠️ | Main: S&P 500 + risk dial | — | — |
-| ⚠️ | Recent-winner big stocks | — | — |
-| ⚠️ | Quality big companies | — | — |
+| ✅ | Main: S&P 500 + risk dial | — | — |
+| ✅ | Recent-winner big stocks | — | — |
+| ✅ | Quality big companies | — | — |
 | ✅ | Day-trade lab 4 | — | — |
-| ⚠️ | Growth mix, 3x funds | — | — |
-| ⚠️ | Small and mid-size firms | — | — |
+| ✅ | Growth mix, 3x funds | — | — |
+| ✅ | Small and mid-size firms | — | — |
 | ✅ | Day-trade lab 7 | — | — |
-| ⚠️ | Balanced fund mix | — | — |
-| ⚠️ | Control: plain S&P 500 | — | — |
+| ✅ | Balanced fund mix | — | — |
+| ✅ | Control: plain S&P 500 | — | — |
 
 _"vs S&P 500" is the account's return minus the S&P 500's over the same days. Blue line = the account, gray = the control account._
 
 ## The accounts
 
-### ⚠️ Main: S&P 500 + risk dial (paper account 1)
+### ✅ Main: S&P 500 + risk dial (paper account 1)
 
 **Testing:** Holds the S&P 500 but moves part of the money to cash when markets get jumpy, aiming to fall less in a crash.
 
@@ -32,11 +32,11 @@ _"vs S&P 500" is the account's return minus the S&P 500's over the same days. Bl
 | S&P 500, same days | — |
 | vs control account | — |
 | Worst drop | — |
-| Status | ⚠️ needs attention (being fixed) |
+| Status | ✅ healthy |
 
-**Note:** The offline test suite failed in the monitor's self-test: today's trades are skipped until it clears; the bot retries on its own.
+**Note:** No trading results yet.
 
-### ⚠️ Recent-winner big stocks (paper account 2)
+### ✅ Recent-winner big stocks (paper account 2)
 
 **Testing:** Buys the large US stocks that rose most last month on heavy trading, rebalanced monthly (learning test: it missed its research bar).
 
@@ -46,11 +46,11 @@ _"vs S&P 500" is the account's return minus the S&P 500's over the same days. Bl
 | S&P 500, same days | — |
 | vs control account | — |
 | Worst drop | — |
-| Status | ⚠️ needs attention (being fixed) |
+| Status | ✅ healthy |
 
-**Note:** The offline test suite failed in the monitor's self-test: today's trades are skipped until it clears; the bot retries on its own.
+**Note:** No trading results yet.
 
-### ⚠️ Quality big companies (paper account 3)
+### ✅ Quality big companies (paper account 3)
 
 **Testing:** Holds the 50 most profitable, financially solid large US companies, rebalanced monthly (learning test: it missed its research bar).
 
@@ -60,9 +60,9 @@ _"vs S&P 500" is the account's return minus the S&P 500's over the same days. Bl
 | S&P 500, same days | — |
 | vs control account | — |
 | Worst drop | — |
-| Status | ⚠️ needs attention (being fixed) |
+| Status | ✅ healthy |
 
-**Note:** The offline test suite failed in the monitor's self-test: today's trades are skipped until it clears; the bot retries on its own.
+**Note:** No trading results yet.
 
 ### ✅ Day-trade lab 4 (paper account 4)
 
@@ -78,7 +78,7 @@ _"vs S&P 500" is the account's return minus the S&P 500's over the same days. Bl
 
 **Note:** No trading results yet.
 
-### ⚠️ Growth mix, 3x funds (paper account 5)
+### ✅ Growth mix, 3x funds (paper account 5)
 
 **Testing:** The balanced fund mix below, turned up with 3x leveraged funds to aim for more growth at a set level of risk.
 
@@ -88,11 +88,11 @@ _"vs S&P 500" is the account's return minus the S&P 500's over the same days. Bl
 | S&P 500, same days | — |
 | vs control account | — |
 | Worst drop | — |
-| Status | ⚠️ needs attention (being fixed) |
+| Status | ✅ healthy |
 
-**Note:** The offline test suite failed in the monitor's self-test: today's trades are skipped until it clears; the bot retries on its own.
+**Note:** No trading results yet.
 
-### ⚠️ Small and mid-size firms (paper account 6)
+### ✅ Small and mid-size firms (paper account 6)
 
 **Testing:** Holds 100 smaller US companies picked by six signals, rebalanced monthly (learning test: it missed its research bar).
 
@@ -102,9 +102,9 @@ _"vs S&P 500" is the account's return minus the S&P 500's over the same days. Bl
 | S&P 500, same days | — |
 | vs control account | — |
 | Worst drop | — |
-| Status | ⚠️ needs attention (being fixed) |
+| Status | ✅ healthy |
 
-**Note:** The offline test suite failed in the monitor's self-test: today's trades are skipped until it clears; the bot retries on its own.
+**Note:** No trading results yet.
 
 ### ✅ Day-trade lab 7 (paper account 7)
 
@@ -120,7 +120,7 @@ _"vs S&P 500" is the account's return minus the S&P 500's over the same days. Bl
 
 **Note:** No trading results yet.
 
-### ⚠️ Balanced fund mix (paper account 8)
+### ✅ Balanced fund mix (paper account 8)
 
 **Testing:** Spreads money across stocks, bonds, gold and commodities, each sized by how risky it is.
 
@@ -130,11 +130,11 @@ _"vs S&P 500" is the account's return minus the S&P 500's over the same days. Bl
 | S&P 500, same days | — |
 | vs control account | — |
 | Worst drop | — |
-| Status | ⚠️ needs attention (being fixed) |
+| Status | ✅ healthy |
 
-**Note:** The offline test suite failed in the monitor's self-test: today's trades are skipped until it clears; the bot retries on its own.
+**Note:** No trading results yet.
 
-### ⚠️ Control: plain S&P 500 (paper account 9)
+### ✅ Control: plain S&P 500 (paper account 9)
 
 **Testing:** The measuring stick: just holds the S&P 500 through the same machinery, so every other account can be compared with it.
 
@@ -144,9 +144,9 @@ _"vs S&P 500" is the account's return minus the S&P 500's over the same days. Bl
 | S&P 500, same days | — |
 | vs control account | (is the control) |
 | Worst drop | — |
-| Status | ⚠️ needs attention (being fixed) |
+| Status | ✅ healthy |
 
-**Note:** The offline test suite failed in the monitor's self-test: today's trades are skipped until it clears; the bot retries on its own.
+**Note:** This is the yardstick; its gap to the S&P 500 is the cost of paper trading itself.
 
 ## What the bot learned this week
 
@@ -154,9 +154,9 @@ No weekly review yet. The bot writes one each weekend once the accounts have tra
 
 ## GitHub Actions minutes
 
-**231 of 2,000** free minutes used this month (12%).
+**244 of 2,000** free minutes used this month (12%).
 
-On course for about **1,456** by month-end. Budget: 🟢 fine.
+On course for about **1,470** by month-end. Budget: 🟢 fine.
 
 ## Coming up
 

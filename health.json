@@ -46,23 +46,23 @@
   "version": 1
  },
  "budget": {
-  "as_of": "2026-11-01T21:05:18Z",
+  "as_of": "2026-11-01T21:20:15Z",
   "cap": 2000,
-  "headroom": 401.3,
+  "headroom": 388.3,
   "month": "2026-11",
   "optional_dispatched": [],
   "override": null,
   "p_cap": 0.0,
-  "projected": 1456.5,
-  "projected_essential": 1266.0,
+  "projected": 1469.5,
+  "projected_essential": 1279.0,
   "reserve": 1367.7,
   "skipped_jobs": [],
   "tier": "green",
-  "tier_reason": "projected 1456 (scheduled 1456)",
-  "used": 231,
+  "tier_reason": "projected 1470 (scheduled 1470)",
+  "used": 244,
   "warnings": [],
   "words": [
-   "GitHub Actions minutes this month (2026-11): **231 of 2,000 used**, on course for about **1,456** by month-end. Budget level: \ud83d\udfe2 green (everything runs).",
+   "GitHub Actions minutes this month (2026-11): **244 of 2,000 used**, on course for about **1,470** by month-end. Budget level: \ud83d\udfe2 green (everything runs).",
    "Chance of hitting the free limit this month: under 0.01% (a 1,368-minute reserve is held back for trading and monitoring).",
    "No jobs have been skipped this month."
   ]
@@ -79,154 +79,26 @@
   "start": null
  },
  "day": "2026-11-01",
- "generated_at": "2026-11-01T16:05:21-05:00",
- "health": "yellow",
+ "generated_at": "2026-11-01T16:20:19-05:00",
+ "health": "green",
  "layout": "slots",
  "leaderboard": [],
- "open_alerts": [
-  "slot1:selftest_tests",
-  "slot2:selftest_tests",
-  "slot3:selftest_tests",
-  "slot5:selftest_tests",
-  "slot6:selftest_tests",
-  "slot8:selftest_tests",
-  "slot9:selftest_tests"
- ],
- "open_alerts_detail": [
-  {
-   "consecutive": 1,
-   "detail": "offline pytest exited 1",
-   "first_seen": "2026-11-01",
-   "id": "selftest_tests",
-   "last_seen": "2026-11-01",
-   "self_heal": [
-    "DEGRADE flag set: engine runs checks but submits no orders until this clears"
-   ],
-   "slot": "slot1",
-   "strategy": "spy_voltarget",
-   "tier": "DEGRADE",
-   "title": "The offline test suite failed in the monitor's self-test"
-  },
-  {
-   "consecutive": 1,
-   "detail": "offline pytest exited 1",
-   "first_seen": "2026-11-01",
-   "id": "selftest_tests",
-   "last_seen": "2026-11-01",
-   "self_heal": [
-    "DEGRADE flag set: engine runs checks but submits no orders until this clears"
-   ],
-   "slot": "slot2",
-   "strategy": "stmom_top500_long",
-   "tier": "DEGRADE",
-   "title": "The offline test suite failed in the monitor's self-test"
-  },
-  {
-   "consecutive": 1,
-   "detail": "offline pytest exited 1",
-   "first_seen": "2026-11-01",
-   "id": "selftest_tests",
-   "last_seen": "2026-11-01",
-   "self_heal": [
-    "DEGRADE flag set: engine runs checks but submits no orders until this clears"
-   ],
-   "slot": "slot3",
-   "strategy": "quality_core",
-   "tier": "DEGRADE",
-   "title": "The offline test suite failed in the monitor's self-test"
-  },
-  {
-   "consecutive": 1,
-   "detail": "offline pytest exited 1",
-   "first_seen": "2026-11-01",
-   "id": "selftest_tests",
-   "last_seen": "2026-11-01",
-   "self_heal": [
-    "DEGRADE flag set: engine runs checks but submits no orders until this clears"
-   ],
-   "slot": "slot5",
-   "strategy": "core_growth",
-   "tier": "DEGRADE",
-   "title": "The offline test suite failed in the monitor's self-test"
-  },
-  {
-   "consecutive": 1,
-   "detail": "offline pytest exited 1",
-   "first_seen": "2026-11-01",
-   "id": "selftest_tests",
-   "last_seen": "2026-11-01",
-   "self_heal": [
-    "DEGRADE flag set: engine runs checks but submits no orders until this clears"
-   ],
-   "slot": "slot6",
-   "strategy": "smallmid_composite",
-   "tier": "DEGRADE",
-   "title": "The offline test suite failed in the monitor's self-test"
-  },
-  {
-   "consecutive": 1,
-   "detail": "offline pytest exited 1",
-   "first_seen": "2026-11-01",
-   "id": "selftest_tests",
-   "last_seen": "2026-11-01",
-   "self_heal": [
-    "DEGRADE flag set: engine runs checks but submits no orders until this clears"
-   ],
-   "slot": "slot8",
-   "strategy": "core_portfolio",
-   "tier": "DEGRADE",
-   "title": "The offline test suite failed in the monitor's self-test"
-  },
-  {
-   "consecutive": 1,
-   "detail": "offline pytest exited 1",
-   "first_seen": "2026-11-01",
-   "id": "selftest_tests",
-   "last_seen": "2026-11-01",
-   "self_heal": [
-    "DEGRADE flag set: engine runs checks but submits no orders until this clears"
-   ],
-   "slot": "slot9",
-   "strategy": "buy_and_hold",
-   "tier": "DEGRADE",
-   "title": "The offline test suite failed in the monitor's self-test"
-  }
- ],
+ "open_alerts": [],
+ "open_alerts_detail": [],
  "slots": {
   "slot1": {
    "account": "PA33TQDMN",
    "flags": {
-    "degrade": true,
-    "engine_hold": {
-     "alerts": [
-      "selftest_tests"
-     ],
-     "since": "2026-11-01",
-     "tier": "DEGRADE"
-    },
+    "degrade": false,
+    "engine_hold": null,
     "halt_safe": false,
     "resync": false
    },
-   "health": "yellow",
+   "health": "green",
    "health_file": "health/slot1.json",
    "last_successful_run": null,
-   "open_alerts": [
-    "selftest_tests"
-   ],
-   "open_alerts_detail": [
-    {
-     "consecutive": 1,
-     "detail": "offline pytest exited 1",
-     "first_seen": "2026-11-01",
-     "id": "selftest_tests",
-     "last_seen": "2026-11-01",
-     "self_heal": [
-      "DEGRADE flag set: engine runs checks but submits no orders until this clears"
-     ],
-     "tier": "DEGRADE",
-     "title": "The offline test suite failed in the monitor's self-test"
-    }
-   ],
+   "open_alerts": [],
+   "open_alerts_detail": [],
    "performance": {
     "as_of": null,
     "days": 0,
@@ -241,43 +113,22 @@
    "role": "champion",
    "slot": "slot1",
    "strategy": "spy_voltarget",
-   "tier": "DEGRADE",
+   "tier": "OK",
    "tracking": null
   },
   "slot2": {
    "account": "PA3KM8HIF",
    "flags": {
-    "degrade": true,
-    "engine_hold": {
-     "alerts": [
-      "selftest_tests"
-     ],
-     "since": "2026-11-01",
-     "tier": "DEGRADE"
-    },
+    "degrade": false,
+    "engine_hold": null,
     "halt_safe": false,
     "resync": false
    },
-   "health": "yellow",
+   "health": "green",
    "health_file": "health/slot2.json",
    "last_successful_run": null,
-   "open_alerts": [
-    "selftest_tests"
-   ],
-   "open_alerts_detail": [
-    {
-     "consecutive": 1,
-     "detail": "offline pytest exited 1",
-     "first_seen": "2026-11-01",
-     "id": "selftest_tests",
-     "last_seen": "2026-11-01",
-     "self_heal": [
-      "DEGRADE flag set: engine runs checks but submits no orders until this clears"
-     ],
-     "tier": "DEGRADE",
-     "title": "The offline test suite failed in the monitor's self-test"
-    }
-   ],
+   "open_alerts": [],
+   "open_alerts_detail": [],
    "performance": {
     "as_of": null,
     "days": 0,
@@ -292,43 +143,22 @@
    "role": "learning_stmom",
    "slot": "slot2",
    "strategy": "stmom_top500_long",
-   "tier": "DEGRADE",
+   "tier": "OK",
    "tracking": null
   },
   "slot3": {
    "account": "PA3N9OKES",
    "flags": {
-    "degrade": true,
-    "engine_hold": {
-     "alerts": [
-      "selftest_tests"
-     ],
-     "since": "2026-11-01",
-     "tier": "DEGRADE"
-    },
+    "degrade": false,
+    "engine_hold": null,
     "halt_safe": false,
     "resync": false
    },
-   "health": "yellow",
+   "health": "green",
    "health_file": "health/slot3.json",
    "last_successful_run": null,
-   "open_alerts": [
-    "selftest_tests"
-   ],
-   "open_alerts_detail": [
-    {
-     "consecutive": 1,
-     "detail": "offline pytest exited 1",
-     "first_seen": "2026-11-01",
-     "id": "selftest_tests",
-     "last_seen": "2026-11-01",
-     "self_heal": [
-      "DEGRADE flag set: engine runs checks but submits no orders until this clears"
-     ],
-     "tier": "DEGRADE",
-     "title": "The offline test suite failed in the monitor's self-test"
-    }
-   ],
+   "open_alerts": [],
+   "open_alerts_detail": [],
    "performance": {
     "as_of": null,
     "days": 0,
@@ -343,7 +173,7 @@
    "role": "learning_largecap",
    "slot": "slot3",
    "strategy": "quality_core",
-   "tier": "DEGRADE",
+   "tier": "OK",
    "tracking": null
   },
   "slot4": {
@@ -394,37 +224,16 @@
   "slot5": {
    "account": "PA3TDVDQG",
    "flags": {
-    "degrade": true,
-    "engine_hold": {
-     "alerts": [
-      "selftest_tests"
-     ],
-     "since": "2026-11-01",
-     "tier": "DEGRADE"
-    },
+    "degrade": false,
+    "engine_hold": null,
     "halt_safe": false,
     "resync": false
    },
-   "health": "yellow",
+   "health": "green",
    "health_file": "health/slot5.json",
    "last_successful_run": null,
-   "open_alerts": [
-    "selftest_tests"
-   ],
-   "open_alerts_detail": [
-    {
-     "consecutive": 1,
-     "detail": "offline pytest exited 1",
-     "first_seen": "2026-11-01",
-     "id": "selftest_tests",
-     "last_seen": "2026-11-01",
-     "self_heal": [
-      "DEGRADE flag set: engine runs checks but submits no orders until this clears"
-     ],
-     "tier": "DEGRADE",
-     "title": "The offline test suite failed in the monitor's self-test"
-    }
-   ],
+   "open_alerts": [],
+   "open_alerts_detail": [],
    "performance": {
     "as_of": null,
     "days": 0,
@@ -439,43 +248,22 @@
    "role": "growth",
    "slot": "slot5",
    "strategy": "core_growth",
-   "tier": "DEGRADE",
+   "tier": "OK",
    "tracking": null
   },
   "slot6": {
    "account": "PA3ZM6X06",
    "flags": {
-    "degrade": true,
-    "engine_hold": {
-     "alerts": [
-      "selftest_tests"
-     ],
-     "since": "2026-11-01",
-     "tier": "DEGRADE"
-    },
+    "degrade": false,
+    "engine_hold": null,
     "halt_safe": false,
     "resync": false
    },
-   "health": "yellow",
+   "health": "green",
    "health_file": "health/slot6.json",
    "last_successful_run": null,
-   "open_alerts": [
-    "selftest_tests"
-   ],
-   "open_alerts_detail": [
-    {
-     "consecutive": 1,
-     "detail": "offline pytest exited 1",
-     "first_seen": "2026-11-01",
-     "id": "selftest_tests",
-     "last_seen": "2026-11-01",
-     "self_heal": [
-      "DEGRADE flag set: engine runs checks but submits no orders until this clears"
-     ],
-     "tier": "DEGRADE",
-     "title": "The offline test suite failed in the monitor's self-test"
-    }
-   ],
+   "open_alerts": [],
+   "open_alerts_detail": [],
    "performance": {
     "as_of": null,
     "days": 0,
@@ -490,7 +278,7 @@
    "role": "learning_smallmid",
    "slot": "slot6",
    "strategy": "smallmid_composite",
-   "tier": "DEGRADE",
+   "tier": "OK",
    "tracking": null
   },
   "slot7": {
@@ -541,37 +329,16 @@
   "slot8": {
    "account": "PA3SWK4K4",
    "flags": {
-    "degrade": true,
-    "engine_hold": {
-     "alerts": [
-      "selftest_tests"
-     ],
-     "since": "2026-11-01",
-     "tier": "DEGRADE"
-    },
+    "degrade": false,
+    "engine_hold": null,
     "halt_safe": false,
     "resync": false
    },
-   "health": "yellow",
+   "health": "green",
    "health_file": "health/slot8.json",
    "last_successful_run": null,
-   "open_alerts": [
-    "selftest_tests"
-   ],
-   "open_alerts_detail": [
-    {
-     "consecutive": 1,
-     "detail": "offline pytest exited 1",
-     "first_seen": "2026-11-01",
-     "id": "selftest_tests",
-     "last_seen": "2026-11-01",
-     "self_heal": [
-      "DEGRADE flag set: engine runs checks but submits no orders until this clears"
-     ],
-     "tier": "DEGRADE",
-     "title": "The offline test suite failed in the monitor's self-test"
-    }
-   ],
+   "open_alerts": [],
+   "open_alerts_detail": [],
    "performance": {
     "as_of": null,
     "days": 0,
@@ -586,43 +353,22 @@
    "role": "challenger_core",
    "slot": "slot8",
    "strategy": "core_portfolio",
-   "tier": "DEGRADE",
+   "tier": "OK",
    "tracking": null
   },
   "slot9": {
    "account": "PA3KSYXFK",
    "flags": {
-    "degrade": true,
-    "engine_hold": {
-     "alerts": [
-      "selftest_tests"
-     ],
-     "since": "2026-11-01",
-     "tier": "DEGRADE"
-    },
+    "degrade": false,
+    "engine_hold": null,
     "halt_safe": false,
     "resync": false
    },
-   "health": "yellow",
+   "health": "green",
    "health_file": "health/slot9.json",
    "last_successful_run": null,
-   "open_alerts": [
-    "selftest_tests"
-   ],
-   "open_alerts_detail": [
-    {
-     "consecutive": 1,
-     "detail": "offline pytest exited 1",
-     "first_seen": "2026-11-01",
-     "id": "selftest_tests",
-     "last_seen": "2026-11-01",
-     "self_heal": [
-      "DEGRADE flag set: engine runs checks but submits no orders until this clears"
-     ],
-     "tier": "DEGRADE",
-     "title": "The offline test suite failed in the monitor's self-test"
-    }
-   ],
+   "open_alerts": [],
+   "open_alerts_detail": [],
    "performance": {
     "as_of": null,
     "days": 0,
@@ -636,11 +382,11 @@
    "role": "control",
    "slot": "slot9",
    "strategy": "buy_and_hold",
-   "tier": "DEGRADE",
+   "tier": "OK",
    "tracking": null
   }
  },
- "tier": "DEGRADE",
+ "tier": "OK",
  "virtual": {
   "rows": [
    {
