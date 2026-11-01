@@ -984,6 +984,7 @@
 
 ## ✅ Done
 
+- 2026-11-01: Slot-5 (`core_growth`) leveraged-ETF tracking study (`research/results/levered_etf_tracking_2026-11.md`, `scripts/levered_tracking_study.py`). UPRO's real drag equals the sim (1.9%/yr); UGL/EFO cost ≈ 0.5 pp/yr more, TMF 0.7 less; the financing spread rises with rates (≈ 0.5% at 0%, ≈ 1.0% at 4–5%); equity funds lose extra on high-variance days (SSO −6% in 2008-Q4). R7-1 re-runs (8 `robustness` rows): excess-Sharpe and drawdown bars hold under every variant; the CAGR ≥ SPY + 2 pp bar fails under the worst-of costs (10.76% vs 10.94%), with EFO/TYD trading costs, and at the noise p05. Verdict and slot 5 unchanged (grade C). Proposals P1–P5 (drop EFO; keep UPRO over SSO; TYD fallback; measured cost model; UGL futures shortfall) need their own prereg.
 - 2026-11-01: Fixed audit follow-up #1. `heartbeat.cancel_stale_own_orders` now cancels only after today's close (or on a non-session day), so a pre-open manual or delayed monitor run can no longer cancel the morning's OPG orders. Test: `test_never_cancels_pre_open_auction_orders`.
 
 - 2026-11-01: Research audit of the data, broker and ops notes in RESEARCH.md (Alpaca paper trading, order types, data plans, universe, survivorship, EDGAR, long history, live readiness, broker choice, Investing 101). Claims were checked against the primary docs and read-only Alpaca/SEC probes, graded A/B/C, and corrected in place. Report: `research/audit/2026-11_data_broker_ops_audit.md`. Code follow-ups are under Known Bugs → "Needs review: research audit 2026-11".
