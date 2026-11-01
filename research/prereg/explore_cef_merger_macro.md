@@ -194,6 +194,23 @@ goes to cash (BIL on DEV, DTB3 `CASH` on PRE_DEV).
 
 ---
 
+### Amendment 2026-10-31 (data cleaning only, **before any X-MA backtest was run**)
+The pre-registered hand check of parsed deals (2 random samples of 22 + the 90 largest) found
+errors in the deal *list*; these fixes change no strategy parameter and no rule above:
+1. Still-listed tickers had no Alpaca bar symbol in `delisted.py`'s table (it attaches bars only to
+   dead names), which silently dropped targets of **broken** deals: active rows now use their ticker.
+2. A price must sit in a deal-consideration context ("right to receive", "net to the seller",
+   "tender offer", "merger consideration", …): proxy "Background" proposals were being read
+   (Monotype $23 vs $19.85, Arena $98 vs $100).
+3. Acquirers passing the spread check (Pfizer for Array, Oracle for Cerner): a filer is rejected
+   when the document defines another company as "the Company"; a deal can only *start* at a filing
+   where the stock moved ≥ 5% toward the deal price over the prior 60 sessions; in SC TO-T filings
+   only the subject company (listed first) is a candidate. All three use data ≤ the filing date.
+4. Mixed consideration naming the acquirer's stock ("one share of BMS common stock") is rejected.
+5. Share counts: latest *period* first (a late 10-K/A reported 9.9 billion ASV shares).
+6. Five residual hand-found errors are excluded by name (`merger_deals.HAND_EXCLUDE`, reasons there).
+Measured parse accuracy on the second random sample after fixes: 22/22 correct prices.
+
 ## Trial accounting
 Expected registry rows: A 10 (or 0 if its data gate fails), B 9, C 10 → ≤ 29. Every run is
 logged; nothing is re-run with a changed spec.

@@ -13,6 +13,13 @@
 
 ## 📌 Decisions made
 
+- 2026-10-31: **Exploration X-CEF / X-MA / X-MM outcomes** (RESEARCH.md → Exploration X-CEF / X-MA / X-MM):
+  CEF discount rotation is **shelved** (no free point-in-time-complete NAV history; revisit only with
+  a paid PIT dataset, which needs Jeff, or after archiving NAVs ourselves for years). Cash merger arb
+  is **not a BIL substitute** as specified (costs from 16× turnover eat the spread). The B1 macro
+  modifier passed an exploration bar but its signals were selected with hindsight (GWZ 2024 used data
+  through 2021); it may only advance through a new CONFIRMATION prereg and ranks behind B1's own
+  holdout look, R3-1/R3-2 and C2. Nothing changes in the paper bot.
 - 2026-10-31: **Three reusable paper "slots"** (Alpaca's cap is 3 per login):
   - **slot 1 = champion** (B1; the original account PA33TQDMN; `ALPACA_API_KEY`);
   - **slot 2 = challenger A** (`ALPACA_PAPER2_*`);
@@ -247,6 +254,12 @@
 
 ## 📋 Backlog
 
+- [ ] Exploration follow-ups (new hypotheses, each needs its own prereg; none urgent):
+  - **Merger arb, hold-to-close variant:** enter once when the spread is in band, exit only on
+    completion or break (spread > cap), to cut X-MA's 16× turnover. Same deal list (`merger_deals.py`).
+  - **Daily CEF NAV archive:** a small forward-only job saving Yahoo `X{T}X` NAVs (and the misses) so
+    a survivorship-free CEF panel exists in a few years.
+  - **X-MM confirmation:** only if a clean OOS window can be argued (holdout once, or forward paper).
 - [ ] `trial_stats()`: apply the decided variance rule (daily-return rows only), and consider
   excluding intraday rows from the Sharpe variance. Right now DSR ≈ 0 for every strategy because
   intraday Sharpes (down to −2.6) blow up the cross-trial variance (RESEARCH.md → Round 3).
@@ -351,6 +364,22 @@
       ~0.2%/yr. (The cache-overwrite, BIL-split and SPY-dividend bugs were fixed 2026-10-31; see Done.)
 
 ## ✅ Done
+
+- 2026-10-31: **Exploration X-CEF / X-MA / X-MM run once** (prereg `research/prereg/explore_cef_merger_macro.md`
+  committed first, 6c49406; RESEARCH.md → Exploration X-CEF / X-MA / X-MM). New `data/edgar_search.py`
+  (EDGAR master index, full-text search, document text), `data/merger_deals.py`, `data/cef.py`,
+  `data/macro_predictors.py`, `data/xlsx.py`, `strategies/explore_special.py`,
+  `scripts/explore_cef_merger_macro.py`, `tests/test_explore_special.py`. 19 trials + 1 rerun logged.
+  - **X-CEF stopped at its data gate:** free daily CEF NAV (Yahoo `X{T}X`) covers 68.5% of eligible
+    DEV fund-months and 0% of funds that died; SEC N-PORT has no NAV per share. Not point-in-time
+    complete → no backtest (valid negative finding).
+  - **X-MA fails** (353 all-cash > $500M deals from EDGAR FTS; PSR vs BIL 0.73 < 0.80; +0.4%/yr over
+    BIL at 5 bps, negative at 10 bps; 16× turnover; crashes 2018-Q4 +1.5%, 2020-03 −1.7%).
+  - **X-MM passes its exploration bar but is weak:** B1 × 0.5 when ≥ 3 of 5 GWZ/VRP signals are
+    bearish: Sharpe 0.79 vs 0.63 and max DD −30% vs −45% on PRE_DEV, 0.82 vs 0.80 on DEV (CAGR −1%/yr).
+    Signal *selection* used GWZ's results through 2021, so neither window is clean OOS.
+  - Side finding: `delisted.py`'s table has Alpaca bar symbols only for dead/renamed rows; event studies
+    must fill live tickers (`merger_deals.with_active_bar_symbols`) or broken-deal targets vanish.
 
 - 2026-10-31: Global clone hook installed (Jeff approved): `~/.git-templates/hooks/post-checkout` plus `init.templateDir`. It enables `.githooks` on fresh clones of jeffalopez repos, verified on a real clone.
 - 2026-10-31: Scheduled cloud routines created (Sonnet 5.5, repo-only, no connectors):

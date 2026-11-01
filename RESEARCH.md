@@ -23,7 +23,7 @@
 - [Timing, allocation, ML, and intraday: evidence review](#timing-allocation-ml-and-intraday-evidence-review)
 - [Alpaca historical universe data (delisted names, survivorship)](#alpaca-historical-universe-data-delisted-names-survivorship)
 - [Deflated Sharpe ratio (multiple-testing correction)](#deflated-sharpe-ratio-multiple-testing-correction)
-- [Our backtest results](#our-backtest-results) (incl. [Pre-2016 signal check (OSAP/French)](#pre-2016-signal-check-osapfrench-round-1-run-2026-10-31), [Round 3 ETF sleeves](#round-3-etf-sleeves-pre-registered-r3-1-and-r3-2-run-once-2026-10-31))
+- [Our backtest results](#our-backtest-results) (incl. [Pre-2016 signal check (OSAP/French)](#pre-2016-signal-check-osapfrench-round-1-run-2026-10-31), [Exploration X-CEF / X-MA / X-MM](#exploration-x-cef--x-ma--x-mm-cef-discounts-cash-merger-arb-b1-macro-modifier-2026-10-31), [Round 3 ETF sleeves](#round-3-etf-sleeves-pre-registered-r3-1-and-r3-2-run-once-2026-10-31))
 - [Our backtest results](#our-backtest-results) (incl. [Validation toolkit: SPA, PBO, haircuts, speed limit, IC](#validation-toolkit-on-the-round-1-registry-run-2026-10-31), [Pre-2016 signal check (OSAP/French)](#pre-2016-signal-check-osapfrench-round-1-run-2026-10-31))
 - [Strategy evidence: what actually beats the market](#strategy-evidence-what-actually-beats-the-market)
 - [Reference: "Investing 101" deck (Roni's long-term approach)](#reference-investing-101-deck-ronis-long-term-approach)
@@ -206,6 +206,38 @@ before relying on them.
 
 Honourable mention: the surviving Goyal-Welch predictors plus VRP as a combined
 exposure modifier.
+
+**Data sources for #6, #8 and the GWZ modifier (fresh search, 2026-10-31 · re-verify by
+2027-04-30).** Results: [Exploration X-CEF / X-MA / X-MM](#exploration-x-cef--x-ma--x-mm-cef-discounts-cash-merger-arb-b1-macro-modifier-2026-10-31).
+- **CEF NAV history.** SEC can't supply it point-in-time: N-PORT has net assets but **no NAV per
+  share**, is public only for each quarter's 3rd month, with a 60-day lag, and only from late 2019;
+  N-CSR gives NAV/share twice a year in HTML. CEFConnect (Nuveen/TIAA) **blocks automated access**
+  (request returned a block page); Nuveen's site terms grant personal use only. The only free daily
+  source found is the Nasdaq Fund Network NAV symbol `X{TICKER}X` on Yahoo's chart API (same
+  gray-zone, personal-research terms as `data/longhist.py`). **It is survivor-only:** dead funds
+  (e.g. DDF, CTF, EFF, HYV) return 404, and the `X{T}X` convention fails for many live funds
+  (ADX is `XADEX`, 4-letter tickers vary). Measured coverage of eligible DEV fund-months: 68.5%,
+  0% for funds that died in DEV.
+- **A CEF list from SEC data works:** CIKs filing N-CSR/N-CSRS (quarterly `master.idx`) ∩ the
+  Form 3/4/5 ticker history (Section 30(h) of the 1940 Act makes CEF insiders file Forms 3/4/5):
+  625 listings with Alpaca bars over 2016–2022, 435 non-muni.
+- **Merger deals:** EDGAR full-text search (`efts.sec.gov/LATEST/search-index`, 2001+, public, SEC
+  fair-access rules) returns each matching document with filing date, all CIKs, form, file type and
+  **8-K item numbers**, so "8-K item 1.01 + 'Agreement and Plan of Merger' + 'in cash, without
+  interest'" is one query per month. Its `display_names` tickers are today's, so map CIK → ticker
+  by date with `data/delisted.py`.
+- **Goyal-Welch-Zafirov data:** Amit Goyal's site links "all data up to 2025" (GW 2008 + GWZ 2024
+  variables, monthly/quarterly/annual sheets) on Google Drive; no stated terms (academic data posted
+  for reuse; cite the papers). Its readme flags `tchi`, `shtint`, `ogap`, `cay`, `pce` as
+  **full-sample versions** ("needs recomputation every period"): look-ahead if used as is. GWZ's
+  favorites per Welch's 2023 slides: Cochrane's I/K, the 14 technical indicators, short interest,
+  Q4 consumption growth, accruals (accruals' OOS gain is mostly 2000–02). Macro series are final
+  vintage.
+
+Sources: [Goyal data page](https://sites.google.com/view/agoyal145) · [Welch 2023 GWZ slides](https://www.ivo-welch.org/research/presentations/99-sse.pdf) ·
+[GWZ 2024 (RFS)](https://academic.oup.com/rfs/article/37/11/3490/7749383) · [SEC N-PORT data sets](https://www.sec.gov/data-research/sec-markets-data/form-n-port-data-sets) ·
+[N-PORT readme](https://sec.gov/files/nport_readme.pdf) · [EDGAR full-text search](https://efts.sec.gov/LATEST/search-index) ·
+[Nuveen terms](https://www.nuveen.com/en-us/terms)
 
 **Fun but don't:** odd-lot tenders and SPACs (fees), WSB, Google Trends, GitHub
 activity, NANC-style congress clones, index-addition front-running, customer momentum,
@@ -977,6 +1009,81 @@ Management* 40(5), 2014 ·
 [SSRN 2460551](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=2460551)
 
 ## Our backtest results
+
+### Exploration X-CEF / X-MA / X-MM: CEF discounts, cash merger arb, B1 macro modifier (2026-10-31)
+
+**EXPLORATION track, nothing deployable.** Pre-registration `research/prereg/explore_cef_merger_macro.md`
+(committed before any run; one dated data-cleaning amendment for X-MA, made before its backtest).
+Runner `scripts/explore_cef_merger_macro.py`; code `data/{cef,merger_deals,macro_predictors,edgar_search,xlsx}.py`,
+`strategies/explore_special.py`. **19 registry trials** (X-MM 10, X-MA 9, X-CEF 0) + 1 `rerun` row
+(X-MM base DEV, after a crash in the summary code had already logged it); registry N = 148 after.
+5 bps base cost. DEV only for X-CEF and X-MA (Alpaca bars start 2016); X-MM also on PRE_DEV.
+Data sources and terms: [Unconventional edges → data sources](#unconventional-and-alternative-data-edges-exploration-scouting).
+
+**X-CEF (CEF discount-z rotation): ⛔ STOPPED at the pre-registered data gate, no backtest run.**
+- CEF list from SEC data (N-CSR filers ∩ Form 3/4/5 ticker history, Alpaca bars): 625 listings,
+  435 non-muni; ≈ 150 eligible funds per month (ADV > $1M).
+- Daily NAV: Yahoo `X{T}X` found for 276 of 632 tickers. **Coverage of eligible DEV fund-months:
+  68.5% (gate: ≥ 90%)**, and **0% for the 31 eligible funds that died during DEV** (Yahoo deletes
+  dead funds; the `X{T}X` convention also misses live ones, e.g. ADX = `XADEX`).
+- Finding: **there is no free, point-in-time-complete daily CEF NAV history.** SEC N-PORT lacks NAV
+  per share and is quarterly-public with a 60-day lag from late 2019; CEFConnect blocks automation.
+  A survivor-only NAV panel would bias exactly this signal (funds that die often had persistent wide
+  discounts or got open-ended at NAV). Revisit only with a paid point-in-time CEF dataset (needs Jeff:
+  spending money) or by archiving daily NAVs ourselves from now on.
+
+**X-MA (cash merger arbitrage vs BIL, DEV 2016-01-04 → 2022-12-30): ❌ FAIL (PSR 0.73 < 0.80).**
+- Deals: EDGAR FTS 2015-06 → 2022-12, 4,315 filings → 2,865 parsed all-cash prices → **353 deals**
+  (> $500M, median $2.0B; 34 targets still trading at the end, i.e. broken/pending deals are in).
+  Parse accuracy (hand check vs filing text and known terms): 1st random sample 20/22 correct
+  prices before fixes, 2nd random sample 22/22 after; acquirer/mixed-deal leaks fixed by rules or
+  `HAND_EXCLUDE` (amendment in the prereg).
+
+| Run | CAGR | Sharpe | Vol | Max DD | Excess vs BIL /yr | PSR(excess vs BIL) | Turnover/yr | Avg in deals |
+|---|---|---|---|---|---|---|---|---|
+| **base** (T-bill + 2%, cap 15%, 120 d) | 1.30% | 0.74 | 1.8% | −3.0% | +0.41% | **0.73** | 16.3× | 43% (4.4 deals) |
+| premium 1.5% / 2.5% | 1.47% / 1.31% | 0.82 / 0.76 | | −2.8% / −2.8% | +0.57% / +0.42% | 0.80 / 0.74 | 16.9× / 15.4× | |
+| cap 11.25% / 18.75% | 1.15% / 1.32% | 0.73 / 0.67 | | −2.8% / −3.8% | +0.25% / +0.42% | 0.67 / 0.72 | | |
+| horizon 90 d / 150 d | 1.25% / 0.89% | 0.75 / 0.45 | | −2.6% / −4.0% | +0.36% / 0.00% | 0.72 / 0.51 | | |
+| base @10 bps / @20 bps | 0.48% / −1.14% | 0.28 / −0.62 | | −5.0% / −9.8% | −0.40% / −2.01% | 0.28 / 0.00 | | |
+| BIL / SPY | 0.89% / 11.6% | — / 0.68 | 0.25% / 18.7% | −0.2% / −33.8% | | | | |
+
+- Per year (strategy vs BIL): 2016 +3.5% vs 0.1%, 2017 +2.3/0.7, 2018 +3.2/1.8, 2019 +2.3/2.0,
+  **2020 −1.8/0.4**, 2021 +0.8/−0.1, **2022 −1.0/1.4**. Beta to SPY 0.03.
+- **Crashes:** 2018-Q4 **+1.5%** (BIL +0.5%, SPY −13.4%); 2020-02-19 → 03-31 **−1.7%** (BIL +0.2%,
+  SPY −23.1%): the short-put payoff shows up, but small at ~43% average deal exposure. Both pass the
+  −5% crash bar and max DD passes −10%; the PSR bar fails, 1 of 6 neighbors reaches 0.80.
+- Why it fails: **turnover 16×/yr** (weekly in/out of the band, with re-entries) eats most of the
+  spread: +0.4%/yr excess at 5 bps, negative at 10 bps. Carver's speed limit fails badly
+  (≈ 1.6%/yr cost at 10 bps against 1.8% vol). A buy-and-hold-to-close variant (enter once, exit only
+  on close/break) would trade far less: that is a **new hypothesis** for a future pre-registration,
+  not a re-tune of this one. As a cash substitute today it is not better than BIL after realistic costs.
+
+**X-MM (B1 × 0.5 when ≥ 3 of 5 point-in-time GWZ/VRP signals are bearish): ✅ PASS (exploration bar),
+but weak and not deployable.**
+- Signals: recomputed `tchi` (8 MA/MOM rules), Cochrane `i/k` (+3-month lag), `gpce` (end-Mar
+  next year), `accrul` (end-Jun next year), VRP = VIX² − 22d RV; bearish vs the median of values
+  released so far. Short interest dropped (only a full-sample-detrended series exists). Bearish
+  share 1993–2022: tchi 22%, i/k 51%, gpce 36%, accrul 61%, VRP 50%; **≥ 3 bearish (halved) 40% of
+  PRE_DEV months, 36% of DEV months.**
+
+| Window | B1 Sharpe / CAGR / Max DD | **Modified (base)** | thr 2 | thr 4 | scale 0.375 | scale 0.625 |
+|---|---|---|---|---|---|---|
+| PRE_DEV 1993-03 → 2015 | 0.63 / 8.0% / −44.9% | **0.79 / 8.8% / −30.3%** | 0.82 / 7.5% / −20.1% | 0.74 / 9.1% / −35.1% | 0.85 / 9.2% / −26.2% | 0.76 / 8.7% / −30.6% |
+| DEV 2016 → 2022 | 0.80 / 10.2% / −19.9% | **0.82 / 9.2% / −19.9%** | 0.93 / 7.9% / −10.6% | 0.79 / 9.7% / −19.9% | 0.81 / 8.8% / −19.9% | 0.82 / 9.5% / −19.9% |
+
+- SPY: PRE_DEV 0.55 / 8.9% / −55.2%; DEV 0.73 / 12.6% / −33.8%. Turnover 3.1×/yr (PRE_DEV) and
+  4.1× (DEV) vs B1 2.5× / 2.7×.
+- Bar: base Sharpe > B1 in both windows ✓, max DD no worse in both ✓ (DEV: same 2020 trough, equal to
+  1e-16; the verdict code needed a 1e-9 float tolerance, documented in the runner), 3 of 4 neighbors
+  ≥ B1 in both ✓ (thr 4 misses on DEV, 0.79 vs 0.80).
+- **Read it skeptically:** (1) almost all of the gain is PRE_DEV (2000–02 and 2008); on DEV the
+  modifier *costs* 1.0%/yr CAGR and PSR(modified − B1) is only 0.23. (2) **The signals were chosen
+  because GWZ found them to survive through 2021**, so PRE_DEV and DEV are not out-of-sample for the
+  *choice* of signals (look-ahead in selection), and macro values are final vintage. (3) Accruals'
+  OOS gain is known to be concentrated in 2000–02. The only clean test is the holdout or live data;
+  promoting it needs a separate CONFIRMATION pre-registration and should compete with B1 + gold /
+  R3-2 for B1's holdout slot, not jump ahead.
 
 ### Stress rehearsals: B1 vs SPY on 1980–2022 (2026-10-31, not trials)
 
