@@ -16,7 +16,8 @@ Rules:
 - Rebalance band: a symbol trades only if |target − current weight| ≥ `band`, or if the
   target is 0 while a position is held (always exit). Same rule as the reference engine.
 - Costs: `slippage_bps` of each fill's notional (|Δweight| × equity), plus an optional
-  per-order commission. Sells execute first, then buys, scaled down if cash runs short.
+  per-order commission. Sells execute first, then buys, scaled down if cash runs short. An order
+  worth no more than its commission is not placed (exits excepted), so fees can't bleed cash negative.
 - A symbol with no open price on a fill day isn't traded that day, and it's marked at its
   last close. Non-positive or infinite prices are treated as missing.
 - **Delisting:** a held symbol whose bars have ended (no valid close after that date in
@@ -261,10 +262,14 @@ def run_vector_backtest(
             if equity_open > 0:
                 cur_w = shares * px / equity_open
                 diff = np.abs(pending - cur_w)
-                trade = tradable & ((diff >= band) | ((pending == 0) & (shares != 0)))
+                exits = (pending == 0) & (shares != 0)
+                trade = tradable & ((diff >= band) | exits)
                 target_qty = np.where(px > 0, pending * equity_open / np.where(px > 0, px, 1), 0.0)
                 dq = np.where(trade, target_qty - shares, 0.0)
-                dq = np.where(np.abs(dq) * px > DUST * equity_open, dq, 0.0)   # skip float-noise "orders"
+                notional = np.abs(dq) * px
+                # skip float-noise "orders", and orders worth no more than their own commission (exits excepted;
+                # same rule as the reference engine)
+                dq = np.where((notional > DUST * equity_open) & (exits | (notional > commission_per_order)), dq, 0.0)
                 sells = dq < 0
                 buys = dq > 0
                 sell_notional = -dq[sells] * px[sells]
@@ -282,7 +287,7 @@ def run_vector_backtest(
                     buys = np.zeros_like(buys)
                     scale = 1.0
                 dq[buys] *= scale
-                dust = buys & (dq * px <= DUST * equity_open)            # scaled down to nothing (cash ~ 0)
+                dust = buys & (dq * px <= max(DUST * equity_open, commission_per_order))   # scaled to ~nothing
                 dq[dust] = 0.0
                 buys = buys & ~dust
                 buy_notional = dq[buys] * px[buys]

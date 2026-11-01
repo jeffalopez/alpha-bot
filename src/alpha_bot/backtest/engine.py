@@ -115,9 +115,13 @@ def run_backtest(
                     continue
                 target_qty = pending.get(s, 0.0) * equity_at_open / px[s]
                 cur_w = shares[s] * px[s] / equity_at_open if equity_at_open else 0.0
-                if abs(pending.get(s, 0.0) - cur_w) >= rebalance_threshold or (pending.get(s, 0.0) == 0 and shares[s]):
+                exit_ = pending.get(s, 0.0) == 0 and bool(shares[s])
+                if abs(pending.get(s, 0.0) - cur_w) >= rebalance_threshold or exit_:
                     dq = target_qty - shares[s]
-                    if abs(dq) * px[s] > DUST * equity_at_open:   # skip float-noise "orders"
+                    notional = abs(dq) * px[s]
+                    # skip float-noise "orders", and orders worth no more than their own commission (exits
+                    # excepted): paying $1 to trade $0.50 every day bleeds fees and drives cash negative
+                    if notional > DUST * equity_at_open and (exit_ or notional > costs.commission_per_order):
                         deltas[s] = dq
             # sells first to free cash, then buys (scaled down if cash is short)
             for s, dq in sorted(deltas.items(), key=lambda kv: kv[1]):
@@ -135,7 +139,7 @@ def run_backtest(
                 buys, scale = {}, 1.0
             for s, dq in buys.items():
                 dq *= scale
-                if dq * px[s] <= DUST * equity_at_open:   # scaled down to nothing (cash ~ 0)
+                if dq * px[s] <= max(DUST * equity_at_open, costs.commission_per_order):   # scaled to ~nothing
                     continue
                 fill = px[s] * (1 + slip)
                 cash -= dq * fill + costs.commission_per_order
