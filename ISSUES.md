@@ -754,11 +754,6 @@
     `robustness` row if it is ever considered beyond learning.
   - (d) Scripts that print `vol_matched` SPA (`round4_trials.py`, `robustness_gates.py`, `round5_trials.py`,
     `round6_crash_only.py`, `round7_growth.py`) should add `vol_matched_rf` the next time they're touched.
-- [ ] **DRAFT prereg (research scout 2026-11, not registered, not run):** `research/prereg/draft_202611_sector_rs_rotation.md`
-  (industry momentum on 9 SPDR sector ETFs; prior: probably fails). Needs a working session to finalize and commit
-  as a registration before any trial.
-- [ ] **DRAFT prereg (research scout 2026-11, not registered, not run):** `research/prereg/draft_202611_lowvol_top500.md`
-  (low-vol top-500 stock sleeve; prior: coin flip; two OPEN points inside). Same: finalize, register, then run.
 - [ ] **Budget: after slots 7–9 merge**, add them to `optional.yml`'s intraday matrix (tests/test_budget.py fails until
   they match the trading slots) and check the first measured week in `ops/budget.json` (profile `source: measured`).
 - [ ] **Budget: research rerun job** (`config/budget.yml` `research_rerun`, disabled): needs a runner-side copy of the DEV
@@ -984,6 +979,15 @@
 
 ## ✅ Done
 
+- 2026-11-01: **Scout drafts run (both FAIL, explorations, no slot change).** Reviewed, amended (dated Amendment A,
+  before any result) and registered as `research/prereg/explore_lowvol_top500.md` (LV-1) and
+  `research/prereg/explore_sector_rs_rotation.md` (SRS-1); run once each. **LV-1** (lowest-vol 100 of the PIT
+  top-500 v2, DEV 2017–22): xT-bill Sharpe 0.61 vs SPY 0.58, CAGR 10.5% vs 11.2%, max DD −35.7% vs −33.8%,
+  IC t 0.7, PSR(excess) 0.38; a beta-0.77 SPY, no crash protection in 2020. **SRS-1** (top 3 of 9 SPDR sectors
+  by 6-month return + SPY 10-month filter): DEV xT-bill Sharpe 0.52 vs 0.61, CAGR 7.5% vs 11.6%; PRE_DEV
+  2000–15 0.64 vs 0.21 but that edge is the filter sitting in cash in 2001–02/2008 (already in B1/R3-2), not
+  sector RS. 21 registry rows. Details: `research/results/lv1_lowvol_top500.md`,
+  `research/results/srs1_sector_rs_rotation.md`. Decision: drop both families; don't re-try variants on DEV.
 - 2026-11-01: Fixed audit follow-up #1. `heartbeat.cancel_stale_own_orders` now cancels only after today's close (or on a non-session day), so a pre-open manual or delayed monitor run can no longer cancel the morning's OPG orders. Test: `test_never_cancels_pre_open_auction_orders`.
 
 - 2026-11-01: Research audit of the data, broker and ops notes in RESEARCH.md (Alpaca paper trading, order types, data plans, universe, survivorship, EDGAR, long history, live readiness, broker choice, Investing 101). Claims were checked against the primary docs and read-only Alpaca/SEC probes, graded A/B/C, and corrected in place. Report: `research/audit/2026-11_data_broker_ops_audit.md`. Code follow-ups are under Known Bugs → "Needs review: research audit 2026-11".
