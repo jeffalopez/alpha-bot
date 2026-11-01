@@ -20,6 +20,22 @@ not parsed); corrections marked ✎, grades [A/B/C] inline (A = peer-reviewed + 
   pp/yr after taking the role** (Wei & Zhou 2025). NANC beat SPY 2023–26, but with a beta
   of 1.16 and mega-cap tech; that's mostly beta. Disclosures lag up to 45 days, and
   usage terms restrict scraping. [Wei-Zhou, Chen-Sacerdote: NBER WPs, C; Eggers-Hainmueller J. Politics 2013, B]
+  - ✎ **Our test, CG-1 (2026-11-01, exploration, DEV 2016–22, House only): ❌ FAIL, 8 of 9 bars.** Leaders'
+    (Speaker, floor leaders, whips, standing-committee chairs/ranking members) common-stock purchases from parsed
+    e-filed PTRs, top-1000 names, bought at the open after the **filing** date: net CAR₁₂₆ vs SPY +0.18 % (t 0.26,
+    n 761); all members +0.08 % (n 6,444). EW "recent leader buys, else SPY" portfolio: excess-of-T-bill Sharpe
+    0.57 vs SPY 0.63, 3-factor (SPY, IWM−SPY, XLK−SPY) alpha +0.8 %/yr (t 0.39), PSR 0.30. Only 11 leaders traded,
+    6 make 95 % of events. Pelosi-only (30 events, post-hoc) CAR₁₂₆ +6.6 % (t 1.8): tiny, tech-heavy, not a test.
+    **Copy-after-disclosure doesn't work on this data [our result, C].**
+    Results: [explore_congress_leaders](../results/explore_congress_leaders.md).
+  - **Data (fresh check 2026-11-01 · re-verify 2027-11-01):** House Clerk bulk index
+    `disclosures-clerk.house.gov/public_disc/financial-pdfs/<Y>FD.zip` (PTRs from 2015 only; 2012–14 zips list
+    none) + PTR PDFs `.../ptr-pdfs/<Y>/<DocID>.pdf` (DocID 2… = e-filed text, parsable; 8…/9… = scanned images,
+    ≈ 40 % of 2015–18 filings, ≈ 17 % of 2020–22). Leadership roster: GPO Congressional Directory on govinfo
+    (`www.govinfo.gov`, `api.govinfo.gov`). Senate eFD needs an in-session legal attestation (skipped). **5 U.S.C.
+    app. § 105(c) bars use "for any commercial purpose"** except by news media: a legal question before any live use.
+    Median disclosure lag 28 days, p90 137, 17 % past the 45-day limit. Hosts for an allow-list:
+    `disclosures-clerk.house.gov`, `www.govinfo.gov`, `api.govinfo.gov`.
 - **13F copying:** ✎ best ideas beat the market by ≈ 1–2.5% **per quarter** in the
   Cohen-Polk-Silli paper (strongest in illiquid, unpopular stocks; small funds' best ideas
   beat large funds' by ≈ 15%/yr) [B]; the "2.8–4.5%/yr" was a vendor blog figure. A
@@ -87,7 +103,7 @@ not parsed); corrections marked ✎, grades [A/B/C] inline (A = peer-reviewed + 
 4. Technology-link momentum (patents, or a 10-K text-similarity fallback).
 5. 13F best ideas of concentrated small managers. ❌ Tested 2026-11-01 (X13F): best ideas lag SPY and the managers' other holdings; IC ≈ 0.
 6. Cash merger arbitrage as a T-bill substitute when trend is off.
-7. Congressional *leaders'* purchases.
+7. Congressional *leaders'* purchases. ❌ Tested 2026-11-01 (CG-1): post-disclosure CAR₁₂₆ ≈ 0, portfolio below SPY.
 8. CEF discount-z rotation.
 
 Honourable mention: the surviving Goyal-Welch predictors plus VRP as a combined

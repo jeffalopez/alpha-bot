@@ -57,6 +57,8 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
 
 - 2026-11-01: live execution-vehicle map (SPY→IVV, EFA→IEFA, GLD→GLDM, BIL→SGOV; ≈ +5–11 bps/yr); EFO/TYD too thin
   for live ≥ $100k → [execution_vehicles_2026-11](research/results/execution_vehicles_2026-11.md).
+- 2026-11-01: CG-1 House leaders' disclosed stock buys (exploration, DEV) ❌ FAIL: CAR₁₂₆ +0.2 % (t 0.3), Sharpe
+  0.57 vs SPY 0.63 → [alt-data-behavioral](research/topics/alt-data-behavioral.md) (grade C).
 - 2026-11-01: RESEARCH.md restructured into this summary + `research/topics/` (content moved verbatim; old Index
   archived in `research/archive/RESEARCH_index_pre_2026-11-01.md`).
 - 2026-11-01: four audits (own backtests, strategy literature, intraday/alt-data, data/broker) graded every
