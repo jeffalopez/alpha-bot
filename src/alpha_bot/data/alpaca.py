@@ -1,7 +1,7 @@
 """Alpaca historical bars, with an on-disk cache.
 
 Uses consolidated SIP data, which is free once it's more than 15 minutes old (see
-RESEARCH.md). Bars are fully adjusted for splits and dividends, so buy-and-hold returns
+research/topics/broker-alpaca-live.md). Bars are fully adjusted for splits and dividends, so buy-and-hold returns
 approximate total return.
 
 Daily bars are returned with unadjusted splits repaired (`data/corporate_actions.py`):

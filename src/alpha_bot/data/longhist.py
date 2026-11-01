@@ -3,7 +3,7 @@
 Alpaca's SIP history starts 2016-01-04, so DEV (2016–2022) can't show how an ETF strategy
 behaves through 2000–02 or 2008. This module loads free long history back to each ETF's
 inception (SPY 1993-01-29), optionally extended further back with mutual-fund or index
-proxies, plus a T-bill cash index. See RESEARCH.md → "Long price history (pre-2016)".
+proxies, plus a T-bill cash index. See research/topics/long-history-data.md → "Long price history (pre-2016)".
 
 Sources (free, no API key):
 - **Yahoo Finance chart API** (`query1.finance.yahoo.com/v8/finance/chart`): daily OHLCV,
@@ -71,7 +71,7 @@ class Proxy:
     price_only: bool = False       # index without dividends: understates total return
 
 
-# Pre-inception proxies (Yahoo tickers). Chosen for tracking quality; see RESEARCH.md.
+# Pre-inception proxies (Yahoo tickers). Chosen for tracking quality; see research/topics/long-history-data.md.
 # No proxy for GLD or DBC: the free candidates (GC=F front-month futures, ^SPGSCI spot index)
 # track badly. BIL/SHY: use CASH (DTB3) or VFISX respectively.
 PROXIES: dict[str, Proxy] = {

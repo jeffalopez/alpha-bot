@@ -3,7 +3,8 @@
 CLAUDE.md §6: the holdout is touched once, on the final candidate. Never tune anything
 after seeing these numbers. If the candidate fails, go back to DEV with a *new*
 hypothesis. The next holdout run is then reported as look #2, #3, and so on, and every
-look is logged to `research/holdout_log.csv`. Record the result in RESEARCH.md too.
+look is logged to `research/holdout_log.csv`. Record the result in
+research/topics/results-audit-holdouts.md and its one-line conclusion in RESEARCH.md too.
 
   python -m alpha_bot.backtest.holdout --strategy X --params '{...}' --i-understand-this-is-the-final-test
 
@@ -145,7 +146,7 @@ def main(argv: list[str] | None = None) -> None:
     print(f"\nPSR {r['psr']}  |  DSR vs {r['dev_trials']} dev trials {r['dsr_dev_trials']}")
     print(f"Sharpe after T-bills (return per unit of risk, after counting the interest cash earns): "
           f"{r.get('sharpe_excess')} vs SPY {r.get('bench_sharpe_excess')}")
-    print(f"Logged to {holdout_log_path()}. Record this in RESEARCH.md. Do not tune on it.")
+    print(f"Logged to {holdout_log_path()}. Record it in research/topics/results-audit-holdouts.md. Do not tune on it.")
 
 
 if __name__ == "__main__":

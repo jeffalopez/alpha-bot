@@ -23,13 +23,13 @@ No real money.
 | **Slot 3: Carver trend combination** | Passed its pre-registered tests. A drawdown reducer; only slightly better than SPY per unit of risk after T-bills (2016–22: 0.65 vs 0.61) |
 | **Core portfolio** (all three combined) | Passed its pre-registered tests (after T-bills, 2016–22: 0.75 vs SPY 0.61; 6.7% a year vs 11.6%). **Next in line for the final test** after robustness gates, which it must pass on both Sharpe conventions |
 | **Slot 5: Growth** (core portfolio scaled up with 2×/3× leveraged ETFs, no margin) | Passed its pre-registered tests (2026-11-01): 1993–2015 earned 11.1% a year vs SPY 8.9% with about the same swings (20% vs 19% a year) and a smaller worst crash (−46% vs −55%); beat foreign buy-and-hold in 6 of 7 markets. **Not a smooth ride**: a 1987-style crash costs about a third (like SPY), 2008 about −35% peak to trough, and a bad year can be −40%. Waits for its paper keys as GitHub secrets; on the virtual list from 2026-11-02 |
-| Stock picking, day trading, AI/ML, text signals, macro timing | Tested honestly. Nothing beat SPY after costs and multiple-testing corrections (see RESEARCH.md → Our backtest results) |
+| Stock picking, day trading, AI/ML, text signals, macro timing | Tested honestly. Nothing beat SPY after costs and multiple-testing corrections (see research/topics/backtest-results.md) |
 | Broader trend sleeve (33 ETFs instead of 6) | Failed its pre-registered test. It did better on its own but moved too much with stocks to help B1, so slot 2 keeps the 6-ETF sleeve |
 
 Honest summary: the bot today is a **smoother-ride S&P 500**, with much smaller crashes, not a
 market-beater. B1 grows at roughly SPY's long-run rate; the trend and core portfolios grow more slowly.
 The numbers above are Sharpe ratios after T-bills: return per unit of risk, after counting the interest
-cash earns. The older rf = 0 figures made cash-heavy mixes look better (RESEARCH.md → Key results
+cash earns. The older rf = 0 figures made cash-heavy mixes look better (research/topics/results-audit-holdouts.md → Key results
 restated). See [`ISSUES.md`](./ISSUES.md) for what's in progress.
 
 ## How this project works
@@ -52,7 +52,7 @@ The bot moves through stages, and it doesn't advance until the current stage pro
 | `CLAUDE.md` | Claude Code | Operating rules for the AI assistant (40k-character cap) |
 | `ARCHITECTURE.md` | Both | How the code is organized and how data flows |
 | `ISSUES.md` | Both | Current work, bugs, goals, and decisions waiting on you |
-| `RESEARCH.md` | Both | Everything researched so far, with dates and sources. Checked before any new web search |
+| `RESEARCH.md` | Both | Graded summary of everything researched (≤ 40k chars); detail per topic in `research/topics/` (see `research/README.md`). Checked before any new web search |
 | [`docs/GO_LIVE.md`](./docs/GO_LIVE.md) | Both | Going live with real money: what you decide, the gates Claude checks, how to stop it, the first 30 days. **Not live yet** |
 
 ## Setup (after cloning)

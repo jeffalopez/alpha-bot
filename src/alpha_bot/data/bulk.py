@@ -29,7 +29,7 @@ Adjusted bars (`adjustment=all`) are returned with unadjusted splits repaired (s
 Alpaca's bars as delivered; the repair is applied on every read and logged
 (`BulkBars.repairs`). Pass `repair_splits=False` to get Alpaca's bars untouched.
 
-Facts about Alpaca's data (probed 2026-10-31, see RESEARCH.md → Alpaca historical
+Facts about Alpaca's data (probed 2026-10-31, see research/topics/survivorship-universe.md → Alpaca historical
 universe data):
 - SIP daily history starts on **2016-01-04**. Nothing earlier is returned.
 - Dead tickers are padded with **zero-volume filler bars** that repeat the last price,

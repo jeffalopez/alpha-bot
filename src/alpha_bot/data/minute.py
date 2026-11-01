@@ -205,7 +205,7 @@ def load_daily_auction_bars(symbol: str, start: date = DEV_START, end: date = DE
     """Daily SIP bars (`adjustment=all`) for `symbol` over DEV, from the `BulkBars` cache.
 
     The daily `open` is the opening print and `close` the official closing-auction price
-    (checked against minute bars: RESEARCH.md → Intraday round 2), so these price auction
+    (checked against minute bars: research/topics/intraday-literature.md → Intraday round 2), so these price auction
     (OPG / CLS) fills. Rows past `end` are dropped; ends past DEV raise `HoldoutViolation`.
     """
     _check_dev(start, end)

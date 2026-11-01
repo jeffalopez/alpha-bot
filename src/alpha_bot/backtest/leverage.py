@@ -6,7 +6,8 @@ financing?". Two implementations:
 
 - **Margin** (`simulate_margin`): long-only target weights whose gross may exceed 1; the shortfall is a
   margin loan. Cash accrues daily: a credit balance earns the T-bill index return (`CASH`), a debit pays
-  T-bill + `spread` (Alpaca ≈ T-bill + 2.6 pp, RESEARCH.md → Structural edges) on an actual/360 basis.
+  T-bill + `spread` (Alpaca ≈ T-bill + 2.6 pp, research/topics/leverage-costs-taxes.md → Structural edges) on an
+  actual/360 basis.
   Fills at the next open with slippage against us and the vector engine's band rule. Maintenance
   margin: if equity / long market value < `maintenance` at an open or a close, the account is in a
   **margin call** and every long is sold pro rata at that open (or the next open, for a close breach)

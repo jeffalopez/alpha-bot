@@ -1,4 +1,5 @@
-"""Long-history (pre-2016) data checks and PRE_DEV sanity runs. See RESEARCH.md → Long price history.
+"""Long-history (pre-2016) data checks and PRE_DEV sanity runs. See research/topics/long-history-data.md → Long price
+history.
 
   PYTHONPATH=src .venv/bin/python scripts/longhist_checks.py crossval   # Yahoo vs Alpaca, 2016–2022
   PYTHONPATH=src .venv/bin/python scripts/longhist_checks.py crossval --symbols XLK,EWJ --fetch

@@ -5,12 +5,14 @@ Two things are needed, both read-only:
 - **Late-session minute bars** (`window_bars`): the last `minutes` minutes before each session's
   close, for the 15:00 → decision-time return of today and of the previous ~252 sessions (the
   sell-off threshold). Default feed **IEX**: the free Alpaca plan serves SIP only once it's 15+
-  minutes old, so a 15:30 decision can't see SIP bars after ~15:15 (RESEARCH.md → Alpaca market
+  minutes old, so a 15:30 decision can't see SIP bars after ~15:15 (research/topics/broker-alpaca-live.md → Alpaca
+  market
   data plans). The threshold history uses the *same* feed as today's signal so the quantile compares
   like with like. Completed months are cached as small pickles under ``<cache>/<SYM>_<feed>_<YYYY-MM>.pkl``
   (only the window minutes are kept); the current month is always re-fetched.
 - **Daily SIP bars, unadjusted** (`auction_bars`): the daily ``open`` is the opening-auction print and
-  ``close`` the official closing-auction price (checked in RESEARCH.md → Intraday round 2). Raw
+  ``close`` the official closing-auction price (checked in research/topics/intraday-literature.md → Intraday round 2).
+  Raw
   (`adjustment=raw`) because paper fills are raw prices. Requested only for sessions that closed
   30+ minutes ago, which the free plan allows.
 

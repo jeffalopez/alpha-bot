@@ -55,7 +55,7 @@ CARVER_HAIRCUT = 0.75
 SPEED_LIMIT_FRACTION = 1.0 / 3.0
 DEFAULT_RETURNS_DIR = Path(os.path.expanduser("~/alpha-bot/data/cache/research_returns"))
 
-# Strategy families in the current registry (RESEARCH.md → Our backtest results).
+# Strategy families in the current registry (research/topics/backtest-results.md).
 FAMILIES: dict[str, list[str]] = {
     "round1": ["quality_core", "quality_plus", "quality_plus_mom", "spy_voltarget", "spy_trend_vol",
                "best_A_voltarget"],

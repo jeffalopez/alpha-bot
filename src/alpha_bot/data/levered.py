@@ -41,7 +41,8 @@ class Fund:
     note: str = ""
 
 
-# Prereg §4 table (issuer pages checked 2026-11-01; RESEARCH.md → Leveraged ETFs). DBC has no fund (UCD delisted).
+# Prereg §4 table (issuer pages checked 2026-11-01; research/topics/leverage-costs-taxes.md → Leveraged ETFs). DBC has
+# no fund (UCD delisted).
 FUNDS: dict[str, Fund] = {
     "SPY": Fund("UPRO", 3, 0.0091, "2009-06-23", "ProShares UltraPro S&P500"),
     "EFA": Fund("EFO", 2, 0.0128, "2009-06-02", "ProShares Ultra MSCI EAFE (gross ER; net 0.95% under a waiver)"),

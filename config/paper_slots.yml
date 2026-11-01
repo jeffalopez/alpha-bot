@@ -127,7 +127,7 @@ slots:
       capital_cap: 100000
       cash_buffer: 0.03
 
-  # R7-1 growth (prereg research/prereg/round7_growth.md; PASSED its bars 2026-11-01, RESEARCH.md → Round 7):
+  # R7-1 growth (prereg research/prereg/round7_growth.md; PASSED its bars 2026-11-01, research/topics/results-rounds6-7.md → Round 7):
   # the R4-1 core scaled to a 20% vol target through daily-reset leveraged ETFs (UPRO/EFO/TYD/TMF/UGL), gross
   # exposure ≤ 2.5x. No margin: weights sum ≤ 1, the account never borrows. Paper account on the second login.
   # If the ALPACA_PAPER5_* secrets are ever missing, both workflows skip this slot cleanly.

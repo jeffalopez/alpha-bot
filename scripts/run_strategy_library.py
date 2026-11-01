@@ -3,7 +3,7 @@
   PYTHONPATH=src .venv/bin/python scripts/run_strategy_library.py [--trials A1,A2,...] [--notes "..."]
                                                                     [--stress A1,B1] [--out results.pkl]
 
-Trials (pre-registered 2026-10-31, see RESEARCH.md → Our backtest results):
+Trials (pre-registered 2026-10-31, see research/topics/results-round1.md):
   A1 quality_core, A2 quality_plus, A3 quality_plus_mom (top-500 universe, 50 names, buffer 50/100,
   10% cap, delisting haircut 30%), B1 spy_voltarget, B2 spy_trend_vol (SPY + BIL), and
   C1 best_A_voltarget (the A trial with the best DEV Sharpe, scaled by the B1 rule).

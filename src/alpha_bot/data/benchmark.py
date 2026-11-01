@@ -3,7 +3,7 @@
 Alpaca's adjusted SPY skips two dividends inside DEV (ex 2016-03-18 and 2018-06-15, about
 0.5% each): the adjusted/raw ratio doesn't step on those dates, and Alpaca's corporate-actions
 feed doesn't list them either. Uncorrected, the DEV SPY benchmark is understated by ~15 bp/yr
-(RESEARCH.md → Long price history, cross-validation table).
+(research/topics/long-history-data.md → Long price history, cross-validation table).
 
 **Method used by default (`method="alpaca_patched"`):** keep Alpaca's adjusted bars (so the
 benchmark uses the same SIP closes, calendar and fills as the strategy panels) and patch only

@@ -1,6 +1,6 @@
 """Portfolio allocator: combine sleeve weight panels into one portfolio.
 
-Follows RESEARCH.md → "How professional quant funds work": risk-based weights only, **no
+Follows research/topics/practitioner-lessons.md → "How professional quant funds work": risk-based weights only, **no
 expected-return estimation** (1/N-style rules beat optimizers out of sample), Ledoit-Wolf
 shrinkage for the covariance, infrequent banded rebalancing.
 

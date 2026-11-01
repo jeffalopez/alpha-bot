@@ -15,7 +15,7 @@ through VFINX, cash = `CASH` T-bills), each reported next to SPY buy-and-hold:
    over a `selloff`).
 3. **Monte Carlo** circular block bootstrap of the strategy's daily returns (`bootstrap_table`):
    percentile tables of max drawdown and longest time underwater per horizon. These are the
-   reference distributions for kill/demotion rules (RESEARCH.md → professional quant funds:
+   reference distributions for kill/demotion rules (research/topics/practitioner-lessons.md → professional quant funds:
    demote only on 99th-percentile drawdown or time-underwater breaches at a quarterly review).
 
 Not trials: rehearsals select nothing and tune nothing, so nothing here writes to the trial

@@ -3,7 +3,8 @@
 `sharpe` keeps the house convention (risk-free = 0). Pass `rf` (daily T-bill returns, e.g. from
 `data.riskfree.tbill_returns`) to also get `sharpe_excess`, Sharpe on returns in excess of T-bills:
 mean(r − rf) / std(r − rf) · √252. In plain English: return per unit of risk, after counting the
-interest cash earns. The rf = 0 figure flatters books that hold a lot of T-bills (RESEARCH.md → Round 5).
+interest cash earns. The rf = 0 figure flatters books that hold a lot of T-bills (research/topics/results-round5.md →
+Round 5).
 """
 from __future__ import annotations
 

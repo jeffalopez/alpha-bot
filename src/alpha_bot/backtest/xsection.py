@@ -1,7 +1,7 @@
 """Shared evaluation for cross-sectional exploration studies (13F best ideas, Wikipedia attention).
 
 * :func:`monthly_ic` — monthly Spearman rank IC of a signal panel vs the next month's return
-  (RESEARCH.md → Books: evaluate stock signals by monthly cross-sectional IC).
+  (research/topics/practitioner-lessons.md → Books: evaluate stock signals by monthly cross-sectional IC).
 * :func:`evaluate_portfolio` — DEV backtest of a precomputed weights panel through the vector
   engine, SPY benchmark on the same window, PSR of daily excess returns, per-year table, and
   (optionally) a registry row.

@@ -1,0 +1,233 @@
+# Broker, Alpaca facts and live readiness
+
+> **Last reviewed:** 2026-11-01 · **Re-verify by:** 2027-01-31 (fees, paper limits, data plans, PDT, GitHub features); 2027-04-30 (order types)
+> **Grade summary:** A for facts verified on Alpaca/FINRA/SEC docs plus read-only probes; B/C flagged inline
+> **Related slots:** all slots (execution); GO_LIVE gate G8 reads these dates
+> Part of the research knowledge base: read [RESEARCH.md](../../RESEARCH.md) first; conventions in [research/README.md](../README.md).
+> Moved here from RESEARCH.md on 2026-11-01 (restructure, content unchanged): "Broker choice", "Alpaca paper trading", "Alpaca order types", "Alpaca market data plans", "Pattern Day Trader (PDT) rule status" and "Live readiness".
+
+## Broker choice: Alpaca vs IBKR vs Tradier
+
+**Researched:** 2026-10-31 · **Re-verify by:** 2027-01-31 · **Decision:** Alpaca (see ISSUES.md)
+
+- **Alpaca:** an API-first broker with commission-free US stocks and ETFs. Paper trading is
+  free and uses the same API as live; you switch by changing the API keys and endpoint.
+  The official Python SDK is `alpaca-py`. The free tier allows about 200 API calls per
+  minute. Paper accounts do **not** simulate dividends, which matters when comparing
+  against SPY total return.
+- **Interactive Brokers:** the broadest API, covering 150+ markets (stocks, options,
+  futures, FX). The downside is that it needs the TWS desktop app or IB Gateway running
+  for its session-based authentication, which is clunkier for a bot.
+- **Tradier:** focused on options, with a subscription model (about $10/month for API
+  access, $0.35 per options contract). Pricing varies by source.
+- **Conclusion:** Alpaca is the best fit for a Python bot that starts with paper trading.
+  IBKR is the upgrade path if we ever need futures, FX, or international markets. The
+  broker sits behind the `Broker` interface, so switching later is contained.
+- **Caveat:** many "best broker" rankings earn affiliate fees, so we relied on official
+  docs where possible.
+- **Audit 2026-11-01:** Alpaca's 200 calls/min is **A** (rate-limit header on the trading API). No
+  dividends in paper is **B**. The IBKR and Tradier details are **C** (rankings only). They don't drive
+  any code, so no recheck was needed.
+
+Sources: [Alpaca paper trading docs](https://docs.alpaca.markets/us/docs/paper-trading) ·
+[Alpaca Trading API](https://docs.alpaca.markets/us/docs/trading-api) ·
+[alpaca-py](https://alpaca.markets/sdks/python/trading.html) ·
+[broker-insight comparison](https://broker-insight.com/blog/best-brokers-for-algorithmic-trading) ·
+[BrokerChooser algo brokers](https://brokerchooser.com/best-brokers/best-brokers-for-algo-trading) ·
+[algodataindex](https://algodataindex.com/best/best-broker-api-for-algo-trading/)
+
+## Alpaca paper trading: keys and simulation limits
+
+**Researched:** 2026-10-31 · **Re-verify by:** 2027-01-31
+
+- Paper and live accounts have **separate API keys**, and every new paper account needs
+  its own keys. The paper endpoint is `https://paper-api.alpaca.markets`;
+  `alpaca-py`'s `paper=True` sets it for you.
+- **How fills differ from reality:** orders fill only when marketable. About 10% of fills
+  are randomly partial. Paper does **not** model market impact, latency slippage, queue
+  position, price improvement, regulatory fees, or **dividends**. Paper-only accounts
+  get IEX data only. *Implication:* our own backtester must add slippage and fees, and
+  we compare paper results against SPY *price* return, or we add dividends back
+  ourselves.
+- To reset, create a new paper account from the account-number menu, or delete one under
+  Account Settings.
+- **Limit: 3 paper accounts per login** (plus 1 live), per an Alpaca staff forum answer.
+  There's no official help page for it, so check in the dashboard. Separate logins could get more,
+  and Alpaca staff say that's allowed. Initially we kept to 3 slots; on 2026-11-01 Jeff added
+  slots 4–6 and 7–9 under a second and third login. (Researched 2026-10-31. Sources: [forum: 3 paper + 1 live](https://forum.alpaca.markets/t/live-trading-accounts/11141),
+  [forum: more accounts request](https://forum.alpaca.markets/t/feature-request-more-paper-trading-accounts/18125))
+- **Audit 2026-11-01** (A = docs + probe, B = docs, C = forum/unverified): keys, fill rules, partials,
+  no dividends or fees, IEX-only: **B**. Account limit: **C**. Probe (**A**): `shorting_enabled` true and
+  config `no_shorting` false, so only our own validation blocks a short. **Paper OPG (C, Alpaca staff,
+  2024):** there's no auction. It fills like a market order at the opening *quote* (buy at ask, sell at bid),
+  random partials apply, and the rest is **canceled 30 s after the open**. Expect shadow-test noise and
+  partial legs. ([forum](https://forum.alpaca.markets/t/recently-seeing-partial-fills-on-market-opg-order-s-p500-stocks/13906))
+
+Sources: [Alpaca paper trading docs](https://docs.alpaca.markets/us/docs/paper-trading)
+
+## Alpaca order types for the daily run (OPG, fractional, client ids)
+
+**Researched:** 2026-10-31 (fresh search + API probes with paper keys) · **Re-verify by:** 2027-04-30
+
+- **OPG (market-on-open):** TIF `opg` with market or limit orders. Eligible only for the opening
+  auction; anything unfilled is canceled after the open. Orders submitted **after 09:28 ET and
+  before 19:00 ET are rejected**. Orders submitted after 19:00 queue for the next day's auction.
+  Routed to the primary exchange, so the fill may not land exactly at 09:30.
+- **Fractional / notional orders support TIF `day` only.** `opg`, `cls`, `gtc`, `ioc`, and `fok` are
+  not supported. *Implication:* the engine sends the whole-share part as OPG and any fractional
+  remainder as a `day` market order, which queues pre-market and fills at the open (in the
+  continuous market, not the auction). The shadow test measures both legs against the official open.
+  *Unverified until the first execute run:* that a pre-market fractional `day` order is accepted.
+  If it's rejected, the run alerts, repair retries the next day, and `--order-style opg_whole`
+  turns the fractional leg off.
+- 2026-10-31 (no new search): the paper slots now send both legs as **limit** orders (collar policy:
+  OPG limit = limit-on-open for whole shares, `day` limit for the fractional leg). The docs above say
+  OPG takes market or limit orders; whether a pre-market fractional `day` *limit* is accepted, and
+  how the paper simulator fills a limit-on-open, are unverified until the first execute run.
+- `client_order_id`: optional. Orders can be fetched by it (`/orders:by_client_order_id`). The docs
+  page didn't state a length limit or the duplicate behavior. From memory (unverified), it's ≤ 128
+  chars and duplicates are rejected with HTTP 422 "client_order_id must be unique". The engine
+  handles both: it looks the id up before and after errors, and uses ids ≤ 40 chars.
+- **Bars API probe:** `end` as a plain date is **inclusive**. A range ending *today* returns
+  HTTP 403 on the free SIP plan (recent data), so the live run requests bars through the decision
+  date `t` (the previous session).
+- alpaca-py 0.44: `Sort` lives in `alpaca.common.enums`, not `alpaca.trading.enums`. With
+  `raw_data=True` every call returns dicts, which also avoids the `TXSE` exchange-enum crash in
+  `get_all_assets`.
+- Paper account probe (2026-10-31): margin multiplier 4 (`buying_power` 4× cash). The engine uses
+  `non_marginable_buying_power` and its own cash check, so it never borrows.
+- **Audit 2026-11-01** (docs + read-only probes; grades and detail: `research/audit/2026-11_data_broker_ops_audit.md`):
+  OPG and CLS cutoffs and auction-only cancellation **B**. Early-close CLS cutoff isn't documented (C); the lab
+  skips early closes (2026-11-27 and 12-24, calendar **A**). Fractional orders `day`-only **B**; the test symbols
+  are `fractionable` (**A**). A pre-market fractional `day` *limit* is still unverified until 2026-11-02.
+  **Missed rule (B):** outside market hours, a second fractional *sell* of the same symbol is rejected if it
+  could go short, and any *notional* sell after a sell is rejected. Qty sells summing to at most the
+  position are fine, and that's what the engine sends. Never make the fractional leg `notional`.
+  `client_order_id` ≤ **128** chars (**B**, API reference). Duplicate-id text is still C, but the adapter
+  looks the id up anyway. SIP `end`=today returns 403 even on a Sunday (**A**); the loader clips to now − 16 min.
+
+Sources: [Orders at Alpaca](https://docs.alpaca.markets/docs/orders-at-alpaca),
+[Fractional trading](https://docs.alpaca.markets/docs/fractional-trading),
+[POST /v2/orders reference](https://docs.alpaca.markets/reference/postorder),
+[Working with /orders](https://docs.alpaca.markets/docs/working-with-orders), alpaca-py 0.44
+`TimeInForce` docstring.
+
+## Alpaca market data plans (free IEX vs paid SIP)
+
+**Researched:** 2026-10-31 · **Re-verify by:** 2027-01-31
+
+- **Basic (free, the default for paper and live):** real-time data comes from the **IEX
+  exchange only**, which is about 2.5% of US equity volume. Limits are 30 websocket
+  symbols and 200 historical API calls per minute. Consolidated (SIP) data is available
+  only once it's 15+ minutes old; requesting fresher SIP data returns an error, so use
+  `feed=iex` for that.
+- **Algo Trader Plus ($99/month):** real-time data from all US exchanges, unlimited
+  websocket symbols, and 10,000 historical calls per minute.
+- **Implication:** free data works for **daily-bar** research and backtests (old SIP bars
+  are allowed). Intraday and day-trading strategies need SIP-quality data, because IEX
+  prices and volume differ from the consolidated tape. Budget for the paid plan, or
+  another vendor, before running intraday strategies.
+- **Audit 2026-11-01:** price, limits, and "since 2016" (that's the **SIP** history; daily SIP SPY starts
+  2016-01-04) are **A** (docs, plus the `X-Ratelimit-Limit: 200` header and a 403 "subscription does not
+  permit querying recent SIP data"). **Correction:** **IEX** daily bars start only **2018-11-01** (**A**).
+  IEX share: SPY on 2026-10-30 was 2.47M of 77.9M shares, **3.2%**. The "2.5%" figure is C.
+
+Sources: [Alpaca market data docs](https://docs.alpaca.markets/us/docs/about-market-data-api) ·
+[Alpaca historical data guide](https://alpaca.markets/learn/fetch-historical-data) ·
+[Massive vs Alpaca](https://massive.com/compare/massive-vs-alpaca) ·
+[Alpaca API tutorial 2026](https://www.quantt.co.uk/resources/alpaca-api-tutorial)
+
+## Pattern Day Trader (PDT) rule status
+
+**Researched:** 2026-10-31 · **Audited 2026-11-01 against FINRA/SEC/Alpaca primary documents (grade A)** ·
+**Re-verify by:** 2027-01-31
+
+- The SEC approved FINRA's Rule 4210 amendments on **2026-04-14** (Release No. 34-105226, SR-FINRA-2025-017,
+  91 FR 20731), effective **2026-06-04** (FINRA Regulatory Notice 26-10; interpretive follow-up Notice 26-11,
+  2026-05-19). The day-trading margin provisions are deleted "in their entirety": the **pattern-day-trader label
+  (defined by the 4-trades-in-5-days count) and the $25,000 minimum are gone.**
+- **Replacement:** new Rule 4210(d)(2) "intraday margin deficit": checked after trades that reduce the excess over
+  maintenance margin (once-a-day calculation allowed), to be met promptly and within 15 business days; repeat
+  failures can bring a 90-day restriction. Maintenance margin is unchanged. A cash account (ours) never borrows.
+- **Transition:** brokers that need more time may phase in over 18 months, ending **2027-10-20** (exact date,
+  Notice 26-10; Audit 2026-11: was "roughly Oct 2027"), and can keep stricter house rules.
+- **Alpaca:** switched live accounts on 2026-06-04 (no PDT label, no $25k minimum; margin accounts need $2,000 for
+  4× intraday buying power). The account fields `daytrade_count`, `daytrading_buying_power`, `pattern_day_trader`
+  and the configs `dtbp_check`, `pdt_check` were deprecated 2026-06-03 and **removed 2026-07-06** (US changelog).
+  A grep of `src/`/`scripts/` finds no reads of them.
+- **Implication:** regulation no longer blocks day trading in small accounts. Our day-trade labs are cash-account,
+  one-round-trip-a-night auction trades, so neither the old nor the new rule binds them.
+
+Sources: [FINRA Notice 26-10](https://www.finra.org/rules-guidance/notices/26-10) ·
+[FINRA Notice 26-11](https://www.finra.org/rules-guidance/notices/26-11) ·
+[Alpaca: FINRA retires the PDT rule](https://alpaca.markets/blog/finra-retires-the-pdt-rule-introducing-alpacas-new-intraday-margin-framework/) ·
+[Alpaca changelog 2026-06-03](https://docs.alpaca.markets/us/changelog/2026-06-03-pdt-651df23) ·
+[Alpaca changelog 2026-07-06](https://docs.alpaca.markets/us/changelog/2026-07-06-pdt-db49dba)
+
+## Live readiness: small accounts, protective orders, GitHub live-key isolation
+
+**Researched:** 2026-10-31 (fresh search + our own simulations) · **Re-verify by:** 2027-01-31 (fees,
+GitHub plan features)
+
+**Regulatory fees (sales only).** SEC Section 31: $20.60 per $1M of sale proceeds (FY2026 rate). FINRA
+TAF 2026: **$0.000195/share, capped at $9.79 per trade** (up from $0.000166 / $8.30 in 2024–25; scheduled
+to rise to $0.000232 / $11.61 in 2027). Alpaca passes both through on sells, charges CAT on equity buys and
+sells, and **rounds fees up to the cent** (its example: a $0.00083 fee becomes $0.01); the docs don't say
+whether rounding is per order or per day, so we model per order (conservative). Rates sit in Alpaca's
+brokerage fee schedule, not its docs page.
+
+**GitHub Actions environments on a private repo** (this repo is private on GitHub Free). From GitHub's
+deployment-environments reference:
+- Free: environment secrets, deployment-branch restrictions, required reviewers, wait timers and
+  custom protection rules are **public repos only**.
+- Pro / Team: environment secrets and deployment-branch restrictions work on private repos;
+  **required reviewers and wait timers are still public-only** (private repos need Enterprise). Up to 6
+  reviewers, one approval is enough; "prevent self-review" exists.
+- GitHub Pro is about $4/month (third-party sources; GitHub's pricing page not checked directly).
+- *Implication:* a "manual approval environment" isn't available to us without Enterprise or a public
+  repo, and a per-run approval would break the no-human-in-the-loop rule anyway. Design in
+  `docs/GO_LIVE.md` Part C: arm once (four locks), environment secrets + main-only branch on Pro
+  (Jeff's $4/mo decision), free fallback with repo secrets plus a test that only `live-trade.yml` may
+  reference `ALPACA_LIVE_*`.
+
+**Audit 2026-11-01** (primary pages re-read): SEC $20.60/$1M from **2026-04-04** (it was $0.00 before
+that), and FINRA TAF 2026/2027: **B**. Alpaca's fee page says fees accrue intraday, are **charged at the end
+of the day per trading day**, and the *total* is rounded up. So per-order rounding is conservative, as
+modeled. GitHub environment rules: **B** (verbatim). Pro's price is still C ($4 isn't on github.com/pricing).
+**Team** is listed at $4/user/month and also unlocks private-repo environment secrets. The plans page lists
+Actions compute as dollars: Free **$12/month** (= 2,000 min at Linux 2-core $0.006/min), Pro $18 (= 3,000 min).
+With no payment method, usage is **blocked** once that's used up (**B**).
+The small-account and collar numbers are our own simulations (internal, not re-run).
+
+**Small-account simulation** (`backtest/small_account.py`, `scripts/live_readiness_study.py`, DEV
+2016–2022, cash traded through BIL; full tables in `reports/live_readiness/`):
+- Fees are negligible: B1 0.35–1.2 bps/yr ($2.56 over 7 years at $2k, $9.43 at $25k); blend ≤ 3.3 bps/yr.
+- Drag vs the research backtest (5 bps) is about **15 bps/yr for B1, 7 for `spy_carver`, 9.5–14 for
+  `b1_trend_blend`, nearly independent of size**; tracking error 12–19 bps. For B1 about 8 bps is the
+  engine's 1% cash buffer and about 7 bps is sizing at the prior close and filling at the open.
+- Size matters only through whole shares and the $25 minimum: whole-shares-only B1 at $2k drags 69 bps
+  with ≈ 100 bps tracking error (5.6% idle cash), at $10k 28 bps / 27 bps. The blend skips 217 sub-$25
+  trades at $2k, 70 at $5k, 1 at $10k.
+- *Implication:* first live size **$5k** if Alpaca accepts the fractional `day` leg, **$10k** if not.
+
+**Protective order policy** (`execution/orders_policy.py`): collared limit orders around the prior close
+(OPG limit for whole shares, `day` limit for the fractional leg, retry next run).
+- SPY open vs prior close (1993-02 → 2022, 7,535 sessions): gap > 1% on 8.7% of sessions, > 2% on 1.8%,
+  > 3% on 0.46%, > 5% on 0.15%.
+- B1 fill-day flash crash at the open (recovers by the close): market orders lose 2.4–3.2% of equity
+  (−20%) or 1.2–1.6% (−10%); any collar from 1% to 5% cuts that to ≈ 0 (saved +2.4% to +3.8%). A
+  persistent gap: the collar only delays the trade (saved −0.1% to +0.5%).
+- Normal days, B1 1993–2022: unfilled-leg days 8.9% / 1.8% / 0.7% / 0.4% of order days at 1/2/3/5%
+  collars; CAGR effect vs market within noise (a handful of gap days, TE 8–85 bps).
+- **Selected 2%** by a rule fixed before the run (tightest collar with B1 normal-day cost ≤ 2 bps/yr and
+  ≤ 5% missed days). Caveat: `spy_carver` missed a leg on 6.9% of DEV order days at 2%; re-check for any
+  challenger.
+
+Sources: [SEC fee rate advisory 2026](https://www.sec.gov/rules-regulations/fee-rate-advisories/2026-2) ·
+[FINRA fee adjustment schedule](https://www.finra.org/rules-guidance/rule-filings/sr-finra-2024-019/fee-adjustment-schedule) ·
+[FINRA Information Notice 2026-03-17](https://www.finra.org/rules-guidance/notices/information-notice-20260317) ·
+[Alpaca regulatory fees](https://docs.alpaca.markets/us/docs/regulatory-fees) ·
+[GitHub: deployments and environments](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments) ·
+[GitHub Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions) ·
+[GitHub plans](https://docs.github.com/en/get-started/learning-about-github/githubs-plans) ·
+[GitHub Pro price (third-party)](https://creditforstartups.com/resources/github-pro-pricing)

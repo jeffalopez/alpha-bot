@@ -1,0 +1,130 @@
+# Leverage, costs, taxes and leveraged ETFs
+
+> **Last reviewed:** 2026-11-01 · **Re-verify by:** 2027-01-31 (rates, fees); 2027-02-01 (LETF expense ratios); 2027-10 (tax rules)
+> **Grade summary:** fees/rules mostly A (issuer and regulator pages); TYD fee C; cost/turnover estimates B
+> **Related slots:** slot5 R7-1 core_growth (LETF legs), slot1 B1 (tax drag)
+> Part of the research knowledge base: read [RESEARCH.md](../../RESEARCH.md) first; conventions in [research/README.md](../README.md).
+> Moved here from RESEARCH.md on 2026-11-01 (restructure, content unchanged): "Structural edges: taxes, leverage, costs, and pre-2016 stock data" and "Leveraged ETFs for the core's legs".
+
+## Structural edges: taxes, leverage, costs, and pre-2016 stock data
+
+**Researched:** 2026-10-31 by the research agent (fresh web search) · **Re-verify by:**
+2027-01-31 for rates and fees, 2027-10 for tax rules · **audited 2026-11-01** (A/B/C grades: see Strategy evidence)
+
+- **⚠️ B1's edge may vanish in a taxable account.** Its 2.7× annual turnover realizes
+  gains (many short-term) that buy-and-hold SPY never does. Estimated tax drag is
+  30–100 bps/yr (unverified, to be measured), versus a Sharpe edge of only 0.08. In an
+  IRA it doesn't matter. → **Account type is decisive.**
+- **Alpaca can't choose which tax lots to sell** [C: its docs describe compressed FIFO only for average entry
+  price; no explicit statement on lot selection]. It uses compressed FIFO, and its 1099
+  flags wash sales only on an exact symbol in the same account. Any tax-aware strategy
+  needs its own lot ledger.
+- **Tax-loss harvesting / direct indexing (taxable only):**
+  - Chaudhuri-Burnham-Lo (FAJ 2020; CRSP top 500, 1926–2018, before trading costs): 1.08%/yr unconstrained,
+    0.82%/yr under wash-sale rules [B]. Vanguard (2024; 400-stock, 15-year simulation): 0.47–1.27%/yr across
+    four investor profiles, as low as 0.12% in an ETF-like case [B].
+  - The benefit decays without new cash: AQR's cumulative harvested losses level off near 30% of initial
+    capital after years 5–10 (JBIS 2023) [B].
+  - Wealthfront's S&P 500 Direct: *realized tracking error* ≈ 0.63% (Dec 2024–2025) [C, vendor]. Parametric
+    typically holds 300–400 names. *Audit 2026-11: "≈200 names for ≈1% TE" has no source; removed.*
+  - Realistic value: +50–100 bps/yr for years 1–5, then +20–40.
+  - Wash-sale window is 61 days, applies across your own and your spouse's accounts,
+    and an IRA repurchase permanently disallows the loss.
+  - 2026 long-term rates are 0/15/20% plus 3.8% NIIT. Net losses offset $3k/yr of
+    ordinary income, and the rest carries forward.
+- **Leverage (a policy change):**
+  - Alpaca margin is 6.50% (support page, Sep 2026; about T-bill + 2.6 pp), and Reg T allows 2× overnight [A].
+  - SSO (2× S&P, net expense ratio 0.84%, gross 0.88%, waiver to 2027-09-30; UPRO 0.88%) is cheaper leverage, at
+    roughly 1.2–1.3 pp per unit of extra exposure (embedded swap financing not disclosed as one number) [B].
+  - Daily-reset funds lose ≈ ½(L² − L)σ² a year to volatility drag (Avellaneda-Zhang, SIAM J. Fin. Math 2010)
+    [A, theory]; no peer-reviewed live study of vol-targeted leveraged-ETF portfolios found [C for the idea].
+  - Levering B1 to SPY's vol (about 1.43× cap) adds an estimated **+30–90 bps/yr with
+    wide error bars**. It's negative if B1's true Sharpe edge is 0. Max drawdown goes
+    back to about SPY's.
+  - Box-spread financing on Alpaca is not yet confirmed for retail.
+  - **Tested 2026-10-31 on the R4-1 core portfolio** (round 5 exploration, Our backtest results → Round 5):
+    levered to SPY's vol with a 2× cap at T-bill + 2.6 pp, it beat SPY in 1993–2015 (10.3% vs 8.9% CAGR)
+    but not in DEV (10.5% vs 11.6%), with no margin calls in 1980–2022. The 2× ETF route was within
+    0.1–0.6 pp of margin. (That run charged SSO 0.89%/yr, the prereg's conservative figure, vs 0.84% here.)
+- **Free cost wins:**
+  - **Trade VOO/IVV (0.03%) instead of SPY (0.0945%), keeping SPY as the benchmark:
+    about +6–7 bps/yr.**
+  - Keep cash in SGOV/BIL (SGOV 30-day SEC yield 3.79% on 2026-10-29, Treasury interest usually state-tax-exempt)
+    rather than Alpaca's 3.56% sweep: +2–10 bps.
+  - SEC fee is $20.60/M of sales (from 2026-04-04; $0 before) and FINRA TAF $0.000195/share, capped at
+    $9.79/trade (passed through), so about 0.3 bps/yr for B1 [A]. *Audit 2026-11:* TAF is **paused 2026-10-01 →
+    12-31** (SR-FINRA-2026-021); 2027: $0.000232/share, cap $11.61.
+  - Real SPY-class slippage is likely 1–2 bps vs our 5 bps assumption, so our
+    backtests are conservative.
+  - Securities lending: skip. It's near 0 for mega-caps, payments-in-lieu are taxed as
+    ordinary income, and lent shares lose SIPC coverage.
+- **Pre-2016 stock-level testing:**
+  - **Best free path: Open Source Asset Pricing (Chen-Zimmermann, CFR 2022, CRSP-based, ≈ 205 predictors'
+    portfolio returns; 98% of 161 originally significant ones reproduce, gross, in-sample [A]) plus Ken French
+    portfolios.** Test our signal
+    definitions on value-weighted top quintile minus market, 1990–2015, **post-
+    publication months only**. That's 25 extra years for free.
+  - Tiingo's free tier includes some dead tickers but has tight limits; check coverage
+    first. Yahoo and Stooq lack delisted names. Clean paid options (Sharadar, Norgate,
+    CRSP) would be Jeff's decision.
+
+Sources: [Chaudhuri-Burnham-Lo](https://dspace.mit.edu/bitstream/handle/1721.1/135992/SSRN-id3351382.pdf) ·
+[AQR direct indexing](https://www.aqr.com/-/media/AQR/Documents/Journal-Articles/AQR-JBISFall23-Beyond-Direct-Indexing-Dynamic-Direct-LongShort-Investing.pdf?sc_lang=en) ·
+[Vanguard TLH](https://corporate.vanguard.com/content/dam/corp/research/pdf/tax_loss_harvesting_why_a_personalized_approach_is_important.pdf) ·
+[Wealthfront S&P direct](https://research.wealthfront.com/whitepapers/s-p-500-direct/) ·
+[Parametric position counts](https://parametricportfolio.com/blog/how-position-counts-can-affect-direct-indexing-potential) ·
+[Kitces wash sales](https://www.kitces.com/blog/irs-shuts-down-wash-sale-evasion-technique/) ·
+[2026 cap-gains thresholds](https://www.kiplinger.com/taxes/irs-updates-capital-gains-tax-thresholds) ·
+[Alpaca lot methods](https://docs.alpaca.markets/us/docs/position-average-entry-price-calculation) ·
+[Alpaca 1099 FAQ](https://alpaca.markets/support/frequently-asked-questions-about-your-2025-1099-tax-statements) ·
+[Alpaca fractional](https://docs.alpaca.markets/us/docs/fractional-trading) ·
+[Alpaca margin rate](https://alpaca.markets/support/determine-margin-account) ·
+[Alpaca margin rules](https://docs.alpaca.markets/us/docs/margin-and-short-selling) ·
+[SSO](https://www.proshares.com/our-etfs/leveraged-and-inverse/sso) ·
+[SEC fee 2026](https://www.sec.gov/rules-regulations/fee-rate-advisories/2026-2) ·
+[FINRA TAF pause](https://www.finra.org/sites/default/files/2026-09/SR-FINRA-2026-021.pdf) ·
+[Alpaca reg fees](https://docs.alpaca.markets/us/docs/regulatory-fees) ·
+[Alpaca high-yield cash](https://alpaca.markets/blog/alpaca-launches-high-yield-cash-program-for-trading-api-users-enabling-growth-on-deposits/) ·
+[Alpaca securities lending](https://docs.alpaca.markets/us/docs/fully-paid-securities-lending) ·
+[Open Source Asset Pricing](https://www.openassetpricing.com/) ·
+[BAB](https://research-api.cbs.dk/ws/portalfiles/portal/60082899/lasse_heje_pedersen_et_al_betting_against_beta_publishersversion.pdf)
+
+## Leveraged ETFs for the core's legs (funds, fees, inception, data quality)
+
+**Researched:** 2026-11-01 (fresh web search + Yahoo chart API; nothing on this was in RESEARCH.md) ·
+**Re-verify by:** 2027-02-01 (expense ratios, waivers and fund closures change).
+
+| Leg | Fund (multiple) | Inception | Expense ratio | Notes |
+|---|---|---|---|---|
+| SPY | UPRO ProShares UltraPro S&P500 (3×) | 2009-06-23 | **0.88%** gross = net (Audit 2026-11: was "0.89/0.91%") | ≈ $5.2B; swaps + E-minis + stocks; SSO (2×, 0.84% net) from 2006-06-19 |
+| EFA | EFO ProShares Ultra MSCI EAFE (2×) | 2009-06-02 | 1.28% gross, 0.95% net (waiver to 2027-09-30) | AUM ≈ $25M, thin trading; total-return swaps on EFA, no futures |
+| IEF | TYD Direxion Daily 7-10Y Treasury Bull 3X | 2009-04-16 | ≈ 1.06–1.08% net (third-party; issuer page not fetchable, unverified) | small, thin; UST (ProShares 2×, 0.95% net, ≈ $16M) from 2010-01-19 |
+| TLT | TMF Direxion Daily 20+Y Treasury Bull 3X | 2009-04-16 | **1.01% gross / 0.90% net** (Direxion page text; Audit 2026-11: the old range mixed gross and net) | liquid; UBT (ProShares 2×, 0.95% net) from 2010-01-19 |
+| GLD | UGL ProShares Ultra Gold (2×) | 2008-12-01 | **0.95%** (issuer page; the 1.19% third-party figure is wrong) | swaps + COMEX futures, not bullion; AUM ≈ $0.62B |
+| DBC | none: ProShares UCD (2× Bloomberg Commodity) was **liquidated in 2016** (last trade 2016-08-25, SEC 424B3) | | | |
+| Japan | EZJ ProShares Ultra MSCI Japan (2×) | 2009-06-02 | 2.46% gross / 1.18% net (waiver to 2027-09-30) | ≈ $11M, thinner than EFO; the only single-country 2× fund among the 7 gate countries |
+
+**What daily reset means for us:** a fund returns m × the index *each day*, so over longer periods it compounds
+daily (volatility decay: +10% then −9.09% leaves the index flat and a 3× fund down ≈ 5.4%). A fund can fall at most
+100% (a 3× fund at a −33.3% index day). Held in a cash account, the leverage needs no loan: no margin call, max loss =
+capital. Financing inside the fund ≈ T-bill + a swap spread (we model 0.50%/yr on the borrowed (m−1)×).
+**Synthetic vs actual (2010–2022, our data check):** UPRO −0.09 pp/yr, TMF +0.90, UGL −0.61, TYD +1.33, EFO −0.14;
+daily correlation 0.999 / 0.997 / 0.996 / 0.84 / 0.81. EFO and TYD Yahoo prints include stale, zero-volume days and
+erroneous reverting spikes (EFO 2014-12-04 −25% then +28%; TYD 2014-11-26 −13% then +16%), so research uses their
+synthetic series (`data/levered.ACTUAL_MIN_CORR`). **For this bot:** used by R7-1 `core_growth` (Round 7 below);
+EFO and TYD are a live-liquidity risk (wide spreads), the others are fine at our size.
+
+**Audit 2026-11 (issuer pages re-read 2026-11-01): grade A** for the ProShares rows (UPRO/SSO/EFO/UGL/UST/UBT/EZJ),
+B for TMF, C for TYD's fee (Direxion pages return 403 to scripts). Decay arithmetic re-checked: 1.30 × 0.727 = 0.945,
+−5.45%. R7-1 is unaffected: `data/levered.FUNDS` uses the *higher* figures (UPRO 0.91%, TMF 1.04%, UGL 1.19%, EFO gross 1.28%), so its
+simulated fees are conservative by ≤ 0.24 pp/yr per fund.
+
+Sources: [ProShares UPRO](https://www.proshares.com/our-etfs/leveraged-and-inverse/upro) ·
+[ProShares EFO](https://www.proshares.com/our-etfs/leveraged-and-inverse/efo) ·
+[ProShares UGL](https://www.proshares.com/our-etfs/leveraged-and-inverse/ugl) ·
+[etfdb UPRO](https://etfdb.com/etf/UPRO/) · [ETF Central TMF vs TYD](https://www.etfcentral.com/compare-etfs/TMF-vs-TYD) ·
+[etfdb UGL](https://etfdb.com/etf/UGL/) · [DividendVision UGL](https://www.dividendvision.com/assets/tickers?ticker=UGL) ·
+[ProShares SSO/UST/UBT/EZJ](https://www.proshares.com/our-etfs/leveraged-and-inverse/sso) ·
+[Direxion TMF](https://www.direxion.com/product/daily-20-year-treasury-bull-3x-etf) ·
+[UCD liquidation (SEC)](https://www.sec.gov/Archives/edgar/data/1415311/000119312516656774/d206529d424b3.htm) ·
+Yahoo chart API first bars (checked 2026-11-01).
