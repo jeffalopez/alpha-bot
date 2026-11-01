@@ -1,0 +1,49 @@
+{
+ "decisions": [
+  {
+   "decision_date": "2026-10-30",
+   "fill_date": "2026-11-02",
+   "reason": "bootstrap",
+   "trade": true,
+   "weights": {
+    "BIL": 0.5559448897085094,
+    "DBC": 0.10466009944751059,
+    "EFA": 0.1648458677914379,
+    "SPY": 0.1745491430525421
+   }
+  }
+ ],
+ "initial_equity": 100000.0,
+ "inputs": [],
+ "last_decision_date": "2026-10-30",
+ "last_target": {
+  "decision_date": "2026-10-30",
+  "fill_date": "2026-11-02",
+  "weights": {
+   "BIL": 0.5559448897085094,
+   "DBC": 0.10466009944751059,
+   "EFA": 0.1648458677914379,
+   "SPY": 0.1745491430525421
+  }
+ },
+ "lookback": 500,
+ "name": "etf_trend_sleeve",
+ "params": {
+  "cash_symbol": "BIL"
+ },
+ "slippage_bps": 5.0,
+ "start": "2026-10-30",
+ "strategy": "etf_trend_sleeve",
+ "symbols": [
+  "SPY",
+  "EFA",
+  "IEF",
+  "TLT",
+  "GLD",
+  "DBC",
+  "BIL"
+ ],
+ "through": "2026-10-30",
+ "version": 1,
+ "waiting": null
+}

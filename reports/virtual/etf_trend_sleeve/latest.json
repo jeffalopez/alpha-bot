@@ -1,0 +1,26 @@
+{
+ "generated_at": "2026-10-31T22:10:17-04:00",
+ "last_decision_date": "2026-10-30",
+ "last_target": {
+  "decision_date": "2026-10-30",
+  "fill_date": "2026-11-02",
+  "weights": {
+   "BIL": 0.5559448897085094,
+   "DBC": 0.10466009944751059,
+   "EFA": 0.1648458677914379,
+   "SPY": 0.1745491430525421
+  }
+ },
+ "metrics": {
+  "days": 0,
+  "equity": 100000.0,
+  "first": "2026-10-30",
+  "last": "2026-10-30"
+ },
+ "name": "etf_trend_sleeve",
+ "start": "2026-10-30",
+ "strategy": "etf_trend_sleeve",
+ "through": "2026-10-30",
+ "trades": 1,
+ "waiting": null
+}

@@ -1,0 +1,42 @@
+{
+ "rows": [
+  {
+   "days": 0,
+   "error": null,
+   "excess_vs_spy": null,
+   "max_drawdown": null,
+   "name": "spy_vixtarget",
+   "return": null,
+   "sharpe": null,
+   "spy_return": null,
+   "start": "2026-10-30",
+   "strategy": "spy_vixtarget",
+   "waiting": {
+    "decision_date": "2026-10-30",
+    "missing": [
+     "VIX"
+    ]
+   }
+  },
+  {
+   "days": 0,
+   "error": null,
+   "excess_vs_spy": null,
+   "max_drawdown": null,
+   "name": "etf_trend_sleeve",
+   "return": null,
+   "sharpe": null,
+   "spy_return": null,
+   "start": "2026-10-30",
+   "strategy": "etf_trend_sleeve",
+   "waiting": null
+  }
+ ],
+ "skipped": {
+  "b1_gold": "not implemented: no registered strategy of that name",
+  "quality_core": "needs live EDGAR fundamentals (the live fundamentals provider isn't built)",
+  "stmom_top500_long": "needs live point-in-time share counts (the live fundamentals provider isn't built)"
+ },
+ "start": "2026-10-30",
+ "through": "2026-10-30"
+}
