@@ -370,7 +370,7 @@ liquidity-aware costs from a read-only Alpaca probe, collared orders, 2027 FINRA
 - **R7-1 (leveraged ETFs)** costs +27 bps/yr in spreads at $2k, +55 at $100k, +124 at $1M (EFO, TYD), and its
   5% collar on 3× funds gives TE ≈ 106 bps vs research. Ceiling ≈ $25k (Part D ladder).
 - **Recommendation: $5,000**, if the first paper runs confirm Alpaca accepts the fractional `day` leg (ISSUES.md
-  → first execute run check). If they don't (whole shares only), **$25,000 or, better, wait for a fix**: $10,000
+  → Backlog → "Collared orders: verify on paper"). If they don't (whole shares only), **$25,000 or, better, wait for a fix**: $10,000
   no longer passes G5 with collared orders. Below $5,000 works for B1 alone but leaves no room for a challenger
   and a drawdown could take equity under Alpaca's $2,000 limited-margin line. Larger first amounts don't improve
   tracking; the ladder, not the first deposit, is how the account grows.

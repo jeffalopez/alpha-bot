@@ -110,5 +110,5 @@ Every section of the pre-2026-11-01 RESEARCH.md moved verbatim (headings and anc
 | Alpaca historical universe data (delisted names, survivorship) | `topics/survivorship-universe.md` |
 | Deflated Sharpe ratio (multiple-testing correction) | `topics/validation-methods.md` |
 
-Frozen records (`research/prereg/`, `research/audit/`) and older ISSUES.md log entries still say
+Frozen records (`research/prereg/`, `research/audit/`) and older ISSUES.md log entries (now archived in `docs/history/`) still say
 `RESEARCH.md → <section>`: they were left as committed. Look the section name up in the table above.

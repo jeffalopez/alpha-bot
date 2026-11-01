@@ -9,7 +9,7 @@ never on short-run underperformance). Thresholds come from `backtest/stress.kill
 
 The CSV is committed and append-only; a status change is a new row with the same
 `deployment_id` (latest row wins). It starts with only a header. Draft B1 row (not active,
-for reference; ARCHITECTURE.md and research/topics/results-audit-holdouts.md → stress rehearsals have the numbers):
+for reference; research/topics/results-audit-holdouts.md → stress rehearsals has the numbers):
 
     # B1-paper-1,spy_voltarget,spy_voltarget,<sha at go-paper>,
     #   {"band":0.1,"cash_symbol":"BIL","sigma_target":0.16,"vol_window":20},1.0,round1_b1,0,

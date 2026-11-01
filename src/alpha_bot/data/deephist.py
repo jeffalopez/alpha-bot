@@ -1,5 +1,6 @@
 """Deep-history proxies (1926/1954/1962 → 2022) for a report-only 1970–1992 robustness check of the
-core portfolio's rules (ISSUES.md → "Extra robustness gates before holdout look #2", item 3a).
+core portfolio's rules (ISSUES.md → Decisions, "Extra robustness gates before holdout look #2", item 3a;
+full text in docs/history/done-2026-10.md).
 
 There are no ETFs before 1993, so each asset class is approximated from free public series:
 

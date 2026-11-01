@@ -35,7 +35,7 @@ Sleeve types (capital split by fixed fractions of equity, `LabParams.sleeves`):
   previous close is the raw SIP daily close (data/daylab_data.py `auction_bars`); on an ex-dividend day
   the raw return is understated by the dividend (~0.3% for SPY), which the 1.5% threshold tolerates.
 
-Adaptation of R2I-2 to cron lateness (documented in ISSUES.md / ARCHITECTURE.md):
+Adaptation of R2I-2 to cron lateness (decision text archived in docs/history/done-2026-11.md):
 - research: r_late = price before 15:50 ÷ price before 15:00 − 1 (SIP), threshold from the previous
   252 sessions of the same quantity;
 - lab: the decision time D = the last completed minute at run time, capped at **close − 16 min (15:44)**
