@@ -85,6 +85,7 @@
 
 ## 🙋 Needs Jeff (decisions Claude can't make)
 
+- [ ] **Create a free FRED API key** (https://fredaccount.stlouisfed.org/apikeys) and add `FRED_API_KEY=` to `.env`. It's needed for point-in-time (ALFRED) macro data, for trial C3.
 - [ ] **Optional spend:** E3, a forward-only Claude filing reader (about $8–10/month, $25 hard cap). It logs only, with no trading for 12–24 months.
 - [ ] **Later, after paper trading proves out:** first live test size (recommended: a small
       amount that would be fine to lose, cash only, no margin), and account type (taxable vs
