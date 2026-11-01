@@ -145,8 +145,12 @@ TRIAL_FIELDS = [
     "timestamp", "git_sha", "strategy", "params", "kind", "period_start", "period_end", "n_obs",
     "sharpe", "cagr", "total_return", "volatility", "max_drawdown", "alpha", "beta",
     "bench_sharpe", "bench_cagr", "annual_turnover", "total_costs", "skew", "kurtosis",
-    "slippage_bps", "universe", "notes", "returns_hash",
+    "slippage_bps", "universe", "notes", "returns_hash", "sharpe_excess",
 ]
+# `sharpe_excess` (added 2026-11-01): annualized Sharpe of daily returns in excess of T-bills
+# (longhist CASH / FRED DTB3). Blank when no T-bill series was available (e.g. offline tests).
+# `sharpe` stays the rf = 0 figure. Older rows were backfilled from their saved returns
+# (`backfill_sharpe_excess`).
 # DSR trial-counting rule (ISSUES.md Decisions): N = every row except walk-forward summaries and
 # identical-spec re-runs; the Sharpe variance uses daily-return strategy rows only.
 NOT_TRIALS = {"walk_forward", "rerun"}
@@ -164,6 +168,52 @@ def git_sha() -> str:
         return "unknown"
 
 
+def _read_records(path: Path) -> list[list[str]]:
+    with path.open(newline="") as f:
+        return list(csv.reader(f))
+
+
+def _write_records(path: Path, records: list[list[str]]) -> None:
+    """Rewrite a CSV with the csv module's own dialect (QUOTE_MINIMAL, CRLF), the same one
+    `append_row` uses, so untouched cells keep their exact bytes. Atomic replace."""
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    with tmp.open("w", newline="") as f:
+        csv.writer(f).writerows(records)
+    tmp.replace(path)
+
+
+def migrate_columns(path: Path, fields: list[str]) -> None:
+    """Append the missing trailing columns of `fields` (blank) to an existing CSV whose header is a
+    prefix of `fields`. Every existing cell keeps its bytes (no pandas round-trip, which would
+    reformat numbers and change line endings)."""
+    recs = _read_records(path)
+    if not recs:
+        return
+    header = recs[0]
+    if header == fields:
+        return
+    if fields[:len(header)] != header:
+        raise ValueError(f"{path}: header is not a prefix of the new fields; refusing to migrate")
+    extra = len(fields) - len(header)
+    _write_records(path, [fields] + [r + [""] * extra for r in recs[1:]])
+
+
+def set_column(path: Path, column: str, values: dict[int, str]) -> int:
+    """Fill `column` for the data rows given by 0-based position → value. Only that column's cells
+    change; returns how many cells changed."""
+    recs = _read_records(path)
+    j = recs[0].index(column)
+    n = 0
+    for i, v in values.items():
+        row = recs[i + 1]
+        if row[j] != v:
+            row[j] = v
+            n += 1
+    if n:
+        _write_records(path, recs)
+    return n
+
+
 def append_row(path: Path, fields: list[str], row: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     new = not path.exists() or path.stat().st_size == 0
@@ -171,8 +221,7 @@ def append_row(path: Path, fields: list[str], row: dict) -> None:
         with path.open(newline="") as f:
             header = next(csv.reader(f), [])
         if header != fields and fields[:len(header)] == header:
-            old = pd.read_csv(path, dtype=str, keep_default_na=False)
-            old.reindex(columns=fields, fill_value="").to_csv(path, index=False)
+            migrate_columns(path, fields)
     with path.open("a", newline="") as f:
         w = csv.DictWriter(f, fieldnames=fields, extrasaction="ignore")
         if new:
@@ -244,6 +293,7 @@ def _metrics_row(name: str, params: dict, kind: str, eq: pd.Series, beq: pd.Seri
         "strategy": name, "params": params, "kind": kind,
         "period_start": str(eq.index[0].date()), "period_end": str(eq.index[-1].date()),
         "n_obs": len(eq) - 1, "sharpe": round(m.sharpe, 4), "cagr": round(m.cagr, 5),
+        "sharpe_excess": None if m.sharpe_excess is None else round(m.sharpe_excess, 4),
         "total_return": round(m.total_return, 5), "volatility": round(m.volatility, 5),
         "max_drawdown": round(m.max_drawdown, 5),
         "alpha": None if m.alpha is None else round(m.alpha, 5),
@@ -266,13 +316,45 @@ def _total_return_benchmark(data: Panels, notes: str) -> tuple[Panels, str]:
     return out, notes
 
 
+def resolve_rf(rf: Any, data: Panels | None, index: pd.DatetimeIndex) -> pd.Series | None:
+    """Daily T-bill returns on `index` for excess-of-T-bill Sharpe.
+
+    rf="auto": the panel's own `CASH` column (longhist T-bill index) if it covers the window, else
+    longhist's cached FRED DTB3 for windows ending ≤ 2022 (cache only, no download; None if the
+    cache is missing, e.g. in CI), else for later windows the recent-rates path
+    (`riskfree.recent_tbill_returns`, with the panel's `BIL` closes as the fallback).
+    rf=None: no excess Sharpe. A Series or float is used as given."""
+    if rf is None or not isinstance(rf, str):
+        return rf
+    if rf != "auto":
+        raise ValueError(f"rf must be 'auto', None, a float or a Series, not {rf!r}")
+    from alpha_bot.data import riskfree  # lazy: riskfree → longhist → research
+    idx = pd.DatetimeIndex(index)
+    if not len(idx):
+        return None
+    if data is not None and "CASH" in data.symbols:
+        cash = data.close["CASH"].dropna()
+        if len(cash) and cash.index.min() < idx[0] and cash.index.max() >= idx.max():
+            return riskfree.rf_from_levels(cash, idx)
+    if idx.max() <= DEV[1]:
+        try:
+            return riskfree.tbill_returns(idx, download=False)
+        except Exception:  # noqa: BLE001 - the metric is optional; never fail a run over it
+            return None
+    bil = data.close["BIL"] if data is not None and "BIL" in data.symbols else None
+    return riskfree.recent_tbill_returns(idx, bil_close=bil)[0]
+
+
 def run_dev(strategy: SignalStrategy, panels: Panels, *, fundamentals: Any | None = None,
             start: str | pd.Timestamp | None = "auto", end: str | pd.Timestamp | None = None,
             slippage_bps: float = 5.0, band: float = 0.002, initial_cash: float = 100_000.0,
             max_weight: float | None = None, log: bool = True, registry: Path | None = None,
             kind: str = "dev", notes: str = "", universe: str = "", save_returns: bool = True,
-            benchmark_total_return: bool = True) -> DevRun:
+            benchmark_total_return: bool = True, rf: Any = "auto") -> DevRun:
     """Backtest `strategy` on the DEV period (hard-clipped) and log the trial.
+
+    rf: T-bill returns for `Metrics.sharpe_excess` and the registry's `sharpe_excess` column
+    (`resolve_rf`; "auto" by default, None to skip). It doesn't change any other number.
 
     start="auto" starts the evaluation at the first rebalance decision (close) with non-zero
     target weights, so signal warm-up isn't scored as cash. It never starts before DEV start.
@@ -301,8 +383,9 @@ def run_dev(strategy: SignalStrategy, panels: Panels, *, fundamentals: Any | Non
     res = backtest_panels(w, data, start=start, slippage_bps=slippage_bps, band=band, initial_cash=initial_cash,
                           rebalance=strategy.rebalance, max_weight=max_weight)
     beq = benchmark_equity(data, start=start, initial_cash=initial_cash, slippage_bps=slippage_bps)
-    m = compute_metrics(res.equity, beq)
-    bm = compute_metrics(beq)
+    rfs = resolve_rf(rf, data, res.equity.index)
+    m = compute_metrics(res.equity, beq, rf=rfs)
+    bm = compute_metrics(beq, rf=rfs)
     sk, ku = return_moments(res.returns)
     psr = probabilistic_sharpe(sharpe_per_period(res.returns), len(res.returns), sk, ku)
     row = None
@@ -416,7 +499,8 @@ def walk_forward(strategy_cls: type[SignalStrategy], grid: dict[str, Iterable] |
     bench = runs[0].bench_equity
     bench = bench[bench.index >= bench.index[bench.index.get_indexer([first])[0] - 1]]
     oos_eq = pd.concat([pd.Series([100_000.0], index=[bench.index[0]]), oos_eq])
-    m, bm = compute_metrics(oos_eq, bench), compute_metrics(bench)
+    rfs = resolve_rf("auto", None, oos_eq.index)
+    m, bm = compute_metrics(oos_eq, bench, rf=rfs), compute_metrics(bench, rf=rfs)
     log_trial(_metrics_row(strategy_cls.name, {"grid": params_list, "select": select_metric}, "walk_forward",
                            oos_eq, bench, m, bm, None, run_kw.get("slippage_bps", 5.0),
                            run_kw.get("universe", ""), f"{len(params_list)} candidates"), registry)

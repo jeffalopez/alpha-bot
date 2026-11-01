@@ -213,7 +213,7 @@ def test_trial_stats_counting_rule(tmp_path):
 
 def test_returns_store_and_header_migration(tmp_path):
     reg = tmp_path / "trials.csv"
-    old_fields = [f for f in research.TRIAL_FIELDS if f != "returns_hash"]
+    old_fields = research.TRIAL_FIELDS[:research.TRIAL_FIELDS.index("returns_hash")]   # pre-returns_hash header
     research.append_row(reg, old_fields, {"strategy": "old", "kind": "dev", "sharpe": 0.4})
     idx = pd.bdate_range("2016-01-04", periods=50)
     rets = pd.DataFrame({"ret": np.linspace(-0.01, 0.01, 50), "bench": 0.0}, index=idx)
@@ -246,3 +246,14 @@ def test_run_dev_saves_returns_and_registry_spa_pbo(tmp_path):
     assert s["n_trials"] == 3 and s["sharpe_haircut"] == pytest.approx(0.75 * row["sharpe"])
     assert isinstance(s["speed_limit"], V.SpeedLimit) and "psr_excess" in s
     assert "Harvey-Liu" in V.format_summary(row, registry=reg)
+
+
+def test_run_dev_logs_sharpe_excess(tmp_path):
+    p = make_dev_panels()
+    reg = tmp_path / "trials.csv"
+    run = research.run_dev(Momentum12_1(top_n=3), p, registry=reg, rf=1e-4)
+    none = research.run_dev(Momentum12_1(top_n=3), p, registry=reg, rf=None, kind="rerun")
+    t = research.load_trials(reg)
+    assert t["sharpe_excess"].iloc[0] == pytest.approx(run.metrics.sharpe_excess, abs=1e-4)
+    assert run.metrics.sharpe_excess < run.metrics.sharpe and run.bench_metrics.sharpe_excess is not None
+    assert pd.isna(t["sharpe_excess"].iloc[1]) and none.metrics.sharpe == run.metrics.sharpe

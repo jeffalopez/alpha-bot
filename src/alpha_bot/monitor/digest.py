@@ -63,6 +63,34 @@ def _ret(s: pd.Series, base_day: pd.Timestamp, end_day: pd.Timestamp) -> tuple[f
     return float(b.iloc[-1] / a.iloc[-1] - 1), str(b.index[-1].date())
 
 
+def risk_section(equity: pd.Series, spy: pd.Series | None, rf: pd.Series | None) -> list[str]:
+    """Plain-English "return per unit of risk" (Sharpe after T-bills) since the start."""
+    from alpha_bot.reports.metrics import MIN_RISK_DAYS, risk_adjusted_summary
+    L = ["## Return per unit of risk", ""]
+    try:
+        ra = risk_adjusted_summary(equity, spy, rf)
+    except ValueError:
+        ra = {"days": 0, "note": "rates unavailable"}
+    if "sharpe" not in ra:
+        L += [f"Not enough history yet (this needs at least {MIN_RISK_DAYS} trading days; there are "
+              f"{ra.get('days', 0)}).", ""]
+        return L
+    if ra.get("sharpe_excess") is None:
+        L += ["Not available this week (couldn't get Treasury bill interest rates).", ""]
+        return L
+    rate = float(pd.Series(rf).reindex(equity.index).dropna().mean() * 252) if rf is not None else float("nan")
+    rate_txt = f" (about {rate:.1%} a year lately)" if math.isfinite(rate) else ""
+    spy_x = ra.get("bench_sharpe_excess")
+    L += ["| | Since the start |", "|---|---:|",
+          f"| The bot | {ra['sharpe_excess']:.2f} |",
+          f"| S&P 500 (SPY) | {'n/a' if spy_x is None else f'{spy_x:.2f}'} |", "",
+          "This is the return per unit of risk, after counting the interest cash earns: how much the bot "
+          f"earned above simply holding Treasury bills{rate_txt}, divided by how much its value swung up "
+          "and down. Higher is better, and above zero means it beat cash. Over a few months it is mostly "
+          "noise.", ""]
+    return L
+
+
 def spy_levels(rec: PaperRecords, spy_closes: pd.Series | None = None) -> pd.Series:
     """SPY level by session: real closes if given, else from each report's since-start SPY return."""
     if spy_closes is not None and len(spy_closes):
@@ -108,7 +136,9 @@ def render_weekly(rec: PaperRecords, today: date, days: list[date], *, health: d
                   equity: pd.Series, spy: pd.Series, holdings: dict[str, float] | None, cash: float | None,
                   total_equity: float | None, holdings_asof: str, metrics: dict[str, Any],
                   resolved: list[dict], today_orders: list[dict] | None = None,
-                  expect_from: date | None = None) -> str:
+                  expect_from: date | None = None, rf: pd.Series | None = None) -> str:
+    """`rf`: daily T-bill returns on the bot's equity dates (`data.riskfree.recent_tbill_returns`),
+    for the "return per unit of risk" section. None → that section says it's not available."""
     st = rec.state or {}
     start = st.get("start") or {}
     ws = week_start(today)
@@ -135,6 +165,7 @@ def render_weekly(rec: PaperRecords, today: date, days: list[date], *, health: d
                      f"markets rise. Short-term differences mean very little.")
         L.append(f"_Bot figures through {bw_d or 'n/a'}, S&P 500 through {sw_d or 'n/a'}._")
         L.append("")
+        L += risk_section(eq[eq.index >= s0], spy, rf)
     L += ["## What it owns now", ""]
     if holdings is None:
         L += ["(not available)", ""]

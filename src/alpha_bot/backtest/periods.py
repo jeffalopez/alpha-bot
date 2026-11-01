@@ -25,6 +25,7 @@ from alpha_bot.backtest.research import (
     _metrics_row,
     log_trial,
     probabilistic_sharpe,
+    resolve_rf,
     return_moments,
     sharpe_per_period,
 )
@@ -58,11 +59,12 @@ def clip_to_predev(panels: Panels) -> Panels:
 def run_predev(strategy, panels: Panels, *, start: str | pd.Timestamp | None = "auto",
                slippage_bps: float = 5.0, band: float = 0.002, initial_cash: float = 100_000.0,
                max_weight: float | None = None, log: bool = True, registry: Path | None = None,
-               notes: str = "", universe: str = "", save_returns: bool = True) -> PreDevRun:
+               notes: str = "", universe: str = "", save_returns: bool = True, rf="auto") -> PreDevRun:
     """Backtest a `SignalStrategy` once on PRE_DEV (hard-clipped) vs SPY buy-and-hold over the
     same window, and log it as `kind="robustness_predev"`. Mirrors `research.run_dev`.
 
     start="auto" starts at the first rebalance decision with non-zero weights (skips warm-up).
+    rf: T-bill returns for the excess-of-T-bill Sharpe (`research.resolve_rf`; "auto" by default).
     """
     if slippage_bps < MIN_SLIPPAGE_BPS:
         raise ValueError(f"slippage_bps must be ≥ {MIN_SLIPPAGE_BPS} (CLAUDE.md §6)")
@@ -77,7 +79,8 @@ def run_predev(strategy, panels: Panels, *, start: str | pd.Timestamp | None = "
     res = backtest_panels(w, data, start=start, slippage_bps=slippage_bps, band=band, initial_cash=initial_cash,
                           rebalance=strategy.rebalance, max_weight=max_weight)
     beq = benchmark_equity(data, start=start, initial_cash=initial_cash, slippage_bps=slippage_bps)
-    m, bm = compute_metrics(res.equity, beq), compute_metrics(beq)
+    rfs = resolve_rf(rf, data, res.equity.index)
+    m, bm = compute_metrics(res.equity, beq, rf=rfs), compute_metrics(beq, rf=rfs)
     sk, ku = return_moments(res.returns)
     psr = probabilistic_sharpe(sharpe_per_period(res.returns), len(res.returns), sk, ku)
     row = None

@@ -101,6 +101,29 @@ NY = ZoneInfo("America/New_York")
 COLLAR_MISS_STATUSES = frozenset({"canceled", "expired", "done_for_day"})
 
 
+def risk_adjusted_performance(data: Any, paper: pd.Series, spy: pd.Series | None, s0: date, t: pd.Timestamp
+                              ) -> dict:
+    """Since-start Sharpe (rf = 0) and Sharpe after T-bills for the report. T-bill rates: FRED DTB3
+    (`data.riskfree.recent_tbill_returns`), else BIL's dividend-adjusted closes from `data`.
+    Never raises: a reporting metric must not fail a run."""
+    from alpha_bot.data import riskfree
+    from alpha_bot.reports.metrics import MIN_RISK_DAYS, risk_adjusted_summary
+    try:
+        paper = paper.dropna().sort_index()
+        if len(paper) <= MIN_RISK_DAYS:
+            return risk_adjusted_summary(paper, spy)
+        rf, src = riskfree.recent_tbill_returns(paper.index)
+        if rf is None and data is not None:
+            try:
+                bil = data.daily_bars(["BIL"], s0, t.date(), "all")["BIL"]["close"]
+                rf, src = riskfree.rf_from_levels(bil, paper.index), "BIL total return"
+            except Exception:  # noqa: BLE001 - fall back to no excess figure
+                rf, src = None, "none"
+        return risk_adjusted_summary(paper, spy, rf, rf_source=src)
+    except Exception as e:  # noqa: BLE001
+        return {"error": f"{type(e).__name__}: {e}"}
+
+
 @dataclass
 class LiveConfig:
     strategy: str
@@ -767,6 +790,7 @@ class LiveEngine:
                 paper = pd.Series({pd.Timestamp(k): v for k, v in state.get("equity_log", {}).items()}).sort_index()
                 perf["tracking"] = tracking(paper, sim)
                 perf["sim_equity_last"] = float(sim.iloc[-1]) if len(sim) else None
+                perf["risk_adjusted"] = risk_adjusted_performance(self.data, paper, spy, s0, t)
             else:
                 perf["spy_return"] = 0.0
                 perf["tracking"] = {"days": 0}

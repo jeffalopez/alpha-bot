@@ -374,7 +374,8 @@
 
 ## 📋 Backlog
 
-- [ ] **Report excess-of-T-bill Sharpe everywhere** (`reports/metrics`, the research CLI, holdout and digest), alongside rf = 0. Re-state README claims on that basis.
+- [x] ~~**Report excess-of-T-bill Sharpe everywhere**~~ (done 2026-11-01, see Done).
+- [ ] Fill `sharpe_excess` for the 137 registry rows without saved returns (older stock/intraday trials) only if a decision needs them: it takes deterministic `rerun`s, not new trials.
 - [x] ~~Registered `core_portfolio` wrapper plus parity test~~ (done 2026-10-31, see Done).
 - [ ] **Next:** holdout look #2 for R4-1 `core_portfolio` (pre-committed rule: Sharpe ≥ B1's − 0.10 and max
   DD ≤ B1's). The holdout CLI's default loader is the Alpaca top-500 universe, so check that its panels
@@ -539,6 +540,20 @@
 
 ## ✅ Done
 
+- 2026-11-01: **Excess-of-T-bill Sharpe reported everywhere** (Claude). New `data/riskfree.py`: daily
+  T-bill returns from longhist `CASH` (FRED DTB3) for windows up to 2022, and a recent-rates path for
+  live/paper/holdout (FRED API key, then the keyless CSV, then BIL total return). `compute_metrics(rf=)`
+  adds `sharpe_excess` and `alpha_excess`; existing fields are unchanged. These flow through `run_dev`,
+  `run_predev`, `walk_forward`, `validation.summarize` (`sharpe_excess_tbill`; its old `sharpe_excess`
+  key still means excess over SPY), `format_report`, the holdout CLI and log (new columns
+  `sharpe_excess`, `bench_sharpe_excess`), the paper report and the weekly digest ("return per unit of
+  risk, after counting the interest cash earns"). Registry: new column `sharpe_excess`. The migration
+  is byte-preserving (verified: every old line is unchanged except for one appended cell).
+  **Backfilled 86 of 223 rows** (all rows with saved returns), with no new rows or trials. RESEARCH.md
+  → "Key results restated" covers B1, R3-1, R3-2, R4-1, C2 and SPY on DEV and PRE_DEV, plus holdout look
+  #1, recomputed without a new look: B1 0.990 vs SPY 1.045 net of T-bills, versus −0.012 at rf = 0.
+  Every in-sample "Sharpe above SPY" claim survives but shrinks: R3-2 / R4-1 on DEV go from +0.23 to
+  +0.14, and B1 over 1993–2015 from +0.08 to +0.03. README status reworded to match.
 - 2026-10-31: **`core_portfolio` registered + parity test + virtual forward test.** `CorePortfolio` in
   `strategies/round4.py` (and `R3_1_FDM`); tests in `tests/test_round4.py` (registration, frozen defaults,
   synthetic parity, BIL binding via the live `SignalAdapter`, no look-ahead, real-data parity on PRE_DEV

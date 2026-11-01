@@ -15,3 +15,6 @@ _COMMON = dict(deadline=None, print_blob=True,
 settings.register_profile("ci", max_examples=50, **_COMMON)
 settings.register_profile("thorough", max_examples=3000, **_COMMON)
 settings.load_profile(os.environ.get("HYPOTHESIS_PROFILE", "ci"))
+
+# Excess-of-T-bill Sharpe: never download recent T-bill rates during tests (data/riskfree.py).
+os.environ.setdefault("ALPHA_BOT_RF_OFFLINE", "1")
