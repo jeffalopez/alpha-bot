@@ -63,6 +63,7 @@ Paths below are relative to `src/alpha_bot/` unless they start with `tests/`.
 | `scripts/setup.sh` | ✅ | Points `core.hooksPath` at `.githooks` (run once per clone) |
 | `scripts/intraday_trials.py` | ✅ | Runs the pre-registered intraday trials (I1–I3b), 4/6 bps stress and the QQQ robustness run; writes to the registry only with `--log` |
 | `scripts/check_connection.py` | ✅ | Verifies the Alpaca **paper** keys in `.env` (read-only, refuses live mode) |
+| `research/prereg/` | ✅ | Pre-registration records (hypothesis, exact spec, pass bar) committed **before** a confirmation-track trial runs |
 | `.claude/settings.json` | ✅ | Claude Code `SessionStart` hook: runs `setup.sh` if hooks aren't enabled |
 
 ## Risk policy (medium posture; see ISSUES.md → Decisions)
@@ -108,6 +109,7 @@ metadata. See RESEARCH.md → Alpaca historical universe data.
 
 ## Change log (structural changes only, newest first)
 
+- 2026-10-31: `research/prereg/` added for confirmation-track pre-registrations (round 2: STMOM, VIX-target).
 - 2026-10-31: Intraday capability: `data/minute.py` (DEV-only minute SIP bars, calendar-based regular session), `backtest/intraday.py` (minute-bar day-trading backtester, daily equity out), `strategies/intraday.py` (Gao momentum, noise-area momentum), `scripts/intraday_trials.py`, `tests/test_intraday.py`. Minute cache in `~/alpha-bot/data/cache/minute/`.
 - 2026-10-31: Strategy library: `strategies/library.py` (A1–A3 quality composites with buffer, B1–B2 SPY vol-target/trend sleeves, C1 vol-scaled A), `data/stock_inputs.py` (point-in-time EDGAR signal panels, CIK resolution, SIC), `backtest/delisting.py` (bankruptcy haircut), `scripts/build_stock_inputs.py` and `scripts/run_strategy_library.py` (DEV campaign runner). Engine and harness unchanged; signal strategies may now set `self.rebalance` to a date list inside `weights()`.
 - 2026-10-31: Added `data/edgar.py` (point-in-time SEC fundamentals + Form 4 insider trades) with fixtures and a `network` pytest marker (deselected by default). `requests` is now a direct dependency.
