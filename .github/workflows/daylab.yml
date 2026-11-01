@@ -143,19 +143,8 @@ jobs:
         if: always() && steps.keys.outputs.run == 'true'
         run: |
           cd "$OUT"
-          git config user.name "alpha-bot"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A state/slot4 reports/slot4 2>/dev/null || true
-          git add -A ops/dispatched 2>/dev/null || true      # separate: a missing path would void the whole add
-          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
-          git commit -qm "daylab: slot4 $(date -u +%Y-%m-%dT%H:%MZ)"
-          for i in 1 2 3 4 5; do
-            if git push origin HEAD:paper-reports; then exit 0; fi
-            echo "push rejected; rebasing on the latest paper-reports (attempt $i)"
-            sleep $((i * 5))
-            git pull --rebase -q origin paper-reports || { git rebase --abort; exit 1; }
-          done
-          exit 1
+          # commit + push with retries (rebase, jitter; missing paths skipped): one tested script
+          bash "$GITHUB_WORKSPACE/scripts/push_paper_reports.sh" "daylab: slot4 $(date -u +%Y-%m-%dT%H:%MZ)" state/slot4 reports/slot4 ops/dispatched
 
   lab7:
     name: day-trade lab (slot7)
@@ -232,15 +221,5 @@ jobs:
         if: always() && steps.keys.outputs.run == 'true'
         run: |
           cd "$OUT"
-          git config user.name "alpha-bot"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A state/slot7 reports/slot7 2>/dev/null || true
-          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
-          git commit -qm "daylab: slot7 $(date -u +%Y-%m-%dT%H:%MZ)"
-          for i in 1 2 3 4 5; do
-            if git push origin HEAD:paper-reports; then exit 0; fi
-            echo "push rejected; rebasing on the latest paper-reports (attempt $i)"
-            sleep $((i * 5))
-            git pull --rebase -q origin paper-reports || { git rebase --abort; exit 1; }
-          done
-          exit 1
+          # commit + push with retries (rebase, jitter; missing paths skipped): one tested script
+          bash "$GITHUB_WORKSPACE/scripts/push_paper_reports.sh" "daylab: slot7 $(date -u +%Y-%m-%dT%H:%MZ)" state/slot7 reports/slot7

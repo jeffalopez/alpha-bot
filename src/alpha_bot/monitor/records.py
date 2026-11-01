@@ -132,6 +132,7 @@ class PaperRecords:
     runs: list[RunLine] = field(default_factory=list)
     alerts_log: list[str] = field(default_factory=list)
     slot: str | None = None
+    problems: list[str] = field(default_factory=list)   # unreadable files (skipped), for the monitor
 
     @property
     def layout(self) -> Layout:
@@ -165,23 +166,39 @@ class PaperRecords:
 def load_records(root: Path | str, strategy: str, slot: str | None = None) -> PaperRecords:
     root = Path(root)
     lay = Layout(root, slot)
+    problems: list[str] = []
+
+    def rel(p: Path) -> str:
+        return str(p.relative_to(root)) if p.is_relative_to(root) else str(p)
+
+    def read_obj(p: Path) -> dict | None:
+        """A JSON object, or None (and a problem noted) if the file is truncated / garbage / not an object."""
+        try:
+            v = json.loads(p.read_text())
+        except (OSError, ValueError) as e:            # ValueError includes UnicodeDecodeError
+            problems.append(f"{rel(p)}: {type(e).__name__}: {e}"[:200])
+            return None
+        if not isinstance(v, dict):
+            problems.append(f"{rel(p)}: not a JSON object ({type(v).__name__})")
+            return None
+        return v
+
     sp = lay.state_dir / f"{strategy}.json"
-    state = json.loads(sp.read_text()) if sp.exists() else None
+    state = read_obj(sp) if sp.exists() else None
     rd = lay.report_dir
     reports: dict[str, dict] = {}
     if rd.exists():
         for p in sorted(rd.iterdir()):
             if REPORT_NAME.match(p.name):
-                try:
-                    r = json.loads(p.read_text())
-                except ValueError:
+                r = read_obj(p)
+                if r is None:
                     continue
                 if r.get("mode") == "execute" and r.get("strategy") == strategy:
                     reports[p.stem] = r
     runs = []
     rl = rd / "runs.log"
     if rl.exists():
-        for line in rl.read_text().splitlines():
+        for line in rl.read_text(errors="replace").splitlines():
             m = RUN_LINE.match(line.strip())
             if not m:
                 continue
@@ -191,8 +208,8 @@ def load_records(root: Path | str, strategy: str, slot: str | None = None) -> Pa
                 continue
             runs.append(RunLine(ts, m["strategy"], m["mode"], m["status"], m["detail"], m["run_id"], line))
     al = rd / "alerts.log"
-    alerts = al.read_text().splitlines() if al.exists() else []
-    return PaperRecords(root, strategy, state, reports, runs, alerts, slot)
+    alerts = al.read_text(errors="replace").splitlines() if al.exists() else []
+    return PaperRecords(root, strategy, state, reports, runs, alerts, slot, problems)
 
 
 BAD = ("aborted", "halted", "error")

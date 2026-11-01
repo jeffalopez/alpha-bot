@@ -392,11 +392,32 @@ class GitHub:
         except FileNotFoundError:
             return None
         if r.get("content"):
-            return json.loads(base64.b64decode(r["content"]).decode())
+            try:
+                return valid_cache(json.loads(base64.b64decode(r["content"]).decode()))
+            except ValueError:               # truncated / not JSON / not UTF-8: rescan, never guess GREEN
+                return None
         return None                          # > 1 MB (never expected: ~100 KB a month): start fresh
 
 
 # ====================================================================== cache
+def valid_cache(c: Any) -> dict[str, Any] | None:
+    """`c` if it has the shape refresh/summarize rely on, else None (→ a full rescan of the month). A broken
+    ops/budget.json must cost one rescan, never crash the guard or the daily refresh (which would leave the
+    broken file in place and the guard on its blind GREEN fallback for the rest of the month)."""
+    if not isinstance(c, dict) or not isinstance(c.get("runs"), dict) or not isinstance(c.get("month"), str):
+        return None
+    for run in c["runs"].values():
+        if not isinstance(run, dict) or not isinstance(run.get("jobs"), list):
+            return None
+        if any(not isinstance(j, list) or len(j) != 5 for j in run["jobs"]):
+            return None
+    if c.get("summary") is not None and not isinstance(c["summary"], dict):
+        return None
+    if c.get("scan_from") is not None and (not isinstance(c["scan_from"], str) or _ts(c["scan_from"]) is None):
+        return None
+    return c
+
+
 def empty_cache(month: str) -> dict[str, Any]:
     return {"version": CACHE_VERSION, "month": month, "runs": {}, "scan_from": None, "updated_at": None,
             "summary": None, "last_month": None}
@@ -409,6 +430,7 @@ def _month_key(d: date) -> str:
 def roll_month(cache: dict | None, now: datetime) -> dict[str, Any]:
     """The cache for ``now``'s month; at a rollover the old month's summary/profile is kept as a prior."""
     key = _month_key(now.date())
+    cache = valid_cache(cache)
     if not cache or cache.get("version") != CACHE_VERSION:
         return empty_cache(key)
     if cache.get("month") == key:
@@ -815,8 +837,8 @@ def load_local(root: str | Path | None) -> dict | None:
         return None
     p = Path(root) / CACHE_PATH
     try:
-        return json.loads(p.read_text()) if p.exists() else None
-    except ValueError:
+        return valid_cache(json.loads(p.read_text())) if p.exists() else None
+    except ValueError:                       # incl. UnicodeDecodeError
         return None
 
 

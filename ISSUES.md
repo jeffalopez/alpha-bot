@@ -1009,6 +1009,25 @@
 
 ## 🐛 Known Bugs
 
+- [ ] **Needs-review (chaos drills 2026-11-01, `execution/*` not edited by the drill agent):**
+      1. **A corrupt day-lab state blinds its monitor.** `execution/daylab.load_lab_state` (`daylab.py:378-384`)
+         raises on a truncated/garbage `state/<lab>/daylab.json`, and `run_lab_monitor` (`daylab.py:1054`) calls
+         it before anything else, so `daylab monitor` exits 1 and writes **no** `health/<lab>.json`. Trading is
+         safe (the lab's `run` also raises before touching the broker: fail closed), but nothing heals and
+         `combined` only shows a LOG "monitor_missing" for the lab. Repro: `mkdir -p /tmp/lab/state/slot4 &&
+         echo '{"version": 1, "strat' > /tmp/lab/state/slot4/daylab.json && PYTHONPATH=src .venv/bin/python -m
+         alpha_bot.execution.daylab monitor --slot slot4 --root /tmp/lab` → `JSONDecodeError`, no health file.
+         Suggested: catch it in `run_lab_monitor`, write health with a HALT_SAFE `state_unreadable` finding (and
+         the HALT_SAFE flag), like `monitor/run.py` now does with `records_unreadable`.
+      2. Same pattern, lower impact: `execution/state.load_state` and `execution/virtual.load_ledger` raise on a
+         corrupt file (engine: status `error`, no orders, the run-error streak escalates to HALT_SAFE: correct;
+         virtual: per-strategy error). No auto-repair from git history; a maintenance agent has to restore the
+         file (`git log -p -- state/<slot>/<strategy>.json` on paper-reports). Decide whether that stays manual.
+      Drills that passed on the engine (no change needed): GitHub's late run after a fallback trade places 0
+      new orders ("already submitted"); the next day trades with no duplicate client id; calendar API down →
+      0 orders; DST-switch days (2026-11-02, 2027-03-15) trade once on the in-window cron and no-op on the
+      other; early-close day trades normally; a broker clock past 09:25 ET → 0 orders.
+
 - [ ] **Needs review: research audit 2026-11 (data/broker/ops), code assumptions vs Alpaca docs**
       (`research/audit/2026-11_data_broker_ops_audit.md`). Nothing blocks the 2026-11-02 runs, and no code was
       changed. Ordered by risk:
@@ -1137,6 +1156,34 @@
   - **Recommendation:** the trading strategies belong in an IRA or Roth at scale. The taxable $5–10k first test is
     still fine (about $100–350/yr), but check the 401(k) S&P 500 wash trap first: −0.86 pp/yr for B1 at $10k on
     PRE_DEV.
+- 2026-11-01: **Chaos drills for the infrastructure** (`tests/test_chaos_{push,fallback,budget,monitor}.py`,
+  56 drills, all offline: local bare repos, FakeBroker through `LiveEngine.run`, patched urllib). Bugs found and
+  fixed (failing drill first):
+  - **High: concurrent pushes lost commits.** The 9 inline push loops (5 pushes, fixed `sleep i*5`, no push after
+    the last rebase) failed for at least one of 9 simultaneous morning (and evening) jobs in every drill run: that slot's state
+    never reached paper-reports (next run: stale state → `unknown_order` halt). Now one tested
+    `scripts/push_paper_reports.sh` (12 pushes, jittered capped backoff, push after the last rebase, network
+    errors retried, conflict = loud failure, never `--force`), called by every workflow.
+  - **High: a missing path voided the whole `git add`.** `git add -A state reports alerts` with no `alerts/` (a
+    fresh branch, or no alert ever opened) staged nothing → "nothing to commit" → the paper run's state was
+    silently discarded. The script adds each path separately.
+  - **High: one fallback conflict dropped every later fallback job.** Each job commit also appended
+    `reports/fallback/runs.log`; once GitHub's late run made one job's commit conflict, every later job's commit
+    conflicted on runs.log and was dropped too (slot2's state lost because slot1 collided). runs.log now has its
+    own last commit.
+  - **Medium: the fallback did nothing when GitHub (git too) was down.** `Repo.sync` raised on the failed fetch.
+    It now works from the local copy (engines reconcile against the broker), keeps the commits and replays them
+    when GitHub is back; a branch never fetched → `git_unavailable`, nothing runs.
+  - **Medium: a corrupt `monitor.json` crashed the slot monitor every day, and a corrupt engine state / runs.log
+    with bad bytes crashed it too** (no health file, alerts frozen). Now a LOG `records_unreadable` finding; a
+    broken monitor.json is kept as `monitor.json.corrupt-<day>` and its HALT_SAFE/DEGRADE alerts are restored
+    from the flag files, so recovery can never clear a hold early.
+  - **Medium: a corrupt `ops/budget.json` crashed `budget refresh` (the bad file then stayed forever) and made the
+    guard fall back to blind GREEN.** `valid_cache()` → full rescan, true tier.
+  Drilled and fine as is: fresh repo (no paper-reports) for the workflows, rebase-conflict path, API 403/401 (no
+  retry) vs 500/502/429 (3 tries), HTML instead of JSON, month rollover mid-run, a cache from a skewed future
+  month, broker clock beats a skewed runner clock, calendar down (monitor: built-in holidays; fallback/engine:
+  nothing runs), DST-switch days, early close. Engine follow-ups → Known Bugs "Needs-review (chaos drills)".
 - 2026-11-01: Fixed audit follow-up #1. `heartbeat.cancel_stale_own_orders` now cancels only after today's close (or on a non-session day), so a pre-open manual or delayed monitor run can no longer cancel the morning's OPG orders. Test: `test_never_cancels_pre_open_auction_orders`.
 
 - 2026-11-01: Research audit of the data, broker and ops notes in RESEARCH.md (Alpaca paper trading, order types, data plans, universe, survivorship, EDGAR, long history, live readiness, broker choice, Investing 101). Claims were checked against the primary docs and read-only Alpaca/SEC probes, graded A/B/C, and corrected in place. Report: `research/audit/2026-11_data_broker_ops_audit.md`. Code follow-ups are under Known Bugs → "Needs review: research audit 2026-11".

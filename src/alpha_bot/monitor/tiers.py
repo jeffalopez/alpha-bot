@@ -131,6 +131,13 @@ CATALOG: dict[str, dict[str, str]] = {
                         "cause": "Engine cannot plan tomorrow's run: broker/data API error, bad state file, or a "
                                  "code bug. Trading is degraded until a dry run passes again.",
                         "reproduce": _DRY},
+    "records_unreadable": {"title": "A file the monitor reads on paper-reports is truncated or corrupt",
+                           "cause": "A job died mid-write or a bad merge/edit on paper-reports (engine state, a "
+                                    "daily report, runs.log or monitor.json). The monitor skipped the broken part; "
+                                    "a broken monitor.json is kept as monitor.json.corrupt-<day> and its HALT_SAFE/"
+                                    "DEGRADE alerts are restored from the flag files. A broken engine state makes "
+                                    "the engine error (no orders) until it is repaired from git history.",
+                           "reproduce": "git log -p -- <file> on paper-reports ; " + _MON},
 }
 
 
@@ -155,9 +162,46 @@ def load_monitor_state(path: Path) -> dict[str, Any]:
     if not path.exists():
         return new_monitor_state()
     s = json.loads(path.read_text())
+    if not isinstance(s, dict) or not isinstance(s.get("alerts"), dict):
+        raise ValueError(f"monitor state {path} is not a monitor state object")
     if s.get("version") != MONITOR_STATE_VERSION:
         raise ValueError(f"monitor state {path} has version {s.get('version')}")
     return s
+
+
+RESTORED_SUFFIX = "_restored"
+
+
+def recover_monitor_state(path: Path, state_dir: Path, day: date, write: bool = True) -> tuple[dict[str, Any], str]:
+    """A fresh monitor state after ``path`` turned out unreadable, WITHOUT forgetting active holds: every alert
+    named in an existing HALT_SAFE / DEGRADE flag file is re-opened at that tier (clean count 0), so the flag
+    can't be cleared by the next ``sync_flags`` before its normal number of clean checks. A flag that names no
+    alert re-opens ``<flag>_restored``. The broken file is kept as ``monitor.json.corrupt-<day>``."""
+    s = new_monitor_state()
+    kept = ""
+    if write and path.exists():
+        dst = path.with_name(f"{path.name}.corrupt-{day}")
+        os.replace(path, dst)
+        kept = dst.name
+    for tier, name in ((HALT_SAFE, HALT_FILE), (DEGRADE, DEGRADE_FILE)):
+        p = Path(state_dir) / name
+        if not p.exists():
+            continue
+        try:
+            info = json.loads(p.read_text() or "{}")
+        except (OSError, ValueError):
+            info = {}
+        info = info if isinstance(info, dict) else {}
+        ids = [str(x) for x in info.get("alerts") or []] or [f"{name.lower()}{RESTORED_SUFFIX}"]
+        for aid in ids:
+            if aid in s["alerts"]:
+                continue
+            s["alerts"][aid] = {"id": aid, "check": aid, "status": "open", "tier": tier,
+                                "first_seen": info.get("since") or str(day), "last_seen": str(day), "consecutive": 1,
+                                "occurrences": 1, "clean_checks": 0, "history": [], "clear_after": CLEAR_AFTER[tier],
+                                "title": CATALOG.get(aid, {}).get("title", aid),
+                                "detail": f"restored from the {name} flag after monitor.json was unreadable"}
+    return s, kept
 
 
 def save_json(path: Path, obj: Any) -> None:

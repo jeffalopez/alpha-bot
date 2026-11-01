@@ -36,10 +36,12 @@ from alpha_bot.monitor.tiers import (
     HEALTH,
     LOG,
     MAX_HISTORY,
+    RESTORED_SUFFIX,
     Finding,
     apply_findings,
     load_monitor_state,
     overall_tier,
+    recover_monitor_state,
     save_json,
     sync_flags,
     write_alert_files,
@@ -198,8 +200,23 @@ def run_monitor(cfg: MonitorConfig, broker=None, data=None) -> dict[str, Any]:
             x.self_heal.append(f"{x.tier} flag set: engine runs checks but submits no orders until this clears")
 
     # 6. alert lifecycle, flags, files -----------------------------------------------------------
+    problems, unreadable_heal, unreadable_ev = list(rec.problems), [], {}
     mpath = state_dir / "monitor.json"
-    mstate = load_monitor_state(mpath)
+    try:
+        mstate = load_monitor_state(mpath)
+    except (OSError, ValueError) as e:      # truncated / garbage / wrong shape: never crash, never drop a hold
+        mstate, kept = recover_monitor_state(mpath, state_dir, today, write=cfg.write)
+        problems.append(f"{lay.state_rel}/monitor.json: {type(e).__name__}: {e}"[:300])
+        unreadable_ev = {"kept_as": kept, "restored_alerts": sorted(mstate["alerts"])}
+        unreadable_heal.append(healed("restore_monitor_state", f"fresh monitor state; holds restored from the "
+                                                               f"flag files: {sorted(mstate['alerts'])}"))
+    if problems:
+        findings.append(Finding("records_unreadable", LOG, "; ".join(problems)[:500],
+                                {"problems": problems[:20], **unreadable_ev},
+                                ["skipped the unreadable part", *unreadable_heal]))
+    evaluated.add("records_unreadable")
+    if is_session:                          # restored placeholder alerts clear like any session check
+        evaluated |= {aid for aid in mstate["alerts"] if aid.endswith(RESTORED_SUFFIX)}
     sym = f"--symbols {cfg.symbols}" if cfg.symbols else ""
     transitions = apply_findings(mstate, findings, evaluated, today,
                                  context={"strategy": cfg.strategy, "symbols": sym})

@@ -199,6 +199,7 @@ Paths below are relative to `src/alpha_bot/` unless they start with `tests/`.
 | `.githooks/pre-push` | ✅ | Runs the doc gate before every push |
 | `scripts/check_docs.py` | ✅ | Doc gate: checks ISSUES/ARCHITECTURE updates and size caps on the pushed tree (`check_sizes`): CLAUDE.md and RESEARCH.md ≤ 40,000 chars (warn > 32,000), each `research/topics/*.md` ≤ 60,000. RESEARCH.md and everything under `research/` count as docs. Tests: `tests/test_check_docs.py` (caps, end-to-end on a temp repo, header blocks and link/anchor resolution across the research knowledge base) |
 | `scripts/setup.sh` | ✅ | Points `core.hooksPath` at `.githooks` (run once per clone) |
+| `scripts/push_paper_reports.sh` | ✅ | The one commit+push step of every workflow job that writes `paper-reports`: adds each path separately (a missing path no longer voids the add), push → jittered backoff → `pull --rebase` → push, 12 attempts, never `--force`, a conflict fails loudly. Drilled by `tests/test_chaos_push.py` (9 concurrent jobs, fresh branch) |
 | `src/alpha_bot/ops/fallback.py` | ✅ | **Local fallback runner** (Jeff's Mac, launchd): `python -m alpha_bot.ops.fallback run --phase morning\|afternoon\|evening [--dry-run [--as-of ISO]]`, `status --phase P`, `setup`. Runs a workflow job locally only when the paper-reports branch shows no trace of GitHub's run for today's session after the grace deadline. See "Local fallback data flow" |
 | `ops/launchd/com.alphabot.fallback.{morning,afternoon,evening}.plist` | ✅ | launchd agents (weekdays, Pacific 06:12+06:20 / 12:40+12:44 / 15:00+16:30 = ET 09:12 / 15:40 / 18:00 all year); `__HOME__` is filled in by the installer |
 | `scripts/install_fallback.sh`, `scripts/uninstall_fallback.sh` | ✅ | Idempotent install (`fallback setup`, plists into `~/Library/LaunchAgents`, `launchctl bootout` + `bootstrap gui/$UID`, read-only `status`) / removal (keeps `~/alpha-bot-fallback`) |
@@ -377,6 +378,14 @@ Essential (never guarded): paper-trade `paper`, daylab `lab`, monitor `slot` + `
   `VOL_MATCHED_DEFAULT` (rf-financed vol matching by default; round scripts report it next to the legacy rf = 0
   column), new `scripts/rerun_stmom_v2.py`, new `research/trials_corrections.csv` and `research/results/`. No new
   dependencies.
+- 2026-11-01: **Chaos drills for the infrastructure** (`tests/test_chaos_{push,fallback,budget,monitor}.py`). New
+  `scripts/push_paper_reports.sh` replaces the 9 inline push loops in paper-trade/daylab/monitor/optional.yml
+  (the workflows call `$GITHUB_WORKSPACE/scripts/push_paper_reports.sh "<msg>" <paths>`). `ops/fallback.py`:
+  runs.log in its own commit; `Repo.sync` works from the local copy when GitHub is unreachable; a never-fetched
+  branch → `git_unavailable`. `ops/budget.py`: `valid_cache()` (a corrupt `ops/budget.json` → full rescan).
+  `monitor/records.load_records` never raises on a corrupt file (`PaperRecords.problems` → LOG finding
+  `records_unreadable`); `monitor/tiers.recover_monitor_state` (a corrupt `monitor.json` is kept as
+  `monitor.json.corrupt-<day>` and the HALT_SAFE/DEGRADE alerts are restored from the flag files).
 - 2026-11-01: **Local fallback runner.** New package `ops/` with `ops/fallback.py` (+ `tests/test_fallback.py`),
   `ops/launchd/*.plist`, `scripts/install_fallback.sh` / `uninstall_fallback.sh`. Runs a missed GitHub job on
   Jeff's Mac with the workflow's exact command and only that slot's keys; integrates through the `paper-reports`
@@ -489,7 +498,7 @@ paper-reports checkout ─► self-test: pytest -q (offline, once) + engine --dr
         └─► findings ─► tiers.apply_findings (open / escalate / clean count / resolve)
               ├─► state/<slot>/{HALT_SAFE,DEGRADE,RESYNC} (read by that slot's next run) + monitor.json
               ├─► alerts/<slot>/open|resolved/<id>.json, health/<slot>.json, reports/monitor/<slot>/{day.json,selfheal.log}
-              └─► Fridays: reports/weekly/<slot>/YYYY-MM-DD.md ─► commit + push paper-reports (rebase retry)
+              └─► Fridays: reports/weekly/<slot>/YYYY-MM-DD.md ─► commit + push paper-reports (scripts/push_paper_reports.sh)
 lab monitor job ─► ops/budget.py refresh (ops/budget.json) ─► surplus --window after_close (SURPLUS only: gh workflow run optional.yml)
   └─► combined ─► health.json (all slots + leaderboard + budget) + Fridays reports/weekly/YYYY-MM-DD.md (one page for Jeff)
         └─► dashboard ─► DASHBOARD.md + dashboard/<slot>.svg (daily phone page; + research/reviews/weekly_*.md)
@@ -533,9 +542,13 @@ launchd (weekdays, PT) ─► fallback run --phase P ─► flock ~/alpha-bot-fa
   ├─ run missing jobs with the workflow's exact argv; cwd run/<slot>/ (own data/cache, like Actions' per-slot
   │  cache); child env = PATH, HOME=envhome/, PYTHONPATH=code/src, TRADING_MODE=paper, ALPHA_BOT_KILL_SWITCH
   │  (trading jobs) + that job's two key variables only. Trading jobs run in parallel (separate state dirs).
-  └─ one commit per job ("fallback: <job> <utc>", only that job's paths + reports/fallback/runs.log), then a
-     plain push; rejected → fetch, cherry-pick each local commit onto origin, retry ×5. A commit that conflicts
-     (GitHub's late run touched the same files) is saved to rejected/ as a patch and dropped: GitHub's record wins.
+  └─ one commit per job ("fallback: <job> <utc>", only that job's paths), then one "fallback: runs.log" commit
+     (reports/fallback/runs.log, kept out of the job commits so one dropped job can't make the others conflict),
+     then a plain push; rejected → fetch, cherry-pick each local commit onto origin, retry ×5. A commit that
+     conflicts (GitHub's late run touched the same files) is saved to rejected/ as a patch and dropped: GitHub's
+     record wins. GitHub unreachable (fetch fails) → work from the local copy (engines reconcile against the
+     broker), keep the commits, replay them on the next run that reaches GitHub. Branch never fetched (fresh
+     repo) → status git_unavailable, nothing runs.
 ```
 
 | phase | jobs | evidence that GitHub ran (today's session, ET) | act window (ET) |

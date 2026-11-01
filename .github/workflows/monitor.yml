@@ -223,18 +223,8 @@ jobs:
         if: always() && steps.keys.outputs.run == 'true'
         run: |
           cd "$OUT"
-          git config user.name "alpha-bot"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A state reports alerts health 2>/dev/null || true
-          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
-          git commit -qm "monitor: ${SLOT} $(date -u +%Y-%m-%dT%H:%MZ)"
-          for i in 1 2 3 4 5; do
-            if git push origin HEAD:paper-reports; then exit 0; fi
-            echo "push rejected; rebasing on the latest paper-reports (attempt $i)"
-            sleep $((i * 5))
-            git pull --rebase -q origin paper-reports || { git rebase --abort; exit 1; }
-          done
-          exit 1
+          # commit + push with retries (rebase, jitter; missing paths skipped): one tested script
+          bash "$GITHUB_WORKSPACE/scripts/push_paper_reports.sh" "monitor: ${SLOT} $(date -u +%Y-%m-%dT%H:%MZ)" state reports alerts health
 
   daylab7:
     name: monitor slot7 (day-trade lab)
@@ -275,18 +265,8 @@ jobs:
         if: always()
         run: |
           cd "$OUT"
-          git config user.name "alpha-bot"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A state/slot7 reports/slot7 reports/weekly/slot7 health/slot7.json 2>/dev/null || true
-          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
-          git commit -qm "monitor: slot7 daylab $(date -u +%Y-%m-%dT%H:%MZ)"
-          for i in 1 2 3 4 5; do
-            if git push origin HEAD:paper-reports; then exit 0; fi
-            echo "push rejected; rebasing on the latest paper-reports (attempt $i)"
-            sleep $((i * 5))
-            git pull --rebase -q origin paper-reports || { git rebase --abort; exit 1; }
-          done
-          exit 1
+          # commit + push with retries (rebase, jitter; missing paths skipped): one tested script
+          bash "$GITHUB_WORKSPACE/scripts/push_paper_reports.sh" "monitor: slot7 daylab $(date -u +%Y-%m-%dT%H:%MZ)" state/slot7 reports/slot7 reports/weekly/slot7 health/slot7.json
 
   daylab:
     name: monitor slot4 (day-trade lab) + combined
@@ -358,6 +338,7 @@ jobs:
         if: always()
         run: |
           cd "$OUT"
+<<<<<<< HEAD
           git config user.name "alpha-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           # one path at a time: a missing path (e.g. ops/ if the budget refresh failed) would void the whole add
@@ -373,3 +354,7 @@ jobs:
             git pull --rebase -q origin paper-reports || { git rebase --abort; exit 1; }
           done
           exit 1
+=======
+          # commit + push with retries (rebase, jitter; missing paths skipped): one tested script
+          bash "$GITHUB_WORKSPACE/scripts/push_paper_reports.sh" "monitor: slot4 daylab + combined $(date -u +%Y-%m-%dT%H:%MZ)" state/slot4 reports/slot4 reports/weekly health/slot4.json health.json ops
+>>>>>>> worktree-agent-a533d61806b6b514e
