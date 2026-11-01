@@ -275,3 +275,10 @@ def test_sue_split_puts_history_on_new_basis():
     assert s["split"] == pytest.approx(2.0)
     assert s["sue"] == pytest.approx(base["sue"])        # SUE is scale-free once both sides share one basis
     assert s["eps_q4"] == pytest.approx(vals[T("2017-09-30")] / 2)
+
+
+def test_sue_none_when_no_prior_history():
+    eps, _ = _eps_rows()
+    own = eps[eps["accn"] == "q10"]                    # only the matching filing, nothing filed before the 8-K
+    assert E.sue_at_announcement(own, T("2018-10-25 16:05")) is None
+    assert isinstance(E.quarterly_eps(eps.iloc[:0]).index, pd.DatetimeIndex)

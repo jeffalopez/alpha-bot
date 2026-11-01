@@ -1047,7 +1047,7 @@ def quarterly_eps(known: pd.DataFrame) -> pd.Series:
         m = nine[(nine["start"] - a.start).abs() <= pd.Timedelta(days=10)]
         if len(m):
             vals[a.end] = a.val - m.iloc[-1]["val"]
-    return pd.Series(vals, dtype=float).sort_index()
+    return pd.Series(list(vals.values()), index=pd.DatetimeIndex(list(vals.keys())), dtype=float).sort_index()
 
 
 def matching_filing(eps: pd.DataFrame, accepted: pd.Timestamp, max_lag_days: int = 75,
