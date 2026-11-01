@@ -356,7 +356,7 @@
   DD ≤ B1's). The holdout CLI's default loader is the Alpaca top-500 universe, so check that its panels
   carry SPY/EFA/IEF/TLT/GLD/DBC/BIL, or pass a `loader` that builds exactly those (as B1's look used
   SPY+BIL), with `cash_symbol: BIL`.
-- [ ] **Freakonomics exploration round** (RESEARCH.md → Freakonomics-style): text-peer lead-lag, hype veto, opportunistic insiders, geographic lead-lag, Friday-8-K veto. One pre-registered trial each.
+- [ ] **Freakonomics exploration round** (RESEARCH.md → Freakonomics-style): text-peer lead-lag, hype veto, opportunistic insiders, geographic lead-lag, Friday-8-K veto. One pre-registered trial each. *Friday-8-K item done 2026-10-31 (E-FRI8K): not promising, no veto.*
 - [ ] `trial_stats()`: apply the decided variance rule (daily-return rows only), and consider
   excluding intraday rows from the Sharpe variance. Right now DSR ≈ 0 for every strategy because
   intraday Sharpes (down to −2.6) blow up the cross-trial variance (RESEARCH.md → Round 3).
@@ -495,6 +495,7 @@
 
 ## ✅ Done
 
+- 2026-10-31: **E-FRI8K, bad-news 8-Ks dumped Friday night / holiday eve (exploration, DEV only): ❌ not promising.** Pre-registered in `research/prereg/explore_friday_8k.md` before any result. Added additive helpers to `data/events.py` (`bad_8k` event type, item parsing, 5.02 departure rule, header ACCEPTANCE-DATETIME, an NYSE rule calendar that matches all 1,762 SPY sessions, dump/weekday timing groups), `backtest/events.py` (`window_cars`, `clustered_diff_t`), `scripts/explore_friday_8k.py`, and 21 offline tests (`tests/test_events_friday.py`). 8,323 bad-news 8-Ks were timed by their header. 1,019 top-500 events had returns: 149 dump-negative, 58 weekday-negative. Primary CAR(+1..+15) difference: −1.40%, t −0.95 (bar t ≤ −2). Dump-negative CAR15 −1.0% (t −0.96); only the 5-session CAR is significant (−1.3%, t −2.6, descriptive). A1 overlay: excluding the 18 held names would have cost 0.94 pp over DEV. 1 `exploration` row. **Decision:** no Friday-8-K veto for A1 (B1 holds SPY, so a veto doesn't apply to it). The idea is closed on DEV. A small-cap or forward test would be a new hypothesis. Details: RESEARCH.md → Our backtest results → E-FRI8K.
 - 2026-10-31: **`core_portfolio` registered + parity test + virtual forward test.** `CorePortfolio` in
   `strategies/round4.py` (and `R3_1_FDM`); tests in `tests/test_round4.py` (registration, frozen defaults,
   synthetic parity, BIL binding via the live `SignalAdapter`, no look-ahead, real-data parity on PRE_DEV

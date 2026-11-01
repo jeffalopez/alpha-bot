@@ -16,6 +16,10 @@ Event types (spec: ``research/prereg/explore_events.md``):
 * ``going_concern``: 10-K with going-concern language (EDGAR full-text search hit, then
   verified on the document text).
 * ``lockup_expiry``: IPO date (earliest 424B4) + 180 days (see :func:`lockup_events`).
+* ``bad_8k`` (E-FRI8K, ``research/prereg/explore_friday_8k.md``): 8-K with ≥ 1 bad-news item
+  (1.02, 2.05, 2.06, 4.01, 4.02, 5.02 departure) and no 2.02, timed by the header's
+  ACCEPTANCE-DATETIME and grouped "dump" (Friday / holiday eve ≥ 16:00 ET) or "weekday"
+  (Mon–Thu market hours) with an NYSE rule calendar (:func:`nyse_holidays`, :func:`timing_group`).
 
 The 8-K / NT / 10-K / 424B4 rows come from each issuer's submissions JSON, whose
 ``acceptanceDateTime`` is **UTC** (checked against the text header, which is Eastern).
@@ -763,5 +767,175 @@ def dedupe_events(events: pd.DataFrame) -> pd.DataFrame:
 def clip_events(events: pd.DataFrame) -> pd.DataFrame:
     """Drop anything accepted after the DEV end (belt and braces)."""
     return events[events["accepted_ts"] < INDEX_END + pd.Timedelta(days=1)].reset_index(drop=True)
+
+
+# ======================================================================== E-FRI8K: after-hours bad-news 8-Ks
+# Spec: research/prereg/explore_friday_8k.md. Event type ``bad_8k``; ``fields['group']`` is "dump"
+# (Friday / holiday-eve after 16:00 ET), "weekday" (Mon–Thu market hours) or None (neither).
+BAD_NEWS_ITEMS = ("1.02", "2.05", "2.06", "4.01", "4.02", "5.02")
+EARNINGS_ITEM = "2.02"
+_ITEM_CODE = re.compile(r"\b(\d{1,2}\.\d{2})\b")
+
+
+def parse_items(items: str | None) -> frozenset[str]:
+    """8-K ``items`` string ("5.02,9.01" / "Item 5.02; 9.01") → frozenset of ``N.NN`` codes."""
+    return frozenset(_ITEM_CODE.findall(str(items or "")))
+
+
+def _nth_weekday(year: int, month: int, weekday: int, n: int) -> pd.Timestamp:
+    """n-th (1-based; −1 = last) ``weekday`` (Mon = 0) of a month."""
+    if n > 0:
+        d = pd.Timestamp(year=year, month=month, day=1)
+        d += pd.Timedelta(days=(weekday - d.weekday()) % 7)
+        return d + pd.Timedelta(weeks=n - 1)
+    d = pd.Timestamp(year=year, month=month, day=1) + pd.offsets.MonthEnd(0)
+    return d - pd.Timedelta(days=(d.weekday() - weekday) % 7)
+
+
+def _easter(year: int) -> pd.Timestamp:
+    """Gregorian Easter Sunday (anonymous / Meeus algorithm)."""
+    a, b, c = year % 19, year // 100, year % 100
+    d, e = b // 4, b % 4
+    f = (b + 8) // 25
+    g = (b - f + 1) // 3
+    h = (19 * a + b - d - g + 15) % 30
+    i, k = c // 4, c % 4
+    l_ = (32 + 2 * e + 2 * i - h - k) % 7
+    m = (a + 11 * h + 22 * l_) // 451
+    month = (h + l_ - 7 * m + 114) // 31
+    day = (h + l_ - 7 * m + 114) % 31 + 1
+    return pd.Timestamp(year=year, month=month, day=day)
+
+
+def _observed(d: pd.Timestamp) -> pd.Timestamp:
+    """NYSE weekend rule: Saturday → Friday, Sunday → Monday."""
+    return d - pd.Timedelta(days=1) if d.weekday() == 5 else d + pd.Timedelta(days=1) if d.weekday() == 6 else d
+
+
+NYSE_SPECIAL_CLOSURES = (pd.Timestamp("2018-12-05"),)   # national day of mourning (G.H.W. Bush); DEV only
+
+
+def nyse_holidays(start_year: int = 2015, end_year: int = INDEX_END.year + 1) -> pd.DatetimeIndex:
+    """NYSE full-day weekday closures by rule (plus special closures), ``start_year``–``end_year``.
+
+    New Year's Day: Sunday → Monday; Saturday → no closure (NYSE doesn't close the prior Friday).
+    """
+    out = []
+    for y in range(start_year, end_year + 1):
+        ny = pd.Timestamp(year=y, month=1, day=1)
+        if ny.weekday() != 5:
+            out.append(_observed(ny))
+        out += [_nth_weekday(y, 1, 0, 3), _nth_weekday(y, 2, 0, 3), _easter(y) - pd.Timedelta(days=2),
+                _nth_weekday(y, 5, 0, -1), _nth_weekday(y, 9, 0, 1), _nth_weekday(y, 11, 3, 4)]
+        if y >= 2022:
+            out.append(_observed(pd.Timestamp(year=y, month=6, day=19)))
+        out += [_observed(pd.Timestamp(year=y, month=7, day=4)), _observed(pd.Timestamp(year=y, month=12, day=25))]
+    out += [d for d in NYSE_SPECIAL_CLOSURES if start_year <= d.year <= end_year]
+    return pd.DatetimeIndex(sorted(set(out)))
+
+
+def is_session(d: pd.Timestamp, holidays: pd.DatetimeIndex) -> bool:
+    d = pd.Timestamp(d).normalize()
+    return d.weekday() < 5 and d not in holidays
+
+
+def is_holiday_eve(d: pd.Timestamp, holidays: pd.DatetimeIndex) -> bool:
+    """Session ``d`` whose next weekday is an exchange holiday."""
+    d = pd.Timestamp(d).normalize()
+    if not is_session(d, holidays):
+        return False
+    return d + pd.Timedelta(days=3 if d.weekday() == 4 else 1) in holidays
+
+
+def possible_early_close(d: pd.Timestamp, holidays: pd.DatetimeIndex) -> bool:
+    """July 3, the day after Thanksgiving, or December 24 on a session (where NYSE 13:00 closes happen)."""
+    d = pd.Timestamp(d).normalize()
+    if not is_session(d, holidays):
+        return False
+    return (d.month, d.day) in ((7, 3), (12, 24)) or d == _nth_weekday(d.year, 11, 3, 4) + pd.Timedelta(days=1)
+
+
+def timing_group(ts: pd.Timestamp, holidays: pd.DatetimeIndex) -> str | None:
+    """"dump" (≥ 16:00 ET on a Friday or a holiday eve), "weekday" (Mon–Thu session, 09:30 ≤ t < 16:00,
+    not a possible early close), else None. ``ts`` is tz-naive Eastern."""
+    if ts is None or pd.isna(ts):
+        return None
+    ts = pd.Timestamp(ts)
+    d = ts.normalize()
+    tod = ts - d
+    if tod >= pd.Timedelta(hours=16) and (d.weekday() == 4 or is_holiday_eve(d, holidays)):
+        return "dump"
+    if (d.weekday() <= 3 and is_session(d, holidays) and not possible_early_close(d, holidays)
+            and pd.Timedelta(hours=9, minutes=30) <= tod < pd.Timedelta(hours=16)):
+        return "weekday"
+    return None
+
+
+def submission_txt_url(cik: int, accession: str) -> str:
+    return f"{ARCHIVE_URL}edgar/data/{int(cik)}/{accession}.txt"
+
+
+def fetch_acceptance(client: edgar.EdgarClient, cik: int, accession: str, cache_dir: Path = EVENTS_CACHE
+                     ) -> pd.Timestamp:
+    """ACCEPTANCE-DATETIME (Eastern, to the second) from the submission header (first 8 KB, cached); NaT if none."""
+    raw = fetch_head(client, submission_txt_url(cik, accession), cache_dir / "hdr8k" / f"{accession}.gz", 8_000)
+    if not raw:
+        return pd.NaT
+    return parse_sec_header(raw.decode("latin-1"))["accepted_ts"]
+
+
+_DEPARTURE = re.compile(
+    r"\bresign(?:ed|s|ation|ing)?\b|\bretire(?:d|s|ment)?\b|\bretiring\b|step(?:ped|s|ping)?\s+down|"
+    r"will\s+(?:leave|depart)|\bdeparted\b|\bdeparture\s+of\s+(?:mr|ms|mrs|dr)\b|"
+    r"terminated\s+(?:his|her|the)?\s*employment|\bwas\s+terminated\b|"
+    r"not\s+to\s+stand\s+for\s+re-?election|will\s+not\s+stand\s+for\s+re-?election", re.I)
+# contractual hypotheticals in compensation 5.02s ("in the event of a resignation for good reason")
+_DEPARTURE_HYPO = re.compile(r"good\s+reason|without\s+cause|for\s+cause|in\s+the\s+event", re.I)
+
+
+def departure_502(section: str) -> bool:
+    """Item 5.02 section text announces a departure (not just an appointment or a pay change)."""
+    return any(_DEPARTURE.search(s) and not _DEPARTURE_HYPO.search(s) for s in sentences(section))
+
+
+def bad_news_items(items: frozenset[str], text_502: Callable[[], str] | None = None) -> list[str]:
+    """Bad-news items of one 8-K ([] if it has Item 2.02). 5.02 counts only if ``text_502()`` shows a departure."""
+    if EARNINGS_ITEM in items:
+        return []
+    out = [i for i in BAD_NEWS_ITEMS if i in items and i != "5.02"]
+    if "5.02" in items and text_502 is not None:
+        sec = item_section(text_502(), "5.02")
+        if sec and departure_502(sec):
+            out.append("5.02")
+    return sorted(out)
+
+
+def bad_8k_events_for_cik(cik: int, subs: pd.DataFrame, holidays: pd.DatetimeIndex,
+                          text_fn: Callable[[int, str, str], str],
+                          accept_fn: Callable[[int, str], pd.Timestamp] | None = None) -> list[dict]:
+    """``bad_8k`` rows for one issuer's DEV 8-Ks with ≥ 1 bad-news item and no Item 2.02.
+
+    ``accept_fn(cik, accession)`` → header ACCEPTANCE-DATETIME (NaT → fall back to the submissions
+    JSON time, UTC converted to Eastern). ``fields``: bad_items, group, ts_source, json_ts.
+    """
+    out: list[dict] = []
+    s = subs[(subs["form"] == "8-K") & (subs["accepted_ts"] >= DEV_START)
+             & (subs["accepted_ts"] < INDEX_END + pd.Timedelta(days=1))]
+    for r in s.itertuples(index=False):
+        its = parse_items(r.items)
+        if EARNINGS_ITEM in its or not its & set(BAD_NEWS_ITEMS):
+            continue
+        bad = bad_news_items(its, lambda r=r: text_fn(cik, r.accession, r.primary_doc))
+        if not bad:
+            continue
+        ts = accept_fn(cik, r.accession) if accept_fn is not None else pd.NaT
+        src = "header"
+        if ts is None or pd.isna(ts):
+            ts, src = pd.Timestamp(r.accepted_ts), "json"
+        _check_dev(ts)
+        out.append(_row(cik, ts, "8-K", str(r.items or ""), "bad_8k", r.accession,
+                        {"bad_items": bad, "group": timing_group(ts, holidays), "ts_source": src,
+                         "json_ts": pd.Timestamp(r.accepted_ts)}))
+    return out
 
 
