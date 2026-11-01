@@ -207,6 +207,26 @@ def test_core_growth_no_lookahead():
     check_no_lookahead(CoreGrowth(), growth_panels(), n_dates=3)
 
 
+def test_core_growth_end_to_end_truncation_invariance():
+    """Audit 2026-11: `check_no_lookahead` compares weight rows only. A change-date strategy can also leak
+    through its *schedule* (`self.rebalance`, e.g. L-change dates found with later data). The whole path,
+    weights + schedule + engine, must give the same equity up to D when data after D is removed (the same
+    check run on the real 1993–2015 panel for B1, R4-1 and R7-1 gave exact zeros)."""
+    p = growth_panels()
+
+    def equity(d):
+        s = CoreGrowth()
+        w = s.weights(d)
+        return run_vector_backtest(w, d.open, d.close, rebalance=pd.DatetimeIndex(s.rebalance),
+                                   slippage_bps=10, band=0.002).equity, pd.DatetimeIndex(s.rebalance)
+
+    full, reb_full = equity(p)
+    for D in p.index[[len(p.index) // 2, 3 * len(p.index) // 4]]:
+        cut, reb_cut = equity(p.clip(end=D))
+        pd.testing.assert_series_equal(full.loc[:D], cut.loc[:D], rtol=0, atol=1e-9)
+        assert reb_full[reb_full <= D].equals(reb_cut[reb_cut <= D])
+
+
 def test_core_growth_scales_core_exposure_by_leverage():
     p = growth_panels()
     s = CoreGrowth(gross_cap=10.0)

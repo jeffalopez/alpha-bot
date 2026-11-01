@@ -131,12 +131,19 @@ def registry_returns(registry: Path | None = None, strategies: Iterable[str] | N
     return out
 
 
-def excess_matrix(series: dict[str, pd.DataFrame], mode: str = "excess") -> pd.DataFrame:
+def excess_matrix(series: dict[str, pd.DataFrame], mode: str = "excess", rf: pd.Series | None = None
+                  ) -> pd.DataFrame:
     """Dates × strategies matrix of daily excess-over-benchmark returns on the common dates.
 
     mode="excess": r − b. mode="vol_matched": r·σ_b/σ_r − b, i.e. each strategy levered (ex post) to the
     benchmark's volatility, so a positive mean ⇔ higher Sharpe than the benchmark (rf = 0).
+    mode="vol_matched_rf" (needs `rf`, daily T-bill returns): rf + k·(r − rf) − b with
+    k = σ(b − rf)/σ(r − rf), i.e. the leverage is financed at T-bills, so a positive mean ⇔ a higher
+    Sharpe *in excess of T-bills* than the benchmark. Prefer it: at rf = 0 matching scales the T-bill
+    yield of a low-vol book up as if it were alpha (audit 2026-11: 1993–2015 family p 0.001 → 0.027).
     mode="raw": r (no benchmark)."""
+    if mode == "vol_matched_rf" and rf is None:
+        raise ValueError("mode='vol_matched_rf' needs rf (daily T-bill returns)")
     cols = {}
     for k, df in series.items():
         r = df["ret"]
@@ -150,6 +157,10 @@ def excess_matrix(series: dict[str, pd.DataFrame], mode: str = "excess") -> pd.D
             cols[k] = r - b
         elif mode == "vol_matched":
             cols[k] = r * (b.std() / r.std()) - b
+        elif mode == "vol_matched_rf":
+            f = pd.Series(rf, dtype=float).reindex(r.index)
+            kk = (b - f).std() / (r - f).std()
+            cols[k] = f + kk * (r - f) - b
         else:
             raise ValueError(f"unknown mode {mode!r}")
     return pd.DataFrame(cols).dropna()

@@ -211,6 +211,38 @@ def test_trial_stats_counting_rule(tmp_path):
     assert var == pytest.approx(exp)
 
 
+def test_trial_stats_counts_a_duplicated_row_once(tmp_path):
+    """Audit 2026-11: 49 registry rows were byte-identical copies of an earlier trial row (same spec,
+    window, costs and metrics; logged twice, once before and once after the `sharpe_excess` column
+    existed). A copy is the same trial, so it must not raise N or weigh twice in the Sharpe variance."""
+    reg = tmp_path / "trials.csv"
+    for kind, sr in [("dev", 0.5), ("dev", 1.0), ("exploration", 0.7)]:
+        research.log_trial(_row(kind, sr, strategy=f"s{sr}"), reg)
+    research.log_trial({**_row("dev", 0.5, strategy="s0.5"), "sharpe_excess": 0.45}, reg)   # copy + backfill
+    n, var = research.trial_stats(reg)
+    assert n == 3
+    assert var == pytest.approx(np.var(np.array([0.5, 1.0, 0.7]) / math.sqrt(252), ddof=1))
+    research.log_trial({**_row("dev", 0.5, strategy="s0.5"), "period_start": "2007-01-01"}, reg)  # other window
+    assert research.trial_stats(reg)[0] == 4
+
+
+def test_excess_matrix_vol_matched_rf_finances_leverage_at_tbills():
+    """The rf = 0 vol-matched comparison flatters low-vol books when T-bills pay: levering a strategy to
+    SPY's vol means borrowing at rf. `vol_matched_rf` = rf + k·(r − rf) − b with k = σ(b − rf)/σ(r − rf),
+    so a positive mean ⇔ a higher Sharpe in excess of T-bills than the benchmark."""
+    rng = np.random.default_rng(3)
+    idx = pd.bdate_range("2000-01-03", periods=3000)
+    rf = pd.Series(0.04 / 252, index=idx)
+    b = rf + rng.normal(0.06 / 252, 0.18 / math.sqrt(252), len(idx))
+    r = rf + 0.25 * (b - rf)          # a de-levered SPY: same excess Sharpe, 1/4 the risk
+    m0 = V.excess_matrix({"x": pd.DataFrame({"ret": r, "bench": b})}, "vol_matched")["x"]
+    m1 = V.excess_matrix({"x": pd.DataFrame({"ret": r, "bench": b})}, "vol_matched_rf", rf=rf)["x"]
+    assert m0.mean() * 252 > 0.02          # rf = 0 matching shows a fake edge (it scales the T-bill yield up)
+    assert abs(m1.mean() * 252) < 1e-9     # financed at rf: no edge, as it should be
+    with pytest.raises(ValueError):
+        V.excess_matrix({"x": pd.DataFrame({"ret": r, "bench": b})}, "vol_matched_rf")
+
+
 def test_returns_store_and_header_migration(tmp_path):
     reg = tmp_path / "trials.csv"
     old_fields = research.TRIAL_FIELDS[:research.TRIAL_FIELDS.index("returns_hash")]   # pre-returns_hash header
