@@ -26,7 +26,6 @@ from alpha_bot.execution.live import (
 from alpha_bot.execution.safeguards import cid_prefix, client_order_id
 from alpha_bot.execution.slots import (
     DEFAULT_CONFIG,
-    NEXT_SESSION,
     SlotConfigError,
     SlotKeyMissing,
     VirtualConfig,
@@ -110,11 +109,11 @@ def test_committed_config_parses_and_matches_the_plan():
     assert set(v.strategies) == {"spy_vixtarget", "etf_trend_sleeve", "b1_trend_blend", "spy_carver", "core_portfolio",
                                  "core_growth"} | fwd0
     for n in fwd0:                                    # FWD-0: buy-and-hold real funds, forward from the merge only
-        assert v.strategies[n].strategy == "fixed_weights" and v.strategies[n].start == NEXT_SESSION
+        assert v.strategies[n].strategy == "fixed_weights" and v.strategies[n].start == date(2026, 10, 30)
     assert v.strategies["fwd0_sso_ief"].params == {"weights": {"SSO": 0.5, "IEF": 0.5}, "rebalance": "monthly"}
     assert all(v.strategies[n].start is None for n in set(v.strategies) - fwd0)     # existing ledgers untouched
     assert v.financing_gap.funds == ["UPRO", "EFO", "TYD", "TMF", "UGL"] and v.financing_gap.cash_symbol == "BIL"
-    assert v.financing_gap.start == NEXT_SESSION and "fwd0_aqmix" in v.skipped
+    assert v.financing_gap.start == date(2026, 10, 30) and "fwd0_aqmix" in v.skipped
     assert v.strategies["spy_carver"].params["fdm"] == pytest.approx(1.131574531594665)   # the frozen R3-1 FDM
     assert v.strategies["core_growth"].symbols == growth_syms
     core = v.strategies["core_portfolio"]
