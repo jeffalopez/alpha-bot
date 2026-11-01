@@ -13,6 +13,10 @@
 
 ## 📌 Decisions made
 
+- 2026-11-01: **Second Alpaca login added** (jeff.lopez.albert@gmail.com). Keys are verified and in
+  `.env`. slot4 = PA3JTDXQT ($100k): day-trade lab. slot5 = PA3TDVDQG ($1M): growth.
+  slot6 = PA3ZM6X06 ($1M): spare, reserved for the next forward test. GitHub secrets
+  `ALPACA_PAPER{4,5,6}_*` are uploaded by Jeff (a secret-store write needs his hand).
 - 2026-11-01: **Run both side by side** (Jeff). Keep the smooth-ride portfolio, and add a
   **growth** version (slot 5) that targets returns above SPY by taking more risk with
   guardrails, implemented with leveraged ETFs, no margin, never a margin call. Add a
