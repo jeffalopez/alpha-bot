@@ -74,7 +74,7 @@
  },
  "decision_date": "2026-10-30",
  "fill_date": "2026-11-02",
- "generated_at": "2026-11-01T16:21:20-05:00",
+ "generated_at": "2026-11-01T16:42:38-05:00",
  "in_window": false,
  "kill_switch": null,
  "mode": "dry-run",
@@ -82,7 +82,7 @@
  "notes": [
   "dry-run: 2026-11-01 is not a trading day; planning for the next session 2026-11-02"
  ],
- "now": "2026-11-01T16:21:20-05:00",
+ "now": "2026-11-01T16:42:38-05:00",
  "order_policy": {
   "collar_pct": 0.02,
   "max_retries": 3,
@@ -2038,7 +2038,7 @@
   "order_style": "opg_whole",
   "qty_decimals": 6
  },
- "run_id": "41351541429",
+ "run_id": "41353352891",
  "skipped": [],
  "slot": "slot6",
  "status": "ok",
