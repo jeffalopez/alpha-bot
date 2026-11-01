@@ -28,6 +28,7 @@ import pandas as pd
 from alpha_bot.backtest.vector import FIELDS, Panels
 
 SWAP_SPREAD = 0.005          # 0.50%/yr over T-bills on the borrowed (m − 1)× exposure (prereg §4)
+ACTUAL_MIN_CORR = 0.95       # actual fund prints are used only if they track m × underlying (prereg amendment)
 FLOOR = -1.0 + 1e-9          # a fund can lose at most 100% in a day; tiny ε keeps prices > 0 for the engine
 
 
@@ -106,23 +107,44 @@ def splice_fund(actual: pd.DataFrame | None, synthetic: pd.DataFrame) -> pd.Data
 
 
 def with_funds(panels: Panels, funds: Mapping[str, Fund], cash_symbol: str,
-               actual: Mapping[str, pd.DataFrame] | None = None, spread: float = SWAP_SPREAD) -> Panels:
+               actual: Mapping[str, pd.DataFrame] | None = None, spread: float = SWAP_SPREAD,
+               min_corr: float = ACTUAL_MIN_CORR) -> Panels:
     """`panels` plus one column per fund (actual bars where given, synthetic before), on the panel calendar.
-    Funds whose underlying isn't in the panel are skipped."""
+    Funds whose underlying isn't in the panel are skipped. Data-integrity rule (prereg amendment 2026-11-01):
+    an actual series is used only if its daily returns correlate ≥ `min_corr` with the synthetic twin on their
+    overlap; otherwise (illiquid funds with stale or erroneous prints) the synthetic series is used throughout."""
     actual = actual or {}
     add: dict[str, pd.DataFrame] = {}
+    used, rejected = {}, {}
     for u, f in funds.items():
         if u not in panels.symbols:
             continue
         syn = synthetic_fund(panels.open[u], panels.close[u], panels.close[cash_symbol], f.multiple, f.fee, spread)
         act = actual.get(f.symbol)
         act = act.reindex(panels.index).dropna(subset=["close"]) if act is not None else None
+        if act is not None and not act.empty:
+            q = actual_quality(act, syn)
+            if q < min_corr:
+                rejected[f.symbol] = q
+                act = None
+            else:
+                used[f.symbol] = str(act.index[0].date())
         add[f.symbol] = splice_fund(act, syn).reindex(panels.index)
     fields = {k: getattr(panels, k).assign(**{s: add[s][k] for s in add}) for k in FIELDS}
     meta = {**panels.meta, "funds": {u: f.symbol for u, f in funds.items() if f.symbol in add},
-            "fund_actual_start": {s: str(actual[s].dropna(subset=["close"]).index[0].date())
-                                  for s in add if s in actual and not actual[s].dropna(subset=["close"]).empty}}
+            "fund_actual_start": used, "fund_actual_rejected_corr": rejected}
     return Panels(**fields, benchmark=panels.benchmark, meta=meta)
+
+
+def actual_quality(actual: pd.DataFrame, synthetic: pd.DataFrame) -> float:
+    """Daily-return correlation of the actual fund with its synthetic twin on their overlap (NaN → 0)."""
+    a = actual["close"].pct_change(fill_method=None)
+    s = synthetic["close"].reindex(actual.index).pct_change(fill_method=None)
+    j = pd.concat([a, s], axis=1).dropna()
+    if len(j) < 60:
+        return 0.0
+    c = float(j.corr().iloc[0, 1])
+    return c if np.isfinite(c) else 0.0
 
 
 def load_fund_bars(symbols: Iterable[str], end: Any = None, **kw) -> dict[str, pd.DataFrame]:

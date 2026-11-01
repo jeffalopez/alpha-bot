@@ -217,3 +217,18 @@ def test_core_growth_scales_core_exposure_by_leverage():
     d = s.last["diag"]
     ok = d["f"] < 1                                        # wherever the feasibility cap doesn't bind
     np.testing.assert_allclose(expo[ok], (x["SPY"] * L)[ok], atol=1e-9)
+
+
+def test_with_funds_rejects_actual_prints_that_dont_track_the_underlying():
+    p = panels(n=400, seed=2)
+    syn = synthetic_fund(p.open["SPY"], p.close["SPY"], p.close["CASH"], 3, FUNDS["SPY"].fee)
+    late = syn.iloc[200:].copy()
+    noisy = late.copy()
+    rng = np.random.default_rng(1)
+    noisy[["open", "close"]] = noisy[["open", "close"]].mul(np.exp(rng.normal(0, 0.2, len(noisy))), axis=0)
+    ok = with_funds(p, {"SPY": FUNDS["SPY"]}, "CASH", actual={"UPRO": late * 2})
+    assert ok.meta["fund_actual_start"] == {"UPRO": str(late.index[0].date())}
+    assert ok.close["UPRO"].iloc[-1] == pytest.approx(2 * late["close"].iloc[-1])
+    bad = with_funds(p, {"SPY": FUNDS["SPY"]}, "CASH", actual={"UPRO": noisy})
+    assert "UPRO" in bad.meta["fund_actual_rejected_corr"] and bad.meta["fund_actual_start"] == {}
+    np.testing.assert_allclose(bad.close["UPRO"].to_numpy(), syn["close"].to_numpy())

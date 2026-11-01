@@ -114,6 +114,17 @@ close total return (longhist, `extend=True` proxies), r_cash the `CASH` (DTB3) d
 (1 + m·(underlying open / underlying prior close − 1)). A data check (not a bar) compares synthetic vs actual
 on the overlap 2010–2022 (annualized return gap, tracking error, correlation) and is reported.
 
+**Amendment 2026-11-01 (data integrity; after the §4 data check, before any strategy result).** The data check
+(synthetic vs actual daily returns, 2010–2022) found UPRO / TMF / UGL track m × underlying closely (correlation
+0.999 / 0.997 / 0.996; return gap −0.09 / +0.90 / −0.61 pp/yr), but **EFO and TYD don't** (0.81 / 0.84): they are
+illiquid (417 / 294 zero-volume days on Yahoo) and have isolated erroneous prints that revert the next day (EFO
+2014-12-04 −25% then +28%; TYD 2014-11-26 −13% then +16% while IEF was flat). The vector engine fills at those
+prints, so they'd create fake P&L. Rule added: **an actual fund series is used only if its daily returns
+correlate ≥ 0.95 with the synthetic twin on the overlap (≤ the window end); otherwise the synthetic series is
+used throughout** (`data/levered.ACTUAL_MIN_CORR`). Effect known now: EFO and TYD are synthetic everywhere. On
+the overlap TYD's synthetic earned 1.3 pp/yr *less* than its prints, EFO's 0.14 pp/yr more, so the change is
+conservative-to-neutral. Bars unchanged. Live trading of EFO/TYD stays a liquidity risk (see limitations).
+
 **Fund split (no borrowing):** capital = 1. If Σe ≤ 1: hold e_i in the 1× ETFs, the rest in cash. Otherwise
 one uniform fraction f ∈ (0, 1] of every leveraged-capable leg's exposure goes through its fund: fund weight
 f·e_i/m_i, 1× weight (1 − f)·e_i, legs without a fund at e_j, with f = (Σe − 1) / Σ_lev e_i(1 − 1/m_i) so that
