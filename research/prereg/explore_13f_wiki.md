@@ -140,3 +140,19 @@ a portfolio that also has PSR(excess) ≥ 0.80.
 
 X13F-1, X13F-2, XWIKI-1, XWIKI-2: 4 exploration + 4 stress rows, plus 2 IC rows =
 **10 rows**.
+
+## Amendment 2026-10-31 (data cleaning only; written before any holding, pageview or return was looked at)
+
+Found while checking that the parser works (aggregate values of single CUSIPs came out above
+$5T, i.e. some filers report `VALUE` in dollars instead of thousands):
+- **Market-weight proxy** uses Σ shares × the cross-filer **median** implied price (not Σ VALUE),
+  so a filer's unit error can't inflate a CUSIP's aggregate.
+- **Manager unit check:** a filing is skipped if the median, over its holdings, of
+  (its implied price ÷ the cross-filer median implied price) is outside [0.5, 2].
+- **"US common stock"** = OpenFIGI `securityType` "Common Stock" or "REIT" (ETFs, ADRs, LPs,
+  closed-end funds excluded, consistent with the top-500 universe's name filter).
+- Holdings rows are stored only for filers below $2.5B, so a manager whose 13F total was
+  ≥ $2.5B in any quarter restarts its consecutive-filings streak (conservative).
+- Instruments outside the top-500 universe use Alpaca `adjustment=all` bars split by
+  `bulk.split_segments` without the universe's raw/adjusted reconciliation.
+- XWIKI fallback mapping is used only for the latest segment of a ticker (no `~` suffix).
