@@ -19,6 +19,7 @@ No real money.
 | **Slot 3: Carver trend combination** | Passed its pre-registered tests. A drawdown reducer |
 | **Core portfolio** (all three combined) | Passed its pre-registered tests. **Next in line for the final test** after robustness gates |
 | Stock picking, day trading, AI/ML, text signals, macro timing | Tested honestly. Nothing beat SPY after costs and multiple-testing corrections (see RESEARCH.md → Our backtest results) |
+| Broader trend sleeve (33 ETFs instead of 6) | Failed its pre-registered test. It did better on its own but moved too much with stocks to help B1, so slot 2 keeps the 6-ETF sleeve |
 
 Honest summary: the bot today is a **smoother-ride S&P 500**, with roughly SPY-like long-run growth
 and much smaller crashes, not a market-beater. See [`ISSUES.md`](./ISSUES.md) for what's in progress.

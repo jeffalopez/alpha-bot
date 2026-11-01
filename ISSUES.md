@@ -13,6 +13,15 @@
 
 ## 📌 Decisions made
 
+- 2026-10-31: **R5-1 broad trend sleeve: ❌ FAIL, so the R3-2 six-ETF sleeve stays** (prereg
+  `research/prereg/round5_broad_trend.md`; RESEARCH.md → Our backtest results → Round 5). 33 ETFs in 9
+  groups at equal group risk beat the R3-2 sleeve standalone (PRE_DEV 2008–2015 Sharpe 0.839 vs 0.679
+  at 5 bps, 0.800 vs 0.645 at 10; max DD −5.0% vs −9.2%; DEV 0.902 vs 0.748; speed limit OK). But its
+  daily correlation with B1 is **0.588 ≥ 0.5** (R3-2: 0.14), because 5 of the 9 groups are equity-like
+  and the effective number of independent bets didn't rise (2.83 → 2.68). The secondary B1 blend is
+  worse than the R3-2 blend (0.703 vs 0.748) and gives up crisis protection (2008 −7.8% vs −5.3%). No
+  re-run, no variants. Nothing changes in R4-1 / R3-2 or the paper slots. A nested-group redesign
+  would be a new hypothesis, and PRE_DEV 2008–2015 and DEV can't serve as its evidence.
 - 2026-10-31: **Extra robustness gates before holdout look #2** (pre-committed before any of
   these results exist; stricter only). R4-1 core portfolio spends the holdout only if:
   - **G-plateau:** each free parameter moved ±25% (σ_target 12%/20%; fixed budgets shifted
@@ -338,6 +347,12 @@
 
 ## 📋 Backlog
 
+- [ ] **Know before R3-2's holdout look:** R3-2's PRE_DEV Sharpe depends on its start date
+      (0.817 from 2007-02-28, 0.679 from 2008-01-02, at 5 bps). The first 11 months, gold plus the
+      H2-2007 bond rally, are worth about 0.14 of Sharpe. Its registered bars still pass. Future
+      ETF preregs should name a start-date robustness check up front, and should report Sharpe in
+      excess of T-bills next to the rf = 0 figure. Cash-heavy sleeves look better at rf = 0: R5-1's
+      DEV edge over R3-2 shrinks from +0.15 to +0.03 net of T-bills.
 - [ ] **Next:** registered `core_portfolio` wrapper plus parity test, then holdout look #2 for R4-1.
 - [ ] **Freakonomics exploration round** (RESEARCH.md → Freakonomics-style): text-peer lead-lag, hype veto, opportunistic insiders, geographic lead-lag, Friday-8-K veto. One pre-registered trial each.
 - [ ] `trial_stats()`: apply the decided variance rule (daily-return rows only), and consider
@@ -468,12 +483,30 @@
 
 ## 🐛 Known Bugs
 
+- [ ] **Low priority (no live strategy holds these yet):** Alpaca adjusted bars for **XLF** ignore the
+      2016-09-19 XLRE spin-off (a fake −17.8% day; DEV CAGR −282 bp/yr vs Yahoo), and **EWA** has a bad
+      2019-03-06 print (+10.0%, then −9.3%). `data/corporate_actions.py` only repairs splits. Fix (a
+      spin-off factor from Alpaca's corporate-actions feed, or a Yahoo-ratio patch like
+      `benchmark.patch_missing_distributions`) before any Alpaca-based backtest or live path trades
+      XLF or EWA. Found by `longhist_checks.py crossval --symbols … --fetch` (RESEARCH.md → Long price
+      history).
 - [ ] **Low priority (noise, not bias):** Alpaca's daily closes differ from the official close on
       volatile days (e.g. SPY 2020-03-12: 255.24 vs 248.11). Note it when an edge vs SPY is under
       ~0.2%/yr. (The cache-overwrite, BIL-split and SPY-dividend bugs were fixed 2026-10-31; see Done.)
 
 ## ✅ Done
 
+- 2026-10-31: **Round 5: R5-1 `broad_trend_sleeve` + `b1_broad_blend`, run once, ❌ FAIL**
+  (correlation with B1 0.588 vs bar < 0.5; the secondary blend bar fails too). Prereg committed first
+  (dc88559), with all 33 inceptions verified from Yahoo first bars (every one ≤ 2007-06, none
+  dropped; HYG and UUP enter in 2008). Code committed before the run (de9bb41):
+  `strategies/round5.py`, `tests/test_round5.py` (9 tests), `scripts/round5_trials.py`,
+  `stress_rehearsal.py --set round5`, `longhist_checks.py crossval --symbols/--fetch`, and a
+  `make_sleeve()` hook in `round3.B1TrendBlend`. 30 registry rows (12 trials + 18 `rerun`
+  comparators), all with saved returns; registry N = 168. Alpaca cross-check of the 22 added ETFs:
+  OK except XLF (spin-off) and EWA (bad print), see Known Bugs. Crash rehearsal reports:
+  `reports/stress/broad_trend_sleeve.md`, `b1_broad_blend.md`. Data loader unchanged (it already
+  loads any Yahoo symbol; 23 new symbols cached).
 - 2026-10-31: FRED key also stored as a GitHub secret (Jeff approved).
 - 2026-10-31: **Live fundamentals provider** `data/live_inputs.py` (`live_fundamentals`, `live_stmom_inputs`)
   for `--fundamentals`. Same functions as the backtest (`edgar.fundamentals_panel`, `stock_inputs.*`,
