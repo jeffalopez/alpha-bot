@@ -141,7 +141,9 @@ months (fast-moving)
 **Exploration-track experiments (ranked):**
 - **E1:** a LightGBM ranker on about 25 point-in-time rank features vs an equal-weight
   composite. Fixed hyperparameters, 5 seeds × 3 windows, walk-forward with purge and
-  embargo. **1 trial**, $0, minutes on a laptop.
+  embargo. **1 trial**, $0, minutes on a laptop. **Run 2026-10-31: ❌ no edge.** Model IC was about 0
+  (paired t vs composite −0.80), and its Sharpe was 0.32 vs the composite's 0.39 vs SPY's 0.52 at 10 bps.
+  See [Our backtest results](#our-backtest-results) → E1.
 - **E2:** "Lazy Prices 2.0," the ChronoBERT embedding change of 10-K Item 1A/7, using a
   vintage with cutoff before the filing year. $0, CPU-hours.
 - **E3:** a forward-only Claude filing reader, logged and never traded for 12–24 months.
@@ -760,6 +762,80 @@ record, which flatters any trend filter.
 The smoke test is logged three times in `research/trials.csv`. Row 1 ran on data before
 adjustment repairs (Sharpe 0.66). Row 2 was the fixed data (0.68). Row 3 was the fixed
 "auto" start date (0.68). They count as three trials.
+
+### E1 LightGBM ranker vs equal-weight composite (EXPLORATION, DEV only, run 2026-10-31)
+
+Pre-registration: `research/prereg/explore_e1_lgbm.md`, committed before any model was trained.
+Code: `ml/features.py`, `ml/ranker.py`, `strategies/ml.py`; runner `scripts/run_e1_lgbm.py`.
+**Exploration track: not deployable whatever the result.**
+
+**Setup:** the same top-500 PIT universe and delisting haircut as A1–A3. 25 month-end features: 16
+fundamental (5 `stock_inputs` signals, plus ROA, CFO/assets, leverage, asset growth, revenue growth,
+B/M, E/P, S/P, CFO/P, R&D/mcap, log mcap) and 9 price (vol-scaled 12-1, 6-1, 52w-high, 1-month return,
+60d vol, 252d beta, 60d idio vol, MAX, log dollar volume), as per-era winsorized percentile ranks.
+Target = per-era rank of the next month's return. LightGBM (500 trees, lr 0.01, depth 5, fixed), 5 seeds
+× 3 training windows (expanding / 24 / 12 eras), 50% neutralization of the top-5 riskiest features
+(computed on training eras only). Annual retrain at each December, 2017–2021, with purge plus a 1-month
+embargo (the first model trains on 2016-03 → 2017-10, about 10k rows; the last on about 34k rows). Baseline
+= equal-weight composite of the same 25 features, with signs fixed in advance. Both portfolios: top-50
+long-only, buffer 50/100, 10% cap, a fresh start at 2017-12-29, evaluated 2017-12-29 → 2022-12-30.
+
+**Per-era Spearman IC, 60 test eras (Dec 2017 → Nov 2022):**
+
+| Score | Mean IC | Std | t-stat | Hit rate |
+|---|---|---|---|---|
+| `lgbm_ranker` (neutralized, traded) | −0.0005 | 0.143 | −0.03 | 53% |
+| ensemble before neutralization (diagnostic) | −0.0099 | 0.166 | −0.46 | 47% |
+| `ml_feature_composite` | +0.0311 | 0.203 | +1.19 | 50% |
+| model − composite (paired) | −0.0317 | 0.306 | **−0.80** | 50% |
+
+| IC by year (mean) | Dec 2017 (1 era) | 2018 | 2019 | 2020 | 2021 | 2022 |
+|---|---|---|---|---|---|---|
+| model | +0.185 | −0.003 | +0.021 | +0.010 | −0.036 | −0.012 |
+| composite | −0.092 | +0.007 | −0.022 | −0.109 | +0.144 | +0.156 |
+
+**Portfolios vs SPY (same window, SPY: 9.1% CAGR, Sharpe 0.52, max DD −33.8%):**
+
+| Trial | Cost | CAGR | Sharpe | Vol | Max DD | Beta | Alpha | Turnover/yr | PSR | PSR excess vs SPY | DSR (N=46, all rows) | DSR (N=6, E1 rows) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `lgbm_ranker` | 5 bps | 5.6% | 0.33 | 28.9% | −45.0% | 1.23 | −3.9% | 8.5 | 0.77 | 0.41 | 0.00 | 0.73 |
+| `lgbm_ranker` | 10 bps | 5.1% | 0.32 | 28.9% | −45.1% | 1.23 | −4.3% | 8.5 | 0.76 | 0.39 | 0.00 | 0.72 |
+| `lgbm_ranker` | 20 bps | 4.3% | 0.29 | 28.9% | −45.4% | 1.23 | −5.0% | 8.5 | 0.74 | 0.34 | 0.00 | 0.70 |
+| `ml_feature_composite` | 5 bps | 6.2% | 0.40 | 19.7% | −37.1% | 0.85 | −1.4% | 4.9 | 0.81 | 0.21 | 0.00 | 0.78 |
+| `ml_feature_composite` | 10 bps | 5.9% | 0.39 | 19.7% | −37.1% | 0.85 | −1.7% | 4.9 | 0.81 | 0.19 | 0.00 | 0.77 |
+| `ml_feature_composite` | 20 bps | 5.4% | 0.37 | 19.7% | −37.1% | 0.85 | −2.1% | 4.9 | 0.79 | 0.16 | 0.00 | 0.75 |
+
+Per-year return at 5 bps (strategy / SPY), model then composite: 2018 −7.4 / −5.3 and −1.7; 2019 +38.7 /
++31.1 and +15.8; 2020 +32.4 / +18.5 and +2.1; 2021 +10.0 / +28.6 and +26.0; 2022 −29.9 / −18.2 and −8.0.
+The house DSR (N = all 46 rows) is 0.00 for everything. The registry's Sharpe variance is dominated by
+the intraday failures (annual Sharpe −6 to +0.8), so the expected-max benchmark SR₀ is about 4.3 annualized.
+The E1-only DSR is shown for context only.
+
+**Feature importance** (mean normalized gain over 75 models): insider 0.115, beta_252d 0.066, high_52w
+0.062, ret_1m 0.053, mom_12_1_vs 0.049, revenue_growth 0.046, earnings_yield 0.044, mom_6_1 0.042,
+book_to_market 0.040, … log_dollar_volume 0.019 lowest. Insider importance rises from 0.06 (2018) to
+0.15 (2022). The insider feature is mostly zeros, so the gain probably comes from splitting off rare
+buyers. Features neutralized as "riskiest" changed every year: value/yield features (E/P, CFO/P, B/M)
+appeared in all 5 years, beta in 3.
+
+**Verdict (pre-registered rule): ❌ the model does NOT beat the composite.** The paired IC t-stat is
+−0.80 (needs ≥ +2.0), and its 10 bps Sharpe of 0.32 is below the composite's 0.39. Neither beats SPY:
+both Sharpes are below SPY's 0.52, both alphas are negative, and PSR excess is 0.16–0.41. The model's
+portfolio is a high-beta (1.23), high-turnover (8.5×) tilt that won 2019–20 and lost 2021–22. Its IC is
+about 0 every year, so the return pattern is mostly market beta plus a growth/momentum tilt, not
+selection skill. This matches the prior (RESEARCH.md → Stock-selection signals): on large caps,
+gradient boosting over rank composites adds little or nothing net of costs. The composite's +0.03 IC is
+also insignificant and came from 2021–22 (value rebound) after a −0.11 2020.
+
+**Limitations:** short history (Alpaca bars from 2016-01, so 12-month features are NaN in the first
+model's training and the 2018 model saw only about 20 eras); 60 test eras (IC standard error about
+0.02–0.03); one fixed hyperparameter set (by design); SIC and the exchange/common-stock status are
+today's; market cap uses the latest filed share count × raw close (a split between the filing and
+the date distorts it briefly); SUE keyed to the 10-Q date, not the 8-K. **No follow-up variant is
+planned on DEV.** A different ML idea would be a new pre-registered trial.
+
+**Compute:** 75 LightGBM fits (5 retrains × 15) in 257 s on this Mac (4 threads); the whole
+run took 289 s. macOS needs `brew install libomp` for LightGBM.
 
 ### Strategy library, pre-registered trials A1–C1 (DEV only, run 2026-10-31)
 
