@@ -22,6 +22,7 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 Newest first, one line each; the full text is behind each [full] link.
 
+- 2026-11-01: **Monday cutover plan** (Jeff): last merge 02:30 PT, final dry run by 03:00 PT; revert, don't fix forward. [full][d11]
 - 2026-11-01 (night): **Merge everything before Monday** (Jeff): security, cross-check, vehicles, congress. [full][d11]
 - 2026-11-01 (evening): **slot9 at `max_margin_multiplier=1`**; all DEGRADE flags cleared by a same-day self-test. [full][d11]
 - 2026-11-01: **Pre-Monday fixes merged** (pre-flight review, coverage fixes, kill switch fails closed). [full][d11]
