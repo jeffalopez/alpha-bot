@@ -537,7 +537,7 @@ def test_workflow_yaml_parses_and_matrix_matches_config(name):
     assert wf["env"]["TRADING_MODE"] == "paper"
     run_steps = " ".join(s.get("run", "") for s in job["steps"])
     assert '--slot "$SLOT"' in run_steps and 'env "$KEY_ENV=$SLOT_KEY" "$SECRET_ENV=$SLOT_SECRET"' in run_steps
-    assert "git pull --rebase" in run_steps
+    assert 'scripts/push_paper_reports.sh"' in run_steps      # the drilled push loop (tests/test_chaos_push.py)
 
 
 def test_paper_workflow_has_per_slot_concurrency_and_a_virtual_job():

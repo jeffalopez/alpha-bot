@@ -208,18 +208,8 @@ jobs:
         if: always() && steps.gate.outputs.run == 'true'
         run: |
           cd "$OUT"
-          git config user.name "alpha-bot"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A state reports alerts 2>/dev/null || true
-          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
-          git commit -qm "paper: ${SLOT} $(date -u +%Y-%m-%dT%H:%MZ)"
-          for i in 1 2 3 4 5; do
-            if git push origin HEAD:paper-reports; then exit 0; fi
-            echo "push rejected; rebasing on the latest paper-reports (attempt $i)"
-            sleep $((i * 5))
-            git pull --rebase -q origin paper-reports || { git rebase --abort; exit 1; }
-          done
-          exit 1
+          # commit + push with retries (rebase, jitter; missing paths skipped): one tested script
+          bash "$GITHUB_WORKSPACE/scripts/push_paper_reports.sh" "paper: ${SLOT} $(date -u +%Y-%m-%dT%H:%MZ)" state reports alerts
 
   # Nightly dry run of the stock slots on an EMPTY state (so it always takes the full path: universe,
   # 420-session panel, EDGAR inputs), only to fill and save the data cache. Never --execute, never commits.
@@ -357,15 +347,5 @@ jobs:
         if: always() && steps.budget.outputs.run == 'true'
         run: |
           cd "$OUT"
-          git config user.name "alpha-bot"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A state/virtual reports/virtual 2>/dev/null || true
-          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
-          git commit -qm "virtual: forward tests $(date -u +%Y-%m-%dT%H:%MZ)"
-          for i in 1 2 3 4 5; do
-            if git push origin HEAD:paper-reports; then exit 0; fi
-            echo "push rejected; rebasing on the latest paper-reports (attempt $i)"
-            sleep $((i * 5))
-            git pull --rebase -q origin paper-reports || { git rebase --abort; exit 1; }
-          done
-          exit 1
+          # commit + push with retries (rebase, jitter; missing paths skipped): one tested script
+          bash "$GITHUB_WORKSPACE/scripts/push_paper_reports.sh" "virtual: forward tests $(date -u +%Y-%m-%dT%H:%MZ)" state/virtual reports/virtual

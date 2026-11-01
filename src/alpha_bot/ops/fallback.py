@@ -12,9 +12,12 @@ to act, so an early, late or repeated start is harmless.
 that GitHub already ran that job for today's session (``*_ran`` functions below). Only a job with no
 evidence, inside its window, is run locally, with exactly the workflow's command and only that slot's
 two key variables (env indirection, as in Actions). The result is committed to ``paper-reports`` as
-``fallback: <job> <utc>`` and pushed (plain push, never ``--force``; on rejection: fetch, rebase,
-retry ×5). A rebase conflict means another run (GitHub, late) touched the same files: the local commit
-is saved as a patch under ``<home>/rejected/`` and dropped, so GitHub's record wins. Orders can't be
+``fallback: <job> <utc>`` (the fallback's own ``reports/fallback/runs.log`` goes in a separate last commit)
+and pushed (plain push, never ``--force``; on rejection: fetch, rebase, retry ×5). A rebase conflict means
+another run (GitHub, late) touched the same files: the local commit is saved as a patch under
+``<home>/rejected/`` and dropped, so GitHub's record wins. If GitHub is unreachable altogether (git too),
+the run works from the local copy and keeps its commits for the next run that reaches GitHub; a clone that
+never saw the branch runs nothing. Orders can't be
 doubled in that race: client order ids are deterministic per (fill day, slot, strategy, symbol, side,
 leg) (``safeguards.client_order_id``; the day-trade lab: per session/sleeve), the engine skips ids
 already at the broker, Alpaca rejects a duplicate id, and an engine that finds orders its own state
@@ -414,10 +417,34 @@ class Repo:
         self.dropped += dropped
         return dropped
 
+    def has_origin_ref(self) -> bool:
+        ref = f"refs/remotes/origin/{self.branch}"
+        return self.git("rev-parse", "--verify", "-q", ref, check=False).returncode == 0
+
+    def _fetched_age(self) -> str:
+        p = self.path / ".git" / "FETCH_HEAD"
+        if not p.exists():
+            return "never fetched"
+        return f"last fetched {(_time.time() - p.stat().st_mtime) / 3600:.1f} h ago"
+
     def sync(self) -> str:
         """Fetch and bring the clone up to date. Results an interrupted run left uncommitted are committed
-        first (never thrown away); local unpushed commits are replayed on top of origin and pushed."""
-        self.fetch()
+        first (never thrown away); local unpushed commits are replayed on top of origin and pushed.
+
+        GitHub unreachable (git down too, the whole-day outage): work from the local copy, which is safe
+        because the engines reconcile against the broker (stale state + orders it doesn't know → halt;
+        known ids → skipped); the commits stay local and the next run that reaches GitHub replays them.
+        A clone that never saw the branch (fresh repo) raises: no engine may run without its state."""
+        try:
+            self.fetch()
+        except GitError as e:
+            if not self.has_origin_ref():
+                raise
+            if self.git("status", "--porcelain", "--", *self.TRACKED).stdout.strip():
+                self.commit(self.TRACKED,
+                            f"fallback: recovered uncommitted results {datetime.now(UTC):%Y-%m-%dT%H:%MZ}")
+            log.warning("fetch failed (%s); using the local copy (%s)", e, self._fetched_age())
+            return f"fetch failed; using the local copy ({self._fetched_age()})"
         if self.git("status", "--porcelain", "--", *self.TRACKED).stdout.strip():
             self.commit(self.TRACKED, f"fallback: recovered uncommitted results {datetime.now(UTC):%Y-%m-%dT%H:%MZ}")
         if not self.local_commits():
@@ -571,7 +598,11 @@ class Fallback:
         repo = self.repo or Repo(p.reports, rejected_dir=p.rejected)
         if not self.dry_run and self.update_code and p.code_dir is None:
             self._update_code()
-        log.info("%s: paper-reports %s", tag, repo.sync() if not self.dry_run else self._sync_readonly(repo))
+        try:
+            log.info("%s: paper-reports %s", tag, repo.sync() if not self.dry_run else self._sync_readonly(repo))
+        except GitError as e:     # e.g. the branch doesn't exist (fresh repo): never run without the state
+            log.error("%s: paper-reports unavailable (%s): doing nothing", tag, e)
+            return {"status": "git_unavailable", "error": str(e)}
         self.jobs = plan(self.phase, now, session, prev, self.cfg, repo.path, env)
         for j in self.jobs:
             log.info("%s: %-18s %-7s %s", tag, j.name, j.action, j.reason)
@@ -693,22 +724,30 @@ class Fallback:
             j.rc = self.runner(argv, cenv, cwd, TIMEOUTS["monitor"], self._logfile(j))
 
     def _commit_push(self, repo: Repo, todo: list[Job], day: date) -> None:
-        """One commit per job (only that job's paths, as its workflow adds them), then one push. Every
-        output is committed before anything is pushed, so a conflict on one job can't lose another's."""
+        """One commit per job (only that job's paths, as its workflow adds them), then one commit of the
+        fallback's own runs.log, then one push. Every output is committed before anything is pushed, so a
+        conflict on one job can't lose another's. The shared runs.log is deliberately NOT part of the job
+        commits: if it were, dropping one conflicting job commit would make every later job commit conflict
+        on runs.log too and drop them all (tests/test_chaos_fallback.py)."""
         msgs: dict[str, Job] = {}
         for j in todo:
-            rec = repo.path / "reports" / "fallback" / "runs.log"
-            rec.parent.mkdir(parents=True, exist_ok=True)
-            with rec.open("a") as fh:
-                fh.write(f"{datetime.now(NY).isoformat(timespec='seconds')} phase={self.phase} job={j.name} "
-                         f"session={day} rc={j.rc} reason={j.reason}\n")
             msg = f"fallback: {j.label} {datetime.now(UTC):%Y-%m-%dT%H:%MZ}"
-            if repo.commit((*j.commit_paths, "reports/fallback"), msg):
+            if repo.commit(j.commit_paths, msg):
                 msgs[msg] = j
                 j.pushed = "committed"
             else:
                 j.pushed = "nothing to commit"
+        rec = repo.path / "reports" / "fallback" / "runs.log"
+        rec.parent.mkdir(parents=True, exist_ok=True)
+        with rec.open("a") as fh:
+            for j in todo:
+                fh.write(f"{datetime.now(NY).isoformat(timespec='seconds')} phase={self.phase} job={j.name} "
+                         f"session={day} rc={j.rc} reason={j.reason}\n")
+        repo.commit(("reports/fallback",), f"fallback: runs.log {self.phase} {datetime.now(UTC):%Y-%m-%dT%H:%MZ}")
         if not msgs:
+            res = repo.push()
+            for j in todo:
+                j.pushed = f"{j.pushed}; runs.log {res}"
             return
         before = len(repo.dropped)
         res = repo.push()

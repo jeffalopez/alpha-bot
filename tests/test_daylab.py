@@ -618,13 +618,15 @@ def test_daylab_workflow_schedule_secrets_and_no_op():
     steps = job["steps"]
     assert steps[0]["id"] == "keys" and all("steps.keys.outputs.run == 'true'" in s.get("if", "") for s in steps[1:])
     run = " ".join(s.get("run", "") for s in steps)
-    assert "alpha_bot.execution.daylab run --slot \"$SLOT\"" in run and "git add -A state/slot4 reports/slot4" in run
+    assert "alpha_bot.execution.daylab run --slot \"$SLOT\"" in run
+    assert 'push_paper_reports.sh" "daylab: slot4 $(date -u +%Y-%m-%dT%H:%MZ)" state/slot4 reports/slot4 ' in run
     assert wf[True]["workflow_dispatch"]["inputs"]["execute"]["default"] is False
     job7 = wf["jobs"]["lab7"]                    # second lab: same steps, its own slot and keys only
     assert set(job7["env"]) == {"SLOT", "ALPACA_PAPER7_API_KEY", "ALPACA_PAPER7_SECRET_KEY"}
     assert job7["env"]["SLOT"] == "slot7"
     run7 = " ".join(s.get("run", "") for s in job7["steps"])
-    assert "git add -A state/slot7 reports/slot7" in run7 and "PAPER4" not in run7
+    assert 'push_paper_reports.sh" "daylab: slot7 $(date -u +%Y-%m-%dT%H:%MZ)" state/slot7 reports/slot7' in run7
+    assert "PAPER4" not in run7
     assert "slot4" not in (REPO / ".github" / "workflows" / "paper-trade.yml").read_text()
 
 
