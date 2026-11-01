@@ -1,0 +1,2 @@
+2026-11-01T14:14:07-05:00 slot8/core_portfolio alert_open: selftest_tests [DEGRADE] offline pytest exited 1 run=41340472531
+2026-11-01T14:14:07-05:00 slot8/core_portfolio set_DEGRADE: selftest_tests run=41340472531
