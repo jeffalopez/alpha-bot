@@ -335,6 +335,15 @@
 - [ ] Insider data for the *current* quarter (the bulk sets lag a quarter): daily EDGAR index plus Form 4 XML, needed before paper-trading any insider signal.
 - [ ] Universe survivorship: find a source of pre-2018 delisted small/mid-cap tickers (e.g. EDGAR
       CIK→ticker history) to close the gap documented in RESEARCH.md → Alpaca historical universe data.
+- [ ] Survivorship follow-ups (after `data/delisted.py`):
+      - wire `delisted.end_reason()` into `backtest/delisting.py` (owned by the backtest agent) so
+        EDGAR bankruptcies get the haircut;
+      - decide when research switches its default from the original universe to `load_universe(tag="v2")`;
+      - fix `_NOT_COMMON` rejecting MLP "Common Units" (ET is missing after 2018-10);
+      - bank-only registrants (FRC, SBNY) and same-ticker bankruptcy emergences (CHK 2021) are still
+        invisible (RESEARCH.md → Survivorship).
+- [ ] Paper-trading loop against the broker's paper account.
+- [ ] Risk manager: caps, daily loss limit, kill switch.
 
 ## 🐛 Known Bugs
 
@@ -503,6 +512,14 @@
     - BulkBars re-downloads automatically when a later range is requested, so nothing is
       lost. I deliberately did not re-download 2023+ myself.
     - IEF's file had already been rewritten DEV-only by another process at 17:32.
+- 2026-10-31: **Survivorship gap closed with free SEC data** (`data/delisted.py`). It builds ticker-by-date for
+  every Form 3/4/5 issuer 2015–2026 (47 bulk quarters), marks dead tickers against today's SEC map, and classifies
+  why each ended from submissions JSON (bankruptcy / merger / deregistration / renamed). It covers ~99% of $1B+
+  float issuers. That adds 1,197 candidates; the new `universe_top500v2_2026-10-30.pkl` gains 39 names that were in
+  the top 500 at some point (BHI, TWC, SCTY, PNRA, WFT, ENDP...). Later-dead share 2016/17/18: 16.5/16.1/13.9% →
+  18.4/17.0/14.1%; 2019+ unchanged. Bigger effect at top 2000: 2016 26→32%, 2017 26→29%. **Decision:** the
+  default `load_universe()` is unchanged so running research isn't silently changed. Use `tag="v2"` for new work,
+  and always for anything below the top 500. `delisted.end_reason()` exported for the delisting haircut.
 - 2026-10-31: Intraday branch merged. Corrected its trial count from N = 31 to 22 in RESEARCH.md; no verdict changed.
 - 2026-10-31: **S3 intraday built and tested; nothing passes.** I built minute SIP data (DEV only, calendar sessions, DST and
   half-days), an intraday backtester (fills at the next bar open, 2 bps/side + 1 bp MOC, no leverage, flat overnight), and the
