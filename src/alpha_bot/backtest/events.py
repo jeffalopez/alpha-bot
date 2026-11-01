@@ -152,6 +152,34 @@ def clustered_t(x: Sequence[float], clusters: Sequence) -> tuple[float, float, i
     return mu, (mu / np.sqrt(var) if var > 0 else float("nan")), int(G)
 
 
+def clustered_diff_t(x: Sequence[float], treat: Sequence[bool], clusters: Sequence) -> tuple[float, float, int]:
+    """(mean[treat] − mean[control], clustered t, n clusters): OLS of x on [1, treat], CR1 by cluster
+    with a G/(G−1) correction (the dummy's coefficient is exactly the difference in means)."""
+    df = pd.DataFrame({"x": np.asarray(x, dtype=float), "d": np.asarray(treat, dtype=float), "g": list(clusters)})
+    df = df[np.isfinite(df["x"])]
+    G = df["g"].nunique()
+    if df["d"].nunique() < 2 or G < 2:
+        return float("nan"), float("nan"), int(G)
+    X = np.column_stack([np.ones(len(df)), df["d"].to_numpy()])
+    y = df["x"].to_numpy()
+    xtx_inv = np.linalg.inv(X.T @ X)
+    beta = xtx_inv @ X.T @ y
+    u = y - X @ beta
+    meat = np.zeros((2, 2))
+    for _, idx in df.groupby("g").indices.items():
+        s = X[idx].T @ u[idx]
+        meat += np.outer(s, s)
+    V = G / (G - 1) * xtx_inv @ meat @ xtx_inv
+    se = float(np.sqrt(V[1, 1]))
+    return float(beta[1]), (float(beta[1]) / se if se > 0 else float("nan")), int(G)
+
+
+def window_cars(paths: np.ndarray, start: int, horizons: Sequence[int]) -> pd.DataFrame:
+    """CAR over sessions ``start+1 … start+h`` of each path (0-based column ``start`` .. ``start+h−1``):
+    ``start=1`` skips day 1, so the window begins at day 1's close. NaN if any day is unavailable."""
+    return cars_from_paths(paths[:, start:], horizons)
+
+
 def car_table(df: pd.DataFrame, horizons: Sequence[int] = HORIZONS, cost: float = ROUND_TRIP_COST,
               cluster_col: str = "month") -> pd.DataFrame:
     """Per horizon: n, mean net CAR, median, clustered t, hit rate (net CAR > 0), clusters."""

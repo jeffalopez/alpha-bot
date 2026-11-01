@@ -2116,6 +2116,74 @@ going-concern search depends on EDGAR full-text search recall and keeps one docu
 Abnormal returns are 0 after a delisting (no bankruptcy haircut), and CARs assume 10 bps, which is
 optimistic for micro-caps. Today's universe CIK map was used for issuers.
 
+### E-FRI8K: bad-news 8-Ks dumped Friday night / holiday eve (EXPLORATION, DEV only, run 2026-10-31): ❌ not promising
+
+Spec fixed before any result: `research/prereg/explore_friday_8k.md` (committed first). Code:
+`data/events.py` (`bad_8k`), `backtest/events.py` (`window_cars`, `clustered_diff_t`),
+`scripts/explore_friday_8k.py`. **Question:** do bad-news 8-Ks released after the close on a Friday
+or a holiday eve drift further down than the same news released Mon–Thu during market hours
+(Niessner 2015: underpriced for about 3 weeks), or is the market not fooled (Segal & Segal 2016)?
+**Registry: 1 new `exploration` row** (`EFRI8K_dump_vs_weekday`).
+
+**Setup:** top-500 issuers' 8-Ks from 2016–2022 with ≥ 1 of 1.02, 2.05, 2.06, 4.01, 4.02, or 5.02
+(departures only, by text), and no 2.02. Times come from the SEC header ACCEPTANCE-DATETIME,
+fetched for all 8,323 such 8-Ks. The header agreed with the submissions-JSON time to within 1
+second on every one, and no fallback was needed. *Dump* = ≥ 16:00 ET on a Friday or holiday eve.
+*Weekday control* = Mon–Thu 09:30–16:00, early-close days excluded. The NYSE rule calendar matched
+all 1,762 SPY sessions. The classification session is the next session (Monday for a dump). An
+event is *negative* if that session's open→close return minus SPY's is below −1%. The outcome,
+CAR(+1..+15), is measured after that session closes, vs the size ETF and net of 10 bps. t-stats
+are clustered by month.
+
+**Counts.** Of the 8,323 8-Ks, 1,326 were dumps, 597 were weekday controls, and 6,400 fell in
+neither group (mostly Mon–Thu evenings and pre-market). After requiring the name to be in the
+point-in-time top-500 on the classification session and de-duplicating, 1,019 events had
+returns: dump 687 (149 negative), weekday 332 (58 negative). By year (dump neg/all, weekday
+neg/all): 2016 10/58, 14/63 · 2017 15/94, 10/55 · 2018 10/114, 7/59 · 2019 15/104, 3/48 · 2020 33/101,
+10/35 · 2021 35/120, 7/40 · 2022 31/96, 7/32. By item (dump / weekday events): 5.02 558/285, 1.02
+113/27, 2.05 7/15, 2.06 7/5, 4.01 7/2, 4.02 3/0. 5.02 departures dominate. A larger share of dumps
+than controls were negative (21.7% vs 17.5%). The mean reaction of the negatives was −2.5% for
+dumps and −1.8% for controls.
+
+**Net CAR after the classification session (mean / clustered t / n):**
+
+| Group | +1..+5 | +1..+10 | **+1..+15 (primary)** |
+|---|---|---|---|
+| Dump, negative | −1.32% / −2.63 / 149 | −0.78% / −1.16 | **−1.03% / −0.96 / 149** |
+| Weekday, negative | −0.49% / −0.75 / 58 | −0.66% / −0.76 | +0.37% / +0.39 / 58 |
+| **Difference (dump − weekday)** | −0.83% / −1.12 | −0.12% / −0.11 | **−1.40% / −0.95** (70 clusters) |
+| Dump, not negative | −0.12% / −0.67 / 536 | −0.03% | +0.10% / +0.26 / 532 |
+| Weekday, not negative | −0.19% / −0.92 / 274 | −0.09% | −0.52% / −1.41 / 271 |
+
+The results vs SPY are almost the same (193 of 207 negatives are benchmarked to SPY anyway): the
+primary difference is −1.42%, t −0.96. Dump-negative CAR15 by year: 2016 −0.9%, 2017 −0.2%,
+2018 −2.9%, 2019 −0.5%, 2020 +2.5%, 2021 −4.0%, 2022 −1.5% (negative in 6 of 7 years). A hand
+recomputation of one event (BFH, accepted Fri 2019-06-07 16:31:01, classified on Mon 06-10)
+matches the harness exactly.
+
+- **Verdict: not promising (FAIL under the pre-registered bar).** The difference has the predicted
+  sign and roughly the size Niessner reports (−1.4% over 15 sessions), but t = −0.95 is far from
+  −2.0. The dump-negative CAR15 itself is −1.0% with t −0.96. The data are consistent with Segal &
+  Segal: managers do time bad news (twice as many dumps as weekday-hours releases, and more of the
+  dumps are negative), but on large caps any underreaction is small and noisy.
+- The only clear effect is short: −1.3% over the 5 sessions after the classification session
+  (t −2.6, descriptive, not the test). That matches the E-VETO pattern of a 1–5 day reaction after
+  the next open, then nothing.
+- **A1 overlay (descriptive, no new backtest):** 18 dump-negative events hit names A1 held. Selling
+  them at the classification close and holding SPY for 15 sessions would have **cost** A1 0.94 pp
+  of total return over DEV, because those names beat SPY by +2.5% on average afterwards. Per year:
+  2017 +0.09, 2019 +0.23, 2020 −2.26, 2021 +0.37, 2022 +0.64 pp. **Don't add a Friday-8-K veto to
+  A1.** B1 holds SPY, so a veto doesn't apply to it.
+
+**Limitations:** the weekday control is small (58 negatives), so the difference test has little
+power. A true −1.4% gap would need several times more events to reach t = 2. Most events are
+5.02 departures (the departure regex wasn't hand-audited), and 4.01/4.02/2.06 are too rare to
+study alone. The reaction excludes the Monday opening gap, so for dumps the overnight
+repricing is outside the classification. The CAR also starts at the classification close, which
+a real strategy could only approximate (MOC with near-close information, or the next open). Abnormal
+returns are 0 after a delisting. Only top-500 names were tested; Niessner's effect is stronger in
+small caps. Today's universe CIK map was used for issuers.
+
 ### B1 pre-2016 robustness gate (2026-10-31, rule pre-committed in ISSUES.md)
 
 B1 `spy_voltarget` over PRE_DEV 1993-03 → 2015-12, with cash in `longhist` CASH (T-bills),
@@ -3591,6 +3659,10 @@ a bull market. The bot will measure this approach against SPY.
     without `hits` (retry).
   - ASU 2014-15 put "substantial doubt … going concern" boilerplate into most 2016–17 10-Ks, so
     a hit needs sentence-level verification.
+  - 8-K headers (E-FRI8K, 2026-10-31): fetching the first 8 KB of `edgar/data/{cik}/{accession}.txt`
+    gives ACCEPTANCE-DATETIME. For 8,323 8-Ks of top-500 issuers (2016–22) it agreed with the
+    submissions-JSON `acceptanceDateTime` (UTC → Eastern) to within 1 second every time, so the JSON
+    time is a safe substitute. The fetch ran at about 3 per second (about 50 minutes).
   - Volume and time: SC 13D initial filings run about 1,300 a year. Fetching all 9,021
     (2016–22, first 600 KB each) took about 33 minutes at 5 req/s.
 - **Implication:** fundamentals and insider signals are free and point-in-time. The
