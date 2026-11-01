@@ -159,7 +159,7 @@ def part_predev() -> dict:
 
 
 # ===================================================================== (d) DEV
-def part_dev(log: bool) -> dict:
+def part_dev(log: bool, note_suffix: str = "") -> dict:
     data = long_panels(["SPY", CASH], end=DEV[1], extend=True)
     data.meta = {**data.meta, "calendar": data.index}
     rc = cash_returns(data)
@@ -168,6 +168,7 @@ def part_dev(log: bool) -> dict:
                              ("b1@10", SpyVolTarget(cash_symbol=CASH), "rerun")):
         note = ("R6-1 crash-only, DEV report (prereg round6_crash_only.md; DEV already seen for B1)"
                 if kind == "dev" else "B1 comparator for R6-1 DEV report (identical spec to the 10-bps DEV row)")
+        note += note_suffix
         dr = run_dev(strat, data, slippage_bps=GATE_BPS, kind=kind, log=log, notes=note, universe=UNIVERSE)
         run = {"eq": dr.equity, "beq": dr.bench_equity, "m": dr.metrics, "bm": dr.bench_metrics,
                "res": dr.result, "bps": GATE_BPS}
@@ -326,6 +327,7 @@ def main(argv=None) -> None:
     ap.add_argument("--out", default=None)
     ap.add_argument("--parts", default="predev,dev,intl,deep,stress")
     ap.add_argument("--paths", type=int, default=10_000)
+    ap.add_argument("--dev-note", default="", help="text appended to the DEV rows' registry notes")
     a = ap.parse_args(argv)
     parts = set(a.parts.split(","))
     res: dict = {}
@@ -344,7 +346,7 @@ def main(argv=None) -> None:
     if a.log:
         print("logged", log_rows(res), "rows")
     if "dev" in parts:      # run_dev logs itself (kind dev / rerun), so it runs after the others succeeded
-        res["dev"] = part_dev(a.log)
+        res["dev"] = part_dev(a.log, a.dev_note)
         print("(d) DEV:", json.dumps(clean(res["dev"]), indent=1, default=str))
     verdict = {k: res[k]["PASS"] for k in ("predev", "intl") if k in res}
     res["verdict"] = {**verdict, "PASS_ALL": bool(verdict and all(verdict.values()) and len(verdict) == 2)}

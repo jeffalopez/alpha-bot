@@ -6,6 +6,8 @@ import pandas as pd
 import pytest
 from test_strategy_library import spy_panels
 
+from alpha_bot.backtest.research import run_dev
+from alpha_bot.backtest.vector import Panels, with_initial_decision
 from alpha_bot.strategies.library import SpyVolTarget
 from alpha_bot.strategies.round6 import V_HI, V_TARGET, SpyCrashOnly, crash_only_exposure
 from alpha_bot.strategies.signal import check_no_lookahead, get_signal_strategy
@@ -89,3 +91,34 @@ def test_more_invested_than_b1_and_derisks_in_storms():
     storm = (~calm) & live & ((np.arange(len(p.index)) % 300) >= 175)
     assert 0.5 < co[storm].mean() < 0.75
     assert co[live].mean() > b1[live].mean()              # more invested than B1 on average
+
+
+def test_with_initial_decision_adds_first_session():
+    idx = pd.bdate_range("2016-01-04", periods=30)
+    changes = pd.DatetimeIndex([idx[0] - pd.Timedelta(days=90), idx[20]])
+    assert list(with_initial_decision(idx, changes, "2016-01-01")) == [idx[0], idx[20]]
+    assert with_initial_decision(idx, "daily", idx[5]).equals(idx)
+    assert list(with_initial_decision(idx, changes, None)) == [idx[20]]
+
+
+def test_run_dev_holds_target_from_first_session_when_last_change_predates_dev():
+    """Regression (found by R6-1): `run_dev` used to pass the change-date list as-is, so a strategy whose last
+    exposure change came before 2016 sat flat (no position, no cash) until its next change inside DEV."""
+    rng = np.random.default_rng(1)
+    idx = pd.bdate_range("2014-01-02", "2016-12-30")
+    c = 100 * np.exp(np.cumsum(rng.normal(0.0004, 0.006, len(idx))))       # ≈ 9.5% vol: never above 25%
+    spy = pd.DataFrame({"open": c, "high": c, "low": c, "close": c, "volume": 1e6}, index=idx)
+    b = 50 * np.exp(np.cumsum(np.full(len(idx), 0.00005)))
+    bil = pd.DataFrame({"open": b, "high": b, "low": b, "close": b, "volume": 1e6}, index=idx)
+    fields = ("open", "high", "low", "close", "volume")
+    p = Panels(**{f: pd.DataFrame({"SPY": spy[f], "BIL": bil[f]}) for f in fields}, benchmark=spy,
+               meta={"calendar": idx})
+    strat = SpyCrashOnly()
+    strat.weights(p)
+    assert len(strat.rebalance) == 1 and strat.rebalance[0] < pd.Timestamp("2016-01-01")
+    run = run_dev(strat, p, slippage_bps=5.0, log=False)
+    assert run.equity.index[0] == idx[idx >= pd.Timestamp("2016-01-01")][0]
+    # fully invested from the first fill: tracks SPY buy-and-hold (same fill day and cost), not flat
+    r, rb = run.equity.pct_change().iloc[2:], run.bench_equity.pct_change().iloc[2:]
+    assert r.std() > 0.003
+    assert np.allclose(r, rb, atol=1e-9)

@@ -32,7 +32,14 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from alpha_bot.backtest.vector import Panels, VectorResult, backtest_panels, benchmark_equity, rebalance_dates
+from alpha_bot.backtest.vector import (
+    Panels,
+    VectorResult,
+    backtest_panels,
+    benchmark_equity,
+    rebalance_dates,
+    with_initial_decision,
+)
 from alpha_bot.reports.metrics import Metrics, compute_metrics, format_report, max_drawdown
 from alpha_bot.strategies.signal import SignalStrategy, get_signal_strategy
 
@@ -299,7 +306,8 @@ def run_dev(strategy: SignalStrategy, panels: Panels, *, fundamentals: Any | Non
         start = max(DEV[0], active[0]) if len(active) else DEV[0]
     start = max(DEV[0], pd.Timestamp(start)) if start is not None else DEV[0]
     res = backtest_panels(w, data, start=start, slippage_bps=slippage_bps, band=band, initial_cash=initial_cash,
-                          rebalance=strategy.rebalance, max_weight=max_weight)
+                          rebalance=with_initial_decision(data.index, strategy.rebalance, start),
+                          max_weight=max_weight)
     beq = benchmark_equity(data, start=start, initial_cash=initial_cash, slippage_bps=slippage_bps)
     m = compute_metrics(res.equity, beq)
     bm = compute_metrics(beq)

@@ -36,7 +36,7 @@ from alpha_bot.backtest.research import (
     sharpe_per_period,
     trial_stats,
 )
-from alpha_bot.backtest.vector import Panels, backtest_panels, benchmark_equity
+from alpha_bot.backtest.vector import Panels, backtest_panels, benchmark_equity, with_initial_decision
 from alpha_bot.reports.metrics import compute_metrics, format_report
 from alpha_bot.strategies.signal import SignalStrategy, get_signal_strategy
 
@@ -85,7 +85,8 @@ def run_holdout(strategy: SignalStrategy, panels: Panels, *, confirm: bool, fund
             notes = f"{notes} [bench:spy_tr_patched]".strip()
     w = strategy.weights(data, fundamentals)
     res = backtest_panels(w, data, start=HOLDOUT[0], slippage_bps=slippage_bps, band=band,
-                          initial_cash=initial_cash, rebalance=strategy.rebalance)
+                          initial_cash=initial_cash,
+                          rebalance=with_initial_decision(data.index, strategy.rebalance, HOLDOUT[0]))
     beq = benchmark_equity(data, start=HOLDOUT[0], initial_cash=initial_cash, slippage_bps=slippage_bps)
     m, bm = compute_metrics(res.equity, beq), compute_metrics(beq)
     sr = sharpe_per_period(res.returns)
