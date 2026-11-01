@@ -35,6 +35,16 @@
   - Found because R6-1's first DEV run was flat 2016-01-04 → 2018-02-12. Corrected rows logged; buggy rows kept.
   - B1's longhist `run_dev` DEV rows were flat 2016-01-04 → 01-07 (Sharpe 0.779 vs correct 0.745). The
     `round3_trials.evaluate()` rows were already correct.
+- 2026-10-31: **SM-1 small/mid-cap composite: ❌ FAIL, no variants, nothing goes to paper** (Claude). Six-signal
+  composite on dollar-volume ranks 501–2000, top 100 / exit 250, per-name spread costs (max(15 bps, 0.10 × 21-day
+  median range), realized 37 bps/side). It beat IWM on excess-of-T-bill Sharpe (0.588 vs 0.416; 0.529 at 2×
+  costs) and passed the speed limit, but missed the pre-registered composite IC bar by 0.01 (t_NW 1.99) and is
+  below SPY (0.625) with a −47% drawdown, so it doesn't serve the north star even if the IC had passed. Only net
+  issuance has a t ≈ 2 IC; insider buys and the 13D flag are ≈ 0 cross-sectionally. A post-hoc equal-weight
+  benchmark (0.387) shows the IWM beat isn't just the size/EW tilt. **Next, if anything:** a separately
+  pre-registered net-issuance small/mid test on pre-2016 data (OSAP/French) or forward-only; DEV can't be its
+  evidence. Lesson recorded: "it works in small caps" mostly means "it beats small caps", and small caps lagged
+  SPY over DEV.
 - 2026-11-01: **Holdout look #2 (R4-1 core): FAIL** (excess-of-T-bill Sharpe 0.885 vs bar
   0.902; rf = 0 Sharpe and DD passed). **Decision: no further holdout looks for the
   vol-target/trend family** (R3-2 blend, C2, R3-1). They're near-duplicates of what has
@@ -653,6 +663,13 @@
 
   Result: FAIL (see Decisions). Harness fix `vector.with_initial_decision`. ruff + pytest green.
 - 2026-10-31: **E-FRI8K, bad-news 8-Ks dumped Friday night / holiday eve (exploration, DEV only): ❌ not promising.** Pre-registered in `research/prereg/explore_friday_8k.md` before any result. Added additive helpers to `data/events.py` (`bad_8k` event type, item parsing, 5.02 departure rule, header ACCEPTANCE-DATETIME, an NYSE rule calendar that matches all 1,762 SPY sessions, dump/weekday timing groups), `backtest/events.py` (`window_cars`, `clustered_diff_t`), `scripts/explore_friday_8k.py`, and 21 offline tests (`tests/test_events_friday.py`). 8,323 bad-news 8-Ks were timed by their header. 1,019 top-500 events had returns: 149 dump-negative, 58 weekday-negative. Primary CAR(+1..+15) difference: −1.40%, t −0.95 (bar t ≤ −2). Dump-negative CAR15 −1.0% (t −0.96); only the 5-session CAR is significant (−1.3%, t −2.6, descriptive). A1 overlay: excluding the 18 held names would have cost 0.94 pp over DEV. 1 `exploration` row. **Decision:** no Friday-8-K veto for A1 (B1 holds SPY, so a veto doesn't apply to it). The idea is closed on DEV. A small-cap or forward test would be a new hypothesis. Details: RESEARCH.md → Our backtest results → E-FRI8K.
+- 2026-10-31: **SM-1 small/mid-cap exploration run once** (prereg `research/prereg/explore_smallmid.md`, committed
+  first, 894f81b): top-2000 v2 universe build with stored dollar-volume ranks, `backtest/costs.py` (range-based
+  per-name cost, Corwin-Schultz check), engine `slippage_panel`, EDGAR `end_reason` in the delisting haircut,
+  `strategies/smallmid.py`, `scripts/explore_smallmid.py`, `tests/test_smallmid.py` (12 tests). Result ❌ FAIL
+  (IC t_NW 1.99 < 2.0; beats IWM after 1× and 2× costs and passes the speed limit, but its excess Sharpe 0.588 is
+  below SPY's 0.625). 2 registry rows + 1 post-hoc `exploration_informal` EW benchmark. RESEARCH.md → Our
+  backtest results → SM-1.
 - 2026-10-31: **`core_portfolio` registered + parity test + virtual forward test.** `CorePortfolio` in
   `strategies/round4.py` (and `R3_1_FDM`); tests in `tests/test_round4.py` (registration, frozen defaults,
   synthetic parity, BIL binding via the live `SignalAdapter`, no look-ahead, real-data parity on PRE_DEV

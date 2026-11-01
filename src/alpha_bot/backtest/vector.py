@@ -105,6 +105,7 @@ class VectorResult:
     turnover: pd.Series          # Σ|traded notional| / equity at that open, per session
     costs: pd.Series             # $ slippage + commission, per session
     trades: pd.Series            # number of orders, per session
+    traded: pd.Series | None = None  # $ notional traded (fills + forced exits), per session
 
     @property
     def total_costs(self) -> float:
@@ -152,6 +153,7 @@ def run_vector_backtest(
     long_only: bool = True,
     liquidate_delisted: bool = True,
     risk=None,
+    slippage_panel: pd.DataFrame | None = None,
 ) -> VectorResult:
     """Simulate target `weights` (dates × symbols, decided at close t) filled at open t+1.
 
@@ -159,6 +161,11 @@ def run_vector_backtest(
     to the price index, forward-filled (so a strategy can emit only rebalance-date rows), and
     NaN / ±inf is treated as 0. `start`/`end` restrict the simulated window. The first decision is at
     the close of the first session ≥ start.
+
+    `slippage_panel` (optional, dates × symbols, bps per side) replaces the flat `slippage_bps` with
+    a per-name, per-session cost: row t is charged on fills during session t (so a cost estimated
+    from data ≤ the decision close must already be shifted to the fill row, see `backtest/costs.py`).
+    Missing cells fall back to the last known value for that name, then to `slippage_bps`.
     """
     closes = closes.sort_index()
     if start is not None or end is not None:
@@ -194,8 +201,22 @@ def run_vector_backtest(
     is_rebal = np.zeros(len(idx), dtype=bool)
     is_rebal[idx.get_indexer(rebalance_dates(idx, rebalance))] = True
 
-    slip = slippage_bps / 10_000
     n = len(syms)
+    if slippage_panel is not None:
+        sp = slippage_panel.reindex(columns=syms)
+        sp = sp.reindex(sp.index.union(idx)).ffill().reindex(idx)
+        SLIP = np.where(np.isfinite(sp.to_numpy(dtype=float)), sp.to_numpy(dtype=float), slippage_bps) / 10_000
+        SLIP = np.clip(SLIP, 0.0, None)
+    else:
+        SLIP = None
+    slip = slippage_bps / 10_000
+
+    def slip_cost(notional: np.ndarray, mask: np.ndarray, i: int) -> float:
+        """$ slippage on fills of `notional` (the names where `mask`) during session i."""
+        if SLIP is None:                       # flat rate: identical arithmetic to before per-name costs
+            return float(np.sum(notional) * slip)
+        return float(np.sum(notional * SLIP[i][mask]))
+
     shares = np.zeros(n)
     cash = float(initial_cash)
     eq = np.empty(len(idx))
@@ -203,6 +224,7 @@ def run_vector_backtest(
     turn = np.zeros(len(idx))
     cost = np.zeros(len(idx))
     ntr = np.zeros(len(idx), dtype=int)
+    tn = np.zeros(len(idx))
     pending: np.ndarray | None = None
 
     for i in range(len(idx)):
@@ -215,12 +237,14 @@ def run_vector_backtest(
             if dead.any():
                 px = C[i][dead]
                 notional = np.abs(shares[dead]) * px
-                cash += float(np.sum(shares[dead] * px) - np.sum(notional) * slip)
-                cost[i] += float(np.sum(notional) * slip + commission_per_order * dead.sum())
+                sc = slip_cost(notional, dead, i)
+                cash += float(np.sum(shares[dead] * px) - sc)
+                cost[i] += float(sc + commission_per_order * dead.sum())
                 cash -= commission_per_order * dead.sum()
                 turn_den = cash + float(np.sum(shares[~dead] * mark_open[~dead]))
                 turn[i] += float(np.sum(notional) / turn_den) if turn_den > 0 else 0.0
                 ntr[i] += int(dead.sum())
+                tn[i] += float(np.sum(notional))
                 shares[dead] = 0.0
 
         if pending is not None:
@@ -238,8 +262,12 @@ def run_vector_backtest(
                 sells = dq < 0
                 buys = dq > 0
                 sell_notional = -dq[sells] * px[sells]
-                cash += float(np.sum(sell_notional) * (1 - slip)) - commission_per_order * sells.sum()
-                buy_need = float(np.sum(dq[buys] * px[buys] * (1 + slip)))
+                if SLIP is None:
+                    cash += float(np.sum(sell_notional) * (1 - slip)) - commission_per_order * sells.sum()
+                    buy_need = float(np.sum(dq[buys] * px[buys] * (1 + slip)))
+                else:
+                    cash += float(np.sum(sell_notional * (1 - SLIP[i][sells]))) - commission_per_order * sells.sum()
+                    buy_need = float(np.sum(dq[buys] * px[buys] * (1 + SLIP[i][buys])))
                 # scale buys so notional + slippage + commissions fit in cash (never borrow)
                 avail = cash - commission_per_order * buys.sum()
                 scale = min(1.0, avail / buy_need) if buy_need > 0 else 1.0
@@ -252,12 +280,18 @@ def run_vector_backtest(
                 dq[dust] = 0.0
                 buys = buys & ~dust
                 buy_notional = dq[buys] * px[buys]
-                cash -= float(np.sum(buy_notional) * (1 + slip)) + commission_per_order * buys.sum()
+                if SLIP is None:
+                    cash -= float(np.sum(buy_notional) * (1 + slip)) + commission_per_order * buys.sum()
+                else:
+                    cash -= float(np.sum(buy_notional * (1 + SLIP[i][buys]))) + commission_per_order * buys.sum()
                 shares += dq
                 traded = float(np.sum(sell_notional) + np.sum(buy_notional))
                 turn[i] += traded / equity_open
-                cost[i] += traded * slip + commission_per_order * int(sells.sum() + buys.sum())
+                slip_paid = (traded * slip if SLIP is None
+                             else slip_cost(sell_notional, sells, i) + slip_cost(buy_notional, buys, i))
+                cost[i] += slip_paid + commission_per_order * int(sells.sum() + buys.sum())
                 ntr[i] += int(sells.sum() + buys.sum())
+                tn[i] += traded
             pending = None
 
         mark = np.where(np.isnan(C[i]), 0.0, C[i])
@@ -279,6 +313,7 @@ def run_vector_backtest(
         turnover=pd.Series(turn, index=idx, name="turnover"),
         costs=pd.Series(cost, index=idx, name="costs"),
         trades=pd.Series(ntr, index=idx, name="trades"),
+        traded=pd.Series(tn, index=idx, name="traded"),
     )
 
 
