@@ -1,0 +1,2 @@
+2026-11-01T14:14:04-05:00 slot1/spy_voltarget alert_open: selftest_tests [DEGRADE] offline pytest exited 1 run=41340472531
+2026-11-01T14:14:04-05:00 slot1/spy_voltarget set_DEGRADE: selftest_tests run=41340472531

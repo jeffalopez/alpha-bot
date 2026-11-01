@@ -7,15 +7,35 @@
   "stale_orders_canceled"
  ],
  "fills": null,
- "findings": [],
+ "findings": [
+  {
+   "check": "selftest_tests",
+   "detail": "offline pytest exited 1",
+   "evidence": {
+    "run_ids": [
+     "41340472531"
+    ]
+   },
+   "self_heal": [
+    "DEGRADE flag set: engine runs checks but submits no orders until this clears"
+   ],
+   "tier": "DEGRADE"
+  }
+ ],
  "flags": {
-  "degrade": false,
-  "engine_hold": null,
+  "degrade": true,
+  "engine_hold": {
+   "alerts": [
+    "selftest_tests"
+   ],
+   "since": "2026-11-01",
+   "tier": "DEGRADE"
+  },
   "halt_safe": false,
   "resync": false
  },
- "generated_at": "2026-11-01T03:58:10-05:00",
- "health": "green",
+ "generated_at": "2026-11-01T14:14:04-05:00",
+ "health": "yellow",
  "last_successful_run": null,
  "log": [],
  "metrics": {
@@ -27,13 +47,28 @@
   },
   "score_input_psi": "not applicable (no logged score inputs for this strategy)"
  },
- "monitor_run_id": "41290772508",
- "open_alerts": [],
- "open_alerts_detail": [],
+ "monitor_run_id": "41340472531",
+ "open_alerts": [
+  "selftest_tests"
+ ],
+ "open_alerts_detail": [
+  {
+   "consecutive": 1,
+   "detail": "offline pytest exited 1",
+   "first_seen": "2026-11-01",
+   "id": "selftest_tests",
+   "last_seen": "2026-11-01",
+   "self_heal": [
+    "DEGRADE flag set: engine runs checks but submits no orders until this clears"
+   ],
+   "tier": "DEGRADE",
+   "title": "The offline test suite failed in the monitor's self-test"
+  }
+ ],
  "role": "champion",
  "selftest": {
   "dryrun_rc": 0,
-  "tests_rc": 0
+  "tests_rc": 1
  },
  "slot": "slot1",
  "strategy": "spy_voltarget",
@@ -58,11 +93,18 @@
   "weight_drift_extra": 0.05,
   "weight_drift_min": 0.1
  },
- "tier": "OK",
+ "tier": "DEGRADE",
  "today": {
   "calendar": "broker",
   "session": false
  },
  "tracking": null,
- "transitions": []
+ "transitions": [
+  {
+   "action": "open",
+   "detail": "offline pytest exited 1",
+   "id": "selftest_tests",
+   "tier": "DEGRADE"
+  }
+ ]
 }
