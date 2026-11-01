@@ -264,13 +264,17 @@ The engine reads `state/<slot>/HALT_SAFE|DEGRADE` (stop after the order checks, 
 ```
 8 weekday crons (morning, 14:45 UTC `repair`, afternoon) ─► slot keys missing? no-op
   └─► daylab.py run --execute: account check ─► clock/calendar ─► refresh lab orders ─► reconcile lots
-        ├─► exits: open lots ─► OPG sells (before 09:27 ET) or market sells (late)
+        ├─► exits: per-lot plan ─► one-night: OPG sells (before 09:27 ET) or market (late)
+        │          multi-night (exit_session E): held; on E a CLS sell in [open, close−12); missed ─► next chance + alert
         ├─► entries in [close−60, close−12) min: data/daylab_data bars ─► each sleeve's signal ─► CLS buys
         └─► measure: real auction open/close prints ↔ fills ─► fill_realism.csv, trips.csv
 monitor.yml `daylab` job ─► daylab.py monitor: checks ─► health/<slot>.json, flags, Friday lab reports
 ```
 
-Labs are a learning track: measurement only, never a promotion path.
+Labs are a learning track: measurement only, never a promotion path. Lots are per sleeve. A multi-night lot (sleeve
+type `tlt_month_end`, exit = the month's last session from the Alpaca calendar) blocks only its own sleeve. It is
+sized against cash like every buy, so concurrent lots never borrow. `tests/daylab_replay.py` and its golden file
+`tests/fixtures/daylab_replay_head.json` pin the behaviour of the one-night sleeves.
 
 ### Monitoring (`.github/workflows/monitor.yml`, weekdays 21:30 UTC)
 

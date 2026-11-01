@@ -187,9 +187,10 @@ Newest first, one line each; the full text is behind each [full] link.
   has been ≈ 0 since 2021 (its authors, NY Fed 2026), so **every slot4/slot7 sleeve grades C as an edge**; they stay
   valid as fill-cost and decay *measurements*. Follow-ups: (1) label lab sleeves "measurement only, grade C" in the
   lab digest, with a pre-stated decay chart; (2) LAB-TME `tlt_month_end` ran 2026-11-01: exploration PASS
-  (`research/results/lab_tme_tlt_month_end.md`); still open: the engine change (multi-night lots per sleeve, CLS
-  exit), a confirmation prereg testing the auction-cycle alternative, then the slot7 swap at the next quarterly
-  lab change; (3) lab cadence: weekly = execution only, monthly = scout and drafts, quarterly = at most one
+  (`research/results/lab_tme_tlt_month_end.md`); engine support ✅ built 2026-11-01 (sleeve type `tlt_month_end`,
+  per-sleeve multi-night lots, CLS exit; not in any config). Still open: a confirmation prereg testing the
+  auction-cycle alternative, then the slot7 swap per `research/prereg/draft_20261101_slot7_tlt_month_end.md`
+  (switch date **2027-02-03**, the first session after slot7's 63rd, 2027-02-02; first TME trade 02-23 → 02-26); (3) lab cadence: weekly = execution only, monthly = scout and drafts, quarterly = at most one
   pre-registered sleeve change per lab; (4) don't re-propose R2I-2 QQQ on auction costs alone; (5) DatedGPT
   checkpoints are public, so a $0 point-in-time LLM exploration is feasible. slot5's LETF fee table is conservative.
 - [ ] **Literature audit** (`research/audit/2026-11_literature_strategy_audit.md`): slot2 STMOM was never tested
@@ -326,6 +327,15 @@ infrastructure chaos drills (`scripts/push_paper_reports.sh`), slot-5 leveraged-
 of the order path, CG-1 congressional study (❌ FAIL), security review + hardening, pre-flight review fixes
 (buying-power clip), cross-source data validation, FWD-0 real-fund forward benchmarks, P7 return stacking (❌ FAIL), fallback waits for in-progress GitHub runs (MR-5), Mac fallback verified for Monday.
 
+- 2026-11-01: **Day-lab multi-night lots with a CLS exit** (engine only; slot7 config unchanged).
+  `execution/daylab.py`: sleeve type `tlt_month_end` (LAB-TME; T from the Alpaca calendar via `month_info`, the
+  research's `month_position` definition). Lots carry their exit plan (`lot_plan`), so a multi-night lot blocks only
+  its own sleeve. On the exit session any run in [open, close − 12) sends a CLS sell, so a 13:00 early close is
+  covered. A missed exit is sold at the next chance with a `scheduled_exit_missed` alert (monitor HALT_SAFE). A
+  `planned` intent left by a crash is looked up, not resent. CLS sells are measured vs the official close, and
+  trips gain `exit_auction`/`nights`. Tests: `tests/test_daylab_multinight.py`, which includes a golden replay
+  showing slot4/slot7's one-night sleeves behave exactly as before (`tests/daylab_replay.py`). Draft swap prereg:
+  `research/prereg/draft_20261101_slot7_tlt_month_end.md`.
 - 2026-11-01: **Docs/gate cleanup** (Jeff-approved). ARCHITECTURE.md 200k → 30k chars, ISSUES.md 198k → 30k; change
   logs, Done items, full decision text and stale/duplicate items moved verbatim to `docs/history/` (100% line
   coverage). Gate: ARCHITECTURE.md only on structural changes; 40k caps (warn 32k) on all four core docs. Tests:

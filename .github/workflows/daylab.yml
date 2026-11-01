@@ -1,7 +1,9 @@
 # Day-trade lab (paper slot4; LAB track, learning data only). Engine: src/alpha_bot/execution/daylab.py.
 #
 # Auction-only: entries are market-on-close (CLS) buys decided intraday and submitted before Alpaca's
-# 15:50 ET CLS cutoff; exits are market-on-open (OPG) sells submitted before the 09:28 ET OPG cutoff.
+# 15:50 ET CLS cutoff; exits are market-on-open (OPG) sells submitted before the 09:28 ET OPG cutoff, or, for a
+# multi-night sleeve, a CLS sell on its exit session sent by any run in [open, close-12 min) (the post-open run
+# first, so a 13:00 early close is covered; no extra cron).
 # Scheduled GitHub runs often start 5-20 min late, so only these auction orders are reliable.
 #
 # Cron is UTC with no DST. Two entries per target, one per US offset; the engine itself decides from the
