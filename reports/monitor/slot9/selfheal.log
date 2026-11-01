@@ -1,0 +1,2 @@
+2026-11-01T14:14:06-05:00 slot9/buy_and_hold alert_open: selftest_tests [DEGRADE] offline pytest exited 1 run=41340472531
+2026-11-01T14:14:06-05:00 slot9/buy_and_hold set_DEGRADE: selftest_tests run=41340472531
