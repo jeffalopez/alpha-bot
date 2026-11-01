@@ -24,6 +24,18 @@
   Applied iteratively: drop one, recompute on the remaining slots, repeat until no pair is redundant. Data:
   saved `returns_hash` series of the frozen-spec rows in `research/trials.csv` (no new backtests, nothing
   after 2022). Scope: slots 1, 2, 3, 6 (slots 4–5 are being built separately).
+  **Amendment (2026-11-01, written before any slot5 correlation was computed; the slot1/2/3/6 matrix had
+  already been seen):** scope adds slot5 (`core_growth`, levered core). slot4 (day-trade lab, intraday) is
+  out of scope: it isn't a daily-return strategy of the same kind and its question (auction fill realism)
+  is answered by no other slot. **How blends and variants are judged:** a blend (slot6 = B1 + R3-1 + R3-2
+  sleeve) or a levered variant (slot5) gets the same correlation test, then the rule's first sentence
+  decides: a flagged slot keeps its account only if it answers a real-account question that no other
+  remaining real slot answers. Questions that count: (a) **go-live shadow test**: the strategy is on the
+  go-live path (champion, or passed its pre-registered bar) and GO_LIVE G3 needs ≥ 63 sessions of its own
+  real paper fills vs the simulator, which a virtual run (the simulator itself) can't provide; (b)
+  **instrument fills**: it trades instruments no remaining real slot trades. Strategy performance alone
+  never counts (the virtual runner measures it). Disclosure: exemption (a) for slot1 was spelled out after
+  seeing the slot1/2/3/6 matrix (the original text only said "ties keep the champion").
 - 2026-11-01: **Second Alpaca login added** (jeff.lopez.albert@gmail.com). Keys are verified and in
   `.env`. slot4 = PA3JTDXQT ($100k): day-trade lab. slot5 = PA3TDVDQG ($1M): growth.
   slot6 = PA3ZM6X06 ($1M): `core_portfolio` (R4-1) with real paper fills, from 2026-11-02 (Jeff: no idle accounts). GitHub secrets
