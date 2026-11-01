@@ -250,7 +250,6 @@
 
 ## 📋 Backlog
 
-- [ ] Set up scheduled cloud routines once monitoring merges: a weekly maintenance agent and a monthly research scout.
 - [ ] `trial_stats()`: apply the decided variance rule (daily-return rows only), and consider
   excluding intraday rows from the Sharpe variance. Right now DSR ≈ 0 for every strategy because
   intraday Sharpes (down to −2.6) blow up the cross-trial variance (RESEARCH.md → Round 3).
@@ -345,6 +344,11 @@
 
 ## ✅ Done
 
+- 2026-10-31: Scheduled cloud routines created (Sonnet 5.5, repo-only, no connectors):
+  - **weekly maintenance**: Saturdays 16:00 UTC (8am PT), https://claude.ai/code/routines/trig_01P92hg9GoMk5KUYfRbP6m83;
+  - **monthly research scout**: 1st of the month 16:00 UTC, https://claude.ai/code/routines/trig_01Je5omoWkPpK1iCLC7hF2Lv.
+
+  First scout run 2026-11-01. Verify that cloud repo access and push work after it runs.
 - 2026-10-31: **Round 3 run once** (pre-registered before running, commit 37dd948):
   `strategies/round3.py`, `tests/test_round3.py`, `scripts/round3_trials.py`. 30 registry rows were
   logged (trials, stress at 10/20 bps, B1 comparators); the registry now has 94. Both trials passed.
