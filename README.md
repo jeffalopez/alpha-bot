@@ -7,6 +7,10 @@ even if only by a little.
 > S&P 500 index fund once fees, slippage, and taxes are counted. The goal here is to learn
 > and to *measure* honestly. The benchmark is always "what if I had just bought SPY?"
 
+> **📱 Jeff, look here:** [**DASHBOARD.md on the `paper-reports` branch**](https://github.com/jeffalopez/alpha-bot/blob/paper-reports/DASHBOARD.md)
+> is the one page that says how every account is doing, refreshed after each trading day. It reads fine in the
+> GitHub phone app.
+
 ## Status
 
 🟡 **Paper trading starts Mon 2026-11-02** (3 Alpaca paper accounts plus virtual forward tests, and a 4th paper account as a day-trade lab once its secrets are set).
