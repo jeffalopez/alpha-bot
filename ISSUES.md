@@ -13,6 +13,12 @@
 
 ## 📌 Decisions made
 
+- 2026-10-31: **Account type: a regular (taxable) brokerage account for the first live test**
+  (Claude's recommendation; Jeff defers). Reasons: the small test needs penalty-free
+  access, IRA contribution caps make it awkward, and at $5–10k the tax difference is
+  negligible. Tax-aware features (lot ledger, after-tax backtests, tax-loss harvesting)
+  are **deferred until scaling**. Before scaling, Jeff should have a one-time CPA or
+  fee-only advisor chat about retirement-account rollovers and whether TLH is worth it.
 - 2026-10-31: **Three reusable paper "slots"** (Alpaca's cap is 3 per login):
   - **slot 1 = champion** (B1; the original account PA33TQDMN; `ALPACA_API_KEY`);
   - **slot 2 = challenger A** (`ALPACA_PAPER2_*`);
