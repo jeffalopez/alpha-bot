@@ -216,7 +216,7 @@ HALT_SAFE/DEGRADE flags pause trading on bugs automatically and resume when chec
 never flatten. Loss-based pauses don't exist by design (hands-off decision): stop rules are about
 **bugs and tracking**, not P&L.
 
-## Part F: integration hooks still needed in `execution/live.py` (not built yet)
+## Part F: integration hooks in `execution/live.py` (hooks 1–7 done 2026-10-31; hook 8 not built)
 
 Why the order policy matters (`execution/orders_policy.py`, results in
 `reports/live_readiness/small_account_and_order_policy.md`): on B1's fill days, a flash crash at the
@@ -228,24 +228,40 @@ real gap that persists, the collar only delays the trade a day (±0.5%). On norm
 open is more than 2% from the prior close on 1.8% of sessions (1993–2022): under a 2% collar B1
 missed a leg on 5 of 271 order days in 30 years, with no measurable cost.
 
-1. `core/types.OrderRequest`: add `order_type: str = "market"` and `limit_price: float | None = None`
+**Status 2026-10-31:** hooks 1–7 are built and tested (`tests/test_execution_collar.py`); all three
+paper slots run collared from the first execute session (2026-11-02): slot1 B1 2%, slot2
+`b1_trend_blend` 2%, slot3 `spy_carver` 5% (`config/paper_slots.yml`; the study's pre-fixed rule
+applied per strategy). This starts the G3/G6 "collared orders on paper ≥ 21 sessions" clock.
+What was built differs from the plan in three small ways: (a) the collar alert counts consecutive
+runs whose previous orders had an unfilled collar leg (`state["collar_misses"]`, alert at 3);
+(b) an unfinished trade's turnover limit carries over to the run that completes it, because a
+fully missed bootstrap would otherwise be aborted by the turnover sanity check on its retry;
+(c) the 5% flatten collar applies when the slot's policy is `collar` (a market slot keeps a market
+flatten, so default behavior is unchanged). Still unverified until the first execute runs: that
+Alpaca paper accepts OPG *limit* orders and fractional `day` *limit* orders submitted pre-market,
+and how its paper simulator fills a limit-on-open (RESEARCH.md notes paper fills OPG like an
+ordinary market order at the open). Must fix before live (hook 8 scope): a near-100% collared buy
+reserves buying power at the *limit* price (≈ 101% of cash for B1 at a 2% collar); paper's 4× margin
+buying power hides this, a cash account would reject the last legs.
+
+1. ✅ `core/types.OrderRequest`: add `order_type: str = "market"` and `limit_price: float | None = None`
    (backward compatible).
-2. `AlpacaBroker.submit_order`: send `LimitOrderRequest(limit_price=…)` when `order_type == "limit"`
+2. ✅ `AlpacaBroker.submit_order`: send `LimitOrderRequest(limit_price=…)` when `order_type == "limit"`
    (TIF `opg` for whole-share legs, `day` for fractional legs; verify on paper that fractional
    `day` *limit* orders are accepted). `FakeBroker`: fill limit orders with
    `orders_policy.simulate_fill`.
-3. `LiveConfig.order_policy: OrderPolicy` + CLI `--order-policy {market,collar} --collar-pct 0.02`.
-4. Step 6 of `LiveEngine._run`: build each request from
+3. ✅ `LiveConfig.order_policy: OrderPolicy` + CLI `--order-policy {market,collar} --collar-pct 0.02`.
+4. ✅ Step 6 of `LiveEngine._run`: build each request from
    `orders_policy.to_order_spec(o.symbol, o.side, o.qty, o.time_in_force, prices[o.symbol], policy, o.leg)`
    (prices = the sizing close = the prior close); store `limit_price` in the pending intent and
    the report row.
-5. An OPG limit that expires unfilled (status `canceled`/`expired`, `filled_qty == 0`) is a normal
+5. ✅ An OPG limit that expires unfilled (status `canceled`/`expired`, `filled_qty == 0`) is a normal
    "not filled (collar)" outcome: mark the trade incomplete so the existing `repair` path retries
    (keep `max_repair_attempts == policy.max_retries`), and don't alert on it unless it happens on
    > 2 consecutive runs. Reconciliation must count it as a known zero-fill.
-6. `shadow.simulate_equity`: price fills with `simulate_fill` under the same policy, so the shadow
+6. ✅ `shadow.simulate_equity`: price fills with `simulate_fill` under the same policy, so the shadow
    test compares like with like.
-7. Kill-switch `flatten`: collared at 5% with retries (a crash shouldn't turn "flatten" into
+7. ✅ Kill-switch `flatten`: collared at 5% with retries (a crash shouldn't turn "flatten" into
    selling at the low; a persistent gap still sells within a session or two).
 8. Live mode, behind every lock in Part C: `--live` flag; `load_live_settings()`; a separate
    `AlpacaLiveBroker` (the paper `AlpacaBroker` stays paper-only); `LiveEngine` accepts a non-paper

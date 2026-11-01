@@ -30,6 +30,13 @@ def render_markdown(r: dict) -> str:
           f"- Generated {r.get('generated_at')} (clock {r.get('now')}); decision close **{r.get('decision_date')}** "
           f"→ fill at the open of **{r.get('fill_date')}**; in OPG window: {r.get('in_window')}",
           f"- Params: `{json.dumps(r.get('params', {}), sort_keys=True)}`"]
+    op = r.get("order_policy")
+    if op:
+        used = r.get("order_policy_used") or op
+        desc = (f"collar ±{used['collar_pct']:.1%} around the prior close (limit-on-open whole shares, `day` limit "
+                f"fractional; unfilled legs retried up to {used['max_retries']}×)" if used["mode"] == "collar"
+                else "market (OPG whole shares + `day` fractional)")
+        L.append(f"- Order policy: {desc}")
     if r.get("trade_reason") is not None or r.get("decision"):
         d = r.get("decision", {})
         L.append(f"- Rebalance: {d.get('rebalance')} · decision day: {d.get('is_decision_day')} · "
@@ -65,12 +72,14 @@ def render_markdown(r: dict) -> str:
     orders = r.get("orders", [])
     L += ["", f"## Orders ({len(orders)})", ""]
     if orders:
-        L += ["| Symbol | Side | Qty | TIF | Est. price | Est. notional | Status | Client order id |",
-              "|---|---|---:|---|---:|---:|---|---|"]
+        L += ["| Symbol | Side | Qty | TIF | Type | Limit | Est. price | Est. notional | Status | Client order id |",
+              "|---|---|---:|---|---|---:|---:|---:|---|---|"]
         for o in orders:
             st = o["status"] + (f" / broker: {o['broker_status']}" if o.get("broker_status") else "")
-            L.append(f"| {o['symbol']} | {o['side']} | {o['qty']:g} | {o['tif']} | {_usd(o['est_price'])} | "
-                     f"{_usd(o['est_notional'])} | {st} | `{o.get('client_order_id')}` |")
+            lim = _usd(o["limit_price"]) if o.get("limit_price") is not None else "-"
+            L.append(f"| {o['symbol']} | {o['side']} | {o['qty']:g} | {o['tif']} | {o.get('order_type', 'market')} | "
+                     f"{lim} | {_usd(o['est_price'])} | {_usd(o['est_notional'])} | {st} | "
+                     f"`{o.get('client_order_id')}` |")
     else:
         L.append("(none)")
     sk = r.get("skipped", [])
@@ -118,6 +127,9 @@ def render_markdown(r: dict) -> str:
         L += ["", "## Reconciliation", "", f"- Previous run fill date: {rec.get('pending_fill_date')}, "
               f"orders tracked: {rec.get('pending_orders')}, never submitted: {len(rec.get('never_submitted', []))}, "
               f"unknown orders: {len(rec.get('unknown_orders', []))}"]
+        for c in rec.get("collar_unfilled") or []:
+            L.append(f"- Not filled (collar, expected): {c['symbol']} {c['side']} {c['filled_qty']:g}/{c['qty']:g} "
+                     f"at limit {_usd(c.get('limit_price'))} ({c['status']}); retried by repair")
     if r.get("alerts"):
         L += ["", "## Alerts", ""] + [f"- ⚠️ {m}" for m in r["alerts"]]
     return "\n".join(L) + "\n"

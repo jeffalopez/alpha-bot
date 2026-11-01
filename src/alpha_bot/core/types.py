@@ -38,13 +38,22 @@ class Account:
 
 @dataclass(frozen=True)
 class OrderRequest:
-    """A market order. `time_in_force`: "day" (default) or "opg" (market-on-open, whole shares only).
-    `client_order_id` makes submission idempotent: the broker refuses a second order with the same id."""
+    """A market (default) or limit order. `time_in_force`: "day" (default) or "opg" (on-open, whole
+    shares only). `client_order_id` makes submission idempotent: the broker refuses a second order with
+    the same id. `order_type="limit"` needs `limit_price` (execution/orders_policy.py: collared limits)."""
     symbol: str
     qty: float
     side: Side
     time_in_force: str = "day"
     client_order_id: str | None = None
+    order_type: str = "market"           # "market" | "limit"
+    limit_price: float | None = None
+
+    def __post_init__(self) -> None:
+        if self.order_type not in ("market", "limit"):
+            raise ValueError(f"order_type must be 'market' or 'limit', got {self.order_type!r}")
+        if self.order_type == "limit" and not (self.limit_price is not None and self.limit_price > 0):
+            raise ValueError("a limit order needs a positive limit_price")
 
 
 # A strategy's output: symbol -> target portfolio weight (fraction of equity, -1.0..1.0).

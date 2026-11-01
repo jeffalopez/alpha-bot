@@ -160,7 +160,7 @@ def run_monitor(cfg: MonitorConfig, broker=None, data=None) -> dict[str, Any]:
             if is_session:
                 evaluated |= {"unfilled_orders", "equity_sanity"}
                 today_orders = heartbeat.todays_order_status(rec, broker, today, log, cfg.wait_s)
-                bad = [o for o in today_orders if o["status"] != "filled"]
+                bad = [o for o in today_orders if o["status"] != "filled" and not heartbeat.is_collar_miss(o)]
                 if bad:
                     findings.append(Finding("unfilled_orders", LOG,
                                             f"{len(bad)}/{len(today_orders)} of today's orders not filled: "

@@ -42,6 +42,8 @@ class OrderInfo:
     status: str                   # broker status: new, accepted, filled, partially_filled, canceled, rejected...
     time_in_force: str
     submitted_at: datetime | None = None
+    order_type: str = "market"    # "market" | "limit"
+    limit_price: float | None = None
 
     @property
     def is_terminal(self) -> bool:
@@ -80,7 +82,7 @@ class Broker(Protocol):
     def get_positions(self) -> dict[str, Position]: ...
 
     def submit_order(self, order: OrderRequest) -> str:
-        """Submit a market order; return the broker's order id."""
+        """Submit a market or limit order; return the broker's order id."""
         ...
 
 

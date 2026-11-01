@@ -54,6 +54,15 @@ class Slot:
     legacy_state_dir: str | None = None
     legacy_report_dir: str | None = None
     fundamentals: str | None = None      # "module:function" inputs provider, e.g. data/live_inputs.py
+    order_policy: str = "market"         # "market" | "collar" (execution/orders_policy.py)
+    collar_pct: float = 0.02
+    max_retries: int = 3                 # collar: repair runs after unfilled legs
+
+    def policy(self):
+        """The slot's `OrderPolicy`."""
+        from alpha_bot.execution.orders_policy import OrderPolicy
+
+        return OrderPolicy(self.order_policy, self.collar_pct, self.max_retries)
 
     def state_dir(self, root: Path | str = ".") -> Path:
         return Path(root) / "state" / self.name
@@ -132,6 +141,18 @@ def _provider(x: Any, where: str) -> str | None:
     return x
 
 
+def _policy(s: dict, where: str) -> dict:
+    from alpha_bot.execution.orders_policy import OrderPolicy
+
+    out = {"order_policy": s.get("order_policy", "market") or "market",
+           "collar_pct": float(s.get("collar_pct", 0.02)), "max_retries": int(s.get("max_retries", 3))}
+    try:
+        OrderPolicy(out["order_policy"], out["collar_pct"], out["max_retries"])
+    except ValueError as e:
+        raise SlotConfigError(f"{where}: {e}") from e
+    return out
+
+
 def parse_slots(doc: dict) -> SlotsConfig:
     """Validate a parsed YAML document (see config/paper_slots.yml)."""
     if not isinstance(doc, dict) or doc.get("version") != 1:
@@ -171,7 +192,7 @@ def parse_slots(doc: dict) -> SlotsConfig:
                            symbols=_symbols(s.get("symbols"), where), account=acct, lookback=lookback,
                            since=_date(s.get("since"), where), legacy_state_dir=s.get("legacy_state_dir"),
                            legacy_report_dir=s.get("legacy_report_dir"),
-                           fundamentals=_provider(s.get("fundamentals"), where))
+                           fundamentals=_provider(s.get("fundamentals"), where), **_policy(s, where))
     virtual = None
     v = doc.get("virtual")
     if v:

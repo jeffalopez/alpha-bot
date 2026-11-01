@@ -116,8 +116,11 @@ the market opens, once per slot (each with only its own keys), then updates the 
    strategy only trades on the first trading day of a new month.
 4. It runs the safety checks: bad or stale prices, impossible weights, unusually large trading.
    If any fails, it places no orders.
-5. It places market-on-open orders, which fill at the opening price as the backtests assume.
-   Each order has an ID derived from the date, slot, strategy, symbol, and side, so a repeated
+5. It places orders that fill at the opening price as the backtests assume. All three paper slots
+   use *collared* limit orders (`order_policy` in `config/paper_slots.yml`): the bot won't pay more
+   than 2% above (or sell more than 2% below) the previous close, 5% for slot 3. If the open gaps
+   past that, the order simply doesn't fill and the next run retries at a fresh price. This
+   protects against selling into a flash crash. Each order has an ID derived from the date, slot, strategy, symbol, and side, so a repeated
    run never trades twice and two accounts can never be confused.
 6. It writes a report.
 

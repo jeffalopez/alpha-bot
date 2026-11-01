@@ -2,7 +2,10 @@
 
 `FakeBroker` keeps cash, positions, and orders. `fill_at_open()` plays the opening auction:
 open orders fill at the given prices, optionally partially (`partial={sym: fraction}`) or
-rejected (`reject={sym}`). `fail` injects failures: {"method_name": [exc, exc, ...]} pops one
+rejected (`reject={sym}`). Limit orders (collared legs) fill by `orders_policy.simulate_fill`
+with zero slippage: an ``opg`` limit that isn't marketable at the open is canceled unfilled, a
+``day`` limit fills at its limit if the session's `highs`/`lows` reach it, else expires.
+`fail` injects failures: {"method_name": [exc, exc, ...]} pops one
 exception per call to that method.
 """
 from __future__ import annotations
@@ -13,7 +16,7 @@ from zoneinfo import ZoneInfo
 
 import pandas as pd
 
-from alpha_bot.core.types import Account, OrderRequest, Position
+from alpha_bot.core.types import Account, OrderRequest, Position, Side
 from alpha_bot.execution.base import (
     AssetInfo,
     BrokerError,
@@ -22,6 +25,7 @@ from alpha_bot.execution.base import (
     OrderInfo,
     SessionInfo,
 )
+from alpha_bot.execution.orders_policy import OrderSpec, simulate_fill
 
 NY = ZoneInfo("America/New_York")
 
@@ -60,12 +64,18 @@ class FakeBroker:
 
     def _info(self, o: dict) -> OrderInfo:
         return OrderInfo(o["id"], o["client_order_id"], o["symbol"], o["side"], o["qty"], o["filled_qty"],
-                         o["filled_avg_price"], o["status"], o["tif"], o["submitted_at"])
+                         o["filled_avg_price"], o["status"], o["tif"], o["submitted_at"],
+                         o.get("order_type", "market"), o.get("limit_price"))
 
     def fill_at_open(self, open_prices: dict[str, float], partial: dict[str, float] | None = None,
-                     reject: set[str] | None = None) -> None:
-        """Execute every open order at `open_prices` (the opening auction), then cancel leftovers."""
-        partial, reject = partial or {}, reject or set()
+                     reject: set[str] | None = None, highs: dict[str, float] | None = None,
+                     lows: dict[str, float] | None = None) -> None:
+        """Execute every open order at `open_prices` (the opening auction), then cancel leftovers.
+
+        Limit orders: `simulate_fill` on (open, high, low) with zero slippage; `highs`/`lows` default
+        to the open (no intraday range). Unfilled limits end ``canceled`` (opg) or ``expired`` (day).
+        """
+        partial, reject, highs, lows = partial or {}, reject or set(), highs or {}, lows or {}
         for o in self.orders.values():
             if o["status"] not in ("new", "accepted"):
                 continue
@@ -75,6 +85,13 @@ class FakeBroker:
                 continue
             q = o["qty"] * partial.get(s, 1.0)
             px = open_prices[s]
+            if o.get("order_type") == "limit":
+                spec = OrderSpec(s, Side(o["side"]), o["qty"], o["tif"], "limit", o["limit_price"], px)
+                fp = simulate_fill(spec, px, highs.get(s, px), lows.get(s, px), slippage_bps=0.0)
+                if fp is None:
+                    o["status"] = "canceled" if o["tif"] == "opg" else "expired"
+                    continue
+                px = fp
             sign = 1 if o["side"] == "buy" else -1
             self.qty[s] = self.qty.get(s, 0.0) + sign * q
             if abs(self.qty[s]) < 1e-12:
@@ -109,7 +126,8 @@ class FakeBroker:
         self.orders[oid] = {"id": oid, "client_order_id": cid, "symbol": order.symbol, "side": order.side.value,
                             "qty": float(order.qty), "filled_qty": 0.0, "filled_avg_price": None,
                             "status": "accepted", "tif": order.time_in_force,
-                            "submitted_at": self.now.astimezone(UTC)}
+                            "submitted_at": self.now.astimezone(UTC), "order_type": order.order_type,
+                            "limit_price": order.limit_price}
         self.submitted.append(order)
         return oid
 

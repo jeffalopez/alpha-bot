@@ -15,6 +15,16 @@ happens before the open of session D (the fill day), uses bars through t = the p
 and submits whole-share market-on-open orders (Alpaca TIF ``opg``, accepted until 09:28 ET) plus
 ``day`` orders for fractional remainders, which also fill at the open.
 
+Order policy (`LiveConfig.order_policy`, CLI ``--order-policy collar --collar-pct 0.02`` or the slot's
+``order_policy`` in config/paper_slots.yml; default ``market`` = the behavior above). Under ``collar``
+every leg is a limit order collared around the sizing price (= the prior close,
+execution/orders_policy.py): limit-on-open (``opg``) for whole shares, a ``day`` limit for the
+fractional leg. A leg that expires unfilled is a known zero fill: reconciliation expects it, the trade
+is marked incomplete, and the ``repair`` path retries it with a fresh collar on the next run (up to
+``policy.max_retries`` times). Only > 2 consecutive runs with unfilled collar legs raise an alert. The
+kill switch's ``flatten`` uses a wider collar (``flatten_collar_pct``, 5%) when the policy is ``collar``
+and retries every run while the switch stays set. The shadow simulator prices fills with the same policy.
+
 What one run does:
  1. Clock and calendar. In `--execute` mode, if today isn't a trading day, or it's outside
     [06:00, 09:25) ET, or today's run already completed, or the kill switch says ``halt``,
@@ -63,6 +73,7 @@ import pandas as pd
 from alpha_bot.backtest.vector import Panels, rebalance_dates
 from alpha_bot.core.types import OrderRequest
 from alpha_bot.execution.base import BrokerError, DuplicateClientOrderId, ExecutionBroker, OrderInfo
+from alpha_bot.execution.orders_policy import MARKET, OrderPolicy, to_order_spec
 from alpha_bot.execution.rebalance import RebalanceConfig, plan_rebalance
 from alpha_bot.execution.report import write_report
 from alpha_bot.execution.safeguards import (
@@ -87,6 +98,7 @@ from alpha_bot.monitor.flags import clear_resync, read_hold, resync_requested
 from alpha_bot.risk.manager import RiskLimits, RiskManager
 
 NY = ZoneInfo("America/New_York")
+COLLAR_MISS_STATUSES = frozenset({"canceled", "expired", "done_for_day"})
 
 
 @dataclass
@@ -112,6 +124,26 @@ class LiveConfig:
     now: datetime | None = None               # override the broker clock (tests / dry-run only)
     slot: str | None = None                   # paper slot name (client ids, logs); None = single account
     expected_account: str | None = None       # broker account number this slot must be connected to
+    order_policy: OrderPolicy = MARKET        # "collar" → collared limit orders (execution/orders_policy.py)
+    flatten_collar_pct: float = 0.05          # kill-switch flatten collar (only when order_policy is collar)
+    collar_miss_alert_after: int = 2          # alert when unfilled collar legs persist for more runs than this
+
+    @property
+    def repair_limit(self) -> int:
+        """Max repair runs after an incomplete trade (= policy.max_retries under a collar)."""
+        return self.order_policy.max_retries if self.order_policy.mode == "collar" else self.max_repair_attempts
+
+    def policy_for(self, reason: str | None) -> OrderPolicy:
+        """Policy for this run's orders: the configured one, or the wider flatten collar."""
+        p = self.order_policy
+        if reason == "kill_switch_flatten" and p.mode == "collar":
+            return OrderPolicy("collar", self.flatten_collar_pct, p.max_retries, p.gap_skip_pct, p.slippage_bps)
+        return p
+
+
+def policy_dict(p: OrderPolicy) -> dict:
+    return {"mode": p.mode, "collar_pct": p.collar_pct if p.mode == "collar" else None,
+            "max_retries": p.max_retries}
 
 
 # ====================================================================== strategy adapters
@@ -303,7 +335,7 @@ class LiveEngine:
         cfg, broker = self.cfg, self.broker
         rep = self.report
         rep.update(strategy=cfg.strategy, slot=cfg.slot, params=cfg.params,
-                   mode="execute" if cfg.execute else "dry-run",
+                   mode="execute" if cfg.execute else "dry-run", order_policy=policy_dict(cfg.order_policy),
                    generated_at=datetime.now(NY).isoformat(timespec="seconds"), orders=[], skipped=[],
                    alerts=[], notes=[], run_id=os.environ.get("GITHUB_RUN_ID"))
 
@@ -424,7 +456,7 @@ class LiveEngine:
             reason = "bootstrap"                     # first trade of this strategy: enter the latest target
         elif dec.is_decision_day:
             reason = "rebalance_day"
-        elif not lt.get("complete", True) and lt.get("repair_attempts", 0) < cfg.max_repair_attempts:
+        elif not lt.get("complete", True) and lt.get("repair_attempts", 0) < cfg.repair_limit:
             reason = "repair"
         elif state.get("held") or resync:
             reason = "resume"                        # catch up a trade skipped by a hold or a missed session
@@ -463,6 +495,10 @@ class LiveEngine:
         boot = sum(approved.values()) if reason == "bootstrap" else (gross_now if reason == "kill_switch_flatten"
                                                                      else None)
         lim = turnover_limit(dec.turnover_history, scfg, bootstrap_gross=boot)
+        if reason != "kill_switch_flatten" and lt and not lt.get("complete", True) and lt.get("turnover_limit"):
+            # the last trade is unfinished (e.g. a bootstrap whose collared legs all expired unfilled): this run
+            # completes it, so it may use that trade's limit; the limit is carried until the trade completes
+            lim = max(lim, float(lt["turnover_limit"]))
         self.checks.extend(check_orders(plan, positions, cash, etfs, lim, scfg))
         rep["plan"] = {"turnover": plan.turnover, "turnover_limit": lim, "buy_notional": plan.buy_notional,
                        "sell_notional": plan.sell_notional, "buy_scale": plan.buy_scale, "notes": plan.notes,
@@ -470,7 +506,8 @@ class LiveEngine:
         rep["skipped"] = [s.__dict__ for s in plan.skipped]
         if self.checks.aborted:
             rep["status"] = "aborted"
-            rep["orders"] = [self._order_row(o, None, "not submitted (aborted)") for o in plan.orders]
+            rep["orders"] = [self._order_row(o, None, "not submitted (aborted)", self._spec(o, prices, reason))
+                             for o in plan.orders]
             return self._finish(state, spath, rep, complete=False)
 
         if hold and reason != "kill_switch_flatten":   # monitor hold: plan and checks ran, submit nothing
@@ -478,45 +515,51 @@ class LiveEngine:
             state["held"] = {"since": prev.get("since") or str(fill_day.date()), "tier": hold["tier"],
                              "alerts": hold["alerts"], "skipped_reason": reason, "last": str(fill_day.date())}
             rep.update(status="held", reason=f"monitor {hold['tier']}: {', '.join(hold['alerts']) or 'flag set'}")
-            rep["orders"] = [self._order_row(o, None, f"not submitted (monitor {hold['tier']})") for o in plan.orders]
+            rep["orders"] = [self._order_row(o, None, f"not submitted (monitor {hold['tier']})",
+                                             self._spec(o, prices, reason)) for o in plan.orders]
             self._performance(state, acct, positions, prices, t, rcfg)
             return self._finish(state, spath, rep, complete=True)
 
         # 6. idempotent submission ------------------------------------------------------
+        policy = cfg.policy_for(reason)
+        rep["order_policy_used"] = policy_dict(policy)
         prefix = cid_prefix(fill_day.date(), cfg.strategy, cfg.slot)
         since = datetime.combine(fill_day.date() - timedelta(days=1), time(12, 0), NY)
         existing = {o.client_order_id: o for o in broker.get_orders(after=since)
                     if o.client_order_id.startswith(prefix)}
-        intents = [(client_order_id(fill_day.date(), cfg.strategy, o.symbol, o.side, o.leg, cfg.slot), o)
-                   for o in plan.orders]
+        # limits are collared around the sizing price (= the prior close, which plan_rebalance sized at)
+        intents = [(client_order_id(fill_day.date(), cfg.strategy, o.symbol, o.side, o.leg, cfg.slot), o,
+                    self._spec(o, prices, reason)) for o in plan.orders]
         error = None
         if cfg.execute:
             pend = state.get("pending") if (state.get("pending") or {}).get("fill_date") == str(fill_day.date()) \
                 else {"fill_date": str(fill_day.date()), "orders": {}}
-            for cid, o in intents:
+            for cid, o, spec in intents:
                 pend["orders"].setdefault(cid, {"symbol": o.symbol, "side": o.side.value, "qty": o.qty,
-                                                "tif": o.time_in_force, "leg": o.leg})
+                                                "tif": o.time_in_force, "leg": o.leg, "order_type": spec.order_type,
+                                                "limit_price": spec.limit_price})
             state["pending"] = pend
             state["last_target"] = {"decision_date": str(t.date()), "fill_date": str(fill_day.date()),
                                     "weights": approved, "complete": False, "reason": reason,
                                     "repair_attempts": (lt or {}).get("repair_attempts", 0) + 1 if reason == "repair"
-                                    else 0}
+                                    else 0, "turnover_limit": lim}
             save_state(spath, state)            # intent recorded before anything is sent
-        for cid, o in intents:
+        for cid, o, spec in intents:
             if cid in existing:
-                rep["orders"].append(self._order_row(o, cid, f"already submitted ({existing[cid].status})"))
+                rep["orders"].append(self._order_row(o, cid, f"already submitted ({existing[cid].status})", spec))
                 continue
             if not cfg.execute:
-                rep["orders"].append(self._order_row(o, cid, "dry-run (not submitted)"))
+                rep["orders"].append(self._order_row(o, cid, "dry-run (not submitted)", spec))
                 continue
             if error:
-                rep["orders"].append(self._order_row(o, cid, "not submitted (earlier error)"))
+                rep["orders"].append(self._order_row(o, cid, "not submitted (earlier error)", spec))
                 continue
-            status = self._submit(OrderRequest(o.symbol, o.qty, o.side, o.time_in_force, cid))
+            status = self._submit(OrderRequest(o.symbol, o.qty, o.side, o.time_in_force, cid,
+                                               spec.order_type, spec.limit_price))
             if status.startswith("error"):
                 error = status
                 self._alert(state, f"order {cid} failed: {status}; remaining orders skipped, next run resumes")
-            rep["orders"].append(self._order_row(o, cid, status))
+            rep["orders"].append(self._order_row(o, cid, status, spec))
         if cfg.execute and not error:   # verify what the broker accepted
             for row in rep["orders"]:
                 info = self._lookup(row["client_order_id"])
@@ -525,7 +568,7 @@ class LiveEngine:
                     self._alert(state, f"order {row['client_order_id']} is {row['broker_status']} at the broker")
         dlog = [d for d in state.get("decisions", []) if d["fill_date"] != str(fill_day.date())]
         dlog.append({"fill_date": str(fill_day.date()), "decision_date": str(t.date()), "weights": approved,
-                     "trade": True, "reason": reason})
+                     "trade": True, "reason": reason, "order_policy": policy_dict(policy)})
         state["decisions"] = dlog
         if not cfg.execute:
             state["last_target"] = {"decision_date": str(t.date()), "fill_date": str(fill_day.date()),
@@ -570,10 +613,16 @@ class LiveEngine:
                 return f"error: {e}"
         return "error: unreachable"
 
+    def _spec(self, o, prices: dict[str, float], reason: str | None):
+        return to_order_spec(o.symbol, o.side, o.qty, o.time_in_force, prices.get(o.symbol, o.est_price),
+                             self.cfg.policy_for(reason), o.leg)
+
     @staticmethod
-    def _order_row(o, cid, status) -> dict:
+    def _order_row(o, cid, status, spec=None) -> dict:
         return {"symbol": o.symbol, "side": o.side.value, "qty": o.qty, "tif": o.time_in_force, "leg": o.leg,
-                "est_price": o.est_price, "est_notional": o.notional, "client_order_id": cid, "status": status}
+                "est_price": o.est_price, "est_notional": o.notional, "client_order_id": cid, "status": status,
+                "order_type": spec.order_type if spec else "market",
+                "limit_price": spec.limit_price if spec else None}
 
     def _reconcile(self, state: dict, positions: dict[str, float], fill_day: pd.Timestamp, now: datetime):
         """Check broker positions vs. expected. Returns (fill_date, orders) of the finished previous run."""
@@ -654,7 +703,27 @@ class LiveEngine:
             lt = state.get("last_target")
             if lt and lt.get("fill_date") == pend["fill_date"]:
                 lt["complete"] = full
-            if not full:
+            # collared limit legs that expired (partly) unfilled: a known zero/short fill, retried by repair
+            intent = pend["orders"]
+            collar = [o for o in infos if (intent.get(o.client_order_id, {}).get("order_type") or o.order_type)
+                      == "limit" and o.status in COLLAR_MISS_STATUSES and o.filled_qty < o.qty - 1e-9]
+            self.report["reconciliation"]["collar_unfilled"] = [
+                {"client_order_id": o.client_order_id, "symbol": o.symbol, "side": o.side, "qty": o.qty,
+                 "filled_qty": o.filled_qty, "status": o.status,
+                 "limit_price": intent.get(o.client_order_id, {}).get("limit_price", o.limit_price)} for o in collar]
+            if collar:
+                state["collar_misses"] = state.get("collar_misses", 0) + 1
+                self.report["notes"].append(
+                    f"not filled (collar) on {pend['fill_date']}: "
+                    f"{[(o.symbol, o.side, o.filled_qty, o.qty) for o in collar]}; repair retries next run "
+                    f"(consecutive runs with collar misses: {state['collar_misses']})")
+                if state["collar_misses"] > cfg.collar_miss_alert_after:
+                    self._alert(state, f"collared orders unfilled on {state['collar_misses']} consecutive runs "
+                                       f"({sorted({o.symbol for o in collar})}): persistent gap or bad limit?")
+            else:
+                state["collar_misses"] = 0
+            other = [o for o in infos if o.status != "filled" and o not in collar]
+            if other or never:
                 self.report["notes"].append(f"orders of {pend['fill_date']} not fully filled: "
                                             f"{[(o.symbol, o.status, o.filled_qty, o.qty) for o in infos]}"
                                             f"{' never submitted: ' + str(never) if never else ''}")
@@ -662,7 +731,8 @@ class LiveEngine:
             state["pending"] = None
             self.report["previous_orders"] = [{"client_order_id": o.client_order_id, "symbol": o.symbol,
                                                "side": o.side, "qty": o.qty, "filled_qty": o.filled_qty,
-                                               "filled_avg_price": o.filled_avg_price, "status": o.status}
+                                               "filled_avg_price": o.filled_avg_price, "status": o.status,
+                                               "order_type": o.order_type, "limit_price": o.limit_price}
                                               for o in infos]
             return pend["fill_date"], infos
         if not pend:
@@ -692,7 +762,8 @@ class LiveEngine:
                 perf["spy_return"] = float(spy.loc[:t].iloc[-1] / spy.loc[pd.Timestamp(s0)] - 1)
                 sessions = spy.loc[pd.Timestamp(s0):t].index
                 decs = [d for d in state.get("decisions", []) if pd.Timestamp(d["fill_date"]) <= t]
-                sim = simulate_equity(st, decs, sb, sessions, rcfg, self.cfg.slippage_bps)
+                sim = simulate_equity(st, decs, sb, sessions, rcfg, self.cfg.slippage_bps,
+                                      policy=self.cfg.order_policy)
                 paper = pd.Series({pd.Timestamp(k): v for k, v in state.get("equity_log", {}).items()}).sort_index()
                 perf["tracking"] = tracking(paper, sim)
                 perf["sim_equity_last"] = float(sim.iloc[-1]) if len(sim) else None
@@ -758,6 +829,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--order-style", default="opg", choices=["opg", "opg_whole", "day"])
     p.add_argument("--max-turnover", type=float, default=None)
     p.add_argument("--max-stock-weight", type=float, default=0.10)
+    p.add_argument("--order-policy", default=None, choices=["market", "collar"],
+                   help="market or collared limit orders (default: the slot's order_policy, else market)")
+    p.add_argument("--collar-pct", type=float, default=None, help="collar width (default: the slot's, else 0.02)")
     p.add_argument("--now", default=None, help="ISO time override (dry-run only, for testing)")
     return p
 
@@ -797,7 +871,12 @@ def config_from_args(a: argparse.Namespace, slot=None) -> LiveConfig:
             raise SystemExit("--now is only allowed with --dry-run")
         now = datetime.fromisoformat(a.now)
         now = now if now.tzinfo else now.replace(tzinfo=NY)
+    base = slot.policy() if slot is not None else MARKET
+    pct = getattr(a, "collar_pct", None)
+    policy = OrderPolicy(getattr(a, "order_policy", None) or base.mode,
+                         pct if pct is not None else base.collar_pct, base.max_retries)
     return LiveConfig(strategy=a.strategy, params=json.loads(a.params or "{}"), execute=bool(a.execute),
+                      order_policy=policy,
                       symbols=[s.strip().upper() for s in a.symbols.split(",")] if a.symbols else None,
                       universe_size=a.universe_size, lookback_sessions=a.lookback or 320,
                       fundamentals=a.fundamentals, capital_cap=a.capital_cap,
