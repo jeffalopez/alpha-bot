@@ -1062,6 +1062,17 @@
 
 ## 🐛 Known Bugs
 
+- [ ] **`execution/slots.parse_slots` lets `OverflowError` escape (found by P10 thorough run 2026-11-01; not fixed:
+      `execution/` owned by another agent today).** `lookback: .inf` or `max_retries: .inf` in `config/paper_slots.yml`
+      reaches `int(float("inf"))` (`slots.py:239`, `slots.py:168`), and the wrapper (`slots.py:203`) converts only
+      TypeError/ValueError/AttributeError/KeyError into `SlotConfigError`, so the workflows would report a crash
+      instead of a config error (still fails closed: nothing trades). Repro: `PYTHONPATH=src .venv/bin/python -c
+      "import yaml; from alpha_bot.execution.slots import DEFAULT_CONFIG, parse_slots; d =
+      yaml.safe_load(DEFAULT_CONFIG.read_text()); d['slots'][sorted(d['slots'])[0]]['lookback'] = float('inf');
+      parse_slots(d)"` → `OverflowError`. Suggested fix: add `OverflowError` to the caught tuple (or validate
+      finiteness before `int()`). Tests: `test_prop_slots.py::test_any_edit_parses_safely_or_raises_slot_config_error`
+      marked `xfail(strict=False)`, pinned repro `test_inf_in_int_field_raises_slot_config_error_known_bug`
+      `xfail(strict=True)`; remove both marks with the fix.
 - [ ] **Reconciliation split check is asymmetric (`execution/safeguards.py`, found by P10 thorough run 2026-11-01;
       not fixed: `execution/` owned by another agent today).** `_is_clean_split` accepts `|actual/expected ÷ c − 1| <
       1e-3` for each clean ratio c, and that test is not symmetric in (expected, actual). Repro:
@@ -1227,6 +1238,7 @@
   research) the rule is implied by the dust check. Regression: `test_no_fee_bleed_orders_worth_less_than_their_commission`.
   The three reruns were repeated on the final code (commit `0a9af3c`): all 42 registry-match rows ✅, verdicts as
   originally recorded (R6-1 FAIL, R3-1 PASS, R3-2 sleeve report-only PASS).
+  A third thorough pass found one more `execution/` failure (`slots.parse_slots` OverflowError on `.inf`): Known Bugs.
 - 2026-11-01: **Coverage audit of the order path + risk-ranked tests** (`reports/quality/coverage_2026-11.md`).
   Line+branch coverage measured per module (combined 80.8% → 82.3%; order path e.g. alpaca_broker 51 → 82%, rebalance 91 → 97%, monitor CLI 0 → 87%); uncovered code ranked by risk
   and the top branches tested: property suites `tests/property/test_prop_{execution,monitor,slots,budget,fallback,

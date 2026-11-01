@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import copy
 
+import pytest
 import yaml
 from hypothesis import given
 from hypothesis import strategies as st
@@ -29,6 +30,11 @@ slot_edit = st.tuples(st.sampled_from(sorted(DOC["slots"])), st.sampled_from(SLO
 virtual_edit = st.tuples(st.just("virtual"), st.sampled_from(VIRTUAL_FIELDS), junk)
 
 
+_INF_INT = ("ISSUES.md Known Bugs (P10, 2026-11-01): execution/slots.parse_slots lets OverflowError escape "
+            "(`lookback: .inf` / `max_retries: .inf` -> int(inf)) instead of raising SlotConfigError")
+
+
+@pytest.mark.xfail(reason=_INF_INT, strict=False)   # intermittent: only when hypothesis draws inf for an int field
 @given(st.lists(st.one_of(slot_edit, virtual_edit), min_size=1, max_size=4))
 def test_any_edit_parses_safely_or_raises_slot_config_error(edits):
     doc = copy.deepcopy(DOC)
@@ -62,3 +68,12 @@ def test_nan_slippage_and_bad_equity_are_rejected():
         doc["virtual"][f] = v
         with pytest.raises(SlotConfigError):
             parse_slots(doc)
+
+
+@pytest.mark.xfail(reason=_INF_INT, strict=True)    # XPASS (= fixed) fails: then drop both xfails
+@pytest.mark.parametrize("field", ["lookback", "max_retries"])
+def test_inf_in_int_field_raises_slot_config_error_known_bug(field):
+    doc = copy.deepcopy(DOC)
+    doc["slots"][sorted(doc["slots"])[0]][field] = float("inf")
+    with pytest.raises(SlotConfigError):
+        parse_slots(doc)
