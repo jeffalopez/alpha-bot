@@ -22,8 +22,9 @@
   routines now run on Opus 5.5. The research scout is **weekly** (Sun 15:00 UTC), with a rotating focus
   (day-trade labs, stock selection, risk/allocation, data/broker) and primary-source reading with A/B/C
   grades mandatory. Weekly maintenance now also writes a **per-account review**
-  (`research/reviews/weekly_*.md`). **Lab rule changes stay monthly at most, after ≥20 sessions, via a
-  DRAFT pre-registration.** Weekly rule changes would fit noise. Four independent audits of all existing
+  (`research/reviews/weekly_*.md`). **Lab rule changes: at most one sleeve change per lab per QUARTER, after ≥63 sessions, only via a
+  committed pre-registration** (tightened after the 2026-11 intraday audit: a week of lab P&L is noise; fill
+  quality is learnable in 2–3 months; a 5 bp/night edge needs years). Weekly review covers execution quality only. Four independent audits of all existing
   research are under way (own backtests, strategy literature, intraday/alt-data, data/broker facts).
 - 2026-11-01: **Third Alpaca login added.** Keys are verified and in `.env`. slot7 = PA320QDK4 ($100k):
   second day-trade lab. slot8 = PA3SWK4K4 ($1M): core_portfolio (the G3 shadow test for R4-1).
