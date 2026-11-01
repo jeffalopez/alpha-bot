@@ -781,6 +781,8 @@
 
 ## ✅ Done
 
+- 2026-11-01: Fixed a live-inputs credential bug. Stock slots fetched prices with slot1's key variables, and their GitHub jobs don't hold those (401). Local runs hid it because `.env` holds every key. Verified with a CI-like harness (only the slot's own keys, `.env` loading off): slot2 77 orders, slot3 50, slot6 100, all status ok.
+
 - 2026-11-01: **Slot audit + three stock learning slots** (see Decisions → Slot audit result). Config: slot2
   `stmom_top500_long`, slot3 `quality_core`, slot6 `smallmid_composite`; `b1_trend_blend` and `spy_carver` join
   the virtual list (`core_portfolio` was already there). Code: rank-band live universe, live 13D events

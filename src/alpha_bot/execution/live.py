@@ -207,6 +207,16 @@ def _import_strategy_modules() -> None:
             importlib.import_module(f"alpha_bot.strategies.{mod.name}")
 
 
+def _accepts(func, name: str) -> bool:
+    """True if `func` takes keyword `name` (explicitly or via **kwargs)."""
+    import inspect
+    try:
+        ps = inspect.signature(func).parameters.values()
+    except (TypeError, ValueError):
+        return False
+    return any(p.name == name or p.kind is inspect.Parameter.VAR_KEYWORD for p in ps)
+
+
 class SignalAdapter:
     kind = "signal"
     default_band = 0.002
@@ -220,6 +230,7 @@ class SignalAdapter:
         return self.cfg.lookback_sessions
 
     def symbols(self, data, t: date, sessions: pd.DatetimeIndex) -> list[str]:
+        self._data = data     # the slot's own data client, reused for live inputs (see decide)
         if self.cfg.symbols:
             return list(self.cfg.symbols)
         month_ends = rebalance_dates(sessions, "monthly")
@@ -240,7 +251,13 @@ class SignalAdapter:
         fund = None
         if self.cfg.fundamentals:
             mod, fn = self.cfg.fundamentals.split(":")
-            fund = getattr(importlib.import_module(mod), fn)(panels=panels, asof=t, symbols=symbols)
+            func = getattr(importlib.import_module(mod), fn)
+            kw = {}
+            # Live inputs fetch prices through the SLOT's data client (its own keys). Without this they
+            # built a default client from slot1's key variables, which slot2+ jobs don't hold (401).
+            if getattr(self, "_data", None) is not None and _accepts(func, "prices"):
+                kw["prices"] = self._data
+            fund = func(panels=panels, asof=t, symbols=symbols, **kw)
         W = self.strategy.weights(panels, fund)
         if t not in W.index:
             raise ValueError(f"{self.name}: no weights row for {t.date()}")
