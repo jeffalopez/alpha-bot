@@ -13,7 +13,7 @@
    "detail": "offline pytest exited 1",
    "evidence": {
     "run_ids": [
-     "41340472531"
+     "41347081517"
     ]
    },
    "self_heal": [
@@ -34,14 +34,14 @@
   "halt_safe": false,
   "resync": false
  },
- "generated_at": "2026-11-01T14:14:15-05:00",
+ "generated_at": "2026-11-01T15:32:31-05:00",
  "health": "yellow",
  "last_successful_run": null,
  "log": [],
  "metrics": {
   "score_input_psi": "not applicable (no logged score inputs for this strategy)"
  },
- "monitor_run_id": "41340472531",
+ "monitor_run_id": "41347081517",
  "open_alerts": [
   "selftest_tests"
  ],
@@ -93,12 +93,5 @@
   "session": false
  },
  "tracking": null,
- "transitions": [
-  {
-   "action": "open",
-   "detail": "offline pytest exited 1",
-   "id": "selftest_tests",
-   "tier": "DEGRADE"
-  }
- ]
+ "transitions": []
 }
