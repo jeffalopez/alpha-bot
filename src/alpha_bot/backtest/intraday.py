@@ -11,7 +11,7 @@ Timing convention (the no-look-ahead contract):
 Costs: `cost_bps` per side (spread + slippage, ≥ 2 bps) on every fill, plus `moc_extra_bps`
 on MOC fills. Fractional shares, |weight| ≤ 1 (no leverage), every position closed by the
 session's end, so equity is only exposed intraday. Shorts are allowed *for research only*:
-the bot's risk policy is long-only (ARCHITECTURE.md → Risk policy).
+the bot's risk policy is long-only (ARCHITECTURE.md → Key design rules (risk policy)).
 
 Optional closing-auction exits (round 2): pass `close_auction` (official closing prices, e.g.
 the daily bar's close) and `moc_cost_bps` to price MOC exits at the real auction print with

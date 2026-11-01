@@ -1,3 +1,3 @@
 #!/bin/sh
-# Doc gate: blocks pushes that don't update ISSUES.md / ARCHITECTURE.md or that exceed the CLAUDE.md size cap.
+# Doc gate (CLAUDE.md §2): ISSUES.md on every push, ARCHITECTURE.md on structural changes, doc size caps.
 exec python3 "$(git rev-parse --show-toplevel)/scripts/check_docs.py" "$@"

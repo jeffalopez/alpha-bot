@@ -32,10 +32,13 @@ ARCHITECTURE.md, and findings in RESEARCH.md. Point to them; don't copy them.
 
 The `pre-push` hook (`scripts/check_docs.py`) rejects a push unless the pushed commits:
 - update **`ISSUES.md`** (always): move items between sections and log what was done;
-- update **`ARCHITECTURE.md`** whenever any non-doc file changed (research records under
-  `research/` count as docs): new or removed modules,
-  changed data flow or interfaces, new dependencies;
-- leave **`CLAUDE.md` ≤ 40,000 characters**.
+- update **`ARCHITECTURE.md`** on structural changes (Jeff, 2026-11-01): a file added, deleted,
+  renamed or copied under `src/`, `scripts/` or `.github/workflows/`; a change to `pyproject.toml`'s
+  dependencies (project, optional, build requirements, `requires-python`); or any change to
+  `config/paper_slots.yml` or `config/budget.yml`. Editing existing files alone doesn't require it;
+- leave **`CLAUDE.md`, `RESEARCH.md`, `ARCHITECTURE.md` and `ISSUES.md` each ≤ 40,000 characters**
+  (warning above 32,000) and each `research/topics/*.md` ≤ 60,000. `docs/history/` and
+  `research/archive/` are uncapped.
 
 Update `README.md` when setup steps, status, or user-facing behavior change.
 Updates must be real. Don't touch a doc just to get past the hook.

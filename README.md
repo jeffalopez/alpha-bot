@@ -78,8 +78,11 @@ A `pre-push` hook ([`scripts/check_docs.py`](./scripts/check_docs.py)) **blocks 
 unless:
 
 - `ISSUES.md` was updated in the commits being pushed,
-- `ARCHITECTURE.md` was updated whenever anything other than the docs (or `research/` records) changed, and
-- `CLAUDE.md` is 40,000 characters or fewer.
+- `ARCHITECTURE.md` was updated if the push makes a structural change (a file added, deleted or renamed under
+  `src/`, `scripts/` or `.github/workflows/`, a `pyproject.toml` dependency change, or any change to
+  `config/paper_slots.yml` / `config/budget.yml`; editing existing files alone doesn't need it), and
+- `CLAUDE.md`, `RESEARCH.md`, `ARCHITECTURE.md` and `ISSUES.md` are each 40,000 characters or fewer (warning
+  above 32,000), and each `research/topics/*.md` 60,000 or fewer. Old history lives in `docs/history/` (uncapped).
 
 Git won't run hooks that arrive in a clone (a security feature), so each clone has to
 turn them on, either with `setup.sh` or with the Claude Code session hook above.
@@ -239,7 +242,8 @@ When something is wrong the bot protects itself automatically. It pauses new tra
 are held), keeps checking daily, and resumes by itself once the problem has cleared (2 clean
 checks for a safety pause, 1 for smaller issues). It also catches up on any trade it skipped.
 It retries broker errors, cancels its own leftover orders, and never trades on stale prices. Self-healing never
-changes the strategy or its settings. Thresholds and tiers: ARCHITECTURE.md → Monitoring data flow.
+changes the strategy or its settings. Tiers: ARCHITECTURE.md → Data flows → Monitoring; the full threshold table is in
+[`docs/history/architecture-detail-2026-11-01.md`](./docs/history/architecture-detail-2026-11-01.md) (Monitoring data flow) and `monitor/tiers.py`.
 
 ### Backup runner on the Mac (if GitHub doesn't run)
 
@@ -249,7 +253,7 @@ scheduled time and runs only what is missing, with the same command and the same
 then saves the result to the same branch. It can't place an order twice, even if GitHub runs late.
 The Mac must be awake around **06:12–06:30 Pacific** on weekdays (that's the run that trades; also
 12:40 and 15:00 for the day-trade lab and the monitor). If the Mac sleeps through, it simply does
-nothing that day. Details: ARCHITECTURE.md → Local fallback data flow.
+nothing that day. Details: ARCHITECTURE.md → Data flows → Local fallback.
 
 ```bash
 ./scripts/install_fallback.sh      # install (safe to re-run)
