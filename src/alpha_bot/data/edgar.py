@@ -487,12 +487,17 @@ def fundamentals_panel(
     lag_days: int = 1,
     client: EdgarClient | None = None,
     facts: dict[str, pd.DataFrame] | None = None,
+    memo: dict | None = None,
 ) -> pd.DataFrame:
     """Point-in-time fundamentals for every (date, ticker), e.g. month-ends × universe.
 
     Identical to calling :func:`fundamentals_as_of` per date, but much faster: a snapshot
     only changes when a new filing arrives, so we compute one per distinct filing date
     actually needed and reuse it. Index: (date, ticker).
+
+    ``memo`` ({ticker: {filing date: snapshot}}) is an optional cache of snapshots that
+    persists across calls (the live provider keeps it on disk). A snapshot at filing date
+    ``ev`` depends only on facts filed ≤ ``ev``, so entries stay valid as later filings arrive.
     """
     dates = sorted({_ts(d) for d in dates})
     facts = facts if facts is not None else load_facts(tickers, client)
@@ -502,7 +507,7 @@ def fundamentals_panel(
         if f is None or not len(f):
             continue
         events = np.array(sorted(f["filed"].unique()), dtype="datetime64[ns]")
-        cache: dict[pd.Timestamp, dict] = {}
+        cache: dict[pd.Timestamp, dict] = memo.setdefault(t, {}) if memo is not None else {}
         rows = []
         for d in dates:
             cutoff = _cutoff(d, lag_days)

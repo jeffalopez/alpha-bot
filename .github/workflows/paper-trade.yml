@@ -58,7 +58,7 @@ jobs:
   paper:
     name: paper ${{ matrix.slot }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30          # a slot's first stock-strategy run builds the EDGAR cache cold (~5-15 min)
     strategy:
       fail-fast: false
       matrix:
@@ -111,8 +111,11 @@ jobs:
         id: month
         run: echo "ym=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
 
-      # Small cache: the monthly live universe (JSON) and nothing heavy. Daily bars are always
-      # re-downloaded (adjusted history changes after splits/dividends).
+      # data/cache/live: the monthly live universe (JSON) and, for slots with `fundamentals:` in
+      # config/paper_slots.yml, the EDGAR inputs cache data/cache/live/edgar (tidy facts, memo, SIC,
+      # slim Form 4 sets, daily Form 4 feed; ~51 MB for 500 names). It must survive across months
+      # (restore falls back to any `live-` entry, own slot first) so a run only re-fetches companies
+      # with new 10-K/10-Q filings. Daily bars are always re-downloaded (adjusted history changes).
       - name: Restore live data cache
         if: steps.gate.outputs.run == 'true'
         uses: actions/cache@v4
@@ -120,6 +123,7 @@ jobs:
           path: data/cache/live
           key: live-${{ steps.month.outputs.ym }}-${{ matrix.slot }}-${{ github.run_id }}
           restore-keys: |
+            live-${{ steps.month.outputs.ym }}-${{ matrix.slot }}-
             live-${{ steps.month.outputs.ym }}-
             live-
 

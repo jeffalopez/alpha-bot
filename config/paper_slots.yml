@@ -76,5 +76,5 @@ virtual:
       lookback: 500
   skipped:                             # wanted, but not runnable yet (see ISSUES.md)
     b1_gold: "not implemented: no registered strategy of that name"
-    stmom_top500_long: "needs live point-in-time share counts (the live fundamentals provider isn't built)"
-    quality_core: "needs live EDGAR fundamentals (the live fundamentals provider isn't built)"
+    stmom_top500_long: "virtual runner has no top-500 universe yet (inputs: data/live_inputs.py:live_stmom_inputs)"
+    quality_core: "virtual runner has no top-500 universe yet (inputs: data/live_inputs.py:live_fundamentals)"

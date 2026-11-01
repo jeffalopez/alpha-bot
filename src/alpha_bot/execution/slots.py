@@ -53,6 +53,7 @@ class Slot:
     since: date | None = None
     legacy_state_dir: str | None = None
     legacy_report_dir: str | None = None
+    fundamentals: str | None = None      # "module:function" inputs provider, e.g. data/live_inputs.py
 
     def state_dir(self, root: Path | str = ".") -> Path:
         return Path(root) / "state" / self.name
@@ -123,6 +124,14 @@ def _params(x: Any, where: str) -> dict:
     return dict(x)
 
 
+def _provider(x: Any, where: str) -> str | None:
+    if x in (None, ""):
+        return None
+    if not isinstance(x, str) or x.count(":") != 1:
+        raise SlotConfigError(f"{where}: fundamentals must be 'module:function'")
+    return x
+
+
 def parse_slots(doc: dict) -> SlotsConfig:
     """Validate a parsed YAML document (see config/paper_slots.yml)."""
     if not isinstance(doc, dict) or doc.get("version") != 1:
@@ -161,7 +170,8 @@ def parse_slots(doc: dict) -> SlotsConfig:
                            secret_env=s["secret_env"], params=_params(s.get("params"), where),
                            symbols=_symbols(s.get("symbols"), where), account=acct, lookback=lookback,
                            since=_date(s.get("since"), where), legacy_state_dir=s.get("legacy_state_dir"),
-                           legacy_report_dir=s.get("legacy_report_dir"))
+                           legacy_report_dir=s.get("legacy_report_dir"),
+                           fundamentals=_provider(s.get("fundamentals"), where))
     virtual = None
     v = doc.get("virtual")
     if v:
