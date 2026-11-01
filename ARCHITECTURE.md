@@ -28,6 +28,7 @@ same strategy code runs unchanged in backtest, paper, and live modes.
 | `data/edgar.py` | ✅ | **Point-in-time** SEC EDGAR data (free). Ticker↔CIK map; XBRL `companyfacts` → tidy facts keyed by `filed` date; `fundamentals_as_of(tickers, date)` (latest values filed ≤ date − `lag_days`, default 1; TTM = FY + YTD − prior YTD, YoY, gross profitability, debt/assets); `fundamentals_panel(tickers, dates)` (date × ticker, one snapshot per filing). Form 4 open-market P/S trades from SEC's quarterly Insider Transactions Data Sets (2015+): roles, CEO/CFO, 10b5-1 flag, "routine" flag; `insider_purchases()`, `insider_buy_signal()` (distinct buyers in 90d, cluster ≥2 in 30d). Cache in `data/cache/edgar/` |
 | `data/bulk.py` | ✅ | `BulkBars`: batched multi-symbol daily-bar download (100 symbols/request, 10k-bar pages, ≤180 req/min, retries, drops invalid symbols), per-symbol pickle cache + manifest in `~/alpha-bot/data/cache/bulk_<adjustment>/`. `split_segments()` drops Alpaca's zero-volume filler bars and splits reused tickers into separate instruments |
 | `data/minute.py` | ✅ | `MinuteBars`: 1-minute SIP bars (`adjustment=all`), **DEV only** (raises `HoldoutViolation` past 2022-12-31), monthly pickles in `~/alpha-bot/data/cache/minute/` (gitignored). Regular session from Alpaca's trading calendar (`/v2/calendar`, cached): bars with `open ≤ t < close` in New York time, so DST and half-days (210 bars) come from timestamps, not a bar count; the bar stamped at the close (auction + after-hours) is dropped. `session_grid()` puts each session on a full minute grid (gaps forward-filled, volume 0). `load_minute_bars(symbol)` |
+| `data/filing_text.py` | ✅ | **Lazy Prices signal data** (Cohen-Malloy-Nguyen 2020), DEV only, no backtest. Universe instruments (ever top-500 ≤ 2022) → CIK chains (`stock_inputs` Form-4 map if cached, else `edgar.ticker_to_cik`, + `edgar.cik_history`) → 10-Ks filed 2013–2022 from `submissions` JSON (+ older pages). `assert_pre_holdout()` raises `HoldoutViolation` for anything filed/accepted ≥ 2023-01-01 (listing and before every download; no override). Primary doc → `html_to_text()` (drops `ix:header`/hidden XBRL) → `extract_sections()` (Item 1A / Item 7 by item headers, longest span beats TOC, "(Continued)" page headers ignored; bare-heading fallback; Exhibit 13 fetched from the filing index when a section is missing; else `fallback_full` flag). Cache: gzipped stripped text + offsets and per-doc features in `~/alpha-bot/data/cache/edgar/text/<cik>/` (gitignored). `compute_scores()`: vs the prior-year 10-K (270–450 days), for full/1A/7: cosine TF, cosine TF-IDF with **IDF from documents accepted strictly earlier** (`IdfTracker`), Jaccard, sentence-diff edit ratio, log length change. `lazy_prices_panel(dates, tickers)` → (date, ticker) scores available from acceptance date (NY) + 1 day, forward-filled, stale after 456 days. CLI `python -m alpha_bot.data.filing_text {ciks,list,fetch,score,all}` (resumable, 5 req/s, threads) |
 | `data/universe.py` | ✅ | Survivorship-aware universe: on each month-end, top N US common stocks by trailing 60-session median **raw** dollar volume, raw close > $5, using data ≤ that date. Candidates = active + inactive Alpaca assets + corporate-action symbols + `KNOWN_DELISTED` (ETFs/ADRs/preferreds rejected by current asset record). `reconcile_adjusted()` repairs Alpaca's misapplied spin-off/reverse-split adjustments against raw bars, and splits ticker transfers into separate instruments. `build_universe()` / `load_universe()` return `UniverseData` (adjusted `Panels` with a daily `universe` mask and SPY benchmark), cached as `universe_top{N}_{end}.pkl` |
 | `strategies/base.py` | ✅ | `Strategy` ABC (`timeframe`, `symbols`, `target_weights()`) and an `@register` name registry |
 | `strategies/builtin.py` | ✅ | `buy_and_hold` (benchmark) and `trend_sma` (S2 starter: hold while above the N-day average, else cash) |
@@ -47,7 +48,7 @@ same strategy code runs unchanged in backtest, paper, and live modes.
 | `backtest/__main__.py` | ✅ | CLI: `python -m alpha_bot.backtest --strategy X --symbols A,B --start YYYY-MM-DD`; always prints a comparison with SPY buy-and-hold |
 | `reports/metrics.py` | ✅ | Total return, CAGR, volatility, Sharpe, max drawdown, alpha and beta vs benchmark, side-by-side report |
 | `config.py` | ✅ | Settings from env/`.env`. Paper by default; live requires `TRADING_MODE=live` **and** `LIVE_TRADING_APPROVED=yes` |
-| `tests/` | ✅ | `test_foundation.py` (config, risk, registry), `test_backtest.py` (costs, no look-ahead, next-open fills, trend, metrics), `test_edgar.py` (point-in-time fundamentals and insider trades, offline fixtures), and `test_research_harness.py` (vector vs reference engine, score→weights look-ahead, DEV clipping, registry, DSR), and `test_intraday.py` (synthetic minute data: DST/half-day sessions, no look-ahead in signals/VWAP/bands, fills at bar open, flat overnight, cost accounting, holdout refusal). Network tests are opt-in (`-m network`) |
+| `tests/` | ✅ | `test_foundation.py` (config, risk, registry), `test_backtest.py` (costs, no look-ahead, next-open fills, trend, metrics), `test_edgar.py` (point-in-time fundamentals and insider trades, offline fixtures), and `test_research_harness.py` (vector vs reference engine, score→weights look-ahead, DEV clipping, registry, DSR), `test_filing_text.py` (fixture 10-Ks: section extraction, similarity math, IDF no look-ahead, holdout guard, point-in-time panel), and `test_intraday.py` (synthetic minute data: DST/half-day sessions, no look-ahead in signals/VWAP/bands, fills at bar open, flat overnight, cost accounting, holdout refusal). Network tests are opt-in (`-m network`) |
 
 Paths below are relative to `src/alpha_bot/` unless they start with `tests/`.
 
@@ -59,6 +60,7 @@ Paths below are relative to `src/alpha_bot/` unless they start with `tests/`.
 | `scripts/check_docs.py` | ✅ | Doc gate: checks ISSUES/ARCHITECTURE updates and the CLAUDE.md size cap (RESEARCH.md counts as a doc) |
 | `scripts/setup.sh` | ✅ | Points `core.hooksPath` at `.githooks` (run once per clone) |
 | `scripts/intraday_trials.py` | ✅ | Runs the pre-registered intraday trials (I1–I3b), 4/6 bps stress and the QQQ robustness run; writes to the registry only with `--log` |
+| `scripts/lazy_prices_diagnostics.py` | ✅ | Descriptive stats for the Lazy Prices data: extraction by year, universe coverage, distributions, autocorrelation, correlation with other signals. No returns, no trials |
 | `scripts/check_connection.py` | ✅ | Verifies the Alpaca **paper** keys in `.env` (read-only, refuses live mode) |
 | `.claude/settings.json` | ✅ | Claude Code `SessionStart` hook: runs `setup.sh` if hooks aren't enabled |
 
@@ -93,6 +95,9 @@ Alpaca assets (active+inactive) + corporate actions + KNOWN_DELISTED ─► cand
                └─► clip_to_dev ─► SignalStrategy.weights ─► run_vector_backtest ─► metrics vs SPY
                                                                     └─► research/trials.csv (+DSR)
    holdout.py (flag-gated, logged) is the only consumer of data after 2022-12-31.
+
+members (≤ 2022) ─► CIK chains ─► 10-K list 2013–2022 (holdout guard) ─► text + Item 1A/7 (cache)
+   └─► features ─► year-over-year similarity (IDF from earlier filings only) ─► lazy_prices_panel(date, ticker)
 ```
 
 **Survivorship limits of the universe:** Alpaca's SIP history starts 2016-01-04, so signal
@@ -102,6 +107,8 @@ Alpaca's inactive-asset list, its corporate-actions feed (which only starts in m
 metadata. See RESEARCH.md → Alpaca historical universe data.
 
 ## Change log (structural changes only, newest first)
+
+- 2026-10-31: Added `data/filing_text.py` (Lazy Prices 10-K text-similarity data: holdout-guarded EDGAR 10-K text download, Item 1A/7 extraction, no-look-ahead TF-IDF, point-in-time panel), `scripts/lazy_prices_diagnostics.py`, `tests/test_filing_text.py` + `tests/fixtures/filings/`. Text cache in `~/alpha-bot/data/cache/edgar/text/`. No new dependencies (stdlib `difflib`, `gzip`, `html`).
 
 - 2026-10-31: Intraday capability: `data/minute.py` (DEV-only minute SIP bars, calendar-based regular session), `backtest/intraday.py` (minute-bar day-trading backtester, daily equity out), `strategies/intraday.py` (Gao momentum, noise-area momentum), `scripts/intraday_trials.py`, `tests/test_intraday.py`. Minute cache in `~/alpha-bot/data/cache/minute/`.
 - 2026-10-31: Added `data/edgar.py` (point-in-time SEC fundamentals + Form 4 insider trades) with fixtures and a `network` pytest marker (deselected by default). `requests` is now a direct dependency.

@@ -10,6 +10,7 @@
 
 ## Index
 
+- [Lazy Prices signal data (10-K text similarity)](#lazy-prices-signal-data-10-k-text-similarity)
 - [Stock-selection signals: what survives](#stock-selection-signals-what-survives-cross-sectional)
 - [Timing, allocation, ML, and intraday: evidence review](#timing-allocation-ml-and-intraday-evidence-review)
 - [Alpaca historical universe data (delisted names, survivorship)](#alpaca-historical-universe-data-delisted-names-survivorship)
@@ -25,6 +26,88 @@
 - [Pattern Day Trader (PDT) rule status](#pattern-day-trader-pdt-rule-status)
 
 ---
+
+## Lazy Prices signal data (10-K text similarity)
+
+**Built:** 2026-10-31 (our own data build, no web search; the method comes from the
+*Timing, allocation, ML, and intraday* row below and Cohen, Malloy & Nguyen, JF 2020) ·
+code `data/filing_text.py` · **signal data only: no backtest, no forward returns looked at,
+0 trials logged.** Round 2 has to pre-register one spec first (ISSUES.md backlog).
+
+**What it is:** for every 10-K, how similar the text is to the same firm's 10-K a year
+earlier (270–450 days back). The paper finds that low similarity (big changes, especially
+in Risk Factors and MD&A) predicts underperformance. Measures, each for the full document,
+Item 1A, and Item 7: `cos_tf`, `cos_tfidf` (IDF from **documents accepted strictly before**
+the current one), `jaccard`, `edit` (sentence-level diff ratio, the "simple similarity"),
+and `len_chg` (log length ratio). Tokens are lowercase words of ≥ 2 letters, with numbers
+and about 130 stop words dropped, so restated figures don't count as text changes.
+
+**Point-in-time:** a score is usable from the filing's acceptance date (New York time) + 1
+day. It's forward-filled to the next 10-K and dropped after 456 days. A newer 10-K with no
+comparable prior hides the older score (NaN), rather than letting it show through. The
+holdout guard refuses any filing filed or accepted on or after 2023-01-01, both when
+listing and before every download.
+
+**Build (full, not a subset):** 999 instruments ever in the top-500 by 2022 → 964 CIKs (868
+via Form-4 issuer CIKs, 105 via the ticker map, 5 manual, 21 unresolved) → 889 CIKs with
+10-Ks → **7,596 10-Ks filed 2013–2022, 0 download errors, 6,680 scored year-over-year
+pairs.** It took 68 minutes to fetch (≈ 1.9 filings/s at ≤ 5 req/s, 4 threads) and 4 minutes
+to score. Cache: 1.3 GB in `~/alpha-bot/data/cache/edgar/text/` (gzipped stripped text +
+features, no raw HTML). Rebuild or resume with
+`PYTHONPATH=src .venv/bin/python -m alpha_bot.data.filing_text all`. Cached filings are
+skipped; bump `TEXT_VERSION` to re-extract without re-downloading.
+
+**Extraction success** (share of 10-Ks where the section was found rather than falling back
+to the full text): **Item 1A 98.9%, Item 7 97.5%**, flat across 2013–2022 (1A 98.6–99.1%,
+Item 7 96.6–98.4%, improving over time). The fixes that mattered: ignoring running page
+headers ("Item 1A. RISK FACTORS (Continued)"), "ITEM" on its own line, and fetching
+**Exhibit 13** when MD&A or risk factors are incorporated by reference (banks such as USB, and PM
+2013–14). Remaining failures: cross-reference-index formats (e.g. ILMN MD&A), MD&A
+incorporated from an exhibit that isn't typed EX-13 (MOS), and stray characters in headers.
+The `ok_1a` / `ok_7` columns flag pairs where both years were extracted natively.
+
+**Coverage** (share of month-end top-500 members with a score): 2016 90.4%, 2017 91.2%,
+2018 91.6%, 2019 91.7%, 2020 90.8%, 2021 89.6%, 2022 91.9%. With both sections natively
+extracted: 84–88%. Missing member-months (41,000 total): foreign filers with no 10-K
+(20-F/40-F) 3.8%, latest 10-K has no prior-year 10-K (IPOs, spin-offs, de-SPACs) 2.3%, no
+10-K yet or stale 1.9%, no CIK 0.9%.
+
+**Descriptive diagnostics (no returns):**
+- Similarity is high and left-skewed, as in the paper. Median (10th percentile):
+  `cos_tf_full` 0.988 (0.961), `cos_tfidf_1a` 0.970 (0.850), `cos_tfidf_7` 0.947
+  (0.835), `edit_full` 0.644 (0.376). TF-IDF spreads the cross-section more than raw TF.
+- The extreme lows are genuine: de-SPACs (shell 10-K vs operating-company 10-K: SOFI, LCID,
+  SPCE), mergers (FTI), and Realty Income's property schedule. Only 1.3% of pairs have
+  `cos_tf_full` < 0.9.
+- Measures are related but distinct (Spearman): `cos_tf_full`/`cos_tfidf_full` 0.81;
+  `cos_tfidf_1a`/`cos_tfidf_7` 0.39; edit vs cosine 0.2–0.4; `len_chg` ≈ 0 with all of them.
+- Year-over-year persistence (same firm, consecutive pairs): `cos_tfidf_1a` 0.39,
+  `cos_tfidf_7` 0.44, `edit_full` 0.55, `len_chg` 0.08. "Changers" partly persist, so the
+  signal turns over slowly (once a year per firm, ~0.4 rank autocorrelation).
+- Mean monthly cross-sectional Spearman vs our other signals: gross profitability +0.09 to
+  +0.11, net issuance +0.06 to +0.12, accruals ≈ 0, SUE ≈ 0.02. It's nearly orthogonal to
+  our existing inputs, which is what an add-on needs. Diversifying, not redundant.
+- Reproduce: `PYTHONPATH=src .venv/bin/python scripts/lazy_prices_diagnostics.py`.
+
+**Limitations:**
+- 10-Ks only. The paper also uses 10-Qs (phase 2 in the backlog).
+- The IDF corpus is "our universe's filings so far": it includes firms that only *later*
+  enter the universe. The text itself was public at the time, so this leaks no
+  information, just a slightly different corpus.
+- Filing lists come from today's `submissions` JSON (filings never disappear, so this is
+  safe). The CIK map uses Form-4 history.
+- 10-K/A amendments and 10-KT transition reports are ignored.
+- The first 10-K after an IPO has no prior, so there's no score in a firm's first public
+  year.
+- Section rules are regex heuristics. ~1–2.5% fall back to the full text (flagged). A few
+  "found" sections may be imperfect spans; the longest-span rule favors the body over the
+  table of contents.
+
+**Implication for round 2:** pre-register **one** measure and **one** use before looking at
+returns. Suggested: `cos_tfidf_1a` (fall back to `cos_tfidf_full` when `ok_1a` is false),
+used to exclude or underweight the bottom quintile inside the S1 quality strategy, on a monthly
+rebalance. Count it in the trial registry. Sweeping 5 measures × 3 sections would be 15
+trials against a ~5-trial DEV budget.
 
 ## Stock-selection signals: what survives (cross-sectional)
 
