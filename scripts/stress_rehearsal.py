@@ -1,4 +1,5 @@
-"""Crash rehearsals on long history (1980 → 2022). See `backtest/stress.py` and RESEARCH.md → Stress rehearsals.
+"""Crash rehearsals on long history (1980 → 2022). See `backtest/stress.py` and
+research/topics/results-audit-holdouts.md → Stress rehearsals.
 
   PYTHONPATH=src .venv/bin/python scripts/stress_rehearsal.py                  # B1 + SPY buy-and-hold
   PYTHONPATH=src .venv/bin/python scripts/stress_rehearsal.py --set round4     # core portfolio, R3-1, R3-2 blend

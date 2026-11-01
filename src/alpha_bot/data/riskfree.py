@@ -2,7 +2,7 @@
 
 The house Sharpe convention is rf = 0. That flatters books that sit partly in T-bills: at a
 5% T-bill yield a half-cash book earns about 2.5%/yr with almost no volatility and looks
-"skilled" (RESEARCH.md → Round 5). Every report now shows Sharpe in excess of T-bills next
+"skilled" (research/topics/results-round5.md → Round 5). Every report now shows Sharpe in excess of T-bills next
 to the rf = 0 figure. This module supplies the T-bill series.
 
 The rate is an *evaluation* input, not a signal, so point-in-time vintages don't matter.

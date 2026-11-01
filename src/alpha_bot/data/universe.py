@@ -20,7 +20,7 @@ Candidates (`candidate_symbols`) come from:
    in SEC Form 3/4/5 filings), lowest priority, name-filtered like the others.
 
 The universe is only as complete as these lists. Survivorship limitations are spelled out
-in ARCHITECTURE.md and RESEARCH.md → Alpaca historical universe data.
+in ARCHITECTURE.md and research/topics/survivorship-universe.md → Alpaca historical universe data.
 
 Return-series bars use `adjustment=all` (splits and dividends). The price filter and the
 dollar-volume ranking use `adjustment=raw` (the actual traded price), because split-adjusted

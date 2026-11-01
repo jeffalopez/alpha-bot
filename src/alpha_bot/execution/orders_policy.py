@@ -1,6 +1,7 @@
 """Protective order policy: collared limit orders instead of plain market-on-open. Pure, no I/O.
 
-Why: the crash rehearsal (`reports/stress/spy_voltarget.md`, RESEARCH.md → Stress rehearsals) showed
+Why: the crash rehearsal (`reports/stress/spy_voltarget.md`, research/topics/results-audit-holdouts.md → Stress
+rehearsals) showed
 that a plain market-on-open order on a B1 fill day sells the traded slice at a crashed open: a
 −20% flash crash at the open costs B1 −2.3% to −3.2% of equity, while SPY buy-and-hold is untouched.
 
@@ -28,8 +29,8 @@ paper shadow test and the research numbers price these orders the same way.
 
 Selected default: ``collar_pct=0.02``, by a rule fixed before the run (`scripts/live_readiness_study.py`:
 the tightest collar in {1, 2, 3, 5}% costing B1 ≤ 2 bps/yr on normal days with ≤ 5% of order days missing a
-leg, 1993–2022). Results: `reports/live_readiness/small_account_and_order_policy.md` and RESEARCH.md →
-Live readiness.
+leg, 1993–2022). Results: `reports/live_readiness/small_account_and_order_policy.md` and
+research/topics/broker-alpaca-live.md → Live readiness.
 """
 from __future__ import annotations
 

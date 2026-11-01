@@ -1,7 +1,8 @@
 """Drift monitoring: implementation metrics (is the bot doing what the simulator says?) and model
 metrics (does the strategy behave like its backtest?).
 
-RESEARCH.md: detecting a +0.3 Sharpe edge live takes ~44 years, so nothing here judges returns.
+research/topics/practitioner-lessons.md: detecting a +0.3 Sharpe edge live takes ~44 years, so nothing here judges
+returns.
 Implementation drift is a *bug* signal; only a sudden tracking break halts. Model drift is LOG
 only (reviewed at the quarterly review; the bot never changes its own strategy or params).
 

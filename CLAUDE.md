@@ -104,6 +104,8 @@ failing tests. Add items that need Jeff's input to *Needs Jeff* in ISSUES.md, th
   date, a re-verify date for time-sensitive facts, the findings, what they mean for this
   bot, and source links. Add the topic to the Index.
 - When reporting research to Jeff, say whether it came from RESEARCH.md or fresh search.
+- **Layout (gate-enforced):** RESEARCH.md is the graded summary (≤ 40,000 chars, prune at 32,000); detail goes in
+  `research/topics/<slug>.md` (≤ 60,000), superseded material in `research/archive/`. Rules: `research/README.md`.
 
 ## 6. Research integrity: avoiding overfitting (non-negotiable)
 

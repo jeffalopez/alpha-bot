@@ -1,6 +1,7 @@
 """Alert tiers, alert lifecycle, and the files the maintenance agent reads.
 
-Tiers (RESEARCH.md → How professional quant funds work; the Knight Capital lesson: every alert
+Tiers (research/topics/practitioner-lessons.md → How professional quant funds work; the Knight Capital lesson: every
+alert
 changes the system's state automatically, nobody has to read it):
 
 - ``HALT_SAFE``: freeze new orders, hold positions (flag file ``HALT_SAFE`` → the engine plans and

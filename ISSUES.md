@@ -25,7 +25,7 @@
   doc gate). Plan, after the 4 research audits merge: RESEARCH.md becomes a short graded summary
   (≤ 40,000 chars, prune at 32k). Details go to one file per topic under `research/topics/`, and superseded
   material goes to `research/archive/` (git keeps history). The weekly scout keeps it pruned, updating in
-  place rather than appending.
+  place rather than appending. **Done 2026-11-01** (see Done; layout in `research/README.md`).
 - 2026-11-01: **Research quality upgrade** (Jeff: "it's so important that it's strong research"). The cloud
   routines now run on Opus 5.5. The research scout is **weekly** (Sun 15:00 UTC), with a rotating focus
   (day-trade labs, stock selection, risk/allocation, data/broker) and primary-source reading with A/B/C
@@ -76,7 +76,7 @@
     never a promotion path).** Same engine and workflow job as slot4 (`execution/daylab.py --slot slot7`; sleeve
     types are now pluggable), different sleeves, each chosen to answer something slot4 can't:
     - `r_spy` **L3 `overnight_after_down_day`** on SPY, 30%: buy CLS when the price at the decision time D is
-      ≥ 1.5% below the previous session's official close, sell OPG. Rationale (RESEARCH.md → Intraday round 2):
+      ≥ 1.5% below the previous session's official close, sell OPG. Rationale (research/topics/intraday-literature.md → Intraday round 2):
       R2I-2 showed that conditioning the overnight hold on selling doubles its edge (+7.0 / +9.5 bp gross vs +3.5 /
       +4.2 unconditional; Boyarchenko-Larsen-Whelan; Bogousslavsky-Muravyev: closing pressure reverses by the
       open). L3 asks the same question at the daily horizon with a rule slot4 doesn't run, and it fires rarely
@@ -244,7 +244,7 @@
     calendar close, so a manual run with `trade_early_close` would use 12:00–12:48 and the 12:50 CLS cutoff).
   - **Main output = paper fill realism:** every CLS/OPG fill vs the official auction price from the next
     available raw daily SIP bar (`reports/slot4/fill_realism.csv`, `trips.csv`; weekly digest section "Day-trade
-    lab"). RESEARCH.md says Alpaca paper fills auction orders like market orders; the lab measures by how much.
+    lab"). research/topics/intraday-literature.md says Alpaca paper fills auction orders like market orders; the lab measures by how much.
   - **Safety:** account-number check, reconciliation (mismatch → no entries; exits still sell what's actually
     held, never more), kill switch and monitor `HALT_SAFE` block entries but never exits, a lot still held after
     the open is sold at market and raises `held_past_open` (HALT_SAFE), deterministic slot4 client ids, capital
@@ -252,7 +252,7 @@
 - 2026-11-01: **R7-1 `core_growth` (growth book: the core scaled to 20% vol through leveraged ETFs): ✅ PASS →
   paper slot5 "growth" + the virtual list** (Claude; Jeff asked for a higher-return-than-SPY version to run beside
   the smooth-ride core). Prereg `research/prereg/round7_growth.md` (committed before any run; one dated
-  data-integrity amendment before any strategy result); RESEARCH.md → Our backtest results → Round 7.
+  data-integrity amendment before any strategy result); research/topics/results-rounds6-7.md → Round 7.
   - Rule: R4-1 core × L, L = 20% / 63-day vol of the core, gross ≤ 2.5×, leverage via UPRO/EFO/TYD/TMF/UGL (3×/2×
     daily-reset ETFs). **No margin**: weights sum ≤ 1, the account never borrows, max loss = capital. No
     loss-based pauses: the vol target de-levers as vol rises. Margin stays off (unchanged).
@@ -265,8 +265,7 @@
     ≥ 3 months before any live proposal. Trials: 19 + 2 `rerun` (N = 346; 297 after the 2026-11-01 audit's
     duplicate-row fix).
 - 2026-11-01: **R6-1 `spy_crash_only` (crash-only vol overlay): ❌ FAIL, no variants, not added to the virtual
-  list** (prereg `research/prereg/round6_crash_only.md`, committed before the run; RESEARCH.md → Our backtest
-  results → Round 6). Rule: 100% SPY unless 20-day vol > 25% (p95 of 1980–1992 VFINX), then a 20% vol target.
+  list** (prereg `research/prereg/round6_crash_only.md`, committed before the run; research/topics/results-rounds6-7.md → Round 6). Rule: 100% SPY unless 20-day vol > 25% (p95 of 1980–1992 VFINX), then a 20% vol target.
   Motivated by the holdout's calm-bull result, so 2023+ was never evaluated.
   - (a) PRE_DEV 1993–2015 at 10 bps: Sharpe 0.605 / excess 0.435 beat SPY's (0.548 / 0.407) and B1's − 0.05.
     CAGR 8.58% vs SPY 8.94% passed. **Max DD −50.1% vs bar −44.2% failed.** The slow 2000–02 bear (whipsaw,
@@ -306,7 +305,7 @@
   hypothesis still needs DEV, PRE_DEV and the gates, and a later holdout look is reported as
   look #3 with a caution that it's no longer pristine.
 - 2026-10-31: **R5-1 broad trend sleeve: ❌ FAIL, so the R3-2 six-ETF sleeve stays** (prereg
-  `research/prereg/round5_broad_trend.md`; RESEARCH.md → Our backtest results → Round 5). 33 ETFs in 9
+  `research/prereg/round5_broad_trend.md`; research/topics/results-round5.md → Round 5). 33 ETFs in 9
   groups at equal group risk beat the R3-2 sleeve standalone (PRE_DEV 2008–2015 Sharpe 0.839 vs 0.679
   at 5 bps, 0.800 vs 0.645 at 10; max DD −5.0% vs −9.2%; DEV 0.902 vs 0.748; speed limit OK). But its
   daily correlation with B1 is **0.588 ≥ 0.5** (R3-2: 0.14), because 5 of the 9 groups are equity-like
@@ -317,7 +316,7 @@
 - 2026-10-31: **R4-1 robustness gates: ✅ PASS → R4-1 may spend holdout look #2** (once the registered
   `core_portfolio` wrapper and parity test exist; see Backlog). Run once, `scripts/robustness_gates.py --log`
   (spec committed 1a0a43a before the run). Report: `reports/robustness/core_portfolio_gates.md`;
-  RESEARCH.md → Our backtest results.
+  research/topics/backtest-results.md.
   - **G-plateau ✅:** six ±25% neighbors on PRE_DEV 2007-02 → 2015 at 10 bps. Worst Sharpe 0.731 vs center
     0.796 (0.92×, bar 0.8×), worst max DD −12.1% vs −10.4% (1.17×, bar 1.5×). Three of six neighbors beat the
     center.
@@ -357,7 +356,7 @@
   If R4-1 fails a gate, the holdout isn't spent on it. The next candidate in sequence
   (R3-2 blend) must pass the same gates.
 - 2026-10-31: **Round 5 exploration (levered core) → NO, only partially; margin stays off** (Claude).
-  `research/prereg/round5_core_levered.md`, RESEARCH.md → Round 5. Levered to SPY's vol (L ≤ 2) at
+  `research/prereg/round5_core_levered.md`, research/topics/results-round5.md → Round 5. Levered to SPY's vol (L ≤ 2) at
   T-bill + 2.6 pp, R4-1 core beat SPY in 1993–2015 (CAGR 10.3% vs 8.9%, Sharpe 0.79 vs 0.55, DD −28.5% vs
   −55%) but not in DEV (10.5% vs 11.6%; Sharpe 0.80 vs 0.67). A synthetic 2× ETF on the SPY leg came
   within 0.1–0.6 pp of margin. No margin calls in 1980–2022. No proposal to Jeff: the result reads as
@@ -428,7 +427,7 @@
   normal-day cost; `reports/live_readiness/`). **Key isolation:** arm-once with four locks (no per-run
   approvals: they'd break the hands-off rule, and required reviewers aren't available on private repos
   below Enterprise). **First size recommendation:** $5k (fractional confirmed) or $10k (whole shares).
-- 2026-10-31: **Exploration X-CEF / X-MA / X-MM outcomes** (RESEARCH.md → Exploration X-CEF / X-MA / X-MM):
+- 2026-10-31: **Exploration X-CEF / X-MA / X-MM outcomes** (research/topics/results-exploration-stocks.md → Exploration X-CEF / X-MA / X-MM):
   CEF discount rotation is **shelved** (no free point-in-time-complete NAV history; revisit only with
   a paid PIT dataset, which needs Jeff, or after archiving NAVs ourselves for years). Cash merger arb
   is **not a BIL substitute** as specified (costs from 16× turnover eat the spread). The B1 macro
@@ -454,7 +453,7 @@
     ideas). New strategies still pass the full validation and paper pipeline before
     getting capital.
 - 2026-10-31: **Round 4: C2 `b1_gold` and R4-1 `core_portfolio` both PASS their pre-registered bars**
-  (`research/prereg/round2_b1_gold.md`, `round4_core_portfolio.md`; RESEARCH.md → Round 4). C2 on
+  (`research/prereg/round2_b1_gold.md`, `round4_core_portfolio.md`; research/topics/results-round4.md → Round 4). C2 on
   2005–2015: Sharpe 0.74 vs B1 0.63, max DD −26% vs −35% (5 and 10 bps). R4-1 on 2007-02 → 2015:
   Sharpe 0.819 vs B1 0.587 / R3-1 0.651 / trend sleeve 0.817 (5 bps; 0.796 vs 0.779 at 10), max DD
   −10% vs −35%, speed limit ✅, DEV 0.90 ≥ 0.655. Every candidate is a drawdown reducer, not an
@@ -477,13 +476,13 @@
      inside R4-1.
   Any holdout pass still needs ≥ 3 months of paper incubation before capital. Not chosen: running
   several holdout looks and keeping the best (that would turn the holdout into a selection set).
-- 2026-10-31: **C3 `b1_growth_trend` FAILS its pre-registration** (`research/prereg/round4_growth_trend.md`; RESEARCH.md → Round 4). PRE_DEV passes easily (Sharpe 0.93 vs B1 0.63, max DD −16% vs −45% at 5 and
+- 2026-10-31: **C3 `b1_growth_trend` FAILS its pre-registration** (`research/prereg/round4_growth_trend.md`; research/topics/results-round4.md → Round 4). PRE_DEV passes easily (Sharpe 0.93 vs B1 0.63, max DD −16% vs −45% at 5 and
   10 bps; speed limit ✅), but DEV non-inferiority fails (0.60 vs bar 0.655): the monthly unemployment
   gate exited after the COVID crash and missed the rebound, plus a false exit in early 2019.
   **Decision:** C3 is dropped; no variants or re-runs. R3-1 stays the trend-overlay candidate.
   `data/alfred.py` stays as point-in-time macro infrastructure for future pre-registered ideas.
 - 2026-10-31: **Round 3 (ETF sleeves): R3-1 `spy_carver` and R3-2 `b1_trend_blend` both PASS their
-  pre-registered bars** (`research/prereg/round3_*.md`; RESEARCH.md → Round 3). R3-1: PRE_DEV Sharpe
+  pre-registered bars** (`research/prereg/round3_*.md`; research/topics/results-rounds2-3.md → Round 3). R3-1: PRE_DEV Sharpe
   0.77 vs B1 0.63 and max DD −20% vs −45% at 5 and 10 bps; DEV ties B1 (0.755). R3-2 blend: PRE_DEV
   2007–2015 Sharpe 0.79 vs 0.59, sleeve–B1 correlation 0.17, 2008 −4.9% vs −22.2%; DEV 0.90 vs 0.755.
   **Decision:** both become *holdout-eligible confirmation candidates*, ranked behind B1 (whose
@@ -496,7 +495,7 @@
   at 10 bps, on top of PSR/DSR; plus Harvey-Liu BHY haircut > 0, PBO < 0.5 for grids, and monthly IC
   t ≥ 2 for stock signals. Template: `research/prereg/TEMPLATE.md`. **Not applied retroactively to
   B1**, whose holdout rule was pre-committed; its results under the new tools are recorded
-  (RESEARCH.md → Validation toolkit): SPA vs SPY p = 1.00 on excess, 0.47 vol-matched; speed limit
+  (research/topics/results-round1.md → Validation toolkit): SPA vs SPY p = 1.00 on excess, 0.47 vol-matched; speed limit
   pass (absolute basis); Carver-haircut Sharpe 0.60 < SPY 0.72; DSR 0.00 at N = 64. This confirms B1
   is a drawdown-control sleeve, not an excess-return claim.
 - 2026-10-31: **Return series storage:** per-run daily returns go to
@@ -505,7 +504,7 @@
 - 2026-10-31: **Monitoring design (Claude, hands-off; Jeff: no emails or notifications).**
   - Alerts are files on `paper-reports` (`alerts/`, `health.json`), read by a scheduled
     maintenance agent. No GitHub Issues.
-  - Tiers follow RESEARCH.md → professional quant funds: HALT_SAFE (hold, red), DEGRADE (skip
+  - Tiers follow research/topics/practitioner-lessons.md → professional quant funds: HALT_SAFE (hold, red), DEGRADE (skip
     rebalance, yellow), LOG (yellow).
   - Self-healing before alerting: retry with backoff, RESYNC after missed or late sessions,
     cancel own leftover orders after the close, and auto-resume when the trigger has been clean
@@ -539,7 +538,7 @@
   stocks in the same account. **Crypto, options, and futures are out of scope** for now;
   their research stays logged for later.
 - 2026-10-31: **Round 2 confirmation: R2-1 and R2-2 both FAIL their pre-registered bars.**
-  Each ran once; see RESEARCH.md → Our backtest results → Round 2.
+  Each ran once; see research/topics/results-rounds2-3.md → Round 2.
   - **R2-1 STMOM** (DEV Sharpe 0.52 vs SPY's 0.68, PSR excess 0.41, DSR 0.00 at N = 45; at
     20 bps 0.42 vs 0.68) is rejected.
   - **R2-2 VIX target** (Sharpe 0.66 vs B1's 0.80 on DEV and 0.60 vs 0.63 on 1993–2015; it
@@ -581,7 +580,7 @@
   branch.
 - 2026-10-31: **Final DEV candidate = B1 `spy_voltarget` alone, 100% of capital** (SPY at
   w = min(1, 16%/σ̂₂₀), rest in BIL, traded only when |Δw| > 0.10). Reasoning, from DEV evidence only
-  (RESEARCH.md → Our backtest results):
+  (research/topics/backtest-results.md):
   - It is the only one of the 6 pre-registered trials with a Sharpe above SPY's (0.80 vs 0.72)
     that survives 20 bps (0.76). It halves the drawdown (−20% vs −34%), and its DSR is 0.949 at
     N = 16.
@@ -625,12 +624,12 @@
   development 2016–2022, holdout 2023–today locked for one final test, point-in-time data
   only, every trial counted.
 - 2026-10-31: **Python** for the language.
-- 2026-10-31: **Alpaca** as the broker (see RESEARCH.md → Broker choice). Jeff asked for
+- 2026-10-31: **Alpaca** as the broker (see research/topics/broker-alpaca-live.md → Broker choice). Jeff asked for
   online research to confirm. Alpaca is the best fit for paper-first Python; IBKR is the
   upgrade path for wider markets.
 - 2026-10-31: **Claude chooses the strategies.** Jeff is new to investing and defers to
   Claude, but wants the most capable, best-informed bot possible. Roni's "Investing 101"
-  deck is the reference for the long-term strategy (summarized in RESEARCH.md).
+  deck is the reference for the long-term strategy (summarized in research/topics/practitioner-lessons.md).
 - 2026-10-31: **All trading styles.** The bot is a multi-strategy platform covering
   intraday, swing, and long-term, all on one engine. Each strategy still gets vetted on
   its own (backtest → paper → live).
@@ -678,7 +677,7 @@
 - **Day-trade lab (slot4)** ✅ built (see Decisions 2026-11-01). Starts with the first scheduled run after the
   branch is merged and the repo secrets `ALPACA_PAPER4_API_KEY` / `ALPACA_PAPER4_SECRET_KEY` exist (see Needs
   Jeff). Review the fill-realism log after ~20 sessions: if paper fills differ from the auction prints by more
-  than the 1 bp the research assumed, record it in RESEARCH.md (Intraday round 2 → paper fills).
+  than the 1 bp the research assumed, record it in research/topics/intraday-literature.md (Intraday round 2 → paper fills).
 - Research campaign: research, the EDGAR data, the harness, and intraday (all failed) are ✅ merged.
   **Running:** strategy library (6 pre-registered trials), the paper-trading engine with the
   GitHub Actions workflow, and the reliability suite (property-based tests).
@@ -705,7 +704,7 @@
 - **S3 "Intraday" (day trading). Jeff wants full capability: build it, test it, and deploy
   it only if it passes.** *Round 2 (2026-10-31): the auction-only overnight, month-end, and
   turn-of-month trials, plus a CLS-exit cost re-test, also fail at the §6 floor. Nothing
-  graduates (RESEARCH.md → Intraday round 2).* *Status 2026-10-31: engine built; the Gao and noise-area trials all
+  graduates (research/topics/results-intraday.md → Intraday round 2).* *Status 2026-10-31: engine built; the Gao and noise-area trials all
   failed after costs (RESEARCH.md). Not deployed. A new hypothesis would need a new
   pre-registration.* Minute-bar engine with realistic intraday costs (≥2 bps per
   side plus close-auction slippage). Test the best-evidenced candidates on 2016–2022
@@ -784,19 +783,19 @@
 - [ ] **Next:** registered `core_portfolio` wrapper plus parity test, then holdout look #2 for R4-1.
 - [ ] **Next:** registered `core_portfolio` wrapper plus parity test, then holdout look #2 for R4-1. The robustness
   gates are ✅ PASS (Decisions, 2026-10-31), so the wrapper is the only thing left before the look.
-- [ ] **Freakonomics exploration round** (RESEARCH.md → Freakonomics-style): text-peer lead-lag, hype veto, opportunistic insiders, geographic lead-lag, Friday-8-K veto. One pre-registered trial each.
-- [ ] **Freakonomics exploration round 2** (RESEARCH.md → Freakonomics-style, items 4–5): geographic lead-lag, Friday/after-hours 8-K bad-news veto. One pre-registered trial each. Round 1 (items 1–3: text peers, hype veto, opportunistic insiders) is done and all three failed; don't re-run variants of them on DEV.
+- [ ] **Freakonomics exploration round** (research/topics/freakonomics-edges.md → Freakonomics-style): text-peer lead-lag, hype veto, opportunistic insiders, geographic lead-lag, Friday-8-K veto. One pre-registered trial each.
+- [ ] **Freakonomics exploration round 2** (research/topics/freakonomics-edges.md → Freakonomics-style, items 4–5): geographic lead-lag, Friday/after-hours 8-K bad-news veto. One pre-registered trial each. Round 1 (items 1–3: text peers, hype veto, opportunistic insiders) is done and all three failed; don't re-run variants of them on DEV.
 - [ ] Exploration follow-ups (new hypotheses, each needs its own prereg; none urgent):
   - **Merger arb, hold-to-close variant:** enter once when the spread is in band, exit only on
     completion or break (spread > cap), to cut X-MA's 16× turnover. Same deal list (`merger_deals.py`).
   - **Daily CEF NAV archive:** a small forward-only job saving Yahoo `X{T}X` NAVs (and the misses) so
     a survivorship-free CEF panel exists in a few years.
   - **X-MM confirmation:** only if a clean OOS window can be argued (holdout once, or forward paper).
-- [ ] **Freakonomics exploration round** (RESEARCH.md → Freakonomics-style): text-peer lead-lag, hype veto, opportunistic insiders, geographic lead-lag, Friday-8-K veto. One pre-registered trial each. Geographic lead-lag (FR-X4) ✅ run 2026-10-31: ❌ FAIL (see Done).
-- [ ] **Freakonomics exploration round** (RESEARCH.md → Freakonomics-style): text-peer lead-lag, hype veto, opportunistic insiders, geographic lead-lag, Friday-8-K veto. One pre-registered trial each. *Friday-8-K item done 2026-10-31 (E-FRI8K): not promising, no veto.*
+- [ ] **Freakonomics exploration round** (research/topics/freakonomics-edges.md → Freakonomics-style): text-peer lead-lag, hype veto, opportunistic insiders, geographic lead-lag, Friday-8-K veto. One pre-registered trial each. Geographic lead-lag (FR-X4) ✅ run 2026-10-31: ❌ FAIL (see Done).
+- [ ] **Freakonomics exploration round** (research/topics/freakonomics-edges.md → Freakonomics-style): text-peer lead-lag, hype veto, opportunistic insiders, geographic lead-lag, Friday-8-K veto. One pre-registered trial each. *Friday-8-K item done 2026-10-31 (E-FRI8K): not promising, no veto.*
 - [ ] `trial_stats()`: apply the decided variance rule (daily-return rows only), and consider
   excluding intraday rows from the Sharpe variance. Right now DSR ≈ 0 for every strategy because
-  intraday Sharpes (down to −2.6) blow up the cross-trial variance (RESEARCH.md → Round 3).
+  intraday Sharpes (down to −2.6) blow up the cross-trial variance (research/topics/results-rounds2-3.md → Round 3).
 - [ ] Holdout queue (ISSUES → Decisions, Round 4): B1, then R4-1 `core_portfolio`, then R3-2, C2, R3-1,
   each only if every earlier one fails. B1 failed look #1; R4-1 is now registered by name
   (`core_portfolio`) and runs in the virtual forward tests.
@@ -811,14 +810,14 @@
 - [ ] Share counts: per-class counts for multi-class filers (V, BRK, GOOG/GOOGL) and 20-F filers
       (TSM, AZN, BP) are missing from companyfacts. Fixing that needs the filing's XBRL instance
       (dimensional facts). It matters for any future value-weighted or turnover signal.
-- [ ] **Exploration: EDGAR event harness** plus the 8 unconventional ideas (RESEARCH.md → Unconventional). Start with the red-flag veto overlay and activist 13D drift.
-- [ ] **Exploration (remaining):** ideas #3–#8 from RESEARCH.md → Unconventional (Wikipedia attention, tech links, 13F best ideas, merger arb, congressional leaders, CEF discounts). The EDGAR event harness (`data/events.py`, `backtest/events.py`) is built and reusable.
+- [ ] **Exploration: EDGAR event harness** plus the 8 unconventional ideas (research/topics/alt-data-behavioral.md → Unconventional). Start with the red-flag veto overlay and activist 13D drift.
+- [ ] **Exploration (remaining):** ideas #3–#8 from research/topics/alt-data-behavioral.md → Unconventional (Wikipedia attention, tech links, 13F best ideas, merger arb, congressional leaders, CEF discounts). The EDGAR event harness (`data/events.py`, `backtest/events.py`) is built and reusable.
 - [ ] **E-13D follow-up (needs new data, don't re-test on DEV):** activist 13D drift without the 13G exclusion looked real on DEV (+2.4% CAR60, t 2.6) but was only a sensitivity row. Options: a forward/paper log of new 13Ds (also the only way to test the Feb 2024 5-day rule), or a pre-registered spec if it ever becomes a holdout candidate. Improve filter precision first (exclude PE/VC sponsors with nomination rights).
 - [ ] Event harness gaps: point-in-time CIK→ticker history for unmapped 13D subjects (36%), a delisting haircut in CARs, and keeping every full-text-search document per 10-K (only the first is checked now).
 - [ ] Round 3 follow-ups (each pre-registered): holdout looks for R3-1 and R3-2 after B1's; a
   1987 stress for R3-1 on VFINX (the FDM was estimated on 1981–1992, so this is not clean OOS).
-- [ ] **Exploration: EDGAR event harness** plus the 8 unconventional ideas (RESEARCH.md → Unconventional). Start with the red-flag veto overlay and activist 13D drift. (#3 Wikipedia attention and #5 13F best ideas done 2026-11-01: ❌.)
-- [ ] Exploration E1 (LightGBM ranker vs composite, 1 trial) and E2 (ChronoBERT Lazy Prices 2.0). Specs are in RESEARCH.md → Frontier AI/ML.
+- [ ] **Exploration: EDGAR event harness** plus the 8 unconventional ideas (research/topics/alt-data-behavioral.md → Unconventional). Start with the red-flag veto overlay and activist 13D drift. (#3 Wikipedia attention and #5 13F best ideas done 2026-11-01: ❌.)
+- [ ] Exploration E1 (LightGBM ranker vs composite, 1 trial) and E2 (ChronoBERT Lazy Prices 2.0). Specs are in research/topics/ai-ml-prediction.md → Frontier AI/ML.
 - [ ] **GP and SUE implementation check** (DEV-only diagnostics, flagged by the OSAP sanity
       check: excess-return corr with the academic legs 0.16 / 0.17 vs ≥ 0.3 expected). Look at
       GP coverage (~57%), financials exclusion, SUE on NI vs EPS and the filing-date lag.
@@ -833,7 +832,7 @@
       (t ≈ 2–2.5 at lags 3–6). A quarterly-horizon version needs a new pre-registration.
 - [ ] **Execution vehicle:** trade VOO (or IVV) for the "SPY" sleeve while keeping SPY as the benchmark (+6–7 bps/yr), with cash in SGOV/BIL. The B1 holdout is still evaluated on SPY as pre-registered.
 - [ ] **Tax-aware backtesting** (`tax/` module: lot ledger, after-tax IRR vs SPY). Measure B1's tax drag. Build only if the account will be taxable.
-- [ ] **Pro process upgrades** (RESEARCH.md → professional quant funds):
+- [ ] **Pro process upgrades** (research/topics/practitioner-lessons.md → professional quant funds):
       - `research/prereg/<id>.md` required before any trial, enforced by `log_trial`;
       - a plateau test (±25% neighbors);
       - ~~CSCV/PBO and a Harvey-Liu haircut~~ ✅ `backtest/validation.py`;
@@ -853,7 +852,7 @@
 - [ ] **Collared orders: verify on paper (first execute runs, from 2026-11-02).** Engine wiring is ✅ done
       (see Done). Check in the first reports: (1) Alpaca accepts OPG *limit* orders and pre-market fractional
       `day` *limit* orders (broker_status `accepted`/`new`, not `rejected`); (2) how paper fills a limit-on-open
-      (RESEARCH.md: paper fills OPG like an ordinary market order at the open; check fill price ≤ limit and
+      (research/topics/intraday-literature.md: paper fills OPG like an ordinary market order at the open; check fill price ≤ limit and
       fill time); (3) `collar_unfilled` rows only on real gap days. If fractional limits are rejected, switch the
       slot to `--order-style opg_whole` (and re-check G5 at $10k). Count G6 sessions from the first collared fill.
 - [ ] **Before live (hook 8 scope): collared buys reserve buying power at the limit price.** A ~99%-of-equity
@@ -922,14 +921,14 @@
       explained before any live proposal (CLAUDE.md §4).
 - [ ] **Next: S1 Quality Compounder.** The EDGAR adapter is done (`data/edgar.py`). Next are the screen and the backtest on a point-in-time universe.
 - [ ] Universe survivorship: find a source of pre-2018 delisted small/mid-cap tickers (e.g. EDGAR
-      CIK→ticker history) to close the gap documented in RESEARCH.md → Alpaca historical universe data.
+      CIK→ticker history) to close the gap documented in research/topics/survivorship-universe.md → Alpaca historical universe data.
 - [ ] Survivorship follow-ups (after `data/delisted.py`):
       - wire `delisted.end_reason()` into `backtest/delisting.py` (owned by the backtest agent) so
         EDGAR bankruptcies get the haircut;
       - decide when research switches its default from the original universe to `load_universe(tag="v2")`;
       - fix `_NOT_COMMON` rejecting MLP "Common Units" (ET is missing after 2018-10);
       - bank-only registrants (FRC, SBNY) and same-ticker bankruptcy emergences (CHK 2021) are still
-        invisible (RESEARCH.md → Survivorship).
+        invisible (research/topics/survivorship-universe.md → Survivorship).
 - [ ] Paper-trading loop against the broker's paper account.
 - [ ] Paper-trading loop against the broker's paper account. For any insider signal, its daily job should call
       `form4_live.load_insider_trades_live(as_of=today)` pre-open (D's index is posted about 10 pm ET on D), keep
@@ -962,7 +961,7 @@
       5. Never change the fractional leg to `notional`. Outside market hours Alpaca rejects a notional sell
          after another sell of the same symbol (orders doc). The qty legs used today are allowed.
 - [ ] **Holdout looks #1/#2 may have started flat for a few sessions (unsized).** `holdout.run_holdout` had the
-- [x] *(Resolved 2026-11-01: sized by the erratum in RESEARCH.md → "Erratum (2026-11-01): holdout looks #1 and #2
+- [x] *(Resolved 2026-11-01: sized by the erratum in research/topics/results-audit-holdouts.md → "Erratum (2026-11-01): holdout looks #1 and #2
       recomputed"; verdicts unchanged, holdout_log.csv untouched. Confirmed by the own-research audit.)*
       **Holdout looks #1/#2 may have started flat for a few sessions (unsized).** `holdout.run_holdout` had the
       no-initial-decision bug fixed 2026-11-01 (see Decisions). B1 (look #1) would have held nothing from
@@ -976,13 +975,33 @@
       2019-03-06 print (+10.0%, then −9.3%). `data/corporate_actions.py` only repairs splits. Fix (a
       spin-off factor from Alpaca's corporate-actions feed, or a Yahoo-ratio patch like
       `benchmark.patch_missing_distributions`) before any Alpaca-based backtest or live path trades
-      XLF or EWA. Found by `longhist_checks.py crossval --symbols … --fetch` (RESEARCH.md → Long price
+      XLF or EWA. Found by `longhist_checks.py crossval --symbols … --fetch` (research/topics/long-history-data.md → Long price
       history).
 - [ ] **Low priority (noise, not bias):** Alpaca's daily closes differ from the official close on
       volatile days (e.g. SPY 2020-03-12: 255.24 vs 248.11). Note it when an edge vs SPY is under
       ~0.2%/yr. (The cache-overwrite, BIL-split and SPY-dividend bugs were fixed 2026-10-31; see Done.)
 
 ## ✅ Done
+
+- 2026-11-01: **Research knowledge base restructured** (Jeff-approved size cap, Decisions 2026-11-01). Docs + gate only:
+  no trial, holdout, strategy or slot touched. RESEARCH.md 359,813 → ~22k chars: research quality standard (verbatim),
+  25 graded one-line current conclusions with links, evidence per paper slot (9 slots), backtest-results table, open
+  questions, Index of topic files with last-reviewed / re-verify-by dates, pruning rules, a max-10-line "What's new".
+  All 30 old sections moved **verbatim** into 23 files under `research/topics/` (each ≤ 33k chars, header block: Last
+  reviewed, Re-verify by, Grade summary, Related slots). Merged: the two Freakonomics sections, the two survivorship
+  sections, strategy evidence + stock-selection + timing review (+ the 2026-11 scout), EDGAR + Lazy Prices data, the six
+  broker/Alpaca sections, books + quant funds + Investing 101. "Our backtest results" (~230k) split into nine
+  `results-*.md` files by round + a `backtest-results.md` index. Archived (`research/archive/`): the old preamble/Index
+  (its repeated "Our backtest results" lines were stale status lines) and the first, snippet-level Nov scout pass
+  (from 3a5097f, superseded by the audited version). Coverage check: 100% of the old file's 4,029 non-blank lines are
+  in RESEARCH.md/research/ (98.6% byte-identical; the rest differ only by re-pointed link targets). Doc gate:
+  `scripts/check_docs.py` fails a push if RESEARCH.md > 40,000 chars or any `research/topics/*.md` > 60,000, and warns
+  above 32,000 (`tests/test_check_docs.py`, incl. a link/anchor check over the whole knowledge base). CLAUDE.md §5
+  gains a one-line layout rule. `RESEARCH.md → <section>` references in code comments, docs, config and this file now
+  name the topic file; frozen records (`research/prereg/`, `research/audit/`) are left as committed and resolve
+  through the section map in `research/README.md`. Cloud routines: the weekly scout still reads RESEARCH.md's Index,
+  "Research quality standard" and "Our backtest results" (all kept as sections) and now writes its dated entry into
+  the relevant topic file plus one "What's new" line.
 
 - 2026-11-01: Fixed audit follow-up #1. `heartbeat.cancel_stale_own_orders` now cancels only after today's close (or on a non-session day), so a pre-open manual or delayed monitor run can no longer cancel the morning's OPG orders. Test: `test_never_cancels_pre_open_auction_orders`.
 
@@ -1081,7 +1100,7 @@
   track), `scripts/round7_growth.py`, `tests/test_round7.py`; stress report `reports/stress/core_growth.md`; JSON
   `reports/robustness/core_growth_results.json`. Workflows: slot5 in both matrices, skipped when its secrets are
   empty. Engine dry run of slot5 and the virtual runner both OK.
-- 2026-10-31: **E-PEAD8K, post-earnings-announcement drift keyed to the 8-K Item 2.02 (exploration, DEV only): ❌ not promising.** Pre-registered in `research/prereg/explore_pead_8k.md` before any result, plus one dated amendment before any result (split basis for pre-8-K EPS). Added additive `earnings_8k` helpers to `data/events.py` (d0 = acceptance session if before 09:30 ET, else next; dedupe; diluted-EPS XBRL parsing; SUE dated at the 8-K with pre-8-K history only), `strategies/explore_pead.py` (`PeadTopQuintile`, EAR, drift CAR), `scripts/explore_pead_8k.py`, and 27 offline tests (`tests/test_explore_pead.py`). 13,768 Item 2.02 8-Ks were timed by their SEC header, with no fallback and 0 disagreements > 1 s. 12,215 top-500 events had a full CAR[d0+2,d0+61]. **EAR top quintile −0.10% (t −0.14, n 2,454): fail.** **SUE top quintile +0.79% (t 1.82): fail**, Q5−Q1 +0.95% (t 1.63). Calendar-time portfolios at 10 bps: EAR −3.4%/yr vs SPY (Sharpe 0.42 vs 0.68). SUE +1.2%/yr vs SPY (t 0.5, Sharpe 0.67, PSR excess 0.68). IC lag-1: EAR +0.003, SUE +0.008 (both t < 1). 4 rows (2 `exploration`, 2 `stress`, returns saved); the registry N is now 324. Two crash fixes happened between runs (empty EPS history; then a per-year table reporting bug after the event-time tables printed). The identical spec was re-run once, with byte-identical event-time output. **Decision:** no EAR or 8-K SUE sleeve. Large-cap PEAD is gone for announcement returns (Martineau 2022 holds on DEV). The surprise-based SUE drift is directionally there but too small to detect in 7 years. Details: RESEARCH.md → Our backtest results → E-PEAD8K.
+- 2026-10-31: **E-PEAD8K, post-earnings-announcement drift keyed to the 8-K Item 2.02 (exploration, DEV only): ❌ not promising.** Pre-registered in `research/prereg/explore_pead_8k.md` before any result, plus one dated amendment before any result (split basis for pre-8-K EPS). Added additive `earnings_8k` helpers to `data/events.py` (d0 = acceptance session if before 09:30 ET, else next; dedupe; diluted-EPS XBRL parsing; SUE dated at the 8-K with pre-8-K history only), `strategies/explore_pead.py` (`PeadTopQuintile`, EAR, drift CAR), `scripts/explore_pead_8k.py`, and 27 offline tests (`tests/test_explore_pead.py`). 13,768 Item 2.02 8-Ks were timed by their SEC header, with no fallback and 0 disagreements > 1 s. 12,215 top-500 events had a full CAR[d0+2,d0+61]. **EAR top quintile −0.10% (t −0.14, n 2,454): fail.** **SUE top quintile +0.79% (t 1.82): fail**, Q5−Q1 +0.95% (t 1.63). Calendar-time portfolios at 10 bps: EAR −3.4%/yr vs SPY (Sharpe 0.42 vs 0.68). SUE +1.2%/yr vs SPY (t 0.5, Sharpe 0.67, PSR excess 0.68). IC lag-1: EAR +0.003, SUE +0.008 (both t < 1). 4 rows (2 `exploration`, 2 `stress`, returns saved); the registry N is now 324. Two crash fixes happened between runs (empty EPS history; then a per-year table reporting bug after the event-time tables printed). The identical spec was re-run once, with byte-identical event-time output. **Decision:** no EAR or 8-K SUE sleeve. Large-cap PEAD is gone for announcement returns (Martineau 2022 holds on DEV). The surprise-based SUE drift is directionally there but too small to detect in 7 years. Details: research/topics/results-exploration-edgar.md → E-PEAD8K.
 - 2026-11-01: **Erratum:** holdout looks #1 and #2 were recomputed with the `with_initial_decision` harness fix (holdout log unchanged, no new look). Verdicts are unchanged (both FAIL) and the numbers moved by ≤ 0.012 Sharpe. See RESEARCH.md.
 - 2026-11-01: **Excess-of-T-bill Sharpe reported everywhere** (Claude). New `data/riskfree.py`: daily
   T-bill returns from longhist `CASH` (FRED DTB3) for windows up to 2022, and a recent-rates path for
@@ -1092,8 +1111,7 @@
   `sharpe_excess`, `bench_sharpe_excess`), the paper report and the weekly digest ("return per unit of
   risk, after counting the interest cash earns"). Registry: new column `sharpe_excess`. The migration
   is byte-preserving (verified: every old line is unchanged except for one appended cell).
-  **Backfilled 86 of 223 rows** (all rows with saved returns), with no new rows or trials. RESEARCH.md
-  → "Key results restated" covers B1, R3-1, R3-2, R4-1, C2 and SPY on DEV and PRE_DEV, plus holdout look
+  **Backfilled 86 of 223 rows** (all rows with saved returns), with no new rows or trials. research/topics/results-audit-holdouts.md → "Key results restated" covers B1, R3-1, R3-2, R4-1, C2 and SPY on DEV and PRE_DEV, plus holdout look
   #1, recomputed without a new look: B1 0.990 vs SPY 1.045 net of T-bills, versus −0.012 at rf = 0.
   Every in-sample "Sharpe above SPY" claim survives but shrinks: R3-2 / R4-1 on DEV go from +0.23 to
   +0.14, and B1 over 1993–2015 from +0.08 to +0.03. README status reworded to match.
@@ -1105,14 +1123,13 @@
   - Reports: `reports/robustness/spy_crash_only_{results,dev_corrected}.json`, `reports/stress/spy_crash_only.md`.
 
   Result: FAIL (see Decisions). Harness fix `vector.with_initial_decision`. ruff + pytest green.
-- 2026-10-31: **E-FRI8K, bad-news 8-Ks dumped Friday night / holiday eve (exploration, DEV only): ❌ not promising.** Pre-registered in `research/prereg/explore_friday_8k.md` before any result. Added additive helpers to `data/events.py` (`bad_8k` event type, item parsing, 5.02 departure rule, header ACCEPTANCE-DATETIME, an NYSE rule calendar that matches all 1,762 SPY sessions, dump/weekday timing groups), `backtest/events.py` (`window_cars`, `clustered_diff_t`), `scripts/explore_friday_8k.py`, and 21 offline tests (`tests/test_events_friday.py`). 8,323 bad-news 8-Ks were timed by their header. 1,019 top-500 events had returns: 149 dump-negative, 58 weekday-negative. Primary CAR(+1..+15) difference: −1.40%, t −0.95 (bar t ≤ −2). Dump-negative CAR15 −1.0% (t −0.96); only the 5-session CAR is significant (−1.3%, t −2.6, descriptive). A1 overlay: excluding the 18 held names would have cost 0.94 pp over DEV. 1 `exploration` row. **Decision:** no Friday-8-K veto for A1 (B1 holds SPY, so a veto doesn't apply to it). The idea is closed on DEV. A small-cap or forward test would be a new hypothesis. Details: RESEARCH.md → Our backtest results → E-FRI8K.
+- 2026-10-31: **E-FRI8K, bad-news 8-Ks dumped Friday night / holiday eve (exploration, DEV only): ❌ not promising.** Pre-registered in `research/prereg/explore_friday_8k.md` before any result. Added additive helpers to `data/events.py` (`bad_8k` event type, item parsing, 5.02 departure rule, header ACCEPTANCE-DATETIME, an NYSE rule calendar that matches all 1,762 SPY sessions, dump/weekday timing groups), `backtest/events.py` (`window_cars`, `clustered_diff_t`), `scripts/explore_friday_8k.py`, and 21 offline tests (`tests/test_events_friday.py`). 8,323 bad-news 8-Ks were timed by their header. 1,019 top-500 events had returns: 149 dump-negative, 58 weekday-negative. Primary CAR(+1..+15) difference: −1.40%, t −0.95 (bar t ≤ −2). Dump-negative CAR15 −1.0% (t −0.96); only the 5-session CAR is significant (−1.3%, t −2.6, descriptive). A1 overlay: excluding the 18 held names would have cost 0.94 pp over DEV. 1 `exploration` row. **Decision:** no Friday-8-K veto for A1 (B1 holds SPY, so a veto doesn't apply to it). The idea is closed on DEV. A small-cap or forward test would be a new hypothesis. Details: research/topics/results-exploration-edgar.md → E-FRI8K.
 - 2026-10-31: **SM-1 small/mid-cap exploration run once** (prereg `research/prereg/explore_smallmid.md`, committed
   first, 894f81b): top-2000 v2 universe build with stored dollar-volume ranks, `backtest/costs.py` (range-based
   per-name cost, Corwin-Schultz check), engine `slippage_panel`, EDGAR `end_reason` in the delisting haircut,
   `strategies/smallmid.py`, `scripts/explore_smallmid.py`, `tests/test_smallmid.py` (12 tests). Result ❌ FAIL
   (IC t_NW 1.99 < 2.0; beats IWM after 1× and 2× costs and passes the speed limit, but its excess Sharpe 0.588 is
-  below SPY's 0.625). 2 registry rows + 1 post-hoc `exploration_informal` EW benchmark. RESEARCH.md → Our
-  backtest results → SM-1.
+  below SPY's 0.625). 2 registry rows + 1 post-hoc `exploration_informal` EW benchmark. research/topics/results-exploration-stocks.md → SM-1.
 - 2026-10-31: **`core_portfolio` registered + parity test + virtual forward test.** `CorePortfolio` in
   `strategies/round4.py` (and `R3_1_FDM`); tests in `tests/test_round4.py` (registration, frozen defaults,
   synthetic parity, BIL binding via the live `SignalAdapter`, no look-ahead, real-data parity on PRE_DEV
@@ -1165,11 +1182,10 @@
   44-phrase lexicon). Item 1 (Business) is now extracted from the cached 10-K text (TEXT_VERSION 6, local
   re-extraction, 95.6% native). New modules: `data/text_peers.py`, `data/hype_text.py`,
   `strategies/freakonomics.py`, `scripts/explore_freakonomics_r1.py`, `tests/test_freakonomics.py`. Insider
-  data sets for 2012–2014 were downloaded so the routine flag covers DEV. Results: RESEARCH.md → *Our backtest
-  results → Freakonomics round 1*. The RESEARCH.md scouting section's body (missing since e0a8fe0) was
+  data sets for 2012–2014 were downloaded so the routine flag covers DEV. Results: research/topics/results-exploration-stocks.md → *Freakonomics round 1*. The RESEARCH.md scouting section's body (missing since e0a8fe0) was
   written.
 - 2026-10-31: **FR-X4 geographic lead-lag (Parsons-Sabbatucci-Titman 2020) explored once on DEV, ❌ FAIL**
-  (`research/prereg/explore_geo_leadlag.md`; RESEARCH.md → Our backtest results → FR-X4). New free data:
+  (`research/prereg/explore_geo_leadlag.md`; research/topics/results-exploration-stocks.md → FR-X4). New free data:
   `data/geo.py` builds point-in-time HQ (business address + SIC from all 7,771 cached-universe 10-K SEC
   headers, 0 errors, ≤ 4 req/s, holdout-guarded) and a Census ZIP → CBSA crosswalk (HUD's needs a token).
   Signal = EW past-month return of ≥ 5 same-metro, different-SIC-2 firms over the v2 top-500 (no top-1000
@@ -1204,7 +1220,7 @@
     about one day to fetch. `quality_plus` dry run: 50 names / 100 orders, insider coverage through
     2026-10-30, no warnings. Other sources can still be plugged in (`insider_source=` or
     `ALPHA_BOT_INSIDER_SOURCE=mod:fn`).
-- 2026-10-31: **R4-1 Lazy Prices tested, ❌ FAIL on both pre-registered bars** (`research/prereg/round4_lazy_prices.md`; RESEARCH.md → Our backtest results → Round 4). (a) The 3-month IC over the v2 top-500 universe is +0.0097 with Newey-West t 1.20 (bar 2.0), and the 1-month IC is +0.0048 (t 0.81). All of it comes from 2017–18. (b) A1 minus the bottom text quintile has Sharpe 0.611 vs 0.593 at 10 bps (ΔSharpe +0.018 < 0.05; PSR(diff) 0.60 < 0.80). Q5−Q1 is +0.02%/month (t 0.1). DSR 0.000 (N = 137), SPA p = 0.755, and the excess-basis speed limit fails. 8 registry rows. **Decision:** the text signal won't enter any candidate, and no DEV variants of it (other measures, sections, or cuts). Harness fix: `clip_to_dev` passes undated identifier lists, and `cross_sectional_ic` gains `horizon=` and a Newey-West t.
+- 2026-10-31: **R4-1 Lazy Prices tested, ❌ FAIL on both pre-registered bars** (`research/prereg/round4_lazy_prices.md`; research/topics/results-round4.md → Round 4). (a) The 3-month IC over the v2 top-500 universe is +0.0097 with Newey-West t 1.20 (bar 2.0), and the 1-month IC is +0.0048 (t 0.81). All of it comes from 2017–18. (b) A1 minus the bottom text quintile has Sharpe 0.611 vs 0.593 at 10 bps (ΔSharpe +0.018 < 0.05; PSR(diff) 0.60 < 0.80). Q5−Q1 is +0.02%/month (t 0.1). DSR 0.000 (N = 137), SPA p = 0.755, and the excess-basis speed limit fails. 8 registry rows. **Decision:** the text signal won't enter any candidate, and no DEV variants of it (other measures, sections, or cuts). Harness fix: `clip_to_dev` passes undated identifier lists, and `cross_sectional_ic` gains `horizon=` and a Newey-West t.
 - 2026-10-31: FRED API key added to local `.env` and verified (ALFRED UNRATE vintages from 1960). It isn't uploaded to GitHub, since it's only needed locally for research. C3 growth-trend trial launched.
 - 2026-10-31: 3 paper slots wired and **verified end-to-end on GitHub Actions** (dry run: slot1 B1, slot2 b1_trend_blend, slot3 spy_carver, plus virtual forward tests). The first live paper orders go in Mon 2026-11-02 pre-open.
 - 2026-10-31: **Live-readiness case (no orders, nothing live).**
@@ -1215,7 +1231,7 @@
   - `execution/orders_policy.py` (pure) + order-policy study (`scripts/live_readiness_study.py`): collars cut
     B1's fill-day flash-crash loss from −2.4…−3.2% to ≈ 0; 2% selected (B1 missed a leg on 5 of 271 order
     days in 1993–2022).
-  - `docs/GO_LIVE.md` (linked from README). RESEARCH.md → Live readiness (fees re-verified: TAF cap $9.79 in
+  - `docs/GO_LIVE.md` (linked from README). research/topics/broker-alpaca-live.md → Live readiness (fees re-verified: TAF cap $9.79 in
     2026; GitHub environment features by plan). 16 new tests.
 - 2026-10-31: **C3 run once** (pre-registered first, commit df7bc01): FRED API key is in `.env` (item
   removed from Needs Jeff). Added `data/alfred.py`, `strategies/round4_macro.py`,
@@ -1223,7 +1239,7 @@
   trials + 6 B1 `rerun` comparators, returns saved); registry N = 135. Real-data look-ahead
   truncation check clean. Result: ❌ FAIL (DEV non-inferiority).
 - 2026-10-31: **Exploration X-CEF / X-MA / X-MM run once** (prereg `research/prereg/explore_cef_merger_macro.md`
-  committed first, 6c49406; RESEARCH.md → Exploration X-CEF / X-MA / X-MM). New `data/edgar_search.py`
+  committed first, 6c49406; research/topics/results-exploration-stocks.md → Exploration X-CEF / X-MA / X-MM). New `data/edgar_search.py`
   (EDGAR master index, full-text search, document text), `data/merger_deals.py`, `data/cef.py`,
   `data/macro_predictors.py`, `data/xlsx.py`, `strategies/explore_special.py`,
   `scripts/explore_cef_merger_macro.py`, `tests/test_explore_special.py`. 19 trials + 1 rerun logged.
@@ -1275,7 +1291,7 @@
     X13F-2 runs with band 0 (the 0.002 band blocked its ~0.05% entries).
   - **Decision (Claude):** drop both as standalone strategies. Wikipedia attention could reappear only as
     one slow feature inside a composite, as a new hypothesis.
-  - Data notes (RESEARCH.md → Unconventional): Wikimedia pageviews 429 at ~10 req/s; OpenFIGI keyless
+  - Data notes (research/topics/alt-data-behavioral.md → Unconventional): Wikimedia pageviews 429 at ~10 req/s; OpenFIGI keyless
     ~125 CUSIPs/min. A free OpenFIGI API key (needs an account, i.e. Jeff) would make 13F remaps 10× faster;
     not needed now.
 - 2026-10-31: **Round 3 run once** (pre-registered before running, commit 37dd948):
@@ -1329,7 +1345,7 @@
     `run_dev` and `run_holdout` use it by default (`benchmark_total_return=True`; rows get
     `[bench:spy_tr_patched]` in notes); `run_strategy_library.py` patches SPY as asset and benchmark
     unless `--no-spy-total-return`. **Past registry rows were not re-run or edited**: their DEV SPY
-    benchmark is ~15 bp/yr low (RESEARCH.md → Long price history).
+    benchmark is ~15 bp/yr low (research/topics/long-history-data.md → Long price history).
 - 2026-10-31: Paper bot verified end-to-end on GitHub Actions (dry run OK). Fixed a secret-upload bug (`--body -` stored a literal "-"). The first live paper orders go in Mon 2026-11-02.
 - 2026-10-31: **Portfolio allocator + crash rehearsals.**
   - `portfolio/allocator.py`: fixed risk budgets, Ledoit-Wolf inverse-vol, or a 50/50 blend; quarterly with a
@@ -1340,7 +1356,7 @@
   - **B1 vs SPY, 1980–2022** (not trials, nothing logged): Sharpe 0.72 vs 0.64, max DD −44.9% vs −55.2%. 2008:
     −34.5% vs −54.8%. COVID: −19.1% vs −33.4%. 1987: −25.6% vs −32.9%. 2000–02: −43% vs −47%, recovering
     *later* than SPY. Gaps hit B1 fully. Monte Carlo p99 max DD: −19% per quarter, −29.5% per year, −40% per
-    3 years. Tables are in RESEARCH.md → Stress rehearsals and `reports/stress/`.
+    3 years. Tables are in research/topics/results-audit-holdouts.md → Stress rehearsals and `reports/stress/`.
   - **Decision (Claude):** B1's kill rules use these p99 bands at quarterly review only (draft in
     `portfolio/deployments.py`). They get recorded when B1 goes to paper.
 - 2026-10-31: **E1 exploration (LightGBM ranker vs equal-weight composite): ❌ no edge.** I pre-registered
@@ -1364,7 +1380,7 @@
     - multi-class filers had no share count (fallback to weighted-average basic shares);
     - post-split counts were dated before the ex-date (GOOGL 2022);
     - XBRL unit errors.
-- 2026-10-31: **EDGAR event harness + exploration studies E-13D and E-VETO (DEV only).** Built `data/events.py` (event table from master index, 13D headers/Item 4, submissions JSON, 8-K docs, full-text search; activist 13D, auditor resignation, CFO exit without successor, NT 10-K/Q, going concern, IPO lockups; refuses anything after 2022), `backtest/events.py` (next-open-after-acceptance entry, CARs vs SPY and size-matched ETF, month-clustered t, veto mask), two scripts and 23 offline tests. Pre-registered in `research/prereg/explore_events.md` before any result. **E-13D: not promising** (primary CAR60 +2.25% vs size ETF, t 1.57 < 2; universe names show nothing; the no-13G-exclusion sensitivity is t 2.6 but can't be promoted). **E-VETO: rejected** (A1 Sharpe 0.590 → 0.572; red-flag names don't underperform after the next open). 6 `exploration` rows logged. Details: RESEARCH.md → Our backtest results → EDGAR event studies. **Decision:** no veto overlay on A1; 13D stays exploration-only.
+- 2026-10-31: **EDGAR event harness + exploration studies E-13D and E-VETO (DEV only).** Built `data/events.py` (event table from master index, 13D headers/Item 4, submissions JSON, 8-K docs, full-text search; activist 13D, auditor resignation, CFO exit without successor, NT 10-K/Q, going concern, IPO lockups; refuses anything after 2022), `backtest/events.py` (next-open-after-acceptance entry, CARs vs SPY and size-matched ETF, month-clustered t, veto mask), two scripts and 23 offline tests. Pre-registered in `research/prereg/explore_events.md` before any result. **E-13D: not promising** (primary CAR60 +2.25% vs size ETF, t 1.57 < 2; universe names show nothing; the no-13G-exclusion sensitivity is t 2.6 but can't be promoted). **E-VETO: rejected** (A1 Sharpe 0.590 → 0.572; red-flag names don't underperform after the next open). 6 `exploration` rows logged. Details: research/topics/results-exploration-edgar.md → EDGAR event studies. **Decision:** no veto overlay on A1; 13D stays exploration-only.
 - 2026-10-31: Alpaca paper keys stored as encrypted GitHub Actions secrets (`ALPACA_API_KEY`, `ALPACA_SECRET_KEY`).
 - 2026-10-31: Doc gate now treats `research/` records as docs (Jeff approved).
 - 2026-10-31: **Long pre-2016 history for ETF robustness.** Added `data/longhist.py` (Yahoo chart API + FRED DTB3,
@@ -1400,9 +1416,9 @@
   net issuance, 52-week high, momentum and residual momentum fail; GP inconclusive (24 months).
   COMP-A1 −0.3%/yr, COMP-A2 +0.5% (t 0.6): both fail. Post-2005 every leg is ≈ 0 or negative.
   DEV sanity: our issuance/52w/momentum legs track the academic ones (excess corr 0.45–0.62);
-  GP (0.16) and SUE (0.17) don't. Details: RESEARCH.md → Pre-2016 signal check.
+  GP (0.16) and SUE (0.17) don't. Details: research/topics/results-round1.md → Pre-2016 signal check.
 - 2026-10-31: **Intraday round 2 (exploration track): auction-only and low-turnover ideas; nothing graduates.**
-  - **Research:** Phase A literature review in RESEARCH.md → Intraday round 2. Rejected
+  - **Research:** Phase A literature review in research/topics/intraday-literature.md → Intraday round 2. Rejected
     without spending a trial: cross-sectional end-of-day reversal (3.4 bp/day in large caps),
     pre-FOMC drift (gone after 2015), gap fades, LETF/gamma flows, and ORB.
   - **Pre-registration:** `research/prereg/round2_intraday.md`, committed before any code or
@@ -1448,7 +1464,7 @@
   `load_insider_trades_live()` combines bulk + feed with edgar's amendment de-dupe and routine flag.
   - Validation on 2026-09-14 → 09-30 against the bulk set: 5,225/5,225 rows reproduced (100%), 0 extra. All
     remaining differences are bulk-side: an arbitrary co-owner order on joint filings, a quoting artifact, and one
-    bulk row-mix-up (RESEARCH.md → SEC EDGAR).
+    bulk row-mix-up (research/topics/sec-edgar-data.md → SEC EDGAR).
   - Backfill to 2026-10-30: 9,314 filings in 33 min, done. A daily run takes about 1 min (1–5 min on spike days).
   - Decision: the live primary owner on tied joint filings is the first XML owner. It's deterministic, while bulk's
     choice isn't reproducible. No edgar.py edits.
@@ -1457,7 +1473,7 @@
   and 6,680 year-over-year pairs. Item 1A was extracted for 98.9% of filings and Item 7 for 97.5% (with the
   Exhibit 13 fallback). Universe coverage is 90–92% per year. IDF uses only earlier filings. A hard guard blocks
   2023+ filings. The panel is keyed by acceptance + 1 day and goes stale after 15 months. 18 offline tests.
-  Diagnostics are in RESEARCH.md → Lazy Prices signal data.
+  Diagnostics are in research/topics/sec-edgar-data.md → Lazy Prices signal data.
 - 2026-10-31: **Reliability suite (property + replay) and 12 bug fixes.** Added `tests/property/` (61 property
   invariants; `ci` profile by default, `HYPOTHESIS_PROFILE=thorough` for 3,000 examples), `tests/replay/` (golden
   master on a committed synthetic scenario) and `tests/test_reliability_regressions.py` (one regression per bug; all
@@ -1488,7 +1504,7 @@
   I3/I3b), stress tests at 4 and 6 bps, and QQQ robustness, for 19 registry rows. Best: noise-area long-only, Sharpe 0.20 vs
   SPY's 0.71, PSR 0.70, DSR 0.00 (N = 31), negative at 4 bps. Gao loses in every year. **Decision: intraday stays
   research-only.** No paper deployment and no SIP plan purchase. Any future version would be long-only. Details are in
-  RESEARCH.md → Our backtest results → Intraday.
+  research/topics/results-intraday.md → Intraday.
 - 2026-10-31: **Strategy library + 6 pre-registered DEV trials.** It has these parts:
   - `strategies/library.py` (A1–A3 quality composites with a 50/100 buffer, B1–B2 SPY
     vol-target/trend sleeves, C1 vol-scaled A);
@@ -1505,7 +1521,7 @@
   panel) and Form 4 insider trades 2015+ from the bulk data sets (P/S, roles, 10b5-1 and routine flags, cluster-buy
   signal). Offline tests include a no-look-ahead proof. Sanity-run on 10 large caps. Found that the XOM ticker moved to
   a new CIK in 2026 (handled), and that Alpaca has bars for delisted stocks but an incomplete asset list
-  (RESEARCH.md → Survivorship).
+  (research/topics/survivorship-universe.md → Survivorship).
 - 2026-10-31: Fix: agent worktree links committed by mistake were removed, and `.claude/worktrees/` is now gitignored.
 - 2026-10-31: **Research harness.** It has five parts:
   - a fast vector engine that matches the bar-by-bar engine exactly on real SPY and 6-ETF data;
@@ -1514,8 +1530,8 @@
   - DEV-only tooling (hard clip, walk-forward, sweeps, trial registry `research/trials.csv`, PSR/DSR);
   - a flag-gated, logged holdout runner.
 
-  Smoke test results (12-1 momentum) are in RESEARCH.md → Our backtest results.
-- 2026-10-31: Backtester built and run on real 2016–2026 data (results in RESEARCH.md → Our backtest results). 14 tests passing.
+  Smoke test results (12-1 momentum) are in research/topics/backtest-results.md.
+- 2026-10-31: Backtester built and run on real 2016–2026 data (results in research/topics/backtest-results.md). 14 tests passing.
 - 2026-10-31: Alpaca paper keys installed. Connection verified (PA33TQDMN, active, $100k).
 - 2026-10-31: Researched strategy evidence, Roni's deck, SEC EDGAR, and Alpaca paper limits (RESEARCH.md).
   Added `scripts/check_connection.py`.

@@ -6,7 +6,7 @@ bars that closed by T (`MinutePanel.price_before`, `vwap_before`) and fills at t
 bar starting at T. Shorts appear only in the research long/short variants: the bot's risk
 policy is long-only, so a deployable version would be the `long_only=True` variant.
 
-Pre-registered specs (RESEARCH.md → Our backtest results → Intraday):
+Pre-registered specs (research/topics/results-intraday.md → Intraday):
 - `intraday_momentum_gao` (Gao, Han, Li & Zhou 2018, JFE): r1 = prior session close → 10:00.
   Enter sign(r1) at the start of the last half-hour (15:30; 12:30 on half-days), exit MOC.
   `filtered=True`: trade only if |r1| > median |r1| of the prior 20 sessions.

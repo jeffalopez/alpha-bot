@@ -13,7 +13,8 @@ Alpaca's 15:50 cutoff), sell in the next opening auction (OPG, before 09:28). Ru
 or exit at any other time (opening-gap fades, intraday breakouts, multi-day holds with a CLS exit) can't
 be expressed as a sleeve type.
 
-**LAB track, not confirmation.** Nothing here passed the research bar (RESEARCH.md → Intraday round 2:
+**LAB track, not confirmation.** Nothing here passed the research bar (research/topics/results-intraday.md → Intraday
+round 2:
 nothing graduated; R2I-2 QQQ was the near miss). The lab exists to learn from real paper execution:
 how Alpaca paper fills market-on-close (CLS) and market-on-open (OPG) orders compared with the official
 auction prices, and what the overnight drift does live. Results are learning data and never promote a

@@ -1,4 +1,4 @@
-"""Strategy library (pre-registered trials A1–A3, B1–B2, C1). See RESEARCH.md → Our backtest results.
+"""Strategy library (pre-registered trials A1–A3, B1–B2, C1). See research/topics/results-round1.md.
 
 Stock selection (A*): point-in-time top-500 universe, monthly decisions, long-only, 50 names
 equal-weight with a **buffer** (`buffered_selection`): a held name stays while its composite

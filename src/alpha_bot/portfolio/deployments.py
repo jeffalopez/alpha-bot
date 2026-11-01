@@ -3,13 +3,13 @@
 A row freezes what is running: the sleeve, its strategy and exact params, the git sha of the
 code, its risk budget in the allocator, the pre-registration it came from, how many times the
 holdout has been looked at, and the kill/demotion rules that were committed *before* it went
-live (RESEARCH.md → professional quant funds: demote only at a quarterly review on
+live (research/topics/practitioner-lessons.md → professional quant funds: demote only at a quarterly review on
 99th-percentile Monte Carlo drawdown or time-underwater breaches, or on implementation drift;
 never on short-run underperformance). Thresholds come from `backtest/stress.kill_thresholds`.
 
 The CSV is committed and append-only; a status change is a new row with the same
 `deployment_id` (latest row wins). It starts with only a header. Draft B1 row (not active,
-for reference; ARCHITECTURE.md and RESEARCH.md → stress rehearsals have the numbers):
+for reference; ARCHITECTURE.md and research/topics/results-audit-holdouts.md → stress rehearsals have the numbers):
 
     # B1-paper-1,spy_voltarget,spy_voltarget,<sha at go-paper>,
     #   {"band":0.1,"cash_symbol":"BIL","sigma_target":0.16,"vol_window":20},1.0,round1_b1,0,

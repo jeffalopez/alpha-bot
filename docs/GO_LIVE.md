@@ -76,14 +76,14 @@ in one "Go-live evidence" entry before proposing go-live. Any gate that fails me
 
 | # | Gate | Pass criterion | Evidence |
 |---|---|---|---|
-| G1 | **Holdout pass** | The strategy to go live passed its pre-registered holdout rule in its single look (B1: Sharpe ≥ SPY's and smaller max drawdown at 10 bps, 2023-01-01 → look date). A challenger needs its own pre-registered look. | `research/holdout_log.csv` row + RESEARCH.md entry |
+| G1 | **Holdout pass** | The strategy to go live passed its pre-registered holdout rule in its single look (B1: Sharpe ≥ SPY's and smaller max drawdown at 10 bps, 2023-01-01 → look date). A challenger needs its own pre-registered look. | `research/holdout_log.csv` row + research/topics/results-audit-holdouts.md entry |
 | G2 | **Reliability suite** | `pytest -q` and `ruff check .` green on `main`, including the execution failure drills (`tests/test_execution.py`: API errors mid-run, landed timeouts, partial fills, rejections, missing data, kill switch) **and** the order-policy and small-account tests. The live code path (Part F) has its own drills on `FakeBroker` with `paper=False`, including "live key missing", "cap mismatch", "LIVE_ENABLED unset". | CI run on the go-live commit |
 | G3 | **Paper shadow test ≥ 3 months** | ≥ 63 sessions and ≥ 3 executed rebalances on the champion paper slot, with the collared order policy on for the last ≥ 21 sessions. Paper vs simulator (`execution/shadow.py`, same order policy, dividends added back): annualized tracking error **≤ 100 bps**, cumulative gap **within ±0.50%**, no 5-session break. Implementation shortfall: notional-weighted mean fill slippage vs the official open **≤ 5 bps** (the backtest assumption); every single fill worse than 25 bps explained in writing. | `reports/paper/*.json`, `health.json`, `reports/weekly/` |
 | G4 | **Monitor green ≥ 4 weeks** | `health.json` green for the last 4 consecutive weekly digests: no open HALT_SAFE or DEGRADE alert, no reconciliation halt that needed a human, every LOG alert of the period resolved with a cause. | `reports/weekly/*.md`, `alerts/resolved/` |
 | G5 | **Small-account simulation acceptable at the chosen amount** | At the approved capital and the order style that will actually be used (fractional legs only if G3 shows Alpaca accepted them; otherwise `opg_whole`): drag vs the research backtest **≤ 25 bps/yr** and tracking error vs research **≤ 30 bps** over DEV (`backtest/small_account.py`). | `reports/live_readiness/small_account_and_order_policy.md` (re-run if the strategy or engine defaults changed) |
 | G6 | **Protective orders live in the engine** | Collared limit orders (default 2%) wired into the engine (Part F hooks 1–6), tested, and used on paper for ≥ 21 sessions without an unexplained missed fill. | tests + paper reports |
 | G7 | **Key isolation and caps verified** | Part C set up by Jeff; a **read-only** live connection check (account + positions, no orders) succeeded; a dry run on the live account produced the same plan as the paper slot for the same day; capital cap from `config/live.json` matches the ISSUES.md approval. | dry-run report under `reports/live/` |
-| G8 | **Fresh facts** | RESEARCH.md entries on Alpaca order types, fees, paper limits and GitHub environments are inside their re-verify dates (re-verify if not). | RESEARCH.md dates |
+| G8 | **Fresh facts** | research/topics/broker-alpaca-live.md entries on Alpaca order types, fees, paper limits and GitHub environments are inside their re-verify dates (re-verify if not). | its header and RESEARCH.md → Index dates |
 | G9 | **Jeff's approval** | ISSUES.md → Decisions has a dated line: amount, account type (taxable / IRA type), cash-only, co-owner consent, and Jeff's explicit "go". `LIVE_TRADING_APPROVED=yes` is set only after that line exists. | ISSUES.md |
 
 Not a gate, by design: recent P&L. The holdout and paper period test *the code and the model*,
@@ -94,7 +94,7 @@ replace any of them.
 
 ## Part C: live-key isolation
 
-### What GitHub offers on this repo (researched 2026-10-31, RESEARCH.md → Live readiness)
+### What GitHub offers on this repo (researched 2026-10-31, research/topics/broker-alpaca-live.md → Live readiness)
 
 The repo is **private** on a personal **GitHub Free** account. From GitHub's docs on deployment
 environments:
@@ -239,7 +239,7 @@ fully missed bootstrap would otherwise be aborted by the turnover sanity check o
 (c) the 5% flatten collar applies when the slot's policy is `collar` (a market slot keeps a market
 flatten, so default behavior is unchanged). Still unverified until the first execute runs: that
 Alpaca paper accepts OPG *limit* orders and fractional `day` *limit* orders submitted pre-market,
-and how its paper simulator fills a limit-on-open (RESEARCH.md notes paper fills OPG like an
+and how its paper simulator fills a limit-on-open (research/topics/intraday-literature.md notes paper fills OPG like an
 ordinary market order at the open). Must fix before live (hook 8 scope): a near-100% collared buy
 reserves buying power at the *limit* price (≈ 101% of cash for B1 at a 2% collar); paper's 4× margin
 buying power hides this, a cash account would reject the last legs.
