@@ -31,6 +31,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--no-broker", action="store_true", help="skip broker checks (offline)")
     p.add_argument("--dry-run", action="store_true", help="compute and print; write nothing, cancel nothing")
     p.add_argument("--cache-dir", default="data/cache/live")
+    p.add_argument("--no-crosscheck", action="store_true",
+                   help="skip the Alpaca-vs-Yahoo close check of held symbols (LOG tier, <= 20 s)")
     return p
 
 
@@ -65,7 +67,8 @@ def main(argv: list[str] | None = None) -> int:
                         today=date.fromisoformat(a.today) if a.today else None,
                         expect_from=date.fromisoformat(a.expect_from) if a.expect_from else None, weekly=a.weekly,
                         tests_rc=a.tests_rc, dryrun_rc=a.dryrun_rc,
-                        dryrun_log=Path(a.dryrun_log) if a.dryrun_log else None, write=not a.dry_run)
+                        dryrun_log=Path(a.dryrun_log) if a.dryrun_log else None, write=not a.dry_run,
+                        crosscheck=not a.no_crosscheck)
     broker = data = None
     if not a.no_broker:
         try:

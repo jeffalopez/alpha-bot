@@ -938,6 +938,30 @@
 
 ## 🐛 Known Bugs
 
+- [ ] **Needs review: cross-source data check 2026-11 (Alpaca vs Yahoo)** (`research/results/data_crosscheck_2026-11.md`,
+      `scripts/data_crosscheck.py`). Live data (last 30 sessions, 195 symbols) is clean; nothing blocks trading. Not
+      re-run, no loader changed. Defects found in the Alpaca research data, by impact:
+      1. **Alpaca stock panels** (`universe_top500`, `top500v2`, `top2000v2`): adjusted bars ignore most spin-offs (9 of
+         14 in Alpaca's own feed: PFE, BDX, IP, O, ZBH, FNF, FBIN, LGND, BAM; plus unlisted MRK, IBM, BGC −38%), some
+         stock-dividend factors are wrong (SAN 2020-11-12 +58.5%, CLAR, ZYXI), and two fake ~−90% days survive
+         `reconcile_adjusted` because raw agrees (BHVN 2022-10-04 ticker handoff, UHAL 2022-11-10 UHAL.B distribution).
+         Book-level effect likely < 5 bp/yr for top-500 books, unknown for SM-1. **Affected registry rows (97; file line
+         numbers in `research/trials.csv`, header = line 1):** momentum_12_1 2-4; quality_core/plus/plus_mom (incl. lazy-excl, hype-veto)
+         24-26, 126-131, 222-233, 265-266, 366-371, 452; best_A_voltarget 29, 32, 136, 137; devleg_* 59-65; lgbm_ranker /
+         ml_feature_composite 90-95; stmom_top500_long 138-140, 445; lazy_prices 196-197; wiki 234-238; E13D/EVETO
+         261-264; insider 267-268, 277, 330-331; text peers 360-364; hype veto CAR 365; geo 403-408; 13F 409-413;
+         8-K 416, 420-423; **SM-1 smallmid_composite 417, 418, 451, 454 and EW band 419** (highest priority: BHVN/UHAL
+         are band names). Fix first (spin_offs/stock_dividends from the feed + a Yahoo-ratio patch, ticker-handoff
+         cut), rebuild panels, then re-run A1, R2-1 and SM-1 as `kind="rerun"`.
+      2. **Alpaca daily closes are sometimes late off-exchange prints** (TRF/ADF trades reported 16:00–16:08 with
+         non-last-sale conditions; EWA 2019-03-06 condition H at +10%; SPY 2020-03-12 255.24 vs official 248.11).
+         Affects B1-family rows on SPY+BIL (27-36, 132-135, 141, 185-194, 453): 5 days in Mar 2020 with ±1.8-2.7%
+         return errors that cancel within 2 days but enter the 20-day vol. Probably immaterial; size it (swap the
+         five closes, `kind="rerun"`) before any B1 live proposal. Fix: prefer the official close when the daily
+         close is > 0.5% from the last regular-hours minute.
+      3. ETF dividends Alpaca missed or double-applied (DBC +21 bp/yr, TMF −25, SPY −15 already patched in the
+         benchmark). The ETF research used Yahoo, so none of its 265 rows is affected.
+      The new LOG-tier monitor check `data_crosscheck` (held symbols vs Yahoo after every close) catches new cases.
 - [ ] **Needs review: research audit 2026-11 (data/broker/ops), code assumptions vs Alpaca docs**
       (`research/audit/2026-11_data_broker_ops_audit.md`). Nothing blocks the 2026-11-02 runs, and no code was
       changed. Ordered by risk:
@@ -977,13 +1001,16 @@
       spin-off factor from Alpaca's corporate-actions feed, or a Yahoo-ratio patch like
       `benchmark.patch_missing_distributions`) before any Alpaca-based backtest or live path trades
       XLF or EWA. Found by `longhist_checks.py crossval --symbols … --fetch` (RESEARCH.md → Long price
-      history).
+      history). *Root-caused 2026-11-01 (`research/results/data_crosscheck_2026-11.md`):* XLF = spin-off ignored
+      (no spin-off record in Alpaca's feed) plus 2016 dividends applied 2-4×; EWA = a 16:00:00.58 FINRA TRF print
+      at 23.52 with condition H (price variation) taken as the daily close (last regular trade 21.42).
 - [ ] **Low priority (noise, not bias):** Alpaca's daily closes differ from the official close on
       volatile days (e.g. SPY 2020-03-12: 255.24 vs 248.11). Note it when an edge vs SPY is under
       ~0.2%/yr. (The cache-overwrite, BIL-split and SPY-dividend bugs were fixed 2026-10-31; see Done.)
 
 ## ✅ Done
 
+- 2026-11-01: **Cross-source data validation (Alpaca vs Yahoo).** Audit of 45 ETFs and 150 stocks on DEV, the same 195 symbols over the last 30 sessions, and a whole-panel scan of the research stock panels: `research/results/data_crosscheck_2026-11.md`. Live data clean (0 of 5,850 symbol-days > 0.5%). Root causes for the XLF (ignored spin-off) and EWA (late TRF print) defects, and new ones: most spin-offs unadjusted in the stock panels, bad stock-dividend factors, BHVN/UHAL fake −90% days, ETF dividend misses (DBC, TMF). New `data/crosscheck.py`, `scripts/data_crosscheck.py`, LOG-tier monitor check `monitor/crosscheck.py` (held symbols vs Yahoo after each close, ≤ 20 s, `reports/monitor/<slot>/crosscheck.csv`, weekly digest section), `tests/test_crosscheck.py`. Affected registry rows listed under Known Bugs → "Needs review: cross-source data check 2026-11" (not re-run).
 - 2026-11-01: Fixed audit follow-up #1. `heartbeat.cancel_stale_own_orders` now cancels only after today's close (or on a non-session day), so a pre-open manual or delayed monitor run can no longer cancel the morning's OPG orders. Test: `test_never_cancels_pre_open_auction_orders`.
 
 - 2026-11-01: Research audit of the data, broker and ops notes in RESEARCH.md (Alpaca paper trading, order types, data plans, universe, survivorship, EDGAR, long history, live readiness, broker choice, Investing 101). Claims were checked against the primary docs and read-only Alpaca/SEC probes, graded A/B/C, and corrected in place. Report: `research/audit/2026-11_data_broker_ops_audit.md`. Code follow-ups are under Known Bugs → "Needs review: research audit 2026-11".

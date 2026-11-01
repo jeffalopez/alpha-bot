@@ -122,6 +122,12 @@ CATALOG: dict[str, dict[str, str]] = {
     "score_input_drift": {"title": "Strategy input distribution shifted (PSI)",
                           "cause": "Data-feed change or regime shift in score inputs.",
                           "reproduce": _MON},
+    "data_crosscheck": {"title": "A held symbol's close disagrees with a second source (Yahoo)",
+                        "cause": "Alpaca's SIP daily close or adjustment differs from Yahoo's by > 0.5% (bad or late "
+                                 "print, a dividend/split one source applied and the other didn't), or one source "
+                                 "has no bar for the day. LOG only: trading is unaffected. Persistent rows mean a "
+                                 "loader defect (see research/results/data_crosscheck_2026-11.md).",
+                        "reproduce": "cat <paper-reports>/reports/monitor/<slot>/crosscheck.csv | tail -20"},
     "selftest_tests": {"title": "The offline test suite failed in the monitor's self-test",
                        "cause": "A code change on main broke tests, or a dependency upgrade (pip install is "
                                 "unpinned).",
