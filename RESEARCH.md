@@ -300,6 +300,35 @@ Sources: [Alpaca voluntary CA fee](https://docs.alpaca.markets/us/v1.4.2/docs/vo
 [Alpaca options](https://docs.alpaca.markets/docs/options-trading) · [Alpaca options data](https://docs.alpaca.markets/docs/historical-option-data) ·
 [Cboe PUT](https://cdn.cboe.com/resources/indices/factsheet/CboeGlobalIndices_PUT-Index.pdf)
 
+## Freakonomics-style incentive and linkage edges (exploration scouting)
+
+**Written:** 2026-10-31 (the scouting commit e0a8fe0 added only the index link; this body was
+reconstructed from that round's brief, no new web search) · re-check yearly. The idea: look at what
+people are paid to do or can't help doing, not what they say. Each item is one cheap,
+pre-registered exploration trial.
+
+**Exploration list:**
+1. **Hidden text-peer lead-lag** (Hoberg & Phillips text-based network industries; Cohen & Frazzini
+   2008 customer momentum; Menzly & Ozbas 2010; Lee, Sun, Wang & Zhang 2019 technology links).
+   10-K Item 1 product descriptions find rivals that SIC codes miss. Investors who sort by
+   industry code under-react to news at those hidden peers. → **X1, tested 2026-10-31: ❌ FAIL.**
+2. **Hype "talk without walk" veto** (Cooper, Dimitrov & Rau 2001 dot-com name changes; Cheng et
+   al. 2019 blockchain pivots; SEC "AI-washing" cases 2024). A buzzword surge in the 10-K
+   without matching R&D and capex is cheap talk, catering to attention. Use it as a veto on
+   the long book. → **X2, tested: ❌ FAIL (wrong sign).**
+3. **Opportunistic-only insider buys** (Cohen, Malloy & Pomorski JF 2012). Drop "routine"
+   insiders, who trade in the same month every year. Opportunistic trades carry the
+   information, and cluster buys add confirmation. → **X3, tested: ❌ FAIL.**
+4. Geographic lead-lag (local-news and same-state peers). Not tested.
+5. Friday or after-hours 8-K bad-news veto (DellaVigna & Pollet: news released on Fridays gets
+   less attention). Not tested.
+
+**Status:** items 1–3 failed in our large-cap DEV window (see *Our backtest results →
+Freakonomics round 1*). Items 4–5 remain in the backlog. Sources: Hoberg & Phillips (JPE 2016;
+"Text-Based Industry Momentum", JFQA 2018); Cohen & Frazzini (JF 2008); Menzly & Ozbas (JF
+2010); Cohen, Malloy & Pomorski (JF 2012); Cooper, Dimitrov & Rau (JF 2001); DellaVigna & Pollet
+(JF 2009).
+
 ## Frontier AI/ML for market prediction (2023–2026)
 
 **Researched:** 2026-10-31 by the research agent (fresh web search) · re-check every 6
@@ -875,6 +904,11 @@ extracted: 84–88%. Missing member-months (41,000 total): foreign filers with n
   "found" sections may be imperfect spans; the longest-span rule favors the body over the
   table of contents.
 
+**Item 1 (Business) added 2026-10-31 (TEXT_VERSION 6, for Freakonomics X1/X2):** re-extracted locally
+from the cached text (no downloads; v5 docs keep their appended Exhibit 13). It's natively found in 95.6%
+of 10-Ks. Its term counts are stored in the feature files under key `"1"`, and it is not
+year-over-year scored. The 1A/7 spans and the scores file are unchanged.
+
 **Tested 2026-10-31 (R4-1): ❌ FAIL.** 3-month IC +0.010 (Newey-West t 1.2), Q5−Q1 ≈ 0, and the
 A1 exclusion overlay adds +0.02 Sharpe (PSR 0.60). See *Our backtest results → Round 4*. DEV
 has now seen this signal's returns.
@@ -1259,6 +1293,92 @@ candidate in line (R4-1 core portfolio) is eligible for look #2 once its registe
 wrapper and parity test exist. *(Built 2026-10-31: `core_portfolio` is a registered strategy with exact
 parity to `core_portfolio()` on PRE_DEV and DEV. Holdout look #2 not run yet.)*
 
+
+### Freakonomics round 1 (X1 text peers, X2 hype veto, X3 opportunistic insiders), EXPLORATION, run once 2026-10-31: ❌ all three FAIL
+
+Pre-registration: `research/prereg/explore_freakonomics_r1.md` (commit 62e64cd, before any return
+was computed; it includes the frozen 44-phrase lexicon and its SHA-256). Code:
+`data/text_peers.py`, `data/hype_text.py`, `strategies/freakonomics.py`, and Item 1 extraction in
+`data/filing_text.py` (TEXT_VERSION 6). Runner: `scripts/explore_freakonomics_r1.py`. Results
+pickles: `~/alpha-bot/data/cache/explore/freak_r1/x{1,2,3}_results.pkl`. Universe: v2 point-in-time
+top 500, DEV 2016–2022, delisting haircut as A1, next-open entry, 5 bps base cost. **Registry: 14
+trials + 3 reruns, as pre-registered (N = 170 now).** IC t-stats are Newey-West with 3 lags.
+
+**Data built (no returns):** Item 1 is natively extracted in **95.6%** of 7,596 10-Ks (7,227 by item
+header, 33 by heading, 336 fallbacks). The 1A/7 spans are unchanged by the re-extraction, which
+ran locally from the cached text with no downloads. **X1 peers:** 7,254 focal 10-Ks have
+cross-SIC-2 peers (72,491 rows, mean cosine 0.23). Spot checks look sensible: TSLA → RUN, FSLR,
+ENPH; UNH → CVS, HCA; NFLX → VIAB, TWX, CMCSA. **X2:** buzzword Δ for 6,661 filings, R&D + capex
+growth for 6,469, both for 5,727. The median buzz density rose every year, from 1.6 (2013) to
+4.1 (2022) matches per 10k words. About 19 names are flagged each month, 2.7 of them among A1's
+holdings. **X3:** 311,961 non-plan open-market buys from 2012–2022 Form 4s. Only **5.1% are
+routine**, so the opportunistic set is almost the whole set.
+
+**Monthly cross-sectional Spearman IC (1-month, next open):**
+
+| Signal | Mean IC | t (naive) | t (NW 3) | Hit | Months | Bar |
+|---|---|---|---|---|---|---|
+| **X1** peer − own past-month return | **+0.0251** | +1.61 | **+1.96** | 55.0% | 80 | t_NW ≥ 2 → ❌ (just short) |
+| X1 component: peer return alone | +0.0043 | +0.34 | +0.31 | 47.5% | 80 | descriptive |
+| X1 component: −own return (reversal) | +0.0227 | +1.19 | +1.32 | 52.5% | 80 | descriptive |
+| **X3** opportunistic buyers (90 d) | **−0.0000** | −0.00 | **−0.00** | 56.2% | 80 | t_NW ≥ 2 and > all-trades → ❌ |
+| X3 comparator: all non-plan buyers (90 d) | −0.0009 | −0.11 | −0.14 | 56.2% | 80 | — |
+
+X1 by year: 2016 +0.076, 2017 +0.006, 2018 +0.047, 2019 +0.067, 2020 +0.000, 2021 −0.020,
+2022 +0.007. X3's difference from the all-trades score is +0.0009 (t_NW 1.63). Removing 5%
+routine trades barely changes a signal that is itself ≈ 0.
+
+**X2 (a): calendar-time flagged − unflagged monthly return** (bar: < 0 with t_NW ≤ −2). **+1.05%/month,
+t_NW +0.96**, the **wrong sign** (12-month CAR +12.6%). Flagged +2.18%/month vs others +1.14%. Almost
+all of it is 2020 (+6.5%/month, the work-from-home and tech rally). The other years are −0.8% to
++1.0%. The descriptive event-level 12-month market-adjusted CAR is flagged −2.6% (n = 111) vs
+others −1.5% (n = 2,214). The calendar-time spread is dominated by a few hype names that ran in
+2020. **❌ FAIL.**
+
+**Portfolios vs SPY (same window):**
+
+| Strategy | Costs | Sharpe | CAGR | Max DD | Turnover/yr | SPY Sharpe / CAGR | PSR(excess) | Speed limit (excess, 10 bps) |
+|---|---|---|---|---|---|---|---|---|
+| X1 top quintile, quintile buffer | 5 bps | 0.505 | 10.1% | −42.3% | 15.0 | 0.686 / 11.7% | **0.503** | ❌ cost 0.119 vs limit 0.015 |
+| | 10 / 20 bps | 0.475 / 0.416 | 9.3% / 7.6% | −42.5% / −43.1% | | | | |
+| X3 opp. cluster buys, 3 m, rest SPY | 5 bps | 0.557 | 11.8% | −50.0% | 8.7 | 0.724 / 12.5% | **0.576** | ❌ cost 0.057 vs limit 0.025 |
+| | 10 / 20 bps | 0.540 / 0.507 | 11.3% / 10.3% | −50.0% / −50.1% | | | | |
+| X2 A1 + hype veto | 5 bps | 0.603 | 11.5% | −39.7% | 2.1 | 0.686 / 11.7% | 0.566 | ❌ cost 0.024 vs limit 0.019 |
+| A1 on v2 (rerun, identical to R4-1) | 5 bps | 0.597 | 11.4% | −38.8% | 2.0 | 0.686 / 11.7% | — | — |
+
+**X2 (b): veto vs A1** (bar: ΔSharpe ≥ 0.05 at 10 bps and PSR(diff) ≥ 0.80). **ΔSharpe +0.005, PSR(diff)
+0.56** at 10 bps (+0.007 / 0.58 at 5 bps; +0.003 / 0.54 at 20 bps). Daily correlation with A1 is
+0.996. **❌ FAIL.** The A1 comparator reproduced R4-1's numbers exactly (0.597 / 0.593 / 0.585), which
+confirms identical data.
+
+Per year at 5 bps, strategy − SPY excess: **X1** +9.3 / −5.5 / −1.0 / +10.5 / +10.3 / −11.1 /
+−14.4 pts (2016…2022). **X3** +4.5 / +1.9 / −3.8 / +2.9 / −0.3 / −2.7 / −4.3. **X2** −4.3 / +4.5 /
++9.3 / +2.0 / +3.9 / −7.1 / −7.2. Reported, not bars: DSR (N = 170) ≈ 0 for all three; Harvey-Liu
+BHY excess Sharpe 0; SPA vs SPY p = 0.52 (X1), 0.44 (X2), 0.43 (X3). Absolute-basis speed limits
+pass for all three.
+
+**Verdicts and lessons:**
+- **X1 ❌.** The 1-month IC looks close to the bar (t_NW 1.96), but **the peer term contributes
+  nothing** (IC +0.004). The IC is the firm's own 1-month reversal, a known and already-tested
+  effect (R2-1 STMOM). The hidden-peer lead-lag, which is the actual hypothesis, isn't there in
+  large caps after 2016. At 15× turnover the portfolio's excess Sharpe is 0.003, and the excess
+  speed limit fails by 8×.
+- **X2 ❌, wrong sign.** In 2016–2022, firms that ramped up AI/cloud/"innovation" language without
+  spending more *outperformed*, mostly in 2020. In this window, hype talk was momentum, not a tell.
+  As a veto it changes about 3 of A1's 50 names and is a coin flip (PSR 0.56).
+- **X3 ❌.** In the top 500, insider buying has no 1-month cross-sectional IC at all (all-trades
+  −0.001, opportunistic −0.000). Routine buys are only 5% of the set, so the CMP filter can't
+  matter here. The cluster-buy book roughly tracks SPY with
+  a −50% COVID drawdown (likely because insiders buy after large price falls, so the book loads on falling names).
+- None of the three is a candidate. **Not to be re-run as variants on DEV** (other peer counts,
+  lexicons, cuts, or the peer term alone): DEV has now seen these returns. Honest follow-ups would
+  be a fresh pre-registration on a different universe (small caps, where all three papers find
+  their effects) with PRE_DEV data. We don't have that text or price data yet.
+- Limitations: SIC codes are today's, not point-in-time. The IDF corpus is our universe's filings so
+  far (public text, so no leak). Peer candidates are limited to firms that were ever in our top
+  500, not the full TNIC universe. The ICs drop names that stop trading before the next open. Capex
+  must be tagged in the 10-K's own XBRL, which leaves out some financials. The routine flag uses
+  `trans_date`; trades are keyed by filing date. Sharpe uses rf = 0.
 
 ### Stress rehearsals: B1 vs SPY on 1980–2022 (2026-10-31, not trials)
 
