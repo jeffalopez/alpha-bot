@@ -21,7 +21,7 @@
 #             paper slots + virtual forward tests) and on Fridays reports/weekly/YYYY-MM-DD.md.
 # No GitHub Issues, no emails (Jeff's choice): the files are read by the scheduled maintenance agent.
 #
-# Stock slots (slot3, slot6): the self-test dry run takes the full path on a month-end evening (universe +
+# Stock slots (slot2, slot3, slot6): the self-test dry run takes the full path on a month-end evening (universe +
 # EDGAR inputs, ~5-10 min with a warm cache) and is light (reconcile-only) on other days. It has its own
 # step timeout and continue-on-error: a slow data build is not a code failure, so a timeout leaves the
 # self-test "not run" (no DEGRADE) and the monitor still runs. The cache restore prefers the slot's own entry.

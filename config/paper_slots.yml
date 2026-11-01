@@ -24,22 +24,25 @@
 # collar in {1,2,3,5}% with normal-day cost <= 2 bps/yr and <= 5% of order days missing a leg
 # (reports/live_readiness/small_account_and_order_policy.md, "Normal days"):
 #   slot1 spy_voltarget  1993-2022: 2% -> 1.8% missed, -20.0 bps/yr      => 2%
-#   slot2 b1_trend_blend DEV:       2% -> 2.7% missed, -3.8 bps/yr       => 2%
-#   slot3 spy_carver     DEV:       2% -> 6.9% missed (fails), 3% -> 3.1% / +2.4 bps/yr (fails cost),
+#   (old) slot2 b1_trend_blend DEV: 2% -> 2.7% missed, -3.8 bps/yr       => 2%
+#   (old) slot3 spy_carver     DEV:       2% -> 6.9% missed (fails), 3% -> 3.1% / +2.4 bps/yr (fails cost),
 #                                   5% -> 1.0% / -2.6 bps/yr             => 5%
 #   slot6 smallmid_composite (SM-1, ~100 small/mid names): the per-day rule can't work for a ~100-leg book
 #                                   (some name gaps every day), so a per-leg version was fixed before the run
 #                                   (scripts/smallmid_collar_study.py): tightest collar in {2,3,5,7,10}% with
 #                                   <= 5% of DEV entry/exit legs missing. 2% -> 4.65% missed => 2%
-#   slot3 quality_core (top-500 large caps): 2%; large caps gap less than the small caps that pass at 2%.
+#   slot2 stmom_top500_long, slot3 quality_core (top-500 large caps): 2%; large caps gap less than the small caps
+#                                   that pass the per-leg rule at 2%.
 # Every collar 1-5% gives the same flash-crash protection (a -10%/-20% open is far outside all of them).
 #
 # Slot audit 2026-11-01 (ISSUES.md "Slot audit", scripts/slot_audit.py): every real account must answer a
-# question a virtual forward test can't, or that no other slot answers. slot1/2/3/6 strategies correlated
-# 0.90-0.99 on both DEV and PRE_DEV, so R3-1 spy_carver (old slot3) and R4-1 core_portfolio (old slot6) moved
-# to the virtual list; slot3 and slot6 got stock-selection jobs the virtual runner can't do (live stock
-# universes + EDGAR inputs, real single-stock fills vs the modeled cost). Both are FORWARD / LEARNING tests of
-# strategies that FAILED their pre-registered bars: no live-money candidacy without a new pre-registration.
+# question a virtual forward test can't, or that no other slot answers. slot1/2/3/5/6 strategies correlated
+# 0.90-0.99 on both DEV and PRE_DEV; slot1 (champion) and slot5 (R7-1, passed) keep their accounts for the go-live
+# shadow test, and R3-2 b1_trend_blend (old slot2), R3-1 spy_carver (old slot3) and R4-1 core_portfolio (old
+# slot6) moved to the virtual list. slot2, slot3 and slot6 got stock-selection jobs the virtual runner can't do
+# (live stock universes + EDGAR inputs, real single-stock fills vs the modeled cost). All three are FORWARD /
+# LEARNING tests of strategies that FAILED their pre-registered bars: no live-money candidacy without a new
+# pre-registration.
 #
 # Stock-slot options (execution/slots.py): `fundamentals` (live inputs provider), `universe: {rank_lo, rank_hi}`
 # (dollar-volume rank band instead of the top 500), `off_rebalance: reconcile_only` (non-rebalance days only
@@ -64,17 +67,20 @@ slots:
     legacy_report_dir: reports/paper
 
   slot2:
-    role: challenger_a
+    role: learning_stmom               # forward/learning test (R2-1 failed its bar); real large-cap fills, 2nd book
     account: PA3KM8HIF
-    strategy: b1_trend_blend           # R3-2: B1 + ETF trend sleeve at 70/30 risk weights
-    params: {cash_symbol: BIL}
-    symbols: [SPY, EFA, IEF, TLT, GLD, DBC, BIL]
+    strategy: stmom_top500_long        # R2-1: short-term momentum on turnover, live top-500 universe, monthly
+    params: {}
     key_env: ALPACA_PAPER2_API_KEY
     secret_env: ALPACA_PAPER2_SECRET_KEY
-    lookback: 800                      # 252-day trend + 252-day blend vol (min 126 obs) need ~2.5 years
+    lookback: 320
     since: "2026-11-02"
+    fundamentals: alpha_bot.data.live_inputs:live_stmom_inputs
+    off_rebalance: reconcile_only
+    order_style: opg_whole             # ~$13k positions (77 names on $1M)
+    cost_log: true
     order_policy: collar
-    collar_pct: 0.02
+    collar_pct: 0.02                   # large caps, as slot3
 
   slot3:
     role: learning_largecap            # forward/learning test (A1 failed its bar); real large-cap stock fills
@@ -172,6 +178,11 @@ virtual:
       params: {cash_symbol: BIL}
       symbols: [SPY, EFA, IEF, TLT, GLD, DBC, BIL]
       lookback: 500
+    b1_trend_blend:                    # R3-2 (paper slot2 until the 2026-11-01 slot audit: 0.93-0.99 corr.)
+      strategy: b1_trend_blend
+      params: {cash_symbol: BIL}
+      symbols: [SPY, EFA, IEF, TLT, GLD, DBC, BIL]
+      lookback: 800                    # 252-day trend + 252-day blend vol (min 126 obs) need ~2.5 years
     spy_carver:                        # R3-1 (paper slot3 until the 2026-11-01 slot audit: 0.94 corr. with B1)
       strategy: spy_carver
       params: {cash_symbol: BIL, fdm: 1.131574531594665}
@@ -189,6 +200,6 @@ virtual:
       lookback: 1400
   skipped:                             # wanted, but not runnable yet (see ISSUES.md)
     b1_gold: "not implemented: no registered strategy of that name"
-    stmom_top500_long: "virtual runner has no top-500 universe yet (inputs: data/live_inputs.py:live_stmom_inputs)"
+    stmom_top500_long: "runs on paper slot2 instead (virtual runner has no top-500 universe)"
     quality_core: "runs on paper slot3 instead (virtual runner has no top-500 universe)"
     smallmid_composite: "runs on paper slot6 instead (virtual runner has no rank-band universe)"

@@ -103,20 +103,26 @@ which refuses to run without `--i-understand-this-is-the-final-test` and logs ev
 
 ## The paper-trading bot
 
-The bot trades three Alpaca **paper** accounts ("slots") by itself, with no human in the loop,
+The bot trades six Alpaca **paper** accounts ("slots") by itself, with no human in the loop,
 and follows a few more strategies "virtually" (simulated on live prices, no account). Which
-strategy runs where is set in **`config/paper_slots.yml`**:
+strategy runs where is set in **`config/paper_slots.yml`**. Each real account has to answer a
+question a simulation can't (slot audit, 2026-11-01, ISSUES.md):
 
-| Slot | Role | Strategy | Paper account |
-|---|---|---|---|
-| slot1 | champion | `spy_voltarget` (B1): S&P 500 vs Treasury bills, steady risk | PA33TQDMN ($100k) |
-| slot2 | challenger A | `b1_trend_blend`: B1 + a trend-following ETF sleeve (stocks abroad, bonds, gold, commodities) | PA3KM8HIF ($1M) |
-| slot3 | challenger B | `spy_carver`: S&P 500 vs Treasury bills, sized by trend strength and risk | PA3N9OKES ($1M) |
-| slot6 | challenger core | `core_portfolio`: the blended core portfolio (the main live candidate) | PA3ZM6X06 ($1M, second login) |
-| slot4 | day-trade lab | learning experiment: overnight QQQ/SPY bought in the closing auction, sold in the next opening auction (see below) | PA3JTDXQT ($100k) |
-| virtual | forward tests | `spy_vixtarget`, `etf_trend_sleeve` (from 2026-10-30) | none |
-| slot5 | growth | `core_growth`: the core portfolio scaled to 20% volatility with leveraged ETFs (UPRO, TMF, TYD, UGL, EFO); never borrows | second login's paper account (keys `ALPACA_PAPER5_*`; skipped until the secrets exist) |
-| virtual | forward tests | `spy_vixtarget`, `etf_trend_sleeve`, `core_portfolio`, `core_growth` | none |
+| Slot | Role | Strategy | The question only this account answers | Paper account |
+|---|---|---|---|---|
+| slot1 | champion | `spy_voltarget` (B1): S&P 500 vs Treasury bills, steady risk | Do real fills track the simulator well enough to go live (GO_LIVE G3 shadow test)? | PA33TQDMN ($100k) |
+| slot2 | learning (large caps) | `stmom_top500_long` (R2-1, failed its bar): short-term momentum among the 500 most traded US stocks, monthly | Forward record the simulator can't produce (no 500-stock universe there), plus a second large-cap fill sample | PA3KM8HIF ($1M) |
+| slot3 | learning (large caps) | `quality_core` (A1, failed its bar): 50 quality stocks of the 500 most traded, monthly | Real single-stock fills vs the flat 5 bps cost model; forward record | PA3N9OKES ($1M) |
+| slot4 | day-trade lab | learning experiment: overnight QQQ/SPY bought in the closing auction, sold in the next opening auction (see below) | How realistic are auction fills? | PA3JTDXQT ($100k) |
+| slot5 | growth | `core_growth`: the core portfolio scaled to 20% volatility with leveraged ETFs (UPRO, TMF, TYD, UGL, EFO); never borrows | Go-live shadow test for the growth version; real fills of leveraged ETFs | PA3TDVDQG (second login) |
+| slot6 | learning (small/mid caps) | `smallmid_composite` (SM-1, failed its bar by 0.01): 100 small/mid-cap names (most-traded ranks 501–2000), monthly | Real small-cap fills vs the modeled cost (max(15 bps, 0.10 × typical daily range)), the uncertain part of SM-1's backtest | PA3ZM6X06 ($1M, second login) |
+| virtual | forward tests | `spy_vixtarget`, `etf_trend_sleeve`, `b1_trend_blend`, `spy_carver`, `core_portfolio`, `core_growth` | none (same ETFs as slots 1 and 5, 0.90–0.99 correlated with them) | none |
+
+The three learning slots are forward tests of strategies that failed their pre-registered bars.
+They will not be proposed for real money without a new pre-registration. Stock slots trade once a
+month; on other days they only check the account. They log each order's real cost
+(`reports/<slot>/costs.csv`), and the weekly report has a "modeled vs real cost" line. Alpaca paper
+fills are simulated, so these costs are a lower bound on live costs.
 
 A GitHub Actions workflow (`.github/workflows/paper-trade.yml`) runs every weekday morning before
 the market opens, once per slot (each with only its own keys), then updates the virtual tests:
@@ -129,9 +135,9 @@ the market opens, once per slot (each with only its own keys), then updates the 
    strategy only trades on the first trading day of a new month.
 4. It runs the safety checks: bad or stale prices, impossible weights, unusually large trading.
    If any fails, it places no orders.
-5. It places orders that fill at the opening price as the backtests assume. All three paper slots
+5. It places orders that fill at the opening price as the backtests assume. All paper slots
    use *collared* limit orders (`order_policy` in `config/paper_slots.yml`): the bot won't pay more
-   than 2% above (or sell more than 2% below) the previous close, 5% for slot 3. If the open gaps
+   than 2% above (or sell more than 2% below) the previous close, 5% for slot 5's leveraged funds. If the open gaps
    past that, the order simply doesn't fill and the next run retries at a fresh price. This
    protects against selling into a flash crash. Each order has an ID derived from the date, slot, strategy, symbol, and side, so a repeated
    run never trades twice and two accounts can never be confused.

@@ -181,8 +181,11 @@ class _Fetch:
 
 def test_live_13d_events_cache_and_coverage(tmp_path):
     base = "https://www.sec.gov/Archives/"
+    listing = {"directory": {"item": [{"name": "master.20261030.idx"}, {"name": "master.20261001.idx"}]}}
     pages = {
+        "https://www.sec.gov/Archives/edgar/daily-index/2026/QTR4/index.json": json.dumps(listing).encode(),
         "https://www.sec.gov/Archives/edgar/daily-index/2026/QTR4/master.20261030.idx": INDEX,
+        "https://www.sec.gov/Archives/edgar/daily-index/2026/QTR4/master.20261001.idx": b"",
         base + "edgar/data/58361/0002011620-26-000006.txt": _sub("0002011620-26-000006", 58361, ACTIVIST).encode(),
         base + "edgar/data/222/0000000222-26-000002.txt": _sub("0000000222-26-000002", 222, PASSIVE,
                                                                 xml=False, form="SC 13D").encode(),
@@ -199,6 +202,12 @@ def test_live_13d_events_cache_and_coverage(tmp_path):
     L.events(date(2026, 10, 30), date(2026, 10, 30), today=date(2026, 11, 2))
     assert len(f.calls) == n                                    # index day + filings served from the cache
     assert json.loads((tmp_path / "sc13d" / "index" / "20261030.json").read_text())
+    # an unlisted weekday long past (a holiday; SEC would answer 403) is never requested and is cached as empty
+    f.calls.clear()
+    _, covered = Live13D(tmp_path, f, log=None).events(date(2026, 10, 1), date(2026, 10, 2), today=date(2026, 11, 2))
+    assert covered == date(2026, 10, 2)
+    assert not any("master.20261002" in u for u in f.calls)
+    assert json.loads((tmp_path / "sc13d" / "index" / "20261002.json").read_text()) == []
 
 
 def test_activist_flag_from_live_events_matches_research_rule():

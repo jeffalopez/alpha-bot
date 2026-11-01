@@ -85,15 +85,29 @@ class Live13D:
         self.root = Path(root) / "sc13d"
         self.fetcher = fetcher or SecFetcher()
         self.log = log or (lambda _m: None)
+        self._listing: dict[tuple[int, int], set[str] | None] = {}
+
+    def _published(self, y: int, q: int) -> set[str] | None:
+        """Daily-index file names SEC lists for a quarter (its ``index.json``), or None if unavailable.
+        SEC answers 403 (not 404) for a file that doesn't exist, so files are only requested if listed."""
+        if (y, q) not in self._listing:
+            body = self.fetcher.get(INDEX_URL.format(y=y, q=q) + "index.json")
+            self._listing[(y, q)] = None if body is None else {
+                it.get("name", "") for it in json.loads(body).get("directory", {}).get("item", [])}
+        return self._listing[(y, q)]
 
     def _day_rows(self, d: date, today: date) -> list[dict] | None:
         p = self.root / "index" / f"{d:%Y%m%d}.json"
         if p.exists():
             return json.loads(p.read_text())
         q = (d.month - 1) // 3 + 1
-        body = self.fetcher.get(INDEX_URL.format(y=d.year, q=q) + f"master.{d:%Y%m%d}.idx")
+        name = f"master.{d:%Y%m%d}.idx"
+        listed = self._published(d.year, q)
+        body = None
+        if listed is None or name in listed:
+            body = self.fetcher.get(INDEX_URL.format(y=d.year, q=q) + name)
         if body is None:
-            if d < today - timedelta(days=3):    # long past: a holiday (no index), cache as empty
+            if listed is not None and d < today - timedelta(days=3):   # not listed, long past: a holiday
                 _atomic_write(p, b"[]")
                 return []
             return None                          # maybe not published yet: try again next run

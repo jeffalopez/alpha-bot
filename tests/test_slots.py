@@ -69,8 +69,8 @@ def test_committed_config_parses_and_matches_the_plan():
     assert (s6.off_rebalance, s6.order_style, s6.cost_log, s6.collar_pct) == ("reconcile_only", "opg_whole", True, 0.02)
     assert (s1.role, s1.strategy, s1.symbols, s1.key_env) == ("champion", "spy_voltarget", ["SPY", "BIL"],
                                                              "ALPACA_API_KEY")
-    assert (s2.role, s2.strategy, s2.key_env) == ("challenger_a", "b1_trend_blend", "ALPACA_PAPER2_API_KEY")
-    assert s2.symbols == ["SPY", "EFA", "IEF", "TLT", "GLD", "DBC", "BIL"] and s2.params["cash_symbol"] == "BIL"
+    assert (s2.role, s2.strategy, s2.key_env) == ("learning_stmom", "stmom_top500_long", "ALPACA_PAPER2_API_KEY")
+    assert s2.symbols is None and s2.fundamentals.endswith(":live_stmom_inputs") and s2.cost_log
     assert (s3.role, s3.strategy, s3.symbols) == ("learning_largecap", "quality_core", None)
     assert s3.fundamentals.endswith(":live_fundamentals") and s3.cost_log and s3.off_rebalance == "reconcile_only"
     assert [s.account for s in cfg.trading_slots().values()] == ["PA33TQDMN", "PA3KM8HIF", "PA3N9OKES", "PA3TDVDQG",
@@ -81,7 +81,8 @@ def test_committed_config_parses_and_matches_the_plan():
     assert s5.symbols == growth_syms and s5.params == {"cash_symbol": "BIL"} and s5.lookback >= 1323
     v = cfg.virtual
     assert v.start == date(2026, 10, 30) and v.slippage_bps >= 5
-    assert set(v.strategies) == {"spy_vixtarget", "etf_trend_sleeve", "spy_carver", "core_portfolio", "core_growth"}
+    assert set(v.strategies) == {"spy_vixtarget", "etf_trend_sleeve", "b1_trend_blend", "spy_carver", "core_portfolio",
+                                 "core_growth"}
     assert v.strategies["spy_carver"].params["fdm"] == pytest.approx(1.131574531594665)   # the frozen R3-1 FDM
     assert v.strategies["core_growth"].symbols == growth_syms
     core = v.strategies["core_portfolio"]
@@ -170,8 +171,9 @@ def test_cli_slot_resolution_sets_strategy_dirs_and_account(tmp_path):
     a = build_parser().parse_args(["--slot", "slot2", "--root", str(tmp_path)])
     slot = resolve_slot(a, env={})
     cfg = config_from_args(a, slot)
-    assert cfg.strategy == "b1_trend_blend" and cfg.params == {"cash_symbol": "BIL"}
-    assert cfg.symbols == ["SPY", "EFA", "IEF", "TLT", "GLD", "DBC", "BIL"] and cfg.lookback_sessions == 800
+    assert cfg.strategy == "stmom_top500_long" and cfg.params == {}
+    assert cfg.symbols is None and cfg.lookback_sessions == 320 and cfg.universe_band is None
+    assert cfg.fundamentals == "alpha_bot.data.live_inputs:live_stmom_inputs" and cfg.light_off_rebalance
     assert cfg.state_dir == tmp_path / "state" / "slot2" and cfg.report_dir == tmp_path / "reports" / "slot2"
     assert (cfg.slot, cfg.expected_account, cfg.execute) == ("slot2", "PA3KM8HIF", False)
     # explicit flags still win (the monitor's self-test runs on a copy of the state)
