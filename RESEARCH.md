@@ -10,6 +10,7 @@
 
 ## Index
 
+- [Frontier AI/ML for market prediction](#frontier-aiml-for-market-prediction-20232026)
 - [Behavioral and pattern-recognition edges](#behavioral-and-pattern-recognition-edges-round-2-scouting)
 - [Structural edges: taxes, leverage, costs, and pre-2016 stock data](#structural-edges-taxes-leverage-costs-and-pre-2016-stock-data)
 - [How professional quant funds work, and a target architecture](#how-professional-quant-funds-work-and-a-target-architecture)
@@ -29,6 +30,66 @@
 - [Pattern Day Trader (PDT) rule status](#pattern-day-trader-pdt-rule-status)
 
 ---
+
+## Frontier AI/ML for market prediction (2023–2026)
+
+**Researched:** 2026-10-31 by the research agent (fresh web search) · re-check every 6
+months (fast-moving)
+
+- **⚠️ Frontier LLM backtests on 2016–2026 are invalid by construction.** Models trained
+  on text through mid-2026 "remember" outcomes:
+  - Sarkar-Vafa lookahead bias; Gao-Jiang-Yan "Lookahead Propensity" (≈0 right after
+    the cutoff);
+  - Lopez-Lira-Tang-Zhu "Memorization Problem" (anonymizing doesn't stop recall);
+  - Glasserman-Lin distraction effect, strongest in large caps.
+  - **Fix:** time-stamped models (ChronoBERT/ChronoGPT, one vintage per cutoff
+    1999–2024, open weights). At least 54% of news-return predictability survives
+    without leakage. Or forward-only shadow logging with Claude.
+- **Kim-Muhn-Nikolaev "LLMs beat analysts" (2024) was WITHDRAWN** (arXiv v3, Feb 2025,
+  data inconsistencies).
+- Agent trading frameworks (TradingAgents: 3-month backtest; FinAgent: Sharpe −0.38 in
+  bear markets) ❌. LLM alpha mining overfits and implies thousands of trials ❌.
+- **Time-series foundation models** (Chronos, TimesFM) have negative OOS R² on daily
+  stock returns and are beaten by LightGBM/CatBoost ❌. They're possibly useful as
+  volatility forecasters, which is unproven.
+- **Kelly-Malamud-Zhou "Virtue of Complexity":** Nagel shows it mechanically produces
+  momentum timing, and Buncic attributes the gains to a zero-intercept restriction ❌.
+  RL/FinRL is not robust and overfits ❌. GNN lead-lag: Ridge beat GCN/GAT in a careful
+  test ❌.
+- **Best ML practice (Numerai-style):** era-wise Spearman IC, partial neutralization of
+  the riskiest features, era-split CV with purging and embargo, and seed/window
+  ensembles. Net-of-cost large-cap gains over linear rank composites are mixed.
+
+**Exploration-track experiments (ranked):**
+- **E1:** a LightGBM ranker on about 25 point-in-time rank features vs an equal-weight
+  composite. Fixed hyperparameters, 5 seeds × 3 windows, walk-forward with purge and
+  embargo. **1 trial**, $0, minutes on a laptop.
+- **E2:** "Lazy Prices 2.0," the ChronoBERT embedding change of 10-K Item 1A/7, using a
+  vintage with cutoff before the filing year. $0, CPU-hours.
+- **E3:** a forward-only Claude filing reader, logged and never traded for 12–24 months.
+  About $8–10/month with Sonnet 5.5 batch and a $25 cap. **Needs Jeff's spending
+  approval.**
+- **E4:** Chronos-Bolt vs HAR/EWMA as the volatility forecaster for B1. Low priority.
+
+**LLM anti-contamination protocol:**
+- Count evidence only after the model's training cutoff + 3 months.
+- Backtest only with time-stamped models.
+- Pin exact model IDs; any model or prompt change is a new series.
+- Use append-only, hashed logs written before outcomes are known.
+- No tools or web access during scoring.
+- Anonymize as defense in depth only.
+- Run a LAP canary test first.
+
+Sources: [Sarkar-Vafa](https://www.semanticscholar.org/paper/e5097ccd4477c454e0df52945cef4ba74d255b91) ·
+[Gao-Jiang-Yan LAP](https://arxiv.org/abs/2512.23847) · [Memorization problem](https://arxiv.org/html/2504.14765v2) ·
+[Glasserman-Lin](https://arxiv.org/abs/2309.17322) · [ChronoBERT/GPT](https://arxiv.org/abs/2502.21206) ·
+[≥54% survives](https://arxiv.org/html/2510.11677v1) · [Kim et al. withdrawn](https://arxiv.org/abs/2407.17866) ·
+[TradingAgents](https://arxiv.org/html/2412.20138v5) · [FinAgent eval](https://arxiv.org/html/2505.07078v5) ·
+[Alpha-mining survey](https://arxiv.org/html/2608.31041v1) · [TSFMs in finance](https://arxiv.org/abs/2511.18578) ·
+[Nagel critique](https://www.nber.org/system/files/working_papers/w34104/w34104.pdf) ·
+[Buncic critique](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=5239006) ·
+[RL robustness](https://www.arxiv.org/abs/2306.10950) · [BSIC GNN test](https://bsic.it/trading-the-network-ii-what-should-an-edge-mean/) ·
+[Numerai models](https://docs.numer.ai/numerai-tournament/models) · [Krauss-Do-Huck](https://ideas.repec.org/a/eee/ejores/v259y2017i2p689-702.html)
 
 ## Behavioral and pattern-recognition edges (round-2 scouting)
 
@@ -567,6 +628,23 @@ Management* 40(5), 2014 ·
 [SSRN 2460551](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=2460551)
 
 ## Our backtest results
+
+### B1 pre-2016 robustness gate (2026-10-31, rule pre-committed in ISSUES.md)
+
+B1 `spy_voltarget` over PRE_DEV 1993-03 → 2015-12, with cash in `longhist` CASH (T-bills),
+vs SPY buy-and-hold:
+
+| Slippage | CAGR | Sharpe | Max DD | Turnover/yr | SPY CAGR | SPY Sharpe | SPY Max DD |
+|---|---|---|---|---|---|---|---|
+| 5 bps | 8.0% | **0.63** | **−44.9%** | 2.5× | 8.9% | 0.55 | −55.2% |
+| 10 bps | 7.9% | **0.62** | **−45.3%** | 2.5× | 8.9% | 0.55 | −55.2% |
+
+**✅ PASS:** Sharpe is higher and drawdown smaller at both cost levels. This is consistent
+with DEV: about 1 point/yr less CAGR in exchange for better risk-adjusted returns. Note
+that B1 still fell about 45% across 2000–02 and 2008. Vol targeting cushions slow bear
+markets but doesn't prevent them. (Faber's 10-month SMA cut 2008 to −10% in the sanity
+run, which is a different trade-off.)
+
 
 > Our own experiments. Before re-running one, check here. Every row assumes 5 bps
 > slippage, $100k starting capital, and Alpaca SIP daily bars adjusted for splits and

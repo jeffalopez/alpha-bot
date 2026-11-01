@@ -34,6 +34,8 @@
   `longhist` CASH), B1 passes if its Sharpe > SPY buy-and-hold's **and** its max drawdown
   is smaller, at 5 bps, and both still hold at 10 bps. If B1 fails this gate, the holdout
   isn't run.
+  **Result: ✅ PASSED** (Sharpe 0.63 vs 0.55, max DD −45% vs −55%; holds at 10 bps). Remaining
+  gate: the reliability suite.
 - 2026-10-31: **Hosting: GitHub Actions** (Jeff). The paper bot runs daily before the
   open on a schedule. Alpaca *paper* keys go in encrypted repo secrets, which Jeff sets
   with one command once the workflow is ready. Daily reports go to the `paper-reports`
@@ -83,6 +85,7 @@
 
 ## 🙋 Needs Jeff (decisions Claude can't make)
 
+- [ ] **Optional spend:** E3, a forward-only Claude filing reader (about $8–10/month, $25 hard cap). It logs only, with no trading for 12–24 months.
 - [ ] **Later, after paper trading proves out:** first live test size (recommended: a small
       amount that would be fine to lose, cash only, no margin), and account type (taxable vs
       IRA). Account type decides whether tax-loss harvesting is worth building. Margin
@@ -130,6 +133,7 @@
 
 ## 📋 Backlog
 
+- [ ] Exploration E1 (LightGBM ranker vs composite, 1 trial) and E2 (ChronoBERT Lazy Prices 2.0). Specs are in RESEARCH.md → Frontier AI/ML.
 - [ ] **Execution vehicle:** trade VOO (or IVV) for the "SPY" sleeve while keeping SPY as the benchmark (+6–7 bps/yr), with cash in SGOV/BIL. The B1 holdout is still evaluated on SPY as pre-registered.
 - [ ] **Tax-aware backtesting** (`tax/` module: lot ledger, after-tax IRR vs SPY). Measure B1's tax drag. Build only if the account will be taxable.
 - [ ] **Pro process upgrades** (RESEARCH.md → professional quant funds):
