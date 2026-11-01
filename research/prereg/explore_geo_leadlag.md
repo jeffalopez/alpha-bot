@@ -76,6 +76,12 @@ focal firm's next-month return: the monthly cross-sectional Spearman IC is posit
      CBSA if all counties of the matching place(s) are in one CBSA.
   3. Else ZIP3: the CBSA holding > 50% of the ZCTAs that share the ZIP's first 3 digits.
   4. Else (incl. non-US addresses) no CBSA.
+
+  **Amendment 2026-10-31, before any result** (found while checking header parsing on the first
+  ~2,300 cached headers; no signal, IC or return had been computed): "US address" = header `STATE` ∈
+  the 50 states + DC, or EDGAR code `X1` ("UNITED STATES"). Every other code is an EDGAR
+  country/province code (e.g. `L2` Ireland, `D0` Bermuda, `A6` Ontario, `2Q` the *country* Georgia)
+  and gets no CBSA, even when its postal code looks like a US ZIP. No bar changes.
   All three files are US Census Bureau public-domain products (no registration, no terms beyond
   attribution). HUD's USPS ZIP–CBSA crosswalk needs an account/API token, so it isn't used.
 - **SIC-2:** first two digits of the header `ASSIGNED-SIC` of the 10-K in force; missing or `0000`
