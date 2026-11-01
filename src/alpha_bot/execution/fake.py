@@ -13,10 +13,26 @@ exception per call to that method.
 cash × multiplier − what open buy orders reserve (qty left × limit price, or × the last price for market
 orders); a buy that would reserve more is rejected (403 "insufficient buying power"). Unfilled sells add
 nothing. None (default) = no model (`Account.order_buying_power` is None).
+
+`fill_model=PaperFillModel(...)` (optional) replaces the zero-cost open fill with Alpaca PAPER's simulator as
+documented in research/audit/2026-11_data_broker_ops_audit.md (staff forum + docs, grade C/B):
+- auction (``opg``) and at-the-open (``day``) fills happen at the opening QUOTE: buys at the ask, sells at the
+  bid (open × (1 ± spread/2)); a limit is marketable when that quote is inside it, and then fills at the
+  quote (price improvement), never at the limit; an ``opg`` limit that isn't marketable is canceled;
+- ``opg`` orders get a random partial fill with probability `partial_prob` (seeded, reproducible): the
+  order shows ``partially_filled`` and the remainder is canceled `cancel_after_open_s` (30 s) after the open
+  (`advance` / any later read past that time settles it);
+- optionally (`reject_premarket_fractional_day`) a fractional ``day`` order submitted before the open is
+  rejected (the one order-type assumption the audit could not verify before 2026-11-02).
+Fractional ``opg``/``cls`` orders are always rejected (Alpaca's rule, model or not). None (default) = the
+original behaviour, unchanged.
 """
 from __future__ import annotations
 
 import itertools
+import math
+import random
+from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
@@ -36,6 +52,22 @@ from alpha_bot.execution.orders_policy import OrderSpec, simulate_fill
 NY = ZoneInfo("America/New_York")
 
 
+@dataclass(frozen=True)
+class PaperFillModel:
+    """Alpaca paper-like fill options for `FakeBroker` (see the module docstring). Defaults: a 2 bp quoted
+    spread, 10% random partial auction fills, remainder canceled 30 s after the open."""
+    spread_bps: float = 2.0                          # full quoted spread at the open (half on each side)
+    spread_by_symbol: tuple[tuple[str, float], ...] = ()   # per-symbol overrides, e.g. (("IWM", 3.0),)
+    partial_prob: float = 0.10
+    partial_range: tuple[float, float] = (0.2, 0.9)  # filled fraction of a partial fill
+    seed: int = 0
+    cancel_after_open_s: float = 30.0
+    reject_premarket_fractional_day: bool = False
+
+    def spread(self, symbol: str) -> float:
+        return dict(self.spread_by_symbol).get(symbol, self.spread_bps) / 1e4
+
+
 def weekday_sessions(start: date, end: date, holidays: set[date] | None = None) -> list[date]:
     holidays = holidays or set()
     return [d.date() for d in pd.bdate_range(start, end) if d.date() not in holidays]
@@ -47,8 +79,11 @@ class FakeBroker:
     def __init__(self, cash: float = 100_000.0, positions: dict[str, float] | None = None,
                  prices: dict[str, float] | None = None, now: datetime | None = None,
                  assets: dict[str, AssetInfo] | None = None, holidays: set[date] | None = None,
-                 early_closes: dict[date, time] | None = None, margin_multiplier: float | None = None) -> None:
+                 early_closes: dict[date, time] | None = None, margin_multiplier: float | None = None,
+                 fill_model: PaperFillModel | None = None) -> None:
         self.cash = cash
+        self.fill_model = fill_model
+        self._rng = random.Random(fill_model.seed) if fill_model is not None else None
         self.margin_multiplier = margin_multiplier
         self.qty: dict[str, float] = dict(positions or {})
         self.prices: dict[str, float] = dict(prices or {})
@@ -67,6 +102,19 @@ class FakeBroker:
         q = self.fail.get(name)
         if q:
             raise q.pop(0)
+
+    def _settle(self) -> None:
+        """Paper model: cancel the remainder of partially filled auction orders once their cancel time passed."""
+        if self.fill_model is None:
+            return
+        for o in self.orders.values():
+            if o["status"] == "partially_filled" and o.get("cancel_at") is not None and self.now >= o["cancel_at"]:
+                o["status"] = "canceled"
+
+    def advance(self, now: datetime) -> None:
+        """Move the fake clock (settles paper partial fills whose remainder is due to be canceled)."""
+        self.now = now
+        self._settle()
 
     def equity(self) -> float:
         return self.cash + sum(q * self.prices.get(s, 0.0) for s, q in self.qty.items())
@@ -98,6 +146,9 @@ class FakeBroker:
         to the open (no intraday range). Unfilled limits end ``canceled`` (opg) or ``expired`` (day).
         """
         partial, reject, highs, lows = partial or {}, reject or set(), highs or {}, lows or {}
+        if self.fill_model is not None:
+            self._paper_fill(open_prices, partial, reject, highs, lows, tif)
+            return
         for o in self.orders.values():
             if o["status"] not in ("new", "accepted") or tif is not None and o["tif"] != tif:
                 continue
@@ -123,12 +174,62 @@ class FakeBroker:
                      filled_at=self.now.astimezone(UTC))
         self.prices.update(open_prices)
 
+    def _paper_fill(self, open_prices: dict[str, float], partial: dict[str, float], reject: set[str],
+                    highs: dict[str, float], lows: dict[str, float], tif: str | None) -> None:
+        """`fill_at_open` under `PaperFillModel`: opening-quote fills, random auction partials, late cancel."""
+        m = self.fill_model
+        assert m is not None and self._rng is not None
+        local = self.now.astimezone(NY)
+        open_at = datetime.combine(local.date(), time(9, 30), NY)
+        for o in self.orders.values():
+            if o["status"] not in ("new", "accepted") or tif is not None and o["tif"] != tif:
+                continue
+            s = o["symbol"]
+            if s in reject or s not in open_prices:
+                o["status"] = "rejected" if s in reject else "canceled"
+                continue
+            buy = o["side"] == "buy"
+            px_open = open_prices[s]
+            quote = px_open * (1 + m.spread(s) / 2) if buy else px_open * (1 - m.spread(s) / 2)
+            lim = o.get("limit_price") if o.get("order_type") == "limit" else None
+            if lim is None or (buy and quote <= lim) or (not buy and quote >= lim):
+                px = quote
+            elif o["tif"] == "opg":
+                o["status"] = "canceled"
+                continue
+            else:                      # day limit not marketable at the open: fills at the limit if reached
+                reached = (buy and lows.get(s, px_open) <= lim) or (not buy and highs.get(s, px_open) >= lim)
+                if not reached:
+                    o["status"] = "expired"
+                    continue
+                px = lim
+            qty = o["qty"]
+            frac = partial.get(s)
+            whole = qty == int(qty)
+            if frac is None and o["tif"] == "opg" and qty >= 2 and self._rng.random() < m.partial_prob:
+                frac = self._rng.uniform(*m.partial_range)
+            q = qty if frac is None else (math.floor(qty * frac) if whole else math.floor(qty * frac * 1e6) / 1e6)
+            if frac is not None and q <= 0:
+                q = 1.0 if whole and qty >= 1 else qty
+            sign = 1 if buy else -1
+            self.qty[s] = self.qty.get(s, 0.0) + sign * q
+            if abs(self.qty[s]) < 1e-12:
+                del self.qty[s]
+            self.cash -= sign * q * px
+            full = q >= qty - 1e-12
+            o.update(filled_qty=float(q), filled_avg_price=px, filled_at=open_at.astimezone(UTC),
+                     status="filled" if full else ("partially_filled" if o["tif"] == "opg" else "canceled"),
+                     cancel_at=None if full else open_at + timedelta(seconds=m.cancel_after_open_s))
+        self.prices.update(open_prices)
+        self._settle()
+
     def fill_auction(self, prices: dict[str, float], tif: str, partial: dict[str, float] | None = None,
                      reject: set[str] | None = None) -> None:
         """Fill the open `tif` orders (``cls`` / ``opg`` / ``day``) at `prices`; other orders stay open."""
         self.fill_at_open(prices, partial=partial, reject=reject, tif=tif)
 
     def set_close(self, prices: dict[str, float]) -> None:
+        self._settle()
         self.prices.update(prices)
         self.last_equity = self.equity()
 
@@ -151,6 +252,9 @@ class FakeBroker:
             raise DuplicateClientOrderId(f"client_order_id {cid} must be unique", 422)
         if order.time_in_force in ("opg", "cls") and order.qty != int(order.qty):
             raise BrokerError("fractional orders must be day orders", 422)
+        if (self.fill_model is not None and self.fill_model.reject_premarket_fractional_day
+                and order.time_in_force == "day" and order.qty != int(order.qty) and not self._is_open()):
+            raise BrokerError("fractional orders are not accepted outside regular market hours", 422)
         if order.side is Side.SELL and order.qty > self.qty.get(order.symbol, 0.0) + 1e-9:
             raise BrokerError(f"insufficient qty for {order.symbol} (no shorting in the fake)", 403)
         bp = self.order_buying_power()
@@ -170,6 +274,7 @@ class FakeBroker:
     # -------------------------------------------------------------- ExecutionBroker
     def get_orders(self, after: datetime | None = None, status: str = "all") -> list[OrderInfo]:
         self._maybe_fail("get_orders")
+        self._settle()
         out = []
         for o in self.orders.values():
             if after is not None and o["submitted_at"] <= after:
@@ -182,6 +287,7 @@ class FakeBroker:
 
     def get_order_by_client_id(self, client_order_id: str) -> OrderInfo | None:
         self._maybe_fail("get_order_by_client_id")
+        self._settle()
         for o in self.orders.values():
             if o["client_order_id"] == client_order_id:
                 return self._info(o)
@@ -189,15 +295,18 @@ class FakeBroker:
 
     def cancel_order(self, order_id: str) -> None:
         self._maybe_fail("cancel_order")
-        if self.orders[order_id]["status"] in ("new", "accepted"):
+        if self.orders[order_id]["status"] in ("new", "accepted", "partially_filled"):
             self.orders[order_id]["status"] = "canceled"
 
-    def get_clock(self) -> ClockInfo:
-        self._maybe_fail("get_clock")
+    def _is_open(self) -> bool:
         local = self.now.astimezone(NY)
         is_session = local.date() in {d for d in weekday_sessions(local.date(), local.date(), self.holidays)}
         close = self.early_closes.get(local.date(), time(16, 0))
-        return ClockInfo(self.now, is_session and time(9, 30) <= local.time() < close)
+        return is_session and time(9, 30) <= local.time() < close
+
+    def get_clock(self) -> ClockInfo:
+        self._maybe_fail("get_clock")
+        return ClockInfo(self.now, self._is_open())
 
     def get_calendar(self, start: date, end: date) -> list[SessionInfo]:
         self._maybe_fail("get_calendar")
