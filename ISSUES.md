@@ -221,7 +221,7 @@
   intraday Sharpes (down to −2.6) blow up the cross-trial variance (RESEARCH.md → Round 3).
 - [ ] Round 3 follow-ups (each pre-registered): holdout looks for R3-1 and R3-2 after B1's; a
   1987 stress for R3-1 on VFINX (the FDM was estimated on 1981–1992, so this is not clean OOS).
-- [ ] **Exploration: EDGAR event harness** plus the 8 unconventional ideas (RESEARCH.md → Unconventional). Start with the red-flag veto overlay and activist 13D drift.
+- [ ] **Exploration: EDGAR event harness** plus the 8 unconventional ideas (RESEARCH.md → Unconventional). Start with the red-flag veto overlay and activist 13D drift. (#3 Wikipedia attention and #5 13F best ideas done 2026-11-01: ❌.)
 - [ ] Exploration E1 (LightGBM ranker vs composite, 1 trial) and E2 (ChronoBERT Lazy Prices 2.0). Specs are in RESEARCH.md → Frontier AI/ML.
 - [ ] **GP and SUE implementation check** (DEV-only diagnostics, flagged by the OSAP sanity
       check: excess-return corr with the academic legs 0.16 / 0.17 vs ≥ 0.3 expected). Look at
@@ -302,6 +302,24 @@
 
 ## ✅ Done
 
+- 2026-11-01: **Exploration X13F (13F best ideas) and XWIKI (Wikipedia attention): ❌ neither graduates.**
+  Pre-registered in `research/prereg/explore_13f_wiki.md` before any data was seen. Built `data/thirteenf.py`
+  (SEC 13F data sets 2013q2–2022q4, filing-date PIT, manager filter, best idea = max active weight vs the
+  13F-aggregate market weight of q−1, OpenFIGI + price-verified CUSIP mapping), `data/wikiviews.py`
+  (Wikidata CIK→article, article + redirect pageviews, abnormal-attention signal excluding day t),
+  `backtest/xsection.py` (monthly IC, portfolio evaluation with PSR of excess), two scripts, 13 tests.
+  - X13F: 1,144 managers / 9,036 filings with an investable best idea. Best ideas Sharpe 0.55 vs SPY 0.67
+    (PSR excess 0.18 at 10 bps), *below* the same managers' non-best holdings (0.65); best-idea-count IC
+    −0.001 (t −0.2). GURU did worse (Sharpe 0.41).
+  - XWIKI: 90% of instruments mapped. IC +0.015 (t 1.5, continuation sign); top-quintile weekly Sharpe 0.41
+    at 10 bps, bottom-quintile 4-week 0.32; PSR excess ≤ 0.31.
+  - 10 registry rows (4 exploration, 4 stress, 2 IC with blank Sharpe). One disclosed post-dry-run fix:
+    X13F-2 runs with band 0 (the 0.002 band blocked its ~0.05% entries).
+  - **Decision (Claude):** drop both as standalone strategies. Wikipedia attention could reappear only as
+    one slow feature inside a composite, as a new hypothesis.
+  - Data notes (RESEARCH.md → Unconventional): Wikimedia pageviews 429 at ~10 req/s; OpenFIGI keyless
+    ~125 CUSIPs/min. A free OpenFIGI API key (needs an account, i.e. Jeff) would make 13F remaps 10× faster;
+    not needed now.
 - 2026-10-31: **Round 3 run once** (pre-registered before running, commit 37dd948):
   `strategies/round3.py`, `tests/test_round3.py`, `scripts/round3_trials.py`. 30 registry rows were
   logged (trials, stress at 10/20 bps, B1 comparators); the registry now has 94. Both trials passed.
