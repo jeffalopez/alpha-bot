@@ -13,9 +13,10 @@ collar 5%; leveraged ETFs, actual bars where clean, synthetic before / for EFO a
    p90 quoted spread) plus √-law impact σ_daily·√(order $ / ADV $), with ADV and spreads from the read-only
    liquidity probe (scripts/liquidity_probe.py, Aug–Oct 2026 volume/quotes; no post-2022 returns are used).
    Compared with the research backtest (vector engine, 5 bps flat): drag (bps/yr) and tracking error.
-2. Variants at $10k and $1M: market-on-open instead of the collar, no 1% cash buffer, cash account
+2. Variants at $10k and $1M: market-on-open instead of the collar, no 1% cash buffer, `margin_legacy` (the
+   pre-2026-11-01 budget: same-auction sells fund buys), legacy cash account
    (pre-open buys can't use same-session sell proceeds and are reserved at the limit price: as the engine
-   stands today, rejected if they don't fit; `_clip` = the proposed fix, shrink to fit and buy the rest on the
+   stood before 2026-11, rejected if they don't fit; `_clip` = shrink to fit per order and buy the rest on the
    repair run), and the plain 5 bps cost model (no liquidity).
 3. Capacity: per leg, the largest position and the p95/max single trade as a share of capital (DEV), and the
    capital at which they reach 1% / 5% of ADV and 100% of the median opening-auction print.
@@ -105,8 +106,11 @@ def configs(name: str, slip, imp) -> dict[str, SmallAccountConfig]:
             "whole": SmallAccountConfig(rebalance=RebalanceConfig(order_style="opg_whole"), **liq),
             "market": SmallAccountConfig(**{**liq, "policy": MARKET}),
             "no_buffer": SmallAccountConfig(rebalance=RebalanceConfig(cash_buffer=0.0), **liq),
-            "cash_account": SmallAccountConfig(sells_fund_buys=False, **liq),
-            "cash_account_clip": SmallAccountConfig(sells_fund_buys=False, bp_clip=True, **liq),
+            # legacy budget models (engine_budget=False): pre-2026-11-01 margin-like, and the older cash-account
+            # studies; every other variant uses the live engine's never-borrow budget (the default)
+            "margin_legacy": SmallAccountConfig(engine_budget=False, **liq),
+            "cash_account": SmallAccountConfig(sells_fund_buys=False, engine_budget=False, **liq),
+            "cash_account_clip": SmallAccountConfig(sells_fund_buys=False, bp_clip=True, engine_budget=False, **liq),
             "flat_5bps": SmallAccountConfig(fees=FEES_2027, policy=pol)}
 
 
@@ -189,7 +193,10 @@ def render(sa: pd.DataFrame, cap: pd.DataFrame, liq: dict, refs: dict) -> str:
          "σ_daily·√(order $ / ADV $); fees: SEC $20.60/$1M + FINRA TAF at the 2027 rate ($0.000232/sh, cap "
          "$11.61), rounded up per order. *Research* = vector engine at 5 bps flat, the numbers each strategy was "
          "selected on. Drag > 0 = the real account does worse. *Liquidity cost* = drag minus the same run at "
-         "5 bps flat (spreads + impact only). Collared runs carry gap-day noise of ±20–60 bps/yr vs market orders "
+         "5 bps flat (spreads + impact only). Buy budget: the live engine's never-borrow clip (buys reserved at "
+         "their limit within 99.5% of pre-auction cash; sell-funded buys wait a session; `engine_budget`, the default "
+         "since 2026-11-01); `margin_legacy` = the earlier model where same-auction sells funded buys. "
+         "Collared runs carry gap-day noise of ±20–60 bps/yr vs market orders "
          "(a handful of gap days; read its sign as noise, see small_account_and_order_policy.md).", "",
          "Research CAGR (DEV, 5 bps): " + "; ".join(f"`{k}` {v:+.2%}" for k, v in refs.items()), "",
          "## 1. Fractional vs whole shares, every size (collared orders, liquidity-aware costs)", "",
@@ -258,7 +265,7 @@ def main(argv=None) -> None:
             for v in ("fractional", "whole", "flat_5bps"):
                 rows.append(run_row(name, v, cap, w, data, reb, cf[v], ref))
         for cap in (10_000.0, 1_000_000.0):
-            for v in ("market", "no_buffer", "cash_account", "cash_account_clip"):
+            for v in ("market", "no_buffer", "margin_legacy", "cash_account", "cash_account_clip"):
                 rows.append(run_row(name, v, cap, w, data, reb, cf[v], ref))
         caps += capacity(name, w, data, reb, liq)
         print(name, "done", flush=True)

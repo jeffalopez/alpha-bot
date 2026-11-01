@@ -20,7 +20,16 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 ## 📌 Decisions made
 
-- 2026-11-01 (night): **Never-borrow + self-healing fixes merged** (pre-flight H1/M3/M4, merge-review MR-1/3/6/7, rehearsal F1/F2/F3, fractional-rejection handling). Buys are budgeted at the limit price within min(buying power, cash) for every slot. Small overdrafts (≤2% of equity) are LOG + a sell-only `raise_cash` run. The self-test DEGRADEs only on the trading-critical test set (`monitor/selftest.py`) and never stays stale. Day 1 entries are trimmed ~1.5% (slot5 ~4.5%) and topped up by Tuesday's repair. Follow-ups: monitor.yml passes failed test ids to `--tests-failed`; the shadow simulator should model the one-day rotation lag.
+- 2026-11-01 (night): **Never-borrow + self-healing fixes merged** (pre-flight H1/M3/M4, merge-review MR-1/3/6/7, rehearsal F1/F2/F3, fractional-rejection handling). Buys are budgeted at the limit price within min(buying power, cash) for every slot. Small overdrafts (≤2% of equity) are LOG + a sell-only `raise_cash` run. The self-test DEGRADEs only on the trading-critical test set (`monitor/selftest.py`) and never stays stale. Day 1 entries are trimmed ~1.5% (slot5 ~4.5%) and topped up by Tuesday's repair. Follow-up: monitor.yml passes failed test ids to `--tests-failed`. (The shadow simulator now models the lag: next entry.)
+- 2026-11-01 (night): **Shadow simulator and small-account study use the engine's never-borrow budget** (Claude). Both
+  plan through `shadow.plan_engine_legs` (the engine's own `clip_buys_to_buying_power` and `BP_SAFETY`), so the bootstrap
+  trim, the one-day rotation lag and the top-up are in the simulator too. Why this is consistent with the forward-exam
+  prereg (FX-2026-11, not edited): A1–A3 test H1 "paper matches its simulator", i.e. implementation faults. A simulator
+  that ignores a designed engine rule scores that rule as a fault: in a test a single 97% rotation put the old
+  simulator 1.91% off paper (A2 allows ±0.50%), while the new one tracks the FakeBroker paper account to float precision.
+  No bound, metric, data source or strategy changes; only the measuring side changes, and before the first fill
+  (2026-11-02 09:30 ET), so no exam clock or §8.3 restart is involved. The lag still counts against the strategy where
+  it should: A7 (research re-run vs paper) and G5 (vs the research backtest) see it. Not a trial.
 Newest first, one line each; the full text is behind each [full] link.
 
 - 2026-11-01 (night): **Day-lab hardening and FWD-0 merged** (post-open repair run, unreadable-state safety). [full][d11]
@@ -162,7 +171,11 @@ Newest first, one line each; the full text is behind each [full] link.
 - [ ] **Scaling-playbook follow-ups (2026-11-01, `research/results/2026-11_scaling_playbook.md` §7):**
       (a) verify on paper that pending sells don't count as buying power at multiplier 1 (the slot7 borrowing-cap
       test); (b) `day` limit instead of OPG for thin legs (EFO, TYD) before R7-1 could trade real money; (c) G5 vs
-      the no-borrow mode (B1 TE ≈ 45 bps under the clip fix, above G5's 30); (d) add to RESEARCH.md: no cash
+      the no-borrow mode, now measured with the engine's own budget (playbook re-run 2026-11-01, DEV, fractional):
+      TE vs research B1 45–47 bps at every size (was 26–27; G5 needs ≤ 30), core 28–30 (was 19), growth 144 (was
+      106); drag +8 to +19 bps/yr. B1 fails G5 by TE at every size until a same-session way to fund rotations exists
+      (e.g. a post-open buy leg after the sells fill): an engine proposal, not a G5 change. A7's bounds (B1/core 150,
+      growth 300) still hold; (d) add to RESEARCH.md: no cash
       accounts, account-config fields, the 2026-10 liquidity snapshot.
 - [ ] Record B1's deployment row (kill rules from `reports/stress/spy_voltarget.md` p99 bands, BIL/SGOV cash)
       in `research/deployments.csv`. Re-run `scripts/stress_rehearsal.py` with the deployed cash symbol first.
@@ -327,6 +340,13 @@ infrastructure chaos drills (`scripts/push_paper_reports.sh`), slot-5 leveraged-
 of the order path, CG-1 congressional study (❌ FAIL), security review + hardening, pre-flight review fixes
 (buying-power clip), cross-source data validation, FWD-0 real-fund forward benchmarks, P7 return stacking (❌ FAIL), fallback waits for in-progress GitHub runs (MR-5), Mac fallback verified for Monday.
 
+- 2026-11-01 (night): **Shadow simulator / small-account budget parity.** `execution/shadow.py`: `engine_buy_budget`,
+  `plan_engine_legs` (engine pipeline as one pure function), used by `simulate_equity` (collar and market; a clipped
+  day retries like a missed leg). `backtest/small_account.py`: `engine_budget=True` default (legacy models behind
+  `engine_budget=False`); `scripts/scaling_playbook.py` gains a `margin_legacy` variant and was re-run
+  (`reports/live_readiness/scaling_playbook.md`). Tests: `tests/test_engine_budget_parity.py` (engine on FakeBroker
+  == simulator plans for bootstrap trim + top-up, rotation with a partial sell, gap-up, normal day, market; end-to-end
+  shadow gap ≈ 0). `reports/live_readiness/small_account_and_order_policy.md` (collar selection) was not re-run.
 - 2026-11-01: **Docs/gate cleanup** (Jeff-approved). ARCHITECTURE.md 200k → 30k chars, ISSUES.md 198k → 30k; change
   logs, Done items, full decision text and stale/duplicate items moved verbatim to `docs/history/` (100% line
   coverage). Gate: ARCHITECTURE.md only on structural changes; 40k caps (warn 32k) on all four core docs. Tests:
