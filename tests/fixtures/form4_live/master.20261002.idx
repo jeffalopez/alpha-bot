@@ -1,0 +1,14 @@
+Description:           Daily Index of EDGAR Dissemination Feed
+Last Data Received:    Oct 02, 2026
+Comments:              webmaster@sec.gov
+Anonymous FTP:         ftp://ftp.sec.gov/edgar/
+
+CIK|Company Name|Form Type|Date Filed|File Name
+--------------------------------------------------------------------------------
+1072627|KINGSWAY Corp|4/A|20261002|edgar/data/1072627/0001072627-26-900056.txt
+884269|ALPHA PRO TECH LTD|4/A|20261002|edgar/data/884269/0001347444-26-000006.txt
+1911066|Nuveen Churchill Private Capital Income Fund|4|20261002|edgar/data/1911066/0001225208-26-008020.txt
+9999990|Synthetic Widgets Inc|4|20261002|edgar/data/9999990/0009999999-26-000001.txt
+9999991|Big Holder LP|4|20261002|edgar/data/9999991/0009999999-26-000001.txt
+9999992|Doe Jane|4|20261002|edgar/data/9999992/0009999999-26-000001.txt
+9999990|Synthetic Widgets Inc|SC 13G|20261002|edgar/data/9999990/0009999999-26-000002.txt

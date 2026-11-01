@@ -98,10 +98,11 @@
 - [ ] **Paper shadow test:** a daily job compares paper fills and equity with the
       simulator's prediction for the same days, then reports tracking error.
 - [ ] **Next: S1 Quality Compounder.** The EDGAR adapter is done (`data/edgar.py`). Next are the screen and the backtest on a point-in-time universe.
-- [ ] Insider data for the *current* quarter (the bulk sets lag a quarter): daily EDGAR index plus Form 4 XML, needed before paper-trading any insider signal.
 - [ ] Universe survivorship: find a source of pre-2018 delisted small/mid-cap tickers (e.g. EDGAR
       CIK→ticker history) to close the gap documented in RESEARCH.md → Alpaca historical universe data.
-- [ ] Paper-trading loop against the broker's paper account.
+- [ ] Paper-trading loop against the broker's paper account. For any insider signal, its daily job should call
+      `form4_live.load_insider_trades_live(as_of=today)` pre-open (D's index is posted about 10 pm ET on D), keep
+      `lag_days=1`, and alert if the latest cached index day is more than 1 business day old.
 - [ ] Risk manager: caps, daily loss limit, kill switch.
 
 ## 🐛 Known Bugs
@@ -110,6 +111,17 @@
 
 ## ✅ Done
 
+- 2026-10-31: **Current-quarter insider data closed: built `data/form4_live.py`.** It discovers Form 4/4-A filings from
+  EDGAR's daily master index, fetches each filing's XML, converts it to bulk-format rows, and runs the unchanged
+  `edgar.parse_form345`, so the schema and dtypes are identical and `insider_purchases`/`insider_buy_signal` work
+  unchanged. The per-day cache is incremental, resumable, and idempotent, and failed fetches are retried.
+  `load_insider_trades_live()` combines bulk + feed with edgar's amendment de-dupe and routine flag.
+  - Validation on 2026-09-14 → 09-30 against the bulk set: 5,225/5,225 rows reproduced (100%), 0 extra. All
+    remaining differences are bulk-side: an arbitrary co-owner order on joint filings, a quoting artifact, and one
+    bulk row-mix-up (RESEARCH.md → SEC EDGAR).
+  - Backfill to 2026-10-30: 9,314 filings in 33 min, done. A daily run takes about 1 min (1–5 min on spike days).
+  - Decision: the live primary owner on tied joint filings is the first XML owner. It's deterministic, while bulk's
+    choice isn't reproducible. No edgar.py edits.
 - 2026-10-31: Intraday branch merged. Corrected its trial count from N = 31 to 22 in RESEARCH.md; no verdict changed.
 - 2026-10-31: **S3 intraday built and tested; nothing passes.** I built minute SIP data (DEV only, calendar sessions, DST and
   half-days), an intraday backtester (fills at the next bar open, 2 bps/side + 1 bp MOC, no leverage, flat overnight), and the
