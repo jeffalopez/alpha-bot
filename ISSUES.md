@@ -147,6 +147,12 @@ Newest first, one line each; the full text is behind each [full] link.
   `research/prereg/forward_exam_2026-11.md` §5–§8 exactly (research re-run on total-return bars, dividends
   added back to paper, block vol by SPY regime, B4 episodes, one-sided C test). Test it on synthetic data. It may
   not change any number. Then run the independent audit (CLAUDE.md §6) and take the single-shot verdict.
+  Expose `golive_verdict(slot, *, repo_dir, today)` → `{verdict, evidence, earliest}` (or commit
+  `reports/forward_exam/<slot>*.json` with `{slot, verdict}`) so `scripts/go_live_status.py` G1 reads it.
+- [ ] **Go-live status** (`scripts/go_live_status.py`, read-only): re-run after a `git fetch origin paper-reports`
+  (weekly, or before any proposal) and commit `reports/golive/status.json` so the dashboard's "Road to real money"
+  stays current. Fill/missed-fill explanations for G3/G6 go in ISSUES.md or `reports/golive/explanations.md`
+  (name the `client_order_id`).
 - [ ] Review the shadow-test tracking error after ~20 paper sessions. It must be small and
       explained before any live proposal (CLAUDE.md §4).
 - [ ] **Collared orders: verify on paper (first execute runs, from 2026-11-02).** Check in the first reports: (1)
@@ -328,6 +334,12 @@ infrastructure chaos drills (`scripts/push_paper_reports.sh`), slot-5 leveraged-
 of the order path, CG-1 congressional study (❌ FAIL), security review + hardening, pre-flight review fixes
 (buying-power clip), cross-source data validation, FWD-0 real-fund forward benchmarks, P7 return stacking (❌ FAIL), fallback waits for in-progress GitHub runs (MR-5), Mac fallback verified for Monday.
 
+- 2026-11-01: **Go-live gate status** (`scripts/go_live_status.py`, `ops/golive.py`): G1–G9 of GO_LIVE Part B per
+  candidate (slot1 B1, slot8 core, slot5 growth), ✅/⏳/❌ with evidence and earliest date, from the repo + paper-reports
+  (read via git only) → `reports/golive/status.json`; dashboard "Road to real money" section. Read-only: G9 only looks
+  for Jeff's dated line. Today: 1 of 9 for each (G8); earliest calendar date 2027-05-06 (forward exam), and G2 (live
+  drills), G5/G7/G9 wait on work or Jeff. G5 at the recommended $5,000 fails for growth (TE 107 bps > 30).
+  Tests: `tests/test_golive.py` (day 1, mid-way, all green but G9).
 - 2026-11-01: **Docs/gate cleanup** (Jeff-approved). ARCHITECTURE.md 200k → 30k chars, ISSUES.md 198k → 30k; change
   logs, Done items, full decision text and stale/duplicate items moved verbatim to `docs/history/` (100% line
   coverage). Gate: ARCHITECTURE.md only on structural changes; 40k caps (warn 32k) on all four core docs. Tests:

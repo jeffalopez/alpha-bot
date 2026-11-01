@@ -75,6 +75,7 @@ or stopping for good).
 
 Each gate names its evidence. Claude records the evidence (links to reports, numbers) in ISSUES.md
 in one "Go-live evidence" entry before proposing go-live. Any gate that fails means no proposal.
+Current status of every gate per candidate: `scripts/go_live_status.py` (read-only) → `reports/golive/status.json`.
 
 | # | Gate | Pass criterion | Evidence |
 |---|---|---|---|

@@ -189,7 +189,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `monitor/flags.py` | `HALT_SAFE` / `DEGRADE` / `RESYNC` flag files shared with the engine. |
 | `monitor/digest.py` | Weekly plain-English one-pager for Jeff. |
 | `monitor/combined.py` | Root `health.json` and weekly digest over all slots and the virtual leaderboard. |
-| `monitor/dashboard.py` | Phone dashboard `DASHBOARD.md` + per-account SVG trend lines on `paper-reports`. |
+| `monitor/dashboard.py` | Phone dashboard `DASHBOARD.md` + per-account SVG trend lines on `paper-reports`; optional "Road to real money" from `reports/golive/status.json`. |
 | `monitor/bands.py` | Expected-range bands: where each slot's live metrics sit vs its pre-2023 bootstrap fan. |
 | `monitor/crosscheck.py` | LOG check `data_crosscheck`: held symbols vs Yahoo after the close (≤ 20 s), `reports/monitor/<slot>/crosscheck.csv`. |
 
@@ -200,6 +200,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `ops/__init__.py` | Package docstring. |
 | `ops/budget.py` | GitHub Actions minute-budget guard (2,000 min/month), surplus planner, `ops/budget.json`. |
 | `ops/fallback.py` | Local fallback runner on Jeff's Mac: runs a job only when GitHub's run left no trace. |
+| `ops/golive.py` | Read-only GO_LIVE Part B gates G1–G9 per candidate (slot1/8/5) from the repo + the paper-reports ref (`git ls-tree`/`show` only; forward-exam hook `golive_verdict`). Never enables anything. Not stdlib-only. |
 
 ## Data flows
 
@@ -370,7 +371,7 @@ Python ≥ 3.11, src layout, packaged with hatchling (`pyproject.toml`). Runtime
 
 | Group | Scripts |
 |---|---|
-| Checks (read-only) | `scripts/check_connection.py` (Alpaca keys), `scripts/check_live_inputs.py` (live = backtest inputs), `scripts/validate_form4_live.py` (Form 4 feed), `scripts/data_crosscheck.py` (Alpaca vs Yahoo: `dev`, `live`, `scan`), `scripts/liquidity_probe.py` |
+| Checks (read-only) | `scripts/go_live_status.py` (G1–G9 table → `reports/golive/status.json`), `scripts/check_connection.py` (Alpaca keys), `scripts/check_live_inputs.py` (live = backtest inputs), `scripts/validate_form4_live.py` (Form 4 feed), `scripts/data_crosscheck.py` (Alpaca vs Yahoo: `dev`, `live`, `scan`), `scripts/liquidity_probe.py` |
 | Cache and table builders | `scripts/build_stock_inputs.py`, `scripts/build_delisted.py` (`v2` universe), `scripts/build_events.py`, `scripts/build_monitor_reference.py` (`monitor/reference/`), `scripts/build_expected_bands.py` (`config/expected_bands.json`) |
 | Rounds 1–8 trials | `scripts/run_strategy_library.py`, `scripts/validation_round1.py`, `scripts/osap_check.py`, `scripts/run_round2.py`, `scripts/round3_trials.py`, `scripts/round4_trials.py`, `scripts/round4_macro_trials.py`, `scripts/round4_lazy_prices.py`, `scripts/lazy_prices_diagnostics.py`, `scripts/round5_trials.py`, `scripts/round5_core_levered.py`, `scripts/round6_crash_only.py`, `scripts/round7_growth.py`, `scripts/bear_markets_oos.py` (R8-BEAR) |
 | Robustness and reruns | `scripts/robustness_gates.py`, `scripts/robustness_gates_extra.py`, `scripts/longhist_checks.py`, `scripts/slot_audit.py`, `scripts/rerun_stmom_for_audit.py`, `scripts/rerun_stmom_v2.py` |
