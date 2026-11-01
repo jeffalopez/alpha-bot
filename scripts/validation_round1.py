@@ -85,7 +85,7 @@ def main() -> None:
     n, var = R.trial_stats()
     print(f"\nRegistry: N = {n} trials, var(per-period SR) = {var:.3e}")
     for fam in ("B", "round1"):
-        for mode in ("excess", "vol_matched"):
+        for mode in ("excess", "vol_matched_rf", "vol_matched"):   # vol_matched (rf = 0) kept as legacy
             print(f"\n== SPA {fam} vs SPY, {mode}\n{V.spa_registry(fam, mode=mode, n_boot=5000)}")
     for mode in ("raw", "excess"):
         print(f"\n== PBO round1 ({mode})\n{V.pbo_registry('round1', mode=mode)}")

@@ -38,7 +38,7 @@ from alpha_bot.backtest.research import (
     trial_stats,
 )
 from alpha_bot.backtest.stress import EPISODES, bootstrap_table, episode_table, longest_underwater
-from alpha_bot.backtest.validation import excess_matrix, spa_test, speed_limit_from_returns
+from alpha_bot.backtest.validation import excess_matrix, spa_test, spa_vol_matched, speed_limit_from_returns
 from alpha_bot.backtest.vector import benchmark_equity, rebalance_dates, run_vector_backtest
 from alpha_bot.data.levered import (
     FUNDS,
@@ -196,12 +196,14 @@ def part_predev(log: bool) -> dict:
             "plateau_all_neighbors": all(all(v.values()) for v in plateau.values())}
     fam = {"core_growth|center": rets(c10), **{f"core_growth|{k}": rets(runs[(k, GATE_BPS)]) for k in PLATEAU}}
     spa = spa_test(excess_matrix(fam), n_boot=2000)
-    spa_vm = spa_test(excess_matrix(fam, "vol_matched"), n_boot=2000, mode="vol_matched")
+    spa_vm = spa_test(excess_matrix(fam, "vol_matched"), n_boot=2000, mode="vol_matched")   # legacy rf = 0
+    spa_vmrf = spa_vol_matched(fam, n_boot=2000)   # default since audit 2026-11: leverage financed at T-bills
     ex = (r - rb.reindex(r.index)).dropna()
     sk, ku = return_moments(ex)
     sr_ex = float(ex.mean() / ex.std())
     n_trials, sr_var = trial_stats()
     reported = {"spa_excess_p": spa.p_spa_consistent, "spa_volmatched_p": spa_vm.p_spa_consistent,
+            "spa_volmatched_rf_p": spa_vmrf.p_spa_consistent,
                 "psr_excess_vs_spy": probabilistic_sharpe(sr_ex, len(ex), sk, ku),
                 "dsr_excess_vs_spy": deflated_sharpe(sr_ex, len(ex), max(n_trials, 2), sr_var, sk, ku),
                 "excess_vs_spy_sharpe_ann": sr_ex * math.sqrt(252), "registry_N": n_trials,
