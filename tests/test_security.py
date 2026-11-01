@@ -69,7 +69,7 @@ def test_least_privilege_token(name):
         perms = job.get("permissions")
         assert isinstance(perms, dict), f"{name}:{jid} must declare its own permissions"
         runs = " ".join(s.get("run", "") for s in job.get("steps", []))
-        pushes = "git push" in runs
+        pushes = "git push" in runs or "push_paper_reports.sh" in runs   # the shared push script runs git push
         assert (perms.get("contents") == "write") == pushes, f"{name}:{jid}: contents: write iff it pushes"
         assert perms.get("actions") != "write" or "--dispatch" in runs, f"{name}:{jid}: actions: write only to dispatch"
         assert set(perms) <= {"contents", "actions"}, f"{name}:{jid}: unexpected scopes {perms}"
