@@ -225,13 +225,18 @@ class B1TrendBlend(SignalStrategy):
     default_params = {"risk_b1": 0.7, "blend_vol_window": 252, "blend_min_obs": 126, "cash_symbol": "CASH",
                       "slippage_bps": 5.0, "sleeve_vol_window": 63}
 
+    def make_sleeve(self) -> SignalStrategy:
+        """The diversifying sleeve (R3-2: `etf_trend_sleeve`). Subclasses swap it (round 5)."""
+        p = self.params
+        return EtfTrendSleeve(cash_symbol=p["cash_symbol"], vol_window=p["sleeve_vol_window"])
+
     def components(self, data: Panels) -> dict[str, Any]:
         p = self.params
         cash = p["cash_symbol"]
         b1 = SpyVolTarget(cash_symbol=cash)
         b1_w = b1.weights(data.select(["SPY", cash])).reindex(columns=data.symbols, fill_value=0.0)
-        sl = EtfTrendSleeve(cash_symbol=cash, vol_window=p["sleeve_vol_window"])
-        sl_w = sl.weights(data)
+        sl = self.make_sleeve()
+        sl_w = sl.weights(data).reindex(columns=data.symbols, fill_value=0.0)
         r_b1 = _simulate(b1_w, data, b1.rebalance, p["slippage_bps"])
         r_sl = _simulate(sl_w, data, sl.rebalance, p["slippage_bps"])
         win, mo = p["blend_vol_window"], p["blend_min_obs"]
