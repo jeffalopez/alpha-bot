@@ -367,6 +367,14 @@ Essential (never guarded): paper-trade `paper`, daylab `lab`, monitor `slot` + `
 ## Change log (structural changes only, newest first)
 
 - 2026-11-01: tests: bands provenance matched by `returns_hash`; fallback git-race drills `MAC_ONLY`; `config/expected_bands.json` row ids re-mapped.
+- 2026-11-01: **Coverage audit (order path).** `reports/quality/coverage_2026-11.md` (per-module line+branch
+  coverage before/after, risk ranking). New tests: `tests/property/test_prop_{execution,monitor,slots,budget,fallback,
+  holdout}.py`, `tests/test_order_path_gaps.py`, `tests/test_daylab_gaps.py`, `tests/test_monitor_cli.py`. Behaviour changes: `rebalance.plan_rebalance`
+  emits sell legs first and budgets buys against them, truncates fractional remainders (full exits send the exact
+  remainder); `daylab.DayLab` confirms a failed submission by client id and re-checks `error`/`not_found` orders;
+  `fallback.plan` plans every lab slot (slot7 included); `slots.parse_slots` raises only `SlotConfigError` (NaN
+  slippage and bad `initial_equity` rejected); `research._clip_obj` also drops rows of a dated frame published after
+  the DEV end. `pytest-cov` used for measurement only (not a dependency). No interface changes.
 - 2026-11-01: **Research knowledge base restructure.** RESEARCH.md (360k chars) split verbatim into `research/topics/*.md` (23 files) + a ≤ 40k graded summary; `research/archive/` and `research/README.md` added. `scripts/check_docs.py` gains `check_sizes()`/`topic_files()` (RESEARCH.md cap 40k, warn 32k; topic cap 60k) + `tests/test_check_docs.py`. Docstring/comment references in `src/` and `scripts/` re-pointed to topic files (no behaviour change). No new dependencies.
 - 2026-11-01: **Autonomous research runner.** New package `research/` (`alpha_bot.research.prereg` front-matter schema
   v1 + validator, `alpha_bot.research.runner` CLI), `.github/workflows/research-run.yml`, `tests/test_research_runner.py`,
@@ -571,10 +579,10 @@ launchd (weekdays, PT) ─► fallback run --phase P ─► flock ~/alpha-bot-fa
 | phase | jobs | evidence that GitHub ran (today's session, ET) | act window (ET) |
 |---|---|---|---|
 | morning | `paper:<slot>` (live.py, slots 1/2/3/5/6) | `state/<slot>/*.json` `last_completed == today`, or a `runs.log` line dated today with ` execute ` | [open − 18, open − 6) = [09:12, 09:24) |
-| morning | `daylab_am:slot4` (daylab run, exits) | `reports/slot4/runs.log` execute line before 12:00 | [09:12, 12:00) |
+| morning | `daylab_am:<lab>` per lab slot (slot4, slot7; daylab run, exits) | `reports/<lab>/runs.log` execute line before 12:00 | [09:12, 12:00) |
 | morning | `virtual` | every `state/virtual/<name>.json` `through ≥` previous session | [09:12, 16:00) |
-| afternoon | `daylab_pm:slot4` (entries) | `state/slot4/daylab.json` `sessions[today].decision/blocked`, or an execute line ≥ 12:00 not `entry=before_window` | [close − 20, close − 12) = [15:40, 15:48); none on early-close days |
-| evening | `monitor:<slot>`, `monitor_lab:slot4`, `combined` | `health/<slot>.json` / `health.json` `day == today` | [18:00, 23:30) |
+| afternoon | `daylab_pm:<lab>` (entries) | `state/<lab>/daylab.json` `sessions[today].decision/blocked`, or an execute line ≥ 12:00 not `entry=before_window` | [close − 20, close − 12) = [15:40, 15:48); none on early-close days |
+| evening | `monitor:<slot>`, `monitor_lab:<lab>`, `combined` | `health/<slot>.json` / `health.json` `day == today` | [18:00, 23:30) |
 
 Any execute trace counts as "ran" (even a noop/halt/error): the fallback replaces a run that never happened,
 not a retry of one that failed. Slots before their `since` and slots without keys in `~/alpha-bot/.env` are

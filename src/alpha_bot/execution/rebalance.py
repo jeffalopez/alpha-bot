@@ -92,6 +92,13 @@ def _round_qty(q: float, fractional: bool, decimals: int) -> float:
     return float(math.trunc(q))
 
 
+def _trunc_frac(x: float, decimals: int) -> float:
+    """`x` truncated toward zero to `decimals` places, tolerating float noise just below a step
+    (0.29999999999999982 → 0.3): the result exceeds `x` by at most 1e-6 of one step."""
+    f = 10 ** decimals
+    return math.floor(x * f + 1e-6) / f if x > 0 else 0.0
+
+
 def effective_weights(targets: dict[str, float], cash_buffer: float) -> dict[str, float]:
     bad = {s: w for s, w in targets.items() if not (isinstance(w, int | float) and math.isfinite(w)) or w < 0}
     if bad:
@@ -167,7 +174,35 @@ def plan_rebalance(
 
     sells = [(s, dq, px, fe) for s, dq, px, fe in deltas if dq < 0]
     buys = [(s, dq, px, fe) for s, dq, px, fe in deltas if dq > 0]
-    sell_notional = sum(-dq * px for _, dq, px, _ in sells)
+
+    def emit(s: str, dq: float, px: float, fe: bool) -> None:
+        side = Side.BUY if dq > 0 else Side.SELL
+        q = abs(dq)
+        if cfg.order_style == "day":
+            plan.orders.append(PlannedOrder(s, side, q, "day", px, "d"))
+            return
+        whole = float(math.floor(q + EPS))
+        if side is Side.SELL and whole > q + 1e-12:     # 2.999999999 held: EPS must not round a sell up to 3
+            whole -= 1.0
+        # Never round() up: rounding a full exit of a 7+-decimal position (Alpaca reports 9) sold more than
+        # held (1.9609375 → 1 + 0.960938), which the broker rejects. A full exit sends the exact remainder
+        # (q is the held qty; the broker adapter rounds to Alpaca's 9 decimals), so no dust is left behind.
+        rem = max(q - whole, 0.0) if fe else _trunc_frac(q - whole, cfg.qty_decimals)
+        if whole >= 1:
+            plan.orders.append(PlannedOrder(s, side, whole, "opg", px, "w"))
+        if rem > EPS:
+            if rem * px >= cfg.min_fractional_notional:
+                plan.orders.append(PlannedOrder(s, side, rem, "day", px, "f"))
+            else:
+                plan.notes.append(f"{s}: fractional remainder {rem} (${rem * px:.2f}) below "
+                                  f"${cfg.min_fractional_notional:.0f}, dropped")
+
+    # Sell legs first: buys are budgeted against the sell legs actually emitted, not the planned deltas
+    # (a dropped sub-$1 fractional sell remainder otherwise funded buys that check_orders then rejected
+    # as leverage, aborting the whole run).
+    for x in sells:
+        emit(*x)
+    sell_notional = sum(o.notional for o in plan.orders if o.side is Side.SELL)
     buy_notional = sum(dq * px for _, dq, px, _ in buys)
     available = cash + sell_notional
     if buying_power is not None:
@@ -187,24 +222,8 @@ def plan_rebalance(
                 continue
             scaled.append((s, q, px, fe))
         buys = scaled
-        buy_notional = sum(dq * px for _, dq, px, _ in buys)
-
-    for s, dq, px, _fe in sells + buys:
-        side = Side.BUY if dq > 0 else Side.SELL
-        q = abs(dq)
-        if cfg.order_style == "day":
-            plan.orders.append(PlannedOrder(s, side, q, "day", px, "d"))
-            continue
-        whole = float(math.floor(q + EPS))
-        rem = round(q - whole, cfg.qty_decimals)
-        if whole >= 1:
-            plan.orders.append(PlannedOrder(s, side, whole, "opg", px, "w"))
-        if rem > EPS:
-            if rem * px >= cfg.min_fractional_notional:
-                plan.orders.append(PlannedOrder(s, side, rem, "day", px, "f"))
-            else:
-                plan.notes.append(f"{s}: fractional remainder {rem} (${rem * px:.2f}) below "
-                                  f"${cfg.min_fractional_notional:.0f}, dropped")
+    for x in buys:
+        emit(*x)
     plan.sell_notional = sum(o.notional for o in plan.orders if o.side is Side.SELL)
     plan.buy_notional = sum(o.notional for o in plan.orders if o.side is Side.BUY)
     return plan

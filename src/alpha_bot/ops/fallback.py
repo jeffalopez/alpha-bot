@@ -282,13 +282,15 @@ def plan(phase: str, now: datetime, session: Session | None, prev_session: date 
             job.action, job.reason = "run", "missing on paper-reports after the deadline"
         jobs.append(job)
 
-    lab = next(iter(cfg.lab_slots().values()), None)
+    # Every day-trade lab (slot4 and slot7). Until 2026-11 only the first lab was planned, so slot7 had no
+    # fallback: if Actions didn't run, its overnight lots weren't sold at the next open.
+    labs = list(cfg.lab_slots().values())
     if phase == "morning":
         for s in cfg.trading_slots().values():
             add(Job(f"paper:{s.name}", "paper", s.name, win["paper"], (s.key_env, s.secret_env),
                     (f"state/{s.name}", f"reports/{s.name}", f"alerts/{s.name}"), f"paper {s.name}"),
                 paper_ran(root, s, day), since=s.since, keys_ok=has_keys(s))
-        if lab is not None:
+        for lab in labs:
             add(Job(f"daylab_am:{lab.name}", "daylab_am", lab.name, win["daylab_am"], (lab.key_env, lab.secret_env),
                     (f"state/{lab.name}", f"reports/{lab.name}"), f"daylab {lab.name} (morning)"),
                 daylab_morning_ran(root, lab, day), since=lab.since, keys_ok=has_keys(lab))
@@ -300,7 +302,7 @@ def plan(phase: str, now: datetime, session: Session | None, prev_session: date 
                 virtual_ran(root, sorted(v.strategies), prev_session) if prev_session else None,
                 keys_ok=bool(env.get(vk[0]) and env.get(vk[1])))
     elif phase == "afternoon":
-        if lab is not None:
+        for lab in labs:
             early = None
             if session.early_close and not bool((lab.params or {}).get("trade_early_close", False)):
                 early = "early-close day: the lab takes no entries"
@@ -313,7 +315,7 @@ def plan(phase: str, now: datetime, session: Session | None, prev_session: date 
                     (f"state/{s.name}", f"reports/{s.name}", f"reports/monitor/{s.name}", f"reports/weekly/{s.name}",
                      f"alerts/{s.name}", f"health/{s.name}.json"), f"monitor {s.name}"),
                 monitor_ran(root, s.name, day), keys_ok=has_keys(s))
-        if lab is not None:   # no keys → the lab monitor itself writes "not_configured" (as in monitor.yml)
+        for lab in labs:   # no keys → the lab monitor itself writes "not_configured" (as in monitor.yml)
             add(Job(f"monitor_lab:{lab.name}", "monitor_lab", lab.name, win["monitor"], (lab.key_env, lab.secret_env),
                     (f"state/{lab.name}", f"reports/{lab.name}", f"reports/weekly/{lab.name}",
                      f"health/{lab.name}.json"),
