@@ -699,6 +699,19 @@
 
 ## 📋 Backlog
 
+- [ ] **Needs review: research audit 2026-11 (intraday/alt-data/LETF/PDT; no config changed)**, from
+  `research/audit/2026-11_literature_intraday_altdata_audit.md`. The authors of the overnight drift (Boyarchenko-Larsen-Whelan, NY Fed
+  2026-07-01) report it has been ≈ 0 since 2021, and Lou-Polk-Skouras had been mis-cited, so **every slot4/slot7 sleeve grades C
+  as an edge**. They remain valid as fill-cost and decay *measurements*. Follow-ups:
+  (1) label lab sleeves "measurement only, grade C" in the lab digest and add a pre-stated decay chart;
+  (2) build a multi-night sleeve type with a CLS exit, then run `research/prereg/draft_20261101_tlt_month_end.md` (Hartley-Schwarz
+  month-end Treasuries, grade B) as one DEV exploration trial before it replaces slot7 `o_tlt`;
+  (3) adopt the audit's lab cadence: weekly = execution only (no rule/threshold/symbol changes, no P&L reading); monthly = scout
+  and drafts; quarterly = at most one pre-registered sleeve change per lab;
+  (4) don't re-propose R2I-2 QQQ on measured auction costs alone (its prior is now much weaker);
+  (5) DatedGPT checkpoints are public, so a $0 point-in-time LLM exploration test is feasible.
+  slot5: the LETF fee table in `data/levered.py` is conservative vs the issuers' current fees, so no rerun is needed.
+
 - [ ] **DRAFT prereg (research scout 2026-11, not registered, not run):** `research/prereg/draft_202611_sector_rs_rotation.md`
   (industry momentum on 9 SPDR sector ETFs; prior: probably fails). Needs a working session to finalize and commit
   as a registration before any trial.
@@ -929,7 +942,11 @@
 - 2026-11-01: Fixed audit follow-up #1. `heartbeat.cancel_stale_own_orders` now cancels only after today's close (or on a non-session day), so a pre-open manual or delayed monitor run can no longer cancel the morning's OPG orders. Test: `test_never_cancels_pre_open_auction_orders`.
 
 - 2026-11-01: Research audit of the data, broker and ops notes in RESEARCH.md (Alpaca paper trading, order types, data plans, universe, survivorship, EDGAR, long history, live readiness, broker choice, Investing 101). Claims were checked against the primary docs and read-only Alpaca/SEC probes, graded A/B/C, and corrected in place. Report: `research/audit/2026-11_data_broker_ops_audit.md`. Code follow-ups are under Known Bugs → "Needs review: research audit 2026-11".
-
+- 2026-11-01: Literature audit of the intraday, alt-data, macro, Freakonomics/geo, Lazy Prices, leveraged-ETF,
+  Nov-scout and PDT entries in RESEARCH.md. About 105 claims were checked against primary sources and about 45
+  corrections made in place (marked ✎ with A/B/C grades). The Nov 2026 scout was redone from the papers. Deliverable:
+  `research/audit/2026-11_literature_intraday_altdata_audit.md`, plus the draft `research/prereg/draft_20261101_tlt_month_end.md`.
+  Docs only.
 - 2026-11-01: Merged the Actions minute-budget guard (`ops/budget.py`, `config/budget.yml`, `optional.yml`). Its tiers are GREEN, AMBER, RED and SURPLUS, with a reserve floor; essential jobs are never skipped. Updated for 9 slots: lab7 and daylab7 are essential, slot8/slot9 are in the optional intraday matrix, and the prior profile is now paper 14, lab 14 and monitor 9 jobs per weekday.
 
 - 2026-11-01: Wired slots 7–9 into the GitHub workflows (lab7, daylab7, slot8/slot9 matrices). All start 2026-11-02.
