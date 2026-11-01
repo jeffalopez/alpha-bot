@@ -13,6 +13,11 @@
 
 ## 📌 Decisions made
 
+- 2026-11-01: **Third Alpaca login added.** Keys are verified and in `.env`. slot7 = PA320QDK4 ($100k):
+  second day-trade lab. slot8 = PA3SWK4K4 ($1M): core_portfolio (the G3 shadow test for R4-1).
+  slot9 = PA3KSYXFK ($1M): SPY buy-and-hold control. GitHub Actions minutes get a budget guard with
+  a hard reserve plus a "use it" surplus tier, and there's a local Mac fallback runner. Jeff keeps the
+  Mac awake and plugged in on weekday mornings.
 - 2026-11-01: **Slot audit rule (pre-stated before any correlation was computed).** Owner's directive: "make
   sure each slot is earning its keep." Rule: each real paper account must answer a question that a virtual
   (simulated) forward test can't, or that no other slot answers. A slot whose strategy's daily returns
