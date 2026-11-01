@@ -103,7 +103,7 @@ which refuses to run without `--i-understand-this-is-the-final-test` and logs ev
 
 ## The paper-trading bot
 
-The bot trades six Alpaca **paper** accounts ("slots") by itself, with no human in the loop,
+The bot trades nine Alpaca **paper** accounts ("slots", three per Alpaca login) by itself, with no human in the loop,
 and follows a few more strategies "virtually" (simulated on live prices, no account). Which
 strategy runs where is set in **`config/paper_slots.yml`**. Each real account has to answer a
 question a simulation can't (slot audit, 2026-11-01, ISSUES.md):
@@ -116,6 +116,9 @@ question a simulation can't (slot audit, 2026-11-01, ISSUES.md):
 | slot4 | day-trade lab | learning experiment: overnight QQQ/SPY bought in the closing auction, sold in the next opening auction (see below) | How realistic are auction fills? | PA3JTDXQT ($100k) |
 | slot5 | growth | `core_growth`: the core portfolio scaled to 20% volatility with leveraged ETFs (UPRO, TMF, TYD, UGL, EFO); never borrows | Go-live shadow test for the growth version; real fills of leveraged ETFs | PA3TDVDQG (second login) |
 | slot6 | learning (small/mid caps) | `smallmid_composite` (SM-1, failed its bar by 0.01): 100 small/mid-cap names (most-traded ranks 501–2000), monthly | Real small-cap fills vs the modeled cost (max(15 bps, 0.10 × typical daily range)), the uncertain part of SM-1's backtest | PA3ZM6X06 ($1M, second login) |
+| slot7 | day-trade lab 2 | learning experiment, same machinery as slot4 with different rules: SPY bought at the close only after a ≥ 1.5% down day; IWM (small caps) and TLT (long Treasuries) every night; all sold at the next open | Does the overnight move differ across asset classes, and does a big down day bounce overnight? More auction-fill samples | PA320QDK4 ($100k, third login) |
+| slot8 | core shadow test | `core_portfolio` (R4-1): the core portfolio (SPY, EFA, IEF, TLT, GLD, DBC, BIL), 2% collar | GO_LIVE G3 paper shadow test for R4-1: its own real fills vs the simulator (the virtual entry stays for comparison) | PA3SWK4K4 ($1M, third login) |
+| slot9 | control | `buy_and_hold` SPY through the same engine, collar and checks | Pure paper-execution noise: every slot's return is also shown "vs control" | PA3KSYXFK ($1M, third login) |
 | virtual | forward tests | `spy_vixtarget`, `etf_trend_sleeve`, `b1_trend_blend`, `spy_carver`, `core_portfolio`, `core_growth` | none (same ETFs as slots 1 and 5, 0.90–0.99 correlated with them) | none |
 
 The three learning slots are forward tests of strategies that failed their pre-registered bars.
@@ -170,11 +173,11 @@ missing refuses to run (it never borrows another slot's keys). Optional repo var
 with a notice (the job still succeeds) and the monitor shows it as "not started". Optional repo variables:
 `PAPER_STRATEGY`, `PAPER_PARAMS`, `PAPER_SYMBOLS` (override **slot1 only**, for back-compat) and
 `ALPHA_BOT_KILL_SWITCH` (`halt` stops trading, `flatten` sells everything at the next open; all
-slots). Actions usage: about 650 of the 2,000 free minutes a month.
+slots). Slots 7–9 (third login) use `ALPACA_PAPER7_*`, `ALPACA_PAPER8_*`, `ALPACA_PAPER9_*`. Actions usage: about 650 of the 2,000 free minutes a month.
 The workflow never trades live: `TRADING_MODE=paper` is hardcoded, and the broker adapter
 refuses live mode.
 
-### The day-trade lab (slot4, a learning experiment)
+### The day-trade labs (slots 4 and 7, learning experiments)
 
 Every intraday idea we backtested failed after costs, so slot4 doesn't try to make money: it
 learns how real (paper) auction orders behave. Its own workflow (`.github/workflows/daylab.yml`)
@@ -191,8 +194,17 @@ runs twice a day on weekdays:
   daily bars). `reports/slot4/fill_realism.csv` and `trips.csv` on `paper-reports`, and the
   "Day-trade lab" section of the Friday report.
 
-Setup: repo secrets `ALPACA_PAPER4_API_KEY` / `ALPACA_PAPER4_SECRET_KEY`. Without them the lab does
-nothing. By hand: `PYTHONPATH=src .venv/bin/python -m alpha_bot.execution.daylab run --root ../paper-reports`
+**Slot7** runs on the same schedule and code with its own account and different rules: SPY is bought at
+the close only when it is at least 1.5% below the previous day's close (a bet on an overnight bounce),
+and IWM (small caps) and TLT (long Treasury bonds) are bought every night, 30% each, to compare the
+overnight move across asset classes with slot4's QQQ. Like slot4, it is learning data only: these rules
+were never backtested and nothing here can be promoted to real money. Rules that need a trade at any
+other time (fading the opening gap, intraday breakouts) can't run reliably on GitHub's late-starting
+schedule, so the labs only use the closing and opening auctions.
+
+Setup: repo secrets `ALPACA_PAPER4_API_KEY` / `ALPACA_PAPER4_SECRET_KEY` (slot4) and `ALPACA_PAPER7_*`
+(slot7). Without them a lab does nothing. By hand:
+`PYTHONPATH=src .venv/bin/python -m alpha_bot.execution.daylab run --slot slot7 --root ../paper-reports`
 (dry run; `--now 2026-10-30T15:32` simulates a time).
 
 ### Monitoring and the weekly report (nothing for Jeff to do)
@@ -206,7 +218,11 @@ files on the `paper-reports` branch:
 - **`reports/weekly/YYYY-MM-DD.md`**: every Friday, a plain-English report covering every
   account: which strategy is doing best and what that means, then for each account how it did vs
   the S&P 500 this week and since the start, what it owns, trades and why, alerts, and a
-  green/yellow/red health line, then the virtual leaderboard. Optional reading.
+  green/yellow/red health line, then the virtual leaderboard. Optional reading. The ranking table
+  has a "vs control" column (each account's return minus the buy-and-hold SPY control account's,
+  slot9, over the same days) and a "How noisy are paper fills?" paragraph: the control vs SPY's
+  price move (paper-execution noise) and vs SPY's official total return (adds the dividends paper
+  accounts never receive).
 - `health.json` (all slots combined), `health/<slot>.json` and `alerts/<slot>/open|resolved/*.json`:
   precise, machine-readable details for the scheduled maintenance check (Claude).
 

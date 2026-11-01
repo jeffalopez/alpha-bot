@@ -14,10 +14,12 @@ Key isolation: `slot_settings` reads exactly the two variables the slot names (`
 two slots share a key variable. The engine also checks the broker's account number against
 ``account`` when the broker reports it.
 
-Roles: ``champion`` / ``challenger_*`` slots run the daily engine (execution/live.py) and are listed in
-the paper-trade.yml and monitor.yml matrices (`SlotsConfig.trading_slots`). A ``daylab`` slot (slot4,
-the day-trade lab) is workflow-only: it runs execution/daylab.py from .github/workflows/daylab.yml and
-its own monitor job, never the daily engine (`SlotsConfig.lab_slots`).
+Roles: every slot whose role isn't ``daylab`` (``champion``, ``challenger_*``, ``growth``, ``learning_*``,
+``control``) runs the daily engine (execution/live.py) and is listed in the paper-trade.yml and monitor.yml
+matrices (`SlotsConfig.trading_slots`: slots 1, 2, 3, 5, 6, 8, 9). ``daylab`` slots (slot4 and slot7, the
+day-trade labs) are workflow-only: they run execution/daylab.py from .github/workflows/daylab.yml and their
+own monitor job, never the daily engine (`SlotsConfig.lab_slots`). The ``control`` slot (slot9,
+buy-and-hold SPY) is the baseline monitor/combined.py subtracts for the "vs control" column.
 
 Back-compat: ``PAPER_STRATEGY`` / ``PAPER_PARAMS`` / ``PAPER_SYMBOLS`` override slot1 only.
 """

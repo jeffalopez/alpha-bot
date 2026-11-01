@@ -15,10 +15,18 @@ virtual runner (``reports/virtual/leaderboard.json``). It writes:
   Jeff: which strategy is doing best and what that means, then each account's own digest and
   the virtual leaderboard.
 
-The day-trade lab slot (role ``daylab``, execution/daylab.py) is summarised from its own
-``health/<slot>.json`` (written by ``python -m alpha_bot.execution.daylab monitor``). It is a learning
-track: it never enters the leaderboard, and its weekly section is "Day-trade lab". If its keys aren't
-configured its health says ``not_configured`` and it counts as green.
+The day-trade lab slots (role ``daylab``: slot4, slot7; execution/daylab.py) are summarised from their own
+``health/<slot>.json`` (written by ``python -m alpha_bot.execution.daylab monitor --slot <slot>``). They are
+learning tracks: they never enter the leaderboard, and each weekly section is "Day-trade lab (paper account
+N, learning track)". If a lab's keys aren't configured its health says ``not_configured`` and it counts as
+green; a lab with no health file before its ``since`` date is "not started" (green).
+
+**Control slot** (role ``control``: slot9, buy-and-hold SPY on paper). Every paper slot's row gets
+``vs_control`` = its return minus the control's return over the dates both equity logs share, which takes out
+what every paper book has in common (the market, Alpaca's paper fill model, no dividends on paper). The
+control's own ``control`` block compares it with SPY's split-adjusted price return and SPY's official total
+return over the same sessions: the first gap is paper-execution noise (fills, collar, cash buffer), the
+second adds the dividends paper accounts never receive.
 
 It only reads and summarizes: no broker calls, no flags, no trading decisions.
 """
@@ -43,8 +51,14 @@ from alpha_bot.monitor.tiers import HEALTH, LOG, OK, RANK, save_json
 NY = ZoneInfo("America/New_York")
 ROLE_WORDS = {"champion": "champion (main paper account)", "challenger_a": "challenger A (paper account 2)",
               "challenger_b": "challenger B (paper account 3)",
-              "daylab": "day-trade lab (paper account 4, learning track)",
-              "growth": "growth (core x 20% vol via leveraged ETFs, paper account 5)"}
+              "daylab": "day-trade lab ({acct}, learning track)",
+              "growth": "growth (core x 20% vol via leveraged ETFs, paper account 5)",
+              "challenger_core": "core portfolio shadow test ({acct})",
+              "control": "control: buy-and-hold SPY ({acct}, measures paper-execution noise)",
+              "learning_stmom": "learning test: short-term momentum stocks ({acct})",
+              "learning_largecap": "learning test: quality large caps ({acct})",
+              "learning_smallmid": "learning test: small/mid caps ({acct})"}
+CONTROL_ROLE = "control"
 SHORT_HISTORY_DAYS = 126          # ~6 months: below this, rankings are mostly luck
 
 
@@ -53,6 +67,15 @@ def _read(p: Path) -> dict | None:
         return json.loads(p.read_text()) if p.exists() else None
     except ValueError:
         return None
+
+
+def account_word(slot: str) -> str:
+    n = "".join(ch for ch in slot if ch.isdigit())
+    return f"paper account {n}" if n else slot
+
+
+def role_words(role: str, slot: str) -> str:
+    return ROLE_WORDS.get(role, role).format(acct=account_word(slot))
 
 
 def _pct(x: Any) -> str:
@@ -64,10 +87,14 @@ def lab_summary(root: Path, slot, today: date) -> dict[str, Any]:
     h = _read(lay.health_path)
     out = {"slot": slot.name, "role": slot.role, "strategy": slot.strategy, "account": slot.account,
            "health_file": str(lay.health_path.relative_to(root)), "performance": {}, "lab": True}
+    if h is None and (slot.since is None or slot.since > today):
+        return out | {"health": HEALTH[OK], "tier": OK, "open_alerts": [], "not_started": True,
+                      "note": "not started: no lab monitor result yet and its `since` date is in the future"}
     if h is None or h.get("day") != str(today):
         return out | {"health": HEALTH[LOG], "tier": LOG, "monitor_missing": True, "open_alerts": ["monitor_missing"],
                       "note": f"no lab monitor result for {today}" + (f" (last {h.get('day')})" if h else "")}
-    note = "not set up yet (no paper account 4 keys)" if h.get("status") == "not_configured" else None
+    note = (f"not set up yet (no {account_word(slot.name)} keys)" if h.get("status") == "not_configured"
+            else None)
     return out | {"health": h.get("health"), "tier": h.get("tier"), "open_alerts": list(h.get("open_alerts", [])),
                   "open_alerts_detail": h.get("open_alerts_detail", []), "status": h.get("status"),
                   "lab_summary": h.get("lab"), **({"note": note} if note else {})}
@@ -89,8 +116,8 @@ def slot_summary(root: Path, slot, today: date) -> dict[str, Any]:
            "health": None, "tier": None, "open_alerts": [], "flags": None, "last_successful_run": None,
            "health_file": str(lay.health_path.relative_to(root)),
            "performance": {"start": perf.get("start_session"), "days": days, "return": perf.get("paper_return"),
-                           "spy_return": perf.get("spy_return"), "max_drawdown": mdd,
-                           "as_of": rep.get("fill_date")}}
+                           "spy_return": perf.get("spy_return"), "spy_total_return": perf.get("spy_total_return"),
+                           "max_drawdown": mdd, "as_of": rep.get("fill_date")}}
     if h is None and not rec.state and (slot.since is None or slot.since > today):
         # configured but not started (e.g. slot5 before its paper keys exist): nothing to monitor yet
         out.update(health=HEALTH[OK], tier=OK, not_started=True,
@@ -111,6 +138,35 @@ def slot_summary(root: Path, slot, today: date) -> dict[str, Any]:
     return out
 
 
+def equity_series(root: Path, slot) -> pd.Series:
+    """The slot's daily paper equity log (state/<slot>/<strategy>.json `equity_log`)."""
+    rec = load_records(root, slot.strategy, slot.name)
+    return pd.Series({pd.Timestamp(k): v for k, v in ((rec.state or {}).get("equity_log") or {}).items()},
+                     dtype=float).sort_index()
+
+
+def vs_control(eq: pd.Series, ctrl: pd.Series) -> dict[str, Any]:
+    """Return minus the control's return over the dates both equity logs share."""
+    both = pd.concat([eq.rename("a"), ctrl.rename("c")], axis=1, sort=True).dropna()
+    if len(both) < 2:
+        return {"vs_control": None, "vs_control_days": max(len(both) - 1, 0)}
+    a = both["a"].iloc[-1] / both["a"].iloc[0] - 1
+    c = both["c"].iloc[-1] / both["c"].iloc[0] - 1
+    return {"vs_control": float(a - c), "vs_control_days": len(both) - 1,
+            "vs_control_since": str(both.index[0].date())}
+
+
+def control_tracking(s: dict) -> dict[str, Any]:
+    """The control's paper return vs SPY's price return and SPY's official total return (same sessions)."""
+    p = s["performance"]
+    r, px, tr = p.get("return"), p.get("spy_return"), p.get("spy_total_return")
+    return {"slot": s["slot"], "start": p.get("start"), "days": p.get("days"), "paper_return": r,
+            "spy_price_return": px, "spy_total_return": tr,
+            "noise_vs_price": r - px if r is not None and px is not None else None,
+            "gap_vs_total_return": r - tr if r is not None and tr is not None else None,
+            "dividends_missed": tr - px if tr is not None and px is not None else None}
+
+
 def leaderboard(slots: list[dict], virtual: dict | None) -> list[dict]:
     rows = []
     for s in slots:
@@ -120,19 +176,31 @@ def leaderboard(slots: list[dict], virtual: dict | None) -> list[dict]:
         ex = p["return"] - p["spy_return"] if p.get("spy_return") is not None else None
         rows.append({"name": s["strategy"], "where": f"paper {s['slot']} ({s['role']})", "kind": "paper",
                      "start": p.get("start"), "days": p.get("days"), "return": p["return"],
-                     "spy_return": p.get("spy_return"), "excess_vs_spy": ex, "max_drawdown": p.get("max_drawdown")})
+                     "spy_return": p.get("spy_return"), "excess_vs_spy": ex, "max_drawdown": p.get("max_drawdown"),
+                     "vs_control": p.get("vs_control")})
     for r in (virtual or {}).get("rows", []):
         if r.get("error") or r.get("return") is None:
             continue
         rows.append({"name": r["name"], "where": "virtual (simulated, no account)", "kind": "virtual",
                      "start": r.get("start"), "days": r.get("days"), "return": r["return"],
                      "spy_return": r.get("spy_return"), "excess_vs_spy": r.get("excess_vs_spy"),
-                     "max_drawdown": r.get("max_drawdown")})
+                     "max_drawdown": r.get("max_drawdown"), "vs_control": None})
     return sorted(rows, key=lambda x: -(x["excess_vs_spy"] if x["excess_vs_spy"] is not None else -1e9))
 
 
 def build_health(root: Path, cfg, today: date) -> dict[str, Any]:
     slots = [slot_summary(root, s, today) for s in cfg.slots.values()]
+    ctrl = next((s for s in cfg.slots.values() if s.role == CONTROL_ROLE), None)
+    control = None
+    if ctrl is not None:
+        ceq = equity_series(root, ctrl)
+        for s, slot in zip(slots, cfg.slots.values(), strict=True):
+            if s.get("lab"):
+                continue
+            s["performance"].update(vs_control(equity_series(root, slot), ceq) if slot is not ctrl
+                                    else {"vs_control": 0.0 if len(ceq) >= 2 else None})
+            if slot is ctrl:
+                control = control_tracking(s)
     tier = OK
     for s in slots:
         if RANK.get(s["tier"] or OK, 0) > RANK[tier]:
@@ -146,7 +214,7 @@ def build_health(root: Path, cfg, today: date) -> dict[str, Any]:
             "health": HEALTH[tier], "tier": tier, "layout": "slots",
             "slots": {s["slot"]: s for s in slots},
             "open_alerts": sorted(f"{s['slot']}:{a}" for s in slots for a in s["open_alerts"]),
-            "open_alerts_detail": detail,
+            "open_alerts_detail": detail, "control": control,
             "virtual": {"through": (virtual or {}).get("through"), "start": (virtual or {}).get("start"),
                         "rows": (virtual or {}).get("rows", []), "skipped": (virtual or {}).get("skipped", {})},
             "leaderboard": leaderboard(slots, virtual)}
@@ -189,23 +257,28 @@ def render_weekly(root: Path, cfg, health: dict, today: date) -> str:
     L = [f"# Weekly bot report {today}", "", f"**Overall health:** {HEALTH_WORDS[health['health']]}", ""]
     for s in health["slots"].values():
         word = {"green": "🟢", "yellow": "🟡", "red": "🔴"}.get(s["health"], "⚪")
-        L.append(f"- {word} {ROLE_WORDS.get(s['role'], s['role'])}: `{s['strategy']}`"
+        L.append(f"- {word} {role_words(s['role'], s['slot'])}: `{s['strategy']}`"
                  + (f" ({s['note']})" if s.get("note") else ""))
     L += ["", "## Which strategy is doing best?", ""]
     L += what_it_means(rows)
     if rows:
-        L += ["", "| # | Strategy | Where | Since | Return | S&P 500 same days | vs S&P 500 | Worst drop |",
-              "|---:|---|---|---|---:|---:|---:|---:|"]
+        L += ["", "| # | Strategy | Where | Since | Return | S&P 500 same days | vs S&P 500 | vs control | "
+                  "Worst drop |",
+              "|---:|---|---|---|---:|---:|---:|---:|---:|"]
         for i, r in enumerate(rows, 1):
             L.append(f"| {i} | `{r['name']}` | {r['where']} | {r['start']} | {_pct(r['return'])} | "
-                     f"{_pct(r.get('spy_return'))} | {_pct(r.get('excess_vs_spy'))} | {_pct(r.get('max_drawdown'))} |")
+                     f"{_pct(r.get('spy_return'))} | {_pct(r.get('excess_vs_spy'))} | {_pct(r.get('vs_control'))} | "
+                     f"{_pct(r.get('max_drawdown'))} |")
         L += ["", "_Paper accounts use real broker fills (no dividends paid in paper; SPY is price-only there). "
-                  "Virtual strategies are simulated at the next day's opening price with costs, dividends included, "
-                  "SPY on the same basis._"]
+                  "\"vs control\" = the account's return minus the buy-and-hold SPY control account's return over "
+                  "the same days, so both carry the same paper fills and missing dividends (n/a for virtual "
+                  "strategies). Virtual strategies are simulated at the next day's opening price with costs, "
+                  "dividends included, SPY on the same basis._"]
+    L += [""] + render_control(health.get("control"))
     L.append("")
     for s in health["slots"].values():
-        w = ROLE_WORDS.get(s["role"], s["role"])
-        L += ["## Day-trade lab (paper account 4, learning track)" if s.get("lab")
+        w = role_words(s["role"], s["slot"])
+        L += [f"## Day-trade lab ({account_word(s['slot'])}, learning track)" if s.get("lab")
               else f"## {w[:1].upper() + w[1:]}: `{s['strategy']}`", ""]
         p = Layout(root, s["slot"]).weekly_dir / f"{today}.md"
         if p.exists():
@@ -232,6 +305,26 @@ def render_weekly(root: Path, cfg, health: dict, today: date) -> str:
     L += ["", "_You don't need to do anything. Machine-readable details are in `health.json`, `health/<slot>.json` "
               "and `alerts/<slot>/` on this branch._", ""]
     return "\n".join(L)
+
+
+def render_control(c: dict | None) -> list[str]:
+    """Plain-English paragraph on the control account (paper-execution noise)."""
+    if not c:
+        return []
+    L = ["## How noisy are paper fills? (control account)", ""]
+    if c.get("paper_return") is None or c.get("spy_price_return") is None:
+        return L + [f"The control account ({c['slot']}, buy-and-hold SPY) has no full trading day yet.", ""]
+    L += [f"The control account just holds the S&P 500 (SPY) through the same machinery as every other account. "
+          f"Since {c['start']} ({c.get('days') or 0} trading days) it returned {_pct(c['paper_return'])}; SPY's price "
+          f"moved {_pct(c['spy_price_return'])} and SPY's official total return (with dividends) was "
+          f"{_pct(c.get('spy_total_return'))}.",
+          "",
+          f"- Paper-execution noise (control minus SPY's price move): **{_pct(c['noise_vs_price'])}**. This is what "
+          "fills, the order collar and the small cash buffer cost (or gained). Every other account carries roughly "
+          "the same noise, which is why the table above also shows each one 'vs control'.",
+          f"- Gap to SPY's official total return: {_pct(c.get('gap_vs_total_return'))} (of which dividends paper "
+          f"accounts never receive: {_pct(c.get('dividends_missed'))}).", ""]
+    return L
 
 
 def run_combined(root: Path | str, cfg, today: date, weekly: str = "auto", write: bool = True) -> dict[str, Any]:
@@ -266,7 +359,8 @@ def main(argv: list[str] | None = None) -> int:
     h = out["health"]
     print(f"[combined] {h['day']}: health={h['health']} tier={h['tier']} open={h['open_alerts']}")
     for r in h["leaderboard"]:
-        print(f"[combined]   {r['name']:20s} {r['where']:32s} {_pct(r['return'])} vs SPY {_pct(r.get('spy_return'))}")
+        print(f"[combined]   {r['name']:20s} {r['where']:32s} {_pct(r['return'])} vs SPY {_pct(r.get('spy_return'))}"
+              f" vs control {_pct(r.get('vs_control'))}")
     if a.dry_run and out["weekly"]:
         print(out["weekly"])
     return 0

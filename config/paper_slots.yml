@@ -1,7 +1,7 @@
 # Paper slots and virtual forward tests: the single source of truth for what runs where.
 #
-# Alpaca allows 3 paper accounts per login. Slots 1-3 are on the first login and slots 4-6 on a second
-# login (added 2026-11-01). Slots are reusable. Strategies move
+# Alpaca allows 3 paper accounts per login. Slots 1-3 are on the first login, slots 4-6 on a second
+# login and slots 7-9 on a third login (both added 2026-11-01). Slots are reusable. Strategies move
 # between the challenger slots by editing this file, not by renaming accounts or secrets.
 # The GitHub workflows (paper-trade.yml, monitor.yml) list the same slots and key names in their
 # matrix; tests/test_slots.py fails if they drift apart.
@@ -43,6 +43,11 @@
 # (live stock universes + EDGAR inputs, real single-stock fills vs the modeled cost). All three are FORWARD /
 # LEARNING tests of strategies that FAILED their pre-registered bars: no live-money candidacy without a new
 # pre-registration.
+#
+# Slots 7-9 (third login, 2026-11-01; ISSUES.md "Slots 7-9"): slot7 = second day-trade lab (different
+# sleeves from slot4), slot8 = R4-1 `core_portfolio` with real paper fills (the GO_LIVE G3 paper shadow test
+# for R4-1; the virtual entry stays), slot9 = buy-and-hold SPY control (measures pure paper-execution noise;
+# the combined digest shows every slot's return minus slot9's over the same days).
 #
 # Stock-slot options (execution/slots.py): `fundamentals` (live inputs provider), `universe: {rank_lo, rank_hi}`
 # (dollar-volume rank band instead of the top 500), `off_rebalance: reconcile_only` (non-rebalance days only
@@ -156,6 +161,60 @@ slots:
     order_policy: collar
     collar_pct: 0.02                   # per-leg rule (header): 4.65% of DEV legs missed at 2%
 
+  # Second day-trade lab (LAB track, learning data; ISSUES.md "Slots 7-9"). Same engine and workflow job as
+  # slot4 (execution/daylab.py --slot slot7), different sleeves, chosen to answer questions slot4 can't:
+  #   o_iwm / o_tlt: the every-night baseline on small caps and long Treasuries, next to slot4's QQQ, to
+  #     compare the overnight drift across asset classes (Lou-Polk-Skouras: equity returns accrue overnight;
+  #     is that true of small caps and bonds?) and auction fill realism on two more listings.
+  #   r_spy: buy at the close after a big down day (price at D <= -1.5% vs the previous official close), sell
+  #     at the next open: a daily-horizon cousin of R2I-2 (overnight returns concentrate after sell-offs).
+  #     Never backtested: LAB, no trial count, learning data only.
+  slot7:
+    role: daylab
+    account: PA320QDK4                 # third Alpaca login ($100k); checked against the broker before every run
+    strategy: daylab
+    key_env: ALPACA_PAPER7_API_KEY
+    secret_env: ALPACA_PAPER7_SECRET_KEY
+    since: "2026-11-02"
+    params:
+      sleeves:
+        r_spy: {strategy: overnight_after_down_day, symbol: SPY, fraction: 0.30, threshold: -0.015}
+        o_iwm: {strategy: overnight_hold, symbol: IWM, fraction: 0.30}
+        o_tlt: {strategy: overnight_hold, symbol: TLT, fraction: 0.30}
+      feed: iex
+      capital_cap: 100000
+      cash_buffer: 0.03
+
+  # R4-1 core portfolio with real paper fills (paper slot6 until the slot audit; the virtual entry stays).
+  # Purpose: GO_LIVE G3 paper shadow test for R4-1 (>= 63 sessions of its own fills vs the simulator).
+  slot8:
+    role: challenger_core
+    account: PA3SWK4K4                 # third Alpaca login ($1M)
+    strategy: core_portfolio
+    params: {cash_symbol: BIL}         # fdm defaults to the frozen R3-1 value, as the virtual entry
+    symbols: [SPY, EFA, IEF, TLT, GLD, DBC, BIL]
+    key_env: ALPACA_PAPER8_API_KEY
+    secret_env: ALPACA_PAPER8_SECRET_KEY
+    lookback: 1260
+    since: "2026-11-02"
+    order_policy: collar
+    collar_pct: 0.02
+
+  # Control: buy-and-hold SPY with the same engine, collar and safeguards as every other slot. Its paper
+  # return minus SPY's official return over the same days is pure paper-execution noise (fills, cash buffer,
+  # no dividends on paper); the digest's "vs control" column subtracts its return from every slot's.
+  slot9:
+    role: control
+    account: PA3KSYXFK                 # third Alpaca login ($1M)
+    strategy: buy_and_hold             # strategies/builtin.py (bar strategy; the live engine's BarAdapter)
+    params: {symbols: [SPY]}
+    symbols: [SPY]
+    key_env: ALPACA_PAPER9_API_KEY
+    secret_env: ALPACA_PAPER9_SECRET_KEY
+    since: "2026-11-02"
+    order_policy: collar
+    collar_pct: 0.02
+
 # Virtual forward tests: no broker account. Every trading day the runner computes target weights
 # from live data with the same adapters as the paper engine, simulates fills at the next open with
 # 5 bps slippage, and keeps a ledger + equity curve vs SPY (reports/virtual/<name>/).
@@ -188,7 +247,7 @@ virtual:
       params: {cash_symbol: BIL, fdm: 1.131574531594665}
       symbols: [SPY, BIL]
       lookback: 1000                   # EWMA 64/256 warm-up (~3x the slow span)
-    core_portfolio:                    # R4-1 (holdout look #2 failed; forward test): paper slot6 until the slot audit
+    core_portfolio:                    # R4-1 (holdout look #2 failed; forward test); also paper slot8 (G3 shadow)
       strategy: core_portfolio
       params: {cash_symbol: BIL}       # fdm defaults to the frozen R3-1 value (1.131574531594665)
       symbols: [SPY, EFA, IEF, TLT, GLD, DBC, BIL]
