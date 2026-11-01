@@ -271,7 +271,7 @@ def run_dev(strategy: SignalStrategy, panels: Panels, *, fundamentals: Any | Non
             slippage_bps: float = 5.0, band: float = 0.002, initial_cash: float = 100_000.0,
             max_weight: float | None = None, log: bool = True, registry: Path | None = None,
             kind: str = "dev", notes: str = "", universe: str = "", save_returns: bool = True,
-            benchmark_total_return: bool = True) -> DevRun:
+            benchmark_total_return: bool = True, slippage_panel: pd.DataFrame | None = None) -> DevRun:
     """Backtest `strategy` on the DEV period (hard-clipped) and log the trial.
 
     start="auto" starts the evaluation at the first rebalance decision (close) with non-zero
@@ -283,9 +283,16 @@ def run_dev(strategy: SignalStrategy, panels: Panels, *, fundamentals: Any | Non
     benchmarks tagged as Alpaca data (`meta["benchmark_source"]`); registry rows from patched
     runs get "[bench:spy_tr_patched]" in `notes`. Rows logged before this flag existed used the
     unpatched benchmark (~15 bp/yr low over DEV).
+
+    slippage_panel (optional, dates × symbols, bps per side on the fill row; `backtest/costs.py`)
+    charges the strategy per-name costs instead of the flat `slippage_bps`, which then applies only
+    to the SPY benchmark (and to cells the panel lacks). Every cell must be ≥ 5 bps. The registry
+    row's `slippage_bps` is then the realized average cost per unit traded.
     """
     if slippage_bps < MIN_SLIPPAGE_BPS:
         raise ValueError(f"slippage_bps must be ≥ {MIN_SLIPPAGE_BPS} (CLAUDE.md §6)")
+    if slippage_panel is not None and float(np.nanmin(slippage_panel.to_numpy(dtype=float))) < MIN_SLIPPAGE_BPS:
+        raise ValueError(f"every slippage_panel cell must be ≥ {MIN_SLIPPAGE_BPS} bps (CLAUDE.md §6)")
     data, fund = clip_to_dev(panels, fundamentals, end)
     if benchmark_total_return:
         data, notes = _total_return_benchmark(data, notes)
@@ -299,8 +306,9 @@ def run_dev(strategy: SignalStrategy, panels: Panels, *, fundamentals: Any | Non
         start = max(DEV[0], active[0]) if len(active) else DEV[0]
     start = max(DEV[0], pd.Timestamp(start)) if start is not None else DEV[0]
     res = backtest_panels(w, data, start=start, slippage_bps=slippage_bps, band=band, initial_cash=initial_cash,
-                          rebalance=strategy.rebalance, max_weight=max_weight)
+                          rebalance=strategy.rebalance, max_weight=max_weight, slippage_panel=slippage_panel)
     beq = benchmark_equity(data, start=start, initial_cash=initial_cash, slippage_bps=slippage_bps)
+    logged_bps = slippage_bps if slippage_panel is None else round(average_cost_bps(res), 3)
     m = compute_metrics(res.equity, beq)
     bm = compute_metrics(beq)
     sk, ku = return_moments(res.returns)
@@ -309,8 +317,17 @@ def run_dev(strategy: SignalStrategy, panels: Panels, *, fundamentals: Any | Non
     if log:
         rets = pd.DataFrame({"ret": res.returns, "bench": beq.pct_change()}).dropna() if save_returns else None
         row = log_trial(_metrics_row(strategy.name, strategy.params, kind, res.equity, beq, m, bm, res,
-                                     slippage_bps, universe, notes), registry, returns=rets)
+                                     logged_bps, universe, notes), registry, returns=rets)
     return DevRun(strategy.name, dict(strategy.params), res, res.equity, beq, m, bm, psr, row)
+
+
+def average_cost_bps(res: VectorResult) -> float:
+    """Realized cost per unit traded (bps): total costs / total traded notional (commissions included)."""
+    if res.traded is not None:
+        traded = float(res.traded.sum())
+    else:   # results built without the notional: turnover × the previous close's equity
+        traded = float((res.turnover * res.equity.shift(1).fillna(res.equity.iloc[0])).sum())
+    return float(res.costs.sum() / traded * 1e4) if traded > 0 else float("nan")
 
 
 def per_year_metrics(equity: pd.Series, bench_equity: pd.Series | None = None) -> pd.DataFrame:

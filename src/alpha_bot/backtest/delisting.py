@@ -20,11 +20,16 @@ Everything else is treated as an acquisition and exits at its last close. The ru
 conservative: a cheap stock taken over for cash (e.g. AKS by Cleveland-Cliffs at ~$1.6 in
 2020) gets the haircut too.
 
+Optional EDGAR evidence (`end_reason=data.delisted.end_reason`, used by SM-1 since 2026-10-31):
+an 8-K Item 1.03 bankruptcy always triggers the haircut, and a merger classification overrides the
+price rule only (not the Q-ticker or known-bankruptcy rules). Without it the rule is unchanged.
+
 Only use this on panels already clipped to the research window: "stops trading" must mean
 "stops before the window ends", which is known at the time.
 """
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import replace
 
 import numpy as np
@@ -41,9 +46,16 @@ KNOWN_BANKRUPTCIES: dict[str, int] = {
 DEFAULT_HAIRCUT = 0.30
 
 
-def classify_delistings(panels: Panels, raw_close: pd.DataFrame, min_price: float = 5.0) -> pd.DataFrame:
+def classify_delistings(panels: Panels, raw_close: pd.DataFrame, min_price: float = 5.0,
+                        end_reason: Callable[[str, pd.Timestamp], str | None] | None = None) -> pd.DataFrame:
     """One row per instrument whose bars end before the panel's last session:
-    last date, last raw close, reason ("" = treated as acquisition)."""
+    last date, last raw close, EDGAR end reason (if `end_reason` is given), reason ("" = treated as
+    acquisition).
+
+    With `end_reason` (e.g. `data.delisted.end_reason`, called as f(instrument, last_date)), EDGAR
+    evidence refines the price rule: "bankruptcy" always gets the haircut, and "merger" overrides the
+    raw-close < `min_price` trigger (a cheap stock bought out for cash is paid the deal price). The Q
+    ticker and `KNOWN_BANKRUPTCIES` triggers are kept either way."""
     close = panels.close
     end = close.index[-1]
     rows = []
@@ -54,21 +66,29 @@ def classify_delistings(panels: Panels, raw_close: pd.DataFrame, min_price: floa
         base = s.split("~")[0]
         rc = raw_close[s].loc[:lv].dropna() if s in raw_close.columns else pd.Series(dtype=float)
         last_raw = float(rc.iloc[-1]) if len(rc) else float("nan")
+        edgar = end_reason(s, lv) if end_reason is not None else None
         reason = ""
-        if last_raw < min_price:
+        if edgar == "bankruptcy":
+            reason = "EDGAR bankruptcy (8-K 1.03)"
+        elif last_raw < min_price and edgar != "merger":
             reason = f"raw close {last_raw:.2f} < {min_price:g}"
         elif len(base) >= 5 and base.endswith("Q"):
             reason = "Q ticker"
         elif base in KNOWN_BANKRUPTCIES and lv.year >= KNOWN_BANKRUPTCIES[base]:
             reason = f"known bankruptcy {KNOWN_BANKRUPTCIES[base]}"
-        rows.append({"instrument": s, "last_date": lv, "last_raw_close": last_raw, "reason": reason})
-    return pd.DataFrame(rows, columns=["instrument", "last_date", "last_raw_close", "reason"]).set_index("instrument")
+        rows.append({"instrument": s, "last_date": lv, "last_raw_close": last_raw, "end_reason": edgar,
+                     "reason": reason})
+    cols = ["instrument", "last_date", "last_raw_close", "end_reason", "reason"]
+    return pd.DataFrame(rows, columns=cols).set_index("instrument")
 
 
 def apply_delisting_haircut(panels: Panels, raw_close: pd.DataFrame, haircut: float = DEFAULT_HAIRCUT,
-                            min_price: float = 5.0) -> tuple[Panels, pd.DataFrame]:
-    """Return (panels with a haircut bar appended for failed delistings, classification table)."""
-    info = classify_delistings(panels, raw_close, min_price)
+                            min_price: float = 5.0,
+                            end_reason: Callable[[str, pd.Timestamp], str | None] | None = None
+                            ) -> tuple[Panels, pd.DataFrame]:
+    """Return (panels with a haircut bar appended for failed delistings, classification table).
+    `end_reason`: optional EDGAR classifier, see `classify_delistings`."""
+    info = classify_delistings(panels, raw_close, min_price, end_reason)
     hit = info[info["reason"] != ""]
     if hit.empty:
         return panels, info

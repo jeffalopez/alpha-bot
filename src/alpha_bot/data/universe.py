@@ -73,6 +73,9 @@ class UniverseData:
     raw_close: pd.DataFrame         # unadjusted close (for price filters)
     membership: pd.DataFrame        # month-end dates × symbols, bool
     info: dict                      # build stats
+    # month-end × instrument dollar-volume rank within the top n (NaN outside); None for builds
+    # made before 2026-10-31 (ranks weren't stored then)
+    ranks: pd.DataFrame | None = None
 
 
 # ---------------------------------------------------------------- candidates
@@ -197,8 +200,20 @@ def build_membership(raw_close: pd.DataFrame, raw_volume: pd.DataFrame, n: int =
     raw close on its latest bar ≤ d exceeds `min_price`, and it has ≥ `min_obs` bars in the
     trailing `adv_window` sessions. Qualifiers are ranked by trailing median dollar volume.
     Tickers whose last 5 bars are identical (same security under two tickers) are de-duplicated,
-    keeping the lowest `priority`.
+    keeping the lowest `priority`. Membership = rank ≤ n (`dollar_volume_ranks`).
     """
+    return dollar_volume_ranks(raw_close, raw_volume, n=n, min_price=min_price, adv_window=adv_window,
+                               min_obs=min_obs, max_stale_days=max_stale_days, priority=priority,
+                               dates=dates).notna()
+
+
+def dollar_volume_ranks(raw_close: pd.DataFrame, raw_volume: pd.DataFrame, n: int = 500,
+                        min_price: float = 5.0, adv_window: int = 60, min_obs: int = 40,
+                        max_stale_days: int = 5, priority: pd.Series | None = None,
+                        dates: pd.DatetimeIndex | None = None) -> pd.DataFrame:
+    """Month-end rank (1 = most liquid) by trailing median dollar volume for the top `n`
+    qualifiers after de-duplication (NaN otherwise); the rule of `build_membership`. Lets a
+    research run carve a sub-universe out of one build (e.g. ranks 501–2000 of a top-2000 build)."""
     raw_close = raw_close.sort_index()
     raw_volume = raw_volume.reindex_like(raw_close)
     dv = raw_close * raw_volume
@@ -208,7 +223,7 @@ def build_membership(raw_close: pd.DataFrame, raw_volume: pd.DataFrame, n: int =
     prio = (priority.reindex(raw_close.columns).fillna(9) if priority is not None
             else pd.Series(0, index=raw_close.columns))
     pos = {d: i for i, d in enumerate(raw_close.index)}
-    out = pd.DataFrame(False, index=dates, columns=raw_close.columns)
+    out = pd.DataFrame(np.nan, index=dates, columns=raw_close.columns)
     for d in dates:
         i = pos[d]
         ok = (last_close.iloc[i] > min_price) & med.iloc[i].notna()
@@ -222,7 +237,8 @@ def build_membership(raw_close: pd.DataFrame, raw_volume: pd.DataFrame, n: int =
             dup = sig.duplicated(keep="first")
             keep = [s for s in top if not dup[s]]
             ranked = ranked[keep]
-        out.loc[d, ranked.index[:n]] = True
+        top_n = ranked.index[:n]
+        out.loc[d, top_n] = np.arange(1, len(top_n) + 1, dtype=float)
     return out
 
 
@@ -328,8 +344,10 @@ def build_universe(n: int = 500, end: date | None = None, cache_dir: Path | str 
     raw_vol = _wide(segs, "volume", calendar)
     prio = cands.set_index("symbol")["priority"]
     seg_prio = pd.Series({s: prio.get(b, 9) for s, b in seg_base.items()})
-    membership = build_membership(raw_close, raw_vol, n=n, priority=seg_prio)
+    ranks_all = dollar_volume_ranks(raw_close, raw_vol, n=n, priority=seg_prio)
+    membership = ranks_all.notna()
     membership = membership.loc[:, membership.any()]
+    ranks_all = ranks_all[membership.columns]
     timings["membership_s"] = time.monotonic() - t
     members = list(membership.columns)
     log(f"[universe] {len(segs)} instruments with data, {len(members)} ever in the top {n}")
@@ -370,6 +388,9 @@ def build_universe(n: int = 500, end: date | None = None, cache_dir: Path | str 
                     meta={"benchmark_source": BENCHMARK_SOURCE})
     raw_close_out = pd.DataFrame({k: raw_close[parent[k]].where((calendar >= first[k]) & (calendar <= last[k]))
                                   for k in instruments}, index=calendar)
+    # ranks of a split instrument = its parent's, restricted to its own dates (like the mask)
+    ranks = pd.DataFrame({k: ranks_all[parent[k]].where((ranks_all.index >= first[k]) & (ranks_all.index <= last[k]))
+                          for k in instruments}, index=ranks_all.index)
     info = {
         "n": n, "end": end.isoformat(), "candidates": len(cands),
         "candidate_sources": cands.source.value_counts().to_dict(),
@@ -379,7 +400,7 @@ def build_universe(n: int = 500, end: date | None = None, cache_dir: Path | str 
         "member_sources": pd.Series({s: cands.set_index("symbol").source.get(seg_base[s], "?")
                                      for s in members}).value_counts().to_dict(),
     }
-    ud = UniverseData(panels=panels, raw_close=raw_close_out, membership=membership, info=info)
+    ud = UniverseData(panels=panels, raw_close=raw_close_out, membership=membership, info=info, ranks=ranks)
     pd.to_pickle(ud, out_path)
     return ud
 
