@@ -39,6 +39,8 @@ COV_OUT = CACHE / "house_ptr_coverage.json"
 ROSTER_OUT = CACHE / "house_leaders_roster.csv"
 EVENTS_OUT = CACHE / "house_purchase_events.pkl"
 RESULTS_OUT = CACHE / "cg1_results.pkl"
+EDGAR_TICKER_HISTORY = Path(os.path.expanduser("~/alpha-bot/data/cache/edgar/delisted.pkl"))   # data/delisted.py
+CIK_MAP = Path(os.path.expanduser("~/alpha-bot/data/cache/explore/smallmid/inputs.pkl"))        # top-2000 v2 CIKs
 YEARS = range(2015, 2023)
 DEV_END = pd.Timestamp("2022-12-31")
 H = 126                      # frozen primary horizon (sessions)
@@ -47,7 +49,7 @@ TOP_N = 1000
 COST_RT = 0.0010             # 10 bps round trip on CARs (5 bps each way)
 CAR_H = (5, 20, 60, 95, 126, 158, 252)
 NW_LAGS = 5
-START = pd.Timestamp("2016-01-29")   # first month-end with dollar-volume ranks (decision close)
+START = pd.Timestamp("2016-03-31")   # first month-end with dollar-volume ranks (Amendment A)
 pd.set_option("display.width", 220)
 
 
@@ -163,23 +165,29 @@ def map_events() -> pd.DataFrame:
     pos = cal.searchsorted(ev["FilingDate"].to_numpy(), side="right")      # first session > filing date
     ev["entry"] = [cal[p] if p < len(cal) else pd.NaT for p in pos]
     ev["decision"] = [cal[p - 1] if 0 < p <= len(cal) else pd.NaT for p in pos]
-    inst, rank = [], []
+    hist = pd.read_pickle(EDGAR_TICKER_HISTORY)[["ticker", "cik", "first_seen", "last_seen", "n_filings"]]
+    hist["ticker"] = hist["ticker"].str.replace("-", ".", regex=False)
+    cmap = pd.read_pickle(CIK_MAP)["meta"]["cik_map"].dropna(subset=["cik"])
+    insts_by_cik: dict[int, list[str]] = {}
+    for i, k in zip(cmap.index, cmap["cik"].astype(int), strict=True):
+        insts_by_cik.setdefault(k, []).append(i)
+    inst, rank, via = [], [], []
     ranks = ud.ranks.loc[:DEV_END]
     for tk, dec, ent in zip(ev["ticker"], ev["decision"], ev["entry"], strict=True):
         hit = None
-        if pd.notna(ent):
-            for c in by_base.get(tk, []):
-                if np.isfinite(close.at[dec, c]) and np.isfinite(close.at[ent, c]):
-                    hit = c
-                    break
+        if pd.notna(ent) and pd.notna(dec):
+            def trades(c, dec=dec, ent=ent):
+                return c in close.columns and bool(np.isfinite(close.at[dec, c]) and np.isfinite(close.at[ent, c]))
+            hit = C.resolve_instrument(tk, dec, by_base, trades, hist, insts_by_cik)
         inst.append(hit)
+        via.append("" if hit is None else "ticker" if hit.split("~")[0] == tk else "edgar_cik")
         rk = np.nan
         if hit is not None and hit in ranks.columns:
             me = ranks.index[ranks.index <= dec]
             if len(me):
                 rk = ranks.at[me[-1], hit]
         rank.append(rk)
-    ev["instrument"], ev["rank"] = inst, rank
+    ev["instrument"], ev["rank"], ev["mapped_via"] = inst, rank, via
     ev["top1000"] = ev["rank"] <= TOP_N
     ev["year"] = ev["FilingDate"].dt.year
     ev["lag_days"] = (ev["FilingDate"] - ev["tx_date"]).dt.days
@@ -194,7 +202,7 @@ def map_events() -> pd.DataFrame:
     print(f"disclosure lag (filing − trade, days): median {ev['lag_days'].median():.0f}, "
           f"p90 {ev['lag_days'].quantile(0.9):.0f}, >45 days {(ev['lag_days'] > 45).mean():.1%}")
     unm = ev[ev["instrument"].isna()]["ticker"].value_counts().head(30)
-    print(f"unmapped tickers (top 30): {unm.to_dict()}")
+    print(f"unmapped tickers (top 30): {unm.to_dict()}; mapped via {ev['mapped_via'].value_counts().to_dict()}")
     return ev
 
 
@@ -215,8 +223,7 @@ def weights_for(ev: pd.DataFrame, cal: pd.DatetimeIndex, hold: int, lag: int = 0
     [p, p + hold − 1] where p = the session before entry (+ ``lag``); fills at the next open."""
     pos_of = {d: i for i, d in enumerate(cal)}
     names = sorted(ev["instrument"].unique())
-    act = pd.DataFrame(False, index=cal, columns=names)
-    a = act.to_numpy()
+    a = np.zeros((len(cal), len(names)), dtype=bool)
     col = {n: j for j, n in enumerate(names)}
     for inst, dec in zip(ev["instrument"], ev["decision"], strict=True):
         p = pos_of[pd.Timestamp(dec)] + lag
@@ -349,7 +356,7 @@ def run_study(do_log: bool) -> None:
             "ff_alpha_ann": fa["alpha_ann"], "t_ff_alpha": fa["t_alpha"], "b_mkt": fa["mkt"], "b_smb": fa["smb"],
             "b_tech": fa["tech"], "capm_alpha_ann": fa["capm_alpha_ann"], "capm_beta": fa["capm_beta"]}
     tbl = pd.DataFrame(rows).T
-    print("\n== Portfolios (start decision close 2016-01-29, SPY same dates)\n"
+    print(f"\n== Portfolios (start decision close {START.date()}, SPY same dates)\n"
           + tbl.to_string(float_format=lambda v: f"{v:+.4f}"))
     base = runs[(f"leaders_H{H}", 5.0)]
     py = R.per_year_metrics(base["eq"], base["beq"])

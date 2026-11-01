@@ -116,3 +116,15 @@ Exploration.
 Registry rows (`research/trials.csv`): leaders H126 @5 (exploration), H95 @5, H158 @5 (plateau, exploration),
 leaders H126 @10 (stress), all-members H126 @5 (exploration), leaders H126 lag+2 @5 (exploration, sensitivity),
 and one descriptive event-study row without returns: **7 rows**, all logged whatever the result.
+
+## Amendment A (2026-11-01, before any return was computed)
+Found while testing the `map` phase on a partial PDF download (counts only; no prices beyond "does the instrument
+trade on this date", no returns):
+1. **Start date.** The top-2000 v2 build's dollar-volume ranks are empty at the 2016-01-29 and 2016-02-29
+   month-ends (60-session median needs history); the first ranked month-end is **2016-03-31**. The rule in §4
+   ("events with decision before the first month-end with ranks are dropped") is unchanged; its date was wrong.
+   Event study and portfolios start at the 2016-03-31 decision close; SPY over the same dates.
+2. **Historical tickers.** Alpaca instruments carry the current symbol (FB's history is under META, UTX's under
+   RTX~20200402). A PTR ticker that matches no trading instrument is mapped through its issuer CIK on that date in
+   the EDGAR Form 3/4/5 ticker history (`data/delisted.py` table, ±30/180-day slack) and the top-2000 v2
+   instrument → CIK map (`congress.resolve_instrument`). Mapping only; nothing else changes.

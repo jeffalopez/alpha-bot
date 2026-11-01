@@ -317,3 +317,30 @@ def leader_roles(first: str, last: str, state_dst: str, congress: int, roster: l
     st = str(state_dst)[:2].upper()
     return [r for r in roster if r.congress == congress and (not r.state or r.state == st)
             and name_matches(first, last, r.name)]
+
+
+# ===================================================================== ticker → instrument (point in time)
+def resolve_instrument(ticker: str, day: pd.Timestamp, by_base: dict[str, list[str]], trades,
+                       hist: pd.DataFrame | None = None, insts_by_cik: dict[int, list[str]] | None = None,
+                       before_days: int = 30, after_days: int = 180) -> str | None:
+    """Instrument for a ticker as reported on ``day``.
+
+    1. An instrument whose base symbol is the ticker and that ``trades(inst)`` (has bars on the
+       decision and entry sessions).
+    2. Else the ticker's issuer CIK on that day from the EDGAR Form 3/4/5 ticker history ``hist``
+       (columns ticker, cik, first_seen, last_seen; ``[first − before, last + after]`` must contain
+       ``day``), then any instrument of that CIK that trades (renames: FB → META, UTX → RTX~…).
+    """
+    for c in by_base.get(ticker, []):
+        if trades(c):
+            return c
+    if hist is None or insts_by_cik is None:
+        return None
+    r = hist[hist["ticker"] == ticker]
+    r = r[(r["first_seen"] - pd.Timedelta(days=before_days) <= day) & (day <= r["last_seen"]
+                                                                        + pd.Timedelta(days=after_days))]
+    for cik in r.sort_values("n_filings", ascending=False)["cik"]:
+        for c in insts_by_cik.get(int(cik), []):
+            if trades(c):
+                return c
+    return None

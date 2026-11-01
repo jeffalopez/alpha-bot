@@ -176,3 +176,25 @@ def test_read_fd_index_from_zip() -> None:
     df = C.read_fd_index(buf.getvalue())
     assert len(df) == 3 and df["efiled"].tolist() == [True, False, False]
     assert df["FilingDate"].iloc[0] == pd.Timestamp("2020-07-20")
+
+
+def test_resolve_instrument_ticker_then_edgar_cik() -> None:
+    by_base = {"META": ["META"], "RTX": ["RTX~20200402", "RTX"], "HCP": ["HCP"]}
+    bars = {"META": ("2016-01-04", "2022-12-30"), "RTX~20200402": ("2016-01-04", "2020-04-02"),
+            "RTX": ("2020-04-03", "2022-12-30"), "HCP": ("2021-12-09", "2022-12-30")}
+    day = pd.Timestamp("2017-06-01")
+
+    def trades(c: str) -> bool:
+        lo, hi = bars[c]
+        return pd.Timestamp(lo) <= day <= pd.Timestamp(hi)
+
+    hist = pd.DataFrame({"ticker": ["FB", "UTX", "HCP", "HCP"], "cik": [1326801, 101829, 765880, 1720671],
+                         "first_seen": pd.to_datetime(["2015-01-07", "2015-01-06", "2015-01-05", "2021-12-08"]),
+                         "last_seen": pd.to_datetime(["2022-06-02", "2020-04-01", "2019-09-05", "2025-03-03"]),
+                         "n_filings": [1619, 335, 227, 350]})
+    by_cik = {1326801: ["META"], 101829: ["RTX~20200402", "RTX"], 1720671: ["HCP"]}
+    assert C.resolve_instrument("META", day, by_base, trades) == "META"
+    assert C.resolve_instrument("FB", day, by_base, trades) is None            # no history given
+    assert C.resolve_instrument("FB", day, by_base, trades, hist, by_cik) == "META"
+    assert C.resolve_instrument("UTX", day, by_base, trades, hist, by_cik) == "RTX~20200402"
+    assert C.resolve_instrument("HCP", day, by_base, trades, hist, by_cik) is None   # HashiCorp not trading
