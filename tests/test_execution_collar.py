@@ -119,11 +119,16 @@ def test_engine_submits_collared_limits_with_unchanged_client_ids(world, tmp_pat
     rep = c.run(D1)
     assert rep["status"] == "ok" and rep["order_policy"]["mode"] == "collar"
     ref = c.close_of(date(2026, 10, 30))["SPY"]
-    assert [o.client_order_id for o in c.broker.submitted] == [o.client_order_id for o in m.broker.submitted]
+    c_ids, m_ids = [o.client_order_id for o in c.broker.submitted], [o.client_order_id for o in m.broker.submitted]
+    # same ids; an all-in collared bootstrap reserves ~101% of cash at its limits, so the never-borrow clip (H1)
+    # trims it: legs it dropped are missing, every other id is unchanged and in the same order
+    dropped = {r["client_order_id"] for r in rep["bp_clipped"]["legs"] if r["qty_after"] == 0}
+    assert c_ids == [i for i in m_ids if i not in dropped] and rep["bp_clipped"]["binding"] == "cash"
     assert all(o.order_type == "market" and o.limit_price is None for o in m.broker.submitted)
     for o in c.broker.submitted:
         assert o.order_type == "limit" and o.limit_price == limit_price(Side.BUY, ref, 0.02)
-    assert {o.time_in_force for o in c.broker.submitted} == {"opg", "day"}
+    assert {o.time_in_force for o in c.broker.submitted} | {"day" for _ in dropped} == {"opg", "day"}
+    assert all(r["reserve_price"] == limit_price(Side.BUY, ref, 0.02) for r in rep["bp_clipped"]["legs"])
     assert all(r["limit_price"] == limit_price(Side.BUY, ref, 0.02) for r in rep["orders"])
     pend = c.state()["pending"]["orders"]
     assert all(v["order_type"] == "limit" and v["limit_price"] for v in pend.values())

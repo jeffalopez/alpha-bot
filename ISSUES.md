@@ -1082,26 +1082,14 @@
       other; early-close day trades normally; a broker clock past 09:25 ET → 0 orders.
 - [ ] **Pre-flight review 2026-11-02, open items** (`reports/preflight/2026-11-02_review.md`; the critical ones
       and follow-ups a/b are fixed, see Done):
-      - **H1. A gap-up fill can drive cash negative, and the monitor then sets HALT_SAFE.** The cash buffer is
-        1%, but collared buy limits go up to +2% (slot5: +5%). If SPY opens more than ~1% up, a 99% bootstrap
-        or a full rebalance overspends cash on the margin-enabled paper accounts. `heartbeat.equity_findings`
-        (cash < −$1) then sets HALT_SAFE for ≥ 2 sessions. Fix options:
-        - budget buys at the worst-case collar price in `plan_rebalance` (pass `collar_pct` from `live.py` and
-          `shadow.py`);
-        - or treat `cash ≥ −collar_pct × equity` after collared fills as LOG.
-
-        **Claude-main decides.**
+      - **H1: FIXED 2026-11-01** (never borrow; see Done).
       - **H2. Lab: winter partial OPG exits.** In EST no lab run happens between the open and 14:20. A paper
         partial OPG exit is held for ~5 h, sold at market (`held_past_open`), and blocks that day's entries
         (`not_flat`, because state isn't refreshed after the sell). Fix:
         - add cron `45 14 * * 1-5` to `daylab.yml` (~2 min/weekday);
         - refresh orders and positions between `exits()` and `entries()`.
-      - **M3. A skipped self-test can't clear its DEGRADE.** The budget guard skips the self-test (AMBER on
-        non-Mondays, RED always), so `selftest_tests` is never evaluated and its DEGRADE never clears. Fix:
-        make the guard run the self-test while a `selftest_*` alert is open.
-      - **M4. A pre-close monitor run sets HALT_SAFE.** A monitor dispatch on a session day before the morning
-        run classifies the day as `missing` and opens `missed_run` HALT_SAFE. Fix: skip today's heartbeat
-        before the close. Until then, never dispatch monitor.yml before the close on a session day.
+      - **M3, M4: FIXED 2026-11-01 in the monitor** (see Done). Still open for the workflow owner: pass the
+        failed node ids to the monitor (`--tests-failed`), otherwise every pytest failure stays DEGRADE.
       - **M5. GitHub vs fallback push conflict: the loser's state is discarded.** Orders are safe (ids, M2
         fix). Rare (GitHub ≥ 22 min late).
       - **M6. Equity-sanity "explained" return ignores entry timing.** It uses close-to-close returns, while
@@ -1192,6 +1180,46 @@
 
 ## ✅ Done
 
+- 2026-11-01: **Pre-flight H1 / M3 / M4 fixed** (`reports/preflight/2026-11-02_review.md`; tests first).
+  - **H1, never borrow (decision: Claude-main, sizing).** The buying-power clip now budgets new buy legs at
+    their LIMIT against `min(broker order buying power, cash for buys)` × (1 − 0.5%), on every slot and any
+    margin multiplier. Cash for buys = account cash (already includes sells that have *filled*) − capital-cap
+    offset − what this fill day's open buys at the broker can still spend. Unfilled sells count for nothing: a
+    collared sell can miss while the buys fill. A collared buy fills at or below its limit, so cash can't go
+    negative on any gap inside the collar, and the monitor's `equity_sanity` HALT_SAFE can't fire from it.
+    Clipped legs: fractional first, then whole pro rata; the trade stays incomplete and `repair` buys the rest
+    on the next run. **Behaviour change:** every all-in collared buy (Monday's bootstraps, full-cash
+    rebalances) is now clipped by ~1.5% of equity (slot5 ~4.5%) and finished by Tuesday's repair; on rotation
+    days, buys funded by same-morning sells wait for the next run. Market-policy and partial-cash days are
+    unchanged (identical orders). Reason: a small one-day cash drag is cheaper than a 2-session HALT_SAFE and
+    any margin use. Tests: `tests/test_bp_clip.py::test_gap_up_inside_the_collar_never_drives_cash_negative`
+    (multiplier None/1/4, +1.5% gap, no negative cash, no HALT finding, repair to > 97.5%),
+    `::test_without_the_cash_term_multiplier_4_gap_up_borrows` (reproduces H1),
+    `::test_cash_term_nets_open_buys_already_at_the_broker`,
+    `::test_market_policy_days_are_unchanged_when_the_clip_does_not_bind`,
+    `::test_ample_order_buying_power_never_binds_only_cash_does` (replaces the old "no-op at multiplier 4" test,
+    which encoded the bug); `tests/test_execution_collar.py` adjusted for the dropped fractional leg.
+  - **M4.** `run_monitor` treats a session day as not evaluable before its close (broker calendar close, else
+    16:00 ET; clock = `MonitorConfig.now`, else the broker clock, else the wall clock): no heartbeat, no broker
+    fill/equity checks, no clean checks counted, `today.pre_close = true`. A morning dispatch can no longer open
+    `missed_run` HALT_SAFE or set RESYNC. Tests: `tests/test_monitor.py::test_monitor_before_the_close_never_declares_todays_run_missed`,
+    `::test_monitor_after_the_close_still_catches_a_missed_run`.
+  - **M3.** (1) Stale self-test: when the self-test was skipped (no `--tests-rc` / `--dryrun-rc`, e.g. the budget
+    guard), an open `selftest_tests` / `selftest_dryrun` DEGRADE whose last failing result is ≥ 2 sessions old
+    (`SELFTEST_STALE_SESSIONS`) clears, logged as `clear_stale_selftest` in selfheal.log. A stale result can hold
+    trading for at most 2 sessions instead of a week (AMBER) or a month (RED); the engine's own pre-trade checks
+    still run every day. (2) Scope: only failures in the explicit trading-critical test set
+    (`monitor/selftest.py::TRADING_CRITICAL`: tests of execution/, risk/ and core types, data/live*, and the
+    monitor's tiers/flags/run) DEGRADE. Other failures (research, dashboard, ops/fallback, budget, backtests) are
+    LOG `selftest_tests_other`. A pytest failure with no node ids (crash, timeout, or the workflow not passing
+    ids yet) stays DEGRADE, because it can't be shown harmless. A guard test fails if a test file importing a
+    trading module is in neither `TRADING_CRITICAL` nor `REVIEWED_NON_CRITICAL`. New CLI flag
+    `--tests-failed "<ids>"` or `@pytest.log`. **Workflow follow-up (not done here, workflows are owned elsewhere):**
+    monitor.yml's selftest job should output the `FAILED`/`ERROR` ids and pass `--tests-failed`; the budget-guard
+    fix from the review (run the self-test while a `selftest_*` alert is open) is still worth doing. Tests:
+    `tests/test_monitor.py::test_selftest_failure_outside_the_trading_path_is_log_not_degrade`,
+    `::test_selftest_degrade_clears_when_stale_and_the_selftest_was_skipped`,
+    `::test_trading_critical_test_set_is_explicit_and_complete`.
 - 2026-11-01: **Coverage audit of the order path + risk-ranked tests** (`reports/quality/coverage_2026-11.md`).
   Line+branch coverage measured per module (combined 80.8% → 82.3%; order path e.g. alpaca_broker 51 → 82%, rebalance 91 → 97%, monitor CLI 0 → 87%); uncovered code ranked by risk
   and the top branches tested: property suites `tests/property/test_prop_{execution,monitor,slots,budget,fallback,

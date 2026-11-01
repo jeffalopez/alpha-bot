@@ -243,6 +243,20 @@ def clip_buys_to_buying_power(legs: list[tuple], available: float, min_fractiona
                  "legs": rows}
 
 
+def _cash_for_buys(acct, existing: dict, prices: dict[str, float], offset: float) -> float:
+    """Cash new buy legs may still spend without borrowing (H1, pre-flight 2026-11-02): the account's cash (which
+    already includes the proceeds of sells that have FILLED; unfilled sells count for nothing, since a collared
+    sell can miss while the buys fill) minus the capital-cap `offset`, minus what this fill day's open buy orders
+    already at the broker can still spend (qty left × limit, or × the sizing price for market legs)."""
+    held = 0.0
+    for o in existing.values():
+        if o.side != "buy" or o.is_terminal:
+            continue
+        px = o.limit_price if o.limit_price is not None else prices.get(o.symbol, 0.0)
+        held += max(float(o.qty) - float(o.filled_qty or 0.0), 0.0) * float(px)
+    return float(acct.cash) - offset - held
+
+
 # ====================================================================== strategy adapters
 @dataclass
 class Decision:
@@ -653,7 +667,7 @@ class LiveEngine:
         # limits are collared around the sizing price (= the prior close, which plan_rebalance sized at)
         intents = [(client_order_id(fill_day.date(), cfg.strategy, o.symbol, o.side, o.leg, cfg.slot), o,
                     self._spec(o, prices, reason)) for o in plan.orders]
-        intents, clip = self._clip_to_buying_power(intents, existing, acct, equity)
+        intents, clip = self._clip_to_buying_power(intents, existing, acct, equity, prices)
         same_day_clip = bool(lt and lt.get("fill_date") == str(fill_day.date()) and lt.get("bp_clipped"))
         cost_info = self._cost_info(bars, [o.symbol for o in plan.orders], prices, t) if cfg.cost_log else {}
         error = None
@@ -714,30 +728,39 @@ class LiveEngine:
         return self._finish(state, spath, rep, complete=not error)
 
     # -------------------------------------------------------------- pieces
-    def _clip_to_buying_power(self, intents: list[tuple], existing: dict, acct, equity: float
-                              ) -> tuple[list[tuple], dict | None]:
-        """Cut the not-yet-submitted buy legs to the broker's order buying power (`clip_buys_to_buying_power`).
-        The broker's figure is already net of the open orders' reservations, so legs already at the broker are
-        left out of the sum. No-op when the broker doesn't report it or it is ample (margin multiplier ≥ 2)."""
+    def _clip_to_buying_power(self, intents: list[tuple], existing: dict, acct, equity: float,
+                              prices: dict[str, float]) -> tuple[list[tuple], dict | None]:
+        """Cut the not-yet-submitted buy legs (`clip_buys_to_buying_power`) so that what they reserve at their
+        LIMIT prices fits ``effective = min(broker order buying power, cash for buys)``, minus `BP_SAFETY`.
+
+        - Order buying power (Alpaca `buying_power`, net of open orders): binds at margin multiplier 1 (H0).
+        - Cash for buys (`_cash_for_buys`): binds at ANY multiplier (H1). A collared buy fills at or below its
+          limit, so when the reserve ≤ cash the account can never go negative, whatever the opening gap inside
+          the collar; without it a +1..2% gap (+5% slot5) at multiplier 4 overspends cash and the monitor
+          HALT_SAFEs the slot (`equity_sanity`). Never borrow is a design rule, not a margin setting.
+        Legs already at the broker are left out of the sum (both figures already net them out). Market legs
+        reserve at the sizing price (no bound exists for a market fill; every live slot uses the collar)."""
+        offset = acct.equity - equity                                # capital cap: same offset as the plan
         obp = acct.order_buying_power
         if self.cfg.assume_cash_buying_power:      # dry-run only: emulate max_margin_multiplier=1
             obp = min(obp, acct.cash) if obp is not None else acct.cash
-        if obp is None:
-            return intents, None
-        avail = (obp - (acct.equity - equity)) * (1 - BP_SAFETY)     # capital cap: same offset as the plan
+        cash_avail = _cash_for_buys(acct, existing, prices, offset)
+        effective = cash_avail if obp is None else min(obp - offset, cash_avail)
+        avail = effective * (1 - BP_SAFETY)
         new = [x for x in intents if x[0] not in existing]
         clipped, info = clip_buys_to_buying_power(new, avail)
         if info is None:
             return intents, None
         keep = {x[0]: x for x in clipped}
         out = [x if x[0] in existing else keep[x[0]] for x in intents if x[0] in existing or x[0] in keep]
-        info = {"order_buying_power": obp, "safety": BP_SAFETY, "available": avail, **info,
-                "emulated_multiplier_1": bool(self.cfg.assume_cash_buying_power)}
+        binding = "cash" if obp is None or cash_avail <= obp - offset else "order_buying_power"
+        info = {"order_buying_power": obp, "cash_available": cash_avail, "binding": binding, "safety": BP_SAFETY,
+                "available": avail, **info, "emulated_multiplier_1": bool(self.cfg.assume_cash_buying_power)}
         self.report["bp_clipped"] = info
         self.report["notes"].append(
-            f"bp_clipped: buys reserve ${info['reserve_before']:,.0f} at their limits > buying power "
-            f"${avail:,.0f}; cut by ${info['clipped_reserve']:,.0f} ({len(info['legs'])} legs). The trade stays "
-            f"incomplete and the repair path buys the rest after the fills")
+            f"bp_clipped ({binding}): buys reserve ${info['reserve_before']:,.0f} at their limits > "
+            f"${avail:,.0f} available; cut by ${info['clipped_reserve']:,.0f} ({len(info['legs'])} legs). The trade "
+            f"stays incomplete and the repair path buys the rest after the fills")
         return out, info
 
     def _still_in_window(self) -> bool:

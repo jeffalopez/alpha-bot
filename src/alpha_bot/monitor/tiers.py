@@ -138,6 +138,11 @@ CATALOG: dict[str, dict[str, str]] = {
                        "cause": "A code change on main broke tests, or a dependency upgrade (pip install is "
                                 "unpinned).",
                        "reproduce": ".venv/bin/pytest -q"},
+    "selftest_tests_other": {"title": "Offline tests outside the trading path failed (research, dashboard, ops)",
+                             "cause": "A change broke a test that does not cover execution/, risk/, data/live* or "
+                                      "the monitor's tiers (monitor/selftest.py TRADING_CRITICAL). LOG only: "
+                                      "trading is unaffected; fix on main.",
+                             "reproduce": ".venv/bin/pytest -q"},
     "selftest_dryrun": {"title": "The self-test dry run of the engine failed",
                         "cause": "Engine cannot plan tomorrow's run: broker/data API error, bad state file, or a "
                                  "code bug. Trading is degraded until a dry run passes again.",
