@@ -317,8 +317,13 @@ def phase_run(dry: bool, reuse: bool = False) -> None:
     later_dead = full_last < ud.panels.close.index[-1] - pd.Timedelta(days=10)
     me = month_end_decisions(data)
     elig_me = data.universe.reindex(me)
-    surv_uni = {int(y): float(np.mean([later_dead[elig_me.loc[d][elig_me.loc[d]].index].mean() for d in g]))
+    me = me[elig_me.sum(axis=1).to_numpy() > 0]                 # months before the first universe date: none
+    dead_by_dev = full_last < DEV_END - pd.Timedelta(days=10)    # stopped trading before DEV ended
+
+    def share(flag: pd.Series) -> dict:
+        return {int(y): float(np.mean([flag[elig_me.loc[d][elig_me.loc[d]].index].mean() for d in g]))
                 for y, g in pd.Series(me, index=me).groupby(me.year)}
+    surv_uni = {"dead_by_2026": share(later_dead), "dead_inside_dev": share(dead_by_dev)}
     held = dw > 0
     held_names = held.stack()
     held_names = held_names[held_names]
@@ -361,6 +366,67 @@ def phase_run(dry: bool, reuse: bool = False) -> None:
     print(f"[run] saved {OUT / 'results.pkl'}; verdict {verdict}; {time.monotonic() - t0:.0f}s")
 
 
+def phase_ew() -> None:
+    """POST-HOC descriptive benchmark (added after the SM-1 result, not in the prereg, not a bar): equal
+    weight in every eligible rank-501–2000 name, monthly, same cost panel / haircut / start date as SM-1.
+    Separates "the composite selects well" from "equal-weight small/mid beats cap-weighted IWM"."""
+    from alpha_bot.backtest import costs as K
+    from alpha_bot.backtest import research as R
+    from alpha_bot.backtest.delisting import apply_delisting_haircut
+    from alpha_bot.backtest.vector import run_vector_backtest
+    from alpha_bot.data import delisted
+    from alpha_bot.data.longhist import CASH, load_long_history
+    from alpha_bot.reports.metrics import compute_metrics
+    from alpha_bot.strategies.library import equal_weights, hold_between, month_end_decisions
+
+    ud = load_ud()
+    panels, _ = R.clip_to_dev(ud.panels)
+    panels.meta = {**panels.meta, "calendar": panels.index}
+    panels.universe = rank_band(ud, panels.index)
+    cost = K.range_cost_bps(panels.high, panels.low, panels.close, k=COST_K, floor_bps=COST_FLOOR, window=COST_WINDOW)
+
+    def reason(inst, last):
+        try:
+            return delisted.end_reason(inst, last)
+        except Exception:  # noqa: BLE001
+            return None
+    panels, _ = apply_delisting_haircut(panels, ud.raw_close.loc[: panels.index[-1]], end_reason=reason)
+    res0 = pd.read_pickle(OUT / "results.pkl")
+    start = res0["returns"]["strategy_1x"].index[0] - pd.Timedelta(days=1)
+    start = panels.index[panels.index <= start][-1]
+    dec = month_end_decisions(panels)
+    elig = panels.universe.reindex(dec) & panels.close.reindex(dec).notna()
+    w = hold_between(equal_weights(elig, None), panels.index)
+    res = run_vector_backtest(w, panels.open, panels.close, slippage_bps=5.0, rebalance=dec, band=0.0001, start=start,
+                              slippage_panel=cost)
+    rc = load_long_history([CASH])[CASH]["close"]
+    idx = res.equity.index
+    rc = rc.reindex(rc.index.union(idx)).ffill().reindex(idx).pct_change()
+    m = compute_metrics(res.equity)
+    r = res.returns
+    out = {"excess_sharpe": excess_sharpe(r, rc), "sharpe_rf0": m.sharpe, "cagr": m.cagr, "max_dd": m.max_drawdown,
+           "turnover": res.annual_turnover, "avg_cost_bps": R.average_cost_bps(res),
+           "per_year": ((1 + r).groupby(r.index.year).prod() - 1).round(4).to_dict(),
+           }
+    sm1 = res0["returns"]["strategy_1x"]
+    d = (sm1 - r.reindex(sm1.index)).dropna()
+    sk, ku = R.return_moments(d)
+    out["psr_sm1_minus_ew"] = R.probabilistic_sharpe(R.sharpe_per_period(d), len(d), sk, ku)
+    out["sm1_minus_ew_ann"] = float(d.mean() * 252)
+    out["sm1_minus_ew_excess_sharpe"] = res0["table"]["strategy_1x"]["excess_sharpe"] - out["excess_sharpe"]
+    print(json.dumps(out, indent=1, default=str))
+    bench = res0["returns"]["SPY"].reindex(r.index)
+    R.log_trial({"strategy": "smallmid_ew_band_benchmark", "params": {"rebalance": "monthly", "band": 0.0001},
+                 "kind": "exploration_informal", "period_start": str(idx[0].date()), "period_end": str(idx[-1].date()),
+                 "n_obs": len(r), "sharpe": round(m.sharpe, 4), "cagr": round(m.cagr, 5),
+                 "max_drawdown": round(m.max_drawdown, 5), "annual_turnover": round(res.annual_turnover, 3),
+                 "total_costs": round(res.total_costs, 2), "slippage_bps": round(out["avg_cost_bps"], 3),
+                 "universe": "alpaca_top2000v2_ranks501-2000 EW", "notes": "SM-1 POST-HOC descriptive benchmark "
+                 "(not in prereg, not a bar): equal weight all eligible ranks 501-2000, same cost panel/haircut"},
+                returns=pd.DataFrame({"ret": r, "bench": bench}).dropna())
+    pd.to_pickle({"ew": out, "returns": r}, OUT / "ew_benchmark.pkl")
+
+
 def rank_band(ud, index: pd.DatetimeIndex) -> pd.DataFrame:
     """Daily eligibility mask: ranks 501–2000 at the latest month-end, and the instrument trades."""
     from alpha_bot.strategies.smallmid import rank_band_mask
@@ -383,13 +449,15 @@ def phase_universe() -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("phase", choices=["universe", "inputs", "run"])
+    ap.add_argument("phase", choices=["universe", "inputs", "run", "ew"])
     ap.add_argument("--dry", action="store_true")
     ap.add_argument("--reuse", action="store_true", help="re-analyse the saved runs (no new trials)")
     a = ap.parse_args()
     dotenv.load_dotenv(os.path.expanduser("~/alpha-bot/.env"))
     if a.phase == "universe":
         phase_universe()
+    elif a.phase == "ew":
+        phase_ew()
     elif a.phase == "inputs":
         phase_inputs()
     else:

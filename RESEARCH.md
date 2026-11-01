@@ -10,6 +10,7 @@
 
 ## Index
 
+- [SM-1 small/mid-cap composite (ranks 501–2000, spread costs)](#sm-1-smallmid-cap-composite-ranks-5012000-spread-costs-exploration-run-once-2026-10-31--fail-ic-t-199-vs-bar-20-beats-iwm-not-spy)
 - [Freakonomics-style incentive and linkage edges](#freakonomics-style-incentive-and-linkage-edges-exploration-scouting)
 - [Live readiness: small accounts, protective orders, GitHub live-key isolation](#live-readiness-small-accounts-protective-orders-github-live-key-isolation)
 - [Books: actionable lessons](#books-actionable-lessons-book-playbook)
@@ -938,6 +939,9 @@ of Ken French factor data) · re-check yearly
 - **Net of costs and decay, the average anomaly earns about 4 bps/month, and
   combinations about 20 bps/month (≈2.4%/yr)** (Chen & Velikov 2022). That's the
   realistic ceiling.
+  *Our own small/mid test (SM-1, 2026-10-31, ranks 501–2000 with spread costs):* the composite beats IWM after
+  conservative costs (excess Sharpe 0.59 vs 0.42) but not SPY (0.63), and only net issuance has a t ≈ 2 IC; see
+  [Our backtest results → SM-1](#our-backtest-results).
 - Low turnover (< 50% a month) plus **buy/hold buffers** is the main cost fix
   (Novy-Marx & Velikov 2016).
 
@@ -1181,6 +1185,96 @@ Management* 40(5), 2014 ·
 [SSRN 2460551](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=2460551)
 
 ## Our backtest results
+
+### SM-1 small/mid-cap composite (ranks 501–2000, spread costs), EXPLORATION, run once 2026-10-31: ❌ FAIL (IC t 1.99 vs bar 2.0; beats IWM, not SPY)
+
+Question: do the anomalies that failed in large caps (A1–A3, X3, the E-13D universe set) work in
+small/mid caps once realistic costs are charged? Pre-registration: `research/prereg/explore_smallmid.md`
+(commit 894f81b, before any result). Code: `backtest/costs.py`, `strategies/smallmid.py`,
+`scripts/explore_smallmid.py` (universe → inputs → run). Results: `~/alpha-bot/data/cache/explore/smallmid/`
+(`results.pkl`, `runs.pkl`, `ew_benchmark.pkl`). **Registry: 2 rows** (`exploration` 1× costs, `stress` 2× costs),
+plus 1 post-hoc `exploration_informal` benchmark row (below). N is now 227.
+
+**Universe (survivorship-improved v2, top-2000 build `universe_top2000v2_2000_2026-10-30.pkl`):** 14,196
+candidates (1,197 EDGAR dead tickers), 12,221 instruments with bars, **4,369 names ever in the top 2000**
+(4,386 instruments after adjustment splits), of which 1,472 no longer trade. Eligible = dollar-volume rank
+501–2000 at the latest month-end, about 1,498 names a month from 2016-03-31. Share of each year's eligible set
+that stopped trading **inside DEV**: 2016 27%, 2017 23%, 2018 19%, 2019 14%, 2020 10%, 2021 6%, 2022 2% (by
+2026: 36% → 17%). Build ~10 min (3,118 adjusted downloads); the inputs ~35 min (2,850 new companyfacts CIKs).
+Signal coverage of eligible names: GP 50%, accruals 65%, issuance 68% (0% in 2016: the split check needs 12 months
+of bars, which start 2016-01), insider and 13D 97% (CIK mapped; ~228 names a month with ≥ 1 opportunistic buyer,
+~8.5 with an activist 13D in the last 60 days), momentum from 2017.
+
+**Portfolio results, 2016-04-01 → 2022-12-30 (same dates for all rows; Sharpe in excess of DTB3 T-bills):**
+
+| | Excess Sharpe | Sharpe rf=0 | CAGR | Vol | Max DD | Turnover/yr | Avg cost/side | Cost drag/yr |
+|---|---|---|---|---|---|---|---|---|
+| **SM-1, modeled costs** | **0.588** | 0.633 | 13.6% | 25.2% | −46.7% | 4.06 | 37.1 bps | 1.50% |
+| SM-1, 2× costs | 0.529 | 0.574 | 11.9% | 25.2% | −46.8% | 4.06 | 73.9 bps | 3.00% |
+| IWM (Yahoo TR, 5 bps) | 0.416 | 0.464 | 8.5% | 23.8% | −41.1% | | | |
+| SPY (TR-patched, 5 bps) | **0.625** | 0.686 | 11.7% | 18.7% | −33.8% | | | |
+| *Post-hoc: EW all eligible 501–2000, same costs* | 0.387 | 0.435 | 7.7% | | −43.2% | 1.69 | 40.7 bps | |
+
+Per year (SM-1 1× / IWM / SPY): 2016 (from Apr) +16.0 / +24.5 / +11.1; 2017 +19.9 / +14.6 / +21.7; 2018 +4.4 /
+−11.1 / −4.5; 2019 +21.6 / +25.4 / +31.1; 2020 +19.6 / +20.0 / +18.5; 2021 +29.8 / +14.5 / +28.6; 2022 −13.8 /
+−20.5 / −18.2. Excess over IWM +4.9%/yr, tracking error 7.7%, daily correlation 0.95.
+
+**Composite IC (lag 1, next-open entry, eligible names): mean +0.0177, t 2.03, t_NW(3) 1.99**, hit 54%, 80
+months; by year 2016 −0.008, 2017 +0.018, 2018 +0.012, 2019 −0.001, 2020 −0.003, 2021 +0.053, 2022 +0.053.
+Individual signals (descriptive): **net issuance +0.036 (t_NW 2.07, 70 months)**, GP +0.010 (0.89), momentum
+12-1 +0.010 (0.60), insider opportunistic +0.001 (0.17), activist 13D flag +0.001 (0.25), accruals −0.001 (−0.14).
+
+**Pre-registered bars:**
+1. Excess Sharpe > IWM's at modeled costs: 0.588 > 0.416 ✅
+2. Same at 2× costs: 0.529 > 0.416 ✅
+3. Composite IC t_NW(3) ≥ 2.0: **1.99 ❌** (by 0.01; the naive t is 2.03)
+4. Speed limit, excess vs IWM, at the realized 37.1 bps: cost 0.194 vs limit 0.207 (pre-cost excess SR 0.83) ✅;
+   at the house 10 bps: 0.052 ✅
+
+**Verdict: FAIL** under the frozen rule (one bar missed, narrowly). No variants on DEV.
+
+Report-only: PSR of daily excess vs IWM 0.948, vs SPY 0.73; SPA_c p = 0.050 vs IWM, 0.27 vs SPY (single
+config); DSR with N = 226 ≈ 0.001. **Capacity:** positions are $1k / $10k; at $100k the median trade is 0.003% of
+the name's 60-day median dollar volume (95th pct 0.018%), at $1M 0.032% (95th pct 0.18%, 0.06% of trades > 1%).
+Capacity is not the constraint at our size. **Costs:** modeled cost on held names at decisions has a median of
+28.9 bps per side vs a Corwin-Schultz half-spread median of 18.4 bps (90th pct 55.8 bps), so the model is about
+1.6× CS at the median: conservative for typical names, not for the tail. **Survivorship in holdings:** 26% of
+held (month, name) pairs are names that no longer trade today; 27 holdings delisted inside DEV, 23 of them EDGAR
+mergers (takeover exits at the last close), 2 renames, 2 unclassified; **only 1 haircut hit** (WLL 2022, wrongly:
+the post-reorganization Whiting merged into Chord, but the `KNOWN_BANKRUPTCIES` rule fires; ~−0.3% one-off,
+conservative). Across all DEV delistings in the build: 879, 81 haircut, 46 EDGAR bankruptcies, and the EDGAR merger
+evidence lifted the < $5 price rule 17 times.
+
+**Post-hoc benchmark (added after seeing the result; not in the prereg, not a bar; logged as
+`exploration_informal`):** equal weight in all ~1,500 eligible names with the same costs and haircut earns excess
+Sharpe 0.387, *below* IWM. So SM-1's beat of IWM isn't the equal-weight/size tilt: versus EW it adds +5.7%/yr (PSR
+of the daily difference 0.97). Part of that is the ≥ 3-signal requirement, which drops names without filings
+history (recent IPOs/SPACs, which did badly in 2021–22). It is a point-in-time filter, not look-ahead, but it is not
+the "signal" the IC measures.
+
+**What it means:**
+- Small/mid caps are where these signals look *better* than in large caps (A1 excess Sharpe vs SPY was negative;
+  here SM-1 beats its own-size benchmark by 0.17 excess Sharpe after conservative costs, and 2× costs barely dent
+  it). But **the bot's goal is SPY**, and SM-1's excess Sharpe (0.588) is still below SPY's (0.625), with a −47%
+  drawdown. Over 2016–2022 small caps as a class lagged large caps, so even a good small-cap selector trails SPY.
+- The cross-sectional evidence is thin: only **net issuance** has a t ≈ 2 IC on its own. Insider buying and the
+  13D flag, the two "small-cap-only" stories from E-13D and X3, carry no monthly cross-sectional IC here (≈ 0.001).
+  The 13D drift (t 2.6, ~400 events/yr across all sizes) is too sparse for a 1,500-name monthly rank: ~8 flagged
+  names a month.
+- Costs were not the killer: realized 37 bps per side × 4× turnover = 1.5%/yr drag; doubling it costs 0.06 Sharpe.
+  The Chen-Velikov warning bites less here because ranks 501–2000 by dollar volume aren't microcaps.
+- Honest follow-up (new hypothesis, new pre-registration, can't use DEV as evidence): a net-issuance-led
+  small/mid sleeve, tested on pre-2016 data (CRSP-like small-cap data we don't have; OSAP/French small-cap issuance
+  portfolios are the cheap check) or forward on paper. Not as a SPY replacement: as a diversifier, it would need to
+  beat SPY on a blended basis.
+
+**Limitations:** the IC drops names that stop trading before the next open (mild optimism). GP coverage is 50%
+(financials and missing revenue/COGS tags). SIC is today's. Issuance is absent in 2016 and momentum until 2017, so
+2016 ranks rest on 3–4 signals. 310 instruments have no CIK (no fundamental/insider/13D signals; they can't reach
+3 signals before momentum exists). The cost model ignores market impact beyond what k = 0.10 absorbs; at $1M the
+trades are tiny, so that's fine. IWM is Yahoo total-return bars aligned to the Alpaca calendar. Sharpe SE over 6.75
+years ≈ 0.38, so 0.588 vs 0.625 vs 0.416 are all within noise of each other; PSR vs IWM 0.95 is the strongest
+number here.
 
 ### R4-1 robustness gates before holdout look #2 (2026-10-31): ✅ both gates PASS
 

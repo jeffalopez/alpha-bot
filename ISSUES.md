@@ -13,6 +13,17 @@
 
 ## 📌 Decisions made
 
+- 2026-10-31: **SM-1 small/mid-cap composite: ❌ FAIL, no variants, nothing goes to paper** (Claude). Six-signal
+  composite on dollar-volume ranks 501–2000, top 100 / exit 250, per-name spread costs (max(15 bps, 0.10 × 21-day
+  median range), realized 37 bps/side). It beat IWM on excess-of-T-bill Sharpe (0.588 vs 0.416; 0.529 at 2×
+  costs) and passed the speed limit, but missed the pre-registered composite IC bar by 0.01 (t_NW 1.99) and is
+  below SPY (0.625) with a −47% drawdown, so it doesn't serve the north star even if the IC had passed. Only net
+  issuance has a t ≈ 2 IC; insider buys and the 13D flag are ≈ 0 cross-sectionally. A post-hoc equal-weight
+  benchmark (0.387) shows the IWM beat isn't just the size/EW tilt. **Next, if anything:** a separately
+  pre-registered net-issuance small/mid test on pre-2016 data (OSAP/French) or forward-only; DEV can't be its
+  evidence. Lesson recorded: "it works in small caps" mostly means "it beats small caps", and small caps lagged
+  SPY over DEV.
+
 - 2026-11-01: **Holdout look #2 (R4-1 core): FAIL** (excess-of-T-bill Sharpe 0.885 vs bar
   0.902; rf = 0 Sharpe and DD passed). **Decision: no further holdout looks for the
   vol-target/trend family** (R3-2 blend, C2, R3-1). They're near-duplicates of what has
@@ -580,6 +591,14 @@
       ~0.2%/yr. (The cache-overwrite, BIL-split and SPY-dividend bugs were fixed 2026-10-31; see Done.)
 
 ## ✅ Done
+
+- 2026-10-31: **SM-1 small/mid-cap exploration run once** (prereg `research/prereg/explore_smallmid.md`, committed
+  first, 894f81b): top-2000 v2 universe build with stored dollar-volume ranks, `backtest/costs.py` (range-based
+  per-name cost, Corwin-Schultz check), engine `slippage_panel`, EDGAR `end_reason` in the delisting haircut,
+  `strategies/smallmid.py`, `scripts/explore_smallmid.py`, `tests/test_smallmid.py` (12 tests). Result ❌ FAIL
+  (IC t_NW 1.99 < 2.0; beats IWM after 1× and 2× costs and passes the speed limit, but its excess Sharpe 0.588 is
+  below SPY's 0.625). 2 registry rows + 1 post-hoc `exploration_informal` EW benchmark. RESEARCH.md → Our
+  backtest results → SM-1.
 
 - 2026-10-31: **`core_portfolio` registered + parity test + virtual forward test.** `CorePortfolio` in
   `strategies/round4.py` (and `R3_1_FDM`); tests in `tests/test_round4.py` (registration, frozen defaults,
