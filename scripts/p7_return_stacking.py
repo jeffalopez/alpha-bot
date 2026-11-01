@@ -488,6 +488,12 @@ def main(argv=None) -> int:
         return 2
     runs, meta = daily_runs(cal, cal_s, pr.sha256, rerun)
     deep_rows, deep = deep_runs(cal, pr.sha256, rerun)
+    gates = spa(runs)                               # everything is computed before anything is logged
+    verdicts = bars(runs, gates)
+    subs = {lab: {name: sub_stats(next(r for r in runs if r.label == lab and r.window == "PRE_DEV"
+                                       and r.bps == GATE_BPS), *ab) for name, ab in SUBS.items()}
+            for lab in [*MEMBERS, *CONTROLS]}
+    vs_lev, crash_t, tax_t = vol_matched_vs_lev(runs), crashes(runs, deep), taxes(runs)
     for r in runs:
         r.logged = R.log_trial(dict(r.row), returns=r.frame)
     for x in deep_rows:
@@ -497,11 +503,6 @@ def main(argv=None) -> int:
         x = r.frame["ret"]
         sk, ku = R.return_moments(x)
         r.metrics["dsr"] = R.deflated_sharpe(R.sharpe_per_period(x), len(x), n_all, var_all, sk, ku)
-    gates = spa(runs)
-    verdicts = bars(runs, gates)
-    subs = {lab: {name: sub_stats(next(r for r in runs if r.label == lab and r.window == "PRE_DEV"
-                                       and r.bps == GATE_BPS), *ab) for name, ab in SUBS.items()}
-            for lab in [*MEMBERS, *CONTROLS]}
     now = datetime.now(UTC).isoformat(timespec="seconds")
     res = clean({
         "id": ID, "prereg": rel, "prereg_sha256": pr.sha256, "prereg_commit": commit, "family": FAMILY,
@@ -510,9 +511,9 @@ def main(argv=None) -> int:
         "runs": [{"label": r.label, "role": r.role, "window": r.window, "bps": r.bps, "kind": r.kind,
                   "params": r.params, "metrics": r.metrics, "bench": r.bench,
                   "returns_hash": (r.logged or {}).get("returns_hash")} for r in runs],
-        "subperiods": subs, "vs_lev0_matched": vol_matched_vs_lev(runs),
+        "subperiods": subs, "vs_lev0_matched": vs_lev,
         "deep": {"bench": deep["bench"], "rows": [{k: v for k, v in x.items() if k != "row"} for x in deep_rows]},
-        "crashes": crashes(runs, deep), "tax": taxes(runs), "rows_logged": len(runs) + len(deep_rows)})
+        "crashes": crash_t, "tax": tax_t, "rows_logged": len(runs) + len(deep_rows)})
     out = REPO / "research" / "results"
     (out / f"{ID}.json").write_text(json.dumps(res, indent=1) + "\n")
     (out / f"{ID}_tables.md").write_text(tables(res))
