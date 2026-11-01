@@ -46,7 +46,7 @@ REPO = Path(__file__).resolve().parents[1]
 WORKFLOWS = REPO / ".github" / "workflows"
 ALL_KEYS = {"ALPACA_API_KEY": "k1", "ALPACA_SECRET_KEY": "s1", "ALPACA_PAPER2_API_KEY": "k2",
             "ALPACA_PAPER2_SECRET_KEY": "s2", "ALPACA_PAPER3_API_KEY": "k3", "ALPACA_PAPER3_SECRET_KEY": "s3",
-            "TRADING_MODE": "paper"}
+            "ALPACA_PAPER5_API_KEY": "k5", "ALPACA_PAPER5_SECRET_KEY": "s5", "TRADING_MODE": "paper"}
 
 
 def _doc() -> dict:
@@ -56,18 +56,24 @@ def _doc() -> dict:
 # ====================================================================== config parsing
 def test_committed_config_parses_and_matches_the_plan():
     cfg = load_slots()
-    assert list(cfg.slots) == ["slot1", "slot2", "slot3"]
-    s1, s2, s3 = cfg.slots.values()
+    assert list(cfg.slots) == ["slot1", "slot2", "slot3", "slot5"]
+    s1, s2, s3, s5 = cfg.slots.values()
     assert (s1.role, s1.strategy, s1.symbols, s1.key_env) == ("champion", "spy_voltarget", ["SPY", "BIL"],
                                                              "ALPACA_API_KEY")
     assert (s2.role, s2.strategy, s2.key_env) == ("challenger_a", "b1_trend_blend", "ALPACA_PAPER2_API_KEY")
     assert s2.symbols == ["SPY", "EFA", "IEF", "TLT", "GLD", "DBC", "BIL"] and s2.params["cash_symbol"] == "BIL"
     assert (s3.role, s3.strategy, s3.symbols) == ("challenger_b", "spy_carver", ["SPY", "BIL"])
     assert s3.params["fdm"] == pytest.approx(1.131574531594665)   # the frozen R3-1 FDM
-    assert [s.account for s in cfg.slots.values()] == ["PA33TQDMN", "PA3KM8HIF", "PA3N9OKES"]
+    assert [s.account for s in cfg.slots.values()] == ["PA33TQDMN", "PA3KM8HIF", "PA3N9OKES", None]
+    growth_syms = ["SPY", "EFA", "IEF", "TLT", "GLD", "DBC", "BIL", "UPRO", "EFO", "TYD", "TMF", "UGL"]
+    assert (s5.role, s5.strategy, s5.key_env, s5.secret_env) == ("growth", "core_growth", "ALPACA_PAPER5_API_KEY",
+                                                                 "ALPACA_PAPER5_SECRET_KEY")
+    assert s5.symbols == growth_syms and s5.params == {"cash_symbol": "BIL"} and s5.lookback >= 1323
+    assert s5.since is None                        # not started until its paper keys exist
     v = cfg.virtual
     assert v.start == date(2026, 10, 30) and v.slippage_bps >= 5
-    assert set(v.strategies) == {"spy_vixtarget", "etf_trend_sleeve", "core_portfolio"}
+    assert set(v.strategies) == {"spy_vixtarget", "etf_trend_sleeve", "core_portfolio", "core_growth"}
+    assert v.strategies["core_growth"].symbols == growth_syms
     core = v.strategies["core_portfolio"]
     assert core.params == {"cash_symbol": "BIL"} and core.lookback >= 1000
     assert core.symbols == ["SPY", "EFA", "IEF", "TLT", "GLD", "DBC", "BIL"]
@@ -112,7 +118,7 @@ def test_unsafe_or_malformed_config_is_rejected(mutate, msg):
 def test_each_slot_reads_only_its_own_keys():
     cfg = load_slots()
     got = {n: slot_keys(s, ALL_KEYS) for n, s in cfg.slots.items()}
-    assert got == {"slot1": ("k1", "s1"), "slot2": ("k2", "s2"), "slot3": ("k3", "s3")}
+    assert got == {"slot1": ("k1", "s1"), "slot2": ("k2", "s2"), "slot3": ("k3", "s3"), "slot5": ("k5", "s5")}
     st = slot_settings(cfg.slots["slot3"], ALL_KEYS)
     assert (st.api_key, st.secret_key, st.paper) == ("k3", "s3", True)
 
@@ -485,3 +491,24 @@ def test_monitor_workflow_combines_after_slots():
     assert any("alpha_bot.monitor.combined" in s.get("run", "") for s in c["steps"])
     assert wf["jobs"]["slot"]["needs"] == "selftest"
     assert "--execute" not in (WORKFLOWS / "monitor.yml").read_text()
+
+
+def test_slot_without_keys_or_start_is_not_started_and_green(tmp_path):
+    from alpha_bot.monitor.combined import slot_summary
+    cfg = load_slots()
+    s5 = cfg.slots["slot5"]
+    out = slot_summary(tmp_path, s5, date(2026, 11, 3))
+    assert out["not_started"] and out["tier"] == "OK" and out["open_alerts"] == []
+    # once it has a start date in the past and no monitor result, it is "monitor_missing" like the others
+    out = slot_summary(tmp_path, replace(s5, since=date(2026, 11, 2)), date(2026, 11, 3))
+    assert out.get("monitor_missing") and "monitor_missing" in out["open_alerts"]
+
+
+@pytest.mark.parametrize("name, job", [("paper-trade.yml", "paper"), ("monitor.yml", "slot")])
+def test_workflows_skip_a_slot_whose_keys_are_missing(name, job):
+    steps = _wf(name)["jobs"][job]["steps"]
+    gate = steps[0]
+    assert '-z "$SLOT_KEY"' in gate["run"] and '-z "$SLOT_SECRET"' in gate["run"] and "run=false" in gate["run"]
+    gid = gate["id"]
+    for s in steps[1:]:
+        assert f"steps.{gid}.outputs.run == 'true'" in str(s.get("if", "")), s.get("name", s.get("uses"))

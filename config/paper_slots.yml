@@ -1,6 +1,7 @@
 # Paper slots and virtual forward tests: the single source of truth for what runs where.
 #
-# Alpaca allows 3 paper accounts per login, so there are three reusable "slots". Strategies move
+# Alpaca allows 3 paper accounts per login, so slots 1-3 are reusable "slots" on one login; slot5 (growth)
+# needs a second login's paper account (slot4 is unused). Strategies move
 # between the challenger slots by editing this file, not by renaming accounts or secrets.
 # The GitHub workflows (paper-trade.yml, monitor.yml) list the same slots and key names in their
 # matrix; tests/test_slots.py fails if they drift apart.
@@ -71,6 +72,23 @@ slots:
     order_policy: collar
     collar_pct: 0.05                   # 2% misses a leg on 6.9% of its order days (see header)
 
+  # R7-1 growth (prereg research/prereg/round7_growth.md; PASSED its bars 2026-11-01, RESEARCH.md → Round 7):
+  # the R4-1 core scaled to a 20% vol target through daily-reset leveraged ETFs (UPRO/EFO/TYD/TMF/UGL), gross
+  # exposure ≤ 2.5x. No margin: weights sum ≤ 1, the account never borrows. Needs a 4th Alpaca paper account
+  # (Alpaca allows 3 per login, so a second login) and the two ALPACA_PAPER5_* secrets. Until they exist, both
+  # workflows skip this slot cleanly and the combined monitor shows it as "not started" (no `since` yet).
+  # Set `since` (and `account`) the day the secrets are added.
+  slot5:
+    role: growth
+    strategy: core_growth
+    params: {cash_symbol: BIL}         # σ* 20%, gross cap 2.5, 63-day vol, fund table: strategy defaults
+    symbols: [SPY, EFA, IEF, TLT, GLD, DBC, BIL, UPRO, EFO, TYD, TMF, UGL]
+    key_env: ALPACA_PAPER5_API_KEY
+    secret_env: ALPACA_PAPER5_SECRET_KEY
+    lookback: 1400                     # the core's 1260 + the 63-day vol of the core's own simulated returns
+    order_policy: collar
+    collar_pct: 0.05                   # not studied: 3x funds gap ~3x as far as SPY, so the widest standard collar
+
 # Virtual forward tests: no broker account. Every trading day the runner computes target weights
 # from live data with the same adapters as the paper engine, simulates fills at the next open with
 # 5 bps slippage, and keeps a ledger + equity curve vs SPY (reports/virtual/<name>/).
@@ -98,6 +116,11 @@ virtual:
       params: {cash_symbol: BIL}       # fdm defaults to the frozen R3-1 value (1.131574531594665)
       symbols: [SPY, EFA, IEF, TLT, GLD, DBC, BIL]
       lookback: 1260                   # EWMA 64/256 warm-up (~1000) + trend 252d/63d vol + allocator 252d cov
+    core_growth:                       # R7-1 growth (also paper slot5 once its keys exist): core × 20% vol via 3x/2x ETFs
+      strategy: core_growth
+      params: {cash_symbol: BIL}
+      symbols: [SPY, EFA, IEF, TLT, GLD, DBC, BIL, UPRO, EFO, TYD, TMF, UGL]
+      lookback: 1400
   skipped:                             # wanted, but not runnable yet (see ISSUES.md)
     b1_gold: "not implemented: no registered strategy of that name"
     stmom_top500_long: "virtual runner has no top-500 universe yet (inputs: data/live_inputs.py:live_stmom_inputs)"

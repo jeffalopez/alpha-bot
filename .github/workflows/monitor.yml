@@ -88,6 +88,9 @@ jobs:
           - slot: slot3
             key_env: ALPACA_PAPER3_API_KEY
             secret_env: ALPACA_PAPER3_SECRET_KEY
+          - slot: slot5
+            key_env: ALPACA_PAPER5_API_KEY
+            secret_env: ALPACA_PAPER5_SECRET_KEY
     env:
       SLOT: ${{ matrix.slot }}
       KEY_ENV: ${{ matrix.key_env }}
@@ -99,17 +102,30 @@ jobs:
       PAPER_PARAMS: ${{ vars.PAPER_PARAMS || '' }}
       PAPER_SYMBOLS: ${{ vars.PAPER_SYMBOLS || '' }}
     steps:
+      # A configured slot whose paper keys don't exist yet (slot5): skip every step cleanly, never fall back
+      # to another slot's keys. The combined job reports it as "not started" (monitor/combined.py).
+      - name: Keys present?
+        id: keys
+        run: |
+          if [ -z "$SLOT_KEY" ] || [ -z "$SLOT_SECRET" ]; then
+            echo "run=false" >> "$GITHUB_OUTPUT"; echo "::notice::$SLOT: $KEY_ENV / $SECRET_ENV not set; skipping"
+          else echo "run=true" >> "$GITHUB_OUTPUT"; fi
+
       - uses: actions/checkout@v4
+        if: steps.keys.outputs.run == 'true'
 
       - uses: actions/setup-python@v5
+        if: steps.keys.outputs.run == 'true'
         with:
           python-version: "3.12"
           cache: pip
 
       - name: Install
+        if: steps.keys.outputs.run == 'true'
         run: pip install -e .
 
       - name: Restore live data cache (read-only)
+        if: steps.keys.outputs.run == 'true'
         uses: actions/cache/restore@v4
         with:
           path: data/cache/live
@@ -118,6 +134,7 @@ jobs:
             live-
 
       - name: Check out the paper-reports branch
+        if: steps.keys.outputs.run == 'true'
         run: |
           if git ls-remote --exit-code --heads origin paper-reports >/dev/null; then
             git fetch --depth=50 origin paper-reports:refs/remotes/origin/paper-reports
@@ -131,7 +148,7 @@ jobs:
 
       - name: Self-test dry run (engine on a copy of this slot's state)
         id: selftest
-        if: ${{ github.event_name == 'schedule' || inputs.selftest }}
+        if: ${{ steps.keys.outputs.run == 'true' && (github.event_name == 'schedule' || inputs.selftest) }}
         run: |
           set +e
           mkdir -p "$RUNNER_TEMP/st" "$RUNNER_TEMP/rep"
@@ -146,6 +163,7 @@ jobs:
           exit 0
 
       - name: Run the monitor (${{ matrix.slot }})
+        if: steps.keys.outputs.run == 'true'
         run: |
           ARGS=""
           if [ -n "$TESTS_RC" ]; then ARGS="--tests-rc $TESTS_RC"; fi
@@ -157,7 +175,7 @@ jobs:
             --weekly "${{ inputs.weekly || 'auto' }}" --cache-dir data/cache/live $ARGS
 
       - name: Commit monitor files to paper-reports
-        if: always()
+        if: always() && steps.keys.outputs.run == 'true'
         run: |
           cd "$OUT"
           git config user.name "alpha-bot"

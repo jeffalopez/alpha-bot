@@ -8,7 +8,9 @@ virtual runner (``reports/virtual/leaderboard.json``). It writes:
 
 - ``health.json``: the worst tier over all slots, each slot's health, every open alert tagged with
   its slot, and a leaderboard of paper slots + virtual strategies. A slot whose monitor didn't
-  report today counts as yellow (``monitor_missing``). This is what the maintenance agent reads.
+  report today counts as yellow (``monitor_missing``), except a slot that has never run and has no
+  ``since`` date yet (or one in the future): it is "not started" and counts as green. This is what
+  the maintenance agent reads.
 - ``reports/weekly/YYYY-MM-DD.md`` (Fridays, or ``--weekly force``): one plain-English page for
   Jeff: which strategy is doing best and what that means, then each account's own digest and
   the virtual leaderboard.
@@ -35,7 +37,8 @@ from alpha_bot.monitor.tiers import HEALTH, LOG, OK, RANK, save_json
 
 NY = ZoneInfo("America/New_York")
 ROLE_WORDS = {"champion": "champion (main paper account)", "challenger_a": "challenger A (paper account 2)",
-              "challenger_b": "challenger B (paper account 3)"}
+              "challenger_b": "challenger B (paper account 3)",
+              "growth": "growth (core x 20% vol via leveraged ETFs, paper account 5)"}
 SHORT_HISTORY_DAYS = 126          # ~6 months: below this, rankings are mostly luck
 
 
@@ -66,6 +69,11 @@ def slot_summary(root: Path, slot, today: date) -> dict[str, Any]:
            "performance": {"start": perf.get("start_session"), "days": days, "return": perf.get("paper_return"),
                            "spy_return": perf.get("spy_return"), "max_drawdown": mdd,
                            "as_of": rep.get("fill_date")}}
+    if h is None and not rec.state and (slot.since is None or slot.since > today):
+        # configured but not started (e.g. slot5 before its paper keys exist): nothing to monitor yet
+        out.update(health=HEALTH[OK], tier=OK, not_started=True,
+                   note="not started: no paper keys or no first session yet (set `since` when it starts)")
+        return out
     if h is None or h.get("day") != str(today):
         out.update(health=HEALTH[LOG], tier=LOG, monitor_missing=True,
                    open_alerts=["monitor_missing"],

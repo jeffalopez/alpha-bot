@@ -13,6 +13,20 @@
 
 ## 📌 Decisions made
 
+- 2026-11-01: **R7-1 `core_growth` (growth book: the core scaled to 20% vol through leveraged ETFs): ✅ PASS →
+  paper slot5 "growth" + the virtual list** (Claude; Jeff asked for a higher-return-than-SPY version to run beside
+  the smooth-ride core). Prereg `research/prereg/round7_growth.md` (committed before any run; one dated
+  data-integrity amendment before any strategy result); RESEARCH.md → Our backtest results → Round 7.
+  - Rule: R4-1 core × L, L = 20% / 63-day vol of the core, gross ≤ 2.5×, leverage via UPRO/EFO/TYD/TMF/UGL (3×/2×
+    daily-reset ETFs). **No margin**: weights sum ≤ 1, the account never borrows, max loss = capital. No
+    loss-based pauses: the vol target de-levers as vol rises. Margin stays off (unchanged).
+  - PRE_DEV 1993–2015 at 10 bps: CAGR 11.1% vs SPY 8.9% (bar +2 pp ✅, by 0.18 pp), excess Sharpe 0.494 vs 0.407 ✅,
+    max DD −46.0% vs −55.2% ✅, speed limit ✅ (narrowly), plateau 6/6 ✅. International: CAGR beat buy-and-hold
+    6/7, DD 7/7 ✅. 1970–1992 proxy consistent; DEV 12.7% vs 11.6%, DD −29% vs −34% (report).
+  - Risk in plain English: SPY-sized swings (20% vol). 1987-style crash ≈ −33% (same as SPY), 2008 ≈ −35% peak to
+    trough (SPY −55%), 2022 ≈ −25%, 1-in-100 bad year ≈ −41% (SPY −39%). Worst day −18.8% (1987-10-19).
+  - No holdout (motivated after looks #1/#2; the vol/trend family gets no more looks). Forward paper is the test:
+    ≥ 3 months before any live proposal. Trials: 19 + 2 `rerun` (N = 346).
 - 2026-11-01: **R6-1 `spy_crash_only` (crash-only vol overlay): ❌ FAIL, no variants, not added to the virtual
   list** (prereg `research/prereg/round6_crash_only.md`, committed before the run; RESEARCH.md → Our backtest
   results → Round 6). Rule: 100% SPY unless 20-day vol > 25% (p95 of 1980–1992 VFINX), then a 20% vol target.
@@ -388,6 +402,14 @@
 
 ## 🙋 Needs Jeff (decisions Claude can't make)
 
+- [ ] **Turn on paper slot5 "growth" (credentials, ~2 minutes).** Add two GitHub Actions secrets
+      `ALPACA_PAPER5_API_KEY` and `ALPACA_PAPER5_SECRET_KEY` (the paper keys already in your local `.env` under those
+      names). Until then both workflows skip slot5 cleanly and the monitor shows it as "not started". After that,
+      Claude sets `since` and `account` for slot5 in `config/paper_slots.yml`. A local dry run with those keys
+      (2026-11-01) planned 9 orders into an empty $1M paper account with every safeguard green.
+- [ ] **Later, only at go-live for the growth book:** it holds 2×/3× daily-reset leveraged ETFs (no margin, no loan,
+      but leveraged exposure: in a 1987-style crash it can lose about a third in days, like SPY, and about half in
+      the worst one-day case). Whether real money may use leveraged ETFs is your call then; nothing to do now.
 - [ ] **Optional spend:** E3, a forward-only Claude filing reader (about $8–10/month, $25 hard cap). It logs only, with no trading for 12–24 months.
 - [ ] **Later, after paper trading proves out (see [`docs/GO_LIVE.md`](./docs/GO_LIVE.md) Part A):**
       first live test size (Claude recommends **$5,000**, or $10,000 if Alpaca refuses fractional
@@ -642,6 +664,11 @@
 
 ## ✅ Done
 
+- 2026-11-01: **R7-1 `core_growth` built, run once per window, PASS; slot5 + virtual entry added** (Claude).
+  `strategies/round7.py`, `data/levered.py` (synthetic daily-reset funds before inception, actual after if they
+  track), `scripts/round7_growth.py`, `tests/test_round7.py`; stress report `reports/stress/core_growth.md`; JSON
+  `reports/robustness/core_growth_results.json`. Workflows: slot5 in both matrices, skipped when its secrets are
+  empty. Engine dry run of slot5 and the virtual runner both OK.
 - 2026-10-31: **E-PEAD8K, post-earnings-announcement drift keyed to the 8-K Item 2.02 (exploration, DEV only): ❌ not promising.** Pre-registered in `research/prereg/explore_pead_8k.md` before any result, plus one dated amendment before any result (split basis for pre-8-K EPS). Added additive `earnings_8k` helpers to `data/events.py` (d0 = acceptance session if before 09:30 ET, else next; dedupe; diluted-EPS XBRL parsing; SUE dated at the 8-K with pre-8-K history only), `strategies/explore_pead.py` (`PeadTopQuintile`, EAR, drift CAR), `scripts/explore_pead_8k.py`, and 27 offline tests (`tests/test_explore_pead.py`). 13,768 Item 2.02 8-Ks were timed by their SEC header, with no fallback and 0 disagreements > 1 s. 12,215 top-500 events had a full CAR[d0+2,d0+61]. **EAR top quintile −0.10% (t −0.14, n 2,454): fail.** **SUE top quintile +0.79% (t 1.82): fail**, Q5−Q1 +0.95% (t 1.63). Calendar-time portfolios at 10 bps: EAR −3.4%/yr vs SPY (Sharpe 0.42 vs 0.68). SUE +1.2%/yr vs SPY (t 0.5, Sharpe 0.67, PSR excess 0.68). IC lag-1: EAR +0.003, SUE +0.008 (both t < 1). 4 rows (2 `exploration`, 2 `stress`, returns saved); the registry N is now 324. Two crash fixes happened between runs (empty EPS history; then a per-year table reporting bug after the event-time tables printed). The identical spec was re-run once, with byte-identical event-time output. **Decision:** no EAR or 8-K SUE sleeve. Large-cap PEAD is gone for announcement returns (Martineau 2022 holds on DEV). The surprise-based SUE drift is directionally there but too small to detect in 7 years. Details: RESEARCH.md → Our backtest results → E-PEAD8K.
 - 2026-11-01: **Erratum:** holdout looks #1 and #2 were recomputed with the `with_initial_decision` harness fix (holdout log unchanged, no new look). Verdicts are unchanged (both FAIL) and the numbers moved by ≤ 0.012 Sharpe. See RESEARCH.md.
 - 2026-11-01: **Excess-of-T-bill Sharpe reported everywhere** (Claude). New `data/riskfree.py`: daily

@@ -22,6 +22,7 @@ No real money.
 | **Slot 2: B1 + multi-asset trend** | Passed its pre-registered tests (2008: about −5% vs SPY −37%). Better return per unit of risk than SPY after T-bills (2016–22: 0.75 vs 0.61), but less return: 6.6% a year vs 11.6% |
 | **Slot 3: Carver trend combination** | Passed its pre-registered tests. A drawdown reducer; only slightly better than SPY per unit of risk after T-bills (2016–22: 0.65 vs 0.61) |
 | **Core portfolio** (all three combined) | Passed its pre-registered tests (after T-bills, 2016–22: 0.75 vs SPY 0.61; 6.7% a year vs 11.6%). **Next in line for the final test** after robustness gates, which it must pass on both Sharpe conventions |
+| **Slot 5: Growth** (core portfolio scaled up with 2×/3× leveraged ETFs, no margin) | Passed its pre-registered tests (2026-11-01): 1993–2015 earned 11.1% a year vs SPY 8.9% with about the same swings (20% vs 19% a year) and a smaller worst crash (−46% vs −55%); beat foreign buy-and-hold in 6 of 7 markets. **Not a smooth ride**: a 1987-style crash costs about a third (like SPY), 2008 about −35% peak to trough, and a bad year can be −40%. Waits for its paper keys as GitHub secrets; on the virtual list from 2026-11-02 |
 | Stock picking, day trading, AI/ML, text signals, macro timing | Tested honestly. Nothing beat SPY after costs and multiple-testing corrections (see RESEARCH.md → Our backtest results) |
 | Broader trend sleeve (33 ETFs instead of 6) | Failed its pre-registered test. It did better on its own but moved too much with stocks to help B1, so slot 2 keeps the 6-ETF sleeve |
 
@@ -111,7 +112,8 @@ strategy runs where is set in **`config/paper_slots.yml`**:
 | slot1 | champion | `spy_voltarget` (B1): S&P 500 vs Treasury bills, steady risk | PA33TQDMN ($100k) |
 | slot2 | challenger A | `b1_trend_blend`: B1 + a trend-following ETF sleeve (stocks abroad, bonds, gold, commodities) | PA3KM8HIF ($1M) |
 | slot3 | challenger B | `spy_carver`: S&P 500 vs Treasury bills, sized by trend strength and risk | PA3N9OKES ($1M) |
-| virtual | forward tests | `spy_vixtarget`, `etf_trend_sleeve` (from 2026-10-30) | none |
+| slot5 | growth | `core_growth`: the core portfolio scaled to 20% volatility with leveraged ETFs (UPRO, TMF, TYD, UGL, EFO); never borrows | second login's paper account (keys `ALPACA_PAPER5_*`; skipped until the secrets exist) |
+| virtual | forward tests | `spy_vixtarget`, `etf_trend_sleeve`, `core_portfolio`, `core_growth` | none |
 
 A GitHub Actions workflow (`.github/workflows/paper-trade.yml`) runs every weekday morning before
 the market opens, once per slot (each with only its own keys), then updates the virtual tests:
@@ -152,8 +154,9 @@ To run it by hand:
 
 Setup for the scheduled bot: repo secrets `ALPACA_API_KEY`/`ALPACA_SECRET_KEY` (slot1),
 `ALPACA_PAPER2_API_KEY`/`ALPACA_PAPER2_SECRET_KEY` (slot2) and
-`ALPACA_PAPER3_API_KEY`/`ALPACA_PAPER3_SECRET_KEY` (slot3), all paper keys. A slot whose keys are
-missing refuses to run (it never borrows another slot's keys). Optional repo variables:
+`ALPACA_PAPER3_API_KEY`/`ALPACA_PAPER3_SECRET_KEY` (slot3) and `ALPACA_PAPER5_API_KEY`/`ALPACA_PAPER5_SECRET_KEY`
+(slot5), all paper keys. A slot whose keys are missing never borrows another slot's keys: the workflows skip it
+with a notice (the job still succeeds) and the monitor shows it as "not started". Optional repo variables:
 `PAPER_STRATEGY`, `PAPER_PARAMS`, `PAPER_SYMBOLS` (override **slot1 only**, for back-compat) and
 `ALPHA_BOT_KILL_SWITCH` (`halt` stops trading, `flatten` sells everything at the next open; all
 slots). Actions usage: about 650 of the 2,000 free minutes a month.
