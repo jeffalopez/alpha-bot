@@ -75,9 +75,11 @@ before relying on them.
   vs 0.47 over 1986–2015, but **0.49 vs 0.60 over 2007–2025**, so the edge has eroded.
 
 **Exploration list (shared EDGAR event harness, next-open entry after acceptance):**
-1. Activist 13D drift, before vs after the 2024 rule.
+1. Activist 13D drift, before vs after the 2024 rule. *Tested 2026-10-31 (E-13D, DEV): not
+   promising by the pre-registered rule (t 1.57); see Our backtest results.*
 2. **Red-flag veto overlay:** auditor resignation, CFO exit without a successor,
-   going-concern language, lockup expiry, late filings. Low regret.
+   going-concern language, lockup expiry, late filings. Low regret. *Tested 2026-10-31
+   (E-VETO): it lowered A1's Sharpe 0.590 → 0.572; rejected.*
 3. Wikipedia attention shock.
 4. Technology-link momentum (patents, or a 10-K text-similarity fallback).
 5. 13F best ideas of concentrated small managers.
@@ -707,6 +709,101 @@ Management* 40(5), 2014 ·
 
 ## Our backtest results
 
+### EDGAR event studies E-13D and E-VETO (EXPLORATION, DEV only, run 2026-10-31)
+
+Spec fixed before any result: `research/prereg/explore_events.md` (committed first). Code:
+`data/events.py`, `backtest/events.py`, `scripts/build_events.py`, `scripts/explore_events.py`.
+Entry is the first 09:30 open at least 30 minutes after EDGAR acceptance. CAR_h is the sum of
+daily abnormal returns over sessions 1…h (day 1 = open→close). All CARs below are **net of 10
+bps round trip**. t-stats are clustered by event month. Size-matched ETF by $-volume rank among
+all Alpaca names (≤500 SPY, ≤1500 IJH, else IWM). No price or event after 2022-12-31 was used.
+**Registry: 6 new `exploration` rows** (3 E-13D, 1 red-flag event study, 2 A1 runs).
+
+**Event counts (accepted 2016–2022):** 9,021 initial SC 13Ds parsed, 2,504 activist by the Item 4
+filter. Of the activist 13Ds, 47.6% had a filer with a prior 13G and 37.6% were repeat activists.
+Red flags for the ~1,150 top-500 issuers: 287 CFO exits without a named successor, 201 NT 10-K/10-Q,
+85 going-concern 10-Ks (from 450 full-text hits), 11 auditor resignations, and 120 IPO lockups.
+By year, initial 13Ds (activist / other) ran 2016 376/1034, 2017 361/975, 2018 347/942, 2019 333/784,
+2020 356/792, 2021 395/1163, 2022 336/827. Ticker mapping: 64% of 13D subjects mapped to an
+Alpaca instrument (Forms 3/4/5 tickers 4,944, universe 454, SEC map 357, unmapped 3,266, mostly
+funds, SPACs, OTC and foreign issuers); 3,771 kept after the $1 / 20-session filter and dedupe.
+
+**E-13D, net CAR vs the size-matched ETF (mean / clustered t / n):**
+
+| Set | 5d | 20d | 60d (primary) | 120d | 250d | Years CAR60 > 0 |
+|---|---|---|---|---|---|---|
+| **Broader, 13G filers excluded (primary)** | +0.6% / 1.59 / 650 | +1.7% / 1.95 | **+2.25% / 1.57 / 634** | +3.8% / 1.65 | +7.1% / 1.92 | 5/7 |
+| Universe (top-500) | −1.0% / −0.59 / 22 | −6.4% / −1.96 | −3.5% / −1.09 | +4.4% / 0.63 | +4.0% / 0.50 | 4/7 |
+| Broader, repeat activist | +1.5% / 2.28 / 191 | +2.2% / 1.49 | +1.1% / 0.58 | +4.9% / 2.19 | +5.6% / 1.32 | 4/7 |
+| Broader, first-time activist | +0.3% / 0.58 / 459 | +1.5% / 1.25 | +2.8% / 1.40 | +3.4% / 1.10 | +7.8% / 1.49 | 4/7 |
+| *Sensitivity: no 13G exclusion* | +1.0% / 3.16 / 1,410 | +1.9% / 3.21 | +2.4% / 2.61 / 1,368 | +2.8% / 1.93 | +5.0% / 2.12 | 5/7 |
+| *Reference: non-activist SC 13D* | | | −0.1% (vs SPY) | −3.3% (vs SPY) | −7.0% (vs SPY) | |
+
+Versus SPY, the primary set's CAR60 is +1.8% (t 1.16). Per year, the primary set's CAR60 was 2016
++2.9%, 2017 −3.3%, 2018 +10.1%, 2019 +1.4%, 2020 +6.6%, 2021 +0.7%, 2022 −3.2%. Winsorizing at 1/99
+still gives +2.0%, so outliers don't drive it. A hand recomputation of one event (SFLY, accepted
+Fri 19:22, entered Mon open) matches the harness exactly.
+
+- **Verdict E-13D: not promising under the pre-registered rule.** The primary t is 1.57, short of
+  2.0, though the other two conditions held (CAR20 and CAR60 > 0; 5/7 years positive).
+- **The 13G exclusion is the likely culprit.** It removes about half the activist events,
+  including many real activists (Legion, Ancora, Pershing Square, B. Riley, Saba file 13Gs on other
+  names). Without it, drift is +2.4% at 60d with t = 2.6 and positive at every horizon. That's a
+  sensitivity row, not the test, and it was chosen with DEV in view, so it **can't be promoted on
+  this evidence.** A confirmation would need new data. Alpaca has no pre-2016 bars, so the options
+  are the holdout (one look, only as a final candidate) or a forward/paper log.
+- **Universe names (22 events) show no drift.** The edge, if any, is a small/micro-cap effect (536
+  of 650 primary events are benchmarked to IWM). That's costlier and less liquid to trade than the
+  10 bps assumed.
+- **Filter precision is low.** A 20-event spot check found about 7 clear activist campaigns. Most
+  of the rest are PE/VC sponsors with board-nomination rights after an IPO, which matched on
+  "nominate" or "discussions".
+- **2024 rule change** (13D deadline 10 → 5 business days, from Feb 2024): it's inside the locked
+  holdout, so it can't be tested here. Future test: the same harness on 2024+ filings, forward only.
+
+**E-VETO (A1 `quality_core` with vs without a 60-day red-flag veto):**
+
+| Run | CAGR | Sharpe | Vol | Max DD | Alpha | Turnover | PSR |
+|---|---|---|---|---|---|---|---|
+| A1 baseline (reproduces the registered A1) | 11.16% | 0.590 | 22.1% | −38.8% | −0.8% | 2.01 | 0.934 |
+| A1 + red-flag veto | 10.71% | 0.572 | 22.1% | −38.8% | −1.2% | 2.10 | 0.928 |
+| SPY, same window | 11.6% | 0.683 | | −33.8% | | | |
+
+Per year (baseline / veto): 2016 +4.2/+4.3, 2017 +23.8/+23.2, 2018 +4.2/+4.1, 2019 +31.1/+29.3,
+2020 +22.1/+21.1, 2021 +24.2/+24.6, 2022 −23.6/−23.9. The veto masked 9,255 universe-days and hit
+46 baseline holdings at decisions. Through the buffer, that changed 332 (decision, name) holdings.
+
+Red-flag event study, top-500 names, net CAR vs size ETF (mean / t / n):
+
+| Flag | 5d | 20d | 60d | 120d | 250d |
+|---|---|---|---|---|---|
+| **Pooled** (excl. lockups) | −0.8% / −1.79 / 458 | −0.1% / −0.10 | **+0.9% / 0.51 / 447** | +3.9% / 1.32 | +7.6% / 1.44 |
+| CFO exit, no successor | −0.3% / −0.92 / 270 | +0.3% | +1.9% / 1.39 | +3.1% | +7.0% |
+| NT 10-K / 10-Q | −1.3% / −1.17 / 131 | +0.2% | +0.1% | +2.8% | −2.4% |
+| Going concern 10-K | −2.1% / −1.67 / 48 | −3.2% | −1.7% | +13.1% | +29.6% |
+| Auditor resignation | −3.4% / −2.41 / 9 | +0.5% | −3.7% | −10.0% | +46.6% |
+| Lockup (from expiry − 30d) | −1.0% / −1.32 / 120 | −4.4% / −2.12 | +1.7% | +12.7% / 2.31 | +23.2% / 2.73 |
+
+- **Verdict E-VETO: not promising.** Sharpe fell by 0.018, where the bar was a gain of at least
+  0.02. Drawdown was unchanged, and pooled flag CAR60 is positive (+0.9%), not negative. With 46
+  holdings touched it's conclusive, not "too rare".
+- On large caps, red flags carry a small negative **1–5 day** reaction after the next open, then
+  nothing: the market prices them fast. Going-concern and auditor-resignation names even rebound
+  over 120–250 days (tiny n, bankrupt-name survivorship: no haircut).
+- Lockups show the textbook pre-expiry weakness (−4.4% over the 20 sessions from expiry − 30d,
+  t = −2.1) and then a strong recovery. A veto would have to be short-dated (about 30 days) to
+  help, which is a new hypothesis, not tested.
+- **Don't build a red-flag veto into A1.** Revisit only with a pre-registered short-window version
+  that includes lockups only.
+
+**Limitations:** the 13D activist filter is keyword-based (about 35% precision on a spot check).
+The 13G-filer flag can't tell filer from subject in index rows: issuer CIKs are assumed to be
+subjects. 36% of 13D subjects are unmapped. The CFO heuristic gave about 11/16 true positives on a
+spot check (misses: "as previously announced" repeats, successor named in another 8-K). The
+going-concern search depends on EDGAR full-text search recall and keeps one document per filing.
+Abnormal returns are 0 after a delisting (no bankruptcy haircut), and CARs assume 10 bps, which is
+optimistic for micro-caps. Today's universe CIK map was used for issuers.
+
 ### B1 pre-2016 robustness gate (2026-10-31, rule pre-committed in ISSUES.md)
 
 B1 `spy_voltarget` over PRE_DEV 1993-03 → 2015-12, with cash in `longhist` CASH (T-bills),
@@ -1065,6 +1162,23 @@ a bull market. The bot will measure this approach against SPY.
     phrasing. Flag rates: about 58% of sales and 9% of purchases in 2024q1, versus 44%
     and 3% in 2015q1, when only footnotes were available. Pre-2023 plan coverage is
     therefore incomplete.
+- **Update 2026-10-31 (built `data/events.py`, EDGAR event harness):**
+  - `full-index/{year}/QTR{q}/master.gz` (about 3 MB per quarter) lists every filing under
+    **every party** (a 13D appears under both filer and subject), so roles need the
+    submission's SGML header (SUBJECT COMPANY / FILED BY).
+  - The header's `ACCEPTANCE-DATETIME` is **Eastern local time**. The submissions JSON
+    `acceptanceDateTime` ends in "Z" and **really is UTC** (checked on the same filing:
+    11:19:30 ET = 15:19:30Z).
+  - Submissions JSON keeps about the last 1,000 filings in `recent`. Older ones are in
+    `CIK…-submissions-NNN.json` files listed under `filings.files`. 8-K `items` (e.g.
+    "5.02,9.01") are there for all years.
+  - EDGAR full-text search (`efts.sec.gov/LATEST/search-index`) covers 2016–2022. It accepts
+    comma-separated `ciks` (60 per query works) and occasionally returns an error body
+    without `hits` (retry).
+  - ASU 2014-15 put "substantial doubt … going concern" boilerplate into most 2016–17 10-Ks, so
+    a hit needs sentence-level verification.
+  - Volume and time: SC 13D initial filings run about 1,300 a year. Fetching all 9,021
+    (2016–22, first 600 KB each) took about 33 minutes at 5 req/s.
 - **Implication:** fundamentals and insider signals are free and point-in-time. The
   insider signal also needs a "routine trader" filter (Cohen-Malloy-Pomorski), which we
   compute from the same data.

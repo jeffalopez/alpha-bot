@@ -133,7 +133,9 @@
 
 ## 📋 Backlog
 
-- [ ] **Exploration: EDGAR event harness** plus the 8 unconventional ideas (RESEARCH.md → Unconventional). Start with the red-flag veto overlay and activist 13D drift.
+- [ ] **Exploration (remaining):** ideas #3–#8 from RESEARCH.md → Unconventional (Wikipedia attention, tech links, 13F best ideas, merger arb, congressional leaders, CEF discounts). The EDGAR event harness (`data/events.py`, `backtest/events.py`) is built and reusable.
+- [ ] **E-13D follow-up (needs new data, don't re-test on DEV):** activist 13D drift without the 13G exclusion looked real on DEV (+2.4% CAR60, t 2.6) but was only a sensitivity row. Options: a forward/paper log of new 13Ds (also the only way to test the Feb 2024 5-day rule), or a pre-registered spec if it ever becomes a holdout candidate. Improve filter precision first (exclude PE/VC sponsors with nomination rights).
+- [ ] Event harness gaps: point-in-time CIK→ticker history for unmapped 13D subjects (36%), a delisting haircut in CARs, and keeping every full-text-search document per 10-K (only the first is checked now).
 - [ ] Exploration E1 (LightGBM ranker vs composite, 1 trial) and E2 (ChronoBERT Lazy Prices 2.0). Specs are in RESEARCH.md → Frontier AI/ML.
 - [ ] **Execution vehicle:** trade VOO (or IVV) for the "SPY" sleeve while keeping SPY as the benchmark (+6–7 bps/yr), with cash in SGOV/BIL. The B1 holdout is still evaluated on SPY as pre-registered.
 - [ ] **Tax-aware backtesting** (`tax/` module: lot ledger, after-tax IRR vs SPY). Measure B1's tax drag. Build only if the account will be taxable.
@@ -183,6 +185,7 @@
 
 ## ✅ Done
 
+- 2026-10-31: **EDGAR event harness + exploration studies E-13D and E-VETO (DEV only).** Built `data/events.py` (event table from master index, 13D headers/Item 4, submissions JSON, 8-K docs, full-text search; activist 13D, auditor resignation, CFO exit without successor, NT 10-K/Q, going concern, IPO lockups; refuses anything after 2022), `backtest/events.py` (next-open-after-acceptance entry, CARs vs SPY and size-matched ETF, month-clustered t, veto mask), two scripts and 23 offline tests. Pre-registered in `research/prereg/explore_events.md` before any result. **E-13D: not promising** (primary CAR60 +2.25% vs size ETF, t 1.57 < 2; universe names show nothing; the no-13G-exclusion sensitivity is t 2.6 but can't be promoted). **E-VETO: rejected** (A1 Sharpe 0.590 → 0.572; red-flag names don't underperform after the next open). 6 `exploration` rows logged. Details: RESEARCH.md → Our backtest results → EDGAR event studies. **Decision:** no veto overlay on A1; 13D stays exploration-only.
 - 2026-10-31: Alpaca paper keys stored as encrypted GitHub Actions secrets (`ALPACA_API_KEY`, `ALPACA_SECRET_KEY`).
 - 2026-10-31: Doc gate now treats `research/` records as docs (Jeff approved).
 - 2026-10-31: **Long pre-2016 history for ETF robustness.** Added `data/longhist.py` (Yahoo chart API + FRED DTB3,
