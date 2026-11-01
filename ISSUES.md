@@ -725,6 +725,10 @@
   (1) label lab sleeves "measurement only, grade C" in the lab digest and add a pre-stated decay chart;
   (2) build a multi-night sleeve type with a CLS exit, then run `research/prereg/draft_20261101_tlt_month_end.md` (Hartley-Schwarz
   month-end Treasuries, grade B) as one DEV exploration trial before it replaces slot7 `o_tlt`;
+  **→ trial done 2026-11-01 (LAB-TME, `research/results/lab_tme_tlt_month_end.md`): exploration PASS** (DEV +33 bp/trade net,
+  t 2.7, 7/7 years; PRE_DEV TLT 2002–15 +35 bp, t 3.5). The `o_tlt` reference lost −5.5 bp/night after costs. Still open: the
+  engine change (multi-night lots per sleeve, CLS exit), a confirmation prereg that tests the auction-cycle alternative (the DEV
+  effect sits on session T−2, not T), and then the slot7 swap at the next quarterly lab change;
   (3) adopt the audit's lab cadence: weekly = execution only (no rule/threshold/symbol changes, no P&L reading); monthly = scout
   and drafts; quarterly = at most one pre-registered sleeve change per lab;
   (4) don't re-propose R2I-2 QQQ on measured auction costs alone (its prior is now much weaker);
@@ -983,6 +987,16 @@
       ~0.2%/yr. (The cache-overwrite, BIL-split and SPY-dividend bugs were fixed 2026-10-31; see Done.)
 
 ## ✅ Done
+
+- 2026-11-01: **LAB-TME `tlt_month_end` exploration (Hartley-Schwarz month-end Treasuries): PASS on all 7 prereg bars, not
+  deployable.** The draft was amended before the run (A1–A11: k = 3 taken from the paper's Table 1, PRE_DEV, a 2019–22
+  post-publication bar, a concentration bar, 2.5/5/10 bp costs, a three-way verdict with power stated) and registered as
+  `research/prereg/lab_tme_tlt_month_end.md`. DEV: +33 bp/trade net at 2.5 bp/side, t 2.69, xT-bill Sharpe 0.79 with
+  T-bills when flat (SPY 0.62), CAGR 5.0%, max DD −8%. Caveats: DSR 0.012, the speed limit fails at 10 bp, the k = 2
+  neighbour is weak (+3 bp), and the day shape points partly to Treasury auctions. As a 30% slot7 sleeve: about +120 bp/yr,
+  vs about −417 bp/yr for `o_tlt`. Data finding: Yahoo dates VUSTX income on the month's last session, so the standard
+  longhist TR booked a month of income on day T. New `longhist.accrued_income_close` fixes this; it matters for any
+  within-month study on Vanguard bond-fund proxies. 9 registry rows (N 297 → 306).
 
 - 2026-11-01: Fixed audit follow-up #1. `heartbeat.cancel_stale_own_orders` now cancels only after today's close (or on a non-session day), so a pre-open manual or delayed monitor run can no longer cancel the morning's OPG orders. Test: `test_never_cancels_pre_open_auction_orders`.
 
