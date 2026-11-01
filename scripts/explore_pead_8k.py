@@ -238,7 +238,7 @@ def study(do_log: bool) -> dict:
                 "vs_spy_m": monthly_excess(r, b), "vs_ew_m": monthly_excess(r_, e_),
                 "per_year": R.per_year_metrics(run.equity, run.bench_equity).assign(
                     ew_return=lambda t, e=ew: [float((1 + e.returns[e.returns.index.year == y]).prod() - 1)
-                                               for y in t["year"]]),
+                                               for y in t.index]),
                 "avg_names": float((run.result.weights > 0).sum(axis=1).mean()),
             }
             q = port[(sig, bps)]
