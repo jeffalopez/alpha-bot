@@ -44,6 +44,7 @@ class OrderInfo:
     submitted_at: datetime | None = None
     order_type: str = "market"    # "market" | "limit"
     limit_price: float | None = None
+    filled_at: datetime | None = None   # broker's fill timestamp (day-trade lab: paper fill realism)
 
     @property
     def is_terminal(self) -> bool:

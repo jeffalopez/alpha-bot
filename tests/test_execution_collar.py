@@ -95,8 +95,8 @@ def test_cli_and_slot_order_policy(tmp_path):
     p = config_from_args(a, resolve_slot(a)).order_policy
     assert (p.mode, p.collar_pct) == ("collar", 0.03)
     slots = load_slots()
-    assert [(s.order_policy, s.collar_pct) for s in slots.slots.values()] == [
-        ("collar", 0.02), ("collar", 0.02), ("collar", 0.02), ("collar", 0.02)]
+    assert [(s.order_policy, s.collar_pct) for s in slots.trading_slots().values()] == [
+        ("collar", 0.02), ("collar", 0.02), ("collar", 0.02), ("collar", 0.05), ("collar", 0.02)]
     a = build_parser().parse_args(["--slot", "slot1", "--root", str(tmp_path)])
     p = config_from_args(a, resolve_slot(a, env={})).order_policy
     assert (p.mode, p.collar_pct, p.max_retries) == ("collar", 0.02, 3)

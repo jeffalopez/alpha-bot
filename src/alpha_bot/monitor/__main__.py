@@ -45,6 +45,9 @@ def main(argv: list[str] | None = None) -> int:
         from alpha_bot.execution.slots import apply_overrides, load_slots
 
         slot = apply_overrides(load_slots(a.slots_file).slot(a.slot))
+        if slot.role == "daylab":
+            raise SystemExit(f"{slot.name} is the day-trade lab; monitor it with "
+                             "python -m alpha_bot.execution.daylab monitor")
         a.strategy = a.strategy or slot.strategy
         if a.symbols is None and slot.symbols and a.strategy == slot.strategy:
             a.symbols = ",".join(slot.symbols)

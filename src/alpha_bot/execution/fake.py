@@ -2,7 +2,9 @@
 
 `FakeBroker` keeps cash, positions, and orders. `fill_at_open()` plays the opening auction:
 open orders fill at the given prices, optionally partially (`partial={sym: fraction}`) or
-rejected (`reject={sym}`). Limit orders (collared legs) fill by `orders_policy.simulate_fill`
+rejected (`reject={sym}`). `fill_auction(prices, tif)` fills only the open orders with that TIF (the
+day-trade lab: ``cls`` at the close, ``opg`` at the open). `early_closes={date: time}` shortens sessions
+in the calendar (half-days). Limit orders (collared legs) fill by `orders_policy.simulate_fill`
 with zero slippage: an ``opg`` limit that isn't marketable at the open is canceled unfilled, a
 ``day`` limit fills at its limit if the session's `highs`/`lows` reach it, else expires.
 `fail` injects failures: {"method_name": [exc, exc, ...]} pops one
@@ -40,13 +42,15 @@ class FakeBroker:
 
     def __init__(self, cash: float = 100_000.0, positions: dict[str, float] | None = None,
                  prices: dict[str, float] | None = None, now: datetime | None = None,
-                 assets: dict[str, AssetInfo] | None = None, holidays: set[date] | None = None) -> None:
+                 assets: dict[str, AssetInfo] | None = None, holidays: set[date] | None = None,
+                 early_closes: dict[date, time] | None = None) -> None:
         self.cash = cash
         self.qty: dict[str, float] = dict(positions or {})
         self.prices: dict[str, float] = dict(prices or {})
         self.now = now or datetime(2026, 11, 2, 9, 0, tzinfo=NY)
         self.assets = assets
         self.holidays = holidays or set()
+        self.early_closes = dict(early_closes or {})
         self.orders: dict[str, dict] = {}
         self.fail: dict[str, list[Exception]] = {}
         self.submitted: list[OrderRequest] = []
@@ -65,19 +69,20 @@ class FakeBroker:
     def _info(self, o: dict) -> OrderInfo:
         return OrderInfo(o["id"], o["client_order_id"], o["symbol"], o["side"], o["qty"], o["filled_qty"],
                          o["filled_avg_price"], o["status"], o["tif"], o["submitted_at"],
-                         o.get("order_type", "market"), o.get("limit_price"))
+                         o.get("order_type", "market"), o.get("limit_price"), o.get("filled_at"))
 
     def fill_at_open(self, open_prices: dict[str, float], partial: dict[str, float] | None = None,
                      reject: set[str] | None = None, highs: dict[str, float] | None = None,
-                     lows: dict[str, float] | None = None) -> None:
-        """Execute every open order at `open_prices` (the opening auction), then cancel leftovers.
+                     lows: dict[str, float] | None = None, tif: str | None = None) -> None:
+        """Execute every open order (only those with time-in-force `tif`, if given) at `open_prices` (the
+        opening auction), then cancel leftovers.
 
         Limit orders: `simulate_fill` on (open, high, low) with zero slippage; `highs`/`lows` default
         to the open (no intraday range). Unfilled limits end ``canceled`` (opg) or ``expired`` (day).
         """
         partial, reject, highs, lows = partial or {}, reject or set(), highs or {}, lows or {}
         for o in self.orders.values():
-            if o["status"] not in ("new", "accepted"):
+            if o["status"] not in ("new", "accepted") or tif is not None and o["tif"] != tif:
                 continue
             s = o["symbol"]
             if s in reject or s not in open_prices:
@@ -97,8 +102,14 @@ class FakeBroker:
             if abs(self.qty[s]) < 1e-12:
                 del self.qty[s]
             self.cash -= sign * q * px
-            o.update(filled_qty=q, filled_avg_price=px, status="filled" if q >= o["qty"] - 1e-12 else "canceled")
+            o.update(filled_qty=q, filled_avg_price=px, status="filled" if q >= o["qty"] - 1e-12 else "canceled",
+                     filled_at=self.now.astimezone(UTC))
         self.prices.update(open_prices)
+
+    def fill_auction(self, prices: dict[str, float], tif: str, partial: dict[str, float] | None = None,
+                     reject: set[str] | None = None) -> None:
+        """Fill the open `tif` orders (``cls`` / ``opg`` / ``day``) at `prices`; other orders stay open."""
+        self.fill_at_open(prices, partial=partial, reject=reject, tif=tif)
 
     def set_close(self, prices: dict[str, float]) -> None:
         self.prices.update(prices)
@@ -120,8 +131,10 @@ class FakeBroker:
         cid = order.client_order_id or f"auto-{next(self._ids)}"
         if any(o["client_order_id"] == cid for o in self.orders.values()):
             raise DuplicateClientOrderId(f"client_order_id {cid} must be unique", 422)
-        if order.time_in_force == "opg" and order.qty != int(order.qty):
+        if order.time_in_force in ("opg", "cls") and order.qty != int(order.qty):
             raise BrokerError("fractional orders must be day orders", 422)
+        if order.side is Side.SELL and order.qty > self.qty.get(order.symbol, 0.0) + 1e-9:
+            raise BrokerError(f"insufficient qty for {order.symbol} (no shorting in the fake)", 403)
         oid = f"o{next(self._ids)}"
         self.orders[oid] = {"id": oid, "client_order_id": cid, "symbol": order.symbol, "side": order.side.value,
                             "qty": float(order.qty), "filled_qty": 0.0, "filled_avg_price": None,
@@ -160,11 +173,13 @@ class FakeBroker:
         self._maybe_fail("get_clock")
         local = self.now.astimezone(NY)
         is_session = local.date() in {d for d in weekday_sessions(local.date(), local.date(), self.holidays)}
-        return ClockInfo(self.now, is_session and time(9, 30) <= local.time() < time(16, 0))
+        close = self.early_closes.get(local.date(), time(16, 0))
+        return ClockInfo(self.now, is_session and time(9, 30) <= local.time() < close)
 
     def get_calendar(self, start: date, end: date) -> list[SessionInfo]:
         self._maybe_fail("get_calendar")
-        return [SessionInfo(d, datetime.combine(d, time(9, 30), NY), datetime.combine(d, time(16, 0), NY))
+        return [SessionInfo(d, datetime.combine(d, time(9, 30), NY),
+                            datetime.combine(d, self.early_closes.get(d, time(16, 0)), NY))
                 for d in weekday_sessions(start, end, self.holidays)]
 
     def get_assets(self, symbols: list[str]) -> dict[str, AssetInfo]:

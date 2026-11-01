@@ -10,6 +10,9 @@
 # The engine decides: it does nothing outside [06:00, 09:25) ET, on market holidays, or once
 # today's run has completed. So the second entry is a free retry in winter and a no-op in summer.
 #
+# Missing keys: a slot whose two secrets aren't set (slot5 until its paper account exists) is skipped by
+# the "Selected?" step with a notice; the job succeeds and nothing else runs.
+#
 # Key isolation: each matrix job receives only its own slot's two secrets (secrets[matrix.key_env]),
 # and passes them to the engine under the slot's own variable names (env indirection). No job ever
 # holds another slot's keys. The virtual job only needs market data (slot1's keys, read-only).
@@ -45,7 +48,7 @@ on:
   workflow_dispatch:
     inputs:
       slot:
-        description: "Slot to run: all | slot1 | slot2 | slot3 | slot6"
+        description: "Slot to run: all | slot1 | slot2 | slot3 | slot5 | slot6"
         default: "all"
       strategy:
         description: "Override slot1's strategy (back-compat; ignored for the other slots)"
@@ -93,6 +96,9 @@ jobs:
           - slot: slot3
             key_env: ALPACA_PAPER3_API_KEY
             secret_env: ALPACA_PAPER3_SECRET_KEY
+          - slot: slot5
+            key_env: ALPACA_PAPER5_API_KEY
+            secret_env: ALPACA_PAPER5_SECRET_KEY
           - slot: slot6
             key_env: ALPACA_PAPER6_API_KEY
             secret_env: ALPACA_PAPER6_SECRET_KEY
@@ -114,8 +120,12 @@ jobs:
         id: gate
         run: |
           WANT="${{ inputs.slot || 'all' }}"
-          if [ "$WANT" = "all" ] || [ "$WANT" = "$SLOT" ]; then echo "run=true" >> "$GITHUB_OUTPUT"
-          else echo "run=false" >> "$GITHUB_OUTPUT"; echo "slot $SLOT not selected ($WANT)"; fi
+          if [ "$WANT" != "all" ] && [ "$WANT" != "$SLOT" ]; then
+            echo "run=false" >> "$GITHUB_OUTPUT"; echo "slot $SLOT not selected ($WANT)"
+          elif [ -z "$SLOT_KEY" ] || [ -z "$SLOT_SECRET" ]; then
+            # a configured slot whose paper keys don't exist yet (slot5): skip cleanly, never fall back
+            echo "run=false" >> "$GITHUB_OUTPUT"; echo "::notice::$SLOT: $KEY_ENV / $SECRET_ENV not set; skipping"
+          else echo "run=true" >> "$GITHUB_OUTPUT"; fi
 
       - uses: actions/checkout@v4
         if: steps.gate.outputs.run == 'true'

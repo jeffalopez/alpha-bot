@@ -9,7 +9,7 @@ even if only by a little.
 
 ## Status
 
-🟡 **Paper trading starts Mon 2026-11-02** (3 Alpaca paper accounts plus virtual forward tests).
+🟡 **Paper trading starts Mon 2026-11-02** (3 Alpaca paper accounts plus virtual forward tests, and a 4th paper account as a day-trade lab once its secrets are set).
 No real money.
 
 | | Where it stands (2026-10-31) |
@@ -22,6 +22,7 @@ No real money.
 | **Slot 2: B1 + multi-asset trend** | Passed its pre-registered tests (2008: about −5% vs SPY −37%). Better return per unit of risk than SPY after T-bills (2016–22: 0.75 vs 0.61), but less return: 6.6% a year vs 11.6% |
 | **Slot 3: Carver trend combination** | Passed its pre-registered tests. A drawdown reducer; only slightly better than SPY per unit of risk after T-bills (2016–22: 0.65 vs 0.61) |
 | **Core portfolio** (all three combined) | Passed its pre-registered tests (after T-bills, 2016–22: 0.75 vs SPY 0.61; 6.7% a year vs 11.6%). **Next in line for the final test** after robustness gates, which it must pass on both Sharpe conventions |
+| **Slot 5: Growth** (core portfolio scaled up with 2×/3× leveraged ETFs, no margin) | Passed its pre-registered tests (2026-11-01): 1993–2015 earned 11.1% a year vs SPY 8.9% with about the same swings (20% vs 19% a year) and a smaller worst crash (−46% vs −55%); beat foreign buy-and-hold in 6 of 7 markets. **Not a smooth ride**: a 1987-style crash costs about a third (like SPY), 2008 about −35% peak to trough, and a bad year can be −40%. Waits for its paper keys as GitHub secrets; on the virtual list from 2026-11-02 |
 | Stock picking, day trading, AI/ML, text signals, macro timing | Tested honestly. Nothing beat SPY after costs and multiple-testing corrections (see RESEARCH.md → Our backtest results) |
 | Broader trend sleeve (33 ETFs instead of 6) | Failed its pre-registered test. It did better on its own but moved too much with stocks to help B1, so slot 2 keeps the 6-ETF sleeve |
 
@@ -112,7 +113,10 @@ strategy runs where is set in **`config/paper_slots.yml`**:
 | slot2 | challenger A | `b1_trend_blend`: B1 + a trend-following ETF sleeve (stocks abroad, bonds, gold, commodities) | PA3KM8HIF ($1M) |
 | slot3 | challenger B | `spy_carver`: S&P 500 vs Treasury bills, sized by trend strength and risk | PA3N9OKES ($1M) |
 | slot6 | challenger core | `core_portfolio`: the blended core portfolio (the main live candidate) | PA3ZM6X06 ($1M, second login) |
+| slot4 | day-trade lab | learning experiment: overnight QQQ/SPY bought in the closing auction, sold in the next opening auction (see below) | PA3JTDXQT ($100k) |
 | virtual | forward tests | `spy_vixtarget`, `etf_trend_sleeve` (from 2026-10-30) | none |
+| slot5 | growth | `core_growth`: the core portfolio scaled to 20% volatility with leveraged ETFs (UPRO, TMF, TYD, UGL, EFO); never borrows | second login's paper account (keys `ALPACA_PAPER5_*`; skipped until the secrets exist) |
+| virtual | forward tests | `spy_vixtarget`, `etf_trend_sleeve`, `core_portfolio`, `core_growth` | none |
 
 A GitHub Actions workflow (`.github/workflows/paper-trade.yml`) runs every weekday morning before
 the market opens, once per slot (each with only its own keys), then updates the virtual tests:
@@ -155,11 +159,35 @@ Setup for the scheduled bot: repo secrets `ALPACA_API_KEY`/`ALPACA_SECRET_KEY` (
 `ALPACA_PAPER2_API_KEY`/`ALPACA_PAPER2_SECRET_KEY` (slot2) and
 `ALPACA_PAPER3_API_KEY`/`ALPACA_PAPER3_SECRET_KEY` (slot3) and `ALPACA_PAPER6_*` (slot6), all paper keys. A slot whose keys are
 missing refuses to run (it never borrows another slot's keys). Optional repo variables:
+`ALPACA_PAPER3_API_KEY`/`ALPACA_PAPER3_SECRET_KEY` (slot3) and `ALPACA_PAPER5_API_KEY`/`ALPACA_PAPER5_SECRET_KEY`
+(slot5), all paper keys. A slot whose keys are missing never borrows another slot's keys: the workflows skip it
+with a notice (the job still succeeds) and the monitor shows it as "not started". Optional repo variables:
 `PAPER_STRATEGY`, `PAPER_PARAMS`, `PAPER_SYMBOLS` (override **slot1 only**, for back-compat) and
 `ALPHA_BOT_KILL_SWITCH` (`halt` stops trading, `flatten` sells everything at the next open; all
 slots). Actions usage: about 650 of the 2,000 free minutes a month.
 The workflow never trades live: `TRADING_MODE=paper` is hardcoded, and the broker adapter
 refuses live mode.
+
+### The day-trade lab (slot4, a learning experiment)
+
+Every intraday idea we backtested failed after costs, so slot4 doesn't try to make money: it
+learns how real (paper) auction orders behave. Its own workflow (`.github/workflows/daylab.yml`)
+runs twice a day on weekdays:
+
+- **Afternoon (~15:20 ET, decision no later than 15:44):** if QQQ or SPY fell more than usual
+  between 15:00 and now (the bottom third of the same window over the past year), it buys in the
+  closing auction (a market-on-close order, sent before Alpaca's 15:50 cutoff). A second part buys
+  QQQ every afternoon as a baseline. 30% of the account each, never borrowed money.
+- **Morning (~08:50 ET):** it sells everything in the opening auction (a market-on-open order,
+  before 09:28). Nothing is ever held into a second day; if the morning run is missed, the next run
+  sells at market and raises an alert.
+- **What it measures:** each fill vs the official closing/opening auction price (from the next day's
+  daily bars). `reports/slot4/fill_realism.csv` and `trips.csv` on `paper-reports`, and the
+  "Day-trade lab" section of the Friday report.
+
+Setup: repo secrets `ALPACA_PAPER4_API_KEY` / `ALPACA_PAPER4_SECRET_KEY`. Without them the lab does
+nothing. By hand: `PYTHONPATH=src .venv/bin/python -m alpha_bot.execution.daylab run --root ../paper-reports`
+(dry run; `--now 2026-10-30T15:32` simulates a time).
 
 ### Monitoring and the weekly report (nothing for Jeff to do)
 

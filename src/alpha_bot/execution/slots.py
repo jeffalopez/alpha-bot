@@ -14,6 +14,11 @@ Key isolation: `slot_settings` reads exactly the two variables the slot names (`
 two slots share a key variable. The engine also checks the broker's account number against
 ``account`` when the broker reports it.
 
+Roles: ``champion`` / ``challenger_*`` slots run the daily engine (execution/live.py) and are listed in
+the paper-trade.yml and monitor.yml matrices (`SlotsConfig.trading_slots`). A ``daylab`` slot (slot4,
+the day-trade lab) is workflow-only: it runs execution/daylab.py from .github/workflows/daylab.yml and
+its own monitor job, never the daily engine (`SlotsConfig.lab_slots`).
+
 Back-compat: ``PAPER_STRATEGY`` / ``PAPER_PARAMS`` / ``PAPER_SYMBOLS`` override slot1 only.
 """
 from __future__ import annotations
@@ -29,6 +34,7 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_CONFIG = REPO_ROOT / "config" / "paper_slots.yml"
 OVERRIDE_SLOT = "slot1"
+DAYLAB_ROLE = "daylab"
 
 
 class SlotConfigError(ValueError):
@@ -100,6 +106,14 @@ class VirtualConfig:
 class SlotsConfig:
     slots: dict[str, Slot]
     virtual: VirtualConfig | None = None
+
+    def trading_slots(self) -> dict[str, Slot]:
+        """Slots the daily engine runs (the paper-trade / monitor matrices)."""
+        return {n: s for n, s in self.slots.items() if s.role != DAYLAB_ROLE}
+
+    def lab_slots(self) -> dict[str, Slot]:
+        """Day-trade lab slots (workflow-only: execution/daylab.py)."""
+        return {n: s for n, s in self.slots.items() if s.role == DAYLAB_ROLE}
 
     def slot(self, name: str) -> Slot:
         try:

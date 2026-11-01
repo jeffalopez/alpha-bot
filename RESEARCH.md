@@ -10,6 +10,8 @@
 
 ## Index
 
+- [Leveraged ETFs for the core's legs (funds, fees, inception, data quality)](#leveraged-etfs-for-the-cores-legs-funds-fees-inception-data-quality)
+- [Our backtest results → Round 7: R7-1 `core_growth` (core × 20% vol via leveraged ETFs) ✅ PASS](#round-7-r7-1-core_growth-core--20-vol-via-leveraged-etfs-run-once-2026-11-01--pass)
 - [Freakonomics-style incentive and linkage edges](#freakonomics-style-incentive-and-linkage-edges-exploration-scouting) (incl. [FR-X4 geographic lead-lag results](#fr-x4-geographic-lead-lag-exploration-dev-run-2026-10-31-fail))
 - [SM-1 small/mid-cap composite (ranks 501–2000, spread costs)](#sm-1-smallmid-cap-composite-ranks-5012000-spread-costs-exploration-run-once-2026-10-31--fail-ic-t-199-vs-bar-20-beats-iwm-not-spy)
 - [Freakonomics-style incentive and linkage edges](#freakonomics-style-incentive-and-linkage-edges-exploration-scouting)
@@ -50,6 +52,38 @@
 - [Pattern Day Trader (PDT) rule status](#pattern-day-trader-pdt-rule-status)
 
 ---
+
+## Leveraged ETFs for the core's legs (funds, fees, inception, data quality)
+
+**Researched:** 2026-11-01 (fresh web search + Yahoo chart API; nothing on this was in RESEARCH.md) ·
+**Re-verify by:** 2027-02-01 (expense ratios, waivers and fund closures change).
+
+| Leg | Fund (multiple) | Inception | Expense ratio | Notes |
+|---|---|---|---|---|
+| SPY | UPRO ProShares UltraPro S&P500 (3×) | 2009-06-23 | 0.89% net / 0.91% older | very liquid; SSO (2×) from 2006-06 |
+| EFA | EFO ProShares Ultra MSCI EAFE (2×) | 2009-06-02 | 1.28% gross, 0.95% net (waiver to 2027-09-30) | AUM ≈ $25M, thin trading |
+| IEF | TYD Direxion Daily 7-10Y Treasury Bull 3X | 2009-04-16 | ≈ 1.08% | small, thin; UST (ProShares 2×) from 2010-01 |
+| TLT | TMF Direxion Daily 20+Y Treasury Bull 3X | 2009-04-16 | ≈ 1.01–1.04% | liquid; UBT (ProShares 2×) from 2010-01 |
+| GLD | UGL ProShares Ultra Gold (2×) | 2008-12-01 | 0.95% (issuer page) vs 1.19% (Yahoo/DividendVision) | futures + swaps, not bullion; AUM ≈ $0.6–0.9B |
+| DBC | none: ProShares UCD (2× Bloomberg Commodity) is delisted (Yahoo: no data) | | | |
+| Japan | EZJ ProShares Ultra MSCI Japan (2×) | 2009-06 | | the only single-country 2× fund among the 7 gate countries |
+
+**What daily reset means for us:** a fund returns m × the index *each day*, so over longer periods it compounds
+daily (volatility decay: +10% then −9.09% leaves the index flat and a 3× fund down ≈ 5.4%). A fund can fall at most
+100% (a 3× fund at a −33.3% index day). Held in a cash account, the leverage needs no loan: no margin call, max loss =
+capital. Financing inside the fund ≈ T-bill + a swap spread (we model 0.50%/yr on the borrowed (m−1)×).
+**Synthetic vs actual (2010–2022, our data check):** UPRO −0.09 pp/yr, TMF +0.90, UGL −0.61, TYD +1.33, EFO −0.14;
+daily correlation 0.999 / 0.997 / 0.996 / 0.84 / 0.81. EFO and TYD Yahoo prints include stale, zero-volume days and
+erroneous reverting spikes (EFO 2014-12-04 −25% then +28%; TYD 2014-11-26 −13% then +16%), so research uses their
+synthetic series (`data/levered.ACTUAL_MIN_CORR`). **For this bot:** used by R7-1 `core_growth` (Round 7 below);
+EFO and TYD are a live-liquidity risk (wide spreads), the others are fine at our size.
+
+Sources: [ProShares UPRO](https://www.proshares.com/our-etfs/leveraged-and-inverse/upro) ·
+[ProShares EFO](https://www.proshares.com/our-etfs/leveraged-and-inverse/efo) ·
+[ProShares UGL](https://www.proshares.com/our-etfs/leveraged-and-inverse/ugl) ·
+[etfdb UPRO](https://etfdb.com/etf/UPRO/) · [ETF Central TMF vs TYD](https://www.etfcentral.com/compare-etfs/TMF-vs-TYD) ·
+[etfdb UGL](https://etfdb.com/etf/UGL/) · [DividendVision UGL](https://www.dividendvision.com/assets/tickers?ticker=UGL) ·
+Yahoo chart API first bars (checked 2026-11-01).
 
 ## Freakonomics-style edges: geographic lead-lag (item 4)
 
@@ -1294,6 +1328,100 @@ Management* 40(5), 2014 ·
 [SSRN 2460551](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=2460551)
 
 ## Our backtest results
+
+### Round 7: R7-1 `core_growth` (core × 20% vol via leveraged ETFs), run once 2026-11-01: ✅ PASS
+
+Prereg `research/prereg/round7_growth.md` (44b8af5, before any run; dated data-integrity amendment fc619fb before
+any strategy result). Code `strategies/round7.py` (`CoreGrowth`, registered `core_growth`), `data/levered.py`;
+runner `scripts/round7_growth.py --log` (each window once). Raw JSON `reports/robustness/core_growth_results.json`;
+stress report `reports/stress/core_growth.md`. **Jeff asked for a "growth" book that beats SPY's return by taking
+more risk; the request came after the holdout and DEV had been seen, so 2023+ was never evaluated** and forward
+paper trading is the only out-of-sample test.
+
+**Rule:** the frozen R4-1 core, exposure × L with L = 20% / σ̂ (σ̂ = 63-day vol of the core's own simulated
+returns, re-evaluated daily, 10% relative band), gross exposure ≤ 2.5×. Leverage comes from daily-reset ETFs, not
+a loan: SPY → UPRO (3×), EFA → EFO (2×), IEF → TYD (3×), TLT → TMF (3×), GLD → UGL (2×), DBC 1× (no fund). One
+uniform fraction of each leg goes through its fund so capital sums to 1 (no borrowing, no margin call, max loss =
+capital). Fund returns: actual Yahoo total return from inception (UPRO 2009-06, TMF 2009-04, UGL 2008-12) and
+synthetic daily-reset before (m·r − (m−1)·T-bill − (gross ER + (m−1)·0.50% swap spread)); EFO and TYD are synthetic
+throughout (their Yahoo prints are illiquid and erroneous, correlation 0.81/0.84 with m × underlying; the
+amendment's rule). Kelly check: full-Kelly vol ≈ excess Sharpe ≈ 0.4–0.5 forward, so 20% ≈ ½ Kelly or less
+(Books → Kelly). Free params σ* 20%, cap 2.5, window 63.
+
+**Data check (not a bar), synthetic vs actual 2010–2022:** UPRO gap −0.09 pp/yr (corr 0.999), TMF +0.90 (0.997),
+UGL −0.61 (0.996), TYD +1.33 (0.84), EFO −0.14 (0.81). The synthetic model is within ±1 pp/yr of real funds.
+
+**(a) PRE_DEV 1993-01-29 → 2015-12-31, 10 bps (gate): ✅ all bars**
+
+| | CAGR | Sharpe (rf 0) | Excess Sharpe | Vol | Max DD | Worst day | Turnover/yr |
+|---|---|---|---|---|---|---|---|
+| **Growth** | **11.12%** ✅ (bar 10.94%) | 0.626 | **0.494** ✅ (bar 0.407) | 20.1% | **−46.0%** ✅ (bar −55.2%) | −9.8% | 6.5× |
+| Core, unlevered | 7.62% | 0.965 | 0.631 | 7.9% | −12.8% | −4.0% | 3.3× |
+| SPY | 8.94% | 0.548 | 0.407 | 18.9% | −55.2% | −9.8% | |
+
+5 / 20 bps: 11.48% / 10.41% CAGR, excess Sharpe 0.510 / 0.462, max DD −45.4% / −47.0%. Mean L 2.80, mean gross
+1.97 (at the 2.5 cap 25% of days), 51% of capital in leveraged funds, L changed ~10×/yr. Speed limit (excess vs
+SPY) ✅ **narrowly**: cost 0.051 SR vs limit 0.056. Plateau ✅ all six neighbors beat SPY on excess Sharpe and
+max DD: σ* 15% / 25% → CAGR 9.9% / 12.2%, excess Sharpe 0.510 / 0.502, DD −37.1% / −50.9%; cap 1.875 / 3.125 →
+10.9% / 11.4%, 0.522 / 0.497, −39.6% / −48.3%; window 47 / 79 → 10.9% / 11.5%, 0.484 / 0.513, −46.2% / −45.4%.
+Reported: SPA vs SPY over the 7-run family p = 0.088 (vol-matched 0.145); PSR(excess vs SPY) 0.80; DSR ≈ 0
+(N = 327); excess-vs-SPY Sharpe 0.17; correlation with SPY 0.79. Episodes: 2000–02 −42.5% (SPY −47.2%), 2008 GFC
+−35.1% (SPY −54.8%), 2011-08 −13.7% (−17.5%), 2015-08 −13.6% (−9.1%). Calendar 2008 −18.7% vs −36.8%; worse than
+SPY in 1994 (−8.3 vs +0.4), 2001 (−18.4 vs −11.8), 2005, 2007, 2009 (+10.8 vs +26.4), 2015 (−10.6 vs +1.2).
+
+**(b) International 2000–2022, 10 bps (gate): ✅** CAGR > buy-and-hold in **6/7** (bar 5), max DD smaller in
+**7/7** (bar 5). The country leg is a synthetic 2× fund (only Japan has a real one, EZJ): an economic test, not an
+investable one.
+
+| ETF | CAGR growth / B&H | Excess Sharpe | Max DD | 2008 |
+|---|---|---|---|---|
+| EWJ | 2.7% / 0.8% | 0.15 / 0.08 | −48% / −59% | −8% / −27% |
+| EWG | 4.3% / 2.4% | 0.23 / 0.16 | −50% / −68% | −21% / −43% |
+| EWU | 2.9% / 2.4% | 0.16 / 0.15 | −44% / −64% | −15% / −46% |
+| EWC | 8.2% / 6.1% | 0.42 / 0.31 | −49% / −61% | −7% / −44% |
+| EWA | **7.6% / 7.7%** ❌ | 0.39 / 0.35 | −38% / −67% | −16% / −48% |
+| EWL | 8.2% / 6.0% | 0.42 / 0.31 | −36% / −52% | −9% / −27% |
+| EWQ | 4.5% / 3.8% | 0.24 / 0.22 | −43% / −61% | −16% / −42% |
+| US ref (SPY) | 8.3% / 6.3% | 0.42 / 0.33 | −46% / −55% | |
+
+**(c) Deep history 1970–1992, monthly proxy (report):** "consistent" ✅. Growth proxy CAGR 12.7% / excess Sharpe
+0.314 / max DD −38.1% vs market 11.4% / 0.277 / −46.5% and the unlevered core 11.5% / 0.393 / −16.5%. 1973–74
+−38.1% (market −46.5%), 1987-08 → 11 −29.7% (market −27.1%). Mean L 2.18, at its 2.5 cap 46% of months (the proxy
+caps L, not gross: conservative).
+
+**(d) DEV 2016–2022, 10 bps (report; seen for the core and R5-X1):** CAGR **12.7%** vs SPY 11.6%, excess Sharpe
+0.660 vs 0.613, max DD −29.1% vs −33.7%. Years (growth / SPY): 2016 +12.7/+13.3, 2017 +49.9/+21.7, 2018
+−16.7/−4.6, 2019 +40.5/+31.2, 2020 +11.4/+18.3, 2021 +37.6/+28.7, 2022 −23.9/−18.2. 2018-Q4 −23.3% (SPY −18.7%),
+COVID −23.1% (SPY −33.4%), 2022 bear −24.8% (SPY −24.1%). Worst day −9.1% (2018-02-05).
+
+**Stress rehearsal 1980–2022, 5 bps (not trials):** CAGR 11.4% vs SPY 10.4%, excess Sharpe 0.43 vs 0.41, max DD
+−47.8% vs −55.2%, longest underwater 1,184 sessions.
+- Episodes: **1987 −32.7%** (SPY −32.9%; gross 1.91 going in), 2000–02 −41.8%, 2008 GFC −34.7%, COVID −23.0%, 2022
+  bear −24.5%. Calendar 1981 −28.0% vs SPY −8.6% (levered bonds in the Volcker rate shock), 1987 −9.9% vs +4.7%.
+- **Worst single day −18.8% (1987-10-19**; SPY −20.5%). Analytic one-day shocks on the book actually held at every
+  close: a correlation-1 day (SPY/EFA −8%, bonds −3/−5%, gold −5%) costs median −13.6%, 1-in-100 days −19.8%,
+  worst −20.2%; a **1987-style day (SPY/EFA −20.5%) costs median −30%, worst −52%** at full gross. That is the
+  realistic worst case; the hard bound is −100% of capital (no loan), never more.
+- **Monte Carlo 1-year 1-in-100 max DD: −41.3% (SPY −39.0%)**; 3-year −55.3% (SPY −50.4%). On short-horizon
+  tails it is as risky as SPY or slightly worse, by design (vol target ≈ SPY's vol).
+
+**What it means (plain English):** this is "SPY-sized risk, more return". Over 1993–2015 it earned 11.1%/yr vs
+SPY's 8.9% with the same day-to-day swings (20% vs 19% vol) and a smaller worst crash (−46% vs −55%). In 2008 it
+lost 35% peak to trough (SPY 55%); in calendar 2008, −19% vs −37%. But it is **not** a smooth ride: in a 1987-style
+crash it loses as much as SPY, it lagged SPY in rate shocks (1981, 1994, 2022) and in V-shaped rebounds (2009,
+2020), and in a bad year it can fall ~40%. Margins over the bars are thin (CAGR +0.18 pp above the +2 pp bar, speed
+limit 0.005 SR inside). The edge is the core's Sharpe advantage, levered; it disappears if that advantage does.
+
+**Decision:** passes → paper slot5 "growth" + virtual list (ISSUES.md → Decisions). Not live without Jeff, and
+leveraged ETFs should be his explicit choice at go-live.
+
+**Limitations:** PRE_DEV and DEV were seen for the core and for R5-X1, so the *direction* was known (§0 of the
+prereg); no holdout. Most of 1993–2015 uses synthetic funds (real ones exist only from 2008–09), with no tracking
+error and a fixed 0.50% swap spread. Before 1993 the underlyings are mutual-fund NAVs (1987 fills land a day late).
+EFO and TYD are illiquid (AUM ≈ $25M / small): live spreads will be wider than 10 bps, and their open prints can be
+stale (collared limit orders mitigate). International uses non-investable synthetic 2× country funds. Taxes ignored
+(turnover 6–8×/yr). The 21-day block bootstrap understates multi-year bears. Registry: 21 rows, **19 trials + 2
+`rerun`**; N (`trial_stats()`) is now 346.
 
 ### Round 6: R6-1 `spy_crash_only` (crash-only vol overlay), run once 2026-11-01: ❌ FAIL
 

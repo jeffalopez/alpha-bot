@@ -8,10 +8,17 @@ virtual runner (``reports/virtual/leaderboard.json``). It writes:
 
 - ``health.json``: the worst tier over all slots, each slot's health, every open alert tagged with
   its slot, and a leaderboard of paper slots + virtual strategies. A slot whose monitor didn't
-  report today counts as yellow (``monitor_missing``). This is what the maintenance agent reads.
+  report today counts as yellow (``monitor_missing``), except a slot that has never run and has no
+  ``since`` date yet (or one in the future): it is "not started" and counts as green. This is what
+  the maintenance agent reads.
 - ``reports/weekly/YYYY-MM-DD.md`` (Fridays, or ``--weekly force``): one plain-English page for
   Jeff: which strategy is doing best and what that means, then each account's own digest and
   the virtual leaderboard.
+
+The day-trade lab slot (role ``daylab``, execution/daylab.py) is summarised from its own
+``health/<slot>.json`` (written by ``python -m alpha_bot.execution.daylab monitor``). It is a learning
+track: it never enters the leaderboard, and its weekly section is "Day-trade lab". If its keys aren't
+configured its health says ``not_configured`` and it counts as green.
 
 It only reads and summarizes: no broker calls, no flags, no trading decisions.
 """
@@ -35,7 +42,9 @@ from alpha_bot.monitor.tiers import HEALTH, LOG, OK, RANK, save_json
 
 NY = ZoneInfo("America/New_York")
 ROLE_WORDS = {"champion": "champion (main paper account)", "challenger_a": "challenger A (paper account 2)",
-              "challenger_b": "challenger B (paper account 3)"}
+              "challenger_b": "challenger B (paper account 3)",
+              "daylab": "day-trade lab (paper account 4, learning track)",
+              "growth": "growth (core x 20% vol via leveraged ETFs, paper account 5)"}
 SHORT_HISTORY_DAYS = 126          # ~6 months: below this, rankings are mostly luck
 
 
@@ -50,7 +59,23 @@ def _pct(x: Any) -> str:
     return "n/a" if x is None or (isinstance(x, float) and not math.isfinite(x)) else f"{x:+.2%}"
 
 
+def lab_summary(root: Path, slot, today: date) -> dict[str, Any]:
+    lay = Layout(root, slot.name)
+    h = _read(lay.health_path)
+    out = {"slot": slot.name, "role": slot.role, "strategy": slot.strategy, "account": slot.account,
+           "health_file": str(lay.health_path.relative_to(root)), "performance": {}, "lab": True}
+    if h is None or h.get("day") != str(today):
+        return out | {"health": HEALTH[LOG], "tier": LOG, "monitor_missing": True, "open_alerts": ["monitor_missing"],
+                      "note": f"no lab monitor result for {today}" + (f" (last {h.get('day')})" if h else "")}
+    note = "not set up yet (no paper account 4 keys)" if h.get("status") == "not_configured" else None
+    return out | {"health": h.get("health"), "tier": h.get("tier"), "open_alerts": list(h.get("open_alerts", [])),
+                  "open_alerts_detail": h.get("open_alerts_detail", []), "status": h.get("status"),
+                  "lab_summary": h.get("lab"), **({"note": note} if note else {})}
+
+
 def slot_summary(root: Path, slot, today: date) -> dict[str, Any]:
+    if slot.role == "daylab":
+        return lab_summary(root, slot, today)
     lay = Layout(root, slot.name)
     h = _read(lay.health_path)
     rec = load_records(root, slot.strategy, slot.name)
@@ -66,6 +91,11 @@ def slot_summary(root: Path, slot, today: date) -> dict[str, Any]:
            "performance": {"start": perf.get("start_session"), "days": days, "return": perf.get("paper_return"),
                            "spy_return": perf.get("spy_return"), "max_drawdown": mdd,
                            "as_of": rep.get("fill_date")}}
+    if h is None and not rec.state and (slot.since is None or slot.since > today):
+        # configured but not started (e.g. slot5 before its paper keys exist): nothing to monitor yet
+        out.update(health=HEALTH[OK], tier=OK, not_started=True,
+                   note="not started: no paper keys or no first session yet (set `since` when it starts)")
+        return out
     if h is None or h.get("day") != str(today):
         out.update(health=HEALTH[LOG], tier=LOG, monitor_missing=True,
                    open_alerts=["monitor_missing"],
@@ -175,7 +205,8 @@ def render_weekly(root: Path, cfg, health: dict, today: date) -> str:
     L.append("")
     for s in health["slots"].values():
         w = ROLE_WORDS.get(s["role"], s["role"])
-        L += [f"## {w[:1].upper() + w[1:]}: `{s['strategy']}`", ""]
+        L += ["## Day-trade lab (paper account 4, learning track)" if s.get("lab")
+              else f"## {w[:1].upper() + w[1:]}: `{s['strategy']}`", ""]
         p = Layout(root, s["slot"]).weekly_dir / f"{today}.md"
         if p.exists():
             L += [_demote(p.read_text()), ""]

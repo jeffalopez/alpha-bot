@@ -68,7 +68,7 @@ def parse_order(o: dict) -> OrderInfo:
         filled_avg_price=_f(o.get("filled_avg_price")), status=str(o["status"]).lower(),
         time_in_force=str(o.get("time_in_force", "")).lower(), submitted_at=_ts(o.get("submitted_at")),
         order_type=str(o.get("order_type") or o.get("type") or "market").lower(),
-        limit_price=_f(o.get("limit_price")),
+        limit_price=_f(o.get("limit_price")), filled_at=_ts(o.get("filled_at")),
     )
 
 
@@ -120,7 +120,8 @@ class AlpacaBroker:
     @staticmethod
     def build_request(order: OrderRequest):
         """alpaca-py request for `order`: `MarketOrderRequest`, or `LimitOrderRequest` for collared legs
-        (TIF ``opg`` = limit-on-open for whole shares, ``day`` for the fractional leg)."""
+        (TIF ``opg`` = limit-on-open for whole shares, ``day`` for the fractional leg). TIF ``cls`` (market-
+        on-close, the day-trade lab) is whole shares only, like ``opg``."""
         from alpaca.trading.enums import OrderSide, TimeInForce
         from alpaca.trading.requests import LimitOrderRequest, MarketOrderRequest
 
@@ -128,6 +129,8 @@ class AlpacaBroker:
             raise ValueError(f"order qty must be > 0, got {order.qty}")
         if order.order_type == "limit" and order.time_in_force == "opg" and order.qty != int(order.qty):
             raise ValueError("fractional orders can't be opg (limit-on-open is whole shares only)")
+        if order.time_in_force == "cls" and order.qty != int(order.qty):
+            raise ValueError("fractional orders can't be cls (on-close orders are whole shares only)")
         kw = dict(symbol=order.symbol, qty=round(order.qty, 9), side=OrderSide(order.side.value),
                   time_in_force=TimeInForce(order.time_in_force), client_order_id=order.client_order_id)
         if order.order_type == "limit":
