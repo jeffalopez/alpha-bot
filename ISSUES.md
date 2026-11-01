@@ -87,6 +87,14 @@
   (gold), IEF/BIL (Treasuries), and sector funds are in scope because they trade like
   stocks in the same account. **Crypto, options, and futures are out of scope** for now;
   their research stays logged for later.
+- 2026-10-31: **Round 2 confirmation: R2-1 and R2-2 both FAIL their pre-registered bars.**
+  Each ran once; see RESEARCH.md → Our backtest results → Round 2.
+  - **R2-1 STMOM** (DEV Sharpe 0.52 vs SPY's 0.68, PSR excess 0.41, DSR 0.00 at N = 45; at
+    20 bps 0.42 vs 0.68) is rejected.
+  - **R2-2 VIX target** (Sharpe 0.66 vs B1's 0.80 on DEV and 0.60 vs 0.63 on 1993–2015; it
+    passes only the turnover test) is rejected, so **R2-3 is not registered**.
+  - **B1 stays the only candidate.** Per §6, no variant of either is re-tested without a new
+    pre-registration.
 - 2026-10-31: **Two research tracks** (Jeff wants continuous improvement, including
   offbeat ideas):
   - **Exploration:** cheap and unconventional tests, labeled exploratory, never
@@ -248,6 +256,9 @@
   intraday Sharpes (down to −2.6) blow up the cross-trial variance (RESEARCH.md → Round 3).
 - [ ] Round 3 follow-ups (each pre-registered): holdout looks for R3-1 and R3-2 after B1's; a
   1987 stress for R3-1 on VFINX (the FDM was estimated on 1981–1992, so this is not clean OOS).
+- [ ] Share counts: per-class counts for multi-class filers (V, BRK, GOOG/GOOGL) and 20-F filers
+      (TSM, AZN, BP) are missing from companyfacts. Fixing that needs the filing's XBRL instance
+      (dimensional facts). It matters for any future value-weighted or turnover signal.
 - [ ] **Exploration: EDGAR event harness** plus the 8 unconventional ideas (RESEARCH.md → Unconventional). Start with the red-flag veto overlay and activist 13D drift.
 - [ ] Exploration E1 (LightGBM ranker vs composite, 1 trial) and E2 (ChronoBERT Lazy Prices 2.0). Specs are in RESEARCH.md → Frontier AI/ML.
 - [ ] **GP and SUE implementation check** (DEV-only diagnostics, flagged by the OSAP sanity
@@ -393,6 +404,17 @@
   composite on our large-cap universe, consistent with the literature. Exploration-track only; nothing goes
   to paper. Dependency: optional `ml` extra (`lightgbm`) plus `brew install libomp` on macOS (installed
   locally, free).
+- 2026-10-31: **Round-2 confirmation trials run (both FAIL).**
+  - Added `strategies/round2.py` (`stmom_top500_long`, `spy_vixtarget`, `estimate_kappa`, κ
+    frozen at **0.7464** from 1990–2015, `share_events` / `build_stmom_inputs`).
+  - Added VIX (FRED VIXCLS) to `data/longhist.py`, plus `scripts/run_round2.py` and
+    `tests/test_round2.py`.
+  - Logged 5 registry rows (R2-1 dev + 2 stress, R2-2 dev + robustness_predev); N = 45.
+  - B1's existing DEV and PRE_DEV rows were reused after an unlogged exact reproduction.
+  - Input fixes made before any result:
+    - multi-class filers had no share count (fallback to weighted-average basic shares);
+    - post-split counts were dated before the ex-date (GOOGL 2022);
+    - XBRL unit errors.
 - 2026-10-31: Alpaca paper keys stored as encrypted GitHub Actions secrets (`ALPACA_API_KEY`, `ALPACA_SECRET_KEY`).
 - 2026-10-31: Doc gate now treats `research/` records as docs (Jeff approved).
 - 2026-10-31: **Long pre-2016 history for ETF robustness.** Added `data/longhist.py` (Yahoo chart API + FRED DTB3,

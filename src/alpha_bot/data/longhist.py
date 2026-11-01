@@ -24,6 +24,11 @@ Research code must never pass it; only `backtest/holdout.py`-style final tests m
 `CASH` is a synthetic total-return index of 3-month T-bills: daily accrual at the previous
 day's bond-equivalent yield, OHLC all equal to the index, volume 0.
 
+`VIX` is the Cboe VIX index close from **FRED VIXCLS** (public domain, from 1990-01-02):
+OHLC all equal to the close, volume 0. It is a *signal* series, not tradable. On a panel it is
+aligned to the ETFs' calendar without forward-filling (a day FRED lacks stays NaN). The same
+holdout guard applies (no row ≥ 2023-01-01 without `allow_holdout`).
+
 Proxies (`extend=True`): before an ETF's first bar, returns come from a proxy (mostly
 Vanguard index mutual funds), chain-linked onto the ETF's first close. Mutual funds price
 once a day at NAV, so open = high = low = close for those rows. With the vector engine
@@ -54,6 +59,8 @@ YAHOO_URL = "https://query1.finance.yahoo.com/v8/finance/chart/{symbol}"
 FRED_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv"
 CASH = "CASH"
 CASH_SERIES = "DTB3"
+VIX = "VIX"
+VIX_SERIES = "VIXCLS"
 USER_AGENT = "Mozilla/5.0 (alpha-bot research; personal use)"
 
 
@@ -229,6 +236,13 @@ def cash_index(dtb3: pd.Series, end: pd.Timestamp) -> pd.DataFrame:
     return pd.DataFrame({"open": level, "high": level, "low": level, "close": level, "volume": 0.0})
 
 
+def vix_frame(vixcls: pd.Series, end: pd.Timestamp) -> pd.DataFrame:
+    """FRED VIXCLS (index points) → OHLCV frame clipped to ≤ end (OHLC = close, volume 0)."""
+    v = vixcls.loc[:end].dropna().sort_index().astype(float)
+    v = v[v > 0]
+    return pd.DataFrame({"open": v, "high": v, "low": v, "close": v, "volume": 0.0})
+
+
 def splice(etf: pd.DataFrame, proxy: pd.DataFrame) -> pd.DataFrame:
     """Prepend proxy history before the ETF's first bar, scaled so its close chains onto the
     ETF's first close. Proxy rows get open = high = low = close (daily NAV)."""
@@ -298,6 +312,7 @@ def load_long_history(symbols: Iterable[str], start: Any = None, end: Any = None
     - `end` defaults to 2022-12-31 (DEV end). `end` ≥ 2023-01-01 raises `HoldoutViolation`
       unless `allow_holdout=True` (never pass it from research code).
     - `"CASH"` gives the 3-month T-bill index from FRED DTB3.
+    - `"VIX"` gives the VIX close from FRED VIXCLS (a signal series, not tradable).
     - `extend=True` splices the `PROXIES` proxy before ETF inception (see module docstring).
       The returned frame's `attrs["spliced"]` holds the first real ETF date, if spliced.
     - Downloads are cached under `~/alpha-bot/data/cache/longhist/` (raw, unadjusted for
@@ -310,6 +325,8 @@ def load_long_history(symbols: Iterable[str], start: Any = None, end: Any = None
     for sym in dict.fromkeys(symbols):
         if sym == CASH:
             df = cash_index(cache.fred(CASH_SERIES), end)
+        elif sym == VIX:
+            df = vix_frame(cache.fred(VIX_SERIES), end)
         else:
             bars, divs = cache.yahoo(sym)
             df = total_return_bars(bars, divs, end)
@@ -322,7 +339,7 @@ def load_long_history(symbols: Iterable[str], start: Any = None, end: Any = None
                     attrs["spliced"] = {"proxy": PROXIES[sym].ticker, "etf_start": str(first_real.date())}
                     if "dividend_dates_repaired" in proxy.attrs:
                         attrs["proxy_dividend_dates_repaired"] = proxy.attrs["dividend_dates_repaired"]
-        attrs = attrs if sym != CASH else {}
+        attrs = attrs if sym not in (CASH, VIX) else {}
         df = df.loc[start:end, list(FIELDS)].astype(float)
         df.attrs = attrs
         if len(df) and df.index.max() > end:
@@ -335,13 +352,14 @@ def long_panels(symbols: Iterable[str], start: Any = None, end: Any = None, *, b
                 extend: bool = False, allow_holdout: bool = False, **kw) -> Panels:
     """`Panels` from `load_long_history`, on the union of the ETFs' trading days.
 
-    `CASH` (if requested) is forward-filled onto that calendar. Symbols are NaN before their
+    `CASH` (if requested) is forward-filled onto that calendar; `VIX` is reindexed onto it
+    without filling and never defines the calendar. Symbols are NaN before their
     first bar (the vector engine won't trade them). `benchmark` (default SPY) is attached as
     `panels.benchmark` for `benchmark_equity()`. `meta` records the source and splices."""
     symbols = list(dict.fromkeys(symbols))
     want = symbols + ([benchmark] if benchmark and benchmark not in symbols else [])
     bars = load_long_history(want, start, end, extend=extend, allow_holdout=allow_holdout, **kw)
-    real = [s for s in want if s != CASH and not bars[s].empty]
+    real = [s for s in want if s not in (CASH, VIX) and not bars[s].empty]
     if real:
         cal = pd.DatetimeIndex(sorted(set().union(*(bars[s].index for s in real))))
     else:
