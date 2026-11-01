@@ -22,7 +22,7 @@
 - [Timing, allocation, ML, and intraday: evidence review](#timing-allocation-ml-and-intraday-evidence-review)
 - [Alpaca historical universe data (delisted names, survivorship)](#alpaca-historical-universe-data-delisted-names-survivorship)
 - [Deflated Sharpe ratio (multiple-testing correction)](#deflated-sharpe-ratio-multiple-testing-correction)
-- [Our backtest results](#our-backtest-results)
+- [Our backtest results](#our-backtest-results) (incl. [Pre-2016 signal check (OSAP/French)](#pre-2016-signal-check-osapfrench-round-1-run-2026-10-31))
 - [Strategy evidence: what actually beats the market](#strategy-evidence-what-actually-beats-the-market)
 - [Reference: "Investing 101" deck (Roni's long-term approach)](#reference-investing-101-deck-ronis-long-term-approach)
 - [SEC EDGAR free fundamentals and insider data](#sec-edgar-free-fundamentals-and-insider-data)
@@ -966,6 +966,86 @@ conservative. Note that DSR tests "Sharpe > the best of N unskilled trials", **n
 in a strong bull decade. Its whipsaws (selling, then rebuying higher) cost more than the
 crashes it dodged. It's a risk reducer, not a market beater, on its own. Next we'll test
 it as a *timing filter on top of* stock selection (S1), not as a standalone strategy.
+
+### Pre-2016 signal check (OSAP/French), round 1 (run 2026-10-31)
+
+**Pre-registered** in [`research/prereg/round1_osap_check.md`](research/prereg/round1_osap_check.md)
+(committed before any return was downloaded). Code: `backtest/academic.py`, `scripts/osap_check.py`.
+Data: Open Source Asset Pricing release 2026.10 (Chen-Zimmermann, CRSP-based, CC-BY-4.0),
+`PredictorAltPorts_QuintilesVW` (top quintile, value-weighted, original paper's breakpoints and
+filters; all-stock breakpoints for these signals), plus Ken French VW portfolios. **Metric:**
+long leg minus French market (Mkt-RF + RF), monthly, **gross of costs**. Window 1990-01 → 2015-12,
+**post-publication months only** (January after the publication year). Pass = annualized excess
+≥ 0 and t ≥ 1.0 and long-leg Sharpe ≥ market's; fewer than 36 months = INCONCLUSIVE. Every series
+is clipped at 2022-12 on load (holdout untouched). 17 registry rows, `kind=robustness_osap`
+(10 academic checks, 7 DEV legs). OSAP has **no insider predictor**, so insider buying is untested.
+
+| Our signal → OSAP predictor (pub.) | Post-pub window | Ann. excess vs mkt (t) | Sharpe leg / mkt | Max DD leg / mkt | Verdict | 1990s / 2000s / 2010–15 (post-pub months) | Post-2005 | Secondary: post-original-sample | Full 1990–2015 (descriptive) |
+|---|---|---|---|---|---|---|---|---|---|
+| gross profitability → GP (2013) | 2014–15, 24 mo | +3.2% (1.03) | 0.83 / 0.56 | −8% / −9% | **INCONCLUSIVE** | — / — / +3.2% | +3.2% (1.03) | 2011–15: +1.8% (0.98), FAIL | +2.5% (2.10) |
+| accruals → Accruals, Sloan (1996) | 1997–2015, 228 | −0.1% (−0.06) | 0.33 / 0.41 | −59% / −50% | **FAIL** | +5.0% / −0.4% / −2.1% | −1.3% (−0.77) | 1992–2015: +0.3% (0.22), FAIL | −0.2% (−0.18) |
+| net issuance → ShareIss1Y (2008) | 2009–15, 84 | −0.7% (−0.79) | 1.01 / 1.02 | −14% / −18% | **FAIL** | — / −3.3% (12 mo) / −0.2% | −0.7% (−0.79) | 2004–15: −0.3% (−0.52), FAIL | +1.6% (1.84) |
+| SUE → EarningsSurprise (1984) | 1990–2015, 312 | +1.3% (1.59) | 0.58 / 0.49 | −50% / −50% | **PASS** | +1.9% / +1.2% / +0.7% | +0.7% (0.58) | same window, PASS | +1.3% (1.59) |
+| 52-week high → High52 (2004) | 2005–15, 132 | −1.1% (−0.64) | 0.44 / 0.47 | −50% / −50% | **FAIL** | — / +0.2% / −2.2% | −1.7% (−0.91) | 2002–15: −0.5% (−0.31), FAIL | +0.4% (0.29) |
+| 12-1 momentum → Mom12m (1993) | 1994–2015, 264 | +1.2% (0.52) | 0.43 / 0.48 | −53% / −50% | **FAIL** | +4.8% / +0.8% / −1.9% | −1.9% (−0.77) | 1990–2015: +2.2% (1.13), PASS (Sharpe tie 0.49) | +2.2% (1.13) |
+| vol-scaled momentum → ResidualMomentum (2011) | 2012–15, 48 | −1.5% (−0.90) | 1.27 / 1.37 | −9% / −9% | **FAIL** | — / — / −1.5% | −1.5% (−0.90) | 2010–15: −1.3% (−0.85), FAIL | +2.6% (2.39) |
+| **COMP-A1** (GP, Accruals, ShareIss1Y legs, EW; post-pub legs only, ≥ 2) | 2009–15, 84 | −0.3% (−0.48) | 1.00 / 1.02 | −17% / −18% | **FAIL** | — / +0.8% / −0.5% | −0.3% (−0.48) | — | fixed legs: +1.3% (2.62) |
+| **COMP-A2** (+ EarningsSurprise, High52) | 1997–2015, 228 | +0.5% (0.59) | 0.42 / 0.41 | −52% / −50% | **FAIL** (t < 1) | +3.4% / +0.3% / −0.6% | −0.4% (−0.39) | — | fixed legs: +1.1% (2.26) |
+| COMP-A3 (+ ResidualMomentum), secondary | 1997–2015, 228 | +0.5% (0.56) | 0.42 / 0.41 | −52% / −50% | FAIL | +3.4% / +0.3% / −0.7% | −0.4% (−0.43) | — | fixed legs: +1.4% (2.65) |
+
+Robustness rows (don't change verdicts), post-publication windows: OSAP **VW deciles** agree on
+every verdict except SUE, which drops to +0.5% (t 0.45, FAIL), and momentum, whose top decile is
++3.7% (t 1.05) but Sharpe 0.43 < 0.48. **Ken French:** low accruals (`Lo 20`) +1.4% (t 0.95),
+Sharpe 0.42 vs 0.41, FAIL by a hair; net repurchasers (`< 0`) −0.3%; high operating profitability
+(`Hi 20`, related to GP) +0.6% (2014–15) and +0.5% (t 0.37) over 2011–15; momentum winners
+(`Hi PRIOR`, top decile) **+4.1% (t 1.50), Sharpe 0.54 vs 0.48, PASS**.
+
+**DEV sanity (2016-01 → 2022-12): do our pipeline's signals look like the academic ones?** Ours =
+equal-weight top quintile of our top-500 universe at each month-end, held one month, gross, with the
+30% delisting haircut (insider: names with ≥ 1 insider buyer, since the count is mostly 0; this
+deviates from the prereg's "top quintile"). "Excess corr" = corr(ours − SPY, academic − Mkt), the
+pre-registered measure (≥ 0.3 = agrees). Raw-return correlations are 0.77–0.97 everywhere (both
+are mostly market). The last column replaces SPY with the equal-weight universe average (which
+itself trailed SPY by 0.6%/yr), to strip out our EW-vs-VW size tilt.
+
+| Signal (ours) | Ours vs SPY, ann. | OSAP leg vs mkt, ann. | Excess corr vs OSAP | vs French | Excess corr vs OSAP, EW-universe benchmark |
+|---|---|---|---|---|---|
+| gross profitability | +0.4% | +0.4% (French OP Hi 20: +2.8%) | **0.16** ⚠️ | −0.08 | 0.37 |
+| accruals | +6.6% (t 0.99) | −0.2% (French Lo 20: +2.7%) | 0.30 | −0.07 | 0.36 |
+| net issuance | +0.6% | +1.2% (French < 0: +1.2%) | 0.52 | 0.30 | 0.72 |
+| SUE | −0.9% | +1.0% | **0.17** ⚠️ | — | 0.32 |
+| 52-week high | +0.6% | −2.3% | 0.62 | — | 0.69 |
+| vol-scaled momentum vs Mom12m / ResidualMomentum | +5.2% (t 0.83) | −1.6% / +0.2% (French Hi PRIOR: +0.7%) | 0.45 / 0.38 | 0.45 | 0.51 / 0.47 |
+| insider (no academic match) | +3.9% | — | — | — | — |
+
+**Takeaways (honest):**
+- **Only SUE passes post-publication** (+1.3%/yr, t 1.6, 1990–2015), and it isn't robust: the
+  decile version fails and it fades to +0.7% after 2005. Accruals, net issuance, 52-week high and
+  both momentum versions **fail** after publication. GP is inconclusive (24 months).
+- **Every signal's edge is concentrated in the 1990s and gone by 2006–2015** (post-2005: all
+  between −1.9% and +3.2%, none with t > 1.1). This is the McLean-Pontiff decay, and it matches
+  our DEV finding that A1–A3 didn't beat SPY: the composites are not unlucky in a short window,
+  their long legs simply haven't beaten a VW market for about 15 years.
+- **The composites fail.** COMP-A1 is −0.3%/yr (2009–15) and COMP-A2 +0.5% (t 0.6, 1997–2015).
+  The fixed-membership versions do have t ≈ 2.3–2.7 over 1990–2015, but that window is mostly
+  in-sample for the original papers, and post-2005 it's ≈ 0 for all three.
+- **Sanity:** net issuance, 52-week high and momentum behave like the academic versions
+  (excess corr 0.45–0.62). **GP (0.16) and SUE (0.17) don't**, and accruals only borderline
+  (0.30, and −0.07 vs French's). Using the EW universe as benchmark raises all of them to
+  0.32–0.72, so part of the gap is our EW size tilt, but GP and SUE need an implementation check
+  before anything is concluded from their DEV numbers (GP covers only ~57% of names; our SUE
+  uses the late 10-Q filing date and NI instead of EPS). Our accruals and momentum legs did far
+  better than the academic ones in DEV (+6.6%, +5.2%), with t < 1: noise, not evidence.
+- **Round 2 implication:** the long-only "top quintile of a cross-sectional anomaly" approach
+  has had no detectable large-cap edge since ~2005, so tweaking the composite is unlikely to
+  produce a holdout winner. Keep B1 as the round-1 candidate. If stock selection is revisited,
+  it needs a new hypothesis (e.g. a hedged or factor-timing design, or a signal with a post-2005
+  out-of-sample record), not a re-weighting of these.
+
+Sources: [Open Source Asset Pricing](https://www.openassetpricing.com/) (Chen & Zimmermann,
+"Open Source Cross-Sectional Asset Pricing", *Critical Finance Review* 2022; data release 2026.10 on
+[Hugging Face](https://huggingface.co/datasets/OpenSourceAP/CrossSection), CC-BY-4.0) ·
+[Ken French Data Library](https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html)
 
 ### Intraday (S3) — pre-registered trials, 2026-10-31
 
