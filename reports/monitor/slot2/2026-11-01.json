@@ -8,62 +8,27 @@
   "stale_orders_canceled"
  ],
  "fills": null,
- "findings": [
-  {
-   "check": "selftest_tests",
-   "detail": "offline pytest exited 1",
-   "evidence": {
-    "run_ids": [
-     "41349717822"
-    ]
-   },
-   "self_heal": [
-    "DEGRADE flag set: engine runs checks but submits no orders until this clears"
-   ],
-   "tier": "DEGRADE"
-  }
- ],
+ "findings": [],
  "flags": {
-  "degrade": true,
-  "engine_hold": {
-   "alerts": [
-    "selftest_tests"
-   ],
-   "since": "2026-11-01",
-   "tier": "DEGRADE"
-  },
+  "degrade": false,
+  "engine_hold": null,
   "halt_safe": false,
   "resync": false
  },
- "generated_at": "2026-11-01T16:04:12-05:00",
- "health": "yellow",
+ "generated_at": "2026-11-01T16:19:00-05:00",
+ "health": "green",
  "last_successful_run": null,
  "log": [],
  "metrics": {
   "score_input_psi": "not applicable (no logged score inputs for this strategy)"
  },
- "monitor_run_id": "41349717822",
- "open_alerts": [
-  "selftest_tests"
- ],
- "open_alerts_detail": [
-  {
-   "consecutive": 1,
-   "detail": "offline pytest exited 1",
-   "first_seen": "2026-11-01",
-   "id": "selftest_tests",
-   "last_seen": "2026-11-01",
-   "self_heal": [
-    "DEGRADE flag set: engine runs checks but submits no orders until this clears"
-   ],
-   "tier": "DEGRADE",
-   "title": "The offline test suite failed in the monitor's self-test"
-  }
- ],
+ "monitor_run_id": "41351061651",
+ "open_alerts": [],
+ "open_alerts_detail": [],
  "role": "learning_stmom",
  "selftest": {
   "dryrun_rc": 0,
-  "tests_rc": 1
+  "tests_rc": 0
  },
  "slot": "slot2",
  "strategy": "stmom_top500_long",
@@ -88,11 +53,18 @@
   "weight_drift_extra": 0.05,
   "weight_drift_min": 0.1
  },
- "tier": "DEGRADE",
+ "tier": "OK",
  "today": {
   "calendar": "broker",
   "session": false
  },
  "tracking": null,
- "transitions": []
+ "transitions": [
+  {
+   "action": "resolve",
+   "detail": "clean for 1 consecutive check(s)",
+   "id": "selftest_tests",
+   "tier": "DEGRADE"
+  }
+ ]
 }
