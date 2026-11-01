@@ -202,7 +202,7 @@
   cost stress). A strategy that passes gets its own capital slice under the allocator.
   Live multi-stock intraday would need the $99/month SIP plan: ask Jeff only if a
   strategy passes.
-- **Allocator (later).** Splits capital across whichever strategies prove themselves.
+- **Allocator: ✅ built** (`portfolio/allocator.py`, 2026-10-31). It splits capital across whichever strategies prove themselves. With B1 alone it's a pass-through until a second sleeve is admitted.
 
 ## 📋 Backlog
 
@@ -222,12 +222,21 @@
       - a plateau test (±25% neighbors);
       - CSCV/PBO and a Harvey-Liu haircut;
       - marginal-contribution admission for new sleeves;
-      - `research/deployments.csv` (sha, frozen params, kill rules);
+      - ~~`research/deployments.csv` (sha, frozen params, kill rules)~~ ✅ 2026-10-31;
       - `monitor/` with HALT-SAFE, DEGRADE, and LOG tiers, a heartbeat, and PSI/KS input
         drift;
-      - a portfolio-level allocator (fixed risk budgets blended with Ledoit-Wolf inverse
-        volatility, quarterly rebalance).
+      - ~~a portfolio-level allocator (fixed risk budgets blended with Ledoit-Wolf inverse
+        volatility, quarterly rebalance)~~ ✅ 2026-10-31 (`portfolio/allocator.py`).
 - [ ] Candidate diversifying sleeve: multi-asset trend (GTAA-5), tested on DEV *and* pre-2016.
+- [ ] **Execution: no plain market-on-open orders.** The stress rehearsal showed that a −20% flash crash at the open
+      on a B1 fill day costs 2–3% of equity (it sells the traded slice at the crashed price). The paper/live
+      execution layer should use limit orders collared to the prior close (or MOC). It should DEGRADE (skip and
+      retry) when the open is more than a set % from the prior close. Add a stress test for it.
+- [ ] Record B1's deployment row (kill rules from `reports/stress/spy_voltarget.md` p99 bands, BIL/SGOV cash)
+      in `research/deployments.csv` when B1 goes to paper. Re-run `scripts/stress_rehearsal.py` with the
+      deployed cash symbol first.
+- [ ] Stress bootstrap sensitivity: 63- and 126-session blocks, or a stationary bootstrap. 21-session blocks
+      understate multi-year bears (real 2000–02 B1 −44.9% is past the 5-year p99 of −43%).
 - [ ] Cost stress test on every candidate: rerun at 2× and 4× the base slippage (10 and 20 bps); reject anything that only wins at 5 bps.
 - [ ] Risk policy items not built yet: sector cap (SIC codes are now fetched in
       `data/stock_inputs.py`; today's SIC, not point-in-time).
@@ -280,6 +289,18 @@
 ## ✅ Done
 
 - 2026-10-31: Paper bot verified end-to-end on GitHub Actions (dry run OK). Fixed a secret-upload bug (`--body -` stored a literal "-"). The first live paper orders go in Mon 2026-11-02.
+- 2026-10-31: **Portfolio allocator + crash rehearsals.**
+  - `portfolio/allocator.py`: fixed risk budgets, Ledoit-Wolf inverse-vol, or a 50/50 blend; quarterly with a
+    5% band; optional vol overlay; RiskManager caps applied after aggregating across sleeves; no expected returns.
+    `PortfolioStrategy` runs a combined portfolio through the engine.
+  - `backtest/stress.py`: historical episodes 1987–2022, synthetic shocks, and block-bootstrap DD/underwater
+    bands. `research/deployments.csv` (header) + `portfolio/deployments.py`. 23 tests.
+  - **B1 vs SPY, 1980–2022** (not trials, nothing logged): Sharpe 0.72 vs 0.64, max DD −44.9% vs −55.2%. 2008:
+    −34.5% vs −54.8%. COVID: −19.1% vs −33.4%. 1987: −25.6% vs −32.9%. 2000–02: −43% vs −47%, recovering
+    *later* than SPY. Gaps hit B1 fully. Monte Carlo p99 max DD: −19% per quarter, −29.5% per year, −40% per
+    3 years. Tables are in RESEARCH.md → Stress rehearsals and `reports/stress/`.
+  - **Decision (Claude):** B1's kill rules use these p99 bands at quarterly review only (draft in
+    `portfolio/deployments.py`). They get recorded when B1 goes to paper.
 - 2026-10-31: Alpaca paper keys stored as encrypted GitHub Actions secrets (`ALPACA_API_KEY`, `ALPACA_SECRET_KEY`).
 - 2026-10-31: Doc gate now treats `research/` records as docs (Jeff approved).
 - 2026-10-31: **Long pre-2016 history for ETF robustness.** Added `data/longhist.py` (Yahoo chart API + FRED DTB3,
