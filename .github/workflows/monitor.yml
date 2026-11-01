@@ -92,6 +92,7 @@ jobs:
           set +e
           pytest -q > "$RUNNER_TEMP/pytest.log" 2>&1
           echo "tests_rc=$?" >> "$GITHUB_OUTPUT"
+          grep -E "^(FAILED|ERROR) " "$RUNNER_TEMP/pytest.log" || true
           tail -5 "$RUNNER_TEMP/pytest.log"
           exit 0
 

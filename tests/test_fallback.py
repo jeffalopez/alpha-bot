@@ -351,6 +351,7 @@ def test_sync_commits_leftovers_of_an_interrupted_run(remote, tmp_path):
     local = fb.Repo(_clone(remote, tmp_path / "local"), sleep=lambda s: None)
     write(local.path / "state/slot2/x.json", "{}")            # a run died before its commit
     assert "pushed" in local.sync()
+    _git(local.path, "fetch", "-q", "origin")     # refresh the tracking ref (some git versions don't on push)
     assert "recovered" in _git(local.path, "log", "-1", "--format=%s", "origin/paper-reports")
 
 
