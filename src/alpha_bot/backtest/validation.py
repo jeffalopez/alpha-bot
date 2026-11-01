@@ -28,6 +28,7 @@ CLI:
   python -m alpha_bot.backtest.validation pbo --family round1
   python -m alpha_bot.backtest.validation haircut --strategy spy_voltarget
   python -m alpha_bot.backtest.validation speed-limit --strategy spy_voltarget --cost-bps 10
+  python -m alpha_bot.backtest.validation backfill-excess    # registry sharpe_excess from saved returns
 """
 from __future__ import annotations
 
@@ -600,9 +601,15 @@ def pbo_registry(strategies: Iterable[str] | str | None = "round1", *, registry:
 
 # ===================================================================== summaries
 def summarize(row: dict | pd.Series, *, registry: Path | None = None, returns: pd.Series | None = None,
-              bench: pd.Series | None = None, turnover: float | None = None, cost_bps: float = 10.0) -> dict:
+              bench: pd.Series | None = None, turnover: float | None = None, cost_bps: float = 10.0,
+              rf: Any = "auto") -> dict:
     """Validation numbers for one logged trial: Carver + Harvey-Liu haircut Sharpe with N = the
-    registry's trial count, DSR, and (given returns) excess PSR and speed limits."""
+    registry's trial count, DSR, and (given returns) excess PSR and speed limits.
+
+    Naming: `sharpe_excess` here is the Sharpe of returns in excess of **SPY** (unchanged key);
+    `sharpe_excess_tbill` is the Sharpe in excess of **T-bills** (the registry's `sharpe_excess`
+    column if filled, else computed from `returns` with `rf`, see `research.resolve_rf`), with
+    `bench_sharpe_excess_tbill` for SPY when `bench` is given."""
     row = dict(row)
     sharpe = float(row.get("sharpe", np.nan))
     n_obs = int(float(row.get("n_obs", 0) or 0))
@@ -621,7 +628,16 @@ def summarize(row: dict | pd.Series, *, registry: Path | None = None, returns: p
     for m in hl.index:
         out[f"sharpe_hl_{m}"] = float(hl.loc[m, "sharpe_adj"])
         out[f"haircut_hl_{m}"] = float(hl.loc[m, "haircut"])
+    logged_x = pd.to_numeric(pd.Series([row.get("sharpe_excess")]), errors="coerce").iloc[0]
+    if pd.notna(logged_x):
+        out["sharpe_excess_tbill"] = float(logged_x)
     if returns is not None and len(returns) > 3:
+        from alpha_bot.reports.metrics import sharpe_ratio
+        rfs = R.resolve_rf(rf, None, pd.DatetimeIndex(returns.index))
+        if rfs is not None:
+            out.setdefault("sharpe_excess_tbill", sharpe_ratio(returns, rfs))
+            if bench is not None:
+                out["bench_sharpe_excess_tbill"] = sharpe_ratio(bench.reindex(returns.index), rfs)
         sr = R.sharpe_per_period(returns)
         sk, ku = R.return_moments(returns)
         out["dsr_registry"] = R.deflated_sharpe(sr, len(returns), n_all, var_all, sk, ku)
@@ -653,6 +669,10 @@ def format_summary(row: dict | pd.Series, **kw) -> str:
     lines = [f"\nValidation (N = {s['n_trials']} registry trials): Sharpe {s['sharpe']:.3f} → Carver ×0.75 "
              f"{s['sharpe_haircut']:.3f}; Harvey-Liu haircut Bonferroni {s['sharpe_hl_bonferroni']:.3f} / "
              f"Holm {s['sharpe_hl_holm']:.3f} / BHY {s['sharpe_hl_bhy']:.3f}"]
+    if "sharpe_excess_tbill" in s:
+        lines.append(f"Sharpe after T-bills (return per unit of risk, after counting the interest cash earns) "
+                     f"{s['sharpe_excess_tbill']:.3f}"
+                     + (f" vs SPY {s['bench_sharpe_excess_tbill']:.3f}" if "bench_sharpe_excess_tbill" in s else ""))
     if "dsr_registry" in s:
         lines.append(f"DSR (registry rule) {s['dsr_registry']:.3f}"
                      + (f" | PSR(excess vs SPY) {s['psr_excess']:.3f}" if "psr_excess" in s else ""))
@@ -663,6 +683,52 @@ def format_summary(row: dict | pd.Series, **kw) -> str:
         if k in s:
             lines.append(str(s[k]))
     return "\n".join(lines)
+
+
+# ===================================================================== backfill
+def backfill_sharpe_excess(registry: Path | None = None, *, rf_for: Any = None, overwrite: bool = False
+                           ) -> dict[str, int]:
+    """Fill the registry's `sharpe_excess` (Sharpe in excess of T-bills) for rows that saved their
+    daily returns (`returns_hash`). No new rows, no new trials: only that column's blank cells
+    change, every other byte of the file stays the same (`research.set_column`).
+
+    `rf_for(index) -> Series | None` gives the T-bill returns (default: longhist CASH from the
+    local DTB3 cache, `riskfree.tbill_returns(download=True)`). Rows whose window reaches the
+    holdout are skipped (none exist; registry rows are DEV / pre-DEV only)."""
+    from alpha_bot.data import riskfree
+    from alpha_bot.reports.metrics import sharpe_ratio
+
+    path = Path(registry) if registry is not None else R.trials_path()
+    R.migrate_columns(path, R.TRIAL_FIELDS)
+    t = pd.read_csv(path, dtype=str, keep_default_na=False)
+    rf_for = rf_for or (lambda idx: riskfree.tbill_returns(idx, download=True))
+    stats = {"rows": len(t), "with_returns": 0, "filled": 0, "skipped_holdout": 0, "missing_file": 0,
+             "no_rf": 0, "already": 0}
+    values: dict[int, str] = {}
+    for i, r in t.iterrows():
+        h = r.get("returns_hash", "")
+        if not h:
+            continue
+        stats["with_returns"] += 1
+        if r.get("sharpe_excess", "") and not overwrite:
+            stats["already"] += 1
+            continue
+        try:
+            df = load_returns(h, path if registry is not None else None)
+        except (FileNotFoundError, OSError):
+            stats["missing_file"] += 1
+            continue
+        ret = df["ret"].dropna()
+        if not len(ret) or ret.index.max() > R.DEV[1]:
+            stats["skipped_holdout"] += 1
+            continue
+        rfs = rf_for(pd.DatetimeIndex(ret.index))
+        if rfs is None:
+            stats["no_rf"] += 1
+            continue
+        values[int(i)] = str(round(sharpe_ratio(ret, rfs), 4))
+    stats["filled"] = R.set_column(path, "sharpe_excess", values)
+    return stats
 
 
 # ===================================================================== CLI
@@ -687,12 +753,15 @@ def main(argv: list[str] | None = None) -> None:
         s.add_argument("--strategy", required=True)
         s.add_argument("--kind", default="dev")
         s.add_argument("--cost-bps", type=float, default=10.0)
+    sub.add_parser("backfill-excess", help="fill sharpe_excess (vs T-bills) from saved returns; no new rows")
     a = p.parse_args(argv)
 
     if a.cmd == "spa":
         strats = None if a.strategies == "all" else (a.strategies if a.strategies in FAMILIES
                                                      else a.strategies.split(","))
         print(spa_registry(strats, mode=a.mode, n_boot=a.n_boot))
+    elif a.cmd == "backfill-excess":
+        print(backfill_sharpe_excess())
     elif a.cmd == "pbo":
         fam = a.family if a.family in FAMILIES else a.family.split(",")
         print(pbo_registry(fam, mode=a.mode, n_blocks=a.blocks))

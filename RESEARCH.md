@@ -26,6 +26,7 @@
 - [Timing, allocation, ML, and intraday: evidence review](#timing-allocation-ml-and-intraday-evidence-review)
 - [Alpaca historical universe data (delisted names, survivorship)](#alpaca-historical-universe-data-delisted-names-survivorship)
 - [Deflated Sharpe ratio (multiple-testing correction)](#deflated-sharpe-ratio-multiple-testing-correction)
+- [Key results restated (excess-of-T-bill Sharpe)](#key-results-restated-excess-of-t-bill-sharpe): which "beats SPY risk-adjusted" claims survive net of T-bills
 - [Our backtest results](#our-backtest-results) (incl. [Pre-2016 signal check (OSAP/French)](#pre-2016-signal-check-osapfrench-round-1-run-2026-10-31), [Round 3 ETF sleeves](#round-3-etf-sleeves-pre-registered-r3-1-and-r3-2-run-once-2026-10-31), [Round 4 ETF portfolios](#round-4-etf-portfolios-c2-b1_gold-and-r4-1-core_portfolio-run-once-2026-10-31), [Round 5 levered core (exploration)](#round-5-exploration-levered-core-portfolio-run-once-2026-10-31-beats-spy-only-partially))
 - [Our backtest results](#our-backtest-results) (incl. [Pre-2016 signal check (OSAP/French)](#pre-2016-signal-check-osapfrench-round-1-run-2026-10-31), [Round 3 ETF sleeves](#round-3-etf-sleeves-pre-registered-r3-1-and-r3-2-run-once-2026-10-31), [Round 4 ETF portfolios](#round-4-etf-portfolios-c2-b1_gold-and-r4-1-core_portfolio-run-once-2026-10-31), [Round 5 broad trend sleeve](#round-5-r5-1-broad_trend_sleeve-33-etfs-9-groups-run-once-2026-10-31--fail))
 - [Our backtest results](#our-backtest-results) (incl. [R4-1 robustness gates before holdout look #2](#r4-1-robustness-gates-before-holdout-look-2-2026-10-31--both-gates-pass), [Pre-2016 signal check (OSAP/French)](#pre-2016-signal-check-osapfrench-round-1-run-2026-10-31), [Round 3 ETF sleeves](#round-3-etf-sleeves-pre-registered-r3-1-and-r3-2-run-once-2026-10-31), [Round 4 ETF portfolios](#round-4-etf-portfolios-c2-b1_gold-and-r4-1-core_portfolio-run-once-2026-10-31))
@@ -1303,6 +1304,81 @@ smallest drawdown (−10%). But in a strong 2023–26 bull market its large T-bi
 diversifier holdings cost return, and once cash interest is credited properly its
 risk-adjusted edge disappears. The amendment is exactly what caught this; under rf = 0 alone
 it would have "passed".
+### Key results restated (excess-of-T-bill Sharpe)
+
+**Run 2026-11-01. Restatement only: no new trials, no new registry rows, no new holdout look.**
+Until now every Sharpe in this file used rf = 0 (the house convention). That flatters books that sit
+partly in T-bills or short bonds: at a 5% T-bill yield, cash alone earns 5%/yr with almost no
+volatility (Round 5 showed it). "Sharpe xT-bill" below is mean(r − rf) / std(r − rf) · √252 with rf =
+the daily 3-month T-bill return (longhist `CASH`, FRED DTB3; `data/riskfree.py`). In plain English:
+return per unit of risk, after counting the interest cash earns. From now on `compute_metrics`,
+the research / holdout CLIs, the registry (`sharpe_excess` column), the paper report and the weekly
+digest show both figures.
+
+Sources: the registry's saved daily returns (`returns_hash`), all 5 bps, longhist data (Yahoo
+total return + DTB3). No reruns were needed. SPY = buy-and-hold over the same days, same data.
+Holdout look #1 = a pure recomputation of the already-logged look (cached Alpaca SPY+BIL, 10 bps,
+same code path as `run_holdout` but nothing appended to `research/holdout_log.csv`). It reproduces
+the logged Sharpe 1.3443 / 1.3561, CAGR and max DD exactly.
+
+| Strategy | DEV 2016–22: Sharpe rf 0 | DEV: Sharpe xT-bill | PRE_DEV 2007-02-28 → 2015: rf 0 | PRE_DEV: xT-bill |
+|---|---|---|---|---|
+| B1 `spy_voltarget` | 0.755 (+0.08) | 0.672 (+0.06) | 0.587 (+0.18) | 0.542 (+0.17) |
+| R3-1 `spy_carver` | 0.755 (+0.08) | 0.654 (+0.04) | 0.651 (+0.25) | 0.593 (+0.22) |
+| R3-2 `b1_trend_blend` | 0.902 (+0.23) | 0.750 (+0.14) | 0.788 (+0.38) | 0.710 (+0.34) |
+| R4-1 `core_portfolio` | 0.899 (+0.23) | 0.751 (+0.14) | 0.819 (+0.42) | 0.740 (+0.37) |
+| C2 `b1_gold` | 0.878 (+0.21) | 0.776 (+0.16) | 0.650 (+0.25)¹ | 0.598 (+0.23)¹ |
+| **SPY** | **0.672** | **0.614** | **0.404** | **0.375** |
+
+(+x) = minus SPY's figure on the same convention. Mean T-bill rate: 1.1%/yr in DEV, 0.6%/yr in
+2007–15. ¹ C2 was only run from 2005-01-03; this is that run's returns from 2007-03-01 on (SPY on that
+slice: 0.399 / 0.369). On its registered 2005–15 window C2 is 0.742 / 0.628 vs B1 0.625 / 0.526 and
+SPY 0.441 / 0.375.
+
+Longer windows and the holdout:
+
+| Window | Curve | Sharpe rf 0 | Sharpe xT-bill | Mean T-bill |
+|---|---|---|---|---|
+| PRE_DEV 1993-01-29 → 2015 | B1 | 0.626 (+0.08) | 0.433 (**+0.03**) | 2.7%/yr |
+| | R4-1 core (exploration row) | 0.986 (+0.44) | 0.652 (+0.24) | |
+| | SPY | 0.548 | 0.407 | |
+| PRE_DEV 2008-01-02 → 2015 | R3-2 blend | 0.748 (+0.35) | 0.717 (+0.33) | 0.2%/yr |
+| | B1 | 0.598 (+0.20) | 0.581 (+0.19) | |
+| | SPY | 0.398 | 0.387 | |
+| DEV, Alpaca data (B1's registered row, 2016-02-02 →) | B1 | 0.795 (+0.07) | 0.711 (+0.05) | 1.1%/yr |
+| | SPY | 0.722 | 0.662 | |
+| **HOLDOUT look #1**, 2023-01-03 → 2026-10-30, 10 bps | B1 | 1.344 (**−0.012**) | 0.990 (**−0.056**) | 4.6%/yr |
+| | SPY | 1.356 | 1.045 | |
+
+Holdout with BIL's total return as the risk-free rate instead of DTB3: B1 1.002 vs SPY 1.056 (−0.054).
+B1 held about 4% BIL on average over the holdout.
+
+**Takeaway: which "beats SPY risk-adjusted" claims survive?**
+- **Every in-sample "Sharpe above SPY's" claim survives on the excess basis, but smaller.** On DEV,
+  the edge of the bond- and cash-heavy books (R3-2 blend, R4-1 core) shrinks by about 40%, from
+  +0.23 to +0.14. C2 shrinks least (+0.21 to +0.16) because it holds gold rather than T-bills. B1
+  and R3-1 keep a thin edge (+0.06, +0.04). In 2007–15, with T-bills near zero, the edges barely
+  move (+0.17 to +0.37).
+- **The 1993–2015 claims lose the most**, because T-bills paid 5% in the 1990s: B1's edge over SPY
+  almost disappears (+0.08 to +0.03), and R4-1's halves (+0.44 to +0.24). The Round 5 crash
+  rehearsal saw the same thing for the broad sleeve.
+- **B1's holdout shortfall gets bigger:** −0.012 at rf = 0 becomes −0.056 net of T-bills (4.6%/yr).
+  The look #1 verdict (FAIL) doesn't change. It's now clearer than "narrowly".
+- **What this doesn't change:** none of these were ever established as "beats SPY" on return.
+  Hansen SPA vs SPY on excess-over-SPY returns is p = 1.00 for the whole round-3/4 ETF family
+  (Round 4). Only the ex-post vol-matched version (p = 0.037, not implementable without leverage)
+  supports a risk-adjusted edge, and it was computed at rf = 0. Every candidate earns a lower CAGR
+  than SPY in DEV (B1 9.6%, C2 9.5%, R3-1 8.0%, R3-2 / R4-1 about 6.6–6.7%, vs 11.6%). The honest claim is still "about the same
+  or better return per unit of risk, with much smaller drawdowns", and from now on it's stated net
+  of T-bills. Per the gate amendment (ISSUES.md), holdout look #2 must pass on both conventions.
+
+Limitations: the T-bill series is the 3-month secondary-market rate (DTB3, bond-equivalent, accrued on
+calendar days). A retail cash sweep or BIL earns a little less (BIL's net-of-fee return was about
+0.2 pp/yr lower over the holdout). The restatement uses saved 5-bps returns, while the gates use 10 bps.
+At 10 bps every Sharpe is about 0.01–0.03 lower, and the deltas vs SPY barely change. The C2 2007 slice
+starts already invested, so it skips about one day of entry costs. Registry backfill: 86 of 223 rows
+(every row with saved returns) now carry `sharpe_excess`. The other 137 rows (older trials without
+saved series, stock and intraday rows) stay blank and would need deterministic reruns to fill.
 
 ### 🔒 HOLDOUT look #1: B1 `spy_voltarget` (2026-10-31): ❌ FAIL (narrowly)
 
@@ -1310,6 +1386,10 @@ The pre-committed rule was **Sharpe ≥ SPY's AND max DD smaller, at 10 bps**, o
 2023-01-03 → 2026-10-30 (Alpaca SPY+BIL with the BIL split repaired and the SPY
 total-return patch, via `backtest/holdout.run_holdout`; logged in
 `research/holdout_log.csv`).
+
+*Restated 2026-11-01 (recomputed from the same data, no new look; see "Key results restated"):
+in excess of T-bills (4.6%/yr over the holdout) the Sharpe is B1 0.990 vs SPY 1.045, so the
+shortfall is −0.056 rather than −0.012. The verdict is unchanged.*
 
 | | CAGR | Sharpe | Max DD | Vol |
 |---|---|---|---|---|

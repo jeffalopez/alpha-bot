@@ -18,11 +18,18 @@ No real money.
 | **Slot 2: B1 + multi-asset trend** | Passed its pre-registered tests (2008: about −5% vs SPY −37%). Earns less than SPY in bull markets |
 | **Slot 3: Carver trend combination** | Passed its pre-registered tests. A drawdown reducer |
 | **Core portfolio** (all three combined) | Passed its pre-registered tests and the extra robustness gates (nearby settings, 7 of 7 foreign markets). **Next in line for the final test** once its paper-trading wrapper is built. Weak spot: on a day when stocks, bonds and gold all fall, it loses about 70% as much as SPY |
+| **Slot 1: B1** (SPY + volatility dial) | Passed its 2016–22 and 1993–2015 tests, but its edge over SPY after T-bill interest is thin (2016–22: 0.67 vs 0.61; 1993–2015: 0.43 vs 0.41). **Failed its one-shot 2023+ final test** (Sharpe 1.34 vs SPY 1.36; 0.99 vs 1.05 after T-bills; smaller drawdown). Kept as the paper reference |
+| **Slot 2: B1 + multi-asset trend** | Passed its pre-registered tests (2008: about −5% vs SPY −37%). Better return per unit of risk than SPY after T-bills (2016–22: 0.75 vs 0.61), but less return: 6.6% a year vs 11.6% |
+| **Slot 3: Carver trend combination** | Passed its pre-registered tests. A drawdown reducer; only slightly better than SPY per unit of risk after T-bills (2016–22: 0.65 vs 0.61) |
+| **Core portfolio** (all three combined) | Passed its pre-registered tests (after T-bills, 2016–22: 0.75 vs SPY 0.61; 6.7% a year vs 11.6%). **Next in line for the final test** after robustness gates, which it must pass on both Sharpe conventions |
 | Stock picking, day trading, AI/ML, text signals, macro timing | Tested honestly. Nothing beat SPY after costs and multiple-testing corrections (see RESEARCH.md → Our backtest results) |
 | Broader trend sleeve (33 ETFs instead of 6) | Failed its pre-registered test. It did better on its own but moved too much with stocks to help B1, so slot 2 keeps the 6-ETF sleeve |
 
-Honest summary: the bot today is a **smoother-ride S&P 500**, with roughly SPY-like long-run growth
-and much smaller crashes, not a market-beater. See [`ISSUES.md`](./ISSUES.md) for what's in progress.
+Honest summary: the bot today is a **smoother-ride S&P 500**, with much smaller crashes, not a
+market-beater. B1 grows at roughly SPY's long-run rate; the trend and core portfolios grow more slowly.
+The numbers above are Sharpe ratios after T-bills: return per unit of risk, after counting the interest
+cash earns. The older rf = 0 figures made cash-heavy mixes look better (RESEARCH.md → Key results
+restated). See [`ISSUES.md`](./ISSUES.md) for what's in progress.
 
 ## How this project works
 

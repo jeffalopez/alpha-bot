@@ -258,9 +258,14 @@ def run_monitor(cfg: MonitorConfig, broker=None, data=None) -> dict[str, Any]:
                 spy = None
         resolved_dir_items = dg.resolved_between(root, week_start(today), today, lay.alerts_dir)
         resolved_now = [a for a in alerts.values() if a.get("status") == "resolved"]
+        weekly_eq = drift.equity_series(rec, str(today), acct.equity if acct is not None else None)
+        weekly_rf = None
+        if len(weekly_eq) > 1:
+            from alpha_bot.data.riskfree import recent_tbill_returns  # never raises
+            weekly_rf = recent_tbill_returns(weekly_eq.index)[0]
         weekly_text = dg.render_weekly(
-            rec, today, days, health=health,
-            equity=drift.equity_series(rec, str(today), acct.equity if acct is not None else None),
+            rec, today, days, health=health, rf=weekly_rf,
+            equity=weekly_eq,
             spy=dg.spy_levels(rec, spy), holdings=hold, cash=cash, total_equity=eq_total, holdings_asof=asof,
             metrics=metrics, resolved=resolved_dir_items + resolved_now, today_orders=today_orders,
             expect_from=cfg.expect_from)

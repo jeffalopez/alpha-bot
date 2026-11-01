@@ -22,6 +22,24 @@ def _bps(x: Any) -> str:
     return "n/a" if x is None else f"{x:+.1f} bps"
 
 
+def _num(x: Any) -> str:
+    return "n/a" if x is None or (isinstance(x, float) and not math.isfinite(x)) else f"{x:.2f}"
+
+
+def risk_adjusted_line(ra: dict | None) -> str:
+    """One report bullet: Sharpe at rf = 0 and after T-bills, paper vs SPY."""
+    if not ra:
+        return "- Sharpe since start: n/a"
+    if ra.get("error"):
+        return f"- Sharpe since start: n/a ({ra['error']})"
+    if "sharpe" not in ra:
+        return f"- Sharpe since start: n/a ({ra.get('days', 0)} daily returns; {ra.get('note', '')})"
+    return (f"- Sharpe since start ({ra['days']} days), paper / SPY: rf = 0 **{_num(ra.get('sharpe'))}** / "
+            f"{_num(ra.get('bench_sharpe'))}; after T-bills (return per unit of risk, after counting the interest "
+            f"cash earns; {ra.get('rf_source', 'none')}) **{_num(ra.get('sharpe_excess'))}** / "
+            f"{_num(ra.get('bench_sharpe_excess'))}. SPY is price return (dividends not counted).")
+
+
 def render_markdown(r: dict) -> str:
     L: list[str] = []
     slot = f"[{r['slot']}] " if r.get("slot") else ""
@@ -101,6 +119,7 @@ def render_markdown(r: dict) -> str:
               f"- Start: close of {perf['start_session']}, equity {_usd(perf['start_equity'])}",
               f"- Paper: **{_pct(perf.get('paper_return'))}** · SPY (price return, split-adjusted): "
               f"**{_pct(perf.get('spy_return'))}**"]
+        L.append(risk_adjusted_line(perf.get("risk_adjusted")))
         tr = perf.get("tracking") or {}
         L += ["", "## Shadow test (paper vs simulator)", "",
               f"- Simulator: fills each logged target at the open with {perf['assumed_slippage_bps']:g} bps slippage "

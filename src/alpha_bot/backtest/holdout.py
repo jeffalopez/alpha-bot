@@ -32,6 +32,7 @@ from alpha_bot.backtest.research import (
     per_year_metrics,
     probabilistic_sharpe,
     research_dir,
+    resolve_rf,
     return_moments,
     sharpe_per_period,
     trial_stats,
@@ -44,7 +45,10 @@ CONFIRM_FLAG = "--i-understand-this-is-the-final-test"
 HOLDOUT_FIELDS = ["timestamp", "git_sha", "look_number", "strategy", "params", "period_start", "period_end",
                   "n_obs", "sharpe", "cagr", "total_return", "volatility", "max_drawdown", "alpha", "beta",
                   "bench_sharpe", "bench_cagr", "annual_turnover", "total_costs", "psr", "dsr_dev_trials",
-                  "dev_trials", "slippage_bps", "universe", "notes"]
+                  "dev_trials", "slippage_bps", "universe", "notes", "sharpe_excess", "bench_sharpe_excess"]
+# sharpe_excess / bench_sharpe_excess (added 2026-11-01): Sharpe in excess of T-bills (FRED DTB3, BIL
+# total return as fallback) for the strategy and SPY. Gate amendment (ISSUES.md): from look #2 on,
+# the holdout rule must pass on both the rf = 0 and the excess-of-T-bill Sharpe.
 
 
 class HoldoutNotConfirmed(PermissionError):
@@ -65,13 +69,17 @@ def prior_looks(path: Path | None = None) -> int:
 def run_holdout(strategy: SignalStrategy, panels: Panels, *, confirm: bool, fundamentals: Any | None = None,
                 slippage_bps: float = 5.0, band: float = 0.002, initial_cash: float = 100_000.0,
                 log_path: Path | None = None, trials_registry: Path | None = None, universe: str = "",
-                notes: str = "", benchmark_total_return: bool = True) -> dict:
+                notes: str = "", benchmark_total_return: bool = True, rf="auto") -> dict:
     """Evaluate `strategy` on HOLDOUT (warm-up data before 2023 may be used by the signal).
     Requires confirm=True. Always logs the look before returning.
 
     benchmark_total_return: patch distributions Alpaca's adjusted SPY misses (same rule as
     `research.run_dev`; dividend calendar from longhist's Yahoo cache, so refresh that cache
-    first if the holdout runs well after it was downloaded)."""
+    first if the holdout runs well after it was downloaded).
+
+    rf: T-bill returns for the excess-of-T-bill Sharpe (`research.resolve_rf`: FRED DTB3 via the
+    recent-rates path, the panel's BIL closes as the fallback). Logged as `sharpe_excess` and
+    `bench_sharpe_excess`."""
     if not confirm:
         raise HoldoutNotConfirmed(f"Holdout evaluation needs explicit confirmation ({CONFIRM_FLAG}).")
     if slippage_bps < MIN_SLIPPAGE_BPS:
@@ -87,7 +95,8 @@ def run_holdout(strategy: SignalStrategy, panels: Panels, *, confirm: bool, fund
     res = backtest_panels(w, data, start=HOLDOUT[0], slippage_bps=slippage_bps, band=band,
                           initial_cash=initial_cash, rebalance=strategy.rebalance)
     beq = benchmark_equity(data, start=HOLDOUT[0], initial_cash=initial_cash, slippage_bps=slippage_bps)
-    m, bm = compute_metrics(res.equity, beq), compute_metrics(beq)
+    rfs = resolve_rf(rf, data, res.equity.index)
+    m, bm = compute_metrics(res.equity, beq, rf=rfs), compute_metrics(beq, rf=rfs)
     sr = sharpe_per_period(res.returns)
     sk, ku = return_moments(res.returns)
     n_dev, var_dev = trial_stats(trials_registry)
@@ -99,6 +108,7 @@ def run_holdout(strategy: SignalStrategy, panels: Panels, *, confirm: bool, fund
         "psr": round(probabilistic_sharpe(sr, len(res.returns), sk, ku), 4),
         "dsr_dev_trials": round(deflated_sharpe(sr, len(res.returns), n_dev, var_dev, sk, ku), 4),
         "dev_trials": n_dev,
+        "bench_sharpe_excess": None if bm.sharpe_excess is None else round(bm.sharpe_excess, 4),
     })
     append_row(log_path or holdout_log_path(), HOLDOUT_FIELDS, row)
     return {"row": row, "result": res, "equity": res.equity, "bench_equity": beq, "metrics": m,
@@ -132,6 +142,8 @@ def main(argv: list[str] | None = None) -> None:
     print(format_report(strat.name, out["metrics"], "SPY B&H", out["bench_metrics"]))
     print(per_year_metrics(out["equity"], out["bench_equity"]).to_string(float_format=lambda x: f"{x:+.3f}"))
     print(f"\nPSR {r['psr']}  |  DSR vs {r['dev_trials']} dev trials {r['dsr_dev_trials']}")
+    print(f"Sharpe after T-bills (return per unit of risk, after counting the interest cash earns): "
+          f"{r.get('sharpe_excess')} vs SPY {r.get('bench_sharpe_excess')}")
     print(f"Logged to {holdout_log_path()}. Record this in RESEARCH.md. Do not tune on it.")
 
 
