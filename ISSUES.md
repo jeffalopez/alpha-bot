@@ -40,12 +40,24 @@
   enhancers. The paper bot stays on B1 for now: switching would restart B1's incubation, and
   neither candidate has a holdout look yet. Each holdout look is counted separately. A combined
   R3-1 + sleeve portfolio is untested and would need its own pre-registration.
+- 2026-10-31: **Validation gates for every new candidate** (CLAUDE.md §6): Hansen SPA vs SPY
+  (excess returns, whole family incl. plateau neighbors, p(SPA_c) ≤ 0.10) and Carver's speed limit
+  at 10 bps, on top of PSR/DSR; plus Harvey-Liu BHY haircut > 0, PBO < 0.5 for grids, and monthly IC
+  t ≥ 2 for stock signals. Template: `research/prereg/TEMPLATE.md`. **Not applied retroactively to
+  B1**, whose holdout rule was pre-committed; its results under the new tools are recorded
+  (RESEARCH.md → Validation toolkit): SPA vs SPY p = 1.00 on excess, 0.47 vol-matched; speed limit
+  pass (absolute basis); Carver-haircut Sharpe 0.60 < SPY 0.72; DSR 0.00 at N = 64. This confirms B1
+  is a drawdown-control sleeve, not an excess-return claim.
+- 2026-10-31: **Return series storage:** per-run daily returns go to
+  `~/alpha-bot/data/cache/research_returns/<hash>.parquet` (gitignored, like all caches; reproducible by
+  re-running the logged spec); the registry row stores `returns_hash`.
 - 2026-10-31: **Trial counting for DSR:** every registry row, including `robustness_*`,
   `exploration*`, and `stress` rows, counts toward **N** (conservative). Only daily-return
   strategy rows (`dev`, `exploration`, `robustness_predev`) feed the **variance of Sharpe**.
   The monthly academic `robustness_osap` rows are excluded from the variance, since their
-  per-period Sharpe isn't comparable. To implement in `trial_stats()` once the
-  reliability branch merges.
+  per-period Sharpe isn't comparable. **Implemented in `trial_stats()` (2026-10-31).**
+  Identical-spec re-runs (e.g. to save return series) are logged as `kind="rerun"` and excluded
+  from N, as are `walk_forward` summaries.
 - 2026-10-31: **B1's stated purpose is drawdown control.** After Carver's 0.75 haircut,
   its expected live Sharpe edge over SPY is about 0. Its 16% vol target is justified as
   roughly half-Kelly (SPY excess Sharpe about 0.40, haircut to 0.30, giving about 15%).
@@ -226,15 +238,19 @@
 - [ ] **GP and SUE implementation check** (DEV-only diagnostics, flagged by the OSAP sanity
       check: excess-return corr with the academic legs 0.16 / 0.17 vs ≥ 0.3 expected). Look at
       GP coverage (~57%), financials exclusion, SUE on NI vs EPS and the filing-date lag.
-- [ ] **Registry hygiene:** decide whether `robustness_osap` rows (monthly, gross, academic data)
-      should count in DSR's N and Sharpe variance. `trial_stats()` and `run_strategy_library.dsr_for`
-      currently include them (conservative, but their Sharpes are from monthly data).
+- [ ] `scripts/run_strategy_library.dsr_for` still uses its own (older) counting; switch it to
+      `trial_stats()` next time that script is touched.
+- [ ] **DSR variance is dominated by the intraday rows** (Sharpe −2.6 … +0.2), so DSR ≈ 0 for any
+      daily ETF/stock trial. Revisit whether variance should be per search family (keep N global).
+      Needs a written decision before the next DSR-based verdict.
+- [ ] Exploration lead from the IC diagnostic: net issuance / A1 composite IC rises with horizon
+      (t ≈ 2–2.5 at lags 3–6). A quarterly-horizon version needs a new pre-registration.
 - [ ] **Execution vehicle:** trade VOO (or IVV) for the "SPY" sleeve while keeping SPY as the benchmark (+6–7 bps/yr), with cash in SGOV/BIL. The B1 holdout is still evaluated on SPY as pre-registered.
 - [ ] **Tax-aware backtesting** (`tax/` module: lot ledger, after-tax IRR vs SPY). Measure B1's tax drag. Build only if the account will be taxable.
 - [ ] **Pro process upgrades** (RESEARCH.md → professional quant funds):
       - `research/prereg/<id>.md` required before any trial, enforced by `log_trial`;
       - a plateau test (±25% neighbors);
-      - CSCV/PBO and a Harvey-Liu haircut;
+      - ~~CSCV/PBO and a Harvey-Liu haircut~~ ✅ `backtest/validation.py`;
       - marginal-contribution admission for new sleeves;
       - ~~`research/deployments.csv` (sha, frozen params, kill rules)~~ ✅ 2026-10-31;
       - `monitor/` with HALT-SAFE, DEGRADE, and LOG tiers, a heartbeat, and PSI/KS input
@@ -306,6 +322,13 @@
   `strategies/round3.py`, `tests/test_round3.py`, `scripts/round3_trials.py`. 30 registry rows were
   logged (trials, stress at 10/20 bps, B1 comparators); the registry now has 94. Both trials passed.
   A post-run look-ahead check on real data (truncation at 6 dates in 2000–2015) came back clean.
+- 2026-10-31: **Pro validation toolkit** `backtest/validation.py`: Hansen SPA + White RC (stationary
+  bootstrap, Politis-White block length), Carver + Harvey-Liu (Bonferroni/Holm/BHY) haircut Sharpe,
+  Carver speed limit (+CLI), monthly cross-sectional IC with lag decay (optional
+  `SignalStrategy.scores()`), CSCV/PBO, `summarize` (printed by the research CLI). Registry stores
+  `returns_hash`; `trial_stats()` implements the counting rule. Re-ran A1–A3/B1/B2/C1 once
+  (`kind="rerun"`, identical Sharpes) to save returns and ran everything on the registry
+  (`scripts/validation_round1.py`; results in RESEARCH.md). Added `research/prereg/TEMPLATE.md`.
 - 2026-10-31: Paper bot verified end-to-end on GitHub Actions (dry run OK). Fixed a secret-upload bug (`--body -` stored a literal "-"). The first live paper orders go in Mon 2026-11-02.
 - 2026-10-31: **Portfolio allocator + crash rehearsals.**
   - `portfolio/allocator.py`: fixed risk budgets, Ledoit-Wolf inverse-vol, or a 50/50 blend; quarterly with a

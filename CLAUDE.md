@@ -121,6 +121,9 @@ failing tests. Add items that need Jeff's input to *Needs Jeff* in ISSUES.md, th
   registry, not just the winners. Report how many trials were run alongside the best
   result.
 - **Costs always on:** at least 5 bps slippage. Intraday strategies get more.
+- **Required gates for new candidates** (`backtest/validation.py`): Hansen SPA vs SPY on excess
+  returns across the idea's whole family, and Carver's speed limit at 10 bps. Pre-register from
+  `research/prereg/TEMPLATE.md`; identical-spec re-runs are logged as `kind="rerun"` (not trials).
 
 ## 7. Conventions
 

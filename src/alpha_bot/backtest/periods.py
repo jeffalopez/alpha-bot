@@ -58,7 +58,7 @@ def clip_to_predev(panels: Panels) -> Panels:
 def run_predev(strategy, panels: Panels, *, start: str | pd.Timestamp | None = "auto",
                slippage_bps: float = 5.0, band: float = 0.002, initial_cash: float = 100_000.0,
                max_weight: float | None = None, log: bool = True, registry: Path | None = None,
-               notes: str = "", universe: str = "") -> PreDevRun:
+               notes: str = "", universe: str = "", save_returns: bool = True) -> PreDevRun:
     """Backtest a `SignalStrategy` once on PRE_DEV (hard-clipped) vs SPY buy-and-hold over the
     same window, and log it as `kind="robustness_predev"`. Mirrors `research.run_dev`.
 
@@ -82,6 +82,7 @@ def run_predev(strategy, panels: Panels, *, start: str | pd.Timestamp | None = "
     psr = probabilistic_sharpe(sharpe_per_period(res.returns), len(res.returns), sk, ku)
     row = None
     if log:
+        rets = pd.DataFrame({"ret": res.returns, "bench": beq.pct_change()}).dropna() if save_returns else None
         row = log_trial(_metrics_row(strategy.name, strategy.params, PREDEV_KIND, res.equity, beq, m, bm, res,
-                                     slippage_bps, universe, notes), registry)
+                                     slippage_bps, universe, notes), registry, returns=rets)
     return PreDevRun(strategy.name, dict(strategy.params), res, res.equity, beq, m, bm, psr, row)
