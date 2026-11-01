@@ -1,0 +1,101 @@
+"""Offline tests for backtest/academic.py (OSAP / Ken French loaders and long-leg metrics)."""
+import io
+import math
+import zipfile
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from alpha_bot.backtest import academic as A
+
+FRENCH_FIXTURE = """This file was created using the 202512 CRSP database.
+  Value Weighted Returns -- Monthly
+,Lo 20,Hi 20
+202211,   1.00,  -2.00
+202212,   0.50, -99.99
+202301,   9.00,   9.00
+
+  Equal Weighted Returns -- Monthly
+,Lo 20,Hi 20
+202211,   3.00,   4.00
+202212,   5.00,   6.00
+
+  Value Weighted Returns -- Annual
+,Lo 20,Hi 20
+  2022,  10.00,  20.00
+"""
+
+
+def test_parse_french_tables_and_missing_codes():
+    vw = A.parse_french_csv(FRENCH_FIXTURE, 0)
+    assert list(vw.columns) == ["Lo 20", "Hi 20"]
+    assert vw.index[0] == pd.Timestamp("2022-11-30")
+    assert vw.loc["2022-11-30", "Lo 20"] == 1.0
+    assert math.isnan(vw.loc["2022-12-31", "Hi 20"])          # -99.99 = missing
+    ew = A.parse_french_csv(FRENCH_FIXTURE, 1)
+    assert ew.loc["2022-12-31", "Hi 20"] == 6.0
+    assert len(ew) == 2                                         # the annual table is not a monthly table
+    with pytest.raises(ValueError):
+        A.parse_french_csv(FRENCH_FIXTURE, 3)
+
+
+def test_load_french_clips_holdout(tmp_path):
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("X.csv", FRENCH_FIXTURE)
+    (tmp_path / "french__X_CSV.zip").write_bytes(buf.getvalue())   # cached: no network
+    t = A.load_french("X", 0, cache_dir=tmp_path)
+    assert t.index.max() == pd.Timestamp("2022-12-31")          # 2023-01 row dropped
+    assert t.loc["2022-11-30", "Lo 20"] == pytest.approx(0.01)
+
+
+def test_osap_long_leg_is_highest_port_and_clipped():
+    rows = []
+    for d in ("2022-11-30", "2022-12-30", "2023-01-31"):
+        for port, ret in (("01", -1.0), ("05", 2.0), ("LS", 3.0)):
+            rows.append({"signalname": "GP", "port": port, "date": pd.Timestamp(d), "ret": ret})
+        rows.append({"signalname": "Other", "port": "10", "date": pd.Timestamp(d), "ret": 9.0})
+    legs = A.osap_long_legs(pd.DataFrame(rows), ["GP"])
+    assert list(legs.columns) == ["GP"]
+    assert list(legs.index) == [pd.Timestamp("2022-11-30"), pd.Timestamp("2022-12-31")]
+    assert (legs["GP"] == 0.02).all()
+
+
+def test_leg_stats_and_pass_bar():
+    idx = pd.date_range("2000-01-31", periods=48, freq="ME")
+    rng = np.random.default_rng(0)
+    mkt = pd.Series(rng.normal(0.008, 0.04, len(idx)), idx)
+    rf = pd.Series(0.002, idx)
+    r = mkt + 0.002 + pd.Series(rng.normal(0, 0.005, len(idx)), idx)
+    s = A.leg_stats(r, mkt, rf)
+    d = r - mkt
+    assert s.n == 48
+    assert s.ann_excess == pytest.approx(12 * d.mean())
+    assert s.t_excess == pytest.approx(d.mean() / (d.std() / math.sqrt(48)))
+    assert s.mkt_sharpe == pytest.approx(math.sqrt(12) * (mkt - rf).mean() / (mkt - rf).std())
+    assert A.passes(s) == ("PASS" if s.t_excess >= 1 and s.sharpe >= s.mkt_sharpe and s.ann_excess >= 0 else "FAIL")
+    assert A.passes(A.leg_stats(r, mkt, rf, idx[:24])) == "INCONCLUSIVE"
+    assert A.passes(A.leg_stats(mkt - 0.01, mkt, rf)) == "FAIL"
+    assert A.max_drawdown_monthly(pd.Series([0.1, -0.5, 0.2])) == pytest.approx(-0.5)
+
+
+def test_post_pub_months_and_composite():
+    m = A.post_pub_months(2013)
+    assert m[0] == pd.Timestamp("2014-01-31") and m[-1] == pd.Timestamp("2015-12-31") and len(m) == 24
+    assert len(A.post_pub_months(1984)) == 312
+    assert len(A.post_pub_months(2016)) == 0
+    idx = pd.date_range("2010-01-31", periods=3, freq="ME")
+    legs = pd.DataFrame({"a": [0.01, 0.02, 0.03], "b": [0.03, 0.04, 0.05], "c": [0.0, 0.0, 0.0]}, idx)
+    active = pd.DataFrame({"a": [True, True, True], "b": [False, True, True], "c": [False, False, True]}, idx)
+    comp = A.composite(legs, active, min_legs=2)
+    assert math.isnan(comp.iloc[0])
+    assert comp.iloc[1] == pytest.approx(0.03) and comp.iloc[2] == pytest.approx(0.08 / 3)
+
+
+def test_excess_corr():
+    idx = pd.date_range("2016-01-31", periods=6, freq="ME")
+    b1 = pd.Series([0.01, -0.02, 0.03, 0.0, 0.01, -0.01], idx)
+    alpha = pd.Series([0.01, -0.01, 0.02, -0.02, 0.0, 0.01], idx)
+    raw, exc, n = A.excess_corr(b1 + alpha, b1, b1 * 0.5 + 2 * alpha, b1 * 0.5)
+    assert n == 6 and exc == pytest.approx(1.0)
