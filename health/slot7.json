@@ -1,0 +1,41 @@
+{
+ "day": "2026-11-01",
+ "health": "green",
+ "lab": {
+  "start": null,
+  "total": {
+   "close_fills": {
+    "n": 0
+   },
+   "late_exits": 0,
+   "open_fills": {
+    "n": 0
+   },
+   "pnl": 0,
+   "sessions_decided": 0,
+   "signals": {},
+   "sleeves": {},
+   "trips": 0
+  },
+  "week": {
+   "close_fills": {
+    "n": 0
+   },
+   "late_exits": 0,
+   "open_fills": {
+    "n": 0
+   },
+   "pnl": 0,
+   "sessions_decided": 0,
+   "signals": {},
+   "sleeves": {},
+   "trips": 0
+  }
+ },
+ "open_alerts": [],
+ "open_alerts_detail": [],
+ "role": "daylab",
+ "slot": "slot7",
+ "status": "ok",
+ "tier": "OK"
+}

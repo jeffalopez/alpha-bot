@@ -1,0 +1,12 @@
+{
+ "alerts": [],
+ "equity_log": {},
+ "events": [],
+ "orders": [],
+ "params": {},
+ "runs": 0,
+ "sessions": {},
+ "start": null,
+ "strategy": "daylab",
+ "version": 1
+}
