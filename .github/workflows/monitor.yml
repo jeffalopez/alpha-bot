@@ -72,6 +72,7 @@ jobs:
       actions: read              # the budget guard reads the Actions runs/jobs API
     outputs:
       tests_rc: ${{ steps.t.outputs.tests_rc }}
+      tests_failed: ${{ steps.t.outputs.tests_failed }}
       run: ${{ steps.budget.outputs.run }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
@@ -97,6 +98,9 @@ jobs:
           pytest -q > "$RUNNER_TEMP/pytest.log" 2>&1
           echo "tests_rc=$?" >> "$GITHUB_OUTPUT"
           grep -E "^(FAILED|ERROR) " "$RUNNER_TEMP/pytest.log" || true
+          # failed node ids → the slot monitors: only trading-critical failures DEGRADE (monitor/selftest.py)
+          FAILED_IDS=$(grep -E "^(FAILED|ERROR) " "$RUNNER_TEMP/pytest.log" | awk '{print $2}' | tr '\n' ' ' | head -c 6000)
+          echo "tests_failed=$FAILED_IDS" >> "$GITHUB_OUTPUT"
           tail -5 "$RUNNER_TEMP/pytest.log"
           exit 0
 
@@ -140,6 +144,7 @@ jobs:
       SLOT_KEY: ${{ secrets[matrix.key_env] }}
       SLOT_SECRET: ${{ secrets[matrix.secret_env] }}
       TESTS_RC: ${{ needs.selftest.outputs.tests_rc }}
+      TESTS_FAILED: ${{ needs.selftest.outputs.tests_failed }}
       PAPER_STRATEGY: ${{ vars.PAPER_STRATEGY || '' }}     # slot1-only overrides (back-compat)
       PAPER_PARAMS: ${{ vars.PAPER_PARAMS || '' }}
       PAPER_SYMBOLS: ${{ vars.PAPER_SYMBOLS || '' }}
@@ -223,7 +228,7 @@ jobs:
           fi
           env "$KEY_ENV=$SLOT_KEY" "$SECRET_ENV=$SLOT_SECRET" \
             python -m alpha_bot.monitor --root "$OUT" --slot "$SLOT" \
-            --weekly "$WEEKLY" --cache-dir data/cache/live $ARGS
+            --weekly "$WEEKLY" --cache-dir data/cache/live $ARGS ${TESTS_FAILED:+--tests-failed "$TESTS_FAILED"}
         env:
           DRYRUN_RC: ${{ steps.selftest.outputs.dryrun_rc }}
 

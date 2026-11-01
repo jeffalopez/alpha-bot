@@ -446,3 +446,107 @@ def test_weekly_digest_plain_english(tmp_path):
     assert "What the bot already did" in md and "You don't need to do anything" in md
     assert "bps" not in md and "HALT_SAFE" not in md                          # no jargon for Jeff
     assert isinstance(eq, pd.Series)
+
+
+# ====================================================================== M4: before the close, today isn't evaluable
+def test_monitor_before_the_close_never_declares_todays_run_missed(world, tmp_path):  # noqa: F811
+    """Pre-flight 2026-11-02 M4: a manual dispatch on a session morning, before the engine's run, used to classify
+    today as `missing` → missed_run HALT_SAFE + RESYNC. Before the close today is not evaluable."""
+    sim = RootSim(world, tmp_path)
+    sd = tmp_path / "state" / "paper"
+    mon, tue = date(2026, 11, 2), date(2026, 11, 3)
+    sim.run(mon)
+    sim.trade_day(mon)
+    out = _monitor(sim, tmp_path, mon, tests_rc=0, dryrun_rc=0)
+    assert out["health"]["health"] == "green", out["findings"]
+    for at in (time(0, 30), time(7, 0), time(12, 0)):      # Tuesday morning / midday, no run yet / market open
+        sim.broker.now = datetime.combine(tue, at, NY)
+        cfg = MonitorConfig(root=tmp_path, strategy=sim.strategy, symbols="SPY", wait_s=0.0, run_id="m-am")
+        out = run_monitor(cfg, sim.broker, None)
+        assert out["health"]["today"]["pre_close"] is True and out["health"]["today"]["session"] is False
+        assert not any(f.check == "missed_run" for f in out["findings"]), out["findings"]
+        assert not (sd / HALT_FILE).exists() and not (sd / RESYNC_FILE).exists()
+    rep = sim.run(tue)                                        # the engine runs normally
+    assert rep["status"] == "ok"
+    sim.trade_day(tue)
+    out = _monitor(sim, tmp_path, tue)                        # 17:00: after the close, evaluated as usual
+    assert "pre_close" not in out["health"]["today"] and out["health"]["health"] == "green", out["findings"]
+
+
+def test_monitor_after_the_close_still_catches_a_missed_run(world, tmp_path):  # noqa: F811
+    sim = RootSim(world, tmp_path)
+    mon, tue = date(2026, 11, 2), date(2026, 11, 3)
+    sim.run(mon)
+    sim.trade_day(mon)
+    _monitor(sim, tmp_path, mon, tests_rc=0, dryrun_rc=0)
+    sim.broker.set_close(sim.close_of(tue))
+    out = _monitor(sim, tmp_path, tue, now=datetime.combine(tue, time(16, 30), NY))
+    assert "missed_run" in out["health"]["open_alerts"]
+    # an explicit `now` before the close wins over the broker clock (17:00)
+    out = _monitor(sim, tmp_path / "x", tue, now=datetime.combine(tue, time(9, 0), NY))
+    assert out["health"]["today"].get("pre_close") is True
+
+
+# ====================================================================== M3: self-test DEGRADE scope and staleness
+def test_selftest_failure_outside_the_trading_path_is_log_not_degrade(world, tmp_path):  # noqa: F811
+    sim = RootSim(world, tmp_path)
+    sd = tmp_path / "state" / "paper"
+    sim.run(date(2026, 11, 2))
+    sim.trade_day(date(2026, 11, 2))
+    other = ["tests/test_dashboard.py::test_x", "tests/test_fallback.py::test_y[1]", "tests/test_round7.py::t"]
+    out = _monitor(sim, tmp_path, date(2026, 11, 2), tests_rc=1, tests_failed=other, dryrun_rc=0)
+    assert read_hold(sd) is None, out["findings"]
+    f = {x.check: x.tier for x in out["findings"]}
+    assert f.get("selftest_tests_other") == LOG and "selftest_tests" not in f
+    assert out["health"]["selftest"]["failed_other"] == other
+    # a trading-critical failure (execution/) DEGRADEs, whatever else failed alongside it
+    crit = ["tests/test_execution.py::test_z", *other]
+    out = _monitor(sim, tmp_path, date(2026, 11, 2), tests_rc=1, tests_failed=crit, dryrun_rc=0)
+    assert read_hold(sd)["tier"] == DEGRADE and out["health"]["selftest"]["failed_critical"] == crit[:1]
+    # unknown failures (rc != 0, no ids: a crash or collection error) stay DEGRADE
+    out = _monitor(sim, tmp_path / "u", date(2026, 11, 2), tests_rc=2, dryrun_rc=0)
+    assert any(x.check == "selftest_tests" and x.tier == DEGRADE for x in out["findings"])
+
+
+def test_selftest_degrade_clears_when_stale_and_the_selftest_was_skipped(world, tmp_path):  # noqa: F811
+    """M3: the budget guard skips the self-test (tests_rc/dryrun_rc absent): an open self-test DEGRADE must not
+    hold trading indefinitely. It clears once its last failing result is SELFTEST_STALE_SESSIONS sessions old."""
+    from alpha_bot.monitor.run import SELFTEST_STALE_SESSIONS
+
+    assert SELFTEST_STALE_SESSIONS == 2
+    sim = RootSim(world, tmp_path)
+    sd = tmp_path / "state" / "paper"
+    days = [date(2026, 11, 2), date(2026, 11, 3), date(2026, 11, 4)]
+    sim.run(days[0])
+    sim.trade_day(days[0])
+    _monitor(sim, tmp_path, days[0], tests_rc=1, tests_failed=["tests/test_execution.py::t"], dryrun_rc=1)
+    assert read_hold(sd)["tier"] == DEGRADE
+    sim.run(days[1])
+    sim.trade_day(days[1])
+    out = _monitor(sim, tmp_path, days[1])                    # skipped, 1 session old: still held
+    assert read_hold(sd)["tier"] == DEGRADE, out["findings"]
+    sim.run(days[2])
+    sim.trade_day(days[2])
+    out = _monitor(sim, tmp_path, days[2])                    # skipped, 2 sessions old: cleared
+    assert read_hold(sd) is None, out["health"]["open_alerts"]
+    assert sorted(out["health"]["selftest"]["stale_cleared"]) == ["selftest_dryrun", "selftest_tests"]
+    assert "clear_stale_selftest" in (tmp_path / "reports" / "monitor" / "selfheal.log").read_text()
+
+
+def test_trading_critical_test_set_is_explicit_and_complete():
+    """Every test file importing a trading module is classified (critical or reviewed non-critical), and every
+    listed file exists, so a renamed or new test can't silently fall out of the DEGRADE set."""
+    from alpha_bot.monitor import selftest as st
+
+    root = Path(__file__).resolve().parent
+    files = {f"tests/{p.relative_to(root).as_posix()}" for p in root.rglob("test_*.py")}
+    assert st.TRADING_CRITICAL <= files and st.REVIEWED_NON_CRITICAL <= files
+    assert not st.TRADING_CRITICAL & st.REVIEWED_NON_CRITICAL
+    touching = {f for f in files if st.TRADING_IMPORT.search((root.parent / f).read_text())}
+    assert touching <= st.TRADING_CRITICAL | st.REVIEWED_NON_CRITICAL, sorted(
+        touching - st.TRADING_CRITICAL - st.REVIEWED_NON_CRITICAL)
+    assert st.is_trading_critical("tests/test_execution.py::test_a[x-1]")
+    assert not st.is_trading_critical("tests/test_dashboard.py::test_b")
+    log = "....\nFAILED tests/test_bp_clip.py::test_c - AssertionError\nERROR tests/test_round7.py - ImportError\n"
+    assert st.parse_failed(log) == ["tests/test_bp_clip.py::test_c", "tests/test_round7.py"]
+    assert st.parse_failed("tests/a.py::x, tests/b.py::y") == ["tests/a.py::x", "tests/b.py::y"]

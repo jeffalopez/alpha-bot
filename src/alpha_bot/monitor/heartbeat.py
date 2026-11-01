@@ -23,9 +23,10 @@ With a broker (paper keys present) after the close:
   halt) → LOG ``stale_orders_canceled``;
 - today's recorded orders not ``filled`` → LOG ``unfilled_orders`` (the engine repairs); collared
   limit legs that expired unfilled are expected and not reported (`is_collar_miss`);
-- equity sanity → HALT_SAFE ``equity_sanity``: equity non-finite or ≤ 0; cash < −$1 (leverage is
-  impossible by design); or an unexplained daily move, |r_equity − Σ wᵢ rᵢ| > 3% when holdings'
-  returns are known, else |r_equity| > 15%.
+- equity sanity → HALT_SAFE ``equity_sanity``: equity non-finite or ≤ 0; cash < −2% of equity (a
+  smaller overdraft is LOG ``cash_overdraft``: the engine's next run sells to restore cash ≥ 0, F3);
+  or an unexplained daily move, |r_equity − Σ wᵢ rᵢ| > 3% when holdings' returns are known, else
+  |r_equity| > 15%.
 """
 from __future__ import annotations
 
@@ -39,12 +40,13 @@ from alpha_bot.monitor.records import BAD, PaperRecords, alerts_log_for, classif
 from alpha_bot.monitor.tiers import DEGRADE, HALT_SAFE, LOG, Finding
 
 UNEXPLAINED_MOVE = 0.03
+OVERDRAFT_LOG = 0.02            # F3: cash overdrafts up to 2% of equity are LOG (engine raises cash), larger halt
 ABS_MOVE = 0.15
 OWN_PREFIX = "ab-"
 
 HEARTBEAT_CHECKS = {"missed_run", "late_run", "run_error", "reconciliation_halt", "safeguard_abort",
                     "engine_alerts", "kill_switch", "bp_clipped"}
-BROKER_CHECKS = {"unfilled_orders", "stale_orders_canceled", "equity_sanity"}
+BROKER_CHECKS = {"unfilled_orders", "stale_orders_canceled", "equity_sanity", "cash_overdraft"}
 
 
 def bad_streak(rec: PaperRecords, days: list[date], d: date) -> tuple[int, list[str]]:
@@ -168,8 +170,15 @@ def equity_findings(acct, positions: dict[str, Any], day_returns: dict[str, floa
     if eq is None or not math.isfinite(eq) or eq <= 0:
         return [Finding("equity_sanity", HALT_SAFE, f"equity is {eq}", ev)]
     if cash is not None and math.isfinite(cash) and cash < -1.0:
-        return [Finding("equity_sanity", HALT_SAFE, f"cash is {cash:,.2f} < 0 (leverage is impossible by design)",
-                        ev)]
+        if cash >= -OVERDRAFT_LOG * eq:
+            # F3 (rehearsal 2026-11-01): a small overdraft (fills above the budget) is explained and self-healing:
+            # the engine's next run is a sell-only raise_cash run (allowed under any hold). LOG, never a hold
+            return [Finding("cash_overdraft", LOG, f"cash is {cash:,.2f} ({cash / eq:+.2%} of equity): the next "
+                                                   f"run sells just enough to restore it", ev,
+                            ["engine raise_cash run next morning"])]
+        return [Finding("equity_sanity", HALT_SAFE, f"cash is {cash:,.2f} ({cash / eq:+.2%} of equity) < "
+                                                    f"-{OVERDRAFT_LOG:.0%}: unexplained leverage", ev,
+                        ["engine still runs raise_cash sells under the hold; clears after 2 clean checks"])]
     if not last or last <= 0:
         return []
     r = eq / last - 1

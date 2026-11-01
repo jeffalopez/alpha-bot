@@ -268,7 +268,8 @@ def is_month_edge(d: date) -> bool:
 
 # ====================================================================== policy
 def decide(job: str, tier: str, today_et: date, headroom: float | None = None,
-           cost: float | None = None, surplus_left_today: float | None = None) -> tuple[bool, str]:
+           cost: float | None = None, surplus_left_today: float | None = None,
+           selftest_hold: bool = False) -> tuple[bool, str]:
     """Should ``job`` run at ``tier`` on ET date ``today_et``? Essential jobs always run.
 
     ``headroom`` = 2,000 - used - reserve; a non-essential job never spends into the reserve.
@@ -278,6 +279,9 @@ def decide(job: str, tier: str, today_et: date, headroom: float | None = None,
         return True, f"{job} is essential: never skipped by the budget guard"
     if job not in GUARDED:
         raise ValueError(f"unknown job {job!r}; expected one of {ESSENTIAL + GUARDED}")
+    if job == "selftest" and selftest_hold:
+        # MR-1: a self-test DEGRADE holds trading and only a self-test run can clear it: never skip it then
+        return True, f"{tier}: a self-test hold is open, so the self-test runs (~4 min) to be able to clear it"
     if tier == RED:
         return False, "red: only essential jobs run until the 1st of next month"
     if headroom is not None and headroom < (cost or 0):
@@ -397,6 +401,29 @@ class GitHub:
             except ValueError:               # truncated / not JSON / not UTF-8: rescan, never guess GREEN
                 return None
         return None                          # > 1 MB (never expected: ~100 KB a month): start fresh
+
+    def selftest_holds(self, branch: str = CACHE_BRANCH) -> list[str]:
+        """Slots on `branch` whose ``state/<slot>/DEGRADE`` flag lists a ``selftest_*`` alert (MR-1). An unreadable
+        flag counts (it still holds the engine, monitor/flags.py). One request for the listing + one per slot."""
+        try:
+            listing = self.get(f"/repos/{self.repo}/contents/state", {"ref": branch})
+        except FileNotFoundError:
+            return []
+        out = []
+        for e in listing if isinstance(listing, list) else []:
+            if not isinstance(e, dict) or e.get("type") != "dir":
+                continue
+            try:
+                r = self.get(f"/repos/{self.repo}/contents/state/{e['name']}/DEGRADE", {"ref": branch})
+            except FileNotFoundError:
+                continue
+            try:
+                alerts = json.loads(base64.b64decode(r["content"]).decode()).get("alerts", [])
+                if any(str(a).startswith("selftest_") for a in alerts):
+                    out.append(e["name"])
+            except Exception:  # noqa: BLE001 - unreadable flag: still a hold, let the self-test run
+                out.append(e["name"])
+        return out
 
 
 # ====================================================================== cache
@@ -922,9 +949,21 @@ def run_check(job: str, api: GitHub | None, now: datetime, override_raw: str | N
             headroom = None                  # research is pure surplus: never on a stale or guessed budget
     if override and job not in SURPLUS_CLASSES:
         headroom = None                      # a forced tier is obeyed as is (the reserve still binds surplus jobs)
-    run, why = decide(job, tier, today_et, headroom, cost, left_today if job == "research" else None)
+    holds: list[str] | None = None
+    if job == "selftest":
+        try:
+            if api is None:
+                raise RuntimeError("no API client")
+            holds = api.selftest_holds()
+        except Exception as e:  # noqa: BLE001 - can't see the flags: run the self-test (never leave a hold stuck)
+            holds = [f"unknown ({type(e).__name__})"]
+            log(f"::warning::budget guard: could not read the DEGRADE flags ({e}); running the self-test")
+    run, why = decide(job, tier, today_et, headroom, cost, left_today if job == "research" else None,
+                      selftest_hold=bool(holds))
     out = {"job": job, "run": run, "tier": tier, "reason": why, "source": source,
            "seconds": round(time.monotonic() - t0, 2), "requests": api.requests if api else 0}
+    if holds is not None:
+        out["selftest_holds"] = holds
     if summary:
         out.update(used=summary["used"], projected=summary["projected"]["full"], reserve=summary["reserve"],
                    headroom=summary["headroom"])

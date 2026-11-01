@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass, field
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -29,6 +29,7 @@ import pandas as pd
 
 from alpha_bot.monitor import digest as dg
 from alpha_bot.monitor import drift, heartbeat
+from alpha_bot.monitor import selftest as st
 from alpha_bot.monitor.flags import RESYNC_FILE, read_hold, request_resync, resync_requested
 from alpha_bot.monitor.records import Layout, classify, load_records, retry, sessions, week_start
 from alpha_bot.monitor.tiers import (
@@ -48,7 +49,11 @@ from alpha_bot.monitor.tiers import (
 )
 
 NY = ZoneInfo("America/New_York")
-SELFTEST_CHECKS = {"selftest_tests", "selftest_dryrun"}
+SELFTEST_CHECKS = {"selftest_tests", "selftest_tests_other", "selftest_dryrun"}
+# M3: an open self-test DEGRADE whose last failing result is this many sessions old clears when today's self-test
+# was skipped (budget guard): the engine's own pre-trade checks still run every day, and a stale result must not
+# hold trading for a week (budget AMBER: self-test on Mondays only) or until the 1st of the month (RED).
+SELFTEST_STALE_SESSIONS = 2
 
 
 @dataclass
@@ -57,9 +62,11 @@ class MonitorConfig:
     strategy: str
     symbols: str | None = None              # e.g. "SPY,BIL" (for reproduce commands)
     today: date | None = None
+    now: datetime | None = None             # override the clock (tests); default: broker clock, else wall clock
     expect_from: date | None = None         # first session a run is expected (default: first execute run)
     weekly: str = "auto"                    # auto (Fridays) | force | off
     tests_rc: int | None = None
+    tests_failed: list[str] | None = None   # failed pytest node ids (selftest.parse_failed); None = unknown
     dryrun_rc: int | None = None
     dryrun_log: Path | None = None
     write: bool = True                      # False: compute and print, change nothing (local dry run)
@@ -102,6 +109,20 @@ def _day_returns(data, symbols: list[str], today: date) -> dict[str, float] | No
     return out
 
 
+def _before_close(day: date, now: datetime | None, broker, log, wait_s: float) -> bool:
+    """True when `now` is on `day` and before that session's close (broker calendar; else 16:00 ET)."""
+    if now is None or now.astimezone(NY).date() != day:
+        return False
+    close = datetime.combine(day, time(16, 0), NY)
+    if broker is not None:
+        try:
+            cal = retry(lambda: broker.get_calendar(day, day), what="get_calendar", log=log, wait_s=wait_s)
+            close = next((c.close for c in cal if c.date == day), close)
+        except Exception:  # noqa: BLE001 - keep the regular close
+            pass
+    return now < close
+
+
 def run_monitor(cfg: MonitorConfig, broker=None, data=None, yahoo=None) -> dict[str, Any]:
     log = _Log()
     root = Path(cfg.root)
@@ -114,19 +135,31 @@ def run_monitor(cfg: MonitorConfig, broker=None, data=None, yahoo=None) -> dict[
         return f"{action}: {detail}"
 
     today = cfg.today
-    if today is None and broker is not None:
+    now = cfg.now
+    if now is None and broker is not None:
         try:
-            clock = retry(broker.get_clock, what="get_clock", log=log, wait_s=cfg.wait_s)
-            today = clock.timestamp.astimezone(NY).date()
+            now = retry(broker.get_clock, what="get_clock", log=log, wait_s=cfg.wait_s).timestamp
         except Exception:  # noqa: BLE001
-            today = None
-    today = today or datetime.now(NY).date()
+            now = None
+    if now is None and today is None:
+        now = datetime.now(NY)
+    if today is None:
+        today = now.astimezone(NY).date()
     days, cal_src = sessions(today - timedelta(days=45), today, broker, log, cfg.wait_s)
     is_session = today in days
+    pre_close = is_session and _before_close(today, now, broker, log, cfg.wait_s)
+    if pre_close:
+        # M4 (pre-flight 2026-11-02): before today's close the session isn't over (the morning run may not have
+        # happened yet, its orders are open). Today is not evaluable: run like a non-session day, so nothing is
+        # declared missed and no clean check is counted; the after-close run evaluates it.
+        log(f"{now.astimezone(NY):%H:%M} ET is before {today}'s close: today is not evaluated yet")
+        is_session = False
     rec = load_records(root, cfg.strategy, cfg.slot)
     findings: list[Finding] = []
     evaluated: set[str] = set()
     info: dict[str, Any] = {"session": is_session, "calendar": cal_src}
+    if pre_close:
+        info["pre_close"] = True
 
     # 2. heartbeat --------------------------------------------------------------------
     if is_session:
@@ -162,7 +195,7 @@ def run_monitor(cfg: MonitorConfig, broker=None, data=None, yahoo=None) -> dict[
             acct = retry(broker.get_account, what="get_account", log=log, wait_s=cfg.wait_s)
             positions = retry(broker.get_positions, what="get_positions", log=log, wait_s=cfg.wait_s)
             if is_session:
-                evaluated |= {"unfilled_orders", "equity_sanity"}
+                evaluated |= {"unfilled_orders", "equity_sanity", "cash_overdraft"}
                 today_orders = heartbeat.todays_order_status(rec, broker, today, log, cfg.wait_s)
                 bad = [o for o in today_orders if o["status"] != "filled" and not heartbeat.is_collar_miss(o)]
                 if bad:
@@ -199,11 +232,23 @@ def run_monitor(cfg: MonitorConfig, broker=None, data=None, yahoo=None) -> dict[
     # 5. self-test -------------------------------------------------------------------------
     selftest: dict[str, Any] = {}
     if cfg.tests_rc is not None:
-        evaluated.add("selftest_tests")
+        evaluated |= {"selftest_tests", "selftest_tests_other"}
         selftest["tests_rc"] = cfg.tests_rc
         if cfg.tests_rc != 0:
-            findings.append(Finding("selftest_tests", DEGRADE, f"offline pytest exited {cfg.tests_rc}",
-                                    {"run_ids": [cfg.run_id] if cfg.run_id else []}))
+            ev_ids = {"run_ids": [cfg.run_id] if cfg.run_id else []}
+            failed = list(cfg.tests_failed or [])
+            crit, other = st.split_failures(failed)
+            selftest.update(failed_critical=crit[:50], failed_other=other[:50])
+            if crit or not failed:          # trading-critical, or unknown which tests failed: DEGRADE
+                what = (f"{len(crit)} trading-critical test(s) failed: " + ", ".join(crit[:10]) if crit else
+                        "failed tests unknown (no FAILED/ERROR ids passed), so treated as trading-critical")
+                findings.append(Finding("selftest_tests", DEGRADE,
+                                        f"offline pytest exited {cfg.tests_rc}; {what}"[:900],
+                                        {**ev_ids, "failed_critical": crit[:50], "failed_other": other[:50]}))
+            if other:
+                findings.append(Finding("selftest_tests_other", LOG,
+                                        f"{len(other)} test(s) outside the trading path failed (no trading effect): "
+                                        + ", ".join(other[:10]), {**ev_ids, "failed": other[:50]}))
     if cfg.dryrun_rc is not None:
         evaluated.add("selftest_dryrun")
         selftest["dryrun_rc"] = cfg.dryrun_rc
@@ -233,6 +278,19 @@ def run_monitor(cfg: MonitorConfig, broker=None, data=None, yahoo=None) -> dict[
     evaluated.add("records_unreadable")
     if is_session:                          # restored placeholder alerts clear like any session check
         evaluated |= {aid for aid in mstate["alerts"] if aid.endswith(RESTORED_SUFFIX)}
+    stale_rc = {"selftest_tests": cfg.tests_rc, "selftest_dryrun": cfg.dryrun_rc}
+    for aid, rc in stale_rc.items():         # M3: a skipped self-test never keeps an old DEGRADE forever
+        a = mstate["alerts"].get(aid)
+        if rc is not None or not a or a.get("status") != "open" or aid in {x.check for x in findings}:
+            continue
+        since = a.get("last_seen") or a.get("first_seen") or str(today)
+        age = sum(1 for d in days if str(d) > since and d <= today)
+        if age >= SELFTEST_STALE_SESSIONS:
+            evaluated.add(aid)
+            selftest.setdefault("stale_cleared", []).append(aid)
+            heal.append({"action": "clear_stale_selftest",
+                         "detail": f"{aid}: last failing result {since} is {age} session(s) old and the self-test "
+                                   f"was skipped (budget guard); cleared so a stale result never blocks trading"})
     sym = f"--symbols {cfg.symbols}" if cfg.symbols else ""
     transitions = apply_findings(mstate, findings, evaluated, today,
                                  context={"strategy": cfg.strategy, "symbols": sym}, rerun_fresh=SELFTEST_CHECKS)

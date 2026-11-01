@@ -26,6 +26,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--expect-from", default=None, help="first session a paper run is expected")
     p.add_argument("--weekly", default="auto", choices=["auto", "force", "off"])
     p.add_argument("--tests-rc", type=int, default=None)
+    p.add_argument("--tests-failed", default=None,
+                   help="failed pytest node ids (space/comma separated), or @FILE with pytest's output; only "
+                        "trading-critical failures DEGRADE (monitor/selftest.py)")
     p.add_argument("--dryrun-rc", type=int, default=None)
     p.add_argument("--dryrun-log", default=None)
     p.add_argument("--no-broker", action="store_true", help="skip broker checks (offline)")
@@ -34,6 +37,15 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--no-crosscheck", action="store_true",
                    help="skip the Alpaca-vs-Yahoo close check of held symbols (LOG tier, <= 20 s)")
     return p
+
+
+def _tests_failed(arg: str | None) -> list[str] | None:
+    if not arg:
+        return None
+    from alpha_bot.monitor.selftest import parse_failed
+
+    text = Path(arg[1:]).read_text(errors="replace") if arg.startswith("@") and Path(arg[1:]).exists() else arg
+    return parse_failed(text) or None
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -66,7 +78,7 @@ def main(argv: list[str] | None = None) -> int:
                         slot=slot.name if slot else None, role=slot.role if slot else None,
                         today=date.fromisoformat(a.today) if a.today else None,
                         expect_from=date.fromisoformat(a.expect_from) if a.expect_from else None, weekly=a.weekly,
-                        tests_rc=a.tests_rc, dryrun_rc=a.dryrun_rc,
+                        tests_rc=a.tests_rc, tests_failed=_tests_failed(a.tests_failed), dryrun_rc=a.dryrun_rc,
                         dryrun_log=Path(a.dryrun_log) if a.dryrun_log else None, write=not a.dry_run,
                         crosscheck=not a.no_crosscheck)
     broker = data = None
