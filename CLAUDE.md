@@ -114,6 +114,8 @@ failing tests. Add items that need Jeff's input to *Needs Jeff* in ISSUES.md, th
   tune anything after seeing holdout results. If a candidate fails, we go back to
   development with a *new* hypothesis, and the next holdout run is reported as the 2nd
   look.
+- **Audit before any one-time look:** a holdout look or a forward-exam verdict needs a fresh independent
+  audit first (code + data + reproducibility, like `research/audit/2026-11_own_research_audit.md`).
 - **Point-in-time only:** fundamentals keyed by SEC *filing/acceptance date*, insider
   trades by Form 4 *filing date*, universes as they existed on each date. No current
   index lists applied to past dates (survivorship bias).

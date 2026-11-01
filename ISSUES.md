@@ -13,6 +13,7 @@
 
 ## 📌 Decisions made
 
+- 2026-11-01: **New rule (CLAUDE.md §6): an independent audit comes before any one-time look** (holdout or forward-exam verdict). Lesson from the 2026-10-31 looks, which ran before the audits. Rechecked: neither verdict would have changed (erratum + 2026-11 own-research audit).
 - 2026-11-01: **Jeff approved a docs/gate cleanup.** (1) ARCHITECTURE.md describes the current structure only.
   Change logs are removed because git history is the changelog. (2) The doc gate requires an ARCHITECTURE.md
   update only on STRUCTURAL changes (new/removed/renamed modules or files under src/, new dependencies in
