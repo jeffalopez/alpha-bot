@@ -779,6 +779,8 @@ def resolve_slot(a: argparse.Namespace, env: dict[str, str] | None = None):
         a.symbols = ",".join(slot.symbols)
     if a.lookback is None:
         a.lookback = slot.lookback
+    if a.fundamentals is None and slot.fundamentals and same:
+        a.fundamentals = slot.fundamentals
     a.state_dir = a.state_dir or str(slot.state_dir(a.root))
     a.report_dir = a.report_dir or str(slot.report_dir(a.root))
     return slot

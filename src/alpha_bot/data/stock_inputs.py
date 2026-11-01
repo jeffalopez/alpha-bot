@@ -306,43 +306,63 @@ def _quarter_values(k: pd.DataFrame) -> pd.Series:
     return pd.Series(vals, dtype=float).sort_index()
 
 
-def sue_events(ni_facts: pd.DataFrame, min_hist: int = 6, n_hist: int = 8) -> pd.DataFrame:
+def _sue_at(f: pd.DataFrame, filed, min_hist: int, n_hist: int) -> dict | None:
+    """The SUE event at one filing date (None if not computable). See `sue_events`."""
+    k = edgar.known_as_of(f, filed)
+    qv = _quarter_values(k)
+    if len(qv) < 5:
+        return None
+    ends = list(qv.index)
+
+    def prior_year(e):
+        c = [x for x in ends if abs((e - x).days - 364) <= 12]
+        return c[0] if c else None
+
+    changes = {}
+    for e in ends:
+        p = prior_year(e)
+        if p is not None:
+            changes[e] = qv[e] - qv[p]
+    if not changes:
+        return None
+    q = ends[-1]
+    if q not in changes:
+        return None
+    hist = [changes[e] for e in ends[:-1] if e in changes][-n_hist:]
+    if len(hist) < min_hist:
+        return None
+    sd = float(np.std(hist, ddof=1))
+    if sd <= 0:
+        return None
+    return {"filed": pd.Timestamp(filed), "quarter_end": q, "sue": changes[q] / sd}
+
+
+def sue_events(ni_facts: pd.DataFrame, min_hist: int = 6, n_hist: int = 8, since=None,
+               memo: dict | None = None) -> pd.DataFrame:
     """SUE as of each filing date: DataFrame[filed, quarter_end, sue].
 
     At each filing date f, quarterly NI is rebuilt from facts filed ≤ f (restatements known by
     then included). The latest quarter q gets SUE = (NI_q − NI_{q−4}) / std(previous
     `n_hist` seasonal changes), requiring ≥ `min_hist` of them.
+
+    `since` skips filing dates before it (each event only uses facts filed ≤ its own date, so
+    the remaining events are unchanged). `memo` ({filing date: event or None}) caches events
+    across calls; like `since`, it is for the live provider (`data/live_inputs.py`).
     """
     f = ni_facts[ni_facts["form"].isin(edgar.PERIODIC_FORMS)]
     out = []
     for filed in sorted(f["filed"].unique()):
-        k = edgar.known_as_of(f, filed)
-        qv = _quarter_values(k)
-        if len(qv) < 5:
+        filed = pd.Timestamp(filed)
+        if since is not None and filed < pd.Timestamp(since):
             continue
-        ends = list(qv.index)
-
-        def prior_year(e, ends=ends):
-            c = [x for x in ends if abs((e - x).days - 364) <= 12]
-            return c[0] if c else None
-
-        changes = {}
-        for e in ends:
-            p = prior_year(e)
-            if p is not None:
-                changes[e] = qv[e] - qv[p]
-        if not changes:
-            continue
-        q = ends[-1]
-        if q not in changes:
-            continue
-        hist = [changes[e] for e in ends[:-1] if e in changes][-n_hist:]
-        if len(hist) < min_hist:
-            continue
-        sd = float(np.std(hist, ddof=1))
-        if sd <= 0:
-            continue
-        out.append({"filed": pd.Timestamp(filed), "quarter_end": q, "sue": changes[q] / sd})
+        if memo is not None and filed in memo:
+            ev = memo[filed]
+        else:
+            ev = _sue_at(f, filed, min_hist, n_hist)
+            if memo is not None:
+                memo[filed] = ev
+        if ev is not None:
+            out.append(ev)
     return pd.DataFrame(out, columns=["filed", "quarter_end", "sue"])
 
 

@@ -283,9 +283,10 @@
 - Research campaign: research, the EDGAR data, and the harness are ✅ merged. **Next: the
   strategy library and testing phase** (shortlists in RESEARCH.md).
 - Paper engine ✅ built, now **three slots + virtual forward tests** (see Decisions → Slot
-  assignments). Stock-selection strategies that need fundamentals also need a
-  live `--fundamentals module:function` provider (wrapping `data/stock_inputs.py`), which isn't
-  built yet.
+  assignments). Stock-selection strategies get their inputs from the live fundamentals provider
+  (✅ built, see Done): set `fundamentals: alpha_bot.data.live_inputs:live_fundamentals` (quality
+  composites) or `…:live_stmom_inputs` (STMOM) on the slot / virtual entry in
+  `config/paper_slots.yml`, or pass `--fundamentals` on the CLI.
 
 ## 🗺️ Strategy roadmap (each one goes backtest → paper → live, with Jeff's sign-off at each stage)
 
@@ -407,14 +408,15 @@
 - [ ] **Reliability suite, rest:** property-based tests (`hypothesis`) for engine, rebalance and
       risk invariants (cash ≥ 0, caps never broken, no leverage), and deterministic replay tests.
       Failure drills and reconciliation are done (`tests/test_execution.py`).
+- [ ] **Live inputs speed-ups (optional):** the warm monthly run spends ~60 s fetching 3–4 years of
+      raw + adjusted closes for split detection; caching those rows per month-end (they're
+      immutable) would cut it. A cold build is ~5–15 min, once.
 - [ ] **Virtual forward tests, follow-ups:** FRED VIXCLS lags 1-2 sessions, so `spy_vixtarget`'s
       virtual decisions are processed late (still causal: data ≤ t, fill at the open after t). A
       same-day VIX source would be needed before it could ever run on a paper slot. Add `b1_gold`
-      (not implemented), `stmom_top500_long` and `quality_core` once the live fundamentals provider
-      exists.
-- [ ] **Live fundamentals provider** for the paper engine (`--fundamentals`): latest EDGAR
-      signals for the current universe (needs the current-quarter insider data below for
-      insider signals). EDGAR cache would join `actions/cache`.
+      (not implemented). `stmom_top500_long` and `quality_core` have live inputs now
+      (`data/live_inputs.py`), but `execution/virtual.py` needs an explicit symbol list: it would need the
+      monthly top-500 universe and a `fundamentals:` field per virtual entry (or run them on a paper slot).
 - [ ] **First execute run check:** confirm Alpaca accepts pre-market fractional `day` orders
       (RESEARCH.md → Alpaca order types). If not, switch the workflow to `--order-style opg_whole`.
 - [ ] **Monitoring follow-ups:**
@@ -452,6 +454,28 @@
 
 ## ✅ Done
 
+- 2026-10-31: **Live fundamentals provider** `data/live_inputs.py` (`live_fundamentals`, `live_stmom_inputs`)
+  for `--fundamentals`. Same functions as the backtest (`edgar.fundamentals_panel`, `stock_inputs.*`,
+  `round2.build_stmom_inputs`), computed point-in-time per month-end row; incremental EDGAR cache in
+  `data/cache/live/edgar/` (~51 MB for 500 names: slim quarterly Form 4 sets 25, tidy facts 18, daily Form 4 feed 5, memo 2) refreshed from
+  the EDGAR daily index. **Live == backtest on real data:** DEV 2021-06-30, 80 sampled DEV top-500 names,
+  73 with the same CIK: all 18 rows × 5 signals identical (5,707 cells, 0 mismatches); the 7 CIK
+  differences are delisted/acquired tickers (BXLT, DLPH, MYL, TSS, WBC, ZAYO) and one reused ticker (SN),
+  which a live run never sees. Timings (this Mac, heavily loaded): cold 804 s (facts 129 s, SIC 100 s,
+  Form 4 sets 99 s, compute 355 s, prices 76 s); warm month-end 94 s with no new filings, 186 s with 400
+  re-fetched companies (peak earnings month); same-month re-run is a result-cache hit (whole engine dry run
+  24 s). Dry runs on the real paper account (no orders placed, fill 2026-11-02): `quality_core` 50 names /
+  100 orders, `stmom_top500_long` 77 names / 151 orders, all safeguards green. Workflow: optional
+  `fundamentals:` field per slot in `config/paper_slots.yml` (→ `--fundamentals`), paper job timeout 30 min,
+  cache restore prefers the slot's own entry. Additive hooks: `edgar.fundamentals_panel(memo=)`,
+  `stock_inputs.sue_events(since=, memo=)`.
+  - Insider trades after the last bulk quarter come from `data/form4_live.py`
+    (`load_recent_insider_trades`, restricted to the universe's issuers, cache in
+    `data/cache/live/edgar/insider_live/`, +5 MB). The first month-end run backfills the quarter-to-date
+    (424 s for October 2026 here); every cache-hit run tops up the last 7 days, so later month-ends have
+    about one day to fetch. `quality_plus` dry run: 50 names / 100 orders, insider coverage through
+    2026-10-30, no warnings. Other sources can still be plugged in (`insider_source=` or
+    `ALPHA_BOT_INSIDER_SOURCE=mod:fn`).
 - 2026-10-31: FRED API key added to local `.env` and verified (ALFRED UNRATE vintages from 1960). It isn't uploaded to GitHub, since it's only needed locally for research. C3 growth-trend trial launched.
 - 2026-10-31: 3 paper slots wired and **verified end-to-end on GitHub Actions** (dry run: slot1 B1, slot2 b1_trend_blend, slot3 spy_carver, plus virtual forward tests). The first live paper orders go in Mon 2026-11-02 pre-open.
 - 2026-10-31: **Live-readiness case (no orders, nothing live).**
