@@ -58,6 +58,30 @@
     under CLAUDE.md §3) and a **monthly research scout** (queues new pre-registered
     ideas). New strategies still pass the full validation and paper pipeline before
     getting capital.
+- 2026-10-31: **Round 4: C2 `b1_gold` and R4-1 `core_portfolio` both PASS their pre-registered bars**
+  (`research/prereg/round2_b1_gold.md`, `round4_core_portfolio.md`; RESEARCH.md → Round 4). C2 on
+  2005–2015: Sharpe 0.74 vs B1 0.63, max DD −26% vs −35% (5 and 10 bps). R4-1 on 2007-02 → 2015:
+  Sharpe 0.819 vs B1 0.587 / R3-1 0.651 / trend sleeve 0.817 (5 bps; 0.796 vs 0.779 at 10), max DD
+  −10% vs −35%, speed limit ✅, DEV 0.90 ≥ 0.655. Every candidate is a drawdown reducer, not an
+  excess-return claim (SPA vs SPY p = 1.00 on excess; 0.037 vol-matched over the ETF family).
+  **Decision (Claude): holdout eligibility and order.** Holdout looks are sequential and each is
+  logged as its own look. A later candidate is looked at only if every earlier one *fails* its
+  pre-committed holdout rule (a pass stops the queue, so the holdout is never used to pick among
+  passers):
+  1. **B1 `spy_voltarget`**: first, as pre-committed. Stays the paper champion either way.
+  2. **R4-1 `core_portfolio`**: next. It cleared the strictest bar of any candidate (beat *every*
+     sleeve, not just B1), had the best registered-window Sharpe/DD of the multi-sleeve options, and
+     is the allocator-based structure we'd deploy anyway. Holdout rule (pre-committed in its prereg):
+     Sharpe ≥ B1's − 0.10 and max DD ≤ B1's. A pass makes it challenger A (paper slot 2).
+  3. **R3-2 `b1_trend_blend`**: only if R4-1 fails. Near-equivalent to R4-1 (equal on DEV, slightly
+     better on the unregistered 1980–2022 rehearsal), simpler, but R4-1's margin on the registered
+     window ranks it first.
+  4. **C2 `b1_gold`**: then. Passed cleanly, but it's a ρ 0.94 B1 variant, its DEV was seen
+     informally, and its pre-2016 edge rests on one gold cycle.
+  5. **R3-1 `spy_carver`**: last as a standalone (ρ 0.90 with B1, tied B1 on DEV). It's already
+     inside R4-1.
+  Any holdout pass still needs ≥ 3 months of paper incubation before capital. Not chosen: running
+  several holdout looks and keeping the best (that would turn the holdout into a selection set).
 - 2026-10-31: **Round 3 (ETF sleeves): R3-1 `spy_carver` and R3-2 `b1_trend_blend` both PASS their
   pre-registered bars** (`research/prereg/round3_*.md`; RESEARCH.md → Round 3). R3-1: PRE_DEV Sharpe
   0.77 vs B1 0.63 and max DD −20% vs −45% at 5 and 10 bps; DEV ties B1 (0.755). R3-2 blend: PRE_DEV
@@ -276,8 +300,16 @@
 - [ ] `trial_stats()`: apply the decided variance rule (daily-return rows only), and consider
   excluding intraday rows from the Sharpe variance. Right now DSR ≈ 0 for every strategy because
   intraday Sharpes (down to −2.6) blow up the cross-trial variance (RESEARCH.md → Round 3).
-- [ ] Round 3 follow-ups (each pre-registered): holdout looks for R3-1 and R3-2 after B1's; a
-  1987 stress for R3-1 on VFINX (the FDM was estimated on 1981–1992, so this is not clean OOS).
+- [ ] Holdout queue (ISSUES → Decisions, Round 4): B1, then R4-1 `core_portfolio`, then R3-2, C2, R3-1,
+  each only if every earlier one fails. Before R4-1's look and paper: `core_portfolio` isn't a
+  registered `SignalStrategy`, and the paper engine (`execution/live.py`) loads strategies by registered
+  name. Add a registered wrapper (frozen config, FDM fixed at 1.1316) with a parity test against
+  `core_portfolio()` first, then the holdout CLI can run it by name.
+- [x] ~~1987 stress for R3-1 on VFINX~~: done in Round 4 rehearsals (`reports/stress/spy_carver.md`: −22.6%
+  vs SPY −32.9%; not clean OOS since the FDM was estimated on 1981–1992).
+- [ ] Rehearsal shocks for multi-asset portfolios hit SPY/EFA only. A "correlation-1 day" shock
+  (equities, Treasuries and gold falling together, as in mid-March 2020) isn't in `DEFAULT_SHOCKS`;
+  add it before any multi-asset sleeve goes live.
 - [ ] Share counts: per-class counts for multi-class filers (V, BRK, GOOG/GOOGL) and 20-F filers
       (TSM, AZN, BP) are missing from companyfacts. Fixing that needs the filing's XBRL instance
       (dimensional facts). It matters for any future value-weighted or turnover signal.
@@ -410,6 +442,13 @@
   + virtual job; `monitor.yml` = selftest → 3-slot matrix → combined; all push with rebase-retry.
   ~650 Actions min/month estimated. `tests/test_slots.py` (33 tests). New dependency `pyyaml`.
   Dry runs against all three real accounts planned bootstrap buys with every safeguard passing.
+- 2026-10-31: **Round 4 run once** (R4-1 pre-registered and code committed before running, 6dc2f21):
+  `strategies/round4.py` (C2 `b1_gold`, R4-1 `core_portfolio()`), `tests/test_round4.py`,
+  `scripts/round4_trials.py`. 21 registry rows (13 trials, 8 `rerun` of round-3 specs reproducing round 3),
+  all with saved returns; the registry now has 156 rows (N = 142). Both passed. Post-run look-ahead check
+  on real data (truncation at 6 dates in 2005–2015) clean for both. Crash rehearsals for `core_portfolio`,
+  `spy_carver` and `b1_trend_blend` (`scripts/stress_rehearsal.py --set round4`, `reports/stress/`; not
+  trials). `backtest/stress.py` gained `shock_symbols` (equity-only shocks for multi-asset portfolios).
 - 2026-10-31: **Round 3 run once** (pre-registered before running, commit 37dd948):
   `strategies/round3.py`, `tests/test_round3.py`, `scripts/round3_trials.py`. 30 registry rows were
   logged (trials, stress at 10/20 bps, B1 comparators); the registry now has 94. Both trials passed.
