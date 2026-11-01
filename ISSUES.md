@@ -35,6 +35,11 @@
   - **Report-only, not gates:** a deep-history proxy for 1970–1992 (if feasible), and a
     correlated stock+bond+gold shock stress test.
 
+  **Amendment (2026-11-01, stricter only, added before any gate result was seen):** every
+  Sharpe-based gate must ALSO pass using Sharpe measured in excess of T-bills (CASH/DTB3),
+  not just the rf = 0 convention. Round 5 showed rf = 0 flatters cash-heavy books. The
+  holdout look #2 rule (Sharpe ≥ B1's − 0.10, max DD ≤ B1's) is likewise evaluated on both
+  conventions and must pass both.
   If R4-1 fails a gate, the holdout isn't spent on it. The next candidate in sequence
   (R3-2 blend) must pass the same gates.
 - 2026-10-31: **Round 5 exploration (levered core) → NO, only partially; margin stays off** (Claude).
@@ -369,6 +374,7 @@
 
 ## 📋 Backlog
 
+- [ ] **Report excess-of-T-bill Sharpe everywhere** (`reports/metrics`, the research CLI, holdout and digest), alongside rf = 0. Re-state README claims on that basis.
 - [x] ~~Registered `core_portfolio` wrapper plus parity test~~ (done 2026-10-31, see Done).
 - [ ] **Next:** holdout look #2 for R4-1 `core_portfolio` (pre-committed rule: Sharpe ≥ B1's − 0.10 and max
   DD ≤ B1's). The holdout CLI's default loader is the Alpaca top-500 universe, so check that its panels
