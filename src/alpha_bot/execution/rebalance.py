@@ -227,3 +227,28 @@ def plan_rebalance(
     plan.sell_notional = sum(o.notional for o in plan.orders if o.side is Side.SELL)
     plan.buy_notional = sum(o.notional for o in plan.orders if o.side is Side.BUY)
     return plan
+
+
+def raise_cash_plan(positions: dict[str, float], prices: dict[str, float], cash: float, equity: float,
+                    buffer: float = 0.005, haircut: float = 0.05) -> RebalancePlan:
+    """F3 (rehearsal 2026-11-01): a sell-only plan that brings negative cash back to ≥ `buffer` × equity.
+
+    Whole-share OPG sells of the largest holdings first, sized at ``price × (1 − haircut)`` so a sell filling at
+    its collar limit (or a gap down) still covers the overdraft. Never sells more than is held, never buys.
+    Empty when cash is already ≥ 0."""
+    plan = RebalancePlan(orders=[], skipped=[], effective_targets={}, equity=equity)
+    need = buffer * equity - cash
+    if cash >= 0 or need <= 0:
+        return plan
+    for s in sorted(positions, key=lambda x: -positions[x] * prices.get(x, 0.0)):
+        px, held = prices.get(s, 0.0), positions[s]
+        if need <= EPS or px <= 0 or held < 1:
+            continue
+        q = float(min(math.floor(held + EPS), math.ceil(need / (px * (1 - haircut)))))
+        if q >= 1:
+            plan.orders.append(PlannedOrder(s, Side.SELL, q, "opg", px, "w"))
+            need -= q * px * (1 - haircut)
+    if need > EPS:
+        plan.notes.append(f"raise_cash: holdings can't cover the overdraft (short by ${need:,.0f})")
+    plan.sell_notional = sum(o.notional for o in plan.orders)
+    return plan

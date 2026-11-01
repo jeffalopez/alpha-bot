@@ -1180,6 +1180,37 @@
 
 ## ✅ Done
 
+- 2026-11-01: **Paper-week rehearsal findings fixed** (branch `worktree-agent-a70a54e6bf0755f23` merged:
+  `execution/fake.PaperFillModel`, `tests/test_rehearsal_*.py`; every strict xfail there now passes, markers
+  removed; the three files are in the self-test's trading-critical set).
+  - **H1 (wider: cash-bound days, fills at the ask)** and **F2 (buys funded by same-auction sells)**: both fixed
+    by the never-borrow clip below. New buys are budgeted at their LIMIT against cash already in the account
+    (which includes only sells that have FILLED) × (1 − 0.5%). **Behaviour change:** on a rotation day the
+    buys funded by that morning's sells wait one run (the next run's repair buys them once the sells have
+    filled). One-day lag accepted: far cheaper than margin plus a HALT_SAFE. **Follow-up (not done):** the
+    shadow simulator (`execution/shadow.py`) and `backtest/small_account.py` should model the same lag
+    (`sells_fund_buys=False` already exists in the small-account sim), or paper-vs-sim tracking will show it
+    on rotation days. Tests: `test_cash_bound_rebalance_never_overdraws_or_halts`,
+    `test_gap_up_bootstrap_never_overdraws_cash_or_halts`, `test_rotation_with_a_partial_sell_never_borrows`.
+  - **F3.** A small overdraft (cash between −$1 and −2% of equity) is LOG `cash_overdraft`, not HALT_SAFE. Any
+    overdraft makes the engine's next run a sell-only `raise_cash` run (`rebalance.raise_cash_plan`: whole-share
+    OPG sells of the largest holdings, sized at price × 0.95, to cash ≥ 0.5% of equity). It runs even under a
+    monitor hold and on reconcile-only days. The target trade then resumes as a repair. Only an overdraft
+    above 2% is `equity_sanity` HALT_SAFE, and that hold clears by itself once cash is back ≥ 0 (2 clean
+    checks). Tests: `test_h1_hold_clears_once_the_engine_can_repair`, `tests/test_bp_clip.py::test_small_overdraft_is_log_and_the_next_run_raises_cash`,
+    `::test_large_overdraft_halts_but_the_held_engine_still_raises_cash`.
+  - **Pre-market fractional rejection (audit risk #1).** A 4xx rejection of a fractional (`f`) leg no longer
+    stops the submit loop. The other legs are still sent, the run is `ok` (with a note), and the slot goes
+    whole-shares-only for the rest of that fill day (`state.whole_only`; later fractional legs are deferred).
+    No run_error, so no DEGRADE. Tests: `test_premarket_fractional_rejection_keeps_the_whole_share_legs`,
+    `..._does_not_escalate_to_a_hold`.
+  - **F1, racing runner and clip.** Legs the clip cut or dropped are recorded in `pending.deferred` and are
+    never sent later that fill day. A runner that finds this fill day's orders at the broker that its own
+    state's pending record doesn't know (a stale checkout or a lost push) submits no new legs: it defers them
+    to the next run's repair. So a race can never add an order the other runner's state doesn't know. Tests:
+    `test_racing_runner_with_a_bp_clip_submits_no_extra_leg`,
+    `tests/test_rehearsal_week.py::test_monday_racing_runner_on_a_stale_state_submits_nothing_new`.
+  - **M4**: `test_monitor_before_the_mornings_run_does_not_halt` (fixed above).
 - 2026-11-01: **Merge review MR-1 / MR-3 / MR-6 / MR-7 fixed** (`reports/preflight/2026-11-02_merge_review.md`;
   the pinned tests in `tests/test_review_merge_2026_11_01.py` lose their xfail marks and now pass).
   - **MR-1.** `ops/budget.py`: the guard never skips the self-test while any `state/<slot>/DEGRADE` on

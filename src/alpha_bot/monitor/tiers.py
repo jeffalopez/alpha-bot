@@ -72,6 +72,12 @@ CATALOG: dict[str, dict[str, str]] = {
                       "cause": "Rejected/canceled orders, failed submissions, or reconciliation notes; the engine "
                                "repairs these itself on the following days.",
                       "reproduce": "cat <paper-reports>/reports/paper/alerts.log | tail -20"},
+    "cash_overdraft": {"title": "Cash is slightly negative after the fills (≤ 2% of equity)",
+                       "cause": "Buys filled above their budget (a market leg, or fills above the sizing price). "
+                                "LOG only: the engine's next run is a sell-only raise_cash run (allowed under any "
+                                "hold) that restores cash ≥ 0; the target trade then resumes as a repair. A larger "
+                                "overdraft is equity_sanity HALT_SAFE.",
+                       "reproduce": _MON},
     "bp_clipped": {"title": "Buys were cut to fit the account's buying power",
                    "cause": "Collared limit buys reserve buying power at their limit (prior close x (1 + collar)); at "
                             "max_margin_multiplier 1 an all-in plan doesn't fit. The engine clipped the buys; the "

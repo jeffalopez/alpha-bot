@@ -88,7 +88,7 @@ from alpha_bot.backtest.vector import Panels, rebalance_dates
 from alpha_bot.core.types import OrderRequest, Side
 from alpha_bot.execution.base import BrokerError, DuplicateClientOrderId, ExecutionBroker, OrderInfo
 from alpha_bot.execution.orders_policy import MARKET, OrderPolicy, to_order_spec
-from alpha_bot.execution.rebalance import RebalanceConfig, plan_rebalance
+from alpha_bot.execution.rebalance import RebalanceConfig, plan_rebalance, raise_cash_plan
 from alpha_bot.execution.report import write_report
 from alpha_bot.execution.safeguards import (
     Check,
@@ -187,6 +187,7 @@ def policy_dict(p: OrderPolicy) -> dict:
             "max_retries": p.max_retries}
 
 
+OVERDRAFT_TOL = 1.0        # F3: cash below -$1 makes the next run a sell-only raise_cash run (even under a hold)
 PARTIAL_REPAIR_LIMIT = 6   # MR-3: repairs after partial-only fills (paper auction partials) have their own cap
 BP_SAFETY = 0.005          # buying-power clip: keep this fraction of the broker's order buying power unused
 
@@ -547,7 +548,8 @@ class LiveEngine:
             rep["status"] = "halted"
             return self._finish(state, spath, rep, complete=False)
         self._alert_if_repairs_exhausted(state, fill_day)
-        if self._reconcile_only_day(strat, state, sessions, t, fill_day, ks, hold, resync):
+        overdrawn = acct.cash < -OVERDRAFT_TOL and ks != "flatten"
+        if not overdrawn and self._reconcile_only_day(strat, state, sessions, t, fill_day, ks, hold, resync):
             return self._light_run(state, spath, acct, positions, prev_fills, sessions, t, rcfg,
                                    getattr(strat.strategy, "rebalance", "monthly"))
 
@@ -588,6 +590,8 @@ class LiveEngine:
             reason, targets = "kill_switch_flatten", {}
         elif lt is not None and lt.get("fill_date") == str(fill_day.date()):
             reason = lt.get("reason") or "rerun"     # same-day re-run after a crash: resume the same trade
+        elif overdrawn:
+            reason = "raise_cash"                    # F3: cash < 0: sell just enough to restore it, then repair
         elif lt is None:
             reason = "bootstrap"                     # first trade of this strategy: enter the latest target
         elif dec.is_decision_day:
@@ -627,6 +631,11 @@ class LiveEngine:
         plan = plan_rebalance(approved, positions, prices, equity, cash,
                               fractionable={s: a.fractionable for s, a in assets.items()}, cfg=rcfg, frozen=frozen,
                               buying_power=acct.buying_power - (acct.equity - equity))
+        if reason == "raise_cash":
+            plan = raise_cash_plan(positions, prices, cash, equity)
+            rep["notes"].append(f"raise_cash: cash {acct.cash:,.2f} < 0; selling "
+                                f"{[(o.symbol, o.qty) for o in plan.orders]} to restore it (allowed even under a "
+                                f"monitor hold); the target trade resumes as a repair")
         gross_now = sum(abs(q) * prices.get(s, 0.0) for s, q in positions.items()) / equity
         boot = sum(approved.values()) if reason == "bootstrap" else (gross_now if reason == "kill_switch_flatten"
                                                                      else None)
@@ -646,7 +655,7 @@ class LiveEngine:
                              for o in plan.orders]
             return self._finish(state, spath, rep, complete=False)
 
-        if hold and reason != "kill_switch_flatten":   # monitor hold: plan and checks ran, submit nothing
+        if hold and reason not in ("kill_switch_flatten", "raise_cash"):   # monitor hold: submit nothing
             prev = state.get("held") or {}
             state["held"] = {"since": prev.get("since") or str(fill_day.date()), "tier": hold["tier"],
                              "alerts": hold["alerts"], "skipped_reason": reason, "last": str(fill_day.date())}
@@ -676,10 +685,13 @@ class LiveEngine:
                     self._spec(o, prices, reason)) for o in plan.orders]
         intents, clip = self._clip_to_buying_power(intents, existing, acct, equity, prices)
         same_day_clip = bool(lt and lt.get("fill_date") == str(fill_day.date()) and lt.get("bp_clipped"))
+        intents = self._defer_legs(state, intents, existing, clip, fill_day)
         error = None
         if cfg.execute:
             pend = state.get("pending") if (state.get("pending") or {}).get("fill_date") == str(fill_day.date()) \
                 else {"fill_date": str(fill_day.date()), "orders": {}}
+            if rep.get("deferred"):
+                pend.setdefault("deferred", {}).update({d["client_order_id"]: d for d in rep["deferred"]})
             for cid, o, spec in intents:
                 pend["orders"].setdefault(cid, {"symbol": o.symbol, "side": o.side.value, "qty": o.qty,
                                                 "tif": o.time_in_force, "leg": o.leg, "order_type": spec.order_type,
@@ -707,14 +719,29 @@ class LiveEngine:
             if error:
                 rep["orders"].append(self._order_row(o, cid, "not submitted (earlier error)", spec))
                 continue
+            if o.leg == "f" and state.get("whole_only"):
+                rep["orders"].append(self._order_row(o, cid, "not submitted (whole shares only today: a fractional "
+                                                             "leg was rejected)", spec))
+                continue
             status = self._submit(OrderRequest(o.symbol, o.qty, o.side, o.time_in_force, cid,
                                                spec.order_type, spec.limit_price))
+            if status.startswith("error: rejected") and o.leg == "f":
+                # audit risk #1: Alpaca may refuse a pre-market fractional `day` leg. It's independent of the other
+                # legs: keep submitting them, and go whole-shares-only for the rest of the day (no error, no hold)
+                state["whole_only"] = {"fill_date": str(fill_day.date()), "order": cid, "detail": status[:300]}
+                rep["notes"].append(f"fractional leg {cid} rejected ({status[:200]}); whole-share legs continue, "
+                                    f"fractional legs skipped for {fill_day.date()}")
+                self.log(f"fractional leg rejected, whole shares only today: {cid}")
+                rep["orders"].append(self._order_row(o, cid, status, spec))
+                continue
             if status.startswith("error"):
                 error = status
                 self._alert(state, f"order {cid} failed: {status}; remaining orders skipped, next run resumes")
             rep["orders"].append(self._order_row(o, cid, status, spec))
         if cfg.execute and not error:   # verify what the broker accepted
             for row in rep["orders"]:
+                if str(row["status"]).startswith(("not submitted", "error: rejected")):
+                    continue                    # known: a skipped or rejected fractional leg (noted above)
                 info = self._lookup(row["client_order_id"])
                 row["broker_status"] = info.status if info else "missing"
                 if info is None or info.status in ("rejected", "canceled", "expired"):
@@ -772,6 +799,54 @@ class LiveEngine:
             f"${avail:,.0f} available; cut by ${info['clipped_reserve']:,.0f} ({len(info['legs'])} legs). The trade "
             f"stays incomplete and the repair path buys the rest after the fills")
         return out, info
+
+    def _defer_legs(self, state: dict, intents: list[tuple], existing: dict, clip: dict | None,
+                    fill_day: pd.Timestamp) -> list[tuple]:
+        """F1 (rehearsal 2026-11-01): legs that must not be sent by this run, recorded as ``deferred``.
+
+        - Legs this fill day's state already deferred (an earlier run's buying-power clip cut them): never sent
+          later the same day; the next run's repair buys the rest after the fills.
+        - A racing runner: the broker has orders for this fill day that this state's pending record doesn't know
+          (a second runner on a stale checkout, or a lost push). Only legs already at the broker are kept; the
+          rest is deferred, so the race can never add an order the other runner's state doesn't know.
+        - Fractional legs on a whole-shares-only day (a fractional leg was rejected earlier today).
+        Never touches legs already at the broker."""
+        rep, fd = self.report, str(fill_day.date())
+        if state.get("whole_only") and state["whole_only"].get("fill_date") != fd:
+            state.pop("whole_only")                 # whole-shares-only lasts one fill day
+        pend = state.get("pending") or {}
+        same = pend.get("fill_date") == fd
+        known = set(pend.get("orders", {})) if same else set()
+        prior = set(pend.get("deferred", {})) if same else set()
+        foreign = sorted(c for c in existing if c not in known)
+        racing = bool(foreign) and self.cfg.execute
+        clipped = {r["client_order_id"]: r for r in (clip or {}).get("legs", []) if r["qty_after"] < r["qty_before"]}
+        out, deferred = [], []
+        for cid, o, spec in intents:
+            why = None
+            if cid not in existing:
+                if racing:
+                    why = (f"racing runner: {len(foreign)} order(s) for {fd} at the broker are unknown to this "
+                           f"state")
+                elif cid in prior:
+                    why = "deferred by an earlier run today (buying-power clip)"
+                elif o.leg == "f" and state.get("whole_only"):
+                    why = "whole shares only today (a fractional leg was rejected)"
+            if why:
+                deferred.append({"client_order_id": cid, "symbol": o.symbol, "side": o.side.value, "qty": o.qty,
+                                 "leg": o.leg, "reason": why})
+                continue
+            out.append((cid, o, spec))
+        for cid, r in clipped.items():              # cut or dropped by this run's clip
+            if r["qty_after"] == 0 or cid not in {x[0] for x in out}:
+                deferred.append({"client_order_id": cid, "symbol": r["symbol"], "leg": r["leg"],
+                                 "qty": r["qty_before"], "reason": "buying-power clip (dropped)"})
+        if deferred:
+            rep["deferred"] = deferred
+            if racing:
+                rep["notes"].append(f"racing runner: orders {foreign[:5]} for {fd} are at the broker but not in "
+                                    f"this state; submitting no new legs ({len(deferred)} deferred to the repair)")
+        return out
 
     def _still_in_window(self) -> bool:
         """Re-read the clock right before submitting (a long input build can run past the OPG cutoff)."""

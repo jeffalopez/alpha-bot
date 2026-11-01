@@ -195,7 +195,7 @@ def run_monitor(cfg: MonitorConfig, broker=None, data=None, yahoo=None) -> dict[
             acct = retry(broker.get_account, what="get_account", log=log, wait_s=cfg.wait_s)
             positions = retry(broker.get_positions, what="get_positions", log=log, wait_s=cfg.wait_s)
             if is_session:
-                evaluated |= {"unfilled_orders", "equity_sanity"}
+                evaluated |= {"unfilled_orders", "equity_sanity", "cash_overdraft"}
                 today_orders = heartbeat.todays_order_status(rec, broker, today, log, cfg.wait_s)
                 bad = [o for o in today_orders if o["status"] != "filled" and not heartbeat.is_collar_miss(o)]
                 if bad:

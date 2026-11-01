@@ -230,3 +230,44 @@ def test_market_policy_days_are_unchanged_when_the_clip_does_not_bind(world, tmp
     assert [(o.symbol, o.qty, o.time_in_force, o.limit_price) for o in sim.broker.submitted] == \
         [(o.symbol, o.qty, o.time_in_force, o.limit_price) for o in ref.broker.submitted]
     assert [o["status"] for o in rep["orders"]] == [o["status"] for o in ref_rep["orders"]]
+
+
+# ====================================================================== F3: an overdraft heals itself
+def _overdrawn(world, tmp_path, frac):  # noqa: F811
+    sim = _sim(world, tmp_path, 4)
+    sim.run(D1)
+    _trade(sim, D1)
+    sim.run(D2)                                   # the repair after the clip
+    _trade(sim, D2)
+    sim.broker.cash = -frac * sim.broker.equity()          # force an overdraft (any cause: market legs, a bug)
+    return sim
+
+
+def test_small_overdraft_is_log_and_the_next_run_raises_cash(world, tmp_path):  # noqa: F811
+    from alpha_bot.monitor.heartbeat import equity_findings
+
+    sim = _overdrawn(world, tmp_path, 0.01)
+    f = equity_findings(sim.broker.get_account(), sim.broker.get_positions(), None)
+    assert [(x.check, x.tier) for x in f] == [("cash_overdraft", "LOG")]
+    rep = sim.run(D3)
+    assert rep["trade_reason"] == "raise_cash" and rep["status"] == "ok", rep["checks"]
+    assert rep["orders"] and all(o["side"] == "sell" for o in rep["orders"])
+    _trade(sim, D3)
+    assert sim.broker.cash >= 0
+    assert sim.state()["last_target"]["complete"] is False   # the target trade resumes as a repair
+
+
+def test_large_overdraft_halts_but_the_held_engine_still_raises_cash(world, tmp_path):  # noqa: F811
+    from alpha_bot.monitor.flags import HALT_FILE, write_flag
+    from alpha_bot.monitor.heartbeat import equity_findings
+
+    sim = _overdrawn(world, tmp_path, 0.05)
+    f = equity_findings(sim.broker.get_account(), sim.broker.get_positions(), None)
+    assert [(x.check, x.tier) for x in f] == [("equity_sanity", "HALT_SAFE")]
+    write_flag(tmp_path / "state", HALT_FILE, {"since": str(D2), "alerts": ["equity_sanity"]})
+    rep = sim.run(D3)
+    assert rep["trade_reason"] == "raise_cash" and rep["status"] == "ok" and rep["monitor_hold"], rep["checks"]
+    assert rep["orders"] and all(o["side"] == "sell" for o in rep["orders"])
+    _trade(sim, D3)
+    assert sim.broker.cash >= 0                                # so the monitor's clean checks can clear the hold
+    assert not equity_findings(sim.broker.get_account(), sim.broker.get_positions(), None)

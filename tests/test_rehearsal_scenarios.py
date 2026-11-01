@@ -6,7 +6,7 @@
 - Alpaca rejects the pre-market fractional `day` limit leg (audit 2026-11 risk #1, unverified until Monday);
 - month-end: the 00:30 ET prewarm dry run on an empty state the night before the monthly rebalance, then the
   real rebalance of the stock slots (2, 3, 6) on Tue 2026-12-01 after a month of reconcile-only days.
-Known bugs are `xfail(strict=True)` with the repro in the reason.
+Known bugs were `xfail(strict=True)` with the repro in the reason; all are fixed (2026-11-01, Monday prep P1).
 """
 from __future__ import annotations
 
@@ -92,11 +92,6 @@ def test_gap_up_bootstrap_multiplier_1_slot_stays_cash_positive_and_unflagged(ga
     assert "HALT_SAFE" not in desk.flags("slot9")
 
 
-@pytest.mark.xfail(strict=True, reason=(
-    "H1 (reports/preflight/2026-11-02_review.md): plan_rebalance budgets buys at the prior close while the collar "
-    "lets them fill up to +2%; on a margin-multiplier-4 paper account a +1.5% gap on the all-in bootstrap fills "
-    "for more than the cash, cash < 0, and the 16:30 monitor sets equity_sanity HALT_SAFE for >= 2 sessions. "
-    "Repro: this test (slot1/slot8, 99% target, open = Fri close x 1.015)."))
 def test_gap_up_bootstrap_never_overdraws_cash_or_halts(gap_week):
     desk, mon, ev = gap_week
     for s in ("slot1", "slot8"):
@@ -130,11 +125,6 @@ def gap_then_week(gap_week):
     return desk, days
 
 
-@pytest.mark.xfail(strict=True, reason=(
-    "F3 (rehearsal 2026-11-01): the H1 HALT_SAFE never clears. equity_sanity re-fires every evening while cash < 0, "
-    "but the held engine submits nothing (live.py 'monitor hold: plan and checks ran, submit nothing'), so nothing "
-    "can bring cash back above 0 → the slot is held indefinitely (the 2 clean checks never come). Repro: this test "
-    "(gap-up Monday, then Tue-Fri: slot1/slot8 held every day, cash unchanged)."))
 def test_h1_hold_clears_once_the_engine_can_repair(gap_then_week):
     desk, days = gap_then_week
     for s in ("slot1", "slot8"):
@@ -189,12 +179,6 @@ def test_rotation_sells_and_buys_in_the_same_auction(rotation):
     print(f"F2 repro: cash after a 50% SPY sell partial {b.cash:,.0f} on equity {b.equity():,.0f}")
 
 
-@pytest.mark.xfail(strict=True, reason=(
-    "F2 (rehearsal 2026-11-01): sells and the buys they fund go into the SAME opening auction; buys are budgeted on "
-    "the sells' full proceeds. A paper random partial (~10% of auction orders) or a collar zero-fill on a SELL "
-    "leaves the buys filled on margin: cash < 0 → equity_sanity HALT_SAFE (and F3: it never clears). Month-end "
-    "rebalances of slots 2/3/6 have dozens of sells (P(at least one partial) > 90%); slots 5/8 rebalance daily. "
-    "Repro: this test (SPY → SPY+EFA, the SPY sell 50% filled: cash ≈ -25% of equity)."))
 def test_rotation_with_a_partial_sell_never_borrows(rotation):
     rep, b, res, root = rotation
     assert b.cash >= -1.0, b.cash
@@ -247,12 +231,6 @@ def test_cash_bound_rebalance_is_scaled_to_the_cash_with_zero_slack(cash_bound):
           [(f.check, f.tier) for f in res["findings"]])
 
 
-@pytest.mark.xfail(strict=True, reason=(
-    "H1, wider than the pre-flight's gap-up case (rehearsal 2026-11-01): whenever buys bind the cash "
-    "(plan_rebalance buy_scale < 1: overweights inside the drift band aren't sold), the buys are budgeted to "
-    "the last cent at the PRIOR CLOSE; paper fills buys at the opening ASK, so an ordinary +0.3% open (or the "
-    "spread alone) leaves cash < -$1 and the monitor's equity_sanity sets HALT_SAFE (>= 2 sessions held). "
-    "The real-bar week hit it on slot5 on Thursday (cash -$306 on $976k). Repro: this test."))
 def test_cash_bound_rebalance_never_overdraws_or_halts(cash_bound):
     rep, b, res, root = cash_bound
     assert b.cash >= -1.0, b.cash
@@ -281,12 +259,6 @@ def clip_race(desk_factory, tmp_path):
     return desk, first, second, extra, tue, ev
 
 
-@pytest.mark.xfail(strict=True, reason=(
-    "F1 (rehearsal 2026-11-01): a racing second runner on a stale state (fallback vs late GitHub run, or a lost "
-    "push) re-plans the bootstrap; legs the first run's buying-power clip DROPPED (the fractional leg) are not at "
-    "the broker, the remaining buying power now fits them, so the second runner submits them. The first run's "
-    "state doesn't know that order → next morning unknown_order halt, the 2nd halt sets HALT_SAFE "
-    "(slot9 held 2 sessions, re-baselined on day 3). Repro: this test."))
 def test_racing_runner_with_a_bp_clip_submits_no_extra_leg(clip_race):
     desk, first, second, extra, tue, ev = clip_race
     assert first["status"] == "ok" and first.get("bp_clipped")
@@ -333,7 +305,6 @@ RISK1 = ("audit 2026-11 risk #1 (unverified until Mon 2026-11-02): IF Alpaca rej
          "(PaperFillModel(reject_premarket_fractional_day=True)). Mitigation already in config: order_style opg_whole.")
 
 
-@pytest.mark.xfail(strict=True, reason=RISK1)
 def test_premarket_fractional_rejection_keeps_the_whole_share_legs(frac_week):
     """A rejected fractional leg must not stop the other, independent legs from being submitted."""
     desk, out = frac_week
@@ -344,7 +315,6 @@ def test_premarket_fractional_rejection_keeps_the_whole_share_legs(frac_week):
         assert not blocked, (s, blocked)
 
 
-@pytest.mark.xfail(strict=True, reason=RISK1)
 def test_premarket_fractional_rejection_does_not_escalate_to_a_hold(frac_week):
     desk, out = frac_week
     for s in FRAC_SLOTS:
@@ -387,10 +357,6 @@ def test_preopen_monitor_never_cancels_the_mornings_auction_orders(preopen):
     assert not [f for f in res["findings"] if f.check == "stale_orders_canceled"]
 
 
-@pytest.mark.xfail(strict=True, reason=(
-    "M4 (pre-flight 2026-11-02): a monitor run on a session day BEFORE that day's engine run classifies the day "
-    "as missing → missed_run HALT_SAFE + RESYNC; the next morning is held. Repro: dispatch the monitor at 07:00 ET "
-    "on Wednesday before the 07:50 run (this test). Rule until fixed: never dispatch monitor.yml before the close."))
 def test_monitor_before_the_mornings_run_does_not_halt(desk_factory):
     desk = desk_factory(["slot1"])
     for d in (MON, TUE):
