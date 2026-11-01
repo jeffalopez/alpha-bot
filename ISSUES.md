@@ -279,6 +279,8 @@ Newest first, one line each; the full text is behind each [full] link.
 - [ ] Net issuance / A1 composite IC rises with horizon (t ≈ 2–2.5 at lags 3–6): a quarterly version needs a prereg.
 - [ ] Diversifying sleeve: multi-asset trend (GTAA-5), on DEV *and* pre-2016.
 - [ ] Stock selection: an 8-K-timed SUE (forward data only); GP coverage ~57%; share-class duplicates can both be held.
+- [ ] SCV-1 follow-up (passed exploration, grade B): confirmation only on unseen data, e.g. French international 2×3
+      size/value (developed ex-US, 1990–2015) or forward paper; treat as an equity-leg tilt choice, not a new slot.
 
 ## 🐛 Known Bugs
 
@@ -326,6 +328,10 @@ infrastructure chaos drills (`scripts/push_paper_reports.sh`), slot-5 leveraged-
 of the order path, CG-1 congressional study (❌ FAIL), security review + hardening, pre-flight review fixes
 (buying-power clip), cross-source data validation, FWD-0 real-fund forward benchmarks, P7 return stacking (❌ FAIL), fallback waits for in-progress GitHub runs (MR-5), Mac fallback verified for Monday.
 
+- 2026-11-01: **SCV-1 small-cap value tilt (exploration) ✅ PASS, grade B.** 75% French market + 25% 2×3 SMALL HiBM,
+  December rebalance, net 0.25% fee + era costs: +1.22 pp/yr 1926–2015 (t 3.3), 7/9 decades, DD −84.7% vs −83.7%,
+  plateau 15/35% pass; post-1993 +0.88 (t 1.45), DEV +0.02 (report only); rebalance tax ≈ 0.25 pp/yr. 7 registry
+  rows. Prereg committed first. → `research/results/explore_scv1_smallvalue_tilt.md`. No slot or config changed.
 - 2026-11-01: **Docs/gate cleanup** (Jeff-approved). ARCHITECTURE.md 200k → 30k chars, ISSUES.md 198k → 30k; change
   logs, Done items, full decision text and stale/duplicate items moved verbatim to `docs/history/` (100% line
   coverage). Gate: ARCHITECTURE.md only on structural changes; 40k caps (warn 32k) on all four core docs. Tests:

@@ -55,6 +55,8 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
 
 *(Max 10 lines, newest first, one line each; pruned monthly. Detail goes into the topic file.)*
 
+- 2026-11-01: SCV-1 75% market + 25% small-cap value (French 1926–2015, net 0.25% fee + costs) ✅ PASS (exploration):
+  +1.22 pp/yr (t 3.3), 7/9 decades; post-1993 only +0.88 (t 1.45), DEV flat → [explore_scv1](research/results/explore_scv1_smallvalue_tilt.md) (B).
 - 2026-11-01: P7 return stacking (100% SPY + 50% trend/gold/bond/mix overlay via SSO) ❌ all 4 FAIL on PRE_DEV
   (best MIX 9.5% vs SPY 8.9%, family SPA p 0.30); SSO wrapper ≈ 1.5 pp/yr → [results-stacking](research/topics/results-stacking.md) (B).
 - 2026-11-01: live execution-vehicle map (SPY→IVV, EFA→IEFA, GLD→GLDM, BIL→SGOV; ≈ +5–11 bps/yr); EFO/TYD too thin
@@ -150,6 +152,10 @@ we have is A on return or Sharpe.
 27. **B** · 2026-11-01 · 100/50 return stacks built from SSO (2×) + trend/gold/Treasury overlays do **not** beat SPY
     after measured costs (1993–2015 +0.1–0.5 pp/yr, SPA p 0.30; lose 1970–92); they beat plain SSO leverage at
     equal vol by ≈ 1 pp/yr → [results-stacking](research/topics/results-stacking.md)
+28. **B** · 2026-11-01 · A 25% small-cap-value tilt (annual rebalance, ETF-like 0.25% fee and costs) beat the market
+    by +1.2 pp/yr over 1926–2015 (t 3.3) but only +0.9 pp after 1993 (t 1.45; ≈ +0.6 after rebalance tax), lost in
+    2006–15, flat on DEV; slightly deeper crashes (median bear DD ratio 1.08). An equity-leg tilt choice, not proof of
+    beating SPY → [strategy-evidence](research/topics/strategy-evidence.md#small-cap-value-tilt-own-deep-history-test-scv-1-2026-11-01)
 
 ## Evidence per paper slot
 
