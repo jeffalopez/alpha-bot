@@ -225,13 +225,31 @@ Sources: [AQR century of trend](https://www.aqr.com/Insights/Research/Journal-Ar
     about 70 s from cache.
   - Residual leak: an old ETF segment that reused a ticker (RSX~20220304, VanEck Russia ETF)
     can't be caught by name.
-- **Survivorship verdict:** much better than a current-constituents list, but **not
-  survivorship-free.** Dead companies are included only if Alpaca's inactive list,
-  corporate actions (from 2018), or our hand-written `KNOWN_DELISTED` list name them. Small
-  and mid-caps that died before 2018 and aren't in the inactive list are missing, which
-  biases results upward, most of all for small-cap, value, or distress strategies. Treat
-  the 500 most liquid names as reasonably covered and anything smaller as suspect.
-  Exchange and common-stock classification also come from today's asset metadata.
+- **Survivorship verdict (original build):** much better than a current-constituents list,
+  but **not survivorship-free.** Dead companies were included only if Alpaca's inactive list,
+  corporate actions (from 2018), or our hand-written `KNOWN_DELISTED` list named them. Small
+  and mid-caps that died before 2018 were missing. Exchange and common-stock classification
+  also come from today's asset metadata.
+- **Update 2026-10-31: EDGAR-augmented `v2` build** (`data/delisted.py`, details in
+  [Survivorship: does Alpaca have delisted stocks?](#survivorship-does-alpaca-have-delisted-stocks)).
+  It adds 1,197 dead-ticker candidates from SEC Form 3/4/5 filings (14,196 candidates in
+  total, 12,221 instruments with data). Cache: `universe_top500v2_2026-10-30.pkl`, loaded
+  with `load_universe(tag="v2")`. The untagged default is unchanged.
+  - **Top 500:** 1,218 names ever in the universe (+39 new, 4 marginal names pushed out),
+    252 later dead (was 215). The new names are real 2016–18 large caps, e.g. BHI, TWC,
+    SCTY, PNRA, KITE, MDVN, WFT, ENDP, CLVS, TSO, ETE. Later-dead share per year:
+    2016 16.5→18.4%, 2017 16.1→17.0%, 2018 13.9→14.1%; 2019–2022 unchanged (11/10/8/6%).
+    So the old top-500 gap was small and confined to 2016–17.
+  - **Bigger universes had a real gap** (DEV month-ends, same rule, v1→v2):
+    top 1000: 1,884→1,985 members ever, later-dead share 2016 20.7→25.1%, 2017 20.0→22.3%,
+    2018 18.3→19.0%, 2019+ unchanged. Top 2000: 3,561→3,766 members, 2016 26.3→32.0%,
+    2017 26.1→29.4%, 2018 25.6→26.9%, 2019 22.4→22.9%, 2020–22 within 0.3 pt.
+    **Use `v2` for anything below the top 500 (small-cap, value, distress).**
+  - Remaining gaps: banks that file with bank regulators rather than the SEC (FRC, SBNY),
+    foreign issuers (Section 16 exempt: SHPG, ADRs), names with no Alpaca bars at all, and
+    names whose Alpaca record is non-common by today's metadata. Example: **ET (Energy
+    Transfer, "Common Units") is excluded by the `_NOT_COMMON` "Units" rule**, so it's
+    missing after 2018-10 (ETE covers it before that). That's a pre-existing filter issue.
 
 Sources: direct API probes (`/v2/assets`, `/v2/stocks/bars`, `/v1/corporate-actions`) on
 2026-10-31. Code in `src/alpha_bot/data/bulk.py` and `data/universe.py`.
@@ -520,9 +538,64 @@ Sources: [arkolith EDGAR API guide](https://arkolith.com/blog/sec-edgar-api-guid
   new `TXSE` (Texas Stock Exchange) exchange value. Use `TradingClient(..., raw_data=True)`.
 - **Implication:** prices for delisted names are available, so a survivorship-free
   backtest is possible. The *list* of what existed on each date has to come from
-  elsewhere, e.g. EDGAR (insider SUBMISSION `ISSUERTRADINGSYMBOL` by filing date, or
-  10-K filers by year). Delisting returns aren't in the bars (e.g. SIVB): model the
-  last price plus a delisting haircut.
+  elsewhere. Delisting returns aren't in the bars (e.g. SIVB): model the last price plus
+  a delisting haircut.
+- **Update 2026-10-31: the list now comes from EDGAR (`data/delisted.py`).** Hands-on, all
+  free, SEC User-Agent required, ≤ 5 requests/s:
+  - **Best source: the Insider Transactions Data Sets' `SUBMISSION.tsv`** (every Form 3/4/5:
+    `ISSUERCIK`, `ISSUERNAME`, `ISSUERTRADINGSYMBOL`, `FILING_DATE`). That's 47 quarterly zips
+    for 2015q1–2026q3, about 10 MB each, downloaded in under a minute; only a symbol summary
+    is cached. Officers, directors and 10% owners of every US-listed operating company must
+    file, so this gives **ticker by date** for nearly all of them. The symbol field is free
+    text ("NYSE: XYZ", "brk/b", "N/A", typos), so we normalize it and require ≥ 2 filings
+    and ≥ 0.5% of the CIK's filings. Insiders often report a share class (VIACA, PARAA),
+    which a stricter share filter dropped.
+  - **Coverage check:** XBRL frames `dei/EntityPublicFloat/USD/CY{year}Q2I` (every 10-K
+    filer's public float) vs our CIKs: **98–99% of issuers with a float of $1B or more,
+    and 98% at $100M or more, every year 2016–2022.** The misses are unlisted (Publix,
+    non-traded REITs, commodity and crypto trusts), foreign (Shire), or Federal Home Loan
+    Banks. Banks that file with the FDIC or the Fed instead of the SEC (FRC, SBNY) aren't
+    in EDGAR at all.
+  - **Dead or alive:** compare each (ticker, CIK) with today's `company_tickers.json`:
+    *active* (same pair), *renamed* (CIK alive, other ticker), *gone*. Result for
+    2016–2022: 10,953 rows, of which 3,905 active, 1,428 renamed, 5,620 gone. 5,011
+    non-active rows have Alpaca raw bars.
+  - **Shadow rows:** subsidiaries and operating partnerships file under the parent's
+    ticker (T-Mobile USA as TMUS, Digital Realty LP as DLR, old Google Inc. CIK as GOOG),
+    and some foreign filers quote another company's US ticker (AirXpanders as "AXP").
+    Rows that overlap a live company's use of the ticker by more than 90 days are dropped.
+  - **End reason** from per-CIK `data.sec.gov/submissions/CIK##########.json`. The
+    `filings.recent.items` field lists 8-K items:
+    - **1.03** (bankruptcy, from 18 months before to 1 year after the last insider
+      filing) → bankruptcy;
+    - **5.01** (change in control), DEFM14A/PREM14A, SC 14D9, SC TO-T or SC 13E3 → merger;
+    - Form 15 or 25 only → deregistration.
+
+    Counts for non-active rows: merger 2,139, renamed 2,133, deregistration 700, unknown
+    420, bankruptcy 357. Pitfalls found:
+    - filers mis-tick 1.03: Ping Identity 2022 was a buyout, so a merger proxy or tender
+      offer filed *after* the 1.03 overrides it;
+    - a wide window mislabels companies that emerged from Chapter 11 and were acquired
+      later (WLL 2020 → 2022), hence 18 months;
+    - companies that went bankrupt and relisted under the same CIK with a new ticker
+      (FTR → FYBR, DNR → DEN, WFT) look "renamed", so renamed rows are re-checked for 1.03.
+  - **Raw bars of bankrupt names sit under the final OTC "Q" ticker.** SIVB raw returns
+    nothing; SIVBQ holds the listed history. `attach_bars()` falls back to `TICKERQ`.
+  - **Not fixable from these sources:** when a company emerges from bankruptcy under the
+    *same* ticker (CHK 2021, OAS, WLL), Alpaca shows one continuous instrument across
+    the equity cancellation, and EDGAR shows one (ticker, CIK). The wipe-out is
+    invisible.
+  - Other free sources, not used: the EDGAR full-index quarterly filer lists have no
+    tickers and include non-equity filers, so they only work as a coverage denominator.
+    The public-float frames do that job better because they're equity issuers with a
+    size. SEC's ticker files are current-only. Third-party delisting lists weren't
+    evaluated (terms and reliability unknown).
+
+Sources (2026-10-31): [Insider Transactions Data Sets](https://www.sec.gov/data-research/sec-markets-data/insider-transactions-data-sets) ·
+[EDGAR APIs (submissions, frames)](https://www.sec.gov/search-filings/edgar-application-programming-interfaces) ·
+[Form 8-K items](https://www.sec.gov/files/form8-k.pdf) · SEC fair-access policy (User-Agent, ≤ 10 req/s):
+[Accessing EDGAR data](https://www.sec.gov/search-filings/edgar-search-assistance/accessing-edgar-data).
+Terms: public US government data, free to use; declared User-Agent required.
 
 ## Alpaca paper trading: keys and simulation limits
 

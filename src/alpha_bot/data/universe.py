@@ -16,6 +16,8 @@ Candidates (`candidate_symbols`) come from:
 4. `KNOWN_DELISTED`: a hand-written list of large companies delisted 2016–2023 that the
    asset list doesn't include (e.g. TWTR, ATVI, MON, TWX). This only patches the gaps we
    know about.
+5. Optional `extra_candidates` (e.g. `data/delisted.universe_candidates()`: dead tickers found
+   in SEC Form 3/4/5 filings), lowest priority, name-filtered like the others.
 
 The universe is only as complete as these lists. Survivorship limitations are spelled out
 in ARCHITECTURE.md and RESEARCH.md → Alpaca historical universe data.
@@ -76,11 +78,14 @@ def _is_common(name: str) -> bool:
 
 
 def candidate_symbols(assets: dict[str, list[dict]], corporate_actions: dict[str, str] | list[str] | None = None,
-                      extra: list[str] | None = None) -> pd.DataFrame:
+                      extra: list[str] | None = None,
+                      extra_candidates: pd.DataFrame | list[str] | None = None) -> pd.DataFrame:
     """Build the candidate list. `assets` = {"active": [...], "inactive": [...]} as returned by
     Alpaca's /v2/assets (raw dicts). `corporate_actions` maps old/acquiree symbol → successor
-    symbol ("" if none). Returns DataFrame[symbol, source, priority, name]; lower priority wins
-    when two tickers carry identical bars (e.g. a rename).
+    symbol ("" if none). `extra_candidates` (DataFrame[symbol, name] or a list of symbols) are added
+    with source "edgar_delisted" and priority 4, skipping names that look non-common.
+    Returns DataFrame[symbol, source, priority, name]; lower priority wins when two tickers
+    carry identical bars (e.g. a rename).
 
     A symbol is rejected whatever its source if Alpaca's *current* record for it (or for its
     rename successor) is a non-common security (ETF, ADR, preferred...) or trades on ARCA/BATS.
@@ -117,6 +122,12 @@ def candidate_symbols(assets: dict[str, list[dict]], corporate_actions: dict[str
         add(s, "corporate_action", 2)
     for s in extra or []:
         add(s, "known_delisted", 2)
+    if extra_candidates is not None:
+        ec = (extra_candidates if isinstance(extra_candidates, pd.DataFrame)
+              else pd.DataFrame({"symbol": list(extra_candidates), "name": ""}))
+        for sym, name in zip(ec["symbol"], ec.get("name", pd.Series("", index=ec.index)).fillna(""), strict=True):
+            if _is_common(name):
+                add(sym, "edgar_delisted", 4, name)
     df = pd.DataFrame([(s, *v) for s, v in rows.items()], columns=["symbol", "source", "priority", "name"])
     return df.sort_values(["priority", "symbol"]).reset_index(drop=True)
 
@@ -272,13 +283,17 @@ def _wide(frames: dict[str, pd.DataFrame], col: str, index: pd.DatetimeIndex) ->
 
 
 def build_universe(n: int = 500, end: date | None = None, cache_dir: Path | str = DEFAULT_CACHE_DIR,
-                   settings=None, refresh: bool = False, log=print) -> UniverseData:
-    """Download (or load from cache) everything and build the universe. Cached as a pickle."""
+                   settings=None, refresh: bool = False, log=print,
+                   extra_candidates: pd.DataFrame | list[str] | None = None, tag: str = "") -> UniverseData:
+    """Download (or load from cache) everything and build the universe. Cached as a pickle,
+    `universe_top{n}{tag}_{end}.pkl` (e.g. tag "v2" → `universe_top500v2_2026-10-30.pkl`; the tag
+    sits before the date so the default `load_universe()` glob never picks a tagged build).
+    `extra_candidates` go to `candidate_symbols`."""
     from alpha_bot.config import load_settings
 
     end = end or default_end()
     cache_dir = Path(os.path.expanduser(str(cache_dir)))
-    out_path = cache_dir / f"universe_top{n}_{end.isoformat()}.pkl"
+    out_path = cache_dir / f"universe_top{n}{tag}_{end.isoformat()}.pkl"
     if out_path.exists() and not refresh:
         return pd.read_pickle(out_path)
 
@@ -287,7 +302,7 @@ def build_universe(n: int = 500, end: date | None = None, cache_dir: Path | str 
     t = time.monotonic()
     assets = fetch_alpaca_assets(settings)
     ca = fetch_corporate_action_symbols(settings, ALPACA_HISTORY_START, end)
-    cands = candidate_symbols(assets, ca, KNOWN_DELISTED)
+    cands = candidate_symbols(assets, ca, KNOWN_DELISTED, extra_candidates)
     timings["candidates_s"] = time.monotonic() - t
     log(f"[universe] {len(cands)} candidates ({cands.source.value_counts().to_dict()})")
 
@@ -365,13 +380,17 @@ def build_universe(n: int = 500, end: date | None = None, cache_dir: Path | str 
     return ud
 
 
-def load_universe(n: int = 500, end: date | None = None, cache_dir: Path | str = DEFAULT_CACHE_DIR) -> UniverseData:
-    """Load the most recent cached universe of size `n` (building it if none exists)."""
+def load_universe(n: int = 500, end: date | None = None, cache_dir: Path | str = DEFAULT_CACHE_DIR,
+                  tag: str = "") -> UniverseData:
+    """Load the most recent cached universe of size `n` and build `tag` (building it if none exists;
+    a tagged build must be made explicitly with its `extra_candidates`)."""
     cache_dir = Path(os.path.expanduser(str(cache_dir)))
     if end is None:
-        cached = sorted(cache_dir.glob(f"universe_top{n}_*.pkl"))
+        cached = sorted(cache_dir.glob(f"universe_top{n}{tag}_*.pkl"))
         if cached:
             return pd.read_pickle(cached[-1])
+    if tag:
+        raise FileNotFoundError(f"no cached universe_top{n}{tag}_*.pkl; build it with build_universe(tag=...)")
     return build_universe(n=n, end=end, cache_dir=cache_dir)
 
 
