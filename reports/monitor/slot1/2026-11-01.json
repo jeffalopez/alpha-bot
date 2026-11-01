@@ -2,6 +2,7 @@
  "day": "2026-11-01",
  "evaluated": [
   "broker_unreachable",
+  "records_unreadable",
   "selftest_dryrun",
   "selftest_tests",
   "stale_orders_canceled"
@@ -13,7 +14,7 @@
    "detail": "offline pytest exited 1",
    "evidence": {
     "run_ids": [
-     "41347081517"
+     "41348697390"
     ]
    },
    "self_heal": [
@@ -34,7 +35,7 @@
   "halt_safe": false,
   "resync": false
  },
- "generated_at": "2026-11-01T15:32:29-05:00",
+ "generated_at": "2026-11-01T15:52:36-05:00",
  "health": "yellow",
  "last_successful_run": null,
  "log": [],
@@ -47,7 +48,7 @@
   },
   "score_input_psi": "not applicable (no logged score inputs for this strategy)"
  },
- "monitor_run_id": "41347081517",
+ "monitor_run_id": "41348697390",
  "open_alerts": [
   "selftest_tests"
  ],
