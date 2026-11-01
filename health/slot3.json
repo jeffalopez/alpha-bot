@@ -7,13 +7,13 @@
   "halt_safe": false,
   "resync": false
  },
- "generated_at": "2026-11-01T16:19:05-05:00",
+ "generated_at": "2026-11-01T16:47:45-05:00",
  "health": "green",
  "last_successful_run": null,
  "metrics": {
   "score_input_psi": "not applicable (no logged score inputs for this strategy)"
  },
- "monitor_run_id": "41351061651",
+ "monitor_run_id": "41353522560",
  "open_alerts": [],
  "open_alerts_detail": [],
  "role": "learning_largecap",
@@ -50,12 +50,5 @@
   "session": false
  },
  "tracking": null,
- "transitions": [
-  {
-   "action": "resolve",
-   "detail": "clean for 1 consecutive check(s)",
-   "id": "selftest_tests",
-   "tier": "DEGRADE"
-  }
- ]
+ "transitions": []
 }
