@@ -13,6 +13,38 @@
 
 ## 📌 Decisions made
 
+- 2026-11-01: **Actions minute budget: rule (pre-stated before any guard decision ran; Claude, owner's goal).** The repo is
+  private on GitHub Free (2,000 Linux min/month, no payment method → at the cap GitHub blocks every run until the 1st,
+  which would stop paper trading). Owner: "use the full allowance, safely"; then "running out must be impossible, and
+  every month should end near the cap with unused minutes going to useful work." Rule (`src/alpha_bot/ops/budget.py`):
+  - **Used** = this UTC month's billed minutes from the Actions runs/jobs API: per job ceil(duration / 60 s), every
+    workflow and attempt; skipped / never-started jobs 0; a job counts in the month it completed.
+  - **Essential, never skipped by the guard:** paper-trade `paper` (execute runs), daylab `lab`, monitor `slot` and the
+    lab monitor (which now also writes the combined health). **Guarded:** monitor self-test (pytest job + the slots'
+    dry-run step), paper-trade `prewarm` and `virtual`, the optional jobs.
+  - **Projection** = used + rest of today + remaining weekdays × measured daily cost (scheduled jobs/weekday × average
+    billed minutes per class, away from month edges; priors until 3 weekdays are measured) + month-edge extras.
+    "Scheduled" projection = that minus minutes already spent on optional jobs.
+  - **Reserve (hard floor)** = max(remaining weekdays × measured essential daily cost × 1.3 + 30, essential cost +
+    3.3σ of its day-to-day variation + one 30-minute hung job). Non-essential work only spends what is above
+    used + reserve (a guarded job runs only if 2,000 − used − reserve ≥ its average cost).
+  - **Tiers:** RED if used ≥ 1,940 or used + reserve ≥ 2,000 → only essential jobs. AMBER if the scheduled
+    projection > 1,850 or the full projection > 1,950 → self-test Mondays only, prewarm only on the night before a
+    month's first two weekdays (the monthly rebalance; covers a holiday on the 1st), virtual every 2nd weekday (the
+    ledger catches up; tested). SURPLUS if the scheduled projection < 1,800, the full projection < 1,950 and the
+    profile is measured → optional jobs from `config/budget.yml` in priority order, spending at most
+    min(1,950 − projection, 2,000 − (3.3σ of the remaining cost + 30) − projection, 2,000 − used − reserve − future
+    scheduled non-essential minutes), spread over the remaining weekdays and charged at 1.6× their estimate (their
+    timeouts). Else GREEN. Repo variable `BUDGET_OVERRIDE` (surplus|green|amber|red) forces a tier (the reserve still
+    binds optional jobs).
+  - **Odds** are reported daily as a seeded 20,000-run simulation of the rest of the month under these same rules
+    (measured day-to-day CV, floor 10%, prior 25%; 2%/day chance of a 30-minute hung job; optional jobs 0.6–1.6× their
+    estimate). Target P(month-end ≥ 2,000) < 0.1%.
+  - Why the 1,850 AMBER test uses the *scheduled* projection: the owner's surplus target (≈1,950) would otherwise
+    trip AMBER by itself. Why the variance terms beyond the owner's 1.3× reserve: in the simulation a fixed 50-minute
+    gap below 1,950 gave P(cap) 1–10%; with them every reachable month tried is < 0.01% (see Done).
+  - Skips are logged, never notified: `::notice::`, the job summary, `ops/budget.json` → `health.json` → the digest.
+
 - 2026-11-01: **Slot audit rule (pre-stated before any correlation was computed).** Owner's directive: "make
   sure each slot is earning its keep." Rule: each real paper account must answer a question that a virtual
   (simulated) forward test can't, or that no other slot answers. A slot whose strategy's daily returns
@@ -591,6 +623,16 @@
 
 ## 📋 Backlog
 
+- [ ] **Budget: after slots 7–9 merge**, add them to `optional.yml`'s intraday matrix (tests/test_budget.py fails until
+  they match the trading slots) and check the first measured week in `ops/budget.json` (profile `source: measured`).
+- [ ] **Budget: research rerun job** (`config/budget.yml` `research_rerun`, disabled): needs a runner-side copy of the DEV
+  data caches before it can reproduce `research/trials.csv` returns hashes.
+- [ ] **Budget option (not done, essential path):** the 13:50 UTC paper trigger re-runs all 5 slot jobs (~5 billed min/day,
+  ~110/month) even when 12:50 completed. A one-job gate reading each slot's `last_completed` would cut it to ~1 min, but
+  it would gate essential retries, so it stays off unless minutes get tight.
+- [ ] **Workflows (latent):** `git add -A a b c` aborts entirely if any path is missing; the paper and slot-monitor commit
+  steps rely on `alerts/` existing on paper-reports. The new budget steps add paths one at a time.
+
 - [x] ~~**Report excess-of-T-bill Sharpe everywhere**~~ (done 2026-11-01, see Done).
 - [ ] Fill `sharpe_excess` for the 137 registry rows without saved returns (older stock/intraday trials) only if a decision needs them: it takes deterministic `rerun`s, not new trials.
 - [x] ~~Registered `core_portfolio` wrapper plus parity test~~ (done 2026-10-31, see Done).
@@ -780,6 +822,22 @@
       ~0.2%/yr. (The cache-overwrite, BIL-split and SPY-dividend bugs were fixed 2026-10-31; see Done.)
 
 ## ✅ Done
+
+- 2026-11-01: **Actions minute budget guard** (Claude; rule in Decisions). `ops/budget.py` (stdlib only: it runs on the
+  runner's system python3 inside the guarded job before any install, so a skip costs 1 billed minute and no extra job),
+  `config/budget.yml`, `.github/workflows/optional.yml` (intraday dry run of every trading slot; weekly thorough tests),
+  `tests/test_budget.py` (52 tests) + a virtual gap-tolerance test in `tests/test_slots.py`. **Waste cut for free:**
+  virtual runs once a day (the 13:50 run was a no-op billing its start-up), the monitor `combined` job merged into the
+  lab monitor job (−1 job/day). **Live read-only run 2026-11-01 18:44 UTC:** 155 min used this month (all
+  workflow_dispatch test runs today: prewarm cold EDGAR builds 83, paper 42, monitor 11, virtual 11, selftest 7, lab 1);
+  projection 1,045 on prior costs, reserve 931, tier GREEN, P(cap) 0.0000%. **Estimates** (21.7 weekdays + ~60 min of
+  month-edge extras; before → after): 6 slots 971 → 917 min/month (essential-only 722); 9 slots (slot7 = second day lab
+  like slot4, slot8 `core_portfolio` and slot9 SPY buy-and-hold ETF-only ~2 min/run) 1,362 → 1,308 (essential-only
+  1,113). With SURPLUS spending the simulated median month-end is ~1,890 (6 or 9 slots, CV 25%; ~1,835–1,855 at CV
+  50%) and P(cap) < 0.01% from every reachable start tried. **Guard overhead:** warm (cache present) 1–3 API requests,
+  0.3 s locally; cold (first run, no cache) 21 requests, 9 s. That is ≈ 1/60 of a minute boundary per guarded job, about
+  2 billed min/month expected over ~5 guarded jobs a weekday; the daily refresh (full rescan + 1 s simulation) runs
+  inside an existing essential job.
 
 - 2026-11-01: Fixed a live-inputs credential bug. Stock slots fetched prices with slot1's key variables, and their GitHub jobs don't hold those (401). Local runs hid it because `.env` holds every key. Verified with a CI-like harness (only the slot's own keys, `.env` loading off): slot2 77 orders, slot3 50, slot6 100, all status ok.
 

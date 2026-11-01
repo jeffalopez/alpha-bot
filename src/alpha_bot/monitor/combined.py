@@ -15,6 +15,10 @@ virtual runner (``reports/virtual/leaderboard.json``). It writes:
   Jeff: which strategy is doing best and what that means, then each account's own digest and
   the virtual leaderboard.
 
+``health.json`` also carries ``budget``: the GitHub Actions minute budget (src/alpha_bot/ops/budget.py's
+summary in ``ops/budget.json``: tier, used / projected / reserve, odds of reaching the 2,000-minute cap,
+budget-skipped jobs, optional jobs dispatched), and the weekly page says it in plain English.
+
 The day-trade lab slot (role ``daylab``, execution/daylab.py) is summarised from its own
 ``health/<slot>.json`` (written by ``python -m alpha_bot.execution.daylab monitor``). It is a learning
 track: it never enters the leaderboard, and its weekly section is "Day-trade lab". If its keys aren't
@@ -39,6 +43,7 @@ import pandas as pd
 from alpha_bot.monitor.digest import HEALTH_WORDS
 from alpha_bot.monitor.records import Layout, load_records
 from alpha_bot.monitor.tiers import HEALTH, LOG, OK, RANK, save_json
+from alpha_bot.ops import budget as ops_budget
 
 NY = ZoneInfo("America/New_York")
 ROLE_WORDS = {"champion": "champion (main paper account)", "challenger_a": "challenger A (paper account 2)",
@@ -131,6 +136,22 @@ def leaderboard(slots: list[dict], virtual: dict | None) -> list[dict]:
     return sorted(rows, key=lambda x: -(x["excess_vs_spy"] if x["excess_vs_spy"] is not None else -1e9))
 
 
+def budget_block(root: Path) -> dict[str, Any] | None:
+    """The minute-budget summary for health.json (None before the first refresh)."""
+    cache = ops_budget.load_local(root)
+    s = (cache or {}).get("summary")
+    if not s:
+        return None
+    disp = ops_budget.read_dispatched(root, s["month"])
+    odds = s.get("odds") or {}
+    return {"month": s["month"], "as_of": s["as_of"], "tier": s["tier"], "tier_reason": s.get("tier_reason"),
+            "override": s.get("override"), "used": s["used"], "cap": s["cap"],
+            "projected": s["projected"].get("full"), "projected_essential": s["projected"].get("essential"),
+            "reserve": s.get("reserve"), "headroom": s.get("headroom"), "p_cap": odds.get("p_cap"),
+            "skipped_jobs": s.get("skipped_jobs") or [], "optional_dispatched": disp,
+            "warnings": s.get("warnings") or [], "words": ops_budget.plain_english(s, disp)}
+
+
 def build_health(root: Path, cfg, today: date) -> dict[str, Any]:
     slots = [slot_summary(root, s, today) for s in cfg.slots.values()]
     tier = OK
@@ -149,7 +170,7 @@ def build_health(root: Path, cfg, today: date) -> dict[str, Any]:
             "open_alerts_detail": detail,
             "virtual": {"through": (virtual or {}).get("through"), "start": (virtual or {}).get("start"),
                         "rows": (virtual or {}).get("rows", []), "skipped": (virtual or {}).get("skipped", {})},
-            "leaderboard": leaderboard(slots, virtual)}
+            "leaderboard": leaderboard(slots, virtual), "budget": budget_block(root)}
 
 
 def _demote(md: str) -> str:
@@ -229,6 +250,9 @@ def render_weekly(root: Path, cfg, health: dict, today: date) -> str:
         L.append("(no virtual results yet)")
     if v.get("skipped"):
         L += ["", "Not running yet: " + "; ".join(f"`{k}` ({w})" for k, w in sorted(v["skipped"].items())) + "."]
+    L += ["", "## GitHub Actions minutes", ""]
+    b = health.get("budget")
+    L += (b["words"] if b else ops_budget.plain_english(None))
     L += ["", "_You don't need to do anything. Machine-readable details are in `health.json`, `health/<slot>.json` "
               "and `alerts/<slot>/` on this branch._", ""]
     return "\n".join(L)

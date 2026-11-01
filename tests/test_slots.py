@@ -373,6 +373,30 @@ def test_virtual_monthly_strategy_trades_only_on_decision_days():
     assert reasons == [("2026-11-02", "bootstrap"), ("2026-11-30", "rebalance_day")]
 
 
+def test_virtual_tolerates_skipped_days_ledger_catches_up_identically():
+    """Budget AMBER runs the virtual job every 2nd weekday: a ledger updated with gaps must end up identical
+    (decisions, equity) to one updated every day, including across a month-end decision day."""
+    days = weekday_sessions(date(2026, 7, 1), date(2027, 1, 29))
+    cal = pd.DatetimeIndex(days)
+    start, end = date(2026, 11, 2), date(2026, 12, 4)
+    path = {d: (100.0 + i * 0.3, 100.5 + i * 0.3) for i, d in enumerate(d for d in days if start <= d <= end)}
+    data = FakeData(_flat_bars([d for d in days if d <= end], path))
+    spec, vcfg = _vcfg(start)
+    run_days = [d for d in days if start <= d <= end]
+    daily = new_ledger(spec, vcfg, start)
+    for d in run_days:
+        daily, res_daily = update_ledger(spec, daily, data, cal, d)
+    gappy = new_ledger(spec, vcfg, start)
+    for d in run_days[::2] + [end]:                       # every 2nd weekday, then the last day
+        gappy, res_gappy = update_ledger(spec, gappy, data, cal, d)
+    jump = new_ledger(spec, vcfg, start)
+    jump, res_jump = update_ledger(spec, jump, data, cal, end)  # one run after a long gap
+    for led, res in ((gappy, res_gappy), (jump, res_jump)):
+        assert led["decisions"] == daily["decisions"] and led["last_decision_date"] == str(end)
+        pd.testing.assert_series_equal(res["equity"]["equity"], res_daily["equity"]["equity"])
+    assert [x["reason"] for x in daily["decisions"]] == ["bootstrap", "rebalance_day"]   # Nov 30 month-end
+
+
 def test_virtual_inputs_are_signals_not_holdings():
     days = weekday_sessions(date(2026, 7, 1), date(2026, 12, 31))
     cal = pd.DatetimeIndex(days)
@@ -519,12 +543,16 @@ def test_prewarm_job_is_dry_run_only_for_stock_slots_and_always_saves_the_cache(
 
 def test_monitor_workflow_combines_after_slots():
     wf = _wf("monitor.yml")
-    c = wf["jobs"]["combined"]
-    assert c["needs"] == ["slot", "daylab"] and "always()" in c["if"]
+    assert "combined" not in wf["jobs"]               # merged into the lab monitor job (saves a billed minute a day)
     lab = wf["jobs"]["daylab"]
-    assert lab["needs"] == "selftest" and set(lab["env"]) == {"ALPACA_PAPER4_API_KEY", "ALPACA_PAPER4_SECRET_KEY"}
-    assert any("alpha_bot.execution.daylab monitor --slot slot4" in s.get("run", "") for s in lab["steps"])
-    assert any("alpha_bot.monitor.combined" in s.get("run", "") for s in c["steps"])
+    assert lab["needs"] == ["selftest", "slot"] and "always()" in lab["if"]
+    assert set(lab["env"]) == {"ALPACA_PAPER4_API_KEY", "ALPACA_PAPER4_SECRET_KEY"}
+    runs = [s.get("run", "") for s in lab["steps"]]
+    i_lab = next(i for i, r in enumerate(runs) if "alpha_bot.execution.daylab monitor --slot slot4" in r)
+    i_bud = next(i for i, r in enumerate(runs) if "alpha_bot.ops.budget refresh" in r)
+    i_comb = next(i for i, r in enumerate(runs) if "alpha_bot.monitor.combined" in r)
+    assert i_lab < i_bud < i_comb                      # combined reads the fresh budget summary
+    assert lab["steps"][i_bud].get("continue-on-error") is True and "always()" in lab["steps"][i_comb]["if"]
     assert wf["jobs"]["slot"]["needs"] == "selftest"
     assert "--execute" not in (WORKFLOWS / "monitor.yml").read_text()
 

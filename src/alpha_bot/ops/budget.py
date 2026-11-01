@@ -1,0 +1,956 @@
+"""GitHub Actions minute budget guard (GitHub Free, private repo: 2,000 Linux minutes a month).
+
+    python -m alpha_bot.ops.budget check   --job <name> [--cost N] [--github-output]  # inside a workflow step
+    python -m alpha_bot.ops.budget report  [--json] [--full] [--root <paper-reports>]  # read-only summary
+    python -m alpha_bot.ops.budget refresh --root <paper-reports>                      # rescan + odds, writes cache
+    python -m alpha_bot.ops.budget surplus --root <paper-reports> --window W [--dispatch]  # "use it" jobs
+
+Why: the account has no payment method, so at 2,000 minutes GitHub blocks *every* Actions run until the 1st
+of next month, which would stop paper trading. Goal (owner, 2026-11-01): running out must be impossible, and
+each month should end near the cap with the spare minutes spent on useful work. Rule (pre-stated in
+ISSUES.md, 2026-11-01):
+
+- **Used** = this calendar month's (UTC) billable minutes from the Actions runs/jobs API: per job
+  ceil((completed_at - started_at) / 60 s), Linux x1 (Windows x2, macOS x10 for completeness), every
+  workflow, every attempt; jobs that were skipped or never started cost 0. A job counts in the month its
+  ``completed_at`` falls in; jobs still running count their elapsed time.
+- **Daily cost** per policy = sum over job classes of (scheduled jobs per weekday x average billed minutes
+  per job), measured on this month's scheduled runs away from the month edges (last month's profile, then
+  built-in defaults, until 3 weekdays exist). Budget-skipped jobs are excluded from the averages, so skipping
+  never lowers the projection by itself (no flip-flopping). Policies: ``full`` (everything scheduled runs),
+  ``amber`` and ``essential`` (RED: essential jobs + the 1 minute each skipped guarded job still bills).
+- **Projection** = used + rest of today + remaining weekdays x daily cost + month-edge extras still ahead.
+  ``scheduled`` = the full projection minus the minutes already spent on optional (surplus) jobs.
+- **Reserve (hard floor)** = remaining weekdays (incl. the rest of today) x essential daily cost x 1.3 + 30.
+  Non-essential work only spends what is above used + reserve: a guarded job runs only if
+  2,000 - used - reserve >= its average cost.
+- **Tiers**: RED when used >= 1,940 or used + reserve >= 2,000; AMBER when the scheduled projection
+  > 1,850 or the full projection > 1,950 (the target); SURPLUS ("use it") when the scheduled projection
+  < 1,800, the full projection < 1,950 and the profile is measured (>= 3 weekdays); else GREEN. The repo
+  variable ``BUDGET_OVERRIDE`` (surplus | green | amber | red) forces a tier.
+- **Policy** (``decide``): essential jobs (paper-trade execute runs, day-lab runs, slot monitors incl. the lab
+  monitor + combined health) are NEVER skipped. AMBER: the monitor self-test (pytest job and the per-slot
+  dry-run step) on Mondays only, the stock-slot prewarm only on the night before a month's first sessions
+  (the monthly rebalance), the virtual forward tests every 2nd weekday (the ledger catches up). RED: all
+  three skipped. SURPLUS: everything runs, and ``surplus`` dispatches optional jobs from
+  ``config/budget.yml`` (priority order, per-task cadence and cost estimate) spending at most
+  min(1,950 - full projection, 2,000 - used - reserve - future scheduled non-essential minutes), spread
+  evenly over the remaining weekdays. Optional jobs re-check the guard when they start.
+- **Odds**: ``refresh``/``report`` simulate the rest of the month 20,000 times (the same tier rules applied
+  day by day; daily cost noise from the measured day-to-day variation, floor 10%, prior 25%; a 2%/day chance
+  of a hung job billing its 30-minute timeout; optional jobs costing 0.6-1.6x their estimate) and report
+  P(month-end >= 2,000). Target < 0.1%.
+
+Cost of the guard itself: it is a step inside the job it guards (no extra job; jobs bill rounded up to a whole
+minute each), runs on the runner's system ``python3`` with the standard library only (no pip install), and
+makes a few API requests: the cache (``ops/budget.json`` on ``paper-reports``, contents API), one runs-list
+page since the last refresh, and the jobs of runs not yet cached. If the API fails it falls back to the
+cached tier, then to GREEN; it never fails its job, and essential jobs never call it.
+
+Skips are logged, never notified: the guard writes a ``::notice::`` and the step summary, and the daily
+``refresh`` (monitor workflow) records every budget-skipped job it finds (a job whose "Budget guard" step
+was followed only by skipped steps) in ``ops/budget.json`` -> ``health.json`` -> the weekly digest.
+"""
+from __future__ import annotations
+
+import argparse
+import base64
+import json
+import math
+import os
+import random
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from collections.abc import Callable
+from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
+from typing import Any
+from zoneinfo import ZoneInfo
+
+UTC = UTC
+NY = ZoneInfo("America/New_York")
+API = "https://api.github.com"
+CACHE_PATH = "ops/budget.json"
+DISPATCH_DIR = "ops/dispatched"
+CACHE_BRANCH = "paper-reports"
+CACHE_VERSION = 1
+REPO_ROOT = Path(__file__).resolve().parents[3]
+
+CAP = 2000                     # GitHub Free, private repo, Linux minutes / month
+TARGET = 1950                  # surplus spending aims for this month-end
+AMBER_PROJECTED = 1850         # AMBER when the scheduled projection exceeds this
+SURPLUS_BELOW = 1800           # SURPLUS when the scheduled projection is below this
+RED_USED = 1940                # RED when used reaches this
+RESERVE_SAFETY = 1.3           # reserve = remaining weekdays x essential daily x 1.3 + 30
+RESERVE_PAD = 30
+SKIP_COST = 1                  # a guarded job that starts and skips still bills one minute
+OS_MULTIPLIER = {"linux": 1, "windows": 2, "macos": 10}
+
+SURPLUS, GREEN, AMBER, RED = "surplus", "green", "amber", "red"
+TIERS = (SURPLUS, GREEN, AMBER, RED)
+ESSENTIAL = ("paper", "lab", "monitor")                  # never skipped by the guard
+SCHEDULED_GUARDED = ("selftest", "virtual", "prewarm")   # scheduled, skipped by policy in AMBER / RED
+GUARDED = SCHEDULED_GUARDED + ("optional",)              # optional = surplus jobs (optional.yml)
+PROFILE_CLASSES = ESSENTIAL + SCHEDULED_GUARDED
+GUARD_STEP = "Budget guard"
+MIN_MEASURED_WEEKDAYS = 3      # below this, per-day job counts come from the prior profile
+MIN_SAMPLES = 3                # below this, a class's per-job average comes from the prior profile
+AMBER_SHARE = {"selftest": 1 / 5, "virtual": 1 / 2, "prewarm": 2 / 21.7}   # share of weekdays a class runs
+
+# Simulation (odds of reaching the cap)
+SIM_N = 20000
+PRIOR_CV = 0.25                # day-to-day variation of the scheduled cost before it is measured
+MIN_CV = 0.10
+P_STUCK = 0.02                 # chance per weekday that some job hangs to its 30-minute timeout
+STUCK_MINUTES = 30
+SURPLUS_Z = 3.3                # surplus spending keeps 3.3 sigma of the remaining cost (+ one hung job) free
+OVERRUN = 1.6                  # optional jobs time out at <= 1.6x their estimate; charged at that worst case
+
+# Prior profile (jobs per weekday, billed minutes per job) for the schedule as of 2026-11-01: paper 2 triggers
+# x 5 slots; virtual 1 run; prewarm 3 stock slots x 5 nights / 5 weekdays; lab 7 runs; monitor 5 slots + the
+# lab monitor (which also does the combined health); selftest 1. Minutes: this repo's workflow_dispatch runs
+# on 2026-11-01 (warm caches: paper/virtual/monitor/lab jobs 1 min, warm prewarm 1-2, pytest job 3-4), rounded
+# up where a weekday run does more work (paper 1.5, virtual 1.5). Replaced by measurements as the month runs
+# (and by last month's measured profile after a rollover).
+DEFAULT_PROFILE: dict[str, dict[str, float]] = {
+    "paper": {"jobs_per_weekday": 10, "avg_minutes": 1.5},
+    "virtual": {"jobs_per_weekday": 1, "avg_minutes": 1.5},
+    "prewarm": {"jobs_per_weekday": 3, "avg_minutes": 2.0},
+    "lab": {"jobs_per_weekday": 7, "avg_minutes": 1.0},
+    "monitor": {"jobs_per_weekday": 6, "avg_minutes": 1.0},
+    "selftest": {"jobs_per_weekday": 1, "avg_minutes": 4.0},
+}
+# Month-edge extras (minutes above a normal day; estimates, conservative):
+#   first session of the month: the prewarm builds the stock slots' month-end inputs (~12 min each vs ~2)
+#   last session of the month: the monitor's stock-slot self-test dry runs take the full path (~8 min each)
+EXTRAS = {"first_session": {"prewarm": 30.0, "paper": 6.0}, "last_session": {"selftest": 24.0}}
+
+Getter = Callable[[str, dict | None], Any]
+
+
+# ====================================================================== minutes
+def _ts(s: str | None) -> datetime | None:
+    if not s:
+        return None
+    return datetime.fromisoformat(s.replace("Z", "+00:00"))
+
+
+def os_of(labels: list[str] | None) -> str:
+    text = " ".join(labels or []).lower()
+    if "windows" in text:
+        return "windows"
+    if "macos" in text or "mac-" in text:
+        return "macos"
+    return "linux"
+
+
+def job_minutes(job: dict, now: datetime | None = None) -> int:
+    """Billable minutes of one job: whole minutes rounded up; skipped / never-started jobs cost 0.
+
+    A job still running counts its elapsed time so far (needs ``now``)."""
+    if job.get("conclusion") == "skipped":
+        return 0
+    start = _ts(job.get("started_at"))
+    end = _ts(job.get("completed_at"))
+    if start is None:
+        return 0
+    if end is None or job.get("status") != "completed":
+        if now is None:
+            return 0
+        end = now
+    secs = (end - start).total_seconds()
+    if secs <= 0:
+        return 0
+    return math.ceil(secs / 60.0) * OS_MULTIPLIER[os_of(job.get("labels"))]
+
+
+def classify(workflow: str, job_name: str) -> str:
+    wf, j = (workflow or "").lower(), (job_name or "").lower()
+    if wf.startswith("paper-trade"):
+        if j.startswith("prewarm"):
+            return "prewarm"
+        if j.startswith("virtual"):
+            return "virtual"
+        if j.startswith("paper"):
+            return "paper"
+    elif wf.startswith("daylab"):
+        return "lab"
+    elif wf.startswith("monitor"):
+        if j.startswith("selftest"):
+            return "selftest"
+        if j.startswith("monitor") or j.startswith("combined"):
+            return "monitor"
+    elif wf.startswith("optional"):
+        return "optional"
+    return "other"
+
+
+def budget_skipped(job: dict) -> bool:
+    """True when the job's "Budget guard" step ran and every later work step was skipped."""
+    steps = job.get("steps") or []
+    for i, s in enumerate(steps):
+        if s.get("name", "").startswith(GUARD_STEP):
+            if s.get("conclusion") != "success":
+                return False
+            later = [x for x in steps[i + 1:]
+                     if not x.get("name", "").startswith("Post ") and x.get("name") != "Complete job"]
+            return bool(later) and all(x.get("conclusion") == "skipped" for x in later)
+    return False
+
+
+# ====================================================================== calendar helpers
+def month_start(d: date) -> date:
+    return d.replace(day=1)
+
+
+def month_end(d: date) -> date:
+    nxt = (d.replace(day=28) + timedelta(days=4)).replace(day=1)
+    return nxt - timedelta(days=1)
+
+
+def weekdays_between(a: date, b: date) -> int:
+    """Weekdays in [a, b] (inclusive); 0 if b < a."""
+    n, d = 0, a
+    while d <= b:
+        n += d.weekday() < 5
+        d += timedelta(days=1)
+    return n
+
+
+def weekday_list(a: date, b: date) -> list[date]:
+    out, d = [], a
+    while d <= b:
+        if d.weekday() < 5:
+            out.append(d)
+        d += timedelta(days=1)
+    return out
+
+
+def first_weekdays(d: date, n: int = 2) -> list[date]:
+    out, x = [], month_start(d)
+    while len(out) < n:
+        if x.weekday() < 5:
+            out.append(x)
+        x += timedelta(days=1)
+    return out
+
+
+def last_weekday(d: date) -> date:
+    x = month_end(d)
+    while x.weekday() >= 5:
+        x -= timedelta(days=1)
+    return x
+
+
+def weekday_index(d: date) -> int:
+    """Count of weekdays since Mon 2024-01-01 (consecutive weekdays alternate parity across weekends)."""
+    days = (d - date(2024, 1, 1)).days
+    return (days // 7) * 5 + min(d.weekday(), 4)
+
+
+def prewarm_target(d: date) -> date:
+    """The session a prewarm run on ET date ``d`` prepares (Saturday's run prepares Monday)."""
+    return d if d.weekday() < 5 else d + timedelta(days=7 - d.weekday())
+
+
+def is_month_edge(d: date) -> bool:
+    return d in first_weekdays(d, 2) or d == last_weekday(d)
+
+
+# ====================================================================== policy
+def decide(job: str, tier: str, today_et: date, headroom: float | None = None,
+           cost: float | None = None) -> tuple[bool, str]:
+    """Should ``job`` run at ``tier`` on ET date ``today_et``? Essential jobs always run.
+
+    ``headroom`` = 2,000 - used - reserve; a non-essential job never spends into the reserve."""
+    if job in ESSENTIAL:
+        return True, f"{job} is essential: never skipped by the budget guard"
+    if job not in GUARDED:
+        raise ValueError(f"unknown job {job!r}; expected one of {ESSENTIAL + GUARDED}")
+    if tier == RED:
+        return False, "red: only essential jobs run until the 1st of next month"
+    if headroom is not None and headroom < (cost or 0):
+        return False, f"reserve floor: {headroom:.0f} min above the reserve < this job's ~{cost or 0:.0f} min"
+    if job == "optional":
+        ok = tier in (SURPLUS, GREEN)
+        return ok, f"{tier}: optional jobs run only with spare minutes" + ("" if ok else " (none now)")
+    if tier in (GREEN, SURPLUS):
+        return True, f"{tier}: everything scheduled runs"
+    if job == "selftest":
+        ok = today_et.weekday() == 0
+        return ok, "amber: self-test runs on Mondays only" + ("" if ok else " (not Monday)")
+    if job == "prewarm":
+        tgt = prewarm_target(today_et)
+        ok = tgt in first_weekdays(tgt, 2)
+        return ok, ("amber: prewarm runs only the night before the monthly rebalance"
+                    + (f" (tonight prepares {tgt})" if ok else ""))
+    ok = weekday_index(today_et) % 2 == 0
+    return ok, "amber: virtual forward tests run every 2nd weekday (the ledger catches up)" + (
+        "" if ok else " (off day)")
+
+
+def compute_tier(used: float, reserve: float, projected_full: float, projected_sched: float,
+                 measured: bool = True) -> tuple[str, str]:
+    if used >= RED_USED:
+        return RED, f"used {used:.0f} >= {RED_USED}"
+    if used + reserve >= CAP:
+        return RED, f"reserve floor: used {used:.0f} + reserve {reserve:.0f} >= {CAP}"
+    if projected_sched > AMBER_PROJECTED:
+        return AMBER, f"scheduled work projects to {projected_sched:.0f} > {AMBER_PROJECTED}"
+    if projected_full > TARGET:
+        return AMBER, f"projected {projected_full:.0f} > target {TARGET}"
+    if measured and projected_sched < SURPLUS_BELOW and projected_full < TARGET:
+        return SURPLUS, f"scheduled work projects to {projected_sched:.0f} < {SURPLUS_BELOW}: spare minutes"
+    return GREEN, f"projected {projected_full:.0f} (scheduled {projected_sched:.0f})"
+
+
+def parse_override(v: str | None) -> str | None:
+    v = (v or "").strip().lower()
+    return v if v in TIERS else None
+
+
+# ====================================================================== GitHub API
+class GitHub:
+    """Tiny read-only REST client (urllib). ``getter`` can be injected for tests."""
+
+    def __init__(self, repo: str, token: str | None, getter: Getter | None = None, timeout: float = 15.0):
+        self.repo, self.token, self.timeout = repo, token, timeout
+        self._getter = getter
+        self.requests = 0
+
+    def get(self, path: str, params: dict | None = None) -> Any:
+        self.requests += 1
+        if self._getter is not None:
+            return self._getter(path, params)
+        url = f"{API}{path}" + (("?" + urllib.parse.urlencode(params)) if params else "")
+        hdr = {"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28",
+               "User-Agent": "alpha-bot-budget"}
+        if self.token:
+            hdr["Authorization"] = f"Bearer {self.token}"
+        last: Exception | None = None
+        for attempt in range(3):
+            try:
+                with urllib.request.urlopen(urllib.request.Request(url, headers=hdr), timeout=self.timeout) as r:
+                    return json.loads(r.read().decode())
+            except urllib.error.HTTPError as e:
+                if e.code == 404:
+                    raise FileNotFoundError(path) from e
+                last = e
+                if e.code < 500 and e.code != 429:
+                    break
+            except (urllib.error.URLError, TimeoutError) as e:
+                last = e
+            time.sleep(1.5 * (attempt + 1))
+        raise RuntimeError(f"GitHub API {path}: {last}")
+
+    def runs_since(self, created_from: datetime) -> list[dict]:
+        out, page = [], 1
+        while True:
+            q = {"per_page": 100, "page": page, "created": ">=" + created_from.strftime("%Y-%m-%dT%H:%M:%SZ")}
+            batch = self.get(f"/repos/{self.repo}/actions/runs", q).get("workflow_runs", [])
+            out += batch
+            if len(batch) < 100 or page >= 20:
+                return out
+            page += 1
+
+    def jobs(self, run_id: int) -> list[dict]:
+        out, page = [], 1
+        while True:
+            q = {"per_page": 100, "page": page, "filter": "all"}       # every attempt is billed
+            batch = self.get(f"/repos/{self.repo}/actions/runs/{run_id}/jobs", q).get("jobs", [])
+            out += batch
+            if len(batch) < 100 or page >= 10:
+                return out
+            page += 1
+
+    def read_cache(self, branch: str = CACHE_BRANCH, path: str = CACHE_PATH) -> dict | None:
+        try:
+            r = self.get(f"/repos/{self.repo}/contents/{path}", {"ref": branch})
+        except FileNotFoundError:
+            return None
+        if r.get("content"):
+            return json.loads(base64.b64decode(r["content"]).decode())
+        return None                          # > 1 MB (never expected: ~100 KB a month): start fresh
+
+
+# ====================================================================== cache
+def empty_cache(month: str) -> dict[str, Any]:
+    return {"version": CACHE_VERSION, "month": month, "runs": {}, "scan_from": None, "updated_at": None,
+            "summary": None, "last_month": None}
+
+
+def _month_key(d: date) -> str:
+    return f"{d.year:04d}-{d.month:02d}"
+
+
+def roll_month(cache: dict | None, now: datetime) -> dict[str, Any]:
+    """The cache for ``now``'s month; at a rollover the old month's summary/profile is kept as a prior."""
+    key = _month_key(now.date())
+    if not cache or cache.get("version") != CACHE_VERSION:
+        return empty_cache(key)
+    if cache.get("month") == key:
+        return cache
+    new = empty_cache(key)
+    s = cache.get("summary") or {}
+    measured = {k: v for k, v in (s.get("profile") or {}).items() if "measured" in str(v.get("source"))}
+    new["last_month"] = {"month": cache.get("month"), "used": s.get("used"),
+                         "profile": {**DEFAULT_PROFILE, **measured} if measured else None,
+                         "skipped_jobs": len(s.get("skipped_jobs") or [])}
+    return new
+
+
+def _job_record(wf: str, job: dict, now: datetime) -> list:
+    return [job.get("name", ""), classify(wf, job.get("name", "")), job_minutes(job, now),
+            job.get("completed_at") or (now.strftime("%Y-%m-%dT%H:%M:%SZ") if job.get("started_at") else None),
+            1 if budget_skipped(job) else 0]
+
+
+def refresh(api: GitHub, cache: dict | None, now: datetime, full: bool = False,
+            log: Callable[[str], None] = lambda _m: None) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Bring the cache up to date. Returns (cache with completed runs, live overlay of in-progress runs)."""
+    cache = roll_month(cache, now)
+    ms = datetime.combine(month_start(now.date()), datetime.min.time(), UTC)
+    scan = ms - timedelta(days=1)          # a run created just before the 1st can finish jobs inside this month
+    if not full and cache.get("scan_from"):
+        scan = max(scan, _ts(cache["scan_from"]) or scan)
+    runs = api.runs_since(scan)
+    live: dict[str, Any] = {}
+    oldest_open: datetime | None = None
+    newest: datetime | None = None
+    for r in runs:
+        rid = str(r["id"])
+        created = _ts(r.get("created_at"))
+        if created and (newest is None or created > newest):
+            newest = created
+        done = r.get("status") == "completed"
+        cached = cache["runs"].get(rid)
+        if done and cached and cached.get("a") == r.get("run_attempt"):
+            continue
+        jobs = api.jobs(r["id"])
+        rec = {"a": r.get("run_attempt"), "wf": r.get("name"), "ev": r.get("event"), "c": r.get("created_at"),
+               "jobs": [_job_record(r.get("name", ""), j, now) for j in jobs]}
+        if done and all(j.get("status") == "completed" for j in jobs):
+            cache["runs"][rid] = rec
+        else:
+            live[rid] = rec
+            if created and (oldest_open is None or created < oldest_open):
+                oldest_open = created
+    pivot = oldest_open or newest           # next incremental scan starts here (minus a margin)
+    if pivot is not None:
+        cache["scan_from"] = (pivot - timedelta(minutes=10)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    cache["updated_at"] = now.strftime("%Y-%m-%dT%H:%M:%SZ")
+    log(f"[budget] scanned {len(runs)} runs since {scan:%Y-%m-%d %H:%M}Z; {len(cache['runs'])} cached, "
+        f"{len(live)} in progress; {api.requests} API requests")
+    return cache, live
+
+
+# ====================================================================== profile + projection
+def _iter_jobs(cache: dict, live: dict, month: str):
+    for rid, run in list(cache.get("runs", {}).items()) + list((live or {}).items()):
+        for name, cls, minutes, completed, skipped in run["jobs"]:
+            if not completed or not completed.startswith(month):
+                continue
+            yield {"run": rid, "wf": run.get("wf"), "ev": run.get("ev"), "name": name, "cls": cls,
+                   "minutes": minutes, "completed": completed, "skipped": bool(skipped)}
+
+
+def build_profile(jobs: list[dict], today: date, prior: dict | None) -> tuple[dict[str, dict[str, Any]], dict]:
+    """Per class: scheduled jobs per weekday and average billed minutes per (non-skipped) job.
+
+    Also returns stats: measured weekdays and the coefficient of variation of daily scheduled totals."""
+    prior = prior or DEFAULT_PROFILE
+    sched = [j for j in jobs if j["ev"] == "schedule" and j["completed"][:10] < str(today)]
+    normal = [j for j in sched if not is_month_edge(date.fromisoformat(j["completed"][:10]))]
+    days = sorted({j["completed"][:10] for j in normal})
+    wd = weekdays_between(date.fromisoformat(days[0]), date.fromisoformat(days[-1])) if days else 0
+    out: dict[str, dict[str, Any]] = {}
+    for cls in PROFILE_CLASSES:
+        p = prior.get(cls) or DEFAULT_PROFILE[cls]
+        mine = [j for j in normal if j["cls"] == cls]
+        ran = [j["minutes"] for j in mine if not j["skipped"] and j["minutes"] > 0]
+        if wd >= MIN_MEASURED_WEEKDAYS:
+            per_day, src_n = len(mine) / wd, "measured"
+        else:
+            per_day, src_n = float(p["jobs_per_weekday"]), "prior"
+        if len(ran) >= MIN_SAMPLES:
+            avg, src_a = sum(ran) / len(ran), "measured"
+        else:
+            avg, src_a = float(p["avg_minutes"]), "prior"
+        out[cls] = {"jobs_per_weekday": round(per_day, 3), "avg_minutes": round(avg, 3),
+                    "source": src_n if src_n == src_a else f"{src_n} count / {src_a} minutes"}
+    totals: dict[str, float] = {}
+    for j in normal:
+        d = date.fromisoformat(j["completed"][:10])
+        if d.weekday() < 5 and j["cls"] in PROFILE_CLASSES:
+            totals[str(d)] = totals.get(str(d), 0) + j["minutes"]
+    vals = list(totals.values())
+    cv = PRIOR_CV
+    if len(vals) >= MIN_MEASURED_WEEKDAYS and sum(vals) > 0:
+        mu = sum(vals) / len(vals)
+        sd = math.sqrt(sum((v - mu) ** 2 for v in vals) / (len(vals) - 1))
+        cv = max(MIN_CV, sd / mu)
+    return out, {"measured_weekdays": wd, "cv": round(cv, 3), "daily_totals": totals}
+
+
+def daily_cost(profile: dict, policy: str) -> float:
+    """Expected billed minutes per weekday under ``policy`` (green/surplus = full, amber, red = essential)."""
+    total = 0.0
+    for cls, p in profile.items():
+        n, m = p["jobs_per_weekday"], p["avg_minutes"]
+        if cls in ESSENTIAL or policy in (GREEN, SURPLUS):
+            total += n * m
+        elif policy == RED:
+            total += n * SKIP_COST
+        else:
+            share = AMBER_SHARE[cls]
+            total += n * (share * m + (1 - share) * SKIP_COST)
+    return total
+
+
+def edge_extras(d: date, policy: str) -> float:
+    """Month-edge extra minutes on weekday ``d`` under ``policy``."""
+    out = 0.0
+    for when, day in (("first_session", first_weekdays(d, 1)[0]), ("last_session", last_weekday(d))):
+        if d != day:
+            continue
+        for cls, mins in EXTRAS[when].items():
+            if cls in ESSENTIAL or policy in (GREEN, SURPLUS) or (policy == AMBER and decide(cls, AMBER, d)[0]):
+                out += mins
+    return out
+
+
+def extras_ahead(today: date, policy: str) -> float:
+    """Month-edge extra minutes still ahead this month (after today) under ``policy``."""
+    return sum(edge_extras(d, policy) for d in weekday_list(today + timedelta(days=1), month_end(today)))
+
+
+def reserve_for(days_left: float, essential_daily: float, cv: float = PRIOR_CV) -> float:
+    """Hard floor kept for essential jobs: the owner's rule (days x essential x 1.3 + 30), or, if larger,
+    the expected essential cost + SURPLUS_Z sigma of its day-to-day variation + one hung job."""
+    days_left = max(days_left, 0.0)
+    owner = days_left * essential_daily * RESERVE_SAFETY + RESERVE_PAD
+    stat = days_left * essential_daily + SURPLUS_Z * cv * essential_daily * math.sqrt(days_left) + STUCK_MINUTES
+    return max(owner, stat)
+
+
+def safety_margin(days_left: float, daily_full: float, cv: float) -> float:
+    """Minutes kept between the surplus target and the cap: SURPLUS_Z sigma of the rest of the month's
+    scheduled cost (independent days) plus one hung job billing its timeout."""
+    return SURPLUS_Z * cv * daily_full * math.sqrt(max(days_left, 0.0)) + STUCK_MINUTES
+
+
+def spendable_minutes(used: float, p_full: float, p_ess: float, reserve: float, days_left: float,
+                      daily_full: float, cv: float) -> float:
+    """Spare minutes optional jobs may spend over the rest of the month (never the reserve)."""
+    return max(0.0, min(TARGET - p_full,
+                        CAP - safety_margin(days_left, daily_full, cv) - p_full,
+                        CAP - used - reserve - (p_full - p_ess)))
+
+
+def summarize(cache: dict, live: dict, now: datetime, override: str | None = None,
+              sim_n: int = 0) -> dict[str, Any]:
+    today = now.date()
+    month = _month_key(today)
+    jobs = list(_iter_jobs(cache, live, month))
+    used = sum(j["minutes"] for j in jobs)
+    optional_used = sum(j["minutes"] for j in jobs if j["cls"] == "optional")
+    by_cls: dict[str, int] = {}
+    by_wf: dict[str, int] = {}
+    for j in jobs:
+        by_cls[j["cls"]] = by_cls.get(j["cls"], 0) + j["minutes"]
+        by_wf[j["wf"] or "?"] = by_wf.get(j["wf"] or "?", 0) + j["minutes"]
+    prior = ((cache.get("last_month") or {}).get("profile")) or DEFAULT_PROFILE
+    profile, stats = build_profile(jobs, today, prior)
+    measured = stats["measured_weekdays"] >= MIN_MEASURED_WEEKDAYS
+    future = weekdays_between(today + timedelta(days=1), month_end(today))
+    today_sched = sum(j["minutes"] for j in jobs if j["ev"] == "schedule" and j["completed"][:10] == str(today))
+    proj, daily, rest = {}, {}, {}
+    for pol, label in ((GREEN, "full"), (AMBER, "amber"), (RED, "essential")):
+        d = daily_cost(profile, pol)
+        rest[label] = max(0.0, d - today_sched) if today.weekday() < 5 else 0.0
+        daily[label] = round(d, 1)
+        proj[label] = round(used + rest[label] + future * d + extras_ahead(today, pol), 1)
+    proj["scheduled"] = round(proj["full"] - optional_used, 1)
+    ess = daily_cost(profile, RED)
+    today_share = (rest["essential"] / ess) if ess else 0.0
+    days_left = future + today_share
+    reserve = reserve_for(days_left, ess, stats["cv"])
+    headroom = CAP - used - reserve
+    tier, why = compute_tier(used, reserve, proj["full"], proj["scheduled"], measured)
+    eff = override or tier
+    spendable = spendable_minutes(used, proj["full"], proj["essential"], reserve, days_left, daily["full"],
+                                  stats["cv"])
+    surplus_days = future + (1 if today.weekday() < 5 else 0)
+    warnings = []
+    if proj["essential"] > CAP:
+        warnings.append(f"essential jobs alone project to {proj['essential']:.0f} > {CAP}: the guard can't prevent "
+                        "a block this month; cut a schedule (fewer slots or runs)")
+    skipped = [{"day": j["completed"][:10], "workflow": j["wf"], "job": j["name"], "class": j["cls"]}
+               for j in jobs if j["skipped"]]
+    out = {"month": month, "as_of": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "cap": CAP, "target": TARGET,
+           "used": used, "optional_used": optional_used, "remaining": CAP - used,
+           "used_by_class": dict(sorted(by_cls.items())), "used_by_workflow": dict(sorted(by_wf.items())),
+           "profile": profile, "profile_stats": {k: v for k, v in stats.items() if k != "daily_totals"},
+           "daily": daily, "remaining_weekdays": future, "projected": proj,
+           "reserve": round(reserve, 1), "headroom": round(headroom, 1),
+           "surplus": {"spendable": round(spendable, 1), "per_day": round(spendable / max(1, surplus_days), 1)},
+           "tier_computed": tier, "tier_reason": why, "override": override, "tier": eff,
+           "thresholds": {"amber_projected": AMBER_PROJECTED, "surplus_below": SURPLUS_BELOW, "target": TARGET,
+                          "red_used": RED_USED, "reserve": f"days x essential x {RESERVE_SAFETY} + {RESERVE_PAD}"},
+           "skipped_jobs": skipped, "warnings": warnings}
+    if sim_n:
+        out["odds"] = simulate(used, optional_used, now, profile, stats["cv"], measured, today_sched, n=sim_n)
+    return out
+
+
+# ====================================================================== simulation
+def simulate(used: float, optional_used: float, now: datetime, profile: dict, cv: float, measured: bool,
+             today_sched: float = 0.0, n: int = SIM_N, seed: int = 20261101) -> dict[str, Any]:
+    """Monte Carlo of the month-end total under the guard's own rules, applied day by day."""
+    today = now.date()
+    days = weekday_list(today, month_end(today))
+    if not days:
+        return {"p_cap": 1.0 if used >= CAP else 0.0, "n": n, "p50": used, "p99": used, "max": used}
+    d_full, d_ess = daily_cost(profile, GREEN), daily_cost(profile, RED)
+    ess_core = sum(p["jobs_per_weekday"] * p["avg_minutes"] for c, p in profile.items() if c in ESSENTIAL)
+    guarded = {c: (p["jobs_per_weekday"], p["avg_minutes"]) for c, p in profile.items() if c in SCHEDULED_GUARDED}
+    frac0 = (max(0.0, d_full - today_sched) / d_full) if (days[0] == today and d_full) else 1.0
+    fracs = [frac0 if d == today else 1.0 for d in days]
+    nk = len(days)
+    # per day k: weekdays after it, extras on/after it per policy, AMBER run decisions per class
+    after = [nk - k - 1 for k in range(nk)]
+    ex_on = {pol: [edge_extras(d, pol) for d in days] for pol in (GREEN, AMBER, RED)}
+    ex_from = {pol: [sum(v[k:]) for k in range(nk)] for pol, v in ex_on.items()}
+    amber_runs = [{c: decide(c, AMBER, d)[0] for c in guarded} for d in days]
+    rng = random.Random(seed)
+    totals = []
+    for _ in range(n):
+        u, opt = float(used), float(optional_used)
+        for k in range(nk):
+            f, left = fracs[k], after[k]
+            p_full = u + f * d_full + left * d_full + ex_from[GREEN][k]
+            p_ess = u + f * d_ess + left * d_ess + ex_from[RED][k]
+            reserve = reserve_for(f + left, d_ess, cv)
+            tier, _ = compute_tier(u, reserve, p_full, p_full - opt, measured)
+            g = 0.0
+            for c, (cnt, avg) in guarded.items():
+                runs = tier in (GREEN, SURPLUS) or (tier == AMBER and amber_runs[k][c])
+                g += cnt * (avg if runs else SKIP_COST)
+            pol = GREEN if tier == SURPLUS else tier
+            noise = max(0.3, rng.gauss(1.0, cv))
+            cost = (ess_core + g) * f * noise + ex_on[pol][k]
+            if rng.random() < P_STUCK * f:
+                cost += STUCK_MINUTES
+            if tier == SURPLUS:
+                spend = spendable_minutes(u, p_full, p_ess, reserve, f + left, d_full, cv) / (left + 1)
+                spend = spend / OVERRUN * rng.uniform(0.6, OVERRUN)   # charged at the worst case
+                cost += spend
+                opt += spend
+            u += cost
+        totals.append(u)
+    totals.sort()
+    hit = sum(1 for t in totals if t >= CAP)
+    return {"n": n, "p_cap": hit / n, "p50": round(totals[n // 2], 1), "p99": round(totals[int(n * 0.99)], 1),
+            "p999": round(totals[min(n - 1, int(n * 0.999))], 1), "max": round(totals[-1], 1), "cv": cv,
+            "p_stuck_per_day": P_STUCK, "stuck_minutes": STUCK_MINUTES}
+
+
+# ====================================================================== surplus ("use it") jobs
+def load_tasks(path: Path | str | None = None) -> list[dict[str, Any]]:
+    import yaml  # the surplus planner runs after pip install; the guard itself never needs this
+
+    doc = yaml.safe_load(Path(path or REPO_ROOT / "config" / "budget.yml").read_text())
+    if doc.get("version") != 1:
+        raise ValueError("config/budget.yml: version must be 1")
+    tasks = []
+    for name, t in (doc.get("optional_jobs") or {}).items():
+        if t.get("cadence") not in ("daily", "weekly"):
+            raise ValueError(f"{name}: cadence must be daily | weekly")
+        if t.get("window") not in ("intraday", "after_close"):
+            raise ValueError(f"{name}: window must be intraday | after_close")
+        tasks.append({"name": name, "priority": int(t["priority"]), "enabled": bool(t.get("enabled", True)),
+                      "workflow": t.get("workflow", "optional.yml"), "window": t["window"], "cadence": t["cadence"],
+                      "cost_minutes": float(t.get("cost_minutes", 0)),
+                      "cost_per_slot": float(t.get("cost_per_slot", 0)),
+                      "what": t.get("what", "")})
+    return sorted(tasks, key=lambda x: x["priority"])
+
+
+def task_cost(task: dict, n_slots: int) -> float:
+    return task["cost_minutes"] + task["cost_per_slot"] * n_slots
+
+
+def read_dispatched(root: Path | str | None, month: str) -> list[dict]:
+    if not root:
+        return []
+    d = Path(root) / DISPATCH_DIR
+    out = []
+    for p in sorted(d.glob(f"{month}-*.json")) if d.exists() else []:
+        try:
+            out.append(json.loads(p.read_text()))
+        except ValueError:
+            continue
+    return out
+
+
+def plan_surplus(summary: dict, tasks: list[dict], dispatched: list[dict], now: datetime, window: str,
+                 n_slots: int) -> tuple[list[dict], str]:
+    """Optional jobs to dispatch now (priority order, cadence, today's share of the spare minutes)."""
+    if summary["tier"] != SURPLUS:
+        return [], f"tier {summary['tier']}: no optional jobs"
+    today = now.astimezone(NY).date()
+    iso = today.isocalendar()[:2]
+    allowance = summary["surplus"]["per_day"] - sum(x.get("cost", 0) for x in dispatched
+                                                    if x.get("day") == str(today))
+    picks = []
+    for t in tasks:
+        if not t["enabled"] or t["window"] != window:
+            continue
+        mine = [x for x in dispatched if x.get("task") == t["name"]]
+        if t["cadence"] == "daily" and any(x.get("day") == str(today) for x in mine):
+            continue
+        if t["cadence"] == "weekly" and any(date.fromisoformat(x["day"]).isocalendar()[:2] == iso for x in mine):
+            continue
+        c = task_cost(t, n_slots)
+        if c * OVERRUN > allowance:          # charged at the worst case (the jobs time out at 1.6x)
+            continue
+        picks.append({**t, "cost": c})
+        allowance -= c * OVERRUN
+    return picks, f"surplus: {summary['surplus']['per_day']:.0f} min/day spare; {len(picks)} job(s) fit"
+
+
+def gh_dispatch(workflow: str, task: str, cost: float, ref: str) -> bool:
+    """`gh workflow run` with the job's GITHUB_TOKEN (needs `actions: write`)."""
+    cmd = ["gh", "workflow", "run", workflow, "--ref", ref, "-f", f"task={task}", "-f", f"cost={cost:.0f}"]
+    env = {**os.environ, "GH_TOKEN": os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN", "")}
+    r = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=60)
+    if r.returncode != 0:
+        print(f"[budget] dispatch {task} failed: {r.stderr.strip()[:300]}")
+    return r.returncode == 0
+
+
+def record_dispatch(root: Path | str, task: dict, now: datetime, ok: bool) -> Path:
+    today = now.astimezone(NY).date()
+    p = Path(root) / DISPATCH_DIR / f"{today}-{task['name']}.json"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps({"day": str(today), "task": task["name"], "cost": task["cost"], "window": task["window"],
+                             "at": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "ok": ok}, indent=1) + "\n")
+    return p
+
+
+def trading_slot_count(path: Path | str | None = None) -> int:
+    import yaml
+
+    doc = yaml.safe_load(Path(path or REPO_ROOT / "config" / "paper_slots.yml").read_text())
+    return sum(1 for s in (doc.get("slots") or {}).values() if s.get("role") != "daylab")
+
+
+# ====================================================================== words
+def plain_english(s: dict | None, dispatched: list[dict] | None = None) -> list[str]:
+    """A short paragraph for the weekly digest."""
+    if not s:
+        return ["GitHub Actions minutes: no budget data yet (the first daily refresh hasn't run)."]
+    word = {SURPLUS: "🟢 green with spare minutes (extra checks are being run)",
+            GREEN: "🟢 green (everything runs)", AMBER: "🟡 amber (some extra jobs run less often)",
+            RED: "🔴 red (only trading and monitoring run)"}[s["tier"]]
+    p = s["projected"]
+    L = [f"GitHub Actions minutes this month ({s['month']}): **{s['used']:,} of {s['cap']:,} used**, on course "
+         f"for about **{p['full']:,.0f}** by month-end. Budget level: {word}."]
+    odds = s.get("odds")
+    if odds:
+        pc = odds["p_cap"]
+        L.append(f"Chance of hitting the free limit this month: {'under 0.01%' if pc < 1e-4 else f'{pc:.2%}'} "
+                 f"(a {s['reserve']:,.0f}-minute reserve is held back for trading and monitoring).")
+    if s.get("override"):
+        L.append(f"The level is forced to {s['override']} by the BUDGET_OVERRIDE setting "
+                 f"(it would be {s['tier_computed']}).")
+    n = len(s.get("skipped_jobs") or [])
+    if n:
+        L.append(f"To stay under the free limit, {n} non-essential job run(s) were skipped this month "
+                 "(self-tests, data prewarm or virtual forward tests). Trading and monitoring were never skipped.")
+    else:
+        L.append("No jobs have been skipped this month.")
+    if dispatched:
+        names = sorted({d["task"] for d in dispatched})
+        L.append(f"Spare minutes were used for {len(dispatched)} extra job run(s): {', '.join(names)}.")
+    for w in s.get("warnings") or []:
+        L.append(f"Note: {w}.")
+    return L
+
+
+# ====================================================================== CLI
+def _now(arg: str | None) -> datetime:
+    return datetime.fromisoformat(arg.replace("Z", "+00:00")).astimezone(UTC) if arg else datetime.now(UTC)
+
+
+def load_local(root: str | Path | None) -> dict | None:
+    if not root:
+        return None
+    p = Path(root) / CACHE_PATH
+    try:
+        return json.loads(p.read_text()) if p.exists() else None
+    except ValueError:
+        return None
+
+
+def save_local(root: str | Path, cache: dict) -> Path:
+    p = Path(root) / CACHE_PATH
+    p.parent.mkdir(parents=True, exist_ok=True)
+    tmp = p.with_suffix(".tmp")
+    tmp.write_text(json.dumps(cache, sort_keys=True, separators=(",", ":")) + "\n")
+    tmp.replace(p)
+    return p
+
+
+def _api(args) -> GitHub:
+    repo = args.repo or os.environ.get("GITHUB_REPOSITORY") or "jeffalopez/alpha-bot"
+    tok = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
+    if getattr(args, "token_stdin", False):          # local use: `gh auth token | ... --token-stdin`
+        tok = sys.stdin.readline().strip() or tok
+    return GitHub(repo, tok)
+
+
+def run_check(job: str, api: GitHub | None, now: datetime, override_raw: str | None, cache: dict | None = None,
+              cost: float | None = None, log: Callable[[str], None] = print) -> dict[str, Any]:
+    """The guard. Never raises for API trouble: falls back to the cached tier, then GREEN."""
+    override = parse_override(override_raw)
+    today_et = now.astimezone(NY).date()
+    if job in ESSENTIAL:                     # no API call at all: nothing can skip an essential job
+        _, why = decide(job, override or GREEN, today_et)
+        return {"job": job, "run": True, "tier": override or "n/a", "reason": why, "source": "essential",
+                "requests": 0, "seconds": 0}
+    summary, source, headroom = None, "api", None
+    t0 = time.monotonic()
+    try:
+        if api is None:
+            raise RuntimeError("no API client")
+        if cache is None:
+            cache = api.read_cache()
+        cache2, live = refresh(api, cache, now, log=log)
+        summary = summarize(cache2, live, now, override)
+        tier, headroom = summary["tier"], summary["headroom"]
+        if cost is None and job in summary["profile"]:
+            cost = summary["profile"][job]["avg_minutes"]
+    except Exception as e:  # noqa: BLE001 - the guard must never fail its job
+        cached = roll_month(cache, now).get("summary") if cache else None
+        if cached and cached.get("month") == _month_key(now.date()):
+            tier, source = override or cached.get("tier", GREEN), f"cached summary ({type(e).__name__}: {e})"
+            headroom = cached.get("headroom")
+        else:
+            tier, source = override or GREEN, f"fallback green ({type(e).__name__}: {e})"
+        log(f"::warning::budget guard: API unavailable, using {source}")
+    if override and job != "optional":
+        headroom = None                      # a forced tier is obeyed as is (the reserve still binds optional jobs)
+    run, why = decide(job, tier, today_et, headroom, cost)
+    out = {"job": job, "run": run, "tier": tier, "reason": why, "source": source,
+           "seconds": round(time.monotonic() - t0, 2), "requests": api.requests if api else 0}
+    if summary:
+        out.update(used=summary["used"], projected=summary["projected"]["full"], reserve=summary["reserve"],
+                   headroom=summary["headroom"])
+    return out
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = p.add_subparsers(dest="cmd", required=True)
+    for name in ("check", "report", "refresh", "surplus"):
+        sp = sub.add_parser(name)
+        sp.add_argument("--repo", default=None)
+        sp.add_argument("--now", default=None, help="ISO time (tests / what-if)")
+        sp.add_argument("--root", default=None, help="paper-reports checkout (ops/budget.json)")
+        sp.add_argument("--token-stdin", action="store_true", help="read the API token from stdin")
+        if name == "check":
+            sp.add_argument("--job", required=True, choices=list(ESSENTIAL + GUARDED))
+            sp.add_argument("--cost", type=float, default=None, help="expected minutes (optional jobs)")
+            sp.add_argument("--github-output", action="store_true", help="append run=/tier= to $GITHUB_OUTPUT")
+        if name == "report":
+            sp.add_argument("--json", action="store_true")
+            sp.add_argument("--full", action="store_true", help="rescan the whole month (ignore the cache window)")
+        if name == "surplus":
+            sp.add_argument("--window", required=True, choices=["intraday", "after_close"])
+            sp.add_argument("--dispatch", action="store_true", help="actually run `gh workflow run`")
+            sp.add_argument("--ref", default=os.environ.get("GITHUB_REF_NAME") or "main")
+            sp.add_argument("--config", default=None)
+    a = p.parse_args(argv)
+    now = _now(a.now)
+    override_raw = os.environ.get("BUDGET_OVERRIDE")
+    api = _api(a)
+    if a.cmd == "check":
+        res = run_check(a.job, api, now, override_raw, cache=load_local(a.root), cost=a.cost)
+        line = (f"[budget] job={res['job']} run={str(res['run']).lower()} tier={res['tier']} "
+                f"used={res.get('used', '?')} projected={res.get('projected', '?')} reserve={res.get('reserve', '?')} "
+                f"({res['reason']}; {res.get('requests', 0)} requests, {res.get('seconds', 0)}s; {res['source']})")
+        print(line)
+        if not res["run"]:
+            print(f"::notice title=Budget guard::skipping {res['job']}: {res['reason']} "
+                  f"(used {res.get('used', '?')} of {CAP} min)")
+        if a.github_output and os.environ.get("GITHUB_OUTPUT"):
+            with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+                f.write(f"run={str(res['run']).lower()}\ntier={res['tier']}\n")
+        if os.environ.get("GITHUB_STEP_SUMMARY"):
+            with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
+                f.write(line + "\n")
+        return 0
+    cache = load_local(a.root)
+    if a.cmd == "surplus":
+        s = (cache or {}).get("summary")
+        fresh = s and s.get("month") == _month_key(now.date()) and \
+            (now - (_ts(s.get("as_of")) or now - timedelta(days=1))) < timedelta(minutes=30)
+        if not fresh:
+            if cache is None:
+                cache = api.read_cache()
+            cache, live = refresh(api, cache, now, log=lambda m: print(m, file=sys.stderr))
+            s = summarize(cache, live, now, parse_override(override_raw))
+        tasks = load_tasks(a.config)
+        disp = read_dispatched(a.root, s["month"])
+        picks, why = plan_surplus(s, tasks, disp, now, a.window, trading_slot_count())
+        print(f"[budget] {why}")
+        for t in picks:
+            ok = gh_dispatch(t["workflow"], t["name"], t["cost"], a.ref) if a.dispatch else False
+            if a.dispatch and a.root:
+                record_dispatch(a.root, t, now, ok)
+            print(f"[budget]   {'dispatched' if ok else 'would dispatch'} {t['name']} (~{t['cost']:.0f} min)")
+        return 0
+    if cache is None and a.cmd == "report":
+        try:
+            cache = api.read_cache()
+        except Exception as e:  # noqa: BLE001
+            print(f"[budget] no cache ({type(e).__name__}: {e}); full scan")
+    cache, live = refresh(api, cache, now, full=(a.cmd == "refresh" or getattr(a, "full", False)),
+                          log=lambda m: print(m, file=sys.stderr))
+    s = summarize(cache, live, now, parse_override(override_raw), sim_n=SIM_N)
+    if a.cmd == "refresh":
+        if not a.root:
+            p.error("refresh needs --root")
+        cache["summary"] = s
+        path = save_local(a.root, cache)
+        print(f"[budget] wrote {path}: tier={s['tier']} used={s['used']} projected={s['projected']} "
+              f"reserve={s['reserve']} P(cap)={s['odds']['p_cap']:.4%}")
+        return 0
+    if a.json:
+        print(json.dumps(s, indent=2))
+        return 0
+    print(f"[budget] {s['month']} as of {s['as_of']}: used {s['used']} / {CAP} min "
+          f"(by class {s['used_by_class']}; by workflow {s['used_by_workflow']})")
+    print(f"[budget] daily cost full/amber/essential = {s['daily']} over {s['remaining_weekdays']} more weekdays")
+    print(f"[budget] projected month-end {s['projected']}; reserve {s['reserve']}, headroom {s['headroom']}, "
+          f"surplus {s['surplus']}")
+    print(f"[budget] tier {s['tier']} ({s['tier_reason']})" + (f" OVERRIDE {s['override']}" if s["override"] else ""))
+    o = s["odds"]
+    print(f"[budget] simulation n={o['n']}: P(month-end >= {CAP}) = {o['p_cap']:.4%}; p50 {o['p50']}, p99 {o['p99']}, "
+          f"p99.9 {o['p999']}, max {o['max']} (cv {o['cv']})")
+    for cls, pr in s["profile"].items():
+        print(f"[budget]   {cls:9s} {pr['jobs_per_weekday']:6.2f} jobs/weekday x {pr['avg_minutes']:5.2f} min "
+              f"({pr['source']})")
+    for w in s["warnings"]:
+        print(f"[budget] WARNING {w}")
+    print(f"[budget] {api.requests} API requests")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
