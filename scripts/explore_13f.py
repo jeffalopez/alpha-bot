@@ -63,7 +63,8 @@ def raw_close_loader():
 
 
 # ---------------------------------------------------------------- prepare
-def prepare() -> None:
+def prepare(reuse: bool = False) -> None:
+    """``reuse``: keep the manager stats / ideas already computed (re-run mapping only)."""
     import dotenv
     dotenv.load_dotenv(os.path.expanduser("~/alpha-bot/.env"))
     WORK.mkdir(parents=True, exist_ok=True)
@@ -71,13 +72,16 @@ def prepare() -> None:
     orig, hold, agg = d["originals"], d["holdings"], d["aggregate"]
     log(f"[13f] {len(d['filings'])} filings, {len(orig)} original holdings reports, "
         f"{orig['cik'].nunique()} managers, {len(hold)} small-filer holding rows")
-    stats = tf.manager_stats(orig, hold, agg)
-    stats.to_pickle(WORK / "stats.pkl")
-    elig = tf.eligible(stats)
-    log(f"[13f] eligible filings {len(elig)} from {elig['cik'].nunique()} managers")
-    mw = tf.market_weights(agg)
-    bi = tf.best_ideas(elig, hold, mw)
-    bi.to_pickle(WORK / "ideas_raw.pkl")
+    if reuse and (WORK / "ideas_raw.pkl").exists():
+        bi = pd.read_pickle(WORK / "ideas_raw.pkl")
+    else:
+        stats = tf.manager_stats(orig, hold, agg)
+        stats.to_pickle(WORK / "stats.pkl")
+        elig = tf.eligible(stats)
+        log(f"[13f] eligible filings {len(elig)} from {elig['cik'].nunique()} managers")
+        mw = tf.market_weights(agg)
+        bi = tf.best_ideas(elig, hold, mw)
+        bi.to_pickle(WORK / "ideas_raw.pkl")
     cusips = sorted(bi["cusip"].unique())
     log(f"[13f] {len(cusips)} CUSIPs held by eligible managers "
         f"({bi[bi.best]['cusip'].nunique()} best-idea CUSIPs)")
@@ -229,20 +233,25 @@ def run(log_rows: bool, out: str | None) -> None:
 
     start = sessions[0]
     results = {"coverage": coverage, "trials": []}
-    for tid, name, cnt, p in (("X13F-1", "thirteenf_best_ideas", counts_best, {"leg": "best idea per manager"}),
-                              ("X13F-2", "thirteenf_non_best", counts_non, {"leg": "non-best holdings"})):
+    # X13F-2 spreads ~1,800 names at ~0.05% each: a 0.002 band would block almost every entry
+    # (dry run: 255 of 1,762 target names held, 66% gross), so it runs with band 0 (prereg amendment)
+    for tid, name, cnt, p in (("X13F-1", "thirteenf_best_ideas", counts_best, {"leg": "best idea per manager",
+                                                                               "band": 0.002}),
+                              ("X13F-2", "thirteenf_non_best", counts_non, {"leg": "non-best holdings", "band": 0.0})):
         w, rb = to_w(cnt)
         for bps, kind in ((5.0, "exploration"), (10.0, "stress")):
             r = evaluate_portfolio(name, {**p, "trial_id": tid, "prereg": PREREG, "aum_max": 2e9, "min_streak": 8,
                                           "min_top10": 0.5, "max_turnover": 0.25, "stale_days": 135},
-                                   w, allp, rebalance=rb, slippage_bps=bps, kind=kind, log=log_rows, start=start,
+                                   w, allp, rebalance=rb, slippage_bps=bps, band=p["band"], kind=kind, log=log_rows,
+                                   start=start,
                                    universe="13f_small_concentrated_alpaca", extra_bench=extra_bench,
                                    notes=f"{tid} 13F best ideas (exploration track)")
             results["trials"].append({"id": tid, "kind": kind, "bps": bps,
                                       **{k: x for k, x in r.items() if k not in ("equity", "bench_equity")}})
             log(f"{tid} {kind} {bps}: " + json.dumps({k: r[k] for k in ("sharpe", "cagr", "max_dd", "psr_excess",
                                                                          "bench_sharpe", "bench_cagr", "turnover",
-                                                                         "avg_names", "years_excess_pos")},
+                                                                         "avg_names", "avg_gross", "avg_target_names",
+                                                                         "years_excess_pos")},
                                                       default=str))
             if "GURU_sharpe" in r:
                 log(f"  GURU (from {r['GURU_start']}): sharpe {r['GURU_sharpe']:.3f} cagr {r['GURU_cagr']:.3%} "
@@ -271,8 +280,9 @@ def main() -> None:
     ap.add_argument("step", choices=["prepare", "run"])
     ap.add_argument("--log", action="store_true")
     ap.add_argument("--out", default=None)
+    ap.add_argument("--reuse", action="store_true", help="prepare: keep computed managers/ideas, redo mapping")
     a = ap.parse_args()
-    prepare() if a.step == "prepare" else run(a.log, a.out)
+    prepare(a.reuse) if a.step == "prepare" else run(a.log, a.out)
 
 
 if __name__ == "__main__":

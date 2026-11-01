@@ -353,7 +353,13 @@ def figi_candidates(data: list[dict]) -> list[str]:
     plain = [normalize_figi_ticker(d["ticker"]) for d in data if d.get("ticker")
              and re.fullmatch(r"[A-Z]{1,5}(\.[A-Z])?", normalize_figi_ticker(d["ticker"]))
              and d.get("marketSector") == "Equity"]
-    return list(pd.Series(plain).value_counts().index) if plain else []
+    if plain:
+        return list(pd.Series(plain).value_counts().index)
+    # composite quotes like COHRUSD / CBS/AEUR (European venues): strip the currency suffix
+    stripped = [re.sub(r"(USD|EUR|GBP|GBX|CHF|RUB)$", "", normalize_figi_ticker(d["ticker"])) for d in data
+                if d.get("ticker") and d.get("marketSector") == "Equity"]
+    stripped = [t for t in stripped if re.fullmatch(r"[A-Z]{1,5}(\.[A-Z])?", t)]
+    return list(pd.Series(stripped).value_counts().index) if stripped else []
 
 
 def figi_security_type(data: list[dict]) -> str:
@@ -382,6 +388,23 @@ class OpenFigi:
         tmp.write_text(json.dumps(self.cache))
         tmp.replace(self.cache_path)
 
+    def _single(self, c: str) -> None:
+        for attempt in range(6):
+            wait = self.min_interval - (time.monotonic() - self._last)
+            if wait > 0:
+                time.sleep(wait)
+            self._last = time.monotonic()
+            r = self.session.post(OPENFIGI_URL, json=[{"idType": "ID_CUSIP", "idValue": c}], timeout=60)
+            if r.status_code == 200:
+                out = r.json()
+                self.cache[c] = out[0].get("data", []) if out and isinstance(out[0], dict) else []
+                return
+            if r.status_code == 429 or r.status_code >= 500:
+                time.sleep(15 * (attempt + 1))
+                continue
+            self.cache[c] = []
+            return
+
     def map(self, cusips: Iterable[str], log: Callable[[str], None] = print) -> dict[str, list[dict]]:
         todo = sorted({c for c in cusips if c not in self.cache})
         for i in range(0, len(todo), 10):
@@ -394,8 +417,15 @@ class OpenFigi:
                 r = self.session.post(OPENFIGI_URL, json=[{"idType": "ID_CUSIP", "idValue": c} for c in batch],
                                       timeout=60)
                 if r.status_code == 200:
-                    for c, res in zip(batch, r.json(), strict=True):
-                        self.cache[c] = res.get("data", [])
+                    out = r.json()
+                    if len(out) != len(batch):        # malformed id in the batch: retry one by one
+                        if len(batch) > 1:
+                            for c in batch:
+                                self._single(c)
+                            break
+                        out = [{}]
+                    for c, res in zip(batch, out, strict=True):
+                        self.cache[c] = res.get("data", []) if isinstance(res, dict) else []
                     break
                 if r.status_code == 429 or r.status_code >= 500:
                     time.sleep(15 * (attempt + 1))

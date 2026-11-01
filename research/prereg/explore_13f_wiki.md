@@ -158,3 +158,14 @@ $5T, i.e. some filers report `VALUE` in dollars instead of thousands):
 - Instruments outside the top-500 universe use Alpaca `adjustment=all` bars split by
   `bulk.split_segments` without the universe's raw/adjusted reconciliation.
 - XWIKI fallback mapping is used only for the latest segment of a ticker (no `~` suffix).
+
+## Amendment 2026-11-01 (engine plumbing, made AFTER an unlogged dry run of X13F — disclosed)
+
+The unlogged dry run showed X13F-2 holding only 255 of its ~1,760 target names at 66% gross:
+its per-name targets (~0.05%) sit below the 0.002 rebalance band, so the engine never bought
+them. That is an execution artefact, not the pre-registered portfolio, so **X13F-2 runs with
+band 0**. X13F-1 keeps band 0.002 as registered (~210 names at ~0.5%, 93% gross). No other
+parameter changed; the X13F-1 and XWIKI numbers are unaffected. The dry-run X13F-1 numbers are
+the ones logged (identical spec). Because X13F-2's corrected result was seen before logging, the
+X13F-1 > X13F-2 leg of the graduation bar is judged on the corrected X13F-2 (stricter: the
+corrected X13F-2 is the better-performing version).

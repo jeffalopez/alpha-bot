@@ -132,7 +132,9 @@ def evaluate_portfolio(name: str, params: dict, weights: pd.DataFrame, panels: P
            "excess_sharpe": float(ex.mean() / ex.std() * math.sqrt(252)) if ex.std() > 0 else 0.0,
            "years_excess_pos": int((py["excess"] > 0).sum()), "n_years": len(py),
            "per_year": py[["return", "bench_return", "excess"]].round(4).to_dict(orient="index"),
-           "avg_names": float((res.weights > 1e-6).sum(axis=1).iloc[1:].mean())}
+           "avg_names": float((res.weights > 1e-6).sum(axis=1).iloc[1:].mean()),
+           "avg_gross": float(res.weights.sum(axis=1).iloc[1:].mean()),
+           "avg_target_names": float((w.loc[res.equity.index] > 0).sum(axis=1).mean())}
     for k, s in (extra_bench or {}).items():
         s = s.loc[res.equity.index[0]:res.equity.index[-1]].dropna()
         if len(s) > 20:

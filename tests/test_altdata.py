@@ -142,6 +142,9 @@ def test_figi_candidates_prefer_us_composite():
     assert tf.figi_candidates(data) == ["TWTR"]
     assert tf.figi_candidates([{"ticker": "BRK/B", "exchCode": "US"}, *data]) == ["BRK.B"]
     assert tf.figi_candidates([]) == []
+    assert tf.figi_candidates([{"ticker": "COHRUSD", "exchCode": "XS", "marketSector": "Equity"},
+                               {"ticker": "COHREUR", "exchCode": "XS", "marketSector": "Equity"}]) == ["COHR"]
+    assert tf.figi_candidates([{"ticker": "CBS/AEUR", "exchCode": "XS", "marketSector": "Equity"}]) == ["CBS.A"]
 
 
 def test_verify_mappings_keeps_only_price_matched_periods():
