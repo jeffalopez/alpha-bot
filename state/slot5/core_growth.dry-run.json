@@ -1,24 +1,47 @@
 {
  "alerts": [],
  "baseline": {
-  "as_of": "2026-11-01T15:29:28.762529-05:00",
+  "as_of": "2026-11-01T16:21:15.535647-05:00",
   "positions": {}
  },
- "decisions": [],
+ "decisions": [
+  {
+   "decision_date": "2026-10-30",
+   "fill_date": "2026-11-02",
+   "order_policy": {
+    "collar_pct": 0.05,
+    "max_retries": 3,
+    "mode": "collar"
+   },
+   "reason": "bootstrap",
+   "trade": true,
+   "weights": {
+    "DBC": 0.14286429691801666,
+    "EFA": 0.018620218938882653,
+    "EFO": 0.1031997635680639,
+    "SPY": 0.15662011098994957,
+    "UPRO": 0.5786956095850871
+   }
+  }
+ ],
  "equity_log": {
   "2026-10-30": 1000000.0
  },
- "held": {
-  "alerts": [
-   "selftest_tests"
-  ],
-  "last": "2026-11-02",
-  "since": "2026-11-02",
-  "skipped_reason": "bootstrap",
-  "tier": "DEGRADE"
- },
  "last_completed": null,
- "last_target": null,
+ "last_target": {
+  "complete": false,
+  "decision_date": "2026-10-30",
+  "fill_date": "2026-11-02",
+  "reason": "bootstrap",
+  "repair_attempts": 0,
+  "weights": {
+   "DBC": 0.14286429691801666,
+   "EFA": 0.018620218938882653,
+   "EFO": 0.1031997635680639,
+   "SPY": 0.15662011098994957,
+   "UPRO": 0.5786956095850871
+  }
+ },
  "mismatch": null,
  "params": {
   "cash_symbol": "BIL"
