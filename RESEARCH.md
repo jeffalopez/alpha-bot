@@ -14,6 +14,7 @@
 - [Macro, cross-asset, and options edges](#macro-cross-asset-and-options-edges)
 - [Unconventional and alternative-data edges](#unconventional-and-alternative-data-edges-exploration-scouting)
 - [Frontier AI/ML for market prediction](#frontier-aiml-for-market-prediction-20232026)
+- [Intraday round 2: auction fills, overnight drift, and flow effects](#intraday-round-2-auction-fills-overnight-drift-and-flow-effects)
 - [Behavioral and pattern-recognition edges](#behavioral-and-pattern-recognition-edges-round-2-scouting)
 - [Structural edges: taxes, leverage, costs, and pre-2016 stock data](#structural-edges-taxes-leverage-costs-and-pre-2016-stock-data)
 - [How professional quant funds work, and a target architecture](#how-professional-quant-funds-work-and-a-target-architecture)
@@ -285,6 +286,98 @@ Sources: [Sarkar-Vafa](https://www.semanticscholar.org/paper/e5097ccd4477c454e0d
 [Buncic critique](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=5239006) ·
 [RL robustness](https://www.arxiv.org/abs/2306.10950) · [BSIC GNN test](https://bsic.it/trading-the-network-ii-what-should-an-edge-mean/) ·
 [Numerai models](https://docs.numer.ai/numerai-tournament/models) · [Krauss-Do-Huck](https://ideas.repec.org/a/eee/ejores/v259y2017i2p689-702.html)
+## Intraday round 2: auction fills, overnight drift, and flow effects
+
+**Researched:** 2026-10-31 (fresh web search, plus a full-text read of Baltussen-Da-Soebhag
+2025) · **Re-verify by:** 2027-01-31 for the Alpaca order rules; academic findings yearly
+
+**Question:** round 1 found intraday edges of ≈ 5–8 bp against ≈ 5 bp costs. Are there
+intraday-style edges > 10 bp a trade, or with very low turnover, that still work after 2015?
+Can we trade more cheaply? Ranked by usefulness to this bot:
+
+1. **Auction orders are the main cost lever.**
+   - Alpaca supports `time_in_force="opg"` (market/limit-on-open) and `"cls"`
+     (market/limit-on-close) for equities. Both route to the primary exchange's auction.
+   - **Cutoffs:** OPG is rejected 09:28–19:00 ET; CLS is rejected after 15:50 ET.
+   - Auction fills pay **no spread**. The remaining cost is the SEC fee on sells (≈ 0.28 bp)
+     plus impact, which is ≈ 0 at $100k in SPY/QQQ.
+   - **Caveat: Alpaca *paper* fills OPG/CLS like ordinary market orders** at the open or
+     close bid/ask, not at the auction price, so paper can't measure auction costs.
+   - Our check: the SIP daily `open` matches the first minute's open within 0.2 bp, and the
+     daily `close` is the official close. Daily bars can therefore price auction fills.
+2. **Overnight drift, conditional (Boyarchenko-Larsen-Whelan 2023, RFS).**
+   - Close → open earns more than half the S&P 500 futures return (1998–2019). Most of it
+     comes at 2–3 a.m. ET (the European open).
+   - It's **concentrated after end-of-day sell-offs**: with a bottom-tercile closing order
+     imbalance, overnight returns run about +20% annualized. After top-tercile imbalances
+     the overnight return is negative.
+   - Mechanism: dealers who absorbed the selling are paid for holding inventory overnight.
+   - Tradable with one CLS buy and one OPG sell. → **R2I-2.**
+3. **Unconditional overnight ("night trading")** (Cliff-Cooper-Gulen 2008; Lou-Polk-Skouras
+   2019 "tug of war"; Knuteson 2016–2022).
+   - Intraday returns are ≈ 0, and the premium is earned overnight.
+   - Alpha Architect (SPY 1993–2020): the edge holds gross and net in sample but is
+     statistically weak, and smaller after 2000.
+   - Pays 2 sides every day. → **R2I-1** (the baseline for R2I-2).
+4. **Calendar rebalancing flows (Harvey-Mazzoleni-Melone 2025, "The Unintended
+   Consequences of Rebalancing").**
+   - About $20T follows fixed stock/bond targets. When stocks are overweight, rebalancers
+     sell, and equity returns are about **−17 bp the next day**. The effect is strongest in
+     the last week of the month and in illiquid periods.
+   - The paper's strategy pairs S&P and T-note futures (1997–2023). A long-only reading:
+     own SPY into month-end only when stocks lagged bonds month-to-date. → **R2I-3.**
+   - Figures come from secondary summaries; the SSRN full text wasn't read.
+5. **Turn of the month.**
+   - Long-run evidence (1980–2024 rule: buy the close of T−1, sell the close of day 3)
+     persists. Post-ETF work finds it concentrated in the first day of the month.
+   - Only 24 sides a year, so it's cost-insensitive. → **R2I-4.**
+6. **Cross-sectional end-of-day reversal (Baltussen-Da-Soebhag 2025).**
+   - Stocks that fell from the open to 15:30 rebound in the last 30 minutes: **3.78 bp/day**
+     value-weighted L-S, and 3.41 bp/day among the largest 20% of stocks (1993–2019).
+   - It comes mostly from the losers, and it's distinct from market-level momentum.
+   - The authors concede it's not exploitable after costs except by market makers. ❌
+7. **Leveraged-ETF and gamma end-of-day flows.**
+   - LETF rebalancing explains about ⅓ of late-day volatility (2006–2011, Rodier et al.).
+     Trading profits were concentrated in late 2008.
+   - Barbon-Beckmeyer-Buraschi-Moerke: LETF flows and option delta-hedging drive end-of-day
+     momentum or reversal, with the sign set by dealer gamma.
+   - Gamma data (OptionMetrics) is paid, and the market-level effect is what round-1 Gao
+     measured at ≈ 0. ❌
+8. **Pre-FOMC drift:** it disappeared after 2015 (Kurov-Wolfe-Gilbert 2021, FRL). Ben
+   Dor-Rosa disagree. ❌
+9. **Opening-gap fade / gap fill:** there are only blog base rates. Small-gap "fill rates"
+   are arithmetic, not edge. ❌
+10. **ORB / Zarattini follow-ups:**
+    - The QQQ/TQQQ ORB papers assume no spread, no slippage, and 4× leverage.
+    - An independent 2015–2026 replication on five indices nets ≈ 0.
+    - The SPY intraday-momentum paper's Sharpe 1.33 uses leverage. ❌
+11. **Closing-auction price pressure reverses overnight** (Bogousslavsky-Muravyev 2023,
+    JFM). Deviations from the 16:00 midquote fully reverse by the next open. It supports
+    the R2I-2 mechanism, and it warns that buying in the close auction on heavy-buy days
+    pays that pressure.
+
+**What it means for the bot:** auction fills plus ≤ 1 round trip a day (or monthly) is the
+only way intraday-style ideas clear costs. **Tested as R2I-1 … R2I-5. Nothing graduated**
+([results](#intraday-round-2-r2i-1--r2i-5--exploration-trials-2026-10-31)).
+
+Sources: [Baltussen-Da-Soebhag EOD reversal](https://academicweb.nd.edu/~zda/EOD.pdf) ·
+[Barbon et al. LETF/options flows](https://papers.ssrn.com/abstract=3925725) ·
+[LETF end-of-day (CXO)](https://www.cxoadvisory.com/?p=22247) ·
+[Overnight drift, Liberty Street](https://libertystreeteconomics.newyorkfed.org/2021/05/the-overnight-drift-in-us-equity-returns/) ·
+[Boyarchenko-Larsen-Whelan RFS](https://ideas.repec.org/a/oup/rfinst/v36y2023i9p3502-3547..html) ·
+[Lou-Polk-Skouras](https://personal.lse.ac.uk/polk/research/TugOfWar.pdf) ·
+[Overnight costs (Alpha Architect)](https://alphaarchitect.com/trading-costs-wipe-out-the-overnight-return-anomaly/) ·
+[Knuteson 2022](https://arxiv.org/abs/2201.00223v1) ·
+[Harvey et al. rebalancing (Duke)](https://www.fuqua.duke.edu/duke-fuqua-insights/what-do-pensions-lose-from-rebalancing) ·
+[Rebalancing strategy (CXO)](https://cxoadvisory.com/calendar-effects/exploiting-predictable-institutional-portfolio-rebalancing) ·
+[TOM in the ETF era](https://www.financialplanningassociation.org/article/journal/APR11-turn-month-anomaly-age-etfs-reexamination-return-enhancement-strategies) ·
+[TOM 1980–2024](https://www.etftrends.com/etf-strategist-channel/turn-month-effect/) ·
+[Pre-FOMC drift disappearing](https://www.skidmore.edu/economics/documents/KurovWolfeGilbert-TheDisappearingPre-FOMC-Announce-Drift-200914.pdf) ·
+[Gap base rates](https://www.thetrading.tools/gap-analysis) ·
+[ORB replication](https://www.mql5.com/en/blogs/post/776235) ·
+[Bogousslavsky-Muravyev](https://aeaweb.org/conference/2021/preliminary/paper/H9T4hef7) ·
+[Alpaca TIF enums](https://alpaca.markets/sdks/python/api_reference/trading/enums.html) ·
+[Alpaca paper OPG/CLS fills](https://forum.alpaca.markets/t/accurate-opg-and-cls-prices-for-paper-trading/3762)
 
 ## Behavioral and pattern-recognition edges (round-2 scouting)
 
@@ -708,7 +801,7 @@ Beating SPY's CAGR from there requires leverage, which our risk policy currently
 | **ML cross-sectional** (Gu-Kelly-Xiu 2020) | Real, but profits concentrate in illiquid names | LightGBM on 20–40 free features, monthly, rank target, long top decile. Purged walk-forward. Later phase |
 | **Lazy Prices** (10-K text changes, Cohen-Malloy-Nguyen 2020) | Strong historically, up to 188 bps/month long-short | Cheap: TF-IDF cosine similarity of Item 1A/7 year over year from EDGAR, **no LLM needed**. Underweight the bottom quintile. Selection add-on for S1 |
 | LLM news sentiment | Real but decaying and crowded; needs a paid news feed | ❌ for now |
-| **Intraday** | Retail day traders lose (Taiwan: losses in all 15 years; Brazil: 1.1% earned more than minimum wage). Opening-range breakout nets to about 0 after costs | Low priority. Test only the Gao et al. 2018 last-half-hour SPY momentum on 1-minute bars with 2+ bps per side. A cost drag of 2–5% a year eats most of the edge. **Tested 2026-10-31 (Gao + noise-area, 6 trials): all fail after costs. See [Our backtest results → Intraday](#intraday-s3--pre-registered-trials-2026-10-31)** |
+| **Intraday** | Retail day traders lose (Taiwan: losses in all 15 years; Brazil: 1.1% earned more than minimum wage). Opening-range breakout nets to about 0 after costs | Low priority. Test only the Gao et al. 2018 last-half-hour SPY momentum on 1-minute bars with 2+ bps per side. A cost drag of 2–5% a year eats most of the edge. **Tested 2026-10-31 (Gao + noise-area, 6 trials): all fail after costs. See [Our backtest results → Intraday](#intraday-s3--pre-registered-trials-2026-10-31)**. **Round 2 (auction-only fills, overnight and month-end flows, R2I-1 … R2I-5): nothing graduates. See [round 2](#intraday-round-2-r2i-1--r2i-5--exploration-trials-2026-10-31)** |
 
 **Validation methodology (adopted for the harness):**
 - Pre-register specs and count every trial.
@@ -1147,6 +1240,129 @@ against a zero Sharpe.
 - **Trial budget:** about 6.9 years of daily observations. The deflation is harsh by design.
 - **Cost floor:** CLAUDE.md §6 asks for ≥ 5 bps. Our base case is 2 bps per side plus 1 bp
   MOC, which is 5 bps per round trip, and the stress runs go to 12–13 bps per round trip.
+
+### Intraday round 2 (R2I-1 … R2I-5) — exploration trials, 2026-10-31
+
+**Pre-registration:** `research/prereg/round2_intraday.md`, committed (c31761b) before any
+code or result. Exploration track: a pass would only allow a confirmation-track
+pre-registration. Ideas came from the Phase A review
+([Intraday round 2: auction fills and flow effects](#intraday-round-2-auction-fills-overnight-drift-and-flow-effects)).
+**Theme:** round 1 failed on edge-vs-cost, so these trials trade only in the
+**opening/closing auctions** (no spread) or about once a month.
+
+**Setup:**
+- **Window:** 2016-04-01 → 2022-12-30 (DEV), identical for every trial.
+- **Auction prices:** the daily SIP bar (`adjustment=all`). Its `open` is the opening print:
+  it matches the first minute bar's open within 0.16 bp on SPY and 0.26 bp on QQQ. Its
+  `close` is the official closing-auction price, 1.8 bp (abs) from the 15:59 bar, unbiased.
+- **Simulator:** `backtest/intraday.run_auction`. Exposure is set at each auction; a change
+  of |Δw| costs |Δw| × cost.
+- **Costs:** the base is 1 bp per side for auction fills (justified in the prereg), but
+  **pass bars are judged at the §6 floor: 2.5 bp per side, a 5 bp round trip**. A second
+  stress run uses 5 bp per side. R2I-5 enters with market orders at ≥ 2 bp.
+- **Benchmark:** SPY buy-and-hold over the same window: **11.5% CAGR, Sharpe 0.68,
+  max DD −33.8%**.
+
+| Trial | Sym | Cost (per side) | CAGR | Sharpe | Vol | Max DD | Time in mkt | Trades | Avg trade net (gross) | Corr SPY | PSR | DSR | Yrs > 0 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| R2I-1 overnight hold | SPY | 1 auction | +3.2% | 0.32 | 12.3% | −33.0% | 50% | 1700 | +1.5 bp (+3.5) | 0.68 | 0.79 | 0.00 | 5 |
+| | SPY | **2.5 (floor)** | −4.3% | −0.30 | | −36.2% | | | −1.5 bp | | 0.21 | 0.00 | 4 |
+| | SPY | 5 | −15.7% | −1.32 | | −68.7% | | | −6.5 bp | | 0.00 | 0.00 | 0 |
+| R2I-1 overnight hold | QQQ | 1 auction | +4.5% | 0.39 | 14.0% | −29.0% | 50% | 1700 | +2.2 bp (+4.2) | 0.65 | 0.84 | 0.00 | 5 |
+| | QQQ | **2.5 (floor)** | −3.1% | −0.15 | | −34.0% | | | −0.8 bp | | 0.35 | 0.00 | 5 |
+| | QQQ | 5 | −14.5% | −1.05 | | −65.4% | | | −5.8 bp | | 0.00 | 0.00 | 0 |
+| R2I-2 overnight after late sell-off | SPY | 1 auction | +4.2% | 0.66 | 6.6% | −8.3% | 17% | 584 | +5.0 bp (+7.0) | 0.37 | 0.96 | 0.00 | 7 |
+| | SPY | **2.5 (floor)** | +1.6% | 0.27 | | −11.5% | | | +2.0 bp | | 0.76 | 0.00 | 3 |
+| | SPY | 5 | −2.8% | −0.39 | | −21.0% | | | −3.0 bp | | 0.16 | 0.00 | 1 |
+| R2I-2 overnight after late sell-off | QQQ | 1 auction | +6.4% | 0.77 | 8.4% | −14.7% | 17% | 588 | +7.5 bp (+9.5) | 0.35 | 0.98 | 0.00 | 5 |
+| | QQQ | **2.5 (floor)** | +3.6% | 0.46 | | −18.8% | | | +4.5 bp | | 0.89 | 0.00 | 5 |
+| | QQQ | 5 | −0.8% | −0.05 | | −25.2% | | | −0.5 bp | | 0.45 | 0.00 | 2 |
+| R2I-3 month-end rebalancing | SPY | 1 auction | +1.2% | 0.24 | 5.9% | −11.2% | 5% | 25 | +37.9 bp (+39.9) | 0.32 | 0.73 | 0.00 | 3 |
+| | SPY | **2.5 (floor)** | +1.1% | 0.22 | | −11.5% | | | +34.9 bp | | 0.71 | 0.00 | 3 |
+| | SPY | 5 | +0.9% | 0.19 | | −12.1% | | | +29.9 bp | | 0.69 | 0.00 | 3 |
+| R2I-4 turn of month | SPY | 1 auction | +2.7% | 0.38 | 7.8% | −8.7% | 19% | 82 | +23.6 bp (+25.6) | 0.42 | 0.83 | 0.00 | 4 |
+| | SPY | **2.5 (floor)** | +2.3% | 0.33 | | −8.8% | | | +20.6 bp | | 0.80 | 0.00 | 4 |
+| | SPY | 5 | +1.7% | 0.25 | | −9.1% | | | +15.6 bp | | 0.74 | 0.00 | 4 |
+| R2I-5 noise area L/O, CLS exit | SPY | 2 mkt + 1 CLS | +1.6% | 0.39 | 4.4% | −8.9% | 33% of days | 662 | +1.8 bp (+5.2) | 0.30 | 0.85 | 0.00 | 4 |
+| | SPY | **2 + 3 (floor)** | +0.6% | 0.15 | | −12.2% | | | +0.7 bp | | 0.66 | 0.00 | 2 |
+| | SPY | 4 + 4 | −2.8% | −0.62 | | −25.5% | | | −2.8 bp | | 0.06 | 0.00 | 2 |
+| R2I-5 noise area L/O, CLS exit | QQQ | 2 mkt + 1 CLS | +4.3% | 0.76 | 5.8% | −5.1% | 32% of days | 639 | +4.6 bp (+8.1) | 0.31 | 0.98 | 0.00 | 6 |
+| | QQQ | **2 + 3 (floor)** | +3.2% | 0.58 | | −6.9% | | | +3.5 bp | | 0.94 | 0.00 | 6 |
+| | QQQ | 4 + 4 | −0.1% | 0.01 | | −15.1% | | | +0.1 bp | | 0.51 | 0.00 | 3 |
+
+Per-year returns at base cost (%, 2016 from April). SPY over the same window: +10.5, +21.8,
+−5.0, +31.1, +18.5, +28.6, −18.2.
+
+| Trial | 2016 | 2017 | 2018 | 2019 | 2020 | 2021 | 2022 |
+|---|---|---|---|---|---|---|---|
+| R2I-1 SPY | −0.9 | +8.0 | +9.1 | +9.0 | +5.2 | +11.8 | −17.5 |
+| R2I-1 QQQ | −0.3 | +13.9 | +10.0 | +9.3 | +18.6 | +10.6 | −24.6 |
+| R2I-2 SPY | +4.9 | +4.3 | +1.0 | +0.2 | +18.2 | +0.5 | +0.5 |
+| R2I-2 QQQ | +3.8 | +6.0 | −1.4 | −4.7 | +25.0 | +12.2 | +4.7 |
+| R2I-3 SPY | +5.0 | +1.9 | +12.0 | −1.3 | −3.3 | −3.1 | −2.0 |
+| R2I-4 SPY | −1.4 | +4.4 | −1.6 | +3.0 | +15.9 | +1.6 | −2.7 |
+| R2I-5 SPY | −1.9 | −3.7 | +0.4 | −2.0 | +0.1 | +8.7 | +10.4 |
+| R2I-5 QQQ | −2.5 | +1.8 | +2.1 | +4.6 | +6.0 | +4.0 | +13.7 |
+
+**Trial count and DSR:** 24 registry rows this round (8 `exploration` + 16 `stress`). With the
+35 rows already on main when this branch was cut, **N = 59**. The per-period Sharpe variance
+across the registry is 0.0115. DSR rounds to 0.00 for every row. No result has Sharpe > 1.5.
+
+**Sanity checks:**
+- **R2I-1 matches a direct decomposition.** SPY close → open averages +3.5 bp a night
+  (8.4%/yr compounded, 12.3% vol) vs +1.5 bp open → close (2.9%/yr). QQQ: +4.1 vs +2.5 bp.
+- **R2I-5's gross edge agrees with round 1:** +5.2 bp vs I3b's +5.4 (SPY), +8.1 vs +8.0 (QQQ).
+- **Tests:** offline look-ahead (perturbation) tests cover the sell-off signal (nothing after
+  15:50, and today excluded from the threshold), month-end MTD signals (nothing after T−4),
+  and the simulator's hand-computed returns and costs (`tests/test_intraday_round2.py`).
+
+**Verdict: nothing graduates.** No trial clears all three pre-registered bars at the §6
+floor (Sharpe ≥ SPY's 0.68, PSR ≥ 0.90, ≥ 4 positive years). What we learned:
+- **The night effect is real but too thin to trade daily.** About +3.5 bp of gross edge per
+  night pays 2–5 bp of costs. At the 5 bp floor it loses money, and it took the full 2022
+  drawdown (−17.5%).
+- **Conditioning on late-day selling doubles the overnight edge**, as Boyarchenko-Larsen-
+  Whelan predict: +7.0 bp (SPY) and +9.5 bp (QQQ) gross per night vs +3.5 / +4.2
+  unconditionally, at 17% time in market.
+  - At the floor it falls short: Sharpe 0.27 (SPY) and 0.46 (QQQ, PSR 0.89).
+  - About half the return is 2020.
+- **The calendar-flow trials (R2I-3, R2I-4) have large per-trade edges (+20 to +40 bp)
+  and almost no cost sensitivity**, because they trade 12–24 sides a year. But they're
+  in the market only 5–19% of the time, so Sharpe stays at 0.2–0.4 and returns are lumpy:
+  - R2I-3 is positive in only 3 of 7 years (just 25 trades);
+  - R2I-4's edge is mostly 2020.
+- **The cost re-test (R2I-5) confirms round 1's diagnosis.** On QQQ, pricing the MOC exit
+  at the real auction gives 0.58 at the floor, PSR 0.94, and 6 of 7 positive years. That
+  fails only the Sharpe-vs-SPY bar, but QQQ was already the round-1 robustness look, so
+  it's not independent evidence. SPY is 0.15.
+- **Near misses** (exploration notes, not candidates):
+  - R2I-2 QQQ and R2I-5 QQQ beat SPY's Sharpe at the 1 bp base cost (0.77, 0.76).
+  - Both need costs below the §6 floor to win, and both have DSR ≈ 0.
+  - They'd be worth revisiting only with **measured** auction-fill costs from real fills.
+    Alpaca paper doesn't simulate auctions (it fills OPG/CLS like market orders), so that
+    evidence needs live fills.
+- **Deployable form:** long-only, as tested; no long/short variant was run.
+
+**Limitations:**
+- **Auction prices:** the daily SIP open/close, rounded to the cent after adjustment
+  (≈ 0.6 bp on SPY, 1 bp on QQQ). Noise, not bias.
+- **Order timing:** the R2I-2 signal uses prices to 15:50, which matches the CLS order cutoff
+  per Alpaca's docs. In practice the order must be in before 15:50, so a live version would
+  have to use 15:49 or earlier.
+- **Paper fills:** Alpaca paper fills OPG/CLS as market orders, not at auction prices
+  (forum reports), so a paper shadow test can't validate auction costs.
+- **Trials share history:** R2I-1 and R2I-2 overlap (R2I-2's nights are a subset of
+  R2I-1's), as do R2I-5 and round-1's I3b. The trial count treats them as independent, which
+  is conservative for the DSR.
+- **Short window:** 6¾ years of DEV dominated by 2020. Every conditional effect leans on that
+  year.
+- **Shared cache side effect (fixed):** the first `load_daily_auction_bars` call asked for
+  2016-01-01, which missed the cache manifest's 2016-01-04 start. That re-downloaded SPY and
+  QQQ daily bars for DEV only, replacing the shared `bulk_all` files that ran to 2026.
+  - The loader now asks from 2016-01-04.
+  - BulkBars re-downloads automatically when a later range is requested, so nothing is lost.
+    No 2023+ data was evaluated.
+  - IEF's file had already been rewritten DEV-only, earlier, by another process.
 
 ## Strategy evidence: what actually beats the market
 

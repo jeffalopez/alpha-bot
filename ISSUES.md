@@ -183,7 +183,9 @@
 - **S2 "Trend Rider" (swing, daily bars).** Time-series momentum and moving-average trend
   following across stocks and ETFs. Fully free data.
 - **S3 "Intraday" (day trading). Jeff wants full capability: build it, test it, and deploy
-  it only if it passes.** *Status 2026-10-31: engine built; the Gao and noise-area trials all
+  it only if it passes.** *Round 2 (2026-10-31): the auction-only overnight, month-end, and
+  turn-of-month trials, plus a CLS-exit cost re-test, also fail at the §6 floor. Nothing
+  graduates (RESEARCH.md → Intraday round 2).* *Status 2026-10-31: engine built; the Gao and noise-area trials all
   failed after costs (RESEARCH.md). Not deployed. A new hypothesis would need a new
   pre-registration.* Minute-bar engine with realistic intraday costs (≥2 bps per
   side plus close-auction slippage). Test the best-evidenced candidates on 2016–2022
@@ -249,6 +251,11 @@
 
 ## 🐛 Known Bugs
 
+- [ ] **Shared bar cache gets overwritten with shorter ranges.** `BulkBars` replaces a
+      cached symbol when a request's range differs, so agents requesting DEV-only ranges
+      truncated `bulk_all/SPY.pkl`, `QQQ.pkl`, and `IEF.pkl` to 2016–2022. Research is
+      unaffected (it clips to DEV), and later ranges re-fetch automatically. **Fix:** merge
+      ranges in the cache instead of replacing them, with a test.
 - [ ] **Alpaca's adjusted BIL bars are wrong:** BIL's 1-for-2 reverse split on 2017-11-30 isn't
       applied, which creates a fake **+100% day**. Found by the long-history cross-check
       (RESEARCH.md → Long price history). Any DEV strategy that parks cash in Alpaca BIL (GTAA,
@@ -301,6 +308,38 @@
   COMP-A1 −0.3%/yr, COMP-A2 +0.5% (t 0.6): both fail. Post-2005 every leg is ≈ 0 or negative.
   DEV sanity: our issuance/52w/momentum legs track the academic ones (excess corr 0.45–0.62);
   GP (0.16) and SUE (0.17) don't. Details: RESEARCH.md → Pre-2016 signal check.
+- 2026-10-31: **Intraday round 2 (exploration track): auction-only and low-turnover ideas; nothing graduates.**
+  - **Research:** Phase A literature review in RESEARCH.md → Intraday round 2. Rejected
+    without spending a trial: cross-sectional end-of-day reversal (3.4 bp/day in large caps),
+    pre-FOMC drift (gone after 2015), gap fades, LETF/gamma flows, and ORB.
+  - **Pre-registration:** `research/prereg/round2_intraday.md`, committed before any code or
+    result.
+  - **Built:**
+    - `run_auction`, an OPG/CLS auction-fill simulator that can hold overnight;
+    - closing-auction MOC exits for `run_intraday`;
+    - 4 auction strategies and `scripts/intraday_round2.py`;
+    - 13 new offline tests (look-ahead, hand-computed costs, flat at the end).
+  - **Ran 5 trials** (8 base rows, `kind="exploration"`) plus 16 cost-stress rows: 24
+    registry rows, N = 59.
+  - **Nothing graduates.** Every trial fails the pass bars at the §6 floor of 5 bp per round
+    trip:
+    - **R2I-1 overnight hold:** Sharpe −0.30 on SPY.
+    - **R2I-2 overnight after a late sell-off:** doubles the overnight edge to +7 bp (SPY) and
+      +9.5 bp (QQQ) gross, but reaches only 0.27 / 0.46 vs SPY's 0.68.
+    - **R2I-3 month-end rebalancing:** 0.22. **R2I-4 turn of month:** 0.33.
+    - **R2I-5 noise-area with a CLS exit:** 0.15 on SPY, 0.58 on QQQ (QQQ PSR 0.94).
+    - DSR is 0.00 for all.
+  - **Decision: S3 stays research-only.** QQQ R2I-2 and R2I-5 beat SPY's Sharpe only at the
+    1 bp auction base cost, so they'd be revisited only with *measured* auction costs.
+    Alpaca paper can't provide that, because it fills OPG/CLS like market orders.
+  - **Side effect, fixed:** the first run's daily loader asked for 2016-01-01, which missed
+    the manifest's 2016-01-04 start. BulkBars then rewrote the shared
+    `~/alpha-bot/data/cache/bulk_all/{SPY,QQQ}.pkl` with DEV-only copies (they had run to
+    2026-10).
+    - The loader now asks from 2016-01-04.
+    - BulkBars re-downloads automatically when a later range is requested, so nothing is
+      lost. I deliberately did not re-download 2023+ myself.
+    - IEF's file had already been rewritten DEV-only by another process at 17:32.
 - 2026-10-31: Intraday branch merged. Corrected its trial count from N = 31 to 22 in RESEARCH.md; no verdict changed.
 - 2026-10-31: **S3 intraday built and tested; nothing passes.** I built minute SIP data (DEV only, calendar sessions, DST and
   half-days), an intraday backtester (fills at the next bar open, 2 bps/side + 1 bp MOC, no leverage, flat overnight), and the
