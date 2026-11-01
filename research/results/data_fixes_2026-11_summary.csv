@@ -1,0 +1,4 @@
+panel,instruments_before,instruments_after,close,close_member_days,handoff,handoff_member_days,rejected,rejected_member_days,spin_off,spin_off_member_days,stock_dividend,stock_dividend_member_days
+top500,1188,1189,323,185,1,0,1,0,14,11,,
+top500v2,1223,1224,323,185,1,0,1,0,14,11,,
+top2000v2_2000,4386,4387,690,489,1,0,2,2,19,19,9,5

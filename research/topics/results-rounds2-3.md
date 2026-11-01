@@ -8,6 +8,9 @@
 
 ### Round 2 confirmation: R2-1 STMOM and R2-2 VIX target (2026-10-31): ❌ both FAIL
 
+*✎ 2026-11-01 P9 data-fix rerun of R2-1 (identical spec, `dq1` panels, v1 and v2): Sharpe 0.520 → 0.518 / 0.521 →
+0.519, PSR(excess) 0.40 → 0.40. Every bar still fails. Grade unchanged (C) → [data_fixes_2026-11](../results/data_fixes_2026-11.md).*
+
 Both trials were pre-registered before any result (`research/prereg/round2_stmom.md` and
 `round2_vixtarget.md`), implemented in `strategies/round2.py`, run **once** with
 `scripts/run_round2.py`, and logged: 5 new registry rows, for **N = 45** rows in total. DSR uses

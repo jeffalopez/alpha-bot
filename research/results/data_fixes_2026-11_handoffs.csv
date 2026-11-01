@@ -1,0 +1,4 @@
+panel,instrument,date,before,detail,member_that_day
+top500,BHVN,2022-10-04,-0.945323,cut: BHVN~20221003 ends 2022-10-03; cash_merger → ?,False
+top500v2,BHVN,2022-10-04,-0.945323,cut: BHVN~20221003 ends 2022-10-03; cash_merger → ?,False
+top2000v2_2000,BHVN,2022-10-04,-0.945323,cut: BHVN~20221003 ends 2022-10-03; cash_merger → ?,False
