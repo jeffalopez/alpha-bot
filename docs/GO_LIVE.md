@@ -352,6 +352,43 @@ buying power hides this, a cash account would reject the last legs.
 | Day 30 | Written review in ISSUES.md: tracking, slippage per leg vs the per-symbol model, fees, clips and repairs, every alert and its fix; ladder criteria P2–P5 so far. | — |
 | Month 3 | First promotion review (P1–P8, Part D ladder). Claude proposes R2 only if every criterion passes; Jeff decides. | any P fails → stay at R1 for another 3 months |
 
+### Vehicle switch at go-live (signal → traded symbol map; built 2026-11-01)
+
+The live account trades cheaper funds than the paper slots, with the same signals
+(`research/results/execution_vehicles_2026-11.md`): **SPY → IVV, EFA → IEFA, GLD → GLDM, BIL → SGOV**, and
+DBC → PDBC only if the account is taxable. IEF, TLT and the leveraged funds keep their symbols. The engine side is
+built: an optional per-slot `vehicles:` map in `config/paper_slots.yml` (`execution/vehicles.py`, wired in
+`execution/live.py`; tests in `tests/test_vehicles.py`).
+
+- **What stays on the research symbol:** the bars the strategy sees and its target weights.
+- **What uses the traded fund, at its own prices:** orders, positions, reconciliation, the price-sanity check, the
+  sizing price and the collar (the vehicle's own prior close), the decision log and so the shadow simulator, and
+  the reports. Bad data on a signal symbol also freezes its vehicle.
+- **Checked every run:** both symbols of a pair must be `tradable` and `fractionable` on Alpaca. If not, that leg
+  trades the signal symbol and an engine alert (LOG) is raised. If the vehicle is already held, the pair is kept,
+  so a broker flag glitch never forces a sell-and-rebuy.
+- **Paper keeps no map**, so the forward record stays continuous (a test enforces it). With no map, the engine's
+  orders, reports and state are byte-identical to before (golden test against the pre-map code).
+- **Transitions:**
+  - The live account starts in cash, so day 0 simply buys the vehicles.
+  - A map added while the account holds the old symbol, a map removed, or both symbols held are each traded as
+    **one rotation**: reason `vehicle_transition` if nothing else trades, sells first, and the rotation's own
+    turnover added to the turnover limit.
+  - At `max_margin_multiplier = 1` the buying-power clip cuts the buys to cash, and the repair run buys the rest
+    after the sells fill, so the account never borrows.
+
+Go-live steps:
+1. **Day −7:** re-measure spreads and auction depth for the vehicles (`scripts/execution_vehicle_study.py`, with
+   the liquidity probe) and confirm every vehicle is `fractionable`.
+2. **Day −1 (G7):** run the live dry run with `--vehicles-preview` (or, before the map is in the file,
+   `--vehicles '{"SPY":"IVV","BIL":"SGOV"}'`, dry-run only). It prints each signal → traded pair, both prior
+   closes, and the mapped orders. The plan must match the paper slot's plan for the same day, apart from the
+   symbol swap and price-level rounding.
+3. **Day 0:** the live slot's `vehicles:` entry lands in the same reviewed commit as its keys and cap. Paper slots
+   stay unmapped.
+4. **G3 and the first 30 days:** compare live with its own simulator (same map), and live with paper allowing the
+   pre-registered vehicle gap (≤ 15 bps/yr on the S&P leg). A larger gap is investigated like any tracking break.
+
 ### Recommended first size (from the small-account and scaling simulations)
 
 Sources: `reports/live_readiness/small_account_and_order_policy.md` (2026-10-31) and

@@ -165,9 +165,10 @@ Newest first, one line each; the full text is behind each [full] link.
       accounts, account-config fields, the 2026-10 liquidity snapshot.
 - [ ] Record B1's deployment row (kill rules from `reports/stress/spy_voltarget.md` p99 bands, BIL/SGOV cash)
       in `research/deployments.csv`. Re-run `scripts/stress_rehearsal.py` with the deployed cash symbol first.
-- [ ] **Execution vehicle (studied 2026-11-01, `research/results/execution_vehicles_2026-11.md`; build before go-live):**
-      live money trades SPY→IVV, EFA→IEFA, GLD→GLDM, BIL→SGOV; paper slots keep their symbols. Needed: a per-account
-      `vehicles:` map in `execution/*`, a GO_LIVE G3/G7 note, spreads re-measured at go-live. [full][o11]
+- [ ] **Execution vehicle (studied 2026-11-01, `research/results/execution_vehicles_2026-11.md`):** live money trades
+      SPY→IVV, EFA→IEFA, GLD→GLDM, BIL→SGOV (PDBC if taxable); paper slots keep their symbols. Engine map ✅ built
+      (Done below). Left for go-live (GO_LIVE Part G → "Vehicle switch"): re-measure spreads, `--vehicles-preview`
+      dry run on the live account (G7), the live slot's `vehicles:` entry, G3 vehicle-gap allowance. [full][o11]
 - [ ] **R7-1 live blocker (≥ ≈ $100k): EFO and TYD are too thin**; any fix is a strategy change needing a new
       prereg before R7-1 can be proposed above ~$100k. [full][o11]
 - [ ] **Hash-locked Python dependencies (security review #5, required before live):** `requirements.lock` with
@@ -326,6 +327,13 @@ infrastructure chaos drills (`scripts/push_paper_reports.sh`), slot-5 leveraged-
 of the order path, CG-1 congressional study (❌ FAIL), security review + hardening, pre-flight review fixes
 (buying-power clip), cross-source data validation, FWD-0 real-fund forward benchmarks, P7 return stacking (❌ FAIL), fallback waits for in-progress GitHub runs (MR-5), Mac fallback verified for Monday.
 
+- 2026-11-01: **Signal → traded symbol map** (`execution/vehicles.py`, slot option `vehicles:`; no paper slot
+  uses it). Strategies compute on the research symbol. Orders, positions, reconciliation, price checks, collar,
+  shadow and reports use the vehicle at its own prices. Run-time fallback to the signal symbol (LOG alert) when a
+  side isn't tradable or fractionable, unless the vehicle is held. Map added, removed or both held → one rotation
+  (sells first, rotation turnover added to the limit, clip + repair at multiplier 1). `--vehicles-preview` /
+  `--vehicles` are dry-run only. No map = byte-identical (golden test against the pre-map engine).
+  `tests/test_vehicles.py`.
 - 2026-11-01: **Docs/gate cleanup** (Jeff-approved). ARCHITECTURE.md 200k → 30k chars, ISSUES.md 198k → 30k; change
   logs, Done items, full decision text and stale/duplicate items moved verbatim to `docs/history/` (100% line
   coverage). Gate: ARCHITECTURE.md only on structural changes; 40k caps (warn 32k) on all four core docs. Tests:

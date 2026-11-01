@@ -13,6 +13,10 @@
   whole shares + ``day`` fractional) collared around that close, prices each leg with
   `orders_policy.simulate_fill` on the day's open/high/low, and retries a target with unfilled legs on
   the following sessions (up to ``max_retries``). ``market`` (the default) keeps the original model.
+- Execution vehicles (execution/vehicles.py): the engine logs each decision's ``weights`` in TRADED symbols
+  (plus ``signal_weights`` and the ``vehicles`` map it used), so the replay trades the same funds at their own
+  prices. ``vehicles=`` maps decisions logged in signal symbols (no ``vehicles`` key) the same way, e.g. for
+  replaying a paper decision log as the live account would trade it.
 """
 from __future__ import annotations
 
@@ -68,14 +72,18 @@ def _entry_policy(d: dict, default: OrderPolicy) -> OrderPolicy:
 
 def simulate_equity(start: dict, decisions: list[dict], bars: dict[str, pd.DataFrame], sessions: pd.DatetimeIndex,
                     rcfg: RebalanceConfig, slippage_bps: float = 5.0,
-                    policy: OrderPolicy | None = None) -> pd.Series:
+                    policy: OrderPolicy | None = None, vehicles: dict[str, str] | None = None) -> pd.Series:
     """Simulated equity at each close in `sessions` (start session first).
 
     start = {"session", "cash", "positions_value": {sym: $}}; decisions = [{"fill_date", "weights",
     "trade": bool, optional "order_policy": {"mode", "collar_pct", "max_retries"}}]; bars =
     split-adjusted OHLC by symbol (session-date index). `policy` applies to decisions that don't log
-    their own (None = market).
+    their own (None = market). `vehicles` maps signal-symbol decisions to traded symbols (see module doc).
     """
+    if vehicles:
+        from alpha_bot.execution.vehicles import map_weights
+        decisions = [d if "vehicles" in d else {**d, "weights": map_weights(d.get("weights", {}), vehicles)}
+                     for d in decisions]
     sessions = pd.DatetimeIndex(sessions).sort_values()
     t0 = pd.Timestamp(start["session"])
     sessions = sessions[sessions >= t0]
