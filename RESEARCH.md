@@ -55,6 +55,8 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
 
 *(Max 10 lines, newest first, one line each; pruned monthly. Detail goes into the topic file.)*
 
+- 2026-11-01: CG-1 House leaders' disclosed stock buys (exploration, DEV) ❌ FAIL: CAR₁₂₆ +0.2 % (t 0.3), Sharpe
+  0.57 vs SPY 0.63 → [alt-data-behavioral](research/topics/alt-data-behavioral.md) (grade C).
 - 2026-11-01: RESEARCH.md restructured into this summary + `research/topics/` (content moved verbatim; old Index
   archived in `research/archive/RESEARCH_index_pre_2026-11-01.md`).
 - 2026-11-01: four audits (own backtests, strategy literature, intraday/alt-data, data/broker) graded every

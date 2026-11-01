@@ -1007,6 +1007,19 @@
 
 ## ✅ Done
 
+- 2026-11-01: **CG-1 congressional leaders' disclosed purchases (exploration, DEV 2016–22): ❌ FAIL, 8 of 9 bars.**
+  Pre-registered (`research/prereg/explore_congress_leaders.md`, commit 39d4194; Amendment A d848342, both before any
+  return), run once; 7 registry rows (N = 393). House only: 4,066 e-filed PTR PDFs parsed (scanned PTRs, ≈ 17–40 %
+  of filings by year, not parsed; 2012–14 index has no PTRs); leadership roster (Speaker, leaders, whips, committee
+  chairs/ranking) from the GPO Congressional Directory, 114th–117th. Leaders' purchases in the PIT top 1,000, bought
+  at the open after the filing date: net CAR₁₂₆ +0.18 % (t 0.26, n 761); all members +0.08 %. Portfolio Sharpe
+  (x T-bill) 0.57 vs SPY 0.63, 3-factor alpha +0.8 %/yr (t 0.39). Not worth a confirmation prereg. Results:
+  `research/results/explore_congress_leaders.md`; topic `research/topics/alt-data-behavioral.md`. Notes: **Senate
+  eFD skipped** (needs an in-session legal attestation an agent shouldn't give); **5 U.S.C. app. § 105(c)** forbids
+  using these reports "for any commercial purpose" (news media excepted): if a congressional signal ever came up
+  for live money, that's a legal question for Jeff first. Hosts for a cloud allow-list: `disclosures-clerk.house.gov`,
+  `www.govinfo.gov`, `api.govinfo.gov`. New: `data/congress.py`, `scripts/explore_congress.py`,
+  `tests/test_congress.py`, optional extra `pdf` (pypdf).
 - 2026-11-01: **Research knowledge base restructured** (Jeff-approved size cap, Decisions 2026-11-01). Docs + gate only:
   no trial, holdout, strategy or slot touched. RESEARCH.md 359,813 → ~22k chars: research quality standard (verbatim),
   25 graded one-line current conclusions with links, evidence per paper slot (9 slots), backtest-results table, open
