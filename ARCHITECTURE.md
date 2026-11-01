@@ -100,7 +100,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `backtest/monthly_proxy.py` | Monthly approximations of the core portfolio's rules for the 1970–1992 check. |
 | `backtest/stress.py` | Crash rehearsals: historical episodes, shocks, block bootstrap, `reports/stress/`. |
 | `backtest/leverage.py` | ⚗️ Levered-portfolio simulation (research only; live stays gross ≤ 1). |
-| `backtest/small_account.py` | Small-account simulator ($2k–$1M) under real broker constraints (cash-capped buys, no margin). |
+| `backtest/small_account.py` | Small-account simulator ($2k–$1M) under real broker constraints; buys budgeted like the live engine (`shadow.plan_engine_legs`). |
 | `backtest/tax.py` | After-tax lot ledger for a taxable account (lot methods, wash sales, §1256, federal + state); research only. |
 | `backtest/outcomes.py` | Investor-outcome distributions (stationary bootstrap, alpha haircut); report only. |
 | `backtest/bear_episodes.py` | Ex-post bear/correction dating and per-episode crash metrics. |
@@ -166,7 +166,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `execution/rebalance.py` | Pure `plan_rebalance`: targets + positions → OPG whole-share + `day` fractional legs (sells first, buys budgeted against them). |
 | `execution/orders_policy.py` | Pure protective order policy: collared limit orders vs market-on-open. |
 | `execution/safeguards.py` | Bug safeguards: data integrity, pre-trade validation, turnover, reconciliation, idempotency. |
-| `execution/shadow.py` | Paper shadow test: fills and equity vs the backtest simulator. |
+| `execution/shadow.py` | Paper shadow test: fills and equity vs the simulator; `plan_engine_legs` = the engine's plan → collar → never-borrow clip, shared with `small_account`. |
 | `execution/costlog.py` | Per-order cost log: real paper fills vs the modeled cost (slots with `cost_log: true`). |
 | `execution/state.py` | Per-strategy JSON state, written atomically. |
 | `execution/report.py` | Daily report `reports/<slot>/YYYY-MM-DD.{md,json}`. |
