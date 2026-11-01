@@ -13,6 +13,16 @@
 
 ## 📌 Decisions made
 
+- 2026-10-31: **No notifications to Jeff; the bot self-heals** (Jeff). Alerts and weekly
+  digests are written as files on `paper-reports` (`alerts/`, `reports/weekly/`,
+  `health.json`), with no emails or issues.
+  - **Operational self-healing is automatic:** retry, re-sync, auto-resume when checks
+    clear, safe pause.
+  - **Strategy changes are never automatic.** Improvement runs through a scheduled
+    **maintenance agent** (weekly: reads alerts and health, fixes bugs with tests, pushes
+    under CLAUDE.md §3) and a **monthly research scout** (queues new pre-registered
+    ideas). New strategies still pass the full validation and paper pipeline before
+    getting capital.
 - 2026-10-31: **Trial counting for DSR:** every registry row, including `robustness_*`,
   `exploration*`, and `stress` rows, counts toward **N** (conservative). Only daily-return
   strategy rows (`dev`, `exploration`, `robustness_predev`) feed the **variance of Sharpe**.
@@ -186,6 +196,7 @@
 
 ## 📋 Backlog
 
+- [ ] Set up scheduled cloud routines once monitoring merges: a weekly maintenance agent and a monthly research scout.
 - [ ] **Exploration: EDGAR event harness** plus the 8 unconventional ideas (RESEARCH.md → Unconventional). Start with the red-flag veto overlay and activist 13D drift.
 - [ ] Exploration E1 (LightGBM ranker vs composite, 1 trial) and E2 (ChronoBERT Lazy Prices 2.0). Specs are in RESEARCH.md → Frontier AI/ML.
 - [ ] **GP and SUE implementation check** (DEV-only diagnostics, flagged by the OSAP sanity
