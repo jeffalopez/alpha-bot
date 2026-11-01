@@ -13,6 +13,16 @@
 
 ## 📌 Decisions made
 
+- 2026-10-31: **Live-readiness design (Claude; nothing enabled).** `docs/GO_LIVE.md` is the go-live
+  checklist and runbook: gates G1–G9 (holdout pass, reliability suite, ≥ 3 months paper with TE ≤ 100 bps
+  and cumulative gap within ±0.50% and mean fill slippage ≤ 5 bps, monitor green 4 weeks, small-account sim
+  drag ≤ 25 bps/yr and TE ≤ 30 bps at the chosen size, collared orders live on paper ≥ 21 sessions, key
+  isolation verified read-only, fresh facts, Jeff's dated approval). **Order policy:** collared limit
+  orders at **2%** around the prior close with next-run retry, replacing plain market-on-open (chosen by a
+  rule fixed before the run; saves 2.4–3.8% of equity in a fill-day −20% flash crash, no measurable
+  normal-day cost; `reports/live_readiness/`). **Key isolation:** arm-once with four locks (no per-run
+  approvals: they'd break the hands-off rule, and required reviewers aren't available on private repos
+  below Enterprise). **First size recommendation:** $5k (fractional confirmed) or $10k (whole shares).
 - 2026-10-31: **Three reusable paper "slots"** (Alpaca's cap is 3 per login):
   - **slot 1 = champion** (B1; the original account PA33TQDMN; `ALPACA_API_KEY`);
   - **slot 2 = challenger A** (`ALPACA_PAPER2_*`);
@@ -190,10 +200,15 @@
 
 - [ ] **Create a free FRED API key** (https://fredaccount.stlouisfed.org/apikeys) and add `FRED_API_KEY=` to `.env`. It's needed for point-in-time (ALFRED) macro data, for trial C3.
 - [ ] **Optional spend:** E3, a forward-only Claude filing reader (about $8–10/month, $25 hard cap). It logs only, with no trading for 12–24 months.
-- [ ] **Later, after paper trading proves out:** first live test size (recommended: a small
-      amount that would be fine to lose, cash only, no margin), and account type (taxable vs
-      IRA). Account type decides whether tax-loss harvesting is worth building. Margin
-      stays off unless the holdout shows a clear net benefit and Jeff opts in.
+- [ ] **Later, after paper trading proves out (see [`docs/GO_LIVE.md`](./docs/GO_LIVE.md) Part A):**
+      first live test size (Claude recommends **$5,000**, or $10,000 if Alpaca refuses fractional
+      `day` orders; an amount you'd be fine losing, cash only, no margin), account type (taxable vs
+      IRA; decides whether tax-loss harvesting is worth building), and consent of anyone who
+      co-owns the money. Margin stays off unless the holdout shows a clear net benefit and Jeff opts in.
+      Nothing to do now: go-live waits for gates G1–G9.
+- [ ] **Optional spend, only at go-live: GitHub Pro (about $4/month)** so the live keys can be
+      *environment* secrets usable only from `main` (private Free repos can't do that, and required
+      reviewers need Enterprise on private repos). Free fallback exists (docs/GO_LIVE.md Part C).
 - [ ] **Set two GitHub Actions secrets** (repo → Settings → Secrets and variables → Actions):
       `ALPACA_API_KEY` and `ALPACA_SECRET_KEY` (the **paper** keys from `.env`). The paper bot
       (`.github/workflows/paper-trade.yml`) runs once they exist and the branch is pushed. Nothing
@@ -286,10 +301,16 @@
       - a portfolio-level allocator (fixed risk budgets blended with Ledoit-Wolf inverse
         volatility, quarterly rebalance).
 - [ ] Candidate diversifying sleeve: multi-asset trend (GTAA-5), tested on DEV *and* pre-2016.
-- [ ] **Execution: no plain market-on-open orders.** The stress rehearsal showed that a −20% flash crash at the open
-      on a B1 fill day costs 2–3% of equity (it sells the traded slice at the crashed price). The paper/live
-      execution layer should use limit orders collared to the prior close (or MOC). It should DEGRADE (skip and
-      retry) when the open is more than a set % from the prior close. Add a stress test for it.
+- [ ] **Execution: wire the collared order policy into the engine.** Policy, fill model and the stress
+      test are ✅ built (`execution/orders_policy.py`, `backtest/small_account.py`, 2% collar). Remaining: the
+      `live.py` / broker / shadow hooks 1–7 in `docs/GO_LIVE.md` Part F (limit `OrderRequest`, Alpaca
+      `LimitOrderRequest`, `--order-policy collar`, unfilled-collar → repair, shadow uses `simulate_fill`, flatten
+      at a 5% collar). Waits for the multi-slot `live.py` work to merge. Then verify on paper that fractional
+      `day` *limit* orders are accepted.
+- [ ] **Live mode code path (only after G1, before G7):** hook 8 in `docs/GO_LIVE.md` Part F
+      (`--live`, `load_live_settings()` with `ALPACA_LIVE_*` names, `AlpacaLiveBroker`, four-lock check,
+      position-value hard cap, cash-account check) plus a test that only `live-trade.yml` may reference
+      `ALPACA_LIVE_`. Don't commit `live-trade.yml` before G1–G9.
 - [ ] Record B1's deployment row (kill rules from `reports/stress/spy_voltarget.md` p99 bands, BIL/SGOV cash)
       in `research/deployments.csv` when B1 goes to paper. Re-run `scripts/stress_rehearsal.py` with the
       deployed cash symbol first.
@@ -352,6 +373,16 @@
 
 ## ✅ Done
 
+- 2026-10-31: **Live-readiness case (no orders, nothing live).**
+  - `backtest/small_account.py`: B1, `spy_carver` and `b1_trend_blend` at $2k–$25k on DEV through the
+    engine's own planner with real constraints and SEC/TAF fees. Drag vs the research backtest ≈ 15 / 7 /
+    10–14 bps/yr, nearly size-independent (half of B1's is the 1% cash buffer); fees ≤ 1.2 bps/yr for B1.
+    Whole-shares-only hurts below $10k (B1 at $2k: 69 bps drag, ~100 bps TE).
+  - `execution/orders_policy.py` (pure) + order-policy study (`scripts/live_readiness_study.py`): collars cut
+    B1's fill-day flash-crash loss from −2.4…−3.2% to ≈ 0; 2% selected (B1 missed a leg on 5 of 271 order
+    days in 1993–2022).
+  - `docs/GO_LIVE.md` (linked from README). RESEARCH.md → Live readiness (fees re-verified: TAF cap $9.79 in
+    2026; GitHub environment features by plan). 16 new tests.
 - 2026-10-31: Global clone hook installed (Jeff approved): `~/.git-templates/hooks/post-checkout` plus `init.templateDir`. It enables `.githooks` on fresh clones of jeffalopez repos, verified on a real clone.
 - 2026-10-31: Scheduled cloud routines created (Sonnet 5.5, repo-only, no connectors):
   - **weekly maintenance**: Saturdays 16:00 UTC (8am PT), https://claude.ai/code/routines/trig_01P92hg9GoMk5KUYfRbP6m83;

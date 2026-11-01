@@ -21,7 +21,8 @@ The bot moves through stages, and it doesn't advance until the current stage pro
    fees and slippage.
 3. **Paper trade.** Run it live with fake money through a broker's paper account for weeks
    or months.
-4. **Live, small.** Only with your explicit approval, a capital cap, and a kill switch.
+4. **Live, small.** Only with your explicit approval, a capital cap, and a kill switch. The checklist and
+   runbook are in [`docs/GO_LIVE.md`](./docs/GO_LIVE.md).
 
 ## Repo docs
 
@@ -32,6 +33,7 @@ The bot moves through stages, and it doesn't advance until the current stage pro
 | `ARCHITECTURE.md` | Both | How the code is organized and how data flows |
 | `ISSUES.md` | Both | Current work, bugs, goals, and decisions waiting on you |
 | `RESEARCH.md` | Both | Everything researched so far, with dates and sources. Checked before any new web search |
+| [`docs/GO_LIVE.md`](./docs/GO_LIVE.md) | Both | Going live with real money: what you decide, the gates Claude checks, how to stop it, the first 30 days. **Not live yet** |
 
 ## Setup (after cloning)
 
