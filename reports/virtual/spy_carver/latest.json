@@ -1,0 +1,24 @@
+{
+ "generated_at": "2026-11-01T06:36:22-05:00",
+ "last_decision_date": "2026-10-30",
+ "last_target": {
+  "decision_date": "2026-10-30",
+  "fill_date": "2026-11-02",
+  "weights": {
+   "BIL": 0.04635344585858081,
+   "SPY": 0.9536465541414192
+  }
+ },
+ "metrics": {
+  "days": 0,
+  "equity": 100000.0,
+  "first": "2026-10-30",
+  "last": "2026-10-30"
+ },
+ "name": "spy_carver",
+ "start": "2026-10-30",
+ "strategy": "spy_carver",
+ "through": "2026-10-30",
+ "trades": 1,
+ "waiting": null
+}

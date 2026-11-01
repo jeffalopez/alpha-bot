@@ -1,0 +1,49 @@
+{
+ "decisions": [
+  {
+   "decision_date": "2026-10-30",
+   "fill_date": "2026-11-02",
+   "reason": "bootstrap",
+   "trade": true,
+   "weights": {
+    "BIL": 0.29832933214539775,
+    "DBC": 0.05309592216230138,
+    "EFA": 0.08362922843791942,
+    "SPY": 0.5649455172543814
+   }
+  }
+ ],
+ "initial_equity": 100000.0,
+ "inputs": [],
+ "last_decision_date": "2026-10-30",
+ "last_target": {
+  "decision_date": "2026-10-30",
+  "fill_date": "2026-11-02",
+  "weights": {
+   "BIL": 0.29832933214539775,
+   "DBC": 0.05309592216230138,
+   "EFA": 0.08362922843791942,
+   "SPY": 0.5649455172543814
+  }
+ },
+ "lookback": 800,
+ "name": "b1_trend_blend",
+ "params": {
+  "cash_symbol": "BIL"
+ },
+ "slippage_bps": 5.0,
+ "start": "2026-10-30",
+ "strategy": "b1_trend_blend",
+ "symbols": [
+  "SPY",
+  "EFA",
+  "IEF",
+  "TLT",
+  "GLD",
+  "DBC",
+  "BIL"
+ ],
+ "through": "2026-10-30",
+ "version": 1,
+ "waiting": null
+}

@@ -1,0 +1,26 @@
+{
+ "generated_at": "2026-11-01T06:36:22-05:00",
+ "last_decision_date": "2026-10-30",
+ "last_target": {
+  "decision_date": "2026-10-30",
+  "fill_date": "2026-11-02",
+  "weights": {
+   "BIL": 0.29832933214539775,
+   "DBC": 0.05309592216230138,
+   "EFA": 0.08362922843791942,
+   "SPY": 0.5649455172543814
+  }
+ },
+ "metrics": {
+  "days": 0,
+  "equity": 100000.0,
+  "first": "2026-10-30",
+  "last": "2026-10-30"
+ },
+ "name": "b1_trend_blend",
+ "start": "2026-10-30",
+ "strategy": "b1_trend_blend",
+ "through": "2026-10-30",
+ "trades": 1,
+ "waiting": null
+}
