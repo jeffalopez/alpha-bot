@@ -261,35 +261,39 @@ Sources: [SEC fee rate advisory 2026](https://www.sec.gov/rules-regulations/fee-
 
 **Researched:** 2026-10-31 by the research agent, from free author papers, blogs, and
 reviews (no copyrighted text) · re-check when Carver's *The Art and Science of Trading*
-comes out (2026-12-01), since it covers unleveraged stock and ETF systems, exactly our
-setting.
+comes out (2026-12-01, Harriman House, per Carver's 2026-09-04 post [A]), since it covers unleveraged stock
+and ETF systems, exactly our setting · **audited 2026-11-01** (A/B/C grades: see Strategy evidence)
 
 - **Carver** (*Systematic Trading*, AFTS, qoppac blog):
-  - Live Sharpe is about 0.75× backtest. Applied to B1: 0.80 × 0.75 ≈ 0.60, below SPY's
-    0.72, so **B1's honest purpose is drawdown control** (expected live Sharpe edge
-    about 0).
-  - **Speed limit:** annual cost in Sharpe units ≤ ⅓ of the expected pre-cost Sharpe.
+  - ~~Live Sharpe is about 0.75× backtest~~ *Audit 2026-11: no Carver source found for 0.75× [C]; the nearest
+    data point is Suhonen et al.'s median live ≈ 0.25× backtest for bank alt-beta products, mostly complex ones.*
+    Even at 0.75×, B1: 0.80 × 0.75 ≈ 0.60, below SPY's 0.72, so **B1's honest purpose is drawdown control**
+    (expected live Sharpe edge about 0 or below); the conclusion stands and gets stronger.
+  - **Speed limit:** annual cost in Sharpe units ≤ ⅓ of the expected pre-cost Sharpe (qoppac 2020) [B].
   - Scale forecasts to an average absolute value of 10, cap at ±20, and combine with a
-    forecast diversification multiplier (FDM). Drop variants more than 95% correlated.
-  - Buffer about 10% (✅ our band). Use handcrafted risk weights. Beware
+    forecast diversification multiplier (FDM) [B]. Drop variants more than 95% correlated [C, not checked
+    against the book].
+  - Buffer about 10% (✅ our band) [C, not checked against the book]. Use handcrafted risk weights. Beware
     "methodology shopping".
-- **Kelly / Thorp / Chan:** Kelly-optimal vol ≈ Sharpe. SPY excess Sharpe is about
+- **Kelly / Thorp / Chan [A, math; inputs are estimates]:** Kelly-optimal vol ≈ Sharpe. SPY excess Sharpe is about
   0.40 pre-2016, haircut to 0.30, and **half-Kelly comes out at about 15% vol**, which
   justifies our 16% target. Half-Kelly keeps about 75% of maximum growth at half the
   vol. Over-betting is punished more than under-betting. Half-Kelly leverage would be
   about 1.25×, a policy change.
-- **Grinold & Kahn, fundamental law** (IR = TC·IC·√breadth): B1 has IC about 0.02 at
-  about 12 bets a year. **Detecting its edge at t = 2 would take about 600 years.**
-  Long-only 50-name stock selection has a low transfer coefficient (0.3–0.8), giving an
-  expected IR of about 0.15–0.2. Round-1 failure is what the law predicts. → Evaluate
+- **Grinold & Kahn, fundamental law** (IR = TC·IC·√breadth) [A]: B1 has IC about 0.02 at
+  about 12 bets a year. **Detecting its edge at t = 2 would take about 830 years at TC = 1** (IR 0.069), longer
+  with TC < 1. *Audit 2026-11: corrected (was ~600).* Constrained long-only portfolios realize 0.3–0.8 of the
+  unconstrained law (Clarke-de Silva-Thorley, FAJ 2002; 0.3 is the multi-constraint case) [B], giving an
+  expected IR of about 0.15–0.2 for 50-name stock selection. Round-1 failure is what the law predicts. → Evaluate
   stock signals by **monthly cross-sectional IC** (all 500 names), not 50-name backtests.
-- **Aronson:** data-mining bias (6,402 rules, none significant). → Add a **White's
+- **Aronson (2006):** data-mining bias (6,402 rules on the S&P 500, none significant after White's Reality
+  Check) [B]. → Add a **White's
   Reality Check / Hansen SPA on excess-over-SPY returns** across the registry, because
   DSR only tests Sharpe > 0.
 - **Ilmanen / Pedersen:** expect small, cost-sensitive edges, and diversify across
   return *sources*. Every pre-registration names **who pays us and why**.
-- **López de Prado:** meta-labeling (exploration only; too few B1 events in DEV).
-  Causal stories, and never condition on post-outcome variables.
+- **López de Prado:** meta-labeling (AFML 2018; exploration only; too few B1 events in DEV).
+  Causal stories, and never condition on post-outcome variables (*Causal Factor Investing*, 2023) [B].
 - **Berkin-Swedroe checklist:** persistent, pervasive, robust, investable, intuitive.
 - **Zuckerman / Kahneman / Taleb:** one combined model and no overrides (✅ hands-off).
   Survive fat tails first. Vol targeting can't protect against a one-day gap, so run a
@@ -541,28 +545,33 @@ Freakonomics round 1*). Items 4–5 remain in the backlog. Sources: Hoberg & Phi
 ## Frontier AI/ML for market prediction (2023–2026)
 
 **Researched:** 2026-10-31 by the research agent (fresh web search) · re-check every 6
-months (fast-moving)
+months (fast-moving) · **audited 2026-11-01** (arXiv pages opened; grades as in
+[Strategy evidence](#strategy-evidence-what-actually-beats-the-market))
 
 - **⚠️ Frontier LLM backtests on 2016–2026 are invalid by construction.** Models trained
   on text through mid-2026 "remember" outcomes:
-  - Sarkar-Vafa lookahead bias; Gao-Jiang-Yan "Lookahead Propensity" (≈0 right after
-    the cutoff);
-  - Lopez-Lira-Tang-Zhu "Memorization Problem" (anonymizing doesn't stop recall);
-  - Glasserman-Lin distraction effect, strongest in large caps.
+  - Sarkar-Vafa "Lookahead Bias in Pretrained Language Models" (ICML 2025) [B]; Gao-Jiang-Yan "Detecting
+    Lookahead Bias in LLM Forecasts" (lookahead propensity ≈ 0 right after the cutoff) [B];
+  - Lopez-Lira-Tang-Zhu "Memorization Problem" (anonymizing doesn't stop recall) [B];
+  - Glasserman-Lin distraction effect, strongest in large caps [B].
   - **Fix:** time-stamped models (ChronoBERT/ChronoGPT, one vintage per cutoff
-    1999–2024, open weights). At least 54% of news-return predictability survives
-    without leakage. Or forward-only shadow logging with Claude.
-- **Kim-Muhn-Nikolaev "LLMs beat analysts" (2024) was WITHDRAWN** (arXiv v3, Feb 2025,
-  data inconsistencies).
-- Agent trading frameworks (TradingAgents: 3-month backtest; FinAgent: Sharpe −0.38 in
-  bear markets) ❌. LLM alpha mining overfits and implies thousands of trials ❌.
-- **Time-series foundation models** (Chronos, TimesFM) have negative OOS R² on daily
-  stock returns and are beaten by LightGBM/CatBoost ❌. They're possibly useful as
+    1999–2024, open weights, MIT license) [B]. At least 54% of news-return predictability survives
+    without leakage (a lower bound vs leaky larger models; arXiv 2510.11677) [B]. Or forward-only shadow logging with Claude.
+- **Kim-Muhn-Nikolaev "LLMs beat analysts" (2024) was WITHDRAWN** (arXiv v3, 2025-02-20: "a co-author
+  identified inconsistencies in the data and analyses"; still withdrawn, never published) [A].
+- Agent trading frameworks (TradingAgents: Jan–Mar 2024 backtest on a few tech stocks [C]; FINSABER
+  2004–2024, 100+ symbols: FinAgent Sharpe −0.38 in bear markets, earlier LLM edges "deteriorate
+  significantly" [B]) ❌. LLM/agentic alpha search overfits to validation regimes (survey, arXiv 2608.31041
+  [C]; *audit: it is an agentic-trading survey, not an alpha-mining survey*) ❌.
+- **Time-series foundation models** have negative zero-shot OOS R² on daily stock returns (Chronos-large
+  −1.37%, TimesFM −2.80%; CatBoost −0.03 to −0.10%, i.e. nothing predicts well) [B] ❌. *Audit 2026-11: the
+  paper reports no LightGBM figure.* They're possibly useful as
   volatility forecasters, which is unproven.
-- **Kelly-Malamud-Zhou "Virtue of Complexity":** Nagel shows it mechanically produces
-  momentum timing, and Buncic attributes the gains to a zero-intercept restriction ❌.
-  RL/FinRL is not robust and overfits ❌. GNN lead-lag: Ridge beat GCN/GAT in a careful
-  test ❌.
+- **Kelly-Malamud-Zhou "Virtue of Complexity" (JF 2024):** Nagel (NBER w34104) shows it mechanically produces
+  vol-timed momentum, and Buncic attributes the gains to a zero-intercept restriction [B] ❌.
+  RL portfolio agents are not robust (arXiv 2306.10950) [B] ❌. GNN lead-lag: Ridge beat GCN/GAT in a student-club
+  test [C] ❌. LLM news signals are stronger in small stocks and shorts (Lopez-Lira & Tang, arXiv 2304.07619) [B],
+  so large-cap long-only use needs a haircut.
 - **Best ML practice (Numerai-style):** era-wise Spearman IC, partial neutralization of
   the riskiest features, era-split CV with purging and embargo, and seed/window
   ensembles. Net-of-cost large-cap gains over linear rank composites are mixed.
@@ -695,42 +704,47 @@ Sources: [Baltussen-Da-Soebhag EOD reversal](https://academicweb.nd.edu/~zda/EOD
 ## Behavioral and pattern-recognition edges (round-2 scouting)
 
 **Researched:** 2026-10-31 by the research agent (fresh web search plus full-text reads of
-JKX 2023, Medhat-Schmeling 2022, and Božović 2024) · re-check yearly
+JKX 2023, Medhat-Schmeling 2022, and Božović 2024) · re-check yearly · **audited 2026-11-01** (A/B/C grades: see Strategy evidence)
 
 - **Short-term momentum (STMOM; Medhat-Schmeling 2022 RFS): the key finding.** Last
   month's return × turnover. High-turnover winners continue; low-turnover stocks reverse.
-  - **The effect grows with size.** Top-500 value-weighted median sorts: **+0.42%/month,
-    t = 4.91**. The large-cap version skipping the last 3 days nets 0.62%/month after
-    half-spread costs.
-  - All profits are on the **long side**, so it fits a long-only bot. Turnover is about
-    85%/month.
-  - The paper's sample ends in 2018, so only 2019+ is truly out of sample.
+  - **The effect grows with size** (NYSE size quintiles: −0.34 micro → 0.53%/month mega). Top-500 value-weighted
+    median sorts: **+0.42%/month, t = 4.91, long-short, gross** [B]. The 0.62%/month *net* figure is a different
+    strategy: stocks above the NYSE median, 3×3 sorts, skipping the last 3 days (gross 0.77, half-spread cost
+    0.15, t = 3.14, 1983+).
+  - *Audit 2026-11: corrected.* The "all profits on the long side" result is from the full-universe decile
+    strategy (winners 1.36%/month excess, losers 0.00), **not** a top-500 long-only test; the paper never tests
+    long-only. A long-only sleeve mostly carries market beta plus part of the spread. Turnover ≈ 83–84%/month.
+  - Sample 1963–2018, so only 2019+ is out of sample. No US out-of-sample replication found; China shows only
+    reversal (Yue-Li-Ruan, PBFJ 2023) [B].
   - → **Pre-registered as R2-1** (`research/prereg/round2_stmom.md`). **Tested 2026-10-31:
     FAILED** (DEV Sharpe 0.52 vs SPY's 0.68, PSR excess 0.41). See Our backtest results → Round 2.
-- **VIX-managed market exposure (Božović 2024, 1990–2023):** Sharpe +0.10 vs +0.05 for
-  realized-vol scaling, with steadier weights. Testable on 1993–2015, outside DEV.
+- **VIX-managed market exposure (Božović, *IRFA* 95, 2024; 1990–2023):** Sharpe +0.10 vs +0.05 for
+  realized-vol scaling (market 0.54), **neither statistically significant**, gross [B]; the robust claim is
+  steadier, cheaper-to-trade weights. Testable on 1993–2015, outside DEV.
   → **Pre-registered as R2-2** (`research/prereg/round2_vixtarget.md`). A conditional
   R2-3 halves exposure when VIX/VIX3M stays above 1 for 5 days. **Tested 2026-10-31: FAILED**
   vs B1 (Sharpe 0.66 vs 0.80 on DEV, 0.60 vs 0.63 on 1993–2015, with 3–4× less turnover), so
   R2-3 is not registered.
-- **CNN chart images (Jiang-Kelly-Xiu 2023):** equal-weight Sharpe 2.35, but
-  value-weight only about 0.5, with 175%/month turnover. Weak in large caps (2026
+- **CNN chart images (Jiang-Kelly-Xiu, JF 2023):** I5/R20 long-short equal-weight Sharpe 2.35 (I20: 2.16),
+  value-weight 0.45–0.49, 175%/month turnover, OOS 2001–2019, gross [B] (verified in the paper's Tables 3–4). Weak in large caps (2026
   study). A 20-stock replication got AUC 0.517. We can't train on a pre-DEV era. ❌
-- **Classic chart patterns** (Lo-Mamaysky-Wang: informative but not profitable after
-  costs; head-and-shoulders loses before costs) ❌. **LSTM / deep learning on prices:**
-  Fischer-Krauss' edge was arbitraged away by 2010 ❌.
-- **Attention and herding:** Robinhood herding is followed by −5% next month, but the
+- **Classic chart patterns** (Lo-Mamaysky-Wang, JF 2000: patterns shift return distributions; profits not
+  tested [B]; "head-and-shoulders loses before costs" has no source found [C]) ❌. **LSTM / deep learning on
+  prices:** Fischer-Krauss (EJOR 2018): 0.46%/day before costs 1992–2009, "arbitraged away" from 2010 [B] ❌.
+- **Attention and herding:** Robinhood herding is followed by −4.7% over 20 days (Barber et al., JF 2022) [B], but the
   data feed ended in 2020 ❌. Google Trends isn't reproducible point-in-time ❌. The MAX
-  lottery effect is a short-leg, low-institutional-ownership effect ❌. High-volume
+  lottery effect is a short-leg, low-institutional-ownership effect [C, not re-checked] ❌. High-volume
   premium is subsumed by STMOM.
 - **Sentiment:** Baker-Wurgler (stale, lagged) ❌, AAII (weak) ❌, put-call ratio (no
   post-2010 evidence) ❌. Variance risk premium: quarterly regression signal, unproven as
   an exposure rule. VIX term structure: inversions don't predict direction but widen
-  dispersion about 60%, so it's a sizing input only.
-- **Events:** S&P addition effect fell from 7.4% to 0.3% ❌. Buyback drift is gone in
-  large caps ❌. Spin-off ETF lagged and Alpaca's spin-off adjustments are unreliable ❌.
-  Earnings-announcement premium has disappeared ❌. Large-cap short-term reversal earns
-  −2 bps/month ❌.
+  dispersion about 60% [C, vendor blog], so it's a sizing input only.
+- **Events:** S&P addition effect fell from 7.6% (1990s) to 0.8% (2010s) (Greenwood-Sammon, NBER w30748;
+  JF 2025: "less than 1%") [B] ❌. *Audit 2026-11: corrected (was 7.4% → 0.3%).* Buyback drift is gone in large
+  caps [C, no primary source] ❌. Spin-off ETF lagged and Alpaca's spin-off adjustments are unreliable ❌.
+  Earnings-announcement returns went from +0.30% (1990s) to −0.30% (2010s) (Heater-Liu-Tan-Zhang, CAR 2025)
+  [B] ❌. Top-500 low-turnover reversal earns −2 bps/month, t = −0.19 (Medhat-Schmeling) [B] ❌.
 
 Sources: [JKX](https://www.aidf.nus.edu.sg/wp-content/uploads/2022/02/Xiu-Re-Imagining-Price-Trends.pdf) ·
 [CNN large-cap weakness](https://www.sciencedirect.com/science/article/abs/pii/S1544612326001169) ·
@@ -739,7 +753,7 @@ Sources: [JKX](https://www.aidf.nus.edu.sg/wp-content/uploads/2022/02/Xiu-Re-Ima
 [Da-Engelberg-Gao](https://rady.ucsd.edu/faculty/directory/engelberg/pub/portfolios/GOOGLE.pdf) ·
 [Bollerslev-Tauchen-Zhou VRP](https://public.econ.duke.edu/~boller/Published_Papers/rfs_09.pdf) ·
 [VIX term structure study](https://flashalpha.com/articles/vix-term-structure-inversions-since-2018-data-study) ·
-[Božović 2024](https://www.efmaefm.org/0EFMAMEETINGS/EFMA%20ANNUAL%20MEETINGS/2024-Lisbon/papers/EFMA%202024_stage-6443_question-Full%20Paper_id-25.pdf) ·
+[Božović 2024 (EFMA version)](https://www.efmaefm.org/0EFMAMEETINGS/EFMA%20ANNUAL%20MEETINGS/2024-Lisbon/papers/EFMA%202024_stage-6443_question-Full%20Paper_id-25.pdf) ·
 [Index effect decay](https://www.nber.org/system/files/working_papers/w30748/w30748.pdf) ·
 [Buyback decay](https://cxoadvisory.com/buybacks-secondaries/market-adapted-to-buybacks-and-secondaries) ·
 [Medhat-Schmeling STMOM](https://openaccess.city.ac.uk/id/eprint/31278/1/MS_short_term_mom_v27.pdf)
@@ -747,31 +761,35 @@ Sources: [JKX](https://www.aidf.nus.edu.sg/wp-content/uploads/2022/02/Xiu-Re-Ima
 ## Structural edges: taxes, leverage, costs, and pre-2016 stock data
 
 **Researched:** 2026-10-31 by the research agent (fresh web search) · **Re-verify by:**
-2027-01-31 for rates and fees, 2027-10 for tax rules
+2027-01-31 for rates and fees, 2027-10 for tax rules · **audited 2026-11-01** (A/B/C grades: see Strategy evidence)
 
 - **⚠️ B1's edge may vanish in a taxable account.** Its 2.7× annual turnover realizes
   gains (many short-term) that buy-and-hold SPY never does. Estimated tax drag is
   30–100 bps/yr (unverified, to be measured), versus a Sharpe edge of only 0.08. In an
   IRA it doesn't matter. → **Account type is decisive.**
-- **Alpaca can't choose which tax lots to sell.** It uses compressed FIFO, and its 1099
+- **Alpaca can't choose which tax lots to sell** [C: its docs describe compressed FIFO only for average entry
+  price; no explicit statement on lot selection]. It uses compressed FIFO, and its 1099
   flags wash sales only on an exact symbol in the same account. Any tax-aware strategy
   needs its own lot ledger.
 - **Tax-loss harvesting / direct indexing (taxable only):**
-  - Chaudhuri-Burnham-Lo 2020 found 0.82%/yr under wash-sale rules (1926–2018), and
-    Vanguard 2024 found 0.47–1.27%/yr.
-  - The benefit decays without new cash: AQR's cumulative losses cap at about 30% of
-    capital.
-  - Wealthfront's S&P 500 direct index tracks within 0.63%. Use about 200 names to stay
-    within about 1% tracking error.
+  - Chaudhuri-Burnham-Lo (FAJ 2020; CRSP top 500, 1926–2018, before trading costs): 1.08%/yr unconstrained,
+    0.82%/yr under wash-sale rules [B]. Vanguard (2024; 400-stock, 15-year simulation): 0.47–1.27%/yr across
+    four investor profiles, as low as 0.12% in an ETF-like case [B].
+  - The benefit decays without new cash: AQR's cumulative harvested losses level off near 30% of initial
+    capital after years 5–10 (JBIS 2023) [B].
+  - Wealthfront's S&P 500 Direct: *realized tracking error* ≈ 0.63% (Dec 2024–2025) [C, vendor]. Parametric
+    typically holds 300–400 names. *Audit 2026-11: "≈200 names for ≈1% TE" has no source; removed.*
   - Realistic value: +50–100 bps/yr for years 1–5, then +20–40.
   - Wash-sale window is 61 days, applies across your own and your spouse's accounts,
     and an IRA repurchase permanently disallows the loss.
   - 2026 long-term rates are 0/15/20% plus 3.8% NIIT. Net losses offset $3k/yr of
     ordinary income, and the rest carries forward.
 - **Leverage (a policy change):**
-  - Alpaca margin is 6.50% (about T-bill + 2.6 pp), and Reg T allows 2× overnight.
-  - SSO (2× S&P, 0.84% expense ratio) is cheaper leverage, at roughly 1.2–1.3 pp per
-    unit of extra exposure.
+  - Alpaca margin is 6.50% (support page, Sep 2026; about T-bill + 2.6 pp), and Reg T allows 2× overnight [A].
+  - SSO (2× S&P, net expense ratio 0.84%, gross 0.88%, waiver to 2027-09-30; UPRO 0.88%) is cheaper leverage, at
+    roughly 1.2–1.3 pp per unit of extra exposure (embedded swap financing not disclosed as one number) [B].
+  - Daily-reset funds lose ≈ ½(L² − L)σ² a year to volatility drag (Avellaneda-Zhang, SIAM J. Fin. Math 2010)
+    [A, theory]; no peer-reviewed live study of vol-targeted leveraged-ETF portfolios found [C for the idea].
   - Levering B1 to SPY's vol (about 1.43× cap) adds an estimated **+30–90 bps/yr with
     wide error bars**. It's negative if B1's true Sharpe edge is 0. Max drawdown goes
     back to about SPY's.
@@ -783,17 +801,19 @@ Sources: [JKX](https://www.aidf.nus.edu.sg/wp-content/uploads/2022/02/Xiu-Re-Ima
 - **Free cost wins:**
   - **Trade VOO/IVV (0.03%) instead of SPY (0.0945%), keeping SPY as the benchmark:
     about +6–7 bps/yr.**
-  - Keep cash in SGOV/BIL (about 3.75%, Treasury interest usually state-tax-exempt)
+  - Keep cash in SGOV/BIL (SGOV 30-day SEC yield 3.79% on 2026-10-29, Treasury interest usually state-tax-exempt)
     rather than Alpaca's 3.56% sweep: +2–10 bps.
-  - SEC fee is $20.60/M of sales and FINRA TAF $0.000195/share, capped at $9.79/trade (passed through), so
-    about 0.3 bps/yr for B1.
+  - SEC fee is $20.60/M of sales (from 2026-04-04; $0 before) and FINRA TAF $0.000195/share, capped at
+    $9.79/trade (passed through), so about 0.3 bps/yr for B1 [A]. *Audit 2026-11:* TAF is **paused 2026-10-01 →
+    12-31** (SR-FINRA-2026-021); 2027: $0.000232/share, cap $11.61.
   - Real SPY-class slippage is likely 1–2 bps vs our 5 bps assumption, so our
     backtests are conservative.
   - Securities lending: skip. It's near 0 for mega-caps, payments-in-lieu are taxed as
     ordinary income, and lent shares lose SIPC coverage.
 - **Pre-2016 stock-level testing:**
-  - **Best free path: Open Source Asset Pricing (Chen-Zimmermann, CRSP-based, 209
-    signals' portfolio returns) plus Ken French portfolios.** Test our signal
+  - **Best free path: Open Source Asset Pricing (Chen-Zimmermann, CFR 2022, CRSP-based, ≈ 205 predictors'
+    portfolio returns; 98% of 161 originally significant ones reproduce, gross, in-sample [A]) plus Ken French
+    portfolios.** Test our signal
     definitions on value-weighted top quintile minus market, 1990–2015, **post-
     publication months only**. That's 25 extra years for free.
   - Tiingo's free tier includes some dead tickers but has tight limits; check coverage
@@ -814,6 +834,7 @@ Sources: [Chaudhuri-Burnham-Lo](https://dspace.mit.edu/bitstream/handle/1721.1/1
 [Alpaca margin rules](https://docs.alpaca.markets/us/docs/margin-and-short-selling) ·
 [SSO](https://www.proshares.com/our-etfs/leveraged-and-inverse/sso) ·
 [SEC fee 2026](https://www.sec.gov/rules-regulations/fee-rate-advisories/2026-2) ·
+[FINRA TAF pause](https://www.finra.org/sites/default/files/2026-09/SR-FINRA-2026-021.pdf) ·
 [Alpaca reg fees](https://docs.alpaca.markets/us/docs/regulatory-fees) ·
 [Alpaca high-yield cash](https://alpaca.markets/blog/alpaca-launches-high-yield-cash-program-for-trading-api-users-enabling-growth-on-deposits/) ·
 [Alpaca securities lending](https://docs.alpaca.markets/us/docs/fully-paid-securities-lending) ·
@@ -822,18 +843,19 @@ Sources: [Chaudhuri-Burnham-Lo](https://dspace.mit.edu/bitstream/handle/1721.1/1
 
 ## How professional quant funds work, and a target architecture
 
-**Researched:** 2026-10-31 by the research agent (fresh web search) · re-check yearly
+**Researched:** 2026-10-31 by the research agent (fresh web search) · re-check yearly · **audited 2026-11-01** (A/B/C grades: see Strategy evidence)
 
 **Key evidence:**
 - **Backtest → live decay is brutal.**
   - 215 bank alt-beta strategies: median Sharpe fell from **1.20 in backtest to 0.31
-    live**, and the most complex decayed the most (Suhonen et al.).
-  - 888 Quantopian algorithms: backtest Sharpe predicted live Sharpe with **R² < 0.025**.
-  - Smart-beta indexes earned about 2.77%/yr of alpha before launch, which mostly
-    vanished afterward.
-- **The industry record:** about 84% of active US large-cap funds trail the S&P 500 over
-  10 years (SPIVA), and persistence decays toward random. QUAL and USMV trailed SPY over
-  10 years, and even AQR Style Premia had 3 losing years in a row.
+    live** (≈ 73% decay), and the most complex decayed the most (Suhonen-Lennkh-Perez, JPM 2017) [B].
+  - 888 Quantopian algorithms: backtest Sharpe predicted live Sharpe with **R² < 0.025** (Wiecki et al. 2016) [B].
+  - Smart-beta indexes earned ≈ 3%/yr market-adjusted before ETF listing vs −0.5% to −1% after (Huang-Song-Xiang,
+    "The Smart Beta Mirage", JFQA 2024) [B]. *Audit 2026-11: attribution fixed (2.77% was a press figure).*
+- **The industry record:** 85.6% of active US large-cap funds trailed the S&P 500 over 10 years to YE2025
+  (SPIVA) [A] (*audit: was 84%, the YE2024 figure*), and persistence decays toward random. USMV trailed SPY over
+  10 years [C, third-party data; QUAL unverified], and AQR Style Premia lost 12.4%, 8.2% and 22.0% in 2018–2020
+  (SEC filing) [A].
 - **Our round-1 result is the expected outcome, not a bug.**
 - **Allocation:** 1/N beats optimizers (DeMiguel-Garlappi-Uppal 2009), so never estimate
   expected returns for the allocator. Use risk-based weights with shrinkage (Ledoit-Wolf).
@@ -844,10 +866,10 @@ Sources: [Chaudhuri-Burnham-Lo](https://dspace.mit.edu/bitstream/handle/1721.1/1
 - **Costs:** at our size, market impact is about 0. Trading partway toward an "aim"
   portfolio with bands (Gârleanu-Pedersen) is right, and our buffers and bands are crude
   versions of it.
-- **Detecting a +0.3 Sharpe edge live at t = 2 takes about 44 years.** So live kill
+- **Detecting a +0.3 Sharpe edge live at t = 2 takes about 44 years** ((2/0.3)², iid) [A]. So live kill
   rules must target *implementation drift* and distribution breaks, not "is the alpha
   significant".
-- **Unattended operation, lessons from Knight Capital:** 97 unread error emails and no
+- **Unattended operation, lessons from Knight Capital** (SEC 2013) [A]: 97 unread error emails and no
   aggregate pre-send limit. Every alert must change the system's state automatically:
   - **HALT-SAFE:** freeze orders and hold positions (reconciliation mismatch, bad data,
     failed validation, caps exceeded, missed heartbeat);
@@ -881,7 +903,7 @@ alpha source.
 
 Sources: [Suhonen via CXO](https://www.cxoadvisory.com/big-ideas/live-performance-of-alternative-beta-products/) ·
 [Quantopian OOS](https://quantpedia.com/quantopians-academic-paper-about-in-vs-out-of-sample-performance-of-trading-alg/) ·
-[Smart-beta decay](https://www.investmentnews.com/smart-beta-funds-dont-live-up-backtesting-196778) ·
+[Smart Beta Mirage](https://doi.org/10.1017/S0022109023000674) ·
 [SPIVA YE2025](https://www.spglobal.com/spdji/en/spiva/article/spiva-us-year-end-2025/) ·
 [SPIVA persistence](https://www.spglobal.com/spdji/en/documents/spiva/persistence-scorecard-year-end-2025.pdf) ·
 [Factor ETFs vs SPY](https://stockanalysis.com/etf/compare/spy-vs-qual-vs-mtum-vs-usmv/) ·
@@ -1139,19 +1161,27 @@ of Ken French factor data) · re-check yearly
 > on their **1963–2015** record (column 1 below). Read the eventual holdout result as
 > slightly weaker evidence than a fully clean test.
 
-**Meta-evidence:**
-- Anomaly returns decay about 35–58% after publication (McLean & Pontiff 2016).
-- 65% of 452 anomalies fail once microcaps are controlled (Hou-Xue-Zhang 2020).
-- Most *themes* replicate globally, except seasonality, leverage, and size
-  (Jensen-Kelly-Pedersen 2023).
-- **Net of costs and decay, the average anomaly earns about 4 bps/month, and
-  combinations about 20 bps/month (≈2.4%/yr)** (Chen & Velikov 2022). That's the
-  realistic ceiling.
+**Meta-evidence** (*audited 2026-11-01 against primary sources; grades as in
+[Strategy evidence](#strategy-evidence-what-actually-beats-the-market)*):
+- Anomaly returns are 26% lower out of sample and **58% lower after publication** (McLean & Pontiff, JF 2016,
+  97 predictors) [A]. *Audit 2026-11: corrected (was "35–58%").* Chen, Lopez-Lira & Zimmermann (arXiv 2212.10317,
+  WP): post-sample returns are ≈ 50% of in-sample for peer-reviewed *and* data-mined signals alike [B]. **Plan on
+  half the backtest return.**
+- 65% of 452 anomalies fail |t| ≥ 1.96 (82% fail t ≥ 2.78) with NYSE breakpoints and value weights
+  (Hou-Xue-Zhang, RFS 2020) [A].
+- Most *themes* replicate globally, except seasonality, leverage, and size (Jensen-Kelly-Pedersen, JF 2023;
+  judged on CAPM alpha, weaker in micro caps) [A]. In their tangency portfolio, profitability, investment and
+  size are the themes other factors displace.
+- **Net of costs and decay, the average anomaly earns about 4 bps/month (strongest ≈ 10 bps), and
+  combinations about 20 bps/month (≈2.4%/yr)** (Chen & Velikov, JFQA 58(3) 2023, online 2022; 204 anomalies; price impact
+  excluded, so truth is likely lower) [A]. That's the realistic ceiling.
+- Long-only: long legs supply nearly all of size, ≈ 60% of value and ≈ half of momentum profits; value is weak in
+  the largest stocks (Israel & Moskowitz, JFE 2013) [B].
   *Our own small/mid test (SM-1, 2026-10-31, ranks 501–2000 with spread costs):* the composite beats IWM after
   conservative costs (excess Sharpe 0.59 vs 0.42) but not SPY (0.63), and only net issuance has a t ≈ 2 IC; see
   [Our backtest results → SM-1](#our-backtest-results).
 - Low turnover (< 50% a month) plus **buy/hold buffers** is the main cost fix
-  (Novy-Marx & Velikov 2016).
+  (Novy-Marx & Velikov, RFS 2016) [A].
 
 **Ken French, large-cap or long-leg returns vs the market (gross):**
 
@@ -1177,20 +1207,22 @@ the top 5% / sell below the top 15% (buffer)**. Fundamentals usable from the XBR
 date + 1 trading day.
 
 1. **Gross profitability:** (Revenue TTM − COGS TTM) / assets. Core.
-2. **Low accruals / cash profitability:** −(NI TTM − CFO TTM) / average assets. Core.
+2. **Low accruals / cash profitability:** −(NI TTM − CFO TTM) / average assets. Core. ⚠️ Green-Hand-Soliman
+   (Mgmt Sci 2011): US accrual hedge returns "no longer reliably positive" [B]; keep only as part of the composite.
 3. **Avoid net issuers:** −ln(split-adjusted shares_t / shares_t−12m), and hard-exclude
    the top 20%. Core. ⚠️ Split-adjust, or splits look like issuance.
 4. **Insider cluster buys:** ≥2 insiders with open-market buys (code P) within 30 days.
    Overlay, held 3–6 months.
 5. **Earnings momentum:** SUE from XBRL EPS (seasonal random walk, 8-quarter std), keyed to
    the **8-K Item 2.02 date**, not the 10-Q date, plus the 3-day announcement return.
-   Largely subsumes price momentum (Novy-Marx).
+   Largely subsumes price momentum (Novy-Marx, NBER w20984, unpublished WP [C]; "twin momentum" work finds both
+   carry separate information).
    *Tested 2026-10-31 (E-PEAD8K, DEV, top-500): EAR shows no drift (Q5 −0.1%/60d, t −0.1); SUE dated at
    the 8-K is monotone but not significant (Q5 +0.8%, t 1.8; portfolio +1.2%/yr vs SPY at 10 bps, t 0.5).
    Not promising. See [E-PEAD8K](#e-pead8k-post-earnings-drift-keyed-to-the-8-k-item-202-exploration-dev-only-run-2026-10-31--not-promising).*
 6. **52-week-high proximity:** close / 252-day max high.
 7. **Residual 12-1 momentum, volatility-scaled** (FF3 residuals, 36 months). About double
-   raw momentum's Sharpe; crash-prone.
+   raw momentum's Sharpe (≈ 0.90 vs 0.45 gross, 1926–2009; Blitz-Huij-Martens, JEF 2011) [B]; crash-prone.
 8. **Industry momentum** (6-month, FF-49 industries via SIC). Low weight.
 
 Optional: FINRA days-to-cover (free, using the publication date). Also Lazy Prices
@@ -1198,19 +1230,23 @@ Optional: FINRA days-to-cover (free, using the publication date). Also Lazy Pric
 
 **Don't bother:** analyst revisions (not free), short-term reversal, calendar
 seasonality, low-beta/BAB as alpha (use for sizing only), standalone Piotroski, asset
-growth, size, standalone value, deep learning stock pickers (Avramov et al. 2023: the
-payoff drops 62% without microcaps), and microcap-only anomalies.
+growth, size, standalone value, deep learning stock pickers (Avramov-Cheng-Metzker, Mgmt Sci 2023: excluding
+microcaps, distressed firms or high-vol periods "considerably attenuates" ML profits [B]; the "−62%" figure is
+press-only [C]), and microcap-only anomalies. BAB's returns come mostly from hidden equal-weighting
+(Novy-Marx & Velikov, JFE 2022) [B].
 
-**Combining:** equal-weight rank composites are the default. Combining signals cuts costs
-about 65% and doubles the number of signals that stay significant after costs
-(DeMiguel et al. 2020). Lewellen 2015 finds simple combined forecasts work out of sample.
+**Combining:** equal-weight rank composites are the default. Trading the characteristics jointly cuts turnover
+≈ 72% (24% → 6.7%/month) and raises the number of jointly significant characteristics from 6 to 15 once costs are
+included (DeMiguel-Martin-Utrera-Nogales-Uppal, RFS 2020) [B]. *Audit 2026-11: corrected (was "cuts costs 65%,
+doubles").* Lewellen (CFR 2015) finds simple combined forecasts work out of sample, gross, strongest in small
+stocks [B].
 Gradient boosting on ranks is at most a later comparison, counted as a separate trial.
 
 Sources: [McLean-Pontiff](https://Www.Gwern.net/doc/economics/2016-mclean.pdf) ·
 [Chen-Zimmermann](https://www.federalreserve.gov/econres/feds/files/2018033pap.pdf) ·
-[Open Source AP](https://arxiv.org/abs/2209.13623v3) · [Hou-Xue-Zhang](https://alphaarchitect.com/replicating-anomalies/) ·
+[Open Source AP](https://arxiv.org/abs/2209.13623v3) · [Hou-Xue-Zhang](https://ideas.repec.org/a/oup/rfinst/v33y2020i5p2019-2133..html) · [Chen-Lopez-Lira-Zimmermann](https://arxiv.org/abs/2212.10317) · [Israel-Moskowitz](https://doi.org/10.1016/j.jfineco.2012.11.005) ·
 [JKP replication](https://www.nber.org/papers/w28432) ·
-[Chen-Velikov](https://www.federalreserve.gov/econres/feds/zeroing-in-on-the-expected-returns-of-anomalies.htm) ·
+[Chen-Velikov JFQA](https://doi.org/10.1017/S0022109022000874) ·
 [Novy-Marx & Velikov](https://www.nber.org/papers/w20721.pdf) · [Fama-French 2008](https://ideas.repec.org/a/bla/jfinan/v63y2008i4p1653-1678.html) ·
 [Ken French data](https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html) ·
 [Accruals demise](https://pure.psu.edu/en/publications/going-going-gone-the-apparent-demise-of-the-accruals-anomaly/) ·
@@ -1225,12 +1261,13 @@ Sources: [McLean-Pontiff](https://Www.Gwern.net/doc/economics/2016-mclean.pdf) �
 [Days to cover](https://nber.org/papers/w21166) · [FINRA short interest](https://www.finra.org/finra-data/browse-catalog/equity-short-interest/data) ·
 [Combining characteristics](https://ideas.repec.org/a/oup/rfinst/v33y2020i5p2180-2222..html) ·
 [Lewellen 2015](https://nowpublishers.com/article/Details/CFR-0024) ·
-[ML limits](https://cbk.bschool.cuhk.edu.hk/the-limitations-of-using-ai-to-pick-stocks/)
+[Avramov-Cheng-Metzker](https://doi.org/10.1287/mnsc.2022.4449)
 
 ## Timing, allocation, ML, and intraday: evidence review
 
-**Researched:** 2026-10-31 by the research agent (fresh web search) · re-check yearly ·
-deflated-Sharpe formulas are from memory, so verify against SSRN 2460551
+**Researched:** 2026-10-31 by the research agent (fresh web search) · re-check yearly · **audited 2026-11-01**
+against primary sources (A/B/C grades: see Strategy evidence);
+the DSR formulas were verified (see [Deflated Sharpe ratio](#deflated-sharpe-ratio-multiple-testing-correction))
 
 **Bottom line:** no credible timing or allocation overlay reliably beats SPY's *CAGR* in a
 bull decade like 2016–2026. The realistic win is a **higher Sharpe and smaller drawdown**.
@@ -1238,18 +1275,18 @@ Beating SPY's CAGR from there requires leverage, which our risk policy currently
 
 | Approach | Evidence | Verdict / spec |
 |---|---|---|
-| **Volatility targeting (SPY)** | Moderate-strong for equities (Harvey et al. 2018: Sharpe roughly 0.40 → 0.50). Cederburg et al. 2020 find no systematic win across 103 strategies | **#1 overlay.** `w = min(cap, σ_target/σ̂_20d)`, σ_target set from development-period SPY volatility, cap 1.0, rebalance only if \|Δw\| > 0.10 |
-| **Multi-lookback trend, partial exposure** | Trend is strong over a century (Hurst-Ooi-Pedersen), weak recently (SG Trend −4% 2023, −10.5% H1 2025). Huang et al. 2020: single-asset time-series momentum is weak | **#2.** `exposure = mean over n∈{1,3,6,9,12} months of 1[P > SMA_n]`, monthly, optional 2% band. Targets our 200-day whipsaw problem |
+| **Volatility targeting (SPY)** | **Drawdown/left-tail benefit [B]; Sharpe gain not reliable [A].** Harvey et al. (JPM 2018): US equities 1927–2017 Sharpe 0.40 → ≈ 0.48–0.51, net ≈ gross, but *uncapped* (exposure > 1 in calm markets) and no gain in 1957–1987. Cederburg et al. (JFE 2020): 53 of 103 vol-managed strategies beat unmanaged (8 significant); real-time market combination Sharpe 0.42 vs 0.46. Bongaerts-Kang-van Dijk (FAJ 2020): plain vol targeting doesn't consistently help equity Sharpe; scaling only in extreme regimes trims max DD. *Audit 2026-11: was "moderate-strong"; with our 1.0 cap the expected benefit is drawdown, not Sharpe* | **#1 overlay.** `w = min(cap, σ_target/σ̂_20d)`, σ_target set from development-period SPY volatility, cap 1.0, rebalance only if \|Δw\| > 0.10 |
+| **Multi-lookback trend, partial exposure** | Trend is strong over a century, multi-asset, gross (Hurst-Ooi-Pedersen, JPM 2017) [B], weak recently (SG Trend ≈ −4% 2023, −10.5% to 26 Jun 2025, +2.4% full-year 2025 [C, trade press]). Huang et al. (JFE 2020): single-asset time-series predictability is weak [B] | **#2.** `exposure = mean over n∈{1,3,6,9,12} months of 1[P > SMA_n]`, monthly, optional 2% band. Targets our 200-day whipsaw problem |
 | Trend × volatility combination | Hurst-Ooi-Pedersen construction | **#3.** `w = exposure × min(1, σ_target/σ̂)` |
-| Dual momentum (GEM) | Moderate; no audited post-2016 record | #4. SPY vs BIL hurdle → SPY/VEU, else AGG. Test 12-month and blended 1/3/6/12-month as 2 pre-registered trials |
-| Faber GTAA-5 (10-month SMA) | Robust across 3–12 month lookbacks | #5. SPY, EFA, IEF, VNQ, DBC, cash in BIL. Better Sharpe and drawdown, lower CAGR |
+| Dual momentum (GEM) | Practitioner, in-sample; no audited post-2016 record [C] | #4. SPY vs BIL hurdle → SPY/VEU, else AGG. Test 12-month and blended 1/3/6/12-month as 2 pre-registered trials |
+| Faber GTAA-5 (10-month SMA) | Robust across 6–12 month lookbacks, in-sample 1972–2005 plus an 11-year OOS update (Faber 2007/2013) [B] | #5. SPY, EFA, IEF, VNQ, DBC, cash in BIL. Better Sharpe and drawdown, lower CAGR |
 | Turn-of-month and May–Oct tilt | Mixed | #6, only as a modifier (exit veto, 0.7× in summer) |
-| Pre-FOMC drift | Gone after 2015 | ❌ skip |
+| Pre-FOMC drift | Gone after 2015 (Kurov-Wolfe-Gilbert, FRL 2021) [B] | ❌ skip |
 | Sector rotation, overnight-only, ML timing of SPY | Weak; too few observations (about 120 months) | ❌ skip |
-| **ML cross-sectional** (Gu-Kelly-Xiu 2020) | Real, but profits concentrate in illiquid names | LightGBM on 20–40 free features, monthly, rank target, long top decile. Purged walk-forward. Later phase |
-| **Lazy Prices** (10-K text changes, Cohen-Malloy-Nguyen 2020) | Strong historically, up to 188 bps/month long-short | Cheap: TF-IDF cosine similarity of Item 1A/7 year over year from EDGAR, **no LLM needed**. Underweight the bottom quintile. Selection add-on for S1 |
+| **ML cross-sectional** (Gu-Kelly-Xiu 2020) | Real in-sample [B], but profits shrink a lot outside microcaps/distressed names (Avramov-Cheng-Metzker 2023) [B]; our E1 found none | LightGBM on 20–40 free features, monthly, rank target, long top decile. Purged walk-forward. Later phase |
+| **Lazy Prices** (10-K text changes, Cohen-Malloy-Nguyen, JF 2020) | Up to 188 bps/month *alpha*, best specification, long-short, gross, 1995–2014 [B]. Our R4-1 IC test failed | Cheap: TF-IDF cosine similarity of Item 1A/7 year over year from EDGAR, **no LLM needed**. Underweight the bottom quintile. Selection add-on for S1 |
 | LLM news sentiment | Real but decaying and crowded; needs a paid news feed | ❌ for now |
-| **Intraday** | Retail day traders lose (Taiwan: losses in all 15 years; Brazil: 1.1% earned more than minimum wage). Opening-range breakout nets to about 0 after costs | Low priority. Test only the Gao et al. 2018 last-half-hour SPY momentum on 1-minute bars with 2+ bps per side. A cost drag of 2–5% a year eats most of the edge. **Tested 2026-10-31 (Gao + noise-area, 6 trials): all fail after costs. See [Our backtest results → Intraday](#intraday-s3--pre-registered-trials-2026-10-31)**. **Round 2 (auction-only fills, overnight and month-end flows, R2I-1 … R2I-5): nothing graduates. See [round 2](#intraday-round-2-r2i-1--r2i-5--exploration-trials-2026-10-31)** |
+| **Intraday** | Retail day traders lose (Taiwan 1992–2006: < 1% reliably profitable net of fees, Barber-Lee-Liu-Odean [B]; Brazil: 1.1% of persistent traders earned more than minimum wage, Chague et al. [B]). Opening-range breakout ≈ 0 after costs [C, blog]. *Audit 2026-11: "losses in all 15 years" unverified, replaced* | Low priority. Test only the Gao et al. (JFE 2018; SPY 1993–2013, R² 1.6%, 0.8% ex-crisis days [B]) last-half-hour SPY momentum on 1-minute bars with 2+ bps per side. A cost drag of 2–5% a year eats most of the edge. **Tested 2026-10-31 (Gao + noise-area, 6 trials): all fail after costs. See [Our backtest results → Intraday](#intraday-s3--pre-registered-trials-2026-10-31)**. **Round 2 (auction-only fills, overnight and month-end flows, R2I-1 … R2I-5): nothing graduates. See [round 2](#intraday-round-2-r2i-1--r2i-5--exploration-trials-2026-10-31)** |
 
 **Validation methodology (adopted for the harness):**
 - Pre-register specs and count every trial.
@@ -1262,7 +1299,7 @@ Beating SPY's CAGR from there requires leverage, which our risk policy currently
 **⚠️ Key constraint, the trial budget:** the development window is effectively about 6
 years (2017–2022, after lookback warm-up). For a realistic +0.5 Sharpe edge over SPY,
 the **minimum backtest length allows only about 5 independent trials**. 10 trials would
-need about 10 years. → Keep the shortlist small, and use **pre-2016 ETF history** (free,
+need about 10 years (MinBTL, Bailey et al. 2014; recomputed 5.7 and 9.9 years) [A]. → Keep the shortlist small, and use **pre-2016 ETF history** (free,
 e.g. Yahoo/Stooq) as an extra robustness check for ETF-level strategies. *Built 2026-10-31:
 Yahoo + FRED, PRE_DEV 1993–2015. See [Long price history](#long-price-history-pre-2016-for-etf-robustness-checks).*
 
@@ -1270,7 +1307,7 @@ Sources: [AQR century of trend](https://www.aqr.com/Insights/Research/Journal-Ar
 [Huang et al. 2020](https://ideas.repec.org/a/eee/jfinec/v135y2020i3p774-794.html) ·
 [SG Trend H1 2025](https://www.alternativeswatch.com/2025/07/01/trend-following-hedge-funds-loss-h1-societe-generale-index/) ·
 [Moreira-Muir](https://www.nber.org/papers/w22208.pdf) · [Cederburg et al.](https://www.lehigh.edu/~xuy219/research/COWY.pdf) ·
-[Man: volatility targeting](https://www.man.com/maninstitute/the-impact-of-volatility-targeting) ·
+[Harvey et al. 2018](https://people.duke.edu/~charvey/Research/Published_Papers/P135_The_impact_of.pdf) ·
 [Antonacci GEM](https://files.advisorperspectives.com/articles/2019/05/06/global-equity-momentum-a-craftsmans-perspective) ·
 [Faber via CXO](https://www.cxoadvisory.com/?p=1115) · [Pre-FOMC gone](https://www.skidmore.edu/economics/documents/KurovWolfeGilbert-TheDisappearingPre-FOMC-Announce-Drift-200914.pdf) ·
 [Turn of month](https://quantpedia.com/strategies/turn-of-the-month-in-equity-indexes) ·
@@ -1368,9 +1405,10 @@ Sources: direct API probes (`/v2/assets`, `/v2/stocks/bars`, `/v1/corporate-acti
 
 ## Deflated Sharpe ratio (multiple-testing correction)
 
-**Researched:** 2026-10-31 (from memory of the paper, then checked against its worked example)
+**Researched:** 2026-10-31 (from memory of the paper, then checked against its worked example) · **audited
+2026-11-01:** formulas and the worked example re-derived independently (SR₀ = 1.789 annualized, DSR = 0.9004) [A]
 
-- PSR (Bailey & López de Prado 2012): `Φ((SR − SR*)·√(T−1) / √(1 − γ₃·SR + (γ₄−1)/4·SR²))`,
+- PSR (Bailey & López de Prado, *J. of Risk* 15(2), 2012, "The Sharpe Ratio Efficient Frontier"): `Φ((SR − SR*)·√(T−1) / √(1 − γ₃·SR + (γ₄−1)/4·SR²))`,
   with per-period SR, skewness γ₃, and raw kurtosis γ₄.
 - DSR (Bailey & López de Prado 2014) is PSR with `SR* = SR₀ = √V[SR]·((1−γ)Φ⁻¹(1−1/N) +
   γΦ⁻¹(1−1/(N·e)))`, where N = number of trials, V = variance of the trials' Sharpe
@@ -1386,10 +1424,14 @@ Sources: direct API probes (`/v2/assets`, `/v2/stocks/bars`, `/v1/corporate-acti
   every round-1 trial at N = 64 (see *Validation toolkit* below). DSR only tests "Sharpe > best of N
   unskilled"; the excess-vs-SPY question is answered by Hansen SPA (`backtest/validation.py`).
 - Companion tools (`backtest/validation.py`): Hansen (2005) SPA / White (2000) Reality Check with
-  the Politis-Romano (1994) stationary bootstrap and Politis-White (2004) block length; Harvey & Liu
+  the Politis-Romano (1994) stationary bootstrap and Politis-White (2004) block length (with the Patton-Politis-White
+  2009 correction, as implemented); Harvey & Liu
   (2015) haircut Sharpe (Bonferroni, Holm, BHY); Bailey, Borwein, López de Prado & Zhu (2017)
   CSCV/PBO. Implemented from the papers' definitions; unit tests use synthetic data with known answers
   (noise → SPA rejects ≈ 5%, PBO ≈ 0.5; planted edge → p ≈ 0, PBO ≈ 0).
+- Context: Harvey & Liu (JF 2020, "False (and missed) discoveries") tie the t-hurdle to a chosen false-discovery
+  rate; Chen (2021 WP) argues most published factors are true at |t| > 2.6. Our SPA + DSR on the full registry is
+  on the conservative side of that debate [B].
 
 Sources: Bailey & López de Prado, "The Deflated Sharpe Ratio", *Journal of Portfolio
 Management* 40(5), 2014 ·
@@ -3876,44 +3918,45 @@ by the DSR rule (182 rows).
 
 ## Strategy evidence: what actually beats the market
 
-**Researched:** 2026-10-31 · (academic findings don't go stale quickly; re-check yearly)
+**Researched:** 2026-10-31 · **Audited 2026-11-01** against primary sources (grades: **[A]** replicated, net of
+costs, out of sample; **[B]** one credible study, gross or in-sample; **[C]** unverified, abstract-only or blog;
+details in `research/audit/2026-11_literature_strategy_audit.md`) · re-check yearly
 
-- **Profitability/quality: strong evidence.** Novy-Marx (2012): gross profits ÷ assets
-  predicts returns about as well as value does (US, 1962–2010) and holds in 19
-  international markets. DFA measured the premium at about 4.4% a year in the US
-  (1982–2014). Low debt is part of most "quality" definitions, but a 2025 Novy-Marx and
-  Medhat study suggests it mostly overlaps with profitability, so profitability is the
-  core signal.
-- **Insider buying: moderate evidence.** Open-market purchases by insiders predict returns
-  (Lakonishok & Lee 2001; Jeng, Metrick & Zeckhauser 2003; Cohen, Malloy & Pomorski
-  2012). The signal is strongest for **small caps**, **clustered** buys (several insiders
-  within days of each other), **CEO** buys, and **"opportunistic"** buys that break an
-  insider's usual pattern. It's weak for mega-caps. Insider *selling* tells you little,
-  since insiders sell for many reasons. Some recent studies find the effect is weaker than
-  early papers claimed.
-- **Trend following and momentum: strong evidence, though not from this search.** Brock,
-  Lakonishok & LeBaron (1992) found moving-average rules worked historically, with
-  data-snooping caveats. Moskowitz, Ooi & Pedersen (2012) document "time-series
-  momentum" with 12-month lookbacks. These are from memory; verify against the
-  originals before relying on exact numbers.
-- **Support and resistance lines: weak evidence.** Mostly practitioner blogs. Grimes
-  (2012) reportedly found no reliable effect. Use them only as a backtested filter, never
-  as a core signal.
-- **Implication:** build long-term strategies on profitability plus insider-buy signals,
-  and use trend (e.g. price above its 200-day average) as the timing filter rather than
-  hand-drawn support/resistance. Treat every claim as a hypothesis our own backtester
-  must confirm after costs.
+- **Profitability/quality: the best-supported stock signal [B, replicated gross].** Novy-Marx (JFE 2013): gross
+  profits ÷ assets has "roughly the same power as book-to-market"; US 1963–2010, value-weighted quintile spread
+  0.31%/month (t = 2.49), gross, long-short. It also holds in one pooled sample of 18 developed markets
+  (1990–2009). Novy-Marx & Medhat (NBER w33601, 2025) find profitability subsumes "quality" (QMJ, ROE and
+  low-leverage variants) and its factor earned 30 bps/month 1963–2006 vs 60 bps/month 2007–2023, a pace they call
+  unsustainable (authors are DFA-affiliated). *Audit 2026-11: corrected "19 international markets" (was a pooled
+  18-market test); dropped "DFA ≈ 4.4%/yr 1982–2014" (no primary source; vendor figure).*
+- **Insider buying: moderate evidence, gross [B].** Lakonishok & Lee (RFS 2001, 1975–1995): purchases informative,
+  sales not, mainly in small firms. Jeng-Metrick-Zeckhauser (REStat 2003): purchases earn ≈ 40 bps/month abnormal;
+  no significant difference by firm size or for top executives. Cohen-Malloy-Pomorski (JF 2012): "opportunistic"
+  buys earn ≈ 82 bps/month (value-weighted), routine buys ≈ 0; the most informed are *local, non-senior* insiders.
+  *Audit 2026-11: corrected "strongest for CEO buys" (contradicted by JMZ and CMP).* No net-of-cost large-cap
+  test found.
+- **Trend following [B; predictability contested].** Brock-Lakonishok-LeBaron (JF 1992): moving-average rules on
+  the Dow 1897–1986, gross, with later decay. Moskowitz-Ooi-Pedersen (JFE 2012): 12-month time-series momentum in
+  58 futures, 1985–2009, diversified Sharpe > 1 gross. Huang-Li-Wang-Zhou (JFE 2020): asset-by-asset
+  predictability fails bootstrap tests, and much of TSMOM's profit is matched by a sample-mean strategy.
+  *Audit 2026-11: verified (were "from memory").*
+- **Support and resistance: no profitability evidence [C].** Grimes (2012) is a practitioner book, not a study.
+  Chung & Bellotti (arXiv 2101.07410, 2021) and Osler (FRBNY EPR 2000, FX) find S/R levels *do* interrupt intraday
+  trends somewhat, but neither tests net profits. *Audit 2026-11: the arXiv paper was cited as support for "weak";
+  it actually finds an effect (untested for profit).* Use only as a backtested filter.
+- **Implication (unchanged):** profitability is the core stock signal, insider buys an overlay, trend the timing
+  filter. Our own tests since (A1 `quality_core`, SM-1) failed their bars, consistent with small net edges.
 
-Sources: [Swedroe/ETF.com on quality](https://www.etf.com/sections/index-investor-corner/swedroe-getting-cause-quality) ·
-[NBIM discussion note](https://www.nbim.no/contentassets/0660d8c611f94980ab0d33930cb2534e/nbim_discussionnotes_3-15.pdf) ·
-[Alpha Architect: value & quality](https://alphaarchitect.com/value-and-quality-stocks/) ·
-[Profitability factor, international](https://hedgefundalpha.com/strategies/the-profitability-factor-international-evidence/) ·
-[WisdomTree quality & growth](https://www.wisdomtree.com/us/insights/blog/from-see-s-candies-to-a-systematic-strategy-the-case-for-quality-and-growth/pdf) ·
-[IBKR: insider buying research](https://www.interactivebrokers.com/campus/traders-insight/securities/stocks/what-corporate-insider-buying-can-tell-investors-evidence-from-academic-research/) ·
-[Ozkan, EFMA 2013](https://www.efmaefm.org/0efmameetings/EFMA%20ANNUAL%20MEETINGS/2013-Reading/papers/EFMA2013_0294_fullpaper.pdf) ·
-[S&P Capital IQ insider study](https://press.spglobal.com/2013-10-28-S-P-Capital-IQ-Research-Finds-Hidden-Profits-in-Insider-Filings) ·
-[Harvard CorpGov: opportunism](https://corpgov.law.harvard.edu/2015/09/22/opportunism-as-a-managerial-trait) ·
-[S/R levels paper (arXiv 2101.07410)](https://ideas.repec.org/p/arx/papers/2101.07410.html)
+Sources: [Novy-Marx 2013](https://mysimon.rochester.edu/novy-marx/research/OSoV.pdf) ·
+[Novy-Marx & Medhat 2025](https://www.nber.org/papers/w33601) ·
+[Lakonishok-Lee 2001](https://doi.org/10.1093/rfs/14.1.79) ·
+[Jeng-Metrick-Zeckhauser 2003](https://doi.org/10.1162/003465303765299837) ·
+[Cohen-Malloy-Pomorski 2012](https://www.nber.org/papers/w16454) ·
+[Brock et al. 1992](https://doi.org/10.1111/j.1540-6261.1992.tb04681.x) ·
+[Moskowitz-Ooi-Pedersen](https://fairmodel.econ.yale.edu/ec439/jpde.pdf) ·
+[Huang et al. 2020](https://ideas.repec.org/a/eee/jfinec/v135y2020i3p774-794.html) ·
+[Chung-Bellotti (arXiv 2101.07410)](https://arxiv.org/abs/2101.07410) ·
+[Osler 2000](https://www.newyorkfed.org/medialibrary/media/research/epr/00v06n2/0007osle.pdf)
 
 ## Reference: "Investing 101" deck (Roni's long-term approach)
 
