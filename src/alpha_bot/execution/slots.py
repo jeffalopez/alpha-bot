@@ -255,7 +255,10 @@ def _parse_slots(doc: dict) -> SlotsConfig:
             if acct in seen_acct:
                 raise SlotConfigError(f"{where}: account {acct} is already used by {seen_acct[acct]}")
             seen_acct[acct] = name
-        lookback = int(s.get("lookback", 320))
+        try:
+            lookback = int(s.get("lookback", 320))
+        except (TypeError, ValueError, OverflowError) as e:
+            raise SlotConfigError(f"{where}: lookback must be a whole number of sessions ({e})") from None
         if lookback < 30:
             raise SlotConfigError(f"{where}: lookback must be ≥ 30 sessions")
         slots[name] = Slot(name=name, role=s["role"], strategy=s["strategy"], key_env=s["key_env"],

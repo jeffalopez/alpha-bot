@@ -5,9 +5,10 @@
 > (`git log --stat -- src scripts .github/workflows`). The file had two change-log sections; both are below,
 > in their original order. Not maintained.
 
-<!-- change-log section 1 of 2, original lines 375-477 -->
+<!-- change-log section 1 of 2, original lines 377-481 -->
 ## Change log (structural changes only, newest first)
 
+- 2026-11-01: daylab `--phase repair` + `SCHEDULE` env; `StateUnreadable`; `reserve_buffer`; ops/budget lab profile 16 jobs/weekday. FWD-0: virtual `fixed_weights` adapter, `VirtualConfig.financing_gap`.
 - 2026-11-01: FWD-0 real-fund forward benchmarks: `execution/virtual.py` gains `FixedWeightsAdapter` (`strategy: fixed_weights`, virtual-only buy-and-hold of `params.weights`, `rebalance: never|monthly`; rows tagged `kind: benchmark`), per-entry `start` (date or `next_session`, resolved once when the ledger is created) and the `financing_gap` data check (`reports/virtual/financing_gap/{latest.md,latest.json,daily.csv}`, `state/virtual/financing_gap.json`: slot5 leveraged ETFs vs m·underlying − (m − 1)·BIL − fee via `levered.tracking_residuals`). `execution/slots.py`: `VirtualSpec.start`, `FinancingGapConfig`, `VirtualConfig.financing_gap`. `monitor/combined.py`: benchmark rows kept out of the ranking, weekly `render_fwd0` section. `tests/test_fwd0.py`.
 - 2026-11-01: `execution/live.kill_switch` fails closed; `Account.order_buying_power` + buying-power clip (`report.bp_clipped`, `--assume-cash-buying-power` for dry runs); FakeBroker `margin_multiplier=`.
 - 2026-11-01: tests: bands provenance matched by `returns_hash`; fallback git-race drills `MAC_ONLY`; `config/expected_bands.json` row ids re-mapped.
@@ -72,6 +73,7 @@
 - 2026-11-01: fix: `SignalAdapter` now passes the slot's own `AlpacaLiveData` to live-input functions as `prices=` (via `_accepts`). Before, `live_inputs._default_prices` built a client from slot1's key variables, which other slots' GitHub jobs don't hold (prewarm 401 on slots 2/3/6). Regression test: `tests/test_live_inputs_prices.py`.
 - 2026-11-01: **slot6** (second Alpaca login, PA3ZM6X06) runs `core_portfolio` (R4-1) as a real paper account, 2% collar, lookback 1260. It's added to `config/paper_slots.yml` and to the `paper-trade.yml` / `monitor.yml` matrices (`ALPACA_PAPER6_*` secrets). The virtual `core_portfolio` entry stays, as a simulated-vs-real-fill comparison. Tests: `tests/test_slots.py`, `tests/test_execution_collar.py`.
 - 2026-11-01: Day-trade lab (slot4): `execution/daylab.py`, `data/daylab_data.py`, `.github/workflows/daylab.yml`, a `daylab` job in `monitor.yml` (combined now `needs: [slot, daylab]`), slot4 in `config/paper_slots.yml` (role `daylab`, `SlotsConfig.trading_slots()` / `lab_slots()`; the paper-trade and monitor matrices list only trading slots; `live.py --slot slot4` and `monitor --slot slot4` refuse), `monitor/combined.py` lab summary + weekly section, `OrderInfo.filled_at` (parsed by `AlpacaBroker`), `AlpacaBroker.build_request` refuses fractional `cls`, `FakeBroker.fill_auction` / `early_closes` / no-short sells, `tests/test_daylab.py`. No new dependencies.
+- 2026-11-01: P7 return stacking (❌ FAIL, research only): new `strategies/stacking.py`, `scripts/p7_return_stacking.py`, `tests/test_stacking.py`; no change to execution, config or workflows.
 - 2026-11-01: Round 7 (R7-1 `core_growth`, ✅ PASS): `strategies/round7.py` (`CoreGrowth`, `held_leverage`,
   `growth_weights`), `data/levered.py` (fund table, synthetic daily-reset funds, splice, `ACTUAL_MIN_CORR` data rule,
   tracking check), `scripts/round7_growth.py`, `tests/test_round7.py`, `research/prereg/round7_growth.md`,
@@ -110,7 +112,7 @@
 - 2026-10-31: `research/prereg/` added for confirmation-track pre-registrations (round 2: STMOM, VIX-target).
 - 2026-10-31: Long pre-2016 history: `data/longhist.py` (Yahoo chart API + FRED DTB3, own total-return adjustment, proxies, holdout refusal), `backtest/periods.py` (`PRE_DEV`, `run_predev`), `scripts/longhist_checks.py`, `tests/test_longhist.py`. Cache in `~/alpha-bot/data/cache/longhist/`. No new dependencies (uses `requests`).
 
-<!-- change-log section 2 of 2, original lines 615-638 -->
+<!-- change-log section 2 of 2, original lines 619-642 -->
 ## Change log (structural changes only, newest first)
 
 - 2026-10-31: Live fundamentals provider `data/live_inputs.py` (+ `scripts/check_live_inputs.py`, `tests/test_live_inputs.py`). Additive hooks only: `edgar.fundamentals_panel(memo=)`, `stock_inputs.sue_events(since=, memo=)` (defaults unchanged). `execution/slots.py`: optional per-slot `fundamentals:` (→ `--fundamentals` via `resolve_slot`). `paper-trade.yml`: the existing `data/cache/live` cache now also carries `edgar/` (own-slot restore key first), paper timeout 30 min.

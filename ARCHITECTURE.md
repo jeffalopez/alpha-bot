@@ -73,7 +73,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `data/merger_deals.py` | ⚗️ All-cash US takeover deals from EDGAR, point-in-time (X-MA). |
 | `data/macro_predictors.py` | ⚗️ Goyal equity-premium predictors with release lags (X-MM). |
 | `data/congress.py` | ⚗️ CG-1: House Clerk PTR filings (PDF text via optional `pypdf`) and the GPO leadership roster, point-in-time. |
-| `data/xlsx.py` | Dependency-free `.xlsx` reader (for the Goyal workbook). |
+| `data/xlsx.py` | Dependency-free `.xlsx` reader (Goyal workbook). |
 | `data/live.py` | Live data path: recent bars through t, monthly cached live top-N universe (`AlpacaLiveData`). |
 | `data/live_inputs.py` | Live fundamentals provider for the paper engine (`--fundamentals`): quality and STMOM inputs. |
 | `data/form4_live.py` | Live Form 4 insider trades from EDGAR daily indexes, after the latest bulk quarter. |
@@ -124,6 +124,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `strategies/round4_text.py` | ⚗️ R4-1 Lazy Prices exclusion overlay on A1 (failed). |
 | `strategies/round5.py` | ⚗️ R5-1 `broad_trend_sleeve` (failed). |
 | `strategies/round6.py` | ⚗️ R6-1 `spy_crash_only` (failed). |
+| `strategies/stacking.py` | ⚗️ P7 return stacking and LEV-0 control. |
 | `strategies/round7.py` | R7-1 `core_growth` (`CoreGrowth`, slot5): the core at 20% vol through leveraged ETFs. |
 | `strategies/robustness.py` | Builders for the pre-committed R4-1 robustness gates (variants, country swaps). |
 | `strategies/smallmid.py` | SM-1 `smallmid_composite` (slot6, learning; failed as a candidate). |
@@ -219,9 +220,9 @@ sleeve strategies ─► portfolio/allocator ─► vector engine ; stress.rehea
 holdout.py (flag-gated, logged) is the only consumer of data after 2022-12-31.
 ```
 
-Survivorship limits: Alpaca's SIP history starts 2016-01-04; dead names come only from Alpaca's inactive list,
-corporate actions (from mid-2018), `KNOWN_DELISTED` and, in the `v2` build, SEC insider-filing tickers. Exchange
-and common-stock status come from today's asset metadata (`research/topics/survivorship-universe.md`).
+Survivorship limits: SIP history starts 2016-01-04; dead names come from Alpaca's inactive list, corporate
+actions (mid-2018+), `KNOWN_DELISTED` and (`v2`) SEC insider-filing tickers; exchange and common-stock status are
+today's (`research/topics/survivorship-universe.md`).
 
 ### Autonomous research runner (`research/runner.py`, `.github/workflows/research-run.yml`)
 
@@ -372,4 +373,4 @@ Python ≥ 3.11, src layout, packaged with hatchling (`pyproject.toml`). Runtime
 | Rounds 1–8 trials | `scripts/run_strategy_library.py`, `scripts/validation_round1.py`, `scripts/osap_check.py`, `scripts/run_round2.py`, `scripts/round3_trials.py`, `scripts/round4_trials.py`, `scripts/round4_macro_trials.py`, `scripts/round4_lazy_prices.py`, `scripts/lazy_prices_diagnostics.py`, `scripts/round5_trials.py`, `scripts/round5_core_levered.py`, `scripts/round6_crash_only.py`, `scripts/round7_growth.py`, `scripts/bear_markets_oos.py` (R8-BEAR) |
 | Robustness and reruns | `scripts/robustness_gates.py`, `scripts/robustness_gates_extra.py`, `scripts/longhist_checks.py`, `scripts/slot_audit.py`, `scripts/rerun_stmom_for_audit.py`, `scripts/rerun_stmom_v2.py` |
 | Reports (live readiness) | `scripts/stress_rehearsal.py` (`reports/stress/`), `scripts/live_readiness_study.py`, `scripts/scaling_playbook.py`, `scripts/tax_analysis.py` (C6), `scripts/outcomes_report.py`, `scripts/levered_tracking_study.py` (slot5), `scripts/smallmid_collar_study.py`, `scripts/execution_vehicle_study.py` (IVV vs SPY) |
-| Explorations ⚗️ | `scripts/intraday_trials.py`, `scripts/intraday_round2.py`, `scripts/run_e1_lgbm.py`, `scripts/explore_events.py`, `scripts/explore_friday_8k.py`, `scripts/explore_pead_8k.py`, `scripts/explore_13f.py`, `scripts/explore_wiki.py`, `scripts/explore_cef_merger_macro.py`, `scripts/explore_freakonomics_r1.py`, `scripts/explore_geo_leadlag.py`, `scripts/explore_smallmid.py`, `scripts/explore_lowvol_top500.py`, `scripts/explore_sector_rs.py`, `scripts/explore_netiss_smallmid.py`, `scripts/c1_factor_etf.py`, `scripts/explore_d8_diversifier_trend.py`, `scripts/explore_tlt_month_end.py`, `scripts/explore_congress.py` (CG-1) |
+| Explorations ⚗️ | `scripts/intraday_trials.py`, `scripts/intraday_round2.py`, `scripts/run_e1_lgbm.py`, `scripts/explore_events.py`, `scripts/explore_friday_8k.py`, `scripts/explore_pead_8k.py`, `scripts/explore_13f.py`, `scripts/explore_wiki.py`, `scripts/explore_cef_merger_macro.py`, `scripts/explore_freakonomics_r1.py`, `scripts/explore_geo_leadlag.py`, `scripts/explore_smallmid.py`, `scripts/explore_lowvol_top500.py`, `scripts/explore_sector_rs.py`, `scripts/explore_netiss_smallmid.py`, `scripts/c1_factor_etf.py`, `scripts/explore_d8_diversifier_trend.py`, `scripts/explore_tlt_month_end.py`, `scripts/explore_congress.py` (CG-1), `scripts/p7_return_stacking.py` |

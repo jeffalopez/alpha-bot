@@ -22,6 +22,7 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 Newest first, one line each; the full text is behind each [full] link.
 
+- 2026-11-01 (night): **Day-lab hardening and FWD-0 merged** (post-open repair run, unreadable-state safety). [full][d11]
 - 2026-11-01: **Monday cutover plan** (Jeff): last merge 02:30 PT, final dry run by 03:00 PT; revert, don't fix forward. [full][d11]
 - 2026-11-01 (night): **Merge everything before Monday** (Jeff): security, cross-check, vehicles, congress. [full][d11]
 - 2026-11-01 (evening): **slot9 at `max_margin_multiplier=1`**; all DEGRADE flags cleared by a same-day self-test. [full][d11]
@@ -323,7 +324,7 @@ Older items: [docs/history/done-2026-11.md][h11] and [docs/history/done-2026-10.
 2026-11-01/02: outcomes report, LAB-TME exploration, expected-range bands, registry hygiene, C6 after-tax analysis,
 infrastructure chaos drills (`scripts/push_paper_reports.sh`), slot-5 leveraged-ETF tracking study, coverage audit
 of the order path, CG-1 congressional study (❌ FAIL), security review + hardening, pre-flight review fixes
-(buying-power clip), cross-source data validation, FWD-0 real-fund forward benchmarks.
+(buying-power clip), cross-source data validation, FWD-0 real-fund forward benchmarks, P7 return stacking (❌ FAIL).
 
 - 2026-11-01: **Docs/gate cleanup** (Jeff-approved). ARCHITECTURE.md 200k → 30k chars, ISSUES.md 198k → 30k; change
   logs, Done items, full decision text and stale/duplicate items moved verbatim to `docs/history/` (100% line

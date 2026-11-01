@@ -55,6 +55,8 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
 
 *(Max 10 lines, newest first, one line each; pruned monthly. Detail goes into the topic file.)*
 
+- 2026-11-01: P7 return stacking (100% SPY + 50% trend/gold/bond/mix overlay via SSO) ❌ all 4 FAIL on PRE_DEV
+  (best MIX 9.5% vs SPY 8.9%, family SPA p 0.30); SSO wrapper ≈ 1.5 pp/yr → [results-stacking](research/topics/results-stacking.md) (B).
 - 2026-11-01: live execution-vehicle map (SPY→IVV, EFA→IEFA, GLD→GLDM, BIL→SGOV; ≈ +5–11 bps/yr); EFO/TYD too thin
   for live ≥ $100k → [execution_vehicles_2026-11](research/results/execution_vehicles_2026-11.md).
 - 2026-11-01: CG-1 House leaders' disclosed stock buys (exploration, DEV) ❌ FAIL: CAR₁₂₆ +0.2 % (t 0.3), Sharpe
@@ -145,6 +147,9 @@ we have is A on return or Sharpe.
 26. **A** (facts) / **B** ($) · 2026-11-01 · Live vehicles: SPY's 5-y tracking gap is −0.14 vs IVV −0.02 pp/yr (UIT); trade
     IVV/IEFA/GLDM/SGOV live (paper unchanged) for ≈ +11 (B1) / +10 (core) / +5 (growth) bps/yr; EFO/TYD block R7-1 live ≥ $100k →
     [execution_vehicles_2026-11](research/results/execution_vehicles_2026-11.md)
+27. **B** · 2026-11-01 · 100/50 return stacks built from SSO (2×) + trend/gold/Treasury overlays do **not** beat SPY
+    after measured costs (1993–2015 +0.1–0.5 pp/yr, SPA p 0.30; lose 1970–92); they beat plain SSO leverage at
+    equal vol by ≈ 1 pp/yr → [results-stacking](research/topics/results-stacking.md)
 
 ## Evidence per paper slot
 
@@ -179,6 +184,7 @@ Trial registry: `research/trials.csv` (N = 297 distinct after the 2026-11 dedup)
 | [results-round4](research/topics/results-round4.md) | C2 `b1_gold`, R4-1 `core_portfolio`, C3 growth-trend, Lazy Prices | C2, R4-1 ✅ on DEV; C3, Lazy Prices ❌ |
 | [results-round5](research/topics/results-round5.md) | Levered core (exploration), R5-1 broad trend sleeve | partial / ❌ |
 | [results-rounds6-7](research/topics/results-rounds6-7.md) | R6-1 crash-only overlay; R7-1 `core_growth` | R6 ❌; R7 ✅ (C) |
+| [results-stacking](research/topics/results-stacking.md) | P7 return stacking STK-T/G/B/MIX via SSO + LEV-0 control | ❌ all four (B); beat LEV-0 at equal vol |
 | [results-intraday](research/topics/results-intraday.md) | S3 pre-registered intraday; R2I-1 … R2I-5 | nothing graduates |
 | [results-exploration-stocks](research/topics/results-exploration-stocks.md) | SM-1; Freakonomics X1–X3; CEF/merger/macro; 13F/Wikipedia; FR-X4 | all ❌ (SM-1 beats IWM, C+) |
 | [results-exploration-edgar](research/topics/results-exploration-edgar.md) | E-13D, E-VETO, E-PEAD8K, E-FRI8K | not promising |
@@ -212,7 +218,7 @@ Trial registry: `research/trials.csv` (N = 297 distinct after the 2026-11 dedup)
 | [sec-edgar-data](research/topics/sec-edgar-data.md) | EDGAR fundamentals and insider data; Lazy Prices text-similarity data | 2026-11-01 | 2027-04-30 |
 | [survivorship-universe](research/topics/survivorship-universe.md) | Delisted names in Alpaca; historical universe build | 2026-11-01 | 2027-04-30 |
 | [validation-methods](research/topics/validation-methods.md) | Deflated Sharpe ratio (PSR/DSR) | 2026-11-01 | none (formulas) |
-| [backtest-results](research/topics/backtest-results.md) | Index of the nine `results-*.md` files (see "Our backtest results" above) | 2026-11-01 | none (results) |
+| [backtest-results](research/topics/backtest-results.md) | Index of the ten `results-*.md` files (see "Our backtest results" above) | 2026-11-01 | none (results) |
 
 Also: `research/audit/` (the four 2026-11 audit reports), `research/reviews/` (weekly per-account reviews),
 `research/prereg/` (pre-registrations), `research/archive/` (superseded material, each with a pointer).

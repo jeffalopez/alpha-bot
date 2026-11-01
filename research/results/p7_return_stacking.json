@@ -1,0 +1,2230 @@
+{
+ "id": "p7_return_stacking",
+ "prereg": "research/prereg/p7_return_stacking.md",
+ "prereg_sha256": "7a935bcdc6dd4843c8a12266cbbcb7764a51ce08356e23f63682b521da62fc92",
+ "prereg_commit": "f7c63f4b113732b7f2f72f57c62ea970f9b6170c",
+ "family": "return_stacking",
+ "rerun": false,
+ "git_sha": "dbf4081b3092",
+ "run_at": "2026-11-01T21:56:54+00:00",
+ "registry_n_after": 466,
+ "sso_calibration": {
+  "base": {
+   "k": 0.07,
+   "measured_drag": 0.0129673736716824,
+   "prereg_style_drag": 0.0139,
+   "ted_cost": 0.002634590267537392,
+   "rate_cost": 0.0006308694735324623,
+   "crash_cost": 0.002168898582660835,
+   "c": 0.0089,
+   "model_avg_drag_2010_22": 0.01433435832373069
+  },
+  "stress_k0.26": {
+   "k": 0.26,
+   "measured_drag": 0.0129673736716824,
+   "prereg_style_drag": 0.0139,
+   "ted_cost": 0.002634590267537392,
+   "rate_cost": 0.0006308694735324623,
+   "crash_cost": 0.008055909021311673,
+   "c": 0.0089,
+   "model_avg_drag_2010_22": 0.02022136876238153
+  }
+ },
+ "data": {
+  "fund_actual_start": {
+   "SSO": "2006-06-21"
+  },
+  "fund_actual_rejected_corr": {},
+  "fingerprint_pre_dev": "6f0a147b4a3495d7",
+  "fingerprint_dev": "089090be1550548d"
+ },
+ "spa": {
+  "members": [
+   "LEV0-1.25x",
+   "LEV0-1.5x",
+   "STK-B",
+   "STK-B@o0.375",
+   "STK-G",
+   "STK-G@o0.375",
+   "STK-MIX",
+   "STK-MIX@o0.375",
+   "STK-MIX@vw47",
+   "STK-MIX@vw79",
+   "STK-T",
+   "STK-T@o0.375"
+  ],
+  "n": 12,
+  "p_excess": 0.1725,
+  "best_excess": "LEV0-1.5x",
+  "p_vol_matched_rf": 0.3005,
+  "best_vol_matched_rf": "STK-MIX@vw79",
+  "n_obs": 5773,
+  "block_length": 35.31844655476356
+ },
+ "bars": {
+  "STK-T": {
+   "bars": [
+    {
+     "bar": "B1 CAGR \u2265 SPY + 1.0 pp",
+     "lhs": 0.09328045706065513,
+     "rhs": 0.09943247566596235,
+     "ok": false
+    },
+    {
+     "bar": "B2 max DD no deeper than SPY",
+     "lhs": -0.5513041213673759,
+     "rhs": -0.551894402647053,
+     "ok": true
+    },
+    {
+     "bar": "B3 Sharpe(T-bill) > SPY",
+     "lhs": 0.42861194589852836,
+     "rhs": 0.40729334929281585,
+     "ok": true
+    },
+    {
+     "bar": "B4 Sharpe(T-bill) > best LEV-0",
+     "lhs": 0.42861194589852836,
+     "rhs": 0.38565414277977866,
+     "ok": true
+    },
+    {
+     "bar": "B5 PSR(excess vs SPY) \u2265 0.80",
+     "lhs": 0.6491996537989435,
+     "rhs": 0.8,
+     "ok": false
+    },
+    {
+     "bar": "B6 speed limit @10 bps (excess)",
+     "lhs": 0.05450752008434537,
+     "rhs": 0.0338432912175086,
+     "ok": false
+    },
+    {
+     "bar": "B7 Sharpe(T-bill) > SPY @20 bps",
+     "lhs": 0.41711412256997193,
+     "rhs": 0.4070637413105202,
+     "ok": true
+    },
+    {
+     "bar": "B8 family SPA vol_matched_rf p \u2264 0.10",
+     "lhs": 0.3005,
+     "rhs": 0.1,
+     "ok": false
+    }
+   ],
+   "verdict": "FAIL"
+  },
+  "STK-G": {
+   "bars": [
+    {
+     "bar": "B1 CAGR \u2265 SPY + 1.0 pp",
+     "lhs": 0.09078977316042125,
+     "rhs": 0.09943247566596235,
+     "ok": false
+    },
+    {
+     "bar": "B2 max DD no deeper than SPY",
+     "lhs": -0.5390944176653376,
+     "rhs": -0.551894402647053,
+     "ok": true
+    },
+    {
+     "bar": "B3 Sharpe(T-bill) > SPY",
+     "lhs": 0.4053262385540839,
+     "rhs": 0.40729334929281585,
+     "ok": false
+    },
+    {
+     "bar": "B4 Sharpe(T-bill) > best LEV-0",
+     "lhs": 0.4053262385540839,
+     "rhs": 0.38565414277977866,
+     "ok": true
+    },
+    {
+     "bar": "B5 PSR(excess vs SPY) \u2265 0.80",
+     "lhs": 0.5702446431814974,
+     "rhs": 0.8,
+     "ok": false
+    },
+    {
+     "bar": "B6 speed limit @10 bps (excess)",
+     "lhs": 0.00690748379613424,
+     "rhs": 0.01098006924540695,
+     "ok": true
+    },
+    {
+     "bar": "B7 Sharpe(T-bill) > SPY @20 bps",
+     "lhs": 0.40272283337785847,
+     "rhs": 0.4070637413105202,
+     "ok": false
+    },
+    {
+     "bar": "B8 family SPA vol_matched_rf p \u2264 0.10",
+     "lhs": 0.3005,
+     "rhs": 0.1,
+     "ok": false
+    }
+   ],
+   "verdict": "FAIL"
+  },
+  "STK-B": {
+   "bars": [
+    {
+     "bar": "B1 CAGR \u2265 SPY + 1.0 pp",
+     "lhs": 0.09192022790835197,
+     "rhs": 0.09943247566596235,
+     "ok": false
+    },
+    {
+     "bar": "B2 max DD no deeper than SPY",
+     "lhs": -0.5410511577144351,
+     "rhs": -0.551894402647053,
+     "ok": true
+    },
+    {
+     "bar": "B3 Sharpe(T-bill) > SPY",
+     "lhs": 0.4384994588474891,
+     "rhs": 0.40729334929281585,
+     "ok": true
+    },
+    {
+     "bar": "B4 Sharpe(T-bill) > best LEV-0",
+     "lhs": 0.4384994588474891,
+     "rhs": 0.38565414277977866,
+     "ok": true
+    },
+    {
+     "bar": "B5 PSR(excess vs SPY) \u2265 0.80",
+     "lhs": 0.48912500336150866,
+     "rhs": 0.8,
+     "ok": false
+    },
+    {
+     "bar": "B6 speed limit @10 bps (excess)",
+     "lhs": 0.010572080227066636,
+     "rhs": 0.0012196071936717342,
+     "ok": false
+    },
+    {
+     "bar": "B7 Sharpe(T-bill) > SPY @20 bps",
+     "lhs": 0.4358817545667617,
+     "rhs": 0.4070637413105202,
+     "ok": true
+    },
+    {
+     "bar": "B8 family SPA vol_matched_rf p \u2264 0.10",
+     "lhs": 0.3005,
+     "rhs": 0.1,
+     "ok": false
+    }
+   ],
+   "verdict": "FAIL"
+  },
+  "STK-MIX": {
+   "bars": [
+    {
+     "bar": "B1 CAGR \u2265 SPY + 1.0 pp",
+     "lhs": 0.09461452629070322,
+     "rhs": 0.09943247566596235,
+     "ok": false
+    },
+    {
+     "bar": "B2 max DD no deeper than SPY",
+     "lhs": -0.5434486878465865,
+     "rhs": -0.551894402647053,
+     "ok": true
+    },
+    {
+     "bar": "B3 Sharpe(T-bill) > SPY",
+     "lhs": 0.44223768953840803,
+     "rhs": 0.40729334929281585,
+     "ok": true
+    },
+    {
+     "bar": "B4 Sharpe(T-bill) > best LEV-0",
+     "lhs": 0.44223768953840803,
+     "rhs": 0.38565414277977866,
+     "ok": true
+    },
+    {
+     "bar": "B5 PSR(excess vs SPY) \u2265 0.80",
+     "lhs": 0.6569769623909085,
+     "rhs": 0.8,
+     "ok": false
+    },
+    {
+     "bar": "B6 speed limit @10 bps (excess)",
+     "lhs": 0.03466549814958554,
+     "rhs": 0.029987391793039827,
+     "ok": false
+    },
+    {
+     "bar": "B7 Sharpe(T-bill) > SPY @20 bps",
+     "lhs": 0.4345264472344282,
+     "rhs": 0.4070637413105202,
+     "ok": true
+    },
+    {
+     "bar": "B8 family SPA vol_matched_rf p \u2264 0.10",
+     "lhs": 0.3005,
+     "rhs": 0.1,
+     "ok": false
+    },
+    {
+     "bar": "B9 vol-window neighbours clear B3",
+     "lhs": 0.4403372187365608,
+     "rhs": 0.40729334929281585,
+     "ok": true
+    }
+   ],
+   "verdict": "FAIL"
+  }
+ },
+ "runs": [
+  {
+   "label": "STK-T",
+   "role": "main",
+   "window": "PRE_DEV",
+   "bps": 10.0,
+   "kind": "robustness_predev",
+   "params": {
+    "overlay": "trend",
+    "overlay_weight": 0.5,
+    "levered_symbol": "SSO",
+    "levered_multiple": 2,
+    "equity_symbol": "SPY",
+    "gold_symbol": "GLD",
+    "bond_symbol": "IEF",
+    "cash_symbol": "CASH",
+    "mix_vol_window": 63,
+    "sleeve_slippage_bps": 5.0,
+    "sso_cost_model": "worst_k0.07"
+   },
+   "metrics": {
+    "sharpe": 0.5705544218292007,
+    "sharpe_tbill": 0.42861194589852836,
+    "cagr": 0.09328045706065513,
+    "vol": 0.18703465078596776,
+    "max_drawdown": -0.5513041213673759,
+    "abs_max_drawdown": 0.5513041213673759,
+    "turnover": 2.1526521499825626,
+    "psr_excess": 0.6491996537989435,
+    "sharpe_vs_bench": 0.08086564478568903,
+    "speed_limit_pass": 0.0,
+    "speed_limit_cost": 0.05450752008434537,
+    "speed_limit_limit": 0.0338432912175086,
+    "speed_limit_pre_cost_sharpe": 0.1353731648700344,
+    "n_obs": 5773.0,
+    "period_start": "1993-01-29",
+    "period_end": "2015-12-31",
+    "dsr": 3.9588386429922906e-05
+   },
+   "bench": {
+    "sharpe": 0.5477676509531765,
+    "sharpe_tbill": 0.40729334929281585,
+    "cagr": 0.08943247566596235,
+    "vol": 0.18898494597739232,
+    "max_drawdown": -0.551894402647053,
+    "abs_max_drawdown": 0.551894402647053
+   },
+   "returns_hash": "a998b120072d72ca"
+  },
+  {
+   "label": "STK-G",
+   "role": "main",
+   "window": "PRE_DEV",
+   "bps": 10.0,
+   "kind": "robustness_predev",
+   "params": {
+    "overlay": "gold",
+    "overlay_weight": 0.5,
+    "levered_symbol": "SSO",
+    "levered_multiple": 2,
+    "equity_symbol": "SPY",
+    "gold_symbol": "GLD",
+    "bond_symbol": "IEF",
+    "cash_symbol": "CASH",
+    "mix_vol_window": 63,
+    "sleeve_slippage_bps": 5.0,
+    "sso_cost_model": "worst_k0.07"
+   },
+   "metrics": {
+    "sharpe": 0.5402388495047105,
+    "sharpe_tbill": 0.4053262385540839,
+    "cagr": 0.09078977316042125,
+    "vol": 0.19678200758584957,
+    "max_drawdown": -0.5390944176653376,
+    "abs_max_drawdown": 0.5390944176653376,
+    "turnover": 0.5205780931956785,
+    "psr_excess": 0.5702446431814974,
+    "sharpe_vs_bench": 0.03701279318549355,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.00690748379613424,
+    "speed_limit_limit": 0.01098006924540695,
+    "speed_limit_pre_cost_sharpe": 0.0439202769816278,
+    "n_obs": 5773.0,
+    "period_start": "1993-01-29",
+    "period_end": "2015-12-31",
+    "dsr": 2.1396960212805016e-05
+   },
+   "bench": {
+    "sharpe": 0.5477676509531765,
+    "sharpe_tbill": 0.40729334929281585,
+    "cagr": 0.08943247566596235,
+    "vol": 0.18898494597739232,
+    "max_drawdown": -0.551894402647053,
+    "abs_max_drawdown": 0.551894402647053
+   },
+   "returns_hash": "01c474266f798dc4"
+  },
+  {
+   "label": "STK-B",
+   "role": "main",
+   "window": "PRE_DEV",
+   "bps": 10.0,
+   "kind": "robustness_predev",
+   "params": {
+    "overlay": "bonds",
+    "overlay_weight": 0.5,
+    "levered_symbol": "SSO",
+    "levered_multiple": 2,
+    "equity_symbol": "SPY",
+    "gold_symbol": "GLD",
+    "bond_symbol": "IEF",
+    "cash_symbol": "CASH",
+    "mix_vol_window": 63,
+    "sleeve_slippage_bps": 5.0,
+    "sso_cost_model": "worst_k0.07"
+   },
+   "metrics": {
+    "sharpe": 0.5902652646449733,
+    "sharpe_tbill": 0.4384994588474891,
+    "cagr": 0.09192022790835197,
+    "vol": 0.1749541216080506,
+    "max_drawdown": -0.5410511577144351,
+    "abs_max_drawdown": 0.5410511577144351,
+    "turnover": 0.4651313631700996,
+    "psr_excess": 0.48912500336150866,
+    "sharpe_vs_bench": -0.005693651452379701,
+    "speed_limit_pass": 0.0,
+    "speed_limit_cost": 0.010572080227066636,
+    "speed_limit_limit": 0.0012196071936717342,
+    "speed_limit_pre_cost_sharpe": 0.004878428774686937,
+    "n_obs": 5773.0,
+    "period_start": "1993-01-29",
+    "period_end": "2015-12-31",
+    "dsr": 5.747010579493228e-05
+   },
+   "bench": {
+    "sharpe": 0.5477676509531765,
+    "sharpe_tbill": 0.40729334929281585,
+    "cagr": 0.08943247566596235,
+    "vol": 0.18898494597739232,
+    "max_drawdown": -0.551894402647053,
+    "abs_max_drawdown": 0.551894402647053
+   },
+   "returns_hash": "beb0e86fcd5b8244"
+  },
+  {
+   "label": "STK-MIX",
+   "role": "main",
+   "window": "PRE_DEV",
+   "bps": 10.0,
+   "kind": "robustness_predev",
+   "params": {
+    "overlay": "mix",
+    "overlay_weight": 0.5,
+    "levered_symbol": "SSO",
+    "levered_multiple": 2,
+    "equity_symbol": "SPY",
+    "gold_symbol": "GLD",
+    "bond_symbol": "IEF",
+    "cash_symbol": "CASH",
+    "mix_vol_window": 63,
+    "sleeve_slippage_bps": 5.0,
+    "sso_cost_model": "worst_k0.07"
+   },
+   "metrics": {
+    "sharpe": 0.5882359782761952,
+    "sharpe_tbill": 0.44223768953840803,
+    "cagr": 0.09461452629070322,
+    "vol": 0.18184910825667092,
+    "max_drawdown": -0.5434486878465865,
+    "abs_max_drawdown": 0.5434486878465865,
+    "turnover": 1.4024663631739263,
+    "psr_excess": 0.6569769623909085,
+    "sharpe_vs_bench": 0.08528406902257375,
+    "speed_limit_pass": 0.0,
+    "speed_limit_cost": 0.03466549814958554,
+    "speed_limit_limit": 0.029987391793039827,
+    "speed_limit_pre_cost_sharpe": 0.11994956717215931,
+    "n_obs": 5773.0,
+    "period_start": "1993-01-29",
+    "period_end": "2015-12-31",
+    "dsr": 5.5677920571262085e-05
+   },
+   "bench": {
+    "sharpe": 0.5477676509531765,
+    "sharpe_tbill": 0.40729334929281585,
+    "cagr": 0.08943247566596235,
+    "vol": 0.18898494597739232,
+    "max_drawdown": -0.551894402647053,
+    "abs_max_drawdown": 0.551894402647053
+   },
+   "returns_hash": "f45d1693eb9a47c7"
+  },
+  {
+   "label": "LEV0-1.25x",
+   "role": "control",
+   "window": "PRE_DEV",
+   "bps": 10.0,
+   "kind": "robustness_predev",
+   "params": {
+    "leverage": 1.25,
+    "levered_symbol": "SSO",
+    "levered_multiple": 2,
+    "equity_symbol": "SPY",
+    "sso_cost_model": "worst_k0.07"
+   },
+   "metrics": {
+    "sharpe": 0.4993454970706682,
+    "sharpe_tbill": 0.38565414277977866,
+    "cagr": 0.09342357844956473,
+    "vol": 0.23351469294961236,
+    "max_drawdown": -0.6526470605097363,
+    "abs_max_drawdown": 0.6526470605097363,
+    "turnover": 0.19335007328848242,
+    "psr_excess": 0.9165464593922248,
+    "sharpe_vs_bench": 0.2894013373124249,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.004276437054814364,
+    "speed_limit_limit": 0.07341944359180981,
+    "speed_limit_pre_cost_sharpe": 0.29367777436723924,
+    "n_obs": 5773.0,
+    "period_start": "1993-01-29",
+    "period_end": "2015-12-31",
+    "dsr": 8.516567580718615e-06
+   },
+   "bench": {
+    "sharpe": 0.5477676509531765,
+    "sharpe_tbill": 0.40729334929281585,
+    "cagr": 0.08943247566596235,
+    "vol": 0.18898494597739232,
+    "max_drawdown": -0.551894402647053,
+    "abs_max_drawdown": 0.551894402647053
+   },
+   "returns_hash": "1dd2b2b33295ab26"
+  },
+  {
+   "label": "LEV0-1.5x",
+   "role": "control",
+   "window": "PRE_DEV",
+   "bps": 10.0,
+   "kind": "robustness_predev",
+   "params": {
+    "leverage": 1.5,
+    "levered_symbol": "SSO",
+    "levered_multiple": 2,
+    "equity_symbol": "SPY",
+    "sso_cost_model": "worst_k0.07"
+   },
+   "metrics": {
+    "sharpe": 0.46773007480787415,
+    "sharpe_tbill": 0.3725405661887084,
+    "cagr": 0.09581440182802714,
+    "vol": 0.278909857993979,
+    "max_drawdown": -0.7531671822104372,
+    "abs_max_drawdown": 0.7531671822104372,
+    "turnover": 0.24620649594486455,
+    "psr_excess": 0.9213190003398957,
+    "sharpe_vs_bench": 0.29602031367312526,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.0027058832809734325,
+    "speed_limit_limit": 0.07468154923852467,
+    "speed_limit_pre_cost_sharpe": 0.2987261969540987,
+    "n_obs": 5773.0,
+    "period_start": "1993-01-29",
+    "period_end": "2015-12-31",
+    "dsr": 4.28938325947037e-06
+   },
+   "bench": {
+    "sharpe": 0.5477676509531765,
+    "sharpe_tbill": 0.40729334929281585,
+    "cagr": 0.08943247566596235,
+    "vol": 0.18898494597739232,
+    "max_drawdown": -0.551894402647053,
+    "abs_max_drawdown": 0.551894402647053
+   },
+   "returns_hash": "2277dc2e74dc689b"
+  },
+  {
+   "label": "STK-T",
+   "role": "main",
+   "window": "PRE_DEV",
+   "bps": 5.0,
+   "kind": "stress",
+   "params": {
+    "overlay": "trend",
+    "overlay_weight": 0.5,
+    "levered_symbol": "SSO",
+    "levered_multiple": 2,
+    "equity_symbol": "SPY",
+    "gold_symbol": "GLD",
+    "bond_symbol": "IEF",
+    "cash_symbol": "CASH",
+    "mix_vol_window": 63,
+    "sleeve_slippage_bps": 5.0,
+    "sso_cost_model": "worst_k0.07"
+   },
+   "metrics": {
+    "sharpe": 0.5762567470096597,
+    "sharpe_tbill": 0.43431929518158335,
+    "cagr": 0.09444916949194737,
+    "vol": 0.18704020852437153,
+    "max_drawdown": -0.5508114851285804,
+    "abs_max_drawdown": 0.5508114851285804,
+    "turnover": 2.153414346484955,
+    "psr_excess": 0.6940115228263705,
+    "sharpe_vs_bench": 0.10742200836762278,
+    "speed_limit_pass": 0.0,
+    "speed_limit_cost": 0.054539435485214866,
+    "speed_limit_limit": 0.03367293152755755,
+    "speed_limit_pre_cost_sharpe": 0.1346917261102302,
+    "n_obs": 5773.0,
+    "period_start": "1993-01-29",
+    "period_end": "2015-12-31",
+    "dsr": 4.436301575827528e-05
+   },
+   "bench": {
+    "sharpe": 0.5478819443950661,
+    "sharpe_tbill": 0.40740813609747634,
+    "cagr": 0.08945623577618811,
+    "vol": 0.18898555322724045,
+    "max_drawdown": -0.551894402647053,
+    "abs_max_drawdown": 0.551894402647053
+   },
+   "returns_hash": "900c4fe8593e0291"
+  },
+  {
+   "label": "STK-G",
+   "role": "main",
+   "window": "PRE_DEV",
+   "bps": 5.0,
+   "kind": "stress",
+   "params": {
+    "overlay": "gold",
+    "overlay_weight": 0.5,
+    "levered_symbol": "SSO",
+    "levered_multiple": 2,
+    "equity_symbol": "SPY",
+    "gold_symbol": "GLD",
+    "bond_symbol": "IEF",
+    "cash_symbol": "CASH",
+    "mix_vol_window": 63,
+    "sleeve_slippage_bps": 5.0,
+    "sso_cost_model": "worst_k0.07"
+   },
+   "metrics": {
+    "sharpe": 0.5415381114291271,
+    "sharpe_tbill": 0.406628974821481,
+    "cagr": 0.09107050810581763,
+    "vol": 0.19678684970323196,
+    "max_drawdown": -0.5387984135977555,
+    "abs_max_drawdown": 0.5387984135977555,
+    "turnover": 0.5207896512503288,
+    "psr_excess": 0.5761240062124429,
+    "sharpe_vs_bench": 0.04015030394085929,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.006910508735538376,
+    "speed_limit_limit": 0.010901389577157118,
+    "speed_limit_pre_cost_sharpe": 0.04360555830862847,
+    "n_obs": 5773.0,
+    "period_start": "1993-01-29",
+    "period_end": "2015-12-31",
+    "dsr": 2.1978010904533107e-05
+   },
+   "bench": {
+    "sharpe": 0.5478819443950661,
+    "sharpe_tbill": 0.40740813609747634,
+    "cagr": 0.08945623577618811,
+    "vol": 0.18898555322724045,
+    "max_drawdown": -0.551894402647053,
+    "abs_max_drawdown": 0.551894402647053
+   },
+   "returns_hash": "d9c4790353a32f91"
+  },
+  {
+   "label": "STK-B",
+   "role": "main",
+   "window": "PRE_DEV",
+   "bps": 5.0,
+   "kind": "stress",
+   "params": {
+    "overlay": "bonds",
+    "overlay_weight": 0.5,
+    "levered_symbol": "SSO",
+    "levered_multiple": 2,
+    "equity_symbol": "SPY",
+    "gold_symbol": "GLD",
+    "bond_symbol": "IEF",
+    "cash_symbol": "CASH",
+    "mix_vol_window": 63,
+    "sleeve_slippage_bps": 5.0,
+    "sso_cost_model": "worst_k0.07"
+   },
+   "metrics": {
+    "sharpe": 0.5915711799625905,
+    "sharpe_tbill": 0.4398095730747227,
+    "cagr": 0.09217183396739559,
+    "vol": 0.17495881115322962,
+    "max_drawdown": -0.5408193331449456,
+    "abs_max_drawdown": 0.5408193331449456,
+    "turnover": 0.4653384357628623,
+    "psr_excess": 0.49821257381780015,
+    "sharpe_vs_bench": -0.0009360963115967898,
+    "speed_limit_pass": 0.0,
+    "speed_limit_cost": 0.01057747390677995,
+    "speed_limit_limit": 0.0010881601604482965,
+    "speed_limit_pre_cost_sharpe": 0.004352640641793186,
+    "n_obs": 5773.0,
+    "period_start": "1993-01-29",
+    "period_end": "2015-12-31",
+    "dsr": 5.895512827402971e-05
+   },
+   "bench": {
+    "sharpe": 0.5478819443950661,
+    "sharpe_tbill": 0.40740813609747634,
+    "cagr": 0.08945623577618811,
+    "vol": 0.18898555322724045,
+    "max_drawdown": -0.551894402647053,
+    "abs_max_drawdown": 0.551894402647053
+   },
+   "returns_hash": "1723dfb4b4b50b8d"
+  },
+  {
+   "label": "STK-MIX",
+   "role": "main",
+   "window": "PRE_DEV",
+   "bps": 5.0,
+   "kind": "stress",
+   "params": {
+    "overlay": "mix",
+    "overlay_weight": 0.5,
+    "levered_symbol": "SSO",
+    "levered_multiple": 2,
+    "equity_symbol": "SPY",
+    "gold_symbol": "GLD",
+    "bond_symbol": "IEF",
+    "cash_symbol": "CASH",
+    "mix_vol_window": 63,
+    "sleeve_slippage_bps": 5.0,
+    "sso_cost_model": "worst_k0.07"
+   },
+   "metrics": {
+    "sharpe": 0.5921243900301839,
+    "sharpe_tbill": 0.44613264824819865,
+    "cagr": 0.09539198990774556,
+    "vol": 0.1818566201077087,
+    "max_drawdown": -0.5430746488756919,
+    "abs_max_drawdown": 0.5430746488756919,
+    "turnover": 1.4033761784618035,
+    "psr_excess": 0.6858492686508743,
+    "sharpe_vs_bench": 0.10234555400081852,
+    "speed_limit_pass": 0.0,
+    "speed_limit_cost": 0.03469333972858902,
+    "speed_limit_limit": 0.02992305596627826,
+    "speed_limit_pre_cost_sharpe": 0.11969222386511304,
+    "n_obs": 5773.0,
+    "period_start": "1993-01-29",
+    "period_end": "2015-12-31",
+    "dsr": 6.008659571793418e-05
+   },
+   "bench": {
+    "sharpe": 0.5478819443950661,
+    "sharpe_tbill": 0.40740813609747634,
+    "cagr": 0.08945623577618811,
+    "vol": 0.18898555322724045,
+    "max_drawdown": -0.551894402647053,
+    "abs_max_drawdown": 0.551894402647053
+   },
+   "returns_hash": "67419f1c6040aeb2"
+  },
+  {
+   "label": "LEV0-1.25x",
+   "role": "control",
+   "window": "PRE_DEV",
+   "bps": 5.0,
+   "kind": "stress",
+   "params": {
+    "leverage": 1.25,
+    "levered_symbol": "SSO",
+    "levered_multiple": 2,
+    "equity_symbol": "SPY",
+    "sso_cost_model": "worst_k0.07"
+   },
+   "metrics": {
+    "sharpe": 0.4997556651831151,
+    "sharpe_tbill": 0.3860653709974398,
+    "cagr": 0.09352891038611166,
+    "vol": 0.23351675764419838,
+    "max_drawdown": -0.6525819467381081,
+    "abs_max_drawdown": 0.6525819467381081,
+    "turnover": 0.19344905556699168,
+    "psr_excess": 0.9177450694139356,
+    "sharpe_vs_bench": 0.29104790205423486,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.004278485282056477,
+    "speed_limit_limit": 0.07329678617381576,
+    "speed_limit_pre_cost_sharpe": 0.293187144695263,
+    "n_obs": 5773.0,
+    "period_start": "1993-01-29",
+    "period_end": "2015-12-31",
+    "dsr": 8.592370843774066e-06
+   },
+   "bench": {
+    "sharpe": 0.5478819443950661,
+    "sharpe_tbill": 0.40740813609747634,
+    "cagr": 0.08945623577618811,
+    "vol": 0.18898555322724045,
+    "max_drawdown": -0.551894402647053,
+    "abs_max_drawdown": 0.551894402647053
+   },
+   "returns_hash": "747a5a0b84fb62b8"
+  },
+  {
+   "label": "LEV0-1.5x",
+   "role": "control",
+   "window": "PRE_DEV",
+   "bps": 5.0,
+   "kind": "stress",
+   "params": {
+    "leverage": 1.5,
+    "levered_symbol": "SSO",
+    "levered_multiple": 2,
+    "equity_symbol": "SPY",
+    "sso_cost_model": "worst_k0.07"
+   },
+   "metrics": {
+    "sharpe": 0.46816857508794274,
+    "sharpe_tbill": 0.37297978392006315,
+    "cagr": 0.09594886131651092,
+    "vol": 0.2789118381340575,
+    "max_drawdown": -0.7529289124193905,
+    "abs_max_drawdown": 0.7529289124193905,
+    "turnover": 0.2463244134411826,
+    "psr_excess": 0.9220924928557421,
+    "sharpe_vs_bench": 0.29712901602590164,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.0027071375175527716,
+    "speed_limit_limit": 0.0746206461961695,
+    "speed_limit_pre_cost_sharpe": 0.298482584784678,
+    "n_obs": 5773.0,
+    "period_start": "1993-01-29",
+    "period_end": "2015-12-31",
+    "dsr": 4.331517733713319e-06
+   },
+   "bench": {
+    "sharpe": 0.5478819443950661,
+    "sharpe_tbill": 0.40740813609747634,
+    "cagr": 0.08945623577618811,
+    "vol": 0.18898555322724045,
+    "max_drawdown": -0.551894402647053,
+    "abs_max_drawdown": 0.551894402647053
+   },
+   "returns_hash": "e5067f18927a6d3e"
+  },
+  {
+   "label": "STK-T",
+   "role": "main",
+   "window": "PRE_DEV",
+   "bps": 20.0,
+   "kind": "stress",
+   "params": {
+    "overlay": "trend",
+    "overlay_weight": 0.5,
+    "levered_symbol": "SSO",
+    "levered_multiple": 2,
+    "equity_symbol": "SPY",
+    "gold_symbol": "GLD",
+    "bond_symbol": "IEF",
+    "cash_symbol": "CASH",
+    "mix_vol_window": 63,
+    "sleeve_slippage_bps": 5.0,
+    "sso_cost_model": "worst_k0.07"
+   },
+   "metrics": {
+    "sharpe": 0.5590649107600355,
+    "sharpe_tbill": 0.41711412256997193,
+    "cagr": 0.09093055690174112,
+    "vol": 0.1870257522169623,
+    "max_drawdown": -0.5522982321522417,
+    "abs_max_drawdown": 0.5522982321522417,
+    "turnover": 2.151140717859143,
+    "psr_excess": 0.5520174830583318,
+    "sharpe_vs_bench": 0.02741286546422464,
+    "speed_limit_pass": 0.0,
+    "speed_limit_cost": 0.05442474938923414,
+    "speed_limit_limit": 0.03406559106067323,
+    "speed_limit_pre_cost_sharpe": 0.13626236424269292,
+    "n_obs": 5773.0,
+    "period_start": "1993-01-29",
+    "period_end": "2015-12-31",
+    "dsr": 3.1402978819317084e-05
+   },
+   "bench": {
+    "sharpe": 0.5475388985182114,
+    "sharpe_tbill": 0.4070637413105202,
+    "cagr": 0.08938499258195076,
+    "vol": 0.1889839077867113,
+    "max_drawdown": -0.551894402647053,
+    "abs_max_drawdown": 0.551894402647053
+   },
+   "returns_hash": "0d6bd00b1fc5a5ba"
+  },
+  {
+   "label": "STK-G",
+   "role": "main",
+   "window": "PRE_DEV",
+   "bps": 20.0,
+   "kind": "stress",
+   "params": {
+    "overlay": "gold",
+    "overlay_weight": 0.5,
+    "levered_symbol": "SSO",
+    "levered_multiple": 2,
+    "equity_symbol": "SPY",
+    "gold_symbol": "GLD",
+    "bond_symbol": "IEF",
+    "cash_symbol": "CASH",
+    "mix_vol_window": 63,
+    "sleeve_slippage_bps": 5.0,
+    "sso_cost_model": "worst_k0.07"
+   },
+   "metrics": {
+    "sharpe": 0.537642073439449,
+    "sharpe_tbill": 0.40272283337785847,
+    "cagr": 0.09022910855331134,
+    "vol": 0.1967727873221499,
+    "max_drawdown": -0.5396853897446227,
+    "abs_max_drawdown": 0.5396853897446227,
+    "turnover": 0.5201554654566058,
+    "psr_excess": 0.5584525907737043,
+    "sharpe_vs_bench": 0.030745579346921202,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.006901376326795881,
+    "speed_limit_limit": 0.01113708300012824,
+    "speed_limit_pre_cost_sharpe": 0.04454833200051296,
+    "n_obs": 5773.0,
+    "period_start": "1993-01-29",
+    "period_end": "2015-12-31",
+    "dsr": 2.0278936645579115e-05
+   },
+   "bench": {
+    "sharpe": 0.5475388985182114,
+    "sharpe_tbill": 0.4070637413105202,
+    "cagr": 0.08938499258195076,
+    "vol": 0.1889839077867113,
+    "max_drawdown": -0.551894402647053,
+    "abs_max_drawdown": 0.551894402647053
+   },
+   "returns_hash": "f94d6d6dfbfefe82"
+  },
+  {
+   "label": "STK-B",
+   "role": "main",
+   "window": "PRE_DEV",
+   "bps": 20.0,
+   "kind": "stress",
+   "params": {
+    "overlay": "bonds",
+    "overlay_weight": 0.5,
+    "levered_symbol": "SSO",
+    "levered_multiple": 2,
+    "equity_symbol": "SPY",
+    "gold_symbol": "GLD",
+    "bond_symbol": "IEF",
+    "cash_symbol": "CASH",
+    "mix_vol_window": 63,
+    "sleeve_slippage_bps": 5.0,
+    "sso_cost_model": "worst_k0.07"
+   },
+   "metrics": {
+    "sharpe": 0.5876556775931521,
+    "sharpe_tbill": 0.4358817545667617,
+    "cagr": 0.09141780230108476,
+    "vol": 0.17494506366300114,
+    "max_drawdown": -0.5415139800709734,
+    "abs_max_drawdown": 0.5415139800709734,
+    "turnover": 0.4647177547247611,
+    "psr_excess": 0.47097647328650444,
+    "sharpe_vs_bench": -0.015194206877438308,
+    "speed_limit_pass": 0.0,
+    "speed_limit_cost": 0.010561203566396105,
+    "speed_limit_limit": 0.0014820500638384766,
+    "speed_limit_pre_cost_sharpe": 0.005928200255353906,
+    "n_obs": 5773.0,
+    "period_start": "1993-01-29",
+    "period_end": "2015-12-31",
+    "dsr": 5.460753495167836e-05
+   },
+   "bench": {
+    "sharpe": 0.5475388985182114,
+    "sharpe_tbill": 0.4070637413105202,
+    "cagr": 0.08938499258195076,
+    "vol": 0.1889839077867113,
+    "max_drawdown": -0.551894402647053,
+    "abs_max_drawdown": 0.551894402647053
+   },
+   "returns_hash": "e771d8458e597a62"
+  },
+  {
+   "label": "STK-MIX",
+   "role": "main",
+   "window": "PRE_DEV",
+   "bps": 20.0,
+   "kind": "stress",
+   "params": {
+    "overlay": "mix",
+    "overlay_weight": 0.5,
+    "levered_symbol": "SSO",
+    "levered_multiple": 2,
+    "equity_symbol": "SPY",
+    "gold_symbol": "GLD",
+    "bond_symbol": "IEF",
+    "cash_symbol": "CASH",
+    "mix_vol_window": 63,
+    "sleeve_slippage_bps": 5.0,
+    "sso_cost_model": "worst_k0.07"
+   },
+   "metrics": {
+    "sharpe": 0.5805300534147492,
+    "sharpe_tbill": 0.4345264472344282,
+    "cagr": 0.0930797382935149,
+    "vol": 0.18184380994158092,
+    "max_drawdown": -0.5444070767575022,
+    "abs_max_drawdown": 0.5444070767575022,
+    "turnover": 1.4014674179513604,
+    "psr_excess": 0.5970371624499564,
+    "sharpe_vs_bench": 0.05163320071386215,
+    "speed_limit_pass": 0.0,
+    "speed_limit_cost": 0.03462712813622013,
+    "speed_limit_limit": 0.0302218642465756,
+    "speed_limit_pre_cost_sharpe": 0.1208874569863024,
+    "n_obs": 5773.0,
+    "period_start": "1993-01-29",
+    "period_end": "2015-12-31",
+    "dsr": 4.782868083957892e-05
+   },
+   "bench": {
+    "sharpe": 0.5475388985182114,
+    "sharpe_tbill": 0.4070637413105202,
+    "cagr": 0.08938499258195076,
+    "vol": 0.1889839077867113,
+    "max_drawdown": -0.551894402647053,
+    "abs_max_drawdown": 0.551894402647053
+   },
+   "returns_hash": "a500a6e3f6f8f636"
+  },
+  {
+   "label": "LEV0-1.25x",
+   "role": "control",
+   "window": "PRE_DEV",
+   "bps": 20.0,
+   "kind": "stress",
+   "params": {
+    "leverage": 1.25,
+    "levered_symbol": "SSO",
+    "levered_multiple": 2,
+    "equity_symbol": "SPY",
+    "sso_cost_model": "worst_k0.07"
+   },
+   "metrics": {
+    "sharpe": 0.4985260657143291,
+    "sharpe_tbill": 0.384832671882518,
+    "cagr": 0.09321322961997902,
+    "vol": 0.23351072860035013,
+    "max_drawdown": -0.652777128118271,
+    "abs_max_drawdown": 0.652777128118271,
+    "turnover": 0.19315238535961723,
+    "psr_excess": 0.914113183358388,
+    "sharpe_vs_bench": 0.28611260970287555,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.004272339953520247,
+    "speed_limit_limit": 0.073664322402479,
+    "speed_limit_pre_cost_sharpe": 0.294657289609916,
+    "n_obs": 5773.0,
+    "period_start": "1993-01-29",
+    "period_end": "2015-12-31",
+    "dsr": 8.367028127453935e-06
+   },
+   "bench": {
+    "sharpe": 0.5475388985182114,
+    "sharpe_tbill": 0.4070637413105202,
+    "cagr": 0.08938499258195076,
+    "vol": 0.1889839077867113,
+    "max_drawdown": -0.551894402647053,
+    "abs_max_drawdown": 0.551894402647053
+   },
+   "returns_hash": "6d482a5923565a17"
+  },
+  {
+   "label": "LEV0-1.5x",
+   "role": "control",
+   "window": "PRE_DEV",
+   "bps": 20.0,
+   "kind": "stress",
+   "params": {
+    "leverage": 1.5,
+    "levered_symbol": "SSO",
+    "levered_multiple": 2,
+    "equity_symbol": "SPY",
+    "sso_cost_model": "worst_k0.07"
+   },
+   "metrics": {
+    "sharpe": 0.4668540842588564,
+    "sharpe_tbill": 0.3716631917915857,
+    "cagr": 0.09554587760735189,
+    "vol": 0.2789060464680488,
+    "max_drawdown": -0.753642471300177,
+    "abs_max_drawdown": 0.753642471300177,
+    "turnover": 0.245971008880378,
+    "psr_excess": 0.9197566154109609,
+    "sharpe_vs_bench": 0.2938057992193607,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.002703376656268585,
+    "speed_limit_limit": 0.07480313813297446,
+    "speed_limit_pre_cost_sharpe": 0.2992125525318978,
+    "n_obs": 5773.0,
+    "period_start": "1993-01-29",
+    "period_end": "2015-12-31",
+    "dsr": 4.20637939757551e-06
+   },
+   "bench": {
+    "sharpe": 0.5475388985182114,
+    "sharpe_tbill": 0.4070637413105202,
+    "cagr": 0.08938499258195076,
+    "vol": 0.1889839077867113,
+    "max_drawdown": -0.551894402647053,
+    "abs_max_drawdown": 0.551894402647053
+   },
+   "returns_hash": "ccb66bc6f38f05ef"
+  },
+  {
+   "label": "STK-T@o0.375",
+   "role": "neighbour",
+   "window": "PRE_DEV",
+   "bps": 10.0,
+   "kind": "robustness_predev",
+   "params": {
+    "overlay": "trend",
+    "overlay_weight": 0.375,
+    "levered_symbol": "SSO",
+    "levered_multiple": 2,
+    "equity_symbol": "SPY",
+    "gold_symbol": "GLD",
+    "bond_symbol": "IEF",
+    "cash_symbol": "CASH",
+    "mix_vol_window": 63,
+    "sleeve_slippage_bps": 5.0,
+    "sso_cost_model": "worst_k0.07"
+   },
+   "metrics": {
+    "sharpe": 0.5670082561977626,
+    "sharpe_tbill": 0.4247860677156185,
+    "cagr": 0.09240763554221498,
+    "vol": 0.1866653404225383,
+    "max_drawdown": -0.5496211848102873,
+    "abs_max_drawdown": 0.5496211848102873,
+    "turnover": 1.6260065329811335,
+    "psr_excess": 0.6442828354317117,
+    "sharpe_vs_bench": 0.07807141323283183,
+    "speed_limit_pass": 0.0,
+    "speed_limit_cost": 0.05469513320613748,
+    "speed_limit_limit": 0.03319163660974232,
+    "speed_limit_pre_cost_sharpe": 0.1327665464389693,
+    "n_obs": 5773.0,
+    "period_start": "1993-01-29",
+    "period_end": "2015-12-31",
+    "dsr": 3.650735855798004e-05
+   },
+   "bench": {
+    "sharpe": 0.5477676509531765,
+    "sharpe_tbill": 0.40729334929281585,
+    "cagr": 0.08943247566596235,
+    "vol": 0.18898494597739232,
+    "max_drawdown": -0.551894402647053,
+    "abs_max_drawdown": 0.551894402647053
+   },
+   "returns_hash": "344be6a386e94107"
+  },
+  {
+   "label": "STK-G@o0.375",
+   "role": "neighbour",
+   "window": "PRE_DEV",
+   "bps": 10.0,
+   "kind": "robustness_predev",
+   "params": {
+    "overlay": "gold",
+    "overlay_weight": 0.375,
+    "levered_symbol": "SSO",
+    "levered_multiple": 2,
+    "equity_symbol": "SPY",
+    "gold_symbol": "GLD",
+    "bond_symbol": "IEF",
+    "cash_symbol": "CASH",
+    "mix_vol_window": 63,
+    "sleeve_slippage_bps": 5.0,
+    "sso_cost_model": "worst_k0.07"
+   },
+   "metrics": {
+    "sharpe": 0.5491567235182769,
+    "sharpe_tbill": 0.41094272126622805,
+    "cagr": 0.09089698987680483,
+    "vol": 0.1920792123884985,
+    "max_drawdown": -0.5393308842035941,
+    "abs_max_drawdown": 0.5393308842035941,
+    "turnover": 0.4183263797800183,
+    "psr_excess": 0.5658896657154302,
+    "sharpe_vs_bench": 0.03469542625897778,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.0073984985887347796,
+    "speed_limit_limit": 0.01052348121192814,
+    "speed_limit_pre_cost_sharpe": 0.04209392484771256,
+    "n_obs": 5773.0,
+    "period_start": "1993-01-29",
+    "period_end": "2015-12-31",
+    "dsr": 2.526235162536583e-05
+   },
+   "bench": {
+    "sharpe": 0.5477676509531765,
+    "sharpe_tbill": 0.40729334929281585,
+    "cagr": 0.08943247566596235,
+    "vol": 0.18898494597739232,
+    "max_drawdown": -0.551894402647053,
+    "abs_max_drawdown": 0.551894402647053
+   },
+   "returns_hash": "06eb67eb0d6585eb"
+  },
+  {
+   "label": "STK-B@o0.375",
+   "role": "neighbour",
+   "window": "PRE_DEV",
+   "bps": 10.0,
+   "kind": "robustness_predev",
+   "params": {
+    "overlay": "bonds",
+    "overlay_weight": 0.375,
+    "levered_symbol": "SSO",
+    "levered_multiple": 2,
+    "equity_symbol": "SPY",
+    "gold_symbol": "GLD",
+    "bond_symbol": "IEF",
+    "cash_symbol": "CASH",
+    "mix_vol_window": 63,
+    "sleeve_slippage_bps": 5.0,
+    "sso_cost_model": "worst_k0.07"
+   },
+   "metrics": {
+    "sharpe": 0.5819075435445746,
+    "sharpe_tbill": 0.43226597236365705,
+    "cagr": 0.09142217212581527,
+    "vol": 0.17742894175266175,
+    "max_drawdown": -0.5431818746182455,
+    "abs_max_drawdown": 0.5431818746182455,
+    "turnover": 0.365907528976886,
+    "psr_excess": 0.4842780450581277,
+    "sharpe_vs_bench": -0.008230389028433401,
+    "speed_limit_pass": 0.0,
+    "speed_limit_cost": 0.011047535872610896,
+    "speed_limit_limit": 0.0007042867110443741,
+    "speed_limit_pre_cost_sharpe": 0.0028171468441774965,
+    "n_obs": 5773.0,
+    "period_start": "1993-01-29",
+    "period_end": "2015-12-31",
+    "dsr": 4.845139780507157e-05
+   },
+   "bench": {
+    "sharpe": 0.5477676509531765,
+    "sharpe_tbill": 0.40729334929281585,
+    "cagr": 0.08943247566596235,
+    "vol": 0.18898494597739232,
+    "max_drawdown": -0.551894402647053,
+    "abs_max_drawdown": 0.551894402647053
+   },
+   "returns_hash": "de88facd18f5a848"
+  },
+  {
+   "label": "STK-MIX@o0.375",
+   "role": "neighbour",
+   "window": "PRE_DEV",
+   "bps": 10.0,
+   "kind": "robustness_predev",
+   "params": {
+    "overlay": "mix",
+    "overlay_weight": 0.375,
+    "levered_symbol": "SSO",
+    "levered_multiple": 2,
+    "equity_symbol": "SPY",
+    "gold_symbol": "GLD",
+    "bond_symbol": "IEF",
+    "cash_symbol": "CASH",
+    "mix_vol_window": 63,
+    "sleeve_slippage_bps": 5.0,
+    "sso_cost_model": "worst_k0.07"
+   },
+   "metrics": {
+    "sharpe": 0.5800691013953116,
+    "sharpe_tbill": 0.4348212437610825,
+    "cagr": 0.093400588050089,
+    "vol": 0.18278423714492886,
+    "max_drawdown": -0.5444387267993993,
+    "abs_max_drawdown": 0.5444387267993993,
+    "turnover": 1.0601437663385773,
+    "psr_excess": 0.6520990244422911,
+    "sharpe_vs_bench": 0.08248566392317407,
+    "speed_limit_pass": 0.0,
+    "speed_limit_cost": 0.034871980889161276,
+    "speed_limit_limit": 0.029339411203083837,
+    "speed_limit_pre_cost_sharpe": 0.11735764481233535,
+    "n_obs": 5773.0,
+    "period_start": "1993-01-29",
+    "period_end": "2015-12-31",
+    "dsr": 4.700670501300852e-05
+   },
+   "bench": {
+    "sharpe": 0.5477676509531765,
+    "sharpe_tbill": 0.40729334929281585,
+    "cagr": 0.08943247566596235,
+    "vol": 0.18898494597739232,
+    "max_drawdown": -0.551894402647053,
+    "abs_max_drawdown": 0.551894402647053
+   },
+   "returns_hash": "349ecb47ce033ca0"
+  },
+  {
+   "label": "STK-MIX@vw47",
+   "role": "plateau",
+   "window": "PRE_DEV",
+   "bps": 10.0,
+   "kind": "robustness_predev",
+   "params": {
+    "overlay": "mix",
+    "overlay_weight": 0.5,
+    "levered_symbol": "SSO",
+    "levered_multiple": 2,
+    "equity_symbol": "SPY",
+    "gold_symbol": "GLD",
+    "bond_symbol": "IEF",
+    "cash_symbol": "CASH",
+    "mix_vol_window": 47,
+    "sleeve_slippage_bps": 5.0,
+    "sso_cost_model": "worst_k0.07"
+   },
+   "metrics": {
+    "sharpe": 0.5863002012630474,
+    "sharpe_tbill": 0.4403372187365608,
+    "cagr": 0.09424852296826636,
+    "vol": 0.18189289628448546,
+    "max_drawdown": -0.543950568818075,
+    "abs_max_drawdown": 0.543950568818075,
+    "turnover": 1.458685470859028,
+    "psr_excess": 0.6431766948099498,
+    "sharpe_vs_bench": 0.07735461198898115,
+    "speed_limit_pass": 0.0,
+    "speed_limit_cost": 0.036119073127935025,
+    "speed_limit_limit": 0.02836842127922904,
+    "speed_limit_pre_cost_sharpe": 0.11347368511691616,
+    "n_obs": 5773.0,
+    "period_start": "1993-01-29",
+    "period_end": "2015-12-31",
+    "dsr": 5.362059698166277e-05
+   },
+   "bench": {
+    "sharpe": 0.5477676509531765,
+    "sharpe_tbill": 0.40729334929281585,
+    "cagr": 0.08943247566596235,
+    "vol": 0.18898494597739232,
+    "max_drawdown": -0.551894402647053,
+    "abs_max_drawdown": 0.551894402647053
+   },
+   "returns_hash": "7dfc9d2fe552f14f"
+  },
+  {
+   "label": "STK-MIX@vw79",
+   "role": "plateau",
+   "window": "PRE_DEV",
+   "bps": 10.0,
+   "kind": "robustness_predev",
+   "params": {
+    "overlay": "mix",
+    "overlay_weight": 0.5,
+    "levered_symbol": "SSO",
+    "levered_multiple": 2,
+    "equity_symbol": "SPY",
+    "gold_symbol": "GLD",
+    "bond_symbol": "IEF",
+    "cash_symbol": "CASH",
+    "mix_vol_window": 79,
+    "sleeve_slippage_bps": 5.0,
+    "sso_cost_model": "worst_k0.07"
+   },
+   "metrics": {
+    "sharpe": 0.589959245089888,
+    "sharpe_tbill": 0.4439524845230482,
+    "cagr": 0.09495256347022374,
+    "vol": 0.18183808512877772,
+    "max_drawdown": -0.5435137408129926,
+    "abs_max_drawdown": 0.5435137408129926,
+    "turnover": 1.3404592307560999,
+    "psr_excess": 0.6696855308090727,
+    "sharpe_vs_bench": 0.09272369861470132,
+    "speed_limit_pass": 0.0,
+    "speed_limit_cost": 0.03308093590645993,
+    "speed_limit_limit": 0.03145115863029031,
+    "speed_limit_pre_cost_sharpe": 0.12580463452116125,
+    "n_obs": 5773.0,
+    "period_start": "1993-01-29",
+    "period_end": "2015-12-31",
+    "dsr": 5.7597216081117786e-05
+   },
+   "bench": {
+    "sharpe": 0.5477676509531765,
+    "sharpe_tbill": 0.40729334929281585,
+    "cagr": 0.08943247566596235,
+    "vol": 0.18898494597739232,
+    "max_drawdown": -0.551894402647053,
+    "abs_max_drawdown": 0.551894402647053
+   },
+   "returns_hash": "2a061a8763d503a0"
+  },
+  {
+   "label": "STK-T@k0.26",
+   "role": "stress",
+   "window": "PRE_DEV",
+   "bps": 10.0,
+   "kind": "stress",
+   "params": {
+    "overlay": "trend",
+    "overlay_weight": 0.5,
+    "levered_symbol": "SSO",
+    "levered_multiple": 2,
+    "equity_symbol": "SPY",
+    "gold_symbol": "GLD",
+    "bond_symbol": "IEF",
+    "cash_symbol": "CASH",
+    "mix_vol_window": 63,
+    "sleeve_slippage_bps": 5.0,
+    "sso_cost_model": "worst_k0.26"
+   },
+   "metrics": {
+    "sharpe": 0.5618062071294726,
+    "sharpe_tbill": 0.41985174454835816,
+    "cagr": 0.09148690470381204,
+    "vol": 0.18702104371117131,
+    "max_drawdown": -0.5513041213673759,
+    "abs_max_drawdown": 0.5513041213673759,
+    "turnover": 2.152810437342579,
+    "psr_excess": 0.5741035232035544,
+    "sharpe_vs_bench": 0.0392252201936386,
+    "speed_limit_pass": 0.0,
+    "speed_limit_cost": 0.05448932322626921,
+    "speed_limit_limit": 0.023428635854976954,
+    "speed_limit_pre_cost_sharpe": 0.09371454341990781,
+    "n_obs": 5773.0,
+    "period_start": "1993-01-29",
+    "period_end": "2015-12-31",
+    "dsr": 3.326476536547052e-05
+   },
+   "bench": {
+    "sharpe": 0.5477676509531765,
+    "sharpe_tbill": 0.40729334929281585,
+    "cagr": 0.08943247566596235,
+    "vol": 0.18898494597739232,
+    "max_drawdown": -0.551894402647053,
+    "abs_max_drawdown": 0.551894402647053
+   },
+   "returns_hash": "f89ba0c063a1554a"
+  },
+  {
+   "label": "STK-G@k0.26",
+   "role": "stress",
+   "window": "PRE_DEV",
+   "bps": 10.0,
+   "kind": "stress",
+   "params": {
+    "overlay": "gold",
+    "overlay_weight": 0.5,
+    "levered_symbol": "SSO",
+    "levered_multiple": 2,
+    "equity_symbol": "SPY",
+    "gold_symbol": "GLD",
+    "bond_symbol": "IEF",
+    "cash_symbol": "CASH",
+    "mix_vol_window": 63,
+    "sleeve_slippage_bps": 5.0,
+    "sso_cost_model": "worst_k0.26"
+   },
+   "metrics": {
+    "sharpe": 0.5319254307320201,
+    "sharpe_tbill": 0.39699837149430833,
+    "cagr": 0.08899926000712788,
+    "vol": 0.19676303889534258,
+    "max_drawdown": -0.5390944176653376,
+    "abs_max_drawdown": 0.5390944176653376,
+    "turnover": 0.5203716833239039,
+    "psr_excess": 0.5289301816451281,
+    "sharpe_vs_bench": 0.015170494628072202,
+    "speed_limit_pass": 0.0,
+    "speed_limit_cost": 0.0069040826531449285,
+    "speed_limit_limit": 0.005518644320304282,
+    "speed_limit_pre_cost_sharpe": 0.022074577281217127,
+    "n_obs": 5773.0,
+    "period_start": "1993-01-29",
+    "period_end": "2015-12-31",
+    "dsr": 1.802893455515875e-05
+   },
+   "bench": {
+    "sharpe": 0.5477676509531765,
+    "sharpe_tbill": 0.40729334929281585,
+    "cagr": 0.08943247566596235,
+    "vol": 0.18898494597739232,
+    "max_drawdown": -0.551894402647053,
+    "abs_max_drawdown": 0.551894402647053
+   },
+   "returns_hash": "af888dfbc10a5e81"
+  },
+  {
+   "label": "STK-B@k0.26",
+   "role": "stress",
+   "window": "PRE_DEV",
+   "bps": 10.0,
+   "kind": "stress",
+   "params": {
+    "overlay": "bonds",
+    "overlay_weight": 0.5,
+    "levered_symbol": "SSO",
+    "levered_multiple": 2,
+    "equity_symbol": "SPY",
+    "gold_symbol": "GLD",
+    "bond_symbol": "IEF",
+    "cash_symbol": "CASH",
+    "mix_vol_window": 63,
+    "sleeve_slippage_bps": 5.0,
+    "sso_cost_model": "worst_k0.26"
+   },
+   "metrics": {
+    "sharpe": 0.5809853941230883,
+    "sharpe_tbill": 0.4291972786505068,
+    "cagr": 0.09013771132966153,
+    "vol": 0.17493006145150186,
+    "max_drawdown": -0.5410511577144352,
+    "abs_max_drawdown": 0.5410511577144352,
+    "turnover": 0.46525738717060283,
+    "psr_excess": 0.41835966078633796,
+    "sharpe_vs_bench": -0.042901023929949066,
+    "speed_limit_pass": 0.0,
+    "speed_limit_cost": 0.010571879933493376,
+    "speed_limit_limit": -0.008082285999113922,
+    "speed_limit_pre_cost_sharpe": -0.032329143996455686,
+    "n_obs": 5773.0,
+    "period_start": "1993-01-29",
+    "period_end": "2015-12-31",
+    "dsr": 4.797425527069965e-05
+   },
+   "bench": {
+    "sharpe": 0.5477676509531765,
+    "sharpe_tbill": 0.40729334929281585,
+    "cagr": 0.08943247566596235,
+    "vol": 0.18898494597739232,
+    "max_drawdown": -0.551894402647053,
+    "abs_max_drawdown": 0.551894402647053
+   },
+   "returns_hash": "13be3028ac649d0b"
+  },
+  {
+   "label": "STK-MIX@k0.26",
+   "role": "stress",
+   "window": "PRE_DEV",
+   "bps": 10.0,
+   "kind": "stress",
+   "params": {
+    "overlay": "mix",
+    "overlay_weight": 0.5,
+    "levered_symbol": "SSO",
+    "levered_multiple": 2,
+    "equity_symbol": "SPY",
+    "gold_symbol": "GLD",
+    "bond_symbol": "IEF",
+    "cash_symbol": "CASH",
+    "mix_vol_window": 63,
+    "sleeve_slippage_bps": 5.0,
+    "sso_cost_model": "worst_k0.26"
+   },
+   "metrics": {
+    "sharpe": 0.5792951937454144,
+    "sharpe_tbill": 0.4332774400516413,
+    "cagr": 0.09282606167678842,
+    "vol": 0.1818268694781413,
+    "max_drawdown": -0.5434486878465865,
+    "abs_max_drawdown": 0.5434486878465865,
+    "turnover": 1.4026611924221521,
+    "psr_excess": 0.5843927135942423,
+    "sharpe_vs_bench": 0.04475966085000861,
+    "speed_limit_pass": 0.0,
+    "speed_limit_cost": 0.03465606553849949,
+    "speed_limit_limit": 0.019853931597127023,
+    "speed_limit_pre_cost_sharpe": 0.07941572638850809,
+    "n_obs": 5773.0,
+    "period_start": "1993-01-29",
+    "period_end": "2015-12-31",
+    "dsr": 4.676715299345435e-05
+   },
+   "bench": {
+    "sharpe": 0.5477676509531765,
+    "sharpe_tbill": 0.40729334929281585,
+    "cagr": 0.08943247566596235,
+    "vol": 0.18898494597739232,
+    "max_drawdown": -0.551894402647053,
+    "abs_max_drawdown": 0.551894402647053
+   },
+   "returns_hash": "3bba9b78ac0c5d94"
+  },
+  {
+   "label": "STK-T",
+   "role": "main",
+   "window": "DEV",
+   "bps": 10.0,
+   "kind": "dev",
+   "params": {
+    "overlay": "trend",
+    "overlay_weight": 0.5,
+    "levered_symbol": "SSO",
+    "levered_multiple": 2,
+    "equity_symbol": "SPY",
+    "gold_symbol": "GLD",
+    "bond_symbol": "IEF",
+    "cash_symbol": "CASH",
+    "mix_vol_window": 63,
+    "sleeve_slippage_bps": 5.0,
+    "sso_cost_model": "worst_k0.07"
+   },
+   "metrics": {
+    "sharpe": 0.6777707671552409,
+    "sharpe_tbill": 0.6187559728546419,
+    "cagr": 0.11645181059091603,
+    "vol": 0.18909273993572973,
+    "max_drawdown": -0.32851421694002014,
+    "abs_max_drawdown": 0.32851421694002014,
+    "turnover": 2.517617050505714,
+    "psr_excess": 0.5105546801388225,
+    "sharpe_vs_bench": 0.010016385470361957,
+    "speed_limit_pass": 0.0,
+    "speed_limit_cost": 0.08385027674528617,
+    "speed_limit_limit": 0.02346666555391203,
+    "speed_limit_pre_cost_sharpe": 0.09386666221564811,
+    "n_obs": 1761.0,
+    "period_start": "2016-01-04",
+    "period_end": "2022-12-30",
+    "dsr": 0.030677228440374904
+   },
+   "bench": {
+    "sharpe": 0.6717780491926248,
+    "sharpe_tbill": 0.6131625438914654,
+    "cagr": 0.11587510742120144,
+    "vol": 0.1903318932458427,
+    "max_drawdown": -0.33717263923504415,
+    "abs_max_drawdown": 0.33717263923504415
+   },
+   "returns_hash": "266aeb139a428adc"
+  },
+  {
+   "label": "STK-G",
+   "role": "main",
+   "window": "DEV",
+   "bps": 10.0,
+   "kind": "dev",
+   "params": {
+    "overlay": "gold",
+    "overlay_weight": 0.5,
+    "levered_symbol": "SSO",
+    "levered_multiple": 2,
+    "equity_symbol": "SPY",
+    "gold_symbol": "GLD",
+    "bond_symbol": "IEF",
+    "cash_symbol": "CASH",
+    "mix_vol_window": 63,
+    "sleeve_slippage_bps": 5.0,
+    "sso_cost_model": "worst_k0.07"
+   },
+   "metrics": {
+    "sharpe": 0.7579370627727534,
+    "sharpe_tbill": 0.7018743401278658,
+    "cagr": 0.13988561732371574,
+    "vol": 0.1990778615472647,
+    "max_drawdown": -0.3460015036330836,
+    "abs_max_drawdown": 0.3460015036330836,
+    "turnover": 0.6201638543272445,
+    "psr_excess": 0.7992329550793688,
+    "sharpe_vs_bench": 0.3179307679845263,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.008562260057382129,
+    "speed_limit_limit": 0.08162325701047711,
+    "speed_limit_pre_cost_sharpe": 0.32649302804190844,
+    "n_obs": 1761.0,
+    "period_start": "2016-01-04",
+    "period_end": "2022-12-30",
+    "dsr": 0.04835388474370195
+   },
+   "bench": {
+    "sharpe": 0.6717780491926248,
+    "sharpe_tbill": 0.6131625438914654,
+    "cagr": 0.11587510742120144,
+    "vol": 0.1903318932458427,
+    "max_drawdown": -0.33717263923504415,
+    "abs_max_drawdown": 0.33717263923504415
+   },
+   "returns_hash": "4c323d00fc99b1ec"
+  },
+  {
+   "label": "STK-B",
+   "role": "main",
+   "window": "DEV",
+   "bps": 10.0,
+   "kind": "dev",
+   "params": {
+    "overlay": "bonds",
+    "overlay_weight": 0.5,
+    "levered_symbol": "SSO",
+    "levered_multiple": 2,
+    "equity_symbol": "SPY",
+    "gold_symbol": "GLD",
+    "bond_symbol": "IEF",
+    "cash_symbol": "CASH",
+    "mix_vol_window": 63,
+    "sleeve_slippage_bps": 5.0,
+    "sso_cost_model": "worst_k0.07"
+   },
+   "metrics": {
+    "sharpe": 0.6299182295759836,
+    "sharpe_tbill": 0.567661864587208,
+    "cagr": 0.10157932850097517,
+    "vol": 0.17923500471961085,
+    "max_drawdown": -0.3226592481593915,
+    "abs_max_drawdown": 0.3226592481593915,
+    "turnover": 0.6112258628106761,
+    "psr_excess": 0.15185837902745203,
+    "sharpe_vs_bench": -0.3856092716749097,
+    "speed_limit_pass": 0.0,
+    "speed_limit_cost": 0.015757718597100706,
+    "speed_limit_limit": -0.09246288826945225,
+    "speed_limit_pre_cost_sharpe": -0.369851553077809,
+    "n_obs": 1761.0,
+    "period_start": "2016-01-04",
+    "period_end": "2022-12-30",
+    "dsr": 0.02268393872227248
+   },
+   "bench": {
+    "sharpe": 0.6717780491926248,
+    "sharpe_tbill": 0.6131625438914654,
+    "cagr": 0.11587510742120144,
+    "vol": 0.1903318932458427,
+    "max_drawdown": -0.33717263923504415,
+    "abs_max_drawdown": 0.33717263923504415
+   },
+   "returns_hash": "fdfa60f70e4d719c"
+  },
+  {
+   "label": "STK-MIX",
+   "role": "main",
+   "window": "DEV",
+   "bps": 10.0,
+   "kind": "dev",
+   "params": {
+    "overlay": "mix",
+    "overlay_weight": 0.5,
+    "levered_symbol": "SSO",
+    "levered_multiple": 2,
+    "equity_symbol": "SPY",
+    "gold_symbol": "GLD",
+    "bond_symbol": "IEF",
+    "cash_symbol": "CASH",
+    "mix_vol_window": 63,
+    "sleeve_slippage_bps": 5.0,
+    "sso_cost_model": "worst_k0.07"
+   },
+   "metrics": {
+    "sharpe": 0.6824518710984855,
+    "sharpe_tbill": 0.6219426196075741,
+    "cagr": 0.11486549829755965,
+    "vol": 0.184420766150522,
+    "max_drawdown": -0.32173511440197144,
+    "abs_max_drawdown": 0.32173511440197144,
+    "turnover": 1.5442549159750276,
+    "psr_excess": 0.43467929136372674,
+    "sharpe_vs_bench": -0.06215965034172309,
+    "speed_limit_pass": 0.0,
+    "speed_limit_cost": 0.04793546882202563,
+    "speed_limit_limit": -0.0035560453799243653,
+    "speed_limit_pre_cost_sharpe": -0.014224181519697461,
+    "n_obs": 1761.0,
+    "period_start": "2016-01-04",
+    "period_end": "2022-12-30",
+    "dsr": 0.03155074843318112
+   },
+   "bench": {
+    "sharpe": 0.6717780491926248,
+    "sharpe_tbill": 0.6131625438914654,
+    "cagr": 0.11587510742120144,
+    "vol": 0.1903318932458427,
+    "max_drawdown": -0.33717263923504415,
+    "abs_max_drawdown": 0.33717263923504415
+   },
+   "returns_hash": "df8eecefe5e5ab8d"
+  },
+  {
+   "label": "LEV0-1.25x",
+   "role": "control",
+   "window": "DEV",
+   "bps": 10.0,
+   "kind": "dev",
+   "params": {
+    "leverage": 1.25,
+    "levered_symbol": "SSO",
+    "levered_multiple": 2,
+    "equity_symbol": "SPY",
+    "sso_cost_model": "worst_k0.07"
+   },
+   "metrics": {
+    "sharpe": 0.6450802670331733,
+    "sharpe_tbill": 0.5979561315778241,
+    "cagr": 0.13255305846853216,
+    "vol": 0.23673641665075146,
+    "max_drawdown": -0.4064945567500645,
+    "abs_max_drawdown": 0.4064945567500645,
+    "turnover": 0.3105588019920183,
+    "psr_excess": 0.9180896160297367,
+    "sharpe_vs_bench": 0.534366752749316,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.006677300268067443,
+    "speed_limit_limit": 0.13526101325434584,
+    "speed_limit_pre_cost_sharpe": 0.5410440530173833,
+    "n_obs": 1761.0,
+    "period_start": "2016-01-04",
+    "period_end": "2022-12-30",
+    "dsr": 0.02488560119510763
+   },
+   "bench": {
+    "sharpe": 0.6717780491926248,
+    "sharpe_tbill": 0.6131625438914654,
+    "cagr": 0.11587510742120144,
+    "vol": 0.1903318932458427,
+    "max_drawdown": -0.33717263923504415,
+    "abs_max_drawdown": 0.33717263923504415
+   },
+   "returns_hash": "7c86d42411d4b6e1"
+  },
+  {
+   "label": "LEV0-1.5x",
+   "role": "control",
+   "window": "DEV",
+   "bps": 10.0,
+   "kind": "dev",
+   "params": {
+    "leverage": 1.5,
+    "levered_symbol": "SSO",
+    "levered_multiple": 2,
+    "equity_symbol": "SPY",
+    "sso_cost_model": "worst_k0.07"
+   },
+   "metrics": {
+    "sharpe": 0.626392187580626,
+    "sharpe_tbill": 0.5871408719765262,
+    "cagr": 0.14711657303082104,
+    "vol": 0.2842110078143985,
+    "max_drawdown": -0.4722399126977763,
+    "abs_max_drawdown": 0.4722399126977763,
+    "turnover": 0.37012157266745765,
+    "psr_excess": 0.9179125189509664,
+    "sharpe_vs_bench": 0.5335941779071479,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.003936763881745611,
+    "speed_limit_limit": 0.13438273544722337,
+    "speed_limit_pre_cost_sharpe": 0.5375309417888935,
+    "n_obs": 1761.0,
+    "period_start": "2016-01-04",
+    "period_end": "2022-12-30",
+    "dsr": 0.022144937397751974
+   },
+   "bench": {
+    "sharpe": 0.6717780491926248,
+    "sharpe_tbill": 0.6131625438914654,
+    "cagr": 0.11587510742120144,
+    "vol": 0.1903318932458427,
+    "max_drawdown": -0.33717263923504415,
+    "abs_max_drawdown": 0.33717263923504415
+   },
+   "returns_hash": "6dd4c30e54b88720"
+  }
+ ],
+ "subperiods": {
+  "STK-T": {
+   "unseen 1993-2001": {
+    "cagr": 0.13301997375334618,
+    "spy_cagr": 0.13251544659170778,
+    "sharpe_tbill": 0.5144098050126042,
+    "spy_sharpe_tbill": 0.5295126315889707,
+    "excess_ir": 0.07959448939805515
+   },
+   "GLD era 2004-12-2015": {
+    "cagr": 0.07592933509726518,
+    "spy_cagr": 0.07249193563213585,
+    "sharpe_tbill": 0.4110077099782205,
+    "spy_sharpe_tbill": 0.3845913756802841,
+    "excess_ir": 0.030412704843342197
+   }
+  },
+  "STK-G": {
+   "unseen 1993-2001": {
+    "cagr": 0.11534476841537766,
+    "spy_cagr": 0.13251544659170778,
+    "sharpe_tbill": 0.4442150548212989,
+    "spy_sharpe_tbill": 0.5295126315889707,
+    "excess_ir": -2.1587768170179746
+   },
+   "GLD era 2004-12-2015": {
+    "cagr": 0.09301655462308478,
+    "spy_cagr": 0.07249193563213585,
+    "sharpe_tbill": 0.4587414873336911,
+    "spy_sharpe_tbill": 0.3845913756802841,
+    "excess_ir": 0.2091176626919926
+   }
+  },
+  "STK-B": {
+   "unseen 1993-2001": {
+    "cagr": 0.12386301803493982,
+    "spy_cagr": 0.13251544659170778,
+    "sharpe_tbill": 0.47984750586236374,
+    "spy_sharpe_tbill": 0.5295126315889707,
+    "excess_ir": -0.24330265151993688
+   },
+   "GLD era 2004-12-2015": {
+    "cagr": 0.07911607942146204,
+    "spy_cagr": 0.07249193563213585,
+    "sharpe_tbill": 0.4516378455199815,
+    "spy_sharpe_tbill": 0.3845913756802841,
+    "excess_ir": 0.022804973453580537
+   }
+  },
+  "STK-MIX": {
+   "unseen 1993-2001": {
+    "cagr": 0.12863252363762956,
+    "spy_cagr": 0.13251544659170778,
+    "sharpe_tbill": 0.4988985602442011,
+    "spy_sharpe_tbill": 0.5295126315889707,
+    "excess_ir": -0.09337538382657755
+   },
+   "GLD era 2004-12-2015": {
+    "cagr": 0.08147709835369232,
+    "spy_cagr": 0.07249193563213585,
+    "sharpe_tbill": 0.44741720657026246,
+    "spy_sharpe_tbill": 0.3845913756802841,
+    "excess_ir": 0.10618524096015954
+   }
+  },
+  "LEV0-1.25x": {
+   "unseen 1993-2001": {
+    "cagr": 0.14185577805141203,
+    "spy_cagr": 0.13251544659170778,
+    "sharpe_tbill": 0.5010891054990056,
+    "spy_sharpe_tbill": 0.5295126315889707,
+    "excess_ir": 0.38632110701555433
+   },
+   "GLD era 2004-12-2015": {
+    "cagr": 0.07570135859451388,
+    "spy_cagr": 0.07249193563213585,
+    "sharpe_tbill": 0.36692998239261154,
+    "spy_sharpe_tbill": 0.3845913756802841,
+    "excess_ir": 0.2805577392531773
+   }
+  },
+  "LEV0-1.5x": {
+   "unseen 1993-2001": {
+    "cagr": 0.14980565142945057,
+    "spy_cagr": 0.13251544659170778,
+    "sharpe_tbill": 0.4842260482516817,
+    "spy_sharpe_tbill": 0.5295126315889707,
+    "excess_ir": 0.39308207975438336
+   },
+   "GLD era 2004-12-2015": {
+    "cagr": 0.07712184734869276,
+    "spy_cagr": 0.07249193563213585,
+    "sharpe_tbill": 0.3557016805086718,
+    "spy_sharpe_tbill": 0.3845913756802841,
+    "excess_ir": 0.28623231994976134
+   }
+  }
+ },
+ "vs_lev0_matched": {
+  "STK-T": {
+   "k": 0.6705760256305631,
+   "member_cagr": 0.09328045706065491,
+   "lev0_matched_cagr": 0.08189832021866605,
+   "diff_pp": 1.1382136841988855
+  },
+  "STK-G": {
+   "k": 0.7055249475678125,
+   "member_cagr": 0.09078977316042147,
+   "lev0_matched_cagr": 0.08380220138629424,
+   "diff_pp": 0.6987571774127233
+  },
+  "STK-B": {
+   "k": 0.6272939311595122,
+   "member_cagr": 0.09192022790835219,
+   "lev0_matched_cagr": 0.07940246767038794,
+   "diff_pp": 1.2517760237964248
+  },
+  "STK-MIX": {
+   "k": 0.6519965333750243,
+   "member_cagr": 0.09461452629070322,
+   "lev0_matched_cagr": 0.08084558759038352,
+   "diff_pp": 1.37689387003197
+  }
+ },
+ "deep": {
+  "bench": {
+   "cagr": 0.11318329724264076,
+   "vol": 0.1663001810914789,
+   "sharpe": 0.7310946249818824,
+   "sharpe_tbill": 0.27439008217424116,
+   "max_dd": -0.4635753277758775
+  },
+  "rows": [
+   {
+    "label": "STK-T",
+    "metrics": {
+     "cagr": 0.11079069512309347,
+     "vol": 0.18422693010302973,
+     "sharpe": 0.6650783241106125,
+     "sharpe_tbill": 0.25291516379383494,
+     "max_dd": -0.48442145476708254,
+     "turnover": 0.40312441467551013
+    }
+   },
+   {
+    "label": "STK-G",
+    "metrics": {
+     "cagr": 0.08555654471068252,
+     "vol": 0.1919126486702814,
+     "sharpe": 0.5238841617878434,
+     "sharpe_tbill": 0.12873484502025231,
+     "max_dd": -0.4734655765040301,
+     "turnover": 0.5318296357481558
+    },
+    "gold_flag_1975_92": {
+     "excess_cagr_pp": -3.367502990685267,
+     "flag": true
+    }
+   },
+   {
+    "label": "STK-B",
+    "metrics": {
+     "cagr": 0.1062266633386717,
+     "vol": 0.18577346606846384,
+     "sharpe": 0.637899228415272,
+     "sharpe_tbill": 0.22918450601775686,
+     "max_dd": -0.504729778808563,
+     "turnover": 0.41159590351369707
+    }
+   },
+   {
+    "label": "STK-MIX",
+    "metrics": {
+     "cagr": 0.10339959054613868,
+     "vol": 0.18136408857865594,
+     "sharpe": 0.6351110238571185,
+     "sharpe_tbill": 0.21653979070058083,
+     "max_dd": -0.48947321778601594,
+     "turnover": 0.6375768518867218
+    }
+   },
+   {
+    "label": "LEV0-1.25x",
+    "metrics": {
+     "cagr": 0.1105134283007585,
+     "vol": 0.20810343695361,
+     "sharpe": 0.6107076332615169,
+     "sharpe_tbill": 0.24583013666869888,
+     "max_dd": -0.5652795868068611,
+     "turnover": 0.1654793781881974
+    }
+   },
+   {
+    "label": "LEV0-1.5x",
+    "metrics": {
+     "cagr": 0.10593008965041806,
+     "vol": 0.24994049860975337,
+     "sharpe": 0.5309627284134641,
+     "sharpe_tbill": 0.22721329638508408,
+     "max_dd": -0.6493488013266648,
+     "turnover": 0.22141605507904694
+    }
+   }
+  ]
+ },
+ "crashes": {
+  "1998 LTCM": {
+   "STK-T": -0.18046415561289242,
+   "SPY": -0.1824149885928067,
+   "STK-G": -0.18476687181233853,
+   "STK-B": -0.16341332159345578,
+   "STK-MIX": -0.17162378881973894,
+   "LEV0-1.25x": -0.22910808290117846,
+   "LEV0-1.5x": -0.27438659261612
+  },
+  "2000-02 dot-com": {
+   "STK-T": -0.47491908244884906,
+   "SPY": -0.47515860839724655,
+   "STK-G": -0.5036900832812868,
+   "STK-B": -0.43793698820720395,
+   "STK-MIX": -0.4583185669465015,
+   "LEV0-1.25x": -0.5811585955107385,
+   "LEV0-1.5x": -0.6674994467358166
+  },
+  "2007-09 GFC": {
+   "STK-T": -0.5492519196971575,
+   "SPY": -0.551894402647053,
+   "STK-G": -0.5280258729616969,
+   "STK-B": -0.5410511577144351,
+   "STK-MIX": -0.5417133155649493,
+   "LEV0-1.25x": -0.6526470605097363,
+   "LEV0-1.5x": -0.7330219194217306
+  },
+  "2011 euro": {
+   "STK-T": -0.18442990076212185,
+   "SPY": -0.18605467197815495,
+   "STK-G": -0.16989954254148754,
+   "STK-B": -0.13959960306589592,
+   "STK-MIX": -0.1638469349437205,
+   "LEV0-1.25x": -0.2329671543035916,
+   "LEV0-1.5x": -0.2781214157585965
+  },
+  "2015 China": {
+   "STK-T": -0.1392360845542736,
+   "SPY": -0.11859050103368096,
+   "STK-G": -0.13923076393649525,
+   "STK-B": -0.11137898388292133,
+   "STK-MIX": -0.12981398120460075,
+   "LEV0-1.25x": -0.14719240946089263,
+   "LEV0-1.5x": -0.175419782710167
+  },
+  "2018-Q4": {
+   "STK-T": -0.20255474156653963,
+   "SPY": -0.1934890707801511,
+   "STK-G": -0.1645865723926795,
+   "STK-B": -0.17328382220836214,
+   "STK-MIX": -0.18484139730781324,
+   "LEV0-1.25x": -0.23777704335881666,
+   "LEV0-1.5x": -0.2811131438731489
+  },
+  "2020 COVID": {
+   "STK-T": -0.32851421694002014,
+   "SPY": -0.33717263923504415,
+   "STK-G": -0.3419968785618981,
+   "STK-B": -0.30276787334265987,
+   "STK-MIX": -0.32173511440197144,
+   "LEV0-1.25x": -0.4064945567500645,
+   "LEV0-1.5x": -0.4722399126977763
+  },
+  "2022 rates": {
+   "STK-T": -0.25812940075914037,
+   "SPY": -0.2449638674662934,
+   "STK-G": -0.2846415941774122,
+   "STK-B": -0.3170575797002415,
+   "STK-MIX": -0.2784582455878769,
+   "LEV0-1.25x": -0.30529729438344944,
+   "LEV0-1.5x": -0.3624506870669981
+  },
+  "1973-74 (monthly)": {
+   "SPY": -0.4635753277758775,
+   "STK-T": -0.4844214547670824,
+   "STK-G": -0.4734655765040303,
+   "STK-B": -0.5047297788085628,
+   "STK-MIX": -0.4894732177860158,
+   "LEV0-1.25x": -0.5652795868068611,
+   "LEV0-1.5x": -0.6493488013266648
+  },
+  "1980-82 (monthly)": {
+   "SPY": -0.165522385273569,
+   "STK-T": -0.22211532360472275,
+   "STK-G": -0.4672928031034196,
+   "STK-B": -0.22119086251696896,
+   "STK-MIX": -0.25753048751578356,
+   "LEV0-1.25x": -0.26366839759667526,
+   "LEV0-1.5x": -0.3516556459679586
+  },
+  "1987 crash (monthly)": {
+   "SPY": -0.29841352740343985,
+   "STK-T": -0.3239219136348116,
+   "STK-G": -0.2965486874388956,
+   "STK-B": -0.2895701385494883,
+   "STK-MIX": -0.30538817396546536,
+   "LEV0-1.25x": -0.3681240545772363,
+   "LEV0-1.5x": -0.4345955844352407
+  },
+  "1990 Gulf (monthly)": {
+   "SPY": -0.1553439926436897,
+   "STK-T": -0.17921318689476762,
+   "STK-G": -0.14040249044472308,
+   "STK-B": -0.1647492694120094,
+   "STK-MIX": -0.1678048236702051,
+   "LEV0-1.25x": -0.196634668947544,
+   "LEV0-1.5x": -0.23669414155975288
+  }
+ },
+ "tax": {
+  "STK-T": {
+   "net_st": 43683.206662887664,
+   "net_lt": 436099.1723737538,
+   "gross_gain_st_share": 0.15752376647636196,
+   "net_realized_per_year_pct_of_avg_equity": 5.850735185249241,
+   "net_st_per_year_pct_of_avg_equity": 0.5326975007715992
+  },
+  "STK-G": {
+   "net_st": 740.1025955976575,
+   "net_lt": 565860.2526761945,
+   "gross_gain_st_share": 0.0013385701238626065,
+   "net_realized_per_year_pct_of_avg_equity": 7.094503890610475,
+   "net_st_per_year_pct_of_avg_equity": 0.009266956321267759
+  },
+  "STK-B": {
+   "net_st": 851.6714602305822,
+   "net_lt": 445587.707558365,
+   "gross_gain_st_share": 0.001499911260783103,
+   "net_realized_per_year_pct_of_avg_equity": 5.802889595229612,
+   "net_st_per_year_pct_of_avg_equity": 0.011070160221955238
+  },
+  "STK-MIX": {
+   "net_st": 33285.60271280187,
+   "net_lt": 477035.35572633607,
+   "gross_gain_st_share": 0.09087967270392593,
+   "net_realized_per_year_pct_of_avg_equity": 6.215224840963135,
+   "net_st_per_year_pct_of_avg_equity": 0.4053870439885309
+  },
+  "LEV0-1.25x": {
+   "net_st": 210.11829067038067,
+   "net_lt": 292614.37438408687,
+   "gross_gain_st_share": 0.0006354003781828911,
+   "net_realized_per_year_pct_of_avg_equity": 3.5683069967658447,
+   "net_st_per_year_pct_of_avg_equity": 0.0025604639827050643
+  },
+  "LEV0-1.5x": {
+   "net_st": 365.4765262090182,
+   "net_lt": 315155.1526462093,
+   "gross_gain_st_share": 0.000961649136104011,
+   "net_realized_per_year_pct_of_avg_equity": 3.699231992623244,
+   "net_st_per_year_pct_of_avg_equity": 0.004284925717381249
+  }
+ },
+ "rows_logged": 40
+}
