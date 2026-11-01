@@ -851,6 +851,8 @@
 
 ## ✅ Done
 
+- 2026-11-01: Wired slots 7–9 into the GitHub workflows (lab7, daylab7, slot8/slot9 matrices). All start 2026-11-02.
+
 - 2026-11-01: **Monthly research scout** (docs only): no RESEARCH.md entry was past its re-verify date; added the 2026-11 scouting entry (anomaly decay, vol targeting, LLM look-ahead, attention, PDT/Alpaca; no Alpaca fee change found) and two DRAFT preregs (see Backlog). No code, trials or holdout touched.
 - 2026-11-01: **Local fallback runner** (see Decisions). `src/alpha_bot/ops/fallback.py` (`run` / `status` /
   `setup`), `ops/launchd/*.plist`, `scripts/install_fallback.sh` / `uninstall_fallback.sh`, 29 tests in

@@ -104,6 +104,12 @@ jobs:
           - slot: slot6
             key_env: ALPACA_PAPER6_API_KEY
             secret_env: ALPACA_PAPER6_SECRET_KEY
+          - slot: slot8
+            key_env: ALPACA_PAPER8_API_KEY
+            secret_env: ALPACA_PAPER8_SECRET_KEY
+          - slot: slot9
+            key_env: ALPACA_PAPER9_API_KEY
+            secret_env: ALPACA_PAPER9_SECRET_KEY
     env:
       SLOT: ${{ matrix.slot }}
       KEY_ENV: ${{ matrix.key_env }}
@@ -265,8 +271,60 @@ jobs:
           done
           exit 1
 
+  daylab7:
+    name: monitor slot7 (day-trade lab)
+    needs: selftest
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ALPACA_PAPER7_API_KEY: ${{ secrets.ALPACA_PAPER7_API_KEY }}     # slot7's own keys only
+      ALPACA_PAPER7_SECRET_KEY: ${{ secrets.ALPACA_PAPER7_SECRET_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: pip install -e .
+
+      - name: Check out the paper-reports branch
+        run: |
+          if git ls-remote --exit-code --heads origin paper-reports >/dev/null; then
+            git fetch --depth=50 origin paper-reports:refs/remotes/origin/paper-reports
+            git worktree add -B paper-reports "$OUT" origin/paper-reports
+          else
+            git worktree add --detach "$OUT"
+            cd "$OUT"
+            git checkout --orphan paper-reports
+            git rm -rfq . || true
+          fi
+
+      - name: Day-trade lab monitor (no-op "not_configured" without slot7 keys)
+        run: python -m alpha_bot.execution.daylab monitor --slot slot7 --root "$OUT" --weekly "${{ inputs.weekly || 'auto' }}"
+
+      - name: Commit lab monitor files to paper-reports
+        if: always()
+        run: |
+          cd "$OUT"
+          git config user.name "alpha-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A state/slot7 reports/slot7 reports/weekly/slot7 health/slot7.json 2>/dev/null || true
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -qm "monitor: slot7 daylab $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3 4 5; do
+            if git push origin HEAD:paper-reports; then exit 0; fi
+            echo "push rejected; rebasing on the latest paper-reports (attempt $i)"
+            sleep $((i * 5))
+            git pull --rebase -q origin paper-reports || { git rebase --abort; exit 1; }
+          done
+          exit 1
+
   combined:
-    needs: [slot, daylab]
+    needs: [slot, daylab, daylab7]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 10

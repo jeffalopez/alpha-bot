@@ -143,3 +143,91 @@ jobs:
             git pull --rebase -q origin paper-reports || { git rebase --abort; exit 1; }
           done
           exit 1
+
+  lab7:
+    name: day-trade lab (slot7)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25          # the engine may wait up to 10 min for its decision window
+    env:
+      SLOT: slot7                # overrides the workflow-level SLOT
+      ALPACA_PAPER7_API_KEY: ${{ secrets.ALPACA_PAPER7_API_KEY }}
+      ALPACA_PAPER7_SECRET_KEY: ${{ secrets.ALPACA_PAPER7_SECRET_KEY }}
+    steps:
+      - name: Keys configured?
+        id: keys
+        run: |
+          if [ -z "$ALPACA_PAPER7_API_KEY" ] || [ -z "$ALPACA_PAPER7_SECRET_KEY" ]; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "slot7 secrets ALPACA_PAPER7_API_KEY / ALPACA_PAPER7_SECRET_KEY are not set: the day-trade lab is not configured; nothing to do."
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.keys.outputs.run == 'true'
+
+      - uses: actions/setup-python@v5
+        if: steps.keys.outputs.run == 'true'
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        if: steps.keys.outputs.run == 'true'
+        run: pip install -e .
+
+      - name: Month key for the minute-bar cache
+        if: steps.keys.outputs.run == 'true'
+        id: month
+        run: echo "ym=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+
+      # Completed months of late-session IEX minute bars (the sell-off threshold history); small pickles.
+      - name: Restore lab data cache
+        if: steps.keys.outputs.run == 'true'
+        uses: actions/cache@v4
+        with:
+          path: data/cache/daylab
+          key: daylab-${{ steps.month.outputs.ym }}-${{ github.run_id }}
+          restore-keys: |
+            daylab-${{ steps.month.outputs.ym }}-
+            daylab-
+
+      - name: Check out the paper-reports branch (state + reports)
+        if: steps.keys.outputs.run == 'true'
+        run: |
+          if git ls-remote --exit-code --heads origin paper-reports >/dev/null; then
+            git fetch --depth=50 origin paper-reports:refs/remotes/origin/paper-reports
+            git worktree add -B paper-reports "$OUT" origin/paper-reports
+          else
+            git worktree add --detach "$OUT"
+            cd "$OUT"
+            git checkout --orphan paper-reports
+            git rm -rfq . || true
+          fi
+
+      - name: Run the day-trade lab
+        if: steps.keys.outputs.run == 'true'
+        run: |
+          MODE="--execute"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.execute }}" != "true" ]; then
+            MODE="--dry-run"
+          fi
+          python -m alpha_bot.execution.daylab run --slot "$SLOT" --root "$OUT" $MODE \
+            --phase "${{ inputs.phase || 'auto' }}" --cache-dir data/cache/daylab
+
+      - name: Commit state and reports to paper-reports
+        if: always() && steps.keys.outputs.run == 'true'
+        run: |
+          cd "$OUT"
+          git config user.name "alpha-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A state/slot7 reports/slot7 2>/dev/null || true
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -qm "daylab: slot7 $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3 4 5; do
+            if git push origin HEAD:paper-reports; then exit 0; fi
+            echo "push rejected; rebasing on the latest paper-reports (attempt $i)"
+            sleep $((i * 5))
+            git pull --rebase -q origin paper-reports || { git rebase --abort; exit 1; }
+          done
+          exit 1

@@ -620,6 +620,11 @@ def test_daylab_workflow_schedule_secrets_and_no_op():
     run = " ".join(s.get("run", "") for s in steps)
     assert "alpha_bot.execution.daylab run --slot \"$SLOT\"" in run and "git add -A state/slot4 reports/slot4" in run
     assert wf[True]["workflow_dispatch"]["inputs"]["execute"]["default"] is False
+    job7 = wf["jobs"]["lab7"]                    # second lab: same steps, its own slot and keys only
+    assert set(job7["env"]) == {"SLOT", "ALPACA_PAPER7_API_KEY", "ALPACA_PAPER7_SECRET_KEY"}
+    assert job7["env"]["SLOT"] == "slot7"
+    run7 = " ".join(s.get("run", "") for s in job7["steps"])
+    assert "git add -A state/slot7 reports/slot7" in run7 and "PAPER4" not in run7
     assert "slot4" not in (REPO / ".github" / "workflows" / "paper-trade.yml").read_text()
 
 

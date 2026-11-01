@@ -52,7 +52,7 @@ ALL_KEYS = {"ALPACA_API_KEY": "k1", "ALPACA_SECRET_KEY": "s1", "ALPACA_PAPER2_AP
             "ALPACA_PAPER9_API_KEY": "k9", "ALPACA_PAPER9_SECRET_KEY": "s9", "TRADING_MODE": "paper"}
 # Slots added to config/paper_slots.yml whose workflow matrix entries are wired in a separate change (the
 # workflows are owned by another branch). Empty this set once paper-trade.yml / monitor.yml list them.
-WORKFLOW_PENDING = {"slot8", "slot9"}
+WORKFLOW_PENDING: set[str] = set()
 
 
 def _doc() -> dict:
@@ -548,10 +548,13 @@ def test_prewarm_job_is_dry_run_only_for_stock_slots_and_always_saves_the_cache(
 def test_monitor_workflow_combines_after_slots():
     wf = _wf("monitor.yml")
     c = wf["jobs"]["combined"]
-    assert c["needs"] == ["slot", "daylab"] and "always()" in c["if"]
+    assert c["needs"] == ["slot", "daylab", "daylab7"] and "always()" in c["if"]
     lab = wf["jobs"]["daylab"]
     assert lab["needs"] == "selftest" and set(lab["env"]) == {"ALPACA_PAPER4_API_KEY", "ALPACA_PAPER4_SECRET_KEY"}
     assert any("alpha_bot.execution.daylab monitor --slot slot4" in s.get("run", "") for s in lab["steps"])
+    lab7 = wf["jobs"]["daylab7"]
+    assert lab7["needs"] == "selftest" and set(lab7["env"]) == {"ALPACA_PAPER7_API_KEY", "ALPACA_PAPER7_SECRET_KEY"}
+    assert any("alpha_bot.execution.daylab monitor --slot slot7" in s.get("run", "") for s in lab7["steps"])
     assert any("alpha_bot.monitor.combined" in s.get("run", "") for s in c["steps"])
     assert wf["jobs"]["slot"]["needs"] == "selftest"
     assert "--execute" not in (WORKFLOWS / "monitor.yml").read_text()

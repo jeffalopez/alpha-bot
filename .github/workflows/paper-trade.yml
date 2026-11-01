@@ -48,7 +48,7 @@ on:
   workflow_dispatch:
     inputs:
       slot:
-        description: "Slot to run: all | slot1 | slot2 | slot3 | slot5 | slot6"
+        description: "Slot to run: all | slot1 | slot2 | slot3 | slot5 | slot6 | slot8 | slot9"
         default: "all"
       strategy:
         description: "Override slot1's strategy (back-compat; ignored for the other slots)"
@@ -102,6 +102,12 @@ jobs:
           - slot: slot6
             key_env: ALPACA_PAPER6_API_KEY
             secret_env: ALPACA_PAPER6_SECRET_KEY
+          - slot: slot8
+            key_env: ALPACA_PAPER8_API_KEY
+            secret_env: ALPACA_PAPER8_SECRET_KEY
+          - slot: slot9
+            key_env: ALPACA_PAPER9_API_KEY
+            secret_env: ALPACA_PAPER9_SECRET_KEY
     concurrency:
       group: paper-trade-${{ matrix.slot }}
       cancel-in-progress: false
