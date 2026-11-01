@@ -379,3 +379,29 @@ def long_panels(symbols: Iterable[str], start: Any = None, end: Any = None, *, b
                         for s in want if any("repaired" in k for k in bars[s].attrs)},
             "first_bar": {s: str(bars[s].index[0].date()) for s in want if len(bars[s])}}
     return Panels(**fields, benchmark=bench, meta=meta)
+
+
+# ===================================================================== country ETFs (G-international gate)
+# iShares MSCI single-country ETFs (US-listed, USD-denominated, all launched 1996-03 as "WEBS").
+# Returns are what a US (USD) investor earned: local equity return plus the currency move.
+COUNTRY_ETFS: dict[str, str] = {
+    "EWJ": "Japan", "EWG": "Germany", "EWU": "United Kingdom", "EWC": "Canada", "EWA": "Australia",
+    "EWL": "Switzerland", "EWQ": "France",
+}
+COUNTRY_SPARES: dict[str, str] = {"EWN": "Netherlands", "EWD": "Sweden"}
+
+
+def country_panels(country: str, others: Iterable[str] = (), start: Any = None, end: Any = None, *,
+                   extend: bool = True, allow_holdout: bool = False, **kw) -> Panels:
+    """`long_panels` for one country ETF plus `others` (e.g. the trend-sleeve assets and `CASH`), with the
+    **country ETF as `panels.benchmark`** (so `benchmark_equity()` is that country's buy-and-hold).
+
+    Same sources, total-return adjustment and holdout lock as `long_panels`: `end` ≥ 2023-01-01 raises
+    `HoldoutViolation` unless `allow_holdout=True` (research code never passes it). Country ETFs have no
+    pre-inception proxy, so `extend` only affects `others`."""
+    if country not in COUNTRY_ETFS and country not in COUNTRY_SPARES:
+        raise ValueError(f"{country!r} is not a known country ETF ({sorted(COUNTRY_ETFS) + sorted(COUNTRY_SPARES)})")
+    syms = [country, *[s for s in others if s != country]]
+    p = long_panels(syms, start, end, benchmark=country, extend=extend, allow_holdout=allow_holdout, **kw)
+    p.meta = {**p.meta, "country": country, "country_name": {**COUNTRY_ETFS, **COUNTRY_SPARES}[country]}
+    return p
