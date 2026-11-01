@@ -1,8 +1,8 @@
 # Leverage, costs, taxes and leveraged ETFs
 
 > **Last reviewed:** 2026-11-01 · **Re-verify by:** 2027-01-31 (rates, fees); 2027-02-01 (LETF expense ratios); 2027-10 (tax rules)
-> **Grade summary:** fees/rules mostly A (issuer and regulator pages); TYD fee C; cost/turnover estimates B
-> **Related slots:** slot5 R7-1 core_growth (LETF legs), slot1 B1 (tax drag)
+> **Grade summary:** fees/rules mostly A (issuer and regulator pages); TYD fee A since 2026-11-01 (SEC 497K); cost/turnover estimates B; execution vehicles → [research/results/execution_vehicles_2026-11.md](../results/execution_vehicles_2026-11.md)
+> **Related slots:** slot5 R7-1 core_growth (LETF legs), slot1 B1 (tax drag), slots 1/5/8 live vehicle map
 > Part of the research knowledge base: read [RESEARCH.md](../../RESEARCH.md) first; conventions in [research/README.md](../README.md).
 > Moved here from RESEARCH.md on 2026-11-01 (restructure, content unchanged): "Structural edges: taxes, leverage, costs, and pre-2016 stock data" and "Leveraged ETFs for the core's legs".
 
@@ -48,9 +48,16 @@
     0.1–0.6 pp of margin. (That run charged SSO 0.89%/yr, the prereg's conservative figure, vs 0.84% here.)
 - **Free cost wins:**
   - **Trade VOO/IVV (0.03%) instead of SPY (0.0945%), keeping SPY as the benchmark:
-    about +6–7 bps/yr.**
+    about +6–7 bps/yr.** ✎ *2026-11-01, superseded by the execution-vehicle study*
+    ([research/results/execution_vehicles_2026-11.md](../results/execution_vehicles_2026-11.md)): issuer 5-y
+    tracking difference SPY −0.14, VOO −0.04, **IVV −0.02** pp/yr **[A]** (SPY = UIT: no lending, dividends held
+    in cash), so the S&P leg gains ≈ 12 bps/yr, not 6–7. Live map: SPY→**IVV**, EFA→IEFA, GLD→GLDM, BIL→SGOV;
+    keep IEF/TLT (cheap substitutes have ~0.63/0.94 the duration), UPRO, TMF, UGL; DBC→PDBC only if taxable (1099
+    vs K-1). Net of execution ≈ +11 bps/yr B1, +10 core, +5 growth (≈ $1.1k / $1.0k / $0.5k per $1M) **[B]**.
+    **EFO and TYD (R7-1) are too thin for live money ≥ ≈ $100k** (ADV $0.2M / $0.7M, opening auction on 3 / 20
+    of 30 days, 15–19 bp spreads) **[A]**. Paper keeps the current symbols.
   - Keep cash in SGOV/BIL (SGOV 30-day SEC yield 3.79% on 2026-10-29, Treasury interest usually state-tax-exempt)
-    rather than Alpaca's 3.56% sweep: +2–10 bps.
+    rather than Alpaca's 3.56% sweep: +2–10 bps. (2026-11 study: SGOV, 0.09%, auction $40M vs BIL $12M **[A]**.)
   - SEC fee is $20.60/M of sales (from 2026-04-04; $0 before) and FINRA TAF $0.000195/share, capped at
     $9.79/trade (passed through), so about 0.3 bps/yr for B1 [A]. *Audit 2026-11:* TAF is **paused 2026-10-01 →
     12-31** (SR-FINRA-2026-021); 2027: $0.000232/share, cap $11.61.
@@ -98,7 +105,7 @@ Sources: [Chaudhuri-Burnham-Lo](https://dspace.mit.edu/bitstream/handle/1721.1/1
 |---|---|---|---|---|
 | SPY | UPRO ProShares UltraPro S&P500 (3×) | 2009-06-23 | **0.88%** gross = net (Audit 2026-11: was "0.89/0.91%") | ≈ $5.2B; swaps + E-minis + stocks; SSO (2×, 0.84% net) from 2006-06-19 |
 | EFA | EFO ProShares Ultra MSCI EAFE (2×) | 2009-06-02 | 1.28% gross, 0.95% net (waiver to 2027-09-30) | AUM ≈ $25M, thin trading; total-return swaps on EFA, no futures |
-| IEF | TYD Direxion Daily 7-10Y Treasury Bull 3X | 2009-04-16 | ≈ 1.06–1.08% net (third-party; issuer page not fetchable, unverified) | small, thin; UST (ProShares 2×, 0.95% net, ≈ $16M) from 2010-01-19 |
+| IEF | TYD Direxion Daily 7-10Y Treasury Bull 3X | 2009-04-16 | ≈ 1.06–1.08% net (third-party; issuer page not fetchable, unverified) ✎ 2026-11-01: **1.08% gross / 1.07% net** (incl. 0.12% AFFE, cap to 2027-09-01; SEC 497K 2026-02-27) **[A]** | small, thin; UST (ProShares 2×, 0.95% net, ≈ $16M) from 2010-01-19 |
 | TLT | TMF Direxion Daily 20+Y Treasury Bull 3X | 2009-04-16 | **1.01% gross / 0.90% net** (Direxion page text; Audit 2026-11: the old range mixed gross and net) | liquid; UBT (ProShares 2×, 0.95% net) from 2010-01-19 |
 | GLD | UGL ProShares Ultra Gold (2×) | 2008-12-01 | **0.95%** (issuer page; the 1.19% third-party figure is wrong) | swaps + COMEX futures, not bullion; AUM ≈ $0.62B |
 | DBC | none: ProShares UCD (2× Bloomberg Commodity) was **liquidated in 2016** (last trade 2016-08-25, SEC 424B3) | | | |

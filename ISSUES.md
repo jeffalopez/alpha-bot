@@ -830,7 +830,18 @@
       Needs a written decision before the next DSR-based verdict.
 - [ ] Exploration lead from the IC diagnostic: net issuance / A1 composite IC rises with horizon
       (t ≈ 2–2.5 at lags 3–6). A quarterly-horizon version needs a new pre-registration.
-- [ ] **Execution vehicle:** trade VOO (or IVV) for the "SPY" sleeve while keeping SPY as the benchmark (+6–7 bps/yr), with cash in SGOV/BIL. The B1 holdout is still evaluated on SPY as pre-registered.
+- [ ] **Execution vehicle (studied 2026-11-01 → research/results/execution_vehicles_2026-11.md; build before go-live):**
+      decision: LIVE money trades SPY→**IVV**, EFA→IEFA, GLD→GLDM, BIL→SGOV (DBC→PDBC only in a taxable account);
+      IEF, TLT, UPRO, TMF, UGL unchanged. Paper slots keep their current symbols (continuity); the swap is a
+      pre-registered change at go-live (live starts in cash, so no switching sale). ≈ +11 / +10 / +5 bps/yr for
+      B1 / core / growth. Needed: (1) an `execution/*` per-account `vehicles:` map (signal symbol → traded symbol;
+      size at the traded fund's price, collar on its prior close; tests); (2) GO_LIVE G3/G7 note that live vs paper
+      differ by the vehicle gap (≤ 15 bps/yr on the S&P leg); (3) re-measure spreads/auctions at go-live with
+      `scripts/execution_vehicle_study.py --parts micro`. The B1 holdout is still evaluated on SPY as pre-registered.
+- [ ] **R7-1 live blocker (≥ ≈ $100k): EFO and TYD are too thin** (ADV $0.2M / $0.7M, opening auction on 3 / 20 of
+      30 sessions, 15–19 bp spreads; no same-multiple substitute; UST is thinner). Paper fills OPG at the first quote,
+      so slot5's paper record will understate this. Any fix (e.g. unlevered IEFA/IEF + lower gross) is a strategy
+      change and needs a new pre-registration before R7-1 can be proposed for live money above ~$100k.
 - [ ] **Tax-aware backtesting** (`tax/` module: lot ledger, after-tax IRR vs SPY). Measure B1's tax drag. Build only if the account will be taxable.
 - [ ] **Pro process upgrades** (research/topics/practitioner-lessons.md → professional quant funds):
       - `research/prereg/<id>.md` required before any trial, enforced by `log_trial`;
