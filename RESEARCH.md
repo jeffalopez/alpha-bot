@@ -34,6 +34,7 @@
 - [Our backtest results](#our-backtest-results) (incl. [Pre-2016 signal check (OSAP/French)](#pre-2016-signal-check-osapfrench-round-1-run-2026-10-31), [Round 3 ETF sleeves](#round-3-etf-sleeves-pre-registered-r3-1-and-r3-2-run-once-2026-10-31), [Round 4 Lazy Prices](#round-4-r4-1-lazy-prices-10-k-text-ic-test--a1-exclusion-overlay-run-once-2026-10-31--fail))
 - [Our backtest results](#our-backtest-results) (incl. [Pre-2016 signal check (OSAP/French)](#pre-2016-signal-check-osapfrench-round-1-run-2026-10-31), [Exploration X-CEF / X-MA / X-MM](#exploration-x-cef--x-ma--x-mm-cef-discounts-cash-merger-arb-b1-macro-modifier-2026-10-31), [Round 3 ETF sleeves](#round-3-etf-sleeves-pre-registered-r3-1-and-r3-2-run-once-2026-10-31))
 - [Our backtest results](#our-backtest-results) (incl. [Validation toolkit: SPA, PBO, haircuts, speed limit, IC](#validation-toolkit-on-the-round-1-registry-run-2026-10-31), [Pre-2016 signal check (OSAP/French)](#pre-2016-signal-check-osapfrench-round-1-run-2026-10-31))
+- [Our backtest results](#our-backtest-results) (incl. [13F best ideas and Wikipedia attention](#alternative-data-13f-best-ideas-x13f-and-wikipedia-attention-xwiki--exploration-dev-only-run-2026-11-01), [Pre-2016 signal check (OSAP/French)](#pre-2016-signal-check-osapfrench-round-1-run-2026-10-31), [Round 3 ETF sleeves](#round-3-etf-sleeves-pre-registered-r3-1-and-r3-2-run-once-2026-10-31))
 - [Strategy evidence: what actually beats the market](#strategy-evidence-what-actually-beats-the-market)
 - [Reference: "Investing 101" deck (Roni's long-term approach)](#reference-investing-101-deck-ronis-long-term-approach)
 - [SEC EDGAR free fundamentals and insider data](#sec-edgar-free-fundamentals-and-insider-data)
@@ -265,6 +266,25 @@ before relying on them.
   only from Feb 2024**, so skew signals can't be backtested. Cboe PUT index: Sharpe 0.67
   vs 0.47 over 1986–2015, but **0.49 vs 0.60 over 2007–2025**, so the edge has eroded.
 
+**Free data for ideas #3 and #5 (checked 2026-10-31, fresh probing; re-verify by 2027-04-30):**
+- **SEC Form 13F data sets:** quarterly zips (by *filing* quarter) from **2013q2**; since 2024
+  they cover irregular 3-month windows (e.g. `01jun2024-31aug2024`). ~40 MB per quarter, TSVs
+  SUBMISSION/COVERPAGE/SUMMARYPAGE/INFOTABLE with `FILING_DATE`. `VALUE` is in $ thousands
+  before 2023-01-03, dollars after. **Data quality:** some filers report VALUE in dollars or
+  mistype share counts (one Noble Corp row had 145 bn shares), and convertible bonds appear
+  as SH rows, so aggregates need a median-price filter and an equity-CUSIP filter.
+- **OpenFIGI v3 mapping, keyless:** 25 requests/min, 10 CUSIPs per request (`ratelimit-policy:
+  25;w=60`); in practice ~125 CUSIPs/min with 429 back-offs. Delisted CUSIPs often have no
+  `exchCode=US` row (e.g. Twitter: only foreign venues), so take the plain ticker from other
+  venues and **verify by price** (13F-implied price vs Alpaca raw close). A free API key
+  (needs an account → Jeff) raises the limit 10×.
+- **Wikidata:** 3,211 items with P5531 (CIK) and an enwiki article; P414/P249 ticker
+  qualifiers cover more (NYSE ~2.1k, Nasdaq ~2.0k items). Our DEV top-500 instruments: 76%
+  via CIK, 14% via ticker, 10% unmapped (e.g. FITB, EPAM, DBX lack both).
+- **Wikimedia pageviews REST API:** per-article daily from 2015-07-01. Despite the documented
+  100 req/s, it returned **HTTP 429 (Retry-After 11 s) at ~10 req/s** from one client; ~3–4
+  req/s is sustainable. Article + all redirects = ~13k requests for ~900 articles.
+
 **Exploration list (shared EDGAR event harness, next-open entry after acceptance):**
 1. Activist 13D drift, before vs after the 2024 rule. *Tested 2026-10-31 (E-13D, DEV): not
    promising by the pre-registered rule (t 1.57); see Our backtest results.*
@@ -272,8 +292,10 @@ before relying on them.
    going-concern language, lockup expiry, late filings. Low regret. *Tested 2026-10-31
    (E-VETO): it lowered A1's Sharpe 0.590 → 0.572; rejected.*
 3. Wikipedia attention shock.
+   going-concern language, lockup expiry, late filings. Low regret.
+3. Wikipedia attention shock. ❌ Tested 2026-11-01 (XWIKI): IC +0.015 (t 1.5), long-only legs lag SPY. See Our backtest results.
 4. Technology-link momentum (patents, or a 10-K text-similarity fallback).
-5. 13F best ideas of concentrated small managers.
+5. 13F best ideas of concentrated small managers. ❌ Tested 2026-11-01 (X13F): best ideas lag SPY and the managers' other holdings; IC ≈ 0.
 6. Cash merger arbitrage as a T-bill substitute when trend is off.
 7. Congressional *leaders'* purchases.
 8. CEF discount-z rotation.
@@ -1566,6 +1588,90 @@ but weak and not deployable.**
   OOS gain is known to be concentrated in 2000–02. The only clean test is the holdout or live data;
   promoting it needs a separate CONFIRMATION pre-registration and should compete with B1 + gold /
   R3-2 for B1's holdout slot, not jump ahead.
+### Alternative data: 13F best ideas (X13F) and Wikipedia attention (XWIKI) — EXPLORATION, DEV only, run 2026-11-01
+
+Pre-registration `research/prereg/explore_13f_wiki.md` (committed before any data was looked at,
+plus two data-cleaning amendments before results and one disclosed engine-plumbing amendment for
+X13F-2). Code: `data/thirteenf.py`, `data/wikiviews.py`, `backtest/xsection.py`,
+`scripts/explore_13f.py`, `scripts/explore_wiki.py`. **10 registry rows** (4 `exploration`,
+4 `stress`, 2 IC rows with blank Sharpe); the registry in this branch has 134 rows. Costs 5 bps
+(base) / 10 bps (stress). SPY buy-and-hold over the same window.
+
+#### X13F — best ideas of concentrated small 13F managers
+
+- **Coverage:** SEC 13F data sets 2013q2–2022q4 (filings ≤ 2022-12-31): 186k original holdings
+  reports from 9.4k managers. Filter (13F total $20M–$2B, ≥ 8 consecutive quarters, no umbrella
+  filers, ≥ 5 positions, top-10 ≥ 50%, mean 4-quarter weight turnover ≤ 0.25, unit check):
+  **24,618 eligible filings from 2,532 managers.** Their best idea was most often an **ETF**
+  (10.9k filings) — those filings are skipped, as registered. **9,036 filings (37%) from 1,144
+  managers had an investable best idea** (price-verified US common stock/REIT, raw close ≥ $5).
+  CUSIPs held by eligible managers: 17,758; **6,810 mapped and price-verified** (OpenFIGI +
+  13F-implied price vs Alpaca raw close within 5%), covering 81% of holding rows. The portfolio
+  held ~207 names on average (93% gross).
+- **Results (2016-01-04 → 2022-12-30; SPY Sharpe 0.67, CAGR 11.4%, max DD −33.8%; GURU ETF
+  Sharpe 0.41, CAGR 6.7%, max DD −38.5%):**
+
+| Trial | Cost | Sharpe | CAGR | Max DD | Beta | Turnover/yr | PSR(excess) | Excess Sharpe | Years excess > 0 |
+|---|---|---|---|---|---|---|---|---|---|
+| X13F-1 best ideas (EW per manager) | 5 bps | 0.55 | 9.3% | −35.3% | 1.00 | 3.5× | 0.20 | −0.32 | 2/7 |
+| X13F-1 | 10 bps | 0.55 | 9.1% | −35.4% | 1.00 | 3.5× | 0.18 | −0.35 | 2/7 |
+| X13F-2 same managers' non-best holdings | 5 bps | 0.66 | 11.8% | −37.7% | 1.02 | 4.6× | 0.60 | +0.09 | 3/7 |
+| X13F-2 | 10 bps | 0.65 | 11.5% | −37.7% | 1.02 | 4.6× | 0.56 | +0.05 | 3/7 |
+
+  X13F-1 excess by year (5 bps): 2016 −3.1, 2017 −0.0, 2018 +1.4, 2019 −5.2, 2020 +1.5,
+  2021 −8.7, 2022 −2.1 pp. X13F-2: +3.4, −0.3, −0.8, −1.8, +2.1, −3.1, +1.9 pp.
+- **IC (best-idea count, monthly Spearman, top-500, 80 months):** mean **−0.001**, t = −0.16,
+  46% of months positive; ~94 of 500 names had a count > 0 in a typical month. Per year:
+  −0.003, +0.002, −0.003, +0.022, −0.021, +0.012, −0.020.
+- **Verdict: ❌ does not graduate.** Best ideas *underperformed* both SPY (−2.1 pp/yr CAGR) and
+  the same managers' other holdings (−2.5 pp/yr), the opposite of Cohen-Polk-Silli. After a
+  45-day disclosure lag, conviction carries no information in 2016–2022, consistent with the
+  "edge decayed" finding in our scouting notes. The best-idea basket also beat GURU, which itself
+  lagged SPY badly, so 13F cloning is not a source of excess return here.
+- **Limitations:** CUSIP mapping covers 38% of CUSIPs (81% of rows; the gaps are mostly
+  delisted small caps, which could bias X13F against small best ideas); OpenFIGI security types
+  are today's; amendments are ignored; holdings rows exist only for filers < $2.5B; instruments
+  outside the top-500 use Alpaca adjusted bars without the universe's reconciliation; the ~7%
+  average cash in X13F-1 comes from names whose bars ended before the next filing.
+
+#### XWIKI — Wikipedia attention shock
+
+- **Coverage:** 901 of the 1,000 instruments ever in the DEV top-500 mapped to an enwiki
+  article (758 via Wikidata CIK P5531, 143 via the NYSE/Nasdaq ticker fallback); 886 distinct
+  articles, ~12.7k titles incl. redirects (9.7k API requests in the final pass). A valid signal
+  existed for 94% of monthly members on average (92% in 2016 → 97% in 2022).
+- **Results (2016-04-01 → 2022-12-30, SPY B&H Sharpe 0.67, CAGR 11.4%, max DD −33.8%):**
+
+| Trial | Cost | Sharpe | CAGR | Max DD | Beta | Turnover/yr | PSR(excess) | Excess Sharpe | Years excess > 0 |
+|---|---|---|---|---|---|---|---|---|---|
+| XWIKI-1 top quintile, 1 week | 5 bps | 0.52 | 9.1% | −37.6% | 1.06 | 45.7× | 0.31 | −0.19 | 2/7 |
+| XWIKI-1 | 10 bps | 0.41 | 6.7% | −37.7% | 1.06 | 45.7× | 0.11 | −0.47 | 1/7 |
+| XWIKI-2 bottom quintile, 4-week tranches | 5 bps | 0.35 | 5.6% | −40.7% | 1.17 | 12.4× | 0.14 | −0.42 | 1/7 |
+| XWIKI-2 | 10 bps | 0.32 | 4.9% | −40.7% | 1.17 | 12.4× | 0.11 | −0.48 | 1/7 |
+
+  XWIKI-1 excess by year (5 bps): 2016 +0.2, 2017 −3.5, 2018 −7.0, 2019 −5.5, 2020 +8.3,
+  2021 −5.5, 2022 −1.5 pp. XWIKI-2: −1.4, −6.2, −3.6, −9.7, +2.1, −10.8, −8.9 pp.
+  Context (plumbing check, not a trial): the equal-weight top-500 itself had Sharpe 0.62 and
+  CAGR 10.9%, so part of the gap is equal- vs cap-weighting.
+- **IC (monthly Spearman, 81 months):** mean **+0.015**, t = 1.53, 63% of months positive.
+  Per year: 2016 −0.000, 2017 +0.024, 2018 −0.004, 2019 +0.002, 2020 +0.055, 2021 +0.006,
+  2022 +0.021. Descriptive weekly Q5 − Q1 (close-to-close from the decision close):
+  1 week **+14.2 bp** (t 1.86), 4 weeks +34.3 bp (t 1.29, non-overlapping).
+- **Verdict: ❌ does not graduate.** The sign is continuation (high attention → slightly higher
+  next-week/next-month return), not reversal, but the IC t of 1.5 is below 2, and the long-only
+  leg only captures the top-vs-average part of the 14 bp/week spread (~half), which ~46×
+  annual turnover (≈ 2.3–4.6%/yr, 4–9 bp/week at 5–10 bps) consumes, and the basket is
+  equal-weighted and high-beta (1.06), which lagged cap-weighted SPY over 2016–2022. The 2020 IC
+  (+0.055) carries most of the mean.
+- **Limitations:** mapping is today's Wikidata (10% of instruments unmapped, typically
+  mid-caps without a CIK statement); redirect lists are today's (old titles that were separate
+  articles before a merge add some unrelated views); English Wikipedia only, `user` agent only.
+
+**Overall:** neither free alternative-data source adds a detectable, investable edge on DEV.
+Wikipedia attention has the only hint (IC +0.015, t 1.5, continuation sign), too weak and too
+turnover-hungry for a long-only book. Not worth a confirmation pre-registration unless combined
+with a slower attention measure (e.g. monthly abnormal views as one feature in a composite), and
+that would be a new hypothesis.
 
 ### Stress rehearsals: B1 vs SPY on 1980–2022 (2026-10-31, not trials)
 

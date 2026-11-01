@@ -465,6 +465,9 @@
 - [ ] **Exploration (remaining):** ideas #3–#8 from RESEARCH.md → Unconventional (Wikipedia attention, tech links, 13F best ideas, merger arb, congressional leaders, CEF discounts). The EDGAR event harness (`data/events.py`, `backtest/events.py`) is built and reusable.
 - [ ] **E-13D follow-up (needs new data, don't re-test on DEV):** activist 13D drift without the 13G exclusion looked real on DEV (+2.4% CAR60, t 2.6) but was only a sensitivity row. Options: a forward/paper log of new 13Ds (also the only way to test the Feb 2024 5-day rule), or a pre-registered spec if it ever becomes a holdout candidate. Improve filter precision first (exclude PE/VC sponsors with nomination rights).
 - [ ] Event harness gaps: point-in-time CIK→ticker history for unmapped 13D subjects (36%), a delisting haircut in CARs, and keeping every full-text-search document per 10-K (only the first is checked now).
+- [ ] Round 3 follow-ups (each pre-registered): holdout looks for R3-1 and R3-2 after B1's; a
+  1987 stress for R3-1 on VFINX (the FDM was estimated on 1981–1992, so this is not clean OOS).
+- [ ] **Exploration: EDGAR event harness** plus the 8 unconventional ideas (RESEARCH.md → Unconventional). Start with the red-flag veto overlay and activist 13D drift. (#3 Wikipedia attention and #5 13F best ideas done 2026-11-01: ❌.)
 - [ ] Exploration E1 (LightGBM ranker vs composite, 1 trial) and E2 (ChronoBERT Lazy Prices 2.0). Specs are in RESEARCH.md → Frontier AI/ML.
 - [ ] **GP and SUE implementation check** (DEV-only diagnostics, flagged by the OSAP sanity
       check: excess-return corr with the academic legs 0.16 / 0.17 vs ≥ 0.3 expected). Look at
@@ -743,6 +746,24 @@
   on real data (truncation at 6 dates in 2005–2015) clean for both. Crash rehearsals for `core_portfolio`,
   `spy_carver` and `b1_trend_blend` (`scripts/stress_rehearsal.py --set round4`, `reports/stress/`; not
   trials). `backtest/stress.py` gained `shock_symbols` (equity-only shocks for multi-asset portfolios).
+- 2026-11-01: **Exploration X13F (13F best ideas) and XWIKI (Wikipedia attention): ❌ neither graduates.**
+  Pre-registered in `research/prereg/explore_13f_wiki.md` before any data was seen. Built `data/thirteenf.py`
+  (SEC 13F data sets 2013q2–2022q4, filing-date PIT, manager filter, best idea = max active weight vs the
+  13F-aggregate market weight of q−1, OpenFIGI + price-verified CUSIP mapping), `data/wikiviews.py`
+  (Wikidata CIK→article, article + redirect pageviews, abnormal-attention signal excluding day t),
+  `backtest/xsection.py` (monthly IC, portfolio evaluation with PSR of excess), two scripts, 13 tests.
+  - X13F: 1,144 managers / 9,036 filings with an investable best idea. Best ideas Sharpe 0.55 vs SPY 0.67
+    (PSR excess 0.18 at 10 bps), *below* the same managers' non-best holdings (0.65); best-idea-count IC
+    −0.001 (t −0.2). GURU did worse (Sharpe 0.41).
+  - XWIKI: 90% of instruments mapped. IC +0.015 (t 1.5, continuation sign); top-quintile weekly Sharpe 0.41
+    at 10 bps, bottom-quintile 4-week 0.32; PSR excess ≤ 0.31.
+  - 10 registry rows (4 exploration, 4 stress, 2 IC with blank Sharpe). One disclosed post-dry-run fix:
+    X13F-2 runs with band 0 (the 0.002 band blocked its ~0.05% entries).
+  - **Decision (Claude):** drop both as standalone strategies. Wikipedia attention could reappear only as
+    one slow feature inside a composite, as a new hypothesis.
+  - Data notes (RESEARCH.md → Unconventional): Wikimedia pageviews 429 at ~10 req/s; OpenFIGI keyless
+    ~125 CUSIPs/min. A free OpenFIGI API key (needs an account, i.e. Jeff) would make 13F remaps 10× faster;
+    not needed now.
 - 2026-10-31: **Round 3 run once** (pre-registered before running, commit 37dd948):
   `strategies/round3.py`, `tests/test_round3.py`, `scripts/round3_trials.py`. 30 registry rows were
   logged (trials, stress at 10/20 bps, B1 comparators); the registry now has 94. Both trials passed.
