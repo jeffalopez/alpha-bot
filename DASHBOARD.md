@@ -1,6 +1,6 @@
 # alpha-bot dashboard
 
-_Updated Sun 1 Nov, 3:33 pm ET. Paper money only: no real money is at risk._
+_Updated Sun 1 Nov, 3:54 pm ET. Paper money only: no real money is at risk._
 
 ## 7 of 9 need attention ⚠️ (the bot is fixing it)
 
@@ -14,7 +14,7 @@ Nothing for you to do: each problem below already has an automatic fix running.
 | ✅ | Day-trade lab 4 | — | — |
 | ⚠️ | Growth mix, 3x funds | — | — |
 | ⚠️ | Small and mid-size firms | — | — |
-| ⏳ | Day-trade lab 7 | — | — |
+| ✅ | Day-trade lab 7 | — | — |
 | ⚠️ | Balanced fund mix | — | — |
 | ⚠️ | Control: plain S&P 500 | — | — |
 
@@ -106,7 +106,7 @@ _"vs S&P 500" is the account's return minus the S&P 500's over the same days. Bl
 
 **Note:** The offline test suite failed in the monitor's self-test: today's trades are skipped until it clears; the bot retries on its own.
 
-### ⏳ Day-trade lab 7 (paper account 7)
+### ✅ Day-trade lab 7 (paper account 7)
 
 **Testing:** Buys IWM, SPY, TLT at the close and sells at the next open, to learn what real overnight trades cost (learning track, never promoted).
 
@@ -116,9 +116,9 @@ _"vs S&P 500" is the account's return minus the S&P 500's over the same days. Bl
 | S&P 500, same days | — |
 | vs control account | — |
 | Worst drop | — |
-| Status | ⏳ not started yet |
+| Status | ✅ healthy |
 
-**Note:** Starts trading Mon 2 Nov.
+**Note:** No trading results yet.
 
 ### ⚠️ Balanced fund mix (paper account 8)
 
@@ -154,9 +154,9 @@ No weekly review yet. The bot writes one each weekend once the accounts have tra
 
 ## GitHub Actions minutes
 
-**201 of 2,000** free minutes used this month (10%).
+**217 of 2,000** free minutes used this month (11%).
 
-On course for about **1,426** by month-end. Budget: 🟢 fine.
+On course for about **1,442** by month-end. Budget: 🟢 fine.
 
 ## Coming up
 
