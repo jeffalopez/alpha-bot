@@ -172,19 +172,18 @@ def test_kill_switch_file_and_env_precedence(tmp_path, monkeypatch):
     f.write_text(" FLATTEN\n")
     assert kill_switch(tmp_path) == "flatten"
     f.write_text("maybe")
-    assert kill_switch(tmp_path) is None
+    assert kill_switch(tmp_path) == "halt", "an unrecognized value fails closed"
     monkeypatch.setenv("ALPHA_BOT_KILL_SWITCH", "halt")
     assert kill_switch(tmp_path) == "halt"            # env wins over the file
 
 
-@pytest.mark.xfail(reason="open finding (coverage_2026-11.md #F5, execution/live.py is another agent's): an "
-                          "unrecognized ALPHA_BOT_KILL_SWITCH value fails open and also masks the KILL_SWITCH file",
-                   strict=False)
 @pytest.mark.parametrize("env", ["true", "1", "stop", "yes"])
 def test_unrecognized_kill_switch_value_fails_closed(tmp_path, monkeypatch, env):
     (tmp_path / "KILL_SWITCH").write_text("halt")
     monkeypatch.setenv("ALPHA_BOT_KILL_SWITCH", env)
     assert kill_switch(tmp_path) == "halt"
+    (tmp_path / "KILL_SWITCH").unlink()
+    assert kill_switch(tmp_path) == "halt"                 # unrecognized env value alone also halts
 
 
 # ====================================================================== Alpaca adapter (fake client)

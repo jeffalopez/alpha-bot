@@ -382,11 +382,18 @@ class RunAbort(Exception):
 
 
 def kill_switch(state_dir: Path) -> str | None:
-    v = os.environ.get("ALPHA_BOT_KILL_SWITCH", "").strip().lower()
+    """'halt' / 'flatten' / None. Fails CLOSED: any other non-empty value (env var or KILL_SWITCH file),
+    e.g. 'true', '1', 'stop', means 'halt'. A recognized 'flatten' from either source wins over 'halt'."""
+    vals = [os.environ.get("ALPHA_BOT_KILL_SWITCH", "").strip().lower()]
     f = Path(state_dir) / "KILL_SWITCH"
-    if not v and f.exists():
-        v = f.read_text().strip().lower() or "halt"
-    return v if v in ("halt", "flatten") else None
+    if f.exists():
+        vals.append(f.read_text().strip().lower() or "halt")
+    vals = [v for v in vals if v]
+    if not vals:
+        return None
+    if "flatten" in vals:
+        return "flatten"
+    return "halt"
 
 
 class LiveEngine:

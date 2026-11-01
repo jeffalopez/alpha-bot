@@ -91,9 +91,12 @@ def test_check_cli_never_fails_its_step(job, failure, monkeypatch, tmp_path, cap
                  "--github-output"])
     assert rc == 0
     text = out.read_text()
-    assert "run=true" in text, "with no API and no cache the guard falls back to GREEN: everything runs"
-    printed = capsys.readouterr().out
-    assert f"job={job}" in printed
+    if job == "research":     # research runs only on measured surplus: it fails CLOSED when the API is down
+        assert "run=false" in text
+    else:
+        assert "run=true" in text, "with no API and no cache the guard falls back to GREEN: everything runs"
+        printed = capsys.readouterr().out
+        assert f"job={job}" in printed
 
 
 def test_check_cli_uses_a_fresh_cached_red_tier_when_the_api_is_down(monkeypatch, tmp_path, capsys):

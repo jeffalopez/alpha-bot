@@ -366,6 +366,7 @@ Essential (never guarded): paper-trade `paper`, daylab `lab`, monitor `slot` + `
 
 ## Change log (structural changes only, newest first)
 
+- 2026-11-01: `execution/live.kill_switch` fails closed; `Account.order_buying_power` + buying-power clip (`report.bp_clipped`, `--assume-cash-buying-power` for dry runs); FakeBroker `margin_multiplier=`.
 - 2026-11-01: tests: bands provenance matched by `returns_hash`; fallback git-race drills `MAC_ONLY`; `config/expected_bands.json` row ids re-mapped.
 - 2026-11-01: **Coverage audit (order path).** `reports/quality/coverage_2026-11.md` (per-module line+branch
   coverage before/after, risk ranking). New tests: `tests/property/test_prop_{execution,monitor,slots,budget,fallback,

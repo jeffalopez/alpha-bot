@@ -13,6 +13,7 @@
 
 ## 📌 Decisions made
 
+- 2026-11-01: **Pre-Monday fixes merged.** (1) Pre-flight review: paper-trade/monitor/daylab saves never silently drop state; a same-day monitor re-run with passing tests clears the self-test DEGRADE; buying-power clip for `max_margin_multiplier=1`; partial-fill vs collar-miss labels; robust duplicate-id lookup. (2) Coverage fixes: rebalance oversell on full exits, plans aborted as leverage, day-lab double sell, fallback planning for slot7. (3) The kill switch now FAILS CLOSED: any unrecognized value halts.
 - 2026-11-01: **CI self-test fixed** (it had set DEGRADE on every trading slot). Band provenance now matches registry rows by returns_hash. The dashboard test fixtures match the validated budget cache and the shared push script. The fallback git-race drills are macOS-only, where the fallback runs.
 - 2026-11-01: **No paid data, ever** (Jeff). Ideas that need paid feeds (X/Twitter API, paid news, I/B/E/S) are parked, not proposed. Free official sources only.
 - 2026-11-01: **Borrowing cap test** (Jeff approved). slot7 was set to `max_margin_multiplier=1` (buying power = cash). slot9 follows once the buying-power clip fix is merged and dry-run verified (collared buys reserve at the limit price and would be rejected at 1×).
