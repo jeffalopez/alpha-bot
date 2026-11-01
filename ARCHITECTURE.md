@@ -579,6 +579,10 @@ launchd (weekdays, PT) ─► fallback run --phase P ─► flock ~/alpha-bot-fa
   │  moved? → release the lock, os.execve the same command  │  run are committed, unpushed commits replayed + pushed
   │  once (ALPHA_BOT_FALLBACK_REEXECED=1): fallback.py and paper_slots.yml were loaded from the old checkout
   ├─ plan(): per job, evidence on the branch for TODAY's session → present | run | skip (keys / since / window)
+  ├─ GitHub gate (Actions API, token from `gh auth token --user jeffalopez`): a recent run of the job's workflow
+  │  (paper-trade/daylab/monitor.yml) queued or in progress → poll 30 s, re-sync, re-plan (its record wins; one
+  │  extra re-read after it finishes); still running at window end − 90 s or after 25 min → skip, never double.
+  │  API unknown (no token, network) → wait until open − 10 (09:20 ET; afternoon close − 16), then act
   ├─ run missing jobs with the workflow's exact argv; cwd run/<slot>/ (own data/cache, like Actions' per-slot
   │  cache); child env = PATH, HOME=envhome/, PYTHONPATH=code/src, TRADING_MODE=paper, ALPHA_BOT_KILL_SWITCH
   │  (trading jobs) + that job's two key variables only. Trading jobs run in parallel (separate state dirs).

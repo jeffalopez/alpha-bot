@@ -55,6 +55,12 @@ def by_name(jobs):
     return {j.name: j for j in jobs}
 
 
+@pytest.fixture(autouse=True)
+def _no_github_api(monkeypatch):
+    """Tests never call the real GitHub API: no workflow run is in progress unless a test says so."""
+    monkeypatch.setattr(fb, "github_checker", lambda *a, **k: (lambda workflow: False))
+
+
 # ====================================================================== detection
 def test_paper_detection_present_vs_missing(tmp_path):
     s1 = CFG.slot("slot1")
@@ -547,6 +553,137 @@ def test_code_update_restarts_on_the_new_code_before_planning(remote, tmp_path, 
     f3 = make()
     f3.run()
     assert len(restarts) == 1 and f3.jobs
+
+
+# ====================================================================== GitHub run still in progress (MR-5)
+# A GitHub run still running (or about to be killed at its step timeout) has left no trace on paper-reports
+# yet. The fallback asks the Actions API before acting: a run in progress → wait for it and re-check the
+# branch; API unknown (no token, network) → wait until open − 10 (09:20 ET) before acting.
+SLOT1_ENV = {k: v for k, v in KEYS.items() if k.startswith("ALPACA_API") or k.startswith("ALPACA_SECRET")}
+
+
+def _gate_fallback(paths, repo, checks, *, mm=13, dry_run=False):
+    """A Fallback whose GitHub check replays `checks` (a function of the call number, or a constant)."""
+    calls: list = []
+    slept: list = []
+    seen: list = []
+
+    def check(workflow):
+        seen.append(workflow)
+        return checks(len(seen)) if callable(checks) else checks
+    f = fb.Fallback(paths, "morning", dry_run=dry_run, now=at(MON, 9, mm), env=SLOT1_ENV, cfg=CFG,
+                    calendar=_fake_calendar([sess(FRI), sess(MON)]), runner=lambda *a: calls.append(a[0]) or 0,
+                    repo=repo, update_code=False, sleep=slept.append, github_active=check)
+    return f, calls, slept, seen
+
+
+def _live_calls(calls):
+    return [c for c in calls if "alpha_bot.execution.live" in c and "slot1" in c]
+
+
+@MAC_ONLY
+def test_github_run_in_progress_is_waited_for_and_its_record_wins(remote, tmp_path):
+    paths = _paths(tmp_path)
+    repo = fb.Repo(_clone(remote, paths.home / "paper-reports"), sleep=lambda s: None)
+
+    def checks(n):
+        if n == 3:                       # GitHub's run finishes and pushes while the fallback waits
+            gh = _clone(remote, tmp_path / "gh")
+            with (gh / "reports/slot1/runs.log").open("a") as fh:
+                fh.write("2026-11-02T09:14:00-05:00 spy_voltarget execute ok: fill 2026-11-02, 4 orders\n")
+            _git(gh, "commit", "-qam", "paper: slot1")
+            _git(gh, "push", "-q", "origin", "HEAD:paper-reports")
+        return n < 3
+    f, calls, slept, seen = _gate_fallback(paths, repo, checks)
+    f.run()
+    assert slept and set(seen) == {"paper-trade.yml"}
+    assert by_name(f.jobs)["paper:slot1"].action == "present"
+    assert not _live_calls(calls)
+
+
+@MAC_ONLY
+def test_github_run_still_in_progress_at_the_cutoff_is_not_doubled(remote, tmp_path):
+    paths = _paths(tmp_path)
+    repo = fb.Repo(_clone(remote, paths.home / "paper-reports"), sleep=lambda s: None)
+    f, calls, slept, _ = _gate_fallback(paths, repo, True)
+    f.run()
+    j = by_name(f.jobs)["paper:slot1"]
+    assert j.action == "skip" and "in progress" in j.reason
+    assert not _live_calls(calls)
+    assert "at 09:22 ET" in j.reason                       # gave up inside the window, not past it
+    assert f.clock() <= at(MON, 9, 13) + fb.MAX_GH_WAIT + pd.Timedelta(seconds=fb.POLL_S)   # lock not held all day
+
+
+@MAC_ONLY
+def test_github_run_killed_without_a_trace_then_fallback_acts(remote, tmp_path):
+    """In progress, then gone (cancelled at its timeout) with nothing on the branch: the fallback runs it."""
+    paths = _paths(tmp_path)
+    repo = fb.Repo(_clone(remote, paths.home / "paper-reports"), sleep=lambda s: None)
+    f, calls, slept, _ = _gate_fallback(paths, repo, lambda n: n < 3)
+    f.run()
+    assert slept and by_name(f.jobs)["paper:slot1"].rc == 0 and _live_calls(calls)
+
+
+@MAC_ONLY
+def test_github_status_unknown_waits_until_0920_then_acts(remote, tmp_path):
+    paths = _paths(tmp_path)
+    repo = fb.Repo(_clone(remote, paths.home / "paper-reports"), sleep=lambda s: None)
+    f, calls, slept, _ = _gate_fallback(paths, repo, None)
+    f.run()
+    assert at(MON, 9, 20) <= f.clock() < at(MON, 9, 24)
+    assert _live_calls(calls)
+
+
+@MAC_ONLY
+def test_github_status_unknown_after_0920_acts_at_once(remote, tmp_path):
+    paths = _paths(tmp_path)
+    repo = fb.Repo(_clone(remote, paths.home / "paper-reports"), sleep=lambda s: None)
+    f, calls, slept, _ = _gate_fallback(paths, repo, None, mm=21)
+    f.run()
+    assert slept == [] and _live_calls(calls)
+
+
+@MAC_ONLY
+def test_github_in_progress_dry_run_reports_without_waiting(remote, tmp_path):
+    paths = _paths(tmp_path)
+    repo = fb.Repo(_clone(remote, paths.home / "paper-reports"), sleep=lambda s: None)
+    f, calls, slept, _ = _gate_fallback(paths, repo, True, dry_run=True)
+    f.run()
+    assert slept == [] and "in progress" in by_name(f.jobs)["paper:slot1"].reason
+
+
+def test_github_checker_reads_actions_runs(monkeypatch):
+    """The real checker: token from `gh auth token`; a recent run not completed → True; no token/API error → None."""
+    monkeypatch.undo()                                     # the autouse stub replaced github_checker itself
+    now = datetime(2026, 11, 2, 14, 13, tzinfo=ZoneInfo("UTC"))
+    payload = {"workflow_runs": [
+        {"status": "completed", "created_at": "2026-11-02T13:50:10Z"},
+        {"status": "in_progress", "created_at": "2026-11-02T05:30:00Z"},      # prewarm, 9 h old: ignored
+    ]}
+    urls: list = []
+    monkeypatch.setattr(fb, "_gh_token", lambda: "tok")
+    monkeypatch.setattr(fb, "_github_get", lambda url, token: urls.append(url) or payload)
+    check = fb.github_checker("jeffalopez/alpha-bot", clock=lambda: now)
+    assert check("paper-trade.yml") is False
+    assert "repos/jeffalopez/alpha-bot/actions/workflows/paper-trade.yml/runs" in urls[0]
+    payload["workflow_runs"].append({"status": "queued", "created_at": "2026-11-02T13:50:40Z"})
+    assert check("paper-trade.yml") is True
+
+    def boom(url, token):
+        raise OSError("network down")
+    monkeypatch.setattr(fb, "_github_get", boom)
+    assert check("paper-trade.yml") is None
+    monkeypatch.setattr(fb, "_gh_token", lambda: None)
+    assert check("paper-trade.yml") is None
+    assert fb.github_checker(None, clock=lambda: now)("paper-trade.yml") is None
+
+
+@pytest.mark.parametrize("url,slug", [("git@github-jeff:jeffalopez/alpha-bot.git", "jeffalopez/alpha-bot"),
+                                      ("https://github.com/jeffalopez/alpha-bot.git", "jeffalopez/alpha-bot"),
+                                      ("https://github.com/jeffalopez/alpha-bot", "jeffalopez/alpha-bot"),
+                                      ("/tmp/remote.git", None), ("", None)])
+def test_repo_slug_from_origin_url(url, slug):
+    assert fb.repo_slug(url) == slug
 
 
 # ====================================================================== launchd files

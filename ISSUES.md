@@ -1192,6 +1192,12 @@
 
 ## ✅ Done
 
+- 2026-11-01: **Fallback no longer races a GitHub run still in progress** (merge review MR-5). The branch alone
+  can't tell "missing" from "still running" (a heavy bootstrap / month-end run, or one about to hit its
+  22-min step timeout), so a 09:12 fallback could start a second engine for the same slot (orders safe via
+  deterministic ids, but state pushes race). Now `ops/fallback.py` asks the Actions API (gh token) per
+  workflow: in progress → wait and re-read the branch; still running at the cutoff → skip; finished/killed
+  with no trace → act; API unknown → wait until 09:20 ET (afternoon 15:44), then act. No new dependencies.
 - 2026-11-01: **Mac fallback verified for Monday 2026-11-02** (read-only: launchctl print, `status`, `run --dry-run
   --as-of` 09:13 / 15:41 / 18:05 ET with main's code). All 3 launchd jobs loaded (06:12+06:20, 12:40+12:44,
   15:00+16:30 PT, weekdays), python + module exist. Plans: 7 paper slots + slot4/slot7 morning and afternoon, 7
