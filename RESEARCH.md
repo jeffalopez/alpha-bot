@@ -26,7 +26,7 @@
 - [Timing, allocation, ML, and intraday: evidence review](#timing-allocation-ml-and-intraday-evidence-review)
 - [Alpaca historical universe data (delisted names, survivorship)](#alpaca-historical-universe-data-delisted-names-survivorship)
 - [Deflated Sharpe ratio (multiple-testing correction)](#deflated-sharpe-ratio-multiple-testing-correction)
-- [Our backtest results](#our-backtest-results) (incl. [Pre-2016 signal check (OSAP/French)](#pre-2016-signal-check-osapfrench-round-1-run-2026-10-31), [Round 3 ETF sleeves](#round-3-etf-sleeves-pre-registered-r3-1-and-r3-2-run-once-2026-10-31), [Round 4 ETF portfolios](#round-4-etf-portfolios-c2-b1_gold-and-r4-1-core_portfolio-run-once-2026-10-31))
+- [Our backtest results](#our-backtest-results) (incl. [R4-1 robustness gates before holdout look #2](#r4-1-robustness-gates-before-holdout-look-2-2026-10-31--both-gates-pass), [Pre-2016 signal check (OSAP/French)](#pre-2016-signal-check-osapfrench-round-1-run-2026-10-31), [Round 3 ETF sleeves](#round-3-etf-sleeves-pre-registered-r3-1-and-r3-2-run-once-2026-10-31), [Round 4 ETF portfolios](#round-4-etf-portfolios-c2-b1_gold-and-r4-1-core_portfolio-run-once-2026-10-31))
 - [Our backtest results](#our-backtest-results) (incl. [Pre-2016 signal check (OSAP/French)](#pre-2016-signal-check-osapfrench-round-1-run-2026-10-31), [Round 3 ETF sleeves](#round-3-etf-sleeves-pre-registered-r3-1-and-r3-2-run-once-2026-10-31), [Round 4 C3 growth-trend](#round-4-macro-c3-b1_growth_trend-run-once-2026-10-31))
 - [Our backtest results](#our-backtest-results) (incl. [Pre-2016 signal check (OSAP/French)](#pre-2016-signal-check-osapfrench-round-1-run-2026-10-31), [Round 3 ETF sleeves](#round-3-etf-sleeves-pre-registered-r3-1-and-r3-2-run-once-2026-10-31), [Round 4 Lazy Prices](#round-4-r4-1-lazy-prices-10-k-text-ic-test--a1-exclusion-overlay-run-once-2026-10-31--fail))
 - [Our backtest results](#our-backtest-results) (incl. [Validation toolkit: SPA, PBO, haircuts, speed limit, IC](#validation-toolkit-on-the-round-1-registry-run-2026-10-31), [Pre-2016 signal check (OSAP/French)](#pre-2016-signal-check-osapfrench-round-1-run-2026-10-31))
@@ -1131,6 +1131,74 @@ Management* 40(5), 2014 ·
 
 ## Our backtest results
 
+### R4-1 robustness gates before holdout look #2 (2026-10-31): ✅ both gates PASS
+
+Pre-committed in ISSUES.md → Decisions (8faa59f) before any result; code and run spec committed (1a0a43a)
+before the single run, `scripts/robustness_gates.py --log`. Full report: `reports/robustness/core_portfolio_gates.md`
+(raw JSON beside it). **28 registry rows:** 6 `plateau`, 16 `robustness_intl`, 5 `robustness_deephist` (27 trials)
+and the center as `rerun`. The registry now has 204 rows, N = 183. Plateau rows count toward N. No 2023+ data.
+**Stricter amendment applied:** the coordinator's pre-committed rule (ISSUES.md) requires each Sharpe gate to pass
+on rf = 0 Sharpe **and** on Sharpe in excess of T-bills (`CASH`/DTB3). Both gates pass both ways
+(`scripts/robustness_gates_extra.py`, `excess_gates()`). Disclosure: the excess Sharpes had already been computed
+as a descriptive add-on before the amendment arrived; the amendment only swaps the metric inside the same bars.
+
+- **G-plateau ✅** (PRE_DEV 2007-02-28 → 2015, 10 bps; each knob ±25%, one at a time). Center Sharpe 0.796 /
+  max DD −10.4%. Neighbors:
+  - σ_target 12% / 20% (both B1 and R3-1): 0.731 / 0.794 Sharpe, −9.6% / −12.1% DD.
+  - Budgets 70/30 / 50/50 (equity bucket vs trend sleeve, B1:R3-1 kept 2:1): 0.774 / 0.819, −12.0% / −9.3%.
+  - Vol window 15 / 25 days: 0.802 / 0.828, −10.4% / −10.1%.
+
+  Worst Sharpe ratio 0.92× (bar 0.8×), and on excess-of-T-bills Sharpe 0.644 vs center 0.717 = 0.90×; worst DD
+  ratio 1.17× (bar 1.5×). Three of six neighbors beat the center: a flat surface, not a tuned peak. SPA over the 7-run family: p = 1.00 on raw excess vs SPY, 0.024 vol-matched.
+- **G-international ✅** (frozen core with EWJ/EWG/EWU/EWC/EWA/EWL/EWQ in place of SPY in the B1 and R3-1
+  sleeves, trend sleeve unchanged, US T-bills; USD view; 2000-01-03 → 2022-12-30, 10 bps). Core Sharpe beat the
+  country's buy-and-hold in **7/7** (Japan 0.45 vs 0.15 … Canada 0.70 vs 0.37). Median max DD −15.0% vs −61.4%.
+  2008: −1% to −7% vs −27% to −48%. Also 7/7 on excess-of-T-bills Sharpe (narrowest margin: Australia, 0.46
+  vs 0.35). But **B1 alone** beat buy-and-hold in
+  only 3/7 (median DD −41%), so the vol dial alone doesn't travel. The win comes from combining it with the
+  multi-asset trend sleeve, which is the same US-listed sleeve in every country, so the seven tests aren't
+  independent. Core CAGR was below buy-and-hold in Canada, Australia and Switzerland (and the US reference:
+  core 0.77 / −12.8% / 5.8% vs SPY 0.41 / −55.2% / 6.3%).
+- **Deep history 1970–1992 (report only):** a monthly proxy (data list below). B1/R3-1 use their actual daily
+  rules on French daily data; the trend sleeve runs monthly on equity/bond/gold, and the allocator monthly.
+  - **Core** 11.5% CAGR, 9.5% vol, −16.5% max DD vs **market** 11.4% / 16.6% / −46.5%, excess-of-cash Sharpe
+    0.39 vs 0.28. The rf = 0 Sharpe is meaningless here: T-bills paid 7.8%/yr and score 9.0 on it.
+  - **1973–74 bear:** core −9.0%, market −46.5%, B1 alone −41.0% (the vol dial barely de-risked a slow,
+    moderately volatile bear), R3-1 −15.3%, trend sleeve +20.8%.
+  - **Stagflation 1973–81, real CAGR:** core +0.2%, market −2.8%, 60/40 −3.5%.
+  - **The whole excess-Sharpe gap comes from 1970–74:** T-bills plus gold during the bear. Gold contributed
+    6.2%/yr of the sleeve's return then (roughly half of the core's 1970–74 return), and US persons couldn't
+    legally own it until 1975. In 1975–81 and 1982–92 the core
+    ties the market on excess Sharpe (0.43 vs 0.49; 0.52 vs 0.54) with ~60% of its vol and smaller drawdowns, at a
+    lower CAGR (13% vs 16%).
+  - B1 and R3-1 alone don't beat the market on excess Sharpe (0.27, 0.24 vs 0.28). Their modern-era rf = 0 edge
+    is partly a low-rate artifact.
+- **Correlated shocks (report only, not trials):** 60 quarterly base dates 2008–2022, 5 bps.
+  - **Correlation-1 day** (SPY/EFA −8%, TLT −5%, IEF −3%, GLD −5%, DBC −6%): core shock-day loss median −5.5%,
+    worst −6.9%, vs SPY −8.0%.
+  - **2022-style month** (Sep-2022 moves over 21 sessions): core median −6.4%, worst −8.2%, vs SPY −9.2%.
+  - So the core takes **~70% of SPY's loss** when everything falls together (vs ~0.4× SPY's everyday vol). The
+    monthly/quarterly rules can't act within the month. This is the known weak spot: positive stock–bond
+    correlation. Size the live core so a −7% day and a −8% month are tolerable.
+- **Decision:** R4-1 may spend holdout look #2 (rule pre-committed: Sharpe ≥ B1's − 0.10 and max DD ≤ B1's),
+  once the registered `core_portfolio` wrapper and parity test exist. The R3-2 blend's gates weren't needed.
+
+**Data sources** (fetched 2026-10-31; re-verify the URLs by 2027-04-30; all free, cached under
+`~/alpha-bot/data/cache/{longhist,deephist}/`, never committed):
+
+- Yahoo chart API for EWJ, EWG, EWU, EWC, EWA, EWL, EWQ, EWN, EWD. All start 1996-03-18 and are clean, with no
+  bad prints > ±25%; one EWD distribution date was repaired.
+- [Ken French data library](https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html), monthly
+  and daily `F-F_Research_Data_Factors`.
+- [FRED DGS10](https://fred.stlouisfed.org/series/DGS10), DTB3 and CPIAUCSL.
+- [datahub.io core/gold-prices](https://datahub.io/core/gold-prices), monthly averages, dollar-rounded. FRED's
+  LBMA gold series were withdrawn in 2022, the Bundesbank gold API returned 404, and the World Bank Pink Sheet is
+  xlsx-only (it would need a new dependency).
+
+Proxy checks: the 10y par-bond proxy vs IEF 2002–2022 has monthly correlation 0.990 (2.9% vs 3.5%/yr). French
+market vs SPY 1993–2022: 0.987. Monthly-average gold vs GLD: 0.59, with vol 13% vs 17% (averaging smooths), so the
+gold trend signal is lagged one extra month.
+
 ### 🔒 HOLDOUT look #1: B1 `spy_voltarget` (2026-10-31): ❌ FAIL (narrowly)
 
 The pre-committed rule was **Sharpe ≥ SPY's AND max DD smaller, at 10 bps**, over
@@ -2133,7 +2201,8 @@ search; its return edge does not exist.
 **Crash rehearsals** (`scripts/stress_rehearsal.py --set round4`; `reports/stress/core_portfolio.md`,
 `spy_carver.md`, `b1_trend_blend.md`; not trials, nothing logged). 1980–2022 on longhist, 5 bps;
 synthetic shocks hit SPY and EFA only (bonds/gold untouched: optimistic for a 2008-10 or 2020-03
-style "everything falls" day). Before ~1996 the trend sleeve holds only the assets that exist (SPY;
+style "everything falls" day; *that correlated shock is now measured in the R4-1 robustness gates above: the core
+loses ~70% of SPY's loss on such a day*). Before ~1996 the trend sleeve holds only the assets that exist (SPY;
 TLT from 1986, IEF 1991, EFA 1996, GLD 2004, DBC 2006), so the 1980–1992 rows are mostly an
 SPY/TLT trend book on VFINX/VUSTX NAVs.
 

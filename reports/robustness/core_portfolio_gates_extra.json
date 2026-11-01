@@ -1,0 +1,482 @@
+{
+ "logged_rows": {
+  "G-plateau (center = registered R4-1 at 10 bps)": {
+   "kind": "rerun",
+   "sharpe_rf0": 0.7957,
+   "excess_sharpe": 0.716626,
+   "bench_sharpe_rf0": 0.4041,
+   "bench_excess_sharpe": 0.374855,
+   "cash_ann": 0.006346
+  },
+  "G-plateau (sigma_target=12%)": {
+   "kind": "plateau",
+   "sharpe_rf0": 0.7308,
+   "excess_sharpe": 0.644402,
+   "bench_sharpe_rf0": 0.4041,
+   "bench_excess_sharpe": 0.374855,
+   "cash_ann": 0.006346
+  },
+  "G-plateau (sigma_target=20%)": {
+   "kind": "plateau",
+   "sharpe_rf0": 0.7938,
+   "excess_sharpe": 0.719228,
+   "bench_sharpe_rf0": 0.4041,
+   "bench_excess_sharpe": 0.374855,
+   "cash_ann": 0.006346
+  },
+  "G-plateau (budgets 70/30 (equity bucket/trend))": {
+   "kind": "plateau",
+   "sharpe_rf0": 0.7739,
+   "excess_sharpe": 0.699116,
+   "bench_sharpe_rf0": 0.4041,
+   "bench_excess_sharpe": 0.374855,
+   "cash_ann": 0.006346
+  },
+  "G-plateau (budgets 50/50 (equity bucket/trend))": {
+   "kind": "plateau",
+   "sharpe_rf0": 0.8186,
+   "excess_sharpe": 0.735205,
+   "bench_sharpe_rf0": 0.4041,
+   "bench_excess_sharpe": 0.374855,
+   "cash_ann": 0.006346
+  },
+  "G-plateau (vol_window=15)": {
+   "kind": "plateau",
+   "sharpe_rf0": 0.8015,
+   "excess_sharpe": 0.721698,
+   "bench_sharpe_rf0": 0.4041,
+   "bench_excess_sharpe": 0.374855,
+   "cash_ann": 0.006346
+  },
+  "G-plateau (vol_window=25)": {
+   "kind": "plateau",
+   "sharpe_rf0": 0.8284,
+   "excess_sharpe": 0.749476,
+   "bench_sharpe_rf0": 0.4041,
+   "bench_excess_sharpe": 0.374855,
+   "cash_ann": 0.006346
+  },
+  "G-international EWJ (Japan): frozen core, country ETF in the B1/R3-1 sleeves | core": {
+   "kind": "robustness_intl",
+   "sharpe_rf0": 0.4452,
+   "excess_sharpe": 0.253738,
+   "bench_sharpe_rf0": 0.1463,
+   "bench_excess_sharpe": 0.075101,
+   "cash_ann": 0.015649
+  },
+  "G-international EWJ (Japan): B1 alone (info) | B1 alone": {
+   "kind": "robustness_intl",
+   "sharpe_rf0": 0.1462,
+   "excess_sharpe": 0.045674,
+   "bench_sharpe_rf0": 0.1463,
+   "bench_excess_sharpe": 0.075101,
+   "cash_ann": 0.015649
+  },
+  "G-international EWG (Germany): frozen core, country ETF in the B1/R3-1 sleeves | core": {
+   "kind": "robustness_intl",
+   "sharpe_rf0": 0.4876,
+   "excess_sharpe": 0.304675,
+   "bench_sharpe_rf0": 0.2211,
+   "bench_excess_sharpe": 0.162098,
+   "cash_ann": 0.015649
+  },
+  "G-international EWG (Germany): B1 alone (info) | B1 alone": {
+   "kind": "robustness_intl",
+   "sharpe_rf0": 0.1922,
+   "excess_sharpe": 0.095635,
+   "bench_sharpe_rf0": 0.2211,
+   "bench_excess_sharpe": 0.162098,
+   "cash_ann": 0.015649
+  },
+  "G-international EWU (United Kingdom): frozen core, country ETF in the B1/R3-1 sleeves | core": {
+   "kind": "robustness_intl",
+   "sharpe_rf0": 0.475,
+   "excess_sharpe": 0.281907,
+   "bench_sharpe_rf0": 0.2178,
+   "bench_excess_sharpe": 0.151055,
+   "cash_ann": 0.015649
+  },
+  "G-international EWU (United Kingdom): B1 alone (info) | B1 alone": {
+   "kind": "robustness_intl",
+   "sharpe_rf0": 0.1692,
+   "excess_sharpe": 0.06658,
+   "bench_sharpe_rf0": 0.2178,
+   "bench_excess_sharpe": 0.151055,
+   "cash_ann": 0.015649
+  },
+  "G-international EWC (Canada): frozen core, country ETF in the B1/R3-1 sleeves | core": {
+   "kind": "robustness_intl",
+   "sharpe_rf0": 0.6977,
+   "excess_sharpe": 0.514551,
+   "bench_sharpe_rf0": 0.3737,
+   "bench_excess_sharpe": 0.306182,
+   "cash_ann": 0.015649
+  },
+  "G-international EWC (Canada): B1 alone (info) | B1 alone": {
+   "kind": "robustness_intl",
+   "sharpe_rf0": 0.442,
+   "excess_sharpe": 0.340714,
+   "bench_sharpe_rf0": 0.3737,
+   "bench_excess_sharpe": 0.306182,
+   "cash_ann": 0.015649
+  },
+  "G-international EWA (Australia): frozen core, country ETF in the B1/R3-1 sleeves | core": {
+   "kind": "robustness_intl",
+   "sharpe_rf0": 0.6353,
+   "excess_sharpe": 0.458906,
+   "bench_sharpe_rf0": 0.4099,
+   "bench_excess_sharpe": 0.352857,
+   "cash_ann": 0.015649
+  },
+  "G-international EWA (Australia): B1 alone (info) | B1 alone": {
+   "kind": "robustness_intl",
+   "sharpe_rf0": 0.4168,
+   "excess_sharpe": 0.321371,
+   "bench_sharpe_rf0": 0.4099,
+   "bench_excess_sharpe": 0.352857,
+   "cash_ann": 0.015649
+  },
+  "G-international EWL (Switzerland): frozen core, country ETF in the B1/R3-1 sleeves | core": {
+   "kind": "robustness_intl",
+   "sharpe_rf0": 0.6917,
+   "excess_sharpe": 0.500464,
+   "bench_sharpe_rf0": 0.382,
+   "bench_excess_sharpe": 0.308241,
+   "cash_ann": 0.015649
+  },
+  "G-international EWL (Switzerland): B1 alone (info) | B1 alone": {
+   "kind": "robustness_intl",
+   "sharpe_rf0": 0.4328,
+   "excess_sharpe": 0.327993,
+   "bench_sharpe_rf0": 0.382,
+   "bench_excess_sharpe": 0.308241,
+   "cash_ann": 0.015649
+  },
+  "G-international EWQ (France): frozen core, country ETF in the B1/R3-1 sleeves | core": {
+   "kind": "robustness_intl",
+   "sharpe_rf0": 0.5155,
+   "excess_sharpe": 0.333268,
+   "bench_sharpe_rf0": 0.2751,
+   "bench_excess_sharpe": 0.214861,
+   "cash_ann": 0.015649
+  },
+  "G-international EWQ (France): B1 alone (info) | B1 alone": {
+   "kind": "robustness_intl",
+   "sharpe_rf0": 0.2193,
+   "excess_sharpe": 0.122124,
+   "bench_sharpe_rf0": 0.2751,
+   "bench_excess_sharpe": 0.214861,
+   "cash_ann": 0.015649
+  },
+  "G-international SPY (US): frozen core, country ETF in the B1/R3-1 sleeves | core": {
+   "kind": "robustness_intl",
+   "sharpe_rf0": 0.773,
+   "excess_sharpe": 0.569177,
+   "bench_sharpe_rf0": 0.4069,
+   "bench_excess_sharpe": 0.328618,
+   "cash_ann": 0.015649
+  },
+  "G-international SPY (US): B1 alone (info) | B1 alone": {
+   "kind": "robustness_intl",
+   "sharpe_rf0": 0.4703,
+   "excess_sharpe": 0.357648,
+   "bench_sharpe_rf0": 0.4069,
+   "bench_excess_sharpe": 0.328618,
+   "cash_ann": 0.015649
+  }
+ },
+ "excess_sharpe_gates": {
+  "plateau": {
+   "center_excess": 0.716626,
+   "bar_excess": 0.573301,
+   "neighbors_excess": {
+    "G-plateau (sigma_target=12%)": 0.644402,
+    "G-plateau (sigma_target=20%)": 0.719228,
+    "G-plateau (budgets 70/30 (equity bucket/trend))": 0.699116,
+    "G-plateau (budgets 50/50 (equity bucket/trend))": 0.735205,
+    "G-plateau (vol_window=15)": 0.721698,
+    "G-plateau (vol_window=25)": 0.749476
+   },
+   "pass_excess_sharpe": {
+    "G-plateau (sigma_target=12%)": true,
+    "G-plateau (sigma_target=20%)": true,
+    "G-plateau (budgets 70/30 (equity bucket/trend))": true,
+    "G-plateau (budgets 50/50 (equity bucket/trend))": true,
+    "G-plateau (vol_window=15)": true,
+    "G-plateau (vol_window=25)": true
+   },
+   "pass_dd": {
+    "sigma_target=12%": true,
+    "sigma_target=20%": true,
+    "budgets 70/30 (equity bucket/trend)": true,
+    "budgets 50/50 (equity bucket/trend)": true,
+    "vol_window=15": true,
+    "vol_window=25": true
+   },
+   "PASS_excess": true,
+   "PASS_rf0": true,
+   "PASS_both": true
+  },
+  "intl": {
+   "countries": {
+    "EWJ": {
+     "core_excess": 0.253738,
+     "bh_excess": 0.075101,
+     "core_beats_bh_excess": true
+    },
+    "EWG": {
+     "core_excess": 0.304675,
+     "bh_excess": 0.162098,
+     "core_beats_bh_excess": true
+    },
+    "EWU": {
+     "core_excess": 0.281907,
+     "bh_excess": 0.151055,
+     "core_beats_bh_excess": true
+    },
+    "EWC": {
+     "core_excess": 0.514551,
+     "bh_excess": 0.306182,
+     "core_beats_bh_excess": true
+    },
+    "EWA": {
+     "core_excess": 0.458906,
+     "bh_excess": 0.352857,
+     "core_beats_bh_excess": true
+    },
+    "EWL": {
+     "core_excess": 0.500464,
+     "bh_excess": 0.308241,
+     "core_beats_bh_excess": true
+    },
+    "EWQ": {
+     "core_excess": 0.333268,
+     "bh_excess": 0.214861,
+     "core_beats_bh_excess": true
+    }
+   },
+   "sharpe_wins_excess": 7,
+   "median_dd_smaller": true,
+   "PASS_excess": true,
+   "PASS_rf0": true,
+   "PASS_both": true
+  }
+ },
+ "deep": {
+  "excess_sharpe": {
+   "B1 daily (actual rule, French daily)": {
+    "sharpe_rf0": 0.754897,
+    "excess_sharpe": 0.267792
+   },
+   "R3-1 daily (actual rule, French daily)": {
+    "sharpe_rf0": 0.828876,
+    "excess_sharpe": 0.243367
+   },
+   "B1 monthly approx (12-month vol)": {
+    "sharpe_rf0": 0.680443,
+    "excess_sharpe": 0.194364
+   },
+   "Trend sleeve monthly (equity/bond/gold)": {
+    "sharpe_rf0": 1.830696,
+    "excess_sharpe": 0.58461
+   },
+   "Core proxy (B1 + R3-1 daily, trend monthly, allocator)": {
+    "sharpe_rf0": 1.190737,
+    "excess_sharpe": 0.3929
+   },
+   "Market (French Mkt, buy & hold)": {
+    "sharpe_rf0": 0.734282,
+    "excess_sharpe": 0.27737
+   },
+   "60/40 market/10y bond (monthly rebalanced, no costs)": {
+    "sharpe_rf0": 0.953195,
+    "excess_sharpe": 0.298763
+   },
+   "T-bills (CASH)": {
+    "sharpe_rf0": 9.048567,
+    "excess_sharpe": null
+   }
+  },
+  "trend_attribution_ann": {
+   "1970-01 \u2192 1992-12": {
+    "EQUITY": 0.022279,
+    "BOND10": 0.021975,
+    "GOLD": 0.029005,
+    "CASH": 0.041879
+   },
+   "1970-01 \u2192 1974-12 (gold not investable)": {
+    "EQUITY": 0.007448,
+    "BOND10": 0.005694,
+    "GOLD": 0.061991,
+    "CASH": 0.038993
+   },
+   "1975-01 \u2192 1981-12": {
+    "EQUITY": 0.020818,
+    "BOND10": 0.003224,
+    "GOLD": 0.042766,
+    "CASH": 0.052006
+   },
+   "1982-01 \u2192 1992-12": {
+    "EQUITY": 0.029951,
+    "BOND10": 0.041307,
+    "GOLD": 0.005255,
+    "CASH": 0.036747
+   }
+  },
+  "trend_mean_weights": {
+   "1970-01 \u2192 1992-12": {
+    "EQUITY": 0.159,
+    "BOND10": 0.233,
+    "GOLD": 0.108,
+    "CASH": 0.5
+   },
+   "1970-01 \u2192 1974-12 (gold not investable)": {
+    "EQUITY": 0.098,
+    "BOND10": 0.196,
+    "GOLD": 0.172,
+    "CASH": 0.534
+   },
+   "1975-01 \u2192 1981-12": {
+    "EQUITY": 0.162,
+    "BOND10": 0.178,
+    "GOLD": 0.103,
+    "CASH": 0.558
+   },
+   "1982-01 \u2192 1992-12": {
+    "EQUITY": 0.185,
+    "BOND10": 0.286,
+    "GOLD": 0.082,
+    "CASH": 0.447
+   }
+  },
+  "gold_on_share": {
+   "1970-01 \u2192 1992-12": 0.5,
+   "1970-01 \u2192 1974-12 (gold not investable)": 0.8,
+   "1975-01 \u2192 1981-12": 0.619048,
+   "1982-01 \u2192 1992-12": 0.287879
+  },
+  "trend_subperiods": {
+   "1970-01 \u2192 1992-12": {
+    "cagr": 0.115343,
+    "vol": 0.060889,
+    "sharpe": 1.830696,
+    "max_dd": -0.070426,
+    "total": 11.313883,
+    "n": 276,
+    "excess_sharpe": 0.58461
+   },
+   "1970-01 \u2192 1974-12 (gold not investable)": {
+    "cagr": 0.114597,
+    "vol": 0.041847,
+    "sharpe": 2.624669,
+    "max_dd": -0.018083,
+    "total": 0.720238,
+    "n": 60,
+    "excess_sharpe": 1.125396
+   },
+   "1975-01 \u2192 1981-12": {
+    "cagr": 0.118678,
+    "vol": 0.070608,
+    "sharpe": 1.629523,
+    "max_dd": -0.062499,
+    "total": 1.192486,
+    "n": 84,
+    "excess_sharpe": 0.388027
+   },
+   "1982-01 \u2192 1992-12": {
+    "cagr": 0.113565,
+    "vol": 0.061923,
+    "sharpe": 1.775263,
+    "max_dd": -0.070426,
+    "total": 2.264898,
+    "n": 132,
+    "excess_sharpe": 0.569044
+   }
+  },
+  "core_vs_market_subperiods": {
+   "1970-01 \u2192 1992-12": {
+    "core": {
+     "cagr": 0.114593,
+     "vol": 0.095335,
+     "sharpe": 1.190737,
+     "max_dd": -0.165025,
+     "total": 11.124897,
+     "n": 276,
+     "excess_sharpe": 0.3929
+    },
+    "market": {
+     "cagr": 0.113725,
+     "vol": 0.166237,
+     "sharpe": 0.734282,
+     "max_dd": -0.465075,
+     "total": 10.909603,
+     "n": 276,
+     "excess_sharpe": 0.27737
+    }
+   },
+   "1970-01 \u2192 1974-12 (gold not investable)": {
+    "core": {
+     "cagr": 0.054769,
+     "vol": 0.069003,
+     "sharpe": 0.808339,
+     "max_dd": -0.089504,
+     "total": 0.305527,
+     "n": 60,
+     "excess_sharpe": -0.077687
+    },
+    "market": {
+     "cagr": -0.045602,
+     "vol": 0.179885,
+     "sharpe": -0.170553,
+     "max_dd": -0.465075,
+     "total": -0.208141,
+     "n": 60,
+     "excess_sharpe": -0.506308
+    }
+   },
+   "1975-01 \u2192 1981-12": {
+    "core": {
+     "cagr": 0.13279,
+     "vol": 0.097235,
+     "sharpe": 1.336684,
+     "max_dd": -0.088499,
+     "total": 1.393567,
+     "n": 84,
+     "excess_sharpe": 0.427712
+    },
+    "market": {
+     "cagr": 0.166095,
+     "vol": 0.159719,
+     "sharpe": 1.046658,
+     "max_dd": -0.130973,
+     "total": 1.931827,
+     "n": 84,
+     "excess_sharpe": 0.491537
+    }
+   },
+   "1982-01 \u2192 1992-12": {
+    "core": {
+     "cagr": 0.131179,
+     "vol": 0.103836,
+     "sharpe": 1.245172,
+     "max_dd": -0.165025,
+     "total": 2.880132,
+     "n": 132,
+     "excess_sharpe": 0.523815
+    },
+    "market": {
+     "cagr": 0.160261,
+     "vol": 0.161669,
+     "sharpe": 1.006938,
+     "max_dd": -0.298527,
+     "total": 4.129927,
+     "n": 132,
+     "excess_sharpe": 0.543322
+    }
+   }
+  },
+  "cash_ann": 0.078308,
+  "bps": 10.0,
+  "monthly_avg_gold_vol_1975_1992": 0.21273
+ }
+}
