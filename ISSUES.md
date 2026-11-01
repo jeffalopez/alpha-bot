@@ -926,6 +926,8 @@
 
 ## ✅ Done
 
+- 2026-11-01: Fixed audit follow-up #1. `heartbeat.cancel_stale_own_orders` now cancels only after today's close (or on a non-session day), so a pre-open manual or delayed monitor run can no longer cancel the morning's OPG orders. Test: `test_never_cancels_pre_open_auction_orders`.
+
 - 2026-11-01: Research audit of the data, broker and ops notes in RESEARCH.md (Alpaca paper trading, order types, data plans, universe, survivorship, EDGAR, long history, live readiness, broker choice, Investing 101). Claims were checked against the primary docs and read-only Alpaca/SEC probes, graded A/B/C, and corrected in place. Report: `research/audit/2026-11_data_broker_ops_audit.md`. Code follow-ups are under Known Bugs → "Needs review: research audit 2026-11".
 
 - 2026-11-01: Merged the Actions minute-budget guard (`ops/budget.py`, `config/budget.yml`, `optional.yml`). Its tiers are GREEN, AMBER, RED and SURPLUS, with a reserve floor; essential jobs are never skipped. Updated for 9 slots: lab7 and daylab7 are essential, slot8/slot9 are in the optional intraday matrix, and the prior profile is now paper 14, lab 14 and monitor 9 jobs per weekday.

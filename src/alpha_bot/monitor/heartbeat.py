@@ -32,6 +32,7 @@ import math
 from collections.abc import Callable
 from datetime import date
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from alpha_bot.monitor.records import BAD, PaperRecords, alerts_log_for, classify, retry
 from alpha_bot.monitor.tiers import DEGRADE, HALT_SAFE, LOG, Finding
@@ -99,12 +100,24 @@ def heartbeat_findings(rec: PaperRecords, days: list[date], d: date, expect_from
         out.append(Finding("kill_switch", LOG, f"session {d}: kill switch = {rep['kill_switch']}", ev))
     return out, set(HEARTBEAT_CHECKS), info
 
+NY = ZoneInfo("America/New_York")
+
 
 # ---------------------------------------------------------------------- broker checks (after close)
 def cancel_stale_own_orders(broker, log: Callable[[str], None], wait_s: float = 2.0) -> list[dict]:
-    """Cancel this bot's orders still open after the close. Only orders with our client-id prefix."""
+    """Cancel this bot's orders still open after the close. Only orders with our client-id prefix.
+
+    Only AFTER today's close (or on a non-session day): before the open, the morning's opening-auction
+    orders are legitimately open and must never be touched (audit 2026-11, heartbeat.py:104)."""
     clock = retry(broker.get_clock, what="get_clock", log=log, wait_s=wait_s)
     if clock.is_open:
+        return []
+    now = clock.timestamp
+    today = now.astimezone(NY).date()
+    sessions = retry(lambda: broker.get_calendar(today, today), what="get_calendar", log=log, wait_s=wait_s)
+    todays = [s for s in sessions if s.date == today]
+    if todays and now < todays[0].close:
+        log("self-heal: before today's close; leaving open orders alone (pre-open auction orders)")
         return []
     done = []
     for o in retry(lambda: broker.get_orders(status="open"), what="get_orders", log=log, wait_s=wait_s):

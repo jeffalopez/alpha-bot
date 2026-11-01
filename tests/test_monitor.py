@@ -177,6 +177,17 @@ def test_cancel_only_own_open_orders_after_close():
     assert cancel_stale_own_orders(b, logs.append, wait_s=0.0) == []
 
 
+def test_never_cancels_pre_open_auction_orders():
+    from alpha_bot.core.types import OrderRequest, Side
+    b = FakeBroker(cash=10_000, prices={"SPY": 500.0}, now=datetime(2026, 11, 2, 8, 50, tzinfo=NY))
+    b.submit_order(OrderRequest("SPY", 1, Side.BUY, "opg", "ab-20261102-abc-SPY-bw"))
+    logs: list[str] = []
+    assert cancel_stale_own_orders(b, logs.append, wait_s=0.0) == []       # 08:50 on a session day
+    assert {o["status"] for o in b.orders.values()} == {"accepted"}
+    b.now = datetime(2026, 11, 2, 16, 30, tzinfo=NY)                       # after the close: cancel
+    assert len(cancel_stale_own_orders(b, logs.append, wait_s=0.0)) == 1
+
+
 def test_equity_sanity():
     pos = {"SPY": Position("SPY", 100, 50_000.0)}
     assert equity_findings(Account(100_000, 50_000, 50_000, 99_500), pos, {"SPY": 0.01}) == []
