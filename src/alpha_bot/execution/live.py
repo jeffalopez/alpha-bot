@@ -30,6 +30,12 @@ What one run does:
 
 Kill switch: env ``ALPHA_BOT_KILL_SWITCH`` (or a file ``<state-dir>/KILL_SWITCH``) containing
 ``halt`` (no trading) or ``flatten`` (sell everything at the next open).
+
+Monitor hooks (monitor/flags.py): a ``<state-dir>/HALT_SAFE`` or ``DEGRADE`` flag makes the run do
+everything up to the order plan (reconciliation, data checks, validation) and then submit nothing
+(status ``held``); the skipped trade is remembered in ``state["held"]``. When the flag is gone, or a
+``RESYNC`` flag exists (a session was missed), the next run trades toward the current target even
+off a rebalance day (reason ``resume``). The kill switch's ``flatten`` overrides a hold.
 """
 from __future__ import annotations
 
@@ -72,6 +78,7 @@ from alpha_bot.execution.safeguards import (
 )
 from alpha_bot.execution.shadow import fill_slippage, simulate_equity, slippage_summary, tracking
 from alpha_bot.execution.state import load_state, save_state, state_path
+from alpha_bot.monitor.flags import clear_resync, read_hold, resync_requested
 from alpha_bot.risk.manager import RiskLimits, RiskManager
 
 NY = ZoneInfo("America/New_York")
@@ -253,9 +260,10 @@ class LiveEngine:
         p = Path(self.cfg.report_dir) / "runs.log"
         p.parent.mkdir(parents=True, exist_ok=True)
         mode = "execute" if self.cfg.execute else "dry-run"
+        run_id = os.environ.get("GITHUB_RUN_ID")
         with p.open("a") as fh:
             fh.write(f"{datetime.now(NY).isoformat(timespec='seconds')} {self.cfg.strategy} {mode} {status}: "
-                     f"{detail}\n")
+                     f"{detail}{f' run={run_id}' if run_id else ''}\n")
 
     # -------------------------------------------------------------- main
     def run(self) -> dict[str, Any]:
@@ -286,7 +294,7 @@ class LiveEngine:
         rep = self.report
         rep.update(strategy=cfg.strategy, params=cfg.params, mode="execute" if cfg.execute else "dry-run",
                    generated_at=datetime.now(NY).isoformat(timespec="seconds"), orders=[], skipped=[],
-                   alerts=[], notes=[])
+                   alerts=[], notes=[], run_id=os.environ.get("GITHUB_RUN_ID"))
 
         # 1. clock / calendar / window ------------------------------------------------
         clock = broker.get_clock()
@@ -327,6 +335,9 @@ class LiveEngine:
             self._runs_log("noop", "kill switch: halt")
             rep.update(status="noop", reason="kill switch = halt")
             return rep
+        hold = read_hold(cfg.state_dir)          # monitor HALT_SAFE / DEGRADE flag
+        resync = resync_requested(cfg.state_dir)
+        rep["monitor_hold"] = hold
 
         state["runs"] = state.get("runs", 0) + 1
         strat = load_live_strategy(cfg.strategy, cfg.params, cfg)
@@ -397,6 +408,8 @@ class LiveEngine:
             reason = "rebalance_day"
         elif not lt.get("complete", True) and lt.get("repair_attempts", 0) < cfg.max_repair_attempts:
             reason = "repair"
+        elif state.get("held") or resync:
+            reason = "resume"                        # catch up a trade skipped by a hold or a missed session
         rep["trade_reason"] = reason
         if reason is None:
             rep["notes"].append(f"not a rebalance day ({dec.rebalance}; last decision "
@@ -441,6 +454,15 @@ class LiveEngine:
             rep["status"] = "aborted"
             rep["orders"] = [self._order_row(o, None, "not submitted (aborted)") for o in plan.orders]
             return self._finish(state, spath, rep, complete=False)
+
+        if hold and reason != "kill_switch_flatten":   # monitor hold: plan and checks ran, submit nothing
+            prev = state.get("held") or {}
+            state["held"] = {"since": prev.get("since") or str(fill_day.date()), "tier": hold["tier"],
+                             "alerts": hold["alerts"], "skipped_reason": reason, "last": str(fill_day.date())}
+            rep.update(status="held", reason=f"monitor {hold['tier']}: {', '.join(hold['alerts']) or 'flag set'}")
+            rep["orders"] = [self._order_row(o, None, f"not submitted (monitor {hold['tier']})") for o in plan.orders]
+            self._performance(state, acct, positions, prices, t, rcfg)
+            return self._finish(state, spath, rep, complete=True)
 
         # 6. idempotent submission ------------------------------------------------------
         prefix = cid_prefix(fill_day.date(), cfg.strategy)
@@ -492,6 +514,10 @@ class LiveEngine:
         rep["status"] = "error" if error else "ok"
         if error:
             rep["error"] = error
+        elif cfg.execute:
+            state.pop("held", None)
+            if clear_resync(cfg.state_dir):
+                rep["notes"].append("monitor RESYNC flag consumed")
         self._performance(state, acct, positions, prices, t, rcfg)
         return self._finish(state, spath, rep, complete=not error)
 

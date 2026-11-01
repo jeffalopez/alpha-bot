@@ -13,6 +13,22 @@
 
 ## 📌 Decisions made
 
+- 2026-10-31: **Monitoring design (Claude, hands-off; Jeff: no emails or notifications).**
+  - Alerts are files on `paper-reports` (`alerts/`, `health.json`), read by a scheduled
+    maintenance agent. No GitHub Issues.
+  - Tiers follow RESEARCH.md → professional quant funds: HALT_SAFE (hold, red), DEGRADE (skip
+    rebalance, yellow), LOG (yellow).
+  - Self-healing before alerting: retry with backoff, RESYNC after missed or late sessions,
+    cancel own leftover orders after the close, and auto-resume when the trigger has been clean
+    for N consecutive checks. **N = 2 for HALT_SAFE** (one clean day could be luck; two
+    distinguishes a transient from a fix and costs at most ~2 sessions of a monthly-ish B1).
+    **N = 1 for DEGRADE and LOG.**
+  - A held engine still reconciles and runs every safeguard, so the trigger can clear. Without
+    that, a hold would deadlock.
+  - Model drift is LOG only; only implementation drift (5-session tracking break > 2%) halts.
+  - Self-healing never changes strategies, params, or thresholds. Thresholds:
+    ARCHITECTURE.md → Monitoring data flow.
+
 - 2026-10-31: **Trial counting for DSR:** every registry row, including `robustness_*`,
   `exploration*`, and `stress` rows, counts toward **N** (conservative). Only daily-return
   strategy rows (`dev`, `exploration`, `robustness_predev`) feed the **variance of Sharpe**.
@@ -202,8 +218,9 @@
       - CSCV/PBO and a Harvey-Liu haircut;
       - marginal-contribution admission for new sleeves;
       - `research/deployments.csv` (sha, frozen params, kill rules);
-      - `monitor/` with HALT-SAFE, DEGRADE, and LOG tiers, a heartbeat, and PSI/KS input
-        drift;
+      - ~~`monitor/` with HALT-SAFE, DEGRADE, and LOG tiers, a heartbeat, and PSI/KS input
+        drift~~ ✅ done 2026-10-31 (see Done). Follow-up: stock strategies must log their score
+        inputs (`report["score_inputs"]`) plus a DEV reference before PSI runs on them;
       - a portfolio-level allocator (fixed risk budgets blended with Ledoit-Wolf inverse
         volatility, quarterly rebalance).
 - [ ] Candidate diversifying sleeve: multi-asset trend (GTAA-5), tested on DEV *and* pre-2016.
@@ -229,6 +246,15 @@
       insider signals). EDGAR cache would join `actions/cache`.
 - [ ] **First execute run check:** confirm Alpaca accepts pre-market fractional `day` orders
       (RESEARCH.md → Alpaca order types). If not, switch the workflow to `--order-style opg_whole`.
+- [ ] **Monitoring follow-ups:**
+      - set up the scheduled maintenance agent that reads `health.json` and `alerts/open/`;
+      - the monitor can't detect its own missed runs. The maintenance agent should check that
+        `health.json` → `day` is ≤ 3 days old;
+      - in a public repo GitHub disables cron workflows after 60 days without repo activity. The
+        maintenance agent must keep the repo active or re-enable them;
+      - the equity "unexplained move" check uses close-to-close returns of end-of-day holdings,
+        so on trade days it's approximate (the 3% bound allows for this);
+      - after the first week, confirm `runs.log` carries `run=<id>`.
 - [ ] Review the shadow-test tracking error after ~20 paper sessions. It must be small and
       explained before any live proposal (CLAUDE.md §4).
 - [ ] **Next: S1 Quality Compounder.** The EDGAR adapter is done (`data/edgar.py`). Next are the screen and the backtest on a point-in-time universe.
@@ -252,6 +278,18 @@
       noise, not bias. Low priority: note it when an edge vs SPY is under ~0.2%/yr.
 
 ## ✅ Done
+
+- 2026-10-31: **Unattended monitoring + weekly digest.** Added the `monitor/` package and
+  `monitor.yml` (weekdays 21:30 UTC, `contents: write` only).
+  - Daily checks: heartbeat/dead-man, safeguard outcomes mapped to tiers, broker fills and
+    equity sanity, and drift metrics (fills vs open, tracking vs shadow sim, turnover, cash drag,
+    weight drift, B1 vol vs target, exposure KS vs a DEV reference).
+  - Self-test: offline pytest plus an engine dry run; a failure sets DEGRADE.
+  - Output: HALT_SAFE/DEGRADE/RESYNC flags that the engine obeys (minimal hook in `live.py`:
+    status `held`, reason `resume`), alert files, `health.json`, `selfheal.log`, and a Friday
+    plain-English digest in `reports/weekly/`.
+  - Verified with 19 offline tests and a `--dry-run` against the real paper account (empty,
+    not started: green). See the open items below.
 
 - 2026-10-31: Paper bot verified end-to-end on GitHub Actions (dry run OK). Fixed a secret-upload bug (`--body -` stored a literal "-"). The first live paper orders go in Mon 2026-11-02.
 - 2026-10-31: Alpaca paper keys stored as encrypted GitHub Actions secrets (`ALPACA_API_KEY`, `ALPACA_SECRET_KEY`).

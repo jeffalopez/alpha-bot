@@ -117,6 +117,33 @@ Setup for the scheduled bot: add the repo secrets `ALPACA_API_KEY` and `ALPACA_S
 The workflow never trades live: `TRADING_MODE=paper` is hardcoded, and the broker adapter
 refuses live mode.
 
+### Monitoring and the weekly report (nothing for Jeff to do)
+
+A second workflow (`.github/workflows/monitor.yml`) runs every weekday after the market closes
+(21:30 UTC). It checks that the morning run happened, that orders filled, that the account looks
+sane, and that real results track the simulation. It also re-runs the test suite and a practice
+(dry) run. **It never emails anyone and never opens GitHub Issues.** Everything is written as
+files on the `paper-reports` branch:
+
+- **`reports/weekly/YYYY-MM-DD.md`**: every Friday, a plain-English one-pager (how the bot did vs
+  the S&P 500 this week and since the start, what it owns, trades and why, alerts, and a
+  green/yellow/red health line). Optional reading.
+- `health.json` and `alerts/open|resolved/*.json`: precise, machine-readable details for the
+  scheduled maintenance check (Claude).
+
+When something is wrong the bot protects itself automatically. It pauses new trades (positions
+are held), keeps checking daily, and resumes by itself once the problem has cleared (2 clean
+checks for a safety pause, 1 for smaller issues). It also catches up on any trade it skipped.
+It retries broker errors, cancels its own leftover orders, and never trades on stale prices. Self-healing never
+changes the strategy or its settings. Thresholds and tiers: ARCHITECTURE.md → Monitoring data flow.
+
+To run the monitor by hand against a local checkout of `paper-reports` (writes nothing):
+
+```bash
+PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root ../paper-reports --strategy spy_voltarget \
+  --symbols SPY,BIL --weekly force --dry-run
+```
+
 ## Disclaimer
 
 This is a personal learning project, not financial advice. Never trade money you can't
