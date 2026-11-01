@@ -88,6 +88,10 @@ INSIDER_SLIM = ["accession", "filing_date", "issuer_cik", "issuer_ticker", "owne
                 "plan_10b5_1", "trans_date", "shares", "price"]
 INSIDER_MIN_COLUMNS = INSIDER_SLIM
 LIVE_INSIDER_FUNCS = ("insider_trades", "live_insider_trades", "load_trades", "recent_trades")
+ROUTINE_HISTORY_MONTHS = 37     # CMP routine flag: same month in each of the 3 prior years (+1 month slack)
+STATE_SAVE_EVERY = 100          # refresh: persist fetch markers this often (a killed cold run keeps its progress)
+ACTIVIST_WINDOW_DAYS = 60       # SM-1 13D flag window (strategies/smallmid.py)
+LIVE_13D_ROWS = 3               # month-end rows whose 13D window a cold start covers (only the last one trades)
 
 
 # ====================================================================== I/O helpers
@@ -318,7 +322,18 @@ class EdgarStore:
         if todo:
             self.log(f"[live-inputs] fetching companyfacts for {len(todo)} CIKs ({new} new)")
         t0 = time.monotonic()
-        res = self.fetcher.map(lambda k: self._fetch_facts(k, today), todo)
+        done = [0]
+
+        def fetch(k: int) -> str:
+            r = self._fetch_facts(k, today)
+            with self._state_lock:
+                done[0] += 1
+                due = done[0] % STATE_SAVE_EVERY == 0
+            if due:
+                self.save_state()
+            return r
+
+        res = self.fetcher.map(fetch, todo)
         stats["fetched"] = sum(1 for r in res if r == "ok" or r == "none")
         stats["failed"] = [k for k, r in zip(todo, res, strict=True) if r not in ("ok", "none")]
         stats["fetch_s"] = round(time.monotonic() - t0, 1)
@@ -712,7 +727,7 @@ def live_fundamentals(panels=None, asof=None, symbols: list[str] | None = None, 
                       prices: PriceSource | None = None, insider_source: str | InsiderSource | None = "auto",
                       n_rows: int | None = None, refresh: bool = True, today: date | None = None,
                       use_result_cache: bool = True, workers: int | None = None, compute_signals: bool = True,
-                      log: Callable[[str], None] | None = print) -> dict:
+                      opp_insider: bool = False, log: Callable[[str], None] | None = print) -> dict:
     """Point-in-time signal inputs as of `asof` for `symbols` (see the module docstring).
 
     The engine calls it as ``fn(panels=, asof=, symbols=)``. `panels` (optional) supplies the
@@ -720,6 +735,10 @@ def live_fundamentals(panels=None, asof=None, symbols: list[str] | None = None, 
     `prices` defaults to `AlpacaLiveData` (raw + adjusted closes for split detection);
     `fetcher` to a throttled SEC client. `refresh=False` uses the cache only (no network
     except prices). `today` defaults to the real date (it drives the incremental refresh).
+    `opp_insider=True` adds ``insider_opp`` (SM-1): distinct *opportunistic* open-market buyers
+    (code P, not 10b5-1, not routine per Cohen-Malloy-Pomorski, `edgar.flag_routine`), filed in the
+    trailing 90 days, lag 1 day. The routine flag needs each insider's trades in the same month of
+    the 3 prior years, so Form 4 sets are loaded :data:`ROUTINE_HISTORY_MONTHS` further back.
     """
     t_start = time.monotonic()
     log = log or (lambda _m: None)
@@ -756,7 +775,8 @@ def live_fundamentals(panels=None, asof=None, symbols: list[str] | None = None, 
     lap("calendar")
     src_name = insider_source if isinstance(insider_source, str) or insider_source is None else \
         getattr(insider_source, "__qualname__", "callable")
-    key = _key(VERSION, str(rows[0].date()), str(rows[-1].date()), symbols, src_name)
+    key = _key(VERSION, str(rows[0].date()), str(rows[-1].date()), symbols, src_name,
+               *(["opp_insider"] if opp_insider else []))
     rpath = root / "results" / f"{rows[-1].date()}_{key}.pkl.gz"
     if use_result_cache and compute_signals:
         hit = _load(rpath)
@@ -778,6 +798,9 @@ def live_fundamentals(panels=None, asof=None, symbols: list[str] | None = None, 
     # ---- insider trades (also used to map tickers → CIKs) -------------------------------
     ins_start = min(rows[0] - pd.Timedelta(days=INSIDER_WINDOW_DAYS + INSIDER_DEDUPE_BUFFER_DAYS),
                     asof - pd.Timedelta(days=CIK_SPAN_DAYS + 90))
+    if opp_insider:
+        ins_start = min(ins_start, rows[0] - pd.Timedelta(days=INSIDER_WINDOW_DAYS + INSIDER_DEDUPE_BUFFER_DAYS)
+                        - pd.DateOffset(months=ROUTINE_HISTORY_MONTHS))
     trades, bulk_through = store.bulk_insider(ins_start, asof, allow_network=refresh)
     live_fn, live_desc = resolve_live_insider_source(insider_source)
     tmap = store.ticker_map(refresh=refresh)
@@ -844,6 +867,15 @@ def live_fundamentals(panels=None, asof=None, symbols: list[str] | None = None, 
     sig["sue"] = si.sue_panel({i: ev[k] for i, k in cik_of.items()}, grid)
     lap("sue")
     sig["insider"] = si.insider_panel(trades, {i: edgar.cik_history(k) for i, k in cik_of.items()}, grid)
+    if opp_insider:
+        from alpha_bot.strategies.freakonomics import opportunistic_trades
+
+        tr = trades.copy()
+        tr["trans_date"] = pd.to_datetime(tr["trans_date"], errors="coerce")
+        tr = tr.dropna(subset=["trans_date"])
+        sig["insider_opp"] = si.insider_panel(opportunistic_trades(edgar.flag_routine(tr)),
+                                              {i: edgar.cik_history(k) for i, k in cik_of.items()}, grid,
+                                              window_days=INSIDER_WINDOW_DAYS, lag_days=1)
     lap("insider")
     sh, sh_end = _wide(fund, "shares_out", grid, cik_of), _wide(fund, "shares_out_end", grid, cik_of)
     sig["shares_out"] = sh.astype(float)
@@ -966,6 +998,76 @@ def live_stmom_inputs(panels=None, asof=None, symbols: list[str] | None = None, 
     log(f"[live-inputs] STMOM inputs {dates[-1].date() if len(dates) else '-'}: "
         f"{int(out['mcap'].iloc[-1].notna().sum()) if len(dates) else 0} market caps, "
         f"{res['meta']['timings']['total']:.0f}s")
+    return res
+
+
+def live_smallmid_inputs(panels=None, asof=None, symbols: list[str] | None = None, *,
+                         cache_dir: Path | str = DEFAULT_CACHE, fetcher: Fetcher | None = None,
+                         today: date | None = None, use_result_cache: bool = True,
+                         log: Callable[[str], None] | None = print, **kw) -> dict:
+    """Live inputs for SM-1 `smallmid_composite` (`strategies/smallmid.py`): the five month-end
+    panels its composite reads besides momentum, by the backtest's own definitions:
+
+    * ``gross_profitability``, ``accruals``, ``net_issuance``: `live_fundamentals` (same code as
+      the backtest's `stock_inputs.fundamental_signal_panels`);
+    * ``insider_opp``: `live_fundamentals(opp_insider=True)` (opportunistic buyers, 90 days, lag 1);
+    * ``activist_13d``: `strategies.smallmid.activist_flag_panel` on forward-only live events
+      (`data/live_13d.py`). A cold start covers the 60-day windows of the last
+      :data:`LIVE_13D_ROWS` month-end rows; earlier rows are NaN (counted as a missing signal, as
+      for an unmapped name). Only the latest row trades.
+
+        --fundamentals alpha_bot.data.live_inputs:live_smallmid_inputs
+
+    Cached per (month-end rows, symbols) in ``results/``; a result whose 13D coverage stops before
+    `asof` (index not published yet) is flagged ``incomplete`` and not cached, so the next run retries.
+    """
+    from alpha_bot.data.live_13d import Live13D
+    from alpha_bot.strategies.smallmid import activist_flag_panel
+
+    t0 = time.monotonic()
+    log = log or (lambda _m: None)
+    if asof is None:
+        raise ValueError("asof is required")
+    asof = _day(asof)
+    root = Path(os.path.expanduser(str(cache_dir)))
+    symbols = sorted({str(s) for s in (symbols if symbols is not None else panels.symbols)})
+    base = live_fundamentals(panels, asof, symbols, cache_dir=root, fetcher=fetcher, today=today,
+                             use_result_cache=use_result_cache, opp_insider=True, log=log, **kw)
+    m = base["meta"]
+    rows = pd.DatetimeIndex(m["rows"])
+    key = _key("smallmid", VERSION, str(rows[0].date()), str(rows[-1].date()), symbols)
+    rpath = root / "results" / f"{rows[-1].date()}_smallmid_{key}.pkl.gz"
+    if use_result_cache:
+        hit = _load(rpath)
+        if hit is not None and not hit["meta"].get("incomplete"):
+            log(f"[live-inputs] cached SM-1 inputs for month-end {rows[-1].date()}")
+            return hit
+    cmap = m["cik_map"]
+    cik_hist = {i: edgar.cik_history(int(k)) for i, k in cmap["cik"].dropna().items()}
+    first = rows[-min(LIVE_13D_ROWS, len(rows))]
+    lo = (first - pd.Timedelta(days=ACTIVIST_WINDOW_DAYS + 1)).date()
+    events, covered = Live13D(root, fetcher, log).events(lo, asof.date(), today=today)
+    flags = activist_flag_panel(events, cik_hist, rows).reindex(columns=symbols)
+    flags.loc[rows < first] = np.nan
+    warnings = list(m.get("warnings", []))
+    incomplete = bool(m.get("incomplete"))
+    if covered is None or pd.Timestamp(covered) < asof:
+        warnings.append(f"13D index covered through {covered} only (asof {asof.date()})")
+        incomplete = True
+    sig = {k: v for k, v in base["signals"].items()
+           if k in ("gross_profitability", "accruals", "net_issuance", "insider_opp")}
+    sig["activist_13d"] = flags
+    meta = {**{k: v for k, v in m.items() if k not in ("timings", "warnings", "incomplete")},
+            "warnings": warnings, "incomplete": incomplete, "activist_coverage": {"from": str(lo),
+                                                                                   "through": str(covered)},
+            "timings": {**(m.get("timings") or {}), "smallmid_total": round(time.monotonic() - t0, 2)}}
+    res = {"signals": sig, "meta": meta}
+    if use_result_cache and not incomplete:
+        _dump(rpath, res)
+    last = rows[-1]
+    log(f"[live-inputs] SM-1 inputs {last.date()}: {len(symbols)} symbols, insider_opp > 0: "
+        f"{int((sig['insider_opp'].loc[last] > 0).sum())}, activist 13D: {int((flags.loc[last] > 0).sum())}, "
+        f"{meta['timings']['smallmid_total']:.0f}s" + (f"; warnings: {warnings}" if warnings else ""))
     return res
 
 

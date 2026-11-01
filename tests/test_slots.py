@@ -58,17 +58,21 @@ def test_committed_config_parses_and_matches_the_plan():
     cfg = load_slots()
     assert list(cfg.slots) == ["slot1", "slot2", "slot3", "slot6"]
     s1, s2, s3, s6 = cfg.slots.values()
-    assert (s6.role, s6.strategy, s6.key_env) == ("challenger_core", "core_portfolio", "ALPACA_PAPER6_API_KEY")
+    # slot audit 2026-11-01 (ISSUES.md): spy_carver and core_portfolio moved to virtual; stock learning slots
+    assert (s6.role, s6.strategy, s6.key_env) == ("learning_smallmid", "smallmid_composite", "ALPACA_PAPER6_API_KEY")
+    assert s6.universe_band == (501, 2000) and s6.fundamentals.endswith(":live_smallmid_inputs")
+    assert (s6.off_rebalance, s6.order_style, s6.cost_log, s6.collar_pct) == ("reconcile_only", "opg_whole", True, 0.02)
     assert (s1.role, s1.strategy, s1.symbols, s1.key_env) == ("champion", "spy_voltarget", ["SPY", "BIL"],
                                                              "ALPACA_API_KEY")
     assert (s2.role, s2.strategy, s2.key_env) == ("challenger_a", "b1_trend_blend", "ALPACA_PAPER2_API_KEY")
     assert s2.symbols == ["SPY", "EFA", "IEF", "TLT", "GLD", "DBC", "BIL"] and s2.params["cash_symbol"] == "BIL"
-    assert (s3.role, s3.strategy, s3.symbols) == ("challenger_b", "spy_carver", ["SPY", "BIL"])
-    assert s3.params["fdm"] == pytest.approx(1.131574531594665)   # the frozen R3-1 FDM
+    assert (s3.role, s3.strategy, s3.symbols) == ("learning_largecap", "quality_core", None)
+    assert s3.fundamentals.endswith(":live_fundamentals") and s3.cost_log and s3.off_rebalance == "reconcile_only"
     assert [s.account for s in cfg.slots.values()] == ["PA33TQDMN", "PA3KM8HIF", "PA3N9OKES", "PA3ZM6X06"]
     v = cfg.virtual
     assert v.start == date(2026, 10, 30) and v.slippage_bps >= 5
-    assert set(v.strategies) == {"spy_vixtarget", "etf_trend_sleeve", "core_portfolio"}
+    assert set(v.strategies) == {"spy_vixtarget", "etf_trend_sleeve", "spy_carver", "core_portfolio"}
+    assert v.strategies["spy_carver"].params["fdm"] == pytest.approx(1.131574531594665)   # the frozen R3-1 FDM
     core = v.strategies["core_portfolio"]
     assert core.params == {"cash_symbol": "BIL"} and core.lookback >= 1000
     assert core.symbols == ["SPY", "EFA", "IEF", "TLT", "GLD", "DBC", "BIL"]
@@ -161,7 +165,7 @@ def test_cli_slot_resolution_sets_strategy_dirs_and_account(tmp_path):
     # explicit flags still win (the monitor's self-test runs on a copy of the state)
     a = build_parser().parse_args(["--slot", "slot3", "--state-dir", str(tmp_path / "copy")])
     cfg = config_from_args(a, resolve_slot(a, env={}))
-    assert cfg.state_dir == tmp_path / "copy" and cfg.strategy == "spy_carver"
+    assert cfg.state_dir == tmp_path / "copy" and cfg.strategy == "quality_core"
 
 
 def test_single_account_cli_unchanged():
@@ -477,6 +481,25 @@ def test_paper_workflow_has_per_slot_concurrency_and_a_virtual_job():
     assert any("alpha_bot.execution.virtual --all" in s.get("run", "") for s in v["steps"])
     assert "--execute" in " ".join(s.get("run", "") for s in wf["jobs"]["paper"]["steps"])
     assert "--execute" not in " ".join(s.get("run", "") for s in v["steps"])
+
+
+def test_prewarm_job_is_dry_run_only_for_stock_slots_and_always_saves_the_cache():
+    wf = _wf("paper-trade.yml")
+    pw = wf["jobs"]["prewarm"]
+    cfg = load_slots()
+    stock = [(s.name, s.key_env, s.secret_env) for s in cfg.slots.values() if s.fundamentals]
+    assert [(m["slot"], m["key_env"], m["secret_env"]) for m in pw["strategy"]["matrix"]["include"]] == stock
+    runs = " ".join(s.get("run", "") for s in pw["steps"])
+    assert "--dry-run" in runs and "--execute" not in runs and "git push" not in runs
+    assert pw["env"]["SLOT_KEY"] == "${{ secrets[matrix.key_env] }}"
+    cron = "30 5 * * 2-6"
+    assert {"cron": cron} in wf[True]["schedule"] and cron in pw["if"]
+    assert cron in wf["jobs"]["paper"]["if"] and cron in wf["jobs"]["virtual"]["if"]
+    for job in (wf["jobs"]["paper"], pw):
+        save = [s for s in job["steps"] if s.get("uses", "").startswith("actions/cache/save")]
+        assert save and "always()" in save[0]["if"]
+        eng = [s for s in job["steps"] if "alpha_bot.execution.live" in s.get("run", "")]
+        assert eng and eng[0]["timeout-minutes"] < job["timeout-minutes"]
 
 
 def test_monitor_workflow_combines_after_slots():

@@ -27,7 +27,24 @@
 #   slot2 b1_trend_blend DEV:       2% -> 2.7% missed, -3.8 bps/yr       => 2%
 #   slot3 spy_carver     DEV:       2% -> 6.9% missed (fails), 3% -> 3.1% / +2.4 bps/yr (fails cost),
 #                                   5% -> 1.0% / -2.6 bps/yr             => 5%
+#   slot6 smallmid_composite (SM-1, ~100 small/mid names): the per-day rule can't work for a ~100-leg book
+#                                   (some name gaps every day), so a per-leg version was fixed before the run
+#                                   (scripts/smallmid_collar_study.py): tightest collar in {2,3,5,7,10}% with
+#                                   <= 5% of DEV entry/exit legs missing. 2% -> 4.65% missed => 2%
+#   slot3 quality_core (top-500 large caps): 2%; large caps gap less than the small caps that pass at 2%.
 # Every collar 1-5% gives the same flash-crash protection (a -10%/-20% open is far outside all of them).
+#
+# Slot audit 2026-11-01 (ISSUES.md "Slot audit", scripts/slot_audit.py): every real account must answer a
+# question a virtual forward test can't, or that no other slot answers. slot1/2/3/6 strategies correlated
+# 0.90-0.99 on both DEV and PRE_DEV, so R3-1 spy_carver (old slot3) and R4-1 core_portfolio (old slot6) moved
+# to the virtual list; slot3 and slot6 got stock-selection jobs the virtual runner can't do (live stock
+# universes + EDGAR inputs, real single-stock fills vs the modeled cost). Both are FORWARD / LEARNING tests of
+# strategies that FAILED their pre-registered bars: no live-money candidacy without a new pre-registration.
+#
+# Stock-slot options (execution/slots.py): `fundamentals` (live inputs provider), `universe: {rank_lo, rank_hi}`
+# (dollar-volume rank band instead of the top 500), `off_rebalance: reconcile_only` (non-rebalance days only
+# reconcile; no universe/strategy), `order_style: opg_whole` (whole shares in the opening auction only),
+# `cost_log: true` (per-order fill vs prior close / decision-time quote / open, reports/<slot>/costs.csv).
 version: 1
 
 slots:
@@ -60,30 +77,37 @@ slots:
     collar_pct: 0.02
 
   slot3:
-    role: challenger_b
+    role: learning_largecap            # forward/learning test (A1 failed its bar); real large-cap stock fills
     account: PA3N9OKES
-    strategy: spy_carver               # R3-1: Carver EWMAC forecast x vol target
-    params: {cash_symbol: BIL, fdm: 1.131574531594665}
-    symbols: [SPY, BIL]
+    strategy: quality_core             # A1: quality composite, top 50 of the live top-500 universe, monthly
+    params: {}
     key_env: ALPACA_PAPER3_API_KEY
     secret_env: ALPACA_PAPER3_SECRET_KEY
-    lookback: 1000                     # EWMA 64/256 warm-up (~3x the slow span)
+    lookback: 320
     since: "2026-11-02"
+    fundamentals: alpha_bot.data.live_inputs:live_fundamentals
+    off_rebalance: reconcile_only
+    order_style: opg_whole             # ~$20k positions: whole shares cost < 0.5% of a position in rounding
+    cost_log: true
     order_policy: collar
-    collar_pct: 0.05                   # 2% misses a leg on 6.9% of its order days (see header)
+    collar_pct: 0.02
 
   slot6:
-    role: challenger_core
-    account: PA3ZM6X06                 # second Alpaca login
-    strategy: core_portfolio           # R4-1: B1 + R3-1 + R3-2 sleeve via the allocator (the live candidate)
-    params: {cash_symbol: BIL}         # fdm defaults to the frozen R3-1 value (1.131574531594665)
-    symbols: [SPY, EFA, IEF, TLT, GLD, DBC, BIL]
+    role: learning_smallmid            # forward/learning test (SM-1 failed its IC bar); real small-cap fills
+    account: PA3ZM6X06                 # second Alpaca login ($1M: ~$10k per name, the size SM-1's capacity check used)
+    strategy: smallmid_composite       # SM-1: six-signal composite, top 100 / exit 250, ranks 501-2000, monthly
+    params: {}
     key_env: ALPACA_PAPER6_API_KEY
     secret_env: ALPACA_PAPER6_SECRET_KEY
-    lookback: 1260                     # same as the virtual core_portfolio entry
+    lookback: 420                      # 12-1 momentum needs 253 sessions; the rest gives the turnover check history
     since: "2026-11-02"
+    universe: {rank_lo: 501, rank_hi: 2000}
+    fundamentals: alpha_bot.data.live_inputs:live_smallmid_inputs
+    off_rebalance: reconcile_only
+    order_style: opg_whole             # ~$10k positions; one order per name keeps a rebalance under 300 orders
+    cost_log: true
     order_policy: collar
-    collar_pct: 0.02                   # same ETF set as slot2 (2% -> 2.7% missed legs on DEV)
+    collar_pct: 0.02                   # per-leg rule (header): 4.65% of DEV legs missed at 2%
 
 # Virtual forward tests: no broker account. Every trading day the runner computes target weights
 # from live data with the same adapters as the paper engine, simulates fills at the next open with
@@ -107,7 +131,12 @@ virtual:
       params: {cash_symbol: BIL}
       symbols: [SPY, EFA, IEF, TLT, GLD, DBC, BIL]
       lookback: 500
-    core_portfolio:                    # R4-1 (holdout look #2 pending): B1 + R3-1 + R3-2 sleeve via the allocator
+    spy_carver:                        # R3-1 (paper slot3 until the 2026-11-01 slot audit: 0.94 corr. with B1)
+      strategy: spy_carver
+      params: {cash_symbol: BIL, fdm: 1.131574531594665}
+      symbols: [SPY, BIL]
+      lookback: 1000                   # EWMA 64/256 warm-up (~3x the slow span)
+    core_portfolio:                    # R4-1 (holdout look #2 failed; forward test): paper slot6 until the slot audit
       strategy: core_portfolio
       params: {cash_symbol: BIL}       # fdm defaults to the frozen R3-1 value (1.131574531594665)
       symbols: [SPY, EFA, IEF, TLT, GLD, DBC, BIL]
@@ -115,4 +144,5 @@ virtual:
   skipped:                             # wanted, but not runnable yet (see ISSUES.md)
     b1_gold: "not implemented: no registered strategy of that name"
     stmom_top500_long: "virtual runner has no top-500 universe yet (inputs: data/live_inputs.py:live_stmom_inputs)"
-    quality_core: "virtual runner has no top-500 universe yet (inputs: data/live_inputs.py:live_fundamentals)"
+    quality_core: "runs on paper slot3 instead (virtual runner has no top-500 universe)"
+    smallmid_composite: "runs on paper slot6 instead (virtual runner has no rank-band universe)"
