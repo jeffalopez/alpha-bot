@@ -30,6 +30,10 @@
   (2000–02 and 2008), logged as `robustness_predev`. The decision rule is set *now*:
   B1 passes the holdout if its Sharpe ≥ SPY's and its max drawdown is smaller, at
   10 bps. Otherwise round 1 fails and nothing is deployed beyond paper.
+  **Pre-2016 gate, set before running (2026-10-31):** over PRE_DEV (1993–2015, cash in
+  `longhist` CASH), B1 passes if its Sharpe > SPY buy-and-hold's **and** its max drawdown
+  is smaller, at 5 bps, and both still hold at 10 bps. If B1 fails this gate, the holdout
+  isn't run.
 - 2026-10-31: **Hosting: GitHub Actions** (Jeff). The paper bot runs daily before the
   open on a schedule. Alpaca *paper* keys go in encrypted repo secrets, which Jeff sets
   with one command once the workflow is ready. Daily reports go to the `paper-reports`
