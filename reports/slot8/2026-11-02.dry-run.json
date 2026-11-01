@@ -52,7 +52,7 @@
   }
  ],
  "decision": {
-  "gross": 1.0,
+  "gross": 0.9999999999999999,
   "is_decision_day": true,
   "last_decision": "2026-10-30",
   "n_targets": 4,
@@ -60,29 +60,28 @@
  },
  "decision_date": "2026-10-30",
  "fill_date": "2026-11-02",
- "generated_at": "2026-11-01T15:29:40-05:00",
+ "generated_at": "2026-11-01T16:21:14-05:00",
  "in_window": false,
  "kill_switch": null,
  "mode": "dry-run",
- "monitor_hold": {
-  "alerts": [
-   "selftest_tests"
-  ],
-  "since": "2026-11-01",
-  "tier": "DEGRADE"
- },
+ "monitor_hold": null,
  "notes": [
   "dry-run: 2026-11-01 is not a trading day; planning for the next session 2026-11-02"
  ],
- "now": "2026-11-01T15:29:40-05:00",
+ "now": "2026-11-01T16:21:14-05:00",
  "order_policy": {
+  "collar_pct": 0.02,
+  "max_retries": 3,
+  "mode": "collar"
+ },
+ "order_policy_used": {
   "collar_pct": 0.02,
   "max_retries": 3,
   "mode": "collar"
  },
  "orders": [
   {
-   "client_order_id": null,
+   "client_order_id": "ab-20261102-slot8-028f07-BIL-bw",
    "est_notional": 272440.7,
    "est_price": 91.7,
    "leg": "w",
@@ -90,12 +89,12 @@
    "order_type": "limit",
    "qty": 2971.0,
    "side": "buy",
-   "status": "not submitted (monitor DEGRADE)",
+   "status": "dry-run (not submitted)",
    "symbol": "BIL",
    "tif": "opg"
   },
   {
-   "client_order_id": null,
+   "client_order_id": "ab-20261102-slot8-028f07-BIL-bf",
    "est_notional": 21.8833797,
    "est_price": 91.7,
    "leg": "f",
@@ -103,12 +102,12 @@
    "order_type": "limit",
    "qty": 0.238641,
    "side": "buy",
-   "status": "not submitted (monitor DEGRADE)",
+   "status": "dry-run (not submitted)",
    "symbol": "BIL",
    "tif": "day"
   },
   {
-   "client_order_id": null,
+   "client_order_id": "ab-20261102-slot8-028f07-DBC-bw",
    "est_notional": 47423.71,
    "est_price": 33.61,
    "leg": "w",
@@ -116,12 +115,12 @@
    "order_type": "limit",
    "qty": 1411.0,
    "side": "buy",
-   "status": "not submitted (monitor DEGRADE)",
+   "status": "dry-run (not submitted)",
    "symbol": "DBC",
    "tif": "opg"
   },
   {
-   "client_order_id": null,
+   "client_order_id": "ab-20261102-slot8-028f07-DBC-bf",
    "est_notional": 32.64129258,
    "est_price": 33.61,
    "leg": "f",
@@ -129,12 +128,12 @@
    "order_type": "limit",
    "qty": 0.971178,
    "side": "buy",
-   "status": "not submitted (monitor DEGRADE)",
+   "status": "dry-run (not submitted)",
    "symbol": "DBC",
    "tif": "day"
   },
   {
-   "client_order_id": null,
+   "client_order_id": "ab-20261102-slot8-028f07-EFA-bw",
    "est_notional": 74736.51000000001,
    "est_price": 103.37,
    "leg": "w",
@@ -142,12 +141,12 @@
    "order_type": "limit",
    "qty": 723.0,
    "side": "buy",
-   "status": "not submitted (monitor DEGRADE)",
+   "status": "dry-run (not submitted)",
    "symbol": "EFA",
    "tif": "opg"
   },
   {
-   "client_order_id": null,
+   "client_order_id": "ab-20261102-slot8-028f07-EFA-bf",
    "est_notional": 10.05965829,
    "est_price": 103.37,
    "leg": "f",
@@ -155,12 +154,12 @@
    "order_type": "limit",
    "qty": 0.097317,
    "side": "buy",
-   "status": "not submitted (monitor DEGRADE)",
+   "status": "dry-run (not submitted)",
    "symbol": "EFA",
    "tif": "day"
   },
   {
-   "client_order_id": null,
+   "client_order_id": "ab-20261102-slot8-028f07-SPY-bw",
    "est_notional": 594751.64,
    "est_price": 755.72,
    "leg": "w",
@@ -168,12 +167,12 @@
    "order_type": "limit",
    "qty": 787.0,
    "side": "buy",
-   "status": "not submitted (monitor DEGRADE)",
+   "status": "dry-run (not submitted)",
    "symbol": "SPY",
    "tif": "opg"
   },
   {
-   "client_order_id": null,
+   "client_order_id": "ab-20261102-slot8-028f07-SPY-bf",
    "est_notional": 582.85509576,
    "est_price": 755.72,
    "leg": "f",
@@ -181,7 +180,7 @@
    "order_type": "limit",
    "qty": 0.771258,
    "side": "buy",
-   "status": "not submitted (monitor DEGRADE)",
+   "status": "dry-run (not submitted)",
    "symbol": "SPY",
    "tif": "day"
   }
@@ -215,19 +214,18 @@
   "buy_notional": 989999.9994263301,
   "buy_scale": 1.0,
   "effective_targets": {
-   "BIL": 0.2724625834018273,
-   "DBC": 0.047456351322859386,
-   "EFA": 0.074746569679647,
-   "SPY": 0.5953344955956664
+   "BIL": 0.2724625834018271,
+   "DBC": 0.04745635132285935,
+   "EFA": 0.07474656967964695,
+   "SPY": 0.5953344955956666
   },
   "equity_used": 1000000.0,
   "notes": [],
   "sell_notional": 0,
   "turnover": 0.9899999994263301,
-  "turnover_limit": 1.1975753705365695
+  "turnover_limit": 1.1975753705365684
  },
  "positions": {},
- "reason": "monitor DEGRADE: selftest_tests",
  "rebalance_config": {
   "band": 0.002,
   "cash_buffer": 0.01,
@@ -236,10 +234,10 @@
   "order_style": "opg",
   "qty_decimals": 6
  },
- "run_id": "41347078700",
+ "run_id": "41351541429",
  "skipped": [],
  "slot": "slot8",
- "status": "held",
+ "status": "ok",
  "strategy": "core_portfolio",
  "strategy_kind": "signal",
  "trade_reason": "bootstrap",
