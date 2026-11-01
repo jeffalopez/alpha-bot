@@ -1,4 +1,4 @@
-# Daily paper-trading run: three Alpaca PAPER accounts ("slots") + virtual forward tests.
+# Daily paper-trading run: the Alpaca PAPER accounts ("slots") + virtual forward tests.
 #
 # Slots, strategies and key names live in config/paper_slots.yml (single source of truth). The
 # matrix below repeats only the slot names and the names of their key secrets, because GitHub
@@ -20,22 +20,38 @@
 # State and reports live on the `paper-reports` branch (never main), per slot:
 # state/<slot>/, reports/<slot>/; virtual: state/virtual/, reports/virtual/.
 #
-# Budget (Actions bills each job rounded up to the minute): per trigger 3 slot jobs × ~2 min +
-# virtual ~2 min ≈ 8 min; 2 triggers × ~22 weekdays ≈ 350 min/month. With monitor.yml (~300) the
-# total is ≈ 650 of the 2,000 free minutes.
+# Stock slots (slot2 stmom_top500_long, slot3 quality_core, slot6 SM-1 smallmid_composite; `fundamentals:`) need a
+# live universe and EDGAR inputs. They trade monthly and run reconcile-only on other days
+# (`off_rebalance: reconcile_only`), so a normal day costs ~1-2 min. The month-end inputs are built the
+# night before the rebalance by the `prewarm` job (05:30 UTC Tue-Sat = 01:30 EDT / 00:30 EST, after
+# EDGAR's daily index for the session is out): an engine dry run on an empty state with the slot's own
+# keys, read-only at the broker, that fills data/cache/live and saves it. The morning run is then a
+# result-cache hit. The engine also re-checks the clock before submitting and aborts (retry next run)
+# if the OPG window has closed.
+#
+# Cache: restore and save are separate steps; save runs even if the engine failed or hit its step
+# timeout, so a cold build (first SM-1 run: ~1,500 companies' XBRL facts, SIC, 4+ years of Form 4 sets,
+# est. 30-60 min on a runner) finishes over 2-3 runs instead of never being saved. The EDGAR store
+# persists its fetch markers every 100 companies.
+#
+# Budget (Actions bills each job rounded up to the minute): per trigger 5 slot jobs × ~2 min +
+# virtual ~2 min ≈ 12 min; 2 triggers × ~22 weekdays ≈ 530 min/month; prewarm 3 jobs × ~3 min × 22
+# ≈ 200 (month-end night ~10-15 min each). With monitor.yml (~400) and daylab.yml the total stays under the
+# 2,000 free minutes (est. ~1,250).
 name: paper-trade
 
 on:
   schedule:
     - cron: "50 12 * * 1-5"
     - cron: "50 13 * * 1-5"
+    - cron: "30 5 * * 2-6"        # prewarm stock slots' inputs (never trades)
   workflow_dispatch:
     inputs:
       slot:
         description: "Slot to run: all | slot1 | slot2 | slot3 | slot5 | slot6"
         default: "all"
       strategy:
-        description: "Override slot1's strategy (back-compat; ignored for slot2/slot3)"
+        description: "Override slot1's strategy (back-compat; ignored for the other slots)"
         default: ""
       params:
         description: "Override slot1's params (JSON)"
@@ -48,6 +64,10 @@ on:
         description: "Also update the virtual forward tests"
         type: boolean
         default: true
+      prewarm:
+        description: "Only prewarm the stock slots' data cache (dry run, never trades)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -60,6 +80,7 @@ env:
 jobs:
   paper:
     name: paper ${{ matrix.slot }}
+    if: ${{ github.event.schedule != '30 5 * * 2-6' && !inputs.prewarm }}
     runs-on: ubuntu-latest
     timeout-minutes: 30          # a slot's first stock-strategy run builds the EDGAR cache cold (~5-15 min)
     strategy:
@@ -126,12 +147,13 @@ jobs:
 
       # data/cache/live: the monthly live universe (JSON) and, for slots with `fundamentals:` in
       # config/paper_slots.yml, the EDGAR inputs cache data/cache/live/edgar (tidy facts, memo, SIC,
-      # slim Form 4 sets, daily Form 4 feed; ~51 MB for 500 names). It must survive across months
-      # (restore falls back to any `live-` entry, own slot first) so a run only re-fetches companies
-      # with new 10-K/10-Q filings. Daily bars are always re-downloaded (adjusted history changes).
+      # slim Form 4 sets, daily Form 4 feed, SM-1's 13D filings; ~51 MB for 500 names, est. ~150 MB
+      # for SM-1's 1,500). It must survive across months (restore falls back to any `live-` entry,
+      # own slot first) so a run only re-fetches companies with new 10-K/10-Q filings. Daily bars are
+      # always re-downloaded (adjusted history changes).
       - name: Restore live data cache
         if: steps.gate.outputs.run == 'true'
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: data/cache/live
           key: live-${{ steps.month.outputs.ym }}-${{ matrix.slot }}-${{ github.run_id }}
@@ -155,6 +177,7 @@ jobs:
 
       - name: Run the paper engine (${{ matrix.slot }})
         if: steps.gate.outputs.run == 'true'
+        timeout-minutes: 22      # leaves time for the cache save and the commit inside the job's 30
         run: |
           MODE="--execute"
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.execute }}" != "true" ]; then
@@ -163,6 +186,13 @@ jobs:
           # env indirection: this slot's keys under this slot's variable names, nothing else
           env "$KEY_ENV=$SLOT_KEY" "$SECRET_ENV=$SLOT_SECRET" \
             python -m alpha_bot.execution.live --slot "$SLOT" --root "$OUT" $MODE --cache-dir data/cache/live
+
+      - name: Save live data cache
+        if: always() && steps.gate.outputs.run == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: data/cache/live
+          key: live-${{ steps.month.outputs.ym }}-${{ matrix.slot }}-${{ github.run_id }}
 
       - name: Commit state and report to paper-reports
         if: always() && steps.gate.outputs.run == 'true'
@@ -181,10 +211,79 @@ jobs:
           done
           exit 1
 
+  # Nightly dry run of the stock slots on an EMPTY state (so it always takes the full path: universe,
+  # 420-session panel, EDGAR inputs), only to fill and save the data cache. Never --execute, never commits.
+  prewarm:
+    name: prewarm ${{ matrix.slot }}
+    if: ${{ github.event.schedule == '30 5 * * 2-6' || inputs.prewarm }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - slot: slot2
+            key_env: ALPACA_PAPER2_API_KEY
+            secret_env: ALPACA_PAPER2_SECRET_KEY
+          - slot: slot3
+            key_env: ALPACA_PAPER3_API_KEY
+            secret_env: ALPACA_PAPER3_SECRET_KEY
+          - slot: slot6
+            key_env: ALPACA_PAPER6_API_KEY
+            secret_env: ALPACA_PAPER6_SECRET_KEY
+    concurrency:
+      group: paper-trade-${{ matrix.slot }}
+      cancel-in-progress: false
+    env:
+      SLOT: ${{ matrix.slot }}
+      KEY_ENV: ${{ matrix.key_env }}
+      SECRET_ENV: ${{ matrix.secret_env }}
+      SLOT_KEY: ${{ secrets[matrix.key_env] }}
+      SLOT_SECRET: ${{ secrets[matrix.secret_env] }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: pip install -e .
+
+      - name: Month key for the data cache
+        id: month
+        run: echo "ym=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore live data cache
+        uses: actions/cache/restore@v4
+        with:
+          path: data/cache/live
+          key: live-${{ steps.month.outputs.ym }}-${{ matrix.slot }}-${{ github.run_id }}
+          restore-keys: |
+            live-${{ steps.month.outputs.ym }}-${{ matrix.slot }}-
+            live-${{ steps.month.outputs.ym }}-
+            live-
+
+      - name: Dry run on an empty state (fills the cache; read-only at the broker)
+        timeout-minutes: 24
+        run: |
+          mkdir -p "$RUNNER_TEMP/pw"
+          env "$KEY_ENV=$SLOT_KEY" "$SECRET_ENV=$SLOT_SECRET" \
+            python -m alpha_bot.execution.live --slot "$SLOT" --dry-run --root "$RUNNER_TEMP/pw" \
+            --cache-dir data/cache/live
+
+      - name: Save live data cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: data/cache/live
+          key: live-${{ steps.month.outputs.ym }}-${{ matrix.slot }}-${{ github.run_id }}
+
   virtual:
     name: virtual forward tests
     needs: paper
-    if: ${{ always() && (github.event_name == 'schedule' || inputs.virtual) }}
+    if: ${{ always() && github.event.schedule != '30 5 * * 2-6' && !inputs.prewarm && (github.event_name == 'schedule' || inputs.virtual) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     concurrency:

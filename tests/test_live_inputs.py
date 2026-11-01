@@ -385,3 +385,47 @@ def test_slot_config_carries_the_fundamentals_provider(tmp_path):
     doc["slots"]["slot3"]["fundamentals"] = "not-a-provider"
     with pytest.raises(SlotConfigError, match="module:function"):
         parse_slots(doc)
+
+
+def test_opportunistic_insider_panel_equals_backtest_rule(world, tmp_path):
+    """SM-1's insider_opp: CMP non-routine, non-10b5-1 open-market buyers, 90 days, lag 1 (live == backtest)."""
+    from alpha_bot.strategies.freakonomics import opportunistic_trades
+    _, _, _, trades = world
+    asof = pd.Timestamp("2022-07-29")
+    out, _, _ = _live(world, asof, tmp_path, opp_insider=True)
+    rows = out["meta"]["rows"]
+    t = trades[trades["filing_date"] <= asof].copy()
+    ref = si.insider_panel(opportunistic_trades(edgar.flag_routine(t)),
+                           {k: edgar.cik_history(c) for k, c in CIKS.items()}, rows, window_days=90, lag_days=1)
+    got = out["signals"]["insider_opp"]
+    pd.testing.assert_frame_equal(got.astype(float), ref.reindex(columns=got.columns).astype(float),
+                                  check_freq=False, check_names=False)
+    assert (got <= out["signals"]["insider"]).all().all()          # routine buys removed, never added
+    plain, _, _ = _live(world, asof, tmp_path)                        # separate result-cache entry
+    assert "insider_opp" not in plain["signals"]
+
+
+def test_live_smallmid_inputs_feed_sm1_and_flag_missing_13d_coverage(world, tmp_path):
+    from alpha_bot.strategies.smallmid import SmallMidComposite
+    facts_json, raw, adj, trades = world
+    asof = pd.Timestamp("2022-07-29")
+    out = li.live_smallmid_inputs(asof=asof, symbols=list(CIKS), cache_dir=tmp_path / "edgar",
+                                  fetcher=FakeFetcher(_pages(facts_json)),
+                                  prices=FakePrices(raw.loc[:asof], adj.loc[:asof]),
+                                  insider_source=lambda a, b: trades, today=(asof + pd.Timedelta(days=3)).date(),
+                                  log=None, workers=1)
+    sig = out["signals"]
+    assert set(sig) == {"gross_profitability", "accruals", "net_issuance", "insider_opp", "activist_13d"}
+    a = sig["activist_13d"]
+    k = li.LIVE_13D_ROWS
+    assert a.iloc[:-k].isna().all().all() and (a.iloc[-k:].fillna(0) == 0).all().all()
+    # no daily index for asof yet (404 within 3 days of today): coverage incomplete → flagged, not cached
+    assert out["meta"]["incomplete"] and any("13D index" in w for w in out["meta"]["warnings"])
+    assert not list((tmp_path / "edgar" / "results").glob("*_smallmid_*"))
+    idx = adj.loc[:asof].index[-420:]
+    bars = {s: pd.DataFrame({f: adj.loc[idx, s] for f in ("open", "high", "low", "close")}).assign(volume=1e6)
+            for s in CIKS}
+    p = Panels.from_bars(bars)
+    p.universe = p.close.notna()
+    w = SmallMidComposite(top_n=2, exit_rank=3).weights(p, out)
+    assert (w.loc[asof] > 0).sum() == 2 and w.loc[asof].max() == pytest.approx(0.02)     # 2% name cap

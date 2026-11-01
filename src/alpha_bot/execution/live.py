@@ -43,6 +43,20 @@ What one run does:
     and the intent is saved before any order is sent.
  7. Shadow test (shadow.py) and a report in ``reports/paper/YYYY-MM-DD.{md,json}``.
 
+Monthly stock slots (slot options in config/paper_slots.yml):
+- ``universe: {rank_lo, rank_hi}``: the universe is the live dollar-volume rank band (SM-1: 501-2000,
+  `AlpacaLiveData.universe_band`) instead of the top ``universe_size``.
+- ``off_rebalance: reconcile_only``: on a session that is not the strategy's rebalance day and with
+  no trade pending (bootstrap, same-day rerun, repair, resume, flatten), the run only reconciles,
+  checks the held names' bars, records fills and performance, and skips the universe, the full
+  price panel and the strategy (status ``ok``, ``decision.light = true``). Saves the 1,500-name
+  download on ~20 of 21 sessions a month.
+- ``cost_log: true``: per-order cost capture (execution/costlog.py): sizing price, decision-time
+  quote and modeled cost at submission; real fill vs open / quote / prior close at the next
+  reconciliation, appended to ``reports/<slot>/costs.csv``.
+- Every execute run re-reads the clock right before submitting and aborts (retry next run) if the
+  OPG window has closed, e.g. because a cold input build ran long.
+
 Kill switch: env ``ALPHA_BOT_KILL_SWITCH`` (or a file ``<state-dir>/KILL_SWITCH``) containing
 ``halt`` (no trading) or ``flatten`` (sell everything at the next open).
 
@@ -150,6 +164,9 @@ class LiveConfig:
     order_policy: OrderPolicy = MARKET        # "collar" → collared limit orders (execution/orders_policy.py)
     flatten_collar_pct: float = 0.05          # kill-switch flatten collar (only when order_policy is collar)
     collar_miss_alert_after: int = 2          # alert when unfilled collar legs persist for more runs than this
+    universe_band: tuple[int, int] | None = None   # dollar-volume ranks (lo, hi) instead of the top universe_size
+    light_off_rebalance: bool = False         # reconcile-only runs on non-rebalance days (monthly stock slots)
+    cost_log: bool = False                    # per-order cost capture (execution/costlog.py)
 
     @property
     def repair_limit(self) -> int:
@@ -207,6 +224,9 @@ class SignalAdapter:
             return list(self.cfg.symbols)
         month_ends = rebalance_dates(sessions, "monthly")
         asof = month_ends[month_ends <= pd.Timestamp(t)].max()
+        if self.cfg.universe_band:
+            lo, hi = self.cfg.universe_band
+            return data.universe_band(lo, hi, asof.date(), sessions)
         return data.universe(self.cfg.universe_size, asof.date(), sessions)
 
     def decide(self, bars: dict[str, pd.DataFrame], symbols: list[str], t: pd.Timestamp,
@@ -305,6 +325,7 @@ class LiveEngine:
         self.log = log or (lambda _m: None)
         self.checks = CheckSet()
         self.report: dict[str, Any] = {}
+        self._prev_intents: dict[str, dict] = {}     # pending-order records of the run reconciled this time
 
     # -------------------------------------------------------------- helpers
     def _alert(self, state: dict, msg: str) -> None:
@@ -427,6 +448,9 @@ class LiveEngine:
         if self.checks.aborted:
             rep["status"] = "halted"
             return self._finish(state, spath, rep, complete=False)
+        if self._reconcile_only_day(strat, state, sessions, t, fill_day, ks, hold, resync):
+            return self._light_run(state, spath, acct, positions, prev_fills, sessions, t, rcfg,
+                                   getattr(strat.strategy, "rebalance", "monthly"))
 
         # 3. data ---------------------------------------------------------------------
         try:
@@ -451,17 +475,7 @@ class LiveEngine:
             return self._finish(state, spath, rep, complete=False)
         prices = {s: float(df["close"].loc[:t].iloc[-1]) for s, df in bars.items() if len(df.loc[:t])}
 
-        # shadow fills of the previous run (raw opens of its fill day)
-        if prev_fills:
-            fd, infos = prev_fills
-            try:
-                raw = self.data.daily_bars(sorted({o.symbol for o in infos}), date.fromisoformat(fd),
-                                           date.fromisoformat(fd), "raw")
-                opens = {s: float(df["open"].iloc[0]) for s, df in raw.items() if len(df)}
-            except Exception as e:  # noqa: BLE001
-                opens = {}
-                rep["notes"].append(f"shadow: raw opens unavailable ({e})")
-            state.setdefault("shadow_fills", []).extend(fill_slippage(infos, opens, fd))
+        self._record_previous_fills(state, prev_fills)
 
         # 4. strategy decision ----------------------------------------------------------
         dec = strat.decide(bars, symbols, t, sessions, bench)
@@ -544,6 +558,11 @@ class LiveEngine:
             return self._finish(state, spath, rep, complete=True)
 
         # 6. idempotent submission ------------------------------------------------------
+        if cfg.execute and not self._still_in_window():
+            self.checks.add(Check("submission_window", False, "abort",
+                                  f"OPG window closed before submission ({cfg.window_end:%H:%M} ET); retry next run"))
+            rep["status"] = "aborted"
+            return self._finish(state, spath, rep, complete=False)
         policy = cfg.policy_for(reason)
         rep["order_policy_used"] = policy_dict(policy)
         prefix = cid_prefix(fill_day.date(), cfg.strategy, cfg.slot)
@@ -553,6 +572,7 @@ class LiveEngine:
         # limits are collared around the sizing price (= the prior close, which plan_rebalance sized at)
         intents = [(client_order_id(fill_day.date(), cfg.strategy, o.symbol, o.side, o.leg, cfg.slot), o,
                     self._spec(o, prices, reason)) for o in plan.orders]
+        cost_info = self._cost_info(bars, [o.symbol for o in plan.orders], prices, t) if cfg.cost_log else {}
         error = None
         if cfg.execute:
             pend = state.get("pending") if (state.get("pending") or {}).get("fill_date") == str(fill_day.date()) \
@@ -560,7 +580,7 @@ class LiveEngine:
             for cid, o, spec in intents:
                 pend["orders"].setdefault(cid, {"symbol": o.symbol, "side": o.side.value, "qty": o.qty,
                                                 "tif": o.time_in_force, "leg": o.leg, "order_type": spec.order_type,
-                                                "limit_price": spec.limit_price})
+                                                "limit_price": spec.limit_price, **cost_info.get(o.symbol, {})})
             state["pending"] = pend
             state["last_target"] = {"decision_date": str(t.date()), "fill_date": str(fill_day.date()),
                                     "weights": approved, "complete": False, "reason": reason,
@@ -572,7 +592,8 @@ class LiveEngine:
                 rep["orders"].append(self._order_row(o, cid, f"already submitted ({existing[cid].status})", spec))
                 continue
             if not cfg.execute:
-                rep["orders"].append(self._order_row(o, cid, "dry-run (not submitted)", spec))
+                rep["orders"].append({**self._order_row(o, cid, "dry-run (not submitted)", spec),
+                                      **cost_info.get(o.symbol, {})})
                 continue
             if error:
                 rep["orders"].append(self._order_row(o, cid, "not submitted (earlier error)", spec))
@@ -607,6 +628,108 @@ class LiveEngine:
         return self._finish(state, spath, rep, complete=not error)
 
     # -------------------------------------------------------------- pieces
+    def _still_in_window(self) -> bool:
+        """Re-read the clock right before submitting (a long input build can run past the OPG cutoff)."""
+        if self.cfg.now is not None:
+            return True
+        try:
+            clock = self.broker.get_clock()
+        except BrokerError:
+            return True        # can't tell: the broker rejects late OPG orders itself
+        return clock.timestamp.astimezone(NY).time() < self.cfg.window_end and not clock.is_open
+
+    def _reconcile_only_day(self, strat, state: dict, sessions: pd.DatetimeIndex, t: pd.Timestamp,
+                            fill_day: pd.Timestamp, ks: str | None, hold, resync: bool) -> bool:
+        """`light_off_rebalance` slots: True when the full run would end in "not a rebalance day: holding"."""
+        cfg = self.cfg
+        if not cfg.light_off_rebalance or strat.kind != "signal" or ks == "flatten":
+            return False
+        rb = getattr(strat.strategy, "rebalance", "monthly")
+        if not isinstance(rb, str) or rb == "daily":
+            return False
+        if t in rebalance_dates(sessions, rb):
+            return False
+        lt = state.get("last_target")
+        if lt is None or lt.get("fill_date") == str(fill_day.date()):
+            return False
+        if not lt.get("complete", True) and lt.get("repair_attempts", 0) < cfg.repair_limit:
+            return False
+        return not (state.get("held") or resync)
+
+    def _light_run(self, state: dict, spath: Path, acct, positions: dict[str, float], prev_fills,
+                   sessions: pd.DatetimeIndex, t: pd.Timestamp, rcfg: RebalanceConfig, rb: str) -> dict:
+        """Reconcile-only run: held names' bars + data checks, fills, performance; no universe or strategy."""
+        rep, scfg = self.report, self.cfg.safeguards
+        need = sorted(set(positions) | {scfg.benchmark})
+        start = sessions[sessions <= t][-30:].min()
+        try:
+            bars = self.data.daily_bars(need, start.date(), t.date(), "all")
+        except Exception as e:  # noqa: BLE001
+            self.checks.add(Check("data_fetch", False, "abort", f"bar download failed: {e}"))
+            rep["status"] = "aborted"
+            return self._finish(state, spath, rep, complete=False)
+        self.checks.extend(check_data(bars, need, t.date(), scfg, self.data.corporate_action_symbols))
+        if self.checks.aborted:
+            rep["status"] = "aborted"
+            return self._finish(state, spath, rep, complete=False)
+        prices = {s: float(df["close"].loc[:t].iloc[-1]) for s, df in bars.items() if len(df.loc[:t])}
+        self._record_previous_fills(state, prev_fills)
+        lt = state.get("last_target") or {}
+        rep["decision"] = {"rebalance": rb, "is_decision_day": False, "last_decision": lt.get("decision_date"),
+                           "n_targets": len(lt.get("weights") or {}), "light": True}
+        rep["trade_reason"] = None
+        rep["notes"].append(f"reconcile-only day ({rb} strategy, not a rebalance day, nothing pending): "
+                            f"universe and strategy not computed; holding")
+        rep["status"] = "ok"
+        self._performance(state, acct, positions, prices, t, rcfg)
+        return self._finish(state, spath, rep, complete=True)
+
+    def _record_previous_fills(self, state: dict, prev_fills) -> None:
+        """Shadow fills (and, with cost_log, cost rows) of the previous run, from its fill day's raw opens."""
+        if not prev_fills:
+            return
+        rep = self.report
+        fd, infos = prev_fills
+        try:
+            raw = self.data.daily_bars(sorted({o.symbol for o in infos}), date.fromisoformat(fd),
+                                       date.fromisoformat(fd), "raw")
+            opens = {s: float(df["open"].iloc[0]) for s, df in raw.items() if len(df)}
+        except Exception as e:  # noqa: BLE001
+            opens = {}
+            rep["notes"].append(f"shadow: raw opens unavailable ({e})")
+        state.setdefault("shadow_fills", []).extend(fill_slippage(infos, opens, fd))
+        if self.cfg.cost_log:
+            from alpha_bot.execution import costlog
+
+            rows = costlog.cost_rows(infos, self._prev_intents, opens, fd)
+            state["cost_log"] = (state.get("cost_log", []) + rows)[-costlog.MAX_STATE_ROWS:]
+            rep["costs_previous_fill"] = costlog.cost_summary(rows)
+            rep["costs_all"] = costlog.cost_summary(state["cost_log"])
+            if self.cfg.execute:
+                costlog.append_csv(Path(self.cfg.report_dir) / "costs.csv", rows)
+
+    def _cost_info(self, bars: dict[str, pd.DataFrame], symbols: list[str], prices: dict[str, float],
+                   t: pd.Timestamp) -> dict[str, dict]:
+        """symbol → {prior_close, modeled_bps, quote_bid, quote_ask, quote_ts} at submission. Never raises."""
+        from alpha_bot.execution import costlog
+
+        syms = sorted(set(symbols))
+        out = {s: {"prior_close": prices.get(s)} for s in syms}
+        try:
+            for s, c in costlog.modeled_cost_bps(bars, syms, t).items():
+                out[s]["modeled_bps"] = round(c, 2)
+        except Exception as e:  # noqa: BLE001 - a logging aid must not stop the trade
+            self.report["notes"].append(f"cost log: modeled cost unavailable ({type(e).__name__}: {e})")
+        quotes_fn = getattr(self.data, "latest_quotes", None)
+        if quotes_fn is not None and syms:
+            try:
+                for s, q in quotes_fn(syms).items():
+                    if s in out:
+                        out[s].update(quote_bid=q.get("bid"), quote_ask=q.get("ask"), quote_ts=q.get("ts"))
+            except Exception as e:  # noqa: BLE001
+                self.report["notes"].append(f"cost log: quotes unavailable ({type(e).__name__}: {e})")
+        return out
+
     def _lookback_days(self) -> float:
         return max(self.cfg.lookback_sessions, 260) * 1.5 + 30
 
@@ -751,6 +874,7 @@ class LiveEngine:
                                             f"{[(o.symbol, o.status, o.filled_qty, o.qty) for o in infos]}"
                                             f"{' never submitted: ' + str(never) if never else ''}")
             state["baseline"] = {"as_of": now.isoformat(), "positions": positions}
+            self._prev_intents = dict(pend["orders"])
             state["pending"] = None
             self.report["previous_orders"] = [{"client_order_id": o.client_order_id, "symbol": o.symbol,
                                                "side": o.side, "qty": o.qty, "filled_qty": o.filled_qty,
@@ -841,6 +965,7 @@ def build_parser() -> argparse.ArgumentParser:
     g.add_argument("--execute", action="store_true", help="submit orders to the Alpaca PAPER account")
     p.add_argument("--symbols", default=None, help="comma-separated universe for signal strategies")
     p.add_argument("--universe-size", type=int, default=500)
+    p.add_argument("--universe-band", default=None, help="dollar-volume rank band LO-HI (e.g. 501-2000)")
     p.add_argument("--lookback", type=int, default=None, help="sessions of history for signal strategies (320)")
     p.add_argument("--fundamentals", default=None, help="module:function providing fundamentals")
     p.add_argument("--capital-cap", type=float, default=None)
@@ -882,6 +1007,10 @@ def resolve_slot(a: argparse.Namespace, env: dict[str, str] | None = None):
         a.lookback = slot.lookback
     if a.fundamentals is None and slot.fundamentals and same:
         a.fundamentals = slot.fundamentals
+    if getattr(a, "universe_band", None) is None and slot.universe_band and same:
+        a.universe_band = f"{slot.universe_band[0]}-{slot.universe_band[1]}"
+    if a.order_style == "opg" and slot.order_style and same:
+        a.order_style = slot.order_style
     a.state_dir = a.state_dir or str(slot.state_dir(a.root))
     a.report_dir = a.report_dir or str(slot.report_dir(a.root))
     return slot
@@ -898,6 +1027,13 @@ def config_from_args(a: argparse.Namespace, slot=None) -> LiveConfig:
             raise SystemExit("--now is only allowed with --dry-run")
         now = datetime.fromisoformat(a.now)
         now = now if now.tzinfo else now.replace(tzinfo=NY)
+    band = None
+    if getattr(a, "universe_band", None):
+        lo, hi = (int(x) for x in str(a.universe_band).split("-"))
+        if not 1 <= lo <= hi:
+            raise SystemExit(f"bad --universe-band {a.universe_band!r}")
+        band = (lo, hi)
+    same = slot is not None and a.strategy == slot.strategy
     base = slot.policy() if slot is not None else MARKET
     pct = getattr(a, "collar_pct", None)
     policy = OrderPolicy(getattr(a, "order_policy", None) or base.mode,
@@ -909,7 +1045,9 @@ def config_from_args(a: argparse.Namespace, slot=None) -> LiveConfig:
                       fundamentals=a.fundamentals, capital_cap=a.capital_cap,
                       state_dir=Path(a.state_dir or "state/paper"), report_dir=Path(a.report_dir or "reports/paper"),
                       rebalance=rcfg, now=now, slot=slot.name if slot else None,
-                      expected_account=slot.account if slot else None,
+                      expected_account=slot.account if slot else None, universe_band=band,
+                      light_off_rebalance=bool(same and slot.off_rebalance == "reconcile_only"),
+                      cost_log=bool(same and slot.cost_log),
                       safeguards=replace(SafeguardConfig(), max_turnover=a.max_turnover,
                                          max_stock_weight=a.max_stock_weight))
 

@@ -12,6 +12,10 @@ The daily live run needs none of that:
   survivorship isn't an issue. It needs ~90 sessions of raw bars for ~5k symbols
   (~50 requests, ~20 s) and is cached per month-end in `<cache>/live/universe_*.json`, so it
   is computed at most once a month.
+  `universe_band(lo, hi, ...)` is the same build cut to dollar-volume ranks lo..hi (SM-1: 501-2000,
+  `universe.dollar_volume_ranks`), cached as `<cache>/live/universe_ranks{lo}-{hi}_*.json`.
+- **Quotes:** `latest_quotes` reads the latest IEX quote per symbol (free feed; pre-market IEX
+  quotes for small caps are often absent or stale, so callers keep the quote's timestamp).
 - **Corporate actions:** looked up only for symbols that fail the implausible-move check.
 
 Nothing here is cached across days except the monthly universe and the asset list, because
@@ -32,6 +36,7 @@ import requests
 from alpha_bot.data.bulk import BulkBars, clean_bars
 
 CA_URL = "https://data.alpaca.markets/v1/corporate-actions"
+QUOTES_URL = "https://data.alpaca.markets/v2/stocks/quotes/latest"
 PRICE_ACTION_TYPES = ("forward_split,reverse_split,unit_split,stock_dividend,spin_off,cash_merger,"
                       "stock_merger,stock_and_cash_merger,name_change,worthless_removal")
 
@@ -94,18 +99,35 @@ class AlpacaLiveData:
         return out & set(symbols)
 
     def universe(self, n, asof, sessions):
-        from alpha_bot.data.universe import build_membership, candidate_symbols
-
         path = self.cache_dir / f"universe_top{n}_{asof.isoformat()}.json"
         if path.exists():
             return json.loads(path.read_text())
+        members = sorted(self._ranks(n, asof, sessions))
+        _write_json(path, members)
+        return members
+
+    def universe_band(self, lo: int, hi: int, asof: date, sessions: pd.DatetimeIndex) -> list[str]:
+        """Common stocks with dollar-volume rank in [lo, hi] as of session `asof` (same rule as
+        `universe`, cut by rank like research's `strategies.smallmid.rank_band_mask`)."""
+        path = self.cache_dir / f"universe_ranks{lo}-{hi}_{asof.isoformat()}.json"
+        if path.exists():
+            return json.loads(path.read_text())
+        ranks = self._ranks(hi, asof, sessions)
+        members = sorted(s for s, r in ranks.items() if lo <= r <= hi)
+        _write_json(path, members)
+        return members
+
+    def _ranks(self, n: int, asof: date, sessions: pd.DatetimeIndex) -> dict[str, int]:
+        """symbol -> dollar-volume rank (1 = most liquid) for the top `n` as of `asof` (`build_membership` rule)."""
+        from alpha_bot.data.universe import candidate_symbols, dollar_volume_ranks
+
         if self.broker is None:
             raise RuntimeError("AlpacaLiveData.universe needs a broker for the asset list")
         assets = self.broker.raw_assets()
         cands = candidate_symbols({"active": assets, "inactive": []})
         prior = sessions[sessions <= pd.Timestamp(asof)]
         start = prior[-90].date() if len(prior) >= 90 else asof - timedelta(days=140)
-        self.log(f"[live-universe] {len(cands)} candidates, raw bars {start}→{asof}")
+        self.log(f"[live-universe] {len(cands)} candidates, raw bars {start}->{asof}")
         raw = self.daily_bars(list(cands.symbol), start, asof, adjustment="raw")
         close = pd.DataFrame({s: df["close"] for s, df in raw.items()})
         vol = pd.DataFrame({s: df["volume"] for s, df in raw.items()})
@@ -115,9 +137,23 @@ class AlpacaLiveData:
         if d not in idx:
             raise RuntimeError(f"no raw bars on {asof} for the universe build")
         prio = cands.set_index("symbol")["priority"]
-        m = build_membership(close, vol, n=n, priority=prio, dates=pd.DatetimeIndex([d]))
-        members = sorted(m.columns[m.loc[d]].tolist())
-        tmp = path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(members))
-        tmp.replace(path)
-        return members
+        r = dollar_volume_ranks(close, vol, n=n, priority=prio, dates=pd.DatetimeIndex([d])).loc[d].dropna()
+        return {s: int(v) for s, v in r.items()}
+
+    def latest_quotes(self, symbols: list[str], feed: str = "iex") -> dict[str, dict]:
+        """symbol -> {bid, ask, ts} of the latest quote (read-only market data). Missing symbols omitted."""
+        out: dict[str, dict] = {}
+        syms = sorted(set(symbols))
+        for i in range(0, len(syms), 200):
+            r = requests.get(QUOTES_URL, headers=self.headers,
+                             params={"symbols": ",".join(syms[i:i + 200]), "feed": feed}, timeout=30)
+            r.raise_for_status()
+            for s, q in (r.json().get("quotes") or {}).items():
+                out[s] = {"bid": float(q.get("bp") or 0.0), "ask": float(q.get("ap") or 0.0), "ts": q.get("t")}
+        return out
+
+
+def _write_json(path: Path, obj) -> None:
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(obj))
+    tmp.replace(path)

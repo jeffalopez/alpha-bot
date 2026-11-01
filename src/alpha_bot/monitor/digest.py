@@ -13,6 +13,7 @@ from typing import Any
 
 import pandas as pd
 
+from alpha_bot.execution import costlog
 from alpha_bot.monitor.records import PaperRecords, classify, week_start
 from alpha_bot.monitor.tiers import HALT_SAFE
 
@@ -210,9 +211,12 @@ def render_weekly(rec: PaperRecords, today: date, days: list[date], *, health: d
     L += ["## Does real trading match the simulation?", ""]
     trk = metrics.get("tracking") or {}
     fills = metrics.get("fills") or {}
-    if trk.get("cumulative_gap") is None and not fills:
+    cost = costlog.digest_line(st.get("cost_log") or [])     # slots with cost_log: true (execution/costlog.py)
+    if trk.get("cumulative_gap") is None and not fills and cost is None:
         L += ["Not enough trading days yet to compare.", ""]
     else:
+        if cost is not None:
+            L.append(cost)
         if trk.get("cumulative_gap") is not None:
             ok = abs(trk["cumulative_gap"]) <= 0.01
             L.append(f"- Real results vs the simulation: {_pct(trk['cumulative_gap'])} difference over "

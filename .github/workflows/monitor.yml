@@ -21,8 +21,13 @@
 #             paper slots + virtual forward tests) and on Fridays reports/weekly/YYYY-MM-DD.md.
 # No GitHub Issues, no emails (Jeff's choice): the files are read by the scheduled maintenance agent.
 #
-# Budget (jobs bill rounded up to the minute): selftest ~3 min + 3 slots × ~2-3 min + daylab ~2 min +
-# combined ~1 min ≈ 14 min × ~22 weekdays ≈ 310 min/month.
+# Stock slots (slot2, slot3, slot6): the self-test dry run takes the full path on a month-end evening (universe +
+# EDGAR inputs, ~5-10 min with a warm cache) and is light (reconcile-only) on other days. It has its own
+# step timeout and continue-on-error: a slow data build is not a code failure, so a timeout leaves the
+# self-test "not run" (no DEGRADE) and the monitor still runs. The cache restore prefers the slot's own entry.
+#
+# Budget (jobs bill rounded up to the minute): selftest ~3 min + 5 slots × ~2-3 min + daylab ~2 min +
+# combined ~1 min ≈ 17 min × ~22 weekdays ≈ 370 min/month, plus ~20 min on month-end evenings.
 name: monitor
 
 on:
@@ -79,7 +84,7 @@ jobs:
     needs: selftest
     if: always()
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -132,6 +137,11 @@ jobs:
         if: steps.keys.outputs.run == 'true'
         run: pip install -e .
 
+      - name: Month key for the data cache
+        if: steps.keys.outputs.run == 'true'
+        id: month
+        run: echo "ym=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+
       - name: Restore live data cache (read-only)
         if: steps.keys.outputs.run == 'true'
         uses: actions/cache/restore@v4
@@ -139,6 +149,8 @@ jobs:
           path: data/cache/live
           key: live-none
           restore-keys: |
+            live-${{ steps.month.outputs.ym }}-${{ matrix.slot }}-
+            live-${{ steps.month.outputs.ym }}-
             live-
 
       - name: Check out the paper-reports branch
@@ -157,6 +169,8 @@ jobs:
       - name: Self-test dry run (engine on a copy of this slot's state)
         id: selftest
         if: ${{ steps.keys.outputs.run == 'true' && (github.event_name == 'schedule' || inputs.selftest) }}
+        timeout-minutes: 15
+        continue-on-error: true
         run: |
           set +e
           mkdir -p "$RUNNER_TEMP/st" "$RUNNER_TEMP/rep"

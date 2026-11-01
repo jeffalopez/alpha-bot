@@ -13,6 +13,85 @@
 
 ## 📌 Decisions made
 
+- 2026-11-01: **Slot audit rule (pre-stated before any correlation was computed).** Owner's directive: "make
+  sure each slot is earning its keep." Rule: each real paper account must answer a question that a virtual
+  (simulated) forward test can't, or that no other slot answers. A slot whose strategy's daily returns
+  correlate > 0.90 with another slot's strategy on **both** DEV (2016-01-04 → 2022-12-30) and PRE_DEV
+  (common window 2007-02-28 → 2015-12-31, the earliest date every slot strategy exists, since the ETF trend
+  sleeve starts in 2007) is redundant. Within a redundant pair, the one with the higher mean correlation to
+  the other slots (Pearson, daily, 5 bps rows, averaged over the other slots and both periods) moves to the
+  virtual list and its account gets a new job; ties (|Δ| < 0.005) keep the older slot / the champion.
+  Applied iteratively: drop one, recompute on the remaining slots, repeat until no pair is redundant. Data:
+  saved `returns_hash` series of the frozen-spec rows in `research/trials.csv` (no new backtests, nothing
+  after 2022). Scope: slots 1, 2, 3, 6 (slots 4–5 are being built separately).
+  **Amendment (2026-11-01, written before any slot5 correlation was computed; the slot1/2/3/6 matrix had
+  already been seen):** scope adds slot5 (`core_growth`, levered core). slot4 (day-trade lab, intraday) is
+  out of scope: it isn't a daily-return strategy of the same kind and its question (auction fill realism)
+  is answered by no other slot. **How blends and variants are judged:** a blend (slot6 = B1 + R3-1 + R3-2
+  sleeve) or a levered variant (slot5) gets the same correlation test, then the rule's first sentence
+  decides: a flagged slot keeps its account only if it answers a real-account question that no other
+  remaining real slot answers. Questions that count: (a) **go-live shadow test**: the strategy is on the
+  go-live path (champion, or passed its pre-registered bar) and GO_LIVE G3 needs ≥ 63 sessions of its own
+  real paper fills vs the simulator, which a virtual run (the simulator itself) can't provide; (b)
+  **instrument fills**: it trades instruments no remaining real slot trades. Strategy performance alone
+  never counts (the virtual runner measures it). Disclosure: exemption (a) for slot1 was spelled out after
+  seeing the slot1/2/3/6 matrix (the original text only said "ties keep the champion").
+  **Amendment 2 (before its numbers were computed):** the audit with slot5 frees slot2's account as well.
+  The candidate job for it is R2-1 `stmom_top500_long` (failed its bar; live inputs exist, the virtual
+  runner can't run it). It gets slot2 only if its DEV daily returns (identical-spec rerun, `kind="rerun"`;
+  no PRE_DEV, since stock strategies have none) correlate ≤ 0.90 with every other real slot's strategy,
+  including the new slot3 `quality_core` and slot6 SM-1. Otherwise slot2 stays parked (cash, no strategy)
+  until a candidate passes.
+- 2026-11-01: **Slot audit result → three accounts get new jobs** (Claude; `scripts/slot_audit.py`, saved
+  frozen-spec returns, no new trials). Daily-return correlations, DEV 2016–22 / PRE_DEV 2007-02→2015:
+
+  | | slot1 B1 | slot2 R3-2 blend | slot3 R3-1 Carver | slot5 core_growth | slot6 core |
+  |---|---|---|---|---|---|
+  | slot1 B1 | 1 | 0.935 / 0.928 | 0.938 / 0.904 | 0.922 / 0.907 | 0.934 / 0.907 |
+  | slot2 blend | | 1 | 0.918 / 0.900 | 0.975 / 0.970 | **0.993 / 0.986** |
+  | slot3 Carver | | | 1 | 0.938 / 0.918 | 0.950 / 0.946 |
+  | slot5 growth | | | | 1 | 0.985 / 0.975 |
+
+  Every pair is > 0.90 on both periods: these are five versions of one bet (SPY-led volatility-targeted
+  ETF portfolios). The literal rule alone would leave only slot2. With the pre-stated amendment: slot6
+  `core_portfolio` moves first (0.99 with slot2, already a virtual entry); slot2 `b1_trend_blend` moves
+  next (slot5 is exempt as a go-live candidate and trades a superset of slot2's ETFs, so slot2's fills
+  answer nothing new); then slot3 `spy_carver` (SPY/BIL only, the same instruments as slot1). slot1
+  (champion, G3) and slot5 (R7-1 passed, G3; only real leveraged-ETF fills) are both exempt and stay.
+  **New jobs** (each is a forward/learning test of a strategy that FAILED its bar, so no live-money
+  candidacy without a new pre-registration; the virtual runner can't run any of them, since it has no
+  stock universe):
+  - **slot6 → SM-1 `smallmid_composite`**: DEV correlation 0.68–0.78 with the ETF slots. It gives real
+    small-cap fills vs the modeled cost max(15 bps, 0.10 × 21-day median range), the part of its backtest
+    we trust least. Live: monthly rank-501–2000 universe, EDGAR inputs incl. live 13D, `cost_log`.
+  - **slot3 → A1 `quality_core`** (max correlation 0.89 with SM-1, 0.84 with B1): real large-cap
+    single-stock fills vs the flat 5 bps model.
+  - **slot2 → R2-1 `stmom_top500_long`** (amendment 2: max correlation **0.888** with `quality_core`,
+    0.86 with B1, 0.83 with SM-1, so it passes ≤ 0.90). Rerun reproduced Sharpe 0.520.
+  - Margins: slot2/slot3 (0.888) and slot3/slot6 (0.890) pass by about 0.01. These are DEV-only
+    figures (stock strategies have no PRE_DEV). If 6 months of forward returns show > 0.90, apply the
+    same rule again.
+  - **Execution choices:** whole shares in the opening auction (`opg_whole`: positions are $10–20k,
+    rounding is < 0.5% of a position, and it keeps SM-1's ~100-name rebalances well under the 300-order
+    cap). The 2% collar comes from a per-leg rule fixed before the run (`scripts/smallmid_collar_study.py`:
+    tightest collar in {2,3,5,7,10}% missing ≤ 5% of SM-1's DEV entry/exit legs; 2% → 4.65%, worst
+    day 47% (COVID-type gaps), retried by repair). Risk limits fit: 1–5% names under the 10% stock cap,
+    gross ≤ 1, frozen-weight abort at 20%.
+  - **Running cost in Actions:** monthly trading, reconcile-only on other days (~1–2 min). A nightly
+    `prewarm` dry run builds month-end inputs before the rebalance morning. Cache restore/save are split,
+    so a cold build (est. 30–60 min for SM-1 on a runner) completes over 2–3 runs. The engine aborts
+    and retries if the OPG window closes before submission.
+  - **Local read-only dry runs with each slot's own keys (fill 2026-11-02, bootstrap):** slot6 PA3ZM6X06:
+    1,500-name band, 1,499 mapped to CIKs, 100 collared whole-share OPG limits (~$9.9k each, turnover 0.99
+    vs limit 1.05), modeled cost median 30.6 bps (max 80), 2 universe names frozen (±40% moves); cold
+    inputs 1,703 s on this Mac, warm rerun 129 s. slot3 PA3N9OKES: 50 orders, cold 804 s. slot2
+    PA3KM8HIF: 77 orders, 30 s on the shared cache. All safeguards otherwise green. The first dry run
+    found that SEC answers 403 (not 404) for a missing daily index (the 2026-07-03 holiday), so the 13D
+    reader now reads each quarter's listing first.
+  - **Known limits:** paper fills are simulated by Alpaca (no real auction or impact), so measured
+    costs are a lower bound on live costs. Pre-market IEX quotes for small caps are often stale (the
+    quote timestamp is logged). The 13D flag covers only the last 3 month-ends at a cold start. The
+    first GitHub runs of slot6 will be slow, and possibly incomplete, until the cache is warm.
 - 2026-11-01: **Second Alpaca login added** (jeff.lopez.albert@gmail.com). Keys are verified and in
   `.env`. slot4 = PA3JTDXQT ($100k): day-trade lab. slot5 = PA3TDVDQG ($1M): growth.
   slot6 = PA3ZM6X06 ($1M): `core_portfolio` (R4-1) with real paper fills, from 2026-11-02 (Jeff: no idle accounts). GitHub secrets
@@ -702,6 +781,13 @@
 
 ## ✅ Done
 
+- 2026-11-01: **Slot audit + three stock learning slots** (see Decisions → Slot audit result). Config: slot2
+  `stmom_top500_long`, slot3 `quality_core`, slot6 `smallmid_composite`; `b1_trend_blend` and `spy_carver` join
+  the virtual list (`core_portfolio` was already there). Code: rank-band live universe, live 13D events
+  (`data/live_13d.py`, handles the 2024-12 `SCHEDULE 13D` XML form), `insider_opp` + `live_smallmid_inputs`,
+  reconcile-only off-rebalance runs, the submission-window recheck, the per-order cost log
+  (`reports/<slot>/costs.csv`) and the weekly "modeled vs real cost" line, nightly `prewarm` job, split
+  cache restore/save, and a monitor self-test timeout. The STMOM rerun is logged as `kind="rerun"`.
 - 2026-11-01: Merged R7-1 `core_growth`, which PASSED its pre-registered bars. It runs on paper slot5 (PA3TDVDQG, second login) from 2026-11-02, with `since` and `account` set and Jeff's secrets already uploaded. Merged alongside the day-trade lab (slot4) and core_portfolio (slot6), so all 6 paper accounts are now assigned.
 
 - 2026-11-01: Jeff uploaded the GitHub secrets `ALPACA_PAPER{4,5,6}_*`. Merged the day-trade lab (slot4, `daylab.yml`) alongside slot6 (core_portfolio).

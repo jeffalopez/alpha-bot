@@ -63,6 +63,10 @@ class Slot:
     order_policy: str = "market"         # "market" | "collar" (execution/orders_policy.py)
     collar_pct: float = 0.02
     max_retries: int = 3                 # collar: repair runs after unfilled legs
+    universe_band: tuple[int, int] | None = None   # `universe: {rank_lo, rank_hi}` dollar-volume rank band
+    off_rebalance: str = "full"          # "full" | "reconcile_only" (execution/live.py light run)
+    order_style: str | None = None       # rebalance order style override: "opg" | "opg_whole"
+    cost_log: bool = False               # per-order cost capture (execution/costlog.py)
 
     def policy(self):
         """The slot's `OrderPolicy`."""
@@ -167,6 +171,28 @@ def _policy(s: dict, where: str) -> dict:
     return out
 
 
+def _stock_opts(s: dict, where: str) -> dict:
+    out: dict[str, Any] = {}
+    u = s.get("universe")
+    if u is not None:
+        if not isinstance(u, dict) or not {"rank_lo", "rank_hi"} <= set(u):
+            raise SlotConfigError(f"{where}: universe must be {{rank_lo, rank_hi}}")
+        lo, hi = int(u["rank_lo"]), int(u["rank_hi"])
+        if not 1 <= lo <= hi <= 5000:
+            raise SlotConfigError(f"{where}: universe ranks must satisfy 1 <= rank_lo <= rank_hi <= 5000")
+        out["universe_band"] = (lo, hi)
+    off = s.get("off_rebalance", "full") or "full"
+    if off not in ("full", "reconcile_only"):
+        raise SlotConfigError(f"{where}: off_rebalance must be full or reconcile_only")
+    out["off_rebalance"] = off
+    style = s.get("order_style")
+    if style is not None and style not in ("opg", "opg_whole"):
+        raise SlotConfigError(f"{where}: order_style must be opg or opg_whole")
+    out["order_style"] = style
+    out["cost_log"] = bool(s.get("cost_log", False))
+    return out
+
+
 def parse_slots(doc: dict) -> SlotsConfig:
     """Validate a parsed YAML document (see config/paper_slots.yml)."""
     if not isinstance(doc, dict) or doc.get("version") != 1:
@@ -206,7 +232,8 @@ def parse_slots(doc: dict) -> SlotsConfig:
                            symbols=_symbols(s.get("symbols"), where), account=acct, lookback=lookback,
                            since=_date(s.get("since"), where), legacy_state_dir=s.get("legacy_state_dir"),
                            legacy_report_dir=s.get("legacy_report_dir"),
-                           fundamentals=_provider(s.get("fundamentals"), where), **_policy(s, where))
+                           fundamentals=_provider(s.get("fundamentals"), where), **_policy(s, where),
+                           **_stock_opts(s, where))
     virtual = None
     v = doc.get("virtual")
     if v:
