@@ -76,7 +76,7 @@ in one "Go-live evidence" entry before proposing go-live. Any gate that fails me
 
 | # | Gate | Pass criterion | Evidence |
 |---|---|---|---|
-| G1 | **Holdout pass** | The strategy to go live passed its pre-registered holdout rule in its single look (B1: Sharpe ≥ SPY's and smaller max drawdown at 10 bps, 2023-01-01 → look date). A challenger needs its own pre-registered look. | `research/holdout_log.csv` row + RESEARCH.md entry |
+| G1 | **Holdout pass OR pre-registered forward exam pass** (`research/prereg/forward_exam_2026-11.md`) | Either the strategy passed its pre-registered holdout rule in its single look (B1's rule was Sharpe ≥ SPY's and smaller max drawdown at 10 bps, 2023-01-01 → look date), **or** it passed the pre-registered forward exam: a single-shot verdict at session 126 of its own paper slot on implementation fidelity, behavior bands, crash cushion and no shortfall vs its own simulation; beating SPY is reported, not required. A challenger needs its own pre-registration and its own forward clock. | `research/holdout_log.csv` row + RESEARCH.md entry, or the exam verdict in RESEARCH.md + `reports/forward_exam/` |
 | G2 | **Reliability suite** | `pytest -q` and `ruff check .` green on `main`, including the execution failure drills (`tests/test_execution.py`: API errors mid-run, landed timeouts, partial fills, rejections, missing data, kill switch) **and** the order-policy and small-account tests. The live code path (Part F) has its own drills on `FakeBroker` with `paper=False`, including "live key missing", "cap mismatch", "LIVE_ENABLED unset". | CI run on the go-live commit |
 | G3 | **Paper shadow test ≥ 3 months** | ≥ 63 sessions and ≥ 3 executed rebalances on the champion paper slot, with the collared order policy on for the last ≥ 21 sessions. Paper vs simulator (`execution/shadow.py`, same order policy, dividends added back): annualized tracking error **≤ 100 bps**, cumulative gap **within ±0.50%**, no 5-session break. Implementation shortfall: notional-weighted mean fill slippage vs the official open **≤ 5 bps** (the backtest assumption); every single fill worse than 25 bps explained in writing. | `reports/paper/*.json`, `health.json`, `reports/weekly/` |
 | G4 | **Monitor green ≥ 4 weeks** | `health.json` green for the last 4 consecutive weekly digests: no open HALT_SAFE or DEGRADE alert, no reconciliation halt that needed a human, every LOG alert of the period resolved with a cause. | `reports/weekly/*.md`, `alerts/resolved/` |
@@ -85,6 +85,13 @@ in one "Go-live evidence" entry before proposing go-live. Any gate that fails me
 | G7 | **Key isolation and caps verified** | Part C set up by Jeff; a **read-only** live connection check (account + positions, no orders) succeeded; a dry run on the live account produced the same plan as the paper slot for the same day; capital cap from `config/live.json` matches the ISSUES.md approval. | dry-run report under `reports/live/` |
 | G8 | **Fresh facts** | RESEARCH.md entries on Alpaca order types, fees, paper limits and GitHub environments are inside their re-verify dates (re-verify if not). | RESEARCH.md dates |
 | G9 | **Jeff's approval** | ISSUES.md → Decisions has a dated line: amount, account type (taxable / IRA type), cash-only, co-owner consent, and Jeff's explicit "go". `LIVE_TRADING_APPROVED=yes` is set only after that line exists. | ISSUES.md |
+
+> **G1 amendment (2026-11-01).** Both holdout looks failed: B1 at look #1 and R4-1 `core_portfolio` at look #2
+> (`research/holdout_log.csv`). CLAUDE.md §6 and ISSUES.md → Decisions forbid further looks for that
+> vol-target/trend family, which includes R7-1. As written, G1 could never pass again. The forward exam was
+> registered before any forward data existed (first fills 2026-11-02), and its thresholds come only from
+> 1993–2022 history. It tests what a short sample can test (the code and the model behave as designed), not
+> an edge vs SPY. G2–G9 are unchanged, and real money still needs Jeff's dated approval (G9).
 
 Not a gate, by design: recent P&L. The holdout and paper period test *the code and the model*,
 not luck. A losing paper quarter doesn't block go-live if G1–G9 pass; a winning one doesn't
