@@ -355,6 +355,8 @@ Rules for all items:
      y (t 0.6), but +1.6 vs IWN.
    - Spec: DFSVX NAV 1993+ (a live fund series, so its own 0.30% fee is included) as the sleeve, annual rebalance.
    - Bar: PRE_DEV CAGR > SPY + 0.5 pp and DD no worse than SPY + 5 pp. Prior: probably fails on DEV (2016–22).
+   - ✎ Done 2026-11-01 on Ken French 1926–2015 instead of DFSVX NAV: exploration PASS (+1.22 pp/yr; post-1993
+     +0.88, t 1.45) → [explore_scv1_smallvalue_tilt.md](explore_scv1_smallvalue_tilt.md).
 
 10. **MOM-QQQ: B1 vol-target rule applied to QQQ (exploration).**
     - Hypothesis: a concentration/growth tilt plus our existing crash control beats SPY. Live: QQQ +2.1 pp/yr over

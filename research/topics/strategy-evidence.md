@@ -2,7 +2,7 @@
 
 > **Last reviewed:** 2026-11-01 · **Re-verify by:** 2027-11-01 (literature, yearly); Alpaca/regulatory bullets of the 2026-11 scout: 2027-01-31
 > **Grade summary:** mostly B (gross, long-short, in-sample); A only for meta-evidence on decay and costs (McLean-Pontiff, Chen-Velikov, Cederburg); support/resistance C
-> **Related slots:** slot1 B1 (vol targeting), slot2 STMOM, slot3 A1 quality, slot6 SM-1
+> **Related slots:** slot1 B1 (vol targeting), slot2 STMOM, slot3 A1 quality, slot6 SM-1; SCV-1 exploration (small-value tilt)
 > Part of the research knowledge base: read [RESEARCH.md](../../RESEARCH.md) first; conventions in [research/README.md](../README.md).
 > Moved here from RESEARCH.md on 2026-11-01 (restructure, content unchanged): "Strategy evidence: what actually beats the market", "Stock-selection signals: what survives (cross-sectional)", "Timing, allocation, ML, and intraday: evidence review" and "Monthly research scout, 2026-11". The first two overlap on profitability/quality and insider buying: the first is the short verdict, the second the detailed per-signal evidence.
 
@@ -97,6 +97,22 @@ Over 2016+ only profitability, low accruals, and avoiding issuers pointed the ri
 and **none is statistically significant**. The standard error of the Sharpe ratio over 7
 years is about 0.38, so **a Sharpe edge of 0.1–0.2 over SPY can't be detected in our
 development window.** Favor signals with long out-of-sample histories.
+
+### Small-cap value tilt: own deep-history test (SCV-1, 2026-11-01)
+
+*Exploration, prereg `research/prereg/explore_scv1_smallvalue_tilt.md`; full result
+[explore_scv1_smallvalue_tilt](../results/explore_scv1_smallvalue_tilt.md); 7 registry rows `scv_tilt`.*
+- 75% French market + 25% French 2×3 SMALL HiBM (value-weighted), December rebalance, net of 0.25%/yr (sleeve),
+  0.09%/yr (market), era internal costs and 10 bps rebalance: **+1.22 pp/yr CAGR, t 3.34, 1926–2015**; Sharpe
+  0.442 vs 0.412; max DD −84.7% vs −83.7%; 7/9 decades positive; plateau 15/35% both pass. ✅ PASS (exploration) [B].
+- **Decay:** pre-1963 +0.94 (t 1.76), 1963–2015 +1.41 (t 3.67), **1994–2015 +0.88 (t 1.45)**, 2006–15 −0.51,
+  DEV 2016–22 +0.02 (report only). Consistent with McLean-Pontiff decay; live DFSVX vs SPY +0.76 (t 0.6),
+  −3.1 since 2016 (evidence map, already seen).
+- Crashes: lost more than the market in 19 of 28 bears (median ratio 1.08), recovered faster in 20 of 28: a
+  risk premium, not a shield. Rebalance tax ≈ 0.23–0.25 pp/yr at 15% in a taxable account.
+- **For us:** a defensible long-run tilt for the equity leg (AVUV 0.25%, DFSV, VBR, IJS); post-publication
+  evidence is not significant, so it cannot be graded A for "beats SPY". Confirmation would need unseen data
+  (French international 2×3, forward paper).
 
 **Shortlist (free data, code-ready).** Universe: top 1,000 US stocks by market cap,
 point-in-time, price ≥ $5, 60-day median dollar volume ≥ $5M. Score: percentile ranks,
