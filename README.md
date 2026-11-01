@@ -228,7 +228,10 @@ files on the `paper-reports` branch:
   has a "vs control" column (each account's return minus the buy-and-hold SPY control account's,
   slot9, over the same days) and a "How noisy are paper fills?" paragraph: the control vs SPY's
   price move (paper-execution noise) and vs SPY's official total return (adds the dividends paper
-  accounts never receive).
+  accounts never receive). An "Is each account behaving normally?" section says where each
+  account's recent numbers fall in the range its strategy showed in pre-2023 backtests ("slot5 is
+  at the 30th percentile of what we expected: normal"); numbers outside the 5th-95th percentile are
+  logged as notes for a closer look and never pause trading (`config/expected_bands.json`).
 - `health.json` (all slots combined), `health/<slot>.json` and `alerts/<slot>/open|resolved/*.json`:
   precise, machine-readable details for the scheduled maintenance check (Claude).
 
