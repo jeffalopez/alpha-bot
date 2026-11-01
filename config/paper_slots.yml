@@ -1,6 +1,7 @@
 # Paper slots and virtual forward tests: the single source of truth for what runs where.
 #
-# Alpaca allows 3 paper accounts per login, so there are three reusable "slots". Strategies move
+# Alpaca allows 3 paper accounts per login. Slots 1-3 are on the first login and slots 4-6 on a second
+# login (added 2026-11-01). Slots are reusable. Strategies move
 # between the challenger slots by editing this file, not by renaming accounts or secrets.
 # The GitHub workflows (paper-trade.yml, monitor.yml) list the same slots and key names in their
 # matrix; tests/test_slots.py fails if they drift apart.
@@ -70,6 +71,19 @@ slots:
     since: "2026-11-02"
     order_policy: collar
     collar_pct: 0.05                   # 2% misses a leg on 6.9% of its order days (see header)
+
+  slot6:
+    role: challenger_core
+    account: PA3ZM6X06                 # second Alpaca login
+    strategy: core_portfolio           # R4-1: B1 + R3-1 + R3-2 sleeve via the allocator (the live candidate)
+    params: {cash_symbol: BIL}         # fdm defaults to the frozen R3-1 value (1.131574531594665)
+    symbols: [SPY, EFA, IEF, TLT, GLD, DBC, BIL]
+    key_env: ALPACA_PAPER6_API_KEY
+    secret_env: ALPACA_PAPER6_SECRET_KEY
+    lookback: 1260                     # same as the virtual core_portfolio entry
+    since: "2026-11-02"
+    order_policy: collar
+    collar_pct: 0.02                   # same ETF set as slot2 (2% -> 2.7% missed legs on DEV)
 
 # Virtual forward tests: no broker account. Every trading day the runner computes target weights
 # from live data with the same adapters as the paper engine, simulates fills at the next open with

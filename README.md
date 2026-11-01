@@ -111,6 +111,7 @@ strategy runs where is set in **`config/paper_slots.yml`**:
 | slot1 | champion | `spy_voltarget` (B1): S&P 500 vs Treasury bills, steady risk | PA33TQDMN ($100k) |
 | slot2 | challenger A | `b1_trend_blend`: B1 + a trend-following ETF sleeve (stocks abroad, bonds, gold, commodities) | PA3KM8HIF ($1M) |
 | slot3 | challenger B | `spy_carver`: S&P 500 vs Treasury bills, sized by trend strength and risk | PA3N9OKES ($1M) |
+| slot6 | challenger core | `core_portfolio`: the blended core portfolio (the main live candidate) | PA3ZM6X06 ($1M, second login) |
 | virtual | forward tests | `spy_vixtarget`, `etf_trend_sleeve` (from 2026-10-30) | none |
 
 A GitHub Actions workflow (`.github/workflows/paper-trade.yml`) runs every weekday morning before
@@ -152,7 +153,7 @@ To run it by hand:
 
 Setup for the scheduled bot: repo secrets `ALPACA_API_KEY`/`ALPACA_SECRET_KEY` (slot1),
 `ALPACA_PAPER2_API_KEY`/`ALPACA_PAPER2_SECRET_KEY` (slot2) and
-`ALPACA_PAPER3_API_KEY`/`ALPACA_PAPER3_SECRET_KEY` (slot3), all paper keys. A slot whose keys are
+`ALPACA_PAPER3_API_KEY`/`ALPACA_PAPER3_SECRET_KEY` (slot3) and `ALPACA_PAPER6_*` (slot6), all paper keys. A slot whose keys are
 missing refuses to run (it never borrows another slot's keys). Optional repo variables:
 `PAPER_STRATEGY`, `PAPER_PARAMS`, `PAPER_SYMBOLS` (override **slot1 only**, for back-compat) and
 `ALPHA_BOT_KILL_SWITCH` (`halt` stops trading, `flatten` sells everything at the next open; all
