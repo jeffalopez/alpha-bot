@@ -46,23 +46,23 @@
   "version": 1
  },
  "budget": {
-  "as_of": "2026-11-01T21:20:15Z",
+  "as_of": "2026-11-01T21:49:02Z",
   "cap": 2000,
-  "headroom": 388.3,
+  "headroom": 351.3,
   "month": "2026-11",
   "optional_dispatched": [],
   "override": null,
   "p_cap": 0.0,
-  "projected": 1469.5,
-  "projected_essential": 1279.0,
+  "projected": 1506.5,
+  "projected_essential": 1316.0,
   "reserve": 1367.7,
   "skipped_jobs": [],
   "tier": "green",
-  "tier_reason": "projected 1470 (scheduled 1470)",
-  "used": 244,
+  "tier_reason": "projected 1506 (scheduled 1506)",
+  "used": 281,
   "warnings": [],
   "words": [
-   "GitHub Actions minutes this month (2026-11): **244 of 2,000 used**, on course for about **1,470** by month-end. Budget level: \ud83d\udfe2 green (everything runs).",
+   "GitHub Actions minutes this month (2026-11): **281 of 2,000 used**, on course for about **1,506** by month-end. Budget level: \ud83d\udfe2 green (everything runs).",
    "Chance of hitting the free limit this month: under 0.01% (a 1,368-minute reserve is held back for trading and monitoring).",
    "No jobs have been skipped this month."
   ]
@@ -79,7 +79,7 @@
   "start": null
  },
  "day": "2026-11-01",
- "generated_at": "2026-11-01T16:20:19-05:00",
+ "generated_at": "2026-11-01T16:49:06-05:00",
  "health": "green",
  "layout": "slots",
  "leaderboard": [],
