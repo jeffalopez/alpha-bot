@@ -2,7 +2,7 @@
 
 - Pre-registration: `research/prereg/rerun_r6_1_crash_only.md` (sha256 `173c1ad7bd9a`, committed in `8e21627e2e49`); kind `rerun`, family `r6_crash_only`; re-run of `research/prereg/round6_crash_only.md`
 - Strategy `alpha_bot.strategies.round6:SpyCrashOnly` params `{"cash_symbol": "CASH"}`; free params ['v_hi', 'v_target']
-- Code `64da9f5bb356`, run 2026-11-01T20:07:44+00:00 on local; 24 registry rows (0 trials, the rest `rerun`); registry N = 346 trials
+- Code `0347df1e87f8`, run 2026-11-01T21:50:41+00:00 on local; 24 registry rows (0 trials, the rest `rerun`); registry N = 426 trials
 - Holdout (2023-01-01 → today): **not evaluated** (the runner cannot; only `backtest/holdout.py` can).
 
 ## Bars (pre-registered; PASS needs all)
@@ -44,8 +44,8 @@
 | b1 | INTL/EWL | 10 | 2000-01-03 → 2022-12-30 | 0.433 | 0.382 | 0.328 | 0.0546 | 0.0599 | -0.368 | -0.516 | 0.198 | 0.000 | pass | rerun |
 | main | INTL/EWQ | 10 | 2000-01-03 → 2022-12-30 | 0.235 | 0.275 | 0.153 | 0.0269 | 0.0383 | -0.497 | -0.614 | 0.127 | 0.000 | pass | rerun |
 | b1 | INTL/EWQ | 10 | 2000-01-03 → 2022-12-30 | 0.219 | 0.275 | 0.122 | 0.0225 | 0.0383 | -0.447 | -0.614 | 0.094 | 0.000 | pass | rerun |
-| main | DEV | 10 | 2016-01-04 → 2022-12-30 | 0.734 | 0.672 | 0.662 | 0.1072 | 0.1159 | -0.235 | -0.337 | 0.304 | 0.020 | pass | rerun |
-| b1 | DEV | 10 | 2016-01-04 → 2022-12-30 | 0.745 | 0.672 | 0.662 | 0.0947 | 0.1159 | -0.196 | -0.337 | 0.185 | 0.022 | pass | rerun |
+| main | DEV | 10 | 2016-01-04 → 2022-12-30 | 0.734 | 0.672 | 0.662 | 0.1072 | 0.1159 | -0.235 | -0.337 | 0.304 | 0.031 | pass | rerun |
+| b1 | DEV | 10 | 2016-01-04 → 2022-12-30 | 0.745 | 0.672 | 0.662 | 0.0947 | 0.1159 | -0.196 | -0.337 | 0.185 | 0.034 | pass | rerun |
 | main | DEEPHIST | 10 | 1970-01-31 → 1992-12-31 | 0.720 | 0.734 | 0.259 | 0.1102 | 0.1137 | -0.453 | -0.465 | n/a | n/a | n/a | rerun |
 | b1 | DEEPHIST | 10 | 1970-01-31 → 1992-12-31 | 0.755 | 0.734 | 0.268 | 0.1107 | 0.1137 | -0.410 | -0.465 | n/a | n/a | n/a | rerun |
 
@@ -83,6 +83,7 @@
 | main | DEV | 10 | 0.7340 / 0.7340 | 0.10725 / 0.10725 | -0.23528 / -0.23528 | True | ✅ |
 | b1 | DEV | 10 | 0.7452 / 0.7452 | 0.09469 / 0.09469 | -0.19587 / -0.19587 | True | ✅ |
 | main | DEEPHIST | 10 | 0.7196 / 0.7196 | 0.11017 / 0.11017 | -0.45330 / -0.45330 | None | ✅ |
+| b1 | DEEPHIST | 10 | 0.7549 / 0.7549 | 0.11067 / 0.11067 | -0.40962 / -0.40962 | None | ✅ |
 
 **Reproduced:** True
 

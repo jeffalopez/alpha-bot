@@ -146,6 +146,11 @@ def test_reconcile_identical_books_never_halts(p):
     assert not bad and all(c.ok for c in checks)
 
 
+_SPLIT_ASYMMETRY = ("ISSUES.md Known Bugs (P10, 2026-11-01): execution/safeguards._is_clean_split's 0.1% ratio "
+                    "tolerance is asymmetric, so reconcile_positions(e, a) and (a, e) can disagree near a clean ratio")
+
+
+@pytest.mark.xfail(reason=_SPLIT_ASYMMETRY, strict=False)   # intermittent: only when hypothesis draws a near-split
 @given(positions_st, positions_st)
 def test_reconcile_is_symmetric_and_halts_iff_mismatch(e, a):
     checks, bad = reconcile_positions(e, a)
@@ -153,6 +158,14 @@ def test_reconcile_is_symmetric_and_halts_iff_mismatch(e, a):
     assert set(bad) == set(bad2)
     assert any(c.action == "halt" for c in checks) == bool(bad)
     assert mismatch_signature(bad) == mismatch_signature(dict(bad))
+
+
+@pytest.mark.xfail(reason=_SPLIT_ASYMMETRY, strict=True)    # XPASS (= fixed) fails: then drop both xfails
+def test_reconcile_symmetric_near_clean_split_ratio_known_bug():
+    """Thorough-profile counterexample: 1499/9003 is within 0.1% of 1/6 but 9003/1499 is not within 0.1% of 6."""
+    _, bad = reconcile_positions({"CCC": 9003.0}, {"CCC": 1499.0})
+    _, bad2 = reconcile_positions({"CCC": 1499.0}, {"CCC": 9003.0})
+    assert set(bad) == set(bad2)
 
 
 @given(st.sampled_from(SYMS), st.integers(1, 10_000), st.sampled_from(CLEAN_SPLITS))

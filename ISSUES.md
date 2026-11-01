@@ -1062,6 +1062,18 @@
 
 ## 🐛 Known Bugs
 
+- [ ] **Reconciliation split check is asymmetric (`execution/safeguards.py`, found by P10 thorough run 2026-11-01;
+      not fixed: `execution/` owned by another agent today).** `_is_clean_split` accepts `|actual/expected ÷ c − 1| <
+      1e-3` for each clean ratio c, and that test is not symmetric in (expected, actual). Repro:
+      `PYTHONPATH=src .venv/bin/python -c "from alpha_bot.execution.safeguards import reconcile_positions as r;
+      print(r({'CCC': 9003.0}, {'CCC': 1499.0})[1], r({'CCC': 1499.0}, {'CCC': 9003.0})[1])"` → `{} {'CCC': (1499.0,
+      9003.0)}`: expecting 9003 shares and holding 1499 passes as a 1:6 reverse split (ratio 0.16650, −0.0999% from
+      1/6), the reverse direction halts (ratio 6.006, +0.1001%). Impact: low (boundary case; halting is the safe
+      side), but whether a mismatch halts the bot should not depend on argument order. Suggested fix: compare
+      `abs(math.log(r / c)) < 1e-3` (symmetric), and consider a share-count tolerance for cash-in-lieu rounding
+      instead of a pure ratio tolerance. Tests: `tests/property/test_prop_execution.py::
+      test_reconcile_is_symmetric_and_halts_iff_mismatch` is marked `xfail(strict=False)` and the pinned repro
+      `test_reconcile_symmetric_near_clean_split_ratio_known_bug` is `xfail(strict=True)`; remove both marks with the fix.
 - [ ] **Needs-review (chaos drills 2026-11-01, `execution/*` not edited by the drill agent):**
       1. **A corrupt day-lab state blinds its monitor.** `execution/daylab.load_lab_state` (`daylab.py:378-384`)
          raises on a truncated/garbage `state/<lab>/daylab.json`, and `run_lab_monitor` (`daylab.py:1054`) calls
@@ -1192,6 +1204,23 @@
 
 ## ✅ Done
 
+- 2026-11-01: **P10: full suite under `HYPOTHESIS_PROFILE=thorough`; backtest engines made long-only.**
+  Thorough found `tests/property/test_prop_engine.py::test_core_invariants` failing: with `allow_short=True` a 0.5
+  short whose price triples drove reference-engine equity from 100,000 to −99.95. **Decision (Claude, hands-off):**
+  the research engines reject shorts rather than conditioning the invariant. Reason: CLAUDE.md §4 forbids shorts on
+  every live path, `portfolio/allocator.py` already refuses `allow_short=True`, and neither engine models margin,
+  borrow cost or forced buy-in, so any short result would be wrong, not just optimistic. `run_backtest` and
+  `run_vector_backtest` now raise `ValueError` on a short-allowing `RiskManager`, on a gate that approves a
+  negative target, and (vector) on `long_only=False`; negative strategy targets are still clipped to 0 (flat).
+  No caller in `src/` or `scripts/` used either flag on these engines (the I1–I3 intraday short trials ran on
+  `backtest/intraday.py`, untouched). Regression tests: `test_engines_refuse_shorts`,
+  `test_negative_targets_are_flat_not_short_in_both_engines`. **No research result changed:** three frozen specs
+  re-run through the runner as `kind="rerun"` (R6-1 `spy_crash_only` + B1 comparator, all windows; R3-1
+  `spy_carver` + B1, PRE_DEV/DEV at 5/10/20 bps; R3-2 `etf_trend_sleeve`, PRE_DEV/DEV at 5/10/20 bps), every
+  row matching the registry ("Reproduced: True", `research/results/rerun-*.md`). New rerun preregs:
+  `research/prereg/rerun_r3_1_spy_carver.md`, `rerun_r3_2_etf_trend_sleeve.md`. The only other thorough (and
+  intermittent default-profile) failure was in `execution/` (reconciliation split check): written up under Known
+  Bugs with a repro, tests quarantined with xfail marks, code not touched.
 - 2026-11-01: **Coverage audit of the order path + risk-ranked tests** (`reports/quality/coverage_2026-11.md`).
   Line+branch coverage measured per module (combined 80.8% → 82.3%; order path e.g. alpaca_broker 51 → 82%, rebalance 91 → 97%, monitor CLI 0 → 87%); uncovered code ranked by risk
   and the top branches tested: property suites `tests/property/test_prop_{execution,monitor,slots,budget,fallback,

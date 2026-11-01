@@ -15,8 +15,8 @@
   "v_hi",
   "v_target"
  ],
- "git_sha": "64da9f5bb356",
- "run_at": "2026-11-01T20:07:44+00:00",
+ "git_sha": "0347df1e87f8",
+ "run_at": "2026-11-01T21:50:41+00:00",
  "verdict": "FAIL",
  "bars": [
   {
@@ -259,8 +259,8 @@
   }
  ],
  "gates": {
-  "n_trials": 346,
-  "sr_variance": 0.0010651489263246497,
+  "n_trials": 426,
+  "sr_variance": 0.0009233723636075354,
   "spa": {
    "PRE_DEV": {
     "p": 1.0,
@@ -333,7 +333,7 @@
     "n_obs": 5773.0,
     "period_start": "1993-01-29",
     "period_end": "2015-12-31",
-    "dsr": 6.2312687646448595e-06
+    "dsr": 2.9501008832810705e-05
    },
    "bench": {
     "sharpe": 0.5477676509531765,
@@ -376,7 +376,7 @@
     "n_obs": 5773.0,
     "period_start": "1993-01-29",
     "period_end": "2015-12-31",
-    "dsr": 8.559952567099849e-06
+    "dsr": 3.945955913037258e-05
    },
    "bench": {
     "sharpe": 0.5477676509531765,
@@ -420,7 +420,7 @@
     "n_obs": 5773.0,
     "period_start": "1993-01-29",
     "period_end": "2015-12-31",
-    "dsr": 6.9990225087801505e-06
+    "dsr": 3.285011513587399e-05
    },
    "bench": {
     "sharpe": 0.5478819443950661,
@@ -463,7 +463,7 @@
     "n_obs": 5773.0,
     "period_start": "1993-01-29",
     "period_end": "2015-12-31",
-    "dsr": 1.0383708203665076e-05
+    "dsr": 4.717232167505969e-05
    },
    "bench": {
     "sharpe": 0.5478819443950661,
@@ -507,7 +507,7 @@
     "n_obs": 5773.0,
     "period_start": "1993-01-29",
     "period_end": "2015-12-31",
-    "dsr": 4.929592302804764e-06
+    "dsr": 2.3746652190792528e-05
    },
    "bench": {
     "sharpe": 0.5475388985182114,
@@ -550,7 +550,7 @@
     "n_obs": 5773.0,
     "period_start": "1993-01-29",
     "period_end": "2015-12-31",
-    "dsr": 5.7859302800555845e-06
+    "dsr": 2.746425891819726e-05
    },
    "bench": {
     "sharpe": 0.5475388985182114,
@@ -595,7 +595,7 @@
     "n_obs": 5786.0,
     "period_start": "2000-01-03",
     "period_end": "2022-12-30",
-    "dsr": 6.655120898813038e-12
+    "dsr": 7.258876832949568e-11
    },
    "bench": {
     "sharpe": 0.14628900598707267,
@@ -639,7 +639,7 @@
     "n_obs": 5786.0,
     "period_start": "2000-01-03",
     "period_end": "2022-12-30",
-    "dsr": 2.2022716983371993e-11
+    "dsr": 2.2583679371024346e-10
    },
    "bench": {
     "sharpe": 0.14628900598707267,
@@ -684,7 +684,7 @@
     "n_obs": 5786.0,
     "period_start": "2000-01-03",
     "period_end": "2022-12-30",
-    "dsr": 5.773015399057613e-11
+    "dsr": 5.618168708032556e-10
    },
    "bench": {
     "sharpe": 0.22105267979132714,
@@ -728,7 +728,7 @@
     "n_obs": 5786.0,
     "period_start": "2000-01-03",
     "period_end": "2022-12-30",
-    "dsr": 1.000820537555569e-10
+    "dsr": 9.45400313590028e-10
    },
    "bench": {
     "sharpe": 0.22105267979132714,
@@ -773,7 +773,7 @@
     "n_obs": 5786.0,
     "period_start": "2000-01-03",
     "period_end": "2022-12-30",
-    "dsr": 6.364819782334052e-11
+    "dsr": 6.161889887223992e-10
    },
    "bench": {
     "sharpe": 0.21775975637190337,
@@ -817,7 +817,7 @@
     "n_obs": 5786.0,
     "period_start": "2000-01-03",
     "period_end": "2022-12-30",
-    "dsr": 4.805633668780729e-11
+    "dsr": 4.721457669276674e-10
    },
    "bench": {
     "sharpe": 0.21775975637190337,
@@ -862,7 +862,7 @@
     "n_obs": 5786.0,
     "period_start": "2000-01-03",
     "period_end": "2022-12-30",
-    "dsr": 4.3740512989387526e-08
+    "dsr": 2.892551625999218e-07
    },
    "bench": {
     "sharpe": 0.373749085596971,
@@ -906,7 +906,7 @@
     "n_obs": 5786.0,
     "period_start": "2000-01-03",
     "period_end": "2022-12-30",
-    "dsr": 1.3577973217993033e-07
+    "dsr": 8.354348619565855e-07
    },
    "bench": {
     "sharpe": 0.373749085596971,
@@ -951,7 +951,7 @@
     "n_obs": 5786.0,
     "period_start": "2000-01-03",
     "period_end": "2022-12-30",
-    "dsr": 2.1577292730334818e-08
+    "dsr": 1.4913972784524887e-07
    },
    "bench": {
     "sharpe": 0.4098615085375919,
@@ -995,7 +995,7 @@
     "n_obs": 5786.0,
     "period_start": "2000-01-03",
     "period_end": "2022-12-30",
-    "dsr": 7.228604903541935e-08
+    "dsr": 4.6253253871419986e-07
    },
    "bench": {
     "sharpe": 0.4098615085375919,
@@ -1040,7 +1040,7 @@
     "n_obs": 5786.0,
     "period_start": "2000-01-03",
     "period_end": "2022-12-30",
-    "dsr": 9.328811750863863e-08
+    "dsr": 5.921076990933472e-07
    },
    "bench": {
     "sharpe": 0.38200315769578025,
@@ -1084,7 +1084,7 @@
     "n_obs": 5786.0,
     "period_start": "2000-01-03",
     "period_end": "2022-12-30",
-    "dsr": 9.85806360986885e-08
+    "dsr": 6.225124230541113e-07
    },
    "bench": {
     "sharpe": 0.38200315769578025,
@@ -1129,7 +1129,7 @@
     "n_obs": 5786.0,
     "period_start": "2000-01-03",
     "period_end": "2022-12-30",
-    "dsr": 3.8796899026749543e-10
+    "dsr": 3.400660031349645e-09
    },
    "bench": {
     "sharpe": 0.2751007931698017,
@@ -1173,7 +1173,7 @@
     "n_obs": 5786.0,
     "period_start": "2000-01-03",
     "period_end": "2022-12-30",
-    "dsr": 2.349650474187115e-10
+    "dsr": 2.118121733563072e-09
    },
    "bench": {
     "sharpe": 0.2751007931698017,
@@ -1217,7 +1217,7 @@
     "n_obs": 1761.0,
     "period_start": "2016-01-04",
     "period_end": "2022-12-30",
-    "dsr": 0.01986453400566629
+    "dsr": 0.03120428438692019
    },
    "bench": {
     "sharpe": 0.6717780491926248,
@@ -1260,7 +1260,7 @@
     "n_obs": 1761.0,
     "period_start": "2016-01-04",
     "period_end": "2022-12-30",
-    "dsr": 0.02191005018953207
+    "dsr": 0.0340965033105336
    },
    "bench": {
     "sharpe": 0.6717780491926248,
@@ -1363,8 +1363,8 @@
    "bps": 10.0,
    "country": null,
    "strategy": "spy_crash_only",
-   "registry_timestamp": "2026-11-01T03:28:51+00:00",
-   "registry_kind": "robustness_predev",
+   "registry_timestamp": "2026-11-01T20:07:32+00:00",
+   "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
      "new": 0.6045,
@@ -1396,7 +1396,7 @@
    "bps": 10.0,
    "country": null,
    "strategy": "spy_voltarget",
-   "registry_timestamp": "2026-11-01T03:28:51+00:00",
+   "registry_timestamp": "2026-11-01T20:07:32+00:00",
    "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
@@ -1429,8 +1429,8 @@
    "bps": 5.0,
    "country": null,
    "strategy": "spy_crash_only",
-   "registry_timestamp": "2026-11-01T03:28:50+00:00",
-   "registry_kind": "robustness_predev",
+   "registry_timestamp": "2026-11-01T20:07:32+00:00",
+   "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
      "new": 0.6098,
@@ -1462,7 +1462,7 @@
    "bps": 5.0,
    "country": null,
    "strategy": "spy_voltarget",
-   "registry_timestamp": "2026-11-01T02:18:44+00:00",
+   "registry_timestamp": "2026-11-01T20:07:32+00:00",
    "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
@@ -1495,8 +1495,8 @@
    "bps": 20.0,
    "country": null,
    "strategy": "spy_crash_only",
-   "registry_timestamp": "2026-11-01T03:28:51+00:00",
-   "registry_kind": "stress",
+   "registry_timestamp": "2026-11-01T20:07:32+00:00",
+   "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
      "new": 0.5939,
@@ -1528,7 +1528,7 @@
    "bps": 20.0,
    "country": null,
    "strategy": "spy_voltarget",
-   "registry_timestamp": "2026-11-01T02:18:44+00:00",
+   "registry_timestamp": "2026-11-01T20:07:32+00:00",
    "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
@@ -1561,8 +1561,8 @@
    "bps": 10.0,
    "country": "EWJ",
    "strategy": "spy_crash_only@EWJ",
-   "registry_timestamp": "2026-11-01T03:28:51+00:00",
-   "registry_kind": "robustness_intl",
+   "registry_timestamp": "2026-11-01T20:07:33+00:00",
+   "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
      "new": 0.11,
@@ -1594,7 +1594,7 @@
    "bps": 10.0,
    "country": "EWJ",
    "strategy": "spy_voltarget@EWJ",
-   "registry_timestamp": "2026-11-01T03:28:51+00:00",
+   "registry_timestamp": "2026-11-01T20:07:33+00:00",
    "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
@@ -1627,8 +1627,8 @@
    "bps": 10.0,
    "country": "EWG",
    "strategy": "spy_crash_only@EWG",
-   "registry_timestamp": "2026-11-01T03:28:51+00:00",
-   "registry_kind": "robustness_intl",
+   "registry_timestamp": "2026-11-01T20:07:34+00:00",
+   "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
      "new": 0.1751,
@@ -1660,7 +1660,7 @@
    "bps": 10.0,
    "country": "EWG",
    "strategy": "spy_voltarget@EWG",
-   "registry_timestamp": "2026-11-01T03:28:51+00:00",
+   "registry_timestamp": "2026-11-01T20:07:34+00:00",
    "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
@@ -1693,8 +1693,8 @@
    "bps": 10.0,
    "country": "EWU",
    "strategy": "spy_crash_only@EWU",
-   "registry_timestamp": "2026-11-01T03:28:52+00:00",
-   "registry_kind": "robustness_intl",
+   "registry_timestamp": "2026-11-01T20:07:34+00:00",
+   "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
      "new": 0.1781,
@@ -1726,7 +1726,7 @@
    "bps": 10.0,
    "country": "EWU",
    "strategy": "spy_voltarget@EWU",
-   "registry_timestamp": "2026-11-01T03:28:52+00:00",
+   "registry_timestamp": "2026-11-01T20:07:34+00:00",
    "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
@@ -1759,8 +1759,8 @@
    "bps": 10.0,
    "country": "EWC",
    "strategy": "spy_crash_only@EWC",
-   "registry_timestamp": "2026-11-01T03:28:52+00:00",
-   "registry_kind": "robustness_intl",
+   "registry_timestamp": "2026-11-01T20:07:34+00:00",
+   "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
      "new": 0.3986,
@@ -1792,7 +1792,7 @@
    "bps": 10.0,
    "country": "EWC",
    "strategy": "spy_voltarget@EWC",
-   "registry_timestamp": "2026-11-01T03:28:52+00:00",
+   "registry_timestamp": "2026-11-01T20:07:35+00:00",
    "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
@@ -1825,8 +1825,8 @@
    "bps": 10.0,
    "country": "EWA",
    "strategy": "spy_crash_only@EWA",
-   "registry_timestamp": "2026-11-01T03:28:52+00:00",
-   "registry_kind": "robustness_intl",
+   "registry_timestamp": "2026-11-01T20:07:35+00:00",
+   "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
      "new": 0.3726,
@@ -1858,7 +1858,7 @@
    "bps": 10.0,
    "country": "EWA",
    "strategy": "spy_voltarget@EWA",
-   "registry_timestamp": "2026-11-01T03:28:53+00:00",
+   "registry_timestamp": "2026-11-01T20:07:36+00:00",
    "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
@@ -1891,8 +1891,8 @@
    "bps": 10.0,
    "country": "EWL",
    "strategy": "spy_crash_only@EWL",
-   "registry_timestamp": "2026-11-01T03:28:53+00:00",
-   "registry_kind": "robustness_intl",
+   "registry_timestamp": "2026-11-01T20:07:36+00:00",
+   "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
      "new": 0.4316,
@@ -1924,7 +1924,7 @@
    "bps": 10.0,
    "country": "EWL",
    "strategy": "spy_voltarget@EWL",
-   "registry_timestamp": "2026-11-01T03:28:53+00:00",
+   "registry_timestamp": "2026-11-01T20:07:36+00:00",
    "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
@@ -1957,8 +1957,8 @@
    "bps": 10.0,
    "country": "EWQ",
    "strategy": "spy_crash_only@EWQ",
-   "registry_timestamp": "2026-11-01T03:28:53+00:00",
-   "registry_kind": "robustness_intl",
+   "registry_timestamp": "2026-11-01T20:07:37+00:00",
+   "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
      "new": 0.2354,
@@ -1990,7 +1990,7 @@
    "bps": 10.0,
    "country": "EWQ",
    "strategy": "spy_voltarget@EWQ",
-   "registry_timestamp": "2026-11-01T03:28:53+00:00",
+   "registry_timestamp": "2026-11-01T20:07:37+00:00",
    "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
@@ -2023,8 +2023,8 @@
    "bps": 10.0,
    "country": null,
    "strategy": "spy_crash_only",
-   "registry_timestamp": "2026-11-01T03:34:52+00:00",
-   "registry_kind": "dev",
+   "registry_timestamp": "2026-11-01T20:07:37+00:00",
+   "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
      "new": 0.734,
@@ -2056,7 +2056,7 @@
    "bps": 10.0,
    "country": null,
    "strategy": "spy_voltarget",
-   "registry_timestamp": "2026-11-01T03:34:52+00:00",
+   "registry_timestamp": "2026-11-01T20:07:37+00:00",
    "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
@@ -2089,8 +2089,8 @@
    "bps": 10.0,
    "country": null,
    "strategy": "deephist|spy_crash_only",
-   "registry_timestamp": "2026-11-01T03:28:53+00:00",
-   "registry_kind": "robustness_deephist",
+   "registry_timestamp": "2026-11-01T20:07:37+00:00",
+   "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
      "new": 0.7196,
@@ -2105,6 +2105,39 @@
     "max_drawdown": {
      "new": -0.4533,
      "registry": -0.4533,
+     "ok": true
+    },
+    "n_obs": {
+     "new": 276.0,
+     "registry": 276.0,
+     "ok": true
+    }
+   },
+   "returns_identical": null,
+   "match": true
+  },
+  {
+   "label": "b1",
+   "window": "DEEPHIST",
+   "bps": 10.0,
+   "country": null,
+   "strategy": "deephist|spy_voltarget",
+   "registry_timestamp": "2026-11-01T20:07:38+00:00",
+   "registry_kind": "rerun",
+   "metrics": {
+    "sharpe": {
+     "new": 0.7549,
+     "registry": 0.7549,
+     "ok": true
+    },
+    "cagr": {
+     "new": 0.11067,
+     "registry": 0.11067,
+     "ok": true
+    },
+    "max_drawdown": {
+     "new": -0.40962,
+     "registry": -0.40962,
      "ok": true
     },
     "n_obs": {
