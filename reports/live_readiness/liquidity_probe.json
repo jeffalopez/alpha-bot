@@ -1,0 +1,468 @@
+{
+ "end": "2026-10-30",
+ "assets": {
+  "SPY": {
+   "exchange": "ARCA",
+   "tradable": true,
+   "fractionable": true,
+   "status": "active"
+  },
+  "VOO": {
+   "exchange": "ARCA",
+   "tradable": true,
+   "fractionable": true,
+   "status": "active"
+  },
+  "BIL": {
+   "exchange": "ARCA",
+   "tradable": true,
+   "fractionable": true,
+   "status": "active"
+  },
+  "SGOV": {
+   "exchange": "NYSE",
+   "tradable": true,
+   "fractionable": true,
+   "status": "active"
+  },
+  "EFA": {
+   "exchange": "ARCA",
+   "tradable": true,
+   "fractionable": true,
+   "status": "active"
+  },
+  "IEF": {
+   "exchange": "NASDAQ",
+   "tradable": true,
+   "fractionable": true,
+   "status": "active"
+  },
+  "TLT": {
+   "exchange": "NASDAQ",
+   "tradable": true,
+   "fractionable": true,
+   "status": "active"
+  },
+  "GLD": {
+   "exchange": "ARCA",
+   "tradable": true,
+   "fractionable": true,
+   "status": "active"
+  },
+  "DBC": {
+   "exchange": "ARCA",
+   "tradable": true,
+   "fractionable": true,
+   "status": "active"
+  },
+  "UPRO": {
+   "exchange": "ARCA",
+   "tradable": true,
+   "fractionable": true,
+   "status": "active"
+  },
+  "EFO": {
+   "exchange": "ARCA",
+   "tradable": true,
+   "fractionable": true,
+   "status": "active"
+  },
+  "TYD": {
+   "exchange": "ARCA",
+   "tradable": true,
+   "fractionable": true,
+   "status": "active"
+  },
+  "TMF": {
+   "exchange": "ARCA",
+   "tradable": true,
+   "fractionable": true,
+   "status": "active"
+  },
+  "UGL": {
+   "exchange": "ARCA",
+   "tradable": true,
+   "fractionable": true,
+   "status": "active"
+  },
+  "EZJ": {
+   "exchange": "ARCA",
+   "tradable": true,
+   "fractionable": true,
+   "status": "active"
+  }
+ },
+ "volume": {
+  "EFA": {
+   "n": 64,
+   "median_shares": 10740949.5,
+   "median_dollar": 1143824951.284359,
+   "p10_dollar": 688786302.1998,
+   "last_close": 103.37,
+   "zero_volume_days": 0
+  },
+  "UGL": {
+   "n": 64,
+   "median_shares": 2697233.5,
+   "median_dollar": 130411744.312758,
+   "p10_dollar": 77390950.966812,
+   "last_close": 39.46,
+   "zero_volume_days": 0
+  },
+  "IEF": {
+   "n": 64,
+   "median_shares": 8862633.0,
+   "median_dollar": 805709334.4067805,
+   "p10_dollar": 441901069.659296,
+   "last_close": 91.76,
+   "zero_volume_days": 0
+  },
+  "TMF": {
+   "n": 64,
+   "median_shares": 4947369.5,
+   "median_dollar": 147445926.788021,
+   "p10_dollar": 87954670.625745,
+   "last_close": 29.85,
+   "zero_volume_days": 0
+  },
+  "DBC": {
+   "n": 64,
+   "median_shares": 665653.5,
+   "median_dollar": 22117844.1941495,
+   "p10_dollar": 11451857.525664002,
+   "last_close": 33.61,
+   "zero_volume_days": 0
+  },
+  "EFO": {
+   "n": 64,
+   "median_shares": 2693.5,
+   "median_dollar": 194640.5955755,
+   "p10_dollar": 70141.961845,
+   "last_close": 70.46,
+   "zero_volume_days": 0
+  },
+  "EZJ": {
+   "n": 64,
+   "median_shares": 1405.5,
+   "median_dollar": 94249.672853,
+   "p10_dollar": 23858.2884,
+   "last_close": 62.28,
+   "zero_volume_days": 0
+  },
+  "GLD": {
+   "n": 64,
+   "median_shares": 9073666.0,
+   "median_dollar": 3488660764.826827,
+   "p10_dollar": 2191825811.35518,
+   "last_close": 355.78,
+   "zero_volume_days": 0
+  },
+  "TYD": {
+   "n": 64,
+   "median_shares": 23006.0,
+   "median_dollar": 487777.0192155,
+   "p10_dollar": 159503.78044,
+   "last_close": 21.53,
+   "zero_volume_days": 0
+  },
+  "SGOV": {
+   "n": 64,
+   "median_shares": 20302675.5,
+   "median_dollar": 2041739846.753532,
+   "p10_dollar": 1634687230.5462081,
+   "last_close": 100.73,
+   "zero_volume_days": 0
+  },
+  "SPY": {
+   "n": 64,
+   "median_shares": 39848642.5,
+   "median_dollar": 30721707089.790222,
+   "p10_dollar": 22651962371.477295,
+   "last_close": 755.72,
+   "zero_volume_days": 0
+  },
+  "TLT": {
+   "n": 64,
+   "median_shares": 35031657.5,
+   "median_dollar": 2841983040.9024363,
+   "p10_dollar": 1718521045.3026,
+   "last_close": 81.84,
+   "zero_volume_days": 0
+  },
+  "UPRO": {
+   "n": 64,
+   "median_shares": 1828308.0,
+   "median_dollar": 275680972.38861,
+   "p10_dollar": 228467999.376232,
+   "last_close": 141.21,
+   "zero_volume_days": 0
+  },
+  "VOO": {
+   "n": 64,
+   "median_shares": 6356380.5,
+   "median_dollar": 4509480605.592586,
+   "p10_dollar": 3355353511.9173093,
+   "last_close": 694.81,
+   "zero_volume_days": 0
+  },
+  "BIL": {
+   "n": 64,
+   "median_shares": 8863703.0,
+   "median_dollar": 810562835.419069,
+   "p10_dollar": 623570818.995813,
+   "last_close": 91.7,
+   "zero_volume_days": 0
+  }
+ },
+ "spread": {
+  "SPY": {
+   "n": 2969,
+   "median_bps": 0.2599428125809957,
+   "p90_bps": 0.3899268887080125
+  },
+  "VOO": {
+   "n": 2999,
+   "median_bps": 0.5638249887245899,
+   "p90_bps": 0.7070085760149917
+  },
+  "BIL": {
+   "n": 251,
+   "median_bps": 1.0909289259810306,
+   "p90_bps": 1.0910479515564786
+  },
+  "SGOV": {
+   "n": 777,
+   "median_bps": 0.9930979691151612,
+   "p90_bps": 0.9932952570156558
+  },
+  "EFA": {
+   "n": 2952,
+   "median_bps": 0.9673518742433767,
+   "p90_bps": 0.9705439899068391
+  },
+  "IEF": {
+   "n": 2910,
+   "median_bps": 1.0973936899852845,
+   "p90_bps": 1.1000495022265997
+  },
+  "TLT": {
+   "n": 2881,
+   "median_bps": 1.2260160608092816,
+   "p90_bps": 1.2305420537735685
+  },
+  "GLD": {
+   "n": 2983,
+   "median_bps": 0.5428144931464733,
+   "p90_bps": 0.8148741698477424
+  },
+  "DBC": {
+   "n": 2506,
+   "median_bps": 2.9722098380139728,
+   "p90_bps": 2.988196623337221
+  },
+  "UPRO": {
+   "n": 3000,
+   "median_bps": 2.1229920060547913,
+   "p90_bps": 3.3492983220023027
+  },
+  "EFO": {
+   "n": 732,
+   "median_bps": 18.583378444468615,
+   "p90_bps": 99.15014164305991
+  },
+  "TYD": {
+   "n": 208,
+   "median_bps": 23.59046945034072,
+   "p90_bps": 33.151787828558035
+  },
+  "TMF": {
+   "n": 2803,
+   "median_bps": 3.38581344167869,
+   "p90_bps": 3.422899195618008
+  },
+  "UGL": {
+   "n": 2820,
+   "median_bps": 2.356545304583012,
+   "p90_bps": 2.516039753427603
+  },
+  "EZJ": {
+   "n": 1421,
+   "median_bps": 18.509949097640682,
+   "p90_bps": 147.8287650138602
+  }
+ },
+ "open_print": {
+  "SPY": {
+   "shares": [
+    114172,
+    348308,
+    83935,
+    119248,
+    379331
+   ],
+   "median_shares": 119248,
+   "median_dollar": 90118098.56
+  },
+  "VOO": {
+   "shares": [
+    102317,
+    64276,
+    79226,
+    81494,
+    198497
+   ],
+   "median_shares": 81494,
+   "median_dollar": 56622846.13999999
+  },
+  "BIL": {
+   "shares": [
+    181157,
+    130052,
+    146233,
+    84974,
+    275718
+   ],
+   "median_shares": 146233,
+   "median_dollar": 13409566.1
+  },
+  "SGOV": {
+   "shares": [
+    471800,
+    350956,
+    372219,
+    275599,
+    1064767
+   ],
+   "median_shares": 372219,
+   "median_dollar": 37493619.870000005
+  },
+  "EFA": {
+   "shares": [
+    22875,
+    39095,
+    109608,
+    28707,
+    23117
+   ],
+   "median_shares": 28707,
+   "median_dollar": 2967442.5900000003
+  },
+  "IEF": {
+   "shares": [
+    60313,
+    26720,
+    36365,
+    42873,
+    69637
+   ],
+   "median_shares": 42873,
+   "median_dollar": 3934026.4800000004
+  },
+  "TLT": {
+   "shares": [
+    165357,
+    94007,
+    148265,
+    68739,
+    97617
+   ],
+   "median_shares": 97617,
+   "median_dollar": 7988975.28
+  },
+  "GLD": {
+   "shares": [
+    58921,
+    27627,
+    41253,
+    26951,
+    65
+   ],
+   "median_shares": 27627,
+   "median_dollar": 9829134.059999999
+  },
+  "DBC": {
+   "shares": [
+    21205,
+    5883,
+    5989,
+    14447,
+    11361
+   ],
+   "median_shares": 11361,
+   "median_dollar": 381843.21
+  },
+  "UPRO": {
+   "shares": [
+    7702,
+    3791,
+    5254,
+    8196,
+    18024
+   ],
+   "median_shares": 7702,
+   "median_dollar": 1087599.4200000002
+  },
+  "EFO": {
+   "shares": [
+    5,
+    19,
+    1,
+    50,
+    0
+   ],
+   "median_shares": 5,
+   "median_dollar": 352.29999999999995
+  },
+  "TYD": {
+   "shares": [
+    398,
+    1281,
+    159,
+    6,
+    310
+   ],
+   "median_shares": 310,
+   "median_dollar": 6674.3
+  },
+  "TMF": {
+   "shares": [
+    5750,
+    13141,
+    26225,
+    10096,
+    24568
+   ],
+   "median_shares": 13141,
+   "median_dollar": 392258.85000000003
+  },
+  "UGL": {
+   "shares": [
+    5562,
+    18708,
+    12084,
+    6640,
+    14501
+   ],
+   "median_shares": 12084,
+   "median_dollar": 476834.64
+  },
+  "EZJ": {
+   "shares": [
+    0,
+    0,
+    0,
+    0,
+    7
+   ],
+   "median_shares": 0,
+   "median_dollar": 0.0
+  }
+ },
+ "sample_days": [
+  "2026-10-26",
+  "2026-10-27",
+  "2026-10-28",
+  "2026-10-29",
+  "2026-10-30"
+ ]
+}

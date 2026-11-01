@@ -21,9 +21,10 @@ Nothing about how decisions are made changes; only the account does.
 
 1. **The amount.** Pick an amount you'd be fine losing entirely. The bot runs unattended and a
    strategy can lose money for years, even when it works as designed (B1 fell 43% in the 2000–02
-   rehearsal). Claude's recommendation for the first test is **$5,000** (why: Part G). Anything
-   from $5,000 to $25,000 behaves the same way in the simulations; below $5,000 the bot works for
-   B1 alone but tracks its own model less cleanly.
+   rehearsal). Claude's recommendation for the first test is **$5,000** (why: Part G). With fractional
+   shares, $5,000 tracks the model as well as $1 million does; below $5,000 the bot works for B1 alone,
+   but portfolios skip small trades. If fractional orders don't work, the minimum is $25,000 (better:
+   wait for a fix). Any later increase follows the capital ladder in Part D and needs your yes each time.
 2. **The account type: taxable or IRA.**
    - *Taxable:* gains are taxed each year. B1 trades several times a year, so most gains would be
      short-term (taxed like salary). Losses can offset other gains. Simple to add or withdraw money.
@@ -36,8 +37,9 @@ Nothing about how decisions are made changes; only the account does.
      whether a tax-loss-harvesting module is worth building (only for taxable).
 3. **Whose money it is.** If the money is shared (a spouse or anyone else), get their agreement
    first. The approval note in ISSUES.md records that you did.
-4. **Cash only, no margin.** The plan is a cash account (no borrowing) for the first test. The code
-   never borrows anyway; asking Alpaca for a no-margin/cash account is a second lock.
+4. **Cash only, no margin.** The bot never borrows. Alpaca doesn't offer true cash accounts (every account
+   is technically a margin account, checked 2026-11-01), so the second lock is an account *setting*: margin
+   multiplier 1 and shorting off, which the bot reads back before every run (Part D.4).
 5. **A small spending decision (optional, recommended): GitHub Pro, about $4/month.** It lets the
    live keys be stored so that only the official `main` branch can use them (Part C). Without it
    there's a free fallback that is safe but weaker.
@@ -197,11 +199,53 @@ jobs:
    `min(account equity, cap)`, so gains above the cap stay in cash rather than compounding.
 3. **Hard check (to build, Part F hook 8):** if the market value of positions exceeds
    cap × 1.10, halt and alert (something bought more than planned).
-4. **No margin:** the engine uses non-marginable buying power and its own cash check; the account
-   is opened as cash/no-margin as a second lock.
+4. **No margin:** the engine uses non-marginable buying power and its own cash check. Alpaca has **no
+   cash accounts** ("All accounts are set up as margin accounts", support page, 2026-11-01), so the second
+   lock is the account configuration: `max_margin_multiplier = "1"` and `no_shorting = true` (set by Jeff on
+   go-live day; `fractional_trading = true` too). The live engine reads `/v2/account/configurations` before
+   every run and halts on any other value (replaces "halt if not a cash account" in hook 8).
+   **Consequence (simulated, `reports/live_readiness/scaling_playbook.md` §2):** at multiplier 1, pre-open buys
+   can't use the proceeds of sells that haven't filled, and a collared buy reserves cash at its limit price. As
+   the engine stands, B1 at $1M would sit 56% in cash (every all-in buy rejected). **Must build before live
+   (hook 8):** shrink buys so Σ qty × limit ≤ buying power and let the repair path buy the rest after the sells
+   fill. Cost of that fix: ≈ 13 bps/yr for B1 (TE vs research 45 bps), 9 for R4-1, 20 for R7-1.
 5. **Raising the cap** needs a new dated ISSUES.md approval from Jeff, an edit to
    `config/live.json` on `main`, and an edit to `LIVE_CAPITAL_CAP` by Jeff. Any mismatch → refuse.
-   No raise in the first 3 months of live trading.
+   No raise in the first 3 months of live trading. Raises follow the ladder below, one rung at a time.
+6. **Lowering is Claude's call (to build with hook 8):** `config/live.json` gets `active_cap ≤ capital_cap`;
+   the engine sizes with min(equity, `active_cap`). Claude may lower `active_cap` by commit without Jeff
+   (risk-reducing; the surplus stays as cash); never raise it above `capital_cap`.
+
+### Capital ladder (pre-written; full rules and evidence: `research/results/2026-11_scaling_playbook.md` §6)
+
+| Rung | Capital | Minimum time | Candidates allowed (capacity ceiling) |
+|---|---|---|---|
+| R1 | $5,000 (fractional verified) / $25,000 (whole shares only) | 3 months, ≥ 63 sessions and ≥ 3 executed rebalances | whichever cleared Part B |
+| R2 | $25,000 | 3 months, ≥ 3 rebalances | B1, R4-1, R7-1 (R7-1 stops here: EFO/TYD) |
+| R3 | $100,000 | 3 months, ≥ 3 rebalances | B1, R4-1 |
+| R4 | $250,000 | 6 months | B1, R4-1 |
+| R5 | $1,000,000 | 6 months | B1 (ceiling ≈ $10M), R4-1 (≈ $2.9M, DBC) |
+
+Never more than 5× per step; fastest path R1 → R5 is 21 months. Capacity ceilings use "largest position ≤ 5% of
+ADV and p95 trade ≤ 1% of ADV" on today's volumes: B1 ≈ $10M (BIL), R4-1 ≈ $2.9M (DBC), **R7-1 ≈ $25k** (EFO trades
+≈ $195k/day with a 19/99 bps median/p90 spread and an empty opening auction; TYD ≈ $490k/day). Lifting R7-1's
+ceiling needs a new pre-registration, not an execution tweak.
+
+**Promote (all must hold over the rung; Claude checks, records evidence in ISSUES.md, asks Jeff):** P1 time at rung;
+P2 live vs simulator TE ≤ 100 bps, cumulative gap ±0.50%, no 5-session break; P3 mean fill slippage vs the open
+≤ 5 bps on legs with ≥ $100M ADV (≤ the per-symbol model on thinner legs), every fill worse than 25 bps explained;
+P4 fees ≤ 2× model; P5 4 green weekly digests, no human-needed halt, every buying-power clip completed within 2
+runs, one `halt` drill at the rung; P6 fresh `scripts/liquidity_probe.py`: at the *next* rung every leg's largest
+position ≤ 5% ADV and p95 trade ≤ 1% ADV (thin legs whose trade exceeds 25% of the opening print must trade as a
+`day` limit, not OPG); P7 `scripts/scaling_playbook.py` passes G5 at the next rung; P8 Jeff's dated approval.
+P&L is not a criterion.
+
+**Demote (automatic, Claude lowers `active_cap`):** D1 live-vs-sim TE > 150 bps over 63 sessions or cumulative gap
+beyond ±1.0% → `halt` until explained, then fix (bug) or drop one rung (cost model wrong); D2 mean slippage > 2×
+model two months running → drop one rung; D3 quarterly re-probe shows the current size breaks P6 → drop to the
+largest rung that passes (a fund closure → that leg to cash, re-registration question); D4 position value > cap ×
+1.10, reconciliation not self-healed in 2 runs, or account-config drift → `halt` (existing path); D5 two demotions
+in 12 months → back to R1 with a written review. Losses are not a trigger.
 
 ## Part E: kill switch
 
@@ -268,38 +312,46 @@ buying power hides this, a cash account would reject the last legs.
    broker only when `--live` and all locks pass; `L-` client-id prefix; position-value hard check
    (Part D.3); halt if the account isn't a cash account or has margin enabled.
 
-## Part G: the first 30 days
+## Part G: the first 30 days (rung R1 of the Part D ladder)
 
 | When | What | Stop rule |
 |---|---|---|
-| Day −7 | Read-only live connection check (account, positions, clock). No orders. | any error → fix before go-live |
-| Day −1 | Live **dry run**: full plan on the live account, compared with the paper slot's plan for the same day. | plans differ beyond rounding → bug |
-| Day 0 | First executed run on the next B1 rebalance day (not a forced bootstrap on a random day: bootstrap enters the current target at the next open with collared orders). | — |
-| Days 1–30 | Paper champion keeps running the same strategy. Daily: live vs simulator vs paper (fills, fees, positions, equity). The monitor runs for live too; its weekly digest gets a live section. | reconciliation halt not self-healed within 2 runs → `halt`, Claude fixes; live-vs-sim cumulative gap beyond ±0.50% or a fill worse than 25 bps → investigate before the next rebalance; fees > 2× model → investigate |
-| Day 30 | Written review in ISSUES.md: tracking, slippage, fees, every alert and its fix. | — |
-| Month 3 | Earliest point to discuss a larger amount, only with Jeff's new approval. | — |
+| Day −14 | Hook 8 merged with the **buying-power clip** (Part D.4) and the account-config check; its drills pass on `FakeBroker` with a no-borrow buying-power model. | not merged → no go-live |
+| Day −7 | Read-only live connection check (account, positions, clock, **`/v2/account/configurations`**: `max_margin_multiplier = "1"`, `no_shorting = true`, `fractional_trading = true`). `scripts/liquidity_probe.py` re-run; every leg of the chosen strategy is `fractionable` and passes P6 at the R1 amount. No orders. | any error or config mismatch → fix before go-live |
+| Day −1 | Live **dry run**: full plan on the live account, compared with the paper slot's plan for the same day; check that no planned buy reserves more than the buying power at its limit price. | plans differ beyond rounding → bug |
+| Day 0 | First executed run on the next rebalance day of the chosen strategy (not a forced bootstrap on a random day: bootstrap enters the current target at the next open with collared orders). Entering from 100% cash, the clip fix buys ≈ 98% on day 0 and the rest on the repair run. | — |
+| Days 1–30 | Paper slot keeps running the same strategy. Daily: live vs simulator (`small_account` model in the live account mode: no-borrow + clip, collar, 2027 TAF) vs paper (fills, fees, positions, equity, buying-power clips). The monitor runs for live too; its weekly digest gets a live section. | reconciliation halt not self-healed within 2 runs → `halt`, Claude fixes; live-vs-sim cumulative gap beyond ±0.50% or a fill worse than 25 bps → investigate before the next rebalance; fees > 2× model → investigate; a clipped buy not completed within 2 runs → bug; Part D demotion rules D1–D5 apply from day 1 |
+| Day 30 | Written review in ISSUES.md: tracking, slippage per leg vs the per-symbol model, fees, clips and repairs, every alert and its fix; ladder criteria P2–P5 so far. | — |
+| Month 3 | First promotion review (P1–P8, Part D ladder). Claude proposes R2 only if every criterion passes; Jeff decides. | any P fails → stay at R1 for another 3 months |
 
-### Recommended first size (from the small-account simulation)
+### Recommended first size (from the small-account and scaling simulations)
 
-Source: `reports/live_readiness/small_account_and_order_policy.md` (DEV 2016–2022, engine defaults,
-5 bps slippage, SEC + FINRA TAF fees rounded up per order).
+Sources: `reports/live_readiness/small_account_and_order_policy.md` (2026-10-31) and
+`reports/live_readiness/scaling_playbook.md` / `research/results/2026-11_scaling_playbook.md` (2026-11-01: $2k → $1M,
+liquidity-aware costs from a read-only Alpaca probe, collared orders, 2027 FINRA TAF, no-borrow account mode).
 
-- **Fees are negligible at every size:** 0.35–1.2 bps/yr for B1 ($2.56–$9.43 over 7 years),
-  up to 3.3 bps/yr for the 6-ETF blend at $2k.
-- **The real-account drag vs the research backtest is ~15 bps/yr for B1 at every size**, and size
-  doesn't change it. About half is the engine's 1% cash buffer (idle cash), the rest is sizing at
-  the prior close and filling at the open. Tracking error vs research ≈ 19 bps for B1 at any size.
-- **Size matters only for whole shares and the $25 minimum trade.** With fractional legs, B1
-  tracks the same at $2k as at $25k. The blend (6 ETFs) skips 217 small trades at $2k vs 70 at $5k
-  and 1 at $10k. Whole-shares-only at $2k: tracking error ≈ 100 bps and 5.6% idle cash; at $10k
-  ≈ 27 bps.
-- **Recommendation: $5,000**, if the first paper runs confirm Alpaca accepts the fractional `day`
-  leg (ISSUES.md → first execute run check); **$10,000** if they don't (whole shares only). Below
-  $5,000 is acceptable for B1 alone with fractional shares, but leaves no room to run a challenger
-  later in the same account. Nothing in the simulation argues for more than $10,000 for a first
-  test: larger amounts don't improve tracking.
+- **Fees are negligible at every size:** B1 0.29–1.2 bps/yr ($2.56 over 7 years at $2k, $311 at $1M); R4-1
+  0.4–3.9; R7-1 1.0–7.2. The FINRA TAF pause (2026-10-01 → 12-31) doesn't change this.
+- **With fractional legs, size doesn't matter for B1 or R4-1:** B1 drag vs research ≈ 0 ± 2 bps/yr (collar noise),
+  TE 25–27 bps from $2k to $1M; R4-1 +5–7 bps/yr, TE 19–20 from $10k (at $2k/$5k it skips 328/137 trades under
+  the $25 minimum). Market impact is < 1 bp/yr for both even at $1M.
+- **Whole shares only:** G5 (drag ≤ 25, TE ≤ 30) first passes at **$25k** (B1 TE 30, R4-1 23); at $10k TE is
+  34–35 with 1.6–1.8% idle cash (with collared orders; the earlier 27 bps was with market orders).
+- **No-borrow account (Part D.4):** the clip fix costs ≈ 13 bps/yr for B1 and lifts its TE vs research to
+  ≈ 45 bps at every size. G5 is judged by the Part B owner with the account mode that will be used.
+- **R7-1 (leveraged ETFs)** costs +27 bps/yr in spreads at $2k, +55 at $100k, +124 at $1M (EFO, TYD), and its
+  5% collar on 3× funds gives TE ≈ 106 bps vs research. Ceiling ≈ $25k (Part D ladder).
+- **Recommendation: $5,000**, if the first paper runs confirm Alpaca accepts the fractional `day` leg (ISSUES.md
+  → first execute run check). If they don't (whole shares only), **$25,000 or, better, wait for a fix**: $10,000
+  no longer passes G5 with collared orders. Below $5,000 works for B1 alone but leaves no room for a challenger
+  and a drawdown could take equity under Alpaca's $2,000 limited-margin line. Larger first amounts don't improve
+  tracking; the ladder, not the first deposit, is how the account grows.
 
 ## Limitations of this evidence
+
+- The scaling study applies today's (Aug–Oct 2026) volumes and spreads to 2016–2022 trades, with a √-law impact
+  rule of thumb (± 2×); spreads come from 5 sessions × 3 one-minute windows. The no-borrow buying-power behavior
+  (pending sells not counted) is modeled from Alpaca's docs and forum, grade C until tested on paper.
 
 - The small-account simulation uses total-return-adjusted prices: dividends are reinvested
   implicitly rather than arriving as cash, and early-year prices are lower than the actual prices

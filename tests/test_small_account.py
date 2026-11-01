@@ -7,6 +7,7 @@ from alpha_bot.backtest.small_account import (
     ZERO_FEES,
     FeeSchedule,
     SmallAccountConfig,
+    order_cost_bps,
     order_fees,
     simulate_small_account,
     small_account_table,
@@ -131,3 +132,56 @@ def test_bad_inputs():
     p = panels(n=5)
     with pytest.raises(ValueError):
         simulate_small_account(weights(p), p, capital=1000.0, start=p.index[-1])
+
+
+# ------------------------------------------------------------------ scaling-study options
+def test_order_cost_bps_per_symbol_and_sqrt_impact():
+    cfg = SmallAccountConfig(slippage_bps=5.0, slippage_by_symbol={"EFO": 10.0},
+                             impact={"EFO": (0.02, 1_000_000.0)})
+    assert order_cost_bps(cfg, "SPY", 1e6) == pytest.approx(5.0)
+    # 10 bps half-spread + 0.02 * sqrt(10k / 1M) = 0.002 -> 20 bps
+    assert order_cost_bps(cfg, "EFO", 10_000.0) == pytest.approx(30.0)
+    assert order_cost_bps(cfg, "EFO", 0.0) == pytest.approx(10.0)
+
+
+def test_higher_symbol_cost_lowers_returns():
+    p = panels()
+    w = pd.DataFrame({"SPY": np.where(np.arange(len(p.index)) % 10 < 5, 0.9, 0.1)}, index=p.index)
+    w["BIL"] = 1 - w["SPY"]
+    base = simulate_small_account(w, p, capital=10_000, rebalance="daily")
+    dear = simulate_small_account(w, p, capital=10_000, rebalance="daily",
+                                  cfg=SmallAccountConfig(slippage_by_symbol={"SPY": 50.0}))
+    assert dear.equity.iloc[-1] < base.equity.iloc[-1]
+    assert dear.slippage > base.slippage
+
+
+def test_cash_account_defers_buys_funded_by_same_session_sells():
+    p = panels()
+    n = len(p.index)
+    spy = np.where(np.arange(n) < 10, 0.0, 0.98)              # switch BIL -> SPY at the close of day 10
+    w = pd.DataFrame({"SPY": spy, "BIL": 0.98 - spy}, index=p.index)
+    reb = pd.DatetimeIndex([p.index[0], p.index[10]])
+    margin = simulate_small_account(w, p, capital=10_000, rebalance=reb)
+    cash = simulate_small_account(w, p, capital=10_000, rebalance=reb,
+                                  cfg=SmallAccountConfig(sells_fund_buys=False))
+    assert margin.events["bp_rejected"] == 0
+    assert cash.events["bp_rejected"] >= 1 and cash.events["retries"] >= 1
+    o = cash.orders
+    spy_buys = o[(o["symbol"] == "SPY") & (o["side"] == "buy") & (o["filled"] > 0)]
+    assert spy_buys["date"].min() > p.index[11]               # bought a session late, after the sell freed cash
+    assert spy_buys["filled"].sum() > 0
+
+
+def test_cash_account_limit_reservation_and_clip():
+    # all-in buy from cash at a 2% collar: the reservation at the limit (≈ 1.01 × cash) doesn't fit
+    p = panels()
+    w = pd.DataFrame({"SPY": 1.0}, index=p.index)
+    col = OrderPolicy("collar", 0.02)
+    cfg = SmallAccountConfig(sells_fund_buys=False, policy=col,
+                             rebalance=RebalanceConfig(order_style="opg_whole"))
+    rej = simulate_small_account(w, p, capital=1_000_000, rebalance=pd.DatetimeIndex([p.index[0]]), cfg=cfg)
+    assert rej.events["bp_rejected"] >= 1 and rej.cash.iloc[-1] / rej.equity.iloc[-1] > 0.9
+    from dataclasses import replace
+    clip = simulate_small_account(w, p, capital=1_000_000, rebalance=pd.DatetimeIndex([p.index[0]]),
+                                  cfg=replace(cfg, bp_clip=True))
+    assert clip.events["bp_clipped"] >= 1 and clip.cash.iloc[-1] / clip.equity.iloc[-1] < 0.03

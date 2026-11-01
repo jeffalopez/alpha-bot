@@ -13,6 +13,19 @@
 
 ## 📌 Decisions made
 
+- 2026-11-01: **Real-money scaling playbook** (`research/results/2026-11_scaling_playbook.md`; tables in
+  `reports/live_readiness/scaling_playbook.md`; `scripts/scaling_playbook.py`, `scripts/liquidity_probe.py`
+  read-only, no orders; DEV only, not a trial). B1 / R4-1 / R7-1 at $2k → $1M with liquidity-aware costs:
+  (1) fees negligible everywhere (≤ 1.2 bps/yr B1); (2) with fractional legs B1 and R4-1 track the same at $10k as
+  at $1M, whole-shares-only first passes G5 at **$25k** (not $10k: TE 34–35 under the collar); (3) capacity
+  ceilings ≈ $10M B1, ≈ $2.9M R4-1 (DBC), **≈ $25k R7-1** (EFO ≈ $195k/day, spread 19/99 bps, empty opening
+  auction; TYD ≈ $490k/day); (4) **Alpaca has no cash accounts** (support page, fresh search) → the no-borrow lock
+  is `max_margin_multiplier="1"` + `no_shorting=true`, and the engine must clip pre-open buys to buying power at
+  the limit price (as is, B1 at $1M would sit 56% in cash); (5) capital ladder $5k → $25k → $100k → $250k → $1M
+  with pre-written promotion (P1–P8, never P&L, Jeff approves each raise) and automatic demotion (D1–D5, Claude
+  may lower an `active_cap`, never raise). GO_LIVE Part A (points 1, 4), D and G updated; **Part B untouched**.
+  First-test recommendation stays **$5,000** (fractional), the whole-share fallback becomes $25,000 or wait.
+
 - 2026-11-01: **New rule (CLAUDE.md §6): an independent audit comes before any one-time look** (holdout or forward-exam verdict). Lesson from the 2026-10-31 looks, which ran before the audits. Rechecked: neither verdict would have changed (erratum + 2026-11 own-research audit).
 - 2026-11-01: **Jeff approved a docs/gate cleanup.** (1) ARCHITECTURE.md describes the current structure only.
   Change logs are removed because git history is the changelog. (2) The doc gate requires an ARCHITECTURE.md
@@ -864,7 +877,17 @@
 - [ ] **Live mode code path (only after G1, before G7):** hook 8 in `docs/GO_LIVE.md` Part F
       (`--live`, `load_live_settings()` with `ALPACA_LIVE_*` names, `AlpacaLiveBroker`, four-lock check,
       position-value hard cap, cash-account check) plus a test that only `live-trade.yml` may reference
-      `ALPACA_LIVE_`. Don't commit `live-trade.yml` before G1–G9.
+      `ALPACA_LIVE_`. Don't commit `live-trade.yml` before G1–G9. **Scope added by the scaling playbook
+      (2026-11-01, GO_LIVE Part D.4/D.6):** replace the "cash account" check with an account-config check
+      (`max_margin_multiplier == "1"`, `no_shorting`, `fractional_trading`); clip buys so Σ qty × limit ≤ buying
+      power and let repair buy the rest; `active_cap ≤ capital_cap` in `config/live.json` (Claude may lower it).
+- [ ] **Scaling-playbook follow-ups (2026-11-01, `research/results/2026-11_scaling_playbook.md` §7):**
+      (a) verify on paper that pending sells don't count as buying power at `max_margin_multiplier="1"` (one paper
+      account's setting changes: main session's call, account setting); (b) per-symbol order style (`day` limit
+      instead of OPG) for thin legs (EFO, TYD) before R7-1 could trade real money; (c) **G5 vs the no-borrow mode**
+      (B1's TE vs research is ≈ 45 bps under the clip fix, above G5's 30): for the Part B owner; (d) RESEARCH.md
+      entries to add when it's restructured: Alpaca has no cash accounts (B), account-config fields (B), the
+      2026-10 liquidity snapshot (A).
 - [ ] Record B1's deployment row (kill rules from `reports/stress/spy_voltarget.md` p99 bands, BIL/SGOV cash)
       in `research/deployments.csv` when B1 goes to paper. Re-run `scripts/stress_rehearsal.py` with the
       deployed cash symbol first.
