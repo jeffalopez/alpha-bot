@@ -5,9 +5,10 @@
 > (`git log --stat -- src scripts .github/workflows`). The file had two change-log sections; both are below,
 > in their original order. Not maintained.
 
-<!-- change-log section 1 of 2, original lines 375-476 -->
+<!-- change-log section 1 of 2, original lines 375-477 -->
 ## Change log (structural changes only, newest first)
 
+- 2026-11-01: FWD-0 real-fund forward benchmarks: `execution/virtual.py` gains `FixedWeightsAdapter` (`strategy: fixed_weights`, virtual-only buy-and-hold of `params.weights`, `rebalance: never|monthly`; rows tagged `kind: benchmark`), per-entry `start` (date or `next_session`, resolved once when the ledger is created) and the `financing_gap` data check (`reports/virtual/financing_gap/{latest.md,latest.json,daily.csv}`, `state/virtual/financing_gap.json`: slot5 leveraged ETFs vs m·underlying − (m − 1)·BIL − fee via `levered.tracking_residuals`). `execution/slots.py`: `VirtualSpec.start`, `FinancingGapConfig`, `VirtualConfig.financing_gap`. `monitor/combined.py`: benchmark rows kept out of the ranking, weekly `render_fwd0` section. `tests/test_fwd0.py`.
 - 2026-11-01: `execution/live.kill_switch` fails closed; `Account.order_buying_power` + buying-power clip (`report.bp_clipped`, `--assume-cash-buying-power` for dry runs); FakeBroker `margin_multiplier=`.
 - 2026-11-01: tests: bands provenance matched by `returns_hash`; fallback git-race drills `MAC_ONLY`; `config/expected_bands.json` row ids re-mapped.
 - 2026-11-01: **Coverage audit (order path).** `reports/quality/coverage_2026-11.md` (per-module line+branch
@@ -109,7 +110,7 @@
 - 2026-10-31: `research/prereg/` added for confirmation-track pre-registrations (round 2: STMOM, VIX-target).
 - 2026-10-31: Long pre-2016 history: `data/longhist.py` (Yahoo chart API + FRED DTB3, own total-return adjustment, proxies, holdout refusal), `backtest/periods.py` (`PRE_DEV`, `run_predev`), `scripts/longhist_checks.py`, `tests/test_longhist.py`. Cache in `~/alpha-bot/data/cache/longhist/`. No new dependencies (uses `requests`).
 
-<!-- change-log section 2 of 2, original lines 614-637 -->
+<!-- change-log section 2 of 2, original lines 615-638 -->
 ## Change log (structural changes only, newest first)
 
 - 2026-10-31: Live fundamentals provider `data/live_inputs.py` (+ `scripts/check_live_inputs.py`, `tests/test_live_inputs.py`). Additive hooks only: `edgar.fundamentals_panel(memo=)`, `stock_inputs.sue_events(since=, memo=)` (defaults unchanged). `execution/slots.py`: optional per-slot `fundamentals:` (→ `--fundamentals` via `resolve_slot`). `paper-trade.yml`: the existing `data/cache/live` cache now also carries `edgar/` (own-slot restore key first), paper timeout 30 min.
