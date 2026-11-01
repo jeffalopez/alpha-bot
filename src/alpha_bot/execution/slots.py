@@ -196,7 +196,17 @@ def _stock_opts(s: dict, where: str) -> dict:
 
 
 def parse_slots(doc: dict) -> SlotsConfig:
-    """Validate a parsed YAML document (see config/paper_slots.yml)."""
+    """Validate a parsed YAML document (see config/paper_slots.yml). Any malformed value raises
+    `SlotConfigError` (a wrong type such as ``collar_pct:`` left empty used to escape as a TypeError)."""
+    try:
+        return _parse_slots(doc)
+    except SlotConfigError:
+        raise
+    except (TypeError, ValueError, AttributeError, KeyError) as e:
+        raise SlotConfigError(f"paper_slots: malformed value ({type(e).__name__}: {e})") from e
+
+
+def _parse_slots(doc: dict) -> SlotsConfig:
     if not isinstance(doc, dict) or doc.get("version") != 1:
         raise SlotConfigError("paper_slots: expected a mapping with version: 1")
     raw = doc.get("slots")
@@ -260,7 +270,9 @@ def parse_slots(doc: dict) -> SlotsConfig:
                                 slippage_bps=float(v.get("slippage_bps", 5.0)),
                                 data_key_env=v.get("data_key_env", "ALPACA_API_KEY"),
                                 data_secret_env=v.get("data_secret_env", "ALPACA_SECRET_KEY"))
-        if virtual.slippage_bps < 5:
+        if not 0 < virtual.initial_equity < float("inf"):
+            raise SlotConfigError("virtual: initial_equity must be a positive, finite amount")
+        if not virtual.slippage_bps >= 5:          # `not >=`: a NaN must fail too
             raise SlotConfigError("virtual: slippage_bps must be ≥ 5 (CLAUDE.md §6)")
     return SlotsConfig(slots=slots, virtual=virtual)
 

@@ -66,6 +66,17 @@ class HoldoutViolation(RuntimeError):
 
 
 # ===================================================================== clipping
+_AVAILABLE_COLS = ("accepted", "acceptance_datetime", "filed", "filing_date", "available_date")
+
+
+def _available(col: pd.Series) -> pd.Series:
+    """Availability timestamps as tz-naive New York wall time (NaT = unknown → never kept)."""
+    ts = pd.to_datetime(col)
+    if ts.dt.tz is not None:
+        ts = ts.dt.tz_convert("America/New_York").dt.tz_localize(None)
+    return ts
+
+
 def _clip_obj(obj: Any, end: pd.Timestamp) -> Any:
     """Hard-clip a fundamentals-like object to rows dated ≤ end."""
     if obj is None:
@@ -78,14 +89,18 @@ def _clip_obj(obj: Any, end: pd.Timestamp) -> Any:
         if isinstance(obj.index, pd.DatetimeIndex):
             # boolean mask, not .loc[:end]: on an unsorted index that slices by position and can
             # keep holdout rows that sit before the `end` label
-            return obj[obj.index <= end]
+            keep = obj.index <= end
+            if isinstance(obj, pd.DataFrame):
+                # A frame indexed by fiscal period that also says when each row became public (a Q4-2022
+                # 10-K filed in Feb 2023): the filing is holdout information, so it goes too (audit 2026-11).
+                for col in _AVAILABLE_COLS:
+                    if col in obj.columns:
+                        keep &= (_available(obj[col]) < end + pd.Timedelta(days=1)).to_numpy()
+            return obj[keep]
         if isinstance(obj, pd.DataFrame):
-            for col in ("accepted", "acceptance_datetime", "filed", "filing_date", "available_date", "date"):
+            for col in (*_AVAILABLE_COLS, "date"):
                 if col in obj.columns:
-                    ts = pd.to_datetime(obj[col])
-                    if ts.dt.tz is not None:
-                        ts = ts.dt.tz_convert("America/New_York").dt.tz_localize(None)
-                    return obj[ts < end + pd.Timedelta(days=1)]   # anything during the end date
+                    return obj[_available(obj[col]) < end + pd.Timedelta(days=1)]   # anything during the end date
     raise TypeError("Can't hard-clip fundamentals of this type to DEV: pass a DatetimeIndex-ed frame, a dict of "
                     "them, or a long frame with a 'filed'/'accepted'/'available_date' column")
 

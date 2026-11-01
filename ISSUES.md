@@ -937,6 +937,19 @@
 
 ## 🐛 Known Bugs
 
+- [ ] **Coverage audit 2026-11 findings in files this audit could not edit** (`execution/live.py`,
+      `execution/alpaca_broker.py`; details and fixes in `reports/quality/coverage_2026-11.md` → Open findings):
+      1. `live.py:327-332` `kill_switch()`: an unrecognized `ALPHA_BOT_KILL_SWITCH` value (`true`, `1`, `stop`)
+         returns None **and** masks a `KILL_SWITCH` file, so the switch fails open. Fix: any other non-empty value
+         = `halt`. Test ready: `tests/test_order_path_gaps.py::test_unrecognized_kill_switch_value_fails_closed`
+         (xfail until fixed). The day-trade lab uses the same function.
+      2. `alpaca_broker.py:173-189` `get_orders` paging uses `until = min(submitted_at)` of a full page: orders
+         sharing that boundary timestamp beyond the page can be skipped (reconciliation could miss an unknown
+         order), and a page of 500 identical timestamps never advances. Only matters above 500 orders per window.
+      3. `alpaca_broker.py:155-166` transient-retry loop: a `BrokerError` from the confirming look-up after a
+         network error has no status code, so it is treated as permanent and raised at once instead of retried.
+         Safe (the engine looks the id up again), just less resilient.
+
 - [ ] **Needs review: research audit 2026-11 (data/broker/ops), code assumptions vs Alpaca docs**
       (`research/audit/2026-11_data_broker_ops_audit.md`). Nothing blocks the 2026-11-02 runs, and no code was
       changed. Ordered by risk:
@@ -982,6 +995,40 @@
       ~0.2%/yr. (The cache-overwrite, BIL-split and SPY-dividend bugs were fixed 2026-10-31; see Done.)
 
 ## ✅ Done
+
+- 2026-11-01: **Coverage audit of the order path + risk-ranked tests** (`reports/quality/coverage_2026-11.md`).
+  Line+branch coverage measured per module (combined 80.8% → 82.3%; order path e.g. alpaca_broker 51 → 82%, rebalance 91 → 97%, monitor CLI 0 → 87%); uncovered code ranked by risk
+  and the top branches tested: property suites `tests/property/test_prop_{execution,monitor,slots,budget,fallback,
+  holdout}.py` (planner never levers/shorts/oversells and always passes its own safeguard, client ids unique per
+  (day, slot, strategy, symbol, side, leg), reconciliation symmetric + clean splits, state round-trips, alert tiers
+  never downgrade / resolve only after enough evaluated clean days / flags follow alerts, any slot-file edit parses
+  safely or raises `SlotConfigError`, essential jobs always run and the guard CLI never fails, fallback runs only
+  missing keyed in-window jobs with an allow-listed env, nothing published after DEV survives clipping), plus
+  `tests/test_order_path_gaps.py` (stale open orders, 4xx/5xx/429/duplicate submit errors, broker-side rejection,
+  pre-submit clock re-check, frozen-weight abort, capital cap, kill-switch file; Alpaca adapter on a fake client) and
+  `tests/test_daylab_gaps.py`, `tests/test_monitor_cli.py` (the per-slot monitor CLI, 0% before). Bugs fixed (each with a regression test):
+  1. `execution/rebalance.py`: a full exit of a 7+-decimal fractional position rounded its `day` leg **up**
+     (1.9609375 → 1 + 0.960938 shares) and `floor(q + 1e-9)` turned 2.999999999 into a 3-share OPG sell: both sell
+     more than held, which Alpaca rejects, so the exit never completes. Remainders now truncate; full exits send
+     the exact remainder.
+  2. `execution/rebalance.py`: buys were budgeted against *planned* sell proceeds, including sub-$1 fractional sell
+     remainders the planner then drops, so a fully invested account produced plans `check_orders` aborted as
+     leverage (every run, → safeguard-abort streak → HALT_SAFE). Sell legs are now emitted first and buys budgeted
+     against them.
+  3. `execution/daylab.py`: an exit whose submission raised after the broker accepted it was stored as `error`
+     and never looked up again; the 09:15 retry sold the same lot again under a new leg id (double sell; the paper
+     accounts allow shorting). `_submit` now confirms by client id after an error and `refresh_orders` re-checks
+     `error`/`not_found` orders of the last week.
+  4. `ops/fallback.py`: `plan()` covered only the **first** lab slot, so slot7 had no fallback (its lots would be
+     held past the open if Actions missed the morning). Every lab slot is planned now.
+  5. `execution/slots.py`: malformed values (`collar_pct:` empty, `initial_equity: null`) escaped as `TypeError`;
+     `virtual.slippage_bps: .nan` passed the ≥ 5 bps floor; a non-positive `initial_equity` was accepted. All are
+     `SlotConfigError` now.
+  6. `backtest/research.py` (hardening): `_clip_obj` kept rows of a period-indexed frame whose `filed`/`accepted`
+     date is after the DEV end (a Q4-2022 10-K filed in Feb 2023). Such rows are now dropped too. No effect on a
+     point-in-time strategy; closes the gap for one that isn't.
+  Open (in `execution/live.py` / `alpaca_broker.py`, owned by another agent): see Known Bugs → "Coverage audit
+  2026-11 findings".
 
 - 2026-11-01: **Research knowledge base restructured** (Jeff-approved size cap, Decisions 2026-11-01). Docs + gate only:
   no trial, holdout, strategy or slot touched. RESEARCH.md 359,813 → ~22k chars: research quality standard (verbatim),

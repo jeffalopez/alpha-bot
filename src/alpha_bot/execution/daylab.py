@@ -483,13 +483,19 @@ class DayLab:
 
     # ------------------------------------------------------------ orders
     def refresh_orders(self, state: dict) -> None:
+        recent = str(self.now().date() - timedelta(days=7))
         for o in state["orders"]:
-            if not active(o):
+            # a failed or unfound submission of the last week is re-checked too: it may have landed after all
+            retry = o.get("status") in ("error", "not_found") and o.get("session", "") >= recent
+            if not (active(o) or retry):
                 continue
             info = self.broker.get_order_by_client_id(o["cid"])
             if info is None:
-                o["status"] = "not_found"
+                if not retry:
+                    o["status"] = "not_found"
                 continue
+            if retry:
+                o["submitted"] = True
             o.update(order_id=info.id, status=info.status, filled_qty=float(info.filled_qty or 0.0),
                      fill_px=info.filled_avg_price,
                      filled_at=info.filled_at.isoformat() if info.filled_at else o.get("filled_at"))
@@ -511,8 +517,22 @@ class DayLab:
         except DuplicateClientOrderId:
             rec.update(submitted=True, status="accepted")
         except (BrokerError, ValueError) as e:
+            # it may have landed despite the error (timeout after the POST): look before calling it failed,
+            # or the next run sends a second exit for the same lot under a new leg id (audit 2026-11)
+            info = self._lookup(rec["cid"]) if isinstance(e, BrokerError) else None
+            if info is not None:
+                rec.update(submitted=True, order_id=info.id, status=info.status,
+                           submitted_at=self.now().isoformat(timespec="seconds"))
+                self._event(state, rep, "submit_confirmed", f"{rec['cid']}: landed despite {e}")
+                return
             rec.update(submitted=False, status="error", error=str(e)[:300])
             self._event(state, rep, "submit_failed", f"{rec['cid']}: {e}", "alert")
+
+    def _lookup(self, cid: str):
+        try:
+            return self.broker.get_order_by_client_id(cid)
+        except BrokerError:
+            return None
 
     def _order(self, kind: str, sleeve: str, symbol: str, side: str, tif: str, qty: float, session: date,
                leg: str, **extra) -> dict:
