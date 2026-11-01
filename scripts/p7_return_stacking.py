@@ -465,6 +465,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--log", action="store_true", help="log every run to the registry (the real run)")
     ap.add_argument("--dry-run", action="store_true", help="preflight + data build + calibration; no metrics shown")
+    ap.add_argument("--tables-only", action="store_true", help="re-render the tables from the saved json")
     a = ap.parse_args(argv)
     np.seterr(all="ignore")
     try:
@@ -482,6 +483,10 @@ def main(argv=None) -> int:
                                 "rejected": d.meta.get("fund_actual_rejected_corr"),
                                 "first_valid": {s: str(d.close[s].first_valid_index().date()) for s in d.symbols}}),
                          indent=1))
+        return 0
+    if a.tables_only:                                # re-render the tables from the saved json
+        res = json.loads((REPO / "research" / "results" / f"{ID}.json").read_text())
+        (REPO / "research" / "results" / f"{ID}_tables.md").write_text(tables(res))
         return 0
     if not a.log:
         print("refusing to compute results without --log (every run must be logged)", file=sys.stderr)
@@ -516,9 +521,9 @@ def main(argv=None) -> int:
         "crashes": crash_t, "tax": tax_t, "rows_logged": len(runs) + len(deep_rows)})
     out = REPO / "research" / "results"
     (out / f"{ID}.json").write_text(json.dumps(res, indent=1) + "\n")
-    (out / f"{ID}_tables.md").write_text(tables(res))
     verdict = " ".join(f"{k}:{v['verdict']}" for k, v in verdicts.items())
     RN.record_run(pr, rel, commit, R.research_dir(), verdict, now)
+    (out / f"{ID}_tables.md").write_text(tables(res))
     print(f"VERDICT {verdict}; SPA p(vol_matched_rf) {gates['p_vol_matched_rf']:.3f}; rows {res['rows_logged']}; "
           f"registry N {n_all}")
     return 0
