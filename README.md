@@ -9,8 +9,19 @@ even if only by a little.
 
 ## Status
 
-🟡 **Backtesting.** The backtester works on real data. No strategy has beaten SPY yet. Paper trading runs three paper accounts (B1 as champion, two round-3 challengers) plus virtual forward tests (see below). Paper trading only. See [`ISSUES.md`](./ISSUES.md) for what's in progress
-and which decisions are still open.
+🟡 **Paper trading starts Mon 2026-11-02** (3 Alpaca paper accounts plus virtual forward tests).
+No real money.
+
+| | Where it stands (2026-10-31) |
+|---|---|
+| **Slot 1: B1** (SPY + volatility dial) | Passed its 2016–22 and 1993–2015 tests. **Narrowly failed its one-shot 2023+ final test** (Sharpe 1.344 vs SPY 1.356; smaller drawdown). Kept as the paper reference |
+| **Slot 2: B1 + multi-asset trend** | Passed its pre-registered tests (2008: about −5% vs SPY −37%). Earns less than SPY in bull markets |
+| **Slot 3: Carver trend combination** | Passed its pre-registered tests. A drawdown reducer |
+| **Core portfolio** (all three combined) | Passed its pre-registered tests. **Next in line for the final test** after robustness gates |
+| Stock picking, day trading, AI/ML, text signals, macro timing | Tested honestly. Nothing beat SPY after costs and multiple-testing corrections (see RESEARCH.md → Our backtest results) |
+
+Honest summary: the bot today is a **smoother-ride S&P 500**, with roughly SPY-like long-run growth
+and much smaller crashes, not a market-beater. See [`ISSUES.md`](./ISSUES.md) for what's in progress.
 
 ## How this project works
 

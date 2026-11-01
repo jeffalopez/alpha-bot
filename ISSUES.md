@@ -13,6 +13,21 @@
 
 ## 📌 Decisions made
 
+- 2026-10-31: **Extra robustness gates before holdout look #2** (pre-committed before any of
+  these results exist; stricter only). R4-1 core portfolio spends the holdout only if:
+  - **G-plateau:** each free parameter moved ±25% (σ_target 12%/20%; fixed budgets shifted
+    ±10 pp between the equity-timing bucket and the trend sleeve; vol window 15/25 days).
+    On PRE_DEV 2007-02 → 2015 at 10 bps, every neighbor needs Sharpe ≥ 0.8 × the center
+    Sharpe and max DD ≤ 1.5 × the center max DD.
+  - **G-international:** the same frozen rules with a developed-country equity ETF in place
+    of SPY (EWJ, EWG, EWU, EWC, EWA, EWL, EWQ; ≥6 with data from 2000 to 2022). Core Sharpe
+    must beat that country's buy-and-hold in ≥4 of the countries tested, with the median
+    max DD smaller.
+  - **Report-only, not gates:** a deep-history proxy for 1970–1992 (if feasible), and a
+    correlated stock+bond+gold shock stress test.
+
+  If R4-1 fails a gate, the holdout isn't spent on it. The next candidate in sequence
+  (R3-2 blend) must pass the same gates.
 - 2026-10-31: **B1 holdout look #1: FAIL** (Sharpe 1.344 vs SPY 1.356; DD −16.0% vs
   −18.8%). Per the pre-commitment, B1 is **not eligible for real money**. It keeps running in
   paper slot 1 as the reference strategy, and paper evidence accumulates regardless. Next
