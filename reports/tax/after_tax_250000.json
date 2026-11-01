@@ -1,0 +1,2506 @@
+{
+ "capital": 250000.0,
+ "bps": 5.0,
+ "profiles": [
+  "MFJ $150k wages, CA",
+  "Single $100k wages, CA",
+  "MFJ $300k wages, CA",
+  "MFJ $150k wages, no state tax"
+ ],
+ "windows": {
+  "PRE_DEV": {
+   "SPY": {
+    "pre_tax_cagr": 0.089416246352789,
+    "n_trades": 1,
+    "years": 22.91854893908282,
+    "turnover": 0.04362210997030062,
+    "methods": {
+     "FIFO": {
+      "gain_stats": {
+       "gross_gain_st_share": NaN,
+       "net_st": 0,
+       "net_lt": 0,
+       "disallowed": 0,
+       "lost": 0,
+       "n_sales": 0,
+       "income": 361070.62714771763
+      },
+      "profiles": {
+       "MFJ $150k wages, CA": {
+        "after_tax_cagr_liquidated": 0.073649201907799,
+        "after_tax_cagr_held": 0.08469713984437766,
+        "after_tax_cagr_gradual": 0.07593477387110026,
+        "tax_paid_mean_pct_equity": 0.004315846673234351,
+        "liquidation_tax": 336966.89341001376,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.3617121194219043,
+        "worst_year_tax_pct": 0.007176731560585899
+       },
+       "Single $100k wages, CA": {
+        "after_tax_cagr_liquidated": 0.07302964111148236,
+        "after_tax_cagr_held": 0.08455291775247131,
+        "after_tax_cagr_gradual": 0.07579518121817164,
+        "tax_paid_mean_pct_equity": 0.004447732177683472,
+        "liquidation_tax": 348810.748183099,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.3772819472616634,
+        "worst_year_tax_pct": 0.00731557073063474
+       },
+       "MFJ $300k wages, CA": {
+        "after_tax_cagr_liquidated": 0.07222051030743182,
+        "after_tax_cagr_held": 0.08378334147608513,
+        "after_tax_cagr_gradual": 0.07411813324720429,
+        "tax_paid_mean_pct_equity": 0.005151430169284516,
+        "liquidation_tax": 344443.70890944934,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.3257443082311731,
+        "worst_year_tax_pct": 0.008473003827976545
+       },
+       "MFJ $150k wages, no state tax": {
+        "after_tax_cagr_liquidated": 0.07918268271178253,
+        "after_tax_cagr_held": 0.08638792327870148,
+        "after_tax_cagr_gradual": 0.08093910425344264,
+        "tax_paid_mean_pct_equity": 0.002769683120788695,
+        "liquidation_tax": 236189.81370596573,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.0,
+        "worst_year_tax_pct": 0.004555537960050434
+       }
+      }
+     },
+     "HIFO": {
+      "gain_stats": {
+       "gross_gain_st_share": NaN,
+       "net_st": 0,
+       "net_lt": 0,
+       "disallowed": 0,
+       "lost": 0,
+       "n_sales": 0,
+       "income": 361070.62714771763
+      },
+      "profiles": {
+       "MFJ $150k wages, CA": {
+        "after_tax_cagr_liquidated": 0.073649201907799,
+        "after_tax_cagr_held": 0.08469713984437766,
+        "after_tax_cagr_gradual": 0.07593477387110026,
+        "tax_paid_mean_pct_equity": 0.004315846673234351,
+        "liquidation_tax": 336966.89341001376,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.3617121194219043,
+        "worst_year_tax_pct": 0.007176731560585899
+       },
+       "Single $100k wages, CA": {
+        "after_tax_cagr_liquidated": 0.07302964111148236,
+        "after_tax_cagr_held": 0.08455291775247131,
+        "after_tax_cagr_gradual": 0.07579518121817164,
+        "tax_paid_mean_pct_equity": 0.004447732177683472,
+        "liquidation_tax": 348810.748183099,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.3772819472616634,
+        "worst_year_tax_pct": 0.00731557073063474
+       },
+       "MFJ $300k wages, CA": {
+        "after_tax_cagr_liquidated": 0.07222051030743182,
+        "after_tax_cagr_held": 0.08378334147608513,
+        "after_tax_cagr_gradual": 0.07411813324720429,
+        "tax_paid_mean_pct_equity": 0.005151430169284516,
+        "liquidation_tax": 344443.70890944934,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.3257443082311731,
+        "worst_year_tax_pct": 0.008473003827976545
+       },
+       "MFJ $150k wages, no state tax": {
+        "after_tax_cagr_liquidated": 0.07918268271178253,
+        "after_tax_cagr_held": 0.08638792327870148,
+        "after_tax_cagr_gradual": 0.08093910425344264,
+        "tax_paid_mean_pct_equity": 0.002769683120788695,
+        "liquidation_tax": 236189.81370596573,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.0,
+        "worst_year_tax_pct": 0.004555537960050434
+       }
+      }
+     },
+     "MINTAX": {
+      "gain_stats": {
+       "gross_gain_st_share": NaN,
+       "net_st": 0,
+       "net_lt": 0,
+       "disallowed": 0,
+       "lost": 0,
+       "n_sales": 0,
+       "income": 361070.62714771763
+      },
+      "profiles": {
+       "MFJ $150k wages, CA": {
+        "after_tax_cagr_liquidated": 0.073649201907799,
+        "after_tax_cagr_held": 0.08469713984437766,
+        "after_tax_cagr_gradual": 0.07593477387110026,
+        "tax_paid_mean_pct_equity": 0.004315846673234351,
+        "liquidation_tax": 336966.89341001376,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.3617121194219043,
+        "worst_year_tax_pct": 0.007176731560585899
+       },
+       "Single $100k wages, CA": {
+        "after_tax_cagr_liquidated": 0.07302964111148236,
+        "after_tax_cagr_held": 0.08455291775247131,
+        "after_tax_cagr_gradual": 0.07579518121817164,
+        "tax_paid_mean_pct_equity": 0.004447732177683472,
+        "liquidation_tax": 348810.748183099,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.3772819472616634,
+        "worst_year_tax_pct": 0.00731557073063474
+       },
+       "MFJ $300k wages, CA": {
+        "after_tax_cagr_liquidated": 0.07222051030743182,
+        "after_tax_cagr_held": 0.08378334147608513,
+        "after_tax_cagr_gradual": 0.07411813324720429,
+        "tax_paid_mean_pct_equity": 0.005151430169284516,
+        "liquidation_tax": 344443.70890944934,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.3257443082311731,
+        "worst_year_tax_pct": 0.008473003827976545
+       },
+       "MFJ $150k wages, no state tax": {
+        "after_tax_cagr_liquidated": 0.07918268271178253,
+        "after_tax_cagr_held": 0.08638792327870148,
+        "after_tax_cagr_gradual": 0.08093910425344264,
+        "tax_paid_mean_pct_equity": 0.002769683120788695,
+        "liquidation_tax": 236189.81370596573,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.0,
+        "worst_year_tax_pct": 0.004555537960050434
+       }
+      }
+     }
+    },
+    "wash_401k": {
+     "gain_stats": {
+      "gross_gain_st_share": NaN,
+      "net_st": 0,
+      "net_lt": 0,
+      "disallowed": 0,
+      "lost": 0,
+      "n_sales": 0,
+      "income": 361070.62714771763
+     },
+     "after_tax_cagr_gradual": 0.07593477387110026
+    },
+    "recon_max_share_err": 2.0836005196856444e-16,
+    "recon_pnl_err": -1.3081908711797383e-16,
+    "pre_tax_vol": 0.1889855532272405,
+    "pre_tax_maxdd": -0.551894402647053,
+    "sharpe0_pre": 0.5478819443950651,
+    "sharpe0_after_main": 0.524669251068427,
+    "years_main": {
+     "1993": {
+      "tax": 1518.9217278132637,
+      "tax_pct": 0.005595709414190824
+     },
+     "1994": {
+      "tax": 1680.2419073566998,
+      "tax_pct": 0.006200210688030331
+     },
+     "1995": {
+      "tax": 1789.8667856658503,
+      "tax_pct": 0.00481419099216024
+     },
+     "1996": {
+      "tax": 1936.3610131031346,
+      "tax_pct": 0.004272260288567097
+     },
+     "1997": {
+      "tax": 1997.9086089009907,
+      "tax_pct": 0.003316698243218743
+     },
+     "1998": {
+      "tax": 2080.4446759617967,
+      "tax_pct": 0.0026926273877867996
+     },
+     "1999": {
+      "tax": 2145.699726590745,
+      "tax_pct": 0.0023129799758207126
+     },
+     "2000": {
+      "tax": 2257.5343793035972,
+      "tax_pct": 0.0027024330242514222
+     },
+     "2001": {
+      "tax": 2150.3596860635516,
+      "tax_pct": 0.0029250558450787337
+     },
+     "2002": {
+      "tax": 2291.76075990712,
+      "tax_pct": 0.003987157051869443
+     },
+     "2003": {
+      "tax": 2534.663739577547,
+      "tax_pct": 0.0034540123669952747
+     },
+     "2004": {
+      "tax": 3497.2533057492838,
+      "tax_pct": 0.0043200995747985655
+     },
+     "2005": {
+      "tax": 3466.918963348893,
+      "tax_pct": 0.004103101004194075
+     },
+     "2006": {
+      "tax": 4014.469691082042,
+      "tax_pct": 0.004118168700104588
+     },
+     "2007": {
+      "tax": 4506.45057696398,
+      "tax_pct": 0.004414779761346906
+     },
+     "2008": {
+      "tax": 4609.800824564889,
+      "tax_pct": 0.007176731560585899
+     },
+     "2009": {
+      "tax": 3739.1175388549964,
+      "tax_pct": 0.004640453431657302
+     },
+     "2010": {
+      "tax": 3960.745796744435,
+      "tax_pct": 0.004292185411340482
+     },
+     "2011": {
+      "tax": 4586.050838150943,
+      "tax_pct": 0.0048984156565034555
+     },
+     "2012": {
+      "tax": 5636.143426210012,
+      "tax_pct": 0.005215663865380472
+     },
+     "2013": {
+      "tax": 6194.989409255468,
+      "tax_pct": 0.004355658857074029
+     },
+     "2014": {
+      "tax": 7215.007302058031,
+      "tax_pct": 0.004490436250307007
+     },
+     "2015": {
+      "tax": 8040.4326031669625,
+      "tax_pct": 0.0049654441331276715
+     }
+    },
+    "realized_by_term": {},
+    "realized_by_symbol": {},
+    "income_by_symbol": {
+     "SPY": 361070.6271477177
+    },
+    "end_value_pre": 1779791.074706865
+   },
+   "spy_voltarget": {
+    "pre_tax_cagr": 0.07962018529303894,
+    "n_trades": 406,
+    "years": 22.91854893908282,
+    "turnover": 2.479627983303307,
+    "methods": {
+     "FIFO": {
+      "gain_stats": {
+       "gross_gain_st_share": 0.17423549627970988,
+       "net_st": 18138.355254451853,
+       "net_lt": 750923.1434472546,
+       "disallowed": 636344.1731686819,
+       "lost": 0.0,
+       "n_sales": 778,
+       "income": 300859.69610481046
+      },
+      "profiles": {
+       "MFJ $150k wages, CA": {
+        "after_tax_cagr_liquidated": 0.06164646540418128,
+        "after_tax_cagr_held": 0.06293880893002202,
+        "after_tax_cagr_gradual": 0.06165914166706776,
+        "tax_paid_mean_pct_equity": 0.015068803927048144,
+        "liquidation_tax": 27845.276280988517,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.33730182268435044,
+        "worst_year_tax_pct": 0.1120342919475299
+       },
+       "Single $100k wages, CA": {
+        "after_tax_cagr_liquidated": 0.061364292970070844,
+        "after_tax_cagr_held": 0.0626805088341893,
+        "after_tax_cagr_gradual": 0.06140106520825106,
+        "tax_paid_mean_pct_equity": 0.015305404393965709,
+        "liquidation_tax": 28201.95888942288,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.3403557628822113,
+        "worst_year_tax_pct": 0.11219804236962626
+       },
+       "MFJ $300k wages, CA": {
+        "after_tax_cagr_liquidated": 0.0593466960690503,
+        "after_tax_cagr_held": 0.060659088952245366,
+        "after_tax_cagr_gradual": 0.05936302926716497,
+        "tax_paid_mean_pct_equity": 0.017121905903382462,
+        "liquidation_tax": 26971.030035333417,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.3054445599837611,
+        "worst_year_tax_pct": 0.11980850794906445
+       },
+       "MFJ $150k wages, no state tax": {
+        "after_tax_cagr_liquidated": 0.06766111679660458,
+        "after_tax_cagr_held": 0.06852835818217229,
+        "after_tax_cagr_gradual": 0.06767348518689298,
+        "tax_paid_mean_pct_equity": 0.01009830920625045,
+        "liquidation_tax": 21055.10204056181,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.0,
+        "worst_year_tax_pct": 0.07349098104378547
+       }
+      }
+     },
+     "HIFO": {
+      "gain_stats": {
+       "gross_gain_st_share": 0.1878215184104667,
+       "net_st": -147729.7884201381,
+       "net_lt": 556828.9752107715,
+       "disallowed": 437591.3589477749,
+       "lost": 0.0,
+       "n_sales": 777,
+       "income": 300859.6961048106
+      },
+      "profiles": {
+       "MFJ $150k wages, CA": {
+        "after_tax_cagr_liquidated": 0.06401643264151868,
+        "after_tax_cagr_held": 0.06895334493785366,
+        "after_tax_cagr_gradual": 0.06417590108087268,
+        "tax_paid_mean_pct_equity": 0.009751085270724739,
+        "liquidation_tax": 116007.72516161659,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.34116935817809707,
+        "worst_year_tax_pct": 0.06504414047528252
+       },
+       "Single $100k wages, CA": {
+        "after_tax_cagr_liquidated": 0.06358737400857661,
+        "after_tax_cagr_held": 0.06880240035449914,
+        "after_tax_cagr_gradual": 0.06402529522623612,
+        "tax_paid_mean_pct_equity": 0.009890366850561943,
+        "liquidation_tax": 121820.36332552008,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.3489105807453482,
+        "worst_year_tax_pct": 0.06520665141654104
+       },
+       "MFJ $300k wages, CA": {
+        "after_tax_cagr_liquidated": 0.06182767106632103,
+        "after_tax_cagr_held": 0.06713140738063594,
+        "after_tax_cagr_gradual": 0.06234504035959931,
+        "tax_paid_mean_pct_equity": 0.011408940131484514,
+        "liquidation_tax": 119598.47204013009,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.3033800622364815,
+        "worst_year_tax_pct": 0.07316018334316504
+       },
+       "MFJ $150k wages, no state tax": {
+        "after_tax_cagr_liquidated": 0.06919834438002281,
+        "after_tax_cagr_held": 0.0725368294818245,
+        "after_tax_cagr_gradual": 0.06941875723034485,
+        "tax_paid_mean_pct_equity": 0.0064984871201456,
+        "liquidation_tax": 85806.89967994808,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.0,
+        "worst_year_tax_pct": 0.04251020535916524
+       }
+      }
+     },
+     "MINTAX": {
+      "gain_stats": {
+       "gross_gain_st_share": 0.11475440551672429,
+       "net_st": -193701.3770720679,
+       "net_lt": 609056.9179626578,
+       "disallowed": 441921.4527017723,
+       "lost": 0.0,
+       "n_sales": 781,
+       "income": 300859.6961048105
+      },
+      "profiles": {
+       "MFJ $150k wages, CA": {
+        "after_tax_cagr_liquidated": 0.06410265685369088,
+        "after_tax_cagr_held": 0.06895261220976301,
+        "after_tax_cagr_gradual": 0.06424309121198091,
+        "tax_paid_mean_pct_equity": 0.009753736394877923,
+        "liquidation_tax": 114062.93599404662,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.34500604617272057,
+        "worst_year_tax_pct": 0.0647815469410421
+       },
+       "Single $100k wages, CA": {
+        "after_tax_cagr_liquidated": 0.06368161334130762,
+        "after_tax_cagr_held": 0.0688016416204702,
+        "after_tax_cagr_gradual": 0.06409245489020243,
+        "tax_paid_mean_pct_equity": 0.009893041625713783,
+        "liquidation_tax": 119714.25182449492,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.35271889168970894,
+        "worst_year_tax_pct": 0.06494408219062588
+       },
+       "MFJ $300k wages, CA": {
+        "after_tax_cagr_liquidated": 0.06192150556228326,
+        "after_tax_cagr_held": 0.06713374872258382,
+        "after_tax_cagr_gradual": 0.06241542965538316,
+        "tax_paid_mean_pct_equity": 0.011409113007203936,
+        "liquidation_tax": 117649.83713081075,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.30674016640489854,
+        "worst_year_tax_pct": 0.07289871111545738
+       },
+       "MFJ $150k wages, no state tax": {
+        "after_tax_cagr_liquidated": 0.06929005376750141,
+        "after_tax_cagr_held": 0.0725685449616269,
+        "after_tax_cagr_gradual": 0.06949319403202758,
+        "tax_paid_mean_pct_equity": 0.006470048358781072,
+        "liquidation_tax": 84370.85770755139,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.0,
+        "worst_year_tax_pct": 0.04233493619441396
+       }
+      }
+     }
+    },
+    "wash_401k": {
+     "gain_stats": {
+      "gross_gain_st_share": 0.17447301816524008,
+      "net_st": 24192.0854334932,
+      "net_lt": 772983.3448020881,
+      "disallowed": 618033.2417422484,
+      "lost": 28113.931533874864,
+      "n_sales": 775,
+      "income": 300859.6961048105
+     },
+     "after_tax_cagr_gradual": 0.061312849620873466
+    },
+    "recon_max_share_err": 1.4095588626273791e-15,
+    "recon_pnl_err": -4.827234968921187e-16,
+    "pre_tax_vol": 0.13753552617947795,
+    "pre_tax_maxdd": -0.4490304727134581,
+    "sharpe0_pre": 0.626238199827991,
+    "sharpe0_after_main": 0.503848659197308,
+    "years_main": {
+     "1993": {
+      "tax": 1520.6967275297575,
+      "tax_pct": 0.005616300125730961
+     },
+     "1994": {
+      "tax": 1714.1251711969308,
+      "tax_pct": 0.0063299420217913195
+     },
+     "1995": {
+      "tax": 1859.7760327501273,
+      "tax_pct": 0.005061204914797653
+     },
+     "1996": {
+      "tax": 8090.04998158641,
+      "tax_pct": 0.0182292768315351
+     },
+     "1997": {
+      "tax": 58209.01710482822,
+      "tax_pct": 0.1120342919475299
+     },
+     "1998": {
+      "tax": 13883.525504275225,
+      "tax_pct": 0.02507450718092812
+     },
+     "1999": {
+      "tax": 23746.020667629855,
+      "tax_pct": 0.0376146402772813
+     },
+     "2000": {
+      "tax": 11533.154726929075,
+      "tax_pct": 0.02064059086328164
+     },
+     "2001": {
+      "tax": 1003.4628060980103,
+      "tax_pct": 0.0022174510132810725
+     },
+     "2002": {
+      "tax": 552.0305031839926,
+      "tax_pct": 0.0015036625814456137
+     },
+     "2003": {
+      "tax": 592.180257677428,
+      "tax_pct": 0.001302787559623268
+     },
+     "2004": {
+      "tax": 1171.2377992538277,
+      "tax_pct": 0.002341194400197722
+     },
+     "2005": {
+      "tax": 1258.5403574431075,
+      "tax_pct": 0.0024072401177651884
+     },
+     "2006": {
+      "tax": 1667.1343708222776,
+      "tax_pct": 0.002771846027449726
+     },
+     "2007": {
+      "tax": 5894.049004388253,
+      "tax_pct": 0.009423741640098527
+     },
+     "2008": {
+      "tax": 976.2447131355584,
+      "tax_pct": 0.0020250694209364324
+     },
+     "2009": {
+      "tax": 1186.974688504095,
+      "tax_pct": 0.0020807538367828143
+     },
+     "2010": {
+      "tax": 1308.5578768769337,
+      "tax_pct": 0.002002593600483708
+     },
+     "2011": {
+      "tax": 1342.5671354710903,
+      "tax_pct": 0.002093465303932686
+     },
+     "2012": {
+      "tax": 2766.061445375519,
+      "tax_pct": 0.0037596866163522808
+     },
+     "2013": {
+      "tax": 4053.100467722157,
+      "tax_pct": 0.0041963878849248905
+     },
+     "2014": {
+      "tax": 21499.785248173263,
+      "tax_pct": 0.019837019819737896
+     },
+     "2015": {
+      "tax": 62373.15993073188,
+      "tax_pct": 0.058018836336219515
+     }
+    },
+    "realized_by_term": {
+     "LT": 750923.1434472546,
+     "ST": 18138.355254451853
+    },
+    "realized_by_symbol": {
+     "CASH": -9503.60412964574,
+     "SPY": 778565.1028313522
+    },
+    "income_by_symbol": {
+     "CASH": 43026.16391845866,
+     "SPY": 257833.5321863518
+    },
+    "end_value_pre": 1446981.4199197995
+   },
+   "core_portfolio": {
+    "pre_tax_cagr": 0.07797533770377818,
+    "n_trades": 2024,
+    "years": 22.91854893908282,
+    "turnover": 3.2786826316117526,
+    "methods": {
+     "FIFO": {
+      "gain_stats": {
+       "gross_gain_st_share": 0.276845539626085,
+       "net_st": 101423.5992398414,
+       "net_lt": 668759.6211095952,
+       "disallowed": 439533.9520850219,
+       "lost": 0.0,
+       "n_sales": 4056,
+       "income": 380795.00747220125
+      },
+      "profiles": {
+       "MFJ $150k wages, CA": {
+        "after_tax_cagr_liquidated": 0.06005800121516969,
+        "after_tax_cagr_held": 0.060022684727822906,
+        "after_tax_cagr_gradual": 0.06005800121516969,
+        "tax_paid_mean_pct_equity": 0.01650453188795042,
+        "liquidation_tax": -726.3313125498826,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.29596388922678274,
+        "worst_year_tax_pct": 0.061830227915084086
+       },
+       "Single $100k wages, CA": {
+        "after_tax_cagr_liquidated": 0.05978335301140558,
+        "after_tax_cagr_held": 0.05974804319405913,
+        "after_tax_cagr_gradual": 0.05978335301140558,
+        "tax_paid_mean_pct_equity": 0.016757006929442226,
+        "liquidation_tax": -722.081338925098,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.298470361016153,
+        "worst_year_tax_pct": 0.06202850384714883
+       },
+       "MFJ $300k wages, CA": {
+        "after_tax_cagr_liquidated": 0.05661455841860952,
+        "after_tax_cagr_held": 0.05657920820698581,
+        "after_tax_cagr_gradual": 0.05661455841860952,
+        "tax_paid_mean_pct_equity": 0.019657400803221526,
+        "liquidation_tax": -676.9816077673167,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.25479442985125694,
+        "worst_year_tax_pct": 0.07137235384915538
+       },
+       "MFJ $150k wages, no state tax": {
+        "after_tax_cagr_liquidated": 0.06511966998311824,
+        "after_tax_cagr_held": 0.06509617167701776,
+        "after_tax_cagr_gradual": 0.06511966998311824,
+        "tax_paid_mean_pct_equity": 0.011867066325112143,
+        "liquidation_tax": -536.5274723902185,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.0,
+        "worst_year_tax_pct": 0.04083372199604712
+       }
+      }
+     },
+     "HIFO": {
+      "gain_stats": {
+       "gross_gain_st_share": 0.25413534039073976,
+       "net_st": -19963.757016569827,
+       "net_lt": 596483.1754245997,
+       "disallowed": 316964.5198468869,
+       "lost": 0.0,
+       "n_sales": 4499,
+       "income": 380795.0074722013
+      },
+      "profiles": {
+       "MFJ $150k wages, CA": {
+        "after_tax_cagr_liquidated": 0.06190395255258463,
+        "after_tax_cagr_held": 0.06375427922278476,
+        "after_tax_cagr_gradual": 0.06190395255258463,
+        "tax_paid_mean_pct_equity": 0.013101422074511298,
+        "liquidation_tax": 40312.613777853025,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.2885991423534876,
+        "worst_year_tax_pct": 0.045470550733187315
+       },
+       "Single $100k wages, CA": {
+        "after_tax_cagr_liquidated": 0.061767817971855266,
+        "after_tax_cagr_held": 0.06361805096562656,
+        "after_tax_cagr_gradual": 0.061767817971855266,
+        "tax_paid_mean_pct_equity": 0.013227054508997933,
+        "liquidation_tax": 40197.51472181247,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.2943371441653016,
+        "worst_year_tax_pct": 0.04567479404870615
+       },
+       "MFJ $300k wages, CA": {
+        "after_tax_cagr_liquidated": 0.05903711652389032,
+        "after_tax_cagr_held": 0.06088979505562486,
+        "after_tax_cagr_gradual": 0.05903711652389032,
+        "tax_paid_mean_pct_equity": 0.015733518302738583,
+        "liquidation_tax": 38044.52842568541,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.24811722652527357,
+        "worst_year_tax_pct": 0.05350923586860717
+       },
+       "MFJ $150k wages, no state tax": {
+        "after_tax_cagr_liquidated": 0.06639127376061582,
+        "after_tax_cagr_held": 0.06761546691178144,
+        "after_tax_cagr_gradual": 0.06639127376061582,
+        "tax_paid_mean_pct_equity": 0.009557995292925014,
+        "liquidation_tax": 29063.055178102604,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.0,
+        "worst_year_tax_pct": 0.030600316513518293
+       }
+      }
+     },
+     "MINTAX": {
+      "gain_stats": {
+       "gross_gain_st_share": 0.20497076245946197,
+       "net_st": -61899.66999722769,
+       "net_lt": 640249.9753428955,
+       "disallowed": 315601.20174588944,
+       "lost": 0.0,
+       "n_sales": 4546,
+       "income": 380795.0074722013
+      },
+      "profiles": {
+       "MFJ $150k wages, CA": {
+        "after_tax_cagr_liquidated": 0.062020005662277056,
+        "after_tax_cagr_held": 0.0638523415286465,
+        "after_tax_cagr_gradual": 0.062020005662277056,
+        "tax_paid_mean_pct_equity": 0.0130110601173496,
+        "liquidation_tax": 40008.8383260706,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.2916482602716615,
+        "worst_year_tax_pct": 0.045232016953109085
+       },
+       "Single $100k wages, CA": {
+        "after_tax_cagr_liquidated": 0.06188828903640187,
+        "after_tax_cagr_held": 0.0637205401181975,
+        "after_tax_cagr_gradual": 0.06188828903640187,
+        "tax_paid_mean_pct_equity": 0.013132594633520536,
+        "liquidation_tax": 39898.43041488929,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.29750935796572453,
+        "worst_year_tax_pct": 0.04543630089652831
+       },
+       "MFJ $300k wages, CA": {
+        "after_tax_cagr_liquidated": 0.059182155101974,
+        "after_tax_cagr_held": 0.06101685423620351,
+        "after_tax_cagr_gradual": 0.059182155101974,
+        "tax_paid_mean_pct_equity": 0.015616494181238253,
+        "liquidation_tax": 37781.414897686074,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.2508733499878696,
+        "worst_year_tax_pct": 0.0532334474909858
+       },
+       "MFJ $150k wages, no state tax": {
+        "after_tax_cagr_liquidated": 0.0665158966100119,
+        "after_tax_cagr_held": 0.06772828132692599,
+        "after_tax_cagr_gradual": 0.0665158966100119,
+        "tax_paid_mean_pct_equity": 0.009453805301844923,
+        "liquidation_tax": 28852.977223777947,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.0,
+        "worst_year_tax_pct": 0.030453098518346787
+       }
+      }
+     }
+    },
+    "wash_401k": {
+     "gain_stats": {
+      "gross_gain_st_share": 0.2764691774025316,
+      "net_st": 107992.20677616553,
+      "net_lt": 689549.7924268219,
+      "disallowed": 405342.96155298967,
+      "lost": 27359.68490160606,
+      "n_sales": 3994,
+      "income": 380795.00747220125
+     },
+     "after_tax_cagr_gradual": 0.05965780623268002
+    },
+    "recon_max_share_err": 9.2889059387568e-16,
+    "recon_pnl_err": -1.6662999371275475e-16,
+    "pre_tax_vol": 0.07940894827067686,
+    "pre_tax_maxdd": -0.12458822604116926,
+    "sharpe0_pre": 0.9858346574036423,
+    "sharpe0_after_main": 0.7485746440016885,
+    "years_main": {
+     "1993": {
+      "tax": 2512.7911361178776,
+      "tax_pct": 0.009281202683423539
+     },
+     "1994": {
+      "tax": 2114.259283680156,
+      "tax_pct": 0.007939996740501736
+     },
+     "1995": {
+      "tax": 3934.490040956982,
+      "tax_pct": 0.011468484778090999
+     },
+     "1996": {
+      "tax": 8457.715075497315,
+      "tax_pct": 0.02206115258990987
+     },
+     "1997": {
+      "tax": 26622.83248673685,
+      "tax_pct": 0.061830227915084086
+     },
+     "1998": {
+      "tax": 11421.68096778424,
+      "tax_pct": 0.024472689586186386
+     },
+     "1999": {
+      "tax": 14452.112285755735,
+      "tax_pct": 0.028306272308867217
+     },
+     "2000": {
+      "tax": 10607.171518927895,
+      "tax_pct": 0.021331507108754106
+     },
+     "2001": {
+      "tax": 2957.794495068869,
+      "tax_pct": 0.0062530510213865435
+     },
+     "2002": {
+      "tax": 1496.112977398665,
+      "tax_pct": 0.0033165281765247328
+     },
+     "2003": {
+      "tax": 1842.2427996393708,
+      "tax_pct": 0.003504885707345567
+     },
+     "2004": {
+      "tax": 1844.977627043856,
+      "tax_pct": 0.003251057057260145
+     },
+     "2005": {
+      "tax": 5695.520554513147,
+      "tax_pct": 0.009699387468611926
+     },
+     "2006": {
+      "tax": 13389.56939053972,
+      "tax_pct": 0.020542086485996803
+     },
+     "2007": {
+      "tax": 20902.10153038554,
+      "tax_pct": 0.030671082324811406
+     },
+     "2008": {
+      "tax": 1956.4955156237193,
+      "tax_pct": 0.003069861905062859
+     },
+     "2009": {
+      "tax": 1764.5840082290524,
+      "tax_pct": 0.002533673550754211
+     },
+     "2010": {
+      "tax": 17750.783964207913,
+      "tax_pct": 0.023123765336591377
+     },
+     "2011": {
+      "tax": 14367.557724766928,
+      "tax_pct": 0.018701256734825623
+     },
+     "2012": {
+      "tax": 7482.237353570519,
+      "tax_pct": 0.009183650954479696
+     },
+     "2013": {
+      "tax": 8925.428828899174,
+      "tax_pct": 0.009339639155926564
+     },
+     "2014": {
+      "tax": 20827.276932932553,
+      "tax_pct": 0.02039756139131395
+     },
+     "2015": {
+      "tax": 28727.256035055616,
+      "tax_pct": 0.02932521244115034
+     }
+    },
+    "realized_by_term": {
+     "COLL": 34112.4207650913,
+     "LT": 634647.2003445039,
+     "ST": 101423.5992398414
+    },
+    "realized_by_symbol": {
+     "CASH": -11844.235181312173,
+     "DBC": -9956.84718633783,
+     "EFA": 40450.049543091714,
+     "GLD": 40141.306385032425,
+     "IEF": 36563.74636497794,
+     "SPY": 637964.1524852603,
+     "TLT": 36865.047938724165
+    },
+    "income_by_symbol": {
+     "CASH": 79056.7717281516,
+     "DBC": 1161.6605829658888,
+     "EFA": 14868.696731201386,
+     "IEF": 76620.64139487573,
+     "SPY": 159425.08689495624,
+     "TLT": 49662.15014005043
+    },
+    "end_value_pre": 1397291.3187240162
+   },
+   "core_growth": {
+    "pre_tax_cagr": 0.11479355308561567,
+    "n_trades": 5047,
+    "years": 22.91854893908282,
+    "turnover": 6.481726281954061,
+    "methods": {
+     "FIFO": {
+      "gain_stats": {
+       "gross_gain_st_share": 0.9130402851428209,
+       "net_st": 2846597.456058829,
+       "net_lt": -311114.33252678084,
+       "disallowed": 5011970.176105216,
+       "lost": 0.0,
+       "n_sales": 9302,
+       "income": 395184.618777709
+      },
+      "profiles": {
+       "MFJ $150k wages, CA": {
+        "after_tax_cagr_liquidated": 0.08288306509714505,
+        "after_tax_cagr_held": 0.08222251945506254,
+        "after_tax_cagr_gradual": 0.08303166677424434,
+        "tax_paid_mean_pct_equity": 0.02867441009158135,
+        "liquidation_tax": -21533.121570088584,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.2710998076639426,
+        "worst_year_tax_pct": 0.10624683583459635
+       },
+       "Single $100k wages, CA": {
+        "after_tax_cagr_liquidated": 0.08079691132032885,
+        "after_tax_cagr_held": 0.08010144661091934,
+        "after_tax_cagr_gradual": 0.08096084226009692,
+        "tax_paid_mean_pct_equity": 0.030497460259969727,
+        "liquidation_tax": -21725.21660264153,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.25406226623687767,
+        "worst_year_tax_pct": 0.10853287509018367
+       },
+       "MFJ $300k wages, CA": {
+        "after_tax_cagr_liquidated": 0.07796976155358792,
+        "after_tax_cagr_held": 0.07718903852651327,
+        "after_tax_cagr_gradual": 0.07814531575382877,
+        "tax_paid_mean_pct_equity": 0.03306079679495294,
+        "liquidation_tax": -23007.509572782437,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.23810773770210136,
+        "worst_year_tax_pct": 0.11652246321984686
+       },
+       "MFJ $150k wages, no state tax": {
+        "after_tax_cagr_liquidated": 0.09142649491776544,
+        "after_tax_cagr_held": 0.09095820633619445,
+        "after_tax_cagr_gradual": 0.09157923857886785,
+        "tax_paid_mean_pct_equity": 0.02107718581001346,
+        "liquidation_tax": -18171.21652924332,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.0,
+        "worst_year_tax_pct": 0.07255068873477316
+       }
+      }
+     },
+     "HIFO": {
+      "gain_stats": {
+       "gross_gain_st_share": 0.5701737364465248,
+       "net_st": 921055.2763603909,
+       "net_lt": 1486945.7439235842,
+       "disallowed": 4970136.430590386,
+       "lost": 0.0,
+       "n_sales": 10487,
+       "income": 395184.618777709
+      },
+      "profiles": {
+       "MFJ $150k wages, CA": {
+        "after_tax_cagr_liquidated": 0.08835930576221696,
+        "after_tax_cagr_held": 0.0881906508914867,
+        "after_tax_cagr_gradual": 0.08835930576221696,
+        "tax_paid_mean_pct_equity": 0.02351785909066988,
+        "liquidation_tax": -6171.404019981783,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.3055860103129534,
+        "worst_year_tax_pct": 0.08535838468522257
+       },
+       "Single $100k wages, CA": {
+        "after_tax_cagr_liquidated": 0.0876177892293144,
+        "after_tax_cagr_held": 0.08744319955438873,
+        "after_tax_cagr_gradual": 0.0876177892293144,
+        "tax_paid_mean_pct_equity": 0.024173637540707806,
+        "liquidation_tax": -6293.45972671514,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.30081485745807107,
+        "worst_year_tax_pct": 0.08608539731248029
+       },
+       "MFJ $300k wages, CA": {
+        "after_tax_cagr_liquidated": 0.08475504925223265,
+        "after_tax_cagr_held": 0.08458654493441586,
+        "after_tax_cagr_gradual": 0.08475504925223265,
+        "tax_paid_mean_pct_equity": 0.026684603936703417,
+        "liquidation_tax": -5733.478043802548,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.2764090896364977,
+        "worst_year_tax_pct": 0.09390289382627132
+       },
+       "MFJ $150k wages, no state tax": {
+        "after_tax_cagr_liquidated": 0.09628056799174312,
+        "after_tax_cagr_held": 0.09616884390217995,
+        "after_tax_cagr_gradual": 0.09628056799174312,
+        "tax_paid_mean_pct_equity": 0.016529058525476367,
+        "liquidation_tax": -4795.291998259985,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.0,
+        "worst_year_tax_pct": 0.056747980941899374
+       }
+      }
+     },
+     "MINTAX": {
+      "gain_stats": {
+       "gross_gain_st_share": 0.5185497933220289,
+       "net_st": 617392.4791953419,
+       "net_lt": 1795282.1376255602,
+       "disallowed": 5129543.600311711,
+       "lost": 0.0,
+       "n_sales": 10539,
+       "income": 395184.618777709
+      },
+      "profiles": {
+       "MFJ $150k wages, CA": {
+        "after_tax_cagr_liquidated": 0.08869929241163987,
+        "after_tax_cagr_held": 0.08850949483400239,
+        "after_tax_cagr_gradual": 0.08869929241163987,
+        "tax_paid_mean_pct_equity": 0.023240570060872313,
+        "liquidation_tax": -6991.280996003945,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.31114881248042464,
+        "worst_year_tax_pct": 0.08396876876072282
+       },
+       "Single $100k wages, CA": {
+        "after_tax_cagr_liquidated": 0.08807535643231867,
+        "after_tax_cagr_held": 0.08787888081108997,
+        "after_tax_cagr_gradual": 0.08807535643231867,
+        "tax_paid_mean_pct_equity": 0.023794191062758385,
+        "liquidation_tax": -7146.412941360832,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.30776109609547136,
+        "worst_year_tax_pct": 0.08441966582789576
+       },
+       "MFJ $300k wages, CA": {
+        "after_tax_cagr_liquidated": 0.08516036162996166,
+        "after_tax_cagr_held": 0.08497072493311042,
+        "after_tax_cagr_gradual": 0.08516036162996166,
+        "tax_paid_mean_pct_equity": 0.026350454583387643,
+        "liquidation_tax": -6504.190155732998,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.28168716501244134,
+        "worst_year_tax_pct": 0.09223813330794003
+       },
+       "MFJ $150k wages, no state tax": {
+        "after_tax_cagr_liquidated": 0.09663813887036077,
+        "after_tax_cagr_held": 0.09651225505371364,
+        "after_tax_cagr_gradual": 0.09663813887036077,
+        "tax_paid_mean_pct_equity": 0.016226682918266108,
+        "liquidation_tax": -5441.030653065463,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.0,
+        "worst_year_tax_pct": 0.055499781440926266
+       }
+      }
+     }
+    },
+    "wash_401k": {
+     "gain_stats": {
+      "gross_gain_st_share": 0.913388949073621,
+      "net_st": 2856647.2534712665,
+      "net_lt": -299061.2798537045,
+      "disallowed": 4990288.955367908,
+      "lost": 22189.573100269197,
+      "n_sales": 9255,
+      "income": 395184.618777709
+     },
+     "after_tax_cagr_gradual": 0.08278739622325837
+    },
+    "recon_max_share_err": 1.567203454015939e-15,
+    "recon_pnl_err": 1.389134692536477e-15,
+    "pre_tax_vol": 0.2006647956353158,
+    "pre_tax_maxdd": -0.4542352413518481,
+    "sharpe0_pre": 0.6425821119233028,
+    "sharpe0_after_main": 0.48820363579701626,
+    "years_main": {
+     "1993": {
+      "tax": 3147.9761742470073,
+      "tax_pct": 0.011008794626458176
+     },
+     "1994": {
+      "tax": 3391.193535172177,
+      "tax_pct": 0.013028265169873645
+     },
+     "1995": {
+      "tax": 13124.800478484205,
+      "tax_pct": 0.028840484957327606
+     },
+     "1996": {
+      "tax": 56426.41550280266,
+      "tax_pct": 0.10624683583459635
+     },
+     "1997": {
+      "tax": 39556.86476408047,
+      "tax_pct": 0.06795299829564323
+     },
+     "1998": {
+      "tax": 39104.68376712157,
+      "tax_pct": 0.05519107236288766
+     },
+     "1999": {
+      "tax": 30154.438321398113,
+      "tax_pct": 0.03776841225942699
+     },
+     "2000": {
+      "tax": 6324.546314531053,
+      "tax_pct": 0.009366709406702617
+     },
+     "2001": {
+      "tax": 2252.876054475826,
+      "tax_pct": 0.004114560477642136
+     },
+     "2002": {
+      "tax": 1799.814026596272,
+      "tax_pct": 0.003861781594527326
+     },
+     "2003": {
+      "tax": 1382.8656557197392,
+      "tax_pct": 0.0020836417682063564
+     },
+     "2004": {
+      "tax": 1474.8018587303268,
+      "tax_pct": 0.0018820597624428065
+     },
+     "2005": {
+      "tax": 13699.944957956854,
+      "tax_pct": 0.017727687080886095
+     },
+     "2006": {
+      "tax": 26238.874209979345,
+      "tax_pct": 0.02873912875578364
+     },
+     "2007": {
+      "tax": 43416.15857497322,
+      "tax_pct": 0.048148949087168394
+     },
+     "2008": {
+      "tax": 2080.5512389923388,
+      "tax_pct": 0.002966016796333949
+     },
+     "2009": {
+      "tax": 2215.341347145375,
+      "tax_pct": 0.0028461550480248688
+     },
+     "2010": {
+      "tax": 1669.9205938098967,
+      "tax_pct": 0.0017308018216633072
+     },
+     "2011": {
+      "tax": 9553.076459723794,
+      "tax_pct": 0.00986523115683334
+     },
+     "2012": {
+      "tax": 47446.29406357856,
+      "tax_pct": 0.04108668620878472
+     },
+     "2013": {
+      "tax": 129581.22042168867,
+      "tax_pct": 0.0767198970936536
+     },
+     "2014": {
+      "tax": 133378.60535964684,
+      "tax_pct": 0.07145835271119526
+     },
+     "2015": {
+      "tax": 26248.890802900336,
+      "tax_pct": 0.016876909830309143
+     }
+    },
+    "realized_by_term": {
+     "COLL": 3836.3758758284575,
+     "LT": -314950.7084026093,
+     "ST": 2846597.456058829
+    },
+    "realized_by_symbol": {
+     "CASH": -1407.2691639310315,
+     "DBC": -49953.32965234498,
+     "EFA": 58326.95960254347,
+     "EFO": 46475.00629402207,
+     "GLD": 22893.598711473966,
+     "IEF": 79703.98704127791,
+     "SPY": 947005.7852815101,
+     "TLT": 78808.6568571918,
+     "TMF": 132042.74619027696,
+     "TYD": 124050.72799123972,
+     "UGL": 62293.20630930276,
+     "UPRO": 1035243.0480694855
+    },
+    "income_by_symbol": {
+     "CASH": 4008.379954908217,
+     "DBC": 4140.932575514924,
+     "EFA": 12948.768806505012,
+     "EFO": 963.4638805996382,
+     "IEF": 68514.34588993182,
+     "SPY": 143763.6989029147,
+     "TLT": 44972.55065187291,
+     "TMF": 16819.752696236883,
+     "TYD": 75572.37477279149,
+     "UPRO": 23480.350646433442
+    },
+    "end_value_pre": 3016951.2058742307
+   }
+  },
+  "DEV": {
+   "SPY": {
+    "pre_tax_cagr": 0.11597416737790156,
+    "n_trades": 1,
+    "years": 6.9869952087611225,
+    "turnover": 0.14294782234308498,
+    "methods": {
+     "FIFO": {
+      "gain_stats": {
+       "gross_gain_st_share": NaN,
+       "net_st": 0,
+       "net_lt": 0,
+       "disallowed": 0,
+       "lost": 0,
+       "n_sales": 0,
+       "income": 50243.43062843305
+      },
+      "profiles": {
+       "MFJ $150k wages, CA": {
+        "after_tax_cagr_liquidated": 0.09172660800892452,
+        "after_tax_cagr_held": 0.11153575596657639,
+        "after_tax_cagr_gradual": 0.09352965518421819,
+        "tax_paid_mean_pct_equity": 0.003969598987592012,
+        "liquidation_tax": 61793.325394169326,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.345371529325083,
+        "worst_year_tax_pct": 0.004709130856747267
+       },
+       "Single $100k wages, CA": {
+        "after_tax_cagr_liquidated": 0.09149732919916032,
+        "after_tax_cagr_held": 0.11130426202304644,
+        "after_tax_cagr_gradual": 0.09329868775609529,
+        "tax_paid_mean_pct_equity": 0.004176625000571587,
+        "liquidation_tax": 61709.09951893943,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.37728194726166364,
+        "worst_year_tax_pct": 0.0049713094483434615
+       },
+       "MFJ $300k wages, CA": {
+        "after_tax_cagr_liquidated": 0.08957689721968753,
+        "after_tax_cagr_held": 0.110565371601693,
+        "after_tax_cagr_gradual": 0.08957689721968776,
+        "tax_paid_mean_pct_equity": 0.004837429767396336,
+        "liquidation_tax": 64922.30177648435,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.3257443082311719,
+        "worst_year_tax_pct": 0.0057578452231321214
+       },
+       "MFJ $150k wages, no state tax": {
+        "after_tax_cagr_liquidated": 0.10041695162343389,
+        "after_tax_cagr_held": 0.11306618583926031,
+        "after_tax_cagr_gradual": 0.10216113631792356,
+        "tax_paid_mean_pct_equity": 0.0026008597873741907,
+        "liquidation_tax": 40557.369639404205,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.0,
+        "worst_year_tax_pct": 0.0030957241392321386
+       }
+      }
+     },
+     "HIFO": {
+      "gain_stats": {
+       "gross_gain_st_share": NaN,
+       "net_st": 0,
+       "net_lt": 0,
+       "disallowed": 0,
+       "lost": 0,
+       "n_sales": 0,
+       "income": 50243.43062843305
+      },
+      "profiles": {
+       "MFJ $150k wages, CA": {
+        "after_tax_cagr_liquidated": 0.09172660800892452,
+        "after_tax_cagr_held": 0.11153575596657639,
+        "after_tax_cagr_gradual": 0.09352965518421819,
+        "tax_paid_mean_pct_equity": 0.003969598987592012,
+        "liquidation_tax": 61793.325394169326,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.345371529325083,
+        "worst_year_tax_pct": 0.004709130856747267
+       },
+       "Single $100k wages, CA": {
+        "after_tax_cagr_liquidated": 0.09149732919916032,
+        "after_tax_cagr_held": 0.11130426202304644,
+        "after_tax_cagr_gradual": 0.09329868775609529,
+        "tax_paid_mean_pct_equity": 0.004176625000571587,
+        "liquidation_tax": 61709.09951893943,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.37728194726166364,
+        "worst_year_tax_pct": 0.0049713094483434615
+       },
+       "MFJ $300k wages, CA": {
+        "after_tax_cagr_liquidated": 0.08957689721968753,
+        "after_tax_cagr_held": 0.110565371601693,
+        "after_tax_cagr_gradual": 0.08957689721968776,
+        "tax_paid_mean_pct_equity": 0.004837429767396336,
+        "liquidation_tax": 64922.30177648435,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.3257443082311719,
+        "worst_year_tax_pct": 0.0057578452231321214
+       },
+       "MFJ $150k wages, no state tax": {
+        "after_tax_cagr_liquidated": 0.10041695162343389,
+        "after_tax_cagr_held": 0.11306618583926031,
+        "after_tax_cagr_gradual": 0.10216113631792356,
+        "tax_paid_mean_pct_equity": 0.0026008597873741907,
+        "liquidation_tax": 40557.369639404205,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.0,
+        "worst_year_tax_pct": 0.0030957241392321386
+       }
+      }
+     },
+     "MINTAX": {
+      "gain_stats": {
+       "gross_gain_st_share": NaN,
+       "net_st": 0,
+       "net_lt": 0,
+       "disallowed": 0,
+       "lost": 0,
+       "n_sales": 0,
+       "income": 50243.43062843305
+      },
+      "profiles": {
+       "MFJ $150k wages, CA": {
+        "after_tax_cagr_liquidated": 0.09172660800892452,
+        "after_tax_cagr_held": 0.11153575596657639,
+        "after_tax_cagr_gradual": 0.09352965518421819,
+        "tax_paid_mean_pct_equity": 0.003969598987592012,
+        "liquidation_tax": 61793.325394169326,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.345371529325083,
+        "worst_year_tax_pct": 0.004709130856747267
+       },
+       "Single $100k wages, CA": {
+        "after_tax_cagr_liquidated": 0.09149732919916032,
+        "after_tax_cagr_held": 0.11130426202304644,
+        "after_tax_cagr_gradual": 0.09329868775609529,
+        "tax_paid_mean_pct_equity": 0.004176625000571587,
+        "liquidation_tax": 61709.09951893943,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.37728194726166364,
+        "worst_year_tax_pct": 0.0049713094483434615
+       },
+       "MFJ $300k wages, CA": {
+        "after_tax_cagr_liquidated": 0.08957689721968753,
+        "after_tax_cagr_held": 0.110565371601693,
+        "after_tax_cagr_gradual": 0.08957689721968776,
+        "tax_paid_mean_pct_equity": 0.004837429767396336,
+        "liquidation_tax": 64922.30177648435,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.3257443082311719,
+        "worst_year_tax_pct": 0.0057578452231321214
+       },
+       "MFJ $150k wages, no state tax": {
+        "after_tax_cagr_liquidated": 0.10041695162343389,
+        "after_tax_cagr_held": 0.11306618583926031,
+        "after_tax_cagr_gradual": 0.10216113631792356,
+        "tax_paid_mean_pct_equity": 0.0026008597873741907,
+        "liquidation_tax": 40557.369639404205,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.0,
+        "worst_year_tax_pct": 0.0030957241392321386
+       }
+      }
+     }
+    },
+    "wash_401k": {
+     "gain_stats": {
+      "gross_gain_st_share": NaN,
+      "net_st": 0,
+      "net_lt": 0,
+      "disallowed": 0,
+      "lost": 0,
+      "n_sales": 0,
+      "income": 50243.43062843305
+     },
+     "after_tax_cagr_gradual": 0.09352965518421819
+    },
+    "recon_max_share_err": 1.615819553059105e-16,
+    "recon_pnl_err": 2.1632707345410396e-16,
+    "pre_tax_vol": 0.190331346770357,
+    "pre_tax_maxdd": -0.33717263923504415,
+    "sharpe0_pre": 0.6721552649260356,
+    "sharpe0_after_main": 0.6511184574415594,
+    "years_main": {
+     "2016": {
+      "tax": 1325.7832253953457,
+      "tax_pct": 0.004680000262647863
+     },
+     "2017": {
+      "tax": 1424.9216221808565,
+      "tax_pct": 0.00415232921950817
+     },
+     "2018": {
+      "tax": 1535.756551415081,
+      "tax_pct": 0.004709130856747267
+     },
+     "2019": {
+      "tax": 1722.8657026510227,
+      "tax_pct": 0.00404489230973581
+     },
+     "2020": {
+      "tax": 1774.2197423519865,
+      "tax_pct": 0.003534454224819028
+     },
+     "2021": {
+      "tax": 1805.3886203381335,
+      "tax_pct": 0.002803804907781643
+     },
+     "2022": {
+      "tax": 2029.3885614783612,
+      "tax_pct": 0.003862581131904304
+     }
+    },
+    "realized_by_term": {},
+    "realized_by_symbol": {},
+    "income_by_symbol": {
+     "SPY": 50243.430628433045
+    },
+    "end_value_pre": 538144.9486101125
+   },
+   "spy_voltarget": {
+    "pre_tax_cagr": 0.09617525830466467,
+    "n_trades": 128,
+    "years": 6.9869952087611225,
+    "turnover": 2.6880416286761677,
+    "methods": {
+     "FIFO": {
+      "gain_stats": {
+       "gross_gain_st_share": 0.14948894329773482,
+       "net_st": 5171.5538703995535,
+       "net_lt": 194696.79055809943,
+       "disallowed": 17770.729154307588,
+       "lost": 0.0,
+       "n_sales": 185,
+       "income": 45459.1382248897
+      },
+      "profiles": {
+       "MFJ $150k wages, CA": {
+        "after_tax_cagr_liquidated": 0.07405139610517075,
+        "after_tax_cagr_held": 0.07240104906915534,
+        "after_tax_cagr_gradual": 0.07405139610517075,
+        "tax_paid_mean_pct_equity": 0.02147767286232481,
+        "liquidation_tax": -4401.042152366732,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.3557910671549799,
+        "worst_year_tax_pct": 0.05917139236253701
+       },
+       "Single $100k wages, CA": {
+        "after_tax_cagr_liquidated": 0.07379354607625466,
+        "after_tax_cagr_held": 0.07214323621998053,
+        "after_tax_cagr_gradual": 0.07379354607625466,
+        "tax_paid_mean_pct_equity": 0.02171228558184605,
+        "liquidation_tax": -4394.616865024982,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.36254979388446046,
+        "worst_year_tax_pct": 0.05944888717272368
+       },
+       "MFJ $300k wages, CA": {
+        "after_tax_cagr_liquidated": 0.07011970892710684,
+        "after_tax_cagr_held": 0.06820971624878802,
+        "after_tax_cagr_gradual": 0.07011970892710684,
+        "tax_paid_mean_pct_equity": 0.025234691778287948,
+        "liquidation_tax": -4979.134536574988,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.31185500803651095,
+        "worst_year_tax_pct": 0.06880641879399317
+       },
+       "MFJ $150k wages, no state tax": {
+        "after_tax_cagr_liquidated": 0.0819623493032613,
+        "after_tax_cagr_held": 0.08094545634850303,
+        "after_tax_cagr_gradual": 0.0819623493032613,
+        "tax_paid_mean_pct_equity": 0.01380260642896872,
+        "liquidation_tax": -2838.6508414199125,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.0,
+        "worst_year_tax_pct": 0.03690949450130719
+       }
+      }
+     },
+     "HIFO": {
+      "gain_stats": {
+       "gross_gain_st_share": 0.22430452598221617,
+       "net_st": 2678.6646290110953,
+       "net_lt": 90403.95708307798,
+       "disallowed": 30771.730342604817,
+       "lost": 0.0,
+       "n_sales": 200,
+       "income": 45459.138224889706
+      },
+      "profiles": {
+       "MFJ $150k wages, CA": {
+        "after_tax_cagr_liquidated": 0.07581093564990682,
+        "after_tax_cagr_held": 0.08298624752976225,
+        "after_tax_cagr_gradual": 0.07590385311450021,
+        "tax_paid_mean_pct_equity": 0.011982515547198726,
+        "liquidation_tax": 19804.079927673512,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.3436333730438218,
+        "worst_year_tax_pct": 0.022863893879399657
+       },
+       "Single $100k wages, CA": {
+        "after_tax_cagr_liquidated": 0.07556640813367421,
+        "after_tax_cagr_held": 0.08273963279526875,
+        "after_tax_cagr_gradual": 0.07565737492709457,
+        "tax_paid_mean_pct_equity": 0.01220702950858068,
+        "liquidation_tax": 19771.367294117405,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.3552500630881928,
+        "worst_year_tax_pct": 0.02314115880436728
+       },
+       "MFJ $300k wages, CA": {
+        "after_tax_cagr_liquidated": 0.07230865773338002,
+        "after_tax_cagr_held": 0.08052769424710293,
+        "after_tax_cagr_gradual": 0.07230865773338002,
+        "tax_paid_mean_pct_equity": 0.014211855514836978,
+        "liquidation_tax": 22312.749552638226,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.30498967054049847,
+        "worst_year_tax_pct": 0.026820938664330003
+       },
+       "MFJ $150k wages, no state tax": {
+        "after_tax_cagr_liquidated": 0.08308975995817947,
+        "after_tax_cagr_held": 0.087551329319143,
+        "after_tax_cagr_gradual": 0.08321491003164927,
+        "tax_paid_mean_pct_equity": 0.007842220056773761,
+        "liquidation_tax": 12723.686301020989,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.0,
+        "worst_year_tax_pct": 0.01449731649614892
+       }
+      }
+     },
+     "MINTAX": {
+      "gain_stats": {
+       "gross_gain_st_share": 0.2074081928571286,
+       "net_st": 487.6195588337966,
+       "net_lt": 92595.00226415136,
+       "disallowed": 30771.540565146355,
+       "lost": 0.0,
+       "n_sales": 199,
+       "income": 45459.138224889706
+      },
+      "profiles": {
+       "MFJ $150k wages, CA": {
+        "after_tax_cagr_liquidated": 0.07605603963279517,
+        "after_tax_cagr_held": 0.0831841973122096,
+        "after_tax_cagr_gradual": 0.07611120385687165,
+        "tax_paid_mean_pct_equity": 0.011802861121631881,
+        "liquidation_tax": 19698.104431305383,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.34928790548911437,
+        "worst_year_tax_pct": 0.022863893879399657
+       },
+       "Single $100k wages, CA": {
+        "after_tax_cagr_liquidated": 0.07581150343056087,
+        "after_tax_cagr_held": 0.08293757558608617,
+        "after_tax_cagr_gradual": 0.07586472017385404,
+        "tax_paid_mean_pct_equity": 0.012027378750010729,
+        "liquidation_tax": 19665.53831269624,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.36098720114741356,
+        "worst_year_tax_pct": 0.02314115880436729
+       },
+       "MFJ $300k wages, CA": {
+        "after_tax_cagr_liquidated": 0.07257106524208168,
+        "after_tax_cagr_held": 0.08077756806494119,
+        "after_tax_cagr_gradual": 0.07257106524208168,
+        "tax_paid_mean_pct_equity": 0.0139850752586613,
+        "liquidation_tax": 22310.475926164814,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.31041349658328576,
+        "worst_year_tax_pct": 0.026820938664330003
+       },
+       "MFJ $150k wages, no state tax": {
+        "after_tax_cagr_liquidated": 0.08331336598376993,
+        "after_tax_cagr_held": 0.08773516213348254,
+        "after_tax_cagr_gradual": 0.08340200439147138,
+        "tax_paid_mean_pct_equity": 0.007674995380715986,
+        "liquidation_tax": 12624.432476551148,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.0,
+        "worst_year_tax_pct": 0.01449731649614892
+       }
+      }
+     }
+    },
+    "wash_401k": {
+     "gain_stats": {
+      "gross_gain_st_share": 0.14944850890996922,
+      "net_st": 6975.51946786669,
+      "net_lt": 194926.0210015225,
+      "disallowed": 17609.30313890746,
+      "lost": 2223.1053801028575,
+      "n_sales": 185,
+      "income": 45459.138224889706
+     },
+     "after_tax_cagr_gradual": 0.07384573231151625
+    },
+    "recon_max_share_err": 9.155472996551116e-17,
+    "recon_pnl_err": -2.451482500855133e-16,
+    "pre_tax_vol": 0.13339573912655336,
+    "pre_tax_maxdd": -0.19528567887693915,
+    "sharpe0_pre": 0.7553418379906766,
+    "sharpe0_after_main": 0.5819134315516745,
+    "years_main": {
+     "2016": {
+      "tax": 1528.0644292045909,
+      "tax_pct": 0.00547283403552326
+     },
+     "2017": {
+      "tax": 1403.2906837770533,
+      "tax_pct": 0.004152329219508158
+     },
+     "2018": {
+      "tax": 19016.228690336247,
+      "tax_pct": 0.05917139236253701
+     },
+     "2019": {
+      "tax": 2778.513709912557,
+      "tax_pct": 0.007346197348383847
+     },
+     "2020": {
+      "tax": 10618.449840637899,
+      "tax_pct": 0.025823970444436933
+     },
+     "2021": {
+      "tax": 8680.265534763814,
+      "tax_pct": 0.017131899242753205
+     },
+     "2022": {
+      "tax": 13140.55341892282,
+      "tax_pct": 0.03124508738313124
+     }
+    },
+    "realized_by_term": {
+     "LT": 194696.79055809943,
+     "ST": 5171.553870399552
+    },
+    "realized_by_symbol": {
+     "CASH": -1661.4786206803221,
+     "SPY": 201529.8230491793
+    },
+    "income_by_symbol": {
+     "CASH": 5021.092846915754,
+     "SPY": 40438.04537797395
+    },
+    "end_value_pre": 474877.2295389688
+   },
+   "core_portfolio": {
+    "pre_tax_cagr": 0.06690764863161003,
+    "n_trades": 696,
+    "years": 6.9869952087611225,
+    "turnover": 3.7335641494888248,
+    "methods": {
+     "FIFO": {
+      "gain_stats": {
+       "gross_gain_st_share": 0.2074306276244107,
+       "net_st": -3140.648159756411,
+       "net_lt": 125264.55350009112,
+       "disallowed": 20786.954753560396,
+       "lost": 0.0,
+       "n_sales": 1090,
+       "income": 36006.53938239492
+      },
+      "profiles": {
+       "MFJ $150k wages, CA": {
+        "after_tax_cagr_liquidated": 0.05144206125345141,
+        "after_tax_cagr_held": 0.05000990088005608,
+        "after_tax_cagr_gradual": 0.05144206125345141,
+        "tax_paid_mean_pct_equity": 0.015739591926645143,
+        "liquidation_tax": -3364.1896576074323,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.33283746263228003,
+        "worst_year_tax_pct": 0.03631139587832308
+       },
+       "Single $100k wages, CA": {
+        "after_tax_cagr_liquidated": 0.05120349290041437,
+        "after_tax_cagr_held": 0.04977129616092313,
+        "after_tax_cagr_gradual": 0.05120349290041437,
+        "tax_paid_mean_pct_equity": 0.015962186101802094,
+        "liquidation_tax": -3359.704089169678,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.3421158102445366,
+        "worst_year_tax_pct": 0.03661506101102889
+       },
+       "MFJ $300k wages, CA": {
+        "after_tax_cagr_liquidated": 0.04849410080493333,
+        "after_tax_cagr_held": 0.04683596731604478,
+        "after_tax_cagr_gradual": 0.04849410080493333,
+        "tax_paid_mean_pct_equity": 0.018684175050104227,
+        "liquidation_tax": -3827.5688070045435,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.2923965575095141,
+        "worst_year_tax_pct": 0.04253619981421391
+       },
+       "MFJ $150k wages, no state tax": {
+        "after_tax_cagr_liquidated": 0.05653357307867024,
+        "after_tax_cagr_held": 0.05565137573436063,
+        "after_tax_cagr_gradual": 0.05653357307867024,
+        "tax_paid_mean_pct_equity": 0.010502701289555163,
+        "liquidation_tax": -2136.4858741165554,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.0,
+        "worst_year_tax_pct": 0.0232940934269067
+       }
+      }
+     },
+     "HIFO": {
+      "gain_stats": {
+       "gross_gain_st_share": 0.16671947376253907,
+       "net_st": -16587.084596162826,
+       "net_lt": 99842.18975409066,
+       "disallowed": 32470.816420242485,
+       "lost": 0.0,
+       "n_sales": 1190,
+       "income": 36006.53938239492
+      },
+      "profiles": {
+       "MFJ $150k wages, CA": {
+        "after_tax_cagr_liquidated": 0.05241685472014801,
+        "after_tax_cagr_held": 0.05470079351452517,
+        "after_tax_cagr_gradual": 0.05241685472014801,
+        "tax_paid_mean_pct_equity": 0.011389777901076507,
+        "liquidation_tax": 5452.246911354137,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.3265308641906735,
+        "worst_year_tax_pct": 0.02182158469016469
+       },
+       "Single $100k wages, CA": {
+        "after_tax_cagr_liquidated": 0.05219967428400274,
+        "after_tax_cagr_held": 0.054483708243504125,
+        "after_tax_cagr_gradual": 0.05219967428400274,
+        "tax_paid_mean_pct_equity": 0.011592274840158196,
+        "liquidation_tax": 5445.749821784397,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.33822553454940907,
+        "worst_year_tax_pct": 0.022124438653439462
+       },
+       "MFJ $300k wages, CA": {
+        "after_tax_cagr_liquidated": 0.0496449521933624,
+        "after_tax_cagr_held": 0.052293381153459384,
+        "after_tax_cagr_gradual": 0.0496449521933624,
+        "tax_paid_mean_pct_equity": 0.013631150795529165,
+        "liquidation_tax": 6229.90306788341,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.28798452126882784,
+        "worst_year_tax_pct": 0.025779554207289463
+       },
+       "MFJ $150k wages, no state tax": {
+        "after_tax_cagr_liquidated": 0.0572851631176583,
+        "after_tax_cagr_held": 0.05868705072613145,
+        "after_tax_cagr_gradual": 0.0572851631176583,
+        "tax_paid_mean_pct_equity": 0.007677681430088117,
+        "liquidation_tax": 3431.674055382773,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.0,
+        "worst_year_tax_pct": 0.014370459765935222
+       }
+      }
+     },
+     "MINTAX": {
+      "gain_stats": {
+       "gross_gain_st_share": 0.15360151192223043,
+       "net_st": -19137.261376950828,
+       "net_lt": 102393.4812974683,
+       "disallowed": 32418.73867618136,
+       "lost": 0.0,
+       "n_sales": 1177,
+       "income": 36006.53938239492
+      },
+      "profiles": {
+       "MFJ $150k wages, CA": {
+        "after_tax_cagr_liquidated": 0.052466140735579314,
+        "after_tax_cagr_held": 0.05474944990914321,
+        "after_tax_cagr_gradual": 0.052466140735579314,
+        "tax_paid_mean_pct_equity": 0.011344401650167327,
+        "liquidation_tax": 5452.260892205042,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.3282968700879657,
+        "worst_year_tax_pct": 0.02182158366661453
+       },
+       "Single $100k wages, CA": {
+        "after_tax_cagr_liquidated": 0.05224892443517115,
+        "after_tax_cagr_held": 0.05453232850772949,
+        "after_tax_cagr_gradual": 0.05224892443517115,
+        "tax_paid_mean_pct_equity": 0.01154693283268455,
+        "liquidation_tax": 5445.762412045875,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.3400215639497473,
+        "worst_year_tax_pct": 0.022124438653439438
+       },
+       "MFJ $300k wages, CA": {
+        "after_tax_cagr_liquidated": 0.04970910884142499,
+        "after_tax_cagr_held": 0.05235672678086423,
+        "after_tax_cagr_gradual": 0.04970910884142499,
+        "tax_paid_mean_pct_equity": 0.013572065922494053,
+        "liquidation_tax": 6230.257413866217,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.2896552563385089,
+        "worst_year_tax_pct": 0.025779554207289473
+       },
+       "MFJ $150k wages, no state tax": {
+        "after_tax_cagr_liquidated": 0.05733619766928322,
+        "after_tax_cagr_held": 0.05873785113734642,
+        "after_tax_cagr_gradual": 0.05733619766928322,
+        "tax_paid_mean_pct_equity": 0.007630190672724123,
+        "liquidation_tax": 3432.0896395035197,
+        "carry_end": [
+         0.0,
+         0.0
+        ],
+        "state_share": 0.0,
+        "worst_year_tax_pct": 0.014349264811110771
+       }
+      }
+     }
+    },
+    "wash_401k": {
+     "gain_stats": {
+      "gross_gain_st_share": 0.20860474427071515,
+      "net_st": -474.2945180407536,
+      "net_lt": 125947.21887145922,
+      "disallowed": 19299.447044442797,
+      "lost": 3807.3624753551117,
+      "n_sales": 1083,
+      "income": 36006.53938239493
+     },
+     "after_tax_cagr_gradual": 0.05104754281559121
+    },
+    "recon_max_share_err": 1.3826431914631687e-15,
+    "recon_pnl_err": 1.4808740477199995e-16,
+    "pre_tax_vol": 0.07518521741771765,
+    "pre_tax_maxdd": -0.11327621233931817,
+    "sharpe0_pre": 0.8990511765746693,
+    "sharpe0_after_main": 0.6680808900728372,
+    "years_main": {
+     "2016": {
+      "tax": 475.0438773103306,
+      "tax_pct": 0.0018045296045522726
+     },
+     "2017": {
+      "tax": 1193.8285375879386,
+      "tax_pct": 0.003949281325070388
+     },
+     "2018": {
+      "tax": 10663.885759865552,
+      "tax_pct": 0.03631139587832308
+     },
+     "2019": {
+      "tax": 2685.945174965156,
+      "tax_pct": 0.008207513194962225
+     },
+     "2020": {
+      "tax": 6906.22917143899,
+      "tax_pct": 0.019830987505243855
+     },
+     "2021": {
+      "tax": 5396.799854859521,
+      "tax_pct": 0.013549258580718329
+     },
+     "2022": {
+      "tax": 9579.324967246863,
+      "tax_pct": 0.026524177397645857
+     }
+    },
+    "realized_by_term": {
+     "COLL": 3854.977754565307,
+     "LT": 121409.57574552581,
+     "ST": -3140.6481597564107
+    },
+    "realized_by_symbol": {
+     "CASH": -1673.8927226144879,
+     "DBC": 9334.194018913475,
+     "EFA": -1634.4467878880655,
+     "GLD": 4334.755334110331,
+     "IEF": 1378.5755495355784,
+     "SPY": 107925.46609601098,
+     "TLT": 2459.253852266898
+    },
+    "income_by_symbol": {
+     "CASH": 9519.073383519442,
+     "DBC": 454.90472793632784,
+     "EFA": 1768.0386564541834,
+     "IEF": 2781.3962523571677,
+     "SPY": 19930.89500640726,
+     "TLT": 1552.2313557205412
+    },
+    "end_value_pre": 393062.87393641454
+   },
+   "core_growth": {
+    "pre_tax_cagr": 0.13155368296247616,
+    "n_trades": 1671,
+    "years": 6.9869952087611225,
+    "turnover": 7.752393496840491,
+    "methods": {
+     "FIFO": {
+      "gain_stats": {
+       "gross_gain_st_share": 0.7649961786275253,
+       "net_st": 228612.1159934776,
+       "net_lt": 129169.24393292751,
+       "disallowed": 271429.6347907072,
+       "lost": 0.0,
+       "n_sales": 2647,
+       "income": 30024.939420750237
+      },
+      "profiles": {
+       "MFJ $150k wages, CA": {
+        "after_tax_cagr_liquidated": 0.08966515654976792,
+        "after_tax_cagr_held": 0.08966515654976792,
+        "after_tax_cagr_gradual": 0.08966515654976792,
+        "tax_paid_mean_pct_equity": 0.03659757070779863,
+        "liquidation_tax": 0.0,
+        "carry_end": [
+         72665.39566734442,
+         1028.707720644054
+        ],
+        "state_share": 0.30474314827425963,
+        "worst_year_tax_pct": 0.08092929630861209
+       },
+       "Single $100k wages, CA": {
+        "after_tax_cagr_liquidated": 0.0878612743563627,
+        "after_tax_cagr_held": 0.0878612743563627,
+        "after_tax_cagr_gradual": 0.0878612743563627,
+        "tax_paid_mean_pct_equity": 0.038139690501806975,
+        "liquidation_tax": 0.0,
+        "carry_end": [
+         71796.78471453776,
+         1016.8985338221601
+        ],
+        "state_share": 0.29496222623789686,
+        "worst_year_tax_pct": 0.08710811759314445
+       },
+       "MFJ $300k wages, CA": {
+        "after_tax_cagr_liquidated": 0.08272274408138558,
+        "after_tax_cagr_held": 0.08272274408138558,
+        "after_tax_cagr_gradual": 0.08272274408138558,
+        "tax_paid_mean_pct_equity": 0.042617756279062,
+        "liquidation_tax": 0.0,
+        "carry_end": [
+         69397.93020209977,
+         984.2849442693362
+        ],
+        "state_share": 0.2666601171385466,
+        "worst_year_tax_pct": 0.09097043444550627
+       },
+       "MFJ $150k wages, no state tax": {
+        "after_tax_cagr_liquidated": 0.1026263199135613,
+        "after_tax_cagr_held": 0.1026263199135613,
+        "after_tax_cagr_gradual": 0.1026263199135613,
+        "tax_paid_mean_pct_equity": 0.02533941598755563,
+        "liquidation_tax": 0.0,
+        "carry_end": [
+         79164.23054386399,
+         1117.062530048055
+        ],
+        "state_share": 0.0,
+        "worst_year_tax_pct": 0.05872377707319894
+       }
+      }
+     },
+     "HIFO": {
+      "gain_stats": {
+       "gross_gain_st_share": 0.5016607114795408,
+       "net_st": 45656.78366904302,
+       "net_lt": 299437.04656871053,
+       "disallowed": 359189.1490780732,
+       "lost": 0.0,
+       "n_sales": 2751,
+       "income": 30024.939420750237
+      },
+      "profiles": {
+       "MFJ $150k wages, CA": {
+        "after_tax_cagr_liquidated": 0.09688514128910475,
+        "after_tax_cagr_held": 0.09688514128910475,
+        "after_tax_cagr_gradual": 0.09688514128910475,
+        "tax_paid_mean_pct_equity": 0.03027967239226036,
+        "liquidation_tax": 0.0,
+        "carry_end": [
+         26881.728991432603,
+         -0.0
+        ],
+        "state_share": 0.3299574593392538,
+        "worst_year_tax_pct": 0.06188940663251407
+       },
+       "Single $100k wages, CA": {
+        "after_tax_cagr_liquidated": 0.09622796094184194,
+        "after_tax_cagr_held": 0.09622796094184194,
+        "after_tax_cagr_gradual": 0.09622796094184194,
+        "tax_paid_mean_pct_equity": 0.030848141094257032,
+        "liquidation_tax": 0.0,
+        "carry_end": [
+         26758.34588623404,
+         -0.0
+        ],
+        "state_share": 0.32776861668222307,
+        "worst_year_tax_pct": 0.062145517307759024
+       },
+       "MFJ $300k wages, CA": {
+        "after_tax_cagr_liquidated": 0.09087514803646446,
+        "after_tax_cagr_held": 0.09087514803646446,
+        "after_tax_cagr_gradual": 0.09087514803646446,
+        "tax_paid_mean_pct_equity": 0.035475190161561906,
+        "liquidation_tax": 0.0,
+        "carry_end": [
+         25771.96932785322,
+         -0.0
+        ],
+        "state_share": 0.28577137438738526,
+        "worst_year_tax_pct": 0.0719130419339873
+       },
+       "MFJ $150k wages, no state tax": {
+        "after_tax_cagr_liquidated": 0.10844040791432197,
+        "after_tax_cagr_held": 0.10844040791432197,
+        "after_tax_cagr_gradual": 0.10844040791432197,
+        "tax_paid_mean_pct_equity": 0.020261584040771073,
+        "liquidation_tax": 0.0,
+        "carry_end": [
+         29143.436084716966,
+         -0.0
+        ],
+        "state_share": 0.0,
+        "worst_year_tax_pct": 0.04070087188492614
+       }
+      }
+     },
+     "MINTAX": {
+      "gain_stats": {
+       "gross_gain_st_share": 0.4902610376228497,
+       "net_st": 38016.80628375996,
+       "net_lt": 306468.3504867371,
+       "disallowed": 354734.6123382006,
+       "lost": 0.0,
+       "n_sales": 2754,
+       "income": 30024.939420750237
+      },
+      "profiles": {
+       "MFJ $150k wages, CA": {
+        "after_tax_cagr_liquidated": 0.09709599176638584,
+        "after_tax_cagr_held": 0.09709599176638584,
+        "after_tax_cagr_gradual": 0.09709599176638584,
+        "tax_paid_mean_pct_equity": 0.030112252377679057,
+        "liquidation_tax": 0.0,
+        "carry_end": [
+         28919.21596917142,
+         -0.0
+        ],
+        "state_share": 0.3321365878940678,
+        "worst_year_tax_pct": 0.05969828859455424
+       },
+       "Single $100k wages, CA": {
+        "after_tax_cagr_liquidated": 0.09646906480350981,
+        "after_tax_cagr_held": 0.09646906480350981,
+        "after_tax_cagr_gradual": 0.09646906480350981,
+        "tax_paid_mean_pct_equity": 0.03065367388354123,
+        "liquidation_tax": 0.0,
+        "carry_end": [
+         28793.59034407662,
+         -0.0
+        ],
+        "state_share": 0.3302245153471539,
+        "worst_year_tax_pct": 0.06139578543253315
+       },
+       "MFJ $300k wages, CA": {
+        "after_tax_cagr_liquidated": 0.09115903029462502,
+        "after_tax_cagr_held": 0.09115903029462502,
+        "after_tax_cagr_gradual": 0.09115903029462502,
+        "tax_paid_mean_pct_equity": 0.03524944224348986,
+        "liquidation_tax": 0.0,
+        "carry_end": [
+         27748.4348525697,
+         -0.0
+        ],
+        "state_share": 0.2879524525308177,
+        "worst_year_tax_pct": 0.0697673644599558
+       },
+       "MFJ $150k wages, no state tax": {
+        "after_tax_cagr_liquidated": 0.1086445312871458,
+        "after_tax_cagr_held": 0.1086445312871458,
+        "after_tax_cagr_gradual": 0.1086445312871458,
+        "tax_paid_mean_pct_equity": 0.020087649227247713,
+        "liquidation_tax": 0.0,
+        "carry_end": [
+         31333.17113101361,
+         -0.0
+        ],
+        "state_share": 0.0,
+        "worst_year_tax_pct": 0.040730094215527625
+       }
+      }
+     }
+    },
+    "wash_401k": {
+     "gain_stats": {
+      "gross_gain_st_share": 0.7665019784509614,
+      "net_st": 236115.7408132279,
+      "net_lt": 127819.42482981103,
+      "disallowed": 268439.4406191224,
+      "lost": 5983.263365508175,
+      "n_sales": 2636,
+      "income": 30024.939420750237
+     },
+     "after_tax_cagr_gradual": 0.0892387414007556
+    },
+    "recon_max_share_err": 3.972636093553865e-16,
+    "recon_pnl_err": 1.9635503008910663e-16,
+    "pre_tax_vol": 0.19276874484801457,
+    "pre_tax_maxdd": -0.287809038761057,
+    "sharpe0_pre": 0.7384524418684976,
+    "sharpe0_after_main": 0.5337143966601838,
+    "years_main": {
+     "2016": {
+      "tax": 1644.4356246940697,
+      "tax_pct": 0.005815970995172574
+     },
+     "2017": {
+      "tax": 21937.876459443352,
+      "tax_pct": 0.05196584064443202
+     },
+     "2018": {
+      "tax": 8485.1899141264,
+      "tax_pct": 0.02531026852410575
+     },
+     "2019": {
+      "tax": 17704.59978222019,
+      "tax_pct": 0.03843124988691209
+     },
+     "2020": {
+      "tax": 25885.15817523728,
+      "tax_pct": 0.052184121377642514
+     },
+     "2021": {
+      "tax": 52501.88179653234,
+      "tax_pct": 0.08092929630861209
+     },
+     "2022": {
+      "tax": 705.4357184990185,
+      "tax_pct": 0.001546247217713329
+     }
+    },
+    "realized_by_term": {
+     "COLL": -3.676855328668328e-12,
+     "LT": 129169.24393292751,
+     "ST": 228612.1159934776
+    },
+    "realized_by_symbol": {
+     "CASH": -1211.2525896531643,
+     "DBC": 27594.327442312282,
+     "EFA": 1576.8866372135985,
+     "EFO": -13007.44485107214,
+     "GLD": 68.97720006991614,
+     "IEF": 3102.9676173248536,
+     "SPY": 78557.09628132833,
+     "TLT": 1627.228386898465,
+     "TMF": 10293.99826391566,
+     "TYD": 1110.1110760805786,
+     "UGL": 10305.205799593301,
+     "UPRO": 237763.25866239346
+    },
+    "income_by_symbol": {
+     "CASH": 2715.7913258806316,
+     "DBC": 1936.8912811542045,
+     "EFA": 1033.826891480333,
+     "EFO": 163.21384113441837,
+     "IEF": 1493.755463827947,
+     "SPY": 15022.230996372738,
+     "TLT": 745.4957575849553,
+     "TMF": 1368.2745025744318,
+     "TYD": 3074.9293373411883,
+     "UPRO": 2470.530023399387
+    },
+    "end_value_pre": 592881.7905714212
+   }
+  }
+ },
+ "distribution_sources": {
+  "PRE_DEV": {
+   "SPY": {
+    "proxy": "VFINX",
+    "etf_from": "1993-01-29"
+   },
+   "EFA": {
+    "proxy": "VGTSX",
+    "etf_from": "2001-08-27"
+   },
+   "IEF": {
+    "proxy": "VFITX",
+    "etf_from": "2002-07-30"
+   },
+   "TLT": {
+    "proxy": "VUSTX",
+    "etf_from": "2002-07-30"
+   },
+   "UPRO": {
+    "actual_from": "2009-06-25",
+    "synthetic_yield": 0.0025
+   },
+   "EFO": {
+    "actual_from": null,
+    "synthetic_yield": 0.001
+   },
+   "TYD": {
+    "actual_from": null,
+    "synthetic_yield": 0.025
+   },
+   "TMF": {
+    "actual_from": "2009-04-16",
+    "synthetic_yield": 0.015
+   },
+   "UGL": {
+    "actual_from": "2008-12-03",
+    "synthetic_yield": 0.0
+   }
+  },
+  "DEV": {
+   "SPY": {
+    "proxy": "VFINX",
+    "etf_from": "1993-01-29"
+   },
+   "EFA": {
+    "proxy": "VGTSX",
+    "etf_from": "2001-08-27"
+   },
+   "IEF": {
+    "proxy": "VFITX",
+    "etf_from": "2002-07-30"
+   },
+   "TLT": {
+    "proxy": "VUSTX",
+    "etf_from": "2002-07-30"
+   },
+   "UPRO": {
+    "actual_from": "2009-06-25",
+    "synthetic_yield": 0.0025
+   },
+   "EFO": {
+    "actual_from": null,
+    "synthetic_yield": 0.001
+   },
+   "TYD": {
+    "actual_from": null,
+    "synthetic_yield": 0.025
+   },
+   "TMF": {
+    "actual_from": "2009-04-16",
+    "synthetic_yield": 0.015
+   },
+   "UGL": {
+    "actual_from": "2008-12-03",
+    "synthetic_yield": 0.0
+   }
+  }
+ }
+}

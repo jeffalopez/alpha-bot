@@ -832,7 +832,10 @@
 - [ ] Exploration lead from the IC diagnostic: net issuance / A1 composite IC rises with horizon
       (t ≈ 2–2.5 at lags 3–6). A quarterly-horizon version needs a new pre-registration.
 - [ ] **Execution vehicle:** trade VOO (or IVV) for the "SPY" sleeve while keeping SPY as the benchmark (+6–7 bps/yr), with cash in SGOV/BIL. The B1 holdout is still evaluated on SPY as pre-registered.
-- [ ] **Tax-aware backtesting** (`tax/` module: lot ledger, after-tax IRR vs SPY). Measure B1's tax drag. Build only if the account will be taxable.
+- [x] ~~**Tax-aware backtesting**~~ ✅ 2026-11-01 `backtest/tax.py` (C6; see Done). Open follow-ups, each one a proposal:
+      - pre-register the trade-changing tax tweaks (wash-safe re-entry, holding-period-aware band, December TLH) only if real
+        money goes taxable at scale;
+      - a HIFO-capable broker is needed for the lot-method gain (Alpaca is FIFO-only).
 - [ ] **Pro process upgrades** (RESEARCH.md → professional quant funds):
       - `research/prereg/<id>.md` required before any trial, enforced by `log_trial`;
       - a plateau test (±25% neighbors);
@@ -983,6 +986,22 @@
       ~0.2%/yr. (The cache-overwrite, BIL-split and SPY-dividend bugs were fixed 2026-10-31; see Done.)
 
 ## ✅ Done
+
+- 2026-11-01: **C6 after-tax analysis** (`backtest/tax.py`, `scripts/tax_analysis.py`, 22 hand-computed tests; PRE_DEV + DEV only; not a trial). Details: `research/results/c6_after_tax.md`.
+  - **What the ledger does:**
+    - lot ledger with FIFO, HIFO, LIFO or MINTAX lot selection;
+    - wash sales within the bot's own trades and across accounts (an IRA buy disallows the loss for good);
+    - qualified vs ordinary distributions, ST/LT carryover;
+    - GLD taxed as a collectible (28% cap); DBC and UGL taxed under §1256 (60/40, marked to market at year-end);
+    - 2026 federal law + NIIT, plus CA (the default; the state is a parameter).
+  - **Results, MFJ $150k in CA, after-tax CAGR (gradual exit) vs SPY:**
+    - core_growth: +2.54 → +0.71 pp on PRE_DEV and +1.56 → −0.39 pp on DEV. 76–91% of its gains are short-term
+      and its tax drag is 3.2–4.2 pp/yr. **The ranking flips on DEV.**
+    - B1: its return-per-risk edge is gone vs SPY held untouched.
+    - core_portfolio: still clearly ahead on risk.
+  - **Recommendation:** the trading strategies belong in an IRA or Roth at scale. The taxable $5–10k first test is
+    still fine (about $100–350/yr), but check the 401(k) S&P 500 wash trap first: −0.86 pp/yr for B1 at $10k on
+    PRE_DEV.
 
 - 2026-11-01: Fixed audit follow-up #1. `heartbeat.cancel_stale_own_orders` now cancels only after today's close (or on a non-session day), so a pre-open manual or delayed monitor run can no longer cancel the morning's OPG orders. Test: `test_never_cancels_pre_open_auction_orders`.
 
