@@ -192,6 +192,25 @@ before relying on them.
   only from Feb 2024**, so skew signals can't be backtested. Cboe PUT index: Sharpe 0.67
   vs 0.47 over 1986–2015, but **0.49 vs 0.60 over 2007–2025**, so the edge has eroded.
 
+**Free data for ideas #3 and #5 (checked 2026-10-31, fresh probing; re-verify by 2027-04-30):**
+- **SEC Form 13F data sets:** quarterly zips (by *filing* quarter) from **2013q2**; since 2024
+  they cover irregular 3-month windows (e.g. `01jun2024-31aug2024`). ~40 MB per quarter, TSVs
+  SUBMISSION/COVERPAGE/SUMMARYPAGE/INFOTABLE with `FILING_DATE`. `VALUE` is in $ thousands
+  before 2023-01-03, dollars after. **Data quality:** some filers report VALUE in dollars or
+  mistype share counts (one Noble Corp row had 145 bn shares), and convertible bonds appear
+  as SH rows, so aggregates need a median-price filter and an equity-CUSIP filter.
+- **OpenFIGI v3 mapping, keyless:** 25 requests/min, 10 CUSIPs per request (`ratelimit-policy:
+  25;w=60`); in practice ~125 CUSIPs/min with 429 back-offs. Delisted CUSIPs often have no
+  `exchCode=US` row (e.g. Twitter: only foreign venues), so take the plain ticker from other
+  venues and **verify by price** (13F-implied price vs Alpaca raw close). A free API key
+  (needs an account → Jeff) raises the limit 10×.
+- **Wikidata:** 3,211 items with P5531 (CIK) and an enwiki article; P414/P249 ticker
+  qualifiers cover more (NYSE ~2.1k, Nasdaq ~2.0k items). Our DEV top-500 instruments: 76%
+  via CIK, 14% via ticker, 10% unmapped (e.g. FITB, EPAM, DBX lack both).
+- **Wikimedia pageviews REST API:** per-article daily from 2015-07-01. Despite the documented
+  100 req/s, it returned **HTTP 429 (Retry-After 11 s) at ~10 req/s** from one client; ~3–4
+  req/s is sustainable. Article + all redirects = ~13k requests for ~900 articles.
+
 **Exploration list (shared EDGAR event harness, next-open entry after acceptance):**
 1. Activist 13D drift, before vs after the 2024 rule.
 2. **Red-flag veto overlay:** auditor resignation, CFO exit without a successor,
