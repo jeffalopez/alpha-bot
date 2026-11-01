@@ -13,6 +13,7 @@
 
 ## 📌 Decisions made
 
+- 2026-11-01: **R8-BEAR out-of-sample bear-market test of the grade-A crash claim** (prereg `research/prereg/round8_bear_markets_oos.md`, results `research/results/round8_bear_markets_oos.md`, registry rows 453–484). Pass = book DD ≤ 0.70 × market DD in ≥ 75% of bears (US 1929–2015 and 9 countries 2000–2015, with and without 2000–02/2008). **Core: A, it stands** (99/99 bears; median ratio 0.22, p90 0.46). **B1: C** (US median ratio 0.85; it loses less than the market but not by 30%, and was worse in only 2 of 113). **Growth: C** as a crash shield (US median 0.94; worse than the market in 6 of the 7 pre-1993 bears). No slot change: B1 and growth were never deployed as crash shields. Forward-exam "behaves as designed" tolerances (p90 of DD ratio): B1 0.91×, core 0.46×, growth 1.00× the market's drawdown in a ≥ 20% decline. RESEARCH.md grade table still to update after its restructure.
 - 2026-11-01: **New rule (CLAUDE.md §6): an independent audit comes before any one-time look** (holdout or forward-exam verdict). Lesson from the 2026-10-31 looks, which ran before the audits. Rechecked: neither verdict would have changed (erratum + 2026-11 own-research audit).
 - 2026-11-01: **Jeff approved a docs/gate cleanup.** (1) ARCHITECTURE.md describes the current structure only.
   Change logs are removed because git history is the changelog. (2) The doc gate requires an ARCHITECTURE.md
