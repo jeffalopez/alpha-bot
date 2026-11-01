@@ -13,6 +13,7 @@
 
 ## 📌 Decisions made
 
+- 2026-11-01: **D8 diversifier-first trend sleeve (exploration): no edge, grade C, no action.** The brief's rule (corr with SPY in SPY's worst-decile months ≤ 0, 1993–2015) kept only SHY and UUP. Long Treasuries, TIPS and gold were dropped (corr +0.18 to +0.88). D8-A (R3-2 sleeve swapped out) FAILED: PRE_DEV xT-bill Sharpe 0.615 vs the core's 0.652. D8-B (added at 40/20/20/20) passed every bar (+0.010 Sharpe, CI [−0.03, +0.05]), but the crash gain is mostly lower risk (vol 5.8% vs 7.9%), and the core held with more T-bills at equal vol nearly matches it. The only real signal is UUP in 2022. 14 trials + 8 reruns logged (N = 311). DBMF/KMLM untested, not to be added live. Details: `research/results/explore_d8_diversifier_trend.md`. No slot/config change.
 - 2026-11-01: **New rule (CLAUDE.md §6): an independent audit comes before any one-time look** (holdout or forward-exam verdict). Lesson from the 2026-10-31 looks, which ran before the audits. Rechecked: neither verdict would have changed (erratum + 2026-11 own-research audit).
 - 2026-11-01: **Jeff approved a docs/gate cleanup.** (1) ARCHITECTURE.md describes the current structure only.
   Change logs are removed because git history is the changelog. (2) The doc gate requires an ARCHITECTURE.md
