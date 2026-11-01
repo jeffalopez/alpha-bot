@@ -13,6 +13,17 @@
 
 ## 📌 Decisions made
 
+- 2026-11-01: **Slot audit rule (pre-stated before any correlation was computed).** Owner's directive: "make
+  sure each slot is earning its keep." Rule: each real paper account must answer a question that a virtual
+  (simulated) forward test can't, or that no other slot answers. A slot whose strategy's daily returns
+  correlate > 0.90 with another slot's strategy on **both** DEV (2016-01-04 → 2022-12-30) and PRE_DEV
+  (common window 2007-02-28 → 2015-12-31, the earliest date every slot strategy exists, since the ETF trend
+  sleeve starts in 2007) is redundant. Within a redundant pair, the one with the higher mean correlation to
+  the other slots (Pearson, daily, 5 bps rows, averaged over the other slots and both periods) moves to the
+  virtual list and its account gets a new job; ties (|Δ| < 0.005) keep the older slot / the champion.
+  Applied iteratively: drop one, recompute on the remaining slots, repeat until no pair is redundant. Data:
+  saved `returns_hash` series of the frozen-spec rows in `research/trials.csv` (no new backtests, nothing
+  after 2022). Scope: slots 1, 2, 3, 6 (slots 4–5 are being built separately).
 - 2026-11-01: **Second Alpaca login added** (jeff.lopez.albert@gmail.com). Keys are verified and in
   `.env`. slot4 = PA3JTDXQT ($100k): day-trade lab. slot5 = PA3TDVDQG ($1M): growth.
   slot6 = PA3ZM6X06 ($1M): `core_portfolio` (R4-1) with real paper fills, from 2026-11-02 (Jeff: no idle accounts). GitHub secrets
