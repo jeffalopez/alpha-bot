@@ -1,0 +1,36 @@
+{
+ "alerts": [],
+ "equity_log": {},
+ "events": [],
+ "orders": [],
+ "params": {
+  "capital_cap": 100000,
+  "cash_buffer": 0.03,
+  "feed": "iex",
+  "lookback": 252,
+  "min_periods": 60,
+  "quantile": 0.3333333333333333,
+  "sleeves": {
+   "l1_qqq": {
+    "fraction": 0.3,
+    "strategy": "overnight_after_late_selloff",
+    "symbol": "QQQ"
+   },
+   "l1_spy": {
+    "fraction": 0.3,
+    "strategy": "overnight_after_late_selloff",
+    "symbol": "SPY"
+   },
+   "l2_qqq": {
+    "fraction": 0.3,
+    "strategy": "overnight_hold",
+    "symbol": "QQQ"
+   }
+  }
+ },
+ "runs": 1,
+ "sessions": {},
+ "start": null,
+ "strategy": "daylab",
+ "version": 1
+}
