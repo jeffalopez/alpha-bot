@@ -298,11 +298,13 @@ Newest first, one line each; the full text is behind each [full] link.
       sharing a boundary timestamp (only above 500 orders per window); (3) the transient-retry loop treats a
       status-less `BrokerError` from the confirming look-up as permanent (safe, less resilient). [full][o11]
 - [ ] **Needs review: cross-source data check 2026-11 (Alpaca vs Yahoo)** (`research/results/data_crosscheck_2026-11.md`).
-      Live data clean; nothing blocks trading. Research-data defects: (1) Alpaca stock panels ignore most spin-offs,
-      some stock-dividend factors are wrong, BHVN/UHAL fake −90% days (97 registry rows affected; SM-1 rows first):
-      fix, rebuild panels, re-run A1, R2-1 and SM-1 as `kind="rerun"`; (2) daily closes sometimes late TRF prints
-      (B1-family rows, Mar 2020; size before any B1 live proposal); (3) ETF dividend misses (ETF research used
-      Yahoo, unaffected). The LOG check `data_crosscheck` catches new cases. Row list: [full][o11]
+      Live data clean; nothing blocks trading. Research-data defects: ~~(1) stock panels: spin-offs, stock-dividend
+      factors, BHVN/UHAL~~ ✅ fixed 2026-11-01 P9 (`dq1` panels, research default; SM-1/A1/R2-1 re-run, no verdict
+      changed; `research/results/data_fixes_2026-11.md`); the other affected rows (of the 97) weren't re-run (expected
+      ΔSharpe ≪ 0.01; re-run on `dq1` before reconsidering any of them). Still open: (2) late prints in the B1 SPY+BIL
+      leg (2 SPY days confirmed in Mar 2020; size with `panel_fixes.fix_bars` before any B1 live proposal);
+      (3) ETF dividend misses (ETF research used Yahoo, unaffected). The LOG check `data_crosscheck` catches new
+      cases. Row list: [full][o11]
 - [ ] **Research audit 2026-11 (data/broker/ops)** (`research/audit/2026-11_data_broker_ops_audit.md`): items 1, 3,
       4 fixed 2026-11-01. Open: (2) paper accounts allow shorting; `no_shorting=true` is an account setting (Needs
       Jeff); (5) never change the fractional leg to `notional`.
@@ -312,6 +314,8 @@ Newest first, one line each; the full text is behind each [full] link.
 - [ ] **Low priority (no live strategy holds these yet):** Alpaca adjusted bars for **XLF** ignore the 2016-09-19 XLRE
       spin-off (fake −17.8% day) and **EWA** has a bad 2019-03-06 print; `data/corporate_actions.py` only repairs
       splits. Patch before anything trades XLF or EWA (research/topics/long-history-data.md → Long price history).
+      Since P9, `data/panel_fixes.fix_bars` repairs both for research (XLF via the Yahoo XLRE ratio). The live
+      loaders are deliberately unchanged.
       Root-caused 2026-11-01 (`research/results/data_crosscheck_2026-11.md`): XLF = ignored spin-off plus 2016
       dividends applied 2-4×; EWA = a late FINRA TRF print taken as the daily close.
 - [ ] **Low priority (noise, not bias):** Alpaca's daily closes differ from the official close on
@@ -326,6 +330,14 @@ infrastructure chaos drills (`scripts/push_paper_reports.sh`), slot-5 leveraged-
 of the order path, CG-1 congressional study (❌ FAIL), security review + hardening, pre-flight review fixes
 (buying-power clip), cross-source data validation, FWD-0 real-fund forward benchmarks, P7 return stacking (❌ FAIL), fallback waits for in-progress GitHub runs (MR-5), Mac fallback verified for Monday.
 
+- 2026-11-01: **P9 research data fixes `dq1`** (`research/results/data_fixes_2026-11.md`). New
+  `data/panel_fixes.py` (research only), `scripts/build_data_fixes.py`, `scripts/rerun_data_fixes.py`,
+  `tests/test_panel_fixes.py`. Corrected copies of the three Alpaca stock panels (new cache files, originals kept):
+  28 spin-off/stock-dividend factors (top-2000 build), BHVN handoff cut, 690 late-print closes confirmed by minute
+  bars + Yahoo (418 in Mar 2020), 2 SPY benchmark closes. **Decision (Claude):** `load_universe` defaults to the
+  `dq1` copy (`fixes=None` = as downloaded), because the fixes are corrections, not choices. SM-1, A1 (v1, v2) and R2-1
+  (v1, v2) were re-run exactly as frozen: 8 `rerun` rows, N unchanged. **No verdict changed**: SM-1 IC t 1.991 →
+  1.978 (bar 2.0), A1 0.5965 → 0.5985, R2-1 0.521 → 0.519, SPY 0.686 → 0.680. Live path untouched.
 - 2026-11-01: **Docs/gate cleanup** (Jeff-approved). ARCHITECTURE.md 200k → 30k chars, ISSUES.md 198k → 30k; change
   logs, Done items, full decision text and stale/duplicate items moved verbatim to `docs/history/` (100% line
   coverage). Gate: ARCHITECTURE.md only on structural changes; 40k caps (warn 32k) on all four core docs. Tests:

@@ -55,6 +55,10 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
 
 *(Max 10 lines, newest first, one line each; pruned monthly. Detail goes into the topic file.)*
 
+- 2026-11-01: P9 data fixes `dq1` (Alpaca stock panels: 28 spin-off/stock-dividend factors, BHVN handoff, 690 late-print
+  closes) are now the research default; SM-1, A1 and R2-1 re-run: **no verdict changed** (ΔSharpe ≤ 0.004) →
+  [data_fixes_2026-11](research/results/data_fixes_2026-11.md) (A).
+
 - 2026-11-01: P7 return stacking (100% SPY + 50% trend/gold/bond/mix overlay via SSO) ❌ all 4 FAIL on PRE_DEV
   (best MIX 9.5% vs SPY 8.9%, family SPA p 0.30); SSO wrapper ≈ 1.5 pp/yr → [results-stacking](research/topics/results-stacking.md) (B).
 - 2026-11-01: live execution-vehicle map (SPY→IVV, EFA→IEFA, GLD→GLDM, BIL→SGOV; ≈ +5–11 bps/yr); EFO/TYD too thin
@@ -131,7 +135,8 @@ we have is A on return or Sharpe.
     verified on issuer pages; synthetic pre-inception model within ±1 pp/yr →
     [leverage-costs-taxes](research/topics/leverage-costs-taxes.md#leveraged-etfs-for-the-cores-legs-funds-fees-inception-data-quality)
 20. **A** · 2026-11-01 · Alpaca has prices for delisted names (survivorship-free backtests possible) but not the
-    historical *list* or delisting returns; SIP daily history starts 2016-01-04 →
+    historical *list* or delisting returns; SIP daily history starts 2016-01-04. Its adjusted bars miss many
+    spin-offs, and its daily close is sometimes a late print; research uses the `dq1` fixed panels →
     [survivorship-universe](research/topics/survivorship-universe.md)
 21. **A** · 2026-11-01 · SEC EDGAR fundamentals and Form 4 insider data are free and point-in-time (filing date) →
     [sec-edgar-data](research/topics/sec-edgar-data.md)

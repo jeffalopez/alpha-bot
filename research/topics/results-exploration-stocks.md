@@ -8,6 +8,10 @@
 
 ### SM-1 small/mid-cap composite (ranks 501–2000, spread costs), EXPLORATION, run once 2026-10-31: ❌ FAIL (IC t 1.99 vs bar 2.0; beats IWM, not SPY)
 
+*✎ 2026-11-01 P9 data-fix rerun (`kind="rerun"`, identical spec on the `dq1` panels): Sharpe 0.6333 → 0.6331, IC
+t_NW 1.991 → **1.978** (further from the 2.0 bar), bars 1, 2 and 4 still pass. **Verdict unchanged: FAIL.** SM-1
+never held BHVN or UHAL on their fake days. Grade unchanged (C vs SPY) → [data_fixes_2026-11](../results/data_fixes_2026-11.md).*
+
 Question: do the anomalies that failed in large caps (A1–A3, X3, the E-13D universe set) work in
 small/mid caps once realistic costs are charged? Pre-registration: `research/prereg/explore_smallmid.md`
 (commit 894f81b, before any result). Code: `backtest/costs.py`, `strategies/smallmid.py`,

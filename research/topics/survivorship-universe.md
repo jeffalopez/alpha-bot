@@ -137,7 +137,17 @@ Terms: public US government data, free to use; declared User-Agent required.
   case, repaired in the loaders since 2026-10-31 (`data/corporate_actions.py`) when Alpaca's
   corporate-actions feed confirms the split: only BIL 2017-11-30 in DEV.
   Spin-offs Alpaca **didn't** adjust at all (raw = adjusted, e.g. TNL 2018-06-01 −55%,
-  EQT 2018-11-13) stay as losses, which is conservative. Suspicious holdout-era jumps
+  EQT 2018-11-13) stay as losses, which is conservative.
+  *✎ 2026-11-01 P9 (**A**, hands-on: Alpaca feed + raw prices, checked against Yahoo):* research now loads the
+  `dq1` data-fixed panels by default (`data/panel_fixes.py`; `load_universe(fixes=None)` gives the panels as
+  downloaded). The fixes cover three defect classes, DEV only. (1) Spin-offs and stock dividends Alpaca ignored
+  or mis-factored are corrected from the corporate-actions feed (mid-2018 onward) plus a 22-event hand list:
+  28 corrections in the top-2000 build, e.g. YUM 2016 −29.7%, TGNA −35%, PNR −33%, BGC −38%, UHAL −90%,
+  SAN +58.5%. (2) Same-day ticker handoffs are cut into two instruments (BHVN 2022-10-04). (3) Late off-exchange
+  prints taken as the daily close are replaced, when both minute bars and Yahoo confirm them: 690 cases, 418 of
+  them in March 2020 (CCL 2020-03-12 −15% → −31%). Caveat (**A**): Alpaca's minute bars also miss some *genuine*
+  official closing prints (BIIB 2016-12-19), so minute bars alone can't be the reference. Re-running SM-1, A1 and
+  R2-1 changed no verdict (ΔSharpe ≤ 0.004) → [data_fixes_2026-11](../results/data_fixes_2026-11.md). Suspicious holdout-era jumps
   (AZN +103% 2026-02-02, MRNA +177% 2026-08-19, CTVA −84% 2026-10-01) haven't been
   investigated.
 - **Build stats (top 500, data to 2026-10-30):**
