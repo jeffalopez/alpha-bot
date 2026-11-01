@@ -8,7 +8,7 @@
    "detail": "offline pytest exited 1",
    "evidence": {
     "run_ids": [
-     "41347081517"
+     "41348697390"
     ]
    },
    "first_seen": "2026-11-01",
@@ -44,7 +44,7 @@
    "tier": "DEGRADE"
   }
  ],
- "last_check": "2026-11-01T15:33:05-05:00",
+ "last_check": "2026-11-01T15:53:18-05:00",
  "last_session_checked": null,
  "version": 1
 }
