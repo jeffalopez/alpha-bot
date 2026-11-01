@@ -56,65 +56,71 @@
 
 ## Monthly research scout, 2026-11 (anomaly decay, vol targeting, LLM look-ahead, PDT/Alpaca, attention)
 
-**Researched:** 2026-11-01 (fresh web search, snippet-level only: search results, not full papers read) ·
-**Re-verify by:** 2027-01-31 for the Alpaca/regulatory items; the paper summaries are not time-sensitive.
-Re-verification pass: every `Re-verify by` date in this file is still in the future (earliest 2027-01-31),
-so no entry was stale and nothing was changed in place.
+**Researched:** 2026-11-01 (first pass snippet-level) · **Audit 2026-11 (same day): redone against the primary
+papers/abstracts and Alpaca's US changelog; corrections marked ✎, grades in brackets** (A = peer-reviewed and
+replicated/OOS, B = peer-reviewed or strong WP, not replicated, C = abstract/industry/unverifiable) ·
+**Re-verify by:** 2027-01-31 for the Alpaca/regulatory items. Every other `Re-verify by` date was still in the future.
 
-- **Anomaly decay.** Bowles-Reed-Ringgenberg "Predicting Anomalies" (SSRN 2026): returns look
-  predictable *before* a signal is published, and recent predictability concentrates in signals that are
-  hard to forecast (**unverified: abstract-level only**). Tobek-Hronec (153 anomalies): US gross returns fall
-  sharply out of sample, similar outside the US, and the most widespread anomalies decay most; many results
-  are gross of costs. Brogaard et al.: decay tracks structural liquidity gains more than publication.
-  *For us:* reinforces the §6 stance (5 bps floor, SPA, count trials); no rule change.
-- **Vol targeting / trend.** "Volatility Targeting Is Trendy" (seminar abstract, **unverified**) argues the
-  edge of vol targeting over buy-and-hold is mostly embedded trend exposure (leverage effect), over a long
-  equity history and 14 index futures. BlackRock "Single-Asset Adaptive Leveraged Volatility Control"
-  (arXiv 2603.01298; only the opening seen); NextVoL white paper (Distaso-Mele-Zarattini, Apr 2026, industry,
-  not peer reviewed): forecast quality drives vol-targeting results. *For us:* consistent with B1 holdout
-  look #1 and R6-1 (`spy_crash_only`): the crash-only overlay captures the trend-like part. Nothing new to
-  test; the trend-vs-vol decomposition could be a free diagnostic on existing returns (no trial) if anyone
-  wants it.
-- **LLM look-ahead.** Gao-Jiang-Yan "Detecting Lookahead Bias in LLM Forecasts" (arXiv 2512.23847, June 2026
-  revision): the memorization signal collapses once the recall date passes the model's cutoff (Llama-3.3-70B,
-  Dec 2023). Yan et al. "DatedGPT" (arXiv 2603.11838, Mar 2026): models with annual cutoffs 2013–2024; reports
-  a Sharpe of 3.20 on 61k news headlines in a bias-free setup. **Treat that Sharpe as unverified and
-  implausible net of costs** (headline-level, short-horizon, no cost model seen). Checkpoints not yet released.
-  *For us:* the protocol above stands (post-cutoff + 3 months, time-stamped models only). If DatedGPT
-  checkpoints are released, they would make E2-style tests feasible, but stay in the exploration track.
-- **Attention.** Da-Hua-Hung-Peng (Mgmt Sci): aggregate retail attention negatively predicts next-week market
-  returns. A Jan 2026 Indonesia Stock Exchange paper finds attention predicts volume, not direction. No new
-  net-of-cost US large-cap evidence found. Our Wikipedia-attention trials already failed (X-WIKI).
-- **Alpaca / regulation.** PDT: SEC approved FINRA Rule 4210 changes 2026-04-14, effective 2026-06-04
-  (Notice 26-10); broker phase-in reported to run to roughly Oct 2027 (consistent with the existing PDT entry,
-  unchanged). Alpaca's docs changelog (Aug 2026) shows PDT and DTBP fields/endpoints deprecated as of
-  2026-06-03, a v1 trade-events endpoint removed, and a new on-chain activity type; Alpaca registered as a
-  futures commission merchant (Aug 2026, prediction markets; out of scope). No fee change found for Oct
-  2026. *For us:* none of this affects the daily-bar bot; watch the PDT-field deprecation if `daylab` reads
-  those account fields.
-- **Queued (drafts only, not run):** `research/prereg/draft_202611_sector_rs_rotation.md` (industry momentum
-  on 9 SPDR sector ETFs; prior: probably fails) and `research/prereg/draft_202611_lowvol_top500.md`
-  (low-volatility top-500 sleeve; prior: coin flip). Both checked against `research/trials.csv`: no
-  relative-strength sector rule or low-vol stock sleeve has been tried (R5-1 used the sectors with an
-  absolute trend rule only; `osap_ResidualMomentum`/`devleg_high_52w` are different signals).
-- Literature support for the drafts (not fully verified): Moskowitz-Grinblatt 1999 (industry momentum,
-  6–12 month horizon; replications mixed ex-US; recent work says profits shrink after adjusting for
-  time-varying factor exposures); Baker-Bradley-Wurgler 2011 (low-vol anomaly, benchmarks as limits to
-  arbitrage); Li-Sullivan-Garcia-Feijóo 2014 (costs shrink long-short low-vol, effect concentrated in
-  illiquid stocks).
+- **Anomaly decay.**
+  - ✎ Bowles-Reed-Ringgenberg "Predicting Anomalies" (BYU WP; listed as forthcoming JFE) [B]: anomaly *signals* built
+    from quarterly statements can be forecast *before the firm releases them* (not "before academic publication", as
+    first written); trading on predicted signals earns ≈ 2.8%/yr in the pre-release quarter, and recently more of it
+    accrues several quarters early and in hard-to-forecast signals.
+  - Tobek-Hronec (JFM 2021, 153 anomalies) [A−]: gross OOS returns fall sharply; anomalies that are significant in
+    both the US and Europe decay ≈ 47% more; mostly gross of costs. ✎ Their ML *combination* stays profitable even in
+    liquid stocks.
+  - ✎ Brogaard-Nguyen-Putniņš-Zhang "What Drives Anomaly Decay?" (SSRN 4934042, 204 OSAP anomalies, 1956–2021) [B]:
+    decay clusters at structural liquidity jumps (e.g. decimalization), more than at publication.
+  - Anchors added (standard references, not re-read this pass) [A]: McLean-Pontiff (JF 2016: 97 predictors, −26% out
+    of sample, −58% after publication); Jensen-Kelly-Pedersen (JF 2023: most factors replicate, smaller post-publication);
+    Chen-Velikov (JFQA 2023: after costs and decay the average anomaly earns a few bp a month).
+  - *For us:* reinforces the §6 stance (5 bps floor, SPA, count trials); no rule change.
+- **Vol targeting / trend.**
+  - "Volatility Targeting Is Trendy" (✎ Benjamin Hood, MCFAM seminar abstract; no paper found) [C]: in equities the
+    vol-targeting gain is mostly trend; ✎ *not* in commodity, bond or FX futures.
+  - ✎ Cederburg-O'Doherty-Wang-Yan (JFE 2020) [A] is the stronger anchor: Moreira-Muir vol-managed gains mostly vanish
+    in real-time out-of-sample tests.
+  - ✎ arXiv 2603.01298 "Single-Asset Adaptive Leveraged Volatility Control" is by Stanford-affiliated authors (Boyd,
+    Candès, Hastie, Kochenderfer et al.), **not BlackRock**; a feedback controller in simulation only, no after-cost
+    market results [C]. NextVoL (Distaso-Mele-Zarattini, Concretum, 2026-04-15) is a vendor paper [C].
+  - *For us:* consistent with B1 holdout look #1 and R6-1 (`spy_crash_only`). Nothing new to test; a trend-vs-vol
+    decomposition of existing returns is a free diagnostic (no trial).
+- **LLM look-ahead.** Gao-Jiang-Yan (arXiv 2512.23847 v2, 2026-06) [B]: the "lookahead propensity" of Llama-3.3-70B
+  (cutoff Dec 2023) collapses to ≈ 0 after the cutoff, and the look-ahead interaction loses significance (news t 3.64 →
+  1.06). DatedGPT (Yan, Tang, Gao, Jiang, Lu; arXiv 2603.11838) [method B, Sharpe C]: twelve 1.3B models with annual
+  cutoffs 2013–2024; Sharpe 3.20 is a daily equal-weight long-short on 61k headlines, **no costs, no holdout**.
+  ✎ **Checkpoints are released** (hf.co/datedGPT), so point-in-time LLM tests are now feasible for free;
+  exploration track only.
+- **Attention.** ✎ Da-Hua-Hung-Peng, "Market Returns and a Tale of Two Types of Attention" (Mgmt Sci 2025) [B]:
+  retail attention predicts *lower* next-week market returns, **institutional attention before major announcements
+  predicts higher**; OOS per the authors. The Indonesia paper (attention → volume, not direction) is not checked [C].
+  Our Wikipedia-attention trials already failed (X-WIKI).
+- **Alpaca / regulation** [A]. PDT: see [the PDT entry](#pattern-day-trader-pdt-rule-status) (SEC approval
+  2026-04-14, effective 2026-06-04, broker phase-in to 2027-10-20). ✎ Alpaca's **US** changelog: PDT/DTBP fields
+  deprecated 2026-06-03 and **removed 2026-07-06**; our code reads none of them. ✎ The "v1 trade-events endpoint
+  removed" and "on-chain activity type" claims were not found in either changelog: dropped. Alpaca Derivatives LLC
+  registered as an FCM (✎ 2026-08-17; prediction markets, out of scope). No fee change found for Oct 2026.
+- **Queued (drafts only, not run):** `research/prereg/draft_202611_sector_rs_rotation.md` (industry momentum on 9
+  SPDR sector ETFs; prior: probably fails) and `research/prereg/draft_202611_lowvol_top500.md` (low-vol top-500 sleeve;
+  ✎ prior lowered from coin flip to *probably a lower-beta effect, not alpha*: Li-Sullivan-Garcia-Feijóo find the
+  value-weighted anomaly largely vanishes once sub-$5 stocks are dropped and costs bite). Both checked against
+  `research/trials.csv`: no relative-strength sector rule or low-vol stock sleeve has been tried.
+- Literature for the drafts: Moskowitz-Grinblatt 1999 [A; ✎ horizon claim softened: the abstract gives none]
+  (industry momentum; replications mixed ex-US); Baker-Bradley-Wurgler 2011 [A]; Li-Sullivan-Garcia-Feijóo 2014
+  (FAJ, 1963–2010) [B].
 
-Sources: [Quantpedia: AI agent replicating nine anomalies](https://quantpedia.com/guardrails-make-the-researcher-what-an-ai-agent-got-right-and-wrong-replicating-nine-equity-anomalies/) ·
-[CXO: exploitability of anomalies worldwide](https://www.cxoadvisory.com/equity-premium/exploitability-of-stock-anomalies-worldwide) ·
-[Bath: data-mined anomalies](https://researchportal.bath.ac.uk/en/publications/data-mined-anomalies-and-the-expected-market-return/) ·
-[arXiv 2603.01298](https://arxiv.org/html/2603.01298v1) · [Man Institute on vol targeting](https://www.man.com/insights/the-impact-of-volatility-targeting) ·
+Sources: [Bowles-Reed-Ringgenberg](https://scholarsarchive.byu.edu/facpub/8595) ·
+[Tobek-Hronec](https://ideas.repec.org/a/eee/finmar/v56y2021ics1386418120300574.html) ·
+[Brogaard et al.](https://www.aeaweb.org/conference/2024/program/paper/SNQSBFkB) ·
+[McLean-Pontiff](https://doi.org/10.1111/jofi.12365) · [Jensen-Kelly-Pedersen](https://doi.org/10.1111/jofi.13249) ·
+[Chen-Velikov](https://doi.org/10.1017/S0022109022001223) · [Cederburg et al.](https://doi.org/10.1016/j.jfineco.2020.04.015) ·
+[MCFAM seminar](https://cse.umn.edu/node/165016) · [arXiv 2603.01298](https://arxiv.org/abs/2603.01298) ·
 [NextVoL white paper](https://concretumgroup.com/wp-content/uploads/2026/04/NextVol_WhitePaper.pdf) ·
-[MCFAM seminar: Volatility Targeting Is Trendy](https://cse.umn.edu/node/165016) ·
-[Gao-Jiang-Yan](https://huggingface.co/papers/2512.23847.md) · [DatedGPT](https://www.alphaxiv.org/abs/2603.11838) ·
-[Da et al., attention](https://pubsonline.informs.org/doi/fpi/10.1287/mnsc.2023.01294) ·
+[Gao-Jiang-Yan](https://arxiv.org/abs/2512.23847) · [DatedGPT](https://arxiv.org/html/2603.11838) ·
+[Da et al.](https://pubsonline.informs.org/doi/10.1287/mnsc.2023.01294) ·
 [Indonesia attention paper](https://journal.unnes.ac.id/journals/jcs/article/view/53895) ·
-[Alpaca EU changelog](https://docs.alpaca.markets/eu/changelog) ·
+[Alpaca US changelog](https://docs.alpaca.markets/us/changelog/2026-06-03-pdt-651df23) ·
 [Alpaca FCM registration](https://secure.businesswire.com/news/home/20260806991651/en/Alpaca-Registers-as-Futures-Commission-Merchant-with-the-CFTC-and-NFA-to-Advance-Launch-of-Prediction-Markets) ·
-[SoFi on PDT phase-in](https://www.sofi.com/learn/content/pattern-day-trading-rules/) ·
 [BBW 2011](https://www.cfainstitute.org/en/research/financial-analysts-journal/2011/benchmarks-as-limits-to-arbitrage-understanding-the-low-volatility-anomaly) ·
 [Li et al. 2014](https://aqr.com/Insights/Research/Journal-Article/The-Limits-to-Arbitrage-and-the-Low-Volatility-Anomaly) ·
 [Moskowitz-Grinblatt 1999](https://ideas.repec.org/a/bla/jfinan/v54y1999i4p1249-1290.html)
@@ -128,13 +134,13 @@ Sources: [Quantpedia: AI agent replicating nine anomalies](https://quantpedia.co
 
 | Leg | Fund (multiple) | Inception | Expense ratio | Notes |
 |---|---|---|---|---|
-| SPY | UPRO ProShares UltraPro S&P500 (3×) | 2009-06-23 | 0.89% net / 0.91% older | very liquid; SSO (2×) from 2006-06 |
-| EFA | EFO ProShares Ultra MSCI EAFE (2×) | 2009-06-02 | 1.28% gross, 0.95% net (waiver to 2027-09-30) | AUM ≈ $25M, thin trading |
-| IEF | TYD Direxion Daily 7-10Y Treasury Bull 3X | 2009-04-16 | ≈ 1.08% | small, thin; UST (ProShares 2×) from 2010-01 |
-| TLT | TMF Direxion Daily 20+Y Treasury Bull 3X | 2009-04-16 | ≈ 1.01–1.04% | liquid; UBT (ProShares 2×) from 2010-01 |
-| GLD | UGL ProShares Ultra Gold (2×) | 2008-12-01 | 0.95% (issuer page) vs 1.19% (Yahoo/DividendVision) | futures + swaps, not bullion; AUM ≈ $0.6–0.9B |
-| DBC | none: ProShares UCD (2× Bloomberg Commodity) is delisted (Yahoo: no data) | | | |
-| Japan | EZJ ProShares Ultra MSCI Japan (2×) | 2009-06 | | the only single-country 2× fund among the 7 gate countries |
+| SPY | UPRO ProShares UltraPro S&P500 (3×) | 2009-06-23 | **0.88%** gross = net (Audit 2026-11: was "0.89/0.91%") | ≈ $5.2B; swaps + E-minis + stocks; SSO (2×, 0.84% net) from 2006-06-19 |
+| EFA | EFO ProShares Ultra MSCI EAFE (2×) | 2009-06-02 | 1.28% gross, 0.95% net (waiver to 2027-09-30) | AUM ≈ $25M, thin trading; total-return swaps on EFA, no futures |
+| IEF | TYD Direxion Daily 7-10Y Treasury Bull 3X | 2009-04-16 | ≈ 1.06–1.08% net (third-party; issuer page not fetchable, unverified) | small, thin; UST (ProShares 2×, 0.95% net, ≈ $16M) from 2010-01-19 |
+| TLT | TMF Direxion Daily 20+Y Treasury Bull 3X | 2009-04-16 | **1.01% gross / 0.90% net** (Direxion page text; Audit 2026-11: the old range mixed gross and net) | liquid; UBT (ProShares 2×, 0.95% net) from 2010-01-19 |
+| GLD | UGL ProShares Ultra Gold (2×) | 2008-12-01 | **0.95%** (issuer page; the 1.19% third-party figure is wrong) | swaps + COMEX futures, not bullion; AUM ≈ $0.62B |
+| DBC | none: ProShares UCD (2× Bloomberg Commodity) was **liquidated in 2016** (last trade 2016-08-25, SEC 424B3) | | | |
+| Japan | EZJ ProShares Ultra MSCI Japan (2×) | 2009-06-02 | 2.46% gross / 1.18% net (waiver to 2027-09-30) | ≈ $11M, thinner than EFO; the only single-country 2× fund among the 7 gate countries |
 
 **What daily reset means for us:** a fund returns m × the index *each day*, so over longer periods it compounds
 daily (volatility decay: +10% then −9.09% leaves the index flat and a 3× fund down ≈ 5.4%). A fund can fall at most
@@ -146,11 +152,19 @@ erroneous reverting spikes (EFO 2014-12-04 −25% then +28%; TYD 2014-11-26 −1
 synthetic series (`data/levered.ACTUAL_MIN_CORR`). **For this bot:** used by R7-1 `core_growth` (Round 7 below);
 EFO and TYD are a live-liquidity risk (wide spreads), the others are fine at our size.
 
+**Audit 2026-11 (issuer pages re-read 2026-11-01): grade A** for the ProShares rows (UPRO/SSO/EFO/UGL/UST/UBT/EZJ),
+B for TMF, C for TYD's fee (Direxion pages return 403 to scripts). Decay arithmetic re-checked: 1.30 × 0.727 = 0.945,
+−5.45%. R7-1 is unaffected: `data/levered.FUNDS` uses the *higher* figures (UPRO 0.91%, TMF 1.04%, UGL 1.19%, EFO gross 1.28%), so its
+simulated fees are conservative by ≤ 0.24 pp/yr per fund.
+
 Sources: [ProShares UPRO](https://www.proshares.com/our-etfs/leveraged-and-inverse/upro) ·
 [ProShares EFO](https://www.proshares.com/our-etfs/leveraged-and-inverse/efo) ·
 [ProShares UGL](https://www.proshares.com/our-etfs/leveraged-and-inverse/ugl) ·
 [etfdb UPRO](https://etfdb.com/etf/UPRO/) · [ETF Central TMF vs TYD](https://www.etfcentral.com/compare-etfs/TMF-vs-TYD) ·
 [etfdb UGL](https://etfdb.com/etf/UGL/) · [DividendVision UGL](https://www.dividendvision.com/assets/tickers?ticker=UGL) ·
+[ProShares SSO/UST/UBT/EZJ](https://www.proshares.com/our-etfs/leveraged-and-inverse/sso) ·
+[Direxion TMF](https://www.direxion.com/product/daily-20-year-treasury-bull-3x-etf) ·
+[UCD liquidation (SEC)](https://www.sec.gov/Archives/edgar/data/1415311/000119312516656774/d206529d424b3.htm) ·
 Yahoo chart API first bars (checked 2026-11-01).
 
 ## Freakonomics-style edges: geographic lead-lag (item 4)
@@ -167,7 +181,8 @@ exploration trial each, never deployable directly.
 
 ### Item 4: geographic lead-lag (Parsons, Sabbatucci & Titman, RFS 2020)
 - **Finding:** firms headquartered in the same city but in *different sectors* show a return lead-lag;
-  a long-short on it earns ~5–6%/yr risk-adjusted, about half the industry lead-lag effect. Unlike
+  a long-short on it earns ~5–6%/yr risk-adjusted, about half the industry lead-lag effect
+  (Audit 2026-11: confirmed on the RFS abstract [B]; no independent out-of-sample replication found). Unlike
   industry lead-lag (strongest in small, thinly traded, low-coverage stocks), the geographic effect is
   *unrelated* to those investor-scrutiny proxies, which is why it looked promising for a large-cap
   universe. Proposed mechanism: analysts and investors are organized by sector, not region (analysts
@@ -191,7 +206,7 @@ exploration trial each, never deployable directly.
   wider peer pool (top-1000+) and a coarser sector exclusion (e.g. same GICS / Fama-French 12 sector).
 
 Sources: [IDEAS/RePEc entry, RFS 33(10) 4721–4770](https://ideas.repec.org/a/oup/rfinst/v33y2020i10p4721-4770..html) ·
-[abstract (SUFE academic newsletter)](https://academicnewsletter.sufe.edu.cn/info/352419) ·
+[RFS DOI 10.1093/rfs/hhz145](https://doi.org/10.1093/rfs/hhz145) ·
 [SEC EDGAR state and country codes](https://www.sec.gov/submit-filings/filer-support-resources/edgar-state-country-codes) ·
 [Census 2020 ZCTA–county relationship](https://www2.census.gov/geo/docs/maps-data/data/rel2020/zcta520/tab20_zcta520_county20_natl.txt) ·
 [Census Vintage 2021 CBSA estimates](https://www2.census.gov/programs-surveys/popest/datasets/2020-2021/metro/totals/cbsa-est2021-alldata.csv) ·
@@ -316,10 +331,12 @@ Sources: [CXO notes on Systematic Trading](https://www.cxoadvisory.com/big-ideas
 ## Macro, cross-asset, and options edges
 
 **Researched:** 2026-10-31 by the research agent (fresh web search plus DEV calculations
-on cached Alpaca bars) · **Re-verify by:** 2027-04-30 for Alpaca options details
+on cached Alpaca bars) · **Re-verify by:** 2027-04-30 for Alpaca options details ·
+**Audit 2026-11:** GWZ 2024 (RFS; 29 new + 17 old predictors to 2021, a handful survive) [A],
+Israelov-Nielsen (FAJ 2014) [B], Pathetic Protection (AQR WP) [C]; corrections ✎.
 
 - **Options on Alpaca:**
-  - Paper accounts get Level 3 by default; live needs approval.
+  - Options are enabled by default on paper (✎ the docs name no level); live needs approval.
   - Assignments are only available by **polling** the REST API (they show up the next
     day on paper).
   - Index options can't be sold naked, so cash-secured SPX/XSP puts are probably
@@ -329,8 +346,11 @@ on cached Alpaca bars) · **Re-verify by:** 2027-04-30 for Alpaca options detail
   - **Free proxy:** Cboe strategy-index CSVs (`cdn.cboe.com/api/global/us_indices/daily_prices/{SYM}_History.csv`):
     PUT (1991+), PPUT, BXM, BXMD (1986+), CLL, WPUT.
   - One SPY put ties up about $75.6k, so options are impractical below about $500k.
-- **Put-writing:** Bondarenko 1986–2018 had Sharpe 0.65 vs 0.49, but **2007–2026 Sharpe
-  is 0.52 vs 0.61**, a 20-year loss. In DEV, PUT is correlated 0.82 with B1, and a
+- **Put-writing:** Bondarenko 1986–2018: PUT had the higher Sharpe with vol 9.95% vs
+  14.93% (Cboe summary; ✎ the "0.65 vs 0.49" wasn't verifiable from the PDF) [B]; Cboe's own
+  1986–2015 figure is 0.67 vs 0.47. **Our calculation on the Cboe CSV, 2007–2026: Sharpe
+  0.52 vs 0.61**, a 20-year loss (✎ labelled as ours; the alt-data entry's 0.49/0.60 used
+  a 2007–2025 window). In DEV, PUT is correlated 0.82 with B1, and a
   **50/50 blend with PUT diluted B1** (0.74 vs 0.81). Covered calls are a myth for
   income (Israelov-Nielsen). Protective puts lose to simply holding less equity
   (Israelov). ❌ for us.
@@ -349,16 +369,14 @@ on cached Alpaca bars) · **Re-verify by:** 2027-04-30 for Alpaca options detail
     0.89** vs B1's 0.81, B1/DBC 0.85, B1/IEF 0.78.
   - Managed-futures ETFs: DBMF and KMLM show huge manager dispersion and too little DEV
     history.
-- **Crypto trend** (Liu-Tsyvinski): momentum is real but weakened after Dec 2017. Alpaca
+- **Crypto trend** (Liu-Tsyvinski RFS 2021) [B]: momentum is real (✎ "weakened after
+  Dec 2017" isn't in the paper's abstract; unverified). Alpaca
   fees are 15–25 bps and drawdowns 75–85%. Exploration only, ≤ 3–5% weight.
 
 **Plan:**
 - **C2 B1+gold is pre-registered** (`research/prereg/round2_b1_gold.md`). Because DEV was
   already seen, it's judged on 2005–2015 plus the holdout only. *Run 2026-10-31: ✅ PASS on 2005–2015
   (Sharpe 0.74 vs B1 0.63, max DD −26% vs −35%); see Our backtest results → Round 4.*
-- **C3** (unemployment trend × 10-month SMA overlay, using ALFRED vintages) needs a
-  **free FRED API key**.
-  already seen, it's judged on 2005–2015 plus the holdout only.
 - **C3** (unemployment trend × 10-month SMA overlay on B1, ALFRED vintages): **run once
   2026-10-31, ❌ FAIL** (DEV non-inferiority). Strong on PRE_DEV, worse than B1 on DEV. See
   "Our backtest results" → Round 4.
@@ -380,8 +398,8 @@ Sources: [Alpaca options](https://docs.alpaca.markets/us/docs/options-trading) �
 ## Unconventional and alternative-data edges (exploration scouting)
 
 **Researched:** 2026-10-31 by the research agent (fresh web search) · re-check yearly.
-Several numbers come from abstracts or secondary summaries, so check primary texts
-before relying on them.
+**Audit 2026-11:** key numbers re-checked on primary pages (abstracts/journal pages; PDF bodies
+not parsed); corrections marked ✎, grades [A/B/C] inline (A = peer-reviewed + replicated/OOS).
 
 - **⚠️ Alpaca may charge $100 per client per voluntary corporate action** (Broker API
   docs; check whether it applies to the Trading API). If so, it kills odd-lot tenders and
@@ -390,34 +408,44 @@ before relying on them.
   Sacerdote 2026; Eggers-Hainmueller), but **leaders beat matched peers by about 47
   pp/yr after taking the role** (Wei & Zhou 2025). NANC beat SPY 2023–26, but with a beta
   of 1.16 and mega-cap tech; that's mostly beta. Disclosures lag up to 45 days, and
-  usage terms restrict scraping.
-- **13F copying:** best ideas beat the market by 2.8–4.5%/yr historically, and small
-  funds' best ideas by much more (Cohen-Polk-Silli), but a 1,500-fund study finds the
-  edge decayed. GURU returned 11.8%/yr over 10 years, likely below SPY.
-- **Activist 13D filings:** +7–8% over ±20 days (Brav et al.). **The Feb 2024 rule cut
-  the filing deadline from 10 to 5 business days**, an untested natural experiment.
-- **Short-seller report targets** fall about 11% in 3 days and drift to about −20%. For a
-  long-only bot, use them only as a veto.
+  usage terms restrict scraping. [Wei-Zhou, Chen-Sacerdote: NBER WPs, C; Eggers-Hainmueller J. Politics 2013, B]
+- **13F copying:** ✎ best ideas beat the market by ≈ 1–2.5% **per quarter** in the
+  Cohen-Polk-Silli paper (strongest in illiquid, unpopular stocks; small funds' best ideas
+  beat large funds' by ≈ 15%/yr) [B]; the "2.8–4.5%/yr" was a vendor blog figure. A
+  1,500-fund study finds the edge decayed. GURU returned 11.8%/yr over 10 years, likely below SPY.
+- **Activist 13D filings:** ≈ +7% at announcement, +7–8% over ±20 days, no reversal
+  within a year (Brav-Jiang-Partnoy-Thomas JF 2008) [A]. **The SEC rule adopted 2023-10-10
+  (effective ≈ 2024-02-05) cut the filing deadline from 10 days to 5 business days** [A],
+  an untested natural experiment.
+- **Short-seller report targets:** ✎ ≈ −4% to −7% around the announcement, drifting to
+  ≈ −12% to −22% over 3–6 months (Appel-Bulka-Fos; Paugam-Stolowy-Gendron) [B]; the old
+  "−11% in 3 days" isn't in the cited source. For a long-only bot, use them only as a veto.
 - **Free alternative data:**
   - **Wikipedia pageview changes** (free API since Oct 2015) give unexplained alphas
-    over 2016–2023. The best free attention signal.
+    over 2016–2023 (✎ primary: Pyun, SSRN 2025, short-lived, weekly > monthly) [C].
+    The best free attention signal.
   - Google Trends isn't reproducible. WallStreetBets lost predictive power after
     Jan 2021.
-  - **Technology links** (patent similarity, Lee et al. 2019): 117 bps/month, t = 5.47.
+  - **Technology links** (patent similarity, Lee et al. JFE 2019): 117 bps/month, t = 5.47
+    ✎ **equal-weighted**; value-weighted 69 bp (t 3.19), strongest in low-attention stocks [B].
   - Customer momentum decayed after publication. Auditor resignations (8-K 4.01)
     precede drift.
-- **Special situations:** SPAC open-market arbitrage is about T-bill + a little (99.6%
-  median redemption). Merger arbitrage is about 4% excess with a short-put payoff; the
-  live ETF MNA did about 2.7%/yr. CEF discounts mean-revert (half-life about 7.7
-  months). The index-deletion effect is gone or reversed. Spin-offs: Alpaca adjustments
+- **Special situations:** SPAC open-market arbitrage is about T-bill + a little
+  (✎ redemptions typically 75–95%; the "99.6% median" is unverified) [C]. Merger arbitrage
+  is about 4%/yr excess after costs with a short-put payoff (Mitchell-Pulvino 2001) [A]; the
+  live ETF MNA did about 2.7%/yr. CEF discounts mean-revert (half-life about 7.7 months,
+  Patro-Piccotti-Wu) [B]. ✎ The index effect is **gone** (Greenwood-Sammon JF 2025: deletions
+  −16.1% in the 1990s → −0.6% in 2010–20; additions 7.4% → < 1%) [A]; "reversed" overstated. Spin-offs: Alpaca adjustments
   are unreliable.
 - **Macro:** Goyal-Welch-Zafirov 2024 find most equity-premium predictors fail out of
   sample, and a handful survive. VRP evidence is mixed. Cross-asset carry is strong but
   futures-based.
 - **Options on Alpaca:** Level 1 (covered calls, cash-secured puts) works in paper.
-  Multi-leg and SPX/XSP options went live Feb 2026. **Historical options data exists
-  only from Feb 2024**, so skew signals can't be backtested. Cboe PUT index: Sharpe 0.67
-  vs 0.47 over 1986–2015, but **0.49 vs 0.60 over 2007–2025**, so the edge has eroded.
+  Index options (SPX/XSP etc.) are live in the Trading API (✎ launch date ambiguous in
+  sources, 2026). **Historical options data exists only from Feb 2024** (docs) [A], so skew
+  signals can't be backtested. Cboe PUT index: Sharpe 0.67 vs 0.47 over 1986–2015 (Cboe) [A];
+  ✎ the 2007–2025 "0.49 vs 0.60" is our own calculation from the Cboe CSV, not a published
+  figure. Either way the edge has eroded.
 
 **Free data for ideas #3 and #5 (checked 2026-10-31, fresh probing; re-verify by 2027-04-30):**
 - **SEC Form 13F data sets:** quarterly zips (by *filing* quarter) from **2013q2**; since 2024
@@ -444,8 +472,6 @@ before relying on them.
 2. **Red-flag veto overlay:** auditor resignation, CFO exit without a successor,
    going-concern language, lockup expiry, late filings. Low regret. *Tested 2026-10-31
    (E-VETO): it lowered A1's Sharpe 0.590 → 0.572; rejected.*
-3. Wikipedia attention shock.
-   going-concern language, lockup expiry, late filings. Low regret.
 3. Wikipedia attention shock. ❌ Tested 2026-11-01 (XWIKI): IC +0.015 (t 1.5), long-only legs lag SPY. See Our backtest results.
 4. Technology-link momentum (patents, or a 10-K text-similarity fallback).
 5. 13F best ideas of concentrated small managers. ❌ Tested 2026-11-01 (X13F): best ideas lag SPY and the managers' other holdings; IC ≈ 0.
@@ -498,13 +524,15 @@ Sources: [Alpaca voluntary CA fee](https://docs.alpaca.markets/us/v1.4.2/docs/vo
 [Best Ideas](https://personal.lse.ac.uk/polk/research/BestIdeas.pdf) · [Brav et al.](https://www.ecgi.global/sites/default/files/working_papers/documents/ssrn-id913362.pdf) ·
 [13D rule 2024](https://www.olshanlaw.com/Securities-Law-Blog/sec-adopts-updates-to-schedule-13d-and-13g-reporting) ·
 [Short campaigns](https://corpgov.law.harvard.edu/2018/10/01/public-short-selling-by-activist-hedge-funds/) ·
-[Wikipedia attention](https://alphainacademia.substack.com/p/recent-academic-research-fd2) ·
+[Paugam et al.](https://repec.cepr.org/repec/cpr/ceprdp/DP13788.pdf) ·
+[Wikipedia attention (secondary)](https://alphainacademia.substack.com/p/recent-academic-research-fd2) ·
 [WSB](https://www.ebsco.com/articles/business-and-management/cf6a3620-b1a9-5907-94b9-b492bd0db320/place-your-bets-the-value-of-investment-research-on-reddit-s-wallstreetbets) ·
-[Tech links](https://alphaarchitect.com/2019/09/technological-links-and-predictable-returns/) ·
+[Tech links (JFE)](https://ideas.repec.org/a/eee/jfinec/v132y2019i3p76-96.html) ·
 [Customer momentum decay](https://arxiv.org/pdf/2301.11394) · [SPAC returns](https://site.warrington.ufl.edu/ritter/files/SPACs.pdf) ·
 [Merger arb](https://ideas.repec.org/a/bla/jfinan/v56y2001i6p2135-2175.html) · [MNA](https://ns1.myplaniq.com/invest/quote/MNA) ·
 [CEF discounts](https://hedgefundalpha.com/strategies/closed-end-fund-discounts/) ·
-[Index effect gone](https://ioandc.com/sp-uncovers-index-effect-disappearing-act) ·
+[Index effect gone (Greenwood-Sammon)](https://ideas.repec.org/a/bla/jfinan/v80y2025i2p657-698.html) ·
+[13D rule (SEC)](https://www.sec.gov/newsroom/press-releases/2023-219) ·
 [Goyal-Welch-Zafirov](https://www.sfi.ch/en/publications/a-comprehensive-2022-look-at-the-empirical-performance-of-equity-premium-prediction) ·
 [Alpaca options](https://docs.alpaca.markets/docs/options-trading) · [Alpaca options data](https://docs.alpaca.markets/docs/historical-option-data) ·
 [Cboe PUT](https://cdn.cboe.com/resources/indices/factsheet/CboeGlobalIndices_PUT-Index.pdf)
@@ -518,25 +546,33 @@ pre-registered exploration trial.
 
 **Exploration list:**
 1. **Hidden text-peer lead-lag** (Hoberg & Phillips text-based network industries; Cohen & Frazzini
-   2008 customer momentum; Menzly & Ozbas 2010; Lee, Sun, Wang & Zhang 2019 technology links).
+   2008 customer momentum; Menzly & Ozbas 2010; Lee, Sun, Wang & Zhang 2019 technology links) [A/B].
    10-K Item 1 product descriptions find rivals that SIC codes miss. Investors who sort by
    industry code under-react to news at those hidden peers. → **X1, tested 2026-10-31: ❌ FAIL.**
 2. **Hype "talk without walk" veto** (Cooper, Dimitrov & Rau 2001 dot-com name changes; Cheng et
    al. 2019 blockchain pivots; SEC "AI-washing" cases 2024). A buzzword surge in the 10-K
    without matching R&D and capex is cheap talk, catering to attention. Use it as a veto on
-   the long book. → **X2, tested: ❌ FAIL (wrong sign).**
+   the long book. → **X2, tested: ❌ FAIL (wrong sign).** ✎ Audit 2026-11: Cheng-De Franco-Jiang-Lin
+   is *Management Science* 65(12) 2019 [B]; its blockchain pop **mostly reverses within 30 days**
+   rather than drifting down, which fits the wrong sign we found.
 3. **Opportunistic-only insider buys** (Cohen, Malloy & Pomorski JF 2012). Drop "routine"
    insiders, who trade in the same month every year. Opportunistic trades carry the
-   information, and cluster buys add confirmation. → **X3, tested: ❌ FAIL.**
-4. Geographic lead-lag (local-news and same-state peers). Not tested.
-5. Friday or after-hours 8-K bad-news veto (DellaVigna & Pollet: news released on Fridays gets
-   less attention). Not tested.
+   information, and cluster buys add confirmation (opportunistic-only: 82 bp/month value-weighted,
+   routine ≈ 0) [A−]. → **X3, tested: ❌ FAIL.**
+4. Geographic lead-lag (Parsons-Sabbatucci-Titman RFS 2020). ✎ Audit 2026-11: was "Not tested"; it was →
+   **FR-X4, tested 2026-10-31: ❌ FAIL** (IC t 1.69; see the geographic lead-lag entry).
+5. Friday or after-hours 8-K bad-news veto (DellaVigna & Pollet JF 2009: Friday **earnings**
+   announcements get ≈ 15% less immediate and ≈ 70% more delayed response, 1984–2006 [B]; ✎ the paper
+   covers earnings only, not all 8-Ks; a selection-bias critique exists, Michaely-Rubin-Vedrashko JFE 2016,
+   not re-read). Not tested.
 
 **Status:** items 1–3 failed in our large-cap DEV window (see *Our backtest results →
-Freakonomics round 1*). Items 4–5 remain in the backlog. Sources: Hoberg & Phillips (JPE 2016;
+Freakonomics round 1*); item 4 failed as FR-X4. Item 5 remains in the backlog. Sources: Hoberg & Phillips (JPE 2016;
 "Text-Based Industry Momentum", JFQA 2018); Cohen & Frazzini (JF 2008); Menzly & Ozbas (JF
 2010); Cohen, Malloy & Pomorski (JF 2012); Cooper, Dimitrov & Rau (JF 2001); DellaVigna & Pollet
-(JF 2009).
+(JF 2009). Primary links: [Cohen-Malloy-Pomorski](https://www.nber.org/papers/w16454) ·
+[DellaVigna-Pollet](https://www.nber.org/papers/w11683) ·
+[Cheng et al.](https://ideas.repec.org/a/inm/ormnsc/v65y2019i12p5901-5913.html).
 
 ## Frontier AI/ML for market prediction (2023–2026)
 
@@ -601,95 +637,105 @@ Sources: [Sarkar-Vafa](https://www.semanticscholar.org/paper/e5097ccd4477c454e0d
 [Numerai models](https://docs.numer.ai/numerai-tournament/models) · [Krauss-Do-Huck](https://ideas.repec.org/a/eee/ejores/v259y2017i2p689-702.html)
 ## Intraday round 2: auction fills, overnight drift, and flow effects
 
-**Researched:** 2026-10-31 (fresh web search, plus a full-text read of Baltussen-Da-Soebhag
-2025) · **Re-verify by:** 2027-01-31 for the Alpaca order rules; academic findings yearly
+**Researched:** 2026-10-31 (fresh web search, full text of Baltussen-Da-Soebhag 2025) · **Audit 2026-11-01**
+(primary papers, NY Fed, exchange/Alpaca docs; ✎ = corrected, [A/B/C] = grade; details in
+`research/audit/2026-11_literature_intraday_altdata_audit.md`) · **Re-verify by:** 2027-01-31 for Alpaca
+order rules; academic findings yearly. **Audit headline: the overnight drift behind R2I-2 and the labs has
+≈ vanished since 2021 by its authors' own account (item 2); Lou-Polk-Skouras was mis-cited (item 3).**
 
 **Question:** round 1 found intraday edges of ≈ 5–8 bp against ≈ 5 bp costs. Are there
 intraday-style edges > 10 bp a trade, or with very low turnover, that still work after 2015?
 Can we trade more cheaply? Ranked by usefulness to this bot:
 
-1. **Auction orders are the main cost lever.**
-   - Alpaca supports `time_in_force="opg"` (market/limit-on-open) and `"cls"`
-     (market/limit-on-close) for equities. Both route to the primary exchange's auction.
-   - **Cutoffs:** OPG is rejected 09:28–19:00 ET; CLS is rejected after 15:50 ET.
-   - Auction fills pay **no spread**. The remaining cost is the SEC fee on sells (≈ 0.28 bp)
-     plus impact, which is ≈ 0 at $100k in SPY/QQQ.
-   - **Caveat: Alpaca *paper* fills OPG/CLS like ordinary market orders** at the open or
-     close bid/ask, not at the auction price, so paper can't measure auction costs.
+1. **Auction orders are the main cost lever.** [A, Alpaca docs]
+   - Alpaca `time_in_force="opg"` / `"cls"` route to the primary exchange's auction. OPG is rejected
+     09:28–19:00 ET, CLS 15:50–19:00; whole shares only. Exchange cutoffs are later (Arca MOC to 15:59,
+     Nasdaq 15:55), so Alpaca's 15:50 binds.
+   - No spread is crossed; SEC fee on sells ✎ ≈ 0.21 bp (FY2026 $20.60/M; was 0.28); impact ≈ 0 at $100k.
+     ✎ **But the auction price isn't free:** closing prices deviate from the midquote and revert overnight
+     (item 11) [A], and ETF close→open returns are inflated by more than 6%/yr by imbalances and wide
+     overnight spreads (Lachance, JFM 2021) [A]. Daily-bar overnight returns overstate what auction
+     orders capture; our 1 bp/side base is optimistic.
+   - **Caveat: Alpaca *paper* fills OPG/CLS like market orders** at the bid/ask, not the auction price
+     (✎ forum reports only [B]; the paper docs are silent on auctions).
    - Our check: the SIP daily `open` matches the first minute's open within 0.2 bp, and the
      daily `close` is the official close. Daily bars can therefore price auction fills.
-2. **Overnight drift, conditional (Boyarchenko-Larsen-Whelan 2023, RFS).**
-   - Close → open earns more than half the S&P 500 futures return (1998–2019). Most of it
-     comes at 2–3 a.m. ET (the European open).
-   - It's **concentrated after end-of-day sell-offs**: with a bottom-tercile closing order
-     imbalance, overnight returns run about +20% annualized. After top-tercile imbalances
-     the overnight return is negative.
+2. **Overnight drift, conditional (Boyarchenko-Larsen-Whelan 2023, RFS)** [A in sample, **C today**].
+   - Close → open earns more than half the E-mini S&P return (✎ 1998–2020, 3.6% of 5.9%/yr), mostly
+     at 2–3 a.m. ET (European open; also Bondarenko-Muravyev, JFQA 2023 [A]).
+   - Concentrated after end-of-day sell-offs, ✎ measured as *signed futures volume* 15:15–16:15 (not a
+     price return): ✎ ≈ +17%/yr overnight (not "+20%"); after buy imbalances the reversal is ✎ "much
+     more modest" (not negative). It scales with VIX (≈ 0 at VIX 12).
    - Mechanism: dealers who absorbed the selling are paid for holding inventory overnight.
-   - Tradable with one CLS buy and one OPG sell. → **R2I-2.**
-3. **Unconditional overnight ("night trading")** (Cliff-Cooper-Gulen 2008; Lou-Polk-Skouras
-   2019 "tug of war"; Knuteson 2016–2022).
-   - Intraday returns are ≈ 0, and the premium is earned overnight.
+   - ✎ **Decay:** BLW, "The Disappearing Overnight Drift" (NY Fed, 2026-07-01): 2021–2025 the 2–3 a.m.
+     return ≈ 0 in ES, NQ and YM; closing-imbalance dispersion fell 6.5% → 2.9% and the link "much
+     narrower". The NightShares overnight ETFs (NSPY/NIWM) closed after 14 months.
+   - Tradable with one CLS buy and one OPG sell. → **R2I-2** (our SPY/QQQ 15:00 → 15:50 return is a
+     price *proxy* for BLW's volume signal; its DEV edge leaned on 2020).
+3. **Unconditional overnight ("night trading")** (Cliff-Cooper-Gulen 2008 [B]; Lou-Polk-Skouras
+   JFE 2019 [A]; Knuteson, self-published [C]).
+   - Cliff-Cooper-Gulen (1993–2006): overnight beat daytime in all 14 ETFs studied.
+   - ✎ **Lou-Polk-Skouras don't say the market's intraday return is ≈ 0.** Their result is
+     cross-sectional (momentum earns overnight, other anomalies intraday); with an opening VWAP ≈ 40%
+     of the equity premium is intraday, and "all overnight" is partly an ETF-open artefact.
+   - ✎ No paper documents a Treasury overnight drift (Hendershott-Livdan-Rösch, JFE 2020 [A]: beta is
+     priced overnight only).
    - Alpha Architect (SPY 1993–2020): the edge holds gross and net in sample but is
      statistically weak, and smaller after 2000.
    - Pays 2 sides every day. → **R2I-1** (the baseline for R2I-2).
-4. **Calendar rebalancing flows (Harvey-Mazzoleni-Melone 2025, "The Unintended
-   Consequences of Rebalancing").**
-   - About $20T follows fixed stock/bond targets. When stocks are overweight, rebalancers
-     sell, and equity returns are about **−17 bp the next day**. The effect is strongest in
-     the last week of the month and in illiquid periods.
-   - The paper's strategy pairs S&P and T-note futures (1997–2023). A long-only reading:
-     own SPY into month-end only when stocks lagged bonds month-to-date. → **R2I-3.**
-   - Figures come from secondary summaries; the SSRN full text wasn't read.
+4. **Calendar rebalancing flows (Harvey-Mazzoleni-Melone 2025)** [B].
+   - About $20T follows fixed stock/bond targets. When stocks are overweight, equity returns are about
+     **−17 bp** (bonds +3 bp), ✎ resolving within ≈ two weeks (EDHEC 2026 slides; "next day" not
+     confirmed). Strongest in the last week of the month.
+   - Long-only reading: own SPY into month-end only when stocks lagged bonds month-to-date. → **R2I-3.**
 5. **Turn of the month.**
    - Long-run evidence (1980–2024 rule: buy the close of T−1, sell the close of day 3)
-     persists. Post-ETF work finds it concentrated in the first day of the month.
+     persists. Post-ETF work finds it concentrated in the first day of the month. [B]
    - Only 24 sides a year, so it's cost-insensitive. → **R2I-4.**
-6. **Cross-sectional end-of-day reversal (Baltussen-Da-Soebhag 2025).**
+6. **Cross-sectional end-of-day reversal (Baltussen-Da-Soebhag 2025)** [A].
    - Stocks that fell from the open to 15:30 rebound in the last 30 minutes: **3.78 bp/day**
-     value-weighted L-S, and 3.41 bp/day among the largest 20% of stocks (1993–2019).
-   - It comes mostly from the losers, and it's distinct from market-level momentum.
-   - The authors concede it's not exploitable after costs except by market makers. ❌
+     VW L-S (t 10.7; 1993–2019); ✎ 3.41 bp is a six-factor alpha in the top size quintile.
+   - ✎ The authors: "might not be exploitable by many investors after transaction costs". ❌
 7. **Leveraged-ETF and gamma end-of-day flows.**
-   - LETF rebalancing explains about ⅓ of late-day volatility (2006–2011, Rodier et al.).
-     Trading profits were concentrated in late 2008.
-   - Barbon-Beckmeyer-Buraschi-Moerke: LETF flows and option delta-hedging drive end-of-day
-     momentum or reversal, with the sign set by dealer gamma.
-   - Gamma data (OptionMetrics) is paid, and the market-level effect is what round-1 Gao
-     measured at ≈ 0. ❌
-8. **Pre-FOMC drift:** it disappeared after 2015 (Kurov-Wolfe-Gilbert 2021, FRL). Ben
-   Dor-Rosa disagree. ❌
-9. **Opening-gap fade / gap fill:** there are only blog base rates. Small-gap "fill rates"
-   are arithmetic, not edge. ❌
-10. **ORB / Zarattini follow-ups:**
-    - The QQQ/TQQQ ORB papers assume no spread, no slippage, and 4× leverage.
-    - An independent 2015–2026 replication on five indices nets ≈ 0.
-    - The SPY intraday-momentum paper's Sharpe 1.33 uses leverage. ❌
-11. **Closing-auction price pressure reverses overnight** (Bogousslavsky-Muravyev 2023,
-    JFM). Deviations from the 16:00 midquote fully reverse by the next open. It supports
-    the R2I-2 mechanism, and it warns that buying in the close auction on heavy-buy days
-    pays that pressure.
+   - LETF rebalancing explains about ⅓ of late-day volatility (2006–2011, Rodier et al.); Barbon et al.:
+     the sign is set by dealer gamma (paid OptionMetrics data). Market-level intraday momentum
+     (✎ Gao-Han-Li-Zhou JFE 2018, SPY 1993–2013 [A]; Baltussen-Da-Lammers-Martens JFE 2021, gamma-driven
+     [A]) has no peer-reviewed post-2013 test; our round 1 found ≈ 0 net. ❌
+8. **Pre-FOMC drift:** it disappeared after 2015 (Kurov-Wolfe-Gilbert 2021, FRL) [B]. ❌
+9. **Opening-gap fade / gap fill:** there are only blog base rates. ❌
+10. **ORB / Zarattini follow-ups:** no spread, no slippage, 4× leverage; an independent 2015–2026
+    replication on five indices nets ≈ 0. ❌
+11. **Closing-auction price pressure reverses overnight** (Bogousslavsky-Muravyev, ✎ "Who trades at the
+    close?", JFM 66, 2023; stocks 2010–2018) [A]. Deviations from the midquote revert half soon after
+    the close and fully overnight. It supports the R2I-2 mechanism and warns that buying in the close
+    auction on heavy-buy days pays that pressure.
+12. ✎ **Month-end Treasury returns** (Hartley-Schwarz, Wharton WP 2019, 1990–2018) [B]: Treasuries earn
+    their excess return in the last few days of the month (≈ 20–25 bp/month at 10y) from index-extension
+    rebalancing; post-2018 evidence is blog-level. Needs a multi-night hold with a CLS exit
+    (draft `research/prereg/draft_20261101_tlt_month_end.md`).
 
 **What it means for the bot:** auction fills plus ≤ 1 round trip a day (or monthly) is the
 only way intraday-style ideas clear costs. **Tested as R2I-1 … R2I-5. Nothing graduated**
-([results](#intraday-round-2-r2i-1--r2i-5--exploration-trials-2026-10-31)).
+([results](#intraday-round-2-r2i-1--r2i-5--exploration-trials-2026-10-31)). ✎ **Audit: all six slot4/slot7
+lab sleeves grade C as edges** (decayed conditional drift; an unconditional drift partly due to the ETF
+open; no primary support for `r_spy`, `o_iwm`, `o_tlt`). They stay useful as auction-fill meters and decay
+monitors, the labs' stated purpose.
 
 Sources: [Baltussen-Da-Soebhag EOD reversal](https://academicweb.nd.edu/~zda/EOD.pdf) ·
 [Barbon et al. LETF/options flows](https://papers.ssrn.com/abstract=3925725) ·
 [LETF end-of-day (CXO)](https://www.cxoadvisory.com/?p=22247) ·
-[Overnight drift, Liberty Street](https://libertystreeteconomics.newyorkfed.org/2021/05/the-overnight-drift-in-us-equity-returns/) ·
-[Boyarchenko-Larsen-Whelan RFS](https://ideas.repec.org/a/oup/rfinst/v36y2023i9p3502-3547..html) ·
+[BLW: The Disappearing Overnight Drift (2026)](https://libertystreeteconomics.newyorkfed.org/2026/07/the-disappearing-overnight-drift/) ·
+[BLW staff report](https://www.newyorkfed.org/medialibrary/media/research/staff_reports/sr917.pdf) ·
 [Lou-Polk-Skouras](https://personal.lse.ac.uk/polk/research/TugOfWar.pdf) ·
+[Lachance JFM 2021](https://ideas.repec.org/a/eee/finmar/v52y2021ics138641812030032x.html) ·
 [Overnight costs (Alpha Architect)](https://alphaarchitect.com/trading-costs-wipe-out-the-overnight-return-anomaly/) ·
-[Knuteson 2022](https://arxiv.org/abs/2201.00223v1) ·
-[Harvey et al. rebalancing (Duke)](https://www.fuqua.duke.edu/duke-fuqua-insights/what-do-pensions-lose-from-rebalancing) ·
-[Rebalancing strategy (CXO)](https://cxoadvisory.com/calendar-effects/exploiting-predictable-institutional-portfolio-rebalancing) ·
-[TOM in the ETF era](https://www.financialplanningassociation.org/article/journal/APR11-turn-month-anomaly-age-etfs-reexamination-return-enhancement-strategies) ·
+[Harvey et al. slides (EDHEC)](https://www.edhec.edu/sites/default/files/2026-03/slides_EDHEC_Michele%20Mazzoleni%20%281%29.pdf) ·
 [TOM 1980–2024](https://www.etftrends.com/etf-strategist-channel/turn-month-effect/) ·
 [Pre-FOMC drift disappearing](https://www.skidmore.edu/economics/documents/KurovWolfeGilbert-TheDisappearingPre-FOMC-Announce-Drift-200914.pdf) ·
-[Gap base rates](https://www.thetrading.tools/gap-analysis) ·
 [ORB replication](https://www.mql5.com/en/blogs/post/776235) ·
-[Bogousslavsky-Muravyev](https://aeaweb.org/conference/2021/preliminary/paper/H9T4hef7) ·
-[Alpaca TIF enums](https://alpaca.markets/sdks/python/api_reference/trading/enums.html) ·
+[Bogousslavsky-Muravyev (JFM)](https://ideas.repec.org/a/eee/finmar/v66y2023ics1386418123000502.html) ·
+[Hartley-Schwarz](https://rodneywhitecenter.wharton.upenn.edu/wp-content/uploads/2019/12/17-19.Schwarz.pdf) ·
+[Alpaca OPG/CLS rules](https://docs.alpaca.markets/docs/orders-at-alpaca) ·
 [Alpaca paper OPG/CLS fills](https://forum.alpaca.markets/t/accurate-opg-and-cls-prices-for-paper-trading/3762)
 
 ## Behavioral and pattern-recognition edges (round-2 scouting)
@@ -1045,8 +1091,12 @@ code `data/filing_text.py` · **signal data only: no backtest, no forward return
 0 trials logged.** Round 2 has to pre-register one spec first (ISSUES.md backlog).
 
 **What it is:** for every 10-K, how similar the text is to the same firm's 10-K a year
-earlier (270–450 days back). The paper finds that low similarity (big changes, especially
-in Risk Factors and MD&A) predicts underperformance. Measures, each for the full document,
+earlier (270–450 days back). The paper (10-Ks and 10-Qs, 1995–2014) finds that low similarity
+predicts underperformance: up to 188 bp/month long-short alpha, arriving slowly through later
+news, earnings and bankruptcies, with no announcement effect [B: no post-publication OOS test
+found]. ✎ Audit 2026-11: the abstract singles out changes in **executive (CEO/CFO) language,
+litigation and Risk Factors**; MD&A (Item 7) is not named, so `cos_tfidf_7` is our extension
+([NBER w25084](https://www.nber.org/papers/w25084)). Measures, each for the full document,
 Item 1A, and Item 7: `cos_tf`, `cos_tfidf` (IDF from **documents accepted strictly before**
 the current one), `jaccard`, `edit` (sentence-level diff ratio, the "simple similarity"),
 and `len_chg` (log length ratio). Tokens are lowercase words of ≥ 2 letters, with numbers
@@ -4270,19 +4320,27 @@ Sources: [Alpaca market data docs](https://docs.alpaca.markets/us/docs/about-mar
 
 ## Pattern Day Trader (PDT) rule status
 
-**Researched:** 2026-10-31 · **Re-verify by:** 2027-01-31
+**Researched:** 2026-10-31 · **Audited 2026-11-01 against FINRA/SEC/Alpaca primary documents (grade A)** ·
+**Re-verify by:** 2027-01-31
 
-- The SEC approved FINRA's Rule 4210 amendments on **2026-04-14**, and they took effect on
-  **2026-06-04** (FINRA Regulatory Notice 26-10). The **$25,000 minimum and the
-  "4 day trades in 5 days" count are gone**. They were replaced by intraday margin
-  standards based on risk.
-- Brokers get a transition period of up to about 18 months (sources say until roughly
-  October 2027). They may keep applying the old rules until then, and they can set
-  stricter house rules.
-- **Implication:** day trading is no longer blocked for small accounts by regulation, but
-  check how Alpaca currently treats PDT before running an intraday strategy live.
+- The SEC approved FINRA's Rule 4210 amendments on **2026-04-14** (Release No. 34-105226, SR-FINRA-2025-017,
+  91 FR 20731), effective **2026-06-04** (FINRA Regulatory Notice 26-10; interpretive follow-up Notice 26-11,
+  2026-05-19). The day-trading margin provisions are deleted "in their entirety": the **pattern-day-trader label
+  (defined by the 4-trades-in-5-days count) and the $25,000 minimum are gone.**
+- **Replacement:** new Rule 4210(d)(2) "intraday margin deficit": checked after trades that reduce the excess over
+  maintenance margin (once-a-day calculation allowed), to be met promptly and within 15 business days; repeat
+  failures can bring a 90-day restriction. Maintenance margin is unchanged. A cash account (ours) never borrows.
+- **Transition:** brokers that need more time may phase in over 18 months, ending **2027-10-20** (exact date,
+  Notice 26-10; Audit 2026-11: was "roughly Oct 2027"), and can keep stricter house rules.
+- **Alpaca:** switched live accounts on 2026-06-04 (no PDT label, no $25k minimum; margin accounts need $2,000 for
+  4× intraday buying power). The account fields `daytrade_count`, `daytrading_buying_power`, `pattern_day_trader`
+  and the configs `dtbp_check`, `pdt_check` were deprecated 2026-06-03 and **removed 2026-07-06** (US changelog).
+  A grep of `src/`/`scripts/` finds no reads of them.
+- **Implication:** regulation no longer blocks day trading in small accounts. Our day-trade labs are cash-account,
+  one-round-trip-a-night auction trades, so neither the old nor the new rule binds them.
 
-Sources: [TradeStation](https://www.tradestation.com/insights/2026/05/06/day-trade-rule-change/) ·
-[E*TRADE](https://us.etrade.com/knowledge/library/margin/pattern-day-trading-rule-change) ·
-[QuantInsti](https://www.quantinsti.com/articles/finra-pdt-rule-removal-2026/) ·
-[TradeZero](https://tradezero.com/en-us/blog/the-usd25-000-day-trading-minimum-is-gone-here-s-what-it-means-for-you)
+Sources: [FINRA Notice 26-10](https://www.finra.org/rules-guidance/notices/26-10) ·
+[FINRA Notice 26-11](https://www.finra.org/rules-guidance/notices/26-11) ·
+[Alpaca: FINRA retires the PDT rule](https://alpaca.markets/blog/finra-retires-the-pdt-rule-introducing-alpacas-new-intraday-margin-framework/) ·
+[Alpaca changelog 2026-06-03](https://docs.alpaca.markets/us/changelog/2026-06-03-pdt-651df23) ·
+[Alpaca changelog 2026-07-06](https://docs.alpaca.markets/us/changelog/2026-07-06-pdt-db49dba)
