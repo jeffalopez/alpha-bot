@@ -13,6 +13,14 @@
 
 ## 📌 Decisions made
 
+- 2026-10-31: **Three reusable paper "slots"** (Alpaca's cap is 3 per login):
+  - **slot 1 = champion** (B1; the original account PA33TQDMN; `ALPACA_API_KEY`);
+  - **slot 2 = challenger A** (`ALPACA_PAPER2_*`);
+  - **slot 3 = challenger B** (`ALPACA_PAPER3_*`).
+
+  Strategies rotate through the challenger slots, and the slot→strategy mapping lives in a
+  config file, not in account names. Exploration ideas run as virtual shadow portfolios
+  (simulated forward, no broker account needed).
 - 2026-10-31: **No notifications to Jeff; the bot self-heals** (Jeff). Alerts and weekly
   digests are written as files on `paper-reports` (`alerts/`, `reports/weekly/`,
   `health.json`), with no emails or issues.
@@ -23,6 +31,15 @@
     under CLAUDE.md §3) and a **monthly research scout** (queues new pre-registered
     ideas). New strategies still pass the full validation and paper pipeline before
     getting capital.
+- 2026-10-31: **Round 3 (ETF sleeves): R3-1 `spy_carver` and R3-2 `b1_trend_blend` both PASS their
+  pre-registered bars** (`research/prereg/round3_*.md`; RESEARCH.md → Round 3). R3-1: PRE_DEV Sharpe
+  0.77 vs B1 0.63 and max DD −20% vs −45% at 5 and 10 bps; DEV ties B1 (0.755). R3-2 blend: PRE_DEV
+  2007–2015 Sharpe 0.79 vs 0.59, sleeve–B1 correlation 0.17, 2008 −4.9% vs −22.2%; DEV 0.90 vs 0.755.
+  **Decision:** both become *holdout-eligible confirmation candidates*, ranked behind B1 (whose
+  holdout look comes first). They are drawdown reducers with lower CAGR than B1, not return
+  enhancers. The paper bot stays on B1 for now: switching would restart B1's incubation, and
+  neither candidate has a holdout look yet. Each holdout look is counted separately. A combined
+  R3-1 + sleeve portfolio is untested and would need its own pre-registration.
 - 2026-10-31: **Trial counting for DSR:** every registry row, including `robustness_*`,
   `exploration*`, and `stress` rows, counts toward **N** (conservative). Only daily-return
   strategy rows (`dev`, `exploration`, `robustness_predev`) feed the **variance of Sharpe**.
@@ -194,11 +211,16 @@
   cost stress). A strategy that passes gets its own capital slice under the allocator.
   Live multi-stock intraday would need the $99/month SIP plan: ask Jeff only if a
   strategy passes.
-- **Allocator (later).** Splits capital across whichever strategies prove themselves.
+- **Allocator: ✅ built** (`portfolio/allocator.py`, 2026-10-31). It splits capital across whichever strategies prove themselves. With B1 alone it's a pass-through until a second sleeve is admitted.
 
 ## 📋 Backlog
 
 - [ ] Set up scheduled cloud routines once monitoring merges: a weekly maintenance agent and a monthly research scout.
+- [ ] `trial_stats()`: apply the decided variance rule (daily-return rows only), and consider
+  excluding intraday rows from the Sharpe variance. Right now DSR ≈ 0 for every strategy because
+  intraday Sharpes (down to −2.6) blow up the cross-trial variance (RESEARCH.md → Round 3).
+- [ ] Round 3 follow-ups (each pre-registered): holdout looks for R3-1 and R3-2 after B1's; a
+  1987 stress for R3-1 on VFINX (the FDM was estimated on 1981–1992, so this is not clean OOS).
 - [ ] **Exploration: EDGAR event harness** plus the 8 unconventional ideas (RESEARCH.md → Unconventional). Start with the red-flag veto overlay and activist 13D drift.
 - [ ] Exploration E1 (LightGBM ranker vs composite, 1 trial) and E2 (ChronoBERT Lazy Prices 2.0). Specs are in RESEARCH.md → Frontier AI/ML.
 - [ ] **GP and SUE implementation check** (DEV-only diagnostics, flagged by the OSAP sanity
@@ -214,12 +236,21 @@
       - a plateau test (±25% neighbors);
       - CSCV/PBO and a Harvey-Liu haircut;
       - marginal-contribution admission for new sleeves;
-      - `research/deployments.csv` (sha, frozen params, kill rules);
+      - ~~`research/deployments.csv` (sha, frozen params, kill rules)~~ ✅ 2026-10-31;
       - `monitor/` with HALT-SAFE, DEGRADE, and LOG tiers, a heartbeat, and PSI/KS input
         drift;
-      - a portfolio-level allocator (fixed risk budgets blended with Ledoit-Wolf inverse
-        volatility, quarterly rebalance).
+      - ~~a portfolio-level allocator (fixed risk budgets blended with Ledoit-Wolf inverse
+        volatility, quarterly rebalance)~~ ✅ 2026-10-31 (`portfolio/allocator.py`).
 - [ ] Candidate diversifying sleeve: multi-asset trend (GTAA-5), tested on DEV *and* pre-2016.
+- [ ] **Execution: no plain market-on-open orders.** The stress rehearsal showed that a −20% flash crash at the open
+      on a B1 fill day costs 2–3% of equity (it sells the traded slice at the crashed price). The paper/live
+      execution layer should use limit orders collared to the prior close (or MOC). It should DEGRADE (skip and
+      retry) when the open is more than a set % from the prior close. Add a stress test for it.
+- [ ] Record B1's deployment row (kill rules from `reports/stress/spy_voltarget.md` p99 bands, BIL/SGOV cash)
+      in `research/deployments.csv` when B1 goes to paper. Re-run `scripts/stress_rehearsal.py` with the
+      deployed cash symbol first.
+- [ ] Stress bootstrap sensitivity: 63- and 126-session blocks, or a stationary bootstrap. 21-session blocks
+      understate multi-year bears (real 2000–02 B1 −44.9% is past the 5-year p99 of −43%).
 - [ ] Cost stress test on every candidate: rerun at 2× and 4× the base slippage (10 and 20 bps); reject anything that only wins at 5 bps.
 - [ ] Risk policy items not built yet: sector cap (SIC codes are now fetched in
       `data/stock_inputs.py`; today's SIC, not point-in-time).
@@ -271,7 +302,33 @@
 
 ## ✅ Done
 
+- 2026-10-31: **Round 3 run once** (pre-registered before running, commit 37dd948):
+  `strategies/round3.py`, `tests/test_round3.py`, `scripts/round3_trials.py`. 30 registry rows were
+  logged (trials, stress at 10/20 bps, B1 comparators); the registry now has 94. Both trials passed.
+  A post-run look-ahead check on real data (truncation at 6 dates in 2000–2015) came back clean.
 - 2026-10-31: Paper bot verified end-to-end on GitHub Actions (dry run OK). Fixed a secret-upload bug (`--body -` stored a literal "-"). The first live paper orders go in Mon 2026-11-02.
+- 2026-10-31: **Portfolio allocator + crash rehearsals.**
+  - `portfolio/allocator.py`: fixed risk budgets, Ledoit-Wolf inverse-vol, or a 50/50 blend; quarterly with a
+    5% band; optional vol overlay; RiskManager caps applied after aggregating across sleeves; no expected returns.
+    `PortfolioStrategy` runs a combined portfolio through the engine.
+  - `backtest/stress.py`: historical episodes 1987–2022, synthetic shocks, and block-bootstrap DD/underwater
+    bands. `research/deployments.csv` (header) + `portfolio/deployments.py`. 23 tests.
+  - **B1 vs SPY, 1980–2022** (not trials, nothing logged): Sharpe 0.72 vs 0.64, max DD −44.9% vs −55.2%. 2008:
+    −34.5% vs −54.8%. COVID: −19.1% vs −33.4%. 1987: −25.6% vs −32.9%. 2000–02: −43% vs −47%, recovering
+    *later* than SPY. Gaps hit B1 fully. Monte Carlo p99 max DD: −19% per quarter, −29.5% per year, −40% per
+    3 years. Tables are in RESEARCH.md → Stress rehearsals and `reports/stress/`.
+  - **Decision (Claude):** B1's kill rules use these p99 bands at quarterly review only (draft in
+    `portfolio/deployments.py`). They get recorded when B1 goes to paper.
+- 2026-10-31: **E1 exploration (LightGBM ranker vs equal-weight composite): ❌ no edge.** I pre-registered
+  it (`research/prereg/explore_e1_lgbm.md`) before training, then built `ml/` (PIT 25-feature panel, purged
+  and embargoed annual walk-forward, 5 seeds × 3 windows, 50% neutralization) and `strategies/ml.py`. Over
+  60 test eras (Dec 2017 → Nov 2022) the model's IC was −0.0005 (t −0.03) vs the composite's +0.031 (t 1.19),
+  with a paired t of −0.80. At 10 bps the model's Sharpe was 0.32 (beta 1.23, turnover 8.5×), vs 0.39 for the
+  composite and 0.52 for SPY. DSR with N = 46 is 0.00. Six registry rows were added (`kind=exploration`).
+  **Decision:** no ML stock-selection follow-up on DEV. Gradient boosting doesn't add value over a linear
+  composite on our large-cap universe, consistent with the literature. Exploration-track only; nothing goes
+  to paper. Dependency: optional `ml` extra (`lightgbm`) plus `brew install libomp` on macOS (installed
+  locally, free).
 - 2026-10-31: Alpaca paper keys stored as encrypted GitHub Actions secrets (`ALPACA_API_KEY`, `ALPACA_SECRET_KEY`).
 - 2026-10-31: Doc gate now treats `research/` records as docs (Jeff approved).
 - 2026-10-31: **Long pre-2016 history for ETF robustness.** Added `data/longhist.py` (Yahoo chart API + FRED DTB3,

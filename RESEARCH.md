@@ -23,7 +23,7 @@
 - [Timing, allocation, ML, and intraday: evidence review](#timing-allocation-ml-and-intraday-evidence-review)
 - [Alpaca historical universe data (delisted names, survivorship)](#alpaca-historical-universe-data-delisted-names-survivorship)
 - [Deflated Sharpe ratio (multiple-testing correction)](#deflated-sharpe-ratio-multiple-testing-correction)
-- [Our backtest results](#our-backtest-results) (incl. [Pre-2016 signal check (OSAP/French)](#pre-2016-signal-check-osapfrench-round-1-run-2026-10-31))
+- [Our backtest results](#our-backtest-results) (incl. [Pre-2016 signal check (OSAP/French)](#pre-2016-signal-check-osapfrench-round-1-run-2026-10-31), [Round 3 ETF sleeves](#round-3-etf-sleeves-pre-registered-r3-1-and-r3-2-run-once-2026-10-31))
 - [Strategy evidence: what actually beats the market](#strategy-evidence-what-actually-beats-the-market)
 - [Reference: "Investing 101" deck (Roni's long-term approach)](#reference-investing-101-deck-ronis-long-term-approach)
 - [SEC EDGAR free fundamentals and insider data](#sec-edgar-free-fundamentals-and-insider-data)
@@ -259,7 +259,9 @@ months (fast-moving)
 **Exploration-track experiments (ranked):**
 - **E1:** a LightGBM ranker on about 25 point-in-time rank features vs an equal-weight
   composite. Fixed hyperparameters, 5 seeds × 3 windows, walk-forward with purge and
-  embargo. **1 trial**, $0, minutes on a laptop.
+  embargo. **1 trial**, $0, minutes on a laptop. **Run 2026-10-31: ❌ no edge.** Model IC was about 0
+  (paired t vs composite −0.80), and its Sharpe was 0.32 vs the composite's 0.39 vs SPY's 0.52 at 10 bps.
+  See [Our backtest results](#our-backtest-results) → E1.
 - **E2:** "Lazy Prices 2.0," the ChronoBERT embedding change of 10-K Item 1A/7, using a
   vintage with cutoff before the filing year. $0, CPU-hours.
 - **E3:** a forward-only Claude filing reader, logged and never traded for 12–24 months.
@@ -548,6 +550,11 @@ Sources: [Chaudhuri-Burnham-Lo](https://dspace.mit.edu/bitstream/handle/1721.1/1
    pass/fail on implementation tracking, and demotion only at quarterly review on
    99th-percentile Monte Carlo drawdown or time-underwater breaches. Never demote on
    short-run underperformance.
+
+*Built 2026-10-31:* the allocator (`portfolio/allocator.py`: fixed budgets, Ledoit-Wolf
+inverse-vol, a 50/50 blend, quarterly with a 5% band, an optional vol overlay, no expected returns), the deployment
+registry (`research/deployments.csv`), and Monte Carlo drawdown/underwater bands for rule 5
+(`backtest/stress.py`; B1's numbers are in *Our backtest results → Stress rehearsals*).
 
 **Honest target:** Sharpe about +0.05 to +0.15 over SPY, max drawdown 50–70% of SPY's,
 and CAGR 1–3 points/yr *below* SPY in bull markets, catching up in bear markets. The
@@ -917,6 +924,92 @@ Management* 40(5), 2014 ·
 
 ## Our backtest results
 
+### Stress rehearsals: B1 vs SPY on 1980–2022 (2026-10-31, not trials)
+
+Crash rehearsals with `backtest/stress.py` (`scripts/stress_rehearsal.py`). Full tables are in
+`reports/stress/spy_voltarget.md` and `reports/stress/spy_buy_hold.md`. B1 = `spy_voltarget` with
+its frozen params (σ* 16%, 20-day vol, 0.10 band), cash in `longhist` `CASH`, 5 bps. SPY = Yahoo
+total return, extended with VFINX before 1993-01-29. **These are rehearsals, not trials.** Nothing
+was selected or tuned and nothing went into `research/trials.csv`. The 1980–1992 rows are new
+out-of-DEV data, but they're read here as risk description, not as a gate.
+
+| Period | B1 CAGR / Sharpe / Max DD | SPY CAGR / Sharpe / Max DD | Longest underwater, B1 / SPY (sessions) |
+|---|---|---|---|
+| 1980-01 → 2022-12 (full) | 9.4% / 0.72 / −44.9% | 10.4% / 0.64 / −55.2% | 1,609 / 1,656 |
+| 1980–1992 (VFINX proxy) | 12.1% / 0.88 / −25.9% | 12.6% / 0.80 / −33.1% | 509 / 472 |
+| 1993–2015 (PRE_DEV, matches the gate) | 8.0% / 0.63 / −44.9% | 9.0% / 0.55 / −55.2% | 1,609 / 1,656 |
+| 2016–2022 (DEV, Yahoo data) | 9.7% / 0.76 / −19.5% | 11.6% / 0.67 / −33.7% | 250 / 250 |
+
+**Historical episodes** (return and max drawdown inside the window; recovery = sessions from the
+trough back to the pre-episode high):
+
+| Episode | B1 return | B1 max DD | B1 recover | SPY return | SPY max DD | SPY recover |
+|---|---|---|---|---|---|---|
+| 1987-10 crash (08-25 → 12-04) | −25.6% | −25.9% | 396 | −32.9% | −33.1% | 401 |
+| 2000–02 dot-com | −43.0% | −43.8% | 1,085 | −47.2% | −47.5% | 1,020 |
+| 2008 GFC (2007-10-09 → 2009-03-09) | −34.5% | −35.1% | 460 | −54.8% | −55.2% | 869 |
+| 2011-08 debt ceiling | −15.2% | −16.0% | 111 | −17.5% | −18.4% | 85 |
+| 2015-08 China deval | −7.9% | −9.9% | 48 | −9.1% | −11.1% | 48 |
+| 2018-Q4 | −14.9% | −15.5% | 84 | −18.7% | −19.3% | 75 |
+| 2020-02/03 COVID | −19.1% | −19.5% | 113 | −33.4% | −33.7% | 97 |
+| 2022 bear (→ 10-12) | −18.8% | −19.3% | not by 2022-12 | −24.1% | −24.5% | not by 2022-12 |
+
+**Synthetic shocks** were injected into SPY on three calm base dates (1995-06-01, 2005-06-01,
+2017-06-01; B1 was 95–100% invested going in), and B1 was re-run on the shocked path. The ranges
+below are across those dates. *Impact* is the shocked minus the unshocked 63-session return.
+
+| Shock | B1 impact | SPY impact | B1 max DD | SPY max DD | B1 / SPY recover (sessions) |
+|---|---|---|---|---|---|
+| −10% gap at the open | −9.8 to −11.5% | −10.2 to −10.6% | −9.6 to −10.4% | −9.9 to −11.0% | 118–199 / 99–200 |
+| −20% gap at the open | −19.5 to −22.0% | −20.3 to −21.1% | −19.1 to −20.0% | −19.9 to −20.9% | 242–532 / 178–476 |
+| Five −3% days | −12.8 to −13.9% | −14.4 to −14.9% | −12.6 to −13.5% | −14.0 to −15.1% | 126–334 / 131–346 |
+| Vol spike ±4%/day for 20 days, no trend | −1.8 to +0.2% | 0.0% | −3.4 to −3.6% | −5.0 to −5.8% | 1 / 1 |
+| −20% flash crash at the open, close unchanged, on a non-trade day | 0.0% | 0.0% | — | — | — |
+| **−20% flash crash at the open on a B1 fill day** | **−2.3 to −3.2%** (B1 sold 22–33% of equity at the crashed open) | n/a (B&H doesn't trade) | −3.2 to −7.1% | — | 13–44 / 1–3 |
+| −10% intraday flash crash (low only) | 0.0% | 0.0% | — | — | — |
+
+**Monte Carlo** (B1 daily returns 1980–2022, circular block bootstrap, 21-session blocks, 10,000
+paths, seed 0). For max DD, p99 is the 1-in-100 bad drawdown. For underwater (the longest run
+below the high), pXX is the XX-th percentile in sessions. SPY is in brackets.
+
+| Horizon | Max DD p50 | p90 | p95 | p99 | Underwater p50 | p95 | p99 |
+|---|---|---|---|---|---|---|---|
+| 63 sessions (1 quarter) | −5.3% [−6.3%] | −11.0% [−13.4%] | −13.0% [−16.8%] | **−19.0%** [−29.0%] | 29 [29] | 62 [62] | 63 [63] |
+| 126 | −7.8% [−9.2%] | −14.5% [−18.7%] | −17.1% [−23.6%] | **−24.1%** [−32.7%] | 57 [57] | 122 [122] | 126 [126] |
+| 252 (1 year) | −10.8% [−13.0%] | −19.2% [−25.8%] | −23.0% [−30.7%] | **−29.5%** [−39.0%] | 107 [107] | 241 [242] | 252 [252] |
+| 756 (3 years) | −16.7% [−21.4%] | −27.7% [−35.8%] | −31.8% [−40.9%] | **−40.0%** [−50.4%] | 265 [273] | 673 [689] | **749** [751] |
+| 1,260 (5 years) | −19.9% [−26.0%] | −31.0% [−40.1%] | −35.0% [−45.2%] | **−43.0%** [−54.8%] | 379 [400] | 997 [1,044] | **1,211** [1,225] |
+
+**What it means for the bot:**
+- **Vol targeting cuts fast crashes, not gaps or slow bears.** B1 lost −34.5% vs −54.8% in 2008
+  (and recovered in 460 vs 869 sessions) and −19.1% vs −33.4% in the COVID crash. But it fell
+  43% in 2000–02, recovered *later* than SPY there, and took the full hit of any overnight gap,
+  because it can only react after the move. After a −20% gap it de-risks and then recovers more
+  slowly than SPY (up to 532 vs 476 sessions).
+- **The real execution risk is the open fill.** The engine (and a market-on-open order) fills at
+  the open, so a flash crash at the open on a day B1 trades locks in the crash on the traded
+  slice: −2.3 to −3.2% of equity in one day, with SPY B&H untouched. Live orders should not be plain
+  market-on-open. Use limit orders collared to the prior close (or MOC) and skip/retry when the
+  open is more than X% from the prior close (backlog item). An intraday-only flash crash can't
+  touch a daily-bar strategy.
+- **1987 limitation:** before 1993 the "SPY" series is VFINX NAV (open = close), so fills land at
+  the next close. B1 entered 1987-10-19 at 70% exposure. Its 10-16 decision to cut was filled at the
+  10-19 *close*, and its 10-20 cut to 21% was filled near the low, so it missed part of the
+  rebound. A real ETF could have sold at the 10-19 open, which was itself far down (many NYSE stocks
+  didn't open for an hour). Treat the 1987 row as roughly right, not exact. A few VFINX days show
+  exactly 0.0% returns (likely stale NAV records). Their effect is small.
+- **Draft kill/demotion thresholds for B1**, applied at the quarterly review only (see *How professional
+  quant funds work*). Demote if the drawdown since deployment, measured over the elapsed
+  horizon, is worse than the p99 above (−19% in a quarter, −29.5% in a year, −40% in three years),
+  **or** the longest underwater stretch exceeds 749 sessions (3y) / 1,211 sessions (5y).
+  Underwater percentiles saturate at horizons ≤ 1 year (p95–p99 = the whole window), so they're
+  useless as short-horizon triggers. The draft row is in `portfolio/deployments.py`; nothing is
+  recorded in `research/deployments.csv` until B1 actually goes to paper.
+- **Bootstrap caveat:** 21-session blocks keep monthly vol clustering but break multi-year regimes,
+  so the 3–5-year tails (a 2000–02-style bear) are probably too mild. Real B1 did −44.9% in
+  2000–02, which is past the 5-year p99 (−43%). For long horizons, read p99 as a floor, not a
+  ceiling.
+
 ### B1 pre-2016 robustness gate (2026-10-31, rule pre-committed in ISSUES.md)
 
 B1 `spy_voltarget` over PRE_DEV 1993-03 → 2015-12, with cash in `longhist` CASH (T-bills),
@@ -970,6 +1063,80 @@ record, which flatters any trend filter.
 The smoke test is logged three times in `research/trials.csv`. Row 1 ran on data before
 adjustment repairs (Sharpe 0.66). Row 2 was the fixed data (0.68). Row 3 was the fixed
 "auto" start date (0.68). They count as three trials.
+
+### E1 LightGBM ranker vs equal-weight composite (EXPLORATION, DEV only, run 2026-10-31)
+
+Pre-registration: `research/prereg/explore_e1_lgbm.md`, committed before any model was trained.
+Code: `ml/features.py`, `ml/ranker.py`, `strategies/ml.py`; runner `scripts/run_e1_lgbm.py`.
+**Exploration track: not deployable whatever the result.**
+
+**Setup:** the same top-500 PIT universe and delisting haircut as A1–A3. 25 month-end features: 16
+fundamental (5 `stock_inputs` signals, plus ROA, CFO/assets, leverage, asset growth, revenue growth,
+B/M, E/P, S/P, CFO/P, R&D/mcap, log mcap) and 9 price (vol-scaled 12-1, 6-1, 52w-high, 1-month return,
+60d vol, 252d beta, 60d idio vol, MAX, log dollar volume), as per-era winsorized percentile ranks.
+Target = per-era rank of the next month's return. LightGBM (500 trees, lr 0.01, depth 5, fixed), 5 seeds
+× 3 training windows (expanding / 24 / 12 eras), 50% neutralization of the top-5 riskiest features
+(computed on training eras only). Annual retrain at each December, 2017–2021, with purge plus a 1-month
+embargo (the first model trains on 2016-03 → 2017-10, about 10k rows; the last on about 34k rows). Baseline
+= equal-weight composite of the same 25 features, with signs fixed in advance. Both portfolios: top-50
+long-only, buffer 50/100, 10% cap, a fresh start at 2017-12-29, evaluated 2017-12-29 → 2022-12-30.
+
+**Per-era Spearman IC, 60 test eras (Dec 2017 → Nov 2022):**
+
+| Score | Mean IC | Std | t-stat | Hit rate |
+|---|---|---|---|---|
+| `lgbm_ranker` (neutralized, traded) | −0.0005 | 0.143 | −0.03 | 53% |
+| ensemble before neutralization (diagnostic) | −0.0099 | 0.166 | −0.46 | 47% |
+| `ml_feature_composite` | +0.0311 | 0.203 | +1.19 | 50% |
+| model − composite (paired) | −0.0317 | 0.306 | **−0.80** | 50% |
+
+| IC by year (mean) | Dec 2017 (1 era) | 2018 | 2019 | 2020 | 2021 | 2022 |
+|---|---|---|---|---|---|---|
+| model | +0.185 | −0.003 | +0.021 | +0.010 | −0.036 | −0.012 |
+| composite | −0.092 | +0.007 | −0.022 | −0.109 | +0.144 | +0.156 |
+
+**Portfolios vs SPY (same window, SPY: 9.1% CAGR, Sharpe 0.52, max DD −33.8%):**
+
+| Trial | Cost | CAGR | Sharpe | Vol | Max DD | Beta | Alpha | Turnover/yr | PSR | PSR excess vs SPY | DSR (N=46, all rows) | DSR (N=6, E1 rows) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `lgbm_ranker` | 5 bps | 5.6% | 0.33 | 28.9% | −45.0% | 1.23 | −3.9% | 8.5 | 0.77 | 0.41 | 0.00 | 0.73 |
+| `lgbm_ranker` | 10 bps | 5.1% | 0.32 | 28.9% | −45.1% | 1.23 | −4.3% | 8.5 | 0.76 | 0.39 | 0.00 | 0.72 |
+| `lgbm_ranker` | 20 bps | 4.3% | 0.29 | 28.9% | −45.4% | 1.23 | −5.0% | 8.5 | 0.74 | 0.34 | 0.00 | 0.70 |
+| `ml_feature_composite` | 5 bps | 6.2% | 0.40 | 19.7% | −37.1% | 0.85 | −1.4% | 4.9 | 0.81 | 0.21 | 0.00 | 0.78 |
+| `ml_feature_composite` | 10 bps | 5.9% | 0.39 | 19.7% | −37.1% | 0.85 | −1.7% | 4.9 | 0.81 | 0.19 | 0.00 | 0.77 |
+| `ml_feature_composite` | 20 bps | 5.4% | 0.37 | 19.7% | −37.1% | 0.85 | −2.1% | 4.9 | 0.79 | 0.16 | 0.00 | 0.75 |
+
+Per-year return at 5 bps (strategy / SPY), model then composite: 2018 −7.4 / −5.3 and −1.7; 2019 +38.7 /
++31.1 and +15.8; 2020 +32.4 / +18.5 and +2.1; 2021 +10.0 / +28.6 and +26.0; 2022 −29.9 / −18.2 and −8.0.
+The house DSR (N = all 46 rows) is 0.00 for everything. The registry's Sharpe variance is dominated by
+the intraday failures (annual Sharpe −6 to +0.8), so the expected-max benchmark SR₀ is about 4.3 annualized.
+The E1-only DSR is shown for context only.
+
+**Feature importance** (mean normalized gain over 75 models): insider 0.115, beta_252d 0.066, high_52w
+0.062, ret_1m 0.053, mom_12_1_vs 0.049, revenue_growth 0.046, earnings_yield 0.044, mom_6_1 0.042,
+book_to_market 0.040, … log_dollar_volume 0.019 lowest. Insider importance rises from 0.06 (2018) to
+0.15 (2022). The insider feature is mostly zeros, so the gain probably comes from splitting off rare
+buyers. Features neutralized as "riskiest" changed every year: value/yield features (E/P, CFO/P, B/M)
+appeared in all 5 years, beta in 3.
+
+**Verdict (pre-registered rule): ❌ the model does NOT beat the composite.** The paired IC t-stat is
+−0.80 (needs ≥ +2.0), and its 10 bps Sharpe of 0.32 is below the composite's 0.39. Neither beats SPY:
+both Sharpes are below SPY's 0.52, both alphas are negative, and PSR excess is 0.16–0.41. The model's
+portfolio is a high-beta (1.23), high-turnover (8.5×) tilt that won 2019–20 and lost 2021–22. Its IC is
+about 0 every year, so the return pattern is mostly market beta plus a growth/momentum tilt, not
+selection skill. This matches the prior (RESEARCH.md → Stock-selection signals): on large caps,
+gradient boosting over rank composites adds little or nothing net of costs. The composite's +0.03 IC is
+also insignificant and came from 2021–22 (value rebound) after a −0.11 2020.
+
+**Limitations:** short history (Alpaca bars from 2016-01, so 12-month features are NaN in the first
+model's training and the 2018 model saw only about 20 eras); 60 test eras (IC standard error about
+0.02–0.03); one fixed hyperparameter set (by design); SIC and the exchange/common-stock status are
+today's; market cap uses the latest filed share count × raw close (a split between the filing and
+the date distorts it briefly); SUE keyed to the 10-Q date, not the 8-K. **No follow-up variant is
+planned on DEV.** A different ML idea would be a new pre-registered trial.
+
+**Compute:** 75 LightGBM fits (5 retrains × 15) in 257 s on this Mac (4 threads); the whole
+run took 289 s. macOS needs `brew install libomp` for LightGBM.
 
 ### Strategy library, pre-registered trials A1–C1 (DEV only, run 2026-10-31)
 
@@ -1363,6 +1530,91 @@ floor (Sharpe ≥ SPY's 0.68, PSR ≥ 0.90, ≥ 4 positive years). What we learn
   - BulkBars re-downloads automatically when a later range is requested, so nothing is lost.
     No 2023+ data was evaluated.
   - IEF's file had already been rewritten DEV-only, earlier, by another process.
+### Round 3 (ETF sleeves): pre-registered R3-1 and R3-2, run once 2026-10-31
+
+Pre-registrations: `research/prereg/round3_spy_carver.md` and `round3_etf_trend_sleeve.md`
+(committed 37dd948 before any run). Code: `strategies/round3.py`; runner
+`scripts/round3_trials.py` (one run, `--log`). Data: longhist (Yahoo + FRED DTB3, `extend=True`)
+for **both** PRE_DEV and DEV, cash = `CASH` T-bills. Weights are computed causally on all
+history ≤ the window end (proxy history serves as warm-up), and evaluation starts at the
+window's first session. B1 is re-run on identical data, windows, and costs as the comparator.
+Sharpe uses rf = 0. **30 registry rows** were added (trials + stress + B1 comparators), bringing
+the registry to 94.
+
+**R3-1 `spy_carver`:** w = min(1, 16%/σ̂₂₀ × max(F, 0)/10), where F = FDM × (0.5·10 +
+0.5·mean of EWMAC 16/64, 32/128, 64/256), with Carver's published scalars (3.75/2.65/1.87),
+caps of ±20, and a 0.10 band. **FDM = 1.13**, estimated once on VFINX 1981–1992 (uncentered
+forecast correlations: constant vs EWMAC 0.50/0.61/0.73, EWMACs with each other 0.72–0.92).
+The mean |forecast| came out at 8.5/9.4/10.6 before 1993 and 8.5/9.5/11.2 in PRE_DEV, so the
+published scalars are about right for SPY.
+
+| Window, bps | CAGR | Sharpe | Vol | Max DD | Turnover/yr | 2000–02 | 2008 | 2020 | 2022 | COVID crash (2/19–3/23) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| PRE_DEV 1993-01-29 → 2015, 5 | 8.3% | **0.77** | 11.2% | **−20.0%** | 3.4 | −17.3% | −10.6% | | | |
+| B1, same window, 5 | 8.0% | 0.63 | 13.8% | −44.9% | 2.5 | −38.2% | −22.2% | | | |
+| PRE_DEV, 10 | 8.2% | 0.76 | | −20.6% | | | | | | |
+| B1, 10 | 7.8% | 0.62 | | −45.3% | | | | | | |
+| PRE_DEV, 20 | 7.8% | 0.73 | | −21.8% | | | | | | |
+| B1, 20 | 7.6% | 0.60 | | −46.0% | | | | | | |
+| DEV 2016-01-04 → 2022, 5 | 8.0% | 0.755 | 11.1% | −16.6% | 3.9 | | | +5.5% | −15.6% | −15.7% |
+| B1, DEV, 5 | 9.6% | 0.755 | 13.3% | −19.5% | 2.7 | | | +9.5% | −15.5% | −19.1% |
+| DEV, 10 / 20 | 7.8% / 7.4% | 0.74 / 0.70 | | −16.8% / −17.2% | | | | | | |
+| B1, DEV, 10 / 20 | 9.5% / 9.2% | 0.745 / 0.725 | | | | | | | | |
+
+SPY B&H: PRE_DEV Sharpe 0.55, max DD −55%; DEV Sharpe 0.67, max DD −34%. Daily correlation
+with B1 is 0.90 (PRE_DEV) and 0.94 (DEV); with SPY, 0.76 and 0.80.
+**Speed limit:** cost in Sharpe units at 10 bps is 0.031, against a limit of ⅓ × 0.75 × 0.79
+= 0.197 ✅.
+**Verdict: ✅ PASS.** PRE_DEV Sharpe 0.77 ≥ 0.63 and max DD −20% vs −45%, at both 5 and 10 bps.
+The speed limit is met. DEV is non-inferior (0.755 vs 0.755, bar ≥ 0.655).
+
+**R3-2 `b1_trend_blend`** (B1 + `etf_trend_sleeve` at 70/30 *risk*; B1's capital share
+averaged 0.49, range 0.39–0.58). The primary window starts **2007-02-28**, the first month-end
+on which DBC has 12 months of history.
+
+| Window, bps | Blend CAGR / Sharpe / DD | Sleeve CAGR / Sharpe / DD | B1 CAGR / Sharpe / DD | Blend / sleeve / B1 2008 | 2020 | 2022 | COVID crash |
+|---|---|---|---|---|---|---|---|
+| PRE_DEV 2007-02-28 → 2015, 5 | 6.2% / **0.79** / −13.6% | 4.9% / 0.82 / −9.2% | 7.6% / 0.59 / −35.1% | **−4.9%** / +13.8% / −22.2% | | | |
+| PRE_DEV primary, 10 | 6.1% / 0.77 / −13.7% | 4.6% / 0.78 / −9.2% | 7.4% / 0.58 / −35.3% | −5.1% / +13.7% / −22.4% | | | |
+| PRE_DEV primary, 20 | 5.7% / 0.72 / −14.0% | 4.1% / 0.70 / −9.3% | 7.1% / 0.56 / −35.9% | | | | |
+| PRE_DEV 2003-01-31 → 2015 (secondary), 5 | 7.5% / 0.96 / −13.6% | 5.6% / 0.96 / −9.2% | 9.3% / 0.74 / −35.1% | | | | |
+| DEV 2016 → 2022, 5 | 6.6% / 0.90 / −11.2% | 3.5% / 0.75 / −6.3% | 9.6% / 0.755 / −19.5% | | +8.7% / +6.6% / +9.5% | −7.6% / −0.5% / −15.5% | −9.6% / −0.5% / −19.1% |
+| DEV, 10 / 20 | 0.88 / 0.83 Sharpe | 0.70 / 0.61 | 0.745 / 0.725 | | | | |
+
+Correlation of daily sleeve returns with B1: **0.17** (primary), 0.26 (2003+), 0.30 (DEV;
+monthly 0.40). With SPY: 0.03, 0.12, and 0.18. Turnover: sleeve 4.6×/yr, blend 3.7×/yr.
+**Speed limit** (sleeve): 0.076 against a limit of ⅓ × 0.75 × 0.86 = 0.214 ✅.
+**Verdict: ✅ PASS.** Every bar holds at 5 and 10 bps: Sharpe 0.79 > 0.59, correlation
+0.17 < 0.5, and 2008 −4.9% > −22.2%. DEV is non-inferior (0.90 vs 0.755) and the DEV
+correlation is 0.30 < 0.5.
+
+**Multiple testing:** PSR is ≥ 0.97 for every 5-bps row. Under the registry convention
+(N = 94, Sharpe variance from daily rows), DSR comes out at about 0 for **every** strategy,
+B1 included. The cross-trial Sharpe dispersion is dominated by the intraday rows (Sharpe as
+low as −2.6, so the annualized SD across trials is 0.93). Leaving those out (N kept at 94,
+SD 0.12), DSR is: R3-1 PRE_DEV 0.987, DEV 0.878 (B1 0.879); blend PRE_DEV 0.923, DEV 0.938;
+sleeve PRE_DEV 0.937. Only R3-1 on PRE_DEV clears 0.95. `trial_stats()` should apply the
+ISSUES.md variance rule (see Backlog).
+
+**Honest reading:**
+- Both pass their pre-registered bars, but both are **risk reducers, not return enhancers**.
+  R3-1 trades 1.6 points of DEV CAGR (8.0% vs 9.6%) for a smaller drawdown. Its PRE_DEV edge
+  comes almost entirely from leaving 2000–02 and 2008 early, which is exactly what Faber's
+  SMA showed on the same data. The blend cuts CAGR by 1.4 pp (PRE_DEV) and 3.0 pp (DEV) relative
+  to B1, because half the capital sits in a 5–6% vol sleeve. Neither beats SPY's CAGR.
+- R3-1 is a B1 variant (ρ = 0.90), not a new return source. On DEV its Sharpe merely ties B1's.
+  It gave up 4 points in 2020 (re-entered late after the V-shaped recovery), and in 2022 it
+  roughly equalled B1.
+- The R3-2 primary window (2007–2015) was a secular Treasury bull market, so IEF and TLT carried
+  the sleeve. The 2022 stock-bond regime (both falling) is only in DEV, where the sleeve was
+  flat (−0.5%) because the trend rule exited bonds. That is the right behavior, but it's a
+  single episode.
+- The idea itself isn't independent of the windows: trend's 2000–02 and 2008 performance is
+  famous, and that fame is why trend was proposed. PRE_DEV is out-of-sample for *our*
+  parameters, not for the literature.
+- **Next (not done; each needs its own registration):** holdout look(s) via
+  `backtest/holdout.py` (counted as separate looks after B1's), and paper incubation. A
+  combined R3-1 + sleeve portfolio has **not** been tested and would be a new trial.
 
 ## Strategy evidence: what actually beats the market
 
@@ -1526,6 +1778,11 @@ Sources: [arkolith EDGAR API guide](https://arkolith.com/blog/sec-edgar-api-guid
   ourselves.
 - To reset, create a new paper account from the account-number menu, or delete one under
   Account Settings.
+- **Limit: 3 paper accounts per login** (plus 1 live), per an Alpaca staff forum answer.
+  There's no official help page for it, so check in the dashboard. Separate logins could get more,
+  but **we don't do that** (it conflicts with the spirit of the terms). → We use 3 reusable
+  "slots". (Researched 2026-10-31. Sources: [forum: 3 paper + 1 live](https://forum.alpaca.markets/t/live-trading-accounts/11141),
+  [forum: more accounts request](https://forum.alpaca.markets/t/feature-request-more-paper-trading-accounts/18125))
 
 Sources: [Alpaca paper trading docs](https://docs.alpaca.markets/us/docs/paper-trading)
 
