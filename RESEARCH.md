@@ -32,6 +32,7 @@
 - [Our backtest results](#our-backtest-results) (incl. [Pre-2016 signal check (OSAP/French)](#pre-2016-signal-check-osapfrench-round-1-run-2026-10-31), [Round 3 ETF sleeves](#round-3-etf-sleeves-pre-registered-r3-1-and-r3-2-run-once-2026-10-31), [Round 4 C3 growth-trend](#round-4-macro-c3-b1_growth_trend-run-once-2026-10-31))
 - [Our backtest results](#our-backtest-results) (incl. [Pre-2016 signal check (OSAP/French)](#pre-2016-signal-check-osapfrench-round-1-run-2026-10-31), [Round 3 ETF sleeves](#round-3-etf-sleeves-pre-registered-r3-1-and-r3-2-run-once-2026-10-31), [Round 4 Lazy Prices](#round-4-r4-1-lazy-prices-10-k-text-ic-test--a1-exclusion-overlay-run-once-2026-10-31--fail))
 - [Our backtest results](#our-backtest-results) (incl. [Validation toolkit: SPA, PBO, haircuts, speed limit, IC](#validation-toolkit-on-the-round-1-registry-run-2026-10-31), [Pre-2016 signal check (OSAP/French)](#pre-2016-signal-check-osapfrench-round-1-run-2026-10-31))
+- [Our backtest results → Round 6: R6-1 `spy_crash_only` (crash-only vol overlay) ❌ FAIL](#round-6-r6-1-spy_crash_only-crash-only-vol-overlay-run-once-2026-11-01--fail)
 - [Strategy evidence: what actually beats the market](#strategy-evidence-what-actually-beats-the-market)
 - [Reference: "Investing 101" deck (Roni's long-term approach)](#reference-investing-101-deck-ronis-long-term-approach)
 - [SEC EDGAR free fundamentals and insider data](#sec-edgar-free-fundamentals-and-insider-data)
@@ -1147,6 +1148,109 @@ Management* 40(5), 2014 ·
 [SSRN 2460551](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=2460551)
 
 ## Our backtest results
+
+### Round 6: R6-1 `spy_crash_only` (crash-only vol overlay), run once 2026-11-01: ❌ FAIL
+
+Prereg `research/prereg/round6_crash_only.md` (a654a0d, committed before any run); code and runner committed
+(30abdc0) before the single run, `scripts/round6_crash_only.py --log`. Raw JSON:
+`reports/robustness/spy_crash_only_results.json` (its `dev` block is superseded, see the harness bug below) and
+`reports/robustness/spy_crash_only_dev_corrected.json`. Stress report: `reports/stress/spy_crash_only.md`.
+**The idea was motivated by holdout looks #1/#2** (calm-bull opportunity cost), so **2023+ was never evaluated**.
+
+**Rule:** 100% SPY while the 20-day realized vol σ̂ ≤ 25%. Above that, SPY = min(1, 20%/σ̂), rest in T-bills.
+B1's band (0.10) applies, evaluated daily. The 25% threshold ≈ the p95 of 1980–1992 VFINX 20-day vol (25.0%), and
+20% ≈ its p90 (20.3%). The vol window and band are inherited from B1.
+
+**(a) PRE_DEV 1993-01-29 → 2015-12-31, 10 bps (gate): ❌ FAIL on the drawdown bar only**
+
+| | CAGR | Sharpe (rf 0) | Sharpe (excess of T-bills) | Vol | Max DD | Turnover/yr | Time 100% in | Switches/yr |
+|---|---|---|---|---|---|---|---|---|
+| Crash-only | 8.58% ✅ (bar 8.44%) | 0.605 ✅ (bar 0.567) | 0.435 ✅ (bar 0.407) | 15.6% | **−50.1% ❌ (bar −44.2%)** | 1.66× | 87.9% | 4.2 |
+| B1 | 7.83% | 0.617 | 0.424 | 13.8% | −45.3% | 2.48× | 18.1% | 8.8 |
+| SPY | 8.94% | 0.548 | 0.407 | | −55.2% | | | |
+
+At 5 / 20 bps, crash-only scores 0.610 / 0.594 Sharpe and −49.8% / −50.9% max DD. Speed limit ✅ (cost 0.011 SR
+vs limit 0.154). SPA over {crash-only, B1} vs SPY: p = 1.00 on raw excess and 0.156 vol-matched (reported, not a bar).
+Mean exposure was 95%, so crash-only gave up only 0.36 pp/yr of SPY's CAGR (B1 gave up 1.1 pp). It beats SPY's Sharpe on
+both conventions, and on excess Sharpe it also beats B1 (0.435 vs 0.424). But it keeps most of the slow-bear
+drawdown:
+
+| Episode | Crash-only | B1 | SPY |
+|---|---|---|---|
+| 2000–02 dot-com | −48.8% | −43.4% | −47.2% |
+| 2008 GFC | −39.5% | −34.7% | −54.8% |
+| 2011-08 | −17.8% | −15.3% | −17.5% |
+| Calendar 2001 / 2002 | −18.0% / −23.2% | −17.5% / −18.9% | −11.8% / −21.6% |
+| Calendar 2013 (calm bull) | +32.3% | +31.7% | +32.3% |
+
+**In 2000–02 it did worse than SPY.** Vol was above 25% on 34% of the days, so the rule whipsawed: 43
+switches in three years (≈ 14/yr), cutting to ≤ 0.8 on spikes and buying back after rebounds. In 2008 its mean
+exposure was 0.97 from the 2007-10-09 peak to 2008-09-12, when SPY was already −22%, and 0.43 only after that.
+The prereg named both risks in advance (§1 prior, §2).
+
+**(b) International 2000–2022, 10 bps (gate): ❌ FAIL.** Excess Sharpe beat B&H in only 2/7 countries (bar ≥ 5),
+rf = 0 Sharpe in 2/7 (bar ≥ 5), and CAGR came within 1 pp in 5/7 ✅.
+
+| ETF | CAGR CO / B&H | Excess Sharpe CO / B&H | Max DD CO / B&H | Time 100% in |
+|---|---|---|---|---|
+| EWJ Japan | 0.3% / 0.8% | 0.02 / 0.07 | −58% / −59% | 81% |
+| EWG Germany | 1.5% / 2.4% | 0.09 / 0.16 | −60% / −68% | 70% |
+| EWU UK | 1.6% / 2.4% | 0.09 / 0.15 | −47% / −64% | 79% |
+| EWC Canada | 5.7% / 6.1% | **0.31 / 0.31** ✅ | −46% / −61% | 79% |
+| EWA Australia | 5.5% / 7.7% | 0.29 / 0.35 | −43% / −67% | 73% |
+| EWL Switzerland | 6.1% / 6.0% | **0.34 / 0.31** ✅ | −43% / −52% | 83% |
+| EWQ France | 2.7% / 3.8% | 0.15 / 0.21 | −50% / −61% | 70% |
+| US reference (SPY) | 6.0% / 6.3% | 0.35 / 0.33 | −50% / −55% | 85% |
+
+Country ETFs (in USD) run hotter than SPY, so they crossed 25% more often (6–11 switches/yr), and each crossing
+trades ≥ 20% of the book. B1 alone beat crash-only on excess Sharpe in 4/7 countries. Lower max DD than B&H in
+all 7, but at a Sharpe cost.
+
+**(c) Deep history 1970–1992, monthly proxy, 10 bps (report only):** CAGR 11.0% / excess Sharpe 0.259 / max DD
+−45.3% vs market 11.4% / 0.277 / −46.5% and B1 11.1% / 0.268 / −41.0%. 1973–74: −45.3% (market −46.5%: the
+slow bear barely triggered the rule). 1987-08 → 11: −26.8% (market −27.1%, B1 −24.0%). 97% of days fully invested, 1.5
+switches/yr. No crash protection worth the name before 1993.
+
+**(d) DEV 2016-01-04 → 2022-12-30, 10 bps (report; corrected harness):** CAGR 10.7% / Sharpe 0.734 / excess
+0.662 / max DD −23.5% vs SPY 11.6% / 0.672 / 0.613 / −33.7% and B1 9.5% / 0.745 / 0.662 / −19.6%. Calm bulls
+(crash-only / B1 / SPY): 2017 +21.7 / +21.7 / +21.7, 2019 +28.6 / +25.0 / +31.2, 2021 +28.7 / +26.4 / +28.7.
+COVID 2020-02/03: −20.1% vs B1 −19.1% vs SPY −33.4%.
+
+**Stress rehearsal 1980–2022, 5 bps (not trials):**
+- Episodes: 1987 −33.0% (B1 −25.6%, SPY −32.9%), 2008 −39.3%, COVID −20.1%, 2018-Q4 −18.7% (= SPY), 2022 −22.3%.
+- One-day SPY −8% shock on 60 quarterly dates 2008–2022: median loss −8.0% (B1 −7.6%), because it's usually
+  fully invested going in.
+- **Flash crash at the open on a fill day:** −6.9% impact (B1 −2.3 to −3.2%). Its switches are big jumps (it sold
+  68% of the book at the crashed open), so the collared-order policy matters even more here.
+- Block-bootstrap 1-year p99 max DD: −34.4% (SPY −39.0%).
+
+**What it means:**
+- The calm-bull cost is gone, as designed: crash-only matched SPY to the decimal in 2013, 2017 and 2021. But a
+  25%-vol trigger fires too late and too rarely to cut the bears that set max drawdown (2000–02, 1973–74,
+  first-leg 2008).
+- It does keep **about half of B1's 2008/2020 protection**.
+- Around the threshold it whipsaws: a 1.0 → 0.8 jump on every crossing. The rule's own spec created that
+  discontinuity.
+- The result **matches Harvey et al. 2018 / Moreira-Muir**: the benefit sits in the highest-vol tail and is small.
+  With a V-shaped recovery (2020) or a gap (1987), the timing costs about what it saves.
+- **No variants** (prereg §7). It doesn't go to the virtual list. A smoother or lower trigger would be a new
+  hypothesis on windows already seen.
+
+**Harness bug found and fixed during this run** (commit a748c8f). `research.run_dev`, `periods.run_predev` and
+`holdout.run_holdout` passed a change-date `rebalance` list to the engine without a decision at the window start.
+A strategy whose last exposure change came before the window sat **flat (no SPY, no cash yield)** until its next
+change inside the window. For crash-only on DEV that was 2016-01-04 → 2018-02-12, which gave the first DEV result
+(CAGR 5.9%). For B1 on DEV with longhist warm-up, the flat stretch was 2016-01-04 → 01-07, which inflated B1
+(Sharpe 0.779 vs a correct 0.745). New helper `vector.with_initial_decision`. `round3_trials.evaluate` (used by
+every PRE_DEV/international gate here and in rounds 3–5) already forced the start, so those rows are unaffected.
+Alpaca-panel DEV rows of B1 (start 2016-02-02, no pre-history) are unaffected too. **Holdout looks #1/#2 may
+have been affected** for at most their first sessions of 2023 (until B1's first exposure change, or the core's
+first sleeve or month-end decision). This wasn't sized, because sizing it needs 2023 data. See ISSUES.md.
+
+**Registry:** 20 rows from the run plus 2 corrected DEV rows (the 2 buggy DEV rows are kept, since the registry
+is append-only). Trials: 2 `robustness_predev`, 1 `stress`, 8 `robustness_intl`, 1 `robustness_deephist`,
+2 `dev` (buggy + corrected; prereg planned 1), so **14 trials** + **10 `rerun`** (9 planned + the corrected B1 DEV).
+Registry N (`trial_stats()`) is now 224.
 
 ### R4-1 robustness gates before holdout look #2 (2026-10-31): ✅ both gates PASS
 

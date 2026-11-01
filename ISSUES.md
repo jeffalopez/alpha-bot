@@ -13,6 +13,28 @@
 
 ## 📌 Decisions made
 
+- 2026-11-01: **R6-1 `spy_crash_only` (crash-only vol overlay): ❌ FAIL, no variants, not added to the virtual
+  list** (prereg `research/prereg/round6_crash_only.md`, committed before the run; RESEARCH.md → Our backtest
+  results → Round 6). Rule: 100% SPY unless 20-day vol > 25% (p95 of 1980–1992 VFINX), then a 20% vol target.
+  Motivated by the holdout's calm-bull result, so 2023+ was never evaluated.
+  - (a) PRE_DEV 1993–2015 at 10 bps: Sharpe 0.605 / excess 0.435 beat SPY's (0.548 / 0.407) and B1's − 0.05.
+    CAGR 8.58% vs SPY 8.94% passed. **Max DD −50.1% vs bar −44.2% failed.** The slow 2000–02 bear (whipsaw,
+    43 switches) and the first leg of 2008 sit below the trigger.
+  - (b) International: excess and rf = 0 Sharpe beat buy-and-hold in only 2/7 countries (bar 5/7). CAGR within
+    1 pp in 5/7.
+  - (c) 1970–1992 and (d) DEV, reported: no edge over the market before 1993; on DEV it sits between B1 and
+    SPY.
+  - Calm-bull cost ≈ 0 as designed (2013 / 2017 / 2021 = SPY), but only about half of B1's crash protection.
+    B1 stays the slot-1 champion. Nothing changes in `config/paper_slots.yml`.
+  - Trials: 14 + 10 `rerun` (N = 224).
+- 2026-11-01: **Harness fix: windows start with a forced decision** (`vector.with_initial_decision`, used by
+  `research.run_dev`, `periods.run_predev`, `holdout.run_holdout`).
+  - Before the fix, a strategy whose last scheduled decision came before the window sat flat until its next
+    in-window decision: no position and no cash yield. This hit change-date schedules (`_SpyTiming`: B1, B2,
+    R6-1) and mid-period starts.
+  - Found because R6-1's first DEV run was flat 2016-01-04 → 2018-02-12. Corrected rows logged; buggy rows kept.
+  - B1's longhist `run_dev` DEV rows were flat 2016-01-04 → 01-07 (Sharpe 0.779 vs correct 0.745). The
+    `round3_trials.evaluate()` rows were already correct.
 - 2026-11-01: **Holdout look #2 (R4-1 core): FAIL** (excess-of-T-bill Sharpe 0.885 vs bar
   0.902; rf = 0 Sharpe and DD passed). **Decision: no further holdout looks for the
   vol-target/trend family** (R3-2 blend, C2, R3-1). They're near-duplicates of what has
@@ -559,6 +581,13 @@
 
 ## 🐛 Known Bugs
 
+- [ ] **Holdout looks #1/#2 may have started flat for a few sessions (unsized).** `holdout.run_holdout` had the
+      no-initial-decision bug fixed 2026-11-01 (see Decisions). B1 (look #1) would have held nothing from
+      2023-01-03 until its first exposure change in 2023. The core (look #2) would have held nothing until its
+      first sleeve change or month-end decision, which comes by 2023-01-31 at the latest. SPY rose in January
+      2023, so any effect biased both looks *against* the candidates. Not sized: sizing it needs 2023 data,
+      which the R6-1 task forbade. **Claude-main:** decide whether a corrected recomputation (with the same rules
+      and the verdicts unchanged unless they flip) is worth logging as an erratum, not as a new look.
 - [ ] **Low priority (no live strategy holds these yet):** Alpaca adjusted bars for **XLF** ignore the
       2016-09-19 XLRE spin-off (a fake −17.8% day; DEV CAGR −282 bp/yr vs Yahoo), and **EWA** has a bad
       2019-03-06 print (+10.0%, then −9.3%). `data/corporate_actions.py` only repairs splits. Fix (a
@@ -572,6 +601,14 @@
 
 ## ✅ Done
 
+- 2026-11-01: **R6-1 `spy_crash_only`.** Files:
+  - Prereg (a654a0d).
+  - `strategies/round6.py` (`SpyCrashOnly`, `crash_only_exposure`) and `tests/test_round6.py` (registration,
+    regime switch, threshold edge, bounds, no look-ahead, harness regression).
+  - `scripts/round6_crash_only.py` (one run, `--log`).
+  - Reports: `reports/robustness/spy_crash_only_{results,dev_corrected}.json`, `reports/stress/spy_crash_only.md`.
+
+  Result: FAIL (see Decisions). Harness fix `vector.with_initial_decision`. ruff + pytest green.
 - 2026-10-31: **`core_portfolio` registered + parity test + virtual forward test.** `CorePortfolio` in
   `strategies/round4.py` (and `R3_1_FDM`); tests in `tests/test_round4.py` (registration, frozen defaults,
   synthetic parity, BIL binding via the live `SignalAdapter`, no look-ahead, real-data parity on PRE_DEV
