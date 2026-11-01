@@ -306,15 +306,16 @@ Essential jobs (paper `paper`, daylab `lab`, monitor `slot` + `daylab`) are neve
 
 ```
 launchd (weekdays: morning / afternoon / evening) ─► fallback run --phase P ─► lock; DISABLE file? exit
-  ─► Alpaca calendar (non-session → exit) ─► code/ := origin/main ; paper-reports/ fetched
+  ─► Alpaca calendar (non-session → exit) ─► code/ := origin/main (moved? re-exec once)
   ─► plan(): per job, evidence that GitHub ran today on paper-reports? present → skip, else run in the act window
+  ─► Actions API: a GitHub run in progress → wait, re-plan; still running at cutoff → skip
   ─► run missing jobs with the workflow's exact argv (own cwd/cache, that job's two key variables only)
   ─► one commit per job + a separate runs.log commit, push with cherry-pick retry; a conflicting commit is
      saved to rejected/ and dropped; GitHub unreachable → work from the local copy, replay commits later
 ```
 
-Any execute trace counts as "ran". Duplicate orders are impossible by construction (deterministic client ids,
-the engine skips ids already at the broker). Kill switch and flags are read from the state files, as on GitHub.
+Any execute trace counts as "ran". No duplicate orders by construction (deterministic client ids, the
+engine skips ids already at the broker). Kill switch and flags come from the state files, as on GitHub.
 Local dirs: `~/alpha-bot-fallback/`; log `~/alpha-bot/logs/fallback.log`.
 
 ## Key design rules
@@ -347,7 +348,7 @@ Python ≥ 3.11, src layout, packaged with hatchling (`pyproject.toml`). Runtime
 | `scripts/check_docs.py` | Doc gate (CLAUDE.md §2): ISSUES.md every push, ARCHITECTURE.md on structural changes, size caps. |
 | `scripts/setup.sh` | Points `core.hooksPath` at `.githooks` (once per clone). |
 | `scripts/push_paper_reports.sh` | The one commit+push step of every job that writes `paper-reports` (per-path add, backoff, rebase retry, never force). |
-| `.claude/settings.json` | Claude Code `SessionStart` hook: runs `scripts/setup.sh` if hooks aren't enabled. |
+| `.claude/settings.json` | `SessionStart` hook: runs `scripts/setup.sh` if hooks are off. |
 | `config/paper_slots.yml` | Slots 1–9 (strategy, params, account, key variables, order policy) and virtual tests. |
 | `config/budget.yml` | Optional-job priority list, costs, and the `research_run` switch. |
 | `config/expected_bands.json` | Expected-range bands per slot (built by `scripts/build_expected_bands.py`). |
@@ -358,10 +359,10 @@ Python ≥ 3.11, src layout, packaged with hatchling (`pyproject.toml`). Runtime
 | `.github/workflows/research-run.yml` | Venue B for the research runner: read-only `research` job on the research branch, push-only `publish` job. |
 | `ops/launchd/` | launchd plists for the fallback runner (morning, afternoon, evening). |
 | `scripts/install_fallback.sh`, `scripts/uninstall_fallback.sh` | Install / remove the launchd fallback agents. |
-| `docs/GO_LIVE.md` | Go-live checklist and runbook: gates G1–G9, live-key isolation, capital cap, kill switch. |
-| `docs/history/` | Archived history (old change logs, done items, verbose decisions). Uncapped, not maintained. |
+| `docs/GO_LIVE.md` | Go-live runbook: gates G1–G9, key isolation, capital cap, kill switch. |
+| `docs/history/` | Archived history (change logs, done items, full decisions); uncapped. |
 | `RESEARCH.md`, `research/` | Knowledge base (`research/README.md`): topics, archive, audits, prereg, results, registries. |
-| `reports/` | Committed research reports (stress, robustness, leverage, live readiness). |
+| `reports/` | Committed reports (stress, live readiness, security, quality). |
 | `tests/` | pytest suite, incl. `tests/property/` (hypothesis), `tests/replay/` (golden master), `tests/test_security.py` (workflow invariants). |
 
 **Scripts** (`scripts/`; one-shot research runners log trials only with `--log`):

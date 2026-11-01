@@ -324,7 +324,7 @@ Older items: [docs/history/done-2026-11.md][h11] and [docs/history/done-2026-10.
 2026-11-01/02: outcomes report, LAB-TME exploration, expected-range bands, registry hygiene, C6 after-tax analysis,
 infrastructure chaos drills (`scripts/push_paper_reports.sh`), slot-5 leveraged-ETF tracking study, coverage audit
 of the order path, CG-1 congressional study (❌ FAIL), security review + hardening, pre-flight review fixes
-(buying-power clip), cross-source data validation, FWD-0 real-fund forward benchmarks, P7 return stacking (❌ FAIL).
+(buying-power clip), cross-source data validation, FWD-0 real-fund forward benchmarks, P7 return stacking (❌ FAIL), fallback waits for in-progress GitHub runs (MR-5), Mac fallback verified for Monday.
 
 - 2026-11-01: **Docs/gate cleanup** (Jeff-approved). ARCHITECTURE.md 200k → 30k chars, ISSUES.md 198k → 30k; change
   logs, Done items, full decision text and stale/duplicate items moved verbatim to `docs/history/` (100% line

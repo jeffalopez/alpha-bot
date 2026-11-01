@@ -112,7 +112,7 @@
 - 2026-10-31: `research/prereg/` added for confirmation-track pre-registrations (round 2: STMOM, VIX-target).
 - 2026-10-31: Long pre-2016 history: `data/longhist.py` (Yahoo chart API + FRED DTB3, own total-return adjustment, proxies, holdout refusal), `backtest/periods.py` (`PRE_DEV`, `run_predev`), `scripts/longhist_checks.py`, `tests/test_longhist.py`. Cache in `~/alpha-bot/data/cache/longhist/`. No new dependencies (uses `requests`).
 
-<!-- change-log section 2 of 2, original lines 619-642 -->
+<!-- change-log section 2 of 2, original lines 624-647 -->
 ## Change log (structural changes only, newest first)
 
 - 2026-10-31: Live fundamentals provider `data/live_inputs.py` (+ `scripts/check_live_inputs.py`, `tests/test_live_inputs.py`). Additive hooks only: `edgar.fundamentals_panel(memo=)`, `stock_inputs.sue_events(since=, memo=)` (defaults unchanged). `execution/slots.py`: optional per-slot `fundamentals:` (→ `--fundamentals` via `resolve_slot`). `paper-trade.yml`: the existing `data/cache/live` cache now also carries `edgar/` (own-slot restore key first), paper timeout 30 min.

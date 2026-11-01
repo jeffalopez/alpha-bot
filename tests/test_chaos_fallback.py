@@ -30,6 +30,12 @@ from alpha_bot.execution.live import LiveConfig, LiveEngine
 from alpha_bot.execution.slots import load_slots
 from alpha_bot.ops import fallback as fb
 
+
+@pytest.fixture(autouse=True)
+def _no_github_api(monkeypatch):
+    """Never call the real GitHub API: no workflow run is in progress unless a test says so."""
+    monkeypatch.setattr(fb, "github_checker", lambda *a, **k: (lambda workflow: False))
+
 # The fallback runs only on Jeff's Mac (launchd). These git-race tests pass on macOS but not on GitHub's
 # Linux runners (git push/rev-list behaviour differs there); run them where the feature runs.
 MAC_ONLY = pytest.mark.skipif(_sys.platform != "darwin", reason="fallback git-race drill: macOS only")

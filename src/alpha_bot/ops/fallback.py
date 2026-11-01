@@ -10,7 +10,8 @@ to act, so an early, late or repeated start is harmless.
 
 **What it does.** For every job of the phase it looks at the ``paper-reports`` branch for evidence
 that GitHub already ran that job for today's session (``*_ran`` functions below). Only a job with no
-evidence, inside its window, is run locally, with exactly the workflow's command and only that slot's
+evidence, inside its window, and no GitHub run of its workflow still in progress (Actions API; see
+``_GithubGate``), is run locally, with exactly the workflow's command and only that slot's
 two key variables (env indirection, as in Actions). The result is committed to ``paper-reports`` as
 ``fallback: <job> <utc>`` (the fallback's own ``reports/fallback/runs.log`` goes in a separate last commit)
 and pushed (plain push, never ``--force``; on rejection: fetch, rebase, retry ×5). A rebase conflict means
@@ -49,7 +50,8 @@ each process holds only the keys it was given. ``--dry-run`` works on a throwawa
 checkout, passes ``--dry-run`` to every engine (read-only at the broker), commits and pushes nothing.
 
 Local layout (``--home``, default ``~/alpha-bot-fallback``): ``code/`` (clone of ``main``, updated each
-run: the same code Actions runs), ``paper-reports/`` (clone of that branch), ``run/<slot>/`` (per-job
+run: the same code Actions runs; a run that moved the clone restarts itself once on the new code, so its plan and
+slot config are never the previous commit's),``paper-reports/`` (clone of that branch), ``run/<slot>/`` (per-job
 working dir holding ``data/cache/...``, like Actions' per-slot cache), ``envhome/``, ``rejected/``,
 ``fallback.lock``. Log: ``~/alpha-bot/logs/fallback.log``. No notifications.
 """
@@ -61,6 +63,7 @@ import fcntl
 import json
 import logging
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -78,6 +81,7 @@ log = logging.getLogger("alpha_bot.fallback")
 
 PHASES = ("morning", "afternoon", "evening")
 PUSH_ATTEMPTS = 5
+REEXEC_ENV = "ALPHA_BOT_FALLBACK_REEXECED"   # set in the re-exec'd process: re-exec at most once per start
 MAX_WAIT_S = 15 * 60          # started early: wait for the deadline at most this long, else do nothing
 
 
@@ -325,6 +329,148 @@ def plan(phase: str, now: datetime, session: Session | None, prev_session: date 
     return jobs
 
 
+# ====================================================================== GitHub runs in progress
+# A GitHub run that is still running (a heavy bootstrap, or one about to be killed at its step timeout) has
+# left no trace on paper-reports yet, so the branch alone can't tell "missing" from "in progress". Before
+# acting, ask the Actions API whether a run of the job's workflow is still queued/running: if so, wait for it
+# and re-read the branch (its record wins); if it's still running at the job's cutoff, don't double it. API
+# unknown (no token, network): wait until open − 10 (09:20 ET; afternoon close − 16) before acting.
+WORKFLOWS = {"paper": "paper-trade.yml", "virtual": "paper-trade.yml", "daylab_am": "daylab.yml",
+             "daylab_pm": "daylab.yml", "monitor": "monitor.yml", "monitor_lab": "monitor.yml",
+             "combined": "monitor.yml"}
+POLL_S = 30
+MAX_GH_WAIT = timedelta(minutes=25)   # a run stuck longer than this: give up (the lock must not block all day)
+RUN_MAX_AGE_H = 6        # an unfinished run older than this isn't today's job (e.g. the 05:30 UTC prewarm)
+GH_USER = "jeffalopez"
+
+
+def repo_slug(url: str) -> str | None:
+    """owner/name of a GitHub remote URL (ssh host aliases like ``github-jeff`` included), else None."""
+    m = re.search(r"github[^:/]*[:/]([^/:]+)/([^/]+?)(?:\.git)?/?$", url or "")
+    return f"{m.group(1)}/{m.group(2)}" if m else None
+
+
+def _gh_token() -> str | None:
+    """Token of Jeff's gh login (never logged). GH_TOKEN in the environment wins."""
+    if os.environ.get("GH_TOKEN"):
+        return os.environ["GH_TOKEN"]
+    gh = shutil.which("gh") or "/opt/homebrew/bin/gh"
+    try:
+        p = subprocess.run([gh, "auth", "token", "--user", os.environ.get("ALPHA_BOT_GH_USER", GH_USER)],
+                           capture_output=True, text=True, timeout=20)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    tok = p.stdout.strip()
+    return tok if p.returncode == 0 and tok else None
+
+
+def _github_get(url: str, token: str) -> dict:
+    import urllib.request
+
+    req = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}",
+                                               "Accept": "application/vnd.github+json",
+                                               "X-GitHub-Api-Version": "2022-11-28"})
+    with urllib.request.urlopen(req, timeout=20) as r:  # noqa: S310 - fixed https://api.github.com URL
+        return json.loads(r.read().decode())
+
+
+def github_checker(slug: str | None, clock: Callable[[], datetime] = lambda: datetime.now(UTC)
+                   ) -> Callable[[str], bool | None]:
+    """workflow file → True (a recent run is queued/in progress), False (none), None (can't tell)."""
+    def check(workflow: str) -> bool | None:
+        if not slug:
+            return None
+        token = _gh_token()
+        if not token:
+            log.warning("GitHub API: no gh token; status of %s unknown", workflow)
+            return None
+        try:
+            data = _github_get(f"https://api.github.com/repos/{slug}/actions/workflows/{workflow}/runs?per_page=30",
+                               token)
+        except Exception as e:  # noqa: BLE001 - any failure: unknown, never "not running"
+            log.warning("GitHub API: %s for %s; status unknown", type(e).__name__, workflow)
+            return None
+        runs = data.get("workflow_runs") if isinstance(data, dict) else None
+        if not isinstance(runs, list):
+            return None
+        since = clock() - timedelta(hours=RUN_MAX_AGE_H)
+        for r in runs:
+            if not isinstance(r, dict) or r.get("status") == "completed":
+                continue
+            try:
+                created = datetime.fromisoformat(str(r.get("created_at")).replace("Z", "+00:00"))
+            except ValueError:
+                continue
+            if created >= since:
+                return True
+        return False
+    return check
+
+
+def unknown_until(job: Job, s: Session) -> datetime:
+    """With GitHub's status unknown, the latest a job waits before acting anyway."""
+    if job.kind in ("paper", "virtual", "daylab_am"):
+        return s.open.astimezone(NY) - timedelta(minutes=10)
+    if job.kind == "daylab_pm":
+        return s.close.astimezone(NY) - timedelta(minutes=16)
+    return job.window[0]
+
+
+class _GithubGate:
+    """Splits the jobs to run into ready-now and wait-for-GitHub, across the rounds of one fallback run."""
+
+    def __init__(self, check: Callable[[str], bool | None]) -> None:
+        self.check = check
+        self.seen_busy: set[str] = set()
+        self.settled: set[str] = set()
+        self.started: datetime | None = None
+
+    def split(self, todo: list[Job], s: Session, now: datetime, *, report_only: bool
+              ) -> tuple[list[Job], list[Job], float]:
+        self.started = self.started or now
+        state: dict[str, bool | None] = {}
+        for wf in sorted({WORKFLOWS[j.kind] for j in todo}):
+            try:
+                state[wf] = self.check(wf)
+            except Exception:  # noqa: BLE001
+                state[wf] = None
+        ready, pending, waits = [], [], []
+        for j in todo:
+            wf = WORKFLOWS[j.kind]
+            st = state[wf]
+            if st:
+                self.seen_busy.add(wf)
+                if report_only:
+                    j.reason += f"; GitHub {wf} run in progress (a real run waits for it)"
+                    ready.append(j)
+                elif now >= min(j.window[1] - timedelta(seconds=POLL_S + 60), self.started + MAX_GH_WAIT):
+                    j.action, j.reason = "skip", f"GitHub {wf} run still in progress at {now:%H:%M} ET: not doubling it"
+                else:
+                    pending.append(j)
+                    waits.append(POLL_S)
+            elif st is None:
+                until = unknown_until(j, s)
+                if report_only:
+                    j.reason += "; GitHub status unknown" + (f" (a real run waits until {until:%H:%M} ET)"
+                                                            if now < until else "")
+                    ready.append(j)
+                elif now >= until:
+                    ready.append(j)
+                else:
+                    pending.append(j)
+                    waits.append(min(POLL_S, (until - now).total_seconds()))
+            elif wf in self.seen_busy and wf not in self.settled and not report_only:
+                pending.append(j)      # it just finished: re-read the branch first (its push precedes completion)
+                waits.append(0)
+            else:
+                ready.append(j)
+        self.settled |= {wf for wf, st in state.items() if st is False and wf in self.seen_busy}
+        for j in todo:
+            if j.action == "skip" or (report_only and "GitHub" in j.reason):
+                log.info("%-18s %-7s %s", j.name, j.action, j.reason)
+        return ready, pending, (min(waits) if waits else 0.0)
+
+
 # ====================================================================== commands (mirror the workflows)
 def job_env(paths: Paths, env: dict[str, str], keys: tuple[str, str] | None, *, kill_switch: bool) -> dict[str, str]:
     """The child's whole environment: no inherited secrets, this job's two key variables only."""
@@ -546,14 +692,23 @@ class Fallback:
     update_code: bool = True
     parallel: int = 4
     plan_only: bool = False                     # `status`: detection only, nothing runs (implies dry_run)
+    reexec: Callable[[], None] | None = None    # restart on new code (default: os.execve of this command)
+    github_active: Callable[[str], bool | None] | None = None   # workflow file → run in progress? (None: unknown)
     jobs: list[Job] = field(default_factory=list)
+    _slept: float = field(default=0.0, repr=False)
 
     def __post_init__(self) -> None:
         if self.plan_only:
             self.dry_run = True
 
     def clock(self) -> datetime:
-        return (self.now or datetime.now(NY)).astimezone(NY)
+        if self.now is not None:      # as-of / test clock: advanced by every sleep of this run
+            return (self.now + timedelta(seconds=self._slept)).astimezone(NY)
+        return datetime.now(NY)
+
+    def _sleep(self, seconds: float) -> None:
+        self.sleep(seconds)
+        self._slept += seconds
 
     # -------------------------------------------------------------- top level
     def run(self) -> dict:
@@ -563,10 +718,13 @@ class Fallback:
             return {"status": "disabled"}
         try:
             with instance_lock(p.lock):
-                return self._run()
+                res = self._run()
         except LockBusy as e:
             log.info("%s: %s; exiting", self.phase, e)
             return {"status": "busy"}
+        if res.get("status") == "reexec":      # lock released first: the new process takes it again
+            (self.reexec or _reexec_self)()
+        return res
 
     def _run(self) -> dict:
         p = self.paths
@@ -594,44 +752,79 @@ class Fallback:
                 log.info("%s: %s ET is before the deadline %s ET: nothing to do", tag, f"{now:%H:%M}", f"{lo:%H:%M}")
                 return {"status": "too_early"}
             log.info("%s: waiting %.0fs for the deadline %s ET", tag, wait, f"{lo:%H:%M}")
-            self.sleep(wait + 1)
-            now = self.now + timedelta(seconds=wait + 1) if self.now else datetime.now(NY)
+            self._sleep(wait + 1)
+            now = self.clock()
 
         repo = self.repo or Repo(p.reports, rejected_dir=p.rejected)
-        if not self.dry_run and self.update_code and p.code_dir is None:
-            self._update_code()
+        if not self.dry_run and self.update_code and p.code_dir is None and self._update_code() \
+                and not os.environ.get(REEXEC_ENV):
+            # This process (fallback.py and the slot config) was loaded from the clone BEFORE the update: a clone
+            # last updated before slots 7-9 existed would plan without them. Restart on the new code.
+            log.info("%s: code updated; restarting on the new code", tag)
+            return {"status": "reexec"}
         try:
             log.info("%s: paper-reports %s", tag, repo.sync() if not self.dry_run else self._sync_readonly(repo))
         except GitError as e:     # e.g. the branch doesn't exist (fresh repo): never run without the state
             log.error("%s: paper-reports unavailable (%s): doing nothing", tag, e)
             return {"status": "git_unavailable", "error": str(e)}
-        self.jobs = plan(self.phase, now, session, prev, self.cfg, repo.path, env)
-        for j in self.jobs:
-            log.info("%s: %-18s %-7s %s", tag, j.name, j.action, j.reason)
-        todo = [j for j in self.jobs if j.action == "run"]
-        if not todo or self.plan_only:
-            return {"status": "ok", "ran": [], "jobs": [j.__dict__ for j in self.jobs]}
-        self._flags_note(repo.path, todo)
+        check = self.github_active or github_checker(repo_slug(
+            repo.git("remote", "get-url", "origin", check=False).stdout.strip()))
+        done: dict[str, Job] = {}          # run, or given up on (GitHub still running): final for this process
+        ran: set[str] = set()
+        gate = _GithubGate(check)
+        while True:
+            now = self.clock()
+            self.jobs = [done.get(j.name, j) for j in plan(self.phase, now, session, prev, self.cfg, repo.path, env)]
+            for j in self.jobs:
+                if j.name not in done:
+                    log.info("%s: %-18s %-7s %s", tag, j.name, j.action, j.reason)
+            todo = [j for j in self.jobs if j.action == "run" and j.name not in done]
+            if not todo:
+                break
+            ready, pending, wait = gate.split(todo, session, now, report_only=self.dry_run)
+            done.update((j.name, j) for j in todo if j.action == "skip")
+            if self.plan_only:
+                break
+            if ready:
+                self._act(ready, repo, env, session, tag)
+                done.update((j.name, j) for j in ready)
+                ran |= {j.name for j in ready}
+            if not pending:
+                break
+            log.info("%s: waiting %.0fs for GitHub (%s)", tag, wait, ", ".join(sorted({j.name for j in pending})))
+            self._sleep(wait)
+            try:
+                log.info("%s: paper-reports %s", tag, repo.sync())
+            except GitError as e:
+                log.warning("%s: paper-reports sync failed while waiting (%s); re-checking the local copy", tag, e)
+        return {"status": "ok", "ran": [j.name for j in self.jobs if j.name in ran],
+                "jobs": [j.__dict__ for j in self.jobs]}
 
+    def _act(self, todo: list[Job], repo: Repo, env: dict[str, str], session: Session, tag: str) -> None:
+        self._flags_note(repo.path, todo)
         with self._workspace(repo) as out:
-            now_arg = now.isoformat(timespec="seconds") if self.now else None
+            now_arg = self.clock().isoformat(timespec="seconds") if self.now else None
             self._execute(todo, out, env, now_arg)
             if not self.dry_run:
                 self._commit_push(repo, todo, session.date)
         for j in todo:
             log.info("%s: %s rc=%s %s", tag, j.name, j.rc, j.pushed or ("dry-run: nothing committed"
                                                                        if self.dry_run else ""))
-        return {"status": "ok", "ran": [j.name for j in todo], "jobs": [j.__dict__ for j in self.jobs]}
 
     # -------------------------------------------------------------- pieces
-    def _update_code(self) -> None:
+    def _update_code(self) -> bool:
+        """Check out the latest origin/main in the code clone. True when the checked-out commit changed."""
         code = Repo(self.paths.code, branch="main")
         try:
+            before = code.git("rev-parse", "HEAD", check=False).stdout.strip()
             code.fetch()
             code.git("checkout", "-q", "--detach", "origin/main")
-            log.info("code at origin/main %s", code.git("rev-parse", "--short", "HEAD").stdout.strip())
+            after = code.git("rev-parse", "HEAD").stdout.strip()
+            log.info("code at origin/main %s%s", after[:7], f" (was {before[:7]})" if before != after else "")
+            return before != after
         except GitError as e:
             log.warning("could not update the code clone (%s); using what is checked out", e)
+            return False
 
     def _sync_readonly(self, repo: Repo) -> str:
         try:
@@ -792,6 +985,15 @@ class Fallback:
             if j.kind == "combined":
                 return monitor_ran(root, None, day) is not None
             return False
+
+
+def _reexec_self() -> None:
+    """Replace this process with the same command on the freshly checked-out code (launchd's PYTHONPATH points
+    at the code clone). The flock is not inherited (Python fds are close-on-exec); the new process re-takes it."""
+    for h in log.handlers:
+        h.flush()
+    env = {**os.environ, REEXEC_ENV: "1"}
+    os.execve(sys.executable, [sys.executable, "-m", "alpha_bot.ops.fallback", *sys.argv[1:]], env)
 
 
 # ====================================================================== setup
