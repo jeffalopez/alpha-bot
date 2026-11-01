@@ -182,11 +182,14 @@ JKX 2023, Medhat-Schmeling 2022, and Božović 2024) · re-check yearly
   - All profits are on the **long side**, so it fits a long-only bot. Turnover is about
     85%/month.
   - The paper's sample ends in 2018, so only 2019+ is truly out of sample.
-  - → **Pre-registered as R2-1** (`research/prereg/round2_stmom.md`).
+  - → **Pre-registered as R2-1** (`research/prereg/round2_stmom.md`). **Tested 2026-10-31:
+    FAILED** (DEV Sharpe 0.52 vs SPY's 0.68, PSR excess 0.41). See Our backtest results → Round 2.
 - **VIX-managed market exposure (Božović 2024, 1990–2023):** Sharpe +0.10 vs +0.05 for
   realized-vol scaling, with steadier weights. Testable on 1993–2015, outside DEV.
   → **Pre-registered as R2-2** (`research/prereg/round2_vixtarget.md`). A conditional
-  R2-3 halves exposure when VIX/VIX3M stays above 1 for 5 days.
+  R2-3 halves exposure when VIX/VIX3M stays above 1 for 5 days. **Tested 2026-10-31: FAILED**
+  vs B1 (Sharpe 0.66 vs 0.80 on DEV, 0.60 vs 0.63 on 1993–2015, with 3–4× less turnover), so
+  R2-3 is not registered.
 - **CNN chart images (Jiang-Kelly-Xiu 2023):** equal-weight Sharpe 2.35, but
   value-weight only about 0.5, with 175%/month turnover. Weak in large caps (2026
   study). A 20-stock replication got AUC 0.517. We can't train on a pre-DEV era. ❌
@@ -706,6 +709,116 @@ Management* 40(5), 2014 ·
 [SSRN 2460551](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=2460551)
 
 ## Our backtest results
+
+### Round 2 confirmation: R2-1 STMOM and R2-2 VIX target (2026-10-31): ❌ both FAIL
+
+Both trials were pre-registered before any result (`research/prereg/round2_stmom.md` and
+`round2_vixtarget.md`), implemented in `strategies/round2.py`, run **once** with
+`scripts/run_round2.py`, and logged: 5 new registry rows, for **N = 45** rows in total. DSR uses
+N = 45 and the variance of per-period Sharpe across all rows (0.0148). Nothing was tuned, and
+the holdout wasn't touched. No Sharpe was above 1.5.
+
+**R2-1 `stmom_top500_long`** (Medhat-Schmeling 2022). The rules:
+- Universe: point-in-time top 500 excluding SIC 6000–6999.
+- Signals: formation-month return r over sessions 1…n−3, and turnover TO = Σ volume over the
+  same window ÷ split-adjusted shares.
+- Portfolio: long the names above the median on both r and TO, value-weighted with a 5% cap,
+  rebalanced monthly. The 30% delisting haircut applies as in A1–C1.
+- On average it held 87 names (53–110), with turnover of 14.9×/yr (about 62% of the book
+  traded per month, each way).
+
+| Run | Window | CAGR | Sharpe | Vol | Max DD | Beta | Alpha | Turnover/yr | Costs ($100k) | SPY (CAGR / Sharpe / DD) | PSR | PSR excess vs SPY | DSR (N=45) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| DEV @ 5 bps | 2016-03-31 → 2022-12 | 9.7% | 0.52 | 22.8% | −34.2% | 1.08 | −2.0% | 14.9 | 8,113 | 11.6% / 0.68 / −33.8% | 0.91 | **0.41** | **0.00** |
+| stress @ 10 bps | same | 8.9% | 0.49 | 22.8% | −34.7% | 1.08 | −2.7% | 14.9 | 15,774 | 11.6% / 0.68 | 0.89 | 0.34 | 0.00 |
+| stress @ 20 bps | same | 7.2% | **0.42** | 22.8% | −35.6% | 1.08 | −4.2% | 14.9 | 29,824 | 11.6% / **0.68** | 0.86 | 0.22 | 0.00 |
+| *2019–2022 (from the DEV run; after the paper's sample)* | 2019-01 → 2022-12 | 11.8% | 0.55 | | −34.2% | | | | | 13.1% / 0.67 / −33.8% | | 0.50 | |
+| *2016–2018 (from the DEV run)* | 2016-03 → 2018-12 | 6.8% | 0.50 | | −24.1% | | | | | 9.6% / 0.80 / −19.3% | | 0.30 | |
+
+Per year, strategy vs SPY (%): 2016 (partial) +13.8 / +11.1 · 2017 +18.6 / +21.7 · 2018 −11.3 /
+−5.0 · 2019 +21.0 / +31.1 · 2020 +52.3 / +18.5 · 2021 +12.5 / +28.6 · 2022 −24.9 / −18.2.
+
+**Pre-registered bar** (all three must hold):
+
+| Test | Result | Verdict |
+|---|---|---|
+| PSR(excess) ≥ 0.80 | 0.41 | ❌ |
+| DSR > 0.95 | 0.00 | ❌ |
+| Sharpe > SPY's at 20 bps | 0.42 vs 0.68 | ❌ |
+
+**R2-1 FAILS.** It beat SPY in only 2 of 7 years. 2020 accounts for nearly all of its
+relative return: TSLA, NVDA, AMZN, NFLX and MELI were high-turnover winners. We checked for a
+bug: the largest daily moves fall on market-wide days in March 2020, and the top contributors
+are real names. It's a high-beta (1.08), high-volatility, momentum-growth tilt. Costs of
+~0.75%/yr at 5 bps also hurt. That is consistent with the paper's sample ending in 2018.
+
+**R2-2 `spy_vixtarget`** (Božović 2024). The rules:
+- Volatility estimate: σ̂ = κ · mean₂₁(VIX)/100, with **κ = 0.7464**. κ is frozen in code: the
+  median over 1990-01-02 → 2015-12-01 of 21-day forward realized vol ÷ VIX, using S&P 500 total
+  returns (VFINX before 1993-01-29) and FRED VIXCLS, over 6,529 dates. The mean ratio was 0.793
+  and the quartiles 0.616 / 0.902.
+- Weight: w = min(1, 0.16/σ̂), traded only when |Δw| > 0.10.
+- Cash: the rest goes to BIL on DEV, or to the `CASH` T-bill index on PRE_DEV.
+- VIX comes from FRED VIXCLS via `longhist` (VIX), with the same holdout refusal.
+- B1 comparison: B1's existing registry rows were **reused**. An unlogged reproduction
+  matched them exactly (DEV Sharpe 0.7952, PRE_DEV 0.6279 / 0.6190 at 5 / 10 bps). The R2-2
+  PRE_DEV run used B1's window (start 1993-03-01) so the comparison is like-for-like.
+
+| Run | Window | CAGR | Sharpe | Vol | Max DD | Beta | Turnover/yr | SPY (CAGR / Sharpe / DD) | PSR excess | DSR (N=45) | B1 same window (CAGR / Sharpe / DD / turnover) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| DEV @ 5 bps | 2016-02-02 → 2022-12 | 9.3% | **0.66** | 15.3% | −27.7% | 0.80 | **0.89** | 12.4% / 0.72 / −33.8% | 0.03 | 0.00 | 10.2% / **0.80** / −19.9% / **2.70** |
+| PRE_DEV @ 5 bps (`robustness_predev`) | 1993-03-01 → 2015-12 | 8.2% | **0.60** | 15.2% | −44.6% | 0.78 | **0.61** | 8.9% / 0.55 / −55.2% | 0.14 | 0.00 | 8.0% / **0.63** / −44.9% / **2.49** |
+
+Per year on DEV, R2-2 vs B1 vs SPY (%): 2016 +17.0 / +16.5 / +18.6 · 2017 +20.2 / +21.7 / +21.7 ·
+2018 −4.5 / −6.5 / −5.0 · 2019 +29.2 / +25.7 / +31.1 · **2020 +4.0 / +10.1 / +18.5** · 2021 +26.8 /
++26.3 / +28.6 · **2022 −19.3 / −15.7 / −18.2**. On PRE_DEV, 2008 was −31.3% vs SPY's −36.8%.
+
+**Pre-registered bar:**
+
+| Test | Result | Verdict |
+|---|---|---|
+| Sharpe ≥ B1's on DEV | 0.66 vs 0.80 | ❌ |
+| Sharpe ≥ B1's on PRE_DEV | 0.60 vs 0.63 | ❌ |
+| Turnover ≤ B1's | 0.89 vs 2.70 (DEV); 0.61 vs 2.49 (PRE_DEV) | ✅ |
+
+**R2-2 FAILS**, so the conditional R2-3 (term-structure halving) is **not** registered.
+
+It does trade about 3–4× less than B1, and it beats SPY's Sharpe on PRE_DEV (0.60 vs 0.55). It
+loses to B1 because a 21-day mean of VIX reacts slower than 20-day realized volatility to a
+crash that starts from calm (Feb–Mar 2020): VIX averaged over the prior month was still low
+when SPY fell. With κ < 1, it is also fully invested more often. Its 2022 drawdown was worse
+than B1's. This doesn't contradict Božović's 1990–2023 result, which is a monthly
+mean-variance comparison, not a banded daily implementation against our specific B1.
+
+**Bugs and data fixes made before any R2-1 result** (inputs only; the engine is unchanged):
+1. **Multi-class filers had no share count.** Firms such as META, MA, CMCSA, UPS, F and LEN tag
+   their cover-page counts by class, and companyfacts drops dimensional facts, so the
+   fundamentals panel had no `shares_out` for them. R2-1 now builds its own per-filing count
+   (`round2.share_events`): the largest fresh value (dated ≤ 120 days before the filing) among
+   dei EntityCommonStockSharesOutstanding, us-gaap CommonStockSharesOutstanding and us-gaap
+   WeightedAverageNumberOfSharesOutstandingBasic. Coverage of non-financial universe members
+   rose from 87% to **91%**. Still missing: V, and most 20-F foreign filers such as TSM, AZN
+   and BP.
+2. **Split timing.** GOOGL's July 2022 10-Q reported the post-20:1 count dated before the
+   ex-date, which put its market cap at $30T. The same bug class appeared in A1–A3's issuance
+   signal. The builder now tries both the period-end and the filing-date split basis and keeps
+   the one closer to the last accepted count; 1,080 of 70,707 counts used the filing basis.
+3. **XBRL unit errors** (EIX, YUM, FOXA, CNX… 10³–10⁶×). A count more than 10× away from the
+   last accepted one is dropped until a second filing confirms the new level (129
+   name-months). A market cap outside $0.1B–$5T is dropped (847 name-months, mostly small
+   names with bad or pre-IPO counts).
+
+**Limitations:**
+- Share classes (GOOG/GOOGL, FOX/FOXA) each get the company-wide count. That double-weights
+  the company (each class is still capped at 5%) and understates each class's TO.
+- Weighted-average counts lag by up to a quarter.
+- SIC codes are today's, not point-in-time.
+- Turnover uses Alpaca SIP volume, including off-exchange prints. The paper used CRSP volume,
+  and Nasdaq double-counting before 2004 doesn't apply here.
+- About 9% of eligible names have no usable count and are excluded each month.
+- VIXCLS is the 4:15 pm VIX close. It's known before the next open, so a decision at the
+  4:00 close is a small timing liberty, and fills are at the next open anyway.
+- The PRE_DEV SPY uses Yahoo total return; the cash leg is DTB3 T-bills.
 
 ### B1 pre-2016 robustness gate (2026-10-31, rule pre-committed in ISSUES.md)
 
