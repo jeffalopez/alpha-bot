@@ -591,6 +591,11 @@
 
 ## 📋 Backlog
 
+- [ ] **DRAFT prereg (research scout 2026-11, not registered, not run):** `research/prereg/draft_202611_sector_rs_rotation.md`
+  (industry momentum on 9 SPDR sector ETFs; prior: probably fails). Needs a working session to finalize and commit
+  as a registration before any trial.
+- [ ] **DRAFT prereg (research scout 2026-11, not registered, not run):** `research/prereg/draft_202611_lowvol_top500.md`
+  (low-vol top-500 stock sleeve; prior: coin flip; two OPEN points inside). Same: finalize, register, then run.
 - [x] ~~**Report excess-of-T-bill Sharpe everywhere**~~ (done 2026-11-01, see Done).
 - [ ] Fill `sharpe_excess` for the 137 registry rows without saved returns (older stock/intraday trials) only if a decision needs them: it takes deterministic `rerun`s, not new trials.
 - [x] ~~Registered `core_portfolio` wrapper plus parity test~~ (done 2026-10-31, see Done).
@@ -781,6 +786,7 @@
 
 ## ✅ Done
 
+- 2026-11-01: **Monthly research scout** (docs only): no RESEARCH.md entry was past its re-verify date; added the 2026-11 scouting entry (anomaly decay, vol targeting, LLM look-ahead, attention, PDT/Alpaca; no Alpaca fee change found) and two DRAFT preregs (see Backlog). No code, trials or holdout touched.
 - 2026-11-01: Fixed a live-inputs credential bug. Stock slots fetched prices with slot1's key variables, and their GitHub jobs don't hold those (401). Local runs hid it because `.env` holds every key. Verified with a CI-like harness (only the slot's own keys, `.env` loading off): slot2 77 orders, slot3 50, slot6 100, all status ok.
 
 - 2026-11-01: **Slot audit + three stock learning slots** (see Decisions → Slot audit result). Config: slot2
