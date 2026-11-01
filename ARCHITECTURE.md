@@ -2,7 +2,7 @@
 
 > The **current** structure only, one line per module; detail lives in docstrings, and git history is the
 > changelog. Update it on structural changes (rules: CLAUDE.md §2); cap 40,000 chars, warning above 32,000.
-> `tests/test_architecture_doc.py` checks every `src/alpha_bot` module and script is listed and every path exists.
+> `tests/test_architecture_doc.py` checks every `src/alpha_bot` module and script is listed and all paths exist.
 > Archived: the pre-2026-11-01 detailed text in
 > [`docs/history/architecture-detail-2026-11-01.md`](./docs/history/architecture-detail-2026-11-01.md), the old
 > change logs in [`docs/history/architecture-changelog-2026.md`](./docs/history/architecture-changelog-2026.md).
@@ -261,7 +261,7 @@ The engine reads `state/<slot>/HALT_SAFE|DEGRADE` (stop after the order checks, 
 ### Day-trade labs (`.github/workflows/daylab.yml`, slots 4 and 7)
 
 ```
-7 weekday crons (morning + afternoon) ─► slot keys missing? no-op
+8 weekday crons (morning, 14:45 UTC `repair`, afternoon) ─► slot keys missing? no-op
   └─► daylab.py run --execute: account check ─► clock/calendar ─► refresh lab orders ─► reconcile lots
         ├─► exits: open lots ─► OPG sells (before 09:27 ET) or market sells (late)
         ├─► entries in [close−60, close−12) min: data/daylab_data bars ─► each sleeve's signal ─► CLS buys

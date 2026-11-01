@@ -285,8 +285,7 @@ Newest first, one line each; the full text is behind each [full] link.
       **Claude-main decides:**
       - **H1.** A gap-up collared fill can drive cash negative, and the monitor then sets HALT_SAFE (budget buys
         at the worst-case collar price, or treat small negative cash after collared fills as LOG).
-      - **H2.** Lab, winter: a partial OPG exit is held ~5 h and blocks that day's entries (add a 14:45 UTC cron;
-        refresh between exits and entries).
+      - **H2.** ✅ fixed 2026-11-01 (14:45 UTC `--phase repair` cron; orders re-read before entries).
       - **M3.** A self-test skipped by the budget guard can't clear its DEGRADE. **M4.** A monitor run before the
         close on a session day opens `missed_run` HALT_SAFE: never dispatch monitor.yml before the close.
         **M5.** GitHub vs fallback push conflict discards the loser's state (orders safe). **M6.** Equity-sanity
@@ -306,8 +305,8 @@ Newest first, one line each; the full text is behind each [full] link.
 - [ ] **Research audit 2026-11 (data/broker/ops)** (`research/audit/2026-11_data_broker_ops_audit.md`): items 1, 3,
       4 fixed 2026-11-01. Open: (2) paper accounts allow shorting; `no_shorting=true` is an account setting (Needs
       Jeff); (5) never change the fractional leg to `notional`.
-- [ ] **Chaos-drill follow-ups (2026-11-01):** (1) a corrupt `state/<lab>/daylab.json` makes the lab monitor raise
-      before writing `health/<lab>.json` (fix: HALT_SAFE `state_unreadable` finding); (2) `execution/state.load_state`
+- [ ] **Chaos-drill follow-ups (2026-11-01):** (1) ✅ fixed 2026-11-01: a corrupt `state/<lab>/daylab.json` now gives
+      a HALT_SAFE `state_unreadable` finding instead of a crash; (2) `execution/state.load_state`
       and `execution/virtual.load_ledger` raise on a corrupt file; decide whether restoring stays manual.
 - [ ] **Low priority (no live strategy holds these yet):** Alpaca adjusted bars for **XLF** ignore the 2016-09-19 XLRE
       spin-off (fake −17.8% day) and **EWA** has a bad 2019-03-06 print; `data/corporate_actions.py` only repairs
