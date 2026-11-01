@@ -339,7 +339,7 @@
 ## 📋 Backlog
 
 - [ ] **Next:** registered `core_portfolio` wrapper plus parity test, then holdout look #2 for R4-1.
-- [ ] **Freakonomics exploration round** (RESEARCH.md → Freakonomics-style): text-peer lead-lag, hype veto, opportunistic insiders, geographic lead-lag, Friday-8-K veto. One pre-registered trial each.
+- [ ] **Freakonomics exploration round** (RESEARCH.md → Freakonomics-style): text-peer lead-lag, hype veto, opportunistic insiders, geographic lead-lag, Friday-8-K veto. One pre-registered trial each. Geographic lead-lag (FR-X4) ✅ run 2026-10-31: ❌ FAIL (see Done).
 - [ ] `trial_stats()`: apply the decided variance rule (daily-return rows only), and consider
   excluding intraday rows from the Sharpe variance. Right now DSR ≈ 0 for every strategy because
   intraday Sharpes (down to −2.6) blow up the cross-trial variance (RESEARCH.md → Round 3).
@@ -474,6 +474,19 @@
 
 ## ✅ Done
 
+- 2026-10-31: **FR-X4 geographic lead-lag (Parsons-Sabbatucci-Titman 2020) explored once on DEV, ❌ FAIL**
+  (`research/prereg/explore_geo_leadlag.md`; RESEARCH.md → Our backtest results → FR-X4). New free data:
+  `data/geo.py` builds point-in-time HQ (business address + SIC from all 7,771 cached-universe 10-K SEC
+  headers, 0 errors, ≤ 4 req/s, holdout-guarded) and a Census ZIP → CBSA crosswalk (HUD's needs a token).
+  Signal = EW past-month return of ≥ 5 same-metro, different-SIC-2 firms over the v2 top-500 (no top-1000
+  build cached → reduced power). Coverage: 60.6% of members have a signal. (a) IC +0.0172, Newey-West t
+  1.69 < 2.0 → FAIL; positive in 2018–2022, negative 2016–17. Descriptive Q5 − Q1 +0.67%/month (t 2.2).
+  (b) Top quintile Sharpe 0.770 / CAGR 15.1% at 5 bps vs SPY 0.686 / 11.7% and EW universe 0.621 / 11.1%;
+  PSR(excess) 0.889, but excess speed limit FAIL (turnover 14×/yr) and +17 pp of the excess is 2020, when
+  the book leaned on Bay Area tech (SIC-2 splits tech into 35/36/38/48/73, so "other-industry" peers there
+  are mostly tech). **Decision:** not deployable, no confirmation pre-registration from this DEV window;
+  only a new hypothesis (wider peer pool, coarser sector exclusion) could revisit it. 6 registry rows
+  (`geo_leadlag_ic`, `geo_leadlag_q5q1`, `geo_leadlag` @5/@10, `ew_universe_v2` @5/@10); N = 162.
 - 2026-10-31: FRED key also stored as a GitHub secret (Jeff approved).
 - 2026-10-31: **Live fundamentals provider** `data/live_inputs.py` (`live_fundamentals`, `live_stmom_inputs`)
   for `--fundamentals`. Same functions as the backtest (`edgar.fundamentals_panel`, `stock_inputs.*`,

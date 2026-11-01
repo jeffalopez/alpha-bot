@@ -10,7 +10,7 @@
 
 ## Index
 
-- [Freakonomics-style incentive and linkage edges](#freakonomics-style-incentive-and-linkage-edges-exploration-scouting)
+- [Freakonomics-style incentive and linkage edges](#freakonomics-style-incentive-and-linkage-edges-exploration-scouting) (incl. [FR-X4 geographic lead-lag results](#fr-x4-geographic-lead-lag-exploration-dev-run-2026-10-31-fail))
 - [Live readiness: small accounts, protective orders, GitHub live-key isolation](#live-readiness-small-accounts-protective-orders-github-live-key-isolation)
 - [Books: actionable lessons](#books-actionable-lessons-book-playbook)
 - [Macro, cross-asset, and options edges](#macro-cross-asset-and-options-edges)
@@ -39,6 +39,53 @@
 - [Broker choice: Alpaca vs IBKR vs Tradier](#broker-choice-alpaca-vs-ibkr-vs-tradier)
 - [Alpaca market data plans (free IEX vs paid SIP)](#alpaca-market-data-plans-free-iex-vs-paid-sip)
 - [Pattern Day Trader (PDT) rule status](#pattern-day-trader-pdt-rule-status)
+
+---
+
+## Freakonomics-style incentive and linkage edges (exploration scouting)
+
+**Researched:** 2026-10-31 (this entry covers exploration item 4, geographic lead-lag; items 1–3 are
+pre-registered in `research/prereg/explore_freakonomics_r1.md` and get their own entries) · no
+re-verify date (academic findings; the HUD access note below is time-sensitive, re-check by
+2027-01-31 if HUD data is ever needed).
+
+The scouting round's exploration list (task brief; this section's body was missing when its index
+link was committed, so it's reconstructed here): 1 text-peer lead-lag, 2 hype "talk without walk"
+veto, 3 opportunistic insiders, 4 geographic lead-lag, 5 Friday-8-K veto. One pre-registered
+exploration trial each, never deployable directly.
+
+### Item 4: geographic lead-lag (Parsons, Sabbatucci & Titman, RFS 2020)
+- **Finding:** firms headquartered in the same city but in *different sectors* show a return lead-lag;
+  a long-short on it earns ~5–6%/yr risk-adjusted, about half the industry lead-lag effect. Unlike
+  industry lead-lag (strongest in small, thinly traded, low-coverage stocks), the geographic effect is
+  *unrelated* to those investor-scrutiny proxies, which is why it looked promising for a large-cap
+  universe. Proposed mechanism: analysts and investors are organized by sector, not region (analysts
+  common to the leader and the lagger matter, whatever the total coverage).
+- **Free data route (built, `data/geo.py`):** HQ = business address in each 10-K's SEC header
+  (`<acc>-index-headers.html` / `.hdr.sgml`; address and assigned SIC as of the filing date, so it's
+  point-in-time and catches HQ moves). ZIP → CBSA from US Census public-domain files: 2020 ZCTA–county
+  relationship, Vintage 2021 CBSA population estimates (March 2020 OMB delineation), 2020
+  place-by-county. HUD's USPS ZIP–CBSA crosswalk now sits behind an account/API token (plain download
+  returned an empty HTTP 202 on 2026-10-31), so it isn't used. EDGAR address state code `X1` means
+  "UNITED STATES"; other non-state codes are countries or provinces (e.g. `2Q` is the *country*
+  Georgia, `L2` Ireland, `D0` Bermuda).
+- **Our test (DEV, exploration): ❌ FAIL.** IC +0.017, Newey-West t 1.69 vs the 2.0 bar; Q5 − Q1
+  ≈ +7.9%/yr gross (t 2.2, descriptive); top quintile Sharpe 0.77 vs SPY 0.69 at 5 bps, but the
+  excess speed limit fails and the edge sits mostly in 2020 Bay Area holdings. Details: Our backtest
+  results → FR-X4.
+- **What it means for the bot:** not a standalone signal at top-500 breadth. With ~19 metros carrying
+  the signal, the cross-section has few independent bets, and in tech-heavy metros "different SIC-2"
+  peers are still mostly tech (San Jose members are 94% SIC-2 35/36/38/48/73), so part of the
+  "geographic" signal is sector co-movement. Worth revisiting only as a *new* hypothesis with a much
+  wider peer pool (top-1000+) and a coarser sector exclusion (e.g. same GICS / Fama-French 12 sector).
+
+Sources: [IDEAS/RePEc entry, RFS 33(10) 4721–4770](https://ideas.repec.org/a/oup/rfinst/v33y2020i10p4721-4770..html) ·
+[abstract (SUFE academic newsletter)](https://academicnewsletter.sufe.edu.cn/info/352419) ·
+[SEC EDGAR state and country codes](https://www.sec.gov/submit-filings/filer-support-resources/edgar-state-country-codes) ·
+[Census 2020 ZCTA–county relationship](https://www2.census.gov/geo/docs/maps-data/data/rel2020/zcta520/tab20_zcta520_county20_natl.txt) ·
+[Census Vintage 2021 CBSA estimates](https://www2.census.gov/programs-surveys/popest/datasets/2020-2021/metro/totals/cbsa-est2021-alldata.csv) ·
+[Census 2020 places by county](https://www2.census.gov/geo/docs/reference/codes2020/national_place_by_county2020.txt) ·
+[HUD USPS crosswalk (token required)](https://www.huduser.gov/portal/datasets/usps_crosswalk.html)
 
 ---
 
@@ -2299,6 +2346,85 @@ R4-1 (5 strategies, B = 5,000): p(SPA_c) = 0.755.
   fundamentals, so they carry no score (coverage 88% in 2016). The IC drops names that stop
   trading before the next price point (mild survivorship optimism, the same in every IC here).
   Q5−Q1 is equal-weight and gross of costs. Sharpe uses rf = 0.
+
+### FR-X4 geographic lead-lag (exploration, DEV, run 2026-10-31): FAIL
+
+**❌ FAIL on the pre-registered IC bar.** Pre-registration `research/prereg/explore_geo_leadlag.md`
+(committed before any data was fetched; one dated pre-result amendment defining "US address" by EDGAR
+state code). Code: `data/geo.py`, `strategies/explore_geo.py` (`geo_leadlag`, comparator
+`ew_universe_v2`), runner `scripts/explore_geo_leadlag.py`; results pickle
+`~/alpha-bot/data/cache/explore/geo_leadlag_results.pkl`. Run once; 6 registry rows; registry N = 162
+by the DSR rule (182 rows).
+
+- **Setup.** v2 top-500 for both focal stocks and the peer pool (no top-1000 build is cached, so
+  fewer peers per metro: reduced power). HQ = business address in each 10-K's SEC header: 7,771
+  10-Ks for 923 CIKs, 0 fetch errors; usable from acceptance + 1 day to the next 10-K (≤ 456 days).
+  ZIP → CBSA: ZCTA 6,747, place 576, ZIP3 18, unmapped 430 (mostly foreign HQs: Ireland, Bermuda,
+  Switzerland, UK, Canada, Israel; plus a few US addresses outside any CBSA or with a country code).
+  SIC-2 from the same header (none missing). Signal at each month-end = equal-weight past-month
+  return of ≥ 5 *firms* in the same CBSA with a different SIC-2 (share classes = one firm). 40 v2
+  names were added to the CIK map from `data/delisted`; 23 of 1,030 DEV members have no CIK chain
+  (foreign private issuers, FRC/SBNY).
+- **Coverage.** 88.7% of month-end members have a CBSA and SIC-2; **60.6% have a signal** (by year
+  58–65%); ~300 names per month in the IC (min 279). Top metros (covered stocks per month, mean
+  peers): New York 57 (52), San Francisco 36 (26), San Jose 34 (25), Chicago 23 (21), Houston 21
+  (16), Boston 19 (16), Dallas 14 (13), Seattle 13 (12), Washington DC 13 (11), Minneapolis 12 (10),
+  Atlanta 10, Los Angeles 9, Philadelphia 8, Miami 6, Denver 6.
+- **(a) IC (primary).** Lag-1 Spearman IC vs next-month return (open → open), 80 months
+  2016-03 → 2022-11:
+
+  | | mean IC | t | t NW(3) | hit rate |
+  |---|---|---|---|---|
+  | all | **+0.0172** | +1.62 | **+1.69** (bar 2.0) | 56% |
+  | 2016 (10 mo) | −0.0316 | −1.09 | −1.46 | |
+  | 2017 | −0.0052 | −0.17 | −0.18 | |
+  | 2018 | +0.0386 | +1.22 | +1.36 | |
+  | 2019 | +0.0008 | +0.04 | +0.05 | |
+  | 2020 | +0.0392 | +1.45 | +2.01 | |
+  | 2021 | +0.0394 | +1.49 | +1.71 | |
+  | 2022 (10 mo) | +0.0341 | +1.05 | +1.03 | |
+
+- **Descriptive Q5 − Q1** (equal weight, monthly, gross): +0.67%/month, t 2.22 (NW 2.12), ≈ +7.9%/yr,
+  Sharpe 0.86; top quintile +1.47%/month, bottom +0.80%, all covered names +1.17%. Per year
+  (%/month): 2016 −1.02, 2017 −0.01, 2018 +1.26, 2019 −0.31, 2020 +2.24, 2021 +1.14, 2022 +1.21.
+  The rank IC is weaker than the quintile spread because the signal is nearly constant inside a
+  metro (82% of its cross-sectional variance is between metros), so ~300 names are really ~19
+  clusters, and the quintile sort only trades the extreme metros.
+- **(b) Top-quintile portfolio** (enter top 20%, keep while top 40%, EW, monthly, 2016-03-31 →
+  2022-12-30, same dates for all):
+
+  | | Sharpe | CAGR | Max DD | turnover |
+  |---|---|---|---|---|
+  | `geo_leadlag` @5 bps | **0.770** | 15.1% | −34.3% | 14.2×/yr |
+  | `geo_leadlag` @10 bps | 0.737 | 14.3% | −34.3% | 14.2×/yr |
+  | EW universe @5 bps | 0.621 | 11.1% | −37.0% | 1.0×/yr |
+  | EW universe @10 bps | 0.619 | 11.0% | −37.0% | 1.0×/yr |
+  | SPY buy-and-hold | 0.686 | 11.7% | −33.8% | |
+
+  PSR(daily excess vs SPY) 0.889 at 5 bps (0.837 at 10), excess Sharpe 0.47; vs the EW universe
+  PSR of the daily difference 0.949 (0.911 at 10 bps), correlation 0.96; beta 1.07, alpha +2.7%/yr.
+  Carver speed limit: absolute PASS (0.067 vs 0.201 SR/yr), **excess FAIL** (0.188 vs 0.142).
+  Hansen SPA vs SPY p 0.109. DSR (N = 162) 0.002; Harvey-Liu BHY-haircut excess Sharpe 0.00.
+  Per year @10 bps (geo / EW / SPY): 2016 +12.6 / +12.4 / +11.0%; 2017 +19.3 / +19.5 / +21.7%;
+  2018 −4.8 / −7.8 / −4.5%; 2019 +32.5 / +29.4 / +31.1%; **2020 +35.6 / +26.1 / +18.5%**;
+  2021 +23.3 / +21.7 / +28.6%; 2022 −12.8 / −17.7 / −18.2%.
+- **Diagnostics (descriptive, not trials).** The book holds ~75 names in ~9 metros; the largest metro
+  is ~35% of it (max 63%). San Jose or San Francisco is the largest metro in 49 of 82 months, and
+  2020 (when the book leaned on the Bay Area, 42% average top-metro share) supplies +17 pp of the
+  excess over SPY. San Jose members are 94% tech by SIC-2 (35/36/38/48/73), San Francisco 57%, Boston
+  49%, so in those metros the "other-industry" peers are still largely tech: part of the signal is
+  sector co-movement, not geography.
+- **Verdict:** FAIL (bar (a)). Not "promising" either: that needed (a) plus the excess speed limit,
+  which also failed (PSR ≥ 0.80 and beating the EW universe did hold). Directionally consistent with
+  PST (positive IC in 5 of 7 years, spread of the paper's size), but not significant at our breadth,
+  and the portfolio edge is concentrated in one year and one region. Not deployable; no confirmation
+  pre-registration from this DEV window.
+- **Limitations:** top-500 peer pool instead of the brief's top-1000 (fewer peers, ~40% of members
+  without a signal); SIC-2 is a coarse and partly misleading sector split (tech spans 35/36/38/48/73);
+  one fixed CBSA delineation (March 2020) for all of DEV; Census ZCTAs ≠ USPS ZIPs (unique and PO-box
+  ZIPs go through the place or ZIP3 fallback); the header's business address is the filer's
+  registered address, which for a few holding companies isn't the operating HQ; the IC drops names
+  that stop trading before the next price point (as every IC here); Q5 − Q1 is gross and long-short.
 
 ## Strategy evidence: what actually beats the market
 
