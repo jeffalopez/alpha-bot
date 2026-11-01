@@ -73,7 +73,9 @@ need him.
   probable bug such as look-ahead bias, not as a win.
 
 **Never:** use `git push --no-verify` or `--force`, commit secrets, or push to `main` with
-failing tests. Add items that need Jeff's input to *Needs Jeff* in ISSUES.md, then ask him.
+failing tests. One exception (Jeff, 2026-11-01: "keep improving without breaking trading"): moving
+the `last-green` release tag (release.yml's promote, `scripts/rollback_release.sh`) may force-push that tag only.
+Add items that need Jeff's input to *Needs Jeff* in ISSUES.md, then ask him.
 
 ## ⛔ 4. Trading safety rules
 

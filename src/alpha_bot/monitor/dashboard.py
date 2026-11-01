@@ -327,6 +327,23 @@ def minutes(health: dict, root: Path) -> list[str]:
     return L
 
 
+def release_lines(health: dict) -> list[str]:
+    """Which tested version of the code the accounts traded on (health.json -> release)."""
+    r = health.get("release")
+    if not r:
+        return ["No record yet of which code version traded (appears after the next trading run)."]
+    lt = r.get("latest") or {}
+    sha = str(lt.get("sha") or "?")[:7]
+    age = lt.get("age_days")
+    when = f", tested {age:.0f} day(s) ago" if isinstance(age, int | float) else ""
+    L = [f"Trading runs code version **{sha}**{when} (only versions that passed every check trade)."]
+    if len(r.get("in_use") or []) > 1:
+        L.append(f"{len(r['in_use'])} versions were used over the last few days (a newer tested version arrived).")
+    for a in r.get("alerts") or []:
+        L += ["", f"ℹ️ {a.get('detail')} (the bot handles this; nothing for you to do)."]
+    return L
+
+
 def _at(d: date, utc_h: int, utc_m: int) -> datetime:
     return datetime.combine(d, time(utc_h, utc_m), UTC).astimezone(NY)
 
@@ -431,6 +448,7 @@ def render(root: Path, cfg, health: dict, now: datetime, repo_dir: Path | None =
               f"**Note:** {r['comment']}", ""]
     L += ["## What the bot learned this week", ""] + learned(repo_dir, root, repo, today) + [""]
     L += ["## GitHub Actions minutes", ""] + minutes(health, root) + [""]
+    L += ["## Code version", ""] + release_lines(health) + [""]
     L += ["## Coming up", ""] + upcoming(now) + [""]
     wk = sorted((root / "reports" / "weekly").glob("????-??-??.md"))
     L += ["## More detail", ""]

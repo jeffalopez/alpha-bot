@@ -24,6 +24,7 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 - 2026-11-01 (night): **Never-borrow + self-healing fixes merged** (pre-flight H1/M3/M4, merge-review MR-1/3/6/7, rehearsal F1/F2/F3, fractional-rejection handling). Buys are budgeted at the limit price within min(buying power, cash) for every slot. Small overdrafts (≤2% of equity) are LOG + a sell-only `raise_cash` run. The self-test DEGRADEs only on the trading-critical test set (`monitor/selftest.py`) and never stays stale. Day 1 entries are trimmed ~1.5% (slot5 ~4.5%) and topped up by Tuesday's repair. Follow-ups: monitor.yml passes failed test ids to `--tests-failed`; the shadow simulator should model the one-day rotation lag.
 Newest first, one line each; the full text is behind each [full] link.
 
+- 2026-11-01 (late): **Verified releases**: trading runs `last-green` (every check passed), never main HEAD. [full][d11]
 - 2026-11-01 (night): **Day-lab hardening and FWD-0 merged** (post-open repair run, unreadable-state safety). [full][d11]
 - 2026-11-01: **Monday cutover plan** (Jeff): last merge 02:30 PT, final dry run by 03:00 PT; revert, don't fix forward. [full][d11]
 - 2026-11-01 (night): **Merge everything before Monday** (Jeff): security, cross-check, vehicles, congress. [full][d11]
@@ -124,6 +125,10 @@ Newest first, one line each; the full text is behind each [full] link.
 
 ## 🔨 In Progress
 
+- **Verified-release pipeline** ✅ built (`release.yml`, `ops/release.py`). Open (main session, after merge):
+  seed the first `last-green` at the current verified main (README → "How updates reach trading", step 1); until
+  then every trading job runs main HEAD with a LOG `no_green_release` alert. Watch the first push's release run
+  (~16 min) and `health.json` → `release` after the next trading run.
 - **Autonomous research runner** ✅ merged (`research/runner.py`, `research-run.yml`). Open: (1) decide whether to
   set `research_run.enabled: true` in `config/budget.yml` on `main` (the guard reads the switch from the default
   branch only); (2) point the cloud research agent at README → "How autonomous research works"; (3) merge PASS/FAIL

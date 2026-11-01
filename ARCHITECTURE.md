@@ -200,6 +200,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `ops/__init__.py` | Package docstring. |
 | `ops/budget.py` | GitHub Actions minute-budget guard (2,000 min/month), surplus planner, `ops/budget.json`. |
 | `ops/fallback.py` | Local fallback runner on Jeff's Mac: runs a job only when GitHub's run left no trace. |
+| `ops/release.py` | Release pointer: which commit trading runs (`last-green` if recorded green, else newest record). |
 
 ## Data flows
 
@@ -240,6 +241,25 @@ runner: prereg.parse (schema, ≤ 3 free params, no holdout) ─► prereg + cod
 
 The runner has no holdout window and no flag for one. `ALPHA_BOT_RESEARCH_ONLY=1` makes `AlpacaBroker`
 order submit/cancel raise before the client is touched.
+
+### Verified release (`.github/workflows/release.yml`, `ops/release.py`)
+
+```
+push to main (+ nightly 07:15 UTC catch-up, dispatch) ─► concurrency `release` (cancel-in-progress: newest wins)
+  ├─ workflows: workflow-structure tests (never budget-skipped)
+  ├─ tests: budget guard (--job release: daily cap by tier) ─► ruff ─► full pytest
+  │    └─► slot ×7 / lab ×2 / rest: dry runs on a detached copy of paper-reports, each slot's own keys
+  │          (live.py + monitor; daylab run; virtual, combined, dashboard)
+  └─► promote (ALL succeeded, ref = main): scripts/promote_release.sh ─► one atomic tag push:
+        refs/tags/release/history/<UTC>-run<id> (append-only record) + last-green (force-moved, tags only)
+trading job (paper-trade, daylab, monitor, optional; Mac fallback): checkout ─► release.py resolve
+  (git ls-remote: last-green with a record ─► else newest record ─► else main + LOG alert)
+  ─► checkout THAT sha (code + config/) ─► run ─► release/used/<job>.json on paper-reports ─► health.json `release`
+rollback: scripts/rollback_release.sh <sha> (must have a record) ─► last-green moved back
+```
+
+Code and `config/` follow the release; state stays on `paper-reports`; workflow YAML is always main's (read at
+trigger time): keep it thin and compatible with the release. Older code refuses newer-schema state.
 
 ### Live paper trading (`.github/workflows/paper-trade.yml`)
 
@@ -301,13 +321,14 @@ monitor daylab job: refresh ─► surplus after_close ; daylab 19:20 UTC: surpl
 
 Essential jobs (paper `paper`, daylab `lab`, monitor `slot` + `daylab`) are never guarded. Guarded: monitor
 `selftest`, paper-trade `prewarm` and `virtual`, optional.yml, research-run.yml (SURPLUS tier only, off while
-`research_run` is disabled on the default branch). `tests/test_budget.py` fails if a job is in neither class.
+`research_run` is disabled on the default branch), release.yml `tests` (+ its dry runs and promote; release.yml
+`workflows` is essential). `tests/test_budget.py` fails if a job is in neither class.
 
 ### Local fallback (`ops/fallback.py`, launchd on Jeff's Mac)
 
 ```
 launchd (weekdays: morning / afternoon / evening) ─► fallback run --phase P ─► lock; DISABLE file? exit
-  ─► Alpaca calendar (non-session → exit) ─► code/ := origin/main (moved? re-exec once)
+  ─► Alpaca calendar (non-session → exit) ─► code/ := release.py's pick (last-green; moved? re-exec once)
   ─► plan(): per job, evidence that GitHub ran today on paper-reports? present → skip, else run in the act window
   ─► Actions API: a GitHub run in progress → wait, re-plan; still running at cutoff → skip
   ─► run missing jobs with the workflow's exact argv (own cwd/cache, that job's two key variables only)
@@ -348,6 +369,8 @@ Python ≥ 3.11, src layout, packaged with hatchling (`pyproject.toml`). Runtime
 | `.githooks/pre-push` | Runs the doc gate before every push. |
 | `scripts/check_docs.py` | Doc gate (CLAUDE.md §2): ISSUES.md every push, ARCHITECTURE.md on structural changes, size caps. |
 | `scripts/setup.sh` | Points `core.hooksPath` at `.githooks` (once per clone). |
+| `scripts/promote_release.sh` | release.yml's tag-only promote: green record + `last-green` in one atomic push. |
+| `scripts/rollback_release.sh` | Move `last-green` back to a commit that has a green release record (refuses others). |
 | `scripts/push_paper_reports.sh` | The one commit+push step of every job that writes `paper-reports` (per-path add, backoff, rebase retry, never force). |
 | `.claude/settings.json` | `SessionStart` hook: runs `scripts/setup.sh` if hooks are off. |
 | `config/paper_slots.yml` | Slots 1–9 (strategy, params, account, key variables, order policy) and virtual tests. |
@@ -357,6 +380,7 @@ Python ≥ 3.11, src layout, packaged with hatchling (`pyproject.toml`). Runtime
 | `.github/workflows/daylab.yml` | Day-trade lab runs (slots 4, 7); essential, never budget-guarded. |
 | `.github/workflows/monitor.yml` | After-close self-test, per-slot monitor, lab monitor, budget, combined, dashboard. |
 | `.github/workflows/optional.yml` | Optional jobs dispatched by the surplus planner (`intraday` dry runs, `thorough` tests). |
+| `.github/workflows/release.yml` | Verifies every push to main (tests + every slot/lab dry run); moves `last-green` only if all pass. |
 | `.github/workflows/research-run.yml` | Venue B for the research runner: read-only `research` job on the research branch, push-only `publish` job. |
 | `ops/launchd/` | launchd plists for the fallback runner (morning, afternoon, evening). |
 | `scripts/install_fallback.sh`, `scripts/uninstall_fallback.sh` | Install / remove the launchd fallback agents. |

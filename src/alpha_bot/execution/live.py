@@ -107,7 +107,7 @@ from alpha_bot.execution.safeguards import (
     validate_weights,
 )
 from alpha_bot.execution.shadow import fill_slippage, simulate_equity, slippage_summary, tracking
-from alpha_bot.execution.state import load_state, save_state, state_path
+from alpha_bot.execution.state import SCHEMA_FLAG_ALERT, StateSchemaNewer, load_state, save_state, state_path
 from alpha_bot.monitor.flags import clear_resync, read_hold, resync_requested
 from alpha_bot.risk.manager import RiskLimits, RiskManager
 
@@ -459,6 +459,15 @@ class LiveEngine:
         except Exception as e:  # noqa: BLE001 - always leave a report and a consistent state
             msg = f"run failed: {type(e).__name__}: {e}"
             self.report.update(status="error", error=msg, traceback=traceback.format_exc(limit=6))
+            if isinstance(e, StateSchemaNewer) and cfg.execute:
+                try:   # visible to the monitor and health; the engine refuses on every run regardless
+                    from alpha_bot.monitor.flags import HALT_FILE, write_flag
+
+                    write_flag(cfg.state_dir, HALT_FILE, {"since": _time.strftime("%Y-%m-%d"),
+                                                          "alerts": [SCHEMA_FLAG_ALERT], "reason": str(e),
+                                                          "set_by": "engine"})
+                except Exception as e3:  # noqa: BLE001
+                    self.log(f"could not write the HALT_SAFE flag: {e3}")
             if cfg.execute:
                 try:   # reload the last good state from disk; only add the alert
                     st = load_state(spath, cfg.strategy, cfg.params)
