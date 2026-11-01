@@ -167,6 +167,24 @@ def test_rehearse_end_to_end_and_report(tmp_path):
     assert path.name == "spy_voltarget.md" and path.read_text() == md
 
 
+def test_rehearse_shock_symbols_limits_the_shock():
+    p = flat_panels(n=700, seed=3)
+    fields = {}
+    for f in ("open", "high", "low", "close", "volume"):
+        df = getattr(p, f).copy()
+        df["GLD"] = 1e6 if f == "volume" else 50.0 * (1.0002 ** np.arange(len(df)))
+        fields[f] = df
+    two = Panels(**fields, benchmark=p.benchmark, meta=p.meta)
+    s = apply_shock(two, Shock("gap", "gap", -0.10), two.index[400], ["SPY"])
+    pd.testing.assert_series_equal(s.close["GLD"], two.close["GLD"])
+    r = rehearse(HoldSymbol(symbol="GLD"), two, shocks=(Shock("gap −10%", "gap", -0.10),),
+                 shock_dates=(str(two.index[400].date()),), n_paths=50, horizons=(63,), shock_symbols=["SPY"])
+    assert r.settings["shock_symbols"] == ["SPY"]
+    assert r.shocks["impact_vs_base"].abs().max() < 1e-12     # a GLD holder is untouched by an SPY-only gap
+    assert r.shocks["spy_max_dd"].iloc[0] <= -0.09
+    assert "injected into SPY (" in render_report(r)
+
+
 def test_rehearsal_refuses_holdout_data():
     p = flat_panels(n=300, start="2022-06-01")
     assert p.index[-1] >= pd.Timestamp("2023-01-01")

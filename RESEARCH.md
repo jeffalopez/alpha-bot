@@ -23,7 +23,7 @@
 - [Timing, allocation, ML, and intraday: evidence review](#timing-allocation-ml-and-intraday-evidence-review)
 - [Alpaca historical universe data (delisted names, survivorship)](#alpaca-historical-universe-data-delisted-names-survivorship)
 - [Deflated Sharpe ratio (multiple-testing correction)](#deflated-sharpe-ratio-multiple-testing-correction)
-- [Our backtest results](#our-backtest-results) (incl. [Pre-2016 signal check (OSAP/French)](#pre-2016-signal-check-osapfrench-round-1-run-2026-10-31), [Round 3 ETF sleeves](#round-3-etf-sleeves-pre-registered-r3-1-and-r3-2-run-once-2026-10-31))
+- [Our backtest results](#our-backtest-results) (incl. [Pre-2016 signal check (OSAP/French)](#pre-2016-signal-check-osapfrench-round-1-run-2026-10-31), [Round 3 ETF sleeves](#round-3-etf-sleeves-pre-registered-r3-1-and-r3-2-run-once-2026-10-31), [Round 4 ETF portfolios](#round-4-etf-portfolios-c2-b1_gold-and-r4-1-core_portfolio-run-once-2026-10-31))
 - [Our backtest results](#our-backtest-results) (incl. [Validation toolkit: SPA, PBO, haircuts, speed limit, IC](#validation-toolkit-on-the-round-1-registry-run-2026-10-31), [Pre-2016 signal check (OSAP/French)](#pre-2016-signal-check-osapfrench-round-1-run-2026-10-31))
 - [Strategy evidence: what actually beats the market](#strategy-evidence-what-actually-beats-the-market)
 - [Reference: "Investing 101" deck (Roni's long-term approach)](#reference-investing-101-deck-ronis-long-term-approach)
@@ -133,7 +133,8 @@ on cached Alpaca bars) · **Re-verify by:** 2027-04-30 for Alpaca options detail
 
 **Plan:**
 - **C2 B1+gold is pre-registered** (`research/prereg/round2_b1_gold.md`). Because DEV was
-  already seen, it's judged on 2005–2015 plus the holdout only.
+  already seen, it's judged on 2005–2015 plus the holdout only. *Run 2026-10-31: ✅ PASS on 2005–2015
+  (Sharpe 0.74 vs B1 0.63, max DD −26% vs −35%); see Our backtest results → Round 4.*
 - **C3** (unemployment trend × 10-month SMA overlay, using ALFRED vintages) needs a
   **free FRED API key**.
 - Exploration: an own-ETF trend sleeve as a managed-futures proxy, a BAA10Y-change
@@ -1866,7 +1867,124 @@ ISSUES.md variance rule (see Backlog).
   parameters, not for the literature.
 - **Next (not done; each needs its own registration):** holdout look(s) via
   `backtest/holdout.py` (counted as separate looks after B1's), and paper incubation. A
-  combined R3-1 + sleeve portfolio has **not** been tested and would be a new trial.
+  combined R3-1 + sleeve portfolio has **not** been tested and would be a new trial. *(Done in Round 4:
+  R4-1 `core_portfolio`, ✅ PASS.)*
+
+### Round 4 (ETF portfolios): C2 `b1_gold` and R4-1 `core_portfolio`, run once 2026-10-31
+
+Pre-registrations: `research/prereg/round2_b1_gold.md` (C2, registered in round 2) and
+`research/prereg/round4_core_portfolio.md` (R4-1, committed 6dc2f21 before any run). Code:
+`strategies/round4.py`; runner `scripts/round4_trials.py` (one run, `--log`). Data: longhist
+(Yahoo + FRED DTB3, `extend=True`), cash = `CASH` T-bills, weights causal on all history ≤ the
+window end, evaluation from the window's first session (same `evaluate` as round 3). Sharpe uses
+rf = 0. **21 registry rows: 13 trials + 8 `rerun`** (round-3 specs re-run on identical data to save
+return series for SPA; they reproduced round 3 to the 2nd decimal: B1 0.587, sleeve 0.817, blend
+0.788). Registry now 156 rows, N = 142 under `trial_stats()`. Every row has saved returns.
+
+**C2 `b1_gold`** (80% B1 sleeve + 20% GLD, reset at month-ends or on > 5 pp drift; B1's capital
+fraction stayed in 0.75–0.83, mean 0.800). Registered PRE-2016 window 2005-01-03 → 2015-12-31:
+
+| Window, bps | CAGR | Sharpe | Vol | Max DD | Turnover/yr | 2008 |
+|---|---|---|---|---|---|---|
+| **C2, 2005–2015, 5** | 8.3% | **0.742** | 11.6% | **−25.7%** | 2.0 | −16.5% |
+| B1, same data/window, 5 | 7.7% | 0.625 | 13.4% | −35.1% | 2.2 | −22.2% |
+| **C2, 10** | 8.2% | **0.733** | | **−26.0%** | | −16.8% |
+| B1, 10 | 7.6% | 0.617 | | −35.3% | | −22.4% |
+| *DEV 2016–2022, 5 (already seen; descriptive, NOT evidence)* | *9.5%* | *0.878* | *11.0%* | *−17.2%* | *2.4* | *2020 +12.6%, 2022 −12.5%* |
+| *B1, DEV, 5* | *9.6%* | *0.755* | *13.3%* | *−19.5%* | | *2020 +9.5%, 2022 −15.5%* |
+
+SPY over 2005–2015: Sharpe 0.44, max DD −55%. Daily correlation with B1 0.94.
+**Verdict: ✅ PASS** (registered bar: Sharpe > B1's and max DD ≤ B1's at 5 and 10 bps). Speed
+limit (reported, not a C2 bar): 0.017 vs 0.188 ✅. Excess-vs-SPY Sharpe −0.02, SPA p = 1.00: like
+B1, a risk reducer, not an excess-return claim. The edge (+0.12 Sharpe) is about the same size as
+the informal DEV result (+0.08 there on Alpaca data, +0.12 here on longhist DEV), so the DEV
+observation did replicate out of sample. Caveat: 2005–2011 was gold's great bull market (GLD
+×4.3 from 2005-01 to the 2011-08 peak); by 2015-12 it was 45% below that peak. The whole-window
+result held through that gold bear, but one secular gold cycle is most of the evidence (not
+checked sub-period by sub-period).
+
+**R4-1 `core_portfolio`** (allocator blend of B1 / R3-1 / trend sleeve, fixed budgets 40/20/40,
+½ fixed + ½ Ledoit-Wolf inverse-vol, quarterly, 5% band, no overlay). Primary window
+2007-02-28 → 2015-12-31:
+
+| Window, bps | CAGR | Sharpe | Vol | Max DD | Turnover/yr | 2008 |
+|---|---|---|---|---|---|---|
+| **Core, primary, 5** | 6.4% | **0.819** | 8.0% | **−10.2%** | 3.7 | −3.5% |
+| B1 alone | 7.6% | 0.587 | 14.1% | −35.1% | 2.7 | −22.2% |
+| R3-1 `spy_carver` alone | 6.8% | 0.651 | 11.0% | −17.7% | 3.5 | −10.6% |
+| Trend sleeve alone | 4.9% | 0.817 | 6.0% | −9.2% | 4.6 | +13.8% |
+| R3-2 blend (reference, not a bar) | 6.2% | 0.788 | 8.1% | −13.6% | 3.7 | −4.9% |
+| **Core, primary, 10** | 6.2% | **0.796** | | −10.4% | | −3.7% |
+| B1 / R3-1 / sleeve, 10 | 7.4% / 6.6% / 4.6% | 0.577 / 0.635 / 0.779 | | −35.3% / −18.1% / −9.2% | | |
+| Core, primary, 20 | 5.8% | 0.749 | | −10.8% | | |
+| Core, secondary 2003-01-31 → 2015, 5 (reported) | 7.6% | 0.969 | 7.9% | −10.2% | 3.4 | |
+| Core, DEV 2016–2022, 5 (non-inferiority only) | 6.7% | 0.899 | 7.5% | −11.3% | 3.7 | 2020 +7.3%, 2022 −8.1%, COVID −9.8% |
+| B1 / R3-1 / sleeve, DEV, 5 | 9.6% / 8.0% / 3.5% | 0.755 / 0.755 / 0.748 | | −19.5% / −16.6% / −6.3% | | |
+| Core, DEV, 10 | 6.5% | 0.874 | | −11.4% | | |
+
+SPY over the primary window: Sharpe 0.40, max DD −55%. Allocation over the primary window:
+capital B1 31% / R3-1 25% / sleeve 44% (ranges 26–34 / 20–36 / 34–51%), approximate risk shares
+45 / 28 / 27%, 6 allocator resets. Sleeve correlations: B1–R3-1 0.90, B1–sleeve 0.17, R3-1–sleeve
+0.34. Core vs B1 daily correlation 0.91, vs SPY 0.72.
+**Verdict: ✅ PASS**, every registered bar: Sharpe above each sleeve at 5 bps (0.819 vs 0.587 /
+0.651 / 0.817) and 10 bps (0.796 vs 0.577 / 0.635 / 0.779); max DD −10.2% vs B1 −35.1%; speed
+limit 0.047 vs 0.211 ✅ (absolute basis); DEV 0.899 ≥ 0.755 − 0.10.
+
+**Reported, not bars** (N = 142 registry trials): PSR(excess vs SPY) 0.35; excess Sharpe −0.13;
+DSR ≈ 0 (the intraday-dominated variance, see Backlog); Carver ×0.75 haircut Sharpe 0.61;
+Harvey-Liu BHY 0.36. **Hansen SPA vs SPY** on daily excess returns, primary window (2,227 days):
+core alone p(SPA_c) = 1.00; the round-3/4 ETF family (core, B1, R3-1, sleeve, R3-2 blend, C2)
+p = 1.00, every member has negative mean excess (−0.5 to −3.8%/yr). Vol-matched (each series
+levered ex post to SPY's vol, *not* implementable here, no leverage): p(SPA_c) = 0.037, best = R3-2
+blend (t 2.3), core t 2.2. So the family's Sharpe edge over SPY survives the multiple-testing
+search; its return edge does not exist.
+
+**Honest reading:**
+- **C2 passes, but it's B1 with a gold kicker** (ρ 0.94). Good evidence that 20% gold improves B1's
+  risk-adjusted return in 2005–2015; weak evidence beyond one gold cycle.
+- **R4-1 passes by a hair against the trend sleeve at 5 bps** (0.819 vs 0.817; 0.796 vs 0.779 at
+  10). The pre-registered bar was set against the best sleeve precisely because the budgets were
+  chosen knowing sleeve statistics, and it held, but the margin is noise-sized. The real gain is
+  versus the equity sleeves: the same Sharpe as the trend sleeve at ~1.3× its vol and CAGR, and a
+  max DD one third of B1's.
+- **Core vs the simpler R3-2 blend:** better on the registered primary window (0.819 vs 0.788,
+  −10.2% vs −13.6% DD), equal on DEV (0.899 vs 0.90), slightly worse on the long 1980–2022
+  rehearsal (0.94 vs 0.96, *not* evidence, see below). Adding R3-1 buys the slow-bear exit at the
+  cost of one more moving part; the two are near-equivalent.
+- All are drawdown reducers with lower CAGR than SPY and B1 (core 6.4% vs B1 7.6% primary;
+  6.7% vs 9.6% DEV). None is an excess-return claim. The R3-2 caveats (secular bond bull, 2022 as
+  the only stock-bond-down episode) carry over to the core portfolio, 44% of whose capital is the
+  trend sleeve.
+
+**Crash rehearsals** (`scripts/stress_rehearsal.py --set round4`; `reports/stress/core_portfolio.md`,
+`spy_carver.md`, `b1_trend_blend.md`; not trials, nothing logged). 1980–2022 on longhist, 5 bps;
+synthetic shocks hit SPY and EFA only (bonds/gold untouched: optimistic for a 2008-10 or 2020-03
+style "everything falls" day). Before ~1996 the trend sleeve holds only the assets that exist (SPY;
+TLT from 1986, IEF 1991, EFA 1996, GLD 2004, DBC 2006), so the 1980–1992 rows are mostly an
+SPY/TLT trend book on VFINX/VUSTX NAVs.
+
+| Curve | Full 1980–2022 CAGR / Sharpe / Max DD | 1987 | 2000–02 | 2008 GFC | COVID | 2022 | p99 DD 1y / 3y | Longest underwater |
+|---|---|---|---|---|---|---|---|---|
+| Core | 8.3% / 0.94 / −20.4% | −18.1% | −9.0% | −8.3% | −9.8% | −9.3% | −19.7% / −26.0% | 761 |
+| R3-2 blend | 8.7% / 0.96 / −21.4% | −19.6% | −9.1% | −11.6% | −9.6% | −9.2% | −20.8% / −27.2% | 589 |
+| R3-1 | 8.7% / 0.78 / −24.4% (from 1981) | −22.6% | −17.5% | −15.6% | −15.7% | −16.1% | −25.8% / −32.7% | 950 |
+| B1 (earlier report) | 9.4% / 0.72 / −44.9% | −25.6% | −43.0% | −34.5% | −19.1% | −18.8% | −29.5% / −40.0% | 1,609 |
+| SPY | 10.4% / 0.64 / −55.2% | −32.9% | −47.2% | −54.8% | −33.4% | −24.1% | −39.0% / −50.4% | 1,656 |
+
+- **1987 is the worst episode for every curve with a trend sleeve** (core −20.4% max DD, its
+  full-sample worst): a one-day crash out of a calm uptrend, which no monthly or vol-based rule can
+  dodge, and pre-1993 fills are next-day NAVs. Equity-gap shocks: core loses ~−7.5% on a −10% gap
+  and ~−15% on a −20% gap (SPY −10%/−20%); recovery after a −20% gap took 174–621 sessions vs
+  SPY's 178–476, the same "de-risk, then recover slowly" pattern as B1.
+- **R3-1 alone takes the full gap**: it was 100% invested on all three shock dates and doesn't
+  trade on day 0 (−20.7 to −23.9% impact for a −20% gap). Flash crash at the open on a fill day:
+  R3-1 −2.6 to −4.2% (it sold 25–40% at the crashed open); core and blend *gained* about +1%
+  there, because their month-end fills on those dates were net equity purchases at the crashed
+  price (the positive impact shows it), not sales.
+  Open-fill risk cuts both ways; the live-order collar in the backlog still applies.
+- **Draft demotion bands (p99, quarterly review):** core −12.2% in a quarter, −19.7% in a year,
+  −26.0% over three years, underwater > 725 sessions (3y). Blend −13.0% / −20.8% / −27.2%.
+  The 21-day-block bootstrap understates multi-year bears (see the B1 caveat).
 
 ## Strategy evidence: what actually beats the market
 

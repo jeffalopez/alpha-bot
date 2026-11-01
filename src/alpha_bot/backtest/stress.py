@@ -275,8 +275,9 @@ def apply_shock(panels: Panels, shock: Shock, date: Any, symbols: list[str] | No
 
 def shock_table(strategy: SignalStrategy, panels: Panels, shocks: tuple[Shock, ...] = DEFAULT_SHOCKS,
                 dates: tuple[str, ...] = DEFAULT_SHOCK_DATES, horizon: int = 63, slippage_bps: float = 5.0,
-                base: VectorResult | None = None) -> pd.DataFrame:
-    """Re-run `strategy` on each shocked path. Per (shock, date): the strategy's return and max DD
+                base: VectorResult | None = None, shock_symbols: list[str] | None = None) -> pd.DataFrame:
+    """Re-run `strategy` on each shocked path (`shock_symbols`: which symbols get the shock; default
+    every non-cash symbol, see `apply_shock`). Per (shock, date): the strategy's return and max DD
     over the shock day's prior close → `horizon` sessions later, the same for SPY buy-and-hold on
     the shocked path, the strategy's impact vs its unshocked run, its exposure (non-cash gross)
     going in, and sessions until it regains the pre-shock equity."""
@@ -301,7 +302,7 @@ def shock_table(strategy: SignalStrategy, panels: Panels, shocks: tuple[Shock, .
             else:
                 return_window = (d0, w_end)
             s0, s1 = return_window
-            sp = apply_shock(panels, sh, s0)
+            sp = apply_shock(panels, sh, s0, shock_symbols)
             res = run_strategy(strategy, sp, start=base.equity.index[0], slippage_bps=slippage_bps)
             beq = benchmark_equity(sp, start=base.equity.index[0], slippage_bps=slippage_bps)
             s, b = window_stats(res.equity, s0, s1), window_stats(beq, s0, s1)
@@ -411,8 +412,10 @@ def rehearse(strategy: SignalStrategy, panels: Panels, *, name: str | None = Non
              episodes: tuple[Episode, ...] = EPISODES, shocks: tuple[Shock, ...] = DEFAULT_SHOCKS,
              shock_dates: tuple[str, ...] = DEFAULT_SHOCK_DATES, horizon: int = 63, slippage_bps: float = 5.0,
              n_paths: int = 10_000, block: int = 21, seed: int = 0,
-             horizons: tuple[int, ...] = HORIZONS) -> Rehearsal:
-    """Run every rehearsal for one strategy on `panels` (needs `panels.benchmark` = SPY)."""
+             horizons: tuple[int, ...] = HORIZONS, shock_symbols: list[str] | None = None) -> Rehearsal:
+    """Run every rehearsal for one strategy on `panels` (needs `panels.benchmark` = SPY).
+    `shock_symbols` limits the synthetic shocks to those symbols (default: every non-cash symbol).
+    For multi-asset strategies pass the equity symbols, so an equity crash isn't also a bond crash."""
     res = run_strategy(strategy, panels, slippage_bps=slippage_bps)
     start = res.equity.index[0]
     beq = benchmark_equity(panels, start=start, slippage_bps=slippage_bps)
@@ -422,11 +425,14 @@ def rehearse(strategy: SignalStrategy, panels: Panels, *, name: str | None = Non
     return Rehearsal(
         name=name or strategy.name, params=dict(strategy.params), result=res, bench_equity=beq,
         summary=_summary(res.equity, beq), episodes=episode_table(curves, episodes),
-        shocks=shock_table(strategy, panels, shocks, shock_dates, horizon, slippage_bps, base=res),
+        shocks=shock_table(strategy, panels, shocks, shock_dates, horizon, slippage_bps, base=res,
+                           shock_symbols=shock_symbols),
         bootstrap=bootstrap_table(rets, horizons, n_paths, block, seed),
         bench_bootstrap=bootstrap_table(brets, horizons, n_paths, block, seed),
         settings={"slippage_bps": slippage_bps, "n_paths": n_paths, "block": block, "seed": seed,
                   "horizon": horizon, "start": str(start.date()), "end": str(res.equity.index[-1].date()),
+                  "shock_symbols": list(shock_symbols) if shock_symbols is not None
+                  else [c for c in panels.symbols if c not in CASH_LIKE],
                   "meta": {k: panels.meta.get(k) for k in ("source", "spliced", "first_bar") if panels.meta}})
 
 
@@ -466,7 +472,7 @@ def render_report(r: Rehearsal) -> str:
           "| Episode | Window | Return | Max DD | Trough | Recovered | Recover (sessions) | SPY return | SPY max DD "
           "| SPY recovered | SPY recover (sessions) |", "|---|---|---|---|---|---|---|---|---|---|---|"]
     ep = {e.name: e for e in EPISODES}
-    for name, g in r.episodes.groupby("episode", sort=False):
+    for name, g in (r.episodes.groupby("episode", sort=False) if len(r.episodes) else ()):
         a = g[g["curve"] == "strategy"].iloc[0] if (g["curve"] == "strategy").any() else None
         b = g[g["curve"] == "SPY"].iloc[0] if (g["curve"] == "SPY").any() else None
         if a is None or b is None:
@@ -477,7 +483,8 @@ def render_report(r: Rehearsal) -> str:
                  f"{_date(a['recovered'])} | {_num(a['sessions_to_recover'])} | {_pct(b['return'])} | "
                  f"{_pct(b['max_dd'])} | {_date(b['recovered'])} | {_num(b['sessions_to_recover'])} |")
     L += ["", f"## Synthetic shocks (window: shock day's prior close → {s['horizon']} sessions later)", "",
-          "Each shock is injected into SPY's prices (cash untouched) and the strategy is re-run from scratch on "
+          f"Each shock is injected into {', '.join(s.get('shock_symbols') or ['SPY'])} (cash and every other "
+          "symbol untouched) and the strategy is re-run from scratch on "
           "the shocked path. *Impact* = shocked minus unshocked strategy return over the same window. "
           "*Exposure in* = non-cash weight held going into the shock. *Traded day 0* = whether the strategy "
           "filled at that day's open (and the traded fraction of equity). *Recover* = sessions from the prior "
