@@ -232,20 +232,39 @@ def _metrics_row(name: str, params: dict, kind: str, eq: pd.Series, beq: pd.Seri
     }
 
 
+def _total_return_benchmark(data: Panels, notes: str) -> tuple[Panels, str]:
+    """Patch Alpaca's missed SPY distributions into `data.benchmark` (no-op for non-Alpaca panels)."""
+    from alpha_bot.data.benchmark import TR_PATCHED, with_total_return_benchmark  # lazy: avoids an import cycle
+
+    out = with_total_return_benchmark(data, log=None)
+    if out.meta.get("benchmark_adjustment") == TR_PATCHED and "[bench:spy_tr_patched]" not in notes:
+        notes = f"{notes} [bench:spy_tr_patched]".strip()
+    return out, notes
+
+
 def run_dev(strategy: SignalStrategy, panels: Panels, *, fundamentals: Any | None = None,
             start: str | pd.Timestamp | None = "auto", end: str | pd.Timestamp | None = None,
             slippage_bps: float = 5.0, band: float = 0.002, initial_cash: float = 100_000.0,
             max_weight: float | None = None, log: bool = True, registry: Path | None = None,
-            kind: str = "dev", notes: str = "", universe: str = "") -> DevRun:
+            kind: str = "dev", notes: str = "", universe: str = "",
+            benchmark_total_return: bool = True) -> DevRun:
     """Backtest `strategy` on the DEV period (hard-clipped) and log the trial.
 
     start="auto" starts the evaluation at the first rebalance decision (close) with non-zero
     target weights, so signal warm-up isn't scored as cash. It never starts before DEV start.
     SPY buy-and-hold is evaluated over exactly the same window.
+
+    benchmark_total_return (default True since 2026-10-31): patch the two SPY dividends that
+    Alpaca's adjusted bars miss (`data.benchmark.with_total_return_benchmark`). It only acts on
+    benchmarks tagged as Alpaca data (`meta["benchmark_source"]`); registry rows from patched
+    runs get "[bench:spy_tr_patched]" in `notes`. Rows logged before this flag existed used the
+    unpatched benchmark (~15 bp/yr low over DEV).
     """
     if slippage_bps < MIN_SLIPPAGE_BPS:
         raise ValueError(f"slippage_bps must be ≥ {MIN_SLIPPAGE_BPS} (CLAUDE.md §6)")
     data, fund = clip_to_dev(panels, fundamentals, end)
+    if benchmark_total_return:
+        data, notes = _total_return_benchmark(data, notes)
     w = strategy.weights(data, fund)
     if w.index.max() > DEV[1]:
         raise HoldoutViolation("strategy produced rows past DEV end")

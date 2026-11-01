@@ -40,16 +40,16 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from alpha_bot.data import edgar
+from alpha_bot.data import corporate_actions, edgar
+from alpha_bot.data.corporate_actions import CLEAN_SPLIT_RATIOS
 
 SHARED_EDGAR_CACHE = Path(os.path.expanduser("~/alpha-bot/data/cache/edgar"))
 SUBMISSIONS_URL = "https://data.sec.gov/submissions/CIK{cik:010d}.json"
 FINANCIAL_SIC = (6000, 6999)
 SIGNALS_FUNDAMENTAL = ("gross_profitability", "accruals", "net_issuance", "sue")
 
-# Clean split ratios (new shares per old share). Forward and reverse splits.
-_CLEAN = sorted({*(float(x) for x in (1, 1.5, 2, 2.5, 3, 4, 5, 6, 7, 8, 10, 15, 20)),
-                 *(1 / x for x in (1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50))})
+# Clean split ratios (new shares per old share). Forward and reverse splits. Shared list.
+_CLEAN = CLEAN_SPLIT_RATIOS
 
 
 def shared_client() -> edgar.EdgarClient:
@@ -202,19 +202,14 @@ def repair_unadjusted_splits(bars: pd.DataFrame, min_jump: float = 0.4, tol: flo
     Only for instruments that cannot genuinely move that much in a day (cash/T-bill ETFs): a
     close-to-close move beyond `min_jump` that is within `tol` (log) of a clean split ratio
     rescales all earlier prices (and inversely the volume). Returns (bars, [(date, ratio)]).
+
+    Thin wrapper over the shared `data.corporate_actions.repair_unadjusted_splits` with
+    `require_evidence=False` (the caller asserts the instrument can't move that much). The
+    Alpaca loaders (`BulkBars`, `AlpacaDataSource`) now apply the evidence-checked version
+    themselves, so on bars from them this is normally a no-op.
     """
-    b = bars.copy()
-    events = []
-    r = b["close"] / b["close"].shift(1)
-    px = [c for c in ("open", "high", "low", "close", "vwap") if c in b.columns]
-    for d, x in r[(r - 1).abs() > min_jump].items():
-        best = min(_CLEAN, key=lambda c: abs(math.log(x * c)))     # x × (1/ratio) ≈ 1
-        if abs(math.log(x * best)) <= tol:
-            b.loc[b.index < d, px] /= best
-            if "volume" in b.columns:
-                b.loc[b.index < d, "volume"] *= best
-            events.append((d, 1 / best))
-    return b, events
+    b, reps = corporate_actions.repair_unadjusted_splits(bars, require_evidence=False, min_jump=min_jump, tol=tol)
+    return b.copy(), [(pd.Timestamp(r.date), r.multiplier) for r in reps]
 
 
 MAX_ABS_LOG_ISSUANCE =math.log(10)   # a >10× share change in a year is an XBRL unit error or a SPAC

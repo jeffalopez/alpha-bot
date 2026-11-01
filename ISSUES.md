@@ -251,25 +251,42 @@
 
 ## 🐛 Known Bugs
 
-- [ ] **Shared bar cache gets overwritten with shorter ranges.** `BulkBars` replaces a
-      cached symbol when a request's range differs, so agents requesting DEV-only ranges
-      truncated `bulk_all/SPY.pkl`, `QQQ.pkl`, and `IEF.pkl` to 2016–2022. Research is
-      unaffected (it clips to DEV), and later ranges re-fetch automatically. **Fix:** merge
-      ranges in the cache instead of replacing them, with a test.
-- [ ] **Alpaca's adjusted BIL bars are wrong:** BIL's 1-for-2 reverse split on 2017-11-30 isn't
-      applied, which creates a fake **+100% day**. Found by the long-history cross-check
-      (RESEARCH.md → Long price history). Any DEV strategy that parks cash in Alpaca BIL (GTAA,
-      dual momentum) is badly inflated. Fix: repair the split in the Alpaca loader (the
-      `reconcile_adjusted` approach), or use `longhist` `CASH`/BIL for cash.
-      **Partly handled:** `data/stock_inputs.repair_unadjusted_splits()` already repairs it for the
-      strategy library (B1/B2/C1 were rerun, with identical results). Still to do: move the repair
-      into the Alpaca loader itself, so every user gets clean BIL.
-- [ ] **Alpaca's adjusted SPY misses two dividends** (ex 2016-03-18 and 2018-06-15, ~0.5% each),
-      so the DEV SPY benchmark is understated by ~15 bp/yr. Also, Alpaca's daily closes differ
-      from the official close on volatile days (e.g. SPY 2020-03-12: 255.24 vs 248.11). This is
-      noise, not bias. Low priority: note it when an edge vs SPY is under ~0.2%/yr.
+- [ ] **Low priority (noise, not bias):** Alpaca's daily closes differ from the official close on
+      volatile days (e.g. SPY 2020-03-12: 255.24 vs 248.11). Note it when an edge vs SPY is under
+      ~0.2%/yr. (The cache-overwrite, BIL-split and SPY-dividend bugs were fixed 2026-10-31; see Done.)
 
 ## ✅ Done
+
+- 2026-10-31: **Fixed three data bugs (cache overwrite, Alpaca BIL split, Alpaca SPY dividends).**
+  - **Cache overwrite (closed).** `BulkBars` now merges instead of replacing: a request outside the
+    cached range downloads only the missing head/tail (7-day overlap) and merges it (union of dates,
+    newer bars win, manifest keeps the widest contiguous range). If the overlap disagrees by > 0.02%
+    (Alpaca's adjustment base moved), the whole range is re-downloaded. Writes are atomic
+    (temp + `os.replace`) under an `flock`, re-reading the file first; `coverage.json` records
+    first/last bar, bar count and update time per symbol. Tests: a shorter request never shrinks the
+    cache; three concurrent writers keep the union. **Restored coverage** (download only, no 2023+
+    statistics computed): `bulk_all` QQQ, IEF, AGG, DBC, EEM, SHY, VNQ were DEV-only (2016-01-01 →
+    2022-12-31) and now run 2016-01-04 → 2026-10-30 (2,723 bars, same as SPY); SPY itself had already
+    been re-extended by a later request; `bulk_raw` BIL was DEV-only and is now full range.
+    Caveat: processes still running the *old* code don't take the lock and can still overwrite.
+  - **Alpaca BIL reverse split (closed).** New `data/corporate_actions.py` holds the shared repair;
+    `BulkBars` (adjusted reads) and `AlpacaDataSource` (daily bars) apply it, and
+    `stock_inputs.repair_unadjusted_splits` is now a wrapper over it. A clean-ratio jump > 40% is
+    repaired only when the raw move agrees and there's evidence (Alpaca's corporate-actions feed lists
+    the split, which it does for BIL: ex 2017-11-30, 2→1; or the instrument is too quiet to move that
+    much). Every repair is logged and kept in `.repairs`; the cache keeps Alpaca's bars as delivered.
+    Scan of all 1,252 adjusted symbols: 52 clean-ratio jumps checked, **1 repair (BIL 2017-11-30)**;
+    the rest are genuine moves or already-adjusted splits. Repaired BIL DEV CAGR 0.89% vs Yahoo 0.89%
+    (was 11.4%).
+  - **Alpaca SPY missing dividends (closed).** New `data/benchmark.py`:
+    `benchmark_total_return(symbol, start, end)` keeps Alpaca's bars and patches distributions Alpaca
+    skipped, using longhist's cached Yahoo dividend calendar (method `alpaca_patched`, the default;
+    `method="longhist"` returns Yahoo total return directly). On DEV it patches exactly 2016-03-18
+    (0.51%) and 2018-06-15 (0.45%); patched SPY CAGR 11.633% vs Yahoo 11.634% (Alpaca 11.480%).
+    `run_dev` and `run_holdout` use it by default (`benchmark_total_return=True`; rows get
+    `[bench:spy_tr_patched]` in notes); `run_strategy_library.py` patches SPY as asset and benchmark
+    unless `--no-spy-total-return`. **Past registry rows were not re-run or edited**: their DEV SPY
+    benchmark is ~15 bp/yr low (RESEARCH.md → Long price history).
 
 - 2026-10-31: Paper bot verified end-to-end on GitHub Actions (dry run OK). Fixed a secret-upload bug (`--body -` stored a literal "-"). The first live paper orders go in Mon 2026-11-02.
 - 2026-10-31: Alpaca paper keys stored as encrypted GitHub Actions secrets (`ALPACA_API_KEY`, `ALPACA_SECRET_KEY`).
