@@ -1,0 +1,762 @@
+"""Daily paper-trading run: strategy → safeguards → rebalance → market-on-open orders → report.
+
+    python -m alpha_bot.execution.live --strategy NAME [--params JSON] [--execute]
+
+`--dry-run` is the default. Without `--execute`, nothing is submitted and the real state file is
+never modified.
+
+Timing matches the backtests ("decide at the close of t, fill at the open of t+1"). The run
+happens before the open of session D (the fill day), uses bars through t = the previous session,
+and submits whole-share market-on-open orders (Alpaca TIF ``opg``, accepted until 09:28 ET) plus
+``day`` orders for fractional remainders, which also fill at the open.
+
+What one run does:
+ 1. Clock and calendar. In `--execute` mode, if today isn't a trading day, or it's outside
+    [06:00, 09:25) ET, or today's run already completed, or the kill switch says ``halt``,
+    the run does nothing except append a line to ``runs.log``. A dry run plans for the next
+    session anyway and says so.
+ 2. Reconciliation (safeguards.py). Broker positions are checked against the baseline plus the
+    fills of the orders the last run recorded. Unknown orders or a mismatch → halt, alert, and
+    retry next run.
+ 3. Data: recent bars only (data/live.py), then integrity checks (stale, missing, implausible).
+ 4. Strategy targets for t. Any registered `SignalStrategy` or `Strategy`, picked by name. It
+    trades only on its rebalance days (monthly → the first session after a month-end). It also
+    trades on the first run (bootstrap) and, up to 3 times, when the last rebalance didn't fully
+    fill (repair).
+ 5. Pre-trade validation, RiskManager, plan_rebalance, order sanity and turnover checks.
+ 6. Idempotent submission: deterministic client_order_id, ids already at the broker are skipped,
+    and the intent is saved before any order is sent.
+ 7. Shadow test (shadow.py) and a report in ``reports/paper/YYYY-MM-DD.{md,json}``.
+
+Kill switch: env ``ALPHA_BOT_KILL_SWITCH`` (or a file ``<state-dir>/KILL_SWITCH``) containing
+``halt`` (no trading) or ``flatten`` (sell everything at the next open).
+"""
+from __future__ import annotations
+
+import argparse
+import importlib
+import json
+import math
+import os
+import sys
+import time as _time
+import traceback
+from dataclasses import dataclass, field, replace
+from datetime import date, datetime, time, timedelta
+from pathlib import Path
+from typing import Any
+from zoneinfo import ZoneInfo
+
+import pandas as pd
+
+from alpha_bot.backtest.vector import Panels, rebalance_dates
+from alpha_bot.core.types import OrderRequest
+from alpha_bot.execution.base import BrokerError, DuplicateClientOrderId, ExecutionBroker, OrderInfo
+from alpha_bot.execution.rebalance import RebalanceConfig, plan_rebalance
+from alpha_bot.execution.report import write_report
+from alpha_bot.execution.safeguards import (
+    Check,
+    CheckSet,
+    SafeguardConfig,
+    check_data,
+    check_frozen_weight,
+    check_orders,
+    cid_prefix,
+    client_order_id,
+    is_etf,
+    mismatch_signature,
+    reconcile_positions,
+    target_turnover_history,
+    turnover_limit,
+    validate_weights,
+)
+from alpha_bot.execution.shadow import fill_slippage, simulate_equity, slippage_summary, tracking
+from alpha_bot.execution.state import load_state, save_state, state_path
+from alpha_bot.risk.manager import RiskLimits, RiskManager
+
+NY = ZoneInfo("America/New_York")
+
+
+@dataclass
+class LiveConfig:
+    strategy: str
+    params: dict = field(default_factory=dict)
+    execute: bool = False
+    symbols: list[str] | None = None          # explicit universe for signal strategies
+    universe_size: int = 500                  # liquid top-N universe when `symbols` is None
+    lookback_sessions: int = 320
+    fundamentals: str | None = None           # "module:function(panels=, asof=, symbols=) -> fundamentals"
+    capital_cap: float | None = None          # max $ the strategy may deploy (None = whole account)
+    state_dir: Path = Path("state/paper")
+    report_dir: Path = Path("reports/paper")
+    window_start: time = time(6, 0)
+    window_end: time = time(9, 25)            # Alpaca rejects OPG orders after 09:28 ET
+    rebalance: RebalanceConfig | None = None  # None → band 0.002 (signal) / 0.01 (bar strategy)
+    safeguards: SafeguardConfig = field(default_factory=SafeguardConfig)
+    slippage_bps: float = 5.0                 # what the simulator assumes
+    max_repair_attempts: int = 3
+    submit_retries: int = 2
+    retry_wait_s: float = 3.0
+    now: datetime | None = None               # override the broker clock (tests / dry-run only)
+
+
+# ====================================================================== strategy adapters
+@dataclass
+class Decision:
+    t: pd.Timestamp
+    is_decision_day: bool
+    last_decision: pd.Timestamp | None
+    weights: dict[str, float]
+    turnover_history: pd.Series
+    rebalance: str
+
+
+def _import_strategy_modules() -> None:
+    import pkgutil
+
+    import alpha_bot.strategies as pkg
+    importlib.import_module("alpha_bot.strategies.builtin")
+    for mod in pkgutil.iter_modules(pkg.__path__):
+        if mod.name not in {"base", "signal"}:
+            importlib.import_module(f"alpha_bot.strategies.{mod.name}")
+
+
+class SignalAdapter:
+    kind = "signal"
+    default_band = 0.002
+
+    def __init__(self, cls, params: dict, cfg: LiveConfig) -> None:
+        self.strategy = cls(**params)
+        self.name = cls.name
+        self.cfg = cfg
+
+    def lookback(self) -> int:
+        return self.cfg.lookback_sessions
+
+    def symbols(self, data, t: date, sessions: pd.DatetimeIndex) -> list[str]:
+        if self.cfg.symbols:
+            return list(self.cfg.symbols)
+        month_ends = rebalance_dates(sessions, "monthly")
+        asof = month_ends[month_ends <= pd.Timestamp(t)].max()
+        return data.universe(self.cfg.universe_size, asof.date(), sessions)
+
+    def decide(self, bars: dict[str, pd.DataFrame], symbols: list[str], t: pd.Timestamp,
+               calendar: pd.DatetimeIndex, benchmark: str) -> Decision:
+        own = {s: bars[s].loc[:t] for s in symbols if s in bars}
+        bench = bars[benchmark].loc[:t] if benchmark in bars else None
+        panels = Panels.from_bars(own, benchmark=bench)
+        panels.universe = panels.close.notna()
+        cal = calendar.union(panels.index)
+        panels.meta["calendar"] = cal
+        fund = None
+        if self.cfg.fundamentals:
+            mod, fn = self.cfg.fundamentals.split(":")
+            fund = getattr(importlib.import_module(mod), fn)(panels=panels, asof=t, symbols=symbols)
+        W = self.strategy.weights(panels, fund)
+        if t not in W.index:
+            raise ValueError(f"{self.name}: no weights row for {t.date()}")
+        rb = getattr(self.strategy, "rebalance", "monthly")
+        if isinstance(rb, str):
+            dec = rebalance_dates(cal, rb).intersection(W.index)
+            rb_name = rb
+        else:
+            dec = pd.DatetimeIndex(rb).intersection(W.index)
+            rb_name = "custom dates"
+        dec = dec[dec <= t]
+        last = dec.max() if len(dec) else None
+        row = W.loc[last] if last is not None else pd.Series(dtype=float)
+        weights = {s: float(w) for s, w in row.items() if not (isinstance(w, float) and math.isnan(w)) and w != 0}
+        hist = target_turnover_history(W.loc[dec[-24:]] if len(dec) else W.iloc[:0])
+        return Decision(t, t in dec, last, weights, hist, rb_name)
+
+
+class BarAdapter:
+    kind = "bar"
+    default_band = 0.01
+
+    def __init__(self, cls, params: dict, cfg: LiveConfig) -> None:
+        self.strategy = cls(**params)
+        self.name = cls.name
+        self.cfg = cfg
+
+    def lookback(self) -> int:
+        return int(getattr(self.strategy, "lookback_bars", 200)) + 25
+
+    def symbols(self, data, t, sessions) -> list[str]:
+        return list(self.strategy.symbols)
+
+    def decide(self, bars, symbols, t, calendar, benchmark) -> Decision:
+        n = int(getattr(self.strategy, "lookback_bars", 200))
+
+        def at(d: pd.Timestamp) -> dict[str, float]:
+            hist = {s: bars[s].loc[:d].tail(n) for s in symbols if s in bars}
+            return dict(self.strategy.target_weights(hist, d.to_pydatetime()))
+
+        weights = at(t)
+        idx = bars[symbols[0]].loc[:t].index[-20:] if symbols and symbols[0] in bars else pd.DatetimeIndex([])
+        rows = pd.DataFrame([at(d) for d in idx], index=idx).fillna(0.0) if len(idx) else pd.DataFrame()
+        return Decision(t, True, t, weights, target_turnover_history(rows), "daily")
+
+
+def load_live_strategy(name: str, params: dict, cfg: LiveConfig):
+    from alpha_bot.strategies.base import get_strategy
+    from alpha_bot.strategies.signal import get_signal_strategy
+
+    _import_strategy_modules()
+    try:
+        return SignalAdapter(get_signal_strategy(name), params, cfg)
+    except KeyError:
+        pass
+    try:
+        return BarAdapter(get_strategy(name), params, cfg)
+    except KeyError:
+        raise KeyError(f"No registered SignalStrategy or Strategy named {name!r}") from None
+
+
+# ====================================================================== engine
+class RunAbort(Exception):
+    pass
+
+
+def kill_switch(state_dir: Path) -> str | None:
+    v = os.environ.get("ALPHA_BOT_KILL_SWITCH", "").strip().lower()
+    f = Path(state_dir) / "KILL_SWITCH"
+    if not v and f.exists():
+        v = f.read_text().strip().lower() or "halt"
+    return v if v in ("halt", "flatten") else None
+
+
+class LiveEngine:
+    def __init__(self, cfg: LiveConfig, broker: ExecutionBroker, data, log=print) -> None:
+        if not getattr(broker, "paper", False):
+            raise RuntimeError("LiveEngine refuses non-paper brokers")
+        self.cfg = cfg
+        self.broker = broker
+        self.data = data
+        self.log = log or (lambda _m: None)
+        self.checks = CheckSet()
+        self.report: dict[str, Any] = {}
+
+    # -------------------------------------------------------------- helpers
+    def _alert(self, state: dict, msg: str) -> None:
+        stamp = datetime.now(NY).isoformat(timespec="seconds")
+        state.setdefault("alerts", []).append({"time": stamp, "message": msg})
+        self.report.setdefault("alerts", []).append(msg)
+        p = Path(self.cfg.report_dir) / "alerts.log"
+        if self.cfg.execute:
+            p.parent.mkdir(parents=True, exist_ok=True)
+            with p.open("a") as fh:
+                fh.write(f"{stamp} [{self.cfg.strategy}] {msg}\n")
+        self.log(f"ALERT: {msg}")
+
+    def _runs_log(self, status: str, detail: str) -> None:
+        p = Path(self.cfg.report_dir) / "runs.log"
+        p.parent.mkdir(parents=True, exist_ok=True)
+        mode = "execute" if self.cfg.execute else "dry-run"
+        with p.open("a") as fh:
+            fh.write(f"{datetime.now(NY).isoformat(timespec='seconds')} {self.cfg.strategy} {mode} {status}: "
+                     f"{detail}\n")
+
+    # -------------------------------------------------------------- main
+    def run(self) -> dict[str, Any]:
+        cfg = self.cfg
+        spath = state_path(cfg.state_dir, cfg.strategy)
+        try:
+            return self._run(spath)
+        except Exception as e:  # noqa: BLE001 - always leave a report and a consistent state
+            msg = f"run failed: {type(e).__name__}: {e}"
+            self.report.update(status="error", error=msg, traceback=traceback.format_exc(limit=6))
+            if cfg.execute:
+                try:   # reload the last good state from disk; only add the alert
+                    st = load_state(spath, cfg.strategy, cfg.params)
+                    self._alert(st, msg)
+                    save_state(spath, st)
+                except Exception as e2:  # noqa: BLE001
+                    self.log(f"could not record alert in state: {e2}")
+            else:
+                self.log(msg)
+            self.report["checks"] = [c.as_dict() for c in self.checks.checks]
+            self._runs_log("error", msg)
+            if self.report.get("fill_date"):
+                write_report(self.report, cfg.report_dir, dry_run=not cfg.execute)
+            return self.report
+
+    def _run(self, spath: Path) -> dict[str, Any]:
+        cfg, broker = self.cfg, self.broker
+        rep = self.report
+        rep.update(strategy=cfg.strategy, params=cfg.params, mode="execute" if cfg.execute else "dry-run",
+                   generated_at=datetime.now(NY).isoformat(timespec="seconds"), orders=[], skipped=[],
+                   alerts=[], notes=[])
+
+        # 1. clock / calendar / window ------------------------------------------------
+        clock = broker.get_clock()
+        now = (cfg.now or clock.timestamp).astimezone(NY)
+        today = now.date()
+        cal = broker.get_calendar(today - timedelta(days=int(self._lookback_days())), today + timedelta(days=45))
+        sessions = pd.DatetimeIndex(sorted(pd.Timestamp(s.date) for s in cal))
+        is_session = pd.Timestamp(today) in sessions
+        in_window = is_session and cfg.window_start <= now.time() < cfg.window_end and not clock.is_open
+        if is_session and now.time() < cfg.window_end and not clock.is_open:
+            fill_day = pd.Timestamp(today)
+        else:
+            fill_day = sessions[sessions > pd.Timestamp(today)].min()
+        t = sessions[sessions < fill_day].max()
+        rep.update(now=now.isoformat(timespec="seconds"), fill_date=str(fill_day.date()), decision_date=str(t.date()),
+                   in_window=bool(in_window))
+        why_not = None
+        if not is_session:
+            why_not = f"{today} is not a trading day"
+        elif not in_window:
+            why_not = (f"{now:%H:%M} ET is outside the OPG submission window "
+                       f"[{cfg.window_start:%H:%M}, {cfg.window_end:%H:%M})")
+        if cfg.execute and why_not:
+            self._runs_log("noop", why_not)
+            rep.update(status="noop", reason=why_not)
+            return rep
+        if why_not:
+            rep["notes"].append(f"dry-run: {why_not}; planning for the next session {fill_day.date()}")
+
+        state = load_state(spath, cfg.strategy, cfg.params)
+        if cfg.execute and state.get("last_completed") == str(fill_day.date()):
+            self._runs_log("noop", f"already completed for {fill_day.date()}")
+            rep.update(status="noop", reason="already ran today")
+            return rep
+        ks = kill_switch(cfg.state_dir)
+        rep["kill_switch"] = ks
+        if ks == "halt":
+            self._runs_log("noop", "kill switch: halt")
+            rep.update(status="noop", reason="kill switch = halt")
+            return rep
+
+        state["runs"] = state.get("runs", 0) + 1
+        strat = load_live_strategy(cfg.strategy, cfg.params, cfg)
+        rcfg = cfg.rebalance or RebalanceConfig(band=strat.default_band)
+        scfg = cfg.safeguards
+        rep.update(strategy_kind=strat.kind, rebalance_config=rcfg.__dict__)
+
+        # 2. account + reconciliation ---------------------------------------------------
+        acct = broker.get_account()
+        positions = {s: p.qty for s, p in broker.get_positions().items()}
+        rep["account"] = {"equity": acct.equity, "cash": acct.cash, "buying_power": acct.buying_power,
+                          "last_equity": acct.last_equity}
+        prev_fills = self._reconcile(state, positions, fill_day, now)
+        if self.checks.aborted:
+            rep["status"] = "halted"
+            return self._finish(state, spath, rep, complete=False)
+
+        # 3. data ---------------------------------------------------------------------
+        try:
+            symbols = strat.symbols(self.data, t.date(), sessions)
+        except Exception as e:  # noqa: BLE001
+            self.checks.add(Check("universe", False, "abort", f"universe/symbol load failed: {e}"))
+            rep["status"] = "aborted"
+            return self._finish(state, spath, rep, complete=False)
+        bench = scfg.benchmark
+        need = sorted(set(symbols) | set(positions) | {bench})
+        start = sessions[sessions <= t][-strat.lookback():].min() if len(sessions) else t
+        try:
+            bars = self.data.daily_bars(need, start.date(), t.date(), "all")
+        except Exception as e:  # noqa: BLE001
+            self.checks.add(Check("data_fetch", False, "abort", f"bar download failed: {e}"))
+            rep["status"] = "aborted"
+            return self._finish(state, spath, rep, complete=False)
+        rep["universe_size"] = len(symbols)
+        self.checks.extend(check_data(bars, need, t.date(), scfg, self.data.corporate_action_symbols))
+        if self.checks.aborted:
+            rep["status"] = "aborted"
+            return self._finish(state, spath, rep, complete=False)
+        prices = {s: float(df["close"].loc[:t].iloc[-1]) for s, df in bars.items() if len(df.loc[:t])}
+
+        # shadow fills of the previous run (raw opens of its fill day)
+        if prev_fills:
+            fd, infos = prev_fills
+            try:
+                raw = self.data.daily_bars(sorted({o.symbol for o in infos}), date.fromisoformat(fd),
+                                           date.fromisoformat(fd), "raw")
+                opens = {s: float(df["open"].iloc[0]) for s, df in raw.items() if len(df)}
+            except Exception as e:  # noqa: BLE001
+                opens = {}
+                rep["notes"].append(f"shadow: raw opens unavailable ({e})")
+            state.setdefault("shadow_fills", []).extend(fill_slippage(infos, opens, fd))
+
+        # 4. strategy decision ----------------------------------------------------------
+        dec = strat.decide(bars, symbols, t, sessions, bench)
+        rep["decision"] = {"rebalance": dec.rebalance, "is_decision_day": dec.is_decision_day,
+                           "last_decision": str(dec.last_decision.date()) if dec.last_decision is not None else None,
+                           "n_targets": len(dec.weights), "gross": sum(abs(w) for w in dec.weights.values())}
+        lt = state.get("last_target")
+        reason = None
+        targets = dec.weights
+        if ks == "flatten":
+            reason, targets = "kill_switch_flatten", {}
+        elif lt is not None and lt.get("fill_date") == str(fill_day.date()):
+            reason = lt.get("reason") or "rerun"     # same-day re-run after a crash: resume the same trade
+        elif lt is None:
+            reason = "bootstrap"                     # first trade of this strategy: enter the latest target
+        elif dec.is_decision_day:
+            reason = "rebalance_day"
+        elif not lt.get("complete", True) and lt.get("repair_attempts", 0) < cfg.max_repair_attempts:
+            reason = "repair"
+        rep["trade_reason"] = reason
+        if reason is None:
+            rep["notes"].append(f"not a rebalance day ({dec.rebalance}; last decision "
+                                f"{rep['decision']['last_decision']}): holding")
+            rep["status"] = "ok"
+            self._performance(state, acct, positions, prices, t, rcfg)
+            return self._finish(state, spath, rep, complete=True)
+
+        # 5. validation, risk, plan -----------------------------------------------------
+        assets = broker.get_assets(sorted(set(targets) | set(positions)))
+        etfs = {s for s, a in assets.items() if is_etf(a.name)}
+        self.checks.extend(validate_weights(targets, etfs, scfg))
+        if self.checks.aborted:
+            rep["status"] = "aborted"
+            return self._finish(state, spath, rep, complete=False)
+        approved = RiskManager(RiskLimits(max_position_weight=1.0, max_gross_exposure=scfg.max_gross)).apply(targets)
+        for s in sorted(set(approved) | set(positions)):
+            a = assets.get(s)
+            if a is None or not a.tradable:
+                self.checks.add(Check("asset_tradable", False, "freeze", "not tradable / unknown asset", s))
+        frozen = self.checks.frozen
+        self.checks.add(check_frozen_weight(approved, frozen, scfg))
+        if self.checks.aborted:
+            rep["status"] = "aborted"
+            return self._finish(state, spath, rep, complete=False)
+
+        equity = acct.equity if cfg.capital_cap is None else min(acct.equity, cfg.capital_cap)
+        cash = acct.cash - (acct.equity - equity)
+        plan = plan_rebalance(approved, positions, prices, equity, cash,
+                              fractionable={s: a.fractionable for s, a in assets.items()}, cfg=rcfg, frozen=frozen,
+                              buying_power=acct.buying_power - (acct.equity - equity))
+        gross_now = sum(abs(q) * prices.get(s, 0.0) for s, q in positions.items()) / equity
+        boot = sum(approved.values()) if reason == "bootstrap" else (gross_now if reason == "kill_switch_flatten"
+                                                                     else None)
+        lim = turnover_limit(dec.turnover_history, scfg, bootstrap_gross=boot)
+        self.checks.extend(check_orders(plan, positions, cash, etfs, lim, scfg))
+        rep["plan"] = {"turnover": plan.turnover, "turnover_limit": lim, "buy_notional": plan.buy_notional,
+                       "sell_notional": plan.sell_notional, "buy_scale": plan.buy_scale, "notes": plan.notes,
+                       "effective_targets": plan.effective_targets, "equity_used": equity}
+        rep["skipped"] = [s.__dict__ for s in plan.skipped]
+        if self.checks.aborted:
+            rep["status"] = "aborted"
+            rep["orders"] = [self._order_row(o, None, "not submitted (aborted)") for o in plan.orders]
+            return self._finish(state, spath, rep, complete=False)
+
+        # 6. idempotent submission ------------------------------------------------------
+        prefix = cid_prefix(fill_day.date(), cfg.strategy)
+        since = datetime.combine(fill_day.date() - timedelta(days=1), time(12, 0), NY)
+        existing = {o.client_order_id: o for o in broker.get_orders(after=since)
+                    if o.client_order_id.startswith(prefix)}
+        intents = [(client_order_id(fill_day.date(), cfg.strategy, o.symbol, o.side, o.leg), o) for o in plan.orders]
+        error = None
+        if cfg.execute:
+            pend = state.get("pending") if (state.get("pending") or {}).get("fill_date") == str(fill_day.date()) \
+                else {"fill_date": str(fill_day.date()), "orders": {}}
+            for cid, o in intents:
+                pend["orders"].setdefault(cid, {"symbol": o.symbol, "side": o.side.value, "qty": o.qty,
+                                                "tif": o.time_in_force, "leg": o.leg})
+            state["pending"] = pend
+            state["last_target"] = {"decision_date": str(t.date()), "fill_date": str(fill_day.date()),
+                                    "weights": approved, "complete": False, "reason": reason,
+                                    "repair_attempts": (lt or {}).get("repair_attempts", 0) + 1 if reason == "repair"
+                                    else 0}
+            save_state(spath, state)            # intent recorded before anything is sent
+        for cid, o in intents:
+            if cid in existing:
+                rep["orders"].append(self._order_row(o, cid, f"already submitted ({existing[cid].status})"))
+                continue
+            if not cfg.execute:
+                rep["orders"].append(self._order_row(o, cid, "dry-run (not submitted)"))
+                continue
+            if error:
+                rep["orders"].append(self._order_row(o, cid, "not submitted (earlier error)"))
+                continue
+            status = self._submit(OrderRequest(o.symbol, o.qty, o.side, o.time_in_force, cid))
+            if status.startswith("error"):
+                error = status
+                self._alert(state, f"order {cid} failed: {status}; remaining orders skipped, next run resumes")
+            rep["orders"].append(self._order_row(o, cid, status))
+        if cfg.execute and not error:   # verify what the broker accepted
+            for row in rep["orders"]:
+                info = self._lookup(row["client_order_id"])
+                row["broker_status"] = info.status if info else "missing"
+                if info is None or info.status in ("rejected", "canceled", "expired"):
+                    self._alert(state, f"order {row['client_order_id']} is {row['broker_status']} at the broker")
+        dlog = [d for d in state.get("decisions", []) if d["fill_date"] != str(fill_day.date())]
+        dlog.append({"fill_date": str(fill_day.date()), "decision_date": str(t.date()), "weights": approved,
+                     "trade": True, "reason": reason})
+        state["decisions"] = dlog
+        if not cfg.execute:
+            state["last_target"] = {"decision_date": str(t.date()), "fill_date": str(fill_day.date()),
+                                    "weights": approved, "complete": False, "reason": reason, "repair_attempts": 0}
+        rep["status"] = "error" if error else "ok"
+        if error:
+            rep["error"] = error
+        self._performance(state, acct, positions, prices, t, rcfg)
+        return self._finish(state, spath, rep, complete=not error)
+
+    # -------------------------------------------------------------- pieces
+    def _lookback_days(self) -> float:
+        return max(self.cfg.lookback_sessions, 260) * 1.5 + 30
+
+    def _lookup(self, cid: str) -> OrderInfo | None:
+        try:
+            return self.broker.get_order_by_client_id(cid)
+        except BrokerError:
+            return None
+
+    def _submit(self, req: OrderRequest) -> str:
+        for attempt in range(self.cfg.submit_retries + 1):
+            try:
+                self.broker.submit_order(req)
+                return "submitted"
+            except DuplicateClientOrderId:
+                return "already submitted (duplicate id)"
+            except BrokerError as e:
+                # it may have landed despite the error: look before retrying
+                info = self._lookup(req.client_order_id)
+                if info is not None:
+                    return f"submitted (confirmed after error: {e})"
+                if e.status_code is not None and 400 <= e.status_code < 500 and e.status_code != 429:
+                    return f"error: rejected ({e})"
+                if attempt < self.cfg.submit_retries:
+                    _time.sleep(self.cfg.retry_wait_s * (attempt + 1))
+                    continue
+                return f"error: {e}"
+        return "error: unreachable"
+
+    @staticmethod
+    def _order_row(o, cid, status) -> dict:
+        return {"symbol": o.symbol, "side": o.side.value, "qty": o.qty, "tif": o.time_in_force, "leg": o.leg,
+                "est_price": o.est_price, "est_notional": o.notional, "client_order_id": cid, "status": status}
+
+    def _reconcile(self, state: dict, positions: dict[str, float], fill_day: pd.Timestamp, now: datetime):
+        """Check broker positions vs. expected. Returns (fill_date, orders) of the finished previous run."""
+        cfg, scfg = self.cfg, self.cfg.safeguards
+        base = state.get("baseline")
+        if base is None:
+            state["baseline"] = {"as_of": now.isoformat(), "positions": positions}
+            self.checks.add(Check("reconciliation", True, detail="first run: baseline = broker positions"))
+            return None
+        expected = dict(base["positions"])
+        pend = state.get("pending")
+        infos: list[OrderInfo] = []
+        never: list[str] = []
+        if pend:
+            for cid in pend["orders"]:
+                info = self.broker.get_order_by_client_id(cid)
+                if info is None:
+                    never.append(cid)
+                    continue
+                infos.append(info)
+                expected[info.symbol] = expected.get(info.symbol, 0.0) + info.signed_filled_qty
+        expected = {s: q for s, q in expected.items() if abs(q) > 1e-12}
+        known = set(pend["orders"]) if pend else set()
+        after = datetime.fromisoformat(base["as_of"]) - timedelta(minutes=1)
+        unknown = [o for o in self.broker.get_orders(after=after) if o.client_order_id not in known]
+        same_day = bool(pend) and pend["fill_date"] == str(fill_day.date())
+        stale_open = [o for o in infos if not o.is_terminal] if pend and not same_day else []
+        self.report["reconciliation"] = {"expected": expected, "broker": positions,
+                                         "pending_fill_date": pend["fill_date"] if pend else None,
+                                         "pending_orders": len(known), "never_submitted": never,
+                                         "unknown_orders": [o.client_order_id or o.id for o in unknown]}
+        if stale_open:
+            for o in stale_open:
+                if cfg.execute:
+                    try:
+                        self.broker.cancel_order(o.id)
+                    except BrokerError as e:
+                        self.log(f"cancel {o.id} failed: {e}")
+            self.checks.add(Check("stale_open_orders", False, "halt",
+                                  f"{len(stale_open)} orders from {pend['fill_date']} still open; cancel requested"))
+            self._alert(state, "reconciliation halted: stale open orders")
+            return None
+        for o in unknown:
+            self.checks.add(Check("unknown_order", False, "halt",
+                                  f"order {o.client_order_id or o.id} ({o.symbol} {o.side} {o.qty}) not placed by "
+                                  f"this engine", o.symbol))
+        checks, bad = reconcile_positions(expected, positions, scfg)
+        self.checks.extend(checks)
+        if bad or unknown:
+            sig = mismatch_signature(bad) + "|" + ",".join(sorted(o.id for o in unknown))
+            m = state.get("mismatch")
+            if not (m and m.get("signature") == sig):
+                m = {"signature": sig, "days": [], "first_seen": now.isoformat()}
+            fd = str(fill_day.date())
+            if fd not in m["days"]:          # count distinct days, not cron retries within one morning
+                m["days"].append(fd)
+            m["count"] = len(m["days"])
+            state["mismatch"] = m
+            open_now = [o for o in self.broker.get_orders(status="open")]
+            if m["count"] >= scfg.rebaseline_after and not open_now:
+                self._alert(state, f"mismatch persisted {m['count']} runs: re-baselining to broker positions "
+                                   f"({sorted(bad)}; unknown orders {len(unknown)})")
+                self.checks.checks = [c if c.action != "halt" else Check(c.name, False, "none",
+                                                                          c.detail + " (re-baselined)", c.symbol)
+                                      for c in self.checks.checks]
+                state["baseline"] = {"as_of": now.isoformat(), "positions": positions}
+                state["pending"] = None
+                state["mismatch"] = None
+                if state.get("last_target"):
+                    state["last_target"]["complete"] = False
+                return None
+            self._alert(state, f"reconciliation mismatch ({m['count']}/{scfg.rebaseline_after}): "
+                               f"{ {s: v for s, v in bad.items()} } unknown={len(unknown)}; halted, will retry")
+            return None
+        state["mismatch"] = None
+        if pend and not same_day:
+            full = not never and all(o.status == "filled" for o in infos)
+            lt = state.get("last_target")
+            if lt and lt.get("fill_date") == pend["fill_date"]:
+                lt["complete"] = full
+            if not full:
+                self.report["notes"].append(f"orders of {pend['fill_date']} not fully filled: "
+                                            f"{[(o.symbol, o.status, o.filled_qty, o.qty) for o in infos]}"
+                                            f"{' never submitted: ' + str(never) if never else ''}")
+            state["baseline"] = {"as_of": now.isoformat(), "positions": positions}
+            state["pending"] = None
+            self.report["previous_orders"] = [{"client_order_id": o.client_order_id, "symbol": o.symbol,
+                                               "side": o.side, "qty": o.qty, "filled_qty": o.filled_qty,
+                                               "filled_avg_price": o.filled_avg_price, "status": o.status}
+                                              for o in infos]
+            return pend["fill_date"], infos
+        if not pend:
+            state["baseline"] = {"as_of": now.isoformat(), "positions": positions}
+        return None
+
+    def _performance(self, state: dict, acct, positions: dict[str, float], prices: dict[str, float],
+                     t: pd.Timestamp, rcfg: RebalanceConfig) -> None:
+        rep = self.report
+        bench = self.cfg.safeguards.benchmark
+        ts = str(t.date())
+        if acct.last_equity is not None:
+            state.setdefault("equity_log", {})[ts] = acct.last_equity
+        if state.get("start") is None:
+            state["start"] = {"session": ts, "equity": acct.last_equity or acct.equity, "cash": acct.cash,
+                              "positions_value": {s: q * prices.get(s, 0.0) for s, q in positions.items()}}
+        st = state["start"]
+        perf: dict[str, Any] = {"start_session": st["session"], "start_equity": st["equity"],
+                                "equity": acct.equity, "paper_return": acct.equity / st["equity"] - 1}
+        try:
+            syms = sorted({bench} | set(st["positions_value"]) |
+                          {s for d in state.get("decisions", []) for s in d["weights"]})
+            s0 = date.fromisoformat(st["session"])
+            if s0 < t.date():
+                sb = self.data.daily_bars(syms, s0, t.date(), "split")
+                spy = sb[bench]["close"]
+                perf["spy_return"] = float(spy.loc[:t].iloc[-1] / spy.loc[pd.Timestamp(s0)] - 1)
+                sessions = spy.loc[pd.Timestamp(s0):t].index
+                decs = [d for d in state.get("decisions", []) if pd.Timestamp(d["fill_date"]) <= t]
+                sim = simulate_equity(st, decs, sb, sessions, rcfg, self.cfg.slippage_bps)
+                paper = pd.Series({pd.Timestamp(k): v for k, v in state.get("equity_log", {}).items()}).sort_index()
+                perf["tracking"] = tracking(paper, sim)
+                perf["sim_equity_last"] = float(sim.iloc[-1]) if len(sim) else None
+            else:
+                perf["spy_return"] = 0.0
+                perf["tracking"] = {"days": 0}
+        except Exception as e:  # noqa: BLE001 - the report must not fail the run
+            perf["error"] = f"{type(e).__name__}: {e}"
+        fills = state.get("shadow_fills", [])
+        perf["shadow_fills_last"] = [f for f in fills if f["fill_date"] == (fills[-1]["fill_date"] if fills else "")]
+        perf["shadow_slippage_last"] = slippage_summary(perf["shadow_fills_last"])
+        perf["shadow_slippage_all"] = slippage_summary(fills)
+        perf["assumed_slippage_bps"] = self.cfg.slippage_bps
+        rep["performance"] = perf
+        rep["positions"] = {s: {"qty": q, "price": prices.get(s), "value": q * prices.get(s, float("nan")),
+                                "weight": q * prices.get(s, float("nan")) / acct.equity if acct.equity else None}
+                            for s, q in positions.items()}
+
+    def _finish(self, state: dict, spath: Path, rep: dict, complete: bool) -> dict:
+        cfg = self.cfg
+        rep["checks"] = [c.as_dict() for c in self.checks.checks]
+        if rep.get("status") in ("aborted", "halted"):
+            fails = "; ".join(f"{c.name}{'[' + c.symbol + ']' if c.symbol else ''}: {c.detail}"
+                              for c in self.checks.checks if c.action in ("abort", "halt"))
+            self._alert(state, f"run {rep['status']}: {fails}")
+        if "performance" not in rep and rep.get("account"):
+            rep["performance"] = {"note": "not computed (run stopped before data checks)"}
+        if cfg.execute:
+            if complete:
+                state["last_completed"] = rep["fill_date"]
+            save_state(spath, state)
+        else:
+            save_state(spath.with_name(spath.stem + ".dry-run.json"), state)
+        paths = write_report(rep, cfg.report_dir, dry_run=not cfg.execute)
+        rep["report_paths"] = [str(p) for p in paths]
+        self._runs_log(rep["status"], f"fill {rep['fill_date']}, {len(rep.get('orders', []))} orders, "
+                                      f"reason={rep.get('trade_reason')}")
+        return rep
+
+
+# ====================================================================== CLI
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--strategy", required=True)
+    p.add_argument("--params", default="{}", help="JSON dict of strategy params")
+    g = p.add_mutually_exclusive_group()
+    g.add_argument("--dry-run", action="store_true", default=True, help="(default) plan and report, submit nothing")
+    g.add_argument("--execute", action="store_true", help="submit orders to the Alpaca PAPER account")
+    p.add_argument("--symbols", default=None, help="comma-separated universe for signal strategies")
+    p.add_argument("--universe-size", type=int, default=500)
+    p.add_argument("--lookback", type=int, default=320, help="sessions of history for signal strategies")
+    p.add_argument("--fundamentals", default=None, help="module:function providing fundamentals")
+    p.add_argument("--capital-cap", type=float, default=None)
+    p.add_argument("--state-dir", default="state/paper")
+    p.add_argument("--report-dir", default="reports/paper")
+    p.add_argument("--cache-dir", default="data/cache/live")
+    p.add_argument("--band", type=float, default=None)
+    p.add_argument("--min-notional", type=float, default=25.0)
+    p.add_argument("--cash-buffer", type=float, default=0.01)
+    p.add_argument("--order-style", default="opg", choices=["opg", "opg_whole", "day"])
+    p.add_argument("--max-turnover", type=float, default=None)
+    p.add_argument("--max-stock-weight", type=float, default=0.10)
+    p.add_argument("--now", default=None, help="ISO time override (dry-run only, for testing)")
+    return p
+
+
+def config_from_args(a: argparse.Namespace) -> LiveConfig:
+    rcfg = None
+    if a.band is not None or a.min_notional != 25.0 or a.cash_buffer != 0.01 or a.order_style != "opg":
+        rcfg = RebalanceConfig(min_notional=a.min_notional, cash_buffer=a.cash_buffer, order_style=a.order_style,
+                               **({"band": a.band} if a.band is not None else {}))
+    now = None
+    if a.now:
+        if a.execute:
+            raise SystemExit("--now is only allowed with --dry-run")
+        now = datetime.fromisoformat(a.now)
+        now = now if now.tzinfo else now.replace(tzinfo=NY)
+    return LiveConfig(strategy=a.strategy, params=json.loads(a.params), execute=bool(a.execute),
+                      symbols=[s.strip().upper() for s in a.symbols.split(",")] if a.symbols else None,
+                      universe_size=a.universe_size, lookback_sessions=a.lookback, fundamentals=a.fundamentals,
+                      capital_cap=a.capital_cap, state_dir=Path(a.state_dir), report_dir=Path(a.report_dir),
+                      rebalance=rcfg, now=now,
+                      safeguards=replace(SafeguardConfig(), max_turnover=a.max_turnover,
+                                         max_stock_weight=a.max_stock_weight))
+
+
+def main(argv: list[str] | None = None) -> int:
+    a = build_parser().parse_args(argv)
+    cfg = config_from_args(a)
+    import dotenv
+
+    dotenv.load_dotenv(os.path.expanduser("~/alpha-bot/.env"))
+    dotenv.load_dotenv()
+    from alpha_bot.config import load_settings
+    from alpha_bot.data.live import AlpacaLiveData
+    from alpha_bot.execution.alpaca_broker import AlpacaBroker
+
+    settings = load_settings()
+    broker = AlpacaBroker(settings)
+    data = AlpacaLiveData(settings, cache_dir=a.cache_dir, broker=broker)
+    t0 = _time.monotonic()
+    rep = LiveEngine(cfg, broker, data).run()
+    print(f"[live] {cfg.strategy} {rep.get('mode')} status={rep.get('status')} fill={rep.get('fill_date')} "
+          f"orders={len(rep.get('orders', []))} in {_time.monotonic() - t0:.0f}s"
+          + (f" reason={rep.get('reason')}" if rep.get("reason") else ""))
+    for p in rep.get("report_paths", []):
+        print(f"[live] report: {p}")
+    return 1 if rep.get("status") == "error" else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

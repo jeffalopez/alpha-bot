@@ -13,6 +13,15 @@
 
 ## 📌 Decisions made
 
+- 2026-10-31: **Paper bot runs B1 `spy_voltarget` on SPY+BIL** from Mon 2026-11-02 (repo
+  variables `PAPER_STRATEGY`, `PAPER_SYMBOLS`). This starts B1's paper incubation and the
+  live shadow test. Paper trading doesn't depend on the holdout. Real money still needs the
+  holdout pass, the reliability suite, ≥3 months of clean paper tracking, and Jeff + Claude
+  agreeing.
+- 2026-10-31: **Scope: exchange-traded US stocks and ETFs only** (Jeff). ETFs such as GLD
+  (gold), IEF/BIL (Treasuries), and sector funds are in scope because they trade like
+  stocks in the same account. **Crypto, options, and futures are out of scope** for now;
+  their research stays logged for later.
 - 2026-10-31: **Two research tracks** (Jeff wants continuous improvement, including
   offbeat ideas):
   - **Exploration:** cheap and unconventional tests, labeled exploratory, never
@@ -54,6 +63,21 @@
   - σ_target 16% was fixed before any run.
   - Caveat: the excess-over-SPY PSR is only 0.17, so "beats SPY" isn't established. B1 trades
     some CAGR (−2 pts/yr) for lower risk.
+- 2026-10-31: **Paper execution design (Claude, hands-off).** It fills at the opening auction:
+  the daily run happens before the open, sizes at the prior close, and sends whole-share **OPG**
+  orders plus a fractional `day` leg (Alpaca has no fractional OPG). That matches the backtests'
+  "decide at close t, fill at open t+1". Safeguard policy:
+  - A bad *symbol* (stale, missing, an unexplained >40% move, not tradable) is **frozen**: left
+    untraded, with no renormalization.
+  - Feed-level or strategy-level problems **abort** the run: SPY data bad, >20% of target weight
+    frozen, invalid weights (non-finite, short, >10% stock / >100% ETF, gross >1), turnover above
+    max(25%, 1.5× the strategy's own max), or order-sanity failures. The next run retries
+    automatically.
+  - A reconciliation mismatch **halts** the run. The same mismatch on 3 distinct days
+    re-baselines to the broker, with an alert.
+  - A partial or rejected rebalance is **repaired** on up to 3 following days.
+  - Invalid weights are rejected rather than clamped, because clamped weights would trade
+    something the backtest never saw.
 - 2026-10-31: **Hands-off operation.** Jeff delegates all strategy, risk, and technical
   decisions to Claude, with no human monitoring. The **daily loss limit and the
   drawdown check-ins are removed.** Safety comes from code correctness plus automated
@@ -91,6 +115,11 @@
       amount that would be fine to lose, cash only, no margin), and account type (taxable vs
       IRA). Account type decides whether tax-loss harvesting is worth building. Margin
       stays off unless the holdout shows a clear net benefit and Jeff opts in.
+- [ ] **Set two GitHub Actions secrets** (repo → Settings → Secrets and variables → Actions):
+      `ALPACA_API_KEY` and `ALPACA_SECRET_KEY` (the **paper** keys from `.env`). The paper bot
+      (`.github/workflows/paper-trade.yml`) runs once they exist and the branch is pushed. Nothing
+      else is needed. Optional repo *variables* (not secrets): `PAPER_STRATEGY` (default
+      `buy_and_hold`), `PAPER_PARAMS`, `ALPHA_BOT_KILL_SWITCH` (`halt`/`flatten`).
 - [ ] **Optional machine-wide clone hook:** a global git template that enables hooks on any
       plain `git clone` of a jeffalopez repo, even outside Claude Code. Needs Jeff to run
       it, since it changes global git config.
@@ -110,6 +139,12 @@
 - Research campaign: research, the EDGAR data, the harness, and the first strategy library (6
   pre-registered trials) are ✅ done. **Next: the holdout run on the final candidate, B1
   `spy_voltarget`** (not run yet, see Decisions), then the reliability suite and paper loop.
+- Research campaign: research, the EDGAR data, and the harness are ✅ merged. **Next: the
+  strategy library and testing phase** (shortlists in RESEARCH.md).
+- Paper engine ✅ built. It runs `buy_and_hold` SPY until a strategy passes the §6 bar. Then set
+  the `PAPER_STRATEGY` variable. Stock-selection strategies that need fundamentals also need a
+  live `--fundamentals module:function` provider (wrapping `data/stock_inputs.py`), which isn't
+  built yet.
 
 ## 🗺️ Strategy roadmap (each one goes backtest → paper → live, with Jeff's sign-off at each stage)
 
@@ -161,11 +196,22 @@
       partial fills, missing or stale data), and broker reconciliation.
 - [ ] **Paper shadow test:** a daily job compares paper fills and equity with the
       simulator's prediction for the same days, then reports tracking error.
+- [ ] Risk policy items not built yet: sector cap (needs SIC codes from EDGAR) and
+      volatility targeting (strategy library).
+- [ ] **Reliability suite, rest:** property-based tests (`hypothesis`) for engine, rebalance and
+      risk invariants (cash ≥ 0, caps never broken, no leverage), and deterministic replay tests.
+      Failure drills and reconciliation are done (`tests/test_execution.py`).
+- [ ] **Live fundamentals provider** for the paper engine (`--fundamentals`): latest EDGAR
+      signals for the current universe (needs the current-quarter insider data below for
+      insider signals). EDGAR cache would join `actions/cache`.
+- [ ] **First execute run check:** confirm Alpaca accepts pre-market fractional `day` orders
+      (RESEARCH.md → Alpaca order types). If not, switch the workflow to `--order-style opg_whole`.
+- [ ] Review the shadow-test tracking error after ~20 paper sessions. It must be small and
+      explained before any live proposal (CLAUDE.md §4).
+- [ ] **Next: S1 Quality Compounder.** The EDGAR adapter is done (`data/edgar.py`). Next are the screen and the backtest on a point-in-time universe.
 - [ ] Insider data for the *current* quarter (the bulk sets lag a quarter): daily EDGAR index plus Form 4 XML, needed before paper-trading any insider signal.
 - [ ] Universe survivorship: find a source of pre-2018 delisted small/mid-cap tickers (e.g. EDGAR
       CIK→ticker history) to close the gap documented in RESEARCH.md → Alpaca historical universe data.
-- [ ] Paper-trading loop against the broker's paper account.
-- [ ] Risk manager: caps, daily loss limit, kill switch.
 
 ## 🐛 Known Bugs
 
@@ -195,7 +241,22 @@
   and BIL is broken in Alpaca (see Known Bugs). There were 3 sanity trials on PRE_DEV. Faber 10-month SMA: 10.1% CAGR,
   Sharpe 0.81, −20% DD, vs SPY's 8.9%, 0.54, −55%. `trend_sma` 200d: 6.8%, 0.59, −29%. Details are in RESEARCH.md.
   **Decision:** PRE_DEV is a run-once robustness check per finished DEV candidate, never a tuning set.
+- 2026-10-31: **Paper execution engine.** It has seven parts:
+  - `AlpacaBroker`: paper-only, raw-data, retries, idempotent submits;
+  - `plan_rebalance`: band, $25 minimum, 1% cash buffer, fractional/whole shares, OPG + day
+    legs, no shorts or leverage;
+  - safeguards: data integrity, pre-trade validation, turnover sanity, order sanity,
+    reconciliation with automatic retry and re-baseline, deterministic client ids;
+  - the shadow test: fill slippage vs the open, and simulator equity with tracking error;
+  - a daily `LiveEngine` with CLI (dry-run default, clock/calendar window, rebalance-day logic,
+    bootstrap/repair, kill switch, capital cap, markdown + JSON reports);
+  - a lightweight live data path (cold top-500 universe build ~60 s, warm ~10 s);
+  - the `paper-trade` GitHub workflow (reports on the `paper-reports` branch, ~2 min/run).
 
+  There are 40 offline tests with a `FakeBroker`, including failure drills. A real paper dry run
+  of `buy_and_hold` (Sat 2026-10-31) planned 131 SPY market-on-open shares for 2026-11-02. A
+  `momentum_12_1` dry run on the live top-500 universe planned 99 orders, with all safeguards
+  green. No orders were placed, because it was a weekend and outside the OPG window.
 - 2026-10-31: Intraday branch merged. Corrected its trial count from N = 31 to 22 in RESEARCH.md; no verdict changed.
 - 2026-10-31: **S3 intraday built and tested; nothing passes.** I built minute SIP data (DEV only, calendar sessions, DST and
   half-days), an intraday backtester (fills at the next bar open, 2 bps/side + 1 bp MOC, no leverage, flat overnight), and the

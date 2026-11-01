@@ -1,0 +1,210 @@
+"""Target weights + current positions → order list. Pure function, no I/O.
+
+Rules (`plan_rebalance`):
+- **Cash buffer:** if the targets' gross exceeds `1 − cash_buffer` (default 1%), every weight is
+  scaled down so that much stays in cash. That covers overnight gaps between the close we size at
+  and the opening auction we fill in.
+- **Drift band:** a symbol trades only if |target − current weight| ≥ `band`. A held symbol whose
+  target is 0 is always sold in full (same rule as both backtest engines).
+- **Min trade notional:** trades smaller than `min_notional` (default $25) are skipped, except
+  full exits.
+- **Share rounding:** fractionable assets trade to 1e-6 shares. Others round toward zero to whole
+  shares, so a buy never overshoots its target and a sell never oversells.
+- **Order legs:** `order_style="opg"` (default) sends the whole-share part as a market-on-open
+  order (TIF `opg`: fills in the opening auction, matching the backtest's "fill at open t+1").
+  Alpaca doesn't accept fractional OPG orders, so any fractional remainder of a fractionable
+  asset goes as a TIF `day` market order (queued, filled at the open). Remainders under
+  `min_fractional_notional` ($1, Alpaca's minimum) are dropped. `"opg_whole"`: whole shares
+  only. `"day"`: one day order per symbol (used by the simulator).
+- **Never short:** a sell never exceeds the shares held. Negative targets raise.
+- **Never lever:** buys are capped at cash + estimated sell proceeds (and at the broker's
+  non-margin buying power plus sells). If over, buys are scaled down pro rata.
+- Sells are listed before buys.
+"""
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, field
+
+from alpha_bot.core.types import Side
+
+EPS = 1e-9
+
+
+@dataclass(frozen=True)
+class RebalanceConfig:
+    min_notional: float = 25.0
+    band: float = 0.002
+    cash_buffer: float = 0.01
+    min_fractional_notional: float = 1.0
+    order_style: str = "opg"           # "opg" | "opg_whole" | "day"
+    qty_decimals: int = 6
+
+
+@dataclass(frozen=True)
+class PlannedOrder:
+    symbol: str
+    side: Side
+    qty: float
+    time_in_force: str                 # "opg" | "day"
+    est_price: float
+    leg: str = "w"                     # "w" whole-share leg, "f" fractional remainder, "d" single day order
+
+    @property
+    def notional(self) -> float:
+        return self.qty * self.est_price
+
+    @property
+    def signed_qty(self) -> float:
+        return self.qty if self.side is Side.BUY else -self.qty
+
+
+@dataclass(frozen=True)
+class Skipped:
+    symbol: str
+    reason: str
+    target_weight: float
+    current_weight: float
+
+
+@dataclass
+class RebalancePlan:
+    orders: list[PlannedOrder]
+    skipped: list[Skipped]
+    effective_targets: dict[str, float]
+    equity: float
+    buy_notional: float = 0.0
+    sell_notional: float = 0.0
+    buy_scale: float = 1.0
+    notes: list[str] = field(default_factory=list)
+
+    @property
+    def turnover(self) -> float:
+        """Traded notional / equity (sells + buys)."""
+        return (self.buy_notional + self.sell_notional) / self.equity if self.equity > 0 else 0.0
+
+
+def _round_qty(q: float, fractional: bool, decimals: int) -> float:
+    """Round toward zero: whole shares, or `decimals` places for fractional assets."""
+    if fractional:
+        f = 10 ** decimals
+        return math.trunc(q * f) / f
+    return float(math.trunc(q))
+
+
+def effective_weights(targets: dict[str, float], cash_buffer: float) -> dict[str, float]:
+    bad = {s: w for s, w in targets.items() if not (isinstance(w, int | float) and math.isfinite(w)) or w < 0}
+    if bad:
+        raise ValueError(f"targets must be finite and ≥ 0 (no shorts): {bad}")
+    gross = sum(targets.values())
+    cap = 1.0 - cash_buffer
+    scale = cap / gross if gross > cap else 1.0
+    return {s: w * scale for s, w in targets.items() if w > 0}
+
+
+def plan_rebalance(
+    targets: dict[str, float],
+    positions: dict[str, float],
+    prices: dict[str, float],
+    equity: float,
+    cash: float,
+    *,
+    fractionable: dict[str, bool] | None = None,
+    cfg: RebalanceConfig | None = None,
+    frozen: set[str] | frozenset[str] = frozenset(),
+    buying_power: float | None = None,
+) -> RebalancePlan:
+    """Orders that move `positions` (symbol → shares) toward `targets` (symbol → weight of equity).
+
+    `prices` are the sizing prices (latest close). `frozen` symbols are never traded (data problems);
+    their current weight is left alone. `fractionable` defaults to False (whole shares).
+    """
+    cfg = cfg or RebalanceConfig()
+    fractionable = fractionable or {}
+    if not (equity > 0 and math.isfinite(equity)):
+        raise ValueError(f"equity must be positive and finite, got {equity}")
+    tw_all = effective_weights(targets, cfg.cash_buffer)
+    plan = RebalancePlan(orders=[], skipped=[], effective_targets=tw_all, equity=equity)
+
+    deltas: list[tuple[str, float, float, bool]] = []   # symbol, shares delta, price, full exit
+    for sym in sorted(set(tw_all) | {s for s, q in positions.items() if abs(q) > EPS}):
+        cq = float(positions.get(sym, 0.0))
+        tw = tw_all.get(sym, 0.0)
+        px = prices.get(sym)
+        has_px = px is not None and math.isfinite(px) and px > 0
+        cw = cq * px / equity if has_px else float("nan")
+        if sym in frozen:
+            plan.skipped.append(Skipped(sym, "frozen (data/asset check failed)", tw, cw))
+            continue
+        if cq < -EPS:
+            plan.skipped.append(Skipped(sym, "short position held: not managed (never shorts)", tw, cw))
+            continue
+        if not has_px:
+            plan.skipped.append(Skipped(sym, "no valid price", tw, cw))
+            continue
+        frac = bool(fractionable.get(sym, False)) and cfg.order_style != "opg_whole"
+        full_exit = tw == 0.0 and cq > EPS
+        if not full_exit and abs(tw - cw) < cfg.band:
+            plan.skipped.append(Skipped(sym, f"within drift band (|Δw| {abs(tw - cw):.4f} < {cfg.band})", tw, cw))
+            continue
+        if full_exit:
+            dq = -cq if frac or cq == math.trunc(cq) else -float(math.trunc(cq))
+        else:
+            dq = _round_qty(tw * equity / px - cq, frac, cfg.qty_decimals)
+        dq = max(dq, -cq)                                    # never sell more than held
+        if abs(dq) < EPS:
+            plan.skipped.append(Skipped(sym, "rounds to zero shares", tw, cw))
+            continue
+        notional = abs(dq) * px
+        if not full_exit and notional < cfg.min_notional:
+            plan.skipped.append(Skipped(sym, f"below min notional (${notional:,.2f} < ${cfg.min_notional:,.0f})",
+                                        tw, cw))
+            continue
+        if full_exit and notional < cfg.min_fractional_notional:
+            plan.skipped.append(Skipped(sym, f"dust exit below ${cfg.min_fractional_notional:.0f}", tw, cw))
+            continue
+        deltas.append((sym, dq, px, full_exit))
+
+    sells = [(s, dq, px, fe) for s, dq, px, fe in deltas if dq < 0]
+    buys = [(s, dq, px, fe) for s, dq, px, fe in deltas if dq > 0]
+    sell_notional = sum(-dq * px for _, dq, px, _ in sells)
+    buy_notional = sum(dq * px for _, dq, px, _ in buys)
+    available = cash + sell_notional
+    if buying_power is not None:
+        available = min(available, buying_power + sell_notional)
+    available = max(available, 0.0)
+    if buy_notional > available + EPS:
+        scale = available / buy_notional if buy_notional > 0 else 0.0
+        plan.buy_scale = scale
+        plan.notes.append(f"buys scaled ×{scale:.4f} to stay within cash (no leverage)")
+        scaled = []
+        for s, dq, px, fe in buys:
+            q = _round_qty(dq * scale, bool(fractionable.get(s, False)) and cfg.order_style != "opg_whole",
+                           cfg.qty_decimals)
+            if q * px < cfg.min_notional or q < EPS:
+                plan.skipped.append(Skipped(s, "dropped when buys were scaled to available cash",
+                                            tw_all.get(s, 0.0), positions.get(s, 0.0) * px / equity))
+                continue
+            scaled.append((s, q, px, fe))
+        buys = scaled
+        buy_notional = sum(dq * px for _, dq, px, _ in buys)
+
+    for s, dq, px, _fe in sells + buys:
+        side = Side.BUY if dq > 0 else Side.SELL
+        q = abs(dq)
+        if cfg.order_style == "day":
+            plan.orders.append(PlannedOrder(s, side, q, "day", px, "d"))
+            continue
+        whole = float(math.floor(q + EPS))
+        rem = round(q - whole, cfg.qty_decimals)
+        if whole >= 1:
+            plan.orders.append(PlannedOrder(s, side, whole, "opg", px, "w"))
+        if rem > EPS:
+            if rem * px >= cfg.min_fractional_notional:
+                plan.orders.append(PlannedOrder(s, side, rem, "day", px, "f"))
+            else:
+                plan.notes.append(f"{s}: fractional remainder {rem} (${rem * px:.2f}) below "
+                                  f"${cfg.min_fractional_notional:.0f}, dropped")
+    plan.sell_notional = sum(o.notional for o in plan.orders if o.side is Side.SELL)
+    plan.buy_notional = sum(o.notional for o in plan.orders if o.side is Side.BUY)
+    return plan

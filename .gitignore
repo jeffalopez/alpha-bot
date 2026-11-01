@@ -26,3 +26,7 @@ reports/output/
 
 # Claude Code agent worktrees
 .claude/worktrees/
+
+# Paper engine output (committed only to the paper-reports branch by CI)
+/reports/paper/
+/state/

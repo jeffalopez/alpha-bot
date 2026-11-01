@@ -1,0 +1,123 @@
+"""Lightweight daily data path for the live/paper engine.
+
+The research universe (`data/universe.py`) rebuilds ten years of bars for ~14k candidates.
+The daily live run needs none of that:
+
+- **Bars:** only the last `lookback` sessions for the strategy's symbols (adjusted for splits
+  and dividends), requested through the decision date `t` (the free SIP plan refuses ranges
+  ending today). 500 symbols × 300 sessions ≈ 15 requests.
+- **Universe (stock-selection strategies):** the same rule as research (top N by trailing
+  60-session median raw dollar volume, raw close > $5, `build_membership`), but candidates
+  are *today's* active Alpaca common stocks. That is point-in-time for a live decision, so
+  survivorship isn't an issue. It needs ~90 sessions of raw bars for ~5k symbols
+  (~50 requests, ~20 s) and is cached per month-end in `<cache>/live/universe_*.json`, so it
+  is computed at most once a month.
+- **Corporate actions:** looked up only for symbols that fail the implausible-move check.
+
+Nothing here is cached across days except the monthly universe and the asset list, because
+adjusted history changes after every split or dividend.
+"""
+from __future__ import annotations
+
+import json
+import os
+import tempfile
+from datetime import date, timedelta
+from pathlib import Path
+from typing import Protocol
+
+import pandas as pd
+import requests
+
+from alpha_bot.data.bulk import BulkBars, clean_bars
+
+CA_URL = "https://data.alpaca.markets/v1/corporate-actions"
+PRICE_ACTION_TYPES = ("forward_split,reverse_split,unit_split,stock_dividend,spin_off,cash_merger,"
+                      "stock_merger,stock_and_cash_merger,name_change,worthless_removal")
+
+
+class LiveDataSource(Protocol):
+    def daily_bars(self, symbols: list[str], start: date, end: date, adjustment: str = "all"
+                   ) -> dict[str, pd.DataFrame]:
+        """symbol → OHLCV DataFrame indexed by tz-naive session date, `start`..`end` inclusive.
+        Symbols without data are omitted or empty."""
+        ...
+
+    def corporate_action_symbols(self, symbols: list[str], start: date, end: date) -> set[str]:
+        """Symbols with a split, spin-off, merger, etc. with an ex/effective date in [start, end]."""
+        ...
+
+    def universe(self, n: int, asof: date, sessions: pd.DatetimeIndex) -> list[str]:
+        """Top-n liquid common stocks as of session `asof` (data ≤ asof only)."""
+        ...
+
+
+class AlpacaLiveData:
+    def __init__(self, settings=None, cache_dir: Path | str = "data/cache/live", broker=None, log=print) -> None:
+        from alpha_bot.config import load_settings
+
+        self.settings = settings or load_settings()
+        self.cache_dir = Path(os.path.expanduser(str(cache_dir)))
+        self.cache_dir.mkdir(parents=True, exist_ok=True)
+        self.broker = broker
+        self.log = log or (lambda _m: None)
+        self.headers = {"APCA-API-KEY-ID": self.settings.api_key, "APCA-API-SECRET-KEY": self.settings.secret_key}
+
+    def _bulk(self) -> tuple[BulkBars, tempfile.TemporaryDirectory]:
+        # Fresh scratch cache per call: adjusted history must never be reused across days.
+        tmp = tempfile.TemporaryDirectory(prefix="alpha_live_")
+        return BulkBars(self.settings, cache_dir=tmp.name, log=None), tmp
+
+    def daily_bars(self, symbols, start, end, adjustment="all"):
+        bulk, tmp = self._bulk()
+        try:
+            got = bulk.fetch(sorted(set(symbols)), start, end, adjustment=adjustment)
+        finally:
+            tmp.cleanup()
+        cols = ["open", "high", "low", "close", "volume"]
+        return {s: clean_bars(df)[cols] for s, df in got.items() if not df.empty}
+
+    def corporate_action_symbols(self, symbols, start, end):
+        if not symbols:
+            return set()
+        p = {"symbols": ",".join(sorted(symbols)), "types": PRICE_ACTION_TYPES, "start": start.isoformat(),
+             "end": end.isoformat(), "limit": 1000}
+        r = requests.get(CA_URL, headers=self.headers, params=p, timeout=30)
+        r.raise_for_status()
+        out: set[str] = set()
+        for lst in (r.json().get("corporate_actions") or {}).values():
+            for ca in lst:
+                for k in ("symbol", "old_symbol", "new_symbol", "acquiree_symbol", "source_symbol",
+                          "target_symbol"):
+                    if ca.get(k):
+                        out.add(ca[k])
+        return out & set(symbols)
+
+    def universe(self, n, asof, sessions):
+        from alpha_bot.data.universe import build_membership, candidate_symbols
+
+        path = self.cache_dir / f"universe_top{n}_{asof.isoformat()}.json"
+        if path.exists():
+            return json.loads(path.read_text())
+        if self.broker is None:
+            raise RuntimeError("AlpacaLiveData.universe needs a broker for the asset list")
+        assets = self.broker.raw_assets()
+        cands = candidate_symbols({"active": assets, "inactive": []})
+        prior = sessions[sessions <= pd.Timestamp(asof)]
+        start = prior[-90].date() if len(prior) >= 90 else asof - timedelta(days=140)
+        self.log(f"[live-universe] {len(cands)} candidates, raw bars {start}→{asof}")
+        raw = self.daily_bars(list(cands.symbol), start, asof, adjustment="raw")
+        close = pd.DataFrame({s: df["close"] for s, df in raw.items()})
+        vol = pd.DataFrame({s: df["volume"] for s, df in raw.items()})
+        idx = close.index.sort_values()
+        close, vol = close.reindex(idx), vol.reindex(idx)
+        d = pd.Timestamp(asof)
+        if d not in idx:
+            raise RuntimeError(f"no raw bars on {asof} for the universe build")
+        prio = cands.set_index("symbol")["priority"]
+        m = build_membership(close, vol, n=n, priority=prio, dates=pd.DatetimeIndex([d]))
+        members = sorted(m.columns[m.loc[d]].tolist())
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(members))
+        tmp.replace(path)
+        return members

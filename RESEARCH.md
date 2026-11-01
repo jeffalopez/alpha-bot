@@ -27,6 +27,7 @@
 - [SEC EDGAR free fundamentals and insider data](#sec-edgar-free-fundamentals-and-insider-data)
 - [Survivorship: does Alpaca have delisted stocks?](#survivorship-does-alpaca-have-delisted-stocks)
 - [Alpaca paper trading: keys and simulation limits](#alpaca-paper-trading-keys-and-simulation-limits)
+- [Alpaca order types for the daily run (OPG, fractional, client ids)](#alpaca-order-types-for-the-daily-run-opg-fractional-client-ids)
 - [Broker choice: Alpaca vs IBKR vs Tradier](#broker-choice-alpaca-vs-ibkr-vs-tradier)
 - [Alpaca market data plans (free IEX vs paid SIP)](#alpaca-market-data-plans-free-iex-vs-paid-sip)
 - [Pattern Day Trader (PDT) rule status](#pattern-day-trader-pdt-rule-status)
@@ -1174,6 +1175,38 @@ Sources: [arkolith EDGAR API guide](https://arkolith.com/blog/sec-edgar-api-guid
   Account Settings.
 
 Sources: [Alpaca paper trading docs](https://docs.alpaca.markets/us/docs/paper-trading)
+
+## Alpaca order types for the daily run (OPG, fractional, client ids)
+
+**Researched:** 2026-10-31 (fresh search + API probes with paper keys) · **Re-verify by:** 2027-04-30
+
+- **OPG (market-on-open):** TIF `opg` with market or limit orders. Eligible only for the opening
+  auction; anything unfilled is canceled after the open. Orders submitted **after 09:28 ET and
+  before 19:00 ET are rejected**. Orders submitted after 19:00 queue for the next day's auction.
+  Routed to the primary exchange, so the fill may not land exactly at 09:30.
+- **Fractional / notional orders support TIF `day` only.** `opg`, `cls`, `gtc`, `ioc`, and `fok` are
+  not supported. *Implication:* the engine sends the whole-share part as OPG and any fractional
+  remainder as a `day` market order, which queues pre-market and fills at the open (in the
+  continuous market, not the auction). The shadow test measures both legs against the official open.
+  *Unverified until the first execute run:* that a pre-market fractional `day` order is accepted.
+  If it's rejected, the run alerts, repair retries the next day, and `--order-style opg_whole`
+  turns the fractional leg off.
+- `client_order_id`: optional. Orders can be fetched by it (`/orders:by_client_order_id`). The docs
+  page didn't state a length limit or the duplicate behavior. From memory (unverified), it's ≤ 128
+  chars and duplicates are rejected with HTTP 422 "client_order_id must be unique". The engine
+  handles both: it looks the id up before and after errors, and uses ids ≤ 40 chars.
+- **Bars API probe:** `end` as a plain date is **inclusive**. A range ending *today* returns
+  HTTP 403 on the free SIP plan (recent data), so the live run requests bars through the decision
+  date `t` (the previous session).
+- alpaca-py 0.44: `Sort` lives in `alpaca.common.enums`, not `alpaca.trading.enums`. With
+  `raw_data=True` every call returns dicts, which also avoids the `TXSE` exchange-enum crash in
+  `get_all_assets`.
+- Paper account probe (2026-10-31): margin multiplier 4 (`buying_power` 4× cash). The engine uses
+  `non_marginable_buying_power` and its own cash check, so it never borrows.
+
+Sources: [Orders at Alpaca](https://docs.alpaca.markets/docs/orders-at-alpaca),
+[Working with /orders](https://docs.alpaca.markets/docs/working-with-orders), alpaca-py 0.44
+`TimeInForce` docstring.
 
 ## Broker choice: Alpaca vs IBKR vs Tradier
 

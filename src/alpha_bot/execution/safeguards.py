@@ -1,0 +1,314 @@
+"""Automated bug protection for unattended trading (CLAUDE.md §4). No loss-based pauses.
+
+Every check returns `Check` records; the engine decides what to do from their `action`:
+
+- ``freeze``: that one symbol is not traded this run. Its position (if any) is left as it is and the
+  rest of the portfolio trades normally. Weights are *not* renormalized.
+- ``abort``: no orders this run. The run isn't marked complete, so the next scheduled run (the
+  second cron entry, or tomorrow) retries automatically.
+- ``halt``: reconciliation failed. No orders, an alert is written, and the next run retries.
+
+Thresholds (defaults in `SafeguardConfig`):
+
+Data integrity (`check_data`)
+- benchmark (SPY) bars missing, stale, or with an implausible move → **abort** (feed-level problem);
+- a target/held symbol with no bars, a latest bar older than the last completed session (stale),
+  or a non-positive/NaN close → **freeze**;
+- |1-day move| > 40% (adjusted closes, last 5 sessions) with no split/spin-off/merger in Alpaca's
+  corporate-actions feed → **freeze**. Real crashes happen. Freezing just stops us trading on a
+  price we can't verify;
+- frozen symbols carrying > 20% of target weight → **abort** (too much is broken to trade).
+
+Pre-trade validation (`validate_weights`, `check_orders`)
+- any non-finite or negative weight, a stock above 10% (ETFs 100%), or gross > 1 → **abort**.
+  A strategy emitting such weights has a bug. Clamping would trade something the backtest never
+  saw;
+- turnover above the limit → **abort**. The limit is `max_turnover` if set, else
+  max(25%, 1.5 × the strategy's own largest per-rebalance target turnover in the lookback window),
+  never above 205%. A first entry from cash (bootstrap) or a kill-switch flatten is allowed up to
+  its gross + 5%;
+- more than 300 orders, a single buy above the symbol cap + 5% of equity, a sell above the shares
+  held, or buys above cash + sells → **abort**.
+
+Reconciliation (`reconcile_positions`)
+- broker positions vs. the engine's expected positions (last baseline + recorded fills), with a
+  tolerance of 1e-6 shares + 0.01% → **halt** on mismatch. A ratio that is a clean split ratio
+  (2:1, 1:10, …) is accepted as a split. If the *same* mismatch persists for 3 consecutive runs,
+  the broker is taken as the source of truth (re-baseline) with an alert. Transient issues clear
+  on their own, and a stable difference is an external event (corporate action, manual trade).
+
+Idempotency (`client_order_id`)
+- one deterministic id per (fill date, strategy, symbol, side, leg). The broker refuses
+  duplicates, and the engine skips ids already present at the broker, so a re-run never
+  double-trades.
+"""
+from __future__ import annotations
+
+import hashlib
+import math
+import re
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass, field
+from datetime import date
+
+import pandas as pd
+
+from alpha_bot.core.types import Side
+from alpha_bot.execution.rebalance import RebalancePlan
+
+ETF_NAME = re.compile(r"\bETF\b|\bETN\b|\bETP\b|\bFund\b|iShares|SPDR|ProShares|Direxion|Invesco|Vanguard|"
+                      r"WisdomTree|Schwab .*Index|\bTrust\b.*\bSeries\b|Select Sector", re.IGNORECASE)
+CLEAN_SPLITS = sorted({*(float(x) for x in (1.5, 2, 3, 4, 5, 6, 8, 10, 15, 20, 25, 30, 40, 50)),
+                       *(1 / x for x in (1.5, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50))})
+
+
+@dataclass(frozen=True)
+class SafeguardConfig:
+    benchmark: str = "SPY"
+    implausible_move: float = 0.40
+    move_check_sessions: int = 5
+    max_frozen_weight: float = 0.20
+    max_stock_weight: float = 0.10
+    max_etf_weight: float = 1.0
+    max_gross: float = 1.0
+    weight_tol: float = 1e-6
+    turnover_floor: float = 0.25
+    turnover_multiplier: float = 1.5
+    turnover_hard_cap: float = 2.05
+    max_turnover: float | None = None
+    max_orders: int = 300
+    qty_abs_tol: float = 1e-6
+    qty_rel_tol: float = 1e-4
+    rebaseline_after: int = 3
+
+
+@dataclass(frozen=True)
+class Check:
+    name: str
+    ok: bool
+    action: str = "none"        # none | freeze | abort | halt
+    detail: str = ""
+    symbol: str | None = None
+
+    def as_dict(self) -> dict:
+        return {"name": self.name, "ok": self.ok, "action": self.action, "detail": self.detail,
+                "symbol": self.symbol}
+
+
+@dataclass
+class CheckSet:
+    checks: list[Check] = field(default_factory=list)
+
+    def add(self, c: Check) -> Check:
+        self.checks.append(c)
+        return c
+
+    def extend(self, cs: Iterable[Check]) -> None:
+        self.checks.extend(cs)
+
+    @property
+    def frozen(self) -> set[str]:
+        return {c.symbol for c in self.checks if c.action == "freeze" and c.symbol}
+
+    @property
+    def aborted(self) -> bool:
+        return any(c.action in ("abort", "halt") for c in self.checks)
+
+    @property
+    def failures(self) -> list[Check]:
+        return [c for c in self.checks if not c.ok]
+
+
+def is_etf(name: str) -> bool:
+    return bool(name and ETF_NAME.search(name))
+
+
+# ------------------------------------------------------------------ data integrity
+def check_data(bars: dict[str, pd.DataFrame], symbols: Iterable[str], last_session: date,
+               cfg: SafeguardConfig | None = None,
+               corporate_actions: Callable[[list[str], date, date], set[str]] | None = None) -> list[Check]:
+    """Integrity checks for adjusted daily `bars` (session-date index) through `last_session`."""
+    cfg = cfg or SafeguardConfig()
+    t = pd.Timestamp(last_session)
+    out: list[Check] = []
+    suspects: dict[str, tuple[pd.Timestamp, float]] = {}
+    syms = sorted(set(symbols) | {cfg.benchmark})
+    for s in syms:
+        bench = s == cfg.benchmark
+        fail = "abort" if bench else "freeze"
+        df = bars.get(s)
+        if df is None or df.empty:
+            out.append(Check("missing_bars", False, fail, "no bars returned", s))
+            continue
+        last = pd.Timestamp(df.index.max())
+        if last < t:
+            out.append(Check("stale_data", False, fail, f"latest bar {last.date()} < last session {t.date()}", s))
+            continue
+        c = df["close"].loc[:t]
+        px = c.iloc[-1] if len(c) else float("nan")
+        if not (isinstance(px, int | float) and math.isfinite(px) and px > 0):
+            out.append(Check("bad_price", False, fail, f"close on {t.date()} = {px}", s))
+            continue
+        rets = c.pct_change(fill_method=None).iloc[-cfg.move_check_sessions:]
+        big = rets[rets.abs() > cfg.implausible_move]
+        if len(big):
+            suspects[s] = (pd.Timestamp(big.index[-1]), float(big.iloc[-1]))
+    if suspects:
+        explained: set[str] = set()
+        start = min(d for d, _ in suspects.values()) - pd.Timedelta(days=7)
+        if corporate_actions is not None:
+            try:
+                explained = corporate_actions(sorted(suspects), start.date(), t.date())
+            except Exception as e:  # noqa: BLE001 - unexplained when the lookup fails
+                out.append(Check("corporate_action_lookup", False, "none", f"lookup failed: {e}"))
+        for s, (d, r) in suspects.items():
+            if s in explained:
+                out.append(Check("implausible_move", True, "none",
+                                 f"{r:+.1%} on {d.date()} explained by a corporate action", s))
+            else:
+                act = "abort" if s == cfg.benchmark else "freeze"
+                out.append(Check("implausible_move", False, act,
+                                 f"{r:+.1%} on {d.date()} > ±{cfg.implausible_move:.0%} with no corporate action", s))
+    if not any(c.symbol == cfg.benchmark and not c.ok for c in out):
+        out.append(Check("benchmark_data", True, detail=f"{cfg.benchmark} current through {t.date()}"))
+    return out
+
+
+def check_frozen_weight(targets: dict[str, float], frozen: set[str], cfg: SafeguardConfig | None = None) -> Check:
+    cfg = cfg or SafeguardConfig()
+    w = sum(abs(targets.get(s, 0.0)) for s in frozen)
+    if w > cfg.max_frozen_weight:
+        return Check("frozen_weight", False, "abort",
+                     f"frozen symbols carry {w:.1%} of target weight > {cfg.max_frozen_weight:.0%}: {sorted(frozen)}")
+    return Check("frozen_weight", True, detail=f"{len(frozen)} frozen, {w:.1%} of target weight")
+
+
+# ------------------------------------------------------------------ pre-trade validation
+def validate_weights(targets: dict[str, object], etfs: set[str], cfg: SafeguardConfig | None = None) -> list[Check]:
+    cfg = cfg or SafeguardConfig()
+    out: list[Check] = []
+    finite: dict[str, float] = {}
+    for s, w in targets.items():
+        if not isinstance(w, int | float) or isinstance(w, bool) or not math.isfinite(w):
+            out.append(Check("weight_finite", False, "abort", f"weight {w!r}", s))
+            continue
+        finite[s] = float(w)
+        if w < -cfg.weight_tol:
+            out.append(Check("no_shorts", False, "abort", f"negative weight {w:.4f}", s))
+        cap = cfg.max_etf_weight if s in etfs else cfg.max_stock_weight
+        if w > cap + cfg.weight_tol:
+            out.append(Check("position_cap", False, "abort",
+                             f"weight {w:.4f} > cap {cap:.2f} ({'ETF' if s in etfs else 'stock'})", s))
+    gross = sum(abs(w) for w in finite.values())
+    if gross > cfg.max_gross + cfg.weight_tol:
+        out.append(Check("gross_exposure", False, "abort", f"gross {gross:.4f} > {cfg.max_gross:.2f}"))
+    if not out:
+        out.append(Check("weights_valid", True, detail=f"{len(finite)} names, gross {gross:.4f}"))
+    return out
+
+
+def target_turnover_history(decision_rows: pd.DataFrame) -> pd.Series:
+    """Two-sided target turnover Σ|w_t − w_{t−1}| between consecutive decision rows."""
+    if decision_rows is None or len(decision_rows) < 2:
+        return pd.Series(dtype=float)
+    w = decision_rows.fillna(0.0)
+    return w.diff().abs().sum(axis=1).iloc[1:]
+
+
+def turnover_limit(history: pd.Series, cfg: SafeguardConfig | None = None, *, bootstrap_gross: float | None = None
+                   ) -> float:
+    cfg = cfg or SafeguardConfig()
+    if cfg.max_turnover is not None:
+        lim = cfg.max_turnover
+    else:
+        h = float(history.max()) if len(history) else 0.0
+        lim = max(cfg.turnover_floor, cfg.turnover_multiplier * h)
+    if bootstrap_gross is not None:
+        lim = max(lim, bootstrap_gross + 0.05)
+    return min(lim, cfg.turnover_hard_cap)
+
+
+def check_orders(plan: RebalancePlan, positions: dict[str, float], cash: float, etfs: set[str],
+                 turnover_cap: float, cfg: SafeguardConfig | None = None) -> list[Check]:
+    cfg = cfg or SafeguardConfig()
+    out: list[Check] = []
+    eq = plan.equity
+    if len(plan.orders) > cfg.max_orders:
+        out.append(Check("order_count", False, "abort", f"{len(plan.orders)} orders > {cfg.max_orders}"))
+    per_sym_buy: dict[str, float] = {}
+    per_sym_sell: dict[str, float] = {}
+    for o in plan.orders:
+        if not (o.qty > 0 and math.isfinite(o.qty)):
+            out.append(Check("order_qty", False, "abort", f"qty {o.qty}", o.symbol))
+        if o.side is Side.BUY:
+            per_sym_buy[o.symbol] = per_sym_buy.get(o.symbol, 0.0) + o.notional
+        else:
+            per_sym_sell[o.symbol] = per_sym_sell.get(o.symbol, 0.0) + o.qty
+    for s, n in per_sym_buy.items():
+        cap = (cfg.max_etf_weight if s in etfs else cfg.max_stock_weight) + 0.05
+        if n > cap * eq:
+            out.append(Check("order_notional", False, "abort", f"buy ${n:,.0f} > {cap:.0%} of equity", s))
+    for s, q in per_sym_sell.items():
+        if q > positions.get(s, 0.0) + cfg.qty_abs_tol:
+            out.append(Check("oversell", False, "abort", f"sell {q} > held {positions.get(s, 0.0)}", s))
+    if plan.buy_notional > cash + plan.sell_notional + 1e-6:
+        out.append(Check("leverage", False, "abort",
+                         f"buys ${plan.buy_notional:,.0f} > cash ${cash:,.0f} + sells ${plan.sell_notional:,.0f}"))
+    if plan.turnover > turnover_cap + 1e-9:
+        out.append(Check("turnover", False, "abort",
+                         f"turnover {plan.turnover:.1%} > limit {turnover_cap:.1%} (likely bug)"))
+    else:
+        out.append(Check("turnover", True, detail=f"turnover {plan.turnover:.1%} ≤ limit {turnover_cap:.1%}"))
+    if not any(not c.ok for c in out):
+        out.append(Check("order_sanity", True, detail=f"{len(plan.orders)} orders, buys ${plan.buy_notional:,.0f}, "
+                                                       f"sells ${plan.sell_notional:,.0f}"))
+    return out
+
+
+# ------------------------------------------------------------------ reconciliation
+def _is_clean_split(expected: float, actual: float) -> bool:
+    if expected <= 0 or actual <= 0:
+        return False
+    r = actual / expected
+    return any(abs(r / c - 1) < 1e-3 for c in CLEAN_SPLITS)
+
+
+def reconcile_positions(expected: dict[str, float], actual: dict[str, float], cfg: SafeguardConfig | None = None
+                        ) -> tuple[list[Check], dict[str, tuple[float, float]]]:
+    """Compare expected vs broker share counts. Returns (checks, unexplained mismatches)."""
+    cfg = cfg or SafeguardConfig()
+    out: list[Check] = []
+    bad: dict[str, tuple[float, float]] = {}
+    for s in sorted(set(expected) | set(actual)):
+        e, a = float(expected.get(s, 0.0)), float(actual.get(s, 0.0))
+        if abs(a - e) <= cfg.qty_abs_tol + cfg.qty_rel_tol * max(abs(e), abs(a)):
+            continue
+        if _is_clean_split(e, a):
+            out.append(Check("reconcile_split", True, "none", f"expected {e:g}, broker {a:g}: split ratio "
+                                                              f"{a / e:g} accepted", s))
+            continue
+        bad[s] = (e, a)
+        out.append(Check("reconcile_position", False, "halt", f"expected {e:g} shares, broker has {a:g}", s))
+    if not bad:
+        out.append(Check("reconciliation", True, detail=f"{len(actual)} broker positions match expected"))
+    return out, bad
+
+
+def mismatch_signature(bad: dict[str, tuple[float, float]]) -> str:
+    return hashlib.sha1(repr(sorted((s, round(e, 6), round(a, 6)) for s, (e, a) in bad.items())).encode()
+                        ).hexdigest()[:12]
+
+
+# ------------------------------------------------------------------ idempotency
+def strategy_tag(strategy: str) -> str:
+    return hashlib.sha1(strategy.encode()).hexdigest()[:6]
+
+
+def cid_prefix(fill_date: date, strategy: str) -> str:
+    return f"ab-{fill_date:%Y%m%d}-{strategy_tag(strategy)}-"
+
+
+def client_order_id(fill_date: date, strategy: str, symbol: str, side: Side | str, leg: str) -> str:
+    """Deterministic id per (fill date, strategy, symbol, side, leg); ≤ 40 chars (Alpaca allows 128)."""
+    side_s = side.value if isinstance(side, Side) else str(side)
+    return f"{cid_prefix(fill_date, strategy)}{symbol}-{side_s[0]}{leg}"
