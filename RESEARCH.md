@@ -10,6 +10,7 @@
 
 ## Index
 
+- [Books: actionable lessons](#books-actionable-lessons-book-playbook)
 - [Macro, cross-asset, and options edges](#macro-cross-asset-and-options-edges)
 - [Unconventional and alternative-data edges](#unconventional-and-alternative-data-edges-exploration-scouting)
 - [Frontier AI/ML for market prediction](#frontier-aiml-for-market-prediction-20232026)
@@ -33,6 +34,62 @@
 - [Pattern Day Trader (PDT) rule status](#pattern-day-trader-pdt-rule-status)
 
 ---
+
+## Books: actionable lessons (Book Playbook)
+
+**Researched:** 2026-10-31 by the research agent, from free author papers, blogs, and
+reviews (no copyrighted text) · re-check when Carver's *The Art and Science of Trading*
+comes out (2026-12-01), since it covers unleveraged stock and ETF systems, exactly our
+setting.
+
+- **Carver** (*Systematic Trading*, AFTS, qoppac blog):
+  - Live Sharpe is about 0.75× backtest. Applied to B1: 0.80 × 0.75 ≈ 0.60, below SPY's
+    0.72, so **B1's honest purpose is drawdown control** (expected live Sharpe edge
+    about 0).
+  - **Speed limit:** annual cost in Sharpe units ≤ ⅓ of the expected pre-cost Sharpe.
+  - Scale forecasts to an average absolute value of 10, cap at ±20, and combine with a
+    forecast diversification multiplier (FDM). Drop variants more than 95% correlated.
+  - Buffer about 10% (✅ our band). Use handcrafted risk weights. Beware
+    "methodology shopping".
+- **Kelly / Thorp / Chan:** Kelly-optimal vol ≈ Sharpe. SPY excess Sharpe is about
+  0.40 pre-2016, haircut to 0.30, and **half-Kelly comes out at about 15% vol**, which
+  justifies our 16% target. Half-Kelly keeps about 75% of maximum growth at half the
+  vol. Over-betting is punished more than under-betting. Half-Kelly leverage would be
+  about 1.25×, a policy change.
+- **Grinold & Kahn, fundamental law** (IR = TC·IC·√breadth): B1 has IC about 0.02 at
+  about 12 bets a year. **Detecting its edge at t = 2 would take about 600 years.**
+  Long-only 50-name stock selection has a low transfer coefficient (0.3–0.8), giving an
+  expected IR of about 0.15–0.2. Round-1 failure is what the law predicts. → Evaluate
+  stock signals by **monthly cross-sectional IC** (all 500 names), not 50-name backtests.
+- **Aronson:** data-mining bias (6,402 rules, none significant). → Add a **White's
+  Reality Check / Hansen SPA on excess-over-SPY returns** across the registry, because
+  DSR only tests Sharpe > 0.
+- **Ilmanen / Pedersen:** expect small, cost-sensitive edges, and diversify across
+  return *sources*. Every pre-registration names **who pays us and why**.
+- **López de Prado:** meta-labeling (exploration only; too few B1 events in DEV).
+  Causal stories, and never condition on post-outcome variables.
+- **Berkin-Swedroe checklist:** persistent, pervasive, robust, investable, intuitive.
+- **Zuckerman / Kahneman / Taleb:** one combined model and no overrides (✅ hands-off).
+  Survive fat tails first. Vol targeting can't protect against a one-day gap, so run a
+  **1987 stress test**.
+- **Recommended reading for Jeff:** Carver, *The Art and Science of Trading* (or
+  *Systematic Trading*); Ilmanen, *Investing Amid Low Expected Returns*; Kahneman,
+  *Thinking, Fast and Slow*.
+
+Sources: [CXO notes on Systematic Trading](https://www.cxoadvisory.com/big-ideas/a-few-notes-on-systematic-trading) ·
+[Carver handcrafting](https://qoppac.blogspot.com/2018/12/portfolio-construction-through.html) ·
+[Carver FDM](https://qoppac.blogspot.com/2016/01/correlations-weights-multipliers.html) ·
+[Carver AAST](https://qoppac.blogspot.com/2026/09/not-another-one-my-fifth-book.html) ·
+[Ilmanen](https://www.getabstract.com/en/summary/investing-amid-low-expected-returns/46288) ·
+[Efficiently Inefficient review](https://rpc.cfainstitute.org/research/financial-analysts-journal/2016/efficiently-inefficient) ·
+[Fundamental law](https://www.cfainstitute.org/insights/professional-learning/refresher-readings/2025/analysis-active-portfolio-management) ·
+[Transfer coefficient](https://ideas.repec.org/a/taf/ufajxx/v58y2002i5p48-66.html) ·
+[Meta-labeling critique](https://www.quantconnect.com/forum/discussion/14706/why-meta-labeling-is-not-a-silver-bullet/) ·
+[Causal factor investing](https://papers.ssrn.com/abstract=4205613) ·
+[Aronson review](https://www.cxoadvisory.com/technical-trading/evidence-based-technical-analysis-applying-the-scientific-method-and-statistical-inference-to-trading-signals-chapter-by-chapter-review) ·
+[Swedroe factor criteria](https://www.etf.com/sections/index-investor-corner/swedroe-what-makes-factors-endure) ·
+[Thorp Kelly](https://sites.oxy.edu/lengyel/M330/thorp/paper.htm) ·
+[Zuckerman lessons](https://awealthofcommonsense.com/2019/11/non-intuitive-lessons-from-the-man-who-solved-the-market/)
 
 ## Macro, cross-asset, and options edges
 

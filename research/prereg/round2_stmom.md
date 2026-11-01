@@ -16,3 +16,8 @@ Registered 2026-10-31, before any results. Source: Medhat & Schmeling (2022, RFS
   - PSR(excess) ≥ 0.80;
   - DSR > 0.95 with N = the full registry;
   - Sharpe > SPY's at 20 bps.
+
+## Amendment 2026-10-31 (added before any R2-1 result was seen; stricter only)
+- **Carver "speed limit" gate:** annual cost in Sharpe units (turnover × cost ÷ volatility) at 10 bps
+  must be ≤ ⅓ × the haircut pre-cost excess Sharpe (0.75 × DEV pre-cost excess Sharpe vs SPY).
+  Fail → R2-1 fails regardless of the other bars.

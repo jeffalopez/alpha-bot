@@ -13,6 +13,11 @@
 
 ## 📌 Decisions made
 
+- 2026-10-31: **B1's stated purpose is drawdown control.** After Carver's 0.75 haircut,
+  its expected live Sharpe edge over SPY is about 0. Its 16% vol target is justified as
+  roughly half-Kelly (SPY excess Sharpe about 0.40, haircut to 0.30, giving about 15%).
+  Long-only 50-name stock selection is deprioritized (fundamental law). Stock signals are
+  now screened by monthly cross-sectional IC first.
 - 2026-10-31: **Paper bot runs B1 `spy_voltarget` on SPY+BIL** from Mon 2026-11-02 (repo
   variables `PAPER_STRATEGY`, `PAPER_SYMBOLS`). This starts B1's paper incubation and the
   live shadow test. Paper trading doesn't depend on the holdout. Real money still needs the
@@ -230,6 +235,7 @@
 
 ## ✅ Done
 
+- 2026-10-31: Paper bot verified end-to-end on GitHub Actions (dry run OK). Fixed a secret-upload bug (`--body -` stored a literal "-"). The first live paper orders go in Mon 2026-11-02.
 - 2026-10-31: Alpaca paper keys stored as encrypted GitHub Actions secrets (`ALPACA_API_KEY`, `ALPACA_SECRET_KEY`).
 - 2026-10-31: Doc gate now treats `research/` records as docs (Jeff approved).
 - 2026-10-31: **Long pre-2016 history for ETF robustness.** Added `data/longhist.py` (Yahoo chart API + FRED DTB3,
