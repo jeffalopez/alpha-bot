@@ -1,0 +1,263 @@
+{
+ "account": {
+  "account_number": "PA3TDVDQG",
+  "buying_power": 1000000.0,
+  "cash": 1000000.0,
+  "equity": 1000000.0,
+  "last_equity": 1000000.0
+ },
+ "alerts": [],
+ "checks": [
+  {
+   "action": "none",
+   "detail": "first run: baseline = broker positions",
+   "name": "reconciliation",
+   "ok": true,
+   "symbol": null
+  },
+  {
+   "action": "none",
+   "detail": "SPY current through 2026-10-30",
+   "name": "benchmark_data",
+   "ok": true,
+   "symbol": null
+  },
+  {
+   "action": "none",
+   "detail": "5 names, gross 1.0000",
+   "name": "weights_valid",
+   "ok": true,
+   "symbol": null
+  },
+  {
+   "action": "none",
+   "detail": "0 frozen, 0.0% of target weight",
+   "name": "frozen_weight",
+   "ok": true,
+   "symbol": null
+  },
+  {
+   "action": "none",
+   "detail": "turnover 99.0% \u2264 limit 204.7%",
+   "name": "turnover",
+   "ok": true,
+   "symbol": null
+  },
+  {
+   "action": "none",
+   "detail": "9 orders, buys $989,999, sells $0",
+   "name": "order_sanity",
+   "ok": true,
+   "symbol": null
+  }
+ ],
+ "decision": {
+  "gross": 1.0000000000000002,
+  "is_decision_day": true,
+  "last_decision": "2026-10-30",
+  "n_targets": 5,
+  "rebalance": "custom dates"
+ },
+ "decision_date": "2026-10-30",
+ "fill_date": "2026-11-02",
+ "generated_at": "2026-11-01T15:29:28-05:00",
+ "in_window": false,
+ "kill_switch": null,
+ "mode": "dry-run",
+ "monitor_hold": {
+  "alerts": [
+   "selftest_tests"
+  ],
+  "since": "2026-11-01",
+  "tier": "DEGRADE"
+ },
+ "notes": [
+  "dry-run: 2026-11-01 is not a trading day; planning for the next session 2026-11-02"
+ ],
+ "now": "2026-11-01T15:29:28-05:00",
+ "order_policy": {
+  "collar_pct": 0.05,
+  "max_retries": 3,
+  "mode": "collar"
+ },
+ "orders": [
+  {
+   "client_order_id": null,
+   "est_notional": 141430.88,
+   "est_price": 33.61,
+   "leg": "w",
+   "limit_price": 35.29,
+   "order_type": "limit",
+   "qty": 4208.0,
+   "side": "buy",
+   "status": "not submitted (monitor DEGRADE)",
+   "symbol": "DBC",
+   "tif": "opg"
+  },
+  {
+   "client_order_id": null,
+   "est_notional": 4.77393079,
+   "est_price": 33.61,
+   "leg": "f",
+   "limit_price": 35.29,
+   "order_type": "limit",
+   "qty": 0.142039,
+   "side": "buy",
+   "status": "not submitted (monitor DEGRADE)",
+   "symbol": "DBC",
+   "tif": "day"
+  },
+  {
+   "client_order_id": null,
+   "est_notional": 18399.86,
+   "est_price": 103.37,
+   "leg": "w",
+   "limit_price": 108.53,
+   "order_type": "limit",
+   "qty": 178.0,
+   "side": "buy",
+   "status": "not submitted (monitor DEGRADE)",
+   "symbol": "EFA",
+   "tif": "opg"
+  },
+  {
+   "client_order_id": null,
+   "est_notional": 34.15665247,
+   "est_price": 103.37,
+   "leg": "f",
+   "limit_price": 108.53,
+   "order_type": "limit",
+   "qty": 0.330431,
+   "side": "buy",
+   "status": "not submitted (monitor DEGRADE)",
+   "symbol": "EFA",
+   "tif": "day"
+  },
+  {
+   "client_order_id": null,
+   "est_notional": 102166.99999999999,
+   "est_price": 70.46,
+   "leg": "w",
+   "limit_price": 73.98,
+   "order_type": "limit",
+   "qty": 1450.0,
+   "side": "buy",
+   "status": "not submitted (monitor DEGRADE)",
+   "symbol": "EFO",
+   "tif": "opg"
+  },
+  {
+   "client_order_id": null,
+   "est_notional": 154922.6,
+   "est_price": 755.72,
+   "leg": "w",
+   "limit_price": 793.5,
+   "order_type": "limit",
+   "qty": 205.0,
+   "side": "buy",
+   "status": "not submitted (monitor DEGRADE)",
+   "symbol": "SPY",
+   "tif": "opg"
+  },
+  {
+   "client_order_id": null,
+   "est_notional": 131.30937288,
+   "est_price": 755.72,
+   "leg": "f",
+   "limit_price": 793.5,
+   "order_type": "limit",
+   "qty": 0.173754,
+   "side": "buy",
+   "status": "not submitted (monitor DEGRADE)",
+   "symbol": "SPY",
+   "tif": "day"
+  },
+  {
+   "client_order_id": null,
+   "est_notional": 572888.9700000001,
+   "est_price": 141.21,
+   "leg": "w",
+   "limit_price": 148.27,
+   "order_type": "limit",
+   "qty": 4057.0,
+   "side": "buy",
+   "status": "not submitted (monitor DEGRADE)",
+   "symbol": "UPRO",
+   "tif": "opg"
+  },
+  {
+   "client_order_id": null,
+   "est_notional": 19.68340311,
+   "est_price": 141.21,
+   "leg": "f",
+   "limit_price": 148.27,
+   "order_type": "limit",
+   "qty": 0.139391,
+   "side": "buy",
+   "status": "not submitted (monitor DEGRADE)",
+   "symbol": "UPRO",
+   "tif": "day"
+  }
+ ],
+ "params": {
+  "cash_symbol": "BIL"
+ },
+ "performance": {
+  "assumed_slippage_bps": 5.0,
+  "equity": 1000000.0,
+  "paper_return": 0.0,
+  "shadow_fills_last": [],
+  "shadow_slippage_all": {
+   "mean_bps": null,
+   "n": 0,
+   "weighted_bps": null
+  },
+  "shadow_slippage_last": {
+   "mean_bps": null,
+   "n": 0,
+   "weighted_bps": null
+  },
+  "spy_return": 0.0,
+  "start_equity": 1000000.0,
+  "start_session": "2026-10-30",
+  "tracking": {
+   "days": 0
+  }
+ },
+ "plan": {
+  "buy_notional": 989999.2333592501,
+  "buy_scale": 1.0,
+  "effective_targets": {
+   "DBC": 0.14143565394883645,
+   "EFA": 0.018434016749494072,
+   "EFO": 0.10216776593238311,
+   "SPY": 0.15505390988005185,
+   "UPRO": 0.5729086534892345
+  },
+  "equity_used": 1000000.0,
+  "notes": [
+   "EFO: fractional remainder 0.01087 ($0.77) below $1, dropped"
+  ],
+  "sell_notional": 0,
+  "turnover": 0.9899992333592501,
+  "turnover_limit": 2.0473684082845915
+ },
+ "positions": {},
+ "reason": "monitor DEGRADE: selftest_tests",
+ "rebalance_config": {
+  "band": 0.002,
+  "cash_buffer": 0.01,
+  "min_fractional_notional": 1.0,
+  "min_notional": 25.0,
+  "order_style": "opg",
+  "qty_decimals": 6
+ },
+ "run_id": "41347078700",
+ "skipped": [],
+ "slot": "slot5",
+ "status": "held",
+ "strategy": "core_growth",
+ "strategy_kind": "signal",
+ "trade_reason": "bootstrap",
+ "universe_size": 12
+}
