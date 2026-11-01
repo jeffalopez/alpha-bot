@@ -637,12 +637,29 @@ close-to-close returns per ETF, on identical calendars (no missing days on eithe
 
 What explains the gaps (checked against raw bars and dividend records):
 - **Alpaca's adjusted BIL series is broken.** It doesn't apply BIL's 1-for-2 reverse split on
-  2017-11-30, so Alpaca shows a fake **+100% day**. Any DEV strategy that uses Alpaca BIL as
-  cash is off by that much (see ISSUES.md → Known Bugs). Yahoo has it right.
+  2017-11-30, so Alpaca shows a fake **+100% day**. Yahoo has it right. **Fixed 2026-10-31 in
+  the loaders** (`data/corporate_actions.py`, used by `BulkBars` and `AlpacaDataSource`): Alpaca's
+  own corporate-actions feed lists the split (`reverse_splits`, ex 2017-11-30, old_rate 2 →
+  new_rate 1), so the repair is evidence-based. Repaired Alpaca BIL: DEV CAGR 0.89% (Yahoo 0.89%),
+  max daily move 0.06%. A scan of all 1,252 cached adjusted symbols found no other unadjusted
+  split in DEV (52 clean-ratio jumps checked; the rest are real moves or already adjusted).
 - **Alpaca misses two SPY dividends** (ex-dates 2016-03-18 and 2018-06-15, about 0.5% each):
-  the Alpaca adjusted/raw ratio doesn't step on those dates. That accounts for SPY's
-  +15 bp/yr, so our DEV SPY benchmark is understated by about 1% in total. The effect is
-  small and slightly favors strategies when they're compared with SPY.
+  the Alpaca adjusted/raw ratio doesn't step on those dates, and Alpaca's corporate-actions feed
+  doesn't list them either. That accounts for SPY's +15 bp/yr, so our DEV SPY benchmark is
+  understated by about 1% in total. The effect is small and slightly favors strategies when
+  they're compared with SPY. **Fixed 2026-10-31** (`data/benchmark.py`,
+  `benchmark_total_return`): Alpaca bars are kept and only the missed distributions are patched
+  from longhist's Yahoo dividend calendar (detected where the adjusted/raw factor fails to step by
+  `1 − D/close`). It patches exactly those two dates; patched SPY DEV CAGR is 11.633% vs Yahoo
+  11.634% (unpatched 11.480%), on identical calendars. We patch Alpaca rather than use Yahoo total
+  return directly so the benchmark keeps the same SIP closes as the strategy panels (Yahoo's
+  official closes differ by up to ~2.9% on single March-2020 days, which would add noise to
+  excess returns). `research.run_dev` and `holdout.run_holdout` patch by default.
+  **⚠ Prior DEV SPY benchmark figures were understated by ~15 bp/yr.** Every registry row and
+  every SPY CAGR/Sharpe quoted in this file before 2026-10-31 used unpatched Alpaca SPY (e.g. SPY
+  DEV CAGR ≈ 11.48% should read ≈ 11.63%). Those rows were not re-run or edited; strategy edges
+  vs SPY quoted there are ~0.15%/yr too generous. Rows from patched runs carry
+  `[bench:spy_tr_patched]` in `notes`.
 - **On volatile days, Alpaca's daily close isn't the official close.** On 2020-03-12 Alpaca's
   raw SPY close is 255.24 vs the official 248.11 (Yahoo); on 03-18 it's 235.69 vs 240.00.
   This fits post-close prints being included in the SIP daily bar (likely, not confirmed).
@@ -684,7 +701,8 @@ about BIL's expense ratio.
   proxies.
 - Run each finished DEV candidate on PRE_DEV **once**, log it as `kind="robustness_predev"`
   (`periods.run_predev`), and never re-tune after seeing the result.
-- Fix the Alpaca BIL bug before trusting any DEV result that holds BIL.
+- The Alpaca BIL bug is fixed in the loaders (2026-10-31); DEV results that held BIL before
+  `stock_inputs.repair_unadjusted_splits` existed are still suspect.
 
 Sources: [pandas-datareader #1012 (Stooq key)](https://github.com/pydata/pandas-datareader/issues/1012) ·
 [Fund Manager forum: Stooq limits](https://fundmanagersoftware.com/forum/viewtopic.php?p=28786) ·
@@ -882,6 +900,9 @@ Sources: [AQR century of trend](https://www.aqr.com/Insights/Research/Journal-Ar
   `reconcile_adjusted()` fixes these days by matching the adjusted return to the raw return
   (7 cases). When the ticker itself passed to the spun-off company (ARNC 2020-04-01, RTX
   2020-04-03, DLPH, HRI, OCGN), it splits the series into two instruments (5 cases).
+  Unadjusted *splits* (the adjusted series still jumps by a clean ratio, raw agrees) are a third
+  case, repaired in the loaders since 2026-10-31 (`data/corporate_actions.py`) when Alpaca's
+  corporate-actions feed confirms the split: only BIL 2017-11-30 in DEV.
   Spin-offs Alpaca **didn't** adjust at all (raw = adjusted, e.g. TNL 2018-06-01 −55%,
   EQT 2018-11-13) stay as losses, which is conservative. Suspicious holdout-era jumps
   (AZN +103% 2026-02-02, MRNA +177% 2026-08-19, CTVA −84% 2026-10-01) haven't been
@@ -1133,6 +1154,9 @@ mean-variance comparison, not a banded daily implementation against our specific
 - VIXCLS is the 4:15 pm VIX close. It's known before the next open, so a decision at the
   4:00 close is a small timing liberty, and fills are at the next open anyway.
 - The PRE_DEV SPY uses Yahoo total return; the cash leg is DTB3 T-bills.
+> **Benchmark note (2026-10-31):** SPY benchmark figures in rows and sections below that
+> predate 2026-10-31 use Alpaca's adjusted SPY, which misses two DEV dividends: they are
+> understated by ~15 bp/yr (see Long price history → cross-validation). New runs patch it.
 
 ### B1 pre-2016 robustness gate (2026-10-31, rule pre-committed in ISSUES.md)
 

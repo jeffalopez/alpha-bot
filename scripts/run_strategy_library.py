@@ -24,6 +24,7 @@ import pandas as pd
 from alpha_bot.backtest import research as R
 from alpha_bot.backtest.delisting import apply_delisting_haircut
 from alpha_bot.backtest.vector import Panels
+from alpha_bot.data.benchmark import TR_PATCHED, with_total_return_benchmark
 from alpha_bot.data.bulk import ALPACA_HISTORY_START, BulkBars
 from alpha_bot.data.stock_inputs import repair_unadjusted_splits
 from alpha_bot.data.universe import load_universe
@@ -44,7 +45,7 @@ FAMILIES = {"A": ["quality_core", "quality_plus", "quality_plus_mom", "best_A_vo
             "B": ["spy_voltarget", "spy_trend_vol"]}
 
 
-def load_data():
+def load_data(spy_total_return: bool = True):
     dotenv.load_dotenv(os.path.expanduser("~/alpha-bot/.env"))
     ud = load_universe(500)
     panels, _ = R.clip_to_dev(ud.panels)
@@ -54,15 +55,19 @@ def load_data():
     inputs = pd.read_pickle(INPUTS)
     bulk = BulkBars(cache_dir=os.path.expanduser("~/alpha-bot/data/cache"), log=lambda m: None)
     bil = bulk.fetch(["BIL"], ALPACA_HISTORY_START, R.DEV[1].date(), adjustment="all")["BIL"]
-    bil, bil_fix = repair_unadjusted_splits(bil[bil["volume"] > 0])   # BIL 1:2 reverse split 2017-11-30
-    print(f"BIL split repairs: {bil_fix}")
+    # BIL 1:2 reverse split 2017-11-30: BulkBars repairs it now (bulk.repairs); this second pass is a no-op.
+    bil, bil_fix = repair_unadjusted_splits(bil[bil["volume"] > 0])
+    print(f"BIL split repairs: loader {[str(r) for r in bulk.repairs]}, extra {bil_fix}")
     bil = bil.reindex(panels.index)
     spy = panels.benchmark
+    if spy_total_return:   # patch Alpaca's 2 missed SPY dividends, for SPY-as-asset (B trials) and benchmark
+        spy = with_total_return_benchmark(panels).benchmark
     fields = ("open", "high", "low", "close", "volume")
+    spy_meta = {"calendar": panels.index, **({"benchmark_adjustment": TR_PATCHED} if spy_total_return else {})}
     spy_panels = Panels(**{f: pd.DataFrame({"SPY": spy[f], "BIL": bil[f]}) for f in fields}, benchmark=spy,
-                        meta={"calendar": panels.index})
+                        meta=spy_meta)
     stock_cash = Panels(**{f: getattr(panels, f).assign(BIL=bil[f]) for f in fields},
-                        universe=panels.universe.assign(BIL=False), benchmark=spy, meta=dict(panels.meta))
+                        universe=panels.universe.assign(BIL=False), benchmark=spy, meta={**panels.meta, **spy_meta})
     return panels, stock_cash, spy_panels, inputs, delist, uni
 
 
@@ -117,8 +122,10 @@ def main() -> None:
     ap.add_argument("--c1-base", default="", help="override: A strategy name for C1 (else best A by Sharpe)")
     ap.add_argument("--notes", default="")
     ap.add_argument("--out", default="research_library_results.pkl")
+    ap.add_argument("--no-spy-total-return", action="store_true",
+                    help="use Alpaca's SPY as-is (misses 2 DEV dividends, ~15 bp/yr low); default patches it")
     a = ap.parse_args()
-    stocks, stock_cash, spy_panels, inputs, delist, uni = load_data()
+    stocks, stock_cash, spy_panels, inputs, delist, uni = load_data(not a.no_spy_total_return)
     fund = {"signals": inputs["signals"]}
     hit = delist[delist["reason"] != ""]
     print(f"delisted in DEV: {len(delist)}, haircut applied to {len(hit)}: {hit['reason'].to_dict()}")
@@ -130,7 +137,8 @@ def main() -> None:
     def run(label, strat, panels, f=None, slip=5.0, kind="dev"):
         note = f"pre-registered trial {label}" + (f"; {a.notes}" if a.notes else "")
         r = R.run_dev(strat, panels, fundamentals=f, slippage_bps=slip, max_weight=0.10 if label[0] == "A" else None,
-                      kind=kind, universe=uni if label[0] in "AC" else "SPY+BIL", notes=note)
+                      kind=kind, universe=uni if label[0] in "AC" else "SPY+BIL", notes=note,
+                      benchmark_total_return=not a.no_spy_total_return)
         print(f"{label} {strat.name} slip={slip}: Sharpe {r.metrics.sharpe:.3f} CAGR {r.metrics.cagr:.3%} "
               f"DD {r.metrics.max_drawdown:.1%} SPY Sharpe {r.bench_metrics.sharpe:.3f} "
               f"({r.equity.index[0].date()}→{r.equity.index[-1].date()})")

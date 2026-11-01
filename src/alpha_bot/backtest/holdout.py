@@ -65,15 +65,24 @@ def prior_looks(path: Path | None = None) -> int:
 def run_holdout(strategy: SignalStrategy, panels: Panels, *, confirm: bool, fundamentals: Any | None = None,
                 slippage_bps: float = 5.0, band: float = 0.002, initial_cash: float = 100_000.0,
                 log_path: Path | None = None, trials_registry: Path | None = None, universe: str = "",
-                notes: str = "") -> dict:
+                notes: str = "", benchmark_total_return: bool = True) -> dict:
     """Evaluate `strategy` on HOLDOUT (warm-up data before 2023 may be used by the signal).
-    Requires confirm=True. Always logs the look before returning."""
+    Requires confirm=True. Always logs the look before returning.
+
+    benchmark_total_return: patch distributions Alpaca's adjusted SPY misses (same rule as
+    `research.run_dev`; dividend calendar from longhist's Yahoo cache, so refresh that cache
+    first if the holdout runs well after it was downloaded)."""
     if not confirm:
         raise HoldoutNotConfirmed(f"Holdout evaluation needs explicit confirmation ({CONFIRM_FLAG}).")
     if slippage_bps < MIN_SLIPPAGE_BPS:
         raise ValueError(f"slippage_bps must be ≥ {MIN_SLIPPAGE_BPS}")
     look = prior_looks(log_path) + 1
     data = panels.clip(end=HOLDOUT[1])
+    if benchmark_total_return:
+        from alpha_bot.data.benchmark import TR_PATCHED, with_total_return_benchmark
+        data = with_total_return_benchmark(data, allow_holdout=True, log=None)
+        if data.meta.get("benchmark_adjustment") == TR_PATCHED:
+            notes = f"{notes} [bench:spy_tr_patched]".strip()
     w = strategy.weights(data, fundamentals)
     res = backtest_panels(w, data, start=HOLDOUT[0], slippage_bps=slippage_bps, band=band,
                           initial_cash=initial_cash, rebalance=strategy.rebalance)

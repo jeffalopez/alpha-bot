@@ -40,6 +40,9 @@ from alpha_bot.backtest.vector import Panels
 from alpha_bot.data.bulk import ALPACA_HISTORY_START, VALID_SYMBOL, BulkBars, default_end, split_segments
 
 DEFAULT_CACHE_DIR = Path(os.path.expanduser("~/alpha-bot/data/cache"))
+# Tag read by `data.benchmark.with_total_return_benchmark` (the SPY benchmark is Alpaca adjusted
+# bars, which miss two DEV dividends; research patches them by default).
+BENCHMARK_SOURCE = "alpaca_bulk_all:SPY"
 LISTED_EXCHANGES = {"NYSE", "NASDAQ", "AMEX"}
 
 _NOT_COMMON = re.compile(
@@ -348,7 +351,8 @@ def build_universe(n: int = 500, end: date | None = None, cache_dir: Path | str 
     spy = adj["SPY"]
     spy = spy[spy["volume"] > 0].reindex(calendar)
     panels = Panels(**fields, universe=universe_mask,
-                    benchmark=spy[["open", "high", "low", "close", "volume"]])
+                    benchmark=spy[["open", "high", "low", "close", "volume"]],
+                    meta={"benchmark_source": BENCHMARK_SOURCE})
     raw_close_out = pd.DataFrame({k: raw_close[parent[k]].where((calendar >= first[k]) & (calendar <= last[k]))
                                   for k in instruments}, index=calendar)
     info = {
@@ -371,8 +375,14 @@ def load_universe(n: int = 500, end: date | None = None, cache_dir: Path | str =
     if end is None:
         cached = sorted(cache_dir.glob(f"universe_top{n}_*.pkl"))
         if cached:
-            return pd.read_pickle(cached[-1])
-    return build_universe(n=n, end=end, cache_dir=cache_dir)
+            return _tag(pd.read_pickle(cached[-1]))
+    return _tag(build_universe(n=n, end=end, cache_dir=cache_dir))
+
+
+def _tag(ud: UniverseData) -> UniverseData:
+    """Mark the benchmark's source (pickles built before 2026-10-31 lack the tag)."""
+    ud.panels.meta = {"benchmark_source": BENCHMARK_SOURCE, **(ud.panels.meta or {})}
+    return ud
 
 
 def survivorship_report(ud: UniverseData) -> dict:
