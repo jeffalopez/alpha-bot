@@ -339,6 +339,11 @@ Sources: [Chaudhuri-Burnham-Lo](https://dspace.mit.edu/bitstream/handle/1721.1/1
    99th-percentile Monte Carlo drawdown or time-underwater breaches. Never demote on
    short-run underperformance.
 
+*Built 2026-10-31:* the allocator (`portfolio/allocator.py`: fixed budgets, Ledoit-Wolf
+inverse-vol, a 50/50 blend, quarterly with a 5% band, an optional vol overlay, no expected returns), the deployment
+registry (`research/deployments.csv`), and Monte Carlo drawdown/underwater bands for rule 5
+(`backtest/stress.py`; B1's numbers are in *Our backtest results → Stress rehearsals*).
+
 **Honest target:** Sharpe about +0.05 to +0.15 over SPY, max drawdown 50–70% of SPY's,
 and CAGR 1–3 points/yr *below* SPY in bull markets, catching up in bear markets. The
 bot's real edge is discipline (no behavior gap, low cost, risk control), not a hidden
@@ -706,6 +711,92 @@ Management* 40(5), 2014 ·
 [SSRN 2460551](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=2460551)
 
 ## Our backtest results
+
+### Stress rehearsals: B1 vs SPY on 1980–2022 (2026-10-31, not trials)
+
+Crash rehearsals with `backtest/stress.py` (`scripts/stress_rehearsal.py`). Full tables are in
+`reports/stress/spy_voltarget.md` and `reports/stress/spy_buy_hold.md`. B1 = `spy_voltarget` with
+its frozen params (σ* 16%, 20-day vol, 0.10 band), cash in `longhist` `CASH`, 5 bps. SPY = Yahoo
+total return, extended with VFINX before 1993-01-29. **These are rehearsals, not trials.** Nothing
+was selected or tuned and nothing went into `research/trials.csv`. The 1980–1992 rows are new
+out-of-DEV data, but they're read here as risk description, not as a gate.
+
+| Period | B1 CAGR / Sharpe / Max DD | SPY CAGR / Sharpe / Max DD | Longest underwater, B1 / SPY (sessions) |
+|---|---|---|---|
+| 1980-01 → 2022-12 (full) | 9.4% / 0.72 / −44.9% | 10.4% / 0.64 / −55.2% | 1,609 / 1,656 |
+| 1980–1992 (VFINX proxy) | 12.1% / 0.88 / −25.9% | 12.6% / 0.80 / −33.1% | 509 / 472 |
+| 1993–2015 (PRE_DEV, matches the gate) | 8.0% / 0.63 / −44.9% | 9.0% / 0.55 / −55.2% | 1,609 / 1,656 |
+| 2016–2022 (DEV, Yahoo data) | 9.7% / 0.76 / −19.5% | 11.6% / 0.67 / −33.7% | 250 / 250 |
+
+**Historical episodes** (return and max drawdown inside the window; recovery = sessions from the
+trough back to the pre-episode high):
+
+| Episode | B1 return | B1 max DD | B1 recover | SPY return | SPY max DD | SPY recover |
+|---|---|---|---|---|---|---|
+| 1987-10 crash (08-25 → 12-04) | −25.6% | −25.9% | 396 | −32.9% | −33.1% | 401 |
+| 2000–02 dot-com | −43.0% | −43.8% | 1,085 | −47.2% | −47.5% | 1,020 |
+| 2008 GFC (2007-10-09 → 2009-03-09) | −34.5% | −35.1% | 460 | −54.8% | −55.2% | 869 |
+| 2011-08 debt ceiling | −15.2% | −16.0% | 111 | −17.5% | −18.4% | 85 |
+| 2015-08 China deval | −7.9% | −9.9% | 48 | −9.1% | −11.1% | 48 |
+| 2018-Q4 | −14.9% | −15.5% | 84 | −18.7% | −19.3% | 75 |
+| 2020-02/03 COVID | −19.1% | −19.5% | 113 | −33.4% | −33.7% | 97 |
+| 2022 bear (→ 10-12) | −18.8% | −19.3% | not by 2022-12 | −24.1% | −24.5% | not by 2022-12 |
+
+**Synthetic shocks** were injected into SPY on three calm base dates (1995-06-01, 2005-06-01,
+2017-06-01; B1 was 95–100% invested going in), and B1 was re-run on the shocked path. The ranges
+below are across those dates. *Impact* is the shocked minus the unshocked 63-session return.
+
+| Shock | B1 impact | SPY impact | B1 max DD | SPY max DD | B1 / SPY recover (sessions) |
+|---|---|---|---|---|---|
+| −10% gap at the open | −9.8 to −11.5% | −10.2 to −10.6% | −9.6 to −10.4% | −9.9 to −11.0% | 118–199 / 99–200 |
+| −20% gap at the open | −19.5 to −22.0% | −20.3 to −21.1% | −19.1 to −20.0% | −19.9 to −20.9% | 242–532 / 178–476 |
+| Five −3% days | −12.8 to −13.9% | −14.4 to −14.9% | −12.6 to −13.5% | −14.0 to −15.1% | 126–334 / 131–346 |
+| Vol spike ±4%/day for 20 days, no trend | −1.8 to +0.2% | 0.0% | −3.4 to −3.6% | −5.0 to −5.8% | 1 / 1 |
+| −20% flash crash at the open, close unchanged, on a non-trade day | 0.0% | 0.0% | — | — | — |
+| **−20% flash crash at the open on a B1 fill day** | **−2.3 to −3.2%** (B1 sold 22–33% of equity at the crashed open) | n/a (B&H doesn't trade) | −3.2 to −7.1% | — | 13–44 / 1–3 |
+| −10% intraday flash crash (low only) | 0.0% | 0.0% | — | — | — |
+
+**Monte Carlo** (B1 daily returns 1980–2022, circular block bootstrap, 21-session blocks, 10,000
+paths, seed 0). For max DD, p99 is the 1-in-100 bad drawdown. For underwater (the longest run
+below the high), pXX is the XX-th percentile in sessions. SPY is in brackets.
+
+| Horizon | Max DD p50 | p90 | p95 | p99 | Underwater p50 | p95 | p99 |
+|---|---|---|---|---|---|---|---|
+| 63 sessions (1 quarter) | −5.3% [−6.3%] | −11.0% [−13.4%] | −13.0% [−16.8%] | **−19.0%** [−29.0%] | 29 [29] | 62 [62] | 63 [63] |
+| 126 | −7.8% [−9.2%] | −14.5% [−18.7%] | −17.1% [−23.6%] | **−24.1%** [−32.7%] | 57 [57] | 122 [122] | 126 [126] |
+| 252 (1 year) | −10.8% [−13.0%] | −19.2% [−25.8%] | −23.0% [−30.7%] | **−29.5%** [−39.0%] | 107 [107] | 241 [242] | 252 [252] |
+| 756 (3 years) | −16.7% [−21.4%] | −27.7% [−35.8%] | −31.8% [−40.9%] | **−40.0%** [−50.4%] | 265 [273] | 673 [689] | **749** [751] |
+| 1,260 (5 years) | −19.9% [−26.0%] | −31.0% [−40.1%] | −35.0% [−45.2%] | **−43.0%** [−54.8%] | 379 [400] | 997 [1,044] | **1,211** [1,225] |
+
+**What it means for the bot:**
+- **Vol targeting cuts fast crashes, not gaps or slow bears.** B1 lost −34.5% vs −54.8% in 2008
+  (and recovered in 460 vs 869 sessions) and −19.1% vs −33.4% in the COVID crash. But it fell
+  43% in 2000–02, recovered *later* than SPY there, and took the full hit of any overnight gap,
+  because it can only react after the move. After a −20% gap it de-risks and then recovers more
+  slowly than SPY (up to 532 vs 476 sessions).
+- **The real execution risk is the open fill.** The engine (and a market-on-open order) fills at
+  the open, so a flash crash at the open on a day B1 trades locks in the crash on the traded
+  slice: −2.3 to −3.2% of equity in one day, with SPY B&H untouched. Live orders should not be plain
+  market-on-open. Use limit orders collared to the prior close (or MOC) and skip/retry when the
+  open is more than X% from the prior close (backlog item). An intraday-only flash crash can't
+  touch a daily-bar strategy.
+- **1987 limitation:** before 1993 the "SPY" series is VFINX NAV (open = close), so fills land at
+  the next close. B1 entered 1987-10-19 at 70% exposure. Its 10-16 decision to cut was filled at the
+  10-19 *close*, and its 10-20 cut to 21% was filled near the low, so it missed part of the
+  rebound. A real ETF could have sold at the 10-19 open, which was itself far down (many NYSE stocks
+  didn't open for an hour). Treat the 1987 row as roughly right, not exact. A few VFINX days show
+  exactly 0.0% returns (likely stale NAV records). Their effect is small.
+- **Draft kill/demotion thresholds for B1**, applied at the quarterly review only (see *How professional
+  quant funds work*). Demote if the drawdown since deployment, measured over the elapsed
+  horizon, is worse than the p99 above (−19% in a quarter, −29.5% in a year, −40% in three years),
+  **or** the longest underwater stretch exceeds 749 sessions (3y) / 1,211 sessions (5y).
+  Underwater percentiles saturate at horizons ≤ 1 year (p95–p99 = the whole window), so they're
+  useless as short-horizon triggers. The draft row is in `portfolio/deployments.py`; nothing is
+  recorded in `research/deployments.csv` until B1 actually goes to paper.
+- **Bootstrap caveat:** 21-session blocks keep monthly vol clustering but break multi-year regimes,
+  so the 3–5-year tails (a 2000–02-style bear) are probably too mild. Real B1 did −44.9% in
+  2000–02, which is past the 5-year p99 (−43%). For long horizons, read p99 as a floor, not a
+  ceiling.
 
 ### B1 pre-2016 robustness gate (2026-10-31, rule pre-committed in ISSUES.md)
 
