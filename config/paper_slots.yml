@@ -71,6 +71,30 @@ slots:
     order_policy: collar
     collar_pct: 0.05                   # 2% misses a leg on 6.9% of its order days (see header)
 
+  # Day-trade lab (LAB track, learning data only; ISSUES.md decision 2026-11-01). Workflow-only: it runs
+  # execution/daylab.py from .github/workflows/daylab.yml (+ the `daylab` job in monitor.yml) and is NOT in
+  # the paper-trade / monitor matrices (SlotsConfig.trading_slots). Its own Alpaca paper account (a 4th
+  # paper account; Alpaca allows 3 per login, so it may live under a second login). If its two secrets
+  # are missing, every lab job no-ops cleanly.
+  slot4:
+    role: daylab
+    account: PA3JTDXQT                 # checked against the broker before every lab run
+    strategy: daylab                   # not a registered strategy: the lab's sleeves are below
+    key_env: ALPACA_PAPER4_API_KEY
+    secret_env: ALPACA_PAPER4_SECRET_KEY
+    since: "2026-11-02"
+    params:
+      sleeves:                         # fixed fractions of equity; sum <= 1 - cash_buffer (no leverage)
+        l1_qqq: {strategy: overnight_after_late_selloff, symbol: QQQ, fraction: 0.30}   # R2I-2 (near miss)
+        l1_spy: {strategy: overnight_after_late_selloff, symbol: SPY, fraction: 0.30}   # R2I-2
+        l2_qqq: {strategy: overnight_hold, symbol: QQQ, fraction: 0.30}                 # R2I-1 baseline
+      quantile: 0.3333333333333333     # R2I-2: bottom third of the previous 252 sessions (min 60)
+      lookback: 252
+      min_periods: 60
+      feed: iex                        # free real-time feed (SIP is 15 min delayed on the free plan)
+      capital_cap: 100000
+      cash_buffer: 0.03
+
 # Virtual forward tests: no broker account. Every trading day the runner computes target weights
 # from live data with the same adapters as the paper engine, simulates fills at the next open with
 # 5 bps slippage, and keeps a ledger + equity curve vs SPY (reports/virtual/<name>/).

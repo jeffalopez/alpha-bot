@@ -869,6 +869,9 @@ def resolve_slot(a: argparse.Namespace, env: dict[str, str] | None = None):
     from alpha_bot.execution.slots import apply_overrides, load_slots
 
     slot = apply_overrides(load_slots(a.slots_file).slot(a.slot), env)
+    from alpha_bot.execution.slots import DAYLAB_ROLE
+    if slot.role == DAYLAB_ROLE:
+        raise SystemExit(f"{slot.name} is the day-trade lab; run it with python -m alpha_bot.execution.daylab")
     a.strategy = a.strategy or slot.strategy
     same = a.strategy == slot.strategy
     if a.params is None:

@@ -12,12 +12,17 @@
 #             drift → tiered alerts. Writes state/<slot>/{monitor.json,HALT_SAFE,DEGRADE,RESYNC},
 #             alerts/<slot>/, health/<slot>.json, reports/monitor/<slot>/, and on Fridays
 #             reports/weekly/<slot>/YYYY-MM-DD.md. A failed self-test sets DEGRADE for that slot.
+#   daylab    the day-trade lab (slot4, role daylab; not in the matrix): execution/daylab.py monitor with
+#             slot4's keys only. Refreshes fills, attaches official auction prices (daily SIP bars) to
+#             them, checks flat-by-open / reconciliation / missed runs, writes health/slot4.json, the
+#             state/slot4/HALT_SAFE flag (blocks lab entries), and on Fridays reports/weekly/slot4/.
+#             Missing ALPACA_PAPER4_* secrets -> health "not_configured" (green), nothing else.
 #   combined  monitor/combined.py: health.json (worst tier, all slots, open alerts, leaderboard of
 #             paper slots + virtual forward tests) and on Fridays reports/weekly/YYYY-MM-DD.md.
 # No GitHub Issues, no emails (Jeff's choice): the files are read by the scheduled maintenance agent.
 #
-# Budget (jobs bill rounded up to the minute): selftest ~3 min + 3 slots × ~2-3 min + combined
-# ~1 min ≈ 12 min × ~22 weekdays ≈ 270 min/month.
+# Budget (jobs bill rounded up to the minute): selftest ~3 min + 3 slots × ~2-3 min + daylab ~2 min +
+# combined ~1 min ≈ 14 min × ~22 weekdays ≈ 310 min/month.
 name: monitor
 
 on:
@@ -173,8 +178,60 @@ jobs:
           done
           exit 1
 
+  daylab:
+    name: monitor slot4 (day-trade lab)
+    needs: selftest
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ALPACA_PAPER4_API_KEY: ${{ secrets.ALPACA_PAPER4_API_KEY }}     # slot4's own keys only
+      ALPACA_PAPER4_SECRET_KEY: ${{ secrets.ALPACA_PAPER4_SECRET_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: pip install -e .
+
+      - name: Check out the paper-reports branch
+        run: |
+          if git ls-remote --exit-code --heads origin paper-reports >/dev/null; then
+            git fetch --depth=50 origin paper-reports:refs/remotes/origin/paper-reports
+            git worktree add -B paper-reports "$OUT" origin/paper-reports
+          else
+            git worktree add --detach "$OUT"
+            cd "$OUT"
+            git checkout --orphan paper-reports
+            git rm -rfq . || true
+          fi
+
+      - name: Day-trade lab monitor (no-op "not_configured" without slot4 keys)
+        run: python -m alpha_bot.execution.daylab monitor --slot slot4 --root "$OUT" --weekly "${{ inputs.weekly || 'auto' }}"
+
+      - name: Commit lab monitor files to paper-reports
+        if: always()
+        run: |
+          cd "$OUT"
+          git config user.name "alpha-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A state/slot4 reports/slot4 reports/weekly/slot4 health/slot4.json 2>/dev/null || true
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -qm "monitor: slot4 daylab $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3 4 5; do
+            if git push origin HEAD:paper-reports; then exit 0; fi
+            echo "push rejected; rebasing on the latest paper-reports (attempt $i)"
+            sleep $((i * 5))
+            git pull --rebase -q origin paper-reports || { git rebase --abort; exit 1; }
+          done
+          exit 1
+
   combined:
-    needs: slot
+    needs: [slot, daylab]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 10

@@ -13,6 +13,34 @@
 
 ## 📌 Decisions made
 
+- 2026-11-01: **Slot4 = day-trade lab, a LEARNING track (not confirmation, never a promotion path)** (Claude,
+  at Jeff's request to learn from real intraday paper execution even though every intraday backtest failed).
+  `execution/daylab.py`, `.github/workflows/daylab.yml`, role `daylab` in `config/paper_slots.yml` (workflow-only,
+  not in the paper-trade/monitor matrices), paper account PA3JTDXQT, keys `ALPACA_PAPER4_*`.
+  - **Why auction-only:** GitHub cron starts 5–20 min late, so only orders that don't depend on exact timing are
+    reliable: decide intraday, buy with a CLS (market-on-close) order before Alpaca's 15:50 cutoff, sell with an
+    OPG (market-on-open) order before 09:28. Flat during the day, never held past the next open, long-only,
+    whole shares, no leverage.
+  - **Sleeves (fixed fractions):** L1 `overnight_after_late_selloff` (R2I-2, the round-2 near miss) on QQQ 30% and
+    SPY 30%; L2 `overnight_hold` (R2I-1 baseline, every night) on QQQ 30%; ≥ 10% cash. The two QQQ sleeves send
+    separate orders, so every night yields at least one measured CLS and OPG fill.
+  - **R2I-2 adapted to cron lateness:** research = 15:00 → 15:50 SIP return vs the 1/3 quantile of the previous
+    252 sessions. Lab = 15:00 → D, where D = the last completed minute at run time, capped at 15:44 (close − 16)
+    so the CLS order beats the cutoff; the threshold is recomputed every run from the previous 252 sessions **at
+    the same offset from the close**, so "bottom third" keeps its meaning whatever time the job starts. D and the
+    window length are recorded with every decision. The window is ≥ 10 minutes (an early run waits until 15:10).
+    Feed = IEX for both today and the history (the free plan's SIP is 15 minutes delayed). This variant was
+    **not backtested** (no new trial; no DEV re-run was needed to start a learning experiment), so its results
+    say nothing about the R2I-2 hypothesis by themselves.
+  - **Early-close days:** no entries (the 15:20 run arrives after a 13:00 close; the logic is relative to the
+    calendar close, so a manual run with `trade_early_close` would use 12:00–12:48 and the 12:50 CLS cutoff).
+  - **Main output = paper fill realism:** every CLS/OPG fill vs the official auction price from the next
+    available raw daily SIP bar (`reports/slot4/fill_realism.csv`, `trips.csv`; weekly digest section "Day-trade
+    lab"). RESEARCH.md says Alpaca paper fills auction orders like market orders; the lab measures by how much.
+  - **Safety:** account-number check, reconciliation (mismatch → no entries; exits still sell what's actually
+    held, never more), kill switch and monitor `HALT_SAFE` block entries but never exits, a lot still held after
+    the open is sold at market and raises `held_past_open` (HALT_SAFE), deterministic slot4 client ids, capital
+    cap $100k. Missing slot4 secrets → every lab job no-ops cleanly.
 - 2026-11-01: **R6-1 `spy_crash_only` (crash-only vol overlay): ❌ FAIL, no variants, not added to the virtual
   list** (prereg `research/prereg/round6_crash_only.md`, committed before the run; RESEARCH.md → Our backtest
   results → Round 6). Rule: 100% SPY unless 20-day vol > 25% (p95 of 1980–1992 VFINX), then a 20% vol target.
@@ -388,6 +416,9 @@
 
 ## 🙋 Needs Jeff (decisions Claude can't make)
 
+- [ ] **Add two GitHub Actions secrets for the day-trade lab:** `ALPACA_PAPER4_API_KEY` and
+      `ALPACA_PAPER4_SECRET_KEY` (the paper account 4 keys already in your local `.env`; account PA3JTDXQT).
+      Until they exist, the lab workflow and its monitor job do nothing and the digest says "not set up yet".
 - [ ] **Optional spend:** E3, a forward-only Claude filing reader (about $8–10/month, $25 hard cap). It logs only, with no trading for 12–24 months.
 - [ ] **Later, after paper trading proves out (see [`docs/GO_LIVE.md`](./docs/GO_LIVE.md) Part A):**
       first live test size (Claude recommends **$5,000**, or $10,000 if Alpaca refuses fractional
@@ -413,6 +444,10 @@
 
 ## 🔨 In Progress
 
+- **Day-trade lab (slot4)** ✅ built (see Decisions 2026-11-01). Starts with the first scheduled run after the
+  branch is merged and the repo secrets `ALPACA_PAPER4_API_KEY` / `ALPACA_PAPER4_SECRET_KEY` exist (see Needs
+  Jeff). Review the fill-realism log after ~20 sessions: if paper fills differ from the auction prints by more
+  than the 1 bp the research assumed, record it in RESEARCH.md (Intraday round 2 → paper fills).
 - Research campaign: research, the EDGAR data, the harness, and intraday (all failed) are ✅ merged.
   **Running:** strategy library (6 pre-registered trials), the paper-trading engine with the
   GitHub Actions workflow, and the reliability suite (property-based tests).
@@ -642,6 +677,16 @@
 
 ## ✅ Done
 
+- 2026-11-01: **Day-trade lab (slot4) built** (Claude): `execution/daylab.py` (engine + monitor + weekly
+  section), `data/daylab_data.py` (IEX late-session minute bars with a month cache; raw daily SIP auction bars),
+  `.github/workflows/daylab.yml` (afternoon 19:20/19:36/20:20/20:36 UTC, morning 12:50/13:15/13:50 UTC; the
+  engine no-ops outside its windows), a `daylab` job in `monitor.yml`, the "Day-trade lab" section in the combined
+  weekly digest, `tests/test_daylab.py` (44 tests: DST and early-close windows, CLS/OPG orders, never past the
+  open, reconciliation, residual positions, measurement, monitor flags, missing-secrets no-op, client ids, the
+  workflow). Local read-only dry runs with slot4's own keys (`--now 2026-10-30T15:32 / 2026-10-29T15:41`): clock,
+  calendar (13:00 close on 2026-11-27 seen), account (flat, $100k), assets, 252 sessions of IEX history on QQQ
+  and SPY (28 requests cold, 4 with the month cache), raw SIP daily bars; on both days L1 had no sell-off, L2
+  planned 41–43 QQQ CLS (~30%). Nothing was submitted.
 - 2026-10-31: **E-PEAD8K, post-earnings-announcement drift keyed to the 8-K Item 2.02 (exploration, DEV only): ❌ not promising.** Pre-registered in `research/prereg/explore_pead_8k.md` before any result, plus one dated amendment before any result (split basis for pre-8-K EPS). Added additive `earnings_8k` helpers to `data/events.py` (d0 = acceptance session if before 09:30 ET, else next; dedupe; diluted-EPS XBRL parsing; SUE dated at the 8-K with pre-8-K history only), `strategies/explore_pead.py` (`PeadTopQuintile`, EAR, drift CAR), `scripts/explore_pead_8k.py`, and 27 offline tests (`tests/test_explore_pead.py`). 13,768 Item 2.02 8-Ks were timed by their SEC header, with no fallback and 0 disagreements > 1 s. 12,215 top-500 events had a full CAR[d0+2,d0+61]. **EAR top quintile −0.10% (t −0.14, n 2,454): fail.** **SUE top quintile +0.79% (t 1.82): fail**, Q5−Q1 +0.95% (t 1.63). Calendar-time portfolios at 10 bps: EAR −3.4%/yr vs SPY (Sharpe 0.42 vs 0.68). SUE +1.2%/yr vs SPY (t 0.5, Sharpe 0.67, PSR excess 0.68). IC lag-1: EAR +0.003, SUE +0.008 (both t < 1). 4 rows (2 `exploration`, 2 `stress`, returns saved); the registry N is now 324. Two crash fixes happened between runs (empty EPS history; then a per-year table reporting bug after the event-time tables printed). The identical spec was re-run once, with byte-identical event-time output. **Decision:** no EAR or 8-K SUE sleeve. Large-cap PEAD is gone for announcement returns (Martineau 2022 holds on DEV). The surprise-based SUE drift is directionally there but too small to detect in 7 years. Details: RESEARCH.md → Our backtest results → E-PEAD8K.
 - 2026-11-01: **Erratum:** holdout looks #1 and #2 were recomputed with the `with_initial_decision` harness fix (holdout log unchanged, no new look). Verdicts are unchanged (both FAIL) and the numbers moved by ≤ 0.012 Sharpe. See RESEARCH.md.
 - 2026-11-01: **Excess-of-T-bill Sharpe reported everywhere** (Claude). New `data/riskfree.py`: daily

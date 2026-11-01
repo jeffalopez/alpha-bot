@@ -56,15 +56,18 @@ def _doc() -> dict:
 # ====================================================================== config parsing
 def test_committed_config_parses_and_matches_the_plan():
     cfg = load_slots()
-    assert list(cfg.slots) == ["slot1", "slot2", "slot3"]
-    s1, s2, s3 = cfg.slots.values()
+    assert list(cfg.slots) == ["slot1", "slot2", "slot3", "slot4"]
+    assert list(cfg.trading_slots()) == ["slot1", "slot2", "slot3"] and list(cfg.lab_slots()) == ["slot4"]
+    s1, s2, s3 = cfg.trading_slots().values()
+    s4 = cfg.slots["slot4"]
+    assert (s4.role, s4.key_env, s4.secret_env) == ("daylab", "ALPACA_PAPER4_API_KEY", "ALPACA_PAPER4_SECRET_KEY")
     assert (s1.role, s1.strategy, s1.symbols, s1.key_env) == ("champion", "spy_voltarget", ["SPY", "BIL"],
                                                              "ALPACA_API_KEY")
     assert (s2.role, s2.strategy, s2.key_env) == ("challenger_a", "b1_trend_blend", "ALPACA_PAPER2_API_KEY")
     assert s2.symbols == ["SPY", "EFA", "IEF", "TLT", "GLD", "DBC", "BIL"] and s2.params["cash_symbol"] == "BIL"
     assert (s3.role, s3.strategy, s3.symbols) == ("challenger_b", "spy_carver", ["SPY", "BIL"])
     assert s3.params["fdm"] == pytest.approx(1.131574531594665)   # the frozen R3-1 FDM
-    assert [s.account for s in cfg.slots.values()] == ["PA33TQDMN", "PA3KM8HIF", "PA3N9OKES"]
+    assert [s.account for s in cfg.trading_slots().values()] == ["PA33TQDMN", "PA3KM8HIF", "PA3N9OKES"]
     v = cfg.virtual
     assert v.start == date(2026, 10, 30) and v.slippage_bps >= 5
     assert set(v.strategies) == {"spy_vixtarget", "etf_trend_sleeve", "core_portfolio"}
@@ -77,7 +80,7 @@ def test_committed_config_parses_and_matches_the_plan():
 def test_every_configured_strategy_is_registered_and_params_are_accepted():
     _import_strategy_modules()
     cfg = load_slots()
-    for name, params in [(s.strategy, s.params) for s in cfg.slots.values()] + \
+    for name, params in [(s.strategy, s.params) for s in cfg.trading_slots().values()] + \
                         [(v.strategy, v.params) for v in cfg.virtual.strategies.values()]:
         cls = get_signal_strategy(name)
         st = cls(**params)
@@ -111,7 +114,7 @@ def test_unsafe_or_malformed_config_is_rejected(mutate, msg):
 # ====================================================================== key selection
 def test_each_slot_reads_only_its_own_keys():
     cfg = load_slots()
-    got = {n: slot_keys(s, ALL_KEYS) for n, s in cfg.slots.items()}
+    got = {n: slot_keys(s, ALL_KEYS) for n, s in cfg.trading_slots().items()}
     assert got == {"slot1": ("k1", "s1"), "slot2": ("k2", "s2"), "slot3": ("k3", "s3")}
     st = slot_settings(cfg.slots["slot3"], ALL_KEYS)
     assert (st.api_key, st.secret_key, st.paper) == ("k3", "s3", True)
@@ -456,7 +459,8 @@ def test_workflow_yaml_parses_and_matrix_matches_config(name):
     assert job["strategy"]["fail-fast"] is False
     cfg = load_slots()
     assert [(m["slot"], m["key_env"], m["secret_env"]) for m in mx] == [
-        (s.name, s.key_env, s.secret_env) for s in cfg.slots.values()]
+        (s.name, s.key_env, s.secret_env) for s in cfg.trading_slots().values()]   # the lab slot is workflow-only
+    assert all(m["slot"] not in cfg.lab_slots() for m in mx)
     env = job["env"]
     assert env["SLOT_KEY"] == "${{ secrets[matrix.key_env] }}"
     assert env["SLOT_SECRET"] == "${{ secrets[matrix.secret_env] }}"
@@ -481,7 +485,10 @@ def test_paper_workflow_has_per_slot_concurrency_and_a_virtual_job():
 def test_monitor_workflow_combines_after_slots():
     wf = _wf("monitor.yml")
     c = wf["jobs"]["combined"]
-    assert c["needs"] == "slot" and "always()" in c["if"]
+    assert c["needs"] == ["slot", "daylab"] and "always()" in c["if"]
+    lab = wf["jobs"]["daylab"]
+    assert lab["needs"] == "selftest" and set(lab["env"]) == {"ALPACA_PAPER4_API_KEY", "ALPACA_PAPER4_SECRET_KEY"}
+    assert any("alpha_bot.execution.daylab monitor --slot slot4" in s.get("run", "") for s in lab["steps"])
     assert any("alpha_bot.monitor.combined" in s.get("run", "") for s in c["steps"])
     assert wf["jobs"]["slot"]["needs"] == "selftest"
     assert "--execute" not in (WORKFLOWS / "monitor.yml").read_text()
