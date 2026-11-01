@@ -1,6 +1,6 @@
 # alpha-bot dashboard
 
-_Updated Sun 1 Nov, 3:54 pm ET. Paper money only: no real money is at risk._
+_Updated Sun 1 Nov, 4:05 pm ET. Paper money only: no real money is at risk._
 
 ## 7 of 9 need attention ⚠️ (the bot is fixing it)
 
@@ -154,9 +154,9 @@ No weekly review yet. The bot writes one each weekend once the accounts have tra
 
 ## GitHub Actions minutes
 
-**217 of 2,000** free minutes used this month (11%).
+**231 of 2,000** free minutes used this month (12%).
 
-On course for about **1,442** by month-end. Budget: 🟢 fine.
+On course for about **1,456** by month-end. Budget: 🟢 fine.
 
 ## Coming up
 
