@@ -1,0 +1,281 @@
+"""Small-account simulator: a strategy at real-money sizes ($2k–$25k) under real broker constraints.
+
+The research engines (`vector.py`, `engine.py`) trade any fraction of a share, at any size, with no
+fees. Real accounts can't. This simulator replays a strategy's target weights through the **same
+order planner the paper/live engine uses** (`execution/rebalance.plan_rebalance`) and a broker-like
+fill model, so the gap between it and the research backtest is the cost of running the strategy for
+real at a given account size.
+
+What it models (defaults = the paper engine's defaults):
+- **Timing:** decide at the close of t (weights row t), size with the close of t, fill at the open
+  of t+1. Same as every backtest here.
+- **Planner:** `RebalanceConfig` from the engine: 1% cash buffer, 0.2% drift band, $25 minimum trade
+  (full exits exempt), whole shares for non-fractionable symbols, and the ``opg`` leg split: the
+  whole-share part as a market-on-open order and any fractional remainder as a ``day`` order
+  (dropped if under Alpaca's $1 notional minimum). ``order_style="opg_whole"`` is the whole-shares-only
+  fallback if fractional day orders are refused.
+- **Fractionability per symbol:** `fractionable` dict (default: every symbol fractionable, true for
+  SPY and the ETFs used here at Alpaca).
+- **Fills:** `orders_policy.simulate_fill` (market, or collared limit orders), with `slippage_bps`
+  against us. Buys are capped at available cash after sells (no margin): if an open gaps up past the
+  cash buffer, the buy is cut to what cash allows (counted as a ``cash_short`` event).
+- **Fees on sells** (`FeeSchedule`): SEC Section 31 fee ($20.60 per $1M of sales, FY2026) and FINRA
+  TAF ($0.000195/share, capped at $9.79 per trade, 2026), each rounded **up to the cent per order**
+  (Alpaca rounds fees up to the currency precision; per-order rounding is the conservative reading).
+  Commissions are $0 at Alpaca. CAT fees are optional (`cat_per_share`, default 0).
+- **Retries:** under a collar policy an unfilled leg is re-planned at the next close toward the
+  then-current target, up to `policy.max_retries` times (the engine's ``repair`` path).
+
+Not modeled (see docs/GO_LIVE.md → limitations): dividends as cash (prices are total-return
+adjusted, so dividends are reinvested implicitly), share counts on *adjusted* rather than actual
+historical prices (adjusted prices are lower in early years, so whole-share granularity is slightly
+understated), partial fills, market impact (≈ 0 at these sizes in SPY-class ETFs), interest on idle
+cash, and taxes.
+
+`small_account_table` runs several capital levels against the frictionless (0 bps, fractional, no
+fees) and research (5 bps) vector backtests and reports tracking error and cost drag in bps/yr.
+Not a trial: nothing is selected or tuned on returns, nothing is logged to the registry.
+"""
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, field, replace
+
+import pandas as pd
+
+from alpha_bot.backtest.vector import Panels, rebalance_dates, run_vector_backtest
+from alpha_bot.core.types import Side
+from alpha_bot.execution.orders_policy import MARKET, OrderPolicy, simulate_fill, to_order_spec
+from alpha_bot.execution.rebalance import RebalanceConfig, plan_rebalance
+
+TRADING_DAYS = 252
+CAPITALS = (2_000.0, 5_000.0, 10_000.0, 25_000.0)
+
+
+@dataclass(frozen=True)
+class FeeSchedule:
+    sec_rate: float = 20.60e-6        # $ per $ of sale proceeds (SEC fee rate advisory, FY2026)
+    taf_per_share: float = 0.000195   # FINRA TAF on sales, 2026
+    taf_cap: float = 9.79             # per trade, 2026
+    cat_per_share: float = 0.0        # Consolidated Audit Trail fee (buys and sells); off by default
+    round_up_cents: bool = True
+
+
+ZERO_FEES = FeeSchedule(0.0, 0.0, 0.0, 0.0, False)
+DEFAULT_FEES = FeeSchedule()
+
+
+def _ceil_cent(x: float) -> float:
+    return math.ceil(x * 100 - 1e-7) / 100 if x > 0 else 0.0
+
+
+def order_fees(side: Side, qty: float, price: float, fees: FeeSchedule = DEFAULT_FEES) -> float:
+    """Regulatory fees for one filled order. SEC and TAF apply to sells only."""
+    rnd = _ceil_cent if fees.round_up_cents else (lambda v: v)
+    total = rnd(qty * fees.cat_per_share) if fees.cat_per_share else 0.0
+    if side is Side.SELL:
+        total += rnd(qty * price * fees.sec_rate) + rnd(min(qty * fees.taf_per_share, fees.taf_cap))
+    return total
+
+
+@dataclass(frozen=True)
+class SmallAccountConfig:
+    rebalance: RebalanceConfig = field(default_factory=RebalanceConfig)
+    slippage_bps: float = 5.0
+    fees: FeeSchedule = field(default_factory=FeeSchedule)
+    policy: OrderPolicy = MARKET
+    fractionable: dict[str, bool] | None = None    # None = every symbol fractionable
+
+
+@dataclass
+class SmallAccountResult:
+    equity: pd.Series
+    cash: pd.Series
+    orders: pd.DataFrame          # one row per planned leg: date, symbol, side, leg, tif, qty, filled, price, fee
+    fees: float
+    slippage: float               # $ paid vs the open
+    events: dict[str, int]
+
+    @property
+    def returns(self) -> pd.Series:
+        return self.equity.pct_change().dropna()
+
+
+def simulate_small_account(weights: pd.DataFrame, panels: Panels, *, capital: float,
+                           rebalance: str | pd.DatetimeIndex = "daily", start=None, end=None,
+                           cfg: SmallAccountConfig | None = None) -> SmallAccountResult:
+    """Simulate `weights` (dates × symbols, decided at close t) at `capital` dollars.
+
+    `rebalance`: decision dates (as in the vector engine). The first decision is at the close of the
+    first session ≥ `start`.
+    """
+    cfg = cfg or SmallAccountConfig()
+    pol = cfg.policy
+    idx = panels.index
+    if start is not None:
+        idx = idx[idx >= pd.Timestamp(start)]
+    if end is not None:
+        idx = idx[idx <= pd.Timestamp(end)]
+    if len(idx) < 2:
+        raise ValueError("need at least two sessions")
+    syms = [s for s in weights.columns if s in panels.symbols]
+    w = weights.reindex(columns=syms)
+    w = w.reindex(w.index.union(idx)).ffill().reindex(idx).fillna(0.0).clip(lower=0.0)
+    C = panels.close.reindex(index=idx, columns=syms).ffill()
+    OP = panels.open.reindex(index=idx, columns=syms)
+    H = panels.high.reindex(index=idx, columns=syms)
+    L = panels.low.reindex(index=idx, columns=syms)
+    frac = {s: True for s in syms} if cfg.fractionable is None else {s: bool(cfg.fractionable.get(s, False))
+                                                                    for s in syms}
+    reb = set(rebalance_dates(idx, rebalance))
+    reb.add(idx[0])
+
+    shares: dict[str, float] = {}
+    cash = float(capital)
+    pending = None
+    retries = 0
+    eq, cash_s, rows = [], [], []
+    tot_fee = tot_slip = 0.0
+    ev = {"rebalances": 0, "orders": 0, "unfilled": 0, "retries": 0, "cash_short": 0, "skipped_min_notional": 0,
+          "dust_dropped": 0}
+
+    for i, d in enumerate(idx):
+        unfilled = False
+        if pending is not None:
+            orders = sorted(pending.orders, key=lambda o: o.side is Side.BUY)    # sells first
+            for o in orders:
+                spec = to_order_spec(o.symbol, o.side, o.qty, o.time_in_force, o.est_price, pol, o.leg)
+                op, hi, lo = OP.at[d, o.symbol], H.at[d, o.symbol], L.at[d, o.symbol]
+                fp = simulate_fill(spec, op, hi, lo, cfg.slippage_bps)
+                row = {"date": d, "symbol": o.symbol, "side": o.side.value, "leg": o.leg, "tif": o.time_in_force,
+                       "order_type": spec.order_type, "limit": spec.limit_price, "ref": o.est_price,
+                       "qty": o.qty, "filled": 0.0, "price": None, "fee": 0.0, "open": op}
+                ev["orders"] += 1
+                if fp is None:
+                    unfilled = True
+                    ev["unfilled"] += 1
+                    rows.append(row)
+                    continue
+                q = o.qty
+                if o.side is Side.SELL:
+                    q = min(q, shares.get(o.symbol, 0.0))
+                    fee = order_fees(Side.SELL, q, fp, cfg.fees)
+                    cash += q * fp - fee
+                    shares[o.symbol] = shares.get(o.symbol, 0.0) - q
+                else:
+                    fee = order_fees(Side.BUY, q, fp, cfg.fees)
+                    if q * fp + fee > cash + 1e-9:
+                        ev["cash_short"] += 1
+                        room = max(cash - fee, 0.0) / fp
+                        q = math.floor(room) if o.leg == "w" else math.trunc(room * 1e6) / 1e6
+                        fee = order_fees(Side.BUY, q, fp, cfg.fees)
+                    if q <= 0 or q * fp < cfg.rebalance.min_fractional_notional:
+                        rows.append(row)
+                        continue
+                    cash -= q * fp + fee
+                    shares[o.symbol] = shares.get(o.symbol, 0.0) + q
+                tot_fee += fee
+                tot_slip += abs(fp - op) * q
+                row.update(filled=q, price=fp, fee=fee)
+                rows.append(row)
+            pending = None
+            if not unfilled:
+                retries = 0
+
+        px = C.loc[d]
+        mark = sum(q * px[s] for s, q in shares.items() if q and math.isfinite(px[s]))
+        equity = cash + mark
+        eq.append(equity)
+        cash_s.append(cash)
+
+        if i + 1 >= len(idx):
+            continue
+        retry = unfilled and pol.mode != "market" and retries < pol.max_retries
+        if d in reb or retry:
+            if retry and d not in reb:
+                retries += 1
+                ev["retries"] += 1
+            elif d in reb:
+                retries = 0
+            target = {s: float(x) for s, x in w.loc[d].items() if x > 0}
+            prices = {s: float(p) for s, p in px.items() if math.isfinite(p) and p > 0}
+            if equity <= 0:
+                continue
+            plan = plan_rebalance(target, {s: q for s, q in shares.items() if abs(q) > 1e-12}, prices, equity,
+                                  cash, fractionable=frac, cfg=cfg.rebalance)
+            ev["rebalances"] += 1
+            ev["skipped_min_notional"] += sum("min notional" in s.reason for s in plan.skipped)
+            ev["dust_dropped"] += sum("below $" in n for n in plan.notes)
+            if plan.orders:
+                pending = plan
+
+    return SmallAccountResult(equity=pd.Series(eq, index=idx, name="equity"), cash=pd.Series(cash_s, index=idx),
+                              orders=pd.DataFrame(rows), fees=tot_fee, slippage=tot_slip, events=ev)
+
+
+# ===================================================================== comparison
+def _cagr(eq: pd.Series) -> float:
+    years = (len(eq) - 1) / TRADING_DAYS
+    return float((eq.iloc[-1] / eq.iloc[0]) ** (1 / years) - 1) if years > 0 and eq.iloc[0] > 0 else float("nan")
+
+
+def _sharpe(eq: pd.Series) -> float:
+    r = eq.pct_change().dropna()
+    return float(r.mean() / r.std(ddof=1) * math.sqrt(TRADING_DAYS)) if r.std(ddof=1) > 0 else float("nan")
+
+
+def tracking_stats(sim: pd.Series, ref: pd.Series) -> dict[str, float]:
+    """Annualized tracking error of daily returns, CAGR drag (bps/yr, positive = sim worse), final gap."""
+    both = pd.concat([sim.rename("s"), ref.rename("r")], axis=1).dropna()
+    diff = (both["s"].pct_change() - both["r"].pct_change()).dropna()
+    return {"te_bps": float(diff.std(ddof=1) * math.sqrt(TRADING_DAYS) * 1e4) if len(diff) > 1 else float("nan"),
+            "drag_bps_yr": (_cagr(both["r"]) - _cagr(both["s"])) * 1e4,
+            "final_gap": float(both["s"].iloc[-1] / both["s"].iloc[0] - both["r"].iloc[-1] / both["r"].iloc[0])}
+
+
+def references(weights: pd.DataFrame, panels: Panels, rebalance, start=None, end=None,
+               research_bps: float = 5.0, band: float = 0.002) -> dict[str, pd.Series]:
+    """Frictionless (0 bps, fractional, no minimums, no fees) and research (5 bps) vector backtests."""
+    kw = dict(rebalance=rebalance, start=start, end=end, band=band, initial_cash=100_000.0)
+    cl = panels.close if end is None else panels.close.loc[:pd.Timestamp(end)]
+    return {"frictionless": run_vector_backtest(weights, panels.open, cl, slippage_bps=0.0, **kw).equity,
+            "research": run_vector_backtest(weights, panels.open, cl, slippage_bps=research_bps, **kw).equity}
+
+
+def small_account_table(weights: pd.DataFrame, panels: Panels, *, rebalance, start=None, end=None,
+                        capitals: tuple[float, ...] = CAPITALS, cfg: SmallAccountConfig | None = None,
+                        label: str = "") -> pd.DataFrame:
+    """One row per capital level: CAGR, Sharpe, TE and drag vs frictionless and research runs, fee and
+    slippage drag in bps/yr of average equity, average idle cash, and event counts."""
+    cfg = cfg or SmallAccountConfig()
+    refs = references(weights, panels, rebalance, start, end)
+    rows = []
+    for cap in capitals:
+        r = simulate_small_account(weights, panels, capital=cap, rebalance=rebalance, start=start, end=end, cfg=cfg)
+        years = (len(r.equity) - 1) / TRADING_DAYS
+        avg_eq = float(r.equity.mean())
+        vs_f = tracking_stats(r.equity, refs["frictionless"])
+        vs_r = tracking_stats(r.equity, refs["research"])
+        rows.append({"strategy": label, "capital": cap, "cagr": _cagr(r.equity), "sharpe": _sharpe(r.equity),
+                     "ref_cagr_frictionless": _cagr(refs["frictionless"]), "ref_cagr_research": _cagr(refs["research"]),
+                     "te_vs_frictionless_bps": vs_f["te_bps"], "drag_vs_frictionless_bps": vs_f["drag_bps_yr"],
+                     "te_vs_research_bps": vs_r["te_bps"], "drag_vs_research_bps": vs_r["drag_bps_yr"],
+                     "fee_bps_yr": r.fees / avg_eq / years * 1e4, "slippage_bps_yr": r.slippage / avg_eq / years * 1e4,
+                     "fees_usd": r.fees, "avg_cash_pct": float((r.cash / r.equity).mean()),
+                     **{f"n_{k}": v for k, v in r.events.items()}})
+    return pd.DataFrame(rows)
+
+
+def with_vehicle(weights: pd.DataFrame, mapping: dict[str, str]) -> pd.DataFrame:
+    """Rename weight columns (e.g. {"CASH": "BIL"}: the T-bill index traded through BIL)."""
+    out = weights.rename(columns=mapping)
+    return out.T.groupby(level=0).sum().T if out.columns.duplicated().any() else out
+
+
+def cfg_with(cfg: SmallAccountConfig | None = None, **kw) -> SmallAccountConfig:
+    return replace(cfg or SmallAccountConfig(), **kw)
+
+
+__all__ = ["CAPITALS", "FeeSchedule", "SmallAccountConfig", "SmallAccountResult", "ZERO_FEES", "cfg_with",
+           "order_fees", "references", "simulate_small_account", "small_account_table", "tracking_stats",
+           "with_vehicle"]

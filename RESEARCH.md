@@ -10,6 +10,7 @@
 
 ## Index
 
+- [Live readiness: small accounts, protective orders, GitHub live-key isolation](#live-readiness-small-accounts-protective-orders-github-live-key-isolation)
 - [Books: actionable lessons](#books-actionable-lessons-book-playbook)
 - [Macro, cross-asset, and options edges](#macro-cross-asset-and-options-edges)
 - [Unconventional and alternative-data edges](#unconventional-and-alternative-data-edges-exploration-scouting)
@@ -37,6 +38,63 @@
 - [Pattern Day Trader (PDT) rule status](#pattern-day-trader-pdt-rule-status)
 
 ---
+
+## Live readiness: small accounts, protective orders, GitHub live-key isolation
+
+**Researched:** 2026-10-31 (fresh search + our own simulations) · **Re-verify by:** 2027-01-31 (fees,
+GitHub plan features)
+
+**Regulatory fees (sales only).** SEC Section 31: $20.60 per $1M of sale proceeds (FY2026 rate). FINRA
+TAF 2026: **$0.000195/share, capped at $9.79 per trade** (up from $0.000166 / $8.30 in 2024–25; scheduled
+to rise to $0.000232 / $11.61 in 2027). Alpaca passes both through on sells, charges CAT on equity buys and
+sells, and **rounds fees up to the cent** (its example: a $0.00083 fee becomes $0.01); the docs don't say
+whether rounding is per order or per day, so we model per order (conservative). Rates sit in Alpaca's
+brokerage fee schedule, not its docs page.
+
+**GitHub Actions environments on a private repo** (this repo is private on GitHub Free). From GitHub's
+deployment-environments reference:
+- Free: environment secrets, deployment-branch restrictions, required reviewers, wait timers and
+  custom protection rules are **public repos only**.
+- Pro / Team: environment secrets and deployment-branch restrictions work on private repos;
+  **required reviewers and wait timers are still public-only** (private repos need Enterprise). Up to 6
+  reviewers, one approval is enough; "prevent self-review" exists.
+- GitHub Pro is about $4/month (third-party sources; GitHub's pricing page not checked directly).
+- *Implication:* a "manual approval environment" isn't available to us without Enterprise or a public
+  repo, and a per-run approval would break the no-human-in-the-loop rule anyway. Design in
+  `docs/GO_LIVE.md` Part C: arm once (four locks), environment secrets + main-only branch on Pro
+  (Jeff's $4/mo decision), free fallback with repo secrets plus a test that only `live-trade.yml` may
+  reference `ALPACA_LIVE_*`.
+
+**Small-account simulation** (`backtest/small_account.py`, `scripts/live_readiness_study.py`, DEV
+2016–2022, cash traded through BIL; full tables in `reports/live_readiness/`):
+- Fees are negligible: B1 0.35–1.2 bps/yr ($2.56 over 7 years at $2k, $9.43 at $25k); blend ≤ 3.3 bps/yr.
+- Drag vs the research backtest (5 bps) is about **15 bps/yr for B1, 7 for `spy_carver`, 9.5–14 for
+  `b1_trend_blend`, nearly independent of size**; tracking error 12–19 bps. For B1 about 8 bps is the
+  engine's 1% cash buffer and about 7 bps is sizing at the prior close and filling at the open.
+- Size matters only through whole shares and the $25 minimum: whole-shares-only B1 at $2k drags 69 bps
+  with ≈ 100 bps tracking error (5.6% idle cash), at $10k 28 bps / 27 bps. The blend skips 217 sub-$25
+  trades at $2k, 70 at $5k, 1 at $10k.
+- *Implication:* first live size **$5k** if Alpaca accepts the fractional `day` leg, **$10k** if not.
+
+**Protective order policy** (`execution/orders_policy.py`): collared limit orders around the prior close
+(OPG limit for whole shares, `day` limit for the fractional leg, retry next run).
+- SPY open vs prior close (1993-02 → 2022, 7,535 sessions): gap > 1% on 8.7% of sessions, > 2% on 1.8%,
+  > 3% on 0.46%, > 5% on 0.15%.
+- B1 fill-day flash crash at the open (recovers by the close): market orders lose 2.4–3.2% of equity
+  (−20%) or 1.2–1.6% (−10%); any collar from 1% to 5% cuts that to ≈ 0 (saved +2.4% to +3.8%). A
+  persistent gap: the collar only delays the trade (saved −0.1% to +0.5%).
+- Normal days, B1 1993–2022: unfilled-leg days 8.9% / 1.8% / 0.7% / 0.4% of order days at 1/2/3/5%
+  collars; CAGR effect vs market within noise (a handful of gap days, TE 8–85 bps).
+- **Selected 2%** by a rule fixed before the run (tightest collar with B1 normal-day cost ≤ 2 bps/yr and
+  ≤ 5% missed days). Caveat: `spy_carver` missed a leg on 6.9% of DEV order days at 2%; re-check for any
+  challenger.
+
+Sources: [SEC fee rate advisory 2026](https://www.sec.gov/rules-regulations/fee-rate-advisories/2026-2) ·
+[FINRA fee adjustment schedule](https://www.finra.org/rules-guidance/rule-filings/sr-finra-2024-019/fee-adjustment-schedule) ·
+[FINRA Information Notice 2026-03-17](https://www.finra.org/rules-guidance/notices/information-notice-20260317) ·
+[Alpaca regulatory fees](https://docs.alpaca.markets/us/docs/regulatory-fees) ·
+[GitHub: deployments and environments](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments) ·
+[GitHub Pro price (third-party)](https://creditforstartups.com/resources/github-pro-pricing)
 
 ## Books: actionable lessons (Book Playbook)
 
@@ -473,7 +531,7 @@ Sources: [JKX](https://www.aidf.nus.edu.sg/wp-content/uploads/2022/02/Xiu-Re-Ima
     about +6–7 bps/yr.**
   - Keep cash in SGOV/BIL (about 3.75%, Treasury interest usually state-tax-exempt)
     rather than Alpaca's 3.56% sweep: +2–10 bps.
-  - SEC fee is $20.60/M of sales and FINRA TAF $0.000195/share (passed through), so
+  - SEC fee is $20.60/M of sales and FINRA TAF $0.000195/share, capped at $9.79/trade (passed through), so
     about 0.3 bps/yr for B1.
   - Real SPY-class slippage is likely 1–2 bps vs our 5 bps assumption, so our
     backtests are conservative.
