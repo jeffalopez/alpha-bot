@@ -14,6 +14,19 @@
 # the live cash ETF (BIL instead of the research "CASH" T-bill index) and, for spy_carver, the
 # pre-registered FDM frozen in research (VFINX before 1993-01-29; research/trials.csv R3-1 rows),
 # because the live lookback can't reach 1993 to re-estimate it.
+#
+# Order policy (execution/orders_policy.py; docs/GO_LIVE.md Part F): `order_policy: collar` sends every
+# leg as a limit order collared `collar_pct` around the prior close (limit-on-open for whole shares, `day`
+# limit for the fractional leg); unfilled legs are retried by the repair path up to `max_retries` (3)
+# times; kill-switch flatten uses a 5% collar. Omitted = `market` (plain market-on-open).
+# Collar per slot = the rule fixed before the study (scripts/live_readiness_study.py): the tightest
+# collar in {1,2,3,5}% with normal-day cost <= 2 bps/yr and <= 5% of order days missing a leg
+# (reports/live_readiness/small_account_and_order_policy.md, "Normal days"):
+#   slot1 spy_voltarget  1993-2022: 2% -> 1.8% missed, -20.0 bps/yr      => 2%
+#   slot2 b1_trend_blend DEV:       2% -> 2.7% missed, -3.8 bps/yr       => 2%
+#   slot3 spy_carver     DEV:       2% -> 6.9% missed (fails), 3% -> 3.1% / +2.4 bps/yr (fails cost),
+#                                   5% -> 1.0% / -2.6 bps/yr             => 5%
+# Every collar 1-5% gives the same flash-crash protection (a -10%/-20% open is far outside all of them).
 version: 1
 
 slots:
@@ -27,6 +40,8 @@ slots:
     secret_env: ALPACA_SECRET_KEY
     lookback: 320                      # sessions of history per decision
     since: "2026-11-02"                # first session an execute run is expected
+    order_policy: collar               # GO_LIVE gate G3/G6: collared orders on paper >= 21 sessions
+    collar_pct: 0.02
     legacy_state_dir: state/paper      # pre-slot layout, copied once into state/slot1
     legacy_report_dir: reports/paper
 
@@ -40,6 +55,8 @@ slots:
     secret_env: ALPACA_PAPER2_SECRET_KEY
     lookback: 800                      # 252-day trend + 252-day blend vol (min 126 obs) need ~2.5 years
     since: "2026-11-02"
+    order_policy: collar
+    collar_pct: 0.02
 
   slot3:
     role: challenger_b
@@ -51,6 +68,8 @@ slots:
     secret_env: ALPACA_PAPER3_SECRET_KEY
     lookback: 1000                     # EWMA 64/256 warm-up (~3x the slow span)
     since: "2026-11-02"
+    order_policy: collar
+    collar_pct: 0.05                   # 2% misses a leg on 6.9% of its order days (see header)
 
 # Virtual forward tests: no broker account. Every trading day the runner computes target weights
 # from live data with the same adapters as the paper engine, simulates fills at the next open with

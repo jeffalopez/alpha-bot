@@ -2596,6 +2596,10 @@ Sources: [Alpaca paper trading docs](https://docs.alpaca.markets/us/docs/paper-t
   *Unverified until the first execute run:* that a pre-market fractional `day` order is accepted.
   If it's rejected, the run alerts, repair retries the next day, and `--order-style opg_whole`
   turns the fractional leg off.
+- 2026-10-31 (no new search): the paper slots now send both legs as **limit** orders (collar policy:
+  OPG limit = limit-on-open for whole shares, `day` limit for the fractional leg). The docs above say
+  OPG takes market or limit orders; whether a pre-market fractional `day` *limit* is accepted, and
+  how the paper simulator fills a limit-on-open, are unverified until the first execute run.
 - `client_order_id`: optional. Orders can be fetched by it (`/orders:by_client_order_id`). The docs
   page didn't state a length limit or the duplicate behavior. From memory (unverified), it's ≤ 128
   chars and duplicates are rejected with HTTP 422 "client_order_id must be unique". The engine

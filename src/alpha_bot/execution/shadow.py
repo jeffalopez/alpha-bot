@@ -8,6 +8,11 @@
   5 bps slippage, fractional shares, the same band, min notional, and cash buffer, then marks to
   the close. Split-adjusted (not dividend-adjusted) prices are used, because Alpaca paper doesn't
   pay dividends. The paper-minus-simulator gap is the tracking error.
+- Order policy: with ``policy`` (or a decision's logged ``order_policy``) in ``collar`` mode the
+  simulator does what the engine does: it sizes at the prior close, builds the same legs (``opg``
+  whole shares + ``day`` fractional) collared around that close, prices each leg with
+  `orders_policy.simulate_fill` on the day's open/high/low, and retries a target with unfilled legs on
+  the following sessions (up to ``max_retries``). ``market`` (the default) keeps the original model.
 """
 from __future__ import annotations
 
@@ -18,6 +23,7 @@ import pandas as pd
 
 from alpha_bot.core.types import Side
 from alpha_bot.execution.base import OrderInfo
+from alpha_bot.execution.orders_policy import MARKET, OrderPolicy, simulate_fill, to_order_spec
 from alpha_bot.execution.rebalance import RebalanceConfig, plan_rebalance
 
 
@@ -46,12 +52,29 @@ def slippage_summary(rows: list[dict]) -> dict:
             "mean_bps": float(b.mean()), "max_abs_bps": float(np.abs(b).max())}
 
 
+def _at(df: pd.DataFrame, d: pd.Timestamp, s: str) -> float:
+    return float(df.at[d, s]) if s in df else float("nan")
+
+
+def _entry_policy(d: dict, default: OrderPolicy) -> OrderPolicy:
+    p = d.get("order_policy")
+    if not p:
+        return default
+    if p.get("mode") != "collar":
+        return MARKET
+    return OrderPolicy("collar", float(p.get("collar_pct") or default.collar_pct),
+                       int(p.get("max_retries", default.max_retries)))
+
+
 def simulate_equity(start: dict, decisions: list[dict], bars: dict[str, pd.DataFrame], sessions: pd.DatetimeIndex,
-                    rcfg: RebalanceConfig, slippage_bps: float = 5.0) -> pd.Series:
+                    rcfg: RebalanceConfig, slippage_bps: float = 5.0,
+                    policy: OrderPolicy | None = None) -> pd.Series:
     """Simulated equity at each close in `sessions` (start session first).
 
     start = {"session", "cash", "positions_value": {sym: $}}; decisions = [{"fill_date", "weights",
-    "trade": bool}]; bars = split-adjusted OHLC by symbol (session-date index).
+    "trade": bool, optional "order_policy": {"mode", "collar_pct", "max_retries"}}]; bars =
+    split-adjusted OHLC by symbol (session-date index). `policy` applies to decisions that don't log
+    their own (None = market).
     """
     sessions = pd.DatetimeIndex(sessions).sort_values()
     t0 = pd.Timestamp(start["session"])
@@ -70,14 +93,45 @@ def simulate_equity(start: dict, decisions: list[dict], bars: dict[str, pd.DataF
     slip = slippage_bps / 1e4
     sim_cfg = RebalanceConfig(min_notional=rcfg.min_notional, band=rcfg.band, cash_buffer=rcfg.cash_buffer,
                               order_style="day")
+    default = policy or MARKET
+    hi = pd.DataFrame({s: bars[s]["high"] for s in syms if s in bars and "high" in bars[s]}).reindex(sessions)
+    lo = pd.DataFrame({s: bars[s]["low"] for s in syms if s in bars and "low" in bars[s]}).reindex(sessions)
+    retry: tuple[dict, OrderPolicy, int] | None = None     # collar: target with unfilled legs, retries left
     eq = []
     for i, d in enumerate(sessions):
+        todo = None
         if i > 0 and d in by_date:
+            pol = _entry_policy(by_date[d], default)
+            todo = (by_date[d]["weights"], pol, pol.max_retries)
+        elif i > 0 and retry is not None:
+            todo = retry
+        retry = None
+        if todo is not None and todo[1].mode == "collar":
+            w, pol, left = todo
+            ref = {s: float(close[s].iloc[i - 1]) for s in close if not math.isnan(close[s].iloc[i - 1])}
+            equity_ref = cash + sum(q * ref.get(s, 0.0) for s, q in shares.items())
+            if equity_ref > 0:
+                plan = plan_rebalance(w, shares, ref, equity_ref, cash, fractionable={s: True for s in ref},
+                                      cfg=RebalanceConfig(min_notional=rcfg.min_notional, band=rcfg.band,
+                                                          cash_buffer=rcfg.cash_buffer, order_style=rcfg.order_style))
+                missed = False
+                for o in plan.orders:
+                    spec = to_order_spec(o.symbol, o.side, o.qty, o.time_in_force, o.est_price, pol, o.leg)
+                    fp = simulate_fill(spec, _at(opn, d, o.symbol), _at(hi, d, o.symbol), _at(lo, d, o.symbol),
+                                       slippage_bps)
+                    if fp is None:
+                        missed = True
+                        continue
+                    cash += o.qty * fp if o.side is Side.SELL else -o.qty * fp
+                    shares[o.symbol] = shares.get(o.symbol, 0.0) + o.signed_qty
+                if missed and left > 0:
+                    retry = (w, pol, left - 1)
+        elif todo is not None:
             px = {s: (opn.at[d, s] if not math.isnan(opn.at[d, s]) else close[s].iloc[i - 1]) for s in close}
             px = {s: p for s, p in px.items() if p and not math.isnan(p)}
             equity_open = cash + sum(q * px.get(s, 0.0) for s, q in shares.items())
             if equity_open > 0:
-                plan = plan_rebalance(by_date[d]["weights"], shares, px, equity_open, cash,
+                plan = plan_rebalance(todo[0], shares, px, equity_open, cash,
                                       fractionable={s: True for s in px}, cfg=sim_cfg)
                 for o in plan.orders:
                     if o.side is Side.SELL:

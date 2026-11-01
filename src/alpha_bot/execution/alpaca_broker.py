@@ -67,6 +67,8 @@ def parse_order(o: dict) -> OrderInfo:
         side=str(o["side"]).lower(), qty=_f(o.get("qty")) or 0.0, filled_qty=_f(o.get("filled_qty")) or 0.0,
         filled_avg_price=_f(o.get("filled_avg_price")), status=str(o["status"]).lower(),
         time_in_force=str(o.get("time_in_force", "")).lower(), submitted_at=_ts(o.get("submitted_at")),
+        order_type=str(o.get("order_type") or o.get("type") or "market").lower(),
+        limit_price=_f(o.get("limit_price")),
     )
 
 
@@ -115,15 +117,27 @@ class AlpacaBroker:
         rows = self._call("get_positions", self.client.get_all_positions)
         return {p["symbol"]: Position(p["symbol"], float(p["qty"]), float(p["market_value"])) for p in rows}
 
-    def submit_order(self, order: OrderRequest) -> str:
+    @staticmethod
+    def build_request(order: OrderRequest):
+        """alpaca-py request for `order`: `MarketOrderRequest`, or `LimitOrderRequest` for collared legs
+        (TIF ``opg`` = limit-on-open for whole shares, ``day`` for the fractional leg)."""
         from alpaca.trading.enums import OrderSide, TimeInForce
-        from alpaca.trading.requests import MarketOrderRequest
+        from alpaca.trading.requests import LimitOrderRequest, MarketOrderRequest
 
         if order.qty <= 0:
             raise ValueError(f"order qty must be > 0, got {order.qty}")
-        req = MarketOrderRequest(symbol=order.symbol, qty=round(order.qty, 9), side=OrderSide(order.side.value),
-                                 time_in_force=TimeInForce(order.time_in_force),
-                                 client_order_id=order.client_order_id)
+        if order.order_type == "limit" and order.time_in_force == "opg" and order.qty != int(order.qty):
+            raise ValueError("fractional orders can't be opg (limit-on-open is whole shares only)")
+        kw = dict(symbol=order.symbol, qty=round(order.qty, 9), side=OrderSide(order.side.value),
+                  time_in_force=TimeInForce(order.time_in_force), client_order_id=order.client_order_id)
+        if order.order_type == "limit":
+            # Alpaca: ≤ 2 decimals at/above $1, ≤ 4 below (orders_policy.limit_price already rounds to the tick)
+            lp = order.limit_price
+            return LimitOrderRequest(limit_price=round(lp, 2 if lp >= 1 else 4), **kw)
+        return MarketOrderRequest(**kw)
+
+    def submit_order(self, order: OrderRequest) -> str:
+        req = self.build_request(order)
         try:
             o = self.client.submit_order(req)
             return str(o["id"])

@@ -20,7 +20,8 @@ and missing days break it. Before the first execute run (or ``expect_from``) not
 With a broker (paper keys present) after the close:
 - own open orders (client id prefix ``ab-``) are canceled (they'd make tomorrow's reconciliation
   halt) → LOG ``stale_orders_canceled``;
-- today's recorded orders not ``filled`` → LOG ``unfilled_orders`` (the engine repairs);
+- today's recorded orders not ``filled`` → LOG ``unfilled_orders`` (the engine repairs); collared
+  limit legs that expired unfilled are expected and not reported (`is_collar_miss`);
 - equity sanity → HALT_SAFE ``equity_sanity``: equity non-finite or ≤ 0; cash < −$1 (leverage is
   impossible by design); or an unexplained daily move, |r_equity − Σ wᵢ rᵢ| > 3% when holdings'
   returns are known, else |r_equity| > 15%.
@@ -128,8 +129,16 @@ def todays_order_status(rec: PaperRecords, broker, d: date, log, wait_s: float =
         info = retry(lambda cid=cid: broker.get_order_by_client_id(cid), what="get_order", log=log, wait_s=wait_s)
         out.append({"client_order_id": cid, "symbol": o.get("symbol"), "side": o.get("side"), "qty": o.get("qty"),
                     "status": info.status if info else "missing", "filled_qty": info.filled_qty if info else 0.0,
-                    "filled_avg_price": info.filled_avg_price if info else None})
+                    "filled_avg_price": info.filled_avg_price if info else None,
+                    "order_type": o.get("order_type") or (info.order_type if info else "market"),
+                    "limit_price": o.get("limit_price")})
     return out
+
+
+def is_collar_miss(o: dict) -> bool:
+    """A collared limit leg that expired (partly) unfilled: expected, the engine's repair retries it and the
+    engine alerts by itself after > 2 consecutive runs (execution/live.py)."""
+    return o.get("order_type") == "limit" and o.get("status") in ("canceled", "expired", "done_for_day")
 
 
 def equity_findings(acct, positions: dict[str, Any], day_returns: dict[str, float] | None) -> list[Finding]:

@@ -13,6 +13,15 @@
 
 ## 📌 Decisions made
 
+- 2026-10-31: **Collared orders on all three paper slots from the first execute session
+  (2026-11-02)** (Claude). Policy per slot = the order-policy study's rule fixed before the run (tightest
+  collar in {1,2,3,5}% with normal-day cost ≤ 2 bps/yr and ≤ 5% of order days missing a leg;
+  `reports/live_readiness/small_account_and_order_policy.md`): **slot1 B1 2%** (1.8% missed, 1993–2022),
+  **slot2 `b1_trend_blend` 2%** (2.7% missed, DEV), **slot3 `spy_carver` 5%** (2% misses 6.9% of its DEV
+  order days; 3% misses 3.1% but costs +2.4 bps/yr, just over the 2 bps bar; 5% misses 1.0%, −2.6 bps/yr).
+  All collars 1–5% give the same protection against a −10%/−20% flash open. Retries 3 (repair path);
+  kill-switch flatten at 5%. This starts the GO_LIVE G3/G6 clock ("collared orders on paper ≥ 21
+  sessions"). Reversible by editing `order_policy:` in `config/paper_slots.yml`.
 - 2026-10-31: **B1 holdout look #1: FAIL** (Sharpe 1.344 vs SPY 1.356; DD −16.0% vs
   −18.8%). Per the pre-commitment, B1 is **not eligible for real money**. It keeps running in
   paper slot 1 as the reference strategy, and paper evidence accumulates regardless. Next
@@ -372,12 +381,17 @@
       - a portfolio-level allocator (fixed risk budgets blended with Ledoit-Wolf inverse
         volatility, quarterly rebalance).
 - [ ] Candidate diversifying sleeve: multi-asset trend (GTAA-5), tested on DEV *and* pre-2016.
-- [ ] **Execution: wire the collared order policy into the engine.** Policy, fill model and the stress
-      test are ✅ built (`execution/orders_policy.py`, `backtest/small_account.py`, 2% collar). Remaining: the
-      `live.py` / broker / shadow hooks 1–7 in `docs/GO_LIVE.md` Part F (limit `OrderRequest`, Alpaca
-      `LimitOrderRequest`, `--order-policy collar`, unfilled-collar → repair, shadow uses `simulate_fill`, flatten
-      at a 5% collar). Waits for the multi-slot `live.py` work to merge. Then verify on paper that fractional
-      `day` *limit* orders are accepted.
+- [ ] **Collared orders: verify on paper (first execute runs, from 2026-11-02).** Engine wiring is ✅ done
+      (see Done). Check in the first reports: (1) Alpaca accepts OPG *limit* orders and pre-market fractional
+      `day` *limit* orders (broker_status `accepted`/`new`, not `rejected`); (2) how paper fills a limit-on-open
+      (RESEARCH.md: paper fills OPG like an ordinary market order at the open; check fill price ≤ limit and
+      fill time); (3) `collar_unfilled` rows only on real gap days. If fractional limits are rejected, switch the
+      slot to `--order-style opg_whole` (and re-check G5 at $10k). Count G6 sessions from the first collared fill.
+- [ ] **Before live (hook 8 scope): collared buys reserve buying power at the limit price.** A ~99%-of-equity
+      entry at a 2% collar needs ≈ 101% of cash at the limit (slot1 dry run: $100,980 of limits vs $100,000
+      cash). Paper's 4× margin buying power hides this; a cash account would reject the last legs. Options:
+      size buys so Σ qty × limit ≤ cash + sells (≈ 2% idle cash on entry days), or send the fractional legs
+      after the whole-share fills. Decide before G7.
 - [ ] **Live mode code path (only after G1, before G7):** hook 8 in `docs/GO_LIVE.md` Part F
       (`--live`, `load_live_settings()` with `ALPACA_LIVE_*` names, `AlpacaLiveBroker`, four-lock check,
       position-value hard cap, cash-account check) plus a test that only `live-trade.yml` may reference
@@ -422,8 +436,9 @@
       (not implemented). `stmom_top500_long` and `quality_core` have live inputs now
       (`data/live_inputs.py`), but `execution/virtual.py` needs an explicit symbol list: it would need the
       monthly top-500 universe and a `fundamentals:` field per virtual entry (or run them on a paper slot).
-- [ ] **First execute run check:** confirm Alpaca accepts pre-market fractional `day` orders
-      (RESEARCH.md → Alpaca order types). If not, switch the workflow to `--order-style opg_whole`.
+- [ ] **First execute run check:** confirm Alpaca accepts pre-market fractional `day` orders (now *limit*
+      orders on all slots; see "Collared orders: verify on paper" above). If not, switch the workflow to
+      `--order-style opg_whole`.
 - [ ] **Monitoring follow-ups:**
       - set up the scheduled maintenance agent that reads `health.json` and `alerts/open/`;
       - the monitor can't detect its own missed runs. The maintenance agent should check that
@@ -459,6 +474,21 @@
 
 ## ✅ Done
 
+- 2026-10-31: **Order policy wired into the paper engine** (docs/GO_LIVE.md Part F hooks 1–7). `OrderRequest`
+  gains `order_type`/`limit_price` (default market, backward compatible); `AlpacaBroker` sends
+  `LimitOrderRequest` (OPG limit-on-open for whole shares, `day` limit for fractional legs); `FakeBroker` fills
+  limits with `orders_policy.simulate_fill`; `LiveConfig.order_policy` + CLI `--order-policy collar
+  --collar-pct 0.02` + per-slot `order_policy:` in `config/paper_slots.yml`; unfilled collar legs are a known
+  zero fill in reconciliation (`collar_unfilled`, no halt), retried by repair with `max_repair_attempts =
+  policy.max_retries`, alert only after > 2 consecutive runs; shadow `simulate_equity` prices fills under the
+  same policy (sizes at the prior close, retries); kill-switch flatten at a 5% collar, retried every run.
+  Fix found by the new tests: a fully missed collared bootstrap would have been aborted on its retry by the
+  turnover sanity check (25% floor); an unfinished trade's turnover limit now carries to the run that
+  completes it. The monitor's `unfilled_orders` LOG skips expected collar misses. Client order ids unchanged. `tests/test_execution_collar.py` (15 tests); full suite 524
+  passed, ruff clean. Dry runs on the three paper accounts (fill 2026-11-02, bootstrap, nothing submitted):
+  slot1 SPY 126 + 0.669859 buy limit $770.83 (close $755.72), BIL 35 + 0.693062 buy limit $93.53 (close $91.70);
+  slot2 SPY 740 @ $770.83, BIL 3,220 @ $93.53, EFA 800 @ $105.43, DBC 1,563 @ $34.28 (+ fractional legs, same
+  limits); slot3 (5%) SPY 1,249 + 0.285566 @ $793.50, BIL 500 + 0.435238 @ $96.28. All safeguards green.
 - 2026-10-31: FRED key also stored as a GitHub secret (Jeff approved).
 - 2026-10-31: **Live fundamentals provider** `data/live_inputs.py` (`live_fundamentals`, `live_stmom_inputs`)
   for `--fundamentals`. Same functions as the backtest (`edgar.fundamentals_panel`, `stock_inputs.*`,
