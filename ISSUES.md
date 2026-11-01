@@ -215,7 +215,6 @@
 
 ## 🙋 Needs Jeff (decisions Claude can't make)
 
-- [ ] **Create a free FRED API key** (https://fredaccount.stlouisfed.org/apikeys) and add `FRED_API_KEY=` to `.env`. It's needed for point-in-time (ALFRED) macro data, for trial C3.
 - [ ] **Optional spend:** E3, a forward-only Claude filing reader (about $8–10/month, $25 hard cap). It logs only, with no trading for 12–24 months.
 - [ ] **Later, after paper trading proves out:** first live test size (recommended: a small
       amount that would be fine to lose, cash only, no margin), and account type (taxable vs
@@ -393,6 +392,8 @@
 
 ## ✅ Done
 
+- 2026-10-31: FRED API key added to local `.env` and verified (ALFRED UNRATE vintages from 1960). It isn't uploaded to GitHub, since it's only needed locally for research. C3 growth-trend trial launched.
+- 2026-10-31: 3 paper slots wired and **verified end-to-end on GitHub Actions** (dry run: slot1 B1, slot2 b1_trend_blend, slot3 spy_carver, plus virtual forward tests). The first live paper orders go in Mon 2026-11-02 pre-open.
 - 2026-10-31: Global clone hook installed (Jeff approved): `~/.git-templates/hooks/post-checkout` plus `init.templateDir`. It enables `.githooks` on fresh clones of jeffalopez repos, verified on a real clone.
 - 2026-10-31: Scheduled cloud routines created (Sonnet 5.5, repo-only, no connectors):
   - **weekly maintenance**: Saturdays 16:00 UTC (8am PT), https://claude.ai/code/routines/trig_01P92hg9GoMk5KUYfRbP6m83;
