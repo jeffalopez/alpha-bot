@@ -237,6 +237,13 @@ Newest first, one line each; the full text is behind each [full] link.
   double share; it could never reach the reserve anyway. Optional fix: subtract research minutes in the planner.
 - [ ] **Budget: research rerun job** (`config/budget.yml` `research_rerun`, disabled): needs a runner-side copy of the DEV
   data caches before it can reproduce `research/trials.csv` returns hashes.
+- [ ] **Paper vs live follow-ups** (`monitor/paper_adjust.py`, 2026-11-02): (1) confirm on the first pay dates that
+  paper credits nothing (`/v2/account/activities?activity_types=DIV`: AWK slot2 pay 12-01, BIL slots 1/8 ≈ 12-04) and
+  that the ledgers accrued them; (2) a split or cash merger of a held symbol: paper keeps the un-split / dead position
+  and the ENGINE then trades against it (trading path, not changed here): decide the engine-side handling (or recreate
+  that paper account = account setting, Jeff) before one happens; leveraged ETFs (slot5) and slot3/slot6 stocks are
+  exposed; mergers aren't measured yet (per-slot monitor could read Alpaca `/v1/corporate-actions`); (3) at go-live
+  the live shadow test (G3) must add dividends/fees to the simulator side, since live receives/pays them.
 - [ ] **Budget: after the minutes cut ships,** check a week of `ops/budget.json` (gates ~1 min, lab ~17 jobs/day,
   `::notice::` "Self-test reused") and refresh `DEFAULT_PROFILE` from measurements.
 - [ ] **Monitoring follow-ups:**
@@ -349,6 +356,18 @@ research engineer sandbox, live.py review fixes (low), Monday rehearsal, lab pre
 Moved there on 2026-11-03: FWD-AI-1 wiring, research queue run on the Mac, SB super-bot combinations,
 dispatch-first fallback, research batch (EAP / short interest), post-open pass review fix and generalization.
 
+- 2026-11-02: **Paper vs live: every difference measured** (audit + `monitor/paper_adjust.py`). Graded list in
+  [broker-alpaca-live](research/topics/broker-alpaca-live.md#paper-vs-live-every-difference-and-how-measurement-adjusts-2026-11-02):
+  no dividends (A; raw paper ≈ −115 bps/yr SPY … −300 core), no SEC/TAF fees (B; +0.3-5, labs ≈ +45), no splits or
+  mergers (C, forum staff), no real OPG/CLS auction (A: CLS market buys 11-02 QQQ 0/43, TLT 0/365, IWM 78/106), NBBO
+  fills (B); borrow/margin/PDT/extended hours/IEX: no effect on us. Every slot (control and labs too) now gets
+  `reports/paper_adjust/<slot>.json`: raw, `ca_adjusted` (+ dividends + split shares owed), `adjusted` (− live fees);
+  combined/bands/dashboard compare adjusted vs adjusted (control) and vs SPY total return, raw kept; dashboard line
+  "includes $X of dividends the paper broker didn't pay"; telemetry `paper_artifact=paper_auction_expiry`; monitor
+  snapshots close positions. Forward exam: prereg §4 already prescribes dividend-adjusted paper (kept primary, as
+  written); fees reported secondary only, a paper split = §8.3 fault (AMBIGUITIES; prereg unchanged, notes file
+  updated). monitor.yml: combined step env `ALPHA_BOT_PAPER_ADJUST=1` (older releases ignore it), pushes `reports/paper_adjust`.
+  Tests: tests/test_paper_adjust.py (22, offline). No order, strategy or engine-state change.
 - 2026-11-03: **Day labs: paper late day-limit entries** (`paper_close_style: day_limit_late`, slots 4 and 7).
   Mon 11-02 the labs' first CLS buys (sent 15:24 ET) expired on paper: QQQ 0/43, TLT 0/365, IWM 78/106 (Alpaca
   staff: paper fills CLS like a market order at the close, partials random, rest expires). On paper the same

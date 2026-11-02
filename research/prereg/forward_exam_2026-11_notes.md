@@ -18,3 +18,16 @@ How to read section A: most paper legs now fill ~09:35-10:00 ET instead of at th
 assumes, so A1-A3 tracking error includes that post-open drift. It is a paper-execution artifact, not a strategy
 result; it is measured apart (telemetry `phase=postopen`, report `shadow_slippage_postopen`) and must be reported
 next to any A1-A3 figure. A live account has a real auction (re-verify its OPG fill rate on the first live day).
+
+## 2026-11-02: paper vs live adjustments in measurement (no rule, threshold or spec changed)
+
+The full graded list of how Alpaca PAPER differs from live is in research/topics/broker-alpaca-live.md ("Paper vs
+live: every difference"). For this exam: §4 already pre-specifies the basis ("Dividends paper accounts don't receive
+are added back to paper equity (Σ held shares × cash dividend on each ex-date) wherever paper is compared with a
+total-return series"), so the evaluator keeps exactly that as the primary series and A1-A3 stay raw paper vs the
+dividend-free shadow simulator. Regulatory fees (paper charges none) are not in §4, so they are NOT deducted in any
+rule; `reported_vs_spy` shows them as a secondary figure (`live_fees_usd`, `strategy_return_after_live_fees`) and
+adds `paper_minus_control_dividend_adjusted` next to the raw paper-minus-control figure. A stock split of a held
+symbol is not applied by paper: it would make paper equity wrong from its ex-date, which is a §8.3 broker-plumbing
+fault (restart), not something the evaluator rewrites. The monitor's own adjusted series
+(`reports/paper_adjust/<slot>.json`) is informational and is not an input to any exam rule.

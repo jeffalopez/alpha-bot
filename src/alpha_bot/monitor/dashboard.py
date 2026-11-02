@@ -212,6 +212,15 @@ def slot_row(root: Path, slot, entry: dict, ctrl_eq: pd.Series, today: date) -> 
     ret = perf.get("return")
     if ret is None and len(eq) >= 2:
         ret = float(eq.iloc[-1] / eq.iloc[0] - 1)
+    raw_ret, spy = ret, perf.get("spy_return")
+    adj = entry.get("paper_adjustments") or {}
+    if adj.get("adjusted_return") is not None:
+        # monitor/paper_adjust.py: dividends paper didn't pay added back, live fees taken off; then the fair yardstick
+        # is the S&P 500 WITH dividends (total return), not its price move. The ledger's adjustment (adjusted minus
+        # raw over its own window) is added to the report's return, so the window stays the report's (= SPY's)
+        delta = adj["adjusted_return"] - (adj.get("raw_return") or 0.0)
+        ret = (raw_ret if raw_ret is not None else adj.get("raw_return") or 0.0) + delta
+        spy = perf.get("spy_total_return") if perf.get("spy_total_return") is not None else spy
     vc = perf.get("vs_control")
     if vc is None and slot.role != CONTROL_ROLE and len(eq) >= 2:
         vc = vs_control(eq, ctrl_eq).get("vs_control")
@@ -225,9 +234,11 @@ def slot_row(root: Path, slot, entry: dict, ctrl_eq: pd.Series, today: date) -> 
     emoji, word = NOT_STARTED if not_started else STATUS.get(health, ("⚪", "unknown"))
     attention = not not_started and (entry.get("tier") or OK) != OK
     return {"slot": slot.name, "name": name, "what": what, "role": slot.role, "eq": eq, "start": start,
-            "days": days, "return": ret, "spy": perf.get("spy_return"), "vs_control": vc, "max_drop": mdd,
+            "days": days, "return": ret, "spy": spy, "vs_control": vc, "max_drop": mdd,
             "emoji": emoji, "status": word, "attention": attention,
-            "comment": comment(slot, entry, ret, perf.get("spy_return"), days, not_started, today),
+            "raw_return": raw_ret if adj.get("adjusted_return") is not None else None,
+            "adjust_line": adj.get("line"),
+            "comment": comment(slot, entry, ret, spy, days, not_started, today),
             "execution": ((entry.get("execution") or {}).get("line") if isinstance(entry.get("execution"), dict)
                           else None)}
 
@@ -897,12 +908,18 @@ def render(root: Path, cfg, health: dict, now: datetime, repo_dir: Path | None =
         L += ([f"![Trend for {r['name']}]({img})", ""] if img in svgs else [])
         L += [f"**Testing:** {r['what']}", "",
               "| Measure | Value |", "|:--|--:|",
-              f"| Since start{' (' + nice_day(r['start']) + ')' if r['start'] else ''} | {pct(r['return'])} |",
-              f"| S&P 500, same days | {pct(r['spy'])} |",
+              f"| Since start{' (' + nice_day(r['start']) + ')' if r['start'] else ''} | {pct(r['return'])} |"]
+        if r.get("raw_return") is not None:
+            L.append(f"| Paper broker's own figure | {pct(r['raw_return'])} |")
+        L += [f"| S&P 500, same days{' (with dividends)' if r.get('raw_return') is not None else ''} | "
+              f"{pct(r['spy'])} |",
               f"| vs control account | {'(is the control)' if r['role'] == CONTROL_ROLE else pct(r['vs_control'])} |",
               f"| Worst drop | {drop} |",
               f"| Status | {r['emoji']} {r['status']} |", "",
               f"**Note:** {r['comment']}", ""]
+        if r.get("adjust_line"):            # monitor/paper_adjust.py: what paper leaves out, one line per slot
+            a = r["adjust_line"]
+            L += [f"**Paper vs a real account:** {a[:1].upper() + a[1:]}.", ""]
         if r.get("execution"):              # execution telemetry: 1 bp = 1 cent per $100 traded
             L += [f"**Order fills:** {r['execution'][:1].upper() + r['execution'][1:]}.", ""]
     road = road_to_real_money(repo_dir, root)

@@ -45,6 +45,14 @@ older than 3 days while main has moved on). Same day (review M4): ``release_hold
 (from the tag each job just fetched) and ``release_failed`` when the newest ``release.yml`` run in the minute-budget
 cache (``ops/budget.json``, refreshed by this job just before) did not pass; ``release.last_run`` has that run.
 
+**Paper adjustments** (monitor/paper_adjust.py; ``--paper-adjust`` or ``ALPHA_BOT_PAPER_ADJUST=1``, set in monitor.yml):
+before the summary, every
+slot (control and labs included) gets ``reports/paper_adjust/<slot>.json``: cash dividends the paper broker never
+pays, live regulatory fees it never charges, splits it never applies, auction orders it expired. Each slot entry
+carries ``paper_adjustments`` (totals + a plain line); ``performance.adjusted_return`` and every ``vs_control`` use
+the adjusted equity of BOTH sides when both ledgers exist (else raw vs raw), and the control block adds the
+adjusted control vs SPY's total return. Raw broker equity is never changed and stays in ``performance.return``.
+
 It only reads and summarizes: no broker calls, no flags, no trading decisions.
 """
 from __future__ import annotations
@@ -52,6 +60,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import re
 import sys
 from datetime import date, datetime
@@ -62,6 +71,7 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 
 from alpha_bot.monitor import bands as expected_bands
+from alpha_bot.monitor import paper_adjust
 from alpha_bot.monitor.digest import HEALTH_WORDS
 from alpha_bot.monitor.records import Layout, load_records
 from alpha_bot.monitor.tiers import HEALTH, LOG, OK, RANK, save_json
@@ -161,11 +171,46 @@ def slot_summary(root: Path, slot, today: date) -> dict[str, Any]:
     return out
 
 
+def attach_adjustments(root: Path, out: dict[str, Any]) -> None:
+    """The slot's paper-adjustment summary (reports/paper_adjust/<slot>.json), if it has one."""
+    try:
+        adj = paper_adjust.summary(_read(paper_adjust.ledger_path(root, out["slot"])))
+    except Exception:  # noqa: BLE001 - a broken ledger never costs the summary
+        adj = None
+    if adj:
+        out["paper_adjustments"] = adj
+        p = out.get("performance")
+        if isinstance(p, dict) and adj.get("adjusted_return") is not None:
+            # the ledger's adjustment (adjusted − raw over its own window) on top of the report's return, so the
+            # window stays the report's, the one its SPY price and total returns cover
+            delta = adj["adjusted_return"] - (adj.get("raw_return") or 0.0)
+            p["adjusted_return"] = (p["return"] + delta) if p.get("return") is not None else adj["adjusted_return"]
+
+
 def equity_series(root: Path, slot) -> pd.Series:
     """The slot's daily paper equity log (state/<slot>/<strategy>.json `equity_log`)."""
     rec = load_records(root, slot.strategy, slot.name)
     return pd.Series({pd.Timestamp(k): v for k, v in ((rec.state or {}).get("equity_log") or {}).items()},
                      dtype=float).sort_index()
+
+
+def measured_equity(root: Path, slot) -> tuple[pd.Series | None, bool]:
+    """(equity, adjusted?): the slot's paper-adjusted equity (monitor/paper_adjust.py ledger) when it has one, else
+    (None, False). Comparisons between slots must use the same kind on both sides (`pair`)."""
+    try:
+        adj = paper_adjust.adjusted_series(root, slot.name)
+    except Exception:  # noqa: BLE001 - fall back to the broker's own figure
+        adj = None
+    return (adj, True) if adj is not None and len(adj) else (None, False)
+
+
+def pair(root: Path, slot, ctrl) -> tuple[pd.Series, pd.Series, bool]:
+    """A slot's and the control's equity on the same basis: both adjusted if both ledgers exist, else both raw."""
+    a, a_adj = measured_equity(root, slot)
+    c, c_adj = measured_equity(root, ctrl)
+    if a_adj and c_adj:
+        return a, c, True
+    return equity_series(root, slot), equity_series(root, ctrl), False
 
 
 def vs_control(eq: pd.Series, ctrl: pd.Series) -> dict[str, Any]:
@@ -183,11 +228,16 @@ def control_tracking(s: dict) -> dict[str, Any]:
     """The control's paper return vs SPY's price return and SPY's official total return (same sessions)."""
     p = s["performance"]
     r, px, tr = p.get("return"), p.get("spy_return"), p.get("spy_total_return")
+    ar = p.get("adjusted_return")
     return {"slot": s["slot"], "start": p.get("start"), "days": p.get("days"), "paper_return": r,
             "spy_price_return": px, "spy_total_return": tr,
             "noise_vs_price": r - px if r is not None and px is not None else None,
             "gap_vs_total_return": r - tr if r is not None and tr is not None else None,
-            "dividends_missed": tr - px if tr is not None and px is not None else None}
+            "dividends_missed": tr - px if tr is not None and px is not None else None,
+            # paper_adjust: the control with the dividends paper didn't pay and the fees it didn't charge, vs SPY's
+            # total return: the like-for-like paper-execution noise (what's left is fills, collar, cash buffer)
+            "adjusted_return": ar,
+            "adjusted_gap_vs_total_return": ar - tr if ar is not None and tr is not None else None}
 
 
 def leaderboard(slots: list[dict], virtual: dict | None) -> list[dict]:
@@ -286,15 +336,19 @@ def build_health(root: Path, cfg, today: date) -> dict[str, Any]:
     slots = [slot_summary(root, s, today) for s in cfg.slots.values()]
     ctrl = next((s for s in cfg.slots.values() if s.role == CONTROL_ROLE), None)
     control = None
+    for s in slots:
+        attach_adjustments(root, s)
     if ctrl is not None:
         ceq = equity_series(root, ctrl)
         for s, slot in zip(slots, cfg.slots.values(), strict=True):
             if s.get("lab"):
                 continue
-            s["performance"].update(vs_control(equity_series(root, slot), ceq) if slot is not ctrl
-                                    else {"vs_control": 0.0 if len(ceq) >= 2 else None})
             if slot is ctrl:
+                s["performance"].update({"vs_control": 0.0 if len(ceq) >= 2 else None})
                 control = control_tracking(s)
+            else:
+                a, c, adj = pair(root, slot, ctrl)
+                s["performance"].update(vs_control(a, c), vs_control_basis="adjusted" if adj else "raw")
     tier = OK
     for s in slots:
         if RANK.get(s["tier"] or OK, 0) > RANK[tier]:
@@ -380,6 +434,7 @@ def render_weekly(root: Path, cfg, health: dict, today: date) -> str:
                   "strategies). Virtual strategies are simulated at the next day's opening price with costs, "
                   "dividends included, SPY on the same basis._"]
     L += [""] + render_control(health.get("control"))
+    L += render_adjustments(health)
     L += expected_bands.render(health.get("bands"))
     L.append("")
     for s in health["slots"].values():
@@ -450,6 +505,23 @@ def render_fwd0(v: dict) -> list[str]:
     return L
 
 
+def render_adjustments(health: dict) -> list[str]:
+    """Weekly page: what the paper broker doesn't simulate, per account, in plain English (paper_adjust)."""
+    rows = [(s["slot"], s["paper_adjustments"]) for s in health.get("slots", {}).values() if s.get("paper_adjustments")]
+    if not rows:
+        return []
+    L = ["## What the paper broker leaves out (adjusted for)", "",
+         "Alpaca's paper accounts pay no dividends, charge no regulatory fees, don't apply stock splits and have no "
+         "real opening or closing auction. Every account below is measured the same way, so comparisons stay fair; "
+         "the broker's own numbers are never changed.", ""]
+    for slot, a in rows:
+        raw, adj = a.get("raw_return"), a.get("adjusted_return")
+        tail = f" (paper's own figure {_pct(raw)}, adjusted {_pct(adj)})" if raw is not None and adj is not None else ""
+        w = account_word(slot)
+        L.append(f"- {w[:1].upper() + w[1:]}: {a.get('line')}{tail}.")
+    return L + [""]
+
+
 def render_control(c: dict | None) -> list[str]:
     """Plain-English paragraph on the control account (paper-execution noise)."""
     if not c:
@@ -466,12 +538,21 @@ def render_control(c: dict | None) -> list[str]:
           "fills, the order collar and the small cash buffer cost (or gained). Every other account carries roughly "
           "the same noise, which is why the table above also shows each one 'vs control'.",
           f"- Gap to SPY's official total return: {_pct(c.get('gap_vs_total_return'))} (of which dividends paper "
-          f"accounts never receive: {_pct(c.get('dividends_missed'))}).", ""]
+          f"accounts never receive: {_pct(c.get('dividends_missed'))})."]
+    if c.get("adjusted_gap_vs_total_return") is not None:
+        L.append(f"- With the dividends paper didn't pay added back and a real account's fees taken off, the control "
+                 f"is {_pct(c['adjusted_gap_vs_total_return'])} from SPY's total return: that is the like-for-like "
+                 "cost of paper fills.")
+    L.append("")
     return L
 
 
-def run_combined(root: Path | str, cfg, today: date, weekly: str = "auto", write: bool = True) -> dict[str, Any]:
+def run_combined(root: Path | str, cfg, today: date, weekly: str = "auto", write: bool = True,
+                 adjust: bool = False, actions: Any = None) -> dict[str, Any]:
     root = Path(root)
+    if adjust:                      # paper_adjust ledgers first (measurement only; never raises)
+        paper_adjust.run_all(root, cfg, today, actions if actions is not None else paper_adjust.YahooActions(),
+                             write=write)
     health = build_health(root, cfg, today)
     health["bands"] = bands_block(root, cfg, health)
     text = None
@@ -494,12 +575,15 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--today", default=None)
     p.add_argument("--weekly", default="auto", choices=["auto", "force", "off"])
     p.add_argument("--dry-run", action="store_true")
+    p.add_argument("--paper-adjust", action="store_true",
+                   help="first refresh reports/paper_adjust/<slot>.json (free Yahoo dividend/split data)")
     a = p.parse_args(argv)
     from alpha_bot.execution.slots import load_slots
 
     cfg = load_slots(a.slots_file)
     today = date.fromisoformat(a.today) if a.today else datetime.now(NY).date()
-    out = run_combined(Path(a.root), cfg, today, a.weekly, write=not a.dry_run)
+    adjust = a.paper_adjust or os.environ.get("ALPHA_BOT_PAPER_ADJUST") == "1"     # monitor.yml sets the env var
+    out = run_combined(Path(a.root), cfg, today, a.weekly, write=not a.dry_run, adjust=adjust)
     h = out["health"]
     print(f"[combined] {h['day']}: health={h['health']} tier={h['tier']} open={h['open_alerts']}")
     for r in h["leaderboard"]:

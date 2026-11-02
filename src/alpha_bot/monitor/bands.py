@@ -254,6 +254,19 @@ def _equity(rec) -> pd.Series:
                      dtype=float).sort_index()
 
 
+def _adjusted(root, slot: str) -> pd.Series | None:
+    try:
+        from alpha_bot.monitor.paper_adjust import adjusted_series
+
+        a = adjusted_series(root, slot)
+    except Exception:  # noqa: BLE001 - bands fall back to raw equity
+        return None
+    if a is None or not len(a):
+        return None
+    a.index = a.index.normalize()
+    return a
+
+
 def lab_live(lab_total: dict | None, sessions: int) -> dict[str, dict[str, float]]:
     """Per-sleeve live numbers from a lab's health `lab.total` (execution/daylab.lab_summary): the sum
     of nightly paper returns and the share of decided sessions with a position."""
@@ -276,6 +289,9 @@ def assess(root: Path | str, cfg, health: dict, bands: dict | None = None) -> di
         return {"available": False, "slots": {}, "notes": []}
     ctrl = next((s for s in cfg.slots.values() if s.role == "control"), None)
     ctrl_eq = _equity(load_records(root, ctrl.strategy, ctrl.name)) if ctrl is not None else None
+    # the bands come from total-return backtests: compare paper-adjusted equity (monitor/paper_adjust.py: the
+    # dividends paper never pays, live fees) when the slot AND the control have a ledger; else raw vs raw
+    ctrl_adj = _adjusted(root, ctrl.name) if ctrl is not None else None
     out: dict[str, Any] = {"available": True, "version": bands.get("version"), "built": bands.get("built"),
                            "slots": {}, "notes": []}
     for name, s in (health.get("slots") or {}).items():
@@ -292,11 +308,16 @@ def assess(root: Path | str, cfg, health: dict, bands: dict | None = None) -> di
         else:
             rec = load_records(root, slot.strategy, slot.name)
             eq = _equity(rec)
+            adj = _adjusted(root, name)
+            basis = "raw"
+            spy = ctrl_eq if ctrl is not None and slot is not ctrl else None
+            if adj is not None and (slot is ctrl or ctrl is None or ctrl_adj is not None):
+                eq, basis = adj, "adjusted"
+                spy = ctrl_adj if ctrl is not None and slot is not ctrl else None
             cash = CASH_SYMBOLS | {c for c in [(slot.params or {}).get("cash_symbol")] if c}
             to, ex = report_series(rec.reports, cash)
-            spy = ctrl_eq if ctrl is not None and slot is not ctrl else None
             rows = assess_series(entry, eq, spy, to, ex)
-            out["slots"][name] = res = {"strategy": slot.strategy, "rows": rows}
+            out["slots"][name] = res = {"strategy": slot.strategy, "rows": rows, "basis": basis}
         for n in _notes(name, res):
             out["notes"].append(n)
     return out

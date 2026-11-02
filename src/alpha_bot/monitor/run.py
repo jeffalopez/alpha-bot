@@ -211,6 +211,16 @@ def run_monitor(cfg: MonitorConfig, broker=None, data=None, yahoo=None) -> dict[
             findings.append(Finding("broker_unreachable", LOG, f"{type(e).__name__}: {e}"[:500],
                                     {"log": log.lines[-10:]}, ["retried with backoff; fill/equity checks skipped"]))
 
+    # 3-. paper adjustments (monitor/paper_adjust.py): the broker's share counts after the close, so the combined
+    # job can accrue the dividends paper never pays on the right shares. Observation only, never a finding.
+    if cfg.write and cfg.slot and is_session and positions is not None:
+        try:
+            from alpha_bot.monitor import paper_adjust
+
+            paper_adjust.record_close_positions(root, cfg.slot, today, positions)
+        except Exception as e:  # noqa: BLE001 - observation only
+            log(f"paper_adjust: close snapshot failed ({type(e).__name__}: {e})"[:300])
+
     # 3a. execution telemetry: join today's (and any older open) orders with fills + official opens (observation
     # only, read-only calls, budgeted; a failure is a log note, never a finding: execution/telemetry.py)
     execution: dict[str, Any] | None = None
