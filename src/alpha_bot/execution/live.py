@@ -217,6 +217,9 @@ def policy_dict(p: OrderPolicy) -> dict:
             "max_retries": p.max_retries}
 
 
+SUBMIT_CLOCK_EVERY = 10   # submission loop: re-check the OPG cutoff on the broker clock every N new orders
+SUBMIT_CLOCK_MAX_S = 20.0  # ... or after this many seconds (slow, retried submits), whichever comes first
+SUBMIT_CLOCK_NEAR_S = 60.0  # ... and before every order once the cutoff is less than this far away
 OVERDRAFT_TOL = 1.0        # F3: cash below -$1 makes the next run a sell-only raise_cash run (even under a hold)
 PARTIAL_REPAIR_LIMIT = 6   # MR-3: repairs after partial-only fills (paper auction partials) have their own cap
 QUOTE_TIMEOUT_S = 10.0     # decision-time quotes (cost log / telemetry): observation only, keep it short
@@ -766,7 +769,7 @@ class LiveEngine:
         intents = self._defer_legs(state, intents, existing, clip, fill_day)
         po_syms = self._postopen_symbols(lt, clip, reason, fill_day)     # clipped buys: a post-open pass is due
         error = None
-        sent: dict[str, tuple] = {}             # telemetry: cid -> (submit time, ack time); observation only
+        sent_at: dict[str, tuple] = {}          # telemetry: cid -> (submit time, ack time); observation only
         if cfg.execute:
             pend = state.get("pending") if (state.get("pending") or {}).get("fill_date") == str(fill_day.date()) \
                 else {"fill_date": str(fill_day.date()), "orders": {}}
@@ -790,6 +793,8 @@ class LiveEngine:
             if po_syms:                         # ... or, once the sells have filled, this morning's post-open pass
                 state["last_target"]["postopen"] = {"status": po.DUE, "symbols": po_syms}
             save_state(spath, state)            # intent recorded before anything is sent
+        sent = 0
+        cutoff_at: str | None = None
         for cid, o, spec in intents:
             if cid in existing:
                 rep["orders"].append(self._order_row(o, cid, f"already submitted ({existing[cid].status})", spec))
@@ -798,17 +803,27 @@ class LiveEngine:
                 rep["orders"].append({**self._order_row(o, cid, "dry-run (not submitted)", spec),
                                       **cost_info.get(o.symbol, {})})
                 continue
+            if not error and self._cutoff_passed(sent):
+                cutoff_at = self._last_clock
+                left = sum(1 for c, _o, _s in intents if c not in existing) - sent
+                rep["partial_submission"] = {"submitted": sent, "not_submitted": left,
+                                             "cutoff": f"{cfg.window_end:%H:%M} ET", "clock": cutoff_at}
+                error = (f"OPG cutoff ({cfg.window_end:%H:%M} ET) reached mid-submission at {cutoff_at}: {sent} of "
+                         f"{sent + left} new orders submitted, {left} left for the post-open repair")
+                self._alert(state, error)
             if error:
-                rep["orders"].append(self._order_row(o, cid, "not submitted (earlier error)", spec))
+                why = "OPG cutoff passed; left for the repair" if cutoff_at else "earlier error"
+                rep["orders"].append(self._order_row(o, cid, f"not submitted ({why})", spec))
                 continue
             if o.leg == "f" and state.get("whole_only"):
                 rep["orders"].append(self._order_row(o, cid, "not submitted (whole shares only today: a fractional "
                                                              "leg was rejected)", spec))
                 continue
+            sent += 1
             t_submit = datetime.now(UTC)
             status = self._submit(OrderRequest(o.symbol, o.qty, o.side, o.time_in_force, cid,
                                                spec.order_type, spec.limit_price))
-            sent[cid] = (t_submit, datetime.now(UTC))
+            sent_at[cid] = (t_submit, datetime.now(UTC))
             if status.startswith("error: rejected") and o.leg == "f":
                 # audit risk #1: Alpaca may refuse a pre-market fractional `day` leg. It's independent of the other
                 # legs: keep submitting them, and go whole-shares-only for the rest of the day (no error, no hold)
@@ -823,15 +838,19 @@ class LiveEngine:
                 self._alert(state, f"order {cid} failed: {status}; remaining orders skipped, next run resumes")
             rep["orders"].append(self._order_row(o, cid, status, spec))
         if cfg.execute and not error:   # verify what the broker accepted
+            try:                            # one paged list call instead of one lookup per order (rate limit)
+                seen = {o.client_order_id: o for o in broker.get_orders(after=since)}
+            except BrokerError:
+                seen = {}
             for row in rep["orders"]:
                 if str(row["status"]).startswith(("not submitted", "error: rejected")):
                     continue                    # known: a skipped or rejected fractional leg (noted above)
-                info = self._lookup(row["client_order_id"])
+                info = seen.get(row["client_order_id"]) or self._lookup(row["client_order_id"])
                 row["broker_status"] = info.status if info else "missing"
                 if info is None or info.status in ("rejected", "canceled", "expired"):
                     self._alert(state, f"order {row['client_order_id']} is {row['broker_status']} at the broker")
         if cfg.execute and cfg.telemetry:
-            self._telemetry_submissions(state, planned, intents, sent, tel_info, prices, policy, t, fill_day, clip)
+            self._telemetry_submissions(state, planned, intents, sent_at, tel_info, prices, policy, t, fill_day, clip)
         dlog = [d for d in state.get("decisions", []) if d["fill_date"] != str(fill_day.date())]
         dlog.append({"fill_date": str(fill_day.date()), "decision_date": str(t.date()), "weights": approved,
                      "trade": True, "reason": reason, "order_policy": policy_dict(policy)})
@@ -1223,8 +1242,28 @@ class LiveEngine:
         try:
             clock = self.broker.get_clock()
         except BrokerError:
+            self._clock_read_at = _time.monotonic()     # don't re-ask before the next batch
             return True        # can't tell: the broker rejects late OPG orders itself
-        return clock.timestamp.astimezone(NY).time() < self.cfg.window_end and not clock.is_open
+        local = clock.timestamp.astimezone(NY)
+        self._last_clock = local.isoformat(timespec="seconds")
+        self._clock_read_at = _time.monotonic()
+        self._clock_left_s = (datetime.combine(local.date(), self.cfg.window_end, NY) - local).total_seconds()
+        return local.time() < self.cfg.window_end and not clock.is_open
+
+    def _cutoff_passed(self, sent: int) -> bool:
+        """Between submission batches: re-read the broker clock every `SUBMIT_CLOCK_EVERY` new orders (when
+        `SUBMIT_CLOCK_MAX_S` passed since the last read, or before every order once the last read was within
+        `SUBMIT_CLOCK_NEAR_S` of the cutoff) and stop sending new orders once it is at/after `window_end`. The
+        legs not sent stay in `pending` (never submitted) for the post-open repair."""
+        if sent == 0 or self.cfg.now is not None:
+            return False
+        stale = _time.monotonic() - getattr(self, "_clock_read_at", 0.0) >= SUBMIT_CLOCK_MAX_S
+        near = getattr(self, "_clock_left_s", math.inf) < SUBMIT_CLOCK_NEAR_S
+        batch = sent % SUBMIT_CLOCK_EVERY == 0 and sent != getattr(self, "_cutoff_checked", -1)
+        if not (batch or stale or near):
+            return False
+        self._cutoff_checked = sent
+        return not self._still_in_window()
 
     def _reconcile_only_day(self, strat, state: dict, sessions: pd.DatetimeIndex, t: pd.Timestamp,
                             fill_day: pd.Timestamp, ks: str | None, hold, resync: bool) -> bool:

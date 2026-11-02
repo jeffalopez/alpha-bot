@@ -201,7 +201,7 @@ Beating SPY's CAGR from there requires leverage, which our risk policy currently
 | Trend × volatility combination | Hurst-Ooi-Pedersen construction | **#3.** `w = exposure × min(1, σ_target/σ̂)` |
 | Dual momentum (GEM) | Practitioner, in-sample; no audited post-2016 record [C] | #4. SPY vs BIL hurdle → SPY/VEU, else AGG. Test 12-month and blended 1/3/6/12-month as 2 pre-registered trials |
 | Faber GTAA-5 (10-month SMA) | Robust across 6–12 month lookbacks, in-sample 1972–2005 plus an 11-year OOS update (Faber 2007/2013) [B] | #5. SPY, EFA, IEF, VNQ, DBC, cash in BIL. Better Sharpe and drawdown, lower CAGR |
-| Turn-of-month and May–Oct tilt | Mixed | #6, only as a modifier (exit veto, 0.7× in summer) |
+| Turn-of-month and May–Oct tilt | Mixed. ✎ 2026-11-01: May–Oct has an out-of-sample record (Andrade et al. FAJ 2013) [B], see Queue refill 2026-11-01 below | #6, only as a modifier (exit veto, 0.7× in summer) |
 | Pre-FOMC drift | Gone after 2015 (Kurov-Wolfe-Gilbert, FRL 2021) [B] | ❌ skip |
 | Sector rotation, overnight-only, ML timing of SPY | Weak; too few observations (about 120 months) | ❌ skip |
 | **ML cross-sectional** (Gu-Kelly-Xiu 2020) | Real in-sample [B], but profits shrink a lot outside microcaps/distressed names (Avramov-Cheng-Metzker 2023) [B]; our E1 found none | LightGBM on 20–40 free features, monthly, rank target, long top decile. Purged walk-forward. Later phase |
@@ -311,3 +311,33 @@ Sources: [Bowles-Reed-Ringgenberg](https://scholarsarchive.byu.edu/facpub/8595) 
 [BBW 2011](https://www.cfainstitute.org/en/research/financial-analysts-journal/2011/benchmarks-as-limits-to-arbitrage-understanding-the-low-volatility-anomaly) ·
 [Li et al. 2014](https://aqr.com/Insights/Research/Journal-Article/The-Limits-to-Arbitrage-and-the-Low-Volatility-Anomaly) ·
 [Moskowitz-Grinblatt 1999](https://ideas.repec.org/a/bla/jfinan/v54y1999i4p1249-1290.html)
+
+## Queue refill 2026-11-01: sources for the new research-queue ideas
+
+**Researched:** 2026-11-01 by the main session (fresh web search after checking this file; abstracts, journal
+records and author pages read; the two PDFs could not be text-extracted, so table numbers are marked unverified)
+· **Re-verify by:** 2027-11-01. Used by `research/QUEUE.md` entries r31-oos … country-mom. No backtest was run for
+any of them (ideas only, no peeking).
+
+| Idea (queue id) | Source (what was read) | Grade | What it means for the bot |
+|---|---|---|---|
+| r31-oos, r31-iwm, trend-def-12m | Moskowitz-Ooi-Pedersen, JFE 2012 (already cited in R3/R4 preregs) · Georgopoulou & Wang, *Review of Finance* 21(4):1557–1592 (2017), doi 10.1093/rof/rfw048: time-series momentum in equity and commodity indices 1969–2015, developed and emerging; the DM/EM gap disappears once currency is controlled for (abstract read) | **B** (gross, futures/indices; full text unread) | Trend in equity indices is pervasive across countries, so R3-1 on unseen countries/years is a fair robustness test; it is not evidence that R3-1's *Sharpe* beats buy-and-hold (Huang et al. JFE 2020, single-asset predictability weak [B]; our 1970–92 deep check: R3-1 0.24 vs market 0.28) |
+| core-tranche | Hoffstein, Sibears & Faber, "Rebalance(ing) Timing Luck: The Difference between Hired and Fired", *Journal of Index Investing* (2019; year from Newfound's link date): timing luck = dispersion between identical portfolios rebalanced on different dates; N equally weighted staggered sub-portfolios cut it ≈ 1/N; replicated factor index with > 40% calendar-year gaps from the schedule alone (abstract + CXO summary read) | **B** | Our core's PRE_DEV evidence is one rebalance-date path; tranching the monthly sleeve is an execution change with no expected cost in mean |
+| core-tranche (size) | Newfound blog, Nov 2019 ("The Dumb (Timing) Luck of Smart Beta"): annualized timing luck 1.1–4.4% for 100-stock semi-annual factor books · Gabriel, Pagani & Zarattini 2025 (Concretum, GTAA rebalance-date variation, no numbers on the page) · Zarattini & Pagani, SSRN 5747964 (2026): monthly US momentum best-vs-worst schedule ≈ 350 bps CAGR; tranching costs can exceed benefits for small books | **C** (practitioner) | Effect is largest for concentrated, high-turnover books; for our 6-ETF sleeve expect a small effect. Per-trade fixed costs matter, per-dollar costs don't |
+| core-lag1 | Volatility clustering (Bollerslev 1986; Moreira-Muir JF 2017 use last month's vol) [B, in repo] · delayed-execution checks: practitioner only (CXO SACEMS note; a 1-day skip cuts the Han-Zhou-Zhu trend factor, Aalto thesis) | **C** for the delay literature | An engineering robustness check, not a premium: the hands-off bot self-heals a missed run on the next session, so the core's evidence must survive a one-day slip |
+| halloween-postpub | Bouman & Jacobsen, *AER* 92(5):1618–1635 (2002), doi 10.1257/000282802762024683: Nov–Apr returns above May–Oct in 36 of 37 markets (record + citing summaries) · Andrade, Chhaochharia & Fuerst, *FAJ* 69(4):94–105 (2013): out-of-sample on the same 37 markets, 14 more years, effect persists (≈ 10 pp half-year gap) · Jacobsen & Zhang, *J. Int. Money & Finance* 110 (2021): 108–114 markets, UK since 1693, present in all 37 countries 1998-09 → 2011-04 (working paper read) | **B** (gross, in-sample + one OOS decade; no cause agreed) | ✎ Updates "Turn-of-month and May–Oct tilt: Mixed" above: the May–Oct part has an out-of-sample record. A post-2002 test on country ETFs is genuinely unseen for us. Causal story weak (seasonal risk aversion), so even a PASS is B at best |
+| b1-shy-riskoff | Frazzini & Pedersen, "Betting Against Beta", JFE 2014: Treasury BAB (long short maturities, short long ones) Sharpe ≈ 0.81–0.85, 1952–2009; risk-adjusted return falls with maturity (working-paper numbers; published table unverified) | **B** | De-risked B1 capital in 1–3y Treasuries instead of bills should earn a small premium (+0.1–0.3 pp/yr on B1); 1994 and 2022 are the risk |
+| gem-dual-mom | Antonacci GEM (already above, row "Dual momentum (GEM)") | **C** | Never tested; lowest-prior trend-family member, queued for completeness |
+| country-mom | Asness, Moskowitz & Pedersen, "Value and Momentum Everywhere", *JF* 68(3) 2013: momentum premia in all eight asset classes incl. country equity index futures (abstract and summaries read; country-index Sharpe **unverified**) | **B** (gross, long-short) | Long-only top-3 rotation of 8 markets keeps little of a long-short premium; sector RS already failed → prior: fails |
+
+Sources: [Georgopoulou-Wang (IDEAS)](https://ideas.repec.org/a/oup/revfin/v21y2017i4p1557-1592..html) ·
+[Hoffstein-Sibears-Faber (Newfound)](https://www.thinknewfound.com/rebalance-timing-luck) ·
+[CXO on rebalance timing](https://www.cxoadvisory.com/calendar-effects/rebalance-timing-noise/) ·
+[Newfound timing-luck posts](https://blog.thinknewfound.com/tag/rebalance-timing-luck/) ·
+[Zarattini-Pagani tranching](https://concretumgroup.com/the-tranching-dilemma-a-cost-aware-approach-to-mitigate-rebalance-timing-luck-in-factor-portfolios/) ·
+[Concretum GTAA](https://concretumgroup.com/global-tactical-asset-allocation/) ·
+[Bouman-Jacobsen (EUR record)](https://pure.eur.nl/en/publications/the-halloween-indicator-sell-in-may-and-go-away-another-puzzle/) ·
+[Andrade et al. FAJ 2013](https://ideas.repec.org/a/taf/ufajxx/v69y2013i4p94-105.html) ·
+[Jacobsen-Zhang JIMF 2021](https://ideas.repec.org/a/eee/jimfin/v110y2021ics0261560620302242.html) ·
+[Frazzini-Pedersen BAB](https://www.johnhcochrane.com/s/BettingAgainstBeta.pdf) ·
+[AMP 2013](https://www.johnhcochrane.com/s/Value-and-Momentum-Everywhere.pdf)

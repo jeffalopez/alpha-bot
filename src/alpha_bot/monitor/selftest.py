@@ -31,6 +31,7 @@ TRADING_CRITICAL: frozenset[str] = frozenset({
     "tests/test_daylab_multinight.py",
     "tests/test_smallmid_live.py",
     "tests/test_execution_telemetry.py",   # telemetry: orders byte-identical on/off, never fails a run
+    "tests/test_submit_pacing.py",      # rate-limit pacing, 429 backoff, mid-loop OPG cutoff (FakeBroker api mode)
     "tests/test_vehicles.py",           # vehicle map + the no-map golden (paper engine must be unchanged)
     "tests/property/test_prop_execution.py", "tests/property/test_prop_slots.py",
     # risk/ (+ core order types)
@@ -57,6 +58,7 @@ REVIEWED_NON_CRITICAL: frozenset[str] = frozenset({
     "tests/test_research_runner.py", "tests/test_riskfree.py", "tests/test_round4.py",
     "tests/test_release.py",   # release-pipeline wiring + git drills; the schema guard is in test_execution.py
     "tests/test_precheck.py",  # keyless workflow gates (ops/precheck.py; fail open): ops tooling like the budget
+    "tests/test_local_dryrun.py",   # the Mac practice-run tool (scripts/local_dryrun.py); never on the trading path
 })
 
 # a test file importing one of these is trading-relevant and must be classified in one of the two sets above

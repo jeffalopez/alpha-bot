@@ -262,6 +262,16 @@ nothing that day. Details: ARCHITECTURE.md → Data flows → Local fallback.
 
 Pause it without uninstalling: `touch ~/alpha-bot-fallback/DISABLE`. Log: `~/alpha-bot/logs/fallback.log`.
 
+**Practice run on the Mac** (no orders, writes nothing real, no GitHub minutes): runs every trading and monitor
+job the way GitHub does, each account with only its own keys, on a scratch copy of `paper-reports`, and prints
+one row per job (status, orders, clipped legs, warnings, seconds). Exit code is non-zero if any job failed.
+
+```bash
+./scripts/local_dryrun_all.sh                    # this checkout's code (~2 min)
+./scripts/local_dryrun_all.sh --ref last-green   # exactly the code trading runs
+./scripts/local_dryrun_all.sh --jobs paper --slots slot2 --now 2026-11-02T08:50
+```
+
 To run the monitor by hand against a local checkout of `paper-reports` (writes nothing):
 
 ```bash

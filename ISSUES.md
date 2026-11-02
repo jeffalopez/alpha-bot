@@ -20,8 +20,10 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 ## 📌 Decisions made
 
-- 2026-11-02: Merged execution telemetry for every paper slot (`execution/telemetry.py`; `reports/<slot>/execution.csv` with shortfall vs decision/official open/mid; `fill_explanations_needed.md` for >25 bps; health `execution` block; weekly 'Execution quality'). Pure observation: orders are byte-identical with it on or off.
-- 2026-11-02: Merged the post-open buy leg (`execution/postopen.py`, a 14:45 UTC paper-trade cron, a Mac fallback `postopen` phase). Clipped buys are bought ~09:45 ET the same day. G5: B1 TE ~26 bps, core ~19. After the merge, `./scripts/install_fallback.sh` must be re-run on the Mac.
+- 2026-11-02: **Execution telemetry merged** (every paper slot; observation only, orders byte-identical). [full][d11]
+- 2026-11-02: **Post-open buy leg merged** (14:45 UTC cron, fallback `postopen` phase; re-run `install_fallback.sh` on the Mac). [full][d11]
+- 2026-11-02: **Mac practice-run tool merged** (`scripts/local_dryrun_all.sh`, 21/21 on main and last-green). [full][d11]
+- 2026-11-02: **OPG submission resilience merged** (`RequestPacer`, 429 backoff, mid-loop cutoff checks). [full][d11]
 - 2026-11-02: **Rule (Jeff): interactive work runs on the Mac.** Practice runs, backtests and checks run locally; Actions is for scheduled jobs plus one release verification per batch (CLAUDE.md §7).
 Newest first, one line each; the full text is behind each [full] link.
 
@@ -148,7 +150,8 @@ Newest first, one line each; the full text is behind each [full] link.
 - **Autonomous research runner** ✅ merged (`research/runner.py`, `research-run.yml`); switch on (Decisions
   2026-11-02); helper `scripts/research_dispatch.py`, queue `research/QUEUE.md`. Open: (1) create the routine
   from `ops/routines/research_engineer.md` (main session); (2) merge PASS/FAIL draft PRs from `research/*` after
-  review (results never land on `main` by themselves; ISSUES.md inbox lines may conflict: keep main's). Known
+  review (results never land on `main` by themselves; ISSUES.md inbox lines may conflict: keep main's); (3) queue
+  refilled 2026-11-01: 9 new entries (priorities 3–11), drafts for the top 3 in `research/prereg/draft_20261101_*`. Known
   limits (RESEARCH_ONLY lock scope, cold top-500 cache, no PBO/IC yet): [full][o11]
 - **Local fallback runner** ✅ built and dry-run tested; **install pending** (main session, once the code is on
   `main`): `./scripts/install_fallback.sh`, then check `~/alpha-bot/logs/fallback.log` after the first weekday
@@ -336,7 +339,7 @@ of the order path, CG-1 congressional study (❌ FAIL), security review + harden
 Moved there on 2026-11-02: signal → traded symbol map, SCV-1 small-cap value tilt (✅ PASS, B), docs/gate cleanup,
 release pipeline hardening (M3, M4, M8), daily cloud research engineer prepared, SCV-INTL (❌ narrow FAIL).
 
-- 2026-11-03: **Actions minutes cut**, nothing pushed. Keyless fail-open gates (`ops/precheck.py`) for paper
+- 2026-11-03: **Actions minutes cut**. Keyless fail-open gates (`ops/precheck.py`) for paper
   13:50 + 14:45 (`postopen.blocker`; the per-job post-open step stays as a 2nd layer) and 7 daylab triggers;
   monitor non-session skip; self-test reuses last-green's release suite (< 72 h) or today's pass; prewarm nights
   27–31/1–4; release.yml `workflows` job on push only + docs-only skip; practice dispatches = class `manual`

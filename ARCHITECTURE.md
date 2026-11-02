@@ -164,8 +164,8 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | Module | Responsibility |
 |---|---|
 | `execution/base.py` | `Broker` / `ExecutionBroker` protocols. |
-| `execution/alpaca_broker.py` | `AlpacaBroker`: paper only, retries, idempotent ids (client-id look-up after any rejection); refuses orders under `ALPHA_BOT_RESEARCH_ONLY=1`. |
-| `execution/fake.py` | `FakeBroker` / `FakeData` for offline tests and failure drills (`margin_multiplier=` reservation model). |
+| `execution/alpaca_broker.py` | `AlpacaBroker`: paper only, paced (`RequestPacer`, ≤ 170 req/min), jittered retries, idempotent ids (client-id look-up after any rejection); refuses orders under `ALPHA_BOT_RESEARCH_ONLY=1`. |
+| `execution/fake.py` | `FakeBroker` / `FakeData` for offline tests and failure drills (`margin_multiplier=` reservation model, `api=ApiModel` 429 + latency, `FakeTradingClient`). |
 | `execution/live.py` | `LiveEngine` + CLI: daily pre-open paper run per slot (strategy → vehicle map → safeguards → rebalance → buying-power clip → orders → report); after the open (`--phase auto/postopen`) the post-open buy leg; kill switch fails closed. With a `vehicles` map the strategy sees signal symbols and everything after the decision (orders, positions, reconciliation, price checks, collar, decision log/shadow, reports) uses the traded symbol at its own prices. |
 | `execution/postopen.py` | Post-open buy leg rules, stdlib only: ET window [open + 5, 11:00), `blocker(state)` eligibility, `gate` CLI for the workflow step. |
 | `execution/rebalance.py` | Pure `plan_rebalance`: targets + positions → OPG whole-share + `day` fractional legs (sells first, buys budgeted against them). |
@@ -209,7 +209,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `ops/fallback.py` | Local fallback runner on Jeff's Mac: runs a job only when GitHub's run left no trace. |
 | `ops/golive.py` | Read-only GO_LIVE Part B gates G1–G9 per candidate (slot1/8/5) from the repo + the paper-reports ref (`git ls-tree`/`show` only; forward-exam hook `golive_verdict`). Never enables anything. Not stdlib-only. |
 | `ops/release.py` | Release pointer: which commit trading runs (`last-green` if recorded green, else newest record). |
-| `ops/precheck.py` | Keyless no-op gates (retry/lab triggers, monitor non-session, self-test reuse); skip only on evidence. |
+| `ops/precheck.py` | Keyless no-op gates (retries, lab triggers, monitor non-session, self-test reuse); fail open. |
 
 ## Data flows
 
@@ -325,6 +325,7 @@ Versions are locked with hashes in `requirements.txt` (runtime) and `requirement
 | `research/QUEUE.md` | The research idea queue (YAML block; rules for picking, adding, removing; `tests/test_research_queue.py`). |
 | `ops/launchd/` | launchd plists for the fallback runner (morning, postopen, afternoon, evening). |
 | `scripts/install_fallback.sh`, `scripts/uninstall_fallback.sh` | Install / remove the launchd fallback agents. |
+| `scripts/local_dryrun_all.sh` → `scripts/local_dryrun.py` | Mac practice run (CLAUDE.md §7): every workflow job as a dry run with `ops/fallback.py`'s commands, one slot's keys per child, CI env, `.env` off, scratch `paper-reports` archive + COW cache; `--ref last-green` via `git worktree`. |
 | `docs/GO_LIVE.md` | Go-live runbook: gates G1–G9, key isolation, capital cap, kill switch. |
 | `docs/history/` | Archived history (change logs, done items, full decisions); uncapped. |
 | `RESEARCH.md`, `research/` | Knowledge base (`research/README.md`): topics, archive, audits, prereg, results, registries. |

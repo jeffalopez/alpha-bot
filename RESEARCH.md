@@ -55,6 +55,8 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
 
 *(Max 10 lines, newest first, one line each; pruned monthly. Detail goes into the topic file.)*
 
+- 2026-11-01: research queue refilled with 9 runnable ideas (core execution: lag/tranching; R3-1 on unseen markets
+  and 1928–60; post-2002 Halloween; ...), sources graded → [strategy-evidence](research/topics/strategy-evidence.md#queue-refill-2026-11-01-sources-for-the-new-research-queue-ideas) (none run).
 - 2026-11-01: SCV-INTL (SCV-1 rule on French international 2×3, 1990–2015, USD) ❌ FAIL narrowly: positive in 4/4
   regions (+0.65..+0.78 pp/yr), dev ex-US +0.90, pooled t 1.96 < 2.0 → [scv_intl](research/results/scv_intl.md) (SCV-1 stays B).
 - 2026-11-01: SCV-1 75% market + 25% small-cap value (French 1926–2015, net 0.25% fee + costs) ✅ PASS (exploration):
@@ -76,8 +78,6 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
 - 2026-11-01: monthly scout 2026-11 redone from primary papers →
   [strategy-evidence](research/topics/strategy-evidence.md#monthly-research-scout-2026-11-anomaly-decay-vol-targeting-llm-look-ahead-pdtalpaca-attention)
   (first, snippet-level pass archived).
-- 2026-11-01: R7-1 `core_growth` PASSED its bars on seen data (grade C); R6-1 crash-only overlay FAILED;
-  holdout look #2 (R4-1) FAILED on excess Sharpe.
 
 ## Current conclusions
 
@@ -211,7 +211,8 @@ Trial registry: `research/trials.csv` (N = 297 distinct after the 2026-11 dedup)
 - **Tax drag of B1** in a taxable account: estimated 30–100 bp/yr, not measured.
 - **Paper vs simulator fills** (GO_LIVE G3): auction fill realism on paper, especially for OPG/CLS and small caps.
 - **Queued drafts (not registered, not run):** sector relative-strength rotation and low-vol top-500 sleeve
-  (`research/prereg/draft_202611_*.md`); priors: probably fail / probably a lower-beta effect.
+  (`research/prereg/draft_202611_*.md`); priors: probably fail / probably a lower-beta effect. The daily engineer's
+  queue (`research/QUEUE.md`, refilled 2026-11-01) holds 11 runnable ideas; drafts for r31-oos, core-lag1, core-tranche.
 - **Point-in-time LLM tests** are now feasible for free (DatedGPT checkpoints): exploration track only.
 - Re-check Books when Carver's *The Art and Science of Trading* is out (2026-12-01).
 
@@ -220,7 +221,7 @@ Trial registry: `research/trials.csv` (N = 297 distinct after the 2026-11 dedup)
 | Topic file | What's in it | Last reviewed | Re-verify by |
 |---|---|---|---|
 | [strategy-evidence](research/topics/strategy-evidence.md) | What beats the market (verdict), stock-selection signals, timing/allocation/ML/intraday evidence review, monthly scout 2026-11 (anomaly decay, vol targeting, LLM look-ahead, attention) | 2026-11-01 | 2027-11-01 (scout Alpaca items 2027-01-31) |
-| [broker-alpaca-live](research/topics/broker-alpaca-live.md) | Broker choice, Alpaca paper limits, order types (OPG, fractional, client ids), data plans, PDT rule, small-account/live readiness and GitHub live-key isolation | 2026-11-01 | 2027-01-31 (order types 2027-04-30) |
+| [broker-alpaca-live](research/topics/broker-alpaca-live.md) | Broker choice, Alpaca paper limits, trading API rate limit (200/min, 2026-11-01), order types (OPG, fractional, client ids), data plans, PDT rule, small-account/live readiness and GitHub live-key isolation | 2026-11-01 | 2027-01-31 (order types 2027-04-30) |
 | [leverage-costs-taxes](research/topics/leverage-costs-taxes.md) | Taxes, margin rates, cost floors, pre-2016 stock data options; leveraged-ETF table for R7-1 | 2026-11-01 | 2027-01-31 (LETF 2027-02-01; tax 2027-10) |
 | [practitioner-lessons](research/topics/practitioner-lessons.md) | Book Playbook, how professional quant funds work, Investing 101 deck | 2026-11-01 | 2027-11-01 (Books: after 2026-12-01) |
 | [macro-cross-asset-options](research/topics/macro-cross-asset-options.md) | Macro timing, cross-asset signals, option overlays | 2026-11-01 | 2027-04-30 (options); yearly |

@@ -25,11 +25,23 @@
   broker sits behind the `Broker` interface, so switching later is contained.
 - **Caveat:** many "best broker" rankings earn affiliate fees, so we relied on official
   docs where possible.
+- **Trading API rate limit (re-checked 2026-11-01, re-verify by 2027-05-01):** **200 requests/min per account**,
+  shared by every trading endpoint (orders, account, positions, lookups); a paid data plan doesn't raise it
+  (staff, forum 2024-05-02). Read-only probe from the Mac with slot6's paper keys: `X-RateLimit-Limit: 200` on
+  `/v2/account`, `/v2/positions`, `/v2/orders`, by-client-id; **`/v2/clock` has its own 1000** bucket;
+  `X-RateLimit-Reset` ≈ now + 1 s (refills continuously); a 404 by-client-id lookup didn't decrement `Remaining`;
+  no `Retry-After`. Latency ~85 ms warm (first call 350 ms, TLS). Over the limit: HTTP 429 (code 42910000). The
+  current docs' rate-limit page covers only the Broker API (back off with jitter until `X-RateLimit-Reset`).
+  *Implication:* `AlpacaBroker` paces to ≤ 170/rolling minute and backs off with jitter; a 100-order OPG run is
+  ~117 requests (11 clock, 100 POST, 2 list) and ~35 s at 150-400 ms/call (ISSUES.md Done, 2026-11-02).
 - **Audit 2026-11-01:** Alpaca's 200 calls/min is **A** (rate-limit header on the trading API). No
   dividends in paper is **B**. The IBKR and Tradier details are **C** (rankings only). They don't drive
   any code, so no recheck was needed.
 
 Sources: [Alpaca paper trading docs](https://docs.alpaca.markets/us/docs/paper-trading) ·
+[Alpaca rate limits (Broker API)](https://docs.alpaca.markets/docs/rate-limits) ·
+[forum: 429 when creating orders (staff, 2024-05-02)](https://forum.alpaca.markets/t/429-rate-limit-exceeded-when-creating-orders/14120) ·
+[deprecated v2 docs: 200/min per key](https://alpaca.markets/deprecated/docs/api-documentation/api-v2) ·
 [Alpaca Trading API](https://docs.alpaca.markets/us/docs/trading-api) ·
 [alpaca-py](https://alpaca.markets/sdks/python/trading.html) ·
 [broker-insight comparison](https://broker-insight.com/blog/best-brokers-for-algorithmic-trading) ·
