@@ -1,0 +1,43 @@
+{
+ "decisions": [
+  {
+   "decision_date": "2026-10-30",
+   "fill_date": "2026-11-02",
+   "reason": "bootstrap",
+   "trade": true,
+   "weights": {
+    "BIL": 0.026448919691282314,
+    "GLD": 0.19999999999999996,
+    "SPY": 0.7735510803087178
+   }
+  }
+ ],
+ "initial_equity": 100000.0,
+ "inputs": [],
+ "last_decision_date": "2026-10-30",
+ "last_target": {
+  "decision_date": "2026-10-30",
+  "fill_date": "2026-11-02",
+  "weights": {
+   "BIL": 0.026448919691282314,
+   "GLD": 0.19999999999999996,
+   "SPY": 0.7735510803087178
+  }
+ },
+ "lookback": 320,
+ "name": "b1_gold",
+ "params": {
+  "cash_symbol": "BIL"
+ },
+ "slippage_bps": 5.0,
+ "start": "2026-10-30",
+ "strategy": "b1_gold",
+ "symbols": [
+  "SPY",
+  "GLD",
+  "BIL"
+ ],
+ "through": "2026-10-30",
+ "version": 1,
+ "waiting": null
+}

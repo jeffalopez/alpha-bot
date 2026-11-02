@@ -1,0 +1,28 @@
+{
+ "generated_at": "2026-11-02T09:14:49-05:00",
+ "kind": "strategy",
+ "last_decision_date": "2026-10-30",
+ "last_target": {
+  "decision_date": "2026-10-30",
+  "fill_date": "2026-11-02",
+  "weights": {
+   "BIL": 0.21380413113562355,
+   "DBC": 0.0370421839387259,
+   "EFA": 0.058343638010126035,
+   "GLD": 0.19999999999999996,
+   "SPY": 0.49081004691552454
+  }
+ },
+ "metrics": {
+  "days": 0,
+  "equity": 100000.0,
+  "first": "2026-10-30",
+  "last": "2026-10-30"
+ },
+ "name": "sb2_core_gold",
+ "start": "2026-10-30",
+ "strategy": "superbot_core",
+ "through": "2026-10-30",
+ "trades": 1,
+ "waiting": null
+}

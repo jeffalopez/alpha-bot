@@ -1,0 +1,26 @@
+{
+ "generated_at": "2026-11-02T09:14:48-05:00",
+ "kind": "strategy",
+ "last_decision_date": "2026-10-30",
+ "last_target": {
+  "decision_date": "2026-10-30",
+  "fill_date": "2026-11-02",
+  "weights": {
+   "BIL": 0.026448919691282314,
+   "GLD": 0.19999999999999996,
+   "SPY": 0.7735510803087178
+  }
+ },
+ "metrics": {
+  "days": 0,
+  "equity": 100000.0,
+  "first": "2026-10-30",
+  "last": "2026-10-30"
+ },
+ "name": "b1_gold",
+ "start": "2026-10-30",
+ "strategy": "b1_gold",
+ "through": "2026-10-30",
+ "trades": 1,
+ "waiting": null
+}

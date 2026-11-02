@@ -1,0 +1,67 @@
+{
+ "decisions": [
+  {
+   "decision_date": "2026-10-30",
+   "fill_date": "2026-11-02",
+   "reason": "bootstrap",
+   "trade": true,
+   "weights": {
+    "AVUV": 0.27970049416372683,
+    "BIL": 1.1102230246251565e-16,
+    "DBC": 0.08443769411548764,
+    "EFA": 0.009612503199114789,
+    "EFO": 0.061690938037436895,
+    "GLD": 0.032951332919782805,
+    "SPY": 0.06064816971107876,
+    "UGL": 0.211474430260005,
+    "UPRO": 0.25948443759336726
+   }
+  }
+ ],
+ "initial_equity": 100000.0,
+ "inputs": [],
+ "last_decision_date": "2026-10-30",
+ "last_target": {
+  "decision_date": "2026-10-30",
+  "fill_date": "2026-11-02",
+  "weights": {
+   "AVUV": 0.27970049416372683,
+   "BIL": 1.1102230246251565e-16,
+   "DBC": 0.08443769411548764,
+   "EFA": 0.009612503199114789,
+   "EFO": 0.061690938037436895,
+   "GLD": 0.032951332919782805,
+   "SPY": 0.06064816971107876,
+   "UGL": 0.211474430260005,
+   "UPRO": 0.25948443759336726
+  }
+ },
+ "lookback": 1400,
+ "name": "sb3_superbot",
+ "params": {
+  "cash_symbol": "BIL",
+  "gold_share": 0.2,
+  "scv_symbol": "AVUV"
+ },
+ "slippage_bps": 5.0,
+ "start": "2026-10-30",
+ "strategy": "superbot_growth",
+ "symbols": [
+  "SPY",
+  "EFA",
+  "IEF",
+  "TLT",
+  "GLD",
+  "DBC",
+  "BIL",
+  "AVUV",
+  "UPRO",
+  "EFO",
+  "TYD",
+  "TMF",
+  "UGL"
+ ],
+ "through": "2026-10-30",
+ "version": 1,
+ "waiting": null
+}

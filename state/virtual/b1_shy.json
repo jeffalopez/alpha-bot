@@ -1,0 +1,40 @@
+{
+ "decisions": [
+  {
+   "decision_date": "2026-10-30",
+   "fill_date": "2026-11-02",
+   "reason": "bootstrap",
+   "trade": true,
+   "weights": {
+    "SHY": 0.03306114961410289,
+    "SPY": 0.9669388503858971
+   }
+  }
+ ],
+ "initial_equity": 100000.0,
+ "inputs": [],
+ "last_decision_date": "2026-10-30",
+ "last_target": {
+  "decision_date": "2026-10-30",
+  "fill_date": "2026-11-02",
+  "weights": {
+   "SHY": 0.03306114961410289,
+   "SPY": 0.9669388503858971
+  }
+ },
+ "lookback": 320,
+ "name": "b1_shy",
+ "params": {
+  "cash_symbol": "SHY"
+ },
+ "slippage_bps": 5.0,
+ "start": "2026-10-30",
+ "strategy": "spy_voltarget",
+ "symbols": [
+  "SPY",
+  "SHY"
+ ],
+ "through": "2026-10-30",
+ "version": 1,
+ "waiting": null
+}
