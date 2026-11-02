@@ -55,6 +55,9 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
 
 *(Max 10 lines, newest first, one line each; pruned monthly. Detail goes into the topic file.)*
 
+- 2026-11-02: TM-1 "theme riding" (FF-49 industry momentum; top-decile 12-1 momentum, vol-scaled) on the top-500
+  ❌ both FAIL on DEV (PSR 0.51 / 0.46, family SPA p 0.35); they did tilt into chips when chips led →
+  [theme_momentum_2026-11](research/results/theme_momentum_2026-11.md) (C).
 - 2026-11-01: research queue refilled with 9 runnable ideas (core execution: lag/tranching; R3-1 on unseen markets
   and 1928–60; post-2002 Halloween; ...), sources graded → [strategy-evidence](research/topics/strategy-evidence.md#queue-refill-2026-11-01-sources-for-the-new-research-queue-ideas) (none run).
 - 2026-11-01: SCV-INTL (SCV-1 rule on French international 2×3, 1990–2015, USD) ❌ FAIL narrowly: positive in 4/4
@@ -76,11 +79,6 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
   0.57 vs SPY 0.63 → [alt-data-behavioral](research/topics/alt-data-behavioral.md) (grade C).
 - 2026-11-01: RESEARCH.md restructured into this summary + `research/topics/` (content moved verbatim; old Index
   archived in `research/archive/RESEARCH_index_pre_2026-11-01.md`).
-- 2026-11-01: four audits (own backtests, strategy literature, intraday/alt-data, data/broker) graded every
-  claim A/B/C and fixed ~45 claims in place (✎). Reports: `research/audit/`. No verdict or slot changed.
-- 2026-11-01: monthly scout 2026-11 redone from primary papers →
-  [strategy-evidence](research/topics/strategy-evidence.md#monthly-research-scout-2026-11-anomaly-decay-vol-targeting-llm-look-ahead-pdtalpaca-attention)
-  (first, snippet-level pass archived).
 
 ## Current conclusions
 
