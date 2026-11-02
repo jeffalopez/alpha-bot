@@ -1,5 +1,5 @@
 id,path,sha256,prereg_commit,first_run,last_run,runs,last_verdict
 rerun-r6-1-crash-only,research/prereg/rerun_r6_1_crash_only.md,173c1ad7bd9a35c376d4d520c6407b0a0a7d4008ad80400e06bb3a9a085e924a,8e21627e2e49a84b7fcfbb2c9aa059c61dcea73f,2026-11-01T20:07:44+00:00,2026-11-01T22:41:22+00:00,3,FAIL
 p7_return_stacking,research/prereg/p7_return_stacking.md,7a935bcdc6dd4843c8a12266cbbcb7764a51ce08356e23f63682b521da62fc92,f7c63f4b113732b7f2f72f57c62ea970f9b6170c,2026-11-01T21:56:54+00:00,2026-11-01T21:56:54+00:00,1,STK-T:FAIL STK-G:FAIL STK-B:FAIL STK-MIX:FAIL
-rerun-r3-1-spy-carver,research/prereg/rerun_r3_1_spy_carver.md,d23d4917f1023777ffe608417897ff3baad9089348074138e41827a23fe35bdb,0347df1e87f8f5a70708233304c3ef0c963e62a2,2026-11-01T21:50:58+00:00,2026-11-01T22:41:28+00:00,2,PASS
+rerun-r3-1-spy-carver,research/prereg/rerun_r3_1_spy_carver.md,d23d4917f1023777ffe608417897ff3baad9089348074138e41827a23fe35bdb,0347df1e87f8f5a70708233304c3ef0c963e62a2,2026-11-01T21:50:58+00:00,2026-11-02T06:21:20+00:00,3,PASS
 rerun-r3-2-etf-trend-sleeve,research/prereg/rerun_r3_2_etf_trend_sleeve.md,9e475962a61fc4d82c2dc6a8209b25299a0ea1648dcc35838ff414e5848f60c5,0347df1e87f8f5a70708233304c3ef0c963e62a2,2026-11-01T21:51:20+00:00,2026-11-01T22:41:31+00:00,2,PASS
