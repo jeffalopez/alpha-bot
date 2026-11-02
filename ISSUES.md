@@ -332,18 +332,13 @@ infrastructure chaos drills (`scripts/push_paper_reports.sh`), slot-5 leveraged-
 of the order path, CG-1 congressional study (❌ FAIL), security review + hardening, pre-flight review fixes
 (buying-power clip), cross-source data validation, FWD-0 real-fund forward benchmarks, P7 return stacking (❌ FAIL), fallback waits for in-progress GitHub runs (MR-5), Mac fallback verified for Monday.
 Moved there on 2026-11-02: signal → traded symbol map, SCV-1 small-cap value tilt (✅ PASS, B), docs/gate cleanup,
-release pipeline hardening (M3, M4, M8), daily cloud research engineer prepared, SCV-INTL (❌ narrow FAIL).
+release pipeline hardening (M3, M4, M8), daily cloud research engineer prepared, SCV-INTL (❌ narrow FAIL),
+fallback vs late/down Actions audit, Actions minutes cut.
 
-- 2026-11-02: **Fallback vs late/down Actions audit** (Mon cutover). Two gaps fixed in `ops/fallback.py`: the
-  lab's 14:45 UTC post-open exit repair had no fallback (now `daylab_repair` in the `postopen` phase, 10:15–11:30
-  ET, runs unless an execute lab run is logged after open + 1); a run holds `caffeinate -i -s -w <pid>` so the Mac
-  can't idle-sleep mid-run. Races, push conflicts (M5), plists re-checked; installed = main's minus `postopen`.
-- 2026-11-03: **Actions minutes cut**. Keyless fail-open gates (`ops/precheck.py`) for paper
-  13:50 + 14:45 (`postopen.blocker`; the per-job post-open step stays as a 2nd layer) and 7 daylab triggers;
-  monitor non-session skip; self-test reuses last-green's release suite (< 72 h) or today's pass; prewarm nights
-  27–31/1–4; release.yml `workflows` job on push only + docs-only skip; practice dispatches = class `manual`
-  (generous, `force=true`); slot4 keys step-scoped; usage "X of 2,000 (Y%)". Model: scheduled 1,372 → 918
-  min/month, with release every weekday 1,782 → 1,285; no key-holding jobs merged ([full][d11]).
+- 2026-11-02: **live.py review fixes (low)**: (2) the post-open pass counts this day's still-open buy
+  qty (a morning `f` leg) as held via `shadow.plan_postopen_legs(open_buy_qty=)` (simulators: none,
+  identical); (3) settlement + unknown orders checked before reconciling: fills landing mid-run → wait, no
+  halt; (4) cutoff text: unsent legs go to the next session's morning run (test-pinned).
 - 2026-11-02: **Dashboard "Today" view** (`monitor/dashboard.py`, top of `DASHBOARD.md`): one plain-English
   line per account (what it did, top-3 holdings, today vs S&P 500 / control, partial fills, cash-trimmed buys
   and top-ups, lab overnight trades, health, link to its daily report) + "What we learned today" (fills vs the
