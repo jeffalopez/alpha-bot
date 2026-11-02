@@ -132,3 +132,66 @@ def test_cost_drag_schedule():
     assert d["2001-02-28"] == pytest.approx(2 * 0.0037 / 12)
     d2 = A.cost_drag(idx, [("1970-01-01", 75)], turnover=1.5, factor=2.0)
     assert d2.iloc[0] == pytest.approx(2 * 1.5 * 2 * 0.0075 / 12)
+
+
+# ------------------------------------------------------------------ French international (SCV-INTL)
+INTL_SIX = """This file was created using the 202609 Bloomberg database. It contains
+value- and equal-weighted returns for the intersections of 2 ME portfolios
+  Average Value Weighted Returns -- Monthly
+,SMALL LoBM,ME1 BM2,SMALL HiBM,BIG LoBM,ME2 BM2,BIG HiBM
+202211,   1.00,   2.00,   3.00,   4.00,   5.00,   6.00
+202212,   0.50,   0.50, -99.99,   0.50,   0.50,   0.50
+202301,   9.00,   9.00,   9.00,   9.00,   9.00,   9.00
+  Average Equal Weighted Returns -- Monthly
+,SMALL LoBM,ME1 BM2,SMALL HiBM,BIG LoBM,ME2 BM2,BIG HiBM
+202211,   7.00,   7.00,   7.00,   7.00,   7.00,   7.00
+"""
+INTL_FF = """This file was created using the 202609 Bloomberg database.
+,Mkt-RF,SMB,HML,RF
+202211,   2.00,   0.10,   0.20,   0.30
+202212,  -1.00,   0.10,   0.20,   0.33
+202301,   5.00,   0.10,   0.20,   0.35
+"""
+US_FF = """x
+,Mkt-RF,SMB,HML,RF
+202211,   4.00,   0.00,   0.00,   0.30
+202212,  -5.00,   0.00,   0.00,   0.33
+202301,   6.00,   0.00,   0.00,   0.35
+"""
+
+
+def _zip(path, text):
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("x.csv", text)
+    path.write_bytes(buf.getvalue())
+
+
+def _intl_cache(tmp_path, ff=INTL_FF, six=INTL_SIX):
+    _zip(tmp_path / "french__Japan_6_Portfolios_ME_BE-ME_CSV.zip", six)
+    _zip(tmp_path / "french__Japan_3_Factors_CSV.zip", ff)
+    _zip(tmp_path / "french__F-F_Research_Data_Factors_CSV.zip", US_FF)
+    return tmp_path
+
+
+def test_load_french_intl_parses_clips_and_builds_market(tmp_path):
+    d = A.load_french_intl("japan", cache_dir=_intl_cache(tmp_path))
+    six, mkt, rf = d["six"], d["mkt"], d["rf"]
+    assert list(six.columns) == A.FRENCH_6_COLUMNS
+    assert six.loc["2022-11-30", "SMALL HiBM"] == pytest.approx(0.03)      # value-weighted table, decimal
+    assert math.isnan(six.loc["2022-12-31", "SMALL HiBM"])                  # -99.99 missing
+    for s in (six, mkt, rf):
+        assert s.index.max() == pd.Timestamp("2022-12-31")                 # 2023-01 (holdout) dropped
+    assert mkt.loc["2022-11-30"] == pytest.approx(0.023)                   # regional Mkt-RF + RF, not US
+    assert rf.loc["2022-12-31"] == pytest.approx(0.0033)
+
+
+def test_load_french_intl_rejects_non_usd_rf_and_bad_layout(tmp_path):
+    with pytest.raises(ValueError, match="USD"):
+        A.load_french_intl("japan", cache_dir=_intl_cache(tmp_path, ff=INTL_FF.replace("0.33", "0.01")))
+    bad = tmp_path / "b"
+    bad.mkdir()
+    with pytest.raises(ValueError, match="columns"):
+        A.load_french_intl("japan", cache_dir=_intl_cache(bad, six=INTL_SIX.replace("SMALL HiBM", "S3")))
+    with pytest.raises(ValueError, match="unknown"):
+        A.load_french_intl("mars", cache_dir=tmp_path)

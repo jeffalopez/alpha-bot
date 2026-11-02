@@ -20,6 +20,7 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 ## 📌 Decisions made
 
+- 2026-11-02: **Rule (Jeff): interactive work runs on the Mac.** Practice runs, backtests and checks run locally; Actions is for scheduled jobs plus one release verification per batch (CLAUDE.md §7).
 Newest first, one line each; the full text is behind each [full] link.
 
 - 2026-11-02: **Post-open buy leg:** clipped buys bought the same morning once the sells fill (never borrows); B1 TE 45 → 27 bps. [full][d11]
@@ -283,8 +284,8 @@ Newest first, one line each; the full text is behind each [full] link.
 - [ ] Net issuance / A1 composite IC rises with horizon (t ≈ 2–2.5 at lags 3–6): a quarterly version needs a prereg.
 - [ ] Diversifying sleeve: multi-asset trend (GTAA-5), on DEV *and* pre-2016.
 - [ ] Stock selection: an 8-K-timed SUE (forward data only); GP coverage ~57%; share-class duplicates can both be held.
-- [ ] SCV-1 follow-up (passed exploration, grade B): confirmation only on unseen data, e.g. French international 2×3
-      size/value (developed ex-US, 1990–2015) or forward paper; treat as an equity-leg tilt choice, not a new slot.
+- [ ] SCV-1 follow-up (grade B): international check done 2026-11-01 (SCV-INTL ❌ narrow FAIL, pooled t 1.96;
+      [scv_intl](research/results/scv_intl.md)); only forward paper data remain unseen. Equity-leg tilt choice, not a slot.
 
 ## 🐛 Known Bugs
 
@@ -331,23 +332,15 @@ Older items: [docs/history/done-2026-11.md][h11] and [docs/history/done-2026-10.
 infrastructure chaos drills (`scripts/push_paper_reports.sh`), slot-5 leveraged-ETF tracking study, coverage audit
 of the order path, CG-1 congressional study (❌ FAIL), security review + hardening, pre-flight review fixes
 (buying-power clip), cross-source data validation, FWD-0 real-fund forward benchmarks, P7 return stacking (❌ FAIL), fallback waits for in-progress GitHub runs (MR-5), Mac fallback verified for Monday.
-Moved there on 2026-11-02: signal → traded symbol map, SCV-1 small-cap value tilt (✅ PASS, B), docs/gate cleanup.
+Moved there on 2026-11-02: release pipeline hardening (M3/M4/M8), signal → traded symbol map, SCV-1 small-cap value tilt (✅ PASS, B), docs/gate cleanup.
 
 - 2026-11-02: **Post-open buy leg** (`execution/postopen.py`, `shadow.plan_postopen_legs`; 14:45 UTC gated job, a
   no-op on pre-leg releases; fallback phase `postopen`; 21 paper jobs/weekday). `tests/test_postopen.py`; study re-run.
+- 2026-11-01: **SCV-INTL run (queue `scv-intl` unblocked)**: loader `academic.load_french_intl` (USD guard,
+  2022-12 clip, tests), prereg first, 13 rows: 4/4 regions positive, pooled t 1.96 < 2.0 → ❌ narrow FAIL; SCV-1 stays B.
 - 2026-11-02: **Daily cloud research engineer prepared**: `research/QUEUE.md` (9 of the evidence map's top 10 already
   run or built; queued: venue-B smoke rerun, MOM-QQQ), `scripts/research_dispatch.py` (+ tests, fake HTTP),
   routine prompt `ops/routines/research_engineer.md`, `research_run` switched on. No workflow dispatched.
-- 2026-11-02: **Release pipeline hardening (review M3, M4, M8)**, nothing pushed. **M3:** hash-locked
-  `requirements.txt` / `requirements-dev.txt` (the deps the first green run installed, `--exclude-newer` its start;
-  same pins in both; universal markers; Linux py3.12 `pip install --dry-run --require-hashes` OK, macOS real
-  install OK); all 17 workflow installs go through `scripts/pip_install.sh` from the checked-out release (a
-  pre-lock release installs unpinned); regenerate with `scripts/lock_deps.sh` (a bump is a normal PR). **M4:**
-  LOG `release_hold` (the tag's `rollback:` annotation, in each job record) and `release_failed` (newest release.yml
-  outcome now kept in `ops/budget.json`, no new API calls or minutes) in `health.json` and on the dashboard.
-  **M8:** `data/cache_format.py` marker on `data/cache/{live,daylab}`: another format or pandas/numpy → moved
-  aside, cold rebuild; fingerprint test forces a `FORMATS` bump; the pip cache key follows the lock and every
-  wheel is hash-checked. Tests: `test_deps_lock.py`, `test_cache_format.py`, `test_release.py`, `test_budget.py`.
 
 [h10]: ./docs/history/done-2026-10.md
 [h11]: ./docs/history/done-2026-11.md
