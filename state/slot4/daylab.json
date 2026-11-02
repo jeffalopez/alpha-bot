@@ -1,12 +1,16 @@
 {
  "alerts": [],
- "equity_log": {},
+ "equity_log": {
+  "2026-11-02": {
+   "am": 100000.0
+  }
+ },
  "events": [],
  "orders": [],
  "params": {},
- "runs": 0,
+ "runs": 1,
  "sessions": {},
- "start": null,
+ "start": "2026-11-02",
  "strategy": "daylab",
  "version": 1
 }
