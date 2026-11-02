@@ -24,6 +24,8 @@ is marked incomplete, and the ``repair`` path retries it with a fresh collar on 
 ``policy.max_retries`` times). Only > 2 consecutive runs with unfilled collar legs raise an alert. The
 kill switch's ``flatten`` uses a wider collar (``flatten_collar_pct``, 5%) when the policy is ``collar``
 and retries every run while the switch stays set. The shadow simulator prices fills with the same policy.
+Its post-open pass (and a ``raise_cash`` morning's) completes the expired SELLS only, never a buy
+(`LiveEngine._postopen`, execution/postopen.py).
 
 What one run does:
  1. Clock and calendar. In `--execute` mode, if today isn't a trading day, or it's outside
@@ -121,6 +123,7 @@ from alpha_bot.execution.safeguards import (
 from alpha_bot.execution.shadow import (
     clipped_symbols,
     fill_slippage,
+    plan_cure_sells,
     plan_postopen_legs,
     simulate_equity,
     slippage_summary,
@@ -134,7 +137,9 @@ from alpha_bot.risk.manager import RiskLimits, RiskManager
 NY = ZoneInfo("America/New_York")
 COLLAR_MISS_STATUSES = frozenset({"canceled", "expired", "done_for_day"})
 PHASES = ("auto", "morning", "postopen")
-NO_POSTOPEN = ("kill_switch_flatten", "raise_cash")     # trade reasons whose clipped buys never get a post-open pass
+# trade reasons whose post-open pass completes SELLS only (never a buy): the kill switch's flatten (everything still
+# held) and the F3 overdraft cure (exactly the planned cure); Alpaca PAPER lets their OPG sells expire every morning
+SELL_ONLY_POSTOPEN = po.SELL_ONLY
 
 
 def risk_adjusted_performance(data: Any, paper: pd.Series, spy: pd.Series | None, s0: date, t: pd.Timestamp
@@ -832,6 +837,10 @@ class LiveEngine:
                 state["last_target"]["bp_clipped"] = True
             if po_syms[0] or po_syms[1]:        # after the open: the post-open pass completes what didn't fill
                 state["last_target"]["postopen"] = {"status": po.DUE, "symbols": po_syms[0], "sells": po_syms[1]}
+                if reason in SELL_ONLY_POSTOPEN:    # sells only (flatten / overdraft cure), never a buy
+                    state["last_target"]["postopen"]["sell_only"] = reason
+                if reason == "raise_cash":          # the pass sells exactly the rest of this cure
+                    state["last_target"]["postopen"]["cure"] = self._cure_of(lt, fill_day, intents)
             save_state(spath, state)            # intent recorded before anything is sent
         sent = 0
         cutoff_at: str | None = None
@@ -1036,18 +1045,36 @@ class LiveEngine:
                           fill_day: pd.Timestamp, intents: list[tuple] = ()) -> tuple[list[str], list[str]]:
         """Morning run: (buy symbols, sell symbols) the post-open pass may complete: every leg this run sends or
         finds already at the broker, the buys this run's clip cut, plus what an earlier run of the same fill day
-        recorded (a crash re-run). Empty when the pass is off, the reason excludes it or a racing runner was seen.
+        recorded (a crash re-run). Empty when the pass is off or a racing runner was seen. A `SELL_ONLY_POSTOPEN`
+        reason (kill-switch flatten, raise_cash) never gets post-open buys: its sells only.
         (Alpaca paper lets most OPG limit legs expire unfilled: research/topics/broker-alpaca-live.md, 2026-11-02.)"""
-        if not self.cfg.postopen or reason in NO_POSTOPEN:
+        if not self.cfg.postopen:
             return [], []
         if any("racing runner" in d.get("reason", "") for d in self.report.get("deferred", [])):
             return [], []
+        same_day = bool(lt and lt.get("fill_date") == str(fill_day.date()))
+        if reason in SELL_ONLY_POSTOPEN:
+            sells = {o.symbol for _c, o, _s in intents if o.side is Side.SELL}
+            if same_day:
+                sells |= set((lt.get("postopen") or {}).get("sells") or [])
+            return [], sorted(sells)
         buys = set(clipped_symbols(clip)) | {o.symbol for _c, o, _s in intents if o.side is Side.BUY}
         sells = {o.symbol for _c, o, _s in intents if o.side is Side.SELL}
         if lt and lt.get("fill_date") == str(fill_day.date()):
             buys |= set((lt.get("postopen") or {}).get("symbols") or [])
             sells |= set((lt.get("postopen") or {}).get("sells") or [])
         return sorted(buys), sorted(sells - buys)
+
+    @staticmethod
+    def _cure_of(lt: dict | None, fill_day: pd.Timestamp, intents: list[tuple]) -> dict[str, float]:
+        """A raise_cash morning: the shares its cure sells per symbol (the earlier record on a same-day re-run)."""
+        if lt and lt.get("fill_date") == str(fill_day.date()) and (lt.get("postopen") or {}).get("cure"):
+            return dict(lt["postopen"]["cure"])
+        cure: dict[str, float] = {}
+        for _c, o, _s in intents:
+            if o.side is Side.SELL:
+                cure[o.symbol] = cure.get(o.symbol, 0.0) + float(o.qty)
+        return cure
 
     def _postopen_log(self, status: str, detail: str) -> None:
         p = Path(self.cfg.report_dir) / po.LOG_NAME
@@ -1121,16 +1148,30 @@ class LiveEngine:
         if why is not None:
             return self._postopen_noop(f"post-open pass: {why}")
         assert state is not None
-        ks = kill_switch(cfg.state_dir)
-        rep["kill_switch"] = ks
-        if ks:
-            return self._postopen_noop(f"post-open pass: kill switch = {ks} (never buys)")
-        hold = read_hold(cfg.state_dir)
-        if hold:
-            return self._postopen_noop(f"post-open pass: monitor {hold['tier']} hold (the next run resumes)")
         lt, pend = state["last_target"], state["pending"]
         rec = lt["postopen"]
-        buy_syms, sell_syms = list(rec.get("symbols") or []), list(rec.get("sells") or [])
+        # sell-only pass (kill-switch flatten / raise_cash): the record and the trade reason must both say so
+        sell_only = rec.get("sell_only") if rec.get("sell_only") in SELL_ONLY_POSTOPEN \
+            and rec.get("sell_only") == lt.get("reason") else None
+        ks = kill_switch(cfg.state_dir)
+        rep["kill_switch"] = ks
+        # The kill switch blocks every buy and every strategy order: "halt" stops the pass outright; "flatten" lets
+        # only a sell-only pass run (its sells reduce risk). A flatten pass needs the switch still on "flatten".
+        if ks == "halt" or (ks and not sell_only):
+            return self._postopen_noop(f"post-open pass: kill switch = {ks} (never buys)")
+        if sell_only == "kill_switch_flatten" and ks != "flatten":
+            rep["trade_reason"] = lt.get("reason")
+            rec.update(status="skipped", at=now.isoformat(timespec="seconds"),
+                       why="kill switch no longer 'flatten': the flatten pass stands down (the next run re-plans)")
+            rep["postopen"] = rec
+            return self._postopen_finish(state, spath, rep, "ok")
+        hold = read_hold(cfg.state_dir)
+        if hold and not sell_only:              # a hold never stops a flatten / overdraft cure (as in the morning)
+            return self._postopen_noop(f"post-open pass: monitor {hold['tier']} hold (the next run resumes)")
+        buy_syms = [] if sell_only else list(rec.get("symbols") or [])     # sell-only: never a buy
+        sell_syms = list(rec.get("sells") or [])
+        if sell_only:
+            rep["postopen_sell_only"] = sell_only
         strat = load_live_strategy(cfg.strategy, cfg.params, cfg)
         rcfg = cfg.rebalance or RebalanceConfig(band=strat.default_band)
         scfg = cfg.safeguards
@@ -1203,7 +1244,7 @@ class LiveEngine:
             return self._postopen_finish(state, spath, rep, "ok")
         if po.blocker(state, str(today)) is not None:        # e.g. a persistent mismatch re-baselined the state
             return self._postopen_finish(state, spath, rep, "noop")
-        if acct.cash < -OVERDRAFT_TOL:
+        if acct.cash < -OVERDRAFT_TOL and not sell_only:     # a sell-only pass is what cures an overdraft
             rec.update(status="skipped", why=f"cash {acct.cash:,.2f} < 0")
             rep["postopen"] = rec
             return self._postopen_finish(state, spath, rep, "ok")
@@ -1234,6 +1275,12 @@ class LiveEngine:
         def cid_of(s: str, side: Side) -> str:
             return client_order_id(fd.date(), cfg.strategy, s, side, po.LEG, cfg.slot)
 
+        policy = cfg.policy_for(lt.get("reason"))           # the flatten's wider collar, else the slot's
+        # flatten (an emergency): a sell beyond its collar still gets a protective limit down to
+        # FLATTEN_GAP_MULT x the collar below the prior close (never a market order); beyond that it is skipped
+        gap_collar = po.FLATTEN_GAP_MULT * policy.collar_pct \
+            if sell_only == "kill_switch_flatten" and policy.mode == "collar" else None
+
         # current prices for the limits (quote mid / last trade, stamped after the open), fetched once before the
         # last clock check (MR-7); also the telemetry's quotes at submission
         syms_all = sorted(set(buy_syms) | set(sell_syms))
@@ -1251,6 +1298,8 @@ class LiveEngine:
         error = None
         sold: list[str] = []
         for side in (Side.SELL, Side.BUY):                    # sells first: their filled cash funds the buys
+            if side is Side.BUY and sell_only:
+                break                                         # flatten / overdraft cure: never a buy
             syms = [s for s in (sell_syms if side is Side.SELL else buy_syms) if cid_of(s, side) not in existing]
             if not syms:
                 continue
@@ -1264,13 +1313,20 @@ class LiveEngine:
                 self.checks.add(Check("equity", False, "abort", "equity at the prior close ≤ 0"))
                 return self._postopen_finish(state, spath, rep, "aborted")
             equity, offset, obp, open_buys, open_qty, open_sell = snap
-            post = plan_postopen_legs(targets, positions, prices, equity, acct.cash - offset, policy=cfg.order_policy,
-                                      rcfg=rcfg, symbols=syms if side is Side.BUY else [],
-                                      sell_symbols=syms if side is Side.SELL else [], fractionable=frac,
-                                      buying_power=acct.buying_power - offset,
-                                      order_buying_power=None if obp is None else obp - offset,
-                                      open_buy_reserve=open_buys, frozen=frozen, open_buy_qty=open_qty,
-                                      open_sell_qty=open_sell, ref_prices=current)
+            if sell_only == "raise_cash":                     # exactly the rest of the morning's planned cure
+                post = plan_cure_sells({s: q for s, q in (rec.get("cure") or {}).items() if s in syms},
+                                       self._morning_filled(pend, existing0, Side.SELL), positions, prices, equity,
+                                       policy=policy, open_sell_qty=open_sell, ref_prices=current)
+            else:
+                post = plan_postopen_legs(targets, positions, prices, equity, acct.cash - offset, policy=policy,
+                                          rcfg=rcfg, symbols=syms if side is Side.BUY else [],
+                                          sell_symbols=syms if side is Side.SELL else [], fractionable=frac,
+                                          buying_power=acct.buying_power - offset,
+                                          order_buying_power=None if obp is None else obp - offset,
+                                          open_buy_reserve=open_buys, frozen=frozen, open_buy_qty=open_qty,
+                                          open_sell_qty=open_sell, ref_prices=current, gap_collar=gap_collar)
+            if sell_only and any(o.side is Side.BUY for o, _ in post.legs):     # never: belt and braces
+                self.checks.add(Check("sell_only_pass", False, "abort", f"a {sell_only} pass planned a buy"))
             lim = max(float(lt.get("turnover_limit") or 0.0), post.plan.turnover)
             self.checks.extend(check_orders(post.plan, positions, acct.cash - offset, etfs, lim, scfg))
             intents = [(cid_of(o.symbol, o.side), o, spec) for o, spec in post.legs]
@@ -1348,6 +1404,9 @@ class LiveEngine:
                                    if clipped else "nothing left to complete (every leg filled)")
         if skipped and not orders:
             why = f"{len(skipped)} leg(s) skipped (price beyond the original collar): repair next run"
+            if sell_only:
+                why = f"{len(skipped)} sell(s) skipped (price beyond the collar): the next morning's {sell_only} " \
+                      f"re-plans them"
         rec.update(why=why, clipped=clipped)
         rep["postopen"] = rec
         if clipped:
@@ -1372,11 +1431,24 @@ class LiveEngine:
             lt["bp_clipped"] = clipped          # every leg placed unclipped: no longer a clipped trade
         if cfg.execute:
             rep["superseded"] = self._mark_superseded(pend, existing0, orders, in_band, cid_of)
-        if cfg.execute and not error:   # the pass ran: the shadow simulator replays it for this day (not before)
+        # the pass ran: the shadow simulator replays it for this day (not before). Not a sell-only pass: the
+        # simulator's real auction fills those sells at the open already (paper-vs-sim tracking measures the gap)
+        if cfg.execute and not error and not sell_only:
             for d in state.get("decisions", []):
                 if d.get("fill_date") == str(today):
                     d["postopen"] = True
         return self._postopen_finish(state, spath, rep, "error" if error else "ok")
+
+    @staticmethod
+    def _morning_filled(pend: dict, existing: dict, side: Side) -> dict[str, float]:
+        """Shares the morning's (non-post-open) legs of `side` filled, by symbol, from the settled broker orders."""
+        out: dict[str, float] = {}
+        for c, it in pend["orders"].items():
+            info = existing.get(c)
+            if it.get("pass") == "postopen" or po.is_postopen_cid(c) or info is None or it.get("side") != side.value:
+                continue
+            out[it["symbol"]] = out.get(it["symbol"], 0.0) + float(info.filled_qty or 0.0)
+        return out
 
     def _postopen_snapshot(self, acct, positions: dict[str, float], existing: dict, prices: dict[str, float]):
         """(equity, offset, order buying power, open buy reserve, open buy qty, open sell qty) for the pass's

@@ -117,8 +117,8 @@ def postopen_policy(policy: OrderPolicy) -> OrderPolicy:
     return OrderPolicy("collar", _po.DEFAULT_COLLAR, policy.max_retries, policy.gap_skip_pct, policy.slippage_bps)
 
 
-def postopen_limit(side: Side, prior_close: float, current: float | None, collar: float
-                   ) -> tuple[float | None, str | None]:
+def postopen_limit(side: Side, prior_close: float, current: float | None, collar: float,
+                   gap_collar: float | None = None) -> tuple[float | None, str | None]:
     """Limit of one post-open ``day`` leg, or (None, why) when the leg must be skipped. Pure.
 
     Two collars, the tighter one wins: the slot's collar around the CURRENT price (quote mid / last trade at
@@ -126,7 +126,12 @@ def postopen_limit(side: Side, prior_close: float, current: float | None, collar
     collar around the prior close, so the pass never pays more (or sells for less) than the opening order could
     have. When the current price is already beyond the original collar (a gap the morning's limit would not have
     filled either) the leg is skipped: the pass never chases a gap. Unknown current price → the original collar
-    alone (the pre-2026-11-03 rule: never worse, possibly unfilled)."""
+    alone (the pre-2026-11-03 rule: never worse, possibly unfilled).
+
+    `gap_collar` (the kill-switch flatten's SELLS only, `FLATTEN_GAP_MULT` × its collar): an emergency exit does not
+    wait for a gap to close. A price beyond the original collar but inside `gap_collar` around the prior close gets
+    the slot's collar around the current price, floored at the `gap_collar` limit (a protective limit, never a
+    market order); a price beyond even that is skipped like any gap (the next morning's flatten re-plans it)."""
     orig = limit_price(side, prior_close, collar)
     if current is None or not (math.isfinite(current) and current > 0):
         return orig, None
@@ -136,6 +141,12 @@ def postopen_limit(side: Side, prior_close: float, current: float | None, collar
                           f"(prior close {prior_close:.4f} + {collar:.1%}): not chasing the gap")
         return min(limit_price(side, current, collar), orig), None
     if current < orig - 1e-9:
+        if gap_collar is not None and gap_collar > collar:
+            floor = limit_price(side, prior_close, gap_collar)
+            if current >= floor - 1e-9:
+                return max(limit_price(side, current, collar), floor), None
+            return None, (f"price {current:.4f} is below even the widened flatten limit {floor:.4f} "
+                          f"(prior close {prior_close:.4f} - {gap_collar:.1%}): not chasing the gap")
         return None, (f"price {current:.4f} is below the original collar limit {orig:.4f} "
                       f"(prior close {prior_close:.4f} - {collar:.1%}): not chasing the gap")
     return max(limit_price(side, current, collar), orig), None
@@ -150,7 +161,8 @@ def plan_postopen_legs(targets: dict[str, float], positions: dict[str, float], p
                        open_buy_qty: dict[str, float] | None = None,
                        sell_symbols: set[str] | frozenset[str] | list[str] = (),
                        open_sell_qty: dict[str, float] | None = None,
-                       ref_prices: dict[str, float] | None = None) -> EngineLegs:
+                       ref_prices: dict[str, float] | None = None,
+                       gap_collar: float | None = None) -> EngineLegs:
     """The post-open pass (`execution/postopen.py`) as one pure function, shared by the engine and both simulators.
 
     `positions` / `cash` are AFTER the morning auction; `prices` are the morning's sizing prices (the prior close)
@@ -165,7 +177,9 @@ def plan_postopen_legs(targets: dict[str, float], positions: dict[str, float], p
     (a morning ``f`` ``day`` leg, this pass's own sells), counted as already traded so the pass never tops up past
     the target nor sells twice (an open buy's cash is `open_buy_reserve`; an open sell's proceeds count for
     nothing). `ref_prices` (live engine: the current quote mid / last trade): each limit is `postopen_limit`, and a
-    leg whose price is beyond the original collar is left out and listed in ``skipped``.
+    leg whose price is beyond the original collar is left out and listed in ``skipped``. `gap_collar` (the live
+    kill-switch flatten's sell-only pass): sells beyond the original collar get `postopen_limit`'s widened
+    protective limit instead (listed in ``plan.notes``).
 
     The simulators model a REAL opening auction (legs fill at the official open), so they call this exactly as
     before 2026-11-03: buys of the clipped symbols, no sells, no `ref_prices`, no open legs: the same plans. The
@@ -194,11 +208,15 @@ def plan_postopen_legs(targets: dict[str, float], positions: dict[str, float], p
         spec = to_order_spec(o.symbol, o.side, o.qty, "day", prior, pol, _po.LEG)
         if ref_prices is not None:
             cur = ref_prices.get(o.symbol)
-            lim, why = postopen_limit(o.side, prior, cur, pol.collar_pct)
+            gc = gap_collar if o.side is Side.SELL else None
+            lim, why = postopen_limit(o.side, prior, cur, pol.collar_pct, gc)
             if why is not None:
                 skipped.append({"symbol": o.symbol, "side": o.side.value, "qty": o.qty, "prior_close": prior,
                                 "current": cur, "collar_pct": pol.collar_pct, "reason": why})
                 continue
+            if gc is not None and lim is not None and lim < spec.limit_price - 1e-9:
+                plan.notes.append(f"flatten {o.symbol}: price {cur:.4f} beyond the {pol.collar_pct:.1%} collar; "
+                                  f"protective limit {lim:.4f} (floor: prior close - {gc:.1%})")
             spec = replace(spec, limit_price=lim)
         legs.append((i, replace(o, leg=_po.LEG, time_in_force="day"), spec))
     budget = engine_buy_budget(cash, order_buying_power, open_buy_reserve, offset)
@@ -211,6 +229,44 @@ def plan_postopen_legs(targets: dict[str, float], positions: dict[str, float], p
                         sell_notional=sum(o.notional for o, _ in kept if o.side is Side.SELL),
                         buy_scale=plan.buy_scale, notes=list(plan.notes))
     return EngineLegs(sub, kept, budget, info, skipped)
+
+
+def plan_cure_sells(cure: dict[str, float], filled: dict[str, float], positions: dict[str, float],
+                    prices: dict[str, float], equity: float, *, policy: OrderPolicy,
+                    open_sell_qty: dict[str, float] | None = None,
+                    ref_prices: dict[str, float] | None = None) -> EngineLegs:
+    """The live post-open pass of a ``raise_cash`` morning (F3 overdraft cure; Alpaca PAPER lets its OPG sells
+    expire: research/topics/broker-alpaca-live.md). Pure; SELLS only, never a buy.
+
+    `cure` = the shares the morning's `rebalance.raise_cash_plan` decided to sell per symbol; `filled` = what the
+    morning's legs of those sells already filled. Each symbol sells exactly the rest, ``cure − filled``, capped at
+    the shares held minus the shares open sells may still sell (never short), whole shares (the cure is whole
+    shares). Limits as every post-open leg (`postopen_limit`: the slot's collar around the current price, never
+    worse than the original collar around the prior close; a price beyond it → skipped with its reason)."""
+    pol = postopen_policy(policy)
+    orders, legs, skipped = [], [], []
+    for s in sorted(cure):
+        held = max(positions.get(s, 0.0) - max((open_sell_qty or {}).get(s, 0.0), 0.0), 0.0)
+        q = float(math.floor(min(float(cure[s]) - float(filled.get(s, 0.0)), held) + 1e-9))
+        prior = prices.get(s)
+        if q < 1 or not prior or prior <= 0:
+            continue
+        o = PlannedOrder(s, Side.SELL, q, "day", prior, _po.LEG)
+        spec = to_order_spec(s, Side.SELL, q, "day", prior, pol, _po.LEG)
+        if ref_prices is not None:
+            cur = ref_prices.get(s)
+            lim, why = postopen_limit(Side.SELL, prior, cur, pol.collar_pct)
+            if why is not None:
+                skipped.append({"symbol": s, "side": "sell", "qty": q, "prior_close": prior, "current": cur,
+                                "collar_pct": pol.collar_pct, "reason": why})
+                continue
+            spec = replace(spec, limit_price=lim)
+        orders.append(o)
+        legs.append((o, spec))
+    plan = RebalancePlan(orders=orders, skipped=[], effective_targets={}, equity=equity,
+                         sell_notional=sum(o.notional for o in orders),
+                         notes=[f"raise_cash post-open: sell the rest of the cure {dict(sorted(cure.items()))}"])
+    return EngineLegs(plan, legs, 0.0, None, skipped)
 
 
 def clipped_symbols(clip: dict | None) -> list[str]:
