@@ -1,11 +1,14 @@
 {
- "day": "2026-11-01",
- "health": "green",
+ "day": "2026-11-02",
+ "health": "yellow",
  "lab": {
-  "start": null,
+  "start": "2026-11-02",
   "total": {
    "close_fills": {
-    "n": 0
+    "mean_abs_bps": 2.8659454037394116,
+    "mean_cost_bps": -2.8659454037394116,
+    "n": 1,
+    "worst_bps": -2.8659454037394116
    },
    "close_sells": {
     "n": 0
@@ -15,14 +18,21 @@
     "n": 0
    },
    "pnl": 0,
-   "sessions_decided": 0,
-   "signals": {},
+   "sessions_decided": 1,
+   "signals": {
+    "o_iwm": 1,
+    "o_tlt": 1,
+    "r_spy": 0
+   },
    "sleeves": {},
    "trips": 0
   },
   "week": {
    "close_fills": {
-    "n": 0
+    "mean_abs_bps": 2.8659454037394116,
+    "mean_cost_bps": -2.8659454037394116,
+    "n": 1,
+    "worst_bps": -2.8659454037394116
    },
    "close_sells": {
     "n": 0
@@ -32,16 +42,28 @@
     "n": 0
    },
    "pnl": 0,
-   "sessions_decided": 0,
-   "signals": {},
+   "sessions_decided": 1,
+   "signals": {
+    "o_iwm": 1,
+    "o_tlt": 1,
+    "r_spy": 0
+   },
    "sleeves": {},
    "trips": 0
   }
  },
- "open_alerts": [],
- "open_alerts_detail": [],
+ "open_alerts": [
+  "entry_not_filled"
+ ],
+ "open_alerts_detail": [
+  {
+   "detail": "2026-11-02 o_iwm IWM: expired, filled 78 of 106; 2026-11-02 o_tlt TLT: expired, filled 0 of 365",
+   "id": "entry_not_filled",
+   "tier": "LOG"
+  }
+ ],
  "role": "daylab",
  "slot": "slot7",
  "status": "ok",
- "tier": "OK"
+ "tier": "LOG"
 }
