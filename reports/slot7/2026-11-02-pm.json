@@ -1,0 +1,129 @@
+{
+ "decision": {
+  "decided_at": "2026-11-02T15:24:17-05:00",
+  "decision_time": "2026-11-02T15:24-05:00",
+  "feed": "iex",
+  "session": "2026-11-02",
+  "sleeves": {
+   "o_iwm": {
+    "fraction": 0.3,
+    "reason": "every_night",
+    "signal": true,
+    "strategy": "overnight_hold",
+    "symbol": "IWM"
+   },
+   "o_tlt": {
+    "fraction": 0.3,
+    "reason": "every_night",
+    "signal": true,
+    "strategy": "overnight_hold",
+    "symbol": "TLT"
+   },
+   "r_spy": {
+    "fraction": 0.3,
+    "prev_close": 755.72,
+    "prev_session": "2026-10-30",
+    "r_day": -0.0005689938072303002,
+    "reason": "no_down_day",
+    "signal": false,
+    "strategy": "overnight_after_down_day",
+    "symbol": "SPY",
+    "threshold": -0.015
+   }
+  },
+  "symbols": {
+   "IWM": {
+    "last_price": 280.5,
+    "late": {
+     "p_from": 280.15,
+     "p_from_bar": "2026-11-02T14:59:00-05:00",
+     "p_to": 280.5,
+     "p_to_bar": "2026-11-02T15:23:00-05:00",
+     "r": 0.0012493307156880018
+    }
+   },
+   "SPY": {
+    "day": {
+     "prev_close": 755.72,
+     "prev_session": "2026-10-30",
+     "r": -0.0005689938072303002
+    },
+    "last_price": 755.29,
+    "late": {
+     "p_from": 755.29,
+     "p_from_bar": "2026-11-02T14:59:00-05:00",
+     "p_to": 755.29,
+     "p_to_bar": "2026-11-02T15:23:00-05:00",
+     "r": 0.0
+    }
+   },
+   "TLT": {
+    "last_price": 81.63,
+    "late": {
+     "p_from": 81.82,
+     "p_from_bar": "2026-11-02T14:59:00-05:00",
+     "p_to": 81.63,
+     "p_to_bar": "2026-11-02T15:23:00-05:00",
+     "r": -0.0023221706184306523
+    }
+   }
+  },
+  "to_offset_min": 36.0,
+  "window_min": 24.0
+ },
+ "entry_status": "ok",
+ "equity": 100000.0,
+ "events": [],
+ "measured": 0,
+ "mode": "execute",
+ "now": "2026-11-02T15:24:16-05:00",
+ "orders": [
+  {
+   "cid": "ab-20261102-slot7-c4f84d-IWM-bcls",
+   "decision_time": "2026-11-02T15:24-05:00",
+   "fill_px": null,
+   "filled_at": null,
+   "filled_qty": 0.0,
+   "kind": "entry",
+   "order_id": "62aabfc4-4b5d-473e-a43b-08dcf690b8a1",
+   "qty": 106.0,
+   "ref_price": 280.5,
+   "session": "2026-11-02",
+   "side": "buy",
+   "sleeve": "o_iwm",
+   "status": "accepted",
+   "submitted": true,
+   "submitted_at": "2026-11-02T15:24:20-05:00",
+   "symbol": "IWM",
+   "tif": "cls"
+  },
+  {
+   "cid": "ab-20261102-slot7-c516f6-TLT-bcls",
+   "decision_time": "2026-11-02T15:24-05:00",
+   "fill_px": null,
+   "filled_at": null,
+   "filled_qty": 0.0,
+   "kind": "entry",
+   "order_id": "557ff2bf-8f15-4239-a138-121c61e8cffd",
+   "qty": 365.0,
+   "ref_price": 81.63,
+   "session": "2026-11-02",
+   "side": "buy",
+   "sleeve": "o_tlt",
+   "status": "accepted",
+   "submitted": true,
+   "submitted_at": "2026-11-02T15:24:20-05:00",
+   "symbol": "TLT",
+   "tif": "cls"
+  }
+ ],
+ "phase": "auto",
+ "reconciliation": {
+  "broker": {},
+  "expected": {},
+  "mismatch": {}
+ },
+ "session": "2026-11-02",
+ "slot": "slot7",
+ "status": "ok"
+}

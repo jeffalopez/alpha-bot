@@ -1,0 +1,19 @@
+{
+ "age_days": 0.1,
+ "alerts": [],
+ "at": "2026-11-02T20:23:53+00:00",
+ "job": "daylab/lab7",
+ "main_sha": "6285f91ecbc6a4b73d52d730bbb104e829f96a30",
+ "record": {
+  "at": "2026-11-02T18:06:36+00:00",
+  "name": "release/history/20261102T180636Z-run41496011697",
+  "run_id": 41496011697,
+  "sha": "6285f91ecbc6a4b73d52d730bbb104e829f96a30"
+ },
+ "ref": "6285f91ecbc6a4b73d52d730bbb104e829f96a30",
+ "requested": "last-green",
+ "sha": "6285f91ecbc6a4b73d52d730bbb104e829f96a30",
+ "source": "last-green",
+ "tag_sha": "6285f91ecbc6a4b73d52d730bbb104e829f96a30",
+ "tag_subject": "last-green: 6285f91ecbc6a4b73d52d730bbb104e829f96a30 (run 41496011697, 20261102T180636Z)"
+}
