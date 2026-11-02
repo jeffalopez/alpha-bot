@@ -1,6 +1,6 @@
 # alpha-bot dashboard
 
-_Updated Sun 1 Nov, 6:24 pm ET. Paper money only: no real money is at risk._
+_Updated Sun 1 Nov, 7:16 pm ET. Paper money only: no real money is at risk._
 
 ## All 9 accounts healthy ✅
 
@@ -148,13 +148,35 @@ _"vs S&P 500" is the account's return minus the S&P 500's over the same days. Bl
 
 **Note:** This is the yardstick; its gap to the S&P 500 is the cost of paper trading itself.
 
+## Road to real money
+
+No real money moves until every check below passes **and** you give a dated "go". Last checked Sun 1 Nov.
+
+| Check | B1 | Core | Growth |
+|:--|:-:|:-:|:-:|
+| Passed its paper exam | ⏳ | ⏳ | ⏳ |
+| Safety tests all pass | ⏳ | ⏳ | ⏳ |
+| 3 months of paper trading match the model | ⏳ | ⏳ | ⏳ |
+| 4 clean weekly reports in a row | ⏳ | ⏳ | ⏳ |
+| Works at the amount you pick | ⏳ | ⏳ | ⏳ |
+| Protective orders used for a month | ⏳ | ⏳ | ⏳ |
+| Real-money account set up and locked down | ⏳ | ⏳ | ⏳ |
+| Broker facts are up to date | ✅ | ✅ | ✅ |
+| Your dated "go" | ⏳ | ⏳ | ⏳ |
+
+- **Main: S&P 500 + risk dial:** 1 of 9 done; earliest possible Thu 6 May 2027.
+- **Balanced fund mix:** 1 of 9 done; earliest possible Thu 6 May 2027.
+- **Growth mix, 3x funds:** 1 of 9 done; earliest possible Thu 6 May 2027.
+
+_✅ done · ⏳ waiting (on time, on work, or on your decision) · ❌ failing now (the bot is on it)._
+
 ## What the bot learned this week
 
 No weekly review yet. The bot writes one each weekend once the accounts have traded for a week.
 
 ## GitHub Actions minutes
 
-**315 of 2,000** free minutes used this month (16%).
+**350 of 2,000** free minutes used this month (18%).
 
 On course for about **1,582** by month-end. Budget: 🟢 fine.
 

@@ -46,23 +46,23 @@
   "version": 1
  },
  "budget": {
-  "as_of": "2026-11-01T23:24:48Z",
+  "as_of": "2026-11-02T00:16:18Z",
   "cap": 2000,
-  "headroom": 262.7,
+  "headroom": 227.7,
   "month": "2026-11",
   "optional_dispatched": [],
   "override": null,
   "p_cap": 0.0,
-  "projected": 1582.5,
-  "projected_essential": 1392.0,
+  "projected": 1581.5,
+  "projected_essential": 1421.0,
   "reserve": 1422.3,
   "skipped_jobs": [],
   "tier": "green",
   "tier_reason": "projected 1582 (scheduled 1582)",
-  "used": 315,
+  "used": 350,
   "warnings": [],
   "words": [
-   "GitHub Actions minutes this month (2026-11): **315 of 2,000 used**, on course for about **1,582** by month-end. Budget level: \ud83d\udfe2 green (everything runs).",
+   "GitHub Actions minutes this month (2026-11): **350 of 2,000 used**, on course for about **1,582** by month-end. Budget level: \ud83d\udfe2 green (everything runs).",
    "Chance of hitting the free limit this month: under 0.01% (a 1,422-minute reserve is held back for trading and monitoring).",
    "No jobs have been skipped this month."
   ]
@@ -79,7 +79,7 @@
   "start": null
  },
  "day": "2026-11-01",
- "generated_at": "2026-11-01T18:24:52-05:00",
+ "generated_at": "2026-11-01T19:16:22-05:00",
  "health": "green",
  "layout": "slots",
  "leaderboard": [],
@@ -187,6 +187,9 @@
      "close_fills": {
       "n": 0
      },
+     "close_sells": {
+      "n": 0
+     },
      "late_exits": 0,
      "open_fills": {
       "n": 0
@@ -199,6 +202,9 @@
     },
     "week": {
      "close_fills": {
+      "n": 0
+     },
+     "close_sells": {
       "n": 0
      },
      "late_exits": 0,
@@ -292,6 +298,9 @@
      "close_fills": {
       "n": 0
      },
+     "close_sells": {
+      "n": 0
+     },
      "late_exits": 0,
      "open_fills": {
       "n": 0
@@ -304,6 +313,9 @@
     },
     "week": {
      "close_fills": {
+      "n": 0
+     },
+     "close_sells": {
       "n": 0
      },
      "late_exits": 0,
@@ -425,6 +437,7 @@
    },
    "start": "2026-10-30",
    "through": "2026-10-30",
+   "unchanged": true,
    "waiting": null
   },
   "rows": [

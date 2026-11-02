@@ -7,6 +7,9 @@
    "close_fills": {
     "n": 0
    },
+   "close_sells": {
+    "n": 0
+   },
    "late_exits": 0,
    "open_fills": {
     "n": 0
@@ -19,6 +22,9 @@
   },
   "week": {
    "close_fills": {
+    "n": 0
+   },
+   "close_sells": {
     "n": 0
    },
    "late_exits": 0,
