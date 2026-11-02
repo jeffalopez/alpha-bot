@@ -13,6 +13,7 @@ Restructured 2026-11-01 (Jeff approved a hard size cap on RESEARCH.md; ISSUES.md
 | `research/archive/` | Superseded material, each file starting with a "Superseded on <date> by <link>" note | none |
 | `research/audit/` | The 2026-11 audit reports (own research, strategy literature, intraday/alt-data, data/broker) | none |
 | `research/reviews/` | Weekly per-account reviews (written by the weekly maintenance routine) | none |
+| `research/QUEUE.md` | The idea queue the daily research engineer picks from (`ops/routines/research_engineer.md`); rules inside | none |
 | `research/prereg/` | Pre-registrations (`TEMPLATE.md`); `trials.csv`, `holdout_log.csv`, `deployments.csv` | none |
 
 All of `research/` and `RESEARCH.md` count as docs for the pre-push gate (`scripts/check_docs.py`).

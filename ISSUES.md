@@ -20,6 +20,7 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 ## 📌 Decisions made
 
+- 2026-11-02: **`research_run` enabled** in `config/budget.yml` (SURPLUS tier only). Essential jobs are decided before the switch or the API is read, and research runs only when its 40-min worst case fits above the reserve; a month walk with the real guard shows identical essential decisions and an intact reserve (`tests/test_research_budget_safety.py`). In a tight month (~230 spare, like November) it runs rarely. The daily cloud research engineer (`ops/routines/research_engineer.md`) is prepared, not created (main session).
 - 2026-11-02 01:02 UTC: **First verified release promoted**: `last-green` = 3e8e8f7 (release run 41369707547: tests, workflow check, all 7 slot + 2 lab + virtual/combined dry runs, promote). The paper-trade dry run confirmed `resolver: last-green's copy … source last-green`. From now on every main push reaches trading only via a green release (weekday 07:15 UTC + manual dispatch + workflow-file pushes).
 - 2026-11-02: Merged the release pipeline + adversarial-review fixes (C1 budget, H1–H4) and the vehicle map (no paper slot uses one). First release run failed only on a macOS-vs-Linux float-format difference in the vehicle golden test, now compared at 6 significant digits; the real cause was GITHUB_RUN_ID being written into reports on Actions, which the test now clears. The post-open buy leg is held until after the first trading day.
 - 2026-11-01 (night): Merged P9 research data fixes (`data/panel_fixes.py`, `dq1` panels are the research default; live path unchanged). SM-1/A1/R2-1 re-run: no verdict changed (ΔSharpe ≤ 0.004). Open: size B1's SPY+BIL late prints before any B1 live proposal.
@@ -144,10 +145,10 @@ Newest first, one line each; the full text is behind each [full] link.
   release.yml`, or seed by README step 1) BEFORE 12:20 UTC; dispatch one paper-trade dry run to exercise the new
   resolver/checkout steps; then `health.json` → `release`. Review OPEN items: G1 (YAML from main: reusable
   workflows @last-green), M3 (pin deps), M4 (same-day `release_failed` alert), M5 (release budget), M7, M8.
-- **Autonomous research runner** ✅ merged (`research/runner.py`, `research-run.yml`). Open: (1) decide whether to
-  set `research_run.enabled: true` in `config/budget.yml` on `main` (the guard reads the switch from the default
-  branch only); (2) point the cloud research agent at README → "How autonomous research works"; (3) merge PASS/FAIL
-  result branches by hand after review (results land on research branches, never on `main`). Known limits: the
+- **Autonomous research runner** ✅ merged (`research/runner.py`, `research-run.yml`); switch on (Decisions
+  2026-11-02); helper `scripts/research_dispatch.py`, queue `research/QUEUE.md`. Open: (1) create the routine
+  from `ops/routines/research_engineer.md` (main session); (2) merge PASS/FAIL draft PRs from `research/*` after
+  review (results never land on `main` by themselves; ISSUES.md inbox lines may conflict: keep main's). Known limits: the
   RESEARCH_ONLY lock covers `AlpacaBroker` (the only order path), but code that called alpaca-py directly would
   bypass it, so result branches still need review before merge. `alpaca_universe` preregs build the top-500
   universe cache cold on the first Actions run (may exceed the 34-minute step); longhist/deephist preregs take
@@ -158,6 +159,10 @@ Newest first, one line each; the full text is behind each [full] link.
 - **Day-trade labs (slot4, slot7)** start 2026-11-02. Review the fill-realism log after ~20 sessions: if paper fills
   differ from the auction prints by more than the 1 bp the research assumed, record it in
   research/topics/intraday-literature.md (Intraday round 2 → paper fills).
+
+### Research inbox (the research engineer adds one line per result; the main session removes it on merge/drop)
+
+- (empty). To stop the daily research routine, add a line here that starts with `- PAUSED:` and a reason.
 
 ## 📋 Backlog
 
@@ -232,6 +237,9 @@ Newest first, one line each; the full text is behind each [full] link.
 
 - [ ] **Budget:** check the first measured week in `ops/budget.json` (profile `source: measured`). Slots 8/9 are
   already in `optional.yml`'s intraday matrix.
+- [ ] **Budget: planner vs research share:** `plan_surplus` subtracts only `ops/dispatched/` costs from today's
+  share, not research minutes already spent. The routine's 23:00 UTC slot (after the 21:30 planner) avoids a same-day
+  double share; it could never reach the reserve anyway. Optional fix: subtract research minutes in the planner.
 - [ ] **Budget: research rerun job** (`config/budget.yml` `research_rerun`, disabled): needs a runner-side copy of the DEV
   data caches before it can reproduce `research/trials.csv` returns hashes.
 - [ ] **Budget option (not done, essential path):** the 13:50 UTC paper trigger re-runs all 5 slot jobs (~5 billed min/day,
@@ -349,6 +357,9 @@ infrastructure chaos drills (`scripts/push_paper_reports.sh`), slot-5 leveraged-
 of the order path, CG-1 congressional study (❌ FAIL), security review + hardening, pre-flight review fixes
 (buying-power clip), cross-source data validation, FWD-0 real-fund forward benchmarks, P7 return stacking (❌ FAIL), fallback waits for in-progress GitHub runs (MR-5), Mac fallback verified for Monday.
 
+- 2026-11-02: **Daily cloud research engineer prepared**: `research/QUEUE.md` (9 of the evidence map's top 10 already
+  run or built; queued: venue-B smoke rerun, MOM-QQQ), `scripts/research_dispatch.py` (+ tests, fake HTTP),
+  routine prompt `ops/routines/research_engineer.md`, `research_run` switched on. No workflow dispatched.
 - 2026-11-01: **Signal → traded symbol map** (`execution/vehicles.py`, slot `vehicles:`; no paper slot uses it):
   orders/positions/checks/collar/shadow/reports use the fund at its own prices; fallback + rotation handling;
   no map = byte-identical to main (golden). `tests/test_vehicles.py`.

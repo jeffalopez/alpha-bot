@@ -403,9 +403,9 @@ def test_research_workflow_timeout_matches_the_budget_estimate():
     from alpha_bot.ops import budget as B
 
     task = next(t for t in B.load_tasks(REPO / "config" / "budget.yml") if t["name"] == B.RESEARCH_TASK)
-    assert task["enabled"] is False and task["workflow"] == "research-run.yml"      # off until main enables it
+    assert task["enabled"] is True and task["workflow"] == "research-run.yml"       # on since 2026-11-02 (surplus only)
     job = _wf()["jobs"]["research"]
     assert job["timeout-minutes"] <= B.OVERRUN * B.task_cost(task, 0) + 1e-9
     g = job["steps"][1]["run"]
     assert f"--cost {task['cost_minutes']:.0f}" in g
-    assert B.task_enabled((REPO / "config" / "budget.yml").read_text(), B.RESEARCH_TASK) is False
+    assert B.task_enabled((REPO / "config" / "budget.yml").read_text(), B.RESEARCH_TASK) is True

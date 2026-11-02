@@ -238,6 +238,9 @@ cloud agent: strategies/<module>.py + research/prereg/<id>.md (front-matter) ─
   ├─ venue A (local): python -m alpha_bot.research.runner run research/prereg/<id>.md
   └─ venue B: dispatch research-run.yml {prereg, ref} ─► budget guard (--job research: SURPLUS tier only,
         switch read from the default branch's config/budget.yml) ─► runner with ALPHA_BOT_RESEARCH_ONLY=1
+cloud routine (ops/routines/research_engineer.md, daily 23:00 UTC): research/QUEUE.md ─► branch research/<id> ─►
+  scripts/research_dispatch.py: local checks (runner validate, branch allow-list, pushed head) ─► one dispatch per
+  UTC day ─► budget pre-check ─► dispatch + poll ─► artifact ─► exit 0 ran | 75 try tomorrow | 2/3/4/5 ─► draft PR
 runner: prereg.parse (schema, ≤ 3 free params, no holdout) ─► prereg + code committed, sha256 unchanged since the
   first run (research/prereg_runs.csv) ─► data provider (longhist / country panels / deephist / Alpaca universe,
   every panel < 2023-01-01) ─► run_dev | evaluate | deephist ─► log_trial ─► DSR, family SPA, speed limit ─► bars
@@ -330,8 +333,8 @@ monitor daylab job: refresh ─► surplus after_close ; daylab 19:20 UTC: surpl
 ```
 
 Essential jobs (paper `paper`, daylab `lab`, monitor `slot` + `daylab`) are never guarded. Guarded: monitor
-`selftest`, paper-trade `prewarm` and `virtual`, optional.yml, research-run.yml (SURPLUS tier only, off while
-`research_run` is disabled on the default branch), release.yml `tests` (+ its dry runs and promote; release.yml
+`selftest`, paper-trade `prewarm` and `virtual`, optional.yml, research-run.yml (SURPLUS tier only; `research_run` enabled
+on the default branch since 2026-11-02, proof in `tests/test_research_budget_safety.py`), release.yml `tests` (+ its dry runs and promote; release.yml
 `workflows` is essential). `tests/test_budget.py` fails if a job is in neither class.
 
 ### Local fallback (`ops/fallback.py`, launchd on Jeff's Mac)
@@ -392,6 +395,9 @@ Python ≥ 3.11, src layout, packaged with hatchling (`pyproject.toml`). Runtime
 | `.github/workflows/optional.yml` | Optional jobs dispatched by the surplus planner (`intraday` dry runs, `thorough` tests). |
 | `.github/workflows/release.yml` | Verifies main pre-market on weekdays / on dispatch / on workflow edits (tests + every slot/lab dry run); moves `last-green` only if all pass. |
 | `.github/workflows/research-run.yml` | Venue B for the research runner: read-only `research` job on the research branch, push-only `publish` job. |
+| `scripts/research_dispatch.py` | Cloud research engineer's helper (stdlib): local prereg/branch checks, budget pre-check, dispatch + poll research-run.yml, artifact, draft PR; exit 75 = try tomorrow. |
+| `ops/routines/research_engineer.md` | The daily cloud routine's prompt and settings (model, schedule, tools, network). |
+| `research/QUEUE.md` | The research idea queue (YAML block; rules for picking, adding, removing; `tests/test_research_queue.py`). |
 | `ops/launchd/` | launchd plists for the fallback runner (morning, afternoon, evening). |
 | `scripts/install_fallback.sh`, `scripts/uninstall_fallback.sh` | Install / remove the launchd fallback agents. |
 | `docs/GO_LIVE.md` | Go-live runbook: gates G1–G9, key isolation, capital cap, kill switch. |

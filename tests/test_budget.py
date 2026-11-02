@@ -285,8 +285,9 @@ def test_research_runs_only_on_surplus_minutes_and_only_when_enabled_on_main():
     # enabled but the API is down: research fails closed (optional jobs would fall back to GREEN)
     boom = B.GitHub("o/r", None, getter=lambda *_: (_ for _ in ()).throw(OSError("down")))
     assert not B.run_check("research", boom, now, None, config_text=on, cost=25, log=lambda _m: None)["run"]
-    # the real config ships it disabled, and the surplus counter includes research minutes
-    assert not B.task_enabled((REPO / "config" / "budget.yml").read_text(), "research_run")
+    # the real config ships it enabled since 2026-11-02 (SURPLUS only: tests/test_research_budget_safety.py), and
+    # the surplus counter includes research minutes
+    assert B.task_enabled((REPO / "config" / "budget.yml").read_text(), "research_run")
     assert "research" in B.SURPLUS_CLASSES and "research" in B.GUARDED
 
 
@@ -361,6 +362,9 @@ def test_budget_config_parses_and_every_enabled_task_has_a_job_with_a_bounded_ti
                 by_task[t["name"]] = job
     n_slots = B.trading_slot_count()
     for t in tasks:
+        if t.get("workflow") not in (None, "optional.yml"):     # own workflow (research_run: research-run.yml,
+            assert t["name"] not in by_task                     # timeout checked in tests/test_research_runner.py)
+            continue
         if not t["enabled"]:
             assert t["name"] not in by_task
             continue
