@@ -129,9 +129,11 @@ OVERRUN = 1.6                  # optional jobs time out at <= 1.6x their estimat
 # lab monitor (which also does the combined health); selftest 1. Minutes: this repo's workflow_dispatch runs
 # on 2026-11-01 (warm caches: paper/virtual/monitor/lab jobs 1 min, warm prewarm 1-2, pytest job 3-4), rounded
 # up where a weekday run does more work (paper 1.5, virtual 1.5). Replaced by measurements as the month runs
-# (and by last month's measured profile after a rollover).
+# (and by last month's measured profile after a rollover). Paper since the post-open buy leg (execution/postopen.py):
+# 3 triggers x 7 slots; the 14:45 UTC jobs stop after a stdlib "Post-open pass due?" step on most days (1 billed
+# minute), so the average is (14 x 1.5 + 7 x 1.0) / 21 = 1.33 min (a due pass costs ~1.5, like a morning run).
 DEFAULT_PROFILE: dict[str, dict[str, float]] = {
-    "paper": {"jobs_per_weekday": 14, "avg_minutes": 1.5},     # 2 triggers x 7 trading slots (since 2026-11-02)
+    "paper": {"jobs_per_weekday": 21, "avg_minutes": 1.34},    # 3 triggers x 7 trading slots (+ post-open leg)
     "virtual": {"jobs_per_weekday": 1, "avg_minutes": 1.5},
     "prewarm": {"jobs_per_weekday": 3, "avg_minutes": 2.0},
     "lab": {"jobs_per_weekday": 16, "avg_minutes": 1.0},       # 8 triggers x 2 labs (slot4, slot7; + 14:45 repair)

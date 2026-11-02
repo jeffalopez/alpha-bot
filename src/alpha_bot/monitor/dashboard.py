@@ -226,7 +226,9 @@ def slot_row(root: Path, slot, entry: dict, ctrl_eq: pd.Series, today: date) -> 
     return {"slot": slot.name, "name": name, "what": what, "role": slot.role, "eq": eq, "start": start,
             "days": days, "return": ret, "spy": perf.get("spy_return"), "vs_control": vc, "max_drop": mdd,
             "emoji": emoji, "status": word, "attention": attention,
-            "comment": comment(slot, entry, ret, perf.get("spy_return"), days, not_started, today)}
+            "comment": comment(slot, entry, ret, perf.get("spy_return"), days, not_started, today),
+            "execution": ((entry.get("execution") or {}).get("line") if isinstance(entry.get("execution"), dict)
+                          else None)}
 
 
 def comment(slot, entry: dict, ret, spy, days: int, not_started: bool, today: date) -> str:
@@ -896,6 +898,8 @@ def render(root: Path, cfg, health: dict, now: datetime, repo_dir: Path | None =
               f"| Worst drop | {drop} |",
               f"| Status | {r['emoji']} {r['status']} |", "",
               f"**Note:** {r['comment']}", ""]
+        if r.get("execution"):              # execution telemetry: 1 bp = 1 cent per $100 traded
+            L += [f"**Order fills:** {r['execution'][:1].upper() + r['execution'][1:]}.", ""]
     road = road_to_real_money(repo_dir, root)
     if road:
         L += ["## Road to real money", ""] + road + [""]

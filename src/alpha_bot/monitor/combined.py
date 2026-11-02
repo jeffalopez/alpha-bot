@@ -156,6 +156,8 @@ def slot_summary(root: Path, slot, today: date) -> dict[str, Any]:
     out.update(health=h.get("health"), tier=h.get("tier"), open_alerts=list(h.get("open_alerts", [])),
                open_alerts_detail=h.get("open_alerts_detail", []), flags=h.get("flags"),
                last_successful_run=h.get("last_successful_run"), tracking=h.get("tracking"))
+    if h.get("execution"):                  # execution telemetry (execution/telemetry.py): dashboard line
+        out["execution"] = {k: (h["execution"] or {}).get(k) for k in ("line", "line_day", "all", "pending")}
     return out
 
 
