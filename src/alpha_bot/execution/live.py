@@ -54,6 +54,9 @@ Monthly stock slots (slot options in config/paper_slots.yml):
 - ``cost_log: true``: per-order cost capture (execution/costlog.py): sizing price, decision-time
   quote and modeled cost at submission; real fill vs open / quote / prior close at the next
   reconciliation, appended to ``reports/<slot>/costs.csv``.
+- Execution telemetry (execution/telemetry.py, every slot, ``telemetry`` default on; pure observation: never
+  changes an order, size or timing): per-order quote, timestamps and resize reasons at submission
+  (``reports/<slot>/execution.json``), joined with fills and the official open into ``execution.csv``.
 - Every execute run re-reads the clock right before submitting and aborts (retry next run) if the
   OPG window has closed, e.g. because a cold input build ran long.
 
@@ -85,7 +88,7 @@ import sys
 import time as _time
 import traceback
 from dataclasses import dataclass, field, replace
-from datetime import date, datetime, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -186,6 +189,7 @@ class LiveConfig:
     universe_band: tuple[int, int] | None = None   # dollar-volume ranks (lo, hi) instead of the top universe_size
     light_off_rebalance: bool = False         # reconcile-only runs on non-rebalance days (monthly stock slots)
     cost_log: bool = False                    # per-order cost capture (execution/costlog.py)
+    telemetry: bool = True                    # execution telemetry (execution/telemetry.py; observation only)
     assume_cash_buying_power: bool = False    # dry-run only: clip buys as if max_margin_multiplier = 1
     vehicles: dict[str, str] = field(default_factory=dict)   # signal -> traded symbol (execution/vehicles.py)
     phase: str = "auto"                       # auto | morning | postopen (execution/postopen.py)
@@ -215,6 +219,7 @@ def policy_dict(p: OrderPolicy) -> dict:
 
 OVERDRAFT_TOL = 1.0        # F3: cash below -$1 makes the next run a sell-only raise_cash run (even under a hold)
 PARTIAL_REPAIR_LIMIT = 6   # MR-3: repairs after partial-only fills (paper auction partials) have their own cap
+QUOTE_TIMEOUT_S = 10.0     # decision-time quotes (cost log / telemetry): observation only, keep it short
 BP_SAFETY = 0.005          # buying-power clip: keep this fraction of the broker's order buying power unused
 
 
@@ -737,7 +742,10 @@ class LiveEngine:
         # 6. idempotent submission ------------------------------------------------------
         # MR-7: the cost-log quotes (network) are fetched BEFORE the last clock check, so a slow quote API can
         # only make the run abort cleanly, never submit after the OPG cutoff
-        cost_info = self._cost_info(bars, [o.symbol for o in plan.orders], prices, t) if cfg.cost_log else {}
+        # telemetry needs the same quotes on every slot; only cost_log slots store them in the pending record
+        tel_info = self._cost_info(bars, [o.symbol for o in plan.orders], prices, t) \
+            if cfg.cost_log or (cfg.telemetry and cfg.execute) else {}
+        cost_info = tel_info if cfg.cost_log else {}
         if cfg.execute and not self._still_in_window():
             self.checks.add(Check("submission_window", False, "abort",
                                   f"OPG window closed before submission ({cfg.window_end:%H:%M} ET); retry next run"))
@@ -752,11 +760,13 @@ class LiveEngine:
         # limits are collared around the sizing price (= the prior close, which plan_rebalance sized at)
         intents = [(client_order_id(fill_day.date(), cfg.strategy, o.symbol, o.side, o.leg, cfg.slot), o,
                     self._spec(o, prices, reason)) for o in plan.orders]
+        planned = list(intents)                 # telemetry: quantities before the buying-power clip
         intents, clip = self._clip_to_buying_power(intents, existing, acct, equity, prices)
         same_day_clip = bool(lt and lt.get("fill_date") == str(fill_day.date()) and lt.get("bp_clipped"))
         intents = self._defer_legs(state, intents, existing, clip, fill_day)
         po_syms = self._postopen_symbols(lt, clip, reason, fill_day)     # clipped buys: a post-open pass is due
         error = None
+        sent: dict[str, tuple] = {}             # telemetry: cid -> (submit time, ack time); observation only
         if cfg.execute:
             pend = state.get("pending") if (state.get("pending") or {}).get("fill_date") == str(fill_day.date()) \
                 else {"fill_date": str(fill_day.date()), "orders": {}}
@@ -795,8 +805,10 @@ class LiveEngine:
                 rep["orders"].append(self._order_row(o, cid, "not submitted (whole shares only today: a fractional "
                                                              "leg was rejected)", spec))
                 continue
+            t_submit = datetime.now(UTC)
             status = self._submit(OrderRequest(o.symbol, o.qty, o.side, o.time_in_force, cid,
                                                spec.order_type, spec.limit_price))
+            sent[cid] = (t_submit, datetime.now(UTC))
             if status.startswith("error: rejected") and o.leg == "f":
                 # audit risk #1: Alpaca may refuse a pre-market fractional `day` leg. It's independent of the other
                 # legs: keep submitting them, and go whole-shares-only for the rest of the day (no error, no hold)
@@ -818,6 +830,8 @@ class LiveEngine:
                 row["broker_status"] = info.status if info else "missing"
                 if info is None or info.status in ("rejected", "canceled", "expired"):
                     self._alert(state, f"order {row['client_order_id']} is {row['broker_status']} at the broker")
+        if cfg.execute and cfg.telemetry:
+            self._telemetry_submissions(state, planned, intents, sent, tel_info, prices, policy, t, fill_day, clip)
         dlog = [d for d in state.get("decisions", []) if d["fill_date"] != str(fill_day.date())]
         dlog.append({"fill_date": str(fill_day.date()), "decision_date": str(t.date()), "weights": approved,
                      "trade": True, "reason": reason, "order_policy": policy_dict(policy)})
@@ -1298,6 +1312,57 @@ class LiveEngine:
             rep["costs_all"] = costlog.cost_summary(state["cost_log"])
             if self.cfg.execute:
                 costlog.append_csv(Path(self.cfg.report_dir) / "costs.csv", rows)
+        if self.cfg.execute and self.cfg.telemetry:
+            try:            # the monitor usually joined these after the fill day's close; this is the fallback
+                from alpha_bot.execution import telemetry
+
+                telemetry.finalize(self.cfg.report_dir, {o.client_order_id: o for o in infos}, {fd: opens},
+                                   "engine", date.fromisoformat(self.report["now"][:10]), {fd})
+            except Exception as e:  # noqa: BLE001 - observation only: never fail the run
+                rep["notes"].append(f"execution telemetry: fill join failed ({type(e).__name__}: {e})"[:300])
+
+    def _telemetry_submissions(self, state: dict, planned: list[tuple], intents: list[tuple], sent: dict,
+                               info: dict, prices: dict[str, float], policy, t: pd.Timestamp,
+                               fill_day: pd.Timestamp, clip: dict | None) -> None:
+        """Execution telemetry, phase 1 (execution/telemetry.py): one submission record per planned leg. Reads
+        what the run already decided and did; writes only reports/<slot>/execution.json. Never raises."""
+        try:
+            from alpha_bot.execution import telemetry
+
+            rep = self.report
+            status = {r.get("client_order_id"): str(r.get("status")) for r in rep.get("orders", [])}
+            deferred = {d["client_order_id"]: d.get("reason", "deferred") for d in rep.get("deferred") or []}
+            clipped = {r["client_order_id"] for r in (clip or {}).get("legs", [])}
+            final = {cid: (o, spec) for cid, o, spec in intents}
+            whole_only = state.get("whole_only") or {}
+            recs = []
+            for cid, o0, spec0 in planned:
+                o, spec = final.get(cid, (o0, spec0))
+                st = status.get(cid) or (f"not submitted (deferred: {deferred[cid]})" if cid in deferred
+                                         else "not submitted")
+                why = []
+                if cid in clipped:
+                    why.append("bp_clipped")
+                if cid in deferred:
+                    why.append("deferred")
+                if "whole shares only" in st or (cid in deferred and "whole shares" in deferred[cid]) \
+                        or whole_only.get("order") == cid:
+                    why.append("whole_only")
+                if st.startswith("error"):
+                    why.append("error")
+                if spec is not None and spec.order_type == "limit":
+                    why.append("collar")
+                ts = sent.get(cid, (None, None))
+                recs.append(telemetry.submission_record(
+                    slot=self.cfg.slot, strategy=self.cfg.strategy, cid=cid, order=o, spec=spec,
+                    fill_date=str(fill_day.date()), decision_date=str(t.date()), decided_at=rep.get("generated_at"),
+                    decision_price=(info.get(o.symbol) or {}).get("prior_close", prices.get(o.symbol)),
+                    quote=info.get(o.symbol), submit_ts=ts[0], ack_ts=ts[1], submit_status=st,
+                    planned_qty=o0.qty, resize_reason=why, policy=policy))
+            telemetry.record_submissions(self.cfg.report_dir, recs)
+        except Exception as e:  # noqa: BLE001 - observation only: never fail the run
+            self.report["notes"].append(f"execution telemetry: submission record failed ({type(e).__name__}: {e})"
+                                        [:300])
 
     def _cost_info(self, bars: dict[str, pd.DataFrame], symbols: list[str], prices: dict[str, float],
                    t: pd.Timestamp) -> dict[str, dict]:
@@ -1314,7 +1379,8 @@ class LiveEngine:
         quotes_fn = getattr(self.data, "latest_quotes", None)
         if quotes_fn is not None and syms:
             try:
-                for s, q in quotes_fn(syms).items():
+                kw = {"timeout": QUOTE_TIMEOUT_S} if _accepts(quotes_fn, "timeout") else {}
+                for s, q in quotes_fn(syms, **kw).items():
                     if s in out:
                         out[s].update(quote_bid=q.get("bid"), quote_ask=q.get("ask"), quote_ts=q.get("ts"))
             except Exception as e:  # noqa: BLE001
