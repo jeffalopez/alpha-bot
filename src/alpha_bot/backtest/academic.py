@@ -192,7 +192,10 @@ def load_french_intl(region: str, cache_dir: Path = CACHE_DIR, us_rf: pd.Series 
     if us_rf is None:
         us_rf = market_and_rf(cache_dir)[1]
     common = rf.index.intersection(us_rf.index)
-    if len(common) == 0 or float((rf.loc[common] - us_rf.loc[common]).abs().max()) > 1e-6:
+    gap = (rf.loc[common] - us_rf.loc[common]).abs()
+    # Tolerance: one 0.01%-per-month rounding step (the 202609 files differ from the US file in 1995-04 only);
+    # a non-USD rate differs by far more, and in many months.
+    if len(common) == 0 or float(gap.max()) > 1.5e-4 or float(gap.mean()) > 1e-5:
         raise ValueError(f"{stem}: regional RF is not the U.S. T-bill (returns not in USD?)")
     out = {"six": six, "mkt": (ff["Mkt-RF"] + ff["RF"]).rename("MKT"), "rf": rf}
     for k, v in out.items():
