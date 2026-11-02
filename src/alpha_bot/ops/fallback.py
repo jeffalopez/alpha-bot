@@ -567,6 +567,9 @@ class GitError(RuntimeError):
     pass
 
 
+IDENT = ("-c", "user.name=alpha-bot", "-c", "user.email=alpha-bot-fallback@users.noreply.github.com")
+
+
 class Repo:
     """The local paper-reports clone. Plain pushes only; never --force."""
 
@@ -602,7 +605,9 @@ class Repo:
         self.git("reset", "-q", "--hard", f"origin/{self.branch}")
         dropped = []
         for c in commits:
-            if self.git("cherry-pick", "--allow-empty", c, check=False).returncode == 0:
+            # the committer identity the commits were made with: a clone without a global git identity (a
+            # fresh account, a Linux box: no auto-detected email) must not turn every replay into a "conflict"
+            if self.git(*IDENT, "cherry-pick", "--allow-empty", c, check=False).returncode == 0:
                 continue
             self.git("cherry-pick", "--abort", check=False)
             subj = self.git("log", "-1", "--format=%s", c).stdout.strip()
@@ -659,8 +664,7 @@ class Repo:
         self.git("add", "-A", "--", *keep)
         if self.git("diff", "--cached", "--quiet", check=False).returncode == 0:
             return False
-        self.git("-c", "user.name=alpha-bot", "-c", "user.email=alpha-bot-fallback@users.noreply.github.com",
-                 "commit", "-qm", message)
+        self.git(*IDENT, "commit", "-qm", message)
         return True
 
     def push(self) -> str:

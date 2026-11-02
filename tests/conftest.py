@@ -18,3 +18,17 @@ settings.load_profile(os.environ.get("HYPOTHESIS_PROFILE", "ci"))
 
 # Excess-of-T-bill Sharpe: never download recent T-bill rates during tests (data/riskfree.py).
 os.environ.setdefault("ALPHA_BOT_RF_OFFLINE", "1")
+
+# The suite must see the same environment on Actions as on the Mac (a Mac pass = a release pass). The workflows
+# that run pytest (release.yml tests, monitor.yml self-test, optional.yml thorough) export per-run and repo-variable
+# values the code under test reads: with ALPHA_BOT_KILL_SWITCH set as a repo variable every engine test saw a
+# halted engine and the release could never promote a fix while trading was halted; GITHUB_STEP_SUMMARY / _OUTPUT
+# made CLI tests append fake budget verdicts to the real run's summary; GITHUB_EVENT_NAME=schedule changed the
+# budget guard's release branch; GITHUB_RUN_ID leaked into reports (2026-11-02). Tests that need one set it with
+# monkeypatch. GITHUB_ACTIONS / CI stay: tests/test_chaos_push.py uses them on purpose to skip its heavy drills.
+CI_ENV_STRIPPED = ("ALPHA_BOT_KILL_SWITCH", "TRADING_MODE", "OUT", "WEEKLY", "COST", "LIVE_TRADING_APPROVED",
+                   "BUDGET_OVERRIDE", "BUDGET_FORCE", "GH_TOKEN", "PAPER_STRATEGY", "PAPER_PARAMS", "PAPER_SYMBOLS")
+for _k in list(os.environ):
+    if _k in CI_ENV_STRIPPED or ((_k.startswith("GITHUB_") or _k.startswith("RUNNER_"))
+                                 and _k not in ("GITHUB_ACTIONS",)):
+        del os.environ[_k]
