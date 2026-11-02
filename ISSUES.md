@@ -20,6 +20,7 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 ## 📌 Decisions made
 
+- 2026-11-02: Known (low): on the first day after a release adds a new fallback subcommand, the launchd `dispatch` agent ran the clone's old code ("invalid choice: 'dispatch'") until a `run` phase updated the clone. That happened 12:31/12:34 PT 11-02; fixed itself at 12:40. Fix: `dispatch` (and `status`) should self-update the code clone to last-green before parsing, or the plist should call a stable wrapper.
 - 2026-11-03: **Day labs enter via a late `day` limit on PAPER, not CLS** (`paper_close_style: day_limit_late`,
   slots 4/7; default `cls` = live). Execution-venue change only: no sleeve, signal, threshold or sizing rule changed
   (quarterly prereg rule respected); the decision is still capped at 15:44 ET on data at that time. Why: Alpaca paper
