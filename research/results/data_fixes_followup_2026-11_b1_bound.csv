@@ -1,0 +1,4 @@
+variant,days_changed,sharpe,sharpe_excess_tbill,cagr,max_dd,spy_sharpe,spy_max_dd,sharpe_minus_spy,info_ratio_vs_spy,turnover,max_weight_change_vs_registered,sessions_weight_differs
+registered,0,0.795177,0.710542,0.101748,-0.199226,0.722124,-0.337939,0.0730536,-0.363291,2.69817,0,0
+dq1,2,0.789542,0.704966,0.100986,-0.197044,0.715551,-0.337939,0.0739907,-0.360069,2.7208,0.0411299,55
+official_all_flagged,7,0.790844,0.706285,0.101198,-0.195228,0.713542,-0.337939,0.0773025,-0.354372,2.7234,0.0455401,59

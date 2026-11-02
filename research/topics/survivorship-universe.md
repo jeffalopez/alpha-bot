@@ -147,7 +147,11 @@ Terms: public US government data, free to use; declared User-Agent required.
   prints taken as the daily close are replaced, when both minute bars and Yahoo confirm them: 690 cases, 418 of
   them in March 2020 (CCL 2020-03-12 −15% → −31%). Caveat (**A**): Alpaca's minute bars also miss some *genuine*
   official closing prints (BIIB 2016-12-19), so minute bars alone can't be the reference. Re-running SM-1, A1 and
-  R2-1 changed no verdict (ΔSharpe ≤ 0.004) → [data_fixes_2026-11](../results/data_fixes_2026-11.md). Suspicious holdout-era jumps
+  R2-1 changed no verdict (ΔSharpe ≤ 0.004) → [data_fixes_2026-11](../results/data_fixes_2026-11.md). Follow-up
+  (`scripts/rerun_dq1.py`): 83 more Alpaca-data registry rows (every other family on these panels plus the SPY+BIL
+  B1 family) re-run as `kind="rerun"`. No verdict changed. Paper-slot families moved by ≤ 0.006 Sharpe; the LightGBM
+  ranker moved most (−0.05). The stock slots' bands moved by ≤ 0.6 pp (no rebuild) →
+  [data_fixes_followup_2026-11](../results/data_fixes_followup_2026-11.md). Suspicious holdout-era jumps
   (AZN +103% 2026-02-02, MRNA +177% 2026-08-19, CTVA −84% 2026-10-01) haven't been
   investigated.
 - **Build stats (top 500, data to 2026-10-30):**

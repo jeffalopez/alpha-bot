@@ -302,12 +302,6 @@ Newest first, one line each; the full text is behind each [full] link.
       switch fail-open ✅ fixed 2026-11-01 (fails closed); (2) `alpaca_broker.get_orders` paging can skip orders
       sharing a boundary timestamp (only above 500 orders per window); (3) the transient-retry loop treats a
       status-less `BrokerError` from the confirming look-up as permanent (safe, less resilient). [full][o11]
-- [ ] **Needs review: cross-source data check 2026-11 (Alpaca vs Yahoo)** (`research/results/data_crosscheck_2026-11.md`).
-      Live data clean; nothing blocks trading. Research-data defects: (1) Alpaca stock panels ignore most spin-offs,
-      some stock-dividend factors are wrong, BHVN/UHAL fake −90% days (97 registry rows affected; SM-1 rows first):
-      fix, rebuild panels, re-run A1, R2-1 and SM-1 as `kind="rerun"`; (2) daily closes sometimes late TRF prints
-      (B1-family rows, Mar 2020; size before any B1 live proposal); (3) ETF dividend misses (ETF research used
-      Yahoo, unaffected). The LOG check `data_crosscheck` catches new cases. Row list: [full][o11]
 - [ ] **Research audit 2026-11 (data/broker/ops)** (`research/audit/2026-11_data_broker_ops_audit.md`): items 1, 3,
       4 fixed 2026-11-01. Open: (2) paper accounts allow shorting; `no_shorting=true` is an account setting (Needs
       Jeff); (5) never change the fractional leg to `notional`.
@@ -319,9 +313,9 @@ Newest first, one line each; the full text is behind each [full] link.
       splits. Patch before anything trades XLF or EWA (research/topics/long-history-data.md → Long price history).
       Root-caused 2026-11-01 (`research/results/data_crosscheck_2026-11.md`): XLF = ignored spin-off plus 2016
       dividends applied 2-4×; EWA = a late FINRA TRF print taken as the daily close.
-- [ ] **Low priority (noise, not bias):** Alpaca's daily closes differ from the official close on
-      volatile days (e.g. SPY 2020-03-12: 255.24 vs 248.11). Note it when an edge vs SPY is under
-      ~0.2%/yr.
+- [ ] **Low priority (noise, not bias):** Alpaca's daily closes are sometimes late off-exchange prints on volatile
+      days (SPY 2020-03-12: 255.24 vs 248.11). Research data is repaired (`dq1`) and the effect is sized (B1 ≤ +0.004
+      Sharpe vs SPY; see Done 2026-11-01). The live path still reads raw Alpaca closes; the LOG `data_crosscheck` flags them.
 
 ## ✅ Done (since the last monthly roll-over)
 
@@ -332,6 +326,14 @@ of the order path, CG-1 congressional study (❌ FAIL), security review + harden
 (buying-power clip), cross-source data validation, FWD-0 real-fund forward benchmarks, P7 return stacking (❌ FAIL), fallback waits for in-progress GitHub runs (MR-5), Mac fallback verified for Monday.
 Moved there on 2026-11-02: signal → traded symbol map, SCV-1 small-cap value tilt (✅ PASS, B), docs/gate cleanup.
 
+- 2026-11-01: **P9 follow-up: B1 late prints sized, the remaining `dq1` re-runs done; no verdict changed**
+  (`research/results/data_fixes_followup_2026-11.md`, `scripts/rerun_dq1.py`). B1 on `fix_bars`-corrected SPY (2 closes;
+  BIL clean): Sharpe 0.795 → 0.790, but SPY on the same days 0.722 → 0.716, so the lead holds (+0.073 → +0.074; bound with
+  all 7 flagged days +0.077); DD −19.9% → −19.7%. B1 grades unchanged. XLF/XLRE touches no registry row (XLF only via
+  Yahoo). R4-1/R7-1 are all Yahoo. 83 more rows re-run as `kind="rerun"` (N stays 473; 106 of 123 Alpaca-data rows now
+  have a `dq1` re-run). Slot families ≤ 0.006 Sharpe; LightGBM −0.05; IC bars nearest the line 1.96 → 1.97 (X1), 1.69
+  → 1.70 (X4), vs a bar of 2.0. Bands for slots 2/3/6 move ≤ 0.6 pp, so no rebuild. Closes the cross-source "Needs
+  review" item.
 - 2026-11-02: **Daily cloud research engineer prepared**: `research/QUEUE.md` (9 of the evidence map's top 10 already
   run or built; queued: venue-B smoke rerun, MOM-QQQ), `scripts/research_dispatch.py` (+ tests, fake HTTP),
   routine prompt `ops/routines/research_engineer.md`, `research_run` switched on. No workflow dispatched.
