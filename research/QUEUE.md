@@ -169,7 +169,7 @@ ideas from ISSUES.md → *Exploration ideas*. Most of those are `blocked` until 
   family: scv_tilt
   result: research/results/explore_scv1_smallvalue_tilt.md
 - id: scv-intl
-  status: blocked
+  status: done
   priority: 3
   hypothesis: >
     SCV-1 confirmation on unseen data: a 25% small-value tilt beats the market in Ken French developed ex-US
@@ -178,8 +178,11 @@ ideas from ISSUES.md → *Exploration ideas*. Most of those are `blocked` until 
   cost_min: 5
   source: "ISSUES.md → Exploration ideas (SCV-1 follow-up, grade B)"
   family: scv_tilt
-  blocked_by: "No runner data source for French international portfolios (needs a src/alpha_bot/data loader + a prereg.py source: main session)."
-  result: null
+  why: >
+    Unblocked 2026-11-01 by the main session: loader academic.load_french_intl + script run (scripts/scv_intl.py,
+    prereg research/prereg/scv_intl.md; the daily runner has no monthly French source). FAIL narrowly: positive in
+    4/4 regions (+0.65..+0.78 pp/yr), Developed ex-US +0.90 (t 1.81), pooled t 1.96 < 2.0. SCV-1 stays grade B.
+  result: research/results/scv_intl.md
 - id: ni-quarterly
   status: blocked
   priority: 4
