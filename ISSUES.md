@@ -166,7 +166,8 @@ Newest first, one line each; the full text is behind each [full] link.
 
 ### Research inbox (the research engineer adds one line per result; the main session removes it on merge/drop)
 
-- (empty). To stop the daily research routine, add a line here that starts with `- PAUSED:` and a reason.
+- (empty). To stop the daily research routine, add a line here that starts with `- PAUSED:` and a reason
+  (`- PAUSED: ai-analyst` stops only the AI-analyst routine; it keeps one `- ai-analyst:` line here).
 
 ## 📋 Backlog
 
@@ -333,12 +334,15 @@ of the order path, CG-1 congressional study (❌ FAIL), security review + harden
 (buying-power clip), cross-source data validation, FWD-0 real-fund forward benchmarks, P7 return stacking (❌ FAIL), fallback waits for in-progress GitHub runs (MR-5), Mac fallback verified for Monday.
 Moved there on 2026-11-02: signal → traded symbol map, SCV-1 small-cap value tilt (✅ PASS, B), docs/gate cleanup,
 release pipeline hardening (M3, M4, M8), daily cloud research engineer prepared, SCV-INTL (❌ narrow FAIL), dashboard "Today" view,
-research engineer sandbox, live.py review fixes (low), Monday rehearsal, lab pre-trade review, TM-1 theme momentum (❌ FAIL).
+research engineer sandbox, live.py review fixes (low), Monday rehearsal, lab pre-trade review, TM-1 theme momentum (❌ FAIL),
+learned-vs-implemented audit.
 
-- 2026-11-02: **Learned-vs-implemented audit** (Jeff): 32 findings vs code ([table](research/reviews/learned_vs_implemented_2026-11-02.md)).
-  Done: C2 `b1_gold` virtual forward test (was mislabeled "not implemented"); slot5 flagged IRA-only (TAX-1,
-  comment); RESEARCH.md virtual list + N 523. Already in code: OPG/collars, fees, telemetry, fill-realism, vehicles,
-  caps. Frozen by the exam: TME for `o_tlt`, SCV legs, thin-leg `day` limits, tax tweaks, sector cap.
+- 2026-11-02: **FWD-AI-1 "AI analyst" forward test** wired (Jeff: the edge is reading filings; forward-only:
+  an LLM backtest is contaminated by recall). [Prereg](research/prereg/forward_ai_analyst_2026-11.md) committed
+  first; `data/edgar_filings.py` (8-K 2.02 / 10-Q / 10-K packets), `data/top100.py` + the 2026-10-30 top-100
+  snapshot, rubric v1.0 + `research/ai_scores.py`, virtual `top100_capweight` and `ai_tilt_top100` (from the
+  10-30 close; equal until scores land), routine `ops/routines/ai_analyst.md` (main session creates it).
+  Literature C/B ([note](research/topics/ai-ml-prediction.md)); verdict 2027-12-01, likely EXTEND.
 
 [h10]: ./docs/history/done-2026-10.md
 [h11]: ./docs/history/done-2026-11.md

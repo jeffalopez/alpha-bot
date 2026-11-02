@@ -14,6 +14,8 @@ Restructured 2026-11-01 (Jeff approved a hard size cap on RESEARCH.md; ISSUES.md
 | `research/audit/` | The 2026-11 audit reports (own research, strategy literature, intraday/alt-data, data/broker) | none |
 | `research/reviews/` | Weekly per-account reviews (written by the weekly maintenance routine) | none |
 | `research/QUEUE.md` | The idea queue the daily research engineer picks from (`ops/routines/research_engineer.md`); rules inside | none |
+| `research/universe/` | FWD-AI-1 dated universe snapshots `top100_us_<date>.csv` (`data/top100.py`) | none |
+| `research/ai_scores/` | FWD-AI-1 daily score rows `<date>.jsonl`, append-only (`research/ai_scores.py`) | none |
 | `research/prereg/` | Pre-registrations (`TEMPLATE.md`); `trials.csv`, `holdout_log.csv`, `deployments.csv` | none |
 
 All of `research/` and `RESEARCH.md` count as docs for the pre-push gate (`scripts/check_docs.py`).
