@@ -32,3 +32,14 @@
 - Hansen SPA DEV @10 bps over 4 family series: p(SPA_c) = 1.000 (vol-matched 0.534); members iwm, main, registry:spy_carver#cfc41c8ff4a4d5f7, registry:spy_voltarget#9b66510a6d36d36e
 
 Data fingerprints: `{"DEV": "10f05d7364dd42f5", "PRE_DEV": "0a15f5afe899038c"}`
+
+## Research engineer's reading (2026-11-02)
+
+Venue `mac_sandbox`: run on the Mac by the main session's research agent ahead of the daily cloud engineer, with the cloud routine's scrubbed environment (PATH/locale only, empty fresh HOME, CI=true, ALPHA_BOT_RESEARCH_ONLY=1), fresh free data, 0 Actions minutes. Prereg committed alone before the code and the run; one run.
+
+**Verdict: FAIL.** PRE_DEV 1993–2015 @10 bps: R3-1 on IWM excess-of-T-bill Sharpe 0.368 vs IWM buy-and-hold 0.378 ❌;
+max DD 27.1% vs 58.6% (0.46×, bar 0.7× ✅); speed limit ✅. vs SPY: Sharpe 0.588 vs 0.548, CAGR 6.6% vs 8.9%. DEV report:
+Sharpe 0.300 vs IWM 0.450. Registry N 592 (+4); family SPA p 0.71 raw / 0.12 vol-matched (not a bar). Hard-rule 10: no
+flag.
+Meaning: on small caps the trend-exit rule again halves the drawdown but does not improve risk-adjusted return, the
+same "risk reducer only" reading as r31-oos. Grade **B** for the drawdown claim, **C** for any Sharpe edge.

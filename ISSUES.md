@@ -320,6 +320,8 @@ Newest first, one line each; the full text is behind each [full] link.
       splits. Patch before anything trades XLF or EWA (research/topics/long-history-data.md → Long price history).
       Root-caused 2026-11-01 (`research/results/data_crosscheck_2026-11.md`): XLF = ignored spin-off plus 2016
       dividends applied 2-4×; EWA = a late FINRA TRF print taken as the daily close.
+- [ ] **Runner DEEPHIST `sharpe_tbill` uses 1954+ only** (2026-11-02): `runner._deep` cash = DTB3 (from 1954-02), NaN
+      months dropped. Fix: French RF before 1954. Hit r31-oos (FAIL anyway) and Halloween (report only).
 - [ ] **Low priority (noise, not bias):** Alpaca's daily closes differ from the official close on
       volatile days (e.g. SPY 2020-03-12: 255.24 vs 248.11). Note it when an edge vs SPY is under
       ~0.2%/yr.
@@ -331,14 +333,13 @@ Older items: [docs/history/done-2026-11.md][h11] and [docs/history/done-2026-10.
 infrastructure chaos drills (`scripts/push_paper_reports.sh`), slot-5 leveraged-ETF tracking study, coverage audit
 of the order path, CG-1 congressional study (❌ FAIL), security review + hardening, pre-flight review fixes
 (buying-power clip), cross-source data validation, FWD-0 real-fund forward benchmarks, P7 return stacking (❌ FAIL), fallback waits for in-progress GitHub runs (MR-5), Mac fallback verified for Monday.
-Moved there on 2026-11-02: signal → traded symbol map, SCV-1 small-cap value tilt (✅ PASS, B), docs/gate cleanup,
+Moved there on 2026-11-02: learned-vs-implemented audit (C2 `b1_gold` virtual), signal → traded symbol map, SCV-1 small-cap value tilt (✅ PASS, B), docs/gate cleanup,
 release pipeline hardening (M3, M4, M8), daily cloud research engineer prepared, SCV-INTL (❌ narrow FAIL), dashboard "Today" view,
 research engineer sandbox, live.py review fixes (low), Monday rehearsal, lab pre-trade review, TM-1 theme momentum (❌ FAIL).
 
-- 2026-11-02: **Learned-vs-implemented audit** (Jeff): 32 findings vs code ([table](research/reviews/learned_vs_implemented_2026-11-02.md)).
-  Done: C2 `b1_gold` virtual forward test (was mislabeled "not implemented"); slot5 flagged IRA-only (TAX-1,
-  comment); RESEARCH.md virtual list + N 523. Already in code: OPG/collars, fees, telemetry, fill-realism, vehicles,
-  caps. Frozen by the exam: TME for `o_tlt`, SCV legs, thin-leg `day` limits, tax tweaks, sector cap.
+- 2026-11-02: **Research queue run on the Mac** (`mac_sandbox`, 0 Actions min): 10 preregs + 1 rerun, N 523 → 606.
+  ✅ core-lag1, core-tranche (B), b1-shy-riskoff (B−); ❌ the other 7. Virtual `b1_shy`, `core_tranche` added; no live
+  slot changed → [results-research-queue](research/topics/results-research-queue.md).
 
 [h10]: ./docs/history/done-2026-10.md
 [h11]: ./docs/history/done-2026-11.md

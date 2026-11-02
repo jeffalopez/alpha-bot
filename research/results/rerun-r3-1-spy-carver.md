@@ -56,3 +56,13 @@
 **Reproduced:** True
 
 Data fingerprints: `{"DEV": "17fad075f2d3d26d", "PRE_DEV": "56495a9e7501b9d5"}`
+
+## Research engineer's reading (2026-11-02)
+
+Venue `mac_sandbox`: run on the Mac by the main session's research agent ahead of the daily cloud engineer, with the cloud routine's scrubbed environment (PATH/locale only, empty fresh HOME, CI=true, ALPHA_BOT_RESEARCH_ONLY=1), fresh free data, 0 Actions minutes. Prereg committed alone before the code and the run; one run.
+
+**Verdict: PASS, reproduced = true** (3rd reproduction; the first two were local 2026-11-01). Every bar as before:
+PRE_DEV Sharpe 0.774 ≥ B1 0.626 at 5 bps; max DD 20.0% ≤ B1 44.9%; speed limit passes; DEV 0.755 ≥ B1 − 0.10. Registry
+N 523 (rerun rows only, no trials added). Hard-rule 10: no flag. Meaning: the frozen R3-1 spec still reproduces
+bit-for-bit from a cold cache in a scrubbed environment. The queue entry stays `queued` on purpose: its job is the
+known-answer check of the *cloud* venue, which this Mac run does not test. Grade: n/a (reproduction).

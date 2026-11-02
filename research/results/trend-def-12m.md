@@ -45,3 +45,16 @@
 **Reproduced:** True
 
 Data fingerprints: `{"DEV": "e1b4bc494478ba3e", "PRE_DEV": "df887ddaa1c1e219"}`
+
+## Research engineer's reading (2026-11-02)
+
+Venue `mac_sandbox`: run on the Mac by the main session's research agent ahead of the daily cloud engineer, with the cloud routine's scrubbed environment (PATH/locale only, empty fresh HOME, CI=true, ALPHA_BOT_RESEARCH_ONLY=1), fresh free data, 0 Actions minutes. Prereg committed alone before the code and the run; one run.
+
+**Verdict: FAIL (narrowly).** PRE_DEV 2007-02..2015 @10 bps: 12-month-only sleeve excess Sharpe 0.818 vs frozen
+0.674 (≥ −0.10 ✅, it is *better* by +0.14); max DD 10.3% vs 9.2% (≤ 1.25× ✅); speed limit ✅. DEV @10 bps: 0.364 vs
+0.470 (gap −0.106, bar −0.10 ❌ by 0.006); DD 7.1% vs 6.4% ✅. Registry N 546 (+4). Hard-rule 10: max DD < ⅓ of SPY's
+fires mechanically, but this is a multi-asset trend sleeve (not an equity strategy) and its frozen comparator
+reproduces the audited registry rows with the same property; not SUSPECT.
+Meaning: the core's trend sleeve is definition-sensitive: the canonical 12-month signal was much better 2007–15 and
+worse 2016–22, so neither definition dominates. Caveat logged on the sleeve's evidence; nothing changes. Grade **B**
+(for "definition-sensitive").

@@ -56,3 +56,15 @@
 **Reproduced:** True
 
 Data fingerprints: `{"DEV": "7121a0a7aef4617b", "PRE_DEV": "10c3baf69b3f8883"}`
+
+## Research engineer's reading (2026-11-02)
+
+Venue `mac_sandbox`: run on the Mac by the main session's research agent ahead of the daily cloud engineer, with the cloud routine's scrubbed environment (PATH/locale only, empty fresh HOME, CI=true, ALPHA_BOT_RESEARCH_ONLY=1), fresh free data, 0 Actions minutes. Prereg committed alone before the code and the run; one run.
+
+**Verdict: FAIL (SPA).** PRE_DEV 1993–2015 @10 bps: CAGR 11.4% > SPY 8.9% ✅; excess-of-T-bill Sharpe 0.595 >
+SPY 0.407 ✅; speed limit ✅; **family SPA vs SPY p = 0.18 > 0.10 ❌** (6 members incl. 4 plateau neighbours, all of
+which also beat SPY on CAGR and Sharpe). Max DD 44.5% vs SPY 55.2%. DEV report: Sharpe 0.854 vs 0.672. Registry N 562
+(+16). Hard-rule 10: no flag.
+Meaning: B1 on QQQ beat SPY on point estimates, including through the 2000–02 Nasdaq crash, but not by enough to rule
+out luck once the family is counted; the QQQ tilt is a growth bet, not a premium. No slot or virtual change. Grade
+**C**.

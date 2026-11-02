@@ -30,3 +30,15 @@
 - Hansen SPA DEV @10 bps over 1 family series: p(SPA_c) = 1.000 (vol-matched 1.000); members main
 
 Data fingerprints: `{"DEV": "fe80b5aaaf03697e", "PRE_DEV": "9343ae0cd0a50cda"}`
+
+## Research engineer's reading (2026-11-02)
+
+Venue `mac_sandbox`: run on the Mac by the main session's research agent ahead of the daily cloud engineer, with the cloud routine's scrubbed environment (PATH/locale only, empty fresh HOME, CI=true, ALPHA_BOT_RESEARCH_ONLY=1), fresh free data, 0 Actions minutes. Prereg committed alone before the code and the run; one run.
+
+**Verdict: FAIL (SPA).** PRE_DEV 1997-06..2015 @10 bps: excess-of-T-bill Sharpe 0.546 > SPY 0.304 ✅; CAGR 9.8% ≥ SPY
+6.0% − 0.5 pp ✅; max DD 23.5% ≤ 0.8× SPY's 55.2% ✅; speed limit ✅; **SPA vs SPY raw p = 0.23 > 0.10 ❌** (vol-matched
+0.048). DEV report: Sharpe 0.371 vs SPY 0.672, CAGR 4.9% vs 11.6%. Registry N 596 (+4). Hard-rule
+10: no flag.
+Meaning: GEM looked good on 1997–2015 (two slow bears it sidestepped) but the return edge is not statistically
+distinguishable from luck and it lagged badly on 2016–22; it overlaps the core's trend sleeve. It stays out. Grade
+**C**.

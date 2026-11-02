@@ -44,3 +44,15 @@
 **Reproduced:** True
 
 Data fingerprints: `{"DEV": "e1b4bc494478ba3e", "PRE_DEV": "df887ddaa1c1e219"}`
+
+## Research engineer's reading (2026-11-02)
+
+Venue `mac_sandbox`: run on the Mac by the main session's research agent ahead of the daily cloud engineer, with the cloud routine's scrubbed environment (PATH/locale only, empty fresh HOME, CI=true, ALPHA_BOT_RESEARCH_ONLY=1), fresh free data, 0 Actions minutes. Prereg committed alone before the code and the run; one run.
+
+**Verdict: PASS.** PRE_DEV 2007-02..2015 @10 bps: one-session-late core excess Sharpe 0.693 vs core 0.716
+(−0.023, bar −0.05 ✅); max DD 11.0% vs 10.4% (1.06×, bar 1.15× ✅); beats SPY's 0.375 ✅; speed limit ✅; family
+`core_exec` SPA vol-matched p 0.019 ✅. DEV: 0.724 vs 0.726 ✅. Registry N 566 (+4). Hard-rule 10: DD < ⅓ of SPY's fires
+mechanically for the multi-asset core; it is the audited R4-1 property (comparator reproduces its registry rows), not
+new; not SUSPECT.
+Meaning: the live core's evidence does not depend on same-day execution: a missed run that self-heals the next
+session costs about 0.02 Sharpe. No change (and no forward test: it is a stress variant, not a candidate). Grade **B**.

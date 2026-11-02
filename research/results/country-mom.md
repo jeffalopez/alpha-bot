@@ -34,3 +34,13 @@
 - Hansen SPA DEV @10 bps over 1 family series: p(SPA_c) = 1.000 (vol-matched 1.000); members main
 
 Data fingerprints: `{"DEV": "7eef7d74f522c73b", "PRE_DEV": "d532ab329c3666cf"}`
+
+## Research engineer's reading (2026-11-02)
+
+Venue `mac_sandbox`: run on the Mac by the main session's research agent ahead of the daily cloud engineer, with the cloud routine's scrubbed environment (PATH/locale only, empty fresh HOME, CI=true, ALPHA_BOT_RESEARCH_ONLY=1), fresh free data, 0 Actions minutes. Prereg committed alone before the code and the run; one run.
+
+**Verdict: FAIL.** PRE_DEV 1997-04..2015 @10 bps: excess-of-T-bill Sharpe 0.390 > SPY 0.327 ✅; **family SPA p 0.42
+❌**; **speed limit ❌** (excess basis: pre-cost excess Sharpe vs SPY only 0.035, cost at 10 bps 0.033 vs the 0.009 limit; turnover 5.5×/yr). Plateau: top 2 0.420,
+top 4 0.406 (both > SPY). DEV report: Sharpe 0.390 vs 0.672. Registry N 606 (+10). Hard-rule 10: no flag.
+Meaning: rotating into the 3 strongest of 8 developed markets was slightly better than SPY before 2016 but too costly
+and too noisy to count, and clearly worse after. No rotation sleeve. Grade **C**.

@@ -44,3 +44,16 @@
 **Reproduced:** True
 
 Data fingerprints: `{"DEV": "041656fa1ed2ea4a", "PRE_DEV": "1d4e890ce6263ccc"}`
+
+## Research engineer's reading (2026-11-02)
+
+Venue `mac_sandbox`: run on the Mac by the main session's research agent ahead of the daily cloud engineer, with the cloud routine's scrubbed environment (PATH/locale only, empty fresh HOME, CI=true, ALPHA_BOT_RESEARCH_ONLY=1), fresh free data, 0 Actions minutes. Prereg committed alone before the code and the run; one run.
+
+**Verdict: PASS.** PRE_DEV 1993–2015 @10 bps: excess-of-T-bill Sharpe 0.445 > B1-with-cash 0.424 (+0.021);
+CAGR 8.12% > 7.83% (+0.29 pp/yr, the prior said +0.1–0.3); max DD 43.9% ≤ 45.3%; speed limit passes. DEV report
+@10 bps: 0.656 vs 0.662 excess Sharpe, CAGR 9.4% vs 9.5% (2022 rate shock: slightly worse). Registry N 542 (+4);
+family `riskoff_asset` SPA p 1.00 raw / 0.083 vol-matched (not a bar). Hard-rule 10: no flag.
+Meaning: parking B1's de-risked share in short Treasuries instead of T-bills added about 0.3 pp/yr over 23 years with
+no deeper drawdown, but it slightly lost in 2016–22, so the gain is regime-dependent. Candidate for a forward test
+(added as virtual `b1_shy`); it would replace BIL with SHY in B1's (slot1, and the core's B1 sleeve) risk-off leg only
+after a confirmation prereg. Grade **B−** (implementation-level, consistent with the prior, not significance-tested).

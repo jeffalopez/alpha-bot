@@ -41,3 +41,18 @@
 - Hansen SPA DEEPHIST: not computed (not computed for DEEPHIST (one series per country / monthly data))
 
 Data fingerprints: `{"DEEPHIST": "a8aacbf2dea4bad5", "INTL/EWA": "35488f839cda6cc1", "INTL/EWC": "25f873031778316c", "INTL/EWG": "586024a9f4491ec3", "INTL/EWJ": "fd42a3515faf455e", "INTL/EWL": "4af3bc0323628e4c", "INTL/EWQ": "f067e47212e8ff48", "INTL/EWU": "0d6f97d9445773ac"}`
+
+## Research engineer's reading (2026-11-02)
+
+Venue `mac_sandbox`: run on the Mac by the main session's research agent ahead of the daily cloud engineer, with the cloud routine's scrubbed environment (PATH/locale only, empty fresh HOME, CI=true, ALPHA_BOT_RESEARCH_ONLY=1), fresh free data, 0 Actions minutes. Prereg committed alone before the code and the run; one run.
+
+**Verdict: FAIL (the "risk reducer only" reading).** INTL @10 bps: excess-of-T-bill Sharpe > the country's
+buy-and-hold in **2/7** (need 5; EWC, EWL win; EWJ, EWG, EWU, EWA, EWQ lose); max DD ≤ 0.7× buy-and-hold in **7/7**
+(R3-1 DD 22–32% vs 52–68%); speed limit 7/7. DEEPHIST 1928–1960 @10 bps: max DD 43.5% vs 83.7% ✅; the Sharpe bar
+passed 1.156 > 1.155, **but see the caveat**: the runner's DEEPHIST `sharpe_tbill` subtracts the monthly DTB3 cash
+return, which starts 1954-02, so it was computed on 83 of 396 months (1954–60 only); raw Sharpe 0.669 vs 0.473 over
+the full window. Filed as a Known Bug in ISSUES.md; the verdict does not depend on it (INTL already fails). Registry N
+538 (+15 trials); no SPA on INTL/DEEPHIST (prereg §7). Hard-rule 10: no flag.
+Meaning: R3-1's drawdown control travels to 7 other markets and the 1929–32 crash (about half the loss), but its
+Sharpe edge over buy-and-hold does not; it stays a risk reducer, as B1 is. Grade **B** for the drawdown claim
+(unseen markets and decades), **C** for any Sharpe edge outside the US.

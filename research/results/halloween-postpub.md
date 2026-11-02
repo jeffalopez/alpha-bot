@@ -41,3 +41,16 @@
 - Hansen SPA DEEPHIST: not computed (not computed for DEEPHIST (one series per country / monthly data))
 
 Data fingerprints: `{"DEEPHIST": "e36e896363927098", "DEV": "17fad075f2d3d26d", "INTL/EWA": "35488f839cda6cc1", "INTL/EWC": "25f873031778316c", "INTL/EWG": "586024a9f4491ec3", "INTL/EWJ": "fd42a3515faf455e", "INTL/EWL": "4af3bc0323628e4c", "INTL/EWQ": "f067e47212e8ff48", "INTL/EWU": "0d6f97d9445773ac", "PRE_DEV": "56495a9e7501b9d5"}`
+
+## Research engineer's reading (2026-11-02)
+
+Venue `mac_sandbox`: run on the Mac by the main session's research agent ahead of the daily cloud engineer, with the cloud routine's scrubbed environment (PATH/locale only, empty fresh HOME, CI=true, ALPHA_BOT_RESEARCH_ONLY=1), fresh free data, 0 Actions minutes. Prereg committed alone before the code and the run; one run.
+
+**Verdict: FAIL.** US 2003-01-02..2015 @10 bps: excess-of-T-bill Sharpe 0.454 vs SPY 0.456 ❌ (a tie); max DD 35.2%
+vs 55.2% ✅; family SPA vol-matched p 0.43 ❌; speed limit ✅. INTL 2003–2022: Sharpe beats buy-and-hold in **4/7** ❌
+(EWG, EWU, EWL, EWQ win; EWJ, EWC, EWA lose); DD better in 7/7 ✅. DEV report: Sharpe 0.414 vs 0.672 (the 2020 crash
+fell in a winter month: same DD as SPY). DEEPHIST 1928–69 report: Sharpe 0.473 vs 0.499 (excess-Sharpe figure there
+covers 1954–69 only, see the Known Bug). Registry N 588 (+12). Hard-rule 10: no flag.
+Meaning: after its 2002 publication, "Sell in May" roughly matched buy-and-hold risk-adjusted while giving up 2 pp/yr
+of return; it is not an edge for the bot, and no summer de-risking modifier is justified. Grade **B** (unseen
+post-publication windows in 8 markets).

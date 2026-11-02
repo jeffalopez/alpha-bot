@@ -53,3 +53,16 @@
 **Reproduced:** True
 
 Data fingerprints: `{"DEV": "e1b4bc494478ba3e", "PRE_DEV": "df887ddaa1c1e219"}`
+
+## Research engineer's reading (2026-11-02)
+
+Venue `mac_sandbox`: run on the Mac by the main session's research agent ahead of the daily cloud engineer, with the cloud routine's scrubbed environment (PATH/locale only, empty fresh HOME, CI=true, ALPHA_BOT_RESEARCH_ONLY=1), fresh free data, 0 Actions minutes. Prereg committed alone before the code and the run; one run.
+
+**Verdict: PASS (non-inferiority).** PRE_DEV 2007-02..2015 @10 bps: tranched core excess Sharpe 0.709 vs core 0.716
+(−0.007, bar −0.03 ✅); max DD 10.8% vs 10.4% (1.04×, bar 1.05× ✅); turnover 3.73 vs 3.74/yr ✅; beats SPY ✅; speed
+limit ✅; family SPA vol-matched p 0.021 ✅ (6 members incl. core-lag1). DEV: 0.721 vs 0.726 ✅. Plateau: 3 tranches 0.719,
+5 tranches 0.707: both clear the Sharpe bar (robust to N). Registry N 576 (+10). Hard-rule 10: as core-lag1 (audited
+core property, not SUSPECT).
+Meaning: splitting the trend sleeve into 4 staggered tranches changed nothing measurable on 2007–15 or 2016–22, so
+rebalance-date luck is not a material part of the core's record. It is a candidate execution change with no
+measured benefit; added as virtual `core_tranche` to watch forward; the live core stays as is. Grade **B**.
