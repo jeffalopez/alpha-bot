@@ -163,6 +163,44 @@ def market_and_rf(cache_dir: Path = CACHE_DIR) -> tuple[pd.Series, pd.Series]:
     return (ff["Mkt-RF"] + ff["RF"]).rename("MKT"), ff["RF"].rename("RF")
 
 
+# French international (Bloomberg-based) regions. All returns are in U.S. dollars and the regional market
+# factor is "region's value-weight market minus the U.S. one-month T-bill" (Data Library, f-f_developed.html),
+# so the regional RF column must equal the U.S. RF: `load_french_intl` checks that as the currency guard.
+FRENCH_INTL_REGIONS = {
+    "developed_ex_us": "Developed_ex_US", "europe": "Europe", "japan": "Japan",
+    "asia_pacific_ex_japan": "Asia_Pacific_ex_Japan", "north_america": "North_America",
+}
+FRENCH_6_COLUMNS = ["SMALL LoBM", "ME1 BM2", "SMALL HiBM", "BIG LoBM", "ME2 BM2", "BIG HiBM"]
+
+
+def load_french_intl(region: str, cache_dir: Path = CACHE_DIR, us_rf: pd.Series | None = None
+                     ) -> dict[str, pd.Series | pd.DataFrame]:
+    """One French international region: {'six': value-weighted 2x3 size x B/M monthly returns (decimal, USD),
+    'mkt': regional market total return (Mkt-RF + RF), 'rf': U.S. one-month T-bill}. Clipped at `LAST_MONTH`
+    (2022-12; the files run to 2026). Raises ValueError if the columns are not the 2x3 layout or if the
+    regional RF differs from the U.S. RF (a non-USD file). `us_rf` defaults to `market_and_rf()`'s RF."""
+    if region not in FRENCH_INTL_REGIONS:
+        raise ValueError(f"unknown French region {region!r}; one of {sorted(FRENCH_INTL_REGIONS)}")
+    stem = FRENCH_INTL_REGIONS[region]
+    six = load_french(f"{stem}_6_Portfolios_ME_BE-ME", 0, cache_dir)
+    if list(six.columns) != FRENCH_6_COLUMNS:
+        raise ValueError(f"{stem}: unexpected 2x3 columns {list(six.columns)}")
+    ff = load_french(f"{stem}_3_Factors", 0, cache_dir)
+    if "Mkt-RF" not in ff or "RF" not in ff:
+        raise ValueError(f"{stem}: factor file lacks Mkt-RF / RF")
+    rf = ff["RF"].rename("RF")
+    if us_rf is None:
+        us_rf = market_and_rf(cache_dir)[1]
+    common = rf.index.intersection(us_rf.index)
+    if len(common) == 0 or float((rf.loc[common] - us_rf.loc[common]).abs().max()) > 1e-6:
+        raise ValueError(f"{stem}: regional RF is not the U.S. T-bill (returns not in USD?)")
+    out = {"six": six, "mkt": (ff["Mkt-RF"] + ff["RF"]).rename("MKT"), "rf": rf}
+    for k, v in out.items():
+        if len(v) and v.index.max() > LAST_MONTH:          # belt and braces: never the 2023+ holdout
+            raise ValueError(f"{stem}/{k}: data after {LAST_MONTH.date()}")
+    return out
+
+
 def bucket_value_weighted(rets: pd.DataFrame, n_firms: pd.DataFrame, avg_cap: pd.DataFrame,
                           columns: Iterable[str]) -> pd.Series:
     """Value-weighted average of the portfolios `columns` (e.g. all NI groups of one size bucket), weights
