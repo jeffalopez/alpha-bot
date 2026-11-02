@@ -194,7 +194,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `monitor/flags.py` | `HALT_SAFE` / `DEGRADE` / `RESYNC` flag files shared with the engine. |
 | `monitor/digest.py` | Weekly plain-English one-pager for Jeff. |
 | `monitor/combined.py` | Root `health.json` and weekly digest over all slots and the virtual leaderboard. |
-| `monitor/dashboard.py` | Phone dashboard `DASHBOARD.md` + per-account SVG trend lines on `paper-reports`; optional "Road to real money" from `reports/golive/status.json`. |
+| `monitor/dashboard.py` | Phone dashboard `DASHBOARD.md` + per-account SVG trend lines on `paper-reports`; optional "Road to real money" from `reports/golive/status.json`; "Today" section first. |
 | `monitor/bands.py` | Expected-range bands: where each slot's live metrics sit vs its pre-2023 bootstrap fan. |
 | `monitor/crosscheck.py` | LOG check `data_crosscheck`: held symbols vs Yahoo after the close (≤ 20 s), `reports/monitor/<slot>/crosscheck.csv`. |
 

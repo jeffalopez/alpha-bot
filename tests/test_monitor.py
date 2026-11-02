@@ -267,6 +267,10 @@ def test_missed_run_halts_then_auto_resumes_and_weekly_digest(world, tmp_path): 
     out = _monitor(sim, tmp_path, date(2026, 11, 2), tests_rc=0, dryrun_rc=0)
     assert out["health"]["health"] == "green", out["findings"]
     assert json.loads((tmp_path / "health.json").read_text())["last_successful_run"]["session"] == "2026-11-02"
+    tb = out["health"]["today_broker"]        # display-only after-close view for the dashboard's "Today"
+    assert tb["equity"] > 0 and tb["last_equity"] > 0 and set(tb) == {"equity", "last_equity", "cash", "orders",
+                                                                      "day_returns"}
+    assert tb["orders"] and all(o["status"] == "filled" and o["filled_qty"] == o["qty"] for o in tb["orders"])
     # Nov 3: the paper run never happened
     sim.broker.set_close(sim.close_of(date(2026, 11, 3)))
     out = _monitor(sim, tmp_path, date(2026, 11, 3))

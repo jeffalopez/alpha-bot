@@ -181,6 +181,7 @@ def run_monitor(cfg: MonitorConfig, broker=None, data=None, yahoo=None) -> dict[
     # 3. broker after the close ---------------------------------------------------------
     acct = positions = None
     today_orders: list[dict] | None = None
+    day_rets: dict[str, float] | None = None
     if broker is not None:
         evaluated.add("broker_unreachable")
         try:
@@ -204,7 +205,8 @@ def run_monitor(cfg: MonitorConfig, broker=None, data=None, yahoo=None) -> dict[
                                             + ", ".join(f"{o['symbol']} {o['side']} {o['status']}" for o in bad),
                                             {"orders": today_orders},
                                             ["engine repairs an incomplete rebalance on up to 3 following runs"]))
-                findings += heartbeat.equity_findings(acct, positions, _day_returns(data, sorted(positions), today))
+                day_rets = _day_returns(data, sorted(positions), today)
+                findings += heartbeat.equity_findings(acct, positions, day_rets)
         except Exception as e:  # noqa: BLE001
             findings.append(Finding("broker_unreachable", LOG, f"{type(e).__name__}: {e}"[:500],
                                     {"log": log.lines[-10:]}, ["retried with backoff; fill/equity checks skipped"]))
@@ -319,6 +321,9 @@ def run_monitor(cfg: MonitorConfig, broker=None, data=None, yahoo=None) -> dict[
               "last_successful_run": last_ok, "today": info, "tracking": metrics.get("tracking"),
               "fills": metrics.get("fills"), "metrics": {k: v for k, v in metrics.items() if k != "thresholds"},
               "thresholds": metrics.get("thresholds"), "selftest": selftest, "transitions": transitions}
+    if acct is not None:     # display only (monitor/dashboard.py "Today"): values fetched above, no tier/alert use
+        health["today_broker"] = {"equity": acct.equity, "last_equity": acct.last_equity, "cash": acct.cash,
+                                  "orders": today_orders, "day_returns": day_rets}
     if not cfg.write:
         health["flags"]["note"] = "dry-run: flags not written"
     mstate["last_check"] = health["generated_at"]

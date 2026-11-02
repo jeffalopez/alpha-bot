@@ -345,6 +345,11 @@ Moved there on 2026-11-02: signal → traded symbol map, SCV-1 small-cap value t
   **M8:** `data/cache_format.py` marker on `data/cache/{live,daylab}`: another format or pandas/numpy → moved
   aside, cold rebuild; fingerprint test forces a `FORMATS` bump; the pip cache key follows the lock and every
   wheel is hash-checked. Tests: `test_deps_lock.py`, `test_cache_format.py`, `test_release.py`, `test_budget.py`.
+- 2026-11-02: **Dashboard "Today" view** (`monitor/dashboard.py`, top of `DASHBOARD.md`): one plain-English
+  line per account (what it did, top-3 holdings, today vs S&P 500 / control, partial fills, cash-trimmed buys
+  and top-ups, lab overnight trades, health, link to its daily report) + "What we learned today" (fills vs the
+  open from optional `reports/<slot>/execution.csv`, fill counts, control vs S&P). Monitor adds a display-only
+  `today_broker` to `health/<slot>.json` (no new calls; tiers/alerts unchanged). Tests: `test_dashboard_today.py`.
 
 [h10]: ./docs/history/done-2026-10.md
 [h11]: ./docs/history/done-2026-11.md
