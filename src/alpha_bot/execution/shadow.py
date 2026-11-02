@@ -209,7 +209,7 @@ def plan_postopen_legs(targets: dict[str, float], positions: dict[str, float], p
     sub = RebalancePlan(orders=[o for o, _ in kept], skipped=plan.skipped, effective_targets=plan.effective_targets,
                         equity=equity, buy_notional=sum(o.notional for o, _ in kept if o.side is Side.BUY),
                         sell_notional=sum(o.notional for o, _ in kept if o.side is Side.SELL),
-                        notes=list(plan.notes))
+                        buy_scale=plan.buy_scale, notes=list(plan.notes))
     return EngineLegs(sub, kept, budget, info, skipped)
 
 

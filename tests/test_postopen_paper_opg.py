@@ -348,3 +348,23 @@ def test_daylab_expired_opg_exit_is_sold_at_market_by_the_repair_run(tmp_path):
     assert kinds.get("opg_unfilled_exit") == "info" and "held_past_open" not in kinds, kinds
     b.fill_auction({"QQQ": 101.2}, "day")
     assert "QQQ" not in b.qty
+
+
+def test_buys_scaled_to_cash_without_a_limit_clip_still_leave_the_trade_for_repair(world, tmp_path):  # noqa: F811
+    """Review 2026-11-02: the planner scales the buys to the cash at hand (the rotation's sell hasn't filled yet)
+    and, with the current price ~3% under the prior close, the smaller limit reserve fits the budget, so the
+    limit clip reports nothing. The scaled buy still supersedes the expired morning leg: without counting the
+    scale as a clip the next morning saw every order filled, called the trade complete and never bought the rest."""
+    sim = _rotation(world, tmp_path, fill_now=False)
+    prior = sim.close_of(sim.prev_session(D1))
+    sim.overrides["AAA"] = prior["AAA"] * 0.97
+    rep = sim.run(D1, PO)
+    assert rep["status"] == "ok"
+    buys = _po_orders(sim, Side.BUY)
+    assert [o.symbol for o in buys] == ["AAA"] and rep["plan"]["clip"] is None      # no limit clip ...
+    assert any("scaled" in n for n in rep["plan"]["notes"])                         # ... but scaled to cash
+    assert sim.state()["last_target"]["bp_clipped"] is True
+    sim.broker.fill_at_open({"AAA": sim.overrides["AAA"], "BBB": sim.broker.prices["BBB"]}, tif="day")  # fills later
+    sim.broker.set_close(sim.close_of(D1))
+    rep = sim.run(D2, AM, execute=False)
+    assert rep["trade_reason"] == "repair" and "AAA" in {o["symbol"] for o in rep["orders"] if o["side"] == "buy"}
