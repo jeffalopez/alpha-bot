@@ -1,0 +1,388 @@
+# Verified release: decides which commit of main the trading workflows run (README "How updates reach trading").
+#
+# The weekday pre-market run (07:15 UTC), a workflow_dispatch, and a push to main that edits a workflow file
+# verify main HEAD; only if EVERY check
+# passes does `promote` move the `last-green` tag to it and add its append-only green record
+# refs/tags/release/history/<UTC time>-run<run id> (scripts/promote_release.sh, one atomic tag push). The
+# trading workflows (paper-trade, daylab, monitor, optional) and the Mac fallback run the commit
+# src/alpha_bot/ops/release.py resolves (last-green; never untested main HEAD unless no release exists at all).
+#
+# Checks (all must pass; a failure anywhere leaves last-green where it was):
+#   workflows  the workflow-structure tests (security invariants, slot/key lists, budget wiring, release wiring).
+#              Never budget-skipped: GitHub runs the workflow YAML of main at trigger time whatever the tag says,
+#              so a broken workflow edit must fail loudly on the push that made it (residual risk: README).
+#   tests      ruff + the full pytest suite. Starts with the budget guard (`--job release`).
+#   slot       every trading slot (config/paper_slots.yml; tests/test_release.py keeps the lists equal): the
+#              engine dry run AND the slot monitor dry run on a COPY of its state, with that slot's own keys only,
+#              read-only at the broker. A slot whose keys aren't set (slot5) is skipped, exactly as in trading.
+#   lab        both day-trade labs (slot4, slot7): `daylab run --dry-run` on a copy, own keys only.
+#   rest       virtual forward tests (--dry-run), combined health and the dashboard (--dry-run) on a copy.
+#   promote    contents: write, tags only: runs no project code, only scripts/promote_release.sh (git).
+#
+# Never trades, never writes paper-reports (every check works on a detached copy; tokens are read-only).
+#
+# Budget (GitHub Free: 2,000 min/month; jobs bill rounded up to the minute): ~16-20 billed minutes per verified
+# run (tests ~4, 7 slots + 2 labs + rest ~1-1.5 each, workflows 2, promote 1), ~3 when main HEAD already is
+# the release. NOT on every push (review 2026-11-02): main gets ~35 pushes a day, and even the cheapest
+# unguarded pass (workflow check + guard, >= 3 billed minutes) would spend ~100 min/day: the month's spare
+# minutes in ~3 days, then the essential reserve. So code reaches trading through the weekday pre-market run
+# (or a dispatch for an urgent fix); a push runs this only when it edits .github/workflows/ (GitHub runs main's
+# YAML at trigger time, so such an edit is checked within minutes). `concurrency` never cancels a running
+# verification (pending runs still collapse to the newest). The `tests` job's budget guard (budget.py, class
+# `release`) caps verified runs per UTC day by tier (SURPLUS 4, GREEN 2, AMBER 1, RED 0) and never spends into
+# the essential reserve; the pre-market run and dispatches are exempt from the daily count (not from the tier).
+name: release
+
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/**"]   # workflow edits only (budget: see above); code is verified pre-market
+  schedule:
+    - cron: "15 7 * * 1-5"        # 02:15 EST / 03:15 EDT, weekdays: verify main before the 12:50 UTC trading run
+  workflow_dispatch:
+
+# Least privilege: read-only by default; each job asks for what it needs (tests/test_security.py checks).
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false       # never starve a verification; GitHub keeps only the newest pending run
+
+env:
+  TRADING_MODE: paper                      # hardcoded: nothing here trades
+  ALPHA_BOT_KILL_SWITCH: ${{ vars.ALPHA_BOT_KILL_SWITCH }}   # as in paper-trade / daylab: verify what trades
+  OUT: ${{ github.workspace }}/../paper-copy
+
+jobs:
+  workflows:
+    name: release workflow check
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065   # v5.6.0
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Workflow structure tests
+        run: |
+          pip install -e ".[dev]" -q
+          python - <<'PY'
+          import pathlib, sys, yaml
+          bad = []
+          for p in sorted(pathlib.Path(".github/workflows").glob("*.y*ml")):
+              try:
+                  wf = yaml.safe_load(p.read_text())
+                  assert isinstance(wf, dict) and wf.get("jobs") and True in wf, "no jobs / no on:"
+              except Exception as e:  # noqa: BLE001
+                  bad.append(f"{p}: {e}")
+          print("\n".join(f"::error title=Broken workflow::{b}" for b in bad) or "all workflows parse")
+          sys.exit(1 if bad else 0)
+          PY
+          pytest -q tests/test_security.py tests/test_release.py tests/test_slots.py tests/test_budget.py \
+            tests/test_daylab.py
+
+  tests:
+    name: release tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read              # the budget guard reads the Actions runs/jobs API
+    outputs:
+      run: ${{ steps.budget.outputs.run }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
+
+      # main HEAD already is the release (re-run), or was rolled back from, or a rollback hold is on (only a
+      # workflow_dispatch resumes; scripts/promote_release.sh enforces it too): nothing to verify.
+      - name: Already released?
+        id: fresh
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          CUR=$(git ls-remote origin 'refs/tags/last-green^{}' | cut -f1)
+          RECORDED=$(git ls-remote origin 'refs/tags/release/history/*' | cut -f1)
+          SUBJECT=""
+          if [ -n "$CUR" ] && git fetch -q --depth=1 origin +refs/tags/last-green:refs/tags/last-green 2>/dev/null; then
+            SUBJECT=$(git for-each-ref --format='%(contents:subject)' refs/tags/last-green)
+          fi
+          if [ "$CUR" = "$GITHUB_SHA" ]; then
+            echo "new=false" >> "$GITHUB_OUTPUT"; echo "$GITHUB_SHA already is last-green: nothing to verify"
+          elif printf '%s\n' "$RECORDED" | grep -qx "$GITHUB_SHA"; then
+            echo "new=false" >> "$GITHUB_OUTPUT"; echo "::notice::$GITHUB_SHA has a green record (rolled back from): not re-verified"
+          elif [ "${SUBJECT#rollback:}" != "$SUBJECT" ] && [ "$EVENT" != "workflow_dispatch" ]; then
+            echo "new=false" >> "$GITHUB_OUTPUT"
+            echo "::warning title=Rollback hold::$SUBJECT. Not verified on a $EVENT run; resume with: gh workflow run release.yml"
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Budget guard
+        id: budget
+        if: steps.fresh.outputs.new == 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          BUDGET_OVERRIDE: ${{ vars.BUDGET_OVERRIDE }}
+        run: PYTHONPATH=src python3 -m alpha_bot.ops.budget check --job release --github-output
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065   # v5.6.0
+        if: steps.budget.outputs.run == 'true'
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        if: steps.budget.outputs.run == 'true'
+        run: pip install -e ".[dev]" -q
+
+      - name: Lint
+        if: steps.budget.outputs.run == 'true'
+        run: ruff check .
+
+      - name: Full test suite
+        if: steps.budget.outputs.run == 'true'
+        timeout-minutes: 15
+        run: pytest -q
+
+  slot:
+    name: release dry run ${{ matrix.slot }}
+    needs: tests
+    if: ${{ needs.tests.outputs.run == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read             # never commits: works on a detached copy of paper-reports
+    strategy:
+      fail-fast: true            # one failure already blocks the release: stop paying for the rest
+      matrix:
+        include:
+          - slot: slot1
+            key_env: ALPACA_API_KEY
+            secret_env: ALPACA_SECRET_KEY
+          - slot: slot2
+            key_env: ALPACA_PAPER2_API_KEY
+            secret_env: ALPACA_PAPER2_SECRET_KEY
+          - slot: slot3
+            key_env: ALPACA_PAPER3_API_KEY
+            secret_env: ALPACA_PAPER3_SECRET_KEY
+          - slot: slot5
+            key_env: ALPACA_PAPER5_API_KEY
+            secret_env: ALPACA_PAPER5_SECRET_KEY
+          - slot: slot6
+            key_env: ALPACA_PAPER6_API_KEY
+            secret_env: ALPACA_PAPER6_SECRET_KEY
+          - slot: slot8
+            key_env: ALPACA_PAPER8_API_KEY
+            secret_env: ALPACA_PAPER8_SECRET_KEY
+          - slot: slot9
+            key_env: ALPACA_PAPER9_API_KEY
+            secret_env: ALPACA_PAPER9_SECRET_KEY
+    env:
+      SLOT: ${{ matrix.slot }}
+      KEY_ENV: ${{ matrix.key_env }}
+      SECRET_ENV: ${{ matrix.secret_env }}
+      SLOT_KEY: ${{ secrets[matrix.key_env] }}
+      SLOT_SECRET: ${{ secrets[matrix.secret_env] }}
+      # the slot1-only overrides paper-trade.yml passes (repo variables; its dispatch inputs don't apply here)
+      PAPER_STRATEGY: ${{ vars.PAPER_STRATEGY || '' }}
+      PAPER_PARAMS: ${{ vars.PAPER_PARAMS || '' }}
+      PAPER_SYMBOLS: ${{ vars.PAPER_SYMBOLS || '' }}
+    steps:
+      - name: Keys present?
+        id: keys
+        run: |
+          if [ -z "$SLOT_KEY" ] || [ -z "$SLOT_SECRET" ]; then
+            echo "run=false" >> "$GITHUB_OUTPUT"; echo "::notice::$SLOT: $KEY_ENV / $SECRET_ENV not set; skipping (trading skips it too)"
+          else echo "run=true" >> "$GITHUB_OUTPUT"; fi
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
+        if: steps.keys.outputs.run == 'true'
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065   # v5.6.0
+        if: steps.keys.outputs.run == 'true'
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        if: steps.keys.outputs.run == 'true'
+        run: pip install -e .
+
+      - name: Month key for the data cache
+        if: steps.keys.outputs.run == 'true'
+        id: month
+        run: echo "ym=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore live data cache (read-only)
+        if: steps.keys.outputs.run == 'true'
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830   # v4.3.0
+        with:
+          path: data/cache/live
+          key: live-none
+          restore-keys: |
+            live-${{ steps.month.outputs.ym }}-${{ matrix.slot }}-
+            live-${{ steps.month.outputs.ym }}-
+            live-
+
+      - name: Copy of paper-reports (detached, never pushed)
+        if: steps.keys.outputs.run == 'true'
+        run: |
+          mkdir -p "$OUT"
+          if git ls-remote --exit-code --heads origin paper-reports >/dev/null; then
+            git fetch --depth=50 origin paper-reports:refs/remotes/origin/paper-reports
+            git worktree add --detach "$OUT" origin/paper-reports
+          fi
+
+      - name: Engine + monitor dry run (copy of this slot's state; read-only at the broker)
+        if: steps.keys.outputs.run == 'true'
+        timeout-minutes: 18
+        run: |
+          mkdir -p "$RUNNER_TEMP/st" "$RUNNER_TEMP/rep"
+          if [ -d "$OUT/state/$SLOT" ]; then cp -r "$OUT/state/$SLOT/." "$RUNNER_TEMP/st/"; fi
+          env "$KEY_ENV=$SLOT_KEY" "$SECRET_ENV=$SLOT_SECRET" \
+            python -m alpha_bot.execution.live --slot "$SLOT" --dry-run \
+            --state-dir "$RUNNER_TEMP/st" --report-dir "$RUNNER_TEMP/rep" --cache-dir data/cache/live
+          env "$KEY_ENV=$SLOT_KEY" "$SECRET_ENV=$SLOT_SECRET" \
+            python -m alpha_bot.monitor --root "$OUT" --slot "$SLOT" --dry-run --weekly off --cache-dir data/cache/live
+
+  lab:
+    name: release dry run lab ${{ matrix.slot }}
+    needs: tests
+    if: ${{ needs.tests.outputs.run == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read             # never commits
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - slot: slot4
+            key_env: ALPACA_PAPER4_API_KEY
+            secret_env: ALPACA_PAPER4_SECRET_KEY
+          - slot: slot7
+            key_env: ALPACA_PAPER7_API_KEY
+            secret_env: ALPACA_PAPER7_SECRET_KEY
+    env:
+      SLOT: ${{ matrix.slot }}
+      KEY_ENV: ${{ matrix.key_env }}
+      SECRET_ENV: ${{ matrix.secret_env }}
+      SLOT_KEY: ${{ secrets[matrix.key_env] }}
+      SLOT_SECRET: ${{ secrets[matrix.secret_env] }}
+    steps:
+      - name: Keys present?
+        id: keys
+        run: |
+          if [ -z "$SLOT_KEY" ] || [ -z "$SLOT_SECRET" ]; then
+            echo "run=false" >> "$GITHUB_OUTPUT"; echo "::notice::$SLOT: $KEY_ENV / $SECRET_ENV not set; skipping (the lab no-ops too)"
+          else echo "run=true" >> "$GITHUB_OUTPUT"; fi
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
+        if: steps.keys.outputs.run == 'true'
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065   # v5.6.0
+        if: steps.keys.outputs.run == 'true'
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        if: steps.keys.outputs.run == 'true'
+        run: pip install -e .
+
+      - name: Copy of paper-reports (detached, never pushed)
+        if: steps.keys.outputs.run == 'true'
+        run: |
+          mkdir -p "$OUT"
+          if git ls-remote --exit-code --heads origin paper-reports >/dev/null; then
+            git fetch --depth=50 origin paper-reports:refs/remotes/origin/paper-reports
+            git worktree add --detach "$OUT" origin/paper-reports
+          fi
+
+      - name: Lab dry run + lab monitor (copy of its state; submits nothing, never waits)
+        if: steps.keys.outputs.run == 'true'
+        timeout-minutes: 6
+        run: |
+          env "$KEY_ENV=$SLOT_KEY" "$SECRET_ENV=$SLOT_SECRET" \
+            python -m alpha_bot.execution.daylab run --slot "$SLOT" --root "$OUT" --dry-run --phase auto \
+            --cache-dir data/cache/daylab
+          # monitor.yml runs this every evening; here it writes only into the detached copy
+          env "$KEY_ENV=$SLOT_KEY" "$SECRET_ENV=$SLOT_SECRET" \
+            python -m alpha_bot.execution.daylab monitor --slot "$SLOT" --root "$OUT" --weekly off \
+            --cache-dir data/cache/daylab
+
+  rest:
+    name: release dry run virtual + combined
+    needs: tests
+    if: ${{ needs.tests.outputs.run == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read             # never commits
+    env:
+      ALPACA_API_KEY: ${{ secrets.ALPACA_API_KEY }}           # market data + calendar only (read-only)
+      ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065   # v5.6.0
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: pip install -e .
+
+      - name: Copy of paper-reports (detached, never pushed)
+        run: |
+          mkdir -p "$OUT"
+          if git ls-remote --exit-code --heads origin paper-reports >/dev/null; then
+            git fetch --depth=50 origin paper-reports:refs/remotes/origin/paper-reports
+            git worktree add --detach "$OUT" origin/paper-reports
+          fi
+
+      - name: Virtual, combined health and dashboard dry runs
+        timeout-minutes: 12
+        run: |
+          if [ -n "$ALPACA_API_KEY" ]; then
+            python -m alpha_bot.execution.virtual --all --root "$OUT" --dry-run --cache-dir data/cache/live
+          else
+            echo "::notice::slot1 keys not set: virtual dry run skipped (the paper-trade virtual job needs them too)"
+          fi
+          python -m alpha_bot.monitor.combined --root "$OUT" --dry-run --weekly off
+          python -m alpha_bot.monitor.dashboard --root "$OUT" --dry-run --repo-dir "$GITHUB_WORKSPACE"
+          python3 src/alpha_bot/ops/release.py resolve
+
+  # Moves the tag only when EVERY check above succeeded (a skipped or cancelled check is not a pass).
+  promote:
+    name: release promote
+    needs: [workflows, tests, slot, lab, rest]
+    if: ${{ success() && needs.tests.outputs.run == 'true' && needs.workflows.result == 'success' && needs.tests.result == 'success' && needs.slot.result == 'success' && needs.lab.result == 'success' && needs.rest.result == 'success' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write            # tags only: last-green + refs/tags/release/history/* (scripts/promote_release.sh)
+    concurrency:
+      group: release-promote     # never two tag moves at once (the run-level group may cancel; this never does)
+      cancel-in-progress: false
+    env:
+      RELEASE_FREEZE: ${{ vars.RELEASE_FREEZE }}
+      RELEASE_EVENT: ${{ github.event_name }}   # rollback hold: only a workflow_dispatch moves the tag on
+      SHA: ${{ github.sha }}
+      RUN_ID: ${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
+        with:
+          fetch-depth: 0         # ancestry checks: the new release must descend from the current one
+          filter: blob:none
+
+      - name: Move last-green (one atomic tag push; runs no project code)
+        run: |
+          # promote_release.sh does the git push (tags only); it is read from the verified commit itself
+          bash scripts/promote_release.sh "$SHA" "$RUN_ID"

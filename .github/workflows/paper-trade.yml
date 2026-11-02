@@ -41,6 +41,10 @@
 # before the monthly rebalance and the virtual job every 2nd weekday; in RED neither runs (a skipped job still
 # bills its 1 minute). Virtual runs on the 12:50 trigger only: the 13:50 run would be an idempotent no-op that
 # still bills its start-up (the ledger catches up on any later run). See ISSUES.md "Actions minute budget".
+#
+# Code: every job checks out the verified release (`last-green`, resolved to a sha by src/alpha_bot/ops/release.py;
+# see release.yml), never main HEAD; config/ ships with it, state stays on paper-reports. The `ref` dispatch
+# input (default last-green) runs another branch/sha by hand. This YAML itself is always main's: keep it thin.
 name: paper-trade
 
 on:
@@ -67,6 +71,9 @@ on:
         description: "Also update the virtual forward tests"
         type: boolean
         default: true
+      ref:
+        description: "Code to run: last-green (the verified release; default) | a branch, tag or sha (manual tests)"
+        default: "last-green"
       prewarm:
         description: "Only prewarm the stock slots' data cache (dry run, never trades)"
         type: boolean
@@ -142,8 +149,35 @@ jobs:
             echo "run=false" >> "$GITHUB_OUTPUT"; echo "::notice::$SLOT: $KEY_ENV / $SECRET_ENV not set; skipping"
           else echo "run=true" >> "$GITHUB_OUTPUT"; fi
 
+      # Code = the verified release (src/alpha_bot/ops/release.py), never main HEAD: this first checkout only
+      # provides git credentials and the resolver's fallback copy; the second one is the code that runs.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
         if: steps.gate.outputs.run == 'true'
+      - name: Release ref
+        id: release
+        if: steps.gate.outputs.run == 'true'
+        env:
+          REF_INPUT: ${{ inputs.ref }}
+          RELEASE_JOB: ${{ github.workflow }}/${{ github.job }}
+        run: |
+          # main's own resolver only while NO last-green exists (ls-remote exit 2); if it exists, its copy or fail
+          rc=0; git ls-remote --exit-code origin refs/tags/last-green >/dev/null 2>&1 || rc=$?
+          if [ "$rc" = 2 ]; then
+            cp src/alpha_bot/ops/release.py "$RUNNER_TEMP/release_ref.py"; echo "resolver: this checkout's copy (no last-green)"
+          else
+            for i in 1 2 3; do
+              git fetch -q --depth=1 origin +refs/tags/last-green:refs/tags/last-green && break
+              sleep $((5 * i))
+            done
+            git show last-green:src/alpha_bot/ops/release.py > "$RUNNER_TEMP/release_ref.py"
+            echo "resolver: last-green's copy"
+          fi
+          python3 "$RUNNER_TEMP/release_ref.py" resolve --requested "$REF_INPUT" --github-output \
+            --record "$RUNNER_TEMP/release_used.json"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
+        if: steps.gate.outputs.run == 'true'
+        with:
+          ref: ${{ steps.release.outputs.ref }}
 
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065   # v5.6.0
         if: steps.gate.outputs.run == 'true'
@@ -213,8 +247,10 @@ jobs:
         if: always() && steps.gate.outputs.run == 'true'
         run: |
           cd "$OUT"
+          mkdir -p release/used
+          cp "$RUNNER_TEMP/release_used.json" "release/used/paper-${SLOT}.json" 2>/dev/null || true   # which release ran (health.json)
           # commit + push with retries (rebase, jitter; missing paths skipped): one tested script
-          bash "$GITHUB_WORKSPACE/scripts/push_paper_reports.sh" "paper: ${SLOT} $(date -u +%Y-%m-%dT%H:%MZ)" state reports alerts
+          bash "$GITHUB_WORKSPACE/scripts/push_paper_reports.sh" "paper: ${SLOT} $(date -u +%Y-%m-%dT%H:%MZ)" state reports alerts "release/used/paper-${SLOT}.json"
 
   # Nightly dry run of the stock slots on an EMPTY state (so it always takes the full path: universe,
   # 420-session panel, EDGAR inputs), only to fill and save the data cache. Never --execute, never commits.
@@ -249,7 +285,32 @@ jobs:
       SLOT_KEY: ${{ secrets[matrix.key_env] }}
       SLOT_SECRET: ${{ secrets[matrix.secret_env] }}
     steps:
+      # Code = the verified release (src/alpha_bot/ops/release.py), never main HEAD: this first checkout only
+      # provides git credentials and the resolver's fallback copy; the second one is the code that runs.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
+      - name: Release ref
+        id: release
+        env:
+          REF_INPUT: ${{ inputs.ref }}
+          RELEASE_JOB: ${{ github.workflow }}/${{ github.job }}
+        run: |
+          # main's own resolver only while NO last-green exists (ls-remote exit 2); if it exists, its copy or fail
+          rc=0; git ls-remote --exit-code origin refs/tags/last-green >/dev/null 2>&1 || rc=$?
+          if [ "$rc" = 2 ]; then
+            cp src/alpha_bot/ops/release.py "$RUNNER_TEMP/release_ref.py"; echo "resolver: this checkout's copy (no last-green)"
+          else
+            for i in 1 2 3; do
+              git fetch -q --depth=1 origin +refs/tags/last-green:refs/tags/last-green && break
+              sleep $((5 * i))
+            done
+            git show last-green:src/alpha_bot/ops/release.py > "$RUNNER_TEMP/release_ref.py"
+            echo "resolver: last-green's copy"
+          fi
+          python3 "$RUNNER_TEMP/release_ref.py" resolve --requested "$REF_INPUT" --github-output \
+            --record "$RUNNER_TEMP/release_used.json"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
+        with:
+          ref: ${{ steps.release.outputs.ref }}
 
       - name: Budget guard
         id: budget
@@ -316,7 +377,32 @@ jobs:
       ALPACA_API_KEY: ${{ secrets.ALPACA_API_KEY }}           # market data + calendar only (read-only)
       ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
     steps:
+      # Code = the verified release (src/alpha_bot/ops/release.py), never main HEAD: this first checkout only
+      # provides git credentials and the resolver's fallback copy; the second one is the code that runs.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
+      - name: Release ref
+        id: release
+        env:
+          REF_INPUT: ${{ inputs.ref }}
+          RELEASE_JOB: ${{ github.workflow }}/${{ github.job }}
+        run: |
+          # main's own resolver only while NO last-green exists (ls-remote exit 2); if it exists, its copy or fail
+          rc=0; git ls-remote --exit-code origin refs/tags/last-green >/dev/null 2>&1 || rc=$?
+          if [ "$rc" = 2 ]; then
+            cp src/alpha_bot/ops/release.py "$RUNNER_TEMP/release_ref.py"; echo "resolver: this checkout's copy (no last-green)"
+          else
+            for i in 1 2 3; do
+              git fetch -q --depth=1 origin +refs/tags/last-green:refs/tags/last-green && break
+              sleep $((5 * i))
+            done
+            git show last-green:src/alpha_bot/ops/release.py > "$RUNNER_TEMP/release_ref.py"
+            echo "resolver: last-green's copy"
+          fi
+          python3 "$RUNNER_TEMP/release_ref.py" resolve --requested "$REF_INPUT" --github-output \
+            --record "$RUNNER_TEMP/release_used.json"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
+        with:
+          ref: ${{ steps.release.outputs.ref }}
 
       - name: Budget guard
         id: budget
@@ -358,5 +444,7 @@ jobs:
         if: always() && steps.budget.outputs.run == 'true'
         run: |
           cd "$OUT"
+          mkdir -p release/used
+          cp "$RUNNER_TEMP/release_used.json" "release/used/paper-virtual.json" 2>/dev/null || true   # which release ran (health.json)
           # commit + push with retries (rebase, jitter; missing paths skipped): one tested script
-          bash "$GITHUB_WORKSPACE/scripts/push_paper_reports.sh" "virtual: forward tests $(date -u +%Y-%m-%dT%H:%MZ)" state/virtual reports/virtual
+          bash "$GITHUB_WORKSPACE/scripts/push_paper_reports.sh" "virtual: forward tests $(date -u +%Y-%m-%dT%H:%MZ)" state/virtual reports/virtual release/used/paper-virtual.json

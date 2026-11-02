@@ -35,7 +35,11 @@ ISSUES.md, 2026-11-01):
   three skipped. SURPLUS: everything runs, and ``surplus`` dispatches optional jobs from
   ``config/budget.yml`` (priority order, per-task cadence and cost estimate) spending at most
   min(1,950 - full projection, 2,000 - used - reserve - future scheduled non-essential minutes), spread
-  evenly over the remaining weekdays. Optional jobs re-check the guard when they start.
+  evenly over the remaining weekdays. Optional jobs re-check the guard when they start. ``release``
+  (release.yml, verifies main before trading may run it; counted as surplus spending): at most
+  ``RELEASE_MAX_PER_DAY[tier]`` verified runs per UTC day, never into the reserve; the weekday pre-market run
+  (event ``schedule``) and a ``workflow_dispatch`` are exempt from the daily count (``release_catch_up``).
+  Skipped releases cost nothing to trading: it keeps the current ``last-green``.
 - **Odds**: ``refresh``/``report`` simulate the rest of the month 20,000 times (the same tier rules applied
   day by day; daily cost noise from the measured day-to-day variation, floor 10%, prior 25%; a 2%/day chance
   of a hung job billing its 30-minute timeout; optional jobs costing 0.6-1.6x their estimate) and report
@@ -94,9 +98,15 @@ SURPLUS, GREEN, AMBER, RED = "surplus", "green", "amber", "red"
 TIERS = (SURPLUS, GREEN, AMBER, RED)
 ESSENTIAL = ("paper", "lab", "monitor")                  # never skipped by the guard
 SCHEDULED_GUARDED = ("selftest", "virtual", "prewarm")   # scheduled, skipped by policy in AMBER / RED
-GUARDED = SCHEDULED_GUARDED + ("optional", "research")  # optional = surplus jobs (optional.yml); research =
-#   research-run.yml (dispatched by the autonomous research agent; SURPLUS tier only, see `decide`)
-SURPLUS_CLASSES = ("optional", "research")               # minutes that are spent from the surplus, not scheduled
+GUARDED = SCHEDULED_GUARDED + ("optional", "research", "release")  # optional = surplus jobs (optional.yml);
+#   research = research-run.yml (dispatched by the autonomous research agent; SURPLUS tier only, see `decide`);
+#   release = release.yml (verifies a push to main before trading may run it; daily cap per tier, see `decide`)
+SURPLUS_CLASSES = ("optional", "research", "release")    # minutes that are spent from the surplus, not scheduled
+# release.yml: verified runs per UTC day by tier (rapid pushes are batched by its cancel-in-progress concurrency
+# group; the nightly catch-up run is exempt from the count, not from the tier or the reserve)
+RELEASE_MAX_PER_DAY = {SURPLUS: 4, GREEN: 2, AMBER: 1, RED: 0}
+RELEASE_COST = 16.0            # billed minutes of one verified release run (tests + 7 slots + 2 labs + rest + promote)
+RELEASE_LEADER = "release tests"   # the guarded job: a run "counts" once this job ran the test suite (>= 2 min)
 RESEARCH_TASK = "research_run"                            # its config/budget.yml entry (must be enabled on main)
 PROFILE_CLASSES = ESSENTIAL + SCHEDULED_GUARDED
 GUARD_STEP = "Budget guard"
@@ -191,6 +201,8 @@ def classify(workflow: str, job_name: str) -> str:
         return "optional"
     elif wf.startswith("research"):
         return "research"
+    elif wf.startswith("release"):
+        return "release"
     return "other"
 
 
@@ -269,12 +281,15 @@ def is_month_edge(d: date) -> bool:
 # ====================================================================== policy
 def decide(job: str, tier: str, today_et: date, headroom: float | None = None,
            cost: float | None = None, surplus_left_today: float | None = None,
-           selftest_hold: bool = False) -> tuple[bool, str]:
+           selftest_hold: bool = False, releases_today: int | None = None,
+           catch_up: bool = False) -> tuple[bool, str]:
     """Should ``job`` run at ``tier`` on ET date ``today_et``? Essential jobs always run.
 
     ``headroom`` = 2,000 - used - reserve; a non-essential job never spends into the reserve.
     ``research`` (research-run.yml) is pure surplus spending: SURPLUS tier only, charged at its worst case
-    (cost x 1.6, the job's timeout), and only while today's share of the spare minutes still covers it."""
+    (cost x 1.6, the job's timeout), and only while today's share of the spare minutes still covers it.
+    ``release`` (release.yml) runs at most ``RELEASE_MAX_PER_DAY[tier]`` verified runs per UTC day
+    (``releases_today`` = runs already verified today); the nightly ``catch_up`` run ignores that count."""
     if job in ESSENTIAL:
         return True, f"{job} is essential: never skipped by the budget guard"
     if job not in GUARDED:
@@ -298,6 +313,15 @@ def decide(job: str, tier: str, today_et: date, headroom: float | None = None,
             return False, (f"surplus: {surplus_left_today:.0f} min of today's spare share left < research worst "
                            f"case {worst:.0f}")
         return True, f"surplus: research run fits ({worst:.0f} min worst case)"
+    if job == "release":
+        cap = RELEASE_MAX_PER_DAY.get(tier, 0)
+        if catch_up:
+            return True, f"{tier}: pre-market or dispatched release run (exempt from the daily count)"
+        if releases_today is not None and releases_today >= cap:
+            return False, (f"{tier}: {releases_today} verified release run(s) today >= {cap}: batched to the next "
+                           "push or the nightly catch-up (trading keeps the current last-green)")
+        n = "?" if releases_today is None else releases_today
+        return True, f"{tier}: release verification ({n} of {cap} today)"
     if job == "optional":
         ok = tier in (SURPLUS, GREEN)
         return ok, f"{tier}: optional jobs run only with spare minutes" + ("" if ok else " (none now)")
@@ -314,6 +338,12 @@ def decide(job: str, tier: str, today_et: date, headroom: float | None = None,
     ok = weekday_index(today_et) % 2 == 0
     return ok, "amber: virtual forward tests run every 2nd weekday (the ledger catches up)" + (
         "" if ok else " (off day)")
+
+
+def release_catch_up(event: str | None) -> bool:
+    """release.yml runs exempt from the daily count (not from the tier or the reserve): the weekday pre-market run
+    (``schedule``) and a deliberate ``workflow_dispatch`` (an urgent fix, or resuming after a rollback hold)."""
+    return event in ("schedule", "workflow_dispatch")
 
 
 def compute_tier(used: float, reserve: float, projected_full: float, projected_sched: float,
@@ -627,6 +657,8 @@ def summarize(cache: dict, live: dict, now: datetime, override: str | None = Non
     used = sum(j["minutes"] for j in jobs)
     optional_used = sum(j["minutes"] for j in jobs if j["cls"] in SURPLUS_CLASSES)
     surplus_today = sum(j["minutes"] for j in jobs if j["cls"] in SURPLUS_CLASSES and j["completed"][:10] == str(today))
+    releases_today = len({j["run"] for j in jobs if j["cls"] == "release" and j["name"] == RELEASE_LEADER
+                          and j["minutes"] >= 2 and j["completed"][:10] == str(today)})
     by_cls: dict[str, int] = {}
     by_wf: dict[str, int] = {}
     for j in jobs:
@@ -662,6 +694,7 @@ def summarize(cache: dict, live: dict, now: datetime, override: str | None = Non
                for j in jobs if j["skipped"]]
     out = {"month": month, "as_of": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "cap": CAP, "target": TARGET,
            "used": used, "optional_used": optional_used, "surplus_used_today": surplus_today,
+           "releases_today": releases_today,
            "remaining": CAP - used,
            "used_by_class": dict(sorted(by_cls.items())), "used_by_workflow": dict(sorted(by_wf.items())),
            "profile": profile, "profile_stats": {k: v for k, v in stats.items() if k != "daily_totals"},
@@ -909,7 +942,7 @@ def task_enabled(config_text: str, task: str) -> bool:
 
 def run_check(job: str, api: GitHub | None, now: datetime, override_raw: str | None, cache: dict | None = None,
               cost: float | None = None, log: Callable[[str], None] = print,
-              config_text: str | None = None) -> dict[str, Any]:
+              config_text: str | None = None, catch_up: bool = False) -> dict[str, Any]:
     """The guard. Never raises for API trouble: falls back to the cached tier, then GREEN (research: refused).
 
     ``config_text`` (research only): config/budget.yml as on the default branch; the research job runs only
@@ -924,7 +957,9 @@ def run_check(job: str, api: GitHub | None, now: datetime, override_raw: str | N
         _, why = decide(job, override or GREEN, today_et)
         return {"job": job, "run": True, "tier": override or "n/a", "reason": why, "source": "essential",
                 "requests": 0, "seconds": 0}
-    summary, source, headroom, left_today = None, "api", None, None
+    summary, source, headroom, left_today, releases_today = None, "api", None, None, None
+    if job == "release" and cost is None:
+        cost = RELEASE_COST
     t0 = time.monotonic()
     try:
         if api is None:
@@ -935,6 +970,7 @@ def run_check(job: str, api: GitHub | None, now: datetime, override_raw: str | N
         summary = summarize(cache2, live, now, override)
         tier, headroom = summary["tier"], summary["headroom"]
         left_today = summary["surplus"]["per_day"] - summary.get("surplus_used_today", 0)
+        releases_today = summary.get("releases_today")
         if cost is None and job in summary["profile"]:
             cost = summary["profile"][job]["avg_minutes"]
     except Exception as e:  # noqa: BLE001 - the guard must never fail its job
@@ -959,7 +995,7 @@ def run_check(job: str, api: GitHub | None, now: datetime, override_raw: str | N
             holds = [f"unknown ({type(e).__name__})"]
             log(f"::warning::budget guard: could not read the DEGRADE flags ({e}); running the self-test")
     run, why = decide(job, tier, today_et, headroom, cost, left_today if job == "research" else None,
-                      selftest_hold=bool(holds))
+                      selftest_hold=bool(holds), releases_today=releases_today, catch_up=catch_up)
     out = {"job": job, "run": run, "tier": tier, "reason": why, "source": source,
            "seconds": round(time.monotonic() - t0, 2), "requests": api.requests if api else 0}
     if holds is not None:
@@ -1004,7 +1040,9 @@ def main(argv: list[str] | None = None) -> int:
                 cfg = Path(a.config or REPO_ROOT / "config" / "budget.yml").read_text()
             except OSError:
                 cfg = ""
-        res = run_check(a.job, api, now, override_raw, cache=load_local(a.root), cost=a.cost, config_text=cfg)
+        catch_up = a.job == "release" and release_catch_up(os.environ.get("GITHUB_EVENT_NAME"))
+        res = run_check(a.job, api, now, override_raw, cache=load_local(a.root), cost=a.cost, config_text=cfg,
+                        catch_up=catch_up)
         line = (f"[budget] job={res['job']} run={str(res['run']).lower()} tier={res['tier']} "
                 f"used={res.get('used', '?')} projected={res.get('projected', '?')} reserve={res.get('reserve', '?')} "
                 f"({res['reason']}; {res.get('requests', 0)} requests, {res.get('seconds', 0)}s; {res['source']})")

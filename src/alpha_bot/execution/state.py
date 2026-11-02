@@ -12,17 +12,57 @@ needs to *check* the broker and run the shadow test:
 - ``alerts``: the most recent alerts.
 
 Writes go to ``<file>.tmp`` and then ``os.replace``, so a crash never leaves a half-written file.
+
+**Schema version** (the ``version`` field, = ``STATE_VERSION``). Trading runs the verified release
+(``last-green``, ops/release.py), and a rollback can put OLDER code in front of state that NEWER code wrote:
+
+- state with a newer ``version`` than this code knows -> ``StateSchemaNewer``: the engine refuses to trade
+  (status error; on execute runs also a ``HALT_SAFE`` flag ``state_schema_newer`` with the reason) and never
+  rewrites the file. It is never read with the old meaning.
+- state with an older ``version`` is upgraded in memory by ``MIGRATIONS`` (one step per version), so newer
+  code always reads what older code wrote; a version with no migration path is refused.
+- A change to what a field MEANS, or a new field older code would drop or misuse, must bump ``STATE_VERSION``
+  and add its migration in the same commit (tests/test_release.py drills both directions).
 """
 from __future__ import annotations
 
 import copy
 import json
 import os
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 STATE_VERSION = 1
 MAX_ALERTS = 100
+SCHEMA_FLAG_ALERT = "state_schema_newer"
+
+# {from_version: upgrade(state) -> state at from_version + 1}. Empty while the schema has one version.
+MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {}
+
+
+class StateSchemaNewer(ValueError):
+    """The state was written by newer code (higher schema version) than this engine: never read or rewrite it."""
+
+
+def upgrade(s: dict[str, Any], path: Path | str = "state", current: int = STATE_VERSION,
+            migrations: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] | None = None) -> dict[str, Any]:
+    """Bring a state dict to schema ``current``: newer -> StateSchemaNewer, older -> step-wise migration."""
+    migrations = MIGRATIONS if migrations is None else migrations
+    v = s.get("version") if isinstance(s, dict) else None
+    if not isinstance(v, int) or isinstance(v, bool):
+        raise ValueError(f"state {path} has version {v!r}, expected {current}")
+    if v > current:
+        raise StateSchemaNewer(f"state {path} has schema version {v}, newer than this code's {current}: written by "
+                               "a newer release (rollback?). Refusing to read or trade on it; roll forward, or add "
+                               "a down-migration")
+    while v < current:
+        if v not in migrations:
+            raise ValueError(f"state {path} has version {v}, expected {current} (no migration from {v})")
+        s = migrations[v](copy.deepcopy(s))
+        v += 1
+        s["version"] = v
+    return s
 
 
 def new_state(strategy: str, params: dict) -> dict[str, Any]:
@@ -38,9 +78,7 @@ def state_path(state_dir: Path, strategy: str) -> Path:
 def load_state(path: Path, strategy: str, params: dict) -> dict[str, Any]:
     if not path.exists():
         return new_state(strategy, params)
-    s = json.loads(path.read_text())
-    if s.get("version") != STATE_VERSION:
-        raise ValueError(f"state {path} has version {s.get('version')}, expected {STATE_VERSION}")
+    s = upgrade(json.loads(path.read_text()), path)
     if s.get("strategy") != strategy:
         raise ValueError(f"state {path} belongs to strategy {s.get('strategy')!r}, not {strategy!r}")
     return s

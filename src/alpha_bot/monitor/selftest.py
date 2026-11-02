@@ -10,8 +10,9 @@ Mac-fallback test says nothing about whether tomorrow's orders are right, so it 
   - ``data/live*``: the live input loaders (prices, universes, Form 4);
   - the monitor's alert tiers, flags and run (what holds or releases trading).
 `REVIEWED_NON_CRITICAL` lists the test files that import those modules but test something else (backtests,
-research, the fallback, the dashboard, the budget guard); `tests/test_monitor.py` checks that every test file
-importing a trading module is in exactly one of the two lists, so a new test can't drift out unclassified.
+research, the fallback, the dashboard, the budget guard, the release pipeline); `tests/test_monitor.py` checks
+that every test file importing a trading module is in exactly one of the two lists, so a new test can't drift
+out unclassified.
 
 Unknown failures (pytest exited non-zero but no ``FAILED``/``ERROR`` node ids were passed: a crash, a timeout,
 a collection error with no id) stay DEGRADE: they can't be shown to be harmless.
@@ -52,6 +53,7 @@ REVIEWED_NON_CRITICAL: frozenset[str] = frozenset({
     "tests/test_fwd0.py", "tests/test_forward_exam.py",
     "tests/test_fallback.py", "tests/test_reliability_regressions.py", "tests/test_research_harness.py",
     "tests/test_research_runner.py", "tests/test_riskfree.py", "tests/test_round4.py",
+    "tests/test_release.py",   # release-pipeline wiring + git drills; the schema guard is in test_execution.py
 })
 
 # a test file importing one of these is trading-relevant and must be classified in one of the two sets above

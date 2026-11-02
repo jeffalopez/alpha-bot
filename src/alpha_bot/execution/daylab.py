@@ -483,6 +483,10 @@ def load_lab_state(path: Path, params: dict) -> dict[str, Any]:
         s = json.loads(path.read_text())
     except (OSError, UnicodeDecodeError, ValueError) as e:
         raise StateUnreadable(f"{path.name}: {type(e).__name__}: {e}") from e
+    v = s.get("version") if isinstance(s, dict) else None
+    if isinstance(v, int) and not isinstance(v, bool) and v > STATE_VERSION:   # a newer release wrote it
+        raise StateUnreadable(f"{path.name}: schema version {v} is newer than this code's {STATE_VERSION} (written "
+                              "by a newer release; rollback?)")
     if not isinstance(s, dict) or s.get("version") != STATE_VERSION or s.get("strategy") != "daylab" \
             or not isinstance(s.get("orders"), list) or not isinstance(s.get("sessions"), dict):
         v = s.get("version") if isinstance(s, dict) else type(s).__name__
