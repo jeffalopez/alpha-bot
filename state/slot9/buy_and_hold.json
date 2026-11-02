@@ -1,0 +1,85 @@
+{
+ "alerts": [],
+ "baseline": {
+  "as_of": "2026-11-02T09:12:58.561890-05:00",
+  "positions": {}
+ },
+ "decisions": [
+  {
+   "decision_date": "2026-10-30",
+   "fill_date": "2026-11-02",
+   "order_policy": {
+    "collar_pct": 0.02,
+    "max_retries": 3,
+    "mode": "collar"
+   },
+   "reason": "bootstrap",
+   "trade": true,
+   "weights": {
+    "SPY": 1.0
+   }
+  }
+ ],
+ "equity_log": {
+  "2026-10-30": 1000000.0
+ },
+ "last_completed": "2026-11-02",
+ "last_target": {
+  "bp_clipped": true,
+  "complete": false,
+  "decision_date": "2026-10-30",
+  "fill_date": "2026-11-02",
+  "partial_repairs": 0,
+  "postopen": {
+   "status": "due",
+   "symbols": [
+    "SPY"
+   ]
+  },
+  "reason": "bootstrap",
+  "repair_attempts": 0,
+  "turnover_limit": 1.05,
+  "weights": {
+   "SPY": 1.0
+  }
+ },
+ "mismatch": null,
+ "params": {
+  "symbols": [
+   "SPY"
+  ]
+ },
+ "pending": {
+  "deferred": {
+   "ab-20261102-slot9-037ce9-SPY-bf": {
+    "client_order_id": "ab-20261102-slot9-037ce9-SPY-bf",
+    "leg": "f",
+    "qty": 0.008998,
+    "reason": "buying-power clip (dropped)",
+    "symbol": "SPY"
+   }
+  },
+  "fill_date": "2026-11-02",
+  "orders": {
+   "ab-20261102-slot9-037ce9-SPY-bw": {
+    "leg": "w",
+    "limit_price": 770.83,
+    "order_type": "limit",
+    "qty": 1290.0,
+    "side": "buy",
+    "symbol": "SPY",
+    "tif": "opg"
+   }
+  }
+ },
+ "runs": 1,
+ "shadow_fills": [],
+ "start": {
+  "cash": 1000000.0,
+  "equity": 1000000.0,
+  "positions_value": {},
+  "session": "2026-10-30"
+ },
+ "strategy": "buy_and_hold",
+ "version": 1
+}
