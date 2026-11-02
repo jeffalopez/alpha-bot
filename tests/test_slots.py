@@ -105,12 +105,14 @@ def test_committed_config_parses_and_matches_the_plan():
     assert s5.symbols == growth_syms and s5.params == {"cash_symbol": "BIL"} and s5.lookback >= 1323
     v = cfg.virtual
     assert v.start == date(2026, 10, 30) and v.slippage_bps >= 5
-    fwd0 = {"fwd0_ntsx", "fwd0_gde", "fwd0_rssb", "fwd0_rsst", "fwd0_dbmf", "fwd0_kmlm", "fwd0_sso_ief"}
+    fwd0 = {"fwd0_ntsx", "fwd0_gde", "fwd0_rssb", "fwd0_rsst", "fwd0_dbmf", "fwd0_kmlm", "fwd0_sso_ief",
+            "fwd0_scv_avuv", "fwd0_scv_ijs"}
     assert set(v.strategies) == {"spy_vixtarget", "etf_trend_sleeve", "b1_trend_blend", "spy_carver", "core_portfolio",
                                  "core_growth"} | fwd0
     for n in fwd0:                                    # FWD-0: buy-and-hold real funds, forward from the merge only
         assert v.strategies[n].strategy == "fixed_weights" and v.strategies[n].start == date(2026, 10, 30)
     assert v.strategies["fwd0_sso_ief"].params == {"weights": {"SSO": 0.5, "IEF": 0.5}, "rebalance": "monthly"}
+    assert v.strategies["fwd0_scv_avuv"].params == {"weights": {"SPY": 0.75, "AVUV": 0.25}, "rebalance": "monthly"}
     assert all(v.strategies[n].start is None for n in set(v.strategies) - fwd0)     # existing ledgers untouched
     assert v.financing_gap.funds == ["UPRO", "EFO", "TYD", "TMF", "UGL"] and v.financing_gap.cash_symbol == "BIL"
     assert v.financing_gap.start == date(2026, 10, 30) and "fwd0_aqmix" in v.skipped

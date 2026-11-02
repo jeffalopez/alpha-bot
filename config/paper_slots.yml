@@ -309,6 +309,18 @@ virtual:
       symbols: [SSO, IEF]
       lookback: 30
       start: "2026-10-30"                # decide at Fri 10-30 close → first simulated fill Mon 11-02 open (future)
+    fwd0_scv_avuv:                     # SCV-1 (PASS, grade B) forward check: 75% SPY + 25% small-cap value (AVUV, 0.25% fee = tested fee), monthly
+      strategy: fixed_weights
+      params: {weights: {SPY: 0.75, AVUV: 0.25}, rebalance: monthly}
+      symbols: [SPY, AVUV]
+      lookback: 30
+      start: "2026-10-30"                # decide at Fri 10-30 close → first simulated fill Mon 11-02 open (future)
+    fwd0_scv_ijs:                      # SCV-1 index variant: 75% SPY + 25% IJS (S&P SmallCap 600 Value), monthly
+      strategy: fixed_weights
+      params: {weights: {SPY: 0.75, IJS: 0.25}, rebalance: monthly}
+      symbols: [SPY, IJS]
+      lookback: 30
+      start: "2026-10-30"                # decide at Fri 10-30 close → first simulated fill Mon 11-02 open (future)
   # FWD-0 slot5 cost check: each R7-1 leveraged ETF vs m x underlying - (m-1) x T-bill (BIL) - fee, daily
   # (reports/virtual/financing_gap/; multiples and fees from data/levered.py FUNDS). Information only.
   financing_gap:

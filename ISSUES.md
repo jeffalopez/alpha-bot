@@ -20,6 +20,7 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 ## 📌 Decisions made
 
+- 2026-11-02: **SCV-1 forward check starts Mon 11-02** (virtual, no orders): `fwd0_scv_avuv` (75% SPY + 25% AVUV, the 0.25% fee the test used) and `fwd0_scv_ijs` (index variant), monthly. Why: SCV-1 passed (grade B) and its result names forward paper as the only unseen-data confirmation. Observational only, not part of the pre-registered forward exam; compare with slot9 SPY.
 - 2026-11-02: Merged the Linux-CI parity fixes: tests/conftest.py strips workflow-level env (GITHUB_*/RUNNER_*, ALPHA_BOT_KILL_SWITCH, TRADING_MODE, OUT, BUDGET_*, …) so release.yml can promote during a kill-switch halt; the fallback replay uses its own git identity. Test: tests/test_ci_env_parity.py.
 - 2026-11-02: Roni's method (steps 3–7, rules-based) ❌ FAIL on DEV: 6.7%/yr vs SPY 11.2%, Sharpe 0.40 vs 0.57 (grade C; family roni_method, 13 rows) → [roni_method_2026-11](research/results/roni_method_2026-11.md).
 - 2026-11-02: Merged the P9 data-fix follow-ups: no verdict, grade or band changed; 83 `kind=rerun` rows → [data_fixes_followup_2026-11](research/results/data_fixes_followup_2026-11.md).
