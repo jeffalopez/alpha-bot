@@ -585,7 +585,10 @@ def test_workflow_runs_the_gated_postopen_leg():
     eng = next(s for s in job["steps"] if str(s.get("name", "")).startswith("Run the paper engine"))
     assert 'PHASE=postopen' in eng["run"] and '--phase "$PHASE"' in eng["run"]
     assert "github.event.schedule != '45 14 * * 1-5'" in wf["jobs"]["virtual"]["if"]
-    assert "!= '30 5 * * 2-6'" in job["if"]                                  # the paper job runs on 14:45
+    assert "!= '30 5 27-31,1-4 * *'" in job["if"]                            # the paper job runs on 14:45
+    # ... behind the keyless paper gate (ops/precheck.py --trigger postopen, postopen.blocker; fail open)
+    assert "github.event.schedule == '45 14 * * 1-5'" in wf["jobs"]["gate"]["if"]
+    assert "needs.gate.outputs.run != 'false'" in job["if"]
     # a release from before the post-open leg (no execution/postopen.py, no --phase): the 14:45 job is a no-op
     assert "[ ! -f src/alpha_bot/execution/postopen.py ]" in due["run"] and "run=false" in due["run"]
     assert "[ ! -f src/alpha_bot/execution/postopen.py ]" in eng["run"] and "set --\n" in eng["run"]

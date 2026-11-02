@@ -108,3 +108,27 @@ Essential jobs (paper `paper`, daylab `lab`, monitor `slot` + `daylab`) are neve
 `selftest`, paper-trade `prewarm` and `virtual`, optional.yml, research-run.yml (SURPLUS tier only; `research_run` enabled
 on the default branch since 2026-11-02, proof in `tests/test_research_budget_safety.py`), release.yml `tests` (+ its dry runs and promote; release.yml
 `workflows` is essential). `tests/test_budget.py` fails if a job is in neither class.
+
+### Live paper trading (`.github/workflows/paper-trade.yml`)
+
+Moved from ARCHITECTURE.md on 2026-11-03 (size cap); verbatim except the keyless paper gate on the 14:45 line.
+
+```
+cron 12:50 / 13:50 UTC ─► live.py --slot slotN (that slot's keys only): Alpaca clock + calendar ─► in the pre-open
+  window on a session? else no-op (runs.log)
+  └─► state (paper-reports) ─► reconcile broker vs baseline + last run's fills ─► halt on mismatch
+        └─► data/live.py bars through t (+ monthly top-N universe) ─► check_data (stale/missing/implausible)
+              ├─► [--fundamentals] data/live_inputs (+ form4_live, live_13d) ─► month-end signal panels
+              └─► strategy weights at t ─► validate ─► RiskManager.apply ─► plan_rebalance ─► check_orders
+                    ─► clip buys to min(order buying power, cash) (− 0.5%; `report.bp_clipped`; clipped symbols →
+                       `last_target.postopen = due`)
+                    └─► intents saved ─► OPG whole + day fractional orders (collared limits per slot policy),
+                        deterministic client ids ─► shadow test ─► reports/<slot>/YYYY-MM-DD.{md,json}
+cron 14:45 UTC (+ 13:50 UTC in EDT) ─► keyless paper gate (ops/precheck.py, fail open) ─► stdlib "Post-open pass due?" step (state/<slot>/ on paper-reports) ─► only if
+  due: live.py --phase postopen in [open + 5, 11:00) ET ─► auction settled? ─► same-day reconcile ─► re-plan toward
+  the same target at the prior close, clipped symbols' BUYS only (shadow.plan_postopen_legs) ─► same never-borrow
+  budget from the filled sells' cash ─► day limits ``…-bp`` ─► reports/<slot>/YYYY-MM-DD.postopen.{md,json},
+  postopen.log (runs.log stays the morning's record)
+then: execution/virtual.py --all ─► each virtual strategy's decisions on live bars ─► simulated equity
+      (next open, 5 bps) ─► state/virtual/ + reports/virtual/
+```

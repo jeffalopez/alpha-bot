@@ -166,7 +166,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `execution/base.py` | `Broker` / `ExecutionBroker` protocols. |
 | `execution/alpaca_broker.py` | `AlpacaBroker`: paper only, paced (`RequestPacer`, ≤ 170 req/min), jittered retries, idempotent ids (client-id look-up after any rejection); refuses orders under `ALPHA_BOT_RESEARCH_ONLY=1`. |
 | `execution/fake.py` | `FakeBroker` / `FakeData` for offline tests and failure drills (`margin_multiplier=` reservation model, `api=ApiModel` 429 + latency, `FakeTradingClient`). |
-| `execution/live.py` | `LiveEngine` + CLI: daily pre-open paper run per slot (strategy → vehicle map → safeguards → rebalance → buying-power clip → orders → report); after the open (`--phase auto/postopen`) the post-open buy leg; kill switch fails closed. With a `vehicles` map the strategy sees signal symbols and everything after the decision (orders, positions, reconciliation, price checks, collar, decision log/shadow, reports) uses the traded symbol at its own prices. | Submission loop re-checks the OPG cutoff (paced).
+| `execution/live.py` | `LiveEngine` + CLI: daily pre-open paper run per slot (strategy → vehicle map → safeguards → rebalance → buying-power clip → orders → report); after the open (`--phase auto/postopen`) the post-open buy leg; kill switch fails closed. With a `vehicles` map the strategy sees signal symbols and everything after the decision (orders, positions, reconciliation, price checks, collar, decision log/shadow, reports) uses the traded symbol at its own prices. |
 | `execution/postopen.py` | Post-open buy leg rules, stdlib only: ET window [open + 5, 11:00), `blocker(state)` eligibility, `gate` CLI for the workflow step. |
 | `execution/rebalance.py` | Pure `plan_rebalance`: targets + positions → OPG whole-share + `day` fractional legs (sells first, buys budgeted against them). |
 | `execution/orders_policy.py` | Pure protective order policy: collared limit orders vs market-on-open. |
@@ -209,6 +209,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `ops/fallback.py` | Local fallback runner on Jeff's Mac: runs a job only when GitHub's run left no trace. |
 | `ops/golive.py` | Read-only GO_LIVE Part B gates G1–G9 per candidate (slot1/8/5) from the repo + the paper-reports ref (`git ls-tree`/`show` only; forward-exam hook `golive_verdict`). Never enables anything. Not stdlib-only. |
 | `ops/release.py` | Release pointer: which commit trading runs (`last-green` if recorded green, else newest record). |
+| `ops/precheck.py` | Keyless no-op gates (retries, lab triggers, monitor non-session, self-test reuse); fail open. |
 
 ## Data flows
 
@@ -224,8 +225,8 @@ Runner flow (venues A/B, the daily cloud research engineer, prereg checks, data 
 
 ```
 weekday 07:15 UTC / dispatch / push editing .github/workflows ─► concurrency `release` (never cancels a run)
-  ├─ workflows: workflow-structure tests (never budget-skipped)
-  ├─ tests: already released / rollback hold? ─► budget guard (--job release) ─► ruff ─► full pytest
+  ├─ workflows (push runs only): workflow-structure tests (never budget-skipped)
+  ├─ tests: released / rollback hold / docs-only? ─► budget guard (--job release) ─► YAML parse, ruff, pytest
   │    └─► slot ×7 / lab ×2 / rest: dry runs on a detached copy of paper-reports, each slot's own keys
   │          (live.py + monitor; daylab run + monitor; virtual, combined, dashboard)
   └─► promote (ALL succeeded, ref = main): scripts/promote_release.sh ─► one atomic tag push:
@@ -247,25 +248,7 @@ visibility: LOG `release_hold` (the tag's `rollback:` annotation, in each job re
 
 ### Live paper trading (`.github/workflows/paper-trade.yml`)
 
-```
-cron 12:50 / 13:50 UTC ─► live.py --slot slotN (that slot's keys only): Alpaca clock + calendar ─► in the pre-open
-  window on a session? else no-op (runs.log)
-  └─► state (paper-reports) ─► reconcile broker vs baseline + last run's fills ─► halt on mismatch
-        └─► data/live.py bars through t (+ monthly top-N universe) ─► check_data (stale/missing/implausible)
-              ├─► [--fundamentals] data/live_inputs (+ form4_live, live_13d) ─► month-end signal panels
-              └─► strategy weights at t ─► validate ─► RiskManager.apply ─► plan_rebalance ─► check_orders
-                    ─► clip buys to min(order buying power, cash) (− 0.5%; `report.bp_clipped`; clipped symbols →
-                       `last_target.postopen = due`)
-                    └─► intents saved ─► OPG whole + day fractional orders (collared limits per slot policy),
-                        deterministic client ids ─► shadow test ─► reports/<slot>/YYYY-MM-DD.{md,json}
-cron 14:45 UTC (+ 13:50 UTC in EDT) ─► stdlib "Post-open pass due?" step (state/<slot>/ on paper-reports) ─► only if
-  due: live.py --phase postopen in [open + 5, 11:00) ET ─► auction settled? ─► same-day reconcile ─► re-plan toward
-  the same target at the prior close, clipped symbols' BUYS only (shadow.plan_postopen_legs) ─► same never-borrow
-  budget from the filled sells' cash ─► day limits ``…-bp`` ─► reports/<slot>/YYYY-MM-DD.postopen.{md,json},
-  postopen.log (runs.log stays the morning's record)
-then: execution/virtual.py --all ─► each virtual strategy's decisions on live bars ─► simulated equity
-      (next open, 5 bps) ─► state/virtual/ + reports/virtual/
-```
+Engine flow (12:50 run, 13:50 retry and 14:45 post-open leg behind the keyless gate, reconcile, data checks, never-borrow clip, orders, shadow, virtual): [archived detail](./docs/history/architecture-detail-2026-11-02.md#live-paper-trading-githubworkflowspaper-tradeyml)
 
 The engine reads `state/<slot>/HALT_SAFE|DEGRADE` (stop after the order checks, status `held`) and `RESYNC`
 (trade toward the current target on the next run, reason `resume`).
@@ -281,6 +264,11 @@ Monitor flow (self-test, per-slot checks, tiers and flags, lab monitors, budget,
 ### Actions minute budget (`ops/budget.py`, `config/budget.yml`)
 
 Budget flow (Actions API → `ops/budget.json` → tier; guarded vs essential jobs, `tests/test_budget.py` classes every job): [archived detail](./docs/history/architecture-detail-2026-11-02.md#actions-minute-budget-opsbudgetpy-configbudgetyml)
+
+Gates (`ops/precheck.py`, 2026-11-03): a keyless `gate` job (1 min) in front of paper-trade's 13:50 retry and every
+daylab trigger but 12:50 reads paper-reports; gated jobs run unless it says `false` (fail open). monitor's
+`selftest` is its gate (non-session skip; pytest reused from last-green's release run). Practice dispatches are
+budget class `manual` (run name `(practice run)`). Model: ISSUES.md "Actions minute budget".
 
 ### Local fallback (`ops/fallback.py`, launchd on Jeff's Mac)
 

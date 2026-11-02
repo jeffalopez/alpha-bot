@@ -5,7 +5,13 @@
 # Weekdays only; the monitor itself skips heartbeat checks on market holidays (Alpaca calendar).
 #
 # Jobs:
-#   selftest  offline pytest once (shared by all slots; the code is the same).
+#   selftest  the keyless gate + offline pytest once (shared by all slots; the code is the same). Pre-check
+#             (src/alpha_bot/ops/precheck.py, stdlib): `go=false` (every other job skipped, 0 minutes) only on a
+#             scheduled run on a non-session (today's paper runs all logged "not a trading day"; never on Fridays:
+#             weekly digest) or a refused practice dispatch. pytest is SKIPPED and its result reused (rc 0, logged as a
+#             ::notice::) when the code is last-green and its green record is < 72 h old (release.yml promotes only
+#             after ruff + the full suite passed on that sha), or the same sha already passed today
+#             (ops/selftest.json, written by the combined job) -- never while a self-test DEGRADE hold is open.
 #   slot      matrix over config/paper_slots.yml's slots (tests/test_slots.py keeps the lists equal):
 #             an engine dry run on a COPY of that slot's state, then src/alpha_bot/monitor/run.py
 #             with that slot's keys only: heartbeat, safeguard outcomes, broker fills/equity sanity,
@@ -30,9 +36,10 @@
 # step timeout and continue-on-error: a slow data build is not a code failure, so a timeout leaves the
 # self-test "not run" (no DEGRADE) and the monitor still runs. The cache restore prefers the slot's own entry.
 #
-# Budget (jobs bill rounded up to the minute; GitHub Free blocks ALL runs at 2,000 min/month): selftest ~4 min
-# + 5 slots × ~1 min + lab/combined ~1 min ≈ 10 min × ~22 weekdays ≈ 220 min/month, plus ~24 min on the
-# month-end evening (stock-slot dry runs). The slot and lab jobs are essential and never budget-guarded; the
+# Budget (jobs bill rounded up to the minute; GitHub Free blocks ALL runs at 2,000 min/month): selftest ~1 min
+# (reused) or ~4 (pytest) + 7 slots × ~1.15 + 2 lab monitors ≈ 12 min × ~22 weekdays ≈ 260 min/month, plus ~24 min
+# on the month-end evening (stock-slot dry runs). A manual dispatch is a practice run (run name "monitor (practice
+# run)", budget class `manual`): the gate asks the guard (`--job manual`); force=true overrides. The slot and lab jobs are essential and never budget-guarded; the
 # self-test (the pytest job and each slot's dry-run step) is: its job starts with a "Budget guard" step
 # (src/alpha_bot/ops/budget.py, stdlib only) that in AMBER lets it run on Mondays only and in RED never.
 #
@@ -40,6 +47,7 @@
 # see release.yml), never main HEAD; config/ ships with it, state stays on paper-reports. The `ref` dispatch
 # input (default last-green) runs another branch/sha by hand. This YAML itself is always main's: keep it thin.
 name: monitor
+run-name: ${{ github.event_name == 'workflow_dispatch' && 'monitor (practice run)' || 'monitor' }}
 
 on:
   schedule:
@@ -56,6 +64,10 @@ on:
         description: "Run the self-test (pytest + dry run)"
         type: boolean
         default: true
+      force:
+        description: "Run even if the budget guard would refuse this practice run (logged)"
+        type: boolean
+        default: false
 
 # Least privilege: read-only by default; each job asks for what it needs (tests/test_security.py checks).
 permissions:
@@ -78,17 +90,19 @@ jobs:
       contents: read             # never commits
       actions: read              # the budget guard reads the Actions runs/jobs API
     outputs:
-      tests_rc: ${{ steps.t.outputs.tests_rc }}
+      tests_rc: ${{ steps.t.outputs.tests_rc || steps.pre.outputs.tests_rc }}
       tests_failed: ${{ steps.t.outputs.tests_failed }}
       run: ${{ steps.budget.outputs.run }}
+      ran: ${{ steps.t.outputs.tests_rc != '' }}
+      sha: ${{ steps.release.outputs.sha }}
+      # 'false' only on positive evidence (refused practice run; scheduled run on a non-session); empty = run
+      go: ${{ (steps.practice.outputs.run == 'false' || (github.event_name == 'schedule' && steps.pre.outputs.session == 'false')) && 'false' || 'true' }}
     steps:
       # Code = the verified release (src/alpha_bot/ops/release.py), never main HEAD: this first checkout only
       # provides git credentials and the resolver's fallback copy; the second one is the code that runs.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
-        if: ${{ github.event_name == 'schedule' || inputs.selftest }}
       - name: Release ref
         id: release
-        if: ${{ github.event_name == 'schedule' || inputs.selftest }}
         env:
           REF_INPUT: ${{ inputs.ref }}
           RELEASE_JOB: ${{ github.workflow }}/${{ github.job }}
@@ -108,12 +122,34 @@ jobs:
           python3 "$RUNNER_TEMP/release_ref.py" resolve --requested "$REF_INPUT" --github-output \
             --record "$RUNNER_TEMP/release_used.json"
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
-        if: ${{ github.event_name == 'schedule' || inputs.selftest }}
         with:
           ref: ${{ steps.release.outputs.ref }}
+      - name: Budget guard (practice run)
+        id: practice
+        if: github.event_name == 'workflow_dispatch'
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          BUDGET_OVERRIDE: ${{ vars.BUDGET_OVERRIDE }}
+          BUDGET_FORCE: ${{ inputs.force }}
+          PRACTICE_COST: ${{ inputs.selftest && '16' || '12' }}
+        run: PYTHONPATH=src python3 -m alpha_bot.ops.budget check --job manual --cost "$PRACTICE_COST" --github-output
+      - name: Pre-check (market session? a verified self-test result to reuse?)
+        id: pre
+        if: steps.practice.outputs.run != 'false'
+        continue-on-error: true    # fail open: no output = a session, and pytest runs
+        timeout-minutes: 3
+        env:
+          SHA: ${{ steps.release.outputs.sha }}
+          SLOTS: slot1 slot2 slot3 slot5 slot6 slot8 slot9
+        run: |
+          git fetch -q --depth=1 origin paper-reports:refs/remotes/origin/paper-reports || exit 0
+          PYTHONPATH=src python3 -m alpha_bot.ops.precheck monitor --sha "$SHA" --slots "$SLOTS" --weekly "$WEEKLY" \
+            --release-used "$RUNNER_TEMP/release_used.json" --ref origin/paper-reports
       - name: Budget guard
         id: budget
-        if: ${{ github.event_name == 'schedule' || inputs.selftest }}
+        if: ${{ (github.event_name == 'schedule' || inputs.selftest) && steps.practice.outputs.run != 'false' && steps.pre.outputs.reuse != 'true' && !(github.event_name == 'schedule' && steps.pre.outputs.session == 'false') }}
         env:
           GITHUB_TOKEN: ${{ github.token }}
           BUDGET_OVERRIDE: ${{ vars.BUDGET_OVERRIDE }}
@@ -141,7 +177,7 @@ jobs:
   slot:
     name: monitor ${{ matrix.slot }}
     needs: selftest
-    if: always()
+    if: ${{ always() && needs.selftest.outputs.go != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -305,7 +341,7 @@ jobs:
   daylab7:
     name: monitor slot7 (day-trade lab)
     needs: selftest
-    if: always()
+    if: ${{ always() && needs.selftest.outputs.go != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -374,15 +410,14 @@ jobs:
   daylab:
     name: monitor slot4 (day-trade lab) + combined
     needs: [selftest, slot, daylab7]
-    if: always()
+    if: ${{ always() && needs.selftest.outputs.go != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write            # push lab, budget and combined files to paper-reports
       actions: write             # budget: read the Actions runs/jobs API; dispatch optional.yml in the SURPLUS tier
-    env:
-      ALPACA_PAPER4_API_KEY: ${{ secrets.ALPACA_PAPER4_API_KEY }}     # slot4's own keys only
-      ALPACA_PAPER4_SECRET_KEY: ${{ secrets.ALPACA_PAPER4_SECRET_KEY }}
+    # slot4's keys are scoped to the ONE step that handles slot4 (step env, never job-wide): the keyless budget,
+    # combined and dashboard steps of this job never see them in their environment.
     steps:
       # Code = the verified release (src/alpha_bot/ops/release.py), never main HEAD: this first checkout only
       # provides git credentials and the resolver's fallback copy; the second one is the code that runs.
@@ -432,6 +467,9 @@ jobs:
           fi
 
       - name: Day-trade lab monitor (no-op "not_configured" without slot4 keys)
+        env:
+          ALPACA_PAPER4_API_KEY: ${{ secrets.ALPACA_PAPER4_API_KEY }}     # slot4's own keys only, this step only
+          ALPACA_PAPER4_SECRET_KEY: ${{ secrets.ALPACA_PAPER4_SECRET_KEY }}
         run: python -m alpha_bot.execution.daylab monitor --slot slot4 --root "$OUT" --weekly "$WEEKLY"
 
       # Budget bookkeeping (never fails the job): full rescan of this month's billed minutes, the odds of
@@ -453,6 +491,17 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           BUDGET_OVERRIDE: ${{ vars.BUDGET_OVERRIDE }}
         run: python -m alpha_bot.ops.budget surplus --root "$OUT" --window after_close --dispatch
+
+      # the self-test result of this sha today, so a later monitor run today reuses it (pytest once per weekday)
+      - name: Record the self-test result
+        if: always() && needs.selftest.outputs.ran == 'true'
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          ST_SHA: ${{ needs.selftest.outputs.sha }}
+          ST_RC: ${{ needs.selftest.outputs.tests_rc }}
+          ST_FAILED: ${{ needs.selftest.outputs.tests_failed }}
+        run: python -m alpha_bot.ops.precheck record-selftest --root "$OUT" --sha "$ST_SHA" --rc "$ST_RC" --failed "$ST_FAILED"
 
       - name: Record the release in use
         if: always()

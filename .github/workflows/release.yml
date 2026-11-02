@@ -11,6 +11,8 @@
 #   workflows  the workflow-structure tests (security invariants, slot/key lists, budget wiring, release wiring).
 #              Never budget-skipped: GitHub runs the workflow YAML of main at trigger time whatever the tag says,
 #              so a broken workflow edit must fail loudly on the push that made it (residual risk: README).
+#              Push runs only: on the pre-market run and a dispatch the `tests` job runs the same YAML parse and
+#              these tests inside the full suite (2 billed minutes a weekday saved; promote then accepts it skipped).
 #   tests      ruff + the full pytest suite. Starts with the budget guard (`--job release`).
 #   slot       every trading slot (config/paper_slots.yml; tests/test_release.py keeps the lists equal): the
 #              engine dry run AND the slot monitor dry run on a COPY of its state, with that slot's own keys only,
@@ -31,6 +33,9 @@
 # verification (pending runs still collapse to the newest). The `tests` job's budget guard (budget.py, class
 # `release`) caps verified runs per UTC day by tier (SURPLUS 4, GREEN 2, AMBER 1, RED 0) and never spends into
 # the essential reserve; the pre-market run and dispatches are exempt from the daily count (not from the tier).
+# The pre-market run also skips (1 billed minute) when main differs from last-green only in documentation (root
+# *.md, docs/, research/{topics,archive,prereg,audit}/, research/*.md): the code, config, scripts and tests that
+# trade are byte-identical, so there is nothing to verify; a dispatch always verifies.
 name: release
 
 on:
@@ -57,6 +62,7 @@ env:
 jobs:
   workflows:
     name: release workflow check
+    if: ${{ github.event_name == 'push' }}    # schedule / dispatch: the tests job runs the same checks
     runs-on: ubuntu-latest
     timeout-minutes: 8
     permissions:
@@ -100,16 +106,19 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
 
       # main HEAD already is the release (re-run), or was rolled back from, or a rollback hold is on (only a
-      # workflow_dispatch resumes; scripts/promote_release.sh enforces it too): nothing to verify.
+      # workflow_dispatch resumes; scripts/promote_release.sh enforces it too), or (pre-market run only) it differs
+      # from last-green only in documentation (DOCS_ONLY; the code that trades is identical): nothing to verify.
       - name: Already released?
         id: fresh
         env:
           EVENT: ${{ github.event_name }}
+          DOCS_ONLY: '^([^/]+\.md|docs/.*|research/(topics|archive|prereg|audit)/.*|research/[^/]+\.md)$'
         run: |
           CUR=$(git ls-remote origin 'refs/tags/last-green^{}' | cut -f1)
           RECORDED=$(git ls-remote origin 'refs/tags/release/history/*' | cut -f1)
-          SUBJECT=""
+          SUBJECT=""; HAVE_TAG=""
           if [ -n "$CUR" ] && git fetch -q --depth=1 origin +refs/tags/last-green:refs/tags/last-green 2>/dev/null; then
+            HAVE_TAG=1
             SUBJECT=$(git for-each-ref --format='%(contents:subject)' refs/tags/last-green)
           fi
           if [ "$CUR" = "$GITHUB_SHA" ]; then
@@ -119,6 +128,11 @@ jobs:
           elif [ "${SUBJECT#rollback:}" != "$SUBJECT" ] && [ "$EVENT" != "workflow_dispatch" ]; then
             echo "new=false" >> "$GITHUB_OUTPUT"
             echo "::warning title=Rollback hold::$SUBJECT. Not verified on a $EVENT run; resume with: gh workflow run release.yml"
+          elif [ "$EVENT" = "schedule" ] && [ -n "$HAVE_TAG" ] \
+              && CHANGED=$(git diff --name-only refs/tags/last-green HEAD 2>/dev/null) \
+              && ! printf '%s\n' "$CHANGED" | grep -v '^$' | grep -Eqv "$DOCS_ONLY"; then
+            echo "new=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Docs-only change::main differs from last-green only in documentation ($(printf '%s\n' "$CHANGED" | grep -c . ) file(s)): trading code identical, not re-verified"
           else
             echo "new=true" >> "$GITHUB_OUTPUT"
           fi
@@ -140,6 +154,22 @@ jobs:
       - name: Install
         if: steps.budget.outputs.run == 'true'
         run: if [ -f scripts/pip_install.sh ]; then bash scripts/pip_install.sh dev; else pip install -e ".[dev]" -q; fi   # locked deps (M3)
+
+      - name: Workflow files parse
+        if: steps.budget.outputs.run == 'true'
+        run: |
+          python - <<'PY'
+          import pathlib, sys, yaml
+          bad = []
+          for p in sorted(pathlib.Path(".github/workflows").glob("*.y*ml")):
+              try:
+                  wf = yaml.safe_load(p.read_text())
+                  assert isinstance(wf, dict) and wf.get("jobs") and True in wf, "no jobs / no on:"
+              except Exception as e:  # noqa: BLE001
+                  bad.append(f"{p}: {e}")
+          print("\n".join(f"::error title=Broken workflow::{b}" for b in bad) or "all workflows parse")
+          sys.exit(1 if bad else 0)
+          PY
 
       - name: Lint
         if: steps.budget.outputs.run == 'true'
@@ -363,7 +393,7 @@ jobs:
   promote:
     name: release promote
     needs: [workflows, tests, slot, lab, rest]
-    if: ${{ success() && needs.tests.outputs.run == 'true' && needs.workflows.result == 'success' && needs.tests.result == 'success' && needs.slot.result == 'success' && needs.lab.result == 'success' && needs.rest.result == 'success' && github.ref == 'refs/heads/main' }}
+    if: ${{ success() && needs.tests.outputs.run == 'true' && (needs.workflows.result == 'success' || (needs.workflows.result == 'skipped' && github.event_name != 'push')) && needs.tests.result == 'success' && needs.slot.result == 'success' && needs.lab.result == 'success' && needs.rest.result == 'success' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

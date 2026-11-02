@@ -20,14 +20,14 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 ## 📌 Decisions made
 
-- 2026-11-02: Merged execution telemetry for every paper slot (`execution/telemetry.py`; `reports/<slot>/execution.csv` with shortfall vs decision/official open/mid; `fill_explanations_needed.md` for >25 bps; health `execution` block; weekly 'Execution quality'). Pure observation: orders are byte-identical with it on or off.
-- 2026-11-02: Merged the post-open buy leg (`execution/postopen.py`, a 14:45 UTC paper-trade cron, a Mac fallback `postopen` phase). Clipped buys are bought ~09:45 ET the same day. G5: B1 TE ~26 bps, core ~19. After the merge, `./scripts/install_fallback.sh` must be re-run on the Mac.
-- 2026-11-02: Merged integ-monday into main. Conflict in live.py: the pacing `sent` counter is kept, and telemetry's submit-time map was renamed `sent_at`.
-- 2026-11-02: Merged the Mac practice-run tool `scripts/local_dryrun_all.sh` (all 21 jobs, each with only its own keys, .env loading off, CI env, `--ref last-green`). It passed 21/21 on main and on last-green.
-- 2026-11-02: Merged OPG submission resilience (`RequestPacer`, 170 calls/min, a jittered 429 backoff that honours X-RateLimit-Reset, alpaca-py's internal retry off, cutoff re-checked during the submit loop with partial submission left for the repair, verify with one list call). A 100-order slot6 run takes ~10–50 s of broker time, ~74 min of margin.
+- 2026-11-02: **Execution telemetry merged** (every paper slot; observation only, orders byte-identical). [full][d11]
+- 2026-11-02: **Post-open buy leg merged** (14:45 UTC cron, fallback `postopen` phase; re-run `install_fallback.sh` on the Mac). [full][d11]
+- 2026-11-02: **Mac practice-run tool merged** (`scripts/local_dryrun_all.sh`, 21/21 on main and last-green). [full][d11]
+- 2026-11-02: **OPG submission resilience merged** (`RequestPacer`, 429 backoff, mid-loop cutoff checks). [full][d11]
 - 2026-11-02: **Rule (Jeff): interactive work runs on the Mac.** Practice runs, backtests and checks run locally; Actions is for scheduled jobs plus one release verification per batch (CLAUDE.md §7).
 Newest first, one line each; the full text is behind each [full] link.
 
+- 2026-11-03: **Actions minutes: cut waste, never genuine work** (fail-open gates; no key-holding jobs merged). [full][d11]
 - 2026-11-02: **`research_run` enabled** (SURPLUS tier only; essential decisions proven unchanged). [full][d11]
 - 2026-11-02 01:02 UTC: **First verified release promoted** (`last-green` = 3e8e8f7, run 41369707547). [full][d11]
 - 2026-11-02: **Release pipeline + review fixes and the vehicle map merged**; post-open buy leg held. [full][d11]
@@ -223,9 +223,8 @@ Newest first, one line each; the full text is behind each [full] link.
   double share; it could never reach the reserve anyway. Optional fix: subtract research minutes in the planner.
 - [ ] **Budget: research rerun job** (`config/budget.yml` `research_rerun`, disabled): needs a runner-side copy of the DEV
   data caches before it can reproduce `research/trials.csv` returns hashes.
-- [ ] **Budget option (not done, essential path):** the 13:50 UTC paper trigger re-runs all 5 slot jobs (~5 billed min/day,
-  ~110/month) even when 12:50 completed. A one-job gate reading each slot's `last_completed` would cut it to ~1 min, but
-  it would gate essential retries, so it stays off unless minutes get tight.
+- [ ] **Budget: after the minutes cut ships,** check a week of `ops/budget.json` (gates ~1 min, lab ~13 jobs/day,
+  `::notice::` "Self-test reused") and refresh `DEFAULT_PROFILE` from measurements.
 - [ ] **Monitoring follow-ups:**
       maintenance agent reads `health.json` and `alerts/open/`, checks `health.json` → `day` is ≤ 3 days old (the
       monitor can't see its own missed runs) and keeps crons alive (GitHub disables them after 60 idle days in
@@ -337,14 +336,15 @@ Older items: [docs/history/done-2026-11.md][h11] and [docs/history/done-2026-10.
 infrastructure chaos drills (`scripts/push_paper_reports.sh`), slot-5 leveraged-ETF tracking study, coverage audit
 of the order path, CG-1 congressional study (❌ FAIL), security review + hardening, pre-flight review fixes
 (buying-power clip), cross-source data validation, FWD-0 real-fund forward benchmarks, P7 return stacking (❌ FAIL), fallback waits for in-progress GitHub runs (MR-5), Mac fallback verified for Monday.
-Moved there on 2026-11-02: signal → traded symbol map, SCV-1 small-cap value tilt (✅ PASS, B), docs/gate cleanup.
+Moved there on 2026-11-02: signal → traded symbol map, SCV-1 small-cap value tilt (✅ PASS, B), docs/gate cleanup,
+release pipeline hardening (M3, M4, M8), daily cloud research engineer prepared, SCV-INTL (❌ narrow FAIL).
 
-- 2026-11-01: **SCV-INTL run (queue `scv-intl` unblocked)**: loader `academic.load_french_intl` (USD guard,
-  2022-12 clip, tests), prereg first, 13 rows: 4/4 regions positive, pooled t 1.96 < 2.0 → ❌ narrow FAIL; SCV-1 stays B.
-- 2026-11-02: **Daily cloud research engineer prepared**: `research/QUEUE.md` (9 of the evidence map's top 10 already
-  run or built; queued: venue-B smoke rerun, MOM-QQQ), `scripts/research_dispatch.py` (+ tests, fake HTTP),
-  routine prompt `ops/routines/research_engineer.md`, `research_run` switched on. No workflow dispatched.
-- 2026-11-02: Release pipeline hardening (M3, M4, M8): full entry in `docs/history/done-2026-11.md`.
+- 2026-11-03: **Actions minutes cut**. Keyless fail-open gates (`ops/precheck.py`) for paper
+  13:50 + 14:45 (`postopen.blocker`; the per-job post-open step stays as a 2nd layer) and 7 daylab triggers;
+  monitor non-session skip; self-test reuses last-green's release suite (< 72 h) or today's pass; prewarm nights
+  27–31/1–4; release.yml `workflows` job on push only + docs-only skip; practice dispatches = class `manual`
+  (generous, `force=true`); slot4 keys step-scoped; usage "X of 2,000 (Y%)". Model: scheduled 1,372 → 918
+  min/month, with release every weekday 1,782 → 1,285; no key-holding jobs merged ([full][d11]).
 - 2026-11-02: **Dashboard "Today" view** (`monitor/dashboard.py`, top of `DASHBOARD.md`): one plain-English
   line per account (what it did, top-3 holdings, today vs S&P 500 / control, partial fills, cash-trimmed buys
   and top-ups, lab overnight trades, health, link to its daily report) + "What we learned today" (fills vs the
