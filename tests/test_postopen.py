@@ -107,7 +107,7 @@ def _rotation(world, tmp_path, m=4, **kw):  # noqa: F811
     _roll_to(sim, D1)
     rep = sim.run(D1, AM)                                   # Nov 2: BBB 97% → AAA 97%
     assert rep["trade_reason"] == "rebalance_day" and "bp_clipped" in rep
-    assert sim.state()["last_target"]["postopen"] == {"status": po.DUE, "symbols": ["AAA"]}
+    assert sim.state()["last_target"]["postopen"] == {"status": po.DUE, "symbols": ["AAA"], "sells": ["BBB"]}
     return sim
 
 
@@ -137,7 +137,7 @@ def test_blocker_reasons():
     assert "no engine state" in po.blocker(None, fd)
     assert "no trade" in po.blocker({**base, "last_target": {"fill_date": "2026-10-30"}}, fd)
     assert "not completed" in po.blocker({**base, "last_completed": "2026-10-30"}, fd)
-    assert "nothing deferred" in po.blocker({**base, "last_target": {"fill_date": fd}}, fd)
+    assert "nothing to complete" in po.blocker({**base, "last_target": {"fill_date": fd}}, fd)
     done = {**base, "last_target": {**base["last_target"], "postopen": {"status": "submitted"}}}
     assert "already ran" in po.blocker(done, fd)
     wait = {**base, "last_target": {**base["last_target"], "postopen": {"status": po.WAITING}}}
@@ -241,18 +241,19 @@ def test_partial_sell_funds_only_what_filled_and_the_rest_waits_for_the_repair(w
     cash = sim.broker.cash
     rep = sim.run(D1, PO)
     assert rep["status"] == "ok"
-    buys = _po_orders(sim)
+    buys = [o for o in _po_orders(sim) if o.side is Side.BUY]          # the rest of BBB is sold first (-sp)
     assert buys and sum(o.qty * o.limit_price for o in buys) <= cash * (1 - BP_SAFETY) + 1e-6
-    _postopen_fills(sim, D1)
+    assert [o.symbol for o in _po_orders(sim) if o.side is Side.SELL] == ["BBB"]
+    _postopen_fills(sim, D1)                    # the -sp sell fills after the buys were budgeted: funds nothing today
     _close(sim, D1)
-    assert sim.broker.cash >= 0 and 0.4 < _w(sim, "AAA", D1) < 0.6
+    assert sim.broker.cash >= 0 and 0.4 < _w(sim, "AAA", D1) < 0.6 and "BBB" not in sim.broker.qty
     lt = sim.state()["last_target"]
     assert lt["postopen"]["clipped"] is True and lt["bp_clipped"] is True
     rep = sim.run(D2, AM)
-    assert rep["trade_reason"] == "repair"                          # sells the rest of BBB; its buy is clipped ...
+    assert rep["trade_reason"] == "repair"                          # BBB is gone: the repair buys AAA from cash
     _auction(sim, D2)
-    rep = sim.run(D2, PO)                                           # ... and bought the same morning
-    assert rep["status"] == "ok" and rep["postopen"]["status"] == "submitted"
+    rep = sim.run(D2, PO)
+    assert rep["status"] == "ok" and rep["postopen"]["status"] in ("submitted", "none")
     _postopen_fills(sim, D2)
     _close(sim, D2)
     assert _w(sim, "AAA", D2) > 0.95 and "BBB" not in sim.broker.qty and sim.broker.cash >= 0
@@ -263,7 +264,7 @@ def test_sell_that_never_fills_leaves_the_buys_deferred(world, tmp_path):  # noq
     _auction(sim, D1, reject={"BBB"})                               # the sell never fills
     rep = sim.run(D1, PO)
     assert rep["status"] == "ok"
-    assert sum(o.qty * o.limit_price for o in _po_orders(sim)) < 0.01 * sim.broker.equity()
+    assert sum(o.qty * o.limit_price for o in _po_orders(sim) if o.side is Side.BUY) < 0.01 * sim.broker.equity()
     _postopen_fills(sim, D1)
     _close(sim, D1)
     assert sim.broker.cash >= 0 and _w(sim, "AAA", D1) < 0.05
@@ -420,20 +421,26 @@ def test_kill_switch_and_monitor_hold_buy_nothing(world, tmp_path, flag, monkeyp
     assert rep["status"] == "noop" and not _po_orders(sim)
 
 
-def test_nothing_deferred_keeps_the_old_behaviour(world, tmp_path):  # noqa: F811
+def test_every_leg_filled_makes_the_pass_a_noop(world, tmp_path):  # noqa: F811
+    """2026-11-03: the pass is due whenever the morning sent legs (Alpaca paper lets OPG limits expire); when every
+    leg filled in the auction it submits nothing (status ``none``) and the next morning has nothing to repair."""
     sim = _sim(world, tmp_path, m=4, strategy="test_monthly_alternating", symbols=["AAA", "BBB"])   # 10% rotation
     _roll_to(sim, D1)
     rep = sim.run(D1, AM)
-    assert "bp_clipped" not in rep and "postopen" not in sim.state()["last_target"]
+    assert "bp_clipped" not in rep
+    assert sim.state()["last_target"]["postopen"]["status"] == po.DUE
     _auction(sim, D1)
     n = len(sim.broker.submitted)
     rep = sim.run(D1, PO)
-    assert rep["status"] == "noop" and "outside the OPG submission window" in rep["reason"]
-    assert rep.get("phase") is None and len(sim.broker.submitted) == n
-    assert not (tmp_path / "reports" / po.LOG_NAME).exists()
-    assert not (tmp_path / "reports" / "2026-11-02.postopen.json").exists()
-    dry = sim.run(D1, PO, execute=False)                             # a dry run still plans the next session
+    assert rep["status"] == "ok" and rep["phase"] == "postopen" and len(sim.broker.submitted) == n
+    st = sim.state()
+    assert st["last_target"]["postopen"]["status"] == "none" and st["last_target"]["bp_clipped"] is False
+    assert sim.run(D1, PO)["status"] == "noop"                       # finished: never repeated
+    dry = sim.run(D1, time(12, 0), execute=False)                    # after the window a dry run plans the next day
     assert dry["fill_date"] == "2026-11-03" and dry.get("phase") is None
+    _close(sim, D1)
+    rep = sim.run(D2, AM)
+    assert rep["trade_reason"] is None and sim.state()["last_target"]["complete"] is True
 
 
 def test_postopen_disabled_is_the_old_next_day_repair(world, tmp_path):  # noqa: F811

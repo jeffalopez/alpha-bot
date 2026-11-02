@@ -720,7 +720,7 @@ def test_postopen_plan_runs_only_slots_with_a_due_pass(tmp_path):
     write(tmp_path / "state/slot2/stmom_top500_long.json", _po_state(None))          # nothing deferred
     jobs = by_name(fb.plan("postopen", at(MON, 10, 16), sess(MON), FRI, CFG, tmp_path, KEYS))
     assert jobs["postopen:slot1"].action == "run" and jobs["postopen:slot1"].kind == "paper_postopen"
-    assert jobs["postopen:slot2"].action == "present" and "nothing deferred" in jobs["postopen:slot2"].reason
+    assert jobs["postopen:slot2"].action == "present" and "nothing to complete" in jobs["postopen:slot2"].reason
     assert jobs["postopen:slot3"].action == "skip" and "keys not set" in jobs["postopen:slot3"].reason
     assert not any(j.kind in ("paper", "daylab_am", "daylab_pm", "virtual") for j in jobs.values())
     write(tmp_path / "state/slot1/spy_voltarget.json", _po_state("submitted"))       # GitHub's pass finished

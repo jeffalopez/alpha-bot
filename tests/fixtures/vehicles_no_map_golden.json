@@ -3812,6 +3812,13 @@
     "fill_date": "2026-11-03",
     "partial_only": false,
     "partial_repairs": 0,
+    "postopen": {
+     "sells": [],
+     "status": "due",
+     "symbols": [
+      "SPY"
+     ]
+    },
     "reason": "repair",
     "repair_attempts": 1,
     "turnover_limit": 0.5999999999999999,

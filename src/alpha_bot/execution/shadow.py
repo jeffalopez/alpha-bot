@@ -28,6 +28,10 @@
   never-borrow budget). Its legs are priced on the day's bar like any ``day`` limit (`simulate_fill`: at the open
   when the limit is marketable there, else at the limit if the range reaches it). Only a shortfall left after that
   pass waits for the next session. Residual vs paper: the real pass fills ~09:45 ET, not at the open.
+  Since 2026-11-03 the LIVE pass also completes legs Alpaca PAPER let expire (paper has no real auction:
+  research/topics/broker-alpaca-live.md; sells first, current-price collar capped at the original one). The
+  simulator deliberately keeps the real-auction model (a collared leg fills at the official open when inside its
+  limit), so paper-vs-simulator tracking error measures that paper-execution artifact instead of hiding it.
 - Execution vehicles (execution/vehicles.py): the engine logs each decision's ``weights`` in TRADED symbols
   (plus ``signal_weights`` and the ``vehicles`` map it used), so the replay trades the same funds at their own
   prices. ``vehicles=`` maps decisions logged in signal symbols (no ``vehicles`` key) the same way, e.g. for
@@ -36,7 +40,7 @@
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 import pandas as pd
@@ -44,7 +48,14 @@ import pandas as pd
 from alpha_bot.core.types import Side
 from alpha_bot.execution import postopen as _po
 from alpha_bot.execution.base import OrderInfo
-from alpha_bot.execution.orders_policy import MARKET, OrderPolicy, OrderSpec, simulate_fill, to_order_spec
+from alpha_bot.execution.orders_policy import (
+    MARKET,
+    OrderPolicy,
+    OrderSpec,
+    limit_price,
+    simulate_fill,
+    to_order_spec,
+)
 from alpha_bot.execution.rebalance import PlannedOrder, RebalanceConfig, RebalancePlan, plan_rebalance
 
 
@@ -73,6 +84,7 @@ class EngineLegs:
     legs: list[tuple[PlannedOrder, OrderSpec]]
     budget: float
     clip: dict | None                  # `clip_buys_to_buying_power` info; None = the buys fitted
+    skipped: list[dict] = field(default_factory=list)   # post-open legs left out (price beyond the collar)
 
     @property
     def clipped(self) -> bool:
@@ -105,52 +117,100 @@ def postopen_policy(policy: OrderPolicy) -> OrderPolicy:
     return OrderPolicy("collar", _po.DEFAULT_COLLAR, policy.max_retries, policy.gap_skip_pct, policy.slippage_bps)
 
 
+def postopen_limit(side: Side, prior_close: float, current: float | None, collar: float
+                   ) -> tuple[float | None, str | None]:
+    """Limit of one post-open ``day`` leg, or (None, why) when the leg must be skipped. Pure.
+
+    Two collars, the tighter one wins: the slot's collar around the CURRENT price (quote mid / last trade at
+    submission), so the order is a marketable limit that fills at a sane price now, AND the morning's original
+    collar around the prior close, so the pass never pays more (or sells for less) than the opening order could
+    have. When the current price is already beyond the original collar (a gap the morning's limit would not have
+    filled either) the leg is skipped: the pass never chases a gap. Unknown current price → the original collar
+    alone (the pre-2026-11-03 rule: never worse, possibly unfilled)."""
+    orig = limit_price(side, prior_close, collar)
+    if current is None or not (math.isfinite(current) and current > 0):
+        return orig, None
+    if side is Side.BUY:
+        if current > orig + 1e-9:
+            return None, (f"price {current:.4f} is above the original collar limit {orig:.4f} "
+                          f"(prior close {prior_close:.4f} + {collar:.1%}): not chasing the gap")
+        return min(limit_price(side, current, collar), orig), None
+    if current < orig - 1e-9:
+        return None, (f"price {current:.4f} is below the original collar limit {orig:.4f} "
+                      f"(prior close {prior_close:.4f} - {collar:.1%}): not chasing the gap")
+    return max(limit_price(side, current, collar), orig), None
+
+
 def plan_postopen_legs(targets: dict[str, float], positions: dict[str, float], prices: dict[str, float],
                        equity: float, cash: float, *, policy: OrderPolicy, rcfg: RebalanceConfig,
                        symbols: set[str] | frozenset[str] | list[str], fractionable: dict[str, bool] | None = None,
                        buying_power: float | None = None, order_buying_power: float | None = None,
                        open_buy_reserve: float = 0.0, offset: float = 0.0,
                        frozen: frozenset[str] = frozenset(),
-                       open_buy_qty: dict[str, float] | None = None) -> EngineLegs:
+                       open_buy_qty: dict[str, float] | None = None,
+                       sell_symbols: set[str] | frozenset[str] | list[str] = (),
+                       open_sell_qty: dict[str, float] | None = None,
+                       ref_prices: dict[str, float] | None = None) -> EngineLegs:
     """The post-open pass (`execution/postopen.py`) as one pure function, shared by the engine and both simulators.
 
     `positions` / `cash` are AFTER the morning auction; `prices` are the morning's sizing prices (the prior close)
     and `equity` = cash + positions marked at them. `plan_rebalance` toward `targets` with one ``day`` order per
-    symbol; only the BUY legs of `symbols` (the ones the morning clipped) are kept, as ``day`` limits collared around
-    the prior close (`postopen_policy`), leg `postopen.LEG`; then the never-borrow clip against
-    `engine_buy_budget(cash, order_buying_power, open_buy_reserve, offset)`. Legs the clip leaves under
+    symbol; only the BUY legs of `symbols` and the SELL legs of `sell_symbols` (what the morning sent or clipped)
+    are kept, as ``day`` limits collared around the prior close (`postopen_policy`), leg `postopen.LEG`; then the
+    never-borrow clip of the BUYS against `engine_buy_budget(cash, order_buying_power, open_buy_reserve, offset)`
+    (sells are never clipped; their proceeds count only once FILLED, i.e. in `cash`). Buy legs the clip leaves under
     ``rcfg.min_notional`` are dropped. ``clip`` is None only when every wanted buy fitted.
 
-    `open_buy_qty`: shares this fill day's buy orders still OPEN at the broker may yet buy (e.g. a morning ``f``
-    ``day`` leg after the open gapped past its collar), counted as held so the pass never tops up past the target
-    if both fill (their cash is `open_buy_reserve`). The simulators settle every morning leg before the pass, so
-    they pass none: None / empty plans exactly as before."""
+    `open_buy_qty` / `open_sell_qty`: shares this fill day's orders still OPEN at the broker may yet buy / sell
+    (a morning ``f`` ``day`` leg, this pass's own sells), counted as already traded so the pass never tops up past
+    the target nor sells twice (an open buy's cash is `open_buy_reserve`; an open sell's proceeds count for
+    nothing). `ref_prices` (live engine: the current quote mid / last trade): each limit is `postopen_limit`, and a
+    leg whose price is beyond the original collar is left out and listed in ``skipped``.
+
+    The simulators model a REAL opening auction (legs fill at the official open), so they call this exactly as
+    before 2026-11-03: buys of the clipped symbols, no sells, no `ref_prices`, no open legs: the same plans. The
+    live engine's wider pass (legs Alpaca PAPER let expire, research/topics/broker-alpaca-live.md) is a paper
+    execution artifact the simulators deliberately don't copy, so paper-vs-research tracking stays measurable."""
     clip_fn, _ = _engine_clip()
     if rcfg.order_style == "opg_whole":                 # whole-shares-only stays whole in the post-open pass too
         fractionable = {}
-    if open_buy_qty:
+    if open_buy_qty or open_sell_qty:
         positions = dict(positions)
-        for s, q in open_buy_qty.items():
+        for s, q in (open_buy_qty or {}).items():
             if q > 0:
                 positions[s] = positions.get(s, 0.0) + q
+        for s, q in (open_sell_qty or {}).items():
+            if q > 0:
+                positions[s] = max(positions.get(s, 0.0) - q, 0.0)
     plan = plan_rebalance(targets, positions, prices, equity, cash, fractionable=fractionable,
                           cfg=replace(rcfg, order_style="day"), frozen=frozen, buying_power=buying_power)
     pol = postopen_policy(policy)
-    want = set(symbols)
-    legs = []
+    want = {Side.BUY: set(symbols), Side.SELL: set(sell_symbols)}
+    legs, skipped = [], []
     for i, o in enumerate(plan.orders):
-        if o.side is not Side.BUY or o.symbol not in want:
+        if o.symbol not in want[o.side]:
             continue
-        legs.append((i, replace(o, leg=_po.LEG, time_in_force="day"),
-                     to_order_spec(o.symbol, o.side, o.qty, "day", prices.get(o.symbol, o.est_price), pol, _po.LEG)))
+        prior = prices.get(o.symbol, o.est_price)
+        spec = to_order_spec(o.symbol, o.side, o.qty, "day", prior, pol, _po.LEG)
+        if ref_prices is not None:
+            cur = ref_prices.get(o.symbol)
+            lim, why = postopen_limit(o.side, prior, cur, pol.collar_pct)
+            if why is not None:
+                skipped.append({"symbol": o.symbol, "side": o.side.value, "qty": o.qty, "prior_close": prior,
+                                "current": cur, "collar_pct": pol.collar_pct, "reason": why})
+                continue
+            spec = replace(spec, limit_price=lim)
+        legs.append((i, replace(o, leg=_po.LEG, time_in_force="day"), spec))
     budget = engine_buy_budget(cash, order_buying_power, open_buy_reserve, offset)
     out, info = clip_fn(legs, budget, rcfg.min_fractional_notional)
-    kept = [(o, s) for _, o, s in out if o.notional >= rcfg.min_notional - 1e-9]
+    kept = [(o, s) for _, o, s in out if o.side is Side.SELL or o.notional >= rcfg.min_notional - 1e-9]
     if len(kept) < len(out) and info is None:          # can't happen unclipped (the plan respects min_notional)
         info = {"reserve_before": 0.0, "reserve_after": 0.0, "clipped_reserve": 0.0, "legs": []}
     sub = RebalancePlan(orders=[o for o, _ in kept], skipped=plan.skipped, effective_targets=plan.effective_targets,
-                        equity=equity, buy_notional=sum(o.notional for o, _ in kept), notes=list(plan.notes))
-    return EngineLegs(sub, kept, budget, info)
+                        equity=equity, buy_notional=sum(o.notional for o, _ in kept if o.side is Side.BUY),
+                        sell_notional=sum(o.notional for o, _ in kept if o.side is Side.SELL),
+                        notes=list(plan.notes))
+    return EngineLegs(sub, kept, budget, info, skipped)
 
 
 def clipped_symbols(clip: dict | None) -> list[str]:

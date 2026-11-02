@@ -38,6 +38,7 @@ from alpha_bot.data.bulk import BulkBars, clean_bars
 
 CA_URL = "https://data.alpaca.markets/v1/corporate-actions"
 QUOTES_URL = "https://data.alpaca.markets/v2/stocks/quotes/latest"
+TRADES_URL = "https://data.alpaca.markets/v2/stocks/trades/latest"
 PRICE_ACTION_TYPES = ("forward_split,reverse_split,unit_split,stock_dividend,spin_off,cash_merger,"
                       "stock_merger,stock_and_cash_merger,name_change,worthless_removal")
 
@@ -152,6 +153,19 @@ class AlpacaLiveData:
             r.raise_for_status()
             for s, q in (r.json().get("quotes") or {}).items():
                 out[s] = {"bid": float(q.get("bp") or 0.0), "ask": float(q.get("ap") or 0.0), "ts": q.get("t")}
+        return out
+
+    def latest_trades(self, symbols: list[str], feed: str = "iex", timeout: float = 30) -> dict[str, dict]:
+        """symbol -> {price, ts} of the latest trade (read-only market data; the post-open pass's fallback when a
+        quote is one-sided or too wide). Missing symbols omitted."""
+        out: dict[str, dict] = {}
+        syms = sorted(set(symbols))
+        for i in range(0, len(syms), 200):
+            r = requests.get(TRADES_URL, headers=self.headers,
+                             params={"symbols": ",".join(syms[i:i + 200]), "feed": feed}, timeout=timeout)
+            r.raise_for_status()
+            for s, x in (r.json().get("trades") or {}).items():
+                out[s] = {"price": float(x.get("p") or 0.0), "ts": x.get("t")}
         return out
 
 

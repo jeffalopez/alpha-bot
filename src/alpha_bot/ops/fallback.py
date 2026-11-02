@@ -38,7 +38,7 @@ Phases and windows (America/New_York, relative to the Alpaca calendar's open/clo
 
 The evening deadline is 18:00 ET, not 17:30: GitHub's 21:30 UTC cron *is* 17:30 EDT in summer, so a
 17:30 deadline would race every summer run. The post-open phase runs a slot only when its state says a pass is
-due (`execution/postopen.blocker`: this morning's buys were clipped and no pass has finished); otherwise the job
+due (`execution/postopen.blocker`: this morning sent legs and no pass has finished); otherwise the job
 is "present". The lab's post-open exit repair (sells what Alpaca's partial OPG fills left, and a multi-night lot's
 CLS exit, which on a 13:00 early close only that run can send) runs when no execute run of the lab is logged since
 open + 1 (the GitHub gate's own test, `precheck.LAB_POSTOPEN_FROM`). Early-close days: no afternoon entries (the lab's

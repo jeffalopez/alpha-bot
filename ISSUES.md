@@ -20,6 +20,14 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 ## 📌 Decisions made
 
+- 2026-11-03: **The post-open pass now completes EVERY unfilled leg, not only the clipped buys.** Mon 11-02 probe
+  (A): 229 of 238 paper OPG limits expired unfilled (89% with the open inside the limit), so slot2 sat ~96% cash
+  and each repair's OPG would expire again. The pass is due whenever the morning sent legs; after settlement it
+  sends sells (`-sp`) first, waits ≤ 30 s, then buys (`-bp`) from cash incl. filled sells only. Limit = slot
+  collar around the current quote mid / last trade, never worse than the original collar vs the prior close;
+  beyond it the leg is skipped with its reason (no gap chasing). Simulators unchanged (real-auction model) so
+  paper tracking error shows the paper artifact; [exam notes](research/prereg/forward_exam_2026-11_notes.md): no clock restart (exam slots were fully invested
+  on day 0). Kill-switch flatten / raise_cash still get no pass.
 - 2026-11-02: **Release promote fix**: run 41406964520 (dispatch, f94ab8d) passed every check but promote was SKIPPED. The cause was `success()`, which is false when the push-only `workflows` job is skipped (tonight's minutes cut), so no dispatch or schedule run could ever promote. Promote now gates on `!cancelled() && !failure()` plus the explicit per-job results; regression test in tests/test_release.py. Also: AI analyst routine created (trig_01Kdb7s6T9MKEpzzLDhHFV9u, 03:30 UTC Tue–Sat, PR-only); weekly maintenance step 5b merges score-only PRs.
 - 2026-11-02: slot2 stays stmom_top500_long for now; SB-3 tracked as virtual from day 1; switch slot2 → flagship SB-3 at the 2026-12-01 rebalance if its forward record and execution look sound (virtual tracks an ETF book closely; slot5 already measures 3× ETF fills; a cutover-night slot change was judged not worth the risk). Flagship rule: [superbot_2026-11](research/results/superbot_2026-11.md#flagship-rule-decided-2026-11-02).
 - 2026-11-02: **C2 `b1_gold` forward check starts Mon 11-02** (virtual, no orders; PASSed round 4, ρ 0.94 with B1; it was mislabeled "not implemented"). Not part of the pre-registered exam.
@@ -106,22 +114,7 @@ Newest first, one line each; the full text is behind each [full] link.
 - 2026-10-31: **Trial counting for DSR:** every row counts toward N; daily rows feed the variance. [full][d10]
 - 2026-10-31: **B1's stated purpose is drawdown control** (expected live Sharpe edge ≈ 0). [full][d10]
 - 2026-10-31: **Paper bot runs B1 `spy_voltarget` on SPY+BIL from 2026-11-02.** [full][d10]
-- 2026-10-31: **Scope: exchange-traded US stocks and ETFs only** (Jeff). [full][d10]
-- 2026-10-31: **Round 2: R2-1 and R2-2 both FAIL.** [full][d10]
-- 2026-10-31: **Two research tracks:** exploration and confirmation (pre-registered). [full][d10]
-- 2026-10-31: **Stock selection is not round 2's main bet.** [full][d10]
-- 2026-10-31: **Round-1 candidate: B1 `spy_voltarget`.** [full][d10]
-- 2026-10-31: **Hosting: GitHub Actions** (Jeff); reports on the `paper-reports` branch. [full][d10]
-- 2026-10-31: **Final DEV candidate = B1 alone, 100% of capital.** [full][d10]
-- 2026-10-31: **Paper execution design:** opening-auction fills (OPG whole + fractional `day` leg). [full][d10]
-- 2026-10-31: **Hands-off operation:** no loss-based pauses; automated bug safeguards. [full][d10]
-- 2026-10-31: **Risk policy: medium posture** (no leverage, no shorts, ≤ 10% per stock). [full][d10]
-- 2026-10-31: **Research campaign launched** with the CLAUDE.md §6 guardrails. [full][d10]
-- 2026-10-31: **Python** for the language. [full][d10]
-- 2026-10-31: **Alpaca** as the broker (IBKR is the upgrade path). [full][d10]
-- 2026-10-31: **Claude chooses the strategies** (Jeff defers). [full][d10]
-- 2026-10-31: **All trading styles** on one multi-strategy engine. [full][d10]
-- 2026-10-31: **Paper trading only to start** (live off until Jeff approves it here). [full][d10]
+- 2026-10-31: **Foundational decisions** (scope US stocks/ETFs, research tracks and rounds 1-2, hosting, B1 as DEV candidate, OPG execution design, hands-off, medium risk, Python, Alpaca, Claude picks strategies, one engine, paper first): one-line index in [done-2026-10][d10i], full text [full][d10]
 
 ## 🙋 Needs Jeff (decisions Claude can't make)
 
@@ -343,22 +336,18 @@ of the order path, CG-1 congressional study (❌ FAIL), security review + harden
 Moved there on 2026-11-02: signal → traded symbol map, SCV-1 small-cap value tilt (✅ PASS, B), docs/gate cleanup,
 release pipeline hardening (M3, M4, M8), daily cloud research engineer prepared, SCV-INTL (❌ narrow FAIL), dashboard "Today" view,
 research engineer sandbox, live.py review fixes (low), Monday rehearsal, lab pre-trade review, TM-1 theme momentum (❌ FAIL), learned-vs-implemented audit.
+Moved there on 2026-11-03: FWD-AI-1 wiring, research queue run on the Mac, SB super-bot combinations.
 
-- 2026-11-02: **FWD-AI-1 "AI analyst" forward test** wired (Jeff: the edge is reading filings; forward-only:
-  an LLM backtest is contaminated by recall). [Prereg](research/prereg/forward_ai_analyst_2026-11.md) committed
-  first; `data/edgar_filings.py` (8-K 2.02 / 10-Q / 10-K packets), `data/top100.py` + the 2026-10-30 top-100
-  snapshot, rubric v1.0 + `research/ai_scores.py`, virtual `top100_capweight` and `ai_tilt_top100` (from the
-  10-30 close; equal until scores land), routine `ops/routines/ai_analyst.md` (main session creates it).
-  Literature C/B ([note](research/topics/ai-ml-prediction.md)); verdict 2027-12-01, likely EXTEND.
-- 2026-11-02: **Research queue run on the Mac** (`mac_sandbox`, 0 Actions min): 10 preregs + 1 rerun, N 523 → 606.
-  ✅ core-lag1, core-tranche (B), b1-shy-riskoff (B−); ❌ the other 7. Virtual `b1_shy`, `core_tranche` added; no live
-  slot changed → [results-research-queue](research/topics/results-research-queue.md).
-- 2026-11-02: **SB super-bot combinations** (one combined bot): prereg first, 31 rows (N 554). SB-1 growth + SCV
-  ❌; SB-2 core + gold ✅; SB-3 growth on core + gold + SCV ✅ (B− vs SPY; beats core_growth only thinly on DEV, C)
-  → [superbot_2026-11](research/results/superbot_2026-11.md). SB-2/3 virtual from 11-02.
+- 2026-11-03: **Post-open pass generalized** (paper OPG expiry). `LiveEngine._postopen` + `_postopen_symbols`,
+  `_postopen_snapshot`, `_wait_terminal`, `_mark_superseded`, `current_price`, reconcile `superseded_by`;
+  `shadow.postopen_limit` + `plan_postopen_legs(sell_symbols, open_sell_qty, ref_prices)`; `data/live.latest_trades`;
+  `FakeBroker(opg_expire, fill_day_on_submit)`; day lab `opg_unfilled_exit`. Tests: tests/test_postopen_paper_opg.py
+  (bootstrap all-expired, partials, gap skip, rotation sells-first, racer), `paper_monday` rehearsal
+  (tests/test_rehearsal_monday.py). Probe numbers → [broker-alpaca-live](research/topics/broker-alpaca-live.md).
 
 [h10]: ./docs/history/done-2026-10.md
 [h11]: ./docs/history/done-2026-11.md
 [d10]: ./docs/history/done-2026-10.md#decisions-full-text
 [d11]: ./docs/history/done-2026-11.md#decisions-full-text
 [o11]: ./docs/history/done-2026-11.md#full-text-of-open-items-condensed-in-issuesmd
+[d10i]: ./docs/history/done-2026-10.md#decision-index-removed-from-issuesmd-2026-11-03
