@@ -20,18 +20,18 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 ## 📌 Decisions made
 
-- 2026-11-02 01:02 UTC: **First verified release promoted**: `last-green` = 3e8e8f7 (release run 41369707547: tests, workflow check, all 7 slot + 2 lab + virtual/combined dry runs, promote). The paper-trade dry run confirmed `resolver: last-green's copy … source last-green`. From now on every main push reaches trading only via a green release (weekday 07:15 UTC + manual dispatch + workflow-file pushes).
-- 2026-11-02: Merged the release pipeline + adversarial-review fixes (C1 budget, H1–H4) and the vehicle map (no paper slot uses one). First release run failed only on a macOS-vs-Linux float-format difference in the vehicle golden test, now compared at 6 significant digits; the real cause was GITHUB_RUN_ID being written into reports on Actions, which the test now clears. The post-open buy leg is held until after the first trading day.
-- 2026-11-01 (night): Merged P9 research data fixes (`data/panel_fixes.py`, `dq1` panels are the research default; live path unchanged). SM-1/A1/R2-1 re-run: no verdict changed (ΔSharpe ≤ 0.004). Open: size B1's SPY+BIL late prints before any B1 live proposal.
-- 2026-11-01 (night): Merged the go-live gate checker (`scripts/go_live_status.py`, `ops/golive.py`, dashboard 'Road to real money'). Each candidate passes 1/9 gates today, and the earliest all-gates date is 2027-05-06. `reports/golive/status.json` must be refreshed after paper data arrives (backlog). Growth fails G5 at $5k.
-- 2026-11-01 (night): Shadow simulator + small-account model apply the live engine's never-borrow budget (`shadow.plan_engine_legs`, the same clip function, parity-tested against LiveEngine). Merged before the first fill, so no forward-exam clock restarts. Consequence: B1's G5 small-account TE is ~45 bps vs the 30 bps bound (core 28–30). A post-open buy leg to remove the one-session rotation lag is being built (ships after Monday via the release pipeline).
-- 2026-11-01 (night): Merged day-lab multi-night sleeve support (`tlt_month_end`, per-sleeve lots, CLS exits, missed-exit safety, crash-safe order lookup). Existing sleeves are proven unchanged by a replay golden file. slot7's config is unchanged. The DRAFT prereg switches `o_tlt`→`tlt_month_end` on 2027-02-03 (after 63 sessions).
-- 2026-11-01 (night): Merged the forward-exam evaluator (`scripts/forward_exam.py`, `research/forward_exam.py`). It enforces the pre-registered thresholds exactly. `verdict` refuses before the verdict session or without a fresh audit file, and 16 ambiguities are resolved strictly. One real-data `status` run is needed well before 2027-05-05.
-- 2026-11-01 (night): Merged P10 thorough-profile fixes. Both research engines refuse shorts, and orders worth less than their commission are skipped. 42 rerun rows reproduce exactly. Fixed the two execution items it found: split-check symmetry (already on main) and `.inf` in slot int fields (lookback, max_retries) now raises SlotConfigError.
-- 2026-11-01 (night): **Cutover extended** (Jeff). Changes may roll into main up to 15 min before the 12:50 UTC trade (12:35 UTC), but only if the full pytest (exit code checked) AND a full GitHub dry run of every slot pass first. A merge whose dry run can't finish by 12:35 UTC waits for the next session. Once the `last-green` release pipeline is live, trading uses only verified releases, so later merges are safe by construction.
-- 2026-11-01 (night): **Never-borrow + self-healing fixes merged** (pre-flight H1/M3/M4, merge-review MR-1/3/6/7, rehearsal F1/F2/F3, fractional-rejection handling). Buys are budgeted at the limit price within min(buying power, cash) for every slot. Small overdrafts (≤2% of equity) are LOG + a sell-only `raise_cash` run. The self-test DEGRADEs only on the trading-critical test set (`monitor/selftest.py`) and never stays stale. Day 1 entries are trimmed ~1.5% (slot5 ~4.5%) and topped up by Tuesday's repair. Follow-ups: monitor.yml passes failed test ids to `--tests-failed`; the shadow simulator should model the one-day rotation lag.
 Newest first, one line each; the full text is behind each [full] link.
 
+- 2026-11-02 01:02 UTC: **First verified release promoted** (`last-green` = 3e8e8f7, run 41369707547). [full][d11]
+- 2026-11-02: **Release pipeline + review fixes and the vehicle map merged**; post-open buy leg held. [full][d11]
+- 2026-11-01 (night): **P9 research data fixes merged** (`dq1` panels default); no verdict changed. [full][d11]
+- 2026-11-01 (night): **Go-live gate checker merged**; earliest all-gates date 2027-05-06. [full][d11]
+- 2026-11-01 (night): **Shadow + small-account models use the never-borrow budget** (B1 G5 TE ~45 bps). [full][d11]
+- 2026-11-01 (night): **Day-lab multi-night sleeves merged** (`tlt_month_end`; slot7 unchanged). [full][d11]
+- 2026-11-01 (night): **Forward-exam evaluator merged** (pre-registered thresholds, strict). [full][d11]
+- 2026-11-01 (night): **P10 thorough-profile fixes merged** (no shorts in research engines). [full][d11]
+- 2026-11-01 (night): **Cutover extended** (Jeff): merges until 12:35 UTC only after full tests + dry run. [full][d11]
+- 2026-11-01 (night): **Never-borrow + self-healing fixes merged** (buys within min(BP, cash)). [full][d11]
 - 2026-11-01 (late): **Verified releases**: trading runs `last-green` (every check passed), never main HEAD. [full][d11]
 - 2026-11-02: **Release pipeline adversarial review**: 1 critical (budget burn per push) + 4 high fixed, open
   items ranked in `reports/preflight/release_pipeline_review.md`.
@@ -135,15 +135,11 @@ Newest first, one line each; the full text is behind each [full] link.
 
 ## 🔨 In Progress
 
-- **Verified-release pipeline** ✅ built (`release.yml`, `ops/release.py`); adversarial review 2026-11-02
-  (`reports/preflight/release_pipeline_review.md`) fixed: per-push runs would have spent ~100 min/day (now
-  weekday 07:15 UTC pre-market + dispatch + workflow-edit pushes only), rollback hold (only a dispatch promotes
-  after a rollback), slot1 override vars in the dry run, resolver never falls back to main's copy once a release
-  exists, no cancel-in-progress, `test_rehearsal_week` slept ~6 real min (suite near the 15-min step timeout).
-  Open (main session, after merge): make sure the merge push's release run promotes (or `gh workflow run
-  release.yml`, or seed by README step 1) BEFORE 12:20 UTC; dispatch one paper-trade dry run to exercise the new
-  resolver/checkout steps; then `health.json` → `release`. Review OPEN items: G1 (YAML from main: reusable
-  workflows @last-green), M3 (pin deps), M4 (same-day `release_failed` alert), M5 (release budget), M7, M8.
+- **Verified-release pipeline** ✅ live (`last-green` 3e8e8f7). Review fixes so far: C1, H1–H4, M1, M2 (2026-11-02),
+  M3 hash-locked deps, M4 same-day `release_failed`/`release_hold`, M8 cache-format marker (2026-11-02, Done).
+  Still OPEN (`reports/preflight/release_pipeline_review.md`): G1 (workflow YAML is main's: reusable workflows
+  @last-green), M5 (release minutes vs budget), M6 (lab dry run at a real intraday time), M7 (one bad slot
+  blocks every release). Earlier text: [full][o11]
 - **Autonomous research runner** ✅ merged (`research/runner.py`, `research-run.yml`). Open: (1) decide whether to
   set `research_run.enabled: true` in `config/budget.yml` on `main` (the guard reads the switch from the default
   branch only); (2) point the cloud research agent at README → "How autonomous research works"; (3) merge PASS/FAIL
@@ -191,8 +187,8 @@ Newest first, one line each; the full text is behind each [full] link.
       (GO_LIVE Part G): re-measure spreads, `--vehicles-preview` live dry run (G7), the live slot's `vehicles:`. [full][o11]
 - [ ] **R7-1 live blocker (≥ ≈ $100k): EFO and TYD are too thin**; any fix is a strategy change needing a new
       prereg before R7-1 can be proposed above ~$100k. [full][o11]
-- [ ] **Hash-locked Python dependencies (security review #5, required before live):** `requirements.lock` with
-      hashes, rolled out optional.yml → self-test → trading jobs; the Mac venv follows. [full][o11]
+- [ ] **Mac venv to the lock (M3 residual):** the fallback runs release code with `~/alpha-bot/.venv`'s packages;
+      sync it after a lock change: `PIP=".venv/bin/python -m pip" bash scripts/pip_install.sh dev`.
 - [ ] **Small security chores (review #6, #12):** `chmod 700 ~/alpha-bot/logs ~/alpha-bot-fallback`; update a pinned
       action SHA and its `# vX.Y.Z` comment together (`tests/test_security.py` enforces SHA pins).
 - [ ] **Tax follow-ups** (`backtest/tax.py` ✅ built 2026-11-01, C6, `research/results/c6_after_tax.md`; each a proposal):
@@ -204,29 +200,14 @@ Newest first, one line each; the full text is behind each [full] link.
 
 ### Audit follow-ups (2026-11 audits; no config changed)
 
-- [ ] **Intraday/alt-data audit** (`research/audit/2026-11_literature_intraday_altdata_audit.md`): the overnight drift
-  has been ≈ 0 since 2021 (its authors, NY Fed 2026), so **every slot4/slot7 sleeve grades C as an edge**; they stay
-  valid as fill-cost and decay *measurements*. Follow-ups: (1) label lab sleeves "measurement only, grade C" in the
-  lab digest, with a pre-stated decay chart; (2) LAB-TME `tlt_month_end` ran 2026-11-01: exploration PASS
-  (`research/results/lab_tme_tlt_month_end.md`); still open: the engine change (multi-night lots per sleeve, CLS
-  exit), a confirmation prereg testing the auction-cycle alternative, then the slot7 swap at the next quarterly
-  lab change; (3) lab cadence: weekly = execution only, monthly = scout and drafts, quarterly = at most one
-  pre-registered sleeve change per lab; (4) don't re-propose R2I-2 QQQ on auction costs alone; (5) DatedGPT
-  checkpoints are public, so a $0 point-in-time LLM exploration is feasible. slot5's LETF fee table is conservative.
-- [ ] **Literature audit** (`research/audit/2026-11_literature_strategy_audit.md`): slot2 STMOM was never tested
-  long-only/top-500 and has no OOS replication (learning only, never promote on paper evidence); slot1 B1 with a 1.0
-  cap supports drawdown control, not a Sharpe gain (judge it on max DD, worst month, time underwater vs SPY); slot5
-  `core_growth` has no live or peer-reviewed evidence (grade C; in G3 track the real-vs-synthetic gap per fund, TMF/TYD
-  ≈ 1 pp/yr); stock sleeves: plan on ≈ half the backtest return and ≤ 20 bps/month net for composites.
-- [ ] **Needs review (own-research audit 2026-11, no verdict changed):**
-  - (a) **R7-1 `core_growth` (slot5) is evidence grade C.** Its PASS used windows seen while designing it.
-    Before any live proposal, require its own forward paper record (G3) and a pre-registered forward bar.
-    Don't cite the PRE_DEV PASS as validation.
-  - (b) **slot1's role label `champion` overstates B1:** it failed holdout look #1 and its Sharpe edge is grade C
-    (the drawdown edge is A). Consider renaming the role at the next config touch.
-  - (c), (d) ✅ done 2026-11-01 (STMOM v2 rerun; `vol_matched_rf` by default): `research/results/registry_hygiene_2026-11.md`.
-  - (e) `validation spa --strategies round1` (CLI default) fails in every mode: the family mixes 1993–2015 and
-    DEV windows, so there are no common dates. Low priority; add a `--window` filter when the CLI is next touched.
+- [ ] **Intraday/alt-data audit** (`research/audit/2026-11_literature_intraday_altdata_audit.md`): every lab sleeve
+  grades C as an edge (overnight drift ≈ 0 since 2021); 5 follow-ups (lab labels, LAB-TME confirmation prereg,
+  lab cadence, no R2I-2 re-proposal, DatedGPT). [full][o11]
+- [ ] **Literature audit** (`research/audit/2026-11_literature_strategy_audit.md`): slot2 learning only, judge slot1
+  on drawdowns, slot5 grade C, stock sleeves ≈ half the backtest return. [full][o11]
+- [ ] **Needs review (own-research audit 2026-11, no verdict changed):** (a) slot5 `core_growth` is grade C:
+  own forward record + prereg bar before any live proposal; (b) consider renaming slot1's role `champion`;
+  (e) `validation spa --strategies round1` needs a `--window` filter (low). [full][o11]
 
 ### Ops, monitoring and workflows
 
@@ -348,18 +329,18 @@ Older items: [docs/history/done-2026-11.md][h11] and [docs/history/done-2026-10.
 infrastructure chaos drills (`scripts/push_paper_reports.sh`), slot-5 leveraged-ETF tracking study, coverage audit
 of the order path, CG-1 congressional study (❌ FAIL), security review + hardening, pre-flight review fixes
 (buying-power clip), cross-source data validation, FWD-0 real-fund forward benchmarks, P7 return stacking (❌ FAIL), fallback waits for in-progress GitHub runs (MR-5), Mac fallback verified for Monday.
+Moved there on 2026-11-02: signal → traded symbol map, SCV-1 small-cap value tilt (✅ PASS, B), docs/gate cleanup.
 
-- 2026-11-01: **Signal → traded symbol map** (`execution/vehicles.py`, slot `vehicles:`; no paper slot uses it):
-  orders/positions/checks/collar/shadow/reports use the fund at its own prices; fallback + rotation handling;
-  no map = byte-identical to main (golden). `tests/test_vehicles.py`.
-- 2026-11-01: **SCV-1 small-cap value tilt (exploration) ✅ PASS, grade B.** 75% French market + 25% 2×3 SMALL HiBM,
-  December rebalance, net 0.25% fee + era costs: +1.22 pp/yr 1926–2015 (t 3.3), 7/9 decades, DD −84.7% vs −83.7%,
-  plateau 15/35% pass; post-1993 +0.88 (t 1.45), DEV +0.02 (report only); rebalance tax ≈ 0.25 pp/yr. 7 registry
-  rows. Prereg committed first. → `research/results/explore_scv1_smallvalue_tilt.md`. No slot or config changed.
-- 2026-11-01: **Docs/gate cleanup** (Jeff-approved). ARCHITECTURE.md 200k → 30k chars, ISSUES.md 198k → 30k; change
-  logs, Done items, full decision text and stale/duplicate items moved verbatim to `docs/history/` (100% line
-  coverage). Gate: ARCHITECTURE.md only on structural changes; 40k caps (warn 32k) on all four core docs. Tests:
-  `tests/test_architecture_doc.py`, `tests/test_check_docs.py`.
+- 2026-11-02: **Release pipeline hardening (review M3, M4, M8)**, nothing pushed. **M3:** hash-locked
+  `requirements.txt` / `requirements-dev.txt` (the deps the first green run installed, `--exclude-newer` its start;
+  same pins in both; universal markers; Linux py3.12 `pip install --dry-run --require-hashes` OK, macOS real
+  install OK); all 17 workflow installs go through `scripts/pip_install.sh` from the checked-out release (a
+  pre-lock release installs unpinned); regenerate with `scripts/lock_deps.sh` (a bump is a normal PR). **M4:**
+  LOG `release_hold` (the tag's `rollback:` annotation, in each job record) and `release_failed` (newest release.yml
+  outcome now kept in `ops/budget.json`, no new API calls or minutes) in `health.json` and on the dashboard.
+  **M8:** `data/cache_format.py` marker on `data/cache/{live,daylab}`: another format or pandas/numpy → moved
+  aside, cold rebuild; fingerprint test forces a `FORMATS` bump; the pip cache key follows the lock and every
+  wheel is hash-checked. Tests: `test_deps_lock.py`, `test_cache_format.py`, `test_release.py`, `test_budget.py`.
 
 [h10]: ./docs/history/done-2026-10.md
 [h11]: ./docs/history/done-2026-11.md

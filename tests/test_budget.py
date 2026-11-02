@@ -130,6 +130,21 @@ def test_refresh_caches_completed_runs_and_refetches_reruns():
     assert len(fake.calls) == 2 and B.summarize(cache, {}, now)["used"] == 5 + 3
 
 
+def test_refresh_records_each_runs_outcome_and_failed_jobs_without_extra_requests():
+    runs = [{**_run(1, "release", "2026-11-03T07:15:00Z"), "conclusion": "failure"},
+            {**_run(2, "daylab", "2026-11-03T19:20:00Z"), "conclusion": "success"}]
+    jobs = {1: [_job("release workflow check", "2026-11-03T07:15:10", 90),
+                _job("tests", "2026-11-03T07:17:00", 400, conclusion="failure"),
+                _job("promote", "2026-11-03T07:25:00", 0, conclusion="skipped")],
+            2: [_job("day-trade lab (slot4)", "2026-11-03T19:21:00", 70)]}
+    fake = FakeAPI(runs, jobs)
+    cache, _ = B.refresh(B.GitHub("o/r", None, getter=fake), None, datetime(2026, 11, 3, 21, 30, tzinfo=UTC))
+    assert len(fake.calls) == 1 + 2                                   # same requests as before
+    assert (cache["runs"]["1"]["k"], cache["runs"]["1"]["fj"]) == ("failure", ["tests"])
+    assert (cache["runs"]["2"]["k"], cache["runs"]["2"]["fj"]) == ("success", [])
+    assert B.valid_cache(cache) is cache
+
+
 def test_in_progress_runs_count_but_are_not_cached():
     runs = [_run(1, "paper-trade", "2026-11-02T12:50:00Z", status="in_progress")]
     jobs = {1: [_job("paper slot1", "2026-11-02T12:50:10", 70),

@@ -33,6 +33,7 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 import requests
 
+from alpha_bot.data import cache_format
 from alpha_bot.data.bulk import RateLimiter
 
 BARS_URL = "https://data.alpaca.markets/v2/stocks/bars"
@@ -71,6 +72,7 @@ class AlpacaLabData:
                  now: Callable[[], datetime] | None = None) -> None:
         self.headers = {"APCA-API-KEY-ID": settings.api_key, "APCA-API-SECRET-KEY": settings.secret_key}
         self.cache_dir = Path(os.path.expanduser(str(cache_dir)))
+        cache_format.ensure(self.cache_dir, "daylab", log=log)   # M8: never read a cache another release wrote
         self.limiter = RateLimiter(per_minute)
         self.http = session or requests.Session()
         self.log = log or (lambda _m: None)

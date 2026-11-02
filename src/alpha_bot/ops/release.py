@@ -31,6 +31,10 @@ trading jobs' tokens have no ``actions`` scope, and anyone able to move the tag 
 so an API check would add a dependency without adding protection. What it does catch: a tag moved by hand
 (``git tag -f last-green HEAD``), a deleted tag, an unseeded repo.
 
+``hold``: ``last-green``'s annotation starts ``rollback:`` (scripts/rollback_release.sh), so release.yml promotes
+nothing on its own until a deliberate dispatch -> LOG ``release_hold`` (read from the tag the job just fetched:
+no API call). A failed release run is reported by the monitor (monitor/combined.py ``release_failed``).
+
 ``stuck``: the release in use is older than ``STUCK_DAYS`` while ``main`` has moved on (every later push
 failed its checks, or was budget-skipped for days) -> LOG ``release_stuck``. Each trading job writes its
 result (``--record``) to ``release/used/<job>.json`` on paper-reports; monitor/combined.py puts them in
@@ -99,13 +103,15 @@ def _alert(aid: str, detail: str) -> dict[str, str]:
     return {"id": aid, "tier": "LOG", "detail": detail}
 
 
-def choose(refs: dict[str, str] | None, requested: str | None = None, now: datetime | None = None) -> dict[str, Any]:
-    """Which code a trading job runs. ``refs`` = parsed ls-remote of origin (None: the remote was unreadable)."""
+def choose(refs: dict[str, str] | None, requested: str | None = None, now: datetime | None = None,
+           tag_subject: str | None = None) -> dict[str, Any]:
+    """Which code a trading job runs. ``refs`` = parsed ls-remote of origin (None: the remote was unreadable);
+    ``tag_subject`` = the first line of ``last-green``'s annotation, when known (rollback hold)."""
     now = now or datetime.now(UTC)
     req = (requested or "").strip() or TAG
     out: dict[str, Any] = {"requested": req, "at": now.astimezone(UTC).isoformat(timespec="seconds"),
                            "ref": None, "sha": None, "source": None, "record": None, "tag_sha": None,
-                           "main_sha": None, "age_days": None, "alerts": []}
+                           "main_sha": None, "age_days": None, "tag_subject": tag_subject, "alerts": []}
     if req != TAG:
         out.update(ref=req, source="manual")
         out["alerts"].append(_alert("manual_ref", f"manual run on {req!r} (workflow_dispatch input), not {TAG}"))
@@ -137,6 +143,10 @@ def choose(refs: dict[str, str] | None, requested: str | None = None, now: datet
         out["alerts"].append(_alert("resolve_failed", "neither a release nor main found on the remote"))
         return out
     out["ref"] = out["sha"]
+    if out["source"] == "last-green" and (tag_subject or "").startswith("rollback:"):
+        out["alerts"].append(_alert("release_hold", f"rollback hold: {tag_subject.strip()[:200]}. Nothing is "
+                                    "promoted until a fix is on main and release.yml is dispatched "
+                                    "(gh workflow run release.yml)"))
     rec = out["record"]
     if rec:
         age = (now - datetime.fromisoformat(rec["at"])).total_seconds() / 86400
@@ -167,10 +177,24 @@ def remote_refs(run: Runner, remote: str = "origin", tries: int = 3, sleep: Call
     return None
 
 
+def local_tag_subject(run: Runner, tag_sha: str | None) -> str | None:
+    """The annotation subject of the LOCAL ``last-green`` (the workflow step fetched it just before), only if it
+    peels to ``tag_sha`` (the remote's): a stale local tag says nothing. None if unknown."""
+    if not tag_sha:
+        return None
+    try:
+        out = run(["for-each-ref", "--format=%(*objectname) %(contents:subject)", TAG_REF]).strip()
+    except Exception:  # noqa: BLE001 - informational only: never stop a trading job over it
+        return None
+    peeled, _, subject = out.partition(" ")
+    return subject if peeled == tag_sha else None
+
+
 def resolve(run: Runner, requested: str | None = None, now: datetime | None = None, remote: str = "origin",
             sleep: Callable[[float], None] = time.sleep, log: Callable[[str], None] = print) -> dict[str, Any]:
     refs = None if (requested or "").strip() not in ("", TAG) else remote_refs(run, remote, sleep=sleep, log=log)
-    return choose(refs, requested, now)
+    subject = local_tag_subject(run, (refs or {}).get(TAG_REF))
+    return choose(refs, requested, now, tag_subject=subject)
 
 
 def describe(c: dict[str, Any]) -> str:
@@ -193,7 +217,7 @@ def main(argv: list[str] | None = None) -> int:
     c["job"] = a.job
     print(describe(c))
     for al in c["alerts"]:
-        level = "warning" if al["id"] in ("manual_ref", "release_stuck") else "error"
+        level = "warning" if al["id"] in ("manual_ref", "release_stuck", "release_hold") else "error"
         print(f"::{level} title=Release ref ({al['id']})::{al['detail']}")
     if a.github_output and os.environ.get("GITHUB_OUTPUT"):
         with open(os.environ["GITHUB_OUTPUT"], "a") as f:

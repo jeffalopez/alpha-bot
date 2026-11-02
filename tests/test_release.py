@@ -100,6 +100,29 @@ def test_stuck_pipeline_is_a_log_alert_only_while_main_moved_on():
     assert not R.choose(refs(sha("a"), sha("a"), old), now=NOW)["alerts"]          # nothing newer to release
 
 
+def test_rollback_hold_is_a_log_alert_from_the_tag_annotation():
+    r = refs(sha("a"), sha("b"), [(NOW - timedelta(days=2), 1, sha("a")), (NOW - timedelta(days=1), 2, sha("b"))])
+    c = R.choose(r, now=NOW, tag_subject=f"rollback: last-green -> {sha('a')} (record x; was {sha('b')})")
+    assert c["sha"] == sha("a") and [a["id"] for a in c["alerts"]] == ["release_hold"]
+    assert "gh workflow run release.yml" in c["alerts"][0]["detail"] and c["tag_subject"].startswith("rollback:")
+    for subj in ("repromote: last-green -> x", "release run 7", None):
+        assert R.choose(r, now=NOW, tag_subject=subj)["alerts"] == [], subj
+    # the hold is about the tag: a job that had to fall back to the newest record reports that instead
+    c = R.choose(refs(sha("c"), sha("b"), [(NOW, 2, sha("b"))]), now=NOW, tag_subject="rollback: x")
+    assert [a["id"] for a in c["alerts"]] == ["tag_unrecorded"]
+
+
+def test_local_tag_subject_only_when_it_is_the_remote_tag():
+    out = f"{sha('a')} rollback: last-green -> a"
+    assert R.local_tag_subject(lambda _a: out, sha("a")) == "rollback: last-green -> a"
+    assert R.local_tag_subject(lambda _a: out, sha("b")) is None             # stale local tag: says nothing
+    assert R.local_tag_subject(lambda _a: out, None) is None
+
+    def boom(_a):
+        raise RuntimeError("no git")
+    assert R.local_tag_subject(boom, sha("a")) is None                      # informational: never fails a job
+
+
 def test_ls_remote_parsing_peels_annotated_tags():
     text = (f"{sha('1')}\trefs/heads/main\n{sha('2')}\trefs/tags/last-green\n{sha('3')}\trefs/tags/last-green^{{}}\n"
             f"{sha('4')}\trefs/tags/release/history/20261101T231500Z-run42\nbogus line\n")
@@ -330,6 +353,38 @@ def test_resolver_step_drill_main_copy_only_while_no_release_exists(origin):
     git(d, "remote", "set-url", "origin", str(origin.tmp / "nowhere.git"))
     p = run_step(d)
     assert p.returncode != 0 and "this checkout's copy" not in p.stdout
+
+
+def test_rollback_hold_reaches_the_job_record_through_the_real_step(origin):
+    """M4: the trading jobs' `Release ref` shell (fetches last-green, runs its resolver) records LOG release_hold
+    while a rollback hold is on, and nothing once the tag is re-promoted. No API call: the tag it just fetched."""
+    step = next(s for _n, _j, job in _checkout_jobs() for s in job["steps"] if s.get("id") == "release")
+    pkg = origin.dev / "src" / "alpha_bot" / "ops"
+    pkg.mkdir(parents=True)
+    (pkg / "release.py").write_text((REPO / "src/alpha_bot/ops/release.py").read_text())
+    a = commit(origin, "v1")
+    assert promote(origin, a, 1).returncode == 0
+    b = commit(origin, "v2")
+    assert promote(origin, b, 2).returncode == 0
+    ops = runner_clone(origin, "ops")
+
+    def job_record(name: str) -> dict:
+        d = runner_clone(origin, name)
+        git(d, "tag", "-d", "last-green")                     # a CI checkout (fetch-depth 1) has no tags
+        tmp = origin.tmp / f"{name}-tmp"
+        tmp.mkdir()
+        p = subprocess.run(["bash", "-e", "-c", "sleep() { :; }\n" + step["run"]], cwd=d, capture_output=True,
+                           text=True, timeout=120, env={**GIT_ENV, "RUNNER_TEMP": str(tmp), "REF_INPUT": "",
+                                                        "GITHUB_OUTPUT": str(origin.tmp / f"{name}-out")})
+        assert p.returncode == 0, p.stderr
+        return json.loads((tmp / "release_used.json").read_text())
+
+    assert job_record("j0")["alerts"] == []
+    assert script(ROLLBACK, ops, a).returncode == 0
+    rec = job_record("j1")
+    assert rec["sha"] == a and [x["id"] for x in rec["alerts"]] == ["release_hold"]
+    assert script(ROLLBACK, ops, b).returncode == 0                          # re-promote the newest: no hold
+    assert job_record("j2")["alerts"] == []
 
 
 def test_rolling_forward_to_the_newest_record_sets_no_hold(origin):
@@ -587,3 +642,45 @@ def test_health_shows_the_release_in_use_and_its_log_alerts(tmp_path):
     lines = release_lines({"release": b})
     assert sha("a")[:7] in lines[0] and any("moved on" in x for x in lines)
     assert release_block(tmp_path / "nothing") is None and "No record" in release_lines({})[0]
+
+
+def test_a_failed_release_run_and_a_rollback_hold_show_the_same_day(tmp_path):
+    """M4: release_failed from the newest release.yml run in ops/budget.json (no API call of its own),
+    release_hold from the job records; both LOG tier, in health.json's open_alerts and on the dashboard."""
+    from alpha_bot.monitor.combined import release_block
+    from alpha_bot.monitor.dashboard import release_lines
+    from alpha_bot.ops import budget as B
+
+    def budget(*runs):
+        c = B.empty_cache("2026-11")
+        for rid, wf, created, k, fj in runs:
+            c["runs"][str(rid)] = {"a": 1, "wf": wf, "ev": "schedule", "c": created, "jobs": [], "k": k, "fj": fj}
+        (tmp_path / "ops").mkdir(exist_ok=True)
+        (tmp_path / "ops" / "budget.json").write_text(json.dumps(c))
+
+    budget((5, "release", "2026-11-03T07:15:00Z", "failure", ["tests"]),
+           (4, "release", "2026-11-02T07:15:00Z", "success", []),
+           (6, "daylab", "2026-11-03T19:20:00Z", "failure", ["lab"]))       # other workflows don't count
+    b = release_block(tmp_path)                                             # no job records yet: still shown
+    assert b["last_run"]["run_id"] == "5" and [a["id"] for a in b["alerts"]] == ["release_failed"]
+    assert "tests" in b["alerts"][0]["detail"] and b["alerts"][0]["tier"] == "LOG"
+    assert any("did not pass" in x for x in release_lines({"release": b}))
+    budget((5, "release", "2026-11-03T07:15:00Z", "failure", ["tests"]),
+           (7, "release", "2026-11-03T15:00:00Z", "success", []))         # fixed and dispatched: alert clears
+    assert release_block(tmp_path)["alerts"] == []
+    budget((8, "release", "2026-11-03T07:15:00Z", None, []))                # cached before outcomes existed
+    assert release_block(tmp_path)["alerts"] == []
+    budget((9, "release", "2026-11-03T07:15:00Z", "cancelled", []))         # superseded pending run: no alarm
+    assert release_block(tmp_path)["alerts"] == []
+    # a rollback hold, reported by a trading job's record
+    now = datetime.now(UTC)
+    held = R.choose(refs(sha("a"), sha("b"), [(now - timedelta(days=2), 1, sha("a")), (now, 2, sha("b"))]), now=now,
+                    tag_subject="rollback: last-green -> a")
+    d = tmp_path / "release" / "used"
+    d.mkdir(parents=True)
+    (d / "paper-slot1.json").write_text(json.dumps(held))
+    budget((5, "release", "2026-11-03T07:15:00Z", "failure", ["tests"]))
+    b = release_block(tmp_path)
+    assert [a["id"] for a in b["alerts"]] == ["release_failed", "release_hold"]
+    lines = release_lines({"release": b})
+    assert sha("a")[:7] in lines[0] and any("paused after a rollback" in x for x in lines)

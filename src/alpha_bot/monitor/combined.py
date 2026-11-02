@@ -41,7 +41,9 @@ page says it in plain English ("slot5 is at the 30th percentile of what we expec
 ``release/used/<job>.json`` on paper-reports. ``release`` lists them (last ``RELEASE_FRESH_DAYS`` days), the
 commit(s) in use, and LOG-tier alerts (``release:<id>`` in ``open_alerts``; they change no tier): a job that ran
 untested main (``no_green_release``), a missing or hand-moved tag, or ``release_stuck`` (the release in use is
-older than 3 days while main has moved on).
+older than 3 days while main has moved on). Same day (review M4): ``release_hold`` while a rollback hold is on
+(from the tag each job just fetched) and ``release_failed`` when the newest ``release.yml`` run in the minute-budget
+cache (``ops/budget.json``, refreshed by this job just before) did not pass; ``release.last_run`` has that run.
 
 It only reads and summarizes: no broker calls, no flags, no trading decisions.
 """
@@ -76,6 +78,7 @@ ROLE_WORDS = {"champion": "champion (main paper account)", "challenger_a": "chal
               "learning_largecap": "learning test: quality large caps ({acct})",
               "learning_smallmid": "learning test: small/mid caps ({acct})"}
 CONTROL_ROLE = "control"
+RELEASE_WORKFLOW = "release"          # release.yml `name:` (the runs-list `name` field in ops/budget.json)
 RELEASE_FRESH_DAYS = 3            # release/used/<job>.json older than this is a job that no longer runs
 SHORT_HISTORY_DAYS = 126          # ~6 months: below this, rankings are mostly luck
 
@@ -222,11 +225,32 @@ def budget_block(root: Path) -> dict[str, Any] | None:
             "warnings": s.get("warnings") or [], "words": ops_budget.plain_english(s, disp)}
 
 
-def release_block(root: Path, now: datetime | None = None) -> dict[str, Any] | None:
-    """Which verified release each trading job ran (release/used/*.json) and the release alerts (LOG tier)."""
-    d = root / "release" / "used"
-    if not d.is_dir():
+def last_release_run(root: Path) -> dict[str, Any] | None:
+    """The newest completed ``release.yml`` run in the minute-budget cache (ops/budget.json, refreshed by this
+    same job just before): no API call of its own. None before the first refresh or when no release run is
+    cached; ``conclusion`` None for runs cached before the budget recorded outcomes."""
+    runs = [(rid, r) for rid, r in ((ops_budget.load_local(root) or {}).get("runs") or {}).items()
+            if r.get("wf") == RELEASE_WORKFLOW]
+    if not runs:
         return None
+    rid, r = max(runs, key=lambda x: (str(x[1].get("c") or ""), x[0]))
+    return {"run_id": rid, "created": r.get("c"), "event": r.get("ev"), "conclusion": r.get("k"),
+            "failed_jobs": r.get("fj") or []}
+
+
+def release_block(root: Path, now: datetime | None = None) -> dict[str, Any] | None:
+    """Which verified release each trading job ran (release/used/*.json), the newest release.yml run, and the
+    release alerts (LOG tier; release_failed when that run did not pass)."""
+    d = root / "release" / "used"
+    run = last_release_run(root)
+    run_alerts = []
+    if run and run["conclusion"] in ops_budget.FAILED_CONCLUSIONS:
+        failed = ", ".join(run["failed_jobs"]) or run["conclusion"]
+        run_alerts.append({"id": "release_failed", "tier": LOG, "jobs": [], "detail": (
+            f"the latest release check (release.yml run {run['run_id']}, {run['event']}, {run['created']}) did "
+            f"not pass ({failed}): nothing new was promoted, trading stays on the last verified release")})
+    if not d.is_dir():
+        return {"jobs": {}, "in_use": [], "latest": None, "last_run": run, "alerts": run_alerts} if run else None
     now = now or datetime.now(NY)
     jobs, alerts = {}, {}
     for p in sorted(d.glob("*.json")):
@@ -247,12 +271,12 @@ def release_block(root: Path, now: datetime | None = None) -> dict[str, Any] | N
             alerts.setdefault(a.get("id"), {"id": a.get("id"), "tier": LOG, "detail": a.get("detail"), "jobs": []})
             alerts[a.get("id")]["jobs"].append(p.stem)
     if not jobs:
-        return None
+        return {"jobs": {}, "in_use": [], "latest": None, "last_run": run, "alerts": run_alerts} if run else None
     shas = sorted({j["sha"] or j["ref"] or "?" for j in jobs.values()})
     newest = max(jobs.values(), key=lambda j: j["at"])
     return {"jobs": jobs, "in_use": shas, "latest": {k: newest[k] for k in ("sha", "source", "record", "released_at",
                                                                             "age_days")},
-            "alerts": sorted(alerts.values(), key=lambda a: a["id"])}
+            "last_run": run, "alerts": sorted([*alerts.values(), *run_alerts], key=lambda a: a["id"])}
 
 
 def build_health(root: Path, cfg, today: date) -> dict[str, Any]:

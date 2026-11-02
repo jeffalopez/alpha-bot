@@ -63,7 +63,7 @@ The bot moves through stages, and it doesn't advance until the current stage pro
 
 ```bash
 ./scripts/setup.sh                                 # turns on the repo's git hooks (required)
-python3.12 -m venv .venv && .venv/bin/pip install -e ".[dev]"
+python3.12 -m venv .venv && PIP=".venv/bin/python -m pip" bash scripts/pip_install.sh dev   # the locked versions
 .venv/bin/pip install -e ".[ml]"                   # optional: ML research (E1); macOS: brew install libomp
 cp .env.example .env                               # then add your Alpaca *paper* API keys
 .venv/bin/pytest -q                                # run the tests
@@ -272,7 +272,7 @@ PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor.combined --root ../paper-re
 ### How updates reach trading (verified releases; nothing for Jeff to do)
 
 Development lands on `main` all day, but the trading accounts never run a change the moment it is merged.
-Every push to `main` starts `release.yml`: lint, the full test suite, and a practice run (dry run, no orders) of
+A weekday 07:15 UTC run of `release.yml` (budget below) checks `main`: lint, the full test suite, and a practice run (dry run, no orders) of
 every account, both day-trade labs, the virtual tests, the monitor and the dashboard, each with its own keys. Only
 when **all** of them pass does it move the `last-green` tag to that commit and add a permanent record
 (`release/history/<time>-run<id>` tag). Every trading run, and the Mac backup, uses the commit `last-green` points
@@ -296,14 +296,29 @@ to (code and `config/`); state stays on `paper-reports`. A change that fails any
    green record with the same script is a re-promote and leaves no hold. `RELEASE_FREEZE=1` (repo variable) holds
    any promotion.
 3. **Test a branch by hand:** dispatch any trading workflow with `ref` = the branch (default `last-green`).
-4. **What's running:** `health.json` → `release` and the dashboard's "Code version" (sha, age); LOG alerts if
-   a run used untested `main`, the tag was missing or hand-moved, or no release was promoted for 3 days while
-   `main` moved on (`release_stuck`).
+4. **What's running:** `health.json` → `release` and the dashboard's "Code version" (sha, age, the latest
+   automatic check's outcome); LOG alerts if a run used untested `main`, the tag was missing or hand-moved, no
+   release was promoted for 3 days while `main` moved on (`release_stuck`), the newest `release.yml` run did not
+   pass (`release_failed`, same evening, from the minute-budget data the monitor already reads), or a rollback
+   hold is on (`release_hold`, from the tag's message).
 
 Safety details: if `last-green` is deleted or points to a commit with no record, trading uses the newest recorded
 commit; a promote that lands while a job starts can't split it (jobs check out the resolved sha); the tag only moves
 from a run on `main`, forward (an older re-run can't move it back) and atomically with its record. Older code
 refuses state written by a newer schema version (HALT_SAFE `state_schema_newer`) instead of misreading it.
+Package versions follow the release as well (next section), and the data caches carry a format marker
+(`data/cache_format.py`): a cache written by another format, pandas or numpy is moved aside and rebuilt cold (one
+slower run), never read. Whoever changes what a cache file holds bumps `FORMATS` (a test insists).
+
+**Dependency updates.** `pyproject.toml` keeps the version ranges; the exact versions, with the sha256 of every
+file, are locked in `requirements.txt` (what trading installs) and `requirements-dev.txt` (+ pytest, ruff, ...;
+what the tests install), pinning the same versions. Every workflow installs through `scripts/pip_install.sh` from the
+commit it checked out, in pip's hash-checking mode, so a new pandas or alpaca-py on PyPI can't reach trading
+between the 07:15 verification and the 12:50 run, and a rollback rolls the packages back too. To bump: edit
+`pyproject.toml` if a range changes, run `UV=<path to uv> bash scripts/lock_deps.sh` (`python3 -m pip install uv`
+in any scratch venv), commit both files: a normal change that trades only after `release.yml` passes with it.
+`tests/test_deps_lock.py` fails if `pyproject.toml` changed without a fresh lock. The Mac backup uses
+`~/alpha-bot/.venv`; after a bump: `PIP=".venv/bin/python -m pip" bash scripts/pip_install.sh dev`.
 
 **Residual risk:** GitHub always runs the workflow *files* of `main` as they are when a schedule fires, so a broken
 edit to `.github/workflows/*.yml` reaches trading immediately, release or not. The workflows are kept thin (check
