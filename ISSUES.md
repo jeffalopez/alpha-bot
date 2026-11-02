@@ -333,7 +333,7 @@ infrastructure chaos drills (`scripts/push_paper_reports.sh`), slot-5 leveraged-
 of the order path, CG-1 congressional study (❌ FAIL), security review + hardening, pre-flight review fixes
 (buying-power clip), cross-source data validation, FWD-0 real-fund forward benchmarks, P7 return stacking (❌ FAIL), fallback waits for in-progress GitHub runs (MR-5), Mac fallback verified for Monday.
 Moved there on 2026-11-02: signal → traded symbol map, SCV-1 small-cap value tilt (✅ PASS, B), docs/gate cleanup,
-release pipeline hardening (M3, M4, M8), daily cloud research engineer prepared, SCV-INTL (❌ narrow FAIL).
+release pipeline hardening (M3, M4, M8), daily cloud research engineer prepared, SCV-INTL (❌ narrow FAIL), dashboard "Today" view.
 
 - 2026-11-02: **Lab pre-trade review**: gate safe, 3 fixes.
 - 2026-11-02: **Fallback vs late/down Actions audit**. Two gaps fixed in `ops/fallback.py`: the
@@ -346,11 +346,10 @@ release pipeline hardening (M3, M4, M8), daily cloud research engineer prepared,
   27–31/1–4; release.yml `workflows` job on push only + docs-only skip; practice dispatches = class `manual`
   (generous, `force=true`); slot4 keys step-scoped; usage "X of 2,000 (Y%)". Model: scheduled 1,372 → 918
   min/month, with release every weekday 1,782 → 1,285; no key-holding jobs merged ([full][d11]).
-- 2026-11-02: **Dashboard "Today" view** (`monitor/dashboard.py`, top of `DASHBOARD.md`): one plain-English
-  line per account (what it did, top-3 holdings, today vs S&P 500 / control, partial fills, cash-trimmed buys
-  and top-ups, lab overnight trades, health, link to its daily report) + "What we learned today" (fills vs the
-  open from optional `reports/<slot>/execution.csv`, fill counts, control vs S&P). Monitor adds a display-only
-  `today_broker` to `health/<slot>.json` (no new calls; tiers/alerts unchanged). Tests: `test_dashboard_today.py`.
+- 2026-11-02: **TM-1 theme momentum** (Jeff's "winning themes like chips" question): FF-49 industry momentum and
+  vol-scaled top-decile 12-1 momentum on the top-500, pre-registered, DEV only, 24 rows (N 486 → 510): ❌ both FAIL
+  (PSR 0.51 / 0.46, SPA p 0.35); they tilted into chips when chips led, 45% / 40% of gains from tech. Grade C, no
+  slot or queue change → [theme_momentum_2026-11](research/results/theme_momentum_2026-11.md).
 
 [h10]: ./docs/history/done-2026-10.md
 [h11]: ./docs/history/done-2026-11.md

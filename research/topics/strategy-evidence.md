@@ -2,7 +2,7 @@
 
 > **Last reviewed:** 2026-11-01 · **Re-verify by:** 2027-11-01 (literature, yearly); Alpaca/regulatory bullets of the 2026-11 scout: 2027-01-31
 > **Grade summary:** mostly B (gross, long-short, in-sample); A only for meta-evidence on decay and costs (McLean-Pontiff, Chen-Velikov, Cederburg); support/resistance C
-> **Related slots:** slot1 B1 (vol targeting), slot2 STMOM, slot3 A1 quality, slot6 SM-1; SCV-1 exploration (small-value tilt; SCV-INTL confirmation FAIL narrowly, 2026-11-01)
+> **Related slots:** slot1 B1 (vol targeting), slot2 STMOM, slot3 A1 quality, slot6 SM-1; SCV-1 exploration (small-value tilt; SCV-INTL confirmation FAIL narrowly, 2026-11-01); TM-1 theme momentum (FAIL, 2026-11-02)
 > Part of the research knowledge base: read [RESEARCH.md](../../RESEARCH.md) first; conventions in [research/README.md](../README.md).
 > Moved here from RESEARCH.md on 2026-11-01 (restructure, content unchanged): "Strategy evidence: what actually beats the market", "Stock-selection signals: what survives (cross-sectional)", "Timing, allocation, ML, and intraday: evidence review" and "Monthly research scout, 2026-11". The first two overlap on profitability/quality and insider buying: the first is the short verdict, the second the detailed per-signal evidence.
 
@@ -145,6 +145,8 @@ date + 1 trading day.
 7. **Residual 12-1 momentum, volatility-scaled** (FF3 residuals, 36 months). About double
    raw momentum's Sharpe (≈ 0.90 vs 0.45 gross, 1926–2009; Blitz-Huij-Martens, JEF 2011) [B]; crash-prone.
 8. **Industry momentum** (6-month, FF-49 industries via SIC). Low weight.
+   *Tested 2026-11-02 (TM-1, DEV, top-500, point-in-time SIC): PSR 0.51, IC t 0.9 → FAIL; see
+   [Theme riding](#theme-riding-industry-momentum-and-crash-managed-stock-momentum-2026-11-02).*
 
 Optional: FINRA days-to-cover (free, using the publication date). Also Lazy Prices
 (10-K similarity), from the timing review above.
@@ -341,3 +343,30 @@ Sources: [Georgopoulou-Wang (IDEAS)](https://ideas.repec.org/a/oup/revfin/v21y20
 [Jacobsen-Zhang JIMF 2021](https://ideas.repec.org/a/eee/jimfin/v110y2021ics0261560620302242.html) ·
 [Frazzini-Pedersen BAB](https://www.johnhcochrane.com/s/BettingAgainstBeta.pdf) ·
 [AMP 2013](https://www.johnhcochrane.com/s/Value-and-Momentum-Everywhere.pdf)
+
+## Theme riding: industry momentum and crash-managed stock momentum (2026-11-02)
+
+**Researched:** 2026-11-02 for TM-1 (`research/prereg/explore_theme_mom.md`, Jeff's "chips while AI grows" question).
+RESEARCH.md checked first: Moskowitz-Grinblatt was already graded here (2026-11-01 scout, [A], horizon claim softened);
+Jegadeesh-Titman, Barroso-Santa-Clara and Daniel-Moskowitz were only linked, never graded, so they were looked up fresh
+(journal records and abstracts read; full texts not read, so table numbers are marked unverified) · **Re-verify by:**
+2027-11-02.
+
+| Claim | Source (primary) | Grade | Use here |
+|---|---|---|---|
+| Stocks with high 3–12-month past returns keep outperforming for months; reverses in later years | Jegadeesh & Titman, "Returns to Buying Winners and Selling Losers", *JF* 48(1):65–91 (1993), doi 10.1111/j.1540-6261.1993.tb04702.x (record read; the oft-quoted ≈ 1%/month for 12/3 is from summaries: **unverified**) | **B** (replicated widely, but gross, long-short; large-cap long-only weaker per Israel-Moskowitz 2013) | TM-B's 12-1 top-decile rule |
+| Industry momentum is strong and prevalent; individual-stock momentum is much weaker once industry momentum is controlled; holds after size, B/M and microstructure controls | Moskowitz & Grinblatt, "Do Industries Explain Momentum?", *JF* 54(4):1249–1290 (1999) (abstract re-read 2026-11-02) | **A** for the in-sample fact; **B** for investability (gross, long-short; replications mixed ex-US) | TM-A's FF-49 industry rule |
+| Momentum's risk is predictable; scaling it to constant vol nearly eliminates crashes and nearly doubles its Sharpe | Barroso & Santa-Clara, "Momentum has its moments", *JFE* 116(1):111–120 (2015), doi 10.1016/j.jfineco.2014.11.010 (abstract read; the 6-month realized-variance window and 12% target are from secondary descriptions: **unverified**) | **B** (long-short WML, gross) | TM-B's vol scaling (126-day window) |
+| Momentum crashes happen in "panic" states, after market falls and when the market rebounds; a dynamic strategy using forecasts of momentum's mean and variance roughly doubles static momentum's alpha and Sharpe | Daniel & Moskowitz, "Momentum crashes", *JFE* 122(2):221–247 (2016), doi 10.1016/j.jfineco.2015.12.002 (abstract via the journal record and NBER w20439) | **B** (long-short, gross; the crash is mostly a short-leg event) | Why a long-only test may gain less from crash protection |
+| Lead-lag / theme spillover through customer-supplier links | Cohen & Frazzini, "Economic Links and Predictable Returns", *JF* 2008 (known from the literature; not re-read) | **C** here (needs Compustat segment data: paid) | Skipped (no free point-in-time link data) |
+
+**What it means for the bot:** a mechanical "ride the winning theme" rule exists in the literature in two forms: buy
+the winning *industries* (TM-A) or the winning *stocks* (TM-B; in 2016–2022 these overlap heavily with tech). The
+evidence is long-short and gross; long-only large-cap versions keep less of it. Our own test is
+[theme_momentum_2026-11](../results/theme_momentum_2026-11.md).
+
+Sources: [JT 1993](https://ideas.repec.org/a/bla/jfinan/v48y1993i1p65-91.html) ·
+[MG 1999](https://ideas.repec.org/a/bla/jfinan/v54y1999i4p1249-1290.html) ·
+[BSC 2015](https://ideas.repec.org/a/eee/jfinec/v116y2015i1p111-120.html) ·
+[DM 2016 (NBER w20439)](https://www.nber.org/papers/w20439) ·
+[French Siccodes49](https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/Siccodes49.zip)

@@ -57,6 +57,9 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
 
 - 2026-11-01: RONI-1 Roni's "Investing 101" method (steps 3–7 as rules; 10-K/call reading omitted) ❌ FAIL, DEV
   2017–22: 6.7%/yr, Sharpe 0.40 vs SPY 11.2%, 0.57; trend gate costs most, insider boost ≈ 0 → [roni_method](research/results/roni_method_2026-11.md) (C).
+- 2026-11-02: TM-1 "theme riding" (FF-49 industry momentum; top-decile 12-1 momentum, vol-scaled) on the top-500
+  ❌ both FAIL on DEV (PSR 0.51 / 0.46, family SPA p 0.35); they did tilt into chips when chips led →
+  [theme_momentum_2026-11](research/results/theme_momentum_2026-11.md) (C).
 - 2026-11-01: research queue refilled with 9 runnable ideas (core execution: lag/tranching; R3-1 on unseen markets
   and 1928–60; post-2002 Halloween; ...), sources graded → [strategy-evidence](research/topics/strategy-evidence.md#queue-refill-2026-11-01-sources-for-the-new-research-queue-ideas) (none run).
 - 2026-11-01: SCV-INTL (SCV-1 rule on French international 2×3, 1990–2015, USD) ❌ FAIL narrowly: positive in 4/4
@@ -75,8 +78,6 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
   for live ≥ $100k → [execution_vehicles_2026-11](research/results/execution_vehicles_2026-11.md).
 - 2026-11-01: CG-1 House leaders' disclosed stock buys (exploration, DEV) ❌ FAIL: CAR₁₂₆ +0.2 % (t 0.3), Sharpe
   0.57 vs SPY 0.63 → [alt-data-behavioral](research/topics/alt-data-behavioral.md) (grade C).
-- 2026-11-01: RESEARCH.md restructured into this summary + `research/topics/` (content moved verbatim; old Index
-  archived in `research/archive/RESEARCH_index_pre_2026-11-01.md`).
 
 ## Current conclusions
 
