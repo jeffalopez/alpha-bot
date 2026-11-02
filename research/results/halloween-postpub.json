@@ -1,0 +1,720 @@
+{
+ "id": "halloween-postpub",
+ "prereg": "research/prereg/halloween-postpub.md",
+ "prereg_sha256": "f8b6a2b4de248bcf038db1e4926edf7ec4fd3cfac56d21dfe7a1539b33cddd57",
+ "prereg_commit": "0720afcaddd846aa7e0894172c0bfc8000d42120",
+ "kind": "exploration",
+ "family": "halloween",
+ "rerun": false,
+ "rerun_of": null,
+ "strategy": "alpha_bot.strategies.rq_halloween_postpub:HalloweenPostPub",
+ "params": {
+  "cash_symbol": "CASH"
+ },
+ "free_params": [],
+ "git_sha": "1111ff612739",
+ "run_at": "2026-11-02T06:38:02+00:00",
+ "verdict": "FAIL",
+ "bars": [
+  {
+   "bar": "PRE_DEV: sharpe_tbill > bench.sharpe_tbill",
+   "ok": false,
+   "detail": "0.4537 > 0.4558",
+   "checks": [
+    {
+     "country": null,
+     "lhs": 0.4536735315619079,
+     "rhs": 0.45577410295583975,
+     "ok": false
+    }
+   ]
+  },
+  {
+   "bar": "PRE_DEV: abs_max_drawdown <= bench.abs_max_drawdown",
+   "ok": true,
+   "detail": "0.3519 <= 0.5519",
+   "checks": [
+    {
+     "country": null,
+     "lhs": 0.35190777747447477,
+     "rhs": 0.551894402647053,
+     "ok": true
+    }
+   ]
+  },
+  {
+   "bar": "PRE_DEV: spa_p_volmatched <= 0.1",
+   "ok": false,
+   "detail": "0.4315 <= 0.1000",
+   "checks": [
+    {
+     "country": null,
+     "lhs": 0.4315,
+     "rhs": 0.1,
+     "ok": false
+    }
+   ]
+  },
+  {
+   "bar": "PRE_DEV: speed_limit_pass == 1",
+   "ok": true,
+   "detail": "1.0000 == 1.0000",
+   "checks": [
+    {
+     "country": null,
+     "lhs": 1.0,
+     "rhs": 1.0,
+     "ok": true
+    }
+   ]
+  },
+  {
+   "bar": "INTL: sharpe_tbill > bench.sharpe_tbill in \u2265 5 countries",
+   "ok": false,
+   "detail": "4/7 countries (need 5)",
+   "checks": [
+    {
+     "country": "EWJ",
+     "lhs": 0.20465878939919982,
+     "rhs": 0.26450843189837,
+     "ok": false
+    },
+    {
+     "country": "EWG",
+     "lhs": 0.36352441771576355,
+     "rhs": 0.3295117016214033,
+     "ok": true
+    },
+    {
+     "country": "EWU",
+     "lhs": 0.3311152948637315,
+     "rhs": 0.27233270542826604,
+     "ok": true
+    },
+    {
+     "country": "EWC",
+     "lhs": 0.3587624120340738,
+     "rhs": 0.41256861570591563,
+     "ok": false
+    },
+    {
+     "country": "EWA",
+     "lhs": 0.38993644518870874,
+     "rhs": 0.4165659985242482,
+     "ok": false
+    },
+    {
+     "country": "EWL",
+     "lhs": 0.46249191684133767,
+     "rhs": 0.4545291379356683,
+     "ok": true
+    },
+    {
+     "country": "EWQ",
+     "lhs": 0.3447082619070969,
+     "rhs": 0.3332277824666157,
+     "ok": true
+    }
+   ]
+  },
+  {
+   "bar": "INTL: abs_max_drawdown <= bench.abs_max_drawdown in \u2265 5 countries",
+   "ok": true,
+   "detail": "7/7 countries (need 5)",
+   "checks": [
+    {
+     "country": "EWJ",
+     "lhs": 0.31040992513595633,
+     "rhs": 0.5445280895746075,
+     "ok": true
+    },
+    {
+     "country": "EWG",
+     "lhs": 0.39694783704820635,
+     "rhs": 0.6309547817540736,
+     "ok": true
+    },
+    {
+     "country": "EWU",
+     "lhs": 0.42514621611598,
+     "rhs": 0.6399366722417077,
+     "ok": true
+    },
+    {
+     "country": "EWC",
+     "lhs": 0.4265757236909984,
+     "rhs": 0.6075023679439578,
+     "ok": true
+    },
+    {
+     "country": "EWA",
+     "lhs": 0.455395106362636,
+     "rhs": 0.6698002591738581,
+     "ok": true
+    },
+    {
+     "country": "EWL",
+     "lhs": 0.3273114983095671,
+     "rhs": 0.5161764550543555,
+     "ok": true
+    },
+    {
+     "country": "EWQ",
+     "lhs": 0.3922936516074852,
+     "rhs": 0.614073066931775,
+     "ok": true
+    }
+   ]
+  }
+ ],
+ "gates": {
+  "n_trials": 588,
+  "sr_variance": 0.0006827446893481407,
+  "spa": {
+   "PRE_DEV": {
+    "p": 1.0,
+    "p_volmatched": 0.4315,
+    "best": "main",
+    "members": [
+     "main"
+    ],
+    "n_obs": 3272,
+    "block_length": 4.673611055195462,
+    "bps": 10.0,
+    "missing": []
+   },
+   "INTL": {
+    "p": null,
+    "p_volmatched": null,
+    "members": [],
+    "why": "not computed for INTL (one series per country / monthly data)"
+   },
+   "DEV": {
+    "p": 1.0,
+    "p_volmatched": 1.0,
+    "best": "main",
+    "members": [
+     "main"
+    ],
+    "n_obs": 1761,
+    "block_length": 11.691090372603426,
+    "bps": 10.0,
+    "missing": []
+   },
+   "DEEPHIST": {
+    "p": null,
+    "p_volmatched": null,
+    "members": [],
+    "why": "not computed for DEEPHIST (one series per country / monthly data)"
+   }
+  }
+ },
+ "runs": [
+  {
+   "label": "main",
+   "role": "main",
+   "window": "PRE_DEV",
+   "bps": 10.0,
+   "country": null,
+   "strategy": "halloween_postpub",
+   "params": {
+    "cash_symbol": "CASH"
+   },
+   "kind": "robustness_predev",
+   "metrics": {
+    "sharpe": 0.5547979418786364,
+    "sharpe_tbill": 0.4536735315619079,
+    "cagr": 0.06518054307346932,
+    "vol": 0.1288123425754723,
+    "max_drawdown": -0.35190777747447477,
+    "abs_max_drawdown": 0.35190777747447477,
+    "turnover": 4.076583361642941,
+    "psr_excess": 0.2306389807958591,
+    "sharpe_vs_bench": -0.2035539490580883,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.031647459242924905,
+    "speed_limit_limit": 0.1466113502803903,
+    "speed_limit_pre_cost_sharpe": 0.5864454011215612,
+    "n_obs": 3272.0,
+    "period_start": "2003-01-02",
+    "period_end": "2015-12-31",
+    "dsr": 0.004509828730782595
+   },
+   "bench": {
+    "sharpe": 0.5237922453697854,
+    "sharpe_tbill": 0.45577410295583975,
+    "cagr": 0.0854328557318127,
+    "vol": 0.1915101809748129,
+    "max_drawdown": -0.551894402647053,
+    "abs_max_drawdown": 0.551894402647053
+   },
+   "returns_hash": "0c91c4cd82ae5d55"
+  },
+  {
+   "label": "main",
+   "role": "main",
+   "window": "PRE_DEV",
+   "bps": 5.0,
+   "country": null,
+   "strategy": "halloween_postpub",
+   "params": {
+    "cash_symbol": "CASH"
+   },
+   "kind": "stress",
+   "metrics": {
+    "sharpe": 0.570704628468497,
+    "sharpe_tbill": 0.46956549877807835,
+    "cagr": 0.0673567175333587,
+    "vol": 0.12879534027283315,
+    "max_drawdown": -0.3499605803357233,
+    "abs_max_drawdown": 0.3499605803357233,
+    "turnover": 4.07862063468724,
+    "psr_excess": 0.2464666335570671,
+    "sharpe_vs_bench": -0.1894856251626132,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.03166745494089544,
+    "speed_limit_limit": 0.14663458898473616,
+    "speed_limit_pre_cost_sharpe": 0.5865383559389447,
+    "n_obs": 3272.0,
+    "period_start": "2003-01-02",
+    "period_end": "2015-12-31",
+    "dsr": 0.005332148270644099
+   },
+   "bench": {
+    "sharpe": 0.5239919573936292,
+    "sharpe_tbill": 0.45597405465197033,
+    "cagr": 0.08547462366442993,
+    "vol": 0.19151092540268616,
+    "max_drawdown": -0.551894402647053,
+    "abs_max_drawdown": 0.551894402647053
+   },
+   "returns_hash": "67ed0f6bb6ee84e9"
+  },
+  {
+   "label": "main",
+   "role": "main",
+   "window": "PRE_DEV",
+   "bps": 20.0,
+   "country": null,
+   "strategy": "halloween_postpub",
+   "params": {
+    "cash_symbol": "CASH"
+   },
+   "kind": "stress",
+   "metrics": {
+    "sharpe": 0.522856096744802,
+    "sharpe_tbill": 0.4217976741260029,
+    "cagr": 0.060841549451603916,
+    "vol": 0.1288927872156545,
+    "max_drawdown": -0.3557846974650257,
+    "abs_max_drawdown": 0.3557846974650257,
+    "turnover": 4.072514915174236,
+    "psr_excess": 0.20087359557879436,
+    "sharpe_vs_bench": -0.23155841389197682,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.03159614283427967,
+    "speed_limit_limit": 0.14651209560334033,
+    "speed_limit_pre_cost_sharpe": 0.5860483824133613,
+    "n_obs": 3272.0,
+    "period_start": "2003-01-02",
+    "period_end": "2015-12-31",
+    "dsr": 0.003191304234382686
+   },
+   "bench": {
+    "sharpe": 0.5233925868769436,
+    "sharpe_tbill": 0.45537407349481934,
+    "cagr": 0.08534938723492358,
+    "vol": 0.1915089972165816,
+    "max_drawdown": -0.5518944026470529,
+    "abs_max_drawdown": 0.5518944026470529
+   },
+   "returns_hash": "f295ba3cd6e96b19"
+  },
+  {
+   "label": "main",
+   "role": "main",
+   "window": "INTL",
+   "bps": 10.0,
+   "country": "EWJ",
+   "strategy": "halloween_postpub@EWJ",
+   "params": {
+    "cash_symbol": "CASH",
+    "symbol": "EWJ"
+   },
+   "kind": "robustness_intl",
+   "metrics": {
+    "sharpe": 0.28929886626480544,
+    "sharpe_tbill": 0.20465878939919982,
+    "cagr": 0.03206598218491408,
+    "vol": 0.1460495786846612,
+    "max_drawdown": -0.31040992513595633,
+    "abs_max_drawdown": 0.31040992513595633,
+    "turnover": 4.049971875195311,
+    "psr_excess": 0.22344537514900065,
+    "sharpe_vs_bench": -0.16952439770562328,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.0277301167978012,
+    "speed_limit_limit": 0.07925724576565164,
+    "speed_limit_pre_cost_sharpe": 0.3170289830626066,
+    "n_obs": 5034.0,
+    "period_start": "2003-01-02",
+    "period_end": "2022-12-30",
+    "dsr": 4.477013524684104e-06
+   },
+   "bench": {
+    "sharpe": 0.3237369687609405,
+    "sharpe_tbill": 0.26450843189837,
+    "cagr": 0.046874068751962206,
+    "vol": 0.2087468723565424,
+    "max_drawdown": -0.5445280895746075,
+    "abs_max_drawdown": 0.5445280895746075
+   },
+   "returns_hash": "8859d203fc9adb5e"
+  },
+  {
+   "label": "main",
+   "role": "main",
+   "window": "INTL",
+   "bps": 10.0,
+   "country": "EWG",
+   "strategy": "halloween_postpub@EWG",
+   "params": {
+    "cash_symbol": "CASH",
+    "symbol": "EWG"
+   },
+   "kind": "robustness_intl",
+   "metrics": {
+    "sharpe": 0.4322703188116046,
+    "sharpe_tbill": 0.36352441771576355,
+    "cagr": 0.06340708711026677,
+    "vol": 0.17974405386122744,
+    "max_drawdown": -0.39694783704820635,
+    "abs_max_drawdown": 0.39694783704820635,
+    "turnover": 4.049971875195311,
+    "psr_excess": 0.3198024572063918,
+    "sharpe_vs_bench": -0.10458742388906736,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.02253188235268199,
+    "speed_limit_limit": 0.11370055029107166,
+    "speed_limit_pre_cost_sharpe": 0.45480220116428666,
+    "n_obs": 5034.0,
+    "period_start": "2003-01-02",
+    "period_end": "2022-12-30",
+    "dsr": 7.519382316933942e-05
+   },
+   "bench": {
+    "sharpe": 0.37770291310582876,
+    "sharpe_tbill": 0.3295117016214033,
+    "cagr": 0.06604637580398398,
+    "vol": 0.2564698567898968,
+    "max_drawdown": -0.6309547817540736,
+    "abs_max_drawdown": 0.6309547817540736
+   },
+   "returns_hash": "e788dee409da037c"
+  },
+  {
+   "label": "main",
+   "role": "main",
+   "window": "INTL",
+   "bps": 10.0,
+   "country": "EWU",
+   "strategy": "halloween_postpub@EWU",
+   "params": {
+    "cash_symbol": "CASH",
+    "symbol": "EWU"
+   },
+   "kind": "robustness_intl",
+   "metrics": {
+    "sharpe": 0.4074130138576791,
+    "sharpe_tbill": 0.3311152948637315,
+    "cagr": 0.05421970089646155,
+    "vol": 0.1620170227524119,
+    "max_drawdown": -0.42514621611598,
+    "abs_max_drawdown": 0.42514621611598,
+    "turnover": 4.049971875195311,
+    "psr_excess": 0.40360034433283687,
+    "sharpe_vs_bench": -0.0545944747206556,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.024997199716379932,
+    "speed_limit_limit": 0.10810255339351477,
+    "speed_limit_pre_cost_sharpe": 0.43241021357405907,
+    "n_obs": 5034.0,
+    "period_start": "2003-01-02",
+    "period_end": "2022-12-30",
+    "dsr": 5.1468674505561474e-05
+   },
+   "bench": {
+    "sharpe": 0.3261675748907702,
+    "sharpe_tbill": 0.27233270542826604,
+    "cagr": 0.04963278486284173,
+    "vol": 0.22964747191422194,
+    "max_drawdown": -0.6399366722417077,
+    "abs_max_drawdown": 0.6399366722417077
+   },
+   "returns_hash": "b1a03de1b5dc78ee"
+  },
+  {
+   "label": "main",
+   "role": "main",
+   "window": "INTL",
+   "bps": 10.0,
+   "country": "EWC",
+   "strategy": "halloween_postpub@EWC",
+   "params": {
+    "cash_symbol": "CASH",
+    "symbol": "EWC"
+   },
+   "kind": "robustness_intl",
+   "metrics": {
+    "sharpe": 0.43574862490396177,
+    "sharpe_tbill": 0.3587624120340738,
+    "cagr": 0.058637225863869435,
+    "vol": 0.16059406792862702,
+    "max_drawdown": -0.4265757236909984,
+    "abs_max_drawdown": 0.4265757236909984,
+    "turnover": 4.049971875195311,
+    "psr_excess": 0.1608718576603677,
+    "sharpe_vs_bench": -0.22223335068826475,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.025218689129882708,
+    "speed_limit_limit": 0.11524182850846112,
+    "speed_limit_pre_cost_sharpe": 0.4609673140338445,
+    "n_obs": 5034.0,
+    "period_start": "2003-01-02",
+    "period_end": "2022-12-30",
+    "dsr": 9.066932517920456e-05
+   },
+   "bench": {
+    "sharpe": 0.46794166232548456,
+    "sharpe_tbill": 0.41256861570591563,
+    "cagr": 0.08265366885757985,
+    "vol": 0.2232731137463543,
+    "max_drawdown": -0.6075023679439578,
+    "abs_max_drawdown": 0.6075023679439578
+   },
+   "returns_hash": "346d7870c845bfae"
+  },
+  {
+   "label": "main",
+   "role": "main",
+   "window": "INTL",
+   "bps": 10.0,
+   "country": "EWA",
+   "strategy": "halloween_postpub@EWA",
+   "params": {
+    "cash_symbol": "CASH",
+    "symbol": "EWA"
+   },
+   "kind": "robustness_intl",
+   "metrics": {
+    "sharpe": 0.4531568453515192,
+    "sharpe_tbill": 0.38993644518870874,
+    "cagr": 0.07183402847901221,
+    "vol": 0.19551164392336987,
+    "max_drawdown": -0.455395106362636,
+    "abs_max_drawdown": 0.455395106362636,
+    "turnover": 4.049971875195311,
+    "psr_excess": 0.18787709923090495,
+    "sharpe_vs_bench": -0.19763488565739468,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.020714734907465074,
+    "speed_limit_limit": 0.11846789506474605,
+    "speed_limit_pre_cost_sharpe": 0.4738715802589842,
+    "n_obs": 5034.0,
+    "period_start": "2003-01-02",
+    "period_end": "2022-12-30",
+    "dsr": 0.00011269366615640486
+   },
+   "bench": {
+    "sharpe": 0.46161288296221015,
+    "sharpe_tbill": 0.4165659985242482,
+    "cagr": 0.09300321890954844,
+    "vol": 0.27435432679811944,
+    "max_drawdown": -0.6698002591738581,
+    "abs_max_drawdown": 0.6698002591738581
+   },
+   "returns_hash": "ba2584ddbd490d1f"
+  },
+  {
+   "label": "main",
+   "role": "main",
+   "window": "INTL",
+   "bps": 10.0,
+   "country": "EWL",
+   "strategy": "halloween_postpub@EWL",
+   "params": {
+    "cash_symbol": "CASH",
+    "symbol": "EWL"
+   },
+   "kind": "robustness_intl",
+   "metrics": {
+    "sharpe": 0.5489507427471629,
+    "sharpe_tbill": 0.46249191684133767,
+    "cagr": 0.07059079325017437,
+    "vol": 0.14298118596913081,
+    "max_drawdown": -0.3273114983095671,
+    "abs_max_drawdown": 0.3273114983095671,
+    "turnover": 4.049971875195311,
+    "psr_excess": 0.21694211422198817,
+    "sharpe_vs_bench": -0.17522751249389432,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.0283252082974727,
+    "speed_limit_limit": 0.14431898776115892,
+    "speed_limit_pre_cost_sharpe": 0.5772759510446357,
+    "n_obs": 5034.0,
+    "period_start": "2003-01-02",
+    "period_end": "2022-12-30",
+    "dsr": 0.0005875129077433372
+   },
+   "bench": {
+    "sharpe": 0.5166939528805233,
+    "sharpe_tbill": 0.4545291379356683,
+    "cagr": 0.08646367186217985,
+    "vol": 0.19893425707914483,
+    "max_drawdown": -0.5161764550543555,
+    "abs_max_drawdown": 0.5161764550543555
+   },
+   "returns_hash": "41b2d8f19f3a755c"
+  },
+  {
+   "label": "main",
+   "role": "main",
+   "window": "INTL",
+   "bps": 10.0,
+   "country": "EWQ",
+   "strategy": "halloween_postpub@EWQ",
+   "params": {
+    "cash_symbol": "CASH",
+    "symbol": "EWQ"
+   },
+   "kind": "robustness_intl",
+   "metrics": {
+    "sharpe": 0.4135489441293594,
+    "sharpe_tbill": 0.3447082619070969,
+    "cagr": 0.05978021928490351,
+    "vol": 0.17953456561769898,
+    "max_drawdown": -0.3922936516074852,
+    "abs_max_drawdown": 0.3922936516074852,
+    "turnover": 4.049971875195311,
+    "psr_excess": 0.28677042463494695,
+    "sharpe_vs_bench": -0.1260471468992645,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.022558173470724988,
+    "speed_limit_limit": 0.10902677940002109,
+    "speed_limit_pre_cost_sharpe": 0.43610711760008436,
+    "n_obs": 5034.0,
+    "period_start": "2003-01-02",
+    "period_end": "2022-12-30",
+    "dsr": 5.358027621271688e-05
+   },
+   "bench": {
+    "sharpe": 0.3820118300989324,
+    "sharpe_tbill": 0.3332277824666157,
+    "cagr": 0.06672017189263313,
+    "vol": 0.2534447019649672,
+    "max_drawdown": -0.614073066931775,
+    "abs_max_drawdown": 0.614073066931775
+   },
+   "returns_hash": "73828c750315786b"
+  },
+  {
+   "label": "main",
+   "role": "main",
+   "window": "DEV",
+   "bps": 10.0,
+   "country": null,
+   "strategy": "halloween_postpub",
+   "params": {
+    "cash_symbol": "CASH"
+   },
+   "kind": "exploration",
+   "metrics": {
+    "sharpe": 0.41368634959255596,
+    "sharpe_tbill": 0.34151333346084467,
+    "cagr": 0.053269781078107536,
+    "vol": 0.15442217055199717,
+    "max_drawdown": -0.33717263923504404,
+    "abs_max_drawdown": 0.33717263923504404,
+    "turnover": 4.143416175198241,
+    "psr_excess": 0.06876035695116678,
+    "sharpe_vs_bench": -0.5732022411944518,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.026831744174992452,
+    "speed_limit_limit": 0.11012952344188708,
+    "speed_limit_pre_cost_sharpe": 0.4405180937675483,
+    "n_obs": 1761.0,
+    "period_start": "2016-01-04",
+    "period_end": "2022-12-30",
+    "dsr": 0.011235264490684294
+   },
+   "bench": {
+    "sharpe": 0.6717780491926248,
+    "sharpe_tbill": 0.6131625438914654,
+    "cagr": 0.11587510742120144,
+    "vol": 0.1903318932458427,
+    "max_drawdown": -0.33717263923504415,
+    "abs_max_drawdown": 0.33717263923504415
+   },
+   "returns_hash": "bd687b42d1f99f80"
+  },
+  {
+   "label": "main",
+   "role": "main",
+   "window": "DEEPHIST",
+   "bps": 10.0,
+   "country": null,
+   "strategy": "deephist|halloween_postpub",
+   "params": {
+    "cash_symbol": "CASH"
+   },
+   "kind": "robustness_deephist",
+   "metrics": {
+    "sharpe": 0.47338771130683965,
+    "sharpe_tbill": 0.9303562090106008,
+    "cagr": 0.05611622493994872,
+    "vol": 0.13428281777101048,
+    "max_drawdown": -0.5745803514863241,
+    "abs_max_drawdown": 0.5745803514863241,
+    "turnover": 2.5115111190042048,
+    "psr_excess": null,
+    "sharpe_vs_bench": -0.26201398152160255,
+    "dsr": null,
+    "speed_limit_pass": null,
+    "speed_limit_cost": null,
+    "n_obs": 504.0,
+    "period_start": "1928-01-31",
+    "period_end": "1969-12-31"
+   },
+   "bench": {
+    "sharpe": 0.49870187106673336,
+    "sharpe_tbill": 0.7241473348792526,
+    "cagr": 0.087608282666513,
+    "vol": 0.21466208001865675,
+    "max_drawdown": -0.8365224657023862,
+    "abs_max_drawdown": 0.8365224657023862
+   },
+   "returns_hash": null
+  }
+ ],
+ "registry_match": [],
+ "reproduced": null,
+ "rows_logged": 12,
+ "trials_added": 12,
+ "data_fingerprints": {
+  "PRE_DEV": "56495a9e7501b9d5",
+  "INTL/EWJ": "fd42a3515faf455e",
+  "INTL/EWG": "586024a9f4491ec3",
+  "INTL/EWU": "0d6f97d9445773ac",
+  "INTL/EWC": "25f873031778316c",
+  "INTL/EWA": "35488f839cda6cc1",
+  "INTL/EWL": "4af3bc0323628e4c",
+  "INTL/EWQ": "f067e47212e8ff48",
+  "DEV": "17fad075f2d3d26d",
+  "DEEPHIST": "e36e896363927098"
+ },
+ "family_rebuild": {
+  "rebuilt": [],
+  "unresolved": []
+ },
+ "venue": "mac_sandbox"
+}
