@@ -146,6 +146,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `strategies/factor_etf.py` | ⚗️ C1 `factor_etf_blend`: equal-risk QUAL/USMV/MTUM blend. |
 | `strategies/explore_diversifier.py` | ⚗️ D8 diversifier-first trend sleeve. |
 | `strategies/rq_mom_qqq.py` | ⚗️ Research queue MOM-QQQ `qqq_voltarget`: the frozen B1 rule on QQQ. |
+| `strategies/rq_core_lag1.py` | ⚗️ Research queue CORE-LAG1 `core_lag1`: the R4-1 core executed one session late. |
 
 **Machine learning (`ml/`)** ⚗️
 
