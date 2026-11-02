@@ -1,0 +1,18 @@
+{
+ "age_days": 0.0,
+ "alerts": [],
+ "at": "2026-11-02T01:02:52+00:00",
+ "job": "paper-trade/paper",
+ "main_sha": "3e8e8f7f496e8fa664c11ae8e87b0a0d30230dd6",
+ "record": {
+  "at": "2026-11-02T01:02:15+00:00",
+  "name": "release/history/20261102T010215Z-run41369707547",
+  "run_id": 41369707547,
+  "sha": "3e8e8f7f496e8fa664c11ae8e87b0a0d30230dd6"
+ },
+ "ref": "3e8e8f7f496e8fa664c11ae8e87b0a0d30230dd6",
+ "requested": "last-green",
+ "sha": "3e8e8f7f496e8fa664c11ae8e87b0a0d30230dd6",
+ "source": "last-green",
+ "tag_sha": "3e8e8f7f496e8fa664c11ae8e87b0a0d30230dd6"
+}
