@@ -20,9 +20,10 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 ## 📌 Decisions made
 
+- 2026-11-02: slot2 stays stmom_top500_long for now; SB-3 tracked as virtual from day 1; switch slot2 → flagship SB-3 at the 2026-12-01 rebalance if its forward record and execution look sound (virtual tracks an ETF book closely; slot5 already measures 3× ETF fills; a cutover-night slot change was judged not worth the risk). Flagship rule: [superbot_2026-11](research/results/superbot_2026-11.md#flagship-rule-decided-2026-11-02).
 - 2026-11-02: **C2 `b1_gold` forward check starts Mon 11-02** (virtual, no orders; PASSed round 4, ρ 0.94 with B1; it was mislabeled "not implemented"). Not part of the pre-registered exam.
-- 2026-11-02: **SCV-1 forward check starts Mon 11-02** (virtual, no orders): `fwd0_scv_avuv` (75% SPY + 25% AVUV, the 0.25% fee the test used) and `fwd0_scv_ijs` (index variant), monthly. Why: SCV-1 passed (grade B) and its result names forward paper as the only unseen-data confirmation. Observational only, not part of the pre-registered forward exam; compare with slot9 SPY.
-- 2026-11-02: Merged the Linux-CI parity fixes: tests/conftest.py strips workflow-level env (GITHUB_*/RUNNER_*, ALPHA_BOT_KILL_SWITCH, TRADING_MODE, OUT, BUDGET_*, …) so release.yml can promote during a kill-switch halt; the fallback replay uses its own git identity. Test: tests/test_ci_env_parity.py.
+- 2026-11-02: **SCV-1 forward check starts Mon 11-02** (virtual `fwd0_scv_avuv`/`_ijs`; not in the exam). [full][d11]
+- 2026-11-02: Merged the Linux-CI parity fixes (conftest strips workflow env; `tests/test_ci_env_parity.py`). [full][d11]
 - 2026-11-02: Roni's method (steps 3–7, rules-based) ❌ FAIL on DEV: 6.7%/yr vs SPY 11.2%, Sharpe 0.40 vs 0.57 (grade C; family roni_method, 13 rows) → [roni_method_2026-11](research/results/roni_method_2026-11.md).
 - 2026-11-02: Merged the P9 data-fix follow-ups: no verdict, grade or band changed; 83 `kind=rerun` rows → [data_fixes_followup_2026-11](research/results/data_fixes_followup_2026-11.md).
 - 2026-11-02: **Execution telemetry merged** (every paper slot; observation only, orders byte-identical). [full][d11]
@@ -172,6 +173,10 @@ Newest first, one line each; the full text is behind each [full] link.
 
 ### Forward exam and go-live
 
+- [ ] **2026-12-01: slot2 → flagship SB-3** (`superbot_growth`, gold_share 0.2, scv AVUV, BIL; collar 5% as slot5) if
+  `sb3_superbot`'s virtual record and slot5's 3× fills look sound. Re-point slot2-as-stock-slot tests to slot3/6:
+  test_rehearsal_monday/_week/_scenarios, test_fallback, test_slots, test_local_dryrun, prewarm slot2
+  (paper-trade.yml, test_budget, test_research_budget_safety); then a local dry run of slot2.
 - [ ] **Build `scripts/forward_exam.py` before session 126 (2027-05-05)**: it implements
   `research/prereg/forward_exam_2026-11.md` §5–§8 exactly (research re-run on total-return bars, dividends
   added back to paper, block vol by SPY regime, B4 episodes, one-sided C test). Test it on synthetic data. It may
@@ -333,12 +338,11 @@ of the order path, CG-1 congressional study (❌ FAIL), security review + harden
 (buying-power clip), cross-source data validation, FWD-0 real-fund forward benchmarks, P7 return stacking (❌ FAIL), fallback waits for in-progress GitHub runs (MR-5), Mac fallback verified for Monday.
 Moved there on 2026-11-02: signal → traded symbol map, SCV-1 small-cap value tilt (✅ PASS, B), docs/gate cleanup,
 release pipeline hardening (M3, M4, M8), daily cloud research engineer prepared, SCV-INTL (❌ narrow FAIL), dashboard "Today" view,
-research engineer sandbox, live.py review fixes (low), Monday rehearsal, lab pre-trade review, TM-1 theme momentum (❌ FAIL).
+research engineer sandbox, live.py review fixes (low), Monday rehearsal, lab pre-trade review, TM-1 theme momentum (❌ FAIL), learned-vs-implemented audit.
 
-- 2026-11-02: **Learned-vs-implemented audit** (Jeff): 32 findings vs code ([table](research/reviews/learned_vs_implemented_2026-11-02.md)).
-  Done: C2 `b1_gold` virtual forward test (was mislabeled "not implemented"); slot5 flagged IRA-only (TAX-1,
-  comment); RESEARCH.md virtual list + N 523. Already in code: OPG/collars, fees, telemetry, fill-realism, vehicles,
-  caps. Frozen by the exam: TME for `o_tlt`, SCV legs, thin-leg `day` limits, tax tweaks, sector cap.
+- 2026-11-02: **SB super-bot combinations** (one combined bot): prereg first, 31 rows (N 554). SB-1 growth + SCV
+  ❌; SB-2 core + gold ✅; SB-3 growth on core + gold + SCV ✅ (B− vs SPY; beats core_growth only thinly on DEV, C)
+  → [superbot_2026-11](research/results/superbot_2026-11.md). SB-2/3 virtual from 11-02.
 
 [h10]: ./docs/history/done-2026-10.md
 [h11]: ./docs/history/done-2026-11.md

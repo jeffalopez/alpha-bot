@@ -329,6 +329,20 @@ virtual:
       symbols: [SPY, GLD, BIL]
       lookback: 320                    # B1's own lookback; the gold drift resets at each month-end
       start: "2026-10-30"                # decide at Fri 10-30 close → first simulated fill Mon 11-02 open (future)
+    # SB super-bot combinations (prereg research/prereg/superbot_2026-11.md; both PASSED 2026-11-02, results
+    # research/results/superbot_2026-11.md): forward checks only, from the merge on. Seen windows → grade B / C.
+    sb2_core_gold:                     # SB-2: R4-1 core + 20% GLD sleeve (C2 mechanics: month-end / 5 pp drift resets)
+      strategy: superbot_core
+      params: {cash_symbol: BIL}       # tilt 0, gold_share 0.20: strategy defaults
+      symbols: [SPY, EFA, IEF, TLT, GLD, DBC, BIL]
+      lookback: 1400                   # the core's 1260 + the gold drift on the core's own simulated returns
+      start: "2026-10-30"                # decide at Fri 10-30 close → first simulated fill Mon 11-02 open (future)
+    sb3_superbot:                      # SB-3 (flagship v1 candidate): core_growth on [core + 20% gold + 25% SCV tilt]
+      strategy: superbot_growth
+      params: {cash_symbol: BIL, gold_share: 0.2, scv_symbol: AVUV}   # tilt 0.25, σ* 20%, cap 2.5: defaults
+      symbols: [SPY, EFA, IEF, TLT, GLD, DBC, BIL, AVUV, UPRO, EFO, TYD, TMF, UGL]
+      lookback: 1400
+      start: "2026-10-30"                # decide at Fri 10-30 close → first simulated fill Mon 11-02 open (future)
   # FWD-0 slot5 cost check: each R7-1 leveraged ETF vs m x underlying - (m-1) x T-bill (BIL) - fee, daily
   # (reports/virtual/financing_gap/; multiples and fees from data/levered.py FUNDS). Information only.
   financing_gap:
