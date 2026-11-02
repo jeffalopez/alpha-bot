@@ -1,6 +1,6 @@
 # Alternative-data and behavioral edges
 
-> **Last reviewed:** 2026-11-01 · **Re-verify by:** 2027-11-01 (yearly)
+> **Last reviewed:** 2026-11-01 (short-interest data check 2026-11-02, re-verify 2027-05-01) · **Re-verify by:** 2027-11-01 (yearly)
 > **Grade summary:** mostly B (peer-reviewed, gross); several C; our alt-data tests FAILED
 > **Related slots:** slot2 STMOM (behavioral), none else (exploration)
 > Part of the research knowledge base: read [RESEARCH.md](../../RESEARCH.md) first; conventions in [research/README.md](../README.md).
@@ -220,3 +220,44 @@ Sources: [JKX](https://www.aidf.nus.edu.sg/wp-content/uploads/2022/02/Xiu-Re-Ima
 [Index effect decay](https://www.nber.org/system/files/working_papers/w30748/w30748.pdf) ·
 [Buyback decay](https://cxoadvisory.com/buybacks-secondaries/market-adapted-to-buybacks-and-secondaries) ·
 [Medhat-Schmeling STMOM](https://openaccess.city.ac.uk/id/eprint/31278/1/MS_short_term_mom_v27.pdf)
+
+## Short interest and fails-to-deliver: free point-in-time data check (2026-11-02)
+
+**Researched:** 2026-11-02 (fresh web check of official pages; nothing on this in RESEARCH.md before) · **Re-verify
+by:** 2027-05-01 (data products change) · **Verdict: BLOCKED. There is no free point-in-time short interest for
+exchange-listed stocks in 2016–2022, so ideas SI-a (avoid the top days-to-cover decile in the top 500) and SI-b
+(aggregate short interest timing the SPY sleeve) were stopped before any pre-registration or backtest.**
+
+- **FINRA equity short interest** (Rule 4560, twice a month) [A, fact: official page read 2026-11-02]: the files
+  page says "Prior to June 2021, the data contains short interest positions in over-the-counter securities only"
+  and "does not reflect short interest data in exchange-listed securities". The archive goes back to 2014, but only
+  for OTC securities. So FINRA's free data covers top-500 names only from June 2021: about 36 bi-monthly
+  observations inside DEV, all in one regime (2021–22). That is too short for a cross-sectional test with t ≥ 2,
+  and useless for an aggregate timing series (Rapach-Ringgenberg-Zhou use 1973–2014).
+- **NYSE Group Short Interest** (NYSE, Arca, American; semi-monthly, history from 1988) is a listed **data
+  product** in NYSE's catalog (licensed; not free) [B, catalog page via search, pricing not shown]. **Nasdaq**: the
+  full short interest file is delivered by secure FTP through Nasdaq sales [B, Nasdaq fact sheet via search];
+  Nasdaq.com shows a short per-stock recent history, which is not a point-in-time bulk archive. **Cboe**: a free
+  summary covering only Cboe-listed securities, with the current month online [A, page read].
+- **Goyal-Welch `shtint`** (the aggregate series in the GWZ dataset) is a full-sample-detrended version, so using it
+  is look-ahead. It was already dropped in the R4 macro test (results-exploration-stocks.md) [A, fact].
+- **SEC fails-to-deliver** (free, Feb 2004 →, half-monthly; first half posted at month-end, second half "at about
+  the 15th of the next month", posting date not guaranteed) [A, fact: sec.gov page read]. It is **not short
+  interest**. The SEC says fails "are not necessarily the result of short selling", and the figure is a cumulative
+  settlement-fail balance whose age can't be read. Before 2008-09-16 only fails ≥ 10,000 shares were listed. The
+  papers in the task (Asquith-Pathak-Ritter 2005; Boehmer-Huszar-Jordan 2010; Hong et al. days-to-cover, NBER
+  w21166; Rapach-Ringgenberg-Zhou 2016) test short *interest*, not fails. An FTD sort would be a new, weakly grounded
+  hypothesis (large-cap fails are mostly ETF and settlement noise), not a test of theirs. **Not substituted.**
+- **FINRA Reg SHO daily short-sale volume** (free since 2009) is short *volume* (including market-maker hedging),
+  not positions, so it isn't a substitute either.
+- **What would unblock it:** a licensed NYSE/Nasdaq short interest history (paid: Jeff's call, CLAUDE.md §3), or
+  waiting until FINRA's post-June-2021 exchange-listed series is long enough, which only adds holdout-period data
+  (2023+, locked) and so can't be used for design.
+
+Sources: [FINRA short interest files](https://finra.org/finra-data/browse-catalog/equity-short-interest/files) ·
+[FINRA short interest data](https://www.finra.org/finra-data/browse-catalog/equity-short-interest/data) ·
+[NYSE Group Short Interest](https://www.nyse.com/data-products/catalog/nyse-group-short-interest) ·
+[Nasdaq Trader short interest](https://nasdaqtrader.com/trader.aspx?id=ShortInterest) ·
+[Cboe short interest](https://www.cboe.com/us/equities/market_statistics/short_interest) ·
+[SEC fails-to-deliver](https://www.sec.gov/data-research/sec-markets-data/fails-deliver-data) ·
+[Days to cover (NBER w21166)](https://nber.org/papers/w21166)

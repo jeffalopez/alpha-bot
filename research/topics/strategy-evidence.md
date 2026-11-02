@@ -1,6 +1,6 @@
 # Strategy evidence: what the literature says beats the market
 
-> **Last reviewed:** 2026-11-01 · **Re-verify by:** 2027-11-01 (literature, yearly); Alpaca/regulatory bullets of the 2026-11 scout: 2027-01-31
+> **Last reviewed:** 2026-11-01 (EAP section 2026-11-02) · **Re-verify by:** 2027-11-01 (literature, yearly); Alpaca/regulatory bullets of the 2026-11 scout: 2027-01-31
 > **Grade summary:** mostly B (gross, long-short, in-sample); A only for meta-evidence on decay and costs (McLean-Pontiff, Chen-Velikov, Cederburg); support/resistance C
 > **Related slots:** slot1 B1 (vol targeting), slot2 STMOM, slot3 A1 quality, slot6 SM-1; SCV-1 exploration (small-value tilt; SCV-INTL confirmation FAIL narrowly, 2026-11-01); TM-1 theme momentum (FAIL, 2026-11-02)
 > Part of the research knowledge base: read [RESEARCH.md](../../RESEARCH.md) first; conventions in [research/README.md](../README.md).
@@ -148,7 +148,7 @@ date + 1 trading day.
    *Tested 2026-11-02 (TM-1, DEV, top-500, point-in-time SIC): PSR 0.51, IC t 0.9 → FAIL; see
    [Theme riding](#theme-riding-industry-momentum-and-crash-managed-stock-momentum-2026-11-02).*
 
-Optional: FINRA days-to-cover (free, using the publication date). Also Lazy Prices
+Optional: ~~FINRA days-to-cover (free, using the publication date)~~ ✎ 2026-11-02: FINRA's free files cover exchange-listed stocks only from June 2021, so there's no free point-in-time history for DEV → [alt-data-behavioral](alt-data-behavioral.md#short-interest-and-fails-to-deliver-free-point-in-time-data-check-2026-11-02). Also Lazy Prices
 (10-K similarity), from the timing review above.
 
 **Don't bother:** analyst revisions (not free), short-term reversal, calendar
@@ -370,3 +370,30 @@ Sources: [JT 1993](https://ideas.repec.org/a/bla/jfinan/v48y1993i1p65-91.html) �
 [BSC 2015](https://ideas.repec.org/a/eee/jfinec/v116y2015i1p111-120.html) ·
 [DM 2016 (NBER w20439)](https://www.nber.org/papers/w20439) ·
 [French Siccodes49](https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/Siccodes49.zip)
+
+## Earnings-announcement premium (EAP) (2026-11-02)
+
+**Researched:** 2026-11-02 (fresh: abstracts and official pages read; full texts not opened, so the details are C
+unless noted) · **Re-verify by:** 2027-11-01 · **Our test:** EAP-1 ❌ FAIL →
+[explore_eap_8k](../results/explore_eap_8k.md) (C).
+
+- **Frazzini & Lamont (2007), "The Earnings Announcement Premium and Trading Volume", NBER w13090** [B: gross,
+  in-sample; abstract read on aqr.com]: monthly strategies earn 7–18%/yr excess. Buying every stock expected to
+  announce next month and shorting the rest earns "over 60 basis points per month". The premium is "strong in large
+  capitalization stocks", "not only confined to the three-day window", "lasts about 20 days", and appears "since
+  1927". Expected announcers are predicted from past announcement months (the details are in the full text, not
+  verified).
+- **Savor & Wilson (2016), "Earnings Announcements and Systematic Risk", JF 71(1) 83–138** [B, abstract via
+  secondary pages]: expected announcers earn ≈ 9.9%/yr abnormal. The authors call it a risk premium, since announcer
+  returns forecast aggregate earnings.
+- **Barber, De George, Lehavy & Trueman (2013), JFE 108(1) 118–138** [B, abstract]: significant in 9 of 20
+  countries, larger where idiosyncratic volatility rises most at announcements.
+- **Decay** [A, as general evidence]: McLean-Pontiff (see conclusion 9). No post-2016 large-cap study was found.
+- **Our DEV test (EAP-1, 2016–22, top 500, predicted = last year's 8-K Item 2.02 session + 52 weeks, window
+  [P−10, P+1]):** event-time mean net AR vs SPY −0.04% per window (t −0.26, n 12,363). The *actual*-date oracle is
+  also ≈ 0 (t −0.64). The portfolio made 8.6%/yr vs SPY 11.6% at 5 bps, with 57 turns/yr. **The large-cap EAP is
+  absent in DEV.** Any revisit needs a new population (small/mid caps with per-name spreads).
+
+Sources: [Frazzini-Lamont (AQR page)](https://www.aqr.com/Insights/Research/Working-Paper/The-Earnings-Announcement-Premium-and-Trading-Volume) ·
+[NBER w13090](https://www.nber.org/papers/w13090) · Savor-Wilson, JF 2016, DOI 10.1111/jofi.12361 ·
+Barber et al., JFE 2013, DOI 10.1016/j.jfineco.2012.10.006

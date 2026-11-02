@@ -55,6 +55,10 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
 
 *(Max 10 lines, newest first, one line each; pruned monthly. Detail goes into the topic file.)*
 
+- 2026-11-02: EAP-1 earnings-announcement premium (top-500, predicted = last year's 8-K 2.02 date + 52 wk, hold P−10…P+1)
+  ❌ FAIL: window AR vs SPY −0.04% (t −0.26; actual-date oracle ≈ 0 too), 8.6%/yr vs SPY 11.6%, 57 turns/yr → [explore_eap_8k](research/results/explore_eap_8k.md) (C).
+  Short interest (SI-a/b) **blocked**: FINRA's free files cover exchange-listed stocks only from 2021-06 → [alt-data-behavioral](research/topics/alt-data-behavioral.md#short-interest-and-fails-to-deliver-free-point-in-time-data-check-2026-11-02);
+  FWD-AI-1 can't be backtested (no fair DEV slice; post-cutoff slice is holdout) → [ai-ml-prediction](research/topics/ai-ml-prediction.md#can-fwd-ai-1-be-backtested-on-20162022-data-question-2026-11-02).
 - 2026-11-02: SB super-bot combinations (composition only): SB-1 growth + 25% SCV ❌ (DEV); SB-2 core + 20% gold ✅;
   SB-3 growth on core + gold + SCV ✅ (PRE_DEV 12.9%/0.60/−34% vs SPY 8.9%/0.41/−55%; DEV beats core_growth only thinly; SPA p 0.08,
   DSR ≈ 0) → [superbot_2026-11](research/results/superbot_2026-11.md) (B− vs SPY, C "beats parent"; forward candidate).
@@ -77,9 +81,6 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
   [data_fixes_followup_2026-11](research/results/data_fixes_followup_2026-11.md) (A).
 - 2026-11-01: SCV-1 75% market + 25% small-cap value (French 1926–2015, net 0.25% fee + costs) ✅ PASS (exploration):
   +1.22 pp/yr (t 3.3), 7/9 decades; post-1993 only +0.88 (t 1.45), DEV flat → [explore_scv1](research/results/explore_scv1_smallvalue_tilt.md) (B).
-- 2026-11-01: P9 data fixes `dq1` (Alpaca stock panels: 28 spin-off/stock-dividend factors, BHVN handoff, 690 late-print
-  closes) are now the research default; SM-1, A1 and R2-1 re-run: **no verdict changed** (ΔSharpe ≤ 0.004) →
-  [data_fixes_2026-11](research/results/data_fixes_2026-11.md) (A).
 
 ## Current conclusions
 
