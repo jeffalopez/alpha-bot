@@ -59,6 +59,9 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
   and 1928–60; post-2002 Halloween; ...), sources graded → [strategy-evidence](research/topics/strategy-evidence.md#queue-refill-2026-11-01-sources-for-the-new-research-queue-ideas) (none run).
 - 2026-11-01: SCV-INTL (SCV-1 rule on French international 2×3, 1990–2015, USD) ❌ FAIL narrowly: positive in 4/4
   regions (+0.65..+0.78 pp/yr), dev ex-US +0.90, pooled t 1.96 < 2.0 → [scv_intl](research/results/scv_intl.md) (SCV-1 stays B).
+- 2026-11-01: P9 follow-up: B1 on corrected SPY closes 0.795 → 0.790 Sharpe, lead over SPY unchanged (+0.073 → +0.074;
+  ≤ +0.077 with all 7 suspect days); 83 more registry rows re-run on `dq1`: **no verdict, grade or band changed** →
+  [data_fixes_followup_2026-11](research/results/data_fixes_followup_2026-11.md) (A).
 - 2026-11-01: SCV-1 75% market + 25% small-cap value (French 1926–2015, net 0.25% fee + costs) ✅ PASS (exploration):
   +1.22 pp/yr (t 3.3), 7/9 decades; post-1993 only +0.88 (t 1.45), DEV flat → [explore_scv1](research/results/explore_scv1_smallvalue_tilt.md) (B).
 - 2026-11-01: P9 data fixes `dq1` (Alpaca stock panels: 28 spin-off/stock-dividend factors, BHVN handoff, 690 late-print

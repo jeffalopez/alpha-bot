@@ -20,6 +20,7 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 ## 📌 Decisions made
 
+- 2026-11-02: Merged the P9 data-fix follow-ups: no verdict, grade or band changed; 83 `kind=rerun` rows → [data_fixes_followup_2026-11](research/results/data_fixes_followup_2026-11.md).
 - 2026-11-02: **Execution telemetry merged** (every paper slot; observation only, orders byte-identical). [full][d11]
 - 2026-11-02: **Post-open buy leg merged** (14:45 UTC cron, fallback `postopen` phase; re-run `install_fallback.sh` on the Mac). [full][d11]
 - 2026-11-02: **Mac practice-run tool merged** (`scripts/local_dryrun_all.sh`, 21/21 on main and last-green). [full][d11]
@@ -308,12 +309,6 @@ Newest first, one line each; the full text is behind each [full] link.
       switch fail-open ✅ fixed 2026-11-01 (fails closed); (2) `alpaca_broker.get_orders` paging can skip orders
       sharing a boundary timestamp (only above 500 orders per window); (3) the transient-retry loop treats a
       status-less `BrokerError` from the confirming look-up as permanent (safe, less resilient). [full][o11]
-- [ ] **Needs review: cross-source data check 2026-11 (Alpaca vs Yahoo)** (`research/results/data_crosscheck_2026-11.md`).
-      Live data clean; nothing blocks trading. Research-data defects: (1) Alpaca stock panels ignore most spin-offs,
-      some stock-dividend factors are wrong, BHVN/UHAL fake −90% days (97 registry rows affected; SM-1 rows first):
-      fix, rebuild panels, re-run A1, R2-1 and SM-1 as `kind="rerun"`; (2) daily closes sometimes late TRF prints
-      (B1-family rows, Mar 2020; size before any B1 live proposal); (3) ETF dividend misses (ETF research used
-      Yahoo, unaffected). The LOG check `data_crosscheck` catches new cases. Row list: [full][o11]
 - [ ] **Research audit 2026-11 (data/broker/ops)** (`research/audit/2026-11_data_broker_ops_audit.md`): items 1, 3,
       4 fixed 2026-11-01. Open: (2) paper accounts allow shorting; `no_shorting=true` is an account setting (Needs
       Jeff); (5) never change the fractional leg to `notional`.

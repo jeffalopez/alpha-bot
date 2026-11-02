@@ -85,6 +85,12 @@ run took 289 s. macOS needs `brew install libomp` for LightGBM.
 *✎ 2026-11-01 P9 data-fix rerun of A1 (identical spec, `dq1` panels): Sharpe 0.5895 → 0.5927 (v1) and 0.5965 → 0.5985
 (v2), mostly from the YUM/YUMC 2016 spin-off fix. SPY on the same data: 0.686 → 0.680. Still below SPY; grade
 unchanged (C) → [data_fixes_2026-11](../results/data_fixes_2026-11.md).*
+*✎ 2026-11-01 P9 follow-up (identical specs, SPY's 2 confirmed March-2020 late-print closes replaced via `fix_bars`; BIL
+clean): B1 0.7952 → 0.7895 (10 / 20 bps 0.785 → 0.779 / 0.765 → 0.759), max DD −19.9% → −19.7%, SPY on the same days
+0.722 → 0.716, so B1 − SPY +0.073 → +0.074 (+0.077 if all 7 flagged days take the official close). B2 identical; A2
+0.580 → 0.581, A3 0.5905 → 0.5854, C1 0.528 → 0.522. No verdict or grade changed. On `dq1`, C1's base selection rule
+would pick A1 over A3 (0.5927 vs 0.5854), which doesn't matter because neither beats SPY →
+[data_fixes_followup_2026-11](../results/data_fixes_followup_2026-11.md).*
 
 Six trials were fixed before any result was seen: A1 `quality_core`, A2 `quality_plus`, A3
 `quality_plus_mom`, B1 `spy_voltarget`, B2 `spy_trend_vol`, C1 `best_A_voltarget`. Code:
