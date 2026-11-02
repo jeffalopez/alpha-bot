@@ -52,12 +52,7 @@
    "spy_return": null,
    "start": "2026-10-30",
    "strategy": "spy_vixtarget",
-   "waiting": {
-    "decision_date": "2026-10-30",
-    "missing": [
-     "VIX"
-    ]
-   }
+   "waiting": null
   },
   {
    "days": 0,

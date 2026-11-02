@@ -1,11 +1,27 @@
 {
- "decisions": [],
+ "decisions": [
+  {
+   "decision_date": "2026-10-30",
+   "fill_date": "2026-11-02",
+   "reason": "bootstrap",
+   "trade": true,
+   "weights": {
+    "SPY": 1.0
+   }
+  }
+ ],
  "initial_equity": 100000.0,
  "inputs": [
   "VIX"
  ],
- "last_decision_date": null,
- "last_target": null,
+ "last_decision_date": "2026-10-30",
+ "last_target": {
+  "decision_date": "2026-10-30",
+  "fill_date": "2026-11-02",
+  "weights": {
+   "SPY": 1.0
+  }
+ },
  "lookback": 320,
  "name": "spy_vixtarget",
  "params": {},
@@ -18,10 +34,5 @@
  ],
  "through": "2026-10-30",
  "version": 1,
- "waiting": {
-  "decision_date": "2026-10-30",
-  "missing": [
-   "VIX"
-  ]
- }
+ "waiting": null
 }
