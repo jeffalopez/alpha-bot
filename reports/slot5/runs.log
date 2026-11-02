@@ -6,3 +6,4 @@
 2026-11-01T19:26:46-05:00 core_growth dry-run ok: fill 2026-11-02, 5 orders, reason=bootstrap run=41367146721
 2026-11-01T20:03:11-05:00 core_growth dry-run ok: fill 2026-11-02, 5 orders, reason=bootstrap run=41370358838
 2026-11-02T09:12:41-05:00 core_growth execute ok: fill 2026-11-02, 5 orders, reason=bootstrap
+2026-11-02T16:57:28-05:00 core_growth execute noop: 16:57 ET is outside the OPG submission window [06:00, 09:25) run=41532911767
