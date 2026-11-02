@@ -20,7 +20,8 @@ passes every screen (and the trend rule when on); score = percentile rank of gro
 eligible + boost; a held name stays while eligible and ranked ≤ `exit_mult` × `n_names`; empty slots are filled
 with the best-ranked unheld names ranked ≤ `n_names`. A name that leaves and comes back starts again at 1/3.
 `begin` (a window setting, not a free parameter): decisions before it hold nothing, so every variant starts its
-scale-in on the same date. All inputs are month-end panels already keyed by filing date (`data/stock_inputs.py`); prices use data ≤ d.
+scale-in on the same date. All inputs are month-end panels already keyed by filing date
+(`data/stock_inputs.py`); prices use data ≤ d.
 """
 from __future__ import annotations
 

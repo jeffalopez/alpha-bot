@@ -1,7 +1,7 @@
 # Practitioner lessons: books, professional quant funds, the Investing 101 deck
 
 > **Last reviewed:** 2026-11-01 · **Re-verify by:** 2027-11-01 (yearly); re-check Books when Carver's new book is out (2026-12-01)
-> **Grade summary:** mixed: formulas/official stats A, effect sizes B, several book rules of thumb C; deck C
+> **Grade summary:** mixed: formulas/official stats A, effect sizes B, several book rules of thumb C; deck C (RONI-1 rules test 2026-11-01: ❌ FAIL, C)
 > **Related slots:** all (allocator, monitor tiers, demotion rules)
 > Part of the research knowledge base: read [RESEARCH.md](../../RESEARCH.md) first; conventions in [research/README.md](../README.md).
 > Moved here from RESEARCH.md on 2026-11-01 (restructure, content unchanged): "Books: actionable lessons (Book Playbook)", "How professional quant funds work, and a target architecture" and "Reference: Investing 101 deck".
@@ -172,3 +172,17 @@ The method has six steps plus risk rules. Each is listed with how the bot could 
 
 **Caveat:** "profitable for 6 years" isn't the same as beating SPY. 2020–2025 was mostly
 a bull market. The bot will measure this approach against SPY.
+
+**Tested 2026-11-01 (RONI-1, exploration, DEV only): ❌ FAIL, grade C** →
+[roni_method_2026-11](../results/roni_method_2026-11.md), prereg `research/prereg/explore_roni_method.md`. Steps 3–7
+as fixed rules on the point-in-time top 500 (debt/assets < 0.5; revenue and net income positive and growing; rank
+by gross profitability; +0.10 rank boost for net insider buying; hold only above the 200-day average; 25 names,
+scale in 1/3 a month, rest in T-bills); steps 1–2 omitted (need a paid LLM read).
+- 2016-12-30 → 2022-12-30 at 5 bps: **6.7%/yr, Sharpe 0.40 vs SPY 11.2%, 0.57**; max DD −26% vs −34%. Profitable,
+  yet ~4.5 points a year behind the index. 9 pre-registered variants, SPA p = 1.00 (all negative), DSR 0.02 (N 499).
+- **Ablations:** the trend gate (step 6) costs the most (−3.5 pp/yr; `no_trend` 10.2%, Sharpe 0.51, ≈ SPY within
+  noise); the insider boost (step 5) ≈ 0 (it touches 1–20 names a month; small-cap effect, consistent with X3).
+- **Tech:** tech names were 19% of the portfolio but ~55% of its gains; the mega-cap leaders only 2.8% (equal
+  weight underweights them), while XLK beat SPY by 7 pp/yr. A tech-led bull market favors the cap-weighted index.
+- **Lesson for Jeff:** a sensible, disciplined screen still trails a cheap index fund; SPIVA YE2025: 85.6% of US
+  large-cap funds trailed the S&P 500 over 10 years [A]. Roni's judgment (steps 1–2) is untested.
