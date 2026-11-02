@@ -14,9 +14,11 @@ The rule (one rule, three implementations that must agree: `live.LiveEngine._pos
   recorded by the morning run with the clipped symbols). Nothing deferred → no pass; behaviour is unchanged.
 - In the ET window `window` = [open + 5 min, min(11:00, close − 60 min)) (early closes included). Before it the
   run waits (the auction's partial-fill remainders are canceled ~30 s after the open); after it, nothing.
-- Every OPG order of the morning must be terminal (auction settled); else the pass waits for a later run.
+- Every OPG order of the morning must be terminal (auction settled); else the pass waits for a later run. This
+  is checked BEFORE the reconciliation (fills still landing mid-run would look like a mismatch).
 - Re-plan toward the SAME target (the morning's approved weights) at the SAME sizing prices (the prior close),
-  from the positions and cash after the auction, BUY legs only, for the clipped symbols only; one ``day`` limit
+  from the positions and cash after the auction (plus what this day's still-open buy orders, e.g. a morning
+  ``f`` leg, may yet buy), BUY legs only, for the clipped symbols only; one ``day`` limit
   order per symbol collared around the prior close (the slot's collar; 2% if the slot trades at market).
 - Never borrow: the same budget, ``min(order buying power, cash − open buy orders) × (1 − BP_SAFETY)``, reserved
   at the limit price. A sell that never filled (collar miss) or filled in part funds nothing / only its filled
@@ -85,6 +87,19 @@ def blocker(state: dict | None, fill_date: str) -> str | None:
     if st not in OPEN_STATUSES:
         return f"post-open pass already ran ({st})"
     return None
+
+
+def topped_up(report_dir: Path | str, fill_date: str) -> bool:
+    """True when the post-open pass of `fill_date` placed every buy the morning clip deferred, unclipped (its
+    report ``<fill date>.postopen.json``: status ok, pass ``submitted``, not clipped). The monitor and the dashboard
+    then don't report the morning's clip as left for the next session (rehearsal 2026-11-02, B2). Never raises."""
+    try:
+        r = json.loads((Path(report_dir) / f"{fill_date}{REPORT_SUFFIX}.json").read_text())
+    except (OSError, ValueError):
+        return False
+    rec = r.get("postopen") if isinstance(r, dict) else None
+    return bool(isinstance(rec, dict) and r.get("status") == "ok" and r.get("mode") == "execute"
+                and rec.get("status") == "submitted" and not rec.get("clipped"))
 
 
 def state_files(state_dir: Path) -> list[Path]:

@@ -133,7 +133,9 @@ def _step(job: dict, contains: str) -> str:
 def _subst(toks: list[str], **v: str) -> list[str]:
     out = []
     for t in toks:
-        if t in ("$ARGS",) or "TESTS_FAILED" in t:
+        # "$@": paper-trade.yml's `set -- --phase "$PHASE"` (auto = the engine default; postopen only at 14:45 UTC,
+        # which the practice run doesn't model)
+        if t in ("$ARGS", "$@") or "TESTS_FAILED" in t:
             continue
         for k, val in v.items():
             t = t.replace(f"${k}", val)

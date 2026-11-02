@@ -110,7 +110,8 @@ def plan_postopen_legs(targets: dict[str, float], positions: dict[str, float], p
                        symbols: set[str] | frozenset[str] | list[str], fractionable: dict[str, bool] | None = None,
                        buying_power: float | None = None, order_buying_power: float | None = None,
                        open_buy_reserve: float = 0.0, offset: float = 0.0,
-                       frozen: frozenset[str] = frozenset()) -> EngineLegs:
+                       frozen: frozenset[str] = frozenset(),
+                       open_buy_qty: dict[str, float] | None = None) -> EngineLegs:
     """The post-open pass (`execution/postopen.py`) as one pure function, shared by the engine and both simulators.
 
     `positions` / `cash` are AFTER the morning auction; `prices` are the morning's sizing prices (the prior close)
@@ -118,10 +119,20 @@ def plan_postopen_legs(targets: dict[str, float], positions: dict[str, float], p
     symbol; only the BUY legs of `symbols` (the ones the morning clipped) are kept, as ``day`` limits collared around
     the prior close (`postopen_policy`), leg `postopen.LEG`; then the never-borrow clip against
     `engine_buy_budget(cash, order_buying_power, open_buy_reserve, offset)`. Legs the clip leaves under
-    ``rcfg.min_notional`` are dropped. ``clip`` is None only when every wanted buy fitted."""
+    ``rcfg.min_notional`` are dropped. ``clip`` is None only when every wanted buy fitted.
+
+    `open_buy_qty`: shares this fill day's buy orders still OPEN at the broker may yet buy (e.g. a morning ``f``
+    ``day`` leg after the open gapped past its collar), counted as held so the pass never tops up past the target
+    if both fill (their cash is `open_buy_reserve`). The simulators settle every morning leg before the pass, so
+    they pass none: None / empty plans exactly as before."""
     clip_fn, _ = _engine_clip()
     if rcfg.order_style == "opg_whole":                 # whole-shares-only stays whole in the post-open pass too
         fractionable = {}
+    if open_buy_qty:
+        positions = dict(positions)
+        for s, q in open_buy_qty.items():
+            if q > 0:
+                positions[s] = positions.get(s, 0.0) + q
     plan = plan_rebalance(targets, positions, prices, equity, cash, fractionable=fractionable,
                           cfg=replace(rcfg, order_style="day"), frozen=frozen, buying_power=buying_power)
     pol = postopen_policy(policy)

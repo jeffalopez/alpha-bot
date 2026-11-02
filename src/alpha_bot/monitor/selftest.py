@@ -46,6 +46,7 @@ TRADING_CRITICAL: frozenset[str] = frozenset({
     "tests/test_review_merge_2026_11_01.py",
     # end-to-end paper-week rehearsal (engine + monitor + fake paper fills)
     "tests/test_rehearsal_fill_model.py", "tests/test_rehearsal_scenarios.py", "tests/test_rehearsal_week.py",
+    "tests/test_rehearsal_monday.py",   # Mon 2026-11-02 in schedule order (morning, post-open, lab, monitor, Tue)
 })
 
 # import a trading module, but test research / backtests / ops tooling / reporting: failures are LOG

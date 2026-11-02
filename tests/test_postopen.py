@@ -155,6 +155,11 @@ def test_plan_postopen_legs_buys_only_the_clipped_symbols_within_cash():
     o, s = day.legs[0]
     assert s.order_type == "limit" and s.limit_price == pytest.approx(51.0)
     assert o.qty * s.limit_price <= cash * (1 - BP_SAFETY) + 1e-9
+    for none in (None, {}, {"AAA": 0.0}):                          # no open legs: exactly the same plan
+        again = plan_postopen_legs({"AAA": 0.5, "BBB": 0.2, "CCC": 0.3}, pos, prices, eq, cash, policy=C2,
+                                   rcfg=RebalanceConfig(), symbols=["AAA"], fractionable={s: True for s in prices},
+                                   open_buy_qty=none)
+        assert again == day
     m = plan_postopen_legs({"AAA": 0.5}, {}, prices, 10_000.0, 10_000.0, policy=MARKET, rcfg=RebalanceConfig(),
                            symbols=["AAA"])
     assert m.legs[0][1].order_type == "limit"                     # market slots still get a protective limit
@@ -291,9 +296,19 @@ def test_second_runner_on_a_stale_state_adds_nothing(world, tmp_path):  # noqa: 
     sim.run(D1, PO)
     n = len(sim.broker.submitted)
     shutil.copy(stale, sp)                                         # the other runner's view
-    rep = sim.run(D1, time(10, 20))         # the pass's order is unknown to this state: halt (as the morning does)
-    assert rep["status"] == "halted" and len(sim.broker.submitted) == n
-    assert any(c["name"] == "unknown_order" for c in rep["checks"])
+    rep = sim.run(D1, time(10, 20))
+    # B1 (rehearsal 2026-11-02): the pass's order is unknown to this state. It used to halt here (reconciliation's
+    # unknown_order, saved with an alert: if this runner's push won, the next morning halted too). Now its own
+    # post-open ids are adopted into the pending record and nothing is submitted.
+    assert rep["status"] == "ok" and len(sim.broker.submitted) == n, (rep["status"], rep.get("checks"))
+    assert not any(c["name"] == "unknown_order" for c in rep["checks"])
+    st = json.loads(sp.read_text())
+    bp = [c for c in st["pending"]["orders"] if po.is_postopen_cid(c)]
+    assert bp and st["last_target"]["postopen"]["status"] == "submitted" and not st.get("mismatch")
+    _postopen_fills(sim, D1)
+    _close(sim, D1)
+    nxt = sim.run(D2, AM)
+    assert nxt["status"] == "ok" and not nxt["reconciliation"]["unknown_orders"], nxt["checks"]
 
 
 def test_failed_submission_is_retried_once_by_the_next_run(world, tmp_path):  # noqa: F811
@@ -567,6 +582,75 @@ def test_postopen_orders_are_reconciled_the_next_morning(world, tmp_path):  # no
     assert rep["status"] == "ok" and not any(c["name"] == "unknown_order" for c in rep["checks"])
 
 
+def test_open_morning_fractional_leg_counts_toward_the_held_quantity(world, tmp_path):  # noqa: F811
+    """Review 2026-11-02 (2): a morning ``f`` buy leg (a ``day`` limit) still open after the auction (e.g. the open
+    gapped past its collar; it may fill later) is counted as held: the pass buys only the rest, so if both fill
+    the position ends at the target, not up to one fractional leg over it."""
+    from alpha_bot.core.types import OrderRequest
+    sim = _rotation(world, tmp_path, m=4)
+    aaa_w = next(o for o in sim.broker.orders.values() if o["symbol"] == "AAA" and o["side"] == "buy")
+    cid_f = client_order_id(D1, sim.strategy, "AAA", Side.BUY, "f")
+    sim.broker.submit_order(OrderRequest("AAA", 0.5, Side.BUY, "day", cid_f, "limit", aaa_w["limit_price"]))
+    sp = state_path(tmp_path / "state", sim.strategy)
+    st = json.loads(sp.read_text())
+    st["pending"]["orders"][cid_f] = {"symbol": "AAA", "side": "buy", "qty": 0.5, "tif": "day", "leg": "f",
+                                      "order_type": "limit", "limit_price": aaa_w["limit_price"]}
+    sp.write_text(json.dumps(st))
+    hi, lo = _bars_hl(sim, D1)
+    sim.broker.fill_at_open(sim.open_of(D1), tif="opg", highs=hi, lows=lo)   # the auction; the day legs stay open
+    assert sim.broker.orders[next(k for k, o in sim.broker.orders.items()
+                                  if o["client_order_id"] == cid_f)]["status"] in ("new", "accepted")
+    acct = sim.broker.get_account()
+    positions = dict(sim.broker.qty)
+    prices = sim.close_of(sim.prev_session(D1))
+    rep = sim.run(D1, PO)
+    assert rep["status"] == "ok" and rep["postopen"]["status"] == "submitted", (rep.get("error"), rep["checks"])
+    eq = acct.cash + sum(q * prices[s] for s, q in positions.items())
+    kw = dict(policy=C2, rcfg=RebalanceConfig(**rep["rebalance_config"]), symbols=["AAA"],
+              fractionable={"AAA": True, "BBB": True}, buying_power=acct.buying_power,
+              order_buying_power=acct.order_buying_power, open_buy_reserve=0.5 * aaa_w["limit_price"])
+    w = sim.state()["last_target"]["weights"]
+    with_open = plan_postopen_legs(w, positions, prices, eq, acct.cash, open_buy_qty={"AAA": 0.5}, **kw)
+    ignoring = plan_postopen_legs(w, positions, prices, eq, acct.cash, **kw)
+    assert not with_open.clipped and not ignoring.clipped
+    (got,) = _po_orders(sim)
+    assert got.qty == pytest.approx(with_open.legs[0][0].qty, abs=1e-9)
+    assert got.qty == pytest.approx(ignoring.legs[0][0].qty - 0.5, abs=1e-5)       # the open leg's 0.5 not bought
+    # the planner with the open quantity == the planner on positions that already hold it (one rule, one place)
+    held = {**positions, "AAA": positions.get("AAA", 0.0) + 0.5}
+    same = plan_postopen_legs(w, held, prices, eq, acct.cash, **kw)
+    assert [(o.symbol, o.qty, s.limit_price) for o, s in same.legs] == [
+        (o.symbol, o.qty, s.limit_price) for o, s in with_open.legs]
+
+
+def test_unsettled_auction_waits_before_reconciling(world, tmp_path):  # noqa: F811
+    """Review 2026-11-02 (3): opening-auction fills landing while the pass runs (after its positions read) must not
+    look like a reconciliation mismatch. Settlement is checked first: not settled → wait (no halt, no alert, no
+    reconciliation); once settled the pass reconciles and runs."""
+    sim = _rotation(world, tmp_path, m=4)
+    real = sim.broker.get_order_by_client_id
+    landed = []
+
+    def lookup(cid):                     # the auction prints between the pass's first reads and its order lookups
+        if not landed:
+            landed.append(cid)
+            _auction(sim, D1)
+        return real(cid)
+    sim.broker.get_order_by_client_id = lookup
+    rep = sim.run(D1, PO)
+    assert rep["status"] == "ok" and rep["postopen"]["status"] == po.WAITING, (rep.get("error"), rep["checks"])
+    assert not rep["alerts"] and not any(c["action"] in ("halt", "abort") for c in rep["checks"])
+    assert "reconciliation" not in rep and not _po_orders(sim)
+    st = sim.state()
+    assert not st.get("mismatch") and st["last_target"]["postopen"]["status"] == po.WAITING
+    sim.broker.get_order_by_client_id = real
+    if not landed:
+        _auction(sim, D1)
+    rep = sim.run(D1, time(10, 5))                                  # settled: reconcile, then the pass
+    assert rep["status"] == "ok" and rep["postopen"]["status"] == "submitted", (rep.get("error"), rep["checks"])
+    assert "reconciliation" in rep and not rep["alerts"] and len(_po_orders(sim)) == 1
+
+
 # ====================================================================== the GitHub workflow
 def test_workflow_runs_the_gated_postopen_leg():
     import yaml
@@ -594,3 +678,63 @@ def test_workflow_runs_the_gated_postopen_leg():
     assert "[ ! -f src/alpha_bot/execution/postopen.py ]" in eng["run"] and "set --\n" in eng["run"]
     names_all = [s.get("name") or s.get("uses", "") for s in job["steps"]]
     assert names_all.index("Release ref") < names_all.index("Post-open pass due?")   # gate reads the release's code
+
+
+# ====================================================================== telemetry of the post-open pass
+def _telemetry_day(world, tmp, telemetry: bool):  # noqa: F811
+    from test_execution_telemetry import QuoteData
+
+    sim = _sim(world, tmp, m=4, **ROT, telemetry=telemetry)
+    sim.data = QuoteData(world, sim.broker)
+    sim.data.fixed_ts = datetime(2026, 10, 1, 12, 0, tzinfo=NY)
+    _roll_to(sim, D1)
+    reps = [sim.run(D1, AM)]
+    _auction(sim, D1)
+    reps.append(sim.run(D1, PO))
+    _postopen_fills(sim, D1)
+    _close(sim, D1)
+    reps.append(sim.run(D2, AM))                # the engine's join (fallback when the monitor didn't run)
+    return sim, reps
+
+
+def test_postopen_orders_are_recorded_by_telemetry_and_judged_vs_the_mid(world, tmp_path):  # noqa: F811
+    """Telemetry gap found by the Monday rehearsal: the `-bp` orders were never recorded. Now: a submission record
+    (phase ``postopen``, quote at submission) and, after the fills, an execution.csv row judged against the quote
+    MID at submission (a 09:45 ET order's arrival price; the 09:30 official open is 15 minutes stale, and the
+    drift since the open is not an execution cost). The official-open aliases stay empty, so "fills vs the open"
+    (dashboard, A4) stays the opening auction's."""
+    from alpha_bot.execution import telemetry as tm
+
+    sim, _ = _telemetry_day(world, tmp_path, True)
+    cid = _po_orders(sim)[0].client_order_id
+    rec = tm.load(tmp_path / "reports")["orders"][cid]
+    assert rec["phase"] == "postopen" and rec["submitted"] and rec["quote_mid"] and rec["submit_ts"]
+    rows = {r["client_order_id"]: r for r in tm.read_rows(tmp_path / "reports")}
+    row = rows[cid]
+    assert row["phase"] == "postopen" and row["is_vs_mid_bps"] is not None and row["vs_open_bps"] in (None, "")
+    assert row["needs_explanation"] == (row["is_vs_mid_bps"] > tm.A5_BPS)
+    auction = [r for r in rows.values() if r["phase"] == "preopen" and r["fill_date"] == str(D1)]
+    assert auction and all(r["vs_open_bps"] not in (None, "") for r in auction if r["filled_qty"])
+    s = tm.summary(list(rows.values()))
+    assert s["postopen"]["filled"] == 1 and s["postopen"]["shortfall_vs_mid_bps"] is not None
+    judged = [r for r in rows.values() if r["phase"] != "postopen" and r["submitted"] and r["filled_qty"]]
+    assert s["filled"] == len(judged)            # A4 (vs the official open) counts the auction fills only
+
+
+def test_postopen_telemetry_keeps_orders_and_state_identical(world, tmp_path):  # noqa: F811
+    on, r_on = _telemetry_day(world, tmp_path / "on", True)
+    off, r_off = _telemetry_day(world, tmp_path / "off", False)
+    assert _po_orders(on) and _legs_of(on.broker.submitted) == _legs_of(off.broker.submitted)
+    assert [o.client_order_id for o in on.broker.submitted] == [o.client_order_id for o in off.broker.submitted]
+    assert [r["orders"] for r in r_on] == [r["orders"] for r in r_off]
+    assert (tmp_path / "on" / "state" / f"{ROT['strategy']}.json").read_text() == \
+        (tmp_path / "off" / "state" / f"{ROT['strategy']}.json").read_text()
+
+
+def test_a_crashing_postopen_telemetry_never_fails_the_pass(world, tmp_path, monkeypatch):  # noqa: F811
+    from alpha_bot.execution import telemetry as tm
+
+    monkeypatch.setattr(tm, "record_submissions", lambda *a, **k: 1 / 0)
+    sim, reps = _telemetry_day(world, tmp_path, True)
+    assert reps[1]["status"] == "ok" and _po_orders(sim)
+    assert any("telemetry" in n for n in reps[1]["notes"])

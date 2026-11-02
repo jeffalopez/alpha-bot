@@ -58,7 +58,16 @@ COLUMNS = [
     "fill_after_submit_s", "official_open", "open_vs_decision_bps", "is_vs_decision_bps", "is_vs_open_bps",
     "is_vs_mid_bps", "needs_explanation", "finalized_by", "finalized_at",
     "vs_open_bps", "open",       # aliases of is_vs_open_bps / official_open (dashboard "Today" view, costlog names)
+    "phase", "benchmark",        # preopen (OPG / pre-market legs) | postopen (`-bp`); official_open | quote_mid
 ]
+POSTOPEN = "postopen"            # the post-open pass's day limits (~09:45 ET, execution/postopen.py)
+
+
+def phase_of(rec: dict[str, Any]) -> str:
+    """``postopen`` for a post-open pass order (client id ``…-bp``), else ``preopen``."""
+    if rec.get("phase"):
+        return str(rec["phase"])
+    return POSTOPEN if str(rec.get("client_order_id") or "").endswith("-bp") else "preopen"
 
 
 # ---------------------------------------------------------------------------------------------- helpers
@@ -143,7 +152,15 @@ def read_rows(report_dir: Path | str) -> list[dict[str, Any]]:
             r[k] = _num(r.get(k))
         for k in ("partial", "zero_fill", "clipped", "submitted", "needs_explanation"):
             r[k] = str(r.get(k)).lower() == "true"
+        for k in ("vs_open_bps",):
+            r[k] = _num(r.get(k))
+        r["phase"] = phase_of(r)                     # rows written before the column existed: from the client id
     return rows
+
+
+def _header(p: Path) -> list[str]:
+    with p.open(newline="") as fh:
+        return next(csv.reader(fh), [])
 
 
 def append_rows(report_dir: Path | str, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -155,6 +172,15 @@ def append_rows(report_dir: Path | str, rows: list[dict[str, Any]]) -> list[dict
         return []
     p.parent.mkdir(parents=True, exist_ok=True)
     head = not p.exists()
+    if not head and _header(p) != COLUMNS:          # written by an older release (fewer columns): rewrite once
+        with p.open(newline="") as fh:
+            old = list(csv.DictReader(fh))
+        fd, tmp = tempfile.mkstemp(dir=p.parent, prefix=".execution.", suffix=".csv")
+        with os.fdopen(fd, "w", newline="") as fh:
+            w = csv.DictWriter(fh, fieldnames=COLUMNS, extrasaction="ignore")
+            w.writeheader()
+            w.writerows(old)
+        os.replace(tmp, p)
     with p.open("a", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=COLUMNS, extrasaction="ignore")
         if head:
@@ -187,7 +213,7 @@ def record_submissions(report_dir: Path | str, records: Iterable[dict[str, Any]]
 def submission_record(*, slot: str | None, strategy: str, cid: str, order, spec, fill_date: str,
                       decision_date: str, decided_at: Any, decision_price: float | None, quote: dict | None,
                       submit_ts: Any, ack_ts: Any, submit_status: str, planned_qty: float | None,
-                      resize_reason: list[str], policy: Any) -> dict[str, Any]:
+                      resize_reason: list[str], policy: Any, phase: str = "preopen") -> dict[str, Any]:
     q = quote or {}
     submitted = submit_status.startswith(("submitted", "already submitted"))
     return {
@@ -204,7 +230,7 @@ def submission_record(*, slot: str | None, strategy: str, cid: str, order, spec,
         else None,
         **quote_fields(q.get("bid", q.get("quote_bid")), q.get("ask", q.get("quote_ask")),
                        q.get("ts", q.get("quote_ts")), submit_ts or decided_at),
-        "final": False,
+        "phase": phase, "final": False,
     }
 
 
@@ -227,7 +253,14 @@ def build_row(rec: dict[str, Any], fill: dict[str, Any] | None, official_open: f
     sub = bool(rec.get("submitted"))
     resize = rec.get("resize_reason") or ""
     vs_open = bps(px, official_open, side)
+    vs_mid = bps(px, rec.get("quote_mid"), side)
     planned = _num(rec.get("planned_qty"))
+    phase = phase_of(rec)
+    # benchmark: the opening auction legs vs the official open (G3 / A4-A5); a post-open order (~09:45 ET) vs the
+    # quote mid at its submission (its arrival price; drift since the 09:30 open is not an execution cost). The
+    # official-open aliases stay empty on post-open rows, so "fills vs the open" stays the auction's.
+    post = phase == POSTOPEN
+    judge = vs_mid if post else vs_open
     return {
         **{k: rec.get(k) for k in COLUMNS if k in rec},
         "filled_qty": fq, "fill_ratio": round(fq / qty, 6) if qty else None, "fill_price": px,
@@ -240,9 +273,10 @@ def build_row(rec: dict[str, Any], fill: dict[str, Any] | None, official_open: f
         "official_open": _num(official_open),
         "open_vs_decision_bps": bps(official_open, rec.get("decision_price"), side),
         "is_vs_decision_bps": bps(px, rec.get("decision_price"), side), "is_vs_open_bps": vs_open,
-        "is_vs_mid_bps": bps(px, rec.get("quote_mid"), side),
-        "vs_open_bps": vs_open, "open": _num(official_open),
-        "needs_explanation": vs_open is not None and vs_open > A5_BPS,
+        "is_vs_mid_bps": vs_mid,
+        "vs_open_bps": None if post else vs_open, "open": None if post else _num(official_open),
+        "needs_explanation": judge is not None and judge > A5_BPS,
+        "phase": phase, "benchmark": "quote_mid" if post else "official_open",
         "finalized_by": by, "finalized_at": datetime.now(UTC).isoformat(timespec="seconds"),
     }
 
@@ -294,7 +328,18 @@ def _wavg(rows: list[dict], col: str) -> float | None:
 
 
 def summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
-    """Execution quality over `rows` (CSV rows): notional-weighted shortfalls, worst fill, partial/zero/clip rates."""
+    """Execution quality over `rows` (CSV rows): notional-weighted shortfalls, worst fill, partial/zero/clip rates.
+    The opening-auction (pre-open) orders only; the post-open pass's orders are summarized apart under
+    ``postopen`` (judged vs the quote mid at submission), so A4 vs the official open stays the auction's.
+    ``needs_explanation`` counts both (fill_explanations_needed.md lists both)."""
+    post = [r for r in rows if phase_of(r) == POSTOPEN]
+    p_fill = [r for r in post if r.get("submitted") and (r.get("filled_qty") or 0) > 0]
+    p_out = {"orders": len(post), "submitted": sum(bool(r.get("submitted")) for r in post), "filled": len(p_fill),
+             "notional": round(sum(r.get("notional") or 0.0 for r in p_fill), 2),
+             "shortfall_vs_mid_bps": _wavg(p_fill, "is_vs_mid_bps"),
+             "needs_explanation": sum(bool(r.get("needs_explanation")) for r in post)}
+    n_explain = sum(bool(r.get("needs_explanation")) for r in rows)
+    rows = [r for r in rows if phase_of(r) != POSTOPEN]
     sub = [r for r in rows if r.get("submitted")]
     filled = [r for r in sub if (r.get("filled_qty") or 0) > 0]
     judged = [r for r in filled if r.get("is_vs_open_bps") is not None]
@@ -312,8 +357,9 @@ def summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "partial_rate": round(sum(bool(r.get("partial")) for r in sub) / n, 4) if n else None,
         "zero_fill_rate": round(sum(bool(r.get("zero_fill")) for r in sub) / n, 4) if n else None,
         "clip_rate": round(sum(bool(r.get("clipped")) for r in rows) / len(rows), 4) if rows else None,
-        "needs_explanation": sum(bool(r.get("needs_explanation")) for r in rows),
+        "needs_explanation": n_explain,
         "a4_target_bps": A4_BPS, "a4_ok": None if wo is None else wo <= A4_BPS, "caveat": PAPER_CAVEAT,
+        "postopen": p_out,
     }
 
 

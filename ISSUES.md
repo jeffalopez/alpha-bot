@@ -336,17 +336,14 @@ of the order path, CG-1 congressional study (❌ FAIL), security review + harden
 Moved there on 2026-11-02: signal → traded symbol map, SCV-1 small-cap value tilt (✅ PASS, B), docs/gate cleanup,
 release pipeline hardening (M3, M4, M8), daily cloud research engineer prepared, SCV-INTL (❌ narrow FAIL), dashboard "Today" view.
 
+- 2026-11-02: **live.py review fixes (low)**: (2) the post-open pass counts this day's still-open buy
+  qty (a morning `f` leg) as held via `shadow.plan_postopen_legs(open_buy_qty=)` (simulators: none,
+  identical); (3) settlement + unknown orders checked before reconciling: fills landing mid-run → wait, no
+  halt; (4) cutoff text: unsent legs go to the next session's morning run (test-pinned).
+- 2026-11-02: **Monday rehearsal** (`tests/test_rehearsal_monday.py`): Mon→Thu, with Mac races.
+  Fixed: B1 post-open racer halted (adopts `-bp` orders); B2 topped-up clip shown pending; B3 (M5) morning
+  racer halted for days if its push won (own ids adopted); T1 post-open orders in telemetry (vs quote mid).
 - 2026-11-02: **Lab pre-trade review**: gate safe, 3 fixes.
-- 2026-11-02: **Fallback vs late/down Actions audit**. Two gaps fixed in `ops/fallback.py`: the
-  lab's 14:45 UTC post-open exit repair had no fallback (now `daylab_repair` in the `postopen` phase, 10:15–11:30
-  ET, runs unless an execute lab run is logged after open + 1); a run holds `caffeinate -i -s -w <pid>` so the Mac
-  can't idle-sleep mid-run. Races, push conflicts (M5), plists re-checked; installed = main's minus `postopen`.
-- 2026-11-03: **Actions minutes cut**. Keyless fail-open gates (`ops/precheck.py`) for paper
-  13:50 + 14:45 (`postopen.blocker`; the per-job post-open step stays as a 2nd layer) and 7 daylab triggers;
-  monitor non-session skip; self-test reuses last-green's release suite (< 72 h) or today's pass; prewarm nights
-  27–31/1–4; release.yml `workflows` job on push only + docs-only skip; practice dispatches = class `manual`
-  (generous, `force=true`); slot4 keys step-scoped; usage "X of 2,000 (Y%)". Model: scheduled 1,372 → 918
-  min/month, with release every weekday 1,782 → 1,285; no key-holding jobs merged ([full][d11]).
 - 2026-11-02: **TM-1 theme momentum** (Jeff's "winning themes like chips" question): FF-49 industry momentum and
   vol-scaled top-decile 12-1 momentum on the top-500, pre-registered, DEV only, 24 rows (N 486 → 510): ❌ both FAIL
   (PSR 0.51 / 0.46, SPA p 0.35); they tilted into chips when chips led, 45% / 40% of gains from tech. Grade C, no
