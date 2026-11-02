@@ -332,6 +332,10 @@ of the order path, CG-1 congressional study (❌ FAIL), security review + harden
 (buying-power clip), cross-source data validation, FWD-0 real-fund forward benchmarks, P7 return stacking (❌ FAIL), fallback waits for in-progress GitHub runs (MR-5), Mac fallback verified for Monday.
 Moved there on 2026-11-02: signal → traded symbol map, SCV-1 small-cap value tilt (✅ PASS, B), docs/gate cleanup.
 
+- 2026-11-02: **Execution telemetry, every paper slot** (`execution/telemetry.py`, G3/A4–A5): per order the decision
+  price, quote (spread, staleness), submit/ack/fill times, resize reasons; joined with the official open into
+  `reports/<slot>/execution.csv` (shortfall vs decision/open/mid, >25 bps → `fill_explanations_needed.md`), daily
+  summary in `health/<slot>.json`, weekly section, dashboard line. Orders byte-identical on/off (tested).
 - 2026-11-02: **Daily cloud research engineer prepared**: `research/QUEUE.md` (9 of the evidence map's top 10 already
   run or built; queued: venue-B smoke rerun, MOM-QQQ), `scripts/research_dispatch.py` (+ tests, fake HTTP),
   routine prompt `ops/routines/research_engineer.md`, `research_run` switched on. No workflow dispatched.

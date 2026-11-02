@@ -30,6 +30,7 @@ TRADING_CRITICAL: frozenset[str] = frozenset({
     "tests/test_slots.py", "tests/test_daylab.py", "tests/test_daylab_gaps.py", "tests/test_daylab_monday.py",
     "tests/test_daylab_multinight.py",
     "tests/test_smallmid_live.py",
+    "tests/test_execution_telemetry.py",   # telemetry: orders byte-identical on/off, never fails a run
     "tests/test_vehicles.py",           # vehicle map + the no-map golden (paper engine must be unchanged)
     "tests/property/test_prop_execution.py", "tests/property/test_prop_slots.py",
     # risk/ (+ core order types)

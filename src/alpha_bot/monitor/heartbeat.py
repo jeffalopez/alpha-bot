@@ -153,8 +153,14 @@ def todays_order_status(rec: PaperRecords, broker, d: date, log, wait_s: float =
                     "status": info.status if info else "missing", "filled_qty": info.filled_qty if info else 0.0,
                     "filled_avg_price": info.filled_avg_price if info else None,
                     "order_type": o.get("order_type") or (info.order_type if info else "market"),
-                    "limit_price": o.get("limit_price")})
+                    "limit_price": o.get("limit_price"),
+                    "submitted_at": _iso(getattr(info, "submitted_at", None)),
+                    "filled_at": _iso(getattr(info, "filled_at", None))})
     return out
+
+
+def _iso(t) -> str | None:
+    return t.isoformat() if hasattr(t, "isoformat") else None
 
 
 def is_collar_miss(o: dict) -> bool:

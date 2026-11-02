@@ -142,13 +142,13 @@ class AlpacaLiveData:
         r = dollar_volume_ranks(close, vol, n=n, priority=prio, dates=pd.DatetimeIndex([d])).loc[d].dropna()
         return {s: int(v) for s, v in r.items()}
 
-    def latest_quotes(self, symbols: list[str], feed: str = "iex") -> dict[str, dict]:
+    def latest_quotes(self, symbols: list[str], feed: str = "iex", timeout: float = 30) -> dict[str, dict]:
         """symbol -> {bid, ask, ts} of the latest quote (read-only market data). Missing symbols omitted."""
         out: dict[str, dict] = {}
         syms = sorted(set(symbols))
         for i in range(0, len(syms), 200):
             r = requests.get(QUOTES_URL, headers=self.headers,
-                             params={"symbols": ",".join(syms[i:i + 200]), "feed": feed}, timeout=30)
+                             params={"symbols": ",".join(syms[i:i + 200]), "feed": feed}, timeout=timeout)
             r.raise_for_status()
             for s, q in (r.json().get("quotes") or {}).items():
                 out[s] = {"bid": float(q.get("bp") or 0.0), "ask": float(q.get("ap") or 0.0), "ts": q.get("t")}
