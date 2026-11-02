@@ -20,6 +20,7 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 ## 📌 Decisions made
 
+- 2026-11-02: Merged the post-open buy leg (`execution/postopen.py`, a 14:45 UTC paper-trade cron, a Mac fallback `postopen` phase). Clipped buys are bought ~09:45 ET the same day. G5: B1 TE ~26 bps, core ~19. After the merge, `./scripts/install_fallback.sh` must be re-run on the Mac.
 - 2026-11-02: **Rule (Jeff): interactive work runs on the Mac.** Practice runs, backtests and checks run locally; Actions is for scheduled jobs plus one release verification per batch (CLAUDE.md §7).
 Newest first, one line each; the full text is behind each [full] link.
 

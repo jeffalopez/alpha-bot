@@ -1,5 +1,5 @@
 #!/bin/sh
-# Install the local fallback runner (src/alpha_bot/ops/fallback.py) as three launchd agents.
+# Install the local fallback runner (src/alpha_bot/ops/fallback.py) as four launchd agents.
 # Idempotent: re-running replaces the agents with the current plists.
 #
 #   ./scripts/install_fallback.sh            # set up ~/alpha-bot-fallback and load the agents
@@ -37,7 +37,7 @@ fi
 mkdir -p "$AGENTS" "$HOME_DIR/alpha-bot/logs"
 
 # 2. agents (bootout first, so re-running is safe)
-for phase in morning afternoon evening; do
+for phase in morning postopen afternoon evening; do
   label="com.alphabot.fallback.$phase"
   dst="$AGENTS/$label.plist"
   sed "s#__HOME__#$HOME_DIR#g" "$REPO/ops/launchd/$label.plist" > "$dst"

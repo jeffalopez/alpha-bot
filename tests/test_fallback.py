@@ -687,7 +687,8 @@ def test_repo_slug_from_origin_url(url, slug):
 
 
 # ====================================================================== launchd files
-@pytest.mark.parametrize("phase,first", [("morning", (6, 12)), ("afternoon", (12, 40)), ("evening", (15, 0))])
+@pytest.mark.parametrize("phase,first", [("morning", (6, 12)), ("postopen", (7, 15)), ("afternoon", (12, 40)),
+                                         ("evening", (15, 0))])
 def test_launchd_plists(phase, first):
     p = plistlib.loads((REPO / f"ops/launchd/com.alphabot.fallback.{phase}.plist").read_bytes())
     assert p["Label"] == f"com.alphabot.fallback.{phase}"
@@ -696,3 +697,56 @@ def test_launchd_plists(phase, first):
     cal = p["StartCalendarInterval"]
     assert {c["Weekday"] for c in cal} == {1, 2, 3, 4, 5}
     assert min((c["Hour"], c["Minute"]) for c in cal) == first
+
+
+# ====================================================================== post-open phase (execution/postopen.py)
+def _po_state(status: str | None, day: str = "2026-11-02") -> str:
+    lt = {"fill_date": day, "bp_clipped": status is not None}
+    if status:
+        lt["postopen"] = {"status": status, "symbols": ["SPY"]}
+    return json.dumps({"last_completed": day, "pending": {"fill_date": day, "orders": {}}, "last_target": lt})
+
+
+@pytest.mark.parametrize("d", [date(2026, 7, 15), date(2026, 12, 15)])      # EDT and EST
+def test_postopen_window_same_et_and_pt(d):
+    lo, hi = fb.windows("postopen", sess(d))["paper_postopen"]
+    assert (lo.time(), hi.time()) == (time(10, 15), time(11, 0)) and lo.astimezone(LA).time() == time(7, 15)
+    lo_e, hi_e = fb.windows("postopen", sess(d, time(13, 0)))["paper_postopen"]      # half-day: same window
+    assert (lo_e.time(), hi_e.time()) == (time(10, 15), time(11, 0))
+
+
+def test_postopen_plan_runs_only_slots_with_a_due_pass(tmp_path):
+    write(tmp_path / "state/slot1/spy_voltarget.json", _po_state("due"))
+    write(tmp_path / "state/slot2/stmom_top500_long.json", _po_state(None))          # nothing deferred
+    jobs = by_name(fb.plan("postopen", at(MON, 10, 16), sess(MON), FRI, CFG, tmp_path, KEYS))
+    assert jobs["postopen:slot1"].action == "run" and jobs["postopen:slot1"].kind == "paper_postopen"
+    assert jobs["postopen:slot2"].action == "present" and "nothing deferred" in jobs["postopen:slot2"].reason
+    assert jobs["postopen:slot3"].action == "skip" and "keys not set" in jobs["postopen:slot3"].reason
+    assert not any(j.kind.startswith("daylab") or j.kind == "virtual" for j in jobs.values())
+    write(tmp_path / "state/slot1/spy_voltarget.json", _po_state("submitted"))       # GitHub's pass finished
+    jobs = by_name(fb.plan("postopen", at(MON, 10, 16), sess(MON), FRI, CFG, tmp_path, KEYS))
+    assert jobs["postopen:slot1"].action == "present" and "already ran" in jobs["postopen:slot1"].reason
+    write(tmp_path / "state/slot1/spy_voltarget.json", _po_state("waiting"))
+    late = by_name(fb.plan("postopen", at(MON, 11, 1), sess(MON), FRI, CFG, tmp_path, KEYS))
+    assert late["postopen:slot1"].action == "skip" and "too late" in late["postopen:slot1"].reason
+    early = by_name(fb.plan("postopen", at(MON, 10, 0), sess(MON), FRI, CFG, tmp_path, KEYS))
+    assert early["postopen:slot1"].action == "skip" and "before the deadline" in early["postopen:slot1"].reason
+
+
+def test_postopen_command_matches_the_workflow():
+    paper = (REPO / ".github/workflows/paper-trade.yml").read_text()
+    assert 'set -- --phase "$PHASE"' in paper and "PHASE=postopen" in paper
+    paths = fb.Paths(home=Path("/h"), python=Path("/py"), log_file=Path("/l"), env_file=Path("/e"))
+    j = fb.Job("postopen:slot2", "paper_postopen", "slot2", (at(MON, 10, 15), at(MON, 11, 0)), None, (), "x")
+    assert fb.commands(j, paths, Path("/out"), dry_run=False, now_arg=None)[0] == [
+        "/py", "-m", "alpha_bot.execution.live", "--slot", "slot2", "--root", "/out", "--execute",
+        "--cache-dir", "data/cache/live", "--phase", "postopen"]
+    assert fb.WORKFLOWS["paper_postopen"] == "paper-trade.yml" and "paper_postopen" in fb.TRADING_KINDS
+    env = fb.job_env(paths, {"ALPHA_BOT_KILL_SWITCH": "halt"}, None, kill_switch="paper_postopen" in fb.TRADING_KINDS)
+    assert env["ALPHA_BOT_KILL_SWITCH"] == "halt"                    # the kill switch reaches the post-open run
+
+
+def test_install_scripts_load_every_phase():
+    for name in ("install_fallback.sh", "uninstall_fallback.sh"):
+        assert "for phase in morning postopen afternoon evening; do" in (REPO / "scripts" / name).read_text()
+    assert set(fb.PHASES) == {"morning", "postopen", "afternoon", "evening"}

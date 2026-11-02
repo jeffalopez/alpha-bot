@@ -44,6 +44,8 @@ def render_markdown(r: dict) -> str:
     L: list[str] = []
     slot = f"[{r['slot']}] " if r.get("slot") else ""
     title = f"# Paper run {r.get('fill_date')}: {slot}{r.get('strategy')} ({r.get('mode')})"
+    if r.get("phase") == "postopen":
+        title = f"# Post-open pass {r.get('session')}: {slot}{r.get('strategy')} ({r.get('mode')})"
     L += [title, "", f"- **Status:** {r.get('status')}" + (f" ({r['reason']})" if r.get("reason") else ""),
           f"- Generated {r.get('generated_at')} (clock {r.get('now')}); decision close **{r.get('decision_date')}** "
           f"→ fill at the open of **{r.get('fill_date')}**; in OPG window: {r.get('in_window')}",
