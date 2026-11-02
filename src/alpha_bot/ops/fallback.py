@@ -32,13 +32,16 @@ Phases and windows (America/New_York, relative to the Alpaca calendar's open/clo
 | morning | day-lab exits (daylab run) | 08:50 / 09:15 | 09:12 | 12:00 (after the open: late market sells) |
 | morning | virtual forward tests | after the paper jobs | 09:12 | 16:00 |
 | postopen | paper post-open buy leg | 09:45 EST / 10:45 EDT (+09:50 EDT) | open + 45 (10:15) | 11:00 |
+| postopen | day-lab exit repair (--phase repair) | 09:45 EST / 10:45 EDT | open + 45 (10:15) | open + 120 (11:30) |
 | afternoon | day-lab entries | 15:20 / 15:36 | close − 20 (15:40) | close − 12 (15:48; CLS cutoff 15:50) |
 | evening | monitor (per slot, lab, combined) | 17:30 EDT / 16:30 EST | 18:00 | 23:30 |
 
 The evening deadline is 18:00 ET, not 17:30: GitHub's 21:30 UTC cron *is* 17:30 EDT in summer, so a
 17:30 deadline would race every summer run. The post-open phase runs a slot only when its state says a pass is
 due (`execution/postopen.blocker`: this morning's buys were clipped and no pass has finished); otherwise the job
-is "present". Early-close days: no afternoon entries (the lab's
+is "present". The lab's post-open exit repair (sells what Alpaca's partial OPG fills left, and a multi-night lot's
+CLS exit, which on a 13:00 early close only that run can send) runs when no execute run of the lab is logged since
+open + 1 (the GitHub gate's own test, `precheck.LAB_POSTOPEN_FROM`). Early-close days: no afternoon entries (the lab's
 ``trade_early_close`` default); morning and evening run as usual. Non-sessions (weekends, holidays):
 nothing runs. Unknown calendar (Alpaca unreachable): nothing runs (fail closed).
 
@@ -86,8 +89,9 @@ NY = ZoneInfo("America/New_York")
 log = logging.getLogger("alpha_bot.fallback")
 
 PHASES = ("morning", "postopen", "afternoon", "evening")
-TRADING_KINDS = ("paper", "paper_postopen", "daylab_am", "daylab_pm")
+TRADING_KINDS = ("paper", "paper_postopen", "daylab_am", "daylab_pm", "daylab_repair")
 POSTOPEN_DEADLINE = timedelta(minutes=45)    # open + 45 = 10:15 ET: after GitHub's 14:45 UTC (09:45 EST) run + lateness
+LAB_REPAIR_WINDOW = timedelta(minutes=120)   # = daylab LabParams.repair_window_min (repair acts in [open, +120))
 PUSH_ATTEMPTS = 5
 REEXEC_ENV = "ALPHA_BOT_FALLBACK_REEXECED"   # set in the re-exec'd process: re-exec at most once per start
 MAX_WAIT_S = 15 * 60          # started early: wait for the deadline at most this long, else do nothing
@@ -185,7 +189,8 @@ def windows(phase: str, s: Session) -> dict[str, tuple[datetime, datetime]]:
     if phase == "postopen":
         from alpha_bot.execution.postopen import window as po_window
         _, hi = po_window(s.open, s.close)
-        return {"paper_postopen": (o + POSTOPEN_DEADLINE, hi)}
+        return {"paper_postopen": (o + POSTOPEN_DEADLINE, hi),
+                "daylab_repair": (o + POSTOPEN_DEADLINE, min(o + LAB_REPAIR_WINDOW, c - timedelta(minutes=2)))}
     if phase == "afternoon":
         return {"daylab_pm": (c - timedelta(minutes=20), c - timedelta(minutes=12))}
     if phase == "evening":
@@ -235,6 +240,15 @@ def postopen_not_due(root: Path, slot, day: date) -> str | None:
 
 def daylab_morning_ran(root: Path, slot, day: date) -> str | None:
     lines = [x for x in _runs_lines(root / "reports" / slot.name / "runs.log", day) if x[11:13] < "12"]
+    return f"runs.log: {lines[-1][:120]}" if lines else None
+
+
+def daylab_postopen_ran(root: Path, slot, day: date, open_dt: datetime) -> str | None:
+    """An execute run of lab `slot` logged after the open (from open + 1, like precheck's LAB_POSTOPEN_FROM) and
+    before noon: GitHub's 14:45 UTC repair run, its 13:50 UTC run in summer, or a late morning run (phase auto
+    sells the leftovers at market too)."""
+    lo = f"{(open_dt.astimezone(NY) + timedelta(minutes=1)):%H:%M}"
+    lines = [x for x in _runs_lines(root / "reports" / slot.name / "runs.log", day) if lo <= x[11:16] < "12:00"]
     return f"runs.log: {lines[-1][:120]}" if lines else None
 
 
@@ -332,6 +346,11 @@ def plan(phase: str, now: datetime, session: Session | None, prev_session: date 
             add(Job(f"postopen:{s.name}", "paper_postopen", s.name, win["paper_postopen"], (s.key_env, s.secret_env),
                     (f"state/{s.name}", f"reports/{s.name}", f"alerts/{s.name}"), f"paper {s.name} (post-open)"),
                 postopen_not_due(root, s, day), since=s.since, keys_ok=has_keys(s))
+        for lab in labs:   # the lab's post-open exit repair (daylab.yml's 14:45 UTC run, `--phase repair`)
+            add(Job(f"daylab_repair:{lab.name}", "daylab_repair", lab.name, win["daylab_repair"],
+                    (lab.key_env, lab.secret_env), (f"state/{lab.name}", f"reports/{lab.name}"),
+                    f"daylab {lab.name} (post-open repair)"),
+                daylab_postopen_ran(root, lab, day, session.open), since=lab.since, keys_ok=has_keys(lab))
     elif phase == "afternoon":
         for lab in labs:
             early = None
@@ -364,7 +383,7 @@ def plan(phase: str, now: datetime, session: Session | None, prev_session: date 
 # unknown (no token, network): wait until open − 10 (09:20 ET; afternoon close − 16) before acting.
 WORKFLOWS = {"paper": "paper-trade.yml", "virtual": "paper-trade.yml", "daylab_am": "daylab.yml",
              "daylab_pm": "daylab.yml", "monitor": "monitor.yml", "monitor_lab": "monitor.yml",
-             "combined": "monitor.yml", "paper_postopen": "paper-trade.yml"}
+             "combined": "monitor.yml", "paper_postopen": "paper-trade.yml", "daylab_repair": "daylab.yml"}
 POLL_S = 30
 MAX_GH_WAIT = timedelta(minutes=25)   # a run stuck longer than this: give up (the lock must not block all day)
 RUN_MAX_AGE_H = 6        # an unfinished run older than this isn't today's job (e.g. the 05:30 UTC prewarm)
@@ -527,9 +546,10 @@ def commands(job: Job, paths: Paths, out: Path, *, dry_run: bool, now_arg: str |
     if job.kind == "paper_postopen":
         return [[py, "-m", "alpha_bot.execution.live", "--slot", job.slot, "--root", str(out), mode,
                  "--cache-dir", "data/cache/live", "--phase", "postopen", *now]]
-    if job.kind in ("daylab_am", "daylab_pm"):
+    if job.kind in ("daylab_am", "daylab_pm", "daylab_repair"):
+        phase = "repair" if job.kind == "daylab_repair" else "auto"
         return [[py, "-m", "alpha_bot.execution.daylab", "run", "--slot", job.slot, "--root", str(out), mode,
-                 "--phase", "auto", "--cache-dir", "data/cache/daylab", *now]]
+                 "--phase", phase, "--cache-dir", "data/cache/daylab", *now]]
     if job.kind == "virtual":
         return [[py, "-m", "alpha_bot.execution.virtual", "--all", "--root", str(out), "--cache-dir", "data/cache/live",
                  *(["--dry-run"] if dry_run else [])]]
@@ -679,7 +699,8 @@ def subprocess_runner(argv: list[str], env: dict[str, str], cwd: Path, timeout: 
 
 
 TIMEOUTS = {"paper": 22 * 60, "daylab_am": 25 * 60, "daylab_pm": 25 * 60, "virtual": 15 * 60,
-            "monitor": 30 * 60, "monitor_lab": 10 * 60, "combined": 10 * 60, "paper_postopen": 15 * 60}
+            "monitor": 30 * 60, "monitor_lab": 10 * 60, "combined": 10 * 60, "paper_postopen": 15 * 60,
+            "daylab_repair": 25 * 60}
 
 
 def load_env(paths: Paths) -> dict[str, str]:
@@ -836,7 +857,7 @@ class Fallback:
             now_arg = self.clock().isoformat(timespec="seconds") if self.now else None
             self._execute(todo, out, env, now_arg)
             if not self.dry_run:
-                self._commit_push(repo, todo, session.date)
+                self._commit_push(repo, todo, session.date, session)
         for j in todo:
             log.info("%s: %s rc=%s %s", tag, j.name, j.rc, j.pushed or ("dry-run: nothing committed"
                                                                        if self.dry_run else ""))
@@ -958,7 +979,7 @@ class Fallback:
                 argv.append("--dry-run")
             j.rc = self.runner(argv, cenv, cwd, TIMEOUTS["monitor"], self._logfile(j))
 
-    def _commit_push(self, repo: Repo, todo: list[Job], day: date) -> None:
+    def _commit_push(self, repo: Repo, todo: list[Job], day: date, session: Session | None = None) -> None:
         """One commit per job (only that job's paths, as its workflow adds them), then one commit of the
         fallback's own runs.log, then one push. Every output is committed before anything is pushed, so a
         conflict on one job can't lose another's. The shared runs.log is deliberately NOT part of the job
@@ -989,14 +1010,14 @@ class Fallback:
         for subj in repo.dropped[before:]:
             j = msgs.get(subj)
             if j is not None:
-                ran = self._remote_has(repo, j, day)
+                ran = self._remote_has(repo, j, day, session)
                 j.pushed = "discarded: " + ("GitHub ran meanwhile (its record wins; order ids are idempotent)"
                                             if ran else "conflict with a newer remote change (patch saved)")
         for j in msgs.values():
             if j.pushed == "committed":
                 j.pushed = res
 
-    def _remote_has(self, repo: Repo, j: Job, day: date) -> bool:
+    def _remote_has(self, repo: Repo, j: Job, day: date, session: Session | None = None) -> bool:
         """After a conflict: does origin now show GitHub's own run of this job?"""
         def show(rel: str) -> str | None:
             p = repo.git("show", f"origin/{repo.branch}:{rel}", check=False)
@@ -1022,6 +1043,9 @@ class Fallback:
                 return daylab_morning_ran(root, slot, day) is not None
             if j.kind == "daylab_pm":
                 return daylab_afternoon_ran(root, slot, day) is not None
+            if j.kind == "daylab_repair":
+                o = session.open if session else datetime.combine(day, time(9, 30), NY)
+                return daylab_postopen_ran(root, slot, day, o) is not None
             if j.kind in ("monitor", "monitor_lab"):
                 return monitor_ran(root, j.slot, day) is not None
             if j.kind == "combined":
@@ -1065,6 +1089,24 @@ def setup(paths: Paths, origin: str | None = None, seed_cache: Path | None = Non
 
 
 # ====================================================================== CLI
+CAFFEINATE = "/usr/bin/caffeinate"
+
+
+def keep_awake(pid: int | None = None, popen: Callable[..., object] = subprocess.Popen) -> object | None:
+    """macOS: hold an idle-sleep assertion for as long as this process lives (``caffeinate -i -s -w <pid>``; -s
+    counts on AC power only). launchd only *starts* a run; without it a Mac idling at its 1-minute battery sleep
+    setting can sleep in the middle of one (e.g. while it waits for a GitHub run, up to 25 min) and wake past the
+    job's cutoff. The assertion ends by itself when the process exits; ``execve`` (code-update restart) keeps the
+    pid, so it survives that too. Best effort: anything missing → None, the run goes on."""
+    if sys.platform != "darwin" or not Path(CAFFEINATE).exists():
+        return None
+    try:
+        return popen([CAFFEINATE, "-i", "-s", "-w", str(pid or os.getpid())], stdin=subprocess.DEVNULL,
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    except OSError:
+        return None
+
+
 def _setup_logging(paths: Paths, verbose: bool = True) -> None:
     paths.log_file.parent.mkdir(parents=True, exist_ok=True)
     fmt = logging.Formatter("%(asctime)s %(levelname)s %(message)s")
@@ -1104,6 +1146,8 @@ def main(argv: list[str] | None = None) -> int:
         now = datetime.fromisoformat(a.as_of)
         now = now if now.tzinfo else now.replace(tzinfo=NY)
     dry = a.dry_run or a.as_of is not None
+    if a.command == "run" and not dry:
+        keep_awake()
     res = Fallback(paths, a.phase, dry_run=dry, now=now, plan_only=a.command == "status").run()
     failed = [j for j in res.get("jobs", []) if j.get("action") == "run" and j.get("rc") not in (0, None)]
     return 1 if failed else 0

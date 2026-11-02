@@ -53,7 +53,7 @@ OPEN, CLOSE = time(9, 30), time(16, 0)    # regular session (early closes: the e
 LAB_OPG_CUTOFF = time(9, 27)              # daylab: OPG sells until open - 3
 LAB_POSTOPEN_FROM = time(9, 31)
 LAB_REPAIR_UNTIL = time(11, 30)           # open + repair_window_min (120)
-LAB_ENTRY_FROM = time(14, 50)             # entry window opens 15:00 (close - 60); a run from 14:50 waits for it
+LAB_ENTRY_FROM = time(14, 50)             # window 15:00 (close - 60); 14:50-15:00 = engine no-op, run anyway
 LAB_ENTRY_CUTOFF = time(15, 48)           # close - 12: CLS orders no longer possible
 LAB_PRIMARY = ("50 12 * * 1-5",)          # always runs (never gated)
 RELEASE_SUITE_MAX_AGE = timedelta(hours=72)

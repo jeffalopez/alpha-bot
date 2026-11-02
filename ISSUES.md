@@ -334,7 +334,11 @@ of the order path, CG-1 congressional study (❌ FAIL), security review + harden
 Moved there on 2026-11-02: signal → traded symbol map, SCV-1 small-cap value tilt (✅ PASS, B), docs/gate cleanup,
 release pipeline hardening (M3, M4, M8), daily cloud research engineer prepared, SCV-INTL (❌ narrow FAIL).
 
-- 2026-11-02: **Day-lab pre-trade review** (Mon EST crons through the new gate, end to end): no wrong skip; CLS re-checked before send, early-close gate skip, monitor `entry_not_filled` (`test_daylab_gate_monday.py`).
+- 2026-11-02: **Lab pre-trade review**: gate safe, 3 fixes.
+- 2026-11-02: **Fallback vs late/down Actions audit**. Two gaps fixed in `ops/fallback.py`: the
+  lab's 14:45 UTC post-open exit repair had no fallback (now `daylab_repair` in the `postopen` phase, 10:15–11:30
+  ET, runs unless an execute lab run is logged after open + 1); a run holds `caffeinate -i -s -w <pid>` so the Mac
+  can't idle-sleep mid-run. Races, push conflicts (M5), plists re-checked; installed = main's minus `postopen`.
 - 2026-11-03: **Actions minutes cut**. Keyless fail-open gates (`ops/precheck.py`) for paper
   13:50 + 14:45 (`postopen.blocker`; the per-job post-open step stays as a 2nd layer) and 7 daylab triggers;
   monitor non-session skip; self-test reuses last-green's release suite (< 72 h) or today's pass; prewarm nights

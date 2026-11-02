@@ -28,7 +28,7 @@ TRADING_CRITICAL: frozenset[str] = frozenset({
     "tests/test_engine_budget_parity.py", "tests/test_postopen.py",
     "tests/test_orders_policy.py", "tests/test_order_path_gaps.py", "tests/test_small_account.py",
     "tests/test_slots.py", "tests/test_daylab.py", "tests/test_daylab_gaps.py", "tests/test_daylab_monday.py",
-    "tests/test_daylab_multinight.py",
+    "tests/test_daylab_multinight.py", "tests/test_daylab_gate_monday.py",   # engine runs.log/state through the gate
     "tests/test_smallmid_live.py",
     "tests/test_submit_pacing.py",      # rate-limit pacing, 429 backoff, mid-loop OPG cutoff (FakeBroker api mode)
     "tests/test_execution_telemetry.py",   # telemetry: orders byte-identical on/off, never fails a run
@@ -57,6 +57,7 @@ REVIEWED_NON_CRITICAL: frozenset[str] = frozenset({
     "tests/test_fallback.py", "tests/test_reliability_regressions.py", "tests/test_research_harness.py",
     "tests/test_research_runner.py", "tests/test_riskfree.py", "tests/test_round4.py",
     "tests/test_release.py",   # release-pipeline wiring + git drills; the schema guard is in test_execution.py
+    "tests/test_precheck.py",  # keyless workflow gates (ops/precheck.py; fail open): ops tooling like the budget
     "tests/test_local_dryrun.py",   # the Mac practice-run tool (scripts/local_dryrun.py); never on the trading path
 })
 
