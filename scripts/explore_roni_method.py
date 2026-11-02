@@ -146,6 +146,7 @@ def main() -> None:
         return
     _, bench_tag = R._total_return_benchmark(R.clip_to_dev(data)[0], "")
     notes = f"{NOTES} {bench_tag}".strip()
+    fund = {"signals": inputs["signals"]}   # dated panels only (run_dev hard-clips them to DEV)
 
     # ---------------------------------------------------------------- IC of the main score
     sc = RoniMethod(**BASE).scores(data, inputs).loc[START:].drop(columns="BIL")
@@ -158,14 +159,14 @@ def main() -> None:
     # ---------------------------------------------------------------- portfolios
     runs: dict[tuple[str, str], R.DevRun] = {}
     for k, p in CONFIGS.items():
-        runs[(k, "5")] = R.run_dev(RoniMethod(**p), data, fundamentals=inputs, start=START, slippage_bps=5.0,
+        runs[(k, "5")] = R.run_dev(RoniMethod(**p), data, fundamentals=fund, start=START, slippage_bps=5.0,
                                    log=False, universe=uni)
         print(f"ran {k} @5: Sharpe {runs[(k, '5')].metrics.sharpe:.3f}", flush=True)
     for bps in STRESS:
-        runs[("main", f"{bps:g}")] = R.run_dev(RoniMethod(**BASE), data, fundamentals=inputs, start=START,
+        runs[("main", f"{bps:g}")] = R.run_dev(RoniMethod(**BASE), data, fundamentals=fund, start=START,
                                                slippage_bps=bps, log=False, universe=uni)
     spread = range_cost_bps(data.high, data.low, data.close, floor_bps=5.0)
-    runs[("main", "spread")] = R.run_dev(RoniMethod(**BASE), data, fundamentals=inputs, start=START,
+    runs[("main", "spread")] = R.run_dev(RoniMethod(**BASE), data, fundamentals=fund, start=START,
                                          slippage_bps=5.0, log=False, universe=uni, slippage_panel=spread)
     rows = {}
     for (k, c), r in runs.items():
