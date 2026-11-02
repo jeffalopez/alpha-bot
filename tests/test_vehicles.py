@@ -5,6 +5,7 @@ at their own prices. Without a map the engine is byte-identical to the pre-vehic
 from __future__ import annotations
 
 import json
+import re
 from datetime import date
 from types import SimpleNamespace
 
@@ -38,11 +39,18 @@ def _prior_close(bars, sym, d):
 
 
 # ====================================================================== byte-identical without a map
+_NUM = re.compile(r"-?\d+\.\d+(?:[eE][-+]?\d+)?")
+
+
 def _sig(x):
-    """Floats to 10 significant digits (the golden was made on one CPU; CI may differ in the last ULP). Every key,
-    string (Markdown included), order, quantity and status must still match exactly."""
+    """Platform-robust form of the golden (made on macOS; CI runs Linux, whose libm differs in the last ULPs, and a
+    last-ULP difference can flip a printed digit). Floats → 6 significant digits; decimal numbers embedded in strings
+    (Markdown, notes) → 4 significant digits. Every key, order, symbol, side, integer quantity and status must still
+    match exactly; a real behaviour change moves numbers far more than this."""
     if isinstance(x, float):
-        return float(f"{x:.10g}")
+        return float(f"{x:.6g}")
+    if isinstance(x, str):
+        return _NUM.sub(lambda m: f"{float(m.group()):.4g}", x)
     if isinstance(x, dict):
         return {k: _sig(v) for k, v in x.items()}
     if isinstance(x, list):

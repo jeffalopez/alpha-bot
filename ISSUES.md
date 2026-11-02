@@ -20,6 +20,7 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 ## 📌 Decisions made
 
+- 2026-11-02: Merged the release pipeline + adversarial-review fixes (C1 budget, H1–H4) and the vehicle map (no paper slot uses one). First release run failed only on a macOS-vs-Linux float-format difference in the vehicle golden test, now compared at 6 significant digits. The post-open buy leg is held until after the first trading day.
 - 2026-11-01 (night): Merged P9 research data fixes (`data/panel_fixes.py`, `dq1` panels are the research default; live path unchanged). SM-1/A1/R2-1 re-run: no verdict changed (ΔSharpe ≤ 0.004). Open: size B1's SPY+BIL late prints before any B1 live proposal.
 - 2026-11-01 (night): Merged the go-live gate checker (`scripts/go_live_status.py`, `ops/golive.py`, dashboard 'Road to real money'). Each candidate passes 1/9 gates today, and the earliest all-gates date is 2027-05-06. `reports/golive/status.json` must be refreshed after paper data arrives (backlog). Growth fails G5 at $5k.
 - 2026-11-01 (night): Shadow simulator + small-account model apply the live engine's never-borrow budget (`shadow.plan_engine_legs`, the same clip function, parity-tested against LiveEngine). Merged before the first fill, so no forward-exam clock restarts. Consequence: B1's G5 small-account TE is ~45 bps vs the 30 bps bound (core 28–30). A post-open buy leg to remove the one-session rotation lag is being built (ships after Monday via the release pipeline).
