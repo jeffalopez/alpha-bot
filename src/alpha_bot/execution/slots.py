@@ -21,6 +21,9 @@ day-trade labs) are workflow-only: they run execution/daylab.py from .github/wor
 own monitor job, never the daily engine (`SlotsConfig.lab_slots`). The ``control`` slot (slot9,
 buy-and-hold SPY) is the baseline monitor/combined.py subtracts for the "vs control" column.
 
+Execution vehicles: an optional ``vehicles: {SPY: IVV, ...}`` map (execution/vehicles.py) makes the slot ORDER
+the traded symbol while its strategy keeps computing on the signal symbol. No paper slot has one (go-live only).
+
 Back-compat: ``PAPER_STRATEGY`` / ``PAPER_PARAMS`` / ``PAPER_SYMBOLS`` override slot1 only.
 """
 from __future__ import annotations
@@ -69,6 +72,7 @@ class Slot:
     off_rebalance: str = "full"          # "full" | "reconcile_only" (execution/live.py light run)
     order_style: str | None = None       # rebalance order style override: "opg" | "opg_whole"
     cost_log: bool = False               # per-order cost capture (execution/costlog.py)
+    vehicles: dict = field(default_factory=dict)   # signal -> traded symbol (execution/vehicles.py); {} = none
 
     def policy(self):
         """The slot's `OrderPolicy`."""
@@ -220,6 +224,11 @@ def _stock_opts(s: dict, where: str) -> dict:
         raise SlotConfigError(f"{where}: order_style must be opg or opg_whole")
     out["order_style"] = style
     out["cost_log"] = bool(s.get("cost_log", False))
+    from alpha_bot.execution.vehicles import VehicleConfigError, parse_vehicles
+    try:
+        out["vehicles"] = parse_vehicles(s.get("vehicles"), where, _symbols(s.get("symbols"), where))
+    except VehicleConfigError as e:
+        raise SlotConfigError(str(e)) from e
     return out
 
 

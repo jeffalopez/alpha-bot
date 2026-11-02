@@ -173,9 +173,8 @@ Newest first, one line each; the full text is behind each [full] link.
       accounts, account-config fields, the 2026-10 liquidity snapshot.
 - [ ] Record B1's deployment row (kill rules from `reports/stress/spy_voltarget.md` p99 bands, BIL/SGOV cash)
       in `research/deployments.csv`. Re-run `scripts/stress_rehearsal.py` with the deployed cash symbol first.
-- [ ] **Execution vehicle (studied 2026-11-01, `research/results/execution_vehicles_2026-11.md`; build before go-live):**
-      live money trades SPY→IVV, EFA→IEFA, GLD→GLDM, BIL→SGOV; paper slots keep their symbols. Needed: a per-account
-      `vehicles:` map in `execution/*`, a GO_LIVE G3/G7 note, spreads re-measured at go-live. [full][o11]
+- [ ] **Execution vehicle** (`research/results/execution_vehicles_2026-11.md`): engine map ✅ (Done). At go-live
+      (GO_LIVE Part G): re-measure spreads, `--vehicles-preview` live dry run (G7), the live slot's `vehicles:`. [full][o11]
 - [ ] **R7-1 live blocker (≥ ≈ $100k): EFO and TYD are too thin**; any fix is a strategy change needing a new
       prereg before R7-1 can be proposed above ~$100k. [full][o11]
 - [ ] **Hash-locked Python dependencies (security review #5, required before live):** `requirements.lock` with
@@ -336,6 +335,9 @@ infrastructure chaos drills (`scripts/push_paper_reports.sh`), slot-5 leveraged-
 of the order path, CG-1 congressional study (❌ FAIL), security review + hardening, pre-flight review fixes
 (buying-power clip), cross-source data validation, FWD-0 real-fund forward benchmarks, P7 return stacking (❌ FAIL), fallback waits for in-progress GitHub runs (MR-5), Mac fallback verified for Monday.
 
+- 2026-11-01: **Signal → traded symbol map** (`execution/vehicles.py`, slot `vehicles:`; no paper slot uses it):
+  orders/positions/checks/collar/shadow/reports use the fund at its own prices; fallback + rotation handling;
+  no map = byte-identical to main (golden). `tests/test_vehicles.py`.
 - 2026-11-01: **SCV-1 small-cap value tilt (exploration) ✅ PASS, grade B.** 75% French market + 25% 2×3 SMALL HiBM,
   December rebalance, net 0.25% fee + era costs: +1.22 pp/yr 1926–2015 (t 3.3), 7/9 decades, DD −84.7% vs −83.7%,
   plateau 15/35% pass; post-1993 +0.88 (t 1.45), DEV +0.02 (report only); rebalance tax ≈ 0.25 pp/yr. 7 registry

@@ -53,6 +53,11 @@
 # (dollar-volume rank band instead of the top 500), `off_rebalance: reconcile_only` (non-rebalance days only
 # reconcile; no universe/strategy), `order_style: opg_whole` (whole shares in the opening auction only),
 # `cost_log: true` (per-order fill vs prior close / decision-time quote / open, reports/<slot>/costs.csv).
+#
+# Execution vehicles (execution/vehicles.py; research/results/execution_vehicles_2026-11.md): an optional
+# `vehicles: {SPY: IVV, EFA: IEFA, GLD: GLDM, BIL: SGOV}` map makes a slot ORDER the right-hand fund while its
+# strategy keeps computing on the left-hand research symbol. Deliberately NO paper slot has one (forward-record
+# continuity; tests/test_vehicles.py checks it): the map is for the live account at go-live (docs/GO_LIVE.md Part G).
 version: 1
 
 slots:
