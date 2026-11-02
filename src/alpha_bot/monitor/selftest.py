@@ -56,6 +56,7 @@ REVIEWED_NON_CRITICAL: frozenset[str] = frozenset({
     "tests/test_fallback.py", "tests/test_reliability_regressions.py", "tests/test_research_harness.py",
     "tests/test_research_runner.py", "tests/test_riskfree.py", "tests/test_round4.py",
     "tests/test_release.py",   # release-pipeline wiring + git drills; the schema guard is in test_execution.py
+    "tests/test_local_dryrun.py",   # the Mac practice-run tool (scripts/local_dryrun.py); never on the trading path
 })
 
 # a test file importing one of these is trading-relevant and must be classified in one of the two sets above

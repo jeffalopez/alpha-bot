@@ -20,6 +20,7 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 ## 📌 Decisions made
 
+- 2026-11-02: Merged the Mac practice-run tool `scripts/local_dryrun_all.sh` (all 21 jobs, each with only its own keys, .env loading off, CI env, `--ref last-green`). It passed 21/21 on main and on last-green.
 - 2026-11-02: Merged OPG submission resilience (`RequestPacer`, 170 calls/min, a jittered 429 backoff that honours X-RateLimit-Reset, alpaca-py's internal retry off, cutoff re-checked during the submit loop with partial submission left for the repair, verify with one list call). A 100-order slot6 run takes ~10–50 s of broker time, ~74 min of margin.
 - 2026-11-02: **Rule (Jeff): interactive work runs on the Mac.** Practice runs, backtests and checks run locally; Actions is for scheduled jobs plus one release verification per batch (CLAUDE.md §7).
 Newest first, one line each; the full text is behind each [full] link.
