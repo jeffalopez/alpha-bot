@@ -473,7 +473,7 @@
  },
  "decision_date": "2026-10-30",
  "fill_date": "2026-11-02",
- "generated_at": "2026-11-01T18:09:21-05:00",
+ "generated_at": "2026-11-01T19:02:39-05:00",
  "in_window": false,
  "kill_switch": null,
  "mode": "dry-run",
@@ -482,7 +482,7 @@
   "dry-run: 2026-11-01 is not a trading day; planning for the next session 2026-11-02",
   "bp_clipped (cash): buys reserve $1,005,019 at their limits > $995,000 available; cut by $15,078 (50 legs). The trade stays incomplete and the repair path buys the rest after the fills"
  ],
- "now": "2026-11-01T18:09:21-05:00",
+ "now": "2026-11-01T19:02:39-05:00",
  "order_policy": {
   "collar_pct": 0.02,
   "max_retries": 3,
@@ -1488,7 +1488,7 @@
   "order_style": "opg_whole",
   "qty_decimals": 6
  },
- "run_id": "41360652806",
+ "run_id": "41364988040",
  "skipped": [],
  "slot": "slot3",
  "status": "ok",
