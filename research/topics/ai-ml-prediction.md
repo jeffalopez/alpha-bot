@@ -1,7 +1,7 @@
 # Frontier AI/ML for market prediction (2023-2026)
 
-> **Last reviewed:** 2026-11-01 · **Re-verify by:** 2027-05-01 (fast-moving: every 6 months)
-> **Grade summary:** mostly B; foundation-model forecasting claims C; one A
+> **Last reviewed:** 2026-11-01 (filings/LLM section 2026-11-02) · **Re-verify by:** 2027-05-01 (fast-moving: every 6 months)
+> **Grade summary:** mostly B; foundation-model forecasting claims C; LLM filing-read return claims B/C (none clean for large caps); one A
 > **Related slots:** none (E1 LightGBM failed)
 > Part of the research knowledge base: read [RESEARCH.md](../../RESEARCH.md) first; conventions in [research/README.md](../README.md).
 > Moved here from RESEARCH.md on 2026-11-01 (restructure, content unchanged): "Frontier AI/ML for market prediction (2023–2026)".
@@ -50,7 +50,7 @@ months (fast-moving) · **audited 2026-11-01** (arXiv pages opened; grades as in
   vintage with cutoff before the filing year. $0, CPU-hours.
 - **E3:** a forward-only Claude filing reader, logged and never traded for 12–24 months.
   About $8–10/month with Sonnet 5.5 batch and a $25 cap. **Needs Jeff's spending
-  approval.**
+  approval.** ✎ 2026-11-02: superseded by FWD-AI-1 (top-100 tilt, forward only); evidence in the section below.
 - **E4:** Chronos-Bolt vs HAR/EWMA as the volatility forecaster for B1. Low priority.
 
 **LLM anti-contamination protocol:**
@@ -72,3 +72,101 @@ Sources: [Sarkar-Vafa](https://www.semanticscholar.org/paper/e5097ccd4477c454e0d
 [Buncic critique](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=5239006) ·
 [RL robustness](https://www.arxiv.org/abs/2306.10950) · [BSIC GNN test](https://bsic.it/trading-the-network-ii-what-should-an-edge-mean/) ·
 [Numerai models](https://docs.numer.ai/numerai-tournament/models) · [Krauss-Do-Huck](https://ideas.repec.org/a/eee/ejores/v259y2017i2p689-702.html)
+
+## LLM reading of filings and earnings text (2026-11-02)
+
+**Researched:** 2026-11-01 by a research agent for the forward test FWD-AI-1 (`research/prereg/forward_ai_analyst_2026-11.md`)
+· **Re-verify by:** 2027-05-01 · reused from this file and [strategy-evidence](strategy-evidence.md): Sarkar-Vafa,
+Gao-Jiang-Yan, DatedGPT/ChronoGPT, Lazy Prices, the Kim et al. withdrawal; everything else fresh (arXiv/NBER pages
+opened 2026-11-01). "In-sample" = the outcomes fall inside the model's training window. Grades per RESEARCH.md
+(abstract-only reads are C).
+
+**Filing / financial-statement reads**
+- **Kim-Muhn-Nikolaev, "Financial Statement Analysis with LLMs" (Booth WP, arXiv 2407.17866 v2, 2024-11)** [C]: still
+  **withdrawn** since v3 (2025-02-20: "inconsistencies in the data and analyses") [A, fact]. Numbers below are from the
+  withdrawn v2 and can't be relied on. GPT-4-Turbo got anonymized, standardized Compustat balance sheet + income
+  statement (no names, years relabeled t, t−1, **no text**) and predicted the sign of next-year EPS change.
+  Compustat 1968–2021 (150,678 firm-years). Chain-of-thought accuracy 60.3% vs analysts' 1-month consensus 52.7%
+  and an ANN 60.5% (GPT ≈ ANN, not significant). Post-cutoff check (2022 data → 2023 EPS): 59.0% vs ANN 59.1%.
+  Long-short top/bottom ~10%, held 1 year from June 30: **equal-weight Sharpe 3.36 (2.84 after 10 bp), value-weight
+  1.47 (0.95 after 10 bp)**; value-weight 6-factor alpha 0.37%/mo (t 2.43), *below the ANN's 0.50*. The edge sits in
+  small, loss-making firms. Almost all of it is in-sample, the "anonymization" is defeated by the memorization result
+  below, and there's no large-cap split. *For us:* the only large-cap-relevant number (value-weighted) says an LLM
+  adds nothing over a plain ML model on statement numbers. Our rubric reads *text*, which this paper never tested.
+- **Lazy Prices (Cohen-Malloy-Nguyen, JF 2020, 1995–2014)** [B, reused]: firms that change 10-K/10-Q language
+  underperform; up to 188 bps/mo alpha (best spec, long-short, gross), and returns arrive later with news and
+  earnings, not at filing. This is the pre-LLM text baseline. **Our R4-1 Lazy Prices IC test failed.**
+- **Kim-Muhn-Nikolaev, "Bloated Disclosures" (BFI WP 2023-59, arXiv 2306.10224)** [C]: GPT-3.5 summaries of MD&A and
+  calls measure redundant text ("bloat"); bloat goes with lower price efficiency and more information asymmetry.
+  It isn't a return signal, but it supports the mechanism: long filings get digested slowly.
+- **Kim-Muhn-Nikolaev, "From Transcripts to Insights" (arXiv 2310.17721 v2, 2025-03)** [C]: ChatGPT risk scores from
+  calls (political, climate, AI risk) predict abnormal volatility, investment and innovation. They work "within and
+  outside" the training window, so the information is real, but it shows up as risk, not return.
+- **Jha-Qian-Weber-Yang, "ChatGPT and Corporate Policies"** (arXiv 2409.17933; 74,586 call transcripts, 2006–2020)
+  [C, secondary summaries only]: an LLM capex-plan score predicts investment up to 9 quarters ahead, and high-score
+  firms earn **lower** later returns (≈ −1.4 to −1.8% next quarter per 1 SD, unverified). All in-sample.
+- **Koijen-Levy, "Optimized Agentic AI Systems for Asset Pricing" (NBER w35431, 2026-07)** [C, abstract]: a
+  **real-time, out-of-sample** benchmark (Q4 2025 earnings; ≈ 1,849 announcements per a CXO summary). Optimized
+  agents reading call transcripts raise the R² of *announcement-window* returns from ≈ 8% to ≈ 20%. This is the best
+  design in the field. But it explains the same-day reaction, which a monthly-rebalanced tilt can't capture: we only
+  earn **post-announcement drift**.
+- **Lehner-Lopez-Lira, "ChatGPT as a Time Capsule" (arXiv 2604.21433, 2026-04)** [C, abstract]: 12 OpenAI snapshots
+  (2021–25), ≈ 7,000 US stocks, sector-neutral "outlook score" → 1-month returns (pooled t 6.02). The effect is
+  *stronger* with high analyst coverage, a mild counterpoint to "large caps = no effect". The abstract gives no
+  before/after-cutoff split.
+
+**News / headline sentiment**
+- **Lopez-Lira & Tang, "Can ChatGPT Forecast Stock Price Movements?" (arXiv 2304.07619 v6, 2025-10; not yet in a
+  journal)** [B]: GPT-4 (cutoff Sep 2021) on headlines Oct 2021–May 2024, 4,123 stocks, **post-cutoff**. Next-day
+  drift long-short Sharpe 2.97, gross. It is driven by **small stocks** (interaction 0.40 vs base 0.09) and **negative
+  news** (short leg Sharpe 2.0 vs long 0.8). **It decays fast: Sharpe 6.5 (2021Q4) → 3.7 (2022) → 2.3 (2023) → 1.2
+  (Jan–May 2024).** It is unprofitable at 20 bps round trip, and "returns decline as LLM adoption rises". *For us:*
+  this is the closest thing to clean evidence, and it says the large-cap, long-tilt, monthly version of the edge
+  would be small and shrinking.
+- **Chen-Kelly-Xiu, "Expected Returns and Large Language Models"** (SSRN WP) [C, seminar abstracts only]: LLM
+  embeddings of news (16 markets, 13 languages) beat word-count sentiment; prices react slowly. In-sample for the
+  embedding models.
+
+**Look-ahead and contamination**
+- **Glasserman-Lin (arXiv 2309.17322)** [B]: in-sample, *anonymized* headlines beat named ones, so "distraction" by
+  the model's prior view of a company matters more than look-ahead. **This is strongest for large companies.**
+  Forward, look-ahead vanishes but distraction remains.
+- **Lopez-Lira-Tang-Zhu, "The Memorization Problem" (arXiv 2504.14765 v2, 2025-12)** [B]: LLMs recall exact
+  pre-cutoff economic and financial values, even when told not to. Masking names and dates doesn't help (they're
+  reconstructed from context). **There is no recall after the cutoff.**
+- **Wu-Yang-Ying-Zhou, "Anonymization and Information Loss" (arXiv 2511.15364 v2, 2026-09)** [C]: anonymizing text
+  destroys real information (raw text beats anonymized text for predicting S&P downgrades).
+- Sarkar-Vafa (ICML 2025) [B] and Gao-Jiang-Yan (look-ahead propensity ≈ 0 right after the cutoff) [B], reused.
+  DatedGPT/ChronoGPT time-stamped models [B] are the only clean way to backtest.
+
+**What it means for FWD-AI-1 (top-100, ±50% cap-weight tilt, monthly)**
+- **No study tests what we test.** No study gives a clean (post-cutoff), value-weighted, large-cap, long-tilt result
+  for LLM reads of filings. The clean evidence (Lopez-Lira & Tang) is small-cap, short-side and decaying. The
+  filing evidence (Kim et al.) is withdrawn and in-sample, and its value-weighted edge didn't beat plain ML.
+  Koijen-Levy's real signal is in the announcement window, before we can trade.
+- **Expected effect.** The forward monthly IC is probably **0.00–0.03**; 0.05 would be a good outcome. The tilt's
+  active share is ≈ 0.25 × mean|s| (≤ 25%). If the high-minus-low half spread is 0–3%/yr, the active return is
+  **≈ 0 to +0.75%/yr** on a TE of ≈ 1.5–3%/yr, so IR ≈ 0–0.3.
+- **Horizon.** An IR of 0.3 needs ≈ (2/0.3)² ≈ 45 years to reach t = 2 on returns. The IC route is far more
+  powerful but still needs IC ≳ 0.065 in 12 months, or ≳ 0.046 in 24 (prereg §7). Names inside one sector are
+  correlated, so the effective N is below 100, which makes those bars optimistic. **The likely 12-month verdict is
+  EXTEND.** That's an honest null, not a failure of design.
+- **Contamination in our design.** Look-ahead is gone by construction: filings are post-cutoff and scores are
+  timestamped before returns. The real risks are: (1) **leakage through tools**: web or news access would show the
+  post-earnings price move. Give the model the filing text only, check `scored_at` > `accepted`, and keep append-only
+  hashed logs. (2) **Distraction**: the model's prior about mega-caps (Glasserman-Lin, strongest in large firms) may
+  drive scores more than the filing does. (3) A silent **model-ID change** mid-test.
+- **Design suggestions.** Don't anonymize: forward look-ahead doesn't exist, mega-caps can't be disguised, and
+  masking loses information (Wu et al.). Keep "surprise vs prior tone" anchored to the *previous filing's text*
+  supplied in the prompt, not to recall. If cost allows, log (no bar) event-level returns at 1, 5, 20 and 60 days
+  from the next open after each score, to see whether any signal is drift or just the already-priced reaction.
+  Treat an 8-K 2.02 and the later 10-Q for the same quarter as one information event; the 10-Q's news is mostly
+  priced.
+
+Sources: [Kim et al. v2 (withdrawn)](https://arxiv.org/abs/2407.17866) ·
+[Lazy Prices](https://www.nber.org/papers/w25084) · [Bloated disclosures](https://arxiv.org/abs/2306.10224) ·
+[Transcripts to insights](https://arxiv.org/abs/2310.17721) · [ChatGPT & corporate policies](https://arxiv.org/abs/2409.17933) ·
+[Koijen-Levy](https://www.nber.org/papers/w35431) · [Time capsule](https://arxiv.org/abs/2604.21433) ·
+[Lopez-Lira & Tang](https://arxiv.org/abs/2304.07619) · [Glasserman-Lin](https://arxiv.org/abs/2309.17322) ·
+[Memorization problem](https://arxiv.org/abs/2504.14765) · [Anonymization & info loss](https://arxiv.org/abs/2511.15364) ·
+Chen-Kelly-Xiu (SSRN; primary not opened)
