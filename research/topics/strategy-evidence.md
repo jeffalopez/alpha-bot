@@ -2,7 +2,7 @@
 
 > **Last reviewed:** 2026-11-01 · **Re-verify by:** 2027-11-01 (literature, yearly); Alpaca/regulatory bullets of the 2026-11 scout: 2027-01-31
 > **Grade summary:** mostly B (gross, long-short, in-sample); A only for meta-evidence on decay and costs (McLean-Pontiff, Chen-Velikov, Cederburg); support/resistance C
-> **Related slots:** slot1 B1 (vol targeting), slot2 STMOM, slot3 A1 quality, slot6 SM-1; SCV-1 exploration (small-value tilt)
+> **Related slots:** slot1 B1 (vol targeting), slot2 STMOM, slot3 A1 quality, slot6 SM-1; SCV-1 exploration (small-value tilt; SCV-INTL confirmation FAIL narrowly, 2026-11-01)
 > Part of the research knowledge base: read [RESEARCH.md](../../RESEARCH.md) first; conventions in [research/README.md](../README.md).
 > Moved here from RESEARCH.md on 2026-11-01 (restructure, content unchanged): "Strategy evidence: what actually beats the market", "Stock-selection signals: what survives (cross-sectional)", "Timing, allocation, ML, and intraday: evidence review" and "Monthly research scout, 2026-11". The first two overlap on profitability/quality and insider buying: the first is the short verdict, the second the detailed per-signal evidence.
 
@@ -113,6 +113,13 @@ development window.** Favor signals with long out-of-sample histories.
 - **For us:** a defensible long-run tilt for the equity leg (AVUV 0.25%, DFSV, VBR, IJS); post-publication
   evidence is not significant, so it cannot be graded A for "beats SPY". Confirmation would need unseen data
   (French international 2×3, forward paper).
+- **International confirmation (SCV-INTL, 2026-11-01, prereg `research/prereg/scv_intl.md`, result
+  [scv_intl](../results/scv_intl.md), 13 rows):** same rule on French international 2×3 (USD), 1990-07 → 2015-12.
+  Excess positive in **4/4** disjoint regions (Europe +0.67, Japan +0.65, Asia Pacific ex Japan +0.65, North
+  America +0.78 pp/yr; each t 1.0–1.6), Developed ex-US +0.90 (t 1.81), but **pooled t 1.96 < the pre-set 2.0
+  → ❌ FAIL (narrowly)**; fresh ex-US regions only t 1.71; DEV 2016–22 pooled +0.03 (report only). Reading: the
+  sign is pervasive, the size is not distinguishable from zero in 25 years at a 25% tilt. **Grade stays B**
+  (cap: no A for "beats the market" until forward data; the 1990–2015 international window is now used up).
 
 **Shortlist (free data, code-ready).** Universe: top 1,000 US stocks by market cap,
 point-in-time, price ≥ $5, 60-day median dollar volume ≥ $5M. Score: percentile ranks,

@@ -55,6 +55,8 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
 
 *(Max 10 lines, newest first, one line each; pruned monthly. Detail goes into the topic file.)*
 
+- 2026-11-01: SCV-INTL (SCV-1 rule on French international 2×3, 1990–2015, USD) ❌ FAIL narrowly: positive in 4/4
+  regions (+0.65..+0.78 pp/yr), dev ex-US +0.90, pooled t 1.96 < 2.0 → [scv_intl](research/results/scv_intl.md) (SCV-1 stays B).
 - 2026-11-01: SCV-1 75% market + 25% small-cap value (French 1926–2015, net 0.25% fee + costs) ✅ PASS (exploration):
   +1.22 pp/yr (t 3.3), 7/9 decades; post-1993 only +0.88 (t 1.45), DEV flat → [explore_scv1](research/results/explore_scv1_smallvalue_tilt.md) (B).
 - 2026-11-01: P9 data fixes `dq1` (Alpaca stock panels: 28 spin-off/stock-dividend factors, BHVN handoff, 690 late-print
@@ -159,7 +161,8 @@ we have is A on return or Sharpe.
     equal vol by ≈ 1 pp/yr → [results-stacking](research/topics/results-stacking.md)
 28. **B** · 2026-11-01 · A 25% small-cap-value tilt (annual rebalance, ETF-like 0.25% fee and costs) beat the market
     by +1.2 pp/yr over 1926–2015 (t 3.3) but only +0.9 pp after 1993 (t 1.45; ≈ +0.6 after rebalance tax), lost in
-    2006–15, flat on DEV; slightly deeper crashes (median bear DD ratio 1.08). An equity-leg tilt choice, not proof of
+    2006–15, flat on DEV; slightly deeper crashes (median bear DD ratio 1.08). International check (1990–2015): positive
+    in 4/4 regions, but pooled t 1.96 missed the pre-set 2.0 (FAIL). An equity-leg tilt choice, not proof of
     beating SPY → [strategy-evidence](research/topics/strategy-evidence.md#small-cap-value-tilt-own-deep-history-test-scv-1-2026-11-01)
 
 ## Evidence per paper slot
