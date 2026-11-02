@@ -405,3 +405,50 @@ def insider_panel(trades: pd.DataFrame, cik_hist: dict[str, list[int]], dates: p
             if len(w):
                 out.at[d, inst] = float(w["owner_cik"].nunique())
     return out
+
+
+# ---------------------------------------------------------------- RONI-1 (Investing 101 method) inputs
+RONI_FUND_FIELDS = ("debt_to_assets", "assets", "revenue_ttm", "revenue_yoy", "net_income_ttm", "net_income_yoy")
+
+
+def wide_fundamental(fund: pd.DataFrame, col: str, dates: pd.DatetimeIndex, cik_of: dict[str, int]) -> pd.DataFrame:
+    """One column of a `fundamentals_panel` frame (indexed (date, cik)) as dates × instruments."""
+    s = fund[col] if col in fund.columns else pd.Series(dtype=float)
+    w = s.unstack("ticker") if len(s) else pd.DataFrame(index=dates)
+    w = w.reindex(index=dates)
+    return pd.DataFrame({i: (w[k] if k in w.columns else np.nan) for i, k in cik_of.items()}, index=dates)
+
+
+def roni_fundamental_panels(fund: pd.DataFrame, dates: pd.DatetimeIndex, cik_of: dict[str, int]
+                            ) -> dict[str, pd.DataFrame]:
+    """Month-end panels for the RONI-1 screens (research/prereg/explore_roni_method.md): total debt /
+    assets, TTM revenue and net income and their TTM-vs-prior-TTM growth, as known at the filing date
+    (`edgar.fundamentals_panel` snapshots, lag 1 day). Float panels, NaN when unknown."""
+    return {c: wide_fundamental(fund, c, dates, cik_of).astype(float) for c in RONI_FUND_FIELDS}
+
+
+def insider_net_panel(trades: pd.DataFrame, cik_hist: dict[str, list[int]], dates: pd.DatetimeIndex,
+                      window_days: int = 90, lag_days: int = 1) -> pd.DataFrame:
+    """Distinct open-market buyers minus distinct open-market sellers (Form 4 codes P and S, 10b5-1 plan
+    trades excluded) with filings dated in (cutoff − window, cutoff], cutoff = date − lag. 0 when none.
+
+    Counts, not dollars: the SEC data sets carry unit errors in `value` (single trades of > $10^15), so a
+    dollar net would be driven by bad rows. An insider who both bought and sold in the window counts on
+    both sides."""
+    t = trades[trades["code"].isin(["P", "S"]) & ~trades["plan_10b5_1"].astype(bool)]
+    out = pd.DataFrame(0.0, index=dates, columns=list(cik_hist))
+    by_cik = {int(k): g for k, g in t.groupby("issuer_cik")}
+    for inst, ks in cik_hist.items():
+        parts = [by_cik[k] for k in ks if k in by_cik]
+        if not parts:
+            continue
+        g = pd.concat(parts)
+        fd = g["filing_date"]
+        for d in dates:
+            cutoff = d - pd.Timedelta(days=lag_days)
+            w = g[(fd <= cutoff) & (fd > cutoff - pd.Timedelta(days=window_days))]
+            if len(w):
+                buyers = w.loc[w["code"] == "P", "owner_cik"].nunique()
+                sellers = w.loc[w["code"] == "S", "owner_cik"].nunique()
+                out.at[d, inst] = float(buyers - sellers)
+    return out

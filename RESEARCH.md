@@ -55,6 +55,8 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
 
 *(Max 10 lines, newest first, one line each; pruned monthly. Detail goes into the topic file.)*
 
+- 2026-11-01: RONI-1 Roni's "Investing 101" method (steps 3–7 as rules; 10-K/call reading omitted) ❌ FAIL, DEV
+  2017–22: 6.7%/yr, Sharpe 0.40 vs SPY 11.2%, 0.57; trend gate costs most, insider boost ≈ 0 → [roni_method](research/results/roni_method_2026-11.md) (C).
 - 2026-11-01: research queue refilled with 9 runnable ideas (core execution: lag/tranching; R3-1 on unseen markets
   and 1928–60; post-2002 Halloween; ...), sources graded → [strategy-evidence](research/topics/strategy-evidence.md#queue-refill-2026-11-01-sources-for-the-new-research-queue-ideas) (none run).
 - 2026-11-01: SCV-INTL (SCV-1 rule on French international 2×3, 1990–2015, USD) ❌ FAIL narrowly: positive in 4/4
@@ -67,7 +69,6 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
 - 2026-11-01: P9 data fixes `dq1` (Alpaca stock panels: 28 spin-off/stock-dividend factors, BHVN handoff, 690 late-print
   closes) are now the research default; SM-1, A1 and R2-1 re-run: **no verdict changed** (ΔSharpe ≤ 0.004) →
   [data_fixes_2026-11](research/results/data_fixes_2026-11.md) (A).
-
 - 2026-11-01: P7 return stacking (100% SPY + 50% trend/gold/bond/mix overlay via SSO) ❌ all 4 FAIL on PRE_DEV
   (best MIX 9.5% vs SPY 8.9%, family SPA p 0.30); SSO wrapper ≈ 1.5 pp/yr → [results-stacking](research/topics/results-stacking.md) (B).
 - 2026-11-01: live execution-vehicle map (SPY→IVV, EFA→IEFA, GLD→GLDM, BIL→SGOV; ≈ +5–11 bps/yr); EFO/TYD too thin
@@ -76,11 +77,6 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
   0.57 vs SPY 0.63 → [alt-data-behavioral](research/topics/alt-data-behavioral.md) (grade C).
 - 2026-11-01: RESEARCH.md restructured into this summary + `research/topics/` (content moved verbatim; old Index
   archived in `research/archive/RESEARCH_index_pre_2026-11-01.md`).
-- 2026-11-01: four audits (own backtests, strategy literature, intraday/alt-data, data/broker) graded every
-  claim A/B/C and fixed ~45 claims in place (✎). Reports: `research/audit/`. No verdict or slot changed.
-- 2026-11-01: monthly scout 2026-11 redone from primary papers →
-  [strategy-evidence](research/topics/strategy-evidence.md#monthly-research-scout-2026-11-anomaly-decay-vol-targeting-llm-look-ahead-pdtalpaca-attention)
-  (first, snippet-level pass archived).
 
 ## Current conclusions
 

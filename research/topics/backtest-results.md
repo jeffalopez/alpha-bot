@@ -25,6 +25,7 @@ Results are split by round. Each file keeps the original sections verbatim (newe
 - [Results: return stacking (P7 STK-T/G/B/MIX + LEV-0)](results-stacking.md): all four FAIL on PRE_DEV (grade B); beat LEV-0 at equal vol
   - [P7 return stacking, run once 2026-11-01: ❌ all four members FAIL](results-stacking.md#p7-return-stacking-run-once-2026-11-01--all-four-members-fail)
 - [SCV-1 small-cap value tilt (Ken French 1926–2015)](../results/explore_scv1_smallvalue_tilt.md): exploration PASS (grade B); post-1993 +0.9 pp/yr, t 1.45
+- [RONI-1 Roni's "Investing 101" method (steps 3–7 as rules, top 500, DEV)](../results/roni_method_2026-11.md): exploration ❌ FAIL (grade C); 6.7%/yr vs SPY 11.2%, trend gate costs most, insider boost ≈ 0
 - [Results: stock-level exploration (SM-1, Freakonomics, CEF/merger/macro, 13F/Wikipedia, FR-X4)](results-exploration-stocks.md): Exploration trials on stocks and alt data; all FAIL except SM-1 beats IWM
   - [SM-1 small/mid-cap composite (ranks 501–2000, spread costs), EXPLORATION, run once 2026-10-31: ❌ FAIL (IC t 1.99 vs bar 2.0; beats IWM, not SPY)](results-exploration-stocks.md#sm-1-smallmid-cap-composite-ranks-5012000-spread-costs-exploration-run-once-2026-10-31--fail-ic-t-199-vs-bar-20-beats-iwm-not-spy)
   - [Freakonomics round 1 (X1 text peers, X2 hype veto, X3 opportunistic insiders), EXPLORATION, run once 2026-10-31: ❌ all three FAIL](results-exploration-stocks.md#freakonomics-round-1-x1-text-peers-x2-hype-veto-x3-opportunistic-insiders-exploration-run-once-2026-10-31--all-three-fail)
