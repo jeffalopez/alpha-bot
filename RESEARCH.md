@@ -59,6 +59,8 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
   ❌ FAIL: window AR vs SPY −0.04% (t −0.26; actual-date oracle ≈ 0 too), 8.6%/yr vs SPY 11.6%, 57 turns/yr → [explore_eap_8k](research/results/explore_eap_8k.md) (C).
   Short interest (SI-a/b) **blocked**: FINRA's free files cover exchange-listed stocks only from 2021-06 → [alt-data-behavioral](research/topics/alt-data-behavioral.md#short-interest-and-fails-to-deliver-free-point-in-time-data-check-2026-11-02);
   FWD-AI-1 can't be backtested (no fair DEV slice; post-cutoff slice is holdout) → [ai-ml-prediction](research/topics/ai-ml-prediction.md#can-fwd-ai-1-be-backtested-on-20162022-data-question-2026-11-02).
+- 2026-11-02: GitHub Actions schedules are best effort: on the first trading day no trading cron fired, two others came
+  8-10 h late, dispatch worked → the Mac fallback now dispatches first → [broker-alpaca-live](research/topics/broker-alpaca-live.md#github-actions-scheduled-runs-reliability-2026-11-02) (A facts, C cause).
 - 2026-11-02: SB super-bot combinations (composition only): SB-1 growth + 25% SCV ❌ (DEV); SB-2 core + 20% gold ✅;
   SB-3 growth on core + gold + SCV ✅ (PRE_DEV 12.9%/0.60/−34% vs SPY 8.9%/0.41/−55%; DEV beats core_growth only thinly; SPA p 0.08,
   DSR ≈ 0) → [superbot_2026-11](research/results/superbot_2026-11.md) (B− vs SPY, C "beats parent"; forward candidate).
@@ -79,8 +81,6 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
 - 2026-11-01: P9 follow-up: B1 on corrected SPY closes 0.795 → 0.790 Sharpe, lead over SPY unchanged (+0.073 → +0.074;
   ≤ +0.077 with all 7 suspect days); 83 more registry rows re-run on `dq1`: **no verdict, grade or band changed** →
   [data_fixes_followup_2026-11](research/results/data_fixes_followup_2026-11.md) (A).
-- 2026-11-01: SCV-1 75% market + 25% small-cap value (French 1926–2015, net 0.25% fee + costs) ✅ PASS (exploration):
-  +1.22 pp/yr (t 3.3), 7/9 decades; post-1993 only +0.88 (t 1.45), DEV flat → [explore_scv1](research/results/explore_scv1_smallvalue_tilt.md) (B).
 
 ## Current conclusions
 
@@ -228,7 +228,7 @@ Trial registry: `research/trials.csv` (N = 637 distinct by `trial_stats()` on 20
 | Topic file | What's in it | Last reviewed | Re-verify by |
 |---|---|---|---|
 | [strategy-evidence](research/topics/strategy-evidence.md) | What beats the market (verdict), stock-selection signals, timing/allocation/ML/intraday evidence review, monthly scout 2026-11 (anomaly decay, vol targeting, LLM look-ahead, attention) | 2026-11-01 | 2027-11-01 (scout Alpaca items 2027-01-31) |
-| [broker-alpaca-live](research/topics/broker-alpaca-live.md) | Broker choice, Alpaca paper limits (paper OPG LIMIT orders: 229 of 238 expired unfilled on 2026-11-02, grade A probe), trading API rate limit (200/min, 2026-11-01), order types (OPG, fractional, client ids; OPG/CLS cutoffs + 2026 half days re-verified 2026-11-02), data plans, PDT rule, small-account/live readiness and GitHub live-key isolation | 2026-11-01 | 2027-01-31 (order types 2027-04-30) |
+| [broker-alpaca-live](research/topics/broker-alpaca-live.md) | Broker choice, Alpaca paper limits (paper OPG LIMIT orders: 229 of 238 expired unfilled on 2026-11-02, grade A probe), trading API rate limit (200/min, 2026-11-01), order types (OPG, fractional, client ids; OPG/CLS cutoffs + 2026 half days re-verified 2026-11-02), data plans, PDT rule, small-account/live readiness, GitHub live-key isolation and GitHub schedule reliability (8-10 h late / missing crons, 2026-11-02) | 2026-11-02 | 2027-01-31 (order types 2027-04-30) |
 | [leverage-costs-taxes](research/topics/leverage-costs-taxes.md) | Taxes, margin rates, cost floors, pre-2016 stock data options; leveraged-ETF table for R7-1 | 2026-11-01 | 2027-01-31 (LETF 2027-02-01; tax 2027-10) |
 | [practitioner-lessons](research/topics/practitioner-lessons.md) | Book Playbook, how professional quant funds work, Investing 101 deck | 2026-11-01 | 2027-11-01 (Books: after 2026-12-01) |
 | [macro-cross-asset-options](research/topics/macro-cross-asset-options.md) | Macro timing, cross-asset signals, option overlays | 2026-11-01 | 2027-04-30 (options); yearly |

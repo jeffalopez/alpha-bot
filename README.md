@@ -255,6 +255,11 @@ The Mac must be awake around **06:12–06:30 Pacific** on weekdays (that's the r
 12:40 and 15:00 for the day-trade lab and the monitor). If the Mac sleeps through, it simply does
 nothing that day. Details: ARCHITECTURE.md → Data flows → Local fallback.
 
+Before that, the Mac first asks GitHub to run a missed job right away (about 15 minutes after its scheduled
+time; on Monday 2026-11-02 none of GitHub's trading schedules fired). This takes a few seconds, at about
+05:06–06:06, 07:01–07:06, 12:31–12:34 and 13:46–14:46 Pacific. GitHub's servers then do the work, and the Mac
+runs a job itself only if GitHub still hasn't done it by the deadline.
+
 ```bash
 ./scripts/install_fallback.sh      # install (safe to re-run)
 ./scripts/uninstall_fallback.sh    # remove

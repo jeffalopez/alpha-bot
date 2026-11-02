@@ -534,7 +534,8 @@ def roll_month(cache: dict | None, now: datetime) -> dict[str, Any]:
 
 
 def is_practice(run: dict) -> bool:
-    """A practice dispatch (paper-trade / daylab with execute=false, any monitor dispatch): its run-name marker."""
+    """A practice dispatch (paper-trade / daylab with execute=false, a monitor dispatch without fallback=true): its
+    run-name marker. The Mac fallback's dispatches (execute=true / fallback=true) are named like scheduled runs."""
     return run.get("event") == "workflow_dispatch" and PRACTICE_MARK in str(run.get("display_title") or "")
 
 

@@ -666,7 +666,7 @@ def test_github_checker_reads_actions_runs(monkeypatch):
     check = fb.github_checker("jeffalopez/alpha-bot", clock=lambda: now)
     assert check("paper-trade.yml") is False
     assert "repos/jeffalopez/alpha-bot/actions/workflows/paper-trade.yml/runs" in urls[0]
-    payload["workflow_runs"].append({"status": "queued", "created_at": "2026-11-02T13:50:40Z"})
+    payload["workflow_runs"].append({"status": "queued", "created_at": "2026-11-02T14:05:40Z"})    # fresh in the queue
     assert check("paper-trade.yml") is True
 
     def boom(url, token):
@@ -799,5 +799,5 @@ def test_keep_awake_holds_an_idle_sleep_assertion_for_the_run(monkeypatch):
 
 def test_install_scripts_load_every_phase():
     for name in ("install_fallback.sh", "uninstall_fallback.sh"):
-        assert "for phase in morning postopen afternoon evening; do" in (REPO / "scripts" / name).read_text()
+        assert "for phase in morning postopen afternoon evening dispatch; do" in (REPO / "scripts" / name).read_text()
     assert set(fb.PHASES) == {"morning", "postopen", "afternoon", "evening"}

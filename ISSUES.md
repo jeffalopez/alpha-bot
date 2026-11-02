@@ -153,9 +153,12 @@ Newest first, one line each; the full text is behind each [full] link.
   from `ops/routines/research_engineer.md` (main session); (2) merge PASS/FAIL draft PRs from `research/*` after
   review (inbox-line conflicts: keep main's); (3) queue refilled 2026-11-01 (drafts for the top 3); (4) venue: the
   routine's own sandbox (`sandbox-run`, 0 Actions min); Actions only on exit 6 / Alpaca data. Limits: [full][o11]
-- **Local fallback runner** ✅ built and dry-run tested; **install pending** (main session, once the code is on
-  `main`): `./scripts/install_fallback.sh`, then check `~/alpha-bot/logs/fallback.log` after the first weekday
-  morning.
+- **Local fallback runner** ✅ installed; traded Mon 11-02 (09:12 ET) when no GitHub cron fired. **Dispatch-first
+  agent pending install** (main session, once this is on `main` AND promoted to `last-green`, before Tue 12:20 UTC):
+  `cd ~/alpha-bot && ./scripts/install_fallback.sh` (re-run: loads `com.alphabot.fallback.dispatch` too), then
+  `PYTHONPATH=src .venv/bin/python -m alpha_bot.ops.fallback dispatch --dry-run --as-of 2026-11-03T08:06` and check
+  `~/alpha-bot/logs/fallback.log` Tue ~08:06 ET for `dispatched (HTTP 2xx)`. Watch for a week whether schedules
+  arrive on time (`gh api 'repos/jeffalopez/alpha-bot/actions/runs?event=schedule'`); if not, a GitHub Support ticket.
 - **Day-trade labs (slot4, slot7)** start 2026-11-02. Review the fill-realism log after ~20 sessions: if paper fills
   differ from the auction prints by more than the 1 bp the research assumed, record it in
   research/topics/intraday-literature.md (Intraday round 2 → paper fills).
@@ -339,6 +342,13 @@ release pipeline hardening (M3, M4, M8), daily cloud research engineer prepared,
 research engineer sandbox, live.py review fixes (low), Monday rehearsal, lab pre-trade review, TM-1 theme momentum (❌ FAIL), learned-vs-implemented audit.
 Moved there on 2026-11-03: FWD-AI-1 wiring, research queue run on the Mac, SB super-bot combinations.
 
+- 2026-11-02: **Dispatch-first fallback** (GitHub schedules unreliable: Mon 11-02 no trading/daylab/release cron ran on
+  time; prewarm +8 h, release +9.8 h; workflows all `active`; no GitHub incident; cause C = scheduler lag, research in
+  broker-alpaca-live → GitHub Actions scheduled runs). `fallback dispatch` asks GitHub (workflow_dispatch, execute
+  inputs, ref last-green) 15 min after each missed cron (morning 08:05 EST, post-open 10:00, lab entry 15:30, monitor
+  16:45 EST); the local runs stay as the last resort. monitor.yml `fallback` input (essential, no practice guard); a run
+  queued > 10 min no longer blocks the local run. Tests: tests/test_fallback_dispatch.py (26). Cloud routines: not
+  used as a dispatcher (also late today; the research routine's token isn't in evidence yet).
 - 2026-11-02: **Research batch (EAP / short interest / AI-analyst data question)**: EAP-1 earnings-announcement premium on
   predicted 8-K 2.02 dates (top-500, DEV) ❌ FAIL on every bar (window AR −0.04%, t −0.26; 8.6%/yr vs SPY 11.6%; grade C;
   9 registry rows) → `research/results/explore_eap_8k.md`. Short interest blocked: no free point-in-time exchange-listed
