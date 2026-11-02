@@ -13,10 +13,10 @@
 # jobs (0 minutes) when every slot's state already completed today or the ET time is past the OPG window; anything
 # unknown (no state, unreadable, gate failed) runs them (fail open: `needs.gate.outputs.run != 'false'`).
 #
-# Post-open buy leg (src/alpha_bot/execution/postopen.py): when the morning's never-borrow budget clipped buys
-# (a rotation whose buys only the same auction's sells would fund, the last ~1.5% of an all-in entry), a second
-# engine pass buys them the same morning from the filled sells' cash, as collared `day` limits, only in the ET
-# window [open + 5 min, 11:00). Cron 14:45 UTC = 09:45 EST / 10:45 EDT runs it (`--phase postopen`); in summer
+# Post-open pass (src/alpha_bot/execution/postopen.py): due whenever the morning sent legs. After the auction
+# settled, a second engine pass completes every leg that didn't fill (Alpaca paper lets most OPG limits expire;
+# buys the never-borrow budget clipped): sells first, then buys from the filled sells' cash, as collared `day`
+# limits (current price, never worse than the morning's collar), only in the ET window [open + 5 min, 11:00). Cron 14:45 UTC = 09:45 EST / 10:45 EDT runs it (`--phase postopen`); in summer
 # the 13:50 UTC entry (09:50 EDT) also reaches it (`--phase auto`: after the open → the post-open pass if due,
 # else the old no-op). Two fail-open layers, both stdlib (postopen.blocker): the keyless `gate` job skips all 7
 # slot jobs (0 minutes) when no slot has a pass due; if some slot is due, each job's "Post-open pass due?" step
@@ -72,7 +72,7 @@ on:
   schedule:
     - cron: "50 12 * * 1-5"
     - cron: "50 13 * * 1-5"
-    - cron: "45 14 * * 1-5"       # post-open buy leg (gated: only slots whose morning buys were clipped)
+    - cron: "45 14 * * 1-5"       # post-open pass (gated: only slots whose morning sent legs today)
     - cron: "30 5 27-31,1-4 * *"  # prewarm stock slots' inputs around the monthly rebalance (never trades)
   workflow_dispatch:
     inputs:
@@ -277,8 +277,8 @@ jobs:
         with:
           ref: ${{ steps.release.outputs.ref }}
 
-      # The 14:45 UTC post-open trigger only: is a post-open pass due for this slot today (its morning buys were
-      # clipped and no pass has finished)? stdlib only, before any install; reads state/<slot>/ on paper-reports.
+      # The 14:45 UTC post-open trigger only: is a post-open pass due for this slot today (its morning sent legs
+      # and no pass has finished)? stdlib only, before any install; reads state/<slot>/ on paper-reports.
       # Any failure here fails OPEN (the output stays unset and the engine, which decides anyway, runs).
       - name: Post-open pass due?
         id: due

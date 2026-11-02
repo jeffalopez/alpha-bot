@@ -58,16 +58,16 @@ COLUMNS = [
     "fill_after_submit_s", "official_open", "open_vs_decision_bps", "is_vs_decision_bps", "is_vs_open_bps",
     "is_vs_mid_bps", "needs_explanation", "finalized_by", "finalized_at",
     "vs_open_bps", "open",       # aliases of is_vs_open_bps / official_open (dashboard "Today" view, costlog names)
-    "phase", "benchmark",        # preopen (OPG / pre-market legs) | postopen (`-bp`); official_open | quote_mid
+    "phase", "benchmark",        # preopen (OPG / pre-market legs) | postopen (`-bp`/`-sp`); official_open | quote_mid
 ]
 POSTOPEN = "postopen"            # the post-open pass's day limits (~09:45 ET, execution/postopen.py)
 
 
 def phase_of(rec: dict[str, Any]) -> str:
-    """``postopen`` for a post-open pass order (client id ``…-bp``), else ``preopen``."""
+    """``postopen`` for a post-open pass order (client id ``…-bp`` / ``…-sp``), else ``preopen``."""
     if rec.get("phase"):
         return str(rec["phase"])
-    return POSTOPEN if str(rec.get("client_order_id") or "").endswith("-bp") else "preopen"
+    return POSTOPEN if str(rec.get("client_order_id") or "").endswith(("-bp", "-sp")) else "preopen"
 
 
 # ---------------------------------------------------------------------------------------------- helpers

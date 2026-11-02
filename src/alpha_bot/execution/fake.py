@@ -14,6 +14,13 @@ cash × multiplier − what open buy orders reserve (qty left × limit price, or
 orders); a buy that would reserve more is rejected (403 "insufficient buying power"). Unfilled sells add
 nothing. None (default) = no model (`Account.order_buying_power` is None).
 
+`opg_expire` (optional; False = off): Alpaca PAPER's OPG expiry as measured on Mon 2026-11-02 (research/topics/
+broker-alpaca-live.md: 229 of 238 OPG limit orders expired unfilled, most with the open inside the limit): an
+``opg`` limit order (any ``opg`` order with `opg_expire_market`) ends ``expired`` unfilled at the auction, for
+every order (True), with a seeded probability (float), or for a set of symbols. `fill_day_on_submit`: a ``day``
+order submitted during the session fills at once at `prices` when marketable (paper fills a marketable limit
+in seconds), else it stays open until `fill_at_open(..., tif="day")`.
+
 `fill_model=PaperFillModel(...)` (optional) replaces the zero-cost open fill with Alpaca PAPER's simulator as
 documented in research/audit/2026-11_data_broker_ops_audit.md (staff forum + docs, grade C/B):
 - auction (``opg``) and at-the-open (``day``) fills happen at the opening QUOTE: buys at the ask, sells at the
@@ -100,7 +107,9 @@ class FakeBroker:
                  prices: dict[str, float] | None = None, now: datetime | None = None,
                  assets: dict[str, AssetInfo] | None = None, holidays: set[date] | None = None,
                  early_closes: dict[date, time] | None = None, margin_multiplier: float | None = None,
-                 fill_model: PaperFillModel | None = None, api: ApiModel | None = None) -> None:
+                 fill_model: PaperFillModel | None = None, api: ApiModel | None = None,
+                 opg_expire: bool | float | set[str] | frozenset[str] = False, opg_expire_market: bool = False,
+                 fill_day_on_submit: bool = False, opg_expire_seed: int = 0) -> None:
         self.cash = cash
         self.api = api
         self._api_rng = random.Random(api.seed) if api is not None else None
@@ -122,6 +131,9 @@ class FakeBroker:
         self.submitted: list[OrderRequest] = []
         self.last_equity: float | None = None
         self._ids = itertools.count(1)
+        self.opg_expire, self.opg_expire_market = opg_expire, opg_expire_market
+        self._expire_rng = random.Random(opg_expire_seed)
+        self.fill_day_on_submit = fill_day_on_submit
 
     # -------------------------------------------------------------- helpers
     def _maybe_fail(self, name: str) -> None:
@@ -198,6 +210,38 @@ class FakeBroker:
                          o["filled_avg_price"], o["status"], o["tif"], o["submitted_at"],
                          o.get("order_type", "market"), o.get("limit_price"), o.get("filled_at"))
 
+    def _opg_expires(self, o: dict) -> bool:
+        """`opg_expire` model (Alpaca PAPER, probe 2026-11-02: 229 of 238 OPG limit orders expired unfilled, most
+        with the open inside the limit): True / a probability (seeded) / a set of symbols; limit orders only unless
+        `opg_expire_market`."""
+        v = self.opg_expire
+        if o["tif"] != "opg" or v is False or v is None:
+            return False
+        if o.get("order_type") != "limit" and not self.opg_expire_market:
+            return False
+        if isinstance(v, (set, frozenset)):
+            return o["symbol"] in v
+        if v is True:
+            return True
+        return self._expire_rng.random() < float(v)
+
+    def _fill_now(self, o: dict) -> None:
+        """`fill_day_on_submit`: a ``day`` order sent while the market is open trades at once at the current price
+        (`prices`) when marketable (a limit at or through it), else it stays open."""
+        s, px = o["symbol"], self.prices.get(o["symbol"])
+        if px is None or px <= 0:
+            return
+        buy = o["side"] == "buy"
+        lim = o.get("limit_price") if o.get("order_type") == "limit" else None
+        if lim is not None and ((buy and px > lim) or (not buy and px < lim)):
+            return
+        sign = 1 if buy else -1
+        self.qty[s] = self.qty.get(s, 0.0) + sign * o["qty"]
+        if abs(self.qty[s]) < 1e-12:
+            del self.qty[s]
+        self.cash -= sign * o["qty"] * px
+        o.update(filled_qty=o["qty"], filled_avg_price=px, status="filled", filled_at=self.now.astimezone(UTC))
+
     def fill_at_open(self, open_prices: dict[str, float], partial: dict[str, float] | None = None,
                      reject: set[str] | None = None, highs: dict[str, float] | None = None,
                      lows: dict[str, float] | None = None, tif: str | None = None) -> None:
@@ -213,6 +257,9 @@ class FakeBroker:
             return
         for o in self.orders.values():
             if o["status"] not in ("new", "accepted") or tif is not None and o["tif"] != tif:
+                continue
+            if self._opg_expires(o):             # Alpaca paper (2026-11-02): the OPG limit expires unfilled
+                o["status"] = "expired"
                 continue
             s = o["symbol"]
             if s in reject or s not in open_prices:
@@ -245,6 +292,9 @@ class FakeBroker:
         open_at = datetime.combine(local.date(), time(9, 30), NY)
         for o in self.orders.values():
             if o["status"] not in ("new", "accepted") or tif is not None and o["tif"] != tif:
+                continue
+            if self._opg_expires(o):             # Alpaca paper (2026-11-02): the OPG limit expires unfilled
+                o["status"] = "expired"
                 continue
             s = o["symbol"]
             if s in reject or s not in open_prices:
@@ -331,6 +381,8 @@ class FakeBroker:
                             "submitted_at": self.now.astimezone(UTC), "order_type": order.order_type,
                             "limit_price": order.limit_price}
         self.submitted.append(order)
+        if self.fill_day_on_submit and order.time_in_force == "day" and self._is_open():
+            self._fill_now(self.orders[oid])
         lost = self.lose_response.get("submit_order")
         if lost:
             raise lost.pop(0)

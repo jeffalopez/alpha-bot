@@ -126,6 +126,7 @@ class Day:
     state_am: dict = dataclasses.field(default_factory=dict)       # engine state after each step
     state_po: dict = dataclasses.field(default_factory=dict)
     stale_po_state: dict = dataclasses.field(default_factory=dict)
+    after_po: dict = dataclasses.field(default_factory=dict)       # per slot: cash, equity, qty after the pass's fills
 
 
 def _snap(day: Day, label: str) -> None:
@@ -172,7 +173,25 @@ def _fill_postopen(desk: Desk, d: date) -> None:
         b.fill_at_open(op, tif="day", highs=hi, lows=lo)
 
 
-def run_monday(tmp: Path) -> Day:
+def _paper_quotes(desk: Desk):
+    """`latest_quotes` of the rehearsal data: a 2 bp quote around today's open, stamped now (the post-open pass's
+    current price; before the open only the telemetry reads it)."""
+    def quotes(symbols, **_kw):
+        d = desk.clock.now.date()
+        ts = desk.clock.now.astimezone(UTC).isoformat()
+        out = {}
+        for s in symbols:
+            df = desk.world.bars.get(s)
+            if df is not None and pd.Timestamp(d) in df.index:
+                op = float(df.at[pd.Timestamp(d), "open"])
+                out[s] = {"bid": op * 0.9999, "ask": op * 1.0001, "ts": ts}
+        return out
+    return quotes
+
+
+def run_monday(tmp: Path, opg_expire: bool = False) -> Day:
+    """`opg_expire`: Alpaca PAPER as measured on the real Mon 2026-11-02 (research/topics/broker-alpaca-live.md):
+    every OPG limit expires unfilled, and the data has live quotes after the open."""
     root = tmp / "paper-reports"
     root.mkdir()
     clock = Clock(datetime.combine(MON, time(7, 0), NY))
@@ -182,6 +201,10 @@ def run_monday(tmp: Path) -> Day:
     with pytest.MonkeyPatch.context() as mp:
         patch_world(mp, clock)
         desk = Desk.create(root, clock, slots=SLOTS, fill_model=fm)
+        if opg_expire:
+            for b in desk.brokers.values():
+                b.opg_expire = True
+            desk.data.latest_quotes = _paper_quotes(desk)
         lab_b = FakeBroker(cash=100_000.0, prices={"QQQ": 100.0, "SPY": 100.0}, now=clock.now)
         day = Day(desk, lab_b)
         _snap(day, "start")
@@ -230,6 +253,8 @@ def run_monday(tmp: Path) -> Day:
         desk.at(MON, 10, 20)
         _fill_postopen(desk, MON)
         _snap(day, "postopen fills")
+        day.after_po = {s: {"cash": b.cash, "equity": b.equity(), "qty": dict(b.qty), "prices": dict(b.prices)}
+                        for s, b in desk.brokers.items()}
         # ---------------- 20:20 UTC: the lab's entries (CLS), filled at the close
         lp = LabParams.from_dict(CFG.slot(LAB).params)
         ldata = FakeLabData(history(MON, {"QQQ": -0.02, "SPY": 0.01}))
@@ -399,10 +424,13 @@ def test_open_has_partials_and_collar_misses(monday):
 
 
 # ====================================================================== 14:45 UTC: post-open pass
-def test_postopen_gate_matches_the_mornings_clip(monday):
+def test_postopen_gate_matches_the_mornings_legs(monday):
+    """2026-11-03: a pass is due on every slot whose morning sent legs (Alpaca paper lets OPG limits expire), not
+    only the clipped ones; the pass decides after settlement."""
     for s in SLOTS:
         lt = monday.state_am[s]["last_target"]
-        assert monday.gate[s] == bool(monday.am[s].get("bp_clipped") and lt.get("postopen")), s
+        sent = bool([o for o in monday.am[s]["orders"] if str(o["status"]).startswith("submitted")])
+        assert monday.gate[s] == bool(lt.get("postopen")) == (sent or bool(monday.am[s].get("bp_clipped"))), s
     assert monday.gate["slot9"] and monday.gate["slot1"], monday.gate
 
 
@@ -715,3 +743,81 @@ def test_timeline_printout(monday):
     for label, row in monday.steps:
         print(label, {s: round(v["cash"], 2) for s, v in row.items()})
     assert UTC
+
+
+# ====================================================================== the REAL Monday: paper OPG limits expire
+@pytest.fixture(scope="module")
+def paper_monday(tmp_path_factory) -> Day:
+    """The same day with Alpaca PAPER's measured OPG behaviour (2026-11-02: 229 of 238 OPG limits expired
+    unfilled): every OPG leg expires; the post-open pass must invest every slot the same morning."""
+    return run_monday(tmp_path_factory.mktemp("rehearsal-monday-paper"), opg_expire=True)
+
+
+def test_paper_every_opg_leg_expires_and_every_slot_is_due(paper_monday):
+    d = paper_monday.desk
+    for s in SLOTS:
+        opg = [o for o in d.orders_for(s, MON) if o["tif"] == "opg"]
+        assert opg and all(o["status"] == "expired" and o["filled_qty"] == 0 for o in opg), s
+        assert paper_monday.gate[s], (s, "a slot whose OPG legs all expired must get a post-open pass")
+
+
+def test_paper_postopen_buys_everything_within_cash(paper_monday):
+    pm = paper_monday
+    for s, rep in pm.po.items():
+        assert rep["status"] == "ok", (s, rep.get("error"), rep.get("reason"), _bad(rep))
+        sent = [o for o in rep["orders"] if str(o["status"]).startswith("submitted")]
+        assert sent and all(o["side"] == "buy" and o["tif"] == "day" for o in sent), s   # bootstrap: buys only
+        reserve = sum(o["qty"] * o["limit_price"] for o in sent)
+        assert reserve <= max(rep["account"]["cash"], 0.0) * (1 - 0.005) + 1e-6, (s, reserve)
+        prior = {x: v["prior_close"] for x, v in rep["postopen_prices"].items()}
+        col = CFG.slot(s).collar_pct or 0.02
+        for o in sent:                  # never worse than the morning's collar around the prior close
+            assert o["limit_price"] <= prior[o["symbol"]] * (1 + col) + 1e-6, (s, o)
+        # every morning symbol is either bought, still within band, or skipped with a reason (the gapped name)
+        skipped = {x["symbol"]: x["reason"] for x in rep["postopen"].get("skipped", [])}
+        if s in GAP_SLOTS:
+            assert "not chasing the gap" in skipped.get(pm.gapped[s], ""), (s, skipped)
+        else:
+            assert not skipped, (s, skipped)
+        a = pm.after_po[s]
+        tw = sum(pm.state_po[s]["last_target"]["weights"].values())
+        inv = sum(q * a["prices"][x] for x, q in a["qty"].items()) / a["equity"]
+        gap_w = pm.state_po[s]["last_target"]["weights"].get(pm.gapped.get(s), 0.0)
+        # invested the same morning (not 96% cash); reserving at the limit keeps up to ~one collar in cash
+        assert inv >= tw * (1 - col) - gap_w - 0.02, (s, inv, tw)
+        assert a["cash"] >= -1e-6 and min(a["qty"].values()) >= 0, s
+
+
+def test_paper_reruns_and_the_mac_race_add_no_duplicates(paper_monday):
+    pm = paper_monday
+    assert pm.n_before["mac_po"] == pm.n_before["mac_po_after"]
+    for s, b in pm.desk.brokers.items():
+        ids = [o["client_order_id"] for o in b.orders.values()]
+        assert len(ids) == len(set(ids)), s
+        assert pm.po_rerun[s]["status"] in ("noop", "ok") and not [
+            o for o in pm.po_rerun[s].get("orders", []) if str(o["status"]).startswith("submitted")], s
+
+
+def test_paper_cash_never_negative_at_any_step(paper_monday):
+    for label, row in paper_monday.steps:
+        for s, v in row.items():
+            assert v["cash"] >= -1e-6 and v["min_qty"] >= 0, (label, s, v)
+
+
+def test_paper_tuesday_reconciles_cleanly(paper_monday):
+    pm = paper_monday
+    for s, rep in pm.tue.items():
+        assert rep["status"] == "ok", (s, rep.get("error"), _bad(rep))
+        rec = next(c for c in rep["checks"] if c["name"] == "reconciliation")
+        assert rec["ok"] and not rep["reconciliation"]["unknown_orders"], (s, rec)
+        sup = rep["reconciliation"].get("superseded_by_postopen") or []
+        assert sup, (s, "expired OPG legs completed by the pass are counted done")
+        assert not [x for x in rep["reconciliation"].get("collar_unfilled", [])
+                    if x["client_order_id"] in sup], s
+        assert not [a for a in rep["alerts"] if "persistent" in a or "unknown" in a], (s, rep["alerts"])
+        assert not {"HALT_SAFE", "DEGRADE"} & set(pm.tue_flags[s]), (s, pm.tue_flags[s])
+        assert not {"HALT_SAFE", "DEGRADE"} & set(pm.flags[s]), (s, pm.flags[s])
+        new = pm.desk.brokers[s].submitted[pm.n_before["tue"][s]:]
+        assert not [o for o in new if o.side.value == "sell"], s        # nothing to undo
+        if s in GAP_SLOTS:                                                # only what Monday left is repaired
+            assert pm.gapped[s] in {o.symbol for o in new}, s

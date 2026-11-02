@@ -75,10 +75,12 @@ Timing (America/New_York; all relative to the Alpaca calendar's open/close of th
   sell in the same auction. An unreadable state sells every broker position, multi-night lots included.
 - **Post-open repair** (``--phase repair``, the 14:45 UTC cron = 09:45 EST): exits only, and only in
   [open, open + 120 min). Alpaca paper fills OPG sells partly at random and cancels the rest ~30 s after the
-  open; the rest is sold at market (event ``opg_partial_exit``, info; a lot with no OPG sell at all is still
-  ``held_past_open``). A run that sells at market and then decides entries re-reads orders and positions
-  first, so a sell that already filled doesn't block that day's entries as ``not_flat``. An order intent saved
-  just before a crash mid-submit (``planned``) is looked up by client id on the next runs, so it isn't resent.
+  open; the rest is sold at market (event ``opg_partial_exit``, info). An OPG sell that EXPIRED with nothing filled
+  (paper has no real auction: research/topics/broker-alpaca-live.md, 2026-11-02) is sold at market the same way
+  (event ``opg_unfilled_exit``, info); a lot with no OPG sell at all is still ``held_past_open``. A run that
+  sells at market and then decides entries re-reads orders and positions first, so a sell that already filled
+  doesn't block that day's entries as ``not_flat``. An order intent saved just before a crash mid-submit
+  (``planned``) is looked up by client id on the next runs, so it isn't resent.
 - Whole shares only (CLS/OPG don't take fractional orders); long-only; Σ fractions ≤ 1 − cash buffer
   and the buys are scaled to the non-marginable buying power, so there is never leverage. The buys are
   budgeted at last price × (1 + ``reserve_buffer`` 4%) against the smallest of cash, non-marginable and the
@@ -775,11 +777,22 @@ class DayLab:
                                            and o["tif"] == "opg" and o["session"] == str(session.date)
                                            and (o.get("filled_qty") or 0) > 0 and not active(o)
                                            for o in state["orders"])]
-        missed = [x for x in stale if x not in partial]
+        # ... or whose OPG sell of this session EXPIRED / was canceled with nothing filled: Alpaca paper has no real
+        # opening auction (research/topics/broker-alpaca-live.md, 2026-11-02: most OPG limit orders expired
+        # unfilled). The sell was sent in time, so it is routine too: sold at market now, logged as info
+        unfilled = [x for x in stale if x not in partial and any(
+            o["kind"] == "exit" and o.get("lot") == x["entry"]["cid"] and o["tif"] == "opg"
+            and o["session"] == str(session.date) and o.get("submitted") and not (o.get("filled_qty") or 0)
+            and o.get("status") in ("expired", "canceled") for o in state["orders"])]
+        missed = [x for x in stale if x not in partial and x not in unfilled]
         if partial:
             self._event(state, rep, "opg_partial_exit",
                         f"{len(partial)} lot(s) partly filled in the opening auction of {session.date}; "
                         "selling the rest at market")
+        if unfilled:
+            self._event(state, rep, "opg_unfilled_exit",
+                        f"{len(unfilled)} lot(s) whose OPG sell of {session.date} expired unfilled (paper has no "
+                        "real auction); selling at market")
         if missed:
             self._event(state, rep, "held_past_open",
                         f"{len(missed)} lot(s) still open after the open of {session.date}; selling at market",

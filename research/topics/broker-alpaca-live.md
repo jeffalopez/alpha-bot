@@ -74,6 +74,26 @@ Sources: [Alpaca paper trading docs](https://docs.alpaca.markets/us/docs/paper-t
   2024):** there's no auction. It fills like a market order at the opening *quote* (buy at ask, sell at bid),
   random partials apply, and the rest is **canceled 30 s after the open**. Expect shadow-test noise and
   partial legs. ([forum](https://forum.alpaca.markets/t/recently-seeing-partial-fills-on-market-opg-order-s-p500-stocks/13906))
+- **Paper OPG LIMIT fill rate, first execute day (A, read-only probe 2026-11-02 ~10:45 ET, `/v2/orders` of every
+  slot + the day's IEX daily bar; SIP isn't available same-day on the free plan, so "open" = IEX open).** The
+  forum claim above is wrong for **limit**-on-open orders: of **238 OPG limit buys** (collar ±2%, slot5 ±5%,
+  around Friday's close) only **9 filled (3.8%)**; **229 expired (96.2%)**, 6 of them after a partial fill.
+  Of the 223 that expired with nothing filled, **199 (89%) had the day's open INSIDE their limit** (a real
+  auction would have filled them), 23 outside, 1 without an IEX bar. They expired 09:30–09:33 ET.
+  By slot (filled / expired; zero-fill expired with open inside the limit): slot1 1/1 (1), slot2 3/73 (64 of 70),
+  slot3 0/50 (46 of 50), slot5 0/5 (4 of 4 with a bar), slot6 5/95 (79 of 92), slot8 0/4 (4), slot9 0/1 (1).
+  The post-open `day` limits (`-bp`, collared around the prior close, sent ~09:45 ET) did fill: slot1 2/2,
+  slot5 5/5, slot8 4/4, slot9 1/1, slot3 39/50 and slot6 69/94 by 10:45 ET (the rest still open: price above
+  the limit). Labs (slot4/7) sent no OPG orders (no positions before Monday's close); their first OPG exit is
+  Tue 11-03 (market-on-open, not a limit; unverified whether paper expires those too).
+  *Implication:* on paper, an OPG limit leg is effectively a coin that comes up "expired" ~96% of the time; the
+  engine's post-open pass (`execution/postopen.py`, generalized 2026-11-03) now completes EVERY unfilled leg the
+  same morning with collared `day` limits (sells first, never borrow, never chase a gap beyond the original
+  collar), and the day lab's 09:45 repair sells an expired OPG exit at market (`opg_unfilled_exit`, info). This is
+  a **paper-execution artifact, not a strategy result**: the simulators keep modeling a real auction (fill at the
+  official open when inside the limit), so paper-vs-simulator tracking error now includes ~15 minutes of
+  post-open drift on most legs; read GO_LIVE G3 and the forward exam with that in mind. A live account has a
+  real auction (re-verify fill rate on the first live day). Re-verify by 2027-01-31.
 
 Sources: [Alpaca paper trading docs](https://docs.alpaca.markets/us/docs/paper-trading)
 

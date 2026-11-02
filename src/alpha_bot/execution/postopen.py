@@ -1,38 +1,44 @@
-"""Post-open buy leg (2026-11): same-morning completion of buys the never-borrow budget deferred. Stdlib only.
+"""Post-open pass (2026-11): same-morning completion of every leg the morning's orders left unfilled. Stdlib only.
 
-Why: the live engine budgets buys at their LIMIT price within ``min(buying power, cash)`` held before the opening
-auction (`live.LiveEngine._clip_to_buying_power`, never borrow). Same-auction sell proceeds fund nothing, so the
-buy side of a rotation (BIL → SPY, AAA → BBB) and the last ~1.5% of an all-in bootstrap waited for the next
-session's ``repair``: a one-session ROTATION LAG that is most of B1's small-account tracking error
-(scripts/scaling_playbook.py). After the auction the sells have FILLED and their proceeds are cash, so a second
-engine pass the same morning can buy what was deferred, still without borrowing.
+Why (two causes, one pass):
+1. Never borrow: the live engine budgets buys at their LIMIT price within ``min(buying power, cash)`` held before
+   the opening auction (`live.LiveEngine._clip_to_buying_power`). Same-auction sell proceeds fund nothing, so the
+   buy side of a rotation and the last ~1.5% of an all-in bootstrap waited for the next session's ``repair``.
+2. Alpaca PAPER has no real opening auction (research/topics/broker-alpaca-live.md, probe 2026-11-02, grade A):
+   on Mon 2026-11-02, 229 of 238 OPG LIMIT orders across 7 slots expired unfilled, most with the day's open inside
+   their limit. The next morning's repair would send OPG again and expire again: accounts stuck in cash. A real
+   auction would have filled them; it is a paper-execution artifact, not a strategy result.
 
-The rule (one rule, three implementations that must agree: `live.LiveEngine._postopen`, the shadow simulator
-`shadow.simulate_equity` and `backtest/small_account.py`, all planning through `shadow.plan_postopen_legs`):
+The rule (live engine `live.LiveEngine._postopen`; shared pure planner `shadow.plan_postopen_legs`):
 
-- Only on a fill day whose morning run completed and CLIPPED buys (``last_target.postopen.status == "due"``,
-  recorded by the morning run with the clipped symbols). Nothing deferred → no pass; behaviour is unchanged.
+- Due on every fill day whose morning run completed and SENT or clipped any leg: the morning records
+  ``last_target.postopen = {"status": "due", "symbols": <buy symbols>, "sells": <sell symbols>}``. The pass decides
+  after settlement; when every leg filled it is a no-op (status ``none``).
 - In the ET window `window` = [open + 5 min, min(11:00, close − 60 min)) (early closes included). Before it the
-  run waits (the auction's partial-fill remainders are canceled ~30 s after the open); after it, nothing.
-- Every OPG order of the morning must be terminal (auction settled); else the pass waits for a later run. This
-  is checked BEFORE the reconciliation (fills still landing mid-run would look like a mismatch).
+  run waits; after it, nothing.
+- Every OPG order of the morning must be terminal (auction settled); else the pass waits for a later run. This is
+  checked BEFORE the reconciliation (fills still landing mid-run would look like a mismatch).
 - Re-plan toward the SAME target (the morning's approved weights) at the SAME sizing prices (the prior close),
-  from the positions and cash after the auction (plus what this day's still-open buy orders, e.g. a morning
-  ``f`` leg, may yet buy), BUY legs only, for the clipped symbols only; one ``day`` limit
-  order per symbol collared around the prior close (the slot's collar; 2% if the slot trades at market).
-- Never borrow: the same budget, ``min(order buying power, cash − open buy orders) × (1 − BP_SAFETY)``, reserved
-  at the limit price. A sell that never filled (collar miss) or filled in part funds nothing / only its filled
-  part, so its buys stay (partly) deferred to the next run's repair, as before.
-- Idempotent: client ids ``…-<SYM>-bp`` (leg ``p`` = post-open pass) per (fill day, slot, strategy, symbol),
-  recorded in the state's pending orders before they are sent; a second runner (13:50 / 14:45 UTC, the Mac
-  fallback) skips ids already at the broker, defers everything when the broker holds orders its state doesn't
-  know (racing runner), and a finished pass (``status`` submitted / none / skipped) is never repeated.
-- If the pass placed every deferred buy unclipped, the trade no longer counts as clipped; whether it is complete
-  is decided as before at the next run's reconciliation (all orders filled), and a shortfall is repaired.
+  from the positions and cash after the auction, for the morning's symbols and sides only. Orders still open at
+  the broker count as done (their limit is the original collar, so a replacement could only be skipped). SELLS
+  first, then BUYS from the cash the filled sells added (the pass waits up to ``LiveConfig.postopen_sell_wait_s``
+  for its sells). One ``day`` limit per symbol and side: the slot's collar around the CURRENT price (quote mid /
+  last trade) and never worse than the original collar around the prior close (`shadow.postopen_limit`); a price
+  already beyond the original collar → the leg is skipped with its reason (never chase a gap).
+- Never borrow: the buys' budget is ``min(order buying power, cash − open buy orders) × (1 − BP_SAFETY)``, reserved
+  at the limit price; cash counts only sells that have FILLED. Never short: a sell never exceeds the shares held
+  minus open sells. Whole shares only on a ``whole_only`` day or an ``opg_whole`` slot.
+- Idempotent: client ids ``…-<SYM>-bp`` / ``…-<SYM>-sp`` (leg ``p``) per (fill day, slot, strategy, symbol, side),
+  recorded in the state's pending orders before they are sent; a second runner skips ids already at the broker,
+  defers everything when the broker holds orders its state doesn't know (racing runner; its own pass ids are
+  adopted), and a finished pass (``status`` submitted / none / skipped) is never repeated.
+- Each morning leg the pass completed is marked ``superseded_by`` (the pass order's id, or ``in_band`` when nothing
+  was left to trade), so the next morning's reconciliation counts it done once that order filled; a leg the pass
+  skipped or couldn't fund stays incomplete and is repaired as before.
 
 `blocker(state, fill_date)` is the pure eligibility test used by the engine, the GitHub gate step (``python3 -m
-alpha_bot.execution.postopen gate``, before any install) and the Mac fallback (`ops/fallback.py`, phase
-``postopen``).
+alpha_bot.execution.postopen gate``, before any install), the keyless precheck (`ops/precheck.py`) and the Mac
+fallback (`ops/fallback.py`, phase ``postopen``).
 """
 from __future__ import annotations
 
@@ -64,7 +70,7 @@ def window(open_dt: datetime, close_dt: datetime) -> tuple[datetime, datetime]:
 
 
 def is_postopen_cid(cid: str) -> bool:
-    return str(cid).endswith(f"-b{LEG}")
+    return str(cid).endswith((f"-b{LEG}", f"-s{LEG}"))
 
 
 def blocker(state: dict | None, fill_date: str) -> str | None:
@@ -81,7 +87,8 @@ def blocker(state: dict | None, fill_date: str) -> str | None:
         return f"no orders recorded for {fill_date}"
     po = lt.get("postopen")
     if not po:
-        return "nothing deferred (the morning's buys fitted the budget)" if not lt.get("bp_clipped") else \
+        return "nothing to complete (the morning sent no legs, or the pass is off for this trade)" \
+            if not lt.get("bp_clipped") else \
             "the morning run recorded no post-open pass (clip without a pass: repair next run)"
     st = po.get("status")
     if st not in OPEN_STATUSES:

@@ -193,7 +193,8 @@ class LiveConfig:
     assume_cash_buying_power: bool = False    # dry-run only: clip buys as if max_margin_multiplier = 1
     vehicles: dict[str, str] = field(default_factory=dict)   # signal -> traded symbol (execution/vehicles.py)
     phase: str = "auto"                       # auto | morning | postopen (execution/postopen.py)
-    postopen: bool = True                     # clipped buys get a same-morning post-open pass (False: repair only)
+    postopen: bool = True                     # unfilled / clipped legs get a same-morning post-open pass
+    postopen_sell_wait_s: float = 30.0        # post-open pass: how long to wait for its sells to fill before buying
 
     def __post_init__(self) -> None:
         if self.phase not in PHASES:
@@ -225,6 +226,39 @@ OVERDRAFT_TOL = 1.0        # F3: cash below -$1 makes the next run a sell-only r
 PARTIAL_REPAIR_LIMIT = 6   # MR-3: repairs after partial-only fills (paper auction partials) have their own cap
 QUOTE_TIMEOUT_S = 10.0     # decision-time quotes (cost log / telemetry): observation only, keep it short
 BP_SAFETY = 0.005          # buying-power clip: keep this fraction of the broker's order buying power unused
+QUOTE_MAX_SPREAD = 0.05    # post-open pass: a quote wider than this (of its mid) is no price; the last trade is used
+# post-open pass: a morning leg the re-plan leaves untraded for these reasons is complete (nothing left to trade)
+IN_BAND_REASONS = ("within drift band", "rounds to zero", "below min notional", "dust exit")
+
+
+def current_price(q: dict | None, opened_at: datetime | None = None) -> float | None:
+    """The post-open pass's current price of a symbol from `LiveEngine._quotes` (``quote_bid`` / ``quote_ask`` /
+    ``quote_ts``, ``last`` / ``last_ts``): the quote mid when both sides are live, the spread is ≤ `QUOTE_MAX_SPREAD`
+    and it is stamped after `opened_at`; else the last trade stamped after `opened_at`; else None (the pass then
+    collars around the prior close only). Pure; never raises."""
+    if not q:
+        return None
+
+    def fresh(ts) -> bool:
+        if opened_at is None:
+            return True
+        try:
+            return pd.Timestamp(ts) >= pd.Timestamp(opened_at)
+        except (TypeError, ValueError):
+            return False
+
+    try:
+        bid, ask = float(q.get("quote_bid") or 0.0), float(q.get("quote_ask") or 0.0)
+        if bid > 0 and ask >= bid and math.isfinite(ask) and fresh(q.get("quote_ts")):
+            mid = (bid + ask) / 2
+            if (ask - bid) / mid <= QUOTE_MAX_SPREAD:
+                return mid
+        last = float(q.get("last") or 0.0)
+        if last > 0 and math.isfinite(last) and fresh(q.get("last_ts")):
+            return last
+    except (TypeError, ValueError):
+        return None
+    return None
 
 
 def clip_buys_to_buying_power(legs: list[tuple], available: float, min_fractional_notional: float = 1.0
@@ -768,7 +802,7 @@ class LiveEngine:
         intents, clip = self._clip_to_buying_power(intents, existing, acct, equity, prices)
         same_day_clip = bool(lt and lt.get("fill_date") == str(fill_day.date()) and lt.get("bp_clipped"))
         intents = self._defer_legs(state, intents, existing, clip, fill_day)
-        po_syms = self._postopen_symbols(lt, clip, reason, fill_day)     # clipped buys: a post-open pass is due
+        po_syms = self._postopen_symbols(lt, clip, reason, fill_day, intents)   # any leg sent: a pass is due
         error = None
         sent_at: dict[str, tuple] = {}          # telemetry: cid -> (submit time, ack time); observation only
         if cfg.execute:
@@ -796,8 +830,8 @@ class LiveEngine:
                                     if reason == "repair" else 0, "turnover_limit": lim}
             if clip or same_day_clip:          # buys were cut to fit buying power: incomplete, repair buys the rest
                 state["last_target"]["bp_clipped"] = True
-            if po_syms:                         # ... or, once the sells have filled, this morning's post-open pass
-                state["last_target"]["postopen"] = {"status": po.DUE, "symbols": po_syms}
+            if po_syms[0] or po_syms[1]:        # after the open: the post-open pass completes what didn't fill
+                state["last_target"]["postopen"] = {"status": po.DUE, "symbols": po_syms[0], "sells": po_syms[1]}
             save_state(spath, state)            # intent recorded before anything is sent
         sent = 0
         cutoff_at: str | None = None
@@ -999,17 +1033,21 @@ class LiveEngine:
 
     # -------------------------------------------------------------- post-open pass (execution/postopen.py)
     def _postopen_symbols(self, lt: dict | None, clip: dict | None, reason: str | None,
-                          fill_day: pd.Timestamp) -> list[str]:
-        """Morning run: the symbols whose buys this run's clip cut, plus those an earlier run of the same fill day
-        recorded (a crash re-run). Empty when the pass is off, the reason excludes it or a racing runner was seen."""
+                          fill_day: pd.Timestamp, intents: list[tuple] = ()) -> tuple[list[str], list[str]]:
+        """Morning run: (buy symbols, sell symbols) the post-open pass may complete: every leg this run sends or
+        finds already at the broker, the buys this run's clip cut, plus what an earlier run of the same fill day
+        recorded (a crash re-run). Empty when the pass is off, the reason excludes it or a racing runner was seen.
+        (Alpaca paper lets most OPG limit legs expire unfilled: research/topics/broker-alpaca-live.md, 2026-11-02.)"""
         if not self.cfg.postopen or reason in NO_POSTOPEN:
-            return []
+            return [], []
         if any("racing runner" in d.get("reason", "") for d in self.report.get("deferred", [])):
-            return []
-        syms = set(clipped_symbols(clip))
+            return [], []
+        buys = set(clipped_symbols(clip)) | {o.symbol for _c, o, _s in intents if o.side is Side.BUY}
+        sells = {o.symbol for _c, o, _s in intents if o.side is Side.SELL}
         if lt and lt.get("fill_date") == str(fill_day.date()):
-            syms |= set((lt.get("postopen") or {}).get("symbols") or [])
-        return sorted(syms)
+            buys |= set((lt.get("postopen") or {}).get("symbols") or [])
+            sells |= set((lt.get("postopen") or {}).get("sells") or [])
+        return sorted(buys), sorted(sells - buys)
 
     def _postopen_log(self, status: str, detail: str) -> None:
         p = Path(self.cfg.report_dir) / po.LOG_NAME
@@ -1052,9 +1090,12 @@ class LiveEngine:
         return rep
 
     def _postopen(self, spath: Path, now: datetime, sessions: pd.DatetimeIndex, sess) -> dict[str, Any] | None:
-        """The post-open buy leg (execution/postopen.py): after the auction, buy what this morning's never-borrow
-        clip deferred, from the cash the filled sells added, as collared ``day`` limits. Never sells, never
-        borrows, never repeats (idempotent client ids ``…-bp`` + the state's ``last_target.postopen`` record)."""
+        """The post-open pass (execution/postopen.py): after the auction settled, complete every leg of this
+        morning's trade that didn't fill (expired / canceled / partly filled OPG legs on Alpaca paper, unfilled
+        ``day`` legs, buys the never-borrow clip deferred): sells first, then buys from the cash the filled sells
+        added, as ``day`` limits collared around the current price and never worse than the morning's collar.
+        Never borrows, never shorts, never repeats (idempotent client ids ``…-bp`` / ``…-sp`` + the state's
+        ``last_target.postopen`` record)."""
         cfg, broker, rep = self.cfg, self.broker, self.report
         today = now.date()
         auto = cfg.phase == "auto"      # not due → None: the pre-open path decides exactly as before (noop / plan)
@@ -1089,6 +1130,7 @@ class LiveEngine:
             return self._postopen_noop(f"post-open pass: monitor {hold['tier']} hold (the next run resumes)")
         lt, pend = state["last_target"], state["pending"]
         rec = lt["postopen"]
+        buy_syms, sell_syms = list(rec.get("symbols") or []), list(rec.get("sells") or [])
         strat = load_live_strategy(cfg.strategy, cfg.params, cfg)
         rcfg = cfg.rebalance or RebalanceConfig(band=strat.default_band)
         scfg = cfg.safeguards
@@ -1108,8 +1150,12 @@ class LiveEngine:
         # no alert, no reconciliation); a later run acts. Cash and positions are read once the auction settled.
         prefix = cid_prefix(fd.date(), cfg.strategy, cfg.slot)
         since = datetime.combine(fd.date() - timedelta(days=1), time(12, 0), NY)
-        existing = {o.client_order_id: o for o in broker.get_orders(after=since)
+
+        def own_orders() -> dict[str, OrderInfo]:
+            return {o.client_order_id: o for o in broker.get_orders(after=since)
                     if o.client_order_id.startswith(prefix)}
+
+        existing = own_orders()
         unsettled = sorted(c for c, it in pend["orders"].items()
                            if it.get("tif") == "opg" and c in existing and not existing[c].is_terminal)
         foreign = sorted(c for c in existing if c not in pend["orders"])
@@ -1119,15 +1165,15 @@ class LiveEngine:
             # that halt; if this runner's push then landed first, the next morning would halt on unknown_order.
             # This day's own post-open ids are adopted into the pending record (the state then matches the broker
             # whichever push wins) and nothing is submitted; any other unknown order: submit nothing, change nothing.
-            own = [c for c in foreign if po.is_postopen_cid(c) and existing[c].side == "buy"
-                   and existing[c].symbol in rec["symbols"]]
+            own = [c for c in foreign if po.is_postopen_cid(c)
+                   and existing[c].symbol in (buy_syms if existing[c].side == "buy" else sell_syms)]
             if own != foreign:
                 rep["notes"].append(f"racing runner: orders {foreign[:5]} for {today} are at the broker but not in "
                                     f"this state; the post-open pass submits nothing")
                 return self._postopen_noop(f"post-open pass: racing runner ({len(foreign)} unknown order(s))")
             for c in own:
                 o = existing[c]
-                pend["orders"][c] = {"symbol": o.symbol, "side": "buy", "qty": float(o.qty), "tif": o.time_in_force,
+                pend["orders"][c] = {"symbol": o.symbol, "side": o.side, "qty": float(o.qty), "tif": o.time_in_force,
                                      "leg": po.LEG, "order_type": o.order_type, "limit_price": o.limit_price,
                                      "pass": "postopen", "adopted": True}
             rec.update(status="submitted", at=now.isoformat(timespec="seconds"),
@@ -1182,85 +1228,134 @@ class LiveEngine:
             if a is None or not a.tradable:
                 self.checks.add(Check("asset_tradable", False, "freeze", "not tradable / unknown asset", s))
         frozen = self.checks.frozen
-
-        eq_ref = acct.cash + sum(q * prices.get(s, 0.0) for s, q in positions.items())
-        if eq_ref <= 0:
-            self.checks.add(Check("equity", False, "abort", f"equity at the prior close {eq_ref:,.2f} ≤ 0"))
-            return self._postopen_finish(state, spath, rep, "aborted")
-        equity = eq_ref if cfg.capital_cap is None else min(eq_ref, cfg.capital_cap)
-        offset = eq_ref - equity
-        obp = acct.order_buying_power
-        if cfg.assume_cash_buying_power:
-            obp = min(obp, acct.cash) if obp is not None else acct.cash
-        open_buys, open_qty = 0.0, {}       # this fill day's buys still open (e.g. a morning `f` day leg)
-        for o in existing.values():
-            if o.side == "buy" and not o.is_terminal:
-                left = max(float(o.qty) - float(o.filled_qty or 0.0), 0.0)
-                open_buys += left * float(o.limit_price if o.limit_price is not None else prices.get(o.symbol, 0.0))
-                open_qty[o.symbol] = open_qty.get(o.symbol, 0.0) + left
-        cid_of = {s: client_order_id(fd.date(), cfg.strategy, s, Side.BUY, po.LEG, cfg.slot) for s in rec["symbols"]}
-        syms = [s for s in rec["symbols"] if cid_of[s] not in existing]      # a crash re-run: placed ones stay
         whole_only = (state.get("whole_only") or {}).get("fill_date") == str(today)   # a fractional leg was refused
         frac = {} if whole_only else {s: a.fractionable for s, a in assets.items()}
-        post = plan_postopen_legs(targets, positions, prices, equity, acct.cash - offset, policy=cfg.order_policy,
-                                  rcfg=rcfg, symbols=syms, fractionable=frac,
-                                  buying_power=acct.buying_power - offset,
-                                  order_buying_power=None if obp is None else obp - offset,
-                                  open_buy_reserve=open_buys, frozen=frozen, open_buy_qty=open_qty)
-        lim = max(float(lt.get("turnover_limit") or 0.0), post.plan.turnover)
-        self.checks.extend(check_orders(post.plan, positions, acct.cash - offset, etfs, lim, scfg))
-        rep["plan"] = {"turnover": post.plan.turnover, "turnover_limit": lim, "buy_notional": post.plan.buy_notional,
-                       "sell_notional": 0.0, "budget": post.budget,
-                       "open_buy_reserve": open_buys, "symbols": syms, "equity_used": equity,
-                       "clip": post.clip, "notes": post.plan.notes}
-        intents = [(cid_of[o.symbol], o, spec) for o, spec in post.legs]
-        if self.checks.aborted:
-            rec.update(status="aborted", why="pre-trade checks failed")
-            rep["postopen"] = rec
-            rep["orders"] = [self._order_row(o, cid, "not submitted (aborted)", spec) for cid, o, spec in intents]
-            return self._postopen_finish(state, spath, rep, "aborted")
-        tel = cfg.execute and cfg.telemetry and bool(intents)         # quotes before the last clock check (MR-7)
-        quotes = self._quotes([o.symbol for _c, o, _s in intents], prices) if tel else {}
-        sent_at: dict[str, tuple] = {}          # telemetry: cid -> (submit time, ack time); observation only
-        if cfg.execute and not self._still_in_postopen_window(sess):
-            return self._postopen_noop("post-open window closed before submission")
+
+        def cid_of(s: str, side: Side) -> str:
+            return client_order_id(fd.date(), cfg.strategy, s, side, po.LEG, cfg.slot)
+
+        # current prices for the limits (quote mid / last trade, stamped after the open), fetched once before the
+        # last clock check (MR-7); also the telemetry's quotes at submission
+        syms_all = sorted(set(buy_syms) | set(sell_syms))
+        quotes = self._quotes(syms_all, prices, last=True, opened_at=sess.open) if syms_all else {}
+        current = {s: px for s in syms_all if (px := current_price(quotes.get(s), sess.open)) is not None}
+        rep["postopen_prices"] = {s: {"prior_close": prices.get(s), "current": current.get(s)} for s in syms_all}
         resumed = rec.get("status") == po.SUBMITTING          # a run died mid-submission: finish its pass
-        clipped = bool(post.clipped) or (resumed and bool(rec.get("clipped")))
-        orders = sorted(set(rec.get("orders") or []) | {cid for cid, _, _ in intents})
-        rec.update(status=po.SUBMITTING, at=now.isoformat(timespec="seconds"), orders=orders, clipped=clipped,
-                   budget=post.budget,
-                   why=None if orders else ("nothing fits the budget (the sells' cash isn't there): repair next run"
-                                            if clipped else "nothing left to buy"))
-        lt["bp_clipped"] = True                 # until every order of the pass is at the broker
+        clipped = resumed and bool(rec.get("clipped"))
+        orders = set(rec.get("orders") or [])
+        existing0 = dict(existing)                            # the morning legs' final status (auction settled)
+        skipped: list[dict] = []
+        in_band: set[tuple[str, str]] = set()
+        done: list[tuple] = []                                # (cid, order, spec) submitted (or tried) this run
+        sent_at: dict[str, tuple] = {}          # telemetry: cid -> (submit time, ack time); observation only
+        error = None
+        sold: list[str] = []
+        for side in (Side.SELL, Side.BUY):                    # sells first: their filled cash funds the buys
+            syms = [s for s in (sell_syms if side is Side.SELL else buy_syms) if cid_of(s, side) not in existing]
+            if not syms:
+                continue
+            if side is Side.BUY and sold:                     # wait for this run's sells, then re-read the account
+                self._wait_terminal(sold)
+                acct = broker.get_account()
+                positions = {s: p.qty for s, p in broker.get_positions().items()}
+                existing = own_orders()
+            snap = self._postopen_snapshot(acct, positions, existing, prices)
+            if snap is None:
+                self.checks.add(Check("equity", False, "abort", "equity at the prior close ≤ 0"))
+                return self._postopen_finish(state, spath, rep, "aborted")
+            equity, offset, obp, open_buys, open_qty, open_sell = snap
+            post = plan_postopen_legs(targets, positions, prices, equity, acct.cash - offset, policy=cfg.order_policy,
+                                      rcfg=rcfg, symbols=syms if side is Side.BUY else [],
+                                      sell_symbols=syms if side is Side.SELL else [], fractionable=frac,
+                                      buying_power=acct.buying_power - offset,
+                                      order_buying_power=None if obp is None else obp - offset,
+                                      open_buy_reserve=open_buys, frozen=frozen, open_buy_qty=open_qty,
+                                      open_sell_qty=open_sell, ref_prices=current)
+            lim = max(float(lt.get("turnover_limit") or 0.0), post.plan.turnover)
+            self.checks.extend(check_orders(post.plan, positions, acct.cash - offset, etfs, lim, scfg))
+            intents = [(cid_of(o.symbol, o.side), o, spec) for o, spec in post.legs]
+            skipped += post.skipped
+            gap = {x["symbol"] for x in post.skipped}
+            opened = {o.symbol for o in existing.values() if o.side == side.value and not o.is_terminal}
+            in_band |= {(k.symbol, side.value) for k in post.plan.skipped if k.symbol in syms and k.symbol not in gap
+                        and k.symbol not in opened and k.reason.startswith(IN_BAND_REASONS)}
+            pl = rep.get("plan") or {"turnover": 0.0, "turnover_limit": 0.0, "buy_notional": 0.0, "sell_notional": 0.0,
+                                     "budget": None, "open_buy_reserve": open_buys, "symbols": [], "sells": [],
+                                     "equity_used": equity, "clip": None, "skipped": [], "notes": []}
+            pl["turnover"] += post.plan.turnover
+            pl["turnover_limit"] = max(pl["turnover_limit"], lim)
+            if side is Side.BUY:
+                pl.update(buy_notional=post.plan.buy_notional, budget=post.budget, open_buy_reserve=open_buys,
+                          symbols=syms, clip=post.clip, equity_used=equity)
+            else:
+                pl.update(sell_notional=post.plan.sell_notional, sells=syms)
+            pl["skipped"] += post.skipped
+            pl["notes"] += post.plan.notes
+            rep["plan"] = pl
+            if self.checks.aborted:
+                rec.update(status="aborted", why="pre-trade checks failed")
+                rep["postopen"] = rec
+                rep["orders"] += [self._order_row(o, c, "not submitted (aborted)", spec) for c, o, spec in intents]
+                return self._postopen_finish(state, spath, rep, "aborted")
+            if cfg.execute and not self._still_in_postopen_window(sess):
+                if not done:
+                    return self._postopen_noop("post-open window closed before submission")
+                rep["notes"].append(f"post-open window closed before the {side.value}s: left for the next run's "
+                                    f"repair")
+                clipped = True
+                break
+            if side is Side.BUY:
+                clipped = clipped or bool(post.clipped)
+                rec["budget"] = post.budget
+            orders |= {c for c, _, _ in intents}
+            rec.update(status=po.SUBMITTING, at=now.isoformat(timespec="seconds"), orders=sorted(orders),
+                       clipped=clipped, skipped=skipped)
+            lt["bp_clipped"] = True                 # until every order of the pass is at the broker
+            rep["postopen"] = rec
+            if cfg.execute:
+                for c, o, spec in intents:
+                    pend["orders"].setdefault(c, {"symbol": o.symbol, "side": o.side.value, "qty": o.qty,
+                                                  "tif": "day", "leg": o.leg, "order_type": spec.order_type,
+                                                  "limit_price": spec.limit_price, "pass": "postopen",
+                                                  "prior_close": prices.get(o.symbol),
+                                                  "current_price": current.get(o.symbol)})
+                save_state(spath, state)            # intent recorded before anything is sent (status "submitting")
+            for c, o, spec in intents:
+                done.append((c, o, spec))
+                if not cfg.execute:
+                    rep["orders"].append(self._order_row(o, c, "dry-run (not submitted)", spec))
+                    continue
+                if error:
+                    rep["orders"].append(self._order_row(o, c, "not submitted (earlier error)", spec))
+                    continue
+                t_submit = datetime.now(UTC)
+                status = self._submit(OrderRequest(o.symbol, o.qty, o.side, "day", c, spec.order_type,
+                                                   spec.limit_price))
+                sent_at[c] = (t_submit, datetime.now(UTC))
+                if status.startswith("error"):
+                    error = status
+                    self._alert(state, f"post-open order {c} failed: {status}; the rest waits for the next run's "
+                                       f"repair")
+                elif side is Side.SELL:
+                    sold.append(c)
+                rep["orders"].append(self._order_row(o, c, status, spec))
+            if error:
+                break
+        rec.setdefault("skipped", skipped)
+        why = None if orders else ("nothing fits the budget (the sells' cash isn't there): repair next run"
+                                   if clipped else "nothing left to complete (every leg filled)")
+        if skipped and not orders:
+            why = f"{len(skipped)} leg(s) skipped (price beyond the original collar): repair next run"
+        rec.update(why=why, clipped=clipped)
         rep["postopen"] = rec
         if clipped:
-            rep["notes"].append(f"post-open pass clipped (budget ${post.budget:,.0f}): the rest waits for the next "
-                                f"run's repair")
-        error = None
-        if cfg.execute:
-            for cid, o, spec in intents:
-                pend["orders"].setdefault(cid, {"symbol": o.symbol, "side": o.side.value, "qty": o.qty, "tif": "day",
-                                                "leg": o.leg, "order_type": spec.order_type,
-                                                "limit_price": spec.limit_price, "pass": "postopen",
-                                                "prior_close": prices.get(o.symbol)})
-            save_state(spath, state)            # intent recorded before anything is sent (status "submitting")
-        for cid, o, spec in intents:
-            if not cfg.execute:
-                rep["orders"].append(self._order_row(o, cid, "dry-run (not submitted)", spec))
-                continue
-            if error:
-                rep["orders"].append(self._order_row(o, cid, "not submitted (earlier error)", spec))
-                continue
-            t_submit = datetime.now(UTC)
-            status = self._submit(OrderRequest(o.symbol, o.qty, o.side, "day", cid, spec.order_type,
-                                               spec.limit_price))
-            sent_at[cid] = (t_submit, datetime.now(UTC))
-            if status.startswith("error"):
-                error = status
-                self._alert(state, f"post-open order {cid} failed: {status}; the rest waits for the next run's repair")
-            rep["orders"].append(self._order_row(o, cid, status, spec))
+            rep["notes"].append(f"post-open pass clipped (budget ${rec.get('budget') or 0:,.0f}): the rest waits for "
+                                f"the next run's repair")
+        for x in skipped:
+            rep["notes"].append(f"post-open {x['side']} {x['symbol']} skipped: {x['reason']}")
+        tel = cfg.execute and cfg.telemetry and bool(done)
         if tel:
-            self._telemetry_submissions(state, intents, intents, sent_at, quotes, prices, cfg.order_policy, t, fd,
+            self._telemetry_submissions(state, done, done, sent_at, quotes, prices, cfg.order_policy, t, fd,
                                         None, phase="postopen")
         if cfg.execute and not error:
             for row in rep["orders"]:
@@ -1272,12 +1367,75 @@ class LiveEngine:
             rep["error"] = error
         else:
             rec["status"] = "submitted" if orders else "none"
-            lt["bp_clipped"] = clipped          # every deferred buy placed unclipped: no longer a clipped trade
+            lt["bp_clipped"] = clipped          # every leg placed unclipped: no longer a clipped trade
+        if cfg.execute:
+            rep["superseded"] = self._mark_superseded(pend, existing0, orders, in_band, cid_of)
         if cfg.execute and not error:   # the pass ran: the shadow simulator replays it for this day (not before)
             for d in state.get("decisions", []):
                 if d.get("fill_date") == str(today):
                     d["postopen"] = True
         return self._postopen_finish(state, spath, rep, "error" if error else "ok")
+
+    def _postopen_snapshot(self, acct, positions: dict[str, float], existing: dict, prices: dict[str, float]):
+        """(equity, offset, order buying power, open buy reserve, open buy qty, open sell qty) for the pass's
+        planner, from the account / positions / this fill day's orders now; None when equity ≤ 0."""
+        cfg = self.cfg
+        eq_ref = acct.cash + sum(q * prices.get(s, 0.0) for s, q in positions.items())
+        if eq_ref <= 0:
+            return None
+        equity = eq_ref if cfg.capital_cap is None else min(eq_ref, cfg.capital_cap)
+        offset = eq_ref - equity
+        obp = acct.order_buying_power
+        if cfg.assume_cash_buying_power:
+            obp = min(obp, acct.cash) if obp is not None else acct.cash
+        open_buys, open_qty, open_sell = 0.0, {}, {}     # this fill day's orders still open (e.g. a morning `f` leg)
+        for o in existing.values():
+            if o.is_terminal:
+                continue
+            left = max(float(o.qty) - float(o.filled_qty or 0.0), 0.0)
+            if o.side == "buy":
+                open_buys += left * float(o.limit_price if o.limit_price is not None else prices.get(o.symbol, 0.0))
+                open_qty[o.symbol] = open_qty.get(o.symbol, 0.0) + left
+            else:
+                open_sell[o.symbol] = open_sell.get(o.symbol, 0.0) + left
+        return equity, offset, obp, open_buys, open_qty, open_sell
+
+    def _wait_terminal(self, cids: list[str]) -> None:
+        """Wait (≤ `postopen_sell_wait_s`) until the post-open sells `cids` are terminal (a marketable limit fills in
+        seconds). Never raises; with a fixed clock (tests, dry runs) it looks once. A broker with its own virtual
+        clock (`FakeBroker.sleep` / `.monotonic`) is waited on in that clock."""
+        virtual = callable(getattr(self.broker, "sleep", None)) and callable(getattr(self.broker, "monotonic", None))
+        mono = self.broker.monotonic if virtual else _time.monotonic
+        sleep = self.broker.sleep if virtual else _time.sleep
+        deadline = mono() + max(self.cfg.postopen_sell_wait_s, 0.0)
+        while True:
+            infos = [self._lookup(c) for c in cids]
+            if all(i is None or i.is_terminal for i in infos) or self.cfg.now is not None or mono() >= deadline:
+                return
+            sleep(2.0)
+
+    @staticmethod
+    def _mark_superseded(pend: dict, existing: dict, orders: set[str], in_band: set[tuple[str, str]],
+                         cid_of) -> list[dict]:
+        """Mark each morning leg that ended unfilled (expired / canceled / partly filled, or never accepted) and
+        that this pass completed: ``superseded_by`` = the pass order's client id (counted done at the next
+        reconciliation once that order FILLED) or ``in_band`` (nothing was left to trade)."""
+        out = []
+        for c, it in pend["orders"].items():
+            if it.get("pass") == "postopen" or it.get("superseded_by"):
+                continue
+            info = existing.get(c)
+            if info is not None and (not info.is_terminal or info.status == "filled"):
+                continue
+            side = Side.BUY if it.get("side") == "buy" else Side.SELL
+            pc = cid_of(it["symbol"], side)
+            by = pc if pc in orders else ("in_band" if (it["symbol"], side.value) in in_band else None)
+            if by is None:
+                continue
+            it["superseded_by"] = by
+            out.append({"client_order_id": c, "symbol": it["symbol"], "side": side.value,
+                        "status": info.status if info else "never submitted", "superseded_by": by})
+        return out
 
     def _still_in_postopen_window(self, sess) -> bool:
         if self.cfg.now is not None:
@@ -1482,9 +1640,12 @@ class LiveEngine:
                 self.report["notes"].append(f"cost log: quotes unavailable ({type(e).__name__}: {e})")
         return out
 
-    def _quotes(self, symbols: list[str], prices: dict[str, float]) -> dict[str, dict]:
-        """symbol → {prior_close, quote_bid, quote_ask, quote_ts}: the post-open pass's telemetry quotes at
-        submission (no modeled cost: the cost model is the auction's). Never raises; a failure is a note."""
+    def _quotes(self, symbols: list[str], prices: dict[str, float], last: bool = False,
+                opened_at: datetime | None = None) -> dict[str, dict]:
+        """symbol → {prior_close, quote_bid, quote_ask, quote_ts[, last, last_ts]}: the post-open pass's quotes at
+        submission, for its limits (`current_price`) and the telemetry (no modeled cost: the cost model is the
+        auction's). `last`: also the latest trade of the symbols whose quote gives no usable price. Never raises;
+        a failure is a note (the pass then collars around the prior close only)."""
         syms = sorted(set(symbols))
         out = {s: {"prior_close": prices.get(s)} for s in syms}
         quotes_fn = getattr(self.data, "latest_quotes", None)
@@ -1497,6 +1658,17 @@ class LiveEngine:
             except Exception as e:  # noqa: BLE001 - observation only
                 self.report["notes"].append(f"execution telemetry: quotes unavailable ({type(e).__name__}: {e})"
                                             [:300])
+        trades_fn = getattr(self.data, "latest_trades", None)
+        need = [s for s in syms if current_price({k: v for k, v in out[s].items() if k.startswith("quote")},
+                                                 opened_at) is None]
+        if last and trades_fn is not None and need:
+            try:
+                kw = {"timeout": QUOTE_TIMEOUT_S} if _accepts(trades_fn, "timeout") else {}
+                for s, x in trades_fn(need, **kw).items():
+                    if s in out:
+                        out[s].update(last=x.get("price"), last_ts=x.get("ts"))
+            except Exception as e:  # noqa: BLE001 - a missing price only means the prior-close collar
+                self.report["notes"].append(f"post-open: last trades unavailable ({type(e).__name__}: {e})"[:300])
         return out
 
     def _lookback_days(self) -> float:
@@ -1620,6 +1792,24 @@ class LiveEngine:
             return None
         state["mismatch"] = None
         if pend and not same_day:
+            # a morning leg that ended unfilled but that the post-open pass completed (execution/postopen.py:
+            # Alpaca paper lets most OPG limit legs expire) is done once the pass's order filled; it is a paper
+            # artifact, not a collar miss, so it doesn't count toward the collar alerts either
+            by_cid = {o.client_order_id: o for o in infos}
+
+            def superseded(cid: str) -> bool:
+                by = pend["orders"].get(cid, {}).get("superseded_by")
+                return by == "in_band" or (by is not None and by in by_cid and by_cid[by].status == "filled")
+
+            sup = sorted([o.client_order_id for o in infos if o.status != "filled" and superseded(o.client_order_id)]
+                         + [c for c in never if superseded(c)])
+            if sup:
+                self.report["reconciliation"]["superseded_by_postopen"] = sup
+                self.report["notes"].append(f"{len(sup)} leg(s) of {pend['fill_date']} unfilled in the opening "
+                                            f"auction were completed by the post-open pass (paper OPG artifact)")
+            never = [c for c in never if c not in sup]
+            all_infos = infos
+            infos = [o for o in infos if o.client_order_id not in sup]     # judged for completeness / collar
             full = not never and all(o.status == "filled" for o in infos)
             lt = state.get("last_target")
             matched = bool(lt and lt.get("fill_date") == pend["fill_date"])
@@ -1673,6 +1863,7 @@ class LiveEngine:
                 self.report["notes"].append(f"orders of {pend['fill_date']} not fully filled: "
                                             f"{[(o.symbol, o.status, o.filled_qty, o.qty) for o in infos]}"
                                             f"{' never submitted: ' + str(never) if never else ''}")
+            infos = all_infos                   # every order's fills feed the shadow / cost records
             state["baseline"] = {"as_of": now.isoformat(), "positions": positions}
             self._prev_intents = dict(pend["orders"])
             state["pending"] = None
