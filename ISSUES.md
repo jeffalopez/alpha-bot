@@ -20,6 +20,7 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 ## 📌 Decisions made
 
+- 2026-11-02: Open (low): the kill-switch flatten and `raise_cash` sells are excluded from the post-open pass (live.py ~137). On paper their opening-auction limit sells may expire day after day. Real auctions are unaffected. Fix: let the pass complete those sells only (never buys) after settlement; needs its own tests. Next: the maintenance routine or a main session.
 - 2026-11-03: **The post-open pass now completes EVERY unfilled leg, not only the clipped buys.** Mon 11-02 probe
   (A): 229 of 238 paper OPG limits expired unfilled (89% with the open inside the limit), so slot2 sat ~96% cash
   and each repair's OPG would expire again. The pass is due whenever the morning sent legs; after settlement it
