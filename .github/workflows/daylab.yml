@@ -26,15 +26,24 @@
 # missing the job no-ops cleanly (the engine exits 0 with "not configured"; nothing is committed).
 # State and reports go to the paper-reports branch: state/slot4/daylab.json, reports/slot4/.
 #
-# Budget: ~1 min per run x 8 entries x 2 labs x ~22 weekdays ~ 350 min/month. The lab job is essential: the budget guard
-# never skips it. Its 19:20 UTC run (market open in both DST regimes) also runs the intraday surplus planner
-# (src/alpha_bot/ops/budget.py, config/budget.yml): only in the SURPLUS tier does it dispatch optional.yml's
-# intraday check. That step can't fail the lab job (continue-on-error, 2-minute step timeout).
+# Budget: every job bills >= 1 minute, and each cron has work in ONE DST regime only (above). So every trigger but
+# 12:50 UTC first runs the keyless `gate` job (src/alpha_bot/ops/precheck.py, stdlib, contents: read, no secrets;
+# 1 billed minute): per lab it says 'false' only on positive evidence -- a pre-open retry after an OK morning run
+# with every order sent, a 2nd post-open run, 11:30-14:50 ET (EST 19:20/19:36: before the entry window) and from
+# 15:48 ET (EDT 20:20/20:36: past the CLS cutoff), an entry retry after today's decision was recorded and sent.
+# Anything unknown runs the lab (`needs.gate.outputs.<slot> != 'false'`); the engine still decides. ~13 billed
+# minutes a weekday (was 16). The lab jobs are essential: the budget guard never skips them. A practice dispatch
+# (execute=false; run name "daylab (practice run)") asks the guard (`--job manual`) in the gate; force=true overrides.
+# The 19:20 UTC trigger (market open in both DST regimes) also runs the intraday surplus planner in slot4's job
+# (src/alpha_bot/ops/budget.py, config/budget.yml): the gate reads the tier, and in SURPLUS slot4's job runs even
+# when the lab has nothing to do, so optional.yml's intraday check is still dispatched. That step can't fail the
+# lab job (continue-on-error, 2-minute step timeout).
 #
 # Code: every job checks out the verified release (`last-green`, resolved to a sha by src/alpha_bot/ops/release.py;
 # see release.yml), never main HEAD; config/ ships with it, state stays on paper-reports. The `ref` dispatch
 # input (default last-green) runs another branch/sha by hand. This YAML itself is always main's: keep it thin.
 name: daylab
+run-name: ${{ github.event_name == 'workflow_dispatch' && !inputs.execute && 'daylab (practice run)' || 'daylab' }}
 
 on:
   schedule:
@@ -58,6 +67,10 @@ on:
       phase:
         description: "auto | morning | afternoon | repair"
         default: "auto"
+      force:
+        description: "Practice run (execute=false): run even if the budget guard would refuse (logged)"
+        type: boolean
+        default: false
 
 # Least privilege: read-only by default; each job asks for what it needs (tests/test_security.py checks).
 permissions:
@@ -79,8 +92,89 @@ env:
   PHASE: ${{ inputs.phase || 'auto' }}
 
 jobs:
+  # Keyless gate: every trigger except the 12:50 UTC morning run, and practice dispatches. Outputs per lab
+  # ('false' only on positive evidence; empty = the gate didn't run or failed = run).
+  gate:
+    name: day-trade lab gate
+    if: ${{ (github.event_name == 'schedule' && github.event.schedule != '50 12 * * 1-5') || (github.event_name == 'workflow_dispatch' && !inputs.execute) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read             # reads paper-reports, never commits
+      actions: read              # budget guard / tier: reads the Actions runs/jobs API
+    outputs:
+      slot4: ${{ steps.practice.outputs.run || steps.pre.outputs.slot4 }}
+      slot7: ${{ steps.practice.outputs.run || steps.pre.outputs.slot7 }}
+      tier: ${{ steps.tier.outputs.tier }}
+    steps:
+      # Code = the verified release (src/alpha_bot/ops/release.py), never main HEAD: this first checkout only
+      # provides git credentials and the resolver's fallback copy; the second one is the code that runs.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
+      - name: Release ref
+        id: release
+        env:
+          REF_INPUT: ${{ inputs.ref }}
+          RELEASE_JOB: ${{ github.workflow }}/${{ github.job }}
+        run: |
+          # main's own resolver only while NO last-green exists (ls-remote exit 2); if it exists, its copy or fail
+          rc=0; git ls-remote --exit-code origin refs/tags/last-green >/dev/null 2>&1 || rc=$?
+          if [ "$rc" = 2 ]; then
+            cp src/alpha_bot/ops/release.py "$RUNNER_TEMP/release_ref.py"; echo "resolver: this checkout's copy (no last-green)"
+          else
+            for i in 1 2 3; do
+              git fetch -q --depth=1 origin +refs/tags/last-green:refs/tags/last-green && break
+              sleep $((5 * i))
+            done
+            git show last-green:src/alpha_bot/ops/release.py > "$RUNNER_TEMP/release_ref.py"
+            echo "resolver: last-green's copy"
+          fi
+          python3 "$RUNNER_TEMP/release_ref.py" resolve --requested "$REF_INPUT" --github-output \
+            --record "$RUNNER_TEMP/release_used.json"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
+        with:
+          ref: ${{ steps.release.outputs.ref }}
+      - name: Budget guard (practice run)
+        id: practice
+        if: github.event_name == 'workflow_dispatch'
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          BUDGET_OVERRIDE: ${{ vars.BUDGET_OVERRIDE }}
+          BUDGET_FORCE: ${{ inputs.force }}
+          PRACTICE_COST: "3"
+        run: PYTHONPATH=src python3 -m alpha_bot.ops.budget check --job manual --cost "$PRACTICE_COST" --github-output
+      - name: Pre-check (anything for the labs to do now?)
+        id: pre
+        if: github.event_name == 'schedule'
+        continue-on-error: true    # fail open: no output = the lab jobs run
+        timeout-minutes: 3
+        env:
+          SLOTS: slot4 slot7
+        run: |
+          git fetch -q --depth=1 origin paper-reports:refs/remotes/origin/paper-reports || exit 0
+          PYTHONPATH=src python3 -m alpha_bot.ops.precheck daylab --trigger "$SCHEDULE" --slots "$SLOTS" --ref origin/paper-reports
+      # 19:20 UTC: the intraday surplus dispatch lives in slot4's job; in SURPLUS it must run even with no lab work
+      - name: Surplus tier? (intraday dispatch)
+        id: tier
+        if: github.event.schedule == '20 19 * * 1-5'
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          BUDGET_OVERRIDE: ${{ vars.BUDGET_OVERRIDE }}
+        run: PYTHONPATH=src python3 -m alpha_bot.ops.budget check --job optional --github-output
+      - name: Gate result
+        if: steps.practice.outputs.run != 'false'
+        env:
+          S4: ${{ steps.practice.outputs.run || steps.pre.outputs.slot4 }}
+          S7: ${{ steps.practice.outputs.run || steps.pre.outputs.slot7 }}
+        run: echo "slot4 run=${S4:-true (fail open)}  slot7 run=${S7:-true (fail open)}"
+
   lab:
     name: day-trade lab (slot4)
+    needs: gate
+    if: ${{ !cancelled() && (needs.gate.outputs.slot4 != 'false' || needs.gate.outputs.tier == 'surplus') }}
     runs-on: ubuntu-latest
     timeout-minutes: 25          # the engine may wait up to 10 min for its decision window
     permissions:
@@ -202,6 +296,8 @@ jobs:
 
   lab7:
     name: day-trade lab (slot7)
+    needs: gate
+    if: ${{ !cancelled() && needs.gate.outputs.slot7 != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25          # the engine may wait up to 10 min for its decision window
     permissions:

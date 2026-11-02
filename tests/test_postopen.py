@@ -155,6 +155,11 @@ def test_plan_postopen_legs_buys_only_the_clipped_symbols_within_cash():
     o, s = day.legs[0]
     assert s.order_type == "limit" and s.limit_price == pytest.approx(51.0)
     assert o.qty * s.limit_price <= cash * (1 - BP_SAFETY) + 1e-9
+    for none in (None, {}, {"AAA": 0.0}):                          # no open legs: exactly the same plan
+        again = plan_postopen_legs({"AAA": 0.5, "BBB": 0.2, "CCC": 0.3}, pos, prices, eq, cash, policy=C2,
+                                   rcfg=RebalanceConfig(), symbols=["AAA"], fractionable={s: True for s in prices},
+                                   open_buy_qty=none)
+        assert again == day
     m = plan_postopen_legs({"AAA": 0.5}, {}, prices, 10_000.0, 10_000.0, policy=MARKET, rcfg=RebalanceConfig(),
                            symbols=["AAA"])
     assert m.legs[0][1].order_type == "limit"                     # market slots still get a protective limit
@@ -577,6 +582,75 @@ def test_postopen_orders_are_reconciled_the_next_morning(world, tmp_path):  # no
     assert rep["status"] == "ok" and not any(c["name"] == "unknown_order" for c in rep["checks"])
 
 
+def test_open_morning_fractional_leg_counts_toward_the_held_quantity(world, tmp_path):  # noqa: F811
+    """Review 2026-11-02 (2): a morning ``f`` buy leg (a ``day`` limit) still open after the auction (e.g. the open
+    gapped past its collar; it may fill later) is counted as held: the pass buys only the rest, so if both fill
+    the position ends at the target, not up to one fractional leg over it."""
+    from alpha_bot.core.types import OrderRequest
+    sim = _rotation(world, tmp_path, m=4)
+    aaa_w = next(o for o in sim.broker.orders.values() if o["symbol"] == "AAA" and o["side"] == "buy")
+    cid_f = client_order_id(D1, sim.strategy, "AAA", Side.BUY, "f")
+    sim.broker.submit_order(OrderRequest("AAA", 0.5, Side.BUY, "day", cid_f, "limit", aaa_w["limit_price"]))
+    sp = state_path(tmp_path / "state", sim.strategy)
+    st = json.loads(sp.read_text())
+    st["pending"]["orders"][cid_f] = {"symbol": "AAA", "side": "buy", "qty": 0.5, "tif": "day", "leg": "f",
+                                      "order_type": "limit", "limit_price": aaa_w["limit_price"]}
+    sp.write_text(json.dumps(st))
+    hi, lo = _bars_hl(sim, D1)
+    sim.broker.fill_at_open(sim.open_of(D1), tif="opg", highs=hi, lows=lo)   # the auction; the day legs stay open
+    assert sim.broker.orders[next(k for k, o in sim.broker.orders.items()
+                                  if o["client_order_id"] == cid_f)]["status"] in ("new", "accepted")
+    acct = sim.broker.get_account()
+    positions = dict(sim.broker.qty)
+    prices = sim.close_of(sim.prev_session(D1))
+    rep = sim.run(D1, PO)
+    assert rep["status"] == "ok" and rep["postopen"]["status"] == "submitted", (rep.get("error"), rep["checks"])
+    eq = acct.cash + sum(q * prices[s] for s, q in positions.items())
+    kw = dict(policy=C2, rcfg=RebalanceConfig(**rep["rebalance_config"]), symbols=["AAA"],
+              fractionable={"AAA": True, "BBB": True}, buying_power=acct.buying_power,
+              order_buying_power=acct.order_buying_power, open_buy_reserve=0.5 * aaa_w["limit_price"])
+    w = sim.state()["last_target"]["weights"]
+    with_open = plan_postopen_legs(w, positions, prices, eq, acct.cash, open_buy_qty={"AAA": 0.5}, **kw)
+    ignoring = plan_postopen_legs(w, positions, prices, eq, acct.cash, **kw)
+    assert not with_open.clipped and not ignoring.clipped
+    (got,) = _po_orders(sim)
+    assert got.qty == pytest.approx(with_open.legs[0][0].qty, abs=1e-9)
+    assert got.qty == pytest.approx(ignoring.legs[0][0].qty - 0.5, abs=1e-5)       # the open leg's 0.5 not bought
+    # the planner with the open quantity == the planner on positions that already hold it (one rule, one place)
+    held = {**positions, "AAA": positions.get("AAA", 0.0) + 0.5}
+    same = plan_postopen_legs(w, held, prices, eq, acct.cash, **kw)
+    assert [(o.symbol, o.qty, s.limit_price) for o, s in same.legs] == [
+        (o.symbol, o.qty, s.limit_price) for o, s in with_open.legs]
+
+
+def test_unsettled_auction_waits_before_reconciling(world, tmp_path):  # noqa: F811
+    """Review 2026-11-02 (3): opening-auction fills landing while the pass runs (after its positions read) must not
+    look like a reconciliation mismatch. Settlement is checked first: not settled → wait (no halt, no alert, no
+    reconciliation); once settled the pass reconciles and runs."""
+    sim = _rotation(world, tmp_path, m=4)
+    real = sim.broker.get_order_by_client_id
+    landed = []
+
+    def lookup(cid):                     # the auction prints between the pass's first reads and its order lookups
+        if not landed:
+            landed.append(cid)
+            _auction(sim, D1)
+        return real(cid)
+    sim.broker.get_order_by_client_id = lookup
+    rep = sim.run(D1, PO)
+    assert rep["status"] == "ok" and rep["postopen"]["status"] == po.WAITING, (rep.get("error"), rep["checks"])
+    assert not rep["alerts"] and not any(c["action"] in ("halt", "abort") for c in rep["checks"])
+    assert "reconciliation" not in rep and not _po_orders(sim)
+    st = sim.state()
+    assert not st.get("mismatch") and st["last_target"]["postopen"]["status"] == po.WAITING
+    sim.broker.get_order_by_client_id = real
+    if not landed:
+        _auction(sim, D1)
+    rep = sim.run(D1, time(10, 5))                                  # settled: reconcile, then the pass
+    assert rep["status"] == "ok" and rep["postopen"]["status"] == "submitted", (rep.get("error"), rep["checks"])
+    assert "reconciliation" in rep and not rep["alerts"] and len(_po_orders(sim)) == 1
+
+
 # ====================================================================== the GitHub workflow
 def test_workflow_runs_the_gated_postopen_leg():
     import yaml
@@ -595,7 +669,10 @@ def test_workflow_runs_the_gated_postopen_leg():
     eng = next(s for s in job["steps"] if str(s.get("name", "")).startswith("Run the paper engine"))
     assert 'PHASE=postopen' in eng["run"] and '--phase "$PHASE"' in eng["run"]
     assert "github.event.schedule != '45 14 * * 1-5'" in wf["jobs"]["virtual"]["if"]
-    assert "!= '30 5 * * 2-6'" in job["if"]                                  # the paper job runs on 14:45
+    assert "!= '30 5 27-31,1-4 * *'" in job["if"]                            # the paper job runs on 14:45
+    # ... behind the keyless paper gate (ops/precheck.py --trigger postopen, postopen.blocker; fail open)
+    assert "github.event.schedule == '45 14 * * 1-5'" in wf["jobs"]["gate"]["if"]
+    assert "needs.gate.outputs.run != 'false'" in job["if"]
     # a release from before the post-open leg (no execution/postopen.py, no --phase): the 14:45 job is a no-op
     assert "[ ! -f src/alpha_bot/execution/postopen.py ]" in due["run"] and "run=false" in due["run"]
     assert "[ ! -f src/alpha_bot/execution/postopen.py ]" in eng["run"] and "set --\n" in eng["run"]

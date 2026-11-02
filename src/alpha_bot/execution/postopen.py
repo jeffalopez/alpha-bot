@@ -14,9 +14,11 @@ The rule (one rule, three implementations that must agree: `live.LiveEngine._pos
   recorded by the morning run with the clipped symbols). Nothing deferred → no pass; behaviour is unchanged.
 - In the ET window `window` = [open + 5 min, min(11:00, close − 60 min)) (early closes included). Before it the
   run waits (the auction's partial-fill remainders are canceled ~30 s after the open); after it, nothing.
-- Every OPG order of the morning must be terminal (auction settled); else the pass waits for a later run.
+- Every OPG order of the morning must be terminal (auction settled); else the pass waits for a later run. This
+  is checked BEFORE the reconciliation (fills still landing mid-run would look like a mismatch).
 - Re-plan toward the SAME target (the morning's approved weights) at the SAME sizing prices (the prior close),
-  from the positions and cash after the auction, BUY legs only, for the clipped symbols only; one ``day`` limit
+  from the positions and cash after the auction (plus what this day's still-open buy orders, e.g. a morning
+  ``f`` leg, may yet buy), BUY legs only, for the clipped symbols only; one ``day`` limit
   order per symbol collared around the prior close (the slot's collar; 2% if the slot trades at market).
 - Never borrow: the same budget, ``min(order buying power, cash − open buy orders) × (1 − BP_SAFETY)``, reserved
   at the limit price. A sell that never filled (collar miss) or filled in part funds nothing / only its filled

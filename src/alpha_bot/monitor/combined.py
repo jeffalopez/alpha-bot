@@ -219,7 +219,8 @@ def budget_block(root: Path) -> dict[str, Any] | None:
         return None
     disp = ops_budget.read_dispatched(root, s["month"])
     odds = s.get("odds") or {}
-    return {"month": s["month"], "as_of": s["as_of"], "tier": s["tier"], "tier_reason": s.get("tier_reason"),
+    return {"usage": f"{s['used']:,.0f} of {s['cap']:,.0f} ({100.0 * s['used'] / s['cap']:.0f}%)",
+            "month": s["month"], "as_of": s["as_of"], "tier": s["tier"], "tier_reason": s.get("tier_reason"),
             "override": s.get("override"), "used": s["used"], "cap": s["cap"],
             "projected": s["projected"].get("full"), "projected_essential": s["projected"].get("essential"),
             "reserve": s.get("reserve"), "headroom": s.get("headroom"), "p_cap": odds.get("p_cap"),

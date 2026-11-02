@@ -87,7 +87,13 @@ def test_core_invariants(data, m, slip, commission, cap, max_gross, threshold):
 @given(data=st.data(), m=markets(max_days=25, intraday_drift=False), **common)
 def test_caps_hold_right_after_each_rebalance(data, m, slip, commission, cap, max_gross, threshold):
     """open == close, so day-t close weights are the post-fill weights. Every name that traded today
-    is ≤ cap + threshold (untraded names sit within the threshold), up to that day's costs."""
+    is ≤ cap + threshold (untraded names sit within the threshold), up to that day's costs.
+
+    Untraded names may also sit up to one commission above the cap: the engine deliberately skips an order worth
+    no more than its own commission (backtest/engine.py, "orders worth no more than their own commission"), so a
+    capped name that drifts up as other trades' costs shrink equity over several days is left alone until the
+    correction is worth more than the fee (Hypothesis case 2026-11-02: cap 0.05, $25 commission, flat prices;
+    S1 untouched for 4 days reached 0.050094 > the one-day bound 0.050088)."""
     if not _has_bars(m):
         return
     w = data.draw(weight_panels(m.index, m.symbols))
@@ -98,7 +104,8 @@ def test_caps_hold_right_after_each_rebalance(data, m, slip, commission, cap, ma
     eq = res.equity.reindex(m.index).ffill().fillna(CASH).to_numpy()
     eq_prev = np.r_[CASH, eq[:-1]]
     comm_frac = commission * len(m.symbols) / eq_prev
-    bound = (eff_cap + threshold) / (1 - 2 * s - comm_frac) + EPS
+    skip = commission / eq_prev                 # a sub-commission correction is skipped (see the docstring)
+    bound = (eff_cap + threshold + skip) / (1 - 2 * s - comm_frac) + EPS
     tradable = (m.opens.notna() & m.closes.notna()).to_numpy().copy()
     tradable[0] = False                       # nothing fills on the first bar
     # a name filled at today's open with no close today is marked at its last close, so other names'

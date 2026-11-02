@@ -220,6 +220,7 @@ def policy_dict(p: OrderPolicy) -> dict:
 SUBMIT_CLOCK_EVERY = 10   # submission loop: re-check the OPG cutoff on the broker clock every N new orders
 SUBMIT_CLOCK_MAX_S = 20.0  # ... or after this many seconds (slow, retried submits), whichever comes first
 SUBMIT_CLOCK_NEAR_S = 60.0  # ... and before every order once the cutoff is less than this far away
+CUTOFF_LEFT_FOR = "the next session's morning run"   # where a mid-submission OPG cutoff leaves the unsent legs
 OVERDRAFT_TOL = 1.0        # F3: cash below -$1 makes the next run a sell-only raise_cash run (even under a hold)
 PARTIAL_REPAIR_LIMIT = 6   # MR-3: repairs after partial-only fills (paper auction partials) have their own cap
 QUOTE_TIMEOUT_S = 10.0     # decision-time quotes (cost log / telemetry): observation only, keep it short
@@ -811,13 +812,18 @@ class LiveEngine:
             if not error and self._cutoff_passed(sent):
                 cutoff_at = self._last_clock
                 left = sum(1 for c, _o, _s in intents if c not in existing) - sent
+                # where the unsent legs go (review 2026-11-02): no same-morning run is in the window after the
+                # cutoff, and the post-open pass needs a completed morning (postopen.blocker), so the next
+                # session's morning run re-plans them from the positions (its repair, or that day's rebalance)
                 rep["partial_submission"] = {"submitted": sent, "not_submitted": left,
-                                             "cutoff": f"{cfg.window_end:%H:%M} ET", "clock": cutoff_at}
+                                             "cutoff": f"{cfg.window_end:%H:%M} ET", "clock": cutoff_at,
+                                             "left_for": CUTOFF_LEFT_FOR}
                 error = (f"OPG cutoff ({cfg.window_end:%H:%M} ET) reached mid-submission at {cutoff_at}: {sent} of "
-                         f"{sent + left} new orders submitted, {left} left for the post-open repair")
+                         f"{sent + left} new orders submitted, {left} left for {CUTOFF_LEFT_FOR} (the OPG window "
+                         f"is closed and the post-open pass needs a completed morning)")
                 self._alert(state, error)
             if error:
-                why = "OPG cutoff passed; left for the repair" if cutoff_at else "earlier error"
+                why = f"OPG cutoff passed; left for {CUTOFF_LEFT_FOR}" if cutoff_at else "earlier error"
                 rep["orders"].append(self._order_row(o, cid, f"not submitted ({why})", spec))
                 continue
             if o.leg == "f" and state.get("whole_only"):
@@ -1089,7 +1095,6 @@ class LiveEngine:
         rep.update(strategy_kind=strat.kind, rebalance_config=rcfg.__dict__, trade_reason=lt.get("reason"))
 
         acct = broker.get_account()
-        positions = {s: p.qty for s, p in broker.get_positions().items()}
         rep["account"] = {"equity": acct.equity, "cash": acct.cash, "buying_power": acct.buying_power,
                           "last_equity": acct.last_equity, "account_number": acct.account_number}
         if cfg.expected_account and acct.account_number and acct.account_number != cfg.expected_account:
@@ -1097,10 +1102,16 @@ class LiveEngine:
                                   f"connected to account {acct.account_number}, slot {cfg.slot} expects "
                                   f"{cfg.expected_account}"))
             return self._postopen_finish(state, spath, rep, "halted")
+        # Order (review 2026-11-02 #3 + rehearsal B1): orders first; unknown orders and the auction's settlement are
+        # decided BEFORE the reconciliation, so neither a racing runner nor auction fills still landing between a
+        # positions read and the order lookups can look like a mismatch (halt + alert). Not settled: wait (no halt,
+        # no alert, no reconciliation); a later run acts. Cash and positions are read once the auction settled.
         prefix = cid_prefix(fd.date(), cfg.strategy, cfg.slot)
         since = datetime.combine(fd.date() - timedelta(days=1), time(12, 0), NY)
         existing = {o.client_order_id: o for o in broker.get_orders(after=since)
                     if o.client_order_id.startswith(prefix)}
+        unsettled = sorted(c for c, it in pend["orders"].items()
+                           if it.get("tif") == "opg" and c in existing and not existing[c].is_terminal)
         foreign = sorted(c for c in existing if c not in pend["orders"])
         if foreign and cfg.execute:
             # Racing runner (rehearsal 2026-11-02, B1): another runner's pass is at the broker but not in this
@@ -1127,6 +1138,18 @@ class LiveEngine:
             for d in state.get("decisions", []):
                 if d.get("fill_date") == str(today):
                     d["postopen"] = True
+            if unsettled:                       # (the other pass ran after the auction: not expected) no reconcile
+                return self._postopen_finish(state, spath, rep, "ok")
+        elif unsettled:
+            rec.update(status=po.WAITING, why=f"auction not settled: {unsettled[:5]}")
+            rep["postopen"] = rec
+            rep["notes"].append(f"post-open pass waits: {len(unsettled)} opening-auction order(s) still open")
+            return self._postopen_finish(state, spath, rep, "ok")
+
+        acct = broker.get_account()                         # settled: cash and positions after the auction
+        positions = {s: p.qty for s, p in broker.get_positions().items()}
+        rep["account"] = {"equity": acct.equity, "cash": acct.cash, "buying_power": acct.buying_power,
+                          "last_equity": acct.last_equity, "account_number": acct.account_number}
         self._reconcile(state, positions, fd, now)          # same fill day: checks only, the pending record stays
         if self.checks.aborted:
             return self._postopen_finish(state, spath, rep, "halted")
@@ -1137,13 +1160,6 @@ class LiveEngine:
         if acct.cash < -OVERDRAFT_TOL:
             rec.update(status="skipped", why=f"cash {acct.cash:,.2f} < 0")
             rep["postopen"] = rec
-            return self._postopen_finish(state, spath, rep, "ok")
-        unsettled = sorted(c for c, it in pend["orders"].items()
-                           if it.get("tif") == "opg" and c in existing and not existing[c].is_terminal)
-        if unsettled:
-            rec.update(status=po.WAITING, why=f"auction not settled: {unsettled[:5]}")
-            rep["postopen"] = rec
-            rep["notes"].append(f"post-open pass waits: {len(unsettled)} opening-auction order(s) still open")
             return self._postopen_finish(state, spath, rep, "ok")
 
         targets = dict(lt["weights"])
@@ -1176,9 +1192,12 @@ class LiveEngine:
         obp = acct.order_buying_power
         if cfg.assume_cash_buying_power:
             obp = min(obp, acct.cash) if obp is not None else acct.cash
-        open_buys = sum(max(float(o.qty) - float(o.filled_qty or 0.0), 0.0)
-                        * float(o.limit_price if o.limit_price is not None else prices.get(o.symbol, 0.0))
-                        for o in existing.values() if o.side == "buy" and not o.is_terminal)
+        open_buys, open_qty = 0.0, {}       # this fill day's buys still open (e.g. a morning `f` day leg)
+        for o in existing.values():
+            if o.side == "buy" and not o.is_terminal:
+                left = max(float(o.qty) - float(o.filled_qty or 0.0), 0.0)
+                open_buys += left * float(o.limit_price if o.limit_price is not None else prices.get(o.symbol, 0.0))
+                open_qty[o.symbol] = open_qty.get(o.symbol, 0.0) + left
         cid_of = {s: client_order_id(fd.date(), cfg.strategy, s, Side.BUY, po.LEG, cfg.slot) for s in rec["symbols"]}
         syms = [s for s in rec["symbols"] if cid_of[s] not in existing]      # a crash re-run: placed ones stay
         whole_only = (state.get("whole_only") or {}).get("fill_date") == str(today)   # a fractional leg was refused
@@ -1187,7 +1206,7 @@ class LiveEngine:
                                   rcfg=rcfg, symbols=syms, fractionable=frac,
                                   buying_power=acct.buying_power - offset,
                                   order_buying_power=None if obp is None else obp - offset,
-                                  open_buy_reserve=open_buys, frozen=frozen)
+                                  open_buy_reserve=open_buys, frozen=frozen, open_buy_qty=open_qty)
         lim = max(float(lt.get("turnover_limit") or 0.0), post.plan.turnover)
         self.checks.extend(check_orders(post.plan, positions, acct.cash - offset, etfs, lim, scfg))
         rep["plan"] = {"turnover": post.plan.turnover, "turnover_limit": lim, "buy_notional": post.plan.buy_notional,
@@ -1289,7 +1308,8 @@ class LiveEngine:
         """Between submission batches: re-read the broker clock every `SUBMIT_CLOCK_EVERY` new orders (when
         `SUBMIT_CLOCK_MAX_S` passed since the last read, or before every order once the last read was within
         `SUBMIT_CLOCK_NEAR_S` of the cutoff) and stop sending new orders once it is at/after `window_end`. The
-        legs not sent stay in `pending` (never submitted) for the post-open repair."""
+        legs not sent stay in `pending` (never submitted); the next session's morning run re-plans them (the
+        post-open pass is blocked: the morning didn't complete)."""
         if sent == 0 or self.cfg.now is not None:
             return False
         stale = _time.monotonic() - getattr(self, "_clock_read_at", 0.0) >= SUBMIT_CLOCK_MAX_S

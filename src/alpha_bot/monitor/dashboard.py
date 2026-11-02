@@ -327,7 +327,7 @@ def minutes(health: dict, root: Path) -> list[str]:
     word = {"surplus": "🟢 plenty to spare", "green": "🟢 fine", "amber": "🟡 tight: extra jobs run less often",
             "red": "🔴 very tight: only trading and monitoring run"}.get(str(b.get("tier")).lower(), str(b.get("tier")))
     used, cap = b.get("used") or 0, b.get("cap") or 2000
-    L = [f"**{used:,.0f} of {cap:,.0f}** free minutes used this month ({used / cap:.0%}).", ""]
+    L = [f"**{used:,.0f} of {cap:,.0f} ({used / cap:.0%})** free minutes used this month.", ""]
     proj = b.get("projected")
     if isinstance(proj, int | float):
         L.append(f"On course for about **{proj:,.0f}** by month-end. Budget: {word}.")

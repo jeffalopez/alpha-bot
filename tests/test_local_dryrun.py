@@ -161,6 +161,10 @@ def test_trading_matrix_equals_paper_trade_and_monitor_yml():
 def test_paper_and_virtual_commands_match_paper_trade_yml():
     wf = _wf("paper-trade.yml")["jobs"]
     paper = _cmd(_step(wf["paper"], "alpha_bot.execution.live"), "alpha_bot.execution.live")
+    # "$@" = `--phase auto` on the pre-open triggers (= live.py's CLI default; empty on a release from before the
+    # post-open leg) and `--phase postopen` only on the 14:45 cron: the practice run's argv without it is the same
+    assert paper.count("$@") == 1
+    paper = [t for t in paper if t != "$@"]
     virtual = _cmd(_step(wf["virtual"], "alpha_bot.execution.virtual"), "alpha_bot.execution.virtual")
     jobs = {j.name: j for j in LD.build_jobs(CFG, _paths(Path("/x")), Path("$OUT"))}
     for s in CFG.trading_slots():
@@ -172,7 +176,9 @@ def test_daylab_commands_match_daylab_yml():
     wf = _wf("daylab.yml")
     jobs = {j.name: j for j in LD.build_jobs(CFG, _paths(Path("/x")), Path("$OUT"), phase="repair")}
     seen = set()
-    for job in wf["jobs"].values():
+    for jid, job in wf["jobs"].items():
+        if jid == "gate":                       # the keyless pre-check job (ops/precheck.py) runs no lab code
+            continue
         slot = (job.get("env") or {}).get("SLOT") or wf["env"]["SLOT"]
         toks = _cmd(_step(job, "alpha_bot.execution.daylab run"), "alpha_bot.execution.daylab")
         assert _ours(jobs[f"daylab {slot}"].steps[0]) == _subst(toks, SLOT=slot, MODE="--dry-run", PHASE="repair")

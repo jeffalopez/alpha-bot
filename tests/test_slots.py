@@ -582,7 +582,7 @@ def test_paper_workflow_has_per_slot_concurrency_and_a_virtual_job():
     wf = _wf("paper-trade.yml")
     assert wf["jobs"]["paper"]["concurrency"]["group"] == "paper-trade-${{ matrix.slot }}"
     v = wf["jobs"]["virtual"]
-    assert v["needs"] == "paper" and "always()" in v["if"]
+    assert v["needs"] == ["gate", "paper"] and "always()" in v["if"] and "needs.gate.outputs.run != 'false'" in v["if"]
     assert any("alpha_bot.execution.virtual --all" in s.get("run", "") for s in v["steps"])
     assert "--execute" in " ".join(s.get("run", "") for s in wf["jobs"]["paper"]["steps"])
     assert "--execute" not in " ".join(s.get("run", "") for s in v["steps"])
@@ -597,7 +597,7 @@ def test_prewarm_job_is_dry_run_only_for_stock_slots_and_always_saves_the_cache(
     runs = " ".join(s.get("run", "") for s in pw["steps"])
     assert "--dry-run" in runs and "--execute" not in runs and "git push" not in runs
     assert pw["env"]["SLOT_KEY"] == "${{ secrets[matrix.key_env] }}"
-    cron = "30 5 * * 2-6"
+    cron = "30 5 27-31,1-4 * *"          # only the nights around the monthly rebalance (budget, 2026-11-03)
     assert {"cron": cron} in wf[True]["schedule"] and cron in pw["if"]
     assert cron in wf["jobs"]["paper"]["if"] and cron in wf["jobs"]["virtual"]["if"]
     for job in (wf["jobs"]["paper"], pw):
@@ -612,7 +612,12 @@ def test_monitor_workflow_combines_after_slots():
     assert "combined" not in wf["jobs"]               # merged into the lab monitor job (saves a billed minute a day)
     lab = wf["jobs"]["daylab"]
     assert lab["needs"] == ["selftest", "slot", "daylab7"] and "always()" in lab["if"]
-    assert set(lab["env"]) == {"ALPACA_PAPER4_API_KEY", "ALPACA_PAPER4_SECRET_KEY"}
+    # slot4's keys are scoped to the one step that handles slot4: the keyless budget / combined / dashboard steps of
+    # the same job never get them in their environment
+    assert "env" not in lab
+    keyed = [s for s in lab["steps"] if "secrets." in str(s.get("env", {}))]
+    assert len(keyed) == 1 and set(keyed[0]["env"]) == {"ALPACA_PAPER4_API_KEY", "ALPACA_PAPER4_SECRET_KEY"}
+    assert "alpha_bot.execution.daylab monitor --slot slot4" in keyed[0]["run"]
     runs = [s.get("run", "") for s in lab["steps"]]
     i_lab = next(i for i, r in enumerate(runs) if "alpha_bot.execution.daylab monitor --slot slot4" in r)
     i_bud = next(i for i, r in enumerate(runs) if "alpha_bot.ops.budget refresh" in r)

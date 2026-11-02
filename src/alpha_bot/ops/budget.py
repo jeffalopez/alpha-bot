@@ -39,7 +39,13 @@ ISSUES.md, 2026-11-01):
   (release.yml, verifies main before trading may run it; counted as surplus spending): at most
   ``RELEASE_MAX_PER_DAY[tier]`` verified runs per UTC day, never into the reserve; the weekday pre-market run
   (event ``schedule``) and a ``workflow_dispatch`` are exempt from the daily count (``release_catch_up``).
-  Skipped releases cost nothing to trading: it keeps the current ``last-green``.
+  Skipped releases cost nothing to trading: it keeps the current ``last-green``. ``manual`` (practice runs:
+  a ``workflow_dispatch`` of paper-trade / daylab with execute=false, or of monitor; their runs carry the run
+  name marker ``(practice run)``, so their jobs are classified ``manual``, never paper/lab/monitor): generous on
+  purpose (owner, 2026-11-01: "if minutes genuinely need to be used, then we use them"). A practice run is refused
+  only when it would spend into the essential reserve (headroom < its cost), in RED, or when today's practice
+  minutes would pass ``max(MANUAL_DAILY_FLOOR, headroom / remaining weekdays)`` (the month's spare minutes spread
+  evenly); the dispatch input ``force=true`` always runs it (logged). Scheduled and execute runs never ask.
 - **Odds**: ``refresh``/``report`` simulate the rest of the month 20,000 times (the same tier rules applied
   day by day; daily cost noise from the measured day-to-day variation, floor 10%, prior 25%; a 2%/day chance
   of a hung job billing its 30-minute timeout; optional jobs costing 0.6-1.6x their estimate) and report
@@ -99,10 +105,13 @@ SURPLUS, GREEN, AMBER, RED = "surplus", "green", "amber", "red"
 TIERS = (SURPLUS, GREEN, AMBER, RED)
 ESSENTIAL = ("paper", "lab", "monitor")                  # never skipped by the guard
 SCHEDULED_GUARDED = ("selftest", "virtual", "prewarm")   # scheduled, skipped by policy in AMBER / RED
-GUARDED = SCHEDULED_GUARDED + ("optional", "research", "release")  # optional = surplus jobs (optional.yml);
+GUARDED = SCHEDULED_GUARDED + ("optional", "research", "release", "manual")  # optional = optional.yml;
 #   research = research-run.yml (dispatched by the autonomous research agent; SURPLUS tier only, see `decide`);
-#   release = release.yml (verifies a push to main before trading may run it; daily cap per tier, see `decide`)
-SURPLUS_CLASSES = ("optional", "research", "release")    # minutes that are spent from the surplus, not scheduled
+#   release = release.yml (verifies a push to main before trading may run it; daily cap per tier, see `decide`);
+#   manual = practice runs (workflow_dispatch dry runs of paper-trade / daylab / monitor; see `decide`)
+SURPLUS_CLASSES = ("optional", "research", "release", "manual")   # minutes spent from the surplus, not scheduled
+PRACTICE_MARK = "(practice run)"   # run-name marker of a practice dispatch (paper-trade, daylab, monitor `run-name:`)
+MANUAL_DAILY_FLOOR = 60.0      # practice minutes a day always allowed above the reserve (owner: no artificial block)
 # release.yml: verified runs per UTC day by tier (rapid pushes are batched by its cancel-in-progress concurrency
 # group; the nightly catch-up run is exempt from the count, not from the tier or the reserve)
 RELEASE_MAX_PER_DAY = {SURPLUS: 4, GREEN: 2, AMBER: 1, RED: 0}
@@ -110,10 +119,10 @@ RELEASE_COST = 16.0            # billed minutes of one verified release run (tes
 RELEASE_LEADER = "release tests"   # the guarded job: a run "counts" once this job ran the test suite (>= 2 min)
 RESEARCH_TASK = "research_run"                            # its config/budget.yml entry (must be enabled on main)
 PROFILE_CLASSES = ESSENTIAL + SCHEDULED_GUARDED
-GUARD_STEP = "Budget guard"
+GUARD_STEP = "Budget guard"      # every guard step's name starts with this (e.g. "Budget guard (practice run)")
 MIN_MEASURED_WEEKDAYS = 3      # below this, per-day job counts come from the prior profile
 MIN_SAMPLES = 3                # below this, a class's per-job average comes from the prior profile
-AMBER_SHARE = {"selftest": 1 / 5, "virtual": 1 / 2, "prewarm": 2 / 21.7}   # share of weekdays a class runs
+AMBER_SHARE = {"selftest": 1 / 5, "virtual": 1 / 2, "prewarm": 2 / 9}   # share of its runs a class keeps in AMBER
 
 # Simulation (odds of reaching the cap)
 SIM_N = 20000
@@ -124,21 +133,26 @@ STUCK_MINUTES = 30
 SURPLUS_Z = 3.3                # surplus spending keeps 3.3 sigma of the remaining cost (+ one hung job) free
 OVERRUN = 1.6                  # optional jobs time out at <= 1.6x their estimate; charged at that worst case
 
-# Prior profile (jobs per weekday, billed minutes per job) for the schedule as of 2026-11-01: paper 2 triggers
-# x 5 slots; virtual 1 run; prewarm 3 stock slots x 5 nights / 5 weekdays; lab 8 runs; monitor 5 slots + the
-# lab monitor (which also does the combined health); selftest 1. Minutes: this repo's workflow_dispatch runs
-# on 2026-11-01 (warm caches: paper/virtual/monitor/lab jobs 1 min, warm prewarm 1-2, pytest job 3-4), rounded
-# up where a weekday run does more work (paper 1.5, virtual 1.5). Replaced by measurements as the month runs
-# (and by last month's measured profile after a rollover). Paper since the post-open buy leg (execution/postopen.py):
-# 3 triggers x 7 slots; the 14:45 UTC jobs stop after a stdlib "Post-open pass due?" step on most days (1 billed
-# minute), so the average is (14 x 1.5 + 7 x 1.0) / 21 = 1.33 min (a due pass costs ~1.5, like a morning run).
+# Prior profile (jobs per weekday, billed minutes per job) for the schedule as of 2026-11-03 (the minutes cut,
+# ISSUES.md "Actions minute budget"; every job bills >= 1 whole minute, so job COUNTS matter most):
+#   paper    7 slot jobs at 12:50 UTC + one keyless "paper gate" (1 min) each for the 13:50 retry and the 14:45
+#            post-open buy leg (execution/postopen.py); their 7 slot jobs run only when a slot hasn't completed today /
+#            has a post-open pass due. Measured 2026-11-01: slot jobs 1 min (some 2) -> (7 x 1.2 + 2) / 9 = 1.16,
+#            rounded up to 1.2 for the days a post-open pass is due (7 more jobs, ~1.5 each).
+#   virtual  1 run (12:50 trigger only).
+#   prewarm  3 stock slots on ~9 nights a month (cron days 27-31 and 1-4) -> 27 / 21.7 jobs per weekday.
+#   lab      12:50 UTC: 2 lab jobs; the 7 other triggers: 1 keyless gate each + the 2 lab jobs on the 2 triggers that
+#            have work in the current DST regime (EST: 14:45, 20:20; EDT: 13:50, 19:20) -> 2 + 7 + 4 = 13 jobs.
+#   monitor  7 slot monitors + slot7 lab monitor + slot4 lab monitor & combined.
+#   selftest 1 job: ~1 min when it reuses release.yml's verified suite result, ~4 when it runs pytest.
+# Replaced by measurements as the month runs (and by last month's measured profile after a rollover).
 DEFAULT_PROFILE: dict[str, dict[str, float]] = {
-    "paper": {"jobs_per_weekday": 21, "avg_minutes": 1.34},    # 3 triggers x 7 trading slots (+ post-open leg)
+    "paper": {"jobs_per_weekday": 9, "avg_minutes": 1.2},      # 7 trading slots + the retry and post-open gates
     "virtual": {"jobs_per_weekday": 1, "avg_minutes": 1.5},
-    "prewarm": {"jobs_per_weekday": 3, "avg_minutes": 2.0},
-    "lab": {"jobs_per_weekday": 16, "avg_minutes": 1.0},       # 8 triggers x 2 labs (slot4, slot7; + 14:45 repair)
-    "monitor": {"jobs_per_weekday": 9, "avg_minutes": 1.0},    # 7 slot monitors + 2 lab monitors
-    "selftest": {"jobs_per_weekday": 1, "avg_minutes": 4.0},
+    "prewarm": {"jobs_per_weekday": 1.25, "avg_minutes": 2.0},
+    "lab": {"jobs_per_weekday": 13, "avg_minutes": 1.0},       # 2 labs (slot4, slot7) + 7 trigger gates
+    "monitor": {"jobs_per_weekday": 9, "avg_minutes": 1.15},   # 7 slot monitors + 2 lab monitors (+ combined)
+    "selftest": {"jobs_per_weekday": 1, "avg_minutes": 2.0},
 }
 # Month-edge extras (minutes above a normal day; estimates, conservative):
 #   first session of the month: the prewarm builds the stock slots' month-end inputs (~12 min each vs ~2)
@@ -210,15 +224,15 @@ def classify(workflow: str, job_name: str) -> str:
 
 
 def budget_skipped(job: dict) -> bool:
-    """True when the job's "Budget guard" step ran and every later work step was skipped."""
+    """True when a "Budget guard..." step ran and every later work step was skipped (a job can have two guards:
+    the practice-run guard of a dispatch and the class guard; either one skipping the rest counts)."""
     steps = job.get("steps") or []
     for i, s in enumerate(steps):
-        if s.get("name", "").startswith(GUARD_STEP):
-            if s.get("conclusion") != "success":
-                return False
+        if s.get("name", "").startswith(GUARD_STEP) and s.get("conclusion") == "success":
             later = [x for x in steps[i + 1:]
                      if not x.get("name", "").startswith("Post ") and x.get("name") != "Complete job"]
-            return bool(later) and all(x.get("conclusion") == "skipped" for x in later)
+            if later and all(x.get("conclusion") == "skipped" for x in later):
+                return True
     return False
 
 
@@ -285,18 +299,23 @@ def is_month_edge(d: date) -> bool:
 def decide(job: str, tier: str, today_et: date, headroom: float | None = None,
            cost: float | None = None, surplus_left_today: float | None = None,
            selftest_hold: bool = False, releases_today: int | None = None,
-           catch_up: bool = False) -> tuple[bool, str]:
+           catch_up: bool = False, manual_today: float | None = None, days_left: float | None = None,
+           force: bool = False) -> tuple[bool, str]:
     """Should ``job`` run at ``tier`` on ET date ``today_et``? Essential jobs always run.
 
     ``headroom`` = 2,000 - used - reserve; a non-essential job never spends into the reserve.
     ``research`` (research-run.yml) is pure surplus spending: SURPLUS tier only, charged at its worst case
     (cost x 1.6, the job's timeout), and only while today's share of the spare minutes still covers it.
     ``release`` (release.yml) runs at most ``RELEASE_MAX_PER_DAY[tier]`` verified runs per UTC day
-    (``releases_today`` = runs already verified today); the nightly ``catch_up`` run ignores that count."""
+    (``releases_today`` = runs already verified today); the nightly ``catch_up`` run ignores that count.
+    ``manual`` (a practice dispatch): ``force`` always runs; else it runs unless RED, the reserve floor, or today's
+    practice minutes (``manual_today``) + its cost would pass max(MANUAL_DAILY_FLOOR, headroom / ``days_left``)."""
     if job in ESSENTIAL:
         return True, f"{job} is essential: never skipped by the budget guard"
     if job not in GUARDED:
         raise ValueError(f"unknown job {job!r}; expected one of {ESSENTIAL + GUARDED}")
+    if job == "manual" and force:
+        return True, f"{tier}: practice run forced by the dispatch input force=true (logged; owner's override)"
     if job == "selftest" and selftest_hold:
         # MR-1: a self-test DEGRADE holds trading and only a self-test run can clear it: never skip it then
         return True, f"{tier}: a self-test hold is open, so the self-test runs (~4 min) to be able to clear it"
@@ -304,6 +323,16 @@ def decide(job: str, tier: str, today_et: date, headroom: float | None = None,
         return False, "red: only essential jobs run until the 1st of next month"
     if headroom is not None and headroom < (cost or 0):
         return False, f"reserve floor: {headroom:.0f} min above the reserve < this job's ~{cost or 0:.0f} min"
+    if job == "manual":
+        cap = MANUAL_DAILY_FLOOR
+        if headroom is not None and days_left:
+            cap = max(cap, headroom / max(days_left, 1.0))
+        spent = manual_today or 0.0
+        if spent + (cost or 0) > cap:
+            return False, (f"{tier}: {spent:.0f} practice minutes today + this run's ~{cost or 0:.0f} > today's even "
+                           f"share {cap:.0f} (re-dispatch with force=true if it is needed now)")
+        return True, (f"{tier}: practice run fits ({spent:.0f} + ~{cost or 0:.0f} of {cap:.0f} min today, "
+                      "above the reserve)")
     if job == "research":
         worst = (cost or 0) * OVERRUN
         if tier != SURPLUS:
@@ -504,8 +533,16 @@ def roll_month(cache: dict | None, now: datetime) -> dict[str, Any]:
     return new
 
 
-def _job_record(wf: str, job: dict, now: datetime) -> list:
-    return [job.get("name", ""), classify(wf, job.get("name", "")), job_minutes(job, now),
+def is_practice(run: dict) -> bool:
+    """A practice dispatch (paper-trade / daylab with execute=false, any monitor dispatch): its run-name marker."""
+    return run.get("event") == "workflow_dispatch" and PRACTICE_MARK in str(run.get("display_title") or "")
+
+
+def _job_record(wf: str, job: dict, now: datetime, practice: bool = False) -> list:
+    cls = classify(wf, job.get("name", ""))
+    if practice and cls in ("paper", "virtual", "lab", "monitor", "selftest"):
+        cls = "manual"
+    return [job.get("name", ""), cls, job_minutes(job, now),
             job.get("completed_at") or (now.strftime("%Y-%m-%dT%H:%M:%SZ") if job.get("started_at") else None),
             1 if budget_skipped(job) else 0]
 
@@ -533,7 +570,7 @@ def refresh(api: GitHub, cache: dict | None, now: datetime, full: bool = False,
             continue
         jobs = api.jobs(r["id"])
         rec = {"a": r.get("run_attempt"), "wf": r.get("name"), "ev": r.get("event"), "c": r.get("created_at"),
-               "jobs": [_job_record(r.get("name", ""), j, now) for j in jobs],
+               "jobs": [_job_record(r.get("name", ""), j, now, is_practice(r)) for j in jobs],
                # run outcome (M4: monitor/combined.py's release_failed): no extra request, both lists are fetched
                "k": r.get("conclusion"),
                "fj": sorted(j.get("name", "") for j in jobs if j.get("conclusion") in FAILED_CONCLUSIONS)}
@@ -663,6 +700,7 @@ def summarize(cache: dict, live: dict, now: datetime, override: str | None = Non
     used = sum(j["minutes"] for j in jobs)
     optional_used = sum(j["minutes"] for j in jobs if j["cls"] in SURPLUS_CLASSES)
     surplus_today = sum(j["minutes"] for j in jobs if j["cls"] in SURPLUS_CLASSES and j["completed"][:10] == str(today))
+    manual_today = sum(j["minutes"] for j in jobs if j["cls"] == "manual" and j["completed"][:10] == str(today))
     releases_today = len({j["run"] for j in jobs if j["cls"] == "release" and j["name"] == RELEASE_LEADER
                           and j["minutes"] >= 2 and j["completed"][:10] == str(today)})
     by_cls: dict[str, int] = {}
@@ -700,7 +738,8 @@ def summarize(cache: dict, live: dict, now: datetime, override: str | None = Non
                for j in jobs if j["skipped"]]
     out = {"month": month, "as_of": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "cap": CAP, "target": TARGET,
            "used": used, "optional_used": optional_used, "surplus_used_today": surplus_today,
-           "releases_today": releases_today,
+           "releases_today": releases_today, "manual_today": manual_today, "days_left": round(days_left, 2),
+           "pct_used": round(100.0 * used / CAP, 1),
            "remaining": CAP - used,
            "used_by_class": dict(sorted(by_cls.items())), "used_by_workflow": dict(sorted(by_wf.items())),
            "profile": profile, "profile_stats": {k: v for k, v in stats.items() if k != "daily_totals"},
@@ -869,7 +908,8 @@ def plain_english(s: dict | None, dispatched: list[dict] | None = None) -> list[
             GREEN: "🟢 green (everything runs)", AMBER: "🟡 amber (some extra jobs run less often)",
             RED: "🔴 red (only trading and monitoring run)"}[s["tier"]]
     p = s["projected"]
-    L = [f"GitHub Actions minutes this month ({s['month']}): **{s['used']:,} of {s['cap']:,} used**, on course "
+    L = [f"GitHub Actions minutes this month ({s['month']}): **{s['used']:,} of {s['cap']:,} "
+         f"({100.0 * s['used'] / s['cap']:.0f}%) used**, on course "
          f"for about **{p['full']:,.0f}** by month-end. Budget level: {word}."]
     odds = s.get("odds")
     if odds:
@@ -948,7 +988,7 @@ def task_enabled(config_text: str, task: str) -> bool:
 
 def run_check(job: str, api: GitHub | None, now: datetime, override_raw: str | None, cache: dict | None = None,
               cost: float | None = None, log: Callable[[str], None] = print,
-              config_text: str | None = None, catch_up: bool = False) -> dict[str, Any]:
+              config_text: str | None = None, catch_up: bool = False, force: bool = False) -> dict[str, Any]:
     """The guard. Never raises for API trouble: falls back to the cached tier, then GREEN (research: refused).
 
     ``config_text`` (research only): config/budget.yml as on the default branch; the research job runs only
@@ -964,6 +1004,7 @@ def run_check(job: str, api: GitHub | None, now: datetime, override_raw: str | N
         return {"job": job, "run": True, "tier": override or "n/a", "reason": why, "source": "essential",
                 "requests": 0, "seconds": 0}
     summary, source, headroom, left_today, releases_today = None, "api", None, None, None
+    manual_today, days_left = None, None
     if job == "release" and cost is None:
         cost = RELEASE_COST
     t0 = time.monotonic()
@@ -977,6 +1018,7 @@ def run_check(job: str, api: GitHub | None, now: datetime, override_raw: str | N
         tier, headroom = summary["tier"], summary["headroom"]
         left_today = summary["surplus"]["per_day"] - summary.get("surplus_used_today", 0)
         releases_today = summary.get("releases_today")
+        manual_today, days_left = summary.get("manual_today"), summary.get("days_left")
         if cost is None and job in summary["profile"]:
             cost = summary["profile"][job]["avg_minutes"]
     except Exception as e:  # noqa: BLE001 - the guard must never fail its job
@@ -1001,7 +1043,8 @@ def run_check(job: str, api: GitHub | None, now: datetime, override_raw: str | N
             holds = [f"unknown ({type(e).__name__})"]
             log(f"::warning::budget guard: could not read the DEGRADE flags ({e}); running the self-test")
     run, why = decide(job, tier, today_et, headroom, cost, left_today if job == "research" else None,
-                      selftest_hold=bool(holds), releases_today=releases_today, catch_up=catch_up)
+                      selftest_hold=bool(holds), releases_today=releases_today, catch_up=catch_up,
+                      manual_today=manual_today, days_left=days_left, force=force)
     out = {"job": job, "run": run, "tier": tier, "reason": why, "source": source,
            "seconds": round(time.monotonic() - t0, 2), "requests": api.requests if api else 0}
     if holds is not None:
@@ -1047,8 +1090,9 @@ def main(argv: list[str] | None = None) -> int:
             except OSError:
                 cfg = ""
         catch_up = a.job == "release" and release_catch_up(os.environ.get("GITHUB_EVENT_NAME"))
+        force = a.job == "manual" and os.environ.get("BUDGET_FORCE", "").strip().lower() == "true"
         res = run_check(a.job, api, now, override_raw, cache=load_local(a.root), cost=a.cost, config_text=cfg,
-                        catch_up=catch_up)
+                        catch_up=catch_up, force=force)
         line = (f"[budget] job={res['job']} run={str(res['run']).lower()} tier={res['tier']} "
                 f"used={res.get('used', '?')} projected={res.get('projected', '?')} reserve={res.get('reserve', '?')} "
                 f"({res['reason']}; {res.get('requests', 0)} requests, {res.get('seconds', 0)}s; {res['source']})")

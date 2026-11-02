@@ -20,14 +20,15 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 ## 📌 Decisions made
 
-- 2026-11-02: Merged execution telemetry for every paper slot (`execution/telemetry.py`; `reports/<slot>/execution.csv` with shortfall vs decision/official open/mid; `fill_explanations_needed.md` for >25 bps; health `execution` block; weekly 'Execution quality'). Pure observation: orders are byte-identical with it on or off.
-- 2026-11-02: Merged the post-open buy leg (`execution/postopen.py`, a 14:45 UTC paper-trade cron, a Mac fallback `postopen` phase). Clipped buys are bought ~09:45 ET the same day. G5: B1 TE ~26 bps, core ~19. After the merge, `./scripts/install_fallback.sh` must be re-run on the Mac.
-- 2026-11-02: Merged integ-monday into main. Conflict in live.py: the pacing `sent` counter is kept, and telemetry's submit-time map was renamed `sent_at`.
-- 2026-11-02: Merged the Mac practice-run tool `scripts/local_dryrun_all.sh` (all 21 jobs, each with only its own keys, .env loading off, CI env, `--ref last-green`). It passed 21/21 on main and on last-green.
-- 2026-11-02: Merged OPG submission resilience (`RequestPacer`, 170 calls/min, a jittered 429 backoff that honours X-RateLimit-Reset, alpaca-py's internal retry off, cutoff re-checked during the submit loop with partial submission left for the repair, verify with one list call). A 100-order slot6 run takes ~10–50 s of broker time, ~74 min of margin.
+- 2026-11-02: Merged the P9 data-fix follow-ups: no verdict, grade or band changed; 83 `kind=rerun` rows → [data_fixes_followup_2026-11](research/results/data_fixes_followup_2026-11.md).
+- 2026-11-02: **Execution telemetry merged** (every paper slot; observation only, orders byte-identical). [full][d11]
+- 2026-11-02: **Post-open buy leg merged** (14:45 UTC cron, fallback `postopen` phase; re-run `install_fallback.sh` on the Mac). [full][d11]
+- 2026-11-02: **Mac practice-run tool merged** (`scripts/local_dryrun_all.sh`, 21/21 on main and last-green). [full][d11]
+- 2026-11-02: **OPG submission resilience merged** (`RequestPacer`, 429 backoff, mid-loop cutoff checks). [full][d11]
 - 2026-11-02: **Rule (Jeff): interactive work runs on the Mac.** Practice runs, backtests and checks run locally; Actions is for scheduled jobs plus one release verification per batch (CLAUDE.md §7).
 Newest first, one line each; the full text is behind each [full] link.
 
+- 2026-11-03: **Actions minutes: cut waste, never genuine work** (fail-open gates; no key-holding jobs merged). [full][d11]
 - 2026-11-02: **`research_run` enabled** (SURPLUS tier only; essential decisions proven unchanged). [full][d11]
 - 2026-11-02 01:02 UTC: **First verified release promoted** (`last-green` = 3e8e8f7, run 41369707547). [full][d11]
 - 2026-11-02: **Release pipeline + review fixes and the vehicle map merged**; post-open buy leg held. [full][d11]
@@ -223,9 +224,8 @@ Newest first, one line each; the full text is behind each [full] link.
   double share; it could never reach the reserve anyway. Optional fix: subtract research minutes in the planner.
 - [ ] **Budget: research rerun job** (`config/budget.yml` `research_rerun`, disabled): needs a runner-side copy of the DEV
   data caches before it can reproduce `research/trials.csv` returns hashes.
-- [ ] **Budget option (not done, essential path):** the 13:50 UTC paper trigger re-runs all 5 slot jobs (~5 billed min/day,
-  ~110/month) even when 12:50 completed. A one-job gate reading each slot's `last_completed` would cut it to ~1 min, but
-  it would gate essential retries, so it stays off unless minutes get tight.
+- [ ] **Budget: after the minutes cut ships,** check a week of `ops/budget.json` (gates ~1 min, lab ~13 jobs/day,
+  `::notice::` "Self-test reused") and refresh `DEFAULT_PROFILE` from measurements.
 - [ ] **Monitoring follow-ups:**
       maintenance agent reads `health.json` and `alerts/open/`, checks `health.json` → `day` is ≤ 3 days old (the
       monitor can't see its own missed runs) and keeps crons alive (GitHub disables them after 60 idle days in
@@ -309,12 +309,6 @@ Newest first, one line each; the full text is behind each [full] link.
       switch fail-open ✅ fixed 2026-11-01 (fails closed); (2) `alpaca_broker.get_orders` paging can skip orders
       sharing a boundary timestamp (only above 500 orders per window); (3) the transient-retry loop treats a
       status-less `BrokerError` from the confirming look-up as permanent (safe, less resilient). [full][o11]
-- [ ] **Needs review: cross-source data check 2026-11 (Alpaca vs Yahoo)** (`research/results/data_crosscheck_2026-11.md`).
-      Live data clean; nothing blocks trading. Research-data defects: (1) Alpaca stock panels ignore most spin-offs,
-      some stock-dividend factors are wrong, BHVN/UHAL fake −90% days (97 registry rows affected; SM-1 rows first):
-      fix, rebuild panels, re-run A1, R2-1 and SM-1 as `kind="rerun"`; (2) daily closes sometimes late TRF prints
-      (B1-family rows, Mar 2020; size before any B1 live proposal); (3) ETF dividend misses (ETF research used
-      Yahoo, unaffected). The LOG check `data_crosscheck` catches new cases. Row list: [full][o11]
 - [ ] **Research audit 2026-11 (data/broker/ops)** (`research/audit/2026-11_data_broker_ops_audit.md`): items 1, 3,
       4 fixed 2026-11-01. Open: (2) paper accounts allow shorting; `no_shorting=true` is an account setting (Needs
       Jeff); (5) never change the fractional leg to `notional`.
@@ -338,8 +332,13 @@ infrastructure chaos drills (`scripts/push_paper_reports.sh`), slot-5 leveraged-
 of the order path, CG-1 congressional study (❌ FAIL), security review + hardening, pre-flight review fixes
 (buying-power clip), cross-source data validation, FWD-0 real-fund forward benchmarks, P7 return stacking (❌ FAIL), fallback waits for in-progress GitHub runs (MR-5), Mac fallback verified for Monday.
 Moved there on 2026-11-02: signal → traded symbol map, SCV-1 small-cap value tilt (✅ PASS, B), docs/gate cleanup,
-SCV-INTL (❌ FAIL), daily cloud research engineer, release pipeline hardening, dashboard "Today" view.
+release pipeline hardening (M3, M4, M8), daily cloud research engineer prepared, SCV-INTL (❌ narrow FAIL),
+fallback vs late/down Actions audit, Actions minutes cut, dashboard "Today" view.
 
+- 2026-11-02: **live.py review fixes (low)**: (2) the post-open pass counts this day's still-open buy
+  qty (a morning `f` leg) as held via `shadow.plan_postopen_legs(open_buy_qty=)` (simulators: none,
+  identical); (3) settlement + unknown orders checked before reconciling: fills landing mid-run → wait, no
+  halt; (4) cutoff text: unsent legs go to the next session's morning run (test-pinned).
 - 2026-11-02: **Monday rehearsal** (`tests/test_rehearsal_monday.py`): Mon→Thu, with Mac races.
   Fixed: B1 post-open racer halted (adopts `-bp` orders); B2 topped-up clip shown pending; B3 (M5) morning
   racer halted for days if its push won (own ids adopted); T1 post-open orders in telemetry (vs quote mid).
