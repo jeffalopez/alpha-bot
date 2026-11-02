@@ -6,7 +6,7 @@
 > Archived: the pre-2026-11-01 detailed text in
 > [`docs/history/architecture-detail-2026-11-01.md`](./docs/history/architecture-detail-2026-11-01.md), the old
 > change logs in [`docs/history/architecture-changelog-2026.md`](./docs/history/architecture-changelog-2026.md).
-> Five data-flow diagrams (research, runner, labs, monitoring, fallback): `docs/history/architecture-detail-2026-11-02.md`.
+> Six data-flow diagrams (research, runner, labs, monitoring, budget, fallback): `docs/history/architecture-detail-2026-11-02.md`.
 
 ## Overview
 
@@ -216,7 +216,7 @@ Research data flow (loaders, panels, engines, registry, validation; survivorship
 
 ### Autonomous research runner (`research/runner.py`, `.github/workflows/research-run.yml`)
 
-Runner flow (venues A/B, prereg checks, data providers, results; no holdout, RESEARCH_ONLY lock): [archived detail](./docs/history/architecture-detail-2026-11-02.md#autonomous-research-runner-researchrunnerpy-githubworkflowsresearch-runyml)
+Runner flow (venues A/B, the daily cloud research engineer, prereg checks, data providers, results; no holdout, RESEARCH_ONLY lock): [archived detail](./docs/history/architecture-detail-2026-11-02.md#autonomous-research-runner-researchrunnerpy-githubworkflowsresearch-runyml)
 
 ### Verified release (`.github/workflows/release.yml`, `ops/release.py`)
 
@@ -272,17 +272,7 @@ Monitor flow (self-test, per-slot checks, tiers and flags, lab monitors, budget,
 
 ### Actions minute budget (`ops/budget.py`, `config/budget.yml`)
 
-```
-Actions API (runs + jobs) ─► ops/budget.json on paper-reports ─► used, profile, projection, reserve, tier,
-  P(month-end ≥ 2,000)
-guarded job: "Budget guard" step ─► run=true|false ─► rest of the job
-monitor daylab job: refresh ─► surplus after_close ; daylab 19:20 UTC: surplus intraday ─► dispatch optional.yml
-```
-
-Essential jobs (paper `paper`, daylab `lab`, monitor `slot` + `daylab`) are never guarded. Guarded: monitor
-`selftest`, paper-trade `prewarm` and `virtual`, optional.yml, research-run.yml (SURPLUS tier only, off while
-`research_run` is disabled on the default branch), release.yml `tests` (+ its dry runs and promote; release.yml
-`workflows` is essential). `tests/test_budget.py` fails if a job is in neither class.
+Budget flow (Actions API → `ops/budget.json` → tier; guarded vs essential jobs, `tests/test_budget.py` classes every job): [archived detail](./docs/history/architecture-detail-2026-11-02.md#actions-minute-budget-opsbudgetpy-configbudgetyml)
 
 ### Local fallback (`ops/fallback.py`, launchd on Jeff's Mac)
 
@@ -334,6 +324,9 @@ Versions are locked with hashes in `requirements.txt` (runtime) and `requirement
 | `.github/workflows/optional.yml` | Optional jobs dispatched by the surplus planner (`intraday` dry runs, `thorough` tests). |
 | `.github/workflows/release.yml` | Verifies main pre-market on weekdays / on dispatch / on workflow edits (tests + every slot/lab dry run); moves `last-green` only if all pass. |
 | `.github/workflows/research-run.yml` | Venue B for the research runner: read-only `research` job on the research branch, push-only `publish` job. |
+| `scripts/research_dispatch.py` | Cloud research engineer's helper (stdlib): local prereg/branch checks, budget pre-check, dispatch + poll research-run.yml, artifact, draft PR; exit 75 = try tomorrow. |
+| `ops/routines/research_engineer.md` | The daily cloud routine's prompt and settings (model, schedule, tools, network). |
+| `research/QUEUE.md` | The research idea queue (YAML block; rules for picking, adding, removing; `tests/test_research_queue.py`). |
 | `ops/launchd/` | launchd plists for the fallback runner (morning, afternoon, evening). |
 | `scripts/install_fallback.sh`, `scripts/uninstall_fallback.sh` | Install / remove the launchd fallback agents. |
 | `docs/GO_LIVE.md` | Go-live runbook: gates G1–G9, key isolation, capital cap, kill switch. |

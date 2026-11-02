@@ -22,6 +22,7 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 Newest first, one line each; the full text is behind each [full] link.
 
+- 2026-11-02: **`research_run` enabled** (SURPLUS tier only; essential decisions proven unchanged). [full][d11]
 - 2026-11-02 01:02 UTC: **First verified release promoted** (`last-green` = 3e8e8f7, run 41369707547). [full][d11]
 - 2026-11-02: **Release pipeline + review fixes and the vehicle map merged**; post-open buy leg held. [full][d11]
 - 2026-11-01 (night): **P9 research data fixes merged** (`dq1` panels default); no verdict changed. [full][d11]
@@ -140,20 +141,21 @@ Newest first, one line each; the full text is behind each [full] link.
   Still OPEN (`reports/preflight/release_pipeline_review.md`): G1 (workflow YAML is main's: reusable workflows
   @last-green), M5 (release minutes vs budget), M6 (lab dry run at a real intraday time), M7 (one bad slot
   blocks every release). Earlier text: [full][o11]
-- **Autonomous research runner** ✅ merged (`research/runner.py`, `research-run.yml`). Open: (1) decide whether to
-  set `research_run.enabled: true` in `config/budget.yml` on `main` (the guard reads the switch from the default
-  branch only); (2) point the cloud research agent at README → "How autonomous research works"; (3) merge PASS/FAIL
-  result branches by hand after review (results land on research branches, never on `main`). Known limits: the
-  RESEARCH_ONLY lock covers `AlpacaBroker` (the only order path), but code that called alpaca-py directly would
-  bypass it, so result branches still need review before merge. `alpaca_universe` preregs build the top-500
-  universe cache cold on the first Actions run (may exceed the 34-minute step); longhist/deephist preregs take
-  ~1 minute warm. PBO and cross-sectional IC are not computed by the runner yet.
+- **Autonomous research runner** ✅ merged (`research/runner.py`, `research-run.yml`); switch on (Decisions
+  2026-11-02); helper `scripts/research_dispatch.py`, queue `research/QUEUE.md`. Open: (1) create the routine
+  from `ops/routines/research_engineer.md` (main session); (2) merge PASS/FAIL draft PRs from `research/*` after
+  review (results never land on `main` by themselves; ISSUES.md inbox lines may conflict: keep main's). Known
+  limits (RESEARCH_ONLY lock scope, cold top-500 cache, no PBO/IC yet): [full][o11]
 - **Local fallback runner** ✅ built and dry-run tested; **install pending** (main session, once the code is on
   `main`): `./scripts/install_fallback.sh`, then check `~/alpha-bot/logs/fallback.log` after the first weekday
   morning.
 - **Day-trade labs (slot4, slot7)** start 2026-11-02. Review the fill-realism log after ~20 sessions: if paper fills
   differ from the auction prints by more than the 1 bp the research assumed, record it in
   research/topics/intraday-literature.md (Intraday round 2 → paper fills).
+
+### Research inbox (the research engineer adds one line per result; the main session removes it on merge/drop)
+
+- (empty). To stop the daily research routine, add a line here that starts with `- PAUSED:` and a reason.
 
 ## 📋 Backlog
 
@@ -170,12 +172,8 @@ Newest first, one line each; the full text is behind each [full] link.
       `accepted`/`new`, not `rejected`); (2) how paper fills a limit-on-open (check fill price ≤ limit and fill time);
       (3) `collar_unfilled` rows only on real gap days. If fractional limits are rejected, switch the slot to
       `--order-style opg_whole` (and re-check G5 at $10k). Count G6 sessions from the first collared fill.
-- [ ] **Live mode code path (only after G1, before G7):** hook 8 in `docs/GO_LIVE.md` Part F
-      (`--live`, `load_live_settings()` with `ALPACA_LIVE_*` names, `AlpacaLiveBroker`, four-lock check,
-      position-value hard cap, cash-account check) plus a test that only `live-trade.yml` may reference
-      `ALPACA_LIVE_`. Don't commit `live-trade.yml` before G1–G9. Scaling-playbook scope (GO_LIVE D.4/D.6):
-      account-config check instead of "cash account" (multiplier 1, `no_shorting`, `fractional_trading`); clip
-      buys so Σ qty × limit ≤ buying power, repair buys the rest; `active_cap ≤ capital_cap` (Claude may lower it).
+- [ ] **Live mode code path (only after G1, before G7):** hook 8 in `docs/GO_LIVE.md` Part F (`--live`, live
+      settings/broker, four-lock check, hard caps) + scaling-playbook scope (GO_LIVE D.4/D.6). [full][o11]
 - [ ] **Scaling-playbook follow-ups (2026-11-01, `research/results/2026-11_scaling_playbook.md` §7):**
       (a) verify on paper that pending sells don't count as buying power at multiplier 1 (the slot7 borrowing-cap
       test); (b) `day` limit instead of OPG for thin legs (EFO, TYD) before R7-1 could trade real money; (c) G5 vs
@@ -213,6 +211,9 @@ Newest first, one line each; the full text is behind each [full] link.
 
 - [ ] **Budget:** check the first measured week in `ops/budget.json` (profile `source: measured`). Slots 8/9 are
   already in `optional.yml`'s intraday matrix.
+- [ ] **Budget: planner vs research share:** `plan_surplus` subtracts only `ops/dispatched/` costs from today's
+  share, not research minutes already spent. The routine's 23:00 UTC slot (after the 21:30 planner) avoids a same-day
+  double share; it could never reach the reserve anyway. Optional fix: subtract research minutes in the planner.
 - [ ] **Budget: research rerun job** (`config/budget.yml` `research_rerun`, disabled): needs a runner-side copy of the DEV
   data caches before it can reproduce `research/trials.csv` returns hashes.
 - [ ] **Budget option (not done, essential path):** the 13:50 UTC paper trigger re-runs all 5 slot jobs (~5 billed min/day,
@@ -331,6 +332,9 @@ of the order path, CG-1 congressional study (❌ FAIL), security review + harden
 (buying-power clip), cross-source data validation, FWD-0 real-fund forward benchmarks, P7 return stacking (❌ FAIL), fallback waits for in-progress GitHub runs (MR-5), Mac fallback verified for Monday.
 Moved there on 2026-11-02: signal → traded symbol map, SCV-1 small-cap value tilt (✅ PASS, B), docs/gate cleanup.
 
+- 2026-11-02: **Daily cloud research engineer prepared**: `research/QUEUE.md` (9 of the evidence map's top 10 already
+  run or built; queued: venue-B smoke rerun, MOM-QQQ), `scripts/research_dispatch.py` (+ tests, fake HTTP),
+  routine prompt `ops/routines/research_engineer.md`, `research_run` switched on. No workflow dispatched.
 - 2026-11-02: **Release pipeline hardening (review M3, M4, M8)**, nothing pushed. **M3:** hash-locked
   `requirements.txt` / `requirements-dev.txt` (the deps the first green run installed, `--exclude-newer` its start;
   same pins in both; universal markers; Linux py3.12 `pip install --dry-run --require-hashes` OK, macOS real

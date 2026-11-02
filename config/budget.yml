@@ -48,7 +48,8 @@ optional_jobs:
     window: after_close
     cadence: daily
     cost_minutes: 25             # one research runner job (research-run.yml times out at 40 = 1.6 x 25)
-    enabled: false               # the main session's switch. The guard reads it from the DEFAULT BRANCH copy of
+    enabled: true                # ON since 2026-11-02 (SURPLUS tier only; proof: tests/test_research_budget_safety.py).
+                                 # The main session's switch. The guard reads it from the DEFAULT BRANCH copy of
                                  # this file, so a research branch can't turn itself on. While false, every
                                  # research-run.yml dispatch skips after the guard (bills 1 minute).
     what: >

@@ -376,14 +376,31 @@ being able to cheat or to trade.
    broker fail immediately. On GitHub the paper-account keys are only passed when a test needs Alpaca's
    price data.
 5. **It only uses spare GitHub minutes.** The research workflow runs only when the budget guard says there
-   are surplus minutes (and only after the main Claude session switches it on in `config/budget.yml`). Paper
-   trading always comes first.
+   are surplus minutes. The switch in `config/budget.yml` is on since 2026-11-02, and only the `main` copy counts.
+   Paper trading always comes first: trading and monitoring jobs never wait for, or lose minutes to, research
+   (`tests/test_research_budget_safety.py`). In a tight month like November 2026 it will rarely run.
 6. **Read the answer.** Each run writes `research/results/<id>.md`: PASS or FAIL against the bars set in
    advance, the gates every candidate must clear (Hansen SPA, Carver's speed limit, PSR and DSR), and, for a
    re-run, whether it reproduced the registry exactly. A PASS earns a place in the forward (paper) test, not
    real money.
 
 `... runner validate <file>` checks a pre-registration without running it; `... runner status` lists them all.
+
+**The daily research engineer.** A cloud Claude routine (prompt and settings: `ops/routines/research_engineer.md`)
+runs this loop once a day at 23:00 UTC, without anyone:
+
+1. It checks the budget first (`python scripts/research_dispatch.py precheck`). "Try tomorrow" (exit 75) means it
+   stops without writing anything.
+2. It picks the top `queued` idea from `research/QUEUE.md`, at most one a day.
+3. It writes the pre-registration and commits it first, then the strategy code and tests, on its own branch
+   `research/<id>`.
+4. It starts the GitHub run with `scripts/research_dispatch.py run`. The helper refuses a branch that touches
+   anything outside strategy code, tests, `research/` and the docs. It dispatches at most once a day and waits for
+   the result.
+5. It writes up the verdict on the branch and opens a draft pull request.
+
+The main Claude session reviews and merges those pull requests: research never reaches `main` (or trading) on its
+own. The routine may add one line to ISSUES.md → *Research inbox* on `main`; nothing else.
 
 ## Disclaimer
 

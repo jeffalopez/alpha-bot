@@ -33,6 +33,9 @@ cloud agent: strategies/<module>.py + research/prereg/<id>.md (front-matter) ─
   ├─ venue A (local): python -m alpha_bot.research.runner run research/prereg/<id>.md
   └─ venue B: dispatch research-run.yml {prereg, ref} ─► budget guard (--job research: SURPLUS tier only,
         switch read from the default branch's config/budget.yml) ─► runner with ALPHA_BOT_RESEARCH_ONLY=1
+cloud routine (ops/routines/research_engineer.md, daily 23:00 UTC): research/QUEUE.md ─► branch research/<id> ─►
+  scripts/research_dispatch.py: local checks (runner validate, branch allow-list, pushed head) ─► one dispatch per
+  UTC day ─► budget pre-check ─► dispatch + poll ─► artifact ─► exit 0 ran | 75 try tomorrow | 2/3/4/5 ─► draft PR
 runner: prereg.parse (schema, ≤ 3 free params, no holdout) ─► prereg + code committed, sha256 unchanged since the
   first run (research/prereg_runs.csv) ─► data provider (longhist / country panels / deephist / Alpaca universe,
   every panel < 2023-01-01) ─► run_dev | evaluate | deephist ─► log_trial ─► DSR, family SPA, speed limit ─► bars
@@ -91,3 +94,17 @@ Tiers: HALT_SAFE (hold), DEGRADE (plan but submit nothing), LOG (record only). H
 evaluated checks, the others after 1 (one check per day, except that a same-day re-run with a passing self-test
 clears the self-test DEGRADE). Self-healing is operational only: nothing changes a strategy, its params,
 or a threshold. A scheduled maintenance agent reads `health.json` and `alerts/`.
+
+### Actions minute budget (`ops/budget.py`, `config/budget.yml`)
+
+```
+Actions API (runs + jobs) ─► ops/budget.json on paper-reports ─► used, profile, projection, reserve, tier,
+  P(month-end ≥ 2,000)
+guarded job: "Budget guard" step ─► run=true|false ─► rest of the job
+monitor daylab job: refresh ─► surplus after_close ; daylab 19:20 UTC: surplus intraday ─► dispatch optional.yml
+```
+
+Essential jobs (paper `paper`, daylab `lab`, monitor `slot` + `daylab`) are never guarded. Guarded: monitor
+`selftest`, paper-trade `prewarm` and `virtual`, optional.yml, research-run.yml (SURPLUS tier only; `research_run` enabled
+on the default branch since 2026-11-02, proof in `tests/test_research_budget_safety.py`), release.yml `tests` (+ its dry runs and promote; release.yml
+`workflows` is essential). `tests/test_budget.py` fails if a job is in neither class.
