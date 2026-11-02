@@ -46,48 +46,524 @@
   "version": 1
  },
  "budget": {
-  "as_of": "2026-11-02T00:16:18Z",
+  "as_of": "2026-11-02T21:53:12Z",
   "cap": 2000,
-  "headroom": 227.7,
+  "headroom": 434.4,
   "month": "2026-11",
   "optional_dispatched": [],
   "override": null,
   "p_cap": 0.0,
-  "projected": 1581.5,
-  "projected_essential": 1421.0,
-  "reserve": 1422.3,
-  "skipped_jobs": [],
+  "projected": 1384.2,
+  "projected_essential": 1302.4,
+  "reserve": 1040.6,
+  "skipped_jobs": [
+   {
+    "class": "release",
+    "day": "2026-11-02",
+    "job": "release tests",
+    "workflow": "release"
+   },
+   {
+    "class": "release",
+    "day": "2026-11-02",
+    "job": "release tests",
+    "workflow": "release"
+   },
+   {
+    "class": "release",
+    "day": "2026-11-02",
+    "job": "release tests",
+    "workflow": "release"
+   },
+   {
+    "class": "release",
+    "day": "2026-11-02",
+    "job": "release tests",
+    "workflow": "release"
+   },
+   {
+    "class": "release",
+    "day": "2026-11-02",
+    "job": "release tests",
+    "workflow": "release"
+   }
+  ],
   "tier": "green",
-  "tier_reason": "projected 1582 (scheduled 1582)",
-  "used": 350,
+  "tier_reason": "projected 1384 (scheduled 1255)",
+  "usage": "525 of 2,000 (26%)",
+  "used": 525,
   "warnings": [],
   "words": [
-   "GitHub Actions minutes this month (2026-11): **350 of 2,000 used**, on course for about **1,582** by month-end. Budget level: \ud83d\udfe2 green (everything runs).",
-   "Chance of hitting the free limit this month: under 0.01% (a 1,422-minute reserve is held back for trading and monitoring).",
-   "No jobs have been skipped this month."
+   "GitHub Actions minutes this month (2026-11): **525 of 2,000 (26%) used**, on course for about **1,384** by month-end. Budget level: \ud83d\udfe2 green (everything runs).",
+   "Chance of hitting the free limit this month: under 0.01% (a 1,041-minute reserve is held back for trading and monitoring).",
+   "To stay under the free limit, 5 non-essential job run(s) were skipped this month (self-tests, data prewarm or virtual forward tests). Trading and monitoring were never skipped."
   ]
  },
  "control": {
   "days": 0,
   "dividends_missed": null,
   "gap_vs_total_return": null,
-  "noise_vs_price": null,
-  "paper_return": null,
+  "noise_vs_price": 0.0,
+  "paper_return": 0.0,
   "slot": "slot9",
-  "spy_price_return": null,
+  "spy_price_return": 0.0,
   "spy_total_return": null,
-  "start": null
+  "start": "2026-10-30"
  },
- "day": "2026-11-01",
- "generated_at": "2026-11-01T19:16:22-05:00",
- "health": "green",
+ "day": "2026-11-02",
+ "generated_at": "2026-11-02T16:53:33-05:00",
+ "health": "yellow",
  "layout": "slots",
- "leaderboard": [],
- "open_alerts": [],
- "open_alerts_detail": [],
+ "leaderboard": [
+  {
+   "days": 0,
+   "excess_vs_spy": 0.0,
+   "kind": "paper",
+   "max_drawdown": null,
+   "name": "spy_voltarget",
+   "return": 0.0,
+   "spy_return": 0.0,
+   "start": "2026-10-30",
+   "vs_control": null,
+   "where": "paper slot1 (champion)"
+  },
+  {
+   "days": 0,
+   "excess_vs_spy": 0.0,
+   "kind": "paper",
+   "max_drawdown": null,
+   "name": "stmom_top500_long",
+   "return": 0.0,
+   "spy_return": 0.0,
+   "start": "2026-10-30",
+   "vs_control": null,
+   "where": "paper slot2 (learning_stmom)"
+  },
+  {
+   "days": 0,
+   "excess_vs_spy": 0.0,
+   "kind": "paper",
+   "max_drawdown": null,
+   "name": "quality_core",
+   "return": 0.0,
+   "spy_return": 0.0,
+   "start": "2026-10-30",
+   "vs_control": null,
+   "where": "paper slot3 (learning_largecap)"
+  },
+  {
+   "days": 0,
+   "excess_vs_spy": 0.0,
+   "kind": "paper",
+   "max_drawdown": null,
+   "name": "core_growth",
+   "return": 0.0,
+   "spy_return": 0.0,
+   "start": "2026-10-30",
+   "vs_control": null,
+   "where": "paper slot5 (growth)"
+  },
+  {
+   "days": 0,
+   "excess_vs_spy": 0.0,
+   "kind": "paper",
+   "max_drawdown": null,
+   "name": "smallmid_composite",
+   "return": 0.0,
+   "spy_return": 0.0,
+   "start": "2026-10-30",
+   "vs_control": null,
+   "where": "paper slot6 (learning_smallmid)"
+  },
+  {
+   "days": 0,
+   "excess_vs_spy": 0.0,
+   "kind": "paper",
+   "max_drawdown": null,
+   "name": "core_portfolio",
+   "return": 0.0,
+   "spy_return": 0.0,
+   "start": "2026-10-30",
+   "vs_control": null,
+   "where": "paper slot8 (challenger_core)"
+  },
+  {
+   "days": 0,
+   "excess_vs_spy": 0.0,
+   "kind": "paper",
+   "max_drawdown": null,
+   "name": "buy_and_hold",
+   "return": 0.0,
+   "spy_return": 0.0,
+   "start": "2026-10-30",
+   "vs_control": null,
+   "where": "paper slot9 (control)"
+  }
+ ],
+ "open_alerts": [
+  "slot2:cash_drag",
+  "slot3:bp_clipped",
+  "slot3:cash_drag",
+  "slot4:entry_not_filled",
+  "slot5:bp_clipped",
+  "slot5:cash_drag",
+  "slot6:bp_clipped",
+  "slot6:cash_drag",
+  "slot7:entry_not_filled",
+  "slot8:bp_clipped",
+  "slot9:bp_clipped"
+ ],
+ "open_alerts_detail": [
+  {
+   "consecutive": 1,
+   "detail": "cash 95.8% vs intended 1.0% (+94.8% > 3%)",
+   "first_seen": "2026-11-02",
+   "id": "cash_drag",
+   "last_seen": "2026-11-02",
+   "self_heal": [],
+   "slot": "slot2",
+   "strategy": "stmom_top500_long",
+   "tier": "LOG",
+   "title": "More idle cash than the strategy intends"
+  },
+  {
+   "consecutive": 1,
+   "detail": "session 2026-11-02: buys cut by $15,078 to fit buying power $995,000 (repair buys the rest)",
+   "first_seen": "2026-11-02",
+   "id": "bp_clipped",
+   "last_seen": "2026-11-02",
+   "self_heal": [],
+   "slot": "slot3",
+   "strategy": "quality_core",
+   "tier": "LOG",
+   "title": "Buys were cut to fit the account's buying power"
+  },
+  {
+   "consecutive": 1,
+   "detail": "cash 22.7% vs intended 1.0% (+21.7% > 3%)",
+   "first_seen": "2026-11-02",
+   "id": "cash_drag",
+   "last_seen": "2026-11-02",
+   "self_heal": [],
+   "slot": "slot3",
+   "strategy": "quality_core",
+   "tier": "LOG",
+   "title": "More idle cash than the strategy intends"
+  },
+  {
+   "detail": "2026-11-02 l2_qqq QQQ: expired, filled 0 of 43",
+   "id": "entry_not_filled",
+   "slot": "slot4",
+   "strategy": "daylab",
+   "tier": "LOG"
+  },
+  {
+   "consecutive": 1,
+   "detail": "session 2026-11-02: buys cut by $44,874 to fit buying power $995,000 (repair buys the rest)",
+   "first_seen": "2026-11-02",
+   "id": "bp_clipped",
+   "last_seen": "2026-11-02",
+   "self_heal": [],
+   "slot": "slot5",
+   "strategy": "core_growth",
+   "tier": "LOG",
+   "title": "Buys were cut to fit the account's buying power"
+  },
+  {
+   "consecutive": 1,
+   "detail": "cash 4.1% vs intended 1.0% (+3.1% > 3%)",
+   "first_seen": "2026-11-02",
+   "id": "cash_drag",
+   "last_seen": "2026-11-02",
+   "self_heal": [],
+   "slot": "slot5",
+   "strategy": "core_growth",
+   "tier": "LOG",
+   "title": "More idle cash than the strategy intends"
+  },
+  {
+   "consecutive": 1,
+   "detail": "session 2026-11-02: buys cut by $14,566 to fit buying power $995,000 (repair buys the rest)",
+   "first_seen": "2026-11-02",
+   "id": "bp_clipped",
+   "last_seen": "2026-11-02",
+   "self_heal": [],
+   "slot": "slot6",
+   "strategy": "smallmid_composite",
+   "tier": "LOG",
+   "title": "Buys were cut to fit the account's buying power"
+  },
+  {
+   "consecutive": 1,
+   "detail": "cash 13.8% vs intended 1.0% (+12.8% > 3%)",
+   "first_seen": "2026-11-02",
+   "id": "cash_drag",
+   "last_seen": "2026-11-02",
+   "self_heal": [],
+   "slot": "slot6",
+   "strategy": "smallmid_composite",
+   "tier": "LOG",
+   "title": "More idle cash than the strategy intends"
+  },
+  {
+   "detail": "2026-11-02 o_iwm IWM: expired, filled 78 of 106; 2026-11-02 o_tlt TLT: expired, filled 0 of 365",
+   "id": "entry_not_filled",
+   "slot": "slot7",
+   "strategy": "daylab",
+   "tier": "LOG"
+  },
+  {
+   "consecutive": 1,
+   "detail": "session 2026-11-02: buys cut by $14,941 to fit buying power $995,000 (repair buys the rest)",
+   "first_seen": "2026-11-02",
+   "id": "bp_clipped",
+   "last_seen": "2026-11-02",
+   "self_heal": [],
+   "slot": "slot8",
+   "strategy": "core_portfolio",
+   "tier": "LOG",
+   "title": "Buys were cut to fit the account's buying power"
+  },
+  {
+   "consecutive": 1,
+   "detail": "session 2026-11-02: buys cut by $15,424 to fit buying power $995,000 (repair buys the rest)",
+   "first_seen": "2026-11-02",
+   "id": "bp_clipped",
+   "last_seen": "2026-11-02",
+   "self_heal": [],
+   "slot": "slot9",
+   "strategy": "buy_and_hold",
+   "tier": "LOG",
+   "title": "Buys were cut to fit the account's buying power"
+  }
+ ],
+ "release": {
+  "alerts": [],
+  "in_use": [
+   "3e8e8f7f496e8fa664c11ae8e87b0a0d30230dd6",
+   "6285f91ecbc6a4b73d52d730bbb104e829f96a30"
+  ],
+  "jobs": {
+   "daylab-slot4": {
+    "age_days": 0.1,
+    "alerts": [],
+    "at": "2026-11-02T20:23:52+00:00",
+    "record": "release/history/20261102T180636Z-run41496011697",
+    "ref": "6285f91ecbc6a4b73d52d730bbb104e829f96a30",
+    "released_at": "2026-11-02T18:06:36+00:00",
+    "sha": "6285f91ecbc6a4b73d52d730bbb104e829f96a30",
+    "source": "last-green"
+   },
+   "daylab-slot7": {
+    "age_days": 0.1,
+    "alerts": [],
+    "at": "2026-11-02T20:23:53+00:00",
+    "record": "release/history/20261102T180636Z-run41496011697",
+    "ref": "6285f91ecbc6a4b73d52d730bbb104e829f96a30",
+    "released_at": "2026-11-02T18:06:36+00:00",
+    "sha": "6285f91ecbc6a4b73d52d730bbb104e829f96a30",
+    "source": "last-green"
+   },
+   "monitor-combined": {
+    "age_days": 0.16,
+    "alerts": [],
+    "at": "2026-11-02T21:52:50+00:00",
+    "record": "release/history/20261102T180636Z-run41496011697",
+    "ref": "6285f91ecbc6a4b73d52d730bbb104e829f96a30",
+    "released_at": "2026-11-02T18:06:36+00:00",
+    "sha": "6285f91ecbc6a4b73d52d730bbb104e829f96a30",
+    "source": "last-green"
+   },
+   "monitor-slot1": {
+    "age_days": 0.16,
+    "alerts": [],
+    "at": "2026-11-02T21:50:01+00:00",
+    "record": "release/history/20261102T180636Z-run41496011697",
+    "ref": "6285f91ecbc6a4b73d52d730bbb104e829f96a30",
+    "released_at": "2026-11-02T18:06:36+00:00",
+    "sha": "6285f91ecbc6a4b73d52d730bbb104e829f96a30",
+    "source": "last-green"
+   },
+   "monitor-slot2": {
+    "age_days": 0.16,
+    "alerts": [],
+    "at": "2026-11-02T21:50:00+00:00",
+    "record": "release/history/20261102T180636Z-run41496011697",
+    "ref": "6285f91ecbc6a4b73d52d730bbb104e829f96a30",
+    "released_at": "2026-11-02T18:06:36+00:00",
+    "sha": "6285f91ecbc6a4b73d52d730bbb104e829f96a30",
+    "source": "last-green"
+   },
+   "monitor-slot3": {
+    "age_days": 0.16,
+    "alerts": [],
+    "at": "2026-11-02T21:50:00+00:00",
+    "record": "release/history/20261102T180636Z-run41496011697",
+    "ref": "6285f91ecbc6a4b73d52d730bbb104e829f96a30",
+    "released_at": "2026-11-02T18:06:36+00:00",
+    "sha": "6285f91ecbc6a4b73d52d730bbb104e829f96a30",
+    "source": "last-green"
+   },
+   "monitor-slot5": {
+    "age_days": 0.16,
+    "alerts": [],
+    "at": "2026-11-02T21:50:01+00:00",
+    "record": "release/history/20261102T180636Z-run41496011697",
+    "ref": "6285f91ecbc6a4b73d52d730bbb104e829f96a30",
+    "released_at": "2026-11-02T18:06:36+00:00",
+    "sha": "6285f91ecbc6a4b73d52d730bbb104e829f96a30",
+    "source": "last-green"
+   },
+   "monitor-slot6": {
+    "age_days": 0.16,
+    "alerts": [],
+    "at": "2026-11-02T21:50:00+00:00",
+    "record": "release/history/20261102T180636Z-run41496011697",
+    "ref": "6285f91ecbc6a4b73d52d730bbb104e829f96a30",
+    "released_at": "2026-11-02T18:06:36+00:00",
+    "sha": "6285f91ecbc6a4b73d52d730bbb104e829f96a30",
+    "source": "last-green"
+   },
+   "monitor-slot8": {
+    "age_days": 0.16,
+    "alerts": [],
+    "at": "2026-11-02T21:50:00+00:00",
+    "record": "release/history/20261102T180636Z-run41496011697",
+    "ref": "6285f91ecbc6a4b73d52d730bbb104e829f96a30",
+    "released_at": "2026-11-02T18:06:36+00:00",
+    "sha": "6285f91ecbc6a4b73d52d730bbb104e829f96a30",
+    "source": "last-green"
+   },
+   "monitor-slot9": {
+    "age_days": 0.16,
+    "alerts": [],
+    "at": "2026-11-02T21:50:01+00:00",
+    "record": "release/history/20261102T180636Z-run41496011697",
+    "ref": "6285f91ecbc6a4b73d52d730bbb104e829f96a30",
+    "released_at": "2026-11-02T18:06:36+00:00",
+    "sha": "6285f91ecbc6a4b73d52d730bbb104e829f96a30",
+    "source": "last-green"
+   },
+   "paper-slot1": {
+    "age_days": 0.0,
+    "alerts": [],
+    "at": "2026-11-02T01:02:53+00:00",
+    "record": "release/history/20261102T010215Z-run41369707547",
+    "ref": "3e8e8f7f496e8fa664c11ae8e87b0a0d30230dd6",
+    "released_at": "2026-11-02T01:02:15+00:00",
+    "sha": "3e8e8f7f496e8fa664c11ae8e87b0a0d30230dd6",
+    "source": "last-green"
+   },
+   "paper-slot2": {
+    "age_days": 0.0,
+    "alerts": [],
+    "at": "2026-11-02T01:02:53+00:00",
+    "record": "release/history/20261102T010215Z-run41369707547",
+    "ref": "3e8e8f7f496e8fa664c11ae8e87b0a0d30230dd6",
+    "released_at": "2026-11-02T01:02:15+00:00",
+    "sha": "3e8e8f7f496e8fa664c11ae8e87b0a0d30230dd6",
+    "source": "last-green"
+   },
+   "paper-slot3": {
+    "age_days": 0.0,
+    "alerts": [],
+    "at": "2026-11-02T01:02:51+00:00",
+    "record": "release/history/20261102T010215Z-run41369707547",
+    "ref": "3e8e8f7f496e8fa664c11ae8e87b0a0d30230dd6",
+    "released_at": "2026-11-02T01:02:15+00:00",
+    "sha": "3e8e8f7f496e8fa664c11ae8e87b0a0d30230dd6",
+    "source": "last-green"
+   },
+   "paper-slot5": {
+    "age_days": 0.0,
+    "alerts": [],
+    "at": "2026-11-02T01:02:52+00:00",
+    "record": "release/history/20261102T010215Z-run41369707547",
+    "ref": "3e8e8f7f496e8fa664c11ae8e87b0a0d30230dd6",
+    "released_at": "2026-11-02T01:02:15+00:00",
+    "sha": "3e8e8f7f496e8fa664c11ae8e87b0a0d30230dd6",
+    "source": "last-green"
+   },
+   "paper-slot6": {
+    "age_days": 0.0,
+    "alerts": [],
+    "at": "2026-11-02T01:02:51+00:00",
+    "record": "release/history/20261102T010215Z-run41369707547",
+    "ref": "3e8e8f7f496e8fa664c11ae8e87b0a0d30230dd6",
+    "released_at": "2026-11-02T01:02:15+00:00",
+    "sha": "3e8e8f7f496e8fa664c11ae8e87b0a0d30230dd6",
+    "source": "last-green"
+   },
+   "paper-slot8": {
+    "age_days": 0.0,
+    "alerts": [],
+    "at": "2026-11-02T01:02:51+00:00",
+    "record": "release/history/20261102T010215Z-run41369707547",
+    "ref": "3e8e8f7f496e8fa664c11ae8e87b0a0d30230dd6",
+    "released_at": "2026-11-02T01:02:15+00:00",
+    "sha": "3e8e8f7f496e8fa664c11ae8e87b0a0d30230dd6",
+    "source": "last-green"
+   },
+   "paper-slot9": {
+    "age_days": 0.0,
+    "alerts": [],
+    "at": "2026-11-02T01:02:53+00:00",
+    "record": "release/history/20261102T010215Z-run41369707547",
+    "ref": "3e8e8f7f496e8fa664c11ae8e87b0a0d30230dd6",
+    "released_at": "2026-11-02T01:02:15+00:00",
+    "sha": "3e8e8f7f496e8fa664c11ae8e87b0a0d30230dd6",
+    "source": "last-green"
+   }
+  },
+  "last_run": {
+   "conclusion": "success",
+   "created": "2026-11-02T17:57:35Z",
+   "event": "workflow_dispatch",
+   "failed_jobs": [],
+   "run_id": "41496011697"
+  },
+  "latest": {
+   "age_days": 0.16,
+   "record": "release/history/20261102T180636Z-run41496011697",
+   "released_at": "2026-11-02T18:06:36+00:00",
+   "sha": "6285f91ecbc6a4b73d52d730bbb104e829f96a30",
+   "source": "last-green"
+  }
+ },
  "slots": {
   "slot1": {
    "account": "PA33TQDMN",
+   "execution": {
+    "all": {
+     "a4_ok": null,
+     "a4_target_bps": 5.0,
+     "caveat": "paper fills are simulated by Alpaca (no real auction, no market impact)",
+     "clip_rate": 1.0,
+     "filled": 0,
+     "fills_without_open": 0,
+     "needs_explanation": 0,
+     "notional": 0,
+     "orders": 3,
+     "partial_rate": 0.0,
+     "postopen": {
+      "filled": 0,
+      "needs_explanation": 0,
+      "notional": 0,
+      "orders": 0,
+      "shortfall_vs_mid_bps": null,
+      "submitted": 0
+     },
+     "shortfall_vs_decision_bps": null,
+     "shortfall_vs_mid_bps": null,
+     "shortfall_vs_open_bps": null,
+     "submitted": 1,
+     "worst_fill": null,
+     "zero_fill_rate": 1.0
+    },
+    "line": null,
+    "line_day": null,
+    "pending": 3
+   },
    "flags": {
     "degrade": false,
     "engine_hold": null,
@@ -96,17 +572,21 @@
    },
    "health": "green",
    "health_file": "health/slot1.json",
-   "last_successful_run": null,
+   "last_successful_run": {
+    "report": "reports/slot1/2026-11-02.json",
+    "run_ids": [],
+    "session": "2026-11-02"
+   },
    "open_alerts": [],
    "open_alerts_detail": [],
    "performance": {
-    "as_of": null,
+    "as_of": "2026-11-02",
     "days": 0,
     "max_drawdown": null,
-    "return": null,
-    "spy_return": null,
+    "return": 0.0,
+    "spy_return": 0.0,
     "spy_total_return": null,
-    "start": null,
+    "start": "2026-10-30",
     "vs_control": null,
     "vs_control_days": 0
    },
@@ -118,71 +598,178 @@
   },
   "slot2": {
    "account": "PA3KM8HIF",
+   "execution": {
+    "all": {
+     "a4_ok": null,
+     "a4_target_bps": 5.0,
+     "caveat": "paper fills are simulated by Alpaca (no real auction, no market impact)",
+     "clip_rate": 0.0,
+     "filled": 0,
+     "fills_without_open": 0,
+     "needs_explanation": 0,
+     "notional": 0,
+     "orders": 70,
+     "partial_rate": 0.0,
+     "postopen": {
+      "filled": 0,
+      "needs_explanation": 0,
+      "notional": 0,
+      "orders": 0,
+      "shortfall_vs_mid_bps": null,
+      "submitted": 0
+     },
+     "shortfall_vs_decision_bps": null,
+     "shortfall_vs_mid_bps": null,
+     "shortfall_vs_open_bps": null,
+     "submitted": 70,
+     "worst_fill": null,
+     "zero_fill_rate": 1.0
+    },
+    "line": null,
+    "line_day": null,
+    "pending": 6
+   },
    "flags": {
     "degrade": false,
     "engine_hold": null,
     "halt_safe": false,
     "resync": false
    },
-   "health": "green",
+   "health": "yellow",
    "health_file": "health/slot2.json",
-   "last_successful_run": null,
-   "open_alerts": [],
-   "open_alerts_detail": [],
+   "last_successful_run": {
+    "report": "reports/slot2/2026-11-02.json",
+    "run_ids": [],
+    "session": "2026-11-02"
+   },
+   "open_alerts": [
+    "cash_drag"
+   ],
+   "open_alerts_detail": [
+    {
+     "consecutive": 1,
+     "detail": "cash 95.8% vs intended 1.0% (+94.8% > 3%)",
+     "first_seen": "2026-11-02",
+     "id": "cash_drag",
+     "last_seen": "2026-11-02",
+     "self_heal": [],
+     "tier": "LOG",
+     "title": "More idle cash than the strategy intends"
+    }
+   ],
    "performance": {
-    "as_of": null,
+    "as_of": "2026-11-02",
     "days": 0,
     "max_drawdown": null,
-    "return": null,
-    "spy_return": null,
+    "return": 0.0,
+    "spy_return": 0.0,
     "spy_total_return": null,
-    "start": null,
+    "start": "2026-10-30",
     "vs_control": null,
     "vs_control_days": 0
    },
    "role": "learning_stmom",
    "slot": "slot2",
    "strategy": "stmom_top500_long",
-   "tier": "OK",
+   "tier": "LOG",
    "tracking": null
   },
   "slot3": {
    "account": "PA3N9OKES",
+   "execution": {
+    "all": {
+     "a4_ok": null,
+     "a4_target_bps": 5.0,
+     "caveat": "paper fills are simulated by Alpaca (no real auction, no market impact)",
+     "clip_rate": 1.0,
+     "filled": 0,
+     "fills_without_open": 0,
+     "needs_explanation": 0,
+     "notional": 0,
+     "orders": 50,
+     "partial_rate": 0.0,
+     "postopen": {
+      "filled": 0,
+      "needs_explanation": 0,
+      "notional": 0,
+      "orders": 10,
+      "shortfall_vs_mid_bps": null,
+      "submitted": 10
+     },
+     "shortfall_vs_decision_bps": null,
+     "shortfall_vs_mid_bps": null,
+     "shortfall_vs_open_bps": null,
+     "submitted": 50,
+     "worst_fill": null,
+     "zero_fill_rate": 1.0
+    },
+    "line": null,
+    "line_day": null,
+    "pending": 40
+   },
    "flags": {
     "degrade": false,
     "engine_hold": null,
     "halt_safe": false,
     "resync": false
    },
-   "health": "green",
+   "health": "yellow",
    "health_file": "health/slot3.json",
-   "last_successful_run": null,
-   "open_alerts": [],
-   "open_alerts_detail": [],
+   "last_successful_run": {
+    "report": "reports/slot3/2026-11-02.json",
+    "run_ids": [],
+    "session": "2026-11-02"
+   },
+   "open_alerts": [
+    "bp_clipped",
+    "cash_drag"
+   ],
+   "open_alerts_detail": [
+    {
+     "consecutive": 1,
+     "detail": "session 2026-11-02: buys cut by $15,078 to fit buying power $995,000 (repair buys the rest)",
+     "first_seen": "2026-11-02",
+     "id": "bp_clipped",
+     "last_seen": "2026-11-02",
+     "self_heal": [],
+     "tier": "LOG",
+     "title": "Buys were cut to fit the account's buying power"
+    },
+    {
+     "consecutive": 1,
+     "detail": "cash 22.7% vs intended 1.0% (+21.7% > 3%)",
+     "first_seen": "2026-11-02",
+     "id": "cash_drag",
+     "last_seen": "2026-11-02",
+     "self_heal": [],
+     "tier": "LOG",
+     "title": "More idle cash than the strategy intends"
+    }
+   ],
    "performance": {
-    "as_of": null,
+    "as_of": "2026-11-02",
     "days": 0,
     "max_drawdown": null,
-    "return": null,
-    "spy_return": null,
+    "return": 0.0,
+    "spy_return": 0.0,
     "spy_total_return": null,
-    "start": null,
+    "start": "2026-10-30",
     "vs_control": null,
     "vs_control_days": 0
    },
    "role": "learning_largecap",
    "slot": "slot3",
    "strategy": "quality_core",
-   "tier": "OK",
+   "tier": "LOG",
    "tracking": null
   },
   "slot4": {
    "account": "PA3JTDXQT",
-   "health": "green",
+   "health": "yellow",
    "health_file": "health/slot4.json",
    "lab": true,
    "lab_summary": {
-    "start": null,
+    "start": "2026-11-02",
     "total": {
      "close_fills": {
       "n": 0
@@ -195,8 +782,12 @@
       "n": 0
      },
      "pnl": 0,
-     "sessions_decided": 0,
-     "signals": {},
+     "sessions_decided": 1,
+     "signals": {
+      "l1_qqq": 0,
+      "l1_spy": 0,
+      "l2_qqq": 1
+     },
      "sleeves": {},
      "trips": 0
     },
@@ -212,91 +803,224 @@
       "n": 0
      },
      "pnl": 0,
-     "sessions_decided": 0,
-     "signals": {},
+     "sessions_decided": 1,
+     "signals": {
+      "l1_qqq": 0,
+      "l1_spy": 0,
+      "l2_qqq": 1
+     },
      "sleeves": {},
      "trips": 0
     }
    },
-   "open_alerts": [],
-   "open_alerts_detail": [],
+   "open_alerts": [
+    "entry_not_filled"
+   ],
+   "open_alerts_detail": [
+    {
+     "detail": "2026-11-02 l2_qqq QQQ: expired, filled 0 of 43",
+     "id": "entry_not_filled",
+     "tier": "LOG"
+    }
+   ],
    "performance": {},
    "role": "daylab",
    "slot": "slot4",
    "status": "ok",
    "strategy": "daylab",
-   "tier": "OK"
+   "tier": "LOG"
   },
   "slot5": {
    "account": "PA3TDVDQG",
+   "execution": {
+    "all": {
+     "a4_ok": null,
+     "a4_target_bps": 5.0,
+     "caveat": "paper fills are simulated by Alpaca (no real auction, no market impact)",
+     "clip_rate": 1.0,
+     "filled": 0,
+     "fills_without_open": 0,
+     "needs_explanation": 0,
+     "notional": 0,
+     "orders": 10,
+     "partial_rate": 0.0,
+     "postopen": {
+      "filled": 0,
+      "needs_explanation": 0,
+      "notional": 0,
+      "orders": 0,
+      "shortfall_vs_mid_bps": null,
+      "submitted": 0
+     },
+     "shortfall_vs_decision_bps": null,
+     "shortfall_vs_mid_bps": null,
+     "shortfall_vs_open_bps": null,
+     "submitted": 5,
+     "worst_fill": null,
+     "zero_fill_rate": 1.0
+    },
+    "line": null,
+    "line_day": null,
+    "pending": 5
+   },
    "flags": {
     "degrade": false,
     "engine_hold": null,
     "halt_safe": false,
     "resync": false
    },
-   "health": "green",
+   "health": "yellow",
    "health_file": "health/slot5.json",
-   "last_successful_run": null,
-   "open_alerts": [],
-   "open_alerts_detail": [],
+   "last_successful_run": {
+    "report": "reports/slot5/2026-11-02.json",
+    "run_ids": [],
+    "session": "2026-11-02"
+   },
+   "open_alerts": [
+    "bp_clipped",
+    "cash_drag"
+   ],
+   "open_alerts_detail": [
+    {
+     "consecutive": 1,
+     "detail": "session 2026-11-02: buys cut by $44,874 to fit buying power $995,000 (repair buys the rest)",
+     "first_seen": "2026-11-02",
+     "id": "bp_clipped",
+     "last_seen": "2026-11-02",
+     "self_heal": [],
+     "tier": "LOG",
+     "title": "Buys were cut to fit the account's buying power"
+    },
+    {
+     "consecutive": 1,
+     "detail": "cash 4.1% vs intended 1.0% (+3.1% > 3%)",
+     "first_seen": "2026-11-02",
+     "id": "cash_drag",
+     "last_seen": "2026-11-02",
+     "self_heal": [],
+     "tier": "LOG",
+     "title": "More idle cash than the strategy intends"
+    }
+   ],
    "performance": {
-    "as_of": null,
+    "as_of": "2026-11-02",
     "days": 0,
     "max_drawdown": null,
-    "return": null,
-    "spy_return": null,
+    "return": 0.0,
+    "spy_return": 0.0,
     "spy_total_return": null,
-    "start": null,
+    "start": "2026-10-30",
     "vs_control": null,
     "vs_control_days": 0
    },
    "role": "growth",
    "slot": "slot5",
    "strategy": "core_growth",
-   "tier": "OK",
+   "tier": "LOG",
    "tracking": null
   },
   "slot6": {
    "account": "PA3ZM6X06",
+   "execution": {
+    "all": {
+     "a4_ok": null,
+     "a4_target_bps": 5.0,
+     "caveat": "paper fills are simulated by Alpaca (no real auction, no market impact)",
+     "clip_rate": 1.0,
+     "filled": 0,
+     "fills_without_open": 0,
+     "needs_explanation": 0,
+     "notional": 0,
+     "orders": 92,
+     "partial_rate": 0.0,
+     "postopen": {
+      "filled": 0,
+      "needs_explanation": 0,
+      "notional": 0,
+      "orders": 11,
+      "shortfall_vs_mid_bps": null,
+      "submitted": 11
+     },
+     "shortfall_vs_decision_bps": null,
+     "shortfall_vs_mid_bps": null,
+     "shortfall_vs_open_bps": null,
+     "submitted": 92,
+     "worst_fill": null,
+     "zero_fill_rate": 1.0
+    },
+    "line": null,
+    "line_day": null,
+    "pending": 91
+   },
    "flags": {
     "degrade": false,
     "engine_hold": null,
     "halt_safe": false,
     "resync": false
    },
-   "health": "green",
+   "health": "yellow",
    "health_file": "health/slot6.json",
-   "last_successful_run": null,
-   "open_alerts": [],
-   "open_alerts_detail": [],
+   "last_successful_run": {
+    "report": "reports/slot6/2026-11-02.json",
+    "run_ids": [],
+    "session": "2026-11-02"
+   },
+   "open_alerts": [
+    "bp_clipped",
+    "cash_drag"
+   ],
+   "open_alerts_detail": [
+    {
+     "consecutive": 1,
+     "detail": "session 2026-11-02: buys cut by $14,566 to fit buying power $995,000 (repair buys the rest)",
+     "first_seen": "2026-11-02",
+     "id": "bp_clipped",
+     "last_seen": "2026-11-02",
+     "self_heal": [],
+     "tier": "LOG",
+     "title": "Buys were cut to fit the account's buying power"
+    },
+    {
+     "consecutive": 1,
+     "detail": "cash 13.8% vs intended 1.0% (+12.8% > 3%)",
+     "first_seen": "2026-11-02",
+     "id": "cash_drag",
+     "last_seen": "2026-11-02",
+     "self_heal": [],
+     "tier": "LOG",
+     "title": "More idle cash than the strategy intends"
+    }
+   ],
    "performance": {
-    "as_of": null,
+    "as_of": "2026-11-02",
     "days": 0,
     "max_drawdown": null,
-    "return": null,
-    "spy_return": null,
+    "return": 0.0,
+    "spy_return": 0.0,
     "spy_total_return": null,
-    "start": null,
+    "start": "2026-10-30",
     "vs_control": null,
     "vs_control_days": 0
    },
    "role": "learning_smallmid",
    "slot": "slot6",
    "strategy": "smallmid_composite",
-   "tier": "OK",
+   "tier": "LOG",
    "tracking": null
   },
   "slot7": {
    "account": "PA320QDK4",
-   "health": "green",
+   "health": "yellow",
    "health_file": "health/slot7.json",
    "lab": true,
    "lab_summary": {
-    "start": null,
+    "start": "2026-11-02",
     "total": {
      "close_fills": {
-      "n": 0
+      "mean_abs_bps": 2.8659454037394116,
+      "mean_cost_bps": -2.8659454037394116,
+      "n": 1,
+      "worst_bps": -2.8659454037394116
      },
      "close_sells": {
       "n": 0
@@ -306,14 +1030,21 @@
       "n": 0
      },
      "pnl": 0,
-     "sessions_decided": 0,
-     "signals": {},
+     "sessions_decided": 1,
+     "signals": {
+      "o_iwm": 1,
+      "o_tlt": 1,
+      "r_spy": 0
+     },
      "sleeves": {},
      "trips": 0
     },
     "week": {
      "close_fills": {
-      "n": 0
+      "mean_abs_bps": 2.8659454037394116,
+      "mean_cost_bps": -2.8659454037394116,
+      "n": 1,
+      "worst_bps": -2.8659454037394116
      },
      "close_sells": {
       "n": 0
@@ -323,82 +1054,190 @@
       "n": 0
      },
      "pnl": 0,
-     "sessions_decided": 0,
-     "signals": {},
+     "sessions_decided": 1,
+     "signals": {
+      "o_iwm": 1,
+      "o_tlt": 1,
+      "r_spy": 0
+     },
      "sleeves": {},
      "trips": 0
     }
    },
-   "open_alerts": [],
-   "open_alerts_detail": [],
+   "open_alerts": [
+    "entry_not_filled"
+   ],
+   "open_alerts_detail": [
+    {
+     "detail": "2026-11-02 o_iwm IWM: expired, filled 78 of 106; 2026-11-02 o_tlt TLT: expired, filled 0 of 365",
+     "id": "entry_not_filled",
+     "tier": "LOG"
+    }
+   ],
    "performance": {},
    "role": "daylab",
    "slot": "slot7",
    "status": "ok",
    "strategy": "daylab",
-   "tier": "OK"
+   "tier": "LOG"
   },
   "slot8": {
    "account": "PA3SWK4K4",
+   "execution": {
+    "all": {
+     "a4_ok": null,
+     "a4_target_bps": 5.0,
+     "caveat": "paper fills are simulated by Alpaca (no real auction, no market impact)",
+     "clip_rate": 1.0,
+     "filled": 0,
+     "fills_without_open": 0,
+     "needs_explanation": 0,
+     "notional": 0,
+     "orders": 8,
+     "partial_rate": 0.0,
+     "postopen": {
+      "filled": 0,
+      "needs_explanation": 0,
+      "notional": 0,
+      "orders": 0,
+      "shortfall_vs_mid_bps": null,
+      "submitted": 0
+     },
+     "shortfall_vs_decision_bps": null,
+     "shortfall_vs_mid_bps": null,
+     "shortfall_vs_open_bps": null,
+     "submitted": 4,
+     "worst_fill": null,
+     "zero_fill_rate": 1.0
+    },
+    "line": null,
+    "line_day": null,
+    "pending": 4
+   },
    "flags": {
     "degrade": false,
     "engine_hold": null,
     "halt_safe": false,
     "resync": false
    },
-   "health": "green",
+   "health": "yellow",
    "health_file": "health/slot8.json",
-   "last_successful_run": null,
-   "open_alerts": [],
-   "open_alerts_detail": [],
+   "last_successful_run": {
+    "report": "reports/slot8/2026-11-02.json",
+    "run_ids": [],
+    "session": "2026-11-02"
+   },
+   "open_alerts": [
+    "bp_clipped"
+   ],
+   "open_alerts_detail": [
+    {
+     "consecutive": 1,
+     "detail": "session 2026-11-02: buys cut by $14,941 to fit buying power $995,000 (repair buys the rest)",
+     "first_seen": "2026-11-02",
+     "id": "bp_clipped",
+     "last_seen": "2026-11-02",
+     "self_heal": [],
+     "tier": "LOG",
+     "title": "Buys were cut to fit the account's buying power"
+    }
+   ],
    "performance": {
-    "as_of": null,
+    "as_of": "2026-11-02",
     "days": 0,
     "max_drawdown": null,
-    "return": null,
-    "spy_return": null,
+    "return": 0.0,
+    "spy_return": 0.0,
     "spy_total_return": null,
-    "start": null,
+    "start": "2026-10-30",
     "vs_control": null,
     "vs_control_days": 0
    },
    "role": "challenger_core",
    "slot": "slot8",
    "strategy": "core_portfolio",
-   "tier": "OK",
+   "tier": "LOG",
    "tracking": null
   },
   "slot9": {
    "account": "PA3KSYXFK",
+   "execution": {
+    "all": {
+     "a4_ok": null,
+     "a4_target_bps": 5.0,
+     "caveat": "paper fills are simulated by Alpaca (no real auction, no market impact)",
+     "clip_rate": 1.0,
+     "filled": 0,
+     "fills_without_open": 0,
+     "needs_explanation": 0,
+     "notional": 0,
+     "orders": 2,
+     "partial_rate": 0.0,
+     "postopen": {
+      "filled": 0,
+      "needs_explanation": 0,
+      "notional": 0,
+      "orders": 0,
+      "shortfall_vs_mid_bps": null,
+      "submitted": 0
+     },
+     "shortfall_vs_decision_bps": null,
+     "shortfall_vs_mid_bps": null,
+     "shortfall_vs_open_bps": null,
+     "submitted": 1,
+     "worst_fill": null,
+     "zero_fill_rate": 1.0
+    },
+    "line": null,
+    "line_day": null,
+    "pending": 1
+   },
    "flags": {
     "degrade": false,
     "engine_hold": null,
     "halt_safe": false,
     "resync": false
    },
-   "health": "green",
+   "health": "yellow",
    "health_file": "health/slot9.json",
-   "last_successful_run": null,
-   "open_alerts": [],
-   "open_alerts_detail": [],
+   "last_successful_run": {
+    "report": "reports/slot9/2026-11-02.json",
+    "run_ids": [],
+    "session": "2026-11-02"
+   },
+   "open_alerts": [
+    "bp_clipped"
+   ],
+   "open_alerts_detail": [
+    {
+     "consecutive": 1,
+     "detail": "session 2026-11-02: buys cut by $15,424 to fit buying power $995,000 (repair buys the rest)",
+     "first_seen": "2026-11-02",
+     "id": "bp_clipped",
+     "last_seen": "2026-11-02",
+     "self_heal": [],
+     "tier": "LOG",
+     "title": "Buys were cut to fit the account's buying power"
+    }
+   ],
    "performance": {
-    "as_of": null,
+    "as_of": "2026-11-02",
     "days": 0,
     "max_drawdown": null,
-    "return": null,
-    "spy_return": null,
+    "return": 0.0,
+    "spy_return": 0.0,
     "spy_total_return": null,
-    "start": null,
+    "start": "2026-10-30",
     "vs_control": null
    },
    "role": "control",
    "slot": "slot9",
    "strategy": "buy_and_hold",
-   "tier": "OK",
+   "tier": "LOG",
    "tracking": null
   }
  },
- "tier": "OK",
+ "tier": "LOG",
  "virtual": {
   "financing_gap": {
    "assumed_spread": 0.005,
@@ -627,10 +1466,135 @@
     "start": "2026-10-30",
     "strategy": "fixed_weights",
     "waiting": null
+   },
+   {
+    "days": 0,
+    "error": null,
+    "excess_vs_spy": null,
+    "kind": "benchmark",
+    "max_drawdown": null,
+    "name": "fwd0_scv_avuv",
+    "return": null,
+    "sharpe": null,
+    "spy_return": null,
+    "start": "2026-10-30",
+    "strategy": "fixed_weights",
+    "waiting": null
+   },
+   {
+    "days": 0,
+    "error": null,
+    "excess_vs_spy": null,
+    "kind": "benchmark",
+    "max_drawdown": null,
+    "name": "fwd0_scv_ijs",
+    "return": null,
+    "sharpe": null,
+    "spy_return": null,
+    "start": "2026-10-30",
+    "strategy": "fixed_weights",
+    "waiting": null
+   },
+   {
+    "days": 0,
+    "error": null,
+    "excess_vs_spy": null,
+    "kind": "strategy",
+    "max_drawdown": null,
+    "name": "b1_gold",
+    "return": null,
+    "sharpe": null,
+    "spy_return": null,
+    "start": "2026-10-30",
+    "strategy": "b1_gold",
+    "waiting": null
+   },
+   {
+    "days": 0,
+    "error": null,
+    "excess_vs_spy": null,
+    "kind": "strategy",
+    "max_drawdown": null,
+    "name": "sb2_core_gold",
+    "return": null,
+    "sharpe": null,
+    "spy_return": null,
+    "start": "2026-10-30",
+    "strategy": "superbot_core",
+    "waiting": null
+   },
+   {
+    "days": 0,
+    "error": null,
+    "excess_vs_spy": null,
+    "kind": "strategy",
+    "max_drawdown": null,
+    "name": "sb3_superbot",
+    "return": null,
+    "sharpe": null,
+    "spy_return": null,
+    "start": "2026-10-30",
+    "strategy": "superbot_growth",
+    "waiting": null
+   },
+   {
+    "days": 0,
+    "error": null,
+    "excess_vs_spy": null,
+    "kind": "strategy",
+    "max_drawdown": null,
+    "name": "b1_shy",
+    "return": null,
+    "sharpe": null,
+    "spy_return": null,
+    "start": "2026-10-30",
+    "strategy": "spy_voltarget",
+    "waiting": null
+   },
+   {
+    "days": 0,
+    "error": null,
+    "excess_vs_spy": null,
+    "kind": "strategy",
+    "max_drawdown": null,
+    "name": "core_tranche",
+    "return": null,
+    "sharpe": null,
+    "spy_return": null,
+    "start": "2026-10-30",
+    "strategy": "core_tranche",
+    "waiting": null
+   },
+   {
+    "days": 0,
+    "error": null,
+    "excess_vs_spy": null,
+    "kind": "strategy",
+    "max_drawdown": null,
+    "name": "top100_capweight",
+    "return": null,
+    "sharpe": null,
+    "spy_return": null,
+    "start": "2026-10-30",
+    "strategy": "top100_capweight",
+    "waiting": null
+   },
+   {
+    "days": 0,
+    "error": null,
+    "excess_vs_spy": null,
+    "kind": "strategy",
+    "max_drawdown": null,
+    "name": "ai_tilt_top100",
+    "return": null,
+    "sharpe": null,
+    "spy_return": null,
+    "start": "2026-10-30",
+    "strategy": "ai_tilt_top100",
+    "waiting": null
    }
   ],
   "skipped": {
-   "b1_gold": "not implemented: no registered strategy of that name",
    "fwd0_aqmix": "AQMIX is a mutual fund, not on Alpaca (assets endpoint, 2026-11-01); fwd0_kmlm tracks managed futures instead",
    "quality_core": "runs on paper slot3 instead (virtual runner has no top-500 universe)",
    "smallmid_composite": "runs on paper slot6 instead (virtual runner has no rank-band universe)",

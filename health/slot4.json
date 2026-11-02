@@ -1,8 +1,8 @@
 {
- "day": "2026-11-01",
- "health": "green",
+ "day": "2026-11-02",
+ "health": "yellow",
  "lab": {
-  "start": null,
+  "start": "2026-11-02",
   "total": {
    "close_fills": {
     "n": 0
@@ -15,8 +15,12 @@
     "n": 0
    },
    "pnl": 0,
-   "sessions_decided": 0,
-   "signals": {},
+   "sessions_decided": 1,
+   "signals": {
+    "l1_qqq": 0,
+    "l1_spy": 0,
+    "l2_qqq": 1
+   },
    "sleeves": {},
    "trips": 0
   },
@@ -32,16 +36,28 @@
     "n": 0
    },
    "pnl": 0,
-   "sessions_decided": 0,
-   "signals": {},
+   "sessions_decided": 1,
+   "signals": {
+    "l1_qqq": 0,
+    "l1_spy": 0,
+    "l2_qqq": 1
+   },
    "sleeves": {},
    "trips": 0
   }
  },
- "open_alerts": [],
- "open_alerts_detail": [],
+ "open_alerts": [
+  "entry_not_filled"
+ ],
+ "open_alerts_detail": [
+  {
+   "detail": "2026-11-02 l2_qqq QQQ: expired, filled 0 of 43",
+   "id": "entry_not_filled",
+   "tier": "LOG"
+  }
+ ],
  "role": "daylab",
  "slot": "slot4",
  "status": "ok",
- "tier": "OK"
+ "tier": "LOG"
 }
