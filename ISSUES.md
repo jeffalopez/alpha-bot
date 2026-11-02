@@ -341,16 +341,7 @@ Moved there on 2026-11-02: signal → traded symbol map, SCV-1 small-cap value t
 - 2026-11-02: **Daily cloud research engineer prepared**: `research/QUEUE.md` (9 of the evidence map's top 10 already
   run or built; queued: venue-B smoke rerun, MOM-QQQ), `scripts/research_dispatch.py` (+ tests, fake HTTP),
   routine prompt `ops/routines/research_engineer.md`, `research_run` switched on. No workflow dispatched.
-- 2026-11-02: **Release pipeline hardening (review M3, M4, M8)**, nothing pushed. **M3:** hash-locked
-  `requirements.txt` / `requirements-dev.txt` (the deps the first green run installed, `--exclude-newer` its start;
-  same pins in both; universal markers; Linux py3.12 `pip install --dry-run --require-hashes` OK, macOS real
-  install OK); all 17 workflow installs go through `scripts/pip_install.sh` from the checked-out release (a
-  pre-lock release installs unpinned); regenerate with `scripts/lock_deps.sh` (a bump is a normal PR). **M4:**
-  LOG `release_hold` (the tag's `rollback:` annotation, in each job record) and `release_failed` (newest release.yml
-  outcome now kept in `ops/budget.json`, no new API calls or minutes) in `health.json` and on the dashboard.
-  **M8:** `data/cache_format.py` marker on `data/cache/{live,daylab}`: another format or pandas/numpy → moved
-  aside, cold rebuild; fingerprint test forces a `FORMATS` bump; the pip cache key follows the lock and every
-  wheel is hash-checked. Tests: `test_deps_lock.py`, `test_cache_format.py`, `test_release.py`, `test_budget.py`.
+- 2026-11-02: Release pipeline hardening (M3, M4, M8): full entry in `docs/history/done-2026-11.md`.
 - 2026-11-02: **Dashboard "Today" view** (`monitor/dashboard.py`, top of `DASHBOARD.md`): one plain-English
   line per account (what it did, top-3 holdings, today vs S&P 500 / control, partial fills, cash-trimmed buys
   and top-ups, lab overnight trades, health, link to its daily report) + "What we learned today" (fills vs the
