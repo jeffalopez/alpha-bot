@@ -109,6 +109,25 @@ def test_paper_postopen_trigger_uses_the_engines_blocker(tmp_path, monkeypatch):
     assert P.paper_gate(src, SLOTS, "retry", et(9, 50, "2026-07-14"))[0] is False   # nothing due: engine no-op
 
 
+def test_paper_postopen_gate_with_the_real_postopen_module(tmp_path):
+    from alpha_bot.execution import postopen
+
+    assert P._postopen() is postopen
+    for s in SLOTS:
+        _state(tmp_path, s, DAY)                       # morning completed, nothing deferred
+    src = P.DirSource(tmp_path)
+    assert not P.paper_gate(src, SLOTS, "postopen", et(9, 45))[0]
+    due = {"last_completed": DAY, "pending": {"fill_date": DAY},
+           "last_target": {"fill_date": DAY, "bp_clipped": True, "postopen": {"status": "due"}}}
+    assert postopen.blocker(due, DAY) is None
+    _w(tmp_path, "state/slot8/strat.json", json.dumps(due))
+    run, why = P.paper_gate(src, SLOTS, "postopen", et(9, 45))
+    assert run and "slot8" in why[0]
+    _w(tmp_path, "state/slot8/strat.json", json.dumps({**due, "last_target": {**due["last_target"],
+                                                                              "postopen": {"status": "submitted"}}}))
+    assert not P.paper_gate(src, SLOTS, "postopen", et(9, 45))[0]  # a finished pass is never repeated
+
+
 # ====================================================================== day-trade labs
 def _lab_log(root, slot, *lines):
     _w(root, f"reports/{slot}/runs.log", "".join(line + "\n" for line in lines))

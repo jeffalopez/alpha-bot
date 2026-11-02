@@ -1,0 +1,434 @@
+"""Execution telemetry: per-order execution-quality records for every paper slot (pure observation).
+
+Why: the go-live gate G3 / forward exam A4–A5 (docs/GO_LIVE.md, research/prereg/forward_exam_2026-11.md §5) judge
+implementation shortfall: the notional-weighted mean fill vs the OFFICIAL open must be ≤ 5 bps and every fill
+worse than 25 bps must be explained in writing. This module records what is needed to judge that, per order.
+
+Two phases, both append/merge-only and idempotent on reruns (keyed by client order id):
+
+1. **Submission** (engine, execute runs only; ``record_submissions``): decision date/time and decision price (the
+   prior close the order was sized at), the latest quote at submission (bid/ask/mid/spread, quote timestamp and
+   its staleness), the submit and ack timestamps, limit and collar, planned vs submitted quantity and the reason
+   for any resize or skip (``bp_clipped``, ``whole_only``, ``deferred``, ``error``). Stored in
+   ``reports/<slot>/execution.json`` (``orders`` by client order id). Nothing goes into the engine's state.
+2. **Fill join** (``finalize``; the monitor after the fill session's close, else the engine's next run, whichever
+   comes first): broker fill price/qty, broker submit/fill timestamps, partial / zero / clipped flags, the
+   official opening auction price (raw SIP daily open, as the day labs and the shadow test use) and the
+   implementation shortfall vs the decision price, vs the official open and vs the quote mid. One row per order
+   is appended to ``reports/<slot>/execution.csv``; fills worse than 25 bps vs the open are listed in
+   ``reports/<slot>/fill_explanations_needed.md`` (explained = its client order id appears in ISSUES.md or
+   docs/history, the forward exam's A5 rule).
+
+Sign convention (as costlog.py / shadow.py): positive bps = worse for us (paid more on a buy, got less on a sell).
+1 bp = 1 cent per $100 traded.
+
+Safety: every function here is called inside ``try`` by its callers; telemetry never changes an order, a size,
+a timing or a decision, and a failure is a note in the run report / monitor log, never a failed run.
+Caveat: Alpaca paper fills are simulated from quotes (no real auction, no impact), so live may differ.
+"""
+from __future__ import annotations
+
+import csv
+import json
+import math
+import os
+import tempfile
+from collections.abc import Iterable
+from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
+from typing import Any
+
+CSV_NAME = "execution.csv"
+JSON_NAME = "execution.json"
+EXPLAIN_NAME = "fill_explanations_needed.md"
+A4_BPS = 5.0                 # G3 / forward exam A4: notional-weighted shortfall vs the official open
+A5_BPS = 25.0                # G3 / A5: any single fill worse than this needs a written explanation
+OPEN_WAIT_DAYS = 5           # a filled order whose official open is still missing after this: row without it
+MAX_OPEN_DATES = 3           # monitor: official-open requests per run (one daily-bars call per fill date)
+JSON_KEEP_DAYS = 400         # execution.json drops final records older than this (execution.csv keeps all)
+MAX_LOOKUPS = 60             # monitor: broker order lookups per run
+PAPER_CAVEAT = "paper fills are simulated by Alpaca (no real auction, no market impact)"
+
+COLUMNS = [
+    "slot", "strategy", "fill_date", "decision_date", "client_order_id", "symbol", "side", "leg", "order_type",
+    "tif", "policy", "collar_pct", "limit_price", "planned_qty", "submitted_qty", "filled_qty", "fill_ratio",
+    "fill_price", "notional", "status", "submit_status", "submitted", "partial", "zero_fill", "clipped",
+    "resize_reason", "decision_price", "decided_at", "quote_bid", "quote_ask", "quote_mid", "spread_bps",
+    "quote_ts", "quote_staleness_s", "submit_ts", "ack_ts", "ack_latency_ms", "broker_submitted_at", "filled_at",
+    "fill_after_submit_s", "official_open", "open_vs_decision_bps", "is_vs_decision_bps", "is_vs_open_bps",
+    "is_vs_mid_bps", "needs_explanation", "finalized_by", "finalized_at",
+    "vs_open_bps", "open",       # aliases of is_vs_open_bps / official_open (dashboard "Today" view, costlog names)
+]
+
+
+# ---------------------------------------------------------------------------------------------- helpers
+def _num(x: Any) -> float | None:
+    try:
+        v = float(x)
+    except (TypeError, ValueError):
+        return None
+    return v if math.isfinite(v) else None
+
+
+def _ts(x: Any) -> datetime | None:
+    if x is None or x == "":
+        return None
+    if isinstance(x, datetime):
+        return x if x.tzinfo else x.replace(tzinfo=UTC)
+    try:
+        t = datetime.fromisoformat(str(x).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return t if t.tzinfo else t.replace(tzinfo=UTC)
+
+
+def iso(x: Any) -> str | None:
+    t = _ts(x)
+    return t.astimezone(UTC).isoformat(timespec="milliseconds") if t else None
+
+
+def _secs(a: Any, b: Any) -> float | None:
+    """b − a in seconds (None if either is missing)."""
+    ta, tb = _ts(a), _ts(b)
+    return round((tb - ta).total_seconds(), 3) if ta and tb else None
+
+
+def bps(px: float | None, ref: float | None, side: str) -> float | None:
+    px, ref = _num(px), _num(ref)
+    if px is None or ref is None or ref <= 0 or px <= 0:
+        return None
+    return round((1.0 if side == "buy" else -1.0) * (px / ref - 1.0) * 1e4, 3)
+
+
+def quote_fields(bid: Any, ask: Any, quote_ts: Any, at: Any) -> dict[str, Any]:
+    b, a = _num(bid), _num(ask)
+    ok = b is not None and a is not None and a >= b > 0
+    mid = (a + b) / 2 if ok else None
+    return {"quote_bid": b, "quote_ask": a, "quote_mid": round(mid, 6) if mid else None,
+            "spread_bps": round((a - b) / mid * 1e4, 3) if mid else None, "quote_ts": iso(quote_ts),
+            "quote_staleness_s": _secs(quote_ts, at)}
+
+
+# ---------------------------------------------------------------------------------------------- files
+def load(report_dir: Path | str) -> dict[str, Any]:
+    p = Path(report_dir) / JSON_NAME
+    try:
+        doc = json.loads(p.read_text())
+        if isinstance(doc, dict) and isinstance(doc.get("orders"), dict):
+            return doc
+    except (OSError, ValueError):
+        pass
+    return {"version": 1, "orders": {}}
+
+
+def save(report_dir: Path | str, doc: dict[str, Any]) -> None:
+    p = Path(report_dir) / JSON_NAME
+    p.parent.mkdir(parents=True, exist_ok=True)
+    doc["updated_at"] = datetime.now(UTC).isoformat(timespec="seconds")
+    fd, tmp = tempfile.mkstemp(dir=p.parent, prefix=".execution.", suffix=".json")
+    with os.fdopen(fd, "w") as fh:
+        json.dump(doc, fh, indent=1, sort_keys=True, default=str)
+    os.replace(tmp, p)
+
+
+def read_rows(report_dir: Path | str) -> list[dict[str, Any]]:
+    p = Path(report_dir) / CSV_NAME
+    if not p.exists():
+        return []
+    with p.open(newline="") as fh:
+        rows = list(csv.DictReader(fh))
+    for r in rows:
+        for k in ("notional", "filled_qty", "submitted_qty", "is_vs_open_bps", "is_vs_mid_bps",
+                  "is_vs_decision_bps", "spread_bps", "fill_price", "official_open"):
+            r[k] = _num(r.get(k))
+        for k in ("partial", "zero_fill", "clipped", "submitted", "needs_explanation"):
+            r[k] = str(r.get(k)).lower() == "true"
+    return rows
+
+
+def append_rows(report_dir: Path | str, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Append rows whose client order id isn't in the CSV yet (idempotent). Returns the rows written."""
+    p = Path(report_dir) / CSV_NAME
+    have = {r.get("client_order_id") for r in read_rows(report_dir)}
+    new = [r for r in rows if r.get("client_order_id") not in have]
+    if not new:
+        return []
+    p.parent.mkdir(parents=True, exist_ok=True)
+    head = not p.exists()
+    with p.open("a", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=COLUMNS, extrasaction="ignore")
+        if head:
+            w.writeheader()
+        w.writerows(new)
+    return new
+
+
+# ---------------------------------------------------------------------------------------------- phase 1
+def record_submissions(report_dir: Path | str, records: Iterable[dict[str, Any]]) -> int:
+    """Merge this run's per-order submission records into execution.json. A record already there is kept
+    (a same-day rerun never overwrites the first submission's timestamps), unless it was never submitted and
+    this one was. Returns the number of records added or replaced."""
+    doc = load(report_dir)
+    orders = doc["orders"]
+    n = 0
+    for r in records:
+        cid = r.get("client_order_id")
+        if not cid:
+            continue
+        old = orders.get(cid)
+        if old is None or (not old.get("final") and not old.get("submitted") and r.get("submitted")):
+            orders[cid] = r
+            n += 1
+    if n:
+        save(report_dir, doc)
+    return n
+
+
+def submission_record(*, slot: str | None, strategy: str, cid: str, order, spec, fill_date: str,
+                      decision_date: str, decided_at: Any, decision_price: float | None, quote: dict | None,
+                      submit_ts: Any, ack_ts: Any, submit_status: str, planned_qty: float | None,
+                      resize_reason: list[str], policy: Any) -> dict[str, Any]:
+    q = quote or {}
+    submitted = submit_status.startswith(("submitted", "already submitted"))
+    return {
+        "slot": slot, "strategy": strategy, "client_order_id": cid, "fill_date": fill_date,
+        "decision_date": decision_date, "decided_at": iso(decided_at), "symbol": order.symbol,
+        "side": getattr(order.side, "value", order.side), "leg": order.leg, "tif": order.time_in_force,
+        "order_type": spec.order_type if spec is not None else None,
+        "limit_price": spec.limit_price if spec is not None else None,
+        "policy": getattr(policy, "mode", None), "collar_pct": getattr(policy, "collar_pct", None),
+        "planned_qty": planned_qty, "submitted_qty": order.qty if submitted else 0.0,
+        "decision_price": _num(decision_price), "submit_status": submit_status[:200], "submitted": submitted,
+        "resize_reason": ",".join(dict.fromkeys(resize_reason)), "submit_ts": iso(submit_ts), "ack_ts": iso(ack_ts),
+        "ack_latency_ms": round(_secs(submit_ts, ack_ts) * 1000, 1) if _secs(submit_ts, ack_ts) is not None
+        else None,
+        **quote_fields(q.get("bid", q.get("quote_bid")), q.get("ask", q.get("quote_ask")),
+                       q.get("ts", q.get("quote_ts")), submit_ts or decided_at),
+        "final": False,
+    }
+
+
+# ---------------------------------------------------------------------------------------------- phase 2
+def fill_dict(o) -> dict[str, Any]:
+    """Broker `OrderInfo` (or an equivalent dict) → the fields the join needs."""
+    g = (lambda k: o.get(k)) if isinstance(o, dict) else (lambda k: getattr(o, k, None))
+    return {"status": g("status"), "qty": _num(g("qty")), "filled_qty": _num(g("filled_qty")) or 0.0,
+            "filled_avg_price": _num(g("filled_avg_price")), "submitted_at": iso(g("submitted_at")),
+            "filled_at": iso(g("filled_at"))}
+
+
+def build_row(rec: dict[str, Any], fill: dict[str, Any] | None, official_open: float | None, by: str
+              ) -> dict[str, Any]:
+    f = fill or {}
+    side = rec.get("side") or "buy"
+    qty = _num(f.get("qty")) or _num(rec.get("submitted_qty")) or 0.0
+    fq = _num(f.get("filled_qty")) or 0.0
+    px = _num(f.get("filled_avg_price")) if fq > 0 else None
+    sub = bool(rec.get("submitted"))
+    resize = rec.get("resize_reason") or ""
+    vs_open = bps(px, official_open, side)
+    planned = _num(rec.get("planned_qty"))
+    return {
+        **{k: rec.get(k) for k in COLUMNS if k in rec},
+        "filled_qty": fq, "fill_ratio": round(fq / qty, 6) if qty else None, "fill_price": px,
+        "notional": round(fq * px, 4) if px else 0.0,
+        "status": f.get("status") or ("not_submitted" if not sub else "unknown"),
+        "partial": bool(sub and 0 < fq < qty - 1e-9), "zero_fill": bool(sub and fq <= 1e-9),
+        "clipped": "bp_clipped" in resize or bool(planned and sub and qty < planned - 1e-9),
+        "broker_submitted_at": f.get("submitted_at"), "filled_at": f.get("filled_at"),
+        "fill_after_submit_s": _secs(rec.get("submit_ts"), f.get("filled_at")),
+        "official_open": _num(official_open),
+        "open_vs_decision_bps": bps(official_open, rec.get("decision_price"), side),
+        "is_vs_decision_bps": bps(px, rec.get("decision_price"), side), "is_vs_open_bps": vs_open,
+        "is_vs_mid_bps": bps(px, rec.get("quote_mid"), side),
+        "vs_open_bps": vs_open, "open": _num(official_open),
+        "needs_explanation": vs_open is not None and vs_open > A5_BPS,
+        "finalized_by": by, "finalized_at": datetime.now(UTC).isoformat(timespec="seconds"),
+    }
+
+
+def finalize(report_dir: Path | str, fills: dict[str, Any], opens: dict[str, dict[str, float]], by: str,
+             today: date, fill_dates: set[str] | None = None) -> list[dict[str, Any]]:
+    """Join the not-yet-final submission records (of `fill_dates`, default all ≤ today) with their broker fills
+    (`fills`: client order id → OrderInfo or dict) and official opens (`opens`: fill date → symbol → open).
+
+    A submitted order is final when its broker state is known and terminal-looking (``filled``, ``canceled``,
+    ``expired``, ``rejected``, ``done_for_day`` or a partial whose fill date is over) and, if it filled, the
+    official open is known; after `OPEN_WAIT_DAYS` it is written without the open. Returns the CSV rows written."""
+    doc = load(report_dir)
+    out: list[dict[str, Any]] = []
+    for cid, rec in doc["orders"].items():
+        fd = rec.get("fill_date")
+        if rec.get("final") or not fd or fd > str(today) or (fill_dates is not None and fd not in fill_dates):
+            continue
+        old = (today - date.fromisoformat(fd)) >= timedelta(days=OPEN_WAIT_DAYS)
+        fill = fills.get(cid)
+        fill = fill_dict(fill) if fill is not None else None
+        if rec.get("submitted") and fill is None and not old:
+            continue
+        op = (opens.get(fd) or {}).get(rec.get("symbol"))
+        if fill and (fill.get("filled_qty") or 0) > 0 and op is None and not old:
+            continue
+        if fill and str(fill.get("status")) in ("new", "accepted", "pending_new") and fd == str(today) and not old:
+            continue
+        row = build_row(rec, fill, op, by)
+        out.append(row)
+        rec.update(final=True, result={k: row.get(k) for k in COLUMNS if k not in rec})
+    if out:
+        keep = str(today - timedelta(days=JSON_KEEP_DAYS))      # the CSV keeps everything; the JSON stays small
+        doc["orders"] = {c: r for c, r in doc["orders"].items()
+                         if not (r.get("final") and str(r.get("fill_date") or "") < keep)}
+        written = append_rows(report_dir, out)
+        save(report_dir, doc)
+        if written:
+            write_explanations(report_dir)
+        return written
+    return []
+
+
+# ---------------------------------------------------------------------------------------------- summaries
+def _wavg(rows: list[dict], col: str) -> float | None:
+    ok = [r for r in rows if r.get(col) is not None and (r.get("notional") or 0) > 0]
+    w = sum(r["notional"] for r in ok)
+    return round(sum(r[col] * r["notional"] for r in ok) / w, 3) if w > 0 else None
+
+
+def summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """Execution quality over `rows` (CSV rows): notional-weighted shortfalls, worst fill, partial/zero/clip rates."""
+    sub = [r for r in rows if r.get("submitted")]
+    filled = [r for r in sub if (r.get("filled_qty") or 0) > 0]
+    judged = [r for r in filled if r.get("is_vs_open_bps") is not None]
+    worst = max(judged, key=lambda r: r["is_vs_open_bps"], default=None)
+    wo = _wavg(filled, "is_vs_open_bps")
+    n = len(sub)
+    return {
+        "orders": len(rows), "submitted": n, "filled": len(filled),
+        "notional": round(sum(r.get("notional") or 0.0 for r in filled), 2),
+        "shortfall_vs_open_bps": wo, "shortfall_vs_mid_bps": _wavg(filled, "is_vs_mid_bps"),
+        "shortfall_vs_decision_bps": _wavg(filled, "is_vs_decision_bps"),
+        "fills_without_open": len(filled) - len(judged),
+        "worst_fill": {k: worst.get(k) for k in ("client_order_id", "symbol", "side", "fill_date", "is_vs_open_bps")}
+        if worst else None,
+        "partial_rate": round(sum(bool(r.get("partial")) for r in sub) / n, 4) if n else None,
+        "zero_fill_rate": round(sum(bool(r.get("zero_fill")) for r in sub) / n, 4) if n else None,
+        "clip_rate": round(sum(bool(r.get("clipped")) for r in rows) / len(rows), 4) if rows else None,
+        "needs_explanation": sum(bool(r.get("needs_explanation")) for r in rows),
+        "a4_target_bps": A4_BPS, "a4_ok": None if wo is None else wo <= A4_BPS, "caveat": PAPER_CAVEAT,
+    }
+
+
+def plain_line(s: dict[str, Any]) -> str | None:
+    """'orders filled on average 0.8 cents per $100 worse than the official open price — within our 5-cent
+    target' (1 bp = 1 cent per $100)."""
+    x = s.get("shortfall_vs_open_bps")
+    if x is None:
+        return None
+    word = "worse" if x > 0.05 else "better" if x < -0.05 else "no worse"
+    amt = f"{abs(x):.1f} cents per $100 {word} than" if word != "no worse" else "at"
+    tgt = f"within our {A4_BPS:g}-cent target" if x <= A4_BPS else f"above our {A4_BPS:g}-cent target"
+    tail = (f"; {s['needs_explanation']} fill(s) more than {A5_BPS:g} cents off need a written explanation"
+            if s.get("needs_explanation") else "")
+    return (f"{s['filled']} orders filled on average {amt} the official open price — {tgt}{tail}")
+
+
+def write_explanations(report_dir: Path | str, explained: set[str] | None = None) -> Path | None:
+    """reports/<slot>/fill_explanations_needed.md: every fill worse than A5_BPS vs the official open, with whether
+    its client order id is already explained (ISSUES.md / docs/history, the forward exam's A5 rule)."""
+    rows = [r for r in read_rows(report_dir) if r.get("needs_explanation")]
+    p = Path(report_dir) / EXPLAIN_NAME
+    if not rows and not p.exists():
+        return None
+    if explained is None:
+        try:
+            from alpha_bot.research.forward_exam import default_explanation_files, explained_tokens
+
+            explained = explained_tokens(default_explanation_files())
+        except Exception:  # noqa: BLE001 - the list is still useful without the "explained" column
+            explained = set()
+    L = ["# Fills that need a written explanation (G3 / forward exam A5)", "",
+         f"Every fill worse than {A5_BPS:g} bps vs the official open must be explained in writing: put its client "
+         "order id and the cause (not \"the strategy\") in ISSUES.md or docs/history/*.md. Generated by "
+         "execution/telemetry.py; do not edit.", "",
+         "| fill date | client order id | symbol | side | fill | official open | vs open (bps) | spread (bps) | "
+         "explained |", "|:--|:--|:--|:--|--:|--:|--:|--:|:--|"]
+    for r in rows:
+        cid = r.get("client_order_id")
+        L.append(f"| {r.get('fill_date')} | {cid} | {r.get('symbol')} | {r.get('side')} | {r.get('fill_price')} | "
+                 f"{r.get('official_open')} | {r.get('is_vs_open_bps')} | {r.get('spread_bps') or ''} | "
+                 f"{'yes' if cid in explained else '**no**'} |")
+    if not rows:
+        L.append("| none | | | | | | | | |")
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text("\n".join(L) + "\n")
+    return p
+
+
+def weekly_section(report_dir: Path | str, start: date, end: date) -> list[str]:
+    """The weekly digest's 'Execution quality' section (fills with fill date in [start, end])."""
+    rows = [r for r in read_rows(report_dir) if str(start) <= str(r.get("fill_date")) <= str(end)]
+    L = ["## Execution quality", ""]
+    if not rows:
+        return L + ["No orders were finalized this week (execution.csv).", ""]
+    s = summary(rows)
+    line = plain_line(s)
+    L.append(f"- {line[0].upper() + line[1:]}." if line else "- No fill could be compared with the official open.")
+    f = lambda x: "n/a" if x is None else f"{x:+.1f} bps"  # noqa: E731
+    pr = lambda x: "n/a" if x is None else f"{x:.0%}"  # noqa: E731
+    L.append(f"- Orders {s['orders']} (submitted {s['submitted']}, filled {s['filled']}, ${s['notional']:,.0f}); "
+             f"shortfall vs official open {f(s['shortfall_vs_open_bps'])}, vs quote mid "
+             f"{f(s['shortfall_vs_mid_bps'])}, vs decision price {f(s['shortfall_vs_decision_bps'])}.")
+    w = s["worst_fill"]
+    if w:
+        L.append(f"- Worst fill: {w['symbol']} {w['side']} on {w['fill_date']} at {f(w['is_vs_open_bps'])} "
+                 f"({w['client_order_id']}).")
+    L.append(f"- Partial fills {pr(s['partial_rate'])}, zero fills {pr(s['zero_fill_rate'])}, buying-power clips "
+             f"{pr(s['clip_rate'])}; fills needing an explanation: {s['needs_explanation']}"
+             f"{' (see fill_explanations_needed.md)' if s['needs_explanation'] else ''}.")
+    L += [f"- Caveat: {PAPER_CAVEAT}.", ""]
+    return L
+
+
+def health_block(report_dir: Path | str, day: date) -> dict[str, Any]:
+    """health/<slot>.json → ``execution``: today's and all-time summaries plus the dashboard's plain line."""
+    rows = read_rows(report_dir)
+    s_all, s_day = summary(rows), summary([r for r in rows if r.get("fill_date") == str(day)])
+    return {"day": s_day, "all": s_all, "line": plain_line(s_all), "line_day": plain_line(s_day),
+            "pending": sum(1 for r in load(report_dir)["orders"].values() if not r.get("final"))}
+
+
+# ---------------------------------------------------------------------------------------------- monitor join
+def monitor_join(report_dir: Path | str, broker, data, today: date, known: list[dict] | None = None,
+                 log=lambda _m: None) -> list[dict[str, Any]]:
+    """After the close: finalize the open submission records with fill date ≤ today. Read-only and budgeted:
+    one broker lookup per order not already in `known` (today's order status the monitor fetched anyway,
+    at most MAX_LOOKUPS) and one raw daily-bars request per fill date (at most MAX_OPEN_DATES)."""
+    doc = load(report_dir)
+    todo = {cid: r for cid, r in doc["orders"].items() if not r.get("final") and (r.get("fill_date") or "9")
+            <= str(today)}
+    if not todo:
+        return []
+    fills: dict[str, Any] = {o["client_order_id"]: o for o in (known or []) if o.get("client_order_id") in todo}
+    lookups = 0
+    for cid, r in todo.items():
+        if cid in fills or not r.get("submitted") or broker is None or lookups >= MAX_LOOKUPS:
+            continue
+        lookups += 1
+        try:
+            info = broker.get_order_by_client_id(cid)
+        except Exception as e:  # noqa: BLE001
+            log(f"telemetry: order lookup {cid} failed ({type(e).__name__})")
+            continue
+        if info is not None:
+            fills[cid] = info
+    opens: dict[str, dict[str, float]] = {}
+    dates = sorted({r["fill_date"] for r in todo.values() if r.get("submitted")}, reverse=True)[:MAX_OPEN_DATES]
+    for fd in dates:
+        syms = sorted({r["symbol"] for r in todo.values() if r.get("fill_date") == fd})
+        try:
+            d = date.fromisoformat(fd)
+            raw = data.daily_bars(syms, d, d, "raw") if data is not None else {}
+            opens[fd] = {s: float(df["open"].iloc[0]) for s, df in raw.items()
+                         if len(df) and str(df.index[0].date()) == fd}
+        except Exception as e:  # noqa: BLE001
+            log(f"telemetry: official opens for {fd} unavailable ({type(e).__name__}: {e})"[:300])
+    return finalize(report_dir, fills, opens, "monitor", today)

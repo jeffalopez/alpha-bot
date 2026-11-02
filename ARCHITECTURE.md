@@ -166,12 +166,14 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `execution/base.py` | `Broker` / `ExecutionBroker` protocols. |
 | `execution/alpaca_broker.py` | `AlpacaBroker`: paper only, retries, idempotent ids (client-id look-up after any rejection); refuses orders under `ALPHA_BOT_RESEARCH_ONLY=1`. |
 | `execution/fake.py` | `FakeBroker` / `FakeData` for offline tests and failure drills (`margin_multiplier=` reservation model). |
-| `execution/live.py` | `LiveEngine` + CLI: daily pre-open paper run per slot (strategy → vehicle map → safeguards → rebalance → buying-power clip → orders → report); kill switch fails closed. With a `vehicles` map the strategy sees signal symbols and everything after the decision (orders, positions, reconciliation, price checks, collar, decision log/shadow, reports) uses the traded symbol at its own prices. |
+| `execution/live.py` | `LiveEngine` + CLI: daily pre-open paper run per slot (strategy → vehicle map → safeguards → rebalance → buying-power clip → orders → report); after the open (`--phase auto/postopen`) the post-open buy leg; kill switch fails closed. With a `vehicles` map the strategy sees signal symbols and everything after the decision (orders, positions, reconciliation, price checks, collar, decision log/shadow, reports) uses the traded symbol at its own prices. |
+| `execution/postopen.py` | Post-open buy leg rules, stdlib only: ET window [open + 5, 11:00), `blocker(state)` eligibility, `gate` CLI for the workflow step. |
 | `execution/rebalance.py` | Pure `plan_rebalance`: targets + positions → OPG whole-share + `day` fractional legs (sells first, buys budgeted against them). |
 | `execution/orders_policy.py` | Pure protective order policy: collared limit orders vs market-on-open. |
 | `execution/safeguards.py` | Bug safeguards: data integrity, pre-trade validation, turnover, reconciliation, idempotency. |
-| `execution/shadow.py` | Paper shadow test: fills and equity vs the simulator; `plan_engine_legs` = the engine's plan → collar → never-borrow clip, shared with `small_account`. |
+| `execution/shadow.py` | Paper shadow test: fills and equity vs the simulator; `plan_engine_legs` = the engine's plan → collar → never-borrow clip and `plan_postopen_legs` = the post-open pass, both shared with `small_account`. |
 | `execution/costlog.py` | Per-order cost log: real paper fills vs the modeled cost (slots with `cost_log: true`). |
+| `execution/telemetry.py` | Execution telemetry, every slot (observation only): quote/timestamps/resizes at submission → `reports/<slot>/execution.json`; fill + official-open join (monitor after the close, else next run) → `reports/<slot>/execution.csv` and `reports/<slot>/fill_explanations_needed.md`, `health/<slot>.json` `execution`. |
 | `execution/state.py` | Per-strategy JSON state, written atomically. |
 | `execution/report.py` | Daily report `reports/<slot>/YYYY-MM-DD.{md,json}`. |
 | `execution/slots.py` | Parses and validates `config/paper_slots.yml` (`Slot`, `VirtualSpec`, `SlotsConfig`). |
@@ -194,7 +196,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `monitor/flags.py` | `HALT_SAFE` / `DEGRADE` / `RESYNC` flag files shared with the engine. |
 | `monitor/digest.py` | Weekly plain-English one-pager for Jeff. |
 | `monitor/combined.py` | Root `health.json` and weekly digest over all slots and the virtual leaderboard. |
-| `monitor/dashboard.py` | Phone dashboard `DASHBOARD.md` + per-account SVG trend lines on `paper-reports`; optional "Road to real money" from `reports/golive/status.json`. |
+| `monitor/dashboard.py` | Phone dashboard `DASHBOARD.md` + per-account SVG trend lines on `paper-reports`; optional "Road to real money" from `reports/golive/status.json`; "Today" section first. |
 | `monitor/bands.py` | Expected-range bands: where each slot's live metrics sit vs its pre-2023 bootstrap fan. |
 | `monitor/crosscheck.py` | LOG check `data_crosscheck`: held symbols vs Yahoo after the close (≤ 20 s), `reports/monitor/<slot>/crosscheck.csv`. |
 
@@ -246,19 +248,7 @@ visibility: LOG `release_hold` (the tag's `rollback:` annotation, in each job re
 
 ### Live paper trading (`.github/workflows/paper-trade.yml`)
 
-```
-cron 12:50 / 13:50 UTC ─► live.py --slot slotN (that slot's keys only): Alpaca clock + calendar ─► in the pre-open
-  window on a session? else no-op (runs.log)
-  └─► state (paper-reports) ─► reconcile broker vs baseline + last run's fills ─► halt on mismatch
-        └─► data/live.py bars through t (+ monthly top-N universe) ─► check_data (stale/missing/implausible)
-              ├─► [--fundamentals] data/live_inputs (+ form4_live, live_13d) ─► month-end signal panels
-              └─► strategy weights at t ─► validate ─► RiskManager.apply ─► plan_rebalance ─► check_orders
-                    ─► clip buys to the broker's order buying power (− 0.5%; `report.bp_clipped`, repair buys the rest)
-                    └─► intents saved ─► OPG whole + day fractional orders (collared limits per slot policy),
-                        deterministic client ids ─► shadow test ─► reports/<slot>/YYYY-MM-DD.{md,json}
-then: execution/virtual.py --all ─► each virtual strategy's decisions on live bars ─► simulated equity
-      (next open, 5 bps) ─► state/virtual/ + reports/virtual/
-```
+Engine flow (12:50 run, 13:50 retry and 14:45 post-open leg behind the keyless gate, reconcile, data checks, never-borrow clip, orders, shadow, virtual): [archived detail](./docs/history/architecture-detail-2026-11-02.md#live-paper-trading-githubworkflowspaper-tradeyml)
 
 The engine reads `state/<slot>/HALT_SAFE|DEGRADE` (stop after the order checks, status `held`) and `RESYNC`
 (trade toward the current target on the next run, reason `resume`).
@@ -282,7 +272,7 @@ budget class `manual` (run name `(practice run)`). Model: ISSUES.md "Actions min
 
 ### Local fallback (`ops/fallback.py`, launchd on Jeff's Mac)
 
-Fallback flow (launchd phases, release pick, GitHub-trace plan, retries, no duplicate orders): [archived detail](./docs/history/architecture-detail-2026-11-02.md#local-fallback-opsfallbackpy-launchd-on-jeffs-mac)
+Fallback flow (launchd phases morning / postopen / afternoon / evening, release pick, GitHub-trace plan, retries, no duplicate orders): [archived detail](./docs/history/architecture-detail-2026-11-02.md#local-fallback-opsfallbackpy-launchd-on-jeffs-mac)
 
 ## Key design rules
 
@@ -324,7 +314,7 @@ Versions are locked with hashes in `requirements.txt` (runtime) and `requirement
 | `config/paper_slots.yml` | Slots 1–9 (strategy, params, account, key variables, order policy; optional `vehicles` map, unused on paper) and virtual tests. |
 | `config/budget.yml` | Optional-job priority list, costs, and the `research_run` switch. |
 | `config/expected_bands.json` | Expected-range bands per slot (built by `scripts/build_expected_bands.py`). |
-| `.github/workflows/paper-trade.yml` | Weekday pre-open paper run per trading slot, prewarm, virtual forward tests. |
+| `.github/workflows/paper-trade.yml` | Weekday pre-open paper run per trading slot, the gated post-open buy leg (14:45 UTC), prewarm, virtual forward tests. |
 | `.github/workflows/daylab.yml` | Day-trade lab runs (slots 4, 7); essential, never budget-guarded. |
 | `.github/workflows/monitor.yml` | After-close self-test, per-slot monitor, lab monitor, budget, combined, dashboard. |
 | `.github/workflows/optional.yml` | Optional jobs dispatched by the surplus planner (`intraday` dry runs, `thorough` tests). |
@@ -333,7 +323,7 @@ Versions are locked with hashes in `requirements.txt` (runtime) and `requirement
 | `scripts/research_dispatch.py` | Cloud research engineer's helper (stdlib): local prereg/branch checks, budget pre-check, dispatch + poll research-run.yml, artifact, draft PR; exit 75 = try tomorrow. |
 | `ops/routines/research_engineer.md` | The daily cloud routine's prompt and settings (model, schedule, tools, network). |
 | `research/QUEUE.md` | The research idea queue (YAML block; rules for picking, adding, removing; `tests/test_research_queue.py`). |
-| `ops/launchd/` | launchd plists for the fallback runner (morning, afternoon, evening). |
+| `ops/launchd/` | launchd plists for the fallback runner (morning, postopen, afternoon, evening). |
 | `scripts/install_fallback.sh`, `scripts/uninstall_fallback.sh` | Install / remove the launchd fallback agents. |
 | `docs/GO_LIVE.md` | Go-live runbook: gates G1–G9, key isolation, capital cap, kill switch. |
 | `docs/history/` | Archived history (change logs, done items, full decisions); uncapped. |

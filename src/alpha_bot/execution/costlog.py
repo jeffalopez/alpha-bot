@@ -62,12 +62,16 @@ def _bps(fill: float, ref: float | None, sign: float) -> float | None:
 
 def cost_rows(infos: list, intents: dict[str, dict], opens: dict[str, float], fill_date: str) -> list[dict]:
     """One row per filled order of a finished run (`infos`: broker OrderInfo; `intents`: the run's
-    pending-order records, keyed by client order id)."""
+    pending-order records, keyed by client order id). Post-open buy-leg orders (``pass == "postopen"``,
+    execution/postopen.py) are left out: they fill ~09:45 ET, so "vs the open" would measure the first minutes' move,
+    not the auction cost this log calibrates (the report shows them as ``shadow_slippage_postopen``)."""
     rows = []
     for o in infos:
         if o.filled_qty <= 0 or not o.filled_avg_price:
             continue
         it = intents.get(o.client_order_id, {})
+        if it.get("pass") == "postopen":
+            continue
         sign = 1.0 if o.side == "buy" else -1.0
         px = float(o.filled_avg_price)
         bid, ask = it.get("quote_bid"), it.get("quote_ask")

@@ -2,7 +2,7 @@
 
     python -m alpha_bot.ops.fallback setup                       # clone code + paper-reports, seed caches
     python -m alpha_bot.ops.fallback status --phase morning      # detection only: what is present / missing
-    python -m alpha_bot.ops.fallback run --phase morning|afternoon|evening [--dry-run [--as-of ISO]]
+    python -m alpha_bot.ops.fallback run --phase morning|postopen|afternoon|evening [--dry-run [--as-of ISO]]
 
 launchd (ops/launchd/, scripts/install_fallback.sh) starts ``run`` a few minutes after each GitHub
 schedule's grace deadline. The script itself decides from the ET clock and the Alpaca calendar whether
@@ -31,11 +31,14 @@ Phases and windows (America/New_York, relative to the Alpaca calendar's open/clo
 | morning | paper slots (live.py) | 08:50 EDT; 07:50+08:50 EST | open − 18 (09:12) | open − 6 (09:24; OPG cut 09:28) |
 | morning | day-lab exits (daylab run) | 08:50 / 09:15 | 09:12 | 12:00 (after the open: late market sells) |
 | morning | virtual forward tests | after the paper jobs | 09:12 | 16:00 |
+| postopen | paper post-open buy leg | 09:45 EST / 10:45 EDT (+09:50 EDT) | open + 45 (10:15) | 11:00 |
 | afternoon | day-lab entries | 15:20 / 15:36 | close − 20 (15:40) | close − 12 (15:48; CLS cutoff 15:50) |
 | evening | monitor (per slot, lab, combined) | 17:30 EDT / 16:30 EST | 18:00 | 23:30 |
 
 The evening deadline is 18:00 ET, not 17:30: GitHub's 21:30 UTC cron *is* 17:30 EDT in summer, so a
-17:30 deadline would race every summer run. Early-close days: no afternoon entries (the lab's
+17:30 deadline would race every summer run. The post-open phase runs a slot only when its state says a pass is
+due (`execution/postopen.blocker`: this morning's buys were clipped and no pass has finished); otherwise the job
+is "present". Early-close days: no afternoon entries (the lab's
 ``trade_early_close`` default); morning and evening run as usual. Non-sessions (weekends, holidays):
 nothing runs. Unknown calendar (Alpaca unreachable): nothing runs (fail closed).
 
@@ -82,7 +85,9 @@ from alpha_bot.ops import release as release_ref
 NY = ZoneInfo("America/New_York")
 log = logging.getLogger("alpha_bot.fallback")
 
-PHASES = ("morning", "afternoon", "evening")
+PHASES = ("morning", "postopen", "afternoon", "evening")
+TRADING_KINDS = ("paper", "paper_postopen", "daylab_am", "daylab_pm")
+POSTOPEN_DEADLINE = timedelta(minutes=45)    # open + 45 = 10:15 ET: after GitHub's 14:45 UTC (09:45 EST) run + lateness
 PUSH_ATTEMPTS = 5
 REEXEC_ENV = "ALPHA_BOT_FALLBACK_REEXECED"   # set in the re-exec'd process: re-exec at most once per start
 MAX_WAIT_S = 15 * 60          # started early: wait for the deadline at most this long, else do nothing
@@ -177,6 +182,10 @@ def windows(phase: str, s: Session) -> dict[str, tuple[datetime, datetime]]:
         return {"paper": (dl, o - timedelta(minutes=6)),
                 "daylab_am": (dl, datetime.combine(day, time(12, 0), NY)),
                 "virtual": (dl, datetime.combine(day, time(16, 0), NY))}
+    if phase == "postopen":
+        from alpha_bot.execution.postopen import window as po_window
+        _, hi = po_window(s.open, s.close)
+        return {"paper_postopen": (o + POSTOPEN_DEADLINE, hi)}
     if phase == "afternoon":
         return {"daylab_pm": (c - timedelta(minutes=20), c - timedelta(minutes=12))}
     if phase == "evening":
@@ -212,6 +221,16 @@ def paper_ran(root: Path, slot, day: date) -> str | None:
             return f"state {p.name} last_completed={day}"
     lines = _runs_lines(root / "reports" / slot.name / "runs.log", day)
     return f"runs.log: {lines[-1][:120]}" if lines else None
+
+
+def postopen_not_due(root: Path, slot, day: date) -> str | None:
+    """Evidence that no post-open pass is (still) due for paper slot `slot` today: None = one is due (run it)."""
+    from alpha_bot.execution.postopen import due_in
+
+    rows = due_in(root / "state" / slot.name, str(day))
+    if any(b is None for _, b in rows):
+        return None
+    return "not due: " + ("; ".join(f"{n}: {b}" for n, b in rows)[:160] if rows else "no engine state")
 
 
 def daylab_morning_ran(root: Path, slot, day: date) -> str | None:
@@ -308,6 +327,11 @@ def plan(phase: str, now: datetime, session: Session | None, prev_session: date 
                     "virtual forward tests"),
                 virtual_ran(root, sorted(v.strategies), prev_session) if prev_session else None,
                 keys_ok=bool(env.get(vk[0]) and env.get(vk[1])))
+    elif phase == "postopen":
+        for s in cfg.trading_slots().values():
+            add(Job(f"postopen:{s.name}", "paper_postopen", s.name, win["paper_postopen"], (s.key_env, s.secret_env),
+                    (f"state/{s.name}", f"reports/{s.name}", f"alerts/{s.name}"), f"paper {s.name} (post-open)"),
+                postopen_not_due(root, s, day), since=s.since, keys_ok=has_keys(s))
     elif phase == "afternoon":
         for lab in labs:
             early = None
@@ -340,7 +364,7 @@ def plan(phase: str, now: datetime, session: Session | None, prev_session: date 
 # unknown (no token, network): wait until open − 10 (09:20 ET; afternoon close − 16) before acting.
 WORKFLOWS = {"paper": "paper-trade.yml", "virtual": "paper-trade.yml", "daylab_am": "daylab.yml",
              "daylab_pm": "daylab.yml", "monitor": "monitor.yml", "monitor_lab": "monitor.yml",
-             "combined": "monitor.yml"}
+             "combined": "monitor.yml", "paper_postopen": "paper-trade.yml"}
 POLL_S = 30
 MAX_GH_WAIT = timedelta(minutes=25)   # a run stuck longer than this: give up (the lock must not block all day)
 RUN_MAX_AGE_H = 6        # an unfinished run older than this isn't today's job (e.g. the 05:30 UTC prewarm)
@@ -500,6 +524,9 @@ def commands(job: Job, paths: Paths, out: Path, *, dry_run: bool, now_arg: str |
     if job.kind == "paper":
         return [[py, "-m", "alpha_bot.execution.live", "--slot", job.slot, "--root", str(out), mode,
                  "--cache-dir", "data/cache/live", *now]]
+    if job.kind == "paper_postopen":
+        return [[py, "-m", "alpha_bot.execution.live", "--slot", job.slot, "--root", str(out), mode,
+                 "--cache-dir", "data/cache/live", "--phase", "postopen", *now]]
     if job.kind in ("daylab_am", "daylab_pm"):
         return [[py, "-m", "alpha_bot.execution.daylab", "run", "--slot", job.slot, "--root", str(out), mode,
                  "--phase", "auto", "--cache-dir", "data/cache/daylab", *now]]
@@ -652,7 +679,7 @@ def subprocess_runner(argv: list[str], env: dict[str, str], cwd: Path, timeout: 
 
 
 TIMEOUTS = {"paper": 22 * 60, "daylab_am": 25 * 60, "daylab_pm": 25 * 60, "virtual": 15 * 60,
-            "monitor": 30 * 60, "monitor_lab": 10 * 60, "combined": 10 * 60}
+            "monitor": 30 * 60, "monitor_lab": 10 * 60, "combined": 10 * 60, "paper_postopen": 15 * 60}
 
 
 def load_env(paths: Paths) -> dict[str, str]:
@@ -869,7 +896,7 @@ class Fallback:
             yield out
 
     def _execute(self, todo: list[Job], out: Path, env: dict[str, str], now_arg: str | None) -> None:
-        trading = [j for j in todo if j.kind in ("paper", "daylab_am", "daylab_pm")]
+        trading = [j for j in todo if j.kind in TRADING_KINDS]
         rest = [j for j in todo if j not in trading]
         if trading:    # separate state dirs and caches (run/<slot>): safe in parallel, like the Actions matrix
             with ThreadPoolExecutor(max_workers=max(1, self.parallel)) as ex:
@@ -893,7 +920,7 @@ class Fallback:
 
     def _one(self, j: Job, out: Path, env: dict[str, str], now_arg: str | None) -> None:
         argv = commands(j, self.paths, out, dry_run=self.dry_run, now_arg=now_arg)[0]
-        cenv = job_env(self.paths, env, j.keys, kill_switch=j.kind in ("paper", "daylab_am", "daylab_pm"))
+        cenv = job_env(self.paths, env, j.keys, kill_switch=j.kind in TRADING_KINDS)
         cwd = self.paths.run_dir(j.slot or j.kind)
         log.info("%s: running %s", j.name, " ".join(argv[1:]))
         j.rc = self.runner(argv, cenv, cwd, TIMEOUTS[j.kind], self._logfile(j))
@@ -979,7 +1006,7 @@ class Fallback:
             slot = self.cfg.slot(j.slot) if j.slot else None
             rels = [f"reports/{j.slot}/runs.log", f"state/{j.slot}/daylab.json", f"health/{j.slot}.json"] if slot else \
                 ["health.json"]
-            if slot is not None and j.kind == "paper":
+            if slot is not None and j.kind in ("paper", "paper_postopen"):
                 ls = repo.git("ls-tree", "--name-only", f"origin/{repo.branch}", f"state/{j.slot}/", check=False)
                 rels += [x for x in ls.stdout.split() if x.endswith(".json")]
             for rel in rels:
@@ -989,6 +1016,8 @@ class Fallback:
                     (root / rel).write_text(txt)
             if j.kind == "paper":
                 return paper_ran(root, slot, day) is not None
+            if j.kind == "paper_postopen":      # GitHub's pass finished (or nothing is due any more)
+                return postopen_not_due(root, slot, day) is not None
             if j.kind == "daylab_am":
                 return daylab_morning_ran(root, slot, day) is not None
             if j.kind == "daylab_pm":

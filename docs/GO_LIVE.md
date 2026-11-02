@@ -234,10 +234,12 @@ jobs:
    go-live day; `fractional_trading = true` too). The live engine reads `/v2/account/configurations` before
    every run and halts on any other value (replaces "halt if not a cash account" in hook 8).
    **Consequence (simulated, `reports/live_readiness/scaling_playbook.md` §2):** at multiplier 1, pre-open buys
-   can't use the proceeds of sells that haven't filled, and a collared buy reserves cash at its limit price. As
-   the engine stands, B1 at $1M would sit 56% in cash (every all-in buy rejected). **Must build before live
-   (hook 8):** shrink buys so Σ qty × limit ≤ buying power and let the repair path buy the rest after the sells
-   fill. Cost of that fix: ≈ 13 bps/yr for B1 (TE vs research 45 bps), 9 for R4-1, 20 for R7-1.
+   can't use the proceeds of sells that haven't filled, and a collared buy reserves cash at its limit price.
+   Without a fix, B1 at $1M would sit 56% in cash (every all-in buy rejected). **Built (2026-11-01/02):** the
+   never-borrow clip (Σ qty × limit ≤ min(buying power, cash) × 99.5%) plus the same-morning **post-open buy
+   leg** (`execution/postopen.py`: after the auction the filled sells' cash buys what was clipped, as collared
+   `day` limits). Cost vs the old margin-like model: ≈ 0 for B1 and R4-1 (TE vs research 26–27 and 19 bps),
+   R7-1 TE +5–7 (113); the clip alone, with the next-day repair, cost B1 ≈ 13 bps/yr and TE 45 (`next_day_lag`).
 5. **Raising the cap** needs a new dated ISSUES.md approval from Jeff, an edit to
    `config/live.json` on `main`, and an edit to `LIVE_CAPITAL_CAP` by Jeff. Any mismatch → refuse.
    No raise in the first 3 months of live trading. Raises follow the ladder below, one rung at a time.
@@ -399,15 +401,17 @@ liquidity-aware costs from a read-only Alpaca probe, collared orders, 2027 FINRA
 
 - **Fees are negligible at every size:** B1 0.29–1.2 bps/yr ($2.56 over 7 years at $2k, $311 at $1M); R4-1
   0.4–3.9; R7-1 1.0–7.2. The FINRA TAF pause (2026-10-01 → 12-31) doesn't change this.
-- **With fractional legs, size doesn't matter for B1 or R4-1:** B1 drag vs research ≈ 0 ± 2 bps/yr (collar noise),
-  TE 25–27 bps from $2k to $1M; R4-1 +5–7 bps/yr, TE 19–20 from $10k (at $2k/$5k it skips 328/137 trades under
-  the $25 minimum). Market impact is < 1 bp/yr for both even at $1M.
+- **With fractional legs, size doesn't matter for B1 or R4-1** (re-run 2026-11-02 with the never-borrow engine
+  and its post-open buy leg): B1 drag vs research ≈ −2 ± 2 bps/yr (collar noise), TE 25–27 bps from $2k to $1M;
+  R4-1 +5–7 bps/yr, TE 19–20 from $10k (at $2k/$5k it skips trades under the $25 minimum). Market impact is
+  < 1 bp/yr for both even at $1M.
 - **Whole shares only:** G5 (drag ≤ 25, TE ≤ 30) first passes at **$25k** (B1 TE 30, R4-1 23); at $10k TE is
-  34–35 with 1.6–1.8% idle cash (with collared orders; the earlier 27 bps was with market orders).
-- **No-borrow account (Part D.4):** the clip fix costs ≈ 13 bps/yr for B1 and lifts its TE vs research to
-  ≈ 45 bps at every size. G5 is judged by the Part B owner with the account mode that will be used.
+  34–38 with 1.6–1.9% idle cash (collared orders).
+- **No-borrow account (Part D.4):** with the post-open buy leg the never-borrow rule costs ≈ 0 (B1 TE 26–27 at
+  $10k–$1M, = the old margin-like model); without it (clipped buys wait a session) B1 paid ≈ 13 bps/yr and TE
+  ≈ 45 bps, outside G5. G5 is judged by the Part B owner with the account mode that will be used.
 - **R7-1 (leveraged ETFs)** costs +27 bps/yr in spreads at $2k, +55 at $100k, +124 at $1M (EFO, TYD), and its
-  5% collar on 3× funds gives TE ≈ 106 bps vs research. Ceiling ≈ $25k (Part D ladder).
+  5% collar on 3× funds gives TE ≈ 113 bps vs research. Ceiling ≈ $25k (Part D ladder).
 - **Recommendation: $5,000**, if the first paper runs confirm Alpaca accepts the fractional `day` leg (ISSUES.md
   → Backlog → "Collared orders: verify on paper"). If they don't (whole shares only), **$25,000 or, better, wait for a fix**: $10,000
   no longer passes G5 with collared orders. Below $5,000 works for B1 alone but leaves no room for a challenger

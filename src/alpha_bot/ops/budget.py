@@ -135,8 +135,10 @@ OVERRUN = 1.6                  # optional jobs time out at <= 1.6x their estimat
 
 # Prior profile (jobs per weekday, billed minutes per job) for the schedule as of 2026-11-03 (the minutes cut,
 # ISSUES.md "Actions minute budget"; every job bills >= 1 whole minute, so job COUNTS matter most):
-#   paper    7 slot jobs at 12:50 UTC + the 13:50 retry's keyless "paper gate" (1 min; the 7 retry jobs run only
-#            when a slot hasn't completed today). Measured 2026-11-01: slot jobs 1 min (some 2) -> (7 x 1.2 + 1) / 8.
+#   paper    7 slot jobs at 12:50 UTC + one keyless "paper gate" (1 min) each for the 13:50 retry and the 14:45
+#            post-open buy leg (execution/postopen.py); their 7 slot jobs run only when a slot hasn't completed today /
+#            has a post-open pass due. Measured 2026-11-01: slot jobs 1 min (some 2) -> (7 x 1.2 + 2) / 9 = 1.16,
+#            rounded up to 1.2 for the days a post-open pass is due (7 more jobs, ~1.5 each).
 #   virtual  1 run (12:50 trigger only).
 #   prewarm  3 stock slots on ~9 nights a month (cron days 27-31 and 1-4) -> 27 / 21.7 jobs per weekday.
 #   lab      12:50 UTC: 2 lab jobs; the 7 other triggers: 1 keyless gate each + the 2 lab jobs on the 2 triggers that
@@ -145,7 +147,7 @@ OVERRUN = 1.6                  # optional jobs time out at <= 1.6x their estimat
 #   selftest 1 job: ~1 min when it reuses release.yml's verified suite result, ~4 when it runs pytest.
 # Replaced by measurements as the month runs (and by last month's measured profile after a rollover).
 DEFAULT_PROFILE: dict[str, dict[str, float]] = {
-    "paper": {"jobs_per_weekday": 8, "avg_minutes": 1.25},     # 7 trading slots + the retry gate
+    "paper": {"jobs_per_weekday": 9, "avg_minutes": 1.2},      # 7 trading slots + the retry and post-open gates
     "virtual": {"jobs_per_weekday": 1, "avg_minutes": 1.5},
     "prewarm": {"jobs_per_weekday": 1.25, "avg_minutes": 2.0},
     "lab": {"jobs_per_weekday": 13, "avg_minutes": 1.0},       # 2 labs (slot4, slot7) + 7 trigger gates

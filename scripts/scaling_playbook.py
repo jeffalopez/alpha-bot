@@ -55,6 +55,7 @@ from alpha_bot.strategies.round7 import CoreGrowth
 CAPITALS = (2_000.0, 5_000.0, 10_000.0, 25_000.0, 50_000.0, 100_000.0, 250_000.0, 1_000_000.0)
 FEES_2027 = FeeSchedule(taf_per_share=0.000232, taf_cap=11.61)
 COLLAR = {"spy_voltarget": 0.02, "core_portfolio": 0.02, "core_growth": 0.05}
+VARIANT_CAPITALS = (10_000.0, 100_000.0, 1_000_000.0)
 TRADING_DAYS = 252
 
 
@@ -109,6 +110,9 @@ def configs(name: str, slip, imp) -> dict[str, SmallAccountConfig]:
             # legacy budget models (engine_budget=False): pre-2026-11-01 margin-like, and the older cash-account
             # studies; every other variant uses the live engine's never-borrow budget (the default)
             "margin_legacy": SmallAccountConfig(engine_budget=False, **liq),
+            # the never-borrow engine WITHOUT the post-open buy leg (2026-11-01 → its merge): clipped buys wait a
+            # session (the one-session rotation lag)
+            "next_day_lag": SmallAccountConfig(postopen=False, **liq),
             "cash_account": SmallAccountConfig(sells_fund_buys=False, engine_budget=False, **liq),
             "cash_account_clip": SmallAccountConfig(sells_fund_buys=False, bp_clip=True, engine_budget=False, **liq),
             "flat_5bps": SmallAccountConfig(fees=FEES_2027, policy=pol)}
@@ -141,6 +145,8 @@ def run_row(name, variant, cap, w, data, reb, cfg, ref) -> dict:
             "avg_idle_cash": float((r.cash / r.equity).mean()), "orders": r.events["orders"],
             "skipped_min": r.events["skipped_min_notional"], "unfilled": r.events["unfilled"],
             "bp_rejected": r.events["bp_rejected"], "bp_clipped": r.events["bp_clipped"],
+            "postopen_passes": r.events.get("postopen_passes", 0),
+            "postopen_clipped": r.events.get("postopen_clipped", 0),
             "cash_short": r.events["cash_short"],
             "max_order_usd": float(notional.max()) if len(notional) else 0.0}
 
@@ -194,8 +200,11 @@ def render(sa: pd.DataFrame, cap: pd.DataFrame, liq: dict, refs: dict) -> str:
          "$11.61), rounded up per order. *Research* = vector engine at 5 bps flat, the numbers each strategy was "
          "selected on. Drag > 0 = the real account does worse. *Liquidity cost* = drag minus the same run at "
          "5 bps flat (spreads + impact only). Buy budget: the live engine's never-borrow clip (buys reserved at "
-         "their limit within 99.5% of pre-auction cash; sell-funded buys wait a session; `engine_budget`, the default "
-         "since 2026-11-01); `margin_legacy` = the earlier model where same-auction sells funded buys. "
+         "their limit within 99.5% of pre-auction cash, `engine_budget`, the default since 2026-11-01) plus the "
+         "**post-open buy leg** (execution/postopen.py: the clipped buys are re-planned after the auction from the "
+         "filled sells' cash as collared `day` limits, the same morning); `next_day_lag` = the same engine without "
+         "that pass (clipped buys wait a session); `margin_legacy` = the earlier model where same-auction sells "
+         "funded buys. "
          "Collared runs carry gap-day noise of ±20–60 bps/yr vs market orders "
          "(a handful of gap days; read its sign as noise, see small_account_and_order_policy.md).", "",
          "Research CAGR (DEV, 5 bps): " + "; ".join(f"`{k}` {v:+.2%}" for k, v in refs.items()), "",
@@ -213,15 +222,16 @@ def render(sa: pd.DataFrame, cap: pd.DataFrame, liq: dict, refs: dict) -> str:
                  f"{r.te_vs_research_bps:.0f} | {q.drag_vs_research_bps:+.1f} | {q.te_vs_research_bps:.0f} | "
                  f"{r.avg_idle_cash:.2%} / {q.avg_idle_cash:.2%} | {r.skipped_min} | {r.fee_bps_yr:.2f} | "
                  f"{r.cost_bps_yr:.1f} | {r.fill_cost_bps_wavg:.1f} | {lc:+.1f} | {usd(r.max_order_usd)} |")
-    L += ["", "## 2. Variants at $10k and $1M (fractional unless named)", "",
+    L += ["", "## 2. Variants at $10k, $100k and $1M (fractional unless named)", "",
           "| Strategy | Capital | Variant | CAGR | Drag vs research (bps/yr) | TE (bps) | Idle cash | Unfilled legs | "
-          "Buys rejected (no buying power) | Fill cost (bps) |", "|---|---|---|---|---|---|---|---|---|---|"]
-    for _, r in sa[sa.capital.isin([10_000.0, 1_000_000.0])].iterrows():
+          "Buys rejected (no buying power) | Clipped runs / post-open passes | Fill cost (bps) |",
+          "|---|---|---|---|---|---|---|---|---|---|---|"]
+    for _, r in sa[sa.capital.isin(VARIANT_CAPITALS)].iterrows():
         if r.variant == "whole":
             continue
         L.append(f"| {r.strategy} | {usd(r.capital)} | {r.variant} | {r.cagr:+.2%} | {r.drag_vs_research_bps:+.1f} | "
                  f"{r.te_vs_research_bps:.0f} | {r.avg_idle_cash:.2%} | {r.unfilled} | {r.bp_rejected} | "
-                 f"{r.fill_cost_bps_wavg:.1f} |")
+                 f"{r.bp_clipped} / {r.postopen_passes} | {r.fill_cost_bps_wavg:.1f} |")
     L += ["", "## 3. Capacity per leg", "",
           "Shares of capital from the research run (DEV); trades = |target − drifted holding| on fill days. "
           "Capital columns = the account size at which the leg reaches that share of its median daily dollar "
@@ -264,8 +274,8 @@ def main(argv=None) -> None:
         for cap in CAPITALS:
             for v in ("fractional", "whole", "flat_5bps"):
                 rows.append(run_row(name, v, cap, w, data, reb, cf[v], ref))
-        for cap in (10_000.0, 1_000_000.0):
-            for v in ("market", "no_buffer", "margin_legacy", "cash_account", "cash_account_clip"):
+        for cap in VARIANT_CAPITALS:
+            for v in ("next_day_lag", "market", "no_buffer", "margin_legacy", "cash_account", "cash_account_clip"):
                 rows.append(run_row(name, v, cap, w, data, reb, cf[v], ref))
         caps += capacity(name, w, data, reb, liq)
         print(name, "done", flush=True)

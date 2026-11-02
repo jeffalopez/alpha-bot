@@ -24,6 +24,12 @@ What it models (defaults = the paper engine's defaults):
   bootstrap is trimmed ~1.5% (2% collar; ~4.5% at 5%). A clipped run counts as ``bp_clipped`` and is
   re-planned at the next close (the engine's ``repair``, sharing the retry budget). `engine_budget=False`
   restores the older models below (`sells_fund_buys`, `bp_clip`).
+- **Post-open buy leg (`postopen=True`, default; execution/postopen.py):** on a clipped day, after the open's
+  legs fill, `shadow.plan_postopen_legs` (the engine's own pass) re-plans toward the same target at the same
+  prior close from the post-auction positions and cash, buys of the clipped symbols only, as ``day`` limits
+  collared around that close within the same never-borrow budget; they are priced on the day's bar (at the open
+  when marketable, else at the limit if reached). Only what is still clipped after it waits for the next close.
+  Orders rows carry ``phase`` = open | postopen. `postopen=False` = the one-session rotation lag.
 - **Fills:** `orders_policy.simulate_fill` (market, or collared limit orders), with `slippage_bps`
   against us. Buys are capped at available cash after sells (no margin): if an open gaps up past the
   cash buffer, the buy is cut to what cash allows (counted as a ``cash_short`` event).
@@ -66,7 +72,7 @@ from alpha_bot.backtest.vector import Panels, rebalance_dates, run_vector_backte
 from alpha_bot.core.types import Side
 from alpha_bot.execution.orders_policy import MARKET, OrderPolicy, simulate_fill, to_order_spec
 from alpha_bot.execution.rebalance import RebalanceConfig, plan_rebalance
-from alpha_bot.execution.shadow import plan_engine_legs
+from alpha_bot.execution.shadow import clipped_symbols, plan_engine_legs, plan_postopen_legs
 
 TRADING_DAYS = 252
 CAPITALS = (2_000.0, 5_000.0, 10_000.0, 25_000.0)
@@ -111,6 +117,7 @@ class SmallAccountConfig:
     sells_fund_buys: bool = True      # False = cash account: buys limited to pre-open cash, reserved at limit
     bp_clip: bool = False             # cash account: shrink a buy to the buying power left instead of rejecting it
     engine_budget: bool = True        # the live engine's never-borrow clip (default); False = the legacy models
+    postopen: bool = True             # engine_budget: clipped buys get the same-morning post-open pass (the engine's)
 
 
 def order_cost_bps(cfg: SmallAccountConfig, symbol: str, notional: float) -> float:
@@ -172,21 +179,57 @@ def simulate_small_account(weights: pd.DataFrame, panels: Panels, *, capital: fl
     eq, cash_s, rows = [], [], []
     tot_fee = tot_slip = 0.0
     ev = {"rebalances": 0, "orders": 0, "unfilled": 0, "retries": 0, "cash_short": 0, "skipped_min_notional": 0,
-          "dust_dropped": 0, "bp_rejected": 0, "bp_clipped": 0}
+          "dust_dropped": 0, "bp_rejected": 0, "bp_clipped": 0, "postopen_passes": 0, "postopen_clipped": 0}
 
     engine = cfg.engine_budget
+
+    def fill_leg(d, o, spec, oq: float, row: dict) -> bool:
+        """Fill one leg of `oq` shares on session `d` (fees, slippage, cash guard). False = no fill (unfilled)."""
+        nonlocal cash, tot_fee, tot_slip
+        op, hi, lo = OP.at[d, o.symbol], H.at[d, o.symbol], L.at[d, o.symbol]
+        fp = simulate_fill(spec, op, hi, lo, order_cost_bps(cfg, o.symbol, oq * o.est_price))
+        if fp is None:
+            ev["unfilled"] += 1
+            rows.append(row)
+            return False
+        q = oq
+        if o.side is Side.SELL:
+            q = min(q, shares.get(o.symbol, 0.0))
+            fee = order_fees(Side.SELL, q, fp, cfg.fees)
+            cash += q * fp - fee
+            shares[o.symbol] = shares.get(o.symbol, 0.0) - q
+        else:
+            fee = order_fees(Side.BUY, q, fp, cfg.fees)
+            if q * fp + fee > cash + 1e-9:
+                ev["cash_short"] += 1
+                room = max(cash - fee, 0.0) / fp
+                q = math.floor(room) if o.leg == "w" else math.trunc(room * 1e6) / 1e6
+                fee = order_fees(Side.BUY, q, fp, cfg.fees)
+            if q <= 0 or q * fp < cfg.rebalance.min_fractional_notional:
+                rows.append(row)
+                return True
+            cash -= q * fp + fee
+            shares[o.symbol] = shares.get(o.symbol, 0.0) + q
+        tot_fee += fee
+        tot_slip += abs(fp - op) * q
+        row.update(filled=q, price=fp, fee=fee)
+        rows.append(row)
+        return True
+
+    def leg_row(d, o, spec, phase: str = "open") -> dict:
+        return {"date": d, "symbol": o.symbol, "side": o.side.value, "leg": o.leg, "tif": o.time_in_force,
+                "order_type": spec.order_type, "limit": spec.limit_price, "ref": o.est_price, "qty": o.qty,
+                "filled": 0.0, "price": None, "fee": 0.0, "open": OP.at[d, o.symbol], "phase": phase}
+
     for i, d in enumerate(idx):
         unfilled = False
         bp_rej = False
         if pending is not None:
-            legs, clipped = pending
+            legs, clipped, post = pending
             legs = sorted(legs, key=lambda x: x[0].side is Side.BUY)              # sells first
             bp_left = cash                                   # cash account: pre-open cash only
             for o, spec in legs:
-                op, hi, lo = OP.at[d, o.symbol], H.at[d, o.symbol], L.at[d, o.symbol]
-                row = {"date": d, "symbol": o.symbol, "side": o.side.value, "leg": o.leg, "tif": o.time_in_force,
-                       "order_type": spec.order_type, "limit": spec.limit_price, "ref": o.est_price,
-                       "qty": o.qty, "filled": 0.0, "price": None, "fee": 0.0, "open": op}
+                row = leg_row(d, o, spec)
                 ev["orders"] += 1
                 oq = o.qty
                 if not engine and not cfg.sells_fund_buys and o.side is Side.BUY:
@@ -202,36 +245,24 @@ def simulate_small_account(weights: pd.DataFrame, panels: Panels, *, capital: fl
                         ev["bp_clipped"] += 1
                         oq = fit
                     bp_left -= oq * px_res
-                fp = simulate_fill(spec, op, hi, lo, order_cost_bps(cfg, o.symbol, oq * o.est_price))
-                if fp is None:
+                if not fill_leg(d, o, spec, oq, row):
                     unfilled = True
-                    ev["unfilled"] += 1
-                    rows.append(row)
-                    continue
-                q = oq
-                if o.side is Side.SELL:
-                    q = min(q, shares.get(o.symbol, 0.0))
-                    fee = order_fees(Side.SELL, q, fp, cfg.fees)
-                    cash += q * fp - fee
-                    shares[o.symbol] = shares.get(o.symbol, 0.0) - q
-                else:
-                    fee = order_fees(Side.BUY, q, fp, cfg.fees)
-                    if q * fp + fee > cash + 1e-9:
-                        ev["cash_short"] += 1
-                        room = max(cash - fee, 0.0) / fp
-                        q = math.floor(room) if o.leg == "w" else math.trunc(room * 1e6) / 1e6
-                        fee = order_fees(Side.BUY, q, fp, cfg.fees)
-                    if q <= 0 or q * fp < cfg.rebalance.min_fractional_notional:
-                        rows.append(row)
-                        continue
-                    cash -= q * fp + fee
-                    shares[o.symbol] = shares.get(o.symbol, 0.0) + q
-                tot_fee += fee
-                tot_slip += abs(fp - op) * q
-                row.update(filled=q, price=fp, fee=fee)
-                rows.append(row)
+            if clipped and post is not None:                 # the post-open pass (execution/postopen.py)
+                target, ref, syms = post
+                held = {s: q for s, q in shares.items() if abs(q) > 1e-12}
+                eq_ref = cash + sum(q * ref.get(s, 0.0) for s, q in held.items())
+                if eq_ref > 0:
+                    pl = plan_postopen_legs(target, held, ref, eq_ref, cash, policy=pol, rcfg=cfg.rebalance,
+                                            symbols=syms, fractionable=frac)
+                    ev["postopen_passes"] += 1
+                    ev["postopen_clipped"] += int(pl.clipped)
+                    for o, spec in pl.legs:
+                        ev["orders"] += 1
+                        if not fill_leg(d, o, spec, o.qty, leg_row(d, o, spec, "postopen")):
+                            unfilled = True
+                    clipped = pl.clipped
             pending = None
-            bp_rej = bp_rej or clipped                       # engine clip: the repair buys the rest
+            bp_rej = bp_rej or clipped                       # engine clip left after the post-open pass: repair
             if not unfilled and not bp_rej:
                 retries = 0
 
@@ -255,11 +286,14 @@ def simulate_small_account(weights: pd.DataFrame, panels: Panels, *, capital: fl
             if equity <= 0:
                 continue
             held = {s: q for s, q in shares.items() if abs(q) > 1e-12}
+            post = None
             if engine:
                 day = plan_engine_legs(target, held, prices, equity, cash, policy=pol, rcfg=cfg.rebalance,
                                        fractionable=frac)
                 plan, legs, clipped = day.plan, day.legs, day.clipped
                 ev["bp_clipped"] += int(clipped)
+                if clipped and cfg.postopen:                 # same target, same sizing prices, clipped symbols
+                    post = (target, prices, clipped_symbols(day.clip))
             else:
                 plan = plan_rebalance(target, held, prices, equity, cash, fractionable=frac, cfg=cfg.rebalance)
                 legs = [(o, to_order_spec(o.symbol, o.side, o.qty, o.time_in_force, o.est_price, pol, o.leg))
@@ -269,9 +303,9 @@ def simulate_small_account(weights: pd.DataFrame, panels: Panels, *, capital: fl
             ev["skipped_min_notional"] += sum("min notional" in s.reason for s in plan.skipped)
             ev["dust_dropped"] += sum("below $" in n for n in plan.notes)
             if legs:
-                pending = (legs, clipped)
-            elif clipped:                                    # every buy cut to zero: retry at the next close
-                pending = ([], True)
+                pending = (legs, clipped, post)
+            elif clipped:                                    # every buy cut to zero: post-open pass / next close
+                pending = ([], True, post)
 
     return SmallAccountResult(equity=pd.Series(eq, index=idx, name="equity"), cash=pd.Series(cash_s, index=idx),
                               orders=pd.DataFrame(rows), fees=tot_fee, slippage=tot_slip, events=ev)

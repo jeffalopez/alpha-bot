@@ -181,6 +181,7 @@ def run_monitor(cfg: MonitorConfig, broker=None, data=None, yahoo=None) -> dict[
     # 3. broker after the close ---------------------------------------------------------
     acct = positions = None
     today_orders: list[dict] | None = None
+    day_rets: dict[str, float] | None = None
     if broker is not None:
         evaluated.add("broker_unreachable")
         try:
@@ -204,10 +205,29 @@ def run_monitor(cfg: MonitorConfig, broker=None, data=None, yahoo=None) -> dict[
                                             + ", ".join(f"{o['symbol']} {o['side']} {o['status']}" for o in bad),
                                             {"orders": today_orders},
                                             ["engine repairs an incomplete rebalance on up to 3 following runs"]))
-                findings += heartbeat.equity_findings(acct, positions, _day_returns(data, sorted(positions), today))
+                day_rets = _day_returns(data, sorted(positions), today)
+                findings += heartbeat.equity_findings(acct, positions, day_rets)
         except Exception as e:  # noqa: BLE001
             findings.append(Finding("broker_unreachable", LOG, f"{type(e).__name__}: {e}"[:500],
                                     {"log": log.lines[-10:]}, ["retried with backoff; fill/equity checks skipped"]))
+
+    # 3a. execution telemetry: join today's (and any older open) orders with fills + official opens (observation
+    # only, read-only calls, budgeted; a failure is a log note, never a finding: execution/telemetry.py)
+    execution: dict[str, Any] | None = None
+    try:
+        from alpha_bot.execution import telemetry
+
+        if cfg.write and broker is not None and (lay.report_dir / telemetry.JSON_NAME).exists() and not pre_close:
+            n = len(telemetry.monitor_join(lay.report_dir, broker, data, today, today_orders, log))
+            if n:
+                log(f"telemetry: {n} order(s) joined with fills and official opens")
+        if (lay.report_dir / telemetry.CSV_NAME).exists() or (lay.report_dir / telemetry.JSON_NAME).exists():
+            if cfg.write and (lay.report_dir / telemetry.CSV_NAME).exists():
+                telemetry.write_explanations(lay.report_dir)      # refresh the "explained" column
+            execution = telemetry.health_block(lay.report_dir, today)
+    except Exception as e:  # noqa: BLE001 - observation only
+        log(f"telemetry: failed ({type(e).__name__}: {e})"[:300])
+        execution = {"error": f"{type(e).__name__}: {e}"[:300]}
 
     # 3b. second-source price cross-check of held symbols (LOG only; monitor/crosscheck.py) ------------
     xcheck_path = lay.monitor_dir / "crosscheck.csv"
@@ -319,6 +339,11 @@ def run_monitor(cfg: MonitorConfig, broker=None, data=None, yahoo=None) -> dict[
               "last_successful_run": last_ok, "today": info, "tracking": metrics.get("tracking"),
               "fills": metrics.get("fills"), "metrics": {k: v for k, v in metrics.items() if k != "thresholds"},
               "thresholds": metrics.get("thresholds"), "selftest": selftest, "transitions": transitions}
+    if acct is not None:     # display only (monitor/dashboard.py "Today"): values fetched above, no tier/alert use
+        health["today_broker"] = {"equity": acct.equity, "last_equity": acct.last_equity, "cash": acct.cash,
+                                  "orders": today_orders, "day_returns": day_rets}
+    if execution is not None:
+        health["execution"] = execution
     if not cfg.write:
         health["flags"]["note"] = "dry-run: flags not written"
     mstate["last_check"] = health["generated_at"]
@@ -365,6 +390,14 @@ def run_monitor(cfg: MonitorConfig, broker=None, data=None, yahoo=None) -> dict[
 
             weekly_text = weekly_text.rstrip("\n") + "\n\n" + "\n".join(
                 weekly_section(xcheck_path, week_start(today), today))
+        try:
+            from alpha_bot.execution import telemetry
+
+            if (lay.report_dir / telemetry.CSV_NAME).exists() or (lay.report_dir / telemetry.JSON_NAME).exists():
+                weekly_text = weekly_text.rstrip("\n") + "\n\n" + "\n".join(
+                    telemetry.weekly_section(lay.report_dir, week_start(today), today))
+        except Exception as e:  # noqa: BLE001 - observation only
+            log(f"telemetry: weekly section failed ({type(e).__name__}: {e})"[:300])
         weekly_path = lay.weekly_dir / f"{today}.md"
         health["last_weekly"] = str(weekly_path.relative_to(root))
 
