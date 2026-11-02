@@ -1,12 +1,15 @@
 #!/bin/sh
-# Install the local fallback runner (src/alpha_bot/ops/fallback.py) as four launchd agents.
+# Install the local fallback runner (src/alpha_bot/ops/fallback.py) as five launchd agents: four local phases and
+# `dispatch` (asks GitHub to run a job whose cron did not fire, before the local deadline; a few seconds each).
 # Idempotent: re-running replaces the agents with the current plists.
 #
 #   ./scripts/install_fallback.sh            # set up ~/alpha-bot-fallback and load the agents
 #   ./scripts/uninstall_fallback.sh          # unload and remove them (keeps ~/alpha-bot-fallback)
 #
 # The Mac must be awake (and online) around the start times, Pacific: 06:12-06:30 (morning, the one that
-# trades), 12:40-12:50 (day-lab entries) and 15:00 (monitor). There is no pmset/caffeinate step: launchd
+# trades), 12:40-12:50 (day-lab entries) and 15:00 (monitor). Earlier, for a few seconds each, the dispatch agent
+# (05:06/05:20/06:06, 07:01/07:06, 12:31/12:34, 13:46/14:46) asks GitHub to run whatever its cron missed, so the
+# later local runs usually find GitHub's record and do nothing. There is no pmset/caffeinate step: launchd
 # runs a missed start once when the Mac wakes, and the script itself decides from the ET clock whether it
 # is still in time. Logs: ~/alpha-bot/logs/fallback.log. Nothing here ever notifies anyone.
 set -eu
@@ -37,7 +40,7 @@ fi
 mkdir -p "$AGENTS" "$HOME_DIR/alpha-bot/logs"
 
 # 2. agents (bootout first, so re-running is safe)
-for phase in morning postopen afternoon evening; do
+for phase in morning postopen afternoon evening dispatch; do
   label="com.alphabot.fallback.$phase"
   dst="$AGENTS/$label.plist"
   sed "s#__HOME__#$HOME_DIR#g" "$REPO/ops/launchd/$label.plist" > "$dst"

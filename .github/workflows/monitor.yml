@@ -39,7 +39,8 @@
 # Budget (jobs bill rounded up to the minute; GitHub Free blocks ALL runs at 2,000 min/month): selftest ~1 min
 # (reused) or ~4 (pytest) + 7 slots × ~1.15 + 2 lab monitors ≈ 12 min × ~22 weekdays ≈ 260 min/month, plus ~24 min
 # on the month-end evening (stock-slot dry runs). A manual dispatch is a practice run (run name "monitor (practice
-# run)", budget class `manual`): the gate asks the guard (`--job manual`); force=true overrides. The slot and lab jobs are essential and never budget-guarded; the
+# run)", budget class `manual`): the gate asks the guard (`--job manual`); force=true overrides. A dispatch with
+# fallback=true (the Mac fallback, cron missing) is the real monitor: run name "monitor", essential, no practice guard. The slot and lab jobs are essential and never budget-guarded; the
 # self-test (the pytest job and each slot's dry-run step) is: its job starts with a "Budget guard" step
 # (src/alpha_bot/ops/budget.py, stdlib only) that in AMBER lets it run on Mondays only and in RED never.
 #
@@ -47,7 +48,9 @@
 # see release.yml), never main HEAD; config/ ships with it, state stays on paper-reports. The `ref` dispatch
 # input (default last-green) runs another branch/sha by hand. This YAML itself is always main's: keep it thin.
 name: monitor
-run-name: ${{ github.event_name == 'workflow_dispatch' && 'monitor (practice run)' || 'monitor' }}
+# fallback=true: the Mac fallback's dispatch-first trigger when the 21:30 UTC cron didn't fire (ops/fallback.py
+# `dispatch`): the real evening monitor, named like the scheduled run so the budget scan classifies it essential.
+run-name: ${{ github.event_name == 'workflow_dispatch' && !inputs.fallback && 'monitor (practice run)' || 'monitor' }}
 
 on:
   schedule:
@@ -66,6 +69,10 @@ on:
         default: true
       force:
         description: "Run even if the budget guard would refuse this practice run (logged)"
+        type: boolean
+        default: false
+      fallback:
+        description: "The real evening monitor, dispatched by the Mac fallback because the cron didn't fire (not a practice run)"
         type: boolean
         default: false
 
@@ -126,7 +133,7 @@ jobs:
           ref: ${{ steps.release.outputs.ref }}
       - name: Budget guard (practice run)
         id: practice
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' && !inputs.fallback
         continue-on-error: true
         timeout-minutes: 3
         env:

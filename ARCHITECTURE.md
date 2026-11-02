@@ -221,7 +221,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 |---|---|
 | `ops/__init__.py` | Package docstring. |
 | `ops/budget.py` | GitHub Actions minute-budget guard (2,000 min/month), surplus planner, `ops/budget.json`. |
-| `ops/fallback.py` | Local fallback runner on Jeff's Mac: runs a job only when GitHub's run left no trace. |
+| `ops/fallback.py` | Local fallback runner on Jeff's Mac: `dispatch` first asks GitHub (workflow_dispatch) to run a job whose cron didn't fire; `run` runs it locally only when GitHub's run left no trace by the deadline. |
 | `ops/golive.py` | Read-only GO_LIVE Part B gates G1–G9 per candidate (slot1/8/5) from the repo + the paper-reports ref (`git ls-tree`/`show` only; forward-exam hook `golive_verdict`). Never enables anything. Not stdlib-only. |
 | `ops/release.py` | Release pointer: which commit trading runs (`last-green` if recorded green, else newest record). |
 | `ops/precheck.py` | Keyless no-op gates (retries, lab triggers, monitor non-session, self-test reuse); fail open. |
@@ -289,6 +289,13 @@ budget class `manual` (run name `(practice run)`). Model: ISSUES.md "Actions min
 
 Fallback flow (launchd phases morning / postopen / afternoon / evening, release pick, GitHub-trace plan, retries, no duplicate orders): [archived detail](./docs/history/architecture-detail-2026-11-02.md#local-fallback-opsfallbackpy-launchd-on-jeffs-mac)
 
+Dispatch first (2026-11-02, GitHub schedules arrived 8-10 h late or not at all): launchd `dispatch` (9 short starts a
+weekday) ─► calendar + paper-reports ─► `plan()` as of the phase's local deadline ─► missing job, no GitHub run queued
+(< 10 min) or running, not yet dispatched today (`<home>/dispatches.json`) ─► `POST .../actions/workflows/<wf>/dispatches`
+(ref main; inputs execute=true, ref=last-green, lab phase, monitor fallback=true: essential, never budget-skipped). Windows
+in `fallback.dispatch_window` (cron + 15 min .. deadline − 4 to 10 min). The phase `run` at the deadline is unchanged: GitHub
+record → nothing; run in progress → wait; nothing → local run. Late crons / double runs: deterministic client order ids.
+
 ## Key design rules
 
 - **One code path for every mode.** Backtest, paper, and live differ only in the injected data source and broker.
@@ -339,7 +346,7 @@ Versions are locked with hashes in `requirements.txt` (runtime) and `requirement
 | `ops/routines/research_engineer.md` | The daily cloud routine's prompt and settings (model, schedule, tools, network). |
 | `ops/routines/ai_analyst.md` | FWD-AI-1 daily scoring routine (prompt, settings); frozen rubric v1.0 in `ops/routines/ai_analyst_rubric.md`. |
 | `research/QUEUE.md` | The research idea queue (YAML block; rules for picking, adding, removing; `tests/test_research_queue.py`). |
-| `ops/launchd/` | launchd plists for the fallback runner (morning, postopen, afternoon, evening). |
+| `ops/launchd/` | launchd plists for the fallback runner (morning, postopen, afternoon, evening; `dispatch`: the dispatch-first trigger). |
 | `scripts/install_fallback.sh`, `scripts/uninstall_fallback.sh` | Install / remove the launchd fallback agents. |
 | `scripts/local_dryrun_all.sh` → `scripts/local_dryrun.py` | Mac practice run (CLAUDE.md §7): every workflow job as a dry run with `ops/fallback.py`'s commands, one slot's keys per child, CI env, `.env` off, scratch `paper-reports` archive + COW cache; `--ref last-green` via `git worktree`. |
 | `docs/GO_LIVE.md` | Go-live runbook: gates G1–G9, key isolation, capital cap, kill switch. |

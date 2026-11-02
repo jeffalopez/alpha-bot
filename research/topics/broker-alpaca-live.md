@@ -1,6 +1,6 @@
 # Broker, Alpaca facts and live readiness
 
-> **Last reviewed:** 2026-11-02 (auction cutoffs, calendar) · **Re-verify by:** 2027-01-31 (fees, paper limits, data plans, PDT, GitHub features); 2027-04-30 (order types)
+> **Last reviewed:** 2026-11-02 (auction cutoffs, calendar; GitHub schedule reliability) · **Re-verify by:** 2027-01-31 (fees, paper limits, data plans, PDT, GitHub features); 2027-04-30 (order types)
 > **Grade summary:** A for facts verified on Alpaca/FINRA/SEC docs plus read-only probes; B/C flagged inline
 > **Related slots:** all slots (execution); GO_LIVE gate G8 reads these dates
 > Part of the research knowledge base: read [RESEARCH.md](../../RESEARCH.md) first; conventions in [research/README.md](../README.md).
@@ -277,3 +277,61 @@ Sources: [SEC fee rate advisory 2026](https://www.sec.gov/rules-regulations/fee-
 [GitHub Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions) ·
 [GitHub plans](https://docs.github.com/en/get-started/learning-about-github/githubs-plans) ·
 [GitHub Pro price (third-party)](https://creditforstartups.com/resources/github-pro-pricing)
+
+## GitHub Actions scheduled runs: reliability (2026-11-02)
+
+**Researched:** 2026-11-02 (fresh search + read-only Actions API on our repo) · **Re-verify by:** 2027-02-01
+**Grade:** A for what our repo's API shows; A for GitHub's documented caveats; C for the cause (not confirmed by GitHub)
+
+**What happened on the first trading day (Mon 2026-11-02; API `actions/runs?event=schedule`, read at 17:24 UTC).**
+All six workflows `state: active` (none `disabled_inactivity` / `disabled_manually`; the repo is private, created
+2026-10-31 22:07 UTC). Only **two** schedule runs existed in the repo's whole history, both very late:
+paper-trade's prewarm `30 5 ...` arrived at **13:42 UTC (+8 h 12 min)** and release `15 7 * * 1-5` at **17:02 UTC
+(+9 h 47 min)**. No run at all (yet) for paper-trade `50 12`, `50 13`, `45 14`, daylab `50 12`/`15 13`/`50 13`/
+`45 14`, i.e. 4-5 h overdue at the time of the check. Meanwhile ~45 `workflow_dispatch` runs (10-31 → 11-02) and
+every `push` run started within about a minute. The Mac fallback placed every trade (09:12 ET) and the post-open
+pass (10:16 ET). githubstatus.com history: no incident on 11-01 or 11-02; the last Actions incident was 10-30
+("delays affecting Actions workflows, Pages deployments, and webhook events"), resolved. The last pushes touching
+`.github/workflows/` before the 12:50 UTC cron were at ~07:47 UTC (no push between 07:47 and 17:12 UTC), so "a
+push re-registers the schedule just before it fires" doesn't explain the missing 12:50-14:45 runs. Anthropic cloud
+routines were late the same day (a run_once for 15:20 UTC had no session by 16:14).
+
+**What GitHub documents (A, docs.github.com "Events that trigger workflows" → schedule).** "The `schedule` event can
+be delayed during periods of high loads of GitHub Actions workflow runs. High load times include the start of every
+hour. If the load is sufficiently high enough, some queued jobs may be dropped." Schedules run only from the default
+branch's latest commit; public repos' schedules are disabled after 60 days without activity (not our case: private,
+active). There is no delivery guarantee or SLA for schedules. `workflow_dispatch` via REST (`POST
+/repos/{owner}/{repo}/actions/workflows/{id}/dispatches`, body `ref` + up to 25 `inputs`; classic tokens need `repo`)
+answers 200 with the run id (204 on older API versions); unknown inputs are rejected.
+
+**Community reports (C, anecdotal).** github.com/orgs/community discussions #201472 (Jul-Aug 2026, private repo:
+schedules "often delayed by 5 to 7 hours", one day missing entirely, dispatch always worked; GitHub's status page
+reported ~3 h average schedule delay on one of those days; read in full), #203473 / #206028 / #208729 / #210059 (search
+summaries only, unverified: schedule never
+fires while dispatch works, no staff root cause). The standard workaround is an external scheduler calling the
+dispatch API (dev.to ksivamuthu; upptime 2021: schedules are "not recommended ... for production tasks that require
+execution guarantee").
+
+**Best evidence for the cause (C).** Not a configuration error (active, default branch, valid crons, the prewarm and
+release crons did eventually fire). It looks like GitHub's scheduler delivering this repo's schedule events with a
+lag of 8-10 h (and possibly dropping some), consistent with the documented high-load behaviour and the community
+reports, and possibly worse for a repo whose schedules are brand new (first weekday after creation; unverified).
+If the lag holds, the 12:50-14:45 UTC crons may still arrive in the evening: harmless (the paper engine no-ops
+outside [06:00, 09:25) ET, the lab's repair outside [open, open + 120), a late 12:50 lab run inside 15:00-15:48 ET
+would make that day's regular entry decision once), but each bills its minutes.
+
+**What it means for the bot.** Never depend on GitHub's cron alone for an order deadline. Since 2026-11-02 the Mac
+fallback first *dispatches* the missing workflow 15 min after its cron (`ops/fallback.py` "dispatch first"; launchd
+`com.alphabot.fallback.dispatch`), so GitHub's runners do the work, and runs it locally only if that left no record
+by the deadline. Re-check: whether schedules start arriving on time once the repo is older (compare `created_at`
+with the cron for a week: `gh api 'repos/jeffalopez/alpha-bot/actions/runs?event=schedule'`); if they don't, open a
+GitHub Support ticket with the run list.
+
+Sources: [GitHub docs: schedule event](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) ·
+[GitHub REST: create a workflow dispatch event](https://docs.github.com/en/rest/actions/workflows#create-a-workflow-dispatch-event) ·
+[githubstatus.com history](https://www.githubstatus.com/history) ·
+[community #201472](https://github.com/orgs/community/discussions/201472) ·
+[community #203473](https://github.com/orgs/community/discussions/203473) ·
+[community #206028](https://github.com/orgs/community/discussions/206028) ·
+[dev.to: scheduled workflow limitations](https://dev.to/ksivamuthu/github-actions-scheduled-workflows-understanding-the-limitations-and-possible-solutions-5hm5) ·
+[upptime: schedule not working](https://upptime.js.org/blog/2021/01/22/github-actions-schedule-not-working/)

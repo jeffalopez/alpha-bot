@@ -474,7 +474,9 @@ def test_practice_dispatches_ask_the_guard_and_scheduled_runs_never_do(wf_name, 
     wf = _wf(wf_name)
     steps = wf["jobs"][job_id]["steps"]
     g = next(s for s in steps if s.get("id") == "practice")
-    assert g["name"].startswith(B.GUARD_STEP) and g["if"] == "github.event_name == 'workflow_dispatch'"
+    # monitor: a fallback=true dispatch (the Mac's dispatch-first trigger, ops/fallback.py) is the real monitor
+    want = "github.event_name == 'workflow_dispatch'" + (" && !inputs.fallback" if wf_name == "monitor.yml" else "")
+    assert g["name"].startswith(B.GUARD_STEP) and g["if"] == want
     assert "alpha_bot.ops.budget check --job manual --cost" in g["run"]
     assert g["run"].startswith("PYTHONPATH=src python3 ")
     assert g["env"]["BUDGET_FORCE"] == "${{ inputs.force }}" and g.get("continue-on-error") is True

@@ -3,10 +3,13 @@
     python -m alpha_bot.ops.fallback setup                       # clone code + paper-reports, seed caches
     python -m alpha_bot.ops.fallback status --phase morning      # detection only: what is present / missing
     python -m alpha_bot.ops.fallback run --phase morning|postopen|afternoon|evening [--dry-run [--as-of ISO]]
+    python -m alpha_bot.ops.fallback dispatch [--phase P] [--dry-run [--as-of ISO]]   # ask GitHub to run what's missing
 
 launchd (ops/launchd/, scripts/install_fallback.sh) starts ``run`` a few minutes after each GitHub
 schedule's grace deadline. The script itself decides from the ET clock and the Alpaca calendar whether
-to act, so an early, late or repeated start is harmless.
+to act, so an early, late or repeated start is harmless. Earlier, the ``dispatch`` agent asks GitHub (workflow_dispatch)
+to run any job that is still missing 15 min after its cron, so the local run is only the last resort (see
+"dispatch first" below).
 
 **What it does.** For every job of the phase it looks at the ``paper-reports`` branch for evidence
 that GitHub already ran that job for today's session (``*_ran`` functions below). Only a job with no
@@ -134,6 +137,10 @@ class Paths:
     @property
     def rejected(self) -> Path:
         return self.home / "rejected"
+
+    @property
+    def ledger(self) -> Path:
+        return self.home / "dispatches.json"
 
     def run_dir(self, name: str) -> Path:
         return self.home / "run" / name
@@ -388,6 +395,8 @@ POLL_S = 30
 MAX_GH_WAIT = timedelta(minutes=25)   # a run stuck longer than this: give up (the lock must not block all day)
 RUN_MAX_AGE_H = 6        # an unfinished run older than this isn't today's job (e.g. the 05:30 UTC prewarm)
 GH_USER = "jeffalopez"
+QUEUED_STATUSES = ("queued", "waiting", "pending", "requested")
+QUEUED_STALE = timedelta(minutes=10)   # queued this long without a runner: treat as not running (see github_checker)
 
 
 def repo_slug(url: str) -> str | None:
@@ -439,7 +448,8 @@ def github_checker(slug: str | None, clock: Callable[[], datetime] = lambda: dat
         runs = data.get("workflow_runs") if isinstance(data, dict) else None
         if not isinstance(runs, list):
             return None
-        since = clock() - timedelta(hours=RUN_MAX_AGE_H)
+        now = clock()
+        since = now - timedelta(hours=RUN_MAX_AGE_H)
         for r in runs:
             if not isinstance(r, dict) or r.get("status") == "completed":
                 continue
@@ -447,8 +457,13 @@ def github_checker(slug: str | None, clock: Callable[[], datetime] = lambda: dat
                 created = datetime.fromisoformat(str(r.get("created_at")).replace("Z", "+00:00"))
             except ValueError:
                 continue
-            if created >= since:
-                return True
+            if created < since:
+                continue
+            # A run that never left the queue isn't running anything: it can't race us now, and when it starts later
+            # it finds today's state and order ids (the late-cron race). Don't let it block the local run.
+            if r.get("status") in QUEUED_STATUSES and now - created >= QUEUED_STALE:
+                continue
+            return True
         return False
     return check
 
@@ -515,6 +530,123 @@ class _GithubGate:
             if j.action == "skip" or (report_only and "GitHub" in j.reason):
                 log.info("%-18s %-7s %s", j.name, j.action, j.reason)
         return ready, pending, (min(waits) if waits else 0.0)
+
+
+# ====================================================================== dispatch first (a second trigger)
+# GitHub's `schedule` event is best effort ("can be delayed during periods of high loads ... some queued jobs may be
+# dropped", docs.github.com, events that trigger workflows). On 2026-11-02 every trading cron of this repo was missing
+# and two others arrived 8-10 h late (research/topics/broker-alpaca-live.md → GitHub Actions scheduled runs), while
+# workflow_dispatch runs started within a minute all weekend. So before the local deadline the fallback first ASKS
+# GitHub to run the job (`dispatch`, launchd agent com.alphabot.fallback.dispatch): the Mac is awake for a few
+# seconds and GitHub's runners do the work. The later `run` at the deadline then finds the dispatched run's record
+# (present), or waits for it while it is in progress (_GithubGate), or, if it produced nothing, runs locally exactly
+# as before. Trading no longer depends on only one of {GitHub cron, the Mac at the deadline}.
+#
+# Dispatch windows (ET) open DISPATCH_GRACE after the cron the job normally comes from (a working, slightly late cron
+# is not doubled) and close a few minutes before the local deadline (a dispatched run has time to finish):
+#   morning    12:50 UTC + 15 = 08:05 EST / 09:05 EDT  ..  open - 22 (09:08)                     local run 09:12
+#   postopen   first of 13:50/14:45 UTC after open + 5, + 15 = 10:00 EST / 10:05 EDT  ..  open + 41   local 10:15
+#   afternoon  close - 30 (15:30; the 15:20 ET cron + 10)  ..  close - 24 (15:36)                local 15:40
+#   evening    21:30 UTC + 15 = 16:45 EST / 17:45 EDT  ..  17:50                                local 18:00
+# Inputs = the scheduled run's: execute=true, ref=last-green (the verified release a scheduled run resolves), the
+# lab's phase (repair for the post-open run), monitor fallback=true (the real monitor, no practice guard). These
+# dispatches are named like scheduled runs, so the budget scan classifies them essential: never budget-skipped.
+# At most one successful dispatch per (session, phase, workflow) (ledger <home>/dispatches.json); a failed one
+# (no token, network, 4xx/5xx) is retried by the next start in the window, and the local run covers it anyway.
+# The token (Jeff's gh login, _gh_token) is used only for this POST and the read-only runs API; it is never put in
+# a child's environment (job_env builds that from scratch).
+DISPATCH_GRACE = timedelta(minutes=15)
+DISPATCH_BRANCH = "main"        # the YAML always comes from main; the code it runs is inputs.ref (last-green)
+RELEASE_INPUT = "last-green"
+DISPATCH_KINDS = ("paper", "paper_postopen", "daylab_am", "daylab_repair", "daylab_pm", "monitor", "monitor_lab",
+                  "combined")   # virtual rides along with a paper dispatch; it alone never triggers one
+LEDGER_DAYS = 10
+
+
+def _cron_et(day: date, hh: int, mm: int) -> datetime:
+    """A UTC cron time on `day`, in ET."""
+    return datetime.combine(day, time(hh, mm), UTC).astimezone(NY)
+
+
+def dispatch_window(phase: str, s: Session) -> tuple[datetime, datetime]:
+    """[from, until) in ET in which `dispatch` asks GitHub to run `phase`'s missing jobs (empty if from >= until)."""
+    o, c, day = s.open.astimezone(NY), s.close.astimezone(NY), s.date
+    if phase == "morning":
+        return _cron_et(day, 12, 50) + DISPATCH_GRACE, o - timedelta(minutes=22)
+    if phase == "postopen":
+        hi = o + POSTOPEN_DEADLINE - timedelta(minutes=4)
+        crons = [t for t in (_cron_et(day, 13, 50), _cron_et(day, 14, 45)) if t >= o + timedelta(minutes=5)]
+        return (crons[0] + DISPATCH_GRACE if crons else hi), hi
+    if phase == "afternoon":
+        return c - timedelta(minutes=30), c - timedelta(minutes=24)
+    if phase == "evening":
+        return _cron_et(day, 21, 30) + DISPATCH_GRACE, datetime.combine(day, time(17, 50), NY)
+    raise ValueError(f"phase must be one of {PHASES}, got {phase!r}")
+
+
+def dispatch_requests(phase: str, jobs: list[Job]) -> list[tuple[str, dict[str, str]]]:
+    """(workflow file, inputs) to dispatch for the jobs of `phase` that are missing (action "run" at the local
+    deadline). Inputs mirror the scheduled run; strings, as the dispatch API takes them."""
+    missing = [j for j in jobs if j.action == "run"]
+    trig = [j for j in missing if j.kind in DISPATCH_KINDS]
+    out: list[tuple[str, dict[str, str]]] = []
+    paper = sorted({j.slot for j in trig if j.kind in ("paper", "paper_postopen") and j.slot})
+    if paper:
+        virtual = phase == "morning" and any(j.kind == "virtual" for j in missing)
+        out.append(("paper-trade.yml", {"execute": "true", "slot": paper[0] if len(paper) == 1 else "all",
+                                        "virtual": "true" if virtual else "false", "ref": RELEASE_INPUT}))
+    if any(j.kind in ("daylab_am", "daylab_repair", "daylab_pm") for j in trig):
+        out.append(("daylab.yml", {"execute": "true", "phase": "repair" if phase == "postopen" else "auto",
+                                   "ref": RELEASE_INPUT}))
+    if any(j.kind in ("monitor", "monitor_lab", "combined") for j in trig):
+        out.append(("monitor.yml", {"fallback": "true", "ref": RELEASE_INPUT, "weekly": "auto", "selftest": "true"}))
+    return out
+
+
+def _github_post(url: str, token: str, body: dict) -> int:
+    import urllib.request
+
+    req = urllib.request.Request(url, data=json.dumps(body).encode(), method="POST",
+                                 headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json",
+                                          "X-GitHub-Api-Version": "2022-11-28", "Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=20) as r:  # noqa: S310 - fixed https://api.github.com URL
+        return int(r.status)
+
+
+def github_dispatcher(slug: str | None) -> Callable[[str, dict[str, str]], tuple[bool, str]]:
+    """(workflow file, inputs) → (dispatched?, detail). Never raises; the token is never logged or returned."""
+    def send(workflow: str, inputs: dict[str, str]) -> tuple[bool, str]:
+        if not slug:
+            return False, "no GitHub repo (origin is not github.com)"
+        token = _gh_token()
+        if not token:
+            return False, "no gh token"
+        try:
+            st = _github_post(f"https://api.github.com/repos/{slug}/actions/workflows/{workflow}/dispatches", token,
+                              {"ref": DISPATCH_BRANCH, "inputs": inputs})
+        except Exception as e:  # noqa: BLE001 - HTTPError (422 unknown input, 403, 5xx), network: not dispatched
+            return False, f"{type(e).__name__} {getattr(e, 'code', '') or ''}".strip()[:120]
+        return (200 <= st < 300), f"HTTP {st}"
+    return send
+
+
+def _safe(check: Callable[[str], bool | None], workflow: str) -> bool | None:
+    try:
+        return check(workflow)
+    except Exception:  # noqa: BLE001 - unknown
+        return None
+
+
+def load_ledger(path: Path) -> dict:
+    return _json(path) or {}
+
+
+def save_ledger(path: Path, ledger: dict, today: date) -> None:
+    keep = {d: v for d, v in ledger.items() if d >= str(today - timedelta(days=LEDGER_DAYS))}
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(keep, indent=1, sort_keys=True))
+    tmp.replace(path)
 
 
 # ====================================================================== commands (mirror the workflows)
@@ -749,7 +881,9 @@ class Fallback:
     plan_only: bool = False                     # `status`: detection only, nothing runs (implies dry_run)
     reexec: Callable[[], None] | None = None    # restart on new code (default: os.execve of this command)
     github_active: Callable[[str], bool | None] | None = None   # workflow file → run in progress? (None: unknown)
+    github_dispatch: Callable[[str, dict[str, str]], tuple[bool, str]] | None = None   # default: github_dispatcher
     jobs: list[Job] = field(default_factory=list)
+    dispatches: list[dict] = field(default_factory=list)    # `dispatch`: what was (or would be) dispatched, and why
     _slept: float = field(default=0.0, repr=False)
 
     def __post_init__(self) -> None:
@@ -780,6 +914,91 @@ class Fallback:
         if res.get("status") == "reexec":      # lock released first: the new process takes it again
             (self.reexec or _reexec_self)()
         return res
+
+    # -------------------------------------------------------------- dispatch first (see dispatch_window)
+    def dispatch(self) -> dict:
+        """Ask GitHub to run every missing job of the phases whose dispatch window is open now (``phase`` None =
+        any phase). Short: no engine runs here, nothing is committed; the later ``run`` decides as before."""
+        p = self.paths
+        if (p.home / "DISABLE").exists():
+            log.info("dispatch: %s exists; fallback disabled", p.home / "DISABLE")
+            return {"status": "disabled"}
+        try:
+            with instance_lock(p.lock):
+                return self._dispatch()
+        except LockBusy as e:
+            log.info("dispatch: %s; exiting", e)
+            return {"status": "busy"}
+
+    def _dispatch(self) -> dict:
+        p = self.paths
+        tag = f"dispatch{' [dry-run]' if self.dry_run else ''}"
+        env = self.env if self.env is not None else load_env(p)
+        now = self.clock()
+        if self.cfg is None:
+            from alpha_bot.execution.slots import load_slots
+            self.cfg = load_slots(p.code / "config" / "paper_slots.yml")
+        cal = self.calendar or alpaca_sessions(self.cfg, env)
+        try:
+            rows = cal(now.date() - timedelta(days=10), now.date())
+        except Exception as e:  # noqa: BLE001 - unknown calendar: dispatch nothing (the run fails closed too)
+            log.error("%s: calendar unavailable (%s): doing nothing", tag, e)
+            return {"status": "no_calendar", "error": str(e)}
+        session = next((s for s in rows if s.date == now.date()), None)
+        prev = max((s.date for s in rows if s.date < now.date()), default=None)
+        if session is None:
+            log.info("%s: %s is not a trading session: nothing to do", tag, now.date())
+            return {"status": "not_session", "day": str(now.date())}
+        phases = [self.phase] if self.phase in PHASES else list(PHASES)
+        active = [ph for ph in phases if dispatch_window(ph, session)[0] <= now < dispatch_window(ph, session)[1]]
+        if not active:
+            log.info("%s: %s ET is outside every dispatch window (%s)", tag, f"{now:%H:%M}", ", ".join(
+                f"{ph} {dispatch_window(ph, session)[0]:%H:%M}-{dispatch_window(ph, session)[1]:%H:%M}"
+                for ph in phases))
+            return {"status": "outside_window"}
+        repo = self.repo or Repo(p.reports, rejected_dir=p.rejected)
+        try:
+            log.info("%s: paper-reports %s", tag, repo.sync() if not self.dry_run else self._sync_readonly(repo))
+        except GitError as e:     # no state to judge from: don't dispatch blind (the run fails closed the same way)
+            log.error("%s: paper-reports unavailable (%s): doing nothing", tag, e)
+            return {"status": "git_unavailable", "error": str(e)}
+        slug = repo_slug(repo.git("remote", "get-url", "origin", check=False).stdout.strip())
+        check = self.github_active or github_checker(slug)
+        send = self.github_dispatch or github_dispatcher(slug)
+        ledger = load_ledger(p.ledger)
+        today = ledger.setdefault(str(session.date), {})
+        self.dispatches = []
+        # GitHub holds every slot's keys as secrets, whatever the Mac's .env has: judge "missing" as if each key were
+        # set (placeholders, only for planning; dispatch never starts an engine and never passes env anywhere)
+        gh_env = {**env, **{k: env.get(k) or "(github secret)" for s in self.cfg.slots.values()
+                            for k in (s.key_env, s.secret_env)}}
+        for ph in active:
+            # judged as the local run will judge it at its deadline: "run" there = missing = worth dispatching
+            deadline = min(w[0] for w in windows(ph, session).values())
+            self.jobs = plan(ph, max(now, deadline), session, prev, self.cfg, repo.path, gh_env)
+            for j in self.jobs:
+                log.info("%s: %-9s %-18s %-7s %s", tag, ph, j.name, j.action, j.reason)
+            for wf, inputs in dispatch_requests(ph, self.jobs):
+                rec = {"phase": ph, "workflow": wf, "inputs": inputs, "at": now.isoformat(timespec="seconds")}
+                key = f"{ph}/{wf}"
+                busy: bool | None = None
+                if key in today:
+                    rec["result"] = f"already dispatched at {today[key].get('at', '?')}: not again"
+                elif (busy := _safe(check, wf)) is True:
+                    rec["result"] = f"a GitHub {wf} run is queued/in progress: not dispatching"
+                elif self.dry_run:
+                    rec["result"] = "dry-run: would dispatch" + ("" if busy is False else " (GitHub status unknown)")
+                else:
+                    ok, detail = send(wf, inputs)
+                    rec["result"] = ("dispatched" if ok else "dispatch failed") + f" ({detail})"
+                    if ok:
+                        today[key] = {"at": rec["at"], "inputs": inputs}
+                        save_ledger(p.ledger, ledger, session.date)
+                log.info("%s: %s %s %s: %s", tag, ph, wf, json.dumps(inputs, sort_keys=True), rec["result"])
+                self.dispatches.append(rec)
+        if not self.dispatches:
+            log.info("%s: nothing missing in %s: nothing to dispatch", tag, ", ".join(active))
+        return {"status": "ok", "dispatches": self.dispatches}
 
     def _run(self) -> dict:
         p = self.paths
@@ -824,6 +1043,11 @@ class Fallback:
             return {"status": "git_unavailable", "error": str(e)}
         check = self.github_active or github_checker(repo_slug(
             repo.git("remote", "get-url", "origin", check=False).stdout.strip()))
+        disp = {k: v for k, v in load_ledger(p.ledger).get(str(session.date), {}).items()
+                if k.startswith(f"{self.phase}/")}
+        if disp:       # a dispatched GitHub run that left no record by now is covered below exactly like a missing cron
+            log.info("%s: dispatched to GitHub earlier: %s", tag,
+                     ", ".join(f"{k} at {v.get('at')}" for k, v in disp.items()))
         done: dict[str, Job] = {}          # run, or given up on (GitHub still running): final for this process
         ran: set[str] = set()
         gate = _GithubGate(check)
@@ -1127,7 +1351,7 @@ def _setup_logging(paths: Paths, verbose: bool = True) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("command", choices=["run", "status", "setup"])
+    p.add_argument("command", choices=["run", "status", "setup", "dispatch"])
     p.add_argument("--phase", choices=PHASES)
     p.add_argument("--dry-run", action="store_true", help="never submit, commit or push (engines get --dry-run)")
     p.add_argument("--as-of", default=None, help="ISO time (ET if naive) to evaluate; implies --dry-run for run")
@@ -1143,13 +1367,17 @@ def main(argv: list[str] | None = None) -> int:
         for line in setup(paths, a.origin) or ["already set up"]:
             log.info("setup: %s", line)
         return 0
-    if not a.phase:
-        p.error("--phase is required")
     now = None
     if a.as_of:
         now = datetime.fromisoformat(a.as_of)
         now = now if now.tzinfo else now.replace(tzinfo=NY)
     dry = a.dry_run or a.as_of is not None
+    if a.command == "dispatch":      # --phase optional: every phase whose dispatch window is open now
+        res = Fallback(paths, a.phase or "", dry_run=dry, now=now).dispatch()
+        return 0 if res.get("status") != "ok" or all(not d["result"].startswith("dispatch failed")
+                                                    for d in res.get("dispatches", [])) else 1
+    if not a.phase:
+        p.error("--phase is required")
     if a.command == "run" and not dry:
         keep_awake()
     res = Fallback(paths, a.phase, dry_run=dry, now=now, plan_only=a.command == "status").run()
