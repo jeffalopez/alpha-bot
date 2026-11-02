@@ -1,0 +1,58 @@
+{
+ "check": "bp_clipped",
+ "clean_checks": 0,
+ "clear_after": 1,
+ "consecutive": 1,
+ "detail": "session 2026-11-02: buys cut by $15,424 to fit buying power $995,000 (repair buys the rest)",
+ "evidence": {
+  "bp_clipped": {
+   "available": 995000.0,
+   "binding": "cash",
+   "cash_available": 1000000.0,
+   "clipped_reserve": 15423.53592833993,
+   "emulated_multiplier_1": false,
+   "legs": [
+    {
+     "client_order_id": "ab-20261102-slot9-037ce9-SPY-bw",
+     "leg": "w",
+     "qty_after": 1290.0,
+     "qty_before": 1310.0,
+     "reserve_price": 770.83,
+     "symbol": "SPY"
+    },
+    {
+     "client_order_id": "ab-20261102-slot9-037ce9-SPY-bf",
+     "leg": "f",
+     "qty_after": 0.0,
+     "qty_before": 0.008998,
+     "reserve_price": 770.83,
+     "symbol": "SPY"
+    }
+   ],
+   "order_buying_power": 1000000.0,
+   "reserve_after": 994370.7000000001,
+   "reserve_before": 1009794.23592834,
+   "safety": 0.005
+  },
+  "report": "reports/slot9/2026-11-02.json",
+  "run_ids": []
+ },
+ "first_seen": "2026-11-02",
+ "history": [
+  {
+   "day": "2026-11-02",
+   "detail": "session 2026-11-02: buys cut by $15,424 to fit buying power $995,000 (repair buys the rest)",
+   "tier": "LOG"
+  }
+ ],
+ "id": "bp_clipped",
+ "last_eval": "2026-11-02",
+ "last_seen": "2026-11-02",
+ "occurrences": 1,
+ "reproduce": "jq .bp_clipped <paper-reports>/reports/<slot>/2026-11-02.json",
+ "self_heal": [],
+ "status": "open",
+ "suggested_cause": "Collared limit buys reserve buying power at their limit (prior close x (1 + collar)); at max_margin_multiplier 1 an all-in plan doesn't fit. The engine clipped the buys; the repair path buys the rest after the fills.",
+ "tier": "LOG",
+ "title": "Buys were cut to fit the account's buying power"
+}
