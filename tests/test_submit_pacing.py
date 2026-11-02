@@ -230,6 +230,42 @@ def test_cutoff_mid_submission_stops_new_orders_and_reports_partial(bars, tmp_pa
     assert rep2["status"] == "noop" and len(fb.orders) == n
 
 
+def test_cutoff_leftovers_go_to_the_next_sessions_morning_run(bars, tmp_path):
+    """Review 2026-11-02 (4), what really happens to the legs a mid-submission cutoff left unsent (and what the
+    error, the report rows and the alert say): the cutoff is `window_end` (09:25 ET), so no same-morning run is in
+    the window any more (the 13:50 UTC retry = 08:50 EST runs BEFORE it; in summer 09:50 EDT, after it: a no-op);
+    the post-open pass is blocked because the morning didn't complete; the NEXT session's morning run re-plans
+    from the positions and buys them."""
+    fb, ab = _world(bars, time(9, 24, 30))
+    cfg = _cfg(tmp_path)
+    rep = _run(cfg, ab, bars)
+    part = rep["partial_submission"]
+    assert part["left_for"] == "the next session's morning run"
+    assert rep["error"].endswith(f"{part['not_submitted']} left for the next session's morning run (the OPG window "
+                                 f"is closed and the post-open pass needs a completed morning)")
+    left = [r for r in rep["orders"] if r["status"].startswith("not submitted (OPG cutoff")]
+    assert left and all(r["status"] == "not submitted (OPG cutoff passed; left for the next session's morning run)"
+                        for r in left)
+    assert any(a.endswith("left for the next session's morning run (the OPG window is closed and the post-open "
+                          "pass needs a completed morning)") for a in rep["alerts"])
+    unsent = {r["symbol"] for r in left}
+    closes = {s: float(df["close"].iloc[-1]) for s, df in bars.items()}
+    fb.fill_at_open(closes)                                               # 09:30: what was sent fills
+    fb.now = datetime.combine(FILL, time(9, 45), NY)                      # the 14:45 UTC post-open cron
+    po_rep = _run(_cfg(tmp_path, phase="postopen"), ab, bars)
+    assert po_rep["status"] == "noop" and "has not completed" in po_rep["reason"]
+    n = len(fb.orders)
+    fb.now = datetime.combine(FILL, time(8, 50), NY) + timedelta(days=1)  # Nov 3, 13:50 UTC
+    fb.set_close(closes)
+    nxt = {s: pd.concat([df, df.iloc[[-1]].set_axis([pd.Timestamp(FILL)])]) for s, df in bars.items()}
+    rep2 = _run(cfg, ab, nxt)
+    assert rep2["status"] == "ok" and rep2["fill_date"] == "2026-11-03", (rep2.get("error"), rep2["checks"])
+    bought = {o["symbol"] for o in list(fb.orders.values())[n:] if o["side"] == "buy"}
+    assert unsent <= bought
+    cids = [o["client_order_id"] for o in fb.orders.values()]
+    assert len(cids) == len(set(cids))
+
+
 def test_retry_run_and_fallback_never_double_submit(bars, tmp_path):
     """(5): the 12:50 run stops after an error mid-loop; the 13:50 retry (same state) sends only the rest; a
     Mac fallback on a stale state submits nothing new; a run after completion is a no-op."""
