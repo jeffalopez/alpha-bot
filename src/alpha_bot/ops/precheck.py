@@ -26,7 +26,8 @@ Evidence used (written by the engines on paper-reports):
   pre-open retries skip when today's morning run already ran OK (runs.log) and no order intent of today is
   unsent; the first post-open run (repair of Alpaca's partial OPG fills, multi-night CLS sells) always runs, a
   second one skips; between 11:30 and 14:50 (EST 19:20/19:36 UTC) and from 15:48 (EDT 20:20/20:36 UTC, after the
-  CLS cutoff) nothing can be decided (``entry_status``): skip; in the entry window the primary :20 run always
+  CLS cutoff) nothing can be decided (``entry_status``): skip, as on an early-close day (an earlier run logged
+  ``entry=early_close``); in the entry window the primary :20 run always
   runs and the :36 retry skips once today's decision is recorded and every entry order of today was sent.
 - monitor (the self-test job): ``session=false`` (skip the slot / lab / combined jobs) only when today's paper
   runs logged "not a trading day" and nothing else, and it isn't a Friday (weekly digest); ``reuse=true`` (skip
@@ -222,6 +223,10 @@ def daylab_gate(src, slot: str, trigger: str, now: datetime) -> tuple[bool, str]
         if post and not _unsent_today(state, day):
             return False, f"the post-open run already ran OK at {post[-1]['t']:%H:%M} ET"
         return True, "first post-open run of the day (repair of partial OPG fills, multi-night CLS sells)"
+    if any(x.get("entry") == "early_close" for x in ok):
+        # the engine itself said so (calendar close < 16:00, entries off): from 11:30 ET there is nothing left
+        # to do -- a multi-night CLS sell of a 13:00 close is the post-open run's, any later sell is after it
+        return False, "early close today (an earlier run logged entry=early_close): no entries, market closed"
     if t < LAB_ENTRY_FROM:
         return False, f"{et:%H:%M} ET: before the entry window; exits are covered by the post-open and 15:20 runs"
     if t >= LAB_ENTRY_CUTOFF:

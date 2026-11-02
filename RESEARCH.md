@@ -224,7 +224,7 @@ Trial registry: `research/trials.csv` (N = 297 distinct after the 2026-11 dedup)
 | Topic file | What's in it | Last reviewed | Re-verify by |
 |---|---|---|---|
 | [strategy-evidence](research/topics/strategy-evidence.md) | What beats the market (verdict), stock-selection signals, timing/allocation/ML/intraday evidence review, monthly scout 2026-11 (anomaly decay, vol targeting, LLM look-ahead, attention) | 2026-11-01 | 2027-11-01 (scout Alpaca items 2027-01-31) |
-| [broker-alpaca-live](research/topics/broker-alpaca-live.md) | Broker choice, Alpaca paper limits, trading API rate limit (200/min, 2026-11-01), order types (OPG, fractional, client ids), data plans, PDT rule, small-account/live readiness and GitHub live-key isolation | 2026-11-01 | 2027-01-31 (order types 2027-04-30) |
+| [broker-alpaca-live](research/topics/broker-alpaca-live.md) | Broker choice, Alpaca paper limits, trading API rate limit (200/min, 2026-11-01), order types (OPG, fractional, client ids; OPG/CLS cutoffs + 2026 half days re-verified 2026-11-02), data plans, PDT rule, small-account/live readiness and GitHub live-key isolation | 2026-11-01 | 2027-01-31 (order types 2027-04-30) |
 | [leverage-costs-taxes](research/topics/leverage-costs-taxes.md) | Taxes, margin rates, cost floors, pre-2016 stock data options; leveraged-ETF table for R7-1 | 2026-11-01 | 2027-01-31 (LETF 2027-02-01; tax 2027-10) |
 | [practitioner-lessons](research/topics/practitioner-lessons.md) | Book Playbook, how professional quant funds work, Investing 101 deck | 2026-11-01 | 2027-11-01 (Books: after 2026-12-01) |
 | [macro-cross-asset-options](research/topics/macro-cross-asset-options.md) | Macro timing, cross-asset signals, option overlays | 2026-11-01 | 2027-04-30 (options); yearly |
