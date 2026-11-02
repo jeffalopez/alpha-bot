@@ -1,0 +1,106 @@
+{
+ "check": "bp_clipped",
+ "clean_checks": 0,
+ "clear_after": 1,
+ "consecutive": 1,
+ "detail": "session 2026-11-02: buys cut by $14,941 to fit buying power $995,000 (repair buys the rest)",
+ "evidence": {
+  "bp_clipped": {
+   "available": 995000.0,
+   "binding": "cash",
+   "cash_available": 1000000.0,
+   "clipped_reserve": 14941.193632939947,
+   "emulated_multiplier_1": false,
+   "legs": [
+    {
+     "client_order_id": "ab-20261102-slot8-028f07-BIL-bw",
+     "leg": "w",
+     "qty_after": 2939.0,
+     "qty_before": 2981.0,
+     "reserve_price": 93.21,
+     "symbol": "BIL"
+    },
+    {
+     "client_order_id": "ab-20261102-slot8-028f07-BIL-bf",
+     "leg": "f",
+     "qty_after": 0.0,
+     "qty_before": 0.768358,
+     "reserve_price": 93.21,
+     "symbol": "BIL"
+    },
+    {
+     "client_order_id": "ab-20261102-slot8-028f07-DBC-bw",
+     "leg": "w",
+     "qty_after": 1390.0,
+     "qty_before": 1410.0,
+     "reserve_price": 34.28,
+     "symbol": "DBC"
+    },
+    {
+     "client_order_id": "ab-20261102-slot8-028f07-DBC-bf",
+     "leg": "f",
+     "qty_after": 0.0,
+     "qty_before": 0.969896,
+     "reserve_price": 34.28,
+     "symbol": "DBC"
+    },
+    {
+     "client_order_id": "ab-20261102-slot8-028f07-EFA-bw",
+     "leg": "w",
+     "qty_after": 712.0,
+     "qty_before": 722.0,
+     "reserve_price": 105.43,
+     "symbol": "EFA"
+    },
+    {
+     "client_order_id": "ab-20261102-slot8-028f07-EFA-bf",
+     "leg": "f",
+     "qty_after": 0.0,
+     "qty_before": 0.584541,
+     "reserve_price": 105.43,
+     "symbol": "EFA"
+    },
+    {
+     "client_order_id": "ab-20261102-slot8-028f07-SPY-bw",
+     "leg": "w",
+     "qty_after": 776.0,
+     "qty_before": 787.0,
+     "reserve_price": 770.83,
+     "symbol": "SPY"
+    },
+    {
+     "client_order_id": "ab-20261102-slot8-028f07-SPY-bf",
+     "leg": "f",
+     "qty_after": 0.0,
+     "qty_before": 0.831375,
+     "reserve_price": 770.83,
+     "symbol": "SPY"
+    }
+   ],
+   "order_buying_power": 4000000.0,
+   "reserve_after": 994823.6300000001,
+   "reserve_before": 1009764.8236329401,
+   "safety": 0.005
+  },
+  "report": "reports/slot8/2026-11-02.json",
+  "run_ids": []
+ },
+ "first_seen": "2026-11-02",
+ "history": [
+  {
+   "day": "2026-11-02",
+   "detail": "session 2026-11-02: buys cut by $14,941 to fit buying power $995,000 (repair buys the rest)",
+   "tier": "LOG"
+  }
+ ],
+ "id": "bp_clipped",
+ "last_eval": "2026-11-02",
+ "last_seen": "2026-11-02",
+ "occurrences": 1,
+ "reproduce": "jq .bp_clipped <paper-reports>/reports/<slot>/2026-11-02.json",
+ "self_heal": [],
+ "status": "open",
+ "suggested_cause": "Collared limit buys reserve buying power at their limit (prior close x (1 + collar)); at max_margin_multiplier 1 an all-in plan doesn't fit. The engine clipped the buys; the repair path buys the rest after the fills.",
+ "tier": "LOG",
+ "title": "Buys were cut to fit the account's buying power"
+}
