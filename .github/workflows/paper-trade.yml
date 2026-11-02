@@ -8,10 +8,18 @@
 # scheduled runs often start 5–20 min late, so two entries fire before the open:
 #   12:50 UTC = 08:50 EDT / 07:50 EST    13:50 UTC = 09:50 EDT (outside window → no-op) / 08:50 EST
 # The engine decides: it does nothing outside [06:00, 09:25) ET, on market holidays, or once
-# today's run has completed. So the second entry is a free retry in winter and a no-op in summer.
+# today's run has completed. So the second entry is a retry in winter and a no-op in summer. It is gated: the keyless
+# `gate` job (src/alpha_bot/ops/precheck.py, stdlib, ~20 s, 1 billed minute) reads paper-reports and skips the 7 slot
+# jobs (0 minutes) when every slot's state already completed today or the ET time is past the OPG window; anything
+# unknown (no state, unreadable, gate failed) runs them (fail open: `needs.gate.outputs.run != 'false'`).
 #
 # Missing keys: a slot whose two secrets aren't set (slot5 until its paper account exists) is skipped by
 # the "Selected?" step with a notice; the job succeeds and nothing else runs.
+#
+# Practice runs (workflow_dispatch with execute=false; run name "paper-trade (practice run)", budget class `manual`):
+# the gate first asks the budget guard (`--job manual`). It refuses only when the run would spend into the
+# essential reserve (or today's practice minutes pass the month's even share, min 60); `force=true` always runs.
+# Scheduled runs and execute dispatches never ask.
 #
 # Key isolation: each matrix job receives only its own slot's two secrets (secrets[matrix.key_env]),
 # and passes them to the engine under the slot's own variable names (env indirection). No job ever
@@ -23,8 +31,9 @@
 # Stock slots (slot2 stmom_top500_long, slot3 quality_core, slot6 SM-1 smallmid_composite; `fundamentals:`) need a
 # live universe and EDGAR inputs. They trade monthly and run reconcile-only on other days
 # (`off_rebalance: reconcile_only`), so a normal day costs ~1-2 min. The month-end inputs are built the
-# night before the rebalance by the `prewarm` job (05:30 UTC Tue-Sat = 01:30 EDT / 00:30 EST, after
-# EDGAR's daily index for the session is out): an engine dry run on an empty state with the slot's own
+# night before the rebalance by the `prewarm` job (05:30 UTC = 01:30 EDT / 00:30 EST, after EDGAR's daily index
+# for the session is out; only on the 27th-31st and 1st-4th: mid-month the stock slots only reconcile and nothing
+# reads the prewarmed inputs): an engine dry run on an empty state with the slot's own
 # keys, read-only at the broker, that fills data/cache/live and saves it. The morning run is then a
 # result-cache hit. The engine also re-checks the clock before submitting and aborts (retry next run)
 # if the OPG window has closed.
@@ -35,8 +44,8 @@
 # persists its fetch markers every 100 companies.
 #
 # Budget (Actions bills each job rounded up to the minute; GitHub Free blocks ALL runs at 2,000 min/month):
-# per weekday 2 triggers × 5 slot jobs × ~1.5 min + virtual once ~1.5 + prewarm 3 × ~2 ≈ 22.5 min. The paper
-# jobs are essential and never budget-guarded. `prewarm` and `virtual` start with a "Budget guard" step
+# per weekday 7 slot jobs × ~1.2 min + the 13:50 gate 1 (+ 7 jobs only if a retry is needed) + virtual ~1.5, and
+# prewarm 3 × ~2 on ~9 nights a month ≈ 13 min. The paper jobs are essential and never budget-guarded. `prewarm` and `virtual` start with a "Budget guard" step
 # (src/alpha_bot/ops/budget.py, stdlib only, before any install): in AMBER the prewarm runs only the night
 # before the monthly rebalance and the virtual job every 2nd weekday; in RED neither runs (a skipped job still
 # bills its 1 minute). Virtual runs on the 12:50 trigger only: the 13:50 run would be an idempotent no-op that
@@ -46,12 +55,14 @@
 # see release.yml), never main HEAD; config/ ships with it, state stays on paper-reports. The `ref` dispatch
 # input (default last-green) runs another branch/sha by hand. This YAML itself is always main's: keep it thin.
 name: paper-trade
+# practice dispatches (execute=false) are named so the budget guard can count them (budget.py PRACTICE_MARK)
+run-name: ${{ github.event_name == 'workflow_dispatch' && !inputs.execute && !inputs.prewarm && 'paper-trade (practice run)' || 'paper-trade' }}
 
 on:
   schedule:
     - cron: "50 12 * * 1-5"
     - cron: "50 13 * * 1-5"
-    - cron: "30 5 * * 2-6"        # prewarm stock slots' inputs (never trades)
+    - cron: "30 5 27-31,1-4 * *"  # prewarm stock slots' inputs around the monthly rebalance (never trades)
   workflow_dispatch:
     inputs:
       slot:
@@ -78,6 +89,10 @@ on:
         description: "Only prewarm the stock slots' data cache (dry run, never trades)"
         type: boolean
         default: false
+      force:
+        description: "Practice run (execute=false): run even if the budget guard would refuse (logged)"
+        type: boolean
+        default: false
 
 # Least privilege: read-only by default; each job asks for what it needs (tests/test_security.py checks).
 permissions:
@@ -89,9 +104,80 @@ env:
   OUT: ${{ github.workspace }}/../paper-out
 
 jobs:
+  # Keyless gate (contents: read, no secrets, stdlib only): the 13:50 retry's pre-check and a practice run's budget
+  # check. Its `run` output is 'false' only on positive evidence; empty (skipped / failed gate) means run.
+  gate:
+    name: paper gate
+    # '45 14 * * 1-5' = the pending post-open buy-leg cron (execution/postopen.py): gated the same way once it lands
+    if: ${{ github.event.schedule == '50 13 * * 1-5' || github.event.schedule == '45 14 * * 1-5' || (github.event_name == 'workflow_dispatch' && !inputs.execute && !inputs.prewarm) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read             # reads paper-reports, never commits
+      actions: read              # the practice-run budget guard reads the Actions runs/jobs API
+    outputs:
+      run: ${{ steps.practice.outputs.run || steps.pre.outputs.run }}
+    env:
+      SLOTS: slot1 slot2 slot3 slot5 slot6 slot8 slot9    # = the paper matrix (tests/test_precheck.py)
+    steps:
+      # Code = the verified release (src/alpha_bot/ops/release.py), never main HEAD: this first checkout only
+      # provides git credentials and the resolver's fallback copy; the second one is the code that runs.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
+      - name: Release ref
+        id: release
+        env:
+          REF_INPUT: ${{ inputs.ref }}
+          RELEASE_JOB: ${{ github.workflow }}/${{ github.job }}
+        run: |
+          # main's own resolver only while NO last-green exists (ls-remote exit 2); if it exists, its copy or fail
+          rc=0; git ls-remote --exit-code origin refs/tags/last-green >/dev/null 2>&1 || rc=$?
+          if [ "$rc" = 2 ]; then
+            cp src/alpha_bot/ops/release.py "$RUNNER_TEMP/release_ref.py"; echo "resolver: this checkout's copy (no last-green)"
+          else
+            for i in 1 2 3; do
+              git fetch -q --depth=1 origin +refs/tags/last-green:refs/tags/last-green && break
+              sleep $((5 * i))
+            done
+            git show last-green:src/alpha_bot/ops/release.py > "$RUNNER_TEMP/release_ref.py"
+            echo "resolver: last-green's copy"
+          fi
+          python3 "$RUNNER_TEMP/release_ref.py" resolve --requested "$REF_INPUT" --github-output \
+            --record "$RUNNER_TEMP/release_used.json"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
+        with:
+          ref: ${{ steps.release.outputs.ref }}
+      - name: Budget guard (practice run)
+        id: practice
+        if: github.event_name == 'workflow_dispatch'
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          BUDGET_OVERRIDE: ${{ vars.BUDGET_OVERRIDE }}
+          BUDGET_FORCE: ${{ inputs.force }}
+          PRACTICE_COST: ${{ inputs.slot == 'all' && '13' || '3' }}
+        run: PYTHONPATH=src python3 -m alpha_bot.ops.budget check --job manual --cost "$PRACTICE_COST" --github-output
+      - name: Pre-check (anything left to retry?)
+        id: pre
+        if: github.event_name == 'schedule'
+        continue-on-error: true    # fail open: no output = the slot jobs run
+        timeout-minutes: 3
+        env:
+          TRIGGER: ${{ github.event.schedule == '45 14 * * 1-5' && 'postopen' || 'retry' }}
+        run: |
+          git fetch -q --depth=1 origin paper-reports:refs/remotes/origin/paper-reports || exit 0
+          PYTHONPATH=src python3 -m alpha_bot.ops.precheck paper --trigger "$TRIGGER" --slots "$SLOTS" --ref origin/paper-reports
+      - name: Gate result
+        if: steps.practice.outputs.run != 'false'
+        env:
+          RUN: ${{ steps.practice.outputs.run || steps.pre.outputs.run }}
+        run: |
+          echo "slot jobs run=${RUN:-true (no gate verdict = fail open)}"
+
   paper:
     name: paper ${{ matrix.slot }}
-    if: ${{ github.event.schedule != '30 5 * * 2-6' && !inputs.prewarm }}
+    needs: gate
+    if: ${{ !cancelled() && github.event.schedule != '30 5 27-31,1-4 * *' && !inputs.prewarm && needs.gate.outputs.run != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30          # a slot's first stock-strategy run builds the EDGAR cache cold (~5-15 min)
     permissions:
@@ -256,7 +342,7 @@ jobs:
   # 420-session panel, EDGAR inputs), only to fill and save the data cache. Never --execute, never commits.
   prewarm:
     name: prewarm ${{ matrix.slot }}
-    if: ${{ github.event.schedule == '30 5 * * 2-6' || inputs.prewarm }}
+    if: ${{ github.event.schedule == '30 5 27-31,1-4 * *' || inputs.prewarm }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -363,8 +449,8 @@ jobs:
 
   virtual:
     name: virtual forward tests
-    needs: paper
-    if: ${{ always() && github.event.schedule != '30 5 * * 2-6' && github.event.schedule != '50 13 * * 1-5' && !inputs.prewarm && (github.event_name == 'schedule' || inputs.virtual) }}
+    needs: [gate, paper]
+    if: ${{ always() && github.event.schedule != '30 5 27-31,1-4 * *' && github.event.schedule != '50 13 * * 1-5' && !inputs.prewarm && (github.event_name == 'schedule' || inputs.virtual) && needs.gate.outputs.run != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

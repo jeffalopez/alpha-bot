@@ -22,6 +22,7 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 Newest first, one line each; the full text is behind each [full] link.
 
+- 2026-11-03: **Actions minutes: cut waste, never genuine work** (fail-open gates; no key-holding jobs merged). [full][d11]
 - 2026-11-02: **`research_run` enabled** (SURPLUS tier only; essential decisions proven unchanged). [full][d11]
 - 2026-11-02 01:02 UTC: **First verified release promoted** (`last-green` = 3e8e8f7, run 41369707547). [full][d11]
 - 2026-11-02: **Release pipeline + review fixes and the vehicle map merged**; post-open buy leg held. [full][d11]
@@ -216,9 +217,9 @@ Newest first, one line each; the full text is behind each [full] link.
   double share; it could never reach the reserve anyway. Optional fix: subtract research minutes in the planner.
 - [ ] **Budget: research rerun job** (`config/budget.yml` `research_rerun`, disabled): needs a runner-side copy of the DEV
   data caches before it can reproduce `research/trials.csv` returns hashes.
-- [ ] **Budget option (not done, essential path):** the 13:50 UTC paper trigger re-runs all 5 slot jobs (~5 billed min/day,
-  ~110/month) even when 12:50 completed. A one-job gate reading each slot's `last_completed` would cut it to ~1 min, but
-  it would gate essential retries, so it stays off unless minutes get tight.
+- [ ] **Budget: after the minutes cut ships,** check a week of `ops/budget.json` (gate jobs ~1 min, lab ~13 jobs/day,
+  `::notice::` "Self-test reused") and refresh `DEFAULT_PROFILE`; when the post-open branch merges, drop its per-job
+  "Post-open pass due?" step (the paper gate already gates the 14:45 cron, `--trigger postopen`).
 - [ ] **Monitoring follow-ups:**
       maintenance agent reads `health.json` and `alerts/open/`, checks `health.json` → `day` is ≤ 3 days old (the
       monitor can't see its own missed runs) and keeps crons alive (GitHub disables them after 60 idle days in
@@ -335,16 +336,14 @@ Moved there on 2026-11-02: signal → traded symbol map, SCV-1 small-cap value t
 - 2026-11-02: **Daily cloud research engineer prepared**: `research/QUEUE.md` (9 of the evidence map's top 10 already
   run or built; queued: venue-B smoke rerun, MOM-QQQ), `scripts/research_dispatch.py` (+ tests, fake HTTP),
   routine prompt `ops/routines/research_engineer.md`, `research_run` switched on. No workflow dispatched.
-- 2026-11-02: **Release pipeline hardening (review M3, M4, M8)**, nothing pushed. **M3:** hash-locked
-  `requirements.txt` / `requirements-dev.txt` (the deps the first green run installed, `--exclude-newer` its start;
-  same pins in both; universal markers; Linux py3.12 `pip install --dry-run --require-hashes` OK, macOS real
-  install OK); all 17 workflow installs go through `scripts/pip_install.sh` from the checked-out release (a
-  pre-lock release installs unpinned); regenerate with `scripts/lock_deps.sh` (a bump is a normal PR). **M4:**
-  LOG `release_hold` (the tag's `rollback:` annotation, in each job record) and `release_failed` (newest release.yml
-  outcome now kept in `ops/budget.json`, no new API calls or minutes) in `health.json` and on the dashboard.
-  **M8:** `data/cache_format.py` marker on `data/cache/{live,daylab}`: another format or pandas/numpy → moved
-  aside, cold rebuild; fingerprint test forces a `FORMATS` bump; the pip cache key follows the lock and every
-  wheel is hash-checked. Tests: `test_deps_lock.py`, `test_cache_format.py`, `test_release.py`, `test_budget.py`.
+- 2026-11-03: **Actions minutes cut** (ships via release after Mon 2026-11-02), nothing pushed. Keyless fail-open
+  gates (`ops/precheck.py`) for paper 13:50 (+ the pending 14:45) and 7 daylab triggers; monitor non-session skip;
+  self-test reuses last-green's release suite (< 72 h) or today's pass; prewarm nights 27–31/1–4; release.yml
+  `workflows` job on push only + docs-only skip; practice dispatches = class `manual` (generous, `force=true`);
+  slot4 keys step-scoped in the combined job; usage shown as "X of 2,000 (Y%)". Scheduled model 1,372 → 918
+  min/month; with release.yml verifying every weekday 1,782 → 1,285. No key-holding jobs merged (why: [full][d11]).
+  Tests: `test_precheck.py`, `test_budget.py`, `test_release.py`, `test_slots.py`. Moved to [history][h11]: release
+  pipeline hardening (M3, M4, M8).
 
 [h10]: ./docs/history/done-2026-10.md
 [h11]: ./docs/history/done-2026-11.md

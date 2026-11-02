@@ -207,6 +207,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `ops/fallback.py` | Local fallback runner on Jeff's Mac: runs a job only when GitHub's run left no trace. |
 | `ops/golive.py` | Read-only GO_LIVE Part B gates G1–G9 per candidate (slot1/8/5) from the repo + the paper-reports ref (`git ls-tree`/`show` only; forward-exam hook `golive_verdict`). Never enables anything. Not stdlib-only. |
 | `ops/release.py` | Release pointer: which commit trading runs (`last-green` if recorded green, else newest record). |
+| `ops/precheck.py` | Keyless no-op gates (retry/lab triggers, monitor non-session, self-test reuse); skip only on evidence. |
 
 ## Data flows
 
@@ -222,8 +223,8 @@ Runner flow (venues A/B, the daily cloud research engineer, prereg checks, data 
 
 ```
 weekday 07:15 UTC / dispatch / push editing .github/workflows ─► concurrency `release` (never cancels a run)
-  ├─ workflows: workflow-structure tests (never budget-skipped)
-  ├─ tests: already released / rollback hold? ─► budget guard (--job release) ─► ruff ─► full pytest
+  ├─ workflows (push runs only): workflow-structure tests (never budget-skipped)
+  ├─ tests: released / rollback hold / docs-only? ─► budget guard (--job release) ─► YAML parse, ruff, pytest
   │    └─► slot ×7 / lab ×2 / rest: dry runs on a detached copy of paper-reports, each slot's own keys
   │          (live.py + monitor; daylab run + monitor; virtual, combined, dashboard)
   └─► promote (ALL succeeded, ref = main): scripts/promote_release.sh ─► one atomic tag push:
@@ -273,6 +274,11 @@ Monitor flow (self-test, per-slot checks, tiers and flags, lab monitors, budget,
 ### Actions minute budget (`ops/budget.py`, `config/budget.yml`)
 
 Budget flow (Actions API → `ops/budget.json` → tier; guarded vs essential jobs, `tests/test_budget.py` classes every job): [archived detail](./docs/history/architecture-detail-2026-11-02.md#actions-minute-budget-opsbudgetpy-configbudgetyml)
+
+Gates (`ops/precheck.py`, 2026-11-03): a keyless `gate` job (1 min) in front of paper-trade's 13:50 retry and every
+daylab trigger but 12:50 reads paper-reports; gated jobs run unless it says `false` (fail open). monitor's
+`selftest` is its gate (non-session skip; pytest reused from last-green's release run). Practice dispatches are
+budget class `manual` (run name `(practice run)`). Model: ISSUES.md "Actions minute budget".
 
 ### Local fallback (`ops/fallback.py`, launchd on Jeff's Mac)
 

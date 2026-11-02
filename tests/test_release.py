@@ -569,11 +569,45 @@ def test_release_dry_runs_cover_every_slot_lab_virtual_and_monitor():
 
 
 def test_workflow_check_job_runs_the_structure_tests_unguarded():
-    j = _wf("release.yml")["jobs"]["workflows"]
+    jobs = _wf("release.yml")["jobs"]
+    j = jobs["workflows"]
     run = " ".join(s.get("run", "") for s in j["steps"])
-    assert "budget check" not in run and "if" not in j
+    assert "budget check" not in run
     for t in ("tests/test_security.py", "tests/test_release.py", "tests/test_slots.py", "tests/test_budget.py"):
         assert t in run
+    # budget (2026-11-03): only push runs (workflow edits) need this separate, never-guarded job; the pre-market run
+    # and a dispatch run the same YAML parse + these tests inside the tests job's full suite, and promote accepts the
+    # workflows job as skipped ONLY on those events (a push still needs it green)
+    assert j["if"] == "${{ github.event_name == 'push' }}"
+    t = jobs["tests"]["steps"]
+    names = [s.get("name") for s in t]
+    parse = t[names.index("Workflow files parse")]
+    assert "yaml.safe_load" in parse["run"] and parse["if"] == "steps.budget.outputs.run == 'true'"
+    assert names.index("Workflow files parse") < names.index("Full test suite")
+    cond = jobs["promote"]["if"]
+    assert ("(needs.workflows.result == 'success' || (needs.workflows.result == 'skipped' && "
+            "github.event_name != 'push'))") in cond
+
+
+def test_pre_market_run_skips_a_docs_only_change_but_never_code():
+    """The pre-market run skips verification only when every changed path is documentation (the trading code is
+    byte-identical to last-green); a dispatch always verifies. Run the step's own shell logic on sample diffs."""
+    step = next(s for s in _wf("release.yml")["jobs"]["tests"]["steps"] if s.get("id") == "fresh")
+    pat = step["env"]["DOCS_ONLY"]
+    assert '[ "$EVENT" = "schedule" ]' in step["run"]
+    assert "git diff --name-only refs/tags/last-green HEAD" in step["run"]
+
+    def skips(changed: str) -> bool:
+        sh = 'printf "%s\\n" "$CHANGED" | grep -v "^$" | grep -Eqv "$DOCS_ONLY"'
+        r = subprocess.run(["bash", "-c", sh], env={"CHANGED": changed, "DOCS_ONLY": pat, "PATH": "/usr/bin:/bin"})
+        return r.returncode != 0               # no relevant (non-doc) path -> the step says new=false
+
+    assert skips("ISSUES.md\nREADME.md\nresearch/topics/a.md\nresearch/prereg/b.md\ndocs/history/x.md")
+    assert skips("")                                           # identical trees
+    for code in ("src/alpha_bot/execution/live.py", "config/paper_slots.yml", "tests/test_x.py", "scripts/a.sh",
+                 "requirements.txt", "research/trials.csv", "research/deployments.csv", "reports/golive/status.json",
+                 ".github/workflows/paper-trade.yml", "config/notes.md"):
+        assert not skips(f"ISSUES.md\n{code}"), code
 
 
 def test_release_module_is_stdlib_only():

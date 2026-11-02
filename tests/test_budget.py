@@ -457,10 +457,88 @@ def test_every_non_essential_job_is_behind_the_guard(wf_name, job_id, guard_job)
 
 def test_every_job_in_every_workflow_is_classified_essential_or_guarded():
     guarded = {(w, j) for w, j, _ in GUARDED_JOBS} | {(w, j) for w, j, _ in FOLLOWER_JOBS} | set(RELEASE_FOLLOWERS)
-    essential = set(ESSENTIAL_JOBS)
+    essential = set(ESSENTIAL_JOBS) | set(GATE_JOBS)
     for p in sorted(WORKFLOWS.glob("*.yml")):
         for jid in _wf(p.name)["jobs"]:
             assert (p.name, jid) in guarded | essential, f"{p.name}:{jid} must be essential or budget-guarded"
+
+
+# Keyless gate jobs (src/alpha_bot/ops/precheck.py; tests/test_precheck.py): part of the essential schedule (their
+# minutes are classified with the jobs they gate), but they call the guard for PRACTICE dispatches only.
+GATE_JOBS = [("paper-trade.yml", "gate"), ("daylab.yml", "gate")]
+PRACTICE_GUARDS = [("paper-trade.yml", "gate"), ("daylab.yml", "gate"), ("monitor.yml", "selftest")]
+
+
+@pytest.mark.parametrize("wf_name, job_id", PRACTICE_GUARDS)
+def test_practice_dispatches_ask_the_guard_and_scheduled_runs_never_do(wf_name, job_id):
+    wf = _wf(wf_name)
+    steps = wf["jobs"][job_id]["steps"]
+    g = next(s for s in steps if s.get("id") == "practice")
+    assert g["name"].startswith(B.GUARD_STEP) and g["if"] == "github.event_name == 'workflow_dispatch'"
+    assert "alpha_bot.ops.budget check --job manual --cost" in g["run"]
+    assert g["run"].startswith("PYTHONPATH=src python3 ")
+    assert g["env"]["BUDGET_FORCE"] == "${{ inputs.force }}" and g.get("continue-on-error") is True
+    assert wf[True]["workflow_dispatch"]["inputs"]["force"]["default"] is False
+    rn = wf["run-name"]                                  # the marker the budget scan classifies as `manual`
+    assert B.PRACTICE_MARK in rn and "github.event_name == 'workflow_dispatch'" in rn
+    if wf_name != "monitor.yml":                         # monitor never trades: every dispatch is practice
+        assert "!inputs.execute" in rn and "!inputs.execute" in wf["jobs"][job_id]["if"]
+
+
+def test_manual_practice_runs_are_generous_and_force_always_runs():
+    d = date(2026, 11, 17)
+    # owner 2026-11-01: use minutes when they're needed; refuse only into the reserve (or RED)
+    assert B.decide("manual", B.GREEN, d, headroom=200, cost=13, manual_today=0, days_left=10)[0]
+    assert B.decide("manual", B.AMBER, d, headroom=200, cost=13, manual_today=40, days_left=10)[0]   # 53 <= 60
+    assert not B.decide("manual", B.GREEN, d, headroom=10, cost=13, manual_today=0, days_left=10)[0]  # reserve
+    assert not B.decide("manual", B.RED, d, headroom=500, cost=3, manual_today=0, days_left=10)[0]
+    # the daily even share: max(60, headroom / days left) -- 900 / 5 = 180 here
+    assert B.decide("manual", B.GREEN, d, headroom=900, cost=13, manual_today=160, days_left=5)[0]
+    assert not B.decide("manual", B.GREEN, d, headroom=900, cost=13, manual_today=170, days_left=5)[0]
+    assert not B.decide("manual", B.GREEN, d, headroom=200, cost=13, manual_today=50, days_left=10)[0]  # 63 > 60
+    for tier in B.TIERS:                                 # force=true: always (logged), whatever the budget says
+        ok, why = B.decide("manual", tier, d, headroom=-50, cost=13, manual_today=999, days_left=1, force=True)
+        assert ok and "force" in why
+    assert B.decide("manual", B.GREEN, d)[0]             # API down, no numbers: like the other optional jobs, run
+    assert "manual" in B.GUARDED and "manual" in B.SURPLUS_CLASSES and "manual" not in B.ESSENTIAL
+
+
+def test_practice_runs_are_classified_manual_and_counted_per_day():
+    now = datetime(2026, 11, 17, 20, 0, tzinfo=UTC)
+    runs = [_run(1, "paper-trade", "2026-11-17T15:00:00Z", event="workflow_dispatch"),
+            _run(2, "paper-trade", "2026-11-17T16:00:00Z", event="workflow_dispatch"),
+            _run(3, "monitor", "2026-11-17T17:00:00Z", event="workflow_dispatch"),
+            _run(4, "paper-trade", "2026-11-17T12:50:00Z")]
+    runs[0]["display_title"] = "paper-trade (practice run)"
+    runs[1]["display_title"] = "paper-trade"                 # execute=true dispatch: real trading, essential
+    runs[2]["display_title"] = "monitor (practice run)"
+    runs[3]["display_title"] = "paper-trade (practice run)"  # a schedule event is never practice
+    jobs = {1: [_job("paper gate", "2026-11-17T15:00:10", 20), _job("paper slot1", "2026-11-17T15:01:00", 70)],
+            2: [_job("paper slot1", "2026-11-17T16:00:10", 50)],
+            3: [_job("selftest", "2026-11-17T17:00:10", 200), _job("monitor slot2", "2026-11-17T17:04:00", 50)],
+            4: [_job("paper slot1", "2026-11-17T12:50:10", 50)]}
+    cache, live = B.refresh(B.GitHub("o/r", None, getter=FakeAPI(runs, jobs)), None, now)
+    s = B.summarize(cache, live, now)
+    assert s["used_by_class"] == {"manual": 1 + 2 + 4 + 1, "paper": 2}
+    assert s["manual_today"] == 8 and s["optional_used"] == 8          # surplus spending, never "scheduled"
+    assert s["pct_used"] == pytest.approx(100 * 10 / 2000)
+
+
+def test_a_job_with_two_guards_counts_as_skipped_when_either_skipped_the_rest():
+    def steps(*pairs):
+        return {"steps": [{"name": n, "conclusion": c} for n, c in pairs]}
+    # practice refused: the gate's practice guard ran, everything after it skipped
+    assert B.budget_skipped(steps(("Budget guard (practice run)", "success"), ("Pre-check", "skipped"),
+                                  ("Gate result", "skipped")))
+    # scheduled self-test in AMBER: practice guard skipped (not a dispatch), the class guard skipped pytest
+    assert B.budget_skipped(steps(("Budget guard (practice run)", "skipped"), ("Pre-check", "success"),
+                                  ("Budget guard", "success"), ("Offline tests", "skipped")))
+    # pytest reused (the class guard itself skipped): not a budget skip
+    assert not B.budget_skipped(steps(("Budget guard (practice run)", "skipped"), ("Pre-check", "success"),
+                                      ("Budget guard", "skipped"), ("Offline tests", "skipped")))
+    # practice allowed: the gate's later steps ran
+    assert not B.budget_skipped(steps(("Budget guard (practice run)", "success"), ("Pre-check", "skipped"),
+                                      ("Gate result", "success")))
 
 
 @pytest.mark.parametrize("wf_name, job_id, leader", FOLLOWER_JOBS)
@@ -563,7 +641,9 @@ def test_health_and_weekly_digest_report_the_budget(tmp_path):
     assert b["tier"] == s["tier"] and b["used"] == s["used"] and b["p_cap"] is not None
     assert b["optional_dispatched"][0]["task"] == "thorough_tests"
     w = out["weekly"]
-    assert "## GitHub Actions minutes" in w and f"{s['used']:,} of 2,000 used" in w and "thorough_tests" in w
+    pct = f"{100 * s['used'] / 2000:.0f}%"
+    assert "## GitHub Actions minutes" in w and f"{s['used']:,} of 2,000 ({pct}) used" in w and "thorough_tests" in w
+    assert b["usage"] == f"{s['used']:,} of 2,000 ({pct})" and next(iter(b)) == "usage"   # usage first (Jeff)
     saved = json.loads((tmp_path / "health.json").read_text())
     assert saved["budget"]["month"] == "2026-11"
 

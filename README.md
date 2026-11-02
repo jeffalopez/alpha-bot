@@ -180,9 +180,9 @@ missing refuses to run (it never borrows another slot's keys). Optional repo var
 with a notice (the job still succeeds) and the monitor shows it as "not started". Optional repo variables:
 `PAPER_STRATEGY`, `PAPER_PARAMS`, `PAPER_SYMBOLS` (override **slot1 only**, for back-compat) and
 `ALPHA_BOT_KILL_SWITCH` (`halt` stops trading, `flatten` sells everything at the next open; all
-slots). Slots 7–9 (third login) use `ALPACA_PAPER7_*`, `ALPACA_PAPER8_*`, `ALPACA_PAPER9_*`. Actions usage: about 650 of the 2,000 free minutes a month.
-slots). Actions usage: about 920 of the 2,000 free minutes a month with 6 slots (about 1,310 with 9),
-before spare-minute jobs; see "GitHub Actions minutes" below.
+slots). Slots 7–9 (third login) use `ALPACA_PAPER7_*`, `ALPACA_PAPER8_*`, `ALPACA_PAPER9_*`. Actions usage: about
+920 of the 2,000 free minutes a month for the scheduled jobs (9 slots, since 2026-11-03), plus release checks and
+spare-minute jobs; see "GitHub Actions minutes" below.
 The workflow never trades live: `TRADING_MODE=paper` is hardcoded, and the broker adapter
 refuses live mode.
 
@@ -328,7 +328,8 @@ that check before merging (branch protection) isn't offered for private repos on
 the cloud routines that push straight to `main`. If the repo ever moves to a paid plan: Settings → Branches → Add
 branch ruleset → target `main` → "Require status checks to pass" → add `release workflow check`.
 
-Budget: ~16-20 minutes per verified run. Code changes are verified once a weekday at 07:15 UTC (before the 12:50
+Budget: ~17 minutes per verified run (1 when main differs from the release only in docs: nothing to verify; the
+separate workflow check runs on workflow-editing pushes only). Code changes are verified once a weekday at 07:15 UTC (before the 12:50
 UTC trading run), not on every push: main gets ~35 pushes a day and even a 3-minute check per push would spend
 the month's spare minutes in days. An urgent fix: `gh workflow run release.yml`. Pushes that edit workflow files
 also run it (at most 4 / 2 / 1 / 0 such runs a day by budget level); nothing runs in RED or into the reserve.
@@ -349,6 +350,15 @@ budget guard (`src/alpha_bot/ops/budget.py`) keeps that from happening and spend
 - The daily monitor writes the level, minutes used / projected, the reserve and the simulated odds of
   hitting the cap to `health.json` (`budget`) and `ops/budget.json`; the Friday report says it in plain
   English. Skipped jobs are logged there, never emailed.
+- **No waste (2026-11-03):** every job bills at least a whole minute, so retries and the crons that only matter
+  in the other daylight-saving season first ask a small keyless "gate" job (`src/alpha_bot/ops/precheck.py`,
+  1 minute) whether there is anything to do; the trading jobs are skipped only when the gate is sure (today's run
+  already finished, outside the order window), and run whenever it isn't. The evening self-test reuses the
+  release check's test result for the same code instead of re-running it. Roughly 1,370 → 920 scheduled minutes a
+  month; the morning release check (~17 minutes when code changed, 1 when only docs did) comes on top.
+- **Practice runs** (a manual run with "execute" off; any manual monitor run) are welcome: they are refused only
+  when they would eat into the reserve or pass today's even share of the spare minutes (at least 60 a day).
+  Tick `force` to run one anyway (logged).
 - Force a level with the repo variable `BUDGET_OVERRIDE` (`surplus` | `green` | `amber` | `red`).
 - By hand (read-only): `gh auth token | .venv/bin/python src/alpha_bot/ops/budget.py report --full --token-stdin`.
 

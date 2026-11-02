@@ -180,7 +180,7 @@ def test_budget_and_weekly_review_sections(tmp_path):
         "# Weekly review\n\nIntro.\n\n## What we learned\n\n- Fills were within 2 bp of the open.\n"
         "- Lab 4 missed one exit <b>late</b>.\n\n## Details\n- not this\n")
     text = _run(tmp_path, repo_dir=repo)
-    assert "**912 of 2,000** free minutes used this month (46%)." in text
+    assert "**912 of 2,000 (46%)** free minutes used this month." in text
     assert "about **1,880** by month-end. Budget: 🟡 tight" in text and "1 non-essential job run(s)" in text
     sec = text.split("## What the bot learned this week")[1].split("## ")[0]
     assert "From the weekly review of Sat 7 Nov" in sec and "- Fills were within 2 bp of the open." in sec
