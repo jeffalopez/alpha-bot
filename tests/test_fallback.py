@@ -722,7 +722,7 @@ def test_postopen_plan_runs_only_slots_with_a_due_pass(tmp_path):
     assert jobs["postopen:slot1"].action == "run" and jobs["postopen:slot1"].kind == "paper_postopen"
     assert jobs["postopen:slot2"].action == "present" and "nothing deferred" in jobs["postopen:slot2"].reason
     assert jobs["postopen:slot3"].action == "skip" and "keys not set" in jobs["postopen:slot3"].reason
-    assert not any(j.kind.startswith("daylab") or j.kind == "virtual" for j in jobs.values())
+    assert not any(j.kind in ("paper", "daylab_am", "daylab_pm", "virtual") for j in jobs.values())
     write(tmp_path / "state/slot1/spy_voltarget.json", _po_state("submitted"))       # GitHub's pass finished
     jobs = by_name(fb.plan("postopen", at(MON, 10, 16), sess(MON), FRI, CFG, tmp_path, KEYS))
     assert jobs["postopen:slot1"].action == "present" and "already ran" in jobs["postopen:slot1"].reason
@@ -744,6 +744,57 @@ def test_postopen_command_matches_the_workflow():
     assert fb.WORKFLOWS["paper_postopen"] == "paper-trade.yml" and "paper_postopen" in fb.TRADING_KINDS
     env = fb.job_env(paths, {"ALPHA_BOT_KILL_SWITCH": "halt"}, None, kill_switch="paper_postopen" in fb.TRADING_KINDS)
     assert env["ALPHA_BOT_KILL_SWITCH"] == "halt"                    # the kill switch reaches the post-open run
+
+
+def test_postopen_phase_covers_the_lab_exit_repair(tmp_path):
+    """GitHub's 14:45 UTC daylab run (`--phase repair`) has a fallback too: run unless an execute run of the lab is
+    logged after the open; a pre-open morning run doesn't count; window [10:15, 11:30) ET."""
+    w = fb.windows("postopen", sess(MON))["daylab_repair"]
+    assert (w[0].time(), w[1].time()) == (time(10, 15), time(11, 30))
+    jobs = by_name(fb.plan("postopen", at(MON, 10, 16), sess(MON), FRI, CFG, tmp_path, KEYS))
+    assert jobs["daylab_repair:slot4"].action == "run" and jobs["daylab_repair:slot4"].kind == "daylab_repair"
+    assert jobs["daylab_repair:slot7"].action == "skip" and "keys not set" in jobs["daylab_repair:slot7"].reason
+    log = tmp_path / "reports/slot4/runs.log"
+    write(log, "2026-11-02T08:51:02-05:00 execute phase=auto status=ok session=2026-11-02 orders=1 entry=- exit=opg\n")
+    jobs = by_name(fb.plan("postopen", at(MON, 10, 16), sess(MON), FRI, CFG, tmp_path, KEYS))
+    assert jobs["daylab_repair:slot4"].action == "run"                     # the pre-open run is not the repair
+    with log.open("a") as fh:
+        fh.write("2026-11-02T09:31:00-05:00 dry-run phase=repair status=ok session=2026-11-02 orders=0\n")
+    assert by_name(fb.plan("postopen", at(MON, 10, 16), sess(MON), FRI, CFG, tmp_path, KEYS)
+                   )["daylab_repair:slot4"].action == "run"                 # a dry run is no evidence
+    with log.open("a") as fh:
+        fh.write("2026-11-02T10:02:11-05:00 execute phase=repair status=ok session=2026-11-02 orders=1\n")
+    jobs = by_name(fb.plan("postopen", at(MON, 10, 16), sess(MON), FRI, CFG, tmp_path, KEYS))
+    assert jobs["daylab_repair:slot4"].action == "present" and "10:02" in jobs["daylab_repair:slot4"].reason
+    log.write_text("")
+    late = by_name(fb.plan("postopen", at(MON, 11, 30), sess(MON), FRI, CFG, tmp_path, KEYS))
+    assert late["daylab_repair:slot4"].action == "skip" and "too late" in late["daylab_repair:slot4"].reason
+
+
+def test_lab_repair_command_matches_the_workflow():
+    lab = (REPO / ".github/workflows/daylab.yml").read_text()
+    assert "PHASE=repair" in lab and '--phase "$PHASE" --cache-dir data/cache/daylab' in lab
+    paths = fb.Paths(home=Path("/h"), python=Path("/py"), log_file=Path("/l"), env_file=Path("/e"))
+    j = fb.Job("daylab_repair:slot4", "daylab_repair", "slot4", (at(MON, 10, 15), at(MON, 11, 30)), None, (), "x")
+    assert fb.commands(j, paths, Path("/out"), dry_run=False, now_arg=None)[0] == [
+        "/py", "-m", "alpha_bot.execution.daylab", "run", "--slot", "slot4", "--root", "/out", "--execute",
+        "--phase", "repair", "--cache-dir", "data/cache/daylab"]
+    assert fb.WORKFLOWS["daylab_repair"] == "daylab.yml" and "daylab_repair" in fb.TRADING_KINDS
+    assert "daylab_repair" in fb.TIMEOUTS
+
+
+def test_keep_awake_holds_an_idle_sleep_assertion_for_the_run(monkeypatch):
+    calls = []
+    monkeypatch.setattr(fb.sys, "platform", "darwin")
+    monkeypatch.setattr(fb, "CAFFEINATE", _sys.executable)      # any existing file stands in for caffeinate
+    assert fb.keep_awake(4242, popen=lambda argv, **kw: calls.append((argv, kw)) or "proc") == "proc"
+    assert calls[0][0] == [_sys.executable, "-i", "-s", "-w", "4242"] and calls[0][1]["start_new_session"]
+
+    def boom(*a, **k):
+        raise OSError("no caffeinate")
+    assert fb.keep_awake(1, popen=boom) is None                    # best effort: the run goes on
+    monkeypatch.setattr(fb.sys, "platform", "linux")
+    assert fb.keep_awake(1, popen=lambda *a, **k: pytest.fail("not on Linux")) is None
 
 
 def test_install_scripts_load_every_phase():
