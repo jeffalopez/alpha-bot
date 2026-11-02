@@ -7,6 +7,10 @@ Humans read the prose; the routine and `tests/test_research_queue.py` read the Y
 `research/prereg_runs.csv`. Nine of the ten have already been run or built, so the queue also carries backlog
 ideas from ISSUES.md → *Exploration ideas*. Most of those are `blocked` until the main session adds a data loader.
 
+**Refilled 2026-11-01** (main session): 9 new runnable entries, priorities 3–11, sources graded in
+[`topics/strategy-evidence.md`](topics/strategy-evidence.md) → *Queue refill 2026-11-01*. They favour the live core's
+execution and robustness tests of live sleeves on unseen data; the top 3 have validated draft preregs.
+
 ## Fields
 
 | Field | Meaning |
@@ -20,6 +24,7 @@ ideas from ISSUES.md → *Exploration ideas*. Most of those are `blocked` until 
 | `source` | Where the idea and its evidence come from. |
 | `family` | SPA family tag. Ideas sharing a family are pre-registered together, so the selection among them is counted. |
 | `result` | The results file, once there is one. |
+| `prereg_draft` | Optional: a validated draft prereg (`research/prereg/draft_<date>_<id>.md`; not a registration). The engineer copies it to `research/prereg/<id>.md` on the idea's branch, re-checks it (bars may only get stricter) and commits it alone first. |
 
 ## Rules for adding, removing and picking
 
@@ -28,7 +33,8 @@ ideas from ISSUES.md → *Exploration ideas*. Most of those are `blocked` until 
    `main` says, because status changes live on the research branch until it is merged. At most one idea a day.
 2. **Status changes are made on the idea's own research branch** (`running`, then `awaiting-merge`). The main
    session sets `done` when it merges, or sets `dropped` with a reason. The routine never edits this file on `main`.
-3. **Adding (routine or main session), at most one new entry per day, and only if all of these hold:**
+3. **Adding.** The routine adds at most one new entry per day; the main session may add a reviewed batch (a
+   refill, e.g. 2026-11-01). Every entry, from either, must meet all of these:
    - The source is in RESEARCH.md or a `research/topics/` file, with a grade and a primary source. Web finds go
      into the topic file first (CLAUDE.md §5).
    - The idea is runnable by `alpha_bot.research.runner`: a `longhist` symbol set, `alpaca_universe` (DEV only),
@@ -84,6 +90,176 @@ ideas from ISSUES.md → *Exploration ideas*. Most of those are `blocked` until 
     subclass of library._SpyTiming whose weights() puts the exposure on QQQ (the base class hard-codes the
     SPY column). Free params: 0 (B1's frozen values); plateau on sigma_target and vol_window as a report.
     Comparator: B1 on SPY (library:SpyVolTarget, cash_symbol CASH).
+  result: null
+- id: r31-oos
+  status: queued
+  priority: 3
+  hypothesis: >
+    The frozen R3-1 rule (20% of the R4-1 core) applied unchanged to 7 country ETFs (USD, 2000-2022) beats each
+    country's buy-and-hold on excess-of-T-bill Sharpe in >= 5/7 with <= 0.7x its max drawdown, and does the same on
+    the US market 1928-1960. Robustness of a live sleeve on data never evaluated for it on its own.
+  data: "longhist [SPY, CASH] extend=true; INTL 2000-01-01..2022-12-31 gate (7 country ETFs via SymbolSwap) + DEEPHIST 1928-01-31..1960-12-31 gate (Ken French daily)"
+  cost_min: 8
+  source: >
+    research/topics/strategy-evidence.md → Queue refill 2026-11-01 (Moskowitz-Ooi-Pedersen 2012 [B];
+    Georgopoulou-Wang RoF 2017 [B]); R4-1 gates (results-audit-holdouts.md) for what was already seen
+  family: r3_spy_carver
+  prereg_draft: research/prereg/draft_20261101_r31-oos.md
+  note: >
+    Draft prereg ready (validated): copy it to research/prereg/r31-oos.md on the branch, re-check, commit it alone.
+    No new strategy code (round3:SpyCarver, frozen params), so step 5's code commit is skipped (say so in the PR).
+    The runner computes no SPA on INTL/DEEPHIST; the draft's §7 explains why there is no SPA bar (robustness gate of
+    an already-registered rule). Kill: Sharpe bar fails in >= 3/7 countries or 1928-1960 (= "risk reducer only").
+  result: null
+- id: core-lag1
+  status: queued
+  priority: 4
+  hypothesis: >
+    Executing every target of the frozen R4-1 core one session late (the self-heal case of a missed daily run)
+    costs <= 0.05 excess-of-T-bill Sharpe and <= +15% max drawdown on PRE_DEV 2007-02..2015 at 10 bps, and the
+    delayed core still beats SPY's excess Sharpe. Tests whether the strongest live book's evidence needs same-day
+    execution.
+  data: "longhist [SPY, EFA, IEF, TLT, GLD, DBC, CASH] extend=true; PRE_DEV 2007-02-28..2015-12-31 gate, DEV non-inferiority"
+  cost_min: 12
+  source: >
+    research/topics/strategy-evidence.md → Queue refill 2026-11-01 (vol clustering, Moreira-Muir 2017 [B];
+    delay evidence practitioner only [C]); R4-1 results (results-round4.md)
+  family: core_exec
+  prereg_draft: research/prereg/draft_20261101_core-lag1.md
+  note: >
+    Draft prereg ready (validated). Code: strategies/rq_core_lag1.py::CoreLag1 = round4.CorePortfolio weights
+    shifted by `lag` sessions (spec and tests in the draft §4). Comparator `core` = unchanged CorePortfolio (rerun
+    rows). SPA bar is vol-matched (risk reducer). Kill: Sharpe loss > 0.05 or DD > 1.15x.
+  result: null
+- id: core-tranche
+  status: queued
+  priority: 5
+  hypothesis: >
+    Splitting the core's monthly trend sleeve into 4 tranches rebalanced on month-end + 0/5/10/15 sessions keeps the
+    core's excess-of-T-bill Sharpe within 0.03 and max DD within +5% of the untranched core (PRE_DEV 2007-02..2015,
+    10 bps) at <= 1.25x turnover, removing rebalance-timing luck from the live book.
+  data: "longhist [SPY, EFA, IEF, TLT, GLD, DBC, CASH] extend=true; PRE_DEV 2007-02-28..2015-12-31 gate, DEV non-inferiority"
+  cost_min: 16
+  source: >
+    research/topics/strategy-evidence.md → Queue refill 2026-11-01 (Hoffstein-Sibears-Faber, J. Index Investing
+    2019 [B]; Newfound 2019 and Zarattini-Pagani SSRN 5747964 [C])
+  family: core_exec
+  prereg_draft: research/prereg/draft_20261101_core-tranche.md
+  note: >
+    Draft prereg ready (validated). Code: strategies/rq_core_tranche.py (TranchedTrendSleeve + CoreTranche; spec and
+    tests in the draft §4; n_tranches=1 must reproduce CorePortfolio). 1 free param (n_tranches 4, plateau 3/5).
+    Same family as core-lag1: run them on separate days; the second one's SPA includes the first's rows.
+  result: null
+- id: halloween-postpub
+  status: queued
+  priority: 6
+  hypothesis: >
+    Holding SPY (or the country ETF) November-April and T-bills May-October (Bouman-Jacobsen rule, 0 free params)
+    beats buy-and-hold on excess-of-T-bill Sharpe after its 2002 publication: in >= 5/7 country ETFs 2003-2022 and
+    in the US 2003-2015, with max DD <= buy-and-hold's. DEEPHIST 1928-1969 is a report.
+  data: "longhist [SPY, CASH]; INTL 2003-01-01..2022-12-31 gate, PRE_DEV 2003-01-02..2015-12-31 gate, DEEPHIST 1928-1969 + DEV reports"
+  cost_min: 7
+  source: >
+    research/topics/strategy-evidence.md → Queue refill 2026-11-01 (Bouman-Jacobsen AER 2002 [B];
+    Andrade-Chhaochharia-Fuerst FAJ 2013 out-of-sample 37 markets [B]; Jacobsen-Zhang JIMF 2021 [B])
+  family: halloween
+  note: >
+    Code: strategies/rq_halloween_postpub.py, a SPY+CASH SignalStrategy: decide at the last session of October
+    (-> 100% SPY) and of April (-> 100% cash), fill next open. No prereg draft: write it from TEMPLATE.md. SPA bar
+    on PRE_DEV vol-matched (half the time in cash, so raw SPA vs SPY fails by construction). Never seen on any
+    window by us. Kill: Sharpe bar fails in >= 3/7 countries or the US 2003-2015 window. Not a core change by
+    itself: a PASS would justify a later prereg of a summer de-risking modifier for B1/core.
+  result: null
+- id: r31-iwm
+  status: queued
+  priority: 7
+  hypothesis: >
+    The frozen R3-1 rule applied to IWM (small caps; NAESX before 2000) instead of SPY beats IWM buy-and-hold on
+    excess-of-T-bill Sharpe with <= 0.7x its max drawdown over PRE_DEV 1993-2015 at 10 bps (pervasiveness of the
+    core's trend-exit sleeve across US indices; never run on IWM).
+  data: "longhist [SPY, IWM, CASH] extend=true; PRE_DEV 1993-01-29..2015-12-31 gate, DEV report"
+  cost_min: 7
+  source: >
+    research/topics/strategy-evidence.md → Queue refill 2026-11-01 (TSMOM pervasive across indices,
+    Moskowitz-Ooi-Pedersen 2012 / Georgopoulou-Wang 2017 [B])
+  family: r3_spy_carver
+  note: >
+    Code: strategies/rq_r31_iwm.py: a registered SignalStrategy wrapping robustness.SymbolSwap(SpyCarver(frozen),
+    "IWM"), plus an IWM buy-and-hold SignalStrategy as comparator (the runner's benchmark is SPY only). 0 free
+    params. Bars vs the IWM comparator and also report vs SPY. QQQ is left to mom-qqq (B1 on QQQ). Kill: Sharpe or
+    drawdown bar fails.
+  result: null
+- id: b1-shy-riskoff
+  status: queued
+  priority: 8
+  hypothesis: >
+    B1 with its de-risked capital in short Treasuries (SHY; VFISX before 2002) instead of T-bills beats B1-with-cash
+    on excess-of-T-bill Sharpe and CAGR over PRE_DEV 1993-2015 at 10 bps with no deeper drawdown (short notes earn
+    the highest term premium per unit of risk and tend to rally in equity sell-offs). The timing rule is frozen; only
+    the risk-off asset changes.
+  data: "longhist [SPY, SHY, CASH] extend=true; PRE_DEV 1993-01-29..2015-12-31 gate, DEV report (contains the 2022 rate shock)"
+  cost_min: 6
+  source: >
+    research/topics/strategy-evidence.md → Queue refill 2026-11-01 (Frazzini-Pedersen JFE 2014 Treasury
+    Sharpe by maturity [B]); longhist proxy table (long-history-data.md)
+  family: riskoff_asset
+  note: >
+    No new code: library:SpyVolTarget with params {cash_symbol: SHY}; comparator b1 = SpyVolTarget(cash_symbol=
+    CASH). 0 free params. Not a vol-timing variant (the exhausted family): the exposure path is identical, only the
+    cash leg differs. Implementation-level effect, expected +0.1-0.3 pp/yr. Kill: CAGR or Sharpe below B1-with-cash,
+    or a deeper drawdown (1994 bond rout is inside PRE_DEV).
+  result: null
+- id: trend-def-12m
+  status: queued
+  priority: 9
+  hypothesis: >
+    The core's ETF trend sleeve is robust to its trend definition: the canonical 12-month time-series momentum
+    signal (Moskowitz-Ooi-Pedersen) in place of the frozen 1/3/6/12-month blend gives a sleeve excess-of-T-bill
+    Sharpe within 0.10 and max DD within 1.25x of the frozen sleeve on PRE_DEV 2007-02..2015 and DEV.
+  data: "longhist [SPY, EFA, IEF, TLT, GLD, DBC, CASH] extend=true; PRE_DEV 2007-02-28..2015-12-31 gate, DEV gate (non-inferiority)"
+  cost_min: 6
+  source: >
+    research/topics/strategy-evidence.md → Queue refill 2026-11-01 (MOP 2012 12-month TSMOM [B]); round 3 sleeve
+    results (results-rounds2-3.md)
+  family: etf_trend_def
+  note: >
+    No new code: round3:EtfTrendSleeve with params {horizons: [252]}; comparator sleeve = frozen EtfTrendSleeve
+    (rerun rows). 0 free params (plateau false: horizons is a tuple). A definition-robustness check of a live sleeve,
+    not a new trend sleeve; a PASS changes nothing, a FAIL flags the core's sleeve as definition-sensitive (a
+    caveat on its A-grade drawdown evidence). Kill: Sharpe gap > 0.10.
+  result: null
+- id: gem-dual-mom
+  status: queued
+  priority: 10
+  hypothesis: >
+    Antonacci's Global Equity Momentum (month-end: if SPY's 12-month return > T-bills', hold the better of SPY/EFA
+    over 12 months, else AGG; 0 free params) beats SPY on excess-of-T-bill Sharpe and CAGR (>= SPY - 0.5 pp) with
+    <= 0.8x SPY's max DD over PRE_DEV 1997-2015 at 10 bps. Prior: probably fails (C evidence, overlaps trend).
+  data: "longhist [SPY, EFA, AGG, CASH] extend=true (EFA = VGTSX, AGG = VBMFX before inception); PRE_DEV 1997-06-30..2015-12-31 gate, DEV report"
+  cost_min: 6
+  source: "research/topics/strategy-evidence.md → Timing table row 'Dual momentum (GEM)' [C] (listed #4, never tested)"
+  family: dual_momentum
+  note: >
+    Code: strategies/rq_gem_dual_mom.py (month-end decisions via library.month_end_decisions, 12-month total
+    returns, fill next open). Return claim, so the SPA bar is raw spa_p <= 0.10. Kill: any bar fails; it then stays
+    out of the core (the trend sleeve already holds SPY/EFA/bonds).
+  result: null
+- id: country-mom
+  status: queued
+  priority: 11
+  hypothesis: >
+    Cross-country momentum: each month hold the top 3 of 8 markets (7 country ETFs + SPY) by 12-1 month return,
+    equal weight, each slot in T-bills if its 12-1 return is below T-bills', beats SPY on excess-of-T-bill Sharpe
+    over PRE_DEV 1997-2015 at 10 bps. Prior: probably fails (sector RS failed; country momentum weak after 2000).
+  data: "longhist [SPY, EWJ, EWG, EWU, EWC, EWA, EWL, EWQ, CASH]; PRE_DEV 1997-04-30..2015-12-31 gate, DEV report"
+  cost_min: 7
+  source: >
+    research/topics/strategy-evidence.md → Queue refill 2026-11-01 (Asness-Moskowitz-Pedersen JF 2013
+    country-index momentum [B, table numbers unverified])
+  family: country_mom
+  note: >
+    Code: strategies/rq_country_mom.py. 1 free param (top_n 3; plateau 2/4). Return claim, raw spa_p bar. Lowest
+    priority: a rotation idea, not a core improvement. Kill: any bar fails.
   result: null
 - id: fwd-0
   status: not-a-trial
