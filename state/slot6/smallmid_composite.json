@@ -13,6 +13,7 @@
     "max_retries": 3,
     "mode": "collar"
    },
+   "postopen": true,
    "reason": "bootstrap",
    "trade": true,
    "weights": {
@@ -130,7 +131,106 @@
   "fill_date": "2026-11-02",
   "partial_repairs": 0,
   "postopen": {
-   "status": "due",
+   "at": "2026-11-02T10:15:14-05:00",
+   "budget": 929221.5649,
+   "clipped": true,
+   "orders": [
+    "ab-20261102-slot6-725a22-ACI-bp",
+    "ab-20261102-slot6-725a22-ALMS-bp",
+    "ab-20261102-slot6-725a22-AMG-bp",
+    "ab-20261102-slot6-725a22-AMPL-bp",
+    "ab-20261102-slot6-725a22-ANF-bp",
+    "ab-20261102-slot6-725a22-APPN-bp",
+    "ab-20261102-slot6-725a22-ARCB-bp",
+    "ab-20261102-slot6-725a22-AUGO-bp",
+    "ab-20261102-slot6-725a22-AXSM-bp",
+    "ab-20261102-slot6-725a22-BAND-bp",
+    "ab-20261102-slot6-725a22-BFH-bp",
+    "ab-20261102-slot6-725a22-BFLY-bp",
+    "ab-20261102-slot6-725a22-BJRI-bp",
+    "ab-20261102-slot6-725a22-BUSE-bp",
+    "ab-20261102-slot6-725a22-BWA-bp",
+    "ab-20261102-slot6-725a22-CAKE-bp",
+    "ab-20261102-slot6-725a22-CARG-bp",
+    "ab-20261102-slot6-725a22-CART-bp",
+    "ab-20261102-slot6-725a22-CGAU-bp",
+    "ab-20261102-slot6-725a22-CHE-bp",
+    "ab-20261102-slot6-725a22-CHRD-bp",
+    "ab-20261102-slot6-725a22-CLYM-bp",
+    "ab-20261102-slot6-725a22-COKE-bp",
+    "ab-20261102-slot6-725a22-CROX-bp",
+    "ab-20261102-slot6-725a22-CSTM-bp",
+    "ab-20261102-slot6-725a22-CXW-bp",
+    "ab-20261102-slot6-725a22-DBX-bp",
+    "ab-20261102-slot6-725a22-DOCU-bp",
+    "ab-20261102-slot6-725a22-DVA-bp",
+    "ab-20261102-slot6-725a22-DXYZ-bp",
+    "ab-20261102-slot6-725a22-E-bp",
+    "ab-20261102-slot6-725a22-ECPG-bp",
+    "ab-20261102-slot6-725a22-ENS-bp",
+    "ab-20261102-slot6-725a22-EXEL-bp",
+    "ab-20261102-slot6-725a22-EXTR-bp",
+    "ab-20261102-slot6-725a22-FIGS-bp",
+    "ab-20261102-slot6-725a22-FMX-bp",
+    "ab-20261102-slot6-725a22-FTDR-bp",
+    "ab-20261102-slot6-725a22-FTI-bp",
+    "ab-20261102-slot6-725a22-GFF-bp",
+    "ab-20261102-slot6-725a22-GRDN-bp",
+    "ab-20261102-slot6-725a22-GRND-bp",
+    "ab-20261102-slot6-725a22-GSAT-bp",
+    "ab-20261102-slot6-725a22-HAE-bp",
+    "ab-20261102-slot6-725a22-HNGE-bp",
+    "ab-20261102-slot6-725a22-HSBC-bp",
+    "ab-20261102-slot6-725a22-IIPR-bp",
+    "ab-20261102-slot6-725a22-IMO-bp",
+    "ab-20261102-slot6-725a22-INDV-bp",
+    "ab-20261102-slot6-725a22-KNSA-bp",
+    "ab-20261102-slot6-725a22-KOD-bp",
+    "ab-20261102-slot6-725a22-KURA-bp",
+    "ab-20261102-slot6-725a22-LINC-bp",
+    "ab-20261102-slot6-725a22-LRN-bp",
+    "ab-20261102-slot6-725a22-LSCC-bp",
+    "ab-20261102-slot6-725a22-MANH-bp",
+    "ab-20261102-slot6-725a22-MGY-bp",
+    "ab-20261102-slot6-725a22-MSGE-bp",
+    "ab-20261102-slot6-725a22-MTCH-bp",
+    "ab-20261102-slot6-725a22-MTDR-bp",
+    "ab-20261102-slot6-725a22-NGVT-bp",
+    "ab-20261102-slot6-725a22-NTRS-bp",
+    "ab-20261102-slot6-725a22-OBDC-bp",
+    "ab-20261102-slot6-725a22-PBI-bp",
+    "ab-20261102-slot6-725a22-PCRX-bp",
+    "ab-20261102-slot6-725a22-PEB-bp",
+    "ab-20261102-slot6-725a22-PFG-bp",
+    "ab-20261102-slot6-725a22-PGEN-bp",
+    "ab-20261102-slot6-725a22-PTEN-bp",
+    "ab-20261102-slot6-725a22-QLYS-bp",
+    "ab-20261102-slot6-725a22-R-bp",
+    "ab-20261102-slot6-725a22-RHLD-bp",
+    "ab-20261102-slot6-725a22-RNG-bp",
+    "ab-20261102-slot6-725a22-RSI-bp",
+    "ab-20261102-slot6-725a22-SAM-bp",
+    "ab-20261102-slot6-725a22-SBLK-bp",
+    "ab-20261102-slot6-725a22-SEZL-bp",
+    "ab-20261102-slot6-725a22-SONO-bp",
+    "ab-20261102-slot6-725a22-SPB-bp",
+    "ab-20261102-slot6-725a22-SPHR-bp",
+    "ab-20261102-slot6-725a22-TALO-bp",
+    "ab-20261102-slot6-725a22-TDC-bp",
+    "ab-20261102-slot6-725a22-TENB-bp",
+    "ab-20261102-slot6-725a22-TIGO-bp",
+    "ab-20261102-slot6-725a22-TS-bp",
+    "ab-20261102-slot6-725a22-TTC-bp",
+    "ab-20261102-slot6-725a22-TTE-bp",
+    "ab-20261102-slot6-725a22-UNFI-bp",
+    "ab-20261102-slot6-725a22-VCTR-bp",
+    "ab-20261102-slot6-725a22-VRSN-bp",
+    "ab-20261102-slot6-725a22-VSXY-bp",
+    "ab-20261102-slot6-725a22-WRBY-bp",
+    "ab-20261102-slot6-725a22-YETI-bp",
+    "ab-20261102-slot6-725a22-ZETA-bp"
+   ],
+   "status": "submitted",
    "symbols": [
     "ACI",
     "ALMS",
@@ -232,7 +332,8 @@
     "YETI",
     "YOU",
     "ZETA"
-   ]
+   ],
+   "why": null
   },
   "reason": "bootstrap",
   "repair_attempts": 0,
@@ -345,6 +446,17 @@
  "pending": {
   "fill_date": "2026-11-02",
   "orders": {
+   "ab-20261102-slot6-725a22-ACI-bp": {
+    "leg": "p",
+    "limit_price": 13.34,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 13.08,
+    "qty": 751.0,
+    "side": "buy",
+    "symbol": "ACI",
+    "tif": "day"
+   },
    "ab-20261102-slot6-725a22-ACI-bw": {
     "leg": "w",
     "limit_price": 13.34,
@@ -358,6 +470,17 @@
     "side": "buy",
     "symbol": "ACI",
     "tif": "opg"
+   },
+   "ab-20261102-slot6-725a22-ALMS-bp": {
+    "leg": "p",
+    "limit_price": 6.86,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 6.73,
+    "qty": 1460.0,
+    "side": "buy",
+    "symbol": "ALMS",
+    "tif": "day"
    },
    "ab-20261102-slot6-725a22-ALMS-bw": {
     "leg": "w",
@@ -373,6 +496,17 @@
     "symbol": "ALMS",
     "tif": "opg"
    },
+   "ab-20261102-slot6-725a22-AMG-bp": {
+    "leg": "p",
+    "limit_price": 389.2,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 381.57,
+    "qty": 24.0,
+    "side": "buy",
+    "symbol": "AMG",
+    "tif": "day"
+   },
    "ab-20261102-slot6-725a22-AMG-bw": {
     "leg": "w",
     "limit_price": 389.2,
@@ -386,6 +520,17 @@
     "side": "buy",
     "symbol": "AMG",
     "tif": "opg"
+   },
+   "ab-20261102-slot6-725a22-AMPL-bp": {
+    "leg": "p",
+    "limit_price": 17.42,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 17.08,
+    "qty": 575.0,
+    "side": "buy",
+    "symbol": "AMPL",
+    "tif": "day"
    },
    "ab-20261102-slot6-725a22-AMPL-bw": {
     "leg": "w",
@@ -401,6 +546,17 @@
     "symbol": "AMPL",
     "tif": "opg"
    },
+   "ab-20261102-slot6-725a22-ANF-bp": {
+    "leg": "p",
+    "limit_price": 167.72,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 164.44,
+    "qty": 59.0,
+    "side": "buy",
+    "symbol": "ANF",
+    "tif": "day"
+   },
    "ab-20261102-slot6-725a22-ANF-bw": {
     "leg": "w",
     "limit_price": 167.72,
@@ -414,6 +570,17 @@
     "side": "buy",
     "symbol": "ANF",
     "tif": "opg"
+   },
+   "ab-20261102-slot6-725a22-APPN-bp": {
+    "leg": "p",
+    "limit_price": 50.08,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 49.1,
+    "qty": 199.0,
+    "side": "buy",
+    "symbol": "APPN",
+    "tif": "day"
    },
    "ab-20261102-slot6-725a22-APPN-bw": {
     "leg": "w",
@@ -429,6 +596,17 @@
     "symbol": "APPN",
     "tif": "opg"
    },
+   "ab-20261102-slot6-725a22-ARCB-bp": {
+    "leg": "p",
+    "limit_price": 127.94,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 125.44,
+    "qty": 77.0,
+    "side": "buy",
+    "symbol": "ARCB",
+    "tif": "day"
+   },
    "ab-20261102-slot6-725a22-ARCB-bw": {
     "leg": "w",
     "limit_price": 127.94,
@@ -442,6 +620,17 @@
     "side": "buy",
     "symbol": "ARCB",
     "tif": "opg"
+   },
+   "ab-20261102-slot6-725a22-AUGO-bp": {
+    "leg": "p",
+    "limit_price": 67.54,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 66.22,
+    "qty": 148.0,
+    "side": "buy",
+    "symbol": "AUGO",
+    "tif": "day"
    },
    "ab-20261102-slot6-725a22-AUGO-bw": {
     "leg": "w",
@@ -457,6 +646,17 @@
     "symbol": "AUGO",
     "tif": "opg"
    },
+   "ab-20261102-slot6-725a22-AXSM-bp": {
+    "leg": "p",
+    "limit_price": 147.31,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 144.43,
+    "qty": 67.0,
+    "side": "buy",
+    "symbol": "AXSM",
+    "tif": "day"
+   },
    "ab-20261102-slot6-725a22-AXSM-bw": {
     "leg": "w",
     "limit_price": 147.31,
@@ -470,6 +670,17 @@
     "side": "buy",
     "symbol": "AXSM",
     "tif": "opg"
+   },
+   "ab-20261102-slot6-725a22-BAND-bp": {
+    "leg": "p",
+    "limit_price": 48.28,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 47.34,
+    "qty": 206.0,
+    "side": "buy",
+    "symbol": "BAND",
+    "tif": "day"
    },
    "ab-20261102-slot6-725a22-BAND-bw": {
     "leg": "w",
@@ -485,6 +696,17 @@
     "symbol": "BAND",
     "tif": "opg"
    },
+   "ab-20261102-slot6-725a22-BFH-bp": {
+    "leg": "p",
+    "limit_price": 105.47,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 103.41,
+    "qty": 94.0,
+    "side": "buy",
+    "symbol": "BFH",
+    "tif": "day"
+   },
    "ab-20261102-slot6-725a22-BFH-bw": {
     "leg": "w",
     "limit_price": 105.47,
@@ -499,6 +721,17 @@
     "symbol": "BFH",
     "tif": "opg"
    },
+   "ab-20261102-slot6-725a22-BFLY-bp": {
+    "leg": "p",
+    "limit_price": 6.51,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 6.39,
+    "qty": 1537.0,
+    "side": "buy",
+    "symbol": "BFLY",
+    "tif": "day"
+   },
    "ab-20261102-slot6-725a22-BFLY-bw": {
     "leg": "w",
     "limit_price": 6.51,
@@ -512,6 +745,17 @@
     "side": "buy",
     "symbol": "BFLY",
     "tif": "opg"
+   },
+   "ab-20261102-slot6-725a22-BJRI-bp": {
+    "leg": "p",
+    "limit_price": 63.78,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 62.53,
+    "qty": 156.0,
+    "side": "buy",
+    "symbol": "BJRI",
+    "tif": "day"
    },
    "ab-20261102-slot6-725a22-BJRI-bw": {
     "leg": "w",
@@ -541,6 +785,17 @@
     "symbol": "BOX",
     "tif": "opg"
    },
+   "ab-20261102-slot6-725a22-BUSE-bp": {
+    "leg": "p",
+    "limit_price": 29.38,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 28.81,
+    "qty": 340.0,
+    "side": "buy",
+    "symbol": "BUSE",
+    "tif": "day"
+   },
    "ab-20261102-slot6-725a22-BUSE-bw": {
     "leg": "w",
     "limit_price": 29.38,
@@ -554,6 +809,17 @@
     "side": "buy",
     "symbol": "BUSE",
     "tif": "opg"
+   },
+   "ab-20261102-slot6-725a22-BWA-bp": {
+    "leg": "p",
+    "limit_price": 52.66,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 51.63,
+    "qty": 189.0,
+    "side": "buy",
+    "symbol": "BWA",
+    "tif": "day"
    },
    "ab-20261102-slot6-725a22-BWA-bw": {
     "leg": "w",
@@ -569,6 +835,17 @@
     "symbol": "BWA",
     "tif": "opg"
    },
+   "ab-20261102-slot6-725a22-CAKE-bp": {
+    "leg": "p",
+    "limit_price": 114.89,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 112.64,
+    "qty": 86.0,
+    "side": "buy",
+    "symbol": "CAKE",
+    "tif": "day"
+   },
    "ab-20261102-slot6-725a22-CAKE-bw": {
     "leg": "w",
     "limit_price": 114.89,
@@ -582,6 +859,17 @@
     "side": "buy",
     "symbol": "CAKE",
     "tif": "opg"
+   },
+   "ab-20261102-slot6-725a22-CARG-bp": {
+    "leg": "p",
+    "limit_price": 32.82,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 32.18,
+    "qty": 304.0,
+    "side": "buy",
+    "symbol": "CARG",
+    "tif": "day"
    },
    "ab-20261102-slot6-725a22-CARG-bw": {
     "leg": "w",
@@ -597,6 +885,17 @@
     "symbol": "CARG",
     "tif": "opg"
    },
+   "ab-20261102-slot6-725a22-CART-bp": {
+    "leg": "p",
+    "limit_price": 57.57,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 56.45,
+    "qty": 173.0,
+    "side": "buy",
+    "symbol": "CART",
+    "tif": "day"
+   },
    "ab-20261102-slot6-725a22-CART-bw": {
     "leg": "w",
     "limit_price": 57.57,
@@ -610,6 +909,17 @@
     "side": "buy",
     "symbol": "CART",
     "tif": "opg"
+   },
+   "ab-20261102-slot6-725a22-CGAU-bp": {
+    "leg": "p",
+    "limit_price": 20.6,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 20.2,
+    "qty": 485.0,
+    "side": "buy",
+    "symbol": "CGAU",
+    "tif": "day"
    },
    "ab-20261102-slot6-725a22-CGAU-bw": {
     "leg": "w",
@@ -625,6 +935,17 @@
     "symbol": "CGAU",
     "tif": "opg"
    },
+   "ab-20261102-slot6-725a22-CHE-bp": {
+    "leg": "p",
+    "limit_price": 545.41,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 534.72,
+    "qty": 17.0,
+    "side": "buy",
+    "symbol": "CHE",
+    "tif": "day"
+   },
    "ab-20261102-slot6-725a22-CHE-bw": {
     "leg": "w",
     "limit_price": 545.41,
@@ -638,6 +959,17 @@
     "side": "buy",
     "symbol": "CHE",
     "tif": "opg"
+   },
+   "ab-20261102-slot6-725a22-CHRD-bp": {
+    "leg": "p",
+    "limit_price": 160.12,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 156.99,
+    "qty": 51.0,
+    "side": "buy",
+    "symbol": "CHRD",
+    "tif": "day"
    },
    "ab-20261102-slot6-725a22-CHRD-bw": {
     "leg": "w",
@@ -653,6 +985,17 @@
     "symbol": "CHRD",
     "tif": "opg"
    },
+   "ab-20261102-slot6-725a22-CLYM-bp": {
+    "leg": "p",
+    "limit_price": 10.45,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 10.25,
+    "qty": 958.0,
+    "side": "buy",
+    "symbol": "CLYM",
+    "tif": "day"
+   },
    "ab-20261102-slot6-725a22-CLYM-bw": {
     "leg": "w",
     "limit_price": 10.45,
@@ -666,6 +1009,17 @@
     "side": "buy",
     "symbol": "CLYM",
     "tif": "opg"
+   },
+   "ab-20261102-slot6-725a22-COKE-bp": {
+    "leg": "p",
+    "limit_price": 214.5,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 210.3,
+    "qty": 46.0,
+    "side": "buy",
+    "symbol": "COKE",
+    "tif": "day"
    },
    "ab-20261102-slot6-725a22-COKE-bw": {
     "leg": "w",
@@ -681,6 +1035,17 @@
     "symbol": "COKE",
     "tif": "opg"
    },
+   "ab-20261102-slot6-725a22-CROX-bp": {
+    "leg": "p",
+    "limit_price": 153.53,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 150.52,
+    "qty": 64.0,
+    "side": "buy",
+    "symbol": "CROX",
+    "tif": "day"
+   },
    "ab-20261102-slot6-725a22-CROX-bw": {
     "leg": "w",
     "limit_price": 153.53,
@@ -694,6 +1059,17 @@
     "side": "buy",
     "symbol": "CROX",
     "tif": "opg"
+   },
+   "ab-20261102-slot6-725a22-CSTM-bp": {
+    "leg": "p",
+    "limit_price": 23.57,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 23.11,
+    "qty": 425.0,
+    "side": "buy",
+    "symbol": "CSTM",
+    "tif": "day"
    },
    "ab-20261102-slot6-725a22-CSTM-bw": {
     "leg": "w",
@@ -709,6 +1085,17 @@
     "symbol": "CSTM",
     "tif": "opg"
    },
+   "ab-20261102-slot6-725a22-CXW-bp": {
+    "leg": "p",
+    "limit_price": 31.49,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 30.88,
+    "qty": 317.0,
+    "side": "buy",
+    "symbol": "CXW",
+    "tif": "day"
+   },
    "ab-20261102-slot6-725a22-CXW-bw": {
     "leg": "w",
     "limit_price": 31.49,
@@ -722,6 +1109,17 @@
     "side": "buy",
     "symbol": "CXW",
     "tif": "opg"
+   },
+   "ab-20261102-slot6-725a22-DBX-bp": {
+    "leg": "p",
+    "limit_price": 36.97,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 36.25,
+    "qty": 270.0,
+    "side": "buy",
+    "symbol": "DBX",
+    "tif": "day"
    },
    "ab-20261102-slot6-725a22-DBX-bw": {
     "leg": "w",
@@ -737,6 +1135,17 @@
     "symbol": "DBX",
     "tif": "opg"
    },
+   "ab-20261102-slot6-725a22-DOCU-bp": {
+    "leg": "p",
+    "limit_price": 83.81,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 82.17,
+    "qty": 119.0,
+    "side": "buy",
+    "symbol": "DOCU",
+    "tif": "day"
+   },
    "ab-20261102-slot6-725a22-DOCU-bw": {
     "leg": "w",
     "limit_price": 83.81,
@@ -750,6 +1159,17 @@
     "side": "buy",
     "symbol": "DOCU",
     "tif": "opg"
+   },
+   "ab-20261102-slot6-725a22-DVA-bp": {
+    "leg": "p",
+    "limit_price": 191.25,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 187.5,
+    "qty": 51.0,
+    "side": "buy",
+    "symbol": "DVA",
+    "tif": "day"
    },
    "ab-20261102-slot6-725a22-DVA-bw": {
     "leg": "w",
@@ -765,6 +1185,17 @@
     "symbol": "DVA",
     "tif": "opg"
    },
+   "ab-20261102-slot6-725a22-DXYZ-bp": {
+    "leg": "p",
+    "limit_price": 26.04,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 25.53,
+    "qty": 384.0,
+    "side": "buy",
+    "symbol": "DXYZ",
+    "tif": "day"
+   },
    "ab-20261102-slot6-725a22-DXYZ-bw": {
     "leg": "w",
     "limit_price": 26.04,
@@ -778,6 +1209,17 @@
     "side": "buy",
     "symbol": "DXYZ",
     "tif": "opg"
+   },
+   "ab-20261102-slot6-725a22-E-bp": {
+    "leg": "p",
+    "limit_price": 62.01,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 60.8,
+    "qty": 160.0,
+    "side": "buy",
+    "symbol": "E",
+    "tif": "day"
    },
    "ab-20261102-slot6-725a22-E-bw": {
     "leg": "w",
@@ -793,6 +1235,17 @@
     "symbol": "E",
     "tif": "opg"
    },
+   "ab-20261102-slot6-725a22-ECPG-bp": {
+    "leg": "p",
+    "limit_price": 101.97,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 99.98,
+    "qty": 97.0,
+    "side": "buy",
+    "symbol": "ECPG",
+    "tif": "day"
+   },
    "ab-20261102-slot6-725a22-ECPG-bw": {
     "leg": "w",
     "limit_price": 101.97,
@@ -806,6 +1259,17 @@
     "side": "buy",
     "symbol": "ECPG",
     "tif": "opg"
+   },
+   "ab-20261102-slot6-725a22-ENS-bp": {
+    "leg": "p",
+    "limit_price": 163.14,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 159.95,
+    "qty": 60.0,
+    "side": "buy",
+    "symbol": "ENS",
+    "tif": "day"
    },
    "ab-20261102-slot6-725a22-ENS-bw": {
     "leg": "w",
@@ -821,6 +1285,17 @@
     "symbol": "ENS",
     "tif": "opg"
    },
+   "ab-20261102-slot6-725a22-EXEL-bp": {
+    "leg": "p",
+    "limit_price": 70.77,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 69.39,
+    "qty": 141.0,
+    "side": "buy",
+    "symbol": "EXEL",
+    "tif": "day"
+   },
    "ab-20261102-slot6-725a22-EXEL-bw": {
     "leg": "w",
     "limit_price": 70.77,
@@ -834,6 +1309,17 @@
     "side": "buy",
     "symbol": "EXEL",
     "tif": "opg"
+   },
+   "ab-20261102-slot6-725a22-EXTR-bp": {
+    "leg": "p",
+    "limit_price": 23.06,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 22.61,
+    "qty": 434.0,
+    "side": "buy",
+    "symbol": "EXTR",
+    "tif": "day"
    },
    "ab-20261102-slot6-725a22-EXTR-bw": {
     "leg": "w",
@@ -849,6 +1335,17 @@
     "symbol": "EXTR",
     "tif": "opg"
    },
+   "ab-20261102-slot6-725a22-FIGS-bp": {
+    "leg": "p",
+    "limit_price": 21.73,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 21.31,
+    "qty": 460.0,
+    "side": "buy",
+    "symbol": "FIGS",
+    "tif": "day"
+   },
    "ab-20261102-slot6-725a22-FIGS-bw": {
     "leg": "w",
     "limit_price": 21.73,
@@ -862,6 +1359,17 @@
     "side": "buy",
     "symbol": "FIGS",
     "tif": "opg"
+   },
+   "ab-20261102-slot6-725a22-FMX-bp": {
+    "leg": "p",
+    "limit_price": 128.62,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 126.1,
+    "qty": 77.0,
+    "side": "buy",
+    "symbol": "FMX",
+    "tif": "day"
    },
    "ab-20261102-slot6-725a22-FMX-bw": {
     "leg": "w",
@@ -877,6 +1385,17 @@
     "symbol": "FMX",
     "tif": "opg"
    },
+   "ab-20261102-slot6-725a22-FTDR-bp": {
+    "leg": "p",
+    "limit_price": 89.37,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 87.62,
+    "qty": 111.0,
+    "side": "buy",
+    "symbol": "FTDR",
+    "tif": "day"
+   },
    "ab-20261102-slot6-725a22-FTDR-bw": {
     "leg": "w",
     "limit_price": 89.37,
@@ -890,6 +1409,17 @@
     "side": "buy",
     "symbol": "FTDR",
     "tif": "opg"
+   },
+   "ab-20261102-slot6-725a22-FTI-bp": {
+    "leg": "p",
+    "limit_price": 70.14,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 68.77,
+    "qty": 142.0,
+    "side": "buy",
+    "symbol": "FTI",
+    "tif": "day"
    },
    "ab-20261102-slot6-725a22-FTI-bw": {
     "leg": "w",
@@ -905,6 +1435,17 @@
     "symbol": "FTI",
     "tif": "opg"
    },
+   "ab-20261102-slot6-725a22-GFF-bp": {
+    "leg": "p",
+    "limit_price": 103.11,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 101.09,
+    "qty": 96.0,
+    "side": "buy",
+    "symbol": "GFF",
+    "tif": "day"
+   },
    "ab-20261102-slot6-725a22-GFF-bw": {
     "leg": "w",
     "limit_price": 103.11,
@@ -918,6 +1459,17 @@
     "side": "buy",
     "symbol": "GFF",
     "tif": "opg"
+   },
+   "ab-20261102-slot6-725a22-GRDN-bp": {
+    "leg": "p",
+    "limit_price": 41.5,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 40.69,
+    "qty": 241.0,
+    "side": "buy",
+    "symbol": "GRDN",
+    "tif": "day"
    },
    "ab-20261102-slot6-725a22-GRDN-bw": {
     "leg": "w",
@@ -933,6 +1485,17 @@
     "symbol": "GRDN",
     "tif": "opg"
    },
+   "ab-20261102-slot6-725a22-GRND-bp": {
+    "leg": "p",
+    "limit_price": 12.9,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 12.65,
+    "qty": 776.0,
+    "side": "buy",
+    "symbol": "GRND",
+    "tif": "day"
+   },
    "ab-20261102-slot6-725a22-GRND-bw": {
     "leg": "w",
     "limit_price": 12.9,
@@ -946,6 +1509,17 @@
     "side": "buy",
     "symbol": "GRND",
     "tif": "opg"
+   },
+   "ab-20261102-slot6-725a22-GSAT-bp": {
+    "leg": "p",
+    "limit_price": 83.94,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 82.3,
+    "qty": 119.0,
+    "side": "buy",
+    "symbol": "GSAT",
+    "tif": "day"
    },
    "ab-20261102-slot6-725a22-GSAT-bw": {
     "leg": "w",
@@ -961,6 +1535,17 @@
     "symbol": "GSAT",
     "tif": "opg"
    },
+   "ab-20261102-slot6-725a22-HAE-bp": {
+    "leg": "p",
+    "limit_price": 122.04,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 119.65,
+    "qty": 81.0,
+    "side": "buy",
+    "symbol": "HAE",
+    "tif": "day"
+   },
    "ab-20261102-slot6-725a22-HAE-bw": {
     "leg": "w",
     "limit_price": 122.04,
@@ -974,6 +1559,17 @@
     "side": "buy",
     "symbol": "HAE",
     "tif": "opg"
+   },
+   "ab-20261102-slot6-725a22-HNGE-bp": {
+    "leg": "p",
+    "limit_price": 116.6,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 114.32,
+    "qty": 85.0,
+    "side": "buy",
+    "symbol": "HNGE",
+    "tif": "day"
    },
    "ab-20261102-slot6-725a22-HNGE-bw": {
     "leg": "w",
@@ -989,6 +1585,17 @@
     "symbol": "HNGE",
     "tif": "opg"
    },
+   "ab-20261102-slot6-725a22-HSBC-bp": {
+    "leg": "p",
+    "limit_price": 87.12,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 85.42,
+    "qty": 114.0,
+    "side": "buy",
+    "symbol": "HSBC",
+    "tif": "day"
+   },
    "ab-20261102-slot6-725a22-HSBC-bw": {
     "leg": "w",
     "limit_price": 87.12,
@@ -1002,6 +1609,17 @@
     "side": "buy",
     "symbol": "HSBC",
     "tif": "opg"
+   },
+   "ab-20261102-slot6-725a22-IIPR-bp": {
+    "leg": "p",
+    "limit_price": 53.08,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 52.04,
+    "qty": 188.0,
+    "side": "buy",
+    "symbol": "IIPR",
+    "tif": "day"
    },
    "ab-20261102-slot6-725a22-IIPR-bw": {
     "leg": "w",
@@ -1017,6 +1635,17 @@
     "symbol": "IIPR",
     "tif": "opg"
    },
+   "ab-20261102-slot6-725a22-IMO-bp": {
+    "leg": "p",
+    "limit_price": 140.86,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 138.1,
+    "qty": 70.0,
+    "side": "buy",
+    "symbol": "IMO",
+    "tif": "day"
+   },
    "ab-20261102-slot6-725a22-IMO-bw": {
     "leg": "w",
     "limit_price": 140.86,
@@ -1030,6 +1659,17 @@
     "side": "buy",
     "symbol": "IMO",
     "tif": "opg"
+   },
+   "ab-20261102-slot6-725a22-INDV-bp": {
+    "leg": "p",
+    "limit_price": 36.07,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 35.37,
+    "qty": 277.0,
+    "side": "buy",
+    "symbol": "INDV",
+    "tif": "day"
    },
    "ab-20261102-slot6-725a22-INDV-bw": {
     "leg": "w",
@@ -1045,6 +1685,17 @@
     "symbol": "INDV",
     "tif": "opg"
    },
+   "ab-20261102-slot6-725a22-KNSA-bp": {
+    "leg": "p",
+    "limit_price": 94.08,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 92.24,
+    "qty": 106.0,
+    "side": "buy",
+    "symbol": "KNSA",
+    "tif": "day"
+   },
    "ab-20261102-slot6-725a22-KNSA-bw": {
     "leg": "w",
     "limit_price": 94.08,
@@ -1058,6 +1709,17 @@
     "side": "buy",
     "symbol": "KNSA",
     "tif": "opg"
+   },
+   "ab-20261102-slot6-725a22-KOD-bp": {
+    "leg": "p",
+    "limit_price": 101.16,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 99.18,
+    "qty": 98.0,
+    "side": "buy",
+    "symbol": "KOD",
+    "tif": "day"
    },
    "ab-20261102-slot6-725a22-KOD-bw": {
     "leg": "w",
@@ -1073,6 +1735,17 @@
     "symbol": "KOD",
     "tif": "opg"
    },
+   "ab-20261102-slot6-725a22-KURA-bp": {
+    "leg": "p",
+    "limit_price": 10.46,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 10.26,
+    "qty": 957.0,
+    "side": "buy",
+    "symbol": "KURA",
+    "tif": "day"
+   },
    "ab-20261102-slot6-725a22-KURA-bw": {
     "leg": "w",
     "limit_price": 10.46,
@@ -1086,6 +1759,17 @@
     "side": "buy",
     "symbol": "KURA",
     "tif": "opg"
+   },
+   "ab-20261102-slot6-725a22-LINC-bp": {
+    "leg": "p",
+    "limit_price": 21.09,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 20.68,
+    "qty": 474.0,
+    "side": "buy",
+    "symbol": "LINC",
+    "tif": "day"
    },
    "ab-20261102-slot6-725a22-LINC-bw": {
     "leg": "w",
@@ -1101,6 +1785,17 @@
     "symbol": "LINC",
     "tif": "opg"
    },
+   "ab-20261102-slot6-725a22-LRN-bp": {
+    "leg": "p",
+    "limit_price": 79.92,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 78.36,
+    "qty": 125.0,
+    "side": "buy",
+    "symbol": "LRN",
+    "tif": "day"
+   },
    "ab-20261102-slot6-725a22-LRN-bw": {
     "leg": "w",
     "limit_price": 79.92,
@@ -1114,6 +1809,17 @@
     "side": "buy",
     "symbol": "LRN",
     "tif": "opg"
+   },
+   "ab-20261102-slot6-725a22-LSCC-bp": {
+    "leg": "p",
+    "limit_price": 94.82,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 92.97,
+    "qty": 105.0,
+    "side": "buy",
+    "symbol": "LSCC",
+    "tif": "day"
    },
    "ab-20261102-slot6-725a22-LSCC-bw": {
     "leg": "w",
@@ -1143,6 +1849,17 @@
     "symbol": "M",
     "tif": "opg"
    },
+   "ab-20261102-slot6-725a22-MANH-bp": {
+    "leg": "p",
+    "limit_price": 253.35,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 248.39,
+    "qty": 38.0,
+    "side": "buy",
+    "symbol": "MANH",
+    "tif": "day"
+   },
    "ab-20261102-slot6-725a22-MANH-bw": {
     "leg": "w",
     "limit_price": 253.35,
@@ -1156,6 +1873,17 @@
     "side": "buy",
     "symbol": "MANH",
     "tif": "opg"
+   },
+   "ab-20261102-slot6-725a22-MGY-bp": {
+    "leg": "p",
+    "limit_price": 27.03,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 26.5,
+    "qty": 370.0,
+    "side": "buy",
+    "symbol": "MGY",
+    "tif": "day"
    },
    "ab-20261102-slot6-725a22-MGY-bw": {
     "leg": "w",
@@ -1171,6 +1899,17 @@
     "symbol": "MGY",
     "tif": "opg"
    },
+   "ab-20261102-slot6-725a22-MSGE-bp": {
+    "leg": "p",
+    "limit_price": 81.95,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 80.35,
+    "qty": 122.0,
+    "side": "buy",
+    "symbol": "MSGE",
+    "tif": "day"
+   },
    "ab-20261102-slot6-725a22-MSGE-bw": {
     "leg": "w",
     "limit_price": 81.95,
@@ -1184,6 +1923,17 @@
     "side": "buy",
     "symbol": "MSGE",
     "tif": "opg"
+   },
+   "ab-20261102-slot6-725a22-MTCH-bp": {
+    "leg": "p",
+    "limit_price": 42.23,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 41.41,
+    "qty": 236.0,
+    "side": "buy",
+    "symbol": "MTCH",
+    "tif": "day"
    },
    "ab-20261102-slot6-725a22-MTCH-bw": {
     "leg": "w",
@@ -1199,6 +1949,17 @@
     "symbol": "MTCH",
     "tif": "opg"
    },
+   "ab-20261102-slot6-725a22-MTDR-bp": {
+    "leg": "p",
+    "limit_price": 62.09,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 60.88,
+    "qty": 160.0,
+    "side": "buy",
+    "symbol": "MTDR",
+    "tif": "day"
+   },
    "ab-20261102-slot6-725a22-MTDR-bw": {
     "leg": "w",
     "limit_price": 62.09,
@@ -1212,6 +1973,17 @@
     "side": "buy",
     "symbol": "MTDR",
     "tif": "opg"
+   },
+   "ab-20261102-slot6-725a22-NGVT-bp": {
+    "leg": "p",
+    "limit_price": 75.8,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 74.32,
+    "qty": 132.0,
+    "side": "buy",
+    "symbol": "NGVT",
+    "tif": "day"
    },
    "ab-20261102-slot6-725a22-NGVT-bw": {
     "leg": "w",
@@ -1227,6 +1999,17 @@
     "symbol": "NGVT",
     "tif": "opg"
    },
+   "ab-20261102-slot6-725a22-NTRS-bp": {
+    "leg": "p",
+    "limit_price": 172.54,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 169.16,
+    "qty": 57.0,
+    "side": "buy",
+    "symbol": "NTRS",
+    "tif": "day"
+   },
    "ab-20261102-slot6-725a22-NTRS-bw": {
     "leg": "w",
     "limit_price": 172.54,
@@ -1240,6 +2023,17 @@
     "side": "buy",
     "symbol": "NTRS",
     "tif": "opg"
+   },
+   "ab-20261102-slot6-725a22-OBDC-bp": {
+    "leg": "p",
+    "limit_price": 10.59,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 10.39,
+    "qty": 279.0,
+    "side": "buy",
+    "symbol": "OBDC",
+    "tif": "day"
    },
    "ab-20261102-slot6-725a22-OBDC-bw": {
     "leg": "w",
@@ -1255,6 +2049,17 @@
     "symbol": "OBDC",
     "tif": "opg"
    },
+   "ab-20261102-slot6-725a22-PBI-bp": {
+    "leg": "p",
+    "limit_price": 16.63,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 16.31,
+    "qty": 602.0,
+    "side": "buy",
+    "symbol": "PBI",
+    "tif": "day"
+   },
    "ab-20261102-slot6-725a22-PBI-bw": {
     "leg": "w",
     "limit_price": 16.63,
@@ -1268,6 +2073,17 @@
     "side": "buy",
     "symbol": "PBI",
     "tif": "opg"
+   },
+   "ab-20261102-slot6-725a22-PCRX-bp": {
+    "leg": "p",
+    "limit_price": 37.11,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 36.39,
+    "qty": 269.0,
+    "side": "buy",
+    "symbol": "PCRX",
+    "tif": "day"
    },
    "ab-20261102-slot6-725a22-PCRX-bw": {
     "leg": "w",
@@ -1283,6 +2099,17 @@
     "symbol": "PCRX",
     "tif": "opg"
    },
+   "ab-20261102-slot6-725a22-PEB-bp": {
+    "leg": "p",
+    "limit_price": 21.97,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 21.54,
+    "qty": 455.0,
+    "side": "buy",
+    "symbol": "PEB",
+    "tif": "day"
+   },
    "ab-20261102-slot6-725a22-PEB-bw": {
     "leg": "w",
     "limit_price": 21.97,
@@ -1297,6 +2124,17 @@
     "symbol": "PEB",
     "tif": "opg"
    },
+   "ab-20261102-slot6-725a22-PFG-bp": {
+    "leg": "p",
+    "limit_price": 113.86,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 111.63,
+    "qty": 87.0,
+    "side": "buy",
+    "symbol": "PFG",
+    "tif": "day"
+   },
    "ab-20261102-slot6-725a22-PFG-bw": {
     "leg": "w",
     "limit_price": 113.86,
@@ -1310,6 +2148,17 @@
     "side": "buy",
     "symbol": "PFG",
     "tif": "opg"
+   },
+   "ab-20261102-slot6-725a22-PGEN-bp": {
+    "leg": "p",
+    "limit_price": 7.07,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 6.94,
+    "qty": 1415.0,
+    "side": "buy",
+    "symbol": "PGEN",
+    "tif": "day"
    },
    "ab-20261102-slot6-725a22-PGEN-bw": {
     "leg": "w",
@@ -1339,6 +2188,17 @@
     "symbol": "PGNY",
     "tif": "opg"
    },
+   "ab-20261102-slot6-725a22-PTEN-bp": {
+    "leg": "p",
+    "limit_price": 13.58,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 13.32,
+    "qty": 737.0,
+    "side": "buy",
+    "symbol": "PTEN",
+    "tif": "day"
+   },
    "ab-20261102-slot6-725a22-PTEN-bw": {
     "leg": "w",
     "limit_price": 13.58,
@@ -1352,6 +2212,17 @@
     "side": "buy",
     "symbol": "PTEN",
     "tif": "opg"
+   },
+   "ab-20261102-slot6-725a22-QLYS-bp": {
+    "leg": "p",
+    "limit_price": 228.6,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 224.12,
+    "qty": 43.0,
+    "side": "buy",
+    "symbol": "QLYS",
+    "tif": "day"
    },
    "ab-20261102-slot6-725a22-QLYS-bw": {
     "leg": "w",
@@ -1367,6 +2238,17 @@
     "symbol": "QLYS",
     "tif": "opg"
    },
+   "ab-20261102-slot6-725a22-R-bp": {
+    "leg": "p",
+    "limit_price": 288.2,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 282.55,
+    "qty": 34.0,
+    "side": "buy",
+    "symbol": "R",
+    "tif": "day"
+   },
    "ab-20261102-slot6-725a22-R-bw": {
     "leg": "w",
     "limit_price": 288.2,
@@ -1380,6 +2262,17 @@
     "side": "buy",
     "symbol": "R",
     "tif": "opg"
+   },
+   "ab-20261102-slot6-725a22-RHLD-bp": {
+    "leg": "p",
+    "limit_price": 123.17,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 120.76,
+    "qty": 80.0,
+    "side": "buy",
+    "symbol": "RHLD",
+    "tif": "day"
    },
    "ab-20261102-slot6-725a22-RHLD-bw": {
     "leg": "w",
@@ -1395,6 +2288,17 @@
     "symbol": "RHLD",
     "tif": "opg"
    },
+   "ab-20261102-slot6-725a22-RNG-bp": {
+    "leg": "p",
+    "limit_price": 83.04,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 81.42,
+    "qty": 120.0,
+    "side": "buy",
+    "symbol": "RNG",
+    "tif": "day"
+   },
    "ab-20261102-slot6-725a22-RNG-bw": {
     "leg": "w",
     "limit_price": 83.04,
@@ -1409,6 +2313,17 @@
     "symbol": "RNG",
     "tif": "opg"
    },
+   "ab-20261102-slot6-725a22-RSI-bp": {
+    "leg": "p",
+    "limit_price": 12.36,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 12.12,
+    "qty": 810.0,
+    "side": "buy",
+    "symbol": "RSI",
+    "tif": "day"
+   },
    "ab-20261102-slot6-725a22-RSI-bw": {
     "leg": "w",
     "limit_price": 12.36,
@@ -1422,6 +2337,17 @@
     "side": "buy",
     "symbol": "RSI",
     "tif": "opg"
+   },
+   "ab-20261102-slot6-725a22-SAM-bp": {
+    "leg": "p",
+    "limit_price": 205.33,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 201.31,
+    "qty": 48.0,
+    "side": "buy",
+    "symbol": "SAM",
+    "tif": "day"
    },
    "ab-20261102-slot6-725a22-SAM-bw": {
     "leg": "w",
@@ -1451,6 +2377,17 @@
     "symbol": "SBH",
     "tif": "opg"
    },
+   "ab-20261102-slot6-725a22-SBLK-bp": {
+    "leg": "p",
+    "limit_price": 28.92,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 28.36,
+    "qty": 345.0,
+    "side": "buy",
+    "symbol": "SBLK",
+    "tif": "day"
+   },
    "ab-20261102-slot6-725a22-SBLK-bw": {
     "leg": "w",
     "limit_price": 28.92,
@@ -1464,6 +2401,17 @@
     "side": "buy",
     "symbol": "SBLK",
     "tif": "opg"
+   },
+   "ab-20261102-slot6-725a22-SEZL-bp": {
+    "leg": "p",
+    "limit_price": 137.54,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 134.85,
+    "qty": 72.0,
+    "side": "buy",
+    "symbol": "SEZL",
+    "tif": "day"
    },
    "ab-20261102-slot6-725a22-SEZL-bw": {
     "leg": "w",
@@ -1479,6 +2427,17 @@
     "symbol": "SEZL",
     "tif": "opg"
    },
+   "ab-20261102-slot6-725a22-SONO-bp": {
+    "leg": "p",
+    "limit_price": 16.49,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 16.17,
+    "qty": 606.0,
+    "side": "buy",
+    "symbol": "SONO",
+    "tif": "day"
+   },
    "ab-20261102-slot6-725a22-SONO-bw": {
     "leg": "w",
     "limit_price": 16.49,
@@ -1492,6 +2451,17 @@
     "side": "buy",
     "symbol": "SONO",
     "tif": "opg"
+   },
+   "ab-20261102-slot6-725a22-SPB-bp": {
+    "leg": "p",
+    "limit_price": 85.1,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 83.44,
+    "qty": 117.0,
+    "side": "buy",
+    "symbol": "SPB",
+    "tif": "day"
    },
    "ab-20261102-slot6-725a22-SPB-bw": {
     "leg": "w",
@@ -1507,6 +2477,17 @@
     "symbol": "SPB",
     "tif": "opg"
    },
+   "ab-20261102-slot6-725a22-SPHR-bp": {
+    "leg": "p",
+    "limit_price": 111.32,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 109.14,
+    "qty": 89.0,
+    "side": "buy",
+    "symbol": "SPHR",
+    "tif": "day"
+   },
    "ab-20261102-slot6-725a22-SPHR-bw": {
     "leg": "w",
     "limit_price": 111.32,
@@ -1520,6 +2501,17 @@
     "side": "buy",
     "symbol": "SPHR",
     "tif": "opg"
+   },
+   "ab-20261102-slot6-725a22-TALO-bp": {
+    "leg": "p",
+    "limit_price": 18.59,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 18.23,
+    "qty": 538.0,
+    "side": "buy",
+    "symbol": "TALO",
+    "tif": "day"
    },
    "ab-20261102-slot6-725a22-TALO-bw": {
     "leg": "w",
@@ -1535,6 +2527,17 @@
     "symbol": "TALO",
     "tif": "opg"
    },
+   "ab-20261102-slot6-725a22-TDC-bp": {
+    "leg": "p",
+    "limit_price": 34.93,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 34.25,
+    "qty": 286.0,
+    "side": "buy",
+    "symbol": "TDC",
+    "tif": "day"
+   },
    "ab-20261102-slot6-725a22-TDC-bw": {
     "leg": "w",
     "limit_price": 34.93,
@@ -1548,6 +2551,17 @@
     "side": "buy",
     "symbol": "TDC",
     "tif": "opg"
+   },
+   "ab-20261102-slot6-725a22-TENB-bp": {
+    "leg": "p",
+    "limit_price": 51.76,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 50.75,
+    "qty": 192.0,
+    "side": "buy",
+    "symbol": "TENB",
+    "tif": "day"
    },
    "ab-20261102-slot6-725a22-TENB-bw": {
     "leg": "w",
@@ -1563,6 +2577,17 @@
     "symbol": "TENB",
     "tif": "opg"
    },
+   "ab-20261102-slot6-725a22-TIGO-bp": {
+    "leg": "p",
+    "limit_price": 81.16,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 79.57,
+    "qty": 123.0,
+    "side": "buy",
+    "symbol": "TIGO",
+    "tif": "day"
+   },
    "ab-20261102-slot6-725a22-TIGO-bw": {
     "leg": "w",
     "limit_price": 81.16,
@@ -1576,6 +2601,17 @@
     "side": "buy",
     "symbol": "TIGO",
     "tif": "opg"
+   },
+   "ab-20261102-slot6-725a22-TS-bp": {
+    "leg": "p",
+    "limit_price": 61.51,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 60.31,
+    "qty": 162.0,
+    "side": "buy",
+    "symbol": "TS",
+    "tif": "day"
    },
    "ab-20261102-slot6-725a22-TS-bw": {
     "leg": "w",
@@ -1591,6 +2627,17 @@
     "symbol": "TS",
     "tif": "opg"
    },
+   "ab-20261102-slot6-725a22-TTC-bp": {
+    "leg": "p",
+    "limit_price": 110.11,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 107.96,
+    "qty": 90.0,
+    "side": "buy",
+    "symbol": "TTC",
+    "tif": "day"
+   },
    "ab-20261102-slot6-725a22-TTC-bw": {
     "leg": "w",
     "limit_price": 110.11,
@@ -1604,6 +2651,17 @@
     "side": "buy",
     "symbol": "TTC",
     "tif": "opg"
+   },
+   "ab-20261102-slot6-725a22-TTE-bp": {
+    "leg": "p",
+    "limit_price": 97.23,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 95.33,
+    "qty": 102.0,
+    "side": "buy",
+    "symbol": "TTE",
+    "tif": "day"
    },
    "ab-20261102-slot6-725a22-TTE-bw": {
     "leg": "w",
@@ -1619,6 +2677,17 @@
     "symbol": "TTE",
     "tif": "opg"
    },
+   "ab-20261102-slot6-725a22-UNFI-bp": {
+    "leg": "p",
+    "limit_price": 46.78,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 45.87,
+    "qty": 213.0,
+    "side": "buy",
+    "symbol": "UNFI",
+    "tif": "day"
+   },
    "ab-20261102-slot6-725a22-UNFI-bw": {
     "leg": "w",
     "limit_price": 46.78,
@@ -1632,6 +2701,17 @@
     "side": "buy",
     "symbol": "UNFI",
     "tif": "opg"
+   },
+   "ab-20261102-slot6-725a22-VCTR-bp": {
+    "leg": "p",
+    "limit_price": 112.83,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 110.62,
+    "qty": 88.0,
+    "side": "buy",
+    "symbol": "VCTR",
+    "tif": "day"
    },
    "ab-20261102-slot6-725a22-VCTR-bw": {
     "leg": "w",
@@ -1647,6 +2727,17 @@
     "symbol": "VCTR",
     "tif": "opg"
    },
+   "ab-20261102-slot6-725a22-VRSN-bp": {
+    "leg": "p",
+    "limit_price": 313.35,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 307.21,
+    "qty": 31.0,
+    "side": "buy",
+    "symbol": "VRSN",
+    "tif": "day"
+   },
    "ab-20261102-slot6-725a22-VRSN-bw": {
     "leg": "w",
     "limit_price": 313.35,
@@ -1661,6 +2752,17 @@
     "symbol": "VRSN",
     "tif": "opg"
    },
+   "ab-20261102-slot6-725a22-VSXY-bp": {
+    "leg": "p",
+    "limit_price": 98.55,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 96.62,
+    "qty": 101.0,
+    "side": "buy",
+    "symbol": "VSXY",
+    "tif": "day"
+   },
    "ab-20261102-slot6-725a22-VSXY-bw": {
     "leg": "w",
     "limit_price": 98.55,
@@ -1674,6 +2776,17 @@
     "side": "buy",
     "symbol": "VSXY",
     "tif": "opg"
+   },
+   "ab-20261102-slot6-725a22-WRBY-bp": {
+    "leg": "p",
+    "limit_price": 25.1,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 24.61,
+    "qty": 399.0,
+    "side": "buy",
+    "symbol": "WRBY",
+    "tif": "day"
    },
    "ab-20261102-slot6-725a22-WRBY-bw": {
     "leg": "w",
@@ -1703,6 +2816,17 @@
     "symbol": "YELP",
     "tif": "opg"
    },
+   "ab-20261102-slot6-725a22-YETI-bp": {
+    "leg": "p",
+    "limit_price": 44.53,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 43.66,
+    "qty": 224.0,
+    "side": "buy",
+    "symbol": "YETI",
+    "tif": "day"
+   },
    "ab-20261102-slot6-725a22-YETI-bw": {
     "leg": "w",
     "limit_price": 44.53,
@@ -1730,6 +2854,17 @@
     "side": "buy",
     "symbol": "YOU",
     "tif": "opg"
+   },
+   "ab-20261102-slot6-725a22-ZETA-bp": {
+    "leg": "p",
+    "limit_price": 31.79,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 31.17,
+    "qty": 314.0,
+    "side": "buy",
+    "symbol": "ZETA",
+    "tif": "day"
    },
    "ab-20261102-slot6-725a22-ZETA-bw": {
     "leg": "w",
