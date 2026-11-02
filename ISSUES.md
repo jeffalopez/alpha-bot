@@ -147,7 +147,8 @@ Newest first, one line each; the full text is behind each [full] link.
 - **Autonomous research runner** ✅ merged (`research/runner.py`, `research-run.yml`); switch on (Decisions
   2026-11-02); helper `scripts/research_dispatch.py`, queue `research/QUEUE.md`. Open: (1) create the routine
   from `ops/routines/research_engineer.md` (main session); (2) merge PASS/FAIL draft PRs from `research/*` after
-  review (results never land on `main` by themselves; ISSUES.md inbox lines may conflict: keep main's). Known
+  review (results never land on `main` by themselves; ISSUES.md inbox lines may conflict: keep main's); (3) queue
+  refilled 2026-11-01: 9 new entries (priorities 3–11), drafts for the top 3 in `research/prereg/draft_20261101_*`. Known
   limits (RESEARCH_ONLY lock scope, cold top-500 cache, no PBO/IC yet): [full][o11]
 - **Local fallback runner** ✅ built and dry-run tested; **install pending** (main session, once the code is on
   `main`): `./scripts/install_fallback.sh`, then check `~/alpha-bot/logs/fallback.log` after the first weekday
