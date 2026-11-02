@@ -10,7 +10,7 @@ reviewed session), then update the routine to match.
 | Model | Claude Opus (the latest Opus available to routines) |
 | Schedule | daily at **23:00 UTC** (`0 23 * * *`). That is after the 21:30 UTC monitor's surplus planner has spent today's spare share on the higher-priority optional jobs (research is priority 4), and far from the 07:15 release and the 12:50/13:50 paper-trade runs. |
 | Repository | `jeffalopez/alpha-bot`; working copy = a fresh clone of `main` |
-| Environment | `GH_TOKEN` (repo scope: contents + actions + pull requests). Optional `SEC_USER_AGENT` (not a secret; the code has a default). **No Alpaca keys and no other secrets**: the GitHub secrets stay in GitHub. |
+| Environment | `GH_TOKEN` (repo scope: contents + actions + pull requests; **never the `workflow` scope / Workflows permission**, so GitHub itself refuses any push that edits `.github/workflows/`). Optional `SEC_USER_AGENT` (not a secret; the code has a default). **No Alpaca keys and no other secrets**: the GitHub secrets stay in GitHub. |
 | Network | `api.github.com`, `github.com`, `*.githubusercontent.com`, `pypi.org`, `files.pythonhosted.org`, and the free research data the runner downloads in-session (the default venue): `query1.finance.yahoo.com`, `fred.stlouisfed.org`, `mba.tuck.dartmouth.edu` (Ken French), `datahub.io` (deep-history gold). Optional: `www.sec.gov` (EDGAR, with `SEC_USER_AGENT`; no runner data source needs it today), the artifact blob host `*.blob.core.windows.net` (Actions venue only). If the data hosts are blocked, the helper exits 6 and the routine falls back to the Actions venue. |
 | Allowed tools | Bash, Read, Write, Edit, Glob, Grep. **No WebSearch/WebFetch**: the queue's sources are in the repo, and hostile web content is the prompt-injection path (reports/security/2026-11_review.md #1). New ideas from the web go through a normal main session. |
 | Run budget | about 90 minutes wall clock. The runner runs in this session (`sandbox-run`, timeout 50 minutes; the queue's runs take 1-10). The Actions fallback is mostly polling; its timeout is 60 minutes. |
@@ -71,7 +71,9 @@ trade, never touch secrets, never merge, and never push code to `main`.
    dispatched workflow runs the branch's own YAML, so a branch that edits a workflow could read every secret. Never
    delete files.
 9. **Git.** Never `--force`, never `--no-verify`, never rewrite history, never merge, never push to `main` except
-   the single ISSUES.md inbox line in step 9. End every commit message with:
+   the single ISSUES.md inbox line in step 9. Push only `research/<id>`, `research/queue-<yyyymmdd>` and step 9's
+   `inbox:main`: never create, move or delete a tag (`last-green`, `release/history/*` decide what trades), never
+   push a `+` (force) or `:` (delete) refspec, never `--tags`/`--mirror`/`--all`. End every commit message with:
    `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`
 10. **Too good to be true is a bug.** A DEV Sharpe above 1.5, an excess Sharpe vs SPY above 0.7, or a max drawdown
     under a third of SPY's on an equity strategy: label the result **SUSPECT (probable look-ahead or data
@@ -239,12 +241,15 @@ the verified release). So:
 git checkout -B inbox origin/main
 ```
 Then add the same inbox line to ISSUES.md → *Research inbox*, but **only if `wc -m ISSUES.md` stays ≤ 39,000**
-(otherwise skip this step; the PR is enough). Change nothing else. Run ruff + the full pytest (exit codes), then:
+(otherwise skip this step; the PR is enough). Change nothing else. Run ruff + the full pytest (exit codes), then
+commit, and push only if the commit touches ISSUES.md alone (anything else on `main` would reach trading through
+the next pre-market release):
 ```
 git commit -m "docs(issues): research inbox: <id> <VERDICT>"
-git push origin inbox:main
+git fetch -q origin main
+if [ "$(git diff --name-only origin/main inbox)" = "ISSUES.md" ]; then git push origin inbox:main; else echo "inbox: not ISSUES.md only: skip"; fi
 ```
-On a non-fast-forward, `git pull --rebase origin main` and retry, at most 3 times. Never force-push. If it still
+On a non-fast-forward, `git pull --rebase origin main` and retry the same guarded push, at most 3 times. Never force-push. If it still
 fails, skip it.
 
 **10. Report** (your final message, 10 lines max): the idea, the venue and exit code path taken, the verdict, the
