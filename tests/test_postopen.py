@@ -296,9 +296,19 @@ def test_second_runner_on_a_stale_state_adds_nothing(world, tmp_path):  # noqa: 
     sim.run(D1, PO)
     n = len(sim.broker.submitted)
     shutil.copy(stale, sp)                                         # the other runner's view
-    rep = sim.run(D1, time(10, 20))         # the pass's order is unknown to this state: halt (as the morning does)
-    assert rep["status"] == "halted" and len(sim.broker.submitted) == n
-    assert any(c["name"] == "unknown_order" for c in rep["checks"])
+    rep = sim.run(D1, time(10, 20))
+    # B1 (rehearsal 2026-11-02): the pass's order is unknown to this state. It used to halt here (reconciliation's
+    # unknown_order, saved with an alert: if this runner's push won, the next morning halted too). Now its own
+    # post-open ids are adopted into the pending record and nothing is submitted.
+    assert rep["status"] == "ok" and len(sim.broker.submitted) == n, (rep["status"], rep.get("checks"))
+    assert not any(c["name"] == "unknown_order" for c in rep["checks"])
+    st = json.loads(sp.read_text())
+    bp = [c for c in st["pending"]["orders"] if po.is_postopen_cid(c)]
+    assert bp and st["last_target"]["postopen"]["status"] == "submitted" and not st.get("mismatch")
+    _postopen_fills(sim, D1)
+    _close(sim, D1)
+    nxt = sim.run(D2, AM)
+    assert nxt["status"] == "ok" and not nxt["reconciliation"]["unknown_orders"], nxt["checks"]
 
 
 def test_failed_submission_is_retried_once_by_the_next_run(world, tmp_path):  # noqa: F811

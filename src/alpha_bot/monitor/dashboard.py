@@ -46,6 +46,7 @@ from zoneinfo import ZoneInfo
 
 import pandas as pd
 
+from alpha_bot.execution.postopen import topped_up
 from alpha_bot.monitor.combined import (
     CONTROL_ROLE,
     _read,
@@ -592,8 +593,12 @@ def paper_day(root: Path, slot, d: date) -> dict[str, Any]:
         u.append(f"{out['zero']} order{'s' * (out['zero'] != 1)} didn't fill because the price opened outside the "
                  "allowed range; retried next trading day.")
     if rep.get("bp_clipped") or any("buying-power clip" in str(x.get("reason", "")) for x in rep.get("skipped") or []):
-        out["clipped"] = True
-        u.append("Some buys were trimmed to stay within its cash; the rest is bought next trading day.")
+        if topped_up(Layout(root, slot.name).report_dir, str(d)):     # B2 (rehearsal 2026-11-02)
+            u.append("Some buys were trimmed to stay within its cash before the open; the rest was bought after "
+                     "the open, still within cash.")
+        else:
+            out["clipped"] = True
+            u.append("Some buys were trimmed to stay within its cash; the rest is bought next trading day.")
     if reason == "repair":
         prev = _prev_report(root, slot.name, d) or {}
         when = nice_day(prev["fill_date"]) if prev.get("fill_date") else "the last trade"

@@ -349,6 +349,12 @@ release pipeline hardening (M3, M4, M8), daily cloud research engineer prepared,
   and top-ups, lab overnight trades, health, link to its daily report) + "What we learned today" (fills vs the
   open from optional `reports/<slot>/execution.csv`, fill counts, control vs S&P). Monitor adds a display-only
   `today_broker` to `health/<slot>.json` (no new calls; tiers/alerts unchanged). Tests: `test_dashboard_today.py`.
+- 2026-11-02: **Monday rehearsal** (`tests/test_rehearsal_monday.py`, TRADING_CRITICAL, ~5 s): Mon 12:50→Tue 12:50
+  UTC in order (bootstrap + clip, partial/collar-miss fills, retry, post-open pass, Mac races at 09:12/10:15 ET,
+  lab, monitor, dashboard). Fixed: **B1** a post-open racer on a stale checkout halted on `unknown_order` (the
+  racing branch was dead code) and, if its push won (M5), Tuesday halted: it now adopts the other pass's `-bp`
+  orders; **B2** monitor `bp_clipped` LOG + dashboard ignored a pass that topped the clip up. Open: post-open
+  orders aren't in telemetry (`execution.csv`); the morning racer on a day-2+ stale state still halts (M5).
 
 [h10]: ./docs/history/done-2026-10.md
 [h11]: ./docs/history/done-2026-11.md

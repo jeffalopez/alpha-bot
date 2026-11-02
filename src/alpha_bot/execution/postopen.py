@@ -89,6 +89,19 @@ def blocker(state: dict | None, fill_date: str) -> str | None:
     return None
 
 
+def topped_up(report_dir: Path | str, fill_date: str) -> bool:
+    """True when the post-open pass of `fill_date` placed every buy the morning clip deferred, unclipped (its
+    report ``<fill date>.postopen.json``: status ok, pass ``submitted``, not clipped). The monitor and the dashboard
+    then don't report the morning's clip as left for the next session (rehearsal 2026-11-02, B2). Never raises."""
+    try:
+        r = json.loads((Path(report_dir) / f"{fill_date}{REPORT_SUFFIX}.json").read_text())
+    except (OSError, ValueError):
+        return False
+    rec = r.get("postopen") if isinstance(r, dict) else None
+    return bool(isinstance(rec, dict) and r.get("status") == "ok" and r.get("mode") == "execute"
+                and rec.get("status") == "submitted" and not rec.get("clipped"))
+
+
 def state_files(state_dir: Path) -> list[Path]:
     d = Path(state_dir)
     return [p for p in sorted(d.glob("*.json")) if d.is_dir()
