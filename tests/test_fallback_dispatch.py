@@ -99,10 +99,10 @@ def _disp(tmp_path, now, *, env=SLOT1_ENV, busy=False, ok=True, dry_run=False, p
 def test_dispatch_windows_est_and_edt():
     w = {ph: tuple(x.strftime("%H:%M") for x in fb.dispatch_window(ph, sess(MON))) for ph in fb.PHASES}
     assert w == {"morning": ("08:05", "09:08"), "postopen": ("10:00", "10:11"), "afternoon": ("15:30", "15:36"),
-                 "evening": ("16:45", "17:50")}
+                 "close": ("15:46", "15:49"), "evening": ("16:45", "17:50")}
     s = {ph: tuple(x.strftime("%H:%M") for x in fb.dispatch_window(ph, sess(SUMMER))) for ph in fb.PHASES}
     assert s == {"morning": ("09:05", "09:08"), "postopen": ("10:05", "10:11"), "afternoon": ("15:30", "15:36"),
-                 "evening": ("17:45", "17:50")}
+                 "close": ("15:46", "15:49"), "evening": ("17:45", "17:50")}
 
 
 @pytest.mark.parametrize("d", [MON, SUMMER])
@@ -142,7 +142,8 @@ def test_every_dispatch_window_has_a_launchd_start_in_both_dst_regimes(d):
 
 def test_install_scripts_load_the_dispatch_agent():
     for name in ("install_fallback.sh", "uninstall_fallback.sh"):
-        assert "for phase in morning postopen afternoon evening dispatch; do" in (REPO / "scripts" / name).read_text()
+        text = (REPO / "scripts" / name).read_text()
+        assert "for phase in morning postopen afternoon close evening dispatch; do" in text
 
 
 # ====================================================================== what is dispatched

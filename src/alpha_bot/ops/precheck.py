@@ -29,6 +29,9 @@ Evidence used (written by the engines on paper-reports):
   CLS cutoff) nothing can be decided (``entry_status``): skip, as on an early-close day (an earlier run logged
   ``entry=early_close``); in the entry window the primary :20 run always
   runs and the :36 retry skips once today's decision is recorded and every entry order of today was sent.
+  15:48-15:57 (the :52 triggers, 20:52 UTC EST / 19:52 UTC EDT): runs only for a paper lab whose decision says
+  ``close_style: day_limit_late`` with a sized sleeve still unsent, or with no decision yet; a CLS lab's decision,
+  or every late entry sent, skips. A :52 trigger before 15:00 ET (the other DST regime) skips.
 - monitor (the self-test job): ``session=false`` (skip the slot / lab / combined jobs) only when today's paper
   runs logged "not a trading day" and nothing else, and it isn't a Friday (weekly digest); ``reuse=true`` (skip
   pytest, pass rc 0) when the code under test is the verified release (resolver source ``last-green``) whose
@@ -55,6 +58,8 @@ LAB_POSTOPEN_FROM = time(9, 31)
 LAB_REPAIR_UNTIL = time(11, 30)           # open + repair_window_min (120)
 LAB_ENTRY_FROM = time(14, 50)             # window 15:00 (close - 60); 14:50-15:00 = engine no-op, run anyway
 LAB_ENTRY_CUTOFF = time(15, 48)           # close - 12: CLS orders no longer possible
+LAB_LATE_UNTIL = time(15, 57)             # close - 3: paper day-limit entries (paper_close_style day_limit_late)
+LAB_LATE_TRIGGERS = ("52 19 * * 1-5", "52 20 * * 1-5")   # 15:52 EDT / 15:52 EST: the late day-limit entry run
 LAB_PRIMARY = ("50 12 * * 1-5",)          # always runs (never gated)
 RELEASE_SUITE_MAX_AGE = timedelta(hours=72)
 SELFTEST_PATH = "ops/selftest.json"
@@ -197,6 +202,15 @@ def _unsent_today(state: dict | None, day: date, kind: str | None = None) -> boo
     return False
 
 
+def _late_pending(state: dict | None, day: date) -> bool:
+    """A sleeve sized in today's decision has no SUBMITTED entry order yet (the late day-limit isn't out)."""
+    sess = ((state or {}).get("sessions") or {}).get(str(day)) or {}
+    qty = ((sess.get("sizing") or {}).get("qty")) or {}
+    sent = {o.get("sleeve") for o in (state or {}).get("orders") or []
+            if o.get("kind") == "entry" and o.get("session") == str(day) and o.get("submitted")}
+    return any(q and n not in sent for n, q in qty.items()) or _unsent_today(state, day, "entry")
+
+
 def daylab_gate(src, slot: str, trigger: str, now: datetime) -> tuple[bool, str]:
     et = now.astimezone(NY)
     day, t = et.date(), et.time()
@@ -227,13 +241,23 @@ def daylab_gate(src, slot: str, trigger: str, now: datetime) -> tuple[bool, str]
         # the engine itself said so (calendar close < 16:00, entries off): from 11:30 ET there is nothing left
         # to do -- a multi-night CLS sell of a 13:00 close is the post-open run's, any later sell is after it
         return False, "early close today (an earlier run logged entry=early_close): no entries, market closed"
-    if t < LAB_ENTRY_FROM:
+    if t < LAB_ENTRY_FROM or (trigger in LAB_LATE_TRIGGERS and t < time(15, 0)):
         return False, f"{et:%H:%M} ET: before the entry window; exits are covered by the post-open and 15:20 runs"
+    sess = ((state or {}).get("sessions") or {}).get(str(day)) or {}
     if t >= LAB_ENTRY_CUTOFF:
-        return False, f"{et:%H:%M} ET: past the CLS cutoff (close - 12): nothing can be submitted"
+        # past the CLS cutoff only a paper lab with paper_close_style day_limit_late (the engine records the style
+        # with its decision) still has work: its late day-limit entries until close - 3
+        if t >= LAB_LATE_UNTIL:
+            return False, f"{et:%H:%M} ET: past the late day-limit window (close - 3): nothing can be submitted"
+        if sess.get("decision") and sess.get("close_style", "cls") != "day_limit_late":
+            return False, f"{et:%H:%M} ET: past the CLS cutoff (close - 12) and today's entries are CLS orders"
+        if sess.get("decision") and not _late_pending(state, day) and ok:
+            return False, "today's late day-limit entries were all sent (or there was nothing to buy)"
+        if not sess.get("decision") and any(x.get("entry") == "after_cutoff" for x in ok):
+            return False, f"{et:%H:%M} ET: an earlier run logged entry=after_cutoff (a CLS lab): nothing to submit"
+        return True, "late day-limit window (15:50-15:57): a decided entry is unsent, or no decision yet"
     if trigger.startswith("20 "):
         return True, "entry window: primary afternoon run"
-    sess = ((state or {}).get("sessions") or {}).get(str(day)) or {}
     if sess.get("decision") and not _unsent_today(state, day, "entry") and ok:
         return False, "today's entry decision is recorded and every entry order was sent"
     return True, "entry window: no decision recorded yet (or an order was not sent)"

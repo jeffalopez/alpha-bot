@@ -1,6 +1,6 @@
 # Broker, Alpaca facts and live readiness
 
-> **Last reviewed:** 2026-11-02 (auction cutoffs, calendar; GitHub schedule reliability) · **Re-verify by:** 2027-01-31 (fees, paper limits, data plans, PDT, GitHub features); 2027-04-30 (order types)
+> **Last reviewed:** 2026-11-02 (auction cutoffs, calendar; GitHub schedule reliability; paper CLS + late `day` orders) · **Re-verify by:** 2027-01-31 (fees, paper limits, data plans, PDT, GitHub features); 2027-04-30 (order types)
 > **Grade summary:** A for facts verified on Alpaca/FINRA/SEC docs plus read-only probes; B/C flagged inline
 > **Related slots:** all slots (execution); GO_LIVE gate G8 reads these dates
 > Part of the research knowledge base: read [RESEARCH.md](../../RESEARCH.md) first; conventions in [research/README.md](../README.md).
@@ -94,6 +94,39 @@ Sources: [Alpaca paper trading docs](https://docs.alpaca.markets/us/docs/paper-t
   official open when inside the limit), so paper-vs-simulator tracking error now includes ~15 minutes of
   post-open drift on most legs; read GO_LIVE G3 and the forward exam with that in mind. A live account has a
   real auction (re-verify fill rate on the first live day). Re-verify by 2027-01-31.
+
+- **Paper CLS (closing "auction") and late `day` orders (researched 2026-11-02 evening: RESEARCH.md had OPG only;
+  fresh fetch of Alpaca's docs + forum, plus the labs' own orders) · Re-verify by 2027-01-31:**
+  - **Observed (A, read-only `/v2/orders` of slots 4/7, Mon 2026-11-02):** the labs' first entries, `market`/TIF `cls`
+    sent 15:24 ET: slot4 QQQ 43 sh **expired, 0 filled**; slot7 TLT 365 sh **expired, 0 filled**; IWM 106 sh expired
+    after **78 filled @ 279.06**. A real closing cross fills market-on-close buys of these ETFs in full.
+  - **How paper fills CLS (B: Alpaca staff, forum 2026-06-24 + 2021-05/10):** paper "treats these simply like market
+    orders placed at the close", filling "at the current bid [ask for a buy] exactly like any other market order", NOT
+    at the official closing price; paper adds random partial fills on purpose and "in the case of an order placed at
+    market close, they may expire" (the same user: identical MOC logic filled 100% live, partially + expired ~16:00:02
+    on paper). Staff (2021): paper "doesn't simulate MOO and MOC orders", better simulation "on our roadmap".
+    Our Monday 0-fill expiries are worse than "random partials"; either way **a paper CLS fill measures Alpaca's
+    simulator, not the auction** (same conclusion as paper OPG above).
+  - **Paper `day` orders (A for what the docs say):** "all orders submitted in paper trading will be matched against
+    the best available current market price (NBBO)"; a buy limit fills once it is ≥ the ask; partials "a random size
+    10% of the time" and the rest "re-evaluated for a subsequent fill" while still marketable; quantity is not checked
+    against NBBO size. A `day` order is live until the close: "If unfilled after the closing auction, it is
+    automatically canceled"; submitted after 16:00 (no extended hours) it queues for the next day. Alpaca states **no
+    cutoff for `day` orders before 16:00** (only CLS: "submitted after 3:50pm but before 7:00pm ET will be rejected").
+    Whether a 15:52 marketable paper limit fills at once: expected from the NBBO rule (B); first real check Tue 11-03.
+  - **Cancelling a CLS order after 15:50 (C for Alpaca, B for exchanges):** Alpaca's docs say nothing. NYSE: no MOC/LOC
+    cancel after 15:50 (SEC filings); Nasdaq: no cancel/modify after 15:50 (closing-cross FAQ; an SEC release says
+    15:55); forum users report after-hours cancels stuck in `pending_cancel`. So "CLS, then top up with a `day` order
+    if it looks unfilled" could buy twice (CLS fill + top-up); rejected.
+  - *Implication (implemented 2026-11-03, execution venue only):* on PAPER the labs send the same decision as ONE
+    marketable `day` limit per sleeve (last IEX trade × 1.005) in 15:50–15:57 ET under the CLS leg's client id
+    (`paper_close_style: day_limit_late`, `execution/daylab.py`); fill_realism compares it with the official close, so
+    the "gap" is the honest paper-vs-auction difference (spread + ~8 min drift). Live keeps CLS (a real auction).
+    Sources: [Paper trading docs](https://docs.alpaca.markets/docs/paper-trading),
+    [Orders at Alpaca](https://docs.alpaca.markets/docs/orders-at-alpaca),
+    [forum: paper MOC partial + expired, staff reply 2026-06-24](https://forum.alpaca.markets/t/paper-moc-orders-partially-fill-remainder-expires-same-setup-on-live-works/19155),
+    [forum: accurate OPG and CLS prices for paper (staff 2021)](https://forum.alpaca.markets/t/accurate-opg-and-cls-prices-for-paper-trading/3762),
+    [forum: cancel after hours stuck pending](https://forum.alpaca.markets/t/cancel-order-after-hours/3674).
 
 Sources: [Alpaca paper trading docs](https://docs.alpaca.markets/us/docs/paper-trading)
 

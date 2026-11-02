@@ -91,7 +91,9 @@ def test_a_missed_or_failed_morning_run_never_lets_the_retries_skip(tmp_path):
 
 @pytest.mark.parametrize("delay, gate_runs, submits", [
     (0, True, True), (20, True, True), (26, True, True),               # gate 15:46: engine still in its window
-    (28, False, False), (30, False, False),                            # gate from 15:48: skipped (nothing possible)
+    # gate from 15:48 with no decision recorded: runs (fail open: a day_limit_late lab can still decide and send
+    # until 15:57); this CLS lab's engine then aborts cleanly past its cutoff
+    (28, True, False), (30, True, False),
 ])
 def test_a_delayed_primary_entry_run_lands_before_the_cutoff_or_aborts_cleanly(tmp_path, delay, gate_runs, submits):
     b, data, lab = _world(tmp_path, MON)

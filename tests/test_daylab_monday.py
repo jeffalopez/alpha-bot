@@ -38,7 +38,9 @@ from alpha_bot.execution.fake import FakeBroker
 from alpha_bot.execution.slots import load_slots
 
 NXT = EST_DAY + timedelta(days=1)
-P7 = LabParams.from_dict(load_slots().slot("slot7").params)
+# slot7's committed sleeves in the CLS venue (the live path); the paper venue `day_limit_late` that slots 4/7 run
+# since 2026-11-03 is tested in tests/test_daylab_close_style.py
+P7 = LabParams.from_dict({**load_slots().slot("slot7").params, "paper_close_style": "cls"})
 
 
 def _sells(b, tif=None):
@@ -134,9 +136,9 @@ def test_workflow_has_a_post_open_repair_run_in_both_dst_regimes():
     from alpha_bot.ops import budget as B
 
     assert B.classify("daylab", "day-trade lab (slot7)") == "lab" and "lab" in B.ESSENTIAL
-    # 12:50 UTC: both labs; every other trigger: 1 keyless gate job, and both labs on the 2 triggers with work in
-    # the current DST regime (ops/precheck.py; the gate skips the rest)
-    assert B.DEFAULT_PROFILE["lab"]["jobs_per_weekday"] == 2 + (len(crons) - 1) + 2 * 2
+    # 12:50 UTC: both labs; every other trigger: 1 keyless gate job, and both labs on the 3 triggers with work in
+    # the current DST regime (repair, :20 decision, :52 late day-limit entry; ops/precheck.py skips the rest)
+    assert B.DEFAULT_PROFILE["lab"]["jobs_per_weekday"] == 2 + (len(crons) - 1) + 2 * 3
 
 
 def test_cli_accepts_the_repair_phase():

@@ -127,7 +127,8 @@ we have is A on return or Sharpe.
     learning data only → [results-intraday](research/topics/results-intraday.md#intraday-round-2-r2i-1--r2i-5--exploration-trials-2026-10-31),
     [intraday-literature](research/topics/intraday-literature.md)
 14. **A** · 2026-11-01 · Auction orders (OPG/CLS) are the main execution-cost lever; Alpaca routes them to the
-    primary auction → [intraday-literature](research/topics/intraday-literature.md),
+    primary auction (live). **Paper has no real auctions** (B/A, 2026-11-02: CLS treated as a market order at the
+    close; Monday's lab CLS buys expired, QQQ 0/43, TLT 0/365, IWM 78/106) → paper labs enter by late `day` limit → [intraday-literature](research/topics/intraday-literature.md),
     [broker-alpaca-live](research/topics/broker-alpaca-live.md#alpaca-order-types-for-the-daily-run-opg-fractional-client-ids)
 15. **B** · 2026-11-01 · Backtest → live decay is large (bank alt-beta median Sharpe 1.20 → 0.31); risk-based
     weights only, demote only at quarterly reviews → [practitioner-lessons](research/topics/practitioner-lessons.md#how-professional-quant-funds-work-and-a-target-architecture)
@@ -228,7 +229,7 @@ Trial registry: `research/trials.csv` (N = 637 distinct by `trial_stats()` on 20
 | Topic file | What's in it | Last reviewed | Re-verify by |
 |---|---|---|---|
 | [strategy-evidence](research/topics/strategy-evidence.md) | What beats the market (verdict), stock-selection signals, timing/allocation/ML/intraday evidence review, monthly scout 2026-11 (anomaly decay, vol targeting, LLM look-ahead, attention) | 2026-11-01 | 2027-11-01 (scout Alpaca items 2027-01-31) |
-| [broker-alpaca-live](research/topics/broker-alpaca-live.md) | Broker choice, Alpaca paper limits (paper OPG LIMIT orders: 229 of 238 expired unfilled on 2026-11-02, grade A probe), trading API rate limit (200/min, 2026-11-01), order types (OPG, fractional, client ids; OPG/CLS cutoffs + 2026 half days re-verified 2026-11-02), data plans, PDT rule, small-account/live readiness, GitHub live-key isolation and GitHub schedule reliability (8-10 h late / missing crons, 2026-11-02) | 2026-11-02 | 2027-01-31 (order types 2027-04-30) |
+| [broker-alpaca-live](research/topics/broker-alpaca-live.md) | Broker choice, Alpaca paper limits (paper OPG LIMIT orders: 229 of 238 expired unfilled on 2026-11-02, grade A probe), trading API rate limit (200/min, 2026-11-01), order types (OPG, fractional, client ids; OPG/CLS cutoffs + 2026 half days re-verified 2026-11-02), paper CLS fills + late `day` orders (2026-11-02), data plans, PDT rule, small-account/live readiness, GitHub live-key isolation and GitHub schedule reliability (8-10 h late / missing crons, 2026-11-02) | 2026-11-02 | 2027-01-31 (order types 2027-04-30) |
 | [leverage-costs-taxes](research/topics/leverage-costs-taxes.md) | Taxes, margin rates, cost floors, pre-2016 stock data options; leveraged-ETF table for R7-1 | 2026-11-01 | 2027-01-31 (LETF 2027-02-01; tax 2027-10) |
 | [practitioner-lessons](research/topics/practitioner-lessons.md) | Book Playbook, how professional quant funds work, Investing 101 deck | 2026-11-01 | 2027-11-01 (Books: after 2026-12-01) |
 | [macro-cross-asset-options](research/topics/macro-cross-asset-options.md) | Macro timing, cross-asset signals, option overlays | 2026-11-01 | 2027-04-30 (options); yearly |

@@ -131,6 +131,10 @@ slots:
       feed: iex                        # free real-time feed (SIP is 15 min delayed on the free plan)
       capital_cap: 100000
       cash_buffer: 0.03
+      # PAPER execution venue (2026-11-02: paper has no real closing auction, the CLS buys expired): the same
+      # decision and sizing, sent as a marketable `day` limit in 15:50-15:57 ET instead of CLS (execution/daylab.py
+      # LabParams.paper_close_style; default "cls" = live behaviour). Execution only; no signal/rule change.
+      paper_close_style: day_limit_late
 
   # R7-1 growth (prereg research/prereg/round7_growth.md; PASSED its bars 2026-11-01, research/topics/results-rounds6-7.md → Round 7):
   # the R4-1 core scaled to a 20% vol target through daily-reset leveraged ETFs (UPRO/EFO/TYD/TMF/UGL), gross
@@ -191,6 +195,10 @@ slots:
       feed: iex
       capital_cap: 100000
       cash_buffer: 0.03
+      # PAPER execution venue (2026-11-02: paper has no real closing auction, the CLS buys expired): the same
+      # decision and sizing, sent as a marketable `day` limit in 15:50-15:57 ET instead of CLS (execution/daylab.py
+      # LabParams.paper_close_style; default "cls" = live behaviour). Execution only; no signal/rule change.
+      paper_close_style: day_limit_late
 
   # R4-1 core portfolio with real paper fills (paper slot6 until the slot audit; the virtual entry stays).
   # Purpose: GO_LIVE G3 paper shadow test for R4-1 (>= 63 sessions of its own fills vs the simulator).

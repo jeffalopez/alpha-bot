@@ -20,6 +20,11 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 ## 📌 Decisions made
 
+- 2026-11-03: **Day labs enter via a late `day` limit on PAPER, not CLS** (`paper_close_style: day_limit_late`,
+  slots 4/7; default `cls` = live). Execution-venue change only: no sleeve, signal, threshold or sizing rule changed
+  (quarterly prereg rule respected); the decision is still capped at 15:44 ET on data at that time. Why: Alpaca paper
+  has no closing auction (Monday's CLS buys expired), so a CLS lab measured nothing. Not a CLS + top-up: a CLS order
+  can't be canceled after 15:50, so both could fill. fill_realism now reads as the paper gap vs the official close.
 - 2026-11-03: Done: **kill-switch flatten and `raise_cash` sells now get a sell-only post-open pass** (never a buy; paper expires their OPG sells). Flatten sells everything still held at its 5% collar (a gap past it gets a limit floored at 2× the collar, never market; past that it is skipped and the next flatten re-plans); raise_cash sells exactly the rest of its planned cure. Kill switch `halt` stops any pass, `flatten` allows only these sells; a flatten pass stands down once the switch is cleared. Tests: tests/test_postopen_sell_only.py.
 - 2026-11-03: **The post-open pass now completes EVERY unfilled leg, not only the clipped buys.** Mon 11-02 probe
   (A): 229 of 238 paper OPG limits expired unfilled (89% with the open inside the limit), so slot2 sat ~96% cash
@@ -231,7 +236,7 @@ Newest first, one line each; the full text is behind each [full] link.
   double share; it could never reach the reserve anyway. Optional fix: subtract research minutes in the planner.
 - [ ] **Budget: research rerun job** (`config/budget.yml` `research_rerun`, disabled): needs a runner-side copy of the DEV
   data caches before it can reproduce `research/trials.csv` returns hashes.
-- [ ] **Budget: after the minutes cut ships,** check a week of `ops/budget.json` (gates ~1 min, lab ~13 jobs/day,
+- [ ] **Budget: after the minutes cut ships,** check a week of `ops/budget.json` (gates ~1 min, lab ~17 jobs/day,
   `::notice::` "Self-test reused") and refresh `DEFAULT_PROFILE` from measurements.
 - [ ] **Monitoring follow-ups:**
       maintenance agent reads `health.json` and `alerts/open/`, checks `health.json` → `day` is ≤ 3 days old (the
@@ -340,31 +345,17 @@ of the order path, CG-1 congressional study (❌ FAIL), security review + harden
 Moved there on 2026-11-02: signal → traded symbol map, SCV-1 small-cap value tilt (✅ PASS, B), docs/gate cleanup,
 release pipeline hardening (M3, M4, M8), daily cloud research engineer prepared, SCV-INTL (❌ narrow FAIL), dashboard "Today" view,
 research engineer sandbox, live.py review fixes (low), Monday rehearsal, lab pre-trade review, TM-1 theme momentum (❌ FAIL), learned-vs-implemented audit.
-Moved there on 2026-11-03: FWD-AI-1 wiring, research queue run on the Mac, SB super-bot combinations.
+Moved there on 2026-11-03: FWD-AI-1 wiring, research queue run on the Mac, SB super-bot combinations,
+dispatch-first fallback, research batch (EAP / short interest), post-open pass review fix and generalization.
 
-- 2026-11-02: **Dispatch-first fallback** (GitHub schedules unreliable: Mon 11-02 no trading/daylab/release cron ran on
-  time; prewarm +8 h, release +9.8 h; workflows all `active`; no GitHub incident; cause C = scheduler lag, research in
-  broker-alpaca-live → GitHub Actions scheduled runs). `fallback dispatch` asks GitHub (workflow_dispatch, execute
-  inputs, ref last-green) 15 min after each missed cron (morning 08:05 EST, post-open 10:00, lab entry 15:30, monitor
-  16:45 EST); the local runs stay as the last resort. monitor.yml `fallback` input (essential, no practice guard); a run
-  queued > 10 min no longer blocks the local run. Tests: tests/test_fallback_dispatch.py (26). Cloud routines: not
-  used as a dispatcher (also late today; the research routine's token isn't in evidence yet).
-- 2026-11-02: **Research batch (EAP / short interest / AI-analyst data question)**: EAP-1 earnings-announcement premium on
-  predicted 8-K 2.02 dates (top-500, DEV) ❌ FAIL on every bar (window AR −0.04%, t −0.26; 8.6%/yr vs SPY 11.6%; grade C;
-  9 registry rows) → `research/results/explore_eap_8k.md`. Short interest blocked: no free point-in-time exchange-listed
-  data before 2021-06 (paid only) → QUEUE `short-interest`. FWD-AI-1 has no fair backtest slice (DEV contaminated,
-  post-cutoff slice is holdout): decided forward-only, no re-scoring with newer models → `topics/ai-ml-prediction.md`.
-  No slot or config changed.
-- 2026-11-02: **Post-open pass review fix**: buys the planner scaled to the cash at hand (a rotation sell not yet
-  filled) whose lower current-price limits then fit the budget were not flagged clipped; they superseded the morning
-  legs, so the next morning called the trade complete and the rest waited for the next rebalance. A `buy_scale` < 1
-  now counts as clipped (repair next run). Test: `test_buys_scaled_to_cash_without_a_limit_clip_...`.
-- 2026-11-03: **Post-open pass generalized** (paper OPG expiry). `LiveEngine._postopen` + `_postopen_symbols`,
-  `_postopen_snapshot`, `_wait_terminal`, `_mark_superseded`, `current_price`, reconcile `superseded_by`;
-  `shadow.postopen_limit` + `plan_postopen_legs(sell_symbols, open_sell_qty, ref_prices)`; `data/live.latest_trades`;
-  `FakeBroker(opg_expire, fill_day_on_submit)`; day lab `opg_unfilled_exit`. Tests: tests/test_postopen_paper_opg.py
-  (bootstrap all-expired, partials, gap skip, rotation sells-first, racer), `paper_monday` rehearsal
-  (tests/test_rehearsal_monday.py). Probe numbers → [broker-alpaca-live](research/topics/broker-alpaca-live.md).
+- 2026-11-03: **Day labs: paper late day-limit entries** (`paper_close_style: day_limit_late`, slots 4 and 7).
+  Mon 11-02 the labs' first CLS buys (sent 15:24 ET) expired on paper: QQQ 0/43, TLT 0/365, IWM 78/106 (Alpaca
+  staff: paper fills CLS like a market order at the close, partials random, rest expires). On paper the same
+  decision (cap 15:44) and sizing now go out as ONE marketable `day` limit per sleeve (last IEX trade × 1.005) in
+  15:50–15:57 ET, same client id as the CLS leg (no second order possible); fill_realism measures it vs the official
+  close (`venue` day_limit_late). New 19:52/20:52 UTC crons + gate; Mac fallback phase `close` (15:53) and dispatch
+  15:46–15:49 (re-run `install_fallback.sh`). A lot bought today is held, never sold the same afternoon. Live
+  default stays CLS. Tests: tests/test_daylab_close_style.py (33; incl. slot7's real Monday state: 78 IWM sold).
 
 [h10]: ./docs/history/done-2026-10.md
 [h11]: ./docs/history/done-2026-11.md

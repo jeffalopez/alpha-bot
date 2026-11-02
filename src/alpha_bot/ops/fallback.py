@@ -2,7 +2,7 @@
 
     python -m alpha_bot.ops.fallback setup                       # clone code + paper-reports, seed caches
     python -m alpha_bot.ops.fallback status --phase morning      # detection only: what is present / missing
-    python -m alpha_bot.ops.fallback run --phase morning|postopen|afternoon|evening [--dry-run [--as-of ISO]]
+    python -m alpha_bot.ops.fallback run --phase morning|postopen|afternoon|close|evening [--dry-run [--as-of ISO]]
     python -m alpha_bot.ops.fallback dispatch [--phase P] [--dry-run [--as-of ISO]]   # ask GitHub to run what's missing
 
 launchd (ops/launchd/, scripts/install_fallback.sh) starts ``run`` a few minutes after each GitHub
@@ -37,6 +37,7 @@ Phases and windows (America/New_York, relative to the Alpaca calendar's open/clo
 | postopen | paper post-open buy leg | 09:45 EST / 10:45 EDT (+09:50 EDT) | open + 45 (10:15) | 11:00 |
 | postopen | day-lab exit repair (--phase repair) | 09:45 EST / 10:45 EDT | open + 45 (10:15) | open + 120 (11:30) |
 | afternoon | day-lab entries | 15:20 / 15:36 | close − 20 (15:40) | close − 12 (15:48; CLS cutoff 15:50) |
+| close | day-lab late day-limit entries (paper) | 15:52 | close − 7 (15:53) | close − 3 (15:57) |
 | evening | monitor (per slot, lab, combined) | 17:30 EDT / 16:30 EST | 18:00 | 23:30 |
 
 The evening deadline is 18:00 ET, not 17:30: GitHub's 21:30 UTC cron *is* 17:30 EDT in summer, so a
@@ -44,9 +45,12 @@ The evening deadline is 18:00 ET, not 17:30: GitHub's 21:30 UTC cron *is* 17:30 
 due (`execution/postopen.blocker`: this morning sent legs and no pass has finished); otherwise the job
 is "present". The lab's post-open exit repair (sells what Alpaca's partial OPG fills left, and a multi-night lot's
 CLS exit, which on a 13:00 early close only that run can send) runs when no execute run of the lab is logged since
-open + 1 (the GitHub gate's own test, `precheck.LAB_POSTOPEN_FROM`). Early-close days: no afternoon entries (the lab's
-``trade_early_close`` default); morning and evening run as usual. Non-sessions (weekends, holidays):
-nothing runs. Unknown calendar (Alpaca unreachable): nothing runs (fail closed).
+open + 1 (the GitHub gate's own test, `precheck.LAB_POSTOPEN_FROM`). The close phase (2026-11-03) exists for labs with
+``paper_close_style: day_limit_late`` only (Alpaca paper has no real closing auction: the decided entry goes out as a
+marketable `day` limit in [close − 10, close − 3)); it runs a lab whose state shows a sized sleeve with no entry sent
+yet, or no decision at all (the engine decides then, capped at close − 16 as always). Early-close days: no
+afternoon or close entries (the lab's ``trade_early_close`` default); morning and evening run as usual.
+Non-sessions (weekends, holidays): nothing runs. Unknown calendar (Alpaca unreachable): nothing runs (fail closed).
 
 Safety: paper only (``TRADING_MODE=paper`` is forced, as in the workflows). The kill switch and the
 monitor's flags are respected exactly as the engines do, because the engines read them: the
@@ -91,8 +95,8 @@ from alpha_bot.ops import release as release_ref
 NY = ZoneInfo("America/New_York")
 log = logging.getLogger("alpha_bot.fallback")
 
-PHASES = ("morning", "postopen", "afternoon", "evening")
-TRADING_KINDS = ("paper", "paper_postopen", "daylab_am", "daylab_pm", "daylab_repair")
+PHASES = ("morning", "postopen", "afternoon", "close", "evening")
+TRADING_KINDS = ("paper", "paper_postopen", "daylab_am", "daylab_pm", "daylab_repair", "daylab_close")
 POSTOPEN_DEADLINE = timedelta(minutes=45)    # open + 45 = 10:15 ET: after GitHub's 14:45 UTC (09:45 EST) run + lateness
 LAB_REPAIR_WINDOW = timedelta(minutes=120)   # = daylab LabParams.repair_window_min (repair acts in [open, +120))
 PUSH_ATTEMPTS = 5
@@ -200,6 +204,8 @@ def windows(phase: str, s: Session) -> dict[str, tuple[datetime, datetime]]:
                 "daylab_repair": (o + POSTOPEN_DEADLINE, min(o + LAB_REPAIR_WINDOW, c - timedelta(minutes=2)))}
     if phase == "afternoon":
         return {"daylab_pm": (c - timedelta(minutes=20), c - timedelta(minutes=12))}
+    if phase == "close":     # = daylab LabParams late_submit window [close − 10, close − 3); local deadline close − 7
+        return {"daylab_close": (c - timedelta(minutes=7), c - timedelta(minutes=3))}
     if phase == "evening":
         return {"monitor": (datetime.combine(day, time(18, 0), NY), datetime.combine(day, time(23, 30), NY))}
     raise ValueError(f"phase must be one of {PHASES}, got {phase!r}")
@@ -267,6 +273,22 @@ def daylab_afternoon_ran(root: Path, slot, day: date) -> str | None:
     lines = [x for x in _runs_lines(root / "reports" / slot.name / "runs.log", day)
              if x[11:13] >= "12" and "entry=before_window" not in x and "entry=-" not in x]
     return f"runs.log: {lines[-1][:120]}" if lines else None
+
+
+def daylab_close_done(root: Path, slot, day: date) -> str | None:
+    """Evidence that lab `slot` has nothing left for the late day-limit window today: blocked, or a decision whose
+    sized sleeves all have a submitted entry order (or nothing to buy). None = run (no decision yet, or unsent)."""
+    st = _json(root / "state" / slot.name / "daylab.json") or {}
+    sess = (st.get("sessions") or {}).get(str(day)) or {}
+    if sess.get("blocked") and not sess.get("decision"):
+        return "state: entries blocked today"
+    if not sess.get("decision"):
+        return None
+    qty = (sess.get("sizing") or {}).get("qty") or {}
+    sent = {o.get("sleeve") for o in st.get("orders") or []
+            if o.get("kind") == "entry" and o.get("session") == str(day) and o.get("submitted")}
+    left = sorted(n for n, q in qty.items() if q and n not in sent)
+    return None if left else f"state: every sized entry sent ({len(qty)} sized)"
 
 
 def virtual_ran(root: Path, names: list[str], last_session: date) -> str | None:
@@ -366,6 +388,17 @@ def plan(phase: str, now: datetime, session: Session | None, prev_session: date 
             add(Job(f"daylab_pm:{lab.name}", "daylab_pm", lab.name, win["daylab_pm"], (lab.key_env, lab.secret_env),
                     (f"state/{lab.name}", f"reports/{lab.name}"), f"daylab {lab.name} (afternoon)"),
                 daylab_afternoon_ran(root, lab, day), since=lab.since, keys_ok=has_keys(lab), extra_skip=early)
+    elif phase == "close":
+        for lab in labs:
+            skip = None
+            if (lab.params or {}).get("paper_close_style", "cls") != "day_limit_late":
+                skip = "CLS lab (paper_close_style cls): its entries were the afternoon's"
+            elif session.early_close and not bool((lab.params or {}).get("trade_early_close", False)):
+                skip = "early-close day: the lab takes no entries"
+            add(Job(f"daylab_close:{lab.name}", "daylab_close", lab.name, win["daylab_close"],
+                    (lab.key_env, lab.secret_env), (f"state/{lab.name}", f"reports/{lab.name}"),
+                    f"daylab {lab.name} (late day-limit entry)"),
+                daylab_close_done(root, lab, day), since=lab.since, keys_ok=has_keys(lab), extra_skip=skip)
     else:
         for s in cfg.trading_slots().values():
             add(Job(f"monitor:{s.name}", "monitor", s.name, win["monitor"], (s.key_env, s.secret_env),
@@ -390,7 +423,8 @@ def plan(phase: str, now: datetime, session: Session | None, prev_session: date 
 # unknown (no token, network): wait until open − 10 (09:20 ET; afternoon close − 16) before acting.
 WORKFLOWS = {"paper": "paper-trade.yml", "virtual": "paper-trade.yml", "daylab_am": "daylab.yml",
              "daylab_pm": "daylab.yml", "monitor": "monitor.yml", "monitor_lab": "monitor.yml",
-             "combined": "monitor.yml", "paper_postopen": "paper-trade.yml", "daylab_repair": "daylab.yml"}
+             "combined": "monitor.yml", "paper_postopen": "paper-trade.yml", "daylab_repair": "daylab.yml",
+             "daylab_close": "daylab.yml"}
 POLL_S = 30
 MAX_GH_WAIT = timedelta(minutes=25)   # a run stuck longer than this: give up (the lock must not block all day)
 RUN_MAX_AGE_H = 6        # an unfinished run older than this isn't today's job (e.g. the 05:30 UTC prewarm)
@@ -547,6 +581,8 @@ class _GithubGate:
 #   morning    12:50 UTC + 15 = 08:05 EST / 09:05 EDT  ..  open - 22 (09:08)                     local run 09:12
 #   postopen   first of 13:50/14:45 UTC after open + 5, + 15 = 10:00 EST / 10:05 EDT  ..  open + 41   local 10:15
 #   afternoon  close - 30 (15:30; the 15:20 ET cron + 10)  ..  close - 24 (15:36)                local 15:40
+#   close      close - 14 (15:46)  ..  close - 11 (15:49): BEFORE its 15:52 cron (a run needs ~3 min to start the
+#              engine, which waits for 15:50 itself); the cron then finds the entries sent (gate skip)    local 15:53
 #   evening    21:30 UTC + 15 = 16:45 EST / 17:45 EDT  ..  17:50                                local 18:00
 # Inputs = the scheduled run's: execute=true, ref=last-green (the verified release a scheduled run resolves), the
 # lab's phase (repair for the post-open run), monitor fallback=true (the real monitor, no practice guard). These
@@ -558,8 +594,8 @@ class _GithubGate:
 DISPATCH_GRACE = timedelta(minutes=15)
 DISPATCH_BRANCH = "main"        # the YAML always comes from main; the code it runs is inputs.ref (last-green)
 RELEASE_INPUT = "last-green"
-DISPATCH_KINDS = ("paper", "paper_postopen", "daylab_am", "daylab_repair", "daylab_pm", "monitor", "monitor_lab",
-                  "combined")   # virtual rides along with a paper dispatch; it alone never triggers one
+DISPATCH_KINDS = ("paper", "paper_postopen", "daylab_am", "daylab_repair", "daylab_pm", "daylab_close", "monitor",
+                  "monitor_lab", "combined")   # virtual rides along with a paper dispatch; it alone never triggers one
 LEDGER_DAYS = 10
 
 
@@ -579,6 +615,8 @@ def dispatch_window(phase: str, s: Session) -> tuple[datetime, datetime]:
         return (crons[0] + DISPATCH_GRACE if crons else hi), hi
     if phase == "afternoon":
         return c - timedelta(minutes=30), c - timedelta(minutes=24)
+    if phase == "close":
+        return c - timedelta(minutes=14), c - timedelta(minutes=11)
     if phase == "evening":
         return _cron_et(day, 21, 30) + DISPATCH_GRACE, datetime.combine(day, time(17, 50), NY)
     raise ValueError(f"phase must be one of {PHASES}, got {phase!r}")
@@ -595,7 +633,7 @@ def dispatch_requests(phase: str, jobs: list[Job]) -> list[tuple[str, dict[str, 
         virtual = phase == "morning" and any(j.kind == "virtual" for j in missing)
         out.append(("paper-trade.yml", {"execute": "true", "slot": paper[0] if len(paper) == 1 else "all",
                                         "virtual": "true" if virtual else "false", "ref": RELEASE_INPUT}))
-    if any(j.kind in ("daylab_am", "daylab_repair", "daylab_pm") for j in trig):
+    if any(j.kind in ("daylab_am", "daylab_repair", "daylab_pm", "daylab_close") for j in trig):
         out.append(("daylab.yml", {"execute": "true", "phase": "repair" if phase == "postopen" else "auto",
                                    "ref": RELEASE_INPUT}))
     if any(j.kind in ("monitor", "monitor_lab", "combined") for j in trig):
@@ -678,7 +716,7 @@ def commands(job: Job, paths: Paths, out: Path, *, dry_run: bool, now_arg: str |
     if job.kind == "paper_postopen":
         return [[py, "-m", "alpha_bot.execution.live", "--slot", job.slot, "--root", str(out), mode,
                  "--cache-dir", "data/cache/live", "--phase", "postopen", *now]]
-    if job.kind in ("daylab_am", "daylab_pm", "daylab_repair"):
+    if job.kind in ("daylab_am", "daylab_pm", "daylab_repair", "daylab_close"):
         phase = "repair" if job.kind == "daylab_repair" else "auto"
         return [[py, "-m", "alpha_bot.execution.daylab", "run", "--slot", job.slot, "--root", str(out), mode,
                  "--phase", phase, "--cache-dir", "data/cache/daylab", *now]]
@@ -836,7 +874,7 @@ def subprocess_runner(argv: list[str], env: dict[str, str], cwd: Path, timeout: 
 
 TIMEOUTS = {"paper": 22 * 60, "daylab_am": 25 * 60, "daylab_pm": 25 * 60, "virtual": 15 * 60,
             "monitor": 30 * 60, "monitor_lab": 10 * 60, "combined": 10 * 60, "paper_postopen": 15 * 60,
-            "daylab_repair": 25 * 60}
+            "daylab_repair": 25 * 60, "daylab_close": 12 * 60}
 
 
 def load_env(paths: Paths) -> dict[str, str]:
@@ -1271,6 +1309,8 @@ class Fallback:
                 return daylab_morning_ran(root, slot, day) is not None
             if j.kind == "daylab_pm":
                 return daylab_afternoon_ran(root, slot, day) is not None
+            if j.kind == "daylab_close":
+                return daylab_close_done(root, slot, day) is not None
             if j.kind == "daylab_repair":
                 o = session.open if session else datetime.combine(day, time(9, 30), NY)
                 return daylab_postopen_ran(root, slot, day, o) is not None

@@ -150,7 +150,7 @@ DEFAULT_PROFILE: dict[str, dict[str, float]] = {
     "paper": {"jobs_per_weekday": 9, "avg_minutes": 1.2},      # 7 trading slots + the retry and post-open gates
     "virtual": {"jobs_per_weekday": 1, "avg_minutes": 1.5},
     "prewarm": {"jobs_per_weekday": 1.25, "avg_minutes": 2.0},
-    "lab": {"jobs_per_weekday": 13, "avg_minutes": 1.0},       # 2 labs (slot4, slot7) + 7 trigger gates
+    "lab": {"jobs_per_weekday": 17, "avg_minutes": 1.0},       # 2 labs x 4 (12:50, repair, :20, :52) + 9 gates
     "monitor": {"jobs_per_weekday": 9, "avg_minutes": 1.15},   # 7 slot monitors + 2 lab monitors (+ combined)
     "selftest": {"jobs_per_weekday": 1, "avg_minutes": 2.0},
 }
