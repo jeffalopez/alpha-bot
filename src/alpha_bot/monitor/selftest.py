@@ -55,6 +55,7 @@ REVIEWED_NON_CRITICAL: frozenset[str] = frozenset({
     "tests/replay/test_golden_replay.py", "tests/test_allocator.py", "tests/test_bands.py",
     "tests/test_budget.py", "tests/test_chaos_fallback.py", "tests/test_crosscheck.py", "tests/test_dashboard.py",
     "tests/test_dashboard_today.py", "tests/test_fwd0.py", "tests/test_forward_exam.py",
+    "tests/test_ai_tilt.py",   # FWD-AI-1 virtual strategies (no orders); uses the live adapter only to load them
     "tests/test_fallback.py", "tests/test_reliability_regressions.py", "tests/test_research_harness.py",
     "tests/test_research_runner.py", "tests/test_riskfree.py", "tests/test_round4.py",
     "tests/test_release.py",   # release-pipeline wiring + git drills; the schema guard is in test_execution.py

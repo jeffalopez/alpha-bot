@@ -329,6 +329,34 @@ virtual:
       symbols: [SPY, GLD, BIL]
       lookback: 320                    # B1's own lookback; the gold drift resets at each month-end
       start: "2026-10-30"                # decide at Fri 10-30 close → first simulated fill Mon 11-02 open (future)
+    # FWD-AI-1 "AI analyst" (research/prereg/forward_ai_analyst_2026-11.md; forward-only by design: an LLM backtest is
+    # contaminated by recall). top100_capweight = the clean benchmark: the 100 largest domestic-filer US stocks
+    # (research/universe/top100_us_*.csv, refreshed quarterly), cap-weighted, 10% name cap, monthly. ai_tilt_top100 =
+    # the same book tilted ±50% of cap weight by the daily AI-analyst scores (research/ai_scores/*.jsonl, read from the
+    # release checkout; only rows scored and accepted strictly before each month-end decision count). With no scores
+    # it IS the benchmark. Both decide at the Fri 10-30 close → first simulated fill Mon 11-02 open (future).
+    top100_capweight:
+      strategy: top100_capweight
+      params: {}
+      symbols: [AAPL, ABBV, ABT, ACN, ADI, AMAT, AMD, AMGN, AMZN, ANET, APH, AVGO, AXP, BA, BAC, BLK, BMY, BRK.B, C,
+                 CAT, CB, COF, COP, COST, CRM, CRWD, CSCO, CVX, DE, DELL, DHR, DIS, ETN, GE, GEV, GILD,
+                 GOOGL, GS, HD, IBM, INTC, ISRG, JNJ, JPM, KLAC, KO, LIN, LLY, LMT, LOW, LRCX, MA, MCD,
+                 MDT, META, MO, MPC, MRK, MRVL, MS, MSFT, MU, NEE, NFLX, NVDA, ORCL, PANW, PEP, PFE, PG,
+                 PGR, PLD, PLTR, PM, QCOM, RTX, SBUX, SCCO, SCHW, SHOP, SNDK, SPGI, STX, T, TJX, TMO,
+                 TMUS, TSLA, TXN, UBER, UNH, UNP, V, VRTX, VZ, WDC, WELL, WFC, WMT, XOM]
+      lookback: 130                    # covers the snapshot date (cap drift = close_d / close at the snapshot)
+      start: "2026-10-30"
+    ai_tilt_top100:
+      strategy: ai_tilt_top100
+      params: {}                       # tilt 0.5, half-life 91 d, score scale 1.0, rubric 1.0 (prereg §4.4 defaults)
+      symbols: [AAPL, ABBV, ABT, ACN, ADI, AMAT, AMD, AMGN, AMZN, ANET, APH, AVGO, AXP, BA, BAC, BLK, BMY, BRK.B, C,
+                 CAT, CB, COF, COP, COST, CRM, CRWD, CSCO, CVX, DE, DELL, DHR, DIS, ETN, GE, GEV, GILD,
+                 GOOGL, GS, HD, IBM, INTC, ISRG, JNJ, JPM, KLAC, KO, LIN, LLY, LMT, LOW, LRCX, MA, MCD,
+                 MDT, META, MO, MPC, MRK, MRVL, MS, MSFT, MU, NEE, NFLX, NVDA, ORCL, PANW, PEP, PFE, PG,
+                 PGR, PLD, PLTR, PM, QCOM, RTX, SBUX, SCCO, SCHW, SHOP, SNDK, SPGI, STX, T, TJX, TMO,
+                 TMUS, TSLA, TXN, UBER, UNH, UNP, V, VRTX, VZ, WDC, WELL, WFC, WMT, XOM]
+      lookback: 130
+      start: "2026-10-30"
   # FWD-0 slot5 cost check: each R7-1 leveraged ETF vs m x underlying - (m-1) x T-bill (BIL) - fee, daily
   # (reports/virtual/financing_gap/; multiples and fees from data/levered.py FUNDS). Information only.
   financing_gap:
