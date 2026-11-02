@@ -55,6 +55,9 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
 
 *(Max 10 lines, newest first, one line each; pruned monthly. Detail goes into the topic file.)*
 
+- 2026-11-02: SB super-bot combinations (composition only): SB-1 growth + 25% SCV ❌ (DEV); SB-2 core + 20% gold ✅;
+  SB-3 growth on core + gold + SCV ✅ (PRE_DEV 12.9%/0.60/−34% vs SPY 8.9%/0.41/−55%; DEV beats core_growth only thinly; SPA p 0.08,
+  DSR ≈ 0) → [superbot_2026-11](research/results/superbot_2026-11.md) (B− vs SPY, C "beats parent"; forward candidate).
 - 2026-11-01: RONI-1 Roni's "Investing 101" method (steps 3–7 as rules; 10-K/call reading omitted) ❌ FAIL, DEV
   2017–22: 6.7%/yr, Sharpe 0.40 vs SPY 11.2%, 0.57; trend gate costs most, insider boost ≈ 0 → [roni_method](research/results/roni_method_2026-11.md) (C).
 - 2026-11-02: TM-1 "theme riding" (FF-49 industry momentum; top-decile 12-1 momentum, vol-scaled) on the top-500
@@ -76,8 +79,6 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
   (best MIX 9.5% vs SPY 8.9%, family SPA p 0.30); SSO wrapper ≈ 1.5 pp/yr → [results-stacking](research/topics/results-stacking.md) (B).
 - 2026-11-01: live execution-vehicle map (SPY→IVV, EFA→IEFA, GLD→GLDM, BIL→SGOV; ≈ +5–11 bps/yr); EFO/TYD too thin
   for live ≥ $100k → [execution_vehicles_2026-11](research/results/execution_vehicles_2026-11.md).
-- 2026-11-01: CG-1 House leaders' disclosed stock buys (exploration, DEV) ❌ FAIL: CAR₁₂₆ +0.2 % (t 0.3), Sharpe
-  0.57 vs SPY 0.63 → [alt-data-behavioral](research/topics/alt-data-behavioral.md) (grade C).
 
 ## Current conclusions
 
@@ -183,13 +184,13 @@ The 9 paper slots (`config/paper_slots.yml`). None is A-grade on "beats SPY"; ea
 
 Virtual forward tests (no account, `virtual.strategies`): R2-2 `spy_vixtarget` (FAILED, C), R3-2 `b1_trend_blend` (B−, as
 the core), `etf_trend_sleeve` (C), R3-1 `spy_carver` (C), R4-1 `core_portfolio`, R7-1 `core_growth`, C2 `b1_gold` (PASS
-2005–15, ρ 0.94 with B1; from 2026-11-02), SCV-1 `fwd0_scv_avuv`/`fwd0_scv_ijs` (B), FWD-0 fund benchmarks (no grade) →
+2005–15, ρ 0.94 with B1; from 2026-11-02), SCV-1 `fwd0_scv_avuv`/`fwd0_scv_ijs` (B), SB-2 `sb2_core_gold` / SB-3 `sb3_superbot` (PASS 2026-11-02, B / C; from 2026-11-02), FWD-0 fund benchmarks (no grade) →
 [results-rounds2-3](research/topics/results-rounds2-3.md), [results-round4](research/topics/results-round4.md).
 
 ## Our backtest results
 
 Full index with every section and verdict: [research/topics/backtest-results.md](research/topics/backtest-results.md).
-Trial registry: `research/trials.csv` (N = 523 distinct by `trial_stats()` on 2026-11-02; 297 right after the 2026-11 dedup); holdout looks:
+Trial registry: `research/trials.csv` (N = 554 distinct by `trial_stats()` after SB on 2026-11-02; 297 right after the 2026-11 dedup); holdout looks:
 `research/holdout_log.csv` (2 looks used, both FAILED).
 
 | Round / file | What | Verdict (grade) |
