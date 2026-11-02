@@ -181,13 +181,15 @@ The 9 paper slots (`config/paper_slots.yml`). None is A-grade on "beats SPY"; ea
 | slot8 | R4-1 `core_portfolio` | challenger, G3 shadow test | Drawdown **A** in all 99 tested bears (≈ 0.22× market, R8-BEAR); excess Sharpe B−; failed holdout #2 → [results-audit-holdouts](research/topics/results-audit-holdouts.md), [results-round4](research/topics/results-round4.md) | DD **A** / Sharpe **B−** |
 | slot9 | buy-and-hold SPY | control | Paper-execution noise baseline (not a claim) | n/a |
 
-Virtual forward tests (no account): R2-2 `spy_vixtarget` (FAILED, C), R3-2 `b1_trend_blend` (B−, as the core),
-`etf_trend_sleeve` (C) → [results-rounds2-3](research/topics/results-rounds2-3.md).
+Virtual forward tests (no account, `virtual.strategies`): R2-2 `spy_vixtarget` (FAILED, C), R3-2 `b1_trend_blend` (B−, as
+the core), `etf_trend_sleeve` (C), R3-1 `spy_carver` (C), R4-1 `core_portfolio`, R7-1 `core_growth`, C2 `b1_gold` (PASS
+2005–15, ρ 0.94 with B1; from 2026-11-02), SCV-1 `fwd0_scv_avuv`/`fwd0_scv_ijs` (B), FWD-0 fund benchmarks (no grade) →
+[results-rounds2-3](research/topics/results-rounds2-3.md), [results-round4](research/topics/results-round4.md).
 
 ## Our backtest results
 
 Full index with every section and verdict: [research/topics/backtest-results.md](research/topics/backtest-results.md).
-Trial registry: `research/trials.csv` (N = 297 distinct after the 2026-11 dedup); holdout looks:
+Trial registry: `research/trials.csv` (N = 523 distinct by `trial_stats()` on 2026-11-02; 297 right after the 2026-11 dedup); holdout looks:
 `research/holdout_log.csv` (2 looks used, both FAILED).
 
 | Round / file | What | Verdict (grade) |

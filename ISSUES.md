@@ -20,6 +20,7 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 ## 📌 Decisions made
 
+- 2026-11-02: **C2 `b1_gold` forward check starts Mon 11-02** (virtual, no orders; PASSed round 4, ρ 0.94 with B1; it was mislabeled "not implemented"). Not part of the pre-registered exam.
 - 2026-11-02: **SCV-1 forward check starts Mon 11-02** (virtual, no orders): `fwd0_scv_avuv` (75% SPY + 25% AVUV, the 0.25% fee the test used) and `fwd0_scv_ijs` (index variant), monthly. Why: SCV-1 passed (grade B) and its result names forward paper as the only unseen-data confirmation. Observational only, not part of the pre-registered forward exam; compare with slot9 SPY.
 - 2026-11-02: Merged the Linux-CI parity fixes: tests/conftest.py strips workflow-level env (GITHUB_*/RUNNER_*, ALPHA_BOT_KILL_SWITCH, TRADING_MODE, OUT, BUDGET_*, …) so release.yml can promote during a kill-switch halt; the fallback replay uses its own git identity. Test: tests/test_ci_env_parity.py.
 - 2026-11-02: Roni's method (steps 3–7, rules-based) ❌ FAIL on DEV: 6.7%/yr vs SPY 11.2%, Sharpe 0.40 vs 0.57 (grade C; family roni_method, 13 rows) → [roni_method_2026-11](research/results/roni_method_2026-11.md).
@@ -238,9 +239,6 @@ Newest first, one line each; the full text is behind each [full] link.
       same-day VIX source would be needed before it could ever run on a paper slot. `stmom_top500_long` and `quality_core` have live inputs now
       (`data/live_inputs.py`), but `execution/virtual.py` needs an explicit symbol list: it would need the
       monthly top-500 universe and a `fundamentals:` field per virtual entry (or run them on a paper slot).
-- [ ] `config/paper_slots.yml` still lists `b1_gold` under virtual `skipped` as "not implemented", but
-  `b1_gold` is registered (`strategies/round4.py::B1Gold`). Decide whether to add it as a virtual
-  forward test (needs SPY/GLD/BIL).
 - [ ] **Live inputs speed-up (optional):** cache the immutable per-month-end split-detection closes (~60 s/run).
 - [ ] Insider signals on a paper slot: the daily job should call
       `form4_live.load_insider_trades_live(as_of=today)` pre-open (D's index is posted about 10 pm ET on D), keep
@@ -334,23 +332,13 @@ infrastructure chaos drills (`scripts/push_paper_reports.sh`), slot-5 leveraged-
 of the order path, CG-1 congressional study (❌ FAIL), security review + hardening, pre-flight review fixes
 (buying-power clip), cross-source data validation, FWD-0 real-fund forward benchmarks, P7 return stacking (❌ FAIL), fallback waits for in-progress GitHub runs (MR-5), Mac fallback verified for Monday.
 Moved there on 2026-11-02: signal → traded symbol map, SCV-1 small-cap value tilt (✅ PASS, B), docs/gate cleanup,
-release pipeline hardening (M3, M4, M8), daily cloud research engineer prepared, SCV-INTL (❌ narrow FAIL), dashboard "Today" view.
+release pipeline hardening (M3, M4, M8), daily cloud research engineer prepared, SCV-INTL (❌ narrow FAIL), dashboard "Today" view,
+research engineer sandbox, live.py review fixes (low), Monday rehearsal, lab pre-trade review, TM-1 theme momentum (❌ FAIL).
 
-- 2026-11-02: **Research engineer runs in its own sandbox** (`research_dispatch.py sandbox-run`; Actions =
-  fallback). Runner rebuilds missing family returns from committed preregs (bit-identical, else an SPA bar is
-  refused). Queue #1/#3/#8 clean; `prereg:` field; prereg_runs deduped.
-- 2026-11-02: **live.py review fixes (low)**: (2) the post-open pass counts this day's still-open buy
-  qty (a morning `f` leg) as held via `shadow.plan_postopen_legs(open_buy_qty=)` (simulators: none,
-  identical); (3) settlement + unknown orders checked before reconciling: fills landing mid-run → wait, no
-  halt; (4) cutoff text: unsent legs go to the next session's morning run (test-pinned).
-- 2026-11-02: **Monday rehearsal** (`tests/test_rehearsal_monday.py`): Mon→Thu, with Mac races.
-  Fixed: B1 post-open racer halted (adopts `-bp` orders); B2 topped-up clip shown pending; B3 (M5) morning
-  racer halted for days if its push won (own ids adopted); T1 post-open orders in telemetry (vs quote mid).
-- 2026-11-02: **Lab pre-trade review**: gate safe, 3 fixes.
-- 2026-11-02: **TM-1 theme momentum** (Jeff's "winning themes like chips" question): FF-49 industry momentum and
-  vol-scaled top-decile 12-1 momentum on the top-500, pre-registered, DEV only, 24 rows (N 486 → 510): ❌ both FAIL
-  (PSR 0.51 / 0.46, SPA p 0.35); they tilted into chips when chips led, 45% / 40% of gains from tech. Grade C, no
-  slot or queue change → [theme_momentum_2026-11](research/results/theme_momentum_2026-11.md).
+- 2026-11-02: **Learned-vs-implemented audit** (Jeff): 32 findings vs code ([table](research/reviews/learned_vs_implemented_2026-11-02.md)).
+  Done: C2 `b1_gold` virtual forward test (was mislabeled "not implemented"); slot5 flagged IRA-only (TAX-1,
+  comment); RESEARCH.md virtual list + N 523. Already in code: OPG/collars, fees, telemetry, fill-realism, vehicles,
+  caps. Frozen by the exam: TME for `o_tlt`, SCV legs, thin-leg `day` limits, tax tweaks, sector cap.
 
 [h10]: ./docs/history/done-2026-10.md
 [h11]: ./docs/history/done-2026-11.md
