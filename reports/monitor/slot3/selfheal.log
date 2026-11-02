@@ -2,3 +2,5 @@
 2026-11-01T14:14:15-05:00 slot3/quality_core set_DEGRADE: selftest_tests run=41340472531
 2026-11-01T16:19:05-05:00 slot3/quality_core alert_resolve: selftest_tests [DEGRADE] clean for 1 consecutive check(s) run=41351061651
 2026-11-01T16:19:05-05:00 slot3/quality_core clear_DEGRADE: trigger cleared; trading resumes next run run=41351061651
+2026-11-02T16:50:26-05:00 slot3/quality_core alert_open: bp_clipped [LOG] session 2026-11-02: buys cut by $15,078 to fit buying power $995,000 (repair buys the rest) run=41531841445
+2026-11-02T16:50:26-05:00 slot3/quality_core alert_open: cash_drag [LOG] cash 22.7% vs intended 1.0% (+21.7% > 3%) run=41531841445
