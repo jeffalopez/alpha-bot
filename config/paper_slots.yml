@@ -329,6 +329,18 @@ virtual:
       symbols: [SPY, GLD, BIL]
       lookback: 320                    # B1's own lookback; the gold drift resets at each month-end
       start: "2026-10-30"                # decide at Fri 10-30 close → first simulated fill Mon 11-02 open (future)
+    b1_shy:                            # research queue b1-shy-riskoff (PASS 2026-11-02, grade B-): B1 with its risk-off share in SHY, not BIL
+      strategy: spy_voltarget          # forward check only; slot1's live B1 (BIL) is unchanged
+      params: {cash_symbol: SHY}
+      symbols: [SPY, SHY]
+      lookback: 320                    # B1's own lookback
+      start: "2026-10-30"                # decide at Fri 10-30 close → first simulated fill Mon 11-02 open (future)
+    core_tranche:                      # research queue core-tranche (PASS 2026-11-02, non-inferiority): R4-1 core, trend sleeve in 4 tranches
+      strategy: core_tranche           # forward check only; slot8's live core_portfolio is unchanged
+      params: {cash_symbol: BIL}       # fdm defaults to the frozen R3-1 value, n_tranches to 4
+      symbols: [SPY, EFA, IEF, TLT, GLD, DBC, BIL]
+      lookback: 1260                   # same warm-up as core_portfolio
+      start: "2026-10-30"                # decide at Fri 10-30 close → first simulated fill Mon 11-02 open (future)
   # FWD-0 slot5 cost check: each R7-1 leveraged ETF vs m x underlying - (m-1) x T-bill (BIL) - fee, daily
   # (reports/virtual/financing_gap/; multiples and fees from data/levered.py FUNDS). Information only.
   financing_gap:
