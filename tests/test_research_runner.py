@@ -273,6 +273,68 @@ def test_end_to_end_run_logs_gates_verdict_and_refuses_edits_after_the_run(sandb
     assert len(list(csv.DictReader((sandbox["rd"] / "trials.csv").open()))) == n
 
 
+@pytest.mark.parametrize("window, bar, needle", [
+    ({"name": "INTL"}, {"window": "INTL", "metric": "spa_p", "op": "<=", "value": 0.1}, "spa_p in INTL"),
+    ({"name": "DEEPHIST", "start": "1928-01-31", "end": "1960-12-31"},
+     {"window": "DEEPHIST", "metric": "spa_p_volmatched", "op": "<=", "value": 0.1}, "spa_p_volmatched in DEEPHIST"),
+    ({"name": "DEEPHIST"}, {"window": "DEEPHIST", "metric": "speed_limit_pass", "op": "==", "value": 1},
+     "speed_limit_pass in DEEPHIST"),
+    ({"name": "DEEPHIST"}, {"window": "DEEPHIST", "metric": "psr_excess", "op": ">=", "value": 0.8}, "psr_excess"),
+    ({"name": "DEEPHIST"}, {"window": "DEEPHIST", "metric": "sharpe", "op": ">", "ref": "b1.dsr"}, "dsr in DEEPHIST"),
+])
+def test_bars_the_runner_never_computes_are_refused(tmp_path, window, bar, needle):
+    """A bar on a metric the runner never computes in that window (no SPA on INTL/DEEPHIST; no PSR/DSR/speed limit
+    on DEEPHIST) would be a guaranteed FAIL: the schema refuses it, so the engineer fixes the prereg before
+    committing it (queue entry r31-oos has INTL + DEEPHIST windows only)."""
+    fm = {**BASE, "windows": ["DEV", window], "bars": [BASE["bars"][0], bar]}
+    errs = P.validate(write_prereg(tmp_path / "x.md", fm))
+    assert any(needle in e and "could never pass" in e for e in errs), errs
+
+
+def test_metrics_the_runner_computes_on_intl_and_deephist_still_validate(tmp_path):
+    fm = {**BASE, "windows": [{"name": "INTL"}, {"name": "DEEPHIST", "start": "1928-01-31", "end": "1960-12-31"}],
+          "comparators": [],
+          "bars": [{"window": "INTL", "metric": "sharpe_tbill", "op": ">", "ref": "bench.sharpe_tbill", "min_count": 5},
+                   {"window": "INTL", "metric": "speed_limit_pass", "op": "==", "value": 1, "min_count": 7},
+                   {"window": "INTL", "metric": "psr_excess", "op": ">=", "value": 0.5},
+                   {"window": "DEEPHIST", "metric": "abs_max_drawdown", "op": "<=", "ref": "bench.abs_max_drawdown",
+                    "times": 0.7}]}
+    assert P.validate(write_prereg(tmp_path / "ok.md", fm)) == []
+
+
+def test_family_spa_refuses_when_earlier_family_trials_have_no_saved_returns(sandbox, monkeypatch, tmp_path):
+    """A fresh GitHub runner has an empty return store. A second idea of a family with an SPA bar would otherwise
+    get an SPA over a silently smaller family (p biased down): the runner refuses before running (nothing logged).
+    Without an SPA bar it runs, and the gate reports the missing members and computes no p (fail closed)."""
+    first = write_prereg(sandbox["repo"] / "research" / "prereg" / "f1.md", BASE)
+    sandbox["commit"](first)
+    sandbox["runner"](first).run()                                   # family t_crash: trials with saved returns
+    n0 = len(list(csv.DictReader((sandbox["rd"] / "trials.csv").open())))
+    empty = tmp_path / "fresh_runner_returns"
+    empty.mkdir()
+    monkeypatch.setenv("ALPHA_BOT_RETURNS_DIR", str(empty))          # the new venue: no saved series
+
+    second = write_prereg(sandbox["repo"] / "research" / "prereg" / "f2.md", {**BASE, "id": "t-crash-two"})
+    sandbox["commit"](second)
+    with pytest.raises(RR.RunnerRefused, match="no saved return series on this venue"):
+        sandbox["runner"](second).run()
+    assert len(list(csv.DictReader((sandbox["rd"] / "trials.csv").open()))) == n0      # nothing logged
+    monkeypatch.delenv("ALPHA_BOT_RETURNS_DIR")                       # back on the venue that has them
+    assert sandbox["runner"](second).family_returns_missing(P.parse(second)) == []
+    monkeypatch.setenv("ALPHA_BOT_RETURNS_DIR", str(empty))
+
+    # another spec (else its own saved series would share f1's content hashes and refill the store)
+    no_spa = {**BASE, "id": "t-crash-three", "params": {"cash_symbol": "CASH", "band": 0.2},
+              "bars": [b for b in BASE["bars"] if b["metric"] != "spa_p"]}
+    third = write_prereg(sandbox["repo"] / "research" / "prereg" / "f3.md", no_spa)
+    sandbox["commit"](third)
+    res = sandbox["runner"](third).run()
+    dev = res["gates"]["spa"]["DEV"]
+    assert dev["p"] is None and "fail closed" in dev["why"] and dev["missing"]
+    assert "had no saved returns here" in (sandbox["rd"] / "results" / "t-crash-three.md").read_text()
+
+
+
 def test_intl_window_counts_countries(sandbox):
     fm = {**BASE, "windows": [{"name": "INTL", "countries": ["EWJ", "EWG", "EWU"]}], "comparators": [],
           "bars": [{"window": "INTL", "metric": "sharpe", "op": ">", "value": -99, "min_count": 2},

@@ -84,34 +84,53 @@ your idea needs), `research/README.md`, `research/prereg/TEMPLATE.md`. Stop if *
 line starting with `- PAUSED:`, or if a Known Bug says the research venue is broken.
 
 **2. Gate.** `python scripts/research_dispatch.py precheck`. Exit 75: stop for the day and write nothing. Exit 5: stop.
+(75 is normal for the first days of every month: the guard allows research only in the SURPLUS tier, which needs 3
+measured normal weekdays after the month's first two sessions, and today's spare share must cover the 40-minute
+worst case. Never try to work around it.)
 
 **3. Resume before starting anything new.** List the remote research branches with
 `git ls-remote --heads origin 'research/*'`. For each one, read `research/QUEUE.md` on that branch (`git show
 origin/research/<id>:research/QUEUE.md`):
-- status `running` with no `research/results/<id>.md` on the branch (an earlier budget skip, timeout or crash):
-  check it out and go to step 6 with it. That is today's idea.
+- status `running` with no new result on the branch: `research/results/<id>.md` is missing, or identical to
+  `origin/main`'s (`git diff --quiet origin/main origin/research/<id> -- research/results/<id>.md` exits 0; a
+  `rerun-` id already has a result on `main`). That is an earlier budget skip, timeout or crash: check it out and go
+  to step 6 with it. That is today's idea.
 - If **3 or more** branches are `awaiting-merge`, the main session is behind: stop for the day (backpressure).
 
 **4. Pick.** Take the `queued` entry with the lowest `priority` (ties: lower `cost_min`) that has no
 `research/<id>` branch on origin. If there is none, you may add one entry under QUEUE.md rule 3, on a branch
-`research/queue-<yyyymmdd>`, with only that QUEUE.md change plus the ISSUES.md inbox line. Push it, open a draft PR
-(step 8), then stop. Special case: an entry whose id starts with `rerun-` re-runs the existing, already-committed
-prereg of that id unchanged. Skip step 5's prereg and code; just create the branch and go to step 5's docs bullet.
+`research/queue-<yyyymmdd>`, with only that QUEUE.md change plus the ISSUES.md inbox line (the entry must meet
+every rule-3 bullet). Push it, open a draft PR (step 8), then stop.
+From here on, `<prereg>` is `research/prereg/<id>.md`, except for an entry whose id starts with `rerun-`: it re-runs
+the existing, already-committed prereg named in the entry's `prereg:` field, unchanged (its file name is not the id,
+e.g. `research/prereg/rerun_r3_1_spy_carver.md`; its front-matter `id:` is). That `prereg:` path is `<prereg>`. Skip
+step 5's prereg and code; just create the branch and go to step 5's docs bullet.
 
 **5. Branch, pre-register, implement.**
 ```
 git checkout -b research/<id> origin/main
 ```
-- **Prereg first.** Copy `research/prereg/TEMPLATE.md` to `research/prereg/<id>.md`. Fill in the front-matter
-  (`id: <id>` exactly, `kind: exploration` unless the queue says confirmation, `family` from the queue,
-  `strategy: alpha_bot.strategies.rq_<id_with_underscores>:<Class>`, windows, costs, bars) and every prose
-  section, including "Results seen so far" (cite the evidence map / queue source, and whether DEV was seen) and
-  §10 trial accounting. Bars are fixed now; they must include the `spa_p` and `speed_limit_pass` bars and a
-  benchmark comparison vs SPY. Schema-check it with
+- **Prereg first.** If the entry has `prereg_draft:`, copy that file to `research/prereg/<id>.md` (the draft stays
+  where it is), replace its DRAFT status line with "Registered: <today>, before any result", fill in what it leaves
+  to you (e.g. §10's exact row count), and re-check every date, number and bar against the queue entry. You may only
+  make bars stricter; never change its strategy, params, windows or data. Otherwise copy
+  `research/prereg/TEMPLATE.md` to `research/prereg/<id>.md` and fill in the front-matter (`id: <id>` exactly,
+  `kind: exploration` unless the queue says confirmation, `family` from the queue, `strategy:`
+  `alpha_bot.strategies.rq_<id_with_underscores>:<Class>` or, when the entry's note says "No new code" (or "No
+  new strategy code"), the existing class and params it names, windows, costs, bars) and every prose section, including "Results seen so far" (cite
+  the evidence map / queue source, and whether DEV was seen) and §10 trial accounting. Bars are fixed now and
+  follow the entry's hypothesis and note (kill rule, comparator, SPA). They always include a `speed_limit_pass` bar
+  (on a window that has one: not DEEPHIST). SPA bar, on a DEV or PRE_DEV window: `spa_p` for a claim to beat SPY,
+  `spa_p_volmatched` for a risk-reducer claim, and none when the windows are INTL/DEEPHIST only or the claim is
+  non-inferiority vs a comparator (then §7 says why; `kind: trial` always needs `spa_p`). A bar vs `bench.` is
+  needed when the hypothesis claims to beat SPY (on INTL, `bench` is each country's buy-and-hold); the runner
+  reports every run next to SPY anyway. The validator refuses bars the runner never computes (SPA on INTL/DEEPHIST;
+  PSR, DSR and the speed limit on DEEPHIST). Schema-check it with
   `PYTHONPATH=src .venv/bin/python -m alpha_bot.research.runner validate research/prereg/<id>.md`.
   Then **commit the prereg alone**: `git add research/prereg/<id>.md && git commit -m "research(<id>):
   pre-registration"`.
-- **Code.** Write `src/alpha_bot/strategies/rq_<id_with_underscores>.py`: subclass the existing bases
+- **Code** (skip it when the note says "No new code" or "No new strategy code"; say so in the PR). Write
+  `src/alpha_bot/strategies/rq_<id_with_underscores>.py`: subclass the existing bases
   (`strategies.base.Strategy` / `signal.SignalStrategy` / `library._SpyTiming`), set a `timeframe`, return target
   weights, register it, keep it deterministic, and no network. Use only data ≤ the decision date: decide at close t,
   fill at open t+1. Write `tests/test_rq_<id_with_underscores>.py` on synthetic panels: weights are finite, ≥ 0 and
@@ -131,18 +150,21 @@ git checkout -b research/<id> origin/main
 
 **6. Dispatch.**
 ```
-python scripts/research_dispatch.py run --branch research/<id> --prereg research/prereg/<id>.md --out "${TMPDIR:-/tmp}/rd-<id>"
+python scripts/research_dispatch.py run --branch research/<id> --prereg <prereg> --out "${TMPDIR:-/tmp}/rd-<id>"
 ```
 Then act on the exit code:
 - **0**: `git pull --ff-only origin research/<id>` (the publish job committed `research/results/<id>.{md,json}`,
   `trials.csv` and `prereg_runs.csv`). Go to step 7.
 - **75**: stop for the day. The branch stays `running`, and tomorrow's step 3 resumes it.
 - **4**: stop. Tomorrow, before anything else, run `python scripts/research_dispatch.py status --run-id <N> --prereg
-  research/prereg/<id>.md --out "${TMPDIR:-/tmp}/rd-<id>"` (the run id is in today's output and in the run list).
+  <prereg> --out "${TMPDIR:-/tmp}/rd-<id>"` (the run id is in today's output and in the run list).
 - **3**: read the summary and `runner.log` in `--out`.
   - `runner_refused`: nothing was logged. If the cause is the code (import error, a missing commit), fix the code
     only, commit, push, and stop; tomorrow resumes. If the cause is the prereg schema, add a dated amendment that
-    keeps every bar at least as strict, and stop.
+    keeps every bar at least as strict, and stop. If it says the family's earlier trials have "no saved return
+    series on this venue" (a family SPA bar on GitHub Actions), nothing can fix it on the branch: set the entry
+    `blocked` (`blocked_by: family SPA needs saved returns that are not on the runner; main session runs it on the
+    Mac`), push, open the PR (step 8), and stop.
   - `runner_nonzero` / `research_failed` / `actions_timeout`: the same, if the crash is in your strategy code.
     After two failed runs of one idea, set it to `blocked` with the reason, push, open the PR (step 8), and stop.
   - `publish_failed`: copy only `research/results/<id>.md`, `research/results/<id>.json`, `research/trials.csv` and

@@ -368,7 +368,33 @@ class Runner:
                                     f"(results must be reproducible from a commit):\n{dirty}")
         if pr.plateau:
             plateau_variants(load_class(pr.strategy), pr.params, pr.free_params)
+        if any(b.metric in P.WINDOW_METRICS for b in pr.bars):
+            lost = self.family_returns_missing(pr)
+            if lost:
+                raise RunnerRefused(
+                    f"family {pr.family}: {len(lost)} earlier trial row(s) of the registry have no saved return "
+                    f"series on this venue ({', '.join(sorted({m['strategy'] for m in lost}))}), so the "
+                    "pre-registered family SPA bar could not count them. Nothing was run; run this prereg where "
+                    "the return store has them (the dev Mac: ~/alpha-bot/data/cache/research_returns)")
         return pr, commit, rel, prior
+
+    def family_returns_missing(self, pr: P.Prereg) -> list[dict]:
+        """Registry TRIAL rows of this prereg's family (not its own earlier rows) whose saved returns are missing
+        here. A fresh GitHub runner has an empty return store (a cache scoped to each research branch)."""
+        from alpha_bot.backtest import research as R
+        from alpha_bot.backtest.validation import returns_dir
+
+        t = R.load_trials(self.registry)
+        if t.empty or "notes" not in t.columns or "returns_hash" not in t.columns:
+            return []
+        notes = t["notes"].astype(str)
+        sel = t[notes.str.contains(f"[family:{pr.family}]", regex=False)
+                & ~notes.str.contains(f"[prereg:{pr.id}@", regex=False)
+                & ~t["kind"].isin(list(R.NOT_TRIALS)) & t["returns_hash"].notna()]
+        d = returns_dir(self.registry)
+        return [{"strategy": str(r["strategy"]), "returns_hash": str(r["returns_hash"]), "kind": str(r["kind"])}
+                for _, r in sel.drop_duplicates("returns_hash").iterrows()
+                if str(r["returns_hash"]) and not (d / f"{r['returns_hash']}.parquet").is_file()]
 
     # ------------------------------------------------------------ execution
     def _kind(self, pr: P.Prereg, rerun: bool, role: str, w: P.Window, bps: float) -> str:
@@ -571,6 +597,7 @@ class Runner:
             bps = w.bps[0]
             fam = {r.label: r.frame for r in runs if r.window == w.name and r.bps == bps and r.frame is not None}
             main = next((r for r in runs if r.window == w.name and r.bps == bps and r.role == "main"), None)
+            missing: list[dict] = []      # family registry rows whose saved returns are not on this venue
             if main is not None and not t.empty and "notes" in t.columns:
                 sel = t[t["notes"].astype(str).str.contains(tag, regex=False)
                         & ~t["notes"].astype(str).str.contains(own, regex=False)
@@ -583,15 +610,27 @@ class Runner:
                         fam[f"registry:{row['strategy']}#{row['returns_hash']}"] = load_returns(
                             str(row["returns_hash"]), self.registry)
                     except (OSError, ValueError):
-                        continue
+                        missing.append({"strategy": str(row["strategy"]), "returns_hash": str(row["returns_hash"]),
+                                        "kind": str(row.get("kind", ""))})
+            # A family trial whose returns are not here (e.g. a fresh GitHub runner: the return store is a cache
+            # scoped to each research branch) would silently shrink the SPA family and bias p down: fail closed.
+            # Missing `rerun` rows (identical re-runs, not trials) are only listed.
+            lost = [m for m in missing if m["kind"] not in R.NOT_TRIALS]
+            if lost:
+                spa[w.name] = {"p": None, "p_volmatched": None, "members": sorted(fam), "missing": missing,
+                               "why": f"{len(lost)} family trial series of the registry have no saved returns on "
+                                      "this venue, so the family SPA would be incomplete (fail closed); "
+                                      "run where the return store has them"}
+                continue
             try:
                 s = spa_test(excess_matrix(fam), n_boot=self.spa_boot, seed=0)
                 sv = spa_test(excess_matrix(fam, "vol_matched"), n_boot=self.spa_boot, seed=0, mode="vol_matched")
                 spa[w.name] = {"p": s.p_spa_consistent, "p_volmatched": sv.p_spa_consistent, "best": s.best,
                                "members": sorted(fam), "n_obs": s.n_obs, "block_length": s.block_length,
-                               "bps": bps}
+                               "bps": bps, "missing": missing}
             except ValueError as e:
-                spa[w.name] = {"p": None, "p_volmatched": None, "members": sorted(fam), "why": str(e)}
+                spa[w.name] = {"p": None, "p_volmatched": None, "members": sorted(fam), "why": str(e),
+                               "missing": missing}
         return {"n_trials": n_all, "sr_variance": var_all, "spa": spa}
 
     # ------------------------------------------------------------ bars
@@ -737,6 +776,9 @@ def render_markdown(res: dict) -> str:
         else:
             L.append(f"- Hansen SPA {w} @{s['bps']:g} bps over {len(s['members'])} family series: p(SPA_c) = "
                      f"{s['p']:.3f} (vol-matched {s['p_volmatched']:.3f}); members {', '.join(s['members'])}")
+        if s.get("missing"):
+            L.append(f"  - {len(s['missing'])} family registry row(s) had no saved returns here: "
+                     + ", ".join(f"{m['strategy']} ({m['kind']})" for m in s["missing"]))
     if res["registry_match"]:
         L += ["", "## Registry match (identical specs already in research/trials.csv)", "",
               "| Run | Window | bps | Sharpe new / registry | CAGR new / registry | Max DD new / registry | "

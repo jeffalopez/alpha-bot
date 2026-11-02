@@ -152,8 +152,9 @@ Newest first, one line each; the full text is behind each [full] link.
   2026-11-02); helper `scripts/research_dispatch.py`, queue `research/QUEUE.md`. Open: (1) create the routine
   from `ops/routines/research_engineer.md` (main session); (2) merge PASS/FAIL draft PRs from `research/*` after
   review (results never land on `main` by themselves; ISSUES.md inbox lines may conflict: keep main's); (3) queue
-  refilled 2026-11-01: 9 new entries (priorities 3–11), drafts for the top 3 in `research/prereg/draft_20261101_*`. Known
-  limits (RESEARCH_ONLY lock scope, cold top-500 cache, no PBO/IC yet): [full][o11]
+  refilled 2026-11-01 (priorities 3–11, drafts for the top 3); (4) first dispatch: the guard needs SURPLUS (3 measured
+  weekdays after Nov 2–3), so ~Sat 11-07 at best, ~11-14 likely. Limits (lock scope, cold top-500 cache, no PBO/IC,
+  no saved returns on runners): [full][o11]
 - **Local fallback runner** ✅ built and dry-run tested; **install pending** (main session, once the code is on
   `main`): `./scripts/install_fallback.sh`, then check `~/alpha-bot/logs/fallback.log` after the first weekday
   morning.
@@ -334,6 +335,10 @@ of the order path, CG-1 congressional study (❌ FAIL), security review + harden
 Moved there on 2026-11-02: signal → traded symbol map, SCV-1 small-cap value tilt (✅ PASS, B), docs/gate cleanup,
 release pipeline hardening (M3, M4, M8), daily cloud research engineer prepared, SCV-INTL (❌ narrow FAIL).
 
+- 2026-11-02: **Research engineer first-run check** (Mac, cold caches, CI env, nothing logged):
+  queue #1, #3 `r31-oos`, #8 `b1-shy-riskoff` run clean. Fixes: queue `prereg:` field (rerun file ≠
+  id), validator refuses bars the runner never computes (SPA on INTL/DEEPHIST etc.), runner refuses a family SPA bar
+  when earlier family trials' returns are missing (fresh runner); prompt: drafts, no-new-code, SPA rules, resume.
 - 2026-11-03: **Actions minutes cut**. Keyless fail-open gates (`ops/precheck.py`) for paper
   13:50 + 14:45 (`postopen.blocker`; the per-job post-open step stays as a 2nd layer) and 7 daylab triggers;
   monitor non-session skip; self-test reuses last-green's release suite (< 72 h) or today's pass; prewarm nights

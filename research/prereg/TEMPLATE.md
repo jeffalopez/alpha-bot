@@ -105,7 +105,8 @@ SPY buy-and-hold over exactly the same dates. Secondary: Sharpe, max drawdown, C
 
 Front-matter bar metrics: `sharpe`, `sharpe_tbill` (in excess of T-bills), `cagr`, `vol`, `max_drawdown`,
 `abs_max_drawdown`, `turnover`, `psr_excess`, `sharpe_vs_bench`, `dsr` (N = the whole registry), `speed_limit_pass`
-(1/0 at `gate_bps`), `speed_limit_cost`, `n_obs`; per window `spa_p`, `spa_p_volmatched`. Compare with `value`, or
+(1/0 at `gate_bps`), `speed_limit_cost`, `n_obs`; per window `spa_p`, `spa_p_volmatched` (DEV / PRE_DEV only; DEEPHIST
+also has no `psr_excess`, `dsr` or speed limit: the validator refuses bars that could never pass). Compare with `value`, or
 with `ref: bench.<m>` / `<comparator label>.<m>` (× `times` + `plus`); INTL bars count countries (`min_count`).
 `kind: trial` must include the `spa_p` and `speed_limit_pass` bars (§6). CSCV PBO and the cross-sectional IC are
 not computed by the runner yet: run them by hand if §7 needs them.

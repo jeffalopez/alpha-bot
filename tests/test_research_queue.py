@@ -54,3 +54,34 @@ def test_queued_entries_are_runnable_and_not_already_run():
         if e["id"] in runs:                       # only a deliberate re-run of a frozen prereg may repeat an id
             assert e["id"].startswith("rerun-"), e["id"]
         assert "2023" not in str(e["data"]), e["id"]   # the holdout is never a data window
+
+
+def test_rerun_entries_name_their_committed_prereg():
+    """routine step 4/6: a `rerun-` entry dispatches an existing prereg whose file name may differ from the id
+    (rerun_r3_1_spy_carver.md for rerun-r3-1-spy-carver); `research/prereg/<id>.md` would not exist."""
+    from alpha_bot.research import prereg as P
+
+    for e in load_queue():
+        if not e["id"].startswith("rerun-") or e["status"] not in ("queued", "running"):
+            continue
+        path = e.get("prereg")
+        assert path and re.fullmatch(r"research/prereg/[A-Za-z0-9._-]+\.md", path), e["id"]
+        pr = P.parse(REPO / path)                       # schema-valid (raises otherwise)
+        assert pr.id == e["id"] and pr.kind == "rerun", (e["id"], pr.id, pr.kind)
+
+
+def test_prereg_drafts_exist_validate_and_match_their_entry():
+    """`prereg_draft:` files are copied to research/prereg/<id>.md by the engineer: each one must already pass the
+    runner's schema with the entry's id and family, so the copy validates as is."""
+    from alpha_bot.research import prereg as P
+
+    drafts = [e for e in load_queue() if e.get("prereg_draft")]
+    assert drafts, "the 2026-11-01 refill has drafts"
+    for e in drafts:
+        path = REPO / e["prereg_draft"]
+        assert re.fullmatch(r"draft_\d{8}_[a-z0-9-]+\.md", path.name), path.name
+        assert P.validate(path) == [], (e["id"], P.validate(path))
+        pr = P.parse(path)
+        assert pr.id == e["id"] and pr.family == e["family"], (e["id"], pr.id, pr.family, e["family"])
+        assert not (REPO / "research" / "prereg" / f"{e['id']}.md").exists() or e["status"] != "queued", e["id"]
+        assert "rerun-" not in e["id"]
