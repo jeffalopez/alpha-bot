@@ -1,6 +1,6 @@
 # Broker, Alpaca facts and live readiness
 
-> **Last reviewed:** 2026-11-01 · **Re-verify by:** 2027-01-31 (fees, paper limits, data plans, PDT, GitHub features); 2027-04-30 (order types)
+> **Last reviewed:** 2026-11-02 (auction cutoffs, calendar) · **Re-verify by:** 2027-01-31 (fees, paper limits, data plans, PDT, GitHub features); 2027-04-30 (order types)
 > **Grade summary:** A for facts verified on Alpaca/FINRA/SEC docs plus read-only probes; B/C flagged inline
 > **Related slots:** all slots (execution); GO_LIVE gate G8 reads these dates
 > Part of the research knowledge base: read [RESEARCH.md](../../RESEARCH.md) first; conventions in [research/README.md](../README.md).
@@ -117,6 +117,20 @@ Sources: [Alpaca paper trading docs](https://docs.alpaca.markets/us/docs/paper-t
   position are fine, and that's what the engine sends. Never make the fractional leg `notional`.
   `client_order_id` ≤ **128** chars (**B**, API reference). Duplicate-id text is still C, but the adapter
   looks the id up anyway. SIP `end`=today returns 403 even on a Sunday (**A**); the loader clips to now − 16 min.
+
+- **Re-verified 2026-11-02** (fresh fetch + read-only paper probes, lab pre-trade review) · **Re-verify by:** 2027-04-30:
+  Alpaca's page still says verbatim "OPG orders submitted after 9:28am but before 7:00pm ET will be rejected" and
+  "CLS orders submitted after 3:50pm but before 7:00pm ET will be rejected"; after 19:00 both **queue for the next
+  day's auction** (so an auction order must never be sent after 19:00 by mistake; the lab can't: entries only in
+  [close − 60, close − 12), OPG only before open − 3). Fractional OPG/CLS unsupported. The page says **nothing on
+  cancel/replace limits or half days** (A for what it says; early-close CLS cutoff still C). Exchanges (A/B):
+  NYSE closing imbalance period 15:50–16:00 ([NYSE hours](https://www.nyse.com/markets/hours-calendars)); Nasdaq
+  MOC/LOC after 15:50 can't be canceled or modified, MOC entry ends 15:55, LOC 15:58
+  ([Nasdaq closing-cross FAQ](https://www.nasdaqtrader.com/content/productsservices/Trading/ClosingCrossfaq.pdf));
+  on early closes Nasdaq's imbalance feed starts close − 10 (12:50), so 12:50 is the likely half-day cutoff (C). Alpaca's
+  15:50 binds; the lab never cancels an auction order. **Calendar (A, `/v2/calendar` probe):** Nov–Dec 2026 sessions
+  09:30–16:00 except 11-27 and 12-24 (09:30–13:00); 11-26 and 12-25 closed; matches NYSE's 2026 list. Slot4
+  PA3JTDXQT probe: `no_shorting` true, `max_margin_multiplier` 4 (the lab sizes to cash anyway), flat, no open orders.
 
 Sources: [Orders at Alpaca](https://docs.alpaca.markets/docs/orders-at-alpaca),
 [Fractional trading](https://docs.alpaca.markets/docs/fractional-trading),

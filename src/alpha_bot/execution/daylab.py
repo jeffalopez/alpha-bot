@@ -1009,6 +1009,13 @@ class DayLab:
                             **plan)
             if any(x["cid"] == o["cid"] and (x.get("submitted") or not self.execute) for x in state["orders"]):
                 continue                              # already sent (idempotent re-run)
+            # the window was checked before the decision; a slow data fetch (cold cache) or a run that started at
+            # 15:47 can cross close − 12 by now, and Alpaca rejects CLS from close − 10: don't send it late
+            if entry_status(self.now(), session, self.p)[0] != "ok":
+                rep["entry_status"] = "after_cutoff_before_submit"
+                self._event(state, rep, "entry_cutoff_passed", f"{o['cid']}: the CLS cutoff (close − "
+                            f"{self.p.submit_cutoff_offset_min} min) passed before it could be sent; not sent", "alert")
+                break
             state["orders"] = [x for x in state["orders"] if x["cid"] != o["cid"]]   # drop a failed attempt
             self._submit(state, rep, o)
 
@@ -1302,6 +1309,16 @@ def monitor_checks(state: dict, today: SessionInfo | None, positions: dict[str, 
                 and not state["sessions"].get(str(today.date), {}).get("blocked"):
             out.append({"id": "missed_afternoon_run", "tier": "LOG",
                         "detail": f"no afternoon decision recorded for {today.date} (cron skipped or late?)"})
+        # a CLS buy Alpaca accepted, then rejected or canceled (all or part) leaves no alert of its own: the lab
+        # simply holds less that night. Visible here (last 7 days, as refreshed by the lab's runs)
+        recent = str(today.date - timedelta(days=7))
+        short = [o for o in state["orders"] if o["kind"] == "entry" and o.get("submitted") and o["session"] >= recent
+                 and o.get("status") in ("rejected", "canceled", "expired")
+                 and float(o.get("filled_qty") or 0.0) < float(o["qty"]) - 1e-9]
+        if short:
+            out.append({"id": "entry_not_filled", "tier": "LOG",
+                        "detail": "; ".join(f"{o['session']} {o['sleeve']} {o['symbol']}: {o['status']}, filled "
+                                            f"{float(o.get('filled_qty') or 0):g} of {o['qty']:g}" for o in short)})
     log = Path(report_dir) / "runs.log"
     if log.exists() and today is not None:
         lines = [x for x in log.read_text().splitlines() if x.startswith(str(today.date)) and " execute " in x]
