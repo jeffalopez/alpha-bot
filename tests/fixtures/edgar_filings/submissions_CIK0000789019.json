@@ -1,0 +1,15 @@
+{
+ "cik": "789019",
+ "name": "MICROSOFT CORP",
+ "filings": {
+  "recent": {
+   "accessionNumber": ["0001193125-26-436133", "0001193125-26-436122"],
+   "filingDate": ["2026-10-28", "2026-10-28"],
+   "reportDate": ["2026-09-30", "2026-10-28"],
+   "acceptanceDateTime": ["2026-10-28T20:07:39.000Z", "2026-10-28T20:04:44.000Z"],
+   "form": ["10-Q", "8-K"],
+   "items": ["", "2.02,7.01,9.01"],
+   "primaryDocument": ["msft-20260930.htm", "msft-8k.htm"]
+  }
+ }
+}

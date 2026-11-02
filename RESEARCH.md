@@ -61,6 +61,8 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
 - 2026-11-02: research queue run on the Mac (10 preregs + 1 rerun, N 523 → 606): ✅ core-lag1, core-tranche (core execution
   robust), b1-shy-riskoff (+0.3 pp/yr, B−); ❌ the rest (R3-1 = risk reducer only abroad/IWM; Halloween, QQQ, GEM, country
   momentum fail SPA) → [results-research-queue](research/topics/results-research-queue.md).
+- 2026-11-02: LLM filing/earnings-text literature graded for FWD-AI-1: Kim et al. still withdrawn; clean evidence is
+  small-cap and decaying; top-100 tilt prior ≈ 0–0.75%/yr, 12 months likely EXTEND → [ai-ml-prediction](research/topics/ai-ml-prediction.md#llm-reading-of-filings-and-earnings-text-2026-11-02) (B/C).
 - 2026-11-01: RONI-1 Roni's "Investing 101" method (steps 3–7 as rules; 10-K/call reading omitted) ❌ FAIL, DEV
   2017–22: 6.7%/yr, Sharpe 0.40 vs SPY 11.2%, 0.57; trend gate costs most, insider boost ≈ 0 → [roni_method](research/results/roni_method_2026-11.md) (C).
 - 2026-11-02: TM-1 "theme riding" (FF-49 industry momentum; top-decile 12-1 momentum, vol-scaled) on the top-500
@@ -78,8 +80,6 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
 - 2026-11-01: P9 data fixes `dq1` (Alpaca stock panels: 28 spin-off/stock-dividend factors, BHVN handoff, 690 late-print
   closes) are now the research default; SM-1, A1 and R2-1 re-run: **no verdict changed** (ΔSharpe ≤ 0.004) →
   [data_fixes_2026-11](research/results/data_fixes_2026-11.md) (A).
-- 2026-11-01: P7 return stacking (100% SPY + 50% trend/gold/bond/mix overlay via SSO) ❌ all 4 FAIL on PRE_DEV
-  (best MIX 9.5% vs SPY 8.9%, family SPA p 0.30); SSO wrapper ≈ 1.5 pp/yr → [results-stacking](research/topics/results-stacking.md) (B).
 
 ## Current conclusions
 
@@ -132,9 +132,9 @@ we have is A on return or Sharpe.
     weights only, demote only at quarterly reviews → [practitioner-lessons](research/topics/practitioner-lessons.md#how-professional-quant-funds-work-and-a-target-architecture)
 16. **A** · 2026-11-01 · Most macro return predictors fail out of sample (Goyal-Welch-Zafirov 2024); our B1 macro
     modifier X-MM FAILED → [macro-cross-asset-options](research/topics/macro-cross-asset-options.md)
-17. **B** · 2026-11-01 · ML/LLM forecasting: foundation models don't predict returns well; LLM tests need
-    point-in-time models (look-ahead collapses after the cutoff); E1 LightGBM did not beat the composite →
-    [ai-ml-prediction](research/topics/ai-ml-prediction.md), [results-round1](research/topics/results-round1.md#e1-lightgbm-ranker-vs-equal-weight-composite-exploration-dev-only-run-2026-10-31)
+17. **B** · 2026-11-02 · ML/LLM forecasting: foundation models don't predict returns well; LLM tests need
+    point-in-time models or forward data; clean LLM text edges are small-cap and decaying (large-cap prior IC 0–0.03) →
+    [ai-ml-prediction](research/topics/ai-ml-prediction.md#llm-reading-of-filings-and-earnings-text-2026-11-02), [results-round1](research/topics/results-round1.md#e1-lightgbm-ranker-vs-equal-weight-composite-exploration-dev-only-run-2026-10-31)
 18. **B** · 2026-11-01 · B1's 2.7×/yr turnover may cost 30–100 bp/yr of tax in a taxable account (unmeasured):
     account type is decisive → [leverage-costs-taxes](research/topics/leverage-costs-taxes.md#structural-edges-taxes-leverage-costs-and-pre-2016-stock-data)
 19. **A** · 2026-11-01 · Leveraged-ETF fees and inception dates for R7-1's legs (UPRO 0.88%, TMF 0.90% net, ...)
@@ -233,7 +233,7 @@ Trial registry: `research/trials.csv` (N = 637 distinct by `trial_stats()` on 20
 | [macro-cross-asset-options](research/topics/macro-cross-asset-options.md) | Macro timing, cross-asset signals, option overlays | 2026-11-01 | 2027-04-30 (options); yearly |
 | [alt-data-behavioral](research/topics/alt-data-behavioral.md) | Unconventional/alt-data scouting; behavioral and pattern-recognition edges (STMOM, lottery, buybacks) | 2026-11-01 | 2027-11-01 |
 | [freakonomics-edges](research/topics/freakonomics-edges.md) | Incentive and linkage ideas X1–X4; geographic lead-lag | 2026-11-01 | 2027-11-01 (HUD 2027-01-31) |
-| [ai-ml-prediction](research/topics/ai-ml-prediction.md) | Frontier AI/ML (LLMs, foundation time-series models) | 2026-11-01 | 2027-05-01 |
+| [ai-ml-prediction](research/topics/ai-ml-prediction.md) | Frontier AI/ML (LLMs, foundation time-series models); LLM reading of filings/earnings text for FWD-AI-1 | 2026-11-02 | 2027-05-01 |
 | [intraday-literature](research/topics/intraday-literature.md) | Auction fills, overnight drift, flow effects | 2026-11-01 | 2027-01-31 (Alpaca rules); yearly |
 | [long-history-data](research/topics/long-history-data.md) | Pre-2016 price sources, proxies, cross-validation | 2026-11-01 | 2027-01-31 |
 | [sec-edgar-data](research/topics/sec-edgar-data.md) | EDGAR fundamentals and insider data; Lazy Prices text-similarity data | 2026-11-01 | 2027-04-30 |

@@ -109,7 +109,7 @@ def test_committed_config_parses_and_matches_the_plan():
             "fwd0_scv_avuv", "fwd0_scv_ijs"}
     assert set(v.strategies) == {"spy_vixtarget", "etf_trend_sleeve", "b1_trend_blend", "spy_carver", "core_portfolio",
                                  "core_growth", "b1_gold", "sb2_core_gold", "sb3_superbot", "b1_shy",
-                                 "core_tranche"} | fwd0
+                                 "core_tranche", "top100_capweight", "ai_tilt_top100"} | fwd0
     for n in fwd0:                                    # FWD-0: buy-and-hold real funds, forward from the merge only
         assert v.strategies[n].strategy == "fixed_weights" and v.strategies[n].start == date(2026, 10, 30)
     assert v.strategies["fwd0_sso_ief"].params == {"weights": {"SSO": 0.5, "IEF": 0.5}, "rebalance": "monthly"}
@@ -130,7 +130,10 @@ def test_committed_config_parses_and_matches_the_plan():
     assert (ct.strategy, ct.start, ct.params) == ("core_tranche", date(2026, 10, 30), {"cash_symbol": "BIL"})
     assert ct.symbols == ["SPY", "EFA", "IEF", "TLT", "GLD", "DBC", "BIL"] and ct.lookback >= 1260
     new_fwd = {"b1_gold", "sb2_core_gold", "sb3_superbot", "b1_shy", "core_tranche"}
-    assert all(v.strategies[n].start is None for n in set(v.strategies) - fwd0 - new_fwd)  # old ledgers kept
+    fwd_ai = {"top100_capweight", "ai_tilt_top100"}   # FWD-AI-1, added 2026-11-02 (tests/test_ai_tilt.py)
+    for n in fwd_ai:
+        assert (v.strategies[n].strategy, v.strategies[n].start, v.strategies[n].params) == (n, date(2026, 10, 30), {})
+    assert all(v.strategies[n].start is None for n in set(v.strategies) - fwd0 - new_fwd - fwd_ai)  # old ledgers
     assert v.financing_gap.funds == ["UPRO", "EFO", "TYD", "TMF", "UGL"] and v.financing_gap.cash_symbol == "BIL"
     assert v.financing_gap.start == date(2026, 10, 30) and "fwd0_aqmix" in v.skipped
     assert v.strategies["spy_carver"].params["fdm"] == pytest.approx(1.131574531594665)   # the frozen R3-1 FDM

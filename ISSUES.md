@@ -167,7 +167,8 @@ Newest first, one line each; the full text is behind each [full] link.
 
 ### Research inbox (the research engineer adds one line per result; the main session removes it on merge/drop)
 
-- (empty). To stop the daily research routine, add a line here that starts with `- PAUSED:` and a reason.
+- (empty). To stop the daily research routine, add a line here that starts with `- PAUSED:` and a reason
+  (`- PAUSED: ai-analyst` stops only the AI-analyst routine; it keeps one `- ai-analyst:` line here).
 
 ## 📋 Backlog
 
@@ -342,6 +343,12 @@ Moved there on 2026-11-02: signal → traded symbol map, SCV-1 small-cap value t
 release pipeline hardening (M3, M4, M8), daily cloud research engineer prepared, SCV-INTL (❌ narrow FAIL), dashboard "Today" view,
 research engineer sandbox, live.py review fixes (low), Monday rehearsal, lab pre-trade review, TM-1 theme momentum (❌ FAIL), learned-vs-implemented audit.
 
+- 2026-11-02: **FWD-AI-1 "AI analyst" forward test** wired (Jeff: the edge is reading filings; forward-only:
+  an LLM backtest is contaminated by recall). [Prereg](research/prereg/forward_ai_analyst_2026-11.md) committed
+  first; `data/edgar_filings.py` (8-K 2.02 / 10-Q / 10-K packets), `data/top100.py` + the 2026-10-30 top-100
+  snapshot, rubric v1.0 + `research/ai_scores.py`, virtual `top100_capweight` and `ai_tilt_top100` (from the
+  10-30 close; equal until scores land), routine `ops/routines/ai_analyst.md` (main session creates it).
+  Literature C/B ([note](research/topics/ai-ml-prediction.md)); verdict 2027-12-01, likely EXTEND.
 - 2026-11-02: **Research queue run on the Mac** (`mac_sandbox`, 0 Actions min): 10 preregs + 1 rerun, N 523 → 606.
   ✅ core-lag1, core-tranche (B), b1-shy-riskoff (B−); ❌ the other 7. Virtual `b1_shy`, `core_tranche` added; no live
   slot changed → [results-research-queue](research/topics/results-research-queue.md).

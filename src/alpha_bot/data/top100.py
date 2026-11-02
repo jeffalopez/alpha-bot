@@ -1,0 +1,211 @@
+"""Fixed top-100 US large-cap universe snapshot for the AI-analyst forward test (FWD-AI-1).
+
+    python -m alpha_bot.data.top100 --asof 2026-10-30 [--candidates 220] [--out research/universe/...csv]
+
+The 100 largest US-listed common stocks by market capitalization at the ``asof`` close, among companies that file
+10-K/10-Q with the SEC (domestic filers; 20-F/40-F foreign filers and ADRs are excluded: the AI analyst reads only
+10-K/10-Q/8-K). One line per company (one share class). Prereg: `research/prereg/forward_ai_analyst_2026-11.md` §4.1.
+
+Sources (all free):
+- candidates: SEC ``company_tickers.json`` (current registrants, listed roughly by market value), the first
+  ``candidates`` CIKs;
+- shares: XBRL company facts. ``dei:EntityCommonStockSharesOutstanding`` (cover page) when it has an undimensioned
+  value dated within 400 days of ``asof``; otherwise (multi-class issuers report it per class, which company facts
+  omit) the latest quarterly ``us-gaap:WeightedAverageNumberOfDilutedSharesOutstanding`` (all classes, as
+  converted), times a class ratio for the few issuers whose traded class isn't the conversion unit
+  (``CLASS_RATIO``: Berkshire reports class-A equivalents, BRK.B = 1/1500 of an A share);
+- domestic filer: a 10-K or 10-Q in its facts filed within 400 days of ``asof``;
+- price: the raw (unadjusted) close at ``asof`` from the injected price function (Alpaca in the CLI).
+
+Market cap is approximate (cover-page or diluted shares × one class's price), good enough to rank and cap-weight
+100 mega-caps. The snapshot is fixed and committed; refresh quarterly as a new dated file (prereg §4.1). It is
+**not** point-in-time history: never apply it to dates before its own (survivorship irrelevant forward only).
+"""
+from __future__ import annotations
+
+import argparse
+import json
+from collections.abc import Callable, Iterable
+from datetime import UTC, date, datetime
+from pathlib import Path
+
+import pandas as pd
+
+from alpha_bot.data.edgar import FACTS_URL, TICKERS_URL, EdgarClient
+
+UNIVERSE_DIR = Path(__file__).resolve().parents[3] / "research" / "universe"
+MAX_SHARES_AGE = 400                    # days; mega-cap share counts drift a few %/yr
+CLASS_RATIO = {1067983: 1500.0}         # CIK → traded-class shares per reported share (BRK: A-equivalents → B)
+# Issuers whose company facts carry no usable undimensioned share count (per-class cover pages only): read by hand
+# from the cover page of the 10-Q named (traded-class equivalents). Refresh with each quarterly snapshot.
+MANUAL_SHARES = {
+    1067983: (488_450 * 1500 + 1_408_035_161, "manual: BRK 10-Q 2026-06-30 cover, A x1500 + B", "2026-07-29"),
+    1403161: (1_704_112_694, "manual: V 10-Q 2026-06-30 cover, class A only (B/C ~4% as converted omitted)",
+              "2026-07-21"),
+}
+COLUMNS = ["rank", "ticker", "cik", "company", "shares_outstanding", "shares_source", "shares_asof", "close",
+           "market_cap"]
+PriceFn = Callable[[list[str], date], dict[str, float]]
+
+
+def alpaca_symbol(sec_ticker: str) -> str:
+    """SEC writes share classes with a dash (BRK-B); Alpaca with a dot (BRK.B)."""
+    return sec_ticker.strip().upper().replace("-", ".")
+
+
+def candidates(tickers_json: dict, n: int) -> list[tuple[str, int, str]]:
+    """First ``n`` distinct CIKs of company_tickers.json in file order: (Alpaca symbol, cik, title)."""
+    out: list[tuple[str, int, str]] = []
+    seen: set[int] = set()
+    for v in tickers_json.values():
+        cik = int(v["cik_str"])
+        if cik in seen:
+            continue
+        seen.add(cik)
+        out.append((alpaca_symbol(v["ticker"]), cik, str(v["title"])))
+        if len(out) >= n:
+            break
+    return out
+
+
+def _entries(facts: dict, tax: str, tag: str) -> list[dict]:
+    return facts.get("facts", {}).get(tax, {}).get(tag, {}).get("units", {}).get("shares", []) or []
+
+
+def is_domestic_filer(facts: dict, asof: date, max_days: int = 400) -> bool:
+    lo = pd.Timestamp(asof) - pd.Timedelta(days=max_days)
+    for tax in facts.get("facts", {}).values():
+        for fact in tax.values():
+            for rows in fact.get("units", {}).values():
+                for r in rows:
+                    if r.get("form") in ("10-K", "10-Q") and lo <= pd.Timestamp(r.get("filed", "1900-01-01")) \
+                            <= pd.Timestamp(asof):
+                        return True
+    return False
+
+
+def shares_outstanding(facts: dict, cik: int, asof: date) -> tuple[float, str, str] | None:
+    """(shares in traded-class units, source, as-of date) known at ``asof`` (filed ≤ asof), or None."""
+    A = pd.Timestamp(asof)
+    dei = [r for r in _entries(facts, "dei", "EntityCommonStockSharesOutstanding")
+           if pd.Timestamp(r["filed"]) <= A and r.get("val")]
+    if dei:
+        end = max(r["end"] for r in dei)
+        if (A - pd.Timestamp(end)).days <= MAX_SHARES_AGE:
+            rows = [r for r in dei if r["end"] == end]
+            accn = max(r["accn"] for r in rows)
+            val = sum(float(r["val"]) for r in rows if r["accn"] == accn)
+            return val * CLASS_RATIO.get(cik, 1.0), "dei", end
+    dil = [r for r in _entries(facts, "us-gaap", "WeightedAverageNumberOfDilutedSharesOutstanding")
+           if pd.Timestamp(r["filed"]) <= A and r.get("val") and r.get("form") in ("10-Q", "10-K")
+           and "start" in r and 80 <= (pd.Timestamp(r["end"]) - pd.Timestamp(r["start"])).days <= 100]
+    if not dil:
+        return None
+    best = max(dil, key=lambda r: (r["end"], r["filed"]))
+    if (A - pd.Timestamp(best["end"])).days > MAX_SHARES_AGE:
+        return None
+    return float(best["val"]) * CLASS_RATIO.get(cik, 1.0), "diluted_wavg_q", best["end"]
+
+
+def build(cands: Iterable[tuple[str, int, str]], facts_of: Callable[[int], dict], prices: PriceFn, asof: date,
+          n: int = 100, log=print) -> pd.DataFrame:
+    """Rank candidates by shares × close; keep the top ``n`` domestic filers. Pure apart from the injected I/O."""
+    rows, dropped = [], []
+    cands = list(cands)
+    for sym, cik, title in cands:
+        facts = facts_of(cik)
+        if not is_domestic_filer(facts, asof):
+            dropped.append((sym, "no 10-K/10-Q within 400 days (foreign filer?)"))
+            continue
+        sh = shares_outstanding(facts, cik, asof) or MANUAL_SHARES.get(cik)
+        if sh is None:
+            dropped.append((sym, "no recent shares outstanding"))
+            continue
+        rows.append({"ticker": sym, "cik": cik, "company": title, "shares_outstanding": sh[0],
+                     "shares_source": sh[1], "shares_asof": sh[2]})
+    px = prices([r["ticker"] for r in rows], asof)
+    for r in rows:
+        r["close"] = px.get(r["ticker"])
+        if r["close"] is None:
+            dropped.append((r["ticker"], "no close on asof"))
+    df = pd.DataFrame([r for r in rows if r["close"] is not None])
+    df["market_cap"] = df["shares_outstanding"] * df["close"]
+    df = df.sort_values(["market_cap", "ticker"], ascending=[False, True]).head(n).reset_index(drop=True)
+    df.insert(0, "rank", range(1, len(df) + 1))
+    for sym, why in dropped:
+        log(f"[top100] dropped {sym}: {why}")
+    return df[COLUMNS]
+
+
+def write_snapshot(df: pd.DataFrame, path: Path, asof: date, n_candidates: int, built: datetime) -> None:
+    head = [f"# Top-{len(df)} US-listed common stocks by market cap at the {asof} close (domestic SEC filers)",
+            f"# Built {built.strftime('%Y-%m-%dT%H:%MZ')} by python -m alpha_bot.data.top100 --asof {asof}",
+            f"# Sources: SEC company_tickers.json (first {n_candidates} CIKs), SEC XBRL company facts (shares), "
+            "Alpaca raw daily close (price)",
+            "# Use: decisions dated on/after the asof date only; refresh quarterly as a new file "
+            "(research/prereg/forward_ai_analyst_2026-11.md §4.1)"]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(head) + "\n" + df.to_csv(index=False, float_format="%.6g"))
+
+
+def read_snapshot(path: Path | str) -> pd.DataFrame:
+    df = pd.read_csv(path, comment="#")
+    missing = set(COLUMNS) - set(df.columns)
+    if missing:
+        raise ValueError(f"{path}: missing columns {sorted(missing)}")
+    return df
+
+
+def snapshot_date(path: Path | str) -> date:
+    """Date in the file name ``top100_us_<YYYY-MM-DD>.csv``."""
+    return date.fromisoformat(Path(path).stem.rsplit("_", 1)[-1])
+
+
+def snapshots(directory: Path | str = UNIVERSE_DIR) -> list[Path]:
+    return sorted(Path(directory).glob("top100_us_*.csv"), key=snapshot_date)
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--asof", required=True, help="close date YYYY-MM-DD (a trading session)")
+    p.add_argument("--candidates", type=int, default=220)
+    p.add_argument("--n", type=int, default=100)
+    p.add_argument("--out", default=None)
+    p.add_argument("--cache-dir", default="data/cache/edgar")
+    a = p.parse_args(argv)
+    asof = date.fromisoformat(a.asof)
+    import os
+
+    import dotenv
+
+    dotenv.load_dotenv(os.path.expanduser("~/alpha-bot/.env"))
+    from alpha_bot.config import load_settings
+    from alpha_bot.data.live import AlpacaLiveData
+
+    c = EdgarClient(cache_dir=a.cache_dir, max_rps=5.0)
+    tickers = json.loads(c.cached(TICKERS_URL, "company_tickers.json", 1).read_text())
+
+    def facts_of(cik: int) -> dict:
+        import requests
+
+        try:
+            return json.loads(c.cached(FACTS_URL.format(cik=cik), f"companyfacts/CIK{cik:010d}.json", 3).read_text())
+        except requests.HTTPError as e:      # new registrants have no company facts yet (404)
+            print(f"[top100] CIK {cik}: no company facts ({e.response.status_code if e.response else e})")
+            return {}
+
+    data = AlpacaLiveData(load_settings(), cache_dir="data/cache/live", log=None)
+
+    def prices(symbols: list[str], d: date) -> dict[str, float]:
+        bars = data.daily_bars(symbols, d, d, "raw")
+        return {s: float(df.loc[pd.Timestamp(d), "close"]) for s, df in bars.items() if pd.Timestamp(d) in df.index}
+
+    df = build(candidates(tickers, a.candidates), facts_of, prices, asof, a.n)
+    out = Path(a.out) if a.out else UNIVERSE_DIR / f"top100_us_{asof}.csv"
+    write_snapshot(df, out, asof, a.candidates, datetime.now(UTC))
+    print(f"[top100] wrote {len(df)} names to {out}; smallest cap ${df['market_cap'].min() / 1e9:,.0f}B")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
