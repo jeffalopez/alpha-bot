@@ -1,0 +1,310 @@
+{
+ "id": "gem-dual-mom",
+ "prereg": "research/prereg/gem-dual-mom.md",
+ "prereg_sha256": "0e675773db4a0350eb25fb347bdeb89b7da200a13bbffcb153e9ab21d4dd5641",
+ "prereg_commit": "1114cf68b9fc95fced3adac96f5dd899ce67bc38",
+ "kind": "exploration",
+ "family": "dual_momentum",
+ "rerun": false,
+ "rerun_of": null,
+ "strategy": "alpha_bot.strategies.rq_gem_dual_mom:GemDualMomentum",
+ "params": {
+  "us_symbol": "SPY",
+  "intl_symbol": "EFA",
+  "bond_symbol": "AGG",
+  "cash_symbol": "CASH",
+  "lookback": 252
+ },
+ "free_params": [],
+ "git_sha": "618ee076e846",
+ "run_at": "2026-11-02T06:40:38+00:00",
+ "verdict": "FAIL",
+ "bars": [
+  {
+   "bar": "PRE_DEV: sharpe_tbill > bench.sharpe_tbill",
+   "ok": true,
+   "detail": "0.5464 > 0.3037",
+   "checks": [
+    {
+     "country": null,
+     "lhs": 0.5463668313591592,
+     "rhs": 0.3037423218476831,
+     "ok": true
+    }
+   ]
+  },
+  {
+   "bar": "PRE_DEV: cagr >= bench.cagr -0.005",
+   "ok": true,
+   "detail": "0.0981 >= 0.0599",
+   "checks": [
+    {
+     "country": null,
+     "lhs": 0.09810160008992863,
+     "rhs": 0.05986332542609885,
+     "ok": true
+    }
+   ]
+  },
+  {
+   "bar": "PRE_DEV: abs_max_drawdown <= bench.abs_max_drawdown \u00d7 0.8",
+   "ok": true,
+   "detail": "0.2345 <= 0.4415",
+   "checks": [
+    {
+     "country": null,
+     "lhs": 0.2345129416372701,
+     "rhs": 0.44151552211764244,
+     "ok": true
+    }
+   ]
+  },
+  {
+   "bar": "PRE_DEV: spa_p <= 0.1",
+   "ok": false,
+   "detail": "0.2330 <= 0.1000",
+   "checks": [
+    {
+     "country": null,
+     "lhs": 0.233,
+     "rhs": 0.1,
+     "ok": false
+    }
+   ]
+  },
+  {
+   "bar": "PRE_DEV: speed_limit_pass == 1",
+   "ok": true,
+   "detail": "1.0000 == 1.0000",
+   "checks": [
+    {
+     "country": null,
+     "lhs": 1.0,
+     "rhs": 1.0,
+     "ok": true
+    }
+   ]
+  }
+ ],
+ "gates": {
+  "n_trials": 596,
+  "sr_variance": 0.0006749550882421524,
+  "spa": {
+   "PRE_DEV": {
+    "p": 0.233,
+    "p_volmatched": 0.0475,
+    "best": "main",
+    "members": [
+     "main"
+    ],
+    "n_obs": 4657,
+    "block_length": 15.907499014596846,
+    "bps": 10.0,
+    "missing": []
+   },
+   "DEV": {
+    "p": 1.0,
+    "p_volmatched": 1.0,
+    "best": "main",
+    "members": [
+     "main"
+    ],
+    "n_obs": 1761,
+    "block_length": 3.9897481596459556,
+    "bps": 10.0,
+    "missing": []
+   }
+  }
+ },
+ "runs": [
+  {
+   "label": "main",
+   "role": "main",
+   "window": "PRE_DEV",
+   "bps": 10.0,
+   "country": null,
+   "strategy": "gem_dual_mom",
+   "params": {
+    "us_symbol": "SPY",
+    "intl_symbol": "EFA",
+    "bond_symbol": "AGG",
+    "cash_symbol": "CASH",
+    "lookback": 252
+   },
+   "kind": "robustness_predev",
+   "metrics": {
+    "sharpe": 0.6890500036025857,
+    "sharpe_tbill": 0.5463668313591592,
+    "cagr": 0.09810160008992863,
+    "vol": 0.1528203017257517,
+    "max_drawdown": -0.2345129416372701,
+    "abs_max_drawdown": 0.2345129416372701,
+    "turnover": 2.6482748681117076,
+    "psr_excess": 0.7143538640765879,
+    "sharpe_vs_bench": 0.13174786766295393,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.01593045333289065,
+    "speed_limit_limit": 0.03691958024896114,
+    "speed_limit_pre_cost_sharpe": 0.14767832099584455,
+    "n_obs": 4657.0,
+    "period_start": "1997-06-30",
+    "period_end": "2015-12-31",
+    "dsr": 0.005888390699282542
+   },
+   "bench": {
+    "sharpe": 0.4112834371516875,
+    "sharpe_tbill": 0.3037423218476831,
+    "cagr": 0.06486332542609885,
+    "vol": 0.2027776636511607,
+    "max_drawdown": -0.551894402647053,
+    "abs_max_drawdown": 0.551894402647053
+   },
+   "returns_hash": "fbab4369ae689597"
+  },
+  {
+   "label": "main",
+   "role": "main",
+   "window": "PRE_DEV",
+   "bps": 5.0,
+   "country": null,
+   "strategy": "gem_dual_mom",
+   "params": {
+    "us_symbol": "SPY",
+    "intl_symbol": "EFA",
+    "bond_symbol": "AGG",
+    "cash_symbol": "CASH",
+    "lookback": 252
+   },
+   "kind": "stress",
+   "metrics": {
+    "sharpe": 0.697669882323476,
+    "sharpe_tbill": 0.5550020776939092,
+    "cagr": 0.09955834807883246,
+    "vol": 0.15283661534269816,
+    "max_drawdown": -0.2337470712607843,
+    "abs_max_drawdown": 0.2337470712607843,
+    "turnover": 2.649598343807916,
+    "psr_excess": 0.7256996180393807,
+    "sharpe_vs_bench": 0.13959662699971387,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.015940732904367472,
+    "speed_limit_limit": 0.0368917483629744,
+    "speed_limit_pre_cost_sharpe": 0.1475669934518976,
+    "n_obs": 4657.0,
+    "period_start": "1997-06-30",
+    "period_end": "2015-12-31",
+    "dsr": 0.006537700074177644
+   },
+   "bench": {
+    "sharpe": 0.41141562921298547,
+    "sharpe_tbill": 0.3038751251382981,
+    "cagr": 0.06489211521351845,
+    "vol": 0.20277879990759623,
+    "max_drawdown": -0.5518944026470531,
+    "abs_max_drawdown": 0.5518944026470531
+   },
+   "returns_hash": "e076180f7876c0e3"
+  },
+  {
+   "label": "main",
+   "role": "main",
+   "window": "PRE_DEV",
+   "bps": 20.0,
+   "country": null,
+   "strategy": "gem_dual_mom",
+   "params": {
+    "us_symbol": "SPY",
+    "intl_symbol": "EFA",
+    "bond_symbol": "AGG",
+    "cash_symbol": "CASH",
+    "lookback": 252
+   },
+   "kind": "stress",
+   "metrics": {
+    "sharpe": 0.6717176693864704,
+    "sharpe_tbill": 0.5290277790872608,
+    "cagr": 0.0951939308311951,
+    "vol": 0.15281339798891785,
+    "max_drawdown": -0.2360423893651632,
+    "abs_max_drawdown": 0.2360423893651632,
+    "turnover": 2.645631879221377,
+    "psr_excess": 0.6910336647434364,
+    "sharpe_vs_bench": 0.11606438563595066,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.01590770088302945,
+    "speed_limit_limit": 0.03696994685050238,
+    "speed_limit_pre_cost_sharpe": 0.14787978740200952,
+    "n_obs": 4657.0,
+    "period_start": "1997-06-30",
+    "period_end": "2015-12-31",
+    "dsr": 0.0047527928762812754
+   },
+   "bench": {
+    "sharpe": 0.4110190332295092,
+    "sharpe_tbill": 0.30347680489457673,
+    "cagr": 0.06480579129977349,
+    "vol": 0.20277559738067463,
+    "max_drawdown": -0.5518944026470531,
+    "abs_max_drawdown": 0.5518944026470531
+   },
+   "returns_hash": "50c4dc167960b10f"
+  },
+  {
+   "label": "main",
+   "role": "main",
+   "window": "DEV",
+   "bps": 10.0,
+   "country": null,
+   "strategy": "gem_dual_mom",
+   "params": {
+    "us_symbol": "SPY",
+    "intl_symbol": "EFA",
+    "bond_symbol": "AGG",
+    "cash_symbol": "CASH",
+    "lookback": 252
+   },
+   "kind": "exploration",
+   "metrics": {
+    "sharpe": 0.3708227741477186,
+    "sharpe_tbill": 0.30319770817257813,
+    "cagr": 0.04858857688355944,
+    "vol": 0.16488777846651023,
+    "max_drawdown": -0.33717263923504415,
+    "abs_max_drawdown": 0.33717263923504415,
+    "turnover": 3.2861576561917083,
+    "psr_excess": 0.03177103887015076,
+    "sharpe_vs_bench": -0.6945437247263904,
+    "speed_limit_pass": 0.0,
+    "speed_limit_cost": 0.03421005650596543,
+    "speed_limit_limit": -0.16508341705510624,
+    "speed_limit_pre_cost_sharpe": -0.6603336682204249,
+    "n_obs": 1761.0,
+    "period_start": "2016-01-04",
+    "period_end": "2022-12-30",
+    "dsr": 0.008823182896975257
+   },
+   "bench": {
+    "sharpe": 0.6717780491926248,
+    "sharpe_tbill": 0.6131625438914654,
+    "cagr": 0.11587510742120144,
+    "vol": 0.1903318932458427,
+    "max_drawdown": -0.33717263923504415,
+    "abs_max_drawdown": 0.33717263923504415
+   },
+   "returns_hash": "b1cfb0b8090a17ed"
+  }
+ ],
+ "registry_match": [],
+ "reproduced": null,
+ "rows_logged": 4,
+ "trials_added": 4,
+ "data_fingerprints": {
+  "PRE_DEV": "9343ae0cd0a50cda",
+  "DEV": "fe80b5aaaf03697e"
+ },
+ "family_rebuild": {
+  "rebuilt": [],
+  "unresolved": []
+ },
+ "venue": "mac_sandbox"
+}

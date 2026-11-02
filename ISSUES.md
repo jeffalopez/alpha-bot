@@ -299,6 +299,8 @@ Newest first, one line each; the full text is behind each [full] link.
 
 ## 🐛 Known Bugs
 
+- [ ] **Runner DEEPHIST `sharpe_tbill` uses 1954+ only** (2026-11-02): `runner._deep` cash = DTB3 (from 1954-02), NaN
+      months dropped. Fix: French RF before 1954. Hit r31-oos (FAIL anyway) and Halloween (report only).
 - [ ] **Pre-flight review 2026-11-02, open items** (`reports/preflight/2026-11-02_review.md`; critical ones fixed).
       **Claude-main decides:**
       - **H1.** A gap-up collared fill can drive cash negative, and the monitor then sets HALT_SAFE (budget buys
@@ -340,6 +342,9 @@ Moved there on 2026-11-02: signal → traded symbol map, SCV-1 small-cap value t
 release pipeline hardening (M3, M4, M8), daily cloud research engineer prepared, SCV-INTL (❌ narrow FAIL), dashboard "Today" view,
 research engineer sandbox, live.py review fixes (low), Monday rehearsal, lab pre-trade review, TM-1 theme momentum (❌ FAIL), learned-vs-implemented audit.
 
+- 2026-11-02: **Research queue run on the Mac** (`mac_sandbox`, 0 Actions min): 10 preregs + 1 rerun, N 523 → 606.
+  ✅ core-lag1, core-tranche (B), b1-shy-riskoff (B−); ❌ the other 7. Virtual `b1_shy`, `core_tranche` added; no live
+  slot changed → [results-research-queue](research/topics/results-research-queue.md).
 - 2026-11-02: **SB super-bot combinations** (one combined bot): prereg first, 31 rows (N 554). SB-1 growth + SCV
   ❌; SB-2 core + gold ✅; SB-3 growth on core + gold + SCV ✅ (B− vs SPY; beats core_growth only thinly on DEV, C)
   → [superbot_2026-11](research/results/superbot_2026-11.md). SB-2/3 virtual from 11-02.

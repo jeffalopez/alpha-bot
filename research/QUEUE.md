@@ -7,6 +7,9 @@ Humans read the prose; the routine and `tests/test_research_queue.py` read the Y
 `research/prereg_runs.csv`. Nine of the ten have already been run or built, so the queue also carries backlog
 ideas from ISSUES.md → *Exploration ideas*. Most of those are `blocked` until the main session adds a data loader.
 
+**Run on the Mac 2026-11-02** (main session, venue `mac_sandbox`): every refill entry is `done` (3 PASS, 8 FAIL →
+[`topics/results-research-queue.md`](topics/results-research-queue.md)); only the cloud-venue known-answer rerun stays queued.
+
 **Refilled 2026-11-01** (main session): 9 new runnable entries, priorities 3–11, sources graded in
 [`topics/strategy-evidence.md`](topics/strategy-evidence.md) → *Queue refill 2026-11-01*. They favour the live core's
 execution and robustness tests of live sleeves on unseen data; the top 3 have validated draft preregs.
@@ -25,6 +28,7 @@ execution and robustness tests of live sleeves on unseen data; the top 3 have va
 | `family` | SPA family tag. Ideas sharing a family are pre-registered together, so the selection among them is counted. |
 | `result` | The results file, once there is one. |
 | `prereg` | `rerun-` entries only: the already-committed prereg to dispatch unchanged (its file name need not equal the id; its front-matter `id:` does). |
+| `mac_run` | Optional: a run made on the Mac by a main session ahead of the cloud engineer (venue `mac_sandbox`), with its verdict. A `done` entry with `mac_run` needs no cloud run. |
 | `prereg_draft` | Optional: a validated draft prereg (`research/prereg/draft_<date>_<id>.md`; not a registration). The engineer copies it to `research/prereg/<id>.md` on the idea's branch, re-checks it (bars may only get stricter) and commits it alone first. |
 
 ## Rules for adding, removing and picking
@@ -75,8 +79,10 @@ execution and robustness tests of live sleeves on unseen data; the top 3 have va
     Rows log as kind=rerun, not trials. If it does not reproduce, stop: file a Known Bug in ISSUES.md (on the
     branch) and set every other entry's work on hold until the main session explains the difference.
   result: null
+  mac_run: >
+    Mac reproduction 2026-11-02 (venue mac_sandbox, cold cache, scrubbed env): PASS, reproduced true (research/results/rerun-r3-1-spy-carver.md). Kept queued on purpose: this entry is the known-answer check of the CLOUD venue, which a Mac run does not test; it costs 0 Actions minutes in the routine's sandbox.
 - id: mom-qqq
-  status: queued
+  status: done
   priority: 2
   hypothesis: >
     The frozen B1 vol-target rule (sigma* 16%, 20-day window, cap 1, 10% band, cash otherwise) applied to QQQ
@@ -93,9 +99,11 @@ execution and robustness tests of live sleeves on unseen data; the top 3 have va
     subclass of library._SpyTiming whose weights() puts the exposure on QQQ (the base class hard-codes the
     SPY column). Free params: 0 (B1's frozen values); plateau on sigma_target and vol_window as a report.
     Comparator: B1 on SPY (library:SpyVolTarget, cash_symbol CASH).
-  result: null
+  result: research/results/mom-qqq.md
+  mac_run: >
+    Ran on the Mac 2026-11-02 (venue mac_sandbox, main session's research agent; prereg committed alone first, one run). FAIL: CAGR and excess Sharpe beat SPY, family SPA p 0.18 > 0.10 (grade C).
 - id: r31-oos
-  status: queued
+  status: done
   priority: 3
   hypothesis: >
     The frozen R3-1 rule (20% of the R4-1 core) applied unchanged to 7 country ETFs (USD, 2000-2022) beats each
@@ -113,9 +121,11 @@ execution and robustness tests of live sleeves on unseen data; the top 3 have va
     No new strategy code (round3:SpyCarver, frozen params), so step 5's code commit is skipped (say so in the PR).
     The runner computes no SPA on INTL/DEEPHIST; the draft's §7 explains why there is no SPA bar (robustness gate of
     an already-registered rule). Kill: Sharpe bar fails in >= 3/7 countries or 1928-1960 (= "risk reducer only").
-  result: null
+  result: research/results/r31-oos.md
+  mac_run: >
+    Ran on the Mac 2026-11-02 (venue mac_sandbox, main session's research agent; prereg committed alone first, one run). FAIL: Sharpe beats buy-and-hold in 2/7 countries; drawdown bars pass 7/7 and 1928-60 (risk reducer only; B for DD).
 - id: core-lag1
-  status: queued
+  status: done
   priority: 4
   hypothesis: >
     Executing every target of the frozen R4-1 core one session late (the self-heal case of a missed daily run)
@@ -133,9 +143,11 @@ execution and robustness tests of live sleeves on unseen data; the top 3 have va
     Draft prereg ready (validated). Code: strategies/rq_core_lag1.py::CoreLag1 = round4.CorePortfolio weights
     shifted by `lag` sessions (spec and tests in the draft §4). Comparator `core` = unchanged CorePortfolio (rerun
     rows). SPA bar is vol-matched (risk reducer). Kill: Sharpe loss > 0.05 or DD > 1.15x.
-  result: null
+  result: research/results/core-lag1.md
+  mac_run: >
+    Ran on the Mac 2026-11-02 (venue mac_sandbox, main session's research agent; prereg committed alone first, one run). PASS: one-session delay costs 0.023 excess Sharpe, DD 1.06x (grade B); no change.
 - id: core-tranche
-  status: queued
+  status: done
   priority: 5
   hypothesis: >
     Splitting the core's monthly trend sleeve into 4 tranches rebalanced on month-end + 0/5/10/15 sessions keeps the
@@ -155,9 +167,11 @@ execution and robustness tests of live sleeves on unseen data; the top 3 have va
     GitHub Actions those rows' saved returns are missing (the return store is a per-branch cache), so the runner
     refuses this prereg there (2026-11-02 fix; nothing is logged): if core-lag1 has run, set this entry
     `blocked` (blocked_by: family returns not on the runner; the main session runs it on the Mac).
-  result: null
+  result: research/results/core-tranche.md
+  mac_run: >
+    Ran on the Mac 2026-11-02 (venue mac_sandbox, main session's research agent; prereg committed alone first, one run). PASS (non-inferiority): -0.007 excess Sharpe, DD 1.04x, same turnover, plateau 3/5 fine (grade B); virtual core_tranche added.
 - id: halloween-postpub
-  status: queued
+  status: done
   priority: 6
   hypothesis: >
     Holding SPY (or the country ETF) November-April and T-bills May-October (Bouman-Jacobsen rule, 0 free params)
@@ -175,9 +189,11 @@ execution and robustness tests of live sleeves on unseen data; the top 3 have va
     on PRE_DEV vol-matched (half the time in cash, so raw SPA vs SPY fails by construction). Never seen on any
     window by us. Kill: Sharpe bar fails in >= 3/7 countries or the US 2003-2015 window. Not a core change by
     itself: a PASS would justify a later prereg of a summer de-risking modifier for B1/core.
-  result: null
+  result: research/results/halloween-postpub.md
+  mac_run: >
+    Ran on the Mac 2026-11-02 (venue mac_sandbox, main session's research agent; prereg committed alone first, one run). FAIL: US excess Sharpe 0.454 vs 0.456, 4/7 countries, SPA vol-matched p 0.43 (grade B against the effect).
 - id: r31-iwm
-  status: queued
+  status: done
   priority: 7
   hypothesis: >
     The frozen R3-1 rule applied to IWM (small caps; NAESX before 2000) instead of SPY beats IWM buy-and-hold on
@@ -194,9 +210,11 @@ execution and robustness tests of live sleeves on unseen data; the top 3 have va
     "IWM"), plus an IWM buy-and-hold SignalStrategy as comparator (the runner's benchmark is SPY only). 0 free
     params. Bars vs the IWM comparator and also report vs SPY. QQQ is left to mom-qqq (B1 on QQQ). Kill: Sharpe or
     drawdown bar fails.
-  result: null
+  result: research/results/r31-iwm.md
+  mac_run: >
+    Ran on the Mac 2026-11-02 (venue mac_sandbox, main session's research agent; prereg committed alone first, one run). FAIL: excess Sharpe 0.368 vs IWM 0.378; DD 0.46x IWM's (risk reducer only).
 - id: b1-shy-riskoff
-  status: queued
+  status: done
   priority: 8
   hypothesis: >
     B1 with its de-risked capital in short Treasuries (SHY; VFISX before 2002) instead of T-bills beats B1-with-cash
@@ -216,9 +234,11 @@ execution and robustness tests of live sleeves on unseen data; the top 3 have va
     or a deeper drawdown (1994 bond rout is inside PRE_DEV). SPA: no SPA bar (a non-inferiority test vs the b1
     comparator, not a claim vs SPY; the runner still reports the family SPA). kind exploration; the speed-limit bar
     stays (absolute basis). Plumbing-checked 2026-11-02 on the Mac (validate + runner, cold caches).
-  result: null
+  result: research/results/b1-shy-riskoff.md
+  mac_run: >
+    Ran on the Mac 2026-11-02 (venue mac_sandbox, main session's research agent; prereg committed alone first, one run). PASS: +0.021 excess Sharpe, +0.29 pp/yr CAGR, shallower DD on 1993-2015; DEV slightly worse (grade B-); virtual b1_shy added.
 - id: trend-def-12m
-  status: queued
+  status: done
   priority: 9
   hypothesis: >
     The core's ETF trend sleeve is robust to its trend definition: the canonical 12-month time-series momentum
@@ -235,9 +255,11 @@ execution and robustness tests of live sleeves on unseen data; the top 3 have va
     (rerun rows). 0 free params (plateau false: horizons is a tuple). A definition-robustness check of a live sleeve,
     not a new trend sleeve; a PASS changes nothing, a FAIL flags the core's sleeve as definition-sensitive (a
     caveat on its A-grade drawdown evidence). Kill: Sharpe gap > 0.10.
-  result: null
+  result: research/results/trend-def-12m.md
+  mac_run: >
+    Ran on the Mac 2026-11-02 (venue mac_sandbox, main session's research agent; prereg committed alone first, one run). FAIL (narrow): PRE_DEV +0.14, DEV -0.106 vs the -0.10 bar; the trend sleeve is definition-sensitive (grade B).
 - id: gem-dual-mom
-  status: queued
+  status: done
   priority: 10
   hypothesis: >
     Antonacci's Global Equity Momentum (month-end: if SPY's 12-month return > T-bills', hold the better of SPY/EFA
@@ -251,9 +273,11 @@ execution and robustness tests of live sleeves on unseen data; the top 3 have va
     Code: strategies/rq_gem_dual_mom.py (month-end decisions via library.month_end_decisions, 12-month total
     returns, fill next open). Return claim, so the SPA bar is raw spa_p <= 0.10. Kill: any bar fails; it then stays
     out of the core (the trend sleeve already holds SPY/EFA/bonds).
-  result: null
+  result: research/results/gem-dual-mom.md
+  mac_run: >
+    Ran on the Mac 2026-11-02 (venue mac_sandbox, main session's research agent; prereg committed alone first, one run). FAIL: point estimates beat SPY (0.546 vs 0.304), SPA p 0.23; DEV Sharpe 0.37 vs 0.67 (grade C).
 - id: country-mom
-  status: queued
+  status: done
   priority: 11
   hypothesis: >
     Cross-country momentum: each month hold the top 3 of 8 markets (7 country ETFs + SPY) by 12-1 month return,
@@ -268,7 +292,9 @@ execution and robustness tests of live sleeves on unseen data; the top 3 have va
   note: >
     Code: strategies/rq_country_mom.py. 1 free param (top_n 3; plateau 2/4). Return claim, raw spa_p bar. Lowest
     priority: a rotation idea, not a core improvement. Kill: any bar fails.
-  result: null
+  result: research/results/country-mom.md
+  mac_run: >
+    Ran on the Mac 2026-11-02 (venue mac_sandbox, main session's research agent; prereg committed alone first, one run). FAIL: SPA p 0.42 and speed limit fail (grade C).
 - id: fwd-0
   status: not-a-trial
   priority: 9

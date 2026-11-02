@@ -146,6 +146,13 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `strategies/explore_theme_mom.py` | ⚗️ TM-1 `industry_mom_top500`, `mom12_1_volscaled_top500`. |
 | `strategies/factor_etf.py` | ⚗️ C1 `factor_etf_blend`: equal-risk QUAL/USMV/MTUM blend. |
 | `strategies/explore_diversifier.py` | ⚗️ D8 diversifier-first trend sleeve. |
+| `strategies/rq_mom_qqq.py` | ⚗️ Research queue MOM-QQQ `qqq_voltarget`: the frozen B1 rule on QQQ. |
+| `strategies/rq_core_lag1.py` | ⚗️ Research queue CORE-LAG1 `core_lag1`: the R4-1 core executed one session late. |
+| `strategies/rq_core_tranche.py` | ⚗️ Research queue CORE-TRANCHE `core_tranche`: the core with a 4-tranche trend sleeve. |
+| `strategies/rq_halloween_postpub.py` | ⚗️ Research queue HALLOWEEN-POSTPUB `halloween_postpub`: SPY Nov–Apr, T-bills May–Oct. |
+| `strategies/rq_r31_iwm.py` | ⚗️ Research queue R31-IWM `r31_iwm` (frozen R3-1 on IWM) and the `symbol_buy_hold` comparator. |
+| `strategies/rq_gem_dual_mom.py` | ⚗️ Research queue GEM-DUAL-MOM `gem_dual_mom`: Antonacci's Global Equity Momentum. |
+| `strategies/rq_country_mom.py` | ⚗️ Research queue COUNTRY-MOM `country_mom`: top 3 of 8 markets by 12-1 momentum, cash filter. |
 
 **Machine learning (`ml/`)** ⚗️
 
@@ -182,7 +189,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `execution/report.py` | Daily report `reports/<slot>/YYYY-MM-DD.{md,json}`. |
 | `execution/slots.py` | Parses and validates `config/paper_slots.yml` (`Slot`, `VirtualSpec`, `SlotsConfig`). |
 | `execution/vehicles.py` | Pure signal → traded symbol map (`vehicles:` slot option, go-live only): validation, run-time fallback, transitions, `--vehicles-preview` text. |
-| `execution/virtual.py` | Virtual forward tests: strategies without an account, simulated on live data; FWD-0 fund benchmarks (incl. SCV-1 tilt forward checks `fwd0_scv_avuv`/`fwd0_scv_ijs` from 2026-11-02), C2 `b1_gold` (80% B1 + 20% GLD, from 2026-11-02), SB-2 `sb2_core_gold` / SB-3 `sb3_superbot` (from 2026-11-02), slot5 `financing_gap`. |
+| `execution/virtual.py` | Virtual forward tests: strategies without an account, simulated on live data; FWD-0 fund benchmarks (incl. SCV-1 tilt forward checks `fwd0_scv_avuv`/`fwd0_scv_ijs` from 2026-11-02), C2 `b1_gold` (80% B1 + 20% GLD, from 2026-11-02), SB-2 `sb2_core_gold` / SB-3 `sb3_superbot`, research-queue PASSes `b1_shy` (B1, SHY risk-off) and `core_tranche` (from 2026-11-02), slot5 `financing_gap`. |
 | `execution/daylab.py` | Day-trade labs (slots 4 and 7): auction-only overnight sleeves, measured against real auctions. |
 
 **Monitoring (`monitor/`)**

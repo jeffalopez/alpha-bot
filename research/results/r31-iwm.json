@@ -1,0 +1,570 @@
+{
+ "id": "r31-iwm",
+ "prereg": "research/prereg/r31-iwm.md",
+ "prereg_sha256": "42f24e19c18bd27e12887bc110bf3816d06ac88accffbda7731d78dda925e824",
+ "prereg_commit": "86186351b19d6dfd31229cc8d6796e2c800acda5",
+ "kind": "exploration",
+ "family": "r3_spy_carver",
+ "rerun": false,
+ "rerun_of": null,
+ "strategy": "alpha_bot.strategies.rq_r31_iwm:R31Iwm",
+ "params": {
+  "sigma_target": 0.16,
+  "vol_window": 20,
+  "trend_weight": 0.5,
+  "band": 0.1,
+  "cash_symbol": "CASH",
+  "fdm": 1.131574531594665,
+  "fdm_end": "1993-01-29",
+  "symbol": "IWM"
+ },
+ "free_params": [],
+ "git_sha": "b661f3ffbf11",
+ "run_at": "2026-11-02T06:39:51+00:00",
+ "verdict": "FAIL",
+ "bars": [
+  {
+   "bar": "PRE_DEV: sharpe_tbill > iwm.sharpe_tbill",
+   "ok": false,
+   "detail": "0.3683 > 0.3784",
+   "checks": [
+    {
+     "country": null,
+     "lhs": 0.3682792890833454,
+     "rhs": 0.37840606355838446,
+     "ok": false
+    }
+   ]
+  },
+  {
+   "bar": "PRE_DEV: abs_max_drawdown <= iwm.abs_max_drawdown \u00d7 0.7",
+   "ok": true,
+   "detail": "0.2713 <= 0.4105",
+   "checks": [
+    {
+     "country": null,
+     "lhs": 0.27128371263135986,
+     "rhs": 0.41047988265181246,
+     "ok": true
+    }
+   ]
+  },
+  {
+   "bar": "PRE_DEV: speed_limit_pass == 1",
+   "ok": true,
+   "detail": "1.0000 == 1.0000",
+   "checks": [
+    {
+     "country": null,
+     "lhs": 1.0,
+     "rhs": 1.0,
+     "ok": true
+    }
+   ]
+  }
+ ],
+ "gates": {
+  "n_trials": 592,
+  "sr_variance": 0.0006790342522863533,
+  "spa": {
+   "PRE_DEV": {
+    "p": 0.7095,
+    "p_volmatched": 0.119,
+    "best": "iwm",
+    "members": [
+     "iwm",
+     "main",
+     "registry:spy_carver#6b905497e37eeda6",
+     "registry:spy_voltarget#23482bf3e4273470"
+    ],
+    "n_obs": 5773,
+    "block_length": 15.790640340959834,
+    "bps": 10.0,
+    "missing": []
+   },
+   "DEV": {
+    "p": 1.0,
+    "p_volmatched": 0.5345,
+    "best": "iwm",
+    "members": [
+     "iwm",
+     "main",
+     "registry:spy_carver#cfc41c8ff4a4d5f7",
+     "registry:spy_voltarget#9b66510a6d36d36e"
+    ],
+    "n_obs": 1761,
+    "block_length": 45.90241364025229,
+    "bps": 10.0,
+    "missing": []
+   }
+  }
+ },
+ "runs": [
+  {
+   "label": "main",
+   "role": "main",
+   "window": "PRE_DEV",
+   "bps": 10.0,
+   "country": null,
+   "strategy": "r31_iwm",
+   "params": {
+    "sigma_target": 0.16,
+    "vol_window": 20,
+    "trend_weight": 0.5,
+    "band": 0.1,
+    "cash_symbol": "CASH",
+    "fdm": 1.131574531594665,
+    "fdm_end": "1993-01-29",
+    "symbol": "IWM"
+   },
+   "kind": "robustness_predev",
+   "metrics": {
+    "sharpe": 0.5884342673172888,
+    "sharpe_tbill": 0.3682792890833454,
+    "cagr": 0.065782599769735,
+    "vol": 0.12068664141229815,
+    "max_drawdown": -0.27128371263135986,
+    "abs_max_drawdown": 0.27128371263135986,
+    "turnover": 4.2486085566719,
+    "psr_excess": 0.1433626037631237,
+    "sharpe_vs_bench": -0.22170358983405503,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.035203635687876225,
+    "speed_limit_limit": 0.15590947575129124,
+    "speed_limit_pre_cost_sharpe": 0.623637903005165,
+    "n_obs": 5773.0,
+    "period_start": "1993-01-29",
+    "period_end": "2015-12-31",
+    "dsr": 0.0004937756640766566
+   },
+   "bench": {
+    "sharpe": 0.5477676509531765,
+    "sharpe_tbill": 0.40729334929281585,
+    "cagr": 0.08943247566596235,
+    "vol": 0.18898494597739232,
+    "max_drawdown": -0.551894402647053,
+    "abs_max_drawdown": 0.551894402647053
+   },
+   "returns_hash": "a22829a4e6077f38"
+  },
+  {
+   "label": "iwm",
+   "role": "comparator",
+   "window": "PRE_DEV",
+   "bps": 10.0,
+   "country": null,
+   "strategy": "symbol_buy_hold",
+   "params": {
+    "symbol": "IWM"
+   },
+   "kind": "rerun",
+   "metrics": {
+    "sharpe": 0.49986666423969495,
+    "sharpe_tbill": 0.37840606355838446,
+    "cagr": 0.08910315352338483,
+    "vol": 0.21874406616477482,
+    "max_drawdown": -0.5863998323597321,
+    "abs_max_drawdown": 0.5863998323597321,
+    "turnover": 0.04360032070458119,
+    "psr_excess": 0.5970018160245938,
+    "sharpe_vs_bench": 0.05132300297246265,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.0001993211585988261,
+    "speed_limit_limit": 0.12501649634957343,
+    "speed_limit_pre_cost_sharpe": 0.5000659853982937,
+    "n_obs": 5773.0,
+    "period_start": "1993-01-29",
+    "period_end": "2015-12-31",
+    "dsr": 9.382650800116021e-05
+   },
+   "bench": {
+    "sharpe": 0.5477676509531765,
+    "sharpe_tbill": 0.40729334929281585,
+    "cagr": 0.08943247566596235,
+    "vol": 0.18898494597739232,
+    "max_drawdown": -0.551894402647053,
+    "abs_max_drawdown": 0.551894402647053
+   },
+   "returns_hash": "a119cb0aac8c2dbe"
+  },
+  {
+   "label": "main",
+   "role": "main",
+   "window": "PRE_DEV",
+   "bps": 5.0,
+   "country": null,
+   "strategy": "r31_iwm",
+   "params": {
+    "sigma_target": 0.16,
+    "vol_window": 20,
+    "trend_weight": 0.5,
+    "band": 0.1,
+    "cash_symbol": "CASH",
+    "fdm": 1.131574531594665,
+    "fdm_end": "1993-01-29",
+    "symbol": "IWM"
+   },
+   "kind": "stress",
+   "metrics": {
+    "sharpe": 0.6060980709008464,
+    "sharpe_tbill": 0.38591115160386974,
+    "cagr": 0.06804949956065776,
+    "vol": 0.1206730822294279,
+    "max_drawdown": -0.2663138974312429,
+    "abs_max_drawdown": 0.2663138974312429,
+    "turnover": 4.249750664030314,
+    "psr_excess": 0.15954952608153944,
+    "sharpe_vs_bench": -0.20738560970593525,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.03521705574695224,
+    "speed_limit_limit": 0.15592664969358064,
+    "speed_limit_pre_cost_sharpe": 0.6237065987743226,
+    "n_obs": 5773.0,
+    "period_start": "1993-01-29",
+    "period_end": "2015-12-31",
+    "dsr": 0.0006652481811401101
+   },
+   "bench": {
+    "sharpe": 0.5478819443950661,
+    "sharpe_tbill": 0.40740813609747634,
+    "cagr": 0.08945623577618811,
+    "vol": 0.18898555322724045,
+    "max_drawdown": -0.551894402647053,
+    "abs_max_drawdown": 0.551894402647053
+   },
+   "returns_hash": "22e4dcbe21538fef"
+  },
+  {
+   "label": "iwm",
+   "role": "comparator",
+   "window": "PRE_DEV",
+   "bps": 5.0,
+   "country": null,
+   "strategy": "symbol_buy_hold",
+   "params": {
+    "symbol": "IWM"
+   },
+   "kind": "rerun",
+   "metrics": {
+    "sharpe": 0.4999665617710944,
+    "sharpe_tbill": 0.3785058998251721,
+    "cagr": 0.08912690645121923,
+    "vol": 0.2187439482525725,
+    "max_drawdown": -0.5863998323597321,
+    "abs_max_drawdown": 0.5863998323597321,
+    "turnover": 0.043622109970300624,
+    "psr_excess": 0.5969995338754231,
+    "sharpe_vs_bench": 0.05132177075291329,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.0001994208768689335,
+    "speed_limit_limit": 0.1250165680523822,
+    "speed_limit_pre_cost_sharpe": 0.5000662722095288,
+    "n_obs": 5773.0,
+    "period_start": "1993-01-29",
+    "period_end": "2015-12-31",
+    "dsr": 9.400600787090596e-05
+   },
+   "bench": {
+    "sharpe": 0.5478819443950661,
+    "sharpe_tbill": 0.40740813609747634,
+    "cagr": 0.08945623577618811,
+    "vol": 0.18898555322724045,
+    "max_drawdown": -0.551894402647053,
+    "abs_max_drawdown": 0.551894402647053
+   },
+   "returns_hash": "c2596d76022f84c0"
+  },
+  {
+   "label": "main",
+   "role": "main",
+   "window": "PRE_DEV",
+   "bps": 20.0,
+   "country": null,
+   "strategy": "r31_iwm",
+   "params": {
+    "sigma_target": 0.16,
+    "vol_window": 20,
+    "trend_weight": 0.5,
+    "band": 0.1,
+    "cash_symbol": "CASH",
+    "fdm": 1.131574531594665,
+    "fdm_end": "1993-01-29",
+    "symbol": "IWM"
+   },
+   "kind": "stress",
+   "metrics": {
+    "sharpe": 0.5531144948290587,
+    "sharpe_tbill": 0.33303617614838027,
+    "cagr": 0.061265892063350424,
+    "vol": 0.12072083852023273,
+    "max_drawdown": -0.28111789475316107,
+    "abs_max_drawdown": 0.28111789475316107,
+    "turnover": 4.246327007072742,
+    "psr_excess": 0.11443808504913122,
+    "sharpe_vs_bench": -0.25029999382778223,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.035174764018567194,
+    "speed_limit_limit": 0.1558660057165483,
+    "speed_limit_pre_cost_sharpe": 0.6234640228661932,
+    "n_obs": 5773.0,
+    "period_start": "1993-01-29",
+    "period_end": "2015-12-31",
+    "dsr": 0.0002664754887594656
+   },
+   "bench": {
+    "sharpe": 0.5475388985182114,
+    "sharpe_tbill": 0.4070637413105202,
+    "cagr": 0.08938499258195076,
+    "vol": 0.1889839077867113,
+    "max_drawdown": -0.551894402647053,
+    "abs_max_drawdown": 0.551894402647053
+   },
+   "returns_hash": "de584be19bc484de"
+  },
+  {
+   "label": "iwm",
+   "role": "comparator",
+   "window": "PRE_DEV",
+   "bps": 20.0,
+   "country": null,
+   "strategy": "symbol_buy_hold",
+   "params": {
+    "symbol": "IWM"
+   },
+   "kind": "rerun",
+   "metrics": {
+    "sharpe": 0.4996668285927789,
+    "sharpe_tbill": 0.3782064330437879,
+    "cagr": 0.08905568479293002,
+    "vol": 0.21874445048181085,
+    "max_drawdown": -0.5863998323597321,
+    "abs_max_drawdown": 0.5863998323597321,
+    "turnover": 0.04355680741046484,
+    "psr_excess": 0.5970063734712497,
+    "sharpe_vs_bench": 0.05132546371748607,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.00019912188544452558,
+    "speed_limit_limit": 0.12501626809091698,
+    "speed_limit_pre_cost_sharpe": 0.5000650723636679,
+    "n_obs": 5773.0,
+    "period_start": "1993-01-29",
+    "period_end": "2015-12-31",
+    "dsr": 9.346839971768883e-05
+   },
+   "bench": {
+    "sharpe": 0.5475388985182114,
+    "sharpe_tbill": 0.4070637413105202,
+    "cagr": 0.08938499258195076,
+    "vol": 0.1889839077867113,
+    "max_drawdown": -0.551894402647053,
+    "abs_max_drawdown": 0.551894402647053
+   },
+   "returns_hash": "3352ece054a9b2ee"
+  },
+  {
+   "label": "main",
+   "role": "main",
+   "window": "DEV",
+   "bps": 10.0,
+   "country": null,
+   "strategy": "r31_iwm",
+   "params": {
+    "sigma_target": 0.16,
+    "vol_window": 20,
+    "trend_weight": 0.5,
+    "band": 0.1,
+    "cash_symbol": "CASH",
+    "fdm": 1.131574531594665,
+    "fdm_end": "1993-01-29",
+    "symbol": "IWM"
+   },
+   "kind": "exploration",
+   "metrics": {
+    "sharpe": 0.29954267567934606,
+    "sharpe_tbill": 0.21098346295089215,
+    "cagr": 0.030212102605462032,
+    "vol": 0.1258529700820664,
+    "max_drawdown": -0.22439211898987677,
+    "abs_max_drawdown": 0.22439211898987677,
+    "turnover": 5.801060546529804,
+    "psr_excess": 0.061636709456977634,
+    "sharpe_vs_bench": -0.5851711998583534,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.04609395028776071,
+    "speed_limit_limit": 0.08640915649177669,
+    "speed_limit_pre_cost_sharpe": 0.34563662596710676,
+    "n_obs": 1761.0,
+    "period_start": "2016-01-04",
+    "period_end": "2022-12-30",
+    "dsr": 0.004795667782163782
+   },
+   "bench": {
+    "sharpe": 0.6717780491926248,
+    "sharpe_tbill": 0.6131625438914654,
+    "cagr": 0.11587510742120144,
+    "vol": 0.1903318932458427,
+    "max_drawdown": -0.33717263923504415,
+    "abs_max_drawdown": 0.33717263923504415
+   },
+   "returns_hash": "148aef84b780d8d7"
+  },
+  {
+   "label": "iwm",
+   "role": "comparator",
+   "window": "DEV",
+   "bps": 10.0,
+   "country": null,
+   "strategy": "symbol_buy_hold",
+   "params": {
+    "symbol": "IWM"
+   },
+   "kind": "rerun",
+   "metrics": {
+    "sharpe": 0.4496149494709252,
+    "sharpe_tbill": 0.40270286573543523,
+    "cagr": 0.08155651738747882,
+    "vol": 0.237716644631605,
+    "max_drawdown": -0.4113328631659017,
+    "abs_max_drawdown": 0.4113328631659017,
+    "turnover": 0.14287641983442212,
+    "psr_excess": 0.3109960409399082,
+    "sharpe_vs_bench": -0.18680068310376272,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.0006010366672297644,
+    "speed_limit_limit": 0.11255399653453871,
+    "speed_limit_pre_cost_sharpe": 0.45021598613815483,
+    "n_obs": 1761.0,
+    "period_start": "2016-01-04",
+    "period_end": "2022-12-30",
+    "dsr": 0.014650113869953851
+   },
+   "bench": {
+    "sharpe": 0.6717780491926248,
+    "sharpe_tbill": 0.6131625438914654,
+    "cagr": 0.11587510742120144,
+    "vol": 0.1903318932458427,
+    "max_drawdown": -0.33717263923504415,
+    "abs_max_drawdown": 0.33717263923504415
+   },
+   "returns_hash": "7540acbbd937aff1"
+  }
+ ],
+ "registry_match": [],
+ "reproduced": null,
+ "rows_logged": 8,
+ "trials_added": 4,
+ "data_fingerprints": {
+  "PRE_DEV": "0a15f5afe899038c",
+  "DEV": "10f05d7364dd42f5"
+ },
+ "family_rebuild": {
+  "rebuilt": [
+   {
+    "prereg": "rerun-r3-1-spy-carver",
+    "returns_hash": "42ed01ba27ccb200"
+   },
+   {
+    "prereg": "rerun-r3-1-spy-carver",
+    "returns_hash": "648dbdb27414935c"
+   },
+   {
+    "prereg": "rerun-r3-1-spy-carver",
+    "returns_hash": "6b905497e37eeda6"
+   },
+   {
+    "prereg": "rerun-r3-1-spy-carver",
+    "returns_hash": "23482bf3e4273470"
+   },
+   {
+    "prereg": "rerun-r3-1-spy-carver",
+    "returns_hash": "74211c62671b7a3e"
+   },
+   {
+    "prereg": "rerun-r3-1-spy-carver",
+    "returns_hash": "150abe39530906c9"
+   },
+   {
+    "prereg": "rerun-r3-1-spy-carver",
+    "returns_hash": "8d07ebc9be4973c4"
+   },
+   {
+    "prereg": "rerun-r3-1-spy-carver",
+    "returns_hash": "657c24e99767c9f8"
+   },
+   {
+    "prereg": "rerun-r3-1-spy-carver",
+    "returns_hash": "cfc41c8ff4a4d5f7"
+   },
+   {
+    "prereg": "rerun-r3-1-spy-carver",
+    "returns_hash": "9b66510a6d36d36e"
+   },
+   {
+    "prereg": "rerun-r3-1-spy-carver",
+    "returns_hash": "1f2b3b7791a69842"
+   },
+   {
+    "prereg": "rerun-r3-1-spy-carver",
+    "returns_hash": "565552ad7e55780c"
+   },
+   {
+    "prereg": "r31-oos",
+    "returns_hash": "ab283f3571adff60"
+   },
+   {
+    "prereg": "r31-oos",
+    "returns_hash": "1f26d13a67ea7076"
+   },
+   {
+    "prereg": "r31-oos",
+    "returns_hash": "89437c4a6dc4d47d"
+   },
+   {
+    "prereg": "r31-oos",
+    "returns_hash": "d2f25e1c61c95ad5"
+   },
+   {
+    "prereg": "r31-oos",
+    "returns_hash": "607894b9102b1b99"
+   },
+   {
+    "prereg": "r31-oos",
+    "returns_hash": "fad12f5607cc8688"
+   },
+   {
+    "prereg": "r31-oos",
+    "returns_hash": "b585927ab9e13b05"
+   },
+   {
+    "prereg": "r31-oos",
+    "returns_hash": "19048653ac0c1163"
+   },
+   {
+    "prereg": "r31-oos",
+    "returns_hash": "5931ccabab34b0ca"
+   },
+   {
+    "prereg": "r31-oos",
+    "returns_hash": "c66452358ca1b12c"
+   },
+   {
+    "prereg": "r31-oos",
+    "returns_hash": "e1927c73ca1d7163"
+   },
+   {
+    "prereg": "r31-oos",
+    "returns_hash": "d25a3be907c93c00"
+   },
+   {
+    "prereg": "r31-oos",
+    "returns_hash": "bb32d9d44eef00a8"
+   },
+   {
+    "prereg": "r31-oos",
+    "returns_hash": "f49ceabddae8ca83"
+   }
+  ],
+  "unresolved": []
+ },
+ "venue": "mac_sandbox"
+}

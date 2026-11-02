@@ -108,7 +108,8 @@ def test_committed_config_parses_and_matches_the_plan():
     fwd0 = {"fwd0_ntsx", "fwd0_gde", "fwd0_rssb", "fwd0_rsst", "fwd0_dbmf", "fwd0_kmlm", "fwd0_sso_ief",
             "fwd0_scv_avuv", "fwd0_scv_ijs"}
     assert set(v.strategies) == {"spy_vixtarget", "etf_trend_sleeve", "b1_trend_blend", "spy_carver", "core_portfolio",
-                                 "core_growth", "b1_gold", "sb2_core_gold", "sb3_superbot"} | fwd0
+                                 "core_growth", "b1_gold", "sb2_core_gold", "sb3_superbot", "b1_shy",
+                                 "core_tranche"} | fwd0
     for n in fwd0:                                    # FWD-0: buy-and-hold real funds, forward from the merge only
         assert v.strategies[n].strategy == "fixed_weights" and v.strategies[n].start == date(2026, 10, 30)
     assert v.strategies["fwd0_sso_ief"].params == {"weights": {"SSO": 0.5, "IEF": 0.5}, "rebalance": "monthly"}
@@ -122,7 +123,13 @@ def test_committed_config_parses_and_matches_the_plan():
     assert (sb3.strategy, sb3.start) == ("superbot_growth", date(2026, 10, 30))
     assert sb3.params == {"cash_symbol": "BIL", "gold_share": 0.2, "scv_symbol": "AVUV"} and sb3.lookback >= 1323
     assert sb3.symbols == growth_syms[:7] + ["AVUV"] + growth_syms[7:]
-    new_fwd = {"b1_gold", "sb2_core_gold", "sb3_superbot"}
+    b1s = v.strategies["b1_shy"]                      # research queue b1-shy-riskoff PASS, added 2026-11-02
+    assert (b1s.strategy, b1s.symbols, b1s.start) == ("spy_voltarget", ["SPY", "SHY"], date(2026, 10, 30))
+    assert b1s.params == {"cash_symbol": "SHY"} and b1s.lookback >= 320
+    ct = v.strategies["core_tranche"]                 # research queue core-tranche PASS, added 2026-11-02
+    assert (ct.strategy, ct.start, ct.params) == ("core_tranche", date(2026, 10, 30), {"cash_symbol": "BIL"})
+    assert ct.symbols == ["SPY", "EFA", "IEF", "TLT", "GLD", "DBC", "BIL"] and ct.lookback >= 1260
+    new_fwd = {"b1_gold", "sb2_core_gold", "sb3_superbot", "b1_shy", "core_tranche"}
     assert all(v.strategies[n].start is None for n in set(v.strategies) - fwd0 - new_fwd)  # old ledgers kept
     assert v.financing_gap.funds == ["UPRO", "EFO", "TYD", "TMF", "UGL"] and v.financing_gap.cash_symbol == "BIL"
     assert v.financing_gap.start == date(2026, 10, 30) and "fwd0_aqmix" in v.skipped

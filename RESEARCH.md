@@ -58,6 +58,9 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
 - 2026-11-02: SB super-bot combinations (composition only): SB-1 growth + 25% SCV ❌ (DEV); SB-2 core + 20% gold ✅;
   SB-3 growth on core + gold + SCV ✅ (PRE_DEV 12.9%/0.60/−34% vs SPY 8.9%/0.41/−55%; DEV beats core_growth only thinly; SPA p 0.08,
   DSR ≈ 0) → [superbot_2026-11](research/results/superbot_2026-11.md) (B− vs SPY, C "beats parent"; forward candidate).
+- 2026-11-02: research queue run on the Mac (10 preregs + 1 rerun, N 523 → 606): ✅ core-lag1, core-tranche (core execution
+  robust), b1-shy-riskoff (+0.3 pp/yr, B−); ❌ the rest (R3-1 = risk reducer only abroad/IWM; Halloween, QQQ, GEM, country
+  momentum fail SPA) → [results-research-queue](research/topics/results-research-queue.md).
 - 2026-11-01: RONI-1 Roni's "Investing 101" method (steps 3–7 as rules; 10-K/call reading omitted) ❌ FAIL, DEV
   2017–22: 6.7%/yr, Sharpe 0.40 vs SPY 11.2%, 0.57; trend gate costs most, insider boost ≈ 0 → [roni_method](research/results/roni_method_2026-11.md) (C).
 - 2026-11-02: TM-1 "theme riding" (FF-49 industry momentum; top-decile 12-1 momentum, vol-scaled) on the top-500
@@ -77,8 +80,6 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
   [data_fixes_2026-11](research/results/data_fixes_2026-11.md) (A).
 - 2026-11-01: P7 return stacking (100% SPY + 50% trend/gold/bond/mix overlay via SSO) ❌ all 4 FAIL on PRE_DEV
   (best MIX 9.5% vs SPY 8.9%, family SPA p 0.30); SSO wrapper ≈ 1.5 pp/yr → [results-stacking](research/topics/results-stacking.md) (B).
-- 2026-11-01: live execution-vehicle map (SPY→IVV, EFA→IEFA, GLD→GLDM, BIL→SGOV; ≈ +5–11 bps/yr); EFO/TYD too thin
-  for live ≥ $100k → [execution_vehicles_2026-11](research/results/execution_vehicles_2026-11.md).
 
 ## Current conclusions
 
@@ -185,12 +186,13 @@ The 9 paper slots (`config/paper_slots.yml`). None is A-grade on "beats SPY"; ea
 Virtual forward tests (no account, `virtual.strategies`): R2-2 `spy_vixtarget` (FAILED, C), R3-2 `b1_trend_blend` (B−, as
 the core), `etf_trend_sleeve` (C), R3-1 `spy_carver` (C), R4-1 `core_portfolio`, R7-1 `core_growth`, C2 `b1_gold` (PASS
 2005–15, ρ 0.94 with B1; from 2026-11-02), SCV-1 `fwd0_scv_avuv`/`fwd0_scv_ijs` (B), SB-2 `sb2_core_gold` / SB-3 `sb3_superbot` (PASS 2026-11-02, B / C; from 2026-11-02), FWD-0 fund benchmarks (no grade) →
+  also `b1_shy` (B− with SHY as risk-off asset) and `core_tranche` (B, 4-tranche trend sleeve; both from 2026-11-02, [results-research-queue](research/topics/results-research-queue.md)),
 [results-rounds2-3](research/topics/results-rounds2-3.md), [results-round4](research/topics/results-round4.md).
 
 ## Our backtest results
 
 Full index with every section and verdict: [research/topics/backtest-results.md](research/topics/backtest-results.md).
-Trial registry: `research/trials.csv` (N = 554 distinct by `trial_stats()` after SB on 2026-11-02; 297 right after the 2026-11 dedup); holdout looks:
+Trial registry: `research/trials.csv` (N = 637 distinct by `trial_stats()` on 2026-11-02 after SB + the research-queue batch; 297 right after the 2026-11 dedup); holdout looks:
 `research/holdout_log.csv` (2 looks used, both FAILED).
 
 | Round / file | What | Verdict (grade) |
@@ -205,6 +207,7 @@ Trial registry: `research/trials.csv` (N = 554 distinct by `trial_stats()` after
 | [results-intraday](research/topics/results-intraday.md) | S3 pre-registered intraday; R2I-1 … R2I-5 | nothing graduates |
 | [results-exploration-stocks](research/topics/results-exploration-stocks.md) | SM-1; Freakonomics X1–X3; CEF/merger/macro; 13F/Wikipedia; FR-X4 | all ❌ (SM-1 beats IWM, C+) |
 | [results-exploration-edgar](research/topics/results-exploration-edgar.md) | E-13D, E-VETO, E-PEAD8K, E-FRI8K | not promising |
+| [results-research-queue](research/topics/results-research-queue.md) | Research-queue batch 2026-11-02: core lag/tranches, R3-1 abroad/IWM/1928–60, Halloween, B1+SHY, trend definition, QQQ, GEM, country momentum | 3 ✅ (B/B−), 8 ❌ |
 
 ## Open questions
 
@@ -236,7 +239,7 @@ Trial registry: `research/trials.csv` (N = 554 distinct by `trial_stats()` after
 | [sec-edgar-data](research/topics/sec-edgar-data.md) | EDGAR fundamentals and insider data; Lazy Prices text-similarity data | 2026-11-01 | 2027-04-30 |
 | [survivorship-universe](research/topics/survivorship-universe.md) | Delisted names in Alpaca; historical universe build | 2026-11-01 | 2027-04-30 |
 | [validation-methods](research/topics/validation-methods.md) | Deflated Sharpe ratio (PSR/DSR) | 2026-11-01 | none (formulas) |
-| [backtest-results](research/topics/backtest-results.md) | Index of the ten `results-*.md` files (see "Our backtest results" above) | 2026-11-01 | none (results) |
+| [backtest-results](research/topics/backtest-results.md) | Index of the eleven `results-*.md` files (see "Our backtest results" above) | 2026-11-01 | none (results) |
 
 Also: `research/audit/` (the four 2026-11 audit reports), `research/reviews/` (weekly per-account reviews),
 `research/prereg/` (pre-registrations), `research/archive/` (superseded material, each with a pointer).

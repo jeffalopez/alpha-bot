@@ -22,8 +22,8 @@
   "trend_weight",
   "vol_window"
  ],
- "git_sha": "0a9af3c171da",
- "run_at": "2026-11-01T22:41:28+00:00",
+ "git_sha": "5f95500fa635",
+ "run_at": "2026-11-02T06:21:20+00:00",
  "verdict": "PASS",
  "bars": [
   {
@@ -80,8 +80,8 @@
   }
  ],
  "gates": {
-  "n_trials": 426,
-  "sr_variance": 0.0009233723636075354,
+  "n_trials": 523,
+  "sr_variance": 0.0007208736548791084,
   "spa": {
    "PRE_DEV": {
     "p": 1.0,
@@ -93,7 +93,8 @@
     ],
     "n_obs": 5773,
     "block_length": 23.48716904858248,
-    "bps": 5.0
+    "bps": 5.0,
+    "missing": []
    },
    "DEV": {
     "p": 1.0,
@@ -105,7 +106,8 @@
     ],
     "n_obs": 1761,
     "block_length": 80.5544714364487,
-    "bps": 5.0
+    "bps": 5.0,
+    "missing": []
    }
   }
  },
@@ -144,7 +146,7 @@
     "n_obs": 5773.0,
     "period_start": "1993-01-29",
     "period_end": "2015-12-31",
-    "dsr": 0.0007293110804093006
+    "dsr": 0.006000905766074371
    },
    "bench": {
     "sharpe": 0.5478819443950661,
@@ -187,7 +189,7 @@
     "n_obs": 5773.0,
     "period_start": "1993-01-29",
     "period_end": "2015-12-31",
-    "dsr": 4.717232167505969e-05
+    "dsr": 0.0006201993456958488
    },
    "bench": {
     "sharpe": 0.5478819443950661,
@@ -233,7 +235,7 @@
     "n_obs": 5773.0,
     "period_start": "1993-01-29",
     "period_end": "2015-12-31",
-    "dsr": 0.0005654100906549164
+    "dsr": 0.0048706816412085185
    },
    "bench": {
     "sharpe": 0.5477676509531765,
@@ -276,7 +278,7 @@
     "n_obs": 5773.0,
     "period_start": "1993-01-29",
     "period_end": "2015-12-31",
-    "dsr": 3.945955913037258e-05
+    "dsr": 0.0005333565113986305
    },
    "bench": {
     "sharpe": 0.5477676509531765,
@@ -322,7 +324,7 @@
     "n_obs": 5773.0,
     "period_start": "1993-01-29",
     "period_end": "2015-12-31",
-    "dsr": 0.00033446405926484957
+    "dsr": 0.0031599635240899815
    },
    "bench": {
     "sharpe": 0.5475388985182114,
@@ -365,7 +367,7 @@
     "n_obs": 5773.0,
     "period_start": "1993-01-29",
     "period_end": "2015-12-31",
-    "dsr": 2.746425891819726e-05
+    "dsr": 0.0003923967690688812
    },
    "bench": {
     "sharpe": 0.5475388985182114,
@@ -411,7 +413,7 @@
     "n_obs": 1761.0,
     "period_start": "2016-01-04",
     "period_end": "2022-12-30",
-    "dsr": 0.03676645826556724
+    "dsr": 0.07739676382094152
    },
    "bench": {
     "sharpe": 0.6721552649260365,
@@ -454,7 +456,7 @@
     "n_obs": 1761.0,
     "period_start": "2016-01-04",
     "period_end": "2022-12-30",
-    "dsr": 0.036165144500848734
+    "dsr": 0.07658491091340902
    },
    "bench": {
     "sharpe": 0.6721552649260365,
@@ -500,7 +502,7 @@
     "n_obs": 1761.0,
     "period_start": "2016-01-04",
     "period_end": "2022-12-30",
-    "dsr": 0.03321083021058924
+    "dsr": 0.07096387263847537
    },
    "bench": {
     "sharpe": 0.6717780491926248,
@@ -543,7 +545,7 @@
     "n_obs": 1761.0,
     "period_start": "2016-01-04",
     "period_end": "2022-12-30",
-    "dsr": 0.0340965033105336
+    "dsr": 0.07283163130513581
    },
    "bench": {
     "sharpe": 0.6717780491926248,
@@ -589,7 +591,7 @@
     "n_obs": 1761.0,
     "period_start": "2016-01-04",
     "period_end": "2022-12-30",
-    "dsr": 0.026933259329874115
+    "dsr": 0.05931302023638757
    },
    "bench": {
     "sharpe": 0.6710227773175174,
@@ -632,7 +634,7 @@
     "n_obs": 1761.0,
     "period_start": "2016-01-04",
     "period_end": "2022-12-30",
-    "dsr": 0.030247780484557674
+    "dsr": 0.06574405541788059
    },
    "bench": {
     "sharpe": 0.6710227773175174,
@@ -652,7 +654,7 @@
    "bps": 5.0,
    "country": null,
    "strategy": "spy_carver",
-   "registry_timestamp": "2026-11-01T21:50:56+00:00",
+   "registry_timestamp": "2026-11-01T22:41:26+00:00",
    "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
@@ -676,7 +678,7 @@
      "ok": true
     }
    },
-   "returns_identical": true,
+   "returns_identical": null,
    "match": true
   },
   {
@@ -685,7 +687,7 @@
    "bps": 5.0,
    "country": null,
    "strategy": "spy_voltarget",
-   "registry_timestamp": "2026-11-01T22:41:20+00:00",
+   "registry_timestamp": "2026-11-01T22:41:26+00:00",
    "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
@@ -709,7 +711,7 @@
      "ok": true
     }
    },
-   "returns_identical": true,
+   "returns_identical": null,
    "match": true
   },
   {
@@ -718,7 +720,7 @@
    "bps": 10.0,
    "country": null,
    "strategy": "spy_carver",
-   "registry_timestamp": "2026-11-01T21:50:56+00:00",
+   "registry_timestamp": "2026-11-01T22:41:26+00:00",
    "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
@@ -742,7 +744,7 @@
      "ok": true
     }
    },
-   "returns_identical": true,
+   "returns_identical": null,
    "match": true
   },
   {
@@ -751,7 +753,7 @@
    "bps": 10.0,
    "country": null,
    "strategy": "spy_voltarget",
-   "registry_timestamp": "2026-11-01T22:41:20+00:00",
+   "registry_timestamp": "2026-11-01T22:41:26+00:00",
    "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
@@ -775,7 +777,7 @@
      "ok": true
     }
    },
-   "returns_identical": true,
+   "returns_identical": null,
    "match": true
   },
   {
@@ -784,7 +786,7 @@
    "bps": 20.0,
    "country": null,
    "strategy": "spy_carver",
-   "registry_timestamp": "2026-11-01T21:50:56+00:00",
+   "registry_timestamp": "2026-11-01T22:41:26+00:00",
    "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
@@ -808,7 +810,7 @@
      "ok": true
     }
    },
-   "returns_identical": true,
+   "returns_identical": null,
    "match": true
   },
   {
@@ -817,7 +819,7 @@
    "bps": 20.0,
    "country": null,
    "strategy": "spy_voltarget",
-   "registry_timestamp": "2026-11-01T22:41:20+00:00",
+   "registry_timestamp": "2026-11-01T22:41:26+00:00",
    "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
@@ -841,7 +843,7 @@
      "ok": true
     }
    },
-   "returns_identical": true,
+   "returns_identical": null,
    "match": true
   },
   {
@@ -850,7 +852,7 @@
    "bps": 5.0,
    "country": null,
    "strategy": "spy_carver",
-   "registry_timestamp": "2026-11-01T21:50:56+00:00",
+   "registry_timestamp": "2026-11-01T22:41:27+00:00",
    "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
@@ -874,7 +876,7 @@
      "ok": true
     }
    },
-   "returns_identical": true,
+   "returns_identical": null,
    "match": true
   },
   {
@@ -883,7 +885,7 @@
    "bps": 5.0,
    "country": null,
    "strategy": "spy_voltarget",
-   "registry_timestamp": "2026-11-01T21:50:56+00:00",
+   "registry_timestamp": "2026-11-01T22:41:27+00:00",
    "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
@@ -907,7 +909,7 @@
      "ok": true
     }
    },
-   "returns_identical": true,
+   "returns_identical": null,
    "match": true
   },
   {
@@ -916,7 +918,7 @@
    "bps": 10.0,
    "country": null,
    "strategy": "spy_carver",
-   "registry_timestamp": "2026-11-01T21:50:56+00:00",
+   "registry_timestamp": "2026-11-01T22:41:27+00:00",
    "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
@@ -940,7 +942,7 @@
      "ok": true
     }
    },
-   "returns_identical": true,
+   "returns_identical": null,
    "match": true
   },
   {
@@ -949,7 +951,7 @@
    "bps": 10.0,
    "country": null,
    "strategy": "spy_voltarget",
-   "registry_timestamp": "2026-11-01T22:41:21+00:00",
+   "registry_timestamp": "2026-11-01T22:41:27+00:00",
    "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
@@ -973,7 +975,7 @@
      "ok": true
     }
    },
-   "returns_identical": true,
+   "returns_identical": null,
    "match": true
   },
   {
@@ -982,7 +984,7 @@
    "bps": 20.0,
    "country": null,
    "strategy": "spy_carver",
-   "registry_timestamp": "2026-11-01T21:50:57+00:00",
+   "registry_timestamp": "2026-11-01T22:41:27+00:00",
    "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
@@ -1006,7 +1008,7 @@
      "ok": true
     }
    },
-   "returns_identical": true,
+   "returns_identical": null,
    "match": true
   },
   {
@@ -1015,7 +1017,7 @@
    "bps": 20.0,
    "country": null,
    "strategy": "spy_voltarget",
-   "registry_timestamp": "2026-11-01T21:50:57+00:00",
+   "registry_timestamp": "2026-11-01T22:41:27+00:00",
    "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
@@ -1039,7 +1041,7 @@
      "ok": true
     }
    },
-   "returns_identical": true,
+   "returns_identical": null,
    "match": true
   }
  ],
@@ -1050,5 +1052,9 @@
   "PRE_DEV": "56495a9e7501b9d5",
   "DEV": "17fad075f2d3d26d"
  },
- "venue": "local"
+ "family_rebuild": {
+  "rebuilt": [],
+  "unresolved": []
+ },
+ "venue": "mac_sandbox"
 }

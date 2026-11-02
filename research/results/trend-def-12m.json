@@ -1,0 +1,705 @@
+{
+ "id": "trend-def-12m",
+ "prereg": "research/prereg/trend-def-12m.md",
+ "prereg_sha256": "105e64b01d7fa6e6e8a0fd58f5884c3319e106e9413689eca6b5fa12369a634d",
+ "prereg_commit": "7a4760ebe624bc4f9d410d17a10d2b1ae7ee78e6",
+ "kind": "exploration",
+ "family": "etf_trend_def",
+ "rerun": false,
+ "rerun_of": null,
+ "strategy": "alpha_bot.strategies.round3:EtfTrendSleeve",
+ "params": {
+  "assets": [
+   "SPY",
+   "EFA",
+   "IEF",
+   "TLT",
+   "GLD",
+   "DBC"
+  ],
+  "cash_symbol": "CASH",
+  "horizons": [
+   252
+  ],
+  "vol_window": 63
+ },
+ "free_params": [],
+ "git_sha": "7a4760ebe624",
+ "run_at": "2026-11-02T06:25:46+00:00",
+ "verdict": "FAIL",
+ "bars": [
+  {
+   "bar": "PRE_DEV: sharpe_tbill >= sleeve.sharpe_tbill -0.1",
+   "ok": true,
+   "detail": "0.8184 >= 0.5745",
+   "checks": [
+    {
+     "country": null,
+     "lhs": 0.8183609220023215,
+     "rhs": 0.5744905486411238,
+     "ok": true
+    }
+   ]
+  },
+  {
+   "bar": "PRE_DEV: abs_max_drawdown <= sleeve.abs_max_drawdown \u00d7 1.25",
+   "ok": true,
+   "detail": "0.1034 <= 0.1155",
+   "checks": [
+    {
+     "country": null,
+     "lhs": 0.10341208571457772,
+     "rhs": 0.11546405510568403,
+     "ok": true
+    }
+   ]
+  },
+  {
+   "bar": "PRE_DEV: speed_limit_pass == 1",
+   "ok": true,
+   "detail": "1.0000 == 1.0000",
+   "checks": [
+    {
+     "country": null,
+     "lhs": 1.0,
+     "rhs": 1.0,
+     "ok": true
+    }
+   ]
+  },
+  {
+   "bar": "DEV: sharpe_tbill >= sleeve.sharpe_tbill -0.1",
+   "ok": false,
+   "detail": "0.3643 >= 0.3700",
+   "checks": [
+    {
+     "country": null,
+     "lhs": 0.36427861339845813,
+     "rhs": 0.37000374871640207,
+     "ok": false
+    }
+   ]
+  },
+  {
+   "bar": "DEV: abs_max_drawdown <= sleeve.abs_max_drawdown \u00d7 1.25",
+   "ok": true,
+   "detail": "0.0710 <= 0.0797",
+   "checks": [
+    {
+     "country": null,
+     "lhs": 0.07096939035419858,
+     "rhs": 0.07971086477225289,
+     "ok": true
+    }
+   ]
+  }
+ ],
+ "gates": {
+  "n_trials": 546,
+  "sr_variance": 0.0007117784388667691,
+  "spa": {
+   "PRE_DEV": {
+    "p": 1.0,
+    "p_volmatched": 0.1175,
+    "best": "main",
+    "members": [
+     "main",
+     "sleeve"
+    ],
+    "n_obs": 2227,
+    "block_length": 10.339957654970846,
+    "bps": 10.0,
+    "missing": []
+   },
+   "DEV": {
+    "p": 1.0,
+    "p_volmatched": 0.526,
+    "best": "sleeve",
+    "members": [
+     "main",
+     "sleeve"
+    ],
+    "n_obs": 1761,
+    "block_length": 29.43417439355111,
+    "bps": 10.0,
+    "missing": []
+   }
+  }
+ },
+ "runs": [
+  {
+   "label": "main",
+   "role": "main",
+   "window": "PRE_DEV",
+   "bps": 10.0,
+   "country": null,
+   "strategy": "etf_trend_sleeve",
+   "params": {
+    "assets": [
+     "SPY",
+     "EFA",
+     "IEF",
+     "TLT",
+     "GLD",
+     "DBC"
+    ],
+    "cash_symbol": "CASH",
+    "horizons": [
+     252
+    ],
+    "vol_window": 63
+   },
+   "kind": "robustness_predev",
+   "metrics": {
+    "sharpe": 0.9237047967116698,
+    "sharpe_tbill": 0.8183609220023215,
+    "cagr": 0.05502947906572997,
+    "vol": 0.059943440386964884,
+    "max_drawdown": -0.10341208571457772,
+    "abs_max_drawdown": 0.10341208571457772,
+    "turnover": 2.97878551659071,
+    "psr_excess": 0.3326448244900705,
+    "sharpe_vs_bench": -0.1454974900687478,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.049693269144399456,
+    "speed_limit_limit": 0.2433495164640173,
+    "speed_limit_pre_cost_sharpe": 0.9733980658560693,
+    "n_obs": 2227.0,
+    "period_start": "2007-02-28",
+    "period_end": "2015-12-31",
+    "dsr": 0.12993240941117934
+   },
+   "bench": {
+    "sharpe": 0.4040893786570538,
+    "sharpe_tbill": 0.37477362879930814,
+    "cagr": 0.06619362526768557,
+    "vol": 0.21661249595741314,
+    "max_drawdown": -0.5518944026470529,
+    "abs_max_drawdown": 0.5518944026470529
+   },
+   "returns_hash": "fc3c7ba8cc7ac964"
+  },
+  {
+   "label": "sleeve",
+   "role": "comparator",
+   "window": "PRE_DEV",
+   "bps": 10.0,
+   "country": null,
+   "strategy": "etf_trend_sleeve",
+   "params": {
+    "assets": [
+     "SPY",
+     "EFA",
+     "IEF",
+     "TLT",
+     "GLD",
+     "DBC"
+    ],
+    "cash_symbol": "CASH",
+    "horizons": [
+     21,
+     63,
+     126,
+     252
+    ],
+    "vol_window": 63
+   },
+   "kind": "rerun",
+   "metrics": {
+    "sharpe": 0.7794570578886152,
+    "sharpe_tbill": 0.6744905486411238,
+    "cagr": 0.04619424346334844,
+    "vol": 0.06026969024917037,
+    "max_drawdown": -0.09237124408454722,
+    "abs_max_drawdown": 0.09237124408454722,
+    "turnover": 4.591735658126446,
+    "psr_excess": 0.2946261915465199,
+    "sharpe_vs_bench": -0.1815412367537702,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.07618648178119103,
+    "speed_limit_limit": 0.21391088491745155,
+    "speed_limit_pre_cost_sharpe": 0.8556435396698062,
+    "n_obs": 2227.0,
+    "period_start": "2007-02-28",
+    "period_end": "2015-12-31",
+    "dsr": 0.0591966455922342
+   },
+   "bench": {
+    "sharpe": 0.4040893786570538,
+    "sharpe_tbill": 0.37477362879930814,
+    "cagr": 0.06619362526768557,
+    "vol": 0.21661249595741314,
+    "max_drawdown": -0.5518944026470529,
+    "abs_max_drawdown": 0.5518944026470529
+   },
+   "returns_hash": "8fb0c54d0ee70b7d"
+  },
+  {
+   "label": "main",
+   "role": "main",
+   "window": "PRE_DEV",
+   "bps": 5.0,
+   "country": null,
+   "strategy": "etf_trend_sleeve",
+   "params": {
+    "assets": [
+     "SPY",
+     "EFA",
+     "IEF",
+     "TLT",
+     "GLD",
+     "DBC"
+    ],
+    "cash_symbol": "CASH",
+    "horizons": [
+     252
+    ],
+    "vol_window": 63
+   },
+   "kind": "stress",
+   "metrics": {
+    "sharpe": 0.9483860834137893,
+    "sharpe_tbill": 0.843084326079744,
+    "cagr": 0.05660115508002406,
+    "vol": 0.05995404338491423,
+    "max_drawdown": -0.10277105499033679,
+    "abs_max_drawdown": 0.10277105499033679,
+    "turnover": 2.9800761421063164,
+    "psr_excess": 0.3396624050748494,
+    "sharpe_vs_bench": -0.13902954625996689,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.04970600769949354,
+    "speed_limit_limit": 0.243309771815884,
+    "speed_limit_pre_cost_sharpe": 0.973239087263536,
+    "n_obs": 2227.0,
+    "period_start": "2007-02-28",
+    "period_end": "2015-12-31",
+    "dsr": 0.14607215099254423
+   },
+   "bench": {
+    "sharpe": 0.40434879116783307,
+    "sharpe_tbill": 0.3750333343244858,
+    "cagr": 0.06625390524727481,
+    "vol": 0.21661441498625347,
+    "max_drawdown": -0.5518944026470529,
+    "abs_max_drawdown": 0.5518944026470529
+   },
+   "returns_hash": "7c3a33778fcc8267"
+  },
+  {
+   "label": "sleeve",
+   "role": "comparator",
+   "window": "PRE_DEV",
+   "bps": 5.0,
+   "country": null,
+   "strategy": "etf_trend_sleeve",
+   "params": {
+    "assets": [
+     "SPY",
+     "EFA",
+     "IEF",
+     "TLT",
+     "GLD",
+     "DBC"
+    ],
+    "cash_symbol": "CASH",
+    "horizons": [
+     21,
+     63,
+     126,
+     252
+    ],
+    "vol_window": 63
+   },
+   "kind": "rerun",
+   "metrics": {
+    "sharpe": 0.8172360855483749,
+    "sharpe_tbill": 0.7123087869468242,
+    "cagr": 0.04858380864080658,
+    "vol": 0.06027619429057443,
+    "max_drawdown": -0.09184486788700685,
+    "abs_max_drawdown": 0.09184486788700685,
+    "turnover": 4.594411710080805,
+    "psr_excess": 0.3048992367256008,
+    "sharpe_vs_bench": -0.17160572334197724,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.07622265745465698,
+    "speed_limit_limit": 0.21383685356892582,
+    "speed_limit_pre_cost_sharpe": 0.8553474142757033,
+    "n_obs": 2227.0,
+    "period_start": "2007-02-28",
+    "period_end": "2015-12-31",
+    "dsr": 0.07365728463766252
+   },
+   "bench": {
+    "sharpe": 0.40434879116783307,
+    "sharpe_tbill": 0.3750333343244858,
+    "cagr": 0.06625390524727481,
+    "vol": 0.21661441498625347,
+    "max_drawdown": -0.5518944026470529,
+    "abs_max_drawdown": 0.5518944026470529
+   },
+   "returns_hash": "00096806eb8fb689"
+  },
+  {
+   "label": "main",
+   "role": "main",
+   "window": "PRE_DEV",
+   "bps": 20.0,
+   "country": null,
+   "strategy": "etf_trend_sleeve",
+   "params": {
+    "assets": [
+     "SPY",
+     "EFA",
+     "IEF",
+     "TLT",
+     "GLD",
+     "DBC"
+    ],
+    "cash_symbol": "CASH",
+    "horizons": [
+     252
+    ],
+    "vol_window": 63
+   },
+   "kind": "stress",
+   "metrics": {
+    "sharpe": 0.8740142785733563,
+    "sharpe_tbill": 0.7686191903659693,
+    "cagr": 0.05188958997506843,
+    "vol": 0.059940332568114416,
+    "max_drawdown": -0.10469114870064655,
+    "abs_max_drawdown": 0.10469114870064655,
+    "turnover": 2.9760047900773943,
+    "psr_excess": 0.31878097810842415,
+    "sharpe_vs_bench": -0.15843809072624732,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.04964945409162604,
+    "speed_limit_limit": 0.2433282966891521,
+    "speed_limit_pre_cost_sharpe": 0.9733131867566084,
+    "n_obs": 2227.0,
+    "period_start": "2007-02-28",
+    "period_end": "2015-12-31",
+    "dsr": 0.1012771096098839
+   },
+   "bench": {
+    "sharpe": 0.40357057844027083,
+    "sharpe_tbill": 0.3742542973565293,
+    "cagr": 0.06607316579626854,
+    "vol": 0.2166090598191983,
+    "max_drawdown": -0.5518944026470529,
+    "abs_max_drawdown": 0.5518944026470529
+   },
+   "returns_hash": "688ba387423e280d"
+  },
+  {
+   "label": "sleeve",
+   "role": "comparator",
+   "window": "PRE_DEV",
+   "bps": 20.0,
+   "country": null,
+   "strategy": "etf_trend_sleeve",
+   "params": {
+    "assets": [
+     "SPY",
+     "EFA",
+     "IEF",
+     "TLT",
+     "GLD",
+     "DBC"
+    ],
+    "cash_symbol": "CASH",
+    "horizons": [
+     21,
+     63,
+     126,
+     252
+    ],
+    "vol_window": 63
+   },
+   "kind": "rerun",
+   "metrics": {
+    "sharpe": 0.7034877755751657,
+    "sharpe_tbill": 0.5985103748168765,
+    "cagr": 0.041431649479302335,
+    "vol": 0.06029332322982357,
+    "max_drawdown": -0.09334318325120039,
+    "abs_max_drawdown": 0.09334318325120039,
+    "turnover": 4.58783715298739,
+    "psr_excess": 0.2746002281969767,
+    "sharpe_vs_bench": -0.20138549586679944,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.07609196022418044,
+    "speed_limit_limit": 0.21391792400588167,
+    "speed_limit_pre_cost_sharpe": 0.8556716960235267,
+    "n_obs": 2227.0,
+    "period_start": "2007-02-28",
+    "period_end": "2015-12-31",
+    "dsr": 0.036913436717628145
+   },
+   "bench": {
+    "sharpe": 0.40357057844027083,
+    "sharpe_tbill": 0.3742542973565293,
+    "cagr": 0.06607316579626854,
+    "vol": 0.2166090598191983,
+    "max_drawdown": -0.5518944026470529,
+    "abs_max_drawdown": 0.5518944026470529
+   },
+   "returns_hash": "fc95328e00dc551a"
+  },
+  {
+   "label": "main",
+   "role": "main",
+   "window": "DEV",
+   "bps": 10.0,
+   "country": null,
+   "strategy": "etf_trend_sleeve",
+   "params": {
+    "assets": [
+     "SPY",
+     "EFA",
+     "IEF",
+     "TLT",
+     "GLD",
+     "DBC"
+    ],
+    "cash_symbol": "CASH",
+    "horizons": [
+     252
+    ],
+    "vol_window": 63
+   },
+   "kind": "exploration",
+   "metrics": {
+    "sharpe": 0.5982776272747439,
+    "sharpe_tbill": 0.36427861339845813,
+    "cagr": 0.02774438260272416,
+    "vol": 0.047643095768958636,
+    "max_drawdown": -0.07096939035419858,
+    "abs_max_drawdown": 0.07096939035419858,
+    "turnover": 3.2373353141982295,
+    "psr_excess": 0.07563340686916475,
+    "sharpe_vs_bench": -0.549185354796631,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.06794972622890474,
+    "speed_limit_limit": 0.16655683837591218,
+    "speed_limit_pre_cost_sharpe": 0.6662273535036487,
+    "n_obs": 1761.0,
+    "period_start": "2016-01-04",
+    "period_end": "2022-12-30",
+    "dsr": 0.03302909211096594
+   },
+   "bench": {
+    "sharpe": 0.6717780491926248,
+    "sharpe_tbill": 0.6131625438914654,
+    "cagr": 0.11587510742120144,
+    "vol": 0.1903318932458427,
+    "max_drawdown": -0.33717263923504415,
+    "abs_max_drawdown": 0.33717263923504415
+   },
+   "returns_hash": "3313435923d1864a"
+  },
+  {
+   "label": "sleeve",
+   "role": "comparator",
+   "window": "DEV",
+   "bps": 10.0,
+   "country": null,
+   "strategy": "etf_trend_sleeve",
+   "params": {
+    "assets": [
+     "SPY",
+     "EFA",
+     "IEF",
+     "TLT",
+     "GLD",
+     "DBC"
+    ],
+    "cash_symbol": "CASH",
+    "horizons": [
+     21,
+     63,
+     126,
+     252
+    ],
+    "vol_window": 63
+   },
+   "kind": "rerun",
+   "metrics": {
+    "sharpe": 0.7016191618519875,
+    "sharpe_tbill": 0.4700037487164021,
+    "cagr": 0.03316890955121998,
+    "vol": 0.048164004196068394,
+    "max_drawdown": -0.06376869181780231,
+    "abs_max_drawdown": 0.06376869181780231,
+    "turnover": 4.461993331149469,
+    "psr_excess": 0.09539057419470715,
+    "sharpe_vs_bench": -0.500911655582175,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.0926416606265826,
+    "speed_limit_limit": 0.1985652056196425,
+    "speed_limit_pre_cost_sharpe": 0.79426082247857,
+    "n_obs": 1761.0,
+    "period_start": "2016-01-04",
+    "period_end": "2022-12-30",
+    "dsr": 0.057471463577095316
+   },
+   "bench": {
+    "sharpe": 0.6717780491926248,
+    "sharpe_tbill": 0.6131625438914654,
+    "cagr": 0.11587510742120144,
+    "vol": 0.1903318932458427,
+    "max_drawdown": -0.33717263923504415,
+    "abs_max_drawdown": 0.33717263923504415
+   },
+   "returns_hash": "a7c455f82052a120"
+  }
+ ],
+ "registry_match": [
+  {
+   "label": "sleeve",
+   "window": "PRE_DEV",
+   "bps": 10.0,
+   "country": null,
+   "strategy": "etf_trend_sleeve",
+   "registry_timestamp": "2026-11-01T22:41:30+00:00",
+   "registry_kind": "rerun",
+   "metrics": {
+    "sharpe": {
+     "new": 0.7795,
+     "registry": 0.7795,
+     "ok": true
+    },
+    "cagr": {
+     "new": 0.04619,
+     "registry": 0.04619,
+     "ok": true
+    },
+    "max_drawdown": {
+     "new": -0.09237,
+     "registry": -0.09237,
+     "ok": true
+    },
+    "n_obs": {
+     "new": 2227.0,
+     "registry": 2227.0,
+     "ok": true
+    }
+   },
+   "returns_identical": null,
+   "match": true
+  },
+  {
+   "label": "sleeve",
+   "window": "PRE_DEV",
+   "bps": 5.0,
+   "country": null,
+   "strategy": "etf_trend_sleeve",
+   "registry_timestamp": "2026-11-01T22:41:30+00:00",
+   "registry_kind": "rerun",
+   "metrics": {
+    "sharpe": {
+     "new": 0.8172,
+     "registry": 0.8172,
+     "ok": true
+    },
+    "cagr": {
+     "new": 0.04858,
+     "registry": 0.04858,
+     "ok": true
+    },
+    "max_drawdown": {
+     "new": -0.09184,
+     "registry": -0.09184,
+     "ok": true
+    },
+    "n_obs": {
+     "new": 2227.0,
+     "registry": 2227.0,
+     "ok": true
+    }
+   },
+   "returns_identical": null,
+   "match": true
+  },
+  {
+   "label": "sleeve",
+   "window": "PRE_DEV",
+   "bps": 20.0,
+   "country": null,
+   "strategy": "etf_trend_sleeve",
+   "registry_timestamp": "2026-11-01T22:41:30+00:00",
+   "registry_kind": "rerun",
+   "metrics": {
+    "sharpe": {
+     "new": 0.7035,
+     "registry": 0.7035,
+     "ok": true
+    },
+    "cagr": {
+     "new": 0.04143,
+     "registry": 0.04143,
+     "ok": true
+    },
+    "max_drawdown": {
+     "new": -0.09334,
+     "registry": -0.09334,
+     "ok": true
+    },
+    "n_obs": {
+     "new": 2227.0,
+     "registry": 2227.0,
+     "ok": true
+    }
+   },
+   "returns_identical": null,
+   "match": true
+  },
+  {
+   "label": "sleeve",
+   "window": "DEV",
+   "bps": 10.0,
+   "country": null,
+   "strategy": "etf_trend_sleeve",
+   "registry_timestamp": "2026-11-01T22:41:30+00:00",
+   "registry_kind": "rerun",
+   "metrics": {
+    "sharpe": {
+     "new": 0.7016,
+     "registry": 0.7016,
+     "ok": true
+    },
+    "cagr": {
+     "new": 0.03317,
+     "registry": 0.03317,
+     "ok": true
+    },
+    "max_drawdown": {
+     "new": -0.06377,
+     "registry": -0.06377,
+     "ok": true
+    },
+    "n_obs": {
+     "new": 1761.0,
+     "registry": 1761.0,
+     "ok": true
+    }
+   },
+   "returns_identical": null,
+   "match": true
+  }
+ ],
+ "reproduced": true,
+ "rows_logged": 8,
+ "trials_added": 4,
+ "data_fingerprints": {
+  "PRE_DEV": "df887ddaa1c1e219",
+  "DEV": "e1b4bc494478ba3e"
+ },
+ "family_rebuild": {
+  "rebuilt": [],
+  "unresolved": []
+ },
+ "venue": "mac_sandbox"
+}
