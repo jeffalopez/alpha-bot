@@ -11,14 +11,14 @@
   "available": 995000.0,
   "binding": "cash",
   "cash_available": 1000000.0,
-  "clipped_reserve": 44798.82553530997,
+  "clipped_reserve": 44912.60901595,
   "emulated_multiplier_1": false,
   "legs": [
    {
     "client_order_id": "ab-20261102-slot5-69cbf9-DBC-bw",
     "leg": "w",
-    "qty_after": 4028.0,
-    "qty_before": 4208.0,
+    "qty_after": 4029.0,
+    "qty_before": 4209.0,
     "reserve_price": 35.29,
     "symbol": "DBC"
    },
@@ -26,7 +26,7 @@
     "client_order_id": "ab-20261102-slot5-69cbf9-DBC-bf",
     "leg": "f",
     "qty_after": 0.0,
-    "qty_before": 0.142039,
+    "qty_before": 0.196282,
     "reserve_price": 35.29,
     "symbol": "DBC"
    },
@@ -42,7 +42,7 @@
     "client_order_id": "ab-20261102-slot5-69cbf9-EFA-bf",
     "leg": "f",
     "qty_after": 0.0,
-    "qty_before": 0.330431,
+    "qty_before": 0.292542,
     "reserve_price": 108.53,
     "symbol": "EFA"
    },
@@ -51,6 +51,14 @@
     "leg": "w",
     "qty_after": 1388.0,
     "qty_before": 1450.0,
+    "reserve_price": 73.98,
+    "symbol": "EFO"
+   },
+   {
+    "client_order_id": "ab-20261102-slot5-69cbf9-EFO-bf",
+    "leg": "f",
+    "qty_after": 0.0,
+    "qty_before": 0.434698,
     "reserve_price": 73.98,
     "symbol": "EFO"
    },
@@ -66,14 +74,14 @@
     "client_order_id": "ab-20261102-slot5-69cbf9-SPY-bf",
     "leg": "f",
     "qty_after": 0.0,
-    "qty_before": 0.173754,
+    "qty_before": 0.074972,
     "reserve_price": 793.5,
     "symbol": "SPY"
    },
    {
     "client_order_id": "ab-20261102-slot5-69cbf9-UPRO-bw",
     "leg": "w",
-    "qty_after": 3884.0,
+    "qty_after": 3883.0,
     "qty_before": 4057.0,
     "reserve_price": 148.27,
     "symbol": "UPRO"
@@ -82,14 +90,14 @@
     "client_order_id": "ab-20261102-slot5-69cbf9-UPRO-bf",
     "leg": "f",
     "qty_after": 0.0,
-    "qty_before": 0.139391,
+    "qty_before": 0.233381,
     "reserve_price": 148.27,
     "symbol": "UPRO"
    }
   ],
   "order_buying_power": 4000000.0,
-  "reserve_after": 994689.14,
-  "reserve_before": 1039487.96553531,
+  "reserve_after": 994576.16,
+  "reserve_before": 1039488.76901595,
   "safety": 0.005
  },
  "checks": [
@@ -123,21 +131,21 @@
   },
   {
    "action": "none",
-   "detail": "turnover 99.0% \u2264 limit 204.7%",
+   "detail": "turnover 99.0% \u2264 limit 204.8%",
    "name": "turnover",
    "ok": true,
    "symbol": null
   },
   {
    "action": "none",
-   "detail": "9 orders, buys $989,999, sells $0",
+   "detail": "10 orders, buys $990,000, sells $0",
    "name": "order_sanity",
    "ok": true,
    "symbol": null
   }
  ],
  "decision": {
-  "gross": 0.9999999999999999,
+  "gross": 1.0000000000000002,
   "is_decision_day": true,
   "last_decision": "2026-10-30",
   "n_targets": 5,
@@ -148,43 +156,50 @@
   {
    "client_order_id": "ab-20261102-slot5-69cbf9-DBC-bf",
    "leg": "f",
-   "qty": 0.142039,
+   "qty": 0.196282,
    "reason": "buying-power clip (dropped)",
    "symbol": "DBC"
   },
   {
    "client_order_id": "ab-20261102-slot5-69cbf9-EFA-bf",
    "leg": "f",
-   "qty": 0.330431,
+   "qty": 0.292542,
    "reason": "buying-power clip (dropped)",
    "symbol": "EFA"
   },
   {
+   "client_order_id": "ab-20261102-slot5-69cbf9-EFO-bf",
+   "leg": "f",
+   "qty": 0.434698,
+   "reason": "buying-power clip (dropped)",
+   "symbol": "EFO"
+  },
+  {
    "client_order_id": "ab-20261102-slot5-69cbf9-SPY-bf",
    "leg": "f",
-   "qty": 0.173754,
+   "qty": 0.074972,
    "reason": "buying-power clip (dropped)",
    "symbol": "SPY"
   },
   {
    "client_order_id": "ab-20261102-slot5-69cbf9-UPRO-bf",
    "leg": "f",
-   "qty": 0.139391,
+   "qty": 0.233381,
    "reason": "buying-power clip (dropped)",
    "symbol": "UPRO"
   }
  ],
  "fill_date": "2026-11-02",
- "generated_at": "2026-11-01T18:09:25-05:00",
+ "generated_at": "2026-11-01T19:02:35-05:00",
  "in_window": false,
  "kill_switch": null,
  "mode": "dry-run",
  "monitor_hold": null,
  "notes": [
   "dry-run: 2026-11-01 is not a trading day; planning for the next session 2026-11-02",
-  "bp_clipped (cash): buys reserve $1,039,488 at their limits > $995,000 available; cut by $44,799 (9 legs). The trade stays incomplete and the repair path buys the rest after the fills"
+  "bp_clipped (cash): buys reserve $1,039,489 at their limits > $995,000 available; cut by $44,913 (10 legs). The trade stays incomplete and the repair path buys the rest after the fills"
  ],
- "now": "2026-11-01T18:09:25-05:00",
+ "now": "2026-11-01T19:02:35-05:00",
  "order_policy": {
   "collar_pct": 0.05,
   "max_retries": 3,
@@ -198,12 +213,12 @@
  "orders": [
   {
    "client_order_id": "ab-20261102-slot5-69cbf9-DBC-bw",
-   "est_notional": 135381.08,
+   "est_notional": 135414.69,
    "est_price": 33.61,
    "leg": "w",
    "limit_price": 35.29,
    "order_type": "limit",
-   "qty": 4028.0,
+   "qty": 4029.0,
    "side": "buy",
    "status": "dry-run (not submitted)",
    "symbol": "DBC",
@@ -250,12 +265,12 @@
   },
   {
    "client_order_id": "ab-20261102-slot5-69cbf9-UPRO-bw",
-   "est_notional": 548459.64,
+   "est_notional": 548318.43,
    "est_price": 141.21,
    "leg": "w",
    "limit_price": 148.27,
    "order_type": "limit",
-   "qty": 3884.0,
+   "qty": 3883.0,
    "side": "buy",
    "status": "dry-run (not submitted)",
    "symbol": "UPRO",
@@ -288,22 +303,20 @@
   }
  },
  "plan": {
-  "buy_notional": 989999.2333592501,
+  "buy_notional": 989999.9994964901,
   "buy_scale": 1.0,
   "effective_targets": {
-   "DBC": 0.1414356539488365,
-   "EFA": 0.01843401674949383,
-   "EFO": 0.10216776593238328,
-   "SPY": 0.1550539098800501,
-   "UPRO": 0.5729086534892364
+   "DBC": 0.14147108705022665,
+   "EFA": 0.018430100150902403,
+   "EFO": 0.10219762885043072,
+   "SPY": 0.15497925817110939,
+   "UPRO": 0.5729219257773309
   },
   "equity_used": 1000000.0,
-  "notes": [
-   "EFO: fractional remainder 0.01087 ($0.77) below $1, dropped"
-  ],
+  "notes": [],
   "sell_notional": 0,
-  "turnover": 0.9899992333592501,
-  "turnover_limit": 2.0473684082845787
+  "turnover": 0.9899999994964901,
+  "turnover_limit": 2.047564006505346
  },
  "positions": {},
  "rebalance_config": {
@@ -314,7 +327,7 @@
   "order_style": "opg",
   "qty_decimals": 6
  },
- "run_id": "41360652806",
+ "run_id": "41364988040",
  "skipped": [],
  "slot": "slot5",
  "status": "ok",
