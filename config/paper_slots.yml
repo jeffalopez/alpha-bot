@@ -138,6 +138,8 @@ slots:
   # If the ALPACA_PAPER5_* secrets are ever missing, both workflows skip this slot cleanly.
   slot5:
     role: growth
+    # IRA-only (TAX-1 rule, evidence_map_2026-11.md §4 item 4; c6_after_tax.md placement table): 76-91% short-term
+    # gains, its edge vs SPY is gone after tax in a taxable account. A note only: paper trading is unchanged.
     account: PA3TDVDQG                 # second Alpaca login
     strategy: core_growth
     params: {cash_symbol: BIL}         # σ* 20%, gross cap 2.5, 63-day vol, fund table: strategy defaults
@@ -321,6 +323,12 @@ virtual:
       symbols: [SPY, IJS]
       lookback: 30
       start: "2026-10-30"                # decide at Fri 10-30 close → first simulated fill Mon 11-02 open (future)
+    b1_gold:                           # C2 (round 4 PASS on its pre-registered 2005-15 bars, rho 0.94 with B1): 80% B1 + 20% GLD
+      strategy: b1_gold                # forward check only; added 2026-11-02 (learned-vs-implemented audit)
+      params: {cash_symbol: BIL}
+      symbols: [SPY, GLD, BIL]
+      lookback: 320                    # B1's own lookback; the gold drift resets at each month-end
+      start: "2026-10-30"                # decide at Fri 10-30 close → first simulated fill Mon 11-02 open (future)
   # FWD-0 slot5 cost check: each R7-1 leveraged ETF vs m x underlying - (m-1) x T-bill (BIL) - fee, daily
   # (reports/virtual/financing_gap/; multiples and fees from data/levered.py FUNDS). Information only.
   financing_gap:
@@ -329,7 +337,6 @@ virtual:
     start: "2026-10-30"
   skipped:                             # wanted, but not runnable yet (see ISSUES.md)
     fwd0_aqmix: "AQMIX is a mutual fund, not on Alpaca (assets endpoint, 2026-11-01); fwd0_kmlm tracks managed futures instead"
-    b1_gold: "not implemented: no registered strategy of that name"
     stmom_top500_long: "runs on paper slot2 instead (virtual runner has no top-500 universe)"
     quality_core: "runs on paper slot3 instead (virtual runner has no top-500 universe)"
     smallmid_composite: "runs on paper slot6 instead (virtual runner has no rank-band universe)"

@@ -108,12 +108,15 @@ def test_committed_config_parses_and_matches_the_plan():
     fwd0 = {"fwd0_ntsx", "fwd0_gde", "fwd0_rssb", "fwd0_rsst", "fwd0_dbmf", "fwd0_kmlm", "fwd0_sso_ief",
             "fwd0_scv_avuv", "fwd0_scv_ijs"}
     assert set(v.strategies) == {"spy_vixtarget", "etf_trend_sleeve", "b1_trend_blend", "spy_carver", "core_portfolio",
-                                 "core_growth"} | fwd0
+                                 "core_growth", "b1_gold"} | fwd0
     for n in fwd0:                                    # FWD-0: buy-and-hold real funds, forward from the merge only
         assert v.strategies[n].strategy == "fixed_weights" and v.strategies[n].start == date(2026, 10, 30)
     assert v.strategies["fwd0_sso_ief"].params == {"weights": {"SSO": 0.5, "IEF": 0.5}, "rebalance": "monthly"}
     assert v.strategies["fwd0_scv_avuv"].params == {"weights": {"SPY": 0.75, "AVUV": 0.25}, "rebalance": "monthly"}
-    assert all(v.strategies[n].start is None for n in set(v.strategies) - fwd0)     # existing ledgers untouched
+    b1g = v.strategies["b1_gold"]                     # C2, added 2026-11-02: forward from the merge only
+    assert (b1g.strategy, b1g.symbols, b1g.start) == ("b1_gold", ["SPY", "GLD", "BIL"], date(2026, 10, 30))
+    assert b1g.params == {"cash_symbol": "BIL"} and b1g.lookback >= 320
+    assert all(v.strategies[n].start is None for n in set(v.strategies) - fwd0 - {"b1_gold"})  # old ledgers kept
     assert v.financing_gap.funds == ["UPRO", "EFO", "TYD", "TMF", "UGL"] and v.financing_gap.cash_symbol == "BIL"
     assert v.financing_gap.start == date(2026, 10, 30) and "fwd0_aqmix" in v.skipped
     assert v.strategies["spy_carver"].params["fdm"] == pytest.approx(1.131574531594665)   # the frozen R3-1 FDM
@@ -121,7 +124,7 @@ def test_committed_config_parses_and_matches_the_plan():
     core = v.strategies["core_portfolio"]
     assert core.params == {"cash_symbol": "BIL"} and core.lookback >= 1000
     assert core.symbols == ["SPY", "EFA", "IEF", "TLT", "GLD", "DBC", "BIL"]
-    assert {"b1_gold", "stmom_top500_long", "quality_core"} <= set(v.skipped)
+    assert {"stmom_top500_long", "quality_core"} <= set(v.skipped) and "b1_gold" not in v.skipped
 
 
 def test_every_configured_strategy_is_registered_and_params_are_accepted():
