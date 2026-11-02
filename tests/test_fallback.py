@@ -688,7 +688,7 @@ def test_repo_slug_from_origin_url(url, slug):
 
 # ====================================================================== launchd files
 @pytest.mark.parametrize("phase,first", [("morning", (6, 12)), ("postopen", (7, 15)), ("afternoon", (12, 40)),
-                                         ("evening", (15, 0))])
+                                         ("close", (12, 53)), ("evening", (15, 0))])
 def test_launchd_plists(phase, first):
     p = plistlib.loads((REPO / f"ops/launchd/com.alphabot.fallback.{phase}.plist").read_bytes())
     assert p["Label"] == f"com.alphabot.fallback.{phase}"
@@ -799,5 +799,6 @@ def test_keep_awake_holds_an_idle_sleep_assertion_for_the_run(monkeypatch):
 
 def test_install_scripts_load_every_phase():
     for name in ("install_fallback.sh", "uninstall_fallback.sh"):
-        assert "for phase in morning postopen afternoon evening dispatch; do" in (REPO / "scripts" / name).read_text()
-    assert set(fb.PHASES) == {"morning", "postopen", "afternoon", "evening"}
+        text = (REPO / "scripts" / name).read_text()
+        assert "for phase in morning postopen afternoon close evening dispatch; do" in text
+    assert set(fb.PHASES) == {"morning", "postopen", "afternoon", "close", "evening"}

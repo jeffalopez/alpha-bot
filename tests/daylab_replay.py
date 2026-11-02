@@ -164,7 +164,9 @@ def all_replays(dl) -> dict:
 
     out = {}
     for slot, seeds in SLOT_SEEDS.items():
-        params = dl.LabParams.from_dict(load_slots().slot(slot).params)
+        # the CLS venue (the live path; the golden file is of it): the committed paper slots now run
+        # paper_close_style day_limit_late, tested in tests/test_daylab_close_style.py
+        params = dl.LabParams.from_dict({**load_slots().slot(slot).params, "paper_close_style": "cls"})
         for seed in seeds:
             out[f"{slot}-{seed}"] = replay(dl, params, seed, slot)
     return json.loads(json.dumps(out, default=str))

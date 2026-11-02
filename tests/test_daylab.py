@@ -237,7 +237,9 @@ def test_committed_slot4_params_parse():
 
 
 # ====================================================================== slot7: pluggable sleeve types
-P7 = LabParams.from_dict(load_slots().slot("slot7").params)
+# slot7's committed sleeves in the CLS venue (the live path); the paper venue `day_limit_late` that slots 4/7 run
+# since 2026-11-03 is tested in tests/test_daylab_close_style.py
+P7 = LabParams.from_dict({**load_slots().slot("slot7").params, "paper_close_style": "cls"})
 PREV = EST_DAY - timedelta(days=1)                      # 2026-11-02, the session before EST_DAY
 
 

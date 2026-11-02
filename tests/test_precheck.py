@@ -185,6 +185,8 @@ def test_lab_afternoon_outside_the_entry_window_skips_and_inside_runs(tmp_path):
     assert P.daylab_gate(src, "slot4", "20 19 * * 1-5", et(14, 52))[0]           # a very late start: run
     assert P.daylab_gate(src, "slot4", "20 20 * * 1-5", et(15, 20))[0]           # EST primary
     assert not P.daylab_gate(src, "slot4", "20 20 * * 1-5", et(16, 20, "2026-07-14"))[0]   # EDT: after close
+    assert P.daylab_gate(src, "slot4", "36 20 * * 1-5", et(15, 49))[0]           # no decision: a late lab may act
+    _lab_state(tmp_path, "slot4", sessions={DAY: {"decision": {"sleeves": {}}}})  # a CLS lab's decision (no style)
     assert not P.daylab_gate(src, "slot4", "36 20 * * 1-5", et(15, 49))[0]       # past the CLS cutoff
 
 

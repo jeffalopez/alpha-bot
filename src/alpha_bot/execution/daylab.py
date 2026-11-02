@@ -59,6 +59,11 @@ Timing (America/New_York; all relative to the Alpaca calendar's open/close of th
   run before close − 50 (15:10) waits for it (≤ 10 min, execute mode) so the window is ≥ 10 minutes.
   Early-close days are skipped by default (`trade_early_close`): the scheduled run arrives after a 13:00
   close anyway; with it on, the same offsets give 12:00–12:48 and Alpaca's half-day CLS cutoff (12:50).
+- **Paper entry venue** (``paper_close_style: day_limit_late``, slots 4/7 since 2026-11-03; default ``cls``): Alpaca
+  paper has no real closing auction (its CLS buys expired on 2026-11-02), so a run in the window records the decision
+  and sizing as above, and a run in [close − 10, close − 3) (15:50–15:57; the 19:52/20:52 UTC crons, the Mac's
+  ``close`` phase) sends each as ONE marketable ``day`` limit (last IEX trade × 1.005) under the CLS leg's client id,
+  so a sleeve can never hold a CLS order and a day order at once. A lot bought today is held (plan ``hold``).
 - **Exits**: before open − 3 min (09:27) → OPG sells (Alpaca rejects OPG from 09:28). Between 09:27 and
   the open the run waits (≤ 4 min, execute mode) and then sells at market. After the open → market
   ``day`` sells, flagged as late exits (``held_past_open`` alert). A one-night lot is never carried into a
@@ -133,6 +138,7 @@ STATE_NAME = "daylab.json"
 PHASES = ("auto", "morning", "afternoon", "repair")
 MODEL_COST_BPS = 1.0                 # the research's base auction cost per side (prereg round 2)
 MAX_EVENTS = 200
+CLOSE_STYLES = ("cls", "day_limit_late")
 
 
 # ====================================================================== parameters
@@ -178,6 +184,18 @@ class LabParams:
     max_abs_day_return: float = 0.25    # prev close → D beyond ±25% is a data error (or a split) → skip
     max_bar_age_min: int = 5            # the bar used must have ended ≤ 5 min before the time asked
     trade_early_close: bool = False
+    # Execution venue of the ENTRY on paper (2026-11-02: Alpaca paper has no real closing auction; it treats a CLS
+    # order as a market order at the close, with random partials, and expired 2 of 3 lab CLS buys with nothing filled
+    # and the third after 78 of 106: research/topics/broker-alpaca-live.md). "cls" (default; the only style for a
+    # live account) = market-on-close as before. "day_limit_late" (paper only) = no CLS order at all: the same
+    # decision (capped at close − 16) and the same sizing, sent as ONE marketable `day` limit buy (last trade ×
+    # (1 + late_limit_collar)) in [close − late_submit_from, close − late_submit_until) = 15:50–15:57, under the
+    # same client order id as the CLS leg would have had. An execution-venue change only: no signal changes.
+    paper_close_style: str = "cls"
+    late_submit_from_offset_min: int = 10     # day-limit entries from close − 10 (15:50, Alpaca's CLS cutoff)
+    late_submit_until_offset_min: int = 3     # ... until close − 3 (15:57): 3 min for paper to fill the rest
+    late_limit_collar: float = 0.005          # buy limit = last trade × 1.005 (marketable; never chases further)
+    late_wait_max_s: int = 420                # a run that decided at ≥ 15:43 waits for 15:50 (else a later run sends)
 
     @classmethod
     def from_dict(cls, d: dict | None) -> LabParams:
@@ -218,6 +236,18 @@ class LabParams:
             raise ValueError("daylab: capital_cap must be positive")
         if not 0 <= self.reserve_buffer < 0.2 or not 0 < self.repair_window_min <= 300:
             raise ValueError("daylab: reserve_buffer must be in [0, 0.2) and repair_window_min in (0, 300]")
+        if self.paper_close_style not in CLOSE_STYLES:
+            raise ValueError(f"daylab: paper_close_style must be one of {CLOSE_STYLES}")
+        if not (2 <= self.late_submit_until_offset_min < self.late_submit_from_offset_min
+                < self.decision_cap_offset_min):
+            raise ValueError("daylab: late window must satisfy 2 <= until < from < decision_cap (decide first)")
+        if not 0 < self.late_limit_collar <= self.reserve_buffer or not 0 <= self.late_wait_max_s <= 600:
+            raise ValueError("daylab: late_limit_collar must be in (0, reserve_buffer], late_wait_max_s in [0, 600]")
+
+    @property
+    def late_close(self) -> bool:
+        """Entries as late `day` limits instead of CLS (paper only; DayLab also requires a paper broker)."""
+        return self.paper_close_style == "day_limit_late"
 
 
 # ====================================================================== timing (pure)
@@ -234,9 +264,29 @@ def is_early_close(s: SessionInfo) -> bool:
 
 
 def entry_window(s: SessionInfo, p: LabParams) -> tuple[datetime, datetime]:
-    """[close − 60, close − 12): when a run may decide and submit CLS orders (15:00–15:48)."""
+    """[close − 60, close − 12): when a run may decide and submit CLS orders (15:00–15:48). With
+    ``paper_close_style: day_limit_late`` the window runs to close − 3 (15:57): a run may still decide (the decision
+    time stays capped at close − 16) and send the late day-limit entry (`late_submit_status`)."""
     c = _ny(s.close)
-    return c - timedelta(minutes=p.from_offset_min), c - timedelta(minutes=p.submit_cutoff_offset_min)
+    hi = p.late_submit_until_offset_min if p.late_close else p.submit_cutoff_offset_min
+    return c - timedelta(minutes=p.from_offset_min), c - timedelta(minutes=hi)
+
+
+def late_submit_status(now: datetime, s: SessionInfo, p: LabParams) -> tuple[str, float]:
+    """day_limit_late entries: ("ok" | "wait" | "after_cutoff", seconds to wait) for [close − 10, close − 3)."""
+    c, now = _ny(s.close), _ny(now)
+    lo, hi = c - timedelta(minutes=p.late_submit_from_offset_min), c - timedelta(minutes=p.late_submit_until_offset_min)
+    if now >= hi:
+        return "after_cutoff", 0.0
+    if now < lo:
+        return "wait", (lo - now).total_seconds() + 2
+    return "ok", 0.0
+
+
+def late_limit_price(last: float, p: LabParams) -> float:
+    """Marketable buy limit inside the collar: last × (1 + collar), rounded DOWN to the tick (cent ≥ $1)."""
+    tick = 0.01 if last >= 1 else 0.0001
+    return round(math.floor(last * (1 + p.late_limit_collar) / tick + 1e-9) * tick, 4)
 
 
 def entry_status(now: datetime, s: SessionInfo | None, p: LabParams) -> tuple[str, float]:
@@ -521,6 +571,11 @@ def lot_plan(entry: dict, session: SessionInfo, now: datetime, p: LabParams) -> 
     before 09:27, else at market) with an alert."""
     e = entry.get("exit_session")
     if not e:
+        # bought in THIS session: held tonight. A paper late day-limit entry (paper_close_style day_limit_late)
+        # fills at ~15:52, before the session ends, so a later run the same afternoon (a retry, the Mac's 15:53
+        # fallback) must neither sell it at market nor count it as "not flat" (a CLS lot only exists after 16:00)
+        if entry.get("session") == str(session.date):
+            return "hold"
         return "next_open"
     exit_day, now = date.fromisoformat(e), _ny(now)
     if session.date < exit_day:
@@ -690,7 +745,8 @@ class DayLab:
         existing = self.broker.get_order_by_client_id(rec["cid"])
         try:
             oid = existing.id if existing is not None else self.broker.submit_order(OrderRequest(
-                rec["symbol"], rec["qty"], Side(rec["side"]), rec["tif"], rec["cid"]))
+                rec["symbol"], rec["qty"], Side(rec["side"]), rec["tif"], rec["cid"],
+                order_type=rec.get("order_type", "market"), limit_price=rec.get("limit_price")))
             rec.update(submitted=True, order_id=oid, status="accepted",
                        submitted_at=self.now().isoformat(timespec="seconds"))
         except DuplicateClientOrderId:
@@ -997,8 +1053,11 @@ class DayLab:
                               "qty": self.size(sess["decision"], a.equity, a.cash, a.buying_power, obp)}
         dec = sess["decision"]
         rep["decision"] = dec
+        sess.setdefault("close_style", self.p.paper_close_style)    # the gate (ops/precheck.py) reads this
         assets = self.broker.get_assets(sorted({s.symbol for s in self.p.sleeves}))
-        holding = {x["entry"]["sleeve"] for x in open_lots(state)}
+        # a lot bought earlier (multi-night) blocks its sleeve; one bought today is this session's own entry
+        holding = {x["entry"]["sleeve"] for x in open_lots(state) if x["entry"]["session"] != str(session.date)}
+        todo: list[dict] = []
         for s in self.p.sleeves:
             q = sess["sizing"]["qty"].get(s.name)
             if not q:
@@ -1017,11 +1076,22 @@ class DayLab:
                     self._event(state, rep, "no_exit_plan", f"{s.name}: signal without an exit session", "alert")
                     continue
                 plan = {"exit_session": sig["exit_session"], "nights": sig.get("nights")}
-            o = self._order("entry", s.name, s.symbol, "buy", "cls", q, session.date, "cls",
-                            ref_price=dec["symbols"][s.symbol]["last_price"], decision_time=dec["decision_time"],
-                            **plan)
+            # ONE entry per (session, sleeve) whatever the venue: the leg is "cls" for the CLS buy and for the paper
+            # late day-limit alike, so both would carry the SAME client order id. A second order for a sleeve is
+            # therefore impossible: the state skips a sent id, _submit adopts an existing one, Alpaca refuses a
+            # duplicate id (tests/test_daylab_close_style.py)
+            o = self._order("entry", s.name, s.symbol, "buy", "day" if self.p.late_close else "cls", q,
+                            session.date, "cls", ref_price=dec["symbols"][s.symbol]["last_price"],
+                            decision_time=dec["decision_time"], close_style=self.p.paper_close_style, **plan)
             if any(x["cid"] == o["cid"] and (x.get("submitted") or not self.execute) for x in state["orders"]):
-                continue                              # already sent (idempotent re-run)
+                continue                              # already sent (idempotent re-run), in either venue
+            todo.append(o)
+        if not todo:
+            return
+        if self.p.late_close:
+            self._late_entries(state, rep, session, todo)
+            return
+        for o in todo:
             # the window was checked before the decision; a slow data fetch (cold cache) or a run that started at
             # 15:47 can cross close − 12 by now, and Alpaca rejects CLS from close − 10: don't send it late
             if entry_status(self.now(), session, self.p)[0] != "ok":
@@ -1031,6 +1101,82 @@ class DayLab:
                 break
             state["orders"] = [x for x in state["orders"] if x["cid"] != o["cid"]]   # drop a failed attempt
             self._submit(state, rep, o)
+
+    def _late_entries(self, state: dict, rep: dict, session: SessionInfo, todo: list[dict]) -> None:
+        """``paper_close_style: day_limit_late`` (paper only): the decided entries go out as marketable `day` limit
+        buys in [close − 10, close − 3) instead of CLS orders. No CLS order exists for these sleeves, so nothing can
+        fill twice (and an order whose CLS cancel would be refused after 15:50 never arises). Limit = the last
+        trade (fresh IEX minute bar) × (1 + collar); qty = the decision's sizing, scaled down only if the buys at
+        their limits no longer fit (1 − cash_buffer) × the smallest of cash, non-marginable and order buying power
+        (never margin; slot7 runs at multiplier 1). fill_realism compares the fill with the official CLOSE."""
+        st, wait = late_submit_status(self.now(), session, self.p)
+        if st == "wait" and self.execute and wait <= self.p.late_wait_max_s:
+            self.log(f"[daylab] waiting {wait:.0f}s for the late day-limit window (close − "
+                     f"{self.p.late_submit_from_offset_min} min)")
+            self.sleep(wait)
+            st, wait = late_submit_status(self.now(), session, self.p)
+        if st == "wait" and not self.execute and wait <= self.p.late_wait_max_s:
+            st = "ok"                                 # dry run: show the orders a waiting execute run would send
+        if st == "wait":
+            rep["entry_status"] = "decided_late_pending"
+            self._event(state, rep, "late_entry_pending",
+                        f"{len(todo)} day-limit entr{'y' if len(todo) == 1 else 'ies'} decided; sent from close − "
+                        f"{self.p.late_submit_from_offset_min} min by a later run (paper_close_style day_limit_late)")
+            return
+        if st != "ok":
+            rep["entry_status"] = "after_cutoff_before_submit"
+            self._event(state, rep, "entry_cutoff_passed",
+                        f"{', '.join(o['cid'] for o in todo)}: the late day-limit window (until close − "
+                        f"{self.p.late_submit_until_offset_min} min) passed before they could be sent; not sent",
+                        "alert")
+            return
+        now = self.now()
+        bars_until = floor_minute(now)
+        for o in todo:
+            got = self._last_trade(o["symbol"], session, bars_until)
+            if got is None:
+                px, ref = float(o["ref_price"]), "decision"
+                self._event(state, rep, "late_price_stale", f"{o['symbol']}: no fresh minute bar; limit built off the "
+                            f"decision price {px:g}", "info")
+            else:
+                px, ref = got[0], got[1].isoformat(timespec="minutes")
+            o.update(order_type="limit", limit_price=late_limit_price(px, self.p), limit_ref_px=px, limit_ref=ref)
+        a = self.broker.get_account()
+        obp = getattr(a, "order_buying_power", None)
+        working = sum((x["qty"] - (x.get("filled_qty") or 0.0)) * float(x.get("limit_price") or x.get("ref_price") or 0)
+                      for x in state["orders"] if x["kind"] == "entry" and x["side"] == "buy" and active(x))
+        caps = [a.cash - working, a.buying_power - working] + ([obp] if obp is not None else [])
+        room = max(min(caps), 0.0) * (1 - self.p.cash_buffer)
+        cost = sum(o["qty"] * o["limit_price"] for o in todo)
+        if cost > room:
+            k = room / cost if cost > 0 else 0.0
+            for o in todo:
+                o["qty"] = float(math.floor(o["qty"] * k))
+            self._event(state, rep, "late_entry_resized", f"buys at their limits {cost:,.0f} > room {room:,.0f}: "
+                        f"scaled by {k:.3f} (never margin)", "info")
+        sent = False
+        for o in todo:
+            if o["qty"] < 1:
+                continue
+            if late_submit_status(self.now(), session, self.p)[0] == "after_cutoff":
+                rep["entry_status"] = "after_cutoff_before_submit"
+                self._event(state, rep, "entry_cutoff_passed", f"{o['cid']}: the late day-limit window passed "
+                            "before it could be sent; not sent", "alert")
+                break
+            state["orders"] = [x for x in state["orders"] if x["cid"] != o["cid"]]   # drop a failed attempt
+            self._submit(state, rep, o)
+            sent = True
+        if sent:
+            rep["entry_status"] = "ok"
+
+    def _last_trade(self, symbol: str, session: SessionInfo, until: datetime) -> tuple[float, datetime] | None:
+        """Close of the last completed IEX minute bar before `until`, at most `max_bar_age_min` old."""
+        try:
+            bars = self.data.window_bars(symbol, [session], self.p.from_offset_min + 15, until, self.p.feed)
+        except Exception as e:  # noqa: BLE001 - the decision price is the fallback
+            self.log(f"[daylab] {symbol}: late price fetch failed ({type(e).__name__}: {e})")
+            return None
+        return price_before(bars, until, until - timedelta(minutes=15), self.p.max_bar_age_min)
 
     # ------------------------------------------------------------ measurement
     def measure(self, state: dict, now: datetime, calendar: dict[date, SessionInfo]) -> int:
@@ -1053,7 +1199,8 @@ class DayLab:
             d = pd.Timestamp(o["session"])
             if df is None or d not in df.index:
                 continue
-            kind = "close" if o["tif"] == "cls" else "open"
+            # a paper late day-limit entry stands in for the closing auction: measured against the official close
+            kind = "close" if o["tif"] == "cls" or o.get("close_style") == "day_limit_late" else "open"
             ref = float(df.loc[d, kind])
             if not (math.isfinite(ref) and ref > 0):
                 continue
@@ -1161,7 +1308,10 @@ def _strip(state: dict) -> dict:
 
 # ====================================================================== reporting
 FILL_COLUMNS = ["session", "sleeve", "symbol", "kind", "side", "tif", "late", "qty", "filled_qty", "fill_px",
-                "filled_at", "auction_kind", "auction_px", "gap_bps", "cost_bps", "model_cost_bps", "cid"]
+                "filled_at", "auction_kind", "auction_px", "gap_bps", "cost_bps", "model_cost_bps", "cid", "venue",
+                "limit_price"]
+# venue: how the order was sent: "cls" / "opg" (auction orders), "day" (market or limit in the continuous session),
+# "day_limit_late" (paper's stand-in for the closing auction: a late marketable day limit; auction_kind "close")
 # auction_open = the official price of the exit auction: the opening print, or the closing price of the exit
 # session for a multi-night lot (exit_auction = "close"); nights = sessions held
 TRIP_COLUMNS = ["sleeve", "symbol", "entry_session", "exit_session", "qty", "entry_px", "exit_px", "paper_pnl",
@@ -1174,7 +1324,9 @@ def fill_rows(state: dict) -> list[dict]:
     for o in state["orders"]:
         if not o.get("filled_qty"):
             continue
-        out.append({k: o.get(k) for k in FILL_COLUMNS if k != "model_cost_bps"} | {"model_cost_bps": MODEL_COST_BPS})
+        venue = "day_limit_late" if o.get("close_style") == "day_limit_late" and o["kind"] == "entry" else o["tif"]
+        out.append({k: o.get(k) for k in FILL_COLUMNS if k not in ("model_cost_bps", "venue")}
+                   | {"model_cost_bps": MODEL_COST_BPS, "venue": venue})
     return out
 
 

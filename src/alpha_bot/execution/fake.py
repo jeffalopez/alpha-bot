@@ -21,6 +21,10 @@ every order (True), with a seeded probability (float), or for a set of symbols. 
 order submitted during the session fills at once at `prices` when marketable (paper fills a marketable limit
 in seconds), else it stays open until `fill_at_open(..., tif="day")`.
 
+`cls_expire` (optional; False = off): Alpaca PAPER's closing "auction" as seen on 2026-11-02 (market CLS buys
+expired at the close with nothing filled): ``cls`` orders of the symbols (True = all) end ``expired`` unfilled; with
+the model on, a partial CLS fill (`partial`) of another symbol ends ``expired`` too (IWM: 78 of 106).
+
 `fill_model=PaperFillModel(...)` (optional) replaces the zero-cost open fill with Alpaca PAPER's simulator as
 documented in research/audit/2026-11_data_broker_ops_audit.md (staff forum + docs, grade C/B):
 - auction (``opg``) and at-the-open (``day``) fills happen at the opening QUOTE: buys at the ask, sells at the
@@ -109,7 +113,8 @@ class FakeBroker:
                  early_closes: dict[date, time] | None = None, margin_multiplier: float | None = None,
                  fill_model: PaperFillModel | None = None, api: ApiModel | None = None,
                  opg_expire: bool | float | set[str] | frozenset[str] = False, opg_expire_market: bool = False,
-                 fill_day_on_submit: bool = False, opg_expire_seed: int = 0) -> None:
+                 fill_day_on_submit: bool = False, opg_expire_seed: int = 0,
+                 cls_expire: bool | set[str] | frozenset[str] = False) -> None:
         self.cash = cash
         self.api = api
         self._api_rng = random.Random(api.seed) if api is not None else None
@@ -134,6 +139,7 @@ class FakeBroker:
         self.opg_expire, self.opg_expire_market = opg_expire, opg_expire_market
         self._expire_rng = random.Random(opg_expire_seed)
         self.fill_day_on_submit = fill_day_on_submit
+        self.cls_expire = cls_expire
 
     # -------------------------------------------------------------- helpers
     def _maybe_fail(self, name: str) -> None:
@@ -225,6 +231,14 @@ class FakeBroker:
             return True
         return self._expire_rng.random() < float(v)
 
+    def _cls_expires(self, o: dict) -> bool:
+        """`cls_expire` model (Alpaca PAPER, 2026-11-02: the labs' market CLS buys expired at the close, QQQ 0/43,
+        TLT 0/365; IWM after 78 of 106 = use `partial`): True or a set of symbols."""
+        v = self.cls_expire
+        if o["tif"] != "cls" or not v:
+            return False
+        return v is True or o["symbol"] in v
+
     def _fill_now(self, o: dict) -> None:
         """`fill_day_on_submit`: a ``day`` order sent while the market is open trades at once at the current price
         (`prices`) when marketable (a limit at or through it), else it stays open."""
@@ -258,7 +272,7 @@ class FakeBroker:
         for o in self.orders.values():
             if o["status"] not in ("new", "accepted") or tif is not None and o["tif"] != tif:
                 continue
-            if self._opg_expires(o):             # Alpaca paper (2026-11-02): the OPG limit expires unfilled
+            if self._opg_expires(o) or self._cls_expires(o):    # Alpaca paper (2026-11-02): no real auctions
                 o["status"] = "expired"
                 continue
             s = o["symbol"]
@@ -279,7 +293,8 @@ class FakeBroker:
             if abs(self.qty[s]) < 1e-12:
                 del self.qty[s]
             self.cash -= sign * q * px
-            o.update(filled_qty=q, filled_avg_price=px, status="filled" if q >= o["qty"] - 1e-12 else "canceled",
+            rest = "expired" if o["tif"] == "cls" and self.cls_expire else "canceled"   # paper: partial CLS → expired
+            o.update(filled_qty=q, filled_avg_price=px, status="filled" if q >= o["qty"] - 1e-12 else rest,
                      filled_at=self.now.astimezone(UTC))
         self.prices.update(open_prices)
 

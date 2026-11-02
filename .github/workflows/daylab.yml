@@ -12,6 +12,10 @@
 #     19:20 UTC = 15:20 EDT / 14:20 EST (before the window -> no-op)
 #     20:20 UTC = 16:20 EDT (after the close -> no-op) / 15:20 EST
 #     19:36 / 20:36 UTC: retries (idempotent client ids; a session already decided is not re-decided)
+#   late day-limit entry (paper_close_style: day_limit_late, slots 4 and 7 on PAPER; Alpaca paper has no real
+#   closing auction, so the decided entry goes out as a marketable `day` limit in 15:50-15:57 ET instead of CLS):
+#     19:52 UTC = 15:52 EDT / 14:52 EST (gate: skip)    20:52 UTC = 16:52 EDT (skip) / 15:52 EST
+#     The Mac's dispatch-first agent asks for this run at 15:46-15:49 ET too (crons were 8-10 h late 2026-11-02).
 #   morning (target 08:50 ET; OPG sells until 09:27 ET, then market sells flagged as late exits):
 #     12:50 UTC = 08:50 EDT / 07:50 EST     13:15 UTC = 09:15 EDT / 08:15 EST (retry)
 #     13:50 UTC = 09:50 EDT (catch-up: a lot still open after the open is sold at market) / 08:50 EST
@@ -30,9 +34,11 @@
 # 12:50 UTC first runs the keyless `gate` job (src/alpha_bot/ops/precheck.py, stdlib, contents: read, no secrets;
 # 1 billed minute): per lab it says 'false' only on positive evidence -- a pre-open retry after an OK morning run
 # with every order sent, a 2nd post-open run, 11:30-14:50 ET (EST 19:20/19:36: before the entry window) and from
-# 15:48 ET (EDT 20:20/20:36: past the CLS cutoff), an entry retry after today's decision was recorded and sent.
-# Anything unknown runs the lab (`needs.gate.outputs.<slot> != 'false'`); the engine still decides. ~13 billed
-# minutes a weekday (was 16). The lab jobs are essential: the budget guard never skips them. A practice dispatch
+# 15:48 ET (EDT 20:20/20:36: past the CLS cutoff) unless a day_limit_late entry is still unsent (until 15:57), the
+# :52 trigger in the other DST regime, an entry retry after today's decision was recorded and sent.
+# Anything unknown runs the lab (`needs.gate.outputs.<slot> != 'false'`); the engine still decides. ~17 billed
+# minutes a weekday (13 before the :52 late-entry triggers). The lab jobs are essential: the budget guard never
+# skips them. A practice dispatch
 # (execute=false; run name "daylab (practice run)") asks the guard (`--job manual`) in the gate; force=true overrides.
 # The 19:20 UTC trigger (market open in both DST regimes) also runs the intraday surplus planner in slot4's job
 # (src/alpha_bot/ops/budget.py, config/budget.yml): the gate reads the tier, and in SURPLUS slot4's job runs even
@@ -51,6 +57,8 @@ on:
     - cron: "36 19 * * 1-5"
     - cron: "20 20 * * 1-5"
     - cron: "36 20 * * 1-5"
+    - cron: "52 19 * * 1-5"
+    - cron: "52 20 * * 1-5"
     - cron: "50 12 * * 1-5"
     - cron: "15 13 * * 1-5"
     - cron: "50 13 * * 1-5"

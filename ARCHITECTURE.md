@@ -273,6 +273,12 @@ The engine reads `state/<slot>/HALT_SAFE|DEGRADE` (stop after the order checks, 
 
 Lab flow (crons, exits, entries, fill measurement, multi-night lots, replay golden file): [archived detail](./docs/history/architecture-detail-2026-11-02.md#day-trade-labs-githubworkflowsdaylabyml-slots-4-and-7)
 
+Entry venue (2026-11-03, `config/paper_slots.yml` slot4/slot7 `paper_close_style: day_limit_late`): Alpaca paper has
+no closing auction, so on paper the decision run (15:00–15:44 data cap, unchanged) records decision + sizing and
+`DayLab._late_entries` sends ONE marketable `day` limit per sleeve (last IEX bar × 1.005, cash re-checked) in
+[close − 10, close − 3) under the CLS leg's client id; crons 19:52/20:52 UTC, gate `precheck.LAB_LATE_TRIGGERS`,
+Mac phase `close`. A lot bought today is plan `hold`. `measure` compares it with the official close (`venue`).
+
 ### Monitoring (`.github/workflows/monitor.yml`, weekdays 21:30 UTC)
 
 Monitor flow (self-test, per-slot checks, tiers and flags, lab monitors, budget, combined health, dashboard; tier clearing rules): [archived detail](./docs/history/architecture-detail-2026-11-02.md#monitoring-githubworkflowsmonitoryml-weekdays-2130-utc)
@@ -288,7 +294,8 @@ budget class `manual` (run name `(practice run)`). Model: ISSUES.md "Actions min
 
 ### Local fallback (`ops/fallback.py`, launchd on Jeff's Mac)
 
-Fallback flow (launchd phases morning / postopen / afternoon / evening, release pick, GitHub-trace plan, retries, no duplicate orders): [archived detail](./docs/history/architecture-detail-2026-11-02.md#local-fallback-opsfallbackpy-launchd-on-jeffs-mac)
+Fallback flow (launchd phases morning / postopen / afternoon / evening; `close` added 2026-11-03 for the labs' paper late
+day-limit entries, 15:53 ET, dispatch 15:46–15:49, release pick, GitHub-trace plan, retries, no duplicate orders): [archived detail](./docs/history/architecture-detail-2026-11-02.md#local-fallback-opsfallbackpy-launchd-on-jeffs-mac)
 
 Dispatch first (2026-11-02, GitHub schedules arrived 8-10 h late or not at all): launchd `dispatch` (9 short starts a
 weekday) ─► calendar + paper-reports ─► `plan()` as of the phase's local deadline ─► missing job, no GitHub run queued
@@ -347,7 +354,7 @@ Versions are locked with hashes in `requirements.txt` (runtime) and `requirement
 | `ops/routines/research_engineer.md` | The daily cloud routine's prompt and settings (model, schedule, tools, network). |
 | `ops/routines/ai_analyst.md` | FWD-AI-1 daily scoring routine (prompt, settings); frozen rubric v1.0 in `ops/routines/ai_analyst_rubric.md`. |
 | `research/QUEUE.md` | The research idea queue (YAML block; rules for picking, adding, removing; `tests/test_research_queue.py`). |
-| `ops/launchd/` | launchd plists for the fallback runner (morning, postopen, afternoon, evening; `dispatch`: the dispatch-first trigger). |
+| `ops/launchd/` | launchd plists for the fallback runner (morning, postopen, afternoon, close, evening; `dispatch`: the dispatch-first trigger). |
 | `scripts/install_fallback.sh`, `scripts/uninstall_fallback.sh` | Install / remove the launchd fallback agents. |
 | `scripts/local_dryrun_all.sh` → `scripts/local_dryrun.py` | Mac practice run (CLAUDE.md §7): every workflow job as a dry run with `ops/fallback.py`'s commands, one slot's keys per child, CI env, `.env` off, scratch `paper-reports` archive + COW cache; `--ref last-green` via `git worktree`. |
 | `docs/GO_LIVE.md` | Go-live runbook: gates G1–G9, key isolation, capital cap, kill switch. |

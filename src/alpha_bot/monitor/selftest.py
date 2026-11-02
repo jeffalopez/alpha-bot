@@ -31,6 +31,7 @@ TRADING_CRITICAL: frozenset[str] = frozenset({
     "tests/test_orders_policy.py", "tests/test_order_path_gaps.py", "tests/test_small_account.py",
     "tests/test_slots.py", "tests/test_daylab.py", "tests/test_daylab_gaps.py", "tests/test_daylab_monday.py",
     "tests/test_daylab_multinight.py", "tests/test_daylab_gate_monday.py",   # engine runs.log/state through the gate
+    "tests/test_daylab_close_style.py",   # paper late day-limit entries instead of CLS (2026-11-03)
     "tests/test_smallmid_live.py",
     "tests/test_submit_pacing.py",      # rate-limit pacing, 429 backoff, mid-loop OPG cutoff (FakeBroker api mode)
     "tests/test_execution_telemetry.py",   # telemetry: orders byte-identical on/off, never fails a run

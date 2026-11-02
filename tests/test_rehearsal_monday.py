@@ -115,6 +115,7 @@ class Day:
     mac_po_fresh: tuple | None = None
     n_before: dict = dataclasses.field(default_factory=dict)
     lab_pm: dict = dataclasses.field(default_factory=dict)
+    lab_late: dict = dataclasses.field(default_factory=dict)
     lab_mon: dict = dataclasses.field(default_factory=dict)
     evening: dict = dataclasses.field(default_factory=dict)
     combined: dict = dataclasses.field(default_factory=dict)
@@ -255,17 +256,22 @@ def run_monday(tmp: Path, opg_expire: bool = False) -> Day:
         _snap(day, "postopen fills")
         day.after_po = {s: {"cash": b.cash, "equity": b.equity(), "qty": dict(b.qty), "prices": dict(b.prices)}
                         for s, b in desk.brokers.items()}
-        # ---------------- 20:20 UTC: the lab's entries (CLS), filled at the close
+        # ---------------- 20:20 UTC: the lab decides; 20:52 UTC: its paper late day-limit entries (2026-11-03:
+        # paper_close_style day_limit_late; Alpaca paper has no real closing auction), filled before the close
         lp = LabParams.from_dict(CFG.slot(LAB).params)
         ldata = FakeLabData(history(MON, {"QQQ": -0.02, "SPY": 0.01}))
         lab_b.now = datetime.combine(MON, time(15, 20), NY)
         lab = DayLab(lp, lab_b, ldata, state_dir=root / "state" / LAB, report_dir=root / "reports" / LAB,
                      slot=LAB, execute=True, log=lambda _m: None, sleep=lambda _s: None)
         day.lab_pm = lab.run()
-        _snap(day, "20:20 lab entry")
+        _snap(day, "20:20 lab decision")
+        lab_b.now = datetime.combine(MON, time(15, 52), NY)
+        day.lab_late = lab.run()
+        lab_b.fill_auction({"QQQ": 98.0, "SPY": 101.0}, "day")
+        _snap(day, "20:52 lab late entry")
         desk.close(MON)
         lab_b.now = datetime.combine(MON, time(16, 0), NY)
-        lab_b.fill_auction({"QQQ": 98.0, "SPY": 101.0}, "cls")
+        lab_b.fill_auction({"QQQ": 98.0, "SPY": 101.0}, "cls")      # nothing left at CLS in this venue
         lab_b.set_close({"QQQ": 98.0, "SPY": 101.0})
         _snap(day, "close")
         # ---------------- 21:30 UTC: monitor, lab monitor, combined, dashboard
@@ -339,6 +345,8 @@ def test_nothing_sent_outside_its_window(monday):
         t = _et(o["submitted_at"])
         if o["tif"] == "cls":
             assert time(15, 0) <= t.time() < CLS_END, (o["client_order_id"], t)
+        elif o["side"] == "buy":                 # paper late day-limit entry: [close - 10, close - 3)
+            assert o["tif"] == "day" and time(15, 50) <= t.time() < time(15, 57), (o["client_order_id"], t)
         else:
             assert t.time() < OPG_END or t.date() > MON, (o["client_order_id"], t)
 
@@ -643,12 +651,14 @@ def test_postopen_fills_bring_the_slots_closer_to_target(monday):
 
 
 # ====================================================================== lab + 21:30 UTC monitor
-def test_lab_entry_is_cls_and_within_cash(monday):
+def test_lab_entry_is_a_late_day_limit_on_paper_and_within_cash(monday):
     rep = monday.lab_pm
-    assert rep["status"] == "ok" and rep["entry_status"] == "ok", rep
+    assert rep["status"] == "ok" and rep["entry_status"] == "decided_late_pending", rep
+    late = monday.lab_late
+    assert late["status"] == "ok" and late["entry_status"] == "ok", late
     buys = [o for o in monday.lab_broker.submitted if o.side.value == "buy"]
-    assert buys and {o.time_in_force for o in buys} == {"cls"}
-    assert sum(o.qty * 100 * 1.005 for o in buys) <= 100_000
+    assert buys and {(o.time_in_force, o.order_type) for o in buys} == {("day", "limit")}
+    assert sum(o.qty * o.limit_price for o in buys) <= 100_000 * 0.97
 
 
 def test_evening_monitor_is_clean(monday):
