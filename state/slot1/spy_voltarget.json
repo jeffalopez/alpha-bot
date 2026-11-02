@@ -1,0 +1,100 @@
+{
+ "alerts": [],
+ "baseline": {
+  "as_of": "2026-11-02T09:12:32.908146-05:00",
+  "positions": {}
+ },
+ "decisions": [
+  {
+   "decision_date": "2026-10-30",
+   "fill_date": "2026-11-02",
+   "order_policy": {
+    "collar_pct": 0.02,
+    "max_retries": 3,
+    "mode": "collar"
+   },
+   "reason": "bootstrap",
+   "trade": true,
+   "weights": {
+    "BIL": 0.03306114961410289,
+    "SPY": 0.9669388503858971
+   }
+  }
+ ],
+ "equity_log": {
+  "2026-10-30": 100000.0
+ },
+ "last_completed": "2026-11-02",
+ "last_target": {
+  "bp_clipped": true,
+  "complete": false,
+  "decision_date": "2026-10-30",
+  "fill_date": "2026-11-02",
+  "partial_repairs": 0,
+  "postopen": {
+   "status": "due",
+   "symbols": [
+    "BIL",
+    "SPY"
+   ]
+  },
+  "reason": "bootstrap",
+  "repair_attempts": 0,
+  "turnover_limit": 1.05,
+  "weights": {
+   "BIL": 0.03306114961410289,
+   "SPY": 0.9669388503858971
+  }
+ },
+ "mismatch": null,
+ "params": {},
+ "pending": {
+  "deferred": {
+   "ab-20261102-slot1-448013-BIL-bf": {
+    "client_order_id": "ab-20261102-slot1-448013-BIL-bf",
+    "leg": "f",
+    "qty": 0.814135,
+    "reason": "buying-power clip (dropped)",
+    "symbol": "BIL"
+   },
+   "ab-20261102-slot1-448013-SPY-bf": {
+    "client_order_id": "ab-20261102-slot1-448013-SPY-bf",
+    "leg": "f",
+    "qty": 0.669859,
+    "reason": "buying-power clip (dropped)",
+    "symbol": "SPY"
+   }
+  },
+  "fill_date": "2026-11-02",
+  "orders": {
+   "ab-20261102-slot1-448013-BIL-bw": {
+    "leg": "w",
+    "limit_price": 93.21,
+    "order_type": "limit",
+    "qty": 34.0,
+    "side": "buy",
+    "symbol": "BIL",
+    "tif": "opg"
+   },
+   "ab-20261102-slot1-448013-SPY-bw": {
+    "leg": "w",
+    "limit_price": 770.83,
+    "order_type": "limit",
+    "qty": 124.0,
+    "side": "buy",
+    "symbol": "SPY",
+    "tif": "opg"
+   }
+  }
+ },
+ "runs": 1,
+ "shadow_fills": [],
+ "start": {
+  "cash": 100000.0,
+  "equity": 100000.0,
+  "positions_value": {},
+  "session": "2026-10-30"
+ },
+ "strategy": "spy_voltarget",
+ "version": 1
+}
