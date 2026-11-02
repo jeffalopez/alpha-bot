@@ -164,8 +164,8 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | Module | Responsibility |
 |---|---|
 | `execution/base.py` | `Broker` / `ExecutionBroker` protocols. |
-| `execution/alpaca_broker.py` | `AlpacaBroker`: paper only, retries, idempotent ids (client-id look-up after any rejection); refuses orders under `ALPHA_BOT_RESEARCH_ONLY=1`. |
-| `execution/fake.py` | `FakeBroker` / `FakeData` for offline tests and failure drills (`margin_multiplier=` reservation model). |
+| `execution/alpaca_broker.py` | `AlpacaBroker`: paper only, paced (`RequestPacer`, ≤ 170 req/min), jittered retries, idempotent ids (client-id look-up after any rejection); refuses orders under `ALPHA_BOT_RESEARCH_ONLY=1`. |
+| `execution/fake.py` | `FakeBroker` / `FakeData` for offline tests and failure drills (`margin_multiplier=` reservation model, `api=ApiModel` 429 + latency, `FakeTradingClient`). |
 | `execution/live.py` | `LiveEngine` + CLI: daily pre-open paper run per slot (strategy → vehicle map → safeguards → rebalance → buying-power clip → orders → report); kill switch fails closed. With a `vehicles` map the strategy sees signal symbols and everything after the decision (orders, positions, reconciliation, price checks, collar, decision log/shadow, reports) uses the traded symbol at its own prices. |
 | `execution/rebalance.py` | Pure `plan_rebalance`: targets + positions → OPG whole-share + `day` fractional legs (sells first, buys budgeted against them). |
 | `execution/orders_policy.py` | Pure protective order policy: collared limit orders vs market-on-open. |
