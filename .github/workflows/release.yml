@@ -390,10 +390,12 @@ jobs:
           python3 src/alpha_bot/ops/release.py resolve
 
   # Moves the tag only when EVERY check above succeeded (a skipped or cancelled check is not a pass).
+  # `!cancelled() && !failure()`, not `success()`: success() is false whenever a needed job was SKIPPED (the push-only
+  # `workflows` job on a dispatch/schedule run), which silently skipped promote on 2026-11-02 run 41406964520.
   promote:
     name: release promote
     needs: [workflows, tests, slot, lab, rest]
-    if: ${{ success() && needs.tests.outputs.run == 'true' && (needs.workflows.result == 'success' || (needs.workflows.result == 'skipped' && github.event_name != 'push')) && needs.tests.result == 'success' && needs.slot.result == 'success' && needs.lab.result == 'success' && needs.rest.result == 'success' && github.ref == 'refs/heads/main' }}
+    if: ${{ !cancelled() && !failure() && needs.tests.outputs.run == 'true' && (needs.workflows.result == 'success' || (needs.workflows.result == 'skipped' && github.event_name != 'push')) && needs.tests.result == 'success' && needs.slot.result == 'success' && needs.lab.result == 'success' && needs.rest.result == 'success' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

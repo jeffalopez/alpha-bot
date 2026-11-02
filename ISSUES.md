@@ -20,6 +20,7 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 ## 📌 Decisions made
 
+- 2026-11-02: **Release promote fix**: run 41406964520 (dispatch, f94ab8d) passed every check but promote was SKIPPED. The cause was `success()`, which is false when the push-only `workflows` job is skipped (tonight's minutes cut), so no dispatch or schedule run could ever promote. Promote now gates on `!cancelled() && !failure()` plus the explicit per-job results; regression test in tests/test_release.py. Also: AI analyst routine created (trig_01Kdb7s6T9MKEpzzLDhHFV9u, 03:30 UTC Tue–Sat, PR-only); weekly maintenance step 5b merges score-only PRs.
 - 2026-11-02: slot2 stays stmom_top500_long for now; SB-3 tracked as virtual from day 1; switch slot2 → flagship SB-3 at the 2026-12-01 rebalance if its forward record and execution look sound (virtual tracks an ETF book closely; slot5 already measures 3× ETF fills; a cutover-night slot change was judged not worth the risk). Flagship rule: [superbot_2026-11](research/results/superbot_2026-11.md#flagship-rule-decided-2026-11-02).
 - 2026-11-02: **C2 `b1_gold` forward check starts Mon 11-02** (virtual, no orders; PASSed round 4, ρ 0.94 with B1; it was mislabeled "not implemented"). Not part of the pre-registered exam.
 - 2026-11-02: **SCV-1 forward check starts Mon 11-02** (virtual `fwd0_scv_avuv`/`_ijs`; not in the exam). [full][d11]

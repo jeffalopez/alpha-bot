@@ -517,7 +517,8 @@ def test_tag_moves_only_after_every_check_passed():
     assert set(p["needs"]) == checks == {"workflows", "tests", "slot", "lab", "rest"}
     for j in checks:
         assert f"needs.{j}.result == 'success'" in p["if"], j
-    assert p["if"].startswith("${{ success() && ") and "github.ref == 'refs/heads/main'" in p["if"]
+    # not success(): it is false when the push-only `workflows` job is skipped (dispatch/schedule), run 41406964520
+    assert p["if"].startswith("${{ !cancelled() && !failure() && ") and "github.ref == 'refs/heads/main'" in p["if"]
     runs = [s.get("run", "") for s in p["steps"]]
     assert any("scripts/promote_release.sh" in r for r in runs)
     assert not any("pip install" in r or "python" in r for r in runs)         # runs no project code
@@ -587,6 +588,10 @@ def test_workflow_check_job_runs_the_structure_tests_unguarded():
     cond = jobs["promote"]["if"]
     assert ("(needs.workflows.result == 'success' || (needs.workflows.result == 'skipped' && "
             "github.event_name != 'push'))") in cond
+    # a skipped `workflows` job makes success() false, so promote must not gate on success() (run 41406964520)
+    assert "success()" not in cond.replace("== 'success'", "") and cond.startswith("${{ !cancelled() && !failure() &&")
+    for need in ("tests", "slot", "lab", "rest"):
+        assert f"needs.{need}.result == 'success'" in cond, need
 
 
 def test_pre_market_run_skips_a_docs_only_change_but_never_code():
