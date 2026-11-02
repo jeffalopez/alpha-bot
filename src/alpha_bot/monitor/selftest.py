@@ -66,6 +66,7 @@ REVIEWED_NON_CRITICAL: frozenset[str] = frozenset({
     "tests/test_local_dryrun.py",   # the Mac practice-run tool (scripts/local_dryrun.py); never on the trading path
     "tests/test_ci_env_parity.py",  # the test harness itself (conftest strips the workflow env); no trading logic
     "tests/test_security.py",  # workflow/repo security invariants (one broker-error redaction check): release gate
+    "tests/test_paper_adjust.py",   # paper-vs-live measurement (dividends, fees, splits, auction flags): no order path
 })
 
 # a test file importing one of these is trading-relevant and must be classified in one of the two sets above

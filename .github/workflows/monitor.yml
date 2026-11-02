@@ -518,6 +518,10 @@ jobs:
 
       - name: Combined health + weekly digest
         if: always()
+        # ALPHA_BOT_PAPER_ADJUST=1 (monitor/paper_adjust.py): dividends/fees/splits the paper broker leaves out, every
+        # slot; an env var, so an older verified release (the code that runs) simply ignores it
+        env:
+          ALPHA_BOT_PAPER_ADJUST: "1"
         run: python -m alpha_bot.monitor.combined --root "$OUT" --weekly "$WEEKLY"
 
       # Jeff's one-page phone dashboard (DASHBOARD.md + dashboard/*.svg); reads health.json, never fails the job.
@@ -532,4 +536,4 @@ jobs:
         run: |
           cd "$OUT"
           # commit + push with retries (rebase, jitter; missing paths skipped): one tested script
-          bash "$GITHUB_WORKSPACE/scripts/push_paper_reports.sh" "monitor: slot4 daylab + combined $(date -u +%Y-%m-%dT%H:%MZ)" state/slot4 reports/slot4 reports/weekly health/slot4.json health.json ops DASHBOARD.md dashboard release/used/monitor-combined.json
+          bash "$GITHUB_WORKSPACE/scripts/push_paper_reports.sh" "monitor: slot4 daylab + combined $(date -u +%Y-%m-%dT%H:%MZ)" state/slot4 reports/slot4 reports/weekly reports/paper_adjust health/slot4.json health.json ops DASHBOARD.md dashboard release/used/monitor-combined.json

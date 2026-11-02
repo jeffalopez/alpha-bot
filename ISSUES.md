@@ -224,6 +224,13 @@ Newest first, one line each; the full text is behind each [full] link.
 
 ### Ops, monitoring and workflows
 
+- [ ] **Paper vs live follow-ups** (`monitor/paper_adjust.py`, 2026-11-02): (1) confirm on the first pay dates that
+  paper credits nothing (`/v2/account/activities?activity_types=DIV`: AWK slot2 pay 12-01, BIL slots 1/8 ≈ 12-04) and
+  that the ledgers accrued them; (2) a split or cash merger of a held symbol: paper keeps the un-split / dead position
+  and the ENGINE then trades against it (trading path, not changed here): decide the engine-side handling (or recreate
+  that paper account = account setting, Jeff) before one happens; leveraged ETFs (slot5) and slot3/slot6 stocks are
+  exposed; mergers aren't measured yet (per-slot monitor could read Alpaca `/v1/corporate-actions`); (3) at go-live
+  the live shadow test (G3) must add dividends/fees to the simulator side, since live receives/pays them.
 - [ ] **Budget:** check the first measured week in `ops/budget.json` (profile `source: measured`). Slots 8/9 are
   already in `optional.yml`'s intraday matrix.
 - [ ] **Budget: planner vs research share:** `plan_surplus` subtracts only `ops/dispatched/` costs from today's
@@ -340,32 +347,21 @@ of the order path, CG-1 congressional study (❌ FAIL), security review + harden
 Moved there on 2026-11-02: signal → traded symbol map, SCV-1 small-cap value tilt (✅ PASS, B), docs/gate cleanup,
 release pipeline hardening (M3, M4, M8), daily cloud research engineer prepared, SCV-INTL (❌ narrow FAIL), dashboard "Today" view,
 research engineer sandbox, live.py review fixes (low), Monday rehearsal, lab pre-trade review, TM-1 theme momentum (❌ FAIL), learned-vs-implemented audit.
-Moved there on 2026-11-03: FWD-AI-1 wiring, research queue run on the Mac, SB super-bot combinations.
+Moved there on 2026-11-03: FWD-AI-1 wiring, research queue run on the Mac, SB super-bot combinations, dispatch-first
+fallback, EAP/short-interest research batch, post-open pass review fix and generalization.
 
-- 2026-11-02: **Dispatch-first fallback** (GitHub schedules unreliable: Mon 11-02 no trading/daylab/release cron ran on
-  time; prewarm +8 h, release +9.8 h; workflows all `active`; no GitHub incident; cause C = scheduler lag, research in
-  broker-alpaca-live → GitHub Actions scheduled runs). `fallback dispatch` asks GitHub (workflow_dispatch, execute
-  inputs, ref last-green) 15 min after each missed cron (morning 08:05 EST, post-open 10:00, lab entry 15:30, monitor
-  16:45 EST); the local runs stay as the last resort. monitor.yml `fallback` input (essential, no practice guard); a run
-  queued > 10 min no longer blocks the local run. Tests: tests/test_fallback_dispatch.py (26). Cloud routines: not
-  used as a dispatcher (also late today; the research routine's token isn't in evidence yet).
-- 2026-11-02: **Research batch (EAP / short interest / AI-analyst data question)**: EAP-1 earnings-announcement premium on
-  predicted 8-K 2.02 dates (top-500, DEV) ❌ FAIL on every bar (window AR −0.04%, t −0.26; 8.6%/yr vs SPY 11.6%; grade C;
-  9 registry rows) → `research/results/explore_eap_8k.md`. Short interest blocked: no free point-in-time exchange-listed
-  data before 2021-06 (paid only) → QUEUE `short-interest`. FWD-AI-1 has no fair backtest slice (DEV contaminated,
-  post-cutoff slice is holdout): decided forward-only, no re-scoring with newer models → `topics/ai-ml-prediction.md`.
-  No slot or config changed.
-- 2026-11-02: **Post-open pass review fix**: buys the planner scaled to the cash at hand (a rotation sell not yet
-  filled) whose lower current-price limits then fit the budget were not flagged clipped; they superseded the morning
-  legs, so the next morning called the trade complete and the rest waited for the next rebalance. A `buy_scale` < 1
-  now counts as clipped (repair next run). Test: `test_buys_scaled_to_cash_without_a_limit_clip_...`.
-- 2026-11-03: **Post-open pass generalized** (paper OPG expiry). `LiveEngine._postopen` + `_postopen_symbols`,
-  `_postopen_snapshot`, `_wait_terminal`, `_mark_superseded`, `current_price`, reconcile `superseded_by`;
-  `shadow.postopen_limit` + `plan_postopen_legs(sell_symbols, open_sell_qty, ref_prices)`; `data/live.latest_trades`;
-  `FakeBroker(opg_expire, fill_day_on_submit)`; day lab `opg_unfilled_exit`. Tests: tests/test_postopen_paper_opg.py
-  (bootstrap all-expired, partials, gap skip, rotation sells-first, racer), `paper_monday` rehearsal
-  (tests/test_rehearsal_monday.py). Probe numbers → [broker-alpaca-live](research/topics/broker-alpaca-live.md).
-
+- 2026-11-02: **Paper vs live: every difference measured** (audit + `monitor/paper_adjust.py`). Graded list in
+  [broker-alpaca-live](research/topics/broker-alpaca-live.md#paper-vs-live-every-difference-and-how-measurement-adjusts-2026-11-02):
+  no dividends (A; raw paper ≈ −115 bps/yr SPY … −300 core), no SEC/TAF fees (B; +0.3-5, labs ≈ +45), no splits or
+  mergers (C, forum staff), no real OPG/CLS auction (A: CLS market buys 11-02 QQQ 0/43, TLT 0/365, IWM 78/106), NBBO
+  fills (B); borrow/margin/PDT/extended hours/IEX: no effect on us. Every slot (control and labs too) now gets
+  `reports/paper_adjust/<slot>.json`: raw, `ca_adjusted` (+ dividends + split shares owed), `adjusted` (− live fees);
+  combined/bands/dashboard compare adjusted vs adjusted (control) and vs SPY total return, raw kept; dashboard line
+  "includes $X of dividends the paper broker didn't pay"; telemetry `paper_artifact=paper_auction_expiry`; monitor
+  snapshots close positions. Forward exam: prereg §4 already prescribes dividend-adjusted paper (kept primary, as
+  written); fees reported secondary only, a paper split = §8.3 fault (AMBIGUITIES; prereg unchanged, notes file
+  updated). monitor.yml: combined step env `ALPHA_BOT_PAPER_ADJUST=1` (older releases ignore it), pushes `reports/paper_adjust`.
+  Tests: tests/test_paper_adjust.py (22, offline). No order, strategy or engine-state change.
 [h10]: ./docs/history/done-2026-10.md
 [h11]: ./docs/history/done-2026-11.md
 [d10]: ./docs/history/done-2026-10.md#decisions-full-text

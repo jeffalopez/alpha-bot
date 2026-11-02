@@ -1,6 +1,6 @@
 # Broker, Alpaca facts and live readiness
 
-> **Last reviewed:** 2026-11-02 (auction cutoffs, calendar; GitHub schedule reliability) · **Re-verify by:** 2027-01-31 (fees, paper limits, data plans, PDT, GitHub features); 2027-04-30 (order types)
+> **Last reviewed:** 2026-11-02 (auction cutoffs, calendar; GitHub schedule reliability; paper vs live differences) · **Re-verify by:** 2027-01-31 (fees, paper limits, data plans, PDT, GitHub features); 2027-04-30 (order types)
 > **Grade summary:** A for facts verified on Alpaca/FINRA/SEC docs plus read-only probes; B/C flagged inline
 > **Related slots:** all slots (execution); GO_LIVE gate G8 reads these dates
 > Part of the research knowledge base: read [RESEARCH.md](../../RESEARCH.md) first; conventions in [research/README.md](../README.md).
@@ -69,7 +69,7 @@ Sources: [Alpaca paper trading docs](https://docs.alpaca.markets/us/docs/paper-t
   slots 4–6 and 7–9 under a second and third login. (Researched 2026-10-31. Sources: [forum: 3 paper + 1 live](https://forum.alpaca.markets/t/live-trading-accounts/11141),
   [forum: more accounts request](https://forum.alpaca.markets/t/feature-request-more-paper-trading-accounts/18125))
 - **Audit 2026-11-01** (A = docs + probe, B = docs, C = forum/unverified): keys, fill rules, partials,
-  no dividends or fees, IEX-only: **B**. Account limit: **C**. Probe (**A**): `shorting_enabled` true and
+  no dividends or fees, IEX-only: **B** (no dividends **A** for the docs, re-fetched 2026-11-02; full list: "Paper vs live" below). Account limit: **C**. Probe (**A**): `shorting_enabled` true and
   config `no_shorting` false, so only our own validation blocks a short. **Paper OPG (C, Alpaca staff,
   2024):** there's no auction. It fills like a market order at the opening *quote* (buy at ask, sell at bid),
   random partials apply, and the rest is **canceled 30 s after the open**. Expect shadow-test noise and
@@ -96,6 +96,47 @@ Sources: [Alpaca paper trading docs](https://docs.alpaca.markets/us/docs/paper-t
   real auction (re-verify fill rate on the first live day). Re-verify by 2027-01-31.
 
 Sources: [Alpaca paper trading docs](https://docs.alpaca.markets/us/docs/paper-trading)
+
+## Paper vs live: every difference, and how measurement adjusts (2026-11-02)
+
+**Researched:** 2026-11-02 (fresh fetch of Alpaca's paper-trading page, updatedAt 2026-07-07; forum staff posts;
+read-only GETs on all 9 paper accounts: `/v2/account`, `/v2/account/configurations`, `/v2/positions`,
+`/v2/account/activities`, `/v2/orders`; Alpaca `/v1/corporate-actions` for the 141 held symbols) · **Re-verify by:**
+2027-01-31 (and on the first live day). Grades: A = docs + our own probe, B = official docs, C = forum/unverified.
+Impact = bias of RAW paper vs a live account, per year, before any adjustment (our estimates from yields and
+turnover; ± ~30%). Implementation: `monitor/paper_adjust.py` (+ telemetry `paper_artifact`).
+
+| # | Difference | Grade | Impact on raw paper (bps/yr) | Measurement handling |
+|---|---|---|---|---|
+| 1 | **Cash dividends not paid.** Docs verbatim: "Paper trading account does NOT simulate dividends"; staff 2026-07-15: "paper accounts do not implement any corporate actions such as stock splits or dividends"; live credits on the pay date. Probe: `activity_types=DIV` = 0 rows on all 9 accounts (only `FILL`); no account held anything before Mon 11-02, so no ex-date was owed yet (BIL ex 11-02 needed a 10-30 holding). First real check: AWK ex 11-12 (slot2, pay 12-01), BIL ex ≈ 12-01 (slots 1/8) | **A** (docs) / probe pending first pay date | control/SPY ≈ −115; B1 ≈ −170 (BIL leg ≈ 4%/yr); core ≈ −250 to −300 (EFA, DBC, BIL, bonds); growth ≈ −50 to −150; stock slots ≈ −100 to −150; labs: every ex-date night held pays the full dividend live (TLT sleeve ≈ −120 on lab equity) | **Adjusted**: shares held at the prior close × dividend on each ex-date (Yahoo events, frozen at first accrual), added to `ca_adjusted`/`adjusted` equity; raw kept |
+| 2 | **Regulatory fees not charged** (docs list "Regulatory fees"; `accrued_fees` 0 and `pending_reg_taf_fees` field present on every account). Live: SEC $20.60/$1M of sales (from 2026-04-04), FINRA TAF $0.000195/sh cap $9.79, **paused 2026-10-01 → 12-31**, 2027 $0.000232/$11.61; CAT fee on buys and sells (rate not published by Alpaca: not modeled) | **B** | B1/core/growth/control ≈ +0.3 to +1.5 (turnover 2.5-7×); stock slots ≈ +2 to +5; **labs ≈ +45-50** (≈ 230× equity sold per year) | **Adjusted**: SEC + TAF per sell fill at the fill date's rate, rounded up to the cent per order (Alpaca rounds the day's total: conservative), subtracted in `adjusted` |
+| 3 | **Splits not applied** (staff 2026-03-14 "Paper trading currently does not support corporate actions such as stock splits"; 2026-07-15 same; workaround "deleting the account"). Paper keeps the pre-split count at the post-split price. Mergers/delistings not processed either (CPRX left as an inactive position, 2026-07-20) | **C** (forum staff, consistent 2023-2026) | event-driven: a 2:1 split of a 5% position = −250 bps at once; leveraged ETFs (growth) and the stock slots are exposed | **Adjusted + flagged**: owed shares booked at the ex-date and valued at each close (skipped if the broker's share count shows it applied the split); a note says the engine now sees an un-split position. Mergers: **not adjusted** (needs a decision, below) |
+| 4 | **No real opening/closing auction.** OPG limit buys 2026-11-02: 229/238 expired (A, above). **CLS market buys 2026-11-02 (A, read-only `/v2/orders` 21:15 UTC):** slot4 QQQ 0/43 expired 16:00:48; slot7 TLT 0/365 expired 16:00:20, IWM 78/106 filled 15:59:55 at 279.06, rest expired 16:02:01 | **A** | not a cost bias but a measurement break: engine legs fill ~15 min after the open (TE noise); lab entries are missed entirely (the night isn't measured) | **Flagged**: telemetry `paper_artifact=paper_auction_expiry`, `paper_auction_expired` and `zero_fill_rate_ex_paper_auction` in the summary; per-slot counts in `reports/paper_adjust/<slot>.json`. The simulators keep the real-auction model. Lab close execution: another work item |
+| 5 | **Fill price model.** Docs: matched against the NBBO; no market impact, no information leakage, no latency slippage, no queue position, no price improvement; random partial fill 10% of the time | **B** | paper understates live cost for size and thin names (slot6 small caps, EFO/TYD), overstates it for liquid ETFs (no price improvement); ±1-10 | **Not adjusted** (no defensible model): telemetry already judges fills vs the official SIP open; partials counted (`partial_rate`) |
+| 6 | **Market data.** Paper-only accounts get IEX real-time only (docs); SIP only ≥ 15 min old on the free plan | **A** | 0 for daily strategies (decisions on SIP daily bars); the labs' intraday decisions use IEX on paper and would on a free live plan too | none needed; noted in telemetry caveat |
+| 7 | **Borrow fees** "Coming Soon" on paper (docs); margin available on both (multiplier 4); live charges margin interest | **B** / probe A | 0: no shorts (`no_shorting` true on every account probed) and the engine never borrows (never-borrow clip) | none needed |
+| 8 | **Interest on idle cash.** Paper pays none; live pays only if enrolled in Alpaca's high-yield cash program (3.56%, opt-in; an account setting = Jeff's) | **C** | +0 to +10 (1-3% idle cash) | not adjusted (cash sits in BIL/SGOV by design) |
+| 9 | **Extended hours** available on both (docs) | **B** | 0 (we don't trade them; pre-market `day` legs fill at the open) | none |
+| 10 | **PDT**: retired 2026-06-04 (FINRA 26-10); Alpaca removed the fields 2026-07-06; paper and live alike | **A** | 0 | none |
+| 11 | **Account resets**: paper accounts can't be reset, only deleted/recreated with a chosen balance; a new account = new number and keys | **B** | a recreated account breaks the equity series | ledger restarts with the new series; treat as an implementation restart (forward exam §8.3) |
+
+**Who gets the adjustment.** Every slot, same code path (`build_slot`): the control slot9 too, so "vs control" and
+"vs SPY total return" compare like with like (the old raw comparisons implicitly gave BIL/bond holders ~2-4%/yr less
+than SPY holders). Raw broker equity, positions and engine state are never altered.
+
+**Forward exam (prereg §4, read verbatim).** The prereg pre-specifies "dividends paper accounts don't receive are
+added back to paper equity (Σ held shares × cash dividend on each ex-date) wherever paper is compared with a
+total-return series" — the evaluator already did that, so dividend-adjusted paper stays the primary basis for B1
+vol, A7, C and the SPY comparison, and A1-A3 stay raw paper vs the dividend-free shadow simulator. Fees and splits are
+not in §4: fees are reported as a secondary figure only (`live_fees_usd`, `strategy_return_after_live_fees`), and a
+paper split inside the window is a §8.3 broker-plumbing fault (restart), never a rewrite of paper equity
+(`AMBIGUITIES`, `forward_exam_2026-11_notes.md`). The prereg file is unchanged.
+
+Sources: [Alpaca paper trading docs](https://docs.alpaca.markets/us/docs/paper-trading) ·
+[forum: PED reverse split not handled in paper (staff, 2026-03-14)](https://forum.alpaca.markets/t/ped-reverse-split-not-handled-in-paper-accounts/18569) ·
+[forum: corporate actions handling (staff, 2026-07-15)](https://forum.alpaca.markets/t/corporate-actions-handeling/19325) ·
+[Alpaca regulatory fees](https://docs.alpaca.markets/us/docs/regulatory-fees) ·
+[FINRA TAF pause SR-FINRA-2026-021](https://www.finra.org/sites/default/files/2026-09/SR-FINRA-2026-021.pdf)
 
 ## Alpaca order types for the daily run (OPG, fractional, client ids)
 

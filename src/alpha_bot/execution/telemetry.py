@@ -59,7 +59,22 @@ COLUMNS = [
     "is_vs_mid_bps", "needs_explanation", "finalized_by", "finalized_at",
     "vs_open_bps", "open",       # aliases of is_vs_open_bps / official_open (dashboard "Today" view, costlog names)
     "phase", "benchmark",        # preopen (OPG / pre-market legs) | postopen (`-bp`/`-sp`); official_open | quote_mid
+    "paper_artifact",            # paper_auction_expiry: an OPG/CLS order Alpaca PAPER expired (no real auction)
 ]
+PAPER_AUCTION_EXPIRY = "paper_auction_expiry"
+AUCTION_TIFS = ("opg", "cls")
+
+
+def paper_artifact(tif: Any, status: Any, qty: Any, filled_qty: Any) -> str:
+    """``paper_auction_expiry`` for an auction-only order (OPG/CLS) that ended expired/canceled with less than its
+    quantity filled. Alpaca PAPER has no opening/closing auction (broker-alpaca-live.md: 229 of 238 OPG limit buys
+    expired on 2026-11-02, the lab's CLS market buys too), so such a miss is a paper-execution artifact, not a
+    market outcome; a live account's auction would have crossed most of them. Empty otherwise."""
+    q, f = _num(qty) or 0.0, _num(filled_qty) or 0.0
+    st = str(status or "").lower().split(".")[-1]
+    if str(tif or "").lower() in AUCTION_TIFS and st in ("expired", "canceled", "done_for_day") and f < q - 1e-9:
+        return PAPER_AUCTION_EXPIRY
+    return ""
 POSTOPEN = "postopen"            # the post-open pass's day limits (~09:45 ET, execution/postopen.py)
 
 
@@ -277,6 +292,7 @@ def build_row(rec: dict[str, Any], fill: dict[str, Any] | None, official_open: f
         "vs_open_bps": None if post else vs_open, "open": None if post else _num(official_open),
         "needs_explanation": judge is not None and judge > A5_BPS,
         "phase": phase, "benchmark": "quote_mid" if post else "official_open",
+        "paper_artifact": paper_artifact(rec.get("tif"), f.get("status"), qty, fq) if sub else "",
         "finalized_by": by, "finalized_at": datetime.now(UTC).isoformat(timespec="seconds"),
     }
 
@@ -356,6 +372,11 @@ def summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
         if worst else None,
         "partial_rate": round(sum(bool(r.get("partial")) for r in sub) / n, 4) if n else None,
         "zero_fill_rate": round(sum(bool(r.get("zero_fill")) for r in sub) / n, 4) if n else None,
+        # paper-only auction expiries (no real auction on paper): counted apart so fill rates can be read without them
+        "paper_auction_expired": sum(r.get("paper_artifact") == PAPER_AUCTION_EXPIRY for r in sub),
+        "zero_fill_rate_ex_paper_auction": (
+            round(sum(bool(r.get("zero_fill")) and r.get("paper_artifact") != PAPER_AUCTION_EXPIRY for r in sub)
+                  / max(1, sum(r.get("paper_artifact") != PAPER_AUCTION_EXPIRY for r in sub)), 4) if n else None),
         "clip_rate": round(sum(bool(r.get("clipped")) for r in rows) / len(rows), 4) if rows else None,
         "needs_explanation": n_explain,
         "a4_target_bps": A4_BPS, "a4_ok": None if wo is None else wo <= A4_BPS, "caveat": PAPER_CAVEAT,
@@ -430,6 +451,10 @@ def weekly_section(report_dir: Path | str, start: date, end: date) -> list[str]:
     L.append(f"- Partial fills {pr(s['partial_rate'])}, zero fills {pr(s['zero_fill_rate'])}, buying-power clips "
              f"{pr(s['clip_rate'])}; fills needing an explanation: {s['needs_explanation']}"
              f"{' (see fill_explanations_needed.md)' if s['needs_explanation'] else ''}.")
+    if s.get("paper_auction_expired"):
+        L.append(f"- {s['paper_auction_expired']} auction order(s) (OPG/CLS) expired unfilled or part-filled on paper, "
+                 "which has no real auction: a paper artifact (the post-open pass completes them), not a market "
+                 f"outcome; zero fills without them {pr(s.get('zero_fill_rate_ex_paper_auction'))}.")
     L += [f"- Caveat: {PAPER_CAVEAT}.", ""]
     return L
 

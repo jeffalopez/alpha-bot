@@ -214,6 +214,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `monitor/combined.py` | Root `health.json` and weekly digest over all slots and the virtual leaderboard. |
 | `monitor/dashboard.py` | Phone dashboard `DASHBOARD.md` + per-account SVG trend lines on `paper-reports`; optional "Road to real money" from `reports/golive/status.json`; "Today" section first. |
 | `monitor/bands.py` | Expected-range bands: where each slot's live metrics sit vs its pre-2023 bootstrap fan. |
+| `monitor/paper_adjust.py` | Paper-vs-live measurement, every slot alike (observation only): dividends paper never pays, live SEC/TAF fees, splits paper never applies, OPG/CLS auction expiries → `reports/paper_adjust/<slot>.json` (raw / `ca_adjusted` / `adjusted` equity; combined with `ALPHA_BOT_PAPER_ADJUST=1` in monitor.yml, Yahoo events), monitor's after-close `reports/monitor/<slot>/close_positions.json`; read by combined (`vs_control` both sides adjusted), bands, dashboard. |
 | `monitor/crosscheck.py` | LOG check `data_crosscheck`: held symbols vs Yahoo after the close (≤ 20 s), `reports/monitor/<slot>/crosscheck.csv`. |
 
 **Ops (`ops/`)**: standard library only; runs inside Actions or launchd.

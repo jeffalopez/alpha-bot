@@ -111,6 +111,19 @@ AMBIGUITIES = [
     "§10 reviews require a logged PASS verdict for the candidate and a fresh audit, like the verdict.",
     "A verdict/review refuses (no record) when any window session lacks a paper equity value, rather than "
     "guessing it.",
+    "Paper vs live (broker-alpaca-live.md 'Paper vs live: every difference'). §4 pre-specifies the series: paper "
+    "equity with the cash dividends paper never pays added back (Σ shares × dividend on each ex-date) wherever "
+    "paper meets a total-return series (B1 vol, A7, C, the SPY comparison); A1–A3 compare raw paper with the "
+    "split-adjusted shadow simulator (neither has dividends). That is implemented as written and is the ONLY "
+    "basis of every rule. The prereg is silent on regulatory fees, which paper never charges: they are NOT "
+    "deducted in any rule (that would change §4's series); the live-equivalent SEC + FINRA TAF on the window's "
+    "sells (monitor/paper_adjust.fee_schedule) is reported next to the SPY/control comparison, secondary only.",
+    "Paper vs live: Alpaca paper applies no stock split (staff, forum 2026-03/07). A split of a held symbol inside "
+    "the window leaves paper equity wrong by (1 − 1/ratio) of that position from the ex-date: that is a broker-"
+    "plumbing fault in the sense of §8.3 (documented, not the strategy), handled by §8.3's restart, never by "
+    "re-writing paper equity. reports/paper_adjust/<slot>.json lists any such split.",
+    "§7 'paper − slot9 control' is reported twice: raw paper vs raw control (as before) and both with dividends "
+    "added back (like-for-like when the candidate holds BIL/bonds and the control holds SPY).",
 ]
 
 
@@ -609,8 +622,28 @@ def reported_vs_spy(d: ForwardData, a: int, b: int, control: ForwardData | None)
         pe = d.paper_equity.loc[lo:hi]
         if len(ce) >= 2 and ce.index[0] == lo and ce.index[-1] == hi:
             out["paper_minus_control"] = float(pe.iloc[-1] / pe.iloc[0] - ce.iloc[-1] / ce.iloc[0])
+            cr = returns(ce, ce.index, control.dividends)
+            out["paper_minus_control_dividend_adjusted"] = float(out["strategy_return"] - ((1 + cr).prod() - 1))
+    # secondary (AMBIGUITIES "Paper vs live"): regulatory fees a live account pays on the window's sells
+    fees = window_live_fees(d, a, b)
+    e0 = float(d.paper_equity.reindex(d.sessions).iloc[a - 1])
+    out["live_fees_usd"] = fees
+    if e0 > 0:
+        out["strategy_return_after_live_fees"] = out["strategy_return"] - fees / e0
     out["note"] = "reported only; never a pass/fail criterion (prereg §7)"
     return out
+
+
+def window_live_fees(d: ForwardData, a: int, b: int) -> float:
+    """SEC + FINRA TAF a live account would pay on the sells filled in sessions a..b (paper charges none)."""
+    from alpha_bot.monitor.paper_adjust import live_fees
+
+    lo, hi = d.sessions[a - 1], d.sessions[b]
+    rows = [{"date": str(pd.Timestamp(f["fill_date"]).date()), "symbol": f.get("symbol"), "side": f.get("side"),
+             "qty": f.get("qty"), "price": (float(f.get("notional") or 0.0) / float(f["qty"]))
+             if float(f.get("qty") or 0) > 0 else None}
+            for f in d.fills if lo < pd.Timestamp(f["fill_date"]) <= hi]
+    return round(sum(x["total"] for x in live_fees(rows)), 2)
 
 
 # ===================================================================== procedure
