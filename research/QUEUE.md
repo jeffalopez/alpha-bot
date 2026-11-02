@@ -62,7 +62,7 @@ execution and robustness tests of live sleeves on unseen data; the top 3 have va
 <!-- queue:start -->
 ```yaml
 - id: rerun-r3-1-spy-carver
-  status: queued
+  status: running
   priority: 1
   hypothesis: >
     Venue-B smoke test, not a new idea. The unchanged, already-run prereg research/prereg/rerun_r3_1_spy_carver.md
