@@ -36,6 +36,15 @@ The rule (live engine `live.LiveEngine._postopen`; shared pure planner `shadow.p
   was left to trade), so the next morning's reconciliation counts it done once that order filled; a leg the pass
   skipped or couldn't fund stays incomplete and is repaired as before.
 
+Kill-switch flatten and raise_cash (`SELL_ONLY`, 2026-11-03): their pass completes SELLS only, never a buy (the
+record carries ``sell_only`` and, for raise_cash, the morning's ``cure`` shares). Flatten: everything still held
+(target empty) at the flatten collar; a sell past it gets a protective limit floored at `FLATTEN_GAP_MULT` × the
+collar below the prior close (never a market order), past that it is skipped and the next morning's flatten
+re-plans it. raise_cash: exactly ``cure − morning fills`` per symbol (`shadow.plan_cure_sells`), normal collar,
+never short. Kill switch: ``halt`` stops every pass; ``flatten`` stops every pass but a sell-only one; a flatten
+pass whose switch was cleared stands down (``skipped``). A monitor hold doesn't stop a sell-only pass (as in the
+morning). Sell-only passes don't mark the decision ``postopen`` (the simulators' real auction fills those sells).
+
 `blocker(state, fill_date)` is the pure eligibility test used by the engine, the GitHub gate step (``python3 -m
 alpha_bot.execution.postopen gate``, before any install), the keyless precheck (`ops/precheck.py`) and the Mac
 fallback (`ops/fallback.py`, phase ``postopen``).
@@ -56,6 +65,8 @@ START_AFTER_OPEN = timedelta(minutes=5)    # 09:35 ET: the auction's partial rem
 END_ET = time(11, 0)                       # latest start: a fill this late is too far from the simulator's open
 END_BEFORE_CLOSE = timedelta(minutes=60)   # early closes (13:00): still well before the close
 DEFAULT_COLLAR = 0.02                      # market-policy slots: the post-open buy still has a protective limit
+FLATTEN_GAP_MULT = 2.0                     # flatten pass: a sell past its collar still gets a limit, ≤ 2× the collar
+SELL_ONLY = ("kill_switch_flatten", "raise_cash")   # trade reasons whose pass completes SELLS only, never a buy
 DUE, WAITING, SUBMITTING = "due", "waiting", "submitting"   # a (later) run may act; any other status is final
 OPEN_STATUSES = (DUE, WAITING, SUBMITTING)
 LOG_NAME = "postopen.log"                  # own log file: runs.log is the monitor's / fallback's morning evidence

@@ -20,7 +20,7 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 ## 📌 Decisions made
 
-- 2026-11-02: Open (low): the kill-switch flatten and `raise_cash` sells are excluded from the post-open pass (live.py ~137). On paper their opening-auction limit sells may expire day after day. Real auctions are unaffected. Fix: let the pass complete those sells only (never buys) after settlement; needs its own tests. Next: the maintenance routine or a main session.
+- 2026-11-03: Done: **kill-switch flatten and `raise_cash` sells now get a sell-only post-open pass** (never a buy; paper expires their OPG sells). Flatten sells everything still held at its 5% collar (a gap past it gets a limit floored at 2× the collar, never market; past that it is skipped and the next flatten re-plans); raise_cash sells exactly the rest of its planned cure. Kill switch `halt` stops any pass, `flatten` allows only these sells; a flatten pass stands down once the switch is cleared. Tests: tests/test_postopen_sell_only.py.
 - 2026-11-03: **The post-open pass now completes EVERY unfilled leg, not only the clipped buys.** Mon 11-02 probe
   (A): 229 of 238 paper OPG limits expired unfilled (89% with the open inside the limit), so slot2 sat ~96% cash
   and each repair's OPG would expire again. The pass is due whenever the morning sent legs; after settlement it
@@ -28,7 +28,7 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
   collar around the current quote mid / last trade, never worse than the original collar vs the prior close;
   beyond it the leg is skipped with its reason (no gap chasing). Simulators unchanged (real-auction model) so
   paper tracking error shows the paper artifact; [exam notes](research/prereg/forward_exam_2026-11_notes.md): no clock restart (exam slots were fully invested
-  on day 0). Kill-switch flatten / raise_cash still get no pass.
+  on day 0). Kill-switch flatten / raise_cash: sells only (entry above).
 - 2026-11-02: **Release promote fix**: run 41406964520 (dispatch, f94ab8d) passed every check but promote was SKIPPED. The cause was `success()`, which is false when the push-only `workflows` job is skipped (tonight's minutes cut), so no dispatch or schedule run could ever promote. Promote now gates on `!cancelled() && !failure()` plus the explicit per-job results; regression test in tests/test_release.py. Also: AI analyst routine created (trig_01Kdb7s6T9MKEpzzLDhHFV9u, 03:30 UTC Tue–Sat, PR-only); weekly maintenance step 5b merges score-only PRs.
 - 2026-11-02: slot2 stays stmom_top500_long for now; SB-3 tracked as virtual from day 1; switch slot2 → flagship SB-3 at the 2026-12-01 rebalance if its forward record and execution look sound (virtual tracks an ETF book closely; slot5 already measures 3× ETF fills; a cutover-night slot change was judged not worth the risk). Flagship rule: [superbot_2026-11](research/results/superbot_2026-11.md#flagship-rule-decided-2026-11-02).
 - 2026-11-02: **C2 `b1_gold` forward check starts Mon 11-02** (virtual, no orders; PASSed round 4, ρ 0.94 with B1; it was mislabeled "not implemented"). Not part of the pre-registered exam.
