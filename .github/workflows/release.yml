@@ -71,7 +71,7 @@ jobs:
 
       - name: Workflow structure tests
         run: |
-          pip install -e ".[dev]" -q
+          if [ -f scripts/pip_install.sh ]; then bash scripts/pip_install.sh dev; else pip install -e ".[dev]" -q; fi   # locked deps (M3)
           python - <<'PY'
           import pathlib, sys, yaml
           bad = []
@@ -139,7 +139,7 @@ jobs:
 
       - name: Install
         if: steps.budget.outputs.run == 'true'
-        run: pip install -e ".[dev]" -q
+        run: if [ -f scripts/pip_install.sh ]; then bash scripts/pip_install.sh dev; else pip install -e ".[dev]" -q; fi   # locked deps (M3)
 
       - name: Lint
         if: steps.budget.outputs.run == 'true'
@@ -212,7 +212,7 @@ jobs:
 
       - name: Install
         if: steps.keys.outputs.run == 'true'
-        run: pip install -e .
+        run: if [ -f scripts/pip_install.sh ]; then bash scripts/pip_install.sh; else pip install -e .; fi   # locked deps (M3)
 
       - name: Month key for the data cache
         if: steps.keys.outputs.run == 'true'
@@ -294,7 +294,7 @@ jobs:
 
       - name: Install
         if: steps.keys.outputs.run == 'true'
-        run: pip install -e .
+        run: if [ -f scripts/pip_install.sh ]; then bash scripts/pip_install.sh; else pip install -e .; fi   # locked deps (M3)
 
       - name: Copy of paper-reports (detached, never pushed)
         if: steps.keys.outputs.run == 'true'
@@ -337,7 +337,7 @@ jobs:
           cache: pip
 
       - name: Install
-        run: pip install -e .
+        run: if [ -f scripts/pip_install.sh ]; then bash scripts/pip_install.sh; else pip install -e .; fi   # locked deps (M3)
 
       - name: Copy of paper-reports (detached, never pushed)
         run: |

@@ -138,7 +138,7 @@ jobs:
 
       - name: Install
         if: steps.keys.outputs.run == 'true'
-        run: pip install -e .
+        run: if [ -f scripts/pip_install.sh ]; then bash scripts/pip_install.sh; else pip install -e .; fi   # locked deps (M3)
 
       - name: Month key for the minute-bar cache
         if: steps.keys.outputs.run == 'true'
@@ -259,7 +259,7 @@ jobs:
 
       - name: Install
         if: steps.keys.outputs.run == 'true'
-        run: pip install -e .
+        run: if [ -f scripts/pip_install.sh ]; then bash scripts/pip_install.sh; else pip install -e .; fi   # locked deps (M3)
 
       - name: Month key for the minute-bar cache
         if: steps.keys.outputs.run == 'true'

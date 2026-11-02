@@ -33,6 +33,7 @@ from typing import Protocol
 import pandas as pd
 import requests
 
+from alpha_bot.data import cache_format
 from alpha_bot.data.bulk import BulkBars, clean_bars
 
 CA_URL = "https://data.alpaca.markets/v1/corporate-actions"
@@ -63,6 +64,7 @@ class AlpacaLiveData:
 
         self.settings = settings or load_settings()
         self.cache_dir = Path(os.path.expanduser(str(cache_dir)))
+        cache_format.ensure(self.cache_dir, "live", log=log)     # M8: never read a cache another release wrote
         self.cache_dir.mkdir(parents=True, exist_ok=True)
         self.broker = broker
         self.log = log or (lambda _m: None)

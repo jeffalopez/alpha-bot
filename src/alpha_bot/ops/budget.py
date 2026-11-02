@@ -82,6 +82,7 @@ CACHE_PATH = "ops/budget.json"
 DISPATCH_DIR = "ops/dispatched"
 CACHE_BRANCH = "paper-reports"
 CACHE_VERSION = 1
+FAILED_CONCLUSIONS = ("failure", "timed_out", "startup_failure")   # a run or job that did not pass
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
 CAP = 2000                     # GitHub Free, private repo, Linux minutes / month
@@ -530,7 +531,10 @@ def refresh(api: GitHub, cache: dict | None, now: datetime, full: bool = False,
             continue
         jobs = api.jobs(r["id"])
         rec = {"a": r.get("run_attempt"), "wf": r.get("name"), "ev": r.get("event"), "c": r.get("created_at"),
-               "jobs": [_job_record(r.get("name", ""), j, now) for j in jobs]}
+               "jobs": [_job_record(r.get("name", ""), j, now) for j in jobs],
+               # run outcome (M4: monitor/combined.py's release_failed): no extra request, both lists are fetched
+               "k": r.get("conclusion"),
+               "fj": sorted(j.get("name", "") for j in jobs if j.get("conclusion") in FAILED_CONCLUSIONS)}
         if done and all(j.get("status") == "completed" for j in jobs):
             cache["runs"][rid] = rec
         else:

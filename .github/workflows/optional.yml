@@ -132,7 +132,7 @@ jobs:
 
       - name: Install
         if: steps.keys.outputs.run == 'true' && steps.budget.outputs.run == 'true'
-        run: pip install -e .
+        run: if [ -f scripts/pip_install.sh ]; then bash scripts/pip_install.sh; else pip install -e .; fi   # locked deps (M3)
 
       - name: Month key for the data cache
         if: steps.keys.outputs.run == 'true' && steps.budget.outputs.run == 'true'
@@ -239,7 +239,7 @@ jobs:
         if: steps.budget.outputs.run == 'true'
         timeout-minutes: 36
         run: |
-          pip install -e ".[dev]" -q
+          if [ -f scripts/pip_install.sh ]; then bash scripts/pip_install.sh dev; else pip install -e ".[dev]" -q; fi   # locked deps (M3)
           set +e
           HYPOTHESIS_PROFILE=thorough pytest -q > "$RUNNER_TEMP/pytest.log" 2>&1
           echo "rc=$?" >> "$GITHUB_OUTPUT"

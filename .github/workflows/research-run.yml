@@ -105,7 +105,7 @@ jobs:
 
       - name: Install
         if: steps.budget.outputs.run == 'true'
-        run: pip install -e ./work -q
+        run: if [ -f work/scripts/pip_install.sh ]; then bash work/scripts/pip_install.sh; else pip install -e ./work -q; fi   # locked deps (M3)
 
       - name: Month key for the data caches
         if: steps.budget.outputs.run == 'true'

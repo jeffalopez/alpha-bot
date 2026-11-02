@@ -335,12 +335,24 @@ def release_lines(health: dict) -> list[str]:
     if not r:
         return ["No record yet of which code version traded (appears after the next trading run)."]
     lt = r.get("latest") or {}
-    sha = str(lt.get("sha") or "?")[:7]
-    age = lt.get("age_days")
-    when = f", tested {age:.0f} day(s) ago" if isinstance(age, int | float) else ""
-    L = [f"Trading runs code version **{sha}**{when} (only versions that passed every check trade)."]
+    L = []
+    if lt:
+        sha = str(lt.get("sha") or "?")[:7]
+        age = lt.get("age_days")
+        when = f", tested {age:.0f} day(s) ago" if isinstance(age, int | float) else ""
+        L.append(f"Trading runs code version **{sha}**{when} (only versions that passed every check trade).")
     if len(r.get("in_use") or []) > 1:
         L.append(f"{len(r['in_use'])} versions were used over the last few days (a newer tested version arrived).")
+    run = r.get("last_run") or {}
+    if run.get("conclusion"):
+        day = str(run.get("created") or "")[:10]
+        word = {"success": "passed (or had nothing new to check)", "cancelled": "was cancelled"}.get(
+            run["conclusion"], "**did not pass**: nothing new went to trading, which stays on the last tested version")
+        L.append(f"Latest automatic code check ({day}): {word}.")
+    ids = {a.get("id") for a in r.get("alerts") or []}
+    if "release_hold" in ids:
+        L.append("Updates are paused after a rollback: trading stays on the rolled-back version until a fix is "
+                 "checked and released on purpose.")
     for a in r.get("alerts") or []:
         L += ["", f"ℹ️ {a.get('detail')} (the bot handles this; nothing for you to do)."]
     return L

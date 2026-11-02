@@ -109,7 +109,9 @@ Only `schedule` was exempt. Now `budget.release_catch_up()` also exempts `workfl
 count. The tier and the reserve still bind it. Test:
 `test_release_count_exemption_is_for_the_pre_market_run_and_deliberate_dispatches_only`.
 
-### M3. Dependencies are unpinned. OPEN
+### M3. Dependencies are unpinned. FIXED (follow-up branch, 2026-11-02)
+**Done:** hash-locked `requirements.txt` / `requirements-dev.txt` (`scripts/lock_deps.sh`), every workflow installs via
+`scripts/pip_install.sh` from the checked-out release; `tests/test_deps_lock.py`. Residual: the Mac venv (ISSUES).
 `pyproject.toml` uses only `>=` ranges. Each trading job runs `pip install -e .` again, so a pandas, numpy or
 alpaca-py release between the 07:15 verification and the 12:50 run reaches trading untested. A rollback doesn't
 roll the dependencies back either.
@@ -117,7 +119,10 @@ roll the dependencies back either.
 run). Use `pip install -c constraints.txt -e .` in release and trading alike, and have the release job verify
 exactly that file. This is a pyproject/structure change, so it needs an ARCHITECTURE.md update.
 
-### M4. Observability: a failing or skipped release is invisible for 3 days. OPEN
+### M4. Observability: a failing or skipped release is invisible for 3 days. FIXED (follow-up branch, 2026-11-02)
+**Done:** LOG `release_failed` (newest release.yml outcome, kept in `ops/budget.json` by the existing refresh: no new
+API calls) and `release_hold` (the tag annotation each job fetches) in `health.json` and the dashboard.
+A budget-skipped run still counts as success (only `release_stuck` covers it).
 Nothing notifies anyone (by design: hands-off). The only signals are a red run in the Actions tab and
 `release_stuck` after more than 3 days. A rollback hold is visible only in the release log.
 **Fix:** in the monitor's combined job (it already has a budget API client), read the latest `release.yml`
@@ -147,7 +152,11 @@ stays safe on the old code.
 **Fix:** a repo variable `RELEASE_SKIP_SLOTS`, honored only when that slot is also HALT_SAFE or unconfigured,
 logged as a LOG alert. Its design needs care, so it is not implemented.
 
-### M8. Caches carry no code version. OPEN
+### M8. Caches carry no code version. FIXED (follow-up branch, 2026-11-02)
+**Done:** `data/cache_format.py` marker (format + pandas/numpy) checked when the data layer opens a cache; a
+mismatch moves it aside (cold rebuild); `tests/test_cache_format.py` fingerprints the writers. The pip cache key
+follows `requirements.txt` and `--require-hashes` re-verifies every cached wheel. A rollback to a release from
+before this guard is unprotected.
 `data/cache/live`, `data/cache/daylab` and the pip cache are keyed by month/run, not by code version. After a
 rollback, older code restores caches written by newer code; a format change there could crash the older engine.
 The pip cache saved by a release run of unverified main is restorable by trading jobs, which is an attack
