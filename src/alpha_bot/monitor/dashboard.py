@@ -46,7 +46,9 @@ from zoneinfo import ZoneInfo
 
 import pandas as pd
 
+from alpha_bot.execution.postopen import REPORT_SUFFIX as PO_SUFFIX
 from alpha_bot.execution.postopen import topped_up
+from alpha_bot.execution.telemetry import paper_artifact
 from alpha_bot.monitor.combined import (
     CONTROL_ROLE,
     _read,
@@ -213,6 +215,10 @@ def slot_row(root: Path, slot, entry: dict, ctrl_eq: pd.Series, today: date) -> 
     if ret is None and len(eq) >= 2:
         ret = float(eq.iloc[-1] / eq.iloc[0] - 1)
     raw_ret, spy = ret, perf.get("spy_return")
+    if perf.get("days") == 0 and len(eq) < 2:
+        # no completed day yet (the equity log gains the first close at the next run): "—", not a "+0.0%" that
+        # contradicts the "Today -0.8%" line above it (first-day close review 2026-11-02)
+        raw_ret = ret = spy = None
     adj = entry.get("paper_adjustments") or {}
     if adj.get("adjusted_return") is not None:
         # monitor/paper_adjust.py: dividends paper didn't pay added back, live fees taken off; then the fair yardstick
@@ -536,7 +542,8 @@ def _prev_report(root: Path, slot: str, d: date) -> dict | None:
 
 
 def _blank_day(report: str | None) -> dict[str, Any]:
-    return {"report": report, "unusual": [], "sent": 0, "full": 0, "partial": 0, "zero": 0, "clipped": False,
+    return {"report": report, "unusual": [], "sent": 0, "full": 0, "partial": 0, "zero": 0, "zero_paper": 0,
+            "po_sent": 0, "po_full": 0, "po_short": 0, "clipped": False,
             "bootstrap": False, "change": None, "spy_day": None, "holds": None, "lab": False}
 
 
@@ -562,33 +569,46 @@ def paper_day(root: Path, slot, d: date) -> dict[str, Any]:
     buys: dict[str, tuple[float, float]] = {}
     sells: dict[str, tuple[float, float]] = {}
     filled: dict[str, float] = {}
-    for o in sent:
+    # the post-open pass (~09:45 ET day limits completing the legs the opening auction left: execution/postopen.py)
+    po_rep = _read(lay.report_dir / f"{d}{PO_SUFFIX}.json") or {}
+    po_sent = [o for o in po_rep.get("orders") or [] if str(o.get("status", "")).startswith(SENT)] \
+        if po_rep.get("mode", "execute") == "execute" else []
+    for o in [*sent, *po_sent]:
+        post = o in po_sent
         q, px = _fin(o.get("qty")) or 0.0, _fin(o.get("est_price")) or 0.0
         fq = q
         if fills_known:
             info = by_cid.get(o.get("client_order_id")) or {}
             fq = _fin(info.get("filled_qty")) or 0.0
             px = _fin(info.get("filled_avg_price")) or px
-            out["full" if fq >= q - 1e-9 else "partial" if fq > 1e-9 else "zero"] += 1
+            k = "full" if fq >= q - 1e-9 else "partial" if fq > 1e-9 else "zero"
+            if post:
+                out["po_full" if k == "full" else "po_short"] += 1
+            else:
+                out[k] += 1
+                if k == "zero" and paper_artifact(o.get("tif"), info.get("status"), q, fq):
+                    out["zero_paper"] += 1           # Alpaca paper expired an auction order: no real auction
         buy = str(o.get("side", "")).lower() == "buy"
         book = buys if buy else sells
         q0, n0 = book.get(o["symbol"], (0.0, 0.0))
         book[o["symbol"]] = (q0 + fq, n0 + fq * px)
         filled[o["symbol"]] = filled.get(o["symbol"], 0.0) + (fq if buy else -fq)
-    out["sent"] = len(sent)
+    out["sent"], out["po_sent"] = len(sent), len(po_sent)
     reason = rep.get("trade_reason")
     out["bootstrap"] = reason == "bootstrap"
     verbs = ("bought", "sold") if fills_known else ("sent orders to buy", "sent orders to sell")
     parts = [x for x in (trade_words(buys, verbs[0]), trade_words(sells, verbs[1])) if x]
-    if sent and parts:
+    if (sent or po_sent) and parts:
         did = "; ".join(parts)
         did = f"First day: {did}" if out["bootstrap"] else did[:1].upper() + did[1:]
         if not fills_known:
             did += "; fill results arrive with the next check"
-        elif out["full"] == len(sent):
+        elif out["full"] == len(sent) and not po_sent:
             did += f"; {'the order' if len(sent) == 1 else 'all orders'} filled"
         else:
-            did += f"; {out['full']} of {len(sent)} orders filled in full"
+            did += f"; {out['full']} of {len(sent)} {'opening ' * bool(po_sent)}orders filled in full"
+            if po_sent:
+                did += f"; {out['po_full']} of {len(po_sent)} filled in full after the open"
     elif sent:
         did = "Sent orders, but none filled"
     elif rep.get("status") in RUN_WORDS:
@@ -599,10 +619,21 @@ def paper_day(root: Path, slot, d: date) -> dict[str, Any]:
     u = out["unusual"]
     if out["partial"]:
         u.append(f"{out['partial']} order{'s' * (out['partial'] != 1)} only partly filled (the paper broker fills "
-                 "part of some opening orders); the rest is retried next trading day.")
-    if out["zero"]:
-        u.append(f"{out['zero']} order{'s' * (out['zero'] != 1)} didn't fill because the price opened outside the "
-                 "allowed range; retried next trading day.")
+                 "part of some opening orders); "
+                 + ("the post-open pass placed the rest again after the open." if po_sent
+                    else "the rest is retried next trading day."))
+    if out["zero_paper"]:
+        n = out["zero_paper"]
+        u.append(f"{n} opening order{'s' * (n != 1)} expired unfilled (the paper broker has no real opening "
+                 "auction); " + (f"the post-open pass placed {'it' if n == 1 else 'them'} again after the open."
+                                 if po_sent else "retried next trading day."))
+    if out["zero"] - out["zero_paper"]:
+        n = out["zero"] - out["zero_paper"]
+        u.append(f"{n} order{'s' * (n != 1)} didn't fill because the price was outside the allowed range; "
+                 "retried next trading day.")
+    if out["po_short"]:
+        n = out["po_short"]
+        u.append(f"{n} post-open order{'s' * (n != 1)} didn't fill in full; retried next trading day.")
     if rep.get("bp_clipped") or any("buying-power clip" in str(x.get("reason", "")) for x in rep.get("skipped") or []):
         if topped_up(Layout(root, slot.name).report_dir, str(d)):     # B2 (rehearsal 2026-11-02)
             u.append("Some buys were trimmed to stay within its cash before the open; the rest was bought after "
@@ -836,12 +867,17 @@ def learned_today(root: Path, rows: list[dict], facts: dict[str, dict], spy, ctr
                    "(this gap is what the labs measure).")
     n = sum(f["sent"] for f in paper.values())
     if n:
-        full, part, zero = (sum(f[k] for f in paper.values()) for k in ("full", "partial", "zero"))
+        full, part, zero, zp, pos, pof = (sum(f.get(k, 0) for f in paper.values())
+                                          for k in ("full", "partial", "zero", "zero_paper", "po_sent", "po_full"))
         clip = sum(f["clipped"] for f in paper.values())
         if full + part + zero:
-            extra = ([f"{part} partly"] if part else []) + ([f"{zero} not at all"] if zero else [])
-            line = f"Orders: {full} of {n} filled in full across the trading accounts" + \
-                   (f" ({', '.join(extra)}; retried next trading day)." if extra else ".")
+            why = "" if not zp else ": paper has no real opening auction" if zp == zero else \
+                f": {zp} because paper has no real opening auction"
+            extra = ([f"{part} partly"] if part else []) + ([f"{zero} not at all{why}"] if zero else [])
+            line = f"Orders: {full} of {n} filled in full{' at the open' * bool(pos)} across the trading accounts"
+            if extra:
+                line += f" ({', '.join(extra)}{'' if pos else '; retried next trading day'})"
+            line += f"; the post-open pass then filled {pof} of {pos} in full." if pos else "."
         else:
             line = f"Orders: {n} sent across the trading accounts; fill results arrive with the next check."
         if clip:

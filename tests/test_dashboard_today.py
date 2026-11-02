@@ -214,3 +214,50 @@ def test_wording_helpers():
     w = {"A": 0.03, "B": 0.02, "C": 0.025, "D": 0.004}
     assert holdings_words(w, 0.0) == "Holds 4 positions; biggest A 3%, C 2%, B 2%."
     assert holdings_words({"A": 0.996}, 0.004) == "Holds A 100%."
+
+
+def test_post_open_pass_fills_count_and_paper_expiry_wording(tmp_path):
+    """Mon 2026-11-02: the opening (OPG) orders expired on Alpaca paper (no real auction) and the post-open pass
+    bought the position after the open. The "Today" line must count the post-open fills (not "Sent orders, but
+    none filled" while the account holds 98% SPY) and must not blame the price for a paper auction expiry."""
+    o = _order("slot9", MON, "SPY", "buy", 1290, 755.0)
+    po = {**_order("slot9", MON, "SPY", "buy", 1290.82, 755.0), "tif": "day",
+          "client_order_id": "ab-20261102-slot9-x-SPY-bp"}
+    _account(tmp_path, "slot9", "buy_and_hold", MON, [o],
+             [_fill(o, 0, "expired"), _fill(po)], (1000000.0, 989000.0), spy=-0.011,
+             holdings={"weights": {"SPY": 0.98}, "cash_weight": 0.02}, trade_reason="bootstrap")
+    _w(tmp_path / "reports" / "slot9" / f"{MON}.postopen.json",
+       {"mode": "execute", "status": "ok", "orders": [po], "postopen": {"status": "submitted", "clipped": False}})
+    text = _render(tmp_path, MON)
+    c = _line(text, "Control: plain S&P 500")
+    assert "none filled" not in c and "opened outside the allowed range" not in c
+    assert "First day: bought 1,290.82 shares of SPY" in c
+    assert "0 of 1 opening orders filled in full; 1 of 1 filled in full after the open" in c
+    assert "1 opening order expired unfilled (the paper broker has no real opening auction); " \
+           "the post-open pass placed it again after the open." in c
+    lr = _learned(text)
+    assert "Orders: 0 of 1 filled in full at the open across the trading accounts (1 not at all: paper " \
+           "has no real opening auction); the post-open pass then filled 1 of 1 in full." in lr
+
+
+def test_unfilled_limit_outside_collar_keeps_price_wording(tmp_path):
+    o = _order("slot9", MON, "SPY", "buy", 100, 755.0)
+    o["tif"] = "day"
+    _account(tmp_path, "slot9", "buy_and_hold", MON, [o], [_fill(o, 0, "canceled")], (100000.0, 100000.0))
+    c = _line(_render(tmp_path, MON), "Control: plain S&P 500")
+    assert "Sent orders, but none filled" in c
+    assert "1 order didn't fill because the price was outside the allowed range; retried next trading day." in c
+
+
+def test_since_start_is_a_dash_before_the_first_completed_day(tmp_path):
+    _first_day(tmp_path)
+    for slot in ("slot1", "slot9"):
+        rp = tmp_path / "reports" / slot / f"{MON}.json"
+        r = json.loads(rp.read_text())
+        r["performance"] = {"start_session": "2026-10-30", "days": 0, "paper_return": 0.0, "spy_return": 0.0}
+        rp.write_text(json.dumps(r))
+        sp = next((tmp_path / "state" / slot).glob("*.json"))
+        sp.write_text(json.dumps({"equity_log": {"2026-10-30": 100000.0}}))
+    text = _render(tmp_path, MON)
+    row = next(x for x in text.splitlines() if x.startswith("| ✅ | Main: S&P 500 + risk dial |"))
+    assert "+0.0%" not in row and "—" in row

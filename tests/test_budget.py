@@ -711,3 +711,17 @@ def test_release_count_exemption_is_for_the_pre_market_run_and_deliberate_dispat
     the reserve still bind it); a push-triggered run (workflow edits) stays capped."""
     assert B.release_catch_up("schedule") and B.release_catch_up("workflow_dispatch")
     assert not B.release_catch_up("push") and not B.release_catch_up(None) and not B.release_catch_up("")
+
+
+def test_plain_english_names_the_jobs_actually_skipped():
+    """2026-11-02: five skipped `release tests` runs were described as "self-tests, data prewarm or virtual
+    forward tests"; the sentence must name what was really skipped."""
+    from alpha_bot.ops.budget import plain_english
+
+    s = {"tier": "green", "projected": {"full": 1384.2}, "used": 525, "cap": 2000, "month": "2026-11",
+         "reserve": 1040.6,
+         "skipped_jobs": [{"class": "release", "job": "release tests"}] * 5 + [{"class": "virtual", "job": "v"}]}
+    words = " ".join(plain_english(s))
+    assert "6 non-essential job run(s) were skipped" in words
+    assert "(5 release test runs, 1 virtual forward test run)" in words
+    assert "self-tests, data prewarm" not in words

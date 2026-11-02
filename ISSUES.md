@@ -311,6 +311,11 @@ Newest first, one line each; the full text is behind each [full] link.
 
 ## 🐛 Known Bugs
 
+- [ ] **Post-open buys pay the ask of wide IEX quotes** (close review 2026-11-02): the 10:15 ET pass prices off the
+      free IEX-only quote (10–3,100 bps wide on mid/small caps); 41 fills > 25 bps vs that mid (explained, cids in
+      [done-2026-11](docs/history/done-2026-11.md#2026-11-02-close-review-post-open-fill-explanations-forward-exam-a5-rule)).
+      Candidate fix (execution-only, needs its own review): skip/peg legs whose IEX spread > ~100 bps, or use the last
+      trade ± a small cap. Not changed tonight (order-policy change).
 - [ ] **Runner DEEPHIST `sharpe_tbill` uses 1954+ only** (2026-11-02): `runner._deep` cash = DTB3 (from 1954-02), NaN
       months dropped. Fix: French RF before 1954. Hit r31-oos (FAIL anyway) and Halloween (report only).
 - [ ] **Pre-flight review 2026-11-02, open items** (`reports/preflight/2026-11-02_review.md`; critical ones fixed).
@@ -356,6 +361,12 @@ research engineer sandbox, live.py review fixes (low), Monday rehearsal, lab pre
 Moved there on 2026-11-03: FWD-AI-1 wiring, research queue run on the Mac, SB super-bot combinations,
 dispatch-first fallback, research batch (EAP / short interest), post-open pass review fix and generalization.
 
+- 2026-11-02 (close review): **Dashboard "Today" counts the post-open pass** (it said "Sent orders, but none
+  filled" for accounts holding 98% SPY), says "expired unfilled (paper has no real opening auction)" instead of
+  blaming the price, and shows "—" not "+0.0%" before the first completed day; budget sentence names the jobs
+  really skipped (5 were release tests). Tests in tests/test_dashboard_today.py, tests/test_budget.py. Execution
+  rows of filled orders wait for the official open (free data = through yesterday): they join on the 11-03 monitor.
+  Review: [first_day_2026-11-02_close](research/reviews/first_day_2026-11-02_close.md).
 - 2026-11-02: **Paper vs live: every difference measured** (audit + `monitor/paper_adjust.py`). Graded list in
   [broker-alpaca-live](research/topics/broker-alpaca-live.md#paper-vs-live-every-difference-and-how-measurement-adjusts-2026-11-02):
   no dividends (A; raw paper ≈ −115 bps/yr SPY … −300 core), no SEC/TAF fees (B; +0.3-5, labs ≈ +45), no splits or

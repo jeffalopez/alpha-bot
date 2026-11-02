@@ -901,6 +901,11 @@ def trading_slot_count(path: Path | str | None = None) -> int:
 
 
 # ====================================================================== words
+SKIP_WORDS = {"selftest": "self-test", "virtual": "virtual forward test", "prewarm": "data prewarm",
+              "release": "release test", "optional": "optional job", "research": "research job",
+              "manual": "manual job"}
+
+
 def plain_english(s: dict | None, dispatched: list[dict] | None = None) -> list[str]:
     """A short paragraph for the weekly digest."""
     if not s:
@@ -920,10 +925,17 @@ def plain_english(s: dict | None, dispatched: list[dict] | None = None) -> list[
     if s.get("override"):
         L.append(f"The level is forced to {s['override']} by the BUDGET_OVERRIDE setting "
                  f"(it would be {s['tier_computed']}).")
-    n = len(s.get("skipped_jobs") or [])
+    skipped = s.get("skipped_jobs") or []
+    n = len(skipped)
     if n:
+        counts: dict[str, int] = {}
+        for j in skipped:
+            c = j.get("class") if isinstance(j, dict) else None
+            counts[c or "other"] = counts.get(c or "other", 0) + 1
+        what = ", ".join(f"{k} {SKIP_WORDS.get(c, (c or 'other') + ' job')} run{'s' * (k != 1)}"
+                         for c, k in sorted(counts.items(), key=lambda x: (-x[1], str(x[0]))))
         L.append(f"To stay under the free limit, {n} non-essential job run(s) were skipped this month "
-                 "(self-tests, data prewarm or virtual forward tests). Trading and monitoring were never skipped.")
+                 f"({what}). Trading and monitoring were never skipped.")
     else:
         L.append("No jobs have been skipped this month.")
     if dispatched:
