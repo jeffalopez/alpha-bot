@@ -136,6 +136,9 @@ Add items that need Jeff's input to *Needs Jeff* in ISSUES.md, then ask him.
 
 ## 7. Conventions
 
+- **Run interactive work on the Mac, not GitHub Actions** (Jeff, 2026-11-02). Practice/dry runs, backtests, reruns and
+  checks done in a session run locally (`scripts/local_dryrun_all.sh` mimics Actions: each slot's own keys only,
+  CI env). Actions minutes are for scheduled automation plus ONE release verification per change batch.
 - **Stack:** Python ≥3.11 in a src layout (`src/alpha_bot/`). Use the venv at `.venv`
   (`python3.12 -m venv .venv && .venv/bin/pip install -e ".[dev]"`).
 - **Before every push:** `.venv/bin/ruff check .` and `.venv/bin/pytest -q` must both pass.
