@@ -21,16 +21,24 @@
   count, so a rotation's buys that only those sells would fund, and the ~1.5% (2% collar; ~4.5% at 5%) of an
   all-in bootstrap that doesn't fit at the limit, wait one session: a clipped day is retried like a missed
   leg, and the engine's own ``repair`` decision (logged in the decision log) tops it up the next session.
+- **Post-open buy leg** (`execution/postopen.py`; decisions logged with ``"postopen": true``): when a day's buys
+  were clipped, the same session's post-open pass re-plans toward the same target at the same prior close, from
+  the positions and cash after the morning fills, BUY legs of the clipped symbols only (`plan_postopen_legs`:
+  ``day`` limits collared around the prior close, the same never-borrow budget). Its legs are priced on the day's
+  bar like any ``day`` limit (`simulate_fill`: at the open when the limit is marketable there, else at the limit if
+  the range reaches it). Only a shortfall left after that pass waits for the next session. Residual vs paper: the
+  real pass fills ~09:45 ET, not at the open (intraday noise, no lag).
 """
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 import pandas as pd
 
 from alpha_bot.core.types import Side
+from alpha_bot.execution import postopen as _po
 from alpha_bot.execution.base import OrderInfo
 from alpha_bot.execution.orders_policy import MARKET, OrderPolicy, OrderSpec, simulate_fill, to_order_spec
 from alpha_bot.execution.rebalance import PlannedOrder, RebalanceConfig, RebalancePlan, plan_rebalance
@@ -86,6 +94,55 @@ def plan_engine_legs(targets: dict[str, float], positions: dict[str, float], pri
     return EngineLegs(plan, [(o, spec) for _, o, spec in out], budget, info)
 
 
+def postopen_policy(policy: OrderPolicy) -> OrderPolicy:
+    """The post-open pass always sends protective limits: the slot's collar, or `postopen.DEFAULT_COLLAR`."""
+    if policy.mode == "collar":
+        return policy
+    return OrderPolicy("collar", _po.DEFAULT_COLLAR, policy.max_retries, policy.gap_skip_pct, policy.slippage_bps)
+
+
+def plan_postopen_legs(targets: dict[str, float], positions: dict[str, float], prices: dict[str, float],
+                       equity: float, cash: float, *, policy: OrderPolicy, rcfg: RebalanceConfig,
+                       symbols: set[str] | frozenset[str] | list[str], fractionable: dict[str, bool] | None = None,
+                       buying_power: float | None = None, order_buying_power: float | None = None,
+                       open_buy_reserve: float = 0.0, offset: float = 0.0,
+                       frozen: frozenset[str] = frozenset()) -> EngineLegs:
+    """The post-open pass (`execution/postopen.py`) as one pure function, shared by the engine and both simulators.
+
+    `positions` / `cash` are AFTER the morning auction; `prices` are the morning's sizing prices (the prior close)
+    and `equity` = cash + positions marked at them. `plan_rebalance` toward `targets` with one ``day`` order per
+    symbol; only the BUY legs of `symbols` (the ones the morning clipped) are kept, as ``day`` limits collared around
+    the prior close (`postopen_policy`), leg `postopen.LEG`; then the never-borrow clip against
+    `engine_buy_budget(cash, order_buying_power, open_buy_reserve, offset)`. Legs the clip leaves under
+    ``rcfg.min_notional`` are dropped. ``clip`` is None only when every wanted buy fitted."""
+    clip_fn, _ = _engine_clip()
+    if rcfg.order_style == "opg_whole":                 # whole-shares-only stays whole in the post-open pass too
+        fractionable = {}
+    plan = plan_rebalance(targets, positions, prices, equity, cash, fractionable=fractionable,
+                          cfg=replace(rcfg, order_style="day"), frozen=frozen, buying_power=buying_power)
+    pol = postopen_policy(policy)
+    want = set(symbols)
+    legs = []
+    for i, o in enumerate(plan.orders):
+        if o.side is not Side.BUY or o.symbol not in want:
+            continue
+        legs.append((i, replace(o, leg=_po.LEG, time_in_force="day"),
+                     to_order_spec(o.symbol, o.side, o.qty, "day", prices.get(o.symbol, o.est_price), pol, _po.LEG)))
+    budget = engine_buy_budget(cash, order_buying_power, open_buy_reserve, offset)
+    out, info = clip_fn(legs, budget, rcfg.min_fractional_notional)
+    kept = [(o, s) for _, o, s in out if o.notional >= rcfg.min_notional - 1e-9]
+    if len(kept) < len(out) and info is None:          # can't happen unclipped (the plan respects min_notional)
+        info = {"reserve_before": 0.0, "reserve_after": 0.0, "clipped_reserve": 0.0, "legs": []}
+    sub = RebalancePlan(orders=[o for o, _ in kept], skipped=plan.skipped, effective_targets=plan.effective_targets,
+                        equity=equity, buy_notional=sum(o.notional for o, _ in kept), notes=list(plan.notes))
+    return EngineLegs(sub, kept, budget, info)
+
+
+def clipped_symbols(clip: dict | None) -> list[str]:
+    """The symbols whose buy legs a clip cut (or dropped): what the post-open pass may still buy."""
+    return sorted({r["symbol"] for r in (clip or {}).get("legs", []) if r["qty_after"] < r["qty_before"]})
+
+
 def fill_slippage(orders: list[OrderInfo], opens: dict[str, float], fill_date: str) -> list[dict]:
     rows = []
     for o in orders:
@@ -97,12 +154,15 @@ def fill_slippage(orders: list[OrderInfo], opens: dict[str, float], fill_date: s
         rows.append({"fill_date": fill_date, "symbol": o.symbol, "side": o.side, "qty": o.filled_qty,
                      "fill_price": o.filled_avg_price, "open": op, "slippage_bps": bps,
                      "notional": o.filled_qty * o.filled_avg_price, "tif": o.time_in_force,
-                     "client_order_id": o.client_order_id})
+                     "client_order_id": o.client_order_id,
+                     **({"pass": "postopen"} if _po.is_postopen_cid(o.client_order_id) else {})})
     return rows
 
 
-def slippage_summary(rows: list[dict]) -> dict:
-    ok = [r for r in rows if r.get("slippage_bps") is not None]
+def slippage_summary(rows: list[dict], *, postopen: bool = False) -> dict:
+    """Fill vs the official open. Post-open fills (``pass == "postopen"``, ~09:45 ET) are measured apart
+    (`postopen=True`): against the open they carry the first minutes' move, which is not auction slippage."""
+    ok = [r for r in rows if r.get("slippage_bps") is not None and (r.get("pass") == "postopen") == postopen]
     if not ok:
         return {"n": 0, "weighted_bps": None, "mean_bps": None}
     n = np.array([r["notional"] for r in ok])
@@ -127,13 +187,14 @@ def _entry_policy(d: dict, default: OrderPolicy) -> OrderPolicy:
 
 def simulate_equity(start: dict, decisions: list[dict], bars: dict[str, pd.DataFrame], sessions: pd.DatetimeIndex,
                     rcfg: RebalanceConfig, slippage_bps: float = 5.0,
-                    policy: OrderPolicy | None = None) -> pd.Series:
+                    policy: OrderPolicy | None = None, postopen: bool | None = None) -> pd.Series:
     """Simulated equity at each close in `sessions` (start session first).
 
     start = {"session", "cash", "positions_value": {sym: $}}; decisions = [{"fill_date", "weights",
-    "trade": bool, optional "order_policy": {"mode", "collar_pct", "max_retries"}}]; bars =
-    split-adjusted OHLC by symbol (session-date index). `policy` applies to decisions that don't log
-    their own (None = market).
+    "trade": bool, optional "order_policy": {"mode", "collar_pct", "max_retries"}, optional "postopen": bool}];
+    bars = split-adjusted OHLC by symbol (session-date index). `policy` applies to decisions that don't log
+    their own (None = market). `postopen` None = each decision's own flag (decisions logged before the post-open
+    pass existed have none: no pass), True / False forces it.
     """
     sessions = pd.DatetimeIndex(sessions).sort_values()
     t0 = pd.Timestamp(start["session"])
@@ -155,53 +216,78 @@ def simulate_equity(start: dict, decisions: list[dict], bars: dict[str, pd.DataF
     default = policy or MARKET
     hi = pd.DataFrame({s: bars[s]["high"] for s in syms if s in bars and "high" in bars[s]}).reindex(sessions)
     lo = pd.DataFrame({s: bars[s]["low"] for s in syms if s in bars and "low" in bars[s]}).reindex(sessions)
-    retry: tuple[dict, OrderPolicy, int] | None = None     # collar: target with unfilled legs, retries left
+    retry: tuple[dict, OrderPolicy, int, bool] | None = None   # target with unfilled legs, retries left, post-open
     eq = []
     for i, d in enumerate(sessions):
         todo = None
         if i > 0 and d in by_date:
             pol = _entry_policy(by_date[d], default)
-            todo = (by_date[d]["weights"], pol, pol.max_retries)
+            po = bool(by_date[d].get("postopen")) if postopen is None else postopen
+            todo = (by_date[d]["weights"], pol, pol.max_retries, po)
         elif i > 0 and retry is not None:
             todo = retry
         retry = None
         if todo is not None and todo[1].mode == "collar":
-            w, pol, left = todo
+            w, pol, left, po = todo
             ref = {s: float(close[s].iloc[i - 1]) for s in close if not math.isnan(close[s].iloc[i - 1])}
             equity_ref = cash + sum(q * ref.get(s, 0.0) for s, q in shares.items())
             if equity_ref > 0:
+                rc = RebalanceConfig(min_notional=rcfg.min_notional, band=rcfg.band, cash_buffer=rcfg.cash_buffer,
+                                     order_style=rcfg.order_style)
                 day = plan_engine_legs(w, shares, ref, equity_ref, cash, policy=pol,
-                                       fractionable={s: True for s in ref},
-                                       rcfg=RebalanceConfig(min_notional=rcfg.min_notional, band=rcfg.band,
-                                                            cash_buffer=rcfg.cash_buffer,
-                                                            order_style=rcfg.order_style))
-                missed = day.clipped                     # clipped buys: the engine's repair buys the rest
+                                       fractionable={s: True for s in ref}, rcfg=rc)
+                unfilled = False
                 for o, spec in day.legs:
                     fp = simulate_fill(spec, _at(opn, d, o.symbol), _at(hi, d, o.symbol), _at(lo, d, o.symbol),
                                        slippage_bps)
                     if fp is None:
-                        missed = True
+                        unfilled = True
                         continue
                     cash += o.qty * fp if o.side is Side.SELL else -o.qty * fp
                     shares[o.symbol] = shares.get(o.symbol, 0.0) + o.signed_qty
-                if missed and left > 0:
-                    retry = (w, pol, left - 1)
+                clipped = day.clipped                    # clipped buys: the post-open pass / the repair buys the rest
+                if clipped and po:
+                    eq_post = cash + sum(q * ref.get(s, 0.0) for s, q in shares.items())
+                    post = plan_postopen_legs(w, shares, ref, eq_post, cash, policy=pol, rcfg=rc,
+                                              symbols=clipped_symbols(day.clip),
+                                              fractionable={s: True for s in ref})
+                    clipped = post.clipped
+                    for o, spec in post.legs:
+                        fp = simulate_fill(spec, _at(opn, d, o.symbol), _at(hi, d, o.symbol), _at(lo, d, o.symbol),
+                                           slippage_bps)
+                        if fp is None:
+                            unfilled = True
+                            continue
+                        cash -= o.qty * fp
+                        shares[o.symbol] = shares.get(o.symbol, 0.0) + o.qty
+                if (unfilled or clipped) and left > 0:
+                    retry = (w, pol, left - 1, po)
         elif todo is not None:
-            w, pol, left = todo
+            w, pol, left, po = todo
             px = {s: (opn.at[d, s] if not math.isnan(opn.at[d, s]) else close[s].iloc[i - 1]) for s in close}
             px = {s: p for s, p in px.items() if p and not math.isnan(p)}
             equity_open = cash + sum(q * px.get(s, 0.0) for s, q in shares.items())
             if equity_open > 0:
                 day = plan_engine_legs(w, shares, px, equity_open, cash, policy=MARKET,
                                        fractionable={s: True for s in px}, rcfg=sim_cfg)
-                for o, _spec in day.legs:
+                legs = list(day.legs)
+                for o, _spec in legs:
                     if o.side is Side.SELL:
                         cash += o.qty * o.est_price * (1 - slip)
                     else:
                         cash -= o.qty * o.est_price * (1 + slip)
                     shares[o.symbol] = shares.get(o.symbol, 0.0) + o.signed_qty
-                if day.clipped and left > 0:
-                    retry = (w, pol, left - 1)
+                clipped = day.clipped
+                if clipped and po:                       # post-open legs: market model, filled at the open
+                    eq_post = cash + sum(q * px.get(s, 0.0) for s, q in shares.items())
+                    post = plan_postopen_legs(w, shares, px, eq_post, cash, policy=MARKET, rcfg=sim_cfg,
+                                              symbols=clipped_symbols(day.clip), fractionable={s: True for s in px})
+                    clipped = post.clipped
+                    for o, _spec in post.legs:
+                        cash -= o.qty * o.est_price * (1 + slip)
+                        shares[o.symbol] = shares.get(o.symbol, 0.0) + o.qty
+                if clipped and left > 0:
+                    retry = (w, pol, left - 1, po)
         mark = sum(q * (close.at[d, s] if s in close and not math.isnan(close.at[d, s]) else 0.0)
                    for s, q in shares.items())
         eq.append(cash + mark)

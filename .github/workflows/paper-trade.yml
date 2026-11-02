@@ -10,6 +10,14 @@
 # The engine decides: it does nothing outside [06:00, 09:25) ET, on market holidays, or once
 # today's run has completed. So the second entry is a free retry in winter and a no-op in summer.
 #
+# Post-open buy leg (src/alpha_bot/execution/postopen.py): when the morning's never-borrow budget clipped buys
+# (a rotation whose buys only the same auction's sells would fund, the last ~1.5% of an all-in entry), a second
+# engine pass buys them the same morning from the filled sells' cash, as collared `day` limits, only in the ET
+# window [open + 5 min, 11:00). Cron 14:45 UTC = 09:45 EST / 10:45 EDT runs it (`--phase postopen`); in summer
+# the 13:50 UTC entry (09:50 EDT) also reaches it (`--phase auto`: after the open → the post-open pass if due,
+# else the old no-op). The 14:45 job first asks a stdlib "Post-open pass due?" step (before any install) whether
+# this slot's state on paper-reports has a pass due today; if not, nothing else runs (a ~1-minute job).
+#
 # Missing keys: a slot whose two secrets aren't set (slot5 until its paper account exists) is skipped by
 # the "Selected?" step with a notice; the job succeeds and nothing else runs.
 #
@@ -35,8 +43,8 @@
 # persists its fetch markers every 100 companies.
 #
 # Budget (Actions bills each job rounded up to the minute; GitHub Free blocks ALL runs at 2,000 min/month):
-# per weekday 2 triggers × 5 slot jobs × ~1.5 min + virtual once ~1.5 + prewarm 3 × ~2 ≈ 22.5 min. The paper
-# jobs are essential and never budget-guarded. `prewarm` and `virtual` start with a "Budget guard" step
+# per weekday 2 triggers × 7 slot jobs × ~1.5 min + 7 post-open jobs × ~1 min (gated; a due pass ~1.5) + virtual
+# once ~1.5 + prewarm 3 × ~2 ≈ 35.5 min. The paper jobs (post-open included) are essential and never budget-guarded. `prewarm` and `virtual` start with a "Budget guard" step
 # (src/alpha_bot/ops/budget.py, stdlib only, before any install): in AMBER the prewarm runs only the night
 # before the monthly rebalance and the virtual job every 2nd weekday; in RED neither runs (a skipped job still
 # bills its 1 minute). Virtual runs on the 12:50 trigger only: the 13:50 run would be an idempotent no-op that
@@ -47,6 +55,7 @@ on:
   schedule:
     - cron: "50 12 * * 1-5"
     - cron: "50 13 * * 1-5"
+    - cron: "45 14 * * 1-5"       # post-open buy leg (gated: only slots whose morning buys were clipped)
     - cron: "30 5 * * 2-6"        # prewarm stock slots' inputs (never trades)
   workflow_dispatch:
     inputs:
@@ -131,6 +140,7 @@ jobs:
       WANT: ${{ inputs.slot || 'all' }}
       EVENT_NAME: ${{ github.event_name }}
       EXECUTE_INPUT: ${{ inputs.execute }}
+      SCHEDULE: ${{ github.event.schedule }}    # "45 14 * * 1-5" = the post-open buy leg
     steps:
       - name: Selected?
         id: gate
@@ -145,18 +155,38 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
         if: steps.gate.outputs.run == 'true'
 
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065   # v5.6.0
+      # The 14:45 UTC post-open trigger only: is a post-open pass due for this slot today (its morning buys were
+      # clipped and no pass has finished)? stdlib only, before any install; reads state/<slot>/ on paper-reports.
+      # Any failure here fails OPEN (the output stays unset and the engine, which decides anyway, runs).
+      - name: Post-open pass due?
+        id: due
         if: steps.gate.outputs.run == 'true'
+        continue-on-error: true
+        timeout-minutes: 3
+        run: |
+          if [ "$SCHEDULE" != "45 14 * * 1-5" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          D="$RUNNER_TEMP/postopen/$SLOT"
+          mkdir -p "$D"
+          if git ls-remote --exit-code --heads origin paper-reports >/dev/null; then
+            git fetch --depth=1 origin paper-reports:refs/remotes/origin/paper-reports
+            for f in $(git ls-tree --name-only origin/paper-reports "state/$SLOT/"); do
+              case "$f" in *.json) git show "origin/paper-reports:$f" > "$D/$(basename "$f")" ;; esac
+            done
+          fi
+          PYTHONPATH=src python3 -m alpha_bot.execution.postopen gate --state-dir "$D" --github-output
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065   # v5.6.0
+        if: steps.gate.outputs.run == 'true' && steps.due.outputs.run != 'false'
         with:
           python-version: "3.12"
           cache: pip
 
       - name: Install
-        if: steps.gate.outputs.run == 'true'
+        if: steps.gate.outputs.run == 'true' && steps.due.outputs.run != 'false'
         run: pip install -e .
 
       - name: Month key for the data cache
-        if: steps.gate.outputs.run == 'true'
+        if: steps.gate.outputs.run == 'true' && steps.due.outputs.run != 'false'
         id: month
         run: echo "ym=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
 
@@ -167,7 +197,7 @@ jobs:
       # own slot first) so a run only re-fetches companies with new 10-K/10-Q filings. Daily bars are
       # always re-downloaded (adjusted history changes).
       - name: Restore live data cache
-        if: steps.gate.outputs.run == 'true'
+        if: steps.gate.outputs.run == 'true' && steps.due.outputs.run != 'false'
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830   # v4.3.0
         with:
           path: data/cache/live
@@ -178,7 +208,7 @@ jobs:
             live-
 
       - name: Check out the paper-reports branch (state + reports)
-        if: steps.gate.outputs.run == 'true'
+        if: steps.gate.outputs.run == 'true' && steps.due.outputs.run != 'false'
         run: |
           if git ls-remote --exit-code --heads origin paper-reports >/dev/null; then
             git fetch --depth=50 origin paper-reports:refs/remotes/origin/paper-reports
@@ -191,26 +221,30 @@ jobs:
           fi
 
       - name: Run the paper engine (${{ matrix.slot }})
-        if: steps.gate.outputs.run == 'true'
+        if: steps.gate.outputs.run == 'true' && steps.due.outputs.run != 'false'
         timeout-minutes: 22      # leaves time for the cache save and the commit inside the job's 30
         run: |
           MODE="--execute"
           if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$EXECUTE_INPUT" != "true" ]; then
             MODE="--dry-run"
           fi
+          PHASE=auto            # pre-open run; after the open (13:50 UTC in summer) the post-open pass if due
+          if [ "$SCHEDULE" = "45 14 * * 1-5" ]; then
+            PHASE=postopen      # post-open buy leg: never a pre-open trade, acts only in [open + 5, 11:00) ET
+          fi
           # env indirection: this slot's keys under this slot's variable names, nothing else
           env "$KEY_ENV=$SLOT_KEY" "$SECRET_ENV=$SLOT_SECRET" \
-            python -m alpha_bot.execution.live --slot "$SLOT" --root "$OUT" $MODE --cache-dir data/cache/live
+            python -m alpha_bot.execution.live --slot "$SLOT" --root "$OUT" $MODE --cache-dir data/cache/live --phase "$PHASE"
 
       - name: Save live data cache
-        if: always() && steps.gate.outputs.run == 'true'
+        if: always() && steps.gate.outputs.run == 'true' && steps.due.outputs.run != 'false'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830   # v4.3.0
         with:
           path: data/cache/live
           key: live-${{ steps.month.outputs.ym }}-${{ matrix.slot }}-${{ github.run_id }}
 
       - name: Commit state and report to paper-reports
-        if: always() && steps.gate.outputs.run == 'true'
+        if: always() && steps.gate.outputs.run == 'true' && steps.due.outputs.run != 'false'
         run: |
           cd "$OUT"
           # commit + push with retries (rebase, jitter; missing paths skipped): one tested script
@@ -303,7 +337,7 @@ jobs:
   virtual:
     name: virtual forward tests
     needs: paper
-    if: ${{ always() && github.event.schedule != '30 5 * * 2-6' && github.event.schedule != '50 13 * * 1-5' && !inputs.prewarm && (github.event_name == 'schedule' || inputs.virtual) }}
+    if: ${{ always() && github.event.schedule != '30 5 * * 2-6' && github.event.schedule != '50 13 * * 1-5' && github.event.schedule != '45 14 * * 1-5' && !inputs.prewarm && (github.event_name == 'schedule' || inputs.virtual) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

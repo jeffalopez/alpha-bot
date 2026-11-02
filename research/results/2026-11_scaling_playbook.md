@@ -176,6 +176,21 @@ actually be used") and the 30 bps bar re-examined, or multiplier 2 is used with 
 only lock (a missed sell + filled buy then leaves an overnight debit, ≈ 1–2% of B1 order days). Claude's
 recommendation: **multiplier 1 + clip** (true no-borrow, consistent with CLAUDE.md §4 and Part A's "no margin").
 
+**Update 2026-11-02: post-open buy leg** (`src/alpha_bot/execution/postopen.py`). The one-session delay is gone:
+after the auction, once the sells have filled, a second engine pass buys the clipped part the same morning as
+collared `day` limits, inside the same never-borrow budget. Re-run (`scripts/scaling_playbook.py`, DEV, fractional,
+drag / TE vs research; `next_day_lag` = the clip with the next-day repair, as in the table above):
+
+| Strategy | $10k | $100k | $1M | `next_day_lag` $10k / $1M |
+|---|---|---|---|---|
+| B1 | −2 / 26 | −2 / 27 | −2 / 27 | +12 / 47 · +12 / 45 |
+| R4-1 | +5 / 19 | +5 / 19 | +7 / 19 | +15 / 30 · +14 / 28 |
+| R7-1 | −17 / 113 | +2 / 113 | +68 / 116 | +0 / 144 · +81 / 146 |
+
+The no-borrow mode now costs ≈ 0 against the old paper-like model (`margin_legacy`) for B1 and R4-1 (R7-1: drag
+≈ 0, TE +5–7 bps), and B1 passes G5 (≤ 30 bps)
+at every size with fractional legs; with whole shares only it first passes at $25k (TE 30), as before.
+
 ## 6. Staged capital ladder (pre-written rules)
 
 Rungs (account size = Jeff's deposit = `capital_cap`):

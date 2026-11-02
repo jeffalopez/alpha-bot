@@ -333,7 +333,7 @@ def test_simulation_odds_are_tiny_in_a_normal_month_and_certain_past_the_cap():
     o = B.simulate(155, 0, datetime(2026, 11, 2, 6, tzinfo=UTC), prof, 0.25, True, n=4000)
     assert o["p_cap"] < 0.001 and 1700 < o["p50"] < 1990            # spends spare minutes, stays clear
     o = B.simulate(155, 0, datetime(2026, 11, 2, 6, tzinfo=UTC), prof, 0.25, False, n=2000)
-    assert o["p50"] < 1500                                          # no surplus spending on priors (9 slots ~1,390)
+    assert o["p50"] < 1650             # no surplus spending on priors (9 slots + gated post-open jobs ~1,590)
     o = B.simulate(2010, 0, datetime(2026, 11, 20, 6, tzinfo=UTC), prof, 0.25, True, n=500)
     assert o["p_cap"] == 1.0
     a = B.simulate(500, 0, datetime(2026, 11, 9, 6, tzinfo=UTC), prof, 0.3, True, n=1000)

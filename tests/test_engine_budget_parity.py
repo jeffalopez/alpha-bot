@@ -237,10 +237,12 @@ def _drive(sim: Sim, days: list[date], gaps: dict[date, float] | None = None) ->
 @pytest.mark.parametrize("scenario", ["bootstrap", "rotation", "gap_up"])
 def test_shadow_simulator_tracks_paper_exactly(world, tmp_path, scenario, monkeypatch):  # noqa: F811
     """The exam's A1–A3 measured on a FakeBroker paper account that fills exactly like `simulate_fill`: with the
-    engine's budget in the simulator the gap is float noise; with the old simulator (no budget) it is not."""
+    engine's budget in the simulator the gap is float noise; with the old simulator (no budget) it is not.
+    Pre-open runs only, so the engine runs with ``postopen=False`` (next-day repair); with the same-morning pass:
+    tests/test_postopen.py::test_shadow_simulator_tracks_paper_with_the_postopen_pass."""
     kw = {} if scenario != "rotation" else dict(strategy="test_monthly_alternating", params={"w": 0.97},
                                                 symbols=["AAA", "BBB"])
-    sim = _sim(world, tmp_path, **kw)
+    sim = _sim(world, tmp_path, postopen=False, **kw)
     days = [x for x in SESSIONS if (OCT20 if scenario == "rotation" else D1) <= x <= D4]
     rc = _drive(sim, days, {D1: 0.015} if scenario == "gap_up" else None)
     tr = _shadow_gap(sim, D4, rc)
@@ -258,11 +260,12 @@ def _panels(sim_bars: dict) -> Panels:
 
 
 def test_small_account_bootstrap_matches_the_engine(world, tmp_path):  # noqa: F811
-    """small_account plans with the same legs as the engine for an all-in bootstrap and buys the rest a day later."""
+    """small_account plans with the same legs as the engine for an all-in bootstrap and (next-day rule,
+    ``postopen=False``) buys the rest a day later; the same-morning pass: tests/test_postopen.py."""
     p = _panels(world)
     idx = p.index[(p.index >= pd.Timestamp(date(2026, 10, 30))) & (p.index <= pd.Timestamp(D4))]
     w = pd.DataFrame({"SPY": 1.0}, index=idx)
-    cfg = SmallAccountConfig(policy=C2, slippage_bps=0.0)
+    cfg = SmallAccountConfig(policy=C2, slippage_bps=0.0, postopen=False)
     r = simulate_small_account(w, p, capital=100_000.0, rebalance=pd.DatetimeIndex([idx[0]]), start=idx[0], end=D4,
                                cfg=cfg)
     assert r.events["bp_clipped"] >= 1 and r.events["retries"] >= 1

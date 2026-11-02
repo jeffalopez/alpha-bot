@@ -162,11 +162,12 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `execution/base.py` | `Broker` / `ExecutionBroker` protocols. |
 | `execution/alpaca_broker.py` | `AlpacaBroker`: paper only, retries, idempotent ids (client-id look-up after any rejection); refuses orders under `ALPHA_BOT_RESEARCH_ONLY=1`. |
 | `execution/fake.py` | `FakeBroker` / `FakeData` for offline tests and failure drills (`margin_multiplier=` reservation model). |
-| `execution/live.py` | `LiveEngine` + CLI: daily pre-open paper run per slot (strategy → safeguards → rebalance → buying-power clip → orders → report); kill switch fails closed. |
+| `execution/live.py` | `LiveEngine` + CLI: daily pre-open paper run per slot (strategy → safeguards → rebalance → buying-power clip → orders → report); after the open (`--phase auto/postopen`) the post-open buy leg; kill switch fails closed. |
+| `execution/postopen.py` | Post-open buy leg rules, stdlib only: ET window [open + 5, 11:00), `blocker(state)` eligibility, `gate` CLI for the workflow step. |
 | `execution/rebalance.py` | Pure `plan_rebalance`: targets + positions → OPG whole-share + `day` fractional legs (sells first, buys budgeted against them). |
 | `execution/orders_policy.py` | Pure protective order policy: collared limit orders vs market-on-open. |
 | `execution/safeguards.py` | Bug safeguards: data integrity, pre-trade validation, turnover, reconciliation, idempotency. |
-| `execution/shadow.py` | Paper shadow test: fills and equity vs the simulator; `plan_engine_legs` = the engine's plan → collar → never-borrow clip, shared with `small_account`. |
+| `execution/shadow.py` | Paper shadow test: fills and equity vs the simulator; `plan_engine_legs` = the engine's plan → collar → never-borrow clip and `plan_postopen_legs` = the post-open pass, both shared with `small_account`. |
 | `execution/costlog.py` | Per-order cost log: real paper fills vs the modeled cost (slots with `cost_log: true`). |
 | `execution/state.py` | Per-strategy JSON state, written atomically. |
 | `execution/report.py` | Daily report `reports/<slot>/YYYY-MM-DD.{md,json}`. |
@@ -250,9 +251,15 @@ cron 12:50 / 13:50 UTC ─► live.py --slot slotN (that slot's keys only): Alpa
         └─► data/live.py bars through t (+ monthly top-N universe) ─► check_data (stale/missing/implausible)
               ├─► [--fundamentals] data/live_inputs (+ form4_live, live_13d) ─► month-end signal panels
               └─► strategy weights at t ─► validate ─► RiskManager.apply ─► plan_rebalance ─► check_orders
-                    ─► clip buys to the broker's order buying power (− 0.5%; `report.bp_clipped`, repair buys the rest)
+                    ─► clip buys to min(order buying power, cash) (− 0.5%; `report.bp_clipped`; clipped symbols →
+                       `last_target.postopen = due`)
                     └─► intents saved ─► OPG whole + day fractional orders (collared limits per slot policy),
                         deterministic client ids ─► shadow test ─► reports/<slot>/YYYY-MM-DD.{md,json}
+cron 14:45 UTC (+ 13:50 UTC in EDT) ─► stdlib "Post-open pass due?" step (state/<slot>/ on paper-reports) ─► only if
+  due: live.py --phase postopen in [open + 5, 11:00) ET ─► auction settled? ─► same-day reconcile ─► re-plan toward
+  the same target at the prior close, clipped symbols' BUYS only (shadow.plan_postopen_legs) ─► same never-borrow
+  budget from the filled sells' cash ─► day limits ``…-bp`` ─► reports/<slot>/YYYY-MM-DD.postopen.{md,json},
+  postopen.log (runs.log stays the morning's record)
 then: execution/virtual.py --all ─► each virtual strategy's decisions on live bars ─► simulated equity
       (next open, 5 bps) ─► state/virtual/ + reports/virtual/
 ```
@@ -306,7 +313,7 @@ Essential jobs (paper `paper`, daylab `lab`, monitor `slot` + `daylab`) are neve
 ### Local fallback (`ops/fallback.py`, launchd on Jeff's Mac)
 
 ```
-launchd (weekdays: morning / afternoon / evening) ─► fallback run --phase P ─► lock; DISABLE file? exit
+launchd (weekdays: morning / postopen / afternoon / evening) ─► fallback run --phase P ─► lock; DISABLE file? exit
   ─► Alpaca calendar (non-session → exit) ─► code/ := origin/main (moved? re-exec once)
   ─► plan(): per job, evidence that GitHub ran today on paper-reports? present → skip, else run in the act window
   ─► Actions API: a GitHub run in progress → wait, re-plan; still running at cutoff → skip
@@ -353,12 +360,12 @@ Python ≥ 3.11, src layout, packaged with hatchling (`pyproject.toml`). Runtime
 | `config/paper_slots.yml` | Slots 1–9 (strategy, params, account, key variables, order policy) and virtual tests. |
 | `config/budget.yml` | Optional-job priority list, costs, and the `research_run` switch. |
 | `config/expected_bands.json` | Expected-range bands per slot (built by `scripts/build_expected_bands.py`). |
-| `.github/workflows/paper-trade.yml` | Weekday pre-open paper run per trading slot, prewarm, virtual forward tests. |
+| `.github/workflows/paper-trade.yml` | Weekday pre-open paper run per trading slot, the gated post-open buy leg (14:45 UTC), prewarm, virtual forward tests. |
 | `.github/workflows/daylab.yml` | Day-trade lab runs (slots 4, 7); essential, never budget-guarded. |
 | `.github/workflows/monitor.yml` | After-close self-test, per-slot monitor, lab monitor, budget, combined, dashboard. |
 | `.github/workflows/optional.yml` | Optional jobs dispatched by the surplus planner (`intraday` dry runs, `thorough` tests). |
 | `.github/workflows/research-run.yml` | Venue B for the research runner: read-only `research` job on the research branch, push-only `publish` job. |
-| `ops/launchd/` | launchd plists for the fallback runner (morning, afternoon, evening). |
+| `ops/launchd/` | launchd plists for the fallback runner (morning, postopen, afternoon, evening). |
 | `scripts/install_fallback.sh`, `scripts/uninstall_fallback.sh` | Install / remove the launchd fallback agents. |
 | `docs/GO_LIVE.md` | Go-live runbook: gates G1–G9, key isolation, capital cap, kill switch. |
 | `docs/history/` | Archived history (change logs, done items, full decisions); uncapped. |

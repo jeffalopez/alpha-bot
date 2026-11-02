@@ -86,6 +86,7 @@ import pandas as pd
 
 from alpha_bot.backtest.vector import Panels, rebalance_dates
 from alpha_bot.core.types import OrderRequest, Side
+from alpha_bot.execution import postopen as po
 from alpha_bot.execution.base import BrokerError, DuplicateClientOrderId, ExecutionBroker, OrderInfo
 from alpha_bot.execution.orders_policy import MARKET, OrderPolicy, to_order_spec
 from alpha_bot.execution.rebalance import RebalanceConfig, plan_rebalance, raise_cash_plan
@@ -106,13 +107,22 @@ from alpha_bot.execution.safeguards import (
     turnover_limit,
     validate_weights,
 )
-from alpha_bot.execution.shadow import fill_slippage, simulate_equity, slippage_summary, tracking
+from alpha_bot.execution.shadow import (
+    clipped_symbols,
+    fill_slippage,
+    plan_postopen_legs,
+    simulate_equity,
+    slippage_summary,
+    tracking,
+)
 from alpha_bot.execution.state import load_state, save_state, state_path
 from alpha_bot.monitor.flags import clear_resync, read_hold, resync_requested
 from alpha_bot.risk.manager import RiskLimits, RiskManager
 
 NY = ZoneInfo("America/New_York")
 COLLAR_MISS_STATUSES = frozenset({"canceled", "expired", "done_for_day"})
+PHASES = ("auto", "morning", "postopen")
+NO_POSTOPEN = ("kill_switch_flatten", "raise_cash")     # trade reasons whose clipped buys never get a post-open pass
 
 
 def risk_adjusted_performance(data: Any, paper: pd.Series, spy: pd.Series | None, s0: date, t: pd.Timestamp
@@ -168,6 +178,12 @@ class LiveConfig:
     light_off_rebalance: bool = False         # reconcile-only runs on non-rebalance days (monthly stock slots)
     cost_log: bool = False                    # per-order cost capture (execution/costlog.py)
     assume_cash_buying_power: bool = False    # dry-run only: clip buys as if max_margin_multiplier = 1
+    phase: str = "auto"                       # auto | morning | postopen (execution/postopen.py)
+    postopen: bool = True                     # clipped buys get a same-morning post-open pass (False: repair only)
+
+    def __post_init__(self) -> None:
+        if self.phase not in PHASES:
+            raise ValueError(f"phase must be one of {PHASES}, got {self.phase!r}")
 
     @property
     def repair_limit(self) -> int:
@@ -489,6 +505,15 @@ class LiveEngine:
         cal = broker.get_calendar(today - timedelta(days=int(self._lookback_days())), today + timedelta(days=45))
         sessions = pd.DatetimeIndex(sorted(pd.Timestamp(s.date) for s in cal))
         is_session = pd.Timestamp(today) in sessions
+        sess = next((s for s in cal if s.date == today), None)
+        phase = cfg.phase
+        if phase == "auto":      # after the open and before the post-open window ends: the post-open pass
+            phase = "postopen" if (sess is not None and now >= sess.open.astimezone(NY)
+                                   and now < po.window(sess.open, sess.close)[1]) else "morning"
+        if phase == "postopen":
+            done = self._postopen(spath, now, sessions, sess)
+            if done is not None:
+                return done
         in_window = is_session and cfg.window_start <= now.time() < cfg.window_end and not clock.is_open
         if is_session and now.time() < cfg.window_end and not clock.is_open:
             fill_day = pd.Timestamp(today)
@@ -707,6 +732,11 @@ class LiveEngine:
                                     if reason == "repair" else 0, "turnover_limit": lim}
             if clip or same_day_clip:          # buys were cut to fit buying power: incomplete, repair buys the rest
                 state["last_target"]["bp_clipped"] = True
+            po_syms = self._postopen_symbols(lt, clip, reason, fill_day)
+            if po_syms:                         # ... or, once the sells have filled, this morning's post-open pass
+                state["last_target"]["postopen"] = {"status": po.DUE, "symbols": po_syms}
+                rep["notes"].append(f"post-open pass due for {po_syms}: after the auction the filled sells' cash "
+                                    f"buys the clipped part the same morning (execution/postopen.py)")
             save_state(spath, state)            # intent recorded before anything is sent
         for cid, o, spec in intents:
             if cid in existing:
@@ -748,7 +778,8 @@ class LiveEngine:
                     self._alert(state, f"order {row['client_order_id']} is {row['broker_status']} at the broker")
         dlog = [d for d in state.get("decisions", []) if d["fill_date"] != str(fill_day.date())]
         dlog.append({"fill_date": str(fill_day.date()), "decision_date": str(t.date()), "weights": approved,
-                     "trade": True, "reason": reason, "order_policy": policy_dict(policy)})
+                     "trade": True, "reason": reason, "order_policy": policy_dict(policy),
+                     "postopen": bool(cfg.postopen) and reason not in NO_POSTOPEN})
         state["decisions"] = dlog
         if not cfg.execute:
             state["last_target"] = {"decision_date": str(t.date()), "fill_date": str(fill_day.date()),
@@ -847,6 +878,251 @@ class LiveEngine:
                 rep["notes"].append(f"racing runner: orders {foreign[:5]} for {fd} are at the broker but not in "
                                     f"this state; submitting no new legs ({len(deferred)} deferred to the repair)")
         return out
+
+    # -------------------------------------------------------------- post-open pass (execution/postopen.py)
+    def _postopen_symbols(self, lt: dict | None, clip: dict | None, reason: str | None,
+                          fill_day: pd.Timestamp) -> list[str]:
+        """Morning run: the symbols whose buys this run's clip cut, plus those an earlier run of the same fill day
+        recorded (a crash re-run). Empty when the pass is off, the reason excludes it or a racing runner was seen."""
+        if not self.cfg.postopen or reason in NO_POSTOPEN:
+            return []
+        if any("racing runner" in d.get("reason", "") for d in self.report.get("deferred", [])):
+            return []
+        syms = set(clipped_symbols(clip))
+        if lt and lt.get("fill_date") == str(fill_day.date()):
+            syms |= set((lt.get("postopen") or {}).get("symbols") or [])
+        return sorted(syms)
+
+    def _postopen_log(self, status: str, detail: str) -> None:
+        p = Path(self.cfg.report_dir) / po.LOG_NAME
+        p.parent.mkdir(parents=True, exist_ok=True)
+        mode = "execute" if self.cfg.execute else "dry-run"
+        run_id = os.environ.get("GITHUB_RUN_ID")
+        with p.open("a") as fh:
+            fh.write(f"{datetime.now(NY).isoformat(timespec='seconds')} {self.cfg.strategy} {mode} {status}: "
+                     f"{detail}{f' run={run_id}' if run_id else ''}\n")
+
+    def _postopen_noop(self, why: str) -> dict:
+        """Nothing to do now: no state change, no report (runs.log and the morning report stay the day's record)."""
+        self.report.update(status="noop", reason=why)
+        if self.cfg.execute:
+            self._postopen_log("noop", why)
+        else:
+            self.log(f"post-open (dry-run): {why}")
+        return self.report
+
+    def _postopen_finish(self, state: dict, spath: Path, rep: dict, status: str | None = None) -> dict:
+        """Post-open counterpart of `_finish`: its own report (``<fill day>.postopen``) and log line. The state's
+        ``last_completed`` is the morning's and is never touched here."""
+        cfg = self.cfg
+        if status:
+            rep["status"] = status
+        rep["checks"] = [c.as_dict() for c in self.checks.checks]
+        if rep.get("status") in ("aborted", "halted"):
+            fails = "; ".join(f"{c.name}{'[' + c.symbol + ']' if c.symbol else ''}: {c.detail}"
+                              for c in self.checks.checks if c.action in ("abort", "halt"))
+            self._alert(state, f"post-open pass {rep['status']}: {fails}")
+        if cfg.execute:
+            save_state(spath, state)
+        r = {**rep, "fill_date": f"{rep['fill_date']}{po.REPORT_SUFFIX}", "session": rep["fill_date"]}
+        paths = write_report(r, cfg.report_dir, dry_run=not cfg.execute)
+        rep["report_paths"] = [str(p) for p in paths]
+        detail = f"fill {rep['fill_date']}, {len(rep.get('orders', []))} orders, " \
+                 f"postopen={(rep.get('postopen') or {}).get('status')}"
+        if cfg.execute:
+            self._postopen_log(rep["status"], detail)
+        return rep
+
+    def _postopen(self, spath: Path, now: datetime, sessions: pd.DatetimeIndex, sess) -> dict[str, Any] | None:
+        """The post-open buy leg (execution/postopen.py): after the auction, buy what this morning's never-borrow
+        clip deferred, from the cash the filled sells added, as collared ``day`` limits. Never sells, never
+        borrows, never repeats (idempotent client ids ``…-bp`` + the state's ``last_target.postopen`` record)."""
+        cfg, broker, rep = self.cfg, self.broker, self.report
+        today = now.date()
+        auto = cfg.phase == "auto"      # not due → None: the pre-open path decides exactly as before (noop / plan)
+        if sess is None:
+            return None if auto else self._postopen_noop(f"{today} is not a trading day")
+        fd = pd.Timestamp(today)
+        t = sessions[sessions < fd].max()
+        lo, hi = po.window(sess.open, sess.close)
+        state = load_state(spath, cfg.strategy, cfg.params) if spath.exists() else None
+        why = po.blocker(state, str(today)) if cfg.postopen else "disabled (LiveConfig.postopen = False)"
+        if why is None and not lo <= now < hi:
+            why = f"{now:%H:%M} ET is outside the post-open window [{lo:%H:%M}, {hi:%H:%M})"
+            if not cfg.execute:
+                rep["notes"].append(f"dry-run: {why}; planning anyway")
+                why = None
+        if why is not None and auto and state is not None and po.blocker(state, str(today)) is None:
+            auto = False                # due, only too early (09:30-09:35): wait, never fall through
+        if why is not None and auto:
+            return None
+        rep.update(phase="postopen", now=now.isoformat(timespec="seconds"), fill_date=str(today),
+                   decision_date=str(t.date()), in_window=False,
+                   postopen_window=[lo.isoformat(timespec="minutes"), hi.isoformat(timespec="minutes")])
+        if why is not None:
+            return self._postopen_noop(f"post-open pass: {why}")
+        assert state is not None
+        ks = kill_switch(cfg.state_dir)
+        rep["kill_switch"] = ks
+        if ks:
+            return self._postopen_noop(f"post-open pass: kill switch = {ks} (never buys)")
+        hold = read_hold(cfg.state_dir)
+        if hold:
+            return self._postopen_noop(f"post-open pass: monitor {hold['tier']} hold (the next run resumes)")
+        lt, pend = state["last_target"], state["pending"]
+        rec = lt["postopen"]
+        strat = load_live_strategy(cfg.strategy, cfg.params, cfg)
+        rcfg = cfg.rebalance or RebalanceConfig(band=strat.default_band)
+        scfg = cfg.safeguards
+        rep.update(strategy_kind=strat.kind, rebalance_config=rcfg.__dict__, trade_reason=lt.get("reason"))
+
+        acct = broker.get_account()
+        positions = {s: p.qty for s, p in broker.get_positions().items()}
+        rep["account"] = {"equity": acct.equity, "cash": acct.cash, "buying_power": acct.buying_power,
+                          "last_equity": acct.last_equity, "account_number": acct.account_number}
+        if cfg.expected_account and acct.account_number and acct.account_number != cfg.expected_account:
+            self.checks.add(Check("account_identity", False, "halt",
+                                  f"connected to account {acct.account_number}, slot {cfg.slot} expects "
+                                  f"{cfg.expected_account}"))
+            return self._postopen_finish(state, spath, rep, "halted")
+        self._reconcile(state, positions, fd, now)          # same fill day: checks only, the pending record stays
+        if self.checks.aborted:
+            return self._postopen_finish(state, spath, rep, "halted")
+        if po.blocker(state, str(today)) is not None:        # e.g. a persistent mismatch re-baselined the state
+            return self._postopen_finish(state, spath, rep, "noop")
+        if acct.cash < -OVERDRAFT_TOL:
+            rec.update(status="skipped", why=f"cash {acct.cash:,.2f} < 0")
+            rep["postopen"] = rec
+            return self._postopen_finish(state, spath, rep, "ok")
+
+        prefix = cid_prefix(fd.date(), cfg.strategy, cfg.slot)
+        since = datetime.combine(fd.date() - timedelta(days=1), time(12, 0), NY)
+        existing = {o.client_order_id: o for o in broker.get_orders(after=since)
+                    if o.client_order_id.startswith(prefix)}
+        foreign = sorted(c for c in existing if c not in pend["orders"])
+        if foreign and cfg.execute:
+            rep["notes"].append(f"racing runner: orders {foreign[:5]} for {today} are at the broker but not in this "
+                                f"state; the post-open pass submits nothing")
+            return self._postopen_noop(f"post-open pass: racing runner ({len(foreign)} unknown order(s))")
+        unsettled = sorted(c for c, it in pend["orders"].items()
+                           if it.get("tif") == "opg" and c in existing and not existing[c].is_terminal)
+        if unsettled:
+            rec.update(status=po.WAITING, why=f"auction not settled: {unsettled[:5]}")
+            rep["postopen"] = rec
+            rep["notes"].append(f"post-open pass waits: {len(unsettled)} opening-auction order(s) still open")
+            return self._postopen_finish(state, spath, rep, "ok")
+
+        targets = dict(lt["weights"])
+        bench = scfg.benchmark
+        need = sorted(set(targets) | set(positions) | {bench})
+        start = sessions[sessions <= t][-30:].min()
+        try:
+            bars = self.data.daily_bars(need, start.date(), t.date(), "all")
+        except Exception as e:  # noqa: BLE001
+            self.checks.add(Check("data_fetch", False, "abort", f"bar download failed: {e}"))
+            return self._postopen_finish(state, spath, rep, "aborted")      # not final: a later run retries
+        self.checks.extend(check_data(bars, need, t.date(), scfg, self.data.corporate_action_symbols))
+        if self.checks.aborted:
+            return self._postopen_finish(state, spath, rep, "aborted")
+        prices = {s: float(df["close"].loc[:t].iloc[-1]) for s, df in bars.items() if len(df.loc[:t])}
+        assets = broker.get_assets(sorted(set(targets) | set(positions)))
+        etfs = {s for s, a in assets.items() if is_etf(a.name)}
+        for s in sorted(set(targets) | set(positions)):
+            a = assets.get(s)
+            if a is None or not a.tradable:
+                self.checks.add(Check("asset_tradable", False, "freeze", "not tradable / unknown asset", s))
+        frozen = self.checks.frozen
+
+        eq_ref = acct.cash + sum(q * prices.get(s, 0.0) for s, q in positions.items())
+        if eq_ref <= 0:
+            self.checks.add(Check("equity", False, "abort", f"equity at the prior close {eq_ref:,.2f} ≤ 0"))
+            return self._postopen_finish(state, spath, rep, "aborted")
+        equity = eq_ref if cfg.capital_cap is None else min(eq_ref, cfg.capital_cap)
+        offset = eq_ref - equity
+        obp = acct.order_buying_power
+        if cfg.assume_cash_buying_power:
+            obp = min(obp, acct.cash) if obp is not None else acct.cash
+        open_buys = sum(max(float(o.qty) - float(o.filled_qty or 0.0), 0.0)
+                        * float(o.limit_price if o.limit_price is not None else prices.get(o.symbol, 0.0))
+                        for o in existing.values() if o.side == "buy" and not o.is_terminal)
+        cid_of = {s: client_order_id(fd.date(), cfg.strategy, s, Side.BUY, po.LEG, cfg.slot) for s in rec["symbols"]}
+        syms = [s for s in rec["symbols"] if cid_of[s] not in existing]      # a crash re-run: placed ones stay
+        whole_only = (state.get("whole_only") or {}).get("fill_date") == str(today)   # a fractional leg was refused
+        frac = {} if whole_only else {s: a.fractionable for s, a in assets.items()}
+        post = plan_postopen_legs(targets, positions, prices, equity, acct.cash - offset, policy=cfg.order_policy,
+                                  rcfg=rcfg, symbols=syms, fractionable=frac,
+                                  buying_power=acct.buying_power - offset,
+                                  order_buying_power=None if obp is None else obp - offset,
+                                  open_buy_reserve=open_buys, frozen=frozen)
+        lim = max(float(lt.get("turnover_limit") or 0.0), post.plan.turnover)
+        self.checks.extend(check_orders(post.plan, positions, acct.cash - offset, etfs, lim, scfg))
+        rep["plan"] = {"turnover": post.plan.turnover, "turnover_limit": lim, "buy_notional": post.plan.buy_notional,
+                       "sell_notional": 0.0, "budget": post.budget,
+                       "open_buy_reserve": open_buys, "symbols": syms, "equity_used": equity,
+                       "clip": post.clip, "notes": post.plan.notes}
+        intents = [(cid_of[o.symbol], o, spec) for o, spec in post.legs]
+        if self.checks.aborted:
+            rec.update(status="aborted", why="pre-trade checks failed")
+            rep["postopen"] = rec
+            rep["orders"] = [self._order_row(o, cid, "not submitted (aborted)", spec) for cid, o, spec in intents]
+            return self._postopen_finish(state, spath, rep, "aborted")
+        if cfg.execute and not self._still_in_postopen_window(sess):
+            return self._postopen_noop("post-open window closed before submission")
+        resumed = rec.get("status") == po.SUBMITTING          # a run died mid-submission: finish its pass
+        clipped = bool(post.clipped) or (resumed and bool(rec.get("clipped")))
+        orders = sorted(set(rec.get("orders") or []) | {cid for cid, _, _ in intents})
+        rec.update(status=po.SUBMITTING, at=now.isoformat(timespec="seconds"), orders=orders, clipped=clipped,
+                   budget=post.budget,
+                   why=None if orders else ("nothing fits the budget (the sells' cash isn't there): repair next run"
+                                            if clipped else "nothing left to buy"))
+        lt["bp_clipped"] = True                 # until every order of the pass is at the broker
+        rep["postopen"] = rec
+        if clipped:
+            rep["notes"].append(f"post-open pass clipped (budget ${post.budget:,.0f}): the rest waits for the next "
+                                f"run's repair")
+        error = None
+        if cfg.execute:
+            for cid, o, spec in intents:
+                pend["orders"].setdefault(cid, {"symbol": o.symbol, "side": o.side.value, "qty": o.qty, "tif": "day",
+                                                "leg": o.leg, "order_type": spec.order_type,
+                                                "limit_price": spec.limit_price, "pass": "postopen",
+                                                "prior_close": prices.get(o.symbol)})
+            save_state(spath, state)            # intent recorded before anything is sent (status "submitting")
+        for cid, o, spec in intents:
+            if not cfg.execute:
+                rep["orders"].append(self._order_row(o, cid, "dry-run (not submitted)", spec))
+                continue
+            if error:
+                rep["orders"].append(self._order_row(o, cid, "not submitted (earlier error)", spec))
+                continue
+            status = self._submit(OrderRequest(o.symbol, o.qty, o.side, "day", cid, spec.order_type,
+                                               spec.limit_price))
+            if status.startswith("error"):
+                error = status
+                self._alert(state, f"post-open order {cid} failed: {status}; the rest waits for the next run's repair")
+            rep["orders"].append(self._order_row(o, cid, status, spec))
+        if cfg.execute and not error:
+            for row in rep["orders"]:
+                info = self._lookup(row["client_order_id"])
+                row["broker_status"] = info.status if info else "missing"
+                if info is None or info.status in ("rejected", "canceled", "expired"):
+                    self._alert(state, f"post-open order {row['client_order_id']} is {row['broker_status']}")
+        if error:                               # stays "submitting": a later run re-plans, skipping ids at the broker
+            rep["error"] = error
+        else:
+            rec["status"] = "submitted" if orders else "none"
+            lt["bp_clipped"] = clipped          # every deferred buy placed unclipped: no longer a clipped trade
+        return self._postopen_finish(state, spath, rep, "error" if error else "ok")
+
+    def _still_in_postopen_window(self, sess) -> bool:
+        if self.cfg.now is not None:
+            return True
+        try:
+            now = self.broker.get_clock().timestamp.astimezone(NY)
+        except BrokerError:
+            return True
+        lo, hi = po.window(sess.open, sess.close)
+        return lo <= now < hi
 
     def _still_in_window(self) -> bool:
         """Re-read the clock right before submitting (a long input build can run past the OPG cutoff)."""
@@ -1187,6 +1463,7 @@ class LiveEngine:
         perf["shadow_fills_last"] = [f for f in fills if f["fill_date"] == (fills[-1]["fill_date"] if fills else "")]
         perf["shadow_slippage_last"] = slippage_summary(perf["shadow_fills_last"])
         perf["shadow_slippage_all"] = slippage_summary(fills)
+        perf["shadow_slippage_postopen"] = slippage_summary(fills, postopen=True)
         perf["assumed_slippage_bps"] = self.cfg.slippage_bps
         rep["performance"] = perf
         rep["positions"] = {s: {"qty": q, "price": prices.get(s), "value": q * prices.get(s, float("nan")),
@@ -1261,6 +1538,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--now", default=None, help="ISO time override (dry-run only, for testing)")
     p.add_argument("--assume-cash-buying-power", action="store_true",
                    help="dry-run only: clip buys to cash as if the account's max_margin_multiplier were 1")
+    p.add_argument("--phase", default="auto", choices=list(PHASES),
+                   help="auto (default: the post-open pass after the open, else the pre-open run) | morning | "
+                        "postopen (execution/postopen.py: buy what this morning's budget deferred)")
+    p.add_argument("--no-postopen", action="store_true",
+                   help="never plan a post-open pass (clipped buys wait for the next run's repair, the old rule)")
     return p
 
 
@@ -1330,6 +1612,8 @@ def config_from_args(a: argparse.Namespace, slot=None) -> LiveConfig:
                       light_off_rebalance=bool(same and slot.off_rebalance == "reconcile_only"),
                       cost_log=bool(same and slot.cost_log),
                       assume_cash_buying_power=bool(getattr(a, "assume_cash_buying_power", False)),
+                      phase=getattr(a, "phase", "auto") or "auto",
+                      postopen=not getattr(a, "no_postopen", False),
                       safeguards=replace(SafeguardConfig(), max_turnover=a.max_turnover,
                                          max_stock_weight=a.max_stock_weight))
 
