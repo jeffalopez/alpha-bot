@@ -13,6 +13,7 @@
     "max_retries": 3,
     "mode": "collar"
    },
+   "postopen": true,
    "reason": "bootstrap",
    "trade": true,
    "weights": {
@@ -31,10 +32,17 @@
   "fill_date": "2026-11-02",
   "partial_repairs": 0,
   "postopen": {
-   "status": "due",
+   "at": "2026-11-02T10:15:21-05:00",
+   "budget": 995000.0,
+   "clipped": true,
+   "orders": [
+    "ab-20261102-slot9-037ce9-SPY-bp"
+   ],
+   "status": "submitted",
    "symbols": [
     "SPY"
-   ]
+   ],
+   "why": null
   },
   "reason": "bootstrap",
   "repair_attempts": 0,
@@ -61,6 +69,17 @@
   },
   "fill_date": "2026-11-02",
   "orders": {
+   "ab-20261102-slot9-037ce9-SPY-bp": {
+    "leg": "p",
+    "limit_price": 770.83,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 755.72,
+    "qty": 1290.816392,
+    "side": "buy",
+    "symbol": "SPY",
+    "tif": "day"
+   },
    "ab-20261102-slot9-037ce9-SPY-bw": {
     "leg": "w",
     "limit_price": 770.83,

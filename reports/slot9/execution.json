@@ -33,6 +33,39 @@
    "symbol": "SPY",
    "tif": "day"
   },
+  "ab-20261102-slot9-037ce9-SPY-bp": {
+   "ack_latency_ms": 101.0,
+   "ack_ts": "2026-11-02T15:15:24.537+00:00",
+   "client_order_id": "ab-20261102-slot9-037ce9-SPY-bp",
+   "collar_pct": 0.02,
+   "decided_at": "2026-11-02T15:15:21.000+00:00",
+   "decision_date": "2026-10-30",
+   "decision_price": 755.72,
+   "fill_date": "2026-11-02",
+   "final": false,
+   "leg": "p",
+   "limit_price": 770.83,
+   "order_type": "limit",
+   "phase": "postopen",
+   "planned_qty": 1290.816392,
+   "policy": "collar",
+   "quote_ask": 761.64,
+   "quote_bid": 761.6,
+   "quote_mid": 761.62,
+   "quote_staleness_s": 0.175,
+   "quote_ts": "2026-11-02T15:15:24.262+00:00",
+   "resize_reason": "collar",
+   "side": "buy",
+   "slot": "slot9",
+   "spread_bps": 0.525,
+   "strategy": "buy_and_hold",
+   "submit_status": "submitted",
+   "submit_ts": "2026-11-02T15:15:24.437+00:00",
+   "submitted": true,
+   "submitted_qty": 1290.816392,
+   "symbol": "SPY",
+   "tif": "day"
+  },
   "ab-20261102-slot9-037ce9-SPY-bw": {
    "ack_latency_ms": 133.0,
    "ack_ts": "2026-11-02T14:13:02.487+00:00",
@@ -67,6 +100,6 @@
    "tif": "opg"
   }
  },
- "updated_at": "2026-11-02T14:13:02+00:00",
+ "updated_at": "2026-11-02T15:15:24+00:00",
  "version": 1
 }
