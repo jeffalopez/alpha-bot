@@ -445,5 +445,34 @@ execution and robustness tests of live sleeves on unseen data; the top 3 have va
   family: intl
   why: "A goal question for Jeff (benchmark robustness), not a strategy test."
   result: null
+- id: eap-8k
+  status: done
+  priority: 12
+  hypothesis: >
+    Top-500 names inside their predicted earnings window (last year's 8-K Item 2.02 session + 52 weeks, held
+    P-10 .. P+1, rest in SPY) earn a positive abnormal return vs SPY after costs on DEV.
+  data: "alpaca top-500 v2 + EDGAR submissions JSON (8-K 2.02 dates 2015-2022), DEV only (no free PRE_DEV)"
+  cost_min: 0
+  source: "research/topics/strategy-evidence.md -> Earnings-announcement premium (Frazzini-Lamont 2007, Savor-Wilson 2016, Barber et al. 2013; B)"
+  family: eap_8k
+  result: research/results/explore_eap_8k.md
+  mac_run: >
+    Main session 2026-11-02 (venue mac_sandbox, hand-run script, prereg research/prereg/explore_eap_8k.md): FAIL on
+    every bar. Event screen -0.04%/window (t -0.26), actual-date oracle ~0; 8.6%/yr vs SPY 11.6%. Grade C. 9 rows.
+- id: short-interest
+  status: blocked
+  priority: 13
+  hypothesis: >
+    (a) Avoiding the top days-to-cover decile of the top 500 beats the EW top 500; (b) high aggregate short interest
+    forecasts low SPY returns (Rapach-Ringgenberg-Zhou 2016), usable to de-risk the SPY sleeve.
+  data: "needs point-in-time short interest for exchange-listed stocks 2016-2022"
+  cost_min: 0
+  source: "research/topics/alt-data-behavioral.md -> Short interest and fails-to-deliver (2026-11-02)"
+  family: short_interest
+  blocked_by: >
+    No free point-in-time data: FINRA's free files cover exchange-listed stocks only from June 2021 (OTC before);
+    NYSE/Nasdaq history is licensed (paid = Jeff's decision); Goyal-Welch shtint is full-sample detrended
+    (look-ahead); SEC fails-to-deliver are not short interest. Unblocked only by a paid history.
+  result: null
 ```
 <!-- queue:end -->

@@ -339,6 +339,12 @@ release pipeline hardening (M3, M4, M8), daily cloud research engineer prepared,
 research engineer sandbox, live.py review fixes (low), Monday rehearsal, lab pre-trade review, TM-1 theme momentum (❌ FAIL), learned-vs-implemented audit.
 Moved there on 2026-11-03: FWD-AI-1 wiring, research queue run on the Mac, SB super-bot combinations.
 
+- 2026-11-02: **Research batch (EAP / short interest / AI-analyst data question)**: EAP-1 earnings-announcement premium on
+  predicted 8-K 2.02 dates (top-500, DEV) ❌ FAIL on every bar (window AR −0.04%, t −0.26; 8.6%/yr vs SPY 11.6%; grade C;
+  9 registry rows) → `research/results/explore_eap_8k.md`. Short interest blocked: no free point-in-time exchange-listed
+  data before 2021-06 (paid only) → QUEUE `short-interest`. FWD-AI-1 has no fair backtest slice (DEV contaminated,
+  post-cutoff slice is holdout): decided forward-only, no re-scoring with newer models → `topics/ai-ml-prediction.md`.
+  No slot or config changed.
 - 2026-11-02: **Post-open pass review fix**: buys the planner scaled to the cash at hand (a rotation sell not yet
   filled) whose lower current-price limits then fit the budget were not flagged clipped; they superseded the morning
   legs, so the next morning called the trade complete and the rest waited for the next rebalance. A `buy_scale` < 1

@@ -1,6 +1,6 @@
 # Frontier AI/ML for market prediction (2023-2026)
 
-> **Last reviewed:** 2026-11-01 (filings/LLM section 2026-11-02) · **Re-verify by:** 2027-05-01 (fast-moving: every 6 months)
+> **Last reviewed:** 2026-11-01 (filings/LLM section and FWD-AI-1 backtest question 2026-11-02) · **Re-verify by:** 2027-05-01 (fast-moving: every 6 months)
 > **Grade summary:** mostly B; foundation-model forecasting claims C; LLM filing-read return claims B/C (none clean for large caps); one A
 > **Related slots:** none (E1 LightGBM failed)
 > Part of the research knowledge base: read [RESEARCH.md](../../RESEARCH.md) first; conventions in [research/README.md](../README.md).
@@ -170,3 +170,53 @@ Sources: [Kim et al. v2 (withdrawn)](https://arxiv.org/abs/2407.17866) ·
 [Lopez-Lira & Tang](https://arxiv.org/abs/2304.07619) · [Glasserman-Lin](https://arxiv.org/abs/2309.17322) ·
 [Memorization problem](https://arxiv.org/abs/2504.14765) · [Anonymization & info loss](https://arxiv.org/abs/2511.15364) ·
 Chen-Kelly-Xiu (SSRN; primary not opened)
+
+## Can FWD-AI-1 be backtested on 2016–2022? (data question, 2026-11-02)
+
+**Written:** 2026-11-02 (main-session research batch; no backtest run, no 2023+ data read) · **Re-verify by:**
+2027-05-01, or whenever the routine's model changes · **Answer: no. No slice of DEV is fair, the only fair
+historical slice is inside the locked holdout, and the forward test stays the only valid test.** Grade of the
+reasoning: A for the contamination fact (the literature above plus our own data rule); B for the recommendation.
+
+**Why a 2016–2022 LLM backtest of the analyst is contaminated** (each point is enough on its own):
+1. **The scorer's training data covers the outcomes.** The routine runs "the latest Opus available to routines"
+   (`ops/routines/ai_analyst.md`). Every such model was trained on text published years after 2022. The model
+   running this session, for example, states a June 2026 knowledge cutoff. Its training text includes the
+   2016–2022 filings *and* what happened next: earnings, price moves, guidance cuts, scandals, bankruptcies, index
+   changes and commentary on each filing. A score of a 2019 10-K is therefore partly the model remembering 2020.
+   LLMs recall exact pre-cutoff financial values even when told not to (Lopez-Lira-Tang-Zhu [B]), and look-ahead
+   propensity is high before the cutoff and ≈ 0 only after it (Gao-Jiang-Yan [B]; Sarkar-Vafa [B]).
+2. **Masking doesn't work for our universe.** FWD-AI-1 scores the ~100 largest US companies. A mega-cap's 10-K
+   identifies the company from its segment names, products and numbers, so anonymizing fails. It also destroys
+   information (Wu et al. [C]). The "distraction" bias (the model's prior opinion of a famous company) is strongest
+   for large caps (Glasserman-Lin [B]).
+3. **The contamination has a known direction.** It makes scores line up with *later* returns, which is exactly
+   what the bars measure (forward IC, tilt vs untilted book). A positive backtest would be uninterpretable, and the
+   result would look "too good to be true" (CLAUDE.md §3 trigger).
+4. **Our own rules forbid it anyway.** FWD-AI-1's prereg §2 already says "Why no backtest". A DEV score file would
+   also be a new free choice (rubric wording, prompt) tuned on seen data.
+
+**Is any slice fair?** A slice is fair only if the filing is accepted, *and* its returns are earned, **after** the
+scoring model's training cutoff, with a margin (this file's protocol: cutoff + 3 months; the boundary is fuzzy,
+since the stated "knowledge cutoff" isn't a hard data cutoff).
+- **Inside DEV (2016–2022): none.** Every model the routine can use has a cutoff after 2022.
+- **After the cutoff: about mid-2026 to today.** That lies entirely inside the **locked holdout (2023-01-01 →
+  today)**. This is the conflict. Scoring those filings and measuring returns would be a holdout look on FWD-AI-1.
+  The holdout may be touched exactly once, on a final candidate, after an audit (CLAUDE.md §6). FWD-AI-1 is not a
+  final candidate, and a slice of a few months (≲ 5 monthly ICs) has no power: the prereg needs t ≥ 2.24, which at
+  IC ≈ 0.03 takes years. We would spend the one look and learn nothing.
+- **Time-stamped open models** (ChronoBERT/ChronoGPT, one vintage per year up to 2024 [B]) *can* score each
+  2016–2022 filing with a vintage trained only on text before that filing. That is a clean DEV test, but of a
+  different, much smaller reader, not of FWD-AI-1's Claude scorer. It would be a separate exploration (this file's
+  E2 "Lazy Prices 2.0" idea), with its own prereg, and its result says nothing direct about FWD-AI-1.
+
+**Recommendation (decided; nothing for Jeff):**
+1. **No historical backtest of FWD-AI-1, on DEV or on the post-cutoff slice.** The holdout stays locked. The
+   registered forward test (first tilted rebalance 2026-11-30, earliest verdict 2027-12-01) is the test.
+2. **Never re-score past filings with a newer model.** If the routine's Opus is upgraded, its training data may
+   cover filings and returns already in the test, so a re-score would be contaminated. New model IDs score only new
+   filings (prereg §8–§9 already record model IDs and make score files append-only). An audit check worth adding:
+   for every counted row, the model's published training cutoff must be before the filing's acceptance date.
+3. If a historical LLM-text test is wanted, run E2 with time-stamped vintages on DEV under its own prereg. Free:
+   CPU-hours, open weights. Not queued now: Lazy Prices already failed our IC test (R4) and the LLM evidence for
+   large caps is weak (section above).
