@@ -1305,7 +1305,9 @@ class LiveEngine:
                 clipped = True
                 break
             if side is Side.BUY:
-                clipped = clipped or bool(post.clipped)
+                # buys the planner scaled to the cash at hand are short too, even when their (lower) limit
+                # reserve then fits and the limit clip reports nothing (review 2026-11-02): the next run repairs
+                clipped = clipped or bool(post.clipped) or post.plan.buy_scale < 1 - 1e-9
                 rec["budget"] = post.budget
             orders |= {c for c, _, _ in intents}
             rec.update(status=po.SUBMITTING, at=now.isoformat(timespec="seconds"), orders=sorted(orders),

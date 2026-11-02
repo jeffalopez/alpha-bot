@@ -338,6 +338,10 @@ release pipeline hardening (M3, M4, M8), daily cloud research engineer prepared,
 research engineer sandbox, live.py review fixes (low), Monday rehearsal, lab pre-trade review, TM-1 theme momentum (❌ FAIL), learned-vs-implemented audit.
 Moved there on 2026-11-03: FWD-AI-1 wiring, research queue run on the Mac, SB super-bot combinations.
 
+- 2026-11-02: **Post-open pass review fix**: buys the planner scaled to the cash at hand (a rotation sell not yet
+  filled) whose lower current-price limits then fit the budget were not flagged clipped; they superseded the morning
+  legs, so the next morning called the trade complete and the rest waited for the next rebalance. A `buy_scale` < 1
+  now counts as clipped (repair next run). Test: `test_buys_scaled_to_cash_without_a_limit_clip_...`.
 - 2026-11-03: **Post-open pass generalized** (paper OPG expiry). `LiveEngine._postopen` + `_postopen_symbols`,
   `_postopen_snapshot`, `_wait_terminal`, `_mark_superseded`, `current_price`, reconcile `superseded_by`;
   `shadow.postopen_limit` + `plan_postopen_legs(sell_symbols, open_sell_qty, ref_prices)`; `data/live.latest_trades`;
