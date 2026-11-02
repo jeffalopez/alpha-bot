@@ -1,0 +1,989 @@
+{
+ "id": "r31-oos",
+ "prereg": "research/prereg/r31-oos.md",
+ "prereg_sha256": "13583d861d9837aadeb40ee4b42c3d7e7a45acb5b118031eabd0daa3dcd8ec5e",
+ "prereg_commit": "74afe4e6587a0faacb8db54857c52dd83ffb8bdb",
+ "kind": "exploration",
+ "family": "r3_spy_carver",
+ "rerun": false,
+ "rerun_of": null,
+ "strategy": "alpha_bot.strategies.round3:SpyCarver",
+ "params": {
+  "sigma_target": 0.16,
+  "vol_window": 20,
+  "trend_weight": 0.5,
+  "band": 0.1,
+  "cash_symbol": "CASH",
+  "fdm": 1.131574531594665,
+  "fdm_end": "1993-01-29"
+ },
+ "free_params": [],
+ "git_sha": "74afe4e6587a",
+ "run_at": "2026-11-02T06:23:06+00:00",
+ "verdict": "FAIL",
+ "bars": [
+  {
+   "bar": "INTL: sharpe_tbill > bench.sharpe_tbill in \u2265 5 countries",
+   "ok": false,
+   "detail": "2/7 countries (need 5)",
+   "checks": [
+    {
+     "country": "EWJ",
+     "lhs": 0.031263807305051926,
+     "rhs": 0.0748909324041531,
+     "ok": false
+    },
+    {
+     "country": "EWG",
+     "lhs": 0.11168820518412054,
+     "rhs": 0.1619224763461296,
+     "ok": false
+    },
+    {
+     "country": "EWU",
+     "lhs": 0.0856279460492706,
+     "rhs": 0.15085747180172598,
+     "ok": false
+    },
+    {
+     "country": "EWC",
+     "lhs": 0.35544353957411334,
+     "rhs": 0.305975921453348,
+     "ok": true
+    },
+    {
+     "country": "EWA",
+     "lhs": 0.21072680878332017,
+     "rhs": 0.35268119646444507,
+     "ok": false
+    },
+    {
+     "country": "EWL",
+     "lhs": 0.3489323009057244,
+     "rhs": 0.308023089958733,
+     "ok": true
+    },
+    {
+     "country": "EWQ",
+     "lhs": 0.1331290224787235,
+     "rhs": 0.21467996749250798,
+     "ok": false
+    }
+   ]
+  },
+  {
+   "bar": "INTL: abs_max_drawdown <= bench.abs_max_drawdown \u00d7 0.7 in \u2265 5 countries",
+   "ok": true,
+   "detail": "7/7 countries (need 5)",
+   "checks": [
+    {
+     "country": "EWJ",
+     "lhs": 0.3235747823724503,
+     "rhs": 0.4122572708089839,
+     "ok": true
+    },
+    {
+     "country": "EWG",
+     "lhs": 0.28929172930254676,
+     "rhs": 0.47298245386472465,
+     "ok": true
+    },
+    {
+     "country": "EWU",
+     "lhs": 0.2859025031337553,
+     "rhs": 0.44795567056919533,
+     "ok": true
+    },
+    {
+     "country": "EWC",
+     "lhs": 0.2658055446720913,
+     "rhs": 0.4252516575607704,
+     "ok": true
+    },
+    {
+     "country": "EWA",
+     "lhs": 0.28197226605908554,
+     "rhs": 0.46886018142170066,
+     "ok": true
+    },
+    {
+     "country": "EWL",
+     "lhs": 0.21710716408800423,
+     "rhs": 0.3613235185380489,
+     "ok": true
+    },
+    {
+     "country": "EWQ",
+     "lhs": 0.2799088957002276,
+     "rhs": 0.42985114685224257,
+     "ok": true
+    }
+   ]
+  },
+  {
+   "bar": "INTL: speed_limit_pass == 1 in \u2265 7 countries",
+   "ok": true,
+   "detail": "7/7 countries (need 7)",
+   "checks": [
+    {
+     "country": "EWJ",
+     "lhs": 1.0,
+     "rhs": 1.0,
+     "ok": true
+    },
+    {
+     "country": "EWG",
+     "lhs": 1.0,
+     "rhs": 1.0,
+     "ok": true
+    },
+    {
+     "country": "EWU",
+     "lhs": 1.0,
+     "rhs": 1.0,
+     "ok": true
+    },
+    {
+     "country": "EWC",
+     "lhs": 1.0,
+     "rhs": 1.0,
+     "ok": true
+    },
+    {
+     "country": "EWA",
+     "lhs": 1.0,
+     "rhs": 1.0,
+     "ok": true
+    },
+    {
+     "country": "EWL",
+     "lhs": 1.0,
+     "rhs": 1.0,
+     "ok": true
+    },
+    {
+     "country": "EWQ",
+     "lhs": 1.0,
+     "rhs": 1.0,
+     "ok": true
+    }
+   ]
+  },
+  {
+   "bar": "DEEPHIST: sharpe_tbill > bench.sharpe_tbill",
+   "ok": true,
+   "detail": "1.1564 > 1.1550",
+   "checks": [
+    {
+     "country": null,
+     "lhs": 1.1564218307759881,
+     "rhs": 1.1550328150795655,
+     "ok": true
+    }
+   ]
+  },
+  {
+   "bar": "DEEPHIST: abs_max_drawdown <= bench.abs_max_drawdown \u00d7 0.7",
+   "ok": true,
+   "detail": "0.4350 <= 0.5856",
+   "checks": [
+    {
+     "country": null,
+     "lhs": 0.4349508408448597,
+     "rhs": 0.5855657259916703,
+     "ok": true
+    }
+   ]
+  }
+ ],
+ "gates": {
+  "n_trials": 538,
+  "sr_variance": 0.0007208736548791084,
+  "spa": {
+   "INTL": {
+    "p": null,
+    "p_volmatched": null,
+    "members": [],
+    "why": "not computed for INTL (one series per country / monthly data)"
+   },
+   "DEEPHIST": {
+    "p": null,
+    "p_volmatched": null,
+    "members": [],
+    "why": "not computed for DEEPHIST (one series per country / monthly data)"
+   }
+  }
+ },
+ "runs": [
+  {
+   "label": "main",
+   "role": "main",
+   "window": "INTL",
+   "bps": 10.0,
+   "country": "EWJ",
+   "strategy": "spy_carver@EWJ",
+   "params": {
+    "sigma_target": 0.16,
+    "vol_window": 20,
+    "trend_weight": 0.5,
+    "band": 0.1,
+    "cash_symbol": "CASH",
+    "fdm": 1.131574531594665,
+    "fdm_end": "1993-01-29",
+    "symbol": "EWJ"
+   },
+   "kind": "robustness_intl",
+   "metrics": {
+    "sharpe": 0.16729689918409316,
+    "sharpe_tbill": 0.031263807305051926,
+    "cagr": 0.01266203229690599,
+    "vol": 0.11449497268495923,
+    "max_drawdown": -0.3235747823724503,
+    "abs_max_drawdown": 0.3235747823724503,
+    "turnover": 4.9447870807982905,
+    "psr_excess": 0.34597426801111186,
+    "sharpe_vs_bench": -0.08255253676506379,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.0431878096028217,
+    "speed_limit_limit": 0.05262117719672871,
+    "speed_limit_pre_cost_sharpe": 0.21048470878691483,
+    "n_obs": 5786.0,
+    "period_start": "2000-01-03",
+    "period_end": "2022-12-30",
+    "dsr": 2.374572022345589e-08
+   },
+   "bench": {
+    "sharpe": 0.14628900598707267,
+    "sharpe_tbill": 0.0748909324041531,
+    "cagr": 0.00816593279697031,
+    "vol": 0.21818735009583246,
+    "max_drawdown": -0.5889389582985485,
+    "abs_max_drawdown": 0.5889389582985485
+   },
+   "returns_hash": "ab283f3571adff60"
+  },
+  {
+   "label": "main",
+   "role": "main",
+   "window": "INTL",
+   "bps": 20.0,
+   "country": "EWJ",
+   "strategy": "spy_carver@EWJ",
+   "params": {
+    "sigma_target": 0.16,
+    "vol_window": 20,
+    "trend_weight": 0.5,
+    "band": 0.1,
+    "cash_symbol": "CASH",
+    "fdm": 1.131574531594665,
+    "fdm_end": "1993-01-29",
+    "symbol": "EWJ"
+   },
+   "kind": "stress",
+   "metrics": {
+    "sharpe": 0.1241594103619408,
+    "sharpe_tbill": -0.011813071009629023,
+    "cagr": 0.007673076095467302,
+    "vol": 0.11454082706599779,
+    "max_drawdown": -0.34765906024382975,
+    "abs_max_drawdown": 0.34765906024382975,
+    "turnover": 4.941776555410917,
+    "psr_excess": 0.29175631652897127,
+    "sharpe_vs_bench": -0.11416418906395642,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.04314423670577735,
+    "speed_limit_limit": 0.052611970943373866,
+    "speed_limit_pre_cost_sharpe": 0.21044788377349546,
+    "n_obs": 5786.0,
+    "period_start": "2000-01-03",
+    "period_end": "2022-12-30",
+    "dsr": 7.103193144786246e-09
+   },
+   "bench": {
+    "sharpe": 0.14609030143868348,
+    "sharpe_tbill": 0.07469287835276495,
+    "cagr": 0.008122090452640673,
+    "vol": 0.21818922348410336,
+    "max_drawdown": -0.5889389582985485,
+    "abs_max_drawdown": 0.5889389582985485
+   },
+   "returns_hash": "1f26d13a67ea7076"
+  },
+  {
+   "label": "main",
+   "role": "main",
+   "window": "INTL",
+   "bps": 10.0,
+   "country": "EWG",
+   "strategy": "spy_carver@EWG",
+   "params": {
+    "sigma_target": 0.16,
+    "vol_window": 20,
+    "trend_weight": 0.5,
+    "band": 0.1,
+    "cash_symbol": "CASH",
+    "fdm": 1.131574531594665,
+    "fdm_end": "1993-01-29",
+    "symbol": "EWG"
+   },
+   "kind": "robustness_intl",
+   "metrics": {
+    "sharpe": 0.2416096454158476,
+    "sharpe_tbill": 0.11168820518412054,
+    "cagr": 0.021995707812491494,
+    "vol": 0.11986861377619303,
+    "max_drawdown": -0.28929172930254676,
+    "abs_max_drawdown": 0.28929172930254676,
+    "turnover": 5.164979990434461,
+    "psr_excess": 0.2448966467939574,
+    "sharpe_vs_bench": -0.14383766224680053,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.0430886770750349,
+    "speed_limit_limit": 0.07117458062272061,
+    "speed_limit_pre_cost_sharpe": 0.28469832249088245,
+    "n_obs": 5786.0,
+    "period_start": "2000-01-03",
+    "period_end": "2022-12-30",
+    "dsr": 1.7081084713321815e-07
+   },
+   "bench": {
+    "sharpe": 0.22105267979132714,
+    "sharpe_tbill": 0.1619224763461296,
+    "cagr": 0.023787818852748277,
+    "vol": 0.2634636570061824,
+    "max_drawdown": -0.6756892198067496,
+    "abs_max_drawdown": 0.6756892198067496
+   },
+   "returns_hash": "89437c4a6dc4d47d"
+  },
+  {
+   "label": "main",
+   "role": "main",
+   "window": "INTL",
+   "bps": 20.0,
+   "country": "EWG",
+   "strategy": "spy_carver@EWG",
+   "params": {
+    "sigma_target": 0.16,
+    "vol_window": 20,
+    "trend_weight": 0.5,
+    "band": 0.1,
+    "cash_symbol": "CASH",
+    "fdm": 1.131574531594665,
+    "fdm_end": "1993-01-29",
+    "symbol": "EWG"
+   },
+   "kind": "stress",
+   "metrics": {
+    "sharpe": 0.19850904449906587,
+    "sharpe_tbill": 0.06864479517266117,
+    "cagr": 0.016733787683782975,
+    "vol": 0.11992434345835132,
+    "max_drawdown": -0.31695921491929924,
+    "abs_max_drawdown": 0.31695921491929924,
+    "turnover": 5.161812778376279,
+    "psr_excess": 0.20855891680146404,
+    "sharpe_vs_bench": -0.168944234971082,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.04304224338046038,
+    "speed_limit_limit": 0.07114838281499666,
+    "speed_limit_pre_cost_sharpe": 0.28459353125998665,
+    "n_obs": 5786.0,
+    "period_start": "2000-01-03",
+    "period_end": "2022-12-30",
+    "dsr": 5.5243988383857356e-08
+   },
+   "bench": {
+    "sharpe": 0.2208882870216351,
+    "sharpe_tbill": 0.1617589483434991,
+    "cagr": 0.023743297155858434,
+    "vol": 0.2634674779010457,
+    "max_drawdown": -0.6756892198067496,
+    "abs_max_drawdown": 0.6756892198067496
+   },
+   "returns_hash": "d2f25e1c61c95ad5"
+  },
+  {
+   "label": "main",
+   "role": "main",
+   "window": "INTL",
+   "bps": 10.0,
+   "country": "EWU",
+   "strategy": "spy_carver@EWU",
+   "params": {
+    "sigma_target": 0.16,
+    "vol_window": 20,
+    "trend_weight": 0.5,
+    "band": 0.1,
+    "cash_symbol": "CASH",
+    "fdm": 1.131574531594665,
+    "fdm_end": "1993-01-29",
+    "symbol": "EWU"
+   },
+   "kind": "robustness_intl",
+   "metrics": {
+    "sharpe": 0.22796676238019276,
+    "sharpe_tbill": 0.0856279460492706,
+    "cagr": 0.01912435685755165,
+    "vol": 0.10942948249899113,
+    "max_drawdown": -0.2859025031337553,
+    "abs_max_drawdown": 0.2859025031337553,
+    "turnover": 4.588286108340713,
+    "psr_excess": 0.24390381621813145,
+    "sharpe_vs_bench": -0.14473371810768454,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.04192915842751074,
+    "speed_limit_limit": 0.06747398020192587,
+    "speed_limit_pre_cost_sharpe": 0.26989592080770347,
+    "n_obs": 5786.0,
+    "period_start": "2000-01-03",
+    "period_end": "2022-12-30",
+    "dsr": 1.2013136319044548e-07
+   },
+   "bench": {
+    "sharpe": 0.21775975637190337,
+    "sharpe_tbill": 0.15085747180172598,
+    "cagr": 0.023795595265355685,
+    "vol": 0.23285560727728724,
+    "max_drawdown": -0.6399366722417077,
+    "abs_max_drawdown": 0.6399366722417077
+   },
+   "returns_hash": "607894b9102b1b99"
+  },
+  {
+   "label": "main",
+   "role": "main",
+   "window": "INTL",
+   "bps": 20.0,
+   "country": "EWU",
+   "strategy": "spy_carver@EWU",
+   "params": {
+    "sigma_target": 0.16,
+    "vol_window": 20,
+    "trend_weight": 0.5,
+    "band": 0.1,
+    "cash_symbol": "CASH",
+    "fdm": 1.131574531594665,
+    "fdm_end": "1993-01-29",
+    "symbol": "EWU"
+   },
+   "kind": "stress",
+   "metrics": {
+    "sharpe": 0.1860382665636019,
+    "sharpe_tbill": 0.043728848272979605,
+    "cagr": 0.01446064998467489,
+    "vol": 0.10944698605908869,
+    "max_drawdown": -0.3118506204914957,
+    "abs_max_drawdown": 0.3118506204914957,
+    "turnover": 4.58560124772426,
+    "psr_excess": 0.20722336618133141,
+    "sharpe_vs_bench": -0.17024537700735476,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.04189792165906302,
+    "speed_limit_limit": 0.06745852747043199,
+    "speed_limit_pre_cost_sharpe": 0.26983410988172796,
+    "n_obs": 5786.0,
+    "period_start": "2000-01-03",
+    "period_end": "2022-12-30",
+    "dsr": 3.951265109547464e-08
+   },
+   "bench": {
+    "sharpe": 0.21757294321119494,
+    "sharpe_tbill": 0.1506706004065581,
+    "cagr": 0.023751073230291464,
+    "vol": 0.23285536745962457,
+    "max_drawdown": -0.6399366722417077,
+    "abs_max_drawdown": 0.6399366722417077
+   },
+   "returns_hash": "fad12f5607cc8688"
+  },
+  {
+   "label": "main",
+   "role": "main",
+   "window": "INTL",
+   "bps": 10.0,
+   "country": "EWC",
+   "strategy": "spy_carver@EWC",
+   "params": {
+    "sigma_target": 0.16,
+    "vol_window": 20,
+    "trend_weight": 0.5,
+    "band": 0.1,
+    "cash_symbol": "CASH",
+    "fdm": 1.131574531594665,
+    "fdm_end": "1993-01-29",
+    "symbol": "EWC"
+   },
+   "kind": "robustness_intl",
+   "metrics": {
+    "sharpe": 0.48472185373375826,
+    "sharpe_tbill": 0.35544353957411334,
+    "cagr": 0.052447871510677535,
+    "vol": 0.12047542546032555,
+    "max_drawdown": -0.2658055446720913,
+    "abs_max_drawdown": 0.2658055446720913,
+    "turnover": 4.51284312595006,
+    "psr_excess": 0.2126449421196922,
+    "sharpe_vs_bench": -0.16660913077533065,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.03745861953761027,
+    "speed_limit_limit": 0.13054511831784213,
+    "speed_limit_pre_cost_sharpe": 0.5221804732713685,
+    "n_obs": 5786.0,
+    "period_start": "2000-01-03",
+    "period_end": "2022-12-30",
+    "dsr": 4.33940092093299e-05
+   },
+   "bench": {
+    "sharpe": 0.373749085596971,
+    "sharpe_tbill": 0.305975921453348,
+    "cagr": 0.061174579561012354,
+    "vol": 0.22990290961618642,
+    "max_drawdown": -0.6075023679439577,
+    "abs_max_drawdown": 0.6075023679439577
+   },
+   "returns_hash": "b585927ab9e13b05"
+  },
+  {
+   "label": "main",
+   "role": "main",
+   "window": "INTL",
+   "bps": 20.0,
+   "country": "EWC",
+   "strategy": "spy_carver@EWC",
+   "params": {
+    "sigma_target": 0.16,
+    "vol_window": 20,
+    "trend_weight": 0.5,
+    "band": 0.1,
+    "cash_symbol": "CASH",
+    "fdm": 1.131574531594665,
+    "fdm_end": "1993-01-29",
+    "symbol": "EWC"
+   },
+   "kind": "stress",
+   "metrics": {
+    "sharpe": 0.44721942926242764,
+    "sharpe_tbill": 0.31797754261958827,
+    "cagr": 0.04771583865037332,
+    "vol": 0.12050937280641641,
+    "max_drawdown": -0.283130302711491,
+    "abs_max_drawdown": 0.283130302711491,
+    "turnover": 4.51011471397096,
+    "psr_excess": 0.17718125638929144,
+    "sharpe_vs_bench": -0.19359618199057668,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.037425426827305035,
+    "speed_limit_limit": 0.1305175707292594,
+    "speed_limit_pre_cost_sharpe": 0.5220702829170376,
+    "n_obs": 5786.0,
+    "period_start": "2000-01-03",
+    "period_end": "2022-12-30",
+    "dsr": 2.0154780655645688e-05
+   },
+   "bench": {
+    "sharpe": 0.3735563576379283,
+    "sharpe_tbill": 0.3057849364222829,
+    "cagr": 0.061128432017441,
+    "vol": 0.2299088299126689,
+    "max_drawdown": -0.6075023679439577,
+    "abs_max_drawdown": 0.6075023679439577
+   },
+   "returns_hash": "19048653ac0c1163"
+  },
+  {
+   "label": "main",
+   "role": "main",
+   "window": "INTL",
+   "bps": 10.0,
+   "country": "EWA",
+   "strategy": "spy_carver@EWA",
+   "params": {
+    "sigma_target": 0.16,
+    "vol_window": 20,
+    "trend_weight": 0.5,
+    "band": 0.1,
+    "cash_symbol": "CASH",
+    "fdm": 1.131574531594665,
+    "fdm_end": "1993-01-29",
+    "symbol": "EWA"
+   },
+   "kind": "robustness_intl",
+   "metrics": {
+    "sharpe": 0.3308939459099434,
+    "sharpe_tbill": 0.21072680878332017,
+    "cagr": 0.03505506136233705,
+    "vol": 0.12960729020931244,
+    "max_drawdown": -0.28197226605908554,
+    "abs_max_drawdown": 0.28197226605908554,
+    "turnover": 5.1811978903900995,
+    "psr_excess": 0.04815194718687288,
+    "sharpe_vs_bench": -0.3462845468824008,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.039976130061994186,
+    "speed_limit_limit": 0.09271751899298439,
+    "speed_limit_pre_cost_sharpe": 0.37087007597193755,
+    "n_obs": 5786.0,
+    "period_start": "2000-01-03",
+    "period_end": "2022-12-30",
+    "dsr": 1.5929464375896707e-06
+   },
+   "bench": {
+    "sharpe": 0.4098615085375919,
+    "sharpe_tbill": 0.35268119646444507,
+    "cagr": 0.07730906518372671,
+    "vol": 0.27246942895324927,
+    "max_drawdown": -0.6698002591738581,
+    "abs_max_drawdown": 0.6698002591738581
+   },
+   "returns_hash": "5931ccabab34b0ca"
+  },
+  {
+   "label": "main",
+   "role": "main",
+   "window": "INTL",
+   "bps": 20.0,
+   "country": "EWA",
+   "strategy": "spy_carver@EWA",
+   "params": {
+    "sigma_target": 0.16,
+    "vol_window": 20,
+    "trend_weight": 0.5,
+    "band": 0.1,
+    "cash_symbol": "CASH",
+    "fdm": 1.131574531594665,
+    "fdm_end": "1993-01-29",
+    "symbol": "EWA"
+   },
+   "kind": "stress",
+   "metrics": {
+    "sharpe": 0.2908812475764314,
+    "sharpe_tbill": 0.17072852528272264,
+    "cagr": 0.029704202779951006,
+    "vol": 0.12962300848080704,
+    "max_drawdown": -0.29617587267804846,
+    "abs_max_drawdown": 0.29617587267804846,
+    "turnover": 5.178130070189324,
+    "psr_excess": 0.03695346563739049,
+    "sharpe_vs_bench": -0.3721447326070597,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.0399476152488471,
+    "speed_limit_limit": 0.0926941195185314,
+    "speed_limit_pre_cost_sharpe": 0.3707764780741256,
+    "n_obs": 5786.0,
+    "period_start": "2000-01-03",
+    "period_end": "2022-12-30",
+    "dsr": 6.075818437256686e-07
+   },
+   "bench": {
+    "sharpe": 0.40970167490924897,
+    "sharpe_tbill": 0.3525214187220822,
+    "cagr": 0.07726221599605965,
+    "vol": 0.27246973827261994,
+    "max_drawdown": -0.6698002591738581,
+    "abs_max_drawdown": 0.6698002591738581
+   },
+   "returns_hash": "c66452358ca1b12c"
+  },
+  {
+   "label": "main",
+   "role": "main",
+   "window": "INTL",
+   "bps": 10.0,
+   "country": "EWL",
+   "strategy": "spy_carver@EWL",
+   "params": {
+    "sigma_target": 0.16,
+    "vol_window": 20,
+    "trend_weight": 0.5,
+    "band": 0.1,
+    "cash_symbol": "CASH",
+    "fdm": 1.131574531594665,
+    "fdm_end": "1993-01-29",
+    "symbol": "EWL"
+   },
+   "kind": "robustness_intl",
+   "metrics": {
+    "sharpe": 0.48704791589938917,
+    "sharpe_tbill": 0.3489323009057244,
+    "cagr": 0.049758791373525124,
+    "vol": 0.11279491589150828,
+    "max_drawdown": -0.21710716408800423,
+    "abs_max_drawdown": 0.21710716408800423,
+    "turnover": 4.274222638587612,
+    "psr_excess": 0.2042245430962185,
+    "sharpe_vs_bench": -0.17270898750070493,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.03789375261114402,
+    "speed_limit_limit": 0.13123541712763329,
+    "speed_limit_pre_cost_sharpe": 0.5249416685105331,
+    "n_obs": 5786.0,
+    "period_start": "2000-01-03",
+    "period_end": "2022-12-30",
+    "dsr": 4.440295935281835e-05
+   },
+   "bench": {
+    "sharpe": 0.38200315769578025,
+    "sharpe_tbill": 0.308023089958733,
+    "cagr": 0.059942086490874624,
+    "vol": 0.210617552132256,
+    "max_drawdown": -0.5161764550543556,
+    "abs_max_drawdown": 0.5161764550543556
+   },
+   "returns_hash": "e1927c73ca1d7163"
+  },
+  {
+   "label": "main",
+   "role": "main",
+   "window": "INTL",
+   "bps": 20.0,
+   "country": "EWL",
+   "strategy": "spy_carver@EWL",
+   "params": {
+    "sigma_target": 0.16,
+    "vol_window": 20,
+    "trend_weight": 0.5,
+    "band": 0.1,
+    "cash_symbol": "CASH",
+    "fdm": 1.131574531594665,
+    "fdm_end": "1993-01-29",
+    "symbol": "EWL"
+   },
+   "kind": "stress",
+   "metrics": {
+    "sharpe": 0.44908534534985173,
+    "sharpe_tbill": 0.3110053304673074,
+    "cagr": 0.04528301628575471,
+    "vol": 0.11282054033487637,
+    "max_drawdown": -0.23105347323563796,
+    "abs_max_drawdown": 0.23105347323563796,
+    "turnover": 4.271868446457278,
+    "psr_excess": 0.16772917095780276,
+    "sharpe_vs_bench": -0.20128951099438627,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.037864279268450804,
+    "speed_limit_limit": 0.1312034759716883,
+    "speed_limit_pre_cost_sharpe": 0.5248139038867532,
+    "n_obs": 5786.0,
+    "period_start": "2000-01-03",
+    "period_end": "2022-12-30",
+    "dsr": 2.046403445310485e-05
+   },
+   "bench": {
+    "sharpe": 0.38179442424089477,
+    "sharpe_tbill": 0.30781531447888544,
+    "cagr": 0.05989599254501354,
+    "vol": 0.21062028868272364,
+    "max_drawdown": -0.5161764550543556,
+    "abs_max_drawdown": 0.5161764550543556
+   },
+   "returns_hash": "d25a3be907c93c00"
+  },
+  {
+   "label": "main",
+   "role": "main",
+   "window": "INTL",
+   "bps": 10.0,
+   "country": "EWQ",
+   "strategy": "spy_carver@EWQ",
+   "params": {
+    "sigma_target": 0.16,
+    "vol_window": 20,
+    "trend_weight": 0.5,
+    "band": 0.1,
+    "cash_symbol": "CASH",
+    "fdm": 1.131574531594665,
+    "fdm_end": "1993-01-29",
+    "symbol": "EWQ"
+   },
+   "kind": "robustness_intl",
+   "metrics": {
+    "sharpe": 0.26364277930625474,
+    "sharpe_tbill": 0.1331290224787235,
+    "cagr": 0.024624360062074357,
+    "vol": 0.11935239875553555,
+    "max_drawdown": -0.2799088957002276,
+    "abs_max_drawdown": 0.2799088957002276,
+    "turnover": 5.327733590067593,
+    "psr_excess": 0.1671060048606664,
+    "sharpe_vs_bench": -0.20149605204331192,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.0446386804590343,
+    "speed_limit_limit": 0.07707036494132224,
+    "speed_limit_pre_cost_sharpe": 0.308281459765289,
+    "n_obs": 5786.0,
+    "period_start": "2000-01-03",
+    "period_end": "2022-12-30",
+    "dsr": 2.957028947814244e-07
+   },
+   "bench": {
+    "sharpe": 0.2751007931698017,
+    "sharpe_tbill": 0.21467996749250798,
+    "cagr": 0.03831282445763229,
+    "vol": 0.25787659184922535,
+    "max_drawdown": -0.6140730669317751,
+    "abs_max_drawdown": 0.6140730669317751
+   },
+   "returns_hash": "bb32d9d44eef00a8"
+  },
+  {
+   "label": "main",
+   "role": "main",
+   "window": "INTL",
+   "bps": 20.0,
+   "country": "EWQ",
+   "strategy": "spy_carver@EWQ",
+   "params": {
+    "sigma_target": 0.16,
+    "vol_window": 20,
+    "trend_weight": 0.5,
+    "band": 0.1,
+    "cash_symbol": "CASH",
+    "fdm": 1.131574531594665,
+    "fdm_end": "1993-01-29",
+    "symbol": "EWQ"
+   },
+   "kind": "stress",
+   "metrics": {
+    "sharpe": 0.2190493059343565,
+    "sharpe_tbill": 0.08854922105237097,
+    "cagr": 0.01918626302713844,
+    "vol": 0.11935826330468317,
+    "max_drawdown": -0.3072099492182878,
+    "abs_max_drawdown": 0.3072099492182878,
+    "turnover": 5.324532289168555,
+    "psr_excess": 0.13682666353326556,
+    "sharpe_vs_bench": -0.22842835199278438,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.044609666241345526,
+    "speed_limit_limit": 0.07706715960426189,
+    "speed_limit_pre_cost_sharpe": 0.30826863841704755,
+    "n_obs": 5786.0,
+    "period_start": "2000-01-03",
+    "period_end": "2022-12-30",
+    "dsr": 9.413913376610239e-08
+   },
+   "bench": {
+    "sharpe": 0.2749319436593913,
+    "sharpe_tbill": 0.21451200607409834,
+    "cagr": 0.03826767110847529,
+    "vol": 0.2578803469203231,
+    "max_drawdown": -0.6140730669317749,
+    "abs_max_drawdown": 0.6140730669317749
+   },
+   "returns_hash": "f49ceabddae8ca83"
+  },
+  {
+   "label": "main",
+   "role": "main",
+   "window": "DEEPHIST",
+   "bps": 10.0,
+   "country": null,
+   "strategy": "deephist|spy_carver",
+   "params": {
+    "sigma_target": 0.16,
+    "vol_window": 20,
+    "trend_weight": 0.5,
+    "band": 0.1,
+    "cash_symbol": "CASH",
+    "fdm": 1.131574531594665,
+    "fdm_end": "1993-01-29"
+   },
+   "kind": "robustness_deephist",
+   "metrics": {
+    "sharpe": 0.6693465148146349,
+    "sharpe_tbill": 1.1564218307759881,
+    "cagr": 0.07809895894438923,
+    "vol": 0.12427194394208951,
+    "max_drawdown": -0.4349508408448597,
+    "abs_max_drawdown": 0.4349508408448597,
+    "turnover": 2.0051126954864373,
+    "psr_excess": null,
+    "sharpe_vs_bench": -0.15875529279733622,
+    "dsr": null,
+    "speed_limit_pass": null,
+    "speed_limit_cost": null,
+    "n_obs": 396.0,
+    "period_start": "1928-01-31",
+    "period_end": "1960-12-31"
+   },
+   "bench": {
+    "sharpe": 0.47314876656130483,
+    "sharpe_tbill": 1.1550328150795655,
+    "cagr": 0.08676071220485926,
+    "vol": 0.2332023281838092,
+    "max_drawdown": -0.8365224657023862,
+    "abs_max_drawdown": 0.8365224657023862
+   },
+   "returns_hash": null
+  }
+ ],
+ "registry_match": [],
+ "reproduced": null,
+ "rows_logged": 15,
+ "trials_added": 15,
+ "data_fingerprints": {
+  "INTL/EWJ": "fd42a3515faf455e",
+  "INTL/EWG": "586024a9f4491ec3",
+  "INTL/EWU": "0d6f97d9445773ac",
+  "INTL/EWC": "25f873031778316c",
+  "INTL/EWA": "35488f839cda6cc1",
+  "INTL/EWL": "4af3bc0323628e4c",
+  "INTL/EWQ": "f067e47212e8ff48",
+  "DEEPHIST": "a8aacbf2dea4bad5"
+ },
+ "family_rebuild": {
+  "rebuilt": [
+   {
+    "prereg": "rerun-r3-1-spy-carver",
+    "returns_hash": "42ed01ba27ccb200"
+   },
+   {
+    "prereg": "rerun-r3-1-spy-carver",
+    "returns_hash": "648dbdb27414935c"
+   },
+   {
+    "prereg": "rerun-r3-1-spy-carver",
+    "returns_hash": "6b905497e37eeda6"
+   },
+   {
+    "prereg": "rerun-r3-1-spy-carver",
+    "returns_hash": "23482bf3e4273470"
+   },
+   {
+    "prereg": "rerun-r3-1-spy-carver",
+    "returns_hash": "74211c62671b7a3e"
+   },
+   {
+    "prereg": "rerun-r3-1-spy-carver",
+    "returns_hash": "150abe39530906c9"
+   },
+   {
+    "prereg": "rerun-r3-1-spy-carver",
+    "returns_hash": "8d07ebc9be4973c4"
+   },
+   {
+    "prereg": "rerun-r3-1-spy-carver",
+    "returns_hash": "657c24e99767c9f8"
+   },
+   {
+    "prereg": "rerun-r3-1-spy-carver",
+    "returns_hash": "cfc41c8ff4a4d5f7"
+   },
+   {
+    "prereg": "rerun-r3-1-spy-carver",
+    "returns_hash": "9b66510a6d36d36e"
+   },
+   {
+    "prereg": "rerun-r3-1-spy-carver",
+    "returns_hash": "1f2b3b7791a69842"
+   },
+   {
+    "prereg": "rerun-r3-1-spy-carver",
+    "returns_hash": "565552ad7e55780c"
+   }
+  ],
+  "unresolved": []
+ },
+ "venue": "mac_sandbox"
+}
