@@ -7,13 +7,13 @@
   "halt_safe": false,
   "resync": false
  },
- "generated_at": "2026-11-01T18:23:20-05:00",
+ "generated_at": "2026-11-01T19:15:04-05:00",
  "health": "green",
  "last_successful_run": null,
  "metrics": {
   "score_input_psi": "not applicable (no logged score inputs for this strategy)"
  },
- "monitor_run_id": "41360874148",
+ "monitor_run_id": "41365181120",
  "open_alerts": [],
  "open_alerts_detail": [],
  "role": "growth",
