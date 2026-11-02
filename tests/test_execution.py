@@ -304,8 +304,9 @@ def test_fill_slippage_sign_and_simulator():
                                 index=idx)}
     sim = simulate_equity({"session": "2026-10-26", "cash": 10_000, "positions_value": {}},
                           [{"fill_date": "2026-10-27", "weights": {"SPY": 1.0}, "trade": True}], bars, idx,
-                          RebalanceConfig(cash_buffer=0.0, band=0.0), slippage_bps=0)
-    assert sim.iloc[0] == 10_000 and sim.iloc[-1] == pytest.approx(10_000 * 104 / 100)
+                          RebalanceConfig(cash_buffer=0.01, band=0.0), slippage_bps=0)
+    # 99 shares at 100 fit the never-borrow budget (99.5% of cash), so nothing is clipped
+    assert sim.iloc[0] == 10_000 and sim.iloc[-1] == pytest.approx(100 + 99 * 104)
     tr = tracking(sim * 1.0, sim)
     assert tr["cumulative_gap"] == pytest.approx(0.0)
 

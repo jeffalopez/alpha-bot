@@ -2090,7 +2090,7 @@
     }
    },
    {
-    "md": "# Paper run 2026-10-28: test_vehicle_mix (execute)\n\n- **Status:** ok\n- Params: `{}`\n- Order policy: collar \u00b12.0% around the prior close (limit-on-open whole shares, `day` limit fractional; unfilled legs retried up to 3\u00d7)\n- Rebalance: monthly \u00b7 decision day: False \u00b7 last decision 2026-09-30 \u00b7 trade reason: **repair**\n\n## Account\n\n| Equity | Cash | Buying power (non-margin) | Equity at last close |\n|---:|---:|---:|---:|\n| $99,018.11 | $2,704.04 | $2,704.04 | $99,018.11 |\n\n## Positions (before this run's orders)\n\n| Symbol | Qty | Close | Value | Weight |\n|---|---:|---:|---:|---:|\n| BIL | 497 | $96.31 | $47,864.65 | 48.34% |\n| SPY | 128 | $378.51 | $48,449.43 | 48.93% |\n\n## Plan\n\n- Turnover 1.41% (limit 103.00%); buys $1,059.63, sells $335.95; equity used $99,018.11\n\n## Orders (4)\n\n| Symbol | Side | Qty | TIF | Type | Limit | Est. price | Est. notional | Status | Client order id |\n|---|---|---:|---|---|---:|---:|---:|---|---|\n| BIL | sell | 3 | opg | limit | $94.39 | $96.31 | $288.92 | submitted / broker: accepted | `ab-20261028-d6e470-BIL-sw` |\n| BIL | sell | 0.488334 | day | limit | $94.39 | $96.31 | $47.03 | submitted / broker: accepted | `ab-20261028-d6e470-BIL-sf` |\n| SPY | buy | 2 | opg | limit | $386.08 | $378.51 | $757.02 | submitted / broker: accepted | `ab-20261028-d6e470-SPY-bw` |\n| SPY | buy | 0.799458 | day | limit | $386.08 | $378.51 | $302.60 | submitted / broker: accepted | `ab-20261028-d6e470-SPY-bf` |\n\n## Safeguards\n\n| Check | Symbol | OK | Action | Detail |\n|---|---|---|---|---|\n| reconciliation |  | \u2705 | none | 2 broker positions match expected |\n| benchmark_data |  | \u2705 | none | SPY current through 2026-10-27 |\n| weights_valid |  | \u2705 | none | 2 names, gross 0.9800 |\n| frozen_weight |  | \u2705 | none | 0 frozen, 0.0% of target weight |\n| turnover |  | \u2705 | none | turnover 1.4% \u2264 limit 103.0% |\n| order_sanity |  | \u2705 | none | 4 orders, buys $1,060, sells $336 |\n\n## Performance since start\n\n- Start: close of 2026-10-26, equity $100,000.00\n- Paper: **-0.98%** \u00b7 SPY (price return, split-adjusted): **-1.92%**\n- Sharpe since start: n/a (1 daily returns; needs 20 trading days)\n\n## Shadow test (paper vs simulator)\n\n- Simulator: fills each logged target at the open with 5 bps slippage (backtest convention), marks at the close.\n- Days compared: 1; paper -0.98% vs simulated -1.04%; cumulative gap **+0.06%**; annualized tracking error n/a\n- Latest fills vs official open: n=2, notional-weighted +0.0 bps; all-time n=2, +0.0 bps (positive = worse than the open)\n\n| Fill date | Symbol | Side | Qty | Fill | Open | Slippage |\n|---|---|---|---:|---:|---:|---:|\n| 2026-10-27 | BIL | buy | 497 | $96.33 | $96.33 | +0.0 bps |\n| 2026-10-27 | SPY | buy | 128 | $386.10 | $386.10 | +0.0 bps |\n\n## Reconciliation\n\n- Previous run fill date: 2026-10-27, orders tracked: 2, never submitted: 0, unknown orders: 0",
+    "md": "# Paper run 2026-10-28: test_vehicle_mix (execute)\n\n- **Status:** ok\n- Params: `{}`\n- Order policy: collar \u00b12.0% around the prior close (limit-on-open whole shares, `day` limit fractional; unfilled legs retried up to 3\u00d7)\n- Rebalance: monthly \u00b7 decision day: False \u00b7 last decision 2026-09-30 \u00b7 trade reason: **repair**\n\n## Account\n\n| Equity | Cash | Buying power (non-margin) | Equity at last close |\n|---:|---:|---:|---:|\n| $99,018.11 | $2,704.04 | $2,704.04 | $99,018.11 |\n\n## Positions (before this run's orders)\n\n| Symbol | Qty | Close | Value | Weight |\n|---|---:|---:|---:|---:|\n| BIL | 497 | $96.31 | $47,864.65 | 48.34% |\n| SPY | 128 | $378.51 | $48,449.43 | 48.93% |\n\n## Plan\n\n- Turnover 1.41% (limit 103.00%); buys $1,059.63, sells $335.95; equity used $99,018.11\n\n## Orders (4)\n\n| Symbol | Side | Qty | TIF | Type | Limit | Est. price | Est. notional | Status | Client order id |\n|---|---|---:|---|---|---:|---:|---:|---|---|\n| BIL | sell | 3 | opg | limit | $94.39 | $96.31 | $288.92 | submitted / broker: accepted | `ab-20261028-d6e470-BIL-sw` |\n| BIL | sell | 0.488334 | day | limit | $94.39 | $96.31 | $47.03 | submitted / broker: accepted | `ab-20261028-d6e470-BIL-sf` |\n| SPY | buy | 2 | opg | limit | $386.08 | $378.51 | $757.02 | submitted / broker: accepted | `ab-20261028-d6e470-SPY-bw` |\n| SPY | buy | 0.799458 | day | limit | $386.08 | $378.51 | $302.60 | submitted / broker: accepted | `ab-20261028-d6e470-SPY-bf` |\n\n## Safeguards\n\n| Check | Symbol | OK | Action | Detail |\n|---|---|---|---|---|\n| reconciliation |  | \u2705 | none | 2 broker positions match expected |\n| benchmark_data |  | \u2705 | none | SPY current through 2026-10-27 |\n| weights_valid |  | \u2705 | none | 2 names, gross 0.9800 |\n| frozen_weight |  | \u2705 | none | 0 frozen, 0.0% of target weight |\n| turnover |  | \u2705 | none | turnover 1.4% \u2264 limit 103.0% |\n| order_sanity |  | \u2705 | none | 4 orders, buys $1,060, sells $336 |\n\n## Performance since start\n\n- Start: close of 2026-10-26, equity $100,000.00\n- Paper: **-0.98%** \u00b7 SPY (price return, split-adjusted): **-1.92%**\n- Sharpe since start: n/a (1 daily returns; needs 20 trading days)\n\n## Shadow test (paper vs simulator)\n\n- Simulator: fills each logged target at the open with 5 bps slippage (backtest convention), marks at the close.\n- Days compared: 1; paper -0.98% vs simulated -1.03%; cumulative gap **+0.05%**; annualized tracking error n/a\n- Latest fills vs official open: n=2, notional-weighted +0.0 bps; all-time n=2, +0.0 bps (positive = worse than the open)\n\n| Fill date | Symbol | Side | Qty | Fill | Open | Slippage |\n|---|---|---|---:|---:|---:|---:|\n| 2026-10-27 | BIL | buy | 497 | $96.33 | $96.33 | +0.0 bps |\n| 2026-10-27 | SPY | buy | 128 | $386.10 | $386.10 | +0.0 bps |\n\n## Reconciliation\n\n- Previous run fill date: 2026-10-27, orders tracked: 2, never submitted: 0, unknown orders: 0",
     "report": {
      "account": {
       "account_number": null,
@@ -2275,17 +2275,17 @@
        "n": 2,
        "weighted_bps": 0.0
       },
-      "sim_equity_last": 98957.18101986955,
+      "sim_equity_last": 98969.46483851204,
       "spy_return": -0.01916678411767203,
       "spy_total_return": -0.01916678411767203,
       "start_equity": 100000.0,
       "start_session": "2026-10-26",
       "tracking": {
-       "cumulative_gap": 0.000609318000911907,
+       "cumulative_gap": 0.0004864798144870175,
        "days": 1,
-       "last_day_gap": 0.000609318000911907,
+       "last_day_gap": 0.0004864798144870175,
        "paper_return": -0.009818871800392648,
-       "sim_return": -0.010428189801304555,
+       "sim_return": -0.010305351614879665,
        "te_annualized": null
       }
      },
@@ -2374,7 +2374,7 @@
     }
    },
    {
-    "md": "# Paper run 2026-10-29: test_vehicle_mix (execute)\n\n- **Status:** ok\n- Params: `{}`\n- Order policy: collar \u00b12.0% around the prior close (limit-on-open whole shares, `day` limit fractional; unfilled legs retried up to 3\u00d7)\n- Rebalance: monthly \u00b7 decision day: False \u00b7 last decision 2026-09-30 \u00b7 trade reason: **None**\n- Note: not a rebalance day (monthly; last decision 2026-09-30): holding\n\n## Account\n\n| Equity | Cash | Buying power (non-margin) | Equity at last close |\n|---:|---:|---:|---:|\n| $98,345.49 | $1,980.00 | $1,980.00 | $98,345.49 |\n\n## Positions (before this run's orders)\n\n| Symbol | Qty | Close | Value | Weight |\n|---|---:|---:|---:|---:|\n| BIL | 493.512 | $96.33 | $47,539.18 | 48.34% |\n| SPY | 130.799 | $373.29 | $48,826.31 | 49.65% |\n\n## Orders (0)\n\n(none)\n\n## Safeguards\n\n| Check | Symbol | OK | Action | Detail |\n|---|---|---|---|---|\n| reconciliation |  | \u2705 | none | 2 broker positions match expected |\n| benchmark_data |  | \u2705 | none | SPY current through 2026-10-28 |\n\n## Performance since start\n\n- Start: close of 2026-10-26, equity $100,000.00\n- Paper: **-1.65%** \u00b7 SPY (price return, split-adjusted): **-3.27%**\n- Sharpe since start: n/a (2 daily returns; needs 20 trading days)\n\n## Shadow test (paper vs simulator)\n\n- Simulator: fills each logged target at the open with 5 bps slippage (backtest convention), marks at the close.\n- Days compared: 2; paper -1.65% vs simulated -1.72%; cumulative gap **+0.06%**; annualized tracking error +0.68%\n- Latest fills vs official open: n=4, notional-weighted +0.0 bps; all-time n=6, +0.0 bps (positive = worse than the open)\n\n| Fill date | Symbol | Side | Qty | Fill | Open | Slippage |\n|---|---|---|---:|---:|---:|---:|\n| 2026-10-28 | BIL | sell | 0.488334 | $96.36 | $96.36 | -0.0 bps |\n| 2026-10-28 | BIL | sell | 3 | $96.36 | $96.36 | -0.0 bps |\n| 2026-10-28 | SPY | buy | 0.799458 | $378.70 | $378.70 | +0.0 bps |\n| 2026-10-28 | SPY | buy | 2 | $378.70 | $378.70 | +0.0 bps |\n\n## Reconciliation\n\n- Previous run fill date: 2026-10-28, orders tracked: 4, never submitted: 0, unknown orders: 0",
+    "md": "# Paper run 2026-10-29: test_vehicle_mix (execute)\n\n- **Status:** ok\n- Params: `{}`\n- Order policy: collar \u00b12.0% around the prior close (limit-on-open whole shares, `day` limit fractional; unfilled legs retried up to 3\u00d7)\n- Rebalance: monthly \u00b7 decision day: False \u00b7 last decision 2026-09-30 \u00b7 trade reason: **None**\n- Note: not a rebalance day (monthly; last decision 2026-09-30): holding\n\n## Account\n\n| Equity | Cash | Buying power (non-margin) | Equity at last close |\n|---:|---:|---:|---:|\n| $98,345.49 | $1,980.00 | $1,980.00 | $98,345.49 |\n\n## Positions (before this run's orders)\n\n| Symbol | Qty | Close | Value | Weight |\n|---|---:|---:|---:|---:|\n| BIL | 493.512 | $96.33 | $47,539.18 | 48.34% |\n| SPY | 130.799 | $373.29 | $48,826.31 | 49.65% |\n\n## Orders (0)\n\n(none)\n\n## Safeguards\n\n| Check | Symbol | OK | Action | Detail |\n|---|---|---|---|---|\n| reconciliation |  | \u2705 | none | 2 broker positions match expected |\n| benchmark_data |  | \u2705 | none | SPY current through 2026-10-28 |\n\n## Performance since start\n\n- Start: close of 2026-10-26, equity $100,000.00\n- Paper: **-1.65%** \u00b7 SPY (price return, split-adjusted): **-3.27%**\n- Sharpe since start: n/a (2 daily returns; needs 20 trading days)\n\n## Shadow test (paper vs simulator)\n\n- Simulator: fills each logged target at the open with 5 bps slippage (backtest convention), marks at the close.\n- Days compared: 2; paper -1.65% vs simulated -1.70%; cumulative gap **+0.05%**; annualized tracking error +0.54%\n- Latest fills vs official open: n=4, notional-weighted +0.0 bps; all-time n=6, +0.0 bps (positive = worse than the open)\n\n| Fill date | Symbol | Side | Qty | Fill | Open | Slippage |\n|---|---|---|---:|---:|---:|---:|\n| 2026-10-28 | BIL | sell | 0.488334 | $96.36 | $96.36 | -0.0 bps |\n| 2026-10-28 | BIL | sell | 3 | $96.36 | $96.36 | -0.0 bps |\n| 2026-10-28 | SPY | buy | 0.799458 | $378.70 | $378.70 | +0.0 bps |\n| 2026-10-28 | SPY | buy | 2 | $378.70 | $378.70 | +0.0 bps |\n\n## Reconciliation\n\n- Previous run fill date: 2026-10-28, orders tracked: 4, never submitted: 0, unknown orders: 0",
     "report": {
      "account": {
       "account_number": null,
@@ -2495,18 +2495,18 @@
        "n": 4,
        "weighted_bps": 0.0
       },
-      "sim_equity_last": 98284.89466428467,
+      "sim_equity_last": 98296.49659818468,
       "spy_return": -0.03269280849303069,
       "spy_total_return": -0.03269280849303069,
       "start_equity": 100000.0,
       "start_session": "2026-10-26",
       "tracking": {
-       "cumulative_gap": 0.0006059344501042618,
+       "cumulative_gap": 0.0004899151111041888,
        "days": 2,
-       "last_day_gap": 7.634752402507772e-07,
+       "last_day_gap": 6.810108373223045e-06,
        "paper_return": -0.016545118907049017,
-       "sim_return": -0.01715105335715328,
-       "te_annualized": 0.006831007608702195
+       "sim_return": -0.017035034018153206,
+       "te_annualized": 0.005384279097277094
       }
      },
      "positions": {
@@ -2603,7 +2603,7 @@
     }
    },
    {
-    "md": "# Paper run 2026-10-30: test_vehicle_mix (execute)\n\n- **Status:** ok\n- Params: `{}`\n- Order policy: collar \u00b12.0% around the prior close (limit-on-open whole shares, `day` limit fractional; unfilled legs retried up to 3\u00d7)\n- Rebalance: monthly \u00b7 decision day: False \u00b7 last decision 2026-09-30 \u00b7 trade reason: **None**\n- Note: not a rebalance day (monthly; last decision 2026-09-30): holding\n\n## Account\n\n| Equity | Cash | Buying power (non-margin) | Equity at last close |\n|---:|---:|---:|---:|\n| $98,781.34 | $1,980.00 | $1,980.00 | $98,781.34 |\n\n## Positions (before this run's orders)\n\n| Symbol | Qty | Close | Value | Weight |\n|---|---:|---:|---:|---:|\n| BIL | 493.512 | $96.34 | $47,543.09 | 48.13% |\n| SPY | 130.799 | $376.59 | $49,258.25 | 49.87% |\n\n## Orders (0)\n\n(none)\n\n## Safeguards\n\n| Check | Symbol | OK | Action | Detail |\n|---|---|---|---|---|\n| reconciliation |  | \u2705 | none | 2 broker positions match expected |\n| benchmark_data |  | \u2705 | none | SPY current through 2026-10-29 |\n\n## Performance since start\n\n- Start: close of 2026-10-26, equity $100,000.00\n- Paper: **-1.22%** \u00b7 SPY (price return, split-adjusted): **-2.41%**\n- Sharpe since start: n/a (3 daily returns; needs 20 trading days)\n\n## Shadow test (paper vs simulator)\n\n- Simulator: fills each logged target at the open with 5 bps slippage (backtest convention), marks at the close.\n- Days compared: 3; paper -1.22% vs simulated -1.28%; cumulative gap **+0.06%**; annualized tracking error +0.56%\n- Latest fills vs official open: n=4, notional-weighted +0.0 bps; all-time n=6, +0.0 bps (positive = worse than the open)\n\n| Fill date | Symbol | Side | Qty | Fill | Open | Slippage |\n|---|---|---|---:|---:|---:|---:|\n| 2026-10-28 | BIL | sell | 0.488334 | $96.36 | $96.36 | -0.0 bps |\n| 2026-10-28 | BIL | sell | 3 | $96.36 | $96.36 | -0.0 bps |\n| 2026-10-28 | SPY | buy | 0.799458 | $378.70 | $378.70 | +0.0 bps |\n| 2026-10-28 | SPY | buy | 2 | $378.70 | $378.70 | +0.0 bps |\n\n## Reconciliation\n\n- Previous run fill date: None, orders tracked: 0, never submitted: 0, unknown orders: 0",
+    "md": "# Paper run 2026-10-30: test_vehicle_mix (execute)\n\n- **Status:** ok\n- Params: `{}`\n- Order policy: collar \u00b12.0% around the prior close (limit-on-open whole shares, `day` limit fractional; unfilled legs retried up to 3\u00d7)\n- Rebalance: monthly \u00b7 decision day: False \u00b7 last decision 2026-09-30 \u00b7 trade reason: **None**\n- Note: not a rebalance day (monthly; last decision 2026-09-30): holding\n\n## Account\n\n| Equity | Cash | Buying power (non-margin) | Equity at last close |\n|---:|---:|---:|---:|\n| $98,781.34 | $1,980.00 | $1,980.00 | $98,781.34 |\n\n## Positions (before this run's orders)\n\n| Symbol | Qty | Close | Value | Weight |\n|---|---:|---:|---:|---:|\n| BIL | 493.512 | $96.34 | $47,543.09 | 48.13% |\n| SPY | 130.799 | $376.59 | $49,258.25 | 49.87% |\n\n## Orders (0)\n\n(none)\n\n## Safeguards\n\n| Check | Symbol | OK | Action | Detail |\n|---|---|---|---|---|\n| reconciliation |  | \u2705 | none | 2 broker positions match expected |\n| benchmark_data |  | \u2705 | none | SPY current through 2026-10-29 |\n\n## Performance since start\n\n- Start: close of 2026-10-26, equity $100,000.00\n- Paper: **-1.22%** \u00b7 SPY (price return, split-adjusted): **-2.41%**\n- Sharpe since start: n/a (3 daily returns; needs 20 trading days)\n\n## Shadow test (paper vs simulator)\n\n- Simulator: fills each logged target at the open with 5 bps slippage (backtest convention), marks at the close.\n- Days compared: 3; paper -1.22% vs simulated -1.27%; cumulative gap **+0.05%**; annualized tracking error +0.44%\n- Latest fills vs official open: n=4, notional-weighted +0.0 bps; all-time n=6, +0.0 bps (positive = worse than the open)\n\n| Fill date | Symbol | Side | Qty | Fill | Open | Slippage |\n|---|---|---|---:|---:|---:|---:|\n| 2026-10-28 | BIL | sell | 0.488334 | $96.36 | $96.36 | -0.0 bps |\n| 2026-10-28 | BIL | sell | 3 | $96.36 | $96.36 | -0.0 bps |\n| 2026-10-28 | SPY | buy | 0.799458 | $378.70 | $378.70 | +0.0 bps |\n| 2026-10-28 | SPY | buy | 2 | $378.70 | $378.70 | +0.0 bps |\n\n## Reconciliation\n\n- Previous run fill date: None, orders tracked: 0, never submitted: 0, unknown orders: 0",
     "report": {
      "account": {
       "account_number": null,
@@ -2724,18 +2724,18 @@
        "n": 4,
        "weighted_bps": 0.0
       },
-      "sim_equity_last": 98720.47810216989,
+      "sim_equity_last": 98732.13410788003,
       "spy_return": -0.024135629385006907,
       "spy_total_return": -0.024135629385006907,
       "start_equity": 100000.0,
       "start_session": "2026-10-26",
       "tracking": {
-       "cumulative_gap": 0.000608616514943261,
+       "cumulative_gap": 0.000492056457841783,
        "days": 3,
-       "last_day_gap": -3.3990785741622176e-09,
+       "last_day_gap": -3.039734663978777e-08,
        "paper_return": -0.012186602463357898,
-       "sim_return": -0.01279521897830116,
-       "te_annualized": 0.005581011935708209
+       "sim_return": -0.012678658921199681,
+       "te_annualized": 0.00442792550066163
       }
      },
      "positions": {
@@ -2785,7 +2785,7 @@
     }
    },
    {
-    "md": "# Paper run 2026-11-02: test_vehicle_mix (execute)\n\n- **Status:** ok\n- Params: `{}`\n- Order policy: collar \u00b12.0% around the prior close (limit-on-open whole shares, `day` limit fractional; unfilled legs retried up to 3\u00d7)\n- Rebalance: monthly \u00b7 decision day: True \u00b7 last decision 2026-10-30 \u00b7 trade reason: **rebalance_day**\n- Note: bp_clipped (cash): buys reserve $20,185 at their limits > $1,970 available; cut by $18,251 (2 legs). The trade stays incomplete and the repair path buys the rest after the fills\n\n## Account\n\n| Equity | Cash | Buying power (non-margin) | Equity at last close |\n|---:|---:|---:|---:|\n| $99,157.99 | $1,980.00 | $1,980.00 | $99,157.99 |\n\n## Positions (before this run's orders)\n\n| Symbol | Qty | Close | Value | Weight |\n|---|---:|---:|---:|---:|\n| BIL | 493.512 | $96.36 | $47,557.08 | 47.96% |\n| SPY | 130.799 | $379.37 | $49,620.90 | 50.04% |\n\n## Plan\n\n- Turnover 39.92% (limit 60.00%); buys $19,789.69, sells $19,792.85; equity used $99,157.99\n\n## Orders (3)\n\n| Symbol | Side | Qty | TIF | Type | Limit | Est. price | Est. notional | Status | Client order id |\n|---|---|---:|---|---|---:|---:|---:|---|---|\n| BIL | sell | 205 | opg | limit | $94.44 | $96.36 | $19,754.76 | submitted / broker: accepted | `ab-20261102-d6e470-BIL-sw` |\n| BIL | sell | 0.395292 | day | limit | $94.44 | $96.36 | $38.09 | submitted / broker: accepted | `ab-20261102-d6e470-BIL-sf` |\n| SPY | buy | 5 | opg | limit | $386.95 | $379.37 | $1,896.83 | submitted / broker: accepted | `ab-20261102-d6e470-SPY-bw` |\n\n## Safeguards\n\n| Check | Symbol | OK | Action | Detail |\n|---|---|---|---|---|\n| reconciliation |  | \u2705 | none | 2 broker positions match expected |\n| benchmark_data |  | \u2705 | none | SPY current through 2026-10-30 |\n| weights_valid |  | \u2705 | none | 2 names, gross 0.9800 |\n| frozen_weight |  | \u2705 | none | 0 frozen, 0.0% of target weight |\n| turnover |  | \u2705 | none | turnover 39.9% \u2264 limit 60.0% |\n| order_sanity |  | \u2705 | none | 4 orders, buys $19,790, sells $19,793 |\n\n## Performance since start\n\n- Start: close of 2026-10-26, equity $100,000.00\n- Paper: **-0.84%** \u00b7 SPY (price return, split-adjusted): **-1.70%**\n- Sharpe since start: n/a (4 daily returns; needs 20 trading days)\n\n## Shadow test (paper vs simulator)\n\n- Simulator: fills each logged target at the open with 5 bps slippage (backtest convention), marks at the close.\n- Days compared: 4; paper -0.84% vs simulated -0.90%; cumulative gap **+0.06%**; annualized tracking error +0.48%\n- Latest fills vs official open: n=4, notional-weighted +0.0 bps; all-time n=6, +0.0 bps (positive = worse than the open)\n\n| Fill date | Symbol | Side | Qty | Fill | Open | Slippage |\n|---|---|---|---:|---:|---:|---:|\n| 2026-10-28 | BIL | sell | 0.488334 | $96.36 | $96.36 | -0.0 bps |\n| 2026-10-28 | BIL | sell | 3 | $96.36 | $96.36 | -0.0 bps |\n| 2026-10-28 | SPY | buy | 0.799458 | $378.70 | $378.70 | +0.0 bps |\n| 2026-10-28 | SPY | buy | 2 | $378.70 | $378.70 | +0.0 bps |\n\n## Reconciliation\n\n- Previous run fill date: None, orders tracked: 0, never submitted: 0, unknown orders: 0",
+    "md": "# Paper run 2026-11-02: test_vehicle_mix (execute)\n\n- **Status:** ok\n- Params: `{}`\n- Order policy: collar \u00b12.0% around the prior close (limit-on-open whole shares, `day` limit fractional; unfilled legs retried up to 3\u00d7)\n- Rebalance: monthly \u00b7 decision day: True \u00b7 last decision 2026-10-30 \u00b7 trade reason: **rebalance_day**\n- Note: bp_clipped (cash): buys reserve $20,185 at their limits > $1,970 available; cut by $18,251 (2 legs). The trade stays incomplete and the repair path buys the rest after the fills\n\n## Account\n\n| Equity | Cash | Buying power (non-margin) | Equity at last close |\n|---:|---:|---:|---:|\n| $99,157.99 | $1,980.00 | $1,980.00 | $99,157.99 |\n\n## Positions (before this run's orders)\n\n| Symbol | Qty | Close | Value | Weight |\n|---|---:|---:|---:|---:|\n| BIL | 493.512 | $96.36 | $47,557.08 | 47.96% |\n| SPY | 130.799 | $379.37 | $49,620.90 | 50.04% |\n\n## Plan\n\n- Turnover 39.92% (limit 60.00%); buys $19,789.69, sells $19,792.85; equity used $99,157.99\n\n## Orders (3)\n\n| Symbol | Side | Qty | TIF | Type | Limit | Est. price | Est. notional | Status | Client order id |\n|---|---|---:|---|---|---:|---:|---:|---|---|\n| BIL | sell | 205 | opg | limit | $94.44 | $96.36 | $19,754.76 | submitted / broker: accepted | `ab-20261102-d6e470-BIL-sw` |\n| BIL | sell | 0.395292 | day | limit | $94.44 | $96.36 | $38.09 | submitted / broker: accepted | `ab-20261102-d6e470-BIL-sf` |\n| SPY | buy | 5 | opg | limit | $386.95 | $379.37 | $1,896.83 | submitted / broker: accepted | `ab-20261102-d6e470-SPY-bw` |\n\n## Safeguards\n\n| Check | Symbol | OK | Action | Detail |\n|---|---|---|---|---|\n| reconciliation |  | \u2705 | none | 2 broker positions match expected |\n| benchmark_data |  | \u2705 | none | SPY current through 2026-10-30 |\n| weights_valid |  | \u2705 | none | 2 names, gross 0.9800 |\n| frozen_weight |  | \u2705 | none | 0 frozen, 0.0% of target weight |\n| turnover |  | \u2705 | none | turnover 39.9% \u2264 limit 60.0% |\n| order_sanity |  | \u2705 | none | 4 orders, buys $19,790, sells $19,793 |\n\n## Performance since start\n\n- Start: close of 2026-10-26, equity $100,000.00\n- Paper: **-0.84%** \u00b7 SPY (price return, split-adjusted): **-1.70%**\n- Sharpe since start: n/a (4 daily returns; needs 20 trading days)\n\n## Shadow test (paper vs simulator)\n\n- Simulator: fills each logged target at the open with 5 bps slippage (backtest convention), marks at the close.\n- Days compared: 4; paper -0.84% vs simulated -0.89%; cumulative gap **+0.05%**; annualized tracking error +0.38%\n- Latest fills vs official open: n=4, notional-weighted +0.0 bps; all-time n=6, +0.0 bps (positive = worse than the open)\n\n| Fill date | Symbol | Side | Qty | Fill | Open | Slippage |\n|---|---|---|---:|---:|---:|---:|\n| 2026-10-28 | BIL | sell | 0.488334 | $96.36 | $96.36 | -0.0 bps |\n| 2026-10-28 | BIL | sell | 3 | $96.36 | $96.36 | -0.0 bps |\n| 2026-10-28 | SPY | buy | 0.799458 | $378.70 | $378.70 | +0.0 bps |\n| 2026-10-28 | SPY | buy | 2 | $378.70 | $378.70 | +0.0 bps |\n\n## Reconciliation\n\n- Previous run fill date: None, orders tracked: 0, never submitted: 0, unknown orders: 0",
     "report": {
      "account": {
       "account_number": null,
@@ -3020,18 +3020,18 @@
        "n": 4,
        "weighted_bps": 0.0
       },
-      "sim_equity_last": 99096.89355314287,
+      "sim_equity_last": 99108.59628573117,
       "spy_return": -0.01695097374915744,
       "spy_total_return": -0.01695097374915744,
       "start_equity": 100000.0,
       "start_session": "2026-10-26",
       "tracking": {
-       "cumulative_gap": 0.0006109342583037192,
+       "cumulative_gap": 0.0004939069324207956,
        "days": 4,
-       "last_day_gap": -2.9115547750535598e-09,
+       "last_day_gap": -2.6036803602025316e-08,
        "paper_return": -0.008420130210267551,
-       "sim_return": -0.00903106446857127,
-       "te_annualized": 0.00483431183410221
+       "sim_return": -0.008914037142688347,
+       "te_annualized": 0.003843785935863592
       }
      },
      "plan": {
@@ -3094,7 +3094,7 @@
     }
    },
    {
-    "md": "# Paper run 2026-11-03: test_vehicle_mix (execute)\n\n- **Status:** ok\n- Params: `{}`\n- Order policy: collar \u00b12.0% around the prior close (limit-on-open whole shares, `day` limit fractional; unfilled legs retried up to 3\u00d7)\n- Rebalance: monthly \u00b7 decision day: False \u00b7 last decision 2026-10-30 \u00b7 trade reason: **repair**\n\n## Account\n\n| Equity | Cash | Buying power (non-margin) | Equity at last close |\n|---:|---:|---:|---:|\n| $99,109.15 | $19,884.96 | $19,884.96 | $99,109.15 |\n\n## Positions (before this run's orders)\n\n| Symbol | Qty | Close | Value | Weight |\n|---|---:|---:|---:|---:|\n| BIL | 288.116 | $96.38 | $27,768.25 | 28.02% |\n| SPY | 135.799 | $378.91 | $51,455.94 | 51.92% |\n\n## Plan\n\n- Turnover 18.08% (limit 60.00%); buys $17,920.46, sells $0.00; equity used $99,109.15\n\n## Orders (2)\n\n| Symbol | Side | Qty | TIF | Type | Limit | Est. price | Est. notional | Status | Client order id |\n|---|---|---:|---|---|---:|---:|---:|---|---|\n| SPY | buy | 47 | opg | limit | $386.48 | $378.91 | $17,808.83 | submitted / broker: accepted | `ab-20261103-d6e470-SPY-bw` |\n| SPY | buy | 0.294618 | day | limit | $386.48 | $378.91 | $111.63 | submitted / broker: accepted | `ab-20261103-d6e470-SPY-bf` |\n\n## Skipped (1)\n\n| Symbol | Target w | Current w | Why |\n|---|---:|---:|---|\n| BIL | 0.2800 | 0.2802 | within drift band (|\u0394w| 0.0002 < 0.002) |\n\n## Safeguards\n\n| Check | Symbol | OK | Action | Detail |\n|---|---|---|---|---|\n| reconciliation |  | \u2705 | none | 2 broker positions match expected |\n| benchmark_data |  | \u2705 | none | SPY current through 2026-11-02 |\n| weights_valid |  | \u2705 | none | 2 names, gross 0.9800 |\n| frozen_weight |  | \u2705 | none | 0 frozen, 0.0% of target weight |\n| turnover |  | \u2705 | none | turnover 18.1% \u2264 limit 60.0% |\n| order_sanity |  | \u2705 | none | 2 orders, buys $17,920, sells $0 |\n\n## Performance since start\n\n- Start: close of 2026-10-26, equity $100,000.00\n- Paper: **-0.89%** \u00b7 SPY (price return, split-adjusted): **-1.81%**\n- Sharpe since start: n/a (5 daily returns; needs 20 trading days)\n\n## Shadow test (paper vs simulator)\n\n- Simulator: fills each logged target at the open with 5 bps slippage (backtest convention), marks at the close.\n- Days compared: 5; paper -0.89% vs simulated -1.00%; cumulative gap **+0.11%**; annualized tracking error +0.49%\n- Latest fills vs official open: n=3, notional-weighted +0.0 bps; all-time n=9, +0.0 bps (positive = worse than the open)\n\n| Fill date | Symbol | Side | Qty | Fill | Open | Slippage |\n|---|---|---|---:|---:|---:|---:|\n| 2026-11-02 | BIL | sell | 0.395292 | $96.41 | $96.41 | -0.0 bps |\n| 2026-11-02 | BIL | sell | 205 | $96.41 | $96.41 | -0.0 bps |\n| 2026-11-02 | SPY | buy | 5 | $379.56 | $379.56 | +0.0 bps |\n\n## Reconciliation\n\n- Previous run fill date: 2026-11-02, orders tracked: 3, never submitted: 0, unknown orders: 0",
+    "md": "# Paper run 2026-11-03: test_vehicle_mix (execute)\n\n- **Status:** ok\n- Params: `{}`\n- Order policy: collar \u00b12.0% around the prior close (limit-on-open whole shares, `day` limit fractional; unfilled legs retried up to 3\u00d7)\n- Rebalance: monthly \u00b7 decision day: False \u00b7 last decision 2026-10-30 \u00b7 trade reason: **repair**\n\n## Account\n\n| Equity | Cash | Buying power (non-margin) | Equity at last close |\n|---:|---:|---:|---:|\n| $99,109.15 | $19,884.96 | $19,884.96 | $99,109.15 |\n\n## Positions (before this run's orders)\n\n| Symbol | Qty | Close | Value | Weight |\n|---|---:|---:|---:|---:|\n| BIL | 288.116 | $96.38 | $27,768.25 | 28.02% |\n| SPY | 135.799 | $378.91 | $51,455.94 | 51.92% |\n\n## Plan\n\n- Turnover 18.08% (limit 60.00%); buys $17,920.46, sells $0.00; equity used $99,109.15\n\n## Orders (2)\n\n| Symbol | Side | Qty | TIF | Type | Limit | Est. price | Est. notional | Status | Client order id |\n|---|---|---:|---|---|---:|---:|---:|---|---|\n| SPY | buy | 47 | opg | limit | $386.48 | $378.91 | $17,808.83 | submitted / broker: accepted | `ab-20261103-d6e470-SPY-bw` |\n| SPY | buy | 0.294618 | day | limit | $386.48 | $378.91 | $111.63 | submitted / broker: accepted | `ab-20261103-d6e470-SPY-bf` |\n\n## Skipped (1)\n\n| Symbol | Target w | Current w | Why |\n|---|---:|---:|---|\n| BIL | 0.2800 | 0.2802 | within drift band (|\u0394w| 0.0002 < 0.002) |\n\n## Safeguards\n\n| Check | Symbol | OK | Action | Detail |\n|---|---|---|---|---|\n| reconciliation |  | \u2705 | none | 2 broker positions match expected |\n| benchmark_data |  | \u2705 | none | SPY current through 2026-11-02 |\n| weights_valid |  | \u2705 | none | 2 names, gross 0.9800 |\n| frozen_weight |  | \u2705 | none | 0 frozen, 0.0% of target weight |\n| turnover |  | \u2705 | none | turnover 18.1% \u2264 limit 60.0% |\n| order_sanity |  | \u2705 | none | 2 orders, buys $17,920, sells $0 |\n\n## Performance since start\n\n- Start: close of 2026-10-26, equity $100,000.00\n- Paper: **-0.89%** \u00b7 SPY (price return, split-adjusted): **-1.81%**\n- Sharpe since start: n/a (5 daily returns; needs 20 trading days)\n\n## Shadow test (paper vs simulator)\n\n- Simulator: fills each logged target at the open with 5 bps slippage (backtest convention), marks at the close.\n- Days compared: 5; paper -0.89% vs simulated -0.95%; cumulative gap **+0.06%**; annualized tracking error +0.33%\n- Latest fills vs official open: n=3, notional-weighted +0.0 bps; all-time n=9, +0.0 bps (positive = worse than the open)\n\n| Fill date | Symbol | Side | Qty | Fill | Open | Slippage |\n|---|---|---|---:|---:|---:|---:|\n| 2026-11-02 | BIL | sell | 0.395292 | $96.41 | $96.41 | -0.0 bps |\n| 2026-11-02 | BIL | sell | 205 | $96.41 | $96.41 | -0.0 bps |\n| 2026-11-02 | SPY | buy | 5 | $379.56 | $379.56 | +0.0 bps |\n\n## Reconciliation\n\n- Previous run fill date: 2026-11-02, orders tracked: 3, never submitted: 0, unknown orders: 0",
     "report": {
      "account": {
       "account_number": null,
@@ -3263,18 +3263,18 @@
        "n": 3,
        "weighted_bps": 0.0
       },
-      "sim_equity_last": 98997.91346319874,
+      "sim_equity_last": 99048.94022481378,
       "spy_return": -0.018130032904521087,
       "spy_total_return": -0.018130032904521087,
       "start_equity": 100000.0,
       "start_session": "2026-10-26",
       "tracking": {
-       "cumulative_gap": 0.0011124047134624115,
+       "cumulative_gap": 0.0006021370973120499,
        "days": 5,
-       "last_day_gap": 0.0005063441530200885,
+       "last_day_gap": 0.00010944903554577223,
        "paper_return": -0.008908460654550199,
-       "sim_return": -0.01002086536801261,
-       "te_annualized": 0.004882378975829201
+       "sim_return": -0.009510597751862249,
+       "te_annualized": 0.0033302700541600807
       }
      },
      "plan": {
@@ -3380,7 +3380,7 @@
     }
    },
    {
-    "md": "# Paper run 2026-11-04: test_vehicle_mix (execute)\n\n- **Status:** ok\n- Params: `{}`\n- Order policy: collar \u00b12.0% around the prior close (limit-on-open whole shares, `day` limit fractional; unfilled legs retried up to 3\u00d7)\n- Rebalance: monthly \u00b7 decision day: False \u00b7 last decision 2026-10-30 \u00b7 trade reason: **None**\n- Note: not a rebalance day (monthly; last decision 2026-10-30): holding\n\n## Account\n\n| Equity | Cash | Buying power (non-margin) | Equity at last close |\n|---:|---:|---:|---:|\n| $97,938.64 | $1,955.54 | $1,955.54 | $97,938.64 |\n\n## Positions (before this run's orders)\n\n| Symbol | Qty | Close | Value | Weight |\n|---|---:|---:|---:|---:|\n| BIL | 288.116 | $96.39 | $27,772.22 | 28.36% |\n| SPY | 183.094 | $372.55 | $68,210.88 | 69.65% |\n\n## Orders (0)\n\n(none)\n\n## Safeguards\n\n| Check | Symbol | OK | Action | Detail |\n|---|---|---|---|---|\n| reconciliation |  | \u2705 | none | 2 broker positions match expected |\n| benchmark_data |  | \u2705 | none | SPY current through 2026-11-03 |\n\n## Performance since start\n\n- Start: close of 2026-10-26, equity $100,000.00\n- Paper: **-2.06%** \u00b7 SPY (price return, split-adjusted): **-3.46%**\n- Sharpe since start: n/a (6 daily returns; needs 20 trading days)\n\n## Shadow test (paper vs simulator)\n\n- Simulator: fills each logged target at the open with 5 bps slippage (backtest convention), marks at the close.\n- Days compared: 6; paper -2.06% vs simulated -2.16%; cumulative gap **+0.10%**; annualized tracking error +0.48%\n- Latest fills vs official open: n=2, notional-weighted +0.0 bps; all-time n=11, +0.0 bps (positive = worse than the open)\n\n| Fill date | Symbol | Side | Qty | Fill | Open | Slippage |\n|---|---|---|---:|---:|---:|---:|\n| 2026-11-03 | SPY | buy | 0.294618 | $379.10 | $379.10 | +0.0 bps |\n| 2026-11-03 | SPY | buy | 47 | $379.10 | $379.10 | +0.0 bps |\n\n## Reconciliation\n\n- Previous run fill date: 2026-11-03, orders tracked: 2, never submitted: 0, unknown orders: 0",
+    "md": "# Paper run 2026-11-04: test_vehicle_mix (execute)\n\n- **Status:** ok\n- Params: `{}`\n- Order policy: collar \u00b12.0% around the prior close (limit-on-open whole shares, `day` limit fractional; unfilled legs retried up to 3\u00d7)\n- Rebalance: monthly \u00b7 decision day: False \u00b7 last decision 2026-10-30 \u00b7 trade reason: **None**\n- Note: not a rebalance day (monthly; last decision 2026-10-30): holding\n\n## Account\n\n| Equity | Cash | Buying power (non-margin) | Equity at last close |\n|---:|---:|---:|---:|\n| $97,938.64 | $1,955.54 | $1,955.54 | $97,938.64 |\n\n## Positions (before this run's orders)\n\n| Symbol | Qty | Close | Value | Weight |\n|---|---:|---:|---:|---:|\n| BIL | 288.116 | $96.39 | $27,772.22 | 28.36% |\n| SPY | 183.094 | $372.55 | $68,210.88 | 69.65% |\n\n## Orders (0)\n\n(none)\n\n## Safeguards\n\n| Check | Symbol | OK | Action | Detail |\n|---|---|---|---|---|\n| reconciliation |  | \u2705 | none | 2 broker positions match expected |\n| benchmark_data |  | \u2705 | none | SPY current through 2026-11-03 |\n\n## Performance since start\n\n- Start: close of 2026-10-26, equity $100,000.00\n- Paper: **-2.06%** \u00b7 SPY (price return, split-adjusted): **-3.46%**\n- Sharpe since start: n/a (6 daily returns; needs 20 trading days)\n\n## Shadow test (paper vs simulator)\n\n- Simulator: fills each logged target at the open with 5 bps slippage (backtest convention), marks at the close.\n- Days compared: 6; paper -2.06% vs simulated -2.13%; cumulative gap **+0.07%**; annualized tracking error +0.30%\n- Latest fills vs official open: n=2, notional-weighted +0.0 bps; all-time n=11, +0.0 bps (positive = worse than the open)\n\n| Fill date | Symbol | Side | Qty | Fill | Open | Slippage |\n|---|---|---|---:|---:|---:|---:|\n| 2026-11-03 | SPY | buy | 0.294618 | $379.10 | $379.10 | +0.0 bps |\n| 2026-11-03 | SPY | buy | 47 | $379.10 | $379.10 | +0.0 bps |\n\n## Reconciliation\n\n- Previous run fill date: 2026-11-03, orders tracked: 2, never submitted: 0, unknown orders: 0",
     "report": {
      "account": {
       "account_number": null,
@@ -3477,18 +3477,18 @@
        "n": 2,
        "weighted_bps": 0.0
       },
-      "sim_equity_last": 97837.89558296892,
+      "sim_equity_last": 97870.18185668359,
       "spy_return": -0.034625557399698303,
       "spy_total_return": -0.034625557399698303,
       "start_equity": 100000.0,
       "start_session": "2026-10-26",
       "tracking": {
-       "cumulative_gap": 0.0010074075034178787,
+       "cumulative_gap": 0.0006845447662712223,
        "days": 6,
-       "last_day_gap": -9.278910546217656e-05,
+       "last_day_gap": 9.037869738026671e-05,
        "paper_return": -0.020613636666892865,
-       "sim_return": -0.021621044170310744,
-       "te_annualized": 0.004823483045287036
+       "sim_return": -0.021298181433164087,
+       "te_annualized": 0.0029850892160317847
       }
      },
      "positions": {
@@ -3563,7 +3563,7 @@
     }
    },
    {
-    "md": "# Paper run 2026-11-05: test_vehicle_mix (execute)\n\n- **Status:** ok\n- Params: `{}`\n- Order policy: collar \u00b12.0% around the prior close (limit-on-open whole shares, `day` limit fractional; unfilled legs retried up to 3\u00d7)\n- Rebalance: monthly \u00b7 decision day: False \u00b7 last decision 2026-10-30 \u00b7 trade reason: **None**\n- Note: not a rebalance day (monthly; last decision 2026-10-30): holding\n\n## Account\n\n| Equity | Cash | Buying power (non-margin) | Equity at last close |\n|---:|---:|---:|---:|\n| $97,709.16 | $1,955.54 | $1,955.54 | $97,709.16 |\n\n## Positions (before this run's orders)\n\n| Symbol | Qty | Close | Value | Weight |\n|---|---:|---:|---:|---:|\n| BIL | 288.116 | $96.40 | $27,775.58 | 28.43% |\n| SPY | 183.094 | $371.27 | $67,978.04 | 69.57% |\n\n## Orders (0)\n\n(none)\n\n## Safeguards\n\n| Check | Symbol | OK | Action | Detail |\n|---|---|---|---|---|\n| reconciliation |  | \u2705 | none | 2 broker positions match expected |\n| benchmark_data |  | \u2705 | none | SPY current through 2026-11-04 |\n\n## Performance since start\n\n- Start: close of 2026-10-26, equity $100,000.00\n- Paper: **-2.29%** \u00b7 SPY (price return, split-adjusted): **-3.79%**\n- Sharpe since start: n/a (7 daily returns; needs 20 trading days)\n\n## Shadow test (paper vs simulator)\n\n- Simulator: fills each logged target at the open with 5 bps slippage (backtest convention), marks at the close.\n- Days compared: 7; paper -2.29% vs simulated -2.39%; cumulative gap **+0.10%**; annualized tracking error +0.45%\n- Latest fills vs official open: n=2, notional-weighted +0.0 bps; all-time n=11, +0.0 bps (positive = worse than the open)\n\n| Fill date | Symbol | Side | Qty | Fill | Open | Slippage |\n|---|---|---|---:|---:|---:|---:|\n| 2026-11-03 | SPY | buy | 0.294618 | $379.10 | $379.10 | +0.0 bps |\n| 2026-11-03 | SPY | buy | 47 | $379.10 | $379.10 | +0.0 bps |\n\n## Reconciliation\n\n- Previous run fill date: None, orders tracked: 0, never submitted: 0, unknown orders: 0",
+    "md": "# Paper run 2026-11-05: test_vehicle_mix (execute)\n\n- **Status:** ok\n- Params: `{}`\n- Order policy: collar \u00b12.0% around the prior close (limit-on-open whole shares, `day` limit fractional; unfilled legs retried up to 3\u00d7)\n- Rebalance: monthly \u00b7 decision day: False \u00b7 last decision 2026-10-30 \u00b7 trade reason: **None**\n- Note: not a rebalance day (monthly; last decision 2026-10-30): holding\n\n## Account\n\n| Equity | Cash | Buying power (non-margin) | Equity at last close |\n|---:|---:|---:|---:|\n| $97,709.16 | $1,955.54 | $1,955.54 | $97,709.16 |\n\n## Positions (before this run's orders)\n\n| Symbol | Qty | Close | Value | Weight |\n|---|---:|---:|---:|---:|\n| BIL | 288.116 | $96.40 | $27,775.58 | 28.43% |\n| SPY | 183.094 | $371.27 | $67,978.04 | 69.57% |\n\n## Orders (0)\n\n(none)\n\n## Safeguards\n\n| Check | Symbol | OK | Action | Detail |\n|---|---|---|---|---|\n| reconciliation |  | \u2705 | none | 2 broker positions match expected |\n| benchmark_data |  | \u2705 | none | SPY current through 2026-11-04 |\n\n## Performance since start\n\n- Start: close of 2026-10-26, equity $100,000.00\n- Paper: **-2.29%** \u00b7 SPY (price return, split-adjusted): **-3.79%**\n- Sharpe since start: n/a (7 daily returns; needs 20 trading days)\n\n## Shadow test (paper vs simulator)\n\n- Simulator: fills each logged target at the open with 5 bps slippage (backtest convention), marks at the close.\n- Days compared: 7; paper -2.29% vs simulated -2.36%; cumulative gap **+0.07%**; annualized tracking error +0.28%\n- Latest fills vs official open: n=2, notional-weighted +0.0 bps; all-time n=11, +0.0 bps (positive = worse than the open)\n\n| Fill date | Symbol | Side | Qty | Fill | Open | Slippage |\n|---|---|---|---:|---:|---:|---:|\n| 2026-11-03 | SPY | buy | 0.294618 | $379.10 | $379.10 | +0.0 bps |\n| 2026-11-03 | SPY | buy | 47 | $379.10 | $379.10 | +0.0 bps |\n\n## Reconciliation\n\n- Previous run fill date: None, orders tracked: 0, never submitted: 0, unknown orders: 0",
     "report": {
      "account": {
       "account_number": null,
@@ -3660,18 +3660,18 @@
        "n": 2,
        "weighted_bps": 0.0
       },
-      "sim_equity_last": 97608.7217621077,
+      "sim_equity_last": 97640.84186119487,
       "spy_return": -0.03792084874195767,
       "spy_total_return": -0.03792084874195767,
       "start_equity": 100000.0,
       "start_session": "2026-10-26",
       "tracking": {
-       "cumulative_gap": 0.0010043478760063396,
+       "cumulative_gap": 0.0006831468851346001,
        "days": 7,
-       "last_day_gap": -7.146242315680951e-07,
+       "last_day_gap": 2.1055857613028195e-07,
        "paper_return": -0.022908434502916686,
-       "sim_return": -0.023912782378923025,
-       "te_annualized": 0.004521608036544826
+       "sim_return": -0.023591581388051286,
+       "te_annualized": 0.0028114436948969124
       }
      },
      "positions": {

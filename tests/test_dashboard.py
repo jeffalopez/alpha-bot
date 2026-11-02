@@ -248,3 +248,23 @@ def test_cli_dry_run_writes_nothing(tmp_path, fixture, capsys):
         _normal(tmp_path)
     assert main(["--root", str(tmp_path), "--now", NOW.isoformat(), "--dry-run", "--repo-dir", str(tmp_path)]) == 0
     assert "# alpha-bot dashboard" in capsys.readouterr().out and not (tmp_path / DASHBOARD).exists()
+
+
+def test_road_to_real_money_from_the_go_live_status_file(tmp_path):
+    from test_golive import DAY0, make_paper, make_repo
+
+    from alpha_bot.ops.golive import DirSource, evaluate
+
+    root, repo = tmp_path / "paper", tmp_path / "repo"
+    _normal(root)
+    assert "Road to real money" not in _run(root, repo_dir=tmp_path / "nothing")        # no status file: skipped
+    make_repo(repo)
+    st = evaluate(repo, DirSource(make_paper(tmp_path / "fx", 0)), DAY0)
+    (repo / "reports/golive").mkdir(parents=True)
+    (repo / "reports/golive/status.json").write_text(json.dumps(st))
+    text = _run(root, repo_dir=repo)
+    sec = text.split("## Road to real money")[1].split("\n## ")[0]
+    assert "| Check | B1 | Core | Growth |" in sec and "| Your dated \"go\" | ⏳ | ⏳ | ⏳ |" in sec
+    assert "| Broker facts are up to date | ✅ | ✅ | ✅ |" in sec
+    assert "1 of 9 done; earliest possible Thu 6 May 2027." in sec
+    _mobile_ok(text)

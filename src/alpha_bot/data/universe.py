@@ -406,10 +406,30 @@ def build_universe(n: int = 500, end: date | None = None, cache_dir: Path | str 
 
 
 def load_universe(n: int = 500, end: date | None = None, cache_dir: Path | str = DEFAULT_CACHE_DIR,
-                  tag: str = "") -> UniverseData:
+                  tag: str = "", fixes: str | None = "auto") -> UniverseData:
     """Load the most recent cached universe of size `n` and build `tag` (building it if none exists;
-    a tagged build must be made explicitly with its `extra_candidates`)."""
+    a tagged build must be made explicitly with its `extra_candidates`).
+
+    `fixes` selects the data-quality-fixed copy made by `scripts/build_data_fixes.py`
+    (`data/panel_fixes.py`, `universe_top{n}{tag}{version}_{end}.pkl`):
+    - "auto" (default): the current fix version (`panel_fixes.FIX_VERSION`) if that file exists,
+      else the build as downloaded (with a printed note);
+    - a version string, e.g. "dq1": that version, or FileNotFoundError;
+    - None: the build as downloaded (what every registry row before 2026-11-01 P9 used)."""
     cache_dir = Path(os.path.expanduser(str(cache_dir)))
+    if fixes is not None:
+        from alpha_bot.data.panel_fixes import FIX_VERSION
+
+        version = FIX_VERSION if fixes == "auto" else fixes
+        pattern = (f"universe_top{n}{tag}{version}_{end.isoformat()}.pkl" if end is not None
+                   else f"universe_top{n}{tag}{version}_*.pkl")
+        fixed = sorted(cache_dir.glob(pattern))
+        if fixed:
+            return _tag(pd.read_pickle(fixed[-1]))
+        if fixes != "auto":
+            raise FileNotFoundError(f"no {pattern} in {cache_dir}; run scripts/build_data_fixes.py build")
+        if sorted(cache_dir.glob(f"universe_top{n}{tag}_*.pkl")):
+            print(f"[universe] no {version} data-fixed copy of top{n}{tag}; using the build as downloaded")
     if end is None:
         cached = sorted(cache_dir.glob(f"universe_top{n}{tag}_*.pkl"))
         if cached:

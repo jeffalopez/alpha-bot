@@ -12,7 +12,15 @@
   simulator does what the engine does: it sizes at the prior close, builds the same legs (``opg``
   whole shares + ``day`` fractional) collared around that close, prices each leg with
   `orders_policy.simulate_fill` on the day's open/high/low, and retries a target with unfilled legs on
-  the following sessions (up to ``max_retries``). ``market`` (the default) keeps the original model.
+  the following sessions (up to ``max_retries``). ``market`` (the default) keeps the original model
+  (sized and filled at the open).
+- **Never borrow (both modes)**: the simulator budgets buys exactly as the live engine does
+  (`plan_engine_legs`, which calls the engine's own `live.clip_buys_to_buying_power`): the legs that
+  `plan_rebalance` plans are cut so that the BUY legs, reserved at their limit price (the sizing price for a
+  market leg), fit ``(1 − BP_SAFETY) ×`` the cash held before the auction. Same-auction sell proceeds don't
+  count, so a rotation's buys that only those sells would fund, and the ~1.5% (2% collar; ~4.5% at 5%) of an
+  all-in bootstrap that doesn't fit at the limit, wait one session: a clipped day is retried like a missed
+  leg, and the engine's own ``repair`` decision (logged in the decision log) tops it up the next session.
 - Execution vehicles (execution/vehicles.py): the engine logs each decision's ``weights`` in TRADED symbols
   (plus ``signal_weights`` and the ``vehicles`` map it used), so the replay trades the same funds at their own
   prices. ``vehicles=`` maps decisions logged in signal symbols (no ``vehicles`` key) the same way, e.g. for
@@ -21,14 +29,65 @@
 from __future__ import annotations
 
 import math
+from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
 
 from alpha_bot.core.types import Side
 from alpha_bot.execution.base import OrderInfo
-from alpha_bot.execution.orders_policy import MARKET, OrderPolicy, simulate_fill, to_order_spec
-from alpha_bot.execution.rebalance import RebalanceConfig, plan_rebalance
+from alpha_bot.execution.orders_policy import MARKET, OrderPolicy, OrderSpec, simulate_fill, to_order_spec
+from alpha_bot.execution.rebalance import PlannedOrder, RebalanceConfig, RebalancePlan, plan_rebalance
+
+
+# ====================================================================== the engine's buy budget (never borrow)
+def _engine_clip():
+    """The live engine's own clip and safety margin. Imported lazily: live.py imports this module."""
+    from alpha_bot.execution.live import BP_SAFETY, clip_buys_to_buying_power
+    return clip_buys_to_buying_power, BP_SAFETY
+
+
+def engine_buy_budget(cash_before_auction: float, order_buying_power: float | None = None,
+                      open_buy_reserve: float = 0.0, offset: float = 0.0) -> float:
+    """What new buy legs may reserve, as `LiveEngine._clip_to_buying_power` computes it: ``min(order buying
+    power − offset, cash − offset − open buys already at the broker) × (1 − BP_SAFETY)``. `cash_before_auction`
+    is the account's cash, which counts only sells that have already FILLED (H1: never borrow)."""
+    _, safety = _engine_clip()
+    cash_avail = float(cash_before_auction) - offset - open_buy_reserve
+    effective = cash_avail if order_buying_power is None else min(order_buying_power - offset, cash_avail)
+    return effective * (1 - safety)
+
+
+@dataclass
+class EngineLegs:
+    """One run's order legs exactly as the live engine would submit them (before submission)."""
+    plan: RebalancePlan
+    legs: list[tuple[PlannedOrder, OrderSpec]]
+    budget: float
+    clip: dict | None                  # `clip_buys_to_buying_power` info; None = the buys fitted
+
+    @property
+    def clipped(self) -> bool:
+        """Buys were cut: the engine marks the trade incomplete and its repair run buys the rest."""
+        return self.clip is not None
+
+
+def plan_engine_legs(targets: dict[str, float], positions: dict[str, float], prices: dict[str, float],
+                     equity: float, cash: float, *, policy: OrderPolicy, rcfg: RebalanceConfig,
+                     fractionable: dict[str, bool] | None = None, buying_power: float | None = None,
+                     order_buying_power: float | None = None, frozen: frozenset[str] = frozenset()) -> EngineLegs:
+    """The live engine's order pipeline as one pure function: `plan_rebalance` at the sizing `prices` (the prior
+    close) → `to_order_spec` under `policy` (collared around those prices) → the never-borrow clip against
+    `engine_buy_budget(cash, order_buying_power)`. The shadow simulator and `backtest/small_account.py` use it;
+    tests/test_engine_budget_parity.py proves it equals what `LiveEngine` submits on a FakeBroker."""
+    clip_fn, _ = _engine_clip()
+    plan = plan_rebalance(targets, positions, prices, equity, cash, fractionable=fractionable, cfg=rcfg,
+                          frozen=frozen, buying_power=buying_power)
+    legs = [(i, o, to_order_spec(o.symbol, o.side, o.qty, o.time_in_force, prices.get(o.symbol, o.est_price),
+                                 policy, o.leg)) for i, o in enumerate(plan.orders)]
+    budget = engine_buy_budget(cash, order_buying_power)
+    out, info = clip_fn(legs, budget)
+    return EngineLegs(plan, [(o, spec) for _, o, spec in out], budget, info)
 
 
 def fill_slippage(orders: list[OrderInfo], opens: dict[str, float], fill_date: str) -> list[dict]:
@@ -119,12 +178,13 @@ def simulate_equity(start: dict, decisions: list[dict], bars: dict[str, pd.DataF
             ref = {s: float(close[s].iloc[i - 1]) for s in close if not math.isnan(close[s].iloc[i - 1])}
             equity_ref = cash + sum(q * ref.get(s, 0.0) for s, q in shares.items())
             if equity_ref > 0:
-                plan = plan_rebalance(w, shares, ref, equity_ref, cash, fractionable={s: True for s in ref},
-                                      cfg=RebalanceConfig(min_notional=rcfg.min_notional, band=rcfg.band,
-                                                          cash_buffer=rcfg.cash_buffer, order_style=rcfg.order_style))
-                missed = False
-                for o in plan.orders:
-                    spec = to_order_spec(o.symbol, o.side, o.qty, o.time_in_force, o.est_price, pol, o.leg)
+                day = plan_engine_legs(w, shares, ref, equity_ref, cash, policy=pol,
+                                       fractionable={s: True for s in ref},
+                                       rcfg=RebalanceConfig(min_notional=rcfg.min_notional, band=rcfg.band,
+                                                            cash_buffer=rcfg.cash_buffer,
+                                                            order_style=rcfg.order_style))
+                missed = day.clipped                     # clipped buys: the engine's repair buys the rest
+                for o, spec in day.legs:
                     fp = simulate_fill(spec, _at(opn, d, o.symbol), _at(hi, d, o.symbol), _at(lo, d, o.symbol),
                                        slippage_bps)
                     if fp is None:
@@ -135,18 +195,21 @@ def simulate_equity(start: dict, decisions: list[dict], bars: dict[str, pd.DataF
                 if missed and left > 0:
                     retry = (w, pol, left - 1)
         elif todo is not None:
+            w, pol, left = todo
             px = {s: (opn.at[d, s] if not math.isnan(opn.at[d, s]) else close[s].iloc[i - 1]) for s in close}
             px = {s: p for s, p in px.items() if p and not math.isnan(p)}
             equity_open = cash + sum(q * px.get(s, 0.0) for s, q in shares.items())
             if equity_open > 0:
-                plan = plan_rebalance(todo[0], shares, px, equity_open, cash,
-                                      fractionable={s: True for s in px}, cfg=sim_cfg)
-                for o in plan.orders:
+                day = plan_engine_legs(w, shares, px, equity_open, cash, policy=MARKET,
+                                       fractionable={s: True for s in px}, rcfg=sim_cfg)
+                for o, _spec in day.legs:
                     if o.side is Side.SELL:
                         cash += o.qty * o.est_price * (1 - slip)
                     else:
                         cash -= o.qty * o.est_price * (1 + slip)
                     shares[o.symbol] = shares.get(o.symbol, 0.0) + o.signed_qty
+                if day.clipped and left > 0:
+                    retry = (w, pol, left - 1)
         mark = sum(q * (close.at[d, s] if s in close and not math.isnan(close.at[d, s]) else 0.0)
                    for s, q in shares.items())
         eq.append(cash + mark)

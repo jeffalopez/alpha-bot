@@ -3,7 +3,7 @@
 `run_scenario` drives a two-leg monthly signal strategy (SPY + BIL) and buy-and-hold on FakeBroker for eight
 sessions (bootstrap, fills, a month-end rebalance, a collared bp-clipped account at multiplier 1) and returns
 everything the engine writes, normalized for wall-clock fields. `tests/fixtures/vehicles_no_map_golden.json` was
-produced by this same function on main's engine WITHOUT the vehicle map (main at fc15bc5, which includes the
+produced by this same function on main's engine WITHOUT the vehicle map (main at cf934d4, which includes the
 never-borrow / self-healing changes); the test asserts the current engine without a map reproduces it.
 
 Regenerate only from an engine that does NOT contain the vehicle map (e.g. `git archive` of a pre-map commit that

@@ -146,6 +146,10 @@ def test_reconcile_identical_books_never_halts(p):
     assert not bad and all(c.ok for c in checks)
 
 
+_SPLIT_ASYMMETRY = ("ISSUES.md Known Bugs (P10, 2026-11-01): execution/safeguards._is_clean_split's 0.1% ratio "
+                    "tolerance is asymmetric, so reconcile_positions(e, a) and (a, e) can disagree near a clean ratio")
+
+
 @given(positions_st, positions_st)
 def test_reconcile_is_symmetric_and_halts_iff_mismatch(e, a):
     checks, bad = reconcile_positions(e, a)

@@ -16,6 +16,14 @@ What it models (defaults = the paper engine's defaults):
   fallback if fractional day orders are refused.
 - **Fractionability per symbol:** `fractionable` dict (default: every symbol fractionable, true for
   SPY and the ETFs used here at Alpaca).
+- **Buy budget = the live engine's (default, `engine_budget=True`):** each run's legs come from
+  `execution/shadow.plan_engine_legs`, the engine's own pipeline: plan at the prior close, collar the legs,
+  then cut the BUY legs (fractional first, then whole pro rata; `live.clip_buys_to_buying_power`) so that,
+  reserved at their limit price, they fit ``(1 − BP_SAFETY) ×`` the cash held before the auction. Sells in the
+  same auction fund nothing, so a rotation buys its sell-funded part one session later, and an all-in
+  bootstrap is trimmed ~1.5% (2% collar; ~4.5% at 5%). A clipped run counts as ``bp_clipped`` and is
+  re-planned at the next close (the engine's ``repair``, sharing the retry budget). `engine_budget=False`
+  restores the older models below (`sells_fund_buys`, `bp_clip`).
 - **Fills:** `orders_policy.simulate_fill` (market, or collared limit orders), with `slippage_bps`
   against us. Buys are capped at available cash after sells (no margin): if an open gaps up past the
   cash buffer, the buy is cut to what cash allows (counted as a ``cash_short`` event).
@@ -28,7 +36,8 @@ What it models (defaults = the paper engine's defaults):
 - **Per-symbol costs (optional, scaling study):** `slippage_by_symbol` (bps, e.g. half the quoted spread of a
   thin leveraged ETF) replaces `slippage_bps` for that symbol, and `impact` adds a square-root market-impact
   term `impact_coef · σ_daily · √(order notional / ADV)` per order (`impact = {symbol: (σ_daily, ADV $)}`).
-- **Cash account (optional):** with `sells_fund_buys=False`, buys are submitted pre-open next to the sells, so
+- **Legacy cash account (`engine_budget=False`):** with `sells_fund_buys=False`, buys are submitted pre-open
+  next to the sells, so
   they can only use the cash held *before* the session's sells fill, reserved at the limit price (or the
   reference price for a market order). A buy that doesn't fit is rejected (``bp_rejected``) and the shortfall
   is re-planned at the next close (the repair path), whatever the order policy. This is how a no-margin
@@ -57,6 +66,7 @@ from alpha_bot.backtest.vector import Panels, rebalance_dates, run_vector_backte
 from alpha_bot.core.types import Side
 from alpha_bot.execution.orders_policy import MARKET, OrderPolicy, simulate_fill, to_order_spec
 from alpha_bot.execution.rebalance import RebalanceConfig, plan_rebalance
+from alpha_bot.execution.shadow import plan_engine_legs
 
 TRADING_DAYS = 252
 CAPITALS = (2_000.0, 5_000.0, 10_000.0, 25_000.0)
@@ -100,6 +110,7 @@ class SmallAccountConfig:
     impact_coef: float = 1.0
     sells_fund_buys: bool = True      # False = cash account: buys limited to pre-open cash, reserved at limit
     bp_clip: bool = False             # cash account: shrink a buy to the buying power left instead of rejecting it
+    engine_budget: bool = True        # the live engine's never-borrow clip (default); False = the legacy models
 
 
 def order_cost_bps(cfg: SmallAccountConfig, symbol: str, notional: float) -> float:
@@ -163,21 +174,22 @@ def simulate_small_account(weights: pd.DataFrame, panels: Panels, *, capital: fl
     ev = {"rebalances": 0, "orders": 0, "unfilled": 0, "retries": 0, "cash_short": 0, "skipped_min_notional": 0,
           "dust_dropped": 0, "bp_rejected": 0, "bp_clipped": 0}
 
+    engine = cfg.engine_budget
     for i, d in enumerate(idx):
         unfilled = False
         bp_rej = False
         if pending is not None:
-            orders = sorted(pending.orders, key=lambda o: o.side is Side.BUY)    # sells first
+            legs, clipped = pending
+            legs = sorted(legs, key=lambda x: x[0].side is Side.BUY)              # sells first
             bp_left = cash                                   # cash account: pre-open cash only
-            for o in orders:
-                spec = to_order_spec(o.symbol, o.side, o.qty, o.time_in_force, o.est_price, pol, o.leg)
+            for o, spec in legs:
                 op, hi, lo = OP.at[d, o.symbol], H.at[d, o.symbol], L.at[d, o.symbol]
                 row = {"date": d, "symbol": o.symbol, "side": o.side.value, "leg": o.leg, "tif": o.time_in_force,
                        "order_type": spec.order_type, "limit": spec.limit_price, "ref": o.est_price,
                        "qty": o.qty, "filled": 0.0, "price": None, "fee": 0.0, "open": op}
                 ev["orders"] += 1
                 oq = o.qty
-                if not cfg.sells_fund_buys and o.side is Side.BUY:
+                if not engine and not cfg.sells_fund_buys and o.side is Side.BUY:
                     px_res = spec.limit_price or o.est_price
                     if oq * px_res > bp_left + 1e-9:
                         bp_rej = True
@@ -219,6 +231,7 @@ def simulate_small_account(weights: pd.DataFrame, panels: Panels, *, capital: fl
                 row.update(filled=q, price=fp, fee=fee)
                 rows.append(row)
             pending = None
+            bp_rej = bp_rej or clipped                       # engine clip: the repair buys the rest
             if not unfilled and not bp_rej:
                 retries = 0
 
@@ -241,13 +254,24 @@ def simulate_small_account(weights: pd.DataFrame, panels: Panels, *, capital: fl
             prices = {s: float(p) for s, p in px.items() if math.isfinite(p) and p > 0}
             if equity <= 0:
                 continue
-            plan = plan_rebalance(target, {s: q for s, q in shares.items() if abs(q) > 1e-12}, prices, equity,
-                                  cash, fractionable=frac, cfg=cfg.rebalance)
+            held = {s: q for s, q in shares.items() if abs(q) > 1e-12}
+            if engine:
+                day = plan_engine_legs(target, held, prices, equity, cash, policy=pol, rcfg=cfg.rebalance,
+                                       fractionable=frac)
+                plan, legs, clipped = day.plan, day.legs, day.clipped
+                ev["bp_clipped"] += int(clipped)
+            else:
+                plan = plan_rebalance(target, held, prices, equity, cash, fractionable=frac, cfg=cfg.rebalance)
+                legs = [(o, to_order_spec(o.symbol, o.side, o.qty, o.time_in_force, o.est_price, pol, o.leg))
+                        for o in plan.orders]
+                clipped = False
             ev["rebalances"] += 1
             ev["skipped_min_notional"] += sum("min notional" in s.reason for s in plan.skipped)
             ev["dust_dropped"] += sum("below $" in n for n in plan.notes)
-            if plan.orders:
-                pending = plan
+            if legs:
+                pending = (legs, clipped)
+            elif clipped:                                    # every buy cut to zero: retry at the next close
+                pending = ([], True)
 
     return SmallAccountResult(equity=pd.Series(eq, index=idx, name="equity"), cash=pd.Series(cash_s, index=idx),
                               orders=pd.DataFrame(rows), fees=tot_fee, slippage=tot_slip, events=ev)

@@ -205,3 +205,17 @@ def test_invalid_weight_only_affects_its_own_symbol(data, m, slip, reb, bad):
     a, b = run(m, w_bad, **kw), run(m, w_zero, **kw)
     assert np.array_equal(a.equity.to_numpy(), b.equity.to_numpy())
     assert np.array_equal(a.weights.to_numpy(), b.weights.to_numpy())
+
+
+def test_no_fee_bleed_orders_worth_less_than_their_commission():
+    """Thorough-profile counterexample (2026-11-01): fully invested, band 0, $1 commission. Each day the fees
+    shrank equity, so both names were trimmed by ~$0.50 for $1 each and cash drifted below −$2. Orders worth no
+    more than their commission are now skipped (both engines), so cash stays ≥ 0."""
+    idx = pd.bdate_range("2019-01-01", periods=9)
+    px = pd.DataFrame(1.0, index=idx, columns=["S0", "S1"])
+    w = pd.DataFrame([[0.636962, 0.269787], [0.040974, 0.016528]] + [[0.813270, 0.912756]] * 7, index=idx,
+                     columns=["S0", "S1"])
+    res = run_vector_backtest(w, px, px, initial_cash=CASH, slippage_bps=5.0, commission_per_order=1.0, band=0.0)
+    cash = res.equity.to_numpy() * (1 - res.weights.sum(axis=1).to_numpy())
+    assert (cash >= -EPS).all()
+    assert int(res.trades.iloc[-3:].sum()) == 0          # no daily fee-bleeding trims once fully invested
