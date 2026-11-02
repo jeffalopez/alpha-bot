@@ -5,7 +5,14 @@
 Runs right after ``monitor/combined.py`` in the daily monitor job (same job, one extra step) and
 writes:
 
-- ``DASHBOARD.md``: a top line ("All 9 accounts healthy ✅" or "N of 9 need attention (the bot is
+- ``DASHBOARD.md``: first "Today": one plain-English line per account (what it did today, what it holds now,
+  today's change vs the S&P 500 and the control account, anything unusual such as partial fills, buys trimmed to
+  stay within cash and topped up later, or a lab's overnight trade, its health, a link to its daily report), then
+  "What we learned today" bullets computed from the day's data (fill quality vs the official open from the
+  optional ``reports/<slot>/execution.csv``, order fill counts, the control account vs the S&P 500). Sources: the
+  day's ``reports/<slot>/<day>.json``, ``health/<slot>.json`` (``today_broker`` and ``metrics.holdings``, the
+  monitor's after-close broker view) and ``state/<slot>/daylab.json``; anything missing is skipped.
+  Then a top line ("All 9 accounts healthy ✅" or "N of 9 need attention (the bot is
   fixing it)"), a 4-column overview table, then one small two-column table per account
   (plain-English name, what it's testing, return since start, the S&P 500 over the same days, vs
   the control account (slot9), worst drop, status, a one-line comment), "What the bot learned this
@@ -447,6 +454,395 @@ def road_to_real_money(repo_dir: Path | None, root: Path) -> list[str]:
     return L
 
 
+# ====================================================================== today (top of the page)
+EXECUTION_CSV = "execution.csv"       # optional per-slot fill telemetry (reports/<slot>/execution.csv)
+SYMBOL_WORDS = {"BIL": "T-bills", "SGOV": "T-bills", "SHV": "T-bills", "BILS": "T-bills", "TLT": "long Treasuries",
+                "IEF": "Treasuries", "GLD": "gold", "GLDM": "gold", "IAU": "gold", "DBC": "commodities",
+                "PDBC": "commodities"}
+SENT = ("submitted", "already submitted")
+RUN_WORDS = {"held": "Held off trading today while a check clears (it retries next trading day)",
+             "aborted": "Didn't trade today: a safety check stopped it (it retries next trading day)",
+             "halted": "Didn't trade today: a safety check stopped it (it retries next trading day)",
+             "error": "Its trading run hit an error, so nothing traded (it retries next trading day)",
+             "noop": "No new trades today"}
+EXEC_DATE = ("fill_date", "date", "session", "day", "trade_date")
+EXEC_BPS = ("vs_open_bps", "slippage_vs_open_bps", "open_slippage_bps", "fill_vs_open_bps", "slippage_bps")
+EXEC_NOTIONAL = ("notional", "fill_notional", "filled_notional")
+
+
+def _fin(x: Any) -> float | None:
+    return float(x) if isinstance(x, int | float) and not isinstance(x, bool) and math.isfinite(x) else None
+
+
+def sym_word(s: str, with_ticker: bool = False) -> str:
+    w = SYMBOL_WORDS.get(str(s).upper())
+    return (f"{w} ({s})" if with_ticker else w) if w else str(s)
+
+
+def shares(q: float) -> str:
+    return f"{q:,.0f}" if abs(q - round(q)) < 1e-6 else f"{q:,.2f}"
+
+
+def share_pct(w: float) -> str:
+    return "under 1%" if 0 < w < 0.005 else f"{w:.0%}"
+
+
+def trade_words(legs: dict[str, tuple[float, float]], verb: str) -> str:
+    """'bought 126 shares of SPY and some T-bills' from {symbol: (qty, notional)}, biggest first."""
+    items = sorted(((s, q, n) for s, (q, n) in legs.items() if q > 1e-9), key=lambda x: -x[2])
+    if not items:
+        return ""
+    s0, q0, _ = items[0]
+    first = f"{shares(q0)} share{'s' * (abs(q0 - 1) > 1e-9)} of {sym_word(s0, True)}"
+    if len(items) > 3:
+        return f"{verb} {len(items)} different holdings (biggest: {first})"
+    parts = [first] + [f"some {sym_word(s)}" for s, _, _ in items[1:]]
+    return f"{verb} " + (parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " and " + parts[-1])
+
+
+def holdings_words(weights: dict[str, float], cash_w: float | None, lead: str = "Holds") -> str:
+    pos = sorted(((s, float(w)) for s, w in weights.items() if (_fin(w) or 0.0) > 0.0005), key=lambda x: -x[1])
+    if not pos:
+        return "Holds only cash."
+    top = ", ".join(f"{sym_word(s)} {share_pct(w)}" for s, w in pos[:3])
+    head = f"{lead} {top}" if len(pos) <= 3 else f"{lead} {len(pos)} positions; biggest {top}"
+    c = _fin(cash_w)
+    return head + (f", cash {share_pct(c)}." if c is not None and c >= 0.005 else ".")
+
+
+def _report_md(root: Path, slot: str, stem: str) -> str | None:
+    lay = Layout(root, slot)
+    return f"{lay.report_rel}/{stem}.md" if (lay.report_dir / f"{stem}.md").exists() else None
+
+
+def _prev_report(root: Path, slot: str, d: date) -> dict | None:
+    rd = Layout(root, slot).report_dir
+    names = sorted(p.name for p in rd.glob("????-??-??.json") if p.stem < str(d)) if rd.is_dir() else []
+    return _read(rd / names[-1]) if names else None
+
+
+def _blank_day(report: str | None) -> dict[str, Any]:
+    return {"report": report, "unusual": [], "sent": 0, "full": 0, "partial": 0, "zero": 0, "clipped": False,
+            "bootstrap": False, "change": None, "spy_day": None, "holds": None, "lab": False}
+
+
+def paper_day(root: Path, slot, d: date) -> dict[str, Any]:
+    """What a trading account did on day `d`: its morning report (reports/<slot>/<d>.json) plus the monitor's
+    after-close broker view (health/<slot>.json `today_broker` and `metrics.holdings`), when present."""
+    lay = Layout(root, slot.name)
+    rep = _read(lay.report_dir / f"{d}.json")
+    hb = _read(lay.health_path) or {}
+    hb = hb if hb.get("day") == str(d) else {}
+    tb = hb.get("today_broker") or {}
+    out = _blank_day(_report_md(root, slot.name, str(d)))
+    eq, last = _fin(tb.get("equity")), _fin(tb.get("last_equity"))
+    if eq is not None and last:
+        out["change"] = eq / last - 1
+    out["spy_day"] = _fin((tb.get("day_returns") or {}).get("SPY"))
+    if rep is None:
+        out["did"] = "No trading report for today"
+        return out | _holdings(hb, None, {})
+    sent = [o for o in rep.get("orders") or [] if str(o.get("status", "")).startswith(SENT)]
+    fills_known = isinstance(tb.get("orders"), list) and bool(tb["orders"])
+    by_cid = {o.get("client_order_id"): o for o in tb.get("orders") or []}
+    buys: dict[str, tuple[float, float]] = {}
+    sells: dict[str, tuple[float, float]] = {}
+    filled: dict[str, float] = {}
+    for o in sent:
+        q, px = _fin(o.get("qty")) or 0.0, _fin(o.get("est_price")) or 0.0
+        fq = q
+        if fills_known:
+            info = by_cid.get(o.get("client_order_id")) or {}
+            fq = _fin(info.get("filled_qty")) or 0.0
+            px = _fin(info.get("filled_avg_price")) or px
+            out["full" if fq >= q - 1e-9 else "partial" if fq > 1e-9 else "zero"] += 1
+        buy = str(o.get("side", "")).lower() == "buy"
+        book = buys if buy else sells
+        q0, n0 = book.get(o["symbol"], (0.0, 0.0))
+        book[o["symbol"]] = (q0 + fq, n0 + fq * px)
+        filled[o["symbol"]] = filled.get(o["symbol"], 0.0) + (fq if buy else -fq)
+    out["sent"] = len(sent)
+    reason = rep.get("trade_reason")
+    out["bootstrap"] = reason == "bootstrap"
+    verbs = ("bought", "sold") if fills_known else ("sent orders to buy", "sent orders to sell")
+    parts = [x for x in (trade_words(buys, verbs[0]), trade_words(sells, verbs[1])) if x]
+    if sent and parts:
+        did = "; ".join(parts)
+        did = f"First day: {did}" if out["bootstrap"] else did[:1].upper() + did[1:]
+        if not fills_known:
+            did += "; fill results arrive with the next check"
+        elif out["full"] == len(sent):
+            did += f"; {'the order' if len(sent) == 1 else 'all orders'} filled"
+        else:
+            did += f"; {out['full']} of {len(sent)} orders filled in full"
+    elif sent:
+        did = "Sent orders, but none filled"
+    elif rep.get("status") in RUN_WORDS:
+        did = RUN_WORDS[rep["status"]]
+    else:
+        did = "No trades needed today"
+    out["did"] = did
+    u = out["unusual"]
+    if out["partial"]:
+        u.append(f"{out['partial']} order{'s' * (out['partial'] != 1)} only partly filled (the paper broker fills "
+                 "part of some opening orders); the rest is retried next trading day.")
+    if out["zero"]:
+        u.append(f"{out['zero']} order{'s' * (out['zero'] != 1)} didn't fill because the price opened outside the "
+                 "allowed range; retried next trading day.")
+    if rep.get("bp_clipped") or any("buying-power clip" in str(x.get("reason", "")) for x in rep.get("skipped") or []):
+        out["clipped"] = True
+        u.append("Some buys were trimmed to stay within its cash; the rest is bought next trading day.")
+    if reason == "repair":
+        prev = _prev_report(root, slot.name, d) or {}
+        when = nice_day(prev["fill_date"]) if prev.get("fill_date") else "the last trade"
+        u.append(f"Topped up the buys trimmed on {when} to stay within cash." if prev.get("bp_clipped")
+                 else f"Finished the trade from {when} (retried what hadn't filled).")
+    if reason == "raise_cash":
+        u.append("Sold a little to bring cash back above zero (fills came in slightly over budget).")
+    if rep.get("kill_switch"):
+        u.append(f"Safety switch is set to \"{rep['kill_switch']}\".")
+    return out | _holdings(hb, rep, filled)
+
+
+def _holdings(hb: dict, rep: dict | None, filled: dict[str, float]) -> dict[str, Any]:
+    """Weights after today's trades: the monitor's broker view if it has one, else the report plus today's fills."""
+    h = (hb.get("metrics") or {}).get("holdings") or {}
+    if h.get("source") == "broker" and isinstance(h.get("weights"), dict):
+        return {"holds": holdings_words(h["weights"], h.get("cash_weight"))}
+    eq = _fin((rep or {}).get("account", {}).get("equity")) if rep else None
+    if not eq:
+        return {"holds": None}
+    px = {s: _fin(p.get("price")) for s, p in (rep.get("positions") or {}).items()}
+    qty = {s: _fin(p.get("qty")) or 0.0 for s, p in (rep.get("positions") or {}).items()}
+    for o in rep.get("orders") or []:
+        if px.get(o["symbol"]) is None:
+            px[o["symbol"]] = _fin(o.get("est_price"))
+    for s, q in filled.items():
+        qty[s] = qty.get(s, 0.0) + q
+    w = {s: q * (px.get(s) or 0.0) / eq for s, q in qty.items() if q > 1e-9}
+    return {"holds": holdings_words(w, 1 - sum(w.values()))}
+
+
+def lab_day(root: Path, slot, d: date) -> dict[str, Any]:
+    """What a day-trade lab did on day `d` (state/<slot>/daylab.json): sold the last buys at the open, bought at
+    the close."""
+    st = _read(Layout(root, slot.name).state_dir / "daylab.json") or {}
+    orders = [o for o in st.get("orders") or [] if isinstance(o, dict) and o.get("symbol")]
+    out = _blank_day(_report_md(root, slot.name, f"{d}-pm") or _report_md(root, slot.name, f"{d}-am"))
+    out |= {"lab": True, "lab_costs": [], "trips": [],
+            "unusual": ["Day-trade lab: it buys at the close and sells the next morning, to learn what overnight "
+                        "trades really cost."]}
+    today = [o for o in orders if o.get("session") == str(d) and o.get("submitted")]
+    exits = [o for o in today if o.get("kind") == "exit"]
+    entries = [o for o in today if o.get("kind") == "entry"]
+
+    def legs(rows: list[dict]) -> dict[str, tuple[float, float]]:
+        b: dict[str, tuple[float, float]] = {}
+        for o in rows:
+            q = _fin(o.get("filled_qty")) or 0.0
+            q0, n0 = b.get(o["symbol"], (0.0, 0.0))
+            b[o["symbol"]] = (q0 + q, n0 + q * (_fin(o.get("fill_px")) or 0.0))
+        return b
+
+    for o in today:
+        q, fq = _fin(o.get("qty")) or 0.0, _fin(o.get("filled_qty")) or 0.0
+        out["sent"] += 1
+        out["full" if fq >= q - 1e-9 else "partial" if fq > 1e-9 else "zero"] += 1
+        c = _fin(o.get("cost_bps"))
+        if c is not None and fq > 0 and not o.get("late"):
+            out["lab_costs"].append((c, fq * (_fin(o.get("fill_px")) or 0.0)))
+    if orders:
+        try:
+            from alpha_bot.execution.daylab import trips
+            out["trips"] = [t for t in trips(st) if t.get("exit_session") == str(d)]
+        except Exception:  # noqa: BLE001 - presentation only: a malformed state just loses the P&L words
+            out["trips"] = []
+    parts = []
+    sw = trade_words(legs(exits), "sold")
+    if sw:
+        pnl = sum(_fin(t.get("paper_pnl")) or 0.0 for t in out["trips"])
+        hold = f" ({'+' if pnl >= 0 else '-'}${abs(pnl):,.0f} on the overnight hold)" if out["trips"] else ""
+        parts.append(f"{sw} at this morning's open{hold}")
+    if entries:
+        later = sorted({o["exit_session"] for o in entries if o.get("exit_session")})
+        tail = f"to sell on {nice_day(later[0])}" if later else "to sell at the next open"
+        bw = trade_words(legs(entries), "bought")
+        parts.append(f"{bw} at the close, {tail}" if bw else f"placed orders to buy at the close, {tail}")
+    did = ("; ".join(parts) if parts else "No overnight trade today (its signals said stay in cash)" if st
+           else "No lab record for today")
+    if today and out["full"] == out["sent"]:
+        did += "; all orders filled"
+    out["did"] = did[:1].upper() + did[1:]
+    if out["partial"]:
+        out["unusual"].append(f"{out['partial']} order{'s' * (out['partial'] != 1)} only partly filled; the lab "
+                              "sells whatever it got at the next open.")
+    if out["zero"]:
+        out["unusual"].append(f"{out['zero']} order{'s' * (out['zero'] != 1)} didn't fill (or hasn't yet).")
+    if any(o.get("late") for o in exits):
+        out["unusual"].append("Sold later than planned this morning (kept out of the cost study).")
+    pts = []
+    for k, v in sorted((st.get("equity_log") or {}).items()):
+        x = _fin(v.get("pm", v.get("am")) if isinstance(v, dict) else v)
+        if x is not None:
+            pts.append((k, x))
+    now_eq = next((x for k, x in pts if k == str(d)), None)
+    prev_eq = next((x for k, x in reversed(pts) if k < str(d)), None)
+    if now_eq is not None and prev_eq:
+        out["change"] = now_eq / prev_eq - 1
+    held: dict[str, float] = {}
+    for o in orders:
+        fq = _fin(o.get("filled_qty"))
+        if o.get("kind") == "entry" and fq:
+            left = fq - sum(_fin(x.get("filled_qty")) or 0.0 for x in orders
+                            if x.get("kind") == "exit" and x.get("lot") == o.get("cid"))
+            if left > 1e-9:
+                held[o["symbol"]] = held.get(o["symbol"], 0.0) + left * (_fin(o.get("fill_px")) or 0.0)
+    eq = now_eq or (pts[-1][1] if pts else None)
+    if eq:
+        w = {s: v / eq for s, v in held.items()}
+        out["holds"] = holdings_words(w, 1 - sum(w.values()), "Holds overnight:")
+    return out
+
+
+def health_words(r: dict, entry: dict) -> str:
+    if entry.get("monitor_missing"):
+        return "Health: today's check didn't report in; it runs again next trading day."
+    if r["attention"]:
+        detail = entry.get("open_alerts_detail") or []
+        what = (detail[0].get("title") or detail[0].get("id")) if detail else \
+            (entry.get("open_alerts") or ["a check"])[0]
+        return f"Health: ⚠️ {what}; the bot is fixing it."
+    return "Health: all good."
+
+
+def execution_rows(root: Path, slot: str, d: date) -> list[tuple[float, float]]:
+    """(bp worse than the official open, notional) per fill of day `d` from the optional execution telemetry
+    reports/<slot>/execution.csv. Column names are matched loosely; a missing or unreadable file gives []."""
+    p = Layout(root, slot).report_dir / EXECUTION_CSV
+    if not p.exists():
+        return []
+    try:
+        df = pd.read_csv(p)
+        cols = {str(c).lower(): c for c in df.columns}
+        dc = next((cols[c] for c in EXEC_DATE if c in cols), None)
+        if dc is None:
+            return []
+        df = df[df[dc].astype(str).str[:10] == str(d)]
+        bc = next((cols[c] for c in EXEC_BPS if c in cols), None)
+        if bc is not None:
+            bps = pd.to_numeric(df[bc], errors="coerce")
+        else:
+            fc = next((cols[c] for c in ("fill_price", "filled_avg_price", "fill_px") if c in cols), None)
+            oc = next((cols[c] for c in ("official_open", "open", "open_price") if c in cols), None)
+            if fc is None or oc is None or "side" not in cols:
+                return []
+            sign = df[cols["side"]].astype(str).str.lower().map({"buy": 1.0, "sell": -1.0})
+            bps = (pd.to_numeric(df[fc], errors="coerce") / pd.to_numeric(df[oc], errors="coerce") - 1) * 1e4 * sign
+        nc = next((cols[c] for c in EXEC_NOTIONAL if c in cols), None)
+        notional = pd.to_numeric(df[nc], errors="coerce") if nc is not None else pd.Series(1.0, index=df.index)
+        return [(float(b), abs(float(n)) if math.isfinite(n) else 0.0)
+                for b, n in zip(bps, notional, strict=True) if math.isfinite(b)]
+    except Exception:  # noqa: BLE001 - optional telemetry: unreadable means skipped
+        return []
+
+
+def _wavg(rows: list[tuple[float, float]]) -> float:
+    tot = sum(n for _, n in rows)
+    return sum(b * n for b, n in rows) / tot if tot > 0 else sum(b for b, _ in rows) / len(rows)
+
+
+def bps_words(b: float) -> str:
+    return f"{abs(b):.1f} basis points ({abs(b) / 100:.2f}%) {'worse' if b > 0 else 'better'} than"
+
+
+def today_lines(root: Path, cfg, rows: list[dict], entries: dict, d: date) -> list[str]:
+    """'Today': one plain-English line per account, then what the day's data taught us."""
+    facts: dict[str, dict] = {}
+    for r in rows:
+        slot = cfg.slots[r["slot"]]
+        if r["emoji"] != NOT_STARTED[0]:
+            facts[r["slot"]] = (lab_day if slot.role == "daylab" else paper_day)(root, slot, d)
+    spy = next((f["spy_day"] for f in facts.values() if f.get("spy_day") is not None), None)
+    ctrl = next((r["slot"] for r in rows if r["role"] == CONTROL_ROLE), None)
+    ctrl_day = (facts.get(ctrl) or {}).get("change")
+    L = [f"## Today ({nice_day(d)})", "",
+         "_One line per account: what it did, what it holds now, how it moved, anything unusual, and its health._", ""]
+    for r in rows:
+        f = facts.get(r["slot"])
+        if f is None:
+            s = cfg.slots[r["slot"]].since
+            L.append(f"- {r['emoji']} **{r['name']}**: not trading yet" + (f"; starts {nice_day(s)}." if s and s > d
+                                                                            else "."))
+            continue
+        bits = [f["did"] + "."] + ([f["holds"]] if f.get("holds") else [])
+        if f.get("change") is not None:
+            ref = ([f"S&P 500 {pct(spy)}"] if spy is not None else []) + \
+                  ([f"control {pct(ctrl_day)}"] if r["slot"] != ctrl and ctrl_day is not None else [])
+            bits.append(f"Today {pct(f['change'])}" + (f" ({', '.join(ref)})." if ref else "."))
+        bits += f["unusual"] + [health_words(r, entries.get(r["slot"]) or {})]
+        if f.get("report"):
+            bits.append(f"[Today's report]({f['report']})")
+        L.append(f"- {r['emoji']} **{r['name']}**: " + " ".join(bits))
+    L += ["", "### What we learned today", ""] + [f"- {b}" for b in learned_today(root, rows, facts, spy, ctrl, d)]
+    return L
+
+
+def learned_today(root: Path, rows: list[dict], facts: dict[str, dict], spy, ctrl, d: date) -> list[str]:
+    """Short bullets computed from the day's data (fills, orders, the control account); never opinions."""
+    names = {r["slot"]: r["name"] for r in rows}
+    out: list[str] = []
+    paper = {s: f for s, f in facts.items() if not f["lab"]}
+    traded = [f for f in paper.values() if f["sent"]]
+    if traded and all(f["bootstrap"] for f in traded):
+        out.append("First trading day: the accounts bought their starting positions, so today's change is mostly "
+                   "the market plus the cost of getting in. The daily numbers mean more from here on.")
+    ex = {s: v for s in paper if (v := execution_rows(root, s, d))}
+    if ex:
+        allr = [x for v in ex.values() for x in v]
+        line = (f"Fill quality: today's {len(allr)} fill{'s' * (len(allr) != 1)} came in on average "
+                f"{bps_words(_wavg(allr))} the official opening price.")
+        if len(ex) > 1:
+            worst = max(ex, key=lambda s: _wavg(ex[s]))
+            line += f" Least good: {names[worst]} ({_wavg(ex[worst]):+.1f} bp)."
+        out.append(line + " The research assumes about 5 bp of cost per trade.")
+    lab_c = [x for f in facts.values() for x in f.get("lab_costs", [])]
+    if lab_c:
+        out.append(f"Day-trade labs: their {len(lab_c)} fill{'s' * (len(lab_c) != 1)} came in on average "
+                   f"{bps_words(_wavg(lab_c))} the official auction price.")
+    trips_ = [t for f in facts.values() for t in f.get("trips", [])]
+    gaps = [g for t in trips_ if (g := _fin(t.get("realism_gap_bps"))) is not None]
+    if gaps:
+        g = sum(gaps) / len(gaps)
+        out.append(f"Overnight round trips closed today: {len(trips_)}. Paper results were {abs(g):.1f} bp "
+                   f"{'below' if g < 0 else 'above'} what the official auction prices alone would give "
+                   "(this gap is what the labs measure).")
+    n = sum(f["sent"] for f in paper.values())
+    if n:
+        full, part, zero = (sum(f[k] for f in paper.values()) for k in ("full", "partial", "zero"))
+        clip = sum(f["clipped"] for f in paper.values())
+        if full + part + zero:
+            extra = ([f"{part} partly"] if part else []) + ([f"{zero} not at all"] if zero else [])
+            line = f"Orders: {full} of {n} filled in full across the trading accounts" + \
+                   (f" ({', '.join(extra)}; retried next trading day)." if extra else ".")
+        else:
+            line = f"Orders: {n} sent across the trading accounts; fill results arrive with the next check."
+        if clip:
+            line += f" {clip} account{'s' * (clip != 1)} had buys trimmed to stay within cash (topped up next day)."
+        out.append(line)
+    cd = (facts.get(ctrl) or {}).get("change")
+    if cd is not None and spy is not None:
+        out.append(f"Cost of paper trading itself: the control account (plain S&P 500 through the same machinery) "
+                   f"moved {pct(cd)} vs the S&P 500's {pct(spy)}, "
+                   + ("practically no gap." if abs(cd - spy) < 5e-5 else f"a gap of {cd - spy:+.2%}."))
+    if cd is not None:
+        vs = {s: f["change"] - cd for s, f in paper.items() if s != ctrl and f.get("change") is not None}
+        if len(vs) >= 2:
+            best, worst = max(vs, key=vs.get), min(vs, key=vs.get)
+            out.append(f"Best day vs the control: {names[best]} ({vs[best]:+.2%}); weakest: {names[worst]} "
+                       f"({vs[worst]:+.2%}). One day is noise; the weekly review looks at trends.")
+    return out or ["Nothing new yet: no trades or fills were recorded today."]
+
+
 # ====================================================================== page
 def render(root: Path, cfg, health: dict, now: datetime, repo_dir: Path | None = None,
            repo: str = DEFAULT_REPO) -> tuple[str, dict[str, str]]:
@@ -468,6 +864,11 @@ def render(root: Path, cfg, health: dict, now: datetime, repo_dir: Path | None =
     L = ["# alpha-bot dashboard", "",
          f"_Updated {nice_day(stamp.date())}, {nice_time(stamp)} ET. Paper money only: no real money is "
          "at risk._", ""]
+    try:
+        L += today_lines(root, cfg, rows, entries, today) + [""]
+    except Exception as e:  # noqa: BLE001 - presentation only: an odd file must never cost Jeff the whole page
+        L += [f"## Today ({nice_day(today)})", "", f"Today's summary couldn't be built ({type(e).__name__}); "
+              "the rest of this page is current and the bot will look into it.", ""]
     L += ([f"## All {n} accounts healthy ✅"] if bad == 0
           else [f"## {bad} of {n} need{'s' * (bad == 1)} attention ⚠️ (the bot is fixing it)"])
     L.append("")
