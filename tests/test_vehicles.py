@@ -38,6 +38,12 @@ def _prior_close(bars, sym, d):
     return float(bars[sym]["close"].loc[:pd.Timestamp(max(x for x in SESSIONS if x < d))].iloc[-1])
 
 
+@pytest.fixture(autouse=True)
+def _no_ci_run_id(monkeypatch):
+    """Reports record GITHUB_RUN_ID; on Actions it is set, the golden was made without it."""
+    monkeypatch.delenv("GITHUB_RUN_ID", raising=False)
+
+
 # ====================================================================== byte-identical without a map
 _NUM = re.compile(r"-?\d+\.\d+(?:[eE][-+]?\d+)?")
 
