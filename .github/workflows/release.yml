@@ -1,6 +1,7 @@
 # Verified release: decides which commit of main the trading workflows run (README "How updates reach trading").
 #
-# Every push to main (and a nightly catch-up, and workflow_dispatch) verifies that commit; only if EVERY check
+# The weekday pre-market run (07:15 UTC), a workflow_dispatch, and a push to main that edits a workflow file
+# verify main HEAD; only if EVERY check
 # passes does `promote` move the `last-green` tag to it and add its append-only green record
 # refs/tags/release/history/<UTC time>-run<run id> (scripts/promote_release.sh, one atomic tag push). The
 # trading workflows (paper-trade, daylab, monitor, optional) and the Mac fallback run the commit
@@ -20,20 +21,24 @@
 #
 # Never trades, never writes paper-reports (every check works on a detached copy; tokens are read-only).
 #
-# Budget (GitHub Free: 2,000 min/month; jobs bill rounded up to the minute): ~16 billed minutes per verified
-# push (tests ~4, 7 slots + 2 labs + rest ~1-1.5 each, workflows 2, promote 1). `concurrency` with
-# cancel-in-progress batches rapid pushes: only the newest commit is verified. The `tests` job's budget guard
-# (src/alpha_bot/ops/budget.py, class `release`) caps verified runs per UTC day by tier (SURPLUS 4, GREEN 2,
-# AMBER 1, RED 0) and never spends into the essential reserve; the nightly run is exempt from the daily count
-# (not from the tier) so a day of skipped pushes is still verified before the next morning, and it costs
-# ~1-2 minutes when main HEAD already is the release.
+# Budget (GitHub Free: 2,000 min/month; jobs bill rounded up to the minute): ~16-20 billed minutes per verified
+# run (tests ~4, 7 slots + 2 labs + rest ~1-1.5 each, workflows 2, promote 1), ~3 when main HEAD already is
+# the release. NOT on every push (review 2026-11-02): main gets ~35 pushes a day, and even the cheapest
+# unguarded pass (workflow check + guard, >= 3 billed minutes) would spend ~100 min/day: the month's spare
+# minutes in ~3 days, then the essential reserve. So code reaches trading through the weekday pre-market run
+# (or a dispatch for an urgent fix); a push runs this only when it edits .github/workflows/ (GitHub runs main's
+# YAML at trigger time, so such an edit is checked within minutes). `concurrency` never cancels a running
+# verification (pending runs still collapse to the newest). The `tests` job's budget guard (budget.py, class
+# `release`) caps verified runs per UTC day by tier (SURPLUS 4, GREEN 2, AMBER 1, RED 0) and never spends into
+# the essential reserve; the pre-market run and dispatches are exempt from the daily count (not from the tier).
 name: release
 
 on:
   push:
     branches: [main]
+    paths: [".github/workflows/**"]   # workflow edits only (budget: see above); code is verified pre-market
   schedule:
-    - cron: "15 7 * * *"          # 02:15 EST / 03:15 EDT: catch-up before the next trading morning
+    - cron: "15 7 * * 1-5"        # 02:15 EST / 03:15 EDT, weekdays: verify main before the 12:50 UTC trading run
   workflow_dispatch:
 
 # Least privilege: read-only by default; each job asks for what it needs (tests/test_security.py checks).
@@ -42,10 +47,11 @@ permissions:
 
 concurrency:
   group: release
-  cancel-in-progress: true        # rapid pushes: only the newest commit is verified
+  cancel-in-progress: false       # never starve a verification; GitHub keeps only the newest pending run
 
 env:
   TRADING_MODE: paper                      # hardcoded: nothing here trades
+  ALPHA_BOT_KILL_SWITCH: ${{ vars.ALPHA_BOT_KILL_SWITCH }}   # as in paper-trade / daylab: verify what trades
   OUT: ${{ github.workspace }}/../paper-copy
 
 jobs:
@@ -93,16 +99,26 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
 
-      # main HEAD already is the release (nightly run, re-run), or was rolled back from: nothing to verify.
+      # main HEAD already is the release (re-run), or was rolled back from, or a rollback hold is on (only a
+      # workflow_dispatch resumes; scripts/promote_release.sh enforces it too): nothing to verify.
       - name: Already released?
         id: fresh
+        env:
+          EVENT: ${{ github.event_name }}
         run: |
           CUR=$(git ls-remote origin 'refs/tags/last-green^{}' | cut -f1)
           RECORDED=$(git ls-remote origin 'refs/tags/release/history/*' | cut -f1)
+          SUBJECT=""
+          if [ -n "$CUR" ] && git fetch -q --depth=1 origin +refs/tags/last-green:refs/tags/last-green 2>/dev/null; then
+            SUBJECT=$(git for-each-ref --format='%(contents:subject)' refs/tags/last-green)
+          fi
           if [ "$CUR" = "$GITHUB_SHA" ]; then
             echo "new=false" >> "$GITHUB_OUTPUT"; echo "$GITHUB_SHA already is last-green: nothing to verify"
           elif printf '%s\n' "$RECORDED" | grep -qx "$GITHUB_SHA"; then
             echo "new=false" >> "$GITHUB_OUTPUT"; echo "::notice::$GITHUB_SHA has a green record (rolled back from): not re-verified"
+          elif [ "${SUBJECT#rollback:}" != "$SUBJECT" ] && [ "$EVENT" != "workflow_dispatch" ]; then
+            echo "new=false" >> "$GITHUB_OUTPUT"
+            echo "::warning title=Rollback hold::$SUBJECT. Not verified on a $EVENT run; resume with: gh workflow run release.yml"
           else
             echo "new=true" >> "$GITHUB_OUTPUT"
           fi
@@ -173,6 +189,10 @@ jobs:
       SECRET_ENV: ${{ matrix.secret_env }}
       SLOT_KEY: ${{ secrets[matrix.key_env] }}
       SLOT_SECRET: ${{ secrets[matrix.secret_env] }}
+      # the slot1-only overrides paper-trade.yml passes (repo variables; its dispatch inputs don't apply here)
+      PAPER_STRATEGY: ${{ vars.PAPER_STRATEGY || '' }}
+      PAPER_PARAMS: ${{ vars.PAPER_PARAMS || '' }}
+      PAPER_SYMBOLS: ${{ vars.PAPER_SYMBOLS || '' }}
     steps:
       - name: Keys present?
         id: keys
@@ -285,12 +305,16 @@ jobs:
             git worktree add --detach "$OUT" origin/paper-reports
           fi
 
-      - name: Lab dry run (copy of its state; submits nothing, never waits)
+      - name: Lab dry run + lab monitor (copy of its state; submits nothing, never waits)
         if: steps.keys.outputs.run == 'true'
         timeout-minutes: 6
         run: |
           env "$KEY_ENV=$SLOT_KEY" "$SECRET_ENV=$SLOT_SECRET" \
             python -m alpha_bot.execution.daylab run --slot "$SLOT" --root "$OUT" --dry-run --phase auto \
+            --cache-dir data/cache/daylab
+          # monitor.yml runs this every evening; here it writes only into the detached copy
+          env "$KEY_ENV=$SLOT_KEY" "$SECRET_ENV=$SLOT_SECRET" \
+            python -m alpha_bot.execution.daylab monitor --slot "$SLOT" --root "$OUT" --weekly off \
             --cache-dir data/cache/daylab
 
   rest:
@@ -349,6 +373,7 @@ jobs:
       cancel-in-progress: false
     env:
       RELEASE_FREEZE: ${{ vars.RELEASE_FREEZE }}
+      RELEASE_EVENT: ${{ github.event_name }}   # rollback hold: only a workflow_dispatch moves the tag on
       SHA: ${{ github.sha }}
       RUN_ID: ${{ github.run_id }}
     steps:

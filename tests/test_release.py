@@ -239,6 +239,117 @@ def test_rollback_drill_bad_code_never_reaches_trading_and_manual_rollback(origi
     assert script(ROLLBACK, ops).returncode == 2                             # usage
 
 
+def test_after_a_rollback_only_a_dispatch_moves_the_tag_forward_again(origin):
+    """Review 2026-11-02: a rollback must survive the next unrelated green commit (e.g. a docs push by a cloud
+    routine), which would otherwise re-promote the very code that was rolled back from."""
+    good = commit(origin, "v1 good")
+    assert promote(origin, good, 1).returncode == 0
+    bad = commit(origin, "v2 misbehaves live")
+    assert promote(origin, bad, 2).returncode == 0
+    ops = runner_clone(origin, "ops")
+    assert script(ROLLBACK, ops, good).returncode == 0
+    docs = commit(origin, "v3 docs only (still contains v2)")
+    for i, event in enumerate(("schedule", "push", "")):
+        r = promote(origin, docs, 10 + i, RELEASE_EVENT=event)
+        assert r.returncode == 0 and "rollback hold" in r.stdout.lower(), r.stdout + r.stderr
+        assert remote_tags(origin)[R.TAG_REF] == good and trading_pick(origin)["sha"] == good
+    assert len(R.records(remote_tags(origin))) == 2                          # held: no record either
+    r = promote(origin, docs, 20, RELEASE_EVENT="workflow_dispatch")         # a deliberate resume
+    assert r.returncode == 0, r.stderr
+    assert trading_pick(origin)["sha"] == docs
+    nxt = commit(origin, "v4")                                               # normal promotion again
+    assert promote(origin, nxt, 21, RELEASE_EVENT="schedule").returncode == 0
+    assert trading_pick(origin)["sha"] == nxt
+
+
+def test_already_released_step_drill(origin):
+    """Runs release.yml's own `Already released?` shell against a local remote: new / already / rolled back from /
+    rollback hold (skipped unless dispatched)."""
+    step = next(s for s in _wf("release.yml")["jobs"]["tests"]["steps"] if s.get("id") == "fresh")
+
+    def fresh(head: str, event: str) -> str:
+        d = origin.tmp / "fresh"
+        if not d.exists():
+            runner_clone(origin, "fresh")
+        out = origin.tmp / "gh_output"
+        out.write_text("")
+        p = subprocess.run(["bash", "-e", "-c", step["run"]], cwd=d, capture_output=True, text=True, timeout=60,
+                           env={**GIT_ENV, "GITHUB_SHA": head, "GITHUB_OUTPUT": str(out), "EVENT": event})
+        assert p.returncode == 0, p.stderr
+        return out.read_text().strip()
+
+    a = commit(origin, "v1")
+    assert fresh(a, "schedule") == "new=true"                                # nothing released yet (bootstrap)
+    assert promote(origin, a, 1).returncode == 0
+    assert fresh(a, "schedule") == "new=false"
+    b = commit(origin, "v2")
+    assert fresh(b, "schedule") == "new=true"
+    assert promote(origin, b, 2).returncode == 0
+    assert script(ROLLBACK, runner_clone(origin, "ops"), a).returncode == 0
+    assert fresh(b, "workflow_dispatch") == "new=false"                      # rolled back from
+    c = commit(origin, "v3")
+    assert fresh(c, "schedule") == "new=false" and fresh(c, "push") == "new=false"   # rollback hold
+    assert fresh(c, "workflow_dispatch") == "new=true"
+
+
+def test_resolver_step_drill_main_copy_only_while_no_release_exists(origin):
+    """The trading jobs' `Release ref` shell: before the seed it runs this checkout's (main's) resolver; once
+    last-green exists it runs last-green's copy, and if that copy can't be read it FAILS (review 2026-11-02: it
+    used to fall back to main's untested resolver, in a job holding a write token and slot keys)."""
+    step = next(s for _n, _j, job in _checkout_jobs() for s in job["steps"] if s.get("id") == "release")
+    rel_src = (REPO / "src/alpha_bot/ops/release.py").read_text()
+    pkg = origin.dev / "src" / "alpha_bot" / "ops"
+    pkg.mkdir(parents=True)
+    (pkg / "release.py").write_text(rel_src)
+    a = commit(origin, "v1 with the resolver")
+
+    def run_step(d: Path) -> subprocess.CompletedProcess:
+        if not (d / "src").exists():
+            git(d, "checkout", "-q", "main")          # the bare repo's HEAD names no branch: check out main
+        tmp = d.parent / f"{d.name}-tmp"
+        tmp.mkdir(exist_ok=True)
+        out = d.parent / f"{d.name}-out"
+        out.write_text("")
+        shell = "sleep() { :; }\n" + step["run"]          # no real back-off in the drill
+        return subprocess.run(["bash", "-e", "-c", shell], cwd=d, capture_output=True, text=True, timeout=120,
+                              env={**GIT_ENV, "RUNNER_TEMP": str(tmp), "GITHUB_OUTPUT": str(out), "REF_INPUT": ""})
+
+    p = run_step(runner_clone(origin, "job1"))
+    assert p.returncode == 0, p.stderr
+    assert "this checkout's copy (no last-green)" in p.stdout and "main-fallback" in p.stdout
+    assert promote(origin, a, 1).returncode == 0
+    commit(origin, "v2 unverified")
+    d = runner_clone(origin, "job2")
+    p = run_step(d)
+    assert p.returncode == 0, p.stderr
+    assert "resolver: last-green's copy" in p.stdout and f"code ref {a}" in p.stdout
+    # the remote can't be read (last-green may well exist): never main's copy, the step fails (3 tries; the
+    # drill stubs `sleep`).
+    # A CI checkout (fetch-depth 1) has no local tags; drop the clone's so the drill matches it.
+    git(d, "tag", "-d", "last-green")
+    git(d, "remote", "set-url", "origin", str(origin.tmp / "nowhere.git"))
+    p = run_step(d)
+    assert p.returncode != 0 and "this checkout's copy" not in p.stdout
+
+
+def test_rolling_forward_to_the_newest_record_sets_no_hold(origin):
+    """The rollback turned out unnecessary: putting the tag back on the NEWEST green record is a re-promote, so
+    the next green commit is promoted by the pre-market run as usual (no hold left behind)."""
+    good = commit(origin, "v1")
+    assert promote(origin, good, 1).returncode == 0
+    newer = commit(origin, "v2")
+    assert promote(origin, newer, 2).returncode == 0
+    ops = runner_clone(origin, "ops")
+    r = script(ROLLBACK, ops, good)
+    assert r.returncode == 0 and "hold on" in r.stdout
+    r = script(ROLLBACK, ops, newer)
+    assert r.returncode == 0 and "repromote" in r.stdout and "hold on" not in r.stdout
+    nxt = commit(origin, "v3")
+    p = promote(origin, nxt, 3, RELEASE_EVENT="schedule")
+    assert p.returncode == 0 and "rollback hold" not in p.stdout.lower()
+    assert trading_pick(origin)["sha"] == nxt
+
+
 def test_deleted_tag_trades_the_newest_record(origin):
     a = commit(origin, "v1")
     assert promote(origin, a, 1).returncode == 0
@@ -327,7 +438,14 @@ def test_release_workflow_triggers_concurrency_and_permissions():
     wf = _wf("release.yml")
     on = wf[True]
     assert on["push"]["branches"] == ["main"] and "workflow_dispatch" in on and on["schedule"]
-    assert wf["concurrency"] == {"group": "release", "cancel-in-progress": True}
+    # Budget (review 2026-11-02): ~35 pushes/day x >= 3 billed minutes of unguarded jobs would eat the month's
+    # spare minutes in days. Code pushes are verified by the weekday pre-market run (or a dispatch); a push runs
+    # release.yml only when it edits a workflow file (GitHub runs main's YAML at trigger time: catch it fast).
+    assert on["push"]["paths"] == [".github/workflows/**"]
+    assert [c["cron"] for c in on["schedule"]] == ["15 7 * * 1-5"]           # weekdays, before 12:50 UTC trading
+    # never cancel a running verification (a push storm / dispatch must not starve the pre-market run); GitHub
+    # still collapses pending runs to the newest
+    assert wf["concurrency"] == {"group": "release", "cancel-in-progress": False}
     assert wf["permissions"] == {"contents": "read"} and wf["env"]["TRADING_MODE"] == "paper"
     jobs = wf["jobs"]
     for jid, job in jobs.items():
@@ -351,6 +469,24 @@ def test_tag_moves_only_after_every_check_passed():
     assert p["steps"][0]["with"]["fetch-depth"] == 0
     assert p["concurrency"]["cancel-in-progress"] is False
     assert "RELEASE_FREEZE" in p["env"]
+    assert p["env"]["RELEASE_EVENT"] == "${{ github.event_name }}"          # rollback hold: only a dispatch resumes
+
+
+def test_rollback_hold_is_checked_before_paying_for_a_verification():
+    steps = _wf("release.yml")["jobs"]["tests"]["steps"]
+    fresh = next(s for s in steps if s.get("id") == "fresh")
+    assert "rollback:" in fresh["run"] and "workflow_dispatch" in fresh["run"]
+    assert fresh["env"]["EVENT"] == "${{ github.event_name }}"
+
+
+def test_release_slot_dry_run_sees_the_same_overrides_as_trading():
+    """slot1's strategy can be overridden by repo variables; the verified dry run must run what trades."""
+    rel = _wf("release.yml")
+    paper = _wf("paper-trade.yml")
+    renv, penv = rel["jobs"]["slot"]["env"], paper["jobs"]["paper"]["env"]
+    for k in ("PAPER_STRATEGY", "PAPER_PARAMS", "PAPER_SYMBOLS"):
+        assert f"vars.{k}" in penv[k] and renv[k] == f"${{{{ vars.{k} || '' }}}}", k
+    assert rel["env"]["ALPHA_BOT_KILL_SWITCH"] == paper["env"]["ALPHA_BOT_KILL_SWITCH"]
 
 
 def test_release_dry_runs_cover_every_slot_lab_virtual_and_monitor():
@@ -367,6 +503,7 @@ def test_release_dry_runs_cover_every_slot_lab_virtual_and_monitor():
     assert slot_run.count("--dry-run") == 2
     lab_run = " ".join(s.get("run", "") for s in jobs["lab"]["steps"])
     assert "alpha_bot.execution.daylab run" in lab_run and "--dry-run" in lab_run
+    assert "alpha_bot.execution.daylab monitor" in lab_run and '--root "$OUT"' in lab_run   # monitor.yml runs it
     rest = " ".join(s.get("run", "") for s in jobs["rest"]["steps"])
     for mod in ("alpha_bot.execution.virtual", "alpha_bot.monitor.combined", "alpha_bot.monitor.dashboard"):
         assert f"python -m {mod} --" in rest and mod in rest

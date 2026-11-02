@@ -3,7 +3,8 @@
     python3 src/alpha_bot/ops/release.py resolve [--requested REF] [--github-output] [--record FILE]
 
 Continuous development lands on ``main`` all day; trading must not run whatever was merged a minute before
-its cron. ``.github/workflows/release.yml`` verifies every push to main (ruff, the full pytest suite, a dry
+its cron. ``.github/workflows/release.yml`` verifies main (weekdays pre-market, on dispatch, and on pushes
+that edit a workflow file; ruff, the full pytest suite, a dry
 run of every trading slot, both day-trade labs, the virtual forward tests, the monitor, combined health and
 the dashboard, each slot with its own keys, read-only at the broker) and only if ALL of them pass, its
 ``promote`` job (scripts/promote_release.sh) pushes, in ONE atomic push:

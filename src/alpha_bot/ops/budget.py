@@ -36,10 +36,10 @@ ISSUES.md, 2026-11-01):
   ``config/budget.yml`` (priority order, per-task cadence and cost estimate) spending at most
   min(1,950 - full projection, 2,000 - used - reserve - future scheduled non-essential minutes), spread
   evenly over the remaining weekdays. Optional jobs re-check the guard when they start. ``release``
-  (release.yml, verifies a push to main before trading may run it; counted as surplus spending): at most
-  ``RELEASE_MAX_PER_DAY[tier]`` verified runs per UTC day, never into the reserve; the nightly catch-up run
-  (event ``schedule``) is exempt from the daily count. Skipped releases cost nothing to trading: it keeps the
-  current ``last-green``.
+  (release.yml, verifies main before trading may run it; counted as surplus spending): at most
+  ``RELEASE_MAX_PER_DAY[tier]`` verified runs per UTC day, never into the reserve; the weekday pre-market run
+  (event ``schedule``) and a ``workflow_dispatch`` are exempt from the daily count (``release_catch_up``).
+  Skipped releases cost nothing to trading: it keeps the current ``last-green``.
 - **Odds**: ``refresh``/``report`` simulate the rest of the month 20,000 times (the same tier rules applied
   day by day; daily cost noise from the measured day-to-day variation, floor 10%, prior 25%; a 2%/day chance
   of a hung job billing its 30-minute timeout; optional jobs costing 0.6-1.6x their estimate) and report
@@ -316,7 +316,7 @@ def decide(job: str, tier: str, today_et: date, headroom: float | None = None,
     if job == "release":
         cap = RELEASE_MAX_PER_DAY.get(tier, 0)
         if catch_up:
-            return True, f"{tier}: nightly release catch-up (exempt from the daily count)"
+            return True, f"{tier}: pre-market or dispatched release run (exempt from the daily count)"
         if releases_today is not None and releases_today >= cap:
             return False, (f"{tier}: {releases_today} verified release run(s) today >= {cap}: batched to the next "
                            "push or the nightly catch-up (trading keeps the current last-green)")
@@ -338,6 +338,12 @@ def decide(job: str, tier: str, today_et: date, headroom: float | None = None,
     ok = weekday_index(today_et) % 2 == 0
     return ok, "amber: virtual forward tests run every 2nd weekday (the ledger catches up)" + (
         "" if ok else " (off day)")
+
+
+def release_catch_up(event: str | None) -> bool:
+    """release.yml runs exempt from the daily count (not from the tier or the reserve): the weekday pre-market run
+    (``schedule``) and a deliberate ``workflow_dispatch`` (an urgent fix, or resuming after a rollback hold)."""
+    return event in ("schedule", "workflow_dispatch")
 
 
 def compute_tier(used: float, reserve: float, projected_full: float, projected_sched: float,
@@ -1034,7 +1040,7 @@ def main(argv: list[str] | None = None) -> int:
                 cfg = Path(a.config or REPO_ROOT / "config" / "budget.yml").read_text()
             except OSError:
                 cfg = ""
-        catch_up = a.job == "release" and os.environ.get("GITHUB_EVENT_NAME") == "schedule"   # nightly release run
+        catch_up = a.job == "release" and release_catch_up(os.environ.get("GITHUB_EVENT_NAME"))
         res = run_check(a.job, api, now, override_raw, cache=load_local(a.root), cost=a.cost, config_text=cfg,
                         catch_up=catch_up)
         line = (f"[budget] job={res['job']} run={str(res['run']).lower()} tier={res['tier']} "

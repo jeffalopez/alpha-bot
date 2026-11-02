@@ -12,8 +12,9 @@
 # last-green (a re-run of an older run must not move trading backwards; going back is
 # scripts/rollback_release.sh), or already has a green record but isn't last-green (it was rolled back:
 # only a NEW commit moves the tag forward again). No-op (exit 0) when SHA already is last-green, or when
-# RELEASE_FREEZE is set (repo variable: hold the current release, e.g. after a rollback).
-# Env: RELEASE_REMOTE (origin), RELEASE_FREEZE.
+# RELEASE_FREEZE is set (repo variable: hold the current release), or while a rollback hold is on (last-green's
+# annotation starts "rollback:", written by scripts/rollback_release.sh) and the run is not a workflow_dispatch.
+# Env: RELEASE_REMOTE (origin), RELEASE_FREEZE, RELEASE_EVENT (github.event_name).
 set -euo pipefail
 if [ "$#" -ne 2 ]; then echo "usage: $0 <sha> <run id>" >&2; exit 2; fi
 remote="${RELEASE_REMOTE:-origin}"
@@ -39,6 +40,17 @@ if printf '%s\n' "$recorded" | grep -qx "$sha"; then
 fi
 if [ -n "$cur" ]; then
   git fetch -q "$remote" "+refs/tags/last-green:refs/tags/last-green" 2>/dev/null || true
+  # Rollback hold: scripts/rollback_release.sh writes an annotated tag "rollback: ...". Any newer commit still
+  # contains the code that was rolled back from, so only a deliberate workflow_dispatch moves the tag on.
+  subject="$(git for-each-ref --format='%(contents:subject)' refs/tags/last-green 2>/dev/null || true)"
+  case "$subject" in
+    rollback:*)
+      if [ "${RELEASE_EVENT:-}" != "workflow_dispatch" ]; then
+        echo "::warning title=Rollback hold::last-green was rolled back ($subject); not promoting $sha on a ${RELEASE_EVENT:-unknown} run. Resume: dispatch release.yml (gh workflow run release.yml) once the fix is on main"
+        exit 0
+      fi
+      echo "[promote] rollback hold released by a workflow_dispatch run" ;;
+  esac
   if ! git merge-base --is-ancestor "$cur" "$sha" 2>/dev/null; then
     echo "::error title=Promote refused::$sha is not a descendant of last-green $cur (older run re-run?); use scripts/rollback_release.sh to go back" >&2
     exit 1

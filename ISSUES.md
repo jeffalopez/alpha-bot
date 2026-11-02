@@ -25,6 +25,8 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 Newest first, one line each; the full text is behind each [full] link.
 
 - 2026-11-01 (late): **Verified releases**: trading runs `last-green` (every check passed), never main HEAD. [full][d11]
+- 2026-11-02: **Release pipeline adversarial review**: 1 critical (budget burn per push) + 4 high fixed, open
+  items ranked in `reports/preflight/release_pipeline_review.md`.
 - 2026-11-01 (night): **Day-lab hardening and FWD-0 merged** (post-open repair run, unreadable-state safety). [full][d11]
 - 2026-11-01: **Monday cutover plan** (Jeff): last merge 02:30 PT, final dry run by 03:00 PT; revert, don't fix forward. [full][d11]
 - 2026-11-01 (night): **Merge everything before Monday** (Jeff): security, cross-check, vehicles, congress. [full][d11]
@@ -125,10 +127,15 @@ Newest first, one line each; the full text is behind each [full] link.
 
 ## 🔨 In Progress
 
-- **Verified-release pipeline** ✅ built (`release.yml`, `ops/release.py`). Open (main session, after merge):
-  seed the first `last-green` at the current verified main (README → "How updates reach trading", step 1); until
-  then every trading job runs main HEAD with a LOG `no_green_release` alert. Watch the first push's release run
-  (~16 min) and `health.json` → `release` after the next trading run.
+- **Verified-release pipeline** ✅ built (`release.yml`, `ops/release.py`); adversarial review 2026-11-02
+  (`reports/preflight/release_pipeline_review.md`) fixed: per-push runs would have spent ~100 min/day (now
+  weekday 07:15 UTC pre-market + dispatch + workflow-edit pushes only), rollback hold (only a dispatch promotes
+  after a rollback), slot1 override vars in the dry run, resolver never falls back to main's copy once a release
+  exists, no cancel-in-progress, `test_rehearsal_week` slept ~6 real min (suite near the 15-min step timeout).
+  Open (main session, after merge): make sure the merge push's release run promotes (or `gh workflow run
+  release.yml`, or seed by README step 1) BEFORE 12:20 UTC; dispatch one paper-trade dry run to exercise the new
+  resolver/checkout steps; then `health.json` → `release`. Review OPEN items: G1 (YAML from main: reusable
+  workflows @last-green), M3 (pin deps), M4 (same-day `release_failed` alert), M5 (release budget), M7, M8.
 - **Autonomous research runner** ✅ merged (`research/runner.py`, `research-run.yml`). Open: (1) decide whether to
   set `research_run.enabled: true` in `config/budget.yml` on `main` (the guard reads the switch from the default
   branch only); (2) point the cloud research agent at README → "How autonomous research works"; (3) merge PASS/FAIL

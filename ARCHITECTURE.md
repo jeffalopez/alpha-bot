@@ -245,17 +245,18 @@ order submit/cancel raise before the client is touched.
 ### Verified release (`.github/workflows/release.yml`, `ops/release.py`)
 
 ```
-push to main (+ nightly 07:15 UTC catch-up, dispatch) ─► concurrency `release` (cancel-in-progress: newest wins)
+weekday 07:15 UTC / dispatch / push editing .github/workflows ─► concurrency `release` (never cancels a run)
   ├─ workflows: workflow-structure tests (never budget-skipped)
-  ├─ tests: budget guard (--job release: daily cap by tier) ─► ruff ─► full pytest
+  ├─ tests: already released / rollback hold? ─► budget guard (--job release) ─► ruff ─► full pytest
   │    └─► slot ×7 / lab ×2 / rest: dry runs on a detached copy of paper-reports, each slot's own keys
-  │          (live.py + monitor; daylab run; virtual, combined, dashboard)
+  │          (live.py + monitor; daylab run + monitor; virtual, combined, dashboard)
   └─► promote (ALL succeeded, ref = main): scripts/promote_release.sh ─► one atomic tag push:
         refs/tags/release/history/<UTC>-run<id> (append-only record) + last-green (force-moved, tags only)
 trading job (paper-trade, daylab, monitor, optional; Mac fallback): checkout ─► release.py resolve
   (git ls-remote: last-green with a record ─► else newest record ─► else main + LOG alert)
   ─► checkout THAT sha (code + config/) ─► run ─► release/used/<job>.json on paper-reports ─► health.json `release`
-rollback: scripts/rollback_release.sh <sha> (must have a record) ─► last-green moved back
+rollback: scripts/rollback_release.sh <sha> (must have a record) ─► last-green moved back, "rollback:" hold
+  (only a workflow_dispatch promotes again; back to the newest record = "repromote", no hold)
 ```
 
 Code and `config/` follow the release; state stays on `paper-reports`; workflow YAML is always main's (read at
@@ -380,7 +381,7 @@ Python ≥ 3.11, src layout, packaged with hatchling (`pyproject.toml`). Runtime
 | `.github/workflows/daylab.yml` | Day-trade lab runs (slots 4, 7); essential, never budget-guarded. |
 | `.github/workflows/monitor.yml` | After-close self-test, per-slot monitor, lab monitor, budget, combined, dashboard. |
 | `.github/workflows/optional.yml` | Optional jobs dispatched by the surplus planner (`intraday` dry runs, `thorough` tests). |
-| `.github/workflows/release.yml` | Verifies every push to main (tests + every slot/lab dry run); moves `last-green` only if all pass. |
+| `.github/workflows/release.yml` | Verifies main pre-market on weekdays / on dispatch / on workflow edits (tests + every slot/lab dry run); moves `last-green` only if all pass. |
 | `.github/workflows/research-run.yml` | Venue B for the research runner: read-only `research` job on the research branch, push-only `publish` job. |
 | `ops/launchd/` | launchd plists for the fallback runner (morning, afternoon, evening). |
 | `scripts/install_fallback.sh`, `scripts/uninstall_fallback.sh` | Install / remove the launchd fallback agents. |

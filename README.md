@@ -285,13 +285,16 @@ to (code and `config/`); state stays on `paper-reports`. A change that fails any
      git tag "$REC" "$SHA" && git tag -a last-green -m "seed: $SHA" "$SHA" && \
      git push --atomic origin "refs/tags/$REC" refs/tags/last-green
    ```
-   (The merge push itself also starts `release.yml`, which promotes on its own if every check passes; seeding by
-   hand just doesn't wait ~16 minutes.) Until a release exists, trading runs `main` HEAD and every run logs a
-   `no_green_release` alert.
+   (Or `gh workflow run release.yml` right after the merge: it promotes on its own if every check passes, in
+   ~16-20 minutes; the merge push starts it only because it edits workflow files.) Until a release exists,
+   trading runs `main` HEAD and every run logs a `no_green_release` alert.
 2. **Roll back** to an earlier green release: `bash scripts/rollback_release.sh <sha>` (refuses any commit without
-   a green record). Equivalent by hand: `git tag -f last-green <sha> && git push -f origin last-green`; this tag move
-   is the one allowed force push (tags only, never a branch). The next new green commit moves the tag forward
-   again; to hold the rollback until a fix lands, set the repo variable `RELEASE_FREEZE=1`.
+   a green record; always use the script: its tag message is what turns the hold on). This tag move is the one
+   allowed force push (tags only, never a branch). **Rollback hold:** after a rollback nothing is promoted on its
+   own (every newer commit still contains the code rolled back from) until the fix is on `main` and someone runs
+   `gh workflow run release.yml` (a dispatch verifies main and moves the tag on). Rolling forward to the NEWEST
+   green record with the same script is a re-promote and leaves no hold. `RELEASE_FREEZE=1` (repo variable) holds
+   any promotion.
 3. **Test a branch by hand:** dispatch any trading workflow with `ref` = the branch (default `last-green`).
 4. **What's running:** `health.json` → `release` and the dashboard's "Code version" (sha, age); LOG alerts if
    a run used untested `main`, the tag was missing or hand-moved, or no release was promoted for 3 days while
@@ -304,13 +307,16 @@ refuses state written by a newer schema version (HALT_SAFE `state_schema_newer`)
 
 **Residual risk:** GitHub always runs the workflow *files* of `main` as they are when a schedule fires, so a broken
 edit to `.github/workflows/*.yml` reaches trading immediately, release or not. The workflows are kept thin (check
-out the release, run its code) and `release.yml`'s workflow check runs on every push and fails loudly. Requiring
+out the release, run its code) and `release.yml` runs (workflow check first) on every push that edits a
+workflow file, so a broken edit shows as a red run within minutes; nobody is notified, though. Requiring
 that check before merging (branch protection) isn't offered for private repos on GitHub Free, and would also block
 the cloud routines that push straight to `main`. If the repo ever moves to a paid plan: Settings → Branches → Add
 branch ruleset → target `main` → "Require status checks to pass" → add `release workflow check`.
 
-Budget: ~16 minutes per verified push; rapid pushes are batched (only the newest is checked), at most 4 / 2 / 1 /
-0 verified runs a day by budget level, plus a nightly catch-up at 07:15 UTC.
+Budget: ~16-20 minutes per verified run. Code changes are verified once a weekday at 07:15 UTC (before the 12:50
+UTC trading run), not on every push: main gets ~35 pushes a day and even a 3-minute check per push would spend
+the month's spare minutes in days. An urgent fix: `gh workflow run release.yml`. Pushes that edit workflow files
+also run it (at most 4 / 2 / 1 / 0 such runs a day by budget level); nothing runs in RED or into the reserve.
 
 ### GitHub Actions minutes (budget guard; nothing for Jeff to do)
 

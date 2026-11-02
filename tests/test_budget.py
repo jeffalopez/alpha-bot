@@ -603,3 +603,10 @@ def test_selftest_runs_whatever_the_tier_while_a_selftest_hold_is_open():
                 log=lambda _m: None)
     assert not any("/contents/state" in c for c in api.calls)
     assert B.decide("selftest", B.RED, now.date(), selftest_hold=True)[0]
+
+
+def test_release_count_exemption_is_for_the_pre_market_run_and_deliberate_dispatches_only():
+    """Review 2026-11-02: an urgent fix dispatched by hand must not be refused by the daily count (the tier and
+    the reserve still bind it); a push-triggered run (workflow edits) stays capped."""
+    assert B.release_catch_up("schedule") and B.release_catch_up("workflow_dispatch")
+    assert not B.release_catch_up("push") and not B.release_catch_up(None) and not B.release_catch_up("")

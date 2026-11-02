@@ -7,8 +7,9 @@
 # (refs/tags/release/history/* on the remote, written only by release.yml after every check passed);
 # anything else is refused. This and release.yml's promote job are the ONE allowed force push (CLAUDE.md §3):
 # a tag, never a branch. Records are never touched. Trading jobs pick the commit up at their next start.
-# The next NEW green commit on main moves the tag forward again; to hold the rollback until a fix lands, set
-# the repo variable RELEASE_FREEZE=1 (`gh variable set RELEASE_FREEZE --body 1`; delete it to resume).
+# Rollback hold: the tag message starts "rollback:", and release.yml then promotes nothing on its own (a newer
+# commit still contains the code rolled back from) until a deliberate `gh workflow run release.yml` (a
+# workflow_dispatch run) verifies main with the fix and moves the tag on. RELEASE_FREEZE=1 holds any release.
 # Note: state written by a newer code version stays readable only if its schema version didn't change; an
 # older engine refuses newer-schema state (HALT_SAFE state_schema_newer) rather than misreading it.
 # Env: RELEASE_REMOTE (origin).
@@ -25,6 +26,14 @@ if [ -z "$rec" ]; then
   exit 1
 fi
 cur="$(git ls-remote "$remote" 'refs/tags/last-green^{}' | cut -f1)"
-git tag -f -a last-green -m "rollback: last-green -> $sha (record ${rec#refs/tags/}; was ${cur:-none})" "$sha"
+# Back to the NEWEST green record = a re-promote (no hold). Anything older is a rollback: its annotation starts
+# "rollback:" and release.yml promotes nothing on its own until a workflow_dispatch (scripts/promote_release.sh).
+newest="$(git ls-remote "$remote" 'refs/tags/release/history/*' | sort -k2 | tail -1 | cut -f1)"
+kind="rollback"
+if [ "$sha" = "$newest" ]; then kind="repromote"; fi
+git tag -f -a last-green -m "$kind: last-green -> $sha (record ${rec#refs/tags/}; was ${cur:-none})" "$sha"
 git push "$remote" "+refs/tags/last-green:refs/tags/last-green"
-echo "[rollback] last-green -> $sha (record ${rec#refs/tags/}; was ${cur:-none})"
+echo "[rollback] $kind: last-green -> $sha (record ${rec#refs/tags/}; was ${cur:-none})"
+if [ "$kind" = "rollback" ]; then
+  echo "[rollback] hold on: nothing is promoted until a fix is on main and release.yml is dispatched (gh workflow run release.yml)"
+fi
