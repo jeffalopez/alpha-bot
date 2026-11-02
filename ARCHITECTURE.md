@@ -319,8 +319,8 @@ Versions are locked with hashes in `requirements.txt` (runtime) and `requirement
 | `.github/workflows/monitor.yml` | After-close self-test, per-slot monitor, lab monitor, budget, combined, dashboard. |
 | `.github/workflows/optional.yml` | Optional jobs dispatched by the surplus planner (`intraday` dry runs, `thorough` tests). |
 | `.github/workflows/release.yml` | Verifies main pre-market on weekdays / on dispatch / on workflow edits (tests + every slot/lab dry run); moves `last-green` only if all pass. |
-| `.github/workflows/research-run.yml` | Venue B for the research runner: read-only `research` job on the research branch, push-only `publish` job. |
-| `scripts/research_dispatch.py` | Cloud research engineer's helper (stdlib): local prereg/branch checks, budget pre-check, dispatch + poll research-run.yml, artifact, draft PR; exit 75 = try tomorrow. |
+| `.github/workflows/research-run.yml` | Optional venue B for the research runner (fallback of `sandbox-run`): read-only `research` job on the research branch, push-only `publish` job. |
+| `scripts/research_dispatch.py` | Cloud research engineer's helper (stdlib): local prereg/branch checks; `sandbox-run` (default venue: the runner in the routine's own session, scrubbed env + empty HOME, commits the publish job's files; exit 6 = no data, fall back); budget pre-check, dispatch + poll research-run.yml, artifact, draft PR; exit 75 = try tomorrow. |
 | `ops/routines/research_engineer.md` | The daily cloud routine's prompt and settings (model, schedule, tools, network). |
 | `research/QUEUE.md` | The research idea queue (YAML block; rules for picking, adding, removing; `tests/test_research_queue.py`). |
 | `ops/launchd/` | launchd plists for the fallback runner (morning, postopen, afternoon, evening). |

@@ -152,9 +152,9 @@ Newest first, one line each; the full text is behind each [full] link.
   2026-11-02); helper `scripts/research_dispatch.py`, queue `research/QUEUE.md`. Open: (1) create the routine
   from `ops/routines/research_engineer.md` (main session); (2) merge PASS/FAIL draft PRs from `research/*` after
   review (results never land on `main` by themselves; ISSUES.md inbox lines may conflict: keep main's); (3) queue
-  refilled 2026-11-01 (priorities 3–11, drafts for the top 3); (4) first dispatch: the guard needs SURPLUS (3 measured
-  weekdays after Nov 2–3), so ~Sat 11-07 at best, ~11-14 likely. Limits (lock scope, cold top-500 cache, no PBO/IC,
-  no saved returns on runners): [full][o11]
+  refilled 2026-11-01 (priorities 3–11, drafts for the top 3); (4) venue: the routine's own sandbox
+  (`sandbox-run`, 0 Actions minutes); Actions only on exit 6 / Alpaca data (SURPLUS-only: ~11-14 first in Nov).
+  Limits (lock scope, cold top-500 cache, no PBO/IC): [full][o11]
 - **Local fallback runner** ✅ built and dry-run tested; **install pending** (main session, once the code is on
   `main`): `./scripts/install_fallback.sh`, then check `~/alpha-bot/logs/fallback.log` after the first weekday
   morning.
@@ -333,12 +333,12 @@ infrastructure chaos drills (`scripts/push_paper_reports.sh`), slot-5 leveraged-
 of the order path, CG-1 congressional study (❌ FAIL), security review + hardening, pre-flight review fixes
 (buying-power clip), cross-source data validation, FWD-0 real-fund forward benchmarks, P7 return stacking (❌ FAIL), fallback waits for in-progress GitHub runs (MR-5), Mac fallback verified for Monday.
 Moved there on 2026-11-02: signal → traded symbol map, SCV-1 small-cap value tilt (✅ PASS, B), docs/gate cleanup,
-release pipeline hardening (M3, M4, M8), daily cloud research engineer prepared, SCV-INTL (❌ narrow FAIL).
+release pipeline hardening (M3, M4, M8), daily cloud research engineer prepared, SCV-INTL (❌ narrow FAIL), dashboard "Today" view.
 
-- 2026-11-02: **Research engineer first-run check** (Mac, cold caches, CI env, nothing logged):
-  queue #1, #3 `r31-oos`, #8 `b1-shy-riskoff` run clean. Fixes: queue `prereg:` field (rerun file ≠
-  id), validator refuses bars the runner never computes (SPA on INTL/DEEPHIST etc.), runner refuses a family SPA bar
-  when earlier family trials' returns are missing (fresh runner); prompt: drafts, no-new-code, SPA rules, resume.
+- 2026-11-02: **Research engineer runs in its own sandbox** (`research_dispatch.py sandbox-run`: scrubbed env,
+  empty HOME, commits the publish job's files; Actions = fallback). Runner rebuilds missing family returns from
+  committed preregs (bit-identical; else refuses an SPA bar). Mac check of queue #1/#3/#8 clean; queue `prereg:`
+  field; validator refuses never-computed bars; prompt: drafts, SPA rules, resume; prereg_runs deduped.
 - 2026-11-02: **Fallback vs late/down Actions audit** (Mon cutover). Two gaps fixed in `ops/fallback.py`: the
   lab's 14:45 UTC post-open exit repair had no fallback (now `daylab_repair` in the `postopen` phase, 10:15–11:30
   ET, runs unless an execute lab run is logged after open + 1); a run holds `caffeinate -i -s -w <pid>` so the Mac
@@ -349,11 +349,6 @@ release pipeline hardening (M3, M4, M8), daily cloud research engineer prepared,
   27–31/1–4; release.yml `workflows` job on push only + docs-only skip; practice dispatches = class `manual`
   (generous, `force=true`); slot4 keys step-scoped; usage "X of 2,000 (Y%)". Model: scheduled 1,372 → 918
   min/month, with release every weekday 1,782 → 1,285; no key-holding jobs merged ([full][d11]).
-- 2026-11-02: **Dashboard "Today" view** (`monitor/dashboard.py`, top of `DASHBOARD.md`): one plain-English
-  line per account (what it did, top-3 holdings, today vs S&P 500 / control, partial fills, cash-trimmed buys
-  and top-ups, lab overnight trades, health, link to its daily report) + "What we learned today" (fills vs the
-  open from optional `reports/<slot>/execution.csv`, fill counts, control vs S&P). Monitor adds a display-only
-  `today_broker` to `health/<slot>.json` (no new calls; tiers/alerts unchanged). Tests: `test_dashboard_today.py`.
 
 [h10]: ./docs/history/done-2026-10.md
 [h11]: ./docs/history/done-2026-11.md

@@ -39,6 +39,7 @@ import importlib
 import json
 import math
 import os
+import re
 import subprocess
 import sys
 from collections.abc import Callable
@@ -59,6 +60,8 @@ MATCH_TOL = 1.5e-4          # registry metrics are rounded to 4-5 decimals
 RETURNS_TOL = 1e-10
 PLATEAU = (0.75, 1.25)
 PLATEAU_PSR_DROP = 0.10     # TEMPLATE §5: every neighbour clears the primary PSR bar minus 0.10
+VENUE_ENV = "ALPHA_BOT_RESEARCH_VENUE"
+PREREG_TAG_RE = re.compile(r"\[prereg:([a-z0-9][a-z0-9_-]*)@([0-9a-f]{12})\]")
 RUNS_FIELDS = ["id", "path", "sha256", "prereg_commit", "first_run", "last_run", "runs", "last_verdict"]
 
 
@@ -127,8 +130,25 @@ def check_not_edited(pr: P.Prereg, rel: str, research_dir: Path) -> dict | None:
     return None
 
 
+def dedupe_runs(rows: list[dict]) -> list[dict]:
+    """One row per prereg (a merge of two branches can duplicate a row): runs = the larger count, last_run and
+    last_verdict from the later row. Rows with the same id but another sha256 or path are kept (and refused by
+    `check_not_edited`), never silently merged."""
+    out: list[dict] = []
+    for r in rows:
+        o = next((x for x in out if x["id"] == r["id"] and x["sha256"] == r["sha256"] and x["path"] == r["path"]),
+                 None)
+        if o is None:
+            out.append(dict(r))
+            continue
+        later = r if r["last_run"] >= o["last_run"] else o
+        o.update(first_run=min(o["first_run"], r["first_run"]), last_run=later["last_run"],
+                 runs=str(max(int(o["runs"] or 0), int(r["runs"] or 0))), last_verdict=later["last_verdict"])
+    return out
+
+
 def record_run(pr: P.Prereg, rel: str, commit: str, research_dir: Path, verdict: str, now: str) -> None:
-    rows = read_runs(research_dir)
+    rows = dedupe_runs(read_runs(research_dir))
     for r in rows:
         if r["id"] == pr.id:
             r.update(last_run=now, runs=str(int(r["runs"]) + 1), last_verdict=verdict)
@@ -140,7 +160,7 @@ def record_run(pr: P.Prereg, rel: str, commit: str, research_dir: Path, verdict:
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_suffix(".tmp")
     with tmp.open("w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=RUNS_FIELDS)
+        w = csv.DictWriter(f, fieldnames=RUNS_FIELDS, lineterminator="\n")
         w.writeheader()
         w.writerows(rows)
     tmp.replace(p)
@@ -330,7 +350,7 @@ def daily_metrics(run: Run, data, rf: Any, gate_bps: float, basis: str) -> None:
 class Runner:
     def __init__(self, path: Path | str, *, provider: Any = None, registry: Path | None = None,
                  research_dir: Path | None = None, repo: Path | None = None, log: Callable[[str], None] = print,
-                 spa_boot: int = SPA_BOOT, check_code: bool = True) -> None:
+                 spa_boot: int = SPA_BOOT, check_code: bool = True, rebuild_family: bool = True) -> None:
         from alpha_bot.backtest import research as R
 
         self.path = Path(path).resolve()
@@ -342,6 +362,8 @@ class Runner:
         self.spa_boot = spa_boot
         self.check_code = check_code          # tests only turn this off (their code isn't in the tmp repo)
         self.fingerprints: dict[str, str] = {}
+        self.rebuild_family = rebuild_family  # recompute missing family returns from their committed preregs
+        self.rebuild_report: dict = {"rebuilt": [], "unresolved": []}
 
     # ------------------------------------------------------------ checks
     def preflight(self) -> tuple[P.Prereg, str, str, dict | None]:
@@ -368,19 +390,25 @@ class Runner:
                                     f"(results must be reproducible from a commit):\n{dirty}")
         if pr.plateau:
             plateau_variants(load_class(pr.strategy), pr.params, pr.free_params)
+        if self.rebuild_family and self.family_returns_missing(pr, trials_only=False):
+            self.rebuild_family_returns(pr)          # fresh venue: recompute earlier family series, log nothing
         if any(b.metric in P.WINDOW_METRICS for b in pr.bars):
             lost = self.family_returns_missing(pr)
             if lost:
                 raise RunnerRefused(
                     f"family {pr.family}: {len(lost)} earlier trial row(s) of the registry have no saved return "
                     f"series on this venue ({', '.join(sorted({m['strategy'] for m in lost}))}), so the "
-                    "pre-registered family SPA bar could not count them. Nothing was run; run this prereg where "
-                    "the return store has them (the dev Mac: ~/alpha-bot/data/cache/research_returns)")
+                    "pre-registered family SPA bar could not count them, and re-executing their own preregs did not "
+                    f"reproduce them ({len(self.rebuild_report['unresolved'])} unresolved: "
+                    f"{sorted({u['why'] for u in self.rebuild_report['unresolved']})[:3]}). Nothing was run; run "
+                    "this prereg where the return store has them (the dev Mac, "
+                    "~/alpha-bot/data/cache/research_returns)")
         return pr, commit, rel, prior
 
-    def family_returns_missing(self, pr: P.Prereg) -> list[dict]:
-        """Registry TRIAL rows of this prereg's family (not its own earlier rows) whose saved returns are missing
-        here. A fresh GitHub runner has an empty return store (a cache scoped to each research branch)."""
+    def family_returns_missing(self, pr: P.Prereg, trials_only: bool = True) -> list[dict]:
+        """Registry TRIAL rows (all rows: trials_only=False) of this prereg's family (not its own earlier rows) whose
+        saved returns are missing here. A fresh venue (a GitHub runner, the cloud routine's sandbox) starts with an
+        empty return store: it lives in ~/alpha-bot/data/cache/research_returns, not in the repo."""
         from alpha_bot.backtest import research as R
         from alpha_bot.backtest.validation import returns_dir
 
@@ -390,11 +418,75 @@ class Runner:
         notes = t["notes"].astype(str)
         sel = t[notes.str.contains(f"[family:{pr.family}]", regex=False)
                 & ~notes.str.contains(f"[prereg:{pr.id}@", regex=False)
-                & ~t["kind"].isin(list(R.NOT_TRIALS)) & t["returns_hash"].notna()]
+                & t["returns_hash"].notna()]
+        if trials_only:
+            sel = sel[~sel["kind"].isin(list(R.NOT_TRIALS))]
         d = returns_dir(self.registry)
-        return [{"strategy": str(r["strategy"]), "returns_hash": str(r["returns_hash"]), "kind": str(r["kind"])}
+        return [{"strategy": str(r["strategy"]), "returns_hash": str(r["returns_hash"]), "kind": str(r["kind"]),
+                 "params": str(r["params"]), "slippage_bps": r["slippage_bps"], "notes": str(r["notes"]),
+                 "period_start": str(r["period_start"]), "period_end": str(r["period_end"])}
                 for _, r in sel.drop_duplicates("returns_hash").iterrows()
                 if str(r["returns_hash"]) and not (d / f"{r['returns_hash']}.parquet").is_file()]
+
+    def rebuild_family_returns(self, pr: P.Prereg) -> dict:
+        """Recompute the saved return series of earlier family rows whose store entry is missing, by re-executing
+        their own committed, already-run preregs (unchanged: sha256 must equal research/prereg_runs.csv's). Nothing
+        is logged: no registry row, no result file, no prereg_runs change. A series is stored only if its content
+        hash equals the registry row's `returns_hash` (bit-identical reproduction); anything else stays missing, and
+        the preflight then refuses the SPA bar. Free data is deterministic (checked 2026-11-02: cold-cache downloads
+        reproduce the Mac's hashes)."""
+        from alpha_bot.backtest.validation import save_returns
+
+        missing = self.family_returns_missing(pr, trials_only=False)
+        by_prereg: dict[tuple[str, str], list[dict]] = {}
+        for m in missing:
+            g = PREREG_TAG_RE.search(m["notes"])
+            if not g:
+                self.rebuild_report["unresolved"].append({"returns_hash": m["returns_hash"], "why": "no prereg tag"})
+                continue
+            by_prereg.setdefault((g.group(1), g.group(2)), []).append(m)
+        runs_by_id = {r["id"]: r for r in read_runs(self.research_dir)}
+        root = self.repo or repo_root_of(self.path)
+        for (mid, sha12), rows in by_prereg.items():
+            rec = runs_by_id.get(mid)
+            path = (root / rec["path"]) if rec else None
+            why = None
+            if rec is None or path is None or not path.is_file():
+                why = "prereg not found via research/prereg_runs.csv"
+            elif not rec["sha256"].startswith(sha12) or P.file_sha256(path) != rec["sha256"]:
+                why = "prereg file differs from the one that logged these rows"
+            if why:
+                self.rebuild_report["unresolved"] += [{"prereg": mid, "returns_hash": m["returns_hash"], "why": why}
+                                                      for m in rows]
+                continue
+            self.log(f"[runner] rebuilding {len(rows)} family return series from {rec['path']} (nothing logged)")
+            try:
+                member = P.parse(path)
+                sub = Runner(path, provider=self.provider, registry=self.registry, research_dir=self.research_dir,
+                             repo=root, log=self.log, spa_boot=self.spa_boot, check_code=False,
+                             rebuild_family=False)
+                done = sub.execute(member, rerun=True)
+            except Exception as e:  # noqa: BLE001 - a failed rebuild only leaves the series missing
+                self.rebuild_report["unresolved"] += [{"prereg": mid, "returns_hash": m["returns_hash"],
+                                                       "why": f"{type(e).__name__}: {e}"[:200]} for m in rows]
+                continue
+            for m in rows:
+                ok = False
+                for r in done:
+                    if r.row is None or r.frame is None:
+                        continue
+                    pj = json.dumps(r.params, sort_keys=True, default=str)
+                    if (r.strategy_name == m["strategy"] and pj == m["params"]
+                            and _nan(r.bps) == _nan(m["slippage_bps"]) and r.row["period_start"] == m["period_start"]
+                            and r.row["period_end"] == m["period_end"]):
+                        spec = {**r.row, "params": pj, "kind": m["kind"]}
+                        if save_returns(r.frame, spec, registry=self.registry) == m["returns_hash"]:
+                            ok = True
+                            break
+                (self.rebuild_report["rebuilt"] if ok else self.rebuild_report["unresolved"]).append(
+                    {"prereg": mid, "returns_hash": m["returns_hash"],
+                     **({} if ok else {"why": "re-execution did not reproduce the series"})})
+        return self.rebuild_report
 
     # ------------------------------------------------------------ execution
     def _kind(self, pr: P.Prereg, rerun: bool, role: str, w: P.Window, bps: float) -> str:
@@ -732,13 +824,22 @@ class Runner:
             "run_at": now, "verdict": verdict, "bars": bars, "gates": gates, "runs": rr,
             "registry_match": match, "reproduced": (all(m["match"] for m in match) if match else None),
             "rows_logged": len(runs), "trials_added": n_trials_added, "data_fingerprints": self.fingerprints,
-            "venue": "github_actions" if os.environ.get("GITHUB_ACTIONS") == "true" else "local"})
+            "family_rebuild": self.rebuild_report, "venue": venue()})
 
     def write(self, pr: P.Prereg, res: dict) -> None:
         d = self.research_dir / "results"
         d.mkdir(parents=True, exist_ok=True)
         (d / f"{pr.id}.json").write_text(json.dumps(res, indent=1, sort_keys=False) + "\n")
         (d / f"{pr.id}.md").write_text(render_markdown(res))
+
+
+def venue() -> str:
+    """Where the run happened (results json): $ALPHA_BOT_RESEARCH_VENUE (e.g. routine_sandbox, set by
+    scripts/research_dispatch.py sandbox-run), else github_actions / local."""
+    v = os.environ.get(VENUE_ENV, "").strip()
+    if v and len(v) <= 32 and v.replace("_", "").isalnum() and v == v.lower():
+        return v
+    return "github_actions" if os.environ.get("GITHUB_ACTIONS") == "true" else "local"
 
 
 def _f(x: Any, nd: int = 3) -> str:
@@ -825,6 +926,8 @@ def main(argv: list[str] | None = None) -> int:
     r = sub.add_parser("run", help="run a committed pre-registration")
     r.add_argument("prereg")
     r.add_argument("--dry-run", action="store_true", help="all refusal checks, no backtest, nothing logged")
+    r.add_argument("--no-rebuild", action="store_true",
+                   help="don't recompute missing family return series from their committed preregs")
     v = sub.add_parser("validate", help="schema check only")
     v.add_argument("prereg", nargs="+")
     sub.add_parser("status", help="every front-matter prereg and whether it has run")
@@ -844,7 +947,7 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(status(), indent=1))
         return 0
     try:
-        res = Runner(a.prereg).run(dry_run=a.dry_run)
+        res = Runner(a.prereg, rebuild_family=not a.no_rebuild).run(dry_run=a.dry_run)
     except (RunnerRefused, P.PreregError) as e:
         print(f"REFUSED: {e}", file=sys.stderr)
         return 3

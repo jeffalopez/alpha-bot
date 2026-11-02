@@ -85,3 +85,27 @@ def test_prereg_drafts_exist_validate_and_match_their_entry():
         assert pr.id == e["id"] and pr.family == e["family"], (e["id"], pr.id, pr.family, e["family"])
         assert not (REPO / "research" / "prereg" / f"{e['id']}.md").exists() or e["status"] != "queued", e["id"]
         assert "rerun-" not in e["id"]
+
+
+def test_prereg_runs_has_one_row_per_prereg():
+    """research/prereg_runs.csv: one row per prereg id and per path (a merge once duplicated rerun-r6-1-crash-only)."""
+    rows = list(csv.DictReader((REPO / "research" / "prereg_runs.csv").open()))
+    ids = [r["id"] for r in rows]
+    paths = [r["path"] for r in rows]
+    assert len(ids) == len(set(ids)), sorted({i for i in ids if ids.count(i) > 1})
+    assert len(paths) == len(set(paths))
+    assert b"\r\n" not in (REPO / "research" / "prereg_runs.csv").read_bytes()
+
+
+def test_record_run_collapses_duplicate_rows():
+    from alpha_bot.research import runner as RR
+
+    base = {"id": "a", "path": "research/prereg/a.md", "sha256": "s", "prereg_commit": "c",
+            "first_run": "2026-11-01T20:00:00+00:00", "runs": "1", "last_verdict": "FAIL"}
+    rows = [{**base, "last_run": "2026-11-01T20:00:00+00:00"},
+            {**base, "last_run": "2026-11-01T22:00:00+00:00", "runs": "3", "last_verdict": "PASS"},
+            {**base, "id": "b", "path": "research/prereg/b.md", "last_run": "x"}]
+    out = RR.dedupe_runs(rows)
+    assert [r["id"] for r in out] == ["a", "b"]
+    assert out[0]["runs"] == "3" and out[0]["last_verdict"] == "PASS"
+    assert out[0]["last_run"].startswith("2026-11-01T22")
