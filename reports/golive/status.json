@@ -1,0 +1,342 @@
+{
+ "generated_for": "2026-11-01",
+ "paper_source": "origin/paper-reports",
+ "paper_source_error": null,
+ "live_trading_enabled": false,
+ "read_only": true,
+ "candidates": [
+  {
+   "slot": "slot1",
+   "label": "B1",
+   "strategy": "spy_voltarget",
+   "name": "Main: S&P 500 + risk dial",
+   "day0": "2026-11-02",
+   "sessions": 0,
+   "passed": 1,
+   "total": 9,
+   "ready": false,
+   "failing": [],
+   "waiting_on_work_or_jeff": [
+    "G2",
+    "G5",
+    "G7",
+    "G9"
+   ],
+   "earliest_calendar_date": "2027-05-06",
+   "gates": [
+    {
+     "id": "G1",
+     "status": "pending",
+     "evidence": "holdout look #1 failed (GO_LIVE G1 amendment); path = forward exam; forward exam not taken yet (session 0 of 126, verdict at session 126 = 2027-05-05).",
+     "earliest": "2027-05-06",
+     "note": "single-shot verdict after an independent audit",
+     "name": "Holdout or forward exam pass",
+     "plain": "Passed its paper exam",
+     "icon": "⏳"
+    },
+    {
+     "id": "G2",
+     "status": "pending",
+     "evidence": "monitor self-test 2026-11-01: pytest rc=0, dry-run rc=0; live-path drills (GO_LIVE Part F hook 8: live key missing, cap mismatch, LIVE_ENABLED unset) not built yet",
+     "earliest": null,
+     "note": "needs the live code path and its drills (work, not time)",
+     "name": "Reliability suite",
+     "plain": "Safety tests all pass",
+     "icon": "⏳"
+    },
+    {
+     "id": "G3",
+     "status": "pending",
+     "evidence": "0/63 sessions, 0/3 rebalances, collar on last 0/21; TE n/a, gap n/a, mean slippage n/a (0 fills)",
+     "earliest": "2027-02-03",
+     "note": "also needs 3 more executed rebalance(s), which depend on the strategy's signal",
+     "name": "Paper shadow ≥ 63 sessions",
+     "plain": "3 months of paper trading match the model",
+     "icon": "⏳"
+    },
+    {
+     "id": "G4",
+     "status": "pending",
+     "evidence": "0/4 green weekly digests in a row (none yet); open HALT_SAFE/DEGRADE alerts: 0",
+     "earliest": "2026-11-27",
+     "note": "",
+     "name": "Monitor green ≥ 4 weekly digests",
+     "plain": "4 clean weekly reports in a row",
+     "icon": "⏳"
+    },
+    {
+     "id": "G5",
+     "status": "pending",
+     "evidence": "no approved amount yet; at the recommended $5,000: fractional: drag -0.7 bps/yr, TE 25.4 bps ok; whole: drag +24.6 bps/yr, TE 50.2 bps too high (reports/live_readiness/scaling_results.json)",
+     "earliest": null,
+     "note": "needs Jeff's amount (G9)",
+     "name": "Small-account sim at the approved amount",
+     "plain": "Works at the amount you pick",
+     "icon": "⏳"
+    },
+    {
+     "id": "G6",
+     "status": "pending",
+     "evidence": "collar policy configured: collar; engine wiring + tests: yes; 0/21 collared paper sessions; missed limit fills 0 (0 unexplained)",
+     "earliest": "2026-12-01",
+     "note": "",
+     "name": "Protective orders ≥ 21 sessions",
+     "plain": "Protective orders used for a month",
+     "icon": "⏳"
+    },
+    {
+     "id": "G7",
+     "status": "pending",
+     "evidence": "not set up: no config/live.json, no read-only live check under reports/live/",
+     "earliest": null,
+     "note": "needs Jeff to set up the live account and key isolation (GO_LIVE Part C; GitHub Pro)",
+     "name": "Key isolation, caps, read-only live check",
+     "plain": "Real-money account set up and locked down",
+     "icon": "⏳"
+    },
+    {
+     "id": "G8",
+     "status": "pass",
+     "evidence": "10 re-verify dates, the soonest 2027-01-31 (broker-alpaca-live.md + RESEARCH.md index)",
+     "earliest": null,
+     "note": "goes stale after 2027-01-31: re-verify before any go-live after that",
+     "name": "Fresh facts (re-verify dates)",
+     "plain": "Broker facts are up to date",
+     "icon": "✅"
+    },
+    {
+     "id": "G9",
+     "status": "pending",
+     "evidence": "no dated go-live approval in ISSUES.md → Decisions",
+     "earliest": null,
+     "note": "Jeff's decision, asked only after G1-G8 pass",
+     "name": "Jeff's dated approval",
+     "plain": "Your dated \"go\"",
+     "icon": "⏳"
+    }
+   ]
+  },
+  {
+   "slot": "slot8",
+   "label": "R4-1 core",
+   "strategy": "core_portfolio",
+   "name": "Balanced fund mix",
+   "day0": "2026-11-02",
+   "sessions": 0,
+   "passed": 1,
+   "total": 9,
+   "ready": false,
+   "failing": [],
+   "waiting_on_work_or_jeff": [
+    "G2",
+    "G5",
+    "G7",
+    "G9"
+   ],
+   "earliest_calendar_date": "2027-05-06",
+   "gates": [
+    {
+     "id": "G1",
+     "status": "pending",
+     "evidence": "holdout look #2 failed (GO_LIVE G1 amendment); path = forward exam; forward exam not taken yet (session 0 of 126, verdict at session 126 = 2027-05-05).",
+     "earliest": "2027-05-06",
+     "note": "single-shot verdict after an independent audit",
+     "name": "Holdout or forward exam pass",
+     "plain": "Passed its paper exam",
+     "icon": "⏳"
+    },
+    {
+     "id": "G2",
+     "status": "pending",
+     "evidence": "monitor self-test 2026-11-01: pytest rc=0, dry-run rc=0; live-path drills (GO_LIVE Part F hook 8: live key missing, cap mismatch, LIVE_ENABLED unset) not built yet",
+     "earliest": null,
+     "note": "needs the live code path and its drills (work, not time)",
+     "name": "Reliability suite",
+     "plain": "Safety tests all pass",
+     "icon": "⏳"
+    },
+    {
+     "id": "G3",
+     "status": "pending",
+     "evidence": "0/63 sessions, 0/3 rebalances, collar on last 0/21; TE n/a, gap n/a, mean slippage n/a (0 fills)",
+     "earliest": "2027-02-03",
+     "note": "also needs 3 more executed rebalance(s), which depend on the strategy's signal",
+     "name": "Paper shadow ≥ 63 sessions",
+     "plain": "3 months of paper trading match the model",
+     "icon": "⏳"
+    },
+    {
+     "id": "G4",
+     "status": "pending",
+     "evidence": "0/4 green weekly digests in a row (none yet); open HALT_SAFE/DEGRADE alerts: 0",
+     "earliest": "2026-11-27",
+     "note": "",
+     "name": "Monitor green ≥ 4 weekly digests",
+     "plain": "4 clean weekly reports in a row",
+     "icon": "⏳"
+    },
+    {
+     "id": "G5",
+     "status": "pending",
+     "evidence": "no approved amount yet; at the recommended $5,000: fractional: drag +5.5 bps/yr, TE 19.9 bps ok; whole: drag +23.2 bps/yr, TE 56.3 bps too high (reports/live_readiness/scaling_results.json)",
+     "earliest": null,
+     "note": "needs Jeff's amount (G9)",
+     "name": "Small-account sim at the approved amount",
+     "plain": "Works at the amount you pick",
+     "icon": "⏳"
+    },
+    {
+     "id": "G6",
+     "status": "pending",
+     "evidence": "collar policy configured: collar; engine wiring + tests: yes; 0/21 collared paper sessions; missed limit fills 0 (0 unexplained)",
+     "earliest": "2026-12-01",
+     "note": "",
+     "name": "Protective orders ≥ 21 sessions",
+     "plain": "Protective orders used for a month",
+     "icon": "⏳"
+    },
+    {
+     "id": "G7",
+     "status": "pending",
+     "evidence": "not set up: no config/live.json, no read-only live check under reports/live/",
+     "earliest": null,
+     "note": "needs Jeff to set up the live account and key isolation (GO_LIVE Part C; GitHub Pro)",
+     "name": "Key isolation, caps, read-only live check",
+     "plain": "Real-money account set up and locked down",
+     "icon": "⏳"
+    },
+    {
+     "id": "G8",
+     "status": "pass",
+     "evidence": "10 re-verify dates, the soonest 2027-01-31 (broker-alpaca-live.md + RESEARCH.md index)",
+     "earliest": null,
+     "note": "goes stale after 2027-01-31: re-verify before any go-live after that",
+     "name": "Fresh facts (re-verify dates)",
+     "plain": "Broker facts are up to date",
+     "icon": "✅"
+    },
+    {
+     "id": "G9",
+     "status": "pending",
+     "evidence": "no dated go-live approval in ISSUES.md → Decisions",
+     "earliest": null,
+     "note": "Jeff's decision, asked only after G1-G8 pass",
+     "name": "Jeff's dated approval",
+     "plain": "Your dated \"go\"",
+     "icon": "⏳"
+    }
+   ]
+  },
+  {
+   "slot": "slot5",
+   "label": "R7-1 growth",
+   "strategy": "core_growth",
+   "name": "Growth mix, 3x funds",
+   "day0": "2026-11-02",
+   "sessions": 0,
+   "passed": 1,
+   "total": 9,
+   "ready": false,
+   "failing": [],
+   "waiting_on_work_or_jeff": [
+    "G2",
+    "G5",
+    "G7",
+    "G9"
+   ],
+   "earliest_calendar_date": "2027-05-06",
+   "gates": [
+    {
+     "id": "G1",
+     "status": "pending",
+     "evidence": "no holdout look; path = forward exam; forward exam not taken yet (session 0 of 126, verdict at session 126 = 2027-05-05).",
+     "earliest": "2027-05-06",
+     "note": "single-shot verdict after an independent audit",
+     "name": "Holdout or forward exam pass",
+     "plain": "Passed its paper exam",
+     "icon": "⏳"
+    },
+    {
+     "id": "G2",
+     "status": "pending",
+     "evidence": "monitor self-test 2026-11-01: pytest rc=0, dry-run rc=0; live-path drills (GO_LIVE Part F hook 8: live key missing, cap mismatch, LIVE_ENABLED unset) not built yet",
+     "earliest": null,
+     "note": "needs the live code path and its drills (work, not time)",
+     "name": "Reliability suite",
+     "plain": "Safety tests all pass",
+     "icon": "⏳"
+    },
+    {
+     "id": "G3",
+     "status": "pending",
+     "evidence": "0/63 sessions, 0/3 rebalances, collar on last 0/21; TE n/a, gap n/a, mean slippage n/a (0 fills)",
+     "earliest": "2027-02-03",
+     "note": "also needs 3 more executed rebalance(s), which depend on the strategy's signal",
+     "name": "Paper shadow ≥ 63 sessions",
+     "plain": "3 months of paper trading match the model",
+     "icon": "⏳"
+    },
+    {
+     "id": "G4",
+     "status": "pending",
+     "evidence": "0/4 green weekly digests in a row (none yet); open HALT_SAFE/DEGRADE alerts: 0",
+     "earliest": "2026-11-27",
+     "note": "",
+     "name": "Monitor green ≥ 4 weekly digests",
+     "plain": "4 clean weekly reports in a row",
+     "icon": "⏳"
+    },
+    {
+     "id": "G5",
+     "status": "pending",
+     "evidence": "no approved amount yet; at the recommended $5,000: fractional: drag -21.3 bps/yr, TE 106.8 bps too high; whole: drag -106.9 bps/yr, TE 182.1 bps too high (reports/live_readiness/scaling_results.json)",
+     "earliest": null,
+     "note": "needs Jeff's amount (G9)",
+     "name": "Small-account sim at the approved amount",
+     "plain": "Works at the amount you pick",
+     "icon": "⏳"
+    },
+    {
+     "id": "G6",
+     "status": "pending",
+     "evidence": "collar policy configured: collar; engine wiring + tests: yes; 0/21 collared paper sessions; missed limit fills 0 (0 unexplained)",
+     "earliest": "2026-12-01",
+     "note": "",
+     "name": "Protective orders ≥ 21 sessions",
+     "plain": "Protective orders used for a month",
+     "icon": "⏳"
+    },
+    {
+     "id": "G7",
+     "status": "pending",
+     "evidence": "not set up: no config/live.json, no read-only live check under reports/live/",
+     "earliest": null,
+     "note": "needs Jeff to set up the live account and key isolation (GO_LIVE Part C; GitHub Pro)",
+     "name": "Key isolation, caps, read-only live check",
+     "plain": "Real-money account set up and locked down",
+     "icon": "⏳"
+    },
+    {
+     "id": "G8",
+     "status": "pass",
+     "evidence": "10 re-verify dates, the soonest 2027-01-31 (broker-alpaca-live.md + RESEARCH.md index)",
+     "earliest": null,
+     "note": "goes stale after 2027-01-31: re-verify before any go-live after that",
+     "name": "Fresh facts (re-verify dates)",
+     "plain": "Broker facts are up to date",
+     "icon": "✅"
+    },
+    {
+     "id": "G9",
+     "status": "pending",
+     "evidence": "no dated go-live approval in ISSUES.md → Decisions",
+     "earliest": null,
+     "note": "Jeff's decision, asked only after G1-G8 pass (plus his yes on leveraged ETFs for real money)",
+     "name": "Jeff's dated approval",
+     "plain": "Your dated \"go\"",
+     "icon": "⏳"
+    }
+   ]
+  }
+ ]
+}

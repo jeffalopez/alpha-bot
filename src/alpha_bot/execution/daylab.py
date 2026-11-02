@@ -7,11 +7,12 @@ One engine, one workflow job per lab slot (parameterized by ``--slot``). Every l
 its own account, keys, state (state/<slot>/daylab.json) and reports (reports/<slot>/). What differs between
 labs is the list of sleeves in config/paper_slots.yml; each sleeve names a **sleeve type** from
 `SLEEVE_TYPES` (pluggable: a type says which inputs it needs and maps them to buy-tonight / stay-flat).
-Every sleeve type has the same shape, forced by the cron constraints (decide intraday, act only through
-the auctions): decide between close − 60 and close − 12, buy in today's closing auction (CLS, before
-Alpaca's 15:50 cutoff), sell in the next opening auction (OPG, before 09:28). Rules that need an entry
-or exit at any other time (opening-gap fades, intraday breakouts, multi-day holds with a CLS exit) can't
-be expressed as a sleeve type.
+Every sleeve type has the same entry, forced by the cron constraints (decide intraday, act only through
+the auctions): decide between close − 60 and close − 12 and buy in today's closing auction (CLS, before
+Alpaca's 15:50 cutoff). The exit is the type's `exit`: ``next_open`` (sell in the next opening auction,
+OPG, before 09:28; every sleeve of the first labs) or ``scheduled_close`` (hold several nights, sell in the
+closing auction of a session named at entry; `lot_plan`). Rules that need an entry or exit at any other
+time (opening-gap fades, intraday breakouts) can't be expressed as a sleeve type.
 
 **LAB track, not confirmation.** Nothing here passed the research bar (research/topics/results-intraday.md → Intraday
 round 2:
@@ -34,6 +35,12 @@ Sleeve types (capital split by fixed fractions of equity, `LabParams.sleeves`):
   concentrated after sell-offs; Bogousslavsky-Muravyev: closing pressure reverses by the open). The
   previous close is the raw SIP daily close (data/daylab_data.py `auction_bars`); on an ex-dividend day
   the raw return is understated by the dividend (~0.3% for SPY), which the 1.5% threshold tolerates.
+- **LAB-TME `tlt_month_end`** (multi-night; research/results/lab_tme_tlt_month_end.md, exploration PASS). Not in
+  any slot's config yet: the slot7 swap for `o_tlt` waits for its pre-registration. Buy CLS at T −
+  ``hold_sessions`` (3), where T = the month's last session from the Alpaca calendar (`month_info`, the same
+  definition as the research's `month_position`; no entry if the calendar doesn't reach the next month). Sell
+  CLS at T. The entry order stores ``exit_session`` = T and ``nights``. A T−3 early close is skipped like any
+  entry.
 
 Adaptation of R2I-2 to cron lateness (decision text archived in docs/history/done-2026-11.md):
 - research: r_late = price before 15:50 ÷ price before 15:00 − 1 (SIP), threshold from the previous
@@ -54,13 +61,24 @@ Timing (America/New_York; all relative to the Alpaca calendar's open/close of th
   close anyway; with it on, the same offsets give 12:00–12:48 and Alpaca's half-day CLS cutoff (12:50).
 - **Exits**: before open − 3 min (09:27) → OPG sells (Alpaca rejects OPG from 09:28). Between 09:27 and
   the open the run waits (≤ 4 min, execute mode) and then sells at market. After the open → market
-  ``day`` sells, flagged as late exits (``held_past_open`` alert). A lot is never carried into a second
-  night: entries are refused while any lot or broker position is still open.
+  ``day`` sells, flagged as late exits (``held_past_open`` alert). A one-night lot is never carried into a
+  second night: entries are refused while any one-night lot, or any broker position beyond the multi-night
+  lots meant to be held, is still open.
+- **Multi-night lots** (per-sleeve lots): a lot with ``exit_session`` E blocks only its own sleeve's entries; it
+  is not sold by the OPG/market path nor as a residual while held. On E, any run in [open, close − 12)
+  (the 09:45/09:50 post-open run, the 15:20/15:36 afternoon runs) sends one CLS sell (leg ``c<entry mmdd><k>``),
+  so a 13:00 early-close E is covered by the post-open run. If E's runs are missed or the CLS sell fails or
+  doesn't fill, the lot is "overdue": sold at the next opportunity (market before E's close − 2, else OPG at
+  the next open, else market), ``late``, event ``scheduled_exit_missed`` (alert; ``cls_partial_exit`` = info when
+  the CLS sell filled in part), and the monitor raises HALT_SAFE ``scheduled_exit_missed``. Concurrent lots
+  never borrow: buys are sized against current cash, which excludes the held lot and any proceeds of a CLS
+  sell in the same auction. An unreadable state sells every broker position, multi-night lots included.
 - **Post-open repair** (``--phase repair``, the 14:45 UTC cron = 09:45 EST): exits only, and only in
   [open, open + 120 min). Alpaca paper fills OPG sells partly at random and cancels the rest ~30 s after the
   open; the rest is sold at market (event ``opg_partial_exit``, info; a lot with no OPG sell at all is still
   ``held_past_open``). A run that sells at market and then decides entries re-reads orders and positions
-  first, so a sell that already filled doesn't block that day's entries as ``not_flat``.
+  first, so a sell that already filled doesn't block that day's entries as ``not_flat``. An order intent saved
+  just before a crash mid-submit (``planned``) is looked up by client id on the next runs, so it isn't resent.
 - Whole shares only (CLS/OPG don't take fractional orders); long-only; Σ fractions ≤ 1 − cash buffer
   and the buys are scaled to the non-marginable buying power, so there is never leverage. The buys are
   budgeted at last price × (1 + ``reserve_buffer`` 4%) against the smallest of cash, non-marginable and the
@@ -78,7 +96,7 @@ switch (``ALPHA_BOT_KILL_SWITCH`` / ``state/<slot>/KILL_SWITCH``: no entries; ex
 monitor's ``HALT_SAFE`` flag (no entries). `--dry-run` is the default and submits nothing.
 
 Measurement (the main output): every filled order is compared with the official auction price of its
-session from the daily SIP bar (CLS buy vs the closing-auction price, OPG sell vs the opening print):
+session from the daily SIP bar (CLS buy or sell vs the closing-auction price, OPG sell vs the opening print):
 ``gap_bps`` = (fill − auction) ÷ auction, ``cost_bps`` = the same signed so that positive = worse for
 us. Round trips also get the auction-to-auction return. Written to ``reports/<slot>/fill_realism.csv``
 and ``trips.csv``; the monitor summarises them in the weekly digest (section "Day-trade lab").
@@ -346,20 +364,29 @@ class SleeveType:
     `lookback` sessions) and ``"prev_close"`` (the previous session's official close). `signal(info,
     sleeve, params)` maps the symbol's inputs to ``{"signal": bool, "reason": str, ...}``; extra keys go
     into the decision record and the run report. `defaults` are the per-sleeve options the type accepts.
-    `blurb` is the plain-English line for the weekly digest. Every type trades the same way: CLS buy
-    today, OPG sell at the next open (the only orders the cron schedule can place reliably)."""
+    `blurb` is the plain-English line for the weekly digest. Every type buys in today's closing auction.
+    `exit` says how its lot is sold:
+    - ``"next_open"`` (default): OPG sell at the next open (one night);
+    - ``"scheduled_close"``: held for several nights and sold in the closing auction (CLS) of a session the
+      signal names at entry (``exit_session``, ISO date; ``nights`` = sessions held). The entry order stores
+      both, so a lot carries its own exit plan (`lot_plan`). Needs ``"calendar"`` (today's position in its
+      month, from the Alpaca calendar)."""
     name: str
     needs: frozenset[str]
     signal: Callable[[dict, Sleeve, LabParams], dict]
     blurb: str
     defaults: dict[str, float] = field(default_factory=dict)
     bounds: dict[str, tuple[float, float]] = field(default_factory=dict)   # option → [lo, hi)
+    exit: str = "next_open"
+    integer_opts: frozenset[str] = frozenset()
 
     def check(self, s: Sleeve) -> None:
         for k, v in s.opts().items():
             lo, hi = self.bounds.get(k, (-math.inf, math.inf))
             if not (math.isfinite(v) and lo <= v < hi):
                 raise ValueError(f"daylab: sleeve {s.name}: {k} must be in [{lo}, {hi})")
+            if k in self.integer_opts and v != int(v):
+                raise ValueError(f"daylab: sleeve {s.name}: {k} must be a whole number")
 
 
 def _sig_selloff(info: dict, s: Sleeve, p: LabParams) -> dict:
@@ -380,6 +407,36 @@ def _sig_down_day(info: dict, s: Sleeve, p: LabParams) -> dict:
             "prev_close": day.get("prev_close"), "prev_session": day.get("prev_session")}
 
 
+def month_info(today: date, calendar: list[date]) -> dict:
+    """Today's place in its month from the exchange calendar (published in advance, so no look-ahead):
+    ``from_end`` (0 = the month's last session T), ``month_end`` (T, ISO), ``k`` (1-based), ``n`` (sessions
+    in the month). All None unless today is a session and the calendar reaches the next month (else T is
+    unknown). Same definition as the research's `strategies.intraday.month_position`."""
+    out: dict[str, Any] = {"from_end": None, "month_end": None, "k": None, "n": None}
+    ds = sorted(set(calendar))
+    ym = (today.year, today.month)
+    same = [d for d in ds if (d.year, d.month) == ym]
+    if today not in same or not any((d.year, d.month) > ym for d in ds):
+        return out
+    k = same.index(today) + 1
+    return {"from_end": len(same) - k, "month_end": str(same[-1]), "k": k, "n": len(same)}
+
+
+def _sig_month_end(info: dict, s: Sleeve, p: LabParams) -> dict:
+    """LAB-TME: buy at the close of T − hold_sessions, sell at the close of T (the month's last session)."""
+    k = int(s.opts()["hold_sessions"])
+    m = info.get("month") or {}
+    fe = m.get("from_end")
+    out = {"signal": False, "from_end": fe, "month_end": m.get("month_end")}
+    if fe is None:
+        return out | {"reason": "calendar_short"}
+    if fe != k:
+        return out | {"reason": f"not_entry_day (T-{fe})"}
+    if info["last_price"] is None:
+        return out | {"reason": "no_price"}
+    return out | {"signal": True, "reason": "month_end_entry", "exit_session": m["month_end"], "nights": k}
+
+
 SLEEVE_TYPES: dict[str, SleeveType] = {t.name: t for t in (
     SleeveType("overnight_after_late_selloff", frozenset({"late_history"}), _sig_selloff,
                "buys only after a late-afternoon sell-off (the idea that came closest in our research)"),
@@ -388,6 +445,11 @@ SLEEVE_TYPES: dict[str, SleeveType] = {t.name: t for t in (
     SleeveType("overnight_after_down_day", frozenset({"prev_close"}), _sig_down_day,
                "buys only after a big down day (well below yesterday's close), betting on a bounce by the next "
                "open", defaults={"threshold": -0.015}, bounds={"threshold": (-0.10, 0.0)}),
+    SleeveType("tlt_month_end", frozenset({"calendar"}), _sig_month_end,
+               "buys a few sessions before the month's last trading day and sells in that day's closing auction "
+               "(bond index funds buy long Treasuries at month-end)", defaults={"hold_sessions": 3.0},
+               bounds={"hold_sessions": (1.0, 6.0)}, exit="scheduled_close",
+               integer_opts=frozenset({"hold_sessions"})),
 )}
 STRATEGIES = tuple(SLEEVE_TYPES)
 
@@ -421,6 +483,10 @@ def load_lab_state(path: Path, params: dict) -> dict[str, Any]:
         s = json.loads(path.read_text())
     except (OSError, UnicodeDecodeError, ValueError) as e:
         raise StateUnreadable(f"{path.name}: {type(e).__name__}: {e}") from e
+    v = s.get("version") if isinstance(s, dict) else None
+    if isinstance(v, int) and not isinstance(v, bool) and v > STATE_VERSION:   # a newer release wrote it
+        raise StateUnreadable(f"{path.name}: schema version {v} is newer than this code's {STATE_VERSION} (written "
+                              "by a newer release; rollback?)")
     if not isinstance(s, dict) or s.get("version") != STATE_VERSION or s.get("strategy") != "daylab" \
             or not isinstance(s.get("orders"), list) or not isinstance(s.get("sessions"), dict):
         v = s.get("version") if isinstance(s, dict) else type(s).__name__
@@ -442,6 +508,45 @@ def lots(state: dict) -> list[dict]:
 
 def open_lots(state: dict) -> list[dict]:
     return [x for x in lots(state) if x["remaining"] > 1e-9]
+
+
+def lot_plan(entry: dict, session: SessionInfo, now: datetime, p: LabParams) -> str:
+    """How an open lot is sold in `session` at `now`. A lot without ``exit_session`` is a one-night lot:
+    ``"next_open"`` (OPG at the next open, else at market; unchanged since the first lab). A multi-night lot
+    (``exit_session`` = E) is ``"hold"`` before E and on E before the open, ``"cls"`` on E in [open, close − 12)
+    (a CLS sell, before the cutoff; the post-open runs make this work on a 13:00 early close too), and
+    ``"overdue"`` after that: its closing auction was missed, so it is sold at the next opportunity (OPG
+    before 09:27, else at market) with an alert."""
+    e = entry.get("exit_session")
+    if not e:
+        return "next_open"
+    exit_day, now = date.fromisoformat(e), _ny(now)
+    if session.date < exit_day:
+        return "hold"
+    if session.date == exit_day:
+        if now < _ny(session.open):
+            return "hold"
+        if now < _ny(session.close) - timedelta(minutes=p.submit_cutoff_offset_min):
+            return "cls"
+    return "overdue"
+
+
+def carried(state: dict, session: SessionInfo, now: datetime, p: LabParams) -> dict[str, float]:
+    """symbol → qty of multi-night lots that are meant to be held now (plan "hold" or "cls")."""
+    out: dict[str, float] = {}
+    for x in open_lots(state):
+        if lot_plan(x["entry"], session, now, p) in ("hold", "cls"):
+            out[x["entry"]["symbol"]] = out.get(x["entry"]["symbol"], 0.0) + x["remaining"]
+    return out
+
+
+def scheduled_exit_missed(entry: dict, today: SessionInfo, now: datetime) -> bool:
+    """A multi-night lot still open after the close of its exit session (the monitor's check)."""
+    e = entry.get("exit_session")
+    if not e:
+        return False
+    d = date.fromisoformat(e)
+    return today.date > d or (today.date == d and _ny(now) >= _ny(today.close))
 
 
 def expected_positions(state: dict) -> dict[str, float]:
@@ -484,6 +589,7 @@ class DayLab:
         self.raw_params = raw_params or {}
         self.expected_account = expected_account
         self.state_unreadable = False
+        self.calendar: list[date] = []
 
     # ------------------------------------------------------------ plumbing
     @property
@@ -526,7 +632,9 @@ class DayLab:
         self.log(f"[daylab] {level.upper()} {kind}: {msg}")
 
     def _sessions(self, today: date) -> tuple[SessionInfo | None, list[SessionInfo]]:
-        cal = self.broker.get_calendar(today - timedelta(days=400), today + timedelta(days=7))
+        # 14 days ahead: from T−5 at the latest the next month's first session is in view (month_info)
+        cal = self.broker.get_calendar(today - timedelta(days=400), today + timedelta(days=14))
+        self.calendar = [s.date for s in cal]
         cur = next((s for s in cal if s.date == today), None)
         past = [s for s in cal if s.date < today]
         return cur, past
@@ -554,7 +662,8 @@ class DayLab:
         recent = str(self.now().date() - timedelta(days=7))
         for o in state["orders"]:
             # a failed or unfound submission of the last week is re-checked too: it may have landed after all
-            retry = o.get("status") in ("error", "not_found") and o.get("session", "") >= recent
+            # (as is an intent saved just before a crash mid-submit: status "planned", never marked submitted)
+            retry = o.get("status") in ("error", "not_found", "planned") and o.get("session", "") >= recent
             if not (active(o) or retry):
                 continue
             info = self.broker.get_order_by_client_id(o["cid"])
@@ -633,6 +742,20 @@ class DayLab:
         held = {s: q for s, q in positions.items() if q > 1e-9}
         if not ol and not held:
             return
+        plan = {x["entry"]["cid"]: lot_plan(x["entry"], session, now, self.p) for x in ol}
+        # multi-night lots meant to be held (or sold in today's closing auction) are explained positions: not
+        # sold as residuals, and they don't trigger the OPG/market path below (no lot of the first labs has a plan)
+        keep: dict[str, float] = {}
+        kept = {cid for cid, v in plan.items() if v in ("hold", "cls")}
+        for x in ol:
+            if x["entry"]["cid"] in kept:
+                keep[x["entry"]["symbol"]] = keep.get(x["entry"]["symbol"], 0.0) + x["remaining"]
+        self._cls_exits(state, rep, session, [x for x in ol if plan[x["entry"]["cid"]] == "cls"], positions)
+        if keep:
+            held = {s: q - keep.get(s, 0.0) for s, q in held.items() if q - keep.get(s, 0.0) > 1e-9}
+            ol = [x for x in ol if plan[x["entry"]["cid"]] in ("next_open", "overdue")]
+            if not ol and not held:
+                return
         mode, wait = exit_mode(now, session, self.p)
         if mode == "wait" and self.execute and wait <= 240:
             self.log(f"[daylab] {wait:.0f}s to the open: waiting, then selling at market")
@@ -643,7 +766,9 @@ class DayLab:
             rep["exit_status"] = f"cannot_sell_now ({mode or 'market closed'})"
             return
         tif = "opg" if mode == "opg" else "day"
-        stale = [x for x in ol if date.fromisoformat(x["entry"]["session"]) < session.date and mode == "market"]
+        overdue = [x for x in ol if plan[x["entry"]["cid"]] == "overdue"]
+        stale = [x for x in ol if date.fromisoformat(x["entry"]["session"]) < session.date and mode == "market"
+                 and x not in overdue]
         # a lot whose OPG sell of this session filled only in part (Alpaca paper's random partial; the rest is
         # canceled ~30 s after the open) is routine: repaired at market, logged as info, not a missed morning
         partial = [x for x in stale if any(o["kind"] == "exit" and o.get("lot") == x["entry"]["cid"]
@@ -659,10 +784,11 @@ class DayLab:
             self._event(state, rep, "held_past_open",
                         f"{len(missed)} lot(s) still open after the open of {session.date}; selling at market",
                         "alert")
-        # available = broker qty − qty of sells already working
+        self._overdue_events(state, rep, overdue, tif)
+        # available = broker qty (minus multi-night lots kept) − qty of sells already working
         working = {}
         for o in state["orders"]:
-            if o["side"] == "sell" and active(o):
+            if o["side"] == "sell" and active(o) and o.get("lot") not in kept:   # kept lots are out of `held`
                 working[o["symbol"]] = working.get(o["symbol"], 0.0) + o["qty"] - (o.get("filled_qty") or 0.0)
         avail = {s: max(q - working.get(s, 0.0), 0.0) for s, q in held.items()}
         n_prev = {}
@@ -685,7 +811,7 @@ class DayLab:
             k = n_prev.get(e["cid"], 0) + 1
             leg = f"{'o' if tif == 'opg' else 'm'}{date.fromisoformat(e['session']):%m%d}{k}"
             self._submit(state, rep, self._order("exit", e["sleeve"], e["symbol"], "sell", tif, q, session.date, leg,
-                                                 lot=e["cid"], late=mode == "market"))
+                                                 lot=e["cid"], late=mode == "market" or x in overdue))
         # never hold past the open: anything the lots don't explain is sold too (the account is lab-only)
         for s, q in sorted(avail.items()):
             if q <= 1e-9:
@@ -701,6 +827,59 @@ class DayLab:
             self._submit(state, rep, self._order("exit", "residual", s, "sell", tif, qq, session.date,
                                                  f"{'o' if tif == 'opg' else 'm'}r{k}", lot=None,
                                                  late=mode == "market"))
+
+    def _cls_exits(self, state: dict, rep: dict, session: SessionInfo, due: list[dict],
+                   positions: dict[str, float]) -> None:
+        """Multi-night lots whose exit session is today: one CLS sell each, before the CLS cutoff (whole shares,
+        never more than the broker holds net of sells already working). A failed submission is retried by the
+        next run under a new leg; a missed or unfilled one becomes "overdue" (`lot_plan`)."""
+        if not due:
+            return
+        working: dict[str, float] = {}
+        n_prev: dict[str, int] = {}
+        for o in state["orders"]:
+            if o["side"] == "sell" and active(o):
+                working[o["symbol"]] = working.get(o["symbol"], 0.0) + o["qty"] - (o.get("filled_qty") or 0.0)
+            if o["kind"] == "exit" and o["session"] == str(session.date) and o["tif"] == "cls":
+                n_prev[o.get("lot")] = n_prev.get(o.get("lot"), 0) + 1
+        avail = {s: max(q - working.get(s, 0.0), 0.0) for s, q in positions.items() if q > 1e-9}
+        sent = []
+        for x in due:
+            e = x["entry"]
+            if any(o["kind"] == "exit" and o.get("lot") == e["cid"] and active(o) for o in state["orders"]):
+                continue                                     # its CLS sell is working
+            q = math.floor(min(x["remaining"], avail.get(e["symbol"], 0.0)) + 1e-9)
+            if q <= 0:
+                self._event(state, rep, "lot_not_at_broker",
+                            f"{e['cid']}: {x['remaining']:g} {e['symbol']} expected but not held", "alert")
+                continue
+            avail[e["symbol"]] -= q
+            leg = f"c{date.fromisoformat(e['session']):%m%d}{n_prev.get(e['cid'], 0) + 1}"
+            self._submit(state, rep, self._order("exit", e["sleeve"], e["symbol"], "sell", "cls", q, session.date,
+                                                 leg, lot=e["cid"], late=False, exit_plan="scheduled_close"))
+            sent.append(f"{q:g} {e['symbol']} ({e['sleeve']})")
+        if sent:
+            rep["cls_exits"] = sent
+
+    def _overdue_events(self, state: dict, rep: dict, overdue: list[dict], tif: str) -> None:
+        """Multi-night lots past their closing-auction exit: info if that CLS sell filled in part (the rest is
+        sold now), else an alert (the exit runs were missed, or the sell failed or got nothing)."""
+        if not overdue:
+            return
+        part, miss = [], []
+        for x in overdue:
+            e = x["entry"]
+            got = any(o["kind"] == "exit" and o.get("lot") == e["cid"] and o["tif"] == "cls"
+                      and o["session"] == e["exit_session"] and (o.get("filled_qty") or 0) > 0 and not active(o)
+                      for o in state["orders"])
+            (part if got else miss).append(f"{e['sleeve']} {e['symbol']} (exit {e['exit_session']})")
+        how = "in the opening auction" if tif == "opg" else "at market"
+        if part:
+            self._event(state, rep, "cls_partial_exit",
+                        f"{'; '.join(part)}: partly filled in its closing auction; selling the rest {how}")
+        if miss:
+            self._event(state, rep, "scheduled_exit_missed",
+                        f"{'; '.join(miss)}: still open after its closing-auction exit; selling {how}", "alert")
 
     # ------------------------------------------------------------ entries
     def decide(self, session: SessionInfo, past: list[SessionInfo], now: datetime) -> dict:
@@ -730,6 +909,8 @@ class DayLab:
                 info["selloff"] = selloff_decision(r["r"] if r else None, h, self.p)
             if "prev_close" in needs[sym]:
                 info["day"] = _prev_close_move(closes.get(sym), prev, info["last_price"])
+            if "calendar" in needs[sym]:
+                info["month"] = month_info(session.date, self.calendar or [x.date for x in past] + [session.date])
             out["symbols"][sym] = info
         sleeves = {}
         for s in self.p.sleeves:
@@ -782,7 +963,11 @@ class DayLab:
             blockers.append("state_unreadable")
         elif not reconciled:
             blockers.append("reconciliation")
-        if open_lots(state) or any(q > 1e-9 for q in positions.values()):
+        # flat = no one-night lot left over and nothing at the broker beyond the multi-night lots meant to be held
+        # (those block only their own sleeve, below; with no multi-night lot this is "no lot, no position")
+        keep = carried(state, session, now, self.p)
+        if any(lot_plan(x["entry"], session, now, self.p) not in ("hold", "cls") for x in open_lots(state)) \
+                or any(q - keep.get(s, 0.0) > 1e-9 for s, q in positions.items()):
             blockers.append("not_flat")
         if blockers:
             rep["entry_status"] = "blocked: " + ", ".join(blockers)
@@ -800,16 +985,28 @@ class DayLab:
         dec = sess["decision"]
         rep["decision"] = dec
         assets = self.broker.get_assets(sorted({s.symbol for s in self.p.sleeves}))
+        holding = {x["entry"]["sleeve"] for x in open_lots(state)}
         for s in self.p.sleeves:
             q = sess["sizing"]["qty"].get(s.name)
             if not q:
+                continue
+            if s.name in holding:                     # a multi-night lot of this sleeve is still open
+                self._event(state, rep, "sleeve_holding", f"{s.name} still holds a lot; no new entry")
                 continue
             a = assets.get(s.symbol)
             if a is None or not a.tradable:
                 self._event(state, rep, "not_tradable", f"{s.symbol} not tradable; {s.name} skipped", "alert")
                 continue
+            plan = {}
+            if SLEEVE_TYPES[s.strategy].exit == "scheduled_close":
+                sig = dec["sleeves"][s.name]
+                if not sig.get("exit_session"):
+                    self._event(state, rep, "no_exit_plan", f"{s.name}: signal without an exit session", "alert")
+                    continue
+                plan = {"exit_session": sig["exit_session"], "nights": sig.get("nights")}
             o = self._order("entry", s.name, s.symbol, "buy", "cls", q, session.date, "cls",
-                            ref_price=dec["symbols"][s.symbol]["last_price"], decision_time=dec["decision_time"])
+                            ref_price=dec["symbols"][s.symbol]["last_price"], decision_time=dec["decision_time"],
+                            **plan)
             if any(x["cid"] == o["cid"] and (x.get("submitted") or not self.execute) for x in state["orders"]):
                 continue                              # already sent (idempotent re-run)
             state["orders"] = [x for x in state["orders"] if x["cid"] != o["cid"]]   # drop a failed attempt
@@ -945,8 +1142,11 @@ def _strip(state: dict) -> dict:
 # ====================================================================== reporting
 FILL_COLUMNS = ["session", "sleeve", "symbol", "kind", "side", "tif", "late", "qty", "filled_qty", "fill_px",
                 "filled_at", "auction_kind", "auction_px", "gap_bps", "cost_bps", "model_cost_bps", "cid"]
+# auction_open = the official price of the exit auction: the opening print, or the closing price of the exit
+# session for a multi-night lot (exit_auction = "close"); nights = sessions held
 TRIP_COLUMNS = ["sleeve", "symbol", "entry_session", "exit_session", "qty", "entry_px", "exit_px", "paper_pnl",
-                "paper_ret_bps", "auction_close", "auction_open", "auction_ret_bps", "realism_gap_bps", "late_exit"]
+                "paper_ret_bps", "auction_close", "auction_open", "auction_ret_bps", "realism_gap_bps", "late_exit",
+                "exit_auction", "nights"]
 
 
 def fill_rows(state: dict) -> list[dict]:
@@ -979,7 +1179,9 @@ def trips(state: dict) -> list[dict]:
                     "paper_pnl": q * (px - e["fill_px"]), "paper_ret_bps": paper_ret, "auction_close": a_close,
                     "auction_open": a_open, "auction_ret_bps": auc,
                     "realism_gap_bps": paper_ret - auc if auc is not None else None,
-                    "late_exit": any(o.get("late") for o in ex)})
+                    "late_exit": any(o.get("late") for o in ex),
+                    "exit_auction": "close" if all(o["tif"] == "cls" for o in ex) else "open",
+                    "nights": int(e.get("nights") or 1)})
     return out
 
 
@@ -1051,9 +1253,9 @@ def lab_summary(state: dict, since: date | None = None, until: date | None = Non
         s["avg_auction_bps"] = sum(s["auction_bps"]) / len(s["auction_bps"]) if s["auction_bps"] else None
         del s["paper_bps"], s["auction_bps"]
 
-    def gaps(kind: str) -> dict:
+    def gaps(kind: str, side: str) -> dict:
         g = [r["cost_bps"] for r in fills if r.get("cost_bps") is not None and r["auction_kind"] == kind
-             and not r.get("late")]
+             and r["side"] == side and not r.get("late")]
         if not g:
             return {"n": 0}
         return {"n": len(g), "mean_cost_bps": sum(g) / len(g), "mean_abs_bps": sum(abs(x) for x in g) / len(g),
@@ -1067,7 +1269,8 @@ def lab_summary(state: dict, since: date | None = None, until: date | None = Non
             signals[n] += int(bool(s["signal"]))
     return {"sessions_decided": len(decided), "signals": signals, "trips": len(tr), "sleeves": per,
             "pnl": sum(t["paper_pnl"] for t in tr), "late_exits": sum(1 for t in tr if t["late_exit"]),
-            "close_fills": gaps("close"), "open_fills": gaps("open")}
+            "close_fills": gaps("close", "buy"), "open_fills": gaps("open", "sell"),
+            "close_sells": gaps("close", "sell")}
 
 
 def monitor_checks(state: dict, today: SessionInfo | None, positions: dict[str, float] | None, now: datetime,
@@ -1082,7 +1285,15 @@ def monitor_checks(state: dict, today: SessionInfo | None, positions: dict[str, 
                         "detail": "; ".join(f"{s}: expected {exp.get(s, 0):g}, broker {positions.get(s, 0):g}"
                                             for s in sorted(bad))})
     if today is not None:
-        stale = [x for x in open_lots(state) if date.fromisoformat(x["entry"]["session"]) < today.date]
+        ol = open_lots(state)
+        stale = [x for x in ol if date.fromisoformat(x["entry"]["session"]) < today.date
+                 and not x["entry"].get("exit_session")]
+        late = [x for x in ol if scheduled_exit_missed(x["entry"], today, now)]
+        if late:
+            out.append({"id": "scheduled_exit_missed", "tier": "HALT_SAFE",
+                        "detail": "; ".join(f"{x['entry']['sleeve']} {x['entry']['symbol']}: exit session "
+                                            f"{x['entry']['exit_session']}, still {x['remaining']:g} held"
+                                            for x in late)})
         if stale and now >= _ny(today.open):
             out.append({"id": "held_past_open", "tier": "HALT_SAFE",
                         "detail": f"{len(stale)} lot(s) bought before {today.date} are still held after its open"})
@@ -1112,6 +1323,9 @@ def describe_sleeves(params: LabParams) -> list[str]:
         extra = ""
         if s.strategy == "overnight_after_down_day":
             extra = f" (threshold {s.opts()['threshold']:+.1%})"
+        elif s.strategy == "tlt_month_end":
+            extra = (f" (buys {int(s.opts()['hold_sessions'])} sessions before the month's last trading day; "
+                     "the only part held for several nights)")
         out.append(f"- `{s.name}` ({s.symbol}, {s.fraction:.0%} of the account): {SLEEVE_TYPES[s.strategy].blurb}"
                    f"{extra}")
     return out
@@ -1130,7 +1344,9 @@ def render_weekly(summary: dict, total: dict, week_start: date, today: date, ale
     syms = sorted({s.symbol for s in params.sleeves})
     L += ["**What it is:** a learning experiment, not a strategy we expect to beat the market. Each afternoon it "
           f"decides whether to buy {', '.join(syms)} in the closing auction and sells them in the next morning's "
-          "opening auction. Its parts:", ""] + describe_sleeves(params) + [
+          "opening auction" + ("; one part instead holds for a few nights and sells in a closing auction"
+                               if any(SLEEVE_TYPES[s.strategy].exit != "next_open" for s in params.sleeves) else "")
+          + ". Its parts:", ""] + describe_sleeves(params) + [
           "", "The real question is how paper fills compare with the official auction prices, and how the "
           "overnight move behaves live.", "",
           f"## This week ({week_start} → {today})", ""]
@@ -1143,8 +1359,11 @@ def render_weekly(summary: dict, total: dict, week_start: date, today: date, ale
             out.append(f"  - {n} ({v['symbol']}): {v['nights']} night(s), ${v['pnl']:,.2f}; average night "
                        f"{_f(v['avg_paper_bps'], '{:+.1f}')} bp on paper vs {_f(v['avg_auction_bps'], '{:+.1f}')} bp "
                        "at the official auction prices")
-        for kind, word in (("close_fills", "Buys at the close"), ("open_fills", "Sells at the open")):
-            g = s[kind]
+        for kind, word in (("close_fills", "Buys at the close"), ("open_fills", "Sells at the open"),
+                           ("close_sells", "Sells at the close")):
+            g = s.get(kind) or {}
+            if kind == "close_sells" and not g.get("n"):
+                continue                                # only multi-night sleeves sell at the close
             if not g.get("n"):
                 out.append(f"- {word}: no measured fills yet")
                 continue

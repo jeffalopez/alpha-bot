@@ -21,13 +21,17 @@
   count, so a rotation's buys that only those sells would fund, and the ~1.5% (2% collar; ~4.5% at 5%) of an
   all-in bootstrap that doesn't fit at the limit, wait one session: a clipped day is retried like a missed
   leg, and the engine's own ``repair`` decision (logged in the decision log) tops it up the next session.
-- **Post-open buy leg** (`execution/postopen.py`; decisions logged with ``"postopen": true``): when a day's buys
-  were clipped, the same session's post-open pass re-plans toward the same target at the same prior close, from
-  the positions and cash after the morning fills, BUY legs of the clipped symbols only (`plan_postopen_legs`:
-  ``day`` limits collared around the prior close, the same never-borrow budget). Its legs are priced on the day's
-  bar like any ``day`` limit (`simulate_fill`: at the open when the limit is marketable there, else at the limit if
-  the range reaches it). Only a shortfall left after that pass waits for the next session. Residual vs paper: the
-  real pass fills ~09:45 ET, not at the open (intraday noise, no lag).
+- **Post-open buy leg** (`execution/postopen.py`; replayed only on days whose pass ran: it marks the day's
+  decision ``"postopen": true``): when a day's buys were clipped, the same session's post-open pass re-plans
+  toward the same target at the same prior close, from the positions and cash after the morning fills, BUY legs
+  of the clipped symbols only (`plan_postopen_legs`: ``day`` limits collared around the prior close, the same
+  never-borrow budget). Its legs are priced on the day's bar like any ``day`` limit (`simulate_fill`: at the open
+  when the limit is marketable there, else at the limit if the range reaches it). Only a shortfall left after that
+  pass waits for the next session. Residual vs paper: the real pass fills ~09:45 ET, not at the open.
+- Execution vehicles (execution/vehicles.py): the engine logs each decision's ``weights`` in TRADED symbols
+  (plus ``signal_weights`` and the ``vehicles`` map it used), so the replay trades the same funds at their own
+  prices. ``vehicles=`` maps decisions logged in signal symbols (no ``vehicles`` key) the same way, e.g. for
+  replaying a paper decision log as the live account would trade it.
 """
 from __future__ import annotations
 
@@ -187,15 +191,21 @@ def _entry_policy(d: dict, default: OrderPolicy) -> OrderPolicy:
 
 def simulate_equity(start: dict, decisions: list[dict], bars: dict[str, pd.DataFrame], sessions: pd.DatetimeIndex,
                     rcfg: RebalanceConfig, slippage_bps: float = 5.0,
-                    policy: OrderPolicy | None = None, postopen: bool | None = None) -> pd.Series:
+                    policy: OrderPolicy | None = None, vehicles: dict[str, str] | None = None,
+                    postopen: bool | None = None) -> pd.Series:
     """Simulated equity at each close in `sessions` (start session first).
 
     start = {"session", "cash", "positions_value": {sym: $}}; decisions = [{"fill_date", "weights",
     "trade": bool, optional "order_policy": {"mode", "collar_pct", "max_retries"}, optional "postopen": bool}];
     bars = split-adjusted OHLC by symbol (session-date index). `policy` applies to decisions that don't log
-    their own (None = market). `postopen` None = each decision's own flag (decisions logged before the post-open
-    pass existed have none: no pass), True / False forces it.
+    their own (None = market). `vehicles` maps signal-symbol decisions to traded symbols (see module doc).
+    `postopen` None = each decision's own flag (decisions logged before the post-open pass existed have none: no
+    pass), True / False forces it.
     """
+    if vehicles:
+        from alpha_bot.execution.vehicles import map_weights
+        decisions = [d if "vehicles" in d else {**d, "weights": map_weights(d.get("weights", {}), vehicles)}
+                     for d in decisions]
     sessions = pd.DatetimeIndex(sessions).sort_values()
     t0 = pd.Timestamp(start["session"])
     sessions = sessions[sessions >= t0]

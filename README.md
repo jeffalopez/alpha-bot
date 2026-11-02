@@ -63,7 +63,7 @@ The bot moves through stages, and it doesn't advance until the current stage pro
 
 ```bash
 ./scripts/setup.sh                                 # turns on the repo's git hooks (required)
-python3.12 -m venv .venv && .venv/bin/pip install -e ".[dev]"
+python3.12 -m venv .venv && PIP=".venv/bin/python -m pip" bash scripts/pip_install.sh dev   # the locked versions
 .venv/bin/pip install -e ".[ml]"                   # optional: ML research (E1); macOS: brew install libomp
 cp .env.example .env                               # then add your Alpaca *paper* API keys
 .venv/bin/pytest -q                                # run the tests
@@ -269,6 +269,70 @@ PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root ../paper-reports --s
 PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor.combined --root ../paper-reports --weekly force --dry-run
 ```
 
+### How updates reach trading (verified releases; nothing for Jeff to do)
+
+Development lands on `main` all day, but the trading accounts never run a change the moment it is merged.
+A weekday 07:15 UTC run of `release.yml` (budget below) checks `main`: lint, the full test suite, and a practice run (dry run, no orders) of
+every account, both day-trade labs, the virtual tests, the monitor and the dashboard, each with its own keys. Only
+when **all** of them pass does it move the `last-green` tag to that commit and add a permanent record
+(`release/history/<time>-run<id>` tag). Every trading run, and the Mac backup, uses the commit `last-green` points
+to (code and `config/`); state stays on `paper-reports`. A change that fails any check simply never trades.
+
+1. **Seed (once, right after this is merged):** the main session tags the current verified `main` (ruff + pytest
+   green locally) as the first release, then checks the next trading run's log says `source last-green`:
+   ```bash
+   git fetch origin && SHA=$(git rev-parse origin/main) && REC=release/history/$(date -u +%Y%m%dT%H%M%SZ)-run0 && \
+     git tag "$REC" "$SHA" && git tag -a last-green -m "seed: $SHA" "$SHA" && \
+     git push --atomic origin "refs/tags/$REC" refs/tags/last-green
+   ```
+   (Or `gh workflow run release.yml` right after the merge: it promotes on its own if every check passes, in
+   ~16-20 minutes; the merge push starts it only because it edits workflow files.) Until a release exists,
+   trading runs `main` HEAD and every run logs a `no_green_release` alert.
+2. **Roll back** to an earlier green release: `bash scripts/rollback_release.sh <sha>` (refuses any commit without
+   a green record; always use the script: its tag message is what turns the hold on). This tag move is the one
+   allowed force push (tags only, never a branch). **Rollback hold:** after a rollback nothing is promoted on its
+   own (every newer commit still contains the code rolled back from) until the fix is on `main` and someone runs
+   `gh workflow run release.yml` (a dispatch verifies main and moves the tag on). Rolling forward to the NEWEST
+   green record with the same script is a re-promote and leaves no hold. `RELEASE_FREEZE=1` (repo variable) holds
+   any promotion.
+3. **Test a branch by hand:** dispatch any trading workflow with `ref` = the branch (default `last-green`).
+4. **What's running:** `health.json` → `release` and the dashboard's "Code version" (sha, age, the latest
+   automatic check's outcome); LOG alerts if a run used untested `main`, the tag was missing or hand-moved, no
+   release was promoted for 3 days while `main` moved on (`release_stuck`), the newest `release.yml` run did not
+   pass (`release_failed`, same evening, from the minute-budget data the monitor already reads), or a rollback
+   hold is on (`release_hold`, from the tag's message).
+
+Safety details: if `last-green` is deleted or points to a commit with no record, trading uses the newest recorded
+commit; a promote that lands while a job starts can't split it (jobs check out the resolved sha); the tag only moves
+from a run on `main`, forward (an older re-run can't move it back) and atomically with its record. Older code
+refuses state written by a newer schema version (HALT_SAFE `state_schema_newer`) instead of misreading it.
+Package versions follow the release as well (next section), and the data caches carry a format marker
+(`data/cache_format.py`): a cache written by another format, pandas or numpy is moved aside and rebuilt cold (one
+slower run), never read. Whoever changes what a cache file holds bumps `FORMATS` (a test insists).
+
+**Dependency updates.** `pyproject.toml` keeps the version ranges; the exact versions, with the sha256 of every
+file, are locked in `requirements.txt` (what trading installs) and `requirements-dev.txt` (+ pytest, ruff, ...;
+what the tests install), pinning the same versions. Every workflow installs through `scripts/pip_install.sh` from the
+commit it checked out, in pip's hash-checking mode, so a new pandas or alpaca-py on PyPI can't reach trading
+between the 07:15 verification and the 12:50 run, and a rollback rolls the packages back too. To bump: edit
+`pyproject.toml` if a range changes, run `UV=<path to uv> bash scripts/lock_deps.sh` (`python3 -m pip install uv`
+in any scratch venv), commit both files: a normal change that trades only after `release.yml` passes with it.
+`tests/test_deps_lock.py` fails if `pyproject.toml` changed without a fresh lock. The Mac backup uses
+`~/alpha-bot/.venv`; after a bump: `PIP=".venv/bin/python -m pip" bash scripts/pip_install.sh dev`.
+
+**Residual risk:** GitHub always runs the workflow *files* of `main` as they are when a schedule fires, so a broken
+edit to `.github/workflows/*.yml` reaches trading immediately, release or not. The workflows are kept thin (check
+out the release, run its code) and `release.yml` runs (workflow check first) on every push that edits a
+workflow file, so a broken edit shows as a red run within minutes; nobody is notified, though. Requiring
+that check before merging (branch protection) isn't offered for private repos on GitHub Free, and would also block
+the cloud routines that push straight to `main`. If the repo ever moves to a paid plan: Settings → Branches → Add
+branch ruleset → target `main` → "Require status checks to pass" → add `release workflow check`.
+
+Budget: ~16-20 minutes per verified run. Code changes are verified once a weekday at 07:15 UTC (before the 12:50
+UTC trading run), not on every push: main gets ~35 pushes a day and even a 3-minute check per push would spend
+the month's spare minutes in days. An urgent fix: `gh workflow run release.yml`. Pushes that edit workflow files
+also run it (at most 4 / 2 / 1 / 0 such runs a day by budget level); nothing runs in RED or into the reserve.
+
 ### GitHub Actions minutes (budget guard; nothing for Jeff to do)
 
 The repo is private on GitHub Free: 2,000 Linux minutes a month, and with no payment method GitHub
@@ -312,14 +376,31 @@ being able to cheat or to trade.
    broker fail immediately. On GitHub the paper-account keys are only passed when a test needs Alpaca's
    price data.
 5. **It only uses spare GitHub minutes.** The research workflow runs only when the budget guard says there
-   are surplus minutes (and only after the main Claude session switches it on in `config/budget.yml`). Paper
-   trading always comes first.
+   are surplus minutes. The switch in `config/budget.yml` is on since 2026-11-02, and only the `main` copy counts.
+   Paper trading always comes first: trading and monitoring jobs never wait for, or lose minutes to, research
+   (`tests/test_research_budget_safety.py`). In a tight month like November 2026 it will rarely run.
 6. **Read the answer.** Each run writes `research/results/<id>.md`: PASS or FAIL against the bars set in
    advance, the gates every candidate must clear (Hansen SPA, Carver's speed limit, PSR and DSR), and, for a
    re-run, whether it reproduced the registry exactly. A PASS earns a place in the forward (paper) test, not
    real money.
 
 `... runner validate <file>` checks a pre-registration without running it; `... runner status` lists them all.
+
+**The daily research engineer.** A cloud Claude routine (prompt and settings: `ops/routines/research_engineer.md`)
+runs this loop once a day at 23:00 UTC, without anyone:
+
+1. It checks the budget first (`python scripts/research_dispatch.py precheck`). "Try tomorrow" (exit 75) means it
+   stops without writing anything.
+2. It picks the top `queued` idea from `research/QUEUE.md`, at most one a day.
+3. It writes the pre-registration and commits it first, then the strategy code and tests, on its own branch
+   `research/<id>`.
+4. It starts the GitHub run with `scripts/research_dispatch.py run`. The helper refuses a branch that touches
+   anything outside strategy code, tests, `research/` and the docs. It dispatches at most once a day and waits for
+   the result.
+5. It writes up the verdict on the branch and opens a draft pull request.
+
+The main Claude session reviews and merges those pull requests: research never reaches `main` (or trading) on its
+own. The routine may add one line to ISSUES.md → *Research inbox* on `main`; nothing else.
 
 ## Disclaimer
 

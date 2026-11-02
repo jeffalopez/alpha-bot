@@ -374,6 +374,32 @@ class Sim:
         return load_state(state_path(self.tmp / "state", self.strategy), self.strategy, self.params)
 
 
+def test_rolled_back_engine_refuses_newer_schema_state(world, tmp_path):
+    """A rollback puts older code in front of state a newer release wrote: never misread it, never trade on it,
+    never rewrite it; HALT_SAFE (state_schema_newer) with the reason. The same state at the current schema trades."""
+    from alpha_bot.execution.state import STATE_VERSION
+    from alpha_bot.monitor.flags import HALT_FILE
+
+    sim = Sim(world, tmp_path)
+    assert sim.run(date(2026, 11, 2))["status"] == "ok"
+    sim.trade_day(date(2026, 11, 2))
+    p = state_path(tmp_path / "state", sim.strategy)
+    s = json.loads(p.read_text())
+    s["version"] = STATE_VERSION + 1
+    p.write_text(json.dumps(s))
+    before, n_orders = p.read_text(), len(sim.broker.submitted)
+    rep = sim.run(date(2026, 11, 3))
+    assert rep["status"] == "error" and "newer than this code" in rep["error"]
+    assert len(sim.broker.submitted) == n_orders and p.read_text() == before
+    flag = json.loads((tmp_path / "state" / HALT_FILE).read_text())
+    assert flag["alerts"] == ["state_schema_newer"] and "schema version" in flag["reason"]
+    dry = Sim(world, tmp_path / "dry")
+    (tmp_path / "dry" / "state").mkdir(parents=True)
+    state_path(tmp_path / "dry" / "state", sim.strategy).write_text(before)
+    assert dry.run(date(2026, 11, 3), execute=False)["status"] == "error"          # dry runs refuse too, no flag
+    assert not (tmp_path / "dry" / "state" / HALT_FILE).exists()
+
+
 def test_dry_run_places_nothing_and_keeps_real_state(world, tmp_path):
     sim = Sim(world, tmp_path)
     rep = sim.run(date(2026, 11, 2), execute=False)

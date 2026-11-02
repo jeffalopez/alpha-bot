@@ -735,7 +735,7 @@ def test_postopen_plan_runs_only_slots_with_a_due_pass(tmp_path):
 
 def test_postopen_command_matches_the_workflow():
     paper = (REPO / ".github/workflows/paper-trade.yml").read_text()
-    assert '--cache-dir data/cache/live --phase "$PHASE"' in paper and "PHASE=postopen" in paper
+    assert 'set -- --phase "$PHASE"' in paper and "PHASE=postopen" in paper
     paths = fb.Paths(home=Path("/h"), python=Path("/py"), log_file=Path("/l"), env_file=Path("/e"))
     j = fb.Job("postopen:slot2", "paper_postopen", "slot2", (at(MON, 10, 15), at(MON, 11, 0)), None, (), "x")
     assert fb.commands(j, paths, Path("/out"), dry_run=False, now_arg=None)[0] == [

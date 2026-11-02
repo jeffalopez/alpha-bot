@@ -52,11 +52,12 @@ processes get ``HOME=<home>/envhome`` so the engines' own ``~/alpha-bot/.env`` l
 each process holds only the keys it was given. ``--dry-run`` works on a throwaway copy of the
 checkout, passes ``--dry-run`` to every engine (read-only at the broker), commits and pushes nothing.
 
-Local layout (``--home``, default ``~/alpha-bot-fallback``): ``code/`` (clone of ``main``, updated each
-run: the same code Actions runs; a run that moved the clone restarts itself once on the new code, so its plan and
-slot config are never the previous commit's),``paper-reports/`` (clone of that branch), ``run/<slot>/`` (per-job
-working dir holding ``data/cache/...``, like Actions' per-slot cache), ``envhome/``, ``rejected/``,
-``fallback.lock``. Log: ``~/alpha-bot/logs/fallback.log``. No notifications.
+Local layout (``--home``, default ``~/alpha-bot-fallback``): ``code/`` (clone of ``main``, checked out each
+run at the verified release ``ops/release.py`` resolves (``last-green``; the same code Actions runs); a run
+that moved the clone restarts itself once on the new code, so its plan and slot config are never the previous
+commit's), ``paper-reports/`` (clone of that branch), ``run/<slot>/`` (per-job working dir holding
+``data/cache/...``, like Actions' per-slot cache), ``envhome/``, ``rejected/``, ``fallback.lock``.
+Log: ``~/alpha-bot/logs/fallback.log``. No notifications.
 """
 from __future__ import annotations
 
@@ -78,6 +79,8 @@ from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
+
+from alpha_bot.ops import release as release_ref
 
 NY = ZoneInfo("America/New_York")
 log = logging.getLogger("alpha_bot.fallback")
@@ -840,14 +843,24 @@ class Fallback:
 
     # -------------------------------------------------------------- pieces
     def _update_code(self) -> bool:
-        """Check out the latest origin/main in the code clone. True when the checked-out commit changed."""
+        """Check out the verified release in the code clone: the commit src/alpha_bot/ops/release.py picks
+        (``last-green`` if it has a green record, else the newest green record, else origin/main with a LOG
+        alert), exactly as the workflows do. True when the checked-out commit changed."""
         code = Repo(self.paths.code, branch="main")
         try:
             before = code.git("rev-parse", "HEAD", check=False).stdout.strip()
-            code.fetch()
-            code.git("checkout", "-q", "--detach", "origin/main")
+            code.git("fetch", "-q", "origin", "+refs/heads/main:refs/remotes/origin/main",
+                     "+refs/tags/release/history/*:refs/tags/release/history/*")
+            choice = release_ref.resolve(lambda args: code.git(*args).stdout, sleep=lambda _s: None,
+                                         log=log.warning)
+            for al in choice["alerts"]:
+                log.error("release ref: LOG alert %s: %s", al["id"], al["detail"])
+            if not choice.get("sha"):           # remote unreadable: keep what is checked out (verified earlier)
+                log.warning("could not resolve the release (%s); using what is checked out", choice["source"])
+                return False
+            code.git("checkout", "-q", "--detach", choice["sha"])
             after = code.git("rev-parse", "HEAD").stdout.strip()
-            log.info("code at origin/main %s%s", after[:7], f" (was {before[:7]})" if before != after else "")
+            log.info("code at %s %s%s", choice["source"], after[:7], f" (was {before[:7]})" if before != after else "")
             return before != after
         except GitError as e:
             log.warning("could not update the code clone (%s); using what is checked out", e)

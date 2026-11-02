@@ -324,6 +324,23 @@ def test_rerun_with_the_order_already_at_the_broker_skips_its_id(world, tmp_path
     assert rep["status"] == "ok" and len(_po_orders(sim)) == 1
 
 
+def test_postopen_crash_never_touches_the_morning_record(world, tmp_path):  # noqa: F811
+    sim = _rotation(world, tmp_path, m=4)
+    _auction(sim, D1)
+    morning = (tmp_path / "reports" / "2026-11-02.json").read_text()
+    runs = (tmp_path / "reports" / "runs.log").read_text()
+    sim.broker.fail["get_account"] = [RuntimeError("boom")]
+    rep = sim.run(D1, PO)
+    assert rep["status"] == "error" and not _po_orders(sim)
+    assert (tmp_path / "reports" / "2026-11-02.json").read_text() == morning
+    assert (tmp_path / "reports" / "runs.log").read_text() == runs
+    assert "error" in (tmp_path / "reports" / po.LOG_NAME).read_text()
+    assert json.loads((tmp_path / "reports" / "2026-11-02.postopen.json").read_text())["status"] == "error"
+    rep = sim.run(D1, time(10, 45))                                   # still due: the next run does the pass
+    assert rep["status"] == "ok" and len(_po_orders(sim)) == 1
+    assert sim.state()["decisions"][-1]["postopen"] is True
+
+
 def test_auction_not_settled_waits_then_acts(world, tmp_path):  # noqa: F811
     sim = _rotation(world, tmp_path, m=4)
     rep = sim.run(D1, PO)                                           # orders still open (auction not played yet)
@@ -413,7 +430,7 @@ def test_postopen_disabled_is_the_old_next_day_repair(world, tmp_path):  # noqa:
     assert sim.run(D1, PO)["status"] == "noop" and not _po_orders(sim)
     _close(sim, D1)
     assert sim.run(D2, AM)["trade_reason"] == "repair"
-    assert sim.state()["decisions"][-2]["postopen"] is False
+    assert "postopen" not in sim.state()["decisions"][-2]
 
 
 def test_early_close_day_runs_the_pass(world, tmp_path):  # noqa: F811
@@ -569,3 +586,8 @@ def test_workflow_runs_the_gated_postopen_leg():
     assert 'PHASE=postopen' in eng["run"] and '--phase "$PHASE"' in eng["run"]
     assert "github.event.schedule != '45 14 * * 1-5'" in wf["jobs"]["virtual"]["if"]
     assert "!= '30 5 * * 2-6'" in job["if"]                                  # the paper job runs on 14:45
+    # a release from before the post-open leg (no execution/postopen.py, no --phase): the 14:45 job is a no-op
+    assert "[ ! -f src/alpha_bot/execution/postopen.py ]" in due["run"] and "run=false" in due["run"]
+    assert "[ ! -f src/alpha_bot/execution/postopen.py ]" in eng["run"] and "set --\n" in eng["run"]
+    names_all = [s.get("name") or s.get("uses", "") for s in job["steps"]]
+    assert names_all.index("Release ref") < names_all.index("Post-open pass due?")   # gate reads the release's code

@@ -10,8 +10,9 @@ Mac-fallback test says nothing about whether tomorrow's orders are right, so it 
   - ``data/live*``: the live input loaders (prices, universes, Form 4);
   - the monitor's alert tiers, flags and run (what holds or releases trading).
 `REVIEWED_NON_CRITICAL` lists the test files that import those modules but test something else (backtests,
-research, the fallback, the dashboard, the budget guard); `tests/test_monitor.py` checks that every test file
-importing a trading module is in exactly one of the two lists, so a new test can't drift out unclassified.
+research, the fallback, the dashboard, the budget guard, the release pipeline); `tests/test_monitor.py` checks
+that every test file importing a trading module is in exactly one of the two lists, so a new test can't drift
+out unclassified.
 
 Unknown failures (pytest exited non-zero but no ``FAILED``/``ERROR`` node ids were passed: a crash, a timeout,
 a collection error with no id) stay DEGRADE: they can't be shown to be harmless.
@@ -27,12 +28,15 @@ TRADING_CRITICAL: frozenset[str] = frozenset({
     "tests/test_engine_budget_parity.py", "tests/test_postopen.py",
     "tests/test_orders_policy.py", "tests/test_order_path_gaps.py", "tests/test_small_account.py",
     "tests/test_slots.py", "tests/test_daylab.py", "tests/test_daylab_gaps.py", "tests/test_daylab_monday.py",
+    "tests/test_daylab_multinight.py",
     "tests/test_smallmid_live.py",
+    "tests/test_vehicles.py",           # vehicle map + the no-map golden (paper engine must be unchanged)
     "tests/property/test_prop_execution.py", "tests/property/test_prop_slots.py",
     # risk/ (+ core order types)
     "tests/test_foundation.py", "tests/property/test_prop_risk.py",
     # data/live*
     "tests/test_live_inputs.py", "tests/test_live_inputs_prices.py", "tests/test_form4_live.py",
+    "tests/test_cache_format.py",       # the cache-format guard the live data layer runs on every open (M8)
     # monitor tiers / flags / run
     "tests/test_monitor.py", "tests/test_chaos_monitor.py", "tests/test_monitor_cli.py",
     "tests/property/test_prop_monitor.py",
@@ -47,9 +51,10 @@ REVIEWED_NON_CRITICAL: frozenset[str] = frozenset({
     "tests/property/test_prop_engine.py", "tests/property/test_prop_fallback.py",
     "tests/replay/test_golden_replay.py", "tests/test_allocator.py", "tests/test_bands.py",
     "tests/test_budget.py", "tests/test_chaos_fallback.py", "tests/test_crosscheck.py", "tests/test_dashboard.py",
-    "tests/test_fwd0.py",
+    "tests/test_fwd0.py", "tests/test_forward_exam.py",
     "tests/test_fallback.py", "tests/test_reliability_regressions.py", "tests/test_research_harness.py",
     "tests/test_research_runner.py", "tests/test_riskfree.py", "tests/test_round4.py",
+    "tests/test_release.py",   # release-pipeline wiring + git drills; the schema guard is in test_execution.py
 })
 
 # a test file importing one of these is trading-relevant and must be classified in one of the two sets above

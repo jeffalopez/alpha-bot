@@ -57,6 +57,14 @@ Monthly stock slots (slot options in config/paper_slots.yml):
 - Every execute run re-reads the clock right before submitting and aborts (retry next run) if the
   OPG window has closed, e.g. because a cold input build ran long.
 
+Execution vehicles (execution/vehicles.py; slot option ``vehicles: {SPY: IVV, ...}``, go-live only): the strategy
+computes on its signal symbols; targets are mapped to the traded symbols right after the decision, and everything
+from there on (assets, data checks, sizing price and collar, orders, reconciliation, decision log / shadow
+simulator, reports) uses the traded symbol with its own prices. A held symbol the map no longer targets is rotated
+out in one trade (reason ``vehicle_transition`` when nothing else trades), with its rotation turnover added to the
+turnover limit. No map and none recorded in the state → no change at all. ``--vehicles-preview`` (dry run) prints
+the mapped plan; ``--vehicles JSON`` previews a map that isn't in the slot file yet (dry run only).
+
 Kill switch: env ``ALPHA_BOT_KILL_SWITCH`` (or a file ``<state-dir>/KILL_SWITCH``) containing
 ``halt`` (no trading) or ``flatten`` (sell everything at the next open).
 
@@ -115,7 +123,8 @@ from alpha_bot.execution.shadow import (
     slippage_summary,
     tracking,
 )
-from alpha_bot.execution.state import load_state, save_state, state_path
+from alpha_bot.execution.state import SCHEMA_FLAG_ALERT, StateSchemaNewer, load_state, save_state, state_path
+from alpha_bot.execution.vehicles import Resolution, map_weights, resolve
 from alpha_bot.monitor.flags import clear_resync, read_hold, resync_requested
 from alpha_bot.risk.manager import RiskLimits, RiskManager
 
@@ -178,6 +187,7 @@ class LiveConfig:
     light_off_rebalance: bool = False         # reconcile-only runs on non-rebalance days (monthly stock slots)
     cost_log: bool = False                    # per-order cost capture (execution/costlog.py)
     assume_cash_buying_power: bool = False    # dry-run only: clip buys as if max_margin_multiplier = 1
+    vehicles: dict[str, str] = field(default_factory=dict)   # signal -> traded symbol (execution/vehicles.py)
     phase: str = "auto"                       # auto | morning | postopen (execution/postopen.py)
     postopen: bool = True                     # clipped buys get a same-morning post-open pass (False: repair only)
 
@@ -441,6 +451,7 @@ class LiveEngine:
         self.checks = CheckSet()
         self.report: dict[str, Any] = {}
         self._prev_intents: dict[str, dict] = {}     # pending-order records of the run reconciled this time
+        self._veh = Resolution()                      # execution vehicles of this run (empty = identity)
 
     # -------------------------------------------------------------- helpers
     def _alert(self, state: dict, msg: str) -> None:
@@ -475,6 +486,15 @@ class LiveEngine:
         except Exception as e:  # noqa: BLE001 - always leave a report and a consistent state
             msg = f"run failed: {type(e).__name__}: {e}"
             self.report.update(status="error", error=msg, traceback=traceback.format_exc(limit=6))
+            if isinstance(e, StateSchemaNewer) and cfg.execute:
+                try:   # visible to the monitor and health; the engine refuses on every run regardless
+                    from alpha_bot.monitor.flags import HALT_FILE, write_flag
+
+                    write_flag(cfg.state_dir, HALT_FILE, {"since": _time.strftime("%Y-%m-%d"),
+                                                          "alerts": [SCHEMA_FLAG_ALERT], "reason": str(e),
+                                                          "set_by": "engine"})
+                except Exception as e3:  # noqa: BLE001
+                    self.log(f"could not write the HALT_SAFE flag: {e3}")
             if cfg.execute:
                 try:   # reload the last good state from disk; only add the alert
                     st = load_state(spath, cfg.strategy, cfg.params)
@@ -485,6 +505,13 @@ class LiveEngine:
             else:
                 self.log(msg)
             self.report["checks"] = [c.as_dict() for c in self.checks.checks]
+            if self.report.get("phase") == "postopen":    # never the morning's report / runs.log record
+                if cfg.execute:
+                    self._postopen_log("error", msg)
+                r = {**self.report, "fill_date": f"{self.report['fill_date']}{po.REPORT_SUFFIX}",
+                     "session": self.report["fill_date"]}
+                write_report(r, cfg.report_dir, dry_run=not cfg.execute)
+                return self.report
             self._runs_log("error", msg)
             if self.report.get("fill_date"):
                 write_report(self.report, cfg.report_dir, dry_run=not cfg.execute)
@@ -574,7 +601,9 @@ class LiveEngine:
             return self._finish(state, spath, rep, complete=False)
         self._alert_if_repairs_exhausted(state, fill_day)
         overdrawn = acct.cash < -OVERDRAFT_TOL and ks != "flatten"
-        if not overdrawn and self._reconcile_only_day(strat, state, sessions, t, fill_day, ks, hold, resync):
+        veh = self._vehicles(state, positions)      # identity (no broker call) without a map
+        if not overdrawn and not veh.transitions and self._reconcile_only_day(strat, state, sessions, t, fill_day,
+                                                                               ks, hold, resync):
             return self._light_run(state, spath, acct, positions, prev_fills, sessions, t, rcfg,
                                    getattr(strat.strategy, "rebalance", "monthly"))
 
@@ -586,7 +615,7 @@ class LiveEngine:
             rep["status"] = "aborted"
             return self._finish(state, spath, rep, complete=False)
         bench = scfg.benchmark
-        need = sorted(set(symbols) | set(positions) | {bench})
+        need = sorted(set(symbols) | set(positions) | {bench} | set(veh.active.values()))
         start = sessions[sessions <= t][-strat.lookback():].min() if len(sessions) else t
         try:
             bars = self.data.daily_bars(need, start.date(), t.date(), "all")
@@ -610,7 +639,11 @@ class LiveEngine:
                            "n_targets": len(dec.weights), "gross": sum(abs(w) for w in dec.weights.values())}
         lt = state.get("last_target")
         reason = None
-        targets = dec.weights
+        targets = map_weights(dec.weights, veh.active)    # signal → traded symbols (identity without a map)
+        if veh.enabled:
+            rep["vehicles"]["signal_weights"] = dict(dec.weights)
+            rep["vehicles"]["prices"] = {x: prices.get(x) for x in sorted(set(veh.configured) |
+                                                                           set(veh.configured.values()))}
         if ks == "flatten":
             reason, targets = "kill_switch_flatten", {}
         elif lt is not None and lt.get("fill_date") == str(fill_day.date()):
@@ -625,6 +658,8 @@ class LiveEngine:
             reason = "repair"
         elif state.get("held") or resync:
             reason = "resume"                        # catch up a trade skipped by a hold or a missed session
+        elif veh.transitions:
+            reason = "vehicle_transition"            # rotate a held symbol the vehicle map no longer targets
         rep["trade_reason"] = reason
         if reason is None:
             rep["notes"].append(f"not a rebalance day ({dec.rebalance}; last decision "
@@ -645,6 +680,9 @@ class LiveEngine:
             a = assets.get(s)
             if a is None or not a.tradable:
                 self.checks.add(Check("asset_tradable", False, "freeze", "not tradable / unknown asset", s))
+        for sig in sorted(self.checks.frozen & set(veh.active)):   # bad signal data must not drive the vehicle
+            self.checks.add(Check("vehicle_signal_frozen", False, "freeze",
+                                  f"signal symbol {sig} failed a data/asset check", veh.active[sig]))
         frozen = self.checks.frozen
         self.checks.add(check_frozen_weight(approved, frozen, scfg))
         if self.checks.aborted:
@@ -665,6 +703,12 @@ class LiveEngine:
         boot = sum(approved.values()) if reason == "bootstrap" else (gross_now if reason == "kill_switch_flatten"
                                                                      else None)
         lim = turnover_limit(dec.turnover_history, scfg, bootstrap_gross=boot)
+        if veh.transitions and reason not in ("kill_switch_flatten", "raise_cash"):
+            # a vehicle rotation sells the old symbol and buys its replacement: 2 × its value on top of the bug
+            # guard sized on the strategy's own trading (the hard cap still bounds everything else)
+            rot = 2 * sum(abs(x["qty"]) * prices.get(x["held"], 0.0) for x in veh.transitions) / equity
+            rep["vehicles"]["transition_turnover"] = rot
+            lim += rot
         if reason != "kill_switch_flatten" and lt and not lt.get("complete", True) and lt.get("turnover_limit"):
             # the last trade is unfinished (e.g. a bootstrap whose collared legs all expired unfilled): this run
             # completes it, so it may use that trade's limit; the limit is carried until the trade completes
@@ -711,6 +755,7 @@ class LiveEngine:
         intents, clip = self._clip_to_buying_power(intents, existing, acct, equity, prices)
         same_day_clip = bool(lt and lt.get("fill_date") == str(fill_day.date()) and lt.get("bp_clipped"))
         intents = self._defer_legs(state, intents, existing, clip, fill_day)
+        po_syms = self._postopen_symbols(lt, clip, reason, fill_day)     # clipped buys: a post-open pass is due
         error = None
         if cfg.execute:
             pend = state.get("pending") if (state.get("pending") or {}).get("fill_date") == str(fill_day.date()) \
@@ -732,11 +777,8 @@ class LiveEngine:
                                     if reason == "repair" else 0, "turnover_limit": lim}
             if clip or same_day_clip:          # buys were cut to fit buying power: incomplete, repair buys the rest
                 state["last_target"]["bp_clipped"] = True
-            po_syms = self._postopen_symbols(lt, clip, reason, fill_day)
             if po_syms:                         # ... or, once the sells have filled, this morning's post-open pass
                 state["last_target"]["postopen"] = {"status": po.DUE, "symbols": po_syms}
-                rep["notes"].append(f"post-open pass due for {po_syms}: after the auction the filled sells' cash "
-                                    f"buys the clipped part the same morning (execution/postopen.py)")
             save_state(spath, state)            # intent recorded before anything is sent
         for cid, o, spec in intents:
             if cid in existing:
@@ -778,8 +820,9 @@ class LiveEngine:
                     self._alert(state, f"order {row['client_order_id']} is {row['broker_status']} at the broker")
         dlog = [d for d in state.get("decisions", []) if d["fill_date"] != str(fill_day.date())]
         dlog.append({"fill_date": str(fill_day.date()), "decision_date": str(t.date()), "weights": approved,
-                     "trade": True, "reason": reason, "order_policy": policy_dict(policy),
-                     "postopen": bool(cfg.postopen) and reason not in NO_POSTOPEN})
+                     "trade": True, "reason": reason, "order_policy": policy_dict(policy)})
+        if veh.enabled:     # weights stay in TRADED symbols (the simulator replays them); the signal side for audit
+            dlog[-1].update(signal_weights=dict(dec.weights), vehicles=dict(veh.active))
         state["decisions"] = dlog
         if not cfg.execute:
             state["last_target"] = {"decision_date": str(t.date()), "fill_date": str(fill_day.date()),
@@ -796,6 +839,37 @@ class LiveEngine:
         return self._finish(state, spath, rep, complete=not error)
 
     # -------------------------------------------------------------- pieces
+    def _vehicles(self, state: dict, positions: dict[str, float]) -> Resolution:
+        """Today's signal → traded map (execution/vehicles.py). Identity, with no broker call and no state or
+        report key, when the slot has no map and the state recorded none."""
+        cfg = self.cfg
+        prev = state.get("vehicles") or {}
+        if not cfg.vehicles and not prev:
+            return self._veh
+        syms = sorted(set(cfg.vehicles) | set(cfg.vehicles.values()))
+        assets = self.broker.get_assets(syms) if syms else {}
+        veh = resolve(cfg.vehicles, prev, positions, assets)
+        for f in veh.fallbacks:
+            self._alert(state, f"vehicle {f['signal']}->{f['vehicle']} not usable ({f['reason']}): trading the "
+                               f"signal symbol {f['signal']} this run")
+        for k in veh.kept:
+            self._alert(state, f"vehicle {k['signal']}->{k['vehicle']} failed its check ({k['reason']}) but is "
+                               f"held: kept (no forced rotation)")
+        for x in veh.transitions:
+            self.report["notes"].append(f"vehicle transition: sell {x['held']} ({x['qty']:g} sh), buy "
+                                        f"{x['replacement']} ({x['why']})")
+        # remember the active map, plus any dropped vehicle still held (so its rotation is still recognized)
+        held_old = {s: v for s, v in prev.items() if positions.get(v, 0.0) > 0 and v not in veh.active.values()
+                    and s not in veh.active}
+        new = {**held_old, **veh.active}
+        if new:
+            state["vehicles"] = new
+        else:
+            state.pop("vehicles", None)
+        self.report["vehicles"] = veh.as_dict()
+        self._veh = veh
+        return veh
+
     def _clip_to_buying_power(self, intents: list[tuple], existing: dict, acct, equity: float,
                               prices: dict[str, float]) -> tuple[list[tuple], dict | None]:
         """Cut the not-yet-submitted buy legs (`clip_buys_to_buying_power`) so that what they reserve at their
@@ -1112,6 +1186,10 @@ class LiveEngine:
         else:
             rec["status"] = "submitted" if orders else "none"
             lt["bp_clipped"] = clipped          # every deferred buy placed unclipped: no longer a clipped trade
+        if cfg.execute and not error:   # the pass ran: the shadow simulator replays it for this day (not before)
+            for d in state.get("decisions", []):
+                if d.get("fill_date") == str(today):
+                    d["postopen"] = True
         return self._postopen_finish(state, spath, rep, "error" if error else "ok")
 
     def _still_in_postopen_window(self, sess) -> bool:
@@ -1463,7 +1541,8 @@ class LiveEngine:
         perf["shadow_fills_last"] = [f for f in fills if f["fill_date"] == (fills[-1]["fill_date"] if fills else "")]
         perf["shadow_slippage_last"] = slippage_summary(perf["shadow_fills_last"])
         perf["shadow_slippage_all"] = slippage_summary(fills)
-        perf["shadow_slippage_postopen"] = slippage_summary(fills, postopen=True)
+        if any(f.get("pass") == "postopen" for f in fills):
+            perf["shadow_slippage_postopen"] = slippage_summary(fills, postopen=True)
         perf["assumed_slippage_bps"] = self.cfg.slippage_bps
         rep["performance"] = perf
         rep["positions"] = {s: {"qty": q, "price": prices.get(s), "value": q * prices.get(s, float("nan")),
@@ -1487,6 +1566,9 @@ class LiveEngine:
     def _finish(self, state: dict, spath: Path, rep: dict, complete: bool) -> dict:
         cfg = self.cfg
         rep["checks"] = [c.as_dict() for c in self.checks.checks]
+        if self._veh.enabled:
+            for o in rep.get("orders", []):
+                o["signal_symbol"] = self._veh.signal_of(o["symbol"])
         if rep.get("status") in ("aborted", "halted"):
             fails = "; ".join(f"{c.name}{'[' + c.symbol + ']' if c.symbol else ''}: {c.detail}"
                               for c in self.checks.checks if c.action in ("abort", "halt"))
@@ -1538,6 +1620,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--now", default=None, help="ISO time override (dry-run only, for testing)")
     p.add_argument("--assume-cash-buying-power", action="store_true",
                    help="dry-run only: clip buys to cash as if the account's max_margin_multiplier were 1")
+    p.add_argument("--vehicles", default=None,
+                   help='dry-run only: JSON signal->traded map overriding the slot map, e.g. {"SPY":"IVV"}')
+    p.add_argument("--vehicles-preview", action="store_true",
+                   help="dry run that prints the vehicle-mapped plan (signal vs traded symbol, prices, orders)")
     p.add_argument("--phase", default="auto", choices=list(PHASES),
                    help="auto (default: the post-open pass after the open, else the pre-open run) | morning | "
                         "postopen (execution/postopen.py: buy what this morning's budget deferred)")
@@ -1590,6 +1676,18 @@ def config_from_args(a: argparse.Namespace, slot=None) -> LiveConfig:
         now = now if now.tzinfo else now.replace(tzinfo=NY)
     if getattr(a, "assume_cash_buying_power", False) and a.execute:
         raise SystemExit("--assume-cash-buying-power is only allowed with --dry-run")
+    vehicles = dict(slot.vehicles) if slot is not None and a.strategy == slot.strategy else {}
+    if getattr(a, "vehicles", None) is not None or getattr(a, "vehicles_preview", False):
+        if a.execute:
+            raise SystemExit("--vehicles / --vehicles-preview are only allowed with --dry-run (the slot file is the "
+                             "source of truth for executed runs)")
+    if getattr(a, "vehicles", None) is not None:
+        from alpha_bot.execution.vehicles import VehicleConfigError, parse_vehicles
+        try:
+            syms = [x.strip().upper() for x in a.symbols.split(",")] if a.symbols else None
+            vehicles = parse_vehicles(json.loads(a.vehicles), "--vehicles", syms)
+        except (VehicleConfigError, json.JSONDecodeError) as e:
+            raise SystemExit(f"bad --vehicles: {e}") from None
     band = None
     if getattr(a, "universe_band", None):
         lo, hi = (int(x) for x in str(a.universe_band).split("-"))
@@ -1612,6 +1710,7 @@ def config_from_args(a: argparse.Namespace, slot=None) -> LiveConfig:
                       light_off_rebalance=bool(same and slot.off_rebalance == "reconcile_only"),
                       cost_log=bool(same and slot.cost_log),
                       assume_cash_buying_power=bool(getattr(a, "assume_cash_buying_power", False)),
+                      vehicles=vehicles,
                       phase=getattr(a, "phase", "auto") or "auto",
                       postopen=not getattr(a, "no_postopen", False),
                       safeguards=replace(SafeguardConfig(), max_turnover=a.max_turnover,
@@ -1649,6 +1748,9 @@ def main(argv: list[str] | None = None) -> int:
           + (f" reason={rep.get('reason')}" if rep.get("reason") else ""))
     for p in rep.get("report_paths", []):
         print(f"[live] report: {p}")
+    if a.vehicles_preview:
+        from alpha_bot.execution.vehicles import format_preview
+        print(format_preview(rep))
     return 1 if rep.get("status") == "error" else 0
 
 

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import copy
 
+import pytest
 import yaml
 from hypothesis import given
 from hypothesis import strategies as st
@@ -27,6 +28,10 @@ junk = st.one_of(st.none(), st.booleans(), st.integers(-10, 10_000), st.floats(a
                                   {"rank_lo": "a", "rank_hi": 3}]))
 slot_edit = st.tuples(st.sampled_from(sorted(DOC["slots"])), st.sampled_from(SLOT_FIELDS), junk)
 virtual_edit = st.tuples(st.just("virtual"), st.sampled_from(VIRTUAL_FIELDS), junk)
+
+
+_INF_INT = ("ISSUES.md Known Bugs (P10, 2026-11-01): execution/slots.parse_slots lets OverflowError escape "
+            "(`lookback: .inf` / `max_retries: .inf` -> int(inf)) instead of raising SlotConfigError")
 
 
 @given(st.lists(st.one_of(slot_edit, virtual_edit), min_size=1, max_size=4))
@@ -62,3 +67,11 @@ def test_nan_slippage_and_bad_equity_are_rejected():
         doc["virtual"][f] = v
         with pytest.raises(SlotConfigError):
             parse_slots(doc)
+
+
+@pytest.mark.parametrize("field", ["lookback", "max_retries"])
+def test_inf_in_int_field_raises_slot_config_error_known_bug(field):
+    doc = copy.deepcopy(DOC)
+    doc["slots"][sorted(doc["slots"])[0]][field] = float("inf")
+    with pytest.raises(SlotConfigError):
+        parse_slots(doc)

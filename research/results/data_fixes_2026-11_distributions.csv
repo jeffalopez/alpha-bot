@@ -1,0 +1,102 @@
+instrument,date,kind,source,event,adj_ret,raw_ret,target,yahoo_ret,decision,note,panel
+APD,2016-10-03,spin_off,known_list,APD→VSM rate 0.5,0.0108173,-0.064986,0.0281362,0.0107501,keep,Yahoo +1.08% differs,top500
+HON,2016-10-03,spin_off,known_list,HON→ASIX rate 0.25,0.000671066,-0.00463162,0.0305558,0.000671892,keep,Yahoo +0.07% differs,top500
+JCI,2016-10-31,spin_off,known_list,JCI→ADNT rate 0.1,-0.078658,-0.0786106,0.0253885,0.0322581,fix,Yahoo +3.23% agrees,top500
+YUM,2016-11-01,spin_off,known_list,YUM→YUMC rate 1,-0.296594,-0.296592,0.0069541,-0.0215602,fix,Yahoo -2.16% differs,top500
+CAG,2016-11-10,spin_off,known_list,CAG→LW rate 0.333333,-0.078532,-0.283027,-0.0716973,-0.0786894,keep,Yahoo -7.87% agrees,top500
+XRX,2017-01-03,spin_off,known_list,XRX→CNDT rate 0.2,0.197999,-0.210767,0.103551,0.376352,fix,Yahoo +37.64% differs,top500
+VAR,2017-01-30,spin_off,alpaca_feed,VAR→VREX rate 0.4,-0.00256805,-0.125225,-0.00220721,,keep,,top500
+BIIB,2017-02-02,spin_off,known_list,BIIB→BIVV rate 0.5,-0.061983,-0.061983,0.0178565,-0.061983,fix,Yahoo -6.20% differs,top500
+MET,2017-08-07,spin_off,known_list,MET→BHF rate 0.0909091,0.00986471,-0.0999629,0.00409698,0.00984159,keep,Yahoo +0.98% agrees,top500
+PNR,2018-05-01,spin_off,known_list,PNR→NVT rate 1,-0.333895,-0.333829,0.00386445,-0.00807107,fix,Yahoo -0.81% agrees,top500
+DOV,2018-05-09,spin_off,known_list,DOV→APY rate 0.5,0.0154515,-0.179753,0.0384574,0.0154664,keep,Yahoo +1.55% differs,top500
+HON,2018-10-01,spin_off,known_list,HON→GTX rate 0.1,0.0112225,0.000240385,0.011243,0.011243,keep,Yahoo ratio (no rate-based target),top500
+HON,2018-10-29,spin_off,known_list,HON→REZI rate 0.166667,-0.00320405,-0.0341002,-0.00463343,-0.00319149,keep,Yahoo -0.32% agrees,top500
+GE,2019-02-25,spin_off,alpaca_feed,GE→WAB rate 0.005371,0.10686,0.0639135,0.105139,0.0639135,keep,Yahoo +6.39% differs,top500
+FTV,2020-10-09,spin_off,known_list,FTV→VNT rate 0.4,0.0201387,-0.14635,-0.00887639,0.0201113,keep,Yahoo +2.01% differs,top500
+PFE,2020-11-17,spin_off,alpaca_feed,PFE→VTRS rate 0.124079,-0.03452,-0.0345567,0.0197549,0.0175773,fix,Yahoo +1.76% agrees,top500
+STLA,2021-03-15,spin_off,alpaca_feed,STLA→FURCF rate 0.01703,-0.0300587,-0.0361967,,,rejected,no price for a rate-based target and no Yahoo check,top500
+MRK,2021-06-03,spin_off,known_list,MRK→OGN rate 0.1,-0.0257893,-0.0258337,0.022934,0.0209264,fix,Yahoo +2.09% agrees,top500
+BAM,2021-06-28,spin_off,alpaca_feed,BAM→BAMR rate 0.0069,-0.00415482,-0.00421456,0.00399406,,keep,,top500
+DTE,2021-07-01,spin_off,alpaca_feed,DTE→DTM rate 0.5,0.014549,-0.136728,0.0253858,0.0143441,keep,Yahoo +1.43% agrees,top500
+IP,2021-10-01,spin_off,alpaca_feed,IP→SLVM rate 0.09091,-0.047683,-0.047568,0.00608065,0.00576823,fix,Yahoo +0.58% agrees,top500
+IBM,2021-11-04,spin_off,known_list,IBM→KD rate 0.2,-0.049338,-0.0493983,-0.00789743,-0.00567061,fix,Yahoo -0.57% agrees,top500
+O,2021-11-15,spin_off,alpaca_feed,O→ONL rate 0.1,-0.0219486,-0.0219962,0.00728622,0.00929995,fix,Yahoo +0.93% agrees,top500
+EXC,2022-02-02,spin_off,known_list,EXC→CEG rate 0.333333,0.0415105,-0.258862,0.0466886,0.0390752,keep,Yahoo +3.91% agrees,top500
+ZBH,2022-03-01,spin_off,alpaca_feed,ZBH→ZIMV rate 0.1,-0.0239521,-0.0239799,-0.00390754,0.00530074,fix,Yahoo +0.53% agrees,top500
+BDX,2022-04-01,spin_off,alpaca_feed,BDX→EMBC rate 0.2,-0.0131497,-0.0131579,0.00977444,0.0115131,fix,Yahoo +1.15% agrees,top500
+LGND,2022-11-02,spin_off,alpaca_feed,LGND→OABI rate 4.90007,-0.196312,-0.196312,-0.0567407,0.288311,fix,Yahoo +28.83% differs,top500
+FBIN,2022-12-15,spin_off,alpaca_feed,FBIN→MBC rate 1,-0.069203,-0.0691438,0.0552504,0.0891018,fix,Yahoo +8.91% differs,top500
+APD,2016-10-03,spin_off,known_list,APD→VSM rate 0.5,0.0108173,-0.064986,0.0281362,0.0107501,keep,Yahoo +1.08% differs,top500v2
+HON,2016-10-03,spin_off,known_list,HON→ASIX rate 0.25,0.000671066,-0.00463162,0.0305558,0.000671892,keep,Yahoo +0.07% differs,top500v2
+JCI,2016-10-31,spin_off,known_list,JCI→ADNT rate 0.1,-0.078658,-0.0786106,0.0253885,0.0322581,fix,Yahoo +3.23% agrees,top500v2
+YUM,2016-11-01,spin_off,known_list,YUM→YUMC rate 1,-0.296594,-0.296592,0.0069541,-0.0215602,fix,Yahoo -2.16% differs,top500v2
+CAG,2016-11-10,spin_off,known_list,CAG→LW rate 0.333333,-0.078532,-0.283027,-0.0716973,-0.0786894,keep,Yahoo -7.87% agrees,top500v2
+XRX,2017-01-03,spin_off,known_list,XRX→CNDT rate 0.2,0.197999,-0.210767,0.103551,0.376352,fix,Yahoo +37.64% differs,top500v2
+VAR,2017-01-30,spin_off,alpaca_feed,VAR→VREX rate 0.4,-0.00256805,-0.125225,-0.00220721,,keep,,top500v2
+BIIB,2017-02-02,spin_off,known_list,BIIB→BIVV rate 0.5,-0.061983,-0.061983,0.0178565,-0.061983,fix,Yahoo -6.20% differs,top500v2
+MET,2017-08-07,spin_off,known_list,MET→BHF rate 0.0909091,0.00986471,-0.0999629,0.00409698,0.00984159,keep,Yahoo +0.98% agrees,top500v2
+PNR,2018-05-01,spin_off,known_list,PNR→NVT rate 1,-0.333895,-0.333829,0.00386445,-0.00807107,fix,Yahoo -0.81% agrees,top500v2
+DOV,2018-05-09,spin_off,known_list,DOV→APY rate 0.5,0.0154515,-0.179753,0.0384574,0.0154664,keep,Yahoo +1.55% differs,top500v2
+HON,2018-10-01,spin_off,known_list,HON→GTX rate 0.1,0.0112225,0.000240385,0.011243,0.011243,keep,Yahoo ratio (no rate-based target),top500v2
+HON,2018-10-29,spin_off,known_list,HON→REZI rate 0.166667,-0.00320405,-0.0341002,-0.00463343,-0.00319149,keep,Yahoo -0.32% agrees,top500v2
+GE,2019-02-25,spin_off,alpaca_feed,GE→WAB rate 0.005371,0.10686,0.0639135,0.105139,0.0639135,keep,Yahoo +6.39% differs,top500v2
+FTV,2020-10-09,spin_off,known_list,FTV→VNT rate 0.4,0.0201387,-0.14635,-0.00887639,0.0201113,keep,Yahoo +2.01% differs,top500v2
+PFE,2020-11-17,spin_off,alpaca_feed,PFE→VTRS rate 0.124079,-0.03452,-0.0345567,0.0197549,0.0175773,fix,Yahoo +1.76% agrees,top500v2
+STLA,2021-03-15,spin_off,alpaca_feed,STLA→FURCF rate 0.01703,-0.0300587,-0.0361967,,,rejected,no price for a rate-based target and no Yahoo check,top500v2
+MRK,2021-06-03,spin_off,known_list,MRK→OGN rate 0.1,-0.0257893,-0.0258337,0.022934,0.0209264,fix,Yahoo +2.09% agrees,top500v2
+BAM,2021-06-28,spin_off,alpaca_feed,BAM→BAMR rate 0.0069,-0.00415482,-0.00421456,0.00399406,,keep,,top500v2
+DTE,2021-07-01,spin_off,alpaca_feed,DTE→DTM rate 0.5,0.014549,-0.136728,0.0253858,0.0143441,keep,Yahoo +1.43% agrees,top500v2
+IP,2021-10-01,spin_off,alpaca_feed,IP→SLVM rate 0.09091,-0.047683,-0.047568,0.00608065,0.00576823,fix,Yahoo +0.58% agrees,top500v2
+IBM,2021-11-04,spin_off,known_list,IBM→KD rate 0.2,-0.049338,-0.0493983,-0.00789743,-0.00567061,fix,Yahoo -0.57% agrees,top500v2
+O,2021-11-15,spin_off,alpaca_feed,O→ONL rate 0.1,-0.0219486,-0.0219962,0.00728622,0.00929995,fix,Yahoo +0.93% agrees,top500v2
+EXC,2022-02-02,spin_off,known_list,EXC→CEG rate 0.333333,0.0415105,-0.258862,0.0466886,0.0390752,keep,Yahoo +3.91% agrees,top500v2
+ZBH,2022-03-01,spin_off,alpaca_feed,ZBH→ZIMV rate 0.1,-0.0239521,-0.0239799,-0.00390754,0.00530074,fix,Yahoo +0.53% agrees,top500v2
+BDX,2022-04-01,spin_off,alpaca_feed,BDX→EMBC rate 0.2,-0.0131497,-0.0131579,0.00977444,0.0115131,fix,Yahoo +1.15% agrees,top500v2
+LGND,2022-11-02,spin_off,alpaca_feed,LGND→OABI rate 4.90007,-0.196312,-0.196312,-0.0567407,0.288311,fix,Yahoo +28.83% differs,top500v2
+FBIN,2022-12-15,spin_off,alpaca_feed,FBIN→MBC rate 1,-0.069203,-0.0691438,0.0552504,0.0891018,fix,Yahoo +8.91% differs,top500v2
+APD,2016-10-03,spin_off,known_list,APD→VSM rate 0.5,0.0108173,-0.064986,0.0281362,0.0107501,keep,Yahoo +1.08% differs,top2000v2_2000
+HON,2016-10-03,spin_off,known_list,HON→ASIX rate 0.25,0.000671066,-0.00463162,0.0305558,0.000671892,keep,Yahoo +0.07% differs,top2000v2_2000
+JCI,2016-10-31,spin_off,known_list,JCI→ADNT rate 0.1,-0.078658,-0.0786106,0.0253885,0.0322581,fix,Yahoo +3.23% agrees,top2000v2_2000
+YUM,2016-11-01,spin_off,known_list,YUM→YUMC rate 1,-0.296594,-0.296592,0.0069541,-0.0215602,fix,Yahoo -2.16% differs,top2000v2_2000
+CAG,2016-11-10,spin_off,known_list,CAG→LW rate 0.333333,-0.078532,-0.283027,-0.0716973,-0.0786894,keep,Yahoo -7.87% agrees,top2000v2_2000
+XRX,2017-01-03,spin_off,known_list,XRX→CNDT rate 0.2,0.197999,-0.210767,0.103551,0.376352,fix,Yahoo +37.64% differs,top2000v2_2000
+VAR,2017-01-30,spin_off,alpaca_feed,VAR→VREX rate 0.4,-0.00256805,-0.125225,-0.00220721,,keep,,top2000v2_2000
+BIIB,2017-02-02,spin_off,known_list,BIIB→BIVV rate 0.5,-0.061983,-0.061983,0.0178565,-0.061983,fix,Yahoo -6.20% differs,top2000v2_2000
+TGNA,2017-06-01,spin_off,known_list,TGNA→CARS rate 0.333333,-0.353412,-0.353412,0.0296265,,fix,,top2000v2_2000
+MET,2017-08-07,spin_off,known_list,MET→BHF rate 0.0909091,0.00986471,-0.0999629,0.00409698,0.00984159,keep,Yahoo +0.98% agrees,top2000v2_2000
+PNR,2018-05-01,spin_off,known_list,PNR→NVT rate 1,-0.333895,-0.333829,0.00386445,-0.00807107,fix,Yahoo -0.81% agrees,top2000v2_2000
+DOV,2018-05-09,spin_off,known_list,DOV→APY rate 0.5,0.0154515,-0.179753,0.0384574,0.0154664,keep,Yahoo +1.55% differs,top2000v2_2000
+HON,2018-10-01,spin_off,known_list,HON→GTX rate 0.1,0.0112225,0.000240385,0.011243,0.011243,keep,Yahoo ratio (no rate-based target),top2000v2_2000
+HON,2018-10-29,spin_off,known_list,HON→REZI rate 0.166667,-0.00320405,-0.0341002,-0.00463343,-0.00319149,keep,Yahoo -0.32% agrees,top2000v2_2000
+TRN,2018-11-01,spin_off,known_list,TRN→ACA rate 0.333333,-0.204203,-0.204203,0.116871,0.105362,fix,Yahoo +10.54% agrees,top2000v2_2000
+BGC,2018-12-03,spin_off,known_list,BGC→NMRK rate 0.463895,-0.383272,-0.383302,-0.000390275,-0.0410341,fix,Yahoo -4.10% differs,top2000v2_2000
+GE,2019-02-25,spin_off,alpaca_feed,GE→WAB rate 0.005371,0.10686,0.0639135,0.105139,0.0639135,keep,Yahoo +6.39% differs,top2000v2_2000
+CLAR,2020-05-08,stock_dividend,alpaca_feed,CLAR stock dividend ×1.00234,0.205495,0.0753498,0.0778662,0.0753499,fix,Yahoo +7.53% agrees,top2000v2_2000
+CLAR,2020-08-07,stock_dividend,alpaca_feed,CLAR stock dividend ×1.0021,0.129401,0.0388889,0.0410706,0.0409667,fix,Yahoo +4.10% agrees,top2000v2_2000
+FTV,2020-10-09,spin_off,known_list,FTV→VNT rate 0.4,0.0201387,-0.14635,-0.00887639,0.0201113,keep,Yahoo +2.01% differs,top2000v2_2000
+SAN,2020-11-12,stock_dividend,alpaca_feed,SAN stock dividend ×1.04348,0.585366,-0.0590406,-0.0181277,-0.0590406,fix,Yahoo -5.90% differs,top2000v2_2000
+PFE,2020-11-17,spin_off,alpaca_feed,PFE→VTRS rate 0.124079,-0.03452,-0.0345567,0.0197549,0.0175773,fix,Yahoo +1.76% agrees,top2000v2_2000
+CBSH,2020-12-01,stock_dividend,alpaca_feed,CBSH stock dividend ×1.05,-0.0236543,-0.0430564,0.00479078,0.00912813,fix,Yahoo +0.91% agrees,top2000v2_2000
+AIV,2020-12-15,spin_off,alpaca_feed,AIV→AIRC.WI rate 1,0.161482,-0.875062,,,rejected,no price for a rate-based target and no Yahoo check,top2000v2_2000
+MDC,2021-03-02,stock_dividend,alpaca_feed,MDC stock dividend ×1.08,-0.0387216,-0.0569376,0.0185074,,fix,,top2000v2_2000
+TR,2021-03-04,stock_dividend,alpaca_feed,TR stock dividend ×1.03,0.0196523,-0.0153327,0.0142073,0.0170986,keep,Yahoo +1.71% agrees,top2000v2_2000
+STLA,2021-03-15,spin_off,alpaca_feed,STLA→FURCF rate 0.01703,-0.0300587,-0.0361967,,,rejected,no price for a rate-based target and no Yahoo check,top2000v2_2000
+MRK,2021-06-03,spin_off,known_list,MRK→OGN rate 0.1,-0.0257893,-0.0258337,0.022934,0.0209264,fix,Yahoo +2.09% agrees,top2000v2_2000
+BAM,2021-06-28,spin_off,alpaca_feed,BAM→BAMR rate 0.0069,-0.00415482,-0.00421456,0.00399406,,keep,,top2000v2_2000
+DTE,2021-07-01,spin_off,alpaca_feed,DTE→DTM rate 0.5,0.014549,-0.136728,0.0253858,0.0143441,keep,Yahoo +1.43% agrees,top2000v2_2000
+IP,2021-10-01,spin_off,alpaca_feed,IP→SLVM rate 0.09091,-0.047683,-0.047568,0.00608065,0.00576823,fix,Yahoo +0.58% agrees,top2000v2_2000
+IBM,2021-11-04,spin_off,known_list,IBM→KD rate 0.2,-0.049338,-0.0493983,-0.00789743,-0.00567061,fix,Yahoo -0.57% agrees,top2000v2_2000
+O,2021-11-15,spin_off,alpaca_feed,O→ONL rate 0.1,-0.0219486,-0.0219962,0.00728622,0.00929995,fix,Yahoo +0.93% agrees,top2000v2_2000
+CBSH,2021-12-01,stock_dividend,alpaca_feed,CBSH stock dividend ×1.05,-0.0472858,-0.0651862,-0.0184456,-0.0145468,fix,Yahoo -1.45% agrees,top2000v2_2000
+ZYXI,2022-01-05,stock_dividend,alpaca_feed,ZYXI stock dividend ×1.1,0.0519172,-0.0727817,0.0199402,,fix,,top2000v2_2000
+EXC,2022-02-02,spin_off,known_list,EXC→CEG rate 0.333333,0.0415105,-0.258862,0.0466886,0.0390752,keep,Yahoo +3.91% agrees,top2000v2_2000
+ZBH,2022-03-01,spin_off,alpaca_feed,ZBH→ZIMV rate 0.1,-0.0239521,-0.0239799,-0.00390754,0.00530074,fix,Yahoo +0.53% agrees,top2000v2_2000
+TR,2022-03-04,stock_dividend,alpaca_feed,TR stock dividend ×1.03,0.0049867,-0.0267455,0.00245214,0.00507516,keep,Yahoo +0.51% agrees,top2000v2_2000
+BDX,2022-04-01,spin_off,alpaca_feed,BDX→EMBC rate 0.2,-0.0131497,-0.0131579,0.00977444,0.0115131,fix,Yahoo +1.15% agrees,top2000v2_2000
+LGND,2022-11-02,spin_off,alpaca_feed,LGND→OABI rate 4.90007,-0.196312,-0.196312,-0.0567407,0.288311,fix,Yahoo +28.83% differs,top2000v2_2000
+UHAL,2022-11-10,spin_off,known_list,UHAL→UHAL.B rate 9,-0.898689,-0.898689,0.013808,0.0131069,fix,Yahoo +1.31% agrees,top2000v2_2000
+CBSH,2022-12-01,stock_dividend,alpaca_feed,CBSH stock dividend ×1.05,-0.0380996,-0.054992,-0.00774159,-0.0516375,fix,Yahoo -5.16% differs,top2000v2_2000
+FNF,2022-12-01,spin_off,alpaca_feed,FNF→FG rate 0.068,-0.0450015,-0.0450942,-0.0128632,-0.0068979,fix,Yahoo -0.69% agrees,top2000v2_2000
+SUM,2022-12-14,stock_dividend,alpaca_feed,SUM stock dividend ×1.017,-0.00422215,-0.0361522,-0.0197667,,fix,,top2000v2_2000
+FBIN,2022-12-15,spin_off,alpaca_feed,FBIN→MBC rate 1,-0.069203,-0.0691438,0.0552504,0.0891018,fix,Yahoo +8.91% differs,top2000v2_2000

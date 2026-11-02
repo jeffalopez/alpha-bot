@@ -1,0 +1,618 @@
+{
+ "id": "rerun-r3-2-etf-trend-sleeve",
+ "prereg": "research/prereg/rerun_r3_2_etf_trend_sleeve.md",
+ "prereg_sha256": "9e475962a61fc4d82c2dc6a8209b25299a0ea1648dcc35838ff414e5848f60c5",
+ "prereg_commit": "0347df1e87f8f5a70708233304c3ef0c963e62a2",
+ "kind": "rerun",
+ "family": "r3_etf_trend_sleeve",
+ "rerun": true,
+ "rerun_of": "research/prereg/round3_etf_trend_sleeve.md",
+ "strategy": "alpha_bot.strategies.round3:EtfTrendSleeve",
+ "params": {
+  "assets": [
+   "SPY",
+   "EFA",
+   "IEF",
+   "TLT",
+   "GLD",
+   "DBC"
+  ],
+  "cash_symbol": "CASH",
+  "horizons": [
+   21,
+   63,
+   126,
+   252
+  ],
+  "vol_window": 63
+ },
+ "free_params": [
+  "vol_window"
+ ],
+ "git_sha": "0a9af3c171da",
+ "run_at": "2026-11-01T22:41:31+00:00",
+ "verdict": "PASS",
+ "bars": [
+  {
+   "bar": "PRE_DEV: speed_limit_pass == 1",
+   "ok": true,
+   "detail": "1.0000 == 1.0000",
+   "checks": [
+    {
+     "country": null,
+     "lhs": 1.0,
+     "rhs": 1.0,
+     "ok": true
+    }
+   ]
+  }
+ ],
+ "gates": {
+  "n_trials": 426,
+  "sr_variance": 0.0009233723636075354,
+  "spa": {
+   "PRE_DEV": {
+    "p": 1.0,
+    "p_volmatched": 0.1555,
+    "best": "main",
+    "members": [
+     "main"
+    ],
+    "n_obs": 2227,
+    "block_length": 10.31967807693986,
+    "bps": 5.0
+   },
+   "DEV": {
+    "p": 1.0,
+    "p_volmatched": 0.406,
+    "best": "main",
+    "members": [
+     "main"
+    ],
+    "n_obs": 1761,
+    "block_length": 30.682697862856372,
+    "bps": 5.0
+   }
+  }
+ },
+ "runs": [
+  {
+   "label": "main",
+   "role": "main",
+   "window": "PRE_DEV",
+   "bps": 5.0,
+   "country": null,
+   "strategy": "etf_trend_sleeve",
+   "params": {
+    "assets": [
+     "SPY",
+     "EFA",
+     "IEF",
+     "TLT",
+     "GLD",
+     "DBC"
+    ],
+    "cash_symbol": "CASH",
+    "horizons": [
+     21,
+     63,
+     126,
+     252
+    ],
+    "vol_window": 63
+   },
+   "kind": "rerun",
+   "metrics": {
+    "sharpe": 0.8172360855483749,
+    "sharpe_tbill": 0.7123087869468242,
+    "cagr": 0.04858380864080658,
+    "vol": 0.06027619429057443,
+    "max_drawdown": -0.09184486788700685,
+    "abs_max_drawdown": 0.09184486788700685,
+    "turnover": 4.594411710080805,
+    "psr_excess": 0.3048992367256008,
+    "sharpe_vs_bench": -0.17160572334197724,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.07622265745465698,
+    "speed_limit_limit": 0.21383685356892582,
+    "speed_limit_pre_cost_sharpe": 0.8553474142757033,
+    "n_obs": 2227.0,
+    "period_start": "2007-02-28",
+    "period_end": "2015-12-31",
+    "dsr": 0.029976412430908317
+   },
+   "bench": {
+    "sharpe": 0.40434879116783307,
+    "sharpe_tbill": 0.3750333343244858,
+    "cagr": 0.06625390524727481,
+    "vol": 0.21661441498625347,
+    "max_drawdown": -0.5518944026470529,
+    "abs_max_drawdown": 0.5518944026470529
+   },
+   "returns_hash": "00096806eb8fb689"
+  },
+  {
+   "label": "main",
+   "role": "main",
+   "window": "PRE_DEV",
+   "bps": 10.0,
+   "country": null,
+   "strategy": "etf_trend_sleeve",
+   "params": {
+    "assets": [
+     "SPY",
+     "EFA",
+     "IEF",
+     "TLT",
+     "GLD",
+     "DBC"
+    ],
+    "cash_symbol": "CASH",
+    "horizons": [
+     21,
+     63,
+     126,
+     252
+    ],
+    "vol_window": 63
+   },
+   "kind": "rerun",
+   "metrics": {
+    "sharpe": 0.7794570578886152,
+    "sharpe_tbill": 0.6744905486411238,
+    "cagr": 0.04619424346334844,
+    "vol": 0.06026969024917037,
+    "max_drawdown": -0.09237124408454722,
+    "abs_max_drawdown": 0.09237124408454722,
+    "turnover": 4.591735658126446,
+    "psr_excess": 0.2946261915465199,
+    "sharpe_vs_bench": -0.1815412367537702,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.07618648178119103,
+    "speed_limit_limit": 0.21391088491745155,
+    "speed_limit_pre_cost_sharpe": 0.8556435396698062,
+    "n_obs": 2227.0,
+    "period_start": "2007-02-28",
+    "period_end": "2015-12-31",
+    "dsr": 0.02309734460984636
+   },
+   "bench": {
+    "sharpe": 0.4040893786570538,
+    "sharpe_tbill": 0.37477362879930814,
+    "cagr": 0.06619362526768557,
+    "vol": 0.21661249595741314,
+    "max_drawdown": -0.5518944026470529,
+    "abs_max_drawdown": 0.5518944026470529
+   },
+   "returns_hash": "8fb0c54d0ee70b7d"
+  },
+  {
+   "label": "main",
+   "role": "main",
+   "window": "PRE_DEV",
+   "bps": 20.0,
+   "country": null,
+   "strategy": "etf_trend_sleeve",
+   "params": {
+    "assets": [
+     "SPY",
+     "EFA",
+     "IEF",
+     "TLT",
+     "GLD",
+     "DBC"
+    ],
+    "cash_symbol": "CASH",
+    "horizons": [
+     21,
+     63,
+     126,
+     252
+    ],
+    "vol_window": 63
+   },
+   "kind": "rerun",
+   "metrics": {
+    "sharpe": 0.7034877755751657,
+    "sharpe_tbill": 0.5985103748168765,
+    "cagr": 0.041431649479302335,
+    "vol": 0.06029332322982357,
+    "max_drawdown": -0.09334318325120039,
+    "abs_max_drawdown": 0.09334318325120039,
+    "turnover": 4.58783715298739,
+    "psr_excess": 0.2746002281969767,
+    "sharpe_vs_bench": -0.20138549586679944,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.07609196022418044,
+    "speed_limit_limit": 0.21391792400588167,
+    "speed_limit_pre_cost_sharpe": 0.8556716960235267,
+    "n_obs": 2227.0,
+    "period_start": "2007-02-28",
+    "period_end": "2015-12-31",
+    "dsr": 0.013218495372946448
+   },
+   "bench": {
+    "sharpe": 0.40357057844027083,
+    "sharpe_tbill": 0.3742542973565293,
+    "cagr": 0.06607316579626854,
+    "vol": 0.2166090598191983,
+    "max_drawdown": -0.5518944026470529,
+    "abs_max_drawdown": 0.5518944026470529
+   },
+   "returns_hash": "fc95328e00dc551a"
+  },
+  {
+   "label": "main",
+   "role": "main",
+   "window": "DEV",
+   "bps": 5.0,
+   "country": null,
+   "strategy": "etf_trend_sleeve",
+   "params": {
+    "assets": [
+     "SPY",
+     "EFA",
+     "IEF",
+     "TLT",
+     "GLD",
+     "DBC"
+    ],
+    "cash_symbol": "CASH",
+    "horizons": [
+     21,
+     63,
+     126,
+     252
+    ],
+    "vol_window": 63
+   },
+   "kind": "rerun",
+   "metrics": {
+    "sharpe": 0.7477952065335733,
+    "sharpe_tbill": 0.516169524751202,
+    "cagr": 0.0354718841700985,
+    "vol": 0.048168042244251454,
+    "max_drawdown": -0.06277694125034194,
+    "abs_max_drawdown": 0.06277694125034194,
+    "turnover": 4.464176908938968,
+    "psr_excess": 0.10045369119459552,
+    "sharpe_vs_bench": -0.4895366935077592,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.09267922674336507,
+    "speed_limit_limit": 0.19853370497631392,
+    "speed_limit_pre_cost_sharpe": 0.7941348199052557,
+    "n_obs": 1761.0,
+    "period_start": "2016-01-04",
+    "period_end": "2022-12-30",
+    "dsr": 0.03333338381519524
+   },
+   "bench": {
+    "sharpe": 0.6721552649260365,
+    "sharpe_tbill": 0.6135394857880332,
+    "cagr": 0.11595489158807482,
+    "vol": 0.19033134677035693,
+    "max_drawdown": -0.33717263923504404,
+    "abs_max_drawdown": 0.33717263923504404
+   },
+   "returns_hash": "1a40e5db37949e64"
+  },
+  {
+   "label": "main",
+   "role": "main",
+   "window": "DEV",
+   "bps": 10.0,
+   "country": null,
+   "strategy": "etf_trend_sleeve",
+   "params": {
+    "assets": [
+     "SPY",
+     "EFA",
+     "IEF",
+     "TLT",
+     "GLD",
+     "DBC"
+    ],
+    "cash_symbol": "CASH",
+    "horizons": [
+     21,
+     63,
+     126,
+     252
+    ],
+    "vol_window": 63
+   },
+   "kind": "rerun",
+   "metrics": {
+    "sharpe": 0.7016191618519875,
+    "sharpe_tbill": 0.4700037487164021,
+    "cagr": 0.03316890955121998,
+    "vol": 0.048164004196068394,
+    "max_drawdown": -0.06376869181780231,
+    "abs_max_drawdown": 0.06376869181780231,
+    "turnover": 4.461993331149469,
+    "psr_excess": 0.09539057419470715,
+    "sharpe_vs_bench": -0.500911655582175,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.0926416606265826,
+    "speed_limit_limit": 0.1985652056196425,
+    "speed_limit_pre_cost_sharpe": 0.79426082247857,
+    "n_obs": 1761.0,
+    "period_start": "2016-01-04",
+    "period_end": "2022-12-30",
+    "dsr": 0.025223642365752807
+   },
+   "bench": {
+    "sharpe": 0.6717780491926248,
+    "sharpe_tbill": 0.6131625438914654,
+    "cagr": 0.11587510742120144,
+    "vol": 0.1903318932458427,
+    "max_drawdown": -0.33717263923504415,
+    "abs_max_drawdown": 0.33717263923504415
+   },
+   "returns_hash": "a7c455f82052a120"
+  },
+  {
+   "label": "main",
+   "role": "main",
+   "window": "DEV",
+   "bps": 20.0,
+   "country": null,
+   "strategy": "etf_trend_sleeve",
+   "params": {
+    "assets": [
+     "SPY",
+     "EFA",
+     "IEF",
+     "TLT",
+     "GLD",
+     "DBC"
+    ],
+    "cash_symbol": "CASH",
+    "horizons": [
+     21,
+     63,
+     126,
+     252
+    ],
+    "vol_window": 63
+   },
+   "kind": "rerun",
+   "metrics": {
+    "sharpe": 0.6091776398302473,
+    "sharpe_tbill": 0.3777764111383457,
+    "cagr": 0.02859785353334554,
+    "vol": 0.04819557660502853,
+    "max_drawdown": -0.0657473478340741,
+    "abs_max_drawdown": 0.0657473478340741,
+    "turnover": 4.458336177387338,
+    "psr_excess": 0.08590669771855713,
+    "sharpe_vs_bench": -0.5235004058380149,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.0925050905381672,
+    "speed_limit_limit": 0.19854695522664542,
+    "speed_limit_pre_cost_sharpe": 0.7941878209065817,
+    "n_obs": 1761.0,
+    "period_start": "2016-01-04",
+    "period_end": "2022-12-30",
+    "dsr": 0.013854602665270443
+   },
+   "bench": {
+    "sharpe": 0.6710227773175174,
+    "sharpe_tbill": 0.6124079918895374,
+    "cagr": 0.11571567566505814,
+    "vol": 0.190333545124399,
+    "max_drawdown": -0.33717263923504404,
+    "abs_max_drawdown": 0.33717263923504404
+   },
+   "returns_hash": "92234d4f809effb9"
+  }
+ ],
+ "registry_match": [
+  {
+   "label": "main",
+   "window": "PRE_DEV",
+   "bps": 5.0,
+   "country": null,
+   "strategy": "etf_trend_sleeve",
+   "registry_timestamp": "2026-11-01T21:51:18+00:00",
+   "registry_kind": "rerun",
+   "metrics": {
+    "sharpe": {
+     "new": 0.8172,
+     "registry": 0.8172,
+     "ok": true
+    },
+    "cagr": {
+     "new": 0.04858,
+     "registry": 0.04858,
+     "ok": true
+    },
+    "max_drawdown": {
+     "new": -0.09184,
+     "registry": -0.09184,
+     "ok": true
+    },
+    "n_obs": {
+     "new": 2227.0,
+     "registry": 2227.0,
+     "ok": true
+    }
+   },
+   "returns_identical": true,
+   "match": true
+  },
+  {
+   "label": "main",
+   "window": "PRE_DEV",
+   "bps": 10.0,
+   "country": null,
+   "strategy": "etf_trend_sleeve",
+   "registry_timestamp": "2026-11-01T21:51:18+00:00",
+   "registry_kind": "rerun",
+   "metrics": {
+    "sharpe": {
+     "new": 0.7795,
+     "registry": 0.7795,
+     "ok": true
+    },
+    "cagr": {
+     "new": 0.04619,
+     "registry": 0.04619,
+     "ok": true
+    },
+    "max_drawdown": {
+     "new": -0.09237,
+     "registry": -0.09237,
+     "ok": true
+    },
+    "n_obs": {
+     "new": 2227.0,
+     "registry": 2227.0,
+     "ok": true
+    }
+   },
+   "returns_identical": true,
+   "match": true
+  },
+  {
+   "label": "main",
+   "window": "PRE_DEV",
+   "bps": 20.0,
+   "country": null,
+   "strategy": "etf_trend_sleeve",
+   "registry_timestamp": "2026-11-01T21:51:19+00:00",
+   "registry_kind": "rerun",
+   "metrics": {
+    "sharpe": {
+     "new": 0.7035,
+     "registry": 0.7035,
+     "ok": true
+    },
+    "cagr": {
+     "new": 0.04143,
+     "registry": 0.04143,
+     "ok": true
+    },
+    "max_drawdown": {
+     "new": -0.09334,
+     "registry": -0.09334,
+     "ok": true
+    },
+    "n_obs": {
+     "new": 2227.0,
+     "registry": 2227.0,
+     "ok": true
+    }
+   },
+   "returns_identical": true,
+   "match": true
+  },
+  {
+   "label": "main",
+   "window": "DEV",
+   "bps": 5.0,
+   "country": null,
+   "strategy": "etf_trend_sleeve",
+   "registry_timestamp": "2026-11-01T21:51:19+00:00",
+   "registry_kind": "rerun",
+   "metrics": {
+    "sharpe": {
+     "new": 0.7478,
+     "registry": 0.7478,
+     "ok": true
+    },
+    "cagr": {
+     "new": 0.03547,
+     "registry": 0.03547,
+     "ok": true
+    },
+    "max_drawdown": {
+     "new": -0.06278,
+     "registry": -0.06278,
+     "ok": true
+    },
+    "n_obs": {
+     "new": 1761.0,
+     "registry": 1761.0,
+     "ok": true
+    }
+   },
+   "returns_identical": true,
+   "match": true
+  },
+  {
+   "label": "main",
+   "window": "DEV",
+   "bps": 10.0,
+   "country": null,
+   "strategy": "etf_trend_sleeve",
+   "registry_timestamp": "2026-11-01T21:51:19+00:00",
+   "registry_kind": "rerun",
+   "metrics": {
+    "sharpe": {
+     "new": 0.7016,
+     "registry": 0.7016,
+     "ok": true
+    },
+    "cagr": {
+     "new": 0.03317,
+     "registry": 0.03317,
+     "ok": true
+    },
+    "max_drawdown": {
+     "new": -0.06377,
+     "registry": -0.06377,
+     "ok": true
+    },
+    "n_obs": {
+     "new": 1761.0,
+     "registry": 1761.0,
+     "ok": true
+    }
+   },
+   "returns_identical": true,
+   "match": true
+  },
+  {
+   "label": "main",
+   "window": "DEV",
+   "bps": 20.0,
+   "country": null,
+   "strategy": "etf_trend_sleeve",
+   "registry_timestamp": "2026-11-01T21:51:19+00:00",
+   "registry_kind": "rerun",
+   "metrics": {
+    "sharpe": {
+     "new": 0.6092,
+     "registry": 0.6092,
+     "ok": true
+    },
+    "cagr": {
+     "new": 0.0286,
+     "registry": 0.0286,
+     "ok": true
+    },
+    "max_drawdown": {
+     "new": -0.06575,
+     "registry": -0.06575,
+     "ok": true
+    },
+    "n_obs": {
+     "new": 1761.0,
+     "registry": 1761.0,
+     "ok": true
+    }
+   },
+   "returns_identical": true,
+   "match": true
+  }
+ ],
+ "reproduced": true,
+ "rows_logged": 6,
+ "trials_added": 0,
+ "data_fingerprints": {
+  "PRE_DEV": "df887ddaa1c1e219",
+  "DEV": "e1b4bc494478ba3e"
+ },
+ "venue": "local"
+}

@@ -568,7 +568,10 @@ def fallback(desk: Desk, d: date, hh: int, mm: int, dry_run: bool, tmp: Path, pl
     repo = StubRepo(desk.root)
     phase = "evening" if hh >= 18 else "morning"
     f = fb.Fallback(paths, phase, dry_run=dry_run, now=desk.clock.now, env=dict(FAKE_KEYS), cfg=CFG,
-                    calendar=cal, runner=runner, repo=repo, update_code=False, parallel=1, plan_only=plan_only)
+                    calendar=cal, runner=runner, repo=repo, update_code=False, parallel=1, plan_only=plan_only,
+                    # the fallback's test clock advances by every sleep; a real sleep here (GitHub status
+                    # unknown: wait until open - 10 min) cost ~6 real minutes of the suite (review 2026-11-02)
+                    sleep=lambda _s: None)
     res = f.run()
     return res, runner, repo
 

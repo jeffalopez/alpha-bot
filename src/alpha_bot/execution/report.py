@@ -89,6 +89,24 @@ def render_markdown(r: dict) -> str:
               f"{_usd(plan['equity_used'])}"]
         for n in plan.get("notes", []):
             L.append(f"- {n}")
+    veh = r.get("vehicles")
+    if veh:      # execution vehicles (execution/vehicles.py): only when a map is configured or was recorded
+        act = veh.get("active") or {}
+        L += ["", "## Execution vehicles (signal → traded)", ""]
+        if act:
+            px = veh.get("prices") or {}
+            L += ["| Signal | Traded | Signal close | Traded close |", "|---|---|---:|---:|"]
+            L += [f"| {s} | {t} | {_usd(px.get(s))} | {_usd(px.get(t))} |" for s, t in sorted(act.items())]
+        else:
+            L.append("- No active pair: orders use the signal symbols.")
+        for f in veh.get("fallbacks") or []:
+            L.append(f"- ⚠️ Fallback: {f['signal']} traded instead of {f['vehicle']} ({f['reason']})")
+        for k in veh.get("kept") or []:
+            L.append(f"- ⚠️ Kept {k['signal']} → {k['vehicle']} although {k['reason']} (held)")
+        for x in veh.get("transitions") or []:
+            L.append(f"- Transition: sell {x['held']} ({x['qty']:g} sh) → buy {x['replacement']} ({x['why']})")
+        if veh.get("transition_turnover"):
+            L.append(f"- Rotation turnover added to the limit: {veh['transition_turnover']:.2%}")
     orders = r.get("orders", [])
     L += ["", f"## Orders ({len(orders)})", ""]
     if orders:

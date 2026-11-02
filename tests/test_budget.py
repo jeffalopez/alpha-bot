@@ -130,6 +130,21 @@ def test_refresh_caches_completed_runs_and_refetches_reruns():
     assert len(fake.calls) == 2 and B.summarize(cache, {}, now)["used"] == 5 + 3
 
 
+def test_refresh_records_each_runs_outcome_and_failed_jobs_without_extra_requests():
+    runs = [{**_run(1, "release", "2026-11-03T07:15:00Z"), "conclusion": "failure"},
+            {**_run(2, "daylab", "2026-11-03T19:20:00Z"), "conclusion": "success"}]
+    jobs = {1: [_job("release workflow check", "2026-11-03T07:15:10", 90),
+                _job("tests", "2026-11-03T07:17:00", 400, conclusion="failure"),
+                _job("promote", "2026-11-03T07:25:00", 0, conclusion="skipped")],
+            2: [_job("day-trade lab (slot4)", "2026-11-03T19:21:00", 70)]}
+    fake = FakeAPI(runs, jobs)
+    cache, _ = B.refresh(B.GitHub("o/r", None, getter=fake), None, datetime(2026, 11, 3, 21, 30, tzinfo=UTC))
+    assert len(fake.calls) == 1 + 2                                   # same requests as before
+    assert (cache["runs"]["1"]["k"], cache["runs"]["1"]["fj"]) == ("failure", ["tests"])
+    assert (cache["runs"]["2"]["k"], cache["runs"]["2"]["fj"]) == ("success", [])
+    assert B.valid_cache(cache) is cache
+
+
 def test_in_progress_runs_count_but_are_not_cached():
     runs = [_run(1, "paper-trade", "2026-11-02T12:50:00Z", status="in_progress")]
     jobs = {1: [_job("paper slot1", "2026-11-02T12:50:10", 70),
@@ -285,8 +300,9 @@ def test_research_runs_only_on_surplus_minutes_and_only_when_enabled_on_main():
     # enabled but the API is down: research fails closed (optional jobs would fall back to GREEN)
     boom = B.GitHub("o/r", None, getter=lambda *_: (_ for _ in ()).throw(OSError("down")))
     assert not B.run_check("research", boom, now, None, config_text=on, cost=25, log=lambda _m: None)["run"]
-    # the real config ships it disabled, and the surplus counter includes research minutes
-    assert not B.task_enabled((REPO / "config" / "budget.yml").read_text(), "research_run")
+    # the real config ships it enabled since 2026-11-02 (SURPLUS only: tests/test_research_budget_safety.py), and
+    # the surplus counter includes research minutes
+    assert B.task_enabled((REPO / "config" / "budget.yml").read_text(), "research_run")
     assert "research" in B.SURPLUS_CLASSES and "research" in B.GUARDED
 
 
@@ -361,6 +377,9 @@ def test_budget_config_parses_and_every_enabled_task_has_a_job_with_a_bounded_ti
                 by_task[t["name"]] = job
     n_slots = B.trading_slot_count()
     for t in tasks:
+        if t.get("workflow") not in (None, "optional.yml"):     # own workflow (research_run: research-run.yml,
+            assert t["name"] not in by_task                     # timeout checked in tests/test_research_runner.py)
+            continue
         if not t["enabled"]:
             assert t["name"] not in by_task
             continue
@@ -408,11 +427,17 @@ def _wf(name):
 
 GUARDED_JOBS = [("paper-trade.yml", "prewarm", "prewarm"), ("paper-trade.yml", "virtual", "virtual"),
                 ("monitor.yml", "selftest", "selftest"), ("optional.yml", "intraday", "optional"),
-                ("optional.yml", "thorough", "optional"), ("research-run.yml", "research", "research")]
+                ("optional.yml", "thorough", "optional"), ("research-run.yml", "research", "research"),
+                ("release.yml", "tests", "release")]
+# release.yml `workflows`: the workflow-structure check of every push to main is never budget-skipped (~2 min):
+# GitHub runs main's workflow YAML at trigger time whatever the release tag says.
 ESSENTIAL_JOBS = [("paper-trade.yml", "paper"), ("daylab.yml", "lab"), ("daylab.yml", "lab7"),
-                  ("monitor.yml", "slot"), ("monitor.yml", "daylab"), ("monitor.yml", "daylab7")]
+                  ("monitor.yml", "slot"), ("monitor.yml", "daylab"), ("monitor.yml", "daylab7"),
+                  ("release.yml", "workflows")]
 # Jobs that run only after a guarded job said yes (they `need` it and check its `run` output).
 FOLLOWER_JOBS = [("research-run.yml", "publish", "research")]
+# release.yml's dry runs and promote: they need the guarded `tests` job and run only if it said yes.
+RELEASE_FOLLOWERS = [("release.yml", j) for j in ("slot", "lab", "rest", "promote")]
 
 
 @pytest.mark.parametrize("wf_name, job_id, guard_job", GUARDED_JOBS)
@@ -431,7 +456,7 @@ def test_every_non_essential_job_is_behind_the_guard(wf_name, job_id, guard_job)
 
 
 def test_every_job_in_every_workflow_is_classified_essential_or_guarded():
-    guarded = {(w, j) for w, j, _ in GUARDED_JOBS} | {(w, j) for w, j, _ in FOLLOWER_JOBS}
+    guarded = {(w, j) for w, j, _ in GUARDED_JOBS} | {(w, j) for w, j, _ in FOLLOWER_JOBS} | set(RELEASE_FOLLOWERS)
     essential = set(ESSENTIAL_JOBS)
     for p in sorted(WORKFLOWS.glob("*.yml")):
         for jid in _wf(p.name)["jobs"]:
@@ -444,6 +469,46 @@ def test_follower_jobs_run_only_after_their_guarded_job_said_yes(wf_name, job_id
     assert job["needs"] == leader and f"needs.{leader}.outputs.run == 'true'" in job["if"]
     assert _wf(wf_name)["jobs"][leader]["outputs"]["run"] == "${{ steps.budget.outputs.run }}"
     assert job["timeout-minutes"] <= 5                              # bookkeeping only: at most a few billed minutes
+
+
+@pytest.mark.parametrize("wf_name, job_id", RELEASE_FOLLOWERS)
+def test_release_followers_run_only_after_the_guarded_tests_said_yes(wf_name, job_id):
+    jobs = _wf(wf_name)["jobs"]
+    job = jobs[job_id]
+    needs = job["needs"] if isinstance(job["needs"], list) else [job["needs"]]
+    assert "tests" in needs and "needs.tests.outputs.run == 'true'" in job["if"]
+    assert jobs["tests"]["outputs"]["run"] == "${{ steps.budget.outputs.run }}"
+
+
+def test_release_policy_daily_cap_by_tier_reserve_and_nightly_catch_up():
+    d = date(2026, 11, 17)
+    assert B.classify("release", "release tests") == "release"
+    assert B.classify("release", "release dry run slot3") == "release"
+    assert "release" in B.GUARDED and "release" in B.SURPLUS_CLASSES and "release" not in B.ESSENTIAL
+    for tier, cap in B.RELEASE_MAX_PER_DAY.items():
+        if tier == B.RED:
+            assert not B.decide("release", tier, d, releases_today=0)[0]
+            assert not B.decide("release", tier, d, catch_up=True)[0]          # the nightly obeys RED too
+            continue
+        assert B.decide("release", tier, d, headroom=500, cost=16, releases_today=cap - 1)[0]
+        assert not B.decide("release", tier, d, headroom=500, cost=16, releases_today=cap)[0]   # batched
+        assert B.decide("release", tier, d, headroom=500, cost=16, releases_today=cap + 5, catch_up=True)[0]
+        assert not B.decide("release", tier, d, headroom=10, cost=16, catch_up=True)[0]       # never the reserve
+    assert B.RELEASE_MAX_PER_DAY[B.SURPLUS] > B.RELEASE_MAX_PER_DAY[B.GREEN] > B.RELEASE_MAX_PER_DAY[B.AMBER] > 0
+
+
+def test_release_runs_today_count_verified_runs_not_no_ops():
+    now = datetime(2026, 11, 17, 20, 0, tzinfo=UTC)
+    runs = [_run(i, "release", f"2026-11-17T1{i}:00:00Z", event="push") for i in range(1, 5)]
+    jobs = {1: [_job("release tests", "2026-11-17T11:00:10", 200),
+                _job("release dry run slot1", "2026-11-17T11:04:00", 70)],
+            2: [_job("release tests", "2026-11-17T12:00:10", 230)],      # cancelled after its tests: counts
+            3: [_job("release tests", "2026-11-17T13:00:10", 40)],       # already released / skipped: 1 min
+            4: [_job("release workflow check", "2026-11-17T14:00:10", 100)]}
+    cache, live = B.refresh(B.GitHub("o/r", None, getter=FakeAPI(runs, jobs)), None, now)
+    s = B.summarize(cache, live, now)
+    assert s["releases_today"] == 2
+    assert s["used_by_class"]["release"] == 4 + 2 + 4 + 1 + 2
 
 
 @pytest.mark.parametrize("wf_name, job_id", ESSENTIAL_JOBS)
@@ -557,3 +622,10 @@ def test_selftest_runs_whatever_the_tier_while_a_selftest_hold_is_open():
                 log=lambda _m: None)
     assert not any("/contents/state" in c for c in api.calls)
     assert B.decide("selftest", B.RED, now.date(), selftest_hold=True)[0]
+
+
+def test_release_count_exemption_is_for_the_pre_market_run_and_deliberate_dispatches_only():
+    """Review 2026-11-02: an urgent fix dispatched by hand must not be refused by the daily count (the tier and
+    the reserve still bind it); a push-triggered run (workflow edits) stays capped."""
+    assert B.release_catch_up("schedule") and B.release_catch_up("workflow_dispatch")
+    assert not B.release_catch_up("push") and not B.release_catch_up(None) and not B.release_catch_up("")

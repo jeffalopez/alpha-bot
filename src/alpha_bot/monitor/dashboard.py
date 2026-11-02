@@ -18,7 +18,9 @@ Built for the GitHub app on a phone: no raw HTML (GitHub strips most of it), tab
 four columns with short cells, the long text in normal paragraphs (which wrap).
 
 Reads only: ``health.json`` (or builds the same thing in memory if it is missing), the state equity
-logs, ``ops/budget.json`` through ``health.json``'s ``budget``, the newest weekly review, and the
+logs, ``ops/budget.json`` through ``health.json``'s ``budget``, the newest weekly review, the optional
+go-live gate status (``reports/golive/status.json`` from ``scripts/go_live_status.py``, shown as "Road to real
+money"; skipped if absent), and the
 optional expected-range band text (``bands``/``band`` on a slot's ``health.json`` entry, a string
 or a dict with ``words``/``summary``/``comment``) when monitor/bands.py provides one. Anything
 missing is skipped. No broker calls, no flags, no trading decisions.
@@ -327,6 +329,35 @@ def minutes(health: dict, root: Path) -> list[str]:
     return L
 
 
+def release_lines(health: dict) -> list[str]:
+    """Which tested version of the code the accounts traded on (health.json -> release)."""
+    r = health.get("release")
+    if not r:
+        return ["No record yet of which code version traded (appears after the next trading run)."]
+    lt = r.get("latest") or {}
+    L = []
+    if lt:
+        sha = str(lt.get("sha") or "?")[:7]
+        age = lt.get("age_days")
+        when = f", tested {age:.0f} day(s) ago" if isinstance(age, int | float) else ""
+        L.append(f"Trading runs code version **{sha}**{when} (only versions that passed every check trade).")
+    if len(r.get("in_use") or []) > 1:
+        L.append(f"{len(r['in_use'])} versions were used over the last few days (a newer tested version arrived).")
+    run = r.get("last_run") or {}
+    if run.get("conclusion"):
+        day = str(run.get("created") or "")[:10]
+        word = {"success": "passed (or had nothing new to check)", "cancelled": "was cancelled"}.get(
+            run["conclusion"], "**did not pass**: nothing new went to trading, which stays on the last tested version")
+        L.append(f"Latest automatic code check ({day}): {word}.")
+    ids = {a.get("id") for a in r.get("alerts") or []}
+    if "release_hold" in ids:
+        L.append("Updates are paused after a rollback: trading stays on the rolled-back version until a fix is "
+                 "checked and released on purpose.")
+    for a in r.get("alerts") or []:
+        L += ["", f"ℹ️ {a.get('detail')} (the bot handles this; nothing for you to do)."]
+    return L
+
+
 def _at(d: date, utc_h: int, utc_m: int) -> datetime:
     return datetime.combine(d, time(utc_h, utc_m), UTC).astimezone(NY)
 
@@ -381,6 +412,41 @@ def upcoming(now: datetime) -> list[str]:
             "", "_Market holidays are skipped automatically._"]
 
 
+GOLIVE_STATUS = "reports/golive/status.json"
+GOLIVE_ICON = {"pass": "✅", "pending": "⏳", "fail": "❌"}
+GOLIVE_SHORT = {"slot1": "B1", "slot8": "Core", "slot5": "Growth"}
+
+
+def road_to_real_money(repo_dir: Path | None, root: Path) -> list[str]:
+    """Go-live gates in plain English, from scripts/go_live_status.py's status file; [] if there is none."""
+    st: dict = {}
+    for base in [p for p in (repo_dir, root) if p is not None]:
+        st = _read(base / GOLIVE_STATUS) or {}
+        if st.get("candidates"):
+            break
+    cands = (st.get("candidates") or [])[:3]
+    if not cands:
+        return []
+    L = ["No real money moves until every check below passes **and** you give a dated \"go\". "
+         f"Last checked {nice_day(st.get('generated_for'))}.", "",
+         "| Check | " + " | ".join(GOLIVE_SHORT.get(c.get("slot"), str(c.get("slot"))) for c in cands) + " |",
+         "|:--|" + ":-:|" * len(cands)]
+    for g in cands[0].get("gates") or []:
+        cells = []
+        for c in cands:
+            mine = next((x for x in c.get("gates") or [] if x.get("id") == g.get("id")), {})
+            cells.append(GOLIVE_ICON.get(mine.get("status"), "—"))
+        L.append(f"| {g.get('plain') or g.get('id')} | " + " | ".join(cells) + " |")
+    L.append("")
+    for c in cands:
+        when = c.get("earliest_calendar_date")
+        tail = ("; ready for a proposal (still your call)" if c.get("ready")
+                else f"; earliest possible {nice_day(when)} {str(when)[:4]}" if when else "")
+        L.append(f"- **{c.get('name') or c.get('slot')}:** {c.get('passed', 0)} of {c.get('total', 9)} done{tail}.")
+    L += ["", "_✅ done · ⏳ waiting (on time, on work, or on your decision) · ❌ failing now (the bot is on it)._"]
+    return L
+
+
 # ====================================================================== page
 def render(root: Path, cfg, health: dict, now: datetime, repo_dir: Path | None = None,
            repo: str = DEFAULT_REPO) -> tuple[str, dict[str, str]]:
@@ -429,8 +495,12 @@ def render(root: Path, cfg, health: dict, now: datetime, repo_dir: Path | None =
               f"| Worst drop | {drop} |",
               f"| Status | {r['emoji']} {r['status']} |", "",
               f"**Note:** {r['comment']}", ""]
+    road = road_to_real_money(repo_dir, root)
+    if road:
+        L += ["## Road to real money", ""] + road + [""]
     L += ["## What the bot learned this week", ""] + learned(repo_dir, root, repo, today) + [""]
     L += ["## GitHub Actions minutes", ""] + minutes(health, root) + [""]
+    L += ["## Code version", ""] + release_lines(health) + [""]
     L += ["## Coming up", ""] + upcoming(now) + [""]
     wk = sorted((root / "reports" / "weekly").glob("????-??-??.md"))
     L += ["## More detail", ""]

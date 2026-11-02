@@ -1,7 +1,9 @@
 # Day-trade lab (paper slot4; LAB track, learning data only). Engine: src/alpha_bot/execution/daylab.py.
 #
 # Auction-only: entries are market-on-close (CLS) buys decided intraday and submitted before Alpaca's
-# 15:50 ET CLS cutoff; exits are market-on-open (OPG) sells submitted before the 09:28 ET OPG cutoff.
+# 15:50 ET CLS cutoff; exits are market-on-open (OPG) sells submitted before the 09:28 ET OPG cutoff, or, for a
+# multi-night sleeve, a CLS sell on its exit session sent by any run in [open, close-12 min) (the post-open run
+# first, so a 13:00 early close is covered; no extra cron).
 # Scheduled GitHub runs often start 5-20 min late, so only these auction orders are reliable.
 #
 # Cron is UTC with no DST. Two entries per target, one per US offset; the engine itself decides from the
@@ -28,6 +30,10 @@
 # never skips it. Its 19:20 UTC run (market open in both DST regimes) also runs the intraday surplus planner
 # (src/alpha_bot/ops/budget.py, config/budget.yml): only in the SURPLUS tier does it dispatch optional.yml's
 # intraday check. That step can't fail the lab job (continue-on-error, 2-minute step timeout).
+#
+# Code: every job checks out the verified release (`last-green`, resolved to a sha by src/alpha_bot/ops/release.py;
+# see release.yml), never main HEAD; config/ ships with it, state stays on paper-reports. The `ref` dispatch
+# input (default last-green) runs another branch/sha by hand. This YAML itself is always main's: keep it thin.
 name: daylab
 
 on:
@@ -46,6 +52,9 @@ on:
         description: "Submit orders to the slot4 PAPER account (otherwise dry-run)"
         type: boolean
         default: false
+      ref:
+        description: "Code to run: last-green (the verified release; default) | a branch, tag or sha (manual tests)"
+        default: "last-green"
       phase:
         description: "auto | morning | afternoon | repair"
         default: "auto"
@@ -91,8 +100,35 @@ jobs:
             echo "run=true" >> "$GITHUB_OUTPUT"
           fi
 
+      # Code = the verified release (src/alpha_bot/ops/release.py), never main HEAD: this first checkout only
+      # provides git credentials and the resolver's fallback copy; the second one is the code that runs.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
         if: steps.keys.outputs.run == 'true'
+      - name: Release ref
+        id: release
+        if: steps.keys.outputs.run == 'true'
+        env:
+          REF_INPUT: ${{ inputs.ref }}
+          RELEASE_JOB: ${{ github.workflow }}/${{ github.job }}
+        run: |
+          # main's own resolver only while NO last-green exists (ls-remote exit 2); if it exists, its copy or fail
+          rc=0; git ls-remote --exit-code origin refs/tags/last-green >/dev/null 2>&1 || rc=$?
+          if [ "$rc" = 2 ]; then
+            cp src/alpha_bot/ops/release.py "$RUNNER_TEMP/release_ref.py"; echo "resolver: this checkout's copy (no last-green)"
+          else
+            for i in 1 2 3; do
+              git fetch -q --depth=1 origin +refs/tags/last-green:refs/tags/last-green && break
+              sleep $((5 * i))
+            done
+            git show last-green:src/alpha_bot/ops/release.py > "$RUNNER_TEMP/release_ref.py"
+            echo "resolver: last-green's copy"
+          fi
+          python3 "$RUNNER_TEMP/release_ref.py" resolve --requested "$REF_INPUT" --github-output \
+            --record "$RUNNER_TEMP/release_used.json"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
+        if: steps.keys.outputs.run == 'true'
+        with:
+          ref: ${{ steps.release.outputs.ref }}
 
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065   # v5.6.0
         if: steps.keys.outputs.run == 'true'
@@ -102,7 +138,7 @@ jobs:
 
       - name: Install
         if: steps.keys.outputs.run == 'true'
-        run: pip install -e .
+        run: if [ -f scripts/pip_install.sh ]; then bash scripts/pip_install.sh; else pip install -e .; fi   # locked deps (M3)
 
       - name: Month key for the minute-bar cache
         if: steps.keys.outputs.run == 'true'
@@ -159,8 +195,10 @@ jobs:
         if: always() && steps.keys.outputs.run == 'true'
         run: |
           cd "$OUT"
+          mkdir -p release/used
+          cp "$RUNNER_TEMP/release_used.json" "release/used/daylab-slot4.json" 2>/dev/null || true   # which release ran (health.json)
           # commit + push with retries (rebase, jitter; missing paths skipped): one tested script
-          bash "$GITHUB_WORKSPACE/scripts/push_paper_reports.sh" "daylab: slot4 $(date -u +%Y-%m-%dT%H:%MZ)" state/slot4 reports/slot4 ops/dispatched
+          bash "$GITHUB_WORKSPACE/scripts/push_paper_reports.sh" "daylab: slot4 $(date -u +%Y-%m-%dT%H:%MZ)" state/slot4 reports/slot4 ops/dispatched release/used/daylab-slot4.json
 
   lab7:
     name: day-trade lab (slot7)
@@ -183,8 +221,35 @@ jobs:
             echo "run=true" >> "$GITHUB_OUTPUT"
           fi
 
+      # Code = the verified release (src/alpha_bot/ops/release.py), never main HEAD: this first checkout only
+      # provides git credentials and the resolver's fallback copy; the second one is the code that runs.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
         if: steps.keys.outputs.run == 'true'
+      - name: Release ref
+        id: release
+        if: steps.keys.outputs.run == 'true'
+        env:
+          REF_INPUT: ${{ inputs.ref }}
+          RELEASE_JOB: ${{ github.workflow }}/${{ github.job }}
+        run: |
+          # main's own resolver only while NO last-green exists (ls-remote exit 2); if it exists, its copy or fail
+          rc=0; git ls-remote --exit-code origin refs/tags/last-green >/dev/null 2>&1 || rc=$?
+          if [ "$rc" = 2 ]; then
+            cp src/alpha_bot/ops/release.py "$RUNNER_TEMP/release_ref.py"; echo "resolver: this checkout's copy (no last-green)"
+          else
+            for i in 1 2 3; do
+              git fetch -q --depth=1 origin +refs/tags/last-green:refs/tags/last-green && break
+              sleep $((5 * i))
+            done
+            git show last-green:src/alpha_bot/ops/release.py > "$RUNNER_TEMP/release_ref.py"
+            echo "resolver: last-green's copy"
+          fi
+          python3 "$RUNNER_TEMP/release_ref.py" resolve --requested "$REF_INPUT" --github-output \
+            --record "$RUNNER_TEMP/release_used.json"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
+        if: steps.keys.outputs.run == 'true'
+        with:
+          ref: ${{ steps.release.outputs.ref }}
 
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065   # v5.6.0
         if: steps.keys.outputs.run == 'true'
@@ -194,7 +259,7 @@ jobs:
 
       - name: Install
         if: steps.keys.outputs.run == 'true'
-        run: pip install -e .
+        run: if [ -f scripts/pip_install.sh ]; then bash scripts/pip_install.sh; else pip install -e .; fi   # locked deps (M3)
 
       - name: Month key for the minute-bar cache
         if: steps.keys.outputs.run == 'true'
@@ -242,5 +307,7 @@ jobs:
         if: always() && steps.keys.outputs.run == 'true'
         run: |
           cd "$OUT"
+          mkdir -p release/used
+          cp "$RUNNER_TEMP/release_used.json" "release/used/daylab-slot7.json" 2>/dev/null || true   # which release ran (health.json)
           # commit + push with retries (rebase, jitter; missing paths skipped): one tested script
-          bash "$GITHUB_WORKSPACE/scripts/push_paper_reports.sh" "daylab: slot7 $(date -u +%Y-%m-%dT%H:%MZ)" state/slot7 reports/slot7
+          bash "$GITHUB_WORKSPACE/scripts/push_paper_reports.sh" "daylab: slot7 $(date -u +%Y-%m-%dT%H:%MZ)" state/slot7 reports/slot7 release/used/daylab-slot7.json

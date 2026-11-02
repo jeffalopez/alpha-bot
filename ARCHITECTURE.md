@@ -6,6 +6,7 @@
 > Archived: the pre-2026-11-01 detailed text in
 > [`docs/history/architecture-detail-2026-11-01.md`](./docs/history/architecture-detail-2026-11-01.md), the old
 > change logs in [`docs/history/architecture-changelog-2026.md`](./docs/history/architecture-changelog-2026.md).
+> Six data-flow diagrams (research, runner, labs, monitoring, budget, fallback): `docs/history/architecture-detail-2026-11-02.md`.
 
 ## Overview
 
@@ -51,7 +52,8 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `data/benchmark.py` | Total-return SPY benchmark: patches distributions Alpaca missed. |
 | `data/crosscheck.py` | Cross-source price validation, Alpaca vs Yahoo: research audit (`symbol_report`) and the daily held-symbol check (`today_check`). |
 | `data/bulk.py` | `BulkBars`: batched multi-symbol daily downloads, grow-only per-symbol cache, `split_segments()`. |
-| `data/universe.py` | Survivorship-aware month-end top-N universe by median raw dollar volume (`build_membership`). |
+| `data/universe.py` | Survivorship-aware month-end top-N universe by median raw dollar volume (`build_membership`); `load_universe(fixes="auto")` returns the `dq1` data-fixed copy when built. |
+| `data/panel_fixes.py` | Research-only data fixes `dq1` for the Alpaca universe panels (ticker handoffs, late-print closes confirmed by Yahoo, spin-offs/stock dividends Alpaca ignored or mis-factored); not used by the live path. |
 | `data/delisted.py` | Dead US tickers from SEC Form 3/4/5 data to close the survivorship gap (`v2` universe). |
 | `data/minute.py` | `MinuteBars`: 1-minute SIP bars, regular session from Alpaca's calendar, DEV only. |
 | `data/longhist.py` | Pre-2016 daily history (Yahoo total return, FRED DTB3 as `CASH`, VIXCLS as `VIX`); `long_panels`. |
@@ -79,6 +81,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `data/form4_live.py` | Live Form 4 insider trades from EDGAR daily indexes, after the latest bulk quarter. |
 | `data/live_13d.py` | Forward-only activist 13D events for SM-1's live `activist_13d` input. |
 | `data/daylab_data.py` | Market data for the day-trade labs: IEX 1-min close windows, auction prints (live operation). |
+| `data/cache_format.py` | Format marker for `data/cache/{live,daylab}`: a cache written by another format or pandas/numpy is moved aside, never read. |
 
 **Backtest and research harness (`backtest/`, `research/`)**
 
@@ -107,6 +110,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `research/__init__.py` | Package marker for the autonomous research tooling. |
 | `research/prereg.py` | Parses and validates a pre-registration's YAML front-matter (schema v1, ≤ 3 free params, no holdout). |
 | `research/runner.py` | Autonomous research runner: runs a committed prereg end to end, logs trials, gates, writes `research/results/`. |
+| `research/forward_exam.py` | Paper forward exam FX-2026-11 evaluator (`research/prereg/forward_exam_2026-11.md`): rules A/B/C, verdict timing, reviews, control void, audit check, append-only verdict log; forward data only. |
 
 **Strategies (`strategies/`)**: subclass `Strategy` or `SignalStrategy` and register by name.
 
@@ -162,7 +166,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `execution/base.py` | `Broker` / `ExecutionBroker` protocols. |
 | `execution/alpaca_broker.py` | `AlpacaBroker`: paper only, retries, idempotent ids (client-id look-up after any rejection); refuses orders under `ALPHA_BOT_RESEARCH_ONLY=1`. |
 | `execution/fake.py` | `FakeBroker` / `FakeData` for offline tests and failure drills (`margin_multiplier=` reservation model). |
-| `execution/live.py` | `LiveEngine` + CLI: daily pre-open paper run per slot (strategy → safeguards → rebalance → buying-power clip → orders → report); after the open (`--phase auto/postopen`) the post-open buy leg; kill switch fails closed. |
+| `execution/live.py` | `LiveEngine` + CLI: daily pre-open paper run per slot (strategy → vehicle map → safeguards → rebalance → buying-power clip → orders → report); after the open (`--phase auto/postopen`) the post-open buy leg; kill switch fails closed. With a `vehicles` map the strategy sees signal symbols and everything after the decision (orders, positions, reconciliation, price checks, collar, decision log/shadow, reports) uses the traded symbol at its own prices. |
 | `execution/postopen.py` | Post-open buy leg rules, stdlib only: ET window [open + 5, 11:00), `blocker(state)` eligibility, `gate` CLI for the workflow step. |
 | `execution/rebalance.py` | Pure `plan_rebalance`: targets + positions → OPG whole-share + `day` fractional legs (sells first, buys budgeted against them). |
 | `execution/orders_policy.py` | Pure protective order policy: collared limit orders vs market-on-open. |
@@ -172,6 +176,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `execution/state.py` | Per-strategy JSON state, written atomically. |
 | `execution/report.py` | Daily report `reports/<slot>/YYYY-MM-DD.{md,json}`. |
 | `execution/slots.py` | Parses and validates `config/paper_slots.yml` (`Slot`, `VirtualSpec`, `SlotsConfig`). |
+| `execution/vehicles.py` | Pure signal → traded symbol map (`vehicles:` slot option, go-live only): validation, run-time fallback, transitions, `--vehicles-preview` text. |
 | `execution/virtual.py` | Virtual forward tests: strategies without an account, simulated on live data; FWD-0 fund benchmarks, slot5 `financing_gap`. |
 | `execution/daylab.py` | Day-trade labs (slots 4 and 7): auction-only overnight sleeves, measured against real auctions. |
 
@@ -190,7 +195,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `monitor/flags.py` | `HALT_SAFE` / `DEGRADE` / `RESYNC` flag files shared with the engine. |
 | `monitor/digest.py` | Weekly plain-English one-pager for Jeff. |
 | `monitor/combined.py` | Root `health.json` and weekly digest over all slots and the virtual leaderboard. |
-| `monitor/dashboard.py` | Phone dashboard `DASHBOARD.md` + per-account SVG trend lines on `paper-reports`. |
+| `monitor/dashboard.py` | Phone dashboard `DASHBOARD.md` + per-account SVG trend lines on `paper-reports`; optional "Road to real money" from `reports/golive/status.json`. |
 | `monitor/bands.py` | Expected-range bands: where each slot's live metrics sit vs its pre-2023 bootstrap fan. |
 | `monitor/crosscheck.py` | LOG check `data_crosscheck`: held symbols vs Yahoo after the close (≤ 20 s), `reports/monitor/<slot>/crosscheck.csv`. |
 
@@ -201,46 +206,43 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `ops/__init__.py` | Package docstring. |
 | `ops/budget.py` | GitHub Actions minute-budget guard (2,000 min/month), surplus planner, `ops/budget.json`. |
 | `ops/fallback.py` | Local fallback runner on Jeff's Mac: runs a job only when GitHub's run left no trace. |
+| `ops/golive.py` | Read-only GO_LIVE Part B gates G1–G9 per candidate (slot1/8/5) from the repo + the paper-reports ref (`git ls-tree`/`show` only; forward-exam hook `golive_verdict`). Never enables anything. Not stdlib-only. |
+| `ops/release.py` | Release pointer: which commit trading runs (`last-green` if recorded green, else newest record). |
 
 ## Data flows
 
 ### Research
 
-```
-Alpaca assets + corporate actions + KNOWN_DELISTED (+ EDGAR dead tickers, data/delisted.py) ─► candidates
-  └─► BulkBars raw ─► split_segments ─► build_membership (month-end top N) ─► members
-        └─► BulkBars adjusted, split-repaired (+ SPY) ─► Panels ─► clip_to_dev ─► SPY dividend patch
-              ─► SignalStrategy.weights ─► run_vector_backtest ─► metrics vs SPY
-                    ─► research/trials.csv (+ returns parquet in the cache) ─► validation.py (DSR, SPA, PBO, speed limit)
-EDGAR companyfacts / submissions / Form 4 ─► data/stock_inputs (PIT month-end panels) ─► strategies/library
-EDGAR indexes, 13D, 8-K, FTS, 13F, 10-K text, Wikipedia ─► data/{events,thirteenf,filing_text,…} ─► backtest/{events,xsection}
-House Clerk PTR zips/PDFs + GPO CDIR ─► data/congress (filing-date PIT, leaders) ─► scripts/explore_congress (backtest/events CARs)
-Alpaca research panels vs Yahoo ─► data/crosscheck ─► scripts/data_crosscheck (audit only; no loader changed)
-data/longhist ─► long_panels ─► periods.run_predev (PRE_DEV only) ─► trials.csv (robustness_predev)
-data/deephist ─► backtest/monthly_proxy (1970–1992 report-only check)
-sleeve strategies ─► portfolio/allocator ─► vector engine ; stress.rehearse ─► reports/stress/ ─► kill rules
-holdout.py (flag-gated, logged) is the only consumer of data after 2022-12-31.
-```
-
-Survivorship limits: SIP history starts 2016-01-04; dead names come from Alpaca's inactive list, corporate
-actions (mid-2018+), `KNOWN_DELISTED` and (`v2`) SEC insider-filing tickers; exchange and common-stock status are
-today's (`research/topics/survivorship-universe.md`).
+Research data flow (loaders, panels, engines, registry, validation; survivorship limits): [archived detail](./docs/history/architecture-detail-2026-11-02.md#research)
 
 ### Autonomous research runner (`research/runner.py`, `.github/workflows/research-run.yml`)
 
+Runner flow (venues A/B, the daily cloud research engineer, prereg checks, data providers, results; no holdout, RESEARCH_ONLY lock): [archived detail](./docs/history/architecture-detail-2026-11-02.md#autonomous-research-runner-researchrunnerpy-githubworkflowsresearch-runyml)
+
+### Verified release (`.github/workflows/release.yml`, `ops/release.py`)
+
 ```
-cloud agent: strategies/<module>.py + research/prereg/<id>.md (front-matter) ─► commit on a research branch
-  ├─ venue A (local): python -m alpha_bot.research.runner run research/prereg/<id>.md
-  └─ venue B: dispatch research-run.yml {prereg, ref} ─► budget guard (--job research: SURPLUS tier only,
-        switch read from the default branch's config/budget.yml) ─► runner with ALPHA_BOT_RESEARCH_ONLY=1
-runner: prereg.parse (schema, ≤ 3 free params, no holdout) ─► prereg + code committed, sha256 unchanged since the
-  first run (research/prereg_runs.csv) ─► data provider (longhist / country panels / deephist / Alpaca universe,
-  every panel < 2023-01-01) ─► run_dev | evaluate | deephist ─► log_trial ─► DSR, family SPA, speed limit ─► bars
-  ─► research/results/<id>.{md,json} ─► (venue B) commit to the research branch, never to main
+weekday 07:15 UTC / dispatch / push editing .github/workflows ─► concurrency `release` (never cancels a run)
+  ├─ workflows: workflow-structure tests (never budget-skipped)
+  ├─ tests: already released / rollback hold? ─► budget guard (--job release) ─► ruff ─► full pytest
+  │    └─► slot ×7 / lab ×2 / rest: dry runs on a detached copy of paper-reports, each slot's own keys
+  │          (live.py + monitor; daylab run + monitor; virtual, combined, dashboard)
+  └─► promote (ALL succeeded, ref = main): scripts/promote_release.sh ─► one atomic tag push:
+        refs/tags/release/history/<UTC>-run<id> (append-only record) + last-green (force-moved, tags only)
+trading job (paper-trade, daylab, monitor, optional; Mac fallback): checkout ─► release.py resolve
+  (git ls-remote: last-green with a record ─► else newest record ─► else main + LOG alert)
+  ─► checkout THAT sha (code + config/) ─► run ─► release/used/<job>.json on paper-reports ─► health.json `release`
+rollback: scripts/rollback_release.sh <sha> (must have a record) ─► last-green moved back, "rollback:" hold
+  (only a workflow_dispatch promotes again; back to the newest record = "repromote", no hold)
 ```
 
-The runner has no holdout window and no flag for one. `ALPHA_BOT_RESEARCH_ONLY=1` makes `AlpacaBroker`
-order submit/cancel raise before the client is touched.
+Code and `config/` follow the release; state stays on `paper-reports`; workflow YAML is always main's (read at
+trigger time): keep it thin and compatible with the release. Older code refuses newer-schema state.
+Dependencies follow the release too: every install is `scripts/pip_install.sh` from the checked-out commit
+(hash-locked `requirements.txt` / `requirements-dev.txt`), and the data caches carry a format marker
+(`data/cache_format.py`), so a rollback also rolls back the packages and never reads a newer cache. Same-day
+visibility: LOG `release_hold` (the tag's `rollback:` annotation, in each job record) and `release_failed`
+(newest release.yml run's outcome in `ops/budget.json`) in `health.json` → `release` and the dashboard.
 
 ### Live paper trading (`.github/workflows/paper-trade.yml`)
 
@@ -269,62 +271,19 @@ The engine reads `state/<slot>/HALT_SAFE|DEGRADE` (stop after the order checks, 
 
 ### Day-trade labs (`.github/workflows/daylab.yml`, slots 4 and 7)
 
-```
-8 weekday crons (morning, 14:45 UTC `repair`, afternoon) ─► slot keys missing? no-op
-  └─► daylab.py run --execute: account check ─► clock/calendar ─► refresh lab orders ─► reconcile lots
-        ├─► exits: open lots ─► OPG sells (before 09:27 ET) or market sells (late)
-        ├─► entries in [close−60, close−12) min: data/daylab_data bars ─► each sleeve's signal ─► CLS buys
-        └─► measure: real auction open/close prints ↔ fills ─► fill_realism.csv, trips.csv
-monitor.yml `daylab` job ─► daylab.py monitor: checks ─► health/<slot>.json, flags, Friday lab reports
-```
-
-Labs are a learning track: measurement only, never a promotion path.
+Lab flow (crons, exits, entries, fill measurement, multi-night lots, replay golden file): [archived detail](./docs/history/architecture-detail-2026-11-02.md#day-trade-labs-githubworkflowsdaylabyml-slots-4-and-7)
 
 ### Monitoring (`.github/workflows/monitor.yml`, weekdays 21:30 UTC)
 
-```
-selftest (pytest once; budget-guarded) ─► per-slot matrix: engine --dry-run on a copy of state ─► monitor/run.py:
-  calendar ─► heartbeat ─► broker checks (own leftover orders, fills, equity sanity) ─► drift
-    ─► crosscheck (LOG: held symbols vs Yahoo ─► reports/monitor/<slot>/crosscheck.csv) ─► tiers.apply_findings
-    ─► state/<slot>/{HALT_SAFE,DEGRADE,RESYNC}, alerts/<slot>/, health/<slot>.json, Friday weekly report
-daylab job ─► lab monitors ─► ops.budget refresh + surplus (after_close) ─► monitor.combined (health.json, digest)
-     (+ monitor/bands: config/expected_bands.json × each slot's equity log ─► outside 5–95 = LOG note)
-  ─► monitor.dashboard (DASHBOARD.md + dashboard/<slot>.svg) ─► scripts/push_paper_reports.sh
-```
-
-Tiers: HALT_SAFE (hold), DEGRADE (plan but submit nothing), LOG (record only). HALT_SAFE clears after 2 clean
-evaluated checks, the others after 1 (one check per day, except that a same-day re-run with a passing self-test
-clears the self-test DEGRADE). Self-healing is operational only: nothing changes a strategy, its params,
-or a threshold. A scheduled maintenance agent reads `health.json` and `alerts/`.
+Monitor flow (self-test, per-slot checks, tiers and flags, lab monitors, budget, combined health, dashboard; tier clearing rules): [archived detail](./docs/history/architecture-detail-2026-11-02.md#monitoring-githubworkflowsmonitoryml-weekdays-2130-utc)
 
 ### Actions minute budget (`ops/budget.py`, `config/budget.yml`)
 
-```
-Actions API (runs + jobs) ─► ops/budget.json on paper-reports ─► used, profile, projection, reserve, tier,
-  P(month-end ≥ 2,000)
-guarded job: "Budget guard" step ─► run=true|false ─► rest of the job
-monitor daylab job: refresh ─► surplus after_close ; daylab 19:20 UTC: surplus intraday ─► dispatch optional.yml
-```
-
-Essential jobs (paper `paper`, daylab `lab`, monitor `slot` + `daylab`) are never guarded. Guarded: monitor
-`selftest`, paper-trade `prewarm` and `virtual`, optional.yml, research-run.yml (SURPLUS tier only, off while
-`research_run` is disabled on the default branch). `tests/test_budget.py` fails if a job is in neither class.
+Budget flow (Actions API → `ops/budget.json` → tier; guarded vs essential jobs, `tests/test_budget.py` classes every job): [archived detail](./docs/history/architecture-detail-2026-11-02.md#actions-minute-budget-opsbudgetpy-configbudgetyml)
 
 ### Local fallback (`ops/fallback.py`, launchd on Jeff's Mac)
 
-```
-launchd (weekdays: morning / postopen / afternoon / evening) ─► fallback run --phase P ─► lock; DISABLE file? exit
-  ─► Alpaca calendar (non-session → exit) ─► code/ := origin/main (moved? re-exec once)
-  ─► plan(): per job, evidence that GitHub ran today on paper-reports? present → skip, else run in the act window
-  ─► Actions API: a GitHub run in progress → wait, re-plan; still running at cutoff → skip
-  ─► run missing jobs with the workflow's exact argv (own cwd/cache, that job's two key variables only)
-  ─► one commit per job + a separate runs.log commit, push with cherry-pick retry; a conflicting commit is
-     saved to rejected/ and dropped; GitHub unreachable → work from the local copy, replay commits later
-```
-
-Any execute trace counts as "ran". No duplicate orders by construction (deterministic client ids, the
-engine skips ids already at the broker). Kill switch and flags come from the state files, as on GitHub.
-Local dirs: `~/alpha-bot-fallback/`; log `~/alpha-bot/logs/fallback.log`.
+Fallback flow (launchd phases morning / postopen / afternoon / evening, release pick, GitHub-trace plan, retries, no duplicate orders): [archived detail](./docs/history/architecture-detail-2026-11-02.md#local-fallback-opsfallbackpy-launchd-on-jeffs-mac)
 
 ## Key design rules
 
@@ -347,6 +306,8 @@ Local dirs: `~/alpha-bot-fallback/`; log `~/alpha-bot/logs/fallback.log`.
 Python ≥ 3.11, src layout, packaged with hatchling (`pyproject.toml`). Runtime: `alpaca-py`, `pandas`, `numpy`,
 `pyarrow`, `requests`, `python-dotenv`, `pyyaml`. Dev extra: `pytest`, `ruff`, `hypothesis`, `scipy`
 (research-only TF-IDF). Optional `ml` extra: `lightgbm`; optional `pdf` extra: `pypdf` (CG-1 only, imported lazily). CI and scheduling: GitHub Actions (private repo, Free plan).
+Versions are locked with hashes in `requirements.txt` (runtime) and `requirements-dev.txt` (+ dev), regenerated by
+`scripts/lock_deps.sh` (uv, universal markers, py3.12) and installed by `scripts/pip_install.sh`; pyproject keeps the ranges.
 
 ## Repo tooling and layout
 
@@ -355,16 +316,24 @@ Python ≥ 3.11, src layout, packaged with hatchling (`pyproject.toml`). Runtime
 | `.githooks/pre-push` | Runs the doc gate before every push. |
 | `scripts/check_docs.py` | Doc gate (CLAUDE.md §2): ISSUES.md every push, ARCHITECTURE.md on structural changes, size caps. |
 | `scripts/setup.sh` | Points `core.hooksPath` at `.githooks` (once per clone). |
+| `scripts/promote_release.sh` | release.yml's tag-only promote: green record + `last-green` in one atomic push. |
+| `scripts/rollback_release.sh` | Move `last-green` back to a commit that has a green release record (refuses others). |
+| `scripts/pip_install.sh` | The one install step of every workflow job: the hash-locked deps, then the project with `--no-deps`. |
+| `scripts/lock_deps.sh` | Regenerates both lock files from `pyproject.toml` (a dependency bump = a normal PR through release). |
 | `scripts/push_paper_reports.sh` | The one commit+push step of every job that writes `paper-reports` (per-path add, backoff, rebase retry, never force). |
 | `.claude/settings.json` | `SessionStart` hook: runs `scripts/setup.sh` if hooks are off. |
-| `config/paper_slots.yml` | Slots 1–9 (strategy, params, account, key variables, order policy) and virtual tests. |
+| `config/paper_slots.yml` | Slots 1–9 (strategy, params, account, key variables, order policy; optional `vehicles` map, unused on paper) and virtual tests. |
 | `config/budget.yml` | Optional-job priority list, costs, and the `research_run` switch. |
 | `config/expected_bands.json` | Expected-range bands per slot (built by `scripts/build_expected_bands.py`). |
 | `.github/workflows/paper-trade.yml` | Weekday pre-open paper run per trading slot, the gated post-open buy leg (14:45 UTC), prewarm, virtual forward tests. |
 | `.github/workflows/daylab.yml` | Day-trade lab runs (slots 4, 7); essential, never budget-guarded. |
 | `.github/workflows/monitor.yml` | After-close self-test, per-slot monitor, lab monitor, budget, combined, dashboard. |
 | `.github/workflows/optional.yml` | Optional jobs dispatched by the surplus planner (`intraday` dry runs, `thorough` tests). |
+| `.github/workflows/release.yml` | Verifies main pre-market on weekdays / on dispatch / on workflow edits (tests + every slot/lab dry run); moves `last-green` only if all pass. |
 | `.github/workflows/research-run.yml` | Venue B for the research runner: read-only `research` job on the research branch, push-only `publish` job. |
+| `scripts/research_dispatch.py` | Cloud research engineer's helper (stdlib): local prereg/branch checks, budget pre-check, dispatch + poll research-run.yml, artifact, draft PR; exit 75 = try tomorrow. |
+| `ops/routines/research_engineer.md` | The daily cloud routine's prompt and settings (model, schedule, tools, network). |
+| `research/QUEUE.md` | The research idea queue (YAML block; rules for picking, adding, removing; `tests/test_research_queue.py`). |
 | `ops/launchd/` | launchd plists for the fallback runner (morning, postopen, afternoon, evening). |
 | `scripts/install_fallback.sh`, `scripts/uninstall_fallback.sh` | Install / remove the launchd fallback agents. |
 | `docs/GO_LIVE.md` | Go-live runbook: gates G1–G9, key isolation, capital cap, kill switch. |
@@ -377,9 +346,10 @@ Python ≥ 3.11, src layout, packaged with hatchling (`pyproject.toml`). Runtime
 
 | Group | Scripts |
 |---|---|
-| Checks (read-only) | `scripts/check_connection.py` (Alpaca keys), `scripts/check_live_inputs.py` (live = backtest inputs), `scripts/validate_form4_live.py` (Form 4 feed), `scripts/data_crosscheck.py` (Alpaca vs Yahoo: `dev`, `live`, `scan`), `scripts/liquidity_probe.py` |
-| Cache and table builders | `scripts/build_stock_inputs.py`, `scripts/build_delisted.py` (`v2` universe), `scripts/build_events.py`, `scripts/build_monitor_reference.py` (`monitor/reference/`), `scripts/build_expected_bands.py` (`config/expected_bands.json`) |
+| Checks (read-only) | `scripts/go_live_status.py` (G1–G9 table → `reports/golive/status.json`), `scripts/check_connection.py` (Alpaca keys), `scripts/check_live_inputs.py` (live = backtest inputs), `scripts/validate_form4_live.py` (Form 4 feed), `scripts/data_crosscheck.py` (Alpaca vs Yahoo: `dev`, `live`, `scan`), `scripts/liquidity_probe.py` |
+| Cache and table builders | `scripts/build_data_fixes.py` (`dq1` panels), `scripts/build_stock_inputs.py`, `scripts/build_delisted.py` (`v2` universe), `scripts/build_events.py`, `scripts/build_monitor_reference.py` (`monitor/reference/`), `scripts/build_expected_bands.py` (`config/expected_bands.json`) |
 | Rounds 1–8 trials | `scripts/run_strategy_library.py`, `scripts/validation_round1.py`, `scripts/osap_check.py`, `scripts/run_round2.py`, `scripts/round3_trials.py`, `scripts/round4_trials.py`, `scripts/round4_macro_trials.py`, `scripts/round4_lazy_prices.py`, `scripts/lazy_prices_diagnostics.py`, `scripts/round5_trials.py`, `scripts/round5_core_levered.py`, `scripts/round6_crash_only.py`, `scripts/round7_growth.py`, `scripts/bear_markets_oos.py` (R8-BEAR) |
-| Robustness and reruns | `scripts/robustness_gates.py`, `scripts/robustness_gates_extra.py`, `scripts/longhist_checks.py`, `scripts/slot_audit.py`, `scripts/rerun_stmom_for_audit.py`, `scripts/rerun_stmom_v2.py` |
+| Robustness and reruns | `scripts/robustness_gates.py`, `scripts/robustness_gates_extra.py`, `scripts/longhist_checks.py`, `scripts/slot_audit.py`, `scripts/rerun_stmom_for_audit.py`, `scripts/rerun_stmom_v2.py`, `scripts/rerun_data_fixes.py` (P9 dq1 reruns) |
+| Forward exam (G1) | `scripts/forward_exam.py` (`status` / `verdict` / `review`; reads paper-reports read-only via git archive, writes the verdict log under reports/forward_exam) |
 | Reports (live readiness) | `scripts/stress_rehearsal.py` (`reports/stress/`), `scripts/live_readiness_study.py`, `scripts/scaling_playbook.py`, `scripts/tax_analysis.py` (C6), `scripts/outcomes_report.py`, `scripts/levered_tracking_study.py` (slot5), `scripts/smallmid_collar_study.py`, `scripts/execution_vehicle_study.py` |
 | Explorations ⚗️ | `scripts/intraday_trials.py`, `scripts/intraday_round2.py`, `scripts/run_e1_lgbm.py`, `scripts/explore_events.py`, `scripts/explore_friday_8k.py`, `scripts/explore_pead_8k.py`, `scripts/explore_13f.py`, `scripts/explore_wiki.py`, `scripts/explore_cef_merger_macro.py`, `scripts/explore_freakonomics_r1.py`, `scripts/explore_geo_leadlag.py`, `scripts/explore_smallmid.py`, `scripts/explore_lowvol_top500.py`, `scripts/explore_sector_rs.py`, `scripts/explore_netiss_smallmid.py`, `scripts/c1_factor_etf.py`, `scripts/explore_d8_diversifier_trend.py`, `scripts/explore_tlt_month_end.py`, `scripts/explore_congress.py` (CG-1), `scripts/p7_return_stacking.py`, `scripts/explore_scv1_smallvalue_tilt.py` (SCV-1) |

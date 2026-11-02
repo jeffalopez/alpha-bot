@@ -82,6 +82,10 @@ run took 289 s. macOS needs `brew install libomp` for LightGBM.
 
 ### Strategy library, pre-registered trials A1–C1 (DEV only, run 2026-10-31)
 
+*✎ 2026-11-01 P9 data-fix rerun of A1 (identical spec, `dq1` panels): Sharpe 0.5895 → 0.5927 (v1) and 0.5965 → 0.5985
+(v2), mostly from the YUM/YUMC 2016 spin-off fix. SPY on the same data: 0.686 → 0.680. Still below SPY; grade
+unchanged (C) → [data_fixes_2026-11](../results/data_fixes_2026-11.md).*
+
 Six trials were fixed before any result was seen: A1 `quality_core`, A2 `quality_plus`, A3
 `quality_plus_mom`, B1 `spy_voltarget`, B2 `spy_trend_vol`, C1 `best_A_voltarget`. Code:
 `strategies/library.py`, inputs `data/stock_inputs.py`, runner `scripts/run_strategy_library.py`.
