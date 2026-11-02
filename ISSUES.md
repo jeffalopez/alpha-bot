@@ -301,7 +301,7 @@ Newest first, one line each; the full text is behind each [full] link.
       - **H2.** ✅ fixed 2026-11-01 (14:45 UTC `--phase repair` cron; orders re-read before entries).
       - **M3.** A self-test skipped by the budget guard can't clear its DEGRADE. **M4.** A monitor run before the
         close on a session day opens `missed_run` HALT_SAFE: never dispatch monitor.yml before the close.
-        **M5.** GitHub vs fallback push conflict discards the loser's state (orders safe). **M6.** Equity-sanity
+        **M5.** GitHub vs fallback push conflict discards the loser's state (orders safe; racers now adopt their own ids, 2026-11-02). **M6.** Equity-sanity
         ignores entry timing (false HALT_SAFE possible on a > 3% gap day). Low: account pin fails open without
         `account_number`; a held run isn't retried at 13:50; slot6 near the 200 calls/min rate limit.
       Full text: [full][o11]
@@ -337,25 +337,12 @@ Older items: [docs/history/done-2026-11.md][h11] and [docs/history/done-2026-10.
 infrastructure chaos drills (`scripts/push_paper_reports.sh`), slot-5 leveraged-ETF tracking study, coverage audit
 of the order path, CG-1 congressional study (❌ FAIL), security review + hardening, pre-flight review fixes
 (buying-power clip), cross-source data validation, FWD-0 real-fund forward benchmarks, P7 return stacking (❌ FAIL), fallback waits for in-progress GitHub runs (MR-5), Mac fallback verified for Monday.
-Moved there on 2026-11-02: signal → traded symbol map, SCV-1 small-cap value tilt (✅ PASS, B), docs/gate cleanup.
+Moved there on 2026-11-02: signal → traded symbol map, SCV-1 small-cap value tilt (✅ PASS, B), docs/gate cleanup,
+SCV-INTL (❌ FAIL), daily cloud research engineer, release pipeline hardening, dashboard "Today" view.
 
-- 2026-11-01: **SCV-INTL run (queue `scv-intl` unblocked)**: loader `academic.load_french_intl` (USD guard,
-  2022-12 clip, tests), prereg first, 13 rows: 4/4 regions positive, pooled t 1.96 < 2.0 → ❌ narrow FAIL; SCV-1 stays B.
-- 2026-11-02: **Daily cloud research engineer prepared**: `research/QUEUE.md` (9 of the evidence map's top 10 already
-  run or built; queued: venue-B smoke rerun, MOM-QQQ), `scripts/research_dispatch.py` (+ tests, fake HTTP),
-  routine prompt `ops/routines/research_engineer.md`, `research_run` switched on. No workflow dispatched.
-- 2026-11-02: Release pipeline hardening (M3, M4, M8): full entry in `docs/history/done-2026-11.md`.
-- 2026-11-02: **Dashboard "Today" view** (`monitor/dashboard.py`, top of `DASHBOARD.md`): one plain-English
-  line per account (what it did, top-3 holdings, today vs S&P 500 / control, partial fills, cash-trimmed buys
-  and top-ups, lab overnight trades, health, link to its daily report) + "What we learned today" (fills vs the
-  open from optional `reports/<slot>/execution.csv`, fill counts, control vs S&P). Monitor adds a display-only
-  `today_broker` to `health/<slot>.json` (no new calls; tiers/alerts unchanged). Tests: `test_dashboard_today.py`.
-- 2026-11-02: **Monday rehearsal** (`tests/test_rehearsal_monday.py`, TRADING_CRITICAL, ~5 s): Mon 12:50→Tue 12:50
-  UTC in order (bootstrap + clip, partial/collar-miss fills, retry, post-open pass, Mac races at 09:12/10:15 ET,
-  lab, monitor, dashboard). Fixed: **B1** a post-open racer on a stale checkout halted on `unknown_order` (the
-  racing branch was dead code) and, if its push won (M5), Tuesday halted: it now adopts the other pass's `-bp`
-  orders; **B2** monitor `bp_clipped` LOG + dashboard ignored a pass that topped the clip up. Open: post-open
-  orders aren't in telemetry (`execution.csv`); the morning racer on a day-2+ stale state still halts (M5).
+- 2026-11-02: **Monday rehearsal** (`tests/test_rehearsal_monday.py`): Mon→Thu, with Mac races.
+  Fixed: B1 post-open racer halted (adopts `-bp` orders); B2 topped-up clip shown pending; B3 (M5) morning
+  racer halted for days if its push won (own ids adopted); T1 post-open orders in telemetry (vs quote mid).
 
 [h10]: ./docs/history/done-2026-10.md
 [h11]: ./docs/history/done-2026-11.md

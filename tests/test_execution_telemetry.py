@@ -252,6 +252,35 @@ def test_fills_worse_than_25_bps_need_a_written_explanation(tmp_path):
     assert s["a4_ok"] is False and "above our 5-cent target" in tm.plain_line(s)
 
 
+def test_postopen_rows_are_judged_vs_the_mid_and_an_old_csv_gains_the_phase_column(tmp_path):
+    """A post-open (`-bp`, ~09:45 ET) fill is judged vs the quote mid at submission, not the 09:30 official open;
+    an execution.csv written before the `phase` column existed is rewritten once with it (old rows: `preopen`)."""
+    old_cols = [c for c in tm.COLUMNS if c not in ("phase", "benchmark")]
+    with (tmp_path / tm.CSV_NAME).open("w") as fh:
+        fh.write(",".join(old_cols) + "\n" + ",".join("ab-20261030-x" if c == "client_order_id" else
+                                                     ("2026-10-30" if c == "fill_date" else "") for c in old_cols)
+                 + "\n")
+    base = {"slot": "slot1", "fill_date": "2026-11-02", "side": "buy", "submitted": True, "symbol": "SPY"}
+    tm.record_submissions(tmp_path, [
+        {**base, "client_order_id": "ab-20261102-s1-h-SPY-bw", "decision_price": 100.0},
+        {**base, "client_order_id": "ab-20261102-s1-h-SPY-bp", "decision_price": 100.0, "phase": "postopen",
+         **tm.quote_fields(101.39, 101.41, None, None)}])
+    fills = {"ab-20261102-s1-h-SPY-bw": {"status": "filled", "qty": 10, "filled_qty": 10, "filled_avg_price": 100.02},
+             "ab-20261102-s1-h-SPY-bp": {"status": "filled", "qty": 5, "filled_qty": 5, "filled_avg_price": 101.42}}
+    tm.finalize(tmp_path, fills, {"2026-11-02": {"SPY": 100.0}}, "monitor", MON)
+    assert tm._header(tmp_path / tm.CSV_NAME) == tm.COLUMNS
+    rows = {r["client_order_id"]: r for r in tm.read_rows(tmp_path)}
+    assert rows["ab-20261030-x"]["phase"] == "preopen"
+    po_row, am = rows["ab-20261102-s1-h-SPY-bp"], rows["ab-20261102-s1-h-SPY-bw"]
+    assert po_row["phase"] == "postopen" and po_row["benchmark"] == "quote_mid"
+    assert po_row["is_vs_mid_bps"] == pytest.approx(1.972, abs=1e-3) and po_row["vs_open_bps"] is None
+    assert not po_row["needs_explanation"]                 # 142 bps vs the open, but 2 bps vs its arrival mid
+    assert am["benchmark"] == "official_open" and am["vs_open_bps"] == pytest.approx(2.0)
+    s = tm.summary(list(rows.values()))
+    assert s["filled"] == 1 and s["shortfall_vs_open_bps"] == pytest.approx(2.0)
+    assert s["postopen"]["filled"] == 1 and s["postopen"]["shortfall_vs_mid_bps"] == pytest.approx(1.972, abs=1e-3)
+
+
 def test_plain_line_reads_as_cents_per_100_dollars():
     line = tm.plain_line({"shortfall_vs_open_bps": 0.8, "filled": 4, "needs_explanation": 0})
     assert line == ("4 orders filled on average 0.8 cents per $100 worse than the official open price — within "

@@ -779,6 +779,11 @@ class LiveEngine:
                 pend["orders"].setdefault(cid, {"symbol": o.symbol, "side": o.side.value, "qty": o.qty,
                                                 "tif": o.time_in_force, "leg": o.leg, "order_type": spec.order_type,
                                                 "limit_price": spec.limit_price, **cost_info.get(o.symbol, {})})
+            for cid, x in existing.items():     # B3: a racing runner's orders for this fill day (own ids): adopted
+                pend["orders"].setdefault(cid, {"symbol": x.symbol, "side": x.side, "qty": float(x.qty),
+                                                "tif": x.time_in_force, "leg": cid.rsplit("-", 1)[-1][1:],
+                                                "order_type": x.order_type, "limit_price": x.limit_price,
+                                                "adopted": True})
             state["pending"] = pend
             state["last_target"] = {"decision_date": str(t.date()), "fill_date": str(fill_day.date()),
                                     "weights": approved, "complete": False, "reason": reason,
@@ -1195,6 +1200,9 @@ class LiveEngine:
             rep["postopen"] = rec
             rep["orders"] = [self._order_row(o, cid, "not submitted (aborted)", spec) for cid, o, spec in intents]
             return self._postopen_finish(state, spath, rep, "aborted")
+        tel = cfg.execute and cfg.telemetry and bool(intents)         # quotes before the last clock check (MR-7)
+        quotes = self._quotes([o.symbol for _c, o, _s in intents], prices) if tel else {}
+        sent_at: dict[str, tuple] = {}          # telemetry: cid -> (submit time, ack time); observation only
         if cfg.execute and not self._still_in_postopen_window(sess):
             return self._postopen_noop("post-open window closed before submission")
         resumed = rec.get("status") == po.SUBMITTING          # a run died mid-submission: finish its pass
@@ -1224,12 +1232,17 @@ class LiveEngine:
             if error:
                 rep["orders"].append(self._order_row(o, cid, "not submitted (earlier error)", spec))
                 continue
+            t_submit = datetime.now(UTC)
             status = self._submit(OrderRequest(o.symbol, o.qty, o.side, "day", cid, spec.order_type,
                                                spec.limit_price))
+            sent_at[cid] = (t_submit, datetime.now(UTC))
             if status.startswith("error"):
                 error = status
                 self._alert(state, f"post-open order {cid} failed: {status}; the rest waits for the next run's repair")
             rep["orders"].append(self._order_row(o, cid, status, spec))
+        if tel:
+            self._telemetry_submissions(state, intents, intents, sent_at, quotes, prices, cfg.order_policy, t, fd,
+                                        None, phase="postopen")
         if cfg.execute and not error:
             for row in rep["orders"]:
                 info = self._lookup(row["client_order_id"])
@@ -1384,9 +1397,10 @@ class LiveEngine:
 
     def _telemetry_submissions(self, state: dict, planned: list[tuple], intents: list[tuple], sent: dict,
                                info: dict, prices: dict[str, float], policy, t: pd.Timestamp,
-                               fill_day: pd.Timestamp, clip: dict | None) -> None:
+                               fill_day: pd.Timestamp, clip: dict | None, phase: str = "preopen") -> None:
         """Execution telemetry, phase 1 (execution/telemetry.py): one submission record per planned leg. Reads
-        what the run already decided and did; writes only reports/<slot>/execution.json. Never raises."""
+        what the run already decided and did; writes only reports/<slot>/execution.json. Never raises.
+        `phase` ``postopen``: the post-open pass's orders (judged vs the quote mid at submission)."""
         try:
             from alpha_bot.execution import telemetry
 
@@ -1419,7 +1433,7 @@ class LiveEngine:
                     fill_date=str(fill_day.date()), decision_date=str(t.date()), decided_at=rep.get("generated_at"),
                     decision_price=(info.get(o.symbol) or {}).get("prior_close", prices.get(o.symbol)),
                     quote=info.get(o.symbol), submit_ts=ts[0], ack_ts=ts[1], submit_status=st,
-                    planned_qty=o0.qty, resize_reason=why, policy=policy))
+                    planned_qty=o0.qty, resize_reason=why, policy=policy, phase=phase))
             telemetry.record_submissions(self.cfg.report_dir, recs)
         except Exception as e:  # noqa: BLE001 - observation only: never fail the run
             self.report["notes"].append(f"execution telemetry: submission record failed ({type(e).__name__}: {e})"
@@ -1446,6 +1460,23 @@ class LiveEngine:
                         out[s].update(quote_bid=q.get("bid"), quote_ask=q.get("ask"), quote_ts=q.get("ts"))
             except Exception as e:  # noqa: BLE001
                 self.report["notes"].append(f"cost log: quotes unavailable ({type(e).__name__}: {e})")
+        return out
+
+    def _quotes(self, symbols: list[str], prices: dict[str, float]) -> dict[str, dict]:
+        """symbol → {prior_close, quote_bid, quote_ask, quote_ts}: the post-open pass's telemetry quotes at
+        submission (no modeled cost: the cost model is the auction's). Never raises; a failure is a note."""
+        syms = sorted(set(symbols))
+        out = {s: {"prior_close": prices.get(s)} for s in syms}
+        quotes_fn = getattr(self.data, "latest_quotes", None)
+        if quotes_fn is not None and syms:
+            try:
+                kw = {"timeout": QUOTE_TIMEOUT_S} if _accepts(quotes_fn, "timeout") else {}
+                for s, q in quotes_fn(syms, **kw).items():
+                    if s in out:
+                        out[s].update(quote_bid=q.get("bid"), quote_ask=q.get("ask"), quote_ts=q.get("ts"))
+            except Exception as e:  # noqa: BLE001 - observation only
+                self.report["notes"].append(f"execution telemetry: quotes unavailable ({type(e).__name__}: {e})"
+                                            [:300])
         return out
 
     def _lookback_days(self) -> float:
@@ -1511,7 +1542,13 @@ class LiveEngine:
         expected = {s: q for s, q in expected.items() if abs(q) > 1e-12}
         known = set(pend["orders"]) if pend else set()
         after = datetime.fromisoformat(base["as_of"]) - timedelta(minutes=1)
-        unknown = [o for o in self.broker.get_orders(after=after) if o.client_order_id not in known]
+        # B3 (rehearsal 2026-11-02, M5): this fill day's OWN deterministic ids (this slot + strategy) that the state
+        # doesn't know were placed by a racing runner (another checkout of this engine). They aren't foreign: the
+        # submission step adopts them into the pending record and submits nothing new (`_defer_legs`), so whichever
+        # runner's push wins, the state matches the broker. Any other unknown order still halts.
+        own = cid_prefix(fill_day.date(), cfg.strategy, cfg.slot)
+        unknown = [o for o in self.broker.get_orders(after=after) if o.client_order_id not in known
+                   and not (o.client_order_id or "").startswith(own)]
         same_day = bool(pend) and pend["fill_date"] == str(fill_day.date())
         stale_open = [o for o in infos if not o.is_terminal] if pend and not same_day else []
         self.report["reconciliation"] = {"expected": expected, "broker": positions,

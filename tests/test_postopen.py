@@ -601,3 +601,63 @@ def test_workflow_runs_the_gated_postopen_leg():
     assert "[ ! -f src/alpha_bot/execution/postopen.py ]" in eng["run"] and "set --\n" in eng["run"]
     names_all = [s.get("name") or s.get("uses", "") for s in job["steps"]]
     assert names_all.index("Release ref") < names_all.index("Post-open pass due?")   # gate reads the release's code
+
+
+# ====================================================================== telemetry of the post-open pass
+def _telemetry_day(world, tmp, telemetry: bool):  # noqa: F811
+    from test_execution_telemetry import QuoteData
+
+    sim = _sim(world, tmp, m=4, **ROT, telemetry=telemetry)
+    sim.data = QuoteData(world, sim.broker)
+    sim.data.fixed_ts = datetime(2026, 10, 1, 12, 0, tzinfo=NY)
+    _roll_to(sim, D1)
+    reps = [sim.run(D1, AM)]
+    _auction(sim, D1)
+    reps.append(sim.run(D1, PO))
+    _postopen_fills(sim, D1)
+    _close(sim, D1)
+    reps.append(sim.run(D2, AM))                # the engine's join (fallback when the monitor didn't run)
+    return sim, reps
+
+
+def test_postopen_orders_are_recorded_by_telemetry_and_judged_vs_the_mid(world, tmp_path):  # noqa: F811
+    """Telemetry gap found by the Monday rehearsal: the `-bp` orders were never recorded. Now: a submission record
+    (phase ``postopen``, quote at submission) and, after the fills, an execution.csv row judged against the quote
+    MID at submission (a 09:45 ET order's arrival price; the 09:30 official open is 15 minutes stale, and the
+    drift since the open is not an execution cost). The official-open aliases stay empty, so "fills vs the open"
+    (dashboard, A4) stays the opening auction's."""
+    from alpha_bot.execution import telemetry as tm
+
+    sim, _ = _telemetry_day(world, tmp_path, True)
+    cid = _po_orders(sim)[0].client_order_id
+    rec = tm.load(tmp_path / "reports")["orders"][cid]
+    assert rec["phase"] == "postopen" and rec["submitted"] and rec["quote_mid"] and rec["submit_ts"]
+    rows = {r["client_order_id"]: r for r in tm.read_rows(tmp_path / "reports")}
+    row = rows[cid]
+    assert row["phase"] == "postopen" and row["is_vs_mid_bps"] is not None and row["vs_open_bps"] in (None, "")
+    assert row["needs_explanation"] == (row["is_vs_mid_bps"] > tm.A5_BPS)
+    auction = [r for r in rows.values() if r["phase"] == "preopen" and r["fill_date"] == str(D1)]
+    assert auction and all(r["vs_open_bps"] not in (None, "") for r in auction if r["filled_qty"])
+    s = tm.summary(list(rows.values()))
+    assert s["postopen"]["filled"] == 1 and s["postopen"]["shortfall_vs_mid_bps"] is not None
+    judged = [r for r in rows.values() if r["phase"] != "postopen" and r["submitted"] and r["filled_qty"]]
+    assert s["filled"] == len(judged)            # A4 (vs the official open) counts the auction fills only
+
+
+def test_postopen_telemetry_keeps_orders_and_state_identical(world, tmp_path):  # noqa: F811
+    on, r_on = _telemetry_day(world, tmp_path / "on", True)
+    off, r_off = _telemetry_day(world, tmp_path / "off", False)
+    assert _po_orders(on) and _legs_of(on.broker.submitted) == _legs_of(off.broker.submitted)
+    assert [o.client_order_id for o in on.broker.submitted] == [o.client_order_id for o in off.broker.submitted]
+    assert [r["orders"] for r in r_on] == [r["orders"] for r in r_off]
+    assert (tmp_path / "on" / "state" / f"{ROT['strategy']}.json").read_text() == \
+        (tmp_path / "off" / "state" / f"{ROT['strategy']}.json").read_text()
+
+
+def test_a_crashing_postopen_telemetry_never_fails_the_pass(world, tmp_path, monkeypatch):  # noqa: F811
+    from alpha_bot.execution import telemetry as tm
+
+    monkeypatch.setattr(tm, "record_submissions", lambda *a, **k: 1 / 0)
+    sim, reps = _telemetry_day(world, tmp_path, True)
+    assert reps[1]["status"] == "ok" and _po_orders(sim)
+    assert any("telemetry" in n for n in reps[1]["notes"])

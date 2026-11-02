@@ -73,12 +73,12 @@ def _keys(slots) -> dict[str, str]:
     return out
 
 
-def mac(desk: Desk, phase: str, checkout: Path, tmp: Path, hh: int, mm: int, slots=SLOTS):
+def mac(desk: Desk, phase: str, checkout: Path, tmp: Path, hh: int, mm: int, slots=SLOTS, d: date = MON):
     """ops/fallback (real run, not dry) at `hh:mm` ET on the paper-reports checkout `checkout` (in-process runner).
     Only `slots` have keys (the other trading slots are planned "skip"); GitHub reports no run in progress."""
     from alpha_bot.ops import fallback as fb
 
-    desk.at(MON, hh, mm)
+    desk.at(d, hh, mm)
     w = desk.world
 
     def cal(start, end):
@@ -86,7 +86,7 @@ def mac(desk: Desk, phase: str, checkout: Path, tmp: Path, hh: int, mm: int, slo
                            datetime.combine(x.date(), time(16, 0), NY))
                 for x in w.sessions if start <= x.date() <= end]
 
-    paths = fb.Paths(home=tmp / f"fallback-home-{phase}-{hh}{mm}", python=Path("/nonexistent/python"),
+    paths = fb.Paths(home=tmp / f"fallback-home-{d}-{phase}-{hh}{mm}", python=Path("/nonexistent/python"),
                      log_file=tmp / "fallback-logs" / "fallback.log", env_file=tmp / "no.env")
     runner = InProcessRunner(desk)
     repo = StubRepo(checkout)
@@ -495,6 +495,116 @@ def test_postopen_racer_whose_push_wins_never_halts_tuesday(po_race):
     assert not holds, holds
 
 
+# ====================================================================== B3: morning racers from Tuesday (M5)
+WED, THU = date(2026, 11, 4), date(2026, 11, 5)
+RACE_SLOTS = ["slot1", "slot9"]
+
+
+def _session_day(desk: Desk, d: date, root: Path, tmp: Path, partial: dict | None = None,
+                 postopen: bool = True) -> None:
+    """The open, the 14:45 UTC gated post-open pass and its fills, the close."""
+    _fill_open(desk, d, partial=partial or {})
+    desk.at(d, 9, 45)
+    for s in desk.brokers:
+        if postopen and po.gate(root / "state" / s, desk.clock.now):
+            desk.engine(s, argv=["--slot", s, "--root", str(root), "--execute", "--cache-dir",
+                                 str(tmp / "cache" / s), "--phase", "postopen"])
+    desk.at(d, 10, 20)
+    _fill_postopen(desk, d)
+    desk.close(d)
+
+
+def run_racers(tmp: Path, push_wins: bool) -> dict:
+    """Mon as scheduled; Tue and Wed: GitHub's 12:50 UTC run, then the Mac at 09:12 ET on a checkout of the
+    previous evening (GitHub's push not visible: status unknown / a late cron). `push_wins`: the Mac's commit
+    lands first and GitHub's is dropped (scripts/push_paper_reports.sh: a conflicting rebase is not pushed)."""
+    root = tmp / "paper-reports"
+    root.mkdir()
+    clock = Clock(datetime.combine(MON, time(7, 0), NY))
+    out: dict = {"racer": {}, "am": {}, "monitor": {}, "extra": {}}
+    with pytest.MonkeyPatch.context() as mp:
+        patch_world(mp, clock)
+        desk = Desk.create(root, clock, slots=RACE_SLOTS)
+        out["am"][MON] = desk.morning(MON)
+        # half fills and no post-open pass: every morning has repair orders for the racer to meet
+        half = {s: {"SPY": 0.5} for s in RACE_SLOTS}
+        _session_day(desk, MON, root, tmp, partial=half, postopen=False)
+        out["monitor"][MON] = desk.monitor(MON, combined=False)
+        desk.overnight()
+        for d in (TUE, WED):
+            stale = tmp / f"stale-{d}"
+            shutil.copytree(root, stale)                 # the previous evening's paper-reports
+            out["am"][d] = desk.morning(d)
+            n = {s: len(b.submitted) for s, b in desk.brokers.items()}
+            mac(desk, "morning", stale, tmp, 9, 12, slots=RACE_SLOTS, d=d)
+            out["extra"][d] = {s: desk.brokers[s].submitted[n[s]:] for s in RACE_SLOTS}
+            out.setdefault("github_orders", {})[d] = {s: len(desk.orders_for(s, d)) for s in RACE_SLOTS}
+            out["racer"][d] = {s: json.loads((stale / "reports" / s / f"{d}.json").read_text()) for s in RACE_SLOTS}
+            if push_wins:
+                for s in RACE_SLOTS:
+                    for p in (stale / "state" / s).glob("*.json"):
+                        shutil.copy2(p, root / "state" / s / p.name)
+            _session_day(desk, d, root, tmp, partial=half, postopen=False)
+            out["monitor"][d] = desk.monitor(d, combined=False)
+            desk.overnight()
+        out["am"][THU] = desk.morning(THU)
+        out["desk"] = desk
+    return out
+
+
+@pytest.fixture(scope="module", params=[False, True], ids=["github-push-wins", "mac-push-wins"])
+def racers(request, tmp_path_factory):
+    return run_racers(tmp_path_factory.mktemp(f"racers-{request.param}"), request.param)
+
+
+def test_morning_racer_on_a_stale_state_never_halts_and_submits_nothing(racers):
+    assert all(n > 0 for n in racers["github_orders"][TUE].values()), racers["github_orders"]
+    for d in (TUE, WED):
+        for s in RACE_SLOTS:
+            rep = racers["racer"][d][s]
+            assert rep["status"] == "ok", (str(d), s, rep["status"], _bad(rep))
+            assert not rep["reconciliation"]["unknown_orders"], (str(d), s, rep["reconciliation"])
+            assert not racers["extra"][d][s], (str(d), s, racers["extra"][d][s])
+            assert all(str(o["status"]).startswith(("already submitted", "not submitted")) for o in rep["orders"])
+
+
+def test_every_morning_after_a_race_reconciles_cleanly(racers):
+    for d in (TUE, WED, THU):
+        for s in RACE_SLOTS:
+            rep = racers["am"][d][s]
+            assert rep["status"] in ("ok", "noop"), (str(d), s, rep["status"], _bad(rep))
+            if rep["status"] == "ok":
+                assert not rep["reconciliation"]["unknown_orders"], (str(d), s)
+    for d, ev in racers["monitor"].items():
+        for s, res in ev.items():
+            holds = [a for a in res["health"]["open_alerts_detail"] if a["tier"] in ("HALT_SAFE", "DEGRADE")]
+            assert not holds, (str(d), s, holds)
+    desk = racers["desk"]
+    for s, b in desk.brokers.items():
+        ids = [o["client_order_id"] for o in b.orders.values()]
+        assert len(ids) == len(set(ids)) and b.cash >= -1e-6 and min(b.qty.values()) >= 0, s
+
+
+def test_a_truly_foreign_order_still_halts(tmp_path):
+    """Only this slot's own deterministic ids for the fill day are adopted; any other unknown order halts."""
+    from alpha_bot.core.types import OrderRequest, Side
+
+    root = tmp_path / "paper-reports"
+    root.mkdir()
+    clock = Clock(datetime.combine(MON, time(7, 0), NY))
+    with pytest.MonkeyPatch.context() as mp:
+        patch_world(mp, clock)
+        desk = Desk.create(root, clock, slots=["slot9"])
+        desk.morning(MON)
+        _session_day(desk, MON, root, tmp_path)
+        desk.overnight()
+        desk.at(TUE, 7, 40)
+        b = desk.brokers["slot9"]
+        b.submit_order(OrderRequest("SPY", 1.0, Side.BUY, "opg", "manual-20261103-SPY", "limit", 1.0))
+        rep = desk.morning(TUE)["slot9"]
+    assert rep["status"] == "halted" and any(c["name"] == "unknown_order" for c in rep["checks"])
+
+
 def test_postopen_fills_bring_the_slots_closer_to_target(monday):
     for s, rep in monday.po.items():
         b = monday.desk.brokers[s]
@@ -532,15 +642,17 @@ def test_evening_telemetry_joins_the_fills(monday):
         rows = telemetry.read_rows(root / "reports" / s)
         assert rows, s
         cids = {r["client_order_id"] for r in rows}
-        # the post-open pass's `-bp` day orders are not recorded by telemetry (finding T1, ISSUES.md): only the
-        # morning's auction orders are judged against the official open
-        submitted = {o["client_order_id"] for o in monday.desk.orders_for(s, MON)
-                     if not po.is_postopen_cid(o["client_order_id"])}
+        submitted = {o["client_order_id"] for o in monday.desk.orders_for(s, MON)}
+        for r in rows:                      # T1: post-open rows too, apart (judged vs the quote mid)
+            assert r["phase"] == ("postopen" if po.is_postopen_cid(r["client_order_id"]) else "preopen"), r
+        assert bool([r for r in rows if r["phase"] == "postopen"]) == bool(monday.po.get(s, {}).get("orders")), s
         assert submitted <= cids, (s, sorted(submitted - cids)[:5])
         h = json.loads((root / "health" / f"{s}.json").read_text())
         ex = h.get("execution") or {}
         assert "error" not in ex and ex.get("pending") == 0, (s, ex)
-        assert ex["day"]["submitted"] == len(submitted), (s, ex["day"])
+        n_po = sum(po.is_postopen_cid(c) for c in submitted)
+        assert ex["day"]["submitted"] == len(submitted) - n_po, (s, ex["day"])
+        assert ex["day"]["postopen"]["submitted"] == n_po, (s, ex["day"])
 
 
 def test_dashboard_today_renders(monday):
