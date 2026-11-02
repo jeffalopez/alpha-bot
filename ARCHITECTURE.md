@@ -145,6 +145,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `strategies/explore_theme_mom.py` | ⚗️ TM-1 `industry_mom_top500`, `mom12_1_volscaled_top500`. |
 | `strategies/factor_etf.py` | ⚗️ C1 `factor_etf_blend`: equal-risk QUAL/USMV/MTUM blend. |
 | `strategies/explore_diversifier.py` | ⚗️ D8 diversifier-first trend sleeve. |
+| `strategies/rq_mom_qqq.py` | ⚗️ Research queue MOM-QQQ `qqq_voltarget`: the frozen B1 rule on QQQ. |
 
 **Machine learning (`ml/`)** ⚗️
 
