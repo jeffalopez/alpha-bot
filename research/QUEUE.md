@@ -24,6 +24,7 @@ execution and robustness tests of live sleeves on unseen data; the top 3 have va
 | `source` | Where the idea and its evidence come from. |
 | `family` | SPA family tag. Ideas sharing a family are pre-registered together, so the selection among them is counted. |
 | `result` | The results file, once there is one. |
+| `prereg` | `rerun-` entries only: the already-committed prereg to dispatch unchanged (its file name need not equal the id; its front-matter `id:` does). |
 | `prereg_draft` | Optional: a validated draft prereg (`research/prereg/draft_<date>_<id>.md`; not a registration). The engineer copies it to `research/prereg/<id>.md` on the idea's branch, re-checks it (bars may only get stricter) and commits it alone first. |
 
 ## Rules for adding, removing and picking
@@ -67,8 +68,10 @@ execution and robustness tests of live sleeves on unseen data; the top 3 have va
   cost_min: 6
   source: "ISSUES.md → In Progress → Autonomous research runner; research/prereg_runs.csv (2 local runs)"
   family: spy_carver
+  prereg: research/prereg/rerun_r3_1_spy_carver.md
   note: >
-    No new prereg and no strategy code: dispatch the existing file on branch research/rerun-r3-1-spy-carver.
+    No new prereg and no strategy code: dispatch the existing file (`prereg:` above, underscores) on branch
+    research/rerun-r3-1-spy-carver.
     Rows log as kind=rerun, not trials. If it does not reproduce, stop: file a Known Bug in ISSUES.md (on the
     branch) and set every other entry's work on hold until the main session explains the difference.
   result: null
@@ -148,7 +151,10 @@ execution and robustness tests of live sleeves on unseen data; the top 3 have va
   note: >
     Draft prereg ready (validated). Code: strategies/rq_core_tranche.py (TranchedTrendSleeve + CoreTranche; spec and
     tests in the draft §4; n_tranches=1 must reproduce CorePortfolio). 1 free param (n_tranches 4, plateau 3/5).
-    Same family as core-lag1: run them on separate days; the second one's SPA includes the first's rows.
+    Same family as core-lag1: run them on separate days; the second one's SPA includes the first's rows. On
+    GitHub Actions those rows' saved returns are missing (the return store is a per-branch cache), so the runner
+    refuses this prereg there (2026-11-02 fix; nothing is logged): if core-lag1 has run, set this entry
+    `blocked` (blocked_by: family returns not on the runner; the main session runs it on the Mac).
   result: null
 - id: halloween-postpub
   status: queued
@@ -207,7 +213,9 @@ execution and robustness tests of live sleeves on unseen data; the top 3 have va
     No new code: library:SpyVolTarget with params {cash_symbol: SHY}; comparator b1 = SpyVolTarget(cash_symbol=
     CASH). 0 free params. Not a vol-timing variant (the exhausted family): the exposure path is identical, only the
     cash leg differs. Implementation-level effect, expected +0.1-0.3 pp/yr. Kill: CAGR or Sharpe below B1-with-cash,
-    or a deeper drawdown (1994 bond rout is inside PRE_DEV).
+    or a deeper drawdown (1994 bond rout is inside PRE_DEV). SPA: no SPA bar (a non-inferiority test vs the b1
+    comparator, not a claim vs SPY; the runner still reports the family SPA). kind exploration; the speed-limit bar
+    stays (absolute basis). Plumbing-checked 2026-11-02 on the Mac (validate + runner, cold caches).
   result: null
 - id: trend-def-12m
   status: queued

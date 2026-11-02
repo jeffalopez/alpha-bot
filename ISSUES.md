@@ -153,9 +153,8 @@ Newest first, one line each; the full text is behind each [full] link.
 - **Autonomous research runner** ✅ merged (`research/runner.py`, `research-run.yml`); switch on (Decisions
   2026-11-02); helper `scripts/research_dispatch.py`, queue `research/QUEUE.md`. Open: (1) create the routine
   from `ops/routines/research_engineer.md` (main session); (2) merge PASS/FAIL draft PRs from `research/*` after
-  review (results never land on `main` by themselves; ISSUES.md inbox lines may conflict: keep main's); (3) queue
-  refilled 2026-11-01: 9 new entries (priorities 3–11), drafts for the top 3 in `research/prereg/draft_20261101_*`. Known
-  limits (RESEARCH_ONLY lock scope, cold top-500 cache, no PBO/IC yet): [full][o11]
+  review (inbox-line conflicts: keep main's); (3) queue refilled 2026-11-01 (drafts for the top 3); (4) venue: the
+  routine's own sandbox (`sandbox-run`, 0 Actions min); Actions only on exit 6 / Alpaca data. Limits: [full][o11]
 - **Local fallback runner** ✅ built and dry-run tested; **install pending** (main session, once the code is on
   `main`): `./scripts/install_fallback.sh`, then check `~/alpha-bot/logs/fallback.log` after the first weekday
   morning.
@@ -336,6 +335,9 @@ of the order path, CG-1 congressional study (❌ FAIL), security review + harden
 Moved there on 2026-11-02: signal → traded symbol map, SCV-1 small-cap value tilt (✅ PASS, B), docs/gate cleanup,
 release pipeline hardening (M3, M4, M8), daily cloud research engineer prepared, SCV-INTL (❌ narrow FAIL), dashboard "Today" view.
 
+- 2026-11-02: **Research engineer runs in its own sandbox** (`research_dispatch.py sandbox-run`; Actions =
+  fallback). Runner rebuilds missing family returns from committed preregs (bit-identical, else an SPA bar is
+  refused). Queue #1/#3/#8 clean; `prereg:` field; prereg_runs deduped.
 - 2026-11-02: **live.py review fixes (low)**: (2) the post-open pass counts this day's still-open buy
   qty (a morning `f` leg) as held via `shadow.plan_postopen_legs(open_buy_qty=)` (simulators: none,
   identical); (3) settlement + unknown orders checked before reconciling: fills landing mid-run → wait, no

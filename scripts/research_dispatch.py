@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Cloud-safe helper for the autonomous research engineer: validate a prereg, dispatch research-run.yml, wait, fetch.
 
+    python scripts/research_dispatch.py sandbox-run --branch research/<id> --prereg research/prereg/<id>.md [--out D]
     python scripts/research_dispatch.py precheck                                   # 0 = go, 75 = try tomorrow
     python scripts/research_dispatch.py validate --branch research/<id> --prereg research/prereg/<id>.md
     python scripts/research_dispatch.py run      --branch research/<id> --prereg research/prereg/<id>.md [--out DIR]
@@ -12,7 +13,19 @@ Standard library only (urllib), so it runs in a bare cloud sandbox; the local `v
 or GITHUB_TOKEN from the environment, sent only to api.github.com and never printed. Repo: --repo, then
 GITHUB_REPOSITORY, then the `origin` remote.
 
-It never pushes, never merges and never touches the default branch. `run` does, in order:
+It never pushes, never merges and never touches the default branch.
+
+`sandbox-run` (the DEFAULT venue since 2026-11-02, Jeff: work runs where it costs no Actions minutes) runs the
+research runner in the research engineer's own cloud session, the way research-run.yml's runner step does: the same
+local checks as `run`, then `python -m alpha_bot.research.runner run <prereg>` with a scrubbed environment (no
+GH_TOKEN or any other secret, an EMPTY fresh HOME so every free-data cache is downloaded anew and the research return
+store starts empty, CI=true, ALPHA_BOT_RESEARCH_ONLY=1, ALPHA_BOT_RESEARCH_VENUE=routine_sandbox). The runner rebuilds
+earlier family members' saved returns from their committed preregs. On success it commits exactly the files the
+`publish` job commits (research/results/<id>.md + .json, research/trials.csv, research/prereg_runs.csv) with
+`RESULTS_COMMIT`, on the research branch; the routine pushes. Exit 6 = the free data could not be downloaded here:
+fall back to `run` (research-run.yml + its budget guard). alpaca_universe preregs need keys: `run` only (exit 2).
+
+`run` (optional venue: research-run.yml on GitHub Actions, spare minutes only) does, in order:
 
 1. **Local checks** (exit 2 on any failure, nothing dispatched): the branch is `research/<id>` and checked out; the
    prereg is `research/prereg/<file>.md`, tracked and clean; the runner's `validate` passes; the branch changes
@@ -35,6 +48,7 @@ Exit codes (the routine branches on them):
         the publish job failed (results are still in --out)
     4   timed out waiting for the run (it may still finish: `status --run-id N`)
     5   GitHub API / network / auth error
+    6   sandbox-run only: free data unreachable from this sandbox (network): use `run` instead
     75  try tomorrow: the budget guard said no (or research_run is disabled on main, or already dispatched today)
 """
 from __future__ import annotations
@@ -70,6 +84,16 @@ GUARD_COST = 25                      # research-run.yml passes --cost 25 to the 
 ROOT = Path(__file__).resolve().parents[1]
 
 EXIT_OK, EXIT_INVALID, EXIT_FAILED, EXIT_TIMEOUT, EXIT_API, EXIT_TRY_TOMORROW = 0, 2, 3, 4, 5, 75
+EXIT_NO_DATA = 6
+SANDBOX_VENUE = "routine_sandbox"
+SANDBOX_TIMEOUT_S = 50 * 60
+# The commit `sandbox-run` makes (the publish job's analogue: "research: results for <prereg> (research-run <N>)").
+RESULTS_COMMIT = ("research: results for {prereg} ({venue}, code {sha12})\n\n"
+                  "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>")
+NETWORK_SIGNS = ("URLError", "ConnectionError", "ConnectTimeout", "ReadTimeout", "NameResolutionError",
+                 "Temporary failure in name resolution", "Name or service not known", "Max retries exceeded",
+                 "nodename nor servname", "HTTPError: HTTP Error 403", "Network is unreachable", "SSLError",
+                 "ProxyError", "RemoteDisconnected")
 
 BRANCH_RE = re.compile(r"^research/[a-z0-9][a-z0-9_-]{1,63}$")
 PREREG_RE = re.compile(r"^research/prereg/[A-Za-z0-9._-]+\.md$")
@@ -518,6 +542,96 @@ def budget_precheck(gh: GitHubClient, default_branch: str) -> tuple[bool, str]:
     return bool(res["run"]), f"tier={res.get('tier')} ({res.get('reason')})"
 
 
+# ===================================================================== sandbox venue
+def results_paths(pid: str) -> list[str]:
+    """What a finished run adds to the branch: the publish job's three paths, narrowed to this prereg's results."""
+    return [f"research/results/{pid}.md", f"research/results/{pid}.json", "research/trials.csv",
+            "research/prereg_runs.csv"]
+
+
+def sandbox_env(home: Path, cwd: Path, base: dict[str, str] | None = None) -> dict[str, str]:
+    """The runner step's environment: nothing inherited but PATH and locale, so no token or key can leak in."""
+    base = os.environ if base is None else base
+    env = {k: base[k] for k in ("PATH", "LANG", "LC_ALL", "TZ", "SSL_CERT_FILE", "REQUESTS_CA_BUNDLE",
+                                "HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy", "NO_PROXY", "no_proxy",
+                                "SEC_USER_AGENT")
+           if k in base}
+    env.update(HOME=str(home), PYTHONPATH=str(cwd / "src"), CI="true", ALPHA_BOT_RESEARCH_ONLY="1",
+               TRADING_MODE="paper", ALPHA_BOT_RESEARCH_VENUE=SANDBOX_VENUE, PYTHONHASHSEED="0")
+    return env
+
+
+def classify_sandbox(rc: int | None, log: str) -> tuple[int, str]:
+    if rc == 0:
+        return EXIT_OK, "ran"
+    if rc == 3 and "REFUSED" in log:
+        return EXIT_FAILED, "runner_refused"
+    if any(s in log for s in NETWORK_SIGNS):
+        return EXIT_NO_DATA, "data_unavailable"
+    if rc is None:
+        return EXIT_FAILED, "sandbox_timeout"
+    return EXIT_FAILED, "runner_nonzero"
+
+
+def sandbox_run(branch: str, prereg: str, out: Path, base_ref: str, cwd: Path = ROOT,
+                runner: Callable[[list[str], dict[str, str], Path, Path, float], int | None] | None = None,
+                checks: Callable[..., list[str]] = local_checks, timeout_s: float = SANDBOX_TIMEOUT_S) -> Outcome:
+    errs = checks(branch, prereg, base_ref, cwd=cwd)
+    pid = prereg_id(cwd / prereg) if (cwd / prereg).is_file() else None
+    if not errs and "source: alpaca_universe" in (cwd / prereg).read_text():
+        errs.append("data.source alpaca_universe needs the Alpaca data keys: use `run` (research-run.yml)")
+    if not errs:
+        dirty = git("status", "--porcelain", "--", *results_paths(pid or "x"), cwd=cwd).stdout.strip()
+        if dirty:
+            errs.append(f"uncommitted changes in the results paths before the run:\n{dirty}")
+    if errs:
+        return Outcome(EXIT_INVALID, "local_checks", "; ".join(errs))
+    out.mkdir(parents=True, exist_ok=True)
+    home = out / "home"
+    if home.exists() and any(home.iterdir()):
+        return Outcome(EXIT_INVALID, "home_not_empty", f"{home} must be a new, empty directory (use a new --out)")
+    home.mkdir(parents=True, exist_ok=True)
+    code_sha = git("rev-parse", "HEAD", cwd=cwd).stdout.strip()
+    cmd = [sys.executable, "-m", "alpha_bot.research.runner", "run", prereg]
+    log_path = out / "runner.log"
+    rc = (runner or _run_logged)(cmd, sandbox_env(home, cwd), cwd, log_path, timeout_s)
+    log = log_path.read_text(errors="replace") if log_path.is_file() else ""
+    code, status = classify_sandbox(rc, log)
+    oc = Outcome(code, status, f"runner exit {rc} (venue {SANDBOX_VENUE}, code {code_sha[:12]})")
+    if code != EXIT_OK:
+        changed = git("status", "--porcelain", "--", *results_paths(pid or "x"), cwd=cwd).stdout.strip()
+        if changed:
+            oc.detail += f"; WARNING: results paths changed although the run failed:\n{changed}"
+        return oc
+    oc.verdict, oc.bars = read_results(cwd, pid)
+    paths = results_paths(pid or "x")
+    missing = [p for p in paths[:2] if not (cwd / p).is_file()]
+    if missing:
+        return Outcome(EXIT_FAILED, "no_results", f"runner exited 0 but wrote no {missing}")
+    git("add", "--", *paths, cwd=cwd)
+    staged = git("diff", "--cached", "--name-only", cwd=cwd).stdout.split()
+    stray = [s for s in staged if s not in paths]
+    if stray:
+        return Outcome(EXIT_FAILED, "stray_staged", f"refusing to commit files outside the results paths: {stray}")
+    msg = RESULTS_COMMIT.format(prereg=prereg, venue=SANDBOX_VENUE, sha12=code_sha[:12])
+    c = git("commit", "-q", "-m", msg, cwd=cwd)
+    if c.returncode != 0:
+        return Outcome(EXIT_FAILED, "commit_failed", c.stderr.strip()[:300])
+    oc.files = staged
+    oc.detail += f"; committed {len(staged)} files: push the branch"
+    return oc
+
+
+def _run_logged(cmd: list[str], env: dict[str, str], cwd: Path, log_path: Path, timeout_s: float) -> int | None:
+    with log_path.open("w") as f:
+        try:
+            return subprocess.run(cmd, cwd=cwd, env=env, stdout=f, stderr=subprocess.STDOUT, timeout=timeout_s,
+                                  check=False).returncode
+        except subprocess.TimeoutExpired:
+            f.write(f"\n[sandbox-run] timed out after {timeout_s / 60:.0f} min\n")
+            return None
+
+
 # ===================================================================== CLI
 def detect_repo() -> str | None:
     if os.environ.get("GITHUB_REPOSITORY"):
@@ -538,7 +652,8 @@ def summarize(oc: Outcome, out: Path | None) -> str:
             lines.append(f"    {'PASS' if b.get('ok') else 'FAIL'}  {b.get('bar', '')}  [{b.get('detail', '')}]")
     if oc.files and out:
         lines.append(f"  artifact: {len(oc.files)} files in {out}")
-    if out and oc.status in ("runner_refused", "runner_nonzero", "research_failed"):
+    if out and oc.status in ("runner_refused", "runner_nonzero", "research_failed", "data_unavailable",
+                             "sandbox_timeout"):
         tail = runner_log_tail(out)
         if tail:
             lines += ["  runner.log (tail):", *("    " + ln for ln in tail.splitlines())]
@@ -555,13 +670,16 @@ def _write_summary(oc: Outcome, out: Path) -> None:
 def main(argv: list[str] | None = None, *, http: Http | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for name in ("precheck", "validate", "run", "status", "open-pr"):
+    for name in ("precheck", "validate", "run", "sandbox-run", "status", "open-pr"):
         sp = sub.add_parser(name)
         sp.add_argument("--repo", default=None)
-        if name in ("validate", "run", "open-pr"):
+        if name in ("validate", "run", "sandbox-run", "open-pr"):
             sp.add_argument("--branch", required=True)
-        if name in ("validate", "run", "status"):
+        if name in ("validate", "run", "sandbox-run", "status"):
             sp.add_argument("--prereg", required=name != "status")
+        if name == "sandbox-run":
+            sp.add_argument("--out", default=None, help="new directory: runner.log, summary.json, the empty HOME")
+            sp.add_argument("--base", default="origin/main")
         if name in ("run", "status"):
             sp.add_argument("--out", default=None, help="artifact directory (default: a new temp dir)")
             sp.add_argument("--timeout-min", type=float, default=60.0)
@@ -583,6 +701,12 @@ def main(argv: list[str] | None = None, *, http: Http | None = None) -> int:
         errs = local_checks(a.branch, a.prereg, a.base)
         print("\n".join(f"INVALID: {e}" for e in errs) if errs else f"OK: {a.prereg} on {a.branch}")
         return EXIT_INVALID if errs else EXIT_OK
+    if a.cmd == "sandbox-run":
+        out = Path(a.out) if a.out else Path(os.environ.get("TMPDIR", "/tmp")) / f"research-sandbox-{os.getpid()}"
+        oc = sandbox_run(a.branch, a.prereg, out, a.base)
+        _write_summary(oc, out)
+        print(summarize(oc, out))
+        return oc.code
 
     repo = a.repo or detect_repo()
     token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")

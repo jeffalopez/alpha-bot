@@ -110,9 +110,9 @@ def sandbox(tmp_path, monkeypatch):
         _git(repo, "add", str(path))
         _git(repo, "commit", "-q", "-m", msg)
 
-    def runner(path: Path, provider=None) -> RR.Runner:
+    def runner(path: Path, provider=None, **kw) -> RR.Runner:
         return RR.Runner(path, provider=provider or FakeProvider(), registry=rd / "trials.csv", research_dir=rd,
-                         repo=repo, log=lambda _m: None, spa_boot=200, check_code=False)
+                         repo=repo, log=lambda _m: None, spa_boot=200, check_code=False, **kw)
 
     return {"repo": repo, "rd": rd, "commit": commit, "runner": runner}
 
@@ -271,6 +271,117 @@ def test_end_to_end_run_logs_gates_verdict_and_refuses_edits_after_the_run(sandb
     with pytest.raises(RR.RunnerRefused, match="edited after its first run"):
         sandbox["runner"](p).run()
     assert len(list(csv.DictReader((sandbox["rd"] / "trials.csv").open()))) == n
+
+
+@pytest.mark.parametrize("window, bar, needle", [
+    ({"name": "INTL"}, {"window": "INTL", "metric": "spa_p", "op": "<=", "value": 0.1}, "spa_p in INTL"),
+    ({"name": "DEEPHIST", "start": "1928-01-31", "end": "1960-12-31"},
+     {"window": "DEEPHIST", "metric": "spa_p_volmatched", "op": "<=", "value": 0.1}, "spa_p_volmatched in DEEPHIST"),
+    ({"name": "DEEPHIST"}, {"window": "DEEPHIST", "metric": "speed_limit_pass", "op": "==", "value": 1},
+     "speed_limit_pass in DEEPHIST"),
+    ({"name": "DEEPHIST"}, {"window": "DEEPHIST", "metric": "psr_excess", "op": ">=", "value": 0.8}, "psr_excess"),
+    ({"name": "DEEPHIST"}, {"window": "DEEPHIST", "metric": "sharpe", "op": ">", "ref": "b1.dsr"}, "dsr in DEEPHIST"),
+])
+def test_bars_the_runner_never_computes_are_refused(tmp_path, window, bar, needle):
+    """A bar on a metric the runner never computes in that window (no SPA on INTL/DEEPHIST; no PSR/DSR/speed limit
+    on DEEPHIST) would be a guaranteed FAIL: the schema refuses it, so the engineer fixes the prereg before
+    committing it (queue entry r31-oos has INTL + DEEPHIST windows only)."""
+    fm = {**BASE, "windows": ["DEV", window], "bars": [BASE["bars"][0], bar]}
+    errs = P.validate(write_prereg(tmp_path / "x.md", fm))
+    assert any(needle in e and "could never pass" in e for e in errs), errs
+
+
+def test_metrics_the_runner_computes_on_intl_and_deephist_still_validate(tmp_path):
+    fm = {**BASE, "windows": [{"name": "INTL"}, {"name": "DEEPHIST", "start": "1928-01-31", "end": "1960-12-31"}],
+          "comparators": [],
+          "bars": [{"window": "INTL", "metric": "sharpe_tbill", "op": ">", "ref": "bench.sharpe_tbill", "min_count": 5},
+                   {"window": "INTL", "metric": "speed_limit_pass", "op": "==", "value": 1, "min_count": 7},
+                   {"window": "INTL", "metric": "psr_excess", "op": ">=", "value": 0.5},
+                   {"window": "DEEPHIST", "metric": "abs_max_drawdown", "op": "<=", "ref": "bench.abs_max_drawdown",
+                    "times": 0.7}]}
+    assert P.validate(write_prereg(tmp_path / "ok.md", fm)) == []
+
+
+def test_family_spa_refuses_when_earlier_family_trials_have_no_saved_returns(sandbox, monkeypatch, tmp_path):
+    """A fresh venue (GitHub runner, the routine's sandbox) has an empty return store. Without a rebuild, a second
+    idea of a family with an SPA bar would get an SPA over a silently smaller family (p biased down): the runner
+    refuses before running (nothing logged). Without an SPA bar it runs, and the gate fails closed."""
+    first = write_prereg(sandbox["repo"] / "research" / "prereg" / "f1.md", BASE)
+    sandbox["commit"](first)
+    sandbox["runner"](first).run()                                   # family t_crash: trials with saved returns
+    n0 = len(list(csv.DictReader((sandbox["rd"] / "trials.csv").open())))
+    empty = tmp_path / "fresh_runner_returns"
+    empty.mkdir()
+    monkeypatch.setenv("ALPHA_BOT_RETURNS_DIR", str(empty))          # the new venue: no saved series
+
+    second = write_prereg(sandbox["repo"] / "research" / "prereg" / "f2.md", {**BASE, "id": "t-crash-two"})
+    sandbox["commit"](second)
+    with pytest.raises(RR.RunnerRefused, match="no saved return series on this venue"):
+        sandbox["runner"](second, rebuild_family=False).run()
+    assert len(list(csv.DictReader((sandbox["rd"] / "trials.csv").open()))) == n0      # nothing logged
+    monkeypatch.delenv("ALPHA_BOT_RETURNS_DIR")                       # back on the venue that has them
+    assert sandbox["runner"](second).family_returns_missing(P.parse(second)) == []
+    monkeypatch.setenv("ALPHA_BOT_RETURNS_DIR", str(empty))
+
+    # another spec (else its own saved series would share f1's content hashes and refill the store)
+    no_spa = {**BASE, "id": "t-crash-three", "params": {"cash_symbol": "CASH", "band": 0.2},
+              "bars": [b for b in BASE["bars"] if b["metric"] != "spa_p"]}
+    third = write_prereg(sandbox["repo"] / "research" / "prereg" / "f3.md", no_spa)
+    sandbox["commit"](third)
+    res = sandbox["runner"](third, rebuild_family=False).run()
+    dev = res["gates"]["spa"]["DEV"]
+    assert dev["p"] is None and "fail closed" in dev["why"] and dev["missing"]
+    assert "had no saved returns here" in (sandbox["rd"] / "results" / "t-crash-three.md").read_text()
+
+
+def test_family_returns_are_rebuilt_from_committed_preregs_on_a_fresh_venue(sandbox, monkeypatch, tmp_path):
+    """The routine's sandbox starts empty every day: the runner re-executes the earlier family members' own,
+    unchanged preregs, stores a series only if it reproduces the registry hash bit for bit, logs nothing for them,
+    and then runs the new prereg with the complete family SPA."""
+    first = write_prereg(sandbox["repo"] / "research" / "prereg" / "f1.md", BASE)
+    sandbox["commit"](first)
+    r1 = sandbox["runner"](first).run()
+    monkeypatch.setenv("ALPHA_BOT_RETURNS_DIR", str(tmp_path / "day1"))
+    second = write_prereg(sandbox["repo"] / "research" / "prereg" / "f2.md",
+                          {**BASE, "id": "t-crash-two", "params": {"cash_symbol": "CASH", "band": 0.2}})
+    sandbox["commit"](second)
+    n0 = len(list(csv.DictReader((sandbox["rd"] / "trials.csv").open())))
+    runs0 = (sandbox["rd"] / "prereg_runs.csv").read_text()
+    res = sandbox["runner"](second).run()
+    rb = res["family_rebuild"]
+    assert rb["rebuilt"] and not rb["unresolved"] and {x["prereg"] for x in rb["rebuilt"]} == {"t-crash"}
+    want = {r["returns_hash"] for r in r1["runs"]}
+    assert {x["returns_hash"] for x in rb["rebuilt"]} <= want
+    assert all((tmp_path / "day1" / f"{h}.parquet").is_file() for h in want)   # the whole family is back
+    rows = list(csv.DictReader((sandbox["rd"] / "trials.csv").open()))
+    assert len(rows) == n0 + res["rows_logged"]                                  # only the new prereg's rows
+    assert all("[prereg:t-crash-two@" in r["notes"] for r in rows[n0:])
+    assert (sandbox["rd"] / "prereg_runs.csv").read_text().startswith(runs0.rstrip("\n").split("\n")[0])
+    dev = res["gates"]["spa"]["DEV"]
+    assert dev["p"] is not None and not dev["missing"] and any(m.startswith("registry:") for m in dev["members"])
+
+    # a member prereg edited after its run can't be trusted to rebuild: unresolved, and the SPA bar refuses
+    monkeypatch.setenv("ALPHA_BOT_RETURNS_DIR", str(tmp_path / "day2"))
+    first.write_text(first.read_text().replace("# prose", "# prose, edited"))
+    sandbox["commit"](first, "edit")
+    third = write_prereg(sandbox["repo"] / "research" / "prereg" / "f3.md",
+                         {**BASE, "id": "t-crash-three", "params": {"cash_symbol": "CASH", "band": 0.3}})
+    sandbox["commit"](third)
+    rr = sandbox["runner"](third)
+    with pytest.raises(RR.RunnerRefused, match="did not reproduce them"):
+        rr.run()
+    assert any("differs" in u["why"] for u in rr.rebuild_report["unresolved"])
+
+
+def test_venue_label(monkeypatch):
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    monkeypatch.setenv(RR.VENUE_ENV, "routine_sandbox")
+    assert RR.venue() == "routine_sandbox"
+    monkeypatch.setenv(RR.VENUE_ENV, "Bad Venue; rm")
+    assert RR.venue() == "github_actions"
+    monkeypatch.delenv(RR.VENUE_ENV)
+    monkeypatch.delenv("GITHUB_ACTIONS")
+    assert RR.venue() == "local"
 
 
 def test_intl_window_counts_countries(sandbox):

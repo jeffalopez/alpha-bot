@@ -76,6 +76,13 @@ METRICS = ("sharpe", "sharpe_tbill", "cagr", "vol", "max_drawdown", "abs_max_dra
            "sharpe_vs_bench", "dsr", "speed_limit_pass", "speed_limit_cost", "n_obs")
 WINDOW_METRICS = ("spa_p", "spa_p_volmatched")   # computed once per window over the family
 BENCH_METRICS = ("sharpe", "sharpe_tbill", "cagr", "vol", "max_drawdown", "abs_max_drawdown")
+# Metrics the runner never computes in a window (runner.gates / runner._deep): a bar on one could never pass.
+# INTL has one series per country and DEEPHIST is monthly, so no family SPA; DEEPHIST also has no daily excess
+# series vs SPY (no PSR / DSR) and no speed limit.
+NOT_COMPUTED: dict[str, frozenset[str]] = {
+    "INTL": frozenset(WINDOW_METRICS),
+    "DEEPHIST": frozenset(WINDOW_METRICS) | {"psr_excess", "dsr", "speed_limit_pass", "speed_limit_cost"},
+}
 TOP_KEYS = {"schema", "id", "kind", "family", "strategy", "params", "free_params", "plateau", "data", "benchmark",
             "costs", "speed_limit_basis", "windows", "comparators", "bars", "rerun_of", "notes"}
 REQUIRED = ("schema", "id", "kind", "strategy", "params", "free_params", "data", "benchmark", "costs", "windows",
@@ -419,6 +426,13 @@ def parse(path: Path | str, *, strict: bool = True) -> Prereg:
         if b.bps is not None and b.window in names and b.bps not in windows[[w.name for w in windows].index(
                 b.window)].bps:
             errors.append(f"bars[{i}].bps: {b.bps:g} is not a cost run in window {b.window}")
+    for i, b in enumerate(bars):
+        never = NOT_COMPUTED.get(b.window, frozenset())
+        ref_metric = b.ref.partition(".")[2] if b.ref else None
+        for m in sorted({b.metric, ref_metric} & never):
+            errors.append(f"bars[{i}]: the runner does not compute {m} in {b.window} windows (no family SPA on "
+                          "INTL/DEEPHIST; no PSR, DSR or speed limit on DEEPHIST), so this bar could never pass: "
+                          "put it on a DEV or PRE_DEV window, or drop it and say why in §7")
     if kind == "trial":   # CLAUDE.md §6 required gates for new candidates
         if not any(b.metric == "spa_p" for b in bars):
             errors.append("kind trial: bars must include the Hansen SPA gate (metric spa_p, CLAUDE.md §6)")

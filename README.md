@@ -409,14 +409,15 @@ being able to cheat or to trade.
 **The daily research engineer.** A cloud Claude routine (prompt and settings: `ops/routines/research_engineer.md`)
 runs this loop once a day at 23:00 UTC, without anyone:
 
-1. It checks the budget first (`python scripts/research_dispatch.py precheck`). "Try tomorrow" (exit 75) means it
-   stops without writing anything.
-2. It picks the top `queued` idea from `research/QUEUE.md`, at most one a day.
-3. It writes the pre-registration and commits it first, then the strategy code and tests, on its own branch
+1. It picks the top `queued` idea from `research/QUEUE.md`, at most one a day.
+2. It writes the pre-registration and commits it first, then the strategy code and tests, on its own branch
    `research/<id>`.
-4. It starts the GitHub run with `scripts/research_dispatch.py run`. The helper refuses a branch that touches
-   anything outside strategy code, tests, `research/` and the docs. It dispatches at most once a day and waits for
-   the result.
+3. It runs the research runner **in its own cloud session** (`scripts/research_dispatch.py sandbox-run`: no GitHub
+   Actions minutes; fresh free data, no secrets, an empty home directory; earlier family members' saved returns are
+   rebuilt from their own preregs) and commits the same result files the Actions run would. The helper refuses a
+   branch that touches anything outside strategy code, tests, `research/` and the docs.
+4. Only if the cloud session can't download the data (exit 6), or the idea needs Alpaca data, it falls back to the
+   GitHub run (`precheck`, then `run`: spare minutes only; "try tomorrow", exit 75, means it stops).
 5. It writes up the verdict on the branch and opens a draft pull request.
 
 The main Claude session reviews and merges those pull requests: research never reaches `main` (or trading) on its
