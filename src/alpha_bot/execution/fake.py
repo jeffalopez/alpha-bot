@@ -26,12 +26,22 @@ documented in research/audit/2026-11_data_broker_ops_audit.md (staff forum + doc
   rejected (the one order-type assumption the audit could not verify before 2026-11-02).
 Fractional ``opg``/``cls`` orders are always rejected (Alpaca's rule, model or not). None (default) = the
 original behaviour, unchanged.
+
+`api=ApiModel(...)` (optional; None = off, the default) models Alpaca's trading API at the request level: every
+broker call costs a seeded latency of virtual time (advances `now`; `elapsed_s` / `monotonic()` count it and
+`sleep(s)` adds to it, so a client can pace and back off in virtual time), and a call that would make more than
+`limit_per_min` calls in the rolling 60 s answers HTTP 429 (not executed, not counted). `api_log` records every
+call (t, method, status). `lose_response={"submit_order": [exc, ...]}` (any mode) executes the call and then
+raises: the ambiguous "the POST landed but the response was lost" failure. `FakeTradingClient(fb)` exposes a
+FakeBroker as an alpaca-py raw-data `TradingClient`, so the real `AlpacaBroker` (pacing, retries, idempotent
+submit) can be driven end to end against it.
 """
 from __future__ import annotations
 
 import itertools
 import math
 import random
+from collections import deque
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
@@ -68,6 +78,16 @@ class PaperFillModel:
         return dict(self.spread_by_symbol).get(symbol, self.spread_bps) / 1e4
 
 
+@dataclass(frozen=True)
+class ApiModel:
+    """Request-level trading-API model for `FakeBroker` (see the module docstring). Alpaca: 200 requests/min per
+    account (research/topics/broker-alpaca-live.md); measured paper latency from the Mac ~85 ms warm."""
+    limit_per_min: int = 200
+    latency_s: tuple[float, float] = (0.15, 0.40)
+    seed: int = 0
+    exempt: tuple[str, ...] = ()        # methods outside the limit (Alpaca's /v2/clock has its own 1000/min)
+
+
 def weekday_sessions(start: date, end: date, holidays: set[date] | None = None) -> list[date]:
     holidays = holidays or set()
     return [d.date() for d in pd.bdate_range(start, end) if d.date() not in holidays]
@@ -80,8 +100,14 @@ class FakeBroker:
                  prices: dict[str, float] | None = None, now: datetime | None = None,
                  assets: dict[str, AssetInfo] | None = None, holidays: set[date] | None = None,
                  early_closes: dict[date, time] | None = None, margin_multiplier: float | None = None,
-                 fill_model: PaperFillModel | None = None) -> None:
+                 fill_model: PaperFillModel | None = None, api: ApiModel | None = None) -> None:
         self.cash = cash
+        self.api = api
+        self._api_rng = random.Random(api.seed) if api is not None else None
+        self._api_window: deque[float] = deque()
+        self.api_log: list[tuple[float, str, int]] = []
+        self.elapsed_s = 0.0
+        self.lose_response: dict[str, list[Exception]] = {}
         self.fill_model = fill_model
         self._rng = random.Random(fill_model.seed) if fill_model is not None else None
         self.margin_multiplier = margin_multiplier
@@ -99,9 +125,45 @@ class FakeBroker:
 
     # -------------------------------------------------------------- helpers
     def _maybe_fail(self, name: str) -> None:
+        self._api_call(name)
         q = self.fail.get(name)
         if q:
             raise q.pop(0)
+
+    def sleep(self, seconds: float) -> None:
+        """Virtual sleep: advances `now` and `elapsed_s`."""
+        if seconds > 0:
+            self.elapsed_s += seconds
+            self.now = self.now + timedelta(seconds=seconds)
+
+    def monotonic(self) -> float:
+        return self.elapsed_s
+
+    def _api_call(self, name: str) -> None:
+        m = self.api
+        if m is None:
+            return
+        assert self._api_rng is not None
+        self.sleep(self._api_rng.uniform(*m.latency_s))
+        t = self.elapsed_s
+        if name not in m.exempt:
+            while self._api_window and t - self._api_window[0] >= 60.0:
+                self._api_window.popleft()
+            if len(self._api_window) >= m.limit_per_min:
+                self.api_log.append((t, name, 429))
+                raise BrokerError('{"code":42910000,"message":"rate limit exceeded"}', 429)
+            self._api_window.append(t)
+        self.api_log.append((t, name, 200))
+
+    def max_calls_per_window(self, window_s: float = 60.0, exclude: tuple[str, ...] = ()) -> int:
+        """Most successful calls in any rolling `window_s` of `api_log` (pacing checks)."""
+        ts = [t for t, n, c in self.api_log if c == 200 and n not in exclude]
+        best, j = 0, 0
+        for i, t in enumerate(ts):
+            while t - ts[j] >= window_s:
+                j += 1
+            best = max(best, i - j + 1)
+        return best
 
     def _settle(self) -> None:
         """Paper model: cancel the remainder of partially filled auction orders once their cancel time passed."""
@@ -269,6 +331,9 @@ class FakeBroker:
                             "submitted_at": self.now.astimezone(UTC), "order_type": order.order_type,
                             "limit_price": order.limit_price}
         self.submitted.append(order)
+        lost = self.lose_response.get("submit_order")
+        if lost:
+            raise lost.pop(0)
         return oid
 
     # -------------------------------------------------------------- ExecutionBroker
@@ -320,6 +385,72 @@ class FakeBroker:
             return {s: AssetInfo(s, True, True, f"{s} ETF" if s in ("SPY", "BIL", "QQQ") else f"{s} Inc")
                     for s in symbols}
         return {s: self.assets[s] for s in symbols if s in self.assets}
+
+
+class FakeTradingClient:
+    """alpaca-py `TradingClient(raw_data=True)` look-alike over a `FakeBroker` (raw dicts in, raw dicts out), so
+    `AlpacaBroker(settings, client=FakeTradingClient(fb), sleep=fb.sleep, clock=fb.monotonic)` runs the real
+    adapter (pacing, retries, by-client-id lookups) against the fake, in the fake's virtual time."""
+
+    def __init__(self, fb: FakeBroker) -> None:
+        self.fb = fb
+
+    @staticmethod
+    def _order(o: OrderInfo) -> dict:
+        def iso(d):
+            return d.isoformat() if d is not None else None
+        return {"id": o.id, "client_order_id": o.client_order_id, "symbol": o.symbol, "side": o.side,
+                "qty": str(o.qty), "filled_qty": str(o.filled_qty),
+                "filled_avg_price": None if o.filled_avg_price is None else str(o.filled_avg_price),
+                "status": o.status, "time_in_force": o.time_in_force, "submitted_at": iso(o.submitted_at),
+                "order_type": o.order_type, "limit_price": None if o.limit_price is None else str(o.limit_price),
+                "filled_at": iso(o.filled_at)}
+
+    def get_account(self) -> dict:
+        a = self.fb.get_account()
+        bp = a.order_buying_power if a.order_buying_power is not None else a.cash
+        return {"equity": str(a.equity), "cash": str(a.cash), "buying_power": str(bp),
+                "non_marginable_buying_power": str(a.buying_power), "last_equity": str(a.last_equity),
+                "account_number": a.account_number or "PAFAKE", "status": "ACTIVE"}
+
+    def get_all_positions(self) -> list[dict]:
+        return [{"symbol": p.symbol, "qty": str(p.qty), "market_value": str(p.market_value)}
+                for p in self.fb.get_positions().values()]
+
+    def submit_order(self, req) -> dict:
+        def val(x):
+            return getattr(x, "value", x)
+        lp = getattr(req, "limit_price", None)
+        oid = self.fb.submit_order(OrderRequest(req.symbol, float(req.qty), Side(val(req.side)),
+                                                val(req.time_in_force), req.client_order_id,
+                                                "limit" if lp is not None else "market", lp))
+        return {"id": oid, "client_order_id": req.client_order_id}
+
+    def get_orders(self, req) -> list[dict]:
+        status = getattr(req.status, "value", req.status) or "all"
+        return [self._order(o) for o in self.fb.get_orders(after=req.after, status=status)]
+
+    def get_order_by_client_id(self, cid: str) -> dict:
+        o = self.fb.get_order_by_client_id(cid)
+        if o is None:
+            raise BrokerError('{"code":40410000,"message":"order not found"}', 404)
+        return self._order(o)
+
+    def cancel_order_by_id(self, oid: str) -> None:
+        self.fb.cancel_order(oid)
+
+    def get_clock(self) -> dict:
+        c = self.fb.get_clock()
+        return {"timestamp": c.timestamp.isoformat(), "is_open": c.is_open}
+
+    def get_calendar(self, req) -> list[dict]:
+        return [{"date": str(s.date), "open": f"{s.open:%H:%M}", "close": f"{s.close:%H:%M}"}
+                for s in self.fb.get_calendar(req.start, req.end)]
+
+    def get_all_assets(self, req) -> list[dict]:
+        syms = sorted(set(self.fb.prices) | set(self.fb.qty) | set(self.fb.assets or {}))
+        return [{"symbol": a.symbol, "tradable": a.tradable, "fractionable": a.fractionable, "name": a.name,
+                 "status": a.status} for a in self.fb.get_assets(syms).values()]
 
 
 class FakeData:

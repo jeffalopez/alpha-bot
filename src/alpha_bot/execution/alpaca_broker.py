@@ -5,18 +5,25 @@
 - Every client is created with `raw_data=True`, and responses are parsed here. That sidesteps
   alpaca-py 0.44 model-validation crashes such as the unknown `TXSE` exchange enum in
   `get_all_assets`.
-- Transient failures (network errors, timeouts, 429, 5xx) are retried with backoff and then
-  raised as `BrokerError`. Order submission is safe to retry because every order carries a
-  deterministic `client_order_id`: after ANY failed POST we look the id up first
-  (GET /v2/orders:by_client_order_id), so an order that exists resolves to that order whatever the
-  error text says. The (undocumented) duplicate-id text is only a fallback when the lookup misses.
+- Transient failures (network errors, timeouts, 429, 5xx) are retried with jittered exponential backoff (a 429
+  waits at least until the `Retry-After` / `X-RateLimit-Reset` header, capped at 60 s) and then raised as
+  `BrokerError`. Order submission is safe to retry because every order carries a deterministic
+  `client_order_id`: after ANY failed POST we look the id up first (GET /v2/orders:by_client_order_id), so an
+  order that exists resolves to that order whatever the error text says. The (undocumented) duplicate-id
+  text is only a fallback when the lookup misses.
+- Pacing (`RequestPacer`): every trading-API request (GETs included: clock, account, positions, order lookups,
+  and the POSTs) waits for a slot in a rolling 60 s window of `pace_per_min` (default 170) requests, under
+  Alpaca's 200/min per account (research/topics/broker-alpaca-live.md). alpaca-py's own silent 429 retry
+  (3 × a fixed 3 s, invisible to the pacer) is turned off on the clients built here, so every attempt is paced.
 - Research lock: with `ALPHA_BOT_RESEARCH_ONLY=1` (always set by the research runner and research-run.yml)
   `submit_order` and `cancel_order` raise `ResearchOnlyRefused` before touching the client.
 """
 from __future__ import annotations
 
 import os
+import random
 import time
+from collections import deque
 from collections.abc import Callable
 from datetime import date, datetime
 from typing import Any, TypeVar
@@ -82,6 +89,52 @@ def _is_transient(e: Exception) -> bool:
     return code is not None and (code == 429 or code >= 500)
 
 
+def _rate_limit_wait(e: Exception, now: Callable[[], float] = time.time) -> float | None:
+    """Seconds a 429 response asks us to wait (`Retry-After`, else `X-RateLimit-Reset` epoch), capped at 60."""
+    headers = getattr(getattr(e, "response", None), "headers", None)
+    if not headers:
+        return None
+    try:
+        if headers.get("Retry-After") is not None:
+            return min(max(float(headers["Retry-After"]), 0.0), 60.0)
+        if headers.get("X-RateLimit-Reset") is not None:
+            return min(max(float(headers["X-RateLimit-Reset"]) - now(), 0.0), 60.0)
+    except (TypeError, ValueError):
+        return None
+    return None
+
+
+class RequestPacer:
+    """Client-side rate limit: at most `max_calls` requests in any rolling `per_s` window. `acquire()` blocks
+    (via `sleep`) until a slot is free. Works with a no-op `sleep` too (virtual time: the slot is booked at the
+    time it would have been free), so it never spins."""
+
+    def __init__(self, max_calls: int = 170, per_s: float = 60.0, clock: Callable[[], float] = time.monotonic,
+                 sleep: Callable[[float], None] = time.sleep) -> None:
+        if max_calls < 1:
+            raise ValueError("max_calls must be >= 1")
+        self.max_calls, self.per_s, self._clock, self._sleep = max_calls, per_s, clock, sleep
+        self._t: deque[float] = deque()
+        self.calls = 0
+        self.waited_s = 0.0
+
+    def acquire(self) -> float:
+        now = self._clock()
+        while self._t and now - self._t[0] >= self.per_s:
+            self._t.popleft()
+        wait = 0.0
+        if len(self._t) >= self.max_calls:
+            wait = max(self._t[0] + self.per_s - now, 0.0)
+            if wait > 1e-9:
+                self._sleep(wait)
+                self.waited_s += wait
+            self._t.popleft()
+            now = max(self._clock(), now + wait)
+        self._t.append(now)
+        self.calls += 1
+        return wait
+
+
 def _is_duplicate_id_error(e: Exception) -> bool:
     """Best-effort reading of a duplicate-client-id rejection (Alpaca's text is not documented: used only
     when the by-client-id lookup can't find the order). Needs a 4xx (or no code) AND a message about the
@@ -108,7 +161,9 @@ class AlpacaBroker:
     paper = True
 
     def __init__(self, settings: Settings | None = None, client: Any | None = None, retries: int = 3,
-                 backoff_s: float = 2.0, sleep: Callable[[float], None] = time.sleep) -> None:
+                 backoff_s: float = 2.0, sleep: Callable[[float], None] = time.sleep,
+                 pace_per_min: int | None = 170, clock: Callable[[], float] = time.monotonic,
+                 rng: random.Random | None = None) -> None:
         s = settings or load_settings()
         if s.mode is not TradingMode.PAPER:
             raise LiveBrokerRefused("AlpacaBroker is paper-only; live trading is not enabled in this codebase.")
@@ -117,23 +172,40 @@ class AlpacaBroker:
             if not s.api_key or not s.secret_key:
                 raise BrokerError("Missing ALPACA_API_KEY / ALPACA_SECRET_KEY")
             client = TradingClient(s.api_key, s.secret_key, paper=True, raw_data=True)
+            if hasattr(client, "_retry"):
+                client._retry = 0     # alpaca-py's own 429 retry bypasses the pacer; ours (jittered) replaces it
         self.client = client
         self.retries = retries
         self.backoff_s = backoff_s
         self._sleep = sleep
+        self._rng = rng or random.Random()
+        self.pacer = RequestPacer(pace_per_min, 60.0, clock, sleep) if pace_per_min else None
         self._assets: dict[str, AssetInfo] | None = None
 
     # ------------------------------------------------------------ plumbing
+    def _paced(self, fn: Callable[[], T]) -> T:
+        """One HTTP request, after waiting for a pacing slot."""
+        if self.pacer is not None:
+            self.pacer.acquire()
+        return fn()
+
+    def _backoff(self, attempt: int, e: Exception | None = None) -> float:
+        """Jittered exponential backoff (×0.5–1.5); a 429 waits at least what its headers ask."""
+        d = self.backoff_s * (2 ** attempt) * self._rng.uniform(0.5, 1.5)
+        if e is not None and _status_code(e) == 429:
+            d = max(d, _rate_limit_wait(e) or 0.0)
+        return d
+
     def _call(self, what: str, fn: Callable[[], T]) -> T:
         last: Exception | None = None
         for attempt in range(self.retries + 1):
             try:
-                return fn()
+                return self._paced(fn)
             except Exception as e:  # noqa: BLE001 - classify and re-raise as BrokerError
                 last = e
                 if not _is_transient(e) or attempt == self.retries:
                     break
-                self._sleep(self.backoff_s * (2 ** attempt))
+                self._sleep(self._backoff(attempt, e))
         raise BrokerError(f"{what} failed: {type(last).__name__}: {last}", _status_code(last)) from last
 
     # ------------------------------------------------------------ Broker
@@ -180,7 +252,7 @@ class AlpacaBroker:
         refuse_if_research_only(f"submit {order.symbol}")     # before anything else, incl. the request build
         req = self.build_request(order)
         try:
-            o = self.client.submit_order(req)
+            o = self._paced(lambda: self.client.submit_order(req))
             return str(o["id"])
         except Exception as e:  # noqa: BLE001
             cid = order.client_order_id
@@ -200,12 +272,12 @@ class AlpacaBroker:
             if cid and _is_transient(e):
                 # The POST may have landed. Look before retrying (client id makes the retry safe anyway).
                 for attempt in range(self.retries):
-                    self._sleep(self.backoff_s * (2 ** attempt))
+                    self._sleep(self._backoff(attempt, e))
                     try:
                         existing = self.get_order_by_client_id(cid)
                         if existing is not None:
                             return existing.id
-                        return str(self.client.submit_order(req)["id"])
+                        return str(self._paced(lambda: self.client.submit_order(req))["id"])
                     except Exception as e2:  # noqa: BLE001
                         if not _is_transient(e2):
                             raise BrokerError(f"submit {cid} failed: {e2}", _status_code(e2)) from e2
