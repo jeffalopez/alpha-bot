@@ -13,6 +13,7 @@
     "max_retries": 3,
     "mode": "collar"
    },
+   "postopen": true,
    "reason": "bootstrap",
    "trade": true,
    "weights": {
@@ -34,13 +35,23 @@
   "fill_date": "2026-11-02",
   "partial_repairs": 0,
   "postopen": {
-   "status": "due",
+   "at": "2026-11-02T10:15:21-05:00",
+   "budget": 995000.0,
+   "clipped": true,
+   "orders": [
+    "ab-20261102-slot8-028f07-BIL-bp",
+    "ab-20261102-slot8-028f07-DBC-bp",
+    "ab-20261102-slot8-028f07-EFA-bp",
+    "ab-20261102-slot8-028f07-SPY-bp"
+   ],
+   "status": "submitted",
    "symbols": [
     "BIL",
     "DBC",
     "EFA",
     "SPY"
-   ]
+   ],
+   "why": null
   },
   "reason": "bootstrap",
   "repair_attempts": 0,
@@ -89,6 +100,17 @@
   },
   "fill_date": "2026-11-02",
   "orders": {
+   "ab-20261102-slot8-028f07-BIL-bp": {
+    "leg": "p",
+    "limit_price": 93.21,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 91.39,
+    "qty": 2938.168815,
+    "side": "buy",
+    "symbol": "BIL",
+    "tif": "day"
+   },
    "ab-20261102-slot8-028f07-BIL-bw": {
     "leg": "w",
     "limit_price": 93.21,
@@ -97,6 +119,17 @@
     "side": "buy",
     "symbol": "BIL",
     "tif": "opg"
+   },
+   "ab-20261102-slot8-028f07-DBC-bp": {
+    "leg": "p",
+    "limit_price": 34.28,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 33.61,
+    "qty": 1390.338634,
+    "side": "buy",
+    "symbol": "DBC",
+    "tif": "day"
    },
    "ab-20261102-slot8-028f07-DBC-bw": {
     "leg": "w",
@@ -107,6 +140,17 @@
     "symbol": "DBC",
     "tif": "opg"
    },
+   "ab-20261102-slot8-028f07-EFA-bp": {
+    "leg": "p",
+    "limit_price": 105.43,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 103.37,
+    "qty": 712.018879,
+    "side": "buy",
+    "symbol": "EFA",
+    "tif": "day"
+   },
    "ab-20261102-slot8-028f07-EFA-bw": {
     "leg": "w",
     "limit_price": 105.43,
@@ -115,6 +159,17 @@
     "side": "buy",
     "symbol": "EFA",
     "tif": "opg"
+   },
+   "ab-20261102-slot8-028f07-SPY-bp": {
+    "leg": "p",
+    "limit_price": 770.83,
+    "order_type": "limit",
+    "pass": "postopen",
+    "prior_close": 755.72,
+    "qty": 776.311671,
+    "side": "buy",
+    "symbol": "SPY",
+    "tif": "day"
    },
    "ab-20261102-slot8-028f07-SPY-bw": {
     "leg": "w",
