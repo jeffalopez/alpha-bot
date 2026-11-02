@@ -36,6 +36,7 @@ from datetime import date
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from alpha_bot.execution.postopen import topped_up as po_topped_up
 from alpha_bot.monitor.records import BAD, PaperRecords, alerts_log_for, classify, retry
 from alpha_bot.monitor.tiers import DEGRADE, HALT_SAFE, LOG, Finding
 
@@ -99,7 +100,7 @@ def heartbeat_findings(rec: PaperRecords, days: list[date], d: date, expect_from
         out.append(Finding("engine_alerts", LOG, "; ".join(rep["alerts"])[:900],
                            {"report": f"{rec.report_rel}/{d}.json", "alerts": rep["alerts"][:20],
                             "run_ids": ev.get("run_ids", [])}))
-    if rep.get("bp_clipped"):
+    if rep.get("bp_clipped") and not po_topped_up(rec.report_dir, str(d)):   # B2: the post-open pass bought it
         c = rep["bp_clipped"]
         out.append(Finding("bp_clipped", LOG, f"session {d}: buys cut by ${c.get('clipped_reserve', 0):,.0f} to fit "
                                               f"buying power ${c.get('available', 0):,.0f} (repair buys the rest)",

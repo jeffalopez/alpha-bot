@@ -1092,25 +1092,47 @@ class LiveEngine:
                                   f"connected to account {acct.account_number}, slot {cfg.slot} expects "
                                   f"{cfg.expected_account}"))
             return self._postopen_finish(state, spath, rep, "halted")
-        self._reconcile(state, positions, fd, now)          # same fill day: checks only, the pending record stays
-        if self.checks.aborted:
-            return self._postopen_finish(state, spath, rep, "halted")
-        if po.blocker(state, str(today)) is not None:        # e.g. a persistent mismatch re-baselined the state
-            return self._postopen_finish(state, spath, rep, "noop")
-        if acct.cash < -OVERDRAFT_TOL:
-            rec.update(status="skipped", why=f"cash {acct.cash:,.2f} < 0")
-            rep["postopen"] = rec
-            return self._postopen_finish(state, spath, rep, "ok")
-
         prefix = cid_prefix(fd.date(), cfg.strategy, cfg.slot)
         since = datetime.combine(fd.date() - timedelta(days=1), time(12, 0), NY)
         existing = {o.client_order_id: o for o in broker.get_orders(after=since)
                     if o.client_order_id.startswith(prefix)}
         foreign = sorted(c for c in existing if c not in pend["orders"])
         if foreign and cfg.execute:
-            rep["notes"].append(f"racing runner: orders {foreign[:5]} for {today} are at the broker but not in this "
-                                f"state; the post-open pass submits nothing")
-            return self._postopen_noop(f"post-open pass: racing runner ({len(foreign)} unknown order(s))")
+            # Racing runner (rehearsal 2026-11-02, B1): another runner's pass is at the broker but not in this
+            # (stale) state. Checked BEFORE the reconciliation, which would halt on them as unknown orders and save
+            # that halt; if this runner's push then landed first, the next morning would halt on unknown_order.
+            # This day's own post-open ids are adopted into the pending record (the state then matches the broker
+            # whichever push wins) and nothing is submitted; any other unknown order: submit nothing, change nothing.
+            own = [c for c in foreign if po.is_postopen_cid(c) and existing[c].side == "buy"
+                   and existing[c].symbol in rec["symbols"]]
+            if own != foreign:
+                rep["notes"].append(f"racing runner: orders {foreign[:5]} for {today} are at the broker but not in "
+                                    f"this state; the post-open pass submits nothing")
+                return self._postopen_noop(f"post-open pass: racing runner ({len(foreign)} unknown order(s))")
+            for c in own:
+                o = existing[c]
+                pend["orders"][c] = {"symbol": o.symbol, "side": "buy", "qty": float(o.qty), "tif": o.time_in_force,
+                                     "leg": po.LEG, "order_type": o.order_type, "limit_price": o.limit_price,
+                                     "pass": "postopen", "adopted": True}
+            rec.update(status="submitted", at=now.isoformat(timespec="seconds"),
+                       orders=sorted(set(rec.get("orders") or []) | set(own)),
+                       why=f"racing runner: another runner's pass ({len(own)} order(s)) adopted, nothing submitted")
+            rep["postopen"] = rec
+            rep["notes"].append(f"racing runner: post-open orders {own[:5]} adopted from the broker; nothing submitted")
+            for d in state.get("decisions", []):
+                if d.get("fill_date") == str(today):
+                    d["postopen"] = True
+        self._reconcile(state, positions, fd, now)          # same fill day: checks only, the pending record stays
+        if self.checks.aborted:
+            return self._postopen_finish(state, spath, rep, "halted")
+        if foreign and cfg.execute:                          # adopted above: the other runner's pass stands
+            return self._postopen_finish(state, spath, rep, "ok")
+        if po.blocker(state, str(today)) is not None:        # e.g. a persistent mismatch re-baselined the state
+            return self._postopen_finish(state, spath, rep, "noop")
+        if acct.cash < -OVERDRAFT_TOL:
+            rec.update(status="skipped", why=f"cash {acct.cash:,.2f} < 0")
+            rep["postopen"] = rec
+            return self._postopen_finish(state, spath, rep, "ok")
         unsettled = sorted(c for c, it in pend["orders"].items()
                            if it.get("tif") == "opg" and c in existing and not existing[c].is_terminal)
         if unsettled:
