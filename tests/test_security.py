@@ -149,3 +149,102 @@ def test_settings_repr_never_shows_keys():
     for text in (repr(s), str(s), f"{s}"):
         assert "KEYVALUE123" not in text and "SECRETVALUE456" not in text
     assert s.api_key == "KEYVALUE123"                   # still usable
+
+
+# ---------------------------------------------------------------------------------- review 2026-11-02 (night batch)
+SECRET_NAME = re.compile(r"secrets(?:\.([A-Z0-9_]+)|\[matrix\.(key_env|secret_env)\])")
+KEYLESS_JOBS = {("paper-trade.yml", "gate"), ("daylab.yml", "gate"), ("monitor.yml", "selftest"),
+                ("release.yml", "workflows"), ("release.yml", "tests"), ("release.yml", "promote")}
+
+
+def _secret_refs(x) -> set[str]:
+    out = set()
+    for _path, s in _strings(x):
+        for m in SECRET_NAME.finditer(s):
+            out.add(m.group(1) or f"matrix.{m.group(2)}")
+    return out
+
+
+def _stem(name: str) -> str:
+    return name.replace("_API_KEY", "").replace("_SECRET_KEY", "")
+
+
+def test_each_job_holds_at_most_one_accounts_key_pair():
+    """Per job (job env + every step env): one account's two secrets at most; each matrix row's pair names one
+    account; the keyless gate / self-test / promote jobs get no secret at all."""
+    for name, jid, job in _jobs():
+        refs = _secret_refs(job)
+        if (name, jid) in KEYLESS_JOBS:
+            assert not refs, f"{name}:{jid} is keyless but references {sorted(refs)}"
+            continue
+        if refs == {"matrix.key_env", "matrix.secret_env"}:
+            for row in job["strategy"]["matrix"]["include"]:
+                assert _stem(row["key_env"]) == _stem(row["secret_env"]), f"{name}:{jid}: {row}"
+            continue
+        assert len(refs) <= 2 and len({_stem(r) for r in refs}) <= 1, f"{name}:{jid} holds {sorted(refs)}"
+
+
+def test_monitor_slot4_keys_are_scoped_to_one_step():
+    job = _wf("monitor.yml")["jobs"]["daylab"]
+    assert not _secret_refs(job.get("env") or {}), "slot4's keys must not be job-wide (budget/combined steps)"
+    holders = [s.get("name") for s in job["steps"] if _secret_refs(s)]
+    assert len(holders) == 1 and "Day-trade lab monitor" in holders[0], holders
+
+
+@pytest.mark.parametrize("name", ["paper-trade.yml", "daylab.yml", "monitor.yml", "optional.yml"])
+def test_jobs_with_keys_run_the_resolved_release(name):
+    """A job holding broker keys checks out the resolved release sha (release.py), never main HEAD, and runs no
+    project code between the first checkout (credentials + resolver fallback) and the second."""
+    for jid, job in _wf(name)["jobs"].items():
+        if not _secret_refs(job):
+            continue
+        steps = job["steps"]
+        cos = [i for i, s in enumerate(steps) if str(s.get("uses", "")).startswith("actions/checkout")]
+        assert len(cos) >= 2, f"{name}:{jid}: expected the two-checkout release pattern"
+        assert steps[cos[1]]["with"]["ref"] == "${{ steps.release.outputs.ref }}", f"{name}:{jid}"
+        between = " ".join(s.get("run", "") for s in steps[cos[0] + 1:cos[1]])
+        assert "pip install" not in between and "python -m" not in between, f"{name}:{jid}: code before checkout"
+
+
+def test_research_routine_cannot_touch_main_code_or_release_tags():
+    text = (REPO / "ops" / "routines" / "research_engineer.md").read_text()
+    prompt = text.split("\nPROMPT START\n", 1)[1].split("\nPROMPT END", 1)[0]
+    for rule in ("never create, move or delete a tag", "`last-green`", "never `--force`", "never `--no-verify`",
+                 "never print, echo, log or commit a", "never push to `main` except",
+                 '[ "$(git diff --name-only origin/main inbox)" = "ISSUES.md" ]'):
+        assert rule.lower() in prompt.lower(), rule
+    assert "never the `workflow` scope" in text
+    for p in re.findall(r"git push[^\n`;]*", prompt):
+        assert not re.search(r"--force|\s-f\b|--tags|--mirror|--all|\+|\s:|refs/tags|last-green", p), p
+
+
+def test_broker_errors_never_carry_request_headers():
+    """alpaca-py's APIError keeps the HTTP error, whose request holds APCA-API-KEY-ID / -SECRET-KEY: BrokerError's
+    text and the 429 backoff read only the response body and Retry-After / X-RateLimit-Reset, never the keys."""
+    import requests
+    from alpaca.common.exceptions import APIError
+
+    from alpha_bot.config import load_settings
+    from alpha_bot.execution.alpaca_broker import AlpacaBroker, _rate_limit_wait
+    from alpha_bot.execution.base import BrokerError
+
+    req = requests.Request("GET", "https://paper-api.alpaca.markets/v2/account",
+                           headers={"APCA-API-KEY-ID": "KEYVALUE123", "APCA-API-SECRET-KEY": "SECRETVALUE456"}
+                           ).prepare()
+    resp = requests.Response()
+    resp.status_code, resp.request = 429, req
+    resp.headers.update({"Retry-After": "2"})
+    err = APIError('{"code":42910000,"message":"rate limit exceeded"}', requests.HTTPError(response=resp, request=req))
+    assert _rate_limit_wait(err) == 2.0
+
+    class Client:
+        def get_account(self):
+            raise err
+
+    s = load_settings({"ALPACA_API_KEY": "KEYVALUE123", "ALPACA_SECRET_KEY": "SECRETVALUE456"})
+    b = AlpacaBroker(settings=s, client=Client(), retries=1, sleep=lambda _s: None, pace_per_min=None)
+    with pytest.raises(BrokerError) as ei:
+        b.get_account()
+    text = f"{ei.value} {ei.value!r} {ei.value.args}"
+    assert "rate limit exceeded" in text
+    assert "KEYVALUE123" not in text and "SECRETVALUE456" not in text
