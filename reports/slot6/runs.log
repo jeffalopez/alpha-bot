@@ -5,3 +5,4 @@
 2026-11-01T19:03:26-05:00 smallmid_composite dry-run ok: fill 2026-11-02, 100 orders, reason=bootstrap run=41364988040
 2026-11-01T19:27:25-05:00 smallmid_composite dry-run ok: fill 2026-11-02, 100 orders, reason=bootstrap run=41367146721
 2026-11-01T20:03:53-05:00 smallmid_composite dry-run ok: fill 2026-11-02, 100 orders, reason=bootstrap run=41370358838
+2026-11-02T09:14:41-05:00 smallmid_composite execute ok: fill 2026-11-02, 100 orders, reason=bootstrap
