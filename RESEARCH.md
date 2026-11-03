@@ -55,6 +55,10 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
 
 *(Max 10 lines, newest first, one line each; pruned monthly. Detail goes into the topic file.)*
 
+- 2026-11-03: CL-1 SEC comment letters (top-500, dated by EDGAR dissemination day, not the letter date) ❌ FAIL: day-1
+  −0.2% then no 50-day drift (−0.34%, t −0.8); 50-day exit lowers EW and A1; SPA p 0.61 → [sec-comment-letters](research/topics/sec-comment-letters.md) (C).
+- 2026-11-03: research queue refilled: `fomc-cycle` (FOMC even weeks, DEV post-sample; table `data/fomc_dates.py`), `tom-oos`
+  (turn of month 1928–92 + 7 countries), `redflag-exit5` blocked (DEV seen, no power) → [QUEUE](research/QUEUE.md).
 - 2026-11-02: LLM Fed reader (FWD-FED-1, forward-only): Fed words move stocks on the day [B], post-event drift
   1–3 wk [C], no out-of-sample LLM-Fedspeak return test [C] → plausible but small; event-only change-in-tone dial on B1,
   likely FAIL by power (N ≈ 16 events/yr) → [fed-communication](research/topics/fed-communication.md) (C).
@@ -75,15 +79,9 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
   momentum fail SPA) → [results-research-queue](research/topics/results-research-queue.md).
 - 2026-11-02: LLM filing/earnings-text literature graded for FWD-AI-1: Kim et al. still withdrawn; clean evidence is
   small-cap and decaying; top-100 tilt prior ≈ 0–0.75%/yr, 12 months likely EXTEND → [ai-ml-prediction](research/topics/ai-ml-prediction.md#llm-reading-of-filings-and-earnings-text-2026-11-02) (B/C).
-- 2026-11-01: RONI-1 Roni's "Investing 101" method (steps 3–7 as rules; 10-K/call reading omitted) ❌ FAIL, DEV
-  2017–22: 6.7%/yr, Sharpe 0.40 vs SPY 11.2%, 0.57; trend gate costs most, insider boost ≈ 0 → [roni_method](research/results/roni_method_2026-11.md) (C).
 - 2026-11-02: TM-1 "theme riding" (FF-49 industry momentum; top-decile 12-1 momentum, vol-scaled) on the top-500
   ❌ both FAIL on DEV (PSR 0.51 / 0.46, family SPA p 0.35); they did tilt into chips when chips led →
   [theme_momentum_2026-11](research/results/theme_momentum_2026-11.md) (C).
-- 2026-11-01: research queue refilled with 9 runnable ideas (core execution: lag/tranching; R3-1 on unseen markets
-  and 1928–60; post-2002 Halloween; ...), sources graded → [strategy-evidence](research/topics/strategy-evidence.md#queue-refill-2026-11-01-sources-for-the-new-research-queue-ideas) (none run).
-- 2026-11-01: SCV-INTL (SCV-1 rule on French international 2×3, 1990–2015, USD) ❌ FAIL narrowly: positive in 4/4
-  regions (+0.65..+0.78 pp/yr), dev ex-US +0.90, pooled t 1.96 < 2.0 → [scv_intl](research/results/scv_intl.md) (SCV-1 stays B).
 
 ## Current conclusions
 
@@ -216,7 +214,7 @@ Trial registry: `research/trials.csv` (N = 637 distinct by `trial_stats()` on 20
 | [results-stacking](research/topics/results-stacking.md) | P7 return stacking STK-T/G/B/MIX via SSO + LEV-0 control | ❌ all four (B); beat LEV-0 at equal vol |
 | [results-intraday](research/topics/results-intraday.md) | S3 pre-registered intraday; R2I-1 … R2I-5 | nothing graduates |
 | [results-exploration-stocks](research/topics/results-exploration-stocks.md) | SM-1; Freakonomics X1–X3; CEF/merger/macro; 13F/Wikipedia; FR-X4 | all ❌ (SM-1 beats IWM, C+) |
-| [results-exploration-edgar](research/topics/results-exploration-edgar.md) | E-13D, E-VETO, E-PEAD8K, E-FRI8K | not promising |
+| [results-exploration-edgar](research/topics/results-exploration-edgar.md) | E-13D, E-VETO, E-PEAD8K, E-FRI8K; CL-1 comment letters ([results](research/results/explore_comment_letters.md)) | not promising; CL-1 ❌ |
 | [results-research-queue](research/topics/results-research-queue.md) | Research-queue batch 2026-11-02: core lag/tranches, R3-1 abroad/IWM/1928–60, Halloween, B1+SHY, trend definition, QQQ, GEM, country momentum | 3 ✅ (B/B−), 8 ❌ |
 
 ## Open questions
@@ -247,6 +245,7 @@ Trial registry: `research/trials.csv` (N = 637 distinct by `trial_stats()` on 20
 | [fed-communication](research/topics/fed-communication.md) | Fed communication and stocks, LLM Fedspeak reading, post-FOMC drift; FWD-FED-1 design and Fed feed/URL facts | 2026-11-02 | 2027-05-01 |
 | [intraday-literature](research/topics/intraday-literature.md) | Auction fills, overnight drift, flow effects | 2026-11-01 | 2027-01-31 (Alpaca rules); yearly |
 | [long-history-data](research/topics/long-history-data.md) | Pre-2016 price sources, proxies, cross-validation | 2026-11-01 | 2027-01-31 |
+| [sec-comment-letters](research/topics/sec-comment-letters.md) | SEC comment letters (UPLOAD/CORRESP): literature, release rule, dissemination-day dating, CL-1 test (❌) | 2026-11-02 | 2027-11-01 |
 | [sec-edgar-data](research/topics/sec-edgar-data.md) | EDGAR fundamentals and insider data; Lazy Prices text-similarity data | 2026-11-01 | 2027-04-30 |
 | [survivorship-universe](research/topics/survivorship-universe.md) | Delisted names in Alpaca; historical universe build | 2026-11-01 | 2027-04-30 |
 | [validation-methods](research/topics/validation-methods.md) | Deflated Sharpe ratio (PSR/DSR) | 2026-11-01 | none (formulas) |

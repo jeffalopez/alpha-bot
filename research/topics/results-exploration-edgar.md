@@ -1,7 +1,7 @@
 # Results: EDGAR event studies (E-13D, E-VETO, E-PEAD8K, E-FRI8K)
 
 > **Last reviewed:** 2026-11-01 · **Re-verify by:** none (results)
-> **Grade summary:** C / FAIL
+> **Grade summary:** C / FAIL (also CL-1 SEC comment letters, 2026-11-03: ❌ → [sec-comment-letters](sec-comment-letters.md))
 > **Related slots:** none
 > Part of the research knowledge base: read [RESEARCH.md](../../RESEARCH.md) first; conventions in [research/README.md](../README.md).
 > Moved here from RESEARCH.md on 2026-11-01 (restructure, content unchanged): Our backtest results → EDGAR event studies, E-PEAD8K, E-FRI8K.
