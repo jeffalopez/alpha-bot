@@ -235,6 +235,7 @@
     "max_retries": 3,
     "mode": "collar"
    },
+   "postopen": true,
    "reason": "repair",
    "trade": true,
    "weights": {
@@ -324,13 +325,157 @@
  },
  "last_completed": "2026-11-03",
  "last_target": {
+  "bp_clipped": false,
   "complete": false,
   "decision_date": "2026-11-02",
   "fill_date": "2026-11-03",
   "partial_repairs": 0,
   "postopen": {
+   "at": "2026-11-03T10:01:48-05:00",
+   "budget": 878032.9541000001,
+   "clipped": false,
+   "orders": [
+    "ab-20261103-slot2-a3e2b7-ACN-bp",
+    "ab-20261103-slot2-a3e2b7-APA-bp",
+    "ab-20261103-slot2-a3e2b7-AZO-bp",
+    "ab-20261103-slot2-a3e2b7-BBY-bp",
+    "ab-20261103-slot2-a3e2b7-CASY-bp",
+    "ab-20261103-slot2-a3e2b7-CCL-bp",
+    "ab-20261103-slot2-a3e2b7-CLX-bp",
+    "ab-20261103-slot2-a3e2b7-CMS-bp",
+    "ab-20261103-slot2-a3e2b7-CNP-bp",
+    "ab-20261103-slot2-a3e2b7-CPRT-bp",
+    "ab-20261103-slot2-a3e2b7-CTSH-bp",
+    "ab-20261103-slot2-a3e2b7-DG-bp",
+    "ab-20261103-slot2-a3e2b7-DHI-bp",
+    "ab-20261103-slot2-a3e2b7-DINO-bp",
+    "ab-20261103-slot2-a3e2b7-DKNG-bp",
+    "ab-20261103-slot2-a3e2b7-DKS-bp",
+    "ab-20261103-slot2-a3e2b7-DLTR-bp",
+    "ab-20261103-slot2-a3e2b7-DOW-bp",
+    "ab-20261103-slot2-a3e2b7-DT-bp",
+    "ab-20261103-slot2-a3e2b7-EFX-bp",
+    "ab-20261103-slot2-a3e2b7-EIX-bp",
+    "ab-20261103-slot2-a3e2b7-EQT-bp",
+    "ab-20261103-slot2-a3e2b7-ETSY-bp",
+    "ab-20261103-slot2-a3e2b7-EXE-bp",
+    "ab-20261103-slot2-a3e2b7-EXPE-bp",
+    "ab-20261103-slot2-a3e2b7-FICO-bp",
+    "ab-20261103-slot2-a3e2b7-FIG-bp",
+    "ab-20261103-slot2-a3e2b7-FIVE-bp",
+    "ab-20261103-slot2-a3e2b7-FLUT-bp",
+    "ab-20261103-slot2-a3e2b7-GIS-bp",
+    "ab-20261103-slot2-a3e2b7-HAL-bp",
+    "ab-20261103-slot2-a3e2b7-HALO-bp",
+    "ab-20261103-slot2-a3e2b7-HPQ-bp",
+    "ab-20261103-slot2-a3e2b7-HUBS-bp",
+    "ab-20261103-slot2-a3e2b7-INTU-bp",
+    "ab-20261103-slot2-a3e2b7-KDP-bp",
+    "ab-20261103-slot2-a3e2b7-KHC-bp",
+    "ab-20261103-slot2-a3e2b7-KMB-bp",
+    "ab-20261103-slot2-a3e2b7-KR-bp",
+    "ab-20261103-slot2-a3e2b7-LULU-bp",
+    "ab-20261103-slot2-a3e2b7-MDB-bp",
+    "ab-20261103-slot2-a3e2b7-MLM-bp",
+    "ab-20261103-slot2-a3e2b7-NCLH-bp",
+    "ab-20261103-slot2-a3e2b7-NI-bp",
+    "ab-20261103-slot2-a3e2b7-NKE-bp",
+    "ab-20261103-slot2-a3e2b7-NOW-bp",
+    "ab-20261103-slot2-a3e2b7-NXPI-bp",
+    "ab-20261103-slot2-a3e2b7-OKTA-bp",
+    "ab-20261103-slot2-a3e2b7-OTIS-bp",
+    "ab-20261103-slot2-a3e2b7-PATH-bp",
+    "ab-20261103-slot2-a3e2b7-PCG-bp",
+    "ab-20261103-slot2-a3e2b7-PINS-bp",
+    "ab-20261103-slot2-a3e2b7-PTC-bp",
+    "ab-20261103-slot2-a3e2b7-PYPL-bp",
+    "ab-20261103-slot2-a3e2b7-RBRK-bp",
+    "ab-20261103-slot2-a3e2b7-RIG-bp",
+    "ab-20261103-slot2-a3e2b7-SNPS-bp",
+    "ab-20261103-slot2-a3e2b7-TOST-bp",
+    "ab-20261103-slot2-a3e2b7-TSLA-bp",
+    "ab-20261103-slot2-a3e2b7-TYL-bp",
+    "ab-20261103-slot2-a3e2b7-ULTA-bp",
+    "ab-20261103-slot2-a3e2b7-W-bp",
+    "ab-20261103-slot2-a3e2b7-WSM-bp",
+    "ab-20261103-slot2-a3e2b7-ZS-bp"
+   ],
    "sells": [],
-   "status": "due",
+   "skipped": [
+    {
+     "collar_pct": 0.02,
+     "current": 346.4,
+     "prior_close": 338.54,
+     "qty": 19.0,
+     "reason": "price 346.4000 is above the original collar limit 345.3100 (prior close 338.5400 + 2.0%): not chasing the gap",
+     "side": "buy",
+     "symbol": "CRL"
+    },
+    {
+     "collar_pct": 0.02,
+     "current": 235.435,
+     "prior_close": 220.83,
+     "qty": 152.0,
+     "reason": "price 235.4350 is above the original collar limit 225.2400 (prior close 220.8300 + 2.0%): not chasing the gap",
+     "side": "buy",
+     "symbol": "MRNA"
+    },
+    {
+     "collar_pct": 0.02,
+     "current": 189.965,
+     "prior_close": 185.26,
+     "qty": 80.0,
+     "reason": "price 189.9650 is above the original collar limit 188.9600 (prior close 185.2600 + 2.0%): not chasing the gap",
+     "side": "buy",
+     "symbol": "NTAP"
+    },
+    {
+     "collar_pct": 0.02,
+     "current": 118.0,
+     "prior_close": 113.78,
+     "qty": 141.0,
+     "reason": "price 118.0000 is above the original collar limit 116.0500 (prior close 113.7800 + 2.0%): not chasing the gap",
+     "side": "buy",
+     "symbol": "P"
+    },
+    {
+     "collar_pct": 0.02,
+     "current": 44.55,
+     "prior_close": 42.88,
+     "qty": 82.0,
+     "reason": "price 44.5500 is above the original collar limit 43.7300 (prior close 42.8800 + 2.0%): not chasing the gap",
+     "side": "buy",
+     "symbol": "RBLX"
+    },
+    {
+     "collar_pct": 0.02,
+     "current": 169.15,
+     "prior_close": 151.6,
+     "qty": 43.0,
+     "reason": "price 169.1500 is above the original collar limit 154.6300 (prior close 151.6000 + 2.0%): not chasing the gap",
+     "side": "buy",
+     "symbol": "RVTY"
+    },
+    {
+     "collar_pct": 0.02,
+     "current": 358.59000000000003,
+     "prior_close": 332.99,
+     "qty": 18.0,
+     "reason": "price 358.5900 is above the original collar limit 339.6400 (prior close 332.9900 + 2.0%): not chasing the gap",
+     "side": "buy",
+     "symbol": "TLN"
+    },
+    {
+     "collar_pct": 0.02,
+     "current": 140.04,
+     "prior_close": 134.61,
+     "qty": 131.0,
+     "reason": "price 140.0400 is above the original collar limit 137.3000 (prior close 134.6100 + 2.0%): not chasing the gap",
+     "side": "buy",
+     "symbol": "VST"
+    }
+   ],
+   "status": "submitted",
    "symbols": [
     "ACN",
     "APA",
@@ -405,7 +550,8 @@
     "W",
     "WSM",
     "ZS"
-   ]
+   ],
+   "why": null
   },
   "reason": "repair",
   "repair_attempts": 1,
@@ -495,6 +641,19 @@
  "pending": {
   "fill_date": "2026-11-03",
   "orders": {
+   "ab-20261103-slot2-a3e2b7-ACN-bp": {
+    "current_price": 248.675,
+    "leg": "p",
+    "limit_price": 253.64,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 260.94,
+    "qty": 189.0,
+    "side": "buy",
+    "symbol": "ACN",
+    "tif": "day"
+   },
    "ab-20261103-slot2-a3e2b7-ACN-bw": {
     "leg": "w",
     "limit_price": 266.15,
@@ -506,8 +665,22 @@
     "quote_bid": 247.98,
     "quote_ts": "2026-11-02T21:00:00.00147567Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-ACN-bp",
     "symbol": "ACN",
     "tif": "opg"
+   },
+   "ab-20261103-slot2-a3e2b7-APA-bp": {
+    "current_price": 47.9,
+    "leg": "p",
+    "limit_price": 48.85,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 48.82,
+    "qty": 145.0,
+    "side": "buy",
+    "symbol": "APA",
+    "tif": "day"
    },
    "ab-20261103-slot2-a3e2b7-APA-bw": {
     "leg": "w",
@@ -520,8 +693,22 @@
     "quote_bid": 46.44,
     "quote_ts": "2026-11-02T21:00:03.754881654Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-APA-bp",
     "symbol": "APA",
     "tif": "opg"
+   },
+   "ab-20261103-slot2-a3e2b7-AZO-bp": {
+    "current_price": 3206.79,
+    "leg": "p",
+    "limit_price": 3213.93,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 3253.01,
+    "qty": 6.0,
+    "side": "buy",
+    "symbol": "AZO",
+    "tif": "day"
    },
    "ab-20261103-slot2-a3e2b7-AZO-bw": {
     "leg": "w",
@@ -534,8 +721,22 @@
     "quote_bid": 3038.3,
     "quote_ts": "2026-11-02T21:00:02.072181897Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-AZO-bp",
     "symbol": "AZO",
     "tif": "opg"
+   },
+   "ab-20261103-slot2-a3e2b7-BBY-bp": {
+    "current_price": 92.595,
+    "leg": "p",
+    "limit_price": 94.12,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 96.14,
+    "qty": 79.0,
+    "side": "buy",
+    "symbol": "BBY",
+    "tif": "day"
    },
    "ab-20261103-slot2-a3e2b7-BBY-bw": {
     "leg": "w",
@@ -548,8 +749,22 @@
     "quote_bid": 92.04,
     "quote_ts": "2026-11-02T21:00:00.001675381Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-BBY-bp",
     "symbol": "BBY",
     "tif": "opg"
+   },
+   "ab-20261103-slot2-a3e2b7-CASY-bp": {
+    "current_price": 665.51,
+    "leg": "p",
+    "limit_price": 667.17,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 668.17,
+    "qty": 14.0,
+    "side": "buy",
+    "symbol": "CASY",
+    "tif": "day"
    },
    "ab-20261103-slot2-a3e2b7-CASY-bw": {
     "leg": "w",
@@ -562,8 +777,22 @@
     "quote_bid": 626.42,
     "quote_ts": "2026-11-02T21:00:00.002156306Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-CASY-bp",
     "symbol": "CASY",
     "tif": "opg"
+   },
+   "ab-20261103-slot2-a3e2b7-CCL-bp": {
+    "current_price": 29.535,
+    "leg": "p",
+    "limit_price": 30.12,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 30.05,
+    "qty": 497.0,
+    "side": "buy",
+    "symbol": "CCL",
+    "tif": "day"
    },
    "ab-20261103-slot2-a3e2b7-CCL-bw": {
     "leg": "w",
@@ -576,8 +805,22 @@
     "quote_bid": 29.17,
     "quote_ts": "2026-11-02T21:00:01.958156365Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-CCL-bp",
     "symbol": "CCL",
     "tif": "opg"
+   },
+   "ab-20261103-slot2-a3e2b7-CLX-bp": {
+    "current_price": 91.265,
+    "leg": "p",
+    "limit_price": 91.69,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 89.9,
+    "qty": 45.0,
+    "side": "buy",
+    "symbol": "CLX",
+    "tif": "day"
    },
    "ab-20261103-slot2-a3e2b7-CLX-bw": {
     "leg": "w",
@@ -590,8 +833,22 @@
     "quote_bid": 84.25,
     "quote_ts": "2026-11-02T21:00:00.002599831Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-CLX-bp",
     "symbol": "CLX",
     "tif": "opg"
+   },
+   "ab-20261103-slot2-a3e2b7-CMS-bp": {
+    "current_price": 69.845,
+    "leg": "p",
+    "limit_price": 70.28,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 70.76,
+    "qty": 118.0,
+    "side": "buy",
+    "symbol": "CMS",
+    "tif": "day"
    },
    "ab-20261103-slot2-a3e2b7-CMS-bw": {
     "leg": "w",
@@ -604,8 +861,22 @@
     "quote_bid": 66.27,
     "quote_ts": "2026-11-02T21:00:00.606442878Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-CMS-bp",
     "symbol": "CMS",
     "tif": "opg"
+   },
+   "ab-20261103-slot2-a3e2b7-CNP-bp": {
+    "current_price": 42.34,
+    "leg": "p",
+    "limit_price": 43.18,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 42.65,
+    "qty": 247.0,
+    "side": "buy",
+    "symbol": "CNP",
+    "tif": "day"
    },
    "ab-20261103-slot2-a3e2b7-CNP-bw": {
     "leg": "w",
@@ -618,8 +889,22 @@
     "quote_bid": 38.26,
     "quote_ts": "2026-11-02T21:00:01.238322339Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-CNP-bp",
     "symbol": "CNP",
     "tif": "opg"
+   },
+   "ab-20261103-slot2-a3e2b7-CPRT-bp": {
+    "current_price": 31.595,
+    "leg": "p",
+    "limit_price": 32.22,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 31.93,
+    "qty": 340.0,
+    "side": "buy",
+    "symbol": "CPRT",
+    "tif": "day"
    },
    "ab-20261103-slot2-a3e2b7-CPRT-bw": {
     "leg": "w",
@@ -632,6 +917,7 @@
     "quote_bid": 31.93,
     "quote_ts": "2026-11-02T21:01:00.164349519Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-CPRT-bp",
     "symbol": "CPRT",
     "tif": "opg"
    },
@@ -649,6 +935,19 @@
     "symbol": "CRL",
     "tif": "opg"
    },
+   "ab-20261103-slot2-a3e2b7-CTSH-bp": {
+    "current_price": 61.75,
+    "leg": "p",
+    "limit_price": 62.95,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 65.09,
+    "qty": 171.0,
+    "side": "buy",
+    "symbol": "CTSH",
+    "tif": "day"
+   },
    "ab-20261103-slot2-a3e2b7-CTSH-bw": {
     "leg": "w",
     "limit_price": 66.39,
@@ -660,8 +959,22 @@
     "quote_bid": 62.65,
     "quote_ts": "2026-11-02T21:00:00.211886819Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-CTSH-bp",
     "symbol": "CTSH",
     "tif": "opg"
+   },
+   "ab-20261103-slot2-a3e2b7-DG-bp": {
+    "current_price": 133.04,
+    "leg": "p",
+    "limit_price": 133.37,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 135.78,
+    "qty": 81.0,
+    "side": "buy",
+    "symbol": "DG",
+    "tif": "day"
    },
    "ab-20261103-slot2-a3e2b7-DG-bw": {
     "leg": "w",
@@ -674,8 +987,22 @@
     "quote_bid": 123.5,
     "quote_ts": "2026-11-02T21:00:01.638172882Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-DG-bp",
     "symbol": "DG",
     "tif": "opg"
+   },
+   "ab-20261103-slot2-a3e2b7-DHI-bp": {
+    "current_price": 147.265,
+    "leg": "p",
+    "limit_price": 150.21,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 152.93,
+    "qty": 102.0,
+    "side": "buy",
+    "symbol": "DHI",
+    "tif": "day"
    },
    "ab-20261103-slot2-a3e2b7-DHI-bw": {
     "leg": "w",
@@ -688,8 +1015,22 @@
     "quote_bid": 139.65,
     "quote_ts": "2026-11-02T21:00:01.641575649Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-DHI-bp",
     "symbol": "DHI",
     "tif": "opg"
+   },
+   "ab-20261103-slot2-a3e2b7-DINO-bp": {
+    "current_price": 112.55,
+    "leg": "p",
+    "limit_price": 113.14,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 111.66,
+    "qty": 68.0,
+    "side": "buy",
+    "symbol": "DINO",
+    "tif": "day"
    },
    "ab-20261103-slot2-a3e2b7-DINO-bw": {
     "leg": "w",
@@ -702,8 +1043,22 @@
     "quote_bid": 104.13,
     "quote_ts": "2026-11-02T21:00:02.058231184Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-DINO-bp",
     "symbol": "DINO",
     "tif": "opg"
+   },
+   "ab-20261103-slot2-a3e2b7-DKNG-bp": {
+    "current_price": 21.56,
+    "leg": "p",
+    "limit_price": 21.99,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 21.81,
+    "qty": 180.0,
+    "side": "buy",
+    "symbol": "DKNG",
+    "tif": "day"
    },
    "ab-20261103-slot2-a3e2b7-DKNG-bw": {
     "leg": "w",
@@ -716,8 +1071,22 @@
     "quote_bid": 20.71,
     "quote_ts": "2026-11-02T21:00:04.182928833Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-DKNG-bp",
     "symbol": "DKNG",
     "tif": "opg"
+   },
+   "ab-20261103-slot2-a3e2b7-DKS-bp": {
+    "current_price": 139.76999999999998,
+    "leg": "p",
+    "limit_price": 140.64,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 142.24,
+    "qty": 34.0,
+    "side": "buy",
+    "symbol": "DKS",
+    "tif": "day"
    },
    "ab-20261103-slot2-a3e2b7-DKS-bw": {
     "leg": "w",
@@ -730,8 +1099,22 @@
     "quote_bid": 135.86,
     "quote_ts": "2026-11-02T21:00:01.851224093Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-DKS-bp",
     "symbol": "DKS",
     "tif": "opg"
+   },
+   "ab-20261103-slot2-a3e2b7-DLTR-bp": {
+    "current_price": 135.35500000000002,
+    "leg": "p",
+    "limit_price": 136.2,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 138.6,
+    "qty": 69.0,
+    "side": "buy",
+    "symbol": "DLTR",
+    "tif": "day"
    },
    "ab-20261103-slot2-a3e2b7-DLTR-bw": {
     "leg": "w",
@@ -744,8 +1127,22 @@
     "quote_bid": 132.28,
     "quote_ts": "2026-11-02T21:00:03.28585746Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-DLTR-bp",
     "symbol": "DLTR",
     "tif": "opg"
+   },
+   "ab-20261103-slot2-a3e2b7-DOW-bp": {
+    "current_price": 33.379999999999995,
+    "leg": "p",
+    "limit_price": 34.04,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 34.18,
+    "qty": 279.0,
+    "side": "buy",
+    "symbol": "DOW",
+    "tif": "day"
    },
    "ab-20261103-slot2-a3e2b7-DOW-bw": {
     "leg": "w",
@@ -758,8 +1155,22 @@
     "quote_bid": 32.11,
     "quote_ts": "2026-11-02T21:00:01.140013192Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-DOW-bp",
     "symbol": "DOW",
     "tif": "opg"
+   },
+   "ab-20261103-slot2-a3e2b7-DT-bp": {
+    "current_price": 47.57,
+    "leg": "p",
+    "limit_price": 47.55,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 55.13,
+    "qty": 116.0,
+    "side": "buy",
+    "symbol": "DT",
+    "tif": "day"
    },
    "ab-20261103-slot2-a3e2b7-DT-bw": {
     "leg": "w",
@@ -772,8 +1183,22 @@
     "quote_bid": 51.3,
     "quote_ts": "2026-11-02T21:00:02.485251534Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-DT-bp",
     "symbol": "DT",
     "tif": "opg"
+   },
+   "ab-20261103-slot2-a3e2b7-EFX-bp": {
+    "current_price": 186.08,
+    "leg": "p",
+    "limit_price": 186.73,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 192.51,
+    "qty": 42.0,
+    "side": "buy",
+    "symbol": "EFX",
+    "tif": "day"
    },
    "ab-20261103-slot2-a3e2b7-EFX-bw": {
     "leg": "w",
@@ -786,8 +1211,22 @@
     "quote_bid": 170.36,
     "quote_ts": "2026-11-02T21:00:02.435232638Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-EFX-bp",
     "symbol": "EFX",
     "tif": "opg"
+   },
+   "ab-20261103-slot2-a3e2b7-EIX-bp": {
+    "current_price": 59.355000000000004,
+    "leg": "p",
+    "limit_price": 60.54,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 59.71,
+    "qty": 144.0,
+    "side": "buy",
+    "symbol": "EIX",
+    "tif": "day"
    },
    "ab-20261103-slot2-a3e2b7-EIX-bw": {
     "leg": "w",
@@ -800,8 +1239,22 @@
     "quote_bid": 55.97,
     "quote_ts": "2026-11-02T21:00:00.00828723Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-EIX-bp",
     "symbol": "EIX",
     "tif": "opg"
+   },
+   "ab-20261103-slot2-a3e2b7-EQT-bp": {
+    "current_price": 55.155,
+    "leg": "p",
+    "limit_price": 55.93,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 54.84,
+    "qty": 240.0,
+    "side": "buy",
+    "symbol": "EQT",
+    "tif": "day"
    },
    "ab-20261103-slot2-a3e2b7-EQT-bw": {
     "leg": "w",
@@ -814,8 +1267,22 @@
     "quote_bid": 52.8,
     "quote_ts": "2026-11-02T21:00:00.002203428Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-EQT-bp",
     "symbol": "EQT",
     "tif": "opg"
+   },
+   "ab-20261103-slot2-a3e2b7-ETSY-bp": {
+    "current_price": 90.96,
+    "leg": "p",
+    "limit_price": 91.18,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 92.45,
+    "qty": 33.0,
+    "side": "buy",
+    "symbol": "ETSY",
+    "tif": "day"
    },
    "ab-20261103-slot2-a3e2b7-ETSY-bw": {
     "leg": "w",
@@ -828,8 +1295,22 @@
     "quote_bid": 88.01,
     "quote_ts": "2026-11-02T21:00:01.151772519Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-ETSY-bp",
     "symbol": "ETSY",
     "tif": "opg"
+   },
+   "ab-20261103-slot2-a3e2b7-EXE-bp": {
+    "current_price": 89.495,
+    "leg": "p",
+    "limit_price": 90.21,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 89.46,
+    "qty": 40.0,
+    "side": "buy",
+    "symbol": "EXE",
+    "tif": "day"
    },
    "ab-20261103-slot2-a3e2b7-EXE-bw": {
     "leg": "w",
@@ -842,8 +1323,22 @@
     "quote_bid": 85.9,
     "quote_ts": "2026-11-02T21:00:00.246221925Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-EXE-bp",
     "symbol": "EXE",
     "tif": "opg"
+   },
+   "ab-20261103-slot2-a3e2b7-EXPE-bp": {
+    "current_price": 290.83500000000004,
+    "leg": "p",
+    "limit_price": 292.36,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 298.99,
+    "qty": 43.0,
+    "side": "buy",
+    "symbol": "EXPE",
+    "tif": "day"
    },
    "ab-20261103-slot2-a3e2b7-EXPE-bw": {
     "leg": "w",
@@ -856,8 +1351,22 @@
     "quote_bid": 275.5,
     "quote_ts": "2026-11-02T21:00:02.400850272Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-EXPE-bp",
     "symbol": "EXPE",
     "tif": "opg"
+   },
+   "ab-20261103-slot2-a3e2b7-FICO-bp": {
+    "current_price": 709.015,
+    "leg": "p",
+    "limit_price": 710.78,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 724.19,
+    "qty": 8.0,
+    "side": "buy",
+    "symbol": "FICO",
+    "tif": "day"
    },
    "ab-20261103-slot2-a3e2b7-FICO-bw": {
     "leg": "w",
@@ -870,8 +1379,22 @@
     "quote_bid": 651.84,
     "quote_ts": "2026-11-02T21:00:01.671061837Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-FICO-bp",
     "symbol": "FICO",
     "tif": "opg"
+   },
+   "ab-20261103-slot2-a3e2b7-FIG-bp": {
+    "current_price": 21.1,
+    "leg": "p",
+    "limit_price": 21.52,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 22.2,
+    "qty": 195.0,
+    "side": "buy",
+    "symbol": "FIG",
+    "tif": "day"
    },
    "ab-20261103-slot2-a3e2b7-FIG-bw": {
     "leg": "w",
@@ -884,8 +1407,22 @@
     "quote_bid": 21.34,
     "quote_ts": "2026-11-02T21:00:00.754098202Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-FIG-bp",
     "symbol": "FIG",
     "tif": "opg"
+   },
+   "ab-20261103-slot2-a3e2b7-FIVE-bp": {
+    "current_price": 238.025,
+    "leg": "p",
+    "limit_price": 238.62,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 238.97,
+    "qty": 21.0,
+    "side": "buy",
+    "symbol": "FIVE",
+    "tif": "day"
    },
    "ab-20261103-slot2-a3e2b7-FIVE-bw": {
     "leg": "w",
@@ -898,8 +1435,22 @@
     "quote_bid": 228.95,
     "quote_ts": "2026-11-02T21:00:00.004659356Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-FIVE-bp",
     "symbol": "FIVE",
     "tif": "opg"
+   },
+   "ab-20261103-slot2-a3e2b7-FLUT-bp": {
+    "current_price": 85.375,
+    "leg": "p",
+    "limit_price": 85.58,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 87.66,
+    "qty": 62.0,
+    "side": "buy",
+    "symbol": "FLUT",
+    "tif": "day"
    },
    "ab-20261103-slot2-a3e2b7-FLUT-bw": {
     "leg": "w",
@@ -912,8 +1463,22 @@
     "quote_bid": 81.63,
     "quote_ts": "2026-11-02T21:00:01.87112936Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-FLUT-bp",
     "symbol": "FLUT",
     "tif": "opg"
+   },
+   "ab-20261103-slot2-a3e2b7-GIS-bp": {
+    "current_price": 34.08,
+    "leg": "p",
+    "limit_price": 34.76,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 34.75,
+    "qty": 201.0,
+    "side": "buy",
+    "symbol": "GIS",
+    "tif": "day"
    },
    "ab-20261103-slot2-a3e2b7-GIS-bw": {
     "leg": "w",
@@ -926,8 +1491,22 @@
     "quote_bid": 32.43,
     "quote_ts": "2026-11-02T21:00:04.441203524Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-GIS-bp",
     "symbol": "GIS",
     "tif": "opg"
+   },
+   "ab-20261103-slot2-a3e2b7-HAL-bp": {
+    "current_price": 34.445,
+    "leg": "p",
+    "limit_price": 35.13,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 34.61,
+    "qty": 330.0,
+    "side": "buy",
+    "symbol": "HAL",
+    "tif": "day"
    },
    "ab-20261103-slot2-a3e2b7-HAL-bw": {
     "leg": "w",
@@ -940,8 +1519,22 @@
     "quote_bid": 32.83,
     "quote_ts": "2026-11-02T21:00:00.711352439Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-HAL-bp",
     "symbol": "HAL",
     "tif": "opg"
+   },
+   "ab-20261103-slot2-a3e2b7-HALO-bp": {
+    "current_price": 130.74,
+    "leg": "p",
+    "limit_price": 131.06,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 128.95,
+    "qty": 22.0,
+    "side": "buy",
+    "symbol": "HALO",
+    "tif": "day"
    },
    "ab-20261103-slot2-a3e2b7-HALO-bw": {
     "leg": "w",
@@ -954,8 +1547,22 @@
     "quote_bid": 123.0,
     "quote_ts": "2026-11-02T21:00:00.003651462Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-HALO-bp",
     "symbol": "HALO",
     "tif": "opg"
+   },
+   "ab-20261103-slot2-a3e2b7-HPQ-bp": {
+    "current_price": 28.119999999999997,
+    "leg": "p",
+    "limit_price": 28.68,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 28.43,
+    "qty": 353.0,
+    "side": "buy",
+    "symbol": "HPQ",
+    "tif": "day"
    },
    "ab-20261103-slot2-a3e2b7-HPQ-bw": {
     "leg": "w",
@@ -968,8 +1575,22 @@
     "quote_bid": 26.73,
     "quote_ts": "2026-11-02T21:00:01.16277745Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-HPQ-bp",
     "symbol": "HPQ",
     "tif": "opg"
+   },
+   "ab-20261103-slot2-a3e2b7-HUBS-bp": {
+    "current_price": 226.855,
+    "leg": "p",
+    "limit_price": 227.42,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 233.49,
+    "qty": 19.0,
+    "side": "buy",
+    "symbol": "HUBS",
+    "tif": "day"
    },
    "ab-20261103-slot2-a3e2b7-HUBS-bw": {
     "leg": "w",
@@ -982,8 +1603,22 @@
     "quote_bid": 216.39,
     "quote_ts": "2026-11-02T21:00:02.002155896Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-HUBS-bp",
     "symbol": "HUBS",
     "tif": "opg"
+   },
+   "ab-20261103-slot2-a3e2b7-INTU-bp": {
+    "current_price": 341.72,
+    "leg": "p",
+    "limit_price": 348.55,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 352.1,
+    "qty": 101.0,
+    "side": "buy",
+    "symbol": "INTU",
+    "tif": "day"
    },
    "ab-20261103-slot2-a3e2b7-INTU-bw": {
     "leg": "w",
@@ -996,8 +1631,22 @@
     "quote_bid": 334.65,
     "quote_ts": "2026-11-02T21:00:00.002800168Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-INTU-bp",
     "symbol": "INTU",
     "tif": "opg"
+   },
+   "ab-20261103-slot2-a3e2b7-KDP-bp": {
+    "current_price": 34.625,
+    "leg": "p",
+    "limit_price": 35.31,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 36.82,
+    "qty": 503.0,
+    "side": "buy",
+    "symbol": "KDP",
+    "tif": "day"
    },
    "ab-20261103-slot2-a3e2b7-KDP-bw": {
     "leg": "w",
@@ -1010,8 +1659,22 @@
     "quote_bid": 34.01,
     "quote_ts": "2026-11-02T21:00:01.604219348Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-KDP-bp",
     "symbol": "KDP",
     "tif": "opg"
+   },
+   "ab-20261103-slot2-a3e2b7-KHC-bp": {
+    "current_price": 24.405,
+    "leg": "p",
+    "limit_price": 24.89,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 24.93,
+    "qty": 440.0,
+    "side": "buy",
+    "symbol": "KHC",
+    "tif": "day"
    },
    "ab-20261103-slot2-a3e2b7-KHC-bw": {
     "leg": "w",
@@ -1024,8 +1687,22 @@
     "quote_bid": 23.57,
     "quote_ts": "2026-11-02T21:00:00.555177385Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-KHC-bp",
     "symbol": "KHC",
     "tif": "opg"
+   },
+   "ab-20261103-slot2-a3e2b7-KMB-bp": {
+    "current_price": 109.84,
+    "leg": "p",
+    "limit_price": 107.88,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 108.25,
+    "qty": 50.0,
+    "side": "buy",
+    "symbol": "KMB",
+    "tif": "day"
    },
    "ab-20261103-slot2-a3e2b7-KMB-bw": {
     "leg": "w",
@@ -1038,8 +1715,22 @@
     "quote_bid": 102.83,
     "quote_ts": "2026-11-02T21:00:00.146619749Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-KMB-bp",
     "symbol": "KMB",
     "tif": "opg"
+   },
+   "ab-20261103-slot2-a3e2b7-KR-bp": {
+    "current_price": 67.37,
+    "leg": "p",
+    "limit_price": 68.71,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 68.36,
+    "qty": 224.0,
+    "side": "buy",
+    "symbol": "KR",
+    "tif": "day"
    },
    "ab-20261103-slot2-a3e2b7-KR-bw": {
     "leg": "w",
@@ -1052,8 +1743,22 @@
     "quote_bid": 64.39,
     "quote_ts": "2026-11-02T21:00:04.283217067Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-KR-bp",
     "symbol": "KR",
     "tif": "opg"
+   },
+   "ab-20261103-slot2-a3e2b7-LULU-bp": {
+    "current_price": 106.35,
+    "leg": "p",
+    "limit_price": 108.47,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 107.83,
+    "qty": 23.0,
+    "side": "buy",
+    "symbol": "LULU",
+    "tif": "day"
    },
    "ab-20261103-slot2-a3e2b7-LULU-bw": {
     "leg": "w",
@@ -1066,8 +1771,22 @@
     "quote_bid": 102.17,
     "quote_ts": "2026-11-02T21:00:00.073734808Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-LULU-bp",
     "symbol": "LULU",
     "tif": "opg"
+   },
+   "ab-20261103-slot2-a3e2b7-MDB-bp": {
+    "current_price": 330.03,
+    "leg": "p",
+    "limit_price": 330.84,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 330.43,
+    "qty": 32.0,
+    "side": "buy",
+    "symbol": "MDB",
+    "tif": "day"
    },
    "ab-20261103-slot2-a3e2b7-MDB-bw": {
     "leg": "w",
@@ -1080,6 +1799,7 @@
     "quote_bid": 319.05,
     "quote_ts": "2026-11-02T21:00:00.005729258Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-MDB-bp",
     "symbol": "MDB",
     "tif": "opg"
    },
@@ -1097,6 +1817,19 @@
     "symbol": "MDT",
     "tif": "opg"
    },
+   "ab-20261103-slot2-a3e2b7-MLM-bp": {
+    "current_price": 549.55,
+    "leg": "p",
+    "limit_price": 560.54,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 552.22,
+    "qty": 22.0,
+    "side": "buy",
+    "symbol": "MLM",
+    "tif": "day"
+   },
    "ab-20261103-slot2-a3e2b7-MLM-bw": {
     "leg": "w",
     "limit_price": 563.26,
@@ -1108,6 +1841,7 @@
     "quote_bid": 481.72,
     "quote_ts": "2026-11-02T21:00:04.416115812Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-MLM-bp",
     "symbol": "MLM",
     "tif": "opg"
    },
@@ -1125,6 +1859,19 @@
     "symbol": "MRNA",
     "tif": "opg"
    },
+   "ab-20261103-slot2-a3e2b7-NCLH-bp": {
+    "current_price": 17.490000000000002,
+    "leg": "p",
+    "limit_price": 17.83,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 17.94,
+    "qty": 170.0,
+    "side": "buy",
+    "symbol": "NCLH",
+    "tif": "day"
+   },
    "ab-20261103-slot2-a3e2b7-NCLH-bw": {
     "leg": "w",
     "limit_price": 18.29,
@@ -1136,8 +1883,22 @@
     "quote_bid": 17.17,
     "quote_ts": "2026-11-02T21:00:03.177153027Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-NCLH-bp",
     "symbol": "NCLH",
     "tif": "opg"
+   },
+   "ab-20261103-slot2-a3e2b7-NI-bp": {
+    "current_price": 44.485,
+    "leg": "p",
+    "limit_price": 45.37,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 44.86,
+    "qty": 181.0,
+    "side": "buy",
+    "symbol": "NI",
+    "tif": "day"
    },
    "ab-20261103-slot2-a3e2b7-NI-bw": {
     "leg": "w",
@@ -1150,8 +1911,22 @@
     "quote_bid": 40.79,
     "quote_ts": "2026-11-02T21:00:02.434148154Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-NI-bp",
     "symbol": "NI",
     "tif": "opg"
+   },
+   "ab-20261103-slot2-a3e2b7-NKE-bp": {
+    "current_price": 38.2,
+    "leg": "p",
+    "limit_price": 38.96,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 39.12,
+    "qty": 557.0,
+    "side": "buy",
+    "symbol": "NKE",
+    "tif": "day"
    },
    "ab-20261103-slot2-a3e2b7-NKE-bw": {
     "leg": "w",
@@ -1164,8 +1939,22 @@
     "quote_bid": 37.0,
     "quote_ts": "2026-11-02T21:00:00.195911631Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-NKE-bp",
     "symbol": "NKE",
     "tif": "opg"
+   },
+   "ab-20261103-slot2-a3e2b7-NOW-bp": {
+    "current_price": 105.975,
+    "leg": "p",
+    "limit_price": 106.14,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 106.01,
+    "qty": 391.0,
+    "side": "buy",
+    "symbol": "NOW",
+    "tif": "day"
    },
    "ab-20261103-slot2-a3e2b7-NOW-bw": {
     "leg": "w",
@@ -1178,6 +1967,7 @@
     "quote_bid": 99.75,
     "quote_ts": "2026-11-02T21:00:03.910590081Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-NOW-bp",
     "symbol": "NOW",
     "tif": "opg"
    },
@@ -1195,6 +1985,19 @@
     "symbol": "NTAP",
     "tif": "opg"
    },
+   "ab-20261103-slot2-a3e2b7-NXPI-bp": {
+    "current_price": 260.3,
+    "leg": "p",
+    "limit_price": 260.95,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 257.24,
+    "qty": 96.0,
+    "side": "buy",
+    "symbol": "NXPI",
+    "tif": "day"
+   },
    "ab-20261103-slot2-a3e2b7-NXPI-bw": {
     "leg": "w",
     "limit_price": 262.38,
@@ -1206,8 +2009,22 @@
     "quote_bid": 255.75,
     "quote_ts": "2026-11-02T21:00:02.500821961Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-NXPI-bp",
     "symbol": "NXPI",
     "tif": "opg"
+   },
+   "ab-20261103-slot2-a3e2b7-OKTA-bp": {
+    "current_price": 183.98000000000002,
+    "leg": "p",
+    "limit_price": 184.94,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 184.87,
+    "qty": 74.0,
+    "side": "buy",
+    "symbol": "OKTA",
+    "tif": "day"
    },
    "ab-20261103-slot2-a3e2b7-OKTA-bw": {
     "leg": "w",
@@ -1220,8 +2037,22 @@
     "quote_bid": 174.8,
     "quote_ts": "2026-11-02T21:00:00.005559412Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-OKTA-bp",
     "symbol": "OKTA",
     "tif": "opg"
+   },
+   "ab-20261103-slot2-a3e2b7-OTIS-bp": {
+    "current_price": 75.85,
+    "leg": "p",
+    "limit_price": 77.36,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 78.37,
+    "qty": 139.0,
+    "side": "buy",
+    "symbol": "OTIS",
+    "tif": "day"
    },
    "ab-20261103-slot2-a3e2b7-OTIS-bw": {
     "leg": "w",
@@ -1234,6 +2065,7 @@
     "quote_bid": 70.19,
     "quote_ts": "2026-11-02T21:00:01.762533639Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-OTIS-bp",
     "symbol": "OTIS",
     "tif": "opg"
    },
@@ -1251,6 +2083,19 @@
     "symbol": "P",
     "tif": "opg"
    },
+   "ab-20261103-slot2-a3e2b7-PATH-bp": {
+    "current_price": 12.895,
+    "leg": "p",
+    "limit_price": 13.15,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 13.34,
+    "qty": 203.0,
+    "side": "buy",
+    "symbol": "PATH",
+    "tif": "day"
+   },
    "ab-20261103-slot2-a3e2b7-PATH-bw": {
     "leg": "w",
     "limit_price": 13.6,
@@ -1262,8 +2107,22 @@
     "quote_bid": 13.27,
     "quote_ts": "2026-11-02T21:00:03.091365942Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-PATH-bp",
     "symbol": "PATH",
     "tif": "opg"
+   },
+   "ab-20261103-slot2-a3e2b7-PCG-bp": {
+    "current_price": 13.065000000000001,
+    "leg": "p",
+    "limit_price": 13.32,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 13.28,
+    "qty": 917.0,
+    "side": "buy",
+    "symbol": "PCG",
+    "tif": "day"
    },
    "ab-20261103-slot2-a3e2b7-PCG-bw": {
     "leg": "w",
@@ -1276,8 +2135,22 @@
     "quote_bid": 12.54,
     "quote_ts": "2026-11-02T21:00:00.29534153Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-PCG-bp",
     "symbol": "PCG",
     "tif": "opg"
+   },
+   "ab-20261103-slot2-a3e2b7-PINS-bp": {
+    "current_price": 19.825,
+    "leg": "p",
+    "limit_price": 20.22,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 20.31,
+    "qty": 205.0,
+    "side": "buy",
+    "symbol": "PINS",
+    "tif": "day"
    },
    "ab-20261103-slot2-a3e2b7-PINS-bw": {
     "leg": "w",
@@ -1290,8 +2163,22 @@
     "quote_bid": 18.52,
     "quote_ts": "2026-11-02T21:00:01.392522879Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-PINS-bp",
     "symbol": "PINS",
     "tif": "opg"
+   },
+   "ab-20261103-slot2-a3e2b7-PTC-bp": {
+    "current_price": 194.305,
+    "leg": "p",
+    "limit_price": 198.19,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 194.31,
+    "qty": 43.0,
+    "side": "buy",
+    "symbol": "PTC",
+    "tif": "day"
    },
    "ab-20261103-slot2-a3e2b7-PTC-bw": {
     "leg": "w",
@@ -1304,8 +2191,22 @@
     "quote_bid": 184.99,
     "quote_ts": "2026-11-02T21:00:00.003458148Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-PTC-bp",
     "symbol": "PTC",
     "tif": "opg"
+   },
+   "ab-20261103-slot2-a3e2b7-PYPL-bp": {
+    "current_price": 58.504999999999995,
+    "leg": "p",
+    "limit_price": 59.67,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 58.78,
+    "qty": 312.0,
+    "side": "buy",
+    "symbol": "PYPL",
+    "tif": "day"
    },
    "ab-20261103-slot2-a3e2b7-PYPL-bw": {
     "leg": "w",
@@ -1318,6 +2219,7 @@
     "quote_bid": 55.63,
     "quote_ts": "2026-11-02T21:00:00.574022462Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-PYPL-bp",
     "symbol": "PYPL",
     "tif": "opg"
    },
@@ -1335,6 +2237,19 @@
     "symbol": "RBLX",
     "tif": "opg"
    },
+   "ab-20261103-slot2-a3e2b7-RBRK-bp": {
+    "current_price": 116.88,
+    "leg": "p",
+    "limit_price": 116.96,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 114.67,
+    "qty": 84.0,
+    "side": "buy",
+    "symbol": "RBRK",
+    "tif": "day"
+   },
    "ab-20261103-slot2-a3e2b7-RBRK-bw": {
     "leg": "w",
     "limit_price": 116.96,
@@ -1346,8 +2261,22 @@
     "quote_bid": 108.76,
     "quote_ts": "2026-11-02T21:00:03.317130389Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-RBRK-bp",
     "symbol": "RBRK",
     "tif": "opg"
+   },
+   "ab-20261103-slot2-a3e2b7-RIG-bp": {
+    "current_price": 6.025,
+    "leg": "p",
+    "limit_price": 6.14,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 6.23,
+    "qty": 474.0,
+    "side": "buy",
+    "symbol": "RIG",
+    "tif": "day"
    },
    "ab-20261103-slot2-a3e2b7-RIG-bw": {
     "leg": "w",
@@ -1360,6 +2289,7 @@
     "quote_bid": 5.41,
     "quote_ts": "2026-11-02T21:00:04.709173597Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-RIG-bp",
     "symbol": "RIG",
     "tif": "opg"
    },
@@ -1377,6 +2307,19 @@
     "symbol": "RVTY",
     "tif": "opg"
    },
+   "ab-20261103-slot2-a3e2b7-SNPS-bp": {
+    "current_price": 449.145,
+    "leg": "p",
+    "limit_price": 449.14,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 466.08,
+    "qty": 73.0,
+    "side": "buy",
+    "symbol": "SNPS",
+    "tif": "day"
+   },
    "ab-20261103-slot2-a3e2b7-SNPS-bw": {
     "leg": "w",
     "limit_price": 475.4,
@@ -1388,6 +2331,7 @@
     "quote_bid": 445.55,
     "quote_ts": "2026-11-02T21:00:02.560906089Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-SNPS-bp",
     "symbol": "SNPS",
     "tif": "opg"
    },
@@ -1405,6 +2349,19 @@
     "symbol": "TLN",
     "tif": "opg"
    },
+   "ab-20261103-slot2-a3e2b7-TOST-bp": {
+    "current_price": 33.385,
+    "leg": "p",
+    "limit_price": 34.05,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 33.42,
+    "qty": 208.0,
+    "side": "buy",
+    "symbol": "TOST",
+    "tif": "day"
+   },
    "ab-20261103-slot2-a3e2b7-TOST-bw": {
     "leg": "w",
     "limit_price": 34.08,
@@ -1416,8 +2373,22 @@
     "quote_bid": 31.58,
     "quote_ts": "2026-11-02T21:00:02.459079313Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-TOST-bp",
     "symbol": "TOST",
     "tif": "opg"
+   },
+   "ab-20261103-slot2-a3e2b7-TSLA-bp": {
+    "current_price": 402.225,
+    "leg": "p",
+    "limit_price": 403.23,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 403.82,
+    "qty": 122.0,
+    "side": "buy",
+    "symbol": "TSLA",
+    "tif": "day"
    },
    "ab-20261103-slot2-a3e2b7-TSLA-bw": {
     "leg": "w",
@@ -1430,8 +2401,22 @@
     "quote_bid": 397.61,
     "quote_ts": "2026-11-02T21:00:40.625596001Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-TSLA-bp",
     "symbol": "TSLA",
     "tif": "opg"
+   },
+   "ab-20261103-slot2-a3e2b7-TYL-bp": {
+    "current_price": 401.265,
+    "leg": "p",
+    "limit_price": 409.29,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 403.94,
+    "qty": 7.0,
+    "side": "buy",
+    "symbol": "TYL",
+    "tif": "day"
    },
    "ab-20261103-slot2-a3e2b7-TYL-bw": {
     "leg": "w",
@@ -1444,8 +2429,22 @@
     "quote_bid": 368.07,
     "quote_ts": "2026-11-02T21:00:01.350578202Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-TYL-bp",
     "symbol": "TYL",
     "tif": "opg"
+   },
+   "ab-20261103-slot2-a3e2b7-ULTA-bp": {
+    "current_price": 627.2149999999999,
+    "leg": "p",
+    "limit_price": 639.75,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 637.57,
+    "qty": 16.0,
+    "side": "buy",
+    "symbol": "ULTA",
+    "tif": "day"
    },
    "ab-20261103-slot2-a3e2b7-ULTA-bw": {
     "leg": "w",
@@ -1458,6 +2457,7 @@
     "quote_bid": 605.03,
     "quote_ts": "2026-11-02T21:00:03.025883375Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-ULTA-bp",
     "symbol": "ULTA",
     "tif": "opg"
    },
@@ -1475,6 +2475,19 @@
     "symbol": "VST",
     "tif": "opg"
    },
+   "ab-20261103-slot2-a3e2b7-W-bp": {
+    "current_price": 111.245,
+    "leg": "p",
+    "limit_price": 113.46,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 113.14,
+    "qty": 51.0,
+    "side": "buy",
+    "symbol": "W",
+    "tif": "day"
+   },
    "ab-20261103-slot2-a3e2b7-W-bw": {
     "leg": "w",
     "limit_price": 115.4,
@@ -1486,8 +2499,22 @@
     "quote_bid": 101.65,
     "quote_ts": "2026-11-02T21:00:05.244105669Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-W-bp",
     "symbol": "W",
     "tif": "opg"
+   },
+   "ab-20261103-slot2-a3e2b7-WSM-bp": {
+    "current_price": 253.655,
+    "leg": "p",
+    "limit_price": 255.02,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 259.45,
+    "qty": 18.0,
+    "side": "buy",
+    "symbol": "WSM",
+    "tif": "day"
    },
    "ab-20261103-slot2-a3e2b7-WSM-bw": {
     "leg": "w",
@@ -1500,8 +2527,22 @@
     "quote_bid": 233.97,
     "quote_ts": "2026-11-02T21:00:01.250445062Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-WSM-bp",
     "symbol": "WSM",
     "tif": "opg"
+   },
+   "ab-20261103-slot2-a3e2b7-ZS-bp": {
+    "current_price": 221.9,
+    "leg": "p",
+    "limit_price": 222.06,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 223.79,
+    "qty": 65.0,
+    "side": "buy",
+    "symbol": "ZS",
+    "tif": "day"
    },
    "ab-20261103-slot2-a3e2b7-ZS-bw": {
     "leg": "w",
@@ -1514,6 +2555,7 @@
     "quote_bid": 211.9,
     "quote_ts": "2026-11-02T21:00:00.870563171Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot2-a3e2b7-ZS-bp",
     "symbol": "ZS",
     "tif": "opg"
    }
