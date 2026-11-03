@@ -3,37 +3,62 @@
  "cash_symbol": "BIL",
  "funds": {
   "EFO": {
-   "days": 0,
+   "cum_gap": -0.002682980376576081,
+   "days": 1,
    "fee": 0.0128,
+   "gap_per_year": -0.32642927915008985,
+   "implied_spread": 0.32642927915008985,
    "multiple": 2,
+   "spread_drift": 0.32142927915008984,
+   "tracking_error": null,
    "underlying": "EFA"
   },
   "TMF": {
-   "days": 0,
+   "cum_gap": -0.001242926064258841,
+   "days": 1,
    "fee": 0.0104,
+   "gap_per_year": -0.15122267115149232,
+   "implied_spread": 0.07561133557574616,
    "multiple": 3,
+   "spread_drift": 0.07061133557574616,
+   "tracking_error": null,
    "underlying": "TLT"
   },
   "TYD": {
-   "days": 0,
+   "cum_gap": 0.0007440839385995062,
+   "days": 1,
    "fee": 0.0108,
+   "gap_per_year": 0.0905302125296066,
+   "implied_spread": -0.0452651062648033,
    "multiple": 3,
+   "spread_drift": -0.050265106264803294,
+   "tracking_error": null,
    "underlying": "IEF"
   },
   "UGL": {
-   "days": 0,
+   "cum_gap": 1.0063475761419927e-05,
+   "days": 1,
    "fee": 0.0119,
+   "gap_per_year": 0.0012243895509727579,
+   "implied_spread": -0.0012243895509727579,
    "multiple": 2,
+   "spread_drift": -0.006224389550972758,
+   "tracking_error": null,
    "underlying": "GLD"
   },
   "UPRO": {
-   "days": 0,
+   "cum_gap": 0.00022386242174090153,
+   "days": 1,
    "fee": 0.0091,
+   "gap_per_year": 0.02723659464514302,
+   "implied_spread": -0.01361829732257151,
    "multiple": 3,
+   "spread_drift": -0.01861829732257151,
+   "tracking_error": null,
    "underlying": "SPY"
   }
  },
  "start": "2026-10-30",
- "through": "2026-10-30",
+ "through": "2026-11-02",
  "waiting": null
 }

@@ -16,7 +16,7 @@
  ],
  "initial_equity": 100000.0,
  "inputs": [],
- "last_decision_date": "2026-10-30",
+ "last_decision_date": "2026-11-02",
  "last_target": {
   "decision_date": "2026-10-30",
   "fill_date": "2026-11-02",
@@ -50,7 +50,7 @@
   "TMF",
   "UGL"
  ],
- "through": "2026-10-30",
+ "through": "2026-11-02",
  "version": 1,
  "waiting": null
 }

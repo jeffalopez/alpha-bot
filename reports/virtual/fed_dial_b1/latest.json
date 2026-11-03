@@ -1,0 +1,18 @@
+{
+ "generated_at": "2026-11-03T08:10:05-05:00",
+ "kind": "strategy",
+ "last_decision_date": null,
+ "last_target": null,
+ "metrics": {
+  "days": 0,
+  "equity": null,
+  "first": null,
+  "last": null
+ },
+ "name": "fed_dial_b1",
+ "start": "2026-11-03",
+ "strategy": "spy_voltarget_fed",
+ "through": "2026-11-02",
+ "trades": 0,
+ "waiting": null
+}
