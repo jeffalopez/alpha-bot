@@ -367,9 +367,9 @@ dispatch-first fallback, research batch (EAP / short interest), post-open pass r
   slot3/slot6 → [ni-quarterly](research/results/ni-quarterly.md). No config change.
 - 2026-11-03: **Engine handles corporate actions on held symbols** (`execution/corpactions.py`, tests/test_corporate_actions.py):
   split ex-date → symbol frozen for the day; paper books split shares owed; dead names frozen, never abort the slot;
-  asset rejections skip only that symbol; monitor/reconciliation accept feed-explained moves. Fail safe. Detail:
-  [done-2026-11](docs/history/done-2026-11.md#2026-11-03-corporate-actions-on-held-symbols). Independent review fixes: ex-date
-  symbol keeps the broker's mark; >3 known freezes count toward the frozen-weight abort again; split lookup 60 s cap.
+  asset rejections skip only that symbol; reconciliation accepts a feed event only share-exact (ratio; never a paper
+  split). Fail safe. [done-2026-11](docs/history/done-2026-11.md#2026-11-03-corporate-actions-on-held-symbols). Review
+  fixes: ex-date mark; >3 known freezes abort again; lookup 60 s cap; overdraft cure sells data-frozen names again.
 - 2026-11-02: **Paper vs live: every difference measured** (audit + `monitor/paper_adjust.py`). Graded list in
   [broker-alpaca-live](research/topics/broker-alpaca-live.md#paper-vs-live-every-difference-and-how-measurement-adjusts-2026-11-02):
   no dividends (A; raw paper ≈ −115 bps/yr SPY … −300 core), no SEC/TAF fees (B; +0.3-5, labs ≈ +45), no splits or

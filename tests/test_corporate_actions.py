@@ -213,7 +213,9 @@ def test_live_symbol_change_accepted_by_reconciliation_not_a_slot_halt(world, tm
     sim.broker.prices["AAAX"] = sim.broker.prices["AAA"]
     rep = _live_run(sim, EX)
     assert rep["status"] == "halted"                        # no corporate action in the feed: halts as before
-    sim.data.ca = {"AAA", "AAAX"}
+    sim.data.actions = [{"kind": "exchange", "old": "AAA", "new": "AAAX", "ratio": 2.0}]
+    assert _live_run(sim, EX)["status"] == "halted"         # the feed says 2 per share, the broker has 1: halt
+    sim.data.actions = [{"kind": "exchange", "old": "AAA", "new": "AAAX", "ratio": 1.0}]
     rep = _live_run(sim, EX)
     assert rep["status"] != "halted", rep["checks"]
     assert any(c["name"] == "reconcile_corporate_action" for c in rep["checks"])
@@ -286,3 +288,82 @@ def test_monitor_paper_split_is_log_not_halt():
     assert paper and paper[0].tier == "LOG" and "paper split" in paper[0].detail
     other = equity_check(acct, pos, _MonData(split, split), EX, split, paper=True)
     assert other[0].tier == "HALT_SAFE"                              # raw doesn't explain it either: still a halt
+
+
+def test_any_size_mismatch_on_a_split_symbol_still_halts(world, tmp_path):  # noqa: F811
+    """Review 2026-11-02 #5: a split in the feed used to excuse a mismatch of any size (paper too)."""
+    def run(name: str, ratio_held: float, live: bool) -> dict:
+        sim = _sim(world, tmp_path / name)
+        sim.data.actions = [{"kind": "split", "old": "AAA", "new": "AAA", "ratio": 1.25}]
+        sim.broker.qty["AAA"] = sim.broker.qty["AAA"] * ratio_held - 0.5
+        return _live_run(sim, EX) if live else sim.run(EX)
+
+    assert run("paper", 1.25, False)["status"] == "halted"      # a 5-for-4 (not a "clean" ratio): paper never
+    rep = run("live", 1.25, True)                                # applies a split; live does (fraction in cash)
+    assert rep["status"] != "halted" and any(c["name"] == "reconcile_corporate_action" for c in rep["checks"])
+    assert run("wrong", 1.3, True)["status"] == "halted"         # live, but not the feed's ratio
+
+
+def test_explain_mismatches_rules():
+    ex = ca.explain_mismatches
+    cash = ex({"AAA": (100.0, 0.0)}, {"AAA": 100.0}, [{"kind": "exchange", "old": "AAA", "new": None,
+                                                       "ratio": None}], paper=False)
+    assert set(cash) == {"AAA"}
+    assert ex({"AAA": (100.0, 40.0)}, {"AAA": 100.0}, [{"kind": "exchange", "old": "AAA", "new": None,
+                                                        "ratio": None}], paper=False) == {}   # not vanished
+    merger = [{"kind": "exchange", "old": "AAA", "new": "ZZZ", "ratio": 0.5}]
+    assert set(ex({"AAA": (100.0, 0.0), "ZZZ": (10.0, 60.0)}, {"AAA": 100.0, "ZZZ": 10.0}, merger, False)) \
+        == {"AAA", "ZZZ"}                                   # the acquirer grew by 100 x 0.5
+    assert ex({"AAA": (100.0, 0.0), "ZZZ": (10.0, 90.0)}, {"AAA": 100.0, "ZZZ": 10.0}, merger, False) == {}
+    assert ex({"AAA": (100.0, 0.0)}, {"AAA": 100.0}, merger, False) == {}     # nothing received: halt
+    no_ratio = [{"kind": "exchange", "old": "AAA", "new": "ZZZ", "ratio": None}]
+    assert ex({"AAA": (100.0, 0.0), "ZZZ": (0.0, 50.0)}, {"AAA": 100.0}, no_ratio, False) == {}
+    spin = [{"kind": "spin_off", "old": "AAA", "new": "NEW", "ratio": 0.25}]
+    assert set(ex({"NEW": (0.0, 25.0)}, {"AAA": 100.0}, spin, False)) == {"NEW"}
+    assert ex({"NEW": (0.0, 70.0)}, {"AAA": 100.0}, spin, False) == {}
+    split = [{"kind": "split", "old": "AAA", "new": "AAA", "ratio": 2.0}]
+    assert ex({"AAA": (101.0, 202.0)}, {"AAA": 101.0}, split, paper=True) == {}
+    assert set(ex({"AAA": (101.0, 202.0)}, {"AAA": 101.0}, split, paper=False)) == {"AAA"}
+
+
+def test_parse_position_actions():
+    from alpha_bot.data.corporate_actions import parse_position_actions
+
+    got = parse_position_actions({"corporate_actions": {
+        "forward_splits": [{"symbol": "AAA", "old_rate": 2, "new_rate": 3}],
+        "reverse_splits": [{"symbol": "RRR", "old_rate": 10, "new_rate": 1}],
+        "name_changes": [{"old_symbol": "OLD", "new_symbol": "NEWN"}],
+        "stock_mergers": [{"acquirer_symbol": "ACQ", "acquirer_rate": 0.5, "acquiree_symbol": "TGT",
+                           "acquiree_rate": 1}],
+        "cash_mergers": [{"acquirer_symbol": "ZZZ", "acquiree_symbol": "BBB", "rate": 40}],
+        "spin_offs": [{"source_symbol": "CCC", "source_rate": 4, "new_symbol": "SPN", "new_rate": 1}]}})
+    assert {(a["kind"], a["old"], a["new"], a["ratio"]) for a in got} == {
+        ("split", "AAA", "AAA", 1.5), ("split", "RRR", "RRR", 0.1), ("exchange", "OLD", "NEWN", 1.0),
+        ("exchange", "TGT", "ACQ", 0.5), ("exchange", "BBB", None, None), ("spin_off", "CCC", "SPN", 0.25)}
+
+
+# ------------------------------------------------------------------ overdraft cure vs frozen names (review #4)
+def test_raise_cash_sells_a_data_frozen_name_but_never_a_dead_one(world, tmp_path):  # noqa: F811
+    """A held name frozen only for its data (here: stale bars) is still sold to cure an overdraft, as before the
+    corporate-action change; a dead (not tradable) one never is."""
+    for dead in (False, True):
+        stale = world["AAA"].loc[:pd.Timestamp(D1) - pd.Timedelta(days=10)].copy()        # CCC's bars stopped
+        sim = Sim(dict(world), tmp_path / str(dead), strategy="test_ca_hold", symbols=["AAA", "BBB"],
+                  safeguards=SafeguardConfig(max_stock_weight=0.5))
+        sim.data.bars = {**world, "CCC": stale}
+        sim.broker.qty["CCC"] = 2000.0                       # a big leftover holding: frozen (stale), never traded
+        sim.broker.prices["CCC"] = float(stale["close"].iloc[-1])
+        for d in (D1, D2):
+            assert sim.run(d)["status"] == "ok"
+            sim.trade_day(d)
+        assert sim.broker.qty["CCC"] == 2000.0
+        sim.broker.cash = -0.02 * sim.broker.equity()
+        if dead:
+            sim.broker.assets = {s: AssetInfo(s, s != "CCC", True, f"{s} Inc", "active" if s != "CCC" else
+                                              "inactive") for s in ("AAA", "BBB", "CCC", "SPY")}
+        rep = sim.run(EX)
+        assert rep.get("trade_reason") == "raise_cash" and rep["status"] == "ok", rep["checks"]
+        assert any(c["symbol"] == "CCC" and not c["ok"] for c in rep["checks"])      # frozen either way
+        sold = {o["symbol"] for o in rep["orders"] if o["side"] == "sell"}
+        assert ("CCC" in sold) is (not dead), rep["orders"]
+        assert sold, "the overdraft is still cured from the tradable names"
