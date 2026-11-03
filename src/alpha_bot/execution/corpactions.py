@@ -143,3 +143,51 @@ def planning_view(positions: dict[str, float], prices: dict[str, float], owed: d
             caps[s] = held
         notes.append(f"{s}: planned as {eff:g} shares (broker {held:g}, paper split owed {o:+g})")
     return View(pos, adj, caps, notes)
+
+
+def _near(x: float, target: float) -> bool:
+    """Share counts equal up to fractional rounding (cash in lieu): one share or 0.1%, whichever is larger."""
+    return abs(x - target) <= max(1.0, 1e-3 * abs(target))
+
+
+def explain_mismatches(bad: dict[str, tuple[float, float]], expected: dict[str, float], actions: list[dict],
+                       paper: bool) -> dict[str, str]:
+    """Reconciliation mismatches (`bad`: symbol -> (expected, broker) shares) that `actions`
+    (`data.corporate_actions.parse_position_actions` rows) account for: symbol -> why. Anything else halts.
+
+    - split: never on paper (paper doesn't apply it); on live only if broker ≈ expected x ratio (or the product
+      of the window's ratios).
+    - exchange: the old symbol vanished (broker 0) and, unless it was a cash merger / removal, the new symbol
+      grew by ≈ the old expected shares x ratio (both are explained then; an unknown ratio explains nothing).
+    - spin-off: the new symbol grew by ≈ the source's expected shares x ratio (the source itself is unchanged)."""
+    out: dict[str, str] = {}
+    splits: dict[str, list[float]] = {}
+    for a in actions:
+        if a["kind"] == "split" and a.get("ratio"):
+            splits.setdefault(a["old"], []).append(float(a["ratio"]))
+    if not paper:
+        for s, rs in splits.items():
+            if s not in bad:
+                continue
+            e, b = bad[s]
+            if e > EPS and any(_near(b, e * r) for r in [*rs, math.prod(rs)]):
+                out[s] = f"split x{b / e:g} (feed: {', '.join(f'{r:g}' for r in rs)})"
+
+    def grew(sym: str, by: float) -> bool:
+        return sym in bad and by > EPS and _near(bad[sym][1] - bad[sym][0], by)
+
+    for a in actions:
+        old, new, r = a["old"], a.get("new"), a.get("ratio")
+        if a["kind"] == "exchange" and old in bad:
+            e, b = bad[old]
+            if e <= EPS or abs(b) > EPS:
+                continue                                  # the old position must be gone entirely
+            if new is None:
+                out[old] = "removed by a cash merger / worthless removal in the feed"
+            elif r and grew(new, e * r):
+                out[old] = out[new] = f"{old} -> {new} x{float(r):g} in the feed"
+        elif a["kind"] == "spin_off" and new and r:
+            e_src = float(expected.get(old, 0.0))
+            if grew(new, e_src * r):
+                out[new] = f"spin-off of {old} x{float(r):g} in the feed"
+    return out

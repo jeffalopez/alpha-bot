@@ -232,3 +232,49 @@ def fetch_split_actions(headers: dict, symbols: Iterable[str], start: date, end:
                 break
     frames = [f for f in frames if len(f)]
     return pd.concat(frames, ignore_index=True) if frames else parse_split_actions({})
+
+
+def _rate(ca: dict, new: str, old: str) -> float | None:
+    """New shares per old share from two rate fields; None when either is missing or not positive."""
+    try:
+        n, o = float(ca.get(new) or 0), float(ca.get(old) or 0)
+    except (TypeError, ValueError):
+        return None
+    return n / o if n > 0 and o > 0 else None
+
+
+def parse_position_actions(payload: dict) -> list[dict]:
+    """Alpaca /v1/corporate-actions JSON → each action's share-count effect on a held position (the engine's
+    reconciliation, `execution.corpactions.explain_mismatches`):
+    ``{"kind": "split" | "exchange" | "spin_off", "old": symbol, "new": symbol | None, "ratio": float | None}``.
+    split: `old` == `new`, shares × ratio (forward / reverse split, stock dividend). exchange: `old`'s shares
+    become ratio × as many `new` shares (unit split, name change, stock merger); `new` None (cash merger,
+    worthless removal): the shares just vanish. spin_off: `old` is kept and ratio × its shares of `new` appear."""
+    acts = payload.get("corporate_actions") or {}
+    out: list[dict] = []
+
+    def add(kind: str, old, new, ratio) -> None:
+        if old:
+            out.append({"kind": kind, "old": old, "new": new or None, "ratio": ratio})
+
+    for k in ("forward_splits", "reverse_splits"):
+        for x in acts.get(k) or []:
+            add("split", x.get("symbol"), x.get("symbol"), _rate(x, "new_rate", "old_rate"))
+    for x in acts.get("stock_dividends") or []:
+        r = float(x.get("rate") or 0)
+        add("split", x.get("symbol"), x.get("symbol"), 1 + r if r > 0 else None)
+    for x in acts.get("unit_splits") or []:
+        add("exchange", x.get("old_symbol"), x.get("new_symbol"), _rate(x, "new_rate", "old_rate"))
+    for x in acts.get("name_changes") or []:
+        add("exchange", x.get("old_symbol"), x.get("new_symbol"), 1.0)
+    for k in ("stock_mergers", "stock_and_cash_mergers"):
+        for x in acts.get(k) or []:
+            add("exchange", x.get("acquiree_symbol"), x.get("acquirer_symbol"),
+                _rate(x, "acquirer_rate", "acquiree_rate"))
+    for x in acts.get("cash_mergers") or []:
+        add("exchange", x.get("acquiree_symbol"), None, None)
+    for x in acts.get("worthless_removals") or []:
+        add("exchange", x.get("symbol"), None, None)
+    for x in acts.get("spin_offs") or []:
+        add("spin_off", x.get("source_symbol"), x.get("new_symbol"), _rate(x, "new_rate", "source_rate"))
+    return out

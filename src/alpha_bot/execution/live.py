@@ -796,6 +796,7 @@ class LiveEngine:
             self.checks.add(Check("vehicle_signal_frozen", False, "freeze",
                                   f"signal symbol {sig} failed a data/asset check", veh.active[sig]))
         frozen = self.checks.frozen
+        events = set(known)     # dead / ex-date-today names: the overdraft cure never sells these (below)
         # a split ex-date (one day) or a dead held position (permanent) is a known event, not broken data: freezing
         # it never aborts the other names (an abort would repeat every day without fixing anything)
         # ...but many "dead" names at once looks like a broken asset list, not corporate actions: keep the abort
@@ -813,8 +814,10 @@ class LiveEngine:
         plan = plan_rebalance(approved, view.positions, prices, plan_equity, cash,
                               fractionable={s: a.fractionable for s, a in assets.items()}, cfg=rcfg, frozen=frozen,
                               buying_power=acct.buying_power - (acct.equity - equity), sell_caps=view.sell_caps)
-        if reason == "raise_cash":      # real cash from real shares; never a frozen (dead) one
-            plan = raise_cash_plan({s: q for s, q in positions.items() if s not in frozen}, prices, cash, equity)
+        if reason == "raise_cash":      # real cash from real shares; never a dead / ex-date-today one
+            # a name frozen only for its data (stale price, big move) is still sold, as before the corporate-action
+            # change; the cure sizes on the prior close with a haircut (rebalance.raise_cash_plan)
+            plan = raise_cash_plan({s: q for s, q in positions.items() if s not in events}, prices, cash, equity)
             rep["notes"].append(f"raise_cash: cash {acct.cash:,.2f} < 0; selling "
                                 f"{[(o.symbol, o.qty) for o in plan.orders]} to restore it (allowed even under a "
                                 f"monitor hold); the target trade resumes as a repair")
@@ -2047,7 +2050,7 @@ class LiveEngine:
             for s in [s for s, d in rec.items() if d < keep]:
                 del rec[s]
         if bad:
-            checks = self._explain_by_corporate_action(state, checks, bad, base["as_of"], fill_day)
+            checks = self._explain_by_corporate_action(state, checks, bad, expected, base["as_of"], fill_day)
         self.checks.extend(checks)
         if bad or unknown:
             sig = mismatch_signature(bad) + "|" + ",".join(sorted(o.id for o in unknown))
@@ -2163,25 +2166,31 @@ class LiveEngine:
         return None
 
     def _explain_by_corporate_action(self, state: dict, checks: list[Check], bad: dict[str, tuple[float, float]],
-                                     as_of: str, fill_day: pd.Timestamp) -> list[Check]:
-        """A position mismatch on a symbol with a merger / symbol change / spin-off / split in Alpaca's
-        corporate-actions feed since the last baseline is the broker applying it (a LIVE account does): accepted
-        (removed from `bad`, the run re-baselines to the broker) instead of halting the whole slot for 3 runs.
-        A failed lookup keeps the halt (as before)."""
-        fn = getattr(self.data, "corporate_action_symbols", None)
+                                     expected: dict[str, float], as_of: str, fill_day: pd.Timestamp) -> list[Check]:
+        """A position mismatch that a merger / symbol change / spin-off / split in Alpaca's corporate-actions feed
+        since the last baseline accounts for, share for share (`corpactions.explain_mismatches`: a split never on
+        paper, else broker ≈ expected x ratio; an exchange only if the old symbol vanished and the new one grew by
+        ≈ its shares x ratio), is the broker applying it (a LIVE account does): accepted (removed from `bad`, the
+        run re-baselines to the broker) instead of halting the whole slot for 3 runs. Any other mismatch, a data
+        source without the lookup, or a failed lookup keeps the halt (as before)."""
+        fn = getattr(self.data, "position_actions", None)
         if fn is None:
             return checks
         start = datetime.fromisoformat(as_of).date() - timedelta(days=5)
+        look = sorted(set(bad) | {s for s, q in expected.items() if q > ca.EPS})    # a spin-off's source too
         try:
-            explained = set(fn(sorted(bad), start, fill_day.date())) & set(bad)
+            why = ca.explain_mismatches(bad, expected, list(fn(look, start, fill_day.date())),
+                                        paper=bool(getattr(self.broker, "paper", False)))
         except Exception as e:  # noqa: BLE001 - unexplained when the lookup fails: halt as before
             self.report["notes"].append(f"corporate-action lookup for the mismatch failed: {e}"[:300])
             return checks
+        explained = set(why) & set(bad)
         out = []
         for c in checks:
             if c.name == "reconcile_position" and c.symbol in explained:
                 out.append(Check("reconcile_corporate_action", True, "none",
-                                 f"{c.detail}: explained by a corporate action since {start}; accepted", c.symbol))
+                                 f"{c.detail}: explained by a corporate action since {start} "
+                                 f"({why[c.symbol]}); accepted", c.symbol))
             else:
                 out.append(c)
         for s in explained:

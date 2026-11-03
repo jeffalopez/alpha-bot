@@ -54,6 +54,10 @@ class LiveDataSource(Protocol):
         """Symbols with a split, spin-off, merger, etc. with an ex/effective date in [start, end]."""
         ...
 
+    def position_actions(self, symbols: list[str], start: date, end: date) -> list[dict]:
+        """Optional (reconciliation): the actions' share-count effects, `parse_position_actions` rows."""
+        ...
+
     def split_actions(self, symbols: list[str], start: date, end: date) -> list[dict]:
         """Optional (execution/corpactions.py): splits ``{"symbol", "ex_date", "ratio"}`` in [start, end]."""
         ...
@@ -104,6 +108,20 @@ class AlpacaLiveData:
                     if ca.get(k):
                         out.add(ca[k])
         return out & set(symbols)
+
+    def position_actions(self, symbols: list[str], start: date, end: date) -> list[dict]:
+        """Share-count effects (`data.corporate_actions.parse_position_actions`) of the actions in [start, end]
+        touching `symbols`. Raises on failure."""
+        from alpha_bot.data.corporate_actions import parse_position_actions
+
+        if not symbols:
+            return []
+        p = {"symbols": ",".join(sorted(symbols)), "types": PRICE_ACTION_TYPES, "start": start.isoformat(),
+             "end": end.isoformat(), "limit": 1000}
+        r = requests.get(CA_URL, headers=self.headers, params=p, timeout=30)
+        r.raise_for_status()
+        want = set(symbols)
+        return [e for e in parse_position_actions(r.json()) if {e["old"], e["new"]} & want]
 
     def split_actions(self, symbols: list[str], start: date, end: date) -> list[dict]:
         """Forward/reverse splits of `symbols` with ex-date in [start, end]: ``{"symbol", "ex_date", "ratio"}``

@@ -528,6 +528,7 @@ class FakeData:
         self.bars = bars
         self.ca = corporate_actions or set()
         self.splits = list(splits or [])      # {"symbol", "ex_date", "ratio"} (split_actions)
+        self.actions: list[dict] = []          # parse_position_actions rows (position_actions)
         self.split_fail: list[Exception] = []
         self.split_calls: list[tuple] = []
         self.members = members
@@ -549,6 +550,9 @@ class FakeData:
 
     def corporate_action_symbols(self, symbols, start, end):
         return set(symbols) & self.ca
+
+    def position_actions(self, symbols, start, end):
+        return [dict(a) for a in self.actions if {a["old"], a.get("new")} & set(symbols)]
 
     def split_actions(self, symbols, start, end):
         self.split_calls.append((tuple(sorted(symbols)), start, end))
