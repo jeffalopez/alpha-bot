@@ -1,0 +1,13 @@
+{
+ "note": "broker positions after the close (monitor/paper_adjust.py)",
+ "snapshots": {
+  "2026-11-02": {
+   "DBC": 4027.667483,
+   "EFA": 170.675477,
+   "EFO": 1387.829324,
+   "SPY": 196.392393,
+   "UPRO": 3883.666465
+  }
+ },
+ "version": 1
+}
