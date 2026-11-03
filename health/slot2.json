@@ -11,6 +11,7 @@
    "needs_explanation": 0,
    "notional": 0,
    "orders": 70,
+   "paper_auction_expired": 0,
    "partial_rate": 0.0,
    "postopen": {
     "filled": 0,
@@ -25,7 +26,8 @@
    "shortfall_vs_open_bps": null,
    "submitted": 70,
    "worst_fill": null,
-   "zero_fill_rate": 1.0
+   "zero_fill_rate": 1.0,
+   "zero_fill_rate_ex_paper_auction": 1.0
   },
   "day": {
    "a4_ok": null,
@@ -37,6 +39,7 @@
    "needs_explanation": 0,
    "notional": 0,
    "orders": 70,
+   "paper_auction_expired": 0,
    "partial_rate": 0.0,
    "postopen": {
     "filled": 0,
@@ -51,7 +54,8 @@
    "shortfall_vs_open_bps": null,
    "submitted": 70,
    "worst_fill": null,
-   "zero_fill_rate": 1.0
+   "zero_fill_rate": 1.0,
+   "zero_fill_rate_ex_paper_auction": 1.0
   },
   "line": null,
   "line_day": null,
@@ -64,17 +68,19 @@
   "halt_safe": false,
   "resync": false
  },
- "generated_at": "2026-11-02T16:50:26-05:00",
+ "generated_at": "2026-11-02T22:00:31-05:00",
  "health": "yellow",
  "last_successful_run": {
   "report": "reports/slot2/2026-11-02.json",
-  "run_ids": [],
+  "run_ids": [
+   "41532911767"
+  ],
   "session": "2026-11-02"
  },
  "metrics": {
   "holdings": {
-   "cash_drag": 0.9480587982940359,
-   "cash_weight": 0.958058798294036,
+   "cash_drag": 0.9480348725409121,
+   "cash_weight": 0.9580348725409121,
    "drift_limit": 0.1,
    "max_drift": {
     "drift": -0.05,
@@ -161,17 +167,17 @@
     "ZTS": 0.012773875431802771
    },
    "weights": {
-    "AWK": 0.011050073640175125,
-    "HALO": 0.002965763914283508,
-    "PCG": 0.0012428128676112585,
-    "TYL": 0.0040372780301560955,
-    "UTHR": 0.009531889609611934,
-    "ZTS": 0.01311338364412616
+    "AWK": 0.01104979768494734,
+    "HALO": 0.002965000314837664,
+    "PCG": 0.0012484180294284125,
+    "TYL": 0.004036677543564294,
+    "UTHR": 0.009531651568232836,
+    "ZTS": 0.013133582318077219
    }
   },
   "score_input_psi": "not applicable (no logged score inputs for this strategy)"
  },
- "monitor_run_id": "41531841445",
+ "monitor_run_id": "41569470238",
  "open_alerts": [
   "cash_drag"
  ],
@@ -219,7 +225,7 @@
  "today": {
   "calendar": "broker",
   "crosscheck": {
-   "elapsed_s": 0.12376491399999878,
+   "elapsed_s": 0.15515409299999305,
    "errors": {
     "alpaca": "HTTPError: 403 Client Error: Forbidden for url: https://data.alpaca.markets/v2/stocks/bars?symbols=AWK%2CHALO%2CPCG%2CTYL%2CUTHR%2CZTS&timeframe=1Day&start=2026-10-23&end=2026-11-02&adjustment=all&feed=sip&limit=10000"
    },
@@ -235,7 +241,7 @@
  "today_broker": {
   "cash": 958681.0,
   "day_returns": null,
-  "equity": 1000649.44,
+  "equity": 1000674.43,
   "last_equity": 1000000.0,
   "orders": [
    {
@@ -261,12 +267,12 @@
     "qty": 134.0,
     "side": "buy",
     "status": "expired",
-    "submitted_at": "2026-11-02T14:13:08.567683+00:00",
+    "submitted_at": "2026-11-02T14:13:08.567684+00:00",
     "symbol": "APA"
    },
    {
     "client_order_id": "ab-20261102-slot2-a3e2b7-AWK-bw",
-    "filled_at": "2026-11-02T14:30:12.887689+00:00",
+    "filled_at": "2026-11-02T14:30:12.887690+00:00",
     "filled_avg_price": 144.17,
     "filled_qty": 75.0,
     "limit_price": 147.25,
@@ -287,7 +293,7 @@
     "qty": 6.0,
     "side": "buy",
     "status": "expired",
-    "submitted_at": "2026-11-02T14:13:08.742985+00:00",
+    "submitted_at": "2026-11-02T14:13:08.742986+00:00",
     "symbol": "AZO"
    },
    {
@@ -339,7 +345,7 @@
     "qty": 46.0,
     "side": "buy",
     "status": "expired",
-    "submitted_at": "2026-11-02T14:13:09.088785+00:00",
+    "submitted_at": "2026-11-02T14:13:09.088786+00:00",
     "symbol": "CLX"
    },
    {
@@ -352,7 +358,7 @@
     "qty": 119.0,
     "side": "buy",
     "status": "expired",
-    "submitted_at": "2026-11-02T14:13:09.190744+00:00",
+    "submitted_at": "2026-11-02T14:13:09.190745+00:00",
     "symbol": "CMS"
    },
    {
@@ -365,7 +371,7 @@
     "qty": 248.0,
     "side": "buy",
     "status": "expired",
-    "submitted_at": "2026-11-02T14:13:09.295149+00:00",
+    "submitted_at": "2026-11-02T14:13:09.295150+00:00",
     "symbol": "CNP"
    },
    {
@@ -378,7 +384,7 @@
     "qty": 360.0,
     "side": "buy",
     "status": "expired",
-    "submitted_at": "2026-11-02T14:13:09.472953+00:00",
+    "submitted_at": "2026-11-02T14:13:09.472954+00:00",
     "symbol": "CPRT"
    },
    {
@@ -443,7 +449,7 @@
     "qty": 66.0,
     "side": "buy",
     "status": "expired",
-    "submitted_at": "2026-11-02T14:13:09.909416+00:00",
+    "submitted_at": "2026-11-02T14:13:09.909417+00:00",
     "symbol": "DINO"
    },
    {
@@ -482,7 +488,7 @@
     "qty": 72.0,
     "side": "buy",
     "status": "expired",
-    "submitted_at": "2026-11-02T14:13:10.186342+00:00",
+    "submitted_at": "2026-11-02T14:13:10.186343+00:00",
     "symbol": "DLTR"
    },
    {
@@ -534,7 +540,7 @@
     "qty": 146.0,
     "side": "buy",
     "status": "expired",
-    "submitted_at": "2026-11-02T14:13:10.627170+00:00",
+    "submitted_at": "2026-11-02T14:13:10.627171+00:00",
     "symbol": "EIX"
    },
    {
@@ -586,7 +592,7 @@
     "qty": 45.0,
     "side": "buy",
     "status": "expired",
-    "submitted_at": "2026-11-02T14:13:10.991116+00:00",
+    "submitted_at": "2026-11-02T14:13:10.991117+00:00",
     "symbol": "EXPE"
    },
    {
@@ -599,7 +605,7 @@
     "qty": 8.0,
     "side": "buy",
     "status": "expired",
-    "submitted_at": "2026-11-02T14:13:11.082430+00:00",
+    "submitted_at": "2026-11-02T14:13:11.082431+00:00",
     "symbol": "FICO"
    },
    {
@@ -612,7 +618,7 @@
     "qty": 200.0,
     "side": "buy",
     "status": "expired",
-    "submitted_at": "2026-11-02T14:13:11.178274+00:00",
+    "submitted_at": "2026-11-02T14:13:11.178275+00:00",
     "symbol": "FIG"
    },
    {
@@ -625,7 +631,7 @@
     "qty": 20.0,
     "side": "buy",
     "status": "expired",
-    "submitted_at": "2026-11-02T14:13:11.271873+00:00",
+    "submitted_at": "2026-11-02T14:13:11.271874+00:00",
     "symbol": "FIVE"
    },
    {
@@ -664,7 +670,7 @@
     "qty": 315.0,
     "side": "buy",
     "status": "expired",
-    "submitted_at": "2026-11-02T14:13:11.639185+00:00",
+    "submitted_at": "2026-11-02T14:13:11.639186+00:00",
     "symbol": "HAL"
    },
    {
@@ -677,7 +683,7 @@
     "qty": 44.0,
     "side": "buy",
     "status": "expired",
-    "submitted_at": "2026-11-02T14:13:11.733190+00:00",
+    "submitted_at": "2026-11-02T14:13:11.733191+00:00",
     "symbol": "HALO"
    },
    {
@@ -703,7 +709,7 @@
     "qty": 19.0,
     "side": "buy",
     "status": "expired",
-    "submitted_at": "2026-11-02T14:13:11.910457+00:00",
+    "submitted_at": "2026-11-02T14:13:11.910458+00:00",
     "symbol": "HUBS"
    },
    {
@@ -781,7 +787,7 @@
     "qty": 42.0,
     "side": "buy",
     "status": "expired",
-    "submitted_at": "2026-11-02T14:13:12.742902+00:00",
+    "submitted_at": "2026-11-02T14:13:12.742903+00:00",
     "symbol": "LULU"
    },
    {
@@ -807,7 +813,7 @@
     "qty": 486.0,
     "side": "buy",
     "status": "expired",
-    "submitted_at": "2026-11-02T14:13:12.920562+00:00",
+    "submitted_at": "2026-11-02T14:13:12.920563+00:00",
     "symbol": "MDT"
    },
    {
@@ -820,7 +826,7 @@
     "qty": 22.0,
     "side": "buy",
     "status": "expired",
-    "submitted_at": "2026-11-02T14:13:13.006092+00:00",
+    "submitted_at": "2026-11-02T14:13:13.006093+00:00",
     "symbol": "MLM"
    },
    {
@@ -898,7 +904,7 @@
     "qty": 74.0,
     "side": "buy",
     "status": "expired",
-    "submitted_at": "2026-11-02T14:13:13.855932+00:00",
+    "submitted_at": "2026-11-02T14:13:13.855933+00:00",
     "symbol": "NTAP"
    },
    {
@@ -924,7 +930,7 @@
     "qty": 66.0,
     "side": "buy",
     "status": "expired",
-    "submitted_at": "2026-11-02T14:13:14.076013+00:00",
+    "submitted_at": "2026-11-02T14:13:14.076014+00:00",
     "symbol": "OKTA"
    },
    {
@@ -968,7 +974,7 @@
    },
    {
     "client_order_id": "ab-20261102-slot2-a3e2b7-PCG-bw",
-    "filled_at": "2026-11-02T14:30:20.675959+00:00",
+    "filled_at": "2026-11-02T14:30:20.675960+00:00",
     "filled_avg_price": 13.27,
     "filled_qty": 94.0,
     "limit_price": 13.44,
@@ -976,7 +982,7 @@
     "qty": 1018.0,
     "side": "buy",
     "status": "expired",
-    "submitted_at": "2026-11-02T14:13:14.440935+00:00",
+    "submitted_at": "2026-11-02T14:13:14.440936+00:00",
     "symbol": "PCG"
    },
    {
@@ -1015,7 +1021,7 @@
     "qty": 322.0,
     "side": "buy",
     "status": "expired",
-    "submitted_at": "2026-11-02T14:13:14.914972+00:00",
+    "submitted_at": "2026-11-02T14:13:14.914973+00:00",
     "symbol": "PYPL"
    },
    {
@@ -1041,7 +1047,7 @@
     "qty": 78.0,
     "side": "buy",
     "status": "expired",
-    "submitted_at": "2026-11-02T14:13:15.187037+00:00",
+    "submitted_at": "2026-11-02T14:13:15.187038+00:00",
     "symbol": "RBRK"
    },
    {
@@ -1067,7 +1073,7 @@
     "qty": 42.0,
     "side": "buy",
     "status": "expired",
-    "submitted_at": "2026-11-02T14:13:15.378111+00:00",
+    "submitted_at": "2026-11-02T14:13:15.378112+00:00",
     "symbol": "RVTY"
    },
    {
@@ -1119,12 +1125,12 @@
     "qty": 123.0,
     "side": "buy",
     "status": "expired",
-    "submitted_at": "2026-11-02T14:13:15.746787+00:00",
+    "submitted_at": "2026-11-02T14:13:15.746788+00:00",
     "symbol": "TSLA"
    },
    {
     "client_order_id": "ab-20261102-slot2-a3e2b7-TYL-bw",
-    "filled_at": "2026-11-02T14:30:27.725894+00:00",
+    "filled_at": "2026-11-02T14:30:27.725895+00:00",
     "filled_avg_price": 393.52,
     "filled_qty": 10.0,
     "limit_price": 402.18,
@@ -1132,7 +1138,7 @@
     "qty": 18.0,
     "side": "buy",
     "status": "expired",
-    "submitted_at": "2026-11-02T14:13:15.836552+00:00",
+    "submitted_at": "2026-11-02T14:13:15.836553+00:00",
     "symbol": "TYL"
    },
    {
@@ -1145,12 +1151,12 @@
     "qty": 16.0,
     "side": "buy",
     "status": "expired",
-    "submitted_at": "2026-11-02T14:13:15.927325+00:00",
+    "submitted_at": "2026-11-02T14:13:15.927326+00:00",
     "symbol": "ULTA"
    },
    {
     "client_order_id": "ab-20261102-slot2-a3e2b7-UTHR-bw",
-    "filled_at": "2026-11-02T14:30:16.472601+00:00",
+    "filled_at": "2026-11-02T14:30:16.472602+00:00",
     "filled_avg_price": 598.2,
     "filled_qty": 16.0,
     "limit_price": 610.69,
@@ -1171,7 +1177,7 @@
     "qty": 127.0,
     "side": "buy",
     "status": "expired",
-    "submitted_at": "2026-11-02T14:13:16.188815+00:00",
+    "submitted_at": "2026-11-02T14:13:16.188816+00:00",
     "symbol": "VST"
    },
    {
@@ -1184,7 +1190,7 @@
     "qty": 50.0,
     "side": "buy",
     "status": "expired",
-    "submitted_at": "2026-11-02T14:13:16.280761+00:00",
+    "submitted_at": "2026-11-02T14:13:16.280762+00:00",
     "symbol": "W"
    },
    {
@@ -1210,12 +1216,12 @@
     "qty": 61.0,
     "side": "buy",
     "status": "expired",
-    "submitted_at": "2026-11-02T14:13:16.455353+00:00",
+    "submitted_at": "2026-11-02T14:13:16.455354+00:00",
     "symbol": "ZS"
    },
    {
     "client_order_id": "ab-20261102-slot2-a3e2b7-ZTS-bw",
-    "filled_at": "2026-11-02T14:30:27.675525+00:00",
+    "filled_at": "2026-11-02T14:30:27.675526+00:00",
     "filled_avg_price": 80.5,
     "filled_qty": 158.0,
     "limit_price": 81.31,
@@ -1229,12 +1235,5 @@
   ]
  },
  "tracking": null,
- "transitions": [
-  {
-   "action": "open",
-   "detail": "cash 95.8% vs intended 1.0% (+94.8% > 3%)",
-   "id": "cash_drag",
-   "tier": "LOG"
-  }
- ]
+ "transitions": []
 }

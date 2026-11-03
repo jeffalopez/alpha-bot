@@ -1,0 +1,14 @@
+{
+ "note": "broker positions after the close (monitor/paper_adjust.py)",
+ "snapshots": {
+  "2026-11-02": {
+   "AWK": 75.0,
+   "HALO": 23.0,
+   "PCG": 94.0,
+   "TYL": 10.0,
+   "UTHR": 16.0,
+   "ZTS": 158.0
+  }
+ },
+ "version": 1
+}
