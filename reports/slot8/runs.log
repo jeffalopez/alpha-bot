@@ -8,3 +8,4 @@
 2026-11-02T09:12:51-05:00 core_portfolio execute ok: fill 2026-11-02, 4 orders, reason=bootstrap
 2026-11-02T16:57:28-05:00 core_portfolio execute noop: 16:57 ET is outside the OPG submission window [06:00, 09:25) run=41532911767
 2026-11-03T08:06:50-05:00 core_portfolio execute ok: fill 2026-11-03, 2 orders, reason=repair run=41641344038
+2026-11-03T14:51:14-05:00 core_portfolio execute noop: 14:51 ET is outside the OPG submission window [06:00, 09:25) run=41706978832
