@@ -20,7 +20,7 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 ## 📌 Decisions made
 
-- 2026-11-02: Known (low): on the first day after a release adds a new fallback subcommand, the launchd `dispatch` agent ran the clone's old code ("invalid choice: 'dispatch'") until a `run` phase updated the clone. That happened 12:31/12:34 PT 11-02; fixed itself at 12:40. Fix: `dispatch` (and `status`) should self-update the code clone to last-green before parsing, or the plist should call a stable wrapper.
+- 2026-11-02 (✅ resolved 11-03): the launchd `dispatch` agent ran the clone's old code ("invalid choice: 'dispatch'") the first day a release added it. `ops/fallback.py` `self_update`: `dispatch`, `status` and any unknown subcommand now update the clone to last-green (`_update_code`, as `run` does) and re-exec BEFORE parsing; fail safe (dry run, busy lock, error: carry on). Tests: tests/test_fallback_dispatch.py.
 - 2026-11-03: **Day labs enter via a late `day` limit on PAPER, not CLS** (`paper_close_style: day_limit_late`,
   slots 4/7; default `cls` = live). Execution-venue change only: no sleeve, signal, threshold or sizing rule changed
   (quarterly prereg rule respected); the decision is still capped at 15:44 ET on data at that time. Why: Alpaca paper
@@ -241,10 +241,8 @@ Newest first, one line each; the full text is behind each [full] link.
   data caches before it can reproduce `research/trials.csv` returns hashes.
 - [ ] **Paper vs live follow-ups** (`monitor/paper_adjust.py`, 2026-11-02): (1) confirm on the first pay dates that
   paper credits nothing (`/v2/account/activities?activity_types=DIV`: AWK slot2 pay 12-01, BIL slots 1/8 ≈ 12-04) and
-  that the ledgers accrued them; (2) a split or cash merger of a held symbol: paper keeps the un-split / dead position
-  and the ENGINE then trades against it (trading path, not changed here): decide the engine-side handling (or recreate
-  that paper account = account setting, Jeff) before one happens; leveraged ETFs (slot5) and slot3/slot6 stocks are
-  exposed; mergers aren't measured yet (per-slot monitor could read Alpaca `/v1/corporate-actions`); (3) at go-live
+  that the ledgers accrued them; (2) ✅ decided 11-03 (Done log, `execution/corpactions.py`); left: on the first real
+  split/merger of a held name, check the engine report's `corporate_actions` block against paper_adjust's ledger; (3) at go-live
   the live shadow test (G3) must add dividends/fees to the simulator side, since live receives/pays them.
 - [ ] **Budget: after the minutes cut ships,** check a week of `ops/budget.json` (gates ~1 min, lab ~17 jobs/day,
   `::notice::` "Self-test reused") and refresh `DEFAULT_PROFILE` from measurements.
@@ -371,6 +369,10 @@ dispatch-first fallback, research batch (EAP / short interest), post-open pass r
 - 2026-11-02: **NI-Q `ni-quarterly` run on the Mac** (queue seed entry, was blocked on the local DEV fundamentals
   panel): ❌ FAIL, beats EW top-500 but not SPY (Sharpe 0.60 vs 0.68, SPA p 0.75), corr with A1 0.89, nothing for
   slot3/slot6 → [ni-quarterly](research/results/ni-quarterly.md). No config change.
+- 2026-11-03: **Engine handles corporate actions on held symbols** (`execution/corpactions.py`, tests/test_corporate_actions.py):
+  split ex-date → symbol frozen for the day; paper books split shares owed; dead names frozen, never abort the slot;
+  asset rejections skip only that symbol; monitor/reconciliation accept feed-explained moves. Fail safe. Detail:
+  [done-2026-11](docs/history/done-2026-11.md#2026-11-03-corporate-actions-on-held-symbols).
 - 2026-11-02: **Paper vs live: every difference measured** (audit + `monitor/paper_adjust.py`). Graded list in
   [broker-alpaca-live](research/topics/broker-alpaca-live.md#paper-vs-live-every-difference-and-how-measurement-adjusts-2026-11-02):
   no dividends (A; raw paper ≈ −115 bps/yr SPY … −300 core), no SEC/TAF fees (B; +0.3-5, labs ≈ +45), no splits or

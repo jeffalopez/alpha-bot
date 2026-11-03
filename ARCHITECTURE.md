@@ -188,6 +188,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `execution/rebalance.py` | Pure `plan_rebalance`: targets + positions → OPG whole-share + `day` fractional legs (sells first, buys budgeted against them). |
 | `execution/orders_policy.py` | Pure protective order policy: collared limit orders vs market-on-open. |
 | `execution/safeguards.py` | Bug safeguards: data integrity, pre-trade validation, turnover, reconciliation, idempotency. |
+| `execution/corpactions.py` | Corporate actions on held symbols (pure): dead positions, split ex-date freeze, paper's split ledger (shares owed) and the planners' live-equivalent view. |
 | `execution/shadow.py` | Paper shadow test: fills and equity vs the simulator; `plan_engine_legs` = the engine's plan → collar → never-borrow clip and `plan_postopen_legs` = the post-open pass (`postopen_limit`: current-price collar capped at the original), both shared with `small_account` (the simulators keep the real-auction model). |
 | `execution/costlog.py` | Per-order cost log: real paper fills vs the modeled cost (slots with `cost_log: true`). |
 | `execution/telemetry.py` | Execution telemetry, every slot (observation only): quote/timestamps/resizes at submission → `reports/<slot>/execution.json`; fill + official-open join (monitor after the close, else next run) → `reports/<slot>/execution.csv` and `reports/<slot>/fill_explanations_needed.md`, `health/<slot>.json` `execution`. |

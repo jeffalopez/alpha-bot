@@ -92,11 +92,13 @@ def _tail(path: Path | None, n: int = 40) -> list[str]:
     return Path(path).read_text(errors="replace").splitlines()[-n:]
 
 
-def _day_returns(data, symbols: list[str], today: date) -> dict[str, float] | None:
+def _day_returns(data, symbols: list[str], today: date, adjustment: str = "split") -> dict[str, float] | None:
+    """Today's close-to-close return per held symbol. ``split`` (a live account's shares follow splits);
+    ``raw`` (Alpaca PAPER keeps the unsplit share count, so its position value moves with the raw price)."""
     if data is None or not symbols:
         return None
     try:
-        bars = data.daily_bars(symbols, today - timedelta(days=10), today, "split")
+        bars = data.daily_bars(symbols, today - timedelta(days=10), today, adjustment)
     except Exception:  # noqa: BLE001 - equity check falls back to the absolute bound
         return None
     out = {}
@@ -107,6 +109,21 @@ def _day_returns(data, symbols: list[str], today: date) -> dict[str, float] | No
         c = df["close"]
         out[s] = float(c.iloc[-1] / c.iloc[-2] - 1)
     return out
+
+
+def equity_check(acct, positions: dict, data, today: date, day_rets: dict[str, float] | None,
+                 paper: bool) -> list[Finding]:
+    """`heartbeat.equity_findings`, plus: on a PAPER account an unexplained move that the RAW (unsplit) prices
+    explain is a split of a held symbol paper didn't apply (execution/corpactions.py): LOG, never a HALT_SAFE
+    of the whole slot for one split. A live account (shares follow splits) is checked exactly as before."""
+    eq = heartbeat.equity_findings(acct, positions, day_rets)
+    if not (paper and eq and eq[0].check == "equity_sanity" and "holdings explain" in eq[0].detail):
+        return eq
+    raw = _day_returns(data, sorted(positions), today, "raw")
+    if raw is None or heartbeat.equity_findings(acct, positions, raw):
+        return eq
+    return [Finding("equity_sanity", LOG, f"{eq[0].detail}; explained by raw (unsplit) prices: a paper split of a "
+                                          f"held symbol", eq[0].evidence)]
 
 
 def _before_close(day: date, now: datetime | None, broker, log, wait_s: float) -> bool:
@@ -206,7 +223,7 @@ def run_monitor(cfg: MonitorConfig, broker=None, data=None, yahoo=None) -> dict[
                                             {"orders": today_orders},
                                             ["engine repairs an incomplete rebalance on up to 3 following runs"]))
                 day_rets = _day_returns(data, sorted(positions), today)
-                findings += heartbeat.equity_findings(acct, positions, day_rets)
+                findings += equity_check(acct, positions, data, today, day_rets, getattr(broker, "paper", False))
         except Exception as e:  # noqa: BLE001
             findings.append(Finding("broker_unreachable", LOG, f"{type(e).__name__}: {e}"[:500],
                                     {"log": log.lines[-10:]}, ["retried with backoff; fill/equity checks skipped"]))

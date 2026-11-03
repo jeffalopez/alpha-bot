@@ -444,3 +444,59 @@ def test_dispatched_run_record_means_the_local_run_does_nothing(remote, tmp_path
     f.run()
     assert {j.name: j for j in f.jobs}["paper:slot1"].action == "present"
     assert not [c for c in calls if "alpha_bot.execution.live" in c]      # only the (non-trading) virtual ledgers
+
+
+# ====================================================================== self-update before parsing (ISSUES 2026-11-02)
+def _self_update_env(monkeypatch, tmp_path, changed=True, boom=None):
+    (tmp_path / "code" / ".git").mkdir(parents=True)
+    calls = {"update": 0, "reexec": 0}
+
+    def update(self):
+        calls["update"] += 1
+        if boom:
+            raise boom
+        return changed
+
+    def reexec():
+        calls["reexec"] += 1
+        raise SystemExit(99)                 # the real one replaces the process: nothing after it runs
+    monkeypatch.setattr(fb.Fallback, "_update_code", update)
+    monkeypatch.setattr(fb, "_reexec_self", reexec)
+    monkeypatch.delenv(fb.REEXEC_ENV, raising=False)
+    monkeypatch.setattr(fb.Fallback, "dispatch", lambda self: {"status": "disabled"})
+    return calls
+
+
+@pytest.mark.parametrize("cmd", ["dispatch", "status", "brand-new-subcommand"])
+def test_dispatch_and_status_self_update_then_restart_before_parsing(monkeypatch, tmp_path, cmd):
+    calls = _self_update_env(monkeypatch, tmp_path)
+    with pytest.raises(SystemExit) as e:
+        fb.main([cmd, "--home", str(tmp_path), "--log-file", str(tmp_path / "l.log")])
+    assert e.value.code == 99 and calls == {"update": 1, "reexec": 1}     # restarted on the new code
+
+
+def test_self_update_unchanged_or_failing_carries_on(monkeypatch, tmp_path):
+    calls = _self_update_env(monkeypatch, tmp_path, changed=False)
+    assert fb.main(["dispatch", "--home", str(tmp_path), "--log-file", str(tmp_path / "l.log")]) == 0
+    assert calls == {"update": 1, "reexec": 0}
+    calls = _self_update_env(monkeypatch, tmp_path / "b", boom=RuntimeError("update blew up"))
+    assert fb.main(["dispatch", "--home", str(tmp_path / "b"), "--log-file", str(tmp_path / "l.log")]) == 0
+    assert calls == {"update": 1, "reexec": 0}                              # fail safe: the existing code runs
+
+
+@pytest.mark.parametrize("extra,env", [(["--dry-run"], False), (["--as-of", "2026-11-02T09:00"], False),
+                                       ([], True)])
+def test_self_update_skipped_on_dry_run_and_after_a_reexec(monkeypatch, tmp_path, extra, env):
+    calls = _self_update_env(monkeypatch, tmp_path)
+    if env:
+        monkeypatch.setenv(fb.REEXEC_ENV, "1")
+    fb.main(["dispatch", *extra, "--home", str(tmp_path), "--log-file", str(tmp_path / "l.log")])
+    assert calls["update"] == 0
+
+
+def test_self_update_skips_when_a_run_holds_the_lock(monkeypatch, tmp_path):
+    calls = _self_update_env(monkeypatch, tmp_path)
+    paths = fb.Paths.default(str(tmp_path))
+    with fb.instance_lock(paths.lock):
+        fb.self_update(["dispatch", "--home", str(tmp_path)])
+    assert calls["update"] == 0

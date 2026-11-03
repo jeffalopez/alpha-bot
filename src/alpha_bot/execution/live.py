@@ -86,6 +86,7 @@ import importlib
 import json
 import math
 import os
+import re
 import sys
 import time as _time
 import traceback
@@ -99,6 +100,7 @@ import pandas as pd
 
 from alpha_bot.backtest.vector import Panels, rebalance_dates
 from alpha_bot.core.types import OrderRequest, Side
+from alpha_bot.execution import corpactions as ca
 from alpha_bot.execution import postopen as po
 from alpha_bot.execution.base import BrokerError, DuplicateClientOrderId, ExecutionBroker, OrderInfo
 from alpha_bot.execution.orders_policy import MARKET, OrderPolicy, to_order_spec
@@ -137,6 +139,10 @@ from alpha_bot.risk.manager import RiskLimits, RiskManager
 NY = ZoneInfo("America/New_York")
 COLLAR_MISS_STATUSES = frozenset({"canceled", "expired", "done_for_day"})
 PHASES = ("auto", "morning", "postopen")
+# a submit rejection naming the ASSET (not the account): only that symbol is skipped, the other legs go on
+ASSET_REJECTION = re.compile(r"not (?:active|tradable|tradeable)|inactive|could not find asset|asset not found|"
+                             r"unknown (?:asset|symbol)", re.IGNORECASE)
+MAX_ASSET_REJECTIONS = 3     # more symbols than this rejected in one run: treated as an account problem (stop)
 # trade reasons whose post-open pass completes SELLS only (never a buy): the kill switch's flatten (everything still
 # held) and the F3 overdraft cure (exactly the planned cure); Alpaca PAPER lets their OPG sells expire every morning
 SELL_ONLY_POSTOPEN = po.SELL_ONLY
@@ -686,7 +692,9 @@ class LiveEngine:
 
         # 2. account + reconciliation ---------------------------------------------------
         acct = broker.get_account()
-        positions = {s: p.qty for s, p in broker.get_positions().items()}
+        bpos = broker.get_positions()
+        positions = {s: p.qty for s, p in bpos.items()}
+        self._marks = {s: p.market_value for s, p in bpos.items()}    # the broker's own marks (corporate actions)
         rep["account"] = {"equity": acct.equity, "cash": acct.cash, "buying_power": acct.buying_power,
                           "last_equity": acct.last_equity, "account_number": acct.account_number}
         if cfg.expected_account and acct.account_number and acct.account_number != cfg.expected_account:
@@ -781,22 +789,28 @@ class LiveEngine:
             a = assets.get(s)
             if a is None or not a.tradable:
                 self.checks.add(Check("asset_tradable", False, "freeze", "not tradable / unknown asset", s))
+        view, known = self._corporate(state, positions, assets, prices, approved, fill_day,
+                                         flatten=reason == "kill_switch_flatten")
         for sig in sorted(self.checks.frozen & set(veh.active)):   # bad signal data must not drive the vehicle
             self.checks.add(Check("vehicle_signal_frozen", False, "freeze",
                                   f"signal symbol {sig} failed a data/asset check", veh.active[sig]))
         frozen = self.checks.frozen
-        self.checks.add(check_frozen_weight(approved, frozen, scfg))
+        # a split ex-date (one day) or a dead held position (permanent) is a known event, not broken data: freezing
+        # it never aborts the other names (an abort would repeat every day without fixing anything)
+        self.checks.add(check_frozen_weight(approved, frozen - known, scfg))
         if self.checks.aborted:
             rep["status"] = "aborted"
             return self._finish(state, spath, rep, complete=False)
 
         equity = acct.equity if cfg.capital_cap is None else min(acct.equity, cfg.capital_cap)
         cash = acct.cash - (acct.equity - equity)
-        plan = plan_rebalance(approved, positions, prices, equity, cash,
+        # corporate actions (execution/corpactions.py): live-equivalent shares + equity; identity without one
+        plan_equity = equity + view.equity_adj if equity + view.equity_adj > 0 else equity
+        plan = plan_rebalance(approved, view.positions, prices, plan_equity, cash,
                               fractionable={s: a.fractionable for s, a in assets.items()}, cfg=rcfg, frozen=frozen,
-                              buying_power=acct.buying_power - (acct.equity - equity))
-        if reason == "raise_cash":
-            plan = raise_cash_plan(positions, prices, cash, equity)
+                              buying_power=acct.buying_power - (acct.equity - equity), sell_caps=view.sell_caps)
+        if reason == "raise_cash":      # real cash from real shares; never a frozen (dead) one
+            plan = raise_cash_plan({s: q for s, q in positions.items() if s not in frozen}, prices, cash, equity)
             rep["notes"].append(f"raise_cash: cash {acct.cash:,.2f} < 0; selling "
                                 f"{[(o.symbol, o.qty) for o in plan.orders]} to restore it (allowed even under a "
                                 f"monitor hold); the target trade resumes as a repair")
@@ -817,7 +831,7 @@ class LiveEngine:
         self.checks.extend(check_orders(plan, positions, cash, etfs, lim, scfg))
         rep["plan"] = {"turnover": plan.turnover, "turnover_limit": lim, "buy_notional": plan.buy_notional,
                        "sell_notional": plan.sell_notional, "buy_scale": plan.buy_scale, "notes": plan.notes,
-                       "effective_targets": plan.effective_targets, "equity_used": equity}
+                       "effective_targets": plan.effective_targets, "equity_used": plan_equity}
         rep["skipped"] = [s.__dict__ for s in plan.skipped]
         if self.checks.aborted:
             rep["status"] = "aborted"
@@ -897,7 +911,12 @@ class LiveEngine:
             save_state(spath, state)            # intent recorded before anything is sent
         sent = 0
         cutoff_at: str | None = None
+        asset_rejected: dict[str, str] = {}     # symbol -> the broker's rejection (an asset problem, not the account)
         for cid, o, spec in intents:
+            if o.symbol in asset_rejected and cid not in existing:
+                rep["orders"].append(self._order_row(o, cid, "not submitted (the broker rejected this asset "
+                                                             "earlier this run)", spec))
+                continue
             if cid in existing:
                 rep["orders"].append(self._order_row(o, cid, f"already submitted ({existing[cid].status})", spec))
                 continue
@@ -940,10 +959,26 @@ class LiveEngine:
                 self.log(f"fractional leg rejected, whole shares only today: {cid}")
                 rep["orders"].append(self._order_row(o, cid, status, spec))
                 continue
+            if (status.startswith("error: rejected") and ASSET_REJECTION.search(status)
+                    and len(asset_rejected) < MAX_ASSET_REJECTIONS):
+                # the asset itself is refused (delisted / merged / renamed, the asset list lagging): skip only this
+                # symbol, the other legs go on; one LOG alert per symbol (the next run's asset check freezes it)
+                asset_rejected[o.symbol] = status[:300]
+                self._alert_once(state, "asset_rejected", o.symbol, fill_day,
+                                 f"{o.symbol}: order {cid} rejected as an asset problem ({status[:200]}); this symbol "
+                                 f"is skipped, the slot's other orders go on")
+                rep["orders"].append(self._order_row(o, cid, status, spec))
+                continue
             if status.startswith("error"):
                 error = status
                 self._alert(state, f"order {cid} failed: {status}; remaining orders skipped, next run resumes")
             rep["orders"].append(self._order_row(o, cid, status, spec))
+        if asset_rejected:
+            rep["asset_rejected"] = asset_rejected
+            rec = (state.get("last_target") or {}).get("postopen")
+            if cfg.execute and rec:             # the post-open pass never retries a refused asset
+                for k in ("symbols", "sells"):
+                    rec[k] = [x for x in rec.get(k) or [] if x not in asset_rejected]
         if cfg.execute and not error:   # verify what the broker accepted
             try:                            # one paged list call instead of one lookup per order (rate limit)
                 seen = {o.client_order_id: o for o in broker.get_orders(after=since)}
@@ -979,6 +1014,90 @@ class LiveEngine:
         return self._finish(state, spath, rep, complete=not error)
 
     # -------------------------------------------------------------- pieces
+    def _alert_once(self, state: dict, kind: str, symbol: str, fill_day: pd.Timestamp, msg: str) -> None:
+        """One alert per (kind, symbol) while the condition lasts (`state["corporate"]["alerted"]`; a dead position's
+        entry is dropped when it is no longer dead, any other entry after 30 days, so a recurrence alerts again)."""
+        seen = state.setdefault("corporate", {}).setdefault("alerted", {}).setdefault(kind, {})
+        if symbol in seen and (kind == "dead" or seen[symbol] >= str(fill_day.date() - timedelta(days=30))):
+            return
+        seen[symbol] = str(fill_day.date())
+        self._alert(state, msg)
+
+    @staticmethod
+    def _broker_applied(state: dict, since: date | None) -> set[str]:
+        """Symbols whose split the reconciliation accepted from the broker on or after `since` (all if None)."""
+        rec = (state.get("corporate") or {}).get("broker_split") or {}
+        return {s for s, d in rec.items() if since is None or date.fromisoformat(d) >= since}
+
+    def _corporate(self, state: dict, positions: dict[str, float], assets: dict, prices: dict[str, float],
+                   targets: dict[str, float], fill_day: pd.Timestamp, flatten: bool = False
+                   ) -> tuple[ca.View, set[str]]:
+        """Corporate actions on held / targeted symbols (execution/corpactions.py). Adds freeze checks (a split
+        ex-date today), alerts once per dead position, books paper's split ledger (paper only) and returns the
+        planners' view plus the known-event symbols (ex-date today, dead held positions). A failed lookup books
+        nothing: as before."""
+        rep, fd = self.report, fill_day.date()
+        paper = bool(getattr(self.broker, "paper", False))
+        dead = ca.dead_held(positions, assets)
+        for s, why in sorted(dead.items()):
+            self._alert_once(state, "dead", s, fill_day,
+                             f"{s}: held but {why}: frozen (never ordered or bought; kept at the broker's mark); the "
+                             f"slot's other names trade normally")
+        seen_dead = ((state.get("corporate") or {}).get("alerted") or {}).get("dead") or {}
+        for s in [x for x in seen_dead if x not in dead]:
+            del seen_dead[s]
+        held = sorted(s for s, q in positions.items() if q > ca.EPS)
+        look = sorted(set(held) | {s for s, w in targets.items() if w > 0})
+        fn = getattr(self.data, "split_actions", None)
+        ex_today: set[str] = set()
+        info: dict[str, Any] = {}
+        if fn is not None and look:
+            # window: since this slot's last trade (every current share was held through a later ex-date; any
+            # earlier one was booked by that run, and `book_splits` never books one twice). No state of its own.
+            trades = [d["fill_date"] for d in state.get("decisions", []) if d.get("trade") and d["fill_date"] < str(fd)]
+            after = date.fromisoformat(max(trades)) if trades else None
+            start = (after + timedelta(days=1)) if after else fd
+            try:
+                splits = [x for x in fn(look, start, fd) if x.get("symbol") in set(look)]
+            except Exception as e:  # noqa: BLE001 - fail safe: book nothing, behave as before
+                splits = None
+                rep["notes"].append(f"corporate actions: split lookup failed ({type(e).__name__}: {e}); nothing "
+                                    f"new booked this run"[:300])
+            if splits:
+                for x in splits:
+                    if x["ex_date"] == fd and not flatten:
+                        ex_today.add(x["symbol"])
+                        self.checks.add(Check("split_ex_date", False, "freeze",
+                                              f"split ratio {float(x['ratio']):g} with ex-date today: not traded "
+                                              f"until the price basis is verified (next session)", x["symbol"]))
+                if paper:                                   # a live broker applies splits itself
+                    old = (state.get("corporate") or {}).get("paper_splits") or {}
+                    ledger = json.loads(json.dumps(old))
+                    notes = ca.book_splits(ledger, positions, splits, after, fd, self._broker_applied(state, start))
+                    if notes:
+                        state.setdefault("corporate", {})["paper_splits"] = ledger
+                        rep["notes"] += [f"corporate actions: {n}" for n in notes]
+                        self._alert(state, "paper split booked: " + "; ".join(notes)[:600])
+                info["splits"] = [{**x, "ex_date": str(x["ex_date"])} for x in splits]
+        ledger = (state.get("corporate") or {}).get("paper_splits")
+        if ledger and ledger.get("owed"):
+            last_ex: dict[str, str] = {}
+            for e in ledger.get("events") or []:
+                last_ex[e["symbol"]] = max(last_ex.get(e["symbol"], ""), e["ex_date"])
+            caught_up = {s for s in self._broker_applied(state, None)
+                         if s in last_ex and str((state["corporate"]["broker_split"])[s]) >= last_ex[s]}
+            rep["notes"] += [f"corporate actions: {n}" for n in ca.settle(ledger, positions, caught_up)]
+        owed = dict((ledger or {}).get("owed") or {}) if paper else {}
+        if flatten:     # an emergency sells what the broker holds (dead positions stay frozen)
+            view = ca.View(dict(positions))
+        else:
+            view = ca.planning_view(positions, prices, owed, dead, marks=getattr(self, "_marks", None))
+        if dead or owed or ex_today or info.get("splits"):
+            rep["corporate_actions"] = {"dead": dead, "owed": owed, "ex_date_today": sorted(ex_today),
+                                        "equity_adj": view.equity_adj, "sell_caps": view.sell_caps,
+                                        "view": view.notes, **info}
+        return view, ex_today | set(dead)
+
     def _vehicles(self, state: dict, positions: dict[str, float]) -> Resolution:
         """Today's signal → traded map (execution/vehicles.py). Identity, with no broker call and no state or
         report key, when the slot has no map and the state recorded none."""
@@ -1322,6 +1441,14 @@ class LiveEngine:
             if a is None or not a.tradable:
                 self.checks.add(Check("asset_tradable", False, "freeze", "not tradable / unknown asset", s))
         frozen = self.checks.frozen
+        # corporate actions (execution/corpactions.py): the morning's view (paper split shares owed); a sell-only
+        # pass (flatten / overdraft cure) works on the broker's shares as before
+        owed = (((state.get("corporate") or {}).get("paper_splits") or {}).get("owed") or {}) \
+            if getattr(broker, "paper", False) and not sell_only else {}
+        dead = set() if sell_only else set(ca.dead_held(positions, assets))
+
+        def view_of(pos: dict[str, float]) -> ca.View:
+            return ca.View(dict(pos)) if sell_only else ca.planning_view(pos, prices, owed, dead)
         whole_only = (state.get("whole_only") or {}).get("fill_date") == str(today)   # a fractional leg was refused
         frac = {} if whole_only else {s: a.fractionable for s, a in assets.items()}
 
@@ -1374,7 +1501,8 @@ class LiveEngine:
                 acct = broker.get_account()
                 positions = {s: p.qty for s, p in broker.get_positions().items()}
                 existing = own_orders()
-            snap = self._postopen_snapshot(acct, positions, existing, prices)
+            view = view_of(positions)
+            snap = self._postopen_snapshot(acct, view.positions, existing, prices)
             if snap is None:
                 self.checks.add(Check("equity", False, "abort", "equity at the prior close ≤ 0"))
                 return self._postopen_finish(state, spath, rep, "aborted")
@@ -1384,14 +1512,14 @@ class LiveEngine:
                                        self._morning_filled(pend, existing0, Side.SELL), positions, prices, equity,
                                        policy=policy, open_sell_qty=open_sell, ref_prices=current)
             else:
-                post = plan_postopen_legs(targets, positions, prices, equity, acct.cash - offset, policy=policy,
+                post = plan_postopen_legs(targets, view.positions, prices, equity, acct.cash - offset, policy=policy,
                                           rcfg=rcfg, symbols=syms if side is Side.BUY else [],
                                           sell_symbols=syms if side is Side.SELL else [], fractionable=frac,
                                           buying_power=acct.buying_power - offset,
                                           order_buying_power=None if obp is None else obp - offset,
                                           open_buy_reserve=open_buys, frozen=frozen, open_buy_qty=open_qty,
                                           open_sell_qty=open_sell, ref_prices=current, gap_collar=gap_collar,
-                                          guard_prices=guard[side])
+                                          guard_prices=guard[side], sell_caps=view.sell_caps)
             if sell_only and any(o.side is Side.BUY for o, _ in post.legs):     # never: belt and braces
                 self.checks.add(Check("sell_only_pass", False, "abort", f"a {sell_only} pass planned a buy"))
             lim = max(float(lt.get("turnover_limit") or 0.0), post.plan.turnover)
@@ -1906,6 +2034,15 @@ class LiveEngine:
                                   f"order {o.client_order_id or o.id} ({o.symbol} {o.side} {o.qty}) not placed by "
                                   f"this engine", o.symbol))
         checks, bad = reconcile_positions(expected, positions, scfg)
+        split_ok = sorted({c.symbol for c in checks if c.name == "reconcile_split" and c.symbol})
+        if split_ok:        # the broker applied a split (live always; paper if it ever does): no paper shares owed
+            rec = state.setdefault("corporate", {}).setdefault("broker_split", {})
+            rec.update({s: str(fill_day.date()) for s in split_ok})
+            keep = str(fill_day.date() - timedelta(days=90))
+            for s in [s for s, d in rec.items() if d < keep]:
+                del rec[s]
+        if bad:
+            checks = self._explain_by_corporate_action(state, checks, bad, base["as_of"], fill_day)
         self.checks.extend(checks)
         if bad or unknown:
             sig = mismatch_signature(bad) + "|" + ",".join(sorted(o.id for o in unknown))
@@ -2019,6 +2156,37 @@ class LiveEngine:
         if not pend:
             state["baseline"] = {"as_of": now.isoformat(), "positions": positions}
         return None
+
+    def _explain_by_corporate_action(self, state: dict, checks: list[Check], bad: dict[str, tuple[float, float]],
+                                     as_of: str, fill_day: pd.Timestamp) -> list[Check]:
+        """A position mismatch on a symbol with a merger / symbol change / spin-off / split in Alpaca's
+        corporate-actions feed since the last baseline is the broker applying it (a LIVE account does): accepted
+        (removed from `bad`, the run re-baselines to the broker) instead of halting the whole slot for 3 runs.
+        A failed lookup keeps the halt (as before)."""
+        fn = getattr(self.data, "corporate_action_symbols", None)
+        if fn is None:
+            return checks
+        start = datetime.fromisoformat(as_of).date() - timedelta(days=5)
+        try:
+            explained = set(fn(sorted(bad), start, fill_day.date())) & set(bad)
+        except Exception as e:  # noqa: BLE001 - unexplained when the lookup fails: halt as before
+            self.report["notes"].append(f"corporate-action lookup for the mismatch failed: {e}"[:300])
+            return checks
+        out = []
+        for c in checks:
+            if c.name == "reconcile_position" and c.symbol in explained:
+                out.append(Check("reconcile_corporate_action", True, "none",
+                                 f"{c.detail}: explained by a corporate action since {start}; accepted", c.symbol))
+            else:
+                out.append(c)
+        for s in explained:
+            bad.pop(s, None)
+        if explained:
+            self._alert(state, f"position change of {sorted(explained)} accepted: corporate action in the feed")
+            if not bad and not any(x.name == "reconciliation" for x in out):
+                out.append(Check("reconciliation", True, detail="broker positions match expected after corporate "
+                                                                "actions"))
+        return out
 
     def _performance(self, state: dict, acct, positions: dict[str, float], prices: dict[str, float],
                      t: pd.Timestamp, rcfg: RebalanceConfig) -> None:
