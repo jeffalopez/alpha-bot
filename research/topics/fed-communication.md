@@ -38,7 +38,15 @@ the paper is published. Federal Reserve page structure and feeds were checked on
 - **Pre-FOMC drift** (Lucca-Moench 2015) is gone after 2015 (Kurov-Wolfe-Gilbert, FRL 2021) [B, reused from
   [strategy-evidence](strategy-evidence.md)]. Don't trade before meetings.
 - **FOMC-cycle even weeks** (Cieslak-Morse-Vissing-Jorgensen, JF 2019, 1994–2016) [C]: no post-2016 out-of-sample
-  test found. Not used.
+  test found. Not used. ✎ 2026-11-02 (fresh search, abstract/summaries only, still C): week 0 = trading days −1…+3
+  around a scheduled meeting; the premium is earned in weeks 0, 2, 4, 6; holding stocks only in even weeks earned
+  11.8%/yr excess, Sharpe 0.88, gross, 1994–2015; an early draft says it held in 2014–2016 after the first draft; a 2021
+  AEA working paper (2007–2018) ties even-week returns to Fed communication. No independent post-2016 test. **For us:**
+  DEV 2016–2022 is post-sample and unseen → queue entry `fomc-cycle` (meeting table `data/fomc_dates.py`, from
+  federalreserve.gov, 8 scheduled meetings a year 1993–2022). Sources:
+  [SSRN 2687614](https://papers.ssrn.com/abstract=2687614),
+  [NYU PDF](https://stern.nyu.edu/sites/default/files/assets/documents/cycle_paper_cieslak_morse_vissingjorgensen.pdf),
+  [AEA 2021 preliminary](https://aeaweb.org/conference/2021/preliminary/paper/nAzyfDkE).
 
 **3. LLMs reading Fedspeak**
 - **Hansen-Kazinnik, "Can ChatGPT Decipher Fedspeak?" (Richmond Fed / SSRN 4399406, 2023; republished 2024)** [C,
