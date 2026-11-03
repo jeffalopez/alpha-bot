@@ -11,6 +11,10 @@ There are no ETFs before 1993, so each asset class is approximated from free pub
 - Gold: datahub.io `core/gold-prices` monthly CSV, monthly **average** prices, dollar-rounded. Private US gold
   ownership was illegal until 1975-01-01, so pre-1975 gold is not an investable US asset.
 - Cash: FRED `DTB3` → `longhist.cash_index` (the `CASH` index used everywhere), daily → month-end, from 1954.
+- Risk-free for excess Sharpe (`tbill_monthly`): French `RF` (1-month T-bill, monthly from 1926-07) for every month
+  before the first DTB3 monthly return (1954-02), the DTB3 `CASH` month-end return from then on. No rescaling at
+  the splice: both are T-bill returns (1954-02..2022 DTB3 runs 2.2 bp/month above French's 1-month RF on average,
+  correlation 0.99: the 3-month bill's small term premium), so the splice adds no visible break.
 - CPI: FRED `CPIAUCSL`, monthly; reporting only (real returns), never a signal.
 
 **Bond proxy.** At each month-end t−1 a 10-year par bond is bought at the DGS10 yield y(t−1) (coupon =
@@ -184,6 +188,7 @@ def load_deep_history(end: Any = None, *, cache_dir: Path | str | None = None, d
     - `"monthly"`: DataFrame with EQUITY (French Mkt-RF + RF), BOND10 (`par_bond_returns` of DGS10
       month-end yields), GOLD (datahub monthly average prices), CASH (month-end `CASH` index from DTB3),
       CPI (CPIAUCSL inflation; reporting only). NaN where a series hasn't started.
+    - `"rf_french"`: French monthly RF (decimal, month-end index, from 1926-07), for `tbill_monthly`.
     - `"daily_equity"`: French daily market total return (decimal), `"cash_daily"`: daily `CASH` index,
       `"yields"`: DGS10 month-end yields (percent), `"gold_price"`: monthly average gold price.
     `end` ≥ 2023-01-01 raises `HoldoutViolation`."""
@@ -209,11 +214,24 @@ def load_deep_history(end: Any = None, *, cache_dir: Path | str | None = None, d
                          cpi_m.pct_change().rename("CPI")], axis=1).sort_index()
     monthly = monthly[monthly.index <= end]
     out = {"monthly": monthly, "daily_equity": eq_d[eq_d.index <= end], "cash_daily": cash_d[cash_d.index <= end],
-           "yields": yields[yields.index <= end], "gold_price": gold[gold.index <= end]}
+           "yields": yields[yields.index <= end], "gold_price": gold[gold.index <= end],
+           "rf_french": fm["RF"].rename("RF")[fm.index <= end]}
     last = max(x.index.max() for x in out.values() if len(x))
     if last > end:
         raise HoldoutViolation("clipping failed")   # defensive; should be impossible
     return out
+
+
+def tbill_monthly(cash_monthly: pd.Series, rf_french: pd.Series | None) -> pd.Series:
+    """Monthly T-bill return for excess Sharpe: French RF before the first DTB3 (`CASH`) monthly return, DTB3 from
+    that month on. DTB3 only starts 1954-01, so without the splice a 1928+ window's excess Sharpe silently covered
+    1954+ only (ISSUES 2026-11-02, fixed). `rf_french` None → `cash_monthly` unchanged."""
+    cash = cash_monthly.dropna()
+    if rf_french is None or not len(rf_french):
+        return cash_monthly
+    rf = rf_french.dropna()
+    head = rf[rf.index < cash.index[0]] if len(cash) else rf
+    return pd.concat([head, cash]).sort_index().rename(CASH)
 
 
 def equity_panels(daily_equity: pd.Series, cash_daily: pd.Series, start: Any = None, end: Any = None) -> Panels:

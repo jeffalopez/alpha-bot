@@ -145,6 +145,7 @@ class EqualWeightUniverse(SignalStrategy):
     """Comparator: every universe member at each month-end, equal weight, held to the next month-end."""
     name = "ew_universe_v2"
     rebalance = "monthly"
+    band_scales_with_weight = True   # 1/N ≈ the default 0.002 band on the top 500 (ISSUES 2026-11-02, fixed)
     default_params = {"max_weight": 0.10}
 
     def weights(self, data: Panels, fundamentals: Any | None = None) -> pd.DataFrame:
