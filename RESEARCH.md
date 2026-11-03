@@ -55,6 +55,9 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
 
 *(Max 10 lines, newest first, one line each; pruned monthly. Detail goes into the topic file.)*
 
+- 2026-11-02: LLM Fed reader (FWD-FED-1, forward-only): Fed words move stocks on the day [B], post-event drift
+  1–3 wk [C], no out-of-sample LLM-Fedspeak return test [C] → plausible but small; event-only change-in-tone dial on B1,
+  likely FAIL by power (N ≈ 16 events/yr) → [fed-communication](research/topics/fed-communication.md) (C).
 - 2026-11-02: NI-Q quarterly net-issuance top 50 of the top 500 (DEV, Mac) ❌ FAIL: beats EW top-500 but not SPY
   (Sharpe 0.60 vs 0.68, PSR 0.51, SPA p 0.75, speed limit); daily corr with A1 0.89, adds nothing to slot3/slot6 →
   [ni-quarterly](research/results/ni-quarterly.md) (C).
@@ -241,6 +244,7 @@ Trial registry: `research/trials.csv` (N = 637 distinct by `trial_stats()` on 20
 | [alt-data-behavioral](research/topics/alt-data-behavioral.md) | Unconventional/alt-data scouting; behavioral and pattern-recognition edges (STMOM, lottery, buybacks) | 2026-11-01 | 2027-11-01 |
 | [freakonomics-edges](research/topics/freakonomics-edges.md) | Incentive and linkage ideas X1–X4; geographic lead-lag | 2026-11-01 | 2027-11-01 (HUD 2027-01-31) |
 | [ai-ml-prediction](research/topics/ai-ml-prediction.md) | Frontier AI/ML (LLMs, foundation time-series models); LLM reading of filings/earnings text for FWD-AI-1 | 2026-11-02 | 2027-05-01 |
+| [fed-communication](research/topics/fed-communication.md) | Fed communication and stocks, LLM Fedspeak reading, post-FOMC drift; FWD-FED-1 design and Fed feed/URL facts | 2026-11-02 | 2027-05-01 |
 | [intraday-literature](research/topics/intraday-literature.md) | Auction fills, overnight drift, flow effects | 2026-11-01 | 2027-01-31 (Alpaca rules); yearly |
 | [long-history-data](research/topics/long-history-data.md) | Pre-2016 price sources, proxies, cross-validation | 2026-11-01 | 2027-01-31 |
 | [sec-edgar-data](research/topics/sec-edgar-data.md) | EDGAR fundamentals and insider data; Lazy Prices text-similarity data | 2026-11-01 | 2027-04-30 |
