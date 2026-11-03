@@ -12,7 +12,14 @@
    "repair": 100000.0
   }
  },
- "events": [],
+ "events": [
+  {
+   "at": "2026-11-03T15:11:32-05:00",
+   "kind": "late_entry_pending",
+   "level": "info",
+   "msg": "1 day-limit entry decided; sent from close \u2212 10 min by a later run (paper_close_style day_limit_late)"
+  }
+ ],
  "orders": [
   {
    "cid": "ab-20261102-slot4-c028b6-QQQ-bcls",
@@ -35,7 +42,7 @@
   }
  ],
  "params": {},
- "runs": 7,
+ "runs": 8,
  "sessions": {
   "2026-11-02": {
    "decision": {
@@ -108,6 +115,90 @@
     },
     "to_offset_min": 36.0,
     "window_min": 24.0
+   },
+   "sizing": {
+    "buying_power": 100000.0,
+    "cash": 100000.0,
+    "equity": 100000.0,
+    "order_buying_power": 400000.0,
+    "qty": {
+     "l2_qqq": 43
+    },
+    "reserve_buffer": 0.04
+   }
+  },
+  "2026-11-03": {
+   "close_style": "day_limit_late",
+   "decision": {
+    "decided_at": "2026-11-03T15:11:20-05:00",
+    "decision_time": "2026-11-03T15:11-05:00",
+    "feed": "iex",
+    "session": "2026-11-03",
+    "sleeves": {
+     "l1_qqq": {
+      "fraction": 0.3,
+      "n_history": 252,
+      "r_late": 0.0009279013355933952,
+      "reason": "no_sell_off",
+      "signal": false,
+      "strategy": "overnight_after_late_selloff",
+      "symbol": "QQQ",
+      "threshold": -0.00028728118771644467
+     },
+     "l1_spy": {
+      "fraction": 0.3,
+      "n_history": 252,
+      "r_late": 0.0005040590014326884,
+      "reason": "no_sell_off",
+      "signal": false,
+      "strategy": "overnight_after_late_selloff",
+      "symbol": "SPY",
+      "threshold": -0.00018724633362517617
+     },
+     "l2_qqq": {
+      "fraction": 0.3,
+      "reason": "every_night",
+      "signal": true,
+      "strategy": "overnight_hold",
+      "symbol": "QQQ"
+     }
+    },
+    "symbols": {
+     "QQQ": {
+      "last_price": 684.975,
+      "late": {
+       "p_from": 684.34,
+       "p_from_bar": "2026-11-03T14:59:00-05:00",
+       "p_to": 684.975,
+       "p_to_bar": "2026-11-03T15:10:00-05:00",
+       "r": 0.0009279013355933952
+      },
+      "selloff": {
+       "n_history": 252,
+       "reason": "no_sell_off",
+       "signal": false,
+       "threshold": -0.00028728118771644467
+      }
+     },
+     "SPY": {
+      "last_price": 754.26,
+      "late": {
+       "p_from": 753.88,
+       "p_from_bar": "2026-11-03T14:59:00-05:00",
+       "p_to": 754.26,
+       "p_to_bar": "2026-11-03T15:10:00-05:00",
+       "r": 0.0005040590014326884
+      },
+      "selloff": {
+       "n_history": 252,
+       "reason": "no_sell_off",
+       "signal": false,
+       "threshold": -0.00018724633362517617
+      }
+     }
+    },
+    "to_offset_min": 49.0,
+    "window_min": 11.0
    },
    "sizing": {
     "buying_power": 100000.0,
