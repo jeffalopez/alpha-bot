@@ -305,7 +305,6 @@ Newest first, one line each; the full text is behind each [full] link.
       of new 13Ds or a prereg; never re-test on DEV.
 - [ ] E2 (ChronoBERT Lazy Prices 2.0; research/topics/ai-ml-prediction.md → Frontier AI/ML); Lazy Prices phase 2
       (10-Qs, 10-K/A) as a new prereg.
-- [ ] Net issuance / A1 composite IC rises with horizon (t ≈ 2–2.5 at lags 3–6): a quarterly version needs a prereg.
 - [ ] Diversifying sleeve: multi-asset trend (GTAA-5), on DEV *and* pre-2016.
 - [ ] Stock selection: an 8-K-timed SUE (forward data only); GP coverage ~57%; share-class duplicates can both be held.
 - [ ] SCV-1 follow-up (grade B): international check done 2026-11-01 (SCV-INTL ❌ narrow FAIL, pooled t 1.96;
@@ -318,6 +317,9 @@ Newest first, one line each; the full text is behind each [full] link.
       [done-2026-11](docs/history/done-2026-11.md#2026-11-02-close-review-post-open-fill-explanations-forward-exam-a5-rule)).
       Candidate fix (execution-only, needs its own review): skip/peg legs whose IEX spread > ~100 bps, or use the last
       trade ± a small cap. Not changed tonight (order-policy change).
+- [ ] **EW top-500 comparator vs the 0.002 band** (2026-11-02, ni-quarterly): at 1/500 weights `run_dev`'s default
+      band skips entries/exits just below it; `ew_universe_v2` on the top 500 reads CAGR 8.3% (0.0005 band: 10.4%;
+      v2 universe +0.1 pp the other way). Fix: pass a smaller band for whole-universe EW comparators.
 - [ ] **Runner DEEPHIST `sharpe_tbill` uses 1954+ only** (2026-11-02): `runner._deep` cash = DTB3 (from 1954-02), NaN
       months dropped. Fix: French RF before 1954. Hit r31-oos (FAIL anyway) and Halloween (report only).
 - [ ] **Pre-flight review 2026-11-02, open items** (`reports/preflight/2026-11-02_review.md`; critical ones fixed).
@@ -363,12 +365,11 @@ research engineer sandbox, live.py review fixes (low), Monday rehearsal, lab pre
 Moved there on 2026-11-03: FWD-AI-1 wiring, research queue run on the Mac, SB super-bot combinations,
 dispatch-first fallback, research batch (EAP / short interest), post-open pass review fix and generalization.
 
-- 2026-11-02 (close review): **Dashboard "Today" counts the post-open pass** (it said "Sent orders, but none
-  filled" for accounts holding 98% SPY), says "expired unfilled (paper has no real opening auction)" instead of
-  blaming the price, and shows "—" not "+0.0%" before the first completed day; budget sentence names the jobs
-  really skipped (5 were release tests). Tests in tests/test_dashboard_today.py, tests/test_budget.py. Execution
-  rows of filled orders wait for the official open (free data = through yesterday): they join on the 11-03 monitor.
-  Review: [first_day_2026-11-02_close](research/reviews/first_day_2026-11-02_close.md).
+- 2026-11-02 (close review): **Dashboard "Today" counts the post-open pass**, paper-expiry wording, "—" before day 1,
+  budget names jobs really skipped → [first_day_2026-11-02_close](research/reviews/first_day_2026-11-02_close.md).
+- 2026-11-02: **NI-Q `ni-quarterly` run on the Mac** (queue seed entry, was blocked on the local DEV fundamentals
+  panel): ❌ FAIL, beats EW top-500 but not SPY (Sharpe 0.60 vs 0.68, SPA p 0.75), corr with A1 0.89, nothing for
+  slot3/slot6 → [ni-quarterly](research/results/ni-quarterly.md). No config change.
 - 2026-11-02: **Paper vs live: every difference measured** (audit + `monitor/paper_adjust.py`). Graded list in
   [broker-alpaca-live](research/topics/broker-alpaca-live.md#paper-vs-live-every-difference-and-how-measurement-adjusts-2026-11-02):
   no dividends (A; raw paper ≈ −115 bps/yr SPY … −300 core), no SEC/TAF fees (B; +0.3-5, labs ≈ +45), no splits or
