@@ -1,0 +1,70 @@
+{
+ "check": "fill_slippage",
+ "clean_checks": 0,
+ "clear_after": 1,
+ "consecutive": 1,
+ "detail": "HALO buy +106.5 bps on 2026-11-02; TYL buy +94.1 bps on 2026-11-02; all-fill weighted shortfall +42.6 bps > 15 (n=6)",
+ "evidence": {
+  "fills": {
+   "last": [
+    {
+     "qty": 75.0,
+     "side": "buy",
+     "slippage_bps": 20.852158198372273,
+     "symbol": "AWK"
+    },
+    {
+     "qty": 23.0,
+     "side": "buy",
+     "slippage_bps": 106.51340996168379,
+     "symbol": "HALO"
+    },
+    {
+     "qty": 94.0,
+     "side": "buy",
+     "slippage_bps": 15.094339622641062,
+     "symbol": "PCG"
+    },
+    {
+     "qty": 10.0,
+     "side": "buy",
+     "slippage_bps": 94.13877132230297,
+     "symbol": "TYL"
+    },
+    {
+     "qty": 16.0,
+     "side": "buy",
+     "slippage_bps": 27.827136487077464,
+     "symbol": "UTHR"
+    },
+    {
+     "qty": 158.0,
+     "side": "buy",
+     "slippage_bps": 43.66812227074135,
+     "symbol": "ZTS"
+    }
+   ],
+   "last_day": "2026-11-02",
+   "n": 6,
+   "weighted_bps": 42.58601644397518
+  }
+ },
+ "first_seen": "2026-11-03",
+ "history": [
+  {
+   "day": "2026-11-03",
+   "detail": "HALO buy +106.5 bps on 2026-11-02; TYL buy +94.1 bps on 2026-11-02; all-fill weighted shortfall +42.6 bps > 15 (n=6)",
+   "tier": "LOG"
+  }
+ ],
+ "id": "fill_slippage",
+ "last_eval": "2026-11-03",
+ "last_seen": "2026-11-03",
+ "occurrences": 1,
+ "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy stmom_top500_long --today 2026-11-03 --no-broker --dry-run",
+ "self_heal": [],
+ "status": "open",
+ "suggested_cause": "Opening-auction fills worse than open + 5 bps, or day legs filling away from the open.",
+ "tier": "LOG",
+ "title": "Fill prices are worse than the backtest assumes"
+}

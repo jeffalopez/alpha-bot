@@ -4,16 +4,16 @@
    "check": "cash_drag",
    "clean_checks": 0,
    "clear_after": 1,
-   "consecutive": 1,
-   "detail": "cash 95.8% vs intended 1.0% (+94.8% > 3%)",
+   "consecutive": 2,
+   "detail": "cash 18.4% vs intended 1.0% (+17.4% > 3%)",
    "evidence": {
     "holdings": {
-     "cash_drag": 0.9480348725409121,
-     "cash_weight": 0.9580348725409121,
+     "cash_drag": 0.173973283116635,
+     "cash_weight": 0.18397328311663502,
      "drift_limit": 0.1,
      "max_drift": {
-      "drift": -0.05,
-      "symbol": "ACN"
+      "drift": -0.034384067291119244,
+      "symbol": "SNPS"
      },
      "source": "broker",
      "target": {
@@ -96,12 +96,73 @@
       "ZTS": 0.012773875431802771
      },
      "weights": {
-      "AWK": 0.01104979768494734,
-      "HALO": 0.002965000314837664,
-      "PCG": 0.0012484180294284125,
-      "TYL": 0.004036677543564294,
-      "UTHR": 0.009531651568232836,
-      "ZTS": 0.013133582318077219
+      "ACN": 0.047748948675836685,
+      "APA": 0.00691824019325897,
+      "AWK": 0.010965871549526331,
+      "AZO": 0.01917267529489647,
+      "BBY": 0.0074051762169074255,
+      "CASY": 0.00930220259388522,
+      "CCL": 0.014516213737343676,
+      "CMS": 0.008248244684158584,
+      "CNP": 0.010430764179199447,
+      "CPRT": 0.010538580520428092,
+      "CTSH": 0.010899396289402308,
+      "DG": 0.010384587489755476,
+      "DHI": 0.014804600631226385,
+      "DINO": 0.007711090231313235,
+      "DKNG": 0.003924167315982934,
+      "DKS": 0.004651031396563931,
+      "DLTR": 0.009237664572827452,
+      "DOW": 0.009413993270930203,
+      "DT": 0.005519533615885975,
+      "EFX": 0.007873019451408048,
+      "EIX": 0.008573061758112956,
+      "EQT": 0.012955935330526287,
+      "ETSY": 0.002961159784686463,
+      "EXE": 0.007999489207975686,
+      "EXPE": 0.01227062203218595,
+      "FICO": 0.0057518025884689405,
+      "FIG": 0.004143694448109499,
+      "FIVE": 0.004952931132079871,
+      "FLUT": 0.00518449111510766,
+      "GIS": 0.006824274112777211,
+      "HAL": 0.011227099250419295,
+      "HALO": 0.005779662882256837,
+      "HPQ": 0.009996832614126674,
+      "HUBS": 0.004268915983629292,
+      "INTU": 0.03447367845819816,
+      "KDP": 0.01737903157798537,
+      "KHC": 0.010773445792790572,
+      "KMB": 0.013135679161415942,
+      "KR": 0.014908352764723245,
+      "LULU": 0.004464117783975456,
+      "MDB": 0.010752988548250918,
+      "MDT": 0.04660493910683433,
+      "MLM": 0.011945914801683789,
+      "NCLH": 0.0029498179489573255,
+      "NI": 0.008064726232820247,
+      "NKE": 0.021347236132536272,
+      "NOW": 0.04251649072258708,
+      "NXPI": 0.025307931389263336,
+      "OKTA": 0.014298621747272006,
+      "OTIS": 0.010662783507572842,
+      "PATH": 0.002667678051917188,
+      "PCG": 0.013406972516838728,
+      "PINS": 0.0041793646113495505,
+      "PTC": 0.008331781128852972,
+      "PYPL": 0.018017281949937767,
+      "RBLX": 0.00861941569494572,
+      "RBRK": 0.009814851971119282,
+      "RIG": 0.002821019511202829,
+      "TOST": 0.006594601439973764,
+      "TSLA": 0.04845522210201243,
+      "TYL": 0.006862299918778756,
+      "ULTA": 0.010143783181647348,
+      "UTHR": 0.00960742759027262,
+      "W": 0.0056947039648563265,
+      "WSM": 0.010893574586435159,
+      "ZS": 0.014674935428776263,
+      "ZTS": 0.013100069911363026
      }
     }
    },
@@ -111,18 +172,126 @@
      "day": "2026-11-02",
      "detail": "cash 95.8% vs intended 1.0% (+94.8% > 3%)",
      "tier": "LOG"
+    },
+    {
+     "day": "2026-11-03",
+     "detail": "cash 18.4% vs intended 1.0% (+17.4% > 3%)",
+     "tier": "LOG"
     }
    ],
    "id": "cash_drag",
-   "last_eval": "2026-11-02",
-   "last_seen": "2026-11-02",
-   "occurrences": 1,
-   "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy stmom_top500_long --today 2026-11-02 --no-broker --dry-run",
+   "last_eval": "2026-11-03",
+   "last_seen": "2026-11-03",
+   "occurrences": 2,
+   "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy stmom_top500_long --today 2026-11-03 --no-broker --dry-run",
    "self_heal": [],
    "status": "open",
    "suggested_cause": "Unfilled buys, rounding, or a held rebalance.",
    "tier": "LOG",
    "title": "More idle cash than the strategy intends"
+  },
+  "fill_slippage": {
+   "check": "fill_slippage",
+   "clean_checks": 0,
+   "clear_after": 1,
+   "consecutive": 1,
+   "detail": "HALO buy +106.5 bps on 2026-11-02; TYL buy +94.1 bps on 2026-11-02; all-fill weighted shortfall +42.6 bps > 15 (n=6)",
+   "evidence": {
+    "fills": {
+     "last": [
+      {
+       "qty": 75.0,
+       "side": "buy",
+       "slippage_bps": 20.852158198372273,
+       "symbol": "AWK"
+      },
+      {
+       "qty": 23.0,
+       "side": "buy",
+       "slippage_bps": 106.51340996168379,
+       "symbol": "HALO"
+      },
+      {
+       "qty": 94.0,
+       "side": "buy",
+       "slippage_bps": 15.094339622641062,
+       "symbol": "PCG"
+      },
+      {
+       "qty": 10.0,
+       "side": "buy",
+       "slippage_bps": 94.13877132230297,
+       "symbol": "TYL"
+      },
+      {
+       "qty": 16.0,
+       "side": "buy",
+       "slippage_bps": 27.827136487077464,
+       "symbol": "UTHR"
+      },
+      {
+       "qty": 158.0,
+       "side": "buy",
+       "slippage_bps": 43.66812227074135,
+       "symbol": "ZTS"
+      }
+     ],
+     "last_day": "2026-11-02",
+     "n": 6,
+     "weighted_bps": 42.58601644397518
+    }
+   },
+   "first_seen": "2026-11-03",
+   "history": [
+    {
+     "day": "2026-11-03",
+     "detail": "HALO buy +106.5 bps on 2026-11-02; TYL buy +94.1 bps on 2026-11-02; all-fill weighted shortfall +42.6 bps > 15 (n=6)",
+     "tier": "LOG"
+    }
+   ],
+   "id": "fill_slippage",
+   "last_eval": "2026-11-03",
+   "last_seen": "2026-11-03",
+   "occurrences": 1,
+   "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy stmom_top500_long --today 2026-11-03 --no-broker --dry-run",
+   "self_heal": [],
+   "status": "open",
+   "suggested_cause": "Opening-auction fills worse than open + 5 bps, or day legs filling away from the open.",
+   "tier": "LOG",
+   "title": "Fill prices are worse than the backtest assumes"
+  },
+  "turnover_mismatch": {
+   "check": "turnover_mismatch",
+   "clean_checks": 0,
+   "clear_after": 1,
+   "consecutive": 1,
+   "detail": "2026-11-02: traded 4.1% of equity vs planned 96.9% (ratio 0.04)",
+   "evidence": {
+    "turnover": {
+     "fill_date": "2026-11-02",
+     "planned": 0.9686387900000001,
+     "ratio": 0.04265676785460966,
+     "realized": 0.041319
+    }
+   },
+   "first_seen": "2026-11-03",
+   "history": [
+    {
+     "day": "2026-11-03",
+     "detail": "2026-11-02: traded 4.1% of equity vs planned 96.9% (ratio 0.04)",
+     "tier": "LOG"
+    }
+   ],
+   "id": "turnover_mismatch",
+   "last_eval": "2026-11-03",
+   "last_seen": "2026-11-03",
+   "occurrences": 1,
+   "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy stmom_top500_long --today 2026-11-03 --no-broker --dry-run",
+   "self_heal": [],
+   "status": "open",
+   "suggested_cause": "Partial fills, rejections, or whole-share rounding.",
+   "tier": "LOG",
+   "title": "Traded amount differs from the plan"
   }
  },
  "history": [
@@ -148,9 +317,20 @@
     "cash_drag"
    ],
    "tier": "LOG"
+  },
+  {
+   "classification": "ok",
+   "day": "2026-11-03",
+   "health": "yellow",
+   "open": [
+    "cash_drag",
+    "fill_slippage",
+    "turnover_mismatch"
+   ],
+   "tier": "LOG"
   }
  ],
- "last_check": "2026-11-02T22:00:31-05:00",
- "last_session_checked": "2026-11-02",
+ "last_check": "2026-11-03T16:50:02-05:00",
+ "last_session_checked": "2026-11-03",
  "version": 1
 }
