@@ -171,6 +171,23 @@ Sources: [Kim et al. v2 (withdrawn)](https://arxiv.org/abs/2407.17866) ·
 [Memorization problem](https://arxiv.org/abs/2504.14765) · [Anonymization & info loss](https://arxiv.org/abs/2511.15364) ·
 Chen-Kelly-Xiu (SSRN; primary not opened)
 
+## FWD-AI-2: which forward variants buy the most evidence (design note, 2026-11-02)
+
+**Source:** this file's literature above (no new search). **Re-verify by:** 2027-05-01. Prereg:
+`research/prereg/forward_ai_analyst_2026-11-02_v2.md`.
+- **Breadth is the only real accelerator.** Monthly IC sd ≈ 1/√N, so 400 names halve the noise of 100. The clean
+  evidence (Lopez-Lira & Tang) says the LLM edge lives in smaller, less-watched stocks, and Glasserman-Lin's
+  "distraction" is worst for mega-caps. Chosen: **V2 = ranks 101–500, disjoint from v1**, so it is independent
+  evidence. Earnings releases only: ≈ 1,600 filings/yr, packets ≤ 40k chars, ≈ 1× v1's plan usage. A full read of
+  the 400 would be ≈ 3× v1 and exceed one run's capacity on peak days.
+- **Zero-cost diagnostics from v1's own scores:** hold 3 months vs 1 (Lazy Prices: slow; Lopez-Lira: fast and
+  decaying), q5 − q1 spread (Lopez-Lira: the short leg carries most of the edge, which a long-only tilt barely
+  uses), earnings-release-only IC (is the 10-Q/10-K read worth its cost?). They carry no verdict: making them
+  versions would raise every version's bar by √k under v1 §8 for highly correlated tests.
+- **Cost of V2:** v1 §8 raises both versions' P1 bar to t ≥ 3.17. V2 needs IC ≳ 0.046 at 12 months (0.032 at 24);
+  v1 now needs ≳ 0.092 / 0.065. V2 is the only member with a plausible 12-month PASS. The honest expectation is
+  still EXTEND at 2027-12-01 and a real verdict at 2028-12-01.
+
 ## Can FWD-AI-1 be backtested on 2016–2022? (data question, 2026-11-02)
 
 **Written:** 2026-11-02 (main-session research batch; no backtest run, no 2023+ data read) · **Re-verify by:**

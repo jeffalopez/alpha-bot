@@ -439,6 +439,12 @@ portfolios compare the plain cap-weighted top 100 (`top100_capweight`) with the 
 (`ai_tilt_top100`). There is no backtest, because the model already knows how 2016–2022 turned out. The rules were
 fixed in advance (`research/prereg/forward_ai_analyst_2026-11.md`), and the first verdict is due 2027-12-01.
 
+**FWD-AI-2 (variants, from the 2026-11-30 close).** A third routine (`ops/routines/ai_analyst_next400.md`, 05:00 UTC)
+scores the earnings releases of the next 400 companies (ranks 101–500) with the same checklist into
+`research/ai_scores_next400/`; `ai_tilt_next400` vs `next400_capweight` is a second, independent test. Two free
+diagnostics reuse the top-100 scores: a 3-month hold (`ai_tilt_top100_h3`) and the best-vs-worst quintile spread
+(`ai_q5_top100` − `ai_q1_top100`). Rules: `research/prereg/forward_ai_analyst_2026-11-02_v2.md`.
+
 ## Disclaimer
 
 This is a personal learning project, not financial advice. Never trade money you can't

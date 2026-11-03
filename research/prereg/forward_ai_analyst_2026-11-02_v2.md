@@ -152,3 +152,8 @@ EXTEND at 12 months and a real verdict at 24.
 - V2 scores never feed v1 (separate directory, separate loader path) and nothing here feeds any other strategy,
   slot or research selection. No backtest of any member, ever (recall contamination, v1 §2).
 - Registry: family `fwd_ai_analyst`, forward-only, 0 backtest trial rows. Versions: v1 (2026-11-02), V2 (this file).
+
+## Amendment log
+- 2026-11-03 (before any score or return; no bar changed): clock note: "2026-11-02" above is the US date; the
+  registration commit (61c8bbb) is ~04:00 UTC 2026-11-03. The first next-400 file was built with
+  `--candidates 1300` (the 400th name is a ~$18B cap, far inside the first 1,300 SEC tickers).

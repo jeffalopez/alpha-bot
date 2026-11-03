@@ -20,23 +20,13 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 ## 📌 Decisions made
 
-- 2026-11-02 (✅ resolved 11-03): the launchd `dispatch` agent ran the clone's old code ("invalid choice: 'dispatch'") the first day a release added it. `ops/fallback.py` `self_update`: `dispatch`, `status` and any unknown subcommand now update the clone to last-green (`_update_code`, as `run` does) and re-exec BEFORE parsing; fail safe (dry run, busy lock, error: carry on). Tests: tests/test_fallback_dispatch.py.
-- 2026-11-03: **Day labs enter via a late `day` limit on PAPER, not CLS** (`paper_close_style: day_limit_late`,
-  slots 4/7; default `cls` = live). Execution-venue change only: no sleeve, signal, threshold or sizing rule changed
-  (quarterly prereg rule respected); the decision is still capped at 15:44 ET on data at that time. Why: Alpaca paper
-  has no closing auction (Monday's CLS buys expired), so a CLS lab measured nothing. Not a CLS + top-up: a CLS order
-  can't be canceled after 15:50, so both could fill. fill_realism now reads as the paper gap vs the official close.
-- 2026-11-03: Done: **kill-switch flatten and `raise_cash` sells now get a sell-only post-open pass** (never a buy; paper expires their OPG sells). Flatten sells everything still held at its 5% collar (a gap past it gets a limit floored at 2× the collar, never market; past that it is skipped and the next flatten re-plans); raise_cash sells exactly the rest of its planned cure. Kill switch `halt` stops any pass, `flatten` allows only these sells; a flatten pass stands down once the switch is cleared. Tests: tests/test_postopen_sell_only.py.
-- 2026-11-03: **The post-open pass now completes EVERY unfilled leg, not only the clipped buys.** Mon 11-02 probe
-  (A): 229 of 238 paper OPG limits expired unfilled (89% with the open inside the limit), so slot2 sat ~96% cash
-  and each repair's OPG would expire again. The pass is due whenever the morning sent legs; after settlement it
-  sends sells (`-sp`) first, waits ≤ 30 s, then buys (`-bp`) from cash incl. filled sells only. Limit = slot
-  collar around the current quote mid / last trade, never worse than the original collar vs the prior close;
-  beyond it the leg is skipped with its reason (no gap chasing). Simulators unchanged (real-auction model) so
-  paper tracking error shows the paper artifact; [exam notes](research/prereg/forward_exam_2026-11_notes.md): no clock restart (exam slots were fully invested
-  on day 0). Kill-switch flatten / raise_cash: sells only (entry above).
-- 2026-11-02: **Release promote fix**: run 41406964520 (dispatch, f94ab8d) passed every check but promote was SKIPPED. The cause was `success()`, which is false when the push-only `workflows` job is skipped (tonight's minutes cut), so no dispatch or schedule run could ever promote. Promote now gates on `!cancelled() && !failure()` plus the explicit per-job results; regression test in tests/test_release.py. Also: AI analyst routine created (trig_01Kdb7s6T9MKEpzzLDhHFV9u, 03:30 UTC Tue–Sat, PR-only); weekly maintenance step 5b merges score-only PRs.
-- 2026-11-02: slot2 stays stmom_top500_long for now; SB-3 tracked as virtual from day 1; switch slot2 → flagship SB-3 at the 2026-12-01 rebalance if its forward record and execution look sound (virtual tracks an ETF book closely; slot5 already measures 3× ETF fills; a cutover-night slot change was judged not worth the risk). Flagship rule: [superbot_2026-11](research/results/superbot_2026-11.md#flagship-rule-decided-2026-11-02).
+- 2026-11-02: **FWD-AI-2 AI-analyst variants registered** ([prereg](research/prereg/forward_ai_analyst_2026-11-02_v2.md)): V2 = same rubric on the next 400 (ranks 101–500), earnings releases only, own routine (`ops/routines/ai_analyst_next400.md`, ≈ 1× v1's plan usage); zero-cost diagnostics D-H (3-month hold) and D-D (q5/q1 spread). 5 virtual ledgers from the 11-30 close. Cost: v1 §8 raises both versions' IC bar to t ≥ 3.17. Verdicts 2027-12-01 / 2028-12-01 (V2 the only realistic 12-month PASS: IC ≳ 0.046).
+- 2026-11-03: **Day labs enter via a late `day` limit on PAPER, not CLS** (paper has no closing auction; execution venue only, no rule changed). [full][d11]
+- 2026-11-03: **Kill-switch flatten and `raise_cash` get a sell-only post-open pass** (never a buy). [full][d11]
+- 2026-11-03: **The post-open pass completes every unfilled leg** (sells first, collar-bounded; simulators unchanged; no exam clock restart). [full][d11]
+- 2026-11-02 (✅ 11-03): launchd `dispatch`/`status` self-update the clone before parsing. [full][d11]
+- 2026-11-02: **Release promote fix** (`!cancelled() && !failure()` gate); AI analyst routine created (03:30 UTC Tue–Sat, PR-only). [full][d11]
+- 2026-11-02: slot2 stays stmom_top500_long; switch to flagship SB-3 at the 2026-12-01 rebalance if its record looks sound. [full][d11]
 - 2026-11-02: **C2 `b1_gold` forward check starts Mon 11-02** (virtual, no orders; PASSed round 4, ρ 0.94 with B1; it was mislabeled "not implemented"). Not part of the pre-registered exam.
 - 2026-11-02: **SCV-1 forward check starts Mon 11-02** (virtual `fwd0_scv_avuv`/`_ijs`; not in the exam). [full][d11]
 - 2026-11-02: Merged the Linux-CI parity fixes (conftest strips workflow env; `tests/test_ci_env_parity.py`). [full][d11]
@@ -184,6 +174,12 @@ Newest first, one line each; the full text is behind each [full] link.
   `sb3_superbot`'s virtual record and slot5's 3× fills look sound. Re-point slot2-as-stock-slot tests to slot3/6:
   test_rehearsal_monday/_week/_scenarios, test_fallback, test_slots, test_local_dryrun, prewarm slot2
   (paper-trade.yml, test_budget, test_research_budget_safety); then a local dry run of slot2.
+- [ ] **FWD-AI-2 setup (main session, before ~11-10 so V2's Q3 back-fill lands by the 11-30 decision):** create
+  the `alpha-bot ai analyst next400` routine from `ops/routines/ai_analyst_next400.md` (05:00 UTC Tue–Sat); extend
+  weekly maintenance's score-only merge to `research/ai-scores-next400-*` (path `research/ai_scores_next400/`).
+  Refresh `next400_us_*.csv` with every `top100_us_*.csv` refresh (`--exclude`, prereg §4.1). Before 2027-06-01:
+  a readout script for the IC/IR/SPA bars of both preregs. Risk to fix (plumbing, not a version): v1's two ledgers
+  have `max_missing` 0, so a delisted top-100 name would stall them (V2 entries tolerate 8).
 - [ ] **Build `scripts/forward_exam.py` before session 126 (2027-05-05)**: it implements
   `research/prereg/forward_exam_2026-11.md` §5–§8 exactly (research re-run on total-return bars, dividends
   added back to paper, block vol by SPY regime, B4 episodes, one-sided C test). Test it on synthetic data. It may
