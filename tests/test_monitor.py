@@ -569,3 +569,51 @@ def test_trading_critical_test_set_is_explicit_and_complete():
     log = "....\nFAILED tests/test_bp_clip.py::test_c - AssertionError\nERROR tests/test_round7.py - ImportError\n"
     assert st.parse_failed(log) == ["tests/test_bp_clip.py::test_c", "tests/test_round7.py"]
     assert st.parse_failed("tests/a.py::x, tests/b.py::y") == ["tests/a.py::x", "tests/b.py::y"]
+
+
+# ====================================================================== M6: equity sanity accounts for entry timing
+def test_equity_sanity_accounts_for_todays_fills_on_a_gap_day():
+    """Pre-flight 2026-11-02 M6: bought at today's open after a +4.9% gap and flat from open to close, the
+    account made 0% while the close-to-close holding return says +4.6%: a false HALT_SAFE. The session's fills
+    (buy at 104.9 vs prior close 100) explain the gap; a genuinely unexplained move still halts."""
+    from alpha_bot.monitor.heartbeat import fill_timing
+
+    pos = {"UPRO": Position("UPRO", 900, 900 * 104.9)}
+    acct = Account(100_000.0, 100_000.0 - 900 * 104.9, 0.0, 100_000.0)
+    rets = {"UPRO": 0.049}
+    f = equity_findings(acct, pos, rets)                              # without the fills: the false halt
+    assert f and f[0].tier == HALT_SAFE and "holdings explain" in f[0].detail
+    orders = [{"symbol": "UPRO", "side": "buy", "filled_qty": 900.0, "filled_avg_price": 104.9, "status": "filled"}]
+    t = fill_timing(orders, {"UPRO": 100.0})
+    assert t == pytest.approx(900 * (100.0 - 104.9))
+    assert equity_findings(acct, pos, rets, timing=t) == []
+    # a sell at the open after a gap down is explained the same way (cash at the fill, not the prior close)
+    assert fill_timing([{"symbol": "X", "side": "sell", "filled_qty": 10, "filled_avg_price": 95.0}],
+                       {"X": 100.0}) == pytest.approx(-50.0)
+    # real money missing on the same day still halts: equity 5% below what the holdings and fills explain
+    bad = Account(95_000.0, acct.cash - 5_000.0, 0.0, 100_000.0)
+    g = equity_findings(bad, pos, rets, timing=t)
+    assert g and g[0].tier == HALT_SAFE and g[0].evidence["entry_timing"] == pytest.approx(t)
+    # fail safe: a filled order whose prior close or fill price is unknown gives no correction (old behaviour)
+    assert fill_timing(orders, {}) is None
+    assert fill_timing([{**orders[0], "filled_avg_price": None}], {"UPRO": 100.0}) is None
+    assert fill_timing([{**orders[0], "filled_qty": 0.0, "filled_avg_price": None}], {}) == 0.0
+
+
+def test_monitor_entry_timing_reads_prior_closes_of_filled_symbols():
+    import pandas as pd
+
+    from alpha_bot.monitor.run import _entry_timing
+
+    d = date(2026, 11, 2)
+
+    class Data:
+        def daily_bars(self, symbols, start, end, adjustment="all"):
+            idx = pd.DatetimeIndex([pd.Timestamp(d) - pd.Timedelta(days=3), pd.Timestamp(d)])
+            return {s: pd.DataFrame({"close": [100.0, 104.9]}, index=idx) for s in symbols if s != "GONE"}
+
+    orders = [{"symbol": "UPRO", "side": "buy", "filled_qty": 900.0, "filled_avg_price": 104.9},
+              {"symbol": "BIL", "side": "sell", "filled_qty": 0.0, "filled_avg_price": None}]
+    assert _entry_timing(Data(), orders, d) == pytest.approx(900 * (100.0 - 104.9))
+    assert _entry_timing(Data(), [{**orders[0], "symbol": "GONE"}], d) is None     # no bar: no correction
+    assert _entry_timing(None, orders, d) is None and _entry_timing(Data(), [], d) == 0.0

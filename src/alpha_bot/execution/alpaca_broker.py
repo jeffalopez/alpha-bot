@@ -274,7 +274,13 @@ class AlpacaBroker:
                 for attempt in range(self.retries):
                     self._sleep(self._backoff(attempt, e))
                     try:
-                        existing = self.get_order_by_client_id(cid)
+                        try:
+                            existing = self.get_order_by_client_id(cid)
+                        except BrokerError as e3:
+                            if e3.status_code is None:  # the look-up's network error (audit F3): transient
+                                e = e3
+                                continue
+                            raise
                         if existing is not None:
                             return existing.id
                         return str(self._paced(lambda: self.client.submit_order(req))["id"])

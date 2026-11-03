@@ -197,7 +197,7 @@ change (also listed in ISSUES.md → Known Bugs).
   500 orders share one timestamp, the loop never advances. Only reachable above 500 orders in the look-back
   window (today: < 20 per run). Fix: request `until = min_ts + 1 µs`, dedupe by id (already done), and stop
   when a page adds no new id.
-- **F3 (low): one transient failure is treated as permanent** (`alpaca_broker.py:155-166`). In
+- **F3 (low): one transient failure is treated as permanent** (FIXED 2026-11-03) (`alpaca_broker.py:155-166`). In
   `submit_order`'s retry loop, a `BrokerError` raised by the confirming `get_order_by_client_id` (network
   error → no status code) fails `_is_transient` and is raised at once instead of retried. It's safe, because
   `LiveEngine._submit` looks the id up again before retrying, just less resilient. Fix: treat
