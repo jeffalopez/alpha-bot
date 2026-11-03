@@ -72,7 +72,7 @@ the paper is published. Federal Reserve page structure and feeds were checked on
   only as a diagnostic. (c) Hold ~**15 trading days (21 calendar days)** after the event (the drift window above;
   also the gap to the minutes), then back to plain B1. (d) A risk dial on B1, not a stand-alone timing rule: the
   vol target already reacts to Fed-driven volatility, so the test asks whether the words add anything to it.
-- **Detectability.** With N ≈ 16 events/yr, t = 2.24 needs ρ ≈ 0.40 after 2 years and ≈ 0.33 after 3. The prior is far
+- **Detectability.** With N ≈ 16 events/yr, t = 2.24 needs ρ ≈ 0.37 after 2 years and ≈ 0.31 after 3. The prior is far
   below that: **the likely verdict is FAIL by power** (a useful null). It runs anyway because it costs no money and
   ~25 short routine runs/month of plan usage; it also gives a clean forward record of LLM Fed reads for any later,
   wider design (e.g. adding Chair speeches as a v2, which would roughly double N).
