@@ -1,0 +1,10 @@
+{
+ "note": "broker positions after the close (monitor/paper_adjust.py)",
+ "snapshots": {
+  "2026-11-02": {
+   "BIL": 35.646711,
+   "SPY": 126.077703
+  }
+ },
+ "version": 1
+}

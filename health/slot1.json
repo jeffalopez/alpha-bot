@@ -11,6 +11,7 @@
    "needs_explanation": 0,
    "notional": 0,
    "orders": 3,
+   "paper_auction_expired": 0,
    "partial_rate": 0.0,
    "postopen": {
     "filled": 0,
@@ -25,7 +26,8 @@
    "shortfall_vs_open_bps": null,
    "submitted": 1,
    "worst_fill": null,
-   "zero_fill_rate": 1.0
+   "zero_fill_rate": 1.0,
+   "zero_fill_rate_ex_paper_auction": 1.0
   },
   "day": {
    "a4_ok": null,
@@ -37,6 +39,7 @@
    "needs_explanation": 0,
    "notional": 0,
    "orders": 3,
+   "paper_auction_expired": 0,
    "partial_rate": 0.0,
    "postopen": {
     "filled": 0,
@@ -51,7 +54,8 @@
    "shortfall_vs_open_bps": null,
    "submitted": 1,
    "worst_fill": null,
-   "zero_fill_rate": 1.0
+   "zero_fill_rate": 1.0,
+   "zero_fill_rate_ex_paper_auction": 1.0
   },
   "line": null,
   "line_day": null,
@@ -64,11 +68,13 @@
   "halt_safe": false,
   "resync": false
  },
- "generated_at": "2026-11-02T16:50:24-05:00",
+ "generated_at": "2026-11-02T22:00:42-05:00",
  "health": "green",
  "last_successful_run": {
   "report": "reports/slot1/2026-11-02.json",
-  "run_ids": [],
+  "run_ids": [
+   "41532911767"
+  ],
   "session": "2026-11-02"
  },
  "metrics": {
@@ -79,11 +85,11 @@
    "ref_period": "DEV 2016-01-04..2022-12-30"
   },
   "holdings": {
-   "cash_drag": -0.00010210629572678619,
-   "cash_weight": 0.009897893704273214,
+   "cash_drag": -8.577228369260545e-05,
+   "cash_weight": 0.009914227716307395,
    "drift_limit": 0.15000000000000002,
    "max_drift": {
-    "drift": -0.009676453754776992,
+    "drift": -0.009751332684082237,
     "symbol": "SPY"
    },
    "source": "broker",
@@ -92,13 +98,13 @@
     "SPY": 0.9669388503858971
    },
    "weights": {
-    "BIL": 0.03283973097055656,
-    "SPY": 0.9572623966311201
+    "BIL": 0.03289824308352188,
+    "SPY": 0.9571875177018149
    }
   },
   "score_input_psi": "not applicable (no logged score inputs for this strategy)"
  },
- "monitor_run_id": "41531841445",
+ "monitor_run_id": "41569470238",
  "open_alerts": [],
  "open_alerts_detail": [],
  "role": "champion",
@@ -133,7 +139,7 @@
  "today": {
   "calendar": "broker",
   "crosscheck": {
-   "elapsed_s": 0.04724573100000384,
+   "elapsed_s": 0.12937571799999859,
    "errors": {
     "alpaca": "HTTPError: 403 Client Error: Forbidden for url: https://data.alpaca.markets/v2/stocks/bars?symbols=BIL%2CSPY&timeframe=1Day&start=2026-10-23&end=2026-11-02&adjustment=all&feed=sip&limit=10000"
    },
@@ -149,12 +155,12 @@
  "today_broker": {
   "cash": 982.08,
   "day_returns": null,
-  "equity": 99221.11,
+  "equity": 99057.64,
   "last_equity": 100000.0,
   "orders": [
    {
     "client_order_id": "ab-20261102-slot1-448013-BIL-bp",
-    "filled_at": "2026-11-02T15:15:19.095630+00:00",
+    "filled_at": "2026-11-02T15:15:19.095631+00:00",
     "filled_avg_price": 91.41,
     "filled_qty": 35.646711,
     "limit_price": 93.21,
@@ -162,7 +168,7 @@
     "qty": 35.646711,
     "side": "buy",
     "status": "filled",
-    "submitted_at": "2026-11-02T15:15:17.829084+00:00",
+    "submitted_at": "2026-11-02T15:15:17.829085+00:00",
     "symbol": "BIL"
    },
    {
@@ -175,7 +181,7 @@
     "qty": 34.0,
     "side": "buy",
     "status": "expired",
-    "submitted_at": "2026-11-02T14:12:39.777016+00:00",
+    "submitted_at": "2026-11-02T14:12:39.777017+00:00",
     "symbol": "BIL"
    },
    {
@@ -201,7 +207,7 @@
     "qty": 124.0,
     "side": "buy",
     "status": "filled",
-    "submitted_at": "2026-11-02T14:12:39.877414+00:00",
+    "submitted_at": "2026-11-02T14:12:39.877415+00:00",
     "symbol": "SPY"
    }
   ]
