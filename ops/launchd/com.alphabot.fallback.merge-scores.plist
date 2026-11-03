@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- alpha-bot local fallback, daily score-PR merge (src/alpha_bot/ops/merge_scores.py via `fallback merge-scores`).
+     Installed by scripts/install_fallback.sh, which replaces __HOME__. Times are the Mac's local time (Pacific). The
+     routines' crons are UTC, so each start lands an hour apart in UTC between PST and PDT:
+       16:45 PT = 00:45 UTC (PST) / 23:45 UTC (PDT): after the Fed reader (22:30 UTC, ~30 min)
+       22:40 PT = 06:40 UTC (PST) / 05:40 UTC (PDT): after the AI analyst (03:30 UTC) and, in PST, its next400 run (05:00)
+       23:10 PT = 07:10 UTC (PST) / 06:10 UTC (PDT): after both AI runs all year, still before the 07:15 UTC release
+     A few seconds each: it reads open PRs through the GitHub API and merges only strictly valid score-only PRs; a start
+     with nothing to merge, or a repeated one, does nothing. Own lock file: never blocks a trading phase. If the Mac is
+     asleep, launchd runs a missed start once on wake (still inside the one-business-day target). -->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.alphabot.fallback.merge-scores</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>__HOME__/alpha-bot/.venv/bin/python</string>
+    <string>-m</string>
+    <string>alpha_bot.ops.fallback</string>
+    <string>merge-scores</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PYTHONPATH</key>
+    <string>__HOME__/alpha-bot-fallback/code/src</string>
+    <key>PATH</key>
+    <string>/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin:/usr/local/bin</string>
+  </dict>
+  <key>WorkingDirectory</key>
+  <string>__HOME__/alpha-bot-fallback</string>
+  <key>StandardOutPath</key>
+  <string>__HOME__/alpha-bot/logs/fallback.launchd.log</string>
+  <key>StandardErrorPath</key>
+  <string>__HOME__/alpha-bot/logs/fallback.launchd.log</string>
+  <key>RunAtLoad</key>
+  <false/>
+  <key>ProcessType</key>
+  <string>Background</string>
+  <key>StartCalendarInterval</key>
+  <array>
+    <dict><key>Weekday</key><integer>1</integer><key>Hour</key><integer>16</integer><key>Minute</key><integer>45</integer></dict>
+    <dict><key>Weekday</key><integer>2</integer><key>Hour</key><integer>16</integer><key>Minute</key><integer>45</integer></dict>
+    <dict><key>Weekday</key><integer>3</integer><key>Hour</key><integer>16</integer><key>Minute</key><integer>45</integer></dict>
+    <dict><key>Weekday</key><integer>4</integer><key>Hour</key><integer>16</integer><key>Minute</key><integer>45</integer></dict>
+    <dict><key>Weekday</key><integer>5</integer><key>Hour</key><integer>16</integer><key>Minute</key><integer>45</integer></dict>
+    <dict><key>Weekday</key><integer>1</integer><key>Hour</key><integer>22</integer><key>Minute</key><integer>40</integer></dict>
+    <dict><key>Weekday</key><integer>2</integer><key>Hour</key><integer>22</integer><key>Minute</key><integer>40</integer></dict>
+    <dict><key>Weekday</key><integer>3</integer><key>Hour</key><integer>22</integer><key>Minute</key><integer>40</integer></dict>
+    <dict><key>Weekday</key><integer>4</integer><key>Hour</key><integer>22</integer><key>Minute</key><integer>40</integer></dict>
+    <dict><key>Weekday</key><integer>5</integer><key>Hour</key><integer>22</integer><key>Minute</key><integer>40</integer></dict>
+    <dict><key>Weekday</key><integer>1</integer><key>Hour</key><integer>23</integer><key>Minute</key><integer>10</integer></dict>
+    <dict><key>Weekday</key><integer>2</integer><key>Hour</key><integer>23</integer><key>Minute</key><integer>10</integer></dict>
+    <dict><key>Weekday</key><integer>3</integer><key>Hour</key><integer>23</integer><key>Minute</key><integer>10</integer></dict>
+    <dict><key>Weekday</key><integer>4</integer><key>Hour</key><integer>23</integer><key>Minute</key><integer>10</integer></dict>
+    <dict><key>Weekday</key><integer>5</integer><key>Hour</key><integer>23</integer><key>Minute</key><integer>10</integer></dict>
+  </array>
+</dict>
+</plist>

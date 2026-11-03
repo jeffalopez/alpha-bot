@@ -800,5 +800,5 @@ def test_keep_awake_holds_an_idle_sleep_assertion_for_the_run(monkeypatch):
 def test_install_scripts_load_every_phase():
     for name in ("install_fallback.sh", "uninstall_fallback.sh"):
         text = (REPO / "scripts" / name).read_text()
-        assert "for phase in morning postopen afternoon close evening dispatch; do" in text
+        assert "for phase in morning postopen afternoon close evening dispatch merge-scores; do" in text
     assert set(fb.PHASES) == {"morning", "postopen", "afternoon", "close", "evening"}
