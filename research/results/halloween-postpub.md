@@ -54,3 +54,7 @@ covers 1954–69 only, see the Known Bug). Registry N 588 (+12). Hard-rule 10: n
 Meaning: after its 2002 publication, "Sell in May" roughly matched buy-and-hold risk-adjusted while giving up 2 pp/yr
 of return; it is not an edge for the bot, and no summer de-risking modifier is justified. Grade **B** (unseen
 post-publication windows in 8 markets).
+
+**Correction 2026-11-02 ([detail](../../docs/history/done-2026-11.md#2026-11-02-research-tool-fixes-ew-universe-rebalance-band-deephist-t-bills)):** DEEPHIST `sharpe_tbill` now uses French RF before 1954-02 (all 504
+months). Rerun (row 991): Halloween 0.334 vs market 0.411 (was 0.930 vs 0.724 on 1954–69 only), in line with the
+raw Sharpe 0.473 vs 0.499. Report only, no bar; the verdict (FAIL) is unchanged.
