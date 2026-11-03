@@ -36,6 +36,7 @@ TRADING_CRITICAL: frozenset[str] = frozenset({
     "tests/test_submit_pacing.py",      # rate-limit pacing, 429 backoff, mid-loop OPG cutoff (FakeBroker api mode)
     "tests/test_execution_telemetry.py",   # telemetry: orders byte-identical on/off, never fails a run
     "tests/test_vehicles.py",           # vehicle map + the no-map golden (paper engine must be unchanged)
+    "tests/test_corporate_actions.py",  # splits / dead positions / asset rejections on held symbols (2026-11-03)
     "tests/property/test_prop_execution.py", "tests/property/test_prop_slots.py",
     # risk/ (+ core order types)
     "tests/test_foundation.py", "tests/property/test_prop_risk.py",

@@ -120,11 +120,13 @@ def plan_rebalance(
     cfg: RebalanceConfig | None = None,
     frozen: set[str] | frozenset[str] = frozenset(),
     buying_power: float | None = None,
+    sell_caps: dict[str, float] | None = None,
 ) -> RebalancePlan:
     """Orders that move `positions` (symbol → shares) toward `targets` (symbol → weight of equity).
 
     `prices` are the sizing prices (latest close). `frozen` symbols are never traded (data problems);
-    their current weight is left alone. `fractionable` defaults to False (whole shares).
+    their current weight is left alone. `fractionable` defaults to False (whole shares). `sell_caps`
+    (symbol → shares the broker really holds; execution/corpactions.py paper split view): a sell never exceeds it.
     """
     cfg = cfg or RebalanceConfig()
     fractionable = fractionable or {}
@@ -159,6 +161,8 @@ def plan_rebalance(
         else:
             dq = _round_qty(tw * equity / px - cq, frac, cfg.qty_decimals)
         dq = max(dq, -cq)                                    # never sell more than held
+        if sell_caps and sym in sell_caps:                   # paper split view: never more than the broker holds
+            dq = max(dq, -max(float(sell_caps[sym]), 0.0))
         if abs(dq) < EPS:
             plan.skipped.append(Skipped(sym, "rounds to zero shares", tw, cw))
             continue

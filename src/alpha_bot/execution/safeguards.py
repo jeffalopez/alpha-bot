@@ -17,7 +17,8 @@ Data integrity (`check_data`)
 - |1-day move| > 40% (adjusted closes, last 5 sessions) with no split/spin-off/merger in Alpaca's
   corporate-actions feed → **freeze**. Real crashes happen. Freezing just stops us trading on a
   price we can't verify;
-- frozen symbols carrying > 20% of target weight → **abort** (too much is broken to trade).
+- frozen symbols carrying > 20% of target weight → **abort** (too much is broken to trade). Known corporate-action
+  freezes (a split ex-date today, a dead held position: execution/corpactions.py) don't count toward it.
 
 Pre-trade validation (`validate_weights`, `check_orders`)
 - any non-finite or negative weight, a stock above 10% (ETFs 100%), or gross > 1 → **abort**.

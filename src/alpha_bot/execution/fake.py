@@ -524,9 +524,12 @@ class FakeData:
     """`LiveDataSource` over in-memory bars (symbol → OHLCV frame with session-date index)."""
 
     def __init__(self, bars: dict[str, pd.DataFrame], corporate_actions: set[str] | None = None,
-                 members: list[str] | None = None) -> None:
+                 members: list[str] | None = None, splits: list[dict] | None = None) -> None:
         self.bars = bars
         self.ca = corporate_actions or set()
+        self.splits = list(splits or [])      # {"symbol", "ex_date", "ratio"} (split_actions)
+        self.split_fail: list[Exception] = []
+        self.split_calls: list[tuple] = []
         self.members = members
         self.calls: list[tuple] = []
         self.fail: list[Exception] = []
@@ -546,6 +549,12 @@ class FakeData:
 
     def corporate_action_symbols(self, symbols, start, end):
         return set(symbols) & self.ca
+
+    def split_actions(self, symbols, start, end):
+        self.split_calls.append((tuple(sorted(symbols)), start, end))
+        if self.split_fail:
+            raise self.split_fail.pop(0)
+        return [dict(x) for x in self.splits if x["symbol"] in set(symbols) and start <= x["ex_date"] <= end]
 
     def universe(self, n, asof, sessions):
         return sorted(self.members or [s for s in self.bars if s != "SPY"])[:n]

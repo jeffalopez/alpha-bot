@@ -162,7 +162,8 @@ def plan_postopen_legs(targets: dict[str, float], positions: dict[str, float], p
                        sell_symbols: set[str] | frozenset[str] | list[str] = (),
                        open_sell_qty: dict[str, float] | None = None,
                        ref_prices: dict[str, float] | None = None,
-                       gap_collar: float | None = None) -> EngineLegs:
+                       gap_collar: float | None = None,
+                       sell_caps: dict[str, float] | None = None) -> EngineLegs:
     """The post-open pass (`execution/postopen.py`) as one pure function, shared by the engine and both simulators.
 
     `positions` / `cash` are AFTER the morning auction; `prices` are the morning's sizing prices (the prior close)
@@ -196,8 +197,11 @@ def plan_postopen_legs(targets: dict[str, float], positions: dict[str, float], p
         for s, q in (open_sell_qty or {}).items():
             if q > 0:
                 positions[s] = max(positions.get(s, 0.0) - q, 0.0)
+    if sell_caps:                                        # paper split view: the broker's shares minus open sells
+        sell_caps = {s: max(float(q) - max((open_sell_qty or {}).get(s, 0.0), 0.0), 0.0) for s, q in sell_caps.items()}
     plan = plan_rebalance(targets, positions, prices, equity, cash, fractionable=fractionable,
-                          cfg=replace(rcfg, order_style="day"), frozen=frozen, buying_power=buying_power)
+                          cfg=replace(rcfg, order_style="day"), frozen=frozen, buying_power=buying_power,
+                          sell_caps=sell_caps)
     pol = postopen_policy(policy)
     want = {Side.BUY: set(symbols), Side.SELL: set(sell_symbols)}
     legs, skipped = [], []

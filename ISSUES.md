@@ -239,10 +239,8 @@ Newest first, one line each; the full text is behind each [full] link.
   data caches before it can reproduce `research/trials.csv` returns hashes.
 - [ ] **Paper vs live follow-ups** (`monitor/paper_adjust.py`, 2026-11-02): (1) confirm on the first pay dates that
   paper credits nothing (`/v2/account/activities?activity_types=DIV`: AWK slot2 pay 12-01, BIL slots 1/8 ≈ 12-04) and
-  that the ledgers accrued them; (2) a split or cash merger of a held symbol: paper keeps the un-split / dead position
-  and the ENGINE then trades against it (trading path, not changed here): decide the engine-side handling (or recreate
-  that paper account = account setting, Jeff) before one happens; leveraged ETFs (slot5) and slot3/slot6 stocks are
-  exposed; mergers aren't measured yet (per-slot monitor could read Alpaca `/v1/corporate-actions`); (3) at go-live
+  that the ledgers accrued them; (2) ✅ decided 11-03 (Done log, `execution/corpactions.py`); left: on the first real
+  split/merger of a held name, check the engine report's `corporate_actions` block against paper_adjust's ledger; (3) at go-live
   the live shadow test (G3) must add dividends/fees to the simulator side, since live receives/pays them.
 - [ ] **Budget: after the minutes cut ships,** check a week of `ops/budget.json` (gates ~1 min, lab ~17 jobs/day,
   `::notice::` "Self-test reused") and refresh `DEFAULT_PROFILE` from measurements.
@@ -356,6 +354,19 @@ research engineer sandbox, live.py review fixes (low), Monday rehearsal, lab pre
 Moved there on 2026-11-03: FWD-AI-1 wiring, research queue run on the Mac, SB super-bot combinations,
 dispatch-first fallback, research batch (EAP / short interest), post-open pass review fix and generalization.
 
+- 2026-11-03: **Engine handles corporate actions on held symbols** (ISSUES paper-vs-live (2); `execution/corpactions.py`).
+  Failing before (fake-broker replays): forward split on paper → the engine bought the shares paper never created (≈2×
+  the position, then churned); reverse 1:10 → paper's 10× phantom value tripped the turnover check: the WHOLE slot
+  aborted every day (→ HALT_SAFE after 3); a dead (merged/delisted) name the strategy still targets → frozen-weight
+  abort of the slot; an asset rejection at submit → all remaining orders skipped; the monitor HALT_SAFEd a slot on a
+  paper split (split-adjusted returns can't explain paper's unsplit equity drop); live: a merger/symbol change =
+  reconciliation halt for 3 runs. Now: split ex-date = today → that symbol frozen for the day; PAPER books the shares
+  owed (paper_adjust's convention) and plans on held+owed shares and the equity marked that way, sells capped at the
+  broker's shares (never short; `check_orders` still checks vs the broker); a dead held name is frozen, alerted once,
+  kept at the broker's mark (≈ the cash live gets; valuing it 0 would shrink every healthy name) and never aborts the
+  others; an asset-named rejection skips only that symbol (≤3, else stop as before); monitor: paper move explained by
+  raw prices = LOG; reconciliation accepts a mismatch explained by Alpaca's corporate-actions feed. Fail safe: a failed
+  lookup books nothing (as before). Live: no ledger; no event = identical orders/state. Tests: tests/test_corporate_actions.py (12).
 - 2026-11-02: **Paper vs live: every difference measured** (audit + `monitor/paper_adjust.py`). Graded list in
   [broker-alpaca-live](research/topics/broker-alpaca-live.md#paper-vs-live-every-difference-and-how-measurement-adjusts-2026-11-02):
   no dividends (A; raw paper ≈ −115 bps/yr SPY … −300 core), no SEC/TAF fees (B; +0.3-5, labs ≈ +45), no splits or

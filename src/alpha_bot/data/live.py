@@ -54,6 +54,10 @@ class LiveDataSource(Protocol):
         """Symbols with a split, spin-off, merger, etc. with an ex/effective date in [start, end]."""
         ...
 
+    def split_actions(self, symbols: list[str], start: date, end: date) -> list[dict]:
+        """Optional (execution/corpactions.py): splits ``{"symbol", "ex_date", "ratio"}`` in [start, end]."""
+        ...
+
     def universe(self, n: int, asof: date, sessions: pd.DatetimeIndex) -> list[str]:
         """Top-n liquid common stocks as of session `asof` (data ≤ asof only)."""
         ...
@@ -95,11 +99,22 @@ class AlpacaLiveData:
         out: set[str] = set()
         for lst in (r.json().get("corporate_actions") or {}).values():
             for ca in lst:
-                for k in ("symbol", "old_symbol", "new_symbol", "acquiree_symbol", "source_symbol",
-                          "target_symbol"):
+                for k in ("symbol", "old_symbol", "new_symbol", "acquiree_symbol", "acquirer_symbol",
+                          "source_symbol", "target_symbol"):
                     if ca.get(k):
                         out.add(ca[k])
         return out & set(symbols)
+
+    def split_actions(self, symbols: list[str], start: date, end: date) -> list[dict]:
+        """Forward/reverse splits of `symbols` with ex-date in [start, end]: ``{"symbol", "ex_date", "ratio"}``
+        (ratio = new shares per old share: 2.0 for a 2-for-1, 0.1 for a 1-for-10). Raises on failure."""
+        from alpha_bot.data.corporate_actions import fetch_split_actions
+
+        if not symbols:
+            return []
+        df = fetch_split_actions(self.headers, symbols, start, end)
+        return [{"symbol": str(r.symbol), "ex_date": pd.Timestamp(r.ex_date).date(), "ratio": 1.0 / float(r.multiplier)}
+                for r in df.itertuples() if float(r.multiplier) > 0]
 
     def universe(self, n, asof, sessions):
         path = self.cache_dir / f"universe_top{n}_{asof.isoformat()}.json"
