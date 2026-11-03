@@ -1,3 +1,5 @@
 session,sleeve,symbol,kind,side,tif,late,qty,filled_qty,fill_px,filled_at,auction_kind,auction_px,gap_bps,cost_bps,model_cost_bps,cid,venue,limit_price
 2026-11-02,o_iwm,IWM,entry,buy,cls,,106.0,78.0,279.06,2026-11-02T20:59:55.328704+00:00,close,279.14,-2.8659454037394116,-2.8659454037394116,1.0,ab-20261102-slot7-c4f84d-IWM-bcls,cls,
-2026-11-03,o_iwm,IWM,exit,sell,day,True,78.0,78.0,280.34859,2026-11-03T15:01:57.047405+00:00,,,,,1.0,ab-20261103-slot7-c4f84d-IWM-sm11022,day,
+2026-11-03,o_iwm,IWM,exit,sell,day,True,78.0,78.0,280.34859,2026-11-03T15:01:57.047405+00:00,open,279.84,18.174313893655203,-18.174313893655203,1.0,ab-20261103-slot7-c4f84d-IWM-sm11022,day,
+2026-11-03,o_iwm,IWM,entry,buy,day,,106.0,106.0,279.7,2026-11-03T20:50:10.104998+00:00,close,279.79,-3.216698237965554,-3.216698237965554,1.0,ab-20261103-slot7-c4f84d-IWM-bcls,day_limit_late,281.45
+2026-11-03,o_tlt,TLT,entry,buy,day,,367.0,367.0,81.19,2026-11-03T20:50:10.213315+00:00,close,81.11,9.863148810258515,9.863148810258515,1.0,ab-20261103-slot7-c516f6-TLT-bcls,day_limit_late,81.57
