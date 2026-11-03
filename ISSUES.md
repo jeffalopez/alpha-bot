@@ -334,21 +334,13 @@ Newest first, one line each; the full text is behind each [full] link.
       [detail](docs/history/done-2026-11.md#2026-11-02-research-tool-fixes-ew-universe-rebalance-band-deephist-t-bills)):
       `ew_universe_v2` band = 0.25 × 1/N (`resolve_band`); French RF before DTB3 (1954-02). Reruns rows 985–991
       (`rerun`; sidecar `trials_corrections.csv`): **no verdict changes**.
-- [ ] **Pre-flight review 2026-11-02, open items** (`reports/preflight/2026-11-02_review.md`; critical ones fixed).
-      **Claude-main decides:**
-      - **H1.** A gap-up collared fill can drive cash negative, and the monitor then sets HALT_SAFE (budget buys
-        at the worst-case collar price, or treat small negative cash after collared fills as LOG).
-      - **H2.** ✅ fixed 2026-11-01 (14:45 UTC `--phase repair` cron; orders re-read before entries).
-      - **M3.** A self-test skipped by the budget guard can't clear its DEGRADE. **M4.** A monitor run before the
-        close on a session day opens `missed_run` HALT_SAFE: never dispatch monitor.yml before the close.
-        **M5.** GitHub vs fallback push conflict discards the loser's state (orders safe). **M6.** Equity-sanity
-        ignores entry timing (false HALT_SAFE possible on a > 3% gap day). Low: account pin fails open without
-        `account_number`; a held run isn't retried at 13:50; slot6 near the 200 calls/min rate limit.
-      Full text: [full][o11]
-- [ ] **Coverage audit 2026-11, open findings** (`reports/quality/coverage_2026-11.md` → Open findings): (1) kill
-      switch fail-open ✅ fixed 2026-11-01 (fails closed); (2) `alpaca_broker.get_orders` paging can skip orders
-      sharing a boundary timestamp (only above 500 orders per window); (3) the transient-retry loop treats a
-      status-less `BrokerError` from the confirming look-up as permanent (safe, less resilient). [full][o11]
+- [ ] **Pre-flight review 2026-11-02, open items** (`reports/preflight/2026-11-02_review.md`). H1, H2, M3, M4, M6
+      ✅ fixed (2026-11-03 verification: [done-2026-11][h11]). Open: **M5.** GitHub vs fallback push conflict
+      discards the loser's state (orders safe). Low: account pin fails open without `account_number`; a held run
+      isn't retried at 13:50; slot6 near the 200 calls/min rate limit. Full text: [full][o11]
+- [ ] **Coverage audit 2026-11, open findings** (`reports/quality/coverage_2026-11.md` → Open findings): (1) and (3)
+      ✅ fixed; open: (2) `alpaca_broker.get_orders` paging can skip orders sharing a boundary timestamp (only
+      above 500 orders per window). [full][o11]
 - [ ] **Research audit 2026-11 (data/broker/ops)** (`research/audit/2026-11_data_broker_ops_audit.md`): items 1, 3,
       4 fixed 2026-11-01. Open: (2) paper accounts allow shorting; `no_shorting=true` is an account setting (Needs
       Jeff); (5) never change the fractional leg to `notional`.
@@ -379,6 +371,7 @@ dispatch-first fallback, research batch (EAP / short interest), post-open pass r
 Moved there on 2026-11-03 (FWD-FED-1 session): paper vs live differences measured, day-lab late day-limit entries.
 Moved there on 2026-11-02 (merge-scores session): close-review dashboard fixes, NI-Q `ni-quarterly` (❌ FAIL).
 
+- 2026-11-03: **Pre-flight H1/M3/M4/M6 + coverage F3 closed** ([done-2026-11][h11]): M6 equity sanity counts today's fills vs the prior close (no false gap-day HALT_SAFE); a status-less look-up error after a submit timeout is retried; H1/M3/M4 verified already fixed and tested.
 - 2026-11-03: CL-1 SEC comment letters (EDGAR dissemination-day dating, `data/comment_letters.py`) ❌ FAIL, grade C
   ([results](research/results/explore_comment_letters.md)); queue refilled: `fomc-cycle` (+ `data/fomc_dates.py`), `tom-oos`
   queued with drafts, `redflag-exit5` blocked (DEV seen, no power). Registry N 661 → 673.
