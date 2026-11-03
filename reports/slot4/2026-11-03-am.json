@@ -1,12 +1,11 @@
 {
- "entry_status": "before_window",
  "equity": 100000.0,
  "events": [],
  "measured": 0,
  "mode": "execute",
- "now": "2026-11-03T08:06:41-05:00",
+ "now": "2026-11-03T10:01:58-05:00",
  "orders": [],
- "phase": "auto",
+ "phase": "repair",
  "reconciliation": {
   "broker": {},
   "expected": {},
