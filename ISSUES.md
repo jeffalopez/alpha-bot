@@ -95,31 +95,9 @@ Newest first, one line each; the full text is behind each [full] link.
 - 2026-11-01: **R6-1 `spy_crash_only` ❌ FAIL**, no variants. [full][d11]
 - 2026-11-01: **Harness fix: windows start with a forced decision** (`vector.with_initial_decision`). [full][d11]
 - 2026-11-01: **Holdout look #2 (R4-1 core): FAIL**; forward paper trading is the arbiter. [full][d11]
-- 2026-10-31: **SM-1 small/mid-cap composite ❌ FAIL**, nothing to paper as a candidate. [full][d10]
-- 2026-10-31: **R5-1 broad trend sleeve ❌ FAIL**; the R3-2 six-ETF sleeve stays. [full][d10]
-- 2026-10-31: **R4-1 robustness gates ✅ PASS** → R4-1 could spend holdout look #2. [full][d10]
-- 2026-10-31: **Extra robustness gates before holdout look #2** (pre-committed). [full][d10]
-- 2026-10-31: **Round 5 (levered core) → NO; margin stays off.** [full][d10]
-- 2026-10-31: **`core_portfolio` registered** (`strategies/round4.py::CorePortfolio`). [full][d10]
-- 2026-10-31: **Collared orders on the paper slots from 2026-11-02.** [full][d10]
-- 2026-10-31: **Freakonomics round 1: X1, X2, X3 all FAIL.** [full][d10]
-- 2026-10-31: **B1 holdout look #1: FAIL**; B1 stays on paper, not eligible for real money. [full][d10]
-- 2026-10-31: **Account type: regular taxable account for the first live test.** [full][d10]
-- 2026-10-31: **Slot assignments** (`config/paper_slots.yml` is the single source of truth). [full][d10]
-- 2026-10-31: **Live-readiness design:** `docs/GO_LIVE.md` gates G1–G9; nothing enabled. [full][d10]
-- 2026-10-31: **X-CEF shelved, X-MA and X-MM not promoted.** [full][d10]
-- 2026-10-31: **Three reusable paper "slots"** per login (Alpaca's cap is 3). [full][d10]
 - 2026-10-31: **No notifications to Jeff; the bot self-heals** (Jeff). [full][d10]
-- 2026-10-31: **Round 4: C2 `b1_gold` and R4-1 `core_portfolio` PASS their bars.** [full][d10]
-- 2026-10-31: **C3 `b1_growth_trend` FAILS its pre-registration.** [full][d10]
-- 2026-10-31: **Round 3: R3-1 `spy_carver` and R3-2 `b1_trend_blend` PASS their bars.** [full][d10]
-- 2026-10-31: **Validation gates for every new candidate** (SPA, speed limit, PSR/DSR, PBO). [full][d10]
-- 2026-10-31: **Return series storage:** daily returns cached by hash; registry stores `returns_hash`. [full][d10]
-- 2026-10-31: **Monitoring design:** alert files on `paper-reports`, three tiers, no emails. [full][d10]
-- 2026-10-31: **Trial counting for DSR:** every row counts toward N; daily rows feed the variance. [full][d10]
-- 2026-10-31: **B1's stated purpose is drawdown control** (expected live Sharpe edge ≈ 0). [full][d10]
-- 2026-10-31: **Paper bot runs B1 `spy_voltarget` on SPY+BIL from 2026-11-02.** [full][d10]
 - 2026-10-31: **Foundational decisions** (scope US stocks/ETFs, research tracks and rounds 1-2, hosting, B1 as DEV candidate, OPG execution design, hands-off, medium risk, Python, Alpaca, Claude picks strategies, one engine, paper first): one-line index in [done-2026-10][d10i], full text [full][d10]
+- 2026-10-31: earlier one-line decisions rolled to [done-2026-11](docs/history/done-2026-11.md#decisions-rolled-from-issuesmd-on-2026-11-03).
 
 ## 🙋 Needs Jeff (decisions Claude can't make)
 
@@ -384,17 +362,4 @@ dispatch-first fallback, research batch (EAP / short interest), post-open pass r
 Moved there on 2026-11-03 (FWD-FED-1 session): paper vs live differences measured, day-lab late day-limit entries.
 Moved there on 2026-11-02 (merge-scores session): close-review dashboard fixes, NI-Q `ni-quarterly` (❌ FAIL).
 
-- 2026-11-02: **Daily score-PR merge** (`fallback merge-scores`, `ops/merge_scores.py`, launchd
-  `com.alphabot.fallback.merge-scores`; tests/test_merge_scores.py). First live dry run: PR #2 left open (conflict).
-- 2026-11-03: **Engine handles corporate actions on held symbols** (`execution/corpactions.py`, tests/test_corporate_actions.py):
-  split ex-date → symbol frozen for the day; paper books split shares owed; dead names frozen, never abort the slot;
-  asset rejections skip only that symbol; reconciliation accepts a feed event only share-exact (ratio; never a paper
-  split). Fail safe. [done-2026-11](docs/history/done-2026-11.md#2026-11-03-corporate-actions-on-held-symbols). Review
-  fixes: ex-date mark; >3 known freezes abort again; lookup 60 s cap; overdraft cure sells data-frozen names again.
-
-[h10]: ./docs/history/done-2026-10.md
-[h11]: ./docs/history/done-2026-11.md
-[d10]: ./docs/history/done-2026-10.md#decisions-full-text
-[d11]: ./docs/history/done-2026-11.md#decisions-full-text
-[o11]: ./docs/history/done-2026-11.md#full-text-of-open-items-condensed-in-issuesmd
-[d10i]: ./docs/history/done-2026-10.md#decision-index-removed-from-issuesmd-2026-11-03
+- 2026-11-03: Done items through 11-03 rolled to [done-2026-11](docs/history/done-2026-11.md) (keeps the AI routines' 39,000-char margin).
