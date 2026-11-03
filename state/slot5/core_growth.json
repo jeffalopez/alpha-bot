@@ -1,9 +1,18 @@
 {
  "alerts": [],
  "baseline": {
-  "as_of": "2026-11-02T09:12:32.908032-05:00",
-  "positions": {}
+  "as_of": "2026-11-03T08:06:42.566000-05:00",
+  "positions": {
+   "DBC": 4027.667483,
+   "EFA": 170.675477,
+   "EFO": 1387.829324,
+   "SPY": 196.392393,
+   "UPRO": 3883.666465
+  }
  },
+ "collar_misses": 1,
+ "collar_partials": 0,
+ "collar_unfilled_runs": 1,
  "decisions": [
   {
    "decision_date": "2026-10-30",
@@ -23,48 +32,54 @@
     "SPY": 0.15661995952485724,
     "UPRO": 0.5787205511021445
    }
+  },
+  {
+   "decision_date": "2026-11-02",
+   "fill_date": "2026-11-03",
+   "order_policy": {
+    "collar_pct": 0.05,
+    "max_retries": 3,
+    "mode": "collar"
+   },
+   "reason": "repair",
+   "trade": true,
+   "weights": {
+    "DBC": 0.1428509651201768,
+    "EFA": 0.018617770860173778,
+    "EFO": 0.1031904884210248,
+    "SPY": 0.15662031949807215,
+    "UPRO": 0.5787204561005526
+   }
   }
  ],
  "equity_log": {
-  "2026-10-30": 1000000.0
+  "2026-10-30": 1000000.0,
+  "2026-11-02": 974663.281726632
  },
- "last_completed": "2026-11-02",
+ "last_completed": "2026-11-03",
  "last_target": {
-  "bp_clipped": true,
   "complete": false,
-  "decision_date": "2026-10-30",
-  "fill_date": "2026-11-02",
+  "decision_date": "2026-11-02",
+  "fill_date": "2026-11-03",
   "partial_repairs": 0,
   "postopen": {
-   "at": "2026-11-02T10:15:14-05:00",
-   "budget": 995000.0,
-   "clipped": true,
-   "orders": [
-    "ab-20261102-slot5-69cbf9-DBC-bp",
-    "ab-20261102-slot5-69cbf9-EFA-bp",
-    "ab-20261102-slot5-69cbf9-EFO-bp",
-    "ab-20261102-slot5-69cbf9-SPY-bp",
-    "ab-20261102-slot5-69cbf9-UPRO-bp"
-   ],
-   "status": "submitted",
+   "sells": [],
+   "status": "due",
    "symbols": [
     "DBC",
-    "EFA",
-    "EFO",
     "SPY",
     "UPRO"
-   ],
-   "why": null
+   ]
   },
-  "reason": "bootstrap",
-  "repair_attempts": 0,
+  "reason": "repair",
+  "repair_attempts": 1,
   "turnover_limit": 2.046302061009952,
   "weights": {
-   "DBC": 0.14285111948900744,
-   "EFA": 0.018617748925688977,
-   "EFO": 0.10319062095830185,
-   "SPY": 0.15661995952485724,
-   "UPRO": 0.5787205511021445
+   "DBC": 0.1428509651201768,
+   "EFA": 0.018617770860173778,
+   "EFO": 0.1031904884210248,
+   "SPY": 0.15662031949807215,
+   "UPRO": 0.5787204561005526
   }
  },
  "mismatch": null,
@@ -72,149 +87,132 @@
   "cash_symbol": "BIL"
  },
  "pending": {
-  "deferred": {
-   "ab-20261102-slot5-69cbf9-DBC-bf": {
-    "client_order_id": "ab-20261102-slot5-69cbf9-DBC-bf",
-    "leg": "f",
-    "qty": 0.753891,
-    "reason": "buying-power clip (dropped)",
-    "symbol": "DBC"
-   },
-   "ab-20261102-slot5-69cbf9-EFA-bf": {
-    "client_order_id": "ab-20261102-slot5-69cbf9-EFA-bf",
-    "leg": "f",
-    "qty": 0.306776,
-    "reason": "buying-power clip (dropped)",
-    "symbol": "EFA"
-   },
-   "ab-20261102-slot5-69cbf9-EFO-bf": {
-    "client_order_id": "ab-20261102-slot5-69cbf9-EFO-bf",
-    "leg": "f",
-    "qty": 0.882411,
-    "reason": "buying-power clip (dropped)",
-    "symbol": "EFO"
-   },
-   "ab-20261102-slot5-69cbf9-SPY-bf": {
-    "client_order_id": "ab-20261102-slot5-69cbf9-SPY-bf",
-    "leg": "f",
-    "qty": 0.173556,
-    "reason": "buying-power clip (dropped)",
-    "symbol": "SPY"
-   },
-   "ab-20261102-slot5-69cbf9-UPRO-bf": {
-    "client_order_id": "ab-20261102-slot5-69cbf9-UPRO-bf",
-    "leg": "f",
-    "qty": 0.314252,
-    "reason": "buying-power clip (dropped)",
-    "symbol": "UPRO"
-   }
-  },
-  "fill_date": "2026-11-02",
+  "fill_date": "2026-11-03",
   "orders": {
-   "ab-20261102-slot5-69cbf9-DBC-bp": {
-    "leg": "p",
-    "limit_price": 35.29,
+   "ab-20261103-slot5-69cbf9-DBC-bf": {
+    "leg": "f",
+    "limit_price": 34.08,
     "order_type": "limit",
-    "pass": "postopen",
-    "prior_close": 33.61,
-    "qty": 4027.667483,
+    "qty": 0.76327,
     "side": "buy",
     "symbol": "DBC",
     "tif": "day"
    },
-   "ab-20261102-slot5-69cbf9-DBC-bw": {
+   "ab-20261103-slot5-69cbf9-DBC-bw": {
     "leg": "w",
-    "limit_price": 35.29,
+    "limit_price": 34.08,
     "order_type": "limit",
-    "qty": 4028.0,
+    "qty": 203.0,
     "side": "buy",
     "symbol": "DBC",
     "tif": "opg"
    },
-   "ab-20261102-slot5-69cbf9-EFA-bp": {
-    "leg": "p",
-    "limit_price": 108.53,
+   "ab-20261103-slot5-69cbf9-SPY-bf": {
+    "leg": "f",
+    "limit_price": 789.7,
     "order_type": "limit",
-    "pass": "postopen",
-    "prior_close": 103.37,
-    "qty": 170.675477,
-    "side": "buy",
-    "symbol": "EFA",
-    "tif": "day"
-   },
-   "ab-20261102-slot5-69cbf9-EFA-bw": {
-    "leg": "w",
-    "limit_price": 108.53,
-    "order_type": "limit",
-    "qty": 170.0,
-    "side": "buy",
-    "symbol": "EFA",
-    "tif": "opg"
-   },
-   "ab-20261102-slot5-69cbf9-EFO-bp": {
-    "leg": "p",
-    "limit_price": 73.98,
-    "order_type": "limit",
-    "pass": "postopen",
-    "prior_close": 70.46,
-    "qty": 1387.829324,
-    "side": "buy",
-    "symbol": "EFO",
-    "tif": "day"
-   },
-   "ab-20261102-slot5-69cbf9-EFO-bw": {
-    "leg": "w",
-    "limit_price": 73.98,
-    "order_type": "limit",
-    "qty": 1387.0,
-    "side": "buy",
-    "symbol": "EFO",
-    "tif": "opg"
-   },
-   "ab-20261102-slot5-69cbf9-SPY-bp": {
-    "leg": "p",
-    "limit_price": 793.5,
-    "order_type": "limit",
-    "pass": "postopen",
-    "prior_close": 755.72,
-    "qty": 196.392393,
+    "qty": 0.835737,
     "side": "buy",
     "symbol": "SPY",
     "tif": "day"
    },
-   "ab-20261102-slot5-69cbf9-SPY-bw": {
+   "ab-20261103-slot5-69cbf9-SPY-bw": {
     "leg": "w",
-    "limit_price": 793.5,
+    "limit_price": 789.7,
     "order_type": "limit",
-    "qty": 196.0,
+    "qty": 3.0,
     "side": "buy",
     "symbol": "SPY",
     "tif": "opg"
    },
-   "ab-20261102-slot5-69cbf9-UPRO-bp": {
-    "leg": "p",
-    "limit_price": 148.27,
+   "ab-20261103-slot5-69cbf9-UPRO-bf": {
+    "leg": "f",
+    "limit_price": 146.09,
     "order_type": "limit",
-    "pass": "postopen",
-    "prior_close": 141.21,
-    "qty": 3883.666465,
+    "qty": 0.499331,
     "side": "buy",
     "symbol": "UPRO",
     "tif": "day"
    },
-   "ab-20261102-slot5-69cbf9-UPRO-bw": {
+   "ab-20261103-slot5-69cbf9-UPRO-bw": {
     "leg": "w",
-    "limit_price": 148.27,
+    "limit_price": 146.09,
     "order_type": "limit",
-    "qty": 3884.0,
+    "qty": 115.0,
     "side": "buy",
     "symbol": "UPRO",
     "tif": "opg"
    }
   }
  },
- "runs": 1,
- "shadow_fills": [],
+ "runs": 2,
+ "shadow_fills": [
+  {
+   "client_order_id": "ab-20261102-slot5-69cbf9-DBC-bp",
+   "fill_date": "2026-11-02",
+   "fill_price": 32.77,
+   "notional": 131986.66341791002,
+   "open": 32.78,
+   "pass": "postopen",
+   "qty": 4027.667483,
+   "side": "buy",
+   "slippage_bps": -3.050640634533197,
+   "symbol": "DBC",
+   "tif": "day"
+  },
+  {
+   "client_order_id": "ab-20261102-slot5-69cbf9-EFA-bp",
+   "fill_date": "2026-11-02",
+   "fill_price": 104.17,
+   "notional": 17779.26443909,
+   "open": 103.685,
+   "pass": "postopen",
+   "qty": 170.675477,
+   "side": "buy",
+   "slippage_bps": 46.776293581520804,
+   "symbol": "EFA",
+   "tif": "day"
+  },
+  {
+   "client_order_id": "ab-20261102-slot5-69cbf9-EFO-bp",
+   "fill_date": "2026-11-02",
+   "fill_price": 71.45,
+   "notional": 99160.4051998,
+   "open": 70.73,
+   "pass": "postopen",
+   "qty": 1387.829324,
+   "side": "buy",
+   "slippage_bps": 101.79556058249605,
+   "symbol": "EFO",
+   "tif": "day"
+  },
+  {
+   "client_order_id": "ab-20261102-slot5-69cbf9-SPY-bp",
+   "fill_date": "2026-11-02",
+   "fill_price": 761.725867,
+   "notional": 149597.16583012973,
+   "open": 759.45,
+   "pass": "postopen",
+   "qty": 196.392393,
+   "side": "buy",
+   "slippage_bps": 29.96730528671998,
+   "symbol": "SPY",
+   "tif": "day"
+  },
+  {
+   "client_order_id": "ab-20261102-slot5-69cbf9-UPRO-bp",
+   "fill_date": "2026-11-02",
+   "fill_price": 144.566264,
+   "notional": 561447.1514671367,
+   "open": 143.26,
+   "pass": "postopen",
+   "qty": 3883.666465,
+   "side": "buy",
+   "slippage_bps": 91.18134859695593,
+   "symbol": "UPRO",
+   "tif": "day"
+  }
+ ],
  "start": {
   "cash": 1000000.0,
   "equity": 1000000.0,
