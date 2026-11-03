@@ -1,9 +1,15 @@
 {
  "alerts": [],
  "baseline": {
-  "as_of": "2026-11-02T09:12:32.908146-05:00",
-  "positions": {}
+  "as_of": "2026-11-03T08:06:43.155017-05:00",
+  "positions": {
+   "BIL": 35.646711,
+   "SPY": 126.077703
+  }
  },
+ "collar_misses": 1,
+ "collar_partials": 0,
+ "collar_unfilled_runs": 1,
  "decisions": [
   {
    "decision_date": "2026-10-30",
@@ -20,35 +26,35 @@
     "BIL": 0.03306114961410289,
     "SPY": 0.9669388503858971
    }
+  },
+  {
+   "decision_date": "2026-11-02",
+   "fill_date": "2026-11-03",
+   "order_policy": {
+    "collar_pct": 0.02,
+    "max_retries": 3,
+    "mode": "collar"
+   },
+   "reason": "repair",
+   "trade": true,
+   "weights": {
+    "BIL": 0.03306114961410289,
+    "SPY": 0.9669388503858971
+   }
   }
  ],
  "equity_log": {
-  "2026-10-30": 100000.0
+  "2026-10-30": 100000.0,
+  "2026-11-02": 99063.57627881
  },
- "last_completed": "2026-11-02",
+ "last_completed": "2026-11-03",
  "last_target": {
-  "bp_clipped": false,
   "complete": false,
-  "decision_date": "2026-10-30",
-  "fill_date": "2026-11-02",
+  "decision_date": "2026-11-02",
+  "fill_date": "2026-11-03",
   "partial_repairs": 0,
-  "postopen": {
-   "at": "2026-11-02T10:15:14-05:00",
-   "budget": 5794.123799999999,
-   "clipped": false,
-   "orders": [
-    "ab-20261102-slot1-448013-BIL-bp",
-    "ab-20261102-slot1-448013-SPY-bp"
-   ],
-   "status": "submitted",
-   "symbols": [
-    "BIL",
-    "SPY"
-   ],
-   "why": null
-  },
-  "reason": "bootstrap",
-  "repair_attempts": 0,
+  "reason": "repair",
+  "repair_attempts": 1,
   "turnover_limit": 1.05,
   "weights": {
    "BIL": 0.03306114961410289,
@@ -58,68 +64,50 @@
  "mismatch": null,
  "params": {},
  "pending": {
-  "deferred": {
-   "ab-20261102-slot1-448013-BIL-bf": {
-    "client_order_id": "ab-20261102-slot1-448013-BIL-bf",
-    "leg": "f",
-    "qty": 0.814135,
-    "reason": "buying-power clip (dropped)",
-    "symbol": "BIL"
-   },
-   "ab-20261102-slot1-448013-SPY-bf": {
-    "client_order_id": "ab-20261102-slot1-448013-SPY-bf",
-    "leg": "f",
-    "qty": 0.669859,
-    "reason": "buying-power clip (dropped)",
-    "symbol": "SPY"
-   }
-  },
-  "fill_date": "2026-11-02",
-  "orders": {
-   "ab-20261102-slot1-448013-BIL-bp": {
-    "leg": "p",
-    "limit_price": 93.21,
-    "order_type": "limit",
-    "pass": "postopen",
-    "prior_close": 91.39,
-    "qty": 35.646711,
-    "side": "buy",
-    "symbol": "BIL",
-    "tif": "day"
-   },
-   "ab-20261102-slot1-448013-BIL-bw": {
-    "leg": "w",
-    "limit_price": 93.21,
-    "order_type": "limit",
-    "qty": 34.0,
-    "side": "buy",
-    "symbol": "BIL",
-    "tif": "opg"
-   },
-   "ab-20261102-slot1-448013-SPY-bp": {
-    "leg": "p",
-    "limit_price": 770.83,
-    "order_type": "limit",
-    "pass": "postopen",
-    "prior_close": 755.72,
-    "qty": 2.077703,
-    "side": "buy",
-    "symbol": "SPY",
-    "tif": "day"
-   },
-   "ab-20261102-slot1-448013-SPY-bw": {
-    "leg": "w",
-    "limit_price": 770.83,
-    "order_type": "limit",
-    "qty": 124.0,
-    "side": "buy",
-    "symbol": "SPY",
-    "tif": "opg"
-   }
-  }
+  "fill_date": "2026-11-03",
+  "orders": {}
  },
- "runs": 1,
- "shadow_fills": [],
+ "runs": 2,
+ "shadow_fills": [
+  {
+   "client_order_id": "ab-20261102-slot1-448013-BIL-bp",
+   "fill_date": "2026-11-02",
+   "fill_price": 91.41,
+   "notional": 3258.4658525100003,
+   "open": 91.41,
+   "pass": "postopen",
+   "qty": 35.646711,
+   "side": "buy",
+   "slippage_bps": 0.0,
+   "symbol": "BIL",
+   "tif": "day"
+  },
+  {
+   "client_order_id": "ab-20261102-slot1-448013-SPY-bp",
+   "fill_date": "2026-11-02",
+   "fill_price": 761.749626,
+   "notional": 1582.6894831890781,
+   "open": 759.45,
+   "pass": "postopen",
+   "qty": 2.077703,
+   "side": "buy",
+   "slippage_bps": 30.280150108630277,
+   "symbol": "SPY",
+   "tif": "day"
+  },
+  {
+   "client_order_id": "ab-20261102-slot1-448013-SPY-bw",
+   "fill_date": "2026-11-02",
+   "fill_price": 759.49,
+   "notional": 94176.76,
+   "open": 759.45,
+   "qty": 124.0,
+   "side": "buy",
+   "slippage_bps": 0.5266969517414566,
+   "symbol": "SPY",
+   "tif": "opg"
+  }
+ ],
  "start": {
   "cash": 100000.0,
   "equity": 100000.0,
