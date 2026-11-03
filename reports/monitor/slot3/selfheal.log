@@ -4,3 +4,7 @@
 2026-11-01T16:19:05-05:00 slot3/quality_core clear_DEGRADE: trigger cleared; trading resumes next run run=41351061651
 2026-11-02T16:50:26-05:00 slot3/quality_core alert_open: bp_clipped [LOG] session 2026-11-02: buys cut by $15,078 to fit buying power $995,000 (repair buys the rest) run=41531841445
 2026-11-02T16:50:26-05:00 slot3/quality_core alert_open: cash_drag [LOG] cash 22.7% vs intended 1.0% (+21.7% > 3%) run=41531841445
+2026-11-03T16:48:57-05:00 slot3/quality_core alert_open: fill_slippage [LOG] ADBE buy +128.8 bps on 2026-11-02; APA buy -151.2 bps on 2026-11-02; BBY buy +170.0 bps on 2026-11-02; CRL buy -323.3 bps on 2026-11-02; DDOG buy -470.0 bps on 2026-11-02; DECK buy +186.4 bps on 2026-11-02; DLTR buy +89.8 bps on 2026-11-02; DPZ buy +117.0 bps on 2026-11-02; DT bu run=41724770401
+2026-11-03T16:48:57-05:00 slot3/quality_core alert_open: turnover_mismatch [LOG] 2026-11-02: traded 77.5% of equity vs planned 98.5% (ratio 0.79) run=41724770401
+2026-11-03T16:48:57-05:00 slot3/quality_core alert_resolve: bp_clipped [LOG] clean for 1 consecutive check(s) run=41724770401
+2026-11-03T16:48:57-05:00 slot3/quality_core alert_resolve: cash_drag [LOG] clean for 1 consecutive check(s) run=41724770401

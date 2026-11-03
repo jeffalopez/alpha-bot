@@ -1,19 +1,19 @@
 {
- "age_days": 0.2,
+ "age_days": 0.28,
  "alerts": [],
- "at": "2026-11-03T03:00:07+00:00",
+ "at": "2026-11-03T21:48:04+00:00",
  "job": "monitor/slot",
- "main_sha": "30102890e5fae12218fda154a972b42c5611e2a1",
+ "main_sha": "814018f1c098357fc9327a4725ebefc6968215bf",
  "record": {
-  "at": "2026-11-02T22:15:58+00:00",
-  "name": "release/history/20261102T221558Z-run41534600083",
-  "run_id": 41534600083,
-  "sha": "0125808fc19c840e356c58ac4219c2073407e697"
+  "at": "2026-11-03T15:11:18+00:00",
+  "name": "release/history/20261103T151118Z-run41660070850",
+  "run_id": 41660070850,
+  "sha": "75b593cd9cf589e0d6ab7edfbd025854b6668a16"
  },
- "ref": "0125808fc19c840e356c58ac4219c2073407e697",
+ "ref": "75b593cd9cf589e0d6ab7edfbd025854b6668a16",
  "requested": "last-green",
- "sha": "0125808fc19c840e356c58ac4219c2073407e697",
+ "sha": "75b593cd9cf589e0d6ab7edfbd025854b6668a16",
  "source": "last-green",
- "tag_sha": "0125808fc19c840e356c58ac4219c2073407e697",
- "tag_subject": "last-green: 0125808fc19c840e356c58ac4219c2073407e697 (run 41534600083, 20261102T221558Z)"
+ "tag_sha": "75b593cd9cf589e0d6ab7edfbd025854b6668a16",
+ "tag_subject": "last-green: 75b593cd9cf589e0d6ab7edfbd025854b6668a16 (run 41660070850, 20261103T151118Z)"
 }
