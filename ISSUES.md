@@ -314,6 +314,8 @@ Newest first, one line each; the full text is behind each [full] link.
 
 ## 🐛 Known Bugs
 
+- [ ] **Flaky thorough-profile property test** (2026-11-03): `tests/property/test_prop_vector.py::test_caps_hold_right_after_each_rebalance`
+      found weight 0.050138 vs bound 0.050075 (vector backtest engine, research only; not trading). Check tolerance vs a real cap breach.
 - [x] **Monitor tests failed on the real date 2026-11-03** (runs.log uses the wall clock; the sim's lines read as that
       session's late runs). Test-only: the engine clock is pinned in tests/test_monitor.py. Not a production bug.
 - [x] **Post-open buys pay the ask of wide IEX quotes** (close review 2026-11-02; 41 fills > 25 bps vs the IEX mid,
