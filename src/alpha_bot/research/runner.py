@@ -301,6 +301,7 @@ def _excess_sharpe(r: pd.Series, rc: pd.Series | None, ppy: int) -> float:
 def evaluate_window(strategy, data, start: pd.Timestamp, end: pd.Timestamp, bps: float):
     """Causal weights on data ≤ end; backtest from the first session ≥ start with a forced first decision
     (the round-3..6 scripts' `evaluate`)."""
+    from alpha_bot.backtest.research import resolve_band
     from alpha_bot.backtest.vector import backtest_panels, benchmark_equity, with_initial_decision
 
     d = data.clip(end=end)
@@ -309,7 +310,7 @@ def evaluate_window(strategy, data, start: pd.Timestamp, end: pd.Timestamp, bps:
     if not len(after):
         raise RunnerRefused(f"no data on or after {start.date()}")
     s0 = after[0]
-    res = backtest_panels(w, d, start=s0, slippage_bps=bps, band=0.002,
+    res = backtest_panels(w, d, start=s0, slippage_bps=bps, band=resolve_band(strategy, w),
                           rebalance=with_initial_decision(d.index, strategy.rebalance, s0))
     beq = benchmark_equity(d, start=s0, slippage_bps=bps)
     return d, res, beq
@@ -582,7 +583,7 @@ class Runner:
         assert_pre_holdout(panels, "DEEPHIST")
         self.fingerprints["DEEPHIST"] = fingerprint(panels)
         a, b = str(w.start.date()), str(w.end.date())
-        rc = mon["CASH"]
+        rc = dh.tbill_monthly(mon["CASH"], d.get("rf_french"))   # French RF before DTB3 starts (1954-02)
         mkt = mon["EQUITY"].loc[a:b].dropna()
         bst = mp.stats(mkt, a, b)
         out = []

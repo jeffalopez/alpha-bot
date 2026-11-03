@@ -312,11 +312,10 @@ Newest first, one line each; the full text is behind each [full] link.
       25 bps bar; 37 of the 41 were wider, mean +235 bps) caps a normal pass's buy at last trade × 1.0025 (sell ×
       0.9975), still inside the collar; no fresh trade → old limit. Flatten/raise_cash unguarded. Unfilled → repair.
       Telemetry `price_ref`. Pre-open legs don't use quotes. Watch: post-open unfilled rate by `price_ref`.
-- [ ] **EW top-500 comparator vs the 0.002 band** (2026-11-02, ni-quarterly): at 1/500 weights `run_dev`'s default
-      band skips entries/exits just below it; `ew_universe_v2` on the top 500 reads CAGR 8.3% (0.0005 band: 10.4%;
-      v2 universe +0.1 pp the other way). Fix: pass a smaller band for whole-universe EW comparators.
-- [ ] **Runner DEEPHIST `sharpe_tbill` uses 1954+ only** (2026-11-02): `runner._deep` cash = DTB3 (from 1954-02), NaN
-      months dropped. Fix: French RF before 1954. Hit r31-oos (FAIL anyway) and Halloween (report only).
+- [x] **EW-universe 0.002 band; DEEPHIST `sharpe_tbill` 1954+ only** (both fixed 2026-11-02,
+      [detail](docs/history/done-2026-11.md#2026-11-02-research-tool-fixes-ew-universe-rebalance-band-deephist-t-bills)):
+      `ew_universe_v2` band = 0.25 × 1/N (`resolve_band`); French RF before DTB3 (1954-02). Reruns rows 985–991
+      (`rerun`; sidecar `trials_corrections.csv`): **no verdict changes**.
 - [ ] **Pre-flight review 2026-11-02, open items** (`reports/preflight/2026-11-02_review.md`; critical ones fixed).
       **Claude-main decides:**
       - **H1.** A gap-up collared fill can drive cash negative, and the monitor then sets HALT_SAFE (budget buys

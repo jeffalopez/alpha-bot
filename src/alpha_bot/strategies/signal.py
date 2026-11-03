@@ -29,6 +29,10 @@ class SignalStrategy(ABC):
     name: ClassVar[str]
     rebalance: ClassVar[str] = "monthly"            # "daily" | "weekly" | "monthly"
     default_params: ClassVar[dict[str, Any]] = {}
+    # True for portfolios that hold (nearly) the whole universe at ~1/N (e.g. the EW-universe comparator): the
+    # research harness then caps the rebalance band at a fraction of the smallest held weight
+    # (`backtest.research.resolve_band`), so a 0.002 band can't skip entries/rebalances of 1/500 positions.
+    band_scales_with_weight: ClassVar[bool] = False
 
     def __init__(self, **params: Any) -> None:
         unknown = set(params) - set(self.default_params)

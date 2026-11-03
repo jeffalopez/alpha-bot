@@ -222,6 +222,7 @@ def test_deephist_strips_holdout_rows_and_parses(deep):
     # flat 6% yield: a par bond earns its coupon accrual, (1.03)^(1/6) − 1 per month
     np.testing.assert_allclose(m["BOND10"].dropna(), 1.03 ** (1 / 6) - 1, rtol=1e-9)
     assert 0.003 < m["CASH"].dropna().median() < 0.005                      # ~5% T-bills
+    assert out["rf_french"].notna().all() and out["rf_french"].index.equals(m["EQUITY"].dropna().index)
     n = len(deep.dl.calls)
     deep("1992-12-31")                                       # second load: cache only
     assert len(deep.dl.calls) == n

@@ -104,3 +104,7 @@ a long-only large-cap portfolio that beats SPY after costs on DEV; the slower sc
 2.0×) but there is too little excess for even that to clear the speed limit. This closes the large-cap quarterly
 issuance lead on DEV; the small/mid version stays covered by SM-1 (slot6, forward). No slot, virtual or config change.
 Grade **C** (DEV in-sample for the signal, t < 1, edge confined to two years).
+
+**Correction 2026-11-02 (caveat 2 fixed; [detail](../../docs/history/done-2026-11.md#2026-11-02-research-tool-fixes-ew-universe-rebalance-band-deephist-t-bills)):** the runner now gives `ew_universe_v2` a band of
+0.25 × 1/N. Rerun (`kind=rerun`, rows 985–987): EW @10 bps Sharpe 0.584, excess-of-T-bill Sharpe 0.528, CAGR
+10.4%. B1 0.546 > 0.528 ✅ and B2 11.2% > 10.4% ✅ still pass, by less; the verdict (FAIL) is unchanged.

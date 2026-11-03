@@ -56,3 +56,7 @@ the full window. Filed as a Known Bug in ISSUES.md; the verdict does not depend 
 Meaning: R3-1's drawdown control travels to 7 other markets and the 1929–32 crash (about half the loss), but its
 Sharpe edge over buy-and-hold does not; it stays a risk reducer, as B1 is. Grade **B** for the drawdown claim
 (unseen markets and decades), **C** for any Sharpe edge outside the US.
+
+**Correction 2026-11-02 (the caveat's bug fixed; [detail](../../docs/history/done-2026-11.md#2026-11-02-research-tool-fixes-ew-universe-rebalance-band-deephist-t-bills)):** DEEPHIST `sharpe_tbill` now uses French RF
+before 1954-02 (all 396 months). Rerun (row 990): R3-1 0.570 vs market 0.420 ✅ (was 1.156 vs 1.155). The bar
+still passes, now clearly; the verdict (FAIL on INTL) is unchanged.

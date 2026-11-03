@@ -46,6 +46,8 @@ from alpha_bot.strategies.signal import SignalStrategy, get_signal_strategy
 DEV = (pd.Timestamp("2016-01-01"), pd.Timestamp("2022-12-31"))
 HOLDOUT = (pd.Timestamp("2023-01-01"), pd.Timestamp.today().normalize())
 MIN_SLIPPAGE_BPS = 5.0
+DEFAULT_BAND = 0.002      # the harness's default rebalance band (fraction of equity)
+BAND_WEIGHT_FRACTION = 0.25   # opt-in strategies: band ≤ this × the smallest held target weight
 TRADING_DAYS = 252
 EULER_GAMMA = 0.5772156649015329
 _N = NormalDist()
@@ -388,14 +390,32 @@ def resolve_rf(rf: Any, data: Panels | None, index: pd.DatetimeIndex) -> pd.Seri
     return riskfree.recent_tbill_returns(idx, bil_close=bil)[0]
 
 
+def resolve_band(strategy: Any, weights: pd.DataFrame, band: float | None = None) -> float:
+    """The rebalance band for a harness run. An explicit `band` is used as given. Otherwise `DEFAULT_BAND`,
+    except for strategies with `band_scales_with_weight` (whole-universe ~1/N portfolios such as the EW-universe
+    comparator): there it is capped at `BAND_WEIGHT_FRACTION` × the smallest positive target weight on any row, so
+    the band stays small relative to 1/N (top 500: 0.25/500 = 0.0005). With the old fixed 0.002 band, 1/500 entries
+    and re-balances sitting just under the band were skipped (ISSUES 2026-11-02, ni-quarterly: EW CAGR 8.3% vs
+    ~10.4%). Other strategies are unchanged."""
+    if band is not None:
+        return float(band)
+    if not getattr(strategy, "band_scales_with_weight", False):
+        return DEFAULT_BAND
+    v = weights.to_numpy(dtype=float)
+    pos = v[np.isfinite(v) & (v > 0)]
+    return min(DEFAULT_BAND, BAND_WEIGHT_FRACTION * float(pos.min())) if pos.size else DEFAULT_BAND
+
+
 def run_dev(strategy: SignalStrategy, panels: Panels, *, fundamentals: Any | None = None,
             start: str | pd.Timestamp | None = "auto", end: str | pd.Timestamp | None = None,
-            slippage_bps: float = 5.0, band: float = 0.002, initial_cash: float = 100_000.0,
+            slippage_bps: float = 5.0, band: float | None = None, initial_cash: float = 100_000.0,
             max_weight: float | None = None, log: bool = True, registry: Path | None = None,
             kind: str = "dev", notes: str = "", universe: str = "", save_returns: bool = True,
             benchmark_total_return: bool = True, rf: Any = "auto",
             slippage_panel: pd.DataFrame | None = None) -> DevRun:
     """Backtest `strategy` on the DEV period (hard-clipped) and log the trial.
+
+    band: rebalance band; None (default) = `resolve_band` (0.002, or scaled to 1/N for whole-universe EW).
 
     rf: T-bill returns for `Metrics.sharpe_excess` and the registry's `sharpe_excess` column
     (`resolve_rf`; "auto" by default, None to skip). It doesn't change any other number.
@@ -431,6 +451,7 @@ def run_dev(strategy: SignalStrategy, panels: Panels, *, fundamentals: Any | Non
         active = decisions[held.to_numpy()]
         start = max(DEV[0], active[0]) if len(active) else DEV[0]
     start = max(DEV[0], pd.Timestamp(start)) if start is not None else DEV[0]
+    band = resolve_band(strategy, w, band)
     res = backtest_panels(w, data, start=start, slippage_bps=slippage_bps, band=band, initial_cash=initial_cash,
                           rebalance=with_initial_decision(data.index, strategy.rebalance, start),
                           max_weight=max_weight, slippage_panel=slippage_panel)
@@ -598,7 +619,7 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--params", default="{}", help="JSON dict of strategy params")
     p.add_argument("--universe-size", type=int, default=500)
     p.add_argument("--slippage-bps", type=float, default=5.0)
-    p.add_argument("--band", type=float, default=0.002)
+    p.add_argument("--band", type=float, default=None, help="rebalance band (default: resolve_band)")
     p.add_argument("--start", default="auto", help="'auto' (after warm-up) or YYYY-MM-DD, within DEV")
     p.add_argument("--walk-forward-grid", default=None,
                    help="JSON dict of param lists; runs an expanding yearly walk-forward instead")
@@ -609,7 +630,7 @@ def main(argv: list[str] | None = None) -> None:
     cls = get_signal_strategy(a.strategy)
     panels, uni = load_research_panels(a.universe_size)
     panels, _ = clip_to_dev(panels)
-    kw = dict(slippage_bps=a.slippage_bps, band=a.band, universe=uni, notes=a.notes)
+    kw = dict(slippage_bps=a.slippage_bps, universe=uni, notes=a.notes, **({} if a.band is None else {"band": a.band}))
 
     if a.walk_forward_grid:
         grid = {**{k: [v] for k, v in json.loads(a.params).items()}, **json.loads(a.walk_forward_grid)}
