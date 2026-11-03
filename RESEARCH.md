@@ -55,6 +55,9 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
 
 *(Max 10 lines, newest first, one line each; pruned monthly. Detail goes into the topic file.)*
 
+- 2026-11-02: tax-loss harvesting (taxable account, not a trial): SPY + zero-tracking substitute +0.10 pp/yr after full
+  sale, +0.18 held to step-up (DEV; 2001–15 +0.35/+0.59), mostly rate arbitrage + step-up; substitute tracking as large;
+  B1/core still trail SPY after tax (−2.0/−4.6 pp) → [tax-aware](research/topics/tax-aware.md), [tlh_2026-11](research/results/tlh_2026-11.md) (B−).
 - 2026-11-02: LLM Fed reader (FWD-FED-1, forward-only): Fed words move stocks on the day [B], post-event drift
   1–3 wk [C], no out-of-sample LLM-Fedspeak return test [C] → plausible but small; event-only change-in-tone dial on B1,
   likely FAIL by power (N ≈ 16 events/yr) → [fed-communication](research/topics/fed-communication.md) (C).
@@ -80,8 +83,6 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
 - 2026-11-02: TM-1 "theme riding" (FF-49 industry momentum; top-decile 12-1 momentum, vol-scaled) on the top-500
   ❌ both FAIL on DEV (PSR 0.51 / 0.46, family SPA p 0.35); they did tilt into chips when chips led →
   [theme_momentum_2026-11](research/results/theme_momentum_2026-11.md) (C).
-- 2026-11-01: research queue refilled with 9 runnable ideas (core execution: lag/tranching; R3-1 on unseen markets
-  and 1928–60; post-2002 Halloween; ...), sources graded → [strategy-evidence](research/topics/strategy-evidence.md#queue-refill-2026-11-01-sources-for-the-new-research-queue-ideas) (none run).
 - 2026-11-01: SCV-INTL (SCV-1 rule on French international 2×3, 1990–2015, USD) ❌ FAIL narrowly: positive in 4/4
   regions (+0.65..+0.78 pp/yr), dev ex-US +0.90, pooled t 1.96 < 2.0 → [scv_intl](research/results/scv_intl.md) (SCV-1 stays B).
 
@@ -140,8 +141,9 @@ we have is A on return or Sharpe.
 17. **B** · 2026-11-02 · ML/LLM forecasting: foundation models don't predict returns well; LLM tests need
     point-in-time models or forward data; clean LLM text edges are small-cap and decaying (large-cap prior IC 0–0.03) →
     [ai-ml-prediction](research/topics/ai-ml-prediction.md#llm-reading-of-filings-and-earnings-text-2026-11-02), [results-round1](research/topics/results-round1.md#e1-lightgbm-ranker-vs-equal-weight-composite-exploration-dev-only-run-2026-10-31)
-18. **B** · 2026-11-01 · B1's 2.7×/yr turnover may cost 30–100 bp/yr of tax in a taxable account (unmeasured):
-    account type is decisive → [leverage-costs-taxes](research/topics/leverage-costs-taxes.md#structural-edges-taxes-leverage-costs-and-pre-2016-stock-data)
+18. **B** · 2026-11-02 · Taxable account: after tax B1/core trail SPY on DEV by ≈ 2.0/4.6 pp/yr (C6 brackets; TLH study flat
+    rates); TLH on SPY adds only +0.1–0.35 pp/yr (+0.2–0.6 held to step-up), HIFO more than TLH on the strategies; account
+    type is decisive → [tax-aware](research/topics/tax-aware.md), [c6_after_tax](research/results/c6_after_tax.md) (✎ was "30–100 bp, unmeasured")
 19. **A** · 2026-11-01 · Leveraged-ETF fees and inception dates for R7-1's legs (UPRO 0.88%, TMF 0.90% net, ...)
     verified on issuer pages; synthetic pre-inception model within ±1 pp/yr →
     [leverage-costs-taxes](research/topics/leverage-costs-taxes.md#leveraged-etfs-for-the-cores-legs-funds-fees-inception-data-quality)
@@ -224,7 +226,6 @@ Trial registry: `research/trials.csv` (N = 637 distinct by `trial_stats()` on 20
 - **Does any book beat SPY out of sample in a calm bull?** Both holdout looks say no; only forward paper (and a new
   pre-registered hypothesis) can change that. Next holdout use would be look #3.
 - **R7-1:** is the growth book's +2.2%/yr active return real? Only forward paper can tell (years, not months).
-- **Tax drag of B1** in a taxable account: estimated 30–100 bp/yr, not measured.
 - **Paper vs simulator fills** (GO_LIVE G3): auction fill realism on paper, especially for OPG/CLS and small caps.
 - **Queued drafts (not registered, not run):** sector relative-strength rotation and low-vol top-500 sleeve
   (`research/prereg/draft_202611_*.md`); priors: probably fail / probably a lower-beta effect. The daily engineer's
@@ -239,6 +240,7 @@ Trial registry: `research/trials.csv` (N = 637 distinct by `trial_stats()` on 20
 | [strategy-evidence](research/topics/strategy-evidence.md) | What beats the market (verdict), stock-selection signals, timing/allocation/ML/intraday evidence review, monthly scout 2026-11 (anomaly decay, vol targeting, LLM look-ahead, attention) | 2026-11-01 | 2027-11-01 (scout Alpaca items 2027-01-31) |
 | [broker-alpaca-live](research/topics/broker-alpaca-live.md) | Broker choice, Alpaca paper limits (paper OPG LIMIT orders: 229 of 238 expired unfilled on 2026-11-02, grade A probe), paper vs live: every difference + measurement adjustments (2026-11-02), trading API rate limit (200/min, 2026-11-01), order types (OPG, fractional, client ids; OPG/CLS cutoffs + 2026 half days re-verified 2026-11-02), paper CLS fills + late `day` orders (2026-11-02), data plans, PDT rule, small-account/live readiness, GitHub live-key isolation and GitHub schedule reliability (8-10 h late / missing crons, 2026-11-02) | 2026-11-02 | 2027-01-31 (order types 2027-04-30) |
 | [leverage-costs-taxes](research/topics/leverage-costs-taxes.md) | Taxes, margin rates, cost floors, pre-2016 stock data options; leveraged-ETF table for R7-1 | 2026-11-01 | 2027-01-31 (LETF 2027-02-01; tax 2027-10) |
+| [tax-aware](research/topics/tax-aware.md) | Tax-loss harvesting: wash-sale rule, substantially identical funds, $3k offset, deferral vs step-up, graded literature, our TLH test | 2026-11-02 | 2027-10-31 |
 | [practitioner-lessons](research/topics/practitioner-lessons.md) | Book Playbook, how professional quant funds work, Investing 101 deck | 2026-11-01 | 2027-11-01 (Books: after 2026-12-01) |
 | [macro-cross-asset-options](research/topics/macro-cross-asset-options.md) | Macro timing, cross-asset signals, option overlays | 2026-11-01 | 2027-04-30 (options); yearly |
 | [alt-data-behavioral](research/topics/alt-data-behavioral.md) | Unconventional/alt-data scouting; behavioral and pattern-recognition edges (STMOM, lottery, buybacks) | 2026-11-01 | 2027-11-01 |

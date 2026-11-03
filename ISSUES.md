@@ -211,6 +211,9 @@ Newest first, one line each; the full text is behind each [full] link.
       - pre-register the trade-changing tax tweaks (wash-safe re-entry, holding-period-aware band, December TLH) only if real
         money goes taxable at scale;
       - a HIFO-capable broker is needed for the lot-method gain (Alpaca is FIFO-only).
+      - TLH study ✅ 2026-11-02 (`backtest/tlh.py`, `research/results/tlh_2026-11.md`, not a trial): +0.1–0.35 pp/yr on SPY
+        (+0.2–0.6 if held to step-up), ≈ $10–60/yr at $5–10k. Decision: not for the first test; at ≥ $50k taxable add an
+        IVV ↔ IWB/SCHX swap (different index), whole-position harvests (works at FIFO Alpaca), DRIP off, household wash check.
 - [ ] Risk policy items not built yet: sector cap (SIC codes are now fetched in
       `data/stock_inputs.py`; today's SIC, not point-in-time).
 
