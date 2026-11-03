@@ -4,3 +4,6 @@
 2026-11-01T16:18:56-05:00 slot5/core_growth clear_DEGRADE: trigger cleared; trading resumes next run run=41351061651
 2026-11-02T16:50:28-05:00 slot5/core_growth alert_open: bp_clipped [LOG] session 2026-11-02: buys cut by $44,874 to fit buying power $995,000 (repair buys the rest) run=41531841445
 2026-11-02T16:50:28-05:00 slot5/core_growth alert_open: cash_drag [LOG] cash 4.1% vs intended 1.0% (+3.1% > 3%) run=41531841445
+2026-11-03T16:48:54-05:00 slot5/core_growth alert_open: fill_slippage [LOG] EFO buy +101.8 bps on 2026-11-02; UPRO buy +91.2 bps on 2026-11-02; all-fill weighted shortfall +69.0 bps > 15 (n=5) run=41724770401
+2026-11-03T16:48:54-05:00 slot5/core_growth alert_resolve: bp_clipped [LOG] clean for 1 consecutive check(s) run=41724770401
+2026-11-03T16:48:54-05:00 slot5/core_growth alert_resolve: cash_drag [LOG] clean for 1 consecutive check(s) run=41724770401
