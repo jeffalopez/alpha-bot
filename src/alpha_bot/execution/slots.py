@@ -98,6 +98,9 @@ class VirtualSpec:
     # Per-entry first decision close (overrides the section's `start`): a date, or NEXT_SESSION = the first
     # session after the run that creates the ledger (fixed in the ledger then; forward-only from the merge).
     start: date | str | None = None
+    # How many of `symbols` may lack a bar on a session before the runner waits (default 0 = all must have one).
+    # Wide stock universes (FWD-AI-2 next-400) set a small number so one delisting can't stall the record.
+    max_missing: int = 0
 
 
 NEXT_SESSION = "next_session"
@@ -304,7 +307,8 @@ def _parse_slots(doc: dict) -> SlotsConfig:
                 raise SlotConfigError(f"{where}: needs an explicit symbol list")
             specs[name] = VirtualSpec(name=name, strategy=x["strategy"], params=_params(x.get("params"), where),
                                       symbols=syms, inputs=_symbols(x.get("inputs"), where) or [],
-                                      lookback=int(x.get("lookback", 320)), start=_vstart(x.get("start"), where))
+                                      lookback=int(x.get("lookback", 320)), start=_vstart(x.get("start"), where),
+                                      max_missing=_max_missing(x.get("max_missing", 0), len(syms), where))
         fg = v.get("financing_gap")
         gap = None
         if fg:
@@ -324,6 +328,12 @@ def _parse_slots(doc: dict) -> SlotsConfig:
         if not virtual.slippage_bps >= 5:          # `not >=`: a NaN must fail too
             raise SlotConfigError("virtual: slippage_bps must be ≥ 5 (CLAUDE.md §6)")
     return SlotsConfig(slots=slots, virtual=virtual)
+
+
+def _max_missing(v: Any, n_symbols: int, where: str) -> int:
+    if isinstance(v, bool) or not isinstance(v, int) or not 0 <= v <= max(n_symbols // 20, 0):
+        raise SlotConfigError(f"{where}: max_missing must be an integer in 0..{n_symbols // 20} (≤ 5% of symbols)")
+    return v
 
 
 def load_slots(path: Path | str | None = None) -> SlotsConfig:

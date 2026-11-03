@@ -587,11 +587,15 @@ def _write_json(path: Path, obj: Any) -> None:
 
 def run(universe_path: Path | str, since: str, until: str | None, out_dir: Path | str, max_filings: int = 40,
         skip_path: Path | str | None = None, client: _Client | None = None, caps: dict | None = None,
-        now: datetime | None = None) -> dict:
-    """List, skip already-scored, take the first ``max_filings`` by priority, write packets + ``index.json``."""
+        now: datetime | None = None, kinds: Iterable[str] | None = None) -> dict:
+    """List, skip already-scored, take the first ``max_filings`` by priority, write packets + ``index.json``.
+    ``kinds`` (e.g. ``{"earnings_release"}``, the FWD-AI-2 next-400 scope) keeps only those filing kinds; None = all."""
     c = client or _default_client()
     universe = read_universe(universe_path)
     refs = list_filings(universe, since, until, client=c)
+    if kinds is not None:
+        keep = set(kinds)
+        refs = [r for r in refs if r.kind in keep]
     skip = read_skip_accessions(skip_path)
     fresh = [r for r in refs if r.accession not in skip]
     chosen, over = fresh[:max_filings], fresh[max_filings:]
@@ -632,11 +636,20 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--skip-accessions", default=None, help="file of accessions, or dir of *.jsonl with 'accession'")
     ap.add_argument("--out", required=True, help="output directory for <accession>.json + index.json")
     ap.add_argument("--cache-dir", default=str(DEFAULT_CACHE_DIR), help="submissions cache (default %(default)s)")
+    ap.add_argument("--kinds", default=None, help="comma list of kinds to keep (earnings_release,10-Q,10-K); "
+                    "default all")
     args = ap.parse_args(argv)
+    kinds = None
+    if args.kinds:
+        kinds = {k.strip() for k in args.kinds.split(",") if k.strip()}
+        bad = kinds - set(KIND_RANK)
+        if bad or not kinds:
+            ap.error(f"--kinds: unknown {sorted(bad)}; choose from {sorted(KIND_RANK)}")
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
     client = _default_client(args.cache_dir)
     try:
-        index = run(args.universe, args.since, args.until, args.out, args.max_filings, args.skip_accessions, client)
+        index = run(args.universe, args.since, args.until, args.out, args.max_filings, args.skip_accessions, client,
+                    kinds=kinds)
     except RuntimeError as e:
         print(f"edgar_filings: {e}", file=sys.stderr)
         return 1

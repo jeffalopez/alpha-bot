@@ -63,8 +63,8 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `data/alfred.py` | ALFRED vintages: macro series as known on each decision date. |
 | `data/edgar.py` | SEC EDGAR fundamentals keyed by filing date (`fundamentals_as_of`, `fundamentals_panel`) and Form 4 trades. |
 | `data/edgar_search.py` | EDGAR quarterly form index, full-text search and filing-document text, for event studies. |
-| `data/edgar_filings.py` | FWD-AI-1: new 8-K 2.02 (EX-99.1) / 10-Q / 10-K filings per universe since a date, section packets (MD&A, risk factors, results, guidance; capped) for the AI-analyst routine. |
-| `data/top100.py` | FWD-AI-1 universe: top-100 domestic-filer US stocks by market cap, dated snapshots `research/universe/top100_us_<date>.csv` (refresh quarterly). |
+| `data/edgar_filings.py` | FWD-AI-1: new 8-K 2.02 (EX-99.1) / 10-Q / 10-K filings per universe since a date, section packets (MD&A, risk factors, results, guidance; capped) for the AI-analyst routines (`--kinds earnings_release` = the FWD-AI-2 next-400 scope). |
+| `data/top100.py` | FWD-AI-1 universe: top-100 domestic-filer US stocks by market cap, dated snapshots `research/universe/top100_us_<date>.csv` (refresh quarterly); `--exclude` builds the FWD-AI-2 `next400_us_<date>.csv` (ranks 101–500, disjoint). |
 | `data/events.py` | EDGAR event table (activist 13Ds, red flags) keyed by acceptance time, DEV only. |
 | `data/stock_inputs.py` | Month-end point-in-time signal panels for the stock strategies (`strategies/library.py`). |
 | `data/filing_text.py` | ⚗️ Lazy Prices 10-K text similarity data (signal data only, holdout-guarded). |
@@ -124,7 +124,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `strategies/signal.py` | `SignalStrategy` for the vector engine, `@register_signal`, `scores_to_weights()`. |
 | `strategies/builtin.py` | `buy_and_hold` (benchmark, slot9 control) and `trend_sma`. |
 | `strategies/smoke.py` | `momentum_12_1` pipeline smoke test (not a candidate). |
-| `strategies/ai_tilt.py` | FWD-AI-1 virtual: `top100_capweight` (10% cap, monthly) and `ai_tilt_top100` (±50% cap-weight tilt by AI-analyst scores known before each decision). |
+| `strategies/ai_tilt.py` | FWD-AI-1 virtual: `top100_capweight` (10% cap, monthly) and `ai_tilt_top100` (±50% cap-weight tilt by AI-analyst scores known before each decision); FWD-AI-2: `next400_capweight` / `ai_tilt_next400` (earnings-release scores of the next-400 routine), diagnostics `ai_tilt_top100_h3` (3-month signal mean) and `ai_quintile_top100` (q5/q1 legs). |
 | `strategies/library.py` | Round-1 library: `quality_core` (A1, slot3), A2–A3, B1 `spy_voltarget` (slot1), B2 `spy_trend_vol`, C1 `best_A_voltarget`. |
 | `strategies/round2.py` | R2-1 `stmom_top500_long` (slot2, learning) and R2-2 `spy_vixtarget` (both failed). |
 | `strategies/round3.py` | R3-1 `spy_carver`, R3-2 `etf_trend_sleeve` / `b1_trend_blend`. |
@@ -194,7 +194,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `execution/telemetry.py` | Execution telemetry, every slot (observation only): quote/timestamps/resizes at submission → `reports/<slot>/execution.json`; fill + official-open join (monitor after the close, else next run) → `reports/<slot>/execution.csv` and `reports/<slot>/fill_explanations_needed.md`, `health/<slot>.json` `execution`. |
 | `execution/state.py` | Per-strategy JSON state, written atomically. |
 | `execution/report.py` | Daily report `reports/<slot>/YYYY-MM-DD.{md,json}`. |
-| `execution/slots.py` | Parses and validates `config/paper_slots.yml` (`Slot`, `VirtualSpec`, `SlotsConfig`). |
+| `execution/slots.py` | Parses and validates `config/paper_slots.yml` (`Slot`, `VirtualSpec`, `SlotsConfig`); a virtual entry's `max_missing` (≤ 5% of its symbols) lets the runner proceed when that many symbols lack a bar (FWD-AI-2 next-400). |
 | `execution/vehicles.py` | Pure signal → traded symbol map (`vehicles:` slot option, go-live only): validation, run-time fallback, transitions, `--vehicles-preview` text. |
 | `execution/virtual.py` | Virtual forward tests: strategies without an account, simulated on live data; FWD-0 fund benchmarks (incl. SCV-1 tilt forward checks `fwd0_scv_avuv`/`fwd0_scv_ijs` from 2026-11-02), C2 `b1_gold` (80% B1 + 20% GLD, from 2026-11-02), SB-2 `sb2_core_gold` / SB-3 `sb3_superbot`, research-queue PASSes `b1_shy` (B1, SHY risk-off) and `core_tranche` (from 2026-11-02), slot5 `financing_gap`. FWD-AI-1 `top100_capweight`/`ai_tilt_top100` (from 2026-10-30). |
 | `execution/daylab.py` | Day-trade labs (slots 4 and 7): auction-only overnight sleeves, measured against real auctions. |
@@ -344,7 +344,7 @@ Versions are locked with hashes in `requirements.txt` (runtime) and `requirement
 | `scripts/lock_deps.sh` | Regenerates both lock files from `pyproject.toml` (a dependency bump = a normal PR through release). |
 | `scripts/push_paper_reports.sh` | The one commit+push step of every job that writes `paper-reports` (per-path add, backoff, rebase retry, never force). |
 | `.claude/settings.json` | `SessionStart` hook: runs `scripts/setup.sh` if hooks are off. |
-| `config/paper_slots.yml` | Slots 1–9 (strategy, params, account, key variables, order policy; optional `vehicles` map, unused on paper) and virtual tests. |
+| `config/paper_slots.yml` | Slots 1–9 (strategy, params, account, key variables, order policy; optional `vehicles` map, unused on paper) and virtual tests (FWD-AI-1 top-100 pair from 2026-10-30; FWD-AI-2 next-400 pair + top-100 diagnostics from 2026-11-30). |
 | `config/budget.yml` | Optional-job priority list, costs, and the `research_run` switch. |
 | `config/expected_bands.json` | Expected-range bands per slot (built by `scripts/build_expected_bands.py`). |
 | `.github/workflows/paper-trade.yml` | Weekday pre-open paper run per trading slot, the gated post-open buy leg (14:45 UTC), prewarm, virtual forward tests. |
@@ -355,7 +355,7 @@ Versions are locked with hashes in `requirements.txt` (runtime) and `requirement
 | `.github/workflows/research-run.yml` | Optional venue B for the research runner (fallback of `sandbox-run`): read-only `research` job on the research branch, push-only `publish` job. |
 | `scripts/research_dispatch.py` | Cloud research engineer's helper (stdlib): local prereg/branch checks; `sandbox-run` (default venue: the runner in the routine's own session, scrubbed env + empty HOME, commits the publish job's files; exit 6 = no data, fall back); budget pre-check, dispatch + poll research-run.yml, artifact, draft PR; exit 75 = try tomorrow. |
 | `ops/routines/research_engineer.md` | The daily cloud routine's prompt and settings (model, schedule, tools, network). |
-| `ops/routines/ai_analyst.md` | FWD-AI-1 daily scoring routine (prompt, settings); frozen rubric v1.0 in `ops/routines/ai_analyst_rubric.md`. |
+| `ops/routines/ai_analyst.md` | FWD-AI-1 daily scoring routine (prompt, settings); frozen rubric v1.0 in `ops/routines/ai_analyst_rubric.md`. `ops/routines/ai_analyst_next400.md`: the FWD-AI-2 next-400 routine (same procedure and rubric, scope overrides only). |
 | `research/QUEUE.md` | The research idea queue (YAML block; rules for picking, adding, removing; `tests/test_research_queue.py`). |
 | `ops/launchd/` | launchd plists for the fallback runner (morning, postopen, afternoon, close, evening; `dispatch`: the dispatch-first trigger). |
 | `scripts/install_fallback.sh`, `scripts/uninstall_fallback.sh` | Install / remove the launchd fallback agents. |

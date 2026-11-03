@@ -182,3 +182,113 @@ def test_committed_snapshot_and_config_agree():
     assert AiTiltTop100.default_params["half_life_days"] == 91.0
     assert AiTiltTop100.default_params["score_scale"] == 1.0
     assert AiTiltTop100.default_params["max_weight"] == 0.10
+
+
+# ------------------------------------------------------------------ FWD-AI-2 (forward_ai_analyst_2026-11-02_v2.md)
+def _scores(tmp_path: Path, rows: list[dict]) -> str:
+    sd = tmp_path / "scores"
+    sd.mkdir(exist_ok=True)
+    (sd / "2026-11-11.jsonl").write_text("\n".join(json.dumps(r) for r in rows) + "\n")
+    return str(sd)
+
+
+def test_next400_uses_its_own_snapshots_and_only_earnings_rows(tmp_path):
+    from alpha_bot.strategies.ai_tilt import SCORES_DIR_NEXT400, AiTiltNext400, Next400CapWeight
+
+    u = snap_dir(tmp_path)                                         # a top100_us file: must be ignored
+    df = T.read_snapshot(next(u.glob("*.csv")))
+    df = df[df.ticker != "AAA"].copy()
+    df["rank"] = range(101, 101 + len(df))
+    T.write_snapshot(df, u / "next400_us_2026-10-30.csv", date(2026, 10, 30), 10, pd.Timestamp("2026-11-02"),
+                     excluded="/abs/path/top100_us_2026-10-30.csv")
+    head = (u / "next400_us_2026-10-30.csv").read_text()
+    assert "Next-3 (ranks 101-103" in head and "research/universe/top100_us_2026-10-30.csv" in head
+    assert "/abs/" not in head
+    p = panels()
+    W = Next400CapWeight(universe_dir=str(u), max_weight=1.0).weights(p)
+    assert (W["AAA"] == 0).all() and np.allclose(W.sum(axis=1).loc["2026-10-30":], 1.0)
+    q = score(4, "0000000004-26-000002", "2026-11-10T20:00:00Z", "2026-11-11T23:00:00Z", g=2)
+    q.update(form="10-Q", kind="10-Q")                             # next-400 scope: earnings releases only
+    er = score(2, "0000000002-26-000001", "2026-11-10T20:00:00Z", "2026-11-11T23:00:00Z", g=2)
+    s = AiTiltNext400(universe_dir=str(u), scores_dir=_scores(tmp_path, [q, er]), max_weight=1.0)
+    assert set(s.signal(date(2026, 11, 30))) == {2}
+    t = s.weights(p)
+    d = pd.Timestamp("2026-11-30")
+    ratio = t.loc[d] / W.loc[d]
+    assert ratio["BBB"] / ratio["DDD"] == pytest.approx(1.5) and ratio["CCC"] == pytest.approx(ratio["DDD"])
+    assert s._default_scores_dir() == SCORES_DIR_NEXT400 and SCORES_DIR_NEXT400.name == "ai_scores_next400"
+    assert AiTiltTop100()._default_scores_dir() is None            # v1 still reads research/ai_scores/
+    check_no_lookahead(s, p, dates=pd.DatetimeIndex(["2026-11-30", "2026-12-31"]))
+
+
+def test_h3_averages_the_last_three_month_end_signals(tmp_path):
+    from alpha_bot.strategies.ai_tilt import AiTiltTop100H3
+
+    u = str(snap_dir(tmp_path))
+    rows = [score(4, "0000000004-26-000001", "2026-11-10T20:00:00Z", "2026-11-11T23:00:00Z", g=2),
+            score(1, "0000000001-26-000001", "2026-11-10T20:00:00Z", "2026-11-11T23:00:00Z", g=-2)]
+    sd = _scores(tmp_path, rows)
+    p = panels(start="2026-08-03", end="2027-03-31")
+    b = Top100CapWeight(universe_dir=u, max_weight=1.0).weights(p)
+    v1 = AiTiltTop100(universe_dir=u, scores_dir=sd, max_weight=1.0)
+    h3 = AiTiltTop100H3(universe_dir=u, scores_dir=sd, max_weight=1.0)
+    t = h3.weights(p)
+    for d, n_known in (("2026-11-30", 1), ("2026-12-31", 2), ("2027-01-29", 3)):
+        dd = pd.Timestamp(d)
+        decs = h3.decisions_up_to(dd.date(), 3)
+        assert len(decs) == 3 and decs[-1] == dd.date()
+        assert sum(x > date(2026, 11, 11) for x in decs) == n_known
+        s4 = np.mean([v1.signal(x).get(4, 0.0) for x in decs])
+        assert s4 == pytest.approx(n_known / 3)
+        r = t.loc[dd] / b.loc[dd]
+        assert r["DDD"] / r["AAA"] == pytest.approx((1 + 0.5 * s4) / (1 - 0.5 * s4))
+        assert r["BBB"] == pytest.approx(r["CCC"])
+    check_no_lookahead(h3, p, dates=pd.DatetimeIndex(["2026-11-30", "2026-12-31", "2027-01-29"]))
+
+
+def test_quintile_legs_and_floor(tmp_path):
+    from alpha_bot.strategies.ai_tilt import AiQuintileTop100
+
+    u = str(snap_dir(tmp_path))
+    rows = [score(c, f"000000000{c}-26-000001", "2026-11-10T20:00:00Z", "2026-11-11T23:00:00Z", g=g)
+            for c, g in ((1, -1), (2, 2), (3, 1), (4, -2))]
+    sd = _scores(tmp_path, rows)
+    p = panels()
+    d = pd.Timestamp("2026-11-30")
+    top = AiQuintileTop100(universe_dir=u, scores_dir=sd, leg="top", min_scored=4, quantile=0.5).weights(p)
+    bot = AiQuintileTop100(universe_dir=u, scores_dir=sd, leg="bottom", min_scored=4, quantile=0.5).weights(p)
+    assert top.loc[d].to_dict() == {"AAA": 0.0, "BBB": 0.5, "CCC": 0.5, "DDD": 0.0}
+    assert bot.loc[d].to_dict() == {"AAA": 0.5, "BBB": 0.0, "CCC": 0.0, "DDD": 0.5}
+    floor = AiQuintileTop100(universe_dir=u, scores_dir=sd, leg="top").weights(p)     # 4 scored < 50: EW all
+    assert np.allclose(floor.loc[d], 0.25) and np.allclose(floor.loc["2026-10-30"], 0.25)
+    with pytest.raises(ValueError):
+        AiQuintileTop100(leg="long")
+    check_no_lookahead(AiQuintileTop100(universe_dir=u, scores_dir=sd, min_scored=4, quantile=0.5), p,
+                       dates=pd.DatetimeIndex(["2026-11-30", "2026-12-31"]))
+
+
+def test_fwd_ai2_committed_snapshot_and_config_agree():
+    nxt = T.snapshots(prefix="next400_us")
+    assert nxt, "research/universe/next400_us_*.csv missing"
+    first = T.read_snapshot(nxt[0])
+    assert len(first) == 400 and first["cik"].is_unique and first["ticker"].is_unique
+    assert list(first["rank"]) == list(range(101, 501)) and (first["market_cap"].diff().dropna() <= 0).all()
+    for p in nxt:                                                  # disjoint from the same-date top-100 file
+        same = [q for q in T.snapshots() if T.snapshot_date(q) == T.snapshot_date(p)]
+        assert same and not set(T.read_snapshot(p)["cik"]) & set(T.read_snapshot(same[0])["cik"])
+    cfg = yaml.safe_load((ROOT / "config" / "paper_slots.yml").read_text())["virtual"]["strategies"]
+    union = set().union(*(set(T.read_snapshot(p)["ticker"]) for p in nxt))
+    for name in ("next400_capweight", "ai_tilt_next400"):
+        e = cfg[name]
+        assert e["strategy"] == name and e["params"] == {} and e["start"] == "2026-11-30"
+        assert set(e["symbols"]) >= union, f"{name}: symbols missing {sorted(union - set(e['symbols']))}"
+    assert cfg["next400_capweight"]["symbols"] == cfg["ai_tilt_next400"]["symbols"]
+    assert cfg["next400_capweight"]["max_missing"] == cfg["ai_tilt_next400"]["max_missing"] == 8
+    for name, strat, params in (("ai_tilt_top100_h3", "ai_tilt_top100_h3", {}),
+                                ("ai_q5_top100", "ai_quintile_top100", {"leg": "top"}),
+                                ("ai_q1_top100", "ai_quintile_top100", {"leg": "bottom"})):
+        e = cfg[name]
+        assert (e["strategy"], e["params"], e["start"]) == (strat, params, "2026-11-30")
+        assert e["symbols"] == cfg["top100_capweight"]["symbols"] and "max_missing" not in e
+    assert cfg["top100_capweight"]["params"] == cfg["ai_tilt_top100"]["params"] == {}     # v1 untouched
+    assert cfg["ai_tilt_top100"]["start"] == "2026-10-30"

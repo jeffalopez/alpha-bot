@@ -109,7 +109,8 @@ def test_committed_config_parses_and_matches_the_plan():
             "fwd0_scv_avuv", "fwd0_scv_ijs"}
     assert set(v.strategies) == {"spy_vixtarget", "etf_trend_sleeve", "b1_trend_blend", "spy_carver", "core_portfolio",
                                  "core_growth", "b1_gold", "sb2_core_gold", "sb3_superbot", "b1_shy",
-                                 "core_tranche", "top100_capweight", "ai_tilt_top100"} | fwd0
+                                 "core_tranche", "top100_capweight", "ai_tilt_top100", "next400_capweight",
+                                 "ai_tilt_next400", "ai_tilt_top100_h3", "ai_q5_top100", "ai_q1_top100"} | fwd0
     for n in fwd0:                                    # FWD-0: buy-and-hold real funds, forward from the merge only
         assert v.strategies[n].strategy == "fixed_weights" and v.strategies[n].start == date(2026, 10, 30)
     assert v.strategies["fwd0_sso_ief"].params == {"weights": {"SSO": 0.5, "IEF": 0.5}, "rebalance": "monthly"}
@@ -133,7 +134,11 @@ def test_committed_config_parses_and_matches_the_plan():
     fwd_ai = {"top100_capweight", "ai_tilt_top100"}   # FWD-AI-1, added 2026-11-02 (tests/test_ai_tilt.py)
     for n in fwd_ai:
         assert (v.strategies[n].strategy, v.strategies[n].start, v.strategies[n].params) == (n, date(2026, 10, 30), {})
-    assert all(v.strategies[n].start is None for n in set(v.strategies) - fwd0 - new_fwd - fwd_ai)  # old ledgers
+    fwd_ai2 = {"next400_capweight", "ai_tilt_next400", "ai_tilt_top100_h3", "ai_q5_top100", "ai_q1_top100"}
+    for n in fwd_ai2:                                 # FWD-AI-2, added 2026-11-02: from v1's clock start only
+        assert v.strategies[n].start == date(2026, 11, 30)
+    assert all(v.strategies[n].start is None
+               for n in set(v.strategies) - fwd0 - new_fwd - fwd_ai - fwd_ai2)  # old ledgers
     assert v.financing_gap.funds == ["UPRO", "EFO", "TYD", "TMF", "UGL"] and v.financing_gap.cash_symbol == "BIL"
     assert v.financing_gap.start == date(2026, 10, 30) and "fwd0_aqmix" in v.skipped
     assert v.strategies["spy_carver"].params["fdm"] == pytest.approx(1.131574531594665)   # the frozen R3-1 FDM
@@ -428,6 +433,26 @@ def test_virtual_is_append_only_waits_for_data_and_ignores_the_past():
     assert led3["waiting"]["decision_date"] == "2026-11-05" and led3["last_decision_date"] == "2026-11-04"
     # nothing before the configured start is simulated
     assert all(d["decision_date"] >= str(start) for d in led2["decisions"])
+
+
+def test_virtual_max_missing_tolerates_a_dead_symbol_but_never_spy():
+    """FWD-AI-2 wide universes: up to `max_missing` symbols without a bar are left out (and logged); SPY never."""
+    days = weekday_sessions(date(2026, 7, 1), date(2026, 12, 31))
+    cal = pd.DatetimeIndex(days)
+    start, end = date(2026, 10, 30), date(2026, 11, 4)
+    bars = _flat_bars([d for d in days if d <= end])            # SPY + BIL only: "DEAD" has no bars at all
+    strict = VirtualSpec(name="t", strategy="test_all_spy", symbols=["SPY", "BIL", "DEAD"], lookback=60)
+    vcfg = VirtualConfig(start=start, strategies={"t": strict}, slippage_bps=5.0)
+    led, _ = update_ledger(strict, new_ledger(strict, vcfg, start), FakeData(bars), cal, end)
+    assert led["waiting"]["missing"] == ["DEAD"] and not led["decisions"]
+    loose = VirtualSpec(name="t", strategy="test_all_spy", symbols=["SPY", "BIL", "DEAD"], lookback=60,
+                        max_missing=1)
+    led, res = update_ledger(loose, new_ledger(loose, vcfg, start), FakeData(bars), cal, end)
+    assert led["waiting"] is None and led["last_decision_date"] == str(end)
+    assert led["decisions"][0]["missing"] == ["DEAD"] and res["metrics"]["days"] == 3
+    no_spy = {s: df for s, df in bars.items() if s != "SPY"}
+    led, _ = update_ledger(loose, new_ledger(loose, vcfg, start), FakeData(no_spy), cal, end)
+    assert "SPY" in led["waiting"]["missing"]
 
 
 def test_virtual_monthly_strategy_trades_only_on_decision_days():

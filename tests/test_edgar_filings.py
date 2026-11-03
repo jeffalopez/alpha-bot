@@ -313,6 +313,21 @@ def test_cli_end_to_end(tmp_path: Path, client: FakeClient, monkeypatch: pytest.
     assert "5 filings" in capsys.readouterr().out
 
 
+def test_cli_kinds_filter_keeps_only_earnings_releases(tmp_path: Path, client: FakeClient,
+                                                       monkeypatch: pytest.MonkeyPatch) -> None:
+    """FWD-AI-2 next-400 scope: --kinds earnings_release lists and writes only earnings 8-Ks."""
+    monkeypatch.setattr(ef, "_default_client", lambda cache_dir=ef.DEFAULT_CACHE_DIR: client)
+    out = tmp_path / "out"
+    rc = ef.main(["--universe", str(_universe_csv(tmp_path)), "--since", "2026-10-01", "--until", "2026-10-31",
+                  "--kinds", "earnings_release", "--out", str(out)])
+    assert rc == 0
+    index = json.loads((out / "index.json").read_text())
+    assert index["filings"] and {r["kind"] for r in index["filings"]} == {"earnings_release"}
+    assert index["counts"]["listed"] == len(index["filings"]) < 5
+    with pytest.raises(SystemExit):
+        ef.main(["--universe", "x", "--since", "2026-10-01", "--kinds", "8-K", "--out", str(out)])
+
+
 def test_cli_records_fetch_errors(tmp_path: Path, client: FakeClient, monkeypatch: pytest.MonkeyPatch) -> None:
     del client.routes["https://www.sec.gov/Archives/edgar/data/789019/000119312526436133/msft-20260930.htm"]
     monkeypatch.setattr(ef, "_default_client", lambda cache_dir=ef.DEFAULT_CACHE_DIR: client)

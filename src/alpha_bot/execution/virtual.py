@@ -10,7 +10,9 @@ For each strategy under ``virtual:`` in ``config/paper_slots.yml``:
    `lookback` sessions of bars ending at t, then `RiskManager` caps as in the engine. A trade is
    recorded on the first decision (bootstrap) and on the strategy's decision days; otherwise the
    portfolio holds. A day is only processed once every symbol and input has a bar dated t; if one
-   is missing the runner stops there and catches up on the next run. Decisions are appended and
+   is missing the runner stops there and catches up on the next run (an entry's ``max_missing`` lets up to that many
+   of its symbols lack a bar: they are left out of that session's window, held ones marked at the last close, and
+   a decision lists them under ``missing``). Decisions are appended and
    never rewritten, so the ledger is a true forward record.
 2. Equity: `shadow.simulate_equity` (the paper shadow test's simulator) replays the recorded trades
    from `initial_equity` in cash: fills at the next session's **open** with `slippage_bps` (≥ 5)
@@ -201,11 +203,12 @@ def update_ledger(spec: VirtualSpec, ledger: dict[str, Any], data, calendar: pd.
     rm = RiskManager(RiskLimits(max_position_weight=1.0, max_gross_exposure=1.0))
     for t in todo:
         missing = [s for s in symbols + [BENCHMARK] if not _has_bar(bars, s, t)]
-        if missing:
+        tolerated = [s for s in missing if s in spec.symbols and s != BENCHMARK]
+        if missing and (len(tolerated) < len(missing) or len(tolerated) > spec.max_missing):
             led["waiting"] = {"decision_date": str(t.date()), "missing": missing}
             break
         win_start = cal[cal <= t][-lookback:].min()
-        window = {s: df.loc[win_start:t] for s, df in bars.items()}
+        window = {s: df.loc[win_start:t] for s, df in bars.items() if s not in tolerated}
         dec = strat.decide(window, symbols, t, cal, BENCHMARK)
         later = cal[cal > t]
         if not len(later):
@@ -215,7 +218,8 @@ def update_ledger(spec: VirtualSpec, ledger: dict[str, Any], data, calendar: pd.
         reason = "bootstrap" if not led["decisions"] else "rebalance_day" if dec.is_decision_day else None
         if reason:
             led["decisions"].append({"decision_date": str(t.date()), "fill_date": str(later[0].date()),
-                                     "weights": weights, "trade": True, "reason": reason})
+                                     "weights": weights, "trade": True, "reason": reason,
+                                     **({"missing": tolerated} if tolerated else {})})
             led["last_target"] = {"decision_date": str(t.date()), "fill_date": str(later[0].date()),
                                   "weights": weights}
         led["last_decision_date"] = str(t.date())

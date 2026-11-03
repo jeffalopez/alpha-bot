@@ -1,6 +1,8 @@
 """Fixed top-100 US large-cap universe snapshot for the AI-analyst forward test (FWD-AI-1).
 
     python -m alpha_bot.data.top100 --asof 2026-10-30 [--candidates 220] [--out research/universe/...csv]
+    python -m alpha_bot.data.top100 --asof 2026-10-30 --n 400 --candidates 1300 \
+        --exclude research/universe/top100_us_2026-10-30.csv       # FWD-AI-2 next-400 (ranks 101-500)
 
 The 100 largest US-listed common stocks by market capitalization at the ``asof`` close, among companies that file
 10-K/10-Q with the SEC (domestic filers; 20-F/40-F foreign filers and ADRs are excluded: the AI analyst reads only
@@ -20,6 +22,10 @@ Sources (all free):
 Market cap is approximate (cover-page or diluted shares × one class's price), good enough to rank and cap-weight
 100 mega-caps. The snapshot is fixed and committed; refresh quarterly as a new dated file (prereg §4.1). It is
 **not** point-in-time history: never apply it to dates before its own (survivorship irrelevant forward only).
+
+``--exclude <snapshot.csv>`` (FWD-AI-2, `research/prereg/forward_ai_analyst_2026-11-02_v2.md` §4.1): rank as above,
+drop every CIK of that snapshot, keep the next ``n``, ranks numbered after the excluded file's size (101-500), and
+write ``next<n>_us_<asof>.csv``: a universe disjoint from the top 100 by construction.
 """
 from __future__ import annotations
 
@@ -108,10 +114,12 @@ def shares_outstanding(facts: dict, cik: int, asof: date) -> tuple[float, str, s
 
 
 def build(cands: Iterable[tuple[str, int, str]], facts_of: Callable[[int], dict], prices: PriceFn, asof: date,
-          n: int = 100, log=print) -> pd.DataFrame:
-    """Rank candidates by shares × close; keep the top ``n`` domestic filers. Pure apart from the injected I/O."""
+          n: int = 100, log=print, exclude: Iterable[int] = (), first_rank: int = 1) -> pd.DataFrame:
+    """Rank candidates by shares × close; keep the top ``n`` domestic filers whose CIK is not in ``exclude`` (ranks
+    numbered from ``first_rank``). Pure apart from the injected I/O."""
     rows, dropped = [], []
-    cands = list(cands)
+    skip = {int(c) for c in exclude}
+    cands = [c for c in cands if int(c[1]) not in skip]
     for sym, cik, title in cands:
         facts = facts_of(cik)
         if not is_domestic_filer(facts, asof):
@@ -131,15 +139,20 @@ def build(cands: Iterable[tuple[str, int, str]], facts_of: Callable[[int], dict]
     df = pd.DataFrame([r for r in rows if r["close"] is not None])
     df["market_cap"] = df["shares_outstanding"] * df["close"]
     df = df.sort_values(["market_cap", "ticker"], ascending=[False, True]).head(n).reset_index(drop=True)
-    df.insert(0, "rank", range(1, len(df) + 1))
+    df.insert(0, "rank", range(first_rank, first_rank + len(df)))
     for sym, why in dropped:
         log(f"[top100] dropped {sym}: {why}")
     return df[COLUMNS]
 
 
-def write_snapshot(df: pd.DataFrame, path: Path, asof: date, n_candidates: int, built: datetime) -> None:
-    head = [f"# Top-{len(df)} US-listed common stocks by market cap at the {asof} close (domestic SEC filers)",
-            f"# Built {built.strftime('%Y-%m-%dT%H:%MZ')} by python -m alpha_bot.data.top100 --asof {asof}",
+def write_snapshot(df: pd.DataFrame, path: Path, asof: date, n_candidates: int, built: datetime,
+                   excluded: str | None = None) -> None:
+    excluded = f"research/universe/{Path(excluded).name}" if excluded else None
+    what = (f"Next-{len(df)} (ranks {int(df['rank'].min())}-{int(df['rank'].max())}, excluding every CIK of {excluded})"
+            if excluded else f"Top-{len(df)}")
+    cmd = f" --n {len(df)} --exclude {excluded}" if excluded else ""
+    head = [f"# {what} US-listed common stocks by market cap at the {asof} close (domestic SEC filers)",
+            f"# Built {built.strftime('%Y-%m-%dT%H:%MZ')} by python -m alpha_bot.data.top100 --asof {asof}{cmd}",
             f"# Sources: SEC company_tickers.json (first {n_candidates} CIKs), SEC XBRL company facts (shares), "
             "Alpaca raw daily close (price)",
             "# Use: decisions dated on/after the asof date only; refresh quarterly as a new file "
@@ -161,8 +174,8 @@ def snapshot_date(path: Path | str) -> date:
     return date.fromisoformat(Path(path).stem.rsplit("_", 1)[-1])
 
 
-def snapshots(directory: Path | str = UNIVERSE_DIR) -> list[Path]:
-    return sorted(Path(directory).glob("top100_us_*.csv"), key=snapshot_date)
+def snapshots(directory: Path | str = UNIVERSE_DIR, prefix: str = "top100_us") -> list[Path]:
+    return sorted(Path(directory).glob(f"{prefix}_*.csv"), key=snapshot_date)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -172,6 +185,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--n", type=int, default=100)
     p.add_argument("--out", default=None)
     p.add_argument("--cache-dir", default="data/cache/edgar")
+    p.add_argument("--exclude", default=None, help="snapshot CSV whose CIKs are left out (next-N universe)")
     a = p.parse_args(argv)
     asof = date.fromisoformat(a.asof)
     import os
@@ -200,9 +214,12 @@ def main(argv: list[str] | None = None) -> int:
         bars = data.daily_bars(symbols, d, d, "raw")
         return {s: float(df.loc[pd.Timestamp(d), "close"]) for s, df in bars.items() if pd.Timestamp(d) in df.index}
 
-    df = build(candidates(tickers, a.candidates), facts_of, prices, asof, a.n)
-    out = Path(a.out) if a.out else UNIVERSE_DIR / f"top100_us_{asof}.csv"
-    write_snapshot(df, out, asof, a.candidates, datetime.now(UTC))
+    excl = read_snapshot(a.exclude) if a.exclude else None
+    df = build(candidates(tickers, a.candidates), facts_of, prices, asof, a.n,
+               exclude=excl["cik"] if excl is not None else (), first_rank=len(excl) + 1 if excl is not None else 1)
+    name = f"next{a.n}_us_{asof}.csv" if excl is not None else f"top100_us_{asof}.csv"
+    out = Path(a.out) if a.out else UNIVERSE_DIR / name
+    write_snapshot(df, out, asof, a.candidates, datetime.now(UTC), excluded=a.exclude)
     print(f"[top100] wrote {len(df)} names to {out}; smallest cap ${df['market_cap'].min() / 1e9:,.0f}B")
     return 0
 
