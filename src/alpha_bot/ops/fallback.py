@@ -1241,9 +1241,10 @@ class Fallback:
     def _claim(self, ready: list[Job], repo: Repo, check: Callable[[str], bool | None], now: datetime
                ) -> tuple[list[Job], list[Job]]:
         """Claim the slot lease (ops/lease.py, M5) of every trading job before any engine runs: one commit, one
-        plain push. Returns (run now, held by another runner). A ``github:`` holder whose workflow the Actions API
-        shows as not running any more (it died, or its push failed) is stale. Claim unavailable (git down): run
-        anyway, as before the lease (fail open)."""
+        plain push. Returns (run now, held by another runner). Stale (taken over): any ``fallback:`` holder (this
+        process holds the instance lock, so that one is dead), and a ``github:`` holder unless the Actions API
+        positively shows its workflow running (unknown = stale: the gate already decided to act). Claim unavailable
+        (git down): run anyway, as before the lease (fail open)."""
         trading = [j for j in ready if j.kind in TRADING_KINDS and j.slot]
         if not trading:
             return ready, []
@@ -1253,9 +1254,13 @@ class Fallback:
         wf = {j.slot: WORKFLOWS[j.kind] for j in trading}
 
         def alive(cur: dict) -> bool | None:
-            if not str(cur.get("holder", "")).startswith("github:"):
+            who = str(cur.get("holder", ""))
+            if who.startswith("fallback:"):
+                return False      # this process holds the instance lock (flock): any other fallback holder is dead
+            if not who.startswith("github:"):
                 return None
-            return _safe(check, wf.get(str(cur.get("key")), "paper-trade.yml"))
+            # the gate already decided to act on this job: only a run the API positively sees keeps its lease
+            return _safe(check, wf.get(str(cur.get("key")), "paper-trade.yml")) is True
 
         def resync() -> bool:
             try:
@@ -1290,9 +1295,11 @@ class Fallback:
         self._flags_note(repo.path, todo)
         with self._workspace(repo) as out:
             now_arg = self.clock().isoformat(timespec="seconds") if self.now else None
-            self._execute(todo, out, env, now_arg)
-            if not self.dry_run:
-                self._commit_push(repo, todo, session.date, session)
+            try:
+                self._execute(todo, out, env, now_arg)
+            finally:      # even on an exception: commit what ran and release the claimed leases (review M5 #1)
+                if not self.dry_run:
+                    self._commit_push(repo, todo, session.date, session)
         for j in todo:
             log.info("%s: %s rc=%s %s", tag, j.name, j.rc, j.pushed or ("dry-run: nothing committed"
                                                                        if self.dry_run else ""))

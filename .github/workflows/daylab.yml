@@ -277,7 +277,7 @@ jobs:
         id: lease
         if: steps.keys.outputs.run == 'true'
         continue-on-error: true
-        timeout-minutes: 3
+        timeout-minutes: 2       # the claim gives up retrying after 75 s (--deadline-s): fail open
         run: |
           if [ ! -f src/alpha_bot/ops/lease.py ]; then echo "release has no lease: running without one"; exit 0; fi
           PYTHONPATH=src python3 -m alpha_bot.ops.lease claim --root "$OUT" --key "$SLOT" \
@@ -416,7 +416,7 @@ jobs:
         id: lease
         if: steps.keys.outputs.run == 'true'
         continue-on-error: true
-        timeout-minutes: 3
+        timeout-minutes: 2       # the claim gives up retrying after 75 s (--deadline-s): fail open
         run: |
           if [ ! -f src/alpha_bot/ops/lease.py ]; then echo "release has no lease: running without one"; exit 0; fi
           PYTHONPATH=src python3 -m alpha_bot.ops.lease claim --root "$OUT" --key "$SLOT" \

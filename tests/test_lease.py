@@ -189,12 +189,25 @@ def test_verdict_rules():
         lease.path(Path("."), "../state")
 
 
+def _mac_claim(clone: Path, now: datetime, holder: str, github_running: bool) -> bool:
+    """The fallback's claim (lease.claim + its alive rule: a github: holder lives only while the API sees it)."""
+    git = lease._git_in(clone)
+    r = lease.claim(clone, ["slot1"], holder, ttl=timedelta(minutes=40), git=git,
+                    resync=lease._resync(git, "paper-reports", "origin"), now=lambda: now, sleep=lambda s: None,
+                    alive=lambda c: github_running if str(c.get("holder")).startswith("github:") else False)["slot1"]
+    return r.status != "held"
+
+
 def test_same_base_two_claimers_exactly_one_wins_either_order(remote, tmp_path):
-    for first, second in (("github:1.1:slot1", "fallback:9@x"), ("fallback:9@y", "github:2.1:slot1")):
+    for first in ("github:1.1:slot1", "fallback:9@y"):
         a, b = _clone(remote, tmp_path / f"a-{first[:3]}"), _clone(remote, tmp_path / f"b-{first[:3]}")
         now = at(MON, 9, 15) + timedelta(hours=1 if first.startswith("f") else 0)   # 2nd round: after the 1st's TTL
-        assert gh_claim(a, now, holder=first) is True
-        assert gh_claim(b, now + timedelta(seconds=5), holder=second) is False      # stale base → rejected → held
+        if first.startswith("github"):
+            assert gh_claim(a, now, holder=first) is True
+            assert _mac_claim(b, now + timedelta(seconds=5), "fallback:9@x", github_running=True) is False
+        else:
+            assert _mac_claim(a, now, first, github_running=False) is True
+            assert gh_claim(b, now + timedelta(seconds=5), holder="github:2.1:slot1") is False
         assert json.loads(lease.path(b, "slot1").read_text())["holder"] == first  # b was re-synced to the remote
         assert not _git(b, "status", "--porcelain").stdout.strip()               # and left clean
 
@@ -240,6 +253,11 @@ def test_every_trading_job_claims_before_the_engine_and_releases_in_its_commit()
             assert "lease" in ids, (wf, name)
             i = ids.index("lease")
             assert steps[i].get("continue-on-error") is True and "ops.lease claim" in steps[i]["run"]
+            assert steps[i]["timeout-minutes"] <= 2                       # review #4: within the job's budget
+            if name == "paper":     # setup ~2 + claim 2 + engine + cache 1 + push 4.5 must fit the job's timeout
+                eng = next(s for s in steps if "alpha_bot.execution.live" in (s.get("run") or ""))
+                assert 2 + steps[i]["timeout-minutes"] + eng["timeout-minutes"] + 1 + 4.5 <= \
+                    doc["jobs"][name]["timeout-minutes"]
             engine = [k for k, s in enumerate(steps) if "alpha_bot.execution." in (s.get("run") or "")
                       and "postopen gate" not in s.get("run", "")]
             commit = [k for k, s in enumerate(steps) if "push_paper_reports.sh" in (s.get("run") or "")]

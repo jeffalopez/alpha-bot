@@ -18,7 +18,9 @@ remote, re-read the lease, try again. So a successful claim also means the check
 earlier holder's results included): the engine never trades on a stale state.
 
 A claim succeeds when there is no lease, it is ours, it was released, it expired, or ``alive(lease)`` says its
-holder is gone (the fallback asks the Actions API about a ``github:`` holder). Otherwise it is HELD: the runner
+holder is gone: for a GitHub run any ``github:`` holder (same-slot GitHub runs are serialized by concurrency
+groups, so it finished); for the fallback any ``fallback:`` holder (it holds the instance flock, so that process is
+dead) and a ``github:`` holder the Actions API doesn't positively show running. Otherwise it is HELD: the runner
 does nothing (GitHub: the engine and commit steps are skipped, the run stays green; the fallback waits and
 re-plans, then finds the holder's results). The holder releases the lease in the SAME commit as its results, so
 "released" always means the results are on the branch. TTL = the holder's own maximum run time (GitHub's job
@@ -31,6 +33,7 @@ Standard library only.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
 import random
@@ -118,12 +121,16 @@ def release(root: Path, key: str, holder: str, now: datetime) -> bool:
 def claim(root: Path, keys: Iterable[str], holder: str, *, ttl: timedelta, git: Git, resync: Callable[[], bool],
           now: Callable[[], datetime] = lambda: datetime.now(UTC), branch: str = "paper-reports",
           remote: str = "origin", attempts: int = ATTEMPTS, sleep: Callable[[float], None] = _time.sleep,
-          base_sleep: float = 2.0, alive: Callable[[dict], bool | None] | None = None) -> dict[str, Result]:
+          base_sleep: float = 2.0, alive: Callable[[dict], bool | None] | None = None,
+          deadline_s: float | None = None) -> dict[str, Result]:
     """Claim every key in one commit + plain push. The working tree must hold no uncommitted changes under
     ``leases/`` (a rejected claim is undone with ``reset --hard HEAD~1``). ``resync()`` brings the checkout to the
-    remote branch (fetch + rebase/replay of other local commits); False = git unreachable."""
+    remote branch (fetch + rebase/replay of other local commits); False = git unreachable. ``deadline_s``: stop
+    retrying (unavailable = fail open) rather than sleep past it."""
     out: dict[str, Result] = {}
     todo = list(dict.fromkeys(keys))
+    started = _time.monotonic()
+    attempt = 0
     for attempt in range(1, attempts + 1):
         t = now()
         write = []
@@ -141,6 +148,7 @@ def claim(root: Path, keys: Iterable[str], holder: str, *, ttl: timedelta, git: 
             return out
         recs = {k: {"key": k, "holder": holder, "acquired": t.isoformat(timespec="seconds"),
                     "expires": (t + ttl).isoformat(timespec="seconds"), "released": None} for k in todo}
+        prev = {k: path(root, k).read_bytes() if path(root, k).exists() else None for k in todo}
         for k, rec in recs.items():
             _write(root, k, rec)
         rels = [str(path(Path("."), k)) for k in todo]
@@ -149,6 +157,7 @@ def claim(root: Path, keys: Iterable[str], holder: str, *, ttl: timedelta, git: 
             if git(*IDENT, "commit", "-qm", f"lease: {' '.join(todo)} claimed by {holder}", "--", *rels).returncode:
                 raise RuntimeError("commit failed")
         except Exception as e:  # noqa: BLE001 - fail open
+            _restore(root, git, prev)   # never leave a live claim behind for a later commit/sync to push (review #5)
             for k in todo:
                 out[k] = Result("unavailable", f"could not commit the claim ({e})")
             return out
@@ -161,13 +170,40 @@ def claim(root: Path, keys: Iterable[str], holder: str, *, ttl: timedelta, git: 
             for k in todo:
                 out[k] = Result("unavailable", "push rejected and the checkout could not re-sync")
             return out
-        sleep(base_sleep * min(attempt, 4) + random.random() * base_sleep)   # noqa: S311 - jitter, not crypto
+        wait = base_sleep * min(attempt, 4) + random.random() * base_sleep   # noqa: S311 - jitter, not crypto
+        if deadline_s is not None and _time.monotonic() - started + wait > deadline_s:
+            break
+        sleep(wait)
     for k in todo:
-        out[k] = Result("unavailable", f"push rejected {attempts} times")
+        out[k] = Result("unavailable", f"push rejected {attempt} times")
     return out
 
 
+def _restore(root: Path, git: Git, prev: dict[str, bytes | None]) -> None:
+    """Undo the lease files a failed claim wrote: unstage them, put back the old bytes, remove new files."""
+    for k, old in prev.items():
+        rel = str(path(Path("."), k))
+        with contextlib.suppress(Exception):
+            if git("reset", "-q", "--", rel).returncode:
+                git("rm", "-q", "--cached", "--ignore-unmatch", "--", rel)      # unborn branch: no HEAD to reset to
+        p = path(root, k)
+        if old is None:
+            p.unlink(missing_ok=True)
+        else:
+            p.write_bytes(old)
+
+
 # ---------------------------------------------------------------------- CLI (the workflows)
+def github_holder_finished(cur: dict) -> bool | None:
+    """``alive`` as a GitHub run sees it. Same-slot GitHub runs are serialized by their concurrency groups
+    (paper-trade.yml ``paper-trade-<slot>`` for every paper trigger, daylab.yml ``daylab`` for every lab trigger;
+    cancel-in-progress false; pinned by tests/test_lease.py), so a ``github:`` holder seen by a GitHub run has
+    finished (it died, or its push failed): stale. A re-run attempt, a queued re-dispatch or the 14:45 run then
+    trades instead of finishing green doing nothing. ``fallback:`` holders: unknown (TTL decides)."""
+    return False if str(cur.get("holder", "")).startswith("github:") else None
+
+
+
 def _git_in(root: Path) -> Git:
     def git(*args: str) -> subprocess.CompletedProcess:
         return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, timeout=120)
@@ -195,6 +231,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--branch", default="paper-reports")
     ap.add_argument("--github-output", action="store_true")
     ap.add_argument("--now", type=datetime.fromisoformat, default=None, help="clock override (tests)")
+    ap.add_argument("--deadline-s", type=float, default=75.0,
+                    help="stop retrying a rejected claim after this long (fail open); < the step's timeout")
     a = ap.parse_args(argv)
     clock = (lambda: a.now) if a.now else (lambda: datetime.now(UTC))
     if a.cmd == "release":
@@ -209,7 +247,8 @@ def main(argv: list[str] | None = None) -> int:
         git = _git_in(a.root)
         r = claim(a.root, [a.key], a.holder, ttl=timedelta(minutes=a.ttl_min), git=git,
                   resync=_resync(git, a.branch, "origin"), branch=a.branch, now=clock,
-                  base_sleep=float(os.environ.get("LEASE_SLEEP_S") or 2.0))[a.key]
+                  base_sleep=float(os.environ.get("LEASE_SLEEP_S") or 2.0), alive=github_holder_finished,
+                  deadline_s=a.deadline_s)[a.key]
         run = r.status != "held"
         msg = f"lease {a.key}: {r.status}: {r.why}"
         if r.status == "held":

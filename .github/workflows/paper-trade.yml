@@ -351,15 +351,18 @@ jobs:
         id: lease
         if: steps.gate.outputs.run == 'true' && steps.due.outputs.run != 'false'
         continue-on-error: true
-        timeout-minutes: 3
+        timeout-minutes: 2       # the claim gives up retrying after 75 s (--deadline-s): fail open, the engine runs
         run: |
           if [ ! -f src/alpha_bot/ops/lease.py ]; then echo "release has no lease: running without one"; exit 0; fi
           PYTHONPATH=src python3 -m alpha_bot.ops.lease claim --root "$OUT" --key "$SLOT" \
             --holder "github:${GITHUB_RUN_ID}.${GITHUB_RUN_ATTEMPT}:${SLOT}" --ttl-min 30 --github-output
 
+      # Job budget (30 min): setup ~2 (checkouts, resolve, install, cache restore) + claim ≤ 1.5 (75 s deadline) +
+      # engine ≤ 20 + cache save ≤ 1 + commit/push ≤ 4.5 (push_paper_reports.sh worst case) = ≤ 29. The commit step
+      # must never be killed: it carries the results AND the lease release.
       - name: Run the paper engine (${{ matrix.slot }})
         if: steps.gate.outputs.run == 'true' && steps.due.outputs.run != 'false' && steps.lease.outputs.run != 'false'
-        timeout-minutes: 22      # leaves time for the cache save and the commit inside the job's 30
+        timeout-minutes: 20      # leaves time for the cache save and the commit inside the job's 30 (budget above)
         run: |
           MODE="--execute"
           if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$EXECUTE_INPUT" != "true" ]; then
