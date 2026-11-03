@@ -143,3 +143,12 @@ Counted rows: 1 event-study row (primary, exploration) + 1 descriptive revenue-r
 + 2 overlay bases @5 (exploration) + 4 plateau rows + 4 stress rows (bases @10, @20) = **12 counted rows**. Parents
 @5: 2 rows `kind="rerun"` (not trials). Registry N after the run ≈ 673. Every row's notes carry
 `[family:comment_letters]` and `explore_comment_letters.md`.
+
+## Amendment 2026-11-02 (before any result; no comment-letter data or return computed yet)
+Implementation detail of §4(b), found while coding: the vector engine trades every name whose target differs from
+its holding by more than the band on any rebalance date, so using the parent's constant month-end targets on the
+overlay's extra (event / re-entry) dates would silently re-balance the whole book ~daily. On those extra dates the
+target is therefore the parent's weights **drifted with close prices since its last month-end** (row total kept;
+`rq_comment_letters.drifted_weights`), with the event name zeroed and the rest scaled pro rata. The pro-rata top-up is
+far below the band, so in practice only the exited / re-entered name trades and the proceeds sit in cash until the
+parent's next month-end. Parent month-ends keep the parent's own targets (minus names in a window). Bars unchanged.
