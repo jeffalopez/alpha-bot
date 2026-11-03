@@ -165,6 +165,7 @@ Newest first, one line each; the full text is behind each [full] link.
   test fixed on main, the routine resumes the branch on its next run.
 - To stop the daily research routine, add a line here that starts with `- PAUSED:` and a reason
   (`- PAUSED: ai-analyst` stops only the AI-analyst routine; it keeps one `- ai-analyst:` line here).
+- ai-analyst-next400: 2026-11-03 scored 40 filings (40 earnings releases), 40 rows on file; research/ai-scores-next400-2026-11-03
 
 ## 📋 Backlog
 
