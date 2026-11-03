@@ -20,6 +20,10 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 ## 📌 Decisions made
 
+- 2026-11-03: **Slot checkpoints SC-2026-11 registered** ([prereg](research/prereg/slot_checkpoints_2026-11.md)): KEEP/REPLACE at
+  sessions 63/126/252 (+252; labs quarterly). Learning slots 2/3/6: REPLACE if excess vs slot9 < own band p1 (from 126),
+  broken premise, or forward corr > 0.90 at two looks; slots 1/5/8 stay under the forward exam; slot9 never; ranked
+  bench (SB-3 first for slot2). Clear failures only; no real-money rule; no slot changed.
 - 2026-11-02: **Score-only PRs merge daily from the Mac** (`fallback merge-scores`, `ops/merge_scores.py`; launchd 16:45 /
   22:40 / 23:10 PT weekdays): fed-scores / ai-scores / ai-scores-next400 PRs whose only change is one new dated score
   file (+ the routine's own inbox line) and that pass main's validator; merge commit pinned to the checked sha; a
@@ -172,6 +176,9 @@ Newest first, one line each; the full text is behind each [full] link.
 
 ### Forward exam and go-live
 
+- [ ] **Weekly maintenance review: slot checkpoints.** Run `PYTHONPATH=src .venv/bin/python scripts/slot_checkpoints.py`
+  (read-only); copy each slot's "verdict if today" into the weekly review. Act only on a checkpoint verdict, at the next
+  month-end rebalance (prereg §7), logged in Decisions. First: 2027-02-03.
 - [ ] **FWD-FED-1 setup (main session, before the 11-18 minutes):** create the `alpha-bot fed reader` routine from
   `ops/routines/fed_reader.md` (22:30 UTC Mon–Fri, Opus, network www.federalreserve.gov only, PR-only). Its
   score PRs merge within one business day via `fallback merge-scores` (prereg P3 latency ≤ 2 bd; weekly 5b backup).
