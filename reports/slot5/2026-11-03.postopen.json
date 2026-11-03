@@ -1,0 +1,209 @@
+{
+ "account": {
+  "account_number": "PA3TDVDQG",
+  "buying_power": 186970.0,
+  "cash": 37800.32,
+  "equity": 978225.56,
+  "last_equity": 974663.281726632
+ },
+ "alerts": [],
+ "checks": [
+  {
+   "action": "none",
+   "detail": "5 broker positions match expected",
+   "name": "reconciliation",
+   "ok": true,
+   "symbol": null
+  },
+  {
+   "action": "none",
+   "detail": "SPY current through 2026-11-02",
+   "name": "benchmark_data",
+   "ok": true,
+   "symbol": null
+  },
+  {
+   "action": "none",
+   "detail": "turnover 2.6% \u2264 limit 204.6%",
+   "name": "turnover",
+   "ok": true,
+   "symbol": null
+  },
+  {
+   "action": "none",
+   "detail": "2 orders, buys $25,049, sells $0",
+   "name": "order_sanity",
+   "ok": true,
+   "symbol": null
+  }
+ ],
+ "decision_date": "2026-11-02",
+ "fill_date": "2026-11-03.postopen",
+ "generated_at": "2026-11-03T10:01:47-05:00",
+ "in_window": false,
+ "kill_switch": null,
+ "mode": "execute",
+ "notes": [],
+ "now": "2026-11-03T10:01:47-05:00",
+ "order_policy": {
+  "collar_pct": 0.05,
+  "max_retries": 3,
+  "mode": "collar"
+ },
+ "orders": [
+  {
+   "broker_status": "new",
+   "client_order_id": "ab-20261103-slot5-69cbf9-DBC-bp",
+   "est_notional": 7076.13094368,
+   "est_price": 32.46,
+   "leg": "p",
+   "limit_price": 34.0,
+   "order_type": "limit",
+   "qty": 217.995408,
+   "side": "buy",
+   "status": "submitted",
+   "symbol": "DBC",
+   "tif": "day"
+  },
+  {
+   "broker_status": "new",
+   "client_order_id": "ab-20261103-slot5-69cbf9-UPRO-bp",
+   "est_notional": 17973.034378559998,
+   "est_price": 139.14,
+   "leg": "p",
+   "limit_price": 146.09,
+   "order_type": "limit",
+   "qty": 129.172304,
+   "side": "buy",
+   "status": "submitted",
+   "symbol": "UPRO",
+   "tif": "day"
+  }
+ ],
+ "params": {
+  "cash_symbol": "BIL"
+ },
+ "phase": "postopen",
+ "plan": {
+  "budget": 37611.3184,
+  "buy_notional": 25049.16532224,
+  "clip": null,
+  "equity_used": 974661.2921838718,
+  "notes": [],
+  "open_buy_reserve": 0.0,
+  "sell_notional": 0.0,
+  "sells": [],
+  "skipped": [],
+  "symbols": [
+   "DBC",
+   "SPY",
+   "UPRO"
+  ],
+  "turnover": 0.02570037973511153,
+  "turnover_limit": 2.046302061009952
+ },
+ "postopen": {
+  "at": "2026-11-03T10:01:47-05:00",
+  "budget": 37611.3184,
+  "clipped": false,
+  "orders": [
+   "ab-20261103-slot5-69cbf9-DBC-bp",
+   "ab-20261103-slot5-69cbf9-UPRO-bp"
+  ],
+  "sells": [],
+  "skipped": [],
+  "status": "submitted",
+  "symbols": [
+   "DBC",
+   "SPY",
+   "UPRO"
+  ],
+  "why": null
+ },
+ "postopen_prices": {
+  "DBC": {
+   "current": 32.385000000000005,
+   "guard_buy": null,
+   "guard_sell": null,
+   "price_ref": "mid",
+   "prior_close": 32.46
+  },
+  "SPY": {
+   "current": 753.835,
+   "guard_buy": null,
+   "guard_sell": null,
+   "price_ref": "mid",
+   "prior_close": 752.1
+  },
+  "UPRO": {
+   "current": 140.075,
+   "guard_buy": null,
+   "guard_sell": null,
+   "price_ref": "mid",
+   "prior_close": 139.14
+  }
+ },
+ "postopen_window": [
+  "2026-11-03T09:35-05:00",
+  "2026-11-03T11:00-05:00"
+ ],
+ "rebalance_config": {
+  "band": 0.002,
+  "cash_buffer": 0.01,
+  "min_fractional_notional": 1.0,
+  "min_notional": 25.0,
+  "order_style": "opg",
+  "qty_decimals": 6
+ },
+ "reconciliation": {
+  "broker": {
+   "DBC": 4028.430753,
+   "EFA": 170.675477,
+   "EFO": 1387.829324,
+   "SPY": 199.22813,
+   "UPRO": 3884.165796
+  },
+  "expected": {
+   "DBC": 4028.430753,
+   "EFA": 170.675477,
+   "EFO": 1387.829324,
+   "SPY": 199.22813,
+   "UPRO": 3884.165796
+  },
+  "never_submitted": [],
+  "pending_fill_date": "2026-11-03",
+  "pending_orders": 6,
+  "unknown_orders": []
+ },
+ "run_id": "41659485917",
+ "session": "2026-11-03",
+ "skipped": [],
+ "slot": "slot5",
+ "status": "ok",
+ "strategy": "core_growth",
+ "strategy_kind": "signal",
+ "superseded": [
+  {
+   "client_order_id": "ab-20261103-slot5-69cbf9-DBC-bw",
+   "side": "buy",
+   "status": "expired",
+   "superseded_by": "ab-20261103-slot5-69cbf9-DBC-bp",
+   "symbol": "DBC"
+  },
+  {
+   "client_order_id": "ab-20261103-slot5-69cbf9-SPY-bw",
+   "side": "buy",
+   "status": "expired",
+   "superseded_by": "in_band",
+   "symbol": "SPY"
+  },
+  {
+   "client_order_id": "ab-20261103-slot5-69cbf9-UPRO-bw",
+   "side": "buy",
+   "status": "expired",
+   "superseded_by": "ab-20261103-slot5-69cbf9-UPRO-bp",
+   "symbol": "UPRO"
+  }
+ ],
+ "trade_reason": "repair"
+}

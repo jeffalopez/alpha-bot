@@ -41,6 +41,7 @@
     "max_retries": 3,
     "mode": "collar"
    },
+   "postopen": true,
    "reason": "repair",
    "trade": true,
    "weights": {
@@ -58,18 +59,28 @@
  },
  "last_completed": "2026-11-03",
  "last_target": {
+  "bp_clipped": false,
   "complete": false,
   "decision_date": "2026-11-02",
   "fill_date": "2026-11-03",
   "partial_repairs": 0,
   "postopen": {
+   "at": "2026-11-03T10:01:47-05:00",
+   "budget": 37611.3184,
+   "clipped": false,
+   "orders": [
+    "ab-20261103-slot5-69cbf9-DBC-bp",
+    "ab-20261103-slot5-69cbf9-UPRO-bp"
+   ],
    "sells": [],
-   "status": "due",
+   "skipped": [],
+   "status": "submitted",
    "symbols": [
     "DBC",
     "SPY",
     "UPRO"
-   ]
+   ],
+   "why": null
   },
   "reason": "repair",
   "repair_attempts": 1,
@@ -98,12 +109,26 @@
     "symbol": "DBC",
     "tif": "day"
    },
+   "ab-20261103-slot5-69cbf9-DBC-bp": {
+    "current_price": 32.385000000000005,
+    "leg": "p",
+    "limit_price": 34.0,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 32.46,
+    "qty": 217.995408,
+    "side": "buy",
+    "symbol": "DBC",
+    "tif": "day"
+   },
    "ab-20261103-slot5-69cbf9-DBC-bw": {
     "leg": "w",
     "limit_price": 34.08,
     "order_type": "limit",
     "qty": 203.0,
     "side": "buy",
+    "superseded_by": "ab-20261103-slot5-69cbf9-DBC-bp",
     "symbol": "DBC",
     "tif": "opg"
    },
@@ -122,6 +147,7 @@
     "order_type": "limit",
     "qty": 3.0,
     "side": "buy",
+    "superseded_by": "in_band",
     "symbol": "SPY",
     "tif": "opg"
    },
@@ -134,12 +160,26 @@
     "symbol": "UPRO",
     "tif": "day"
    },
+   "ab-20261103-slot5-69cbf9-UPRO-bp": {
+    "current_price": 140.075,
+    "leg": "p",
+    "limit_price": 146.09,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 139.14,
+    "qty": 129.172304,
+    "side": "buy",
+    "symbol": "UPRO",
+    "tif": "day"
+   },
    "ab-20261103-slot5-69cbf9-UPRO-bw": {
     "leg": "w",
     "limit_price": 146.09,
     "order_type": "limit",
     "qty": 115.0,
     "side": "buy",
+    "superseded_by": "ab-20261103-slot5-69cbf9-UPRO-bp",
     "symbol": "UPRO",
     "tif": "opg"
    }
