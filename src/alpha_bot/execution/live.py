@@ -232,6 +232,12 @@ PARTIAL_REPAIR_LIMIT = 6   # MR-3: repairs after partial-only fills (paper aucti
 QUOTE_TIMEOUT_S = 10.0     # decision-time quotes (cost log / telemetry): observation only, keep it short
 BP_SAFETY = 0.005          # buying-power clip: keep this fraction of the broker's order buying power unused
 QUOTE_MAX_SPREAD = 0.05    # post-open pass: a quote wider than this (of its mid) is no price; the last trade is used
+# post-open spread guard (close review 2026-11-02: 37 of the 41 fills > 25 bps vs the IEX mid had an IEX spread
+# > 50 bps, mean +235 bps vs that mid; 13 paid the displayed ask). An IEX quote wider than SPREAD_GUARD (50 bps: its
+# half-spread is the forward exam's 25 bps A5 bar) caps a normal pass's buy at last trade × (1 + SPREAD_GUARD_CAP),
+# a sell at last trade × (1 − cap) (`spread_guard`)
+SPREAD_GUARD = 0.005
+SPREAD_GUARD_CAP = 0.0025
 # post-open pass: a morning leg the re-plan leaves untraded for these reasons is complete (nothing left to trade)
 IN_BAND_REASONS = ("within drift band", "rounds to zero", "below min notional", "dust exit")
 
@@ -264,6 +270,53 @@ def current_price(q: dict | None, opened_at: datetime | None = None) -> float | 
     except (TypeError, ValueError):
         return None
     return None
+
+
+def _fresh(ts, opened_at: datetime | None) -> bool:
+    if opened_at is None:
+        return True
+    try:
+        return pd.Timestamp(ts) >= pd.Timestamp(opened_at)
+    except (TypeError, ValueError):
+        return False
+
+
+def quote_spread(q: dict | None, opened_at: datetime | None = None) -> float | None:
+    """(ask − bid) / mid of a fresh two-sided quote from `LiveEngine._quotes`, else None. Pure; never raises."""
+    try:
+        bid, ask = float((q or {}).get("quote_bid") or 0.0), float((q or {}).get("quote_ask") or 0.0)
+        if bid > 0 and ask >= bid and math.isfinite(ask) and _fresh((q or {}).get("quote_ts"), opened_at):
+            return (ask - bid) / ((bid + ask) / 2)
+    except (TypeError, ValueError):
+        pass
+    return None
+
+
+def spread_guard(q: dict | None, opened_at: datetime | None = None) -> tuple[dict[Side, float] | None, str]:
+    """The post-open spread guard of one symbol: ({side: guard limit} or None, price reference label). Pure.
+
+    A fresh two-sided quote wider than `SPREAD_GUARD` with a fresh last trade: reference = that trade clamped to
+    [bid, ask]; a buy may pay at most ref × (1 + `SPREAD_GUARD_CAP`), a sell gets at least ref × (1 − cap), tick-
+    rounded on the protective side (``guard_last``). The pass's limit is the tighter of this and its usual limit
+    (`shadow.postopen_limit`: never worse than the original collar). Otherwise None and today's reference: ``mid``,
+    ``wide_no_trade`` (wide quote, no fresh trade: today's limit), ``last`` (no usable quote) or ``prior_close``."""
+    from alpha_bot.execution.orders_policy import limit_price
+
+    sp = quote_spread(q, opened_at)
+    try:
+        last = float((q or {}).get("last") or 0.0)
+        has_last = last > 0 and math.isfinite(last) and _fresh((q or {}).get("last_ts"), opened_at)
+        if sp is None:
+            return None, "last" if has_last else "prior_close"
+        if sp <= SPREAD_GUARD:
+            return None, "mid"
+        if not has_last:
+            return None, "wide_no_trade"
+        ref = min(max(last, float(q["quote_bid"])), float(q["quote_ask"]))
+        return {Side.BUY: limit_price(Side.BUY, ref, SPREAD_GUARD_CAP),
+                Side.SELL: limit_price(Side.SELL, ref, SPREAD_GUARD_CAP)}, "guard_last"
+    except (TypeError, ValueError, KeyError):
+        return None, "prior_close"
 
 
 def clip_buys_to_buying_power(legs: list[tuple], available: float, min_fractional_notional: float = 1.0
@@ -1286,7 +1339,20 @@ class LiveEngine:
         syms_all = sorted(set(buy_syms) | set(sell_syms))
         quotes = self._quotes(syms_all, prices, last=True, opened_at=sess.open) if syms_all else {}
         current = {s: px for s in syms_all if (px := current_price(quotes.get(s), sess.open)) is not None}
-        rep["postopen_prices"] = {s: {"prior_close": prices.get(s), "current": current.get(s)} for s in syms_all}
+        # spread guard (normal passes only: a flatten / overdraft cure sells at its usual limits): a wide IEX quote
+        # caps the limit near the last trade instead of paying its ask (close review 2026-11-02)
+        guard: dict[Side, dict[str, float]] = {Side.BUY: {}, Side.SELL: {}}
+        for s in syms_all:
+            g, ref = spread_guard(quotes.get(s), sess.open)
+            ref = f"{ref}_unguarded_{sell_only}" if sell_only and g else ref
+            if g and not sell_only:
+                for sd in (Side.BUY, Side.SELL):
+                    guard[sd][s] = g[sd]
+            quotes.setdefault(s, {})["price_ref"] = ref
+        rep["postopen_prices"] = {s: {"prior_close": prices.get(s), "current": current.get(s),
+                                      "price_ref": quotes[s]["price_ref"],
+                                      "guard_buy": guard[Side.BUY].get(s), "guard_sell": guard[Side.SELL].get(s)}
+                                  for s in syms_all}
         resumed = rec.get("status") == po.SUBMITTING          # a run died mid-submission: finish its pass
         clipped = resumed and bool(rec.get("clipped"))
         orders = set(rec.get("orders") or [])
@@ -1324,7 +1390,8 @@ class LiveEngine:
                                           buying_power=acct.buying_power - offset,
                                           order_buying_power=None if obp is None else obp - offset,
                                           open_buy_reserve=open_buys, frozen=frozen, open_buy_qty=open_qty,
-                                          open_sell_qty=open_sell, ref_prices=current, gap_collar=gap_collar)
+                                          open_sell_qty=open_sell, ref_prices=current, gap_collar=gap_collar,
+                                          guard_prices=guard[side])
             if sell_only and any(o.side is Side.BUY for o, _ in post.legs):     # never: belt and braces
                 self.checks.add(Check("sell_only_pass", False, "abort", f"a {sell_only} pass planned a buy"))
             lim = max(float(lt.get("turnover_limit") or 0.0), post.plan.turnover)
@@ -1376,7 +1443,8 @@ class LiveEngine:
                                                   "tif": "day", "leg": o.leg, "order_type": spec.order_type,
                                                   "limit_price": spec.limit_price, "pass": "postopen",
                                                   "prior_close": prices.get(o.symbol),
-                                                  "current_price": current.get(o.symbol)})
+                                                  "current_price": current.get(o.symbol),
+                                                  "price_ref": quotes.get(o.symbol, {}).get("price_ref")})
                 save_state(spath, state)            # intent recorded before anything is sent (status "submitting")
             for c, o, spec in intents:
                 done.append((c, o, spec))
@@ -1734,7 +1802,8 @@ class LiveEngine:
                                             [:300])
         trades_fn = getattr(self.data, "latest_trades", None)
         need = [s for s in syms if current_price({k: v for k, v in out[s].items() if k.startswith("quote")},
-                                                 opened_at) is None]
+                                                 opened_at) is None
+                or (quote_spread(out[s], opened_at) or 0.0) > SPREAD_GUARD]     # the spread guard's reference
         if last and trades_fn is not None and need:
             try:
                 kw = {"timeout": QUOTE_TIMEOUT_S} if _accepts(trades_fn, "timeout") else {}

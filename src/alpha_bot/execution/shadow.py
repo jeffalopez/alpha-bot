@@ -162,7 +162,8 @@ def plan_postopen_legs(targets: dict[str, float], positions: dict[str, float], p
                        sell_symbols: set[str] | frozenset[str] | list[str] = (),
                        open_sell_qty: dict[str, float] | None = None,
                        ref_prices: dict[str, float] | None = None,
-                       gap_collar: float | None = None) -> EngineLegs:
+                       gap_collar: float | None = None,
+                       guard_prices: dict[str, float] | None = None) -> EngineLegs:
     """The post-open pass (`execution/postopen.py`) as one pure function, shared by the engine and both simulators.
 
     `positions` / `cash` are AFTER the morning auction; `prices` are the morning's sizing prices (the prior close)
@@ -179,7 +180,8 @@ def plan_postopen_legs(targets: dict[str, float], positions: dict[str, float], p
     nothing). `ref_prices` (live engine: the current quote mid / last trade): each limit is `postopen_limit`, and a
     leg whose price is beyond the original collar is left out and listed in ``skipped``. `gap_collar` (the live
     kill-switch flatten's sell-only pass): sells beyond the original collar get `postopen_limit`'s widened
-    protective limit instead (listed in ``plan.notes``).
+    protective limit instead (listed in ``plan.notes``). `guard_prices` (live engine's spread guard,
+    `live.spread_guard`): per symbol, a buy's limit is at most / a sell's at least this price (tighter only).
 
     The simulators model a REAL opening auction (legs fill at the official open), so they call this exactly as
     before 2026-11-03: buys of the clipped symbols, no sells, no `ref_prices`, no open legs: the same plans. The
@@ -217,6 +219,9 @@ def plan_postopen_legs(targets: dict[str, float], positions: dict[str, float], p
             if gc is not None and lim is not None and lim < spec.limit_price - 1e-9:
                 plan.notes.append(f"flatten {o.symbol}: price {cur:.4f} beyond the {pol.collar_pct:.1%} collar; "
                                   f"protective limit {lim:.4f} (floor: prior close - {gc:.1%})")
+            g = (guard_prices or {}).get(o.symbol)
+            if lim is not None and g is not None and g > 0:
+                lim = min(lim, g) if o.side is Side.BUY else max(lim, g)
             spec = replace(spec, limit_price=lim)
         legs.append((i, replace(o, leg=_po.LEG, time_in_force="day"), spec))
     budget = engine_buy_budget(cash, order_buying_power, open_buy_reserve, offset)
