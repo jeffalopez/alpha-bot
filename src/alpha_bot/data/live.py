@@ -112,7 +112,7 @@ class AlpacaLiveData:
 
         if not symbols:
             return []
-        df = fetch_split_actions(self.headers, symbols, start, end)
+        df = fetch_split_actions(self.headers, symbols, start, end, deadline_s=60)
         return [{"symbol": str(r.symbol), "ex_date": pd.Timestamp(r.ex_date).date(), "ratio": 1.0 / float(r.multiplier)}
                 for r in df.itertuples() if float(r.multiplier) > 0]
 

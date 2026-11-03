@@ -203,9 +203,12 @@ def parse_split_actions(payload: dict) -> pd.DataFrame:
 
 
 def fetch_split_actions(headers: dict, symbols: Iterable[str], start: date, end: date,
-                        session: requests.Session | None = None, chunk: int = 50) -> pd.DataFrame:
-    """Forward/reverse splits for `symbols` with ex-dates in [start, end] from Alpaca."""
+                        session: requests.Session | None = None, chunk: int = 50,
+                        deadline_s: float | None = None) -> pd.DataFrame:
+    """Forward/reverse splits for `symbols` with ex-dates in [start, end] from Alpaca. `deadline_s` (the trading
+    engine's path): raise TimeoutError once that many seconds have passed, so rate limiting can't stall a run."""
     sess = session or requests.Session()
+    t0 = time.monotonic()
     syms = sorted(set(symbols))
     frames = []
     for i in range(0, len(syms), chunk):
@@ -217,6 +220,8 @@ def fetch_split_actions(headers: dict, symbols: Iterable[str], start: date, end:
                 p["page_token"] = token
             r = sess.get(CA_URL, headers=headers, params=p, timeout=30)
             if r.status_code == 429:
+                if deadline_s is not None and time.monotonic() - t0 + 10 > deadline_s:
+                    raise TimeoutError(f"split lookup rate-limited past its {deadline_s:g}s deadline")
                 time.sleep(10)
                 continue
             r.raise_for_status()

@@ -86,6 +86,17 @@ def test_forward_split_paper_no_spurious_buy(world, tmp_path):  # noqa: F811
     assert rep["corporate_actions"]["sell_caps"] == {"AAA": pytest.approx(held)}
 
 
+def test_ex_date_symbol_keeps_broker_mark_even_on_unadjusted_bars(world, tmp_path):  # noqa: F811
+    """Review 2026-11-03 #1: on the ex-date morning the bars may still be on the pre-split basis; the frozen symbol
+    must keep the broker's mark (equity_adj 0), else the other names are sized on equity inflated by the position."""
+    sim = _sim(world, tmp_path)
+    sim.data.splits = [{"symbol": "AAA", "ex_date": EX, "ratio": 2.0}]       # bars NOT adjusted yet
+    rep = sim.run(EX)
+    assert rep["status"] == "ok", rep["checks"]
+    assert rep["corporate_actions"]["equity_adj"] == pytest.approx(0.0, abs=1.0)
+    assert _qty(rep, "AAA", "buy") == 0 and _qty(rep, "AAA", "sell") == 0
+
+
 def test_forward_split_lookup_failure_behaves_as_before(world, tmp_path):  # noqa: F811
     """Fail safe: the lookup fails, nothing is booked, the engine trades the paper position as it always did
     (here: a buy of about the shares paper didn't create, the failure mode the ledger removes)."""

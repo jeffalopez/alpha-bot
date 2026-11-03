@@ -237,6 +237,7 @@ OVERDRAFT_TOL = 1.0        # F3: cash below -$1 makes the next run a sell-only r
 PARTIAL_REPAIR_LIMIT = 6   # MR-3: repairs after partial-only fills (paper auction partials) have their own cap
 QUOTE_TIMEOUT_S = 10.0     # decision-time quotes (cost log / telemetry): observation only, keep it short
 BP_SAFETY = 0.005          # buying-power clip: keep this fraction of the broker's order buying power unused
+DEAD_EXEMPT_MAX = 3  # >3 known-event freezes in one run: counted toward the frozen-weight abort again
 QUOTE_MAX_SPREAD = 0.05    # post-open pass: a quote wider than this (of its mid) is no price; the last trade is used
 # post-open spread guard (close review 2026-11-02: 37 of the 41 fills > 25 bps vs the IEX mid had an IEX spread
 # > 50 bps, mean +235 bps vs that mid; 13 paid the displayed ask). An IEX quote wider than SPREAD_GUARD (50 bps: its
@@ -797,6 +798,9 @@ class LiveEngine:
         frozen = self.checks.frozen
         # a split ex-date (one day) or a dead held position (permanent) is a known event, not broken data: freezing
         # it never aborts the other names (an abort would repeat every day without fixing anything)
+        # ...but many "dead" names at once looks like a broken asset list, not corporate actions: keep the abort
+        if len(known) > DEAD_EXEMPT_MAX:
+            known = set()
         self.checks.add(check_frozen_weight(approved, frozen - known, scfg))
         if self.checks.aborted:
             rep["status"] = "aborted"
@@ -1091,7 +1095,8 @@ class LiveEngine:
         if flatten:     # an emergency sells what the broker holds (dead positions stay frozen)
             view = ca.View(dict(positions))
         else:
-            view = ca.planning_view(positions, prices, owed, dead, marks=getattr(self, "_marks", None))
+            # an ex-date-today symbol is frozen and keeps the broker's mark (price basis unknown until next session)
+            view = ca.planning_view(positions, prices, owed, set(dead) | ex_today, marks=getattr(self, "_marks", None))
         if dead or owed or ex_today or info.get("splits"):
             rep["corporate_actions"] = {"dead": dead, "owed": owed, "ex_date_today": sorted(ex_today),
                                         "equity_adj": view.equity_adj, "sell_caps": view.sell_caps,
