@@ -60,6 +60,7 @@ COLUMNS = [
     "vs_open_bps", "open",       # aliases of is_vs_open_bps / official_open (dashboard "Today" view, costlog names)
     "phase", "benchmark",        # preopen (OPG / pre-market legs) | postopen (`-bp`/`-sp`); official_open | quote_mid
     "paper_artifact",            # paper_auction_expiry: an OPG/CLS order Alpaca PAPER expired (no real auction)
+    "price_ref",                 # post-open limit reference: mid | last | prior_close | wide_no_trade | guard_last
 ]
 PAPER_AUCTION_EXPIRY = "paper_auction_expiry"
 AUCTION_TIFS = ("opg", "cls")
@@ -245,7 +246,7 @@ def submission_record(*, slot: str | None, strategy: str, cid: str, order, spec,
         else None,
         **quote_fields(q.get("bid", q.get("quote_bid")), q.get("ask", q.get("quote_ask")),
                        q.get("ts", q.get("quote_ts")), submit_ts or decided_at),
-        "phase": phase, "final": False,
+        "phase": phase, "final": False, "price_ref": q.get("price_ref"),
     }
 
 

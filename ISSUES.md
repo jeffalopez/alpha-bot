@@ -312,11 +312,12 @@ Newest first, one line each; the full text is behind each [full] link.
 
 ## 🐛 Known Bugs
 
-- [ ] **Post-open buys pay the ask of wide IEX quotes** (close review 2026-11-02): the 10:15 ET pass prices off the
-      free IEX-only quote (10–3,100 bps wide on mid/small caps); 41 fills > 25 bps vs that mid (explained, cids in
-      [done-2026-11](docs/history/done-2026-11.md#2026-11-02-close-review-post-open-fill-explanations-forward-exam-a5-rule)).
-      Candidate fix (execution-only, needs its own review): skip/peg legs whose IEX spread > ~100 bps, or use the last
-      trade ± a small cap. Not changed tonight (order-policy change).
+- [x] **Post-open buys pay the ask of wide IEX quotes** (close review 2026-11-02; 41 fills > 25 bps vs the IEX mid,
+      [table](docs/history/done-2026-11.md#2026-11-02-close-review-post-open-fill-explanations-forward-exam-a5-rule)).
+      Fixed 2026-11-02 (spread guard, `live.spread_guard`): a fresh IEX quote wider than 50 bps (half-spread = the A5
+      25 bps bar; 37 of the 41 were wider, mean +235 bps) caps a normal pass's buy at last trade × 1.0025 (sell ×
+      0.9975), still inside the collar; no fresh trade → old limit. Flatten/raise_cash unguarded. Unfilled → repair.
+      Telemetry `price_ref`. Pre-open legs don't use quotes. Watch: post-open unfilled rate by `price_ref`.
 - [ ] **EW top-500 comparator vs the 0.002 band** (2026-11-02, ni-quarterly): at 1/500 weights `run_dev`'s default
       band skips entries/exits just below it; `ew_universe_v2` on the top 500 reads CAGR 8.3% (0.0005 band: 10.4%;
       v2 universe +0.1 pp the other way). Fix: pass a smaller band for whole-universe EW comparators.

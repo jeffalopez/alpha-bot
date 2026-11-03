@@ -24,7 +24,9 @@ The rule (live engine `live.LiveEngine._postopen`; shared pure planner `shadow.p
   first, then BUYS from the cash the filled sells added (the pass waits up to ``LiveConfig.postopen_sell_wait_s``
   for its sells). One ``day`` limit per symbol and side: the slot's collar around the CURRENT price (quote mid /
   last trade) and never worse than the original collar around the prior close (`shadow.postopen_limit`); a price
-  already beyond the original collar → the leg is skipped with its reason (never chase a gap).
+  already beyond the original collar → the leg is skipped with its reason (never chase a gap). Spread guard
+  (2026-11-03, `live.spread_guard`): an IEX quote wider than 50 bps caps the limit at the last trade ± 25 bps
+  (normal passes only); a leg that then doesn't fill is repaired as any unfilled leg.
 - Never borrow: the buys' budget is ``min(order buying power, cash − open buy orders) × (1 − BP_SAFETY)``, reserved
   at the limit price; cash counts only sells that have FILLED. Never short: a sell never exceeds the shares held
   minus open sells. Whole shares only on a ``whole_only`` day or an ``opg_whole`` slot.
