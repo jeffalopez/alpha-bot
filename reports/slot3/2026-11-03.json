@@ -1,0 +1,3235 @@
+{
+ "account": {
+  "account_number": "PA3N9OKES",
+  "buying_power": 605686.56,
+  "cash": 224840.78,
+  "equity": 986532.35,
+  "last_equity": 991551.43
+ },
+ "alerts": [],
+ "checks": [
+  {
+   "action": "none",
+   "detail": "40 broker positions match expected",
+   "name": "reconciliation",
+   "ok": true,
+   "symbol": null
+  },
+  {
+   "action": "freeze",
+   "detail": "latest bar 2026-10-30 < last session 2026-11-02",
+   "name": "stale_data",
+   "ok": false,
+   "symbol": "KVUE"
+  },
+  {
+   "action": "none",
+   "detail": "SPY current through 2026-11-02",
+   "name": "benchmark_data",
+   "ok": true,
+   "symbol": null
+  },
+  {
+   "action": "none",
+   "detail": "50 names, gross 1.0000",
+   "name": "weights_valid",
+   "ok": true,
+   "symbol": null
+  },
+  {
+   "action": "none",
+   "detail": "1 frozen, 0.0% of target weight",
+   "name": "frozen_weight",
+   "ok": true,
+   "symbol": null
+  },
+  {
+   "action": "none",
+   "detail": "turnover 19.7% \u2264 limit 105.0%",
+   "name": "turnover",
+   "ok": true,
+   "symbol": null
+  },
+  {
+   "action": "none",
+   "detail": "10 orders, buys $194,679, sells $0",
+   "name": "order_sanity",
+   "ok": true,
+   "symbol": null
+  }
+ ],
+ "costs_all": {
+  "caveat": "paper fills are simulated by Alpaca (no real auction, no market impact)",
+  "fills": 0,
+  "modeled_bps": null,
+  "n_modeled_bps": 0,
+  "n_vs_open_bps": 0,
+  "n_vs_prior_close_bps": 0,
+  "n_vs_quote_mid_bps": 0,
+  "notional": 0.0,
+  "real_over_modeled": null,
+  "vs_open_bps": null,
+  "vs_prior_close_bps": null,
+  "vs_quote_mid_bps": null
+ },
+ "costs_previous_fill": {
+  "caveat": "paper fills are simulated by Alpaca (no real auction, no market impact)",
+  "fills": 0,
+  "modeled_bps": null,
+  "n_modeled_bps": 0,
+  "n_vs_open_bps": 0,
+  "n_vs_prior_close_bps": 0,
+  "n_vs_quote_mid_bps": 0,
+  "notional": 0.0,
+  "real_over_modeled": null,
+  "vs_open_bps": null,
+  "vs_prior_close_bps": null,
+  "vs_quote_mid_bps": null
+ },
+ "decision": {
+  "gross": 1.0,
+  "is_decision_day": false,
+  "last_decision": "2026-10-30",
+  "n_targets": 50,
+  "rebalance": "monthly"
+ },
+ "decision_date": "2026-11-02",
+ "fill_date": "2026-11-03",
+ "generated_at": "2026-11-03T08:06:40-05:00",
+ "in_window": true,
+ "kill_switch": null,
+ "mode": "execute",
+ "monitor_hold": null,
+ "notes": [
+  "not filled (collar) on 2026-11-02: [('ADBE', 'buy', 0.0, 78.0), ('ADSK', 'buy', 0.0, 78.0), ('ADSK', 'buy', 0.0, 78.0), ('APA', 'buy', 0.0, 370.0), ('BBY', 'buy', 0.0, 204.0), ('CL', 'buy', 0.0, 204.0), ('CMG', 'buy', 0.0, 613.0), ('CMG', 'buy', 0.0, 613.0), ('CRL', 'buy', 0.0, 54.0), ('DASH', 'buy', 0.0, 108.0), ('DASH', 'buy', 0.0, 108.0), ('DDOG', 'buy', 0.0, 83.0), ('DECK', 'buy', 0.0, 238.0), ('DKNG', 'buy', 0.0, 936.0), ('DKNG', 'buy', 0.0, 936.0), ('DLTR', 'buy', 0.0, 145.0), ('DPZ', 'buy', 0.0, 62.0), ('DT', 'buy', 0.0, 339.0), ('DXCM', 'buy', 0.0, 237.0), ('EAT', 'buy', 0.0, 92.0), ('EL', 'buy', 0.0, 179.0), ('EOG', 'buy', 0.0, 117.0), ('ETSY', 'buy', 0.0, 219.0), ('ETSY', 'buy', 0.0, 219.0), ('EXE', 'buy', 0.0, 215.0), ('EXPE', 'buy', 0.0, 68.0), ('EXPE', 'buy', 0.0, 68.0), ('FANG', 'buy', 0.0, 92.0), ('FICO', 'buy', 0.0, 26.0), ('FTNT', 'buy', 0.0, 143.0), ('GM', 'buy', 0.0, 223.0), ('HALO', 'buy', 0.0, 149.0), ('HCA', 'buy', 0.0, 40.0), ('HIMS', 'buy', 0.0, 707.0), ('HUBS', 'buy', 0.0, 83.0), ('IDXX', 'buy', 0.0, 34.0), ('IDXX', 'buy', 0.0, 34.0), ('INTU', 'buy', 0.0, 57.0), ('JBHT', 'buy', 0.0, 88.0), ('KR', 'buy', 0.0, 293.0), ('LULU', 'buy', 0.0, 182.0), ('MDB', 'buy', 0.0, 55.0), ('META', 'buy', 0.0, 31.0), ('NET', 'buy', 0.0, 69.0), ('PINS', 'buy', 0.0, 1011.0), ('PINS', 'buy', 0.0, 1011.0), ('QCOM', 'buy', 0.0, 118.0), ('RBRK', 'buy', 0.0, 157.0), ('RDDT', 'buy', 0.0, 212.0), ('TEAM', 'buy', 0.0, 101.0), ('TMUS', 'buy', 0.0, 124.0), ('TOST', 'buy', 0.0, 618.0), ('TOST', 'buy', 0.0, 618.0), ('TPR', 'buy', 0.0, 168.0), ('TTD', 'buy', 0.0, 1594.0), ('ULTA', 'buy', 0.0, 29.0), ('W', 'buy', 0.0, 168.0), ('WMT', 'buy', 0.0, 158.0), ('WSM', 'buy', 0.0, 77.0), ('WSM', 'buy', 0.0, 77.0)]; repair retries next run (consecutive runs with collar misses: 1)"
+ ],
+ "now": "2026-11-03T08:06:40-05:00",
+ "order_policy": {
+  "collar_pct": 0.02,
+  "max_retries": 3,
+  "mode": "collar"
+ },
+ "order_policy_used": {
+  "collar_pct": 0.02,
+  "max_retries": 3,
+  "mode": "collar"
+ },
+ "orders": [
+  {
+   "broker_status": "new",
+   "client_order_id": "ab-20261103-slot3-6b7c49-ADSK-bw",
+   "est_notional": 19343.250000000004,
+   "est_price": 257.91,
+   "leg": "w",
+   "limit_price": 263.06,
+   "order_type": "limit",
+   "qty": 75.0,
+   "side": "buy",
+   "status": "submitted",
+   "symbol": "ADSK",
+   "tif": "opg"
+  },
+  {
+   "broker_status": "new",
+   "client_order_id": "ab-20261103-slot3-6b7c49-CMG-bw",
+   "est_notional": 19515.629999999997,
+   "est_price": 32.91,
+   "leg": "w",
+   "limit_price": 33.56,
+   "order_type": "limit",
+   "qty": 593.0,
+   "side": "buy",
+   "status": "submitted",
+   "symbol": "CMG",
+   "tif": "opg"
+  },
+  {
+   "broker_status": "new",
+   "client_order_id": "ab-20261103-slot3-6b7c49-DASH-bw",
+   "est_notional": 19387.14,
+   "est_price": 190.07,
+   "leg": "w",
+   "limit_price": 193.87,
+   "order_type": "limit",
+   "qty": 102.0,
+   "side": "buy",
+   "status": "submitted",
+   "symbol": "DASH",
+   "tif": "opg"
+  },
+  {
+   "broker_status": "new",
+   "client_order_id": "ab-20261103-slot3-6b7c49-DKNG-bw",
+   "est_notional": 19519.949999999997,
+   "est_price": 21.81,
+   "leg": "w",
+   "limit_price": 22.24,
+   "order_type": "limit",
+   "qty": 895.0,
+   "side": "buy",
+   "status": "submitted",
+   "symbol": "DKNG",
+   "tif": "opg"
+  },
+  {
+   "broker_status": "new",
+   "client_order_id": "ab-20261103-slot3-6b7c49-ETSY-bw",
+   "est_notional": 19506.95,
+   "est_price": 92.45,
+   "leg": "w",
+   "limit_price": 94.29,
+   "order_type": "limit",
+   "qty": 211.0,
+   "side": "buy",
+   "status": "submitted",
+   "symbol": "ETSY",
+   "tif": "opg"
+  },
+  {
+   "broker_status": "new",
+   "client_order_id": "ab-20261103-slot3-6b7c49-EXPE-bw",
+   "est_notional": 19434.350000000002,
+   "est_price": 298.99,
+   "leg": "w",
+   "limit_price": 304.96,
+   "order_type": "limit",
+   "qty": 65.0,
+   "side": "buy",
+   "status": "submitted",
+   "symbol": "EXPE",
+   "tif": "opg"
+  },
+  {
+   "broker_status": "new",
+   "client_order_id": "ab-20261103-slot3-6b7c49-IDXX-bw",
+   "est_notional": 19477.56,
+   "est_price": 671.64,
+   "leg": "w",
+   "limit_price": 685.07,
+   "order_type": "limit",
+   "qty": 29.0,
+   "side": "buy",
+   "status": "submitted",
+   "symbol": "IDXX",
+   "tif": "opg"
+  },
+  {
+   "broker_status": "new",
+   "client_order_id": "ab-20261103-slot3-6b7c49-PINS-bw",
+   "est_notional": 19517.91,
+   "est_price": 20.31,
+   "leg": "w",
+   "limit_price": 20.71,
+   "order_type": "limit",
+   "qty": 961.0,
+   "side": "buy",
+   "status": "submitted",
+   "symbol": "PINS",
+   "tif": "opg"
+  },
+  {
+   "broker_status": "new",
+   "client_order_id": "ab-20261103-slot3-6b7c49-TOST-bw",
+   "est_notional": 19517.280000000002,
+   "est_price": 33.42,
+   "leg": "w",
+   "limit_price": 34.08,
+   "order_type": "limit",
+   "qty": 584.0,
+   "side": "buy",
+   "status": "submitted",
+   "symbol": "TOST",
+   "tif": "opg"
+  },
+  {
+   "broker_status": "new",
+   "client_order_id": "ab-20261103-slot3-6b7c49-WSM-bw",
+   "est_notional": 19458.75,
+   "est_price": 259.45,
+   "leg": "w",
+   "limit_price": 264.63,
+   "order_type": "limit",
+   "qty": 75.0,
+   "side": "buy",
+   "status": "submitted",
+   "symbol": "WSM",
+   "tif": "opg"
+  }
+ ],
+ "params": {},
+ "performance": {
+  "assumed_slippage_bps": 5.0,
+  "equity": 986532.35,
+  "paper_return": -0.013467650000000053,
+  "risk_adjusted": {
+   "days": 1,
+   "note": "needs 20 trading days",
+   "rf_source": "none"
+  },
+  "shadow_fills_last": [
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-ADBE-bp",
+    "fill_date": "2026-11-02",
+    "fill_price": 253.18,
+    "notional": 19748.04,
+    "open": 249.96,
+    "pass": "postopen",
+    "qty": 78.0,
+    "side": "buy",
+    "slippage_bps": 128.82061129780854,
+    "symbol": "ADBE",
+    "tif": "day"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-APA-bp",
+    "fill_date": "2026-11-02",
+    "fill_price": 50.8,
+    "notional": 18796.0,
+    "open": 51.58,
+    "pass": "postopen",
+    "qty": 370.0,
+    "side": "buy",
+    "slippage_bps": -151.2214036448234,
+    "symbol": "APA",
+    "tif": "day"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-BBY-bp",
+    "fill_date": "2026-11-02",
+    "fill_price": 96.3,
+    "notional": 19645.2,
+    "open": 94.69,
+    "pass": "postopen",
+    "qty": 204.0,
+    "side": "buy",
+    "slippage_bps": 170.02851409863683,
+    "symbol": "BBY",
+    "tif": "day"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-CL-bp",
+    "fill_date": "2026-11-02",
+    "fill_price": 96.38,
+    "notional": 19661.52,
+    "open": 96.305,
+    "pass": "postopen",
+    "qty": 204.0,
+    "side": "buy",
+    "slippage_bps": 7.787757644981408,
+    "symbol": "CL",
+    "tif": "day"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-CRL-bp",
+    "fill_date": "2026-11-02",
+    "fill_price": 356.51,
+    "notional": 19251.54,
+    "open": 368.42,
+    "pass": "postopen",
+    "qty": 54.0,
+    "side": "buy",
+    "slippage_bps": -323.27235220672156,
+    "symbol": "CRL",
+    "tif": "day"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-DDOG-bp",
+    "fill_date": "2026-11-02",
+    "fill_price": 224.44,
+    "notional": 18628.52,
+    "open": 235.51,
+    "pass": "postopen",
+    "qty": 83.0,
+    "side": "buy",
+    "slippage_bps": -470.04373487325336,
+    "symbol": "DDOG",
+    "tif": "day"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-DECK-bp",
+    "fill_date": "2026-11-02",
+    "fill_price": 83.558739,
+    "notional": 19886.979882,
+    "open": 82.03,
+    "pass": "postopen",
+    "qty": 238.0,
+    "side": "buy",
+    "slippage_bps": 186.36340363281656,
+    "symbol": "DECK",
+    "tif": "day"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-DLTR-bp",
+    "fill_date": "2026-11-02",
+    "fill_price": 135.95,
+    "notional": 19712.75,
+    "open": 134.74,
+    "pass": "postopen",
+    "qty": 145.0,
+    "side": "buy",
+    "slippage_bps": 89.8025827519655,
+    "symbol": "DLTR",
+    "tif": "day"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-DPZ-bp",
+    "fill_date": "2026-11-02",
+    "fill_price": 318.77,
+    "notional": 19763.739999999998,
+    "open": 315.085,
+    "pass": "postopen",
+    "qty": 62.0,
+    "side": "buy",
+    "slippage_bps": 116.95256835457135,
+    "symbol": "DPZ",
+    "tif": "day"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-DT-bp",
+    "fill_date": "2026-11-02",
+    "fill_price": 56.030826,
+    "notional": 18994.450014,
+    "open": 57.75,
+    "pass": "postopen",
+    "qty": 339.0,
+    "side": "buy",
+    "slippage_bps": -297.6924675324677,
+    "symbol": "DT",
+    "tif": "day"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-DXCM-bp",
+    "fill_date": "2026-11-02",
+    "fill_price": 83.8,
+    "notional": 19860.6,
+    "open": 82.94,
+    "pass": "postopen",
+    "qty": 237.0,
+    "side": "buy",
+    "slippage_bps": 103.68941403424259,
+    "symbol": "DXCM",
+    "tif": "day"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-EAT-bp",
+    "fill_date": "2026-11-02",
+    "fill_price": 214.57,
+    "notional": 19740.44,
+    "open": 214.26,
+    "pass": "postopen",
+    "qty": 92.0,
+    "side": "buy",
+    "slippage_bps": 14.468402875011943,
+    "symbol": "EAT",
+    "tif": "day"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-EL-bp",
+    "fill_date": "2026-11-02",
+    "fill_price": 109.0,
+    "notional": 19511.0,
+    "open": 112.26,
+    "pass": "postopen",
+    "qty": 179.0,
+    "side": "buy",
+    "slippage_bps": -290.3972920007136,
+    "symbol": "EL",
+    "tif": "day"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-EOG-bp",
+    "fill_date": "2026-11-02",
+    "fill_price": 161.73,
+    "notional": 18922.41,
+    "open": 162.35,
+    "pass": "postopen",
+    "qty": 117.0,
+    "side": "buy",
+    "slippage_bps": -38.189097628580356,
+    "symbol": "EOG",
+    "tif": "day"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-EXE-bp",
+    "fill_date": "2026-11-02",
+    "fill_price": 91.11,
+    "notional": 19588.65,
+    "open": 89.865,
+    "pass": "postopen",
+    "qty": 215.0,
+    "side": "buy",
+    "slippage_bps": 138.54114505090996,
+    "symbol": "EXE",
+    "tif": "day"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-FANG-bp",
+    "fill_date": "2026-11-02",
+    "fill_price": 206.89,
+    "notional": 19033.879999999997,
+    "open": 208.7,
+    "pass": "postopen",
+    "qty": 92.0,
+    "side": "buy",
+    "slippage_bps": -86.72735984667001,
+    "symbol": "FANG",
+    "tif": "day"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-FICO-bp",
+    "fill_date": "2026-11-02",
+    "fill_price": 725.19,
+    "notional": 18854.940000000002,
+    "open": 704.65,
+    "pass": "postopen",
+    "qty": 26.0,
+    "side": "buy",
+    "slippage_bps": 291.4922301851997,
+    "symbol": "FICO",
+    "tif": "day"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-FTNT-bp",
+    "fill_date": "2026-11-02",
+    "fill_price": 130.32979,
+    "notional": 18637.15997,
+    "open": 135.875,
+    "pass": "postopen",
+    "qty": 143.0,
+    "side": "buy",
+    "slippage_bps": -408.1111315547381,
+    "symbol": "FTNT",
+    "tif": "day"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-GM-bp",
+    "fill_date": "2026-11-02",
+    "fill_price": 88.89,
+    "notional": 19822.47,
+    "open": 88.5,
+    "pass": "postopen",
+    "qty": 223.0,
+    "side": "buy",
+    "slippage_bps": 44.06779661016991,
+    "symbol": "GM",
+    "tif": "day"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-HALO-bp",
+    "fill_date": "2026-11-02",
+    "fill_price": 129.19,
+    "notional": 19249.31,
+    "open": 130.5,
+    "pass": "postopen",
+    "qty": 149.0,
+    "side": "buy",
+    "slippage_bps": -100.38314176245234,
+    "symbol": "HALO",
+    "tif": "day"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-HCA-bp",
+    "fill_date": "2026-11-02",
+    "fill_price": 465.05,
+    "notional": 18602.0,
+    "open": 475.34,
+    "pass": "postopen",
+    "qty": 40.0,
+    "side": "buy",
+    "slippage_bps": -216.47662725627902,
+    "symbol": "HCA",
+    "tif": "day"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-HIMS-bp",
+    "fill_date": "2026-11-02",
+    "fill_price": 28.23,
+    "notional": 19958.61,
+    "open": 27.97,
+    "pass": "postopen",
+    "qty": 707.0,
+    "side": "buy",
+    "slippage_bps": 92.9567393636055,
+    "symbol": "HIMS",
+    "tif": "day"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-HUBS-bp",
+    "fill_date": "2026-11-02",
+    "fill_price": 233.75,
+    "notional": 19401.25,
+    "open": 233.82,
+    "pass": "postopen",
+    "qty": 83.0,
+    "side": "buy",
+    "slippage_bps": -2.9937558805914755,
+    "symbol": "HUBS",
+    "tif": "day"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-INTU-bp",
+    "fill_date": "2026-11-02",
+    "fill_price": 347.55,
+    "notional": 19810.350000000002,
+    "open": 340.25,
+    "pass": "postopen",
+    "qty": 57.0,
+    "side": "buy",
+    "slippage_bps": 214.54812637766275,
+    "symbol": "INTU",
+    "tif": "day"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-JBHT-bp",
+    "fill_date": "2026-11-02",
+    "fill_price": 225.121591,
+    "notional": 19810.700008,
+    "open": 222.81,
+    "pass": "postopen",
+    "qty": 88.0,
+    "side": "buy",
+    "slippage_bps": 103.74718369911662,
+    "symbol": "JBHT",
+    "tif": "day"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-KR-bp",
+    "fill_date": "2026-11-02",
+    "fill_price": 66.95,
+    "notional": 19616.350000000002,
+    "open": 66.36,
+    "pass": "postopen",
+    "qty": 293.0,
+    "side": "buy",
+    "slippage_bps": 88.90898131404424,
+    "symbol": "KR",
+    "tif": "day"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-LULU-bp",
+    "fill_date": "2026-11-02",
+    "fill_price": 108.82,
+    "notional": 19805.239999999998,
+    "open": 107.48,
+    "pass": "postopen",
+    "qty": 182.0,
+    "side": "buy",
+    "slippage_bps": 124.67435802009597,
+    "symbol": "LULU",
+    "tif": "day"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-MDB-bp",
+    "fill_date": "2026-11-02",
+    "fill_price": 341.194545,
+    "notional": 18765.699975,
+    "open": 351.55,
+    "pass": "postopen",
+    "qty": 55.0,
+    "side": "buy",
+    "slippage_bps": -294.5656378893469,
+    "symbol": "MDB",
+    "tif": "day"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-META-bp",
+    "fill_date": "2026-11-02",
+    "fill_price": 619.38,
+    "notional": 19200.78,
+    "open": 614.44,
+    "pass": "postopen",
+    "qty": 31.0,
+    "side": "buy",
+    "slippage_bps": 80.3984115617462,
+    "symbol": "META",
+    "tif": "day"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-NET-bp",
+    "fill_date": "2026-11-02",
+    "fill_price": 268.1,
+    "notional": 18498.9,
+    "open": 282.27,
+    "pass": "postopen",
+    "qty": 69.0,
+    "side": "buy",
+    "slippage_bps": -502.0016296453733,
+    "symbol": "NET",
+    "tif": "day"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-QCOM-bp",
+    "fill_date": "2026-11-02",
+    "fill_price": 168.08,
+    "notional": 19833.440000000002,
+    "open": 166.44,
+    "pass": "postopen",
+    "qty": 118.0,
+    "side": "buy",
+    "slippage_bps": 98.53400624849851,
+    "symbol": "QCOM",
+    "tif": "day"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-RBRK-bp",
+    "fill_date": "2026-11-02",
+    "fill_price": 116.83,
+    "notional": 18342.31,
+    "open": 123.79,
+    "pass": "postopen",
+    "qty": 157.0,
+    "side": "buy",
+    "slippage_bps": -562.2425074723325,
+    "symbol": "RBRK",
+    "tif": "day"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-RDDT-bp",
+    "fill_date": "2026-11-02",
+    "fill_price": 93.49,
+    "notional": 19819.879999999997,
+    "open": 92.21,
+    "pass": "postopen",
+    "qty": 212.0,
+    "side": "buy",
+    "slippage_bps": 138.81357770306968,
+    "symbol": "RDDT",
+    "tif": "day"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-TEAM-bp",
+    "fill_date": "2026-11-02",
+    "fill_price": 187.598515,
+    "notional": 18947.450015,
+    "open": 193.73,
+    "pass": "postopen",
+    "qty": 101.0,
+    "side": "buy",
+    "slippage_bps": -316.49641253290616,
+    "symbol": "TEAM",
+    "tif": "day"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-TMUS-bp",
+    "fill_date": "2026-11-02",
+    "fill_price": 157.87,
+    "notional": 19575.88,
+    "open": 153.66,
+    "pass": "postopen",
+    "qty": 124.0,
+    "side": "buy",
+    "slippage_bps": 273.9815176363414,
+    "symbol": "TMUS",
+    "tif": "day"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-TPR-bp",
+    "fill_date": "2026-11-02",
+    "fill_price": 117.89,
+    "notional": 19805.52,
+    "open": 117.7,
+    "pass": "postopen",
+    "qty": 168.0,
+    "side": "buy",
+    "slippage_bps": 16.142735768904792,
+    "symbol": "TPR",
+    "tif": "day"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-TTD-bp",
+    "fill_date": "2026-11-02",
+    "fill_price": 12.53,
+    "notional": 19972.82,
+    "open": 12.375,
+    "pass": "postopen",
+    "qty": 1594.0,
+    "side": "buy",
+    "slippage_bps": 125.25252525252384,
+    "symbol": "TTD",
+    "tif": "day"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-ULTA-bp",
+    "fill_date": "2026-11-02",
+    "fill_price": 636.63,
+    "notional": 18462.27,
+    "open": 640.1,
+    "pass": "postopen",
+    "qty": 29.0,
+    "side": "buy",
+    "slippage_bps": -54.21027964380598,
+    "symbol": "ULTA",
+    "tif": "day"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-W-bp",
+    "fill_date": "2026-11-02",
+    "fill_price": 118.19,
+    "notional": 19855.92,
+    "open": 121.0,
+    "pass": "postopen",
+    "qty": 168.0,
+    "side": "buy",
+    "slippage_bps": -232.2314049586782,
+    "symbol": "W",
+    "tif": "day"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-WMT-bp",
+    "fill_date": "2026-11-02",
+    "fill_price": 125.09,
+    "notional": 19764.22,
+    "open": 124.095,
+    "pass": "postopen",
+    "qty": 158.0,
+    "side": "buy",
+    "slippage_bps": 80.1805068697381,
+    "symbol": "WMT",
+    "tif": "day"
+   }
+  ],
+  "shadow_slippage_all": {
+   "mean_bps": null,
+   "n": 0,
+   "weighted_bps": null
+  },
+  "shadow_slippage_last": {
+   "mean_bps": null,
+   "n": 0,
+   "weighted_bps": null
+  },
+  "shadow_slippage_postopen": {
+   "max_abs_bps": 562.2425074723325,
+   "mean_bps": -40.4275784994518,
+   "n": 40,
+   "weighted_bps": -36.416522951753805
+  },
+  "sim_equity_last": 994237.9801375006,
+  "spy_return": -0.0047901339120308695,
+  "spy_total_return": -0.0047901339120308695,
+  "start_equity": 1000000.0,
+  "start_session": "2026-10-30",
+  "tracking": {
+   "cumulative_gap": -0.0026865501375005207,
+   "days": 1,
+   "last_day_gap": -0.0026865501375005207,
+   "paper_return": -0.008448569999999989,
+   "sim_return": -0.005762019862499468,
+   "te_annualized": null
+  }
+ },
+ "plan": {
+  "buy_notional": 194678.77000000002,
+  "buy_scale": 1.0,
+  "effective_targets": {
+   "ADBE": 0.0198,
+   "ADSK": 0.0198,
+   "APA": 0.0198,
+   "BBY": 0.0198,
+   "CL": 0.0198,
+   "CMG": 0.0198,
+   "CRL": 0.0198,
+   "DASH": 0.0198,
+   "DDOG": 0.0198,
+   "DECK": 0.0198,
+   "DKNG": 0.0198,
+   "DLTR": 0.0198,
+   "DPZ": 0.0198,
+   "DT": 0.0198,
+   "DXCM": 0.0198,
+   "EAT": 0.0198,
+   "EL": 0.0198,
+   "EOG": 0.0198,
+   "ETSY": 0.0198,
+   "EXE": 0.0198,
+   "EXPE": 0.0198,
+   "FANG": 0.0198,
+   "FICO": 0.0198,
+   "FTNT": 0.0198,
+   "GM": 0.0198,
+   "HALO": 0.0198,
+   "HCA": 0.0198,
+   "HIMS": 0.0198,
+   "HUBS": 0.0198,
+   "IDXX": 0.0198,
+   "INTU": 0.0198,
+   "JBHT": 0.0198,
+   "KR": 0.0198,
+   "LULU": 0.0198,
+   "MDB": 0.0198,
+   "META": 0.0198,
+   "NET": 0.0198,
+   "PINS": 0.0198,
+   "QCOM": 0.0198,
+   "RBRK": 0.0198,
+   "RDDT": 0.0198,
+   "TEAM": 0.0198,
+   "TMUS": 0.0198,
+   "TOST": 0.0198,
+   "TPR": 0.0198,
+   "TTD": 0.0198,
+   "ULTA": 0.0198,
+   "W": 0.0198,
+   "WMT": 0.0198,
+   "WSM": 0.0198
+  },
+  "equity_used": 986532.35,
+  "notes": [],
+  "sell_notional": 0,
+  "turnover": 0.1973364279437973,
+  "turnover_limit": 1.05
+ },
+ "positions": {
+  "ADBE": {
+   "price": 251.47,
+   "qty": 78.0,
+   "value": 19614.66,
+   "weight": 0.019882429603043428
+  },
+  "APA": {
+   "price": 48.82,
+   "qty": 370.0,
+   "value": 18063.4,
+   "weight": 0.018309992571454957
+  },
+  "BBY": {
+   "price": 96.14,
+   "qty": 204.0,
+   "value": 19612.56,
+   "weight": 0.019880300934885714
+  },
+  "CL": {
+   "price": 97.43,
+   "qty": 204.0,
+   "value": 19875.72,
+   "weight": 0.020147053464592418
+  },
+  "CRL": {
+   "price": 338.54,
+   "qty": 54.0,
+   "value": 18281.16,
+   "weight": 0.018530725322894886
+  },
+  "DDOG": {
+   "price": 216.1,
+   "qty": 83.0,
+   "value": 17936.3,
+   "weight": 0.01818115746533806
+  },
+  "DECK": {
+   "price": 85.0,
+   "qty": 238.0,
+   "value": 20230.0,
+   "weight": 0.02050616991931385
+  },
+  "DLTR": {
+   "price": 138.6,
+   "qty": 145.0,
+   "value": 20097.0,
+   "weight": 0.02037135426932528
+  },
+  "DPZ": {
+   "price": 322.35,
+   "qty": 62.0,
+   "value": 19985.7,
+   "weight": 0.020258534856966427
+  },
+  "DT": {
+   "price": 55.13,
+   "qty": 339.0,
+   "value": 18689.07,
+   "weight": 0.018944203907758323
+  },
+  "DXCM": {
+   "price": 84.76,
+   "qty": 237.0,
+   "value": 20088.120000000003,
+   "weight": 0.020362353043972662
+  },
+  "EAT": {
+   "price": 211.84,
+   "qty": 92.0,
+   "value": 19489.28,
+   "weight": 0.01975533797751285
+  },
+  "EL": {
+   "price": 104.77,
+   "qty": 179.0,
+   "value": 18753.829999999998,
+   "weight": 0.019009847979136213
+  },
+  "EOG": {
+   "price": 157.89,
+   "qty": 117.0,
+   "value": 18473.129999999997,
+   "weight": 0.018725316002055074
+  },
+  "EXE": {
+   "price": 89.46,
+   "qty": 215.0,
+   "value": 19233.899999999998,
+   "weight": 0.019496471656504723
+  },
+  "FANG": {
+   "price": 199.74,
+   "qty": 92.0,
+   "value": 18376.08,
+   "weight": 0.01862694112362357
+  },
+  "FICO": {
+   "price": 724.19,
+   "qty": 26.0,
+   "value": 18828.940000000002,
+   "weight": 0.01908598334357713
+  },
+  "FTNT": {
+   "price": 126.21,
+   "qty": 143.0,
+   "value": 18048.03,
+   "weight": 0.018294412747843495
+  },
+  "GM": {
+   "price": 89.94,
+   "qty": 223.0,
+   "value": 20056.62,
+   "weight": 0.020330423021606946
+  },
+  "HALO": {
+   "price": 128.95,
+   "qty": 149.0,
+   "value": 19213.55,
+   "weight": 0.01947584384840497
+  },
+  "HCA": {
+   "price": 467.73,
+   "qty": 40.0,
+   "value": 18709.2,
+   "weight": 0.01896460871252727
+  },
+  "HIMS": {
+   "price": 25.24,
+   "qty": 707.0,
+   "value": 17844.68,
+   "weight": 0.0180882867145715
+  },
+  "HUBS": {
+   "price": 233.49,
+   "qty": 83.0,
+   "value": 19379.670000000002,
+   "weight": 0.019644231636195206
+  },
+  "INTU": {
+   "price": 352.1,
+   "qty": 57.0,
+   "value": 20069.7,
+   "weight": 0.020343681583274993
+  },
+  "JBHT": {
+   "price": 223.8,
+   "qty": 88.0,
+   "value": 19694.4,
+   "weight": 0.01996325817394635
+  },
+  "KR": {
+   "price": 68.36,
+   "qty": 293.0,
+   "value": 20029.48,
+   "weight": 0.020302912519797246
+  },
+  "LULU": {
+   "price": 107.83,
+   "qty": 182.0,
+   "value": 19625.06,
+   "weight": 0.019892971578681633
+  },
+  "MDB": {
+   "price": 330.43,
+   "qty": 55.0,
+   "value": 18173.65,
+   "weight": 0.018421747649734956
+  },
+  "META": {
+   "price": 606.73,
+   "qty": 31.0,
+   "value": 18808.63,
+   "weight": 0.01906539608153752
+  },
+  "NET": {
+   "price": 265.17,
+   "qty": 69.0,
+   "value": 18296.73,
+   "weight": 0.018546507876807082
+  },
+  "QCOM": {
+   "price": 162.08,
+   "qty": 118.0,
+   "value": 19125.440000000002,
+   "weight": 0.019386531014416307
+  },
+  "RBRK": {
+   "price": 114.67,
+   "qty": 157.0,
+   "value": 18003.19,
+   "weight": 0.018248960614418778
+  },
+  "RDDT": {
+   "price": 90.97,
+   "qty": 212.0,
+   "value": 19285.64,
+   "weight": 0.01954891798530479
+  },
+  "TEAM": {
+   "price": 187.08,
+   "qty": 101.0,
+   "value": 18895.08,
+   "weight": 0.019153026254030092
+  },
+  "TMUS": {
+   "price": 160.15,
+   "qty": 124.0,
+   "value": 19858.600000000002,
+   "weight": 0.020129699750849533
+  },
+  "TPR": {
+   "price": 120.76,
+   "qty": 168.0,
+   "value": 20287.68,
+   "weight": 0.020564637338045734
+  },
+  "TTD": {
+   "price": 12.55,
+   "qty": 1594.0,
+   "value": 20004.7,
+   "weight": 0.02027779423553622
+  },
+  "ULTA": {
+   "price": 637.57,
+   "qty": 29.0,
+   "value": 18489.530000000002,
+   "weight": 0.018741939886715325
+  },
+  "W": {
+   "price": 113.14,
+   "qty": 168.0,
+   "value": 19007.52,
+   "weight": 0.01926700122910313
+  },
+  "WMT": {
+   "price": 127.69,
+   "qty": 158.0,
+   "value": 20175.02,
+   "weight": 0.020450439359641883
+  }
+ },
+ "previous_orders": [
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-ADBE-bp",
+   "filled_avg_price": 253.18,
+   "filled_qty": 78.0,
+   "limit_price": 255.23,
+   "order_type": "limit",
+   "qty": 78.0,
+   "side": "buy",
+   "status": "filled",
+   "symbol": "ADBE"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-ADBE-bw",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 255.23,
+   "order_type": "limit",
+   "qty": 78.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "ADBE"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-ADSK-bp",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 254.6,
+   "order_type": "limit",
+   "qty": 78.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "ADSK"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-ADSK-bw",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 254.6,
+   "order_type": "limit",
+   "qty": 78.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "ADSK"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-APA-bp",
+   "filled_avg_price": 50.8,
+   "filled_qty": 370.0,
+   "limit_price": 53.87,
+   "order_type": "limit",
+   "qty": 370.0,
+   "side": "buy",
+   "status": "filled",
+   "symbol": "APA"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-APA-bw",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 53.87,
+   "order_type": "limit",
+   "qty": 370.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "APA"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-BBY-bp",
+   "filled_avg_price": 96.3,
+   "filled_qty": 204.0,
+   "limit_price": 97.56,
+   "order_type": "limit",
+   "qty": 204.0,
+   "side": "buy",
+   "status": "filled",
+   "symbol": "BBY"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-BBY-bw",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 97.56,
+   "order_type": "limit",
+   "qty": 204.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "BBY"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-CL-bp",
+   "filled_avg_price": 96.38,
+   "filled_qty": 204.0,
+   "limit_price": 97.19,
+   "order_type": "limit",
+   "qty": 204.0,
+   "side": "buy",
+   "status": "filled",
+   "symbol": "CL"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-CL-bw",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 97.19,
+   "order_type": "limit",
+   "qty": 204.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "CL"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-CMG-bp",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 32.52,
+   "order_type": "limit",
+   "qty": 613.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "CMG"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-CMG-bw",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 32.52,
+   "order_type": "limit",
+   "qty": 613.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "CMG"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-CRL-bp",
+   "filled_avg_price": 356.51,
+   "filled_qty": 54.0,
+   "limit_price": 366.59,
+   "order_type": "limit",
+   "qty": 54.0,
+   "side": "buy",
+   "status": "filled",
+   "symbol": "CRL"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-CRL-bw",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 366.59,
+   "order_type": "limit",
+   "qty": 54.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "CRL"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-DASH-bp",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 182.56,
+   "order_type": "limit",
+   "qty": 108.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "DASH"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-DASH-bw",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 182.56,
+   "order_type": "limit",
+   "qty": 108.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "DASH"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-DDOG-bp",
+   "filled_avg_price": 224.44,
+   "filled_qty": 83.0,
+   "limit_price": 239.97,
+   "order_type": "limit",
+   "qty": 83.0,
+   "side": "buy",
+   "status": "filled",
+   "symbol": "DDOG"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-DDOG-bw",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 239.97,
+   "order_type": "limit",
+   "qty": 83.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "DDOG"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-DECK-bp",
+   "filled_avg_price": 83.558739,
+   "filled_qty": 238.0,
+   "limit_price": 83.62,
+   "order_type": "limit",
+   "qty": 238.0,
+   "side": "buy",
+   "status": "filled",
+   "symbol": "DECK"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-DECK-bw",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 83.62,
+   "order_type": "limit",
+   "qty": 238.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "DECK"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-DKNG-bp",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 21.32,
+   "order_type": "limit",
+   "qty": 936.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "DKNG"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-DKNG-bw",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 21.32,
+   "order_type": "limit",
+   "qty": 936.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "DKNG"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-DLTR-bp",
+   "filled_avg_price": 135.95,
+   "filled_qty": 145.0,
+   "limit_price": 136.54,
+   "order_type": "limit",
+   "qty": 145.0,
+   "side": "buy",
+   "status": "filled",
+   "symbol": "DLTR"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-DLTR-bw",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 136.54,
+   "order_type": "limit",
+   "qty": 145.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "DLTR"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-DPZ-bp",
+   "filled_avg_price": 318.77,
+   "filled_qty": 62.0,
+   "limit_price": 319.98,
+   "order_type": "limit",
+   "qty": 62.0,
+   "side": "buy",
+   "status": "filled",
+   "symbol": "DPZ"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-DPZ-bw",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 319.98,
+   "order_type": "limit",
+   "qty": 62.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "DPZ"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-DT-bp",
+   "filled_avg_price": 56.030826,
+   "filled_qty": 339.0,
+   "limit_price": 58.84,
+   "order_type": "limit",
+   "qty": 339.0,
+   "side": "buy",
+   "status": "filled",
+   "symbol": "DT"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-DT-bw",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 58.84,
+   "order_type": "limit",
+   "qty": 339.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "DT"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-DXCM-bp",
+   "filled_avg_price": 83.8,
+   "filled_qty": 237.0,
+   "limit_price": 83.93,
+   "order_type": "limit",
+   "qty": 237.0,
+   "side": "buy",
+   "status": "filled",
+   "symbol": "DXCM"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-DXCM-bw",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 83.93,
+   "order_type": "limit",
+   "qty": 237.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "DXCM"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-EAT-bp",
+   "filled_avg_price": 214.57,
+   "filled_qty": 92.0,
+   "limit_price": 216.42,
+   "order_type": "limit",
+   "qty": 92.0,
+   "side": "buy",
+   "status": "filled",
+   "symbol": "EAT"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-EAT-bw",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 216.42,
+   "order_type": "limit",
+   "qty": 92.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "EAT"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-EL-bp",
+   "filled_avg_price": 109.0,
+   "filled_qty": 179.0,
+   "limit_price": 111.41,
+   "order_type": "limit",
+   "qty": 179.0,
+   "side": "buy",
+   "status": "filled",
+   "symbol": "EL"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-EL-bw",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 111.41,
+   "order_type": "limit",
+   "qty": 179.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "EL"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-EOG-bp",
+   "filled_avg_price": 161.73,
+   "filled_qty": 117.0,
+   "limit_price": 168.85,
+   "order_type": "limit",
+   "qty": 117.0,
+   "side": "buy",
+   "status": "filled",
+   "symbol": "EOG"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-EOG-bw",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 168.85,
+   "order_type": "limit",
+   "qty": 117.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "EOG"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-ETSY-bp",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 90.73,
+   "order_type": "limit",
+   "qty": 219.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "ETSY"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-ETSY-bw",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 90.73,
+   "order_type": "limit",
+   "qty": 219.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "ETSY"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-EXE-bp",
+   "filled_avg_price": 91.11,
+   "filled_qty": 215.0,
+   "limit_price": 92.36,
+   "order_type": "limit",
+   "qty": 215.0,
+   "side": "buy",
+   "status": "filled",
+   "symbol": "EXE"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-EXE-bw",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 92.36,
+   "order_type": "limit",
+   "qty": 215.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "EXE"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-EXPE-bp",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 291.64,
+   "order_type": "limit",
+   "qty": 68.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "EXPE"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-EXPE-bw",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 291.64,
+   "order_type": "limit",
+   "qty": 68.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "EXPE"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-FANG-bp",
+   "filled_avg_price": 206.89,
+   "filled_qty": 92.0,
+   "limit_price": 216.32,
+   "order_type": "limit",
+   "qty": 92.0,
+   "side": "buy",
+   "status": "filled",
+   "symbol": "FANG"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-FANG-bw",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 216.32,
+   "order_type": "limit",
+   "qty": 92.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "FANG"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-FICO-bp",
+   "filled_avg_price": 725.19,
+   "filled_qty": 26.0,
+   "limit_price": 725.45,
+   "order_type": "limit",
+   "qty": 26.0,
+   "side": "buy",
+   "status": "filled",
+   "symbol": "FICO"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-FICO-bw",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 725.45,
+   "order_type": "limit",
+   "qty": 26.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "FICO"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-FTNT-bp",
+   "filled_avg_price": 130.32979,
+   "filled_qty": 143.0,
+   "limit_price": 138.8,
+   "order_type": "limit",
+   "qty": 143.0,
+   "side": "buy",
+   "status": "filled",
+   "symbol": "FTNT"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-FTNT-bw",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 138.8,
+   "order_type": "limit",
+   "qty": 143.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "FTNT"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-GM-bp",
+   "filled_avg_price": 88.89,
+   "filled_qty": 223.0,
+   "limit_price": 89.14,
+   "order_type": "limit",
+   "qty": 223.0,
+   "side": "buy",
+   "status": "filled",
+   "symbol": "GM"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-GM-bw",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 89.14,
+   "order_type": "limit",
+   "qty": 223.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "GM"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-HALO-bp",
+   "filled_avg_price": 129.19,
+   "filled_qty": 149.0,
+   "limit_price": 133.52,
+   "order_type": "limit",
+   "qty": 149.0,
+   "side": "buy",
+   "status": "filled",
+   "symbol": "HALO"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-HALO-bw",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 133.52,
+   "order_type": "limit",
+   "qty": 149.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "HALO"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-HCA-bp",
+   "filled_avg_price": 465.05,
+   "filled_qty": 40.0,
+   "limit_price": 482.65,
+   "order_type": "limit",
+   "qty": 40.0,
+   "side": "buy",
+   "status": "filled",
+   "symbol": "HCA"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-HCA-bw",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 482.65,
+   "order_type": "limit",
+   "qty": 40.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "HCA"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-HIMS-bp",
+   "filled_avg_price": 28.23,
+   "filled_qty": 707.0,
+   "limit_price": 28.23,
+   "order_type": "limit",
+   "qty": 707.0,
+   "side": "buy",
+   "status": "filled",
+   "symbol": "HIMS"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-HIMS-bw",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 28.23,
+   "order_type": "limit",
+   "qty": 707.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "HIMS"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-HUBS-bp",
+   "filled_avg_price": 233.75,
+   "filled_qty": 83.0,
+   "limit_price": 239.56,
+   "order_type": "limit",
+   "qty": 83.0,
+   "side": "buy",
+   "status": "filled",
+   "symbol": "HUBS"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-HUBS-bw",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 239.56,
+   "order_type": "limit",
+   "qty": 83.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "HUBS"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-IDXX-bp",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 562.23,
+   "order_type": "limit",
+   "qty": 34.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "IDXX"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-IDXX-bw",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 562.23,
+   "order_type": "limit",
+   "qty": 34.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "IDXX"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-INTU-bp",
+   "filled_avg_price": 347.55,
+   "filled_qty": 57.0,
+   "limit_price": 347.91,
+   "order_type": "limit",
+   "qty": 57.0,
+   "side": "buy",
+   "status": "filled",
+   "symbol": "INTU"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-INTU-bw",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 347.91,
+   "order_type": "limit",
+   "qty": 57.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "INTU"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-JBHT-bp",
+   "filled_avg_price": 225.121591,
+   "filled_qty": 88.0,
+   "limit_price": 225.5,
+   "order_type": "limit",
+   "qty": 88.0,
+   "side": "buy",
+   "status": "filled",
+   "symbol": "JBHT"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-JBHT-bw",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 225.5,
+   "order_type": "limit",
+   "qty": 88.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "JBHT"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-KR-bp",
+   "filled_avg_price": 66.95,
+   "filled_qty": 293.0,
+   "limit_price": 68.09,
+   "order_type": "limit",
+   "qty": 293.0,
+   "side": "buy",
+   "status": "filled",
+   "symbol": "KR"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-KR-bw",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 68.09,
+   "order_type": "limit",
+   "qty": 293.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "KR"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-LULU-bp",
+   "filled_avg_price": 108.82,
+   "filled_qty": 182.0,
+   "limit_price": 109.38,
+   "order_type": "limit",
+   "qty": 182.0,
+   "side": "buy",
+   "status": "filled",
+   "symbol": "LULU"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-LULU-bw",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 109.38,
+   "order_type": "limit",
+   "qty": 182.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "LULU"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-MDB-bp",
+   "filled_avg_price": 341.194545,
+   "filled_qty": 55.0,
+   "limit_price": 360.01,
+   "order_type": "limit",
+   "qty": 55.0,
+   "side": "buy",
+   "status": "filled",
+   "symbol": "MDB"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-MDB-bw",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 360.01,
+   "order_type": "limit",
+   "qty": 55.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "MDB"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-META-bp",
+   "filled_avg_price": 619.38,
+   "filled_qty": 31.0,
+   "limit_price": 627.28,
+   "order_type": "limit",
+   "qty": 31.0,
+   "side": "buy",
+   "status": "filled",
+   "symbol": "META"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-META-bw",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 627.28,
+   "order_type": "limit",
+   "qty": 31.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "META"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-NET-bp",
+   "filled_avg_price": 268.1,
+   "filled_qty": 69.0,
+   "limit_price": 286.31,
+   "order_type": "limit",
+   "qty": 69.0,
+   "side": "buy",
+   "status": "filled",
+   "symbol": "NET"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-NET-bw",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 286.31,
+   "order_type": "limit",
+   "qty": 69.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "NET"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-PINS-bp",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 19.74,
+   "order_type": "limit",
+   "qty": 1011.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "PINS"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-PINS-bw",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 19.74,
+   "order_type": "limit",
+   "qty": 1011.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "PINS"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-QCOM-bp",
+   "filled_avg_price": 168.08,
+   "filled_qty": 118.0,
+   "limit_price": 168.08,
+   "order_type": "limit",
+   "qty": 118.0,
+   "side": "buy",
+   "status": "filled",
+   "symbol": "QCOM"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-QCOM-bw",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 168.08,
+   "order_type": "limit",
+   "qty": 118.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "QCOM"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-RBRK-bp",
+   "filled_avg_price": 116.83,
+   "filled_qty": 157.0,
+   "limit_price": 126.63,
+   "order_type": "limit",
+   "qty": 157.0,
+   "side": "buy",
+   "status": "filled",
+   "symbol": "RBRK"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-RBRK-bw",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 126.63,
+   "order_type": "limit",
+   "qty": 157.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "RBRK"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-RDDT-bp",
+   "filled_avg_price": 93.49,
+   "filled_qty": 212.0,
+   "limit_price": 93.56,
+   "order_type": "limit",
+   "qty": 212.0,
+   "side": "buy",
+   "status": "filled",
+   "symbol": "RDDT"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-RDDT-bw",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 93.56,
+   "order_type": "limit",
+   "qty": 212.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "RDDT"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-TEAM-bp",
+   "filled_avg_price": 187.598515,
+   "filled_qty": 101.0,
+   "limit_price": 195.55,
+   "order_type": "limit",
+   "qty": 101.0,
+   "side": "buy",
+   "status": "filled",
+   "symbol": "TEAM"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-TEAM-bw",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 195.55,
+   "order_type": "limit",
+   "qty": 101.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "TEAM"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-TMUS-bp",
+   "filled_avg_price": 157.87,
+   "filled_qty": 124.0,
+   "limit_price": 159.56,
+   "order_type": "limit",
+   "qty": 124.0,
+   "side": "buy",
+   "status": "filled",
+   "symbol": "TMUS"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-TMUS-bw",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 159.56,
+   "order_type": "limit",
+   "qty": 124.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "TMUS"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-TOST-bp",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 32.31,
+   "order_type": "limit",
+   "qty": 618.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "TOST"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-TOST-bw",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 32.31,
+   "order_type": "limit",
+   "qty": 618.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "TOST"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-TPR-bp",
+   "filled_avg_price": 117.89,
+   "filled_qty": 168.0,
+   "limit_price": 118.61,
+   "order_type": "limit",
+   "qty": 168.0,
+   "side": "buy",
+   "status": "filled",
+   "symbol": "TPR"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-TPR-bw",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 118.61,
+   "order_type": "limit",
+   "qty": 168.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "TPR"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-TTD-bp",
+   "filled_avg_price": 12.53,
+   "filled_qty": 1594.0,
+   "limit_price": 12.53,
+   "order_type": "limit",
+   "qty": 1594.0,
+   "side": "buy",
+   "status": "filled",
+   "symbol": "TTD"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-TTD-bw",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 12.53,
+   "order_type": "limit",
+   "qty": 1594.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "TTD"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-ULTA-bp",
+   "filled_avg_price": 636.63,
+   "filled_qty": 29.0,
+   "limit_price": 653.23,
+   "order_type": "limit",
+   "qty": 29.0,
+   "side": "buy",
+   "status": "filled",
+   "symbol": "ULTA"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-ULTA-bw",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 653.23,
+   "order_type": "limit",
+   "qty": 29.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "ULTA"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-W-bp",
+   "filled_avg_price": 118.19,
+   "filled_qty": 168.0,
+   "limit_price": 118.22,
+   "order_type": "limit",
+   "qty": 168.0,
+   "side": "buy",
+   "status": "filled",
+   "symbol": "W"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-W-bw",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 118.22,
+   "order_type": "limit",
+   "qty": 168.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "W"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-WMT-bp",
+   "filled_avg_price": 125.09,
+   "filled_qty": 158.0,
+   "limit_price": 125.98,
+   "order_type": "limit",
+   "qty": 158.0,
+   "side": "buy",
+   "status": "filled",
+   "symbol": "WMT"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-WMT-bw",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 125.98,
+   "order_type": "limit",
+   "qty": 158.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "WMT"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-WSM-bp",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 257.77,
+   "order_type": "limit",
+   "qty": 77.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "WSM"
+  },
+  {
+   "client_order_id": "ab-20261102-slot3-6b7c49-WSM-bw",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 257.77,
+   "order_type": "limit",
+   "qty": 77.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "WSM"
+  }
+ ],
+ "rebalance_config": {
+  "band": 0.002,
+  "cash_buffer": 0.01,
+  "min_fractional_notional": 1.0,
+  "min_notional": 25.0,
+  "order_style": "opg_whole",
+  "qty_decimals": 6
+ },
+ "reconciliation": {
+  "broker": {
+   "ADBE": 78.0,
+   "APA": 370.0,
+   "BBY": 204.0,
+   "CL": 204.0,
+   "CRL": 54.0,
+   "DDOG": 83.0,
+   "DECK": 238.0,
+   "DLTR": 145.0,
+   "DPZ": 62.0,
+   "DT": 339.0,
+   "DXCM": 237.0,
+   "EAT": 92.0,
+   "EL": 179.0,
+   "EOG": 117.0,
+   "EXE": 215.0,
+   "FANG": 92.0,
+   "FICO": 26.0,
+   "FTNT": 143.0,
+   "GM": 223.0,
+   "HALO": 149.0,
+   "HCA": 40.0,
+   "HIMS": 707.0,
+   "HUBS": 83.0,
+   "INTU": 57.0,
+   "JBHT": 88.0,
+   "KR": 293.0,
+   "LULU": 182.0,
+   "MDB": 55.0,
+   "META": 31.0,
+   "NET": 69.0,
+   "QCOM": 118.0,
+   "RBRK": 157.0,
+   "RDDT": 212.0,
+   "TEAM": 101.0,
+   "TMUS": 124.0,
+   "TPR": 168.0,
+   "TTD": 1594.0,
+   "ULTA": 29.0,
+   "W": 168.0,
+   "WMT": 158.0
+  },
+  "collar_unfilled": [
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-ADBE-bw",
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "kind": "zero_fill",
+    "limit_price": 255.23,
+    "qty": 78.0,
+    "side": "buy",
+    "status": "expired",
+    "symbol": "ADBE"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-ADSK-bp",
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "kind": "zero_fill",
+    "limit_price": 254.6,
+    "qty": 78.0,
+    "side": "buy",
+    "status": "expired",
+    "symbol": "ADSK"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-ADSK-bw",
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "kind": "zero_fill",
+    "limit_price": 254.6,
+    "qty": 78.0,
+    "side": "buy",
+    "status": "expired",
+    "symbol": "ADSK"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-APA-bw",
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "kind": "zero_fill",
+    "limit_price": 53.87,
+    "qty": 370.0,
+    "side": "buy",
+    "status": "expired",
+    "symbol": "APA"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-BBY-bw",
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "kind": "zero_fill",
+    "limit_price": 97.56,
+    "qty": 204.0,
+    "side": "buy",
+    "status": "expired",
+    "symbol": "BBY"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-CL-bw",
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "kind": "zero_fill",
+    "limit_price": 97.19,
+    "qty": 204.0,
+    "side": "buy",
+    "status": "expired",
+    "symbol": "CL"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-CMG-bp",
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "kind": "zero_fill",
+    "limit_price": 32.52,
+    "qty": 613.0,
+    "side": "buy",
+    "status": "expired",
+    "symbol": "CMG"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-CMG-bw",
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "kind": "zero_fill",
+    "limit_price": 32.52,
+    "qty": 613.0,
+    "side": "buy",
+    "status": "expired",
+    "symbol": "CMG"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-CRL-bw",
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "kind": "zero_fill",
+    "limit_price": 366.59,
+    "qty": 54.0,
+    "side": "buy",
+    "status": "expired",
+    "symbol": "CRL"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-DASH-bp",
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "kind": "zero_fill",
+    "limit_price": 182.56,
+    "qty": 108.0,
+    "side": "buy",
+    "status": "expired",
+    "symbol": "DASH"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-DASH-bw",
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "kind": "zero_fill",
+    "limit_price": 182.56,
+    "qty": 108.0,
+    "side": "buy",
+    "status": "expired",
+    "symbol": "DASH"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-DDOG-bw",
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "kind": "zero_fill",
+    "limit_price": 239.97,
+    "qty": 83.0,
+    "side": "buy",
+    "status": "expired",
+    "symbol": "DDOG"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-DECK-bw",
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "kind": "zero_fill",
+    "limit_price": 83.62,
+    "qty": 238.0,
+    "side": "buy",
+    "status": "expired",
+    "symbol": "DECK"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-DKNG-bp",
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "kind": "zero_fill",
+    "limit_price": 21.32,
+    "qty": 936.0,
+    "side": "buy",
+    "status": "expired",
+    "symbol": "DKNG"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-DKNG-bw",
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "kind": "zero_fill",
+    "limit_price": 21.32,
+    "qty": 936.0,
+    "side": "buy",
+    "status": "expired",
+    "symbol": "DKNG"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-DLTR-bw",
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "kind": "zero_fill",
+    "limit_price": 136.54,
+    "qty": 145.0,
+    "side": "buy",
+    "status": "expired",
+    "symbol": "DLTR"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-DPZ-bw",
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "kind": "zero_fill",
+    "limit_price": 319.98,
+    "qty": 62.0,
+    "side": "buy",
+    "status": "expired",
+    "symbol": "DPZ"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-DT-bw",
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "kind": "zero_fill",
+    "limit_price": 58.84,
+    "qty": 339.0,
+    "side": "buy",
+    "status": "expired",
+    "symbol": "DT"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-DXCM-bw",
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "kind": "zero_fill",
+    "limit_price": 83.93,
+    "qty": 237.0,
+    "side": "buy",
+    "status": "expired",
+    "symbol": "DXCM"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-EAT-bw",
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "kind": "zero_fill",
+    "limit_price": 216.42,
+    "qty": 92.0,
+    "side": "buy",
+    "status": "expired",
+    "symbol": "EAT"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-EL-bw",
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "kind": "zero_fill",
+    "limit_price": 111.41,
+    "qty": 179.0,
+    "side": "buy",
+    "status": "expired",
+    "symbol": "EL"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-EOG-bw",
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "kind": "zero_fill",
+    "limit_price": 168.85,
+    "qty": 117.0,
+    "side": "buy",
+    "status": "expired",
+    "symbol": "EOG"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-ETSY-bp",
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "kind": "zero_fill",
+    "limit_price": 90.73,
+    "qty": 219.0,
+    "side": "buy",
+    "status": "expired",
+    "symbol": "ETSY"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-ETSY-bw",
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "kind": "zero_fill",
+    "limit_price": 90.73,
+    "qty": 219.0,
+    "side": "buy",
+    "status": "expired",
+    "symbol": "ETSY"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-EXE-bw",
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "kind": "zero_fill",
+    "limit_price": 92.36,
+    "qty": 215.0,
+    "side": "buy",
+    "status": "expired",
+    "symbol": "EXE"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-EXPE-bp",
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "kind": "zero_fill",
+    "limit_price": 291.64,
+    "qty": 68.0,
+    "side": "buy",
+    "status": "expired",
+    "symbol": "EXPE"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-EXPE-bw",
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "kind": "zero_fill",
+    "limit_price": 291.64,
+    "qty": 68.0,
+    "side": "buy",
+    "status": "expired",
+    "symbol": "EXPE"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-FANG-bw",
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "kind": "zero_fill",
+    "limit_price": 216.32,
+    "qty": 92.0,
+    "side": "buy",
+    "status": "expired",
+    "symbol": "FANG"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-FICO-bw",
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "kind": "zero_fill",
+    "limit_price": 725.45,
+    "qty": 26.0,
+    "side": "buy",
+    "status": "expired",
+    "symbol": "FICO"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-FTNT-bw",
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "kind": "zero_fill",
+    "limit_price": 138.8,
+    "qty": 143.0,
+    "side": "buy",
+    "status": "expired",
+    "symbol": "FTNT"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-GM-bw",
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "kind": "zero_fill",
+    "limit_price": 89.14,
+    "qty": 223.0,
+    "side": "buy",
+    "status": "expired",
+    "symbol": "GM"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-HALO-bw",
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "kind": "zero_fill",
+    "limit_price": 133.52,
+    "qty": 149.0,
+    "side": "buy",
+    "status": "expired",
+    "symbol": "HALO"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-HCA-bw",
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "kind": "zero_fill",
+    "limit_price": 482.65,
+    "qty": 40.0,
+    "side": "buy",
+    "status": "expired",
+    "symbol": "HCA"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-HIMS-bw",
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "kind": "zero_fill",
+    "limit_price": 28.23,
+    "qty": 707.0,
+    "side": "buy",
+    "status": "expired",
+    "symbol": "HIMS"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-HUBS-bw",
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "kind": "zero_fill",
+    "limit_price": 239.56,
+    "qty": 83.0,
+    "side": "buy",
+    "status": "expired",
+    "symbol": "HUBS"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-IDXX-bp",
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "kind": "zero_fill",
+    "limit_price": 562.23,
+    "qty": 34.0,
+    "side": "buy",
+    "status": "expired",
+    "symbol": "IDXX"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-IDXX-bw",
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "kind": "zero_fill",
+    "limit_price": 562.23,
+    "qty": 34.0,
+    "side": "buy",
+    "status": "expired",
+    "symbol": "IDXX"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-INTU-bw",
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "kind": "zero_fill",
+    "limit_price": 347.91,
+    "qty": 57.0,
+    "side": "buy",
+    "status": "expired",
+    "symbol": "INTU"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-JBHT-bw",
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "kind": "zero_fill",
+    "limit_price": 225.5,
+    "qty": 88.0,
+    "side": "buy",
+    "status": "expired",
+    "symbol": "JBHT"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-KR-bw",
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "kind": "zero_fill",
+    "limit_price": 68.09,
+    "qty": 293.0,
+    "side": "buy",
+    "status": "expired",
+    "symbol": "KR"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-LULU-bw",
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "kind": "zero_fill",
+    "limit_price": 109.38,
+    "qty": 182.0,
+    "side": "buy",
+    "status": "expired",
+    "symbol": "LULU"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-MDB-bw",
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "kind": "zero_fill",
+    "limit_price": 360.01,
+    "qty": 55.0,
+    "side": "buy",
+    "status": "expired",
+    "symbol": "MDB"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-META-bw",
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "kind": "zero_fill",
+    "limit_price": 627.28,
+    "qty": 31.0,
+    "side": "buy",
+    "status": "expired",
+    "symbol": "META"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-NET-bw",
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "kind": "zero_fill",
+    "limit_price": 286.31,
+    "qty": 69.0,
+    "side": "buy",
+    "status": "expired",
+    "symbol": "NET"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-PINS-bp",
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "kind": "zero_fill",
+    "limit_price": 19.74,
+    "qty": 1011.0,
+    "side": "buy",
+    "status": "expired",
+    "symbol": "PINS"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-PINS-bw",
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "kind": "zero_fill",
+    "limit_price": 19.74,
+    "qty": 1011.0,
+    "side": "buy",
+    "status": "expired",
+    "symbol": "PINS"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-QCOM-bw",
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "kind": "zero_fill",
+    "limit_price": 168.08,
+    "qty": 118.0,
+    "side": "buy",
+    "status": "expired",
+    "symbol": "QCOM"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-RBRK-bw",
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "kind": "zero_fill",
+    "limit_price": 126.63,
+    "qty": 157.0,
+    "side": "buy",
+    "status": "expired",
+    "symbol": "RBRK"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-RDDT-bw",
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "kind": "zero_fill",
+    "limit_price": 93.56,
+    "qty": 212.0,
+    "side": "buy",
+    "status": "expired",
+    "symbol": "RDDT"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-TEAM-bw",
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "kind": "zero_fill",
+    "limit_price": 195.55,
+    "qty": 101.0,
+    "side": "buy",
+    "status": "expired",
+    "symbol": "TEAM"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-TMUS-bw",
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "kind": "zero_fill",
+    "limit_price": 159.56,
+    "qty": 124.0,
+    "side": "buy",
+    "status": "expired",
+    "symbol": "TMUS"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-TOST-bp",
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "kind": "zero_fill",
+    "limit_price": 32.31,
+    "qty": 618.0,
+    "side": "buy",
+    "status": "expired",
+    "symbol": "TOST"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-TOST-bw",
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "kind": "zero_fill",
+    "limit_price": 32.31,
+    "qty": 618.0,
+    "side": "buy",
+    "status": "expired",
+    "symbol": "TOST"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-TPR-bw",
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "kind": "zero_fill",
+    "limit_price": 118.61,
+    "qty": 168.0,
+    "side": "buy",
+    "status": "expired",
+    "symbol": "TPR"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-TTD-bw",
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "kind": "zero_fill",
+    "limit_price": 12.53,
+    "qty": 1594.0,
+    "side": "buy",
+    "status": "expired",
+    "symbol": "TTD"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-ULTA-bw",
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "kind": "zero_fill",
+    "limit_price": 653.23,
+    "qty": 29.0,
+    "side": "buy",
+    "status": "expired",
+    "symbol": "ULTA"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-W-bw",
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "kind": "zero_fill",
+    "limit_price": 118.22,
+    "qty": 168.0,
+    "side": "buy",
+    "status": "expired",
+    "symbol": "W"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-WMT-bw",
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "kind": "zero_fill",
+    "limit_price": 125.98,
+    "qty": 158.0,
+    "side": "buy",
+    "status": "expired",
+    "symbol": "WMT"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-WSM-bp",
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "kind": "zero_fill",
+    "limit_price": 257.77,
+    "qty": 77.0,
+    "side": "buy",
+    "status": "expired",
+    "symbol": "WSM"
+   },
+   {
+    "client_order_id": "ab-20261102-slot3-6b7c49-WSM-bw",
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "kind": "zero_fill",
+    "limit_price": 257.77,
+    "qty": 77.0,
+    "side": "buy",
+    "status": "expired",
+    "symbol": "WSM"
+   }
+  ],
+  "expected": {
+   "ADBE": 78.0,
+   "APA": 370.0,
+   "BBY": 204.0,
+   "CL": 204.0,
+   "CRL": 54.0,
+   "DDOG": 83.0,
+   "DECK": 238.0,
+   "DLTR": 145.0,
+   "DPZ": 62.0,
+   "DT": 339.0,
+   "DXCM": 237.0,
+   "EAT": 92.0,
+   "EL": 179.0,
+   "EOG": 117.0,
+   "EXE": 215.0,
+   "FANG": 92.0,
+   "FICO": 26.0,
+   "FTNT": 143.0,
+   "GM": 223.0,
+   "HALO": 149.0,
+   "HCA": 40.0,
+   "HIMS": 707.0,
+   "HUBS": 83.0,
+   "INTU": 57.0,
+   "JBHT": 88.0,
+   "KR": 293.0,
+   "LULU": 182.0,
+   "MDB": 55.0,
+   "META": 31.0,
+   "NET": 69.0,
+   "QCOM": 118.0,
+   "RBRK": 157.0,
+   "RDDT": 212.0,
+   "TEAM": 101.0,
+   "TMUS": 124.0,
+   "TPR": 168.0,
+   "TTD": 1594.0,
+   "ULTA": 29.0,
+   "W": 168.0,
+   "WMT": 158.0
+  },
+  "never_submitted": [],
+  "pending_fill_date": "2026-11-02",
+  "pending_orders": 100,
+  "unknown_orders": []
+ },
+ "run_id": "41641344038",
+ "skipped": [
+  {
+   "current_weight": 0.019882429603043428,
+   "reason": "within drift band (|\u0394w| 0.0001 < 0.002)",
+   "symbol": "ADBE",
+   "target_weight": 0.0198
+  },
+  {
+   "current_weight": 0.018309992571454957,
+   "reason": "within drift band (|\u0394w| 0.0015 < 0.002)",
+   "symbol": "APA",
+   "target_weight": 0.0198
+  },
+  {
+   "current_weight": 0.019880300934885714,
+   "reason": "within drift band (|\u0394w| 0.0001 < 0.002)",
+   "symbol": "BBY",
+   "target_weight": 0.0198
+  },
+  {
+   "current_weight": 0.020147053464592418,
+   "reason": "within drift band (|\u0394w| 0.0003 < 0.002)",
+   "symbol": "CL",
+   "target_weight": 0.0198
+  },
+  {
+   "current_weight": 0.018530725322894886,
+   "reason": "within drift band (|\u0394w| 0.0013 < 0.002)",
+   "symbol": "CRL",
+   "target_weight": 0.0198
+  },
+  {
+   "current_weight": 0.01818115746533806,
+   "reason": "within drift band (|\u0394w| 0.0016 < 0.002)",
+   "symbol": "DDOG",
+   "target_weight": 0.0198
+  },
+  {
+   "current_weight": 0.02050616991931385,
+   "reason": "within drift band (|\u0394w| 0.0007 < 0.002)",
+   "symbol": "DECK",
+   "target_weight": 0.0198
+  },
+  {
+   "current_weight": 0.02037135426932528,
+   "reason": "within drift band (|\u0394w| 0.0006 < 0.002)",
+   "symbol": "DLTR",
+   "target_weight": 0.0198
+  },
+  {
+   "current_weight": 0.020258534856966427,
+   "reason": "within drift band (|\u0394w| 0.0005 < 0.002)",
+   "symbol": "DPZ",
+   "target_weight": 0.0198
+  },
+  {
+   "current_weight": 0.018944203907758323,
+   "reason": "within drift band (|\u0394w| 0.0009 < 0.002)",
+   "symbol": "DT",
+   "target_weight": 0.0198
+  },
+  {
+   "current_weight": 0.020362353043972662,
+   "reason": "within drift band (|\u0394w| 0.0006 < 0.002)",
+   "symbol": "DXCM",
+   "target_weight": 0.0198
+  },
+  {
+   "current_weight": 0.01975533797751285,
+   "reason": "within drift band (|\u0394w| 0.0000 < 0.002)",
+   "symbol": "EAT",
+   "target_weight": 0.0198
+  },
+  {
+   "current_weight": 0.019009847979136213,
+   "reason": "within drift band (|\u0394w| 0.0008 < 0.002)",
+   "symbol": "EL",
+   "target_weight": 0.0198
+  },
+  {
+   "current_weight": 0.018725316002055074,
+   "reason": "within drift band (|\u0394w| 0.0011 < 0.002)",
+   "symbol": "EOG",
+   "target_weight": 0.0198
+  },
+  {
+   "current_weight": 0.019496471656504723,
+   "reason": "within drift band (|\u0394w| 0.0003 < 0.002)",
+   "symbol": "EXE",
+   "target_weight": 0.0198
+  },
+  {
+   "current_weight": 0.01862694112362357,
+   "reason": "within drift band (|\u0394w| 0.0012 < 0.002)",
+   "symbol": "FANG",
+   "target_weight": 0.0198
+  },
+  {
+   "current_weight": 0.01908598334357713,
+   "reason": "within drift band (|\u0394w| 0.0007 < 0.002)",
+   "symbol": "FICO",
+   "target_weight": 0.0198
+  },
+  {
+   "current_weight": 0.018294412747843495,
+   "reason": "within drift band (|\u0394w| 0.0015 < 0.002)",
+   "symbol": "FTNT",
+   "target_weight": 0.0198
+  },
+  {
+   "current_weight": 0.020330423021606946,
+   "reason": "within drift band (|\u0394w| 0.0005 < 0.002)",
+   "symbol": "GM",
+   "target_weight": 0.0198
+  },
+  {
+   "current_weight": 0.01947584384840497,
+   "reason": "within drift band (|\u0394w| 0.0003 < 0.002)",
+   "symbol": "HALO",
+   "target_weight": 0.0198
+  },
+  {
+   "current_weight": 0.01896460871252727,
+   "reason": "within drift band (|\u0394w| 0.0008 < 0.002)",
+   "symbol": "HCA",
+   "target_weight": 0.0198
+  },
+  {
+   "current_weight": 0.0180882867145715,
+   "reason": "within drift band (|\u0394w| 0.0017 < 0.002)",
+   "symbol": "HIMS",
+   "target_weight": 0.0198
+  },
+  {
+   "current_weight": 0.019644231636195206,
+   "reason": "within drift band (|\u0394w| 0.0002 < 0.002)",
+   "symbol": "HUBS",
+   "target_weight": 0.0198
+  },
+  {
+   "current_weight": 0.020343681583274993,
+   "reason": "within drift band (|\u0394w| 0.0005 < 0.002)",
+   "symbol": "INTU",
+   "target_weight": 0.0198
+  },
+  {
+   "current_weight": 0.01996325817394635,
+   "reason": "within drift band (|\u0394w| 0.0002 < 0.002)",
+   "symbol": "JBHT",
+   "target_weight": 0.0198
+  },
+  {
+   "current_weight": 0.020302912519797246,
+   "reason": "within drift band (|\u0394w| 0.0005 < 0.002)",
+   "symbol": "KR",
+   "target_weight": 0.0198
+  },
+  {
+   "current_weight": 0.019892971578681633,
+   "reason": "within drift band (|\u0394w| 0.0001 < 0.002)",
+   "symbol": "LULU",
+   "target_weight": 0.0198
+  },
+  {
+   "current_weight": 0.018421747649734956,
+   "reason": "within drift band (|\u0394w| 0.0014 < 0.002)",
+   "symbol": "MDB",
+   "target_weight": 0.0198
+  },
+  {
+   "current_weight": 0.01906539608153752,
+   "reason": "within drift band (|\u0394w| 0.0007 < 0.002)",
+   "symbol": "META",
+   "target_weight": 0.0198
+  },
+  {
+   "current_weight": 0.018546507876807082,
+   "reason": "within drift band (|\u0394w| 0.0013 < 0.002)",
+   "symbol": "NET",
+   "target_weight": 0.0198
+  },
+  {
+   "current_weight": 0.019386531014416307,
+   "reason": "within drift band (|\u0394w| 0.0004 < 0.002)",
+   "symbol": "QCOM",
+   "target_weight": 0.0198
+  },
+  {
+   "current_weight": 0.018248960614418778,
+   "reason": "within drift band (|\u0394w| 0.0016 < 0.002)",
+   "symbol": "RBRK",
+   "target_weight": 0.0198
+  },
+  {
+   "current_weight": 0.01954891798530479,
+   "reason": "within drift band (|\u0394w| 0.0003 < 0.002)",
+   "symbol": "RDDT",
+   "target_weight": 0.0198
+  },
+  {
+   "current_weight": 0.019153026254030092,
+   "reason": "within drift band (|\u0394w| 0.0006 < 0.002)",
+   "symbol": "TEAM",
+   "target_weight": 0.0198
+  },
+  {
+   "current_weight": 0.020129699750849533,
+   "reason": "within drift band (|\u0394w| 0.0003 < 0.002)",
+   "symbol": "TMUS",
+   "target_weight": 0.0198
+  },
+  {
+   "current_weight": 0.020564637338045734,
+   "reason": "within drift band (|\u0394w| 0.0008 < 0.002)",
+   "symbol": "TPR",
+   "target_weight": 0.0198
+  },
+  {
+   "current_weight": 0.02027779423553622,
+   "reason": "within drift band (|\u0394w| 0.0005 < 0.002)",
+   "symbol": "TTD",
+   "target_weight": 0.0198
+  },
+  {
+   "current_weight": 0.018741939886715325,
+   "reason": "within drift band (|\u0394w| 0.0011 < 0.002)",
+   "symbol": "ULTA",
+   "target_weight": 0.0198
+  },
+  {
+   "current_weight": 0.01926700122910313,
+   "reason": "within drift band (|\u0394w| 0.0005 < 0.002)",
+   "symbol": "W",
+   "target_weight": 0.0198
+  },
+  {
+   "current_weight": 0.020450439359641883,
+   "reason": "within drift band (|\u0394w| 0.0007 < 0.002)",
+   "symbol": "WMT",
+   "target_weight": 0.0198
+  }
+ ],
+ "slot": "slot3",
+ "status": "ok",
+ "strategy": "quality_core",
+ "strategy_kind": "signal",
+ "trade_reason": "repair",
+ "universe_size": 500
+}
