@@ -329,7 +329,7 @@ Newest first, one line each; the full text is behind each [full] link.
       `ew_universe_v2` band = 0.25 × 1/N (`resolve_band`); French RF before DTB3 (1954-02). Reruns rows 985–991
       (`rerun`; sidecar `trials_corrections.csv`): **no verdict changes**.
 - [ ] **Pre-flight review 2026-11-02, open items** (`reports/preflight/2026-11-02_review.md`). H1, H2, M3, M4, M5, M6
-      ✅ fixed (M5 2026-11-03: per-slot lease `leases/<slot>.json`, `ops/lease.py`: paper + lab jobs (Actions and
+      ✅ fixed (M5 2026-11-03, reviewed twice; paper job 33 min, engine 22, lease TTL 35: per-slot lease `leases/<slot>.json`, `ops/lease.py`: paper + lab jobs (Actions and
       fallback) claim it by push before the engine, release it in the result commit; a 2nd runner no-ops/waits, so
       no state is dropped; fail open; `tests/test_lease.py`, both arrival orders). Live only after a release promotion;
       watch 1 week: `lease … held` notices in runs / fallback.log, `leases/` left unreleased. Open, low: account pin fails open
