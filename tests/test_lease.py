@@ -255,8 +255,9 @@ def test_every_trading_job_claims_before_the_engine_and_releases_in_its_commit()
 @MAC_ONLY
 def test_github_first_fallback_arrives_mid_run_waits_and_finds_its_results(remote, tmp_path, bars):
     """GitHub's (late / dispatched) run claims slot1 at 09:19 and is trading when the fallback acts at 09:21
-    (Actions API status unknown, so the gate lets it through). The fallback sees the lease, waits, re-reads the
-    branch once GitHub pushed, and finds the run done: it runs no engine and drops nothing."""
+    (the gate's Actions API read missed it: it started just after; the claim's fresh read sees it running). The
+    fallback sees the lease, waits, re-reads the branch once GitHub pushed, and finds the run done: it runs no
+    engine and drops nothing."""
     broker, data = _broker(bars), FakeData(bars)
     gh = _clone(remote, tmp_path / "gh")
     assert gh_claim(gh, at(MON, 9, 19))
@@ -267,6 +268,7 @@ def test_github_first_fallback_arrives_mid_run_waits_and_finds_its_results(remot
     paths = _paths(tmp_path)
     repo = fb.Repo(_clone(remote, paths.home / "paper-reports"), sleep=lambda s: None, rejected_dir=paths.rejected)
     calls: list = []
+    api: list = []          # Actions API reads: the gate's (missed the run), then the claim's (running)
 
     def sleep(_s):          # while the fallback waits, GitHub's run finishes: release + push in one commit
         if not calls:
@@ -276,7 +278,7 @@ def test_github_first_fallback_arrives_mid_run_waits_and_finds_its_results(remot
     f = fb.Fallback(paths, "morning", now=at(MON, 9, 21), env=SLOT1_KEYS, cfg=CFG, calendar=cal(FRI, MON),
                     runner=lambda argv, *a: 0 if "alpha_bot.execution.live" not in argv else pytest.fail(
                         f"must not run {argv}"), repo=repo, update_code=False,
-                    sleep=sleep, github_active=lambda wf: None)
+                    sleep=sleep, github_active=lambda wf: len(api.append(wf) or api) > 1 and not calls)
     res = f.run()
     j = {x.name: x for x in f.jobs}["paper:slot1"]
     assert "paper:slot1" not in res["ran"] and j.action == "present", j.reason
@@ -350,3 +352,127 @@ def test_fallback_takes_over_a_lease_whose_github_run_is_gone(remote, tmp_path, 
     res = f.run()
     assert "paper:slot1" in res["ran"] and broker.submitted
     assert json.loads(_remote_file(remote, "leases/slot1.json"))["holder"].startswith("fallback:")
+
+
+# ====================================================================== review fixes (2026-11-03)
+def _seed_lease(remote: Path, tmp_path: Path, holder: str, now: datetime, ttl_min: int = 60) -> None:
+    c = _clone(remote, tmp_path / f"seed-{holder.replace(':', '-').replace('@', '-')}")
+    p = lease.path(c, "slot1")
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps({"key": "slot1", "holder": holder, "acquired": now.isoformat(),
+                             "expires": (now + timedelta(minutes=ttl_min)).isoformat(), "released": None}))
+    _git(c, "add", "-A")
+    _git(c, "commit", "-qm", "lease")
+    _git(c, "push", "-q", "origin", "HEAD:paper-reports")
+
+
+def _fallback(paths, repo, runner, now, **kw):
+    return fb.Fallback(paths, "morning", now=now, env=SLOT1_KEYS, cfg=CFG, calendar=cal(FRI, MON), runner=runner,
+                       repo=repo, update_code=False, sleep=lambda s: pytest.fail(f"waited {s}s on a dead lease"),
+                       **kw)
+
+
+def _live_runner(broker, data, when):
+    def run(argv, env, cwd, timeout, out):
+        if "alpha_bot.execution.live" in argv:
+            _engine(broker, data, Path(argv[argv.index("--root") + 1]), when)
+        return 0
+    return run
+
+
+@MAC_ONLY
+def test_a_dead_fallbacks_lease_never_blocks_the_next_fallback(remote, tmp_path, bars):
+    """Review #1: a fallback that claimed at 09:12 and died. A running fallback holds the instance lock, so any
+    other fallback: lease is a dead process's: taken over at once, not after its 54-85 min TTL."""
+    broker, data = _broker(bars), FakeData(bars)
+    dead = "fallback:111@20261102T141200Z"
+    _seed_lease(remote, tmp_path, dead, at(MON, 9, 12), ttl_min=85)
+    paths = _paths(tmp_path)
+    repo = fb.Repo(_clone(remote, paths.home / "paper-reports"), sleep=lambda s: None, rejected_dir=paths.rejected)
+    f = _fallback(paths, repo, _live_runner(broker, data, at(MON, 9, 14)), at(MON, 9, 14))
+    assert "paper:slot1" in f.run()["ran"] and broker.submitted
+    lz = json.loads(_remote_file(remote, "leases/slot1.json"))
+    assert lz["holder"].startswith("fallback:") and lz["holder"] != dead and lz["released"]
+
+
+@MAC_ONLY
+def test_a_crashing_job_still_releases_its_lease(remote, tmp_path):
+    """Review #1: an exception between the claim and the result commit must not leave the lease held."""
+    paths = _paths(tmp_path)
+    repo = fb.Repo(_clone(remote, paths.home / "paper-reports"), sleep=lambda s: None, rejected_dir=paths.rejected)
+
+    def boom(argv, env, cwd, timeout, out):
+        if "alpha_bot.execution.live" in argv:
+            raise RuntimeError("runner crashed")
+        return 0
+
+    with pytest.raises(RuntimeError, match="runner crashed"):
+        _fallback(paths, repo, boom, at(MON, 9, 14)).run()
+    lz = json.loads(_remote_file(remote, "leases/slot1.json"))
+    assert lz["holder"].startswith("fallback:") and lz["released"]
+
+
+@MAC_ONLY
+def test_github_status_unknown_counts_a_github_lease_as_stale(remote, tmp_path, bars):
+    """Review #3: no gh token / API down. The gate already decided to act (past 09:20), so an unreleased github:
+    lease the API can't confirm is treated as stale instead of blocking the morning past its window."""
+    broker, data = _broker(bars), FakeData(bars)
+    _seed_lease(remote, tmp_path, "github:7.1:slot1", at(MON, 9, 5), ttl_min=30)
+    paths = _paths(tmp_path)
+    repo = fb.Repo(_clone(remote, paths.home / "paper-reports"), sleep=lambda s: None, rejected_dir=paths.rejected)
+    f = _fallback(paths, repo, _live_runner(broker, data, at(MON, 9, 21)), at(MON, 9, 21),
+                  github_active=lambda wf: None)
+    assert "paper:slot1" in f.run()["ran"] and broker.submitted
+
+
+def test_a_github_run_takes_over_an_earlier_github_runs_lease(remote, tmp_path):
+    """Review #2: attempt 1 died holding the lease (or its push failed); attempt 2 / a re-dispatch / the 14:45 run
+    must trade, not finish green doing nothing. Same-slot GitHub runs are serialized by their concurrency groups,
+    so a github: holder seen by a GitHub run has always finished. A fallback's lease still stops it."""
+    gh1 = _clone(remote, tmp_path / "gh1")
+    assert gh_claim(gh1, at(MON, 9, 0), holder="github:42.1:slot1")
+    gh2 = _clone(remote, tmp_path / "gh2")
+    assert gh_claim(gh2, at(MON, 9, 5), holder="github:42.2:slot1") is True
+    assert json.loads(_remote_file(remote, "leases/slot1.json"))["holder"] == "github:42.2:slot1"
+    _seed_lease(remote, tmp_path, "fallback:5@x", at(MON, 9, 7))
+    gh3 = _clone(remote, tmp_path / "gh3")
+    assert gh_claim(gh3, at(MON, 9, 8), holder="github:43.1:slot1") is False
+
+
+def test_leased_github_jobs_are_serialized_per_slot_by_concurrency_groups():
+    """What review #2's rule relies on: every leased GitHub job runs in a concurrency group that is per slot (or
+    per workflow) and never cancels a running job, across all its triggers (morning, retry, post-open, lab)."""
+    pt = yaml.safe_load((REPO / ".github/workflows/paper-trade.yml").read_text())
+    c = pt["jobs"]["paper"]["concurrency"]
+    assert c["group"] == "paper-trade-${{ matrix.slot }}" and c["cancel-in-progress"] is False
+    dl = yaml.safe_load((REPO / ".github/workflows/daylab.yml").read_text())
+    assert dl["concurrency"] == {"group": "daylab", "cancel-in-progress": False}
+    assert not any("concurrency" in dl["jobs"][j] for j in ("lab", "lab7"))   # nothing overrides the workflow group
+    paper_slots = {s["slot"] for s in pt["jobs"]["paper"]["strategy"]["matrix"]["include"]}
+    assert not paper_slots & {"slot4", "slot7"}               # no slot is leased by both workflows
+
+
+def test_a_failed_claim_commit_leaves_no_lease_behind(tmp_path):
+    """Review #5: commit fails → 'unavailable', and the lease files it wrote are restored (a later sync of the
+    fallback's TRACKED paths must not push a live, unreleased lease)."""
+    root = tmp_path / "r"
+    subprocess.run(["git", "init", "-q", "-b", "paper-reports", str(root)], check=True)
+    old = {"key": "slot2", "holder": "github:1.1:slot2", "acquired": "2026-11-02T13:00:00+00:00",
+           "expires": "2026-11-02T13:30:00+00:00", "released": "2026-11-02T13:10:00+00:00"}
+    p2 = lease.path(root, "slot2")
+    p2.parent.mkdir(parents=True)
+    p2.write_text(json.dumps(old))
+    _git(root, "add", "-A")
+    _git(root, "commit", "-qm", "init")
+
+    def git(*args):
+        if "commit" in args:
+            return subprocess.CompletedProcess(args, 1, "", "no identity")
+        return _git(root, *args, check=False)
+
+    res = lease.claim(root, ["slot1", "slot2"], "fallback:1@x", ttl=timedelta(minutes=30), git=git,
+                      resync=lambda: True, now=lambda: datetime(2026, 11, 2, 14, 0, tzinfo=UTC))
+    assert {r.status for r in res.values()} == {"unavailable"}
+    assert not lease.path(root, "slot1").exists()
+    assert json.loads(p2.read_text()) == old
+    assert not _git(root, "status", "--porcelain").stdout.strip()
