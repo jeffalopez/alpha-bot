@@ -158,6 +158,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `strategies/rq_r31_iwm.py` | ⚗️ Research queue R31-IWM `r31_iwm` (frozen R3-1 on IWM) and the `symbol_buy_hold` comparator. |
 | `strategies/rq_gem_dual_mom.py` | ⚗️ Research queue GEM-DUAL-MOM `gem_dual_mom`: Antonacci's Global Equity Momentum. |
 | `strategies/rq_country_mom.py` | ⚗️ Research queue COUNTRY-MOM `country_mom`: top 3 of 8 markets by 12-1 momentum, cash filter. |
+| `strategies/rq_ni_quarterly.py` | ⚗️ Research queue NI-Q `ni_quarterly`: net-issuance top 50 of the top 500, quarterly; loads the DEV panel. |
 
 **Machine learning (`ml/`)** ⚗️
 
