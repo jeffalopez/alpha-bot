@@ -4,6 +4,7 @@
     python -m alpha_bot.ops.fallback status --phase morning      # detection only: what is present / missing
     python -m alpha_bot.ops.fallback run --phase morning|postopen|afternoon|close|evening [--dry-run [--as-of ISO]]
     python -m alpha_bot.ops.fallback dispatch [--phase P] [--dry-run [--as-of ISO]]   # ask GitHub to run what's missing
+    python -m alpha_bot.ops.fallback merge-scores [--dry-run]    # merge valid score-only PRs (ops/merge_scores.py)
 
 launchd (ops/launchd/, scripts/install_fallback.sh) starts ``run`` a few minutes after each GitHub
 schedule's grace deadline. The script itself decides from the ET clock and the Alpaca calendar whether
@@ -1389,8 +1390,8 @@ def _setup_logging(paths: Paths, verbose: bool = True) -> None:
         log.addHandler(sh)
 
 
-COMMANDS = ("run", "status", "setup", "dispatch")
-SELF_UPDATE = ("status", "dispatch")        # `run` updates inside its own flow (Fallback._run); `setup` never
+COMMANDS = ("run", "status", "setup", "dispatch", "merge-scores")
+SELF_UPDATE = ("status", "dispatch", "merge-scores")   # `run` updates inside its own flow (Fallback._run); not `setup`
 
 
 def self_update(argv: list[str]) -> None:
@@ -1456,6 +1457,9 @@ def main(argv: list[str] | None = None) -> int:
         now = datetime.fromisoformat(a.as_of)
         now = now if now.tzinfo else now.replace(tzinfo=NY)
     dry = a.dry_run or a.as_of is not None
+    if a.command == "merge-scores":   # validator from the code clone (verified main), PR files read via the API only
+        from alpha_bot.ops import merge_scores
+        return 0 if merge_scores.run(paths, dry_run=dry).get("status") in ("ok", "disabled", "busy") else 1
     if a.command == "dispatch":      # --phase optional: every phase whose dispatch window is open now
         res = Fallback(paths, a.phase or "", dry_run=dry, now=now).dispatch()
         return 0 if res.get("status") != "ok" or all(not d["result"].startswith("dispatch failed")

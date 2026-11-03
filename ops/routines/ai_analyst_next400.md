@@ -9,7 +9,7 @@ main session creates the routine from this file; the prompt is everything betwee
 |---|---|
 | Name | `alpha-bot ai analyst next400` |
 | Model | Same as the FWD-AI-1 routine (latest Opus available to routines), on the owner's Claude plan, not the paid API. |
-| Schedule | **05:00 UTC, Tuesday–Saturday** (`0 5 * * 2-6`): after the FWD-AI-1 run (03:30, ≤ 60 min) so v1 always scores first; its PR is merged by the same weekly maintenance step. |
+| Schedule | **05:00 UTC, Tuesday–Saturday** (`0 5 * * 2-6`): after the FWD-AI-1 run (03:30, ≤ 60 min) so v1 always scores first; its PR is merged by `fallback merge-scores` (see Merge below). |
 | Repository, Environment, Network, Allowed tools | Identical to `ops/routines/ai_analyst.md` (no secrets beyond `GH_TOKEN` without the `workflow` scope; SEC + GitHub + PyPI only; no WebSearch/WebFetch). |
 | Run budget | about 45 minutes; at most 40 filings per run (earnings releases only). |
 
@@ -18,8 +18,9 @@ Expected volume (prereg §5): ≈ 1,600 earnings releases/yr (400 companies × 4
 runs clear inside the 45-day window). Back-fill of the Q3 2026 season (≈ 350–400 releases since 2026-10-01): ≈ 2
 weeks of runs, before the 2026-11-30 decision.
 
-Weekly maintenance: merge `research/ai-scores-next400-<date>` PRs on the same terms as `research/ai-scores-<date>`
-ones (score-only: the PR may change only `research/ai_scores_next400/<date>.jsonl` and the one inbox line).
+Merge: the Mac's `fallback merge-scores` agent (daily, weekdays; weekly maintenance 5b is the backup) merges
+`research/ai-scores-next400-<date>` PRs on the same terms as `research/ai-scores-<date>` ones (score-only: the PR may
+change only `research/ai_scores_next400/<date>.jsonl`, a new file, and the one inbox line).
 
 ---
 

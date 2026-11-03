@@ -64,6 +64,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `data/edgar.py` | SEC EDGAR fundamentals keyed by filing date (`fundamentals_as_of`, `fundamentals_panel`) and Form 4 trades. |
 | `data/edgar_search.py` | EDGAR quarterly form index, full-text search and filing-document text, for event studies. |
 | `data/edgar_filings.py` | FWD-AI-1: new 8-K 2.02 (EX-99.1) / 10-Q / 10-K filings per universe since a date, section packets (MD&A, risk factors, results, guidance; capped) for the AI-analyst routines (`--kinds earnings_release` = the FWD-AI-2 next-400 scope). |
+| `data/fed_docs.py` | FWD-FED-1: new FOMC statements, Chair press-conference transcripts (PDF, `pdf` extra) and minutes from the Fed's monetary-policy RSS feed (www.federalreserve.gov only), text packets with the previous/same-meeting statement as context. |
 | `data/top100.py` | FWD-AI-1 universe: top-100 domestic-filer US stocks by market cap, dated snapshots `research/universe/top100_us_<date>.csv` (refresh quarterly); `--exclude` builds the FWD-AI-2 `next400_us_<date>.csv` (ranks 101–500, disjoint). |
 | `data/events.py` | EDGAR event table (activist 13Ds, red flags) keyed by acceptance time, DEV only. |
 | `data/stock_inputs.py` | Month-end point-in-time signal panels for the stock strategies (`strategies/library.py`). |
@@ -114,6 +115,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `research/prereg.py` | Parses and validates a pre-registration's YAML front-matter (schema v1, ≤ 3 free params, no holdout). |
 | `research/runner.py` | Autonomous research runner: runs a committed prereg end to end, logs trials, gates, writes `research/results/`. |
 | `research/ai_scores.py` | FWD-AI-1 score rows: strict schema (rubric v1.0), validator, append-only `research/ai_scores/<date>.jsonl`, point-in-time company score with decay. |
+| `research/fed_scores.py` | FWD-FED-1 score rows: strict schema (rubric v1.0), validator, append-only `research/fed_scores/<date>.jsonl`, 21-day point-in-time signal, P1 events. |
 | `research/forward_exam.py` | Paper forward exam FX-2026-11 evaluator (`research/prereg/forward_exam_2026-11.md`): rules A/B/C, verdict timing, reviews, control void, audit check, append-only verdict log; forward data only. |
 
 **Strategies (`strategies/`)**: subclass `Strategy` or `SignalStrategy` and register by name.
@@ -125,6 +127,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `strategies/builtin.py` | `buy_and_hold` (benchmark, slot9 control) and `trend_sma`. |
 | `strategies/smoke.py` | `momentum_12_1` pipeline smoke test (not a candidate). |
 | `strategies/ai_tilt.py` | FWD-AI-1 virtual: `top100_capweight` (10% cap, monthly) and `ai_tilt_top100` (±50% cap-weight tilt by AI-analyst scores known before each decision); FWD-AI-2: `next400_capweight` / `ai_tilt_next400` (earnings-release scores of the next-400 routine), diagnostics `ai_tilt_top100_h3` (3-month signal mean) and `ai_quintile_top100` (q5/q1 legs). |
+| `strategies/fed_dial.py` | FWD-FED-1 virtual `spy_voltarget_fed`: B1 exposure × (1 + 0.5 s), capped to [0, 1], s = Fed-reader signal known before each close. |
 | `strategies/library.py` | Round-1 library: `quality_core` (A1, slot3), A2–A3, B1 `spy_voltarget` (slot1), B2 `spy_trend_vol`, C1 `best_A_voltarget`. |
 | `strategies/round2.py` | R2-1 `stmom_top500_long` (slot2, learning) and R2-2 `spy_vixtarget` (both failed). |
 | `strategies/round3.py` | R3-1 `spy_carver`, R3-2 `etf_trend_sleeve` / `b1_trend_blend`. |
@@ -196,7 +199,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `execution/report.py` | Daily report `reports/<slot>/YYYY-MM-DD.{md,json}`. |
 | `execution/slots.py` | Parses and validates `config/paper_slots.yml` (`Slot`, `VirtualSpec`, `SlotsConfig`); a virtual entry's `max_missing` (≤ 5% of its symbols) lets the runner proceed when that many symbols lack a bar (FWD-AI-2 next-400). |
 | `execution/vehicles.py` | Pure signal → traded symbol map (`vehicles:` slot option, go-live only): validation, run-time fallback, transitions, `--vehicles-preview` text. |
-| `execution/virtual.py` | Virtual forward tests: strategies without an account, simulated on live data; FWD-0 fund benchmarks (incl. SCV-1 tilt forward checks `fwd0_scv_avuv`/`fwd0_scv_ijs` from 2026-11-02), C2 `b1_gold` (80% B1 + 20% GLD, from 2026-11-02), SB-2 `sb2_core_gold` / SB-3 `sb3_superbot`, research-queue PASSes `b1_shy` (B1, SHY risk-off) and `core_tranche` (from 2026-11-02), slot5 `financing_gap`. FWD-AI-1 `top100_capweight`/`ai_tilt_top100` (from 2026-10-30). |
+| `execution/virtual.py` | Virtual forward tests: strategies without an account, simulated on live data; FWD-0 fund benchmarks (incl. SCV-1 tilt forward checks `fwd0_scv_avuv`/`fwd0_scv_ijs` from 2026-11-02), C2 `b1_gold` (80% B1 + 20% GLD, from 2026-11-02), SB-2 `sb2_core_gold` / SB-3 `sb3_superbot`, research-queue PASSes `b1_shy` (B1, SHY risk-off) and `core_tranche` (from 2026-11-02), slot5 `financing_gap`. FWD-AI-1 `top100_capweight`/`ai_tilt_top100` (from 2026-10-30); FWD-FED-1 `fed_b1_control`/`fed_dial_b1` (next session). |
 | `execution/daylab.py` | Day-trade labs (slots 4 and 7): auction-only overnight sleeves, measured against real auctions. |
 
 **Monitoring (`monitor/`)**
@@ -226,6 +229,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `ops/__init__.py` | Package docstring. |
 | `ops/budget.py` | GitHub Actions minute-budget guard (2,000 min/month), surplus planner, `ops/budget.json`. |
 | `ops/fallback.py` | Local fallback runner on Jeff's Mac: `dispatch` first asks GitHub (workflow_dispatch) to run a job whose cron didn't fire; `run` runs it locally only when GitHub's run left no trace by the deadline. |
+| `ops/merge_scores.py` | `fallback merge-scores`: merges an AI routine's score-only PR (one new dated score file + its inbox line, main's validator passes, no fork, no conflict). |
 | `ops/golive.py` | Read-only GO_LIVE Part B gates G1–G9 per candidate (slot1/8/5) from the repo + the paper-reports ref (`git ls-tree`/`show` only; forward-exam hook `golive_verdict`). Never enables anything. Not stdlib-only. |
 | `ops/release.py` | Release pointer: which commit trading runs (`last-green` if recorded green, else newest record). |
 | `ops/precheck.py` | Keyless no-op gates (retries, lab triggers, monitor non-session, self-test reuse); fail open. |
@@ -300,12 +304,13 @@ budget class `manual` (run name `(practice run)`). Model: ISSUES.md "Actions min
 Fallback flow (launchd phases morning / postopen / afternoon / evening; `close` added 2026-11-03 for the labs' paper late
 day-limit entries, 15:53 ET, dispatch 15:46–15:49, release pick, GitHub-trace plan, retries, no duplicate orders): [archived detail](./docs/history/architecture-detail-2026-11-02.md#local-fallback-opsfallbackpy-launchd-on-jeffs-mac)
 
-Dispatch first (2026-11-02, GitHub schedules arrived 8-10 h late or not at all): launchd `dispatch` (9 short starts a
-weekday) ─► calendar + paper-reports ─► `plan()` as of the phase's local deadline ─► missing job, no GitHub run queued
-(< 10 min) or running, not yet dispatched today (`<home>/dispatches.json`) ─► `POST .../actions/workflows/<wf>/dispatches`
-(ref main; inputs execute=true, ref=last-green, lab phase, monitor fallback=true: essential, never budget-skipped). Windows
-in `fallback.dispatch_window` (cron + 15 min .. deadline − 4 to 10 min). The phase `run` at the deadline is unchanged: GitHub
-record → nothing; run in progress → wait; nothing → local run. Late crons / double runs: deterministic client order ids.
+Dispatch first (2026-11-02, GitHub schedules late or missing): launchd `dispatch` ─► `plan()` as of the phase's deadline
+─► missing job, no GitHub run queued (< 10 min) or running, not dispatched today (`<home>/dispatches.json`) ─►
+`POST .../actions/workflows/<wf>/dispatches` (ref main; execute=true, ref=last-green; essential). Windows:
+`fallback.dispatch_window`. The deadline `run` is unchanged; late crons / double runs: deterministic client order ids.
+
+Score merge: launchd `merge-scores` (16:45/22:40/23:10 PT) ─► open `research/{fed-scores,ai-scores,ai-scores-next400}-<date>`
+PRs ─► API diff vs merge base + file bytes ─► validator from the clone (`last-green`) ─► `PUT .../merge` at that sha.
 
 ## Key design rules
 
@@ -356,6 +361,7 @@ Versions are locked with hashes in `requirements.txt` (runtime) and `requirement
 | `scripts/research_dispatch.py` | Cloud research engineer's helper (stdlib): local prereg/branch checks; `sandbox-run` (default venue: the runner in the routine's own session, scrubbed env + empty HOME, commits the publish job's files; exit 6 = no data, fall back); budget pre-check, dispatch + poll research-run.yml, artifact, draft PR; exit 75 = try tomorrow. |
 | `ops/routines/research_engineer.md` | The daily cloud routine's prompt and settings (model, schedule, tools, network). |
 | `ops/routines/ai_analyst.md` | FWD-AI-1 daily scoring routine (prompt, settings); frozen rubric v1.0 in `ops/routines/ai_analyst_rubric.md`. `ops/routines/ai_analyst_next400.md`: the FWD-AI-2 next-400 routine (same procedure and rubric, scope overrides only). |
+| `ops/routines/fed_reader.md` | FWD-FED-1 weekday 22:30 UTC Fed-reader routine (PR-only, `research/fed-scores-<date>`); frozen rubric v1.0 in `ops/routines/fed_reader_rubric.md`. |
 | `research/QUEUE.md` | The research idea queue (YAML block; rules for picking, adding, removing; `tests/test_research_queue.py`). |
 | `ops/launchd/` | launchd plists for the fallback runner (morning, postopen, afternoon, close, evening; `dispatch`: the dispatch-first trigger). |
 | `scripts/install_fallback.sh`, `scripts/uninstall_fallback.sh` | Install / remove the launchd fallback agents. |

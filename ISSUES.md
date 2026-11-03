@@ -20,6 +20,14 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 ## 📌 Decisions made
 
+- 2026-11-02: **Score-only PRs merge daily from the Mac** (`fallback merge-scores`, `ops/merge_scores.py`; launchd 16:45 /
+  22:40 / 23:10 PT weekdays): fed-scores / ai-scores / ai-scores-next400 PRs whose only change is one new dated score
+  file (+ the routine's own inbox line) and that pass main's validator; merge commit pinned to the checked sha; a
+  conflict or any failed check leaves the PR open. Weekly maintenance step 5b stays as the backup.
+- 2026-11-02: **FWD-FED-1 AI Fed reader registered** ([prereg](research/prereg/forward_fed_reader_2026-11.md), family
+  `fwd_fed_reader`): Claude scores each FOMC statement / Chair press conference / minutes (change in tone, rubric
+  1.0); virtual `fed_dial_b1` = B1 × (1 + 0.5 s) for 21 days vs `fed_b1_control`. Evidence C (priced on the day;
+  drift one in-sample WP): likely FAIL by power, kept because it costs no money (~1/10 of the AI analyst's usage).
 - 2026-11-02: **FWD-AI-2 AI-analyst variants registered** ([prereg](research/prereg/forward_ai_analyst_2026-11-02_v2.md)): V2 = same rubric on the next 400 (ranks 101–500), earnings releases only, own routine (`ops/routines/ai_analyst_next400.md`, ≈ 1× v1's plan usage); zero-cost diagnostics D-H (3-month hold) and D-D (q5/q1 spread). 5 virtual ledgers from the 11-30 close. Cost: v1 §8 raises both versions' IC bar to t ≥ 3.17. Verdicts 2027-12-01 / 2028-12-01 (V2 the only realistic 12-month PASS: IC ≳ 0.046).
 - 2026-11-03: **Day labs enter via a late `day` limit on PAPER, not CLS** (paper has no closing auction; execution venue only, no rule changed). [full][d11]
 - 2026-11-03: **Kill-switch flatten and `raise_cash` get a sell-only post-open pass** (never a buy). [full][d11]
@@ -149,12 +157,15 @@ Newest first, one line each; the full text is behind each [full] link.
   from `ops/routines/research_engineer.md` (main session); (2) merge PASS/FAIL draft PRs from `research/*` after
   review (inbox-line conflicts: keep main's); (3) queue refilled 2026-11-01 (drafts for the top 3); (4) venue: the
   routine's own sandbox (`sandbox-run`, 0 Actions min); Actions only on exit 6 / Alpaca data. Limits: [full][o11]
-- **Local fallback runner** ✅ installed; traded Mon 11-02 (09:12 ET) when no GitHub cron fired. **Dispatch-first
-  agent pending install** (main session, once this is on `main` AND promoted to `last-green`, before Tue 12:20 UTC):
-  `cd ~/alpha-bot && ./scripts/install_fallback.sh` (re-run: loads `com.alphabot.fallback.dispatch` too), then
-  `PYTHONPATH=src .venv/bin/python -m alpha_bot.ops.fallback dispatch --dry-run --as-of 2026-11-03T08:06` and check
-  `~/alpha-bot/logs/fallback.log` Tue ~08:06 ET for `dispatched (HTTP 2xx)`. Watch for a week whether schedules
-  arrive on time (`gh api 'repos/jeffalopez/alpha-bot/actions/runs?event=schedule'`); if not, a GitHub Support ticket.
+- **Local fallback runner** ✅ installed; traded Mon 11-02 (09:12 ET) when no GitHub cron fired. **Pending install**
+  (main session, once on `main` AND promoted to `last-green`): `cd ~/alpha-bot && ./scripts/install_fallback.sh`
+  (re-run loads `dispatch` and `merge-scores` too); check `~/alpha-bot/logs/fallback.log` Tue ~08:06 ET for
+  `dispatched (HTTP 2xx)` and after 22:40 PT for `merge-scores:` lines. Watch a week whether schedules arrive on time
+  (`gh api 'repos/jeffalopez/alpha-bot/actions/runs?event=schedule'`); if not, a GitHub Support ticket.
+- **Score PR #2** (`research/ai-scores-next400-2026-11-03`, 40 rows) conflicts on its ISSUES.md inbox line (main
+  edited the line above): merge-scores leaves it open. Main session: resolve keeping main's ISSUES.md + the one line.
+  The inbox now holds one line per routine with a blank line between, so each routine replaces its own line and
+  neighbouring edits no longer conflict.
 - **Day-trade labs (slot4, slot7)** start 2026-11-02. Review the fill-realism log after ~20 sessions: if paper fills
   differ from the auction prints by more than the 1 bp the research assumed, record it in
   research/topics/intraday-literature.md (Intraday round 2 → paper fills).
@@ -164,20 +175,29 @@ Newest first, one line each; the full text is behind each [full] link.
 - 2026-11-02: first engineer run (PR #1, rerun-r3-1-spy-carver) was blocked by a queue test that rejected an empty queue;
   test fixed on main, the routine resumes the branch on its next run.
 - To stop the daily research routine, add a line here that starts with `- PAUSED:` and a reason
-  (`- PAUSED: ai-analyst` stops only the AI-analyst routine; it keeps one `- ai-analyst:` line here).
+  (`- PAUSED: ai-analyst` / `- PAUSED: fed-reader` stop only that routine; each keeps one `- ai-analyst:` /
+  `- fed-reader:` line here).
+
+- ai-analyst: (no scores merged yet)
+
 - ai-analyst-next400: 2026-11-03 scored 40 filings (40 earnings releases), 40 rows on file; research/ai-scores-next400-2026-11-03
+
+- fed-reader: (no scores merged yet)
 
 ## 📋 Backlog
 
 ### Forward exam and go-live
 
+- [ ] **FWD-FED-1 setup (main session, before the 11-18 minutes):** create the `alpha-bot fed reader` routine from
+  `ops/routines/fed_reader.md` (22:30 UTC Mon–Fri, Opus, network www.federalreserve.gov only, PR-only). Its
+  score PRs merge within one business day via `fallback merge-scores` (prereg P3 latency ≤ 2 bd; weekly 5b backup).
 - [ ] **2026-12-01: slot2 → flagship SB-3** (`superbot_growth`, gold_share 0.2, scv AVUV, BIL; collar 5% as slot5) if
   `sb3_superbot`'s virtual record and slot5's 3× fills look sound. Re-point slot2-as-stock-slot tests to slot3/6:
   test_rehearsal_monday/_week/_scenarios, test_fallback, test_slots, test_local_dryrun, prewarm slot2
   (paper-trade.yml, test_budget, test_research_budget_safety); then a local dry run of slot2.
 - [ ] **FWD-AI-2 setup (main session, before ~11-10 so V2's Q3 back-fill lands by the 11-30 decision):** create
-  the `alpha-bot ai analyst next400` routine from `ops/routines/ai_analyst_next400.md` (05:00 UTC Tue–Sat); extend
-  weekly maintenance's score-only merge to `research/ai-scores-next400-*` (path `research/ai_scores_next400/`).
+  the `alpha-bot ai analyst next400` routine from `ops/routines/ai_analyst_next400.md` (05:00 UTC Tue–Sat); merge-scores
+  covers `research/ai-scores-next400-*`; extend weekly maintenance 5b (backup) to it too.
   Refresh `next400_us_*.csv` with every `top100_us_*.csv` refresh (`--exclude`, prereg §4.1). Before 2027-06-01:
   a readout script for the IC/IR/SPA bars of both preregs. Risk to fix (plumbing, not a version): v1's two ledgers
   have `max_missing` 0, so a delisted top-100 name would stall them (V2 entries tolerate 8).
@@ -307,6 +327,8 @@ Newest first, one line each; the full text is behind each [full] link.
 
 ## 🐛 Known Bugs
 
+- [x] **Monitor tests failed on the real date 2026-11-03** (runs.log uses the wall clock; the sim's lines read as that
+      session's late runs). Test-only: the engine clock is pinned in tests/test_monitor.py. Not a production bug.
 - [x] **Post-open buys pay the ask of wide IEX quotes** (close review 2026-11-02; 41 fills > 25 bps vs the IEX mid,
       [table](docs/history/done-2026-11.md#2026-11-02-close-review-post-open-fill-explanations-forward-exam-a5-rule)).
       Fixed 2026-11-02 (spread guard, `live.spread_guard`): a fresh IEX quote wider than 50 bps (half-spread = the A5
@@ -359,37 +381,16 @@ release pipeline hardening (M3, M4, M8), daily cloud research engineer prepared,
 research engineer sandbox, live.py review fixes (low), Monday rehearsal, lab pre-trade review, TM-1 theme momentum (❌ FAIL), learned-vs-implemented audit.
 Moved there on 2026-11-03: FWD-AI-1 wiring, research queue run on the Mac, SB super-bot combinations,
 dispatch-first fallback, research batch (EAP / short interest), post-open pass review fix and generalization.
+Moved there on 2026-11-03 (FWD-FED-1 session): paper vs live differences measured, day-lab late day-limit entries.
+Moved there on 2026-11-02 (merge-scores session): close-review dashboard fixes, NI-Q `ni-quarterly` (❌ FAIL).
 
-- 2026-11-02 (close review): **Dashboard "Today" counts the post-open pass**, paper-expiry wording, "—" before day 1,
-  budget names jobs really skipped → [first_day_2026-11-02_close](research/reviews/first_day_2026-11-02_close.md).
-- 2026-11-02: **NI-Q `ni-quarterly` run on the Mac** (queue seed entry, was blocked on the local DEV fundamentals
-  panel): ❌ FAIL, beats EW top-500 but not SPY (Sharpe 0.60 vs 0.68, SPA p 0.75), corr with A1 0.89, nothing for
-  slot3/slot6 → [ni-quarterly](research/results/ni-quarterly.md). No config change.
+- 2026-11-02: **Daily score-PR merge** (`fallback merge-scores`, `ops/merge_scores.py`, launchd
+  `com.alphabot.fallback.merge-scores`; tests/test_merge_scores.py). First live dry run: PR #2 left open (conflict).
 - 2026-11-03: **Engine handles corporate actions on held symbols** (`execution/corpactions.py`, tests/test_corporate_actions.py):
   split ex-date → symbol frozen for the day; paper books split shares owed; dead names frozen, never abort the slot;
   asset rejections skip only that symbol; reconciliation accepts a feed event only share-exact (ratio; never a paper
   split). Fail safe. [done-2026-11](docs/history/done-2026-11.md#2026-11-03-corporate-actions-on-held-symbols). Review
   fixes: ex-date mark; >3 known freezes abort again; lookup 60 s cap; overdraft cure sells data-frozen names again.
-- 2026-11-02: **Paper vs live: every difference measured** (audit + `monitor/paper_adjust.py`). Graded list in
-  [broker-alpaca-live](research/topics/broker-alpaca-live.md#paper-vs-live-every-difference-and-how-measurement-adjusts-2026-11-02):
-  no dividends (A; raw paper ≈ −115 bps/yr SPY … −300 core), no SEC/TAF fees (B; +0.3-5, labs ≈ +45), no splits or
-  mergers (C, forum staff), no real OPG/CLS auction (A: CLS market buys 11-02 QQQ 0/43, TLT 0/365, IWM 78/106), NBBO
-  fills (B); borrow/margin/PDT/extended hours/IEX: no effect on us. Every slot (control and labs too) now gets
-  `reports/paper_adjust/<slot>.json`: raw, `ca_adjusted` (+ dividends + split shares owed), `adjusted` (− live fees);
-  combined/bands/dashboard compare adjusted vs adjusted (control) and vs SPY total return, raw kept; dashboard line
-  "includes $X of dividends the paper broker didn't pay"; telemetry `paper_artifact=paper_auction_expiry`; monitor
-  snapshots close positions. Forward exam: prereg §4 already prescribes dividend-adjusted paper (kept primary, as
-  written); fees reported secondary only, a paper split = §8.3 fault (AMBIGUITIES; prereg unchanged, notes file
-  updated). monitor.yml: combined step env `ALPHA_BOT_PAPER_ADJUST=1` (older releases ignore it), pushes `reports/paper_adjust`.
-  Tests: tests/test_paper_adjust.py (22, offline). No order, strategy or engine-state change.
-- 2026-11-03: **Day labs: paper late day-limit entries** (`paper_close_style: day_limit_late`, slots 4 and 7).
-  Mon 11-02 the labs' first CLS buys (sent 15:24 ET) expired on paper: QQQ 0/43, TLT 0/365, IWM 78/106 (Alpaca
-  staff: paper fills CLS like a market order at the close, partials random, rest expires). On paper the same
-  decision (cap 15:44) and sizing now go out as ONE marketable `day` limit per sleeve (last IEX trade × 1.005) in
-  15:50–15:57 ET, same client id as the CLS leg (no second order possible); fill_realism measures it vs the official
-  close (`venue` day_limit_late). New 19:52/20:52 UTC crons + gate; Mac fallback phase `close` (15:53) and dispatch
-  15:46–15:49 (re-run `install_fallback.sh`). A lot bought today is held, never sold the same afternoon. Live
-  default stays CLS. Tests: tests/test_daylab_close_style.py (33; incl. slot7's real Monday state: 78 IWM sold).
 
 [h10]: ./docs/history/done-2026-10.md
 [h11]: ./docs/history/done-2026-11.md
