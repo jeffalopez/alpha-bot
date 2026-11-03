@@ -120,8 +120,8 @@ Newest first, one line each; the full text is behind each [full] link.
 - [ ] **Optional, low priority:** a deploy key that can only touch this repo for the Mac, and a data-only paper
       account (keys `ALPACA_DATA_*`) for price reads that use slot1's trading keys today. [full][o11]
 - [ ] **One token for the cloud dispatcher (5 minutes):** GitHub → Settings → Developer settings → fine-grained
-      token, repo `alpha-bot` only: Actions read+write, Contents read. Paste it as the routines' `GH_TOKEN`
-      (`ops/routines/cloud_dispatcher.md`). Until then the Mac stays the only backup for late crons.
+      token, repo `alpha-bot` only: Actions read+write, Contents read. Add it in claude.ai/code → Environments → Default as
+      `GH_DISPATCH_TOKEN` (`ops/routines/cloud_dispatcher.md`). Until then the Mac stays the only backup for late crons.
 - [ ] **Risk tolerance & eventual live capital** (e.g. "max $X, stop if down Y%").
 - [ ] **Account setting (from the data/broker audit, Known Bugs #2):** whether to set `no_shorting=true` on the paper
       accounts as a broker-side backstop. Account settings need Jeff (CLAUDE.md §3).

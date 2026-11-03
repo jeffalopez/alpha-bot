@@ -19,7 +19,7 @@ waste of Actions minutes.
 | Names | `alpha-bot dispatch <phase>` (one routine per row of the schedule table) |
 | Model | **Claude Haiku** (the latest Haiku available to routines; Sonnet if Haiku isn't offered). The job is one command and one line of output: no reasoning needed. Owner's Claude plan usage, not the paid API. |
 | Repository | `jeffalopez/alpha-bot`; working copy = a fresh clone of `main` |
-| Environment | `GH_TOKEN` = a **fine-grained** token for this repo only: **Actions: Read and write** (workflow_dispatch + the runs list), **Contents: Read** (paper-reports tarball, main / last-green commits), Metadata: Read. Nothing else: no Alpaca keys, no `workflow` scope, no other secrets. (A classic token would need the whole `repo` scope: avoid.) |
+| Environment | `GH_DISPATCH_TOKEN` (preferred, so the environment's own `GH_TOKEN` used by other routines stays untouched; falls back to `GH_TOKEN`) = a **fine-grained** token for this repo only: **Actions: Read and write** (workflow_dispatch + the runs list), **Contents: Read** (paper-reports tarball, main / last-green commits), Metadata: Read. Nothing else: no Alpaca keys, no `workflow` scope, no other secrets. (A classic token would need the whole `repo` scope: avoid.) |
 | Network | `api.github.com`, `codeload.github.com` (the tarball redirect), `pypi.org`, `files.pythonhosted.org` (only if PyYAML is missing). |
 | Allowed tools | Bash only. |
 | Run budget | about 2 minutes; the command itself takes a few seconds. |
@@ -75,7 +75,7 @@ asked or notified. Your whole job is to run one command and report its one-line 
    pull requests, no issues, no other `gh`/API calls, no other workflow dispatches. Do not "fix" anything you see.
 3. **Only your phase.** Run exactly `--phase <PHASE>`; never another phase, never `--as-of`, never a loop or a retry
    of a failed dispatch (the command decides idempotency itself; a second start is the next scheduled routine).
-4. **Secrets.** Never print, echo, log or write `GH_TOKEN`/`GITHUB_TOKEN` or any part of it.
+4. **Secrets.** Never print, echo, log or write `GH_DISPATCH_TOKEN`/`GH_TOKEN`/`GITHUB_TOKEN` or any part of it.
 5. **Report one line.** Your final message is exactly the command's output line, prefixed with its exit code, e.g.
    `rc=0 cloud-dispatch morning 2026-11-04 08:06 ET: morning: nothing missing on paper-reports: nothing to dispatch`.
 

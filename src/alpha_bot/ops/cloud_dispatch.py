@@ -69,7 +69,7 @@ TOKEN_CHECK_REF = "alpha-bot-token-check/does-not-exist"
 
 def env_token(env: dict[str, str] | None = None) -> str | None:
     env = os.environ if env is None else env
-    tok = (env.get("GH_TOKEN") or env.get("GITHUB_TOKEN") or "").strip()
+    tok = (env.get("GH_DISPATCH_TOKEN") or env.get("GH_TOKEN") or env.get("GITHUB_TOKEN") or "").strip()
     return tok or None
 
 

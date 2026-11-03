@@ -374,3 +374,10 @@ def test_every_routine_schedule_hits_its_dispatch_window_in_est_and_edt(d):
         else:
             lo, hi = fb.dispatch_window(ph, s)
         assert any(lo <= t < hi for t in starts), (d, ph, times)
+
+
+def test_dispatch_token_is_preferred_over_the_environment_gh_token():
+    from alpha_bot.ops.cloud_dispatch import env_token
+    assert env_token({"GH_DISPATCH_TOKEN": "d", "GH_TOKEN": "g"}) == "d"
+    assert env_token({"GH_TOKEN": "g"}) == "g"
+    assert env_token({"GH_DISPATCH_TOKEN": "  "}) is None
