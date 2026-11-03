@@ -32,6 +32,7 @@
    "needs_explanation": 0,
    "notional": 0,
    "orders": 8,
+   "paper_auction_expired": 0,
    "partial_rate": 0.0,
    "postopen": {
     "filled": 0,
@@ -46,7 +47,8 @@
    "shortfall_vs_open_bps": null,
    "submitted": 4,
    "worst_fill": null,
-   "zero_fill_rate": 1.0
+   "zero_fill_rate": 1.0,
+   "zero_fill_rate_ex_paper_auction": 1.0
   },
   "day": {
    "a4_ok": null,
@@ -58,6 +60,7 @@
    "needs_explanation": 0,
    "notional": 0,
    "orders": 8,
+   "paper_auction_expired": 0,
    "partial_rate": 0.0,
    "postopen": {
     "filled": 0,
@@ -72,7 +75,8 @@
    "shortfall_vs_open_bps": null,
    "submitted": 4,
    "worst_fill": null,
-   "zero_fill_rate": 1.0
+   "zero_fill_rate": 1.0,
+   "zero_fill_rate_ex_paper_auction": 1.0
   },
   "line": null,
   "line_day": null,
@@ -162,7 +166,9 @@
      "safety": 0.005
     },
     "report": "reports/slot8/2026-11-02.json",
-    "run_ids": []
+    "run_ids": [
+     "41532911767"
+    ]
    },
    "self_heal": [],
    "tier": "LOG"
@@ -174,23 +180,25 @@
   "halt_safe": false,
   "resync": false
  },
- "generated_at": "2026-11-02T16:50:24-05:00",
+ "generated_at": "2026-11-02T22:00:32-05:00",
  "health": "yellow",
  "last_successful_run": {
   "report": "reports/slot8/2026-11-02.json",
-  "run_ids": [],
+  "run_ids": [
+   "41532911767"
+  ],
   "session": "2026-11-02"
  },
  "log": [
-  "telemetry: 8 order(s) joined with fills and official opens"
+  "telemetry: official opens for 2026-11-02 unavailable (HTTPError: 403 Client Error: Forbidden for url: https://data.alpaca.markets/v2/stocks/bars?symbols=BIL%2CDBC%2CEFA%2CSPY&timeframe=1Day&start=2026-11-02&end=2026-11-02&adjustment=raw&feed=sip&limit=10000)"
  ],
  "metrics": {
   "holdings": {
-   "cash_drag": 0.01054052132961371,
-   "cash_weight": 0.02054052132961382,
+   "cash_drag": 0.010558929709144715,
+   "cash_weight": 0.020558929709144826,
    "drift_limit": 0.1,
    "max_drift": {
-    "drift": -0.01224591001098252,
+    "drift": -0.012735476514191935,
     "symbol": "SPY"
    },
    "source": "broker",
@@ -201,15 +209,15 @@
     "SPY": 0.6013938660572872
    },
    "weights": {
-    "BIL": 0.27055304053334256,
-    "DBC": 0.04544925402167797,
-    "EFA": 0.07430922497339545,
-    "SPY": 0.5891479560463047
+    "BIL": 0.27083105960683374,
+    "DBC": 0.04550400405037573,
+    "EFA": 0.07444761210461329,
+    "SPY": 0.5886583895430952
    }
   },
   "score_input_psi": "not applicable (no logged score inputs for this strategy)"
  },
- "monitor_run_id": "41531841445",
+ "monitor_run_id": "41569470238",
  "open_alerts": [
   "bp_clipped"
  ],
@@ -257,7 +265,7 @@
  "today": {
   "calendar": "broker",
   "crosscheck": {
-   "elapsed_s": 0.0279711299999974,
+   "elapsed_s": 0.02779293300000063,
    "errors": {
     "alpaca": "HTTPError: 403 Client Error: Forbidden for url: https://data.alpaca.markets/v2/stocks/bars?symbols=BIL%2CDBC%2CEFA%2CSPY&timeframe=1Day&start=2026-10-23&end=2026-11-02&adjustment=all&feed=sip&limit=10000"
    },
@@ -273,12 +281,12 @@
  "today_broker": {
   "cash": 20390.13,
   "day_returns": null,
-  "equity": 992678.31,
+  "equity": 991789.47,
   "last_equity": 1000000.0,
   "orders": [
    {
     "client_order_id": "ab-20261102-slot8-028f07-BIL-bp",
-    "filled_at": "2026-11-02T15:15:27.306458+00:00",
+    "filled_at": "2026-11-02T15:15:27.306459+00:00",
     "filled_avg_price": 91.41,
     "filled_qty": 2938.168815,
     "limit_price": 93.21,
@@ -286,7 +294,7 @@
     "qty": 2938.168815,
     "side": "buy",
     "status": "filled",
-    "submitted_at": "2026-11-02T15:15:25.043122+00:00",
+    "submitted_at": "2026-11-02T15:15:25.043123+00:00",
     "symbol": "BIL"
    },
    {
@@ -304,7 +312,7 @@
    },
    {
     "client_order_id": "ab-20261102-slot8-028f07-DBC-bp",
-    "filled_at": "2026-11-02T15:15:26.556433+00:00",
+    "filled_at": "2026-11-02T15:15:26.556434+00:00",
     "filled_avg_price": 32.78,
     "filled_qty": 1390.338634,
     "limit_price": 34.28,
@@ -312,7 +320,7 @@
     "qty": 1390.338634,
     "side": "buy",
     "status": "filled",
-    "submitted_at": "2026-11-02T15:15:25.175210+00:00",
+    "submitted_at": "2026-11-02T15:15:25.175211+00:00",
     "symbol": "DBC"
    },
    {
@@ -325,7 +333,7 @@
     "qty": 1390.0,
     "side": "buy",
     "status": "expired",
-    "submitted_at": "2026-11-02T14:12:51.562955+00:00",
+    "submitted_at": "2026-11-02T14:12:51.562956+00:00",
     "symbol": "DBC"
    },
    {
@@ -356,7 +364,7 @@
    },
    {
     "client_order_id": "ab-20261102-slot8-028f07-SPY-bp",
-    "filled_at": "2026-11-02T15:15:26.383405+00:00",
+    "filled_at": "2026-11-02T15:15:26.383406+00:00",
     "filled_avg_price": 761.66,
     "filled_qty": 776.311671,
     "limit_price": 770.83,
@@ -377,18 +385,11 @@
     "qty": 776.0,
     "side": "buy",
     "status": "expired",
-    "submitted_at": "2026-11-02T14:12:51.750679+00:00",
+    "submitted_at": "2026-11-02T14:12:51.750680+00:00",
     "symbol": "SPY"
    }
   ]
  },
  "tracking": null,
- "transitions": [
-  {
-   "action": "open",
-   "detail": "session 2026-11-02: buys cut by $14,941 to fit buying power $995,000 (repair buys the rest)",
-   "id": "bp_clipped",
-   "tier": "LOG"
-  }
- ]
+ "transitions": []
 }
