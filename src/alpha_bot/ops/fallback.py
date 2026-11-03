@@ -590,6 +590,8 @@ class _GithubGate:
 # dispatches are named like scheduled runs, so the budget scan classifies them essential: never budget-skipped.
 # At most one successful dispatch per (session, phase, workflow) (ledger <home>/dispatches.json); a failed one
 # (no token, network, 4xx/5xx) is retried by the next start in the window, and the local run covers it anyway.
+# GitHub itself is the shared ledger too (github_runs_gate): a non-practice dispatch run of the workflow since the
+# phase's cron (from the cloud routine, ops/cloud_dispatch.py, which has no disk) means "already asked": not again.
 # The token (Jeff's gh login, _gh_token) is used only for this POST and the read-only runs API; it is never put in
 # a child's environment (job_env builds that from scratch).
 DISPATCH_GRACE = timedelta(minutes=15)
@@ -652,21 +654,143 @@ def _github_post(url: str, token: str, body: dict) -> int:
         return int(r.status)
 
 
-def github_dispatcher(slug: str | None) -> Callable[[str, dict[str, str]], tuple[bool, str]]:
+def github_dispatcher(slug: str | None, token_fn: Callable[[], str | None] | None = None,
+                      post: Callable[[str, str, dict], int] | None = None
+                      ) -> Callable[[str, dict[str, str]], tuple[bool, str]]:
     """(workflow file, inputs) → (dispatched?, detail). Never raises; the token is never logged or returned."""
     def send(workflow: str, inputs: dict[str, str]) -> tuple[bool, str]:
         if not slug:
             return False, "no GitHub repo (origin is not github.com)"
-        token = _gh_token()
+        token = (token_fn or _gh_token)()
         if not token:
             return False, "no gh token"
         try:
-            st = _github_post(f"https://api.github.com/repos/{slug}/actions/workflows/{workflow}/dispatches", token,
-                              {"ref": DISPATCH_BRANCH, "inputs": inputs})
+            st = (post or _github_post)(f"https://api.github.com/repos/{slug}/actions/workflows/{workflow}/dispatches",
+                                        token, {"ref": DISPATCH_BRANCH, "inputs": inputs})
         except Exception as e:  # noqa: BLE001 - HTTPError (422 unknown input, 403, 5xx), network: not dispatched
             return False, f"{type(e).__name__} {getattr(e, 'code', '') or ''}".strip()[:120]
         return (200 <= st < 300), f"HTTP {st}"
     return send
+
+
+def github_runs_gate(slug: str | None, token_fn: Callable[[], str | None] | None = None,
+                     get: Callable[[str, str], dict] | None = None,
+                     clock: Callable[[], datetime] = lambda: datetime.now(UTC)
+                     ) -> Callable[[str, datetime, bool], tuple[bool | None, str]]:
+    """Stateless "already dispatched?" ledger shared by every dispatcher (the Mac, the cloud routine, a late cron):
+    (workflow file, since, completed_counts) → (True, why) when GitHub already has a run that covers this phase,
+    (False, "") when it has none, (None, why) when it can't tell (no token, API error: callers without a ledger of
+    their own must then NOT dispatch, so an API outage can't become a dispatch storm).
+
+    Covers = created at or after ``since`` and either a non-practice ``workflow_dispatch`` run in any status (some
+    dispatcher already asked for this phase; if that run failed, the local run is the remedy, not a second
+    dispatch), or a ``schedule`` run that is queued (< QUEUED_STALE) / in progress, or any ``schedule`` run when
+    ``completed_counts`` (release: a finished scheduled verification is today's). The token is never logged."""
+    from alpha_bot.ops.budget import is_practice
+
+    def gate(workflow: str, since: datetime, completed_counts: bool = False) -> tuple[bool | None, str]:
+        if not slug:
+            return None, "no GitHub repo"
+        token = (token_fn or _gh_token)()
+        if not token:
+            return None, "no token"
+        try:
+            data = (get or _github_get)(
+                f"https://api.github.com/repos/{slug}/actions/workflows/{workflow}/runs?per_page=30", token)
+        except Exception as e:  # noqa: BLE001 - unknown, never "no run"
+            return None, f"GitHub API {type(e).__name__} {getattr(e, 'code', '') or ''}".strip()
+        runs = data.get("workflow_runs") if isinstance(data, dict) else None
+        if not isinstance(runs, list):
+            return None, "GitHub API: unexpected runs response"
+        now = clock()
+        for r in runs:
+            if not isinstance(r, dict) or r.get("event") not in ("workflow_dispatch", "schedule") or is_practice(r):
+                continue
+            try:
+                created = datetime.fromisoformat(str(r.get("created_at")).replace("Z", "+00:00"))
+            except ValueError:
+                continue
+            if not since <= created <= now + timedelta(minutes=1):     # (an --as-of dry run: not from its future)
+                continue
+            st = r.get("status")
+            at = f"{created.astimezone(UTC):%H:%MZ}"
+            if r.get("event") == "workflow_dispatch":
+                return True, f"a {workflow} dispatch created {at} ({st}) already covers this phase"
+            if st == "completed":
+                if completed_counts:
+                    return True, f"the scheduled {workflow} run created {at} already ran ({r.get('conclusion')})"
+                continue
+            if st in QUEUED_STATUSES and now - created >= QUEUED_STALE:
+                continue
+            return True, f"the scheduled {workflow} run created {at} is {st}"
+        return False, ""
+    return gate
+
+
+def github_env(env: dict[str, str], cfg) -> dict[str, str]:
+    """GitHub holds every slot's keys as secrets, whatever the local env has: judge "missing" as if each key were set
+    (placeholders, only for planning; dispatch never starts an engine and never passes env anywhere)."""
+    return {**env, **{k: env.get(k) or "(github secret)" for s in cfg.slots.values()
+                      for k in (s.key_env, s.secret_env)}}
+
+
+def dispatch_since(phase: str, s: Session) -> datetime:
+    """A run created from here on is this phase's: the dispatch window's start minus DISPATCH_GRACE (= the cron)."""
+    return dispatch_window(phase, s)[0] - DISPATCH_GRACE
+
+
+def dispatch_phase(ph: str, now: datetime, session: Session, prev: date | None, cfg, root: Path, env: dict[str, str],
+                   *, send: Callable[[str, dict[str, str]], tuple[bool, str]], dry_run: bool,
+                   check: Callable[[str], bool | None] | None = None,
+                   runs_gate: Callable[[str, datetime, bool], tuple[bool | None, str]] | None = None,
+                   strict: bool = False, ledger: dict | None = None,
+                   on_sent: Callable[[], None] | None = None, tag: str = "dispatch") -> tuple[list[Job], list[dict]]:
+    """Plan phase `ph` on the paper-reports checkout `root` and dispatch (workflow_dispatch) each missing workflow
+    once. Shared by the Mac's ``dispatch`` and ``ops/cloud_dispatch.py``. A request is skipped when ``ledger`` (the
+    Mac's dispatches.json day) has it, when ``runs_gate`` sees a covering run on GitHub, or when ``check`` sees one
+    in progress. ``strict`` (no local ledger: the cloud): a runs_gate that can't tell means do NOT dispatch."""
+    # judged as the local run will judge it at its deadline: "run" there = missing = worth dispatching
+    deadline = min(w[0] for w in windows(ph, session).values())
+    jobs = plan(ph, max(now, deadline), session, prev, cfg, root, github_env(env, cfg))
+    for j in jobs:
+        log.info("%s: %-9s %-18s %-7s %s", tag, ph, j.name, j.action, j.reason)
+    out: list[dict] = []
+    since = dispatch_since(ph, session)
+    for wf, inputs in dispatch_requests(ph, jobs):
+        rec = {"phase": ph, "workflow": wf, "inputs": inputs, "at": now.isoformat(timespec="seconds")}
+        key = f"{ph}/{wf}"
+        busy: bool | None = None
+        covered, why = None, "not checked"
+        if ledger is not None and key in ledger:
+            rec["result"] = f"already dispatched at {ledger[key].get('at', '?')}: not again"
+        elif runs_gate is not None and (cw := _safe_gate(runs_gate, wf, since))[0]:
+            rec["result"] = f"{cw[1]}: not dispatching"
+        elif strict and (runs_gate is None or cw[0] is None):
+            rec["result"] = f"GitHub runs unknown ({cw[1] if runs_gate else why}): not dispatching (fail safe)"
+        elif check is not None and (busy := _safe(check, wf)) is True:
+            rec["result"] = f"a GitHub {wf} run is queued/in progress: not dispatching"
+        elif dry_run:
+            covered = cw[0] if runs_gate is not None else None
+            known = covered is False or busy is False
+            rec["result"] = "dry-run: would dispatch" + ("" if known else " (GitHub status unknown)")
+        else:
+            ok, detail = send(wf, inputs)
+            rec["result"] = ("dispatched" if ok else "dispatch failed") + f" ({detail})"
+            if ok and ledger is not None:
+                ledger[key] = {"at": rec["at"], "inputs": inputs}
+                if on_sent:
+                    on_sent()
+        log.info("%s: %s %s %s: %s", tag, ph, wf, json.dumps(inputs, sort_keys=True), rec["result"])
+        out.append(rec)
+    return jobs, out
+
+
+def _safe_gate(gate: Callable[[str, datetime, bool], tuple[bool | None, str]], workflow: str, since: datetime,
+               completed_counts: bool = False) -> tuple[bool | None, str]:
+    try:
+        return gate(workflow, since, completed_counts)
+    except Exception as e:  # noqa: BLE001 - unknown
+        return None, f"{type(e).__name__}"
 
 
 def _safe(check: Callable[[str], bool | None], workflow: str) -> bool | None:
@@ -921,6 +1045,7 @@ class Fallback:
     reexec: Callable[[], None] | None = None    # restart on new code (default: os.execve of this command)
     github_active: Callable[[str], bool | None] | None = None   # workflow file → run in progress? (None: unknown)
     github_dispatch: Callable[[str, dict[str, str]], tuple[bool, str]] | None = None   # default: github_dispatcher
+    github_runs: Callable[[str, datetime, bool], tuple[bool | None, str]] | None = None   # default: github_runs_gate
     jobs: list[Job] = field(default_factory=list)
     dispatches: list[dict] = field(default_factory=list)    # `dispatch`: what was (or would be) dispatched, and why
     _slept: float = field(default=0.0, repr=False)
@@ -1004,37 +1129,16 @@ class Fallback:
         slug = repo_slug(repo.git("remote", "get-url", "origin", check=False).stdout.strip())
         check = self.github_active or github_checker(slug)
         send = self.github_dispatch or github_dispatcher(slug)
+        # the cloud routine's (and a late cron's) runs are seen here too: the Mac never doubles a cloud dispatch
+        gate = self.github_runs or (github_runs_gate(slug) if self.github_active is None else None)
         ledger = load_ledger(p.ledger)
         today = ledger.setdefault(str(session.date), {})
         self.dispatches = []
-        # GitHub holds every slot's keys as secrets, whatever the Mac's .env has: judge "missing" as if each key were
-        # set (placeholders, only for planning; dispatch never starts an engine and never passes env anywhere)
-        gh_env = {**env, **{k: env.get(k) or "(github secret)" for s in self.cfg.slots.values()
-                            for k in (s.key_env, s.secret_env)}}
         for ph in active:
-            # judged as the local run will judge it at its deadline: "run" there = missing = worth dispatching
-            deadline = min(w[0] for w in windows(ph, session).values())
-            self.jobs = plan(ph, max(now, deadline), session, prev, self.cfg, repo.path, gh_env)
-            for j in self.jobs:
-                log.info("%s: %-9s %-18s %-7s %s", tag, ph, j.name, j.action, j.reason)
-            for wf, inputs in dispatch_requests(ph, self.jobs):
-                rec = {"phase": ph, "workflow": wf, "inputs": inputs, "at": now.isoformat(timespec="seconds")}
-                key = f"{ph}/{wf}"
-                busy: bool | None = None
-                if key in today:
-                    rec["result"] = f"already dispatched at {today[key].get('at', '?')}: not again"
-                elif (busy := _safe(check, wf)) is True:
-                    rec["result"] = f"a GitHub {wf} run is queued/in progress: not dispatching"
-                elif self.dry_run:
-                    rec["result"] = "dry-run: would dispatch" + ("" if busy is False else " (GitHub status unknown)")
-                else:
-                    ok, detail = send(wf, inputs)
-                    rec["result"] = ("dispatched" if ok else "dispatch failed") + f" ({detail})"
-                    if ok:
-                        today[key] = {"at": rec["at"], "inputs": inputs}
-                        save_ledger(p.ledger, ledger, session.date)
-                log.info("%s: %s %s %s: %s", tag, ph, wf, json.dumps(inputs, sort_keys=True), rec["result"])
-                self.dispatches.append(rec)
+            self.jobs, recs = dispatch_phase(
+                ph, now, session, prev, self.cfg, repo.path, env, send=send, dry_run=self.dry_run, check=check,
+                runs_gate=gate, ledger=today, on_sent=lambda: save_ledger(p.ledger, ledger, session.date), tag=tag)
+            self.dispatches += recs
         if not self.dispatches:
             log.info("%s: nothing missing in %s: nothing to dispatch", tag, ", ".join(active))
         return {"status": "ok", "dispatches": self.dispatches}

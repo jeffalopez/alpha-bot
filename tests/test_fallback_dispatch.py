@@ -52,6 +52,7 @@ def write(p: Path, text: str) -> None:
 def _no_github_api(monkeypatch):
     """Never the real API: no run in progress, and any un-faked dispatch fails the test."""
     monkeypatch.setattr(fb, "github_checker", lambda *a, **k: (lambda workflow: False))
+    monkeypatch.setattr(fb, "github_runs_gate", lambda *a, **k: (lambda workflow, since, done=False: (False, "")))
     monkeypatch.setattr(fb, "github_dispatcher", lambda *a, **k: (lambda wf, inputs: pytest.fail("real dispatch")))
 
 
