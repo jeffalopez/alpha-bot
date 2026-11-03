@@ -229,6 +229,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `ops/__init__.py` | Package docstring. |
 | `ops/budget.py` | GitHub Actions minute-budget guard (2,000 min/month), surplus planner, `ops/budget.json`. |
 | `ops/fallback.py` | Local fallback runner on Jeff's Mac: `dispatch` first asks GitHub (workflow_dispatch) to run a job whose cron didn't fire; `run` runs it locally only when GitHub's run left no trace by the deadline. |
+| `ops/merge_scores.py` | `fallback merge-scores`: merges an AI routine's score-only PR (one new dated score file + its inbox line, main's validator passes, no fork, no conflict). |
 | `ops/golive.py` | Read-only GO_LIVE Part B gates G1–G9 per candidate (slot1/8/5) from the repo + the paper-reports ref (`git ls-tree`/`show` only; forward-exam hook `golive_verdict`). Never enables anything. Not stdlib-only. |
 | `ops/release.py` | Release pointer: which commit trading runs (`last-green` if recorded green, else newest record). |
 | `ops/precheck.py` | Keyless no-op gates (retries, lab triggers, monitor non-session, self-test reuse); fail open. |
@@ -303,12 +304,13 @@ budget class `manual` (run name `(practice run)`). Model: ISSUES.md "Actions min
 Fallback flow (launchd phases morning / postopen / afternoon / evening; `close` added 2026-11-03 for the labs' paper late
 day-limit entries, 15:53 ET, dispatch 15:46–15:49, release pick, GitHub-trace plan, retries, no duplicate orders): [archived detail](./docs/history/architecture-detail-2026-11-02.md#local-fallback-opsfallbackpy-launchd-on-jeffs-mac)
 
-Dispatch first (2026-11-02, GitHub schedules arrived 8-10 h late or not at all): launchd `dispatch` (9 short starts a
-weekday) ─► calendar + paper-reports ─► `plan()` as of the phase's local deadline ─► missing job, no GitHub run queued
-(< 10 min) or running, not yet dispatched today (`<home>/dispatches.json`) ─► `POST .../actions/workflows/<wf>/dispatches`
-(ref main; inputs execute=true, ref=last-green, lab phase, monitor fallback=true: essential, never budget-skipped). Windows
-in `fallback.dispatch_window` (cron + 15 min .. deadline − 4 to 10 min). The phase `run` at the deadline is unchanged: GitHub
-record → nothing; run in progress → wait; nothing → local run. Late crons / double runs: deterministic client order ids.
+Dispatch first (2026-11-02, GitHub schedules late or missing): launchd `dispatch` ─► `plan()` as of the phase's deadline
+─► missing job, no GitHub run queued (< 10 min) or running, not dispatched today (`<home>/dispatches.json`) ─►
+`POST .../actions/workflows/<wf>/dispatches` (ref main; execute=true, ref=last-green; essential). Windows:
+`fallback.dispatch_window`. The deadline `run` is unchanged; late crons / double runs: deterministic client order ids.
+
+Score merge: launchd `merge-scores` (16:45/22:40/23:10 PT) ─► open `research/{fed-scores,ai-scores,ai-scores-next400}-<date>`
+PRs ─► API diff vs merge base + file bytes ─► validator from the clone (`last-green`) ─► `PUT .../merge` at that sha.
 
 ## Key design rules
 

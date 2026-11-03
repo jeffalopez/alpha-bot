@@ -25,10 +25,13 @@ tenth of the AI analyst's (40-filing runs, Tue–Sat). The first run back-fills 
 conference (context for the next ones). If the plan's daily routine-run limit ever binds, move this to `30 22 * * 3`
 (Wednesdays only) plus a Thursday catch-up — documents are almost always Wednesday releases.
 
-**Merge (main session / maintenance).** Score PRs are score-only: they may change only
-`research/fed_scores/<date>.jsonl` and the one `- fed-reader:` inbox line. The signal is a 21-day window, so a weekly
-merge loses most of it: merge `research/fed-scores-<date>` PRs **within one business day** (before the next 07:15
-UTC release verification). Prereg P3 checks the median latency (≤ 2 business days).
+**Merge (automatic, daily).** Score PRs are score-only: they may change only
+`research/fed_scores/<date>.jsonl` (a new file) and the one `- fed-reader:` inbox line. The signal is a 21-day window,
+so a weekly merge loses most of it: the Mac's launchd agent `fallback merge-scores` (`src/alpha_bot/ops/merge_scores.py`;
+16:45 / 22:40 / 23:10 PT on weekdays) validates and merges `research/fed-scores-<date>` PRs **within one business day**
+(before the next 07:15 UTC release verification). A PR it leaves open (conflict, failed check) is logged in
+`~/alpha-bot/logs/fallback.log`; weekly maintenance step 5b or a main session is the backup. Prereg P3 checks the
+median latency (≤ 2 business days).
 
 ---
 

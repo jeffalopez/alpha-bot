@@ -434,7 +434,7 @@ own. The routine may add one line to ISSUES.md → *Research inbox* on `main`; n
 **The AI analyst (FWD-AI-1, forward-only).** A second cloud routine (`ops/routines/ai_analyst.md`, Tuesday–Saturday
 03:30 UTC, on the Claude plan, not the paid API) reads the new earnings releases, 10-Qs and 10-Ks of the 100 largest
 US companies straight from SEC EDGAR and scores each one with a fixed checklist (`ops/routines/ai_analyst_rubric.md`).
-It commits only the score file `research/ai_scores/<date>.jsonl` (plus its one inbox line) on its own branch and opens a PR; the weekly maintenance routine merges score-only PRs into `main` (it never pushes to `main` itself). Two virtual
+It commits only the score file `research/ai_scores/<date>.jsonl` (plus its one inbox line) on its own branch and opens a PR; the Mac's `fallback merge-scores` agent merges strictly validated score-only PRs into `main` every weekday evening (weekly maintenance is the backup; the routine never pushes to `main` itself). Two virtual
 portfolios compare the plain cap-weighted top 100 (`top100_capweight`) with the same book tilted toward good scores
 (`ai_tilt_top100`). There is no backtest, because the model already knows how 2016–2022 turned out. The rules were
 fixed in advance (`research/prereg/forward_ai_analyst_2026-11.md`), and the first verdict is due 2027-12-01.

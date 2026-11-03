@@ -20,6 +20,10 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 ## 📌 Decisions made
 
+- 2026-11-02: **Score-only PRs merge daily from the Mac** (`fallback merge-scores`, `ops/merge_scores.py`; launchd 16:45 /
+  22:40 / 23:10 PT weekdays): fed-scores / ai-scores / ai-scores-next400 PRs whose only change is one new dated score
+  file (+ the routine's own inbox line) and that pass main's validator; merge commit pinned to the checked sha; a
+  conflict or any failed check leaves the PR open. Weekly maintenance step 5b stays as the backup.
 - 2026-11-02: **FWD-FED-1 AI Fed reader registered** ([prereg](research/prereg/forward_fed_reader_2026-11.md), family
   `fwd_fed_reader`): Claude scores each FOMC statement / Chair press conference / minutes (change in tone, rubric
   1.0); virtual `fed_dial_b1` = B1 × (1 + 0.5 s) for 21 days vs `fed_b1_control`. Evidence C (priced on the day;
@@ -153,12 +157,15 @@ Newest first, one line each; the full text is behind each [full] link.
   from `ops/routines/research_engineer.md` (main session); (2) merge PASS/FAIL draft PRs from `research/*` after
   review (inbox-line conflicts: keep main's); (3) queue refilled 2026-11-01 (drafts for the top 3); (4) venue: the
   routine's own sandbox (`sandbox-run`, 0 Actions min); Actions only on exit 6 / Alpaca data. Limits: [full][o11]
-- **Local fallback runner** ✅ installed; traded Mon 11-02 (09:12 ET) when no GitHub cron fired. **Dispatch-first
-  agent pending install** (main session, once this is on `main` AND promoted to `last-green`, before Tue 12:20 UTC):
-  `cd ~/alpha-bot && ./scripts/install_fallback.sh` (re-run: loads `com.alphabot.fallback.dispatch` too), then
-  `PYTHONPATH=src .venv/bin/python -m alpha_bot.ops.fallback dispatch --dry-run --as-of 2026-11-03T08:06` and check
-  `~/alpha-bot/logs/fallback.log` Tue ~08:06 ET for `dispatched (HTTP 2xx)`. Watch for a week whether schedules
-  arrive on time (`gh api 'repos/jeffalopez/alpha-bot/actions/runs?event=schedule'`); if not, a GitHub Support ticket.
+- **Local fallback runner** ✅ installed; traded Mon 11-02 (09:12 ET) when no GitHub cron fired. **Pending install**
+  (main session, once on `main` AND promoted to `last-green`): `cd ~/alpha-bot && ./scripts/install_fallback.sh`
+  (re-run loads `dispatch` and `merge-scores` too); check `~/alpha-bot/logs/fallback.log` Tue ~08:06 ET for
+  `dispatched (HTTP 2xx)` and after 22:40 PT for `merge-scores:` lines. Watch a week whether schedules arrive on time
+  (`gh api 'repos/jeffalopez/alpha-bot/actions/runs?event=schedule'`); if not, a GitHub Support ticket.
+- **Score PR #2** (`research/ai-scores-next400-2026-11-03`, 40 rows) conflicts on its ISSUES.md inbox line (main
+  edited the line above): merge-scores leaves it open. Main session: resolve keeping main's ISSUES.md + the one line.
+  The inbox now holds one line per routine with a blank line between, so each routine replaces its own line and
+  neighbouring edits no longer conflict.
 - **Day-trade labs (slot4, slot7)** start 2026-11-02. Review the fill-realism log after ~20 sessions: if paper fills
   differ from the auction prints by more than the 1 bp the research assumed, record it in
   research/topics/intraday-literature.md (Intraday round 2 → paper fills).
@@ -171,21 +178,26 @@ Newest first, one line each; the full text is behind each [full] link.
   (`- PAUSED: ai-analyst` / `- PAUSED: fed-reader` stop only that routine; each keeps one `- ai-analyst:` /
   `- fed-reader:` line here).
 
+- ai-analyst: (no scores merged yet)
+
+- ai-analyst-next400: (no scores merged yet)
+
+- fed-reader: (no scores merged yet)
+
 ## 📋 Backlog
 
 ### Forward exam and go-live
 
 - [ ] **FWD-FED-1 setup (main session, before the 11-18 minutes):** create the `alpha-bot fed reader` routine from
-  `ops/routines/fed_reader.md` (22:30 UTC Mon–Fri, Opus, network www.federalreserve.gov only, PR-only). Merge
-  score-only `research/fed-scores-*` PRs (only `research/fed_scores/<date>.jsonl` + the inbox line) **within one
-  business day** (weekly maintenance is too slow for a 21-day signal; prereg P3 latency ≤ 2 bd).
+  `ops/routines/fed_reader.md` (22:30 UTC Mon–Fri, Opus, network www.federalreserve.gov only, PR-only). Its
+  score PRs merge within one business day via `fallback merge-scores` (prereg P3 latency ≤ 2 bd; weekly 5b backup).
 - [ ] **2026-12-01: slot2 → flagship SB-3** (`superbot_growth`, gold_share 0.2, scv AVUV, BIL; collar 5% as slot5) if
   `sb3_superbot`'s virtual record and slot5's 3× fills look sound. Re-point slot2-as-stock-slot tests to slot3/6:
   test_rehearsal_monday/_week/_scenarios, test_fallback, test_slots, test_local_dryrun, prewarm slot2
   (paper-trade.yml, test_budget, test_research_budget_safety); then a local dry run of slot2.
 - [ ] **FWD-AI-2 setup (main session, before ~11-10 so V2's Q3 back-fill lands by the 11-30 decision):** create
-  the `alpha-bot ai analyst next400` routine from `ops/routines/ai_analyst_next400.md` (05:00 UTC Tue–Sat); extend
-  weekly maintenance's score-only merge to `research/ai-scores-next400-*` (path `research/ai_scores_next400/`).
+  the `alpha-bot ai analyst next400` routine from `ops/routines/ai_analyst_next400.md` (05:00 UTC Tue–Sat); merge-scores
+  covers `research/ai-scores-next400-*`; extend weekly maintenance 5b (backup) to it too.
   Refresh `next400_us_*.csv` with every `top100_us_*.csv` refresh (`--exclude`, prereg §4.1). Before 2027-06-01:
   a readout script for the IC/IR/SPA bars of both preregs. Risk to fix (plumbing, not a version): v1's two ledgers
   have `max_missing` 0, so a delisted top-100 name would stall them (V2 entries tolerate 8).
@@ -370,12 +382,10 @@ research engineer sandbox, live.py review fixes (low), Monday rehearsal, lab pre
 Moved there on 2026-11-03: FWD-AI-1 wiring, research queue run on the Mac, SB super-bot combinations,
 dispatch-first fallback, research batch (EAP / short interest), post-open pass review fix and generalization.
 Moved there on 2026-11-03 (FWD-FED-1 session): paper vs live differences measured, day-lab late day-limit entries.
+Moved there on 2026-11-02 (merge-scores session): close-review dashboard fixes, NI-Q `ni-quarterly` (❌ FAIL).
 
-- 2026-11-02 (close review): **Dashboard "Today" counts the post-open pass**, paper-expiry wording, "—" before day 1,
-  budget names jobs really skipped → [first_day_2026-11-02_close](research/reviews/first_day_2026-11-02_close.md).
-- 2026-11-02: **NI-Q `ni-quarterly` run on the Mac** (queue seed entry, was blocked on the local DEV fundamentals
-  panel): ❌ FAIL, beats EW top-500 but not SPY (Sharpe 0.60 vs 0.68, SPA p 0.75), corr with A1 0.89, nothing for
-  slot3/slot6 → [ni-quarterly](research/results/ni-quarterly.md). No config change.
+- 2026-11-02: **Daily score-PR merge** (`fallback merge-scores`, `ops/merge_scores.py`, launchd
+  `com.alphabot.fallback.merge-scores`; tests/test_merge_scores.py). First live dry run: PR #2 left open (conflict).
 - 2026-11-03: **Engine handles corporate actions on held symbols** (`execution/corpactions.py`, tests/test_corporate_actions.py):
   split ex-date → symbol frozen for the day; paper books split shares owed; dead names frozen, never abort the slot;
   asset rejections skip only that symbol; reconciliation accepts a feed event only share-exact (ratio; never a paper
