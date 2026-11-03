@@ -382,6 +382,7 @@
     "max_retries": 3,
     "mode": "collar"
    },
+   "postopen": true,
    "reason": "repair",
    "trade": true,
    "weights": {
@@ -494,13 +495,39 @@
  },
  "last_completed": "2026-11-03",
  "last_target": {
+  "bp_clipped": false,
   "complete": false,
   "decision_date": "2026-11-02",
   "fill_date": "2026-11-03",
   "partial_repairs": 0,
   "postopen": {
+   "at": "2026-11-03T10:01:44-05:00",
+   "budget": 119164.64270000001,
+   "clipped": false,
+   "orders": [
+    "ab-20261103-slot6-725a22-ACI-bp",
+    "ab-20261103-slot6-725a22-ARCB-bp",
+    "ab-20261103-slot6-725a22-BFH-bp",
+    "ab-20261103-slot6-725a22-CARG-bp",
+    "ab-20261103-slot6-725a22-GFF-bp",
+    "ab-20261103-slot6-725a22-PGEN-bp",
+    "ab-20261103-slot6-725a22-SAM-bp",
+    "ab-20261103-slot6-725a22-SPB-bp",
+    "ab-20261103-slot6-725a22-YETI-bp"
+   ],
    "sells": [],
-   "status": "due",
+   "skipped": [
+    {
+     "collar_pct": 0.02,
+     "current": 55.925,
+     "prior_close": 54.4,
+     "qty": 179.0,
+     "reason": "price 55.9250 is above the original collar limit 55.4800 (prior close 54.4000 + 2.0%): not chasing the gap",
+     "side": "buy",
+     "symbol": "IIPR"
+    }
+   ],
+   "status": "submitted",
    "symbols": [
     "ACI",
     "ARCB",
@@ -513,7 +540,8 @@
     "SPB",
     "VCTR",
     "YETI"
-   ]
+   ],
+   "why": null
   },
   "reason": "repair",
   "repair_attempts": 1,
@@ -626,6 +654,19 @@
  "pending": {
   "fill_date": "2026-11-03",
   "orders": {
+   "ab-20261103-slot6-725a22-ACI-bp": {
+    "current_price": 13.49,
+    "leg": "p",
+    "limit_price": 13.75,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 13.72,
+    "qty": 711.0,
+    "side": "buy",
+    "symbol": "ACI",
+    "tif": "day"
+   },
    "ab-20261103-slot6-725a22-ACI-bw": {
     "leg": "w",
     "limit_price": 13.99,
@@ -637,8 +678,22 @@
     "quote_bid": 12.39,
     "quote_ts": "2026-11-02T21:00:01.066385679Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot6-725a22-ACI-bp",
     "symbol": "ACI",
     "tif": "opg"
+   },
+   "ab-20261103-slot6-725a22-ARCB-bp": {
+    "current_price": 131.615,
+    "leg": "p",
+    "limit_price": 131.77,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 130.96,
+    "qty": 74.0,
+    "side": "buy",
+    "symbol": "ARCB",
+    "tif": "day"
    },
    "ab-20261103-slot6-725a22-ARCB-bw": {
     "leg": "w",
@@ -651,8 +706,22 @@
     "quote_bid": 113.72,
     "quote_ts": "2026-11-02T21:00:01.428871434Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot6-725a22-ARCB-bp",
     "symbol": "ARCB",
     "tif": "opg"
+   },
+   "ab-20261103-slot6-725a22-BFH-bp": {
+    "current_price": 107.0,
+    "leg": "p",
+    "limit_price": 107.26,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 107.16,
+    "qty": 91.0,
+    "side": "buy",
+    "symbol": "BFH",
+    "tif": "day"
    },
    "ab-20261103-slot6-725a22-BFH-bw": {
     "leg": "w",
@@ -665,8 +734,22 @@
     "quote_bid": 92.38,
     "quote_ts": "2026-11-02T21:00:01.211598364Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot6-725a22-BFH-bp",
     "symbol": "BFH",
     "tif": "opg"
+   },
+   "ab-20261103-slot6-725a22-CARG-bp": {
+    "current_price": 33.36,
+    "leg": "p",
+    "limit_price": 33.21,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 33.79,
+    "qty": 289.0,
+    "side": "buy",
+    "symbol": "CARG",
+    "tif": "day"
    },
    "ab-20261103-slot6-725a22-CARG-bw": {
     "leg": "w",
@@ -679,8 +762,22 @@
     "quote_bid": 28.95,
     "quote_ts": "2026-11-02T21:00:00.298018481Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot6-725a22-CARG-bp",
     "symbol": "CARG",
     "tif": "opg"
+   },
+   "ab-20261103-slot6-725a22-GFF-bp": {
+    "current_price": 103.29,
+    "leg": "p",
+    "limit_price": 103.54,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 104.13,
+    "qty": 93.0,
+    "side": "buy",
+    "symbol": "GFF",
+    "tif": "day"
    },
    "ab-20261103-slot6-725a22-GFF-bw": {
     "leg": "w",
@@ -693,6 +790,7 @@
     "quote_bid": 87.97,
     "quote_ts": "2026-11-02T21:00:00.295463448Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot6-725a22-GFF-bp",
     "symbol": "GFF",
     "tif": "opg"
    },
@@ -710,6 +808,19 @@
     "symbol": "IIPR",
     "tif": "opg"
    },
+   "ab-20261103-slot6-725a22-PGEN-bp": {
+    "current_price": 5.205,
+    "leg": "p",
+    "limit_price": 5.24,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 5.14,
+    "qty": 484.0,
+    "side": "buy",
+    "symbol": "PGEN",
+    "tif": "day"
+   },
    "ab-20261103-slot6-725a22-PGEN-bw": {
     "leg": "w",
     "limit_price": 5.24,
@@ -721,8 +832,22 @@
     "quote_bid": 4.37,
     "quote_ts": "2026-11-02T21:00:02.318919309Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot6-725a22-PGEN-bp",
     "symbol": "PGEN",
     "tif": "opg"
+   },
+   "ab-20261103-slot6-725a22-SAM-bp": {
+    "current_price": 209.0,
+    "leg": "p",
+    "limit_price": 209.52,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 221.37,
+    "qty": 44.0,
+    "side": "buy",
+    "symbol": "SAM",
+    "tif": "day"
    },
    "ab-20261103-slot6-725a22-SAM-bw": {
     "leg": "w",
@@ -735,8 +860,22 @@
     "quote_bid": 183.12,
     "quote_ts": "2026-11-02T21:00:00.546791986Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot6-725a22-SAM-bp",
     "symbol": "SAM",
     "tif": "opg"
+   },
+   "ab-20261103-slot6-725a22-SPB-bp": {
+    "current_price": 86.0,
+    "leg": "p",
+    "limit_price": 86.21,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 86.96,
+    "qty": 112.0,
+    "side": "buy",
+    "symbol": "SPB",
+    "tif": "day"
    },
    "ab-20261103-slot6-725a22-SPB-bw": {
     "leg": "w",
@@ -749,6 +888,7 @@
     "quote_bid": 70.92,
     "quote_ts": "2026-11-02T21:00:00.816989145Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot6-725a22-SPB-bp",
     "symbol": "SPB",
     "tif": "opg"
    },
@@ -766,6 +906,19 @@
     "symbol": "VCTR",
     "tif": "opg"
    },
+   "ab-20261103-slot6-725a22-YETI-bp": {
+    "current_price": 44.555,
+    "leg": "p",
+    "limit_price": 44.72,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 45.42,
+    "qty": 72.0,
+    "side": "buy",
+    "symbol": "YETI",
+    "tif": "day"
+   },
    "ab-20261103-slot6-725a22-YETI-bw": {
     "leg": "w",
     "limit_price": 46.32,
@@ -777,6 +930,7 @@
     "quote_bid": 40.29,
     "quote_ts": "2026-11-02T21:00:01.703834137Z",
     "side": "buy",
+    "superseded_by": "ab-20261103-slot6-725a22-YETI-bp",
     "symbol": "YETI",
     "tif": "opg"
    }
