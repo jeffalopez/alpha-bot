@@ -2,7 +2,7 @@
  "id": "rerun-r3-1-spy-carver",
  "prereg": "research/prereg/rerun_r3_1_spy_carver.md",
  "prereg_sha256": "d23d4917f1023777ffe608417897ff3baad9089348074138e41827a23fe35bdb",
- "prereg_commit": "0347df1e87f8f5a70708233304c3ef0c963e62a2",
+ "prereg_commit": "2411f49273af3aba2c6c5c8f5415cb78d2343d31",
  "kind": "rerun",
  "family": "r3_spy_carver",
  "rerun": true,
@@ -22,8 +22,8 @@
   "trend_weight",
   "vol_window"
  ],
- "git_sha": "5f95500fa635",
- "run_at": "2026-11-02T06:21:20+00:00",
+ "git_sha": "2b7b097c4c52",
+ "run_at": "2026-11-03T23:14:55+00:00",
  "verdict": "PASS",
  "bars": [
   {
@@ -33,8 +33,8 @@
    "checks": [
     {
      "country": null,
-     "lhs": 0.7737984300107332,
-     "rhs": 0.6262381998279901,
+     "lhs": 0.7737984300107354,
+     "rhs": 0.6262381998279906,
      "ok": true
     }
    ]
@@ -46,8 +46,8 @@
    "checks": [
     {
      "country": null,
-     "lhs": 0.20038567566146437,
-     "rhs": 0.44903047271345786,
+     "lhs": 0.2003856756614627,
+     "rhs": 0.44903047271345675,
      "ok": true
     }
    ]
@@ -72,29 +72,33 @@
    "checks": [
     {
      "country": null,
-     "lhs": 0.7546620760814664,
-     "rhs": 0.6553418379906738,
+     "lhs": 0.7546620760814593,
+     "rhs": 0.6553418379906746,
      "ok": true
     }
    ]
   }
  ],
  "gates": {
-  "n_trials": 523,
-  "sr_variance": 0.0007208736548791084,
+  "n_trials": 646,
+  "sr_variance": 0.0006411240338580413,
   "spa": {
    "PRE_DEV": {
-    "p": 1.0,
-    "p_volmatched": 0.046,
-    "best": "main",
+    "p": null,
+    "p_volmatched": null,
     "members": [
      "b1",
-     "main"
+     "main",
+     "registry:symbol_buy_hold#c2596d76022f84c0"
     ],
-    "n_obs": 5773,
-    "block_length": 23.48716904858248,
-    "bps": 5.0,
-    "missing": []
+    "missing": [
+     {
+      "strategy": "r31_iwm",
+      "returns_hash": "22e4dcbe21538fef",
+      "kind": "stress"
+     }
+    ],
+    "why": "1 family trial series of the registry have no saved returns on this venue, so the family SPA would be incomplete (fail closed); run where the return store has them"
    },
    "DEV": {
     "p": 1.0,
@@ -105,7 +109,7 @@
      "main"
     ],
     "n_obs": 1761,
-    "block_length": 80.5544714364487,
+    "block_length": 80.55447143644801,
     "bps": 5.0,
     "missing": []
    }
@@ -130,23 +134,23 @@
    },
    "kind": "rerun",
    "metrics": {
-    "sharpe": 0.7737984300107332,
-    "sharpe_tbill": 0.5360242610778496,
+    "sharpe": 0.7737984300107354,
+    "sharpe_tbill": 0.5360242610778513,
     "cagr": 0.08340350401113339,
-    "vol": 0.11160855908450343,
-    "max_drawdown": -0.20038567566146437,
-    "abs_max_drawdown": 0.20038567566146437,
-    "turnover": 3.434883711173824,
-    "psr_excess": 0.25892275714884716,
-    "sharpe_vs_bench": -0.1346764992740132,
+    "vol": 0.11160855908450329,
+    "max_drawdown": -0.2003856756614627,
+    "abs_max_drawdown": 0.2003856756614627,
+    "turnover": 3.43488371117382,
+    "psr_excess": 0.2589227571488489,
+    "sharpe_vs_bench": -0.13467649927401215,
     "speed_limit_pass": 1.0,
-    "speed_limit_cost": 0.03077616752110501,
-    "speed_limit_limit": 0.19729662844282142,
-    "speed_limit_pre_cost_sharpe": 0.7891865137712857,
+    "speed_limit_cost": 0.030776167521105013,
+    "speed_limit_limit": 0.19729662844282198,
+    "speed_limit_pre_cost_sharpe": 0.7891865137712879,
     "n_obs": 5773.0,
     "period_start": "1993-01-29",
     "period_end": "2015-12-31",
-    "dsr": 0.006000905766074371
+    "dsr": 0.01129761357493897
    },
    "bench": {
     "sharpe": 0.5478819443950661,
@@ -156,7 +160,7 @@
     "max_drawdown": -0.551894402647053,
     "abs_max_drawdown": 0.551894402647053
    },
-   "returns_hash": "42ed01ba27ccb200"
+   "returns_hash": "a22c585f1f32ae66"
   },
   {
    "label": "b1",
@@ -173,23 +177,23 @@
    },
    "kind": "rerun",
    "metrics": {
-    "sharpe": 0.6262381998279901,
-    "sharpe_tbill": 0.4332015677156853,
+    "sharpe": 0.6262381998279906,
+    "sharpe_tbill": 0.4332015677156854,
     "cagr": 0.07965563528511876,
-    "vol": 0.13753552617947798,
-    "max_drawdown": -0.44903047271345786,
-    "abs_max_drawdown": 0.44903047271345786,
-    "turnover": 2.479627983303307,
-    "psr_excess": 0.149139917960254,
-    "sharpe_vs_bench": -0.2156657841636287,
+    "vol": 0.13753552617947773,
+    "max_drawdown": -0.44903047271345675,
+    "abs_max_drawdown": 0.44903047271345675,
+    "turnover": 2.4796279833033013,
+    "psr_excess": 0.14913991796025283,
+    "sharpe_vs_bench": -0.2156657841636297,
     "speed_limit_pass": 1.0,
-    "speed_limit_cost": 0.018028999867768698,
-    "speed_limit_limit": 0.15881317494046865,
-    "speed_limit_pre_cost_sharpe": 0.6352526997618746,
+    "speed_limit_cost": 0.01802899986776869,
+    "speed_limit_limit": 0.15881317494046873,
+    "speed_limit_pre_cost_sharpe": 0.6352526997618749,
     "n_obs": 5773.0,
     "period_start": "1993-01-29",
     "period_end": "2015-12-31",
-    "dsr": 0.0006201993456958488
+    "dsr": 0.0013678962231676306
    },
    "bench": {
     "sharpe": 0.5478819443950661,
@@ -199,7 +203,7 @@
     "max_drawdown": -0.551894402647053,
     "abs_max_drawdown": 0.551894402647053
    },
-   "returns_hash": "648dbdb27414935c"
+   "returns_hash": "d33353b98af11174"
   },
   {
    "label": "main",
@@ -219,23 +223,23 @@
    },
    "kind": "rerun",
    "metrics": {
-    "sharpe": 0.7585186110922265,
-    "sharpe_tbill": 0.5207175988522429,
-    "cagr": 0.08155077021967783,
-    "vol": 0.1115982602721473,
-    "max_drawdown": -0.2061645705566506,
-    "abs_max_drawdown": 0.2061645705566506,
-    "turnover": 3.433739294790329,
-    "psr_excess": 0.2387135675203651,
-    "sharpe_vs_bench": -0.14791700957394494,
+    "sharpe": 0.7585186110922262,
+    "sharpe_tbill": 0.5207175988522426,
+    "cagr": 0.08155077021967805,
+    "vol": 0.1115982602721472,
+    "max_drawdown": -0.20616457055664872,
+    "abs_max_drawdown": 0.20616457055664872,
+    "turnover": 3.433739294790324,
+    "psr_excess": 0.23871356752036405,
+    "sharpe_vs_bench": -0.1479170095739457,
     "speed_limit_pass": 1.0,
-    "speed_limit_cost": 0.030768752903644697,
-    "speed_limit_limit": 0.19732184099896774,
-    "speed_limit_pre_cost_sharpe": 0.789287363995871,
+    "speed_limit_cost": 0.03076875290364468,
+    "speed_limit_limit": 0.1973218409989677,
+    "speed_limit_pre_cost_sharpe": 0.7892873639958708,
     "n_obs": 5773.0,
     "period_start": "1993-01-29",
     "period_end": "2015-12-31",
-    "dsr": 0.0048706816412085185
+    "dsr": 0.009313133935652529
    },
    "bench": {
     "sharpe": 0.5477676509531765,
@@ -245,7 +249,7 @@
     "max_drawdown": -0.551894402647053,
     "abs_max_drawdown": 0.551894402647053
    },
-   "returns_hash": "6b905497e37eeda6"
+   "returns_hash": "1ad97bf3e8a33257"
   },
   {
    "label": "b1",
@@ -262,23 +266,23 @@
    },
    "kind": "rerun",
    "metrics": {
-    "sharpe": 0.617277051458474,
-    "sharpe_tbill": 0.42423310741035464,
+    "sharpe": 0.6172770514584733,
+    "sharpe_tbill": 0.42423310741035375,
     "cagr": 0.07832368155195879,
-    "vol": 0.13753086859905073,
-    "max_drawdown": -0.45254784722421415,
-    "abs_max_drawdown": 0.45254784722421415,
-    "turnover": 2.4784602474022415,
-    "psr_excess": 0.13289992723637206,
-    "sharpe_vs_bench": -0.2306402537327304,
+    "vol": 0.1375308685990505,
+    "max_drawdown": -0.45254784722421315,
+    "abs_max_drawdown": 0.45254784722421315,
+    "turnover": 2.478460247402236,
+    "psr_excess": 0.13289992723636962,
+    "sharpe_vs_bench": -0.23064025373273275,
     "speed_limit_pass": 1.0,
-    "speed_limit_cost": 0.018021119714060677,
-    "speed_limit_limit": 0.15882454279313363,
-    "speed_limit_pre_cost_sharpe": 0.6352981711725345,
+    "speed_limit_cost": 0.018021119714060663,
+    "speed_limit_limit": 0.15882454279313346,
+    "speed_limit_pre_cost_sharpe": 0.6352981711725338,
     "n_obs": 5773.0,
     "period_start": "1993-01-29",
     "period_end": "2015-12-31",
-    "dsr": 0.0005333565113986305
+    "dsr": 0.0011875072990122915
    },
    "bench": {
     "sharpe": 0.5477676509531765,
@@ -288,7 +292,7 @@
     "max_drawdown": -0.551894402647053,
     "abs_max_drawdown": 0.551894402647053
    },
-   "returns_hash": "23482bf3e4273470"
+   "returns_hash": "6646fedb54656189"
   },
   {
    "label": "main",
@@ -308,23 +312,23 @@
    },
    "kind": "rerun",
    "metrics": {
-    "sharpe": 0.7279355306562983,
-    "sharpe_tbill": 0.4900959122833824,
+    "sharpe": 0.7279355306562987,
+    "sharpe_tbill": 0.49009591228338273,
     "cagr": 0.07785761138963299,
-    "vol": 0.11158465780529443,
-    "max_drawdown": -0.21759069975879475,
-    "abs_max_drawdown": 0.21759069975879475,
-    "turnover": 3.4314532835390184,
-    "psr_excess": 0.20104965345090053,
-    "sharpe_vs_bench": -0.17435417142692777,
+    "vol": 0.1115846578052944,
+    "max_drawdown": -0.21759069975879342,
+    "abs_max_drawdown": 0.21759069975879342,
+    "turnover": 3.431453283539014,
+    "psr_excess": 0.20104965345090087,
+    "sharpe_vs_bench": -0.17435417142692755,
     "speed_limit_pass": 1.0,
-    "speed_limit_cost": 0.030752016908333468,
-    "speed_limit_limit": 0.19735989111824134,
-    "speed_limit_pre_cost_sharpe": 0.7894395644729654,
+    "speed_limit_cost": 0.030752016908333436,
+    "speed_limit_limit": 0.19735989111824137,
+    "speed_limit_pre_cost_sharpe": 0.7894395644729655,
     "n_obs": 5773.0,
     "period_start": "1993-01-29",
     "period_end": "2015-12-31",
-    "dsr": 0.0031599635240899815
+    "dsr": 0.0062339940801043325
    },
    "bench": {
     "sharpe": 0.5475388985182114,
@@ -334,7 +338,7 @@
     "max_drawdown": -0.551894402647053,
     "abs_max_drawdown": 0.551894402647053
    },
-   "returns_hash": "74211c62671b7a3e"
+   "returns_hash": "837292454a18962d"
   },
   {
    "label": "b1",
@@ -351,23 +355,23 @@
    },
    "kind": "rerun",
    "metrics": {
-    "sharpe": 0.5993599496886752,
-    "sharpe_tbill": 0.4063073252997121,
+    "sharpe": 0.5993599496886735,
+    "sharpe_tbill": 0.40630732529971003,
     "cagr": 0.07566781128547762,
-    "vol": 0.1375257606004206,
-    "max_drawdown": -0.45950834713293565,
-    "abs_max_drawdown": 0.45950834713293565,
-    "turnover": 2.476127804320696,
-    "psr_excess": 0.10423379822662421,
-    "sharpe_vs_bench": -0.2605037066102991,
+    "vol": 0.13752576060042043,
+    "max_drawdown": -0.4595083471329342,
+    "abs_max_drawdown": 0.4595083471329342,
+    "turnover": 2.4761278043206905,
+    "psr_excess": 0.1042337982266206,
+    "sharpe_vs_bench": -0.2605037066103033,
     "speed_limit_pass": 1.0,
-    "speed_limit_cost": 0.018004829011744605,
-    "speed_limit_limit": 0.15884240192804105,
-    "speed_limit_pre_cost_sharpe": 0.6353696077121642,
+    "speed_limit_cost": 0.018004829011744584,
+    "speed_limit_limit": 0.15884240192804064,
+    "speed_limit_pre_cost_sharpe": 0.6353696077121626,
     "n_obs": 5773.0,
     "period_start": "1993-01-29",
     "period_end": "2015-12-31",
-    "dsr": 0.0003923967690688812
+    "dsr": 0.0008903447977129941
    },
    "bench": {
     "sharpe": 0.5475388985182114,
@@ -377,7 +381,7 @@
     "max_drawdown": -0.551894402647053,
     "abs_max_drawdown": 0.551894402647053
    },
-   "returns_hash": "150abe39530906c9"
+   "returns_hash": "419a309bbacf7c27"
   },
   {
    "label": "main",
@@ -397,23 +401,23 @@
    },
    "kind": "rerun",
    "metrics": {
-    "sharpe": 0.7546620760814664,
-    "sharpe_tbill": 0.653694448591814,
-    "cagr": 0.08034299702480774,
-    "vol": 0.11054585289235391,
-    "max_drawdown": -0.16619477884160772,
-    "abs_max_drawdown": 0.16619477884160772,
-    "turnover": 3.8606478158734694,
-    "psr_excess": 0.166714778768423,
-    "sharpe_vs_bench": -0.36689251280431384,
+    "sharpe": 0.7546620760814593,
+    "sharpe_tbill": 0.6536944485918073,
+    "cagr": 0.08034299702480752,
+    "vol": 0.11054585289235412,
+    "max_drawdown": -0.16619477884160894,
+    "abs_max_drawdown": 0.16619477884160894,
+    "turnover": 3.860647815873476,
+    "psr_excess": 0.16671477876841956,
+    "sharpe_vs_bench": -0.36689251280431906,
     "speed_limit_pass": 1.0,
-    "speed_limit_cost": 0.03492349748871038,
-    "speed_limit_limit": 0.1930309562064554,
-    "speed_limit_pre_cost_sharpe": 0.7721238248258216,
+    "speed_limit_cost": 0.034923497488710376,
+    "speed_limit_limit": 0.19303095620645358,
+    "speed_limit_pre_cost_sharpe": 0.7721238248258143,
     "n_obs": 1761.0,
     "period_start": "2016-01-04",
     "period_end": "2022-12-30",
-    "dsr": 0.07739676382094152
+    "dsr": 0.09748413013041735
    },
    "bench": {
     "sharpe": 0.6721552649260365,
@@ -423,7 +427,7 @@
     "max_drawdown": -0.33717263923504404,
     "abs_max_drawdown": 0.33717263923504404
    },
-   "returns_hash": "8d07ebc9be4973c4"
+   "returns_hash": "9b4bfc73191c40a7"
   },
   {
    "label": "b1",
@@ -440,23 +444,23 @@
    },
    "kind": "rerun",
    "metrics": {
-    "sharpe": 0.7553418379906738,
-    "sharpe_tbill": 0.6716875277674512,
-    "cagr": 0.09615941327355126,
-    "vol": 0.13339573912655348,
-    "max_drawdown": -0.19528567887693904,
-    "abs_max_drawdown": 0.19528567887693904,
-    "turnover": 2.6880416286761677,
-    "psr_excess": 0.19538335595265233,
-    "sharpe_vs_bench": -0.32511324096812666,
+    "sharpe": 0.7553418379906746,
+    "sharpe_tbill": 0.6716875277674518,
+    "cagr": 0.09615941327355149,
+    "vol": 0.1333957391265537,
+    "max_drawdown": -0.19528567887693937,
+    "abs_max_drawdown": 0.19528567887693937,
+    "turnover": 2.688041628676182,
+    "psr_excess": 0.1953833559526545,
+    "sharpe_vs_bench": -0.32511324096812355,
     "speed_limit_pass": 1.0,
-    "speed_limit_cost": 0.020150880727352195,
-    "speed_limit_limit": 0.19135431958858748,
-    "speed_limit_pre_cost_sharpe": 0.7654172783543499,
+    "speed_limit_cost": 0.020150880727352268,
+    "speed_limit_limit": 0.19135431958858767,
+    "speed_limit_pre_cost_sharpe": 0.7654172783543507,
     "n_obs": 1761.0,
     "period_start": "2016-01-04",
     "period_end": "2022-12-30",
-    "dsr": 0.07658491091340902
+    "dsr": 0.09663177519894822
    },
    "bench": {
     "sharpe": 0.6721552649260365,
@@ -466,7 +470,7 @@
     "max_drawdown": -0.33717263923504404,
     "abs_max_drawdown": 0.33717263923504404
    },
-   "returns_hash": "657c24e99767c9f8"
+   "returns_hash": "a3536ca1d3d22233"
   },
   {
    "label": "main",
@@ -486,23 +490,23 @@
    },
    "kind": "rerun",
    "metrics": {
-    "sharpe": 0.7371979268020061,
-    "sharpe_tbill": 0.6362388841873627,
+    "sharpe": 0.7371979268020034,
+    "sharpe_tbill": 0.6362388841873603,
     "cagr": 0.0782623905289308,
-    "vol": 0.11054962945646363,
-    "max_drawdown": -0.16800683988546739,
-    "abs_max_drawdown": 0.16800683988546739,
-    "turnover": 3.8595461276614174,
-    "psr_excess": 0.15687778719239842,
-    "sharpe_vs_bench": -0.3822021956728124,
+    "vol": 0.11054962945646388,
+    "max_drawdown": -0.16800683988546838,
+    "abs_max_drawdown": 0.16800683988546838,
+    "turnover": 3.8595461276614236,
+    "psr_excess": 0.15687778719239753,
+    "sharpe_vs_bench": -0.3822021956728139,
     "speed_limit_pass": 1.0,
-    "speed_limit_cost": 0.03491233888921694,
-    "speed_limit_limit": 0.19302756642280572,
-    "speed_limit_pre_cost_sharpe": 0.7721102656912229,
+    "speed_limit_cost": 0.034912338889216916,
+    "speed_limit_limit": 0.19302756642280505,
+    "speed_limit_pre_cost_sharpe": 0.7721102656912202,
     "n_obs": 1761.0,
     "period_start": "2016-01-04",
     "period_end": "2022-12-30",
-    "dsr": 0.07096387263847537
+    "dsr": 0.08983107641813659
    },
    "bench": {
     "sharpe": 0.6717780491926248,
@@ -512,7 +516,7 @@
     "max_drawdown": -0.33717263923504415,
     "abs_max_drawdown": 0.33717263923504415
    },
-   "returns_hash": "cfc41c8ff4a4d5f7"
+   "returns_hash": "81d448e6673d3780"
   },
   {
    "label": "b1",
@@ -529,23 +533,23 @@
    },
    "kind": "rerun",
    "metrics": {
-    "sharpe": 0.7452233567600868,
-    "sharpe_tbill": 0.6615757926418094,
-    "cagr": 0.09468671137993856,
-    "vol": 0.1334038329057129,
-    "max_drawdown": -0.19587368987526965,
-    "abs_max_drawdown": 0.19587368987526965,
-    "turnover": 2.6869098778751708,
-    "psr_excess": 0.18451252453505856,
-    "sharpe_vs_bench": -0.34035619109387205,
+    "sharpe": 0.7452233567600889,
+    "sharpe_tbill": 0.6615757926418118,
+    "cagr": 0.09468671137993878,
+    "vol": 0.13340383290571317,
+    "max_drawdown": -0.19587368987526987,
+    "abs_max_drawdown": 0.19587368987526987,
+    "turnover": 2.686909877875185,
+    "psr_excess": 0.1845125245350625,
+    "sharpe_vs_bench": -0.3403561910938664,
     "speed_limit_pass": 1.0,
-    "speed_limit_cost": 0.02014117450264134,
-    "speed_limit_limit": 0.19134113281568202,
-    "speed_limit_pre_cost_sharpe": 0.7653645312627281,
+    "speed_limit_cost": 0.020141174502641405,
+    "speed_limit_limit": 0.19134113281568257,
+    "speed_limit_pre_cost_sharpe": 0.7653645312627303,
     "n_obs": 1761.0,
     "period_start": "2016-01-04",
     "period_end": "2022-12-30",
-    "dsr": 0.07283163130513581
+    "dsr": 0.09216361642778825
    },
    "bench": {
     "sharpe": 0.6717780491926248,
@@ -555,7 +559,7 @@
     "max_drawdown": -0.33717263923504415,
     "abs_max_drawdown": 0.33717263923504415
    },
-   "returns_hash": "9b66510a6d36d36e"
+   "returns_hash": "fa7aa68afd815f1d"
   },
   {
    "label": "main",
@@ -575,23 +579,23 @@
    },
    "kind": "rerun",
    "metrics": {
-    "sharpe": 0.702248919781718,
+    "sharpe": 0.7022489197817178,
     "sharpe_tbill": 0.6013149290020227,
     "cagr": 0.07411567125950924,
-    "vol": 0.11056569959439953,
-    "max_drawdown": -0.17189292161602854,
-    "abs_max_drawdown": 0.17189292161602854,
-    "turnover": 3.857345129642047,
-    "psr_excess": 0.13841736946249894,
-    "sharpe_vs_bench": -0.41277422071234,
+    "vol": 0.11056569959439978,
+    "max_drawdown": -0.17189292161602943,
+    "abs_max_drawdown": 0.17189292161602943,
+    "turnover": 3.8573451296420536,
+    "psr_excess": 0.13841736946249927,
+    "sharpe_vs_bench": -0.4127742207123395,
     "speed_limit_pass": 1.0,
-    "speed_limit_cost": 0.03488735786769655,
-    "speed_limit_limit": 0.19300590887927774,
-    "speed_limit_pre_cost_sharpe": 0.772023635517111,
+    "speed_limit_cost": 0.03488735786769652,
+    "speed_limit_limit": 0.19300590887927768,
+    "speed_limit_pre_cost_sharpe": 0.7720236355171107,
     "n_obs": 1761.0,
     "period_start": "2016-01-04",
     "period_end": "2022-12-30",
-    "dsr": 0.05931302023638757
+    "dsr": 0.07584809278628735
    },
    "bench": {
     "sharpe": 0.6710227773175174,
@@ -601,7 +605,7 @@
     "max_drawdown": -0.33717263923504404,
     "abs_max_drawdown": 0.33717263923504404
    },
-   "returns_hash": "1f2b3b7791a69842"
+   "returns_hash": "b675698791071057"
   },
   {
    "label": "b1",
@@ -618,23 +622,23 @@
    },
    "kind": "rerun",
    "metrics": {
-    "sharpe": 0.7249874760416506,
-    "sharpe_tbill": 0.6413567185168083,
+    "sharpe": 0.7249874760416485,
+    "sharpe_tbill": 0.6413567185168063,
     "cagr": 0.09175018150337122,
-    "vol": 0.1334251981304042,
-    "max_drawdown": -0.19704877398390253,
-    "abs_max_drawdown": 0.19704877398390253,
-    "turnover": 2.684648708514586,
-    "psr_excess": 0.16398630802234015,
-    "sharpe_vs_bench": -0.3707784201793715,
+    "vol": 0.13342519813040446,
+    "max_drawdown": -0.19704877398390286,
+    "abs_max_drawdown": 0.19704877398390286,
+    "turnover": 2.6846487085146,
+    "psr_excess": 0.1639863080223395,
+    "sharpe_vs_bench": -0.37077842017937257,
     "speed_limit_pass": 1.0,
-    "speed_limit_cost": 0.02012100222546211,
-    "speed_limit_limit": 0.19130737012314367,
-    "speed_limit_pre_cost_sharpe": 0.7652294804925747,
+    "speed_limit_cost": 0.02012100222546218,
+    "speed_limit_limit": 0.19130737012314322,
+    "speed_limit_pre_cost_sharpe": 0.7652294804925729,
     "n_obs": 1761.0,
     "period_start": "2016-01-04",
     "period_end": "2022-12-30",
-    "dsr": 0.06574405541788059
+    "dsr": 0.08368277828715354
    },
    "bench": {
     "sharpe": 0.6710227773175174,
@@ -644,7 +648,7 @@
     "max_drawdown": -0.33717263923504404,
     "abs_max_drawdown": 0.33717263923504404
    },
-   "returns_hash": "565552ad7e55780c"
+   "returns_hash": "0d217546326337dc"
   }
  ],
  "registry_match": [
@@ -654,7 +658,7 @@
    "bps": 5.0,
    "country": null,
    "strategy": "spy_carver",
-   "registry_timestamp": "2026-11-01T22:41:26+00:00",
+   "registry_timestamp": "2026-11-02T06:21:17+00:00",
    "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
@@ -687,7 +691,7 @@
    "bps": 5.0,
    "country": null,
    "strategy": "spy_voltarget",
-   "registry_timestamp": "2026-11-01T22:41:26+00:00",
+   "registry_timestamp": "2026-11-02T06:33:06+00:00",
    "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
@@ -720,7 +724,7 @@
    "bps": 10.0,
    "country": null,
    "strategy": "spy_carver",
-   "registry_timestamp": "2026-11-01T22:41:26+00:00",
+   "registry_timestamp": "2026-11-02T06:21:18+00:00",
    "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
@@ -753,7 +757,7 @@
    "bps": 10.0,
    "country": null,
    "strategy": "spy_voltarget",
-   "registry_timestamp": "2026-11-01T22:41:26+00:00",
+   "registry_timestamp": "2026-11-02T06:33:05+00:00",
    "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
@@ -786,7 +790,7 @@
    "bps": 20.0,
    "country": null,
    "strategy": "spy_carver",
-   "registry_timestamp": "2026-11-01T22:41:26+00:00",
+   "registry_timestamp": "2026-11-02T06:21:18+00:00",
    "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
@@ -819,7 +823,7 @@
    "bps": 20.0,
    "country": null,
    "strategy": "spy_voltarget",
-   "registry_timestamp": "2026-11-01T22:41:26+00:00",
+   "registry_timestamp": "2026-11-02T06:33:06+00:00",
    "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
@@ -852,7 +856,7 @@
    "bps": 5.0,
    "country": null,
    "strategy": "spy_carver",
-   "registry_timestamp": "2026-11-01T22:41:27+00:00",
+   "registry_timestamp": "2026-11-02T06:21:18+00:00",
    "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
@@ -885,7 +889,7 @@
    "bps": 5.0,
    "country": null,
    "strategy": "spy_voltarget",
-   "registry_timestamp": "2026-11-01T22:41:27+00:00",
+   "registry_timestamp": "2026-11-02T06:21:18+00:00",
    "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
@@ -918,7 +922,7 @@
    "bps": 10.0,
    "country": null,
    "strategy": "spy_carver",
-   "registry_timestamp": "2026-11-01T22:41:27+00:00",
+   "registry_timestamp": "2026-11-02T06:21:18+00:00",
    "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
@@ -951,7 +955,7 @@
    "bps": 10.0,
    "country": null,
    "strategy": "spy_voltarget",
-   "registry_timestamp": "2026-11-01T22:41:27+00:00",
+   "registry_timestamp": "2026-11-02T06:33:07+00:00",
    "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
@@ -984,7 +988,7 @@
    "bps": 20.0,
    "country": null,
    "strategy": "spy_carver",
-   "registry_timestamp": "2026-11-01T22:41:27+00:00",
+   "registry_timestamp": "2026-11-02T06:21:18+00:00",
    "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
@@ -1017,7 +1021,7 @@
    "bps": 20.0,
    "country": null,
    "strategy": "spy_voltarget",
-   "registry_timestamp": "2026-11-01T22:41:27+00:00",
+   "registry_timestamp": "2026-11-02T06:21:18+00:00",
    "registry_kind": "rerun",
    "metrics": {
     "sharpe": {
@@ -1053,8 +1057,116 @@
   "DEV": "17fad075f2d3d26d"
  },
  "family_rebuild": {
-  "rebuilt": [],
-  "unresolved": []
+  "rebuilt": [
+   {
+    "prereg": "r31-iwm",
+    "returns_hash": "a119cb0aac8c2dbe"
+   },
+   {
+    "prereg": "r31-iwm",
+    "returns_hash": "c2596d76022f84c0"
+   },
+   {
+    "prereg": "r31-iwm",
+    "returns_hash": "3352ece054a9b2ee"
+   },
+   {
+    "prereg": "r31-iwm",
+    "returns_hash": "7540acbbd937aff1"
+   }
+  ],
+  "unresolved": [
+   {
+    "prereg": "r31-oos",
+    "returns_hash": "ab283f3571adff60",
+    "why": "ProxyError: HTTPSConnectionPool(host='r2.datahub.io', port=443): Max retries exceeded with url: /cm28xb8e70000mi0dxp9tytnn/main/raw/data/monthly.csv (Caused by ProxyError('Unable to connect to proxy',"
+   },
+   {
+    "prereg": "r31-oos",
+    "returns_hash": "1f26d13a67ea7076",
+    "why": "ProxyError: HTTPSConnectionPool(host='r2.datahub.io', port=443): Max retries exceeded with url: /cm28xb8e70000mi0dxp9tytnn/main/raw/data/monthly.csv (Caused by ProxyError('Unable to connect to proxy',"
+   },
+   {
+    "prereg": "r31-oos",
+    "returns_hash": "89437c4a6dc4d47d",
+    "why": "ProxyError: HTTPSConnectionPool(host='r2.datahub.io', port=443): Max retries exceeded with url: /cm28xb8e70000mi0dxp9tytnn/main/raw/data/monthly.csv (Caused by ProxyError('Unable to connect to proxy',"
+   },
+   {
+    "prereg": "r31-oos",
+    "returns_hash": "d2f25e1c61c95ad5",
+    "why": "ProxyError: HTTPSConnectionPool(host='r2.datahub.io', port=443): Max retries exceeded with url: /cm28xb8e70000mi0dxp9tytnn/main/raw/data/monthly.csv (Caused by ProxyError('Unable to connect to proxy',"
+   },
+   {
+    "prereg": "r31-oos",
+    "returns_hash": "607894b9102b1b99",
+    "why": "ProxyError: HTTPSConnectionPool(host='r2.datahub.io', port=443): Max retries exceeded with url: /cm28xb8e70000mi0dxp9tytnn/main/raw/data/monthly.csv (Caused by ProxyError('Unable to connect to proxy',"
+   },
+   {
+    "prereg": "r31-oos",
+    "returns_hash": "fad12f5607cc8688",
+    "why": "ProxyError: HTTPSConnectionPool(host='r2.datahub.io', port=443): Max retries exceeded with url: /cm28xb8e70000mi0dxp9tytnn/main/raw/data/monthly.csv (Caused by ProxyError('Unable to connect to proxy',"
+   },
+   {
+    "prereg": "r31-oos",
+    "returns_hash": "b585927ab9e13b05",
+    "why": "ProxyError: HTTPSConnectionPool(host='r2.datahub.io', port=443): Max retries exceeded with url: /cm28xb8e70000mi0dxp9tytnn/main/raw/data/monthly.csv (Caused by ProxyError('Unable to connect to proxy',"
+   },
+   {
+    "prereg": "r31-oos",
+    "returns_hash": "19048653ac0c1163",
+    "why": "ProxyError: HTTPSConnectionPool(host='r2.datahub.io', port=443): Max retries exceeded with url: /cm28xb8e70000mi0dxp9tytnn/main/raw/data/monthly.csv (Caused by ProxyError('Unable to connect to proxy',"
+   },
+   {
+    "prereg": "r31-oos",
+    "returns_hash": "5931ccabab34b0ca",
+    "why": "ProxyError: HTTPSConnectionPool(host='r2.datahub.io', port=443): Max retries exceeded with url: /cm28xb8e70000mi0dxp9tytnn/main/raw/data/monthly.csv (Caused by ProxyError('Unable to connect to proxy',"
+   },
+   {
+    "prereg": "r31-oos",
+    "returns_hash": "c66452358ca1b12c",
+    "why": "ProxyError: HTTPSConnectionPool(host='r2.datahub.io', port=443): Max retries exceeded with url: /cm28xb8e70000mi0dxp9tytnn/main/raw/data/monthly.csv (Caused by ProxyError('Unable to connect to proxy',"
+   },
+   {
+    "prereg": "r31-oos",
+    "returns_hash": "e1927c73ca1d7163",
+    "why": "ProxyError: HTTPSConnectionPool(host='r2.datahub.io', port=443): Max retries exceeded with url: /cm28xb8e70000mi0dxp9tytnn/main/raw/data/monthly.csv (Caused by ProxyError('Unable to connect to proxy',"
+   },
+   {
+    "prereg": "r31-oos",
+    "returns_hash": "d25a3be907c93c00",
+    "why": "ProxyError: HTTPSConnectionPool(host='r2.datahub.io', port=443): Max retries exceeded with url: /cm28xb8e70000mi0dxp9tytnn/main/raw/data/monthly.csv (Caused by ProxyError('Unable to connect to proxy',"
+   },
+   {
+    "prereg": "r31-oos",
+    "returns_hash": "bb32d9d44eef00a8",
+    "why": "ProxyError: HTTPSConnectionPool(host='r2.datahub.io', port=443): Max retries exceeded with url: /cm28xb8e70000mi0dxp9tytnn/main/raw/data/monthly.csv (Caused by ProxyError('Unable to connect to proxy',"
+   },
+   {
+    "prereg": "r31-oos",
+    "returns_hash": "f49ceabddae8ca83",
+    "why": "ProxyError: HTTPSConnectionPool(host='r2.datahub.io', port=443): Max retries exceeded with url: /cm28xb8e70000mi0dxp9tytnn/main/raw/data/monthly.csv (Caused by ProxyError('Unable to connect to proxy',"
+   },
+   {
+    "prereg": "r31-iwm",
+    "returns_hash": "a22829a4e6077f38",
+    "why": "re-execution did not reproduce the series"
+   },
+   {
+    "prereg": "r31-iwm",
+    "returns_hash": "22e4dcbe21538fef",
+    "why": "re-execution did not reproduce the series"
+   },
+   {
+    "prereg": "r31-iwm",
+    "returns_hash": "de584be19bc484de",
+    "why": "re-execution did not reproduce the series"
+   },
+   {
+    "prereg": "r31-iwm",
+    "returns_hash": "148aef84b780d8d7",
+    "why": "re-execution did not reproduce the series"
+   }
+  ]
  },
- "venue": "mac_sandbox"
+ "venue": "routine_sandbox"
 }
