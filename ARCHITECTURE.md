@@ -233,10 +233,11 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `ops/budget.py` | GitHub Actions minute-budget guard (2,000 min/month), surplus planner, `ops/budget.json`. |
 | `ops/fallback.py` | Local fallback runner on Jeff's Mac: `dispatch` first asks GitHub (workflow_dispatch) to run a job whose cron didn't fire; `run` runs it locally only when GitHub's run left no trace by the deadline. |
 | `ops/cloud_dispatch.py` | The same dispatch check from a cloud routine (`GH_TOKEN` only, no Mac/`gh`/Alpaca): `fallback.dispatch_phase` + stateless `github_runs_gate`; `--phase release` (budget-gated); `--check-token`. |
-| `ops/merge_scores.py` | `fallback merge-scores`: merges an AI routine's score-only PR (one new dated score file + its inbox line, main's validator passes, no fork, no conflict). |
-| `ops/golive.py` | Read-only GO_LIVE Part B gates G1–G9 per candidate (slot1/8/5) from the repo + the paper-reports ref (`git ls-tree`/`show` only; forward-exam hook `golive_verdict`). Never enables anything. Not stdlib-only. |
+| `ops/merge_scores.py` | `fallback merge-scores`: merges a valid score-only AI-routine PR (one dated score file + inbox line; no fork/conflict). |
+| `ops/golive.py` | Read-only GO_LIVE Part B gates G1–G9 per candidate (slot1/8/5) from repo + paper-reports (`ls-tree`/`show`; hook `golive_verdict`). Enables nothing. Not stdlib-only. |
 | `ops/release.py` | Release pointer: which commit trading runs (`last-green` if recorded green, else newest record). |
 | `ops/precheck.py` | Keyless no-op gates (retries, lab triggers, monitor non-session, self-test reuse); fail open. |
+| `ops/lease.py` | Per-slot lease `leases/<slot>.json` on paper-reports (M5): claimed by push before an engine runs (paper, labs; Actions + fallback), released in the result commit; held → no-op; fail open. |
 
 ## Data flows
 
@@ -312,7 +313,7 @@ Dispatch first (2026-11-02, GitHub schedules late or missing): launchd `dispatch
 ─► missing job, no GitHub run queued (< 10 min) or running, not dispatched today (`<home>/dispatches.json`, and no
 non-practice dispatch run since the cron: `github_runs_gate`, shared with `ops/cloud_dispatch.py`) ─►
 `POST .../actions/workflows/<wf>/dispatches` (ref main; execute=true, ref=last-green; essential). Windows:
-`fallback.dispatch_window`. The deadline `run` is unchanged; late crons / double runs: deterministic client order ids.
+`fallback.dispatch_window`. Double runs: the slot lease serializes them (`ops/lease.py`); order ids stay deterministic.
 
 Score merge: launchd `merge-scores` (16:45/22:40/23:10 PT) ─► open `research/{fed-scores,ai-scores,ai-scores-next400}-<date>`
 PRs ─► API diff vs merge base + file bytes ─► validator from the clone (`last-green`) ─► `PUT .../merge` at that sha.

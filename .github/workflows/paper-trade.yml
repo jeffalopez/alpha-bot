@@ -345,8 +345,20 @@ jobs:
             git rm -rfq . || true
           fi
 
-      - name: Run the paper engine (${{ matrix.slot }})
+      # One runner at a time per slot (review M5): the Mac fallback or another run holding leases/<slot>.json →
+      # this run does nothing (green). Claimed before the engine reads the state; fail open (no output = run).
+      - name: Claim the slot lease (ops/lease.py)
+        id: lease
         if: steps.gate.outputs.run == 'true' && steps.due.outputs.run != 'false'
+        continue-on-error: true
+        timeout-minutes: 3
+        run: |
+          if [ ! -f src/alpha_bot/ops/lease.py ]; then echo "release has no lease: running without one"; exit 0; fi
+          PYTHONPATH=src python3 -m alpha_bot.ops.lease claim --root "$OUT" --key "$SLOT" \
+            --holder "github:${GITHUB_RUN_ID}.${GITHUB_RUN_ATTEMPT}:${SLOT}" --ttl-min 30 --github-output
+
+      - name: Run the paper engine (${{ matrix.slot }})
+        if: steps.gate.outputs.run == 'true' && steps.due.outputs.run != 'false' && steps.lease.outputs.run != 'false'
         timeout-minutes: 22      # leaves time for the cache save and the commit inside the job's 30
         run: |
           MODE="--execute"
@@ -367,20 +379,24 @@ jobs:
             python -m alpha_bot.execution.live --slot "$SLOT" --root "$OUT" $MODE --cache-dir data/cache/live "$@"
 
       - name: Save live data cache
-        if: always() && steps.gate.outputs.run == 'true' && steps.due.outputs.run != 'false'
+        if: always() && steps.gate.outputs.run == 'true' && steps.due.outputs.run != 'false' && steps.lease.outputs.run != 'false'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830   # v4.3.0
         with:
           path: data/cache/live
           key: live-${{ steps.month.outputs.ym }}-${{ matrix.slot }}-${{ github.run_id }}
 
       - name: Commit state and report to paper-reports
-        if: always() && steps.gate.outputs.run == 'true' && steps.due.outputs.run != 'false'
+        if: always() && steps.gate.outputs.run == 'true' && steps.due.outputs.run != 'false' && steps.lease.outputs.run != 'false'
         run: |
           cd "$OUT"
+          if [ -f "$GITHUB_WORKSPACE/src/alpha_bot/ops/lease.py" ]; then   # released with the results (same commit)
+            PYTHONPATH="$GITHUB_WORKSPACE/src" python3 -m alpha_bot.ops.lease release --root . --key "$SLOT" \
+              --holder "github:${GITHUB_RUN_ID}.${GITHUB_RUN_ATTEMPT}:${SLOT}" || true
+          fi
           mkdir -p release/used
           cp "$RUNNER_TEMP/release_used.json" "release/used/paper-${SLOT}.json" 2>/dev/null || true   # which release ran (health.json)
           # commit + push with retries (rebase, jitter; missing paths skipped): one tested script
-          bash "$GITHUB_WORKSPACE/scripts/push_paper_reports.sh" "paper: ${SLOT} $(date -u +%Y-%m-%dT%H:%MZ)" state reports alerts "release/used/paper-${SLOT}.json"
+          bash "$GITHUB_WORKSPACE/scripts/push_paper_reports.sh" "paper: ${SLOT} $(date -u +%Y-%m-%dT%H:%MZ)" state reports alerts leases "release/used/paper-${SLOT}.json"
 
   # Nightly dry run of the stock slots on an EMPTY state (so it always takes the full path: universe,
   # 420-session panel, EDGAR inputs), only to fill and save the data cache. Never --execute, never commits.

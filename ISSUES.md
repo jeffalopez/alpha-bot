@@ -328,10 +328,11 @@ Newest first, one line each; the full text is behind each [full] link.
       [detail](docs/history/done-2026-11.md#2026-11-02-research-tool-fixes-ew-universe-rebalance-band-deephist-t-bills)):
       `ew_universe_v2` band = 0.25 × 1/N (`resolve_band`); French RF before DTB3 (1954-02). Reruns rows 985–991
       (`rerun`; sidecar `trials_corrections.csv`): **no verdict changes**.
-- [ ] **Pre-flight review 2026-11-02, open items** (`reports/preflight/2026-11-02_review.md`). H1, H2, M3, M4, M6
-      ✅ fixed (2026-11-03 verification: [done-2026-11][h11]). Open: **M5.** GitHub vs fallback push conflict
-      discards the loser's state (orders safe). Low: account pin fails open without `account_number`; a held run
-      isn't retried at 13:50; slot6 near the 200 calls/min rate limit. Full text: [full][o11]
+- [ ] **Pre-flight review 2026-11-02, open items** (`reports/preflight/2026-11-02_review.md`). H1, H2, M3, M4, M5, M6
+      ✅ fixed (M5 2026-11-03: per-slot lease `leases/<slot>.json`, `ops/lease.py`: paper + lab jobs (Actions and
+      fallback) claim it by push before the engine, release it in the result commit; a 2nd runner no-ops/waits, so
+      no state is dropped; fail open; `tests/test_lease.py`, both arrival orders). Open, low: account pin fails open
+      without `account_number`; a held run isn't retried at 13:50; slot6 near 200 calls/min. Full text: [full][o11]
 - [ ] **Coverage audit 2026-11, open findings** (`reports/quality/coverage_2026-11.md` → Open findings): (1) and (3)
       ✅ fixed; open: (2) `alpaca_broker.get_orders` paging can skip orders sharing a boundary timestamp (only
       above 500 orders per window). [full][o11]

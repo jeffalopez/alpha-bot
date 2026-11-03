@@ -454,6 +454,9 @@ def test_github_pushes_mid_run_its_record_wins_and_no_order_is_doubled(remote, t
                 f.write("2026-11-02T09:12:30-05:00 spy_voltarget execute ok: fill 2026-11-02\n")
             _git(gh, "add", "-A")
             _git(gh, "commit", "-qm", "paper: slot1")
+            # a release without leases (or a run that outlived its lease): push_paper_reports.sh rebases onto the
+            # fallback's lease commit and lands
+            _git(gh, "pull", "-q", "--rebase", "origin", "paper-reports")
             _git(gh, "push", "-q", "origin", "HEAD:paper-reports")
         return inner(argv, env, cwd, timeout, out)
     env = {k: v for k, v in KEYS.items() if k.startswith("ALPACA_API") or k.startswith("ALPACA_SECRET")}

@@ -222,6 +222,7 @@ def test_conflict_on_one_job_does_not_drop_the_other_jobs(remote, tmp_path):
             with (gh / "reports/slot1/runs.log").open("a") as fh:
                 fh.write("2026-11-02T09:12:30-05:00 buy_and_hold execute ok: fill 2026-11-02\n")
             _git(gh, "commit", "-qam", "paper: slot1")
+            _git(gh, "pull", "-q", "--rebase", "origin", "paper-reports")   # lease-less run: rebases onto the claim
             _git(gh, "push", "-q", "origin", "HEAD:paper-reports")
             pushed["gh"] = True
         (root / "reports" / slot).mkdir(parents=True, exist_ok=True)

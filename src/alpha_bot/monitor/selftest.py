@@ -66,6 +66,7 @@ REVIEWED_NON_CRITICAL: frozenset[str] = frozenset({
     "tests/test_cloud_dispatch.py",      # the same trigger from a cloud routine (ops/cloud_dispatch.py; no orders)
     "tests/test_research_runner.py", "tests/test_riskfree.py", "tests/test_round4.py",
     "tests/test_release.py",   # release-pipeline wiring + git drills; the schema guard is in test_execution.py
+    "tests/test_lease.py",     # per-slot paper-reports lease (ops/lease.py, M5; fail open): ops tooling, git drills
     "tests/test_precheck.py",  # keyless workflow gates (ops/precheck.py; fail open): ops tooling like the budget
     "tests/test_local_dryrun.py",   # the Mac practice-run tool (scripts/local_dryrun.py); never on the trading path
     "tests/test_ci_env_parity.py",  # the test harness itself (conftest strips the workflow env); no trading logic

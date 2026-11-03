@@ -18,8 +18,11 @@ evidence, inside its window, and no GitHub run of its workflow still in progress
 ``_GithubGate``), is run locally, with exactly the workflow's command and only that slot's
 two key variables (env indirection, as in Actions). The result is committed to ``paper-reports`` as
 ``fallback: <job> <utc>`` (the fallback's own ``reports/fallback/runs.log`` goes in a separate last commit)
-and pushed (plain push, never ``--force``; on rejection: fetch, rebase, retry ×5). A rebase conflict means
-another run (GitHub, late) touched the same files: the local commit is saved as a patch under
+and pushed. Before a trading job's engine runs, the slot's lease ``leases/<slot>.json`` is claimed with a push
+(ops/lease.py, review M5): a GitHub run holding it → wait and re-plan (its results then show as evidence); the
+lease is released in the job's result commit. Pushes are plain (never ``--force``; on rejection: fetch,
+rebase, retry ×5). A rebase conflict (only possible now with a holder that outlived its lease, or a release
+without leases) means another run touched the same files: the local commit is saved as a patch under
 ``<home>/rejected/`` and dropped, so GitHub's record wins. If GitHub is unreachable altogether (git too),
 the run works from the local copy and keeps its commits for the next run that reaches GitHub; a clone that
 never saw the branch runs nothing. Orders can't be
@@ -91,6 +94,7 @@ from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from alpha_bot.ops import lease as leases
 from alpha_bot.ops import release as release_ref
 
 NY = ZoneInfo("America/New_York")
@@ -320,6 +324,7 @@ class Job:
     reason: str = ""
     rc: int | None = None
     pushed: str | None = None
+    lease: str | None = None       # holder id of the slot lease this run claimed (ops/lease.py), released on commit
 
 
 def plan(phase: str, now: datetime, session: Session | None, prev_session: date | None, cfg, root: Path,
@@ -868,7 +873,7 @@ IDENT = ("-c", "user.name=alpha-bot", "-c", "user.email=alpha-bot-fallback@users
 class Repo:
     """The local paper-reports clone. Plain pushes only; never --force."""
 
-    TRACKED = ("state", "reports", "alerts", "health", "health.json")
+    TRACKED = ("state", "reports", "alerts", "health", "health.json", leases.LEASE_DIR)
 
     def __init__(self, path: Path, git: str | None = None, sleep: Callable[[float], None] = _time.sleep,
                  rejected_dir: Path | None = None, branch: str = "paper-reports") -> None:
@@ -1207,6 +1212,17 @@ class Fallback:
             done.update((j.name, j) for j in todo if j.action == "skip")
             if self.plan_only:
                 break
+            if ready and not self.dry_run:
+                ready, held = self._claim(ready, repo, check, now)
+                if held:
+                    wait = min(wait, POLL_S) if pending else POLL_S
+                for j in held:    # another runner (GitHub) is trading the slot now: wait, re-plan, find its results
+                    if now >= j.window[1] - timedelta(seconds=POLL_S + 60):
+                        j.action = "skip"
+                        j.reason += f"; slot lease still held at {now:%H:%M} ET: not doubling"
+                        done[j.name] = j
+                    else:
+                        pending.append(j)
             if ready:
                 self._act(ready, repo, env, session, tag)
                 done.update((j.name, j) for j in ready)
@@ -1221,6 +1237,54 @@ class Fallback:
                 log.warning("%s: paper-reports sync failed while waiting (%s); re-checking the local copy", tag, e)
         return {"status": "ok", "ran": [j.name for j in self.jobs if j.name in ran],
                 "jobs": [j.__dict__ for j in self.jobs]}
+
+    def _claim(self, ready: list[Job], repo: Repo, check: Callable[[str], bool | None], now: datetime
+               ) -> tuple[list[Job], list[Job]]:
+        """Claim the slot lease (ops/lease.py, M5) of every trading job before any engine runs: one commit, one
+        plain push. Returns (run now, held by another runner). A ``github:`` holder whose workflow the Actions API
+        shows as not running any more (it died, or its push failed) is stale. Claim unavailable (git down): run
+        anyway, as before the lease (fail open)."""
+        trading = [j for j in ready if j.kind in TRADING_KINDS and j.slot]
+        if not trading:
+            return ready, []
+        holder = f"fallback:{os.getpid()}@{now.astimezone(UTC):%Y%m%dT%H%M%SZ}"
+        rounds = -(-len(trading) // max(1, self.parallel))           # trading jobs run `parallel` at a time
+        ttl = timedelta(seconds=max(TIMEOUTS[j.kind] for j in trading) * rounds) + timedelta(minutes=10)
+        wf = {j.slot: WORKFLOWS[j.kind] for j in trading}
+
+        def alive(cur: dict) -> bool | None:
+            if not str(cur.get("holder", "")).startswith("github:"):
+                return None
+            return _safe(check, wf.get(str(cur.get("key")), "paper-trade.yml"))
+
+        def resync() -> bool:
+            try:
+                repo.fetch()
+                repo.replay()
+                return True
+            except GitError as e:
+                log.warning("lease: re-sync failed (%s)", e)
+                return False
+
+        try:
+            res = leases.claim(repo.path, [j.slot for j in trading], holder, ttl=ttl,
+                               git=lambda *a: repo.git(*a, check=False), resync=resync, now=self.clock,
+                               branch=repo.branch, sleep=repo.sleep, attempts=PUSH_ATTEMPTS, alive=alive)
+        except Exception as e:  # noqa: BLE001 - fail open: never block a run on the lease itself
+            log.warning("lease: claim failed (%s); running without a lease", e)
+            return ready, []
+        held = []
+        for j in trading:
+            r = res.get(j.slot)
+            if r is None:
+                continue
+            log.info("lease %s: %s (%s)", j.slot, r.status, r.why)
+            if r.status == "claimed":
+                j.lease = holder
+            elif r.status == "held":
+                j.reason += f"; slot lease {r.why}"
+                held.append(j)
+        return [j for j in ready if j not in held], held
 
     def _act(self, todo: list[Job], repo: Repo, env: dict[str, str], session: Session, tag: str) -> None:
         self._flags_note(repo.path, todo)
@@ -1359,7 +1423,11 @@ class Fallback:
         msgs: dict[str, Job] = {}
         for j in todo:
             msg = f"fallback: {j.label} {datetime.now(UTC):%Y-%m-%dT%H:%MZ}"
-            if repo.commit(j.commit_paths, msg):
+            paths = j.commit_paths
+            if j.lease and j.slot:      # released in the same commit as the results: "released" = results are there
+                leases.release(repo.path, j.slot, j.lease, self.clock())
+                paths = (*paths, f"{leases.LEASE_DIR}/{j.slot}.json")
+            if repo.commit(paths, msg):
                 msgs[msg] = j
                 j.pushed = "committed"
             else:

@@ -271,8 +271,20 @@ jobs:
             git rm -rfq . || true
           fi
 
-      - name: Run the day-trade lab
+      # One runner at a time per lab (review M5): the Mac fallback or another run holding leases/<slot>.json →
+      # this run does nothing (green). Claimed before the engine reads the state; fail open (no output = run).
+      - name: Claim the slot lease (ops/lease.py)
+        id: lease
         if: steps.keys.outputs.run == 'true'
+        continue-on-error: true
+        timeout-minutes: 3
+        run: |
+          if [ ! -f src/alpha_bot/ops/lease.py ]; then echo "release has no lease: running without one"; exit 0; fi
+          PYTHONPATH=src python3 -m alpha_bot.ops.lease claim --root "$OUT" --key "$SLOT" \
+            --holder "github:${GITHUB_RUN_ID}.${GITHUB_RUN_ATTEMPT}:${SLOT}" --ttl-min 25 --github-output
+
+      - name: Run the day-trade lab
+        if: steps.keys.outputs.run == 'true' && steps.lease.outputs.run != 'false'
         run: |
           MODE="--execute"
           if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$EXECUTE_INPUT" != "true" ]; then
@@ -285,7 +297,7 @@ jobs:
             --phase "$PHASE" --cache-dir data/cache/daylab
 
       - name: Surplus dispatch (intraday)
-        if: always() && steps.keys.outputs.run == 'true' && github.event.schedule == '20 19 * * 1-5'
+        if: always() && steps.keys.outputs.run == 'true' && steps.lease.outputs.run != 'false' && github.event.schedule == '20 19 * * 1-5'
         continue-on-error: true
         timeout-minutes: 2
         env:
@@ -294,13 +306,17 @@ jobs:
         run: python -m alpha_bot.ops.budget surplus --root "$OUT" --window intraday --dispatch
 
       - name: Commit state and reports to paper-reports
-        if: always() && steps.keys.outputs.run == 'true'
+        if: always() && steps.keys.outputs.run == 'true' && steps.lease.outputs.run != 'false'
         run: |
           cd "$OUT"
+          if [ -f "$GITHUB_WORKSPACE/src/alpha_bot/ops/lease.py" ]; then   # released with the results (same commit)
+            PYTHONPATH="$GITHUB_WORKSPACE/src" python3 -m alpha_bot.ops.lease release --root . --key "$SLOT" \
+              --holder "github:${GITHUB_RUN_ID}.${GITHUB_RUN_ATTEMPT}:${SLOT}" || true
+          fi
           mkdir -p release/used
           cp "$RUNNER_TEMP/release_used.json" "release/used/daylab-slot4.json" 2>/dev/null || true   # which release ran (health.json)
           # commit + push with retries (rebase, jitter; missing paths skipped): one tested script
-          bash "$GITHUB_WORKSPACE/scripts/push_paper_reports.sh" "daylab: slot4 $(date -u +%Y-%m-%dT%H:%MZ)" state/slot4 reports/slot4 ops/dispatched release/used/daylab-slot4.json
+          bash "$GITHUB_WORKSPACE/scripts/push_paper_reports.sh" "daylab: slot4 $(date -u +%Y-%m-%dT%H:%MZ)" state/slot4 reports/slot4 ops/dispatched release/used/daylab-slot4.json leases/slot4.json
 
   lab7:
     name: day-trade lab (slot7)
@@ -394,8 +410,20 @@ jobs:
             git rm -rfq . || true
           fi
 
-      - name: Run the day-trade lab
+      # One runner at a time per lab (review M5): the Mac fallback or another run holding leases/<slot>.json →
+      # this run does nothing (green). Claimed before the engine reads the state; fail open (no output = run).
+      - name: Claim the slot lease (ops/lease.py)
+        id: lease
         if: steps.keys.outputs.run == 'true'
+        continue-on-error: true
+        timeout-minutes: 3
+        run: |
+          if [ ! -f src/alpha_bot/ops/lease.py ]; then echo "release has no lease: running without one"; exit 0; fi
+          PYTHONPATH=src python3 -m alpha_bot.ops.lease claim --root "$OUT" --key "$SLOT" \
+            --holder "github:${GITHUB_RUN_ID}.${GITHUB_RUN_ATTEMPT}:${SLOT}" --ttl-min 25 --github-output
+
+      - name: Run the day-trade lab
+        if: steps.keys.outputs.run == 'true' && steps.lease.outputs.run != 'false'
         run: |
           MODE="--execute"
           if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$EXECUTE_INPUT" != "true" ]; then
@@ -408,10 +436,14 @@ jobs:
             --phase "$PHASE" --cache-dir data/cache/daylab
 
       - name: Commit state and reports to paper-reports
-        if: always() && steps.keys.outputs.run == 'true'
+        if: always() && steps.keys.outputs.run == 'true' && steps.lease.outputs.run != 'false'
         run: |
           cd "$OUT"
+          if [ -f "$GITHUB_WORKSPACE/src/alpha_bot/ops/lease.py" ]; then   # released with the results (same commit)
+            PYTHONPATH="$GITHUB_WORKSPACE/src" python3 -m alpha_bot.ops.lease release --root . --key "$SLOT" \
+              --holder "github:${GITHUB_RUN_ID}.${GITHUB_RUN_ATTEMPT}:${SLOT}" || true
+          fi
           mkdir -p release/used
           cp "$RUNNER_TEMP/release_used.json" "release/used/daylab-slot7.json" 2>/dev/null || true   # which release ran (health.json)
           # commit + push with retries (rebase, jitter; missing paths skipped): one tested script
-          bash "$GITHUB_WORKSPACE/scripts/push_paper_reports.sh" "daylab: slot7 $(date -u +%Y-%m-%dT%H:%MZ)" state/slot7 reports/slot7 release/used/daylab-slot7.json
+          bash "$GITHUB_WORKSPACE/scripts/push_paper_reports.sh" "daylab: slot7 $(date -u +%Y-%m-%dT%H:%MZ)" state/slot7 reports/slot7 release/used/daylab-slot7.json leases/slot7.json
