@@ -123,9 +123,8 @@ Newest first, one line each; the full text is behind each [full] link.
       "Allow GitHub Actions to create and approve pull requests". Exact choices: [full][o11]
 - [ ] **Optional, low priority:** a deploy key that can only touch this repo for the Mac, and a data-only paper
       account (keys `ALPACA_DATA_*`) for price reads that use slot1's trading keys today. [full][o11]
-- [ ] **One token for the cloud dispatcher (5 minutes):** GitHub → Settings → Developer settings → fine-grained
-      token, repo `alpha-bot` only: Actions read+write, Contents read. Add it in claude.ai/code → Environments → Default as
-      `GH_DISPATCH_TOKEN` (`ops/routines/cloud_dispatcher.md`). Until then the Mac stays the only backup for late crons.
+- [x] **Token for the cloud dispatcher** (2026-11-03): Jeff created it; the environment's own GH_TOKEN already dispatches,
+      so it is a spare.
 - [ ] **Risk tolerance & eventual live capital** (e.g. "max $X, stop if down Y%").
 - [ ] **Account setting (from the data/broker audit, Known Bugs #2):** whether to set `no_shorting=true` on the paper
       accounts as a broker-side backstop. Account settings need Jeff (CLAUDE.md §3).
@@ -142,18 +141,11 @@ Newest first, one line each; the full text is behind each [full] link.
   from `ops/routines/research_engineer.md` (main session); (2) merge PASS/FAIL draft PRs from `research/*` after
   review (inbox-line conflicts: keep main's); (3) queue refilled 2026-11-01 (drafts for the top 3); (4) venue: the
   routine's own sandbox (`sandbox-run`, 0 Actions min); Actions only on exit 6 / Alpaca data. Limits: [full][o11]
-- **Local fallback runner** ✅ installed; traded Mon 11-02 (09:12 ET) when no GitHub cron fired. **Pending install**
-  (main session, once on `main` AND promoted to `last-green`): `cd ~/alpha-bot && ./scripts/install_fallback.sh`
-  (re-run loads `dispatch` and `merge-scores` too); check `~/alpha-bot/logs/fallback.log` Tue ~08:06 ET for
-  `dispatched (HTTP 2xx)` and after 22:40 PT for `merge-scores:` lines. Watch a week whether schedules arrive on time
-  (`gh api 'repos/jeffalopez/alpha-bot/actions/runs?event=schedule'`); if not, a GitHub Support ticket.
-- **Cloud dispatcher** (crons 7-8 h late on 11-02/03): `ops/cloud_dispatch.py` + `ops/routines/cloud_dispatcher.md`
-  ready (dry-run against GitHub OK 11-03). Open: Jeff's token (Needs Jeff), then the main session creates the 10
-  Haiku routines and runs `--check-token`. The Mac `dispatch` now also skips phases a cloud dispatch covered.
-- **Score PR #2** (`research/ai-scores-next400-2026-11-03`, 40 rows) conflicts on its ISSUES.md inbox line (main
-  edited the line above): merge-scores leaves it open. Main session: resolve keeping main's ISSUES.md + the one line.
-  The inbox now holds one line per routine with a blank line between, so each routine replaces its own line and
-  neighbouring edits no longer conflict.
+- **Local fallback runner** ✅ installed (7 launchd agents incl. `dispatch`, `merge-scores`; re-installed 2026-11-03). Second
+  backup to the cloud dispatcher; optional after ~2 weeks of cloud dispatch working.
+- **Cloud dispatcher** ✅ live 2026-11-03: 10 Haiku routines `alpha-bot dispatch <phase>`; the environment's GH_TOKEN can
+  dispatch (`--check-token` OK). First live day: afternoon/close correctly skipped phases the Mac had covered. Watch ~2 weeks.
+- **Score PR #2** ✅ merged by hand 2026-11-03 (inbox-line conflict); later ones merge daily via `merge-scores`.
 - **Day-trade labs (slot4, slot7)** start 2026-11-02. Review the fill-realism log after ~20 sessions: if paper fills
   differ from the auction prints by more than the 1 bp the research assumed, record it in
   research/topics/intraday-literature.md (Intraday round 2 → paper fills).
