@@ -20,6 +20,10 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 ## 📌 Decisions made
 
+- 2026-11-02: **FWD-FED-1 AI Fed reader registered** ([prereg](research/prereg/forward_fed_reader_2026-11.md), family
+  `fwd_fed_reader`): Claude scores each FOMC statement / Chair press conference / minutes (change in tone, rubric
+  1.0); virtual `fed_dial_b1` = B1 × (1 + 0.5 s) for 21 days vs `fed_b1_control`. Evidence C (priced on the day;
+  drift one in-sample WP): likely FAIL by power, kept because it costs no money (~1/10 of the AI analyst's usage).
 - 2026-11-02: **FWD-AI-2 AI-analyst variants registered** ([prereg](research/prereg/forward_ai_analyst_2026-11-02_v2.md)): V2 = same rubric on the next 400 (ranks 101–500), earnings releases only, own routine (`ops/routines/ai_analyst_next400.md`, ≈ 1× v1's plan usage); zero-cost diagnostics D-H (3-month hold) and D-D (q5/q1 spread). 5 virtual ledgers from the 11-30 close. Cost: v1 §8 raises both versions' IC bar to t ≥ 3.17. Verdicts 2027-12-01 / 2028-12-01 (V2 the only realistic 12-month PASS: IC ≳ 0.046).
 - 2026-11-03: **Day labs enter via a late `day` limit on PAPER, not CLS** (paper has no closing auction; execution venue only, no rule changed). [full][d11]
 - 2026-11-03: **Kill-switch flatten and `raise_cash` get a sell-only post-open pass** (never a buy). [full][d11]
@@ -164,12 +168,17 @@ Newest first, one line each; the full text is behind each [full] link.
 - 2026-11-02: first engineer run (PR #1, rerun-r3-1-spy-carver) was blocked by a queue test that rejected an empty queue;
   test fixed on main, the routine resumes the branch on its next run.
 - To stop the daily research routine, add a line here that starts with `- PAUSED:` and a reason
-  (`- PAUSED: ai-analyst` stops only the AI-analyst routine; it keeps one `- ai-analyst:` line here).
+  (`- PAUSED: ai-analyst` / `- PAUSED: fed-reader` stop only that routine; each keeps one `- ai-analyst:` /
+  `- fed-reader:` line here).
 
 ## 📋 Backlog
 
 ### Forward exam and go-live
 
+- [ ] **FWD-FED-1 setup (main session, before the 11-18 minutes):** create the `alpha-bot fed reader` routine from
+  `ops/routines/fed_reader.md` (22:30 UTC Mon–Fri, Opus, network www.federalreserve.gov only, PR-only). Merge
+  score-only `research/fed-scores-*` PRs (only `research/fed_scores/<date>.jsonl` + the inbox line) **within one
+  business day** (weekly maintenance is too slow for a 21-day signal; prereg P3 latency ≤ 2 bd).
 - [ ] **2026-12-01: slot2 → flagship SB-3** (`superbot_growth`, gold_share 0.2, scv AVUV, BIL; collar 5% as slot5) if
   `sb3_superbot`'s virtual record and slot5's 3× fills look sound. Re-point slot2-as-stock-slot tests to slot3/6:
   test_rehearsal_monday/_week/_scenarios, test_fallback, test_slots, test_local_dryrun, prewarm slot2
@@ -360,6 +369,7 @@ release pipeline hardening (M3, M4, M8), daily cloud research engineer prepared,
 research engineer sandbox, live.py review fixes (low), Monday rehearsal, lab pre-trade review, TM-1 theme momentum (❌ FAIL), learned-vs-implemented audit.
 Moved there on 2026-11-03: FWD-AI-1 wiring, research queue run on the Mac, SB super-bot combinations,
 dispatch-first fallback, research batch (EAP / short interest), post-open pass review fix and generalization.
+Moved there on 2026-11-03 (FWD-FED-1 session): paper vs live differences measured, day-lab late day-limit entries.
 
 - 2026-11-02 (close review): **Dashboard "Today" counts the post-open pass**, paper-expiry wording, "—" before day 1,
   budget names jobs really skipped → [first_day_2026-11-02_close](research/reviews/first_day_2026-11-02_close.md).
@@ -371,26 +381,6 @@ dispatch-first fallback, research batch (EAP / short interest), post-open pass r
   asset rejections skip only that symbol; reconciliation accepts a feed event only share-exact (ratio; never a paper
   split). Fail safe. [done-2026-11](docs/history/done-2026-11.md#2026-11-03-corporate-actions-on-held-symbols). Review
   fixes: ex-date mark; >3 known freezes abort again; lookup 60 s cap; overdraft cure sells data-frozen names again.
-- 2026-11-02: **Paper vs live: every difference measured** (audit + `monitor/paper_adjust.py`). Graded list in
-  [broker-alpaca-live](research/topics/broker-alpaca-live.md#paper-vs-live-every-difference-and-how-measurement-adjusts-2026-11-02):
-  no dividends (A; raw paper ≈ −115 bps/yr SPY … −300 core), no SEC/TAF fees (B; +0.3-5, labs ≈ +45), no splits or
-  mergers (C, forum staff), no real OPG/CLS auction (A: CLS market buys 11-02 QQQ 0/43, TLT 0/365, IWM 78/106), NBBO
-  fills (B); borrow/margin/PDT/extended hours/IEX: no effect on us. Every slot (control and labs too) now gets
-  `reports/paper_adjust/<slot>.json`: raw, `ca_adjusted` (+ dividends + split shares owed), `adjusted` (− live fees);
-  combined/bands/dashboard compare adjusted vs adjusted (control) and vs SPY total return, raw kept; dashboard line
-  "includes $X of dividends the paper broker didn't pay"; telemetry `paper_artifact=paper_auction_expiry`; monitor
-  snapshots close positions. Forward exam: prereg §4 already prescribes dividend-adjusted paper (kept primary, as
-  written); fees reported secondary only, a paper split = §8.3 fault (AMBIGUITIES; prereg unchanged, notes file
-  updated). monitor.yml: combined step env `ALPHA_BOT_PAPER_ADJUST=1` (older releases ignore it), pushes `reports/paper_adjust`.
-  Tests: tests/test_paper_adjust.py (22, offline). No order, strategy or engine-state change.
-- 2026-11-03: **Day labs: paper late day-limit entries** (`paper_close_style: day_limit_late`, slots 4 and 7).
-  Mon 11-02 the labs' first CLS buys (sent 15:24 ET) expired on paper: QQQ 0/43, TLT 0/365, IWM 78/106 (Alpaca
-  staff: paper fills CLS like a market order at the close, partials random, rest expires). On paper the same
-  decision (cap 15:44) and sizing now go out as ONE marketable `day` limit per sleeve (last IEX trade × 1.005) in
-  15:50–15:57 ET, same client id as the CLS leg (no second order possible); fill_realism measures it vs the official
-  close (`venue` day_limit_late). New 19:52/20:52 UTC crons + gate; Mac fallback phase `close` (15:53) and dispatch
-  15:46–15:49 (re-run `install_fallback.sh`). A lot bought today is held, never sold the same afternoon. Live
-  default stays CLS. Tests: tests/test_daylab_close_style.py (33; incl. slot7's real Monday state: 78 IWM sold).
 
 [h10]: ./docs/history/done-2026-10.md
 [h11]: ./docs/history/done-2026-11.md
