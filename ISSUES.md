@@ -306,6 +306,8 @@ Newest first, one line each; the full text is behind each [full] link.
 
 ## 🐛 Known Bugs
 
+- [x] **Monitor tests failed on the real date 2026-11-03** (runs.log uses the wall clock; the sim's lines read as that
+      session's late runs). Test-only: the engine clock is pinned in tests/test_monitor.py. Not a production bug.
 - [x] **Post-open buys pay the ask of wide IEX quotes** (close review 2026-11-02; 41 fills > 25 bps vs the IEX mid,
       [table](docs/history/done-2026-11.md#2026-11-02-close-review-post-open-fill-explanations-forward-exam-a5-rule)).
       Fixed 2026-11-02 (spread guard, `live.spread_guard`): a fresh IEX quote wider than 50 bps (half-spread = the A5

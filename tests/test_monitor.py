@@ -253,6 +253,21 @@ def test_dry_run_never_consumes_resync(world, tmp_path):  # noqa: F811
 
 
 # ====================================================================== end-to-end monitor
+@pytest.fixture(autouse=True)
+def _engine_wall_clock_before_the_test_sessions(monkeypatch):
+    """runs.log lines carry the real wall-clock time; on a real date that equals a test session (2026-11-03) the
+    monitor read the sim's own lines as that session's late runs (found 2026-11-03). Pin it to a fixed past day."""
+    from alpha_bot.execution import live as live_mod
+
+    class _Fixed(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            t = datetime(2026, 10, 1, 12, 0, tzinfo=ZoneInfo("America/New_York"))
+            return t.astimezone(tz) if tz else t.replace(tzinfo=None)
+
+    monkeypatch.setattr(live_mod, "datetime", _Fixed)
+
+
 def _monitor(sim, root, d: date, **kw):
     sim.broker.now = datetime.combine(d, time(17, 0), NY)
     cfg = MonitorConfig(root=root, strategy=sim.strategy, symbols="SPY", today=d, wait_s=0.0, run_id="m1", **kw)
