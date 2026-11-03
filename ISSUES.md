@@ -301,6 +301,7 @@ Newest first, one line each; the full text is behind each [full] link.
       of new 13Ds or a prereg; never re-test on DEV.
 - [ ] E2 (ChronoBERT Lazy Prices 2.0; research/topics/ai-ml-prediction.md → Frontier AI/ML); Lazy Prices phase 2
       (10-Qs, 10-K/A) as a new prereg.
+- [ ] CL-1 lead: all comment-letter conversations drift −0.9%/50d on DEV (t −2.3, descriptive): forward log only.
 - [ ] Diversifying sleeve: multi-asset trend (GTAA-5), on DEV *and* pre-2016.
 - [ ] Stock selection: an 8-K-timed SUE (forward data only); GP coverage ~57%; share-class duplicates can both be held.
 - [ ] SCV-1 follow-up (grade B): international check done 2026-11-01 (SCV-INTL ❌ narrow FAIL, pooled t 1.96;
@@ -365,4 +366,7 @@ dispatch-first fallback, research batch (EAP / short interest), post-open pass r
 Moved there on 2026-11-03 (FWD-FED-1 session): paper vs live differences measured, day-lab late day-limit entries.
 Moved there on 2026-11-02 (merge-scores session): close-review dashboard fixes, NI-Q `ni-quarterly` (❌ FAIL).
 
+- 2026-11-03: CL-1 SEC comment letters (EDGAR dissemination-day dating, `data/comment_letters.py`) ❌ FAIL, grade C
+  ([results](research/results/explore_comment_letters.md)); queue refilled: `fomc-cycle` (+ `data/fomc_dates.py`), `tom-oos`
+  queued with drafts, `redflag-exit5` blocked (DEV seen, no power). Registry N 661 → 673.
 - 2026-11-03: Done items through 11-03 rolled to [done-2026-11](docs/history/done-2026-11.md) (keeps the AI routines' 39,000-char margin).

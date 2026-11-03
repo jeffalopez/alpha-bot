@@ -108,3 +108,20 @@ Sources: [Baltussen-Da-Soebhag EOD reversal](https://academicweb.nd.edu/~zda/EOD
 [Hartley-Schwarz](https://rodneywhitecenter.wharton.upenn.edu/wp-content/uploads/2019/12/17-19.Schwarz.pdf) ·
 [Alpaca OPG/CLS rules](https://docs.alpaca.markets/docs/orders-at-alpaca) ·
 [Alpaca paper OPG/CLS fills](https://forum.alpaca.markets/t/accurate-opg-and-cls-prices-for-paper-trading/3762)
+
+## Turn of the month: long-history and international evidence (queue refill, 2026-11-02)
+
+**Researched:** 2026-11-02 by a research agent (fresh search; only the abstract and the FAJ/Purdue listing pages were
+readable, so the grade is **C** by the abstract-only rule) · for queue entry `tom-oos`.
+
+- **McConnell & Xu, "Equity Returns at the Turn of the Month", *FAJ* 64(2): 49–64 (2008)** [C, abstract]: TOM =
+  last trading day of the month through the 3rd trading day of the next (4 days). CRSP 1926–2005: the average daily
+  value-weighted (equal-weighted) US return over the TOM is 0.15% (0.22%); **all of the US excess market return
+  1987–2005 (and 1897–2005) came in the TOM window**, the other days earned ≈ 0. 1987–2005 is out of sample for
+  Lakonishok & Smidt (1988, DJIA 1897–1986). Present in **31 of 35 countries**, all size groups; not explained by
+  volume or fund flows. [Purdue CIBER WP 43](https://docs.lib.purdue.edu/ciberwp/43),
+  [RePEc](https://ideas.repec.org/a/taf/ufajxx/v64y2008i2p49-64.html).
+- Seen by us: R2I-4 (SPY, auction fills, DEV 2016–2022, +2.7%/yr, Sharpe 0.38, mostly 2020) → [results-intraday](results-intraday.md).
+- **For the bot:** an honest out-of-sample test for us is pre-2016 US (Ken French daily, 1928–1992; PRE_DEV 1993–2015)
+  and the 7 country ETFs 2000–2022 (mostly after McConnell-Xu's 2005 end). Costs matter: 24 sides/yr at 10 bps ≈ 2.4%/yr
+  against a ≈ 7%/yr gross TOM premium. Risk-adjusted claim only (≈ 25% of days invested) → `research/prereg/draft_20261102_tom-oos.md`.

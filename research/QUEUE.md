@@ -15,6 +15,11 @@ blocked seed entry `ni-quarterly` (it needs the Mac's DEV fundamentals panel) wa
 [`topics/strategy-evidence.md`](topics/strategy-evidence.md) → *Queue refill 2026-11-01*. They favour the live core's
 execution and robustness tests of live sleeves on unseen data; the top 3 have validated draft preregs.
 
+**Refilled 2026-11-03** (research agent, Mac): `fomc-cycle` and `tom-oos` queued with validated drafts (sources in
+[`topics/fed-communication.md`](topics/fed-communication.md) and [`topics/intraday-literature.md`](topics/intraday-literature.md));
+`redflag-exit5` blocked (no unseen window, no power); CL-1 `comment-letters` run on the Mac (FAIL). Few runnable ideas
+with strong out-of-sample evidence remain that are not already seen on DEV or exhausted.
+
 ## Fields
 
 | Field | Meaning |
@@ -480,5 +485,81 @@ execution and robustness tests of live sleeves on unseen data; the top 3 have va
     NYSE/Nasdaq history is licensed (paid = Jeff's decision); Goyal-Welch shtint is full-sample detrended
     (look-ahead); SEC fails-to-deliver are not short interest. Unblocked only by a paid history.
   result: null
+- id: fomc-cycle
+  status: queued
+  priority: 2
+  hypothesis: >
+    Holding SPY only on sessions in even weeks of the FOMC cycle (week 0 = trading days -1..+3 around a scheduled
+    meeting; Cieslak-Morse-Vissing-Jorgensen JF 2019), T-bills otherwise, beats SPY's excess-of-T-bill Sharpe on DEV
+    2016-2022 at 10 bps (after the paper's 1994-2016 sample; never looked at by us), and replicates on 1994-2015.
+  data: "longhist [SPY, CASH] extend=true + data/fomc_dates.py (scheduled meetings 1993-2022, federalreserve.gov); DEV gate, PRE_DEV 1994-02-04..2015-12-31 replication gate"
+  cost_min: 6
+  source: >
+    research/topics/fed-communication.md -> FOMC-cycle even weeks (Cieslak-Morse-Vissing-Jorgensen JF 2019: even-week
+    strategy 11.8%/yr excess, Sharpe 0.88 gross, 1994-2015; held 2014-2016 per the authors; C, abstract/summaries)
+  family: fomc_cycle
+  prereg_draft: research/prereg/draft_20261102_fomc-cycle.md
+  note: >
+    Draft prereg ready (validated). Code: strategies/rq_fomc_cycle.py::FomcCycleEvenWeeks = 100% SPY on rows whose
+    NEXT session is in an even week (fomc_dates.even_week), else 100% CASH, rebalance daily; 0 free params. The
+    meeting table is on main (data/fomc_dates.py, tested). ~56 sides/yr: the speed limit at 10 bps is a real risk.
+  result: null
+- id: tom-oos
+  status: queued
+  priority: 3
+  hypothesis: >
+    Holding the market only over the 4-day turn of the month (last trading day through the 3rd trading day of the
+    next month; Lakonishok-Smidt 1988, McConnell-Xu FAJ 2008), T-bills otherwise, beats buy-and-hold on
+    excess-of-T-bill Sharpe at 10 bps in the US 1928-1992 (with max DD <= the market's), in >= 5/7 country ETFs
+    2000-2022, and in the US 1993-2015. DEV was seen (R2I-4), so it is a report.
+  data: "longhist [SPY, CASH] extend=true; DEEPHIST 1928-01-31..1992-12-31, INTL 2000-01-01..2022-12-31 and PRE_DEV 1993-01-29..2015-12-31 gates, DEV report"
+  cost_min: 8
+  source: >
+    research/topics/intraday-literature.md -> Turn of the month: long-history and international evidence (McConnell-Xu
+    2008: all US excess return 1987-2005 earned at TOM, out of sample for Lakonishok-Smidt; 31/35 countries; C abstract)
+  family: tom
+  prereg_draft: research/prereg/draft_20261102_tom-oos.md
+  note: >
+    Draft prereg ready (validated). Code: strategies/rq_tom_oos.py::TurnOfMonth, calendar only (model:
+    rq_halloween_postpub.py); 0 free params. Seen: the SPY TOM rule on DEV (R2I-4, untagged `turn_of_month` rows).
+  result: null
+- id: redflag-exit5
+  status: blocked
+  priority: 14
+  hypothesis: >
+    For names HELD by A1 quality_core (and SM-1), selling at the next open after a newly public red flag (8-K 4.01
+    auditor resignation, NT 10-K/10-Q, going-concern 10-K, 8-K 4.02 non-reliance) and re-entering after 5 sessions
+    raises the sleeve's excess-of-T-bill Sharpe vs the unfiltered sleeve. Long-only. Exit-side counterpart of
+    E-VETO's 60-day entry veto (which FAILED): same events, so the SPA family must include the E-VETO A1 rows.
+  data: "Mac-only EDGAR red-flag table (~/alpha-bot/data/cache/edgar/events/events_dev.pkl, top-500 issuers) + alpaca top-500, DEV"
+  cost_min: 0
+  source: >
+    research/topics/results-exploration-edgar.md -> E-VETO ("revisit only with a pre-registered short-window
+    version"; seen: pooled top-500 red-flag CAR 5d -0.8%, t -1.79, n 458, then nothing; C)
+  family: redflag_exit
+  blocked_by: >
+    (1) No unseen window: the 5-session exit is chosen from E-VETO's DEV event table (the 1-5 day reaction was seen), so a
+    DEV run is grade C at best and QUEUE rule 3 needs a pre-2016 gate; there is no free point-in-time pre-2016 stock
+    panel and 2023+ is the locked holdout. (2) Power: A1 held only 46 flagged names at decisions in 7 years; even if the
+    seen -0.8% were real the sleeve gains ~+0.1%/yr (t ~0.8), undetectable. (3) SM-1 (ranks 501-2000) has no red-flag
+    table, and the cloud runner cannot read the Mac's event table. Unblock: a pre-registered FORWARD log (virtual
+    sleeve = A1 with the exit rule from the registration day), reusing strategies/rq_comment_letters.py's overlay with
+    the red-flag events. Comment letters are NOT added: CL-1 (2026-11-03) did not support them.
+  result: null
+- id: comment-letters
+  status: done
+  priority: 15
+  hypothesis: >
+    A newly public SEC filing-review comment letter (UPLOAD/CORRESP, dated by EDGAR's dissemination day) is followed
+    by a <= -1% net 50-session CAR on top-500 names, and a 50-session next-open exit raises EW top-500 and A1.
+  data: "EDGAR daily dissemination index 2016-2022 (data/comment_letters.py) + alpaca top-500 v2, DEV only"
+  cost_min: 0
+  source: "research/topics/sec-comment-letters.md (Dechow-Lawrence-Ryans TAR 2016, drift 1-5% over 50 days; C, abstract)"
+  family: comment_letters
+  result: research/results/explore_comment_letters.md
+  mac_run: >
+    Research agent 2026-11-03 (venue mac_sandbox, hand-run script, prereg research/prereg/explore_comment_letters.md):
+    FAIL on every bar. Periodic-review CAR50 -0.34% (t -0.8, n 640, 2016-2020 only: the UPLOAD header lost its
+    reference field after 2020); exit overlay lowers EW and A1; SPA p 0.61. Grade C. 12 rows.
 ```
 <!-- queue:end -->
