@@ -61,6 +61,7 @@
   },
   "start": "2026-10-30",
   "through": "2026-11-02",
+  "unchanged": true,
   "waiting": null
  },
  "rows": [
@@ -286,12 +287,7 @@
    "spy_return": -0.0047901339120308695,
    "start": "2026-10-30",
    "strategy": "spy_vixtarget",
-   "waiting": {
-    "decision_date": "2026-11-02",
-    "missing": [
-     "VIX"
-    ]
-   }
+   "waiting": null
   },
   {
    "days": 1,

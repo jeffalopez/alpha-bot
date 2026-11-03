@@ -14,7 +14,7 @@
  "inputs": [
   "VIX"
  ],
- "last_decision_date": "2026-10-30",
+ "last_decision_date": "2026-11-02",
  "last_target": {
   "decision_date": "2026-10-30",
   "fill_date": "2026-11-02",
@@ -34,10 +34,5 @@
  ],
  "through": "2026-11-02",
  "version": 1,
- "waiting": {
-  "decision_date": "2026-11-02",
-  "missing": [
-   "VIX"
-  ]
- }
+ "waiting": null
 }
