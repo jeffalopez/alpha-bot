@@ -46,8 +46,9 @@ def test_queue_entries_are_well_formed():
 
 def test_queued_entries_are_runnable_and_not_already_run():
     runs = {r["id"] for r in csv.DictReader((REPO / "research" / "prereg_runs.csv").open())}
+    # An empty queue is allowed (QUEUE.md rule 6): the routine's step 5 marks the last entry `running`, and the
+    # 2026-11-02 research engineer was blocked when this test demanded at least one `queued` entry.
     queued = [e for e in load_queue() if e["status"] == "queued"]
-    assert queued, "the seeded queue has work in it"
     for e in queued:
         assert e["cost_min"] <= RUNNER_STEP_MINUTES, e["id"]
         assert not (REPO / "research" / "results" / f"{e['id']}.md").exists() or e["id"].startswith("rerun-"), e["id"]
