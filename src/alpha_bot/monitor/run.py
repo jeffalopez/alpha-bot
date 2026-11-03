@@ -111,16 +111,37 @@ def _day_returns(data, symbols: list[str], today: date, adjustment: str = "split
     return out
 
 
+def _entry_timing(data, orders: list[dict] | None, today: date) -> float | None:
+    """M6: `heartbeat.fill_timing` of today's recorded orders, with each filled symbol's prior close (split
+    adjusted, the basis of `_day_returns`). 0.0 with no fills; None when a prior close is unavailable."""
+    filled = sorted({o["symbol"] for o in orders or [] if float(o.get("filled_qty") or 0.0) > 0})
+    if not filled:
+        return 0.0
+    if data is None:
+        return None
+    try:
+        bars = data.daily_bars(filled, today - timedelta(days=10), today, "split")
+    except Exception:  # noqa: BLE001 - no correction: the check runs as before
+        return None
+    prev = {}
+    for s in filled:
+        df = bars.get(s)
+        if df is None or len(df) < 2 or pd.Timestamp(df.index.max()).date() != today:
+            return None
+        prev[s] = float(df["close"].iloc[-2])
+    return heartbeat.fill_timing(orders or [], prev)
+
+
 def equity_check(acct, positions: dict, data, today: date, day_rets: dict[str, float] | None,
-                 paper: bool) -> list[Finding]:
+                 paper: bool, timing: float | None = None) -> list[Finding]:
     """`heartbeat.equity_findings`, plus: on a PAPER account an unexplained move that the RAW (unsplit) prices
     explain is a split of a held symbol paper didn't apply (execution/corpactions.py): LOG, never a HALT_SAFE
     of the whole slot for one split. A live account (shares follow splits) is checked exactly as before."""
-    eq = heartbeat.equity_findings(acct, positions, day_rets)
+    eq = heartbeat.equity_findings(acct, positions, day_rets, timing)
     if not (paper and eq and eq[0].check == "equity_sanity" and "holdings explain" in eq[0].detail):
         return eq
     raw = _day_returns(data, sorted(positions), today, "raw")
-    if raw is None or heartbeat.equity_findings(acct, positions, raw):
+    if raw is None or heartbeat.equity_findings(acct, positions, raw, timing):
         return eq
     return [Finding("equity_sanity", LOG, f"{eq[0].detail}; explained by raw (unsplit) prices: a paper split of a "
                                           f"held symbol", eq[0].evidence)]
@@ -223,7 +244,9 @@ def run_monitor(cfg: MonitorConfig, broker=None, data=None, yahoo=None) -> dict[
                                             {"orders": today_orders},
                                             ["engine repairs an incomplete rebalance on up to 3 following runs"]))
                 day_rets = _day_returns(data, sorted(positions), today)
-                findings += equity_check(acct, positions, data, today, day_rets, getattr(broker, "paper", False))
+                timing = _entry_timing(data, today_orders, today) if day_rets is not None else None
+                findings += equity_check(acct, positions, data, today, day_rets, getattr(broker, "paper", False),
+                                         timing)
         except Exception as e:  # noqa: BLE001
             findings.append(Finding("broker_unreachable", LOG, f"{type(e).__name__}: {e}"[:500],
                                     {"log": log.lines[-10:]}, ["retried with backoff; fill/equity checks skipped"]))

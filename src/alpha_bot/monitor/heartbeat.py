@@ -25,8 +25,9 @@ With a broker (paper keys present) after the close:
   limit legs that expired unfilled are expected and not reported (`is_collar_miss`);
 - equity sanity → HALT_SAFE ``equity_sanity``: equity non-finite or ≤ 0; cash < −2% of equity (a
   smaller overdraft is LOG ``cash_overdraft``: the engine's next run sells to restore cash ≥ 0, F3);
-  or an unexplained daily move, |r_equity − Σ wᵢ rᵢ| > 3% when holdings' returns are known, else
-  |r_equity| > 15%.
+  or an unexplained daily move, |r_equity − Σ wᵢ rᵢ − timing| > 3% when holdings' returns are known, else
+  |r_equity| > 15%. ``timing`` (M6) = today's fills vs the prior close (`fill_timing`), so a gap-day entry
+  or exit isn't read as an unexplained move.
 """
 from __future__ import annotations
 
@@ -170,8 +171,28 @@ def is_collar_miss(o: dict) -> bool:
     return o.get("order_type") == "limit" and o.get("status") in ("canceled", "expired", "done_for_day")
 
 
-def equity_findings(acct, positions: dict[str, Any], day_returns: dict[str, float] | None) -> list[Finding]:
-    """Equity sanity on the broker account after the close (bug detection, never loss-based)."""
+def fill_timing(orders: list[dict], prev_close: dict[str, float]) -> float | None:
+    """M6 (pre-flight 2026-11-02): dollars by which today's fills move equity away from the close-to-close return
+    of the end-of-day holdings. A buy filled at `f` earned close − f, not close − prior close: Σ q × (prior − f);
+    a sell turned shares marked at the prior close into cash at `f`: Σ q × (f − prior). An accounting identity on
+    the broker's own fills (an order missing from the record isn't counted, so it still shows as unexplained).
+    None when a filled order's fill price or prior close is unknown (the caller then applies no correction)."""
+    out = 0.0
+    for o in orders:
+        q = float(o.get("filled_qty") or 0.0)
+        if q <= 0:
+            continue
+        f, p = o.get("filled_avg_price"), prev_close.get(o.get("symbol"))
+        if f is None or p is None or not (math.isfinite(float(f)) and math.isfinite(float(p))):
+            return None
+        out += q * ((p - f) if str(o.get("side")).lower() == "buy" else (f - p))
+    return out
+
+
+def equity_findings(acct, positions: dict[str, Any], day_returns: dict[str, float] | None,
+                    timing: float | None = None) -> list[Finding]:
+    """Equity sanity on the broker account after the close (bug detection, never loss-based). `timing`: today's
+    fills' entry-timing dollars (`fill_timing`), added to the explained return (M6)."""
     eq, cash, last = acct.equity, acct.cash, acct.last_equity
     ev = {"equity": eq, "cash": cash, "last_equity": last}
     if eq is None or not math.isfinite(eq) or eq <= 0:
@@ -195,6 +216,9 @@ def equity_findings(acct, positions: dict[str, Any], day_returns: dict[str, floa
         missing = [s for s in w if s not in day_returns]
         if not missing:
             expl = sum(w[s] * day_returns[s] for s in w)
+            if timing:
+                expl += timing / last
+                ev["entry_timing"] = timing
             ev.update(explained_return=expl, weights=w)
             if abs(r - expl) > UNEXPLAINED_MOVE:
                 return [Finding("equity_sanity", HALT_SAFE, f"equity moved {r:+.2%} but holdings explain "
