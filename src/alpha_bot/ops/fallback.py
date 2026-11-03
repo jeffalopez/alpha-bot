@@ -1389,9 +1389,53 @@ def _setup_logging(paths: Paths, verbose: bool = True) -> None:
         log.addHandler(sh)
 
 
+COMMANDS = ("run", "status", "setup", "dispatch")
+SELF_UPDATE = ("status", "dispatch")        # `run` updates inside its own flow (Fallback._run); `setup` never
+
+
+def self_update(argv: list[str]) -> None:
+    """Before the subcommand is parsed: bring the code clone to the verified release (`Fallback._update_code`,
+    the routine every ``run`` phase uses: ``last-green``) and restart on it when it changed. For ``dispatch`` /
+    ``status`` (which never update the clone themselves) and for any subcommand this code doesn't know (a release
+    that adds one: the clone's old code would fail with "invalid choice" until a ``run`` phase updated it; seen
+    2026-11-02 12:31-12:40 PT). Fail safe: no update on a dry run / ``--as-of`` / ``--code-dir`` / a re-exec'd
+    process / a DISABLE file / a busy lock, and any error just carries on with the code already checked out."""
+    pre = argparse.ArgumentParser(add_help=False)
+    pre.add_argument("command", nargs="?")
+    pre.add_argument("--home", default=None)
+    pre.add_argument("--code-dir", default=None)
+    pre.add_argument("--log-file", default=None)
+    pre.add_argument("--dry-run", action="store_true")
+    pre.add_argument("--as-of", default=None)
+    try:
+        a, _ = pre.parse_known_args(argv)
+    except SystemExit:
+        return
+    if (a.command in COMMANDS and a.command not in SELF_UPDATE) or not a.command or a.dry_run or a.as_of \
+            or a.code_dir or os.environ.get(REEXEC_ENV):
+        return
+    try:
+        paths = Paths.default(a.home, log_file=a.log_file)
+        if (paths.home / "DISABLE").exists() or not (paths.code / ".git").exists():
+            return
+        _setup_logging(paths, verbose=False)
+        with instance_lock(paths.lock):
+            changed = Fallback(paths, "")._update_code()
+    except LockBusy:
+        return                                  # a run holds the lock (and updates the clone itself)
+    except Exception as e:  # noqa: BLE001 - fail safe: carry on with the existing code
+        log.warning("self-update before %r failed (%s); carrying on with the checked-out code", a.command, e)
+        return
+    if changed:
+        log.info("%s: code updated before parsing; restarting on the new code", a.command)
+        _reexec_self()
+
+
 def main(argv: list[str] | None = None) -> int:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    self_update(argv)
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("command", choices=["run", "status", "setup", "dispatch"])
+    p.add_argument("command", choices=list(COMMANDS))
     p.add_argument("--phase", choices=PHASES)
     p.add_argument("--dry-run", action="store_true", help="never submit, commit or push (engines get --dry-run)")
     p.add_argument("--as-of", default=None, help="ISO time (ET if naive) to evaluate; implies --dry-run for run")
