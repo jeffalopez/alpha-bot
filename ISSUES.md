@@ -119,6 +119,9 @@ Newest first, one line each; the full text is behind each [full] link.
       "Allow GitHub Actions to create and approve pull requests". Exact choices: [full][o11]
 - [ ] **Optional, low priority:** a deploy key that can only touch this repo for the Mac, and a data-only paper
       account (keys `ALPACA_DATA_*`) for price reads that use slot1's trading keys today. [full][o11]
+- [ ] **One token for the cloud dispatcher (5 minutes):** GitHub → Settings → Developer settings → fine-grained
+      token, repo `alpha-bot` only: Actions read+write, Contents read. Paste it as the routines' `GH_TOKEN`
+      (`ops/routines/cloud_dispatcher.md`). Until then the Mac stays the only backup for late crons.
 - [ ] **Risk tolerance & eventual live capital** (e.g. "max $X, stop if down Y%").
 - [ ] **Account setting (from the data/broker audit, Known Bugs #2):** whether to set `no_shorting=true` on the paper
       accounts as a broker-side backstop. Account settings need Jeff (CLAUDE.md §3).
@@ -140,6 +143,9 @@ Newest first, one line each; the full text is behind each [full] link.
   (re-run loads `dispatch` and `merge-scores` too); check `~/alpha-bot/logs/fallback.log` Tue ~08:06 ET for
   `dispatched (HTTP 2xx)` and after 22:40 PT for `merge-scores:` lines. Watch a week whether schedules arrive on time
   (`gh api 'repos/jeffalopez/alpha-bot/actions/runs?event=schedule'`); if not, a GitHub Support ticket.
+- **Cloud dispatcher** (crons 7-8 h late on 11-02/03): `ops/cloud_dispatch.py` + `ops/routines/cloud_dispatcher.md`
+  ready (dry-run against GitHub OK 11-03). Open: Jeff's token (Needs Jeff), then the main session creates the 10
+  Haiku routines and runs `--check-token`. The Mac `dispatch` now also skips phases a cloud dispatch covered.
 - **Score PR #2** (`research/ai-scores-next400-2026-11-03`, 40 rows) conflicts on its ISSUES.md inbox line (main
   edited the line above): merge-scores leaves it open. Main session: resolve keeping main's ISSUES.md + the one line.
   The inbox now holds one line per routine with a blank line between, so each routine replaces its own line and
