@@ -180,7 +180,7 @@ Newest first, one line each; the full text is behind each [full] link.
 
 - ai-analyst: (no scores merged yet)
 
-- ai-analyst-next400: (no scores merged yet)
+- ai-analyst-next400: 2026-11-03 scored 40 filings (40 earnings releases), 40 rows on file; research/ai-scores-next400-2026-11-03
 
 - fed-reader: (no scores merged yet)
 
