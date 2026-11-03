@@ -485,6 +485,24 @@ virtual:
                  WMT, XOM]
       lookback: 130
       start: "2026-11-30"
+    # FWD-FED-1 "AI Fed reader" (research/prereg/forward_fed_reader_2026-11.md; forward-only: an LLM knows past Fed
+    # outcomes). fed_b1_control = plain B1 on the virtual simulator (slot1's real fills differ); fed_dial_b1 = the same
+    # B1 with exposure x (1 + 0.5 s), capped to [0, 1], s = the AI Fed-reader score of the FOMC statements, Chair
+    # press conferences and minutes of the last 21 days (research/fed_scores/*.jsonl, read from the release checkout;
+    # only rows scored and published strictly before each close count). With no scores it IS B1. Both start at the
+    # first session after the run that creates their ledgers (forward-only).
+    fed_b1_control:
+      strategy: spy_voltarget
+      params: {cash_symbol: BIL}
+      symbols: [SPY, BIL]
+      lookback: 320                    # B1's own lookback
+      start: next_session
+    fed_dial_b1:
+      strategy: spy_voltarget_fed
+      params: {cash_symbol: BIL}       # dial 0.5, window 21 d, score scale 1.0, rubric 1.0 (prereg §4.4 defaults)
+      symbols: [SPY, BIL]
+      lookback: 320
+      start: next_session
   # FWD-0 slot5 cost check: each R7-1 leveraged ETF vs m x underlying - (m-1) x T-bill (BIL) - fee, daily
   # (reports/virtual/financing_gap/; multiples and fees from data/levered.py FUNDS). Information only.
   financing_gap:
