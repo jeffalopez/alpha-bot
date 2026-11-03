@@ -248,6 +248,27 @@ def _submit_with(client):
     return b.submit_order(OrderRequest("SPY", 1, Side.BUY, "opg", "ab-20261102-slot9-x-SPY-bw"))
 
 
+def test_alpaca_submit_status_less_lookup_failure_after_a_timeout_is_retried():
+    """Coverage audit 2026-11 F3: after a transient POST failure, the confirming look-up's network error (a
+    `BrokerError` without a status code) is transient too: retry the look-up, never give up at once."""
+    class Flaky(_SubmitClient):
+        def get_order_by_client_id(self, cid):
+            self.lookups += 1
+            if self.lookups <= 4:                  # the look-up's own _call retries (3) all fail: BrokerError(None)
+                raise ConnectionError("connection reset")
+            return super().get_order_by_client_id(cid)
+
+    c = Flaky(_ApiErr(503, "unavailable"), existing=True)
+    assert _submit_with(c) == "existing-1"
+    assert c.submits == 1                          # the order had landed: resolved, never re-POSTed
+    # a look-up that keeps failing still ends in an error (the engine looks the id up again before retrying)
+    c = Flaky(_ApiErr(503, "unavailable"), existing=True)
+    c.lookups = -100
+    with pytest.raises(BrokerError):
+        _submit_with(c)
+    assert c.submits == 1
+
+
 @pytest.mark.parametrize("err", [_ApiErr(422, "some new wording nobody verified"), _ApiErr(409, "conflict"),
                                  _ApiErr(400, "bad request")])
 def test_alpaca_submit_rejection_resolves_to_existing_order_whatever_the_text(err):
