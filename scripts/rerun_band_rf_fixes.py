@@ -85,7 +85,9 @@ def _ew(panels, uni, starts_bps, kind_of, notes, log) -> dict:
             b = R.run_dev(EqualWeightUniverse(), panels, slippage_bps=bps, max_weight=0.10, start=start, log=False)
         n = R.run_dev(EqualWeightUniverse(), panels, slippage_bps=bps, max_weight=0.10, start=start, log=log,
                       kind="rerun", universe=uni, notes=f"{notes} (original kind={kind_of(bps)}) | {NOTE}")
-        out[bps] = {"old": _m(b), "new": _m(n), **({"returns_hash": n.trial["returns_hash"]} if log and n.trial else {})}
+        out[bps] = {"old": _m(b), "new": _m(n)}
+        if log and n.trial:
+            out[bps]["returns_hash"] = n.trial["returns_hash"]
     return out
 
 
