@@ -1,0 +1,42 @@
+{
+ "entry_status": "before_window",
+ "equity": 99992.19,
+ "events": [],
+ "measured": 0,
+ "mode": "execute",
+ "now": "2026-11-03T08:06:45-05:00",
+ "orders": [
+  {
+   "cid": "ab-20261103-slot7-c4f84d-IWM-so11021",
+   "fill_px": null,
+   "filled_at": null,
+   "filled_qty": 0.0,
+   "kind": "exit",
+   "late": false,
+   "lot": "ab-20261102-slot7-c4f84d-IWM-bcls",
+   "order_id": "3fd2bb0a-5649-4057-a5ec-145515aa5ac2",
+   "qty": 78.0,
+   "session": "2026-11-03",
+   "side": "sell",
+   "sleeve": "o_iwm",
+   "status": "new",
+   "submitted": true,
+   "submitted_at": "2026-11-03T08:06:46-05:00",
+   "symbol": "IWM",
+   "tif": "opg"
+  }
+ ],
+ "phase": "auto",
+ "reconciliation": {
+  "broker": {
+   "IWM": 78.0
+  },
+  "expected": {
+   "IWM": 78.0
+  },
+  "mismatch": {}
+ },
+ "session": "2026-11-03",
+ "slot": "slot7",
+ "status": "ok"
+}
