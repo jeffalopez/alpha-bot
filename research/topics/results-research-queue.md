@@ -1,6 +1,6 @@
 # Results: research-queue runs (the 2026-11-01 refill and the seed queue)
 
-> **Last reviewed:** 2026-11-02 · **Re-verify by:** none (results); re-run from the frozen prereg before relying on a number
+> **Last reviewed:** 2026-11-03 · **Re-verify by:** none (results); re-run from the frozen prereg before relying on a number
 > **Grade summary:** **B** core execution is robust (one-session delay −0.02 Sharpe; 4 tranches ≈ no change); **B** R3-1
 > is a risk reducer only outside US large caps (DD ≈ ½ in 7 countries, IWM, 1928–60; Sharpe edge 2/7, not on IWM);
 > **B** post-2002 Halloween effect is gone (US tie, 4/7 countries); **B−** B1 with SHY as risk-off asset (+0.3 pp/yr
@@ -8,6 +8,14 @@
 > (point estimates beat SPY pre-2016, SPA fails)
 > **Related slots:** slot1 (B1 risk-off leg), slot8 / virtual `core_portfolio` (execution); virtual `b1_shy`, `core_tranche`
 > Part of the research knowledge base: read [RESEARCH.md](../../RESEARCH.md) first; conventions in [research/README.md](../README.md).
+
+### Cloud venue check 2026-11-03: rerun-r3-1-spy-carver (routine_sandbox)
+
+The daily cloud research routine ran the frozen R3-1 rerun prereg in its own sandbox (`sandbox-run`, 0 Actions minutes,
+code `2b7b097c4c52`): **PASS, reproduced = true**, every metric identical to the registry (PRE_DEV Sharpe 0.774 vs B1
+0.626 at 5 bps; DD 20.0% vs 44.9%). Gap: the PRE_DEV family SPA was not computed there (fail closed) because the
+`r31_iwm` stress row's returns were not rebuilt on that venue. Grade n/a (reproduction) →
+[results](../results/rerun-r3-1-spy-carver.md).
 
 ### Mac batch 2026-11-02: 10 preregs + 1 rerun, one run each
 

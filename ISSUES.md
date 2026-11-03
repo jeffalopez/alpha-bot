@@ -171,7 +171,7 @@ Newest first, one line each; the full text is behind each [full] link.
 
 ### Research inbox (the research engineer adds one line per result; the main session removes it on merge/drop)
 
-- 2026-11-02 research/rerun-r3-1-spy-carver: running (cloud-sandbox known-answer rerun of R3-1: must reproduce PASS)
+- 2026-11-03 research/rerun-r3-1-spy-carver: PASS (cloud sandbox reproduces R3-1 bit-for-bit; PRE_DEV family SPA not rebuilt here: r31_iwm); draft PR; merge or drop: main session
 - To stop the daily research routine, add a line here that starts with `- PAUSED:` and a reason
   (`- PAUSED: ai-analyst` stops only the AI-analyst routine; it keeps one `- ai-analyst:` line here).
 

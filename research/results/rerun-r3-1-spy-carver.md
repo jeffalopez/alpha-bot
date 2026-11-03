@@ -57,3 +57,22 @@
 **Reproduced:** True
 
 Data fingerprints: `{"DEV": "17fad075f2d3d26d", "PRE_DEV": "56495a9e7501b9d5"}`
+
+## Research engineer's reading (2026-11-03)
+
+Venue `routine_sandbox`: the daily cloud research routine, `scripts/research_dispatch.py sandbox-run` (scrubbed env,
+empty fresh HOME, CI=true, ALPHA_BOT_RESEARCH_ONLY=1, fresh free data), code `2b7b097c4c52`, 0 Actions minutes. Resumed
+branch from 2026-11-02 (that day's run was blocked by the queue test, since fixed); one run today.
+
+**Verdict: PASS, reproduced = true** (4th reproduction, first on the cloud venue). Every bar, identical to the registry
+to every printed digit: PRE_DEV Sharpe 0.7738 ≥ B1 0.6262 (5 bps); PRE_DEV max DD 20.0% ≤ B1 44.9%; PRE_DEV speed limit
+passes; DEV Sharpe 0.7547 ≥ B1 0.7553 − 0.10 = 0.6553. Data fingerprints DEV `17fad075f2d3d26d`, PRE_DEV `56495a9e7501b9d5`.
+Registry N 646 (12 `rerun` rows, 0 trials added). Family SPA (not a bar here): DEV p 1.000 (vol-matched 0.283); PRE_DEV
+**not computed** on this venue (fail closed) because the family's `r31_iwm` stress row had no saved return series here,
+whereas the Mac run reported PRE_DEV p 1.000 (vol-matched 0.046). Hard-rule 10: no flag (PRE_DEV DD 0.200 vs SPY 0.552
+is > ⅓; Sharpe 0.77 < 1.5; excess vs SPY < 0.7).
+
+What it means for the bot: the cloud research venue reproduces a frozen, known-answer result bit-for-bit from a cold
+cache, so new queue ideas can run there. One gap: the runner did not rebuild the `r31_iwm` family member's returns in
+the cloud, so a family SPA that includes stress rows can be incomplete there; the main session should check why before a
+family-SPA bar depends on it. Grade: n/a (reproduction).

@@ -62,7 +62,7 @@ execution and robustness tests of live sleeves on unseen data; the top 3 have va
 <!-- queue:start -->
 ```yaml
 - id: rerun-r3-1-spy-carver
-  status: running
+  status: awaiting-merge
   priority: 1
   hypothesis: >
     Venue-B smoke test, not a new idea. The unchanged, already-run prereg research/prereg/rerun_r3_1_spy_carver.md
@@ -78,7 +78,7 @@ execution and robustness tests of live sleeves on unseen data; the top 3 have va
     research/rerun-r3-1-spy-carver.
     Rows log as kind=rerun, not trials. If it does not reproduce, stop: file a Known Bug in ISSUES.md (on the
     branch) and set every other entry's work on hold until the main session explains the difference.
-  result: null
+  result: research/results/rerun-r3-1-spy-carver.md
   mac_run: >
     Mac reproduction 2026-11-02 (venue mac_sandbox, cold cache, scrubbed env): PASS, reproduced true (research/results/rerun-r3-1-spy-carver.md). Kept queued on purpose: this entry is the known-answer check of the CLOUD venue, which a Mac run does not test; it costs 0 Actions minutes in the routine's sandbox.
 - id: mom-qqq

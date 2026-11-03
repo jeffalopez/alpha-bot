@@ -55,6 +55,8 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
 
 *(Max 10 lines, newest first, one line each; pruned monthly. Detail goes into the topic file.)*
 
+- 2026-11-03: cloud research venue (routine_sandbox) reproduces R3-1 bit-for-bit (PASS, reproduced; 0 Actions min); PRE_DEV
+  family SPA not rebuilt there (r31_iwm stress row) → [rerun-r3-1-spy-carver](research/results/rerun-r3-1-spy-carver.md) (n/a).
 - 2026-11-02: EAP-1 earnings-announcement premium (top-500, predicted = last year's 8-K 2.02 date + 52 wk, hold P−10…P+1)
   ❌ FAIL: window AR vs SPY −0.04% (t −0.26; actual-date oracle ≈ 0 too), 8.6%/yr vs SPY 11.6%, 57 turns/yr → [explore_eap_8k](research/results/explore_eap_8k.md) (C).
   Short interest (SI-a/b) **blocked**: FINRA's free files cover exchange-listed stocks only from 2021-06 → [alt-data-behavioral](research/topics/alt-data-behavioral.md#short-interest-and-fails-to-deliver-free-point-in-time-data-check-2026-11-02);
@@ -76,8 +78,6 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
   [theme_momentum_2026-11](research/results/theme_momentum_2026-11.md) (C).
 - 2026-11-01: research queue refilled with 9 runnable ideas (core execution: lag/tranching; R3-1 on unseen markets
   and 1928–60; post-2002 Halloween; ...), sources graded → [strategy-evidence](research/topics/strategy-evidence.md#queue-refill-2026-11-01-sources-for-the-new-research-queue-ideas) (none run).
-- 2026-11-01: SCV-INTL (SCV-1 rule on French international 2×3, 1990–2015, USD) ❌ FAIL narrowly: positive in 4/4
-  regions (+0.65..+0.78 pp/yr), dev ex-US +0.90, pooled t 1.96 < 2.0 → [scv_intl](research/results/scv_intl.md) (SCV-1 stays B).
 - 2026-11-01: P9 follow-up: B1 on corrected SPY closes 0.795 → 0.790 Sharpe, lead over SPY unchanged (+0.073 → +0.074;
   ≤ +0.077 with all 7 suspect days); 83 more registry rows re-run on `dq1`: **no verdict, grade or band changed** →
   [data_fixes_followup_2026-11](research/results/data_fixes_followup_2026-11.md) (A).
