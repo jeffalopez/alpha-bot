@@ -1,0 +1,56 @@
+{
+ "as_of": "2026-11-02",
+ "auction": {
+  "auction_orders": 2,
+  "expired": 2,
+  "expired_partial": 1,
+  "expired_zero_fill": 1,
+  "orders": [
+   {
+    "date": "2026-11-02",
+    "filled": 78.0,
+    "id": "ab-20261102-slot7-c4f84d-IWM-bcls",
+    "qty": 106.0,
+    "symbol": "IWM",
+    "tif": "cls"
+   },
+   {
+    "date": "2026-11-02",
+    "filled": 0.0,
+    "id": "ab-20261102-slot7-c516f6-TLT-bcls",
+    "qty": 365.0,
+    "symbol": "TLT",
+    "tif": "cls"
+   }
+  ]
+ },
+ "dividends": [],
+ "fees": [],
+ "notes": [],
+ "role": "daylab",
+ "series": {
+  "2026-11-02": {
+   "adjusted": 100005.46,
+   "ca_adjusted": 100005.46,
+   "dividends": 0,
+   "fees": 0,
+   "raw": 100005.46,
+   "split_value": 0.0
+  }
+ },
+ "slot": "slot7",
+ "source": "Yahoo chart API events (div, split), ex-date keyed; frozen in this ledger at first accrual",
+ "splits": [],
+ "strategy": "daylab",
+ "totals": {
+  "days": 0,
+  "dividends": 0,
+  "dividends_unknown": 0,
+  "end": "2026-11-02",
+  "fees": 0,
+  "split_value": 0.0,
+  "splits": 0,
+  "start": "2026-11-02"
+ },
+ "version": 1
+}

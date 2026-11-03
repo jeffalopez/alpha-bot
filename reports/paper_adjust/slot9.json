@@ -1,0 +1,48 @@
+{
+ "as_of": "2026-11-02",
+ "auction": {
+  "auction_orders": 1,
+  "expired": 1,
+  "expired_partial": 0,
+  "expired_zero_fill": 1,
+  "orders": [
+   {
+    "date": "2026-11-02",
+    "filled": 0.0,
+    "id": "ab-20261102-slot9-037ce9-SPY-bw",
+    "qty": 1290.0,
+    "symbol": "SPY",
+    "tif": "opg"
+   }
+  ]
+ },
+ "dividends": [],
+ "fees": [],
+ "notes": [],
+ "role": "control",
+ "series": {
+  "2026-10-30": {
+   "adjusted": 1000000.0,
+   "ca_adjusted": 1000000.0,
+   "dividends": 0,
+   "fees": 0,
+   "raw": 1000000.0,
+   "split_value": 0.0
+  }
+ },
+ "slot": "slot9",
+ "source": "Yahoo chart API events (div, split), ex-date keyed; frozen in this ledger at first accrual",
+ "splits": [],
+ "strategy": "buy_and_hold",
+ "totals": {
+  "days": 0,
+  "dividends": 0,
+  "dividends_unknown": 0,
+  "end": "2026-10-30",
+  "fees": 0,
+  "split_value": 0.0,
+  "splits": 0,
+  "start": "2026-10-30"
+ },
+ "version": 1
+}

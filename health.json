@@ -5,14 +5,17 @@
   "notes": [],
   "slots": {
    "slot1": {
+    "basis": "adjusted",
     "rows": [],
     "strategy": "spy_voltarget"
    },
    "slot2": {
+    "basis": "adjusted",
     "rows": [],
     "strategy": "stmom_top500_long"
    },
    "slot3": {
+    "basis": "adjusted",
     "rows": [],
     "strategy": "quality_core"
    },
@@ -22,10 +25,12 @@
     "strategy": "daylab"
    },
    "slot5": {
+    "basis": "adjusted",
     "rows": [],
     "strategy": "core_growth"
    },
    "slot6": {
+    "basis": "adjusted",
     "rows": [],
     "strategy": "smallmid_composite"
    },
@@ -35,10 +40,12 @@
     "strategy": "daylab"
    },
    "slot8": {
+    "basis": "adjusted",
     "rows": [],
     "strategy": "core_portfolio"
    },
    "slot9": {
+    "basis": "adjusted",
     "rows": [],
     "strategy": "buy_and_hold"
    }
@@ -46,17 +53,29 @@
   "version": 1
  },
  "budget": {
-  "as_of": "2026-11-02T21:53:12Z",
+  "as_of": "2026-11-03T03:03:18Z",
   "cap": 2000,
-  "headroom": 434.4,
+  "headroom": 328.4,
   "month": "2026-11",
   "optional_dispatched": [],
   "override": null,
   "p_cap": 0.0,
-  "projected": 1384.2,
-  "projected_essential": 1302.4,
-  "reserve": 1040.6,
+  "projected": 1477.0,
+  "projected_essential": 1398.0,
+  "reserve": 1085.6,
   "skipped_jobs": [
+   {
+    "class": "release",
+    "day": "2026-11-02",
+    "job": "release tests",
+    "workflow": "release"
+   },
+   {
+    "class": "release",
+    "day": "2026-11-02",
+    "job": "release tests",
+    "workflow": "release"
+   },
    {
     "class": "release",
     "day": "2026-11-02",
@@ -89,17 +108,19 @@
    }
   ],
   "tier": "green",
-  "tier_reason": "projected 1384 (scheduled 1255)",
-  "usage": "525 of 2,000 (26%)",
-  "used": 525,
+  "tier_reason": "projected 1477 (scheduled 1321)",
+  "usage": "586 of 2,000 (29%)",
+  "used": 586,
   "warnings": [],
   "words": [
-   "GitHub Actions minutes this month (2026-11): **525 of 2,000 (26%) used**, on course for about **1,384** by month-end. Budget level: \ud83d\udfe2 green (everything runs).",
-   "Chance of hitting the free limit this month: under 0.01% (a 1,041-minute reserve is held back for trading and monitoring).",
-   "To stay under the free limit, 5 non-essential job run(s) were skipped this month (self-tests, data prewarm or virtual forward tests). Trading and monitoring were never skipped."
+   "GitHub Actions minutes this month (2026-11): **586 of 2,000 (29%) used**, on course for about **1,477** by month-end. Budget level: \ud83d\udfe2 green (everything runs).",
+   "Chance of hitting the free limit this month: under 0.01% (a 1,086-minute reserve is held back for trading and monitoring).",
+   "To stay under the free limit, 7 non-essential job run(s) were skipped this month (self-tests, data prewarm or virtual forward tests). Trading and monitoring were never skipped."
   ]
  },
  "control": {
+  "adjusted_gap_vs_total_return": null,
+  "adjusted_return": null,
   "days": 0,
   "dividends_missed": null,
   "gap_vs_total_return": null,
@@ -111,7 +132,7 @@
   "start": "2026-10-30"
  },
  "day": "2026-11-02",
- "generated_at": "2026-11-02T16:53:33-05:00",
+ "generated_at": "2026-11-02T22:03:33-05:00",
  "health": "yellow",
  "layout": "slots",
  "leaderboard": [
@@ -340,14 +361,14 @@
  "release": {
   "alerts": [],
   "in_use": [
-   "3e8e8f7f496e8fa664c11ae8e87b0a0d30230dd6",
+   "0125808fc19c840e356c58ac4219c2073407e697",
    "6285f91ecbc6a4b73d52d730bbb104e829f96a30"
   ],
   "jobs": {
    "daylab-slot4": {
-    "age_days": 0.1,
+    "age_days": 0.16,
     "alerts": [],
-    "at": "2026-11-02T20:23:52+00:00",
+    "at": "2026-11-02T21:57:00+00:00",
     "record": "release/history/20261102T180636Z-run41496011697",
     "ref": "6285f91ecbc6a4b73d52d730bbb104e829f96a30",
     "released_at": "2026-11-02T18:06:36+00:00",
@@ -355,9 +376,9 @@
     "source": "last-green"
    },
    "daylab-slot7": {
-    "age_days": 0.1,
+    "age_days": 0.16,
     "alerts": [],
-    "at": "2026-11-02T20:23:53+00:00",
+    "at": "2026-11-02T21:56:59+00:00",
     "record": "release/history/20261102T180636Z-run41496011697",
     "ref": "6285f91ecbc6a4b73d52d730bbb104e829f96a30",
     "released_at": "2026-11-02T18:06:36+00:00",
@@ -365,168 +386,178 @@
     "source": "last-green"
    },
    "monitor-combined": {
-    "age_days": 0.16,
+    "age_days": 0.2,
     "alerts": [],
-    "at": "2026-11-02T21:52:50+00:00",
-    "record": "release/history/20261102T180636Z-run41496011697",
-    "ref": "6285f91ecbc6a4b73d52d730bbb104e829f96a30",
-    "released_at": "2026-11-02T18:06:36+00:00",
-    "sha": "6285f91ecbc6a4b73d52d730bbb104e829f96a30",
+    "at": "2026-11-03T03:03:01+00:00",
+    "record": "release/history/20261102T221558Z-run41534600083",
+    "ref": "0125808fc19c840e356c58ac4219c2073407e697",
+    "released_at": "2026-11-02T22:15:58+00:00",
+    "sha": "0125808fc19c840e356c58ac4219c2073407e697",
     "source": "last-green"
    },
    "monitor-slot1": {
-    "age_days": 0.16,
+    "age_days": 0.2,
     "alerts": [],
-    "at": "2026-11-02T21:50:01+00:00",
-    "record": "release/history/20261102T180636Z-run41496011697",
-    "ref": "6285f91ecbc6a4b73d52d730bbb104e829f96a30",
-    "released_at": "2026-11-02T18:06:36+00:00",
-    "sha": "6285f91ecbc6a4b73d52d730bbb104e829f96a30",
+    "at": "2026-11-03T03:00:18+00:00",
+    "record": "release/history/20261102T221558Z-run41534600083",
+    "ref": "0125808fc19c840e356c58ac4219c2073407e697",
+    "released_at": "2026-11-02T22:15:58+00:00",
+    "sha": "0125808fc19c840e356c58ac4219c2073407e697",
     "source": "last-green"
    },
    "monitor-slot2": {
-    "age_days": 0.16,
+    "age_days": 0.2,
     "alerts": [],
-    "at": "2026-11-02T21:50:00+00:00",
-    "record": "release/history/20261102T180636Z-run41496011697",
-    "ref": "6285f91ecbc6a4b73d52d730bbb104e829f96a30",
-    "released_at": "2026-11-02T18:06:36+00:00",
-    "sha": "6285f91ecbc6a4b73d52d730bbb104e829f96a30",
+    "at": "2026-11-03T03:00:07+00:00",
+    "record": "release/history/20261102T221558Z-run41534600083",
+    "ref": "0125808fc19c840e356c58ac4219c2073407e697",
+    "released_at": "2026-11-02T22:15:58+00:00",
+    "sha": "0125808fc19c840e356c58ac4219c2073407e697",
     "source": "last-green"
    },
    "monitor-slot3": {
-    "age_days": 0.16,
+    "age_days": 0.2,
     "alerts": [],
-    "at": "2026-11-02T21:50:00+00:00",
-    "record": "release/history/20261102T180636Z-run41496011697",
-    "ref": "6285f91ecbc6a4b73d52d730bbb104e829f96a30",
-    "released_at": "2026-11-02T18:06:36+00:00",
-    "sha": "6285f91ecbc6a4b73d52d730bbb104e829f96a30",
+    "at": "2026-11-03T03:00:07+00:00",
+    "record": "release/history/20261102T221558Z-run41534600083",
+    "ref": "0125808fc19c840e356c58ac4219c2073407e697",
+    "released_at": "2026-11-02T22:15:58+00:00",
+    "sha": "0125808fc19c840e356c58ac4219c2073407e697",
     "source": "last-green"
    },
    "monitor-slot5": {
-    "age_days": 0.16,
+    "age_days": 0.2,
     "alerts": [],
-    "at": "2026-11-02T21:50:01+00:00",
-    "record": "release/history/20261102T180636Z-run41496011697",
-    "ref": "6285f91ecbc6a4b73d52d730bbb104e829f96a30",
-    "released_at": "2026-11-02T18:06:36+00:00",
-    "sha": "6285f91ecbc6a4b73d52d730bbb104e829f96a30",
+    "at": "2026-11-03T03:00:17+00:00",
+    "record": "release/history/20261102T221558Z-run41534600083",
+    "ref": "0125808fc19c840e356c58ac4219c2073407e697",
+    "released_at": "2026-11-02T22:15:58+00:00",
+    "sha": "0125808fc19c840e356c58ac4219c2073407e697",
     "source": "last-green"
    },
    "monitor-slot6": {
-    "age_days": 0.16,
+    "age_days": 0.2,
     "alerts": [],
-    "at": "2026-11-02T21:50:00+00:00",
-    "record": "release/history/20261102T180636Z-run41496011697",
-    "ref": "6285f91ecbc6a4b73d52d730bbb104e829f96a30",
-    "released_at": "2026-11-02T18:06:36+00:00",
-    "sha": "6285f91ecbc6a4b73d52d730bbb104e829f96a30",
+    "at": "2026-11-03T03:00:09+00:00",
+    "record": "release/history/20261102T221558Z-run41534600083",
+    "ref": "0125808fc19c840e356c58ac4219c2073407e697",
+    "released_at": "2026-11-02T22:15:58+00:00",
+    "sha": "0125808fc19c840e356c58ac4219c2073407e697",
     "source": "last-green"
    },
    "monitor-slot8": {
-    "age_days": 0.16,
+    "age_days": 0.2,
     "alerts": [],
-    "at": "2026-11-02T21:50:00+00:00",
-    "record": "release/history/20261102T180636Z-run41496011697",
-    "ref": "6285f91ecbc6a4b73d52d730bbb104e829f96a30",
-    "released_at": "2026-11-02T18:06:36+00:00",
-    "sha": "6285f91ecbc6a4b73d52d730bbb104e829f96a30",
+    "at": "2026-11-03T03:00:07+00:00",
+    "record": "release/history/20261102T221558Z-run41534600083",
+    "ref": "0125808fc19c840e356c58ac4219c2073407e697",
+    "released_at": "2026-11-02T22:15:58+00:00",
+    "sha": "0125808fc19c840e356c58ac4219c2073407e697",
     "source": "last-green"
    },
    "monitor-slot9": {
+    "age_days": 0.2,
+    "alerts": [],
+    "at": "2026-11-03T03:00:14+00:00",
+    "record": "release/history/20261102T221558Z-run41534600083",
+    "ref": "0125808fc19c840e356c58ac4219c2073407e697",
+    "released_at": "2026-11-02T22:15:58+00:00",
+    "sha": "0125808fc19c840e356c58ac4219c2073407e697",
+    "source": "last-green"
+   },
+   "paper-slot1": {
     "age_days": 0.16,
     "alerts": [],
-    "at": "2026-11-02T21:50:01+00:00",
+    "at": "2026-11-02T21:56:54+00:00",
     "record": "release/history/20261102T180636Z-run41496011697",
     "ref": "6285f91ecbc6a4b73d52d730bbb104e829f96a30",
     "released_at": "2026-11-02T18:06:36+00:00",
     "sha": "6285f91ecbc6a4b73d52d730bbb104e829f96a30",
     "source": "last-green"
    },
-   "paper-slot1": {
-    "age_days": 0.0,
-    "alerts": [],
-    "at": "2026-11-02T01:02:53+00:00",
-    "record": "release/history/20261102T010215Z-run41369707547",
-    "ref": "3e8e8f7f496e8fa664c11ae8e87b0a0d30230dd6",
-    "released_at": "2026-11-02T01:02:15+00:00",
-    "sha": "3e8e8f7f496e8fa664c11ae8e87b0a0d30230dd6",
-    "source": "last-green"
-   },
    "paper-slot2": {
-    "age_days": 0.0,
+    "age_days": 0.16,
     "alerts": [],
-    "at": "2026-11-02T01:02:53+00:00",
-    "record": "release/history/20261102T010215Z-run41369707547",
-    "ref": "3e8e8f7f496e8fa664c11ae8e87b0a0d30230dd6",
-    "released_at": "2026-11-02T01:02:15+00:00",
-    "sha": "3e8e8f7f496e8fa664c11ae8e87b0a0d30230dd6",
+    "at": "2026-11-02T21:56:54+00:00",
+    "record": "release/history/20261102T180636Z-run41496011697",
+    "ref": "6285f91ecbc6a4b73d52d730bbb104e829f96a30",
+    "released_at": "2026-11-02T18:06:36+00:00",
+    "sha": "6285f91ecbc6a4b73d52d730bbb104e829f96a30",
     "source": "last-green"
    },
    "paper-slot3": {
-    "age_days": 0.0,
+    "age_days": 0.16,
     "alerts": [],
-    "at": "2026-11-02T01:02:51+00:00",
-    "record": "release/history/20261102T010215Z-run41369707547",
-    "ref": "3e8e8f7f496e8fa664c11ae8e87b0a0d30230dd6",
-    "released_at": "2026-11-02T01:02:15+00:00",
-    "sha": "3e8e8f7f496e8fa664c11ae8e87b0a0d30230dd6",
+    "at": "2026-11-02T21:56:57+00:00",
+    "record": "release/history/20261102T180636Z-run41496011697",
+    "ref": "6285f91ecbc6a4b73d52d730bbb104e829f96a30",
+    "released_at": "2026-11-02T18:06:36+00:00",
+    "sha": "6285f91ecbc6a4b73d52d730bbb104e829f96a30",
     "source": "last-green"
    },
    "paper-slot5": {
-    "age_days": 0.0,
+    "age_days": 0.16,
     "alerts": [],
-    "at": "2026-11-02T01:02:52+00:00",
-    "record": "release/history/20261102T010215Z-run41369707547",
-    "ref": "3e8e8f7f496e8fa664c11ae8e87b0a0d30230dd6",
-    "released_at": "2026-11-02T01:02:15+00:00",
-    "sha": "3e8e8f7f496e8fa664c11ae8e87b0a0d30230dd6",
+    "at": "2026-11-02T21:57:04+00:00",
+    "record": "release/history/20261102T180636Z-run41496011697",
+    "ref": "6285f91ecbc6a4b73d52d730bbb104e829f96a30",
+    "released_at": "2026-11-02T18:06:36+00:00",
+    "sha": "6285f91ecbc6a4b73d52d730bbb104e829f96a30",
     "source": "last-green"
    },
    "paper-slot6": {
-    "age_days": 0.0,
+    "age_days": 0.16,
     "alerts": [],
-    "at": "2026-11-02T01:02:51+00:00",
-    "record": "release/history/20261102T010215Z-run41369707547",
-    "ref": "3e8e8f7f496e8fa664c11ae8e87b0a0d30230dd6",
-    "released_at": "2026-11-02T01:02:15+00:00",
-    "sha": "3e8e8f7f496e8fa664c11ae8e87b0a0d30230dd6",
+    "at": "2026-11-02T21:56:53+00:00",
+    "record": "release/history/20261102T180636Z-run41496011697",
+    "ref": "6285f91ecbc6a4b73d52d730bbb104e829f96a30",
+    "released_at": "2026-11-02T18:06:36+00:00",
+    "sha": "6285f91ecbc6a4b73d52d730bbb104e829f96a30",
     "source": "last-green"
    },
    "paper-slot8": {
-    "age_days": 0.0,
+    "age_days": 0.16,
     "alerts": [],
-    "at": "2026-11-02T01:02:51+00:00",
-    "record": "release/history/20261102T010215Z-run41369707547",
-    "ref": "3e8e8f7f496e8fa664c11ae8e87b0a0d30230dd6",
-    "released_at": "2026-11-02T01:02:15+00:00",
-    "sha": "3e8e8f7f496e8fa664c11ae8e87b0a0d30230dd6",
+    "at": "2026-11-02T21:56:54+00:00",
+    "record": "release/history/20261102T180636Z-run41496011697",
+    "ref": "6285f91ecbc6a4b73d52d730bbb104e829f96a30",
+    "released_at": "2026-11-02T18:06:36+00:00",
+    "sha": "6285f91ecbc6a4b73d52d730bbb104e829f96a30",
     "source": "last-green"
    },
    "paper-slot9": {
-    "age_days": 0.0,
+    "age_days": 0.16,
     "alerts": [],
-    "at": "2026-11-02T01:02:53+00:00",
-    "record": "release/history/20261102T010215Z-run41369707547",
-    "ref": "3e8e8f7f496e8fa664c11ae8e87b0a0d30230dd6",
-    "released_at": "2026-11-02T01:02:15+00:00",
-    "sha": "3e8e8f7f496e8fa664c11ae8e87b0a0d30230dd6",
+    "at": "2026-11-02T21:56:54+00:00",
+    "record": "release/history/20261102T180636Z-run41496011697",
+    "ref": "6285f91ecbc6a4b73d52d730bbb104e829f96a30",
+    "released_at": "2026-11-02T18:06:36+00:00",
+    "sha": "6285f91ecbc6a4b73d52d730bbb104e829f96a30",
+    "source": "last-green"
+   },
+   "paper-virtual": {
+    "age_days": 0.16,
+    "alerts": [],
+    "at": "2026-11-02T21:57:58+00:00",
+    "record": "release/history/20261102T180636Z-run41496011697",
+    "ref": "6285f91ecbc6a4b73d52d730bbb104e829f96a30",
+    "released_at": "2026-11-02T18:06:36+00:00",
+    "sha": "6285f91ecbc6a4b73d52d730bbb104e829f96a30",
     "source": "last-green"
    }
   },
   "last_run": {
    "conclusion": "success",
-   "created": "2026-11-02T17:57:35Z",
+   "created": "2026-11-02T22:08:10Z",
    "event": "workflow_dispatch",
    "failed_jobs": [],
-   "run_id": "41496011697"
+   "run_id": "41534600083"
   },
   "latest": {
-   "age_days": 0.16,
-   "record": "release/history/20261102T180636Z-run41496011697",
-   "released_at": "2026-11-02T18:06:36+00:00",
-   "sha": "6285f91ecbc6a4b73d52d730bbb104e829f96a30",
+   "age_days": 0.2,
+   "record": "release/history/20261102T221558Z-run41534600083",
+   "released_at": "2026-11-02T22:15:58+00:00",
+   "sha": "0125808fc19c840e356c58ac4219c2073407e697",
    "source": "last-green"
   }
  },
@@ -544,6 +575,7 @@
      "needs_explanation": 0,
      "notional": 0,
      "orders": 3,
+     "paper_auction_expired": 0,
      "partial_rate": 0.0,
      "postopen": {
       "filled": 0,
@@ -558,7 +590,8 @@
      "shortfall_vs_open_bps": null,
      "submitted": 1,
      "worst_fill": null,
-     "zero_fill_rate": 1.0
+     "zero_fill_rate": 1.0,
+     "zero_fill_rate_ex_paper_auction": 1.0
     },
     "line": null,
     "line_day": null,
@@ -574,11 +607,31 @@
    "health_file": "health/slot1.json",
    "last_successful_run": {
     "report": "reports/slot1/2026-11-02.json",
-    "run_ids": [],
+    "run_ids": [
+     "41532911767"
+    ],
     "session": "2026-11-02"
    },
    "open_alerts": [],
    "open_alerts_detail": [],
+   "paper_adjustments": {
+    "adjusted_return": null,
+    "as_of": "2026-11-02",
+    "auction": {
+     "auction_orders": 1,
+     "expired": 1,
+     "expired_partial": 0,
+     "expired_zero_fill": 1
+    },
+    "ca_adjusted_return": null,
+    "dividends": 0,
+    "fees": 0,
+    "line": "includes $0.00 of dividends the paper broker didn't pay; 1 of 1 auction orders expired on paper (no real auction)",
+    "notes": [],
+    "raw_return": null,
+    "split_value": 0.0,
+    "splits": 0
+   },
    "performance": {
     "as_of": "2026-11-02",
     "days": 0,
@@ -588,6 +641,7 @@
     "spy_total_return": null,
     "start": "2026-10-30",
     "vs_control": null,
+    "vs_control_basis": "adjusted",
     "vs_control_days": 0
    },
    "role": "champion",
@@ -609,6 +663,7 @@
      "needs_explanation": 0,
      "notional": 0,
      "orders": 70,
+     "paper_auction_expired": 0,
      "partial_rate": 0.0,
      "postopen": {
       "filled": 0,
@@ -623,7 +678,8 @@
      "shortfall_vs_open_bps": null,
      "submitted": 70,
      "worst_fill": null,
-     "zero_fill_rate": 1.0
+     "zero_fill_rate": 1.0,
+     "zero_fill_rate_ex_paper_auction": 1.0
     },
     "line": null,
     "line_day": null,
@@ -639,7 +695,9 @@
    "health_file": "health/slot2.json",
    "last_successful_run": {
     "report": "reports/slot2/2026-11-02.json",
-    "run_ids": [],
+    "run_ids": [
+     "41532911767"
+    ],
     "session": "2026-11-02"
    },
    "open_alerts": [
@@ -657,6 +715,24 @@
      "title": "More idle cash than the strategy intends"
     }
    ],
+   "paper_adjustments": {
+    "adjusted_return": null,
+    "as_of": "2026-11-02",
+    "auction": {
+     "auction_orders": 70,
+     "expired": 70,
+     "expired_partial": 0,
+     "expired_zero_fill": 70
+    },
+    "ca_adjusted_return": null,
+    "dividends": 0,
+    "fees": 0,
+    "line": "includes $0.00 of dividends the paper broker didn't pay; 70 of 70 auction orders expired on paper (no real auction)",
+    "notes": [],
+    "raw_return": null,
+    "split_value": 0.0,
+    "splits": 0
+   },
    "performance": {
     "as_of": "2026-11-02",
     "days": 0,
@@ -666,6 +742,7 @@
     "spy_total_return": null,
     "start": "2026-10-30",
     "vs_control": null,
+    "vs_control_basis": "adjusted",
     "vs_control_days": 0
    },
    "role": "learning_stmom",
@@ -687,6 +764,7 @@
      "needs_explanation": 0,
      "notional": 0,
      "orders": 50,
+     "paper_auction_expired": 0,
      "partial_rate": 0.0,
      "postopen": {
       "filled": 0,
@@ -701,7 +779,8 @@
      "shortfall_vs_open_bps": null,
      "submitted": 50,
      "worst_fill": null,
-     "zero_fill_rate": 1.0
+     "zero_fill_rate": 1.0,
+     "zero_fill_rate_ex_paper_auction": 1.0
     },
     "line": null,
     "line_day": null,
@@ -717,7 +796,9 @@
    "health_file": "health/slot3.json",
    "last_successful_run": {
     "report": "reports/slot3/2026-11-02.json",
-    "run_ids": [],
+    "run_ids": [
+     "41532911767"
+    ],
     "session": "2026-11-02"
    },
    "open_alerts": [
@@ -746,6 +827,24 @@
      "title": "More idle cash than the strategy intends"
     }
    ],
+   "paper_adjustments": {
+    "adjusted_return": null,
+    "as_of": "2026-11-02",
+    "auction": {
+     "auction_orders": 50,
+     "expired": 50,
+     "expired_partial": 0,
+     "expired_zero_fill": 50
+    },
+    "ca_adjusted_return": null,
+    "dividends": 0,
+    "fees": 0,
+    "line": "includes $0.00 of dividends the paper broker didn't pay; 50 of 50 auction orders expired on paper (no real auction)",
+    "notes": [],
+    "raw_return": null,
+    "split_value": 0.0,
+    "splits": 0
+   },
    "performance": {
     "as_of": "2026-11-02",
     "days": 0,
@@ -755,6 +854,7 @@
     "spy_total_return": null,
     "start": "2026-10-30",
     "vs_control": null,
+    "vs_control_basis": "adjusted",
     "vs_control_days": 0
    },
    "role": "learning_largecap",
@@ -823,6 +923,24 @@
      "tier": "LOG"
     }
    ],
+   "paper_adjustments": {
+    "adjusted_return": null,
+    "as_of": "2026-11-02",
+    "auction": {
+     "auction_orders": 1,
+     "expired": 1,
+     "expired_partial": 0,
+     "expired_zero_fill": 1
+    },
+    "ca_adjusted_return": null,
+    "dividends": 0,
+    "fees": 0,
+    "line": "includes $0.00 of dividends the paper broker didn't pay; 1 of 1 auction orders expired on paper (no real auction)",
+    "notes": [],
+    "raw_return": null,
+    "split_value": 0.0,
+    "splits": 0
+   },
    "performance": {},
    "role": "daylab",
    "slot": "slot4",
@@ -843,6 +961,7 @@
      "needs_explanation": 0,
      "notional": 0,
      "orders": 10,
+     "paper_auction_expired": 0,
      "partial_rate": 0.0,
      "postopen": {
       "filled": 0,
@@ -857,7 +976,8 @@
      "shortfall_vs_open_bps": null,
      "submitted": 5,
      "worst_fill": null,
-     "zero_fill_rate": 1.0
+     "zero_fill_rate": 1.0,
+     "zero_fill_rate_ex_paper_auction": 1.0
     },
     "line": null,
     "line_day": null,
@@ -873,7 +993,9 @@
    "health_file": "health/slot5.json",
    "last_successful_run": {
     "report": "reports/slot5/2026-11-02.json",
-    "run_ids": [],
+    "run_ids": [
+     "41532911767"
+    ],
     "session": "2026-11-02"
    },
    "open_alerts": [
@@ -902,6 +1024,24 @@
      "title": "More idle cash than the strategy intends"
     }
    ],
+   "paper_adjustments": {
+    "adjusted_return": null,
+    "as_of": "2026-11-02",
+    "auction": {
+     "auction_orders": 5,
+     "expired": 5,
+     "expired_partial": 0,
+     "expired_zero_fill": 5
+    },
+    "ca_adjusted_return": null,
+    "dividends": 0,
+    "fees": 0,
+    "line": "includes $0.00 of dividends the paper broker didn't pay; 5 of 5 auction orders expired on paper (no real auction)",
+    "notes": [],
+    "raw_return": null,
+    "split_value": 0.0,
+    "splits": 0
+   },
    "performance": {
     "as_of": "2026-11-02",
     "days": 0,
@@ -911,6 +1051,7 @@
     "spy_total_return": null,
     "start": "2026-10-30",
     "vs_control": null,
+    "vs_control_basis": "adjusted",
     "vs_control_days": 0
    },
    "role": "growth",
@@ -932,6 +1073,7 @@
      "needs_explanation": 0,
      "notional": 0,
      "orders": 92,
+     "paper_auction_expired": 0,
      "partial_rate": 0.0,
      "postopen": {
       "filled": 0,
@@ -946,7 +1088,8 @@
      "shortfall_vs_open_bps": null,
      "submitted": 92,
      "worst_fill": null,
-     "zero_fill_rate": 1.0
+     "zero_fill_rate": 1.0,
+     "zero_fill_rate_ex_paper_auction": 1.0
     },
     "line": null,
     "line_day": null,
@@ -962,7 +1105,9 @@
    "health_file": "health/slot6.json",
    "last_successful_run": {
     "report": "reports/slot6/2026-11-02.json",
-    "run_ids": [],
+    "run_ids": [
+     "41532911767"
+    ],
     "session": "2026-11-02"
    },
    "open_alerts": [
@@ -991,6 +1136,24 @@
      "title": "More idle cash than the strategy intends"
     }
    ],
+   "paper_adjustments": {
+    "adjusted_return": null,
+    "as_of": "2026-11-02",
+    "auction": {
+     "auction_orders": 92,
+     "expired": 92,
+     "expired_partial": 0,
+     "expired_zero_fill": 92
+    },
+    "ca_adjusted_return": null,
+    "dividends": 0,
+    "fees": 0,
+    "line": "includes $0.00 of dividends the paper broker didn't pay; 92 of 92 auction orders expired on paper (no real auction)",
+    "notes": [],
+    "raw_return": null,
+    "split_value": 0.0,
+    "splits": 0
+   },
    "performance": {
     "as_of": "2026-11-02",
     "days": 0,
@@ -1000,6 +1163,7 @@
     "spy_total_return": null,
     "start": "2026-10-30",
     "vs_control": null,
+    "vs_control_basis": "adjusted",
     "vs_control_days": 0
    },
    "role": "learning_smallmid",
@@ -1074,6 +1238,24 @@
      "tier": "LOG"
     }
    ],
+   "paper_adjustments": {
+    "adjusted_return": null,
+    "as_of": "2026-11-02",
+    "auction": {
+     "auction_orders": 2,
+     "expired": 2,
+     "expired_partial": 1,
+     "expired_zero_fill": 1
+    },
+    "ca_adjusted_return": null,
+    "dividends": 0,
+    "fees": 0,
+    "line": "includes $0.00 of dividends the paper broker didn't pay; 2 of 2 auction orders expired on paper (no real auction)",
+    "notes": [],
+    "raw_return": null,
+    "split_value": 0.0,
+    "splits": 0
+   },
    "performance": {},
    "role": "daylab",
    "slot": "slot7",
@@ -1094,6 +1276,7 @@
      "needs_explanation": 0,
      "notional": 0,
      "orders": 8,
+     "paper_auction_expired": 0,
      "partial_rate": 0.0,
      "postopen": {
       "filled": 0,
@@ -1108,7 +1291,8 @@
      "shortfall_vs_open_bps": null,
      "submitted": 4,
      "worst_fill": null,
-     "zero_fill_rate": 1.0
+     "zero_fill_rate": 1.0,
+     "zero_fill_rate_ex_paper_auction": 1.0
     },
     "line": null,
     "line_day": null,
@@ -1124,7 +1308,9 @@
    "health_file": "health/slot8.json",
    "last_successful_run": {
     "report": "reports/slot8/2026-11-02.json",
-    "run_ids": [],
+    "run_ids": [
+     "41532911767"
+    ],
     "session": "2026-11-02"
    },
    "open_alerts": [
@@ -1142,6 +1328,24 @@
      "title": "Buys were cut to fit the account's buying power"
     }
    ],
+   "paper_adjustments": {
+    "adjusted_return": null,
+    "as_of": "2026-11-02",
+    "auction": {
+     "auction_orders": 4,
+     "expired": 4,
+     "expired_partial": 0,
+     "expired_zero_fill": 4
+    },
+    "ca_adjusted_return": null,
+    "dividends": 0,
+    "fees": 0,
+    "line": "includes $0.00 of dividends the paper broker didn't pay; 4 of 4 auction orders expired on paper (no real auction)",
+    "notes": [],
+    "raw_return": null,
+    "split_value": 0.0,
+    "splits": 0
+   },
    "performance": {
     "as_of": "2026-11-02",
     "days": 0,
@@ -1151,6 +1355,7 @@
     "spy_total_return": null,
     "start": "2026-10-30",
     "vs_control": null,
+    "vs_control_basis": "adjusted",
     "vs_control_days": 0
    },
    "role": "challenger_core",
@@ -1172,6 +1377,7 @@
      "needs_explanation": 0,
      "notional": 0,
      "orders": 2,
+     "paper_auction_expired": 0,
      "partial_rate": 0.0,
      "postopen": {
       "filled": 0,
@@ -1186,7 +1392,8 @@
      "shortfall_vs_open_bps": null,
      "submitted": 1,
      "worst_fill": null,
-     "zero_fill_rate": 1.0
+     "zero_fill_rate": 1.0,
+     "zero_fill_rate_ex_paper_auction": 1.0
     },
     "line": null,
     "line_day": null,
@@ -1202,7 +1409,9 @@
    "health_file": "health/slot9.json",
    "last_successful_run": {
     "report": "reports/slot9/2026-11-02.json",
-    "run_ids": [],
+    "run_ids": [
+     "41532911767"
+    ],
     "session": "2026-11-02"
    },
    "open_alerts": [
@@ -1220,6 +1429,24 @@
      "title": "Buys were cut to fit the account's buying power"
     }
    ],
+   "paper_adjustments": {
+    "adjusted_return": null,
+    "as_of": "2026-11-02",
+    "auction": {
+     "auction_orders": 1,
+     "expired": 1,
+     "expired_partial": 0,
+     "expired_zero_fill": 1
+    },
+    "ca_adjusted_return": null,
+    "dividends": 0,
+    "fees": 0,
+    "line": "includes $0.00 of dividends the paper broker didn't pay; 1 of 1 auction orders expired on paper (no real auction)",
+    "notes": [],
+    "raw_return": null,
+    "split_value": 0.0,
+    "splits": 0
+   },
    "performance": {
     "as_of": "2026-11-02",
     "days": 0,
@@ -1292,12 +1519,7 @@
     "spy_return": null,
     "start": "2026-10-30",
     "strategy": "spy_vixtarget",
-    "waiting": {
-     "decision_date": "2026-10-30",
-     "missing": [
-      "VIX"
-     ]
-    }
+    "waiting": null
    },
    {
     "days": 0,

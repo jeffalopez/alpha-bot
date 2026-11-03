@@ -1,1 +1,1 @@
-session,sleeve,symbol,kind,side,tif,late,qty,filled_qty,fill_px,filled_at,auction_kind,auction_px,gap_bps,cost_bps,model_cost_bps,cid
+session,sleeve,symbol,kind,side,tif,late,qty,filled_qty,fill_px,filled_at,auction_kind,auction_px,gap_bps,cost_bps,model_cost_bps,cid,venue,limit_price

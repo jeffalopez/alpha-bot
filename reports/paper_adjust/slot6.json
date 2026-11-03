@@ -1,0 +1,440 @@
+{
+ "as_of": "2026-11-02",
+ "auction": {
+  "auction_orders": 92,
+  "expired": 92,
+  "expired_partial": 0,
+  "expired_zero_fill": 92,
+  "orders": [
+   {
+    "date": "2026-11-02",
+    "filled": 0.0,
+    "id": "ab-20261102-slot6-725a22-HAE-bw",
+    "qty": 81.0,
+    "symbol": "HAE",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-02",
+    "filled": 0.0,
+    "id": "ab-20261102-slot6-725a22-HNGE-bw",
+    "qty": 85.0,
+    "symbol": "HNGE",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-02",
+    "filled": 0.0,
+    "id": "ab-20261102-slot6-725a22-HSBC-bw",
+    "qty": 113.0,
+    "symbol": "HSBC",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-02",
+    "filled": 0.0,
+    "id": "ab-20261102-slot6-725a22-IIPR-bw",
+    "qty": 188.0,
+    "symbol": "IIPR",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-02",
+    "filled": 0.0,
+    "id": "ab-20261102-slot6-725a22-IMO-bw",
+    "qty": 70.0,
+    "symbol": "IMO",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-02",
+    "filled": 0.0,
+    "id": "ab-20261102-slot6-725a22-INDV-bw",
+    "qty": 276.0,
+    "symbol": "INDV",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-02",
+    "filled": 0.0,
+    "id": "ab-20261102-slot6-725a22-KNSA-bw",
+    "qty": 105.0,
+    "symbol": "KNSA",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-02",
+    "filled": 0.0,
+    "id": "ab-20261102-slot6-725a22-KOD-bw",
+    "qty": 97.0,
+    "symbol": "KOD",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-02",
+    "filled": 0.0,
+    "id": "ab-20261102-slot6-725a22-KURA-bw",
+    "qty": 954.0,
+    "symbol": "KURA",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-02",
+    "filled": 0.0,
+    "id": "ab-20261102-slot6-725a22-LINC-bw",
+    "qty": 473.0,
+    "symbol": "LINC",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-02",
+    "filled": 0.0,
+    "id": "ab-20261102-slot6-725a22-LRN-bw",
+    "qty": 124.0,
+    "symbol": "LRN",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-02",
+    "filled": 0.0,
+    "id": "ab-20261102-slot6-725a22-LSCC-bw",
+    "qty": 104.0,
+    "symbol": "LSCC",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-02",
+    "filled": 0.0,
+    "id": "ab-20261102-slot6-725a22-MANH-bw",
+    "qty": 38.0,
+    "symbol": "MANH",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-02",
+    "filled": 0.0,
+    "id": "ab-20261102-slot6-725a22-MGY-bw",
+    "qty": 369.0,
+    "symbol": "MGY",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-02",
+    "filled": 0.0,
+    "id": "ab-20261102-slot6-725a22-MSGE-bw",
+    "qty": 121.0,
+    "symbol": "MSGE",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-02",
+    "filled": 0.0,
+    "id": "ab-20261102-slot6-725a22-MTCH-bw",
+    "qty": 236.0,
+    "symbol": "MTCH",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-02",
+    "filled": 0.0,
+    "id": "ab-20261102-slot6-725a22-MTDR-bw",
+    "qty": 160.0,
+    "symbol": "MTDR",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-02",
+    "filled": 0.0,
+    "id": "ab-20261102-slot6-725a22-NGVT-bw",
+    "qty": 131.0,
+    "symbol": "NGVT",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-02",
+    "filled": 0.0,
+    "id": "ab-20261102-slot6-725a22-NTRS-bw",
+    "qty": 57.0,
+    "symbol": "NTRS",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-02",
+    "filled": 0.0,
+    "id": "ab-20261102-slot6-725a22-PBI-bw",
+    "qty": 599.0,
+    "symbol": "PBI",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-02",
+    "filled": 0.0,
+    "id": "ab-20261102-slot6-725a22-PCRX-bw",
+    "qty": 269.0,
+    "symbol": "PCRX",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-02",
+    "filled": 0.0,
+    "id": "ab-20261102-slot6-725a22-PEB-bw",
+    "qty": 454.0,
+    "symbol": "PEB",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-02",
+    "filled": 0.0,
+    "id": "ab-20261102-slot6-725a22-PFG-bw",
+    "qty": 87.0,
+    "symbol": "PFG",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-02",
+    "filled": 0.0,
+    "id": "ab-20261102-slot6-725a22-PGEN-bw",
+    "qty": 1411.0,
+    "symbol": "PGEN",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-02",
+    "filled": 0.0,
+    "id": "ab-20261102-slot6-725a22-PTEN-bw",
+    "qty": 735.0,
+    "symbol": "PTEN",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-02",
+    "filled": 0.0,
+    "id": "ab-20261102-slot6-725a22-QLYS-bw",
+    "qty": 43.0,
+    "symbol": "QLYS",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-02",
+    "filled": 0.0,
+    "id": "ab-20261102-slot6-725a22-R-bw",
+    "qty": 34.0,
+    "symbol": "R",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-02",
+    "filled": 0.0,
+    "id": "ab-20261102-slot6-725a22-RHLD-bw",
+    "qty": 80.0,
+    "symbol": "RHLD",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-02",
+    "filled": 0.0,
+    "id": "ab-20261102-slot6-725a22-RNG-bw",
+    "qty": 119.0,
+    "symbol": "RNG",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-02",
+    "filled": 0.0,
+    "id": "ab-20261102-slot6-725a22-RSI-bw",
+    "qty": 807.0,
+    "symbol": "RSI",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-02",
+    "filled": 0.0,
+    "id": "ab-20261102-slot6-725a22-SAM-bw",
+    "qty": 48.0,
+    "symbol": "SAM",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-02",
+    "filled": 0.0,
+    "id": "ab-20261102-slot6-725a22-SBLK-bw",
+    "qty": 345.0,
+    "symbol": "SBLK",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-02",
+    "filled": 0.0,
+    "id": "ab-20261102-slot6-725a22-SEZL-bw",
+    "qty": 72.0,
+    "symbol": "SEZL",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-02",
+    "filled": 0.0,
+    "id": "ab-20261102-slot6-725a22-SONO-bw",
+    "qty": 605.0,
+    "symbol": "SONO",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-02",
+    "filled": 0.0,
+    "id": "ab-20261102-slot6-725a22-SPB-bw",
+    "qty": 116.0,
+    "symbol": "SPB",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-02",
+    "filled": 0.0,
+    "id": "ab-20261102-slot6-725a22-SPHR-bw",
+    "qty": 89.0,
+    "symbol": "SPHR",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-02",
+    "filled": 0.0,
+    "id": "ab-20261102-slot6-725a22-TALO-bw",
+    "qty": 537.0,
+    "symbol": "TALO",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-02",
+    "filled": 0.0,
+    "id": "ab-20261102-slot6-725a22-TDC-bw",
+    "qty": 286.0,
+    "symbol": "TDC",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-02",
+    "filled": 0.0,
+    "id": "ab-20261102-slot6-725a22-TENB-bw",
+    "qty": 193.0,
+    "symbol": "TENB",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-02",
+    "filled": 0.0,
+    "id": "ab-20261102-slot6-725a22-TIGO-bw",
+    "qty": 122.0,
+    "symbol": "TIGO",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-02",
+    "filled": 0.0,
+    "id": "ab-20261102-slot6-725a22-TS-bw",
+    "qty": 162.0,
+    "symbol": "TS",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-02",
+    "filled": 0.0,
+    "id": "ab-20261102-slot6-725a22-TTC-bw",
+    "qty": 90.0,
+    "symbol": "TTC",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-02",
+    "filled": 0.0,
+    "id": "ab-20261102-slot6-725a22-TTE-bw",
+    "qty": 101.0,
+    "symbol": "TTE",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-02",
+    "filled": 0.0,
+    "id": "ab-20261102-slot6-725a22-UNFI-bw",
+    "qty": 212.0,
+    "symbol": "UNFI",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-02",
+    "filled": 0.0,
+    "id": "ab-20261102-slot6-725a22-VCTR-bw",
+    "qty": 88.0,
+    "symbol": "VCTR",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-02",
+    "filled": 0.0,
+    "id": "ab-20261102-slot6-725a22-VRSN-bw",
+    "qty": 31.0,
+    "symbol": "VRSN",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-02",
+    "filled": 0.0,
+    "id": "ab-20261102-slot6-725a22-VSXY-bw",
+    "qty": 100.0,
+    "symbol": "VSXY",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-02",
+    "filled": 0.0,
+    "id": "ab-20261102-slot6-725a22-WRBY-bw",
+    "qty": 397.0,
+    "symbol": "WRBY",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-02",
+    "filled": 0.0,
+    "id": "ab-20261102-slot6-725a22-YETI-bw",
+    "qty": 223.0,
+    "symbol": "YETI",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-02",
+    "filled": 0.0,
+    "id": "ab-20261102-slot6-725a22-ZETA-bw",
+    "qty": 313.0,
+    "symbol": "ZETA",
+    "tif": "opg"
+   }
+  ]
+ },
+ "dividends": [],
+ "fees": [],
+ "notes": [],
+ "role": "learning_smallmid",
+ "series": {
+  "2026-10-30": {
+   "adjusted": 1000000.0,
+   "ca_adjusted": 1000000.0,
+   "dividends": 0,
+   "fees": 0,
+   "raw": 1000000.0,
+   "split_value": 0.0
+  }
+ },
+ "slot": "slot6",
+ "source": "Yahoo chart API events (div, split), ex-date keyed; frozen in this ledger at first accrual",
+ "splits": [],
+ "strategy": "smallmid_composite",
+ "totals": {
+  "days": 0,
+  "dividends": 0,
+  "dividends_unknown": 0,
+  "end": "2026-10-30",
+  "fees": 0,
+  "split_value": 0.0,
+  "splits": 0,
+  "start": "2026-10-30"
+ },
+ "version": 1
+}
