@@ -1,10 +1,10 @@
 {
- "as_of": "2026-11-02",
+ "as_of": "2026-11-03",
  "auction": {
-  "auction_orders": 2,
-  "expired": 2,
+  "auction_orders": 3,
+  "expired": 3,
   "expired_partial": 1,
-  "expired_zero_fill": 1,
+  "expired_zero_fill": 2,
   "orders": [
    {
     "date": "2026-11-02",
@@ -21,11 +21,30 @@
     "qty": 365.0,
     "symbol": "TLT",
     "tif": "cls"
+   },
+   {
+    "date": "2026-11-03",
+    "filled": 0.0,
+    "id": "ab-20261103-slot7-c4f84d-IWM-so11021",
+    "qty": 78.0,
+    "symbol": "IWM",
+    "tif": "opg"
    }
   ]
  },
  "dividends": [],
- "fees": [],
+ "fees": [
+  {
+   "date": "2026-11-03",
+   "id": "ab-20261103-slot7-c4f84d-IWM-sm11022",
+   "price": 280.34859,
+   "qty": 78.0,
+   "sec": 0.46,
+   "symbol": "IWM",
+   "taf": 0.0,
+   "total": 0.46
+  }
+ ],
  "notes": [],
  "role": "daylab",
  "series": {
@@ -36,6 +55,14 @@
    "fees": 0,
    "raw": 100005.46,
    "split_value": 0.0
+  },
+  "2026-11-03": {
+   "adjusted": 100100.04,
+   "ca_adjusted": 100100.5,
+   "dividends": 0,
+   "fees": 0.46,
+   "raw": 100100.5,
+   "split_value": 0.0
   }
  },
  "slot": "slot7",
@@ -43,11 +70,14 @@
  "splits": [],
  "strategy": "daylab",
  "totals": {
-  "days": 0,
+  "adjusted_return": 0.00094575,
+  "ca_adjusted_return": 0.00095035,
+  "days": 1,
   "dividends": 0,
   "dividends_unknown": 0,
-  "end": "2026-11-02",
-  "fees": 0,
+  "end": "2026-11-03",
+  "fees": 0.46,
+  "raw_return": 0.00095035,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-11-02"

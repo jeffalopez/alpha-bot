@@ -1,10 +1,10 @@
 {
- "as_of": "2026-11-02",
+ "as_of": "2026-11-03",
  "auction": {
-  "auction_orders": 5,
-  "expired": 5,
+  "auction_orders": 7,
+  "expired": 7,
   "expired_partial": 0,
-  "expired_zero_fill": 5,
+  "expired_zero_fill": 7,
   "orders": [
    {
     "date": "2026-11-02",
@@ -45,6 +45,22 @@
     "qty": 3884.0,
     "symbol": "UPRO",
     "tif": "opg"
+   },
+   {
+    "date": "2026-11-03",
+    "filled": 0.0,
+    "id": "ab-20261103-slot5-69cbf9-DBC-bw",
+    "qty": 203.0,
+    "symbol": "DBC",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-03",
+    "filled": 0.0,
+    "id": "ab-20261103-slot5-69cbf9-UPRO-bw",
+    "qty": 115.0,
+    "symbol": "UPRO",
+    "tif": "opg"
    }
   ]
  },
@@ -60,6 +76,14 @@
    "fees": 0,
    "raw": 1000000.0,
    "split_value": 0.0
+  },
+  "2026-11-02": {
+   "adjusted": 974663.28,
+   "ca_adjusted": 974663.28,
+   "dividends": 0,
+   "fees": 0,
+   "raw": 974663.28,
+   "split_value": 0.0
   }
  },
  "slot": "slot5",
@@ -67,11 +91,14 @@
  "splits": [],
  "strategy": "core_growth",
  "totals": {
-  "days": 0,
+  "adjusted_return": -0.02533672,
+  "ca_adjusted_return": -0.02533672,
+  "days": 1,
   "dividends": 0,
   "dividends_unknown": 0,
-  "end": "2026-10-30",
+  "end": "2026-11-02",
   "fees": 0,
+  "raw_return": -0.02533672,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-10-30"

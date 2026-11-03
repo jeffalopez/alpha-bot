@@ -1,107 +1,11 @@
 {
- "as_of": "2026-11-02",
+ "as_of": "2026-11-03",
  "auction": {
-  "auction_orders": 92,
-  "expired": 92,
-  "expired_partial": 0,
-  "expired_zero_fill": 92,
+  "auction_orders": 109,
+  "expired": 104,
+  "expired_partial": 3,
+  "expired_zero_fill": 101,
   "orders": [
-   {
-    "date": "2026-11-02",
-    "filled": 0.0,
-    "id": "ab-20261102-slot6-725a22-HAE-bw",
-    "qty": 81.0,
-    "symbol": "HAE",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-11-02",
-    "filled": 0.0,
-    "id": "ab-20261102-slot6-725a22-HNGE-bw",
-    "qty": 85.0,
-    "symbol": "HNGE",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-11-02",
-    "filled": 0.0,
-    "id": "ab-20261102-slot6-725a22-HSBC-bw",
-    "qty": 113.0,
-    "symbol": "HSBC",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-11-02",
-    "filled": 0.0,
-    "id": "ab-20261102-slot6-725a22-IIPR-bw",
-    "qty": 188.0,
-    "symbol": "IIPR",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-11-02",
-    "filled": 0.0,
-    "id": "ab-20261102-slot6-725a22-IMO-bw",
-    "qty": 70.0,
-    "symbol": "IMO",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-11-02",
-    "filled": 0.0,
-    "id": "ab-20261102-slot6-725a22-INDV-bw",
-    "qty": 276.0,
-    "symbol": "INDV",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-11-02",
-    "filled": 0.0,
-    "id": "ab-20261102-slot6-725a22-KNSA-bw",
-    "qty": 105.0,
-    "symbol": "KNSA",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-11-02",
-    "filled": 0.0,
-    "id": "ab-20261102-slot6-725a22-KOD-bw",
-    "qty": 97.0,
-    "symbol": "KOD",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-11-02",
-    "filled": 0.0,
-    "id": "ab-20261102-slot6-725a22-KURA-bw",
-    "qty": 954.0,
-    "symbol": "KURA",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-11-02",
-    "filled": 0.0,
-    "id": "ab-20261102-slot6-725a22-LINC-bw",
-    "qty": 473.0,
-    "symbol": "LINC",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-11-02",
-    "filled": 0.0,
-    "id": "ab-20261102-slot6-725a22-LRN-bw",
-    "qty": 124.0,
-    "symbol": "LRN",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-11-02",
-    "filled": 0.0,
-    "id": "ab-20261102-slot6-725a22-LSCC-bw",
-    "qty": 104.0,
-    "symbol": "LSCC",
-    "tif": "opg"
-   },
    {
     "date": "2026-11-02",
     "filled": 0.0,
@@ -405,6 +309,102 @@
     "qty": 313.0,
     "symbol": "ZETA",
     "tif": "opg"
+   },
+   {
+    "date": "2026-11-02",
+    "filled": 11.0,
+    "id": "ab-20261102-slot6-725a22-CHRD-bw",
+    "qty": 62.0,
+    "symbol": "CHRD",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-02",
+    "filled": 671.0,
+    "id": "ab-20261102-slot6-725a22-OBDC-bw",
+    "qty": 942.0,
+    "symbol": "OBDC",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-02",
+    "filled": 441.0,
+    "id": "ab-20261102-slot6-725a22-SBH-bw",
+    "qty": 539.0,
+    "symbol": "SBH",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-03",
+    "filled": 0.0,
+    "id": "ab-20261103-slot6-725a22-ACI-bw",
+    "qty": 713.0,
+    "symbol": "ACI",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-03",
+    "filled": 0.0,
+    "id": "ab-20261103-slot6-725a22-ARCB-bw",
+    "qty": 74.0,
+    "symbol": "ARCB",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-03",
+    "filled": 0.0,
+    "id": "ab-20261103-slot6-725a22-BFH-bw",
+    "qty": 91.0,
+    "symbol": "BFH",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-03",
+    "filled": 0.0,
+    "id": "ab-20261103-slot6-725a22-CARG-bw",
+    "qty": 289.0,
+    "symbol": "CARG",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-03",
+    "filled": 0.0,
+    "id": "ab-20261103-slot6-725a22-GFF-bw",
+    "qty": 93.0,
+    "symbol": "GFF",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-03",
+    "filled": 0.0,
+    "id": "ab-20261103-slot6-725a22-IIPR-bw",
+    "qty": 179.0,
+    "symbol": "IIPR",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-03",
+    "filled": 0.0,
+    "id": "ab-20261103-slot6-725a22-PGEN-bw",
+    "qty": 488.0,
+    "symbol": "PGEN",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-03",
+    "filled": 0.0,
+    "id": "ab-20261103-slot6-725a22-SAM-bw",
+    "qty": 44.0,
+    "symbol": "SAM",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-03",
+    "filled": 0.0,
+    "id": "ab-20261103-slot6-725a22-SPB-bw",
+    "qty": 112.0,
+    "symbol": "SPB",
+    "tif": "opg"
    }
   ]
  },
@@ -420,6 +420,14 @@
    "fees": 0,
    "raw": 1000000.0,
    "split_value": 0.0
+  },
+  "2026-11-02": {
+   "adjusted": 986564.11,
+   "ca_adjusted": 986564.11,
+   "dividends": 0,
+   "fees": 0,
+   "raw": 986564.11,
+   "split_value": 0.0
   }
  },
  "slot": "slot6",
@@ -427,11 +435,14 @@
  "splits": [],
  "strategy": "smallmid_composite",
  "totals": {
-  "days": 0,
+  "adjusted_return": -0.01343589,
+  "ca_adjusted_return": -0.01343589,
+  "days": 1,
   "dividends": 0,
   "dividends_unknown": 0,
-  "end": "2026-10-30",
+  "end": "2026-11-02",
   "fees": 0,
+  "raw_return": -0.01343589,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-10-30"

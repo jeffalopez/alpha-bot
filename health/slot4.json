@@ -1,11 +1,14 @@
 {
- "day": "2026-11-02",
+ "day": "2026-11-03",
  "health": "yellow",
  "lab": {
   "start": "2026-11-02",
   "total": {
    "close_fills": {
-    "n": 0
+    "mean_abs_bps": 3.0644408125146683,
+    "mean_cost_bps": 3.0644408125146683,
+    "n": 1,
+    "worst_bps": 3.0644408125146683
    },
    "close_sells": {
     "n": 0
@@ -15,18 +18,21 @@
     "n": 0
    },
    "pnl": 0,
-   "sessions_decided": 1,
+   "sessions_decided": 2,
    "signals": {
     "l1_qqq": 0,
     "l1_spy": 0,
-    "l2_qqq": 1
+    "l2_qqq": 2
    },
    "sleeves": {},
    "trips": 0
   },
   "week": {
    "close_fills": {
-    "n": 0
+    "mean_abs_bps": 3.0644408125146683,
+    "mean_cost_bps": 3.0644408125146683,
+    "n": 1,
+    "worst_bps": 3.0644408125146683
    },
    "close_sells": {
     "n": 0
@@ -36,11 +42,11 @@
     "n": 0
    },
    "pnl": 0,
-   "sessions_decided": 1,
+   "sessions_decided": 2,
    "signals": {
     "l1_qqq": 0,
     "l1_spy": 0,
-    "l2_qqq": 1
+    "l2_qqq": 2
    },
    "sleeves": {},
    "trips": 0
