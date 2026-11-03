@@ -8,7 +8,8 @@ Humans read the prose; the routine and `tests/test_research_queue.py` read the Y
 ideas from ISSUES.md → *Exploration ideas*. Most of those are `blocked` until the main session adds a data loader.
 
 **Run on the Mac 2026-11-02** (main session, venue `mac_sandbox`): every refill entry is `done` (3 PASS, 8 FAIL →
-[`topics/results-research-queue.md`](topics/results-research-queue.md)); only the cloud-venue known-answer rerun stays queued.
+[`topics/results-research-queue.md`](topics/results-research-queue.md)); only the cloud-venue known-answer rerun stays queued. The
+blocked seed entry `ni-quarterly` (it needs the Mac's DEV fundamentals panel) was then run there too: FAIL.
 
 **Refilled 2026-11-01** (main session): 9 new runnable entries, priorities 3–11, sources graded in
 [`topics/strategy-evidence.md`](topics/strategy-evidence.md) → *Queue refill 2026-11-01*. They favour the live core's
@@ -394,15 +395,20 @@ execution and robustness tests of live sleeves on unseen data; the top 3 have va
     4/4 regions (+0.65..+0.78 pp/yr), Developed ex-US +0.90 (t 1.81), pooled t 1.96 < 2.0. SCV-1 stays grade B.
   result: research/results/scv_intl.md
 - id: ni-quarterly
-  status: blocked
+  status: done
   priority: 4
   hypothesis: "A quarterly net-issuance / A1 composite (IC rises with horizon, t about 2-2.5 at lags 3-6) earns a positive long-only excess on DEV."
   data: "alpaca_universe 500 + SEC fundamentals, DEV only"
   cost_min: 30
   source: "ISSUES.md → Exploration ideas; research/results/explore_netiss_smallmid.md"
   family: netiss
-  blocked_by: "DEV fundamentals panel lives only on the dev machine, and the cold Alpaca universe build may exceed the 34-minute step."
-  result: null
+  note: >
+    Was blocked only because the DEV fundamentals panel (~/alpha-bot/data/cache/stock_inputs_dev.pkl) lives on the
+    dev Mac; run there, so no cloud run is needed. Prereg research/prereg/ni-quarterly.md (exploration: DEV is
+    in-sample for the signal); code strategies/rq_ni_quarterly.py.
+  result: research/results/ni-quarterly.md
+  mac_run: >
+    Ran on the Mac 2026-11-02 (venue mac_sandbox, normal HOME for the local panel; prereg committed alone first, one run). FAIL 5/8 bars: beats EW top-500 (Sharpe(T-bill) 0.546 vs 0.472, CAGR 11.2% vs 8.3%) but not SPY (Sharpe 0.599 vs 0.680, PSR 0.51, DSR 0.05, family SPA p 0.75, speed limit fails). Net-issuance panel starts 2017-01, and the EW comparator is understated by the 0.002 band; neither changes the verdict. Daily corr with A1 0.89; not worth adding to slot3/slot6 (grade C).
 - id: tme-auction
   status: blocked
   priority: 5

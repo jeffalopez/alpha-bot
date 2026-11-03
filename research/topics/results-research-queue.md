@@ -5,7 +5,7 @@
 > is a risk reducer only outside US large caps (DD ≈ ½ in 7 countries, IWM, 1928–60; Sharpe edge 2/7, not on IWM);
 > **B** post-2002 Halloween effect is gone (US tie, 4/7 countries); **B−** B1 with SHY as risk-off asset (+0.3 pp/yr
 > 1993–2015, slightly worse 2016–22); **B** the trend sleeve is definition-sensitive; **C** MOM-QQQ, GEM, country momentum
-> (point estimates beat SPY pre-2016, SPA fails)
+> (point estimates beat SPY pre-2016, SPA fails); **C** NI-Q quarterly net issuance (beats EW top-500, not SPY)
 > **Related slots:** slot1 (B1 risk-off leg), slot8 / virtual `core_portfolio` (execution); virtual `b1_shy`, `core_tranche`
 > Part of the research knowledge base: read [RESEARCH.md](../../RESEARCH.md) first; conventions in [research/README.md](../README.md).
 
@@ -50,3 +50,23 @@ it is the known R4-1/R3-2 characteristic, not a new look-ahead. (c) Plateau neig
 costs (the runner's behaviour), so the trial counts are higher than some drafts' §10 estimates. (d) The r31-oos results
 commit message (`ca57c5a`) names code `74afe4e2ed1c`, a typo: the run's code is `74afe4e6587a`, as its results json says
 (history is not rewritten).
+
+### NI-Q `ni-quarterly` (seed entry, run on the Mac 2026-11-02)
+
+Blocked only because the DEV fundamentals panel (`~/alpha-bot/data/cache/stock_inputs_dev.pkl`, `scripts/build_stock_inputs.py`)
+exists only on the dev Mac; run there through `alpha_bot.research.runner` (venue `mac_sandbox`, normal HOME so the panel and
+the cached top-500 universe are visible). Prereg committed alone first; code `strategies/rq_ni_quarterly.py` (the A1
+machinery with only `net_issuance`, re-formed at calendar quarter-ends, top 50 / exit 100). Exploration track: round 1's
+DEV IC (t ≈ 2–2.5 at lags 3–6) is where the idea came from. Registry N 646 → 661 (+15 trials; 6 comparator reruns).
+
+| Id | Question | Verdict | Key numbers (DEV 2016-03-31 → 2022-12-30, @10 bps) | Grade |
+|---|---|---|---|---|
+| [ni-quarterly](../results/ni-quarterly.md) | Does quarterly net issuance beat EW top-500 and SPY long-only? | ❌ 5/8 bars fail | Sharpe 0.599 vs SPY 0.680, EW 0.537; CAGR 11.2% vs 11.7% / 8.3%; PSR 0.51; SPA p 0.75; speed limit fails | C |
+
+**What it changes.** Nothing live. The IC that rises with horizon does not become a long-only large-cap edge over SPY
+after costs; daily correlation with A1 `quality_core` (slot3) 0.89, NI-Q − A1 ≈ 0 (t −0.03), so it adds nothing to slot3
+or slot6 (both already hold net issuance as one component). **Caveats:** (a) the net-issuance panel only starts 2017-01-31
+(it needs a share count 12 months back), so NI-Q held cash its first 10 months; on the invested window alone (post-hoc,
+same series) it is Sharpe 0.64 vs SPY 0.63, +2.3%/yr (t 0.62), PSR 0.73, still below the bar. (b) The runner's EW
+top-500 comparator is understated by the engine's 0.002 band at 1/500 weights (fine-band EW: Sharpe 0.584, CAGR 10.4%);
+any comparator that equal-weights the whole top 500 should pass a smaller `band`.
