@@ -531,9 +531,20 @@ jobs:
         timeout-minutes: 2
         run: python -m alpha_bot.monitor.dashboard --root "$OUT" --repo-dir "$GITHUB_WORKSPACE"
 
+      # Forward archive of IBKR's public US stock-borrow fee file (QUEUE borrow-fee-veto; data/borrow_fees.py, stdlib
+      # FTP, ~50-100 KB/day). Inert-safe: this YAML is main's but the code is the release's, so a release without the
+      # module skips; fail-soft module + `|| true` + 1-minute cap: it can never fail or hold up the monitor's push.
+      - name: Borrow-fee archive (fail-soft)
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 1
+        run: |
+          if [ ! -f src/alpha_bot/data/borrow_fees.py ]; then echo "::notice::borrow_fees not in this release; skipped"; exit 0; fi
+          timeout 50 python -m alpha_bot.data.borrow_fees archive --out "$OUT/data/forward/borrow_fees" || true
+
       - name: Commit lab, budget and combined files to paper-reports
         if: always()
         run: |
           cd "$OUT"
           # commit + push with retries (rebase, jitter; missing paths skipped): one tested script
-          bash "$GITHUB_WORKSPACE/scripts/push_paper_reports.sh" "monitor: slot4 daylab + combined $(date -u +%Y-%m-%dT%H:%MZ)" state/slot4 reports/slot4 reports/weekly reports/paper_adjust health/slot4.json health.json ops DASHBOARD.md dashboard release/used/monitor-combined.json
+          bash "$GITHUB_WORKSPACE/scripts/push_paper_reports.sh" "monitor: slot4 daylab + combined $(date -u +%Y-%m-%dT%H:%MZ)" state/slot4 reports/slot4 reports/weekly reports/paper_adjust health/slot4.json health.json ops DASHBOARD.md dashboard release/used/monitor-combined.json data/forward/borrow_fees
