@@ -12,7 +12,8 @@
    "repair": 100103.34
   },
   "2026-11-04": {
-   "am": 100637.49
+   "am": 100637.49,
+   "repair": 100575.62
   }
  },
  "events": [
@@ -27,6 +28,12 @@
    "kind": "late_entry_pending",
    "level": "info",
    "msg": "2 day-limit entries decided; sent from close \u2212 10 min by a later run (paper_close_style day_limit_late)"
+  },
+  {
+   "at": "2026-11-04T10:01:51-05:00",
+   "kind": "opg_unfilled_exit",
+   "level": "info",
+   "msg": "2 lot(s) whose OPG sell of 2026-11-04 expired unfilled (paper has no real auction); selling at market"
   }
  ],
  "orders": [
@@ -183,7 +190,7 @@
    "session": "2026-11-04",
    "side": "sell",
    "sleeve": "o_iwm",
-   "status": "new",
+   "status": "expired",
    "submitted": true,
    "submitted_at": "2026-11-04T08:07:00-05:00",
    "symbol": "IWM",
@@ -202,15 +209,53 @@
    "session": "2026-11-04",
    "side": "sell",
    "sleeve": "o_tlt",
-   "status": "new",
+   "status": "expired",
    "submitted": true,
    "submitted_at": "2026-11-04T08:07:00-05:00",
    "symbol": "TLT",
    "tif": "opg"
+  },
+  {
+   "cid": "ab-20261104-slot7-c4f84d-IWM-sm11032",
+   "fill_px": null,
+   "filled_at": null,
+   "filled_qty": 0.0,
+   "kind": "exit",
+   "late": true,
+   "lot": "ab-20261103-slot7-c4f84d-IWM-bcls",
+   "order_id": "dc55cf02-b480-423b-b661-467575219f8b",
+   "qty": 106.0,
+   "session": "2026-11-04",
+   "side": "sell",
+   "sleeve": "o_iwm",
+   "status": "accepted",
+   "submitted": true,
+   "submitted_at": "2026-11-04T10:01:51-05:00",
+   "symbol": "IWM",
+   "tif": "day"
+  },
+  {
+   "cid": "ab-20261104-slot7-c516f6-TLT-sm11032",
+   "fill_px": null,
+   "filled_at": null,
+   "filled_qty": 0.0,
+   "kind": "exit",
+   "late": true,
+   "lot": "ab-20261103-slot7-c516f6-TLT-bcls",
+   "order_id": "4f73c153-2f3e-4509-a745-89d99e5da493",
+   "qty": 367.0,
+   "session": "2026-11-04",
+   "side": "sell",
+   "sleeve": "o_tlt",
+   "status": "accepted",
+   "submitted": true,
+   "submitted_at": "2026-11-04T10:01:51-05:00",
+   "symbol": "TLT",
+   "tif": "day"
   }
  ],
  "params": {},
- "runs": 10,
+ "runs": 11,
  "sessions": {
   "2026-11-02": {
    "decision": {
