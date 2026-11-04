@@ -610,7 +610,7 @@
   "halt_safe": false,
   "resync": false
  },
- "generated_at": "2026-11-03T16:48:56-05:00",
+ "generated_at": "2026-11-03T20:34:46-05:00",
  "health": "yellow",
  "last_successful_run": {
   "report": "reports/slot3/2026-11-03.json",
@@ -621,7 +621,7 @@
   "session": "2026-11-03"
  },
  "log": [
-  "telemetry: 8 order(s) joined with fills and official opens"
+  "telemetry: official opens for 2026-11-03 unavailable (HTTPError: 403 Client Error: Forbidden for url: https://data.alpaca.markets/v2/stocks/bars?symbols=ADSK%2CCMG%2CDASH%2CDKNG%2CETSY%2CEXPE%2CIDXX%2CPINS%2CTOST%2CWSM&timeframe=1Day&start=2026-11-03&end=2026-11-03&adjustment=raw&feed=sip&limit=1000"
  ],
  "metrics": {
   "fills": {
@@ -872,11 +872,11 @@
    "weighted_bps": -36.416522951753805
   },
   "holdings": {
-   "cash_drag": 0.022675897199060692,
-   "cash_weight": 0.032675897199060694,
+   "cash_drag": 0.02279872381837985,
+   "cash_weight": 0.03279872381837985,
    "drift_limit": 0.1,
    "max_drift": {
-    "drift": -0.003612757842387994,
+    "drift": -0.004110385307044367,
     "symbol": "DT"
    },
    "source": "broker",
@@ -933,56 +933,56 @@
     "WSM": 0.02
    },
    "weights": {
-    "ADBE": 0.019396989743145764,
-    "ADSK": 0.019296698301450914,
-    "APA": 0.017934576989142165,
-    "BBY": 0.01942675457117861,
-    "CL": 0.019788923746629366,
-    "CMG": 0.020043476938517612,
-    "CRL": 0.01927610436794489,
-    "DASH": 0.01917416946948749,
-    "DDOG": 0.018777000751871324,
-    "DECK": 0.020281473825242397,
-    "DKNG": 0.0199333044666578,
-    "DLTR": 0.019721633322518306,
-    "DPZ": 0.020321626923181728,
-    "DT": 0.016387242157612007,
-    "DXCM": 0.01978752376494275,
-    "EAT": 0.01935801344140678,
-    "EL": 0.019137962696737246,
-    "EOG": 0.018417763422126594,
-    "ETSY": 0.01932615878563884,
-    "EXE": 0.019632359128009435,
-    "EXPE": 0.018844007121727128,
-    "FANG": 0.017859034383124143,
-    "FICO": 0.018991055922796,
-    "FTNT": 0.018528412699343442,
-    "GM": 0.019985063209883285,
-    "HALO": 0.019441870315476135,
-    "HCA": 0.018782478941079823,
-    "HIMS": 0.01854774867829048,
-    "HUBS": 0.01894540434605851,
-    "IDXX": 0.019781061530635687,
-    "INTU": 0.019765276229879343,
-    "JBHT": 0.020054555054472577,
-    "KR": 0.01981121186087209,
-    "LULU": 0.01965257770410673,
-    "MDB": 0.01877602583708811,
-    "META": 0.019547670380763972,
-    "NET": 0.019459745443967568,
-    "PINS": 0.02000761427720802,
-    "QCOM": 0.019853667827237957,
-    "RBRK": 0.01863656635703197,
-    "RDDT": 0.020646686439142317,
-    "TEAM": 0.0195774960775658,
-    "TMUS": 0.01931086043503437,
-    "TOST": 0.018907107745573172,
-    "TPR": 0.020625747582612056,
-    "TTD": 0.02069862778867475,
-    "ULTA": 0.018678403490913174,
-    "W": 0.01905776809360172,
-    "WMT": 0.019827595704523433,
-    "WSM": 0.019303008363835517
+    "ADBE": 0.01930072262031759,
+    "ADSK": 0.019115393322180107,
+    "APA": 0.017896496784429755,
+    "BBY": 0.019499778506031403,
+    "CL": 0.019863309052378,
+    "CMG": 0.020021714687643202,
+    "CRL": 0.019348562018265382,
+    "DASH": 0.019088917708160468,
+    "DDOG": 0.01901661891602991,
+    "DECK": 0.020357710595409372,
+    "DKNG": 0.019985320901294665,
+    "DLTR": 0.019795765687842512,
+    "DPZ": 0.02039801462629004,
+    "DT": 0.015889614692955634,
+    "DXCM": 0.020021185175362808,
+    "EAT": 0.019439210447497243,
+    "EL": 0.019209901081301755,
+    "EOG": 0.01848699462342395,
+    "ETSY": 0.019398804587331883,
+    "EXE": 0.019959745967298114,
+    "EXPE": 0.01879768595394443,
+    "FANG": 0.01798899850664299,
+    "FICO": 0.01917840528354685,
+    "FTNT": 0.018493230954306276,
+    "GM": 0.02006018579139943,
+    "HALO": 0.01931585669226692,
+    "HCA": 0.01885308108481629,
+    "HIMS": 0.018178309329811886,
+    "HUBS": 0.01901746409909285,
+    "IDXX": 0.019783067576041553,
+    "INTU": 0.01990806302299966,
+    "JBHT": 0.020129938851412715,
+    "KR": 0.019852861367768714,
+    "LULU": 0.019741962556007506,
+    "MDB": 0.018762045704302604,
+    "META": 0.019319367562344498,
+    "NET": 0.01875368552002948,
+    "PINS": 0.020066886158332096,
+    "QCOM": 0.019528168510603235,
+    "RBRK": 0.01854514932791094,
+    "RDDT": 0.02032708034657434,
+    "TEAM": 0.0193353445771125,
+    "TMUS": 0.01944658288770887,
+    "TOST": 0.019247160416570163,
+    "TPR": 0.02070327845593649,
+    "TTD": 0.02072773785011925,
+    "ULTA": 0.018748614421651873,
+    "W": 0.01885226645053876,
+    "WMT": 0.020069452256306304,
+    "WSM": 0.019375567144565415
    }
   },
   "score_input_psi": "not applicable (no logged score inputs for this strategy)",
@@ -1000,7 +1000,7 @@
    "realized": 0.7751591898640002
   }
  },
- "monitor_run_id": "41724770401",
+ "monitor_run_id": "41754915323",
  "open_alerts": [
   "fill_slippage",
   "turnover_mismatch"
@@ -1059,7 +1059,7 @@
  "today": {
   "calendar": "broker",
   "crosscheck": {
-   "elapsed_s": 0.1798130709999981,
+   "elapsed_s": 0.1867065559999972,
    "errors": {
     "alpaca": "HTTPError: 403 Client Error: Forbidden for url: https://data.alpaca.markets/v2/stocks/bars?symbols=ADBE%2CADSK%2CAPA%2CBBY%2CCL%2CCMG%2CCRL%2CDASH%2CDDOG%2CDECK%2CDKNG%2CDLTR%2CDPZ%2CDT%2CDXCM%2CEAT%2CEL%2CEOG%2CETSY%2CEXE%2CEXPE%2CFANG%2CFICO%2CFTNT%2CGM%2CHALO%2CHCA%2CHIMS%2CHUBS%2CIDXX%2CINTU%2CJ"
    },
@@ -1075,7 +1075,7 @@
  "today_broker": {
   "cash": 32209.52,
   "day_returns": null,
-  "equity": 985727.18,
+  "equity": 982035.77,
   "last_equity": 991551.43,
   "orders": [
    {
@@ -1347,30 +1347,5 @@
   "gap_change_window": -0.0026865501375005207,
   "te_annualized": null
  },
- "transitions": [
-  {
-   "action": "open",
-   "detail": "ADBE buy +128.8 bps on 2026-11-02; APA buy -151.2 bps on 2026-11-02; BBY buy +170.0 bps on 2026-11-02; CRL buy -323.3 bps on 2026-11-02; DDOG buy -470.0 bps on 2026-11-02; DECK buy +186.4 bps on 2026-11-02; DLTR buy +89.8 bps on 2026-11-02; DPZ buy +117.0 bps on 2026-11-02; DT buy -297.7 bps on 2026-11-02; DXCM buy +103.7 bps on 2026-11-02; EL buy -290.4 bps on 2026-11-02; EXE buy +138.5 bps on 2026-11-02; FANG buy -86.7 bps on 2026-11-02; FICO buy +291.5 bps on 2026-11-02; FTNT buy -408.1 bps on 2026-11-02; HALO buy -100.4 bps on 2026-11-02; HCA buy -216.5 bps on 2026-11-02; HIMS buy +93.0 bps on 2026-11-02; INTU buy +214.5 bps on 2026-11-02; JBHT buy +103.7 bps on 2026-11-02; KR buy +88.9 bps on 2026-11-02; LULU buy +124.7 bps on 2026-11-02; MDB buy -294.6 bps on 2026-11-02; META buy +80.4 bps on 2026-11-02; NET buy -502.0 bps on 2026-11-02; QCOM buy +98.5 bps on 2026-11-02; RBRK buy -562.2 bps on 2026-11-02; RDDT buy +138.8 bps on 2026-11-02; TEAM buy -316.5 bps on 2026-11-02; TMUS buy +274.0 bps on 2026-11-02; TTD buy +125.3 bps on 2026-11-02; ULTA buy -54.2 bps on 2026-11-02; W buy -232.2 bps on 2026-11-02; WMT buy +80.2 bps on 2026-11-02",
-   "id": "fill_slippage",
-   "tier": "LOG"
-  },
-  {
-   "action": "open",
-   "detail": "2026-11-02: traded 77.5% of equity vs planned 98.5% (ratio 0.79)",
-   "id": "turnover_mismatch",
-   "tier": "LOG"
-  },
-  {
-   "action": "resolve",
-   "detail": "clean for 1 consecutive check(s)",
-   "id": "bp_clipped",
-   "tier": "LOG"
-  },
-  {
-   "action": "resolve",
-   "detail": "clean for 1 consecutive check(s)",
-   "id": "cash_drag",
-   "tier": "LOG"
-  }
- ]
+ "transitions": []
 }
