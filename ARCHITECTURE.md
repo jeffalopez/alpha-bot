@@ -161,6 +161,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `strategies/rq_core_lag1.py` | ⚗️ Research queue CORE-LAG1 `core_lag1`: the R4-1 core executed one session late. |
 | `strategies/rq_core_tranche.py` | ⚗️ Research queue CORE-TRANCHE `core_tranche`: the core with a 4-tranche trend sleeve. |
 | `strategies/rq_halloween_postpub.py` | ⚗️ Research queue HALLOWEEN-POSTPUB `halloween_postpub`: SPY Nov–Apr, T-bills May–Oct. |
+| `strategies/rq_fomc_cycle.py` | ⚗️ Research queue FOMC-CYCLE `fomc_cycle_even`: SPY when the next session is in an even FOMC-cycle week, T-bills otherwise. |
 | `strategies/rq_r31_iwm.py` | ⚗️ Research queue R31-IWM `r31_iwm` (frozen R3-1 on IWM) and the `symbol_buy_hold` comparator. |
 | `strategies/rq_gem_dual_mom.py` | ⚗️ Research queue GEM-DUAL-MOM `gem_dual_mom`: Antonacci's Global Equity Momentum. |
 | `strategies/rq_country_mom.py` | ⚗️ Research queue COUNTRY-MOM `country_mom`: top 3 of 8 markets by 12-1 momentum, cash filter. |
