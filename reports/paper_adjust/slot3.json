@@ -1,27 +1,11 @@
 {
- "as_of": "2026-11-03",
+ "as_of": "2026-11-04",
  "auction": {
-  "auction_orders": 58,
-  "expired": 58,
-  "expired_partial": 0,
+  "auction_orders": 60,
+  "expired": 60,
+  "expired_partial": 2,
   "expired_zero_fill": 58,
   "orders": [
-   {
-    "date": "2026-11-02",
-    "filled": 0.0,
-    "id": "ab-20261102-slot3-6b7c49-DDOG-bw",
-    "qty": 83.0,
-    "symbol": "DDOG",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-11-02",
-    "filled": 0.0,
-    "id": "ab-20261102-slot3-6b7c49-DECK-bw",
-    "qty": 238.0,
-    "symbol": "DECK",
-    "tif": "opg"
-   },
    {
     "date": "2026-11-02",
     "filled": 0.0,
@@ -405,6 +389,22 @@
     "qty": 584.0,
     "symbol": "TOST",
     "tif": "opg"
+   },
+   {
+    "date": "2026-11-03",
+    "filled": 28.0,
+    "id": "ab-20261103-slot3-6b7c49-EXPE-bw",
+    "qty": 65.0,
+    "symbol": "EXPE",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-03",
+    "filled": 32.0,
+    "id": "ab-20261103-slot3-6b7c49-WSM-bw",
+    "qty": 75.0,
+    "symbol": "WSM",
+    "tif": "opg"
    }
   ]
  },
@@ -428,6 +428,14 @@
    "fees": 0,
    "raw": 991551.43,
    "split_value": 0.0
+  },
+  "2026-11-03": {
+   "adjusted": 987079.44,
+   "ca_adjusted": 987079.44,
+   "dividends": 0,
+   "fees": 0,
+   "raw": 987079.44,
+   "split_value": 0.0
   }
  },
  "slot": "slot3",
@@ -435,14 +443,14 @@
  "splits": [],
  "strategy": "quality_core",
  "totals": {
-  "adjusted_return": -0.00844857,
-  "ca_adjusted_return": -0.00844857,
-  "days": 1,
+  "adjusted_return": -0.01292056,
+  "ca_adjusted_return": -0.01292056,
+  "days": 2,
   "dividends": 0,
   "dividends_unknown": 0,
-  "end": "2026-11-02",
+  "end": "2026-11-03",
   "fees": 0,
-  "raw_return": -0.00844857,
+  "raw_return": -0.01292056,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-10-30"

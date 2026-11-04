@@ -1,10 +1,10 @@
 {
- "as_of": "2026-11-03",
+ "as_of": "2026-11-04",
  "auction": {
-  "auction_orders": 3,
-  "expired": 3,
+  "auction_orders": 5,
+  "expired": 5,
   "expired_partial": 1,
-  "expired_zero_fill": 2,
+  "expired_zero_fill": 4,
   "orders": [
    {
     "date": "2026-11-02",
@@ -29,6 +29,22 @@
     "qty": 78.0,
     "symbol": "IWM",
     "tif": "opg"
+   },
+   {
+    "date": "2026-11-04",
+    "filled": 0.0,
+    "id": "ab-20261104-slot7-c4f84d-IWM-so11031",
+    "qty": 106.0,
+    "symbol": "IWM",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-04",
+    "filled": 0.0,
+    "id": "ab-20261104-slot7-c516f6-TLT-so11031",
+    "qty": 367.0,
+    "symbol": "TLT",
+    "tif": "opg"
    }
   ]
  },
@@ -43,6 +59,26 @@
    "symbol": "IWM",
    "taf": 0.0,
    "total": 0.46
+  },
+  {
+   "date": "2026-11-04",
+   "id": "ab-20261104-slot7-c4f84d-IWM-sm11032",
+   "price": 283.678396,
+   "qty": 106.0,
+   "sec": 0.62,
+   "symbol": "IWM",
+   "taf": 0.0,
+   "total": 0.62
+  },
+  {
+   "date": "2026-11-04",
+   "id": "ab-20261104-slot7-c516f6-TLT-sm11032",
+   "price": 81.331907,
+   "qty": 367.0,
+   "sec": 0.62,
+   "symbol": "TLT",
+   "taf": 0.0,
+   "total": 0.62
   }
  ],
  "notes": [],
@@ -63,6 +99,14 @@
    "fees": 0.46,
    "raw": 100100.5,
    "split_value": 0.0
+  },
+  "2026-11-04": {
+   "adjusted": 100572.12,
+   "ca_adjusted": 100573.82,
+   "dividends": 0,
+   "fees": 1.7,
+   "raw": 100573.82,
+   "split_value": 0.0
   }
  },
  "slot": "slot7",
@@ -70,14 +114,14 @@
  "splits": [],
  "strategy": "daylab",
  "totals": {
-  "adjusted_return": 0.00094575,
-  "ca_adjusted_return": 0.00095035,
-  "days": 1,
+  "adjusted_return": 0.00566629,
+  "ca_adjusted_return": 0.00568329,
+  "days": 2,
   "dividends": 0,
   "dividends_unknown": 0,
-  "end": "2026-11-03",
-  "fees": 0.46,
-  "raw_return": 0.00095035,
+  "end": "2026-11-04",
+  "fees": 1.7,
+  "raw_return": 0.00568329,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-11-02"

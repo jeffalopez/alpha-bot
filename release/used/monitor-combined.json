@@ -1,19 +1,19 @@
 {
- "age_days": 0.43,
+ "age_days": 0.56,
  "alerts": [],
- "at": "2026-11-04T01:36:18+00:00",
+ "at": "2026-11-04T21:47:44+00:00",
  "job": "monitor/daylab",
- "main_sha": "a9aeaea1e68abf1d9426b81e6695118bbf66951d",
+ "main_sha": "0409a89e4595cfc284101ba8cb85c73d149f065b",
  "record": {
-  "at": "2026-11-03T15:11:18+00:00",
-  "name": "release/history/20261103T151118Z-run41660070850",
-  "run_id": 41660070850,
-  "sha": "75b593cd9cf589e0d6ab7edfbd025854b6668a16"
+  "at": "2026-11-04T08:16:54+00:00",
+  "name": "release/history/20261104T081654Z-run41796969845",
+  "run_id": 41796969845,
+  "sha": "b6a5a83052647245eb59b7526d827a5c6b3ea646"
  },
- "ref": "75b593cd9cf589e0d6ab7edfbd025854b6668a16",
+ "ref": "b6a5a83052647245eb59b7526d827a5c6b3ea646",
  "requested": "last-green",
- "sha": "75b593cd9cf589e0d6ab7edfbd025854b6668a16",
+ "sha": "b6a5a83052647245eb59b7526d827a5c6b3ea646",
  "source": "last-green",
- "tag_sha": "75b593cd9cf589e0d6ab7edfbd025854b6668a16",
- "tag_subject": "last-green: 75b593cd9cf589e0d6ab7edfbd025854b6668a16 (run 41660070850, 20261103T151118Z)"
+ "tag_sha": "b6a5a83052647245eb59b7526d827a5c6b3ea646",
+ "tag_subject": "last-green: b6a5a83052647245eb59b7526d827a5c6b3ea646 (run 41796969845, 20261104T081654Z)"
 }
