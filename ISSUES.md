@@ -164,7 +164,7 @@ Newest first, one line each; the full text is behind each [full] link.
 
 - fed-reader: (no scores merged yet)
 
-- 2026-11-04 research/fomc-cycle: running (SPY only in even FOMC-cycle weeks, T-bills otherwise, beats SPY's excess Sharpe on DEV at 10 bps)
+- 2026-11-04 research/fomc-cycle: FAIL (FOMC even weeks: gross Sharpe replicates 1994–2015 but ~50 switches/yr cost 0.69 Sharpe; DEV gross 0.24 vs SPY 0.67), draft PR; merge or drop: main session
 
 ## 📋 Backlog
 

@@ -47,6 +47,10 @@ the paper is published. Federal Reserve page structure and feeds were checked on
   [SSRN 2687614](https://papers.ssrn.com/abstract=2687614),
   [NYU PDF](https://stern.nyu.edu/sites/default/files/assets/documents/cycle_paper_cieslak_morse_vissingjorgensen.pdf),
   [AEA 2021 preliminary](https://aeaweb.org/conference/2021/preliminary/paper/nAzyfDkE).
+  ✎ **2026-11-04, tested (FOMC-CYCLE, pre-registered, routine sandbox) ❌ FAIL [B]:** SPY in even weeks, T-bills
+  otherwise. Pre-cost Sharpe replicates the paper in 1994–2015 (0.91 vs its 0.88) but turnover ≈ 100×/yr costs ≈ 0.69
+  Sharpe at 10 bps (speed limit 0.06): PRE_DEV net 0.06 vs SPY 0.40. DEV 2016–2022 (post-sample): pre-cost only 0.24,
+  net −0.53 vs SPY 0.61. Don't trade the FOMC cycle → [results](../results/fomc-cycle.md).
 
 **3. LLMs reading Fedspeak**
 - **Hansen-Kazinnik, "Can ChatGPT Decipher Fedspeak?" (Richmond Fed / SSRN 4399406, 2023; republished 2024)** [C,

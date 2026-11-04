@@ -30,3 +30,29 @@
 - Hansen SPA PRE_DEV @10 bps over 1 family series: p(SPA_c) = 1.000 (vol-matched 1.000); members main
 
 Data fingerprints: `{"DEV": "17fad075f2d3d26d", "PRE_DEV": "56495a9e7501b9d5"}`
+
+## Research engineer's reading (2026-11-04)
+
+**Verdict: FAIL** (5 of 5 bars fail). Exploration, family `fomc_cycle` (new), 4 trials added, registry N = 677.
+
+| Bar | Value | Pass |
+|---|---|---|
+| DEV @10 bps Sharpe(T-bill) > SPY's | −0.528 vs 0.613 | ❌ |
+| DEV @10 bps vol-matched SPA p ≤ 0.10 | 1.000 (family of 1) | ❌ |
+| DEV speed limit (absolute) | cost 0.688 Sharpe units vs limit 0.059 | ❌ |
+| DEV @20 bps Sharpe(T-bill) > SPY's | −1.204 vs 0.612 | ❌ |
+| PRE_DEV 1994-02-04 → 2015-12-31 @10 bps Sharpe(T-bill) > SPY's | 0.057 vs 0.404 | ❌ |
+
+- **Replication before costs works; costs kill it.** Pre-cost Sharpe on the speed-limit basis: PRE_DEV **0.91**
+  (the paper reports 0.88 gross, 1994–2015), DEV **0.24**, against SPY's 0.67 on DEV. So our calendar and data
+  reproduce the paper in its own years, and the §7 caveat ("PRE_DEV fails → implementation differs") does not apply:
+  PRE_DEV fails only because of costs. Turnover is ≈ 100× a year (≈ 50 switches between 100% SPY and 100% T-bills,
+  each trading both legs), so 10 bps costs ≈ 0.69 Sharpe units, eleven times the speed limit.
+- **After publication the premium is mostly gone even before costs** (DEV pre-cost 0.24 vs SPY 0.67). That fits the
+  usual post-publication decay and the 2019 move to a press conference at every meeting. One window, 7 years: weak
+  evidence on its own, but the cost wall settles it.
+- Hard-rule 10 (too good to be true): not fired (DEV Sharpe negative).
+- **For the bot:** trading in and out around the Fed's meeting calendar does not pay after costs, not even in the
+  paper's own years, and after publication the edge is gone before costs too. Nothing changes for live or paper slots.
+  A slow overlay (e.g. a B1 tilt only in week 0) would be a new idea with a new prereg; nothing here argues for it.
+- **Evidence grade: B** (pre-registered exploration on our own free data; post-sample DEV window; one family member).

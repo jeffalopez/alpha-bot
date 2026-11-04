@@ -55,6 +55,8 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
 
 *(Max 10 lines, newest first, one line each; pruned monthly. Detail goes into the topic file.)*
 
+- 2026-11-04: FOMC-CYCLE even weeks (Cieslak-Morse-Vissing-Jorgensen) ❌ FAIL: replicates gross in 1994–2015 (Sharpe 0.91)
+  but ≈ 50 switches/yr (turnover ≈ 100×) cost 0.69 Sharpe at 10 bps; DEV post-sample gross only 0.24, net −0.53 vs SPY 0.61 → [fed-communication](research/topics/fed-communication.md) (B).
 - 2026-11-03: whole-internet sweep (18 ideas graded, fresh search): almost nothing clears the bar; anomaly profits are short-leg
   and die after borrow fees (MPP JF 2025, A), smart-beta indexes −0.44%/yr after launch (A); queued `factor-mom-styles`, 3 blocked → [sweep_2026-11](research/topics/sweep_2026-11.md) (B/C).
 - 2026-11-03: CL-1 SEC comment letters (top-500, dated by EDGAR dissemination day, not the letter date) ❌ FAIL: day-1
