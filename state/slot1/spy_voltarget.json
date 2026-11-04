@@ -1,15 +1,15 @@
 {
  "alerts": [],
  "baseline": {
-  "as_of": "2026-11-03T08:06:43.155017-05:00",
+  "as_of": "2026-11-04T08:06:49.073162-05:00",
   "positions": {
    "BIL": 35.646711,
    "SPY": 126.077703
   }
  },
- "collar_misses": 1,
+ "collar_misses": 0,
  "collar_partials": 0,
- "collar_unfilled_runs": 1,
+ "collar_unfilled_runs": 0,
  "decisions": [
   {
    "decision_date": "2026-10-30",
@@ -45,13 +45,15 @@
  ],
  "equity_log": {
   "2026-10-30": 100000.0,
-  "2026-11-02": 99063.57627881
+  "2026-11-02": 99063.57627881,
+  "2026-11-03": 99347.60757767
  },
- "last_completed": "2026-11-03",
+ "last_completed": "2026-11-04",
  "last_target": {
-  "complete": false,
+  "complete": true,
   "decision_date": "2026-11-02",
   "fill_date": "2026-11-03",
+  "partial_only": false,
   "partial_repairs": 0,
   "reason": "repair",
   "repair_attempts": 1,
@@ -63,11 +65,8 @@
  },
  "mismatch": null,
  "params": {},
- "pending": {
-  "fill_date": "2026-11-03",
-  "orders": {}
- },
- "runs": 2,
+ "pending": null,
+ "runs": 3,
  "shadow_fills": [
   {
    "client_order_id": "ab-20261102-slot1-448013-BIL-bp",
