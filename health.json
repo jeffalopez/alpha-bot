@@ -53,16 +53,16 @@
   "version": 1
  },
  "budget": {
-  "as_of": "2026-11-03T21:50:57Z",
+  "as_of": "2026-11-04T01:36:38Z",
   "cap": 2000,
-  "headroom": 170.4,
+  "headroom": 172.8,
   "month": "2026-11",
   "optional_dispatched": [],
   "override": null,
   "p_cap": 0.0,
-  "projected": 1639.8,
-  "projected_essential": 1563.6,
-  "reserve": 1052.6,
+  "projected": 1642.8,
+  "projected_essential": 1566.6,
+  "reserve": 1029.2,
   "skipped_jobs": [
    {
     "class": "release",
@@ -105,17 +105,23 @@
     "day": "2026-11-02",
     "job": "release tests",
     "workflow": "release"
+   },
+   {
+    "class": "release",
+    "day": "2026-11-03",
+    "job": "release tests",
+    "workflow": "release"
    }
   ],
   "tier": "green",
-  "tier_reason": "projected 1640 (scheduled 1398)",
-  "usage": "777 of 2,000 (39%)",
-  "used": 777,
+  "tier_reason": "projected 1643 (scheduled 1399)",
+  "usage": "798 of 2,000 (40%)",
+  "used": 798,
   "warnings": [],
   "words": [
-   "GitHub Actions minutes this month (2026-11): **777 of 2,000 (39%) used**, on course for about **1,640** by month-end. Budget level: \ud83d\udfe2 green (everything runs).",
-   "Chance of hitting the free limit this month: under 0.01% (a 1,053-minute reserve is held back for trading and monitoring).",
-   "To stay under the free limit, 7 non-essential job run(s) were skipped this month (7 release test runs). Trading and monitoring were never skipped."
+   "GitHub Actions minutes this month (2026-11): **798 of 2,000 (40%) used**, on course for about **1,643** by month-end. Budget level: \ud83d\udfe2 green (everything runs).",
+   "Chance of hitting the free limit this month: under 0.01% (a 1,029-minute reserve is held back for trading and monitoring).",
+   "To stay under the free limit, 8 non-essential job run(s) were skipped this month (8 release test runs). Trading and monitoring were never skipped."
   ]
  },
  "control": {
@@ -132,7 +138,7 @@
   "start": "2026-10-30"
  },
  "day": "2026-11-03",
- "generated_at": "2026-11-03T16:51:25-05:00",
+ "generated_at": "2026-11-03T20:36:50-05:00",
  "health": "yellow",
  "layout": "slots",
  "leaderboard": [
@@ -392,7 +398,7 @@
  "open_alerts_detail": [
   {
    "consecutive": 2,
-   "detail": "cash 18.4% vs intended 1.0% (+17.4% > 3%)",
+   "detail": "cash 18.5% vs intended 1.0% (+17.5% > 3%)",
    "first_seen": "2026-11-02",
    "id": "cash_drag",
    "last_seen": "2026-11-03",
@@ -528,9 +534,9 @@
     "source": "last-green"
    },
    "monitor-combined": {
-    "age_days": 0.28,
+    "age_days": 0.43,
     "alerts": [],
-    "at": "2026-11-03T21:50:33+00:00",
+    "at": "2026-11-04T01:36:18+00:00",
     "record": "release/history/20261103T151118Z-run41660070850",
     "ref": "75b593cd9cf589e0d6ab7edfbd025854b6668a16",
     "released_at": "2026-11-03T15:11:18+00:00",
@@ -538,9 +544,9 @@
     "source": "last-green"
    },
    "monitor-slot1": {
-    "age_days": 0.28,
+    "age_days": 0.43,
     "alerts": [],
-    "at": "2026-11-03T21:47:53+00:00",
+    "at": "2026-11-04T01:34:16+00:00",
     "record": "release/history/20261103T151118Z-run41660070850",
     "ref": "75b593cd9cf589e0d6ab7edfbd025854b6668a16",
     "released_at": "2026-11-03T15:11:18+00:00",
@@ -548,9 +554,9 @@
     "source": "last-green"
    },
    "monitor-slot2": {
-    "age_days": 0.28,
+    "age_days": 0.43,
     "alerts": [],
-    "at": "2026-11-03T21:48:04+00:00",
+    "at": "2026-11-04T01:34:17+00:00",
     "record": "release/history/20261103T151118Z-run41660070850",
     "ref": "75b593cd9cf589e0d6ab7edfbd025854b6668a16",
     "released_at": "2026-11-03T15:11:18+00:00",
@@ -558,9 +564,9 @@
     "source": "last-green"
    },
    "monitor-slot3": {
-    "age_days": 0.28,
+    "age_days": 0.43,
     "alerts": [],
-    "at": "2026-11-03T21:48:04+00:00",
+    "at": "2026-11-04T01:34:17+00:00",
     "record": "release/history/20261103T151118Z-run41660070850",
     "ref": "75b593cd9cf589e0d6ab7edfbd025854b6668a16",
     "released_at": "2026-11-03T15:11:18+00:00",
@@ -568,9 +574,9 @@
     "source": "last-green"
    },
    "monitor-slot5": {
-    "age_days": 0.28,
+    "age_days": 0.43,
     "alerts": [],
-    "at": "2026-11-03T21:48:06+00:00",
+    "at": "2026-11-04T01:34:16+00:00",
     "record": "release/history/20261103T151118Z-run41660070850",
     "ref": "75b593cd9cf589e0d6ab7edfbd025854b6668a16",
     "released_at": "2026-11-03T15:11:18+00:00",
@@ -578,9 +584,9 @@
     "source": "last-green"
    },
    "monitor-slot6": {
-    "age_days": 0.28,
+    "age_days": 0.43,
     "alerts": [],
-    "at": "2026-11-03T21:48:05+00:00",
+    "at": "2026-11-04T01:34:20+00:00",
     "record": "release/history/20261103T151118Z-run41660070850",
     "ref": "75b593cd9cf589e0d6ab7edfbd025854b6668a16",
     "released_at": "2026-11-03T15:11:18+00:00",
@@ -588,9 +594,9 @@
     "source": "last-green"
    },
    "monitor-slot8": {
-    "age_days": 0.28,
+    "age_days": 0.43,
     "alerts": [],
-    "at": "2026-11-03T21:47:52+00:00",
+    "at": "2026-11-04T01:34:17+00:00",
     "record": "release/history/20261103T151118Z-run41660070850",
     "ref": "75b593cd9cf589e0d6ab7edfbd025854b6668a16",
     "released_at": "2026-11-03T15:11:18+00:00",
@@ -598,9 +604,9 @@
     "source": "last-green"
    },
    "monitor-slot9": {
-    "age_days": 0.28,
+    "age_days": 0.43,
     "alerts": [],
-    "at": "2026-11-03T21:47:56+00:00",
+    "at": "2026-11-04T01:34:17+00:00",
     "record": "release/history/20261103T151118Z-run41660070850",
     "ref": "75b593cd9cf589e0d6ab7edfbd025854b6668a16",
     "released_at": "2026-11-03T15:11:18+00:00",
@@ -690,13 +696,13 @@
   },
   "last_run": {
    "conclusion": "success",
-   "created": "2026-11-03T15:04:36Z",
-   "event": "schedule",
+   "created": "2026-11-03T23:49:50Z",
+   "event": "push",
    "failed_jobs": [],
-   "run_id": "41660070850"
+   "run_id": "41742194366"
   },
   "latest": {
-   "age_days": 0.28,
+   "age_days": 0.43,
    "record": "release/history/20261103T151118Z-run41660070850",
    "released_at": "2026-11-03T15:11:18+00:00",
    "sha": "75b593cd9cf589e0d6ab7edfbd025854b6668a16",
@@ -873,7 +879,7 @@
    "open_alerts_detail": [
     {
      "consecutive": 2,
-     "detail": "cash 18.4% vs intended 1.0% (+17.4% > 3%)",
+     "detail": "cash 18.5% vs intended 1.0% (+17.5% > 3%)",
      "first_seen": "2026-11-02",
      "id": "cash_drag",
      "last_seen": "2026-11-03",
