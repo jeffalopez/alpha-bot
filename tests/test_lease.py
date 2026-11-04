@@ -253,7 +253,7 @@ def test_every_trading_job_claims_before_the_engine_and_releases_in_its_commit()
             assert "lease" in ids, (wf, name)
             i = ids.index("lease")
             assert steps[i].get("continue-on-error") is True and "ops.lease claim" in steps[i]["run"]
-            assert steps[i]["timeout-minutes"] <= 2                       # review #4: within the job's budget
+            assert steps[i]["timeout-minutes"] <= 3                       # review #4: within the job's budget (31.5/33)
             if name == "paper":     # setup ~2 + claim 2 + engine + cache 1 + push 4.5 must fit the job's timeout
                 eng = next(s for s in steps if "alpha_bot.execution.live" in (s.get("run") or ""))
                 assert 2 + steps[i]["timeout-minutes"] + eng["timeout-minutes"] + 1 + 4.5 <= \
@@ -494,3 +494,31 @@ def test_a_failed_claim_commit_leaves_no_lease_behind(tmp_path):
     assert not lease.path(root, "slot1").exists()
     assert json.loads(p2.read_text()) == old
     assert not _git(root, "status", "--porcelain").stdout.strip()
+
+
+def test_contended_claim_retries_soon_with_wide_jitter_until_the_deadline(tmp_path):
+    """2026-11-04 post-open: 9 jobs claiming on paper-reports at once left slot2 and slot8 'unavailable' after 9
+    attempts in 75 s (waits grew to 8-10 s). Waits now stay short (<= 4 x base) and the deadline, not the
+    attempt count, caps the loop."""
+    (tmp_path / "leases").mkdir()
+    waits: list[float] = []
+    clock = [0.0]
+
+    def git(*args):
+        if "reset" in args:                                           # drop the unpushed claim, like git would
+            lease.path(tmp_path, "slot2").unlink(missing_ok=True)
+        return subprocess.CompletedProcess(args, 1 if "push" in args else 0, "", "")
+
+    def sleep(s):
+        waits.append(s)
+        clock[0] += s
+
+    with patch.object(lease._time, "monotonic", lambda: clock[0]):
+        r = lease.claim(tmp_path, ["slot2"], "github:1.1:slot2", ttl=timedelta(minutes=35), git=git,
+                        resync=lambda: True, now=lambda: datetime(2026, 11, 4, 15, 2, tzinfo=UTC),
+                        sleep=sleep, deadline_s=105)["slot2"]
+    assert r.status == "unavailable"                                  # still fails open, never "held"
+    assert lease.ATTEMPTS >= 20
+    assert waits and max(waits) <= 4 * 2.0
+    assert sum(waits) <= 105
+    assert len(waits) >= 15                                           # ~2x the tries the old backoff allowed

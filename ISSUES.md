@@ -367,6 +367,7 @@ dispatch-first fallback, research batch (EAP / short interest), post-open pass r
 Moved there on 2026-11-03 (FWD-FED-1 session): paper vs live differences measured, day-lab late day-limit entries.
 Moved there on 2026-11-02 (merge-scores session): close-review dashboard fixes, NI-Q `ni-quarterly` (❌ FAIL).
 
+- 2026-11-04: **Lease claim contention fixed.** First live day of per-slot leases: the 08:06 ET run claimed all 9 (up to 9 attempts) and nothing was wrongly held; at the 10:02 post-open run 9 jobs claimed at once and slot2/slot8 gave up after 9 attempts in 75 s (fail open: they traded, unprotected). Retry waits are now short with wide jitter (≤ 4 × base, was up to 10 s), `ATTEMPTS` 12 → 20, and paper-trade's claim deadline 75 → 105 s (step 3 min; job budget ≤ 31.5 of 33, TTL 35 unchanged). Test: `test_contended_claim_retries_soon_with_wide_jitter_until_the_deadline`.
 - 2026-11-03: **Pre-flight H1/M3/M4/M6 + coverage F3 closed** ([done-2026-11][h11]): M6 equity sanity counts today's fills vs the prior close (no false gap-day HALT_SAFE); a status-less look-up error after a submit timeout is retried; H1/M3/M4 verified already fixed and tested.
 - 2026-11-03: **Borrow-fee forward archive started** (`data/borrow_fees.py`, unblocks `borrow-fee-veto` from ~2027-11):
   IBKR's public US stock-loan file (anonymous FTP) → paper-reports `data/forward/borrow_fees/<asof>.csv.gz`, a fail-soft

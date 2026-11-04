@@ -351,14 +351,14 @@ jobs:
         id: lease
         if: steps.gate.outputs.run == 'true' && steps.due.outputs.run != 'false'
         continue-on-error: true
-        timeout-minutes: 2       # the claim gives up retrying after 75 s (--deadline-s): fail open, the engine runs
+        timeout-minutes: 3       # the claim gives up retrying after 105 s (--deadline-s): fail open, the engine runs
         run: |
           if [ ! -f src/alpha_bot/ops/lease.py ]; then echo "release has no lease: running without one"; exit 0; fi
           PYTHONPATH=src python3 -m alpha_bot.ops.lease claim --root "$OUT" --key "$SLOT" \
-            --holder "github:${GITHUB_RUN_ID}.${GITHUB_RUN_ATTEMPT}:${SLOT}" --ttl-min 35 --github-output
+            --holder "github:${GITHUB_RUN_ID}.${GITHUB_RUN_ATTEMPT}:${SLOT}" --ttl-min 35 --deadline-s 105 --github-output
 
-      # Job budget (33 min; lease TTL 35 > job timeout): setup ~2 (checkouts, resolve, install, cache restore) + claim ≤ 1.5 (75 s deadline) +
-      # engine ≤ 22 + cache save ≤ 1 + commit/push ≤ 4.5 (push_paper_reports.sh worst case) = ≤ 31. The commit step
+      # Job budget (33 min; lease TTL 35 > job timeout): setup ~2 (checkouts, resolve, install, cache restore) + claim ≤ 2 (105 s deadline) +
+      # engine ≤ 22 + cache save ≤ 1 + commit/push ≤ 4.5 (push_paper_reports.sh worst case) = ≤ 31.5. The commit step
       # must never be killed: it carries the results AND the lease release.
       - name: Run the paper engine (${{ matrix.slot }})
         if: steps.gate.outputs.run == 'true' && steps.due.outputs.run != 'false' && steps.lease.outputs.run != 'false'

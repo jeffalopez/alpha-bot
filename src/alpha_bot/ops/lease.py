@@ -47,7 +47,8 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 LEASE_DIR = "leases"
-ATTEMPTS = 12              # more than the 9 jobs (7 paper slots, 2 labs, + the Mac) that can push at once
+ATTEMPTS = 20              # well over the 9 jobs (7 paper slots, 2 labs, + the Mac) that can push at once; the
+                           # deadline is the real cap (2026-11-04: 9 contending jobs needed up to 9 attempts)
 IDENT = ("-c", "user.name=alpha-bot", "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com")
 _KEY = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
@@ -170,7 +171,10 @@ def claim(root: Path, keys: Iterable[str], holder: str, *, ttl: timedelta, git: 
             for k in todo:
                 out[k] = Result("unavailable", "push rejected and the checkout could not re-sync")
             return out
-        wait = base_sleep * min(attempt, 4) + random.random() * base_sleep   # noqa: S311 - jitter, not crypto
+        # short waits, wide jitter: a rejected push only means another job won this round, so retry soon and
+        # spread the contenders apart rather than back off (2026-11-04: 2 s x attempt up to 4 left 2 of 7 slots
+        # without a lease after 75 s)
+        wait = base_sleep * min(attempt, 2) + random.random() * 2 * base_sleep   # noqa: S311 - jitter, not crypto
         if deadline_s is not None and _time.monotonic() - started + wait > deadline_s:
             break
         sleep(wait)
