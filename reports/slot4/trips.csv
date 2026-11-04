@@ -1,1 +1,2 @@
 sleeve,symbol,entry_session,exit_session,qty,entry_px,exit_px,paper_pnl,paper_ret_bps,auction_close,auction_open,auction_ret_bps,realism_gap_bps,late_exit,exit_auction,nights
+l2_qqq,QQQ,2026-11-03,2026-11-04,43.0,685.49,699.13907,586.9100099999973,199.11406439189426,685.28,,,,True,open,1
