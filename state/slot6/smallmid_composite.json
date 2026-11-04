@@ -542,6 +542,7 @@
     "max_retries": 3,
     "mode": "collar"
    },
+   "postopen": true,
    "reason": "repair",
    "trade": true,
    "weights": {
@@ -655,19 +656,56 @@
  },
  "last_completed": "2026-11-04",
  "last_target": {
+  "bp_clipped": false,
   "complete": false,
   "decision_date": "2026-11-03",
   "fill_date": "2026-11-04",
   "partial_repairs": 0,
   "postopen": {
+   "at": "2026-11-04T10:02:26-05:00",
+   "budget": 75045.84520000001,
+   "clipped": false,
+   "orders": [
+    "ab-20261104-slot6-725a22-ARCB-bp"
+   ],
    "sells": [],
-   "status": "due",
+   "skipped": [
+    {
+     "collar_pct": 0.02,
+     "current": 36.91,
+     "prior_close": 33.77,
+     "qty": 288.0,
+     "reason": "price 36.9100 is above the original collar limit 34.4400 (prior close 33.7700 + 2.0%): not chasing the gap",
+     "side": "buy",
+     "symbol": "CARG"
+    },
+    {
+     "collar_pct": 0.02,
+     "current": 56.625,
+     "prior_close": 55.0,
+     "qty": 177.0,
+     "reason": "price 56.6250 is above the original collar limit 56.1000 (prior close 55.0000 + 2.0%): not chasing the gap",
+     "side": "buy",
+     "symbol": "IIPR"
+    },
+    {
+     "collar_pct": 0.02,
+     "current": 226.02,
+     "prior_close": 215.46,
+     "qty": 45.0,
+     "reason": "price 226.0200 is above the original collar limit 219.7600 (prior close 215.4600 + 2.0%): not chasing the gap",
+     "side": "buy",
+     "symbol": "SAM"
+    }
+   ],
+   "status": "submitted",
    "symbols": [
     "ARCB",
     "CARG",
     "IIPR",
     "SAM"
-   ]
+   ],
+   "why": null
   },
   "reason": "repair",
   "repair_attempts": 2,
@@ -780,6 +818,19 @@
  "pending": {
   "fill_date": "2026-11-04",
   "orders": {
+   "ab-20261104-slot6-725a22-ARCB-bp": {
+    "current_price": 130.31,
+    "leg": "p",
+    "limit_price": 130.63,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 134.48,
+    "qty": 72.0,
+    "side": "buy",
+    "symbol": "ARCB",
+    "tif": "day"
+   },
    "ab-20261104-slot6-725a22-ARCB-bw": {
     "leg": "w",
     "limit_price": 137.16,
@@ -791,6 +842,7 @@
     "quote_bid": 98.79,
     "quote_ts": "2026-11-03T21:00:01.973077539Z",
     "side": "buy",
+    "superseded_by": "ab-20261104-slot6-725a22-ARCB-bp",
     "symbol": "ARCB",
     "tif": "opg"
    },
