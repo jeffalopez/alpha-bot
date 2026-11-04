@@ -8,3 +8,4 @@
 2026-11-03T16:48:57-05:00 slot3/quality_core alert_open: turnover_mismatch [LOG] 2026-11-02: traded 77.5% of equity vs planned 98.5% (ratio 0.79) run=41724770401
 2026-11-03T16:48:57-05:00 slot3/quality_core alert_resolve: bp_clipped [LOG] clean for 1 consecutive check(s) run=41724770401
 2026-11-03T16:48:57-05:00 slot3/quality_core alert_resolve: cash_drag [LOG] clean for 1 consecutive check(s) run=41724770401
+2026-11-04T16:47:04-05:00 slot3/quality_core alert_resolve: turnover_mismatch [LOG] clean for 1 consecutive check(s) run=41919166240

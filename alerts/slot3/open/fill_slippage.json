@@ -2,255 +2,87 @@
  "check": "fill_slippage",
  "clean_checks": 0,
  "clear_after": 1,
- "consecutive": 1,
- "detail": "ADBE buy +128.8 bps on 2026-11-02; APA buy -151.2 bps on 2026-11-02; BBY buy +170.0 bps on 2026-11-02; CRL buy -323.3 bps on 2026-11-02; DDOG buy -470.0 bps on 2026-11-02; DECK buy +186.4 bps on 2026-11-02; DLTR buy +89.8 bps on 2026-11-02; DPZ buy +117.0 bps on 2026-11-02; DT buy -297.7 bps on 2026-11-02; DXCM buy +103.7 bps on 2026-11-02; EL buy -290.4 bps on 2026-11-02; EXE buy +138.5 bps on 2026-11-02; FANG buy -86.7 bps on 2026-11-02; FICO buy +291.5 bps on 2026-11-02; FTNT buy -408.1 bps on 2026-11-02; HALO buy -100.4 bps on 2026-11-02; HCA buy -216.5 bps on 2026-11-02; HIMS buy +93.0 bps on 2026-11-02; INTU buy +214.5 bps on 2026-11-02; JBHT buy +103.7 bps on 2026-11-02; KR buy +88.9 bps on 2026-11-02; LULU buy +124.7 bps on 2026-11-02; MDB buy -294.6 bps on 2026-11-02; META buy +80.4 bps on 2026-11-02; NET buy -502.0 bps on 2026-11-02; QCOM buy +98.5 bps on 2026-11-02; RBRK buy -562.2 bps on 2026-11-02; RDDT buy +138.8 bps on 2026-11-02; TEAM buy -316.5 bps on 2026-11-02; TMUS buy +274.0 bps on 2026-11-02; TTD buy +125.3 bps on 2026-11-02; ULTA buy -54.2 bps on 2026-11-02; W buy -232.2 bps on 2026-11-02; WMT buy +80.2 bps on 2026-11-02",
+ "consecutive": 2,
+ "detail": "ADSK buy -243.8 bps on 2026-11-03; DASH buy -160.8 bps on 2026-11-03; DKNG buy -110.0 bps on 2026-11-03; ETSY buy -148.7 bps on 2026-11-03; EXPE buy -195.8 bps on 2026-11-03; PINS buy -90.0 bps on 2026-11-03; TOST buy +195.4 bps on 2026-11-03; WSM buy -111.5 bps on 2026-11-03; WSM buy +214.5 bps on 2026-11-03",
  "evidence": {
   "fills": {
    "last": [
     {
-     "qty": 78.0,
+     "qty": 76.0,
      "side": "buy",
-     "slippage_bps": 128.82061129780854,
-     "symbol": "ADBE"
+     "slippage_bps": -243.75048672221732,
+     "symbol": "ADSK"
     },
     {
-     "qty": 370.0,
+     "qty": 596.0,
      "side": "buy",
-     "slippage_bps": -151.2214036448234,
-     "symbol": "APA"
+     "slippage_bps": 12.161751292185663,
+     "symbol": "CMG"
     },
     {
-     "qty": 204.0,
+     "qty": 103.0,
      "side": "buy",
-     "slippage_bps": 170.02851409863683,
-     "symbol": "BBY"
+     "slippage_bps": -160.7717041800638,
+     "symbol": "DASH"
     },
     {
-     "qty": 204.0,
+     "qty": 900.0,
      "side": "buy",
-     "slippage_bps": 7.787757644981408,
-     "symbol": "CL"
-    },
-    {
-     "qty": 54.0,
-     "side": "buy",
-     "slippage_bps": -323.27235220672156,
-     "symbol": "CRL"
-    },
-    {
-     "qty": 83.0,
-     "side": "buy",
-     "slippage_bps": -470.04373487325336,
-     "symbol": "DDOG"
-    },
-    {
-     "qty": 238.0,
-     "side": "buy",
-     "slippage_bps": 186.36340363281656,
-     "symbol": "DECK"
-    },
-    {
-     "qty": 145.0,
-     "side": "buy",
-     "slippage_bps": 89.8025827519655,
-     "symbol": "DLTR"
-    },
-    {
-     "qty": 62.0,
-     "side": "buy",
-     "slippage_bps": 116.95256835457135,
-     "symbol": "DPZ"
-    },
-    {
-     "qty": 339.0,
-     "side": "buy",
-     "slippage_bps": -297.6924675324677,
-     "symbol": "DT"
-    },
-    {
-     "qty": 237.0,
-     "side": "buy",
-     "slippage_bps": 103.68941403424259,
-     "symbol": "DXCM"
-    },
-    {
-     "qty": 92.0,
-     "side": "buy",
-     "slippage_bps": 14.468402875011943,
-     "symbol": "EAT"
-    },
-    {
-     "qty": 179.0,
-     "side": "buy",
-     "slippage_bps": -290.3972920007136,
-     "symbol": "EL"
-    },
-    {
-     "qty": 117.0,
-     "side": "buy",
-     "slippage_bps": -38.189097628580356,
-     "symbol": "EOG"
-    },
-    {
-     "qty": 215.0,
-     "side": "buy",
-     "slippage_bps": 138.54114505090996,
-     "symbol": "EXE"
-    },
-    {
-     "qty": 92.0,
-     "side": "buy",
-     "slippage_bps": -86.72735984667001,
-     "symbol": "FANG"
-    },
-    {
-     "qty": 26.0,
-     "side": "buy",
-     "slippage_bps": 291.4922301851997,
-     "symbol": "FICO"
-    },
-    {
-     "qty": 143.0,
-     "side": "buy",
-     "slippage_bps": -408.1111315547381,
-     "symbol": "FTNT"
-    },
-    {
-     "qty": 223.0,
-     "side": "buy",
-     "slippage_bps": 44.06779661016991,
-     "symbol": "GM"
-    },
-    {
-     "qty": 149.0,
-     "side": "buy",
-     "slippage_bps": -100.38314176245234,
-     "symbol": "HALO"
-    },
-    {
-     "qty": 40.0,
-     "side": "buy",
-     "slippage_bps": -216.47662725627902,
-     "symbol": "HCA"
-    },
-    {
-     "qty": 707.0,
-     "side": "buy",
-     "slippage_bps": 92.9567393636055,
-     "symbol": "HIMS"
-    },
-    {
-     "qty": 83.0,
-     "side": "buy",
-     "slippage_bps": -2.9937558805914755,
-     "symbol": "HUBS"
-    },
-    {
-     "qty": 57.0,
-     "side": "buy",
-     "slippage_bps": 214.54812637766275,
-     "symbol": "INTU"
-    },
-    {
-     "qty": 88.0,
-     "side": "buy",
-     "slippage_bps": 103.74718369911662,
-     "symbol": "JBHT"
-    },
-    {
-     "qty": 293.0,
-     "side": "buy",
-     "slippage_bps": 88.90898131404424,
-     "symbol": "KR"
-    },
-    {
-     "qty": 182.0,
-     "side": "buy",
-     "slippage_bps": 124.67435802009597,
-     "symbol": "LULU"
-    },
-    {
-     "qty": 55.0,
-     "side": "buy",
-     "slippage_bps": -294.5656378893469,
-     "symbol": "MDB"
-    },
-    {
-     "qty": 31.0,
-     "side": "buy",
-     "slippage_bps": 80.3984115617462,
-     "symbol": "META"
-    },
-    {
-     "qty": 69.0,
-     "side": "buy",
-     "slippage_bps": -502.0016296453733,
-     "symbol": "NET"
-    },
-    {
-     "qty": 118.0,
-     "side": "buy",
-     "slippage_bps": 98.53400624849851,
-     "symbol": "QCOM"
-    },
-    {
-     "qty": 157.0,
-     "side": "buy",
-     "slippage_bps": -562.2425074723325,
-     "symbol": "RBRK"
+     "slippage_bps": -110.04126547455195,
+     "symbol": "DKNG"
     },
     {
      "qty": 212.0,
      "side": "buy",
-     "slippage_bps": 138.81357770306968,
-     "symbol": "RDDT"
+     "slippage_bps": -148.6545138888884,
+     "symbol": "ETSY"
     },
     {
-     "qty": 101.0,
+     "qty": 37.0,
      "side": "buy",
-     "slippage_bps": -316.49641253290616,
-     "symbol": "TEAM"
+     "slippage_bps": -195.80796016552827,
+     "symbol": "EXPE"
     },
     {
-     "qty": 124.0,
+     "qty": 28.0,
      "side": "buy",
-     "slippage_bps": 273.9815176363414,
-     "symbol": "TMUS"
-    },
-    {
-     "qty": 168.0,
-     "side": "buy",
-     "slippage_bps": 16.142735768904792,
-     "symbol": "TPR"
-    },
-    {
-     "qty": 1594.0,
-     "side": "buy",
-     "slippage_bps": 125.25252525252384,
-     "symbol": "TTD"
+     "slippage_bps": -21.86858661642588,
+     "symbol": "EXPE"
     },
     {
      "qty": 29.0,
      "side": "buy",
-     "slippage_bps": -54.21027964380598,
-     "symbol": "ULTA"
+     "slippage_bps": -8.002899163470634,
+     "symbol": "IDXX"
     },
     {
-     "qty": 168.0,
+     "qty": 966.0,
      "side": "buy",
-     "slippage_bps": -232.2314049586782,
-     "symbol": "W"
+     "slippage_bps": -89.95502248875687,
+     "symbol": "PINS"
     },
     {
-     "qty": 158.0,
+     "qty": 587.0,
      "side": "buy",
-     "slippage_bps": 80.1805068697381,
-     "symbol": "WMT"
+     "slippage_bps": 195.36019536019467,
+     "symbol": "TOST"
+    },
+    {
+     "qty": 43.0,
+     "side": "buy",
+     "slippage_bps": -111.52994209769452,
+     "symbol": "WSM"
+    },
+    {
+     "qty": 32.0,
+     "side": "buy",
+     "slippage_bps": 214.51055065480284,
+     "symbol": "WSM"
     }
    ],
-   "last_day": "2026-11-02",
-   "n": 40,
-   "weighted_bps": -36.416522951753805
+   "last_day": "2026-11-03",
+   "n": 52,
+   "weighted_bps": -41.77014510699123
   }
  },
  "first_seen": "2026-11-03",
@@ -259,13 +91,18 @@
    "day": "2026-11-03",
    "detail": "ADBE buy +128.8 bps on 2026-11-02; APA buy -151.2 bps on 2026-11-02; BBY buy +170.0 bps on 2026-11-02; CRL buy -323.3 bps on 2026-11-02; DDOG buy -470.0 bps on 2026-11-02; DECK buy +186.4 bps on 2026-11-02; DLTR buy +89.8 bps on 2026-11-02; DPZ buy +117.0 bps on 2026-11-02; DT buy -297.7 bps on 2026-11-02; DXCM buy +103.7 bps on 2026-11-02; EL buy -290.4 bps on 2026-11-02; EXE buy +138.5 bps on 2026-11-02; FANG buy -86.7 bps on 2026-11-02; FICO buy +291.5 bps on 2026-11-02; FTNT buy -408.1 bps on 2026-11-02; HALO buy -100.4 bps on 2026-11-02; HCA buy -216.5 bps on 2026-11-02; HIMS buy +93.0 bps on 2026-11-02; INTU buy +214.5 bps on 2026-11-02; JBHT buy +103.7 bps on 2026-11-02; KR buy +88.9 bps on 2026-11-02; LULU buy +124.7 bps on 2026-11-02; MDB buy -294.6 bps on 2026-11-02; META buy +80.4 bps on 2026-11-02; NET buy -502.0 bps on 2026-11-02; QCOM buy +98.5 bps on 2026-11-02; RBRK buy -562.2 bps on 2026-11-02; RDDT buy +138.8 bps on 2026-11-02; TEAM buy -316.5 bps on 2026-11-02; TMUS buy +274.0 bps on 2026-11-02; TTD buy +125.3 bps on 2026-11-02; ULTA buy -54.2 bps on 2026-11-02; W buy -232.2 bps on 2026-11-02; WMT buy +80.2 bps on 2026-11-02",
    "tier": "LOG"
+  },
+  {
+   "day": "2026-11-04",
+   "detail": "ADSK buy -243.8 bps on 2026-11-03; DASH buy -160.8 bps on 2026-11-03; DKNG buy -110.0 bps on 2026-11-03; ETSY buy -148.7 bps on 2026-11-03; EXPE buy -195.8 bps on 2026-11-03; PINS buy -90.0 bps on 2026-11-03; TOST buy +195.4 bps on 2026-11-03; WSM buy -111.5 bps on 2026-11-03; WSM buy +214.5 bps on 2026-11-03",
+   "tier": "LOG"
   }
  ],
  "id": "fill_slippage",
- "last_eval": "2026-11-03",
- "last_seen": "2026-11-03",
- "occurrences": 1,
- "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy quality_core --today 2026-11-03 --no-broker --dry-run",
+ "last_eval": "2026-11-04",
+ "last_seen": "2026-11-04",
+ "occurrences": 2,
+ "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy quality_core --today 2026-11-04 --no-broker --dry-run",
  "self_heal": [],
  "status": "open",
  "suggested_cause": "Opening-auction fills worse than open + 5 bps, or day legs filling away from the open.",
