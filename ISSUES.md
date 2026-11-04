@@ -158,7 +158,7 @@ Newest first, one line each; the full text is behind each [full] link.
   (`- PAUSED: ai-analyst` / `- PAUSED: fed-reader` stop only that routine; each keeps one `- ai-analyst:` /
   `- fed-reader:` line here).
 
-- ai-analyst: (no scores merged yet)
+- ai-analyst: 2026-11-04 scored 40 filings (40 earnings releases), 40 rows on file; research/ai-scores-2026-11-04
 
 - ai-analyst-next400: 2026-11-03 scored 40 filings (40 earnings releases), 40 rows on file; research/ai-scores-next400-2026-11-03
 
