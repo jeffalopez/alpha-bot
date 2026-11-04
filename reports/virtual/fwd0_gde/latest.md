@@ -2,15 +2,15 @@
 
 - Started at the close of **2026-10-30** with $100,000 of virtual cash; fills at the next open with 5 bps slippage; no broker account.
 - Params: `{"rebalance": "never", "weights": {"GDE": 1.0}}` · symbols GDE
-- Data through 2026-11-02; last decision close 2026-11-02
+- Data through 2026-11-03; last decision close 2026-11-03
 
 | | Strategy | SPY |
 |---|---:|---:|
-| Return since start | -1.10% | -0.48% |
-| Worst drop from a high | -1.10% | -0.48% |
-| Volatility (annualized) | n/a | |
+| Return since start | -1.21% | -0.18% |
+| Worst drop from a high | -1.21% | -0.48% |
+| Volatility (annualized) | +11.02% | |
 
-Trading days simulated: 1.
+Trading days simulated: 2.
 
 ## Current target (decided 2026-10-30, filled 2026-11-02)
 

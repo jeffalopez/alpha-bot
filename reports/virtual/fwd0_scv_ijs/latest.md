@@ -2,15 +2,15 @@
 
 - Started at the close of **2026-10-30** with $100,000 of virtual cash; fills at the next open with 5 bps slippage; no broker account.
 - Params: `{"rebalance": "monthly", "weights": {"IJS": 0.25, "SPY": 0.75}}` · symbols SPY, IJS
-- Data through 2026-11-02; last decision close 2026-11-02
+- Data through 2026-11-03; last decision close 2026-11-03
 
 | | Strategy | SPY |
 |---|---:|---:|
-| Return since start | -0.61% | -0.48% |
+| Return since start | -0.60% | -0.18% |
 | Worst drop from a high | -0.61% | -0.48% |
-| Volatility (annualized) | n/a | |
+| Volatility (annualized) | +6.99% | |
 
-Trading days simulated: 1.
+Trading days simulated: 2.
 
 ## Current target (decided 2026-10-30, filled 2026-11-02)
 

@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-11-03T08:09:44-05:00",
+ "generated_at": "2026-11-04T08:10:46-05:00",
  "kind": "strategy",
- "last_decision_date": "2026-11-02",
+ "last_decision_date": "2026-11-03",
  "last_target": {
   "decision_date": "2026-10-30",
   "fill_date": "2026-11-02",
@@ -14,22 +14,22 @@
   }
  },
  "metrics": {
-  "days": 1,
-  "equity": 99440.35161879582,
-  "excess_vs_spy": -0.0008063499000109386,
+  "days": 2,
+  "equity": 99419.03017602582,
+  "excess_vs_spy": -0.003996857505078277,
   "first": "2026-10-30",
-  "last": "2026-11-02",
-  "max_drawdown": -0.005596483812041808,
-  "return": -0.005596483812041808,
+  "last": "2026-11-03",
+  "max_drawdown": -0.005809698239741867,
+  "return": -0.005809698239741867,
   "sharpe": null,
   "spy_max_drawdown": -0.0047901339120308695,
-  "spy_return": -0.0047901339120308695,
-  "vol_annualized": null
+  "spy_return": -0.00181284073466359,
+  "vol_annualized": 0.06041357937809139
  },
  "name": "sb2_core_gold",
  "start": "2026-10-30",
  "strategy": "superbot_core",
- "through": "2026-11-02",
+ "through": "2026-11-03",
  "trades": 1,
  "waiting": null
 }
