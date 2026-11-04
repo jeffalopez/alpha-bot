@@ -6,3 +6,4 @@
 2026-11-02T16:52:21-05:00 slot6/smallmid_composite alert_open: cash_drag [LOG] cash 13.8% vs intended 1.0% (+12.8% > 3%) run=41531841445
 2026-11-03T16:48:39-05:00 slot6/smallmid_composite alert_open: fill_slippage [LOG] ALMS buy -301.2 bps on 2026-11-02; AMPL buy -87.1 bps on 2026-11-02; ANF buy +137.3 bps on 2026-11-02; APPN buy +56.4 bps on 2026-11-02; AUGO buy -68.5 bps on 2026-11-02; AXSM buy -643.8 bps on 2026-11-02; BAND buy -247.8 bps on 2026-11-02; BFLY buy -261.1 bps on 2026-11-02; CAKE run=41724770401
 2026-11-03T16:48:39-05:00 slot6/smallmid_composite alert_resolve: bp_clipped [LOG] clean for 1 consecutive check(s) run=41724770401
+2026-11-04T16:47:02-05:00 slot6/smallmid_composite alert_open: turnover_mismatch [LOG] 2026-11-03: traded 6.1% of equity vs planned 10.1% (ratio 0.61) run=41919166240
