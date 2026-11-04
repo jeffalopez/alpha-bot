@@ -157,15 +157,15 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `strategies/explore_eap.py` | ⚗️ EAP-1 `eap_8k_window` (earnings-announcement premium on predicted 8-K dates). |
 | `strategies/factor_etf.py` | ⚗️ C1 `factor_etf_blend`: equal-risk QUAL/USMV/MTUM blend. |
 | `strategies/explore_diversifier.py` | ⚗️ D8 diversifier-first trend sleeve. |
-| `strategies/rq_mom_qqq.py` | ⚗️ Research queue MOM-QQQ `qqq_voltarget`: the frozen B1 rule on QQQ. |
-| `strategies/rq_core_lag1.py` | ⚗️ Research queue CORE-LAG1 `core_lag1`: the R4-1 core executed one session late. |
-| `strategies/rq_core_tranche.py` | ⚗️ Research queue CORE-TRANCHE `core_tranche`: the core with a 4-tranche trend sleeve. |
-| `strategies/rq_halloween_postpub.py` | ⚗️ Research queue HALLOWEEN-POSTPUB `halloween_postpub`: SPY Nov–Apr, T-bills May–Oct. |
-| `strategies/rq_fomc_cycle.py` | ⚗️ Research queue FOMC-CYCLE `fomc_cycle_even`: SPY when the next session is in an even FOMC-cycle week, T-bills otherwise. |
-| `strategies/rq_r31_iwm.py` | ⚗️ Research queue R31-IWM `r31_iwm` (frozen R3-1 on IWM) and the `symbol_buy_hold` comparator. |
-| `strategies/rq_gem_dual_mom.py` | ⚗️ Research queue GEM-DUAL-MOM `gem_dual_mom`: Antonacci's Global Equity Momentum. |
-| `strategies/rq_country_mom.py` | ⚗️ Research queue COUNTRY-MOM `country_mom`: top 3 of 8 markets by 12-1 momentum, cash filter. |
-| `strategies/rq_ni_quarterly.py` | ⚗️ Research queue NI-Q `ni_quarterly`: net-issuance top 50 of the top 500, quarterly; loads the DEV panel. |
+| `strategies/rq_mom_qqq.py` | ⚗️ Queue MOM-QQQ `qqq_voltarget`: the frozen B1 rule on QQQ. |
+| `strategies/rq_core_lag1.py` | ⚗️ Queue `core_lag1`: the R4-1 core executed one session late. |
+| `strategies/rq_core_tranche.py` | ⚗️ Queue `core_tranche`: the core with a 4-tranche trend sleeve. |
+| `strategies/rq_halloween_postpub.py` | ⚗️ Queue `halloween_postpub`: SPY Nov–Apr, T-bills May–Oct. |
+| `strategies/rq_fomc_cycle.py` | ⚗️ Queue FOMC-CYCLE `fomc_cycle_even`: SPY in even FOMC-cycle weeks, else T-bills. |
+| `strategies/rq_r31_iwm.py` | ⚗️ Queue `r31_iwm` (frozen R3-1 on IWM) and the `symbol_buy_hold` comparator. |
+| `strategies/rq_gem_dual_mom.py` | ⚗️ Queue `gem_dual_mom`: Antonacci's Global Equity Momentum. |
+| `strategies/rq_country_mom.py` | ⚗️ Queue `country_mom`: top 3 of 8 markets by 12-1 momentum, cash filter. |
+| `strategies/rq_ni_quarterly.py` | ⚗️ Queue NI-Q `ni_quarterly`: net-issuance top 50 of the top 500, quarterly; loads the DEV panel. |
 | `strategies/rq_comment_letters.py` | ⚗️ CL-1: next-open event exit/avoid overlay on EW top-500 and A1. |
 
 **Machine learning (`ml/`)** ⚗️
