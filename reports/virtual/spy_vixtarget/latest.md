@@ -2,8 +2,7 @@
 
 - Started at the close of **2026-10-30** with $100,000 of virtual cash; fills at the next open with 5 bps slippage; no broker account.
 - Params: `{}` · symbols SPY, BIL · signal inputs VIX
-- Data through 2026-11-03; last decision close 2026-11-02
-- Waiting for data on 2026-11-03: VIX (catches up next run)
+- Data through 2026-11-03; last decision close 2026-11-03
 
 | | Strategy | SPY |
 |---|---:|---:|

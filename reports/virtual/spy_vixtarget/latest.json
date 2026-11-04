@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-11-04T08:10:39-05:00",
+ "generated_at": "2026-11-04T15:06:48-05:00",
  "kind": "strategy",
- "last_decision_date": "2026-11-02",
+ "last_decision_date": "2026-11-03",
  "last_target": {
   "decision_date": "2026-10-30",
   "fill_date": "2026-11-02",
@@ -27,10 +27,5 @@
  "strategy": "spy_vixtarget",
  "through": "2026-11-03",
  "trades": 1,
- "waiting": {
-  "decision_date": "2026-11-03",
-  "missing": [
-   "VIX"
-  ]
- }
+ "waiting": null
 }
