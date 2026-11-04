@@ -164,6 +164,8 @@ Newest first, one line each; the full text is behind each [full] link.
 
 - fed-reader: (no scores merged yet)
 
+- 2026-11-04 research/fomc-cycle: running (SPY only in even FOMC-cycle weeks, T-bills otherwise, beats SPY's excess Sharpe on DEV at 10 bps)
+
 ## 📋 Backlog
 
 ### Forward exam and go-live

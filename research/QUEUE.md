@@ -491,7 +491,7 @@ at our 5 bps floor, or have no free history.
     (look-ahead); SEC fails-to-deliver are not short interest. Unblocked only by a paid history.
   result: null
 - id: fomc-cycle
-  status: queued
+  status: running
   priority: 2
   hypothesis: >
     Holding SPY only on sessions in even weeks of the FOMC cycle (week 0 = trading days -1..+3 around a scheduled
