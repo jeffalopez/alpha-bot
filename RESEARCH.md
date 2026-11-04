@@ -55,6 +55,8 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
 
 *(Max 10 lines, newest first, one line each; pruned monthly. Detail goes into the topic file.)*
 
+- 2026-11-03: whole-internet sweep (18 ideas graded, fresh search): almost nothing clears the bar; anomaly profits are short-leg
+  and die after borrow fees (MPP JF 2025, A), smart-beta indexes −0.44%/yr after launch (A); queued `factor-mom-styles`, 3 blocked → [sweep_2026-11](research/topics/sweep_2026-11.md) (B/C).
 - 2026-11-03: CL-1 SEC comment letters (top-500, dated by EDGAR dissemination day, not the letter date) ❌ FAIL: day-1
   −0.2% then no 50-day drift (−0.34%, t −0.8); 50-day exit lowers EW and A1; SPA p 0.61 → [sec-comment-letters](research/topics/sec-comment-letters.md) (C).
 - 2026-11-03: research queue refilled: `fomc-cycle` (FOMC even weeks, DEV post-sample; table `data/fomc_dates.py`), `tom-oos`
@@ -80,8 +82,6 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
 - 2026-11-02: research queue run on the Mac (10 preregs + 1 rerun, N 523 → 606): ✅ core-lag1, core-tranche (core execution
   robust), b1-shy-riskoff (+0.3 pp/yr, B−); ❌ the rest (R3-1 = risk reducer only abroad/IWM; Halloween, QQQ, GEM, country
   momentum fail SPA) → [results-research-queue](research/topics/results-research-queue.md).
-- 2026-11-02: LLM filing/earnings-text literature graded for FWD-AI-1: Kim et al. still withdrawn; clean evidence is
-  small-cap and decaying; top-100 tilt prior ≈ 0–0.75%/yr, 12 months likely EXTEND → [ai-ml-prediction](research/topics/ai-ml-prediction.md#llm-reading-of-filings-and-earnings-text-2026-11-02) (B/C).
 
 ## Current conclusions
 
@@ -113,8 +113,8 @@ we have is A on return or Sharpe.
    (Cederburg et al. JFE 2020); a crash-only overlay (R6-1) FAILED →
    [strategy-evidence](research/topics/strategy-evidence.md#timing-allocation-ml-and-intraday-evidence-review)
 9. **A** · 2026-11-01 · Published anomalies decay: −26% OOS, −58% post-publication (McLean-Pontiff); after costs
-   the average anomaly earns a few bp/month (Chen-Velikov). Assume small net edges →
-   [strategy-evidence](research/topics/strategy-evidence.md#stock-selection-signals-what-survives-cross-sectional)
+   the average anomaly earns a few bp/month (Chen-Velikov); after borrow fees ≈ 0, all in the short leg (MPP JF 2025).
+   Assume ≈ 0 long-only → [strategy-evidence](research/topics/strategy-evidence.md#stock-selection-signals-what-survives-cross-sectional), [sweep_2026-11](research/topics/sweep_2026-11.md)
 10. **B** · 2026-11-01 · Profitability/quality is the best-supported stock signal (gross, long-short); insider buys
     an overlay (opportunistic, not routine); our large-cap tests (A1, X3) and SM-1 still FAILED their bars →
     [strategy-evidence](research/topics/strategy-evidence.md#strategy-evidence-what-actually-beats-the-market)
@@ -249,6 +249,7 @@ Trial registry: `research/trials.csv` (N = 637 distinct by `trial_stats()` on 20
 | [sec-comment-letters](research/topics/sec-comment-letters.md) | SEC comment letters (UPLOAD/CORRESP): literature, release rule, dissemination-day dating, CL-1 test (❌) | 2026-11-02 | 2027-11-01 |
 | [sec-edgar-data](research/topics/sec-edgar-data.md) | EDGAR fundamentals and insider data; Lazy Prices text-similarity data | 2026-11-01 | 2027-04-30 |
 | [survivorship-universe](research/topics/survivorship-universe.md) | Delisted names in Alpaca; historical universe build | 2026-11-01 | 2027-04-30 |
+| [sweep_2026-11](research/topics/sweep_2026-11.md) | Whole-internet sweep 2026-11: 18 ideas ranked (grade, OOS evidence, free data, overlap, edge, runnable); short-sale-cost and smart-beta meta-evidence; queued/blocked ideas | 2026-11-03 | 2027-05-03 (LLM items); rest 2027-11-03 |
 | [validation-methods](research/topics/validation-methods.md) | Deflated Sharpe ratio (PSR/DSR) | 2026-11-01 | none (formulas) |
 | [backtest-results](research/topics/backtest-results.md) | Index of the eleven `results-*.md` files (see "Our backtest results" above) | 2026-11-01 | none (results) |
 

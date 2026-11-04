@@ -20,6 +20,11 @@ execution and robustness tests of live sleeves on unseen data; the top 3 have va
 `redflag-exit5` blocked (no unseen window, no power); CL-1 `comment-letters` run on the Mac (FAIL). Few runnable ideas
 with strong out-of-sample evidence remain that are not already seen on DEV or exhausted.
 
+**Refilled 2026-11-03, whole-internet sweep** (research agent, Mac; [`topics/sweep_2026-11.md`](topics/sweep_2026-11.md)):
+18 ideas graded, only `factor-mom-styles` is runnable and not exhausted (validated draft); `borrow-fee-veto`,
+`dividend-month` and `sbc-bond-regime` are blocked on data. The rest overlap tested families, cost more than they earn
+at our 5 bps floor, or have no free history.
+
 ## Fields
 
 | Field | Meaning |
@@ -561,5 +566,76 @@ with strong out-of-sample evidence remain that are not already seen on DEV or ex
     Research agent 2026-11-03 (venue mac_sandbox, hand-run script, prereg research/prereg/explore_comment_letters.md):
     FAIL on every bar. Periodic-review CAR50 -0.34% (t -0.8, n 640, 2016-2020 only: the UPLOAD header lost its
     reference field after 2020); exit overlay lowers EW and A1; SPA p 0.61. Grade C. 12 rows.
+- id: factor-mom-styles
+  status: queued
+  priority: 4
+  hypothesis: >
+    Time-series factor momentum, long-only: at each month-end the book is split equally across the available style
+    sleeves (VIVAX value, VIGRX growth, NAESX small, VISVX small value), each holding its fund if the fund's 12-month
+    total return beats SPY's and SPY otherwise. It beats both SPY and the static equal-weight style mix on
+    excess-of-T-bill Sharpe over PRE_DEV 1993-11..2015 at 10 bps. Prior: probably fails.
+  data: "longhist [SPY, VIVAX, VIGRX, NAESX, VISVX, CASH] extend=true (Vanguard fund NAV total returns; VISVX from 1998-05); PRE_DEV 1993-11-30..2015-12-31 gate, DEV report"
+  cost_min: 8
+  source: >
+    research/topics/sweep_2026-11.md row 1 (Ehsani-Linnainmaa JF 2022: avg factor +1 bp/mo after a losing year,
+    +53 bp after a winning one; Arnott-Kalesnik-Linnainmaa RFS 2023; international mixed, Cakici et al.; B)
+  family: factor_mom
+  prereg_draft: research/prereg/draft_20261103_factor-mom-styles.md
+  note: >
+    Draft prereg ready (validated). Code: strategies/rq_factor_mom_styles.py::FactorMomStyles (modelled on
+    rq_gem_dual_mom.py; `rule: tsfm` = the signal, `rule: static` = the comparator; spec and tests in the draft §4).
+    1 free param (lookback 252, plateau 189/315). Not an exhausted family: C1 held factor ETFs statically on DEV, and
+    sector/country rotation are relative-strength rules across markets, not style-vs-market timing. DEV is a report
+    (2016-22 style returns are common knowledge; VLUE seen in C1). Kill: any PRE_DEV bar fails.
+  result: null
+- id: borrow-fee-veto
+  status: blocked
+  priority: 16
+  hypothesis: >
+    Dropping names with a high stock-borrow fee (top decile of the IBKR fee file at the decision date) from SM-1's and
+    A1's long books raises their excess-of-T-bill Sharpe vs the unfiltered books (anomaly returns live in high-fee
+    names: Muravyev-Pearson-Pollet JF 2025 [A]; Drechsler-Drechsler NBER w20282 [B]).
+  data: "needs point-in-time borrow fees; none free historically (MPP used paid Markit)"
+  cost_min: 0
+  source: "research/topics/sweep_2026-11.md row 2"
+  family: borrow_fee
+  blocked_by: >
+    No free history: IBKR's public stock-loan file (ftp2.interactivebrokers.com, user shortstock; KB article 2024) is a
+    current snapshot. Unblock: the main session adds a daily forward archive of that file (format confirmed at build
+    time, mapped to our universe); after >= 12 months, a pre-registered forward veto test on SM-1/A1. Never a DEV test.
+  result: null
+- id: dividend-month
+  status: blocked
+  priority: 17
+  hypothesis: >
+    Top-500 names predicted to pay a dividend this month (an ex-date in the same calendar month a year earlier;
+    Hartzmark-Solomon JFE 2013 [B]) earn a positive abnormal return vs SPY after costs on DEV, and a monthly tilt into
+    them beats the EW top 500.
+  data: "alpaca top-500 v2 + a point-in-time ex-dividend-date table 2015-2022, DEV only (unseen)"
+  cost_min: 0
+  source: "research/topics/sweep_2026-11.md row 3"
+  family: dividend_month
+  blocked_by: >
+    Needs a loader: per-name ex-dividend dates as known at each date (Alpaca /v1/corporate-actions or Yahoo events),
+    which the runner's alpaca_universe panels do not carry. Prior weak: EAP-1 (scheduled-event premium, same
+    universe) failed; ~12 turns a year at 5-10 bps likely erase a 0-0.5 pp/yr gross edge.
+  result: null
+- id: sbc-bond-regime
+  status: blocked
+  priority: 18
+  hypothesis: >
+    Holding a 60/40 SPY/10-year-Treasury mix with the bond leg in T-bills whenever the trailing 36-month stock-bond
+    return correlation is positive raises excess-of-T-bill Sharpe and lowers max DD vs the plain 60/40 over 1956-2015
+    (the stock-bond correlation is persistent and macro-driven: Brixton et al. JPM 2023 [B]; timing gain C).
+  data: "needs FRED GS10 synthetic constant-maturity bond returns 1953+ paired with the Ken French daily market"
+  cost_min: 0
+  source: "research/topics/sweep_2026-11.md row 4"
+  family: sbc_regime
+  blocked_by: >
+    1993-2015 (longhist bonds) holds one regime change (~2000), so there is no power there. Unblock: a synthetic
+    Treasury return loader from FRED yields plus a runner window pairing it with DEEPHIST, so the 1966-1999 positive-
+    correlation era is in sample. Expected use: risk reduction for the core's bond legs only (its trend sleeve already
+    exits bonds in bond downtrends).
+  result: null
 ```
 <!-- queue:end -->
