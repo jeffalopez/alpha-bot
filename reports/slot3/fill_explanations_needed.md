@@ -16,3 +16,7 @@ Every fill worse than 25 bps vs the official open must be explained in writing: 
 | 2026-11-02 | ab-20261102-slot3-6b7c49-NET-bp | NET | buy | 268.1 | 282.27 | -502.002 | 10.097 | yes |
 | 2026-11-02 | ab-20261102-slot3-6b7c49-TMUS-bp | TMUS | buy | 157.87 | 153.66 | 273.982 | 696.12 | yes |
 | 2026-11-02 | ab-20261102-slot3-6b7c49-TPR-bp | TPR | buy | 117.89 | 117.7 | 16.143 | 746.71 | yes |
+| 2026-11-03 | ab-20261103-slot3-6b7c49-ADSK-bp | ADSK | buy | 250.56 | 256.82 | -243.75 | 349.073 | **no** |
+| 2026-11-03 | ab-20261103-slot3-6b7c49-IDXX-bp | IDXX | buy | 661.73 | 662.26 | -8.003 | 98.56 | **no** |
+| 2026-11-03 | ab-20261103-slot3-6b7c49-WSM-bp | WSM | buy | 254.46 | 257.33 | -111.53 | 63.47 | **no** |
+| 2026-11-03 | ab-20261103-slot3-6b7c49-WSM-bw | WSM | buy | 262.85 | 257.33 | 214.511 | 2112.385 | **no** |
