@@ -368,6 +368,9 @@ Moved there on 2026-11-03 (FWD-FED-1 session): paper vs live differences measure
 Moved there on 2026-11-02 (merge-scores session): close-review dashboard fixes, NI-Q `ni-quarterly` (❌ FAIL).
 
 - 2026-11-03: **Pre-flight H1/M3/M4/M6 + coverage F3 closed** ([done-2026-11][h11]): M6 equity sanity counts today's fills vs the prior close (no false gap-day HALT_SAFE); a status-less look-up error after a submit timeout is retried; H1/M3/M4 verified already fixed and tested.
+- 2026-11-03: **Borrow-fee forward archive started** (`data/borrow_fees.py`, unblocks `borrow-fee-veto` from ~2027-11):
+  IBKR's public US stock-loan file (anonymous FTP) → paper-reports `data/forward/borrow_fees/<asof>.csv.gz`, a fail-soft
+  1-minute step in monitor.yml's combined job (skipped by releases without the module). Check the first files' size/rows.
 - 2026-11-03: whole-internet research sweep ([sweep_2026-11](research/topics/sweep_2026-11.md), no trials): 18 ideas graded,
   almost none clears the bar (anomaly edges ≈ 0 long-only after fees, MPP JF 2025); queued `factor-mom-styles` (validated
   draft), blocked `borrow-fee-veto`, `dividend-month`, `sbc-bond-regime` (data loaders/forward archive needed).

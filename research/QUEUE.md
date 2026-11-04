@@ -600,9 +600,10 @@ at our 5 bps floor, or have no free history.
   source: "research/topics/sweep_2026-11.md row 2"
   family: borrow_fee
   blocked_by: >
-    No free history: IBKR's public stock-loan file (ftp2.interactivebrokers.com, user shortstock; KB article 2024) is a
-    current snapshot. Unblock: the main session adds a daily forward archive of that file (format confirmed at build
-    time, mapped to our universe); after >= 12 months, a pre-registered forward veto test on SM-1/A1. Never a DEV test.
+    archive running since 2026-11-03 (first file once the change reaches main and the evening monitor runs); testable
+    from ~2027-11 with >= 12 months. No free history exists, so only the forward archive counts: data/borrow_fees.py,
+    paper-reports data/forward/borrow_fees/<asof>.csv.gz (US common stocks: fee, rebate, available, file timestamp),
+    written by monitor.yml's combined job. Then a pre-registered forward veto test on SM-1/A1. Never a DEV test.
   result: null
 - id: dividend-month
   status: blocked
