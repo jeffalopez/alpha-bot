@@ -1,0 +1,46 @@
+{
+ "check": "fill_slippage",
+ "clean_checks": 0,
+ "clear_after": 1,
+ "consecutive": 1,
+ "detail": "all-fill weighted shortfall +21.1 bps > 15 (n=6)",
+ "evidence": {
+  "fills": {
+   "last": [
+    {
+     "qty": 0.731051,
+     "side": "buy",
+     "slippage_bps": 0.18598966428973185,
+     "symbol": "SPY"
+    },
+    {
+     "qty": 8.087707,
+     "side": "buy",
+     "slippage_bps": 15.946288841948153,
+     "symbol": "SPY"
+    }
+   ],
+   "last_day": "2026-11-03",
+   "n": 6,
+   "weighted_bps": 21.062642596523116
+  }
+ },
+ "first_seen": "2026-11-04",
+ "history": [
+  {
+   "day": "2026-11-04",
+   "detail": "all-fill weighted shortfall +21.1 bps > 15 (n=6)",
+   "tier": "LOG"
+  }
+ ],
+ "id": "fill_slippage",
+ "last_eval": "2026-11-04",
+ "last_seen": "2026-11-04",
+ "occurrences": 1,
+ "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy core_portfolio --today 2026-11-04 --no-broker --dry-run",
+ "self_heal": [],
+ "status": "open",
+ "suggested_cause": "Opening-auction fills worse than open + 5 bps, or day legs filling away from the open.",
+ "tier": "LOG",
+ "title": "Fill prices are worse than the backtest assumes"
+}
