@@ -164,6 +164,8 @@ Newest first, one line each; the full text is behind each [full] link.
 
 - fed-reader: (no scores merged yet)
 
+- 2026-11-04 research/fomc-cycle: FAIL (FOMC even weeks: gross Sharpe replicates 1994–2015 but ~50 switches/yr cost 0.69 Sharpe; DEV gross 0.24 vs SPY 0.67), PR #5; merge or drop: main session
+
 ## 📋 Backlog
 
 ### Forward exam and go-live
