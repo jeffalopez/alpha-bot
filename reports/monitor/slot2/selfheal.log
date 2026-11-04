@@ -5,3 +5,4 @@
 2026-11-02T16:50:26-05:00 slot2/stmom_top500_long alert_open: cash_drag [LOG] cash 95.8% vs intended 1.0% (+94.8% > 3%) run=41531841445
 2026-11-03T16:50:03-05:00 slot2/stmom_top500_long alert_open: fill_slippage [LOG] HALO buy +106.5 bps on 2026-11-02; TYL buy +94.1 bps on 2026-11-02; all-fill weighted shortfall +42.6 bps > 15 (n=6) run=41724770401
 2026-11-03T16:50:03-05:00 slot2/stmom_top500_long alert_open: turnover_mismatch [LOG] 2026-11-02: traded 4.1% of equity vs planned 96.9% (ratio 0.04) run=41724770401
+2026-11-04T16:46:58-05:00 slot2/stmom_top500_long alert_resolve: turnover_mismatch [LOG] clean for 1 consecutive check(s) run=41919166240
