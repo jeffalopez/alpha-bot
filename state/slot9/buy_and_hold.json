@@ -1,9 +1,9 @@
 {
  "alerts": [],
  "baseline": {
-  "as_of": "2026-11-04T08:08:05.673160-05:00",
+  "as_of": "2026-11-05T08:06:48.120144-05:00",
   "positions": {
-   "SPY": 1290.816392
+   "SPY": 1291.269219
   }
  },
  "collar_misses": 0,
@@ -53,33 +53,34 @@
    "weights": {
     "SPY": 1.0
    }
+  },
+  {
+   "decision_date": "2026-11-04",
+   "fill_date": "2026-11-05",
+   "order_policy": {
+    "collar_pct": 0.02,
+    "max_retries": 3,
+    "mode": "collar"
+   },
+   "reason": "rebalance_day",
+   "trade": true,
+   "weights": {
+    "SPY": 1.0
+   }
   }
  ],
  "equity_log": {
   "2026-10-30": 1000000.0,
   "2026-11-02": 987659.7884232,
-  "2026-11-03": 990564.1253052
+  "2026-11-03": 990564.1253052,
+  "2026-11-04": 1006649.40982139
  },
- "last_completed": "2026-11-04",
+ "last_completed": "2026-11-05",
  "last_target": {
-  "bp_clipped": false,
   "complete": false,
-  "decision_date": "2026-11-03",
-  "fill_date": "2026-11-04",
+  "decision_date": "2026-11-04",
+  "fill_date": "2026-11-05",
   "partial_repairs": 0,
-  "postopen": {
-   "at": "2026-11-04T10:01:47-05:00",
-   "budget": 16408.81365,
-   "clipped": false,
-   "orders": [],
-   "sells": [],
-   "skipped": [],
-   "status": "none",
-   "symbols": [
-    "SPY"
-   ],
-   "why": "nothing left to complete (every leg filled)"
-  },
   "reason": "rebalance_day",
   "repair_attempts": 0,
   "turnover_limit": 0.25,
@@ -94,30 +95,10 @@
   ]
  },
  "pending": {
-  "fill_date": "2026-11-04",
-  "orders": {
-   "ab-20261104-slot9-037ce9-SPY-bf": {
-    "leg": "f",
-    "limit_price": 769.43,
-    "order_type": "limit",
-    "qty": 0.452827,
-    "side": "buy",
-    "symbol": "SPY",
-    "tif": "day"
-   },
-   "ab-20261104-slot9-037ce9-SPY-bw": {
-    "leg": "w",
-    "limit_price": 769.43,
-    "order_type": "limit",
-    "qty": 20.0,
-    "side": "buy",
-    "superseded_by": "in_band",
-    "symbol": "SPY",
-    "tif": "opg"
-   }
-  }
+  "fill_date": "2026-11-05",
+  "orders": {}
  },
- "runs": 3,
+ "runs": 4,
  "shadow_fills": [
   {
    "client_order_id": "ab-20261102-slot9-037ce9-SPY-bp",
@@ -129,6 +110,18 @@
    "qty": 1290.816392,
    "side": "buy",
    "slippage_bps": 29.100006583711036,
+   "symbol": "SPY",
+   "tif": "day"
+  },
+  {
+   "client_order_id": "ab-20261104-slot9-037ce9-SPY-bf",
+   "fill_date": "2026-11-04",
+   "fill_price": 762.998,
+   "notional": 345.506095346,
+   "open": 762.99,
+   "qty": 0.452827,
+   "side": "buy",
+   "slippage_bps": 0.10485065335075205,
    "symbol": "SPY",
    "tif": "day"
   }
