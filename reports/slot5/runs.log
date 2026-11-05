@@ -13,3 +13,4 @@
 2026-11-04T10:02:38-05:00 core_growth execute noop: 10:02 ET is outside the OPG submission window [06:00, 09:25) run=41853400509
 2026-11-04T15:04:31-05:00 core_growth execute noop: 15:04 ET is outside the OPG submission window [06:00, 09:25) run=41902996439
 2026-11-05T08:08:09-05:00 core_growth execute ok: fill 2026-11-05, 0 orders, reason=None run=42032803647
+2026-11-05T10:01:48-05:00 core_growth execute noop: 10:01 ET is outside the OPG submission window [06:00, 09:25) run=42050694857
