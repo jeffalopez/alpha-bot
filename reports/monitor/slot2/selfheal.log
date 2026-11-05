@@ -6,3 +6,5 @@
 2026-11-03T16:50:03-05:00 slot2/stmom_top500_long alert_open: fill_slippage [LOG] HALO buy +106.5 bps on 2026-11-02; TYL buy +94.1 bps on 2026-11-02; all-fill weighted shortfall +42.6 bps > 15 (n=6) run=41724770401
 2026-11-03T16:50:03-05:00 slot2/stmom_top500_long alert_open: turnover_mismatch [LOG] 2026-11-02: traded 4.1% of equity vs planned 96.9% (ratio 0.04) run=41724770401
 2026-11-04T16:46:58-05:00 slot2/stmom_top500_long alert_resolve: turnover_mismatch [LOG] clean for 1 consecutive check(s) run=41919166240
+2026-11-05T16:47:10-05:00 slot2/stmom_top500_long alert_open: engine_alerts [LOG] collared orders unfilled on 3 consecutive runs (['CLX', 'MRNA', 'RBLX']): persistent gap or bad limit? run=42115638419
+2026-11-05T16:47:10-05:00 slot2/stmom_top500_long alert_open: turnover_mismatch [LOG] 2026-11-04: traded 9.5% of equity vs planned 14.2% (ratio 0.67) run=42115638419
