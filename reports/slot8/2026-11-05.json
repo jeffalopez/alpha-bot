@@ -1,0 +1,181 @@
+{
+ "account": {
+  "account_number": "PA3SWK4K4",
+  "buying_power": 508626.03,
+  "cash": 13742.24,
+  "equity": 1003509.83,
+  "last_equity": 1003173.82907453
+ },
+ "alerts": [],
+ "checks": [
+  {
+   "action": "none",
+   "detail": "4 broker positions match expected",
+   "name": "reconciliation",
+   "ok": true,
+   "symbol": null
+  },
+  {
+   "action": "none",
+   "detail": "SPY current through 2026-11-04",
+   "name": "benchmark_data",
+   "ok": true,
+   "symbol": null
+  }
+ ],
+ "decision": {
+  "gross": 1.0,
+  "is_decision_day": false,
+  "last_decision": "2026-10-30",
+  "n_targets": 4,
+  "rebalance": "custom dates"
+ },
+ "decision_date": "2026-11-04",
+ "fill_date": "2026-11-05",
+ "generated_at": "2026-11-05T08:07:04-05:00",
+ "in_window": true,
+ "kill_switch": null,
+ "mode": "execute",
+ "monitor_hold": null,
+ "notes": [
+  "not a rebalance day (custom dates; last decision 2026-10-30): holding"
+ ],
+ "now": "2026-11-05T08:07:04-05:00",
+ "order_policy": {
+  "collar_pct": 0.02,
+  "max_retries": 3,
+  "mode": "collar"
+ },
+ "orders": [],
+ "params": {
+  "cash_symbol": "BIL"
+ },
+ "performance": {
+  "assumed_slippage_bps": 5.0,
+  "equity": 1003509.83,
+  "paper_return": 0.003509830000000047,
+  "risk_adjusted": {
+   "days": 3,
+   "note": "needs 20 trading days",
+   "rf_source": "none"
+  },
+  "shadow_fills_last": [
+   {
+    "client_order_id": "ab-20261103-slot8-028f07-SPY-bf",
+    "fill_date": "2026-11-03",
+    "fill_price": 752.744,
+    "notional": 550.294253944,
+    "open": 752.73,
+    "qty": 0.731051,
+    "side": "buy",
+    "slippage_bps": 0.18598966428973185,
+    "symbol": "SPY",
+    "tif": "day"
+   },
+   {
+    "client_order_id": "ab-20261103-slot8-028f07-SPY-bp",
+    "fill_date": "2026-11-03",
+    "fill_price": 753.930325,
+    "notional": 6097.567567014776,
+    "open": 752.73,
+    "pass": "postopen",
+    "qty": 8.087707,
+    "side": "buy",
+    "slippage_bps": 15.946288841948153,
+    "symbol": "SPY",
+    "tif": "day"
+   }
+  ],
+  "shadow_slippage_all": {
+   "max_abs_bps": 0.18598966428973185,
+   "mean_bps": 0.18598966428973185,
+   "n": 1,
+   "weighted_bps": 0.18598966428973185
+  },
+  "shadow_slippage_last": {
+   "max_abs_bps": 0.18598966428973185,
+   "mean_bps": 0.18598966428973185,
+   "n": 1,
+   "weighted_bps": 0.18598966428973185
+  },
+  "shadow_slippage_postopen": {
+   "max_abs_bps": 46.776293581520804,
+   "mean_bps": 18.364517801436,
+   "n": 5,
+   "weighted_bps": 21.074297476827105
+  },
+  "sim_equity_last": 1004700.6703775025,
+  "spy_return": 0.01467474726089013,
+  "spy_total_return": 0.01467474726089013,
+  "start_equity": 1000000.0,
+  "start_session": "2026-10-30",
+  "tracking": {
+   "cumulative_gap": -0.001526841302972537,
+   "days": 3,
+   "last_day_gap": -3.0044181897892486e-07,
+   "paper_return": 0.00317382907453001,
+   "sim_return": 0.004700670377502547,
+   "te_annualized": 0.013591158464043247
+  }
+ },
+ "positions": {
+  "BIL": {
+   "price": 91.42,
+   "qty": 2938.168815,
+   "value": 268607.3930673,
+   "weight": 0.26766792415705587
+  },
+  "DBC": {
+   "price": 31.29,
+   "qty": 1390.338634,
+   "value": 43503.695857859995,
+   "weight": 0.04335153932459236
+  },
+  "EFA": {
+   "price": 105.72,
+   "qty": 712.018879,
+   "value": 75274.63588788,
+   "weight": 0.07501135877052643
+  },
+  "SPY": {
+   "price": 766.81,
+   "qty": 785.130429,
+   "value": 602045.86426149,
+   "weight": 0.599940176232743
+  }
+ },
+ "rebalance_config": {
+  "band": 0.002,
+  "cash_buffer": 0.01,
+  "min_fractional_notional": 1.0,
+  "min_notional": 25.0,
+  "order_style": "opg",
+  "qty_decimals": 6
+ },
+ "reconciliation": {
+  "broker": {
+   "BIL": 2938.168815,
+   "DBC": 1390.338634,
+   "EFA": 712.018879,
+   "SPY": 785.130429
+  },
+  "expected": {
+   "BIL": 2938.168815,
+   "DBC": 1390.338634,
+   "EFA": 712.018879,
+   "SPY": 785.130429
+  },
+  "never_submitted": [],
+  "pending_fill_date": null,
+  "pending_orders": 0,
+  "unknown_orders": []
+ },
+ "run_id": "42032803647",
+ "skipped": [],
+ "slot": "slot8",
+ "status": "ok",
+ "strategy": "core_portfolio",
+ "strategy_kind": "signal",
+ "trade_reason": null,
+ "universe_size": 7
+}
