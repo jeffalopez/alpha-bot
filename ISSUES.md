@@ -162,7 +162,7 @@ Newest first, one line each; the full text is behind each [full] link.
 
 - ai-analyst-next400: 2026-11-05 scored 40 filings (40 earnings releases), 120 rows on file; research/ai-scores-next400-2026-11-05
 
-- fed-reader: (no scores merged yet)
+- fed-reader: 2026-11-05 scored 3 documents (minutes, statement, press_conference), 3 rows on file; research/fed-scores-2026-11-05
 
 - 2026-11-04 research/fomc-cycle: FAIL (FOMC even weeks: gross Sharpe replicates 1994–2015 but ~50 switches/yr cost 0.69 Sharpe; DEV gross 0.24 vs SPY 0.67), PR #5; merge or drop: main session
 
