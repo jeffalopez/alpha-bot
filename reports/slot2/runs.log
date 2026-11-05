@@ -11,3 +11,4 @@
 2026-11-03T14:51:41-05:00 stmom_top500_long execute noop: 14:51 ET is outside the OPG submission window [06:00, 09:25) run=41706978832
 2026-11-04T08:08:10-05:00 stmom_top500_long execute ok: fill 2026-11-04, 10 orders, reason=repair run=41835073389
 2026-11-04T15:04:33-05:00 stmom_top500_long execute noop: 15:04 ET is outside the OPG submission window [06:00, 09:25) run=41902996439
+2026-11-05T08:08:19-05:00 stmom_top500_long execute ok: fill 2026-11-05, 6 orders, reason=repair run=42032803647

@@ -24,3 +24,7 @@ Every fill worse than 25 bps vs the official open must be explained in writing: 
 | 2026-11-03 | ab-20261103-slot2-a3e2b7-RBRK-bp | RBRK | buy | 116.96 | 113.51 | 303.938 | 569.88 | **no** |
 | 2026-11-03 | ab-20261103-slot2-a3e2b7-WSM-bp | WSM | buy | 254.45 | 257.33 | -111.919 | 62.684 | **no** |
 | 2026-11-03 | ab-20261103-slot2-a3e2b7-WSM-bw | WSM | buy | 262.44 | 257.33 | 198.578 | 2112.385 | **no** |
+| 2026-11-04 | ab-20261104-slot2-a3e2b7-CRL-bw | CRL | buy | 351.87 | 349.9 | 56.302 |  | **no** |
+| 2026-11-04 | ab-20261104-slot2-a3e2b7-P-bp | P | buy | 114.4 | 116.18 | -153.211 | 906.69 | **no** |
+| 2026-11-04 | ab-20261104-slot2-a3e2b7-RVTY-bp | RVTY | buy | 157.52 | 167.69 | -606.476 | 189.452 | **no** |
+| 2026-11-04 | ab-20261104-slot2-a3e2b7-SNPS-bp | SNPS | buy | 459.1 | 463.58 | -96.639 | 537.01 | **no** |
