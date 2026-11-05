@@ -1,71 +1,71 @@
 {
- "day": "2026-11-04",
+ "day": "2026-11-05",
  "health": "yellow",
  "lab": {
   "start": "2026-11-02",
   "total": {
    "close_fills": {
-    "mean_abs_bps": 4.278083546657707,
-    "mean_cost_bps": -1.213642734143039,
-    "n": 2,
-    "worst_bps": -5.491726280800746
+    "mean_abs_bps": 26.170963711029003,
+    "mean_cost_bps": 23.97427319870871,
+    "n": 5,
+    "worst_bps": 51.27501738660057
    },
    "close_sells": {
     "n": 0
    },
-   "late_exits": 1,
+   "late_exits": 2,
    "open_fills": {
     "n": 0
    },
-   "pnl": 586.9100099999973,
-   "sessions_decided": 3,
+   "pnl": -562.4700140000041,
+   "sessions_decided": 4,
    "signals": {
-    "l1_qqq": 0,
-    "l1_spy": 0,
-    "l2_qqq": 3
+    "l1_qqq": 1,
+    "l1_spy": 1,
+    "l2_qqq": 4
    },
    "sleeves": {
     "l2_qqq": {
-     "avg_auction_bps": 45.9666121877178,
-     "avg_paper_bps": 199.11406439189426,
-     "nights": 1,
-     "pnl": 586.9100099999973,
+     "avg_auction_bps": -40.82188214228566,
+     "avg_paper_bps": -93.69721538564303,
+     "nights": 2,
+     "pnl": -562.4700140000041,
      "symbol": "QQQ"
     }
    },
-   "trips": 1
+   "trips": 2
   },
   "week": {
    "close_fills": {
-    "mean_abs_bps": 4.278083546657707,
-    "mean_cost_bps": -1.213642734143039,
-    "n": 2,
-    "worst_bps": -5.491726280800746
+    "mean_abs_bps": 26.170963711029003,
+    "mean_cost_bps": 23.97427319870871,
+    "n": 5,
+    "worst_bps": 51.27501738660057
    },
    "close_sells": {
     "n": 0
    },
-   "late_exits": 1,
+   "late_exits": 2,
    "open_fills": {
     "n": 0
    },
-   "pnl": 586.9100099999973,
-   "sessions_decided": 3,
+   "pnl": -562.4700140000041,
+   "sessions_decided": 4,
    "signals": {
-    "l1_qqq": 0,
-    "l1_spy": 0,
-    "l2_qqq": 3
+    "l1_qqq": 1,
+    "l1_spy": 1,
+    "l2_qqq": 4
    },
    "sleeves": {
     "l2_qqq": {
-     "avg_auction_bps": 45.9666121877178,
-     "avg_paper_bps": 199.11406439189426,
-     "nights": 1,
-     "pnl": 586.9100099999973,
+     "avg_auction_bps": -40.82188214228566,
+     "avg_paper_bps": -93.69721538564303,
+     "nights": 2,
+     "pnl": -562.4700140000041,
      "symbol": "QQQ"
     }
    },
-   "trips": 1
+   "trips": 2
   }
  },
  "open_alerts": [
