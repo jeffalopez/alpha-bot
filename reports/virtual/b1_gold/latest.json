@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-11-04T08:10:46-05:00",
+ "generated_at": "2026-11-05T09:12:27-05:00",
  "kind": "strategy",
- "last_decision_date": "2026-11-03",
+ "last_decision_date": "2026-11-04",
  "last_target": {
   "decision_date": "2026-10-30",
   "fill_date": "2026-11-02",
@@ -12,22 +12,22 @@
   }
  },
  "metrics": {
-  "days": 2,
-  "equity": 99300.76782396513,
-  "excess_vs_spy": -0.0051794810256851065,
+  "days": 3,
+  "equity": 101281.3614965751,
+  "excess_vs_spy": -0.0018611322951391784,
   "first": "2026-10-30",
-  "last": "2026-11-03",
+  "last": "2026-11-04",
   "max_drawdown": -0.007955868201248939,
-  "return": -0.0069923217603486965,
+  "return": 0.012813614965750952,
   "sharpe": null,
   "spy_max_drawdown": -0.0047901339120308695,
-  "spy_return": -0.00181284073466359,
-  "vol_annualized": 0.10020692006458333
+  "spy_return": 0.01467474726089013,
+  "vol_annualized": 0.22619476908042757
  },
  "name": "b1_gold",
  "start": "2026-10-30",
  "strategy": "b1_gold",
- "through": "2026-11-03",
+ "through": "2026-11-04",
  "trades": 1,
  "waiting": null
 }
