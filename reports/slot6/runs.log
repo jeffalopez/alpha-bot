@@ -12,3 +12,4 @@
 2026-11-04T08:09:41-05:00 smallmid_composite execute ok: fill 2026-11-04, 4 orders, reason=repair run=41835073389
 2026-11-04T15:05:06-05:00 smallmid_composite execute noop: 15:05 ET is outside the OPG submission window [06:00, 09:25) run=41902996439
 2026-11-05T08:08:38-05:00 smallmid_composite execute ok: fill 2026-11-05, 7 orders, reason=repair run=42032803647
+2026-11-05T15:17:47-05:00 smallmid_composite execute noop: 15:17 ET is outside the OPG submission window [06:00, 09:25) run=42101962527
