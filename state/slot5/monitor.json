@@ -4,7 +4,7 @@
    "check": "fill_slippage",
    "clean_checks": 0,
    "clear_after": 1,
-   "consecutive": 2,
+   "consecutive": 3,
    "detail": "all-fill weighted shortfall +67.9 bps > 15 (n=11)",
    "evidence": {
     "fills": {
@@ -62,13 +62,18 @@
      "day": "2026-11-04",
      "detail": "all-fill weighted shortfall +67.9 bps > 15 (n=11)",
      "tier": "LOG"
+    },
+    {
+     "day": "2026-11-05",
+     "detail": "all-fill weighted shortfall +67.9 bps > 15 (n=11)",
+     "tier": "LOG"
     }
    ],
    "id": "fill_slippage",
-   "last_eval": "2026-11-04",
-   "last_seen": "2026-11-04",
-   "occurrences": 2,
-   "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy core_growth --today 2026-11-04 --no-broker --dry-run",
+   "last_eval": "2026-11-05",
+   "last_seen": "2026-11-05",
+   "occurrences": 3,
+   "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy core_growth --today 2026-11-05 --no-broker --dry-run",
    "self_heal": [],
    "status": "open",
    "suggested_cause": "Opening-auction fills worse than open + 5 bps, or day legs filling away from the open.",
@@ -111,9 +116,18 @@
     "fill_slippage"
    ],
    "tier": "LOG"
+  },
+  {
+   "classification": "ok",
+   "day": "2026-11-05",
+   "health": "yellow",
+   "open": [
+    "fill_slippage"
+   ],
+   "tier": "LOG"
   }
  ],
- "last_check": "2026-11-04T20:37:31-05:00",
- "last_session_checked": "2026-11-04",
+ "last_check": "2026-11-05T16:47:14-05:00",
+ "last_session_checked": "2026-11-05",
  "version": 1
 }
