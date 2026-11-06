@@ -1,0 +1,77 @@
+{
+ "check": "bp_clipped",
+ "clean_checks": 0,
+ "clear_after": 1,
+ "consecutive": 1,
+ "detail": "session 2026-11-06: buys cut by $479,290 to fit buying power $12,578 (repair buys the rest)",
+ "evidence": {
+  "bp_clipped": {
+   "available": 12577.90445,
+   "binding": "cash",
+   "cash_available": 12641.11,
+   "clipped_reserve": 479290.01088581,
+   "emulated_multiplier_1": false,
+   "legs": [
+    {
+     "client_order_id": "ab-20261106-slot5-69cbf9-EFA-bw",
+     "leg": "w",
+     "qty_after": 16.0,
+     "qty_before": 643.0,
+     "reserve_price": 107.83,
+     "symbol": "EFA"
+    },
+    {
+     "client_order_id": "ab-20261106-slot5-69cbf9-EFA-bf",
+     "leg": "f",
+     "qty_after": 0.0,
+     "qty_before": 0.567422,
+     "reserve_price": 107.83,
+     "symbol": "EFA"
+    },
+    {
+     "client_order_id": "ab-20261106-slot5-69cbf9-SPY-bw",
+     "leg": "w",
+     "qty_after": 14.0,
+     "qty_before": 548.0,
+     "reserve_price": 769.65,
+     "symbol": "SPY"
+    },
+    {
+     "client_order_id": "ab-20261106-slot5-69cbf9-SPY-bf",
+     "leg": "f",
+     "qty_after": 0.0,
+     "qty_before": 0.813767,
+     "reserve_price": 769.65,
+     "symbol": "SPY"
+    }
+   ],
+   "order_buying_power": 882970.6,
+   "reserve_after": 12500.380000000001,
+   "reserve_before": 491790.39088581,
+   "safety": 0.005
+  },
+  "report": "reports/slot5/2026-11-06.json",
+  "run_ids": [
+   "42222800157",
+   "42282019382"
+  ]
+ },
+ "first_seen": "2026-11-06",
+ "history": [
+  {
+   "day": "2026-11-06",
+   "detail": "session 2026-11-06: buys cut by $479,290 to fit buying power $12,578 (repair buys the rest)",
+   "tier": "LOG"
+  }
+ ],
+ "id": "bp_clipped",
+ "last_eval": "2026-11-06",
+ "last_seen": "2026-11-06",
+ "occurrences": 1,
+ "reproduce": "jq .bp_clipped <paper-reports>/reports/<slot>/2026-11-06.json",
+ "self_heal": [],
+ "status": "open",
+ "suggested_cause": "Collared limit buys reserve buying power at their limit (prior close x (1 + collar)); at max_margin_multiplier 1 an all-in plan doesn't fit. The engine clipped the buys; the repair path buys the rest after the fills.",
+ "tier": "LOG",
+ "title": "Buys were cut to fit the account's buying power"
+}

@@ -1,10 +1,138 @@
 {
  "alerts": {
+  "bp_clipped": {
+   "check": "bp_clipped",
+   "clean_checks": 0,
+   "clear_after": 1,
+   "consecutive": 1,
+   "detail": "session 2026-11-06: buys cut by $479,290 to fit buying power $12,578 (repair buys the rest)",
+   "evidence": {
+    "bp_clipped": {
+     "available": 12577.90445,
+     "binding": "cash",
+     "cash_available": 12641.11,
+     "clipped_reserve": 479290.01088581,
+     "emulated_multiplier_1": false,
+     "legs": [
+      {
+       "client_order_id": "ab-20261106-slot5-69cbf9-EFA-bw",
+       "leg": "w",
+       "qty_after": 16.0,
+       "qty_before": 643.0,
+       "reserve_price": 107.83,
+       "symbol": "EFA"
+      },
+      {
+       "client_order_id": "ab-20261106-slot5-69cbf9-EFA-bf",
+       "leg": "f",
+       "qty_after": 0.0,
+       "qty_before": 0.567422,
+       "reserve_price": 107.83,
+       "symbol": "EFA"
+      },
+      {
+       "client_order_id": "ab-20261106-slot5-69cbf9-SPY-bw",
+       "leg": "w",
+       "qty_after": 14.0,
+       "qty_before": 548.0,
+       "reserve_price": 769.65,
+       "symbol": "SPY"
+      },
+      {
+       "client_order_id": "ab-20261106-slot5-69cbf9-SPY-bf",
+       "leg": "f",
+       "qty_after": 0.0,
+       "qty_before": 0.813767,
+       "reserve_price": 769.65,
+       "symbol": "SPY"
+      }
+     ],
+     "order_buying_power": 882970.6,
+     "reserve_after": 12500.380000000001,
+     "reserve_before": 491790.39088581,
+     "safety": 0.005
+    },
+    "report": "reports/slot5/2026-11-06.json",
+    "run_ids": [
+     "42222800157",
+     "42282019382"
+    ]
+   },
+   "first_seen": "2026-11-06",
+   "history": [
+    {
+     "day": "2026-11-06",
+     "detail": "session 2026-11-06: buys cut by $479,290 to fit buying power $12,578 (repair buys the rest)",
+     "tier": "LOG"
+    }
+   ],
+   "id": "bp_clipped",
+   "last_eval": "2026-11-06",
+   "last_seen": "2026-11-06",
+   "occurrences": 1,
+   "reproduce": "jq .bp_clipped <paper-reports>/reports/<slot>/2026-11-06.json",
+   "self_heal": [],
+   "status": "open",
+   "suggested_cause": "Collared limit buys reserve buying power at their limit (prior close x (1 + collar)); at max_margin_multiplier 1 an all-in plan doesn't fit. The engine clipped the buys; the repair path buys the rest after the fills.",
+   "tier": "LOG",
+   "title": "Buys were cut to fit the account's buying power"
+  },
+  "cash_drag": {
+   "check": "cash_drag",
+   "clean_checks": 0,
+   "clear_after": 1,
+   "consecutive": 1,
+   "detail": "cash 11.2% vs intended 1.0% (+10.2% > 3%)",
+   "evidence": {
+    "holdings": {
+     "cash_drag": 0.10155733365584815,
+     "cash_weight": 0.11155733365584815,
+     "drift_limit": 0.1,
+     "max_drift": {
+      "drift": -0.09011900112796478,
+      "symbol": "SPY"
+     },
+     "source": "broker",
+     "target": {
+      "DBC": 0.10575297717175376,
+      "EFA": 0.09174130854615731,
+      "EFO": 0.037412953259460036,
+      "SPY": 0.6015481620672405,
+      "UPRO": 0.1635445989553884
+     },
+     "weights": {
+      "DBC": 0.1023938408222857,
+      "EFA": 0.07606353782904458,
+      "EFO": 0.03620900356507569,
+      "SPY": 0.5114291609392757,
+      "UPRO": 0.16234712559998432
+     }
+    }
+   },
+   "first_seen": "2026-11-06",
+   "history": [
+    {
+     "day": "2026-11-06",
+     "detail": "cash 11.2% vs intended 1.0% (+10.2% > 3%)",
+     "tier": "LOG"
+    }
+   ],
+   "id": "cash_drag",
+   "last_eval": "2026-11-06",
+   "last_seen": "2026-11-06",
+   "occurrences": 1,
+   "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy core_growth --today 2026-11-06 --no-broker --dry-run",
+   "self_heal": [],
+   "status": "open",
+   "suggested_cause": "Unfilled buys, rounding, or a held rebalance.",
+   "tier": "LOG",
+   "title": "More idle cash than the strategy intends"
+  },
   "fill_slippage": {
    "check": "fill_slippage",
    "clean_checks": 0,
    "clear_after": 1,
-   "consecutive": 3,
+   "consecutive": 4,
    "detail": "all-fill weighted shortfall +67.9 bps > 15 (n=11)",
    "evidence": {
     "fills": {
@@ -67,13 +195,18 @@
      "day": "2026-11-05",
      "detail": "all-fill weighted shortfall +67.9 bps > 15 (n=11)",
      "tier": "LOG"
+    },
+    {
+     "day": "2026-11-06",
+     "detail": "all-fill weighted shortfall +67.9 bps > 15 (n=11)",
+     "tier": "LOG"
     }
    ],
    "id": "fill_slippage",
-   "last_eval": "2026-11-05",
-   "last_seen": "2026-11-05",
-   "occurrences": 3,
-   "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy core_growth --today 2026-11-05 --no-broker --dry-run",
+   "last_eval": "2026-11-06",
+   "last_seen": "2026-11-06",
+   "occurrences": 4,
+   "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy core_growth --today 2026-11-06 --no-broker --dry-run",
    "self_heal": [],
    "status": "open",
    "suggested_cause": "Opening-auction fills worse than open + 5 bps, or day legs filling away from the open.",
@@ -125,9 +258,20 @@
     "fill_slippage"
    ],
    "tier": "LOG"
+  },
+  {
+   "classification": "ok",
+   "day": "2026-11-06",
+   "health": "yellow",
+   "open": [
+    "bp_clipped",
+    "cash_drag",
+    "fill_slippage"
+   ],
+   "tier": "LOG"
   }
  ],
- "last_check": "2026-11-05T20:43:01-05:00",
- "last_session_checked": "2026-11-05",
+ "last_check": "2026-11-06T16:46:57-05:00",
+ "last_session_checked": "2026-11-06",
  "version": 1
 }

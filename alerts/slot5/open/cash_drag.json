@@ -1,0 +1,51 @@
+{
+ "check": "cash_drag",
+ "clean_checks": 0,
+ "clear_after": 1,
+ "consecutive": 1,
+ "detail": "cash 11.2% vs intended 1.0% (+10.2% > 3%)",
+ "evidence": {
+  "holdings": {
+   "cash_drag": 0.10155733365584815,
+   "cash_weight": 0.11155733365584815,
+   "drift_limit": 0.1,
+   "max_drift": {
+    "drift": -0.09011900112796478,
+    "symbol": "SPY"
+   },
+   "source": "broker",
+   "target": {
+    "DBC": 0.10575297717175376,
+    "EFA": 0.09174130854615731,
+    "EFO": 0.037412953259460036,
+    "SPY": 0.6015481620672405,
+    "UPRO": 0.1635445989553884
+   },
+   "weights": {
+    "DBC": 0.1023938408222857,
+    "EFA": 0.07606353782904458,
+    "EFO": 0.03620900356507569,
+    "SPY": 0.5114291609392757,
+    "UPRO": 0.16234712559998432
+   }
+  }
+ },
+ "first_seen": "2026-11-06",
+ "history": [
+  {
+   "day": "2026-11-06",
+   "detail": "cash 11.2% vs intended 1.0% (+10.2% > 3%)",
+   "tier": "LOG"
+  }
+ ],
+ "id": "cash_drag",
+ "last_eval": "2026-11-06",
+ "last_seen": "2026-11-06",
+ "occurrences": 1,
+ "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy core_growth --today 2026-11-06 --no-broker --dry-run",
+ "self_heal": [],
+ "status": "open",
+ "suggested_cause": "Unfilled buys, rounding, or a held rebalance.",
+ "tier": "LOG",
+ "title": "More idle cash than the strategy intends"
+}
