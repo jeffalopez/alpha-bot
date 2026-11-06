@@ -1,101 +1,72 @@
 {
  "alerts": {
-  "engine_alerts": {
-   "check": "engine_alerts",
-   "clean_checks": 0,
-   "clear_after": 1,
-   "consecutive": 1,
-   "detail": "collared orders unfilled on 3 consecutive runs (['ARCB', 'CARG', 'IIPR', 'SAM']): persistent gap or bad limit?",
-   "evidence": {
-    "alerts": [
-     "collared orders unfilled on 3 consecutive runs (['ARCB', 'CARG', 'IIPR', 'SAM']): persistent gap or bad limit?"
-    ],
-    "report": "reports/slot6/2026-11-05.json",
-    "run_ids": [
-     "42032803647",
-     "42101962527"
-    ]
-   },
-   "first_seen": "2026-11-05",
-   "history": [
-    {
-     "day": "2026-11-05",
-     "detail": "collared orders unfilled on 3 consecutive runs (['ARCB', 'CARG', 'IIPR', 'SAM']): persistent gap or bad limit?",
-     "tier": "LOG"
-    }
-   ],
-   "id": "engine_alerts",
-   "last_eval": "2026-11-05",
-   "last_seen": "2026-11-05",
-   "occurrences": 1,
-   "reproduce": "cat <paper-reports>/reports/paper/alerts.log | tail -20",
-   "self_heal": [],
-   "status": "open",
-   "suggested_cause": "Rejected/canceled orders, failed submissions, or reconciliation notes; the engine repairs these itself on the following days.",
-   "tier": "LOG",
-   "title": "The engine raised alerts during its run"
-  },
   "fill_slippage": {
    "check": "fill_slippage",
    "clean_checks": 0,
    "clear_after": 1,
-   "consecutive": 3,
-   "detail": "GFF buy -113.7 bps on 2026-11-03; PGEN buy -234.3 bps on 2026-11-03; SPB buy -112.8 bps on 2026-11-03; VCTR buy +123.0 bps on 2026-11-03; YETI buy -137.0 bps on 2026-11-03",
+   "consecutive": 4,
+   "detail": "CARG buy -149.7 bps on 2026-11-05; CARG buy +62.6 bps on 2026-11-05; KURA buy -184.9 bps on 2026-11-05; PTEN buy -183.5 bps on 2026-11-05; SAM buy +69.1 bps on 2026-11-05; YOU sell -71.4 bps on 2026-11-05",
    "evidence": {
     "fills": {
      "last": [
       {
-       "qty": 711.0,
+       "qty": 71.0,
        "side": "buy",
-       "slippage_bps": -44.24778761061954,
-       "symbol": "ACI"
+       "slippage_bps": 10.005518998088547,
+       "symbol": "ARCB"
       },
       {
-       "qty": 91.0,
+       "qty": 123.0,
        "side": "buy",
-       "slippage_bps": -37.157454714352724,
-       "symbol": "BFH"
+       "slippage_bps": -149.68914876257844,
+       "symbol": "CARG"
       },
       {
-       "qty": 93.0,
+       "qty": 148.0,
        "side": "buy",
-       "slippage_bps": -113.67418738049695,
-       "symbol": "GFF"
+       "slippage_bps": 62.550992657055545,
+       "symbol": "CARG"
       },
       {
-       "qty": 484.0,
+       "qty": 170.0,
        "side": "buy",
-       "slippage_bps": -234.30178069353326,
-       "symbol": "PGEN"
+       "slippage_bps": -10.535557506584636,
+       "symbol": "IIPR"
       },
       {
-       "qty": 112.0,
+       "qty": 6.0,
        "side": "buy",
-       "slippage_bps": -112.77009775733204,
-       "symbol": "SPB"
+       "slippage_bps": 36.87445127304567,
+       "symbol": "IIPR"
       },
       {
-       "qty": 85.0,
+       "qty": 346.0,
        "side": "buy",
-       "slippage_bps": 123.03664921466063,
-       "symbol": "VCTR"
+       "slippage_bps": -184.9405548216654,
+       "symbol": "KURA"
       },
       {
-       "qty": 72.0,
+       "qty": 194.0,
        "side": "buy",
-       "slippage_bps": -136.95604152860753,
-       "symbol": "YETI"
+       "slippage_bps": -183.4862385321112,
+       "symbol": "PTEN"
       },
       {
-       "qty": 143.0,
+       "qty": 43.0,
        "side": "buy",
-       "slippage_bps": 35.3434945880271,
-       "symbol": "YETI"
+       "slippage_bps": 69.12141894535483,
+       "symbol": "SAM"
+      },
+      {
+       "qty": 44.0,
+       "side": "sell",
+       "slippage_bps": -71.40428425705502,
+       "symbol": "YOU"
       }
      ],
-     "last_day": "2026-11-03",
-     "n": 99,
-     "weighted_bps": -18.640538915111513
+     "last_day": "2026-11-05",
+     "n": 108,
+     "weighted_bps": -18.42157823441874
     }
    },
    "first_seen": "2026-11-03",
@@ -114,56 +85,23 @@
      "day": "2026-11-05",
      "detail": "GFF buy -113.7 bps on 2026-11-03; PGEN buy -234.3 bps on 2026-11-03; SPB buy -112.8 bps on 2026-11-03; VCTR buy +123.0 bps on 2026-11-03; YETI buy -137.0 bps on 2026-11-03",
      "tier": "LOG"
+    },
+    {
+     "day": "2026-11-06",
+     "detail": "CARG buy -149.7 bps on 2026-11-05; CARG buy +62.6 bps on 2026-11-05; KURA buy -184.9 bps on 2026-11-05; PTEN buy -183.5 bps on 2026-11-05; SAM buy +69.1 bps on 2026-11-05; YOU sell -71.4 bps on 2026-11-05",
+     "tier": "LOG"
     }
    ],
    "id": "fill_slippage",
-   "last_eval": "2026-11-05",
-   "last_seen": "2026-11-05",
-   "occurrences": 3,
-   "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy smallmid_composite --today 2026-11-05 --no-broker --dry-run",
+   "last_eval": "2026-11-06",
+   "last_seen": "2026-11-06",
+   "occurrences": 4,
+   "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy smallmid_composite --today 2026-11-06 --no-broker --dry-run",
    "self_heal": [],
    "status": "open",
    "suggested_cause": "Opening-auction fills worse than open + 5 bps, or day legs filling away from the open.",
    "tier": "LOG",
    "title": "Fill prices are worse than the backtest assumes"
-  },
-  "turnover_mismatch": {
-   "check": "turnover_mismatch",
-   "clean_checks": 0,
-   "clear_after": 1,
-   "consecutive": 2,
-   "detail": "2026-11-03: traded 6.1% of equity vs planned 10.1% (ratio 0.61)",
-   "evidence": {
-    "turnover": {
-     "fill_date": "2026-11-03",
-     "planned": 0.10107675747128021,
-     "ratio": 0.6076970231893261,
-     "realized": 0.06142404462892646
-    }
-   },
-   "first_seen": "2026-11-04",
-   "history": [
-    {
-     "day": "2026-11-04",
-     "detail": "2026-11-03: traded 6.1% of equity vs planned 10.1% (ratio 0.61)",
-     "tier": "LOG"
-    },
-    {
-     "day": "2026-11-05",
-     "detail": "2026-11-03: traded 6.1% of equity vs planned 10.1% (ratio 0.61)",
-     "tier": "LOG"
-    }
-   ],
-   "id": "turnover_mismatch",
-   "last_eval": "2026-11-05",
-   "last_seen": "2026-11-05",
-   "occurrences": 2,
-   "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy smallmid_composite --today 2026-11-05 --no-broker --dry-run",
-   "self_heal": [],
-   "status": "open",
-   "suggested_cause": "Partial fills, rejections, or whole-share rounding.",
-   "tier": "LOG",
-   "title": "Traded amount differs from the plan"
   }
  },
  "history": [
@@ -215,9 +153,18 @@
     "turnover_mismatch"
    ],
    "tier": "LOG"
+  },
+  {
+   "classification": "ok",
+   "day": "2026-11-06",
+   "health": "yellow",
+   "open": [
+    "fill_slippage"
+   ],
+   "tier": "LOG"
   }
  ],
- "last_check": "2026-11-05T20:42:56-05:00",
- "last_session_checked": "2026-11-05",
+ "last_check": "2026-11-06T16:47:06-05:00",
+ "last_session_checked": "2026-11-06",
  "version": 1
 }

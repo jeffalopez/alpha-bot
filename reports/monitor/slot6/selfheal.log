@@ -9,3 +9,5 @@
 2026-11-04T16:47:02-05:00 slot6/smallmid_composite alert_open: turnover_mismatch [LOG] 2026-11-03: traded 6.1% of equity vs planned 10.1% (ratio 0.61) run=41919166240
 2026-11-05T16:47:19-05:00 slot6/smallmid_composite alert_open: engine_alerts [LOG] collared orders unfilled on 3 consecutive runs (['ARCB', 'CARG', 'IIPR', 'SAM']): persistent gap or bad limit? run=42115638419
 2026-11-05T16:47:19-05:00 slot6/smallmid_composite alert_resolve: cash_drag [LOG] clean for 1 consecutive check(s) run=42115638419
+2026-11-06T16:47:06-05:00 slot6/smallmid_composite alert_resolve: engine_alerts [LOG] clean for 1 consecutive check(s) run=42299435368
+2026-11-06T16:47:06-05:00 slot6/smallmid_composite alert_resolve: turnover_mismatch [LOG] clean for 1 consecutive check(s) run=42299435368
