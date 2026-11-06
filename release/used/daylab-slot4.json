@@ -1,9 +1,9 @@
 {
- "age_days": 2.48,
+ "age_days": 2.49,
  "alerts": [],
- "at": "2026-11-06T19:42:55+00:00",
+ "at": "2026-11-06T19:58:31+00:00",
  "job": "daylab/lab",
- "main_sha": "249af6f5c8909668079ea18d17916320bf0cee1e",
+ "main_sha": "ca0b9756575bc0963ea66347df014de34ec43c79",
  "record": {
   "at": "2026-11-04T08:16:54+00:00",
   "name": "release/history/20261104T081654Z-run41796969845",
