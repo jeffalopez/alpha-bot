@@ -1,10 +1,10 @@
 {
- "as_of": "2026-11-05",
+ "as_of": "2026-11-06",
  "auction": {
-  "auction_orders": 7,
-  "expired": 7,
-  "expired_partial": 1,
-  "expired_zero_fill": 6,
+  "auction_orders": 10,
+  "expired": 10,
+  "expired_partial": 2,
+  "expired_zero_fill": 8,
   "orders": [
    {
     "date": "2026-11-02",
@@ -61,6 +61,30 @@
     "qty": 232.0,
     "symbol": "TLT",
     "tif": "opg"
+   },
+   {
+    "date": "2026-11-06",
+    "filled": 0.0,
+    "id": "ab-20261106-slot7-01ebaa-SPY-so11051",
+    "qty": 26.0,
+    "symbol": "SPY",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-06",
+    "filled": 54.0,
+    "id": "ab-20261106-slot7-c4f84d-IWM-so11051",
+    "qty": 72.0,
+    "symbol": "IWM",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-06",
+    "filled": 0.0,
+    "id": "ab-20261106-slot7-c516f6-TLT-so11051",
+    "qty": 239.0,
+    "symbol": "TLT",
+    "tif": "opg"
    }
   ]
  },
@@ -115,6 +139,46 @@
    "symbol": "TLT",
    "taf": 0.0,
    "total": 0.4
+  },
+  {
+   "date": "2026-11-06",
+   "id": "ab-20261106-slot7-01ebaa-SPY-sm11052",
+   "price": 739.595385,
+   "qty": 26.0,
+   "sec": 0.4,
+   "symbol": "SPY",
+   "taf": 0.0,
+   "total": 0.4
+  },
+  {
+   "date": "2026-11-06",
+   "id": "ab-20261106-slot7-c4f84d-IWM-sm11052",
+   "price": 271.82,
+   "qty": 18.0,
+   "sec": 0.11,
+   "symbol": "IWM",
+   "taf": 0.0,
+   "total": 0.11
+  },
+  {
+   "date": "2026-11-06",
+   "id": "ab-20261106-slot7-c4f84d-IWM-so11051",
+   "price": 271.53,
+   "qty": 54.0,
+   "sec": 0.31,
+   "symbol": "IWM",
+   "taf": 0.0,
+   "total": 0.31
+  },
+  {
+   "date": "2026-11-06",
+   "id": "ab-20261106-slot7-c516f6-TLT-sm11052",
+   "price": 81.877741,
+   "qty": 239.0,
+   "sec": 0.41,
+   "symbol": "TLT",
+   "taf": 0.0,
+   "total": 0.41
   }
  ],
  "notes": [],
@@ -151,6 +215,14 @@
    "fees": 2.49,
    "raw": 100371.5,
    "split_value": 0.0
+  },
+  "2026-11-06": {
+   "adjusted": 100505.59,
+   "ca_adjusted": 100509.31,
+   "dividends": 0,
+   "fees": 3.72,
+   "raw": 100509.31,
+   "split_value": 0.0
   }
  },
  "slot": "slot7",
@@ -158,14 +230,14 @@
  "splits": [],
  "strategy": "daylab",
  "totals": {
-  "adjusted_return": 0.0036353,
-  "ca_adjusted_return": 0.0036602,
-  "days": 3,
+  "adjusted_return": 0.00500103,
+  "ca_adjusted_return": 0.00503822,
+  "days": 4,
   "dividends": 0,
   "dividends_unknown": 0,
-  "end": "2026-11-05",
-  "fees": 2.49,
-  "raw_return": 0.0036602,
+  "end": "2026-11-06",
+  "fees": 3.72,
+  "raw_return": 0.00503822,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-11-02"

@@ -1,27 +1,11 @@
 {
- "as_of": "2026-11-05",
+ "as_of": "2026-11-06",
  "auction": {
-  "auction_orders": 120,
-  "expired": 114,
-  "expired_partial": 4,
+  "auction_orders": 122,
+  "expired": 116,
+  "expired_partial": 6,
   "expired_zero_fill": 110,
   "orders": [
-   {
-    "date": "2026-11-02",
-    "filled": 0.0,
-    "id": "ab-20261102-slot6-725a22-PFG-bw",
-    "qty": 87.0,
-    "symbol": "PFG",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-11-02",
-    "filled": 0.0,
-    "id": "ab-20261102-slot6-725a22-PGEN-bw",
-    "qty": 1411.0,
-    "symbol": "PGEN",
-    "tif": "opg"
-   },
    {
     "date": "2026-11-02",
     "filled": 0.0,
@@ -405,11 +389,38 @@
     "qty": 42.0,
     "symbol": "YOU",
     "tif": "opg"
+   },
+   {
+    "date": "2026-11-05",
+    "filled": 148.0,
+    "id": "ab-20261105-slot6-725a22-CARG-bw",
+    "qty": 273.0,
+    "symbol": "CARG",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-05",
+    "filled": 6.0,
+    "id": "ab-20261105-slot6-725a22-IIPR-bw",
+    "qty": 177.0,
+    "symbol": "IIPR",
+    "tif": "opg"
    }
   ]
  },
  "dividends": [],
- "fees": [],
+ "fees": [
+  {
+   "date": "2026-11-05",
+   "id": "ab-20261105-slot6-725a22-YOU-sp",
+   "price": 59.24,
+   "qty": 44.0,
+   "sec": 0.06,
+   "symbol": "YOU",
+   "taf": 0.0,
+   "total": 0.06
+  }
+ ],
  "notes": [],
  "role": "learning_smallmid",
  "series": {
@@ -444,6 +455,14 @@
    "fees": 0,
    "raw": 1001789.49,
    "split_value": 0.0
+  },
+  "2026-11-05": {
+   "adjusted": 970757.26,
+   "ca_adjusted": 970757.32,
+   "dividends": 0,
+   "fees": 0.06,
+   "raw": 970757.32,
+   "split_value": 0.0
   }
  },
  "slot": "slot6",
@@ -451,14 +470,14 @@
  "splits": [],
  "strategy": "smallmid_composite",
  "totals": {
-  "adjusted_return": 0.00178949,
-  "ca_adjusted_return": 0.00178949,
-  "days": 3,
+  "adjusted_return": -0.02924274,
+  "ca_adjusted_return": -0.02924268,
+  "days": 4,
   "dividends": 0,
   "dividends_unknown": 0,
-  "end": "2026-11-04",
-  "fees": 0,
-  "raw_return": 0.00178949,
+  "end": "2026-11-05",
+  "fees": 0.06,
+  "raw_return": -0.02924268,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-10-30"
