@@ -53,16 +53,16 @@
   "version": 1
  },
  "budget": {
-  "as_of": "2026-11-05T21:48:36Z",
+  "as_of": "2026-11-06T01:43:56Z",
   "cap": 2000,
-  "headroom": -444.7,
+  "headroom": -222.8,
   "month": "2026-11",
   "optional_dispatched": [],
   "override": null,
-  "p_cap": 0.9482,
-  "projected": 2161.4,
-  "projected_essential": 2095.4,
-  "reserve": 1413.7,
+  "p_cap": 0.13615,
+  "projected": 1992.3,
+  "projected_essential": 1928.6,
+  "reserve": 1174.8,
   "skipped_jobs": [
    {
     "class": "release",
@@ -138,17 +138,14 @@
    }
   ],
   "tier": "red",
-  "tier_reason": "reserve floor: used 1031 + reserve 1414 >= 2000",
-  "usage": "1,031 of 2,000 (52%)",
-  "used": 1031,
-  "warnings": [
-   "essential jobs alone project to 2095 > 2000: the guard can't prevent a block this month; cut a schedule (fewer slots or runs)"
-  ],
+  "tier_reason": "reserve floor: used 1048 + reserve 1175 >= 2000",
+  "usage": "1,048 of 2,000 (52%)",
+  "used": 1048,
+  "warnings": [],
   "words": [
-   "GitHub Actions minutes this month (2026-11): **1,031 of 2,000 (52%) used**, on course for about **2,161** by month-end. Budget level: \ud83d\udd34 red (only trading and monitoring run).",
-   "Chance of hitting the free limit this month: 94.82% (a 1,414-minute reserve is held back for trading and monitoring).",
-   "To stay under the free limit, 12 non-essential job run(s) were skipped this month (10 release test runs, 2 virtual forward test runs). Trading and monitoring were never skipped.",
-   "Note: essential jobs alone project to 2095 > 2000: the guard can't prevent a block this month; cut a schedule (fewer slots or runs)."
+   "GitHub Actions minutes this month (2026-11): **1,048 of 2,000 (52%) used**, on course for about **1,992** by month-end. Budget level: \ud83d\udd34 red (only trading and monitoring run).",
+   "Chance of hitting the free limit this month: 13.61% (a 1,175-minute reserve is held back for trading and monitoring).",
+   "To stay under the free limit, 12 non-essential job run(s) were skipped this month (10 release test runs, 2 virtual forward test runs). Trading and monitoring were never skipped."
   ]
  },
  "control": {
@@ -165,7 +162,7 @@
   "start": "2026-10-30"
  },
  "day": "2026-11-05",
- "generated_at": "2026-11-05T16:48:55-05:00",
+ "generated_at": "2026-11-05T20:44:09-05:00",
  "health": "yellow",
  "layout": "slots",
  "leaderboard": [
@@ -462,18 +459,6 @@
    "title": "More idle cash than the strategy intends"
   },
   {
-   "consecutive": 3,
-   "detail": "CRL buy +56.3 bps on 2026-11-04; NTAP buy -150.5 bps on 2026-11-04; P buy -153.2 bps on 2026-11-04; RVTY buy -606.5 bps on 2026-11-04; SNPS buy -96.6 bps on 2026-11-04; TLN buy -247.9 bps on 2026-11-04; VST buy -73.3 bps on 2026-11-04",
-   "first_seen": "2026-11-03",
-   "id": "fill_slippage",
-   "last_seen": "2026-11-05",
-   "self_heal": [],
-   "slot": "slot2",
-   "strategy": "stmom_top500_long",
-   "tier": "LOG",
-   "title": "Fill prices are worse than the backtest assumes"
-  },
-  {
    "consecutive": 1,
    "detail": "collared orders unfilled on 3 consecutive runs (['CLX', 'MRNA', 'RBLX']): persistent gap or bad limit?",
    "first_seen": "2026-11-05",
@@ -484,6 +469,18 @@
    "strategy": "stmom_top500_long",
    "tier": "LOG",
    "title": "The engine raised alerts during its run"
+  },
+  {
+   "consecutive": 3,
+   "detail": "CRL buy +56.3 bps on 2026-11-04; NTAP buy -150.5 bps on 2026-11-04; P buy -153.2 bps on 2026-11-04; RVTY buy -606.5 bps on 2026-11-04; SNPS buy -96.6 bps on 2026-11-04; TLN buy -247.9 bps on 2026-11-04; VST buy -73.3 bps on 2026-11-04",
+   "first_seen": "2026-11-03",
+   "id": "fill_slippage",
+   "last_seen": "2026-11-05",
+   "self_heal": [],
+   "slot": "slot2",
+   "strategy": "stmom_top500_long",
+   "tier": "LOG",
+   "title": "Fill prices are worse than the backtest assumes"
   },
   {
    "consecutive": 1,
@@ -529,6 +526,18 @@
    "title": "Fill prices are worse than the backtest assumes"
   },
   {
+   "consecutive": 1,
+   "detail": "collared orders unfilled on 3 consecutive runs (['ARCB', 'CARG', 'IIPR', 'SAM']): persistent gap or bad limit?",
+   "first_seen": "2026-11-05",
+   "id": "engine_alerts",
+   "last_seen": "2026-11-05",
+   "self_heal": [],
+   "slot": "slot6",
+   "strategy": "smallmid_composite",
+   "tier": "LOG",
+   "title": "The engine raised alerts during its run"
+  },
+  {
    "consecutive": 3,
    "detail": "GFF buy -113.7 bps on 2026-11-03; PGEN buy -234.3 bps on 2026-11-03; SPB buy -112.8 bps on 2026-11-03; VCTR buy +123.0 bps on 2026-11-03; YETI buy -137.0 bps on 2026-11-03",
    "first_seen": "2026-11-03",
@@ -551,18 +560,6 @@
    "strategy": "smallmid_composite",
    "tier": "LOG",
    "title": "Traded amount differs from the plan"
-  },
-  {
-   "consecutive": 1,
-   "detail": "collared orders unfilled on 3 consecutive runs (['ARCB', 'CARG', 'IIPR', 'SAM']): persistent gap or bad limit?",
-   "first_seen": "2026-11-05",
-   "id": "engine_alerts",
-   "last_seen": "2026-11-05",
-   "self_heal": [],
-   "slot": "slot6",
-   "strategy": "smallmid_composite",
-   "tier": "LOG",
-   "title": "The engine raised alerts during its run"
   },
   {
    "detail": "2026-11-02 o_iwm IWM: expired, filled 78 of 106; 2026-11-02 o_tlt TLT: expired, filled 0 of 365",
@@ -611,9 +608,9 @@
     "source": "last-green"
    },
    "monitor-combined": {
-    "age_days": 1.56,
+    "age_days": 1.73,
     "alerts": [],
-    "at": "2026-11-05T21:47:57+00:00",
+    "at": "2026-11-06T01:43:40+00:00",
     "record": "release/history/20261104T081654Z-run41796969845",
     "ref": "b6a5a83052647245eb59b7526d827a5c6b3ea646",
     "released_at": "2026-11-04T08:16:54+00:00",
@@ -621,9 +618,9 @@
     "source": "last-green"
    },
    "monitor-slot1": {
-    "age_days": 1.56,
+    "age_days": 1.73,
     "alerts": [],
-    "at": "2026-11-05T21:46:47+00:00",
+    "at": "2026-11-06T01:42:38+00:00",
     "record": "release/history/20261104T081654Z-run41796969845",
     "ref": "b6a5a83052647245eb59b7526d827a5c6b3ea646",
     "released_at": "2026-11-04T08:16:54+00:00",
@@ -631,9 +628,9 @@
     "source": "last-green"
    },
    "monitor-slot2": {
-    "age_days": 1.56,
+    "age_days": 1.73,
     "alerts": [],
-    "at": "2026-11-05T21:46:48+00:00",
+    "at": "2026-11-06T01:42:38+00:00",
     "record": "release/history/20261104T081654Z-run41796969845",
     "ref": "b6a5a83052647245eb59b7526d827a5c6b3ea646",
     "released_at": "2026-11-04T08:16:54+00:00",
@@ -641,9 +638,9 @@
     "source": "last-green"
    },
    "monitor-slot3": {
-    "age_days": 1.56,
+    "age_days": 1.73,
     "alerts": [],
-    "at": "2026-11-05T21:46:48+00:00",
+    "at": "2026-11-06T01:42:38+00:00",
     "record": "release/history/20261104T081654Z-run41796969845",
     "ref": "b6a5a83052647245eb59b7526d827a5c6b3ea646",
     "released_at": "2026-11-04T08:16:54+00:00",
@@ -651,9 +648,9 @@
     "source": "last-green"
    },
    "monitor-slot5": {
-    "age_days": 1.56,
+    "age_days": 1.73,
     "alerts": [],
-    "at": "2026-11-05T21:46:48+00:00",
+    "at": "2026-11-06T01:42:39+00:00",
     "record": "release/history/20261104T081654Z-run41796969845",
     "ref": "b6a5a83052647245eb59b7526d827a5c6b3ea646",
     "released_at": "2026-11-04T08:16:54+00:00",
@@ -661,9 +658,9 @@
     "source": "last-green"
    },
    "monitor-slot6": {
-    "age_days": 1.56,
+    "age_days": 1.73,
     "alerts": [],
-    "at": "2026-11-05T21:46:49+00:00",
+    "at": "2026-11-06T01:42:38+00:00",
     "record": "release/history/20261104T081654Z-run41796969845",
     "ref": "b6a5a83052647245eb59b7526d827a5c6b3ea646",
     "released_at": "2026-11-04T08:16:54+00:00",
@@ -671,9 +668,9 @@
     "source": "last-green"
    },
    "monitor-slot8": {
-    "age_days": 1.56,
+    "age_days": 1.73,
     "alerts": [],
-    "at": "2026-11-05T21:46:51+00:00",
+    "at": "2026-11-06T01:42:40+00:00",
     "record": "release/history/20261104T081654Z-run41796969845",
     "ref": "b6a5a83052647245eb59b7526d827a5c6b3ea646",
     "released_at": "2026-11-04T08:16:54+00:00",
@@ -681,9 +678,9 @@
     "source": "last-green"
    },
    "monitor-slot9": {
-    "age_days": 1.56,
+    "age_days": 1.73,
     "alerts": [],
-    "at": "2026-11-05T21:46:48+00:00",
+    "at": "2026-11-06T01:42:40+00:00",
     "record": "release/history/20261104T081654Z-run41796969845",
     "ref": "b6a5a83052647245eb59b7526d827a5c6b3ea646",
     "released_at": "2026-11-04T08:16:54+00:00",
@@ -779,7 +776,7 @@
    "run_id": "42054953680"
   },
   "latest": {
-   "age_days": 1.56,
+   "age_days": 1.73,
    "record": "release/history/20261104T081654Z-run41796969845",
    "released_at": "2026-11-04T08:16:54+00:00",
    "sha": "b6a5a83052647245eb59b7526d827a5c6b3ea646",
@@ -966,16 +963,6 @@
      "title": "More idle cash than the strategy intends"
     },
     {
-     "consecutive": 3,
-     "detail": "CRL buy +56.3 bps on 2026-11-04; NTAP buy -150.5 bps on 2026-11-04; P buy -153.2 bps on 2026-11-04; RVTY buy -606.5 bps on 2026-11-04; SNPS buy -96.6 bps on 2026-11-04; TLN buy -247.9 bps on 2026-11-04; VST buy -73.3 bps on 2026-11-04",
-     "first_seen": "2026-11-03",
-     "id": "fill_slippage",
-     "last_seen": "2026-11-05",
-     "self_heal": [],
-     "tier": "LOG",
-     "title": "Fill prices are worse than the backtest assumes"
-    },
-    {
      "consecutive": 1,
      "detail": "collared orders unfilled on 3 consecutive runs (['CLX', 'MRNA', 'RBLX']): persistent gap or bad limit?",
      "first_seen": "2026-11-05",
@@ -984,6 +971,16 @@
      "self_heal": [],
      "tier": "LOG",
      "title": "The engine raised alerts during its run"
+    },
+    {
+     "consecutive": 3,
+     "detail": "CRL buy +56.3 bps on 2026-11-04; NTAP buy -150.5 bps on 2026-11-04; P buy -153.2 bps on 2026-11-04; RVTY buy -606.5 bps on 2026-11-04; SNPS buy -96.6 bps on 2026-11-04; TLN buy -247.9 bps on 2026-11-04; VST buy -73.3 bps on 2026-11-04",
+     "first_seen": "2026-11-03",
+     "id": "fill_slippage",
+     "last_seen": "2026-11-05",
+     "self_heal": [],
+     "tier": "LOG",
+     "title": "Fill prices are worse than the backtest assumes"
     },
     {
      "consecutive": 1,
@@ -1447,6 +1444,16 @@
    ],
    "open_alerts_detail": [
     {
+     "consecutive": 1,
+     "detail": "collared orders unfilled on 3 consecutive runs (['ARCB', 'CARG', 'IIPR', 'SAM']): persistent gap or bad limit?",
+     "first_seen": "2026-11-05",
+     "id": "engine_alerts",
+     "last_seen": "2026-11-05",
+     "self_heal": [],
+     "tier": "LOG",
+     "title": "The engine raised alerts during its run"
+    },
+    {
      "consecutive": 3,
      "detail": "GFF buy -113.7 bps on 2026-11-03; PGEN buy -234.3 bps on 2026-11-03; SPB buy -112.8 bps on 2026-11-03; VCTR buy +123.0 bps on 2026-11-03; YETI buy -137.0 bps on 2026-11-03",
      "first_seen": "2026-11-03",
@@ -1465,16 +1472,6 @@
      "self_heal": [],
      "tier": "LOG",
      "title": "Traded amount differs from the plan"
-    },
-    {
-     "consecutive": 1,
-     "detail": "collared orders unfilled on 3 consecutive runs (['ARCB', 'CARG', 'IIPR', 'SAM']): persistent gap or bad limit?",
-     "first_seen": "2026-11-05",
-     "id": "engine_alerts",
-     "last_seen": "2026-11-05",
-     "self_heal": [],
-     "tier": "LOG",
-     "title": "The engine raised alerts during its run"
     }
    ],
    "paper_adjustments": {

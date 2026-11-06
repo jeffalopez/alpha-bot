@@ -1,27 +1,27 @@
 # alpha-bot dashboard
 
-_Updated Thu 5 Nov, 4:48 pm ET. Paper money only: no real money is at risk._
+_Updated Thu 5 Nov, 8:44 pm ET. Paper money only: no real money is at risk._
 
 ## Today (Thu 5 Nov)
 
 _One line per account: what it did, what it holds now, how it moved, anything unusual, and its health._
 
-- ✅ **Main: S&P 500 + risk dial**: No trades needed today. Holds SPY 96%, T-bills 3%, cash 1%. Today -4.5% (control -4.6%). Health: all good. [Today's report](reports/slot1/2026-11-05.md)
-- ⚠️ **Recent-winner big stocks**: Bought 6 different holdings (biggest: 133 shares of MRNA); 0 of 6 opening orders filled in full; 6 of 6 filled in full after the open. Holds 76 positions; biggest ACN 5%, MDT 5%, TSLA 5%, cash 4%. Today -4.1% (control -4.6%). 6 opening orders expired unfilled (the paper broker has no real opening auction); the post-open pass placed them again after the open. Finished the trade from Wed 4 Nov (retried what hadn't filled). Health: ⚠️ More idle cash than the strategy intends; the bot is fixing it. [Today's report](reports/slot2/2026-11-05.md)
-- ⚠️ **Quality big companies**: No trades needed today. Holds 50 positions; biggest TPR 2%, DPZ 2%, CMG 2%, cash 3%. Today -4.3% (control -4.6%). Health: ⚠️ Fill prices are worse than the backtest assumes; the bot is fixing it. [Today's report](reports/slot3/2026-11-05.md)
-- ⚠️ **Day-trade lab 4**: Sold 43 shares of QQQ at this morning's open (-$1,149 on the overnight hold); bought 80 shares of QQQ and some SPY at the close, to sell at the next open. Holds overnight: QQQ 52%, SPY 27%, cash 21%. Today -1.1% (control -4.6%). Day-trade lab: it buys at the close and sells the next morning, to learn what overnight trades really cost. 1 order didn't fill (or hasn't yet). Sold later than planned this morning (kept out of the cost study). Health: ⚠️ entry_not_filled; the bot is fixing it. [Today's report](reports/slot4/2026-11-05-pm.md)
-- ⚠️ **Growth mix, 3x funds**: No trades needed today. Holds 5 positions; biggest UPRO 56%, SPY 16%, commodities 15%, cash 1%. Today -9.4% (control -4.6%). Health: ⚠️ Fill prices are worse than the backtest assumes; the bot is fixing it. [Today's report](reports/slot5/2026-11-05.md)
-- ⚠️ **Small and mid-size firms**: Bought 6 different holdings (biggest: 71 shares of ARCB); sold 44 shares of YOU; 0 of 7 opening orders filled in full; 7 of 7 filled in full after the open. Holds 99 positions; biggest ECPG 1%, PGNY 1%, GRND 1%, cash 3%. Today -3.3% (control -4.6%). 2 orders only partly filled (the paper broker fills part of some opening orders); the post-open pass placed the rest again after the open. 5 opening orders expired unfilled (the paper broker has no real opening auction); the post-open pass placed them again after the open. Finished the trade from Wed 4 Nov (retried what hadn't filled). Health: ⚠️ Fill prices are worse than the backtest assumes; the bot is fixing it. [Today's report](reports/slot6/2026-11-05.md)
-- ⚠️ **Day-trade lab 7**: Sold 232 shares of long Treasuries (TLT) and some IWM at this morning's open (-$201 on the overnight hold); bought 239 shares of long Treasuries (TLT), some IWM and some SPY at the close, to sell at the next open. Holds overnight: long Treasuries 20%, IWM 19%, SPY 19%, cash 42%. Today -0.2% (control -4.6%). Day-trade lab: it buys at the close and sells the next morning, to learn what overnight trades really cost. 2 orders didn't fill (or hasn't yet). Sold later than planned this morning (kept out of the cost study). Health: ⚠️ entry_not_filled; the bot is fixing it. [Today's report](reports/slot7/2026-11-05-pm.md)
-- ⚠️ **Balanced fund mix**: No trades needed today. Holds 4 positions; biggest SPY 59%, T-bills 28%, EFA 7%, cash 1%. Today -3.0% (control -4.6%). Health: ⚠️ Fill prices are worse than the backtest assumes; the bot is fixing it. [Today's report](reports/slot8/2026-11-05.md)
-- ✅ **Control: plain S&P 500**: No trades needed today. Holds SPY 98%, cash 2%. Today -4.6%. Health: all good. [Today's report](reports/slot9/2026-11-05.md)
+- ✅ **Main: S&P 500 + risk dial**: No trades needed today. Holds SPY 96%, T-bills 3%, cash 1%. Today -4.1% (control -4.3%). Health: all good. [Today's report](reports/slot1/2026-11-05.md)
+- ⚠️ **Recent-winner big stocks**: Bought 6 different holdings (biggest: 133 shares of MRNA); 0 of 6 opening orders filled in full; 6 of 6 filled in full after the open. Holds 76 positions; biggest ACN 5%, MDT 5%, TSLA 5%, cash 4%. Today -3.7% (control -4.3%). 6 opening orders expired unfilled (the paper broker has no real opening auction); the post-open pass placed them again after the open. Finished the trade from Wed 4 Nov (retried what hadn't filled). Health: ⚠️ More idle cash than the strategy intends; the bot is fixing it. [Today's report](reports/slot2/2026-11-05.md)
+- ⚠️ **Quality big companies**: No trades needed today. Holds 50 positions; biggest TPR 2%, DPZ 2%, CMG 2%, cash 3%. Today -4.3% (control -4.3%). Health: ⚠️ Fill prices are worse than the backtest assumes; the bot is fixing it. [Today's report](reports/slot3/2026-11-05.md)
+- ⚠️ **Day-trade lab 4**: Sold 43 shares of QQQ at this morning's open (-$1,149 on the overnight hold); bought 80 shares of QQQ and some SPY at the close, to sell at the next open. Holds overnight: QQQ 52%, SPY 27%, cash 21%. Today -1.1% (control -4.3%). Day-trade lab: it buys at the close and sells the next morning, to learn what overnight trades really cost. 1 order didn't fill (or hasn't yet). Sold later than planned this morning (kept out of the cost study). Health: ⚠️ entry_not_filled; the bot is fixing it. [Today's report](reports/slot4/2026-11-05-pm.md)
+- ⚠️ **Growth mix, 3x funds**: No trades needed today. Holds 5 positions; biggest UPRO 56%, SPY 16%, commodities 15%, cash 1%. Today -8.9% (control -4.3%). Health: ⚠️ Fill prices are worse than the backtest assumes; the bot is fixing it. [Today's report](reports/slot5/2026-11-05.md)
+- ⚠️ **Small and mid-size firms**: Bought 6 different holdings (biggest: 71 shares of ARCB); sold 44 shares of YOU; 0 of 7 opening orders filled in full; 7 of 7 filled in full after the open. Holds 99 positions; biggest ECPG 1%, PGNY 1%, SEZL 1%, cash 3%. Today -3.4% (control -4.3%). 2 orders only partly filled (the paper broker fills part of some opening orders); the post-open pass placed the rest again after the open. 5 opening orders expired unfilled (the paper broker has no real opening auction); the post-open pass placed them again after the open. Finished the trade from Wed 4 Nov (retried what hadn't filled). Health: ⚠️ The engine raised alerts during its run; the bot is fixing it. [Today's report](reports/slot6/2026-11-05.md)
+- ⚠️ **Day-trade lab 7**: Sold 232 shares of long Treasuries (TLT) and some IWM at this morning's open (-$201 on the overnight hold); bought 239 shares of long Treasuries (TLT), some IWM and some SPY at the close, to sell at the next open. Holds overnight: long Treasuries 20%, IWM 19%, SPY 19%, cash 42%. Today -0.2% (control -4.3%). Day-trade lab: it buys at the close and sells the next morning, to learn what overnight trades really cost. 2 orders didn't fill (or hasn't yet). Sold later than planned this morning (kept out of the cost study). Health: ⚠️ entry_not_filled; the bot is fixing it. [Today's report](reports/slot7/2026-11-05-pm.md)
+- ⚠️ **Balanced fund mix**: No trades needed today. Holds 4 positions; biggest SPY 59%, T-bills 28%, EFA 7%, cash 1%. Today -2.8% (control -4.3%). Health: ⚠️ Fill prices are worse than the backtest assumes; the bot is fixing it. [Today's report](reports/slot8/2026-11-05.md)
+- ✅ **Control: plain S&P 500**: No trades needed today. Holds SPY 98%, cash 2%. Today -4.3%. Health: all good. [Today's report](reports/slot9/2026-11-05.md)
 
 ### What we learned today
 
 - Day-trade labs: their 6 fills came in on average 28.1 basis points (0.28%) worse than the official auction price.
 - Overnight round trips closed today: 3. Paper results were 110.2 bp below what the official auction prices alone would give (this gap is what the labs measure).
 - Orders: 0 of 13 filled in full at the open across the trading accounts (2 partly, 11 not at all: paper has no real opening auction); the post-open pass then filled 13 of 13 in full.
-- Best day vs the control: Balanced fund mix (+1.63%); weakest: Growth mix, 3x funds (-4.85%). One day is noise; the weekly review looks at trends.
+- Best day vs the control: Balanced fund mix (+1.49%); weakest: Growth mix, 3x funds (-4.62%). One day is noise; the weekly review looks at trends.
 
 ## 7 of 9 need attention ⚠️ (the bot is fixing it)
 
@@ -161,7 +161,7 @@ _"vs S&P 500" is the account's return minus the S&P 500's over the same days. Bl
 | Worst drop | -1.5% |
 | Status | ⚠️ needs attention (being fixed) |
 
-**Note:** Fill prices are worse than the backtest assumes (+2 more): noted only; trading carries on.
+**Note:** The engine raised alerts during its run (+2 more): noted only; trading carries on.
 
 **Paper vs a real account:** Includes $0.00 of dividends the paper broker didn't pay; 114 of 120 auction orders expired on paper (no real auction).
 
@@ -256,9 +256,9 @@ No weekly review yet. The bot writes one each weekend once the accounts have tra
 
 ## GitHub Actions minutes
 
-**1,031 of 2,000 (52%)** free minutes used this month.
+**1,048 of 2,000 (52%)** free minutes used this month.
 
-On course for about **2,161** by month-end. Budget: 🔴 very tight: only trading and monitoring run.
+On course for about **1,992** by month-end. Budget: 🔴 very tight: only trading and monitoring run.
 
 12 non-essential job run(s) were skipped to stay free; trading and monitoring never are.
 
