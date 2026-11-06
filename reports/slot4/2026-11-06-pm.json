@@ -1,0 +1,18 @@
+{
+ "entry_status": "before_window",
+ "equity": 100516.06,
+ "events": [],
+ "measured": 0,
+ "mode": "execute",
+ "now": "2026-11-06T14:44:25-05:00",
+ "orders": [],
+ "phase": "auto",
+ "reconciliation": {
+  "broker": {},
+  "expected": {},
+  "mismatch": {}
+ },
+ "session": "2026-11-06",
+ "slot": "slot4",
+ "status": "ok"
+}
