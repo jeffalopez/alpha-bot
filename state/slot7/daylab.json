@@ -23,6 +23,7 @@
   },
   "2026-11-06": {
    "am": 100295.56,
+   "pm": 100509.31,
    "repair": 100511.71
   }
  },
@@ -584,9 +585,9 @@
   },
   {
    "cid": "ab-20261106-slot7-01ebaa-SPY-sm11052",
-   "fill_px": null,
-   "filled_at": null,
-   "filled_qty": 0.0,
+   "fill_px": 739.595385,
+   "filled_at": "2026-11-06T15:02:24.897720+00:00",
+   "filled_qty": 26.0,
    "kind": "exit",
    "late": true,
    "lot": "ab-20261105-slot7-01ebaa-SPY-bcls",
@@ -595,7 +596,7 @@
    "session": "2026-11-06",
    "side": "sell",
    "sleeve": "r_spy",
-   "status": "accepted",
+   "status": "filled",
    "submitted": true,
    "submitted_at": "2026-11-06T10:02:21-05:00",
    "symbol": "SPY",
@@ -603,9 +604,9 @@
   },
   {
    "cid": "ab-20261106-slot7-c4f84d-IWM-sm11052",
-   "fill_px": null,
-   "filled_at": null,
-   "filled_qty": 0.0,
+   "fill_px": 271.82,
+   "filled_at": "2026-11-06T15:02:22.355183+00:00",
+   "filled_qty": 18.0,
    "kind": "exit",
    "late": true,
    "lot": "ab-20261105-slot7-c4f84d-IWM-bcls",
@@ -614,7 +615,7 @@
    "session": "2026-11-06",
    "side": "sell",
    "sleeve": "o_iwm",
-   "status": "accepted",
+   "status": "filled",
    "submitted": true,
    "submitted_at": "2026-11-06T10:02:21-05:00",
    "symbol": "IWM",
@@ -622,9 +623,9 @@
   },
   {
    "cid": "ab-20261106-slot7-c516f6-TLT-sm11052",
-   "fill_px": null,
-   "filled_at": null,
-   "filled_qty": 0.0,
+   "fill_px": 81.877741,
+   "filled_at": "2026-11-06T15:02:26.245321+00:00",
+   "filled_qty": 239.0,
    "kind": "exit",
    "late": true,
    "lot": "ab-20261105-slot7-c516f6-TLT-bcls",
@@ -633,7 +634,7 @@
    "session": "2026-11-06",
    "side": "sell",
    "sleeve": "o_tlt",
-   "status": "accepted",
+   "status": "filled",
    "submitted": true,
    "submitted_at": "2026-11-06T10:02:21-05:00",
    "symbol": "TLT",
@@ -641,7 +642,7 @@
   }
  ],
  "params": {},
- "runs": 19,
+ "runs": 20,
  "sessions": {
   "2026-11-02": {
    "decision": {
