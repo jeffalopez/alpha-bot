@@ -146,7 +146,7 @@
   "halt_safe": false,
   "resync": false
  },
- "generated_at": "2026-11-05T16:47:20-05:00",
+ "generated_at": "2026-11-05T20:43:04-05:00",
  "health": "yellow",
  "last_successful_run": {
   "report": "reports/slot8/2026-11-05.json",
@@ -179,11 +179,11 @@
    "weighted_bps": 21.062642596523116
   },
   "holdings": {
-   "cash_drag": 0.004118217883816368,
-   "cash_weight": 0.014118217883816368,
+   "cash_drag": 0.004089001318244906,
+   "cash_weight": 0.014089001318244906,
    "drift_limit": 0.1,
    "max_drift": {
-    "drift": -0.011551203242053387,
+    "drift": -0.01081582805927117,
     "symbol": "SPY"
    },
    "source": "broker",
@@ -194,10 +194,10 @@
     "SPY": 0.6013935905174442
    },
    "weights": {
-    "BIL": 0.27601667083997133,
-    "DBC": 0.045036736498297855,
-    "EFA": 0.07498598377423672,
-    "SPY": 0.5898423872753908
+    "BIL": 0.27550572174472554,
+    "DBC": 0.04485801115412762,
+    "EFA": 0.0749695032816691,
+    "SPY": 0.5905777624581731
    }
   },
   "score_input_psi": "not applicable (no logged score inputs for this strategy)",
@@ -215,7 +215,7 @@
    "realized": 0.006712134604196062
   }
  },
- "monitor_run_id": "42115638419",
+ "monitor_run_id": "42145598666",
  "open_alerts": [
   "fill_slippage"
  ],
@@ -263,7 +263,7 @@
  "today": {
   "calendar": "broker",
   "crosscheck": {
-   "elapsed_s": 0.1752460809999974,
+   "elapsed_s": 0.19132344700000203,
    "errors": {
     "alpaca": "HTTPError: 403 Client Error: Forbidden for url: https://data.alpaca.markets/v2/stocks/bars?symbols=BIL%2CDBC%2CEFA%2CSPY&timeframe=1Day&start=2026-10-26&end=2026-11-05&adjustment=all&feed=sip&limit=10000"
    },
@@ -279,7 +279,7 @@
  "today_broker": {
   "cash": 13742.24,
   "day_returns": null,
-  "equity": 973369.31,
+  "equity": 975387.8,
   "last_equity": 1003173.82907453,
   "orders": []
  },
