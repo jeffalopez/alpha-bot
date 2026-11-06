@@ -86,7 +86,7 @@
   "halt_safe": false,
   "resync": false
  },
- "generated_at": "2026-11-05T16:47:13-05:00",
+ "generated_at": "2026-11-05T20:43:07-05:00",
  "health": "green",
  "last_successful_run": {
   "report": "reports/slot9/2026-11-05.json",
@@ -112,11 +112,11 @@
    "weighted_bps": 29.089820600695727
   },
   "holdings": {
-   "cash_drag": 0.007172002660967647,
-   "cash_weight": 0.017172002660967647,
+   "cash_drag": 0.007111951196334914,
+   "cash_weight": 0.017111951196334914,
    "drift_limit": 0.1,
    "max_drift": {
-    "drift": -0.01717200441031641,
+    "drift": -0.01711195017737477,
     "symbol": "SPY"
    },
    "source": "broker",
@@ -124,7 +124,7 @@
     "SPY": 1.0
    },
    "weights": {
-    "SPY": 0.9828279955896836
+    "SPY": 0.9828880498226252
    }
   },
   "score_input_psi": "not applicable (no logged score inputs for this strategy)",
@@ -142,7 +142,7 @@
    "realized": 0.00034580092175387814
   }
  },
- "monitor_run_id": "42115638419",
+ "monitor_run_id": "42145598666",
  "open_alerts": [],
  "open_alerts_detail": [],
  "role": "control",
@@ -177,7 +177,7 @@
  "today": {
   "calendar": "broker",
   "crosscheck": {
-   "elapsed_s": 0.12157204300000046,
+   "elapsed_s": 0.20897249699999776,
    "errors": {
     "alpaca": "HTTPError: 403 Client Error: Forbidden for url: https://data.alpaca.markets/v2/stocks/bars?symbols=SPY&timeframe=1Day&start=2026-10-26&end=2026-11-05&adjustment=all&feed=sip&limit=10000"
    },
@@ -193,7 +193,7 @@
  "today_broker": {
   "cash": 16491.26,
   "day_returns": null,
-  "equity": 960357.41,
+  "equity": 963727.62,
   "last_equity": 1006649.40982139,
   "orders": []
  },
