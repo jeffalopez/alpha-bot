@@ -40,3 +40,6 @@ Every fill worse than 25 bps vs the official open must be explained in writing: 
 | 2026-11-03 | ab-20261103-slot6-725a22-SPB-bp | SPB | buy | 85.969464 | 86.95 | -112.77 | 1589.007 | **no** |
 | 2026-11-03 | ab-20261103-slot6-725a22-VCTR-bw | VCTR | buy | 116.01 | 114.6 | 123.037 | 3636.676 | **no** |
 | 2026-11-03 | ab-20261103-slot6-725a22-YETI-bw | YETI | buy | 45.43 | 45.27 | 35.343 | 1754.783 | **no** |
+| 2026-11-05 | ab-20261105-slot6-725a22-CARG-bp | CARG | buy | 36.219593 | 36.77 | -149.689 | 522.325 | **no** |
+| 2026-11-05 | ab-20261105-slot6-725a22-CARG-bw | CARG | buy | 37.0 | 36.77 | 62.551 |  | **no** |
+| 2026-11-05 | ab-20261105-slot6-725a22-IIPR-bw | IIPR | buy | 57.16 | 56.95 | 36.874 |  | **no** |
