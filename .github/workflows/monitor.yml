@@ -103,7 +103,8 @@ jobs:
       ran: ${{ steps.t.outputs.tests_rc != '' }}
       sha: ${{ steps.release.outputs.sha }}
       # 'false' only on positive evidence (refused practice run; scheduled run on a non-session); empty = run
-      go: ${{ (steps.practice.outputs.run == 'false' || (github.event_name == 'schedule' && steps.pre.outputs.session == 'false')) && 'false' || 'true' }}
+      # ... or a scheduled run that finds today's monitor already complete (steps.dup: the dispatcher's on-time run)
+      go: ${{ (steps.practice.outputs.run == 'false' || (github.event_name == 'schedule' && (steps.pre.outputs.session == 'false' || steps.dup.outputs.skip == 'true'))) && 'false' || 'true' }}
     steps:
       # Code = the verified release (src/alpha_bot/ops/release.py), never main HEAD: this first checkout only
       # provides git credentials and the resolver's fallback copy; the second one is the code that runs.
@@ -131,6 +132,43 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
         with:
           ref: ${{ steps.release.outputs.ref }}
+      # Scheduled duplicate? (2026-11-06: GitHub's 21:30 cron fires ~4 h late, after the cloud dispatcher's on-time
+      # 21:46 run already monitored the day: ~12 billed min/weekday for nothing, which pushed the month into the
+      # RED budget tier and blocked releases.) Skip (go=false) only on positive evidence that today's monitor
+      # COMPLETED after the close: health.json (written last, by the combined job) is for today's ET date and was
+      # generated at/after 16:30 ET, and on Fridays the weekly digest for today exists. Inline (main's copy, not the
+      # release's) so it applies at once; fail open: any error = run as before.
+      - name: Already monitored today? (scheduled duplicate)
+        id: dup
+        if: github.event_name == 'schedule'
+        continue-on-error: true
+        timeout-minutes: 2
+        run: |
+          git fetch -q --depth=1 origin paper-reports:refs/remotes/origin/paper-reports || exit 0
+          git show origin/paper-reports:health.json > "$RUNNER_TEMP/dup_health.json" 2>/dev/null || exit 0
+          python3 - "$RUNNER_TEMP/dup_health.json" <<'PY' || echo "[dup] check failed: run as before (fail open)"
+          import json, os, subprocess, sys
+          from datetime import datetime, time
+          from zoneinfo import ZoneInfo
+          ny = ZoneInfo("America/New_York")
+          now = datetime.fromisoformat(os.environ["DUP_NOW"]) if os.environ.get("DUP_NOW") else datetime.now(ny)
+          now = now.astimezone(ny)
+          today = now.date()
+          h = json.load(open(sys.argv[1]))
+          gen = datetime.fromisoformat(h["generated_at"]).astimezone(ny)
+          why = None
+          if h.get("day") != str(today) or gen.date() != today or gen.time() < time(16, 30):
+              why = f"no completed monitor for {today} yet (health.json day {h.get('day')}, generated {gen:%F %H:%M} ET)"
+          elif now.weekday() == 4 and subprocess.run(["git", "cat-file", "-e",
+                                                       f"origin/paper-reports:reports/weekly/{today}.md"]).returncode:
+              why = f"Friday: the weekly digest for {today} is missing"
+          if why:
+              print(f"[dup] run: {why}")
+          else:
+              print(f"::notice title=Already monitored::today's monitor completed at {gen:%H:%M} ET; skipping this scheduled duplicate")
+              with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+                  f.write("skip=true\n")
+          PY
       - name: Budget guard (practice run)
         id: practice
         if: github.event_name == 'workflow_dispatch' && !inputs.fallback
@@ -144,7 +182,7 @@ jobs:
         run: PYTHONPATH=src python3 -m alpha_bot.ops.budget check --job manual --cost "$PRACTICE_COST" --github-output
       - name: Pre-check (market session? a verified self-test result to reuse?)
         id: pre
-        if: steps.practice.outputs.run != 'false'
+        if: steps.practice.outputs.run != 'false' && steps.dup.outputs.skip != 'true'
         continue-on-error: true    # fail open: no output = a session, and pytest runs
         timeout-minutes: 3
         env:
@@ -156,7 +194,7 @@ jobs:
             --release-used "$RUNNER_TEMP/release_used.json" --ref origin/paper-reports
       - name: Budget guard
         id: budget
-        if: ${{ (github.event_name == 'schedule' || inputs.selftest) && steps.practice.outputs.run != 'false' && steps.pre.outputs.reuse != 'true' && !(github.event_name == 'schedule' && steps.pre.outputs.session == 'false') }}
+        if: ${{ (github.event_name == 'schedule' || inputs.selftest) && steps.practice.outputs.run != 'false' && steps.dup.outputs.skip != 'true' && steps.pre.outputs.reuse != 'true' && !(github.event_name == 'schedule' && steps.pre.outputs.session == 'false') }}
         env:
           GITHUB_TOKEN: ${{ github.token }}
           BUDGET_OVERRIDE: ${{ vars.BUDGET_OVERRIDE }}
