@@ -194,7 +194,7 @@
   "halt_safe": false,
   "resync": false
  },
- "generated_at": "2026-11-05T16:47:14-05:00",
+ "generated_at": "2026-11-05T20:43:01-05:00",
  "health": "yellow",
  "last_successful_run": {
   "report": "reports/slot5/2026-11-05.json",
@@ -251,11 +251,11 @@
    "weighted_bps": 67.93330176896806
   },
   "holdings": {
-   "cash_drag": 0.003832095620846531,
-   "cash_weight": 0.013832095620846531,
+   "cash_drag": 0.0037463680260761377,
+   "cash_weight": 0.013746368026076138,
    "drift_limit": 0.1,
    "max_drift": {
-    "drift": -0.02249865916163063,
+    "drift": -0.02009789173981502,
     "symbol": "UPRO"
    },
    "source": "broker",
@@ -267,11 +267,11 @@
     "UPRO": 0.5787204561005526
    },
    "weights": {
-    "DBC": 0.14650428240952112,
-    "EFA": 0.01914432819477076,
-    "EFO": 0.10494934312014063,
-    "SPY": 0.1593481561624645,
-    "UPRO": 0.5562217969389219
+    "DBC": 0.14531922602107733,
+    "EFA": 0.0190609404848014,
+    "EFO": 0.1042988954219001,
+    "SPY": 0.15895200661733805,
+    "UPRO": 0.5586225643607375
    }
   },
   "score_input_psi": "not applicable (no logged score inputs for this strategy)",
@@ -289,7 +289,7 @@
    "realized": 0.028199800257004734
   }
  },
- "monitor_run_id": "42115638419",
+ "monitor_run_id": "42145598666",
  "open_alerts": [
   "fill_slippage"
  ],
@@ -337,7 +337,7 @@
  "today": {
   "calendar": "broker",
   "crosscheck": {
-   "elapsed_s": 0.10755666000000019,
+   "elapsed_s": 0.14441256699999627,
    "errors": {
     "alpaca": "HTTPError: 403 Client Error: Forbidden for url: https://data.alpaca.markets/v2/stocks/bars?symbols=DBC%2CEFA%2CEFO%2CSPY%2CUPRO&timeframe=1Day&start=2026-10-26&end=2026-11-05&adjustment=all&feed=sip&limit=10000"
    },
@@ -353,7 +353,7 @@
  "today_broker": {
   "cash": 12641.11,
   "day_returns": null,
-  "equity": 913896.95,
+  "equity": 919596.36,
   "last_equity": 1009212.9357450532,
   "orders": []
  },
