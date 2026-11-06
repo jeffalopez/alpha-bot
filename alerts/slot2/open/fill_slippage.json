@@ -2,57 +2,51 @@
  "check": "fill_slippage",
  "clean_checks": 0,
  "clear_after": 1,
- "consecutive": 3,
- "detail": "CRL buy +56.3 bps on 2026-11-04; NTAP buy -150.5 bps on 2026-11-04; P buy -153.2 bps on 2026-11-04; RVTY buy -606.5 bps on 2026-11-04; SNPS buy -96.6 bps on 2026-11-04; TLN buy -247.9 bps on 2026-11-04; VST buy -73.3 bps on 2026-11-04",
+ "consecutive": 4,
+ "detail": "CLX buy -77.1 bps on 2026-11-05; CRL buy -159.3 bps on 2026-11-05; MRNA buy -356.2 bps on 2026-11-05; RBLX buy -318.7 bps on 2026-11-05; TSLA buy -662.1 bps on 2026-11-05",
  "evidence": {
   "fills": {
    "last": [
     {
-     "qty": 13.0,
+     "qty": 41.0,
      "side": "buy",
-     "slippage_bps": 56.30180051443334,
+     "slippage_bps": -77.0925110132159,
+     "symbol": "CLX"
+    },
+    {
+     "qty": 7.0,
+     "side": "buy",
+     "slippage_bps": -159.3263463984973,
      "symbol": "CRL"
     },
     {
-     "qty": 78.0,
+     "qty": 133.0,
      "side": "buy",
-     "slippage_bps": -150.50167224080369,
-     "symbol": "NTAP"
+     "slippage_bps": -356.1731715824956,
+     "symbol": "MRNA"
     },
     {
-     "qty": 136.0,
+     "qty": 52.0,
      "side": "buy",
-     "slippage_bps": -153.21053537614037,
-     "symbol": "P"
+     "slippage_bps": -318.66232974181673,
+     "symbol": "RBLX"
     },
     {
-     "qty": 40.0,
+     "qty": 9.0,
      "side": "buy",
-     "slippage_bps": -606.4762359115028,
-     "symbol": "RVTY"
+     "slippage_bps": -662.0870308991766,
+     "symbol": "TSLA"
     },
     {
-     "qty": 73.0,
+     "qty": 23.0,
      "side": "buy",
-     "slippage_bps": -96.6391992752047,
-     "symbol": "SNPS"
-    },
-    {
-     "qty": 17.0,
-     "side": "buy",
-     "slippage_bps": -247.92411571762153,
-     "symbol": "TLN"
-    },
-    {
-     "qty": 127.0,
-     "side": "buy",
-     "slippage_bps": -73.28987240829309,
+     "slippage_bps": -20.537395173712003,
      "symbol": "VST"
     }
    ],
-   "last_day": "2026-11-04",
-   "n": 81,
-   "weighted_bps": -70.8933365572277
+   "last_day": "2026-11-05",
+   "n": 87,
+   "weighted_bps": -83.40356573067109
   }
  },
  "first_seen": "2026-11-03",
@@ -71,13 +65,18 @@
    "day": "2026-11-05",
    "detail": "CRL buy +56.3 bps on 2026-11-04; NTAP buy -150.5 bps on 2026-11-04; P buy -153.2 bps on 2026-11-04; RVTY buy -606.5 bps on 2026-11-04; SNPS buy -96.6 bps on 2026-11-04; TLN buy -247.9 bps on 2026-11-04; VST buy -73.3 bps on 2026-11-04",
    "tier": "LOG"
+  },
+  {
+   "day": "2026-11-06",
+   "detail": "CLX buy -77.1 bps on 2026-11-05; CRL buy -159.3 bps on 2026-11-05; MRNA buy -356.2 bps on 2026-11-05; RBLX buy -318.7 bps on 2026-11-05; TSLA buy -662.1 bps on 2026-11-05",
+   "tier": "LOG"
   }
  ],
  "id": "fill_slippage",
- "last_eval": "2026-11-05",
- "last_seen": "2026-11-05",
- "occurrences": 3,
- "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy stmom_top500_long --today 2026-11-05 --no-broker --dry-run",
+ "last_eval": "2026-11-06",
+ "last_seen": "2026-11-06",
+ "occurrences": 4,
+ "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy stmom_top500_long --today 2026-11-06 --no-broker --dry-run",
  "self_heal": [],
  "status": "open",
  "suggested_cause": "Opening-auction fills worse than open + 5 bps, or day legs filling away from the open.",

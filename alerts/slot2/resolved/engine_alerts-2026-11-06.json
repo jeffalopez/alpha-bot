@@ -1,8 +1,8 @@
 {
  "check": "engine_alerts",
- "clean_checks": 0,
+ "clean_checks": 1,
  "clear_after": 1,
- "consecutive": 1,
+ "consecutive": 0,
  "detail": "collared orders unfilled on 3 consecutive runs (['CLX', 'MRNA', 'RBLX']): persistent gap or bad limit?",
  "evidence": {
   "alerts": [
@@ -23,12 +23,13 @@
   }
  ],
  "id": "engine_alerts",
- "last_eval": "2026-11-05",
+ "last_eval": "2026-11-06",
  "last_seen": "2026-11-05",
  "occurrences": 1,
  "reproduce": "cat <paper-reports>/reports/paper/alerts.log | tail -20",
+ "resolved_at": "2026-11-06",
  "self_heal": [],
- "status": "open",
+ "status": "resolved",
  "suggested_cause": "Rejected/canceled orders, failed submissions, or reconciliation notes; the engine repairs these itself on the following days.",
  "tier": "LOG",
  "title": "The engine raised alerts during its run"
