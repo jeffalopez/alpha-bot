@@ -1,5 +1,5 @@
 {
- "as_of": "2026-11-06",
+ "as_of": "2026-11-09",
  "auction": {
   "auction_orders": 122,
   "expired": 116,
@@ -408,7 +408,24 @@
    }
   ]
  },
- "dividends": [],
+ "dividends": [
+  {
+   "amount": 57.0,
+   "ex_date": "2026-11-06",
+   "holdings_source": "broker snapshot after the close",
+   "per_share": 0.5,
+   "qty": 114.0,
+   "symbol": "HSBC"
+  },
+  {
+   "amount": 15.0,
+   "ex_date": "2026-11-06",
+   "holdings_source": "broker snapshot after the close",
+   "per_share": 0.125,
+   "qty": 120.0,
+   "symbol": "RNG"
+  }
+ ],
  "fees": [
   {
    "date": "2026-11-05",
@@ -463,6 +480,14 @@
    "fees": 0.06,
    "raw": 970757.32,
    "split_value": 0.0
+  },
+  "2026-11-06": {
+   "adjusted": 977047.26,
+   "ca_adjusted": 977047.32,
+   "dividends": 72.0,
+   "fees": 0.06,
+   "raw": 976975.32,
+   "split_value": 0.0
   }
  },
  "slot": "slot6",
@@ -470,14 +495,14 @@
  "splits": [],
  "strategy": "smallmid_composite",
  "totals": {
-  "adjusted_return": -0.02924274,
-  "ca_adjusted_return": -0.02924268,
-  "days": 4,
-  "dividends": 0,
+  "adjusted_return": -0.02295274,
+  "ca_adjusted_return": -0.02295268,
+  "days": 5,
+  "dividends": 72.0,
   "dividends_unknown": 0,
-  "end": "2026-11-05",
+  "end": "2026-11-06",
   "fees": 0.06,
-  "raw_return": -0.02924268,
+  "raw_return": -0.02302468,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-10-30"

@@ -1,5 +1,5 @@
 {
- "as_of": "2026-11-06",
+ "as_of": "2026-11-09",
  "auction": {
   "auction_orders": 165,
   "expired": 161,
@@ -416,6 +416,22 @@
    "per_share": 0.17,
    "qty": 240.0,
    "symbol": "EQT"
+  },
+  {
+   "amount": 74.55,
+   "ex_date": "2026-11-06",
+   "holdings_source": "broker snapshot after the close",
+   "per_share": 0.15,
+   "qty": 497.0,
+   "symbol": "CCL"
+  },
+  {
+   "amount": 67.26,
+   "ex_date": "2026-11-06",
+   "holdings_source": "broker snapshot after the close",
+   "per_share": 0.57,
+   "qty": 118.0,
+   "symbol": "CMS"
   }
  ],
  "fees": [],
@@ -461,6 +477,14 @@
    "fees": 0,
    "raw": 987574.04,
    "split_value": 0.0
+  },
+  "2026-11-06": {
+   "adjusted": 982140.18,
+   "ca_adjusted": 982140.18,
+   "dividends": 182.61,
+   "fees": 0,
+   "raw": 981957.57,
+   "split_value": 0.0
   }
  },
  "slot": "slot2",
@@ -468,14 +492,14 @@
  "splits": [],
  "strategy": "stmom_top500_long",
  "totals": {
-  "adjusted_return": -0.01238516,
-  "ca_adjusted_return": -0.01238516,
-  "days": 4,
-  "dividends": 40.8,
+  "adjusted_return": -0.01785982,
+  "ca_adjusted_return": -0.01785982,
+  "days": 5,
+  "dividends": 182.61,
   "dividends_unknown": 0,
-  "end": "2026-11-05",
+  "end": "2026-11-06",
   "fees": 0,
-  "raw_return": -0.01242596,
+  "raw_return": -0.01804243,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-10-30"

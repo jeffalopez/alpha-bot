@@ -1,5 +1,5 @@
 {
- "as_of": "2026-11-06",
+ "as_of": "2026-11-09",
  "auction": {
   "auction_orders": 60,
   "expired": 60,
@@ -408,7 +408,16 @@
    }
   ]
  },
- "dividends": [],
+ "dividends": [
+  {
+   "amount": 39.6,
+   "ex_date": "2026-11-06",
+   "holdings_source": "broker snapshot after the close",
+   "per_share": 0.45,
+   "qty": 88.0,
+   "symbol": "JBHT"
+  }
+ ],
  "fees": [],
  "notes": [],
  "role": "learning_largecap",
@@ -452,6 +461,14 @@
    "fees": 0,
    "raw": 979328.26,
    "split_value": 0.0
+  },
+  "2026-11-06": {
+   "adjusted": 964041.14,
+   "ca_adjusted": 964041.14,
+   "dividends": 39.6,
+   "fees": 0,
+   "raw": 964001.54,
+   "split_value": 0.0
   }
  },
  "slot": "slot3",
@@ -459,14 +476,14 @@
  "splits": [],
  "strategy": "quality_core",
  "totals": {
-  "adjusted_return": -0.02067174,
-  "ca_adjusted_return": -0.02067174,
-  "days": 4,
-  "dividends": 0,
+  "adjusted_return": -0.03595886,
+  "ca_adjusted_return": -0.03595886,
+  "days": 5,
+  "dividends": 39.6,
   "dividends_unknown": 0,
-  "end": "2026-11-05",
+  "end": "2026-11-06",
   "fees": 0,
-  "raw_return": -0.02067174,
+  "raw_return": -0.03599846,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-10-30"

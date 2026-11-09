@@ -1,10 +1,10 @@
 {
- "as_of": "2026-11-06",
+ "as_of": "2026-11-09",
  "auction": {
-  "auction_orders": 10,
-  "expired": 10,
+  "auction_orders": 12,
+  "expired": 12,
   "expired_partial": 2,
-  "expired_zero_fill": 8,
+  "expired_zero_fill": 10,
   "orders": [
    {
     "date": "2026-11-02",
@@ -83,6 +83,22 @@
     "filled": 0.0,
     "id": "ab-20261106-slot7-c516f6-TLT-so11051",
     "qty": 239.0,
+    "symbol": "TLT",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-09",
+    "filled": 0.0,
+    "id": "ab-20261109-slot7-c4f84d-IWM-so11061",
+    "qty": 71.0,
+    "symbol": "IWM",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-09",
+    "filled": 0.0,
+    "id": "ab-20261109-slot7-c516f6-TLT-so11061",
+    "qty": 240.0,
     "symbol": "TLT",
     "tif": "opg"
    }
@@ -179,6 +195,26 @@
    "symbol": "TLT",
    "taf": 0.0,
    "total": 0.41
+  },
+  {
+   "date": "2026-11-09",
+   "id": "ab-20261109-slot7-c4f84d-IWM-sm11062",
+   "price": 277.88338,
+   "qty": 71.0,
+   "sec": 0.41,
+   "symbol": "IWM",
+   "taf": 0.0,
+   "total": 0.41
+  },
+  {
+   "date": "2026-11-09",
+   "id": "ab-20261109-slot7-c516f6-TLT-sm11062",
+   "price": 82.12,
+   "qty": 240.0,
+   "sec": 0.41,
+   "symbol": "TLT",
+   "taf": 0.0,
+   "total": 0.41
   }
  ],
  "notes": [],
@@ -223,6 +259,14 @@
    "fees": 3.72,
    "raw": 100509.31,
    "split_value": 0.0
+  },
+  "2026-11-09": {
+   "adjusted": 100822.51,
+   "ca_adjusted": 100827.05,
+   "dividends": 0,
+   "fees": 4.54,
+   "raw": 100827.05,
+   "split_value": 0.0
   }
  },
  "slot": "slot7",
@@ -230,14 +274,14 @@
  "splits": [],
  "strategy": "daylab",
  "totals": {
-  "adjusted_return": 0.00500103,
-  "ca_adjusted_return": 0.00503822,
-  "days": 4,
+  "adjusted_return": 0.00817005,
+  "ca_adjusted_return": 0.00821545,
+  "days": 5,
   "dividends": 0,
   "dividends_unknown": 0,
-  "end": "2026-11-06",
-  "fees": 3.72,
-  "raw_return": 0.00503822,
+  "end": "2026-11-09",
+  "fees": 4.54,
+  "raw_return": 0.00821545,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-11-02"

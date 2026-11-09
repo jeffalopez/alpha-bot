@@ -1,28 +1,28 @@
 {
- "day": "2026-11-06",
+ "day": "2026-11-09",
  "health": "yellow",
  "lab": {
   "start": "2026-11-02",
   "total": {
    "close_fills": {
-    "mean_abs_bps": 25.060673285076106,
-    "mean_cost_bps": 23.230097858142525,
-    "n": 6,
+    "mean_abs_bps": 22.895355934201554,
+    "mean_cost_bps": 21.326291282544197,
+    "n": 7,
     "worst_bps": 51.27501738660057
    },
    "close_sells": {
     "n": 0
    },
-   "late_exits": 5,
+   "late_exits": 6,
    "open_fills": {
     "n": 0
    },
-   "pnl": 517.299985999995,
-   "sessions_decided": 5,
+   "pnl": 1113.2299909999947,
+   "sessions_decided": 6,
    "signals": {
     "l1_qqq": 1,
     "l1_spy": 1,
-    "l2_qqq": 5
+    "l2_qqq": 6
    },
    "sleeves": {
     "l1_qqq": {
@@ -40,60 +40,46 @@
      "symbol": "SPY"
     },
     "l2_qqq": {
-     "avg_auction_bps": 30.998326929742394,
-     "avg_paper_bps": -5.816091128572073,
-     "nights": 3,
-     "pnl": -120.36001400000623,
+     "avg_auction_bps": 48.16872690741158,
+     "avg_paper_bps": 46.00031338103438,
+     "nights": 4,
+     "pnl": 475.56999099999337,
      "symbol": "QQQ"
     }
    },
-   "trips": 5
+   "trips": 6
   },
   "week": {
    "close_fills": {
-    "mean_abs_bps": 25.060673285076106,
-    "mean_cost_bps": 23.230097858142525,
-    "n": 6,
-    "worst_bps": 51.27501738660057
+    "mean_abs_bps": 9.903451828954246,
+    "mean_cost_bps": 9.903451828954246,
+    "n": 1,
+    "worst_bps": 9.903451828954246
    },
    "close_sells": {
     "n": 0
    },
-   "late_exits": 5,
+   "late_exits": 1,
    "open_fills": {
     "n": 0
    },
-   "pnl": 517.299985999995,
-   "sessions_decided": 5,
+   "pnl": 595.9300049999996,
+   "sessions_decided": 1,
    "signals": {
-    "l1_qqq": 1,
-    "l1_spy": 1,
-    "l2_qqq": 5
+    "l1_qqq": 0,
+    "l1_spy": 0,
+    "l2_qqq": 1
    },
    "sleeves": {
-    "l1_qqq": {
-     "avg_auction_bps": 174.6387450737985,
-     "avg_paper_bps": 174.04344741532407,
-     "nights": 1,
-     "pnl": 452.6200000000017,
-     "symbol": "QQQ"
-    },
-    "l1_spy": {
-     "avg_auction_bps": 24.829467939972982,
-     "avg_paper_bps": 69.96148035225636,
-     "nights": 1,
-     "pnl": 185.0399999999995,
-     "symbol": "SPY"
-    },
     "l2_qqq": {
-     "avg_auction_bps": 30.998326929742394,
-     "avg_paper_bps": -5.816091128572073,
-     "nights": 3,
-     "pnl": -120.36001400000623,
+     "avg_auction_bps": 99.67992684041916,
+     "avg_paper_bps": 201.44952690985374,
+     "nights": 1,
+     "pnl": 595.9300049999996,
      "symbol": "QQQ"
     }
    },
-   "trips": 5
+   "trips": 1
   }
  },
  "open_alerts": [
