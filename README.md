@@ -260,7 +260,7 @@ nothing that day. Details: ARCHITECTURE.md → Data flows → Local fallback.
 
 Before that, the Mac first asks GitHub to run a missed job right away (about 15 minutes after its scheduled
 time; on Monday 2026-11-02 none of GitHub's trading schedules fired). This takes a few seconds, at about
-05:06–06:06, 07:01–07:06, 12:31–12:48 and 13:46–14:46 Pacific. GitHub's servers then do the work, and the Mac
+05:06–06:06, 06:43–06:48, 12:31–12:48 and 13:46–14:46 Pacific. GitHub's servers then do the work, and the Mac
 runs a job itself only if GitHub still hasn't done it by the deadline.
 
 ```bash

@@ -38,8 +38,8 @@ Phases and windows (America/New_York, relative to the Alpaca calendar's open/clo
 | morning | paper slots (live.py) | 08:50 EDT; 07:50+08:50 EST | open − 18 (09:12) | open − 6 (09:24; OPG cut 09:28) |
 | morning | day-lab exits (daylab run) | 08:50 / 09:15 | 09:12 | 12:00 (after the open: late market sells) |
 | morning | virtual forward tests | after the paper jobs | 09:12 | 16:00 |
-| postopen | paper post-open buy leg | 09:45 EST / 10:45 EDT (+09:50 EDT) | open + 45 (10:15) | 11:00 |
-| postopen | day-lab exit repair (--phase repair) | 09:45 EST / 10:45 EDT | open + 45 (10:15) | open + 120 (11:30) |
+| postopen | paper post-open buy leg | dispatched 09:42 (fixed ET; no cron needed) | open + 30 (10:00) | 11:00 |
+| postopen | day-lab exit repair (--phase repair) | dispatched 09:42 | open + 30 (10:00) | open + 120 (11:30) |
 | afternoon | day-lab entries | 15:20 / 15:36 | close − 20 (15:40) | close − 12 (15:48; CLS cutoff 15:50) |
 | close | day-lab late day-limit entries (paper) | 15:52 | close − 7 (15:53) | close − 3 (15:57) |
 | evening | monitor (per slot, lab, combined) | 17:30 EDT / 16:30 EST | 18:00 | 23:30 |
@@ -102,7 +102,9 @@ log = logging.getLogger("alpha_bot.fallback")
 
 PHASES = ("morning", "postopen", "afternoon", "close", "evening")
 TRADING_KINDS = ("paper", "paper_postopen", "daylab_am", "daylab_pm", "daylab_repair", "daylab_close")
-POSTOPEN_DEADLINE = timedelta(minutes=45)    # open + 45 = 10:15 ET: after GitHub's 14:45 UTC (09:45 EST) run + lateness
+POSTOPEN_DEADLINE = timedelta(minutes=30)    # open + 30 = 10:00 ET: 18 min after the 09:42 dispatch
+POSTOPEN_DISPATCH_FROM = timedelta(minutes=12)   # open + 12 = 09:42 ET: the pass starts ~09:45 (backtest: open)
+POSTOPEN_SINCE = timedelta(minutes=5)       # = postopen.START_AFTER_OPEN: runs created from here are post-open
 LAB_REPAIR_WINDOW = timedelta(minutes=120)   # = daylab LabParams.repair_window_min (repair acts in [open, +120))
 PUSH_ATTEMPTS = 5
 REEXEC_ENV = "ALPHA_BOT_FALLBACK_REEXECED"   # set in the re-exec'd process: re-exec at most once per start
@@ -263,8 +265,8 @@ def daylab_morning_ran(root: Path, slot, day: date) -> str | None:
 
 def daylab_postopen_ran(root: Path, slot, day: date, open_dt: datetime) -> str | None:
     """An execute run of lab `slot` logged after the open (from open + 1, like precheck's LAB_POSTOPEN_FROM) and
-    before noon: GitHub's 14:45 UTC repair run, its 13:50 UTC run in summer, or a late morning run (phase auto
-    sells the leftovers at market too)."""
+    before noon: the dispatched ~09:42 ET repair run, GitHub's 13:50 UTC run in summer, or a late morning run
+    (phase auto sells the leftovers at market too)."""
     lo = f"{(open_dt.astimezone(NY) + timedelta(minutes=1)):%H:%M}"
     lines = [x for x in _runs_lines(root / "reports" / slot.name / "runs.log", day) if lo <= x[11:16] < "12:00"]
     return f"runs.log: {lines[-1][:120]}" if lines else None
@@ -381,7 +383,7 @@ def plan(phase: str, now: datetime, session: Session | None, prev_session: date 
             add(Job(f"postopen:{s.name}", "paper_postopen", s.name, win["paper_postopen"], (s.key_env, s.secret_env),
                     (f"state/{s.name}", f"reports/{s.name}", f"alerts/{s.name}"), f"paper {s.name} (post-open)"),
                 postopen_not_due(root, s, day), since=s.since, keys_ok=has_keys(s))
-        for lab in labs:   # the lab's post-open exit repair (daylab.yml's 14:45 UTC run, `--phase repair`)
+        for lab in labs:   # the lab's post-open exit repair (daylab.yml `--phase repair`, dispatched ~09:42 ET)
             add(Job(f"daylab_repair:{lab.name}", "daylab_repair", lab.name, win["daylab_repair"],
                     (lab.key_env, lab.secret_env), (f"state/{lab.name}", f"reports/{lab.name}"),
                     f"daylab {lab.name} (post-open repair)"),
@@ -585,7 +587,10 @@ class _GithubGate:
 # Dispatch windows (ET) open DISPATCH_GRACE after the cron the job normally comes from (a working, slightly late cron
 # is not doubled) and close a few minutes before the local deadline (a dispatched run has time to finish):
 #   morning    12:50 UTC + 15 = 08:05 EST / 09:05 EDT  ..  open - 22 (09:08)                     local run 09:12
-#   postopen   first of 13:50/14:45 UTC after open + 5, + 15 = 10:00 EST / 10:05 EDT  ..  open + 41   local 10:15
+#   postopen   open + 12 (09:42, fixed ET in both DST regimes; no cron behind it)  ..  open + 26 (09:56)   local 10:00
+#              (2026-11-08: was 15 min after the 13:50/14:45 UTC crons = 10:00-10:05 ET. The backtest fills at the
+#              open, so every minute of delay is drift in the paper-vs-backtest shadow test; 09:42 lets the pass
+#              start ~09:45, after the widest opening spreads. Runs created from open + 5 count as this phase's.)
 #   afternoon  close - 30 (15:30; the 15:20 ET cron + 10)  ..  close - 24 (15:36)                local 15:40
 #   close      close - 14 (15:46)  ..  close - 11 (15:49): BEFORE its 15:52 cron (a run needs ~3 min to start the
 #              engine, which waits for 15:50 itself); the cron then finds the entries sent (gate skip)    local 15:53
@@ -618,9 +623,7 @@ def dispatch_window(phase: str, s: Session) -> tuple[datetime, datetime]:
     if phase == "morning":
         return _cron_et(day, 12, 50) + DISPATCH_GRACE, o - timedelta(minutes=22)
     if phase == "postopen":
-        hi = o + POSTOPEN_DEADLINE - timedelta(minutes=4)
-        crons = [t for t in (_cron_et(day, 13, 50), _cron_et(day, 14, 45)) if t >= o + timedelta(minutes=5)]
-        return (crons[0] + DISPATCH_GRACE if crons else hi), hi
+        return o + POSTOPEN_DISPATCH_FROM, o + POSTOPEN_DEADLINE - timedelta(minutes=4)
     if phase == "afternoon":
         return c - timedelta(minutes=30), c - timedelta(minutes=24)
     if phase == "close":
@@ -740,7 +743,10 @@ def github_env(env: dict[str, str], cfg) -> dict[str, str]:
 
 
 def dispatch_since(phase: str, s: Session) -> datetime:
-    """A run created from here on is this phase's: the dispatch window's start minus DISPATCH_GRACE (= the cron)."""
+    """A run created from here on is this phase's: the dispatch window's start minus DISPATCH_GRACE (= the cron);
+    post-open (a fixed ET window, no cron): from open + 5, the earliest a post-open pass can act."""
+    if phase == "postopen":
+        return s.open.astimezone(NY) + POSTOPEN_SINCE
     return dispatch_window(phase, s)[0] - DISPATCH_GRACE
 
 

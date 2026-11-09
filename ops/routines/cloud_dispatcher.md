@@ -31,7 +31,8 @@ OK`; `403`/`404` = the token lacks Actions write (fine-grained) or `repo` (class
 what it would do: `python -m alpha_bot.ops.cloud_dispatch --phase morning --dry-run`.
 
 **Schedules (UTC, Monday-Friday).** GitHub's crons are UTC and don't move with DST; the dispatch windows are ET
-(`fallback.dispatch_window`: they open 15 min after the cron the job normally comes from and close a few minutes
+(`fallback.dispatch_window`: they open 15 min after the cron the job normally comes from, post-open at a fixed
+09:42 ET (2026-11-08: the pass should start ~09:45, near the backtest's open fill), and close a few minutes
 before the Mac's local run). From **2026-11-01 the US is on EST (UTC-5)** until 2027-03-14 (EDT, UTC-4). Each phase
 that needs it has one start per DST regime; the other start lands outside the window and exits in seconds ("outside
 the dispatch window"), so nothing has to be edited at a DST change. `tests/test_cloud_dispatch.py` checks that every
@@ -41,7 +42,7 @@ phase below hits its window in both regimes.
 |---|---|---|---|---|---|
 | release | `5 8 * * 1-5` | 03:05 / 04:05 | 08:00-12:15 UTC | release.yml 07:15 UTC | `--phase release` |
 | morning | `6 13 * * 1-5` and `1 14 * * 1-5` | 08:06 + 09:01 / 09:06 | EST 08:05-09:08, EDT 09:05-09:08 | paper-trade + daylab 12:50 (13:15, 13:50) UTC | `--phase morning` |
-| postopen | `2 15 * * 1-5` and `6 14 * * 1-5` | 10:02 / 10:06 | EST 10:00-10:11, EDT 10:05-10:11 | paper-trade + daylab 14:45 UTC (EST), 13:50 UTC (EDT) | `--phase postopen` |
+| postopen | `43 14 * * 1-5` and `43 13 * * 1-5` | 09:43 | 09:42-09:56 (fixed ET: open + 12 .. open + 26) | none needed (paper-trade post-open leg, daylab repair) | `--phase postopen` |
 | afternoon | `31 20 * * 1-5` and `31 19 * * 1-5` | 15:31 | 15:30-15:36 | daylab 20:20 / 19:20 UTC | `--phase afternoon` |
 | close | `46 20 * * 1-5` and `46 19 * * 1-5` | 15:46 | 15:46-15:49 | daylab 20:52 / 19:52 UTC | `--phase close` |
 | evening | `46 21 * * 1-5` | 16:46 / 17:46 | EST 16:45-17:50, EDT 17:45-17:50 | monitor 21:30 UTC | `--phase evening` |

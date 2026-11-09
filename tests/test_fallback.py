@@ -690,7 +690,7 @@ def test_repo_slug_from_origin_url(url, slug):
 
 
 # ====================================================================== launchd files
-@pytest.mark.parametrize("phase,first", [("morning", (6, 12)), ("postopen", (7, 15)), ("afternoon", (12, 40)),
+@pytest.mark.parametrize("phase,first", [("morning", (6, 12)), ("postopen", (7, 0)), ("afternoon", (12, 40)),
                                          ("close", (12, 53)), ("evening", (15, 0))])
 def test_launchd_plists(phase, first):
     p = plistlib.loads((REPO / f"ops/launchd/com.alphabot.fallback.{phase}.plist").read_bytes())
@@ -713,9 +713,9 @@ def _po_state(status: str | None, day: str = "2026-11-02") -> str:
 @pytest.mark.parametrize("d", [date(2026, 7, 15), date(2026, 12, 15)])      # EDT and EST
 def test_postopen_window_same_et_and_pt(d):
     lo, hi = fb.windows("postopen", sess(d))["paper_postopen"]
-    assert (lo.time(), hi.time()) == (time(10, 15), time(11, 0)) and lo.astimezone(LA).time() == time(7, 15)
+    assert (lo.time(), hi.time()) == (time(10, 0), time(11, 0)) and lo.astimezone(LA).time() == time(7, 0)
     lo_e, hi_e = fb.windows("postopen", sess(d, time(13, 0)))["paper_postopen"]      # half-day: same window
-    assert (lo_e.time(), hi_e.time()) == (time(10, 15), time(11, 0))
+    assert (lo_e.time(), hi_e.time()) == (time(10, 0), time(11, 0))
 
 
 def test_postopen_plan_runs_only_slots_with_a_due_pass(tmp_path):
@@ -732,7 +732,7 @@ def test_postopen_plan_runs_only_slots_with_a_due_pass(tmp_path):
     write(tmp_path / "state/slot1/spy_voltarget.json", _po_state("waiting"))
     late = by_name(fb.plan("postopen", at(MON, 11, 1), sess(MON), FRI, CFG, tmp_path, KEYS))
     assert late["postopen:slot1"].action == "skip" and "too late" in late["postopen:slot1"].reason
-    early = by_name(fb.plan("postopen", at(MON, 10, 0), sess(MON), FRI, CFG, tmp_path, KEYS))
+    early = by_name(fb.plan("postopen", at(MON, 9, 50), sess(MON), FRI, CFG, tmp_path, KEYS))
     assert early["postopen:slot1"].action == "skip" and "before the deadline" in early["postopen:slot1"].reason
 
 
@@ -750,10 +750,10 @@ def test_postopen_command_matches_the_workflow():
 
 
 def test_postopen_phase_covers_the_lab_exit_repair(tmp_path):
-    """GitHub's 14:45 UTC daylab run (`--phase repair`) has a fallback too: run unless an execute run of the lab is
-    logged after the open; a pre-open morning run doesn't count; window [10:15, 11:30) ET."""
+    """The post-open daylab run (`--phase repair`, dispatched ~09:42 ET) has a fallback too: run unless an execute run
+    of the lab is logged after the open; a pre-open morning run doesn't count; window [10:00, 11:30) ET."""
     w = fb.windows("postopen", sess(MON))["daylab_repair"]
-    assert (w[0].time(), w[1].time()) == (time(10, 15), time(11, 30))
+    assert (w[0].time(), w[1].time()) == (time(10, 0), time(11, 30))
     jobs = by_name(fb.plan("postopen", at(MON, 10, 16), sess(MON), FRI, CFG, tmp_path, KEYS))
     assert jobs["daylab_repair:slot4"].action == "run" and jobs["daylab_repair:slot4"].kind == "daylab_repair"
     assert jobs["daylab_repair:slot7"].action == "skip" and "keys not set" in jobs["daylab_repair:slot7"].reason

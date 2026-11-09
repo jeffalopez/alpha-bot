@@ -10,7 +10,7 @@
 # The Mac must be awake (and online) around the start times, Pacific: 06:12-06:30 (morning, the one that
 # trades), 12:40-12:57 (day-lab decisions, then the paper late day-limit entries at 12:53/12:55) and 15:00
 # (monitor). Earlier, for a few seconds each, the dispatch agent
-# (05:06/05:20/06:06, 07:01/07:06, 12:31/12:34, 12:46/12:48, 13:46/14:46) asks GitHub to run whatever its cron missed, so the
+# (05:06/05:20/06:06, 06:43/06:48, 12:31/12:34, 12:46/12:48, 13:46/14:46) asks GitHub to run whatever its cron missed, so the
 # later local runs usually find GitHub's record and do nothing. There is no pmset/caffeinate step: launchd
 # runs a missed start once when the Mac wakes, and the script itself decides from the ET clock whether it
 # is still in time. Logs: ~/alpha-bot/logs/fallback.log. Nothing here ever notifies anyone.

@@ -99,10 +99,10 @@ def _disp(tmp_path, now, *, env=SLOT1_ENV, busy=False, ok=True, dry_run=False, p
 # ====================================================================== windows and launchd times
 def test_dispatch_windows_est_and_edt():
     w = {ph: tuple(x.strftime("%H:%M") for x in fb.dispatch_window(ph, sess(MON))) for ph in fb.PHASES}
-    assert w == {"morning": ("08:05", "09:08"), "postopen": ("10:00", "10:11"), "afternoon": ("15:30", "15:36"),
+    assert w == {"morning": ("08:05", "09:08"), "postopen": ("09:42", "09:56"), "afternoon": ("15:30", "15:36"),
                  "close": ("15:46", "15:49"), "evening": ("16:45", "17:50")}
     s = {ph: tuple(x.strftime("%H:%M") for x in fb.dispatch_window(ph, sess(SUMMER))) for ph in fb.PHASES}
-    assert s == {"morning": ("09:05", "09:08"), "postopen": ("10:05", "10:11"), "afternoon": ("15:30", "15:36"),
+    assert s == {"morning": ("09:05", "09:08"), "postopen": ("09:42", "09:56"), "afternoon": ("15:30", "15:36"),
                  "close": ("15:46", "15:49"), "evening": ("17:45", "17:50")}
 
 
@@ -118,6 +118,24 @@ def test_each_dispatch_window_opens_after_its_cron_and_closes_before_the_local_d
         timedelta(minutes=15)
     assert fb.dispatch_window("evening", s)[0] == datetime.combine(d, time(21, 30), UTC).astimezone(NY) + \
         timedelta(minutes=15)
+
+
+@pytest.mark.parametrize("d", [date(2026, 11, 9), date(2026, 6, 8)])     # Monday EST / Monday EDT
+def test_postopen_dispatch_is_fixed_et_near_0945_in_both_dst_regimes(d):
+    """2026-11-08: the post-open pass is dispatched at 09:42 ET in EST and EDT alike (no cron behind it), so the
+    dispatched run's engine starts ~09:45, not 10:00-10:06; the Mac's local run is at 10:00 ET (open + 30). The
+    window stays inside the engine's post-open window [open + 5, 11:00) and runs created from open + 5 on count
+    as this phase's (the cloud routine's 09:43 dispatch stops the Mac's 09:43/09:48 ones)."""
+    from alpha_bot.execution.postopen import window as po_window
+    s = sess(d)
+    lo, hi = fb.dispatch_window("postopen", s)
+    assert (lo.astimezone(NY).time(), hi.astimezone(NY).time()) == (time(9, 42), time(9, 56))
+    w = fb.windows("postopen", s)
+    assert w["paper_postopen"][0].time() == w["daylab_repair"][0].time() == time(10, 0)
+    po_lo, po_hi = po_window(s.open, s.close)
+    assert po_lo < lo < hi < w["paper_postopen"][0] < po_hi
+    assert fb.dispatch_since("postopen", s) == po_lo
+    assert fb.dispatch_since("morning", s) == datetime.combine(d, time(12, 50), UTC).astimezone(NY)
 
 
 def _plist_times() -> list[tuple[int, int]]:
@@ -312,7 +330,7 @@ def test_other_phases_dispatch_in_their_windows(tmp_path):
         {"last_completed": "2026-11-02", "pending": {"fill_date": "2026-11-02", "orders": {}},
          "last_target": {"fill_date": "2026-11-02", "bp_clipped": True, "postopen": {"status": "due",
                                                                                      "symbols": ["SPY"]}}}))
-    _, res, sent = _disp(tmp_path, at(MON, 10, 1), env=LAB_ENV)
+    _, res, sent = _disp(tmp_path, at(MON, 9, 43), env=LAB_ENV)     # the 06:43 PT start
     assert sent == [("paper-trade.yml", {"execute": "true", "slot": "slot1", "virtual": "false", "ref": "last-green"}),
                     ("daylab.yml", {"execute": "true", "phase": "repair", "ref": "last-green"})]
     _, res, sent = _disp(tmp_path, at(MON, 15, 31), env=LAB_ENV)

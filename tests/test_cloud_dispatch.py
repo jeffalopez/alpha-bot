@@ -219,7 +219,7 @@ def test_outside_window_weekend_holiday_and_disabled(tmp_path):
 
 def test_other_phases_use_the_macs_windows_and_inputs(tmp_path):
     gh = FakeGitHub()
-    _cd(tmp_path, at(TUE, 10, 2), gh, phase="postopen")
+    _cd(tmp_path, at(TUE, 9, 43), gh, phase="postopen")   # the 09:43 ET routine
     lab = [b for wf, b in gh.posts if wf == "daylab.yml"]
     assert lab and lab[0]["inputs"]["phase"] == "repair"
     gh = FakeGitHub()
