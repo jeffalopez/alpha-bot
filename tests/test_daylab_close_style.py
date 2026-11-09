@@ -439,12 +439,10 @@ def test_gate_skips_the_late_trigger_in_the_other_dst_regime_and_still_skips_old
 
 
 def test_workflow_has_a_late_entry_cron_in_both_dst_regimes():
+    # 2026-11-08: no GitHub crons (4-7 h late = billed no-ops); the 15:46-15:49 dispatch below is the trigger
     wf = yaml.safe_load((REPO / ".github" / "workflows" / "daylab.yml").read_text())
-    crons = [c["cron"] for c in wf[True]["schedule"]]
-    assert {"52 19 * * 1-5", "52 20 * * 1-5"} <= set(crons) and set(PC.LAB_LATE_TRIGGERS) <= set(crons)
-    for d in (EDT_DAY, EST_DAY):
-        ets = [utc(d, int(c.split()[1]), int(c.split()[0])).astimezone(NY).time() for c in crons]
-        assert any(time(15, 50) <= t < time(15, 56) for t in ets), d
+    assert "schedule" not in wf[True]
+    assert set(PC.LAB_LATE_TRIGGERS) == {"52 19 * * 1-5", "52 20 * * 1-5"}   # inert unless a cron returns
 
 
 # ====================================================================== the Mac fallback: close phase + dispatch

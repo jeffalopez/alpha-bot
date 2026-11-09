@@ -663,7 +663,7 @@ def test_workflow_runs_the_gated_postopen_leg():
     import yaml
 
     wf = yaml.safe_load((REPO / ".github/workflows/paper-trade.yml").read_text())
-    assert {"cron": "45 14 * * 1-5"} in wf[True]["schedule"]
+    assert {"cron": "45 14 * * 1-5"} not in wf[True]["schedule"]   # 2026-11-08: dispatched 09:42 ET instead
     job = wf["jobs"]["paper"]
     assert job["env"]["SCHEDULE"] == "${{ github.event.schedule }}"
     names = [s.get("name") or s.get("uses", "") for s in job["steps"]]

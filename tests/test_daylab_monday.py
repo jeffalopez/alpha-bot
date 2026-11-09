@@ -13,7 +13,7 @@ Offline (FakeBroker + fake lab data)."""
 from __future__ import annotations
 
 import json
-from datetime import time, timedelta
+from datetime import timedelta
 
 import pytest
 import yaml
@@ -122,10 +122,9 @@ def test_lot_sold_at_market_in_the_afternoon_run_does_not_block_that_runs_entrie
 
 def test_workflow_has_a_post_open_repair_run_in_both_dst_regimes():
     wf = yaml.safe_load((REPO / ".github" / "workflows" / "daylab.yml").read_text())
-    crons = [c["cron"] for c in wf[True]["schedule"]]
-    assert "45 14 * * 1-5" in crons
-    for d in (EDT_DAY, EST_DAY):                     # a run 10-30 min after the 09:30 open, whatever the offset
-        assert any(time(9, 40) <= _et(c, d) <= time(10, 0) for c in crons), d
+    # 2026-11-08: no GitHub crons; the repair run is dispatched at 09:42 ET in both DST regimes
+    # (tests/test_fallback_dispatch.py) with the phase as an input. The cron branch below stays for a cron's return.
+    assert "schedule" not in wf[True]
     for job in ("lab", "lab7"):
         steps = wf["jobs"][job]["steps"]
         run = next(s["run"] for s in steps if s.get("name") == "Run the day-trade lab")
@@ -138,7 +137,7 @@ def test_workflow_has_a_post_open_repair_run_in_both_dst_regimes():
     assert B.classify("daylab", "day-trade lab (slot7)") == "lab" and "lab" in B.ESSENTIAL
     # 12:50 UTC: both labs; every other trigger: 1 keyless gate job, and both labs on the 3 triggers with work in
     # the current DST regime (repair, :20 decision, :52 late day-limit entry; ops/precheck.py skips the rest)
-    assert B.DEFAULT_PROFILE["lab"]["jobs_per_weekday"] == 2 + (len(crons) - 1) + 2 * 3
+    assert B.DEFAULT_PROFILE["lab"]["jobs_per_weekday"] == 17   # a prior only (10 old crons); measured counts win
 
 
 def test_cli_accepts_the_repair_phase():

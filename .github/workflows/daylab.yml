@@ -51,18 +51,12 @@
 name: daylab
 run-name: ${{ github.event_name == 'workflow_dispatch' && !inputs.execute && 'daylab (practice run)' || 'daylab' }}
 
+# No `schedule:` (2026-11-08): GitHub's crons for this workflow fired 4-7 h late every day, so each one was a
+# billed no-op (or a duplicate of the on-time run): ~20 of ~90 Actions min a weekday, on track to exhaust the
+# 2,000-min month and block trading. The labs are started on time by workflow_dispatch: the cloud dispatcher
+# routines (ops/routines/cloud_dispatcher.md) and the Mac fallback (ops/fallback.py dispatch + local runs).
+# The `schedule` branches below (SCHEDULE, event_name checks) are kept for a cron's return; they are inert now.
 on:
-  schedule:
-    - cron: "20 19 * * 1-5"
-    - cron: "36 19 * * 1-5"
-    - cron: "20 20 * * 1-5"
-    - cron: "36 20 * * 1-5"
-    - cron: "52 19 * * 1-5"
-    - cron: "52 20 * * 1-5"
-    - cron: "50 12 * * 1-5"
-    - cron: "15 13 * * 1-5"
-    - cron: "50 13 * * 1-5"
-    - cron: "45 14 * * 1-5"
   workflow_dispatch:
     inputs:
       execute:

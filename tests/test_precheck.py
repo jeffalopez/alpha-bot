@@ -375,15 +375,17 @@ def test_gate_slot_lists_match_the_matrices_and_config():
 def test_gates_run_on_the_right_triggers_and_never_on_the_primary_ones():
     pt = _wf("paper-trade.yml")
     cond = pt["jobs"]["gate"]["if"]
-    assert "github.event.schedule == '50 13 * * 1-5'" in cond and "'50 12" not in cond
+    assert "github.event.schedule == '50 13 * * 1-5'" in cond and "github.event.schedule == '50 12 * * 1-5'" in cond
+    late = next(s for s in pt["jobs"]["gate"]["steps"] if s.get("id") == "late")   # 2026-11-08: late crons no-op
+    assert late["if"] == "github.event_name == 'schedule'" and late["continue-on-error"] is True
+    assert "steps.late.outputs.run" in pt["jobs"]["gate"]["outputs"]["run"]
     assert "!inputs.execute" in cond                                    # an execute dispatch is never gated
     assert "github.event.schedule == '45 14 * * 1-5'" in cond           # the pending post-open buy-leg cron
     pre = next(s for s in pt["jobs"]["gate"]["steps"] if s.get("id") == "pre")
     assert pre["env"]["TRIGGER"] == "${{ github.event.schedule == '45 14 * * 1-5' && 'postopen' || 'retry' }}"
     dl = _wf("daylab.yml")["jobs"]["gate"]["if"]
     assert "github.event.schedule != '50 12 * * 1-5'" in dl and "!inputs.execute" in dl
-    crons = [c["cron"] for c in _wf("daylab.yml")[True]["schedule"]]
-    assert "50 12 * * 1-5" in crons and P.LAB_PRIMARY == ("50 12 * * 1-5",)
+    assert "schedule" not in _wf("daylab.yml")[True] and P.LAB_PRIMARY == ("50 12 * * 1-5",)   # 2026-11-08
     # slot4's job still runs on the 19:20 trigger in SURPLUS (the intraday surplus dispatch lives there)
     assert "needs.gate.outputs.tier == 'surplus'" in _wf("daylab.yml")["jobs"]["lab"]["if"]
 
@@ -399,3 +401,26 @@ def test_monitor_selftest_reuse_and_once_a_day_record_are_wired():
     names = [s.get("name") for s in mon["jobs"]["daylab"]["steps"]]
     commit = next(i for i, s in enumerate(mon["jobs"]["daylab"]["steps"]) if "push_paper_reports" in s.get("run", ""))
     assert names.index(rec["name"]) < commit and " ops " in mon["jobs"]["daylab"]["steps"][commit]["run"]
+
+
+def _late_step_output(tmp_path, now: str) -> str:
+    import os
+    import subprocess
+
+    step = next(s for s in _wf("paper-trade.yml")["jobs"]["gate"]["steps"] if s.get("id") == "late")
+    out = tmp_path / "out.txt"
+    out.write_text("")
+    env = {**os.environ, "LATE_NOW": now, "GITHUB_OUTPUT": str(out)}
+    r = subprocess.run(["bash", "-e", "-c", step["run"]], env=env, capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    return out.read_text()
+
+
+@pytest.mark.parametrize("now,skip", [
+    ("2026-11-06T14:42:00-05:00", True),     # 2026-11-06: the 12:50 cron fired at 14:42 ET (13 billed min of no-ops)
+    ("2026-11-06T11:00:00-05:00", True),     # post-open window closed
+    ("2026-11-06T10:59:00-05:00", False),    # post-open pass may still be due: the pre-check decides
+    ("2026-11-06T07:50:00-05:00", False),    # on time
+])
+def test_late_scheduled_paper_runs_skip_the_slot_jobs(tmp_path, now, skip):
+    assert ("run=false" in _late_step_output(tmp_path, now)) is skip

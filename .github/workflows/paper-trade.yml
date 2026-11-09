@@ -72,7 +72,8 @@ on:
   schedule:
     - cron: "50 12 * * 1-5"
     - cron: "50 13 * * 1-5"
-    - cron: "45 14 * * 1-5"       # post-open pass (gated: only slots whose morning sent legs today)
+    # (no post-open cron since 2026-11-08: the pass is dispatched at 09:42 ET, ops/fallback.py dispatch_window;
+    # GitHub's 14:45 cron fired hours late, a billed no-op)
     - cron: "30 5 27-31,1-4 * *"  # prewarm stock slots' inputs around the monthly rebalance (never trades)
   workflow_dispatch:
     inputs:
@@ -120,14 +121,15 @@ jobs:
   gate:
     name: paper gate
     # '45 14 * * 1-5' = the pending post-open buy-leg cron (execution/postopen.py): gated the same way once it lands
-    if: ${{ github.event.schedule == '50 13 * * 1-5' || github.event.schedule == '45 14 * * 1-5' || (github.event_name == 'workflow_dispatch' && !inputs.execute && !inputs.prewarm) }}
+    # 2026-11-08: also the 12:50 cron, so a late-firing morning cron is gated too (step `late`)
+    if: ${{ github.event.schedule == '50 12 * * 1-5' || github.event.schedule == '50 13 * * 1-5' || github.event.schedule == '45 14 * * 1-5' || (github.event_name == 'workflow_dispatch' && !inputs.execute && !inputs.prewarm) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: read             # reads paper-reports, never commits
       actions: read              # the practice-run budget guard reads the Actions runs/jobs API
     outputs:
-      run: ${{ steps.practice.outputs.run || steps.pre.outputs.run }}
+      run: ${{ steps.late.outputs.run || steps.practice.outputs.run || steps.pre.outputs.run }}
     env:
       SLOTS: slot1 slot2 slot3 slot5 slot6 slot8 slot9    # = the paper matrix (tests/test_precheck.py)
     steps:
@@ -168,9 +170,33 @@ jobs:
           BUDGET_FORCE: ${{ inputs.force }}
           PRACTICE_COST: ${{ inputs.slot == 'all' && '13' || '3' }}
         run: PYTHONPATH=src python3 -m alpha_bot.ops.budget check --job manual --cost "$PRACTICE_COST" --github-output
+      # A scheduled run that starts at/after 11:00 ET can do nothing: the OPG window closes 09:25 and the post-open
+      # pass's at 11:00 (execution/postopen.py window). GitHub's crons fired 4-7 h late (2026-11-06: the 12:50 cron at
+      # 14:42 ET started all 7 slot jobs to no-op, 13 billed min). Inline (main's copy) so it applies at once; fail
+      # open (no output = the pre-check / slot jobs decide as before).
+      - name: Too late to trade? (scheduled run)
+        id: late
+        if: github.event_name == 'schedule'
+        continue-on-error: true
+        timeout-minutes: 1
+        run: |
+          python3 - <<'PY' || echo "[late] check failed: run as before (fail open)"
+          import os
+          from datetime import datetime, time
+          from zoneinfo import ZoneInfo
+          ny = ZoneInfo("America/New_York")
+          now = datetime.fromisoformat(os.environ["LATE_NOW"]) if os.environ.get("LATE_NOW") else datetime.now(ny)
+          now = now.astimezone(ny)
+          if now.time() >= time(11, 0):
+              print(f"::notice title=Too late::{now:%H:%M} ET: past the OPG (09:25) and post-open (11:00) windows; skipping the slot jobs")
+              with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+                  f.write("run=false\n")
+          else:
+              print(f"[late] {now:%H:%M} ET: in time, the pre-check decides")
+          PY
       - name: Pre-check (anything left to retry?)
         id: pre
-        if: github.event_name == 'schedule'
+        if: github.event_name == 'schedule' && steps.late.outputs.run != 'false'
         continue-on-error: true    # fail open: no output = the slot jobs run
         timeout-minutes: 3
         env:
@@ -181,7 +207,7 @@ jobs:
       - name: Gate result
         if: steps.practice.outputs.run != 'false'
         env:
-          RUN: ${{ steps.practice.outputs.run || steps.pre.outputs.run }}
+          RUN: ${{ steps.late.outputs.run || steps.practice.outputs.run || steps.pre.outputs.run }}
         run: |
           echo "slot jobs run=${RUN:-true (no gate verdict = fail open)}"
 

@@ -606,12 +606,9 @@ def _et(cron_utc: str, d: date) -> time:
 def test_daylab_workflow_schedule_secrets_and_no_op():
     text = (REPO / ".github" / "workflows" / "daylab.yml").read_text()
     wf = yaml.safe_load(text)
-    crons = [c["cron"] for c in wf[True]["schedule"]]
-    assert all(c.endswith("* * 1-5") for c in crons)
-    for d in (EDT_DAY, EST_DAY):                 # each DST regime has an afternoon run in 15:00-15:48 ET...
-        ets = [_et(c, d) for c in crons]
-        assert any(time(15, 15) <= t <= time(15, 25) for t in ets)
-        assert sum(time(8, 0) <= t < time(9, 27) for t in ets) >= 2      # ...and >= 2 OPG chances before 09:27
+    # 2026-11-08: no GitHub crons (they fired 4-7 h late: billed no-ops). The labs' on-time triggers are the
+    # dispatcher's (tests/test_cloud_dispatch.py, tests/test_fallback_dispatch.py pin the phase windows).
+    assert "schedule" not in wf[True]
     assert wf["env"]["TRADING_MODE"] == "paper" and wf["env"]["SLOT"] == "slot4"
     job = wf["jobs"]["lab"]
     assert set(job["env"]) == {"ALPACA_PAPER4_API_KEY", "ALPACA_PAPER4_SECRET_KEY"}
