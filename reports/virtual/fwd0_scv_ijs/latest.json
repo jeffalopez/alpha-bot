@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-11-06T09:12:36-05:00",
+ "generated_at": "2026-11-09T09:12:25-05:00",
  "kind": "benchmark",
- "last_decision_date": "2026-11-05",
+ "last_decision_date": "2026-11-06",
  "last_target": {
   "decision_date": "2026-10-30",
   "fill_date": "2026-11-02",
@@ -11,22 +11,22 @@
   }
  },
  "metrics": {
-  "days": 4,
-  "equity": 96880.43922687032,
-  "excess_vs_spy": -0.001131562846948042,
+  "days": 5,
+  "equity": 97009.73514878031,
+  "excess_vs_spy": -0.0028688264617019454,
   "first": "2026-10-30",
-  "last": "2026-11-05",
+  "last": "2026-11-06",
   "max_drawdown": -0.04108919656472343,
-  "return": -0.031195607731296815,
+  "return": -0.029902648512196928,
   "sharpe": null,
   "spy_max_drawdown": -0.04409175675851895,
-  "spy_return": -0.030064044884348773,
-  "vol_annualized": 0.3845821470872624
+  "spy_return": -0.027033822050494982,
+  "vol_annualized": 0.3391347026311435
  },
  "name": "fwd0_scv_ijs",
  "start": "2026-10-30",
  "strategy": "fixed_weights",
- "through": "2026-11-05",
+ "through": "2026-11-06",
  "trades": 1,
  "waiting": null
 }
