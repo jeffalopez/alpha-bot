@@ -1,0 +1,42 @@
+{
+ "entry_status": "before_window",
+ "equity": 100742.08,
+ "events": [],
+ "measured": 0,
+ "mode": "execute",
+ "now": "2026-11-09T08:06:59-05:00",
+ "orders": [
+  {
+   "cid": "ab-20261109-slot4-c028b6-QQQ-so11061",
+   "fill_px": null,
+   "filled_at": null,
+   "filled_qty": 0.0,
+   "kind": "exit",
+   "late": false,
+   "lot": "ab-20261106-slot4-c028b6-QQQ-bcls",
+   "order_id": "6580252d-c0ad-4542-afe4-36e7db01eced",
+   "qty": 45.0,
+   "session": "2026-11-09",
+   "side": "sell",
+   "sleeve": "l2_qqq",
+   "status": "new",
+   "submitted": true,
+   "submitted_at": "2026-11-09T08:06:59-05:00",
+   "symbol": "QQQ",
+   "tif": "opg"
+  }
+ ],
+ "phase": "auto",
+ "reconciliation": {
+  "broker": {
+   "QQQ": 45.0
+  },
+  "expected": {
+   "QQQ": 45.0
+  },
+  "mismatch": {}
+ },
+ "session": "2026-11-09",
+ "slot": "slot4",
+ "status": "ok"
+}
