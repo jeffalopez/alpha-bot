@@ -5,3 +5,5 @@ Every fill worse than 25 bps vs the official open must be explained in writing: 
 | fill date | client order id | symbol | side | fill | official open | vs open (bps) | spread (bps) | explained |
 |:--|:--|:--|:--|--:|--:|--:|--:|:--|
 | 2026-11-02 | ab-20261102-slot5-69cbf9-EFO-bp | EFO | buy | 71.45 | 70.73 | 101.796 | 306.137 | yes |
+| 2026-11-06 | ab-20261106-slot5-69cbf9-EFO-sf | EFO | sell | 66.244 | 67.75 | 222.288 | 641.997 | **no** |
+| 2026-11-06 | ab-20261106-slot5-69cbf9-EFO-sp | EFO | sell | 68.06 | 67.75 | -45.756 | 536.543 | **no** |
