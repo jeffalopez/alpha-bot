@@ -2,27 +2,39 @@
  "check": "fill_slippage",
  "clean_checks": 0,
  "clear_after": 1,
- "consecutive": 3,
- "detail": "all-fill weighted shortfall +21.1 bps > 15 (n=6)",
+ "consecutive": 4,
+ "detail": "SPY sell -65.3 bps on 2026-11-06",
  "evidence": {
   "fills": {
    "last": [
     {
-     "qty": 0.731051,
+     "qty": 1310.305467,
      "side": "buy",
-     "slippage_bps": 0.18598966428973185,
+     "slippage_bps": 0.0,
+     "symbol": "BIL"
+    },
+    {
+     "qty": 93.521353,
+     "side": "buy",
+     "slippage_bps": -9.554140127387978,
+     "symbol": "DBC"
+    },
+    {
+     "qty": 0.583242,
+     "side": "sell",
+     "slippage_bps": -0.0,
      "symbol": "SPY"
     },
     {
-     "qty": 8.087707,
-     "side": "buy",
-     "slippage_bps": 15.946288841948153,
+     "qty": 161.242843,
+     "side": "sell",
+     "slippage_bps": -65.32211970278424,
      "symbol": "SPY"
     }
    ],
-   "last_day": "2026-11-03",
-   "n": 6,
-   "weighted_bps": 21.062642596523116
+   "last_day": "2026-11-06",
+   "n": 10,
+   "weighted_bps": 10.54334824539842
   }
  },
  "first_seen": "2026-11-04",
@@ -41,13 +53,18 @@
    "day": "2026-11-06",
    "detail": "all-fill weighted shortfall +21.1 bps > 15 (n=6)",
    "tier": "LOG"
+  },
+  {
+   "day": "2026-11-09",
+   "detail": "SPY sell -65.3 bps on 2026-11-06",
+   "tier": "LOG"
   }
  ],
  "id": "fill_slippage",
- "last_eval": "2026-11-06",
- "last_seen": "2026-11-06",
- "occurrences": 3,
- "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy core_portfolio --today 2026-11-06 --no-broker --dry-run",
+ "last_eval": "2026-11-09",
+ "last_seen": "2026-11-09",
+ "occurrences": 4,
+ "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy core_portfolio --today 2026-11-09 --no-broker --dry-run",
  "self_heal": [],
  "status": "open",
  "suggested_cause": "Opening-auction fills worse than open + 5 bps, or day legs filling away from the open.",
