@@ -79,6 +79,7 @@
     "max_retries": 3,
     "mode": "collar"
    },
+   "postopen": true,
    "reason": "repair",
    "trade": true,
    "weights": {
@@ -101,18 +102,27 @@
  },
  "last_completed": "2026-11-09",
  "last_target": {
-  "bp_clipped": true,
+  "bp_clipped": false,
   "complete": false,
   "decision_date": "2026-11-06",
   "fill_date": "2026-11-09",
   "partial_repairs": 0,
   "postopen": {
+   "at": "2026-11-09T09:44:55-05:00",
+   "budget": 102727.0039,
+   "clipped": false,
+   "orders": [
+    "ab-20261109-slot5-69cbf9-EFA-bp",
+    "ab-20261109-slot5-69cbf9-SPY-bp"
+   ],
    "sells": [],
-   "status": "due",
+   "skipped": [],
+   "status": "submitted",
    "symbols": [
     "EFA",
     "SPY"
-   ]
+   ],
+   "why": null
   },
   "reason": "repair",
   "repair_attempts": 1,
@@ -149,14 +159,41 @@
   },
   "fill_date": "2026-11-09",
   "orders": {
+   "ab-20261109-slot5-69cbf9-EFA-bp": {
+    "current_price": 103.905,
+    "leg": "p",
+    "limit_price": 106.98,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 101.89,
+    "qty": 134.964473,
+    "side": "buy",
+    "symbol": "EFA",
+    "tif": "day"
+   },
    "ab-20261109-slot5-69cbf9-EFA-bw": {
     "leg": "w",
     "limit_price": 106.98,
     "order_type": "limit",
     "qty": 142.0,
     "side": "buy",
+    "superseded_by": "ab-20261109-slot5-69cbf9-EFA-bp",
     "symbol": "EFA",
     "tif": "opg"
+   },
+   "ab-20261109-slot5-69cbf9-SPY-bp": {
+    "current_price": 746.605,
+    "leg": "p",
+    "limit_price": 772.05,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 735.29,
+    "qty": 107.237282,
+    "side": "buy",
+    "symbol": "SPY",
+    "tif": "day"
    },
    "ab-20261109-slot5-69cbf9-SPY-bw": {
     "leg": "w",
@@ -164,6 +201,7 @@
     "order_type": "limit",
     "qty": 113.0,
     "side": "buy",
+    "superseded_by": "ab-20261109-slot5-69cbf9-SPY-bp",
     "symbol": "SPY",
     "tif": "opg"
    }

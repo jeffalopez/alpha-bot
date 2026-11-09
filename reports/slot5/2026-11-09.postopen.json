@@ -1,0 +1,193 @@
+{
+ "account": {
+  "account_number": "PA3TDVDQG",
+  "buying_power": 426815.9,
+  "cash": 103243.22,
+  "equity": 942550.83,
+  "last_equity": 926549.919318268
+ },
+ "alerts": [],
+ "checks": [
+  {
+   "action": "none",
+   "detail": "5 broker positions match expected",
+   "name": "reconciliation",
+   "ok": true,
+   "symbol": null
+  },
+  {
+   "action": "none",
+   "detail": "SPY current through 2026-11-06",
+   "name": "benchmark_data",
+   "ok": true,
+   "symbol": null
+  },
+  {
+   "action": "none",
+   "detail": "turnover 10.0% \u2264 limit 204.6%",
+   "name": "turnover",
+   "ok": true,
+   "symbol": null
+  },
+  {
+   "action": "none",
+   "detail": "2 orders, buys $92,602, sells $0",
+   "name": "order_sanity",
+   "ok": true,
+   "symbol": null
+  }
+ ],
+ "decision_date": "2026-11-06",
+ "fill_date": "2026-11-09.postopen",
+ "generated_at": "2026-11-09T09:44:55-05:00",
+ "in_window": false,
+ "kill_switch": null,
+ "mode": "execute",
+ "notes": [],
+ "now": "2026-11-09T09:44:55-05:00",
+ "order_policy": {
+  "collar_pct": 0.05,
+  "max_retries": 3,
+  "mode": "collar"
+ },
+ "orders": [
+  {
+   "broker_status": "new",
+   "client_order_id": "ab-20261109-slot5-69cbf9-EFA-bp",
+   "est_notional": 13751.53015397,
+   "est_price": 101.89,
+   "leg": "p",
+   "limit_price": 106.98,
+   "order_type": "limit",
+   "qty": 134.964473,
+   "side": "buy",
+   "status": "submitted",
+   "symbol": "EFA",
+   "tif": "day"
+  },
+  {
+   "broker_status": "new",
+   "client_order_id": "ab-20261109-slot5-69cbf9-SPY-bp",
+   "est_notional": 78850.50108177999,
+   "est_price": 735.29,
+   "leg": "p",
+   "limit_price": 772.05,
+   "order_type": "limit",
+   "qty": 107.237282,
+   "side": "buy",
+   "status": "submitted",
+   "symbol": "SPY",
+   "tif": "day"
+  }
+ ],
+ "params": {
+  "cash_symbol": "BIL"
+ },
+ "phase": "postopen",
+ "plan": {
+  "budget": 102727.0039,
+  "buy_notional": 92602.03123575,
+  "clip": null,
+  "equity_used": 926549.919318268,
+  "notes": [],
+  "open_buy_reserve": 0.0,
+  "sell_notional": 0.0,
+  "sells": [],
+  "skipped": [],
+  "symbols": [
+   "EFA",
+   "SPY"
+  ],
+  "turnover": 0.09994284096844369,
+  "turnover_limit": 2.0462982051355443
+ },
+ "postopen": {
+  "at": "2026-11-09T09:44:55-05:00",
+  "budget": 102727.0039,
+  "clipped": false,
+  "orders": [
+   "ab-20261109-slot5-69cbf9-EFA-bp",
+   "ab-20261109-slot5-69cbf9-SPY-bp"
+  ],
+  "sells": [],
+  "skipped": [],
+  "status": "submitted",
+  "symbols": [
+   "EFA",
+   "SPY"
+  ],
+  "why": null
+ },
+ "postopen_prices": {
+  "EFA": {
+   "current": 103.905,
+   "guard_buy": null,
+   "guard_sell": null,
+   "price_ref": "mid",
+   "prior_close": 101.89
+  },
+  "SPY": {
+   "current": 746.605,
+   "guard_buy": null,
+   "guard_sell": null,
+   "price_ref": "mid",
+   "prior_close": 735.29
+  }
+ },
+ "postopen_window": [
+  "2026-11-09T09:35-05:00",
+  "2026-11-09T11:00-05:00"
+ ],
+ "rebalance_config": {
+  "band": 0.002,
+  "cash_buffer": 0.01,
+  "min_fractional_notional": 1.0,
+  "min_notional": 25.0,
+  "order_style": "opg",
+  "qty_decimals": 6
+ },
+ "reconciliation": {
+  "broker": {
+   "DBC": 3057.14843,
+   "EFA": 690.954332,
+   "EFO": 492.49493,
+   "SPY": 643.202115,
+   "UPRO": 1163.558456
+  },
+  "expected": {
+   "DBC": 3057.14843,
+   "EFA": 690.954332,
+   "EFO": 492.49493,
+   "SPY": 643.202115,
+   "UPRO": 1163.558456
+  },
+  "never_submitted": [],
+  "pending_fill_date": "2026-11-09",
+  "pending_orders": 2,
+  "unknown_orders": []
+ },
+ "run_id": "42637623628",
+ "session": "2026-11-09",
+ "skipped": [],
+ "slot": "slot5",
+ "status": "ok",
+ "strategy": "core_growth",
+ "strategy_kind": "signal",
+ "superseded": [
+  {
+   "client_order_id": "ab-20261109-slot5-69cbf9-EFA-bw",
+   "side": "buy",
+   "status": "expired",
+   "superseded_by": "ab-20261109-slot5-69cbf9-EFA-bp",
+   "symbol": "EFA"
+  },
+  {
+   "client_order_id": "ab-20261109-slot5-69cbf9-SPY-bw",
+   "side": "buy",
+   "status": "expired",
+   "superseded_by": "ab-20261109-slot5-69cbf9-SPY-bp",
+   "symbol": "SPY"
+  }
+ ],
+ "trade_reason": "repair"
+}
