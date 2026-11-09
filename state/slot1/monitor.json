@@ -1,5 +1,58 @@
 {
- "alerts": {},
+ "alerts": {
+  "fill_slippage": {
+   "check": "fill_slippage",
+   "clean_checks": 0,
+   "clear_after": 1,
+   "consecutive": 1,
+   "detail": "SPY sell -66.4 bps on 2026-11-06",
+   "evidence": {
+    "fills": {
+     "last": [
+      {
+       "qty": 177.278954,
+       "side": "buy",
+       "slippage_bps": 0.0,
+       "symbol": "BIL"
+      },
+      {
+       "qty": 0.90581,
+       "side": "sell",
+       "slippage_bps": -0.0,
+       "symbol": "SPY"
+      },
+      {
+       "qty": 21.14464,
+       "side": "sell",
+       "slippage_bps": -66.41082169783097,
+       "symbol": "SPY"
+      }
+     ],
+     "last_day": "2026-11-06",
+     "n": 6,
+     "weighted_bps": -7.155123782119539
+    }
+   },
+   "first_seen": "2026-11-09",
+   "history": [
+    {
+     "day": "2026-11-09",
+     "detail": "SPY sell -66.4 bps on 2026-11-06",
+     "tier": "LOG"
+    }
+   ],
+   "id": "fill_slippage",
+   "last_eval": "2026-11-09",
+   "last_seen": "2026-11-09",
+   "occurrences": 1,
+   "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy spy_voltarget --today 2026-11-09 --no-broker --dry-run",
+   "self_heal": [],
+   "status": "open",
+   "suggested_cause": "Opening-auction fills worse than open + 5 bps, or day legs filling away from the open.",
+   "tier": "LOG",
+   "title": "Fill prices are worse than the backtest assumes"
+  }
+ },
  "history": [
   {
    "classification": null,
@@ -49,9 +102,18 @@
    "health": "green",
    "open": [],
    "tier": "OK"
+  },
+  {
+   "classification": "ok",
+   "day": "2026-11-09",
+   "health": "yellow",
+   "open": [
+    "fill_slippage"
+   ],
+   "tier": "LOG"
   }
  ],
- "last_check": "2026-11-06T16:46:57-05:00",
- "last_session_checked": "2026-11-06",
+ "last_check": "2026-11-09T16:47:10-05:00",
+ "last_session_checked": "2026-11-09",
  "version": 1
 }
