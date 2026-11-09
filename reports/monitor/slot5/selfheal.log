@@ -9,3 +9,5 @@
 2026-11-03T16:48:54-05:00 slot5/core_growth alert_resolve: cash_drag [LOG] clean for 1 consecutive check(s) run=41724770401
 2026-11-06T16:46:58-05:00 slot5/core_growth alert_open: bp_clipped [LOG] session 2026-11-06: buys cut by $479,290 to fit buying power $12,578 (repair buys the rest) run=42299435368
 2026-11-06T16:46:58-05:00 slot5/core_growth alert_open: cash_drag [LOG] cash 11.2% vs intended 1.0% (+10.2% > 3%) run=42299435368
+2026-11-09T16:47:10-05:00 slot5/core_growth alert_resolve: bp_clipped [LOG] clean for 1 consecutive check(s) run=42705635274
+2026-11-09T16:47:10-05:00 slot5/core_growth alert_resolve: cash_drag [LOG] clean for 1 consecutive check(s) run=42705635274

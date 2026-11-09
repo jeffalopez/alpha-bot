@@ -2,51 +2,63 @@
  "check": "fill_slippage",
  "clean_checks": 0,
  "clear_after": 1,
- "consecutive": 4,
- "detail": "all-fill weighted shortfall +67.9 bps > 15 (n=11)",
+ "consecutive": 5,
+ "detail": "EFA buy +59.2 bps on 2026-11-06; EFO sell +222.3 bps on 2026-11-06; SPY buy +60.2 bps on 2026-11-06; UPRO sell -190.5 bps on 2026-11-06",
  "evidence": {
   "fills": {
    "last": [
     {
-     "qty": 0.76327,
-     "side": "buy",
-     "slippage_bps": 14.81481481481639,
+     "qty": 0.367225,
+     "side": "sell",
+     "slippage_bps": -1.2738853503191372,
      "symbol": "DBC"
     },
     {
-     "qty": 217.995408,
-     "side": "buy",
-     "slippage_bps": -3.0864197530855453,
+     "qty": 1188.910506,
+     "side": "sell",
+     "slippage_bps": 6.369426751592355,
      "symbol": "DBC"
     },
     {
-     "qty": 0.835737,
+     "qty": 520.278855,
      "side": "buy",
-     "slippage_bps": 0.18598966428973185,
+     "slippage_bps": 59.230009871669154,
+     "symbol": "EFA"
+    },
+    {
+     "qty": 0.382234,
+     "side": "sell",
+     "slippage_bps": 222.28782287822878,
+     "symbol": "EFO"
+    },
+    {
+     "qty": 894.95216,
+     "side": "sell",
+     "slippage_bps": -45.75645756457636,
+     "symbol": "EFO"
+    },
+    {
+     "qty": 443.973985,
+     "side": "buy",
+     "slippage_bps": 60.1507852263139,
      "symbol": "SPY"
     },
     {
-     "qty": 2.0,
-     "side": "buy",
-     "slippage_bps": 0.1328497602059997,
-     "symbol": "SPY"
-    },
-    {
-     "qty": 0.499331,
-     "side": "buy",
-     "slippage_bps": 4.733897575670554,
+     "qty": 0.530091,
+     "side": "sell",
+     "slippage_bps": 2.17661691542248,
      "symbol": "UPRO"
     },
     {
-     "qty": 129.172304,
-     "side": "buy",
-     "slippage_bps": 49.490747382012756,
+     "qty": 2849.249553,
+     "side": "sell",
+     "slippage_bps": -190.4539800995031,
      "symbol": "UPRO"
     }
    ],
-   "last_day": "2026-11-03",
-   "n": 11,
-   "weighted_bps": 67.93330176896806
+   "last_day": "2026-11-06",
+   "n": 19,
+   "weighted_bps": 8.844025666065523
   }
  },
  "first_seen": "2026-11-03",
@@ -70,13 +82,18 @@
    "day": "2026-11-06",
    "detail": "all-fill weighted shortfall +67.9 bps > 15 (n=11)",
    "tier": "LOG"
+  },
+  {
+   "day": "2026-11-09",
+   "detail": "EFA buy +59.2 bps on 2026-11-06; EFO sell +222.3 bps on 2026-11-06; SPY buy +60.2 bps on 2026-11-06; UPRO sell -190.5 bps on 2026-11-06",
+   "tier": "LOG"
   }
  ],
  "id": "fill_slippage",
- "last_eval": "2026-11-06",
- "last_seen": "2026-11-06",
- "occurrences": 4,
- "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy core_growth --today 2026-11-06 --no-broker --dry-run",
+ "last_eval": "2026-11-09",
+ "last_seen": "2026-11-09",
+ "occurrences": 5,
+ "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy core_growth --today 2026-11-09 --no-broker --dry-run",
  "self_heal": [],
  "status": "open",
  "suggested_cause": "Opening-auction fills worse than open + 5 bps, or day legs filling away from the open.",
