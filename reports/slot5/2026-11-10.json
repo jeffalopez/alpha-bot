@@ -1,0 +1,241 @@
+{
+ "account": {
+  "account_number": "PA3TDVDQG",
+  "buying_power": 382386.04,
+  "cash": 9144.14,
+  "equity": 951936.3,
+  "last_equity": 951397.671911159
+ },
+ "alerts": [],
+ "checks": [
+  {
+   "action": "none",
+   "detail": "5 broker positions match expected",
+   "name": "reconciliation",
+   "ok": true,
+   "symbol": null
+  },
+  {
+   "action": "none",
+   "detail": "SPY current through 2026-11-09",
+   "name": "benchmark_data",
+   "ok": true,
+   "symbol": null
+  }
+ ],
+ "decision": {
+  "gross": 1.0000000000000002,
+  "is_decision_day": false,
+  "last_decision": "2026-11-05",
+  "n_targets": 5,
+  "rebalance": "custom dates"
+ },
+ "decision_date": "2026-11-09",
+ "fill_date": "2026-11-10",
+ "generated_at": "2026-11-10T08:06:50-05:00",
+ "in_window": true,
+ "kill_switch": null,
+ "mode": "execute",
+ "monitor_hold": null,
+ "notes": [
+  "2 leg(s) of 2026-11-09 unfilled in the opening auction were completed by the post-open pass (paper OPG artifact)",
+  "not a rebalance day (custom dates; last decision 2026-11-05): holding"
+ ],
+ "now": "2026-11-10T08:06:51-05:00",
+ "order_policy": {
+  "collar_pct": 0.05,
+  "max_retries": 3,
+  "mode": "collar"
+ },
+ "orders": [],
+ "params": {
+  "cash_symbol": "BIL"
+ },
+ "performance": {
+  "assumed_slippage_bps": 5.0,
+  "equity": 951936.3,
+  "paper_return": -0.04806369999999993,
+  "risk_adjusted": {
+   "days": 6,
+   "note": "needs 20 trading days",
+   "rf_source": "none"
+  },
+  "shadow_fills_last": [
+   {
+    "client_order_id": "ab-20261109-slot5-69cbf9-EFA-bp",
+    "fill_date": "2026-11-09",
+    "fill_price": 103.91,
+    "notional": 14024.15838943,
+    "open": 103.85,
+    "pass": "postopen",
+    "qty": 134.964473,
+    "side": "buy",
+    "slippage_bps": 5.777563793933904,
+    "symbol": "EFA",
+    "tif": "day"
+   },
+   {
+    "client_order_id": "ab-20261109-slot5-69cbf9-SPY-bp",
+    "fill_date": "2026-11-09",
+    "fill_price": 746.707789,
+    "notional": 80074.9137405895,
+    "open": 741.95,
+    "pass": "postopen",
+    "qty": 107.237282,
+    "side": "buy",
+    "slippage_bps": 64.125466675653,
+    "symbol": "SPY",
+    "tif": "day"
+   }
+  ],
+  "shadow_slippage_all": {
+   "max_abs_bps": 222.28782287822878,
+   "mean_bps": 34.72258660833068,
+   "n": 7,
+   "weighted_bps": 2.903067850508204
+  },
+  "shadow_slippage_last": {
+   "mean_bps": null,
+   "n": 0,
+   "weighted_bps": null
+  },
+  "shadow_slippage_postopen": {
+   "max_abs_bps": 190.4539800995031,
+   "mean_bps": 19.465500692654967,
+   "n": 14,
+   "weighted_bps": 11.11996745681831
+  },
+  "sim_equity_last": 952482.7937370895,
+  "spy_return": -0.004009421478854525,
+  "spy_total_return": -0.004009421478854525,
+  "start_equity": 1000000.0,
+  "start_session": "2026-10-30",
+  "tracking": {
+   "cumulative_gap": -0.0010851218259304574,
+   "days": 6,
+   "last_day_gap": -0.0014926060058400026,
+   "paper_return": -0.04860232808884102,
+   "sim_return": -0.04751720626291056,
+   "te_annualized": 0.05715628332917493
+  }
+ },
+ "positions": {
+  "DBC": {
+   "price": 30.98,
+   "qty": 3057.14843,
+   "value": 94710.4583614,
+   "weight": 0.09949243280395967
+  },
+  "EFA": {
+   "price": 104.96,
+   "qty": 825.918805,
+   "value": 86688.4377728,
+   "weight": 0.09106537671984984
+  },
+  "EFO": {
+   "price": 72.1633,
+   "qty": 492.49493,
+   "value": 35540.059382069005,
+   "weight": 0.037334493266060975
+  },
+  "SPY": {
+   "price": 752.69,
+   "qty": 750.439397,
+   "value": 564848.22972793,
+   "weight": 0.5933676756815871
+  },
+  "UPRO": {
+   "price": 137.91,
+   "qty": 1163.558456,
+   "value": 160466.34666696,
+   "weight": 0.16856836604188744
+  }
+ },
+ "previous_orders": [
+  {
+   "client_order_id": "ab-20261109-slot5-69cbf9-EFA-bp",
+   "filled_avg_price": 103.91,
+   "filled_qty": 134.964473,
+   "limit_price": 106.98,
+   "order_type": "limit",
+   "qty": 134.964473,
+   "side": "buy",
+   "status": "filled",
+   "symbol": "EFA"
+  },
+  {
+   "client_order_id": "ab-20261109-slot5-69cbf9-EFA-bw",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 106.98,
+   "order_type": "limit",
+   "qty": 142.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "EFA"
+  },
+  {
+   "client_order_id": "ab-20261109-slot5-69cbf9-SPY-bp",
+   "filled_avg_price": 746.707789,
+   "filled_qty": 107.237282,
+   "limit_price": 772.05,
+   "order_type": "limit",
+   "qty": 107.237282,
+   "side": "buy",
+   "status": "filled",
+   "symbol": "SPY"
+  },
+  {
+   "client_order_id": "ab-20261109-slot5-69cbf9-SPY-bw",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 772.05,
+   "order_type": "limit",
+   "qty": 113.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "SPY"
+  }
+ ],
+ "rebalance_config": {
+  "band": 0.002,
+  "cash_buffer": 0.01,
+  "min_fractional_notional": 1.0,
+  "min_notional": 25.0,
+  "order_style": "opg",
+  "qty_decimals": 6
+ },
+ "reconciliation": {
+  "broker": {
+   "DBC": 3057.14843,
+   "EFA": 825.918805,
+   "EFO": 492.49493,
+   "SPY": 750.439397,
+   "UPRO": 1163.558456
+  },
+  "collar_unfilled": [],
+  "expected": {
+   "DBC": 3057.14843,
+   "EFA": 825.918805,
+   "EFO": 492.49493,
+   "SPY": 750.4393970000001,
+   "UPRO": 1163.558456
+  },
+  "never_submitted": [],
+  "pending_fill_date": "2026-11-09",
+  "pending_orders": 4,
+  "superseded_by_postopen": [
+   "ab-20261109-slot5-69cbf9-EFA-bw",
+   "ab-20261109-slot5-69cbf9-SPY-bw"
+  ],
+  "unknown_orders": []
+ },
+ "run_id": "42821464458",
+ "skipped": [],
+ "slot": "slot5",
+ "status": "ok",
+ "strategy": "core_growth",
+ "strategy_kind": "signal",
+ "trade_reason": null,
+ "universe_size": 12
+}
