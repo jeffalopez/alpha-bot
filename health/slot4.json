@@ -1,28 +1,28 @@
 {
- "day": "2026-11-09",
- "health": "yellow",
+ "day": "2026-11-10",
+ "health": "green",
  "lab": {
   "start": "2026-11-02",
   "total": {
    "close_fills": {
-    "mean_abs_bps": 22.895355934201554,
-    "mean_cost_bps": 21.326291282544197,
-    "n": 7,
+    "mean_abs_bps": 21.763006956386917,
+    "mean_cost_bps": 20.39007538618673,
+    "n": 8,
     "worst_bps": 51.27501738660057
    },
    "close_sells": {
     "n": 0
    },
-   "late_exits": 6,
+   "late_exits": 7,
    "open_fills": {
     "n": 0
    },
-   "pnl": 1113.2299909999947,
-   "sessions_decided": 6,
+   "pnl": 896.3899779999961,
+   "sessions_decided": 7,
    "signals": {
     "l1_qqq": 1,
     "l1_spy": 1,
-    "l2_qqq": 6
+    "l2_qqq": 7
    },
    "sleeves": {
     "l1_qqq": {
@@ -40,60 +40,52 @@
      "symbol": "SPY"
     },
     "l2_qqq": {
-     "avg_auction_bps": 48.16872690741158,
-     "avg_paper_bps": 46.00031338103438,
-     "nights": 4,
-     "pnl": 475.56999099999337,
+     "avg_auction_bps": 18.48640568137183,
+     "avg_paper_bps": 21.969009556029203,
+     "nights": 5,
+     "pnl": 258.72997799999484,
      "symbol": "QQQ"
     }
    },
-   "trips": 6
+   "trips": 7
   },
   "week": {
    "close_fills": {
-    "mean_abs_bps": 9.903451828954246,
-    "mean_cost_bps": 9.903451828954246,
-    "n": 1,
-    "worst_bps": 9.903451828954246
+    "mean_abs_bps": 11.87000797031934,
+    "mean_cost_bps": 11.87000797031934,
+    "n": 2,
+    "worst_bps": 13.836564111684435
    },
    "close_sells": {
     "n": 0
    },
-   "late_exits": 1,
+   "late_exits": 2,
    "open_fills": {
     "n": 0
    },
-   "pnl": 595.9300049999996,
-   "sessions_decided": 1,
+   "pnl": 379.0899920000011,
+   "sessions_decided": 2,
    "signals": {
     "l1_qqq": 0,
     "l1_spy": 0,
-    "l2_qqq": 1
+    "l2_qqq": 2
    },
    "sleeves": {
     "l2_qqq": {
-     "avg_auction_bps": 99.67992684041916,
-     "avg_paper_bps": 201.44952690985374,
-     "nights": 1,
-     "pnl": 595.9300049999996,
+     "avg_auction_bps": -0.28147619118401224,
+     "avg_paper_bps": 63.64666058293112,
+     "nights": 2,
+     "pnl": 379.0899920000011,
      "symbol": "QQQ"
     }
    },
-   "trips": 1
+   "trips": 2
   }
  },
- "open_alerts": [
-  "entry_not_filled"
- ],
- "open_alerts_detail": [
-  {
-   "detail": "2026-11-02 l2_qqq QQQ: expired, filled 0 of 43",
-   "id": "entry_not_filled",
-   "tier": "LOG"
-  }
- ],
+ "open_alerts": [],
+ "open_alerts_detail": [],
  "role": "daylab",
  "slot": "slot4",
  "status": "ok",
- "tier": "LOG"
+ "tier": "OK"
 }

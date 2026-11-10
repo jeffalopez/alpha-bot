@@ -1,5 +1,5 @@
 {
- "as_of": "2026-11-09",
+ "as_of": "2026-11-10",
  "auction": {
   "auction_orders": 15,
   "expired": 15,
@@ -241,6 +241,14 @@
    "fees": 9.76,
    "raw": 926549.92,
    "split_value": 0.0
+  },
+  "2026-11-09": {
+   "adjusted": 951387.91,
+   "ca_adjusted": 951397.67,
+   "dividends": 0,
+   "fees": 9.76,
+   "raw": 951397.67,
+   "split_value": 0.0
   }
  },
  "slot": "slot5",
@@ -248,14 +256,14 @@
  "splits": [],
  "strategy": "core_growth",
  "totals": {
-  "adjusted_return": -0.07345984,
-  "ca_adjusted_return": -0.07345008,
-  "days": 5,
+  "adjusted_return": -0.04861209,
+  "ca_adjusted_return": -0.04860233,
+  "days": 6,
   "dividends": 0,
   "dividends_unknown": 0,
-  "end": "2026-11-06",
+  "end": "2026-11-09",
   "fees": 9.76,
-  "raw_return": -0.07345008,
+  "raw_return": -0.04860233,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-10-30"
