@@ -300,7 +300,7 @@
    "decision_date": "2026-11-06",
    "decision_price": 735.29,
    "fill_date": "2026-11-09",
-   "final": false,
+   "final": true,
    "leg": "f",
    "limit_price": 749.99,
    "order_type": "limit",
@@ -314,6 +314,31 @@
    "quote_staleness_s": 0.494,
    "quote_ts": "2026-11-09T13:06:52.944+00:00",
    "resize_reason": "collar",
+   "result": {
+    "benchmark": "official_open",
+    "broker_submitted_at": "2026-11-09T14:23:03.478+00:00",
+    "clipped": false,
+    "fill_after_submit_s": 4986.551,
+    "fill_price": 741.948,
+    "fill_ratio": 1.0,
+    "filled_at": "2026-11-09T14:29:59.990+00:00",
+    "filled_qty": 0.957099,
+    "finalized_at": "2026-11-10T13:07:24+00:00",
+    "finalized_by": "engine",
+    "is_vs_decision_bps": 90.549,
+    "is_vs_mid_bps": -1.307,
+    "is_vs_open_bps": -0.027,
+    "needs_explanation": false,
+    "notional": 710.1177,
+    "official_open": 741.95,
+    "open": 741.95,
+    "open_vs_decision_bps": 90.577,
+    "paper_artifact": "",
+    "partial": false,
+    "status": "filled",
+    "vs_open_bps": -0.027,
+    "zero_fill": false
+   },
    "side": "buy",
    "slot": "slot9",
    "spread_bps": 1.752,
@@ -385,6 +410,6 @@
    "tif": "opg"
   }
  },
- "updated_at": "2026-11-09T21:47:15+00:00",
+ "updated_at": "2026-11-10T13:07:24+00:00",
  "version": 1
 }
