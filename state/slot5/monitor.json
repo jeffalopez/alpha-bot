@@ -4,63 +4,27 @@
    "check": "fill_slippage",
    "clean_checks": 0,
    "clear_after": 1,
-   "consecutive": 5,
-   "detail": "EFA buy +59.2 bps on 2026-11-06; EFO sell +222.3 bps on 2026-11-06; SPY buy +60.2 bps on 2026-11-06; UPRO sell -190.5 bps on 2026-11-06",
+   "consecutive": 6,
+   "detail": "SPY buy +64.1 bps on 2026-11-09",
    "evidence": {
     "fills": {
      "last": [
       {
-       "qty": 0.367225,
-       "side": "sell",
-       "slippage_bps": -1.2738853503191372,
-       "symbol": "DBC"
-      },
-      {
-       "qty": 1188.910506,
-       "side": "sell",
-       "slippage_bps": 6.369426751592355,
-       "symbol": "DBC"
-      },
-      {
-       "qty": 520.278855,
+       "qty": 134.964473,
        "side": "buy",
-       "slippage_bps": 59.230009871669154,
+       "slippage_bps": 5.777563793933904,
        "symbol": "EFA"
       },
       {
-       "qty": 0.382234,
-       "side": "sell",
-       "slippage_bps": 222.28782287822878,
-       "symbol": "EFO"
-      },
-      {
-       "qty": 894.95216,
-       "side": "sell",
-       "slippage_bps": -45.75645756457636,
-       "symbol": "EFO"
-      },
-      {
-       "qty": 443.973985,
+       "qty": 107.237282,
        "side": "buy",
-       "slippage_bps": 60.1507852263139,
+       "slippage_bps": 64.125466675653,
        "symbol": "SPY"
-      },
-      {
-       "qty": 0.530091,
-       "side": "sell",
-       "slippage_bps": 2.17661691542248,
-       "symbol": "UPRO"
-      },
-      {
-       "qty": 2849.249553,
-       "side": "sell",
-       "slippage_bps": -190.4539800995031,
-       "symbol": "UPRO"
       }
      ],
-     "last_day": "2026-11-06",
-     "n": 19,
-     "weighted_bps": 8.844025666065523
+     "last_day": "2026-11-09",
+     "n": 21,
+     "weighted_bps": 11.110053614730328
     }
    },
    "first_seen": "2026-11-03",
@@ -89,13 +53,18 @@
      "day": "2026-11-09",
      "detail": "EFA buy +59.2 bps on 2026-11-06; EFO sell +222.3 bps on 2026-11-06; SPY buy +60.2 bps on 2026-11-06; UPRO sell -190.5 bps on 2026-11-06",
      "tier": "LOG"
+    },
+    {
+     "day": "2026-11-10",
+     "detail": "SPY buy +64.1 bps on 2026-11-09",
+     "tier": "LOG"
     }
    ],
    "id": "fill_slippage",
-   "last_eval": "2026-11-09",
-   "last_seen": "2026-11-09",
-   "occurrences": 5,
-   "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy core_growth --today 2026-11-09 --no-broker --dry-run",
+   "last_eval": "2026-11-10",
+   "last_seen": "2026-11-10",
+   "occurrences": 6,
+   "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy core_growth --today 2026-11-10 --no-broker --dry-run",
    "self_heal": [],
    "status": "open",
    "suggested_cause": "Opening-auction fills worse than open + 5 bps, or day legs filling away from the open.",
@@ -167,9 +136,18 @@
     "fill_slippage"
    ],
    "tier": "LOG"
+  },
+  {
+   "classification": "ok",
+   "day": "2026-11-10",
+   "health": "yellow",
+   "open": [
+    "fill_slippage"
+   ],
+   "tier": "LOG"
   }
  ],
- "last_check": "2026-11-09T16:47:10-05:00",
- "last_session_checked": "2026-11-09",
+ "last_check": "2026-11-10T16:47:10-05:00",
+ "last_session_checked": "2026-11-10",
  "version": 1
 }
