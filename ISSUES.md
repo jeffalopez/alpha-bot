@@ -160,7 +160,7 @@ Newest first, one line each; the full text is behind each [full] link.
 
 - ai-analyst: 2026-11-10 scored 39 filings (1 earnings releases), 158 rows on file; research/ai-scores-2026-11-10
 
-- ai-analyst-next400: 2026-11-06 scored 40 filings (40 earnings releases), 160 rows on file; research/ai-scores-next400-2026-11-06
+- ai-analyst-next400: 2026-11-10 scored 40 filings (40 earnings releases), 200 rows on file; research/ai-scores-next400-2026-11-10
 
 - fed-reader: 2026-11-05 scored 3 documents (minutes, statement, press_conference), 3 rows on file; research/fed-scores-2026-11-05
 
