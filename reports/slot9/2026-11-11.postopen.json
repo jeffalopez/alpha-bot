@@ -1,0 +1,139 @@
+{
+ "account": {
+  "account_number": "PA3KSYXFK",
+  "buying_power": 15755.66,
+  "cash": 15755.66,
+  "equity": 992581.44,
+  "last_equity": 984847.49039456
+ },
+ "alerts": [],
+ "checks": [
+  {
+   "action": "none",
+   "detail": "1 broker positions match expected",
+   "name": "reconciliation",
+   "ok": true,
+   "symbol": null
+  },
+  {
+   "action": "none",
+   "detail": "SPY current through 2026-11-10",
+   "name": "benchmark_data",
+   "ok": true,
+   "symbol": null
+  },
+  {
+   "action": "none",
+   "detail": "turnover 0.0% \u2264 limit 25.0%",
+   "name": "turnover",
+   "ok": true,
+   "symbol": null
+  },
+  {
+   "action": "none",
+   "detail": "0 orders, buys $0, sells $0",
+   "name": "order_sanity",
+   "ok": true,
+   "symbol": null
+  }
+ ],
+ "decision_date": "2026-11-10",
+ "fill_date": "2026-11-11.postopen",
+ "generated_at": "2026-11-11T09:43:48-05:00",
+ "in_window": false,
+ "kill_switch": null,
+ "mode": "execute",
+ "notes": [],
+ "now": "2026-11-11T09:43:48-05:00",
+ "order_policy": {
+  "collar_pct": 0.02,
+  "max_retries": 3,
+  "mode": "collar"
+ },
+ "orders": [],
+ "params": {
+  "symbols": [
+   "SPY"
+  ]
+ },
+ "phase": "postopen",
+ "plan": {
+  "budget": 15676.8817,
+  "buy_notional": 0,
+  "clip": null,
+  "equity_used": 984847.26120192,
+  "notes": [],
+  "open_buy_reserve": 0.0,
+  "sell_notional": 0.0,
+  "sells": [],
+  "skipped": [],
+  "symbols": [
+   "SPY"
+  ],
+  "turnover": 0.0,
+  "turnover_limit": 0.25
+ },
+ "postopen": {
+  "at": "2026-11-11T09:43:48-05:00",
+  "budget": 15676.8817,
+  "clipped": false,
+  "orders": [],
+  "sells": [],
+  "skipped": [],
+  "status": "none",
+  "symbols": [
+   "SPY"
+  ],
+  "why": "nothing left to complete (every leg filled)"
+ },
+ "postopen_prices": {
+  "SPY": {
+   "current": 755.855,
+   "guard_buy": null,
+   "guard_sell": null,
+   "price_ref": "mid",
+   "prior_close": 749.92
+  }
+ },
+ "postopen_window": [
+  "2026-11-11T09:35-05:00",
+  "2026-11-11T11:00-05:00"
+ ],
+ "rebalance_config": {
+  "band": 0.01,
+  "cash_buffer": 0.01,
+  "min_fractional_notional": 1.0,
+  "min_notional": 25.0,
+  "order_style": "opg",
+  "qty_decimals": 6
+ },
+ "reconciliation": {
+  "broker": {
+   "SPY": 1292.259976
+  },
+  "expected": {
+   "SPY": 1292.259976
+  },
+  "never_submitted": [],
+  "pending_fill_date": "2026-11-11",
+  "pending_orders": 2,
+  "unknown_orders": []
+ },
+ "run_id": "43041191768",
+ "session": "2026-11-11",
+ "skipped": [],
+ "slot": "slot9",
+ "status": "ok",
+ "strategy": "buy_and_hold",
+ "strategy_kind": "bar",
+ "superseded": [
+  {
+   "client_order_id": "ab-20261111-slot9-037ce9-SPY-bw",
+   "side": "buy",
+   "status": "expired",
+   "superseded_by": "in_band",
+   "symbol": "SPY"
+  }
+ ],
+ "trade_reason": "rebalance_day"
+}

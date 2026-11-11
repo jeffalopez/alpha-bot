@@ -119,6 +119,7 @@
     "max_retries": 3,
     "mode": "collar"
    },
+   "postopen": true,
    "reason": "rebalance_day",
    "trade": true,
    "weights": {
@@ -138,16 +139,23 @@
  },
  "last_completed": "2026-11-11",
  "last_target": {
+  "bp_clipped": false,
   "complete": false,
   "decision_date": "2026-11-10",
   "fill_date": "2026-11-11",
   "partial_repairs": 0,
   "postopen": {
+   "at": "2026-11-11T09:43:48-05:00",
+   "budget": 15676.8817,
+   "clipped": false,
+   "orders": [],
    "sells": [],
-   "status": "due",
+   "skipped": [],
+   "status": "none",
    "symbols": [
     "SPY"
-   ]
+   ],
+   "why": "nothing left to complete (every leg filled)"
   },
   "reason": "rebalance_day",
   "repair_attempts": 0,
@@ -180,6 +188,7 @@
     "order_type": "limit",
     "qty": 19.0,
     "side": "buy",
+    "superseded_by": "in_band",
     "symbol": "SPY",
     "tif": "opg"
    }
