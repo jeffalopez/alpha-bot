@@ -725,3 +725,32 @@ def test_plain_english_names_the_jobs_actually_skipped():
     assert "6 non-essential job run(s) were skipped" in words
     assert "(5 release test runs, 1 virtual forward test run)" in words
     assert "self-tests, data prewarm" not in words
+
+
+def test_release_force_runs_only_on_a_dispatch(monkeypatch):
+    """Owner 2026-11-10: BUDGET_OVERRIDE=force_release verifies a dispatched release whatever the budget says;
+    schedule/push runs ignore the value (it is no tier, so nothing is forced for them)."""
+    d = date(2026, 11, 10)
+    for tier in B.TIERS:
+        ok, why = B.decide("release", tier, d, headroom=-700, cost=16, releases_today=9, force=True)
+        assert ok and "force_release" in why
+    assert not B.decide("release", B.RED, d, headroom=-700, cost=16)[0]
+    assert B.parse_override("force_release") is None
+    seen = {}
+
+    def fake(job, api, now, override_raw, **kw):
+        seen.update(job=job, override=override_raw, force=kw.get("force"))
+        return {"job": job, "run": True, "tier": B.GREEN, "reason": "x", "source": "test"}
+
+    monkeypatch.setattr(B, "run_check", fake)
+    monkeypatch.setattr(B, "_api", lambda a: None)
+    monkeypatch.delenv("GITHUB_OUTPUT", raising=False)
+    monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
+    monkeypatch.setenv("BUDGET_OVERRIDE", "force_release")
+    for event, forced in (("workflow_dispatch", True), ("schedule", False), ("push", False)):
+        monkeypatch.setenv("GITHUB_EVENT_NAME", event)
+        B.main(["check", "--job", "release"])
+        assert seen["force"] is forced and (seen["override"] is None) is forced
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "workflow_dispatch")
+    B.main(["check", "--job", "virtual"])                # other jobs: never forced by this value
+    assert seen["force"] is False

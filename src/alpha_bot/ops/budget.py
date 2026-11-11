@@ -46,6 +46,9 @@ ISSUES.md, 2026-11-01):
   only when it would spend into the essential reserve (headroom < its cost), in RED, or when today's practice
   minutes would pass ``max(MANUAL_DAILY_FLOOR, headroom / remaining weekdays)`` (the month's spare minutes spread
   evenly); the dispatch input ``force=true`` always runs it (logged). Scheduled and execute runs never ask.
+  A ``workflow_dispatch`` of release.yml with the variable ``BUDGET_OVERRIDE=force_release`` always runs
+  (owner, 2026-11-10: verify pending fixes now; if the month's minutes run out, the Mac fallback trades);
+  unset the variable right after the run's guard step. Scheduled/push releases ignore it (no tier is forced).
 - **Odds**: ``refresh``/``report`` simulate the rest of the month 20,000 times (the same tier rules applied
   day by day; daily cost noise from the measured day-to-day variation, floor 10%, prior 25%; a 2%/day chance
   of a hung job billing its 30-minute timeout; optional jobs costing 0.6-1.6x their estimate) and report
@@ -296,6 +299,9 @@ def is_month_edge(d: date) -> bool:
 
 
 # ====================================================================== policy
+RELEASE_FORCE = "force_release"   # BUDGET_OVERRIDE value: force one dispatched release (see module doc)
+
+
 def decide(job: str, tier: str, today_et: date, headroom: float | None = None,
            cost: float | None = None, surplus_left_today: float | None = None,
            selftest_hold: bool = False, releases_today: int | None = None,
@@ -316,6 +322,9 @@ def decide(job: str, tier: str, today_et: date, headroom: float | None = None,
         raise ValueError(f"unknown job {job!r}; expected one of {ESSENTIAL + GUARDED}")
     if job == "manual" and force:
         return True, f"{tier}: practice run forced by the dispatch input force=true (logged; owner's override)"
+    if job == "release" and force:
+        return True, (f"{tier}: release forced by BUDGET_OVERRIDE=force_release on a workflow_dispatch "
+                      "(logged; owner, 2026-11-10: spend minutes now, the Mac fallback covers a block)")
     if job == "selftest" and selftest_hold:
         # MR-1: a self-test DEGRADE holds trading and only a self-test run can clear it: never skip it then
         return True, f"{tier}: a self-test hold is open, so the self-test runs (~4 min) to be able to clear it"
@@ -1104,6 +1113,9 @@ def main(argv: list[str] | None = None) -> int:
                 cfg = ""
         catch_up = a.job == "release" and release_catch_up(os.environ.get("GITHUB_EVENT_NAME"))
         force = a.job == "manual" and os.environ.get("BUDGET_FORCE", "").strip().lower() == "true"
+        if (a.job == "release" and (override_raw or "").strip().lower() == RELEASE_FORCE
+                and os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"):
+            force, override_raw = True, None     # a dispatched release only; schedule/push runs keep every guard
         res = run_check(a.job, api, now, override_raw, cache=load_local(a.root), cost=a.cost, config_text=cfg,
                         catch_up=catch_up, force=force)
         line = (f"[budget] job={res['job']} run={str(res['run']).lower()} tier={res['tier']} "

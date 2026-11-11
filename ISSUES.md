@@ -319,8 +319,9 @@ Newest first, one line each; the full text is behind each [full] link.
       is still b6a5a83 (11-04); releases 11-05..11-10 skipped (`red`: 1,209 of 2,000 min used, projected 2,333). So
       `fed_dial_b1` reads no Fed scores and equals `fed_b1_control` (signal +0.39 since 11-06 should give ~95% SPY
       vs 80%), and the 11-30 AI-tilt decisions would see zero scores. Also not live: 0409a89 lease fix, 09:42 post-open
-      dispatch. Trading itself is fine on 11-04 code. Fix options: let score-only diffs promote without the full dry
-      run (no cost), or a small GitHub spending limit (Jeff). (This Mac's `gh` default was BrixAppTeam; switched to
+      dispatch. Trading itself is fine on 11-04 code. Jeff 2026-11-10: spend minutes now to verify, and if the month
+      runs out the Mac fallback (all phases) trades until 12-01. `BUDGET_OVERRIDE=force_release` forces a dispatched
+      release only (budget.py; schedule/push ignore it); set it, dispatch, unset it after the guard step. (This Mac's `gh` default was BrixAppTeam; switched to
       jeffalopez 2026-11-10. The fallback always asked for jeffalopez's token, so it was unaffected.)
 - [ ] **Flaky thorough-profile property test** (2026-11-03): `tests/property/test_prop_vector.py::test_caps_hold_right_after_each_rebalance`
       found weight 0.050138 vs bound 0.050075 (vector backtest engine, research only; not trading). Check tolerance vs a real cap breach.
