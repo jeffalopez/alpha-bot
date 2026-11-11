@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-11-10T09:13:18-05:00",
+ "generated_at": "2026-11-11T09:13:05-05:00",
  "kind": "strategy",
  "last_decision_date": null,
  "last_target": null,
@@ -12,7 +12,7 @@
  "name": "next400_capweight",
  "start": "2026-11-30",
  "strategy": "next400_capweight",
- "through": "2026-11-09",
+ "through": "2026-11-10",
  "trades": 0,
  "waiting": null
 }
