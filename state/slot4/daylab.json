@@ -38,6 +38,7 @@
   },
   "2026-11-11": {
    "am": 101382.25,
+   "pm": 101315.37,
    "repair": 101318.01
   }
  },
@@ -113,6 +114,12 @@
    "kind": "opg_unfilled_exit",
    "level": "info",
    "msg": "1 lot(s) whose OPG sell of 2026-11-11 expired unfilled (paper has no real auction); selling at market"
+  },
+  {
+   "at": "2026-11-11T15:40:23-05:00",
+   "kind": "late_entry_pending",
+   "level": "info",
+   "msg": "2 day-limit entries decided; sent from close \u2212 10 min by a later run (paper_close_style day_limit_late)"
   }
  ],
  "orders": [
@@ -674,9 +681,9 @@
   },
   {
    "cid": "ab-20261111-slot4-c028b6-QQQ-sm11102",
-   "fill_px": null,
-   "filled_at": null,
-   "filled_qty": 0.0,
+   "fill_px": 685.31,
+   "filled_at": "2026-11-11T14:44:14.726034+00:00",
+   "filled_qty": 44.0,
    "kind": "exit",
    "late": true,
    "lot": "ab-20261110-slot4-c028b6-QQQ-bcls",
@@ -685,7 +692,7 @@
    "session": "2026-11-11",
    "side": "sell",
    "sleeve": "l2_qqq",
-   "status": "accepted",
+   "status": "filled",
    "submitted": true,
    "submitted_at": "2026-11-11T09:44:14-05:00",
    "symbol": "QQQ",
@@ -693,7 +700,7 @@
   }
  ],
  "params": {},
- "runs": 33,
+ "runs": 34,
  "sessions": {
   "2026-11-02": {
    "decision": {
@@ -1280,6 +1287,91 @@
     "order_buying_power": 403571.44,
     "qty": {
      "l2_qqq": 44
+    },
+    "reserve_buffer": 0.04
+   }
+  },
+  "2026-11-11": {
+   "close_style": "day_limit_late",
+   "decision": {
+    "decided_at": "2026-11-11T15:40:19-05:00",
+    "decision_time": "2026-11-11T15:40-05:00",
+    "feed": "iex",
+    "session": "2026-11-11",
+    "sleeves": {
+     "l1_qqq": {
+      "fraction": 0.3,
+      "n_history": 252,
+      "r_late": -0.0007947862025114993,
+      "reason": "sell_off",
+      "signal": true,
+      "strategy": "overnight_after_late_selloff",
+      "symbol": "QQQ",
+      "threshold": -0.0006074983638381106
+     },
+     "l1_spy": {
+      "fraction": 0.3,
+      "n_history": 252,
+      "r_late": -1.9725681522309024e-05,
+      "reason": "no_sell_off",
+      "signal": false,
+      "strategy": "overnight_after_late_selloff",
+      "symbol": "SPY",
+      "threshold": -0.0003993493711503816
+     },
+     "l2_qqq": {
+      "fraction": 0.3,
+      "reason": "every_night",
+      "signal": true,
+      "strategy": "overnight_hold",
+      "symbol": "QQQ"
+     }
+    },
+    "symbols": {
+     "QQQ": {
+      "last_price": 691.46,
+      "late": {
+       "p_from": 692.01,
+       "p_from_bar": "2026-11-11T14:59:00-05:00",
+       "p_to": 691.46,
+       "p_to_bar": "2026-11-11T15:39:00-05:00",
+       "r": -0.0007947862025114993
+      },
+      "selloff": {
+       "n_history": 252,
+       "reason": "sell_off",
+       "signal": true,
+       "threshold": -0.0006074983638381106
+      }
+     },
+     "SPY": {
+      "last_price": 760.415,
+      "late": {
+       "p_from": 760.43,
+       "p_from_bar": "2026-11-11T14:59:00-05:00",
+       "p_to": 760.415,
+       "p_to_bar": "2026-11-11T15:39:00-05:00",
+       "r": -1.9725681522309024e-05
+      },
+      "selloff": {
+       "n_history": 252,
+       "reason": "no_sell_off",
+       "signal": false,
+       "threshold": -0.0003993493711503816
+      }
+     }
+    },
+    "to_offset_min": 20.0,
+    "window_min": 40.0
+   },
+   "sizing": {
+    "buying_power": 86238.85,
+    "cash": 101315.37,
+    "equity": 101315.37,
+    "order_buying_power": 405261.48,
+    "qty": {
+     "l1_qqq": 43,
+     "l2_qqq": 43
     },
     "reserve_buffer": 0.04
    }
