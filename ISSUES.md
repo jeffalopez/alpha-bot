@@ -315,7 +315,7 @@ Newest first, one line each; the full text is behind each [full] link.
 
 ## 🐛 Known Bugs
 
-- [ ] **Budget RED blocks every release, so score files never reach the virtual tests** (found 2026-11-10): `last-green`
+- [x] **Budget RED blocked every release; score files never reached the virtual tests** (found 2026-11-10; ✅ forced release run 42964177904 promoted `last-green` = 33d20af, 18 min, all 13 jobs green): `last-green`
       is still b6a5a83 (11-04); releases 11-05..11-10 skipped (`red`: 1,209 of 2,000 min used, projected 2,333). So
       `fed_dial_b1` reads no Fed scores and equals `fed_b1_control` (signal +0.39 since 11-06 should give ~95% SPY
       vs 80%), and the 11-30 AI-tilt decisions would see zero scores. Also not live: 0409a89 lease fix, 09:42 post-open
