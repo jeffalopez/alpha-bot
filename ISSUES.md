@@ -105,8 +105,7 @@ Newest first, one line each; the full text is behind each [full] link.
 
 ## 🙋 Needs Jeff (decisions Claude can't make)
 
-- [ ] **Upload the slot 7–9 GitHub secrets** `ALPACA_PAPER{7,8,9}_API_KEY` / `_SECRET_KEY` (as for slots 4–6), if
-      not done yet. Without them those jobs no-op cleanly.
+- [x] **Slot 7–9 GitHub secrets** (confirmed 2026-11-10): slots 7, 8, 9 each trade and report their own broker equity.
 - [ ] **Later, only at go-live for the growth book:** it holds 2×/3× daily-reset leveraged ETFs (no margin, no loan,
       but leveraged exposure: in a 1987-style crash it can lose about a third in days, like SPY, and about half in
       the worst one-day case). Whether real money may use leveraged ETFs is your call then; nothing to do now.
@@ -118,7 +117,7 @@ Newest first, one line each; the full text is behind each [full] link.
 - [ ] **Spend, only at go-live (now a precondition, not optional): GitHub Pro (about $4/month)**, then a `protect`
       ruleset, a `live` environment on a PR-only `live` branch, and live keys never on the Mac (security review
       #1, `docs/GO_LIVE.md` Part C). Nothing to do until go-live; click-by-click steps: [full][o11]
-- [ ] **Two free security clicks (5 minutes, any time; nothing breaks):** repo → Settings → Actions → General:
+- [x] **Two free security clicks** (Jeff, done 2026-11-10; workflows use only GitHub's own pinned actions and open no PRs): repo → Settings → Actions → General:
       (a) allow only your own and selected actions plus GitHub's; (b) workflow permissions = read-only, untick
       "Allow GitHub Actions to create and approve pull requests". Exact choices: [full][o11]
 - [ ] **Optional, low priority:** a deploy key that can only touch this repo for the Mac, and a data-only paper
