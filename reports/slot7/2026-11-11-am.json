@@ -1,59 +1,44 @@
 {
- "entry_status": "before_window",
- "equity": 100373.4,
- "events": [],
+ "equity": 100319.6,
+ "events": [
+  {
+   "at": "2026-11-11T09:44:21-05:00",
+   "kind": "opg_partial_exit",
+   "level": "info",
+   "msg": "1 lot(s) partly filled in the opening auction of 2026-11-11; selling the rest at market"
+  }
+ ],
  "measured": 0,
  "mode": "execute",
- "now": "2026-11-11T08:06:47-05:00",
+ "now": "2026-11-11T09:44:21-05:00",
  "orders": [
   {
-   "cid": "ab-20261111-slot7-c4f84d-IWM-so11101",
+   "cid": "ab-20261111-slot7-c516f6-TLT-sm11102",
    "fill_px": null,
    "filled_at": null,
    "filled_qty": 0.0,
    "kind": "exit",
-   "late": false,
-   "lot": "ab-20261110-slot7-c4f84d-IWM-bcls",
-   "order_id": "5c1e9798-e9f3-43c6-a9b0-9ec5f4d262e6",
-   "qty": 73.0,
-   "session": "2026-11-11",
-   "side": "sell",
-   "sleeve": "o_iwm",
-   "status": "new",
-   "submitted": true,
-   "submitted_at": "2026-11-11T08:06:47-05:00",
-   "symbol": "IWM",
-   "tif": "opg"
-  },
-  {
-   "cid": "ab-20261111-slot7-c516f6-TLT-so11101",
-   "fill_px": null,
-   "filled_at": null,
-   "filled_qty": 0.0,
-   "kind": "exit",
-   "late": false,
+   "late": true,
    "lot": "ab-20261110-slot7-c516f6-TLT-bcls",
-   "order_id": "509f4498-10d4-4b21-8cbc-54e657c6c354",
-   "qty": 253.0,
+   "order_id": "98189281-0a82-426a-a125-d4a2536f59df",
+   "qty": 233.0,
    "session": "2026-11-11",
    "side": "sell",
    "sleeve": "o_tlt",
-   "status": "new",
+   "status": "accepted",
    "submitted": true,
-   "submitted_at": "2026-11-11T08:06:47-05:00",
+   "submitted_at": "2026-11-11T09:44:21-05:00",
    "symbol": "TLT",
-   "tif": "opg"
+   "tif": "day"
   }
  ],
- "phase": "auto",
+ "phase": "repair",
  "reconciliation": {
   "broker": {
-   "IWM": 73.0,
-   "TLT": 253.0
+   "TLT": 233.0
   },
   "expected": {
-   "IWM": 73.0,
-   "TLT": 253.0
+   "TLT": 233.0
   },
   "mismatch": {}
  },
