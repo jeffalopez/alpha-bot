@@ -1,5 +1,5 @@
 {
- "as_of": "2026-11-10",
+ "as_of": "2026-11-11",
  "auction": {
   "auction_orders": 122,
   "expired": 116,
@@ -424,6 +424,30 @@
    "per_share": 0.125,
    "qty": 120.0,
    "symbol": "RNG"
+  },
+  {
+   "amount": 25.8,
+   "ex_date": "2026-11-10",
+   "holdings_source": "broker snapshot after the close",
+   "per_share": 0.3,
+   "qty": 86.0,
+   "symbol": "CAKE"
+  },
+  {
+   "amount": 66.6,
+   "ex_date": "2026-11-10",
+   "holdings_source": "broker snapshot after the close",
+   "per_share": 0.18,
+   "qty": 370.0,
+   "symbol": "MGY"
+  },
+  {
+   "amount": 70.08,
+   "ex_date": "2026-11-10",
+   "holdings_source": "broker snapshot after the close",
+   "per_share": 0.438,
+   "qty": 160.0,
+   "symbol": "MTDR"
   }
  ],
  "fees": [
@@ -496,6 +520,14 @@
    "fees": 0.06,
    "raw": 1005991.87,
    "split_value": 0.0
+  },
+  "2026-11-10": {
+   "adjusted": 1007903.02,
+   "ca_adjusted": 1007903.08,
+   "dividends": 234.48,
+   "fees": 0.06,
+   "raw": 1007668.6,
+   "split_value": 0.0
   }
  },
  "slot": "slot6",
@@ -503,14 +535,14 @@
  "splits": [],
  "strategy": "smallmid_composite",
  "totals": {
-  "adjusted_return": 0.00606381,
-  "ca_adjusted_return": 0.00606387,
-  "days": 6,
-  "dividends": 72.0,
+  "adjusted_return": 0.00790302,
+  "ca_adjusted_return": 0.00790308,
+  "days": 7,
+  "dividends": 234.48,
   "dividends_unknown": 0,
-  "end": "2026-11-09",
+  "end": "2026-11-10",
   "fees": 0.06,
-  "raw_return": 0.00599187,
+  "raw_return": 0.0076686,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-10-30"

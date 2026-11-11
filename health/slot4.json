@@ -1,28 +1,28 @@
 {
- "day": "2026-11-10",
+ "day": "2026-11-11",
  "health": "green",
  "lab": {
   "start": "2026-11-02",
   "total": {
    "close_fills": {
-    "mean_abs_bps": 21.763006956386917,
-    "mean_cost_bps": 20.39007538618673,
-    "n": 8,
+    "mean_abs_bps": 17.602412865436957,
+    "mean_cost_bps": 16.50406760927681,
+    "n": 10,
     "worst_bps": 51.27501738660057
    },
    "close_sells": {
     "n": 0
    },
-   "late_exits": 7,
+   "late_exits": 8,
    "open_fills": {
     "n": 0
    },
-   "pnl": 896.3899779999961,
-   "sessions_decided": 7,
+   "pnl": 1319.509993999995,
+   "sessions_decided": 8,
    "signals": {
-    "l1_qqq": 1,
+    "l1_qqq": 2,
     "l1_spy": 1,
-    "l2_qqq": 7
+    "l2_qqq": 8
    },
    "sleeves": {
     "l1_qqq": {
@@ -40,46 +40,46 @@
      "symbol": "SPY"
     },
     "l2_qqq": {
-     "avg_auction_bps": 18.48640568137183,
-     "avg_paper_bps": 21.969009556029203,
-     "nights": 5,
-     "pnl": 258.72997799999484,
+     "avg_auction_bps": 46.32991371939954,
+     "avg_paper_bps": 42.02724199579899,
+     "nights": 6,
+     "pnl": 681.8499939999938,
      "symbol": "QQQ"
     }
    },
-   "trips": 7
+   "trips": 8
   },
   "week": {
    "close_fills": {
-    "mean_abs_bps": 11.87000797031934,
-    "mean_cost_bps": 11.87000797031934,
-    "n": 2,
+    "mean_abs_bps": 6.415022235978229,
+    "mean_cost_bps": 6.415022235978229,
+    "n": 4,
     "worst_bps": 13.836564111684435
    },
    "close_sells": {
     "n": 0
    },
-   "late_exits": 2,
+   "late_exits": 3,
    "open_fills": {
     "n": 0
    },
-   "pnl": 379.0899920000011,
-   "sessions_decided": 2,
+   "pnl": 802.210008,
+   "sessions_decided": 3,
    "signals": {
-    "l1_qqq": 0,
+    "l1_qqq": 1,
     "l1_spy": 0,
-    "l2_qqq": 2
+    "l2_qqq": 3
    },
    "sleeves": {
     "l2_qqq": {
-     "avg_auction_bps": -0.28147619118401224,
-     "avg_paper_bps": 63.64666058293112,
-     "nights": 2,
-     "pnl": 379.0899920000011,
+     "avg_auction_bps": 61.66150050905669,
+     "avg_paper_bps": 89.87057512017005,
+     "nights": 3,
+     "pnl": 802.210008,
      "symbol": "QQQ"
     }
    },
-   "trips": 2
+   "trips": 3
   }
  },
  "open_alerts": [],

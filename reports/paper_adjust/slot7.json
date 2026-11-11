@@ -1,9 +1,9 @@
 {
- "as_of": "2026-11-10",
+ "as_of": "2026-11-11",
  "auction": {
-  "auction_orders": 14,
-  "expired": 14,
-  "expired_partial": 2,
+  "auction_orders": 16,
+  "expired": 15,
+  "expired_partial": 3,
   "expired_zero_fill": 12,
   "orders": [
    {
@@ -115,6 +115,14 @@
     "filled": 0.0,
     "id": "ab-20261110-slot7-c516f6-TLT-so11091",
     "qty": 349.0,
+    "symbol": "TLT",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-11",
+    "filled": 20.0,
+    "id": "ab-20261111-slot7-c516f6-TLT-so11101",
+    "qty": 253.0,
     "symbol": "TLT",
     "tif": "opg"
    }
@@ -251,6 +259,36 @@
    "symbol": "TLT",
    "taf": 0.0,
    "total": 0.59
+  },
+  {
+   "date": "2026-11-11",
+   "id": "ab-20261111-slot7-c4f84d-IWM-so11101",
+   "price": 282.54,
+   "qty": 73.0,
+   "sec": 0.43,
+   "symbol": "IWM",
+   "taf": 0.0,
+   "total": 0.43
+  },
+  {
+   "date": "2026-11-11",
+   "id": "ab-20261111-slot7-c516f6-TLT-sm11102",
+   "price": 80.69,
+   "qty": 233.0,
+   "sec": 0.39,
+   "symbol": "TLT",
+   "taf": 0.0,
+   "total": 0.39
+  },
+  {
+   "date": "2026-11-11",
+   "id": "ab-20261111-slot7-c516f6-TLT-so11101",
+   "price": 80.7,
+   "qty": 20.0,
+   "sec": 0.04,
+   "symbol": "TLT",
+   "taf": 0.0,
+   "total": 0.04
   }
  ],
  "notes": [],
@@ -311,6 +349,14 @@
    "fees": 5.71,
    "raw": 100239.03,
    "split_value": 0.0
+  },
+  "2026-11-11": {
+   "adjusted": 100312.24,
+   "ca_adjusted": 100318.81,
+   "dividends": 0,
+   "fees": 6.57,
+   "raw": 100318.81,
+   "split_value": 0.0
   }
  },
  "slot": "slot7",
@@ -318,14 +364,14 @@
  "splits": [],
  "strategy": "daylab",
  "totals": {
-  "adjusted_return": 0.00227848,
-  "ca_adjusted_return": 0.00233557,
-  "days": 6,
+  "adjusted_return": 0.00306763,
+  "ca_adjusted_return": 0.00313333,
+  "days": 7,
   "dividends": 0,
   "dividends_unknown": 0,
-  "end": "2026-11-10",
-  "fees": 5.71,
-  "raw_return": 0.00233557,
+  "end": "2026-11-11",
+  "fees": 6.57,
+  "raw_return": 0.00313333,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-11-02"

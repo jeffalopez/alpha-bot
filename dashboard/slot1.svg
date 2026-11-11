@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="160" height="32" viewBox="0 0 160 32" role="img"><title>Trend since start</title>
 <line x1="0" y1="8.2" x2="160" y2="8.2" stroke="#8a8984" stroke-width="0.5" stroke-dasharray="2 2"/>
-<polyline points="3.0,8.2 49.2,15.1 64.6,13.5 80.0,4.4 95.4,29.0 110.8,27.3 157.0,14.7" fill="none" stroke="#8a8984" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
-<polyline points="3.0,8.2 49.2,13.4 64.6,11.8 80.0,3.0 95.4,27.0 110.8,24.8 157.0,14.6" fill="none" stroke="#2a78d6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="157.0" cy="14.6" r="2.5" fill="#2a78d6"/></svg>
+<polyline points="3.0,8.2 45.0,15.1 59.0,13.5 73.0,4.4 87.0,29.0 101.0,27.3 143.0,14.7 157.0,16.7" fill="none" stroke="#8a8984" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="3.0,8.2 45.0,13.4 59.0,11.8 73.0,3.0 87.0,27.0 101.0,24.8 143.0,14.6 157.0,16.2" fill="none" stroke="#2a78d6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="157.0" cy="16.2" r="2.5" fill="#2a78d6"/></svg>
