@@ -437,7 +437,7 @@ ESSENTIAL_JOBS = [("paper-trade.yml", "paper"), ("daylab.yml", "lab"), ("daylab.
 # Jobs that run only after a guarded job said yes (they `need` it and check its `run` output).
 FOLLOWER_JOBS = [("research-run.yml", "publish", "research")]
 # release.yml's dry runs and promote: they need the guarded `tests` job and run only if it said yes.
-RELEASE_FOLLOWERS = [("release.yml", j) for j in ("slot", "lab", "rest", "promote")]
+RELEASE_FOLLOWERS = [("release.yml", j) for j in ("slot", "lab", "rest", "promote", "promote_scores")]
 
 
 @pytest.mark.parametrize("wf_name, job_id, guard_job", GUARDED_JOBS)
@@ -556,8 +556,13 @@ def test_release_followers_run_only_after_the_guarded_tests_said_yes(wf_name, jo
     jobs = _wf(wf_name)["jobs"]
     job = jobs[job_id]
     needs = job["needs"] if isinstance(job["needs"], list) else [job["needs"]]
-    assert "tests" in needs and "needs.tests.outputs.run == 'true'" in job["if"]
+    # promote_scores (owner 2026-11-10): runs on a score-only change, which never reaches the guard; ~2 billed min
+    # (the tests job's validation + one tag push), bookkeeping-sized like the other followers
+    gate = "needs.tests.outputs.scores == 'true'" if job_id == "promote_scores" else "needs.tests.outputs.run == 'true'"
+    assert "tests" in needs and gate in job["if"]
     assert jobs["tests"]["outputs"]["run"] == "${{ steps.budget.outputs.run }}"
+    if job_id == "promote_scores":
+        assert job["timeout-minutes"] <= 5
 
 
 def test_release_policy_daily_cap_by_tier_reserve_and_nightly_catch_up():

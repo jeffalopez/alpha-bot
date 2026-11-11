@@ -504,7 +504,7 @@ def test_release_workflow_triggers_concurrency_and_permissions():
     assert wf["permissions"] == {"contents": "read"} and wf["env"]["TRADING_MODE"] == "paper"
     jobs = wf["jobs"]
     for jid, job in jobs.items():
-        assert job["permissions"].get("contents") == ("write" if jid == "promote" else "read"), jid
+        assert job["permissions"].get("contents") == ("write" if jid in ("promote", "promote_scores") else "read"), jid
         assert "--execute" not in json.dumps(job), jid
     t = jobs["tests"]["steps"]
     assert any(s.get("run") == "ruff check ." for s in t) and any(s.get("run") == "pytest -q" for s in t)
@@ -513,7 +513,7 @@ def test_release_workflow_triggers_concurrency_and_permissions():
 def test_tag_moves_only_after_every_check_passed():
     jobs = _wf("release.yml")["jobs"]
     p = jobs["promote"]
-    checks = set(jobs) - {"promote"}
+    checks = set(jobs) - {"promote", "promote_scores"}
     assert set(p["needs"]) == checks == {"workflows", "tests", "slot", "lab", "rest"}
     for j in checks:
         assert f"needs.{j}.result == 'success'" in p["if"], j
@@ -613,6 +613,41 @@ def test_pre_market_run_skips_a_docs_only_change_but_never_code():
                  "requirements.txt", "research/trials.csv", "research/deployments.csv", "reports/golive/status.json",
                  ".github/workflows/paper-trade.yml", "config/notes.md"):
         assert not skips(f"ISSUES.md\n{code}"), code
+
+
+def test_pre_market_run_promotes_a_score_only_change_after_validation():
+    """Owner 2026-11-10: new score files (plus docs, e.g. the inbox line) reach the virtual tests daily. Only score
+    files + docs qualify; anything else is a full verification. The tag moves only after the validation step."""
+    jobs = _wf("release.yml")["jobs"]
+    step = next(s for s in jobs["tests"]["steps"] if s.get("id") == "fresh")
+    docs, scores = step["env"]["DOCS_ONLY"], step["env"]["SCORES"]
+
+    def score_only(changed: str) -> bool:
+        sh = ('[ -n "$CHANGED" ] && ! printf "%s\\n" "$CHANGED" | grep -v "^$" | grep -Ev "$DOCS_ONLY" '
+              '| grep -Eqv "$SCORES"')
+        env = {"CHANGED": changed, "DOCS_ONLY": docs, "SCORES": scores, "PATH": "/usr/bin:/bin"}
+        return subprocess.run(["bash", "-c", sh], env=env).returncode == 0
+
+    assert score_only("ISSUES.md\nresearch/ai_scores/2026-11-11.jsonl")
+    assert score_only("research/ai_scores_next400/2026-11-11.jsonl\nresearch/fed_scores/2026-11-18.jsonl")
+    for bad in ("src/alpha_bot/research/ai_scores.py", "research/ai_scores/notes.txt", "config/paper_slots.yml",
+                "research/ai_scores/2026-11-11.jsonl.bak", "research/universe/top100_us_2026-11-30.csv"):
+        assert not score_only(f"research/ai_scores/2026-11-11.jsonl\n{bad}"), bad
+    run = step["run"]
+    assert run.index("Docs-only change") < run.index("Score-only change")   # pure docs still skip without a tag move
+    assert 'echo "new=false"' in run.split("Score-only change")[0].rsplit("elif", 1)[1]
+    val = next(s for s in jobs["tests"]["steps"] if s.get("id") == "scores")
+    assert val["if"] == "steps.fresh.outputs.scores == 'true'" and " validate " in val["run"]
+    assert jobs["tests"]["outputs"]["scores"] == (
+        "${{ steps.scores.outcome == 'success' && steps.fresh.outputs.scores == 'true' }}")
+    p = jobs["promote_scores"]
+    assert p["needs"] == "tests" and "needs.tests.outputs.scores == 'true'" in p["if"]
+    assert "needs.tests.result == 'success'" in p["if"] and "github.ref == 'refs/heads/main'" in p["if"]
+    runs = [s.get("run", "") for s in p["steps"]]
+    assert any("scripts/promote_release.sh" in r for r in runs)
+    assert not any("pip install" in r or "python" in r for r in runs)
+    assert p["concurrency"] == {"group": "release-promote", "cancel-in-progress": False}
+    assert "RELEASE_FREEZE" in p["env"] and p["env"]["RELEASE_EVENT"] == "${{ github.event_name }}"
 
 
 def test_release_module_is_stdlib_only():
