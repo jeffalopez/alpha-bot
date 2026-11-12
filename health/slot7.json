@@ -1,45 +1,45 @@
 {
- "day": "2026-11-11",
+ "day": "2026-11-12",
  "health": "green",
  "lab": {
   "start": "2026-11-02",
   "total": {
    "close_fills": {
-    "mean_abs_bps": 6.29780811176206,
-    "mean_cost_bps": 2.7077922021614964,
-    "n": 16,
+    "mean_abs_bps": 6.305346898062589,
+    "mean_cost_bps": 2.675268110311182,
+    "n": 18,
     "worst_bps": 21.145975443381815
    },
    "close_sells": {
     "n": 0
    },
-   "late_exits": 13,
+   "late_exits": 15,
    "open_fills": {
     "mean_abs_bps": 12.879635548529444,
     "mean_cost_bps": 12.879635548529444,
     "n": 3,
     "worst_bps": 16.54533421575288
    },
-   "pnl": 324.5498220000003,
-   "sessions_decided": 8,
+   "pnl": -52.65019099999982,
+   "sessions_decided": 9,
    "signals": {
-    "o_iwm": 8,
-    "o_tlt": 8,
+    "o_iwm": 9,
+    "o_tlt": 9,
     "r_spy": 1
    },
    "sleeves": {
     "o_iwm": {
-     "avg_auction_bps": 48.05580060887223,
-     "avg_paper_bps": 27.939432189956992,
-     "nights": 7,
-     "pnl": 469.7099879999946,
+     "avg_auction_bps": 34.71900109530524,
+     "avg_paper_bps": 13.325461592282036,
+     "nights": 8,
+     "pnl": 225.49997499999466,
      "symbol": "IWM"
     },
     "o_tlt": {
-     "avg_auction_bps": -12.534354815815403,
-     "avg_paper_bps": -16.09428104654605,
-     "nights": 6,
-     "pnl": -276.34017599999464,
+     "avg_auction_bps": -13.74493317946241,
+     "avg_paper_bps": -20.678503737238596,
+     "nights": 7,
+     "pnl": -409.3301759999948,
      "symbol": "TLT"
     },
     "r_spy": {
@@ -50,49 +50,49 @@
      "symbol": "SPY"
     }
    },
-   "trips": 14
+   "trips": 16
   },
   "week": {
    "close_fills": {
-    "mean_abs_bps": 3.642318937823926,
-    "mean_cost_bps": 0.9758845242335834,
-    "n": 6,
-    "worst_bps": 8.197305581296721
+    "mean_abs_bps": 4.32315350048465,
+    "mean_cost_bps": 1.3356822370523547,
+    "n": 8,
+    "worst_bps": 8.78073256397549
    },
    "close_sells": {
     "n": 0
    },
-   "late_exits": 5,
+   "late_exits": 7,
    "open_fills": {
     "mean_abs_bps": 11.046786214917725,
     "mean_cost_bps": 11.046786214917725,
     "n": 2,
     "worst_bps": 15.901621965439539
    },
-   "pnl": -187.280007999999,
-   "sessions_decided": 3,
+   "pnl": -564.480020999999,
+   "sessions_decided": 4,
    "signals": {
-    "o_iwm": 3,
-    "o_tlt": 3,
+    "o_iwm": 4,
+    "o_tlt": 4,
     "r_spy": 0
    },
    "sleeves": {
     "o_iwm": {
-     "avg_auction_bps": 42.45696045887352,
-     "avg_paper_bps": 38.06083681111016,
-     "nights": 3,
-     "pnl": 146.62999199999575,
+     "avg_auction_bps": 17.183071469239195,
+     "avg_paper_bps": 6.302544460471953,
+     "nights": 4,
+     "pnl": -97.5800210000042,
      "symbol": "IWM"
     },
     "o_tlt": {
-     "avg_auction_bps": -24.95403812508123,
-     "avg_paper_bps": -39.11949902455358,
-     "nights": 3,
-     "pnl": -333.90999999999474,
+     "avg_auction_bps": -23.967629434147042,
+     "avg_paper_bps": -41.38558423876365,
+     "nights": 4,
+     "pnl": -466.8999999999949,
      "symbol": "TLT"
     }
    },
-   "trips": 6
+   "trips": 8
   }
  },
  "open_alerts": [],
