@@ -323,6 +323,9 @@ Newest first, one line each; the full text is behind each [full] link.
       runs out the Mac fallback (all phases) trades until 12-01. `BUDGET_OVERRIDE=force_release` forces a dispatched
       release only (budget.py; schedule/push ignore it); set it, dispatch, unset it after the guard step. (This Mac's `gh` default was BrixAppTeam; switched to
       jeffalopez 2026-11-10. The fallback always asked for jeffalopez's token, so it was unaffected.)
+- [ ] **FWD-FED-1 lost one decision to the release lag** (2026-11-11 check): `fed_dial_b1` decided 11-06 and 11-09 on 11-04
+      code (no scores), so it missed the 11-06 move to ~96% SPY (s = +0.39). From 11-10 the scores count; the dial
+      (0.87 → 0.85) stays inside B1's 0.10 band around the held 0.80, so equal to control is correct now. Note at verdict.
 - [ ] **Flaky thorough-profile property test** (2026-11-03): `tests/property/test_prop_vector.py::test_caps_hold_right_after_each_rebalance`
       found weight 0.050138 vs bound 0.050075 (vector backtest engine, research only; not trading). Check tolerance vs a real cap breach.
 - [x] **Monitor tests failed on the real date 2026-11-03** (runs.log uses the wall clock; the sim's lines read as that
