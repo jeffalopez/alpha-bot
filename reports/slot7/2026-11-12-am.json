@@ -1,51 +1,57 @@
 {
- "entry_status": "before_window",
- "equity": 100183.05,
- "events": [],
+ "equity": 99946.34,
+ "events": [
+  {
+   "at": "2026-11-12T09:44:00-05:00",
+   "kind": "opg_unfilled_exit",
+   "level": "info",
+   "msg": "2 lot(s) whose OPG sell of 2026-11-12 expired unfilled (paper has no real auction); selling at market"
+  }
+ ],
  "measured": 0,
  "mode": "execute",
- "now": "2026-11-12T08:07:31-05:00",
+ "now": "2026-11-12T09:44:00-05:00",
  "orders": [
   {
-   "cid": "ab-20261112-slot7-c4f84d-IWM-so11111",
+   "cid": "ab-20261112-slot7-c4f84d-IWM-sm11112",
    "fill_px": null,
    "filled_at": null,
    "filled_qty": 0.0,
    "kind": "exit",
-   "late": false,
+   "late": true,
    "lot": "ab-20261111-slot7-c4f84d-IWM-bcls",
-   "order_id": "fd97f223-b2bd-4e4a-94bf-e1272bda3bda",
+   "order_id": "819c23ba-2967-430b-81f2-2d852f4dee03",
    "qty": 97.0,
    "session": "2026-11-12",
    "side": "sell",
    "sleeve": "o_iwm",
-   "status": "new",
+   "status": "accepted",
    "submitted": true,
-   "submitted_at": "2026-11-12T08:07:32-05:00",
+   "submitted_at": "2026-11-12T09:44:00-05:00",
    "symbol": "IWM",
-   "tif": "opg"
+   "tif": "day"
   },
   {
-   "cid": "ab-20261112-slot7-c516f6-TLT-so11111",
+   "cid": "ab-20261112-slot7-c516f6-TLT-sm11112",
    "fill_px": null,
    "filled_at": null,
    "filled_qty": 0.0,
    "kind": "exit",
-   "late": false,
+   "late": true,
    "lot": "ab-20261111-slot7-c516f6-TLT-bcls",
-   "order_id": "e0fe2c2e-7c0c-4abf-b99e-c57e2ff5e12d",
+   "order_id": "14a42a64-c7b1-4a7f-af37-8e78a4ce285b",
    "qty": 341.0,
    "session": "2026-11-12",
    "side": "sell",
    "sleeve": "o_tlt",
-   "status": "new",
+   "status": "accepted",
    "submitted": true,
-   "submitted_at": "2026-11-12T08:07:32-05:00",
+   "submitted_at": "2026-11-12T09:44:01-05:00",
    "symbol": "TLT",
-   "tif": "opg"
+   "tif": "day"
   }
  ],
- "phase": "auto",
+ "phase": "repair",
  "reconciliation": {
   "broker": {
    "IWM": 97.0,
