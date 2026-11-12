@@ -43,6 +43,7 @@
   },
   "2026-11-12": {
    "am": 100635.65,
+   "pm": 101034.09,
    "repair": 101045.01
   }
  },
@@ -130,6 +131,12 @@
    "kind": "opg_unfilled_exit",
    "level": "info",
    "msg": "2 lot(s) whose OPG sell of 2026-11-12 expired unfilled (paper has no real auction); selling at market"
+  },
+  {
+   "at": "2026-11-12T15:32:05-05:00",
+   "kind": "late_entry_pending",
+   "level": "info",
+   "msg": "3 day-limit entries decided; sent from close \u2212 10 min by a later run (paper_close_style day_limit_late)"
   }
  ],
  "orders": [
@@ -808,9 +815,9 @@
   },
   {
    "cid": "ab-20261112-slot4-75c6c3-QQQ-sm11112",
-   "fill_px": null,
-   "filled_at": null,
-   "filled_qty": 0.0,
+   "fill_px": 687.092325,
+   "filled_at": "2026-11-12T14:43:53.576157+00:00",
+   "filled_qty": 43.0,
    "kind": "exit",
    "late": true,
    "lot": "ab-20261111-slot4-75c6c3-QQQ-bcls",
@@ -819,7 +826,7 @@
    "session": "2026-11-12",
    "side": "sell",
    "sleeve": "l1_qqq",
-   "status": "accepted",
+   "status": "filled",
    "submitted": true,
    "submitted_at": "2026-11-12T09:43:47-05:00",
    "symbol": "QQQ",
@@ -827,9 +834,9 @@
   },
   {
    "cid": "ab-20261112-slot4-c028b6-QQQ-sm11112",
-   "fill_px": null,
-   "filled_at": null,
-   "filled_qty": 0.0,
+   "fill_px": 687.273722,
+   "filled_at": "2026-11-12T14:43:52.688466+00:00",
+   "filled_qty": 43.0,
    "kind": "exit",
    "late": true,
    "lot": "ab-20261111-slot4-c028b6-QQQ-bcls",
@@ -838,7 +845,7 @@
    "session": "2026-11-12",
    "side": "sell",
    "sleeve": "l2_qqq",
-   "status": "accepted",
+   "status": "filled",
    "submitted": true,
    "submitted_at": "2026-11-12T09:43:47-05:00",
    "symbol": "QQQ",
@@ -846,7 +853,7 @@
   }
  ],
  "params": {},
- "runs": 37,
+ "runs": 38,
  "sessions": {
   "2026-11-02": {
    "decision": {
@@ -1518,6 +1525,92 @@
     "qty": {
      "l1_qqq": 43,
      "l2_qqq": 43
+    },
+    "reserve_buffer": 0.04
+   }
+  },
+  "2026-11-12": {
+   "close_style": "day_limit_late",
+   "decision": {
+    "decided_at": "2026-11-12T15:31:42-05:00",
+    "decision_time": "2026-11-12T15:31-05:00",
+    "feed": "iex",
+    "session": "2026-11-12",
+    "sleeves": {
+     "l1_qqq": {
+      "fraction": 0.3,
+      "n_history": 252,
+      "r_late": -0.0018606814745900646,
+      "reason": "sell_off",
+      "signal": true,
+      "strategy": "overnight_after_late_selloff",
+      "symbol": "QQQ",
+      "threshold": -0.0005603186929186897
+     },
+     "l1_spy": {
+      "fraction": 0.3,
+      "n_history": 252,
+      "r_late": -0.001022710777392133,
+      "reason": "sell_off",
+      "signal": true,
+      "strategy": "overnight_after_late_selloff",
+      "symbol": "SPY",
+      "threshold": -0.00045381622766401303
+     },
+     "l2_qqq": {
+      "fraction": 0.3,
+      "reason": "every_night",
+      "signal": true,
+      "strategy": "overnight_hold",
+      "symbol": "QQQ"
+     }
+    },
+    "symbols": {
+     "QQQ": {
+      "last_price": 686.64,
+      "late": {
+       "p_from": 687.92,
+       "p_from_bar": "2026-11-12T14:59:00-05:00",
+       "p_to": 686.64,
+       "p_to_bar": "2026-11-12T15:30:00-05:00",
+       "r": -0.0018606814745900646
+      },
+      "selloff": {
+       "n_history": 252,
+       "reason": "sell_off",
+       "signal": true,
+       "threshold": -0.0005603186929186897
+      }
+     },
+     "SPY": {
+      "last_price": 757.015,
+      "late": {
+       "p_from": 757.79,
+       "p_from_bar": "2026-11-12T14:59:00-05:00",
+       "p_to": 757.015,
+       "p_to_bar": "2026-11-12T15:30:00-05:00",
+       "r": -0.001022710777392133
+      },
+      "selloff": {
+       "n_history": 252,
+       "reason": "sell_off",
+       "signal": true,
+       "threshold": -0.00045381622766401303
+      }
+     }
+    },
+    "to_offset_min": 29.0,
+    "window_min": 31.0
+   },
+   "sizing": {
+    "buying_power": 71485.22,
+    "cash": 101034.09,
+    "equity": 101034.09,
+    "order_buying_power": 404136.36,
+    "qty": {
+     "l1_qqq": 32,
+     "l1_spy": 29,
+     "l2_qqq": 32
     },
     "reserve_buffer": 0.04
    }
