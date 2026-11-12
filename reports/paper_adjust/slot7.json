@@ -1,10 +1,10 @@
 {
- "as_of": "2026-11-11",
+ "as_of": "2026-11-12",
  "auction": {
-  "auction_orders": 16,
-  "expired": 15,
+  "auction_orders": 18,
+  "expired": 17,
   "expired_partial": 3,
-  "expired_zero_fill": 12,
+  "expired_zero_fill": 14,
   "orders": [
    {
     "date": "2026-11-02",
@@ -123,6 +123,22 @@
     "filled": 20.0,
     "id": "ab-20261111-slot7-c516f6-TLT-so11101",
     "qty": 253.0,
+    "symbol": "TLT",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-12",
+    "filled": 0.0,
+    "id": "ab-20261112-slot7-c4f84d-IWM-so11111",
+    "qty": 97.0,
+    "symbol": "IWM",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-12",
+    "filled": 0.0,
+    "id": "ab-20261112-slot7-c516f6-TLT-so11111",
+    "qty": 341.0,
     "symbol": "TLT",
     "tif": "opg"
    }
@@ -289,6 +305,26 @@
    "symbol": "TLT",
    "taf": 0.0,
    "total": 0.04
+  },
+  {
+   "date": "2026-11-12",
+   "id": "ab-20261112-slot7-c4f84d-IWM-sm11112",
+   "price": 280.45,
+   "qty": 97.0,
+   "sec": 0.57,
+   "symbol": "IWM",
+   "taf": 0.0,
+   "total": 0.57
+  },
+  {
+   "date": "2026-11-12",
+   "id": "ab-20261112-slot7-c516f6-TLT-sm11112",
+   "price": 80.55,
+   "qty": 341.0,
+   "sec": 0.57,
+   "symbol": "TLT",
+   "taf": 0.0,
+   "total": 0.57
   }
  ],
  "notes": [],
@@ -357,6 +393,14 @@
    "fees": 6.57,
    "raw": 100318.81,
    "split_value": 0.0
+  },
+  "2026-11-12": {
+   "adjusted": 99933.04,
+   "ca_adjusted": 99940.75,
+   "dividends": 0,
+   "fees": 7.71,
+   "raw": 99940.75,
+   "split_value": 0.0
   }
  },
  "slot": "slot7",
@@ -364,14 +408,14 @@
  "splits": [],
  "strategy": "daylab",
  "totals": {
-  "adjusted_return": 0.00306763,
-  "ca_adjusted_return": 0.00313333,
-  "days": 7,
+  "adjusted_return": -0.00072416,
+  "ca_adjusted_return": -0.00064706,
+  "days": 8,
   "dividends": 0,
   "dividends_unknown": 0,
-  "end": "2026-11-11",
-  "fees": 6.57,
-  "raw_return": 0.00313333,
+  "end": "2026-11-12",
+  "fees": 7.71,
+  "raw_return": -0.00064706,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-11-02"
