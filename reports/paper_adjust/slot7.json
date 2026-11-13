@@ -1,10 +1,10 @@
 {
- "as_of": "2026-11-12",
+ "as_of": "2026-11-13",
  "auction": {
-  "auction_orders": 18,
-  "expired": 17,
+  "auction_orders": 20,
+  "expired": 19,
   "expired_partial": 3,
-  "expired_zero_fill": 14,
+  "expired_zero_fill": 16,
   "orders": [
    {
     "date": "2026-11-02",
@@ -139,6 +139,22 @@
     "filled": 0.0,
     "id": "ab-20261112-slot7-c516f6-TLT-so11111",
     "qty": 341.0,
+    "symbol": "TLT",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-13",
+    "filled": 0.0,
+    "id": "ab-20261113-slot7-c4f84d-IWM-so11121",
+    "qty": 75.0,
+    "symbol": "IWM",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-13",
+    "filled": 0.0,
+    "id": "ab-20261113-slot7-c516f6-TLT-so11121",
+    "qty": 264.0,
     "symbol": "TLT",
     "tif": "opg"
    }
@@ -325,6 +341,26 @@
    "symbol": "TLT",
    "taf": 0.0,
    "total": 0.57
+  },
+  {
+   "date": "2026-11-13",
+   "id": "ab-20261113-slot7-c4f84d-IWM-sm11122",
+   "price": 277.89,
+   "qty": 75.0,
+   "sec": 0.43,
+   "symbol": "IWM",
+   "taf": 0.0,
+   "total": 0.43
+  },
+  {
+   "date": "2026-11-13",
+   "id": "ab-20261113-slot7-c516f6-TLT-sm11122",
+   "price": 79.22,
+   "qty": 264.0,
+   "sec": 0.44,
+   "symbol": "TLT",
+   "taf": 0.0,
+   "total": 0.44
   }
  ],
  "notes": [],
@@ -401,6 +437,14 @@
    "fees": 7.71,
    "raw": 99940.75,
    "split_value": 0.0
+  },
+  "2026-11-13": {
+   "adjusted": 99747.55,
+   "ca_adjusted": 99756.13,
+   "dividends": 0,
+   "fees": 8.58,
+   "raw": 99756.13,
+   "split_value": 0.0
   }
  },
  "slot": "slot7",
@@ -408,14 +452,14 @@
  "splits": [],
  "strategy": "daylab",
  "totals": {
-  "adjusted_return": -0.00072416,
-  "ca_adjusted_return": -0.00064706,
-  "days": 8,
+  "adjusted_return": -0.00257896,
+  "ca_adjusted_return": -0.00249316,
+  "days": 9,
   "dividends": 0,
   "dividends_unknown": 0,
-  "end": "2026-11-12",
-  "fees": 7.71,
-  "raw_return": -0.00064706,
+  "end": "2026-11-13",
+  "fees": 8.58,
+  "raw_return": -0.00249316,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-11-02"

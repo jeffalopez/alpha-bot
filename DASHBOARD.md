@@ -1,26 +1,26 @@
 # alpha-bot dashboard
 
-_Updated Thu 12 Nov, 4:48 pm ET. Paper money only: no real money is at risk._
+_Updated Fri 13 Nov, 4:48 pm ET. Paper money only: no real money is at risk._
 
-## Today (Thu 12 Nov)
+## Today (Fri 13 Nov)
 
 _One line per account: what it did, what it holds now, how it moved, anything unusual, and its health._
 
-- ⚠️ **Main: S&P 500 + risk dial**: No trades needed today. Holds SPY 79%, T-bills 20%, cash 1%. Today -0.2% (control -0.3%). Health: ⚠️ Fill prices are worse than the backtest assumes; the bot is fixing it. [Today's report](reports/slot1/2026-11-12.md)
-- ⚠️ **Recent-winner big stocks**: No trades needed today. Holds 76 positions; biggest TSLA 5%, MDT 5%, ACN 5%, cash 4%. Today -0.8% (control -0.3%). Health: ⚠️ More idle cash than the strategy intends; the bot is fixing it. [Today's report](reports/slot2/2026-11-12.md)
-- ⚠️ **Quality big companies**: No trades needed today. Holds 50 positions; biggest TTD 3%, TPR 2%, NET 2%, cash 3%. Today -0.8% (control -0.3%). Health: ⚠️ Fill prices are worse than the backtest assumes; the bot is fixing it. [Today's report](reports/slot3/2026-11-12.md)
-- ✅ **Day-trade lab 4**: Sold 86 shares of QQQ at this morning's open (-$281 on the overnight hold); bought 64 shares of QQQ and some SPY at the close, to sell at the next open. Holds overnight: QQQ 44%, SPY 22%, cash 35%. Today -0.3% (control -0.3%). Day-trade lab: it buys at the close and sells the next morning, to learn what overnight trades really cost. 2 orders didn't fill (or hasn't yet). Sold later than planned this morning (kept out of the cost study). Health: all good. [Today's report](reports/slot4/2026-11-12-pm.md)
-- ⚠️ **Growth mix, 3x funds**: No trades needed today. Holds 5 positions; biggest SPY 59%, UPRO 17%, commodities 10%, cash 1%. Today -0.4% (control -0.3%). Health: ⚠️ Fill prices are worse than the backtest assumes; the bot is fixing it. [Today's report](reports/slot5/2026-11-12.md)
-- ⚠️ **Small and mid-size firms**: No trades needed today. Holds 99 positions; biggest LSCC 1%, RHLD 1%, PGNY 1%, cash 3%. Today -1.6% (control -0.3%). Health: ⚠️ Fill prices are worse than the backtest assumes; the bot is fixing it. [Today's report](reports/slot6/2026-11-12.md)
-- ✅ **Day-trade lab 7**: Sold 341 shares of long Treasuries (TLT) and some IWM at this morning's open (-$377 on the overnight hold); bought 264 shares of long Treasuries (TLT) and some IWM at the close, to sell at the next open. Holds overnight: long Treasuries 21%, IWM 21%, cash 58%. Today -0.4% (control -0.3%). Day-trade lab: it buys at the close and sells the next morning, to learn what overnight trades really cost. 2 orders didn't fill (or hasn't yet). Sold later than planned this morning (kept out of the cost study). Health: all good. [Today's report](reports/slot7/2026-11-12-pm.md)
-- ⚠️ **Balanced fund mix**: No trades needed today. Holds 4 positions; biggest SPY 48%, T-bills 39%, EFA 7%, cash 1%. Today -0.2% (control -0.3%). Health: ⚠️ Fill prices are worse than the backtest assumes; the bot is fixing it. [Today's report](reports/slot8/2026-11-12.md)
-- ✅ **Control: plain S&P 500**: No trades needed today. Holds SPY 98%, cash 2%. Today -0.3%. Health: all good. [Today's report](reports/slot9/2026-11-12.md)
+- ⚠️ **Main: S&P 500 + risk dial**: No trades needed today. Holds SPY 79%, T-bills 20%, cash 1%. Today -0.6% (control -0.7%). Health: ⚠️ Fill prices are worse than the backtest assumes; the bot is fixing it. [Today's report](reports/slot1/2026-11-13.md)
+- ⚠️ **Recent-winner big stocks**: No trades needed today. Holds 76 positions; biggest TSLA 5%, MDT 5%, ACN 5%, cash 4%. Today -0.1% (control -0.7%). Health: ⚠️ More idle cash than the strategy intends; the bot is fixing it. [Today's report](reports/slot2/2026-11-13.md)
+- ⚠️ **Quality big companies**: No trades needed today. Holds 50 positions; biggest TTD 3%, TPR 2%, BBY 2%, cash 3%. Today +0.2% (control -0.7%). Health: ⚠️ Fill prices are worse than the backtest assumes; the bot is fixing it. [Today's report](reports/slot3/2026-11-13.md)
+- ✅ **Day-trade lab 4**: Sold 64 shares of QQQ and some SPY at this morning's open (-$169 on the overnight hold); bought 62 shares of QQQ and some SPY at the close, to sell at the next open. Holds overnight: QQQ 42%, SPY 21%, cash 37%. Today -0.2% (control -0.7%). Day-trade lab: it buys at the close and sells the next morning, to learn what overnight trades really cost. 3 orders didn't fill (or hasn't yet). Sold later than planned this morning (kept out of the cost study). Health: all good. [Today's report](reports/slot4/2026-11-13-pm.md)
+- ⚠️ **Growth mix, 3x funds**: No trades needed today. Holds 5 positions; biggest SPY 60%, UPRO 17%, commodities 10%, cash 1%. Today -0.8% (control -0.7%). Health: ⚠️ Fill prices are worse than the backtest assumes; the bot is fixing it. [Today's report](reports/slot5/2026-11-13.md)
+- ⚠️ **Small and mid-size firms**: No trades needed today. Holds 99 positions; biggest PGNY 1%, GRDN 1%, RHLD 1%, cash 3%. Today -0.1% (control -0.7%). Health: ⚠️ Fill prices are worse than the backtest assumes; the bot is fixing it. [Today's report](reports/slot6/2026-11-13.md)
+- ✅ **Day-trade lab 7**: Sold 264 shares of long Treasuries (TLT) and some IWM at this morning's open (-$183 on the overnight hold); bought 341 shares of long Treasuries (TLT) and some IWM at the close, to sell at the next open. Holds overnight: long Treasuries 27%, IWM 27%, cash 46%. Today -0.2% (control -0.7%). Day-trade lab: it buys at the close and sells the next morning, to learn what overnight trades really cost. 2 orders didn't fill (or hasn't yet). Sold later than planned this morning (kept out of the cost study). Health: all good. [Today's report](reports/slot7/2026-11-13-pm.md)
+- ⚠️ **Balanced fund mix**: No trades needed today. Holds 4 positions; biggest SPY 47%, T-bills 39%, EFA 7%, cash 1%. Today -0.3% (control -0.7%). Health: ⚠️ Fill prices are worse than the backtest assumes; the bot is fixing it. [Today's report](reports/slot8/2026-11-13.md)
+- ✅ **Control: plain S&P 500**: No trades needed today. Holds SPY 98%, cash 2%. Today -0.7%. Health: all good. [Today's report](reports/slot9/2026-11-13.md)
 
 ### What we learned today
 
-- Day-trade labs: their 5 fills came in on average 4.6 basis points (0.05%) better than the official auction price.
-- Overnight round trips closed today: 4. Paper results were 34.9 bp above what the official auction prices alone would give (this gap is what the labs measure).
-- Best day vs the control: Balanced fund mix (+0.11%); weakest: Small and mid-size firms (-1.30%). One day is noise; the weekly review looks at trends.
+- Day-trade labs: their 5 fills came in on average 0.6 basis points (0.01%) worse than the official auction price.
+- Overnight round trips closed today: 5. Paper results were 35.9 bp below what the official auction prices alone would give (this gap is what the labs measure).
+- Best day vs the control: Quality big companies (+0.94%); weakest: Growth mix, 3x funds (-0.14%). One day is noise; the weekly review looks at trends.
 
 ## 6 of 9 need attention ⚠️ (the bot is fixing it)
 
@@ -28,15 +28,15 @@ Nothing for you to do: each problem below already has an automatic fix running.
 
 | | Account | Since start | vs S&P 500 |
 |:-:|:--|--:|--:|
-| ⚠️ | Main: S&P 500 + risk dial | -0.8% | -1.4% |
-| ⚠️ | Recent-winner big stocks | -0.1% | -0.7% |
-| ⚠️ | Quality big companies | -1.1% | -1.7% |
-| ✅ | Day-trade lab 4 | +1.0% | — |
-| ⚠️ | Growth mix, 3x funds | -4.6% | -5.2% |
-| ⚠️ | Small and mid-size firms | +2.0% | +1.5% |
-| ✅ | Day-trade lab 7 | -0.1% | — |
-| ⚠️ | Balanced fund mix | -1.0% | -1.5% |
-| ✅ | Control: plain S&P 500 | -0.8% | -1.3% |
+| ⚠️ | Main: S&P 500 + risk dial | -0.4% | -0.6% |
+| ⚠️ | Recent-winner big stocks | -0.2% | -0.4% |
+| ⚠️ | Quality big companies | -1.5% | -1.7% |
+| ✅ | Day-trade lab 4 | +0.9% | — |
+| ⚠️ | Growth mix, 3x funds | -4.1% | -4.3% |
+| ⚠️ | Small and mid-size firms | +0.8% | +0.7% |
+| ✅ | Day-trade lab 7 | -0.3% | — |
+| ⚠️ | Balanced fund mix | -0.7% | -0.9% |
+| ✅ | Control: plain S&P 500 | -0.3% | -0.4% |
 
 _"vs S&P 500" is the account's return minus the S&P 500's over the same days. Blue line = the account, gray = the control account._
 
@@ -50,10 +50,10 @@ _"vs S&P 500" is the account's return minus the S&P 500's over the same days. Bl
 
 | Measure | Value |
 |:--|--:|
-| Since start (Fri 30 Oct) | -0.8% |
-| Paper broker's own figure | -0.8% |
-| S&P 500, same days (with dividends) | +0.5% |
-| vs control account | -0.2% |
+| Since start (Fri 30 Oct) | -0.4% |
+| Paper broker's own figure | -0.4% |
+| S&P 500, same days (with dividends) | +0.2% |
+| vs control account | -0.1% |
 | Worst drop | -4.2% |
 | Status | ⚠️ needs attention (being fixed) |
 
@@ -71,16 +71,16 @@ _"vs S&P 500" is the account's return minus the S&P 500's over the same days. Bl
 
 | Measure | Value |
 |:--|--:|
-| Since start (Fri 30 Oct) | -0.1% |
-| Paper broker's own figure | -0.1% |
-| S&P 500, same days (with dividends) | +0.5% |
-| vs control account | +0.7% |
+| Since start (Fri 30 Oct) | -0.2% |
+| Paper broker's own figure | -0.3% |
+| S&P 500, same days (with dividends) | +0.2% |
+| vs control account | +0.2% |
 | Worst drop | -4.0% |
 | Status | ⚠️ needs attention (being fixed) |
 
 **Note:** More idle cash than the strategy intends (+1 more): noted only; trading carries on.
 
-**Paper vs a real account:** Includes $183 of dividends the paper broker didn't pay; 161 of 165 auction orders expired on paper (no real auction).
+**Paper vs a real account:** Includes $388 of dividends the paper broker didn't pay; 161 of 165 auction orders expired on paper (no real auction).
 
 **Order fills:** 13 orders filled on average 48.9 cents per $100 worse than the official open price — above our 5-cent target; 26 fill(s) more than 25 cents off need a written explanation.
 
@@ -92,16 +92,16 @@ _"vs S&P 500" is the account's return minus the S&P 500's over the same days. Bl
 
 | Measure | Value |
 |:--|--:|
-| Since start (Fri 30 Oct) | -1.1% |
-| Paper broker's own figure | -1.1% |
-| S&P 500, same days (with dividends) | +0.5% |
-| vs control account | -0.7% |
+| Since start (Fri 30 Oct) | -1.5% |
+| Paper broker's own figure | -1.6% |
+| S&P 500, same days (with dividends) | +0.2% |
+| vs control account | -1.2% |
 | Worst drop | -5.0% |
 | Status | ⚠️ needs attention (being fixed) |
 
 **Note:** Fill prices are worse than the backtest assumes: noted only; trading carries on.
 
-**Paper vs a real account:** Includes $39.60 of dividends the paper broker didn't pay; 60 of 60 auction orders expired on paper (no real auction).
+**Paper vs a real account:** Includes $272 of dividends the paper broker didn't pay; 60 of 60 auction orders expired on paper (no real auction).
 
 **Order fills:** 2 orders filled on average 97.1 cents per $100 worse than the official open price — above our 5-cent target; 16 fill(s) more than 25 cents off need a written explanation.
 
@@ -113,16 +113,16 @@ _"vs S&P 500" is the account's return minus the S&P 500's over the same days. Bl
 
 | Measure | Value |
 |:--|--:|
-| Since start (Mon 2 Nov) | +1.0% |
-| Paper broker's own figure | +1.0% |
+| Since start (Mon 2 Nov) | +0.9% |
+| Paper broker's own figure | +0.9% |
 | S&P 500, same days (with dividends) | — |
-| vs control account | +0.3% |
+| vs control account | +0.4% |
 | Worst drop | -1.1% |
 | Status | ✅ healthy |
 
-**Note:** +1.0% over 8 trading days.
+**Note:** +0.9% over 9 trading days.
 
-**Paper vs a real account:** Includes $0.00 of dividends the paper broker didn't pay; minus $5.94 of fees a real account would pay; 11 of 11 auction orders expired on paper (no real auction).
+**Paper vs a real account:** Includes $0.00 of dividends the paper broker didn't pay; minus $7.32 of fees a real account would pay; 14 of 14 auction orders expired on paper (no real auction).
 
 ### ⚠️ Growth mix, 3x funds (paper account 5)
 
@@ -132,10 +132,10 @@ _"vs S&P 500" is the account's return minus the S&P 500's over the same days. Bl
 
 | Measure | Value |
 |:--|--:|
-| Since start (Fri 30 Oct) | -4.6% |
-| Paper broker's own figure | -4.6% |
-| S&P 500, same days (with dividends) | +0.5% |
-| vs control account | -3.7% |
+| Since start (Fri 30 Oct) | -4.1% |
+| Paper broker's own figure | -4.1% |
+| S&P 500, same days (with dividends) | +0.2% |
+| vs control account | -3.8% |
 | Worst drop | -8.9% |
 | Status | ⚠️ needs attention (being fixed) |
 
@@ -153,10 +153,10 @@ _"vs S&P 500" is the account's return minus the S&P 500's over the same days. Bl
 
 | Measure | Value |
 |:--|--:|
-| Since start (Fri 30 Oct) | +2.0% |
-| Paper broker's own figure | +2.0% |
-| S&P 500, same days (with dividends) | +0.5% |
-| vs control account | +2.6% |
+| Since start (Fri 30 Oct) | +0.8% |
+| Paper broker's own figure | +0.8% |
+| S&P 500, same days (with dividends) | +0.2% |
+| vs control account | +1.3% |
 | Worst drop | -3.1% |
 | Status | ⚠️ needs attention (being fixed) |
 
@@ -174,16 +174,16 @@ _"vs S&P 500" is the account's return minus the S&P 500's over the same days. Bl
 
 | Measure | Value |
 |:--|--:|
-| Since start (Mon 2 Nov) | -0.1% |
-| Paper broker's own figure | -0.1% |
+| Since start (Mon 2 Nov) | -0.3% |
+| Paper broker's own figure | -0.2% |
 | S&P 500, same days (with dividends) | — |
 | vs control account | -0.7% |
-| Worst drop | -0.9% |
+| Worst drop | -1.1% |
 | Status | ✅ healthy |
 
-**Note:** -0.1% over 8 trading days.
+**Note:** -0.3% over 9 trading days.
 
-**Paper vs a real account:** Includes $0.00 of dividends the paper broker didn't pay; minus $7.71 of fees a real account would pay; 17 of 18 auction orders expired on paper (no real auction).
+**Paper vs a real account:** Includes $0.00 of dividends the paper broker didn't pay; minus $8.58 of fees a real account would pay; 19 of 20 auction orders expired on paper (no real auction).
 
 ### ⚠️ Balanced fund mix (paper account 8)
 
@@ -193,10 +193,10 @@ _"vs S&P 500" is the account's return minus the S&P 500's over the same days. Bl
 
 | Measure | Value |
 |:--|--:|
-| Since start (Fri 30 Oct) | -1.0% |
-| Paper broker's own figure | -1.0% |
-| S&P 500, same days (with dividends) | +0.5% |
-| vs control account | -0.4% |
+| Since start (Fri 30 Oct) | -0.7% |
+| Paper broker's own figure | -0.7% |
+| S&P 500, same days (with dividends) | +0.2% |
+| vs control account | -0.3% |
 | Worst drop | -2.8% |
 | Status | ⚠️ needs attention (being fixed) |
 
@@ -214,9 +214,9 @@ _"vs S&P 500" is the account's return minus the S&P 500's over the same days. Bl
 
 | Measure | Value |
 |:--|--:|
-| Since start (Fri 30 Oct) | -0.8% |
-| Paper broker's own figure | -0.8% |
-| S&P 500, same days (with dividends) | +0.5% |
+| Since start (Fri 30 Oct) | -0.3% |
+| Paper broker's own figure | -0.3% |
+| S&P 500, same days (with dividends) | +0.2% |
 | vs control account | (is the control) |
 | Worst drop | -4.3% |
 | Status | ✅ healthy |
@@ -263,23 +263,24 @@ From the weekly review of Fri 6 Nov:
 
 ## GitHub Actions minutes
 
-**1,334 of 2,000 (67%)** free minutes used this month.
+**1,396 of 2,000 (70%)** free minutes used this month.
 
-On course for about **2,045** by month-end. Budget: 🔴 very tight: only trading and monitoring run.
+On course for about **1,988** by month-end. Budget: 🔴 very tight: only trading and monitoring run.
 
-27 non-essential job run(s) were skipped to stay free; trading and monitoring never are.
+28 non-essential job run(s) were skipped to stay free; trading and monitoring never are.
 
 ## Code version
 
-Trading runs code version **35fdb80**, tested 1 day(s) ago (only versions that passed every check trade).
-Latest automatic code check (2026-11-12): passed (or had nothing new to check).
+Trading runs code version **184181e**, tested 0 day(s) ago (only versions that passed every check trade).
+2 versions were used over the last few days (a newer tested version arrived).
+Latest automatic code check (2026-11-13): passed (or had nothing new to check).
 
 ## Coming up
 
-- **Fri 13 Nov, 8:50 am ET**: trading accounts send their orders for the market open.
-- **Fri 13 Nov, 3:20 pm ET**: day-trade labs decide their overnight buys.
-- **Fri 13 Nov, 4:30 pm ET**: daily health check (refreshes this page).
-- **Fri 13 Nov**: weekly report.
+- **Mon 16 Nov, 8:50 am ET**: trading accounts send their orders for the market open.
+- **Mon 16 Nov, 3:20 pm ET**: day-trade labs decide their overnight buys.
+- **Mon 16 Nov, 4:30 pm ET**: daily health check (refreshes this page).
+- **Fri 20 Nov**: weekly report.
 - **Sun 15 Nov**: weekly research check.
 - **Tue 1 Dec**: monthly rebalance for the stock-picking accounts.
 
@@ -287,5 +288,5 @@ _Market holidays are skipped automatically._
 
 ## More detail
 
-- [Latest weekly report](reports/weekly/2026-11-06.md) (Fri 6 Nov)
+- [Latest weekly report](reports/weekly/2026-11-13.md) (Fri 13 Nov)
 - [health.json](health.json): the machine-readable version of this page

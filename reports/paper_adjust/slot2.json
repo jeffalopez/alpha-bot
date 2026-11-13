@@ -1,5 +1,5 @@
 {
- "as_of": "2026-11-12",
+ "as_of": "2026-11-13",
  "auction": {
   "auction_orders": 165,
   "expired": 161,
@@ -432,6 +432,38 @@
    "per_share": 0.57,
    "qty": 118.0,
    "symbol": "CMS"
+  },
+  {
+   "amount": 67.12,
+   "ex_date": "2026-11-12",
+   "holdings_source": "broker snapshot after the close",
+   "per_share": 0.895,
+   "qty": 75.0,
+   "symbol": "AWK"
+  },
+  {
+   "amount": 51.0,
+   "ex_date": "2026-11-12",
+   "holdings_source": "broker snapshot after the close",
+   "per_share": 0.5,
+   "qty": 102.0,
+   "symbol": "DHI"
+  },
+  {
+   "amount": 35.7,
+   "ex_date": "2026-11-12",
+   "holdings_source": "broker snapshot after the close",
+   "per_share": 0.525,
+   "qty": 68.0,
+   "symbol": "DINO"
+  },
+  {
+   "amount": 51.17,
+   "ex_date": "2026-11-12",
+   "holdings_source": "broker snapshot after the close",
+   "per_share": 0.575,
+   "qty": 89.0,
+   "symbol": "EXE"
   }
  ],
  "fees": [],
@@ -509,6 +541,14 @@
    "fees": 0,
    "raw": 1004044.14,
    "split_value": 0.0
+  },
+  "2026-11-12": {
+   "adjusted": 995699.99,
+   "ca_adjusted": 995699.99,
+   "dividends": 387.6,
+   "fees": 0,
+   "raw": 995312.39,
+   "split_value": 0.0
   }
  },
  "slot": "slot2",
@@ -516,14 +556,14 @@
  "splits": [],
  "strategy": "stmom_top500_long",
  "totals": {
-  "adjusted_return": 0.00422674,
-  "ca_adjusted_return": 0.00422674,
-  "days": 8,
-  "dividends": 182.61,
+  "adjusted_return": -0.00430001,
+  "ca_adjusted_return": -0.00430001,
+  "days": 9,
+  "dividends": 387.6,
   "dividends_unknown": 0,
-  "end": "2026-11-11",
+  "end": "2026-11-12",
   "fees": 0,
-  "raw_return": 0.00404414,
+  "raw_return": -0.00468761,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-10-30"

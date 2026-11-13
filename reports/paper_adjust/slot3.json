@@ -1,5 +1,5 @@
 {
- "as_of": "2026-11-12",
+ "as_of": "2026-11-13",
  "auction": {
   "auction_orders": 60,
   "expired": 60,
@@ -416,6 +416,22 @@
    "per_share": 0.45,
    "qty": 88.0,
    "symbol": "JBHT"
+  },
+  {
+   "amount": 123.62,
+   "ex_date": "2026-11-12",
+   "holdings_source": "broker snapshot after the close",
+   "per_share": 0.575,
+   "qty": 215.0,
+   "symbol": "EXE"
+  },
+  {
+   "amount": 108.56,
+   "ex_date": "2026-11-12",
+   "holdings_source": "broker snapshot after the close",
+   "per_share": 1.18,
+   "qty": 92.0,
+   "symbol": "FANG"
   }
  ],
  "fees": [],
@@ -493,6 +509,14 @@
    "fees": 0,
    "raw": 990145.18,
    "split_value": 0.0
+  },
+  "2026-11-12": {
+   "adjusted": 982200.34,
+   "ca_adjusted": 982200.34,
+   "dividends": 271.78,
+   "fees": 0,
+   "raw": 981928.56,
+   "split_value": 0.0
   }
  },
  "slot": "slot3",
@@ -500,14 +524,14 @@
  "splits": [],
  "strategy": "quality_core",
  "totals": {
-  "adjusted_return": -0.00981522,
-  "ca_adjusted_return": -0.00981522,
-  "days": 8,
-  "dividends": 39.6,
+  "adjusted_return": -0.01779966,
+  "ca_adjusted_return": -0.01779966,
+  "days": 9,
+  "dividends": 271.78,
   "dividends_unknown": 0,
-  "end": "2026-11-11",
+  "end": "2026-11-12",
   "fees": 0,
-  "raw_return": -0.00985482,
+  "raw_return": -0.01807144,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-10-30"
