@@ -1,5 +1,5 @@
 {
- "day": "2026-11-12",
+ "day": "2026-11-13",
  "execution": {
   "all": {
    "a4_ok": true,
@@ -92,15 +92,16 @@
   "halt_safe": false,
   "resync": false
  },
- "generated_at": "2026-11-12T16:47:11-05:00",
+ "generated_at": "2026-11-13T16:46:59-05:00",
  "health": "yellow",
  "last_successful_run": {
-  "report": "reports/slot5/2026-11-12.json",
+  "report": "reports/slot5/2026-11-13.json",
   "run_ids": [
-   "43224082990"
+   "43430758646"
   ],
-  "session": "2026-11-12"
+  "session": "2026-11-13"
  },
+ "last_weekly": "reports/weekly/slot5/2026-11-13.md",
  "metrics": {
   "fills": {
    "last": [
@@ -122,12 +123,12 @@
    "weighted_bps": 11.110053614730328
   },
   "holdings": {
-   "cash_drag": -0.0004385443395993026,
-   "cash_weight": 0.009561455660400698,
+   "cash_drag": -0.00035112086043807486,
+   "cash_weight": 0.009648879139561925,
    "drift_limit": 0.1,
    "max_drift": {
-    "drift": 0.007359563384315537,
-    "symbol": "UPRO"
+    "drift": -0.006427643619574222,
+    "symbol": "DBC"
    },
    "source": "broker",
    "target": {
@@ -139,20 +140,20 @@
     "UPRO": 0.1635447161715537
    },
    "weights": {
-    "DBC": 0.09880903977351993,
-    "EFA": 0.08982424998984163,
-    "EFO": 0.03645305792607966,
-    "SPY": 0.5944479175083613,
-    "UPRO": 0.17090427955586923
+    "DBC": 0.09932537509258704,
+    "EFA": 0.09064554213677721,
+    "EFO": 0.036883903897411106,
+    "SPY": 0.5951874039388539,
+    "UPRO": 0.16830889705260482
    }
   },
   "score_input_psi": "not applicable (no logged score inputs for this strategy)",
   "tracking": {
-   "as_of_report": "2026-11-12",
-   "cumulative_gap": -0.0011043076664548623,
-   "days": 8,
-   "gap_change_window": 0.0046967382961974335,
-   "te_annualized": 0.048322258435079805
+   "as_of_report": "2026-11-13",
+   "cumulative_gap": -0.0010942838153260581,
+   "days": 9,
+   "gap_change_window": 0.003966803109092698,
+   "te_annualized": 0.04520720899443812
   },
   "turnover": {
    "fill_date": "2026-11-09",
@@ -161,17 +162,17 @@
    "realized": 0.10052266546735444
   }
  },
- "monitor_run_id": "43313519588",
+ "monitor_run_id": "43513641839",
  "open_alerts": [
   "fill_slippage"
  ],
  "open_alerts_detail": [
   {
-   "consecutive": 8,
+   "consecutive": 9,
    "detail": "SPY buy +64.1 bps on 2026-11-09",
    "first_seen": "2026-11-03",
    "id": "fill_slippage",
-   "last_seen": "2026-11-12",
+   "last_seen": "2026-11-13",
    "self_heal": [],
    "tier": "LOG",
    "title": "Fill prices are worse than the backtest assumes"
@@ -209,32 +210,32 @@
  "today": {
   "calendar": "broker",
   "crosscheck": {
-   "elapsed_s": 0.07883231199999585,
+   "elapsed_s": 0.14303476699999607,
    "errors": {
-    "alpaca": "HTTPError: 403 Client Error: Forbidden for url: https://data.alpaca.markets/v2/stocks/bars?symbols=DBC%2CEFA%2CEFO%2CSPY%2CUPRO&timeframe=1Day&start=2026-11-02&end=2026-11-12&adjustment=all&feed=sip&limit=10000"
+    "alpaca": "HTTPError: 403 Client Error: Forbidden for url: https://data.alpaca.markets/v2/stocks/bars?symbols=DBC%2CEFA%2CEFO%2CSPY%2CUPRO&timeframe=1Day&start=2026-11-03&end=2026-11-13&adjustment=all&feed=sip&limit=10000"
    },
    "summary": {}
   },
   "heartbeat": {
    "classification": "ok",
    "expected": true,
-   "session": "2026-11-12"
+   "session": "2026-11-13"
   },
   "session": true
  },
  "today_broker": {
   "cash": 9144.14,
   "day_returns": null,
-  "equity": 956354.38,
-  "last_equity": 960265.255452638,
+  "equity": 947689.35,
+  "last_equity": 955744.933032808,
   "orders": []
  },
  "tracking": {
-  "as_of_report": "2026-11-12",
-  "cumulative_gap": -0.0011043076664548623,
-  "days": 8,
-  "gap_change_window": 0.0046967382961974335,
-  "te_annualized": 0.048322258435079805
+  "as_of_report": "2026-11-13",
+  "cumulative_gap": -0.0010942838153260581,
+  "days": 9,
+  "gap_change_window": 0.003966803109092698,
+  "te_annualized": 0.04520720899443812
  },
  "transitions": []
 }
