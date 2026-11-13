@@ -2,15 +2,15 @@
 
 - Started at the close of **2026-10-30** with $100,000 of virtual cash; fills at the next open with 5 bps slippage; no broker account.
 - Params: `{"rebalance": "monthly", "weights": {"AVUV": 0.25, "SPY": 0.75}}` · symbols SPY, AVUV
-- Data through 2026-11-11; last decision close 2026-11-11
+- Data through 2026-11-12; last decision close 2026-11-12
 
 | | Strategy | SPY |
 |---|---:|---:|
-| Return since start | -0.22% | +0.54% |
+| Return since start | -0.70% | +0.19% |
 | Worst drop from a high | -4.08% | -4.41% |
-| Volatility (annualized) | +30.97% | |
+| Volatility (annualized) | +29.08% | |
 
-Trading days simulated: 8.
+Trading days simulated: 9.
 
 ## Current target (decided 2026-10-30, filled 2026-11-02)
 

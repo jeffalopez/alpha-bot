@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-11-12T09:12:26-05:00",
+ "generated_at": "2026-11-13T09:12:26-05:00",
  "kind": "benchmark",
- "last_decision_date": "2026-11-11",
+ "last_decision_date": "2026-11-12",
  "last_target": {
   "decision_date": "2026-10-30",
   "fill_date": "2026-11-02",
@@ -11,22 +11,22 @@
   }
  },
  "metrics": {
-  "days": 8,
-  "equity": 99455.69168208331,
-  "excess_vs_spy": -0.010855140554914322,
+  "days": 9,
+  "equity": 98720.3799286933,
+  "excess_vs_spy": -0.01464873869009542,
   "first": "2026-10-30",
-  "last": "2026-11-11",
+  "last": "2026-11-12",
   "max_drawdown": -0.04218047972121042,
-  "return": -0.005443083179166863,
+  "return": -0.012796200713066974,
   "sharpe": null,
   "spy_max_drawdown": -0.04409175675851895,
-  "spy_return": 0.005412057375747459,
-  "vol_annualized": 0.32500202974283837
+  "spy_return": 0.0018525379770284456,
+  "vol_annualized": 0.3061943793534088
  },
  "name": "fwd0_sso_ief",
  "start": "2026-10-30",
  "strategy": "fixed_weights",
- "through": "2026-11-11",
+ "through": "2026-11-12",
  "trades": 1,
  "waiting": null
 }

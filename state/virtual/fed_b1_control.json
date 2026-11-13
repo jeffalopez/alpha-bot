@@ -23,7 +23,7 @@
  ],
  "initial_equity": 100000.0,
  "inputs": [],
- "last_decision_date": "2026-11-11",
+ "last_decision_date": "2026-11-12",
  "last_target": {
   "decision_date": "2026-11-05",
   "fill_date": "2026-11-06",
@@ -44,7 +44,7 @@
   "SPY",
   "BIL"
  ],
- "through": "2026-11-11",
+ "through": "2026-11-12",
  "version": 1,
  "waiting": null
 }
