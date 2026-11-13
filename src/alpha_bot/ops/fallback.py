@@ -605,6 +605,7 @@ class _GithubGate:
 # The token (Jeff's gh login, _gh_token) is used only for this POST and the read-only runs API; it is never put in
 # a child's environment (job_env builds that from scratch).
 DISPATCH_GRACE = timedelta(minutes=15)
+CLOSE_SINCE_SLACK = timedelta(minutes=1)   # afternoon/close: a dispatcher a minute early still counts
 DISPATCH_BRANCH = "main"        # the YAML always comes from main; the code it runs is inputs.ref (last-green)
 RELEASE_INPUT = "last-green"
 DISPATCH_KINDS = ("paper", "paper_postopen", "daylab_am", "daylab_repair", "daylab_pm", "daylab_close", "monitor",
@@ -747,6 +748,11 @@ def dispatch_since(phase: str, s: Session) -> datetime:
     post-open (a fixed ET window, no cron): from open + 5, the earliest a post-open pass can act."""
     if phase == "postopen":
         return s.open.astimezone(NY) + POSTOPEN_SINCE
+    if phase in ("afternoon", "close"):
+        # No cron behind these since 2026-11-08 (daylab.yml has no schedule). The full grace would reach back to
+        # 15:31, so the afternoon dispatch (15:31) "covered" close and GitHub never got the close entry (the Mac's
+        # 15:53 run did it every day 11-09..11-12). From the window's start only: the afternoon run never enters.
+        return dispatch_window(phase, s)[0] - CLOSE_SINCE_SLACK
     return dispatch_window(phase, s)[0] - DISPATCH_GRACE
 
 

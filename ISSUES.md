@@ -323,6 +323,9 @@ Newest first, one line each; the full text is behind each [full] link.
       runs out the Mac fallback (all phases) trades until 12-01. `BUDGET_OVERRIDE=force_release` forces a dispatched
       release only (budget.py; schedule/push ignore it); set it, dispatch, unset it after the guard step. (This Mac's `gh` default was BrixAppTeam; switched to
       jeffalopez 2026-11-10. The fallback always asked for jeffalopez's token, so it was unaffected.)
+- [x] **Lab close entries never went to GitHub** (found + fixed 2026-11-12): `dispatch_since('close')` reached back 15 min
+      to 15:31, so the 15:31 afternoon dispatch "covered" close; the Mac's 15:53 local run placed every entry 11-09..11-12
+      (no redundancy, last minutes of the window). afternoon/close now count runs from their window start − 1 min.
 - [ ] **FWD-FED-1 lost one decision to the release lag** (2026-11-11 check): `fed_dial_b1` decided 11-06 and 11-09 on 11-04
       code (no scores), so it missed the 11-06 move to ~96% SPY (s = +0.39). From 11-10 the scores count; the dial
       (0.87 → 0.85) stays inside B1's 0.10 band around the held 0.80, so equal to control is correct now. Note at verdict.
@@ -379,8 +382,4 @@ dispatch-first fallback, research batch (EAP / short interest), post-open pass r
 Moved there on 2026-11-03 (FWD-FED-1 session): paper vs live differences measured, day-lab late day-limit entries.
 Moved there on 2026-11-02 (merge-scores session): close-review dashboard fixes, NI-Q `ni-quarterly` (❌ FAIL).
 Moved there on 2026-11-08: lease contention fix, items dated 11-01..11-04.
-
-- 2026-11-08: **Post-open pass dispatched at 09:42 ET (was 10:00-10:06).** The backtest fills at the open, so a late pass adds drift to the paper-vs-backtest shadow test. `fallback.dispatch_window('postopen')` is now fixed ET [open+12, open+26) in EST and EDT (no cron behind it); Mac local run 10:00 ET (open+30, was 10:15), launchd PT 06:43/06:48 + 07:00/07:20. Cloud routines → `43 14`/`43 13 * * 1-5`. 09:45, not 09:35: skips the widest spreads.
-- 2026-11-06: **Weekly maintenance + review** ([weekly_2026-11-06](research/reviews/weekly_2026-11-06.md)): health current; 10 open alerts all LOG, no code bug: slot2 cash = KVUE delisted after the 10-30 pick (frozen, cash till 12-01), slot5 cash/bp_clipped = 11-06 de-lever clipped to cash, repair buys 11-09 (if cash_drag persists ≥ 2 sessions: repair bug), fill_slippage = post-open drift on paper. No score PRs open.
-- 2026-11-08: **Actions minutes: late-cron waste cut** (budget projected 2,581/2,000 = trading blocked ~11-24). Fri 11-06 billed 93 min, ~40 of it GitHub crons firing 4-7 h late. daylab.yml has no `schedule:` now (labs start by dispatch: cloud routines + Mac); paper-trade.yml drops the 14:45 post-open cron (now dispatched 09:42 ET) and its gate also runs on the 12:50 cron with an inline `late` step: a scheduled run at/after 11:00 ET skips the slot jobs. Expect ~50 min/weekday → ~1,900 by 11-30 (thin). Insurance option for Jeff: a small GitHub spending limit.
-- 2026-11-06: **Budget RED → duplicate monitor removed.** Releases were budget-skipped on 11-05 and 11-06 (RED: used 1,081 + reserve 1,174 ≥ 2,000), so 0409a89 (lease fix) is not last-green yet. Cause: every weekday the monitor ran twice, ~12 billed min each: the cloud dispatcher's on-time 21:46 UTC run, then GitHub's 21:30 cron firing ~4 h late. monitor.yml's self-test job now has an inline `dup` step after the release checkout (inline YAML = main's copy, applies at once): a *scheduled* run skips every job when health.json is for today (ET) and was generated ≥ 16:30 ET, and on Fridays today's weekly digest exists; fail open. Saves ~180 min this month. Test: `tests/test_monitor_dup_skip.py`. Still to watch: the lease fix ships with the first release the budget allows (slot8 failed open again on 11-06 at the post-open run).
+Moved there on 2026-11-12: post-open 09:42 dispatch, weekly review 11-06, late-cron cut, duplicate monitor removed.

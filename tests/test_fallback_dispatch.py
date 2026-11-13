@@ -136,6 +136,12 @@ def test_postopen_dispatch_is_fixed_et_near_0945_in_both_dst_regimes(d):
     assert po_lo < lo < hi < w["paper_postopen"][0] < po_hi
     assert fb.dispatch_since("postopen", s) == po_lo
     assert fb.dispatch_since("morning", s) == datetime.combine(d, time(12, 50), UTC).astimezone(NY)
+    # close must not count the afternoon dispatch (15:31) as its own (bug 11-09..11-12: GitHub never got close)
+    afternoon_lo, _ = fb.dispatch_window("afternoon", s)
+    close_lo, _ = fb.dispatch_window("close", s)
+    assert fb.dispatch_since("close", s) == close_lo - fb.CLOSE_SINCE_SLACK
+    assert fb.dispatch_since("close", s) > afternoon_lo + timedelta(minutes=5)
+    assert fb.dispatch_since("afternoon", s) == afternoon_lo - fb.CLOSE_SINCE_SLACK
 
 
 def _plist_times() -> list[tuple[int, int]]:
