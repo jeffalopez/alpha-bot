@@ -617,3 +617,23 @@ def test_monitor_entry_timing_reads_prior_closes_of_filled_symbols():
     assert _entry_timing(Data(), orders, d) == pytest.approx(900 * (100.0 - 104.9))
     assert _entry_timing(Data(), [{**orders[0], "symbol": "GONE"}], d) is None     # no bar: no correction
     assert _entry_timing(None, orders, d) is None and _entry_timing(Data(), [], d) == 0.0
+
+
+def test_weekly_digest_compares_bot_and_spy_over_the_same_days(tmp_path):
+    """Maintenance 2026-11-13: the SPY series ends at the last decision date (yesterday) while the bot's equity
+    includes today's close, so "ahead/behind the S&P 500" mixed two end dates (slot1: -1.43% shown, -0.61% on the
+    same days). The sentence must compare both over the days they share."""
+    state = {"strategy": "spy_voltarget", "start": {"session": "2026-10-30", "equity": 100_000.0},
+             "equity_log": {"2026-10-30": 100_000.0, "2026-11-02": 100_500.0, "2026-11-05": 101_000.0}}
+    reports = {"2026-11-02": {"status": "ok", "decision_date": "2026-10-30", "performance": {"spy_return": 0.0},
+                              "orders": []},
+               "2026-11-06": {"status": "ok", "decision_date": "2026-11-05", "performance": {"spy_return": 0.012},
+                              "orders": []}}
+    rec = load_records(_root(tmp_path, reports, [], state), "spy_voltarget")
+    days, _ = sessions(date(2026, 10, 26), date(2026, 11, 6))
+    eq = drift.equity_series(rec, "2026-11-06", 101_200.0)      # today's close: +1.20%, SPY known through 11-05
+    md = render_weekly(rec, date(2026, 11, 6), days, health={"health": "green", "open_alerts_detail": []},
+                       equity=eq, spy=spy_levels(rec), holdings=None, cash=None, total_equity=None,
+                       holdings_asof="n/a", metrics={}, resolved=[])
+    # same days (through 11-05): bot +1.00% vs SPY +1.20% → behind by 0.20%, not "even with" (+1.20% vs +1.20%)
+    assert "**behind** the S&P 500 (-0.20% difference over the same days, through 2026-11-05)" in md

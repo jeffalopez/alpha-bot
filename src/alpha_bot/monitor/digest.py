@@ -158,10 +158,15 @@ def render_weekly(rec: PaperRecords, today: date, days: list[date], *, health: d
         ss, _ = _ret(spy, s0, end)
         L += ["## How did it do?", "", f"| | This week | Since the start ({start['session']}) |", "|---|---:|---:|",
               f"| The bot | {_pct(bw)} | {_pct(bs)} |", f"| S&P 500 (SPY) | {_pct(sw)} | {_pct(ss)} |", ""]
-        if bs is not None and ss is not None:
-            diff = bs - ss
+        # SPY is known through the last decision date, the bot through today's close: compare the same days only
+        spy_days = spy.dropna().index
+        cmp_end = min(end, spy_days.max()) if len(spy_days) else end
+        bc, _ = _ret(eq, s0, cmp_end)
+        if bc is not None and ss is not None:
+            diff = bc - ss
             word = "ahead of" if diff > 0.0005 else "behind" if diff < -0.0005 else "even with"
-            L.append(f"Since the start the bot is **{word}** the S&P 500 ({_pct(diff)} difference). "
+            L.append(f"Since the start the bot is **{word}** the S&P 500 ({_pct(diff)} difference over the same "
+                     f"days, through {cmp_end.date()}). "
                      f"Its goal is smaller drops than the S&P 500 in bad markets, so it can trail a little when "
                      f"markets rise. Short-term differences mean very little.")
         L.append(f"_Bot figures through {bw_d or 'n/a'}, S&P 500 through {sw_d or 'n/a'}._")
