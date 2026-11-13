@@ -1,7 +1,7 @@
 {
  "alerts": [],
  "baseline": {
-  "as_of": "2026-11-12T08:06:43.125098-05:00",
+  "as_of": "2026-11-13T08:08:18.182636-05:00",
   "positions": {
    "ADBE": 78.0,
    "ADSK": 76.0,
@@ -239,9 +239,10 @@
   "2026-11-06": 964001.54,
   "2026-11-09": 985463.09,
   "2026-11-10": 979982.91,
-  "2026-11-11": 990145.175
+  "2026-11-11": 990145.175,
+  "2026-11-12": 981928.56
  },
- "last_completed": "2026-11-12",
+ "last_completed": "2026-11-13",
  "last_target": {
   "bp_clipped": false,
   "complete": true,
@@ -341,7 +342,7 @@
  "mismatch": null,
  "params": {},
  "pending": null,
- "runs": 9,
+ "runs": 10,
  "shadow_fills": [
   {
    "client_order_id": "ab-20261102-slot3-6b7c49-ADBE-bp",
