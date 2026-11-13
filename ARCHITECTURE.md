@@ -300,21 +300,14 @@ Monitor flow (self-test, per-slot checks, tiers and flags, lab monitors, budget,
 
 Budget flow (Actions API → `ops/budget.json` → tier; guarded vs essential jobs, `tests/test_budget.py` classes every job): [archived detail](./docs/history/architecture-detail-2026-11-02.md#actions-minute-budget-opsbudgetpy-configbudgetyml)
 
-Gates (`ops/precheck.py`, 2026-11-03): a keyless `gate` job (1 min) in front of paper-trade's 13:50 retry and every
-daylab trigger but 12:50 reads paper-reports; gated jobs run unless it says `false` (fail open). monitor's
-`selftest` is its gate (non-session skip; pytest reused from last-green's release run). Practice dispatches are
-budget class `manual` (run name `(practice run)`). Model: ISSUES.md "Actions minute budget".
+Gates (`ops/precheck.py`, 2026-11-03; keyless no-op gates, fail open): [archived detail](./docs/history/architecture-detail-2026-11-13.md#gates)
 
 ### Local fallback (`ops/fallback.py`, launchd on Jeff's Mac)
 
 Fallback flow (launchd phases morning / postopen / afternoon / evening; `close` added 2026-11-03 for the labs' paper late
 day-limit entries, 15:53 ET, dispatch 15:46–15:49, release pick, GitHub-trace plan, retries, no duplicate orders): [archived detail](./docs/history/architecture-detail-2026-11-02.md#local-fallback-opsfallbackpy-launchd-on-jeffs-mac)
 
-Dispatch first (2026-11-02, GitHub schedules late or missing): launchd `dispatch` ─► `plan()` as of the phase's deadline
-─► missing job, no GitHub run queued (< 10 min) or running, not dispatched today (`<home>/dispatches.json`, and no
-non-practice dispatch run since the cron: `github_runs_gate`, shared with `ops/cloud_dispatch.py`) ─►
-`POST .../actions/workflows/<wf>/dispatches` (ref main; execute=true, ref=last-green; essential). Windows:
-`fallback.dispatch_window`. Double runs: the slot lease serializes them (`ops/lease.py`); order ids stay deterministic.
+Dispatch first (2026-11-02): launchd `dispatch` asks GitHub to run a missing job before the Mac runs it itself (gate, windows, double-run safety): [archived detail](./docs/history/architecture-detail-2026-11-13.md#dispatch-first)
 
 Score merge: launchd `merge-scores` (16:45/22:40/23:10 PT) ─► open `research/{fed-scores,ai-scores,ai-scores-next400}-<date>`
 PRs ─► API diff vs merge base + file bytes ─► validator from the clone (`last-green`) ─► `PUT .../merge` at that sha.

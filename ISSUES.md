@@ -313,8 +313,23 @@ Newest first, one line each; the full text is behind each [full] link.
 - [ ] SCV-1 follow-up (grade B): international check done 2026-11-01 (SCV-INTL ❌ narrow FAIL, pooled t 1.96;
       [scv_intl](research/results/scv_intl.md)); only forward paper data remain unseen. Equity-leg tilt choice, not a slot.
 
+## 🔎 Needs Claude review (weekly maintenance 2026-11-13; code not changed unattended)
+
+- [ ] **Pre-open sizing mixes two price times** (`execution/live.py` ~L808): `plan_equity` = broker `acct.equity`
+      (marked at the extended-hours price) but holdings are valued at the decision close (`prices`). After an up
+      evening the weight reads low: slot9 sent ~$14–15k SPY top-ups on 11-04/11-09/11-11 at a real ~98.4% (band 1%
+      around 0.99; 11-11: equity 993,273 vs `last_equity` 984,847 = cash + qty × close). Harmless on paper (OPG
+      expired, post-open found nothing). Fix idea: plan on cash + Σ qty × prices (or `last_equity`); decide vs
+      capital cap, `equity_adj` and shadow parity, then test on all slots.
+- [ ] **`research/ai-scores-2026-11-13` has no PR** (3 filings; diff = one new score file + the inbox line; validator
+      OK): `merge-scores` and step 5b only act on PRs. Open a PR (or merge) before the 11-30 decision, and find why
+      the routine skipped PR creation.
+
 ## 🐛 Known Bugs
 
+- [x] **Weekly report's "ahead/behind the S&P 500" mixed end dates** (found + fixed 2026-11-13, `monitor/digest.py`):
+      bot through today's close vs SPY through the last decision date (slot1: "−1.43%" shown, −0.61% same days). The
+      sentence now uses the shared days; the table columns still end on different days (footnoted).
 - [x] **Budget RED blocked every release; score files never reached the virtual tests** (found 2026-11-10; ✅ forced release run 42964177904 promoted `last-green` = 33d20af, 18 min, all 13 jobs green; then score-only diffs promote daily without a dry run: release.yml `SCORES` + `Score files valid` + `promote_scores`, ~2 min): `last-green`
       is still b6a5a83 (11-04); releases 11-05..11-10 skipped (`red`: 1,209 of 2,000 min used, projected 2,333). So
       `fed_dial_b1` reads no Fed scores and equals `fed_b1_control` (signal +0.39 since 11-06 should give ~95% SPY
@@ -383,3 +398,6 @@ Moved there on 2026-11-03 (FWD-FED-1 session): paper vs live differences measure
 Moved there on 2026-11-02 (merge-scores session): close-review dashboard fixes, NI-Q `ni-quarterly` (❌ FAIL).
 Moved there on 2026-11-08: lease contention fix, items dated 11-01..11-04.
 Moved there on 2026-11-12: post-open 09:42 dispatch, weekly review 11-06, late-cron cut, duplicate monitor removed.
+
+- 2026-11-13: weekly maintenance: all 9 slots healthy (LOG alerts only, explained), budget RED (no code cause), review
+  [weekly_2026-11-13](research/reviews/weekly_2026-11-13.md); fixed the weekly-report date mix; ARCHITECTURE.md back under 40k.
