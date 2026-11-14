@@ -55,6 +55,7 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
 
 *(Max 10 lines, newest first, one line each; pruned monthly. Detail goes into the topic file.)*
 
+- 2026-11-14: gap analysis: signal coverage near saturated (long-only ≈ 0 after costs); biggest gaps are goal framing, IRA vs taxable, gate power and real execution → [gap-analysis-2026-11](research/topics/gap-analysis-2026-11.md) (B/C).
 - 2026-11-14: news shocks + buy-the-dip (fresh search + own tables, Jeff's ask): no free dip edge over weeks–years (AQR
   196 rules, B); index 1–5 day reversal real but gross (Baltussen, B); news moves drift, no-news reverse (small caps, B);
   queued NS-1/2/3 → [news-shocks](research/topics/news-shocks.md). Psychology: mispricing is overpricing in small retail
@@ -247,6 +248,7 @@ Trial registry: `research/trials.csv` (N = 637 distinct by `trial_stats()` on 20
 | [alt-data-behavioral](research/topics/alt-data-behavioral.md) | Unconventional/alt-data scouting; behavioral and pattern-recognition edges (STMOM, lottery, buybacks) | 2026-11-01 | 2027-11-01 |
 | [news-shocks](research/topics/news-shocks.md) | Market/stock reactions to news shocks (wars, pandemics, scandals, squeezes), buy-the-dip evidence, news vs no-news drift, 33-event catalog 1987–2022 (+ holdout illustration), every-big-drop table 1926–2022, NS-1..5 | 2026-11-14 | 2027-11-14 |
 | [behavioral-psychology](research/topics/behavioral-psychology.md) | Investor psychology: disposition/overhang, anchoring, attention/salience, mood, sentiment, lottery/herding; post-publication decay; 27-effect table, H1–H4 | 2026-11-14 | 2027-11-14 |
+| [gap-analysis-2026-11](research/topics/gap-analysis-2026-11.md) | What might we have missed: coverage map of ~1,006 registry rows, ranked gaps (goal/regret profile, IRA on Alpaca, gate power, real-money execution pilot, data archiving, veto overlay, direct-index TLH, forward-selection log), don't-redo list | 2026-11-14 | 2027-05-14 |
 | [freakonomics-edges](research/topics/freakonomics-edges.md) | Incentive and linkage ideas X1–X4; geographic lead-lag | 2026-11-01 | 2027-11-01 (HUD 2027-01-31) |
 | [ai-ml-prediction](research/topics/ai-ml-prediction.md) | Frontier AI/ML (LLMs, foundation time-series models); LLM reading of filings/earnings text for FWD-AI-1 | 2026-11-02 | 2027-05-01 |
 | [fed-communication](research/topics/fed-communication.md) | Fed communication and stocks, LLM Fedspeak reading, post-FOMC drift; FWD-FED-1 design and Fed feed/URL facts | 2026-11-02 | 2027-05-01 |

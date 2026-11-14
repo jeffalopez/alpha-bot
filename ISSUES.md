@@ -151,7 +151,8 @@ Newest first, one line each; the full text is behind each [full] link.
 
 - **News-shock + psychology research** (Jeff 2026-11-14): literature + own tables done → `research/topics/news-shocks.md`,
   `research/topics/behavioral-psychology.md`. No free dip edge; 4 testable ideas queued `blocked` until their strategy
-  classes exist (QUEUE: ns1-mac5-tilt, ns3-shock-freeze, ns2-news-veto, lottery-veto). Next: build NS-1 + lottery-veto, prereg, DEV run on the Mac.
+  classes exist (QUEUE: ns1-mac5-tilt, ns3-shock-freeze, ns2-news-veto, lottery-veto). All four being built + run on branches research/<id>.
+  Gap analysis → `research/topics/gap-analysis-2026-11.md`: top items goal/regret profile, IRA on Alpaca, gate power, execution pilot.
 
 ### Research inbox (the research engineer adds one line per result; the main session removes it on merge/drop)
 
