@@ -25,15 +25,19 @@ Humans read the prose; the routine and `tests/test_research_queue.py` read the Y
   blocked_by: "Needs a B1 variant class; and spy_vol_timing is an exhausted family (~140 rows): the gate must be pre-2016 data, the family SPA counts every row."
   result: null
 - id: ns2-news-veto
-  status: blocked
+  status: done
   priority: 16
   hypothesis: "Vetoing a top-500 name for 60 sessions after a <= -5% SPY-adjusted day with an 8-K accepted that day improves the A1 quality sleeve (2 trials: any item; items 5.02/4.02/8.01/1.05)."
   data: "alpaca_universe top 500 DEV; EDGAR submissions acceptanceDateTime + items"
-  cost_min: 20
+  cost_min: 0
   source: "research/topics/news-shocks.md -> NS-2 (Chan 2003, Jiang-Li-Wang 2021, Cline-Walkling-Yore; B)"
   family: news_shock_veto
-  blocked_by: "Needs the 8-K acceptance-time panel wired into the runner and a veto overlay class."
-  result: null
+  result: research/results/ns2-news-veto.md
+  mac_run: >
+    Research agent 2026-11-14 (venue mac_sandbox, normal HOME for the local panel, hand-run script
+    scripts/explore_news_veto.py, prereg research/prereg/ns2-news-veto.md): FAIL on every bar, both trials. Vetoed
+    names rebound (CAR60 vs SPY +0.95%, t 0.7, n 2,629; +2.9% for A1 holdings); veto lowers A1 (Sharpe 0.541 / 0.524
+    vs 0.547, CAGR -0.9 %/yr); SPA p 1.00. 4 counted rows + 2 reruns.
 - id: lottery-veto
   status: blocked
   priority: 17
