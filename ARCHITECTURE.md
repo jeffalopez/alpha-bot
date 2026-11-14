@@ -168,6 +168,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `strategies/rq_comment_letters.py` | ⚗️ CL-1: next-open event exit/avoid overlay on EW top-500 and A1. |
 | `strategies/rq_ns1_mac5_tilt.py` | ⚗️ NS-1 `ns1_mac5_tilt`(`_vix`): SPY/cash 0.7–1.0 tilt on the MAC(5) 5-day reversal. |
 | `strategies/rq_news_veto.py` | ⚗️ NS-2: 60-session veto on A1 after a ≤ −5% 8-K day (FAIL). |
+| `strategies/rq_ns3_shock_freeze.py` | ⚗️ NS-3 `spy_voltarget_shockfreeze`: B1 with a 5-session no-de-risk floor after a SPY shock day. |
 
 **Machine learning (`ml/`)** ⚗️
 
