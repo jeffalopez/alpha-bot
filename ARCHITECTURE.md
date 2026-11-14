@@ -166,6 +166,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `strategies/rq_country_mom.py` | ⚗️ Research queue COUNTRY-MOM `country_mom`: top 3 of 8 markets by 12-1 momentum, cash filter. |
 | `strategies/rq_ni_quarterly.py` | ⚗️ Research queue NI-Q `ni_quarterly`: net-issuance top 50 of the top 500, quarterly; loads the DEV panel. |
 | `strategies/rq_comment_letters.py` | ⚗️ CL-1: next-open event exit/avoid overlay on EW top-500 and A1. |
+| `strategies/rq_ns1_mac5_tilt.py` | ⚗️ NS-1 `ns1_mac5_tilt`(`_vix`): SPY/cash 0.7–1.0 tilt on the MAC(5) 5-day reversal. |
 
 **Machine learning (`ml/`)** ⚗️
 
