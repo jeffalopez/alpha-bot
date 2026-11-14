@@ -164,6 +164,10 @@ Grades: literature letters per RESEARCH.md → Research quality standard. "LC LO
   (quality_core) and slot6 (smallmid) could take an H2-style lottery exclusion as an overlay — slot6 is where the
   literature says the effect is larger (smaller stocks, more retail), so H2 pre-registers it there as a second universe.
 
+## Result of H2 lottery-veto (2026-11-14, DEV, pre-registered; ❌ FAIL)
+
+[results](../results/lottery-veto.md): top-500 MAX5 veto −0.03%/yr vs the unvetoed cap-weighted top 500 (t −0.04); salience variant −0.13%/yr; ranks 501–2000 +1.9%/yr vs its cap-weighted universe (t 1.0, IC t 2.2) but Sharpe 0.551 < SPY 0.615. Family SPA p 0.32. Consistent with "psychology mispricing lives in small names".
+
 ## Sources
 
 Primary sources read this pass (full text unless marked abstract):

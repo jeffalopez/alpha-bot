@@ -2,58 +2,6 @@
 
 The list the autonomous research engineer (`ops/routines/research_engineer.md`) picks from, one idea per day.
 Humans read the prose; the routine and `tests/test_research_queue.py` read the YAML block between the
-- id: ns1-mac5-tilt
-  status: done
-  priority: 14
-  hypothesis: "An SPY/BIL overlay that leans in after 5-day index losses (Baltussen MAC(5), w in [0.7, 1.0]) beats SPY risk-adjusted on DEV after costs (2 trials: plain, VIX-conditioned)."
-  data: "longhist SPY + CASH; FRED VIXCLS; DEV 2016-2022, pre-DEV 1993-2015 as a second regime"
-  cost_min: 6
-  source: "research/topics/news-shocks.md -> Testable hypotheses NS-1 (Baltussen-van Bekkum-Da JFE 2019, Nagel RFS 2012; B)"
-  family: index_reversal_tilt
-  note: "Code: strategies/rq_ns1_mac5_tilt.py (Mac5ReversalTilt, Mac5ReversalTiltVix); preregs ns1-mac5-tilt.md (plain) + ns1-mac5-tilt-vix.md (VIX), registered together, one run each."
-  result: research/results/ns1-mac5-tilt.md
-  mac_run: >
-    Ran on the Mac 2026-11-14 (venue mac_sandbox, research agent; both preregs committed alone first, one run each, 2 trials). FAIL: DEV @5 bps excess Sharpe 0.529 (VIX 0.549) vs SPY 0.614, SPA vol-matched p 1.00, turnover 25x (15x)/yr; PRE_DEV 0.371 (0.406) vs 0.406 (grade B against the effect).
-- id: ns3-shock-freeze
-  status: done
-  priority: 15
-  hypothesis: "B1 with a 5-session no-de-risk freeze after a <= -3% SPY day beats plain B1 (trades less, sells fewer liquidity-crash lows)."
-  data: "longhist SPY + CASH PRE_DEV 1993-2015 and French daily 1927-1992 (gates); DEV report (B1 holdout spent: 2nd look rules)"
-  cost_min: 6
-  source: "research/topics/news-shocks.md -> NS-3 (own catalog median 17-session recovery; C)"
-  family: spy_vol_timing
-  note: "2 trials: ns3-shock-freeze (-3%) and ns3-shock-freeze-2p5 (-2.5%); code strategies/rq_ns3_shock_freeze.py; full-family SPA by research/prereg/ns3_shock_freeze_analysis.py."
-  result: research/results/ns3-shock-freeze.md
-  mac_run: >
-    Ran on the Mac 2026-11-14 (venue mac_sandbox; preregs committed alone first, each run once). FAIL: PRE_DEV 1993-2015 passed every bar (excess Sharpe 0.445 vs B1 0.424, CAGR 8.2% vs 7.8%, same DD and turnover) but French daily 1927-1992 excess Sharpe 0.414 vs 0.418 (-2.5%: 0.417) and family SPA vol_matched_rf p 0.274; DEV context worse (0.498 vs 0.662, DD -33.7% vs -19.6%, COVID). Gain hinges on 3 events. Grade C.
-- id: ns2-news-veto
-  status: done
-  priority: 16
-  hypothesis: "Vetoing a top-500 name for 60 sessions after a <= -5% SPY-adjusted day with an 8-K accepted that day improves the A1 quality sleeve (2 trials: any item; items 5.02/4.02/8.01/1.05)."
-  data: "alpaca_universe top 500 DEV; EDGAR submissions acceptanceDateTime + items"
-  cost_min: 0
-  source: "research/topics/news-shocks.md -> NS-2 (Chan 2003, Jiang-Li-Wang 2021, Cline-Walkling-Yore; B)"
-  family: news_shock_veto
-  result: research/results/ns2-news-veto.md
-  mac_run: >
-    Research agent 2026-11-14 (venue mac_sandbox, normal HOME for the local panel, hand-run script
-    scripts/explore_news_veto.py, prereg research/prereg/ns2-news-veto.md): FAIL on every bar, both trials. Vetoed
-    names rebound (CAR60 vs SPY +0.95%, t 0.7, n 2,629; +2.9% for A1 holdings); veto lowers A1 (Sharpe 0.541 / 0.524
-    vs 0.547, CAGR -0.9 %/yr); SPA p 1.00. 4 counted rows + 2 reruns.
-- id: lottery-veto
-  status: done
-  priority: 17
-  hypothesis: "Cap-weighted top 500 minus the top decile by MAX5 (mean of last month's 5 largest daily returns), monthly, beats cap-weighted top 500 on DEV (variants: salience measure; ranks 501-2000)."
-  data: "alpaca_universe top 500 and 501-2000, DEV"
-  cost_min: 20
-  source: "research/topics/behavioral-psychology.md -> H2 (Bali-Cakici-Whitelaw 2011, Hou-Xue-Zhang 2020; A/B: weak prior, +0.1-0.5 pp/yr)"
-  family: lottery_veto
-  note: "Unblocked 2026-11-14: overlay strategies/rq_lottery_veto.py (LotteryVeto / CapWeightUniverse), hand-run scripts/rq_lottery_veto.py; prereg research/prereg/lottery-veto.md."
-  result: research/results/lottery-veto.md
-  mac_run: >
-    Research agent 2026-11-14 (venue mac_sandbox, normal HOME for the local panels; prereg committed alone first, one run, 13 rows).
-    FAIL, 0/3 variants. Top-500 MAX5 veto vs unvetoed cap-weighted top 500: -0.03 %/yr (t -0.04), Sharpe(T-bill) 0.628 vs 0.612 (SPY 0.615);
-    ST veto -0.13 %/yr. Ranks 501-2000: veto +1.9 %/yr vs its CW (t 1.0, IC t 2.2) but Sharpe 0.551 < SPY 0.615. Family SPA vs SPY p 0.32. Grade C.
 `queue:start` / `queue:end` markers. **Seeded 2026-11-02** from the ranked top 10 of
 [`results/evidence_map_2026-11.md`](results/evidence_map_2026-11.md) §4, checked against `research/trials.csv` and
 `research/prereg_runs.csv`. Nine of the ten have already been run or built, so the queue also carries backlog
@@ -690,5 +638,57 @@ at our 5 bps floor, or have no free history.
     correlation era is in sample. Expected use: risk reduction for the core's bond legs only (its trend sleeve already
     exits bonds in bond downtrends).
   result: null
+- id: ns1-mac5-tilt
+  status: done
+  priority: 14
+  hypothesis: "An SPY/BIL overlay that leans in after 5-day index losses (Baltussen MAC(5), w in [0.7, 1.0]) beats SPY risk-adjusted on DEV after costs (2 trials: plain, VIX-conditioned)."
+  data: "longhist SPY + CASH; FRED VIXCLS; DEV 2016-2022, pre-DEV 1993-2015 as a second regime"
+  cost_min: 6
+  source: "research/topics/news-shocks.md -> Testable hypotheses NS-1 (Baltussen-van Bekkum-Da JFE 2019, Nagel RFS 2012; B)"
+  family: index_reversal_tilt
+  note: "Code: strategies/rq_ns1_mac5_tilt.py (Mac5ReversalTilt, Mac5ReversalTiltVix); preregs ns1-mac5-tilt.md (plain) + ns1-mac5-tilt-vix.md (VIX), registered together, one run each."
+  result: research/results/ns1-mac5-tilt.md
+  mac_run: >
+    Ran on the Mac 2026-11-14 (venue mac_sandbox, research agent; both preregs committed alone first, one run each, 2 trials). FAIL: DEV @5 bps excess Sharpe 0.529 (VIX 0.549) vs SPY 0.614, SPA vol-matched p 1.00, turnover 25x (15x)/yr; PRE_DEV 0.371 (0.406) vs 0.406 (grade B against the effect).
+- id: ns3-shock-freeze
+  status: done
+  priority: 15
+  hypothesis: "B1 with a 5-session no-de-risk freeze after a <= -3% SPY day beats plain B1 (trades less, sells fewer liquidity-crash lows)."
+  data: "longhist SPY + CASH PRE_DEV 1993-2015 and French daily 1927-1992 (gates); DEV report (B1 holdout spent: 2nd look rules)"
+  cost_min: 6
+  source: "research/topics/news-shocks.md -> NS-3 (own catalog median 17-session recovery; C)"
+  family: spy_vol_timing
+  note: "2 trials: ns3-shock-freeze (-3%) and ns3-shock-freeze-2p5 (-2.5%); code strategies/rq_ns3_shock_freeze.py; full-family SPA by research/prereg/ns3_shock_freeze_analysis.py."
+  result: research/results/ns3-shock-freeze.md
+  mac_run: >
+    Ran on the Mac 2026-11-14 (venue mac_sandbox; preregs committed alone first, each run once). FAIL: PRE_DEV 1993-2015 passed every bar (excess Sharpe 0.445 vs B1 0.424, CAGR 8.2% vs 7.8%, same DD and turnover) but French daily 1927-1992 excess Sharpe 0.414 vs 0.418 (-2.5%: 0.417) and family SPA vol_matched_rf p 0.274; DEV context worse (0.498 vs 0.662, DD -33.7% vs -19.6%, COVID). Gain hinges on 3 events. Grade C.
+- id: ns2-news-veto
+  status: done
+  priority: 16
+  hypothesis: "Vetoing a top-500 name for 60 sessions after a <= -5% SPY-adjusted day with an 8-K accepted that day improves the A1 quality sleeve (2 trials: any item; items 5.02/4.02/8.01/1.05)."
+  data: "alpaca_universe top 500 DEV; EDGAR submissions acceptanceDateTime + items"
+  cost_min: 0
+  source: "research/topics/news-shocks.md -> NS-2 (Chan 2003, Jiang-Li-Wang 2021, Cline-Walkling-Yore; B)"
+  family: news_shock_veto
+  result: research/results/ns2-news-veto.md
+  mac_run: >
+    Research agent 2026-11-14 (venue mac_sandbox, normal HOME for the local panel, hand-run script
+    scripts/explore_news_veto.py, prereg research/prereg/ns2-news-veto.md): FAIL on every bar, both trials. Vetoed
+    names rebound (CAR60 vs SPY +0.95%, t 0.7, n 2,629; +2.9% for A1 holdings); veto lowers A1 (Sharpe 0.541 / 0.524
+    vs 0.547, CAGR -0.9 %/yr); SPA p 1.00. 4 counted rows + 2 reruns.
+- id: lottery-veto
+  status: done
+  priority: 17
+  hypothesis: "Cap-weighted top 500 minus the top decile by MAX5 (mean of last month's 5 largest daily returns), monthly, beats cap-weighted top 500 on DEV (variants: salience measure; ranks 501-2000)."
+  data: "alpaca_universe top 500 and 501-2000, DEV"
+  cost_min: 20
+  source: "research/topics/behavioral-psychology.md -> H2 (Bali-Cakici-Whitelaw 2011, Hou-Xue-Zhang 2020; A/B: weak prior, +0.1-0.5 pp/yr)"
+  family: lottery_veto
+  note: "Unblocked 2026-11-14: overlay strategies/rq_lottery_veto.py (LotteryVeto / CapWeightUniverse), hand-run scripts/rq_lottery_veto.py; prereg research/prereg/lottery-veto.md."
+  result: research/results/lottery-veto.md
+  mac_run: >
+    Research agent 2026-11-14 (venue mac_sandbox, normal HOME for the local panels; prereg committed alone first, one run, 13 rows).
+    FAIL, 0/3 variants. Top-500 MAX5 veto vs unvetoed cap-weighted top 500: -0.03 %/yr (t -0.04), Sharpe(T-bill) 0.628 vs 0.612 (SPY 0.615);
+    ST veto -0.13 %/yr. Ranks 501-2000: veto +1.9 %/yr vs its CW (t 1.0, IC t 2.2) but Sharpe 0.551 < SPY 0.615. Family SPA vs SPY p 0.32. Grade C.
 ```
 <!-- queue:end -->

@@ -109,16 +109,14 @@ Newest first, one line each; the full text is behind each [full] link. 2026-11-0
 
 - **News-shock + psychology research** (Jeff 2026-11-14): literature + own tables done → `research/topics/news-shocks.md`,
   `research/topics/behavioral-psychology.md`. No free dip edge; 4 testable ideas queued `blocked` until their strategy
-  classes exist (QUEUE: ns1-mac5-tilt, ns3-shock-freeze, ns2-news-veto, lottery-veto). Built + run on branches research/<id>; merged: ns1 ❌ FAIL (2 trials, DEV Sharpe 0.53/0.55 vs SPY 0.61, no gross edge).
+  classes exist (QUEUE: ns1-mac5-tilt, ns3-shock-freeze, ns2-news-veto, lottery-veto). Built + run on branches research/<id>; all 4 merged ❌ FAIL: ns1 (DEV Sharpe 0.53/0.55 vs SPY 0.61), ns2 (veto −0.9%/yr vs A1; vetoed names rebounded),
+  ns3 (passes 1993–2015 but fails 1927–92 and family SPA p 0.27), lottery-veto (top 500 −0.03%/yr; ranks 501–2000 +1.9%/yr t 1.0, hint only).
   Gap analysis → `research/topics/gap-analysis-2026-11.md`: top items goal/regret profile, IRA on Alpaca, gate power, execution pilot.
 
 ### Research inbox (the research engineer adds one line per result; the main session removes it on merge/drop)
 
-- 2026-11-14 ns3-shock-freeze: FAIL (1927-92 Sharpe < B1, SPA p .27); branch research/ns3-shock-freeze.
-- 2026-11-14 research/lottery-veto: FAIL (0/3 variants, SPA p 0.32; results/lottery-veto.md)
 - 2026-11-02: first engineer run (PR #1, rerun-r3-1-spy-carver) was blocked by a queue test that rejected an empty queue;
   test fixed on main, the routine resumes the branch on its next run.
-- 2026-11-14: ns2-news-veto FAIL (research/results/ns2-news-veto.md); branch research/ns2-news-veto.
 - To stop the daily research routine, add a line here that starts with `- PAUSED:` and a reason
   (`- PAUSED: ai-analyst` / `- PAUSED: fed-reader` stop only that routine; each keeps one `- ai-analyst:` /
   `- fed-reader:` line here).

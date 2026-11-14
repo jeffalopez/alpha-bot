@@ -409,6 +409,12 @@ or analyst-revision drift (dead, or not free).
 
 ---
 
+## Results of NS-1..3 (2026-11-14, DEV, pre-registered; all ❌ FAIL)
+
+- **NS-1 MAC(5) tilt** ([results](../results/ns1-mac5-tilt.md), [VIX variant](../results/ns1-mac5-tilt-vix.md)): DEV Sharpe(T-bill) 0.53 / 0.55 vs SPY 0.61, no edge even gross; 1993–2015 0.37 vs 0.41 (VIX variant ties).
+- **NS-2 8-K bad-news veto** ([results](../results/ns2-news-veto.md)): −0.9%/yr vs A1; vetoed names *rebounded* (+1.0% 60-day CAR), the same as E-VETO/E-FRI8K/E-PEAD8K.
+- **NS-3 B1 shock freeze** ([results](../results/ns3-shock-freeze.md)): beats B1 on 1993–2015 (0.445 vs 0.424, 56% from 3 events) but not 1927–92 (0.414 vs 0.418); family SPA p 0.27; DEV drawdown worse (−33.7% vs −19.6%, stayed invested into March 2020).
+
 ## Sources
 
 - Baker, Bloom, Davis, Sammon, "What Triggers Stock Market Jumps?", NBER w28687 (rev. 2025): https://www.nber.org/papers/w28687

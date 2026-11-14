@@ -60,6 +60,7 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
   196 rules, B); index 1–5 day reversal real but gross (Baltussen, B); news moves drift, no-news reverse (small caps, B);
   queued NS-1/2/3 → [news-shocks](research/topics/news-shocks.md). Psychology: mispricing is overpricing in small retail
   names (short side, A/B); mood/anchoring effects dead for us; queued lottery-veto → [behavioral-psychology](research/topics/behavioral-psychology.md).
+- 2026-11-14: all four tests ❌ FAIL (ns1 MAC(5) tilt, ns2 8-K bad-news veto, ns3 B1 shock freeze, lottery-veto; 50 registry rows) → results in [news-shocks](research/topics/news-shocks.md) / [behavioral-psychology](research/topics/behavioral-psychology.md) (C).
 - 2026-11-03: whole-internet sweep (18 ideas graded, fresh search): almost nothing clears the bar; anomaly profits are short-leg
   and die after borrow fees (MPP JF 2025, A), smart-beta indexes −0.44%/yr after launch (A); queued `factor-mom-styles`, 3 blocked → [sweep_2026-11](research/topics/sweep_2026-11.md) (B/C).
 - 2026-11-03: CL-1 SEC comment letters (top-500, dated by EDGAR dissemination day, not the letter date) ❌ FAIL: day-1
