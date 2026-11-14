@@ -157,6 +157,7 @@ Newest first, one line each; the full text is behind each [full] link.
 
 - 2026-11-02: first engineer run (PR #1, rerun-r3-1-spy-carver) was blocked by a queue test that rejected an empty queue;
   test fixed on main, the routine resumes the branch on its next run.
+- 2026-11-14: ns2-news-veto FAIL (research/results/ns2-news-veto.md); branch research/ns2-news-veto.
 - To stop the daily research routine, add a line here that starts with `- PAUSED:` and a reason
   (`- PAUSED: ai-analyst` / `- PAUSED: fed-reader` stop only that routine; each keeps one `- ai-analyst:` /
   `- fed-reader:` line here).
