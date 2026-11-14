@@ -155,6 +155,7 @@ Newest first, one line each; the full text is behind each [full] link.
 
 ### Research inbox (the research engineer adds one line per result; the main session removes it on merge/drop)
 
+- 2026-11-14 research/lottery-veto: FAIL (0/3 variants, SPA p 0.32; results/lottery-veto.md)
 - 2026-11-02: first engineer run (PR #1, rerun-r3-1-spy-carver) was blocked by a queue test that rejected an empty queue;
   test fixed on main, the routine resumes the branch on its next run.
 - To stop the daily research routine, add a line here that starts with `- PAUSED:` and a reason
