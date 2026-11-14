@@ -1,0 +1,612 @@
+{
+ "id": "ns1-mac5-tilt",
+ "prereg": "research/prereg/ns1-mac5-tilt.md",
+ "prereg_sha256": "8d43c249dae8b7a2ffccd09e0dc950fd26c3d481a8230b121f34689e6395de83",
+ "prereg_commit": "0524850203f59afff4767c5fe8b497727c386992",
+ "kind": "exploration",
+ "family": "index_reversal_tilt",
+ "rerun": false,
+ "rerun_of": null,
+ "strategy": "alpha_bot.strategies.rq_ns1_mac5_tilt:Mac5ReversalTilt",
+ "params": {
+  "k": 0.18,
+  "base": 0.9,
+  "w_min": 0.7,
+  "w_max": 1.0,
+  "vol_window": 60,
+  "cash_symbol": "CASH"
+ },
+ "free_params": [
+  "k"
+ ],
+ "git_sha": "0524850203f5",
+ "run_at": "2026-11-14T18:59:37+00:00",
+ "verdict": "FAIL",
+ "bars": [
+  {
+   "bar": "DEV: sharpe_tbill > bench.sharpe_tbill",
+   "ok": false,
+   "detail": "0.5287 > 0.6135",
+   "checks": [
+    {
+     "country": null,
+     "lhs": 0.5287417147612047,
+     "rhs": 0.6135394857880332,
+     "ok": false
+    }
+   ]
+  },
+  {
+   "bar": "DEV @10 bps: sharpe_tbill > bench.sharpe_tbill",
+   "ok": false,
+   "detail": "0.4562 > 0.6132",
+   "checks": [
+    {
+     "country": null,
+     "lhs": 0.4562368839992262,
+     "rhs": 0.6131625438914654,
+     "ok": false
+    }
+   ]
+  },
+  {
+   "bar": "DEV: abs_max_drawdown <= bench.abs_max_drawdown",
+   "ok": true,
+   "detail": "0.3229 <= 0.3372",
+   "checks": [
+    {
+     "country": null,
+     "lhs": 0.32293527805325284,
+     "rhs": 0.33717263923504404,
+     "ok": true
+    }
+   ]
+  },
+  {
+   "bar": "DEV: spa_p_volmatched <= 0.1",
+   "ok": false,
+   "detail": "1.0000 <= 0.1000",
+   "checks": [
+    {
+     "country": null,
+     "lhs": 1.0,
+     "rhs": 0.1,
+     "ok": false
+    }
+   ]
+  },
+  {
+   "bar": "DEV: speed_limit_pass == 1",
+   "ok": true,
+   "detail": "1.0000 == 1.0000",
+   "checks": [
+    {
+     "country": null,
+     "lhs": 1.0,
+     "rhs": 1.0,
+     "ok": true
+    }
+   ]
+  },
+  {
+   "bar": "PRE_DEV: sharpe_tbill > bench.sharpe_tbill",
+   "ok": false,
+   "detail": "0.3705 > 0.4062",
+   "checks": [
+    {
+     "country": null,
+     "lhs": 0.37053397669995275,
+     "rhs": 0.4061928887395775,
+     "ok": false
+    }
+   ]
+  }
+ ],
+ "gates": {
+  "n_trials": 678,
+  "sr_variance": 0.000622213760108467,
+  "spa": {
+   "DEV": {
+    "p": 1.0,
+    "p_volmatched": 1.0,
+    "best": "vix",
+    "members": [
+     "main",
+     "vix"
+    ],
+    "n_obs": 1761,
+    "block_length": 3.9428231293577767,
+    "bps": 5.0,
+    "missing": []
+   },
+   "PRE_DEV": {
+    "p": 1.0,
+    "p_volmatched": 0.2625,
+    "best": "vix",
+    "members": [
+     "main",
+     "vix"
+    ],
+    "n_obs": 5772,
+    "block_length": 3.9449479979678896,
+    "bps": 5.0,
+    "missing": []
+   }
+  }
+ },
+ "runs": [
+  {
+   "label": "main",
+   "role": "main",
+   "window": "DEV",
+   "bps": 5.0,
+   "country": null,
+   "strategy": "ns1_mac5_tilt",
+   "params": {
+    "k": 0.18,
+    "base": 0.9,
+    "w_min": 0.7,
+    "w_max": 1.0,
+    "vol_window": 60,
+    "cash_symbol": "CASH"
+   },
+   "kind": "exploration",
+   "metrics": {
+    "sharpe": 0.592178091745434,
+    "sharpe_tbill": 0.5287417147612047,
+    "cagr": 0.09260579727998541,
+    "vol": 0.17581278274962392,
+    "max_drawdown": -0.32293527805325284,
+    "abs_max_drawdown": 0.32293527805325284,
+    "turnover": 25.487728974658534,
+    "psr_excess": 0.00254643430974566,
+    "sharpe_vs_bench": -1.085467808938822,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.14497085238082927,
+    "speed_limit_limit": 0.16616587948396214,
+    "speed_limit_pre_cost_sharpe": 0.6646635179358485,
+    "n_obs": 1761.0,
+    "period_start": "2016-01-04",
+    "period_end": "2022-12-30",
+    "dsr": 0.04471739296225041
+   },
+   "bench": {
+    "sharpe": 0.6721552649260365,
+    "sharpe_tbill": 0.6135394857880332,
+    "cagr": 0.11595489158807482,
+    "vol": 0.19033134677035693,
+    "max_drawdown": -0.33717263923504404,
+    "abs_max_drawdown": 0.33717263923504404
+   },
+   "returns_hash": "c5206e34cff57c3d"
+  },
+  {
+   "label": "vix",
+   "role": "comparator",
+   "window": "DEV",
+   "bps": 5.0,
+   "country": null,
+   "strategy": "ns1_mac5_tilt_vix",
+   "params": {
+    "k": 0.18,
+    "base": 0.9,
+    "w_min": 0.7,
+    "w_max": 1.0,
+    "vol_window": 60,
+    "cash_symbol": "CASH",
+    "vix_window": 252,
+    "vix_symbol": "VIX"
+   },
+   "kind": "rerun",
+   "metrics": {
+    "sharpe": 0.6124175265990398,
+    "sharpe_tbill": 0.5492417278360804,
+    "cagr": 0.09685476625173073,
+    "vol": 0.17655761992614763,
+    "max_drawdown": -0.3230641724054313,
+    "abs_max_drawdown": 0.3230641724054313,
+    "turnover": 14.7463981139954,
+    "psr_excess": 0.006092859020948915,
+    "sharpe_vs_bench": -0.9603145594812965,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.08352173143341918,
+    "speed_limit_limit": 0.16354459807893731,
+    "speed_limit_pre_cost_sharpe": 0.6541783923157493,
+    "n_obs": 1761.0,
+    "period_start": "2016-01-04",
+    "period_end": "2022-12-30",
+    "dsr": 0.05000886612233807
+   },
+   "bench": {
+    "sharpe": 0.6721552649260365,
+    "sharpe_tbill": 0.6135394857880332,
+    "cagr": 0.11595489158807482,
+    "vol": 0.19033134677035693,
+    "max_drawdown": -0.33717263923504404,
+    "abs_max_drawdown": 0.33717263923504404
+   },
+   "returns_hash": "93d6e386cc30d248"
+  },
+  {
+   "label": "main",
+   "role": "main",
+   "window": "DEV",
+   "bps": 10.0,
+   "country": null,
+   "strategy": "ns1_mac5_tilt",
+   "params": {
+    "k": 0.18,
+    "base": 0.9,
+    "w_min": 0.7,
+    "w_max": 1.0,
+    "vol_window": 60,
+    "cash_symbol": "CASH"
+   },
+   "kind": "stress",
+   "metrics": {
+    "sharpe": 0.5196512301063929,
+    "sharpe_tbill": 0.4562368839992262,
+    "cagr": 0.07877668915137459,
+    "vol": 0.17584155908561863,
+    "max_drawdown": -0.3239765512270195,
+    "abs_max_drawdown": 0.3239765512270195,
+    "turnover": 25.474200040884543,
+    "psr_excess": 1.2378348700659014e-05,
+    "sharpe_vs_bench": -1.6617050143648318,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.14487018980809283,
+    "speed_limit_limit": 0.16613035497862144,
+    "speed_limit_pre_cost_sharpe": 0.6645214199144858,
+    "n_obs": 1761.0,
+    "period_start": "2016-01-04",
+    "period_end": "2022-12-30",
+    "dsr": 0.029291930640734154
+   },
+   "bench": {
+    "sharpe": 0.6717780491926248,
+    "sharpe_tbill": 0.6131625438914654,
+    "cagr": 0.11587510742120144,
+    "vol": 0.1903318932458427,
+    "max_drawdown": -0.33717263923504415,
+    "abs_max_drawdown": 0.33717263923504415
+   },
+   "returns_hash": "4e8e7810d9c4eda8"
+  },
+  {
+   "label": "vix",
+   "role": "comparator",
+   "window": "DEV",
+   "bps": 10.0,
+   "country": null,
+   "strategy": "ns1_mac5_tilt_vix",
+   "params": {
+    "k": 0.18,
+    "base": 0.9,
+    "w_min": 0.7,
+    "w_max": 1.0,
+    "vol_window": 60,
+    "cash_symbol": "CASH",
+    "vix_window": 252,
+    "vix_symbol": "VIX"
+   },
+   "kind": "rerun",
+   "metrics": {
+    "sharpe": 0.5706279620714533,
+    "sharpe_tbill": 0.5074670896606375,
+    "cagr": 0.08880385196614649,
+    "vol": 0.176581591005811,
+    "max_drawdown": -0.32405155914242245,
+    "abs_max_drawdown": 0.32405155914242245,
+    "turnover": 14.740257729114344,
+    "psr_excess": 0.00032108262153218714,
+    "sharpe_vs_bench": -1.313026996319361,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.08347561965635063,
+    "speed_limit_limit": 0.16352589543195095,
+    "speed_limit_pre_cost_sharpe": 0.6541035817278038,
+    "n_obs": 1761.0,
+    "period_start": "2016-01-04",
+    "period_end": "2022-12-30",
+    "dsr": 0.03957731437929102
+   },
+   "bench": {
+    "sharpe": 0.6717780491926248,
+    "sharpe_tbill": 0.6131625438914654,
+    "cagr": 0.11587510742120144,
+    "vol": 0.1903318932458427,
+    "max_drawdown": -0.33717263923504415,
+    "abs_max_drawdown": 0.33717263923504415
+   },
+   "returns_hash": "10e26849cb38ecc2"
+  },
+  {
+   "label": "main",
+   "role": "main",
+   "window": "DEV",
+   "bps": 20.0,
+   "country": null,
+   "strategy": "ns1_mac5_tilt",
+   "params": {
+    "k": 0.18,
+    "base": 0.9,
+    "w_min": 0.7,
+    "w_max": 1.0,
+    "vol_window": 60,
+    "cash_symbol": "CASH"
+   },
+   "kind": "stress",
+   "metrics": {
+    "sharpe": 0.3748950986036727,
+    "sharpe_tbill": 0.3115281634503735,
+    "cagr": 0.051683224038133524,
+    "vol": 0.1759087818217899,
+    "max_drawdown": -0.32604941723558256,
+    "abs_max_drawdown": 0.32604941723558256,
+    "turnover": 25.44718364472211,
+    "psr_excess": 4.0112357879706906e-12,
+    "sharpe_vs_bench": -2.8008922335781676,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.14466124647774667,
+    "speed_limit_limit": 0.1660543978897915,
+    "speed_limit_pre_cost_sharpe": 0.664217591559166,
+    "n_obs": 1761.0,
+    "period_start": "2016-01-04",
+    "period_end": "2022-12-30",
+    "dsr": 0.011357101892748744
+   },
+   "bench": {
+    "sharpe": 0.6710227773175174,
+    "sharpe_tbill": 0.6124079918895374,
+    "cagr": 0.11571567566505814,
+    "vol": 0.190333545124399,
+    "max_drawdown": -0.33717263923504404,
+    "abs_max_drawdown": 0.33717263923504404
+   },
+   "returns_hash": "92252cbf9f9d3bfd"
+  },
+  {
+   "label": "vix",
+   "role": "comparator",
+   "window": "DEV",
+   "bps": 20.0,
+   "country": null,
+   "strategy": "ns1_mac5_tilt_vix",
+   "params": {
+    "k": 0.18,
+    "base": 0.9,
+    "w_min": 0.7,
+    "w_max": 1.0,
+    "vol_window": 60,
+    "cash_symbol": "CASH",
+    "vix_window": 252,
+    "vix_symbol": "VIX"
+   },
+   "kind": "rerun",
+   "metrics": {
+    "sharpe": 0.48719296469704193,
+    "sharpe_tbill": 0.4240657441881085,
+    "cagr": 0.07290233847370886,
+    "vol": 0.17663944730714704,
+    "max_drawdown": -0.3260174294284024,
+    "abs_max_drawdown": 0.3260174294284024,
+    "turnover": 14.7240605240923,
+    "psr_excess": 1.0848314691003225e-07,
+    "sharpe_vs_bench": -2.008315277276506,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.08335658171806648,
+    "speed_limit_limit": 0.1634765320332937,
+    "speed_limit_pre_cost_sharpe": 0.6539061281331748,
+    "n_obs": 1761.0,
+    "period_start": "2016-01-04",
+    "period_end": "2022-12-30",
+    "dsr": 0.02398717477036283
+   },
+   "bench": {
+    "sharpe": 0.6710227773175174,
+    "sharpe_tbill": 0.6124079918895374,
+    "cagr": 0.11571567566505814,
+    "vol": 0.190333545124399,
+    "max_drawdown": -0.33717263923504404,
+    "abs_max_drawdown": 0.33717263923504404
+   },
+   "returns_hash": "4e0710d517014260"
+  },
+  {
+   "label": "main",
+   "role": "main",
+   "window": "PRE_DEV",
+   "bps": 5.0,
+   "country": null,
+   "strategy": "ns1_mac5_tilt",
+   "params": {
+    "k": 0.18,
+    "base": 0.9,
+    "w_min": 0.7,
+    "w_max": 1.0,
+    "vol_window": 60,
+    "cash_symbol": "CASH"
+   },
+   "kind": "robustness_predev",
+   "metrics": {
+    "sharpe": 0.5236058809178512,
+    "sharpe_tbill": 0.37053397669995275,
+    "cagr": 0.07872203883586026,
+    "vol": 0.17339758117464732,
+    "max_drawdown": -0.4785558498128255,
+    "abs_max_drawdown": 0.4785558498128255,
+    "turnover": 26.842588537986195,
+    "psr_excess": 0.004893393268580515,
+    "sharpe_vs_bench": -0.5586390841431396,
+    "speed_limit_pass": 0.0,
+    "speed_limit_cost": 0.15480370808027674,
+    "speed_limit_limit": 0.15025193373949738,
+    "speed_limit_pre_cost_sharpe": 0.6010077349579895,
+    "n_obs": 5772.0,
+    "period_start": "1993-02-01",
+    "period_end": "2015-12-31",
+    "dsr": 0.00026885129268094943
+   },
+   "bench": {
+    "sharpe": 0.5466255978138322,
+    "sharpe_tbill": 0.4061928887395775,
+    "cagr": 0.08920275736389671,
+    "vol": 0.18899853972436176,
+    "max_drawdown": -0.5518944026470531,
+    "abs_max_drawdown": 0.5518944026470531
+   },
+   "returns_hash": "9ba92aebe0cac004"
+  },
+  {
+   "label": "vix",
+   "role": "comparator",
+   "window": "PRE_DEV",
+   "bps": 5.0,
+   "country": null,
+   "strategy": "ns1_mac5_tilt_vix",
+   "params": {
+    "k": 0.18,
+    "base": 0.9,
+    "w_min": 0.7,
+    "w_max": 1.0,
+    "vol_window": 60,
+    "cash_symbol": "CASH",
+    "vix_window": 252,
+    "vix_symbol": "VIX"
+   },
+   "kind": "rerun",
+   "metrics": {
+    "sharpe": 0.5589091556463451,
+    "sharpe_tbill": 0.40625330298367346,
+    "cagr": 0.08553988581744099,
+    "vol": 0.17386756029260222,
+    "max_drawdown": -0.480673257180145,
+    "abs_max_drawdown": 0.480673257180145,
+    "turnover": 14.681364751475869,
+    "psr_excess": 0.08330084376547747,
+    "sharpe_vs_bench": -0.2951249139344669,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.0844399307540093,
+    "speed_limit_limit": 0.15028228025583742,
+    "speed_limit_pre_cost_sharpe": 0.6011291210233497,
+    "n_obs": 5772.0,
+    "period_start": "1993-02-01",
+    "period_end": "2015-12-31",
+    "dsr": 0.000498121804857754
+   },
+   "bench": {
+    "sharpe": 0.5466255978138322,
+    "sharpe_tbill": 0.4061928887395775,
+    "cagr": 0.08920275736389671,
+    "vol": 0.18899853972436176,
+    "max_drawdown": -0.5518944026470531,
+    "abs_max_drawdown": 0.5518944026470531
+   },
+   "returns_hash": "91b60fef0858b69d"
+  },
+  {
+   "label": "main",
+   "role": "main",
+   "window": "PRE_DEV",
+   "bps": 10.0,
+   "country": null,
+   "strategy": "ns1_mac5_tilt",
+   "params": {
+    "k": 0.18,
+    "base": 0.9,
+    "w_min": 0.7,
+    "w_max": 1.0,
+    "vol_window": 60,
+    "cash_symbol": "CASH"
+   },
+   "kind": "stress",
+   "metrics": {
+    "sharpe": 0.44621492891448417,
+    "sharpe_tbill": 0.2931489233250546,
+    "cagr": 0.06434988713613521,
+    "vol": 0.17341002632674302,
+    "max_drawdown": -0.495155519363602,
+    "abs_max_drawdown": 0.495155519363602,
+    "turnover": 26.828748722744173,
+    "psr_excess": 1.5570108796714166e-07,
+    "sharpe_vs_bench": -1.1550945048958703,
+    "speed_limit_pass": 0.0,
+    "speed_limit_cost": 0.15471278847621445,
+    "speed_limit_limit": 0.15023192934767465,
+    "speed_limit_pre_cost_sharpe": 0.6009277173906986,
+    "n_obs": 5772.0,
+    "period_start": "1993-02-01",
+    "period_end": "2015-12-31",
+    "dsr": 6.353387455887427e-05
+   },
+   "bench": {
+    "sharpe": 0.5465105009035983,
+    "sharpe_tbill": 0.40607764727016904,
+    "cagr": 0.08917899866637802,
+    "vol": 0.18899834707630392,
+    "max_drawdown": -0.5518944026470531,
+    "abs_max_drawdown": 0.5518944026470531
+   },
+   "returns_hash": "33385e27db945976"
+  },
+  {
+   "label": "vix",
+   "role": "comparator",
+   "window": "PRE_DEV",
+   "bps": 10.0,
+   "country": null,
+   "strategy": "ns1_mac5_tilt_vix",
+   "params": {
+    "k": 0.18,
+    "base": 0.9,
+    "w_min": 0.7,
+    "w_max": 1.0,
+    "vol_window": 60,
+    "cash_symbol": "CASH",
+    "vix_window": 252,
+    "vix_symbol": "VIX"
+   },
+   "kind": "rerun",
+   "metrics": {
+    "sharpe": 0.5167057096654928,
+    "sharpe_tbill": 0.36404059588600074,
+    "cagr": 0.07760302943369224,
+    "vol": 0.17386123076459106,
+    "max_drawdown": -0.48914935393002,
+    "abs_max_drawdown": 0.48914935393002,
+    "turnover": 14.673727335498102,
+    "psr_excess": 0.001587810720185101,
+    "sharpe_vs_bench": -0.6466177639570098,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.08439907661396001,
+    "speed_limit_limit": 0.15027619656986319,
+    "speed_limit_pre_cost_sharpe": 0.6011047862794527,
+    "n_obs": 5772.0,
+    "period_start": "1993-02-01",
+    "period_end": "2015-12-31",
+    "dsr": 0.00023806728195185922
+   },
+   "bench": {
+    "sharpe": 0.5465105009035983,
+    "sharpe_tbill": 0.40607764727016904,
+    "cagr": 0.08917899866637802,
+    "vol": 0.18899834707630392,
+    "max_drawdown": -0.5518944026470531,
+    "abs_max_drawdown": 0.5518944026470531
+   },
+   "returns_hash": "0894ce00be2dc3d3"
+  }
+ ],
+ "registry_match": [],
+ "reproduced": null,
+ "rows_logged": 10,
+ "trials_added": 5,
+ "data_fingerprints": {
+  "DEV": "2d387507e304cef6",
+  "PRE_DEV": "e2a7e3d8cedae416"
+ },
+ "family_rebuild": {
+  "rebuilt": [],
+  "unresolved": []
+ },
+ "venue": "mac_sandbox"
+}

@@ -1,0 +1,557 @@
+{
+ "id": "ns1-mac5-tilt-vix",
+ "prereg": "research/prereg/ns1-mac5-tilt-vix.md",
+ "prereg_sha256": "68d897208950f3d868bf36561d17f11546422253db2a4d9339d791c0ef3c32f5",
+ "prereg_commit": "0524850203f59afff4767c5fe8b497727c386992",
+ "kind": "exploration",
+ "family": "index_reversal_tilt",
+ "rerun": false,
+ "rerun_of": null,
+ "strategy": "alpha_bot.strategies.rq_ns1_mac5_tilt:Mac5ReversalTiltVix",
+ "params": {
+  "k": 0.18,
+  "base": 0.9,
+  "w_min": 0.7,
+  "w_max": 1.0,
+  "vol_window": 60,
+  "cash_symbol": "CASH",
+  "vix_window": 252,
+  "vix_symbol": "VIX"
+ },
+ "free_params": [
+  "k"
+ ],
+ "git_sha": "0524850203f5",
+ "run_at": "2026-11-14T18:59:49+00:00",
+ "verdict": "FAIL",
+ "bars": [
+  {
+   "bar": "DEV: sharpe_tbill > bench.sharpe_tbill",
+   "ok": false,
+   "detail": "0.5492 > 0.6135",
+   "checks": [
+    {
+     "country": null,
+     "lhs": 0.5492417278360804,
+     "rhs": 0.6135394857880332,
+     "ok": false
+    }
+   ]
+  },
+  {
+   "bar": "DEV @10 bps: sharpe_tbill > bench.sharpe_tbill",
+   "ok": false,
+   "detail": "0.5075 > 0.6132",
+   "checks": [
+    {
+     "country": null,
+     "lhs": 0.5074670896606375,
+     "rhs": 0.6131625438914654,
+     "ok": false
+    }
+   ]
+  },
+  {
+   "bar": "DEV: abs_max_drawdown <= bench.abs_max_drawdown",
+   "ok": true,
+   "detail": "0.3231 <= 0.3372",
+   "checks": [
+    {
+     "country": null,
+     "lhs": 0.3230641724054313,
+     "rhs": 0.33717263923504404,
+     "ok": true
+    }
+   ]
+  },
+  {
+   "bar": "DEV: spa_p_volmatched <= 0.1",
+   "ok": false,
+   "detail": "1.0000 <= 0.1000",
+   "checks": [
+    {
+     "country": null,
+     "lhs": 1.0,
+     "rhs": 0.1,
+     "ok": false
+    }
+   ]
+  },
+  {
+   "bar": "DEV: speed_limit_pass == 1",
+   "ok": true,
+   "detail": "1.0000 == 1.0000",
+   "checks": [
+    {
+     "country": null,
+     "lhs": 1.0,
+     "rhs": 1.0,
+     "ok": true
+    }
+   ]
+  },
+  {
+   "bar": "PRE_DEV: sharpe_tbill > bench.sharpe_tbill",
+   "ok": true,
+   "detail": "0.4063 > 0.4062",
+   "checks": [
+    {
+     "country": null,
+     "lhs": 0.40625330298367346,
+     "rhs": 0.4061928887395775,
+     "ok": true
+    }
+   ]
+  }
+ ],
+ "gates": {
+  "n_trials": 683,
+  "sr_variance": 0.0006181593221666929,
+  "spa": {
+   "DEV": {
+    "p": 1.0,
+    "p_volmatched": 1.0,
+    "best": "main",
+    "members": [
+     "main",
+     "registry:ns1_mac5_tilt#c5206e34cff57c3d",
+     "registry:ns1_mac5_tilt_vix#93d6e386cc30d248"
+    ],
+    "n_obs": 1761,
+    "block_length": 3.992962433081035,
+    "bps": 5.0,
+    "missing": []
+   },
+   "PRE_DEV": {
+    "p": 1.0,
+    "p_volmatched": 0.265,
+    "best": "main",
+    "members": [
+     "main",
+     "registry:ns1_mac5_tilt#9ba92aebe0cac004",
+     "registry:ns1_mac5_tilt_vix#91b60fef0858b69d"
+    ],
+    "n_obs": 5772,
+    "block_length": 4.926597330623853,
+    "bps": 5.0,
+    "missing": []
+   }
+  }
+ },
+ "runs": [
+  {
+   "label": "main",
+   "role": "main",
+   "window": "DEV",
+   "bps": 5.0,
+   "country": null,
+   "strategy": "ns1_mac5_tilt_vix",
+   "params": {
+    "k": 0.18,
+    "base": 0.9,
+    "w_min": 0.7,
+    "w_max": 1.0,
+    "vol_window": 60,
+    "cash_symbol": "CASH",
+    "vix_window": 252,
+    "vix_symbol": "VIX"
+   },
+   "kind": "exploration",
+   "metrics": {
+    "sharpe": 0.6124175265990398,
+    "sharpe_tbill": 0.5492417278360804,
+    "cagr": 0.09685476625173073,
+    "vol": 0.17655761992614763,
+    "max_drawdown": -0.3230641724054313,
+    "abs_max_drawdown": 0.3230641724054313,
+    "turnover": 14.7463981139954,
+    "psr_excess": 0.006092859020948915,
+    "sharpe_vs_bench": -0.9603145594812965,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.08352173143341918,
+    "speed_limit_limit": 0.16354459807893731,
+    "speed_limit_pre_cost_sharpe": 0.6541783923157493,
+    "n_obs": 1761.0,
+    "period_start": "2016-01-04",
+    "period_end": "2022-12-30",
+    "dsr": 0.05087676810848796
+   },
+   "bench": {
+    "sharpe": 0.6721552649260365,
+    "sharpe_tbill": 0.6135394857880332,
+    "cagr": 0.11595489158807482,
+    "vol": 0.19033134677035693,
+    "max_drawdown": -0.33717263923504404,
+    "abs_max_drawdown": 0.33717263923504404
+   },
+   "returns_hash": "709ee35bdbb475e6"
+  },
+  {
+   "label": "main",
+   "role": "main",
+   "window": "DEV",
+   "bps": 10.0,
+   "country": null,
+   "strategy": "ns1_mac5_tilt_vix",
+   "params": {
+    "k": 0.18,
+    "base": 0.9,
+    "w_min": 0.7,
+    "w_max": 1.0,
+    "vol_window": 60,
+    "cash_symbol": "CASH",
+    "vix_window": 252,
+    "vix_symbol": "VIX"
+   },
+   "kind": "stress",
+   "metrics": {
+    "sharpe": 0.5706279620714533,
+    "sharpe_tbill": 0.5074670896606375,
+    "cagr": 0.08880385196614649,
+    "vol": 0.176581591005811,
+    "max_drawdown": -0.32405155914242245,
+    "abs_max_drawdown": 0.32405155914242245,
+    "turnover": 14.740257729114344,
+    "psr_excess": 0.00032108262153218714,
+    "sharpe_vs_bench": -1.313026996319361,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.08347561965635063,
+    "speed_limit_limit": 0.16352589543195095,
+    "speed_limit_pre_cost_sharpe": 0.6541035817278038,
+    "n_obs": 1761.0,
+    "period_start": "2016-01-04",
+    "period_end": "2022-12-30",
+    "dsr": 0.04029734647571903
+   },
+   "bench": {
+    "sharpe": 0.6717780491926248,
+    "sharpe_tbill": 0.6131625438914654,
+    "cagr": 0.11587510742120144,
+    "vol": 0.1903318932458427,
+    "max_drawdown": -0.33717263923504415,
+    "abs_max_drawdown": 0.33717263923504415
+   },
+   "returns_hash": "31b9eb1ea4d6bd76"
+  },
+  {
+   "label": "main",
+   "role": "main",
+   "window": "DEV",
+   "bps": 20.0,
+   "country": null,
+   "strategy": "ns1_mac5_tilt_vix",
+   "params": {
+    "k": 0.18,
+    "base": 0.9,
+    "w_min": 0.7,
+    "w_max": 1.0,
+    "vol_window": 60,
+    "cash_symbol": "CASH",
+    "vix_window": 252,
+    "vix_symbol": "VIX"
+   },
+   "kind": "stress",
+   "metrics": {
+    "sharpe": 0.48719296469704193,
+    "sharpe_tbill": 0.4240657441881085,
+    "cagr": 0.07290233847370886,
+    "vol": 0.17663944730714704,
+    "max_drawdown": -0.3260174294284024,
+    "abs_max_drawdown": 0.3260174294284024,
+    "turnover": 14.7240605240923,
+    "psr_excess": 1.0848314691003225e-07,
+    "sharpe_vs_bench": -2.008315277276506,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.08335658171806648,
+    "speed_limit_limit": 0.1634765320332937,
+    "speed_limit_pre_cost_sharpe": 0.6539061281331748,
+    "n_obs": 1761.0,
+    "period_start": "2016-01-04",
+    "period_end": "2022-12-30",
+    "dsr": 0.024464515917906993
+   },
+   "bench": {
+    "sharpe": 0.6710227773175174,
+    "sharpe_tbill": 0.6124079918895374,
+    "cagr": 0.11571567566505814,
+    "vol": 0.190333545124399,
+    "max_drawdown": -0.33717263923504404,
+    "abs_max_drawdown": 0.33717263923504404
+   },
+   "returns_hash": "b1d811e4b2c4b451"
+  },
+  {
+   "label": "main",
+   "role": "main",
+   "window": "PRE_DEV",
+   "bps": 5.0,
+   "country": null,
+   "strategy": "ns1_mac5_tilt_vix",
+   "params": {
+    "k": 0.18,
+    "base": 0.9,
+    "w_min": 0.7,
+    "w_max": 1.0,
+    "vol_window": 60,
+    "cash_symbol": "CASH",
+    "vix_window": 252,
+    "vix_symbol": "VIX"
+   },
+   "kind": "robustness_predev",
+   "metrics": {
+    "sharpe": 0.5589091556463451,
+    "sharpe_tbill": 0.40625330298367346,
+    "cagr": 0.08553988581744099,
+    "vol": 0.17386756029260222,
+    "max_drawdown": -0.480673257180145,
+    "abs_max_drawdown": 0.480673257180145,
+    "turnover": 14.681364751475869,
+    "psr_excess": 0.08330084376547747,
+    "sharpe_vs_bench": -0.2951249139344669,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.0844399307540093,
+    "speed_limit_limit": 0.15028228025583742,
+    "speed_limit_pre_cost_sharpe": 0.6011291210233497,
+    "n_obs": 5772.0,
+    "period_start": "1993-02-01",
+    "period_end": "2015-12-31",
+    "dsr": 0.0005261308664379349
+   },
+   "bench": {
+    "sharpe": 0.5466255978138322,
+    "sharpe_tbill": 0.4061928887395775,
+    "cagr": 0.08920275736389671,
+    "vol": 0.18899853972436176,
+    "max_drawdown": -0.5518944026470531,
+    "abs_max_drawdown": 0.5518944026470531
+   },
+   "returns_hash": "57ffe6f1478cd533"
+  },
+  {
+   "label": "main",
+   "role": "main",
+   "window": "PRE_DEV",
+   "bps": 10.0,
+   "country": null,
+   "strategy": "ns1_mac5_tilt_vix",
+   "params": {
+    "k": 0.18,
+    "base": 0.9,
+    "w_min": 0.7,
+    "w_max": 1.0,
+    "vol_window": 60,
+    "cash_symbol": "CASH",
+    "vix_window": 252,
+    "vix_symbol": "VIX"
+   },
+   "kind": "stress",
+   "metrics": {
+    "sharpe": 0.5167057096654928,
+    "sharpe_tbill": 0.36404059588600074,
+    "cagr": 0.07760302943369224,
+    "vol": 0.17386123076459106,
+    "max_drawdown": -0.48914935393002,
+    "abs_max_drawdown": 0.48914935393002,
+    "turnover": 14.673727335498102,
+    "psr_excess": 0.001587810720185101,
+    "sharpe_vs_bench": -0.6466177639570098,
+    "speed_limit_pass": 1.0,
+    "speed_limit_cost": 0.08439907661396001,
+    "speed_limit_limit": 0.15027619656986319,
+    "speed_limit_pre_cost_sharpe": 0.6011047862794527,
+    "n_obs": 5772.0,
+    "period_start": "1993-02-01",
+    "period_end": "2015-12-31",
+    "dsr": 0.00025219047227786895
+   },
+   "bench": {
+    "sharpe": 0.5465105009035983,
+    "sharpe_tbill": 0.40607764727016904,
+    "cagr": 0.08917899866637802,
+    "vol": 0.18899834707630392,
+    "max_drawdown": -0.5518944026470531,
+    "abs_max_drawdown": 0.5518944026470531
+   },
+   "returns_hash": "cf707be5eb6ef8b3"
+  }
+ ],
+ "registry_match": [
+  {
+   "label": "main",
+   "window": "DEV",
+   "bps": 5.0,
+   "country": null,
+   "strategy": "ns1_mac5_tilt_vix",
+   "registry_timestamp": "2026-11-14T18:59:35+00:00",
+   "registry_kind": "rerun",
+   "metrics": {
+    "sharpe": {
+     "new": 0.6124,
+     "registry": 0.6124,
+     "ok": true
+    },
+    "cagr": {
+     "new": 0.09685,
+     "registry": 0.09685,
+     "ok": true
+    },
+    "max_drawdown": {
+     "new": -0.32306,
+     "registry": -0.32306,
+     "ok": true
+    },
+    "n_obs": {
+     "new": 1761.0,
+     "registry": 1761.0,
+     "ok": true
+    }
+   },
+   "returns_identical": true,
+   "match": true
+  },
+  {
+   "label": "main",
+   "window": "DEV",
+   "bps": 10.0,
+   "country": null,
+   "strategy": "ns1_mac5_tilt_vix",
+   "registry_timestamp": "2026-11-14T18:59:36+00:00",
+   "registry_kind": "rerun",
+   "metrics": {
+    "sharpe": {
+     "new": 0.5706,
+     "registry": 0.5706,
+     "ok": true
+    },
+    "cagr": {
+     "new": 0.0888,
+     "registry": 0.0888,
+     "ok": true
+    },
+    "max_drawdown": {
+     "new": -0.32405,
+     "registry": -0.32405,
+     "ok": true
+    },
+    "n_obs": {
+     "new": 1761.0,
+     "registry": 1761.0,
+     "ok": true
+    }
+   },
+   "returns_identical": true,
+   "match": true
+  },
+  {
+   "label": "main",
+   "window": "DEV",
+   "bps": 20.0,
+   "country": null,
+   "strategy": "ns1_mac5_tilt_vix",
+   "registry_timestamp": "2026-11-14T18:59:36+00:00",
+   "registry_kind": "rerun",
+   "metrics": {
+    "sharpe": {
+     "new": 0.4872,
+     "registry": 0.4872,
+     "ok": true
+    },
+    "cagr": {
+     "new": 0.0729,
+     "registry": 0.0729,
+     "ok": true
+    },
+    "max_drawdown": {
+     "new": -0.32602,
+     "registry": -0.32602,
+     "ok": true
+    },
+    "n_obs": {
+     "new": 1761.0,
+     "registry": 1761.0,
+     "ok": true
+    }
+   },
+   "returns_identical": true,
+   "match": true
+  },
+  {
+   "label": "main",
+   "window": "PRE_DEV",
+   "bps": 5.0,
+   "country": null,
+   "strategy": "ns1_mac5_tilt_vix",
+   "registry_timestamp": "2026-11-14T18:59:36+00:00",
+   "registry_kind": "rerun",
+   "metrics": {
+    "sharpe": {
+     "new": 0.5589,
+     "registry": 0.5589,
+     "ok": true
+    },
+    "cagr": {
+     "new": 0.08554,
+     "registry": 0.08554,
+     "ok": true
+    },
+    "max_drawdown": {
+     "new": -0.48067,
+     "registry": -0.48067,
+     "ok": true
+    },
+    "n_obs": {
+     "new": 5772.0,
+     "registry": 5772.0,
+     "ok": true
+    }
+   },
+   "returns_identical": true,
+   "match": true
+  },
+  {
+   "label": "main",
+   "window": "PRE_DEV",
+   "bps": 10.0,
+   "country": null,
+   "strategy": "ns1_mac5_tilt_vix",
+   "registry_timestamp": "2026-11-14T18:59:36+00:00",
+   "registry_kind": "rerun",
+   "metrics": {
+    "sharpe": {
+     "new": 0.5167,
+     "registry": 0.5167,
+     "ok": true
+    },
+    "cagr": {
+     "new": 0.0776,
+     "registry": 0.0776,
+     "ok": true
+    },
+    "max_drawdown": {
+     "new": -0.48915,
+     "registry": -0.48915,
+     "ok": true
+    },
+    "n_obs": {
+     "new": 5772.0,
+     "registry": 5772.0,
+     "ok": true
+    }
+   },
+   "returns_identical": true,
+   "match": true
+  }
+ ],
+ "reproduced": true,
+ "rows_logged": 5,
+ "trials_added": 5,
+ "data_fingerprints": {
+  "DEV": "2d387507e304cef6",
+  "PRE_DEV": "e2a7e3d8cedae416"
+ },
+ "family_rebuild": {
+  "rebuilt": [],
+  "unresolved": []
+ },
+ "venue": "mac_sandbox"
+}

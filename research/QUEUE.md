@@ -3,15 +3,17 @@
 The list the autonomous research engineer (`ops/routines/research_engineer.md`) picks from, one idea per day.
 Humans read the prose; the routine and `tests/test_research_queue.py` read the YAML block between the
 - id: ns1-mac5-tilt
-  status: blocked
+  status: done
   priority: 14
   hypothesis: "An SPY/BIL overlay that leans in after 5-day index losses (Baltussen MAC(5), w in [0.7, 1.0]) beats SPY risk-adjusted on DEV after costs (2 trials: plain, VIX-conditioned)."
   data: "longhist SPY + CASH; FRED VIXCLS; DEV 2016-2022, pre-DEV 1993-2015 as a second regime"
   cost_min: 6
   source: "research/topics/news-shocks.md -> Testable hypotheses NS-1 (Baltussen-van Bekkum-Da JFE 2019, Nagel RFS 2012; B)"
   family: index_reversal_tilt
-  blocked_by: "Needs a strategy class (MAC(5) tilt) in strategies/; main session builds it, then queued."
-  result: null
+  note: "Code: strategies/rq_ns1_mac5_tilt.py (Mac5ReversalTilt, Mac5ReversalTiltVix); preregs ns1-mac5-tilt.md (plain) + ns1-mac5-tilt-vix.md (VIX), registered together, one run each."
+  result: research/results/ns1-mac5-tilt.md
+  mac_run: >
+    Ran on the Mac 2026-11-14 (venue mac_sandbox, research agent; both preregs committed alone first, one run each, 2 trials). FAIL: DEV @5 bps excess Sharpe 0.529 (VIX 0.549) vs SPY 0.614, SPA vol-matched p 1.00, turnover 25x (15x)/yr; PRE_DEV 0.371 (0.406) vs 0.406 (grade B against the effect).
 - id: ns3-shock-freeze
   status: blocked
   priority: 15
