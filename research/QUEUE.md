@@ -41,15 +41,19 @@ Humans read the prose; the routine and `tests/test_research_queue.py` read the Y
     names rebound (CAR60 vs SPY +0.95%, t 0.7, n 2,629; +2.9% for A1 holdings); veto lowers A1 (Sharpe 0.541 / 0.524
     vs 0.547, CAGR -0.9 %/yr); SPA p 1.00. 4 counted rows + 2 reruns.
 - id: lottery-veto
-  status: blocked
+  status: done
   priority: 17
   hypothesis: "Cap-weighted top 500 minus the top decile by MAX5 (mean of last month's 5 largest daily returns), monthly, beats cap-weighted top 500 on DEV (variants: salience measure; ranks 501-2000)."
   data: "alpaca_universe top 500 and 501-2000, DEV"
   cost_min: 20
   source: "research/topics/behavioral-psychology.md -> H2 (Bali-Cakici-Whitelaw 2011, Hou-Xue-Zhang 2020; A/B: weak prior, +0.1-0.5 pp/yr)"
   family: lottery_veto
-  blocked_by: "Needs a veto overlay class on the cap-weighted universe."
-  result: null
+  note: "Unblocked 2026-11-14: overlay strategies/rq_lottery_veto.py (LotteryVeto / CapWeightUniverse), hand-run scripts/rq_lottery_veto.py; prereg research/prereg/lottery-veto.md."
+  result: research/results/lottery-veto.md
+  mac_run: >
+    Research agent 2026-11-14 (venue mac_sandbox, normal HOME for the local panels; prereg committed alone first, one run, 13 rows).
+    FAIL, 0/3 variants. Top-500 MAX5 veto vs unvetoed cap-weighted top 500: -0.03 %/yr (t -0.04), Sharpe(T-bill) 0.628 vs 0.612 (SPY 0.615);
+    ST veto -0.13 %/yr. Ranks 501-2000: veto +1.9 %/yr vs its CW (t 1.0, IC t 2.2) but Sharpe 0.551 < SPY 0.615. Family SPA vs SPY p 0.32. Grade C.
 `queue:start` / `queue:end` markers. **Seeded 2026-11-02** from the ranked top 10 of
 [`results/evidence_map_2026-11.md`](results/evidence_map_2026-11.md) §4, checked against `research/trials.csv` and
 `research/prereg_runs.csv`. Nine of the ten have already been run or built, so the queue also carries backlog
