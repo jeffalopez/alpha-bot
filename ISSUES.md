@@ -149,6 +149,10 @@ Newest first, one line each; the full text is behind each [full] link.
   differ from the auction prints by more than the 1 bp the research assumed, record it in
   research/topics/intraday-literature.md (Intraday round 2 → paper fills).
 
+- **News-shock + psychology research** (Jeff 2026-11-14): literature + own tables done → `research/topics/news-shocks.md`,
+  `research/topics/behavioral-psychology.md`. No free dip edge; 4 testable ideas queued `blocked` until their strategy
+  classes exist (QUEUE: ns1-mac5-tilt, ns3-shock-freeze, ns2-news-veto, lottery-veto). Next: build NS-1 + lottery-veto, prereg, DEV run on the Mac.
+
 ### Research inbox (the research engineer adds one line per result; the main session removes it on merge/drop)
 
 - 2026-11-02: first engineer run (PR #1, rerun-r3-1-spy-carver) was blocked by a queue test that rejected an empty queue;

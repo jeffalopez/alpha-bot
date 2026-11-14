@@ -55,6 +55,10 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
 
 *(Max 10 lines, newest first, one line each; pruned monthly. Detail goes into the topic file.)*
 
+- 2026-11-14: news shocks + buy-the-dip (fresh search + own tables, Jeff's ask): no free dip edge over weeks–years (AQR
+  196 rules, B); index 1–5 day reversal real but gross (Baltussen, B); news moves drift, no-news reverse (small caps, B);
+  queued NS-1/2/3 → [news-shocks](research/topics/news-shocks.md). Psychology: mispricing is overpricing in small retail
+  names (short side, A/B); mood/anchoring effects dead for us; queued lottery-veto → [behavioral-psychology](research/topics/behavioral-psychology.md).
 - 2026-11-03: whole-internet sweep (18 ideas graded, fresh search): almost nothing clears the bar; anomaly profits are short-leg
   and die after borrow fees (MPP JF 2025, A), smart-beta indexes −0.44%/yr after launch (A); queued `factor-mom-styles`, 3 blocked → [sweep_2026-11](research/topics/sweep_2026-11.md) (B/C).
 - 2026-11-03: CL-1 SEC comment letters (top-500, dated by EDGAR dissemination day, not the letter date) ❌ FAIL: day-1
@@ -241,6 +245,8 @@ Trial registry: `research/trials.csv` (N = 637 distinct by `trial_stats()` on 20
 | [practitioner-lessons](research/topics/practitioner-lessons.md) | Book Playbook, how professional quant funds work, Investing 101 deck | 2026-11-01 | 2027-11-01 (Books: after 2026-12-01) |
 | [macro-cross-asset-options](research/topics/macro-cross-asset-options.md) | Macro timing, cross-asset signals, option overlays | 2026-11-01 | 2027-04-30 (options); yearly |
 | [alt-data-behavioral](research/topics/alt-data-behavioral.md) | Unconventional/alt-data scouting; behavioral and pattern-recognition edges (STMOM, lottery, buybacks) | 2026-11-01 | 2027-11-01 |
+| [news-shocks](research/topics/news-shocks.md) | Market/stock reactions to news shocks (wars, pandemics, scandals, squeezes), buy-the-dip evidence, news vs no-news drift, 33-event catalog 1987–2022 (+ holdout illustration), every-big-drop table 1926–2022, NS-1..5 | 2026-11-14 | 2027-11-14 |
+| [behavioral-psychology](research/topics/behavioral-psychology.md) | Investor psychology: disposition/overhang, anchoring, attention/salience, mood, sentiment, lottery/herding; post-publication decay; 27-effect table, H1–H4 | 2026-11-14 | 2027-11-14 |
 | [freakonomics-edges](research/topics/freakonomics-edges.md) | Incentive and linkage ideas X1–X4; geographic lead-lag | 2026-11-01 | 2027-11-01 (HUD 2027-01-31) |
 | [ai-ml-prediction](research/topics/ai-ml-prediction.md) | Frontier AI/ML (LLMs, foundation time-series models); LLM reading of filings/earnings text for FWD-AI-1 | 2026-11-02 | 2027-05-01 |
 | [fed-communication](research/topics/fed-communication.md) | Fed communication and stocks, LLM Fedspeak reading, post-FOMC drift; FWD-FED-1 design and Fed feed/URL facts | 2026-11-02 | 2027-05-01 |

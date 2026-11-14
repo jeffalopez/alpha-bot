@@ -2,6 +2,46 @@
 
 The list the autonomous research engineer (`ops/routines/research_engineer.md`) picks from, one idea per day.
 Humans read the prose; the routine and `tests/test_research_queue.py` read the YAML block between the
+- id: ns1-mac5-tilt
+  status: blocked
+  priority: 14
+  hypothesis: "An SPY/BIL overlay that leans in after 5-day index losses (Baltussen MAC(5), w in [0.7, 1.0]) beats SPY risk-adjusted on DEV after costs (2 trials: plain, VIX-conditioned)."
+  data: "longhist SPY + CASH; FRED VIXCLS; DEV 2016-2022, pre-DEV 1993-2015 as a second regime"
+  cost_min: 6
+  source: "research/topics/news-shocks.md -> Testable hypotheses NS-1 (Baltussen-van Bekkum-Da JFE 2019, Nagel RFS 2012; B)"
+  family: index_reversal_tilt
+  blocked_by: "Needs a strategy class (MAC(5) tilt) in strategies/; main session builds it, then queued."
+  result: null
+- id: ns3-shock-freeze
+  status: blocked
+  priority: 15
+  hypothesis: "B1 with a 5-session no-de-risk freeze after a <= -3% SPY day beats plain B1 (trades less, sells fewer liquidity-crash lows)."
+  data: "longhist SPY + CASH; DEV plus the 1993-2015 and 1980-2022 B1 stress windows (B1 holdout spent: 2nd look rules)"
+  cost_min: 6
+  source: "research/topics/news-shocks.md -> NS-3 (own catalog median 17-session recovery; C)"
+  family: spy_vol_timing
+  blocked_by: "Needs a B1 variant class; and spy_vol_timing is an exhausted family (~140 rows): the gate must be pre-2016 data, the family SPA counts every row."
+  result: null
+- id: ns2-news-veto
+  status: blocked
+  priority: 16
+  hypothesis: "Vetoing a top-500 name for 60 sessions after a <= -5% SPY-adjusted day with an 8-K accepted that day improves the A1 quality sleeve (2 trials: any item; items 5.02/4.02/8.01/1.05)."
+  data: "alpaca_universe top 500 DEV; EDGAR submissions acceptanceDateTime + items"
+  cost_min: 20
+  source: "research/topics/news-shocks.md -> NS-2 (Chan 2003, Jiang-Li-Wang 2021, Cline-Walkling-Yore; B)"
+  family: news_shock_veto
+  blocked_by: "Needs the 8-K acceptance-time panel wired into the runner and a veto overlay class."
+  result: null
+- id: lottery-veto
+  status: blocked
+  priority: 17
+  hypothesis: "Cap-weighted top 500 minus the top decile by MAX5 (mean of last month's 5 largest daily returns), monthly, beats cap-weighted top 500 on DEV (variants: salience measure; ranks 501-2000)."
+  data: "alpaca_universe top 500 and 501-2000, DEV"
+  cost_min: 20
+  source: "research/topics/behavioral-psychology.md -> H2 (Bali-Cakici-Whitelaw 2011, Hou-Xue-Zhang 2020; A/B: weak prior, +0.1-0.5 pp/yr)"
+  family: lottery_veto
+  blocked_by: "Needs a veto overlay class on the cap-weighted universe."
+  result: null
 `queue:start` / `queue:end` markers. **Seeded 2026-11-02** from the ranked top 10 of
 [`results/evidence_map_2026-11.md`](results/evidence_map_2026-11.md) §4, checked against `research/trials.csv` and
 `research/prereg_runs.csv`. Nine of the ten have already been run or built, so the queue also carries backlog
