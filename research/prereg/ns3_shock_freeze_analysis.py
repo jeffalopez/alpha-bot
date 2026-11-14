@@ -171,7 +171,7 @@ def render(spa: dict, eps: list[dict], att: dict) -> str:
         L.append(f"| {win} | {ep} | {cell(g, 'b1')} | {cell(g, 'freeze_3')} | {cell(g, 'freeze_2p5')} | "
                  f"{cell(g, 'market')} |")
     L += ["", "## Per-event attribution (freeze minus B1, log return)", "",
-          "| Window / trial | Shocks | Freeze bound | Total diff | Sum over frozen 5 sessions "
+          "| Window / trial | Shocks | Return differs in frozen sessions | Total diff | Sum over frozen 5 sessions "
           "| Top-3 events (25-session diff) | Top-3 share |",
           "|---|---|---|---|---|---|---|"]
     for k, a in att.items():

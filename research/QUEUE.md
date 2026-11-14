@@ -13,15 +13,17 @@ Humans read the prose; the routine and `tests/test_research_queue.py` read the Y
   blocked_by: "Needs a strategy class (MAC(5) tilt) in strategies/; main session builds it, then queued."
   result: null
 - id: ns3-shock-freeze
-  status: blocked
+  status: done
   priority: 15
   hypothesis: "B1 with a 5-session no-de-risk freeze after a <= -3% SPY day beats plain B1 (trades less, sells fewer liquidity-crash lows)."
-  data: "longhist SPY + CASH; DEV plus the 1993-2015 and 1980-2022 B1 stress windows (B1 holdout spent: 2nd look rules)"
+  data: "longhist SPY + CASH PRE_DEV 1993-2015 and French daily 1927-1992 (gates); DEV report (B1 holdout spent: 2nd look rules)"
   cost_min: 6
   source: "research/topics/news-shocks.md -> NS-3 (own catalog median 17-session recovery; C)"
   family: spy_vol_timing
-  blocked_by: "Needs a B1 variant class; and spy_vol_timing is an exhausted family (~140 rows): the gate must be pre-2016 data, the family SPA counts every row."
-  result: null
+  note: "2 trials: ns3-shock-freeze (-3%) and ns3-shock-freeze-2p5 (-2.5%); code strategies/rq_ns3_shock_freeze.py; full-family SPA by research/prereg/ns3_shock_freeze_analysis.py."
+  result: research/results/ns3-shock-freeze.md
+  mac_run: >
+    Ran on the Mac 2026-11-14 (venue mac_sandbox; preregs committed alone first, each run once). FAIL: PRE_DEV 1993-2015 passed every bar (excess Sharpe 0.445 vs B1 0.424, CAGR 8.2% vs 7.8%, same DD and turnover) but French daily 1927-1992 excess Sharpe 0.414 vs 0.418 (-2.5%: 0.417) and family SPA vol_matched_rf p 0.274; DEV context worse (0.498 vs 0.662, DD -33.7% vs -19.6%, COVID). Gain hinges on 3 events. Grade C.
 - id: ns2-news-veto
   status: blocked
   priority: 16
