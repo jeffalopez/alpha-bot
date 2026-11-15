@@ -287,11 +287,7 @@ The engine reads `state/<slot>/HALT_SAFE|DEGRADE` (stop after the order checks, 
 
 Lab flow (crons, exits, entries, fill measurement, multi-night lots, replay golden file): [archived detail](./docs/history/architecture-detail-2026-11-02.md#day-trade-labs-githubworkflowsdaylabyml-slots-4-and-7)
 
-Entry venue (2026-11-03, `config/paper_slots.yml` slot4/slot7 `paper_close_style: day_limit_late`): Alpaca paper has
-no closing auction, so on paper the decision run (15:00–15:44 data cap, unchanged) records decision + sizing and
-`DayLab._late_entries` sends ONE marketable `day` limit per sleeve (last IEX bar × 1.005, cash re-checked) in
-[close − 10, close − 3) under the CLS leg's client id; crons 19:52/20:52 UTC, gate `precheck.LAB_LATE_TRIGGERS`,
-Mac phase `close`. A lot bought today is plan `hold`. `measure` compares it with the official close (`venue`).
+Entry venue on paper (2026-11-03, `paper_close_style: day_limit_late`: one late marketable `day` limit per sleeve): [archived detail](./docs/history/architecture-detail-2026-11-13.md#lab-entry-venue)
 
 ### Monitoring (`.github/workflows/monitor.yml`, weekdays 21:30 UTC)
 

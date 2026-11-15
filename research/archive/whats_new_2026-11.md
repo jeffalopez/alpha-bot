@@ -1,0 +1,18 @@
+# RESEARCH.md "What's new" lines rolled off
+
+Superseded on 2026-11-15 by [RESEARCH.md → What's new](../../RESEARCH.md#whats-new) (10-line cap; the findings stay in the conclusions and topic files linked below). Text unchanged.
+
+## Rolled off 2026-11-15
+
+- 2026-11-02: EAP-1 earnings-announcement premium (top-500, predicted = last year's 8-K 2.02 date + 52 wk, hold P−10…P+1)
+  ❌ FAIL: window AR vs SPY −0.04% (t −0.26; actual-date oracle ≈ 0 too), 8.6%/yr vs SPY 11.6%, 57 turns/yr → [explore_eap_8k](../results/explore_eap_8k.md) (C).
+  Short interest (SI-a/b) **blocked**: FINRA's free files cover exchange-listed stocks only from 2021-06 → [alt-data-behavioral](../topics/alt-data-behavioral.md#short-interest-and-fails-to-deliver-free-point-in-time-data-check-2026-11-02);
+  FWD-AI-1 can't be backtested (no fair DEV slice; post-cutoff slice is holdout) → [ai-ml-prediction](../topics/ai-ml-prediction.md#can-fwd-ai-1-be-backtested-on-20162022-data-question-2026-11-02).
+- 2026-11-02: GitHub Actions schedules are best effort: on the first trading day no trading cron fired, two others came
+  8-10 h late, dispatch worked → the Mac fallback now dispatches first → [broker-alpaca-live](../topics/broker-alpaca-live.md#github-actions-scheduled-runs-reliability-2026-11-02) (A facts, C cause).
+- 2026-11-02: SB super-bot combinations (composition only): SB-1 growth + 25% SCV ❌ (DEV); SB-2 core + 20% gold ✅;
+  SB-3 growth on core + gold + SCV ✅ (PRE_DEV 12.9%/0.60/−34% vs SPY 8.9%/0.41/−55%; DEV beats core_growth only thinly; SPA p 0.08,
+  DSR ≈ 0) → [superbot_2026-11](../results/superbot_2026-11.md) (B− vs SPY, C "beats parent"; forward candidate).
+- 2026-11-02: research queue run on the Mac (10 preregs + 1 rerun, N 523 → 606): ✅ core-lag1, core-tranche (core execution
+  robust), b1-shy-riskoff (+0.3 pp/yr, B−); ❌ the rest (R3-1 = risk reducer only abroad/IWM; Halloween, QQQ, GEM, country
+  momentum fail SPA) → [results-research-queue](../topics/results-research-queue.md).

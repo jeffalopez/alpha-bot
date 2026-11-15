@@ -1,6 +1,6 @@
 # Leverage, costs, taxes and leveraged ETFs
 
-> **Last reviewed:** 2026-11-01 · **Re-verify by:** 2027-01-31 (rates, fees); 2027-02-01 (LETF expense ratios); 2027-10 (tax rules)
+> **Last reviewed:** 2026-11-15 (weekly scout: rule 18f-4, Fed FSR) · **Re-verify by:** 2027-01-31 (rates, fees); 2027-02-01 (LETF expense ratios); 2027-05-15 (18f-4, fund closures); 2027-10 (tax rules)
 > **Grade summary:** fees/rules mostly A (issuer and regulator pages); TYD fee A since 2026-11-01 (SEC 497K); cost/turnover estimates B; execution vehicles → [research/results/execution_vehicles_2026-11.md](../results/execution_vehicles_2026-11.md)
 > **Related slots:** slot5 R7-1 core_growth (LETF legs), slot1 B1 (tax drag), slots 1/5/8 live vehicle map
 > Part of the research knowledge base: read [RESEARCH.md](../../RESEARCH.md) first; conventions in [research/README.md](../README.md).
@@ -135,3 +135,84 @@ Sources: [ProShares UPRO](https://www.proshares.com/our-etfs/leveraged-and-inver
 [Direxion TMF](https://www.direxion.com/product/daily-20-year-treasury-bull-3x-etf) ·
 [UCD liquidation (SEC)](https://www.sec.gov/Archives/edgar/data/1415311/000119312516656774/d206529d424b3.htm) ·
 Yahoo chart API first bars (checked 2026-11-01).
+
+## Weekly research scout 2026-11-15 (focus: risk / allocation / trend / vol targeting / leveraged ETFs)
+
+**Researched:** 2026-11-15 by the weekly scout (fresh search). RESEARCH.md was checked first: vol targeting, trend,
+GEM/GTAA, stacking and LETF fees are covered and inside their re-verify dates, and the SPY-timing and ETF-allocation
+families are saturated (gap-analysis-2026-11). So this pass looked for what changes the risk of the books we run
+(slots 1, 5, 8, 9). **Re-verify by:** 2027-05-15 (rule 18f-4 status, fund closures); C items whenever full texts can
+be read. **Access limit this run:** the sandbox reached sec.gov, federalreserve.gov and FRED but not SSRN, arXiv, NBER,
+journals or university pages. Every academic item below is therefore abstract or snippet level, graded **C**, and
+cannot drive a draft.
+
+1. **Rule 18f-4 caps new leveraged ETFs at 2×; our 3× funds are grandfathered and can't be replaced [A].**
+   - *Source (primary, read):* SEC adopting release IC-34084 (2020), rule text 18f-4(c)(5), and the staff letter of
+     2025-12-02 to Practus LLP for Themes ETF Trust (one of nine near-identical letters; this one covers the "Leverage
+     Shares 3X Long" single-stock series). Regulator documents, US 1940-Act funds; costs and sample period don't apply.
+   - *What it says:* a fund's VaR may not exceed 200% of its designated reference portfolio. For a fund that tracks a
+     multiple of an index, that index **must** be the reference, so new funds can offer at most 2×. Funds that were
+     in operation on **2020-10-28** and disclosed a multiple above 2× are exempt only while they **don't change their
+     index or raise their multiple**, and they must disclose that they aren't subject to the limit. The release
+     expects the number of above-2× funds "may fall over time" because the exemption never covers a new fund. In the
+     2025-12-02 letters the staff said it would not review the new 3× filings until the funds were revised to 2× or
+     withdrawn.
+   - *For slot5 (R7-1):* UPRO, TMF and TYD (all 2009) are grandfathered 3× funds. If a sponsor closes one, no new 3×
+     fund on the same index can launch. The substitutes are 2× funds (SSO, UBT, UST; table above), which need more
+     capital for the same exposure under the 2.5 gross cap. EFO is 2×. UGL is 2× and a commodity pool, so 18f-4
+     doesn't apply to it. An EDGAR full-text search (form 497, 2025-01-01 → 2026-11-15) found no liquidation
+     supplement naming any of the five funds. The hits were full prospectuses and SAIs with generic "may liquidate"
+     wording. TYD's 497K of 2026-02-27 shows it active at 1.07% net. TYD (≈ $0.7M/day) and EFO (≈ $0.2M/day) are
+     the likeliest closure candidates because they are small and thin.
+   - *Code:* `strategies/round7.py` → `growth_weights(..., available=)` moves a leg back to 1× when its fund has no
+     price. A closure would therefore cut feasible leverage on that leg rather than break the run. Two things are
+     **unverified**: whether the live data path gives NaN (not a stale last price) for a delisted symbol, and how the
+     broker treats a position in a liquidating fund. Backlog item added in ISSUES.md. No strategy or parameter
+     changed.
+2. **Fed Financial Stability Report, 2026-11-13 [A for what it reports; C for any implication].**
+   - *Source (PDF, read):* equity valuations stay elevated (forward P/E well above its median; the earnings-yield-minus-real-10y
+     gap is near the low end of its range). The Treasury term premium rose notably above its median. Swaption-implied
+     rate volatility is above its median, while equity implied volatility is below its median. Equity-linked leveraged
+     and inverse ETPs now hold more than **$170 bn** in net assets, and the report says their daily rebalancing can
+     amplify declines. The most-cited risks in the NY Fed's dealer survey are an AI-led equity correction, a further
+     rise in long-dated yields, cyberattacks and fiscal sustainability.
+   - *For us:* this is not a forecast; macro predictors fail out of sample (RESEARCH.md conclusion 16). It names the
+     scenario that hurts slot5 most: a **joint stock and long-bond sell-off** like 2022, where UPRO, TMF and TYD fall
+     together. The core's monthly trend sleeve leaves bonds only after a bond downtrend has formed. slot8 carries
+     that risk at 1×, slot5 at up to 2.5× gross. R8-BEAR's grade-A drawdown result for the core covers stock bear
+     markets, and 2022 is the one DEV example of a joint sell-off. Nothing to change (hands-off, no loss-based
+     pauses). The weekly review should read slot5's 2022-type exposure from the forward record rather than from
+     history. The LETP note matters for the day labs (slot4/7 enter late in the day): LETF rebalancing flows are
+     concentrated near the close [C].
+3. **Vol-managed portfolios after costs [C, abstracts only].**
+   - Barroso-Detzel (JFE 140(3) 2021): after transaction costs, vol-managing factors other than the market gives
+     ≈ zero alpha and a lower Sharpe; the vol-managed **market** keeps its alpha after costs.
+   - Wang-Yan (JBF 131, 2021, 106198): scaling by downside volatility beats scaling by total volatility in spanning
+     tests, including real-time ones (results tables not read).
+   - *For us:* consistent with B1 being the only cost-viable form (market-level vol scaling, conclusion 8). A
+     downside-vol B1 would be one more trial in the exhausted SPY-timing family (~320 rows, holdout look #1 failed).
+     Not drafted.
+4. **Long-horizon LETF papers of 2026 [C, snippets only].** Forsyth-van Staden-Li (2026-03, dynamic LETF allocation
+   with neural-network policies); "A Levered ETF Anomaly Explained" (arXiv 2604.27287, 2026-04-30: the long-horizon
+   gap depends on index return, volatility and horizon); Trainor (JRFM 19, 2026: daily LETFs beat their multiple in
+   high-return, low-volatility regimes). All three describe the volatility drag that `data/levered.synthetic_fund`
+   already compounds exactly. No change.
+5. **Trend following in 2026 [C, trade press].** The SG Trend Index was ≈ +15.8% YTD at the end of September 2026
+   (TTU and ATS month-end reports), after −4% in 2023 and losses in H1 2025. A BarclayHedge estimate shows +12.4% YTD
+   at 2026-11-05 (unverified). The worry that trend has been dead since 2022 looks premature, but one year is noise.
+   The core's trend sleeve is unchanged.
+
+**Drafts queued: none.** No in-scope, untested idea graded A or B came up. The A item is a vehicle and operations risk,
+not a return hypothesis, and the B-candidate papers could not be read past their abstracts.
+
+Sources: [SEC IC-34084 adopting release (rule 18f-4)](https://www.sec.gov/files/rules/final/2020/ic-34084.pdf) ·
+[SEC press release 2020-269](https://www.sec.gov/newsroom/press-releases/2020-269) ·
+[Staff letter 2025-12-02, Themes ETF Trust](https://www.sec.gov/Archives/edgar/data/1976322/000000000025011181/filename1.pdf) ·
+[Staff letter 2025-12-02, ETF Series Solutions](https://www.sec.gov/Archives/edgar/data/1540305/000000000025011190/filename1.pdf) ·
+[TYD 497K 2026-02-27](https://www.sec.gov/Archives/edgar/data/1424958/000119312526078521/d33665d497k.htm) ·
+[Fed FSR November 2026](https://www.federalreserve.gov/publications/files/financial-stability-report-20261113.pdf) ·
+[Barroso-Detzel (RePEc)](https://econpapers.repec.org/RePEc:eee:jfinec:v:140:y:2021:i:3:p:744-767) ·
+[Wang-Yan (RePEc)](https://ideas.repec.org/a/eee/jbfina/v131y2021ics0378426621001576.html) ·
+[arXiv 2604.27287](https://arxiv.org/html/2604.27287v1) · [Trainor JRFM 2026](https://mdpi-res.com/d_attachment/jrfm/jrfm-19-00020/article_deploy/jrfm-19-00020.pdf) ·
+[TTU September 2026 report](https://www.toptradersunplugged.com/trend-following-performance-report-september-2026/) ·
+[BarclayHedge SG Trend](https://portal.barclayhedge.com/cgi-bin/indices/displayHfIndex.cgi?indexCat=SG-Prime-Services-Indices&indexName=SG-Trend-Index)

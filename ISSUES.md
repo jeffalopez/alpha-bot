@@ -200,6 +200,10 @@ Newest first, one line each; the full text is behind each [full] link. 2026-11-0
 
 ### Ops, monitoring and workflows
 
+- [ ] **slot5 fund-closure contingency (weekly scout 2026-11-15, [18f-4 entry](research/topics/leverage-costs-taxes.md#weekly-research-scout-2026-11-15-focus-risk--allocation--trend--vol-targeting--leveraged-etfs)):**
+  UPRO/TMF/TYD are grandfathered 3× (no new 3× fund can replace one). Check, read-only: does the live data path give NaN
+  (not a stale price) for a delisted fund so `growth_weights(available=)` falls back to 1×; add a cheap EDGAR full-text
+  check for 497 liquidation supplements naming slot5's five funds to weekly maintenance. No strategy change.
 - [ ] **Budget:** check the first measured week in `ops/budget.json` (profile `source: measured`). Slots 8/9 are
   already in `optional.yml`'s intraday matrix.
 - [ ] **Budget: planner vs research share:** `plan_surplus` subtracts only `ops/dispatched/` costs from today's
@@ -365,3 +369,6 @@ Moved there on 2026-11-12: post-open 09:42 dispatch, weekly review 11-06, late-c
 
 - 2026-11-13: weekly maintenance: all 9 slots healthy (LOG alerts only, explained), budget RED (no code cause), review
   [weekly_2026-11-13](research/reviews/weekly_2026-11-13.md); fixed the weekly-report date mix; ARCHITECTURE.md back under 40k.
+- 2026-11-15: weekly research scout (focus 2: risk/allocation/LETFs) → [leverage-costs-taxes](research/topics/leverage-costs-taxes.md): rule 18f-4
+  grandfathering of slot5's 3× funds (A), Fed FSR 2026-11 (A facts), 3 C items; no drafts (academic hosts unreachable); RESEARCH.md
+  What's new pruned to 10 lines (4 → `research/archive/whats_new_2026-11.md`); ARCHITECTURE.md trimmed to 39.9k (lab entry-venue detail archived).

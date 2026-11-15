@@ -17,3 +17,13 @@ Gates (`ops/precheck.py`, 2026-11-03): a keyless `gate` job (1 min) in front of 
 daylab trigger but 12:50 reads paper-reports; gated jobs run unless it says `false` (fail open). monitor's
 `selftest` is its gate (non-session skip; pytest reused from last-green's release run). Practice dispatches are
 budget class `manual` (run name `(practice run)`). Model: ISSUES.md "Actions minute budget".
+
+### Lab entry venue
+
+(Moved 2026-11-15 to keep ARCHITECTURE.md under its 40,000-char cap; unchanged text.)
+
+Entry venue (2026-11-03, `config/paper_slots.yml` slot4/slot7 `paper_close_style: day_limit_late`): Alpaca paper has
+no closing auction, so on paper the decision run (15:00–15:44 data cap, unchanged) records decision + sizing and
+`DayLab._late_entries` sends ONE marketable `day` limit per sleeve (last IEX bar × 1.005, cash re-checked) in
+[close − 10, close − 3) under the CLS leg's client id; crons 19:52/20:52 UTC, gate `precheck.LAB_LATE_TRIGGERS`,
+Mac phase `close`. A lot bought today is plan `hold`. `measure` compares it with the official close (`venue`).
