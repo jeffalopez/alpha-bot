@@ -371,4 +371,4 @@ Moved there on 2026-11-12: post-open 09:42 dispatch, weekly review 11-06, late-c
   [weekly_2026-11-13](research/reviews/weekly_2026-11-13.md); fixed the weekly-report date mix; ARCHITECTURE.md back under 40k.
 - 2026-11-15: weekly research scout (focus 2: risk/allocation/LETFs) → [leverage-costs-taxes](research/topics/leverage-costs-taxes.md): rule 18f-4
   grandfathering of slot5's 3× funds (A), Fed FSR 2026-11 (A facts), 3 C items; no drafts (academic hosts unreachable); RESEARCH.md
-  What's new pruned to 10 lines (4 → `research/archive/whats_new_2026-11.md`); ARCHITECTURE.md trimmed to 39.9k (lab entry-venue detail archived).
+  What's new pruned to 10 lines (4 → `research/archive/whats_new_2026-11.md`); ARCHITECTURE.md lab entry-venue detail archived (✎ it was already under the cap: `wc -m` 40,239 vs the gate's 39,715; now 39,351).
