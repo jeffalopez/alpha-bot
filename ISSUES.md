@@ -63,6 +63,10 @@ Newest first, one line each; the full text is behind each [full] link. 2026-11-0
 
 ## 🙋 Needs Jeff (decisions Claude can't make)
 
+- [ ] **Which kind of ride for the real money (no rush; decide before go-live)** ([regret profile](research/results/regret_profile_2026-11.md), 1961–2022, before tax):
+      **(A) Smooth ride** (core): usually 1–3 pts/yr behind the S&P 500, but its worst fall was −17% vs the S&P's −51%.
+      **(B) S&P-like risk, aim for a bit more** (growth, 3× funds): ahead of the S&P in ~2/3 of 5-year stretches, falls nearly as hard (−43%).
+      (B1, the main account, sits between: ~0.3 pts/yr behind most of the time, cushions big crashes.)
 - [x] **Slot 7–9 GitHub secrets** (confirmed 2026-11-10): slots 7, 8, 9 each trade and report their own broker equity.
 - [ ] **Later, only at go-live for the growth book:** it holds 2×/3× daily-reset leveraged ETFs (no margin, no loan,
       but leveraged exposure: in a 1987-style crash it can lose about a third in days, like SPY, and about half in

@@ -83,6 +83,7 @@ forward-only, **P4** = noted, don't spend on it now. "Edge" means honest after-c
 - **Next action:** write a one-page "regret profile" (rolling-window trail/lead distribution, worst 5-year shortfall,
   drawdown saved) for B1, core, growth vs SPY and a vol-matched SPY/T-bill mix, then put two plain choices to Jeff
   in *Needs Jeff* ("smooth ride" vs "SPY risk, more return"). This decides which forward-exam candidate matters.
+- ✎ 2026-11-15 **done:** [regret_profile_2026-11](../results/regret_profile_2026-11.md). B1 trails SPY in ~75% of windows by ~0.3 pp/yr; core trails ~2/3 of the time by 1–3 pp/yr with crashes a third as deep; growth beats SPY in ~2/3 of 5-year windows but ≈ a same-risk SPY mix. Choice put to Jeff.
 
 ### G2 (P1) · Account type: Alpaca now offers IRAs to Trading API users (new fact)
 
