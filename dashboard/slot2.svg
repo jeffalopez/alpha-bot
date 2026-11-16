@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="160" height="32" viewBox="0 0 160 32" role="img"><title>Trend since start</title>
 <line x1="0" y1="13.1" x2="160" y2="13.1" stroke="#8a8984" stroke-width="0.5" stroke-dasharray="2 2"/>
-<polyline points="3.0,13.1 38.5,18.4 50.4,17.1 62.2,10.2 74.1,29.0 85.9,27.7 121.5,18.0 133.3,19.6 145.2,14.1 157.0,15.6" fill="none" stroke="#8a8984" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
-<polyline points="3.0,13.1 38.5,12.8 50.4,12.0 62.2,3.0 74.1,18.4 85.9,20.8 121.5,12.5 133.3,14.6 145.2,11.3 157.0,15.1" fill="none" stroke="#2a78d6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="157.0" cy="15.1" r="2.5" fill="#2a78d6"/></svg>
+<polyline points="3.0,13.1 36.0,18.4 47.0,17.1 58.0,10.2 69.0,29.0 80.0,27.7 113.0,18.0 124.0,19.6 135.0,14.1 146.0,15.6 157.0,17.1" fill="none" stroke="#8a8984" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="3.0,13.1 36.0,12.8 47.0,12.0 58.0,3.0 69.0,18.4 80.0,20.8 113.0,12.5 124.0,14.6 135.0,11.3 146.0,15.1 157.0,14.6" fill="none" stroke="#2a78d6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="157.0" cy="14.6" r="2.5" fill="#2a78d6"/></svg>

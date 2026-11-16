@@ -1,5 +1,5 @@
 {
- "as_of": "2026-11-13",
+ "as_of": "2026-11-16",
  "auction": {
   "auction_orders": 122,
   "expired": 116,
@@ -448,6 +448,14 @@
    "per_share": 0.438,
    "qty": 160.0,
    "symbol": "MTDR"
+  },
+  {
+   "amount": 8.52,
+   "ex_date": "2026-11-13",
+   "holdings_source": "broker snapshot after the close",
+   "per_share": 0.12,
+   "qty": 71.0,
+   "symbol": "ARCB"
   }
  ],
  "fees": [
@@ -544,6 +552,14 @@
    "fees": 0.06,
    "raw": 1007179.3,
    "split_value": 0.0
+  },
+  "2026-11-13": {
+   "adjusted": 1007062.82,
+   "ca_adjusted": 1007062.88,
+   "dividends": 243.0,
+   "fees": 0.06,
+   "raw": 1006819.88,
+   "split_value": 0.0
   }
  },
  "slot": "slot6",
@@ -551,14 +567,14 @@
  "splits": [],
  "strategy": "smallmid_composite",
  "totals": {
-  "adjusted_return": 0.00741371,
-  "ca_adjusted_return": 0.00741378,
-  "days": 9,
-  "dividends": 234.48,
+  "adjusted_return": 0.00706282,
+  "ca_adjusted_return": 0.00706288,
+  "days": 10,
+  "dividends": 243.0,
   "dividends_unknown": 0,
-  "end": "2026-11-12",
+  "end": "2026-11-13",
   "fees": 0.06,
-  "raw_return": 0.0071793,
+  "raw_return": 0.00681988,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-10-30"

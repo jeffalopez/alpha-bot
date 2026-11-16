@@ -1,5 +1,5 @@
 {
- "as_of": "2026-11-13",
+ "as_of": "2026-11-16",
  "auction": {
   "auction_orders": 165,
   "expired": 161,
@@ -464,6 +464,22 @@
    "per_share": 0.575,
    "qty": 89.0,
    "symbol": "EXE"
+  },
+  {
+   "amount": 56.43,
+   "ex_date": "2026-11-13",
+   "holdings_source": "broker snapshot after the close",
+   "per_share": 0.33,
+   "qty": 171.0,
+   "symbol": "CTSH"
+  },
+  {
+   "amount": 61.16,
+   "ex_date": "2026-11-13",
+   "holdings_source": "broker snapshot after the close",
+   "per_share": 0.44,
+   "qty": 139.0,
+   "symbol": "OTIS"
   }
  ],
  "fees": [],
@@ -549,6 +565,14 @@
    "fees": 0,
    "raw": 995312.39,
    "split_value": 0.0
+  },
+  "2026-11-13": {
+   "adjusted": 997050.18,
+   "ca_adjusted": 997050.18,
+   "dividends": 505.19,
+   "fees": 0,
+   "raw": 996544.99,
+   "split_value": 0.0
   }
  },
  "slot": "slot2",
@@ -556,14 +580,14 @@
  "splits": [],
  "strategy": "stmom_top500_long",
  "totals": {
-  "adjusted_return": -0.00430001,
-  "ca_adjusted_return": -0.00430001,
-  "days": 9,
-  "dividends": 387.6,
+  "adjusted_return": -0.00294982,
+  "ca_adjusted_return": -0.00294982,
+  "days": 10,
+  "dividends": 505.19,
   "dividends_unknown": 0,
-  "end": "2026-11-12",
+  "end": "2026-11-13",
   "fees": 0,
-  "raw_return": -0.00468761,
+  "raw_return": -0.00345501,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-10-30"

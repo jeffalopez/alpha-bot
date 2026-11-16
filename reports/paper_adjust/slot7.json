@@ -1,10 +1,10 @@
 {
- "as_of": "2026-11-13",
+ "as_of": "2026-11-16",
  "auction": {
-  "auction_orders": 20,
-  "expired": 19,
+  "auction_orders": 22,
+  "expired": 21,
   "expired_partial": 3,
-  "expired_zero_fill": 16,
+  "expired_zero_fill": 18,
   "orders": [
    {
     "date": "2026-11-02",
@@ -155,6 +155,22 @@
     "filled": 0.0,
     "id": "ab-20261113-slot7-c516f6-TLT-so11121",
     "qty": 264.0,
+    "symbol": "TLT",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-16",
+    "filled": 0.0,
+    "id": "ab-20261116-slot7-c4f84d-IWM-so11131",
+    "qty": 97.0,
+    "symbol": "IWM",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-16",
+    "filled": 0.0,
+    "id": "ab-20261116-slot7-c516f6-TLT-so11131",
+    "qty": 341.0,
     "symbol": "TLT",
     "tif": "opg"
    }
@@ -361,6 +377,26 @@
    "symbol": "TLT",
    "taf": 0.0,
    "total": 0.44
+  },
+  {
+   "date": "2026-11-16",
+   "id": "ab-20261116-slot7-c4f84d-IWM-sm11132",
+   "price": 276.09732,
+   "qty": 97.0,
+   "sec": 0.56,
+   "symbol": "IWM",
+   "taf": 0.0,
+   "total": 0.56
+  },
+  {
+   "date": "2026-11-16",
+   "id": "ab-20261116-slot7-c516f6-TLT-sm11132",
+   "price": 79.52,
+   "qty": 341.0,
+   "sec": 0.56,
+   "symbol": "TLT",
+   "taf": 0.0,
+   "total": 0.56
   }
  ],
  "notes": [],
@@ -445,6 +481,14 @@
    "fees": 8.58,
    "raw": 99756.13,
    "split_value": 0.0
+  },
+  "2026-11-16": {
+   "adjusted": 99661.86,
+   "ca_adjusted": 99671.56,
+   "dividends": 0,
+   "fees": 9.7,
+   "raw": 99671.56,
+   "split_value": 0.0
   }
  },
  "slot": "slot7",
@@ -452,14 +496,14 @@
  "splits": [],
  "strategy": "daylab",
  "totals": {
-  "adjusted_return": -0.00257896,
-  "ca_adjusted_return": -0.00249316,
-  "days": 9,
+  "adjusted_return": -0.00343581,
+  "ca_adjusted_return": -0.00333882,
+  "days": 10,
   "dividends": 0,
   "dividends_unknown": 0,
-  "end": "2026-11-13",
-  "fees": 8.58,
-  "raw_return": -0.00249316,
+  "end": "2026-11-16",
+  "fees": 9.7,
+  "raw_return": -0.00333882,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-11-02"
