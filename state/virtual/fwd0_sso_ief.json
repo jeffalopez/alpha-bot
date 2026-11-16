@@ -13,7 +13,7 @@
  ],
  "initial_equity": 100000.0,
  "inputs": [],
- "last_decision_date": "2026-11-12",
+ "last_decision_date": "2026-11-13",
  "last_target": {
   "decision_date": "2026-10-30",
   "fill_date": "2026-11-02",
@@ -38,7 +38,7 @@
   "SSO",
   "IEF"
  ],
- "through": "2026-11-12",
+ "through": "2026-11-13",
  "version": 1,
  "waiting": null
 }

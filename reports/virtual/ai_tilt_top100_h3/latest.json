@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-11-13T09:13:13-05:00",
+ "generated_at": "2026-11-16T09:12:59-05:00",
  "kind": "strategy",
  "last_decision_date": null,
  "last_target": null,
@@ -12,7 +12,7 @@
  "name": "ai_tilt_top100_h3",
  "start": "2026-11-30",
  "strategy": "ai_tilt_top100_h3",
- "through": "2026-11-12",
+ "through": "2026-11-13",
  "trades": 0,
  "waiting": null
 }
