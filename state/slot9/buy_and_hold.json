@@ -1,7 +1,7 @@
 {
  "alerts": [],
  "baseline": {
-  "as_of": "2026-11-13T08:06:48.287089-05:00",
+  "as_of": "2026-11-16T08:07:16.754152-05:00",
   "positions": {
    "SPY": 1292.259976
   }
@@ -153,6 +153,20 @@
    "weights": {
     "SPY": 1.0
    }
+  },
+  {
+   "decision_date": "2026-11-13",
+   "fill_date": "2026-11-16",
+   "order_policy": {
+    "collar_pct": 0.02,
+    "max_retries": 3,
+    "mode": "collar"
+   },
+   "reason": "rebalance_day",
+   "trade": true,
+   "weights": {
+    "SPY": 1.0
+   }
   }
  ],
  "equity_log": {
@@ -165,13 +179,14 @@
   "2026-11-09": 988426.95729542,
   "2026-11-10": 984847.49039456,
   "2026-11-11": 997627.70236456,
-  "2026-11-12": 994151.52302912
+  "2026-11-12": 994151.52302912,
+  "2026-11-13": 990597.80809512
  },
- "last_completed": "2026-11-13",
+ "last_completed": "2026-11-16",
  "last_target": {
   "complete": false,
-  "decision_date": "2026-11-12",
-  "fill_date": "2026-11-13",
+  "decision_date": "2026-11-13",
+  "fill_date": "2026-11-16",
   "partial_repairs": 0,
   "reason": "rebalance_day",
   "repair_attempts": 0,
@@ -187,10 +202,10 @@
   ]
  },
  "pending": {
-  "fill_date": "2026-11-13",
+  "fill_date": "2026-11-16",
   "orders": {}
  },
- "runs": 10,
+ "runs": 11,
  "shadow_fills": [
   {
    "client_order_id": "ab-20261102-slot9-037ce9-SPY-bp",
