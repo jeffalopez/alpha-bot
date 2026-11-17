@@ -1,5 +1,5 @@
 {
- "as_of": "2026-11-16",
+ "as_of": "2026-11-17",
  "auction": {
   "auction_orders": 165,
   "expired": 161,
@@ -480,6 +480,14 @@
    "per_share": 0.44,
    "qty": 139.0,
    "symbol": "OTIS"
+  },
+  {
+   "amount": 87.36,
+   "ex_date": "2026-11-16",
+   "holdings_source": "broker snapshot after the close",
+   "per_share": 0.39,
+   "qty": 224.0,
+   "symbol": "KR"
   }
  ],
  "fees": [],
@@ -573,6 +581,14 @@
    "fees": 0,
    "raw": 996544.99,
    "split_value": 0.0
+  },
+  "2026-11-16": {
+   "adjusted": 984657.74,
+   "ca_adjusted": 984657.74,
+   "dividends": 592.55,
+   "fees": 0,
+   "raw": 984065.19,
+   "split_value": 0.0
   }
  },
  "slot": "slot2",
@@ -580,14 +596,14 @@
  "splits": [],
  "strategy": "stmom_top500_long",
  "totals": {
-  "adjusted_return": -0.00294982,
-  "ca_adjusted_return": -0.00294982,
-  "days": 10,
-  "dividends": 505.19,
+  "adjusted_return": -0.01534226,
+  "ca_adjusted_return": -0.01534226,
+  "days": 11,
+  "dividends": 592.55,
   "dividends_unknown": 0,
-  "end": "2026-11-13",
+  "end": "2026-11-16",
   "fees": 0,
-  "raw_return": -0.00345501,
+  "raw_return": -0.01593481,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-10-30"

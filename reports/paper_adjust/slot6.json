@@ -1,5 +1,5 @@
 {
- "as_of": "2026-11-16",
+ "as_of": "2026-11-17",
  "auction": {
   "auction_orders": 122,
   "expired": 116,
@@ -456,6 +456,22 @@
    "per_share": 0.12,
    "qty": 71.0,
    "symbol": "ARCB"
+  },
+  {
+   "amount": 11.9,
+   "ex_date": "2026-11-16",
+   "holdings_source": "broker snapshot after the close",
+   "per_share": 0.7,
+   "qty": 17.0,
+   "symbol": "CHE"
+  },
+  {
+   "amount": 60.2,
+   "ex_date": "2026-11-16",
+   "holdings_source": "broker snapshot after the close",
+   "per_share": 0.1,
+   "qty": 602.0,
+   "symbol": "PBI"
   }
  ],
  "fees": [
@@ -560,6 +576,14 @@
    "fees": 0.06,
    "raw": 1006819.88,
    "split_value": 0.0
+  },
+  "2026-11-16": {
+   "adjusted": 991251.42,
+   "ca_adjusted": 991251.48,
+   "dividends": 315.1,
+   "fees": 0.06,
+   "raw": 990936.39,
+   "split_value": 0.0
   }
  },
  "slot": "slot6",
@@ -567,14 +591,14 @@
  "splits": [],
  "strategy": "smallmid_composite",
  "totals": {
-  "adjusted_return": 0.00706282,
-  "ca_adjusted_return": 0.00706288,
-  "days": 10,
-  "dividends": 243.0,
+  "adjusted_return": -0.00874858,
+  "ca_adjusted_return": -0.00874852,
+  "days": 11,
+  "dividends": 315.1,
   "dividends_unknown": 0,
-  "end": "2026-11-13",
+  "end": "2026-11-16",
   "fees": 0.06,
-  "raw_return": 0.00681988,
+  "raw_return": -0.00906361,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-10-30"

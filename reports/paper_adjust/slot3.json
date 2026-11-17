@@ -1,5 +1,5 @@
 {
- "as_of": "2026-11-16",
+ "as_of": "2026-11-17",
  "auction": {
   "auction_orders": 60,
   "expired": 60,
@@ -432,6 +432,14 @@
    "per_share": 1.18,
    "qty": 92.0,
    "symbol": "FANG"
+  },
+  {
+   "amount": 114.27,
+   "ex_date": "2026-11-16",
+   "holdings_source": "broker snapshot after the close",
+   "per_share": 0.39,
+   "qty": 293.0,
+   "symbol": "KR"
   }
  ],
  "fees": [],
@@ -525,6 +533,14 @@
    "fees": 0,
    "raw": 986006.09,
    "split_value": 0.0
+  },
+  "2026-11-16": {
+   "adjusted": 972616.15,
+   "ca_adjusted": 972616.15,
+   "dividends": 386.05,
+   "fees": 0,
+   "raw": 972230.09,
+   "split_value": 0.0
   }
  },
  "slot": "slot3",
@@ -532,14 +548,14 @@
  "splits": [],
  "strategy": "quality_core",
  "totals": {
-  "adjusted_return": -0.01372213,
-  "ca_adjusted_return": -0.01372213,
-  "days": 10,
-  "dividends": 271.78,
+  "adjusted_return": -0.02738385,
+  "ca_adjusted_return": -0.02738385,
+  "days": 11,
+  "dividends": 386.05,
   "dividends_unknown": 0,
-  "end": "2026-11-13",
+  "end": "2026-11-16",
   "fees": 0,
-  "raw_return": -0.01399391,
+  "raw_return": -0.02776991,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-10-30"

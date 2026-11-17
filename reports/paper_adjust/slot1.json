@@ -1,5 +1,5 @@
 {
- "as_of": "2026-11-16",
+ "as_of": "2026-11-17",
  "auction": {
   "auction_orders": 4,
   "expired": 3,
@@ -145,6 +145,14 @@
    "fees": 0.35,
    "raw": 99036.43,
    "split_value": 0.0
+  },
+  "2026-11-16": {
+   "adjusted": 97540.27,
+   "ca_adjusted": 97540.62,
+   "dividends": 0,
+   "fees": 0.35,
+   "raw": 97540.62,
+   "split_value": 0.0
   }
  },
  "slot": "slot1",
@@ -152,14 +160,14 @@
  "splits": [],
  "strategy": "spy_voltarget",
  "totals": {
-  "adjusted_return": -0.0096392,
-  "ca_adjusted_return": -0.0096357,
-  "days": 10,
+  "adjusted_return": -0.0245973,
+  "ca_adjusted_return": -0.0245938,
+  "days": 11,
   "dividends": 0,
   "dividends_unknown": 0,
-  "end": "2026-11-13",
+  "end": "2026-11-16",
   "fees": 0.35,
-  "raw_return": -0.0096357,
+  "raw_return": -0.0245938,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-10-30"
