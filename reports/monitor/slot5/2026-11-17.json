@@ -1,0 +1,453 @@
+{
+ "day": "2026-11-17",
+ "evaluated": [
+  "bp_clipped",
+  "broker_unreachable",
+  "cash_drag",
+  "cash_overdraft",
+  "engine_alerts",
+  "equity_sanity",
+  "fill_slippage",
+  "kill_switch",
+  "late_run",
+  "missed_run",
+  "reconciliation_halt",
+  "records_unreadable",
+  "run_error",
+  "safeguard_abort",
+  "selftest_dryrun",
+  "selftest_tests",
+  "selftest_tests_other",
+  "stale_orders_canceled",
+  "tracking_break",
+  "tracking_gap",
+  "turnover_mismatch",
+  "unfilled_orders",
+  "weight_drift"
+ ],
+ "execution": {
+  "all": {
+   "a4_ok": true,
+   "a4_target_bps": 5.0,
+   "caveat": "paper fills are simulated by Alpaca (no real auction, no market impact)",
+   "clip_rate": 0.6216,
+   "filled": 7,
+   "fills_without_open": 0,
+   "needs_explanation": 3,
+   "notional": 2334.02,
+   "orders": 37,
+   "paper_auction_expired": 14,
+   "partial_rate": 0.04,
+   "postopen": {
+    "filled": 14,
+    "needs_explanation": 2,
+    "notional": 1932175.25,
+    "orders": 14,
+    "shortfall_vs_mid_bps": 5.049,
+    "submitted": 14
+   },
+   "shortfall_vs_decision_bps": 11.407,
+   "shortfall_vs_mid_bps": 25.494,
+   "shortfall_vs_open_bps": 2.903,
+   "submitted": 25,
+   "worst_fill": {
+    "client_order_id": "ab-20261106-slot5-69cbf9-EFO-sf",
+    "fill_date": "2026-11-06",
+    "is_vs_open_bps": 222.288,
+    "side": "sell",
+    "symbol": "EFO"
+   },
+   "zero_fill_rate": 0.72,
+   "zero_fill_rate_ex_paper_auction": 0.4545
+  },
+  "day": {
+   "a4_ok": null,
+   "a4_target_bps": 5.0,
+   "caveat": "paper fills are simulated by Alpaca (no real auction, no market impact)",
+   "clip_rate": 0.7143,
+   "filled": 0,
+   "fills_without_open": 0,
+   "needs_explanation": 0,
+   "notional": 0,
+   "orders": 7,
+   "paper_auction_expired": 4,
+   "partial_rate": 0.0,
+   "postopen": {
+    "filled": 0,
+    "needs_explanation": 0,
+    "notional": 0,
+    "orders": 0,
+    "shortfall_vs_mid_bps": null,
+    "submitted": 0
+   },
+   "shortfall_vs_decision_bps": null,
+   "shortfall_vs_mid_bps": null,
+   "shortfall_vs_open_bps": null,
+   "submitted": 4,
+   "worst_fill": null,
+   "zero_fill_rate": 1.0,
+   "zero_fill_rate_ex_paper_auction": 0.0
+  },
+  "line": "7 orders filled on average 2.9 cents per $100 worse than the official open price \u2014 within our 5-cent target; 3 fill(s) more than 25 cents off need a written explanation",
+  "line_day": null,
+  "pending": 8
+ },
+ "fills": {
+  "last": [
+   {
+    "qty": 134.964473,
+    "side": "buy",
+    "slippage_bps": 5.777563793933904,
+    "symbol": "EFA"
+   },
+   {
+    "qty": 107.237282,
+    "side": "buy",
+    "slippage_bps": 64.125466675653,
+    "symbol": "SPY"
+   }
+  ],
+  "last_day": "2026-11-09",
+  "n": 21,
+  "weighted_bps": 11.110053614730328
+ },
+ "findings": [
+  {
+   "check": "fill_slippage",
+   "detail": "SPY buy +64.1 bps on 2026-11-09",
+   "evidence": {
+    "fills": {
+     "last": [
+      {
+       "qty": 134.964473,
+       "side": "buy",
+       "slippage_bps": 5.777563793933904,
+       "symbol": "EFA"
+      },
+      {
+       "qty": 107.237282,
+       "side": "buy",
+       "slippage_bps": 64.125466675653,
+       "symbol": "SPY"
+      }
+     ],
+     "last_day": "2026-11-09",
+     "n": 21,
+     "weighted_bps": 11.110053614730328
+    }
+   },
+   "self_heal": [],
+   "tier": "LOG"
+  }
+ ],
+ "flags": {
+  "degrade": false,
+  "engine_hold": null,
+  "halt_safe": false,
+  "resync": false
+ },
+ "generated_at": "2026-11-17T16:47:15-05:00",
+ "health": "yellow",
+ "last_successful_run": {
+  "report": "reports/slot5/2026-11-17.json",
+  "run_ids": [
+   "44089482604"
+  ],
+  "session": "2026-11-17"
+ },
+ "log": [
+  "telemetry: 7 order(s) joined with fills and official opens"
+ ],
+ "metrics": {
+  "fills": {
+   "last": [
+    {
+     "qty": 134.964473,
+     "side": "buy",
+     "slippage_bps": 5.777563793933904,
+     "symbol": "EFA"
+    },
+    {
+     "qty": 107.237282,
+     "side": "buy",
+     "slippage_bps": 64.125466675653,
+     "symbol": "SPY"
+    }
+   ],
+   "last_day": "2026-11-09",
+   "n": 21,
+   "weighted_bps": 11.110053614730328
+  },
+  "holdings": {
+   "cash_drag": 0.00014313041479090995,
+   "cash_weight": 0.01014313041479091,
+   "drift_limit": 0.1,
+   "max_drift": {
+    "drift": -0.004679272656423872,
+    "symbol": "SPY"
+   },
+   "source": "broker",
+   "target": {
+    "DBC": 0.10521649807573112,
+    "EFA": 0.10082197782880219,
+    "EFO": 0.03245012541106708,
+    "SPY": 0.6269800158584199,
+    "UPRO": 0.1345313828259798
+   },
+   "weights": {
+    "DBC": 0.1051850554072998,
+    "EFA": 0.09972287369721851,
+    "EFO": 0.03168002490785271,
+    "SPY": 0.622300743201996,
+    "UPRO": 0.13096817132235
+   }
+  },
+  "score_input_psi": "not applicable (no logged score inputs for this strategy)",
+  "tracking": {
+   "as_of_report": "2026-11-17",
+   "cumulative_gap": -0.0010213701420690446,
+   "days": 11,
+   "gap_change_window": 6.375168386141272e-05,
+   "te_annualized": 0.04044451603682766
+  },
+  "turnover": {
+   "fill_date": "2026-11-09",
+   "planned": 0.10592422154244181,
+   "ratio": 0.9490054682825961,
+   "realized": 0.10052266546735444
+  }
+ },
+ "monitor_run_id": "44183300492",
+ "open_alerts": [
+  "fill_slippage"
+ ],
+ "open_alerts_detail": [
+  {
+   "consecutive": 11,
+   "detail": "SPY buy +64.1 bps on 2026-11-09",
+   "first_seen": "2026-11-03",
+   "id": "fill_slippage",
+   "last_seen": "2026-11-17",
+   "self_heal": [],
+   "tier": "LOG",
+   "title": "Fill prices are worse than the backtest assumes"
+  }
+ ],
+ "role": "growth",
+ "selftest": {
+  "dryrun_rc": 0,
+  "tests_rc": 0
+ },
+ "slot": "slot5",
+ "strategy": "core_growth",
+ "thresholds": {
+  "cash_drag": 0.03,
+  "fill_bps": 50.0,
+  "fill_min_n": 5,
+  "fill_weighted_bps": 15.0,
+  "gap_break": 0.02,
+  "gap_break_window": 5,
+  "gap_log": 0.01,
+  "ks_min_n": 40,
+  "ks_p": 0.001,
+  "psi": 0.25,
+  "te_log": 0.02,
+  "te_min_days": 20,
+  "turnover_hi": 1.25,
+  "turnover_lo": 0.8,
+  "turnover_min": 0.05,
+  "vol_ratio": 1.5,
+  "vol_window": 20,
+  "weight_drift_extra": 0.05,
+  "weight_drift_min": 0.1
+ },
+ "tier": "LOG",
+ "today": {
+  "calendar": "broker",
+  "crosscheck": {
+   "elapsed_s": 0.04327293100000418,
+   "errors": {
+    "alpaca": "HTTPError: 403 Client Error: Forbidden for url: https://data.alpaca.markets/v2/stocks/bars?symbols=DBC%2CEFA%2CEFO%2CSPY%2CUPRO&timeframe=1Day&start=2026-11-07&end=2026-11-17&adjustment=all&feed=sip&limit=10000"
+   },
+   "summary": {}
+  },
+  "heartbeat": {
+   "classification": "ok",
+   "expected": true,
+   "session": "2026-11-17"
+  },
+  "session": true
+ },
+ "today_broker": {
+  "cash": 9296.73,
+  "day_returns": null,
+  "equity": 916554.32,
+  "last_equity": 927695.935398178,
+  "orders": [
+   {
+    "client_order_id": "ab-20261117-slot5-69cbf9-DBC-bp",
+    "filled_at": "2026-11-17T14:44:25.307018+00:00",
+    "filled_avg_price": 30.43,
+    "filled_qty": 136.220796,
+    "limit_price": 31.76,
+    "order_type": "limit",
+    "qty": 136.220796,
+    "side": "buy",
+    "status": "filled",
+    "submitted_at": "2026-11-17T14:44:21.534995+00:00",
+    "symbol": "DBC"
+   },
+   {
+    "client_order_id": "ab-20261117-slot5-69cbf9-DBC-bw",
+    "filled_at": null,
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "limit_price": 31.76,
+    "order_type": "limit",
+    "qty": 36.0,
+    "side": "buy",
+    "status": "expired",
+    "submitted_at": "2026-11-17T13:08:08.880475+00:00",
+    "symbol": "DBC"
+   },
+   {
+    "client_order_id": "ab-20261117-slot5-69cbf9-EFA-bp",
+    "filled_at": "2026-11-17T14:44:26.463883+00:00",
+    "filled_avg_price": 101.891066,
+    "filled_qty": 64.920669,
+    "limit_price": 106.97,
+    "order_type": "limit",
+    "qty": 64.920669,
+    "side": "buy",
+    "status": "filled",
+    "submitted_at": "2026-11-17T14:44:21.593210+00:00",
+    "symbol": "EFA"
+   },
+   {
+    "client_order_id": "ab-20261117-slot5-69cbf9-EFA-bw",
+    "filled_at": "2026-11-17T14:30:21.041300+00:00",
+    "filled_avg_price": 101.89,
+    "filled_qty": 11.0,
+    "limit_price": 107.77,
+    "order_type": "limit",
+    "qty": 20.0,
+    "side": "buy",
+    "status": "expired",
+    "submitted_at": "2026-11-17T13:08:08.952466+00:00",
+    "symbol": "EFA"
+   },
+   {
+    "client_order_id": "ab-20261117-slot5-69cbf9-EFO-sf",
+    "filled_at": "2026-11-17T14:30:00.239318+00:00",
+    "filled_avg_price": 66.754,
+    "filled_qty": 0.328681,
+    "limit_price": 65.51,
+    "order_type": "limit",
+    "qty": 0.328681,
+    "side": "sell",
+    "status": "filled",
+    "submitted_at": "2026-11-17T14:23:01.334842+00:00",
+    "symbol": "EFO"
+   },
+   {
+    "client_order_id": "ab-20261117-slot5-69cbf9-EFO-sp",
+    "filled_at": "2026-11-17T14:44:19.993612+00:00",
+    "filled_avg_price": 67.81,
+    "filled_qty": 59.947379,
+    "limit_price": 65.51,
+    "order_type": "limit",
+    "qty": 59.947379,
+    "side": "sell",
+    "status": "filled",
+    "submitted_at": "2026-11-17T14:44:16.844604+00:00",
+    "symbol": "EFO"
+   },
+   {
+    "client_order_id": "ab-20261117-slot5-69cbf9-EFO-sw",
+    "filled_at": null,
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "limit_price": 65.51,
+    "order_type": "limit",
+    "qty": 60.0,
+    "side": "sell",
+    "status": "expired",
+    "submitted_at": "2026-11-17T13:08:08.593329+00:00",
+    "symbol": "EFO"
+   },
+   {
+    "client_order_id": "ab-20261117-slot5-69cbf9-SPY-bp",
+    "filled_at": "2026-11-17T14:44:23.864400+00:00",
+    "filled_avg_price": 738.018161,
+    "filled_qty": 27.493246,
+    "limit_price": 775.18,
+    "order_type": "limit",
+    "qty": 27.493246,
+    "side": "buy",
+    "status": "filled",
+    "submitted_at": "2026-11-17T14:44:21.656434+00:00",
+    "symbol": "SPY"
+   },
+   {
+    "client_order_id": "ab-20261117-slot5-69cbf9-SPY-bw",
+    "filled_at": null,
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "limit_price": 776.94,
+    "order_type": "limit",
+    "qty": 7.0,
+    "side": "buy",
+    "status": "expired",
+    "submitted_at": "2026-11-17T13:08:09.025030+00:00",
+    "symbol": "SPY"
+   },
+   {
+    "client_order_id": "ab-20261117-slot5-69cbf9-UPRO-sf",
+    "filled_at": "2026-11-17T14:29:59.995369+00:00",
+    "filled_avg_price": 129.712,
+    "filled_qty": 0.179583,
+    "limit_price": 124.15,
+    "order_type": "limit",
+    "qty": 0.179583,
+    "side": "sell",
+    "status": "filled",
+    "submitted_at": "2026-11-17T14:23:01.319823+00:00",
+    "symbol": "UPRO"
+   },
+   {
+    "client_order_id": "ab-20261117-slot5-69cbf9-UPRO-sp",
+    "filled_at": "2026-11-17T14:44:19.129398+00:00",
+    "filled_avg_price": 129.488893,
+    "filled_qty": 217.884891,
+    "limit_price": 124.15,
+    "order_type": "limit",
+    "qty": 217.884891,
+    "side": "sell",
+    "status": "filled",
+    "submitted_at": "2026-11-17T14:44:16.875229+00:00",
+    "symbol": "UPRO"
+   },
+   {
+    "client_order_id": "ab-20261117-slot5-69cbf9-UPRO-sw",
+    "filled_at": null,
+    "filled_avg_price": null,
+    "filled_qty": 0.0,
+    "limit_price": 124.15,
+    "order_type": "limit",
+    "qty": 218.0,
+    "side": "sell",
+    "status": "expired",
+    "submitted_at": "2026-11-17T13:08:08.737383+00:00",
+    "symbol": "UPRO"
+   }
+  ]
+ },
+ "tracking": {
+  "as_of_report": "2026-11-17",
+  "cumulative_gap": -0.0010213701420690446,
+  "days": 11,
+  "gap_change_window": 6.375168386141272e-05,
+  "te_annualized": 0.04044451603682766
+ },
+ "transitions": []
+}
