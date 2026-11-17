@@ -44,3 +44,5 @@ session,sleeve,symbol,kind,side,tif,late,qty,filled_qty,fill_px,filled_at,auctio
 2026-11-16,r_spy,SPY,entry,buy,day,,19.0,19.0,739.483158,2026-11-16T20:50:15.321837+00:00,close,739.95,-6.309101966349706,-6.309101966349706,1.0,ab-20261116-slot7-01ebaa-SPY-bcls,day_limit_late,742.83
 2026-11-16,o_iwm,IWM,entry,buy,day,,52.0,52.0,272.561154,2026-11-16T20:50:14.876519+00:00,close,272.94,-13.880193449109512,-13.880193449109512,1.0,ab-20261116-slot7-c4f84d-IWM-bcls,day_limit_late,273.77
 2026-11-16,o_tlt,TLT,entry,buy,day,,179.0,179.0,79.46,2026-11-16T20:50:09.407783+00:00,close,79.38,10.078105316200237,10.078105316200237,1.0,ab-20261116-slot7-c516f6-TLT-bcls,day_limit_late,79.85
+2026-11-17,r_spy,SPY,exit,sell,opg,False,19.0,13.0,738.46,2026-11-17T14:30:05.596306+00:00,,,,,1.0,ab-20261117-slot7-01ebaa-SPY-so11161,opg,
+2026-11-17,o_tlt,TLT,exit,sell,opg,False,179.0,130.0,79.32,2026-11-17T14:30:29.048887+00:00,,,,,1.0,ab-20261117-slot7-c516f6-TLT-so11161,opg,
