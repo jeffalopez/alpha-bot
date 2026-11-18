@@ -1,9 +1,9 @@
 {
- "age_days": 1.75,
+ "age_days": 2.68,
  "alerts": [],
- "at": "2026-11-17T14:43:46+00:00",
+ "at": "2026-11-18T13:06:28+00:00",
  "job": "paper-trade/paper",
- "main_sha": "3f5c276c6494a1b146ebab1b1021e0f9f65f4690",
+ "main_sha": "9bd8a4d461e81069e9c6671509c30055873c0cc6",
  "record": {
   "at": "2026-11-15T20:41:33+00:00",
   "name": "release/history/20261115T204133Z-run43758648668",
