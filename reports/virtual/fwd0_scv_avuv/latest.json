@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-11-16T09:12:32-05:00",
+ "generated_at": "2026-11-18T09:12:26-05:00",
  "kind": "benchmark",
- "last_decision_date": "2026-11-13",
+ "last_decision_date": "2026-11-17",
  "last_target": {
   "decision_date": "2026-10-30",
   "fill_date": "2026-11-02",
@@ -11,22 +11,22 @@
   }
  },
  "metrics": {
-  "days": 10,
-  "equity": 99108.3962356175,
-  "excess_vs_spy": -0.007129661737404591,
+  "days": 12,
+  "equity": 96321.38047150751,
+  "excess_vs_spy": -0.005981135209764843,
   "first": "2026-10-30",
-  "last": "2026-11-13",
-  "max_drawdown": -0.04081424369660702,
-  "return": -0.008916037643824981,
+  "last": "2026-11-17",
+  "max_drawdown": -0.044467313151337784,
+  "return": -0.03678619528492488,
   "sharpe": null,
-  "spy_max_drawdown": -0.04409175675851895,
-  "spy_return": -0.00178637590642039,
-  "vol_annualized": 0.2741998464285746
+  "spy_max_drawdown": -0.04482205500710723,
+  "spy_return": -0.03080506007516004,
+  "vol_annualized": 0.2622553284712102
  },
  "name": "fwd0_scv_avuv",
  "start": "2026-10-30",
  "strategy": "fixed_weights",
- "through": "2026-11-13",
+ "through": "2026-11-17",
  "trades": 1,
  "waiting": null
 }

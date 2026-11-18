@@ -19,17 +19,27 @@
     "SHY": 0.20314601647780717,
     "SPY": 0.7968539835221928
    }
+  },
+  {
+   "decision_date": "2026-11-17",
+   "fill_date": "2026-11-18",
+   "reason": "rebalance_day",
+   "trade": true,
+   "weights": {
+    "SHY": 0.30605865980349845,
+    "SPY": 0.6939413401965016
+   }
   }
  ],
  "initial_equity": 100000.0,
  "inputs": [],
- "last_decision_date": "2026-11-13",
+ "last_decision_date": "2026-11-17",
  "last_target": {
-  "decision_date": "2026-11-05",
-  "fill_date": "2026-11-06",
+  "decision_date": "2026-11-17",
+  "fill_date": "2026-11-18",
   "weights": {
-   "SHY": 0.20314601647780717,
-   "SPY": 0.7968539835221928
+   "SHY": 0.30605865980349845,
+   "SPY": 0.6939413401965016
   }
  },
  "lookback": 320,
@@ -44,7 +54,7 @@
   "SPY",
   "SHY"
  ],
- "through": "2026-11-13",
+ "through": "2026-11-17",
  "version": 1,
  "waiting": null
 }
