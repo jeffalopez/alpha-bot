@@ -2,7 +2,7 @@
  "check": "fill_slippage",
  "clean_checks": 0,
  "clear_after": 1,
- "consecutive": 7,
+ "consecutive": 8,
  "detail": "SPY sell -66.4 bps on 2026-11-06",
  "evidence": {
   "fills": {
@@ -67,13 +67,18 @@
    "day": "2026-11-17",
    "detail": "SPY sell -66.4 bps on 2026-11-06",
    "tier": "LOG"
+  },
+  {
+   "day": "2026-11-18",
+   "detail": "SPY sell -66.4 bps on 2026-11-06",
+   "tier": "LOG"
   }
  ],
  "id": "fill_slippage",
- "last_eval": "2026-11-17",
- "last_seen": "2026-11-17",
- "occurrences": 7,
- "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy spy_voltarget --today 2026-11-17 --no-broker --dry-run",
+ "last_eval": "2026-11-18",
+ "last_seen": "2026-11-18",
+ "occurrences": 8,
+ "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy spy_voltarget --today 2026-11-18 --no-broker --dry-run",
  "self_heal": [],
  "status": "open",
  "suggested_cause": "Opening-auction fills worse than open + 5 bps, or day legs filling away from the open.",
