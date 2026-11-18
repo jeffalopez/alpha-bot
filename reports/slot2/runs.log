@@ -26,3 +26,4 @@
 2026-11-17T08:07:15-05:00 stmom_top500_long execute ok: fill 2026-11-17, 0 orders, reason=None run=44089482604
 2026-11-17T09:44:19-05:00 stmom_top500_long execute noop: 09:44 ET is outside the OPG submission window [06:00, 09:25) run=44106255585
 2026-11-18T08:08:11-05:00 stmom_top500_long execute ok: fill 2026-11-18, 0 orders, reason=None run=44310327736
+2026-11-18T09:44:39-05:00 stmom_top500_long execute noop: 09:44 ET is outside the OPG submission window [06:00, 09:25) run=44327350577
