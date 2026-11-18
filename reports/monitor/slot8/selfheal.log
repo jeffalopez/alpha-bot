@@ -5,3 +5,4 @@
 2026-11-02T16:50:24-05:00 slot8/core_portfolio alert_open: bp_clipped [LOG] session 2026-11-02: buys cut by $14,941 to fit buying power $995,000 (repair buys the rest) run=41531841445
 2026-11-03T16:48:18-05:00 slot8/core_portfolio alert_resolve: bp_clipped [LOG] clean for 1 consecutive check(s) run=41724770401
 2026-11-04T16:47:04-05:00 slot8/core_portfolio alert_open: fill_slippage [LOG] all-fill weighted shortfall +21.1 bps > 15 (n=6) run=41919166240
+2026-11-18T16:46:55-05:00 slot8/core_portfolio alert_resolve: fill_slippage [LOG] clean for 1 consecutive check(s) run=44404866814
