@@ -118,6 +118,7 @@
     "max_retries": 3,
     "mode": "collar"
    },
+   "postopen": true,
    "reason": "rebalance_day",
    "trade": true,
    "weights": {
@@ -147,21 +148,31 @@
  },
  "last_completed": "2026-11-18",
  "last_target": {
-  "bp_clipped": true,
+  "bp_clipped": false,
   "complete": false,
   "decision_date": "2026-11-17",
   "fill_date": "2026-11-18",
   "partial_repairs": 0,
   "postopen": {
+   "at": "2026-11-18T09:44:32-05:00",
+   "budget": 44363.448099999994,
+   "clipped": false,
+   "orders": [
+    "ab-20261118-slot5-69cbf9-EFA-bp",
+    "ab-20261118-slot5-69cbf9-EFO-sp",
+    "ab-20261118-slot5-69cbf9-SPY-bp"
+   ],
    "sells": [
     "EFO",
     "UPRO"
    ],
-   "status": "due",
+   "skipped": [],
+   "status": "submitted",
    "symbols": [
     "EFA",
     "SPY"
-   ]
+   ],
+   "why": null
   },
   "reason": "rebalance_day",
   "repair_attempts": 0,
@@ -198,12 +209,26 @@
   },
   "fill_date": "2026-11-18",
   "orders": {
+   "ab-20261118-slot5-69cbf9-EFA-bp": {
+    "current_price": 100.625,
+    "leg": "p",
+    "limit_price": 105.65,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 101.35,
+    "qty": 119.56752,
+    "side": "buy",
+    "symbol": "EFA",
+    "tif": "day"
+   },
    "ab-20261118-slot5-69cbf9-EFA-bw": {
     "leg": "w",
     "limit_price": 106.41,
     "order_type": "limit",
     "qty": 28.0,
     "side": "buy",
+    "superseded_by": "ab-20261118-slot5-69cbf9-EFA-bp",
     "symbol": "EFA",
     "tif": "opg"
    },
@@ -216,14 +241,41 @@
     "symbol": "EFO",
     "tif": "day"
    },
+   "ab-20261118-slot5-69cbf9-EFO-sp": {
+    "current_price": 66.2,
+    "leg": "p",
+    "limit_price": 63.83,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "wide_no_trade",
+    "prior_close": 67.18,
+    "qty": 82.05468,
+    "side": "sell",
+    "symbol": "EFO",
+    "tif": "day"
+   },
    "ab-20261118-slot5-69cbf9-EFO-sw": {
     "leg": "w",
     "limit_price": 63.83,
     "order_type": "limit",
     "qty": 82.0,
     "side": "sell",
+    "superseded_by": "ab-20261118-slot5-69cbf9-EFO-sp",
     "symbol": "EFO",
     "tif": "opg"
+   },
+   "ab-20261118-slot5-69cbf9-SPY-bp": {
+    "current_price": 730.7,
+    "leg": "p",
+    "limit_price": 767.23,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 732.44,
+    "qty": 33.093077,
+    "side": "buy",
+    "symbol": "SPY",
+    "tif": "day"
    },
    "ab-20261118-slot5-69cbf9-SPY-bw": {
     "leg": "w",
@@ -231,6 +283,7 @@
     "order_type": "limit",
     "qty": 8.0,
     "side": "buy",
+    "superseded_by": "ab-20261118-slot5-69cbf9-SPY-bp",
     "symbol": "SPY",
     "tif": "opg"
    },
