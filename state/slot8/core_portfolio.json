@@ -93,6 +93,7 @@
     "max_retries": 3,
     "mode": "collar"
    },
+   "postopen": true,
    "reason": "rebalance_day",
    "trade": true,
    "weights": {
@@ -120,19 +121,28 @@
  },
  "last_completed": "2026-11-18",
  "last_target": {
-  "bp_clipped": true,
+  "bp_clipped": false,
   "complete": false,
   "decision_date": "2026-11-17",
   "fill_date": "2026-11-18",
   "partial_repairs": 0,
   "postopen": {
+   "at": "2026-11-18T09:43:48-05:00",
+   "budget": 41488.465249999994,
+   "clipped": false,
+   "orders": [
+    "ab-20261118-slot8-028f07-BIL-bp",
+    "ab-20261118-slot8-028f07-SPY-sp"
+   ],
    "sells": [
     "SPY"
    ],
-   "status": "due",
+   "skipped": [],
+   "status": "submitted",
    "symbols": [
     "BIL"
-   ]
+   ],
+   "why": null
   },
   "reason": "rebalance_day",
   "repair_attempts": 0,
@@ -160,12 +170,26 @@
   },
   "fill_date": "2026-11-18",
   "orders": {
+   "ab-20261118-slot8-028f07-BIL-bp": {
+    "current_price": 91.555,
+    "leg": "p",
+    "limit_price": 93.38,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 91.55,
+    "qty": 320.997104,
+    "side": "buy",
+    "symbol": "BIL",
+    "tif": "day"
+   },
    "ab-20261118-slot8-028f07-BIL-bw": {
     "leg": "w",
     "limit_price": 93.38,
     "order_type": "limit",
     "qty": 125.0,
     "side": "buy",
+    "superseded_by": "ab-20261118-slot8-028f07-BIL-bp",
     "symbol": "BIL",
     "tif": "opg"
    },
@@ -178,12 +202,26 @@
     "symbol": "SPY",
     "tif": "day"
    },
+   "ab-20261118-slot8-028f07-SPY-sp": {
+    "current_price": 731.48,
+    "leg": "p",
+    "limit_price": 717.8,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 732.44,
+    "qty": 22.905199,
+    "side": "sell",
+    "symbol": "SPY",
+    "tif": "day"
+   },
    "ab-20261118-slot8-028f07-SPY-sw": {
     "leg": "w",
     "limit_price": 717.8,
     "order_type": "limit",
     "qty": 40.0,
     "side": "sell",
+    "superseded_by": "ab-20261118-slot8-028f07-SPY-sp",
     "symbol": "SPY",
     "tif": "opg"
    }
