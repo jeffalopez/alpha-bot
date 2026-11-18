@@ -21,6 +21,11 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 ## 📌 Decisions made
 
+- 2026-11-18: **Jeff reads nothing but this chat** (no boards, reports or dashboards). Removed the phone dashboard
+  (`monitor/dashboard.py`, `DASHBOARD.md` + SVGs, its monitor/release/dry-run steps, 27 tests). Reports, health
+  files, alerts and the weekly digest stay: Claude and the self-healing code read them. New output for Jeff = a chat
+  answer, never a page to keep up. The last `DASHBOARD.md` on `paper-reports` is left as is (stale, unused).
+
 - 2026-11-17: **Jeff picks "beat the S&P 500" over options A (smooth, trails) and B (S&P-like risk).** Target = beat
   SPY's after-cost total return at no more than SPY's drawdown; keep researching until a book does. Consequences
   (Claude): (1) research priority moves to raw-return-beating ideas at S&P-like risk (the growth line; core-style

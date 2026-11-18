@@ -12,8 +12,7 @@ What it mimics (the workflow YAML is parsed by tests/test_local_dryrun.py to kee
 - ``paper-trade.yml`` ``virtual``: ``python -m alpha_bot.execution.virtual --all --root $OUT
   --cache-dir data/cache/live --dry-run``.
 - ``monitor.yml``: per trading slot the self-test engine dry run on a COPY of the slot's state, then
-  ``python -m alpha_bot.monitor ... --dry-run``; the lab monitors; ``monitor.combined --dry-run``;
-  ``monitor.dashboard --dry-run``.
+  ``python -m alpha_bot.monitor ... --dry-run``; the lab monitors; ``monitor.combined --dry-run``.
 
 Read-only by construction: never ``--execute`` (checked before every launch), never pushes, no GitHub API.
 State = ``git archive`` of ``origin/paper-reports`` into a scratch dir (the branch is never touched).
@@ -84,12 +83,12 @@ def unshim(argv: list[str]) -> list[str]:
 @dataclass
 class Job:
     name: str                          # "paper slot1", "daylab slot4", "virtual", "monitor slot2", ...
-    kind: str                          # paper | daylab | virtual | monitor | monitor_lab | combined | dashboard
+    kind: str                          # paper | daylab | virtual | monitor | monitor_lab | combined
     slot: str | None
     keys: tuple[str, str] | None       # the only two key variables the child receives
     steps: list[list[str]]             # argv per step (monitor: self-test dry run, then the monitor)
     cwd: Path
-    stage: int                         # 1 = trading-time jobs, 2 = after-close monitors, 3 = combined/dashboard
+    stage: int                         # 1 = trading-time jobs, 2 = after-close monitors, 3 = combined
     timeout: float
     kill_switch: bool = False
     copy_state: tuple[Path, Path] | None = None   # monitor: copy the slot's state here before the dry run
@@ -150,8 +149,6 @@ def build_jobs(cfg, paths: fallback.Paths, out: Path, *, kinds=KINDS, slots: lis
             argv = fallback.commands(_fjob("combined", None, None), paths, out, dry_run=True, now_arg=None)[0]
             jobs.append(Job("combined", "combined", None, None, [argv], run_root / "combined", 3,
                             fallback.TIMEOUTS["combined"]))
-            jobs.append(Job("dashboard", "dashboard", None, None, [dashboard_command(py, out, paths.code)],
-                            run_root / "combined", 3, 2 * 60))
     return jobs
 
 
@@ -166,8 +163,6 @@ def monitor_commands(py: str, slot: str, out: Path, st: Path, rep: Path, dlog: P
     return dry, mon
 
 
-def dashboard_command(py: str, out: Path, repo_dir: Path) -> list[str]:
-    return [py, "-m", "alpha_bot.monitor.dashboard", "--root", str(out), "--repo-dir", str(repo_dir), "--dry-run"]
 
 
 # ====================================================================== environment

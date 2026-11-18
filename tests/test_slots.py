@@ -663,7 +663,7 @@ def test_monitor_workflow_combines_after_slots():
     assert "combined" not in wf["jobs"]               # merged into the lab monitor job (saves a billed minute a day)
     lab = wf["jobs"]["daylab"]
     assert lab["needs"] == ["selftest", "slot", "daylab7"] and "always()" in lab["if"]
-    # slot4's keys are scoped to the one step that handles slot4: the keyless budget / combined / dashboard steps of
+    # slot4's keys are scoped to the one step that handles slot4: the keyless budget / combined steps of
     # the same job never get them in their environment
     assert "env" not in lab
     keyed = [s for s in lab["steps"] if "secrets." in str(s.get("env", {}))]

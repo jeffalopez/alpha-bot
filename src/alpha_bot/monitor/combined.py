@@ -11,8 +11,8 @@ virtual runner (``reports/virtual/leaderboard.json``). It writes:
   report today counts as yellow (``monitor_missing``), except a slot that has never run and has no
   ``since`` date yet (or one in the future): it is "not started" and counts as green. This is what
   the maintenance agent reads.
-- ``reports/weekly/YYYY-MM-DD.md`` (Fridays, or ``--weekly force``): one plain-English page for
-  Jeff: which strategy is doing best and what that means, then each account's own digest and
+- ``reports/weekly/YYYY-MM-DD.md`` (Fridays, or ``--weekly force``): one page for Claude's weekly
+  review: which strategy is doing best and what that means, then each account's own digest and
   the virtual leaderboard.
 
 ``health.json`` also carries ``budget``: the GitHub Actions minute budget (src/alpha_bot/ops/budget.py's
@@ -166,7 +166,7 @@ def slot_summary(root: Path, slot, today: date) -> dict[str, Any]:
     out.update(health=h.get("health"), tier=h.get("tier"), open_alerts=list(h.get("open_alerts", [])),
                open_alerts_detail=h.get("open_alerts_detail", []), flags=h.get("flags"),
                last_successful_run=h.get("last_successful_run"), tracking=h.get("tracking"))
-    if h.get("execution"):                  # execution telemetry (execution/telemetry.py): dashboard line
+    if h.get("execution"):                  # execution telemetry (execution/telemetry.py)
         out["execution"] = {k: (h["execution"] or {}).get(k) for k in ("line", "line_day", "all", "pending")}
     return out
 

@@ -9,7 +9,7 @@ DOC = ROOT / "ARCHITECTURE.md"
 
 # Paths that live on the `paper-reports` branch or on the machine at run time, not in the repo tree.
 RUNTIME_PREFIXES = (
-    "state/", "alerts/", "health/", "health.json", "dashboard/", "DASHBOARD.md", "ops/budget.json",
+    "state/", "alerts/", "health/", "health.json", "ops/budget.json",
     "ops/dispatched/", "reports/virtual/", "fill_realism.csv", "trips.csv", "runs.log", "rejected/",
 )
 FILE_SUFFIXES = (".py", ".md", ".yml", ".yaml", ".sh", ".toml", ".json", ".csv", ".plist")

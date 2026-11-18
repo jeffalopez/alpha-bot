@@ -57,7 +57,7 @@ COLUMNS = [
     "quote_ts", "quote_staleness_s", "submit_ts", "ack_ts", "ack_latency_ms", "broker_submitted_at", "filled_at",
     "fill_after_submit_s", "official_open", "open_vs_decision_bps", "is_vs_decision_bps", "is_vs_open_bps",
     "is_vs_mid_bps", "needs_explanation", "finalized_by", "finalized_at",
-    "vs_open_bps", "open",       # aliases of is_vs_open_bps / official_open (dashboard "Today" view, costlog names)
+    "vs_open_bps", "open",       # aliases of is_vs_open_bps / official_open (costlog names)
     "phase", "benchmark",        # preopen (OPG / pre-market legs) | postopen (`-bp`/`-sp`); official_open | quote_mid
     "paper_artifact",            # paper_auction_expiry: an OPG/CLS order Alpaca PAPER expired (no real auction)
     "price_ref",                 # post-open limit reference: mid | last | prior_close | wide_no_trade | guard_last
@@ -461,7 +461,7 @@ def weekly_section(report_dir: Path | str, start: date, end: date) -> list[str]:
 
 
 def health_block(report_dir: Path | str, day: date) -> dict[str, Any]:
-    """health/<slot>.json → ``execution``: today's and all-time summaries plus the dashboard's plain line."""
+    """health/<slot>.json → ``execution``: today's and all-time summaries plus a one-line summary."""
     rows = read_rows(report_dir)
     s_all, s_day = summary(rows), summary([r for r in rows if r.get("fill_date") == str(day)])
     return {"day": s_day, "all": s_all, "line": plain_line(s_all), "line_day": plain_line(s_day),

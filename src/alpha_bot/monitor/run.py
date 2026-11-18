@@ -389,7 +389,7 @@ def run_monitor(cfg: MonitorConfig, broker=None, data=None, yahoo=None) -> dict[
               "last_successful_run": last_ok, "today": info, "tracking": metrics.get("tracking"),
               "fills": metrics.get("fills"), "metrics": {k: v for k, v in metrics.items() if k != "thresholds"},
               "thresholds": metrics.get("thresholds"), "selftest": selftest, "transitions": transitions}
-    if acct is not None:     # display only (monitor/dashboard.py "Today"): values fetched above, no tier/alert use
+    if acct is not None:     # after-close broker view, display only: values fetched above, no tier/alert use
         health["today_broker"] = {"equity": acct.equity, "last_equity": acct.last_equity, "cash": acct.cash,
                                   "orders": today_orders, "day_returns": day_rets}
     if execution is not None:

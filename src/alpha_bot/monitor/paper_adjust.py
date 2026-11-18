@@ -29,7 +29,7 @@ that can be measured and writes, per slot, ``reports/paper_adjust/<slot>.json``:
 Series per session (``series``): ``raw`` = the paper broker's own equity (never altered: broker state and the
 engine's records are untouched), ``ca_adjusted`` = raw + dividends + split value (what the forward exam's
 "dividend-adjusted paper equity" means), ``adjusted`` = ca_adjusted − live fees (the live-account equivalent,
-used by the dashboard, the control comparisons and the expected-range bands). Every slot, including the control
+used by the control comparisons and the expected-range bands). Every slot, including the control
 slot9 and the day labs, goes through the same code path (`build_slot`), so comparisons stay like-for-like.
 
 Holdings at each close come from, in order: the monitor's after-close broker snapshot
@@ -566,7 +566,7 @@ def adjusted_series(root: Path | str, slot_name: str, field: str = "adjusted") -
 
 
 def summary(led: dict | None) -> dict[str, Any] | None:
-    """health.json block + the dashboard's plain-English line."""
+    """health.json block + a one-line summary."""
     if not isinstance(led, dict):
         return None
     t = led.get("totals") or {}

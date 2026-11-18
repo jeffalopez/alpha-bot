@@ -12,7 +12,7 @@ EDGAR inputs are deterministic fakes with the providers' output shapes (no netwo
 Timeline (ET; GitHub crons 12:50 / 13:50 UTC = 07:50 / 08:50 EST):
   Mon 11-02  07:50 every slot + a racing second runner on a stale copy of the state; 08:50 retry (no-op);
              open: random partial fills; 16:30 monitor (self-test dry run, heartbeat, tiers, crosscheck off),
-             combined health + bands, dashboard
+             combined health + bands
   Tue 11-03  gap-up open (+1.2% market): reconciliation, repair of the partial fills
   Wed 11-04  -3% close
   Thu 11-05  data missing at 07:50 (SPY's Wednesday bar not served yet) → abort; 08:50 retry succeeds
@@ -21,7 +21,7 @@ Timeline (ET; GitHub crons 12:50 / 13:50 UTC = 07:50 / 08:50 EST):
   Mon 11-09  07:50 reconciles Friday's fills
 
 Invariants asserted (tests below): no duplicate orders, no negative cash, no false HALT_SAFE / DEGRADE,
-state persists and reconciles every morning, reports / health / dashboard written.
+state persists and reconciles every morning, reports / health written.
 Known bugs found by the rehearsal are `xfail(strict=True)` with a repro, so the suite stays green and flips
 when they are fixed. The harness (`Desk`) is reused by tests/test_rehearsal_scenarios.py.
 """
@@ -330,7 +330,7 @@ def frozen_datetime(clock: Clock):
 
 
 FROZEN_MODULES = ("alpha_bot.execution.live", "alpha_bot.monitor.run", "alpha_bot.monitor.combined",
-                  "alpha_bot.monitor.dashboard", "alpha_bot.monitor.flags", "alpha_bot.ops.fallback")
+                  "alpha_bot.monitor.flags", "alpha_bot.ops.fallback")
 
 
 def patch_world(mp: pytest.MonkeyPatch, clock: Clock) -> None:
@@ -467,7 +467,6 @@ class Desk:
 
     def monitor(self, d: date, slots=None, combined: bool = True, hhmm: tuple[int, int] = (16, 30)) -> dict[str, dict]:
         from alpha_bot.monitor.combined import run_combined
-        from alpha_bot.monitor.dashboard import run_dashboard
         from alpha_bot.monitor.run import MonitorConfig, run_monitor
 
         self.at(d, *hhmm)                                    # monitor.yml: 21:30 UTC = 16:30 EST
@@ -485,7 +484,6 @@ class Desk:
             out[s] = res
         if combined:
             out["_combined"] = run_combined(self.root, CFG, d, weekly="auto", write=True)
-            out["_dashboard"] = run_dashboard(self.root, CFG, now=self.clock.now, repo_dir=None, write=True)
         return out
 
     # ---------------------------------------------------------------- inspection
@@ -870,7 +868,7 @@ def test_fallback_real_run_trades_once_and_github_late_run_is_a_noop(week):
     assert any(m.startswith("fallback: paper slot1") for _, m in repo.commits)
 
 
-def test_state_reports_health_and_dashboard_persist(week):
+def test_state_reports_and_health_persist(week):
     d, root = week.desk, week.desk.root
     for s in TRADING:
         st = d.state(s)
@@ -890,7 +888,6 @@ def test_state_reports_health_and_dashboard_persist(week):
     assert health["day"] == str(FRI) and "bands" in health, sorted(health)
     assert all(f'"{s}"' in json.dumps(health) for s in TRADING)
     assert (root / "reports" / "weekly" / f"{FRI}.md").exists()
-    assert (root / "DASHBOARD.md").exists()
     for s in ("slot2", "slot3", "slot6"):
         assert (root / "reports" / s / "costs.csv").exists(), s
 

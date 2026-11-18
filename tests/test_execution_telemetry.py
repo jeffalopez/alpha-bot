@@ -3,11 +3,10 @@
 Pins: orders are byte-identical with telemetry on/off (and when telemetry crashes); submission records carry
 the quote / timestamps / resize reasons; the next-day join with the official open; partial and zero fills;
 rerun idempotency (engine and monitor both join, one CSV row per order); missing data is graceful; the
-monitor's health block, weekly section and the dashboard line.
+monitor's health block, weekly section and one-line summary.
 """
 from __future__ import annotations
 
-import json
 from datetime import UTC, date, datetime, time, timedelta
 
 import pandas as pd
@@ -288,19 +287,3 @@ def test_plain_line_reads_as_cents_per_100_dollars():
     assert "better than" in tm.plain_line({"shortfall_vs_open_bps": -1.2, "filled": 1, "needs_explanation": 0})
 
 
-def test_dashboard_shows_the_order_fill_line(world, tmp_path):  # noqa: F811
-    from alpha_bot.monitor import dashboard
-
-    h = {"execution": {"line": "3 orders filled on average 0.8 cents per $100 worse than the official open price "
-                               "— within our 5-cent target"}, "day": "2026-11-02", "tier": "OK", "health": "green"}
-    entry = {"execution": {k: h["execution"].get(k) for k in ("line",)}}
-    from alpha_bot.execution.slots import load_slots
-
-    cfg = load_slots()
-    slot = next(s for s in cfg.slots.values() if s.role != "daylab")
-    row = dashboard.slot_row(tmp_path, slot, entry, pd.Series(dtype=float), MON)
-    assert row["execution"].startswith("3 orders filled")
-    health = {"day": "2026-11-02", "slots": {slot.name: entry}}
-    text, _ = dashboard.render(tmp_path, cfg, health, datetime.combine(MON, time(18, 0), NY), repo_dir=None)
-    assert "**Order fills:** 3 orders filled on average 0.8 cents per $100 worse" in text
-    json.dumps(h)

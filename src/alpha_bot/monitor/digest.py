@@ -1,4 +1,4 @@
-"""Weekly digest: a plain-English one-pager for Jeff (optional reading; nothing to act on).
+"""Weekly digest: a one-pager read by Claude's weekly review (Jeff doesn't read reports; nothing to act on).
 
 Written every Friday after the close to ``reports/weekly/YYYY-MM-DD.md`` on paper-reports.
 Language rule: no jargon. Percentages, dollars, and what the bot did by itself.

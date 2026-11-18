@@ -211,8 +211,6 @@ def test_monitor_commands_match_monitor_yml():
         assert _ours(jobs[f"monitor {slot}"].steps[0]) == _subst(lab, WEEKLY="auto")
     combined = _cmd(_step(wf["daylab"], "alpha_bot.monitor.combined"), "alpha_bot.monitor.combined")
     assert _ours(jobs["combined"].steps[0]) == _subst(combined, WEEKLY="auto") + ["--dry-run"]
-    dash = _cmd(_step(wf["daylab"], "alpha_bot.monitor.dashboard"), "alpha_bot.monitor.dashboard")
-    assert _ours(jobs["dashboard"].steps[0]) == dash + ["--dry-run"]
 
 
 def test_shim_roundtrip_and_now_flag():

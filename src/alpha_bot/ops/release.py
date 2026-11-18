@@ -5,8 +5,8 @@
 Continuous development lands on ``main`` all day; trading must not run whatever was merged a minute before
 its cron. ``.github/workflows/release.yml`` verifies main (weekdays pre-market, on dispatch, and on pushes
 that edit a workflow file; ruff, the full pytest suite, a dry
-run of every trading slot, both day-trade labs, the virtual forward tests, the monitor, combined health and
-the dashboard, each slot with its own keys, read-only at the broker) and only if ALL of them pass, its
+run of every trading slot, both day-trade labs, the virtual forward tests, the monitor and combined health,
+each slot with its own keys, read-only at the broker) and only if ALL of them pass, its
 ``promote`` job (scripts/promote_release.sh) pushes, in ONE atomic push:
 
 - ``refs/tags/release/history/<UTC yyyymmddTHHMMSSZ>-run<run id>`` -> the commit (lightweight tag, append-only:
@@ -38,7 +38,7 @@ no API call). A failed release run is reported by the monitor (monitor/combined.
 ``stuck``: the release in use is older than ``STUCK_DAYS`` while ``main`` has moved on (every later push
 failed its checks, or was budget-skipped for days) -> LOG ``release_stuck``. Each trading job writes its
 result (``--record``) to ``release/used/<job>.json`` on paper-reports; monitor/combined.py puts them in
-``health.json`` -> ``release`` and the dashboard.
+``health.json`` -> ``release``.
 
 Standard library only, no package imports: the workflows run it with the runner's ``python3`` before any
 install, from the ``last-green`` commit's own copy when there is one (so a broken edit of this file on main

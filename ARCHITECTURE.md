@@ -27,7 +27,7 @@ Three kinds of work run on it:
   logged to `research/trials.csv`. The holdout is reachable only through `backtest/holdout.py`.
 - **Paper trading** (GitHub Actions, local fallback on Jeff's Mac): nine Alpaca paper accounts ("slots",
   `config/paper_slots.yml`): seven trading slots and two day-trade labs, plus simulated virtual forward tests.
-- **Monitoring and ops**: after-close monitor, tiered alerts, weekly digest, phone dashboard, and the Actions
+- **Monitoring and ops**: after-close monitor, tiered alerts, weekly digest, and the Actions
   minute-budget guard. Everything is written to the `paper-reports` branch; no emails or notifications.
 
 ## Module map (`src/alpha_bot/`)
@@ -222,9 +222,8 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `monitor/flags.py` | `HALT_SAFE` / `DEGRADE` / `RESYNC` flag files shared with the engine. |
 | `monitor/digest.py` | Weekly plain-English one-pager for Jeff. |
 | `monitor/combined.py` | Root `health.json` and weekly digest over all slots and the virtual leaderboard. |
-| `monitor/dashboard.py` | Phone dashboard `DASHBOARD.md` + per-account SVG trend lines on `paper-reports`; optional "Road to real money" from `reports/golive/status.json`; "Today" section first. |
 | `monitor/bands.py` | Expected-range bands: where each slot's live metrics sit vs its pre-2023 bootstrap fan. |
-| `monitor/paper_adjust.py` | Paper-vs-live measurement for every slot (observation only): dividends, live fees, splits, auction expiries → `reports/paper_adjust/<slot>.json` (raw / `ca_adjusted` / `adjusted`); read by combined, bands, dashboard. |
+| `monitor/paper_adjust.py` | Paper-vs-live measurement for every slot (observation only): dividends, live fees, splits, auction expiries → `reports/paper_adjust/<slot>.json` (raw / `ca_adjusted` / `adjusted`); read by combined, bands. |
 | `monitor/crosscheck.py` | LOG check `data_crosscheck`: held symbols vs Yahoo after the close (≤ 20 s), `reports/monitor/<slot>/crosscheck.csv`. |
 
 **Ops (`ops/`)**: standard library only; runs inside Actions or launchd.
@@ -258,7 +257,7 @@ weekday 07:15 UTC / dispatch / push editing .github/workflows ─► concurrency
   ├─ workflows (push runs only): workflow-structure tests (never budget-skipped)
   ├─ tests: released / rollback hold / docs-only? ─► budget guard (--job release) ─► YAML parse, ruff, pytest
   │    └─► slot ×7 / lab ×2 / rest: dry runs on a detached copy of paper-reports, each slot's own keys
-  │          (live.py + monitor; daylab run + monitor; virtual, combined, dashboard)
+  │          (live.py + monitor; daylab run + monitor; virtual, combined)
   └─► promote (ALL succeeded, ref = main): scripts/promote_release.sh ─► one atomic tag push:
         refs/tags/release/history/<UTC>-run<id> (append-only record) + last-green (force-moved, tags only)
 trading job (paper-trade, daylab, monitor, optional; Mac fallback): checkout ─► release.py resolve
@@ -274,7 +273,7 @@ Dependencies follow the release too: every install is `scripts/pip_install.sh` f
 (hash-locked `requirements.txt` / `requirements-dev.txt`), and the data caches carry a format marker
 (`data/cache_format.py`), so a rollback also rolls back the packages and never reads a newer cache. Same-day
 visibility: LOG `release_hold` (the tag's `rollback:` annotation, in each job record) and `release_failed`
-(newest release.yml run's outcome in `ops/budget.json`) in `health.json` → `release` and the dashboard.
+(newest release.yml run's outcome in `ops/budget.json`) in `health.json` → `release`.
 
 ### Live paper trading (`.github/workflows/paper-trade.yml`)
 
@@ -291,7 +290,7 @@ Entry venue on paper (2026-11-03, `paper_close_style: day_limit_late`: one late 
 
 ### Monitoring (`.github/workflows/monitor.yml`, weekdays 21:30 UTC)
 
-Monitor flow (self-test, per-slot checks, tiers and flags, lab monitors, budget, combined health, dashboard; tier clearing rules): [archived detail](./docs/history/architecture-detail-2026-11-02.md#monitoring-githubworkflowsmonitoryml-weekdays-2130-utc)
+Monitor flow (self-test, per-slot checks, tiers and flags, lab monitors, budget, combined health; tier clearing rules): [archived detail](./docs/history/architecture-detail-2026-11-02.md#monitoring-githubworkflowsmonitoryml-weekdays-2130-utc)
 
 ### Actions minute budget (`ops/budget.py`, `config/budget.yml`)
 
@@ -351,7 +350,7 @@ Versions are locked with hashes in `requirements.txt` (runtime) and `requirement
 | `config/expected_bands.json` | Expected-range bands per slot (built by `scripts/build_expected_bands.py`). |
 | `.github/workflows/paper-trade.yml` | Weekday pre-open paper run per trading slot, the gated post-open buy leg (14:45 UTC), prewarm, virtual forward tests. |
 | `.github/workflows/daylab.yml` | Day-trade lab runs (slots 4, 7); essential, never budget-guarded. |
-| `.github/workflows/monitor.yml` | After-close self-test, per-slot monitor, lab monitor, budget, combined, dashboard, borrow-fee archive. |
+| `.github/workflows/monitor.yml` | After-close self-test, per-slot monitor, lab monitor, budget, combined, borrow-fee archive. |
 | `.github/workflows/optional.yml` | Optional jobs dispatched by the surplus planner (`intraday` dry runs, `thorough` tests). |
 | `.github/workflows/release.yml` | Verifies main pre-market on weekdays / on dispatch / on workflow edits (tests + every slot/lab dry run); moves `last-green` only if all pass. |
 | `.github/workflows/research-run.yml` | Optional venue B for the research runner (fallback of `sandbox-run`): read-only `research` job on the research branch, push-only `publish` job. |

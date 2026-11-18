@@ -1,7 +1,7 @@
 """Self-test classification for the monitor (pre-flight 2026-11-02, M3).
 
 The monitor's offline pytest guards the code the paper slots trade with. A failure there is a reason to stop
-submitting orders (DEGRADE) only when the failing test covers the trading path; a broken research, dashboard or
+submitting orders (DEGRADE) only when the failing test covers the trading path; a broken research or
 Mac-fallback test says nothing about whether tomorrow's orders are right, so it is LOG (``selftest_tests_other``).
 
 **Trading-critical test set** (`TRADING_CRITICAL`, explicit; a test elsewhere never DEGRADEs):
@@ -10,7 +10,7 @@ Mac-fallback test says nothing about whether tomorrow's orders are right, so it 
   - ``data/live*``: the live input loaders (prices, universes, Form 4);
   - the monitor's alert tiers, flags and run (what holds or releases trading).
 `REVIEWED_NON_CRITICAL` lists the test files that import those modules but test something else (backtests,
-research, the fallback, the dashboard, the budget guard, the release pipeline); `tests/test_monitor.py` checks
+research, the fallback, the budget guard, the release pipeline); `tests/test_monitor.py` checks
 that every test file importing a trading module is in exactly one of the two lists, so a new test can't drift
 out unclassified.
 
@@ -58,8 +58,8 @@ TRADING_CRITICAL: frozenset[str] = frozenset({
 REVIEWED_NON_CRITICAL: frozenset[str] = frozenset({
     "tests/property/test_prop_engine.py", "tests/property/test_prop_fallback.py",
     "tests/replay/test_golden_replay.py", "tests/test_allocator.py", "tests/test_bands.py",
-    "tests/test_budget.py", "tests/test_chaos_fallback.py", "tests/test_crosscheck.py", "tests/test_dashboard.py",
-    "tests/test_dashboard_today.py", "tests/test_fwd0.py", "tests/test_forward_exam.py",
+    "tests/test_budget.py", "tests/test_chaos_fallback.py", "tests/test_crosscheck.py",
+    "tests/test_fwd0.py", "tests/test_forward_exam.py",
     "tests/test_ai_tilt.py",   # FWD-AI-1 virtual strategies (no orders); uses the live adapter only to load them
     "tests/test_fallback.py", "tests/test_reliability_regressions.py", "tests/test_research_harness.py",
     "tests/test_fallback_dispatch.py",   # the Mac fallback's dispatch-first trigger (ops tooling, like test_fallback)

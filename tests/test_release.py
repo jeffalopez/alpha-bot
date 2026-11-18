@@ -1,6 +1,6 @@
 """Verified-release pipeline: the release pointer (src/alpha_bot/ops/release.py), the promote and rollback scripts,
 the workflow wiring (release.yml + every trading workflow), the Mac fallback's code checkout, state schema
-compatibility across releases, and the health/dashboard view. Offline: git runs against local bare repos."""
+compatibility across releases, and the health view. Offline: git runs against local bare repos."""
 from __future__ import annotations
 
 import json
@@ -561,9 +561,9 @@ def test_release_dry_runs_cover_every_slot_lab_virtual_and_monitor():
     assert "alpha_bot.execution.daylab run" in lab_run and "--dry-run" in lab_run
     assert "alpha_bot.execution.daylab monitor" in lab_run and '--root "$OUT"' in lab_run   # monitor.yml runs it
     rest = " ".join(s.get("run", "") for s in jobs["rest"]["steps"])
-    for mod in ("alpha_bot.execution.virtual", "alpha_bot.monitor.combined", "alpha_bot.monitor.dashboard"):
+    for mod in ("alpha_bot.execution.virtual", "alpha_bot.monitor.combined"):
         assert f"python -m {mod} --" in rest and mod in rest
-    assert rest.count("--dry-run") == 3
+    assert rest.count("--dry-run") == 2
     for jid in ("slot", "lab", "rest"):
         assert "worktree add --detach" in json.dumps(jobs[jid]) and "push_paper_reports" not in json.dumps(jobs[jid])
         assert jobs[jid]["needs"] == "tests"
@@ -695,10 +695,9 @@ def test_lab_state_from_a_newer_release_is_unreadable_not_misread(tmp_path):
     assert lab.load_lab_state(p, {})["version"] == lab.STATE_VERSION
 
 
-# ====================================================================== health + dashboard
+# ====================================================================== health
 def test_health_shows_the_release_in_use_and_its_log_alerts(tmp_path):
     from alpha_bot.monitor.combined import release_block
-    from alpha_bot.monitor.dashboard import release_lines
 
     d = tmp_path / "release" / "used"
     d.mkdir(parents=True)
@@ -713,16 +712,13 @@ def test_health_shows_the_release_in_use_and_its_log_alerts(tmp_path):
     b = release_block(tmp_path)
     assert set(b["jobs"]) == {"paper-slot1", "daylab-slot4"} and b["in_use"] == [sha("a")]
     assert [a["id"] for a in b["alerts"]] == ["release_stuck"] and b["alerts"][0]["jobs"] == ["daylab-slot4"]
-    lines = release_lines({"release": b})
-    assert sha("a")[:7] in lines[0] and any("moved on" in x for x in lines)
-    assert release_block(tmp_path / "nothing") is None and "No record" in release_lines({})[0]
+    assert release_block(tmp_path / "nothing") is None
 
 
 def test_a_failed_release_run_and_a_rollback_hold_show_the_same_day(tmp_path):
     """M4: release_failed from the newest release.yml run in ops/budget.json (no API call of its own),
-    release_hold from the job records; both LOG tier, in health.json's open_alerts and on the dashboard."""
+    release_hold from the job records; both LOG tier, in health.json's open_alerts."""
     from alpha_bot.monitor.combined import release_block
-    from alpha_bot.monitor.dashboard import release_lines
     from alpha_bot.ops import budget as B
 
     def budget(*runs):
@@ -738,7 +734,6 @@ def test_a_failed_release_run_and_a_rollback_hold_show_the_same_day(tmp_path):
     b = release_block(tmp_path)                                             # no job records yet: still shown
     assert b["last_run"]["run_id"] == "5" and [a["id"] for a in b["alerts"]] == ["release_failed"]
     assert "tests" in b["alerts"][0]["detail"] and b["alerts"][0]["tier"] == "LOG"
-    assert any("did not pass" in x for x in release_lines({"release": b}))
     budget((5, "release", "2026-11-03T07:15:00Z", "failure", ["tests"]),
            (7, "release", "2026-11-03T15:00:00Z", "success", []))         # fixed and dispatched: alert clears
     assert release_block(tmp_path)["alerts"] == []
@@ -756,5 +751,4 @@ def test_a_failed_release_run_and_a_rollback_hold_show_the_same_day(tmp_path):
     budget((5, "release", "2026-11-03T07:15:00Z", "failure", ["tests"]))
     b = release_block(tmp_path)
     assert [a["id"] for a in b["alerts"]] == ["release_failed", "release_hold"]
-    lines = release_lines({"release": b})
-    assert sha("a")[:7] in lines[0] and any("paused after a rollback" in x for x in lines)
+    assert b["in_use"] == [sha("a")]

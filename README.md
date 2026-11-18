@@ -7,9 +7,8 @@ even if only by a little.
 > S&P 500 index fund once fees, slippage, and taxes are counted. The goal here is to learn
 > and to *measure* honestly. The benchmark is always "what if I had just bought SPY?"
 
-> **📱 Jeff, look here:** [**DASHBOARD.md on the `paper-reports` branch**](https://github.com/jeffalopez/alpha-bot/blob/paper-reports/DASHBOARD.md)
-> is the one page that says how every account is doing, refreshed after each trading day. It reads fine in the
-> GitHub phone app.
+> **Jeff:** just ask Claude in a session ("how goes it?"). There is no dashboard to check; the reports on the
+> `paper-reports` branch are machine inputs for Claude and the self-healing code.
 
 ## Status
 
@@ -291,7 +290,7 @@ PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor.combined --root ../paper-re
 
 Development lands on `main` all day, but the trading accounts never run a change the moment it is merged.
 A weekday 07:15 UTC run of `release.yml` (budget below) checks `main`: lint, the full test suite, and a practice run (dry run, no orders) of
-every account, both day-trade labs, the virtual tests, the monitor and the dashboard, each with its own keys. Only
+every account, both day-trade labs, the virtual tests, and the monitor, each with its own keys. Only
 when **all** of them pass does it move the `last-green` tag to that commit and add a permanent record
 (`release/history/<time>-run<id>` tag). Every trading run, and the Mac backup, uses the commit `last-green` points
 to (code and `config/`); state stays on `paper-reports`. A change that fails any check simply never trades.
@@ -314,7 +313,7 @@ to (code and `config/`); state stays on `paper-reports`. A change that fails any
    green record with the same script is a re-promote and leaves no hold. `RELEASE_FREEZE=1` (repo variable) holds
    any promotion.
 3. **Test a branch by hand:** dispatch any trading workflow with `ref` = the branch (default `last-green`).
-4. **What's running:** `health.json` → `release` and the dashboard's "Code version" (sha, age, the latest
+4. **What's running:** `health.json` → `release` (sha, age, the latest
    automatic check's outcome); LOG alerts if a run used untested `main`, the tag was missing or hand-moved, no
    release was promoted for 3 days while `main` moved on (`release_stuck`), the newest `release.yml` run did not
    pass (`release_failed`, same evening, from the minute-budget data the monitor already reads), or a rollback

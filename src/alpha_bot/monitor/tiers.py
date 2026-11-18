@@ -144,7 +144,7 @@ CATALOG: dict[str, dict[str, str]] = {
                        "cause": "A code change on main broke tests, or a dependency upgrade (pip install is "
                                 "unpinned).",
                        "reproduce": ".venv/bin/pytest -q"},
-    "selftest_tests_other": {"title": "Offline tests outside the trading path failed (research, dashboard, ops)",
+    "selftest_tests_other": {"title": "Offline tests outside the trading path failed (research, ops)",
                              "cause": "A change broke a test that does not cover execution/, risk/, data/live* or "
                                       "the monitor's tiers (monitor/selftest.py TRADING_CRITICAL). LOG only: "
                                       "trading is unaffected; fix on main.",

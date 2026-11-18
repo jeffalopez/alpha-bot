@@ -17,7 +17,6 @@ from alpha_bot.execution import telemetry
 from alpha_bot.execution.slots import load_slots
 from alpha_bot.monitor import paper_adjust as PA
 from alpha_bot.monitor.combined import build_health, render_weekly, run_combined
-from alpha_bot.monitor.dashboard import run_dashboard
 from alpha_bot.research import forward_exam as FX
 
 DAYS = ["2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05", "2026-11-06"]
@@ -244,24 +243,6 @@ def test_combined_uses_adjusted_on_both_sides(tmp_path):
     PA.ledger_path(tmp_path, "slot9").write_text("{}")
     h2 = build_health(tmp_path, cfg, DAY)
     assert h2["slots"]["slot1"]["performance"]["vs_control_basis"] == "raw"
-
-
-def test_dashboard_one_plain_line_per_slot(tmp_path):
-    from datetime import datetime
-    from zoneinfo import ZoneInfo
-
-    cfg = load_slots()
-    _engine(tmp_path)
-    run_combined(tmp_path, cfg, DAY, weekly="off", adjust=True, actions=PA.StaticActions(ACTS))
-    text = run_dashboard(tmp_path, cfg, datetime(2026, 11, 6, 16, 40, tzinfo=ZoneInfo("America/New_York")),
-                         repo_dir=None, repo="o/r")["text"]
-    assert "**Paper vs a real account:** Includes $300 of dividends the paper broker didn't pay." in text
-    assert "**Paper vs a real account:** Includes $2,600 of dividends the paper broker didn't pay." in text
-    assert "| Paper broker's own figure | +0.0% |" in text
-    assert "| S&P 500, same days (with dividends) | +0.3% |" in text
-    for line in text.splitlines():           # phone-friendly: no new wide table
-        if "Paper vs a real account" in line:
-            assert not line.startswith("|")
 
 
 def test_adjust_never_raises_on_garbage(tmp_path):

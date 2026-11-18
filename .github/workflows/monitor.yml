@@ -462,7 +462,7 @@ jobs:
       contents: write            # push lab, budget and combined files to paper-reports
       actions: write             # budget: read the Actions runs/jobs API; dispatch optional.yml in the SURPLUS tier
     # slot4's keys are scoped to the ONE step that handles slot4 (step env, never job-wide): the keyless budget,
-    # combined and dashboard steps of this job never see them in their environment.
+    # combined steps of this job never see them in their environment.
     steps:
       # Code = the verified release (src/alpha_bot/ops/release.py), never main HEAD: this first checkout only
       # provides git credentials and the resolver's fallback copy; the second one is the code that runs.
@@ -562,13 +562,6 @@ jobs:
           ALPHA_BOT_PAPER_ADJUST: "1"
         run: python -m alpha_bot.monitor.combined --root "$OUT" --weekly "$WEEKLY"
 
-      # Jeff's one-page phone dashboard (DASHBOARD.md + dashboard/*.svg); reads health.json, never fails the job.
-      - name: Dashboard
-        if: always()
-        continue-on-error: true
-        timeout-minutes: 2
-        run: python -m alpha_bot.monitor.dashboard --root "$OUT" --repo-dir "$GITHUB_WORKSPACE"
-
       # Forward archive of IBKR's public US stock-borrow fee file (QUEUE borrow-fee-veto; data/borrow_fees.py, stdlib
       # FTP, ~50-100 KB/day). Inert-safe: this YAML is main's but the code is the release's, so a release without the
       # module skips; fail-soft module + `|| true` + 1-minute cap: it can never fail or hold up the monitor's push.
@@ -585,4 +578,4 @@ jobs:
         run: |
           cd "$OUT"
           # commit + push with retries (rebase, jitter; missing paths skipped): one tested script
-          bash "$GITHUB_WORKSPACE/scripts/push_paper_reports.sh" "monitor: slot4 daylab + combined $(date -u +%Y-%m-%dT%H:%MZ)" state/slot4 reports/slot4 reports/weekly reports/paper_adjust health/slot4.json health.json ops DASHBOARD.md dashboard release/used/monitor-combined.json data/forward/borrow_fees
+          bash "$GITHUB_WORKSPACE/scripts/push_paper_reports.sh" "monitor: slot4 daylab + combined $(date -u +%Y-%m-%dT%H:%MZ)" state/slot4 reports/slot4 reports/weekly reports/paper_adjust health/slot4.json health.json ops release/used/monitor-combined.json data/forward/borrow_fees

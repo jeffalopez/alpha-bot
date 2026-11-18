@@ -1,6 +1,6 @@
 """Offline REHEARSAL of the whole of Mon 2026-11-02 (EST: UTC-5) against the code going live, in schedule order,
 on the `Desk` harness of tests/test_rehearsal_week.py (real `LiveEngine`, `DayLab`, monitor, combined health,
-dashboard and `ops/fallback`; `FakeBroker` + `PaperFillModel` paper fills; no network).
+and `ops/fallback`; `FakeBroker` + `PaperFillModel` paper fills; no network).
 
 Slots: slot1 (B1, SPY/BIL, $100k, fractional legs rejected pre-market), slot2 (stmom, opg_whole, cost_log),
 slot5 (leveraged ETFs, 5% collar), slot6 (small/mid, ~100 names, cost_log), slot9 (control, max margin
@@ -19,7 +19,7 @@ Timeline (UTC → ET):
                  remainder from cash only (whole shares only on slot1); the day limits fill
   15:15 → 10:15  the Mac fallback (postopen phase) racing it on a stale checkout: submits nothing
   20:20 → 15:20  lab entry (CLS buys), filled at the close
-  21:30 → 16:30  monitor per slot (self-test dry run, telemetry fill join, health), lab monitor, combined, dashboard
+  21:30 → 16:30  monitor per slot (self-test dry run, telemetry fill join, health), lab monitor, combined
   Tue 12:50 → 07:50  every slot reconciles Monday: repairs only what Monday left (unfilled / partial legs),
                  no unknown orders, no DEGRADE / HALT; the lab exits its lots at the open (OPG)
 
@@ -119,7 +119,6 @@ class Day:
     lab_mon: dict = dataclasses.field(default_factory=dict)
     evening: dict = dataclasses.field(default_factory=dict)
     combined: dict = dataclasses.field(default_factory=dict)
-    dashboard: dict = dataclasses.field(default_factory=dict)
     flags: dict = dataclasses.field(default_factory=dict)
     tue: dict = dataclasses.field(default_factory=dict)
     tue_lab: dict = dataclasses.field(default_factory=dict)
@@ -274,14 +273,12 @@ def run_monday(tmp: Path, opg_expire: bool = False) -> Day:
         lab_b.fill_auction({"QQQ": 98.0, "SPY": 101.0}, "cls")      # nothing left at CLS in this venue
         lab_b.set_close({"QQQ": 98.0, "SPY": 101.0})
         _snap(day, "close")
-        # ---------------- 21:30 UTC: monitor, lab monitor, combined, dashboard
+        # ---------------- 21:30 UTC: monitor, lab monitor, combined
         day.evening = desk.monitor(MON, combined=False)
         lab_b.now = datetime.combine(MON, time(16, 31), NY)
         day.lab_mon = run_lab_monitor(lp, lab_b, ldata, root=root, slot=LAB, since=MON, now=lab_b.now)
         from alpha_bot.monitor.combined import run_combined
-        from alpha_bot.monitor.dashboard import run_dashboard
         day.combined = run_combined(root, CFG, MON, weekly="auto", write=True)
-        day.dashboard = run_dashboard(root, CFG, now=desk.clock.now, repo_dir=None, write=True)
         day.flags = {s: desk.flags(s) for s in SLOTS}
         _snap(day, "21:30 monitor")
         # ---------------- Tue 12:50 UTC
@@ -693,26 +690,16 @@ def test_evening_telemetry_joins_the_fills(monday):
         assert ex["day"]["postopen"]["submitted"] == n_po, (s, ex["day"])
 
 
-def test_dashboard_today_renders(monday):
-    text = (monday.desk.root / "DASHBOARD.md").read_text()
-    assert "Today" in text.split("\n## ", 2)[1] or text.index("Today") < 400, text[:600]
-    for s in SLOTS:
-        assert f"Account {s[-1]}" in text or s in text, s
-    assert "Traceback" not in text and "nan%" not in text.lower()
-
-
 def test_a_clip_the_postopen_pass_topped_up_is_not_reported_as_pending(monday):
-    """B2: the monitor's `bp_clipped` LOG finding ("repair buys the rest") and the dashboard's "the rest is bought
-    next trading day" were post-open-unaware: every all-in bootstrap showed ⚠️ though the pass had bought it."""
+    """B2: the monitor's `bp_clipped` LOG finding ("repair buys the rest") was post-open-unaware: every all-in
+    bootstrap showed ⚠️ though the pass had bought it."""
     root = monday.desk.root
-    today = (root / "DASHBOARD.md").read_text().split("## Today", 1)[1].split("\n## ", 1)[0]
     for s in monday.po:
         topped = po.topped_up(root / "reports" / s, str(MON))
         assert topped == (not monday.state_po[s]["last_target"].get("bp_clipped")), s
         clip_findings = [f for f in monday.evening[s]["findings"] if f.check == "bp_clipped"]
         assert bool(clip_findings) == (not topped), (s, clip_findings)
     assert any(po.topped_up(root / "reports" / s, str(MON)) for s in monday.po)
-    assert "the rest was bought after the open" in today
 
 
 # ====================================================================== Tue 12:50 UTC

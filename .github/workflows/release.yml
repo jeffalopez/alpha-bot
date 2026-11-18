@@ -18,7 +18,7 @@
 #              engine dry run AND the slot monitor dry run on a COPY of its state, with that slot's own keys only,
 #              read-only at the broker. A slot whose keys aren't set (slot5) is skipped, exactly as in trading.
 #   lab        both day-trade labs (slot4, slot7): `daylab run --dry-run` on a copy, own keys only.
-#   rest       virtual forward tests (--dry-run), combined health and the dashboard (--dry-run) on a copy.
+#   rest       virtual forward tests (--dry-run) and combined health (--dry-run) on a copy.
 #   promote    contents: write, tags only: runs no project code, only scripts/promote_release.sh (git).
 #
 # Never trades, never writes paper-reports (every check works on a detached copy; tokens are read-only).
@@ -397,7 +397,7 @@ jobs:
             git worktree add --detach "$OUT" origin/paper-reports
           fi
 
-      - name: Virtual, combined health and dashboard dry runs
+      - name: Virtual and combined health dry runs
         timeout-minutes: 12
         run: |
           if [ -n "$ALPACA_API_KEY" ]; then
@@ -406,7 +406,6 @@ jobs:
             echo "::notice::slot1 keys not set: virtual dry run skipped (the paper-trade virtual job needs them too)"
           fi
           python -m alpha_bot.monitor.combined --root "$OUT" --dry-run --weekly off
-          python -m alpha_bot.monitor.dashboard --root "$OUT" --dry-run --repo-dir "$GITHUB_WORKSPACE"
           python3 src/alpha_bot/ops/release.py resolve
 
   # Moves the tag only when EVERY check above succeeded (a skipped or cancelled check is not a pass).
