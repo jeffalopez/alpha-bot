@@ -7,8 +7,9 @@
 
 ## 🎯 Goals
 
-1. **North star:** beat buy-and-hold SPY on a risk-adjusted (Sharpe), after-cost basis
-   over a full paper-trading period.
+1. **North star (Jeff, 2026-11-17):** end with **more money than buy-and-hold SPY** (higher after-cost, after-tax
+   total return), with falls no deeper than SPY's, over a full paper-trading period. Keep improving until a book
+   does. Until one proves it on paper, the real-money default is plain SPY, never a book that trails it.
 2. Build a trustworthy backtester first. Bad backtests are how most bots "win" on paper
    and then lose money.
 3. Never risk real money before a strategy passes backtest *and* paper trading.
@@ -19,6 +20,14 @@ slot2 `stmom_top500_long`, slot3 `quality_core`, slot4 + slot7 day-trade labs, s
 failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go-live gate G1. No real money.
 
 ## 📌 Decisions made
+
+- 2026-11-17: **Jeff picks "beat the S&P 500" over options A (smooth, trails) and B (S&P-like risk).** Target = beat
+  SPY's after-cost total return at no more than SPY's drawdown; keep researching until a book does. Consequences
+  (Claude): (1) research priority moves to raw-return-beating ideas at S&P-like risk (the growth line; core-style
+  "smooth but trails" books are no longer go-live candidates on their own); (2) real money goes only into a book
+  that beat SPY's return on paper, otherwise into SPY itself, so the downside is matching the S&P, not trailing it;
+  (3) no pre-registered exam rule, gate or holdout changes (changing them after seeing results would be tuning);
+  (4) leveraged ETFs at go-live stay Jeff's call (Needs Jeff).
 
 - 2026-11-03: **Slot checkpoints SC-2026-11 registered** ([prereg](research/prereg/slot_checkpoints_2026-11.md)): KEEP/REPLACE at
   sessions 63/126/252 (+252; labs quarterly). Learning slots 2/3/6: REPLACE if excess vs slot9 < own band p1 (from 126),
@@ -63,10 +72,8 @@ Newest first, one line each; the full text is behind each [full] link. 2026-11-0
 
 ## 🙋 Needs Jeff (decisions Claude can't make)
 
-- [ ] **Which kind of ride for the real money (no rush; decide before go-live)** ([regret profile](research/results/regret_profile_2026-11.md), 1961–2022, before tax):
-      **(A) Smooth ride** (core): usually 1–3 pts/yr behind the S&P 500, but its worst fall was −17% vs the S&P's −51%.
-      **(B) S&P-like risk, aim for a bit more** (growth, 3× funds): ahead of the S&P in ~2/3 of 5-year stretches, falls nearly as hard (−43%).
-      (B1, the main account, sits between: ~0.3 pts/yr behind most of the time, cushions big crashes.)
+- [x] **Which kind of ride for the real money** (answered 2026-11-17): neither A nor B; beat the S&P 500 and keep
+      improving until a book does (Decisions 2026-11-17, Goals 1).
 - [x] **Slot 7–9 GitHub secrets** (confirmed 2026-11-10): slots 7, 8, 9 each trade and report their own broker equity.
 - [ ] **Later, only at go-live for the growth book:** it holds 2×/3× daily-reset leveraged ETFs (no margin, no loan,
       but leveraged exposure: in a 1987-style crash it can lose about a third in days, like SPY, and about half in

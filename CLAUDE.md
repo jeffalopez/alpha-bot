@@ -1,7 +1,7 @@
 # alpha-bot: Claude Code Operating Manual
 
-Automated stock-trading bot. Goal: beat buy-and-hold SPY on a risk-adjusted, after-cost
-basis, even marginally. Owner: Jeff.
+Automated stock-trading bot. Goal (Jeff, 2026-11-17): end with more money than buy-and-hold
+SPY after costs, with falls no deeper than SPY's, even marginally. Owner: Jeff.
 
 **Read at the start of every session, in this order:**
 1. [`ISSUES.md`](./ISSUES.md): current work, open bugs, goals, and decisions waiting on Jeff.
