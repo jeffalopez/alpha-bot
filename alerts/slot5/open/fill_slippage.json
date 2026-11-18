@@ -2,27 +2,63 @@
  "check": "fill_slippage",
  "clean_checks": 0,
  "clear_after": 1,
- "consecutive": 11,
- "detail": "SPY buy +64.1 bps on 2026-11-09",
+ "consecutive": 12,
+ "detail": "EFO sell +229.2 bps on 2026-11-17; EFO sell +74.6 bps on 2026-11-17",
  "evidence": {
   "fills": {
    "last": [
     {
-     "qty": 134.964473,
+     "qty": 136.220796,
      "side": "buy",
-     "slippage_bps": 5.777563793933904,
+     "slippage_bps": 13.162224415925738,
+     "symbol": "DBC"
+    },
+    {
+     "qty": 64.920669,
+     "side": "buy",
+     "slippage_bps": 3.0498723738459077,
      "symbol": "EFA"
     },
     {
-     "qty": 107.237282,
+     "qty": 11.0,
      "side": "buy",
-     "slippage_bps": 64.125466675653,
+     "slippage_bps": 2.9452189279410845,
+     "symbol": "EFA"
+    },
+    {
+     "qty": 0.328681,
+     "side": "sell",
+     "slippage_bps": 229.21545667447086,
+     "symbol": "EFO"
+    },
+    {
+     "qty": 59.947379,
+     "side": "sell",
+     "slippage_bps": 74.6487119437922,
+     "symbol": "EFO"
+    },
+    {
+     "qty": 27.493246,
+     "side": "buy",
+     "slippage_bps": -5.035807635531686,
      "symbol": "SPY"
+    },
+    {
+     "qty": 0.179583,
+     "side": "sell",
+     "slippage_bps": 2.1581624788058473,
+     "symbol": "UPRO"
+    },
+    {
+     "qty": 217.884891,
+     "side": "sell",
+     "slippage_bps": 19.35463234160828,
+     "symbol": "UPRO"
     }
    ],
-   "last_day": "2026-11-09",
-   "n": 21,
-   "weighted_bps": 11.110053614730328
+   "last_day": "2026-11-17",
+   "n": 29,
+   "weighted_bps": 11.16703415815012
   }
  },
  "first_seen": "2026-11-03",
@@ -81,13 +117,18 @@
    "day": "2026-11-17",
    "detail": "SPY buy +64.1 bps on 2026-11-09",
    "tier": "LOG"
+  },
+  {
+   "day": "2026-11-18",
+   "detail": "EFO sell +229.2 bps on 2026-11-17; EFO sell +74.6 bps on 2026-11-17",
+   "tier": "LOG"
   }
  ],
  "id": "fill_slippage",
- "last_eval": "2026-11-17",
- "last_seen": "2026-11-17",
- "occurrences": 11,
- "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy core_growth --today 2026-11-17 --no-broker --dry-run",
+ "last_eval": "2026-11-18",
+ "last_seen": "2026-11-18",
+ "occurrences": 12,
+ "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy core_growth --today 2026-11-18 --no-broker --dry-run",
  "self_heal": [],
  "status": "open",
  "suggested_cause": "Opening-auction fills worse than open + 5 bps, or day legs filling away from the open.",
