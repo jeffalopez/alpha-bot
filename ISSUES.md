@@ -21,6 +21,16 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 ## 📌 Decisions made
 
+- 2026-11-19: **Jeff's go-live terms** (chat): (1) **first live size $1,000**, in the IRA, more added step by step as
+  the live record proves out (Claude writes the steps in advance, tied to live-vs-paper record length, not to a good
+  month); (2) **risk policy = the goal** (beat SPY with falls no deeper than SPY's), no separate tolerance; (3)
+  **leverage only on proof**: a book must first win unlevered with real money, then leverage is added in steps; (4)
+  **no new paid tools without proof** (E3 Claude filing reader declined); (5) **GitHub Pro deferred**: at $1k it would
+  cost ~4.8%/yr, so go live on GO_LIVE Part C Option B (free) with the Mac as backup; buy Pro (~$4/mo) once live
+  capital passes ~$10k. Also closed: `no_shorting` account setting (pre-trade validation already blocks shorts) and the
+  optional deploy key / data-only account (not needed). Follow-up (Claude): at $1k the engine's $25 minimum trade
+  makes the multi-fund books skip top-ups (B1 is unaffected); study a lower floor for small accounts.
+
 - 2026-11-19: **Jeff: "if it makes the bot better please implement; I shouldn't have to approve upgrades each time."**
   Standing approval for improvements, including one-time `BUDGET_OVERRIDE=force_release` release runs that keep the
   month under the 2,000-minute cap. Still Jeff's: real money / live, new paid spend, live-account settings.
@@ -163,25 +173,8 @@ Newest first, one line each; the full text is behind each [full] link. 2026-11-0
 
 ## 🙋 Needs Jeff (decisions Claude can't make)
 
-- [ ] **Later, only at go-live for the growth book:** it holds 2×/3× daily-reset leveraged ETFs (no margin, no loan,
-      but leveraged exposure: in a 1987-style crash it can lose about a third in days, like SPY, and about half in
-      the worst one-day case). Whether real money may use leveraged ETFs is your call then; nothing to do now.
-- [ ] **Optional spend:** E3, a forward-only Claude filing reader (about $8–10/month, $25 hard cap). It logs only, with no trading for 12–24 months. (Also covers the older "LLM analysis of 10-Ks and earnings calls" idea.)
-- [ ] **Later, after paper trading proves out (see [`docs/GO_LIVE.md`](./docs/GO_LIVE.md) Part A):**
-      first live test size (Claude recommends **$5,000**, or $25,000 / wait for a fix if fractional `day` orders
-      fail; an amount you'd be fine losing, no borrowing), account type (IRA, Decisions
-      2026-11-18), and consent of anyone who co-owns the money. Nothing to do now.
-- [ ] **Spend, only at go-live (now a precondition, not optional): GitHub Pro (about $4/month)**, then a `protect`
-      ruleset, a `live` environment on a PR-only `live` branch, and live keys never on the Mac (security review
-      #1, `docs/GO_LIVE.md` Part C). Nothing to do until go-live; click-by-click steps: [full][o11]
-      (2026-11-18 minutes cut: a normal month now projects ≈ 1,000–1,050 of the 2,000 free minutes, so Pro is not
-      needed earlier; Claude recommends against making the repo public for unlimited minutes: it would publish the
-      strategy/research code and the paper account numbers.)
-- [ ] **Optional, low priority:** a deploy key that can only touch this repo for the Mac, and a data-only paper
-      account (keys `ALPACA_DATA_*`) for price reads that use slot1's trading keys today. [full][o11]
-- [ ] **Risk tolerance & eventual live capital** (e.g. "max $X, stop if down Y%").
-- [ ] **Account setting (from the data/broker audit, Known Bugs #2):** whether to set `no_shorting=true` on the paper
-      accounts as a broker-side backstop. Account settings need Jeff (CLAUDE.md §3).
+Nothing open. Go-live itself (a paper book passing the forward exam, earliest 2027-05-06) is Jeff's real-money call;
+his terms are recorded in Decisions 2026-11-19 (start $1k, add by proof, leverage only on proof, no new paid tools).
 
 ## 🔨 In Progress
 
