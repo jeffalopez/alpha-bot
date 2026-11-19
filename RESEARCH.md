@@ -143,7 +143,8 @@ we have is A on return or Sharpe.
 24. **A** · 2026-11-01 · Free IEX data is fine for daily-bar research; intraday strategies need SIP-quality data
     (free SIP is 15 min delayed) → [broker-alpaca-live](research/topics/broker-alpaca-live.md#alpaca-market-data-plans-free-iex-vs-paid-sip)
 25. **A** · 2026-11-01 · DSR/PSR formulas verified against the paper's worked example (unit-tested); 2026-11-18: our
-    gates hold their size but have ≈ 27% power for a +1 pp/yr edge on DEV (≈ 26y of data for 50%) →
+    gates hold their size but have ≈ 27% power for a +1 pp/yr edge on DEV (≈ 26y of data for 50%); DSR variance now
+    from the candidate's class (daily / intraday), N global, no verdict flipped →
     [validation-methods](research/topics/validation-methods.md)
 26. **A** (facts) / **B** ($) · 2026-11-01 · Live vehicles: SPY's 5-y tracking gap is −0.14 vs IVV −0.02 pp/yr (UIT); trade
     IVV/IEFA/GLDM/SGOV live (paper unchanged) for ≈ +11 (B1) / +10 (core) / +5 (growth) bps/yr; EFO/TYD block R7-1 live ≥ $100k →

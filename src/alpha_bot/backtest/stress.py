@@ -13,7 +13,7 @@ through VFINX, cash = `CASH` T-bills), each reported next to SPY buy-and-hold:
    each its own size, for correlated multi-asset shocks (`CORRELATION_ONE_DAY`: stocks, bonds,
    gold and commodities falling the same day; `per_day_sizes` spreads a month's joint decline
    over a `selloff`).
-3. **Monte Carlo** circular block bootstrap of the strategy's daily returns (`bootstrap_table`):
+3. **Monte Carlo** circular block bootstrap (63-session blocks by default) of daily returns (`bootstrap_table`):
    percentile tables of max drawdown and longest time underwater per horizon. These are the
    reference distributions for kill/demotion rules (research/topics/practitioner-lessons.md → professional quant funds:
    demote only on 99th-percentile drawdown or time-underwater breaches at a quarterly review).
@@ -369,7 +369,7 @@ def shock_table(strategy: SignalStrategy, panels: Panels, shocks: tuple[Shock, .
 
 
 # ===================================================================== Monte Carlo
-def block_bootstrap(returns: np.ndarray, horizon: int, n_paths: int, block: int = 21,
+def block_bootstrap(returns: np.ndarray, horizon: int, n_paths: int, block: int = 63,
                     seed: int | None = 0) -> np.ndarray:
     """n_paths × horizon return paths from a circular moving-block bootstrap (fixed block length).
     Same seed → identical paths."""
@@ -400,7 +400,7 @@ HORIZONS = (63, 126, 252, 756, 1260)
 
 
 def bootstrap_table(returns: pd.Series | np.ndarray, horizons: tuple[int, ...] = HORIZONS, n_paths: int = 10_000,
-                    block: int = 21, seed: int = 0, percentiles: tuple[int, ...] = PERCENTILES) -> pd.DataFrame:
+                    block: int = 63, seed: int = 0, percentiles: tuple[int, ...] = PERCENTILES) -> pd.DataFrame:
     """Severity percentiles per horizon. For `max_dd`, column pXX is the drawdown that XX% of paths
     stayed *above* (p99 = 1-in-100 bad); for `underwater` (longest run below the high, sessions),
     pXX is the plain XX-th percentile. One generator per horizon, seeded `seed + horizon`."""
@@ -416,10 +416,20 @@ def bootstrap_table(returns: pd.Series | np.ndarray, horizons: tuple[int, ...] =
     return pd.DataFrame(rows).set_index(["horizon", "stat"])
 
 
-def kill_thresholds(table: pd.DataFrame, horizon: int, pct: int = 99) -> dict[str, float]:
-    """Demotion thresholds from a `bootstrap_table`: breach = live max DD over `horizon` worse than
-    the p`pct` drawdown, or longest underwater run longer than the p`pct` run."""
-    return {"horizon": horizon, "pct": pct, "max_dd": float(table.loc[(horizon, "max_dd"), f"p{pct}"]),
+def kill_thresholds(table: pd.DataFrame, horizon: int, pct: int = 99, episode_dd: float | None = None
+                    ) -> dict[str, float]:
+    """Demotion (review) thresholds from a `bootstrap_table`: breach = live max DD over `horizon` worse than
+    the p`pct` drawdown, or longest underwater run longer than the p`pct` run.
+
+    Rule (ISSUES.md Decisions 2026-11-18, gap G9b): bootstrap blocks ≥ 63 sessions, and `episode_dd` = the
+    deepest real drawdown of the strategy within that horizon over its longest clean history (e.g. B1's 2000–02
+    −44.9% for 756 sessions): the band is the worse of the two, since block bootstraps understate multi-year
+    bears. `max_dd_source` says which one set it."""
+    boot = float(table.loc[(horizon, "max_dd"), f"p{pct}"])
+    dd, src = boot, f"bootstrap p{pct}"
+    if episode_dd is not None and np.isfinite(episode_dd) and float(episode_dd) < boot:
+        dd, src = float(episode_dd), "real episode"
+    return {"horizon": horizon, "pct": pct, "max_dd": dd, "max_dd_bootstrap": boot, "max_dd_source": src,
             "underwater_sessions": float(table.loc[(horizon, "underwater"), f"p{pct}"])}
 
 
@@ -460,7 +470,7 @@ def _summary(eq: pd.Series, beq: pd.Series) -> pd.DataFrame:
 def rehearse(strategy: SignalStrategy, panels: Panels, *, name: str | None = None,
              episodes: tuple[Episode, ...] = EPISODES, shocks: tuple[Shock, ...] = DEFAULT_SHOCKS,
              shock_dates: tuple[str, ...] = DEFAULT_SHOCK_DATES, horizon: int = 63, slippage_bps: float = 5.0,
-             n_paths: int = 10_000, block: int = 21, seed: int = 0,
+             n_paths: int = 10_000, block: int = 63, seed: int = 0,
              horizons: tuple[int, ...] = HORIZONS, shock_symbols: ShockSymbols = None) -> Rehearsal:
     """Run every rehearsal for one strategy on `panels` (needs `panels.benchmark` = SPY).
     `shock_symbols` limits the synthetic shocks to those symbols (default: every non-cash symbol).
@@ -559,9 +569,11 @@ def render_report(r: Rehearsal) -> str:
         fmt = _pct if stat == "max_dd" else (lambda v: f"{v:.0f}")
         L.append(f"| {h} | {stat} | " + " | ".join(fmt(x[c]) for c in pcols) + " | "
                  + " | ".join(fmt(bx[c]) for c in pcols) + " |")
-    L += ["", "Bootstrap caveats: blocks of 21 sessions keep volatility clustering within a month but break "
-          "longer regimes (a 2000–02-style multi-year bear is under-represented), so long-horizon tails are "
-          "likely too mild. The sample includes 1987 and 2008, so short-horizon tails are not.", ""]
+    L += ["", f"Bootstrap caveats: blocks of {s['block']} sessions keep volatility clustering within a block but "
+          "break longer regimes (a 2000–02-style multi-year bear is under-represented), so long-horizon tails are "
+          "likely too mild: a review band is the worse of the p99 and the deepest real episode of that horizon "
+          "(`kill_thresholds(..., episode_dd=)`). The sample includes 1987 and 2008, so short-horizon tails are "
+          "not.", ""]
     return "\n".join(L)
 
 

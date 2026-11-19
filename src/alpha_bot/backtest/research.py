@@ -21,6 +21,7 @@ import itertools
 import json
 import math
 import os
+import re
 import subprocess
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
@@ -175,10 +176,21 @@ TRIAL_FIELDS = [
 # (longhist CASH / FRED DTB3). Blank when no T-bill series was available (e.g. offline tests).
 # `sharpe` stays the rf = 0 figure. Older rows were backfilled from their saved returns
 # (`backfill_sharpe_excess`).
-# DSR trial-counting rule (ISSUES.md Decisions): N = every row except walk-forward summaries and
-# identical-spec re-runs; the Sharpe variance uses daily-return strategy rows only.
-NOT_TRIALS = {"walk_forward", "rerun"}
+# DSR trial-counting rule (ISSUES.md Decisions 2026-10-31, variance rule 2026-11-18): N = every row except
+# walk-forward summaries, identical-spec re-runs and methodology rows (global, never per family); the Sharpe
+# variance V uses only rows of the candidate's *variance class* (`sharpe_class`): daily-bar strategies
+# ("daily", the default) or intraday / auction-fill strategies ("intraday"), each a daily-return series of a
+# strategy kind in SR_VARIANCE_KINDS. Rationale: research/topics/validation-methods.md → DSR variance rule.
+NOT_TRIALS = {"walk_forward", "rerun", "methodology"}
 SR_VARIANCE_KINDS = {"dev", "exploration", "robustness_predev", "sweep", "wf_candidate"}
+VARIANCE_CLASSES = ("daily", "intraday", "all")
+# A row's `sharpe` is a daily-return Sharpe only if it has ≥ this many observations per calendar year of its
+# window (daily ≈ 252; weekly 52, monthly 12, IC/event rows count months or events): the registry's √252
+# per-period conversion is wrong for the others.
+DAILY_MIN_OBS_PER_YEAR = 150
+# Universe tags of the intraday / auction-fill harnesses (backtest/intraday.py, the LAB-TME script): a strategy
+# with any such row is intraday-class on every row (its PRE_DEV proxies on daily bars included).
+INTRADAY_UNIVERSE_TAGS = ("_1min", "_auction")
 # Columns that identify one trial result. Rows equal on all of them are copies of one trial (counted once);
 # timestamp, git sha, notes and the later-backfilled `sharpe_excess` / `returns_hash` don't make a new trial.
 DUPLICATE_KEY = ["strategy", "params", "kind", "period_start", "period_end", "n_obs", "slippage_bps", "universe",
@@ -257,10 +269,96 @@ def append_row(path: Path, fields: list[str], row: dict) -> None:
         w.writerow({k: row.get(k, "") for k in fields})
 
 
-def log_trial(row: dict, path: Path | None = None, returns: pd.Series | pd.DataFrame | None = None) -> dict:
+# ===================================================================== pre-registration check
+# Every row written to the canonical registry (`trials_path()`) must point at its committed pre-registration
+# `research/prereg/<id>.md` (research/README.md → Rules; ISSUES.md Decisions 2026-11-18). The research runner
+# tags its rows `[prereg:<id>@<sha12>]` after its own stricter checks; hand-run scripts name the prereg with
+# `log_trial(..., prereg=<id>)` / `run_dev(..., prereg=<id>)`, once per process with `use_prereg(<id>)`, or with
+# the environment variable ALPHA_BOT_PREREG=<id>. The only rows that need none: PREREG_EXEMPT_KINDS.
+PREREG_EXEMPT_KINDS = {"rerun", "walk_forward", "stress", "methodology"}
+PREREG_ENV = "ALPHA_BOT_PREREG"
+RUNNER_TAG_RE = re.compile(r"\[prereg:[a-z0-9][a-z0-9_-]*@[0-9a-f]{12}\]")
+_declared_prereg: str | None = None
+
+
+class PreregMissing(RuntimeError):
+    """A trial row for the canonical registry without a committed `research/prereg/<id>.md`."""
+
+
+def prereg_path(ref: str | Path) -> Path:
+    """The committed prereg file for `ref` ("<id>", "<id>.md" or a path). Looked up in research_dir()/prereg,
+    then in the repository's research/prereg. Raises PreregMissing if it doesn't exist or, inside a git
+    checkout, is untracked or has uncommitted edits (a prereg is committed before the first run)."""
+    ref = str(ref)
+    name = Path(ref).name if ref.endswith(".md") else f"{ref}.md"
+    cands = [Path(ref)] if ref.endswith(".md") else []
+    cands += [research_dir() / "prereg" / name, REPO_ROOT / "research" / "prereg" / name]
+    p = next((c for c in cands if c.is_file()), None)
+    if p is None or p.name == "TEMPLATE.md":
+        raise PreregMissing(f"no pre-registration research/prereg/{name}: copy research/prereg/TEMPLATE.md, fill it "
+                            "in and commit it before logging any trial (CLAUDE.md §6)")
+    try:
+        tracked = subprocess.run(["git", "ls-files", "--error-unmatch", p.name], cwd=p.parent,
+                                 capture_output=True, text=True, timeout=10)
+        if tracked.returncode == 1:
+            raise PreregMissing(f"{p} is not committed: commit the prereg before logging any trial")
+        if tracked.returncode == 0:
+            dirty = subprocess.run(["git", "diff", "--quiet", "HEAD", "--", p.name], cwd=p.parent,
+                                   capture_output=True, timeout=10)
+            if dirty.returncode == 1:
+                raise PreregMissing(f"{p} has uncommitted edits: commit it (amendments: TEMPLATE rules) first")
+    except (OSError, subprocess.SubprocessError):
+        pass   # no git here (e.g. a copied research dir): existence is the check
+    return p
+
+
+def use_prereg(ref: str | None) -> str | None:
+    """Declare the pre-registration every later trial row of this process belongs to (hand-run scripts:
+    call once at the top of main()). Checked now; None clears it. Returns the prereg id."""
+    global _declared_prereg
+    _declared_prereg = None if ref is None else prereg_path(ref).stem
+    return _declared_prereg
+
+
+def _is_canonical(path: Path | None) -> bool:
+    if path is None:
+        return True
+    try:
+        return Path(path).resolve() == trials_path().resolve()
+    except OSError:
+        return False
+
+
+def check_prereg(row: dict, path: Path | None = None, prereg: str | None = None) -> dict:
+    """Enforce the prereg rule for one row about to be logged (see above). Returns the row, with
+    ` [prereg-file:<id>]` appended to its notes when a hand-run prereg was named. Rows for other registries
+    (tests, scratch) and PREREG_EXEMPT_KINDS rows pass unchanged."""
+    if not _is_canonical(path) or str(row.get("kind", "")) in PREREG_EXEMPT_KINDS:
+        return row
+    notes = str(row.get("notes") or "")
+    if RUNNER_TAG_RE.search(notes) and prereg is None:
+        return row
+    ref = prereg or _declared_prereg or os.environ.get(PREREG_ENV) or None
+    if not ref:
+        raise PreregMissing(
+            f"refusing to log a kind={row.get('kind')!r} trial of {row.get('strategy')!r} to {trials_path()} without "
+            "a pre-registration: pass prereg='<id>' (log_trial / run_dev), call research.use_prereg('<id>') at "
+            f"the top of the script, or set {PREREG_ENV}=<id>; the file research/prereg/<id>.md must be committed. "
+            f"Rows that need none: kind in {sorted(PREREG_EXEMPT_KINDS)} (research/README.md → Rules).")
+    pid = prereg_path(ref).stem
+    tag = f"[prereg-file:{pid}]"
+    if tag not in notes:
+        row = {**row, "notes": f"{notes} {tag}".strip()}
+    return row
+
+
+def log_trial(row: dict, path: Path | None = None, returns: pd.Series | pd.DataFrame | None = None, *,
+              prereg: str | None = None) -> dict:
     """Append one trial to the registry (default `research/trials.csv`). Fills timestamp and git sha.
     `returns` (daily returns, or a frame with `ret` and `bench` columns) is saved by content hash via
-    `validation.save_returns`; the hash goes in the row's `returns_hash` (used by SPA / PBO)."""
+    `validation.save_returns`; the hash goes in the row's `returns_hash` (used by SPA / PBO).
+    Rows for the canonical registry need a committed prereg (`check_prereg`; raises PreregMissing)."""
+    row = check_prereg(row, path, prereg)
     row = {"timestamp": datetime.now(UTC).isoformat(timespec="seconds"), "git_sha": git_sha(), **row}
     if isinstance(row.get("params"), dict):
         row["params"] = json.dumps(row["params"], sort_keys=True, default=str)
@@ -278,23 +376,57 @@ def load_trials(path: Path | None = None) -> pd.DataFrame:
     return pd.read_csv(p)
 
 
-def trial_stats(path: Path | None = None, strategy: str | None = None) -> tuple[int, float]:
-    """(number of trials N, variance of their PER-PERIOD Sharpe) in the registry, optionally for one
-    strategy. Rule (ISSUES.md Decisions): N counts every row (stress, robustness_*, exploration*
-    included) except `walk_forward` summaries (they reuse candidate runs) and `rerun` rows
-    (identical-spec re-runs, e.g. to save return series); a row logged twice (`DUPLICATE_KEY`) counts
-    once. The variance uses only daily-return
-    strategy rows (`SR_VARIANCE_KINDS`): `robustness_osap` (monthly academic), `*_informal`,
-    `stress` and other rows are excluded from it."""
+def sharpe_class(t: pd.DataFrame) -> pd.Series:
+    """Per registry row: "daily" / "intraday" (rows that may enter the DSR Sharpe variance, by class) or
+    "other" (not a strategy kind in SR_VARIANCE_KINDS, no finite Sharpe, or not a daily-return series:
+    fewer than DAILY_MIN_OBS_PER_YEAR observations per year of its window). Rows without a window or n_obs
+    (hand-made test rows) are taken as daily series."""
+    out = pd.Series("other", index=t.index, dtype=object)
+    if t.empty:
+        return out
+    sharpe = pd.to_numeric(t.get("sharpe"), errors="coerce")
+    ok = t["kind"].isin(SR_VARIANCE_KINDS) & np.isfinite(sharpe)
+    if {"period_start", "period_end", "n_obs"} <= set(t.columns):
+        years = (pd.to_datetime(t["period_end"], errors="coerce")
+                 - pd.to_datetime(t["period_start"], errors="coerce")).dt.days / 365.25
+        density = pd.to_numeric(t["n_obs"], errors="coerce") / years.where(years > 0)
+        ok &= ~(density < DAILY_MIN_OBS_PER_YEAR)          # NaN density (no window / n_obs) stays in
+    uni = t["universe"].astype(str) if "universe" in t.columns else pd.Series("", index=t.index)
+    tagged = uni.str.contains("|".join(INTRADAY_UNIVERSE_TAGS), regex=True)
+    intraday = t["strategy"].isin(set(t.loc[tagged, "strategy"]))
+    out[ok & ~intraday] = "daily"
+    out[ok & intraday] = "intraday"
+    return out
+
+
+def trial_stats(path: Path | None = None, strategy: str | Iterable[str] | None = None,
+                variance_class: str = "daily") -> tuple[int, float]:
+    """(number of trials N, variance V of their PER-PERIOD Sharpe) in the registry, optionally for one
+    strategy (or a list of strategies: a family's own N and V, context only).
+
+    Rule (ISSUES.md Decisions): N counts every row (stress, robustness_*, exploration* included) except
+    `walk_forward` summaries (they reuse candidate runs), `rerun` rows (identical-spec re-runs) and
+    `methodology` rows; a row logged twice (`DUPLICATE_KEY`) counts once. N is the whole registry, whatever
+    the candidate. V (2026-11-18) uses only rows of the candidate's `variance_class` (`sharpe_class`):
+    "daily" (default: every daily-bar strategy) or "intraday" (1-minute / auction-fill strategies); "all" is
+    the pre-2026-11-18 rule (every SR_VARIANCE_KINDS row, any frequency), kept for comparisons only.
+    `robustness_osap`, `*_informal`, `stress`, monthly / IC / event rows never enter V."""
+    if variance_class not in VARIANCE_CLASSES:
+        raise ValueError(f"variance_class must be one of {VARIANCE_CLASSES}, not {variance_class!r}")
     t = load_trials(path)
     if t.empty:
         return 0, 0.0
     t = t[~t["kind"].isin(NOT_TRIALS)]
     # A row logged twice (same spec, window, costs and metrics) is one trial (audit 2026-11: 49 such copies).
     t = t.drop_duplicates([c for c in DUPLICATE_KEY if c in t.columns])
+    cls = sharpe_class(t)          # classified on the whole registry (a strategy's intraday tag is global)
     if strategy is not None:
-        t = t[t["strategy"] == strategy]
-    v = t[t["kind"].isin(SR_VARIANCE_KINDS)]
+        keep = t["strategy"].isin([strategy] if isinstance(strategy, str) else list(strategy))
+        t, cls = t[keep], cls[keep]
+    if variance_class == "all":
+        v = t[t["kind"].isin(SR_VARIANCE_KINDS)]
+    else:
+        v = t[cls == variance_class]
     sr = pd.to_numeric(v["sharpe"], errors="coerce").dropna() / math.sqrt(TRADING_DAYS)
     return len(t), float(sr.var()) if len(sr) > 1 else 0.0
 
@@ -412,7 +544,7 @@ def run_dev(strategy: SignalStrategy, panels: Panels, *, fundamentals: Any | Non
             max_weight: float | None = None, log: bool = True, registry: Path | None = None,
             kind: str = "dev", notes: str = "", universe: str = "", save_returns: bool = True,
             benchmark_total_return: bool = True, rf: Any = "auto",
-            slippage_panel: pd.DataFrame | None = None) -> DevRun:
+            slippage_panel: pd.DataFrame | None = None, prereg: str | None = None) -> DevRun:
     """Backtest `strategy` on the DEV period (hard-clipped) and log the trial.
 
     band: rebalance band; None (default) = `resolve_band` (0.002, or scaled to 1/N for whole-universe EW).
@@ -434,6 +566,9 @@ def run_dev(strategy: SignalStrategy, panels: Panels, *, fundamentals: Any | Non
     charges the strategy per-name costs instead of the flat `slippage_bps`, which then applies only
     to the SPY benchmark (and to cells the panel lacks). Every cell must be ≥ 5 bps. The registry
     row's `slippage_bps` is then the realized average cost per unit traded.
+
+    prereg: the committed `research/prereg/<id>.md` this run belongs to (`check_prereg`); needed to log to the
+    canonical registry unless `use_prereg` / ALPHA_BOT_PREREG names one or `kind` is exempt.
     """
     if slippage_bps < MIN_SLIPPAGE_BPS:
         raise ValueError(f"slippage_bps must be ≥ {MIN_SLIPPAGE_BPS} (CLAUDE.md §6)")
@@ -466,7 +601,7 @@ def run_dev(strategy: SignalStrategy, panels: Panels, *, fundamentals: Any | Non
     if log:
         rets = pd.DataFrame({"ret": res.returns, "bench": beq.pct_change()}).dropna() if save_returns else None
         row = log_trial(_metrics_row(strategy.name, strategy.params, kind, res.equity, beq, m, bm, res,
-                                     logged_bps, universe, notes), registry, returns=rets)
+                                     logged_bps, universe, notes), registry, returns=rets, prereg=prereg)
     return DevRun(strategy.name, dict(strategy.params), res, res.equity, beq, m, bm, psr, row)
 
 
@@ -624,7 +759,10 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--walk-forward-grid", default=None,
                    help="JSON dict of param lists; runs an expanding yearly walk-forward instead")
     p.add_argument("--notes", default="")
+    p.add_argument("--prereg", default=None, help="id of the committed research/prereg/<id>.md (needed to log)")
     a = p.parse_args(argv)
+    if a.prereg:
+        use_prereg(a.prereg)
 
     load_strategy_modules()
     cls = get_signal_strategy(a.strategy)

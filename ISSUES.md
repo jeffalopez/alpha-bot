@@ -21,6 +21,12 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 ## 📌 Decisions made
 
+- 2026-11-18: **DSR variance rule + stress-band rule + prereg-required logging** (Claude, gap G9). DSR: N = whole
+  registry; V = the candidate's class only (daily-bar vs intraday/auction rows; monthly/IC rows never), per-family V
+  rejected (too lenient); no past verdict flips. Stress bands: 63-session blocks, band = worse of p99 and the deepest
+  real episode. `log_trial` refuses trial rows without a committed prereg (exempt: rerun/walk_forward/stress/
+  methodology). [rules](research/topics/validation-methods.md), [README rule 12](research/README.md)
+
 - 2026-11-18: **Jeff pre-approves improvements** ("yes to all future ideas that would improve the bot"; also yes to the
   G10 options archive using the read-only paper data key). Claude no longer asks about engineering/research choices or
   paper/data-only keys; still asks for real money, new spending, live-account settings (CLAUDE.md §3/§4). No scheduled
@@ -223,10 +229,6 @@ Newest first, one line each; the full text is behind each [full] link. 2026-11-0
 - [ ] **slot5 fund-closure contingency, rest** (weekly scout 2026-11-15): add a cheap EDGAR full-text check for 497
   liquidation supplements naming slot5's five funds to weekly maintenance (early warning only; the fallback itself is
   tested, Done 2026-11-18).
-- [ ] **DSR variance is dominated by the intraday rows** (Sharpe −2.6 … +0.2), so DSR ≈ 0 for any daily ETF/stock
-      trial. `trial_stats()`: apply the decided variance rule (daily-return rows only) and consider per-family
-      variance (keep N global). Needs a written decision before the next DSR-based verdict
-      (research/topics/results-rounds2-3.md → Round 3).
 
 ### Exploration ideas (each needs its own prereg; none urgent; full text: [open items][o11])
 
@@ -303,11 +305,6 @@ Moved there on 2026-11-18: fixed Known Bugs (weekly-report dates, budget-RED rel
   `scripts/long_history_near_misses.py`, tests `tests/test_long_history_near_misses.py`; 21 trials + 2 reruns, N 708 → 729):
   C3 growth-trend 1961–92 ❌ (10.4% vs 10.7%, DD −27% vs −46%); GP top quintile 1963–89 ❌ (+1.9 pp, SPA 0.11, DD deeper);
   TM-B vol-scaled momentum winners 1927–89 ✅ all bars (14.8% vs 9.8%), grade B, caveats → Backlog candidate. Holdout untouched.
-- 2026-11-18: **G5 forward-data archive** (`data/forward_archive.py`, `tests/test_forward_archive.py`; fail-soft keyless
-  monitor step after borrow fees, ~75 KB/day on paper-reports `data/forward/`): FINRA CNMS short volume (revisions kept),
-  EDGAR Form 144 index, SPDR ETF shares outstanding; iShares skipped (HTML gate), Alpaca options skipped (keys = Jeff
-  item) → [forward-data-archive](research/topics/forward-data-archive.md). No trials. monitor.yml changed: one release
-  verification due with the next batch.
 - 2026-11-18: **Backlog condensed**: 38 lower-priority open items moved verbatim to [docs/BACKLOG_LATER.md](docs/BACKLOG_LATER.md)
   (live list, not history); dropped the done FWD-FED-1 setup item (routine live, fed-score PRs merging). ISSUES.md ≈ 29.5k.
 - 2026-11-18: **ISSUES.md self-prunes** (Jeff: "it should be self pruning"): `scripts/prune_issues.py` via
