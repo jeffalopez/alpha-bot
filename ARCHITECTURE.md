@@ -203,7 +203,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `execution/telemetry.py` | Execution telemetry, every slot (observation only): quote/timestamps/resizes at submission → `reports/<slot>/execution.json`; fill + official-open join (monitor after the close, else next run) → `reports/<slot>/execution.csv` and `reports/<slot>/fill_explanations_needed.md`, `health/<slot>.json` `execution`. |
 | `execution/state.py` | Per-strategy JSON state, written atomically. |
 | `execution/report.py` | Daily report `reports/<slot>/YYYY-MM-DD.{md,json}`. |
-| `execution/slots.py` | Parses and validates `config/paper_slots.yml` (`Slot`, `VirtualSpec`, `SlotsConfig`); a virtual entry's `max_missing` (≤ 5% of its symbols) lets the runner proceed when that many symbols lack a bar (FWD-AI-2 next-400). |
+| `execution/slots.py` | Parses and validates `config/paper_slots.yml` (`Slot`, `VirtualSpec`, `SlotsConfig`); a virtual entry's `max_missing` (≤ 5% of its symbols) lets the runner proceed when that many symbols lack a bar (next-400: 8; top-100 ledgers: 5, since 2026-11-18). |
 | `execution/vehicles.py` | Pure signal → traded symbol map (`vehicles:` slot option, go-live only): validation, run-time fallback, transitions, `--vehicles-preview` text. |
 | `execution/virtual.py` | Virtual forward tests: strategies without an account, simulated on live data (the ledgers listed in `config/paper_slots.yml`: FWD-0 funds, SCV-1, C2, SB-2/SB-3, queue PASSes, FWD-AI-1/2, FWD-FED-1, slot5 `financing_gap`). |
 | `execution/daylab.py` | Day-trade labs (slots 4 and 7): auction-only overnight sleeves, measured against real auctions. |

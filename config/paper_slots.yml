@@ -379,6 +379,7 @@ virtual:
                  PGR, PLD, PLTR, PM, QCOM, RTX, SBUX, SCCO, SCHW, SHOP, SNDK, SPGI, STX, T, TJX, TMO,
                  TMUS, TSLA, TXN, UBER, UNH, UNP, V, VRTX, VZ, WDC, WELL, WFC, WMT, XOM]
       lookback: 130                    # covers the snapshot date (cap drift = close_d / close at the snapshot)
+      max_missing: 5                   # plumbing (2026-11-18): a delisted top-100 name must not stall the record
       start: "2026-10-30"
     ai_tilt_top100:
       strategy: ai_tilt_top100
@@ -390,6 +391,7 @@ virtual:
                  PGR, PLD, PLTR, PM, QCOM, RTX, SBUX, SCCO, SCHW, SHOP, SNDK, SPGI, STX, T, TJX, TMO,
                  TMUS, TSLA, TXN, UBER, UNH, UNP, V, VRTX, VZ, WDC, WELL, WFC, WMT, XOM]
       lookback: 130
+      max_missing: 5                   # plumbing (2026-11-18): a delisted top-100 name must not stall the record
       start: "2026-10-30"
     # FWD-AI-2 variant family (research/prereg/forward_ai_analyst_2026-11-02_v2.md; FWD-AI-1's two entries above are
     # untouched). All decide first at the 2026-11-30 close (v1's clock start; first fill 12-01 open).
@@ -462,6 +464,7 @@ virtual:
                  SCHW, SHOP, SNDK, SPGI, STX, T, TJX, TMO, TMUS, TSLA, TXN, UBER, UNH, UNP, V, VRTX, VZ, WDC, WELL, WFC,
                  WMT, XOM]
       lookback: 130
+      max_missing: 5                   # plumbing (2026-11-18): a delisted top-100 name must not stall the record
       start: "2026-11-30"
     ai_q5_top100:
       strategy: ai_quintile_top100
@@ -473,6 +476,7 @@ virtual:
                  SCHW, SHOP, SNDK, SPGI, STX, T, TJX, TMO, TMUS, TSLA, TXN, UBER, UNH, UNP, V, VRTX, VZ, WDC, WELL, WFC,
                  WMT, XOM]
       lookback: 130
+      max_missing: 5                   # plumbing (2026-11-18): a delisted top-100 name must not stall the record
       start: "2026-11-30"
     ai_q1_top100:
       strategy: ai_quintile_top100
@@ -484,6 +488,7 @@ virtual:
                  SCHW, SHOP, SNDK, SPGI, STX, T, TJX, TMO, TMUS, TSLA, TXN, UBER, UNH, UNP, V, VRTX, VZ, WDC, WELL, WFC,
                  WMT, XOM]
       lookback: 130
+      max_missing: 5                   # plumbing (2026-11-18): a delisted top-100 name must not stall the record
       start: "2026-11-30"
     # FWD-FED-1 "AI Fed reader" (research/prereg/forward_fed_reader_2026-11.md; forward-only: an LLM knows past Fed
     # outcomes). fed_b1_control = plain B1 on the virtual simulator (slot1's real fills differ); fed_dial_b1 = the same

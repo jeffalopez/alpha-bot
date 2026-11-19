@@ -252,3 +252,25 @@ def test_with_funds_rejects_actual_prints_that_dont_track_the_underlying():
     bad = with_funds(p, {"SPY": FUNDS["SPY"]}, "CASH", actual={"UPRO": noisy})
     assert "UPRO" in bad.meta["fund_actual_rejected_corr"] and bad.meta["fund_actual_start"] == {}
     np.testing.assert_allclose(bad.close["UPRO"].to_numpy(), syn["close"].to_numpy())
+
+
+def test_core_growth_falls_back_to_1x_when_a_3x_fund_stops_trading():
+    """slot5 fund-closure contingency (weekly scout 2026-11-15): UPRO/TMF/TYD are grandfathered 3x funds, so a closed
+    one can't be replaced. After a fund's bars stop (NaN close), the book must hold that leg at 1x through the
+    underlying instead: the fund gets no weight, the book stays fully invested without borrowing."""
+    p = growth_panels()
+    s = CoreGrowth()
+    base = s.weights(p)
+    gone = p.index[-120]
+    for f in ("open", "high", "low", "close", "volume"):
+        getattr(p, f).loc[gone:, "UPRO"] = np.nan
+    w = s.weights(p)
+    after = w.loc[gone:]
+    assert (after["UPRO"] == 0).all()
+    assert (after.sum(axis=1) <= 1 + 1e-9).all() and (after.to_numpy() >= -1e-12).all()
+    used = base.loc[gone:, "UPRO"].to_numpy() > 0              # days the intact book used UPRO
+    assert used.any(), "panel should lever SPY in the closing window"
+    spy_after = after["SPY"].to_numpy()[used]
+    spy_base = base.loc[gone:, "SPY"].to_numpy()[used]
+    assert (spy_after > spy_base).all()                         # the SPY leg moved into 1x SPY
+    pd.testing.assert_frame_equal(w.loc[:p.index[-121]], base.loc[:p.index[-121]])   # history unchanged
