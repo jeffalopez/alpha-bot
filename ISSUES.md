@@ -36,7 +36,7 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 - 2026-11-18: **Real money targets an IRA (Roth if Jeff qualifies), not taxable** (Jeff deferred to Claude). Why: C6, in
   taxable no book beats SPY after tax; the growth book only works tax-free. Open at go-live (GO_LIVE Part A): annual
   contribution cap vs a rollover/ACATS of existing IRA/401(k) money (Alpaca: rollovers maybe unsupported, gap G2), Roth
-  income limit, withdrawal lock. Next: G5 forward-data archive (G3 gate power done 2026-11-18).
+  income limit, withdrawal lock. Next: G5 forward-data archive (G3 gate power done 2026-11-18; G5 done 2026-11-18).
 
 - 2026-11-18: **Jeff reads nothing but this chat** (no boards, reports or dashboards). Removed the phone dashboard
   (`monitor/dashboard.py`, `DASHBOARD.md` + SVGs, its monitor/release/dry-run steps, 27 tests). Reports, health
@@ -107,6 +107,9 @@ Newest first, one line each; the full text is behind each [full] link. 2026-11-0
       #1, `docs/GO_LIVE.md` Part C). Nothing to do until go-live; click-by-click steps: [full][o11]
 - [ ] **Optional, low priority:** a deploy key that can only touch this repo for the Mac, and a data-only paper
       account (keys `ALPACA_DATA_*`) for price reads that use slot1's trading keys today. [full][o11]
+- [ ] **Optional, low priority (G10 options archive):** OK to give the forward-data archive a read-only Alpaca data key
+      (one slot's, or the `ALPACA_DATA_*` account above) for a daily SPY + large-name implied-vol/skew snapshot? The
+      archive step is keyless today; a key there is a credential change. Free; without it G10 stays blocked.
 - [ ] **Risk tolerance & eventual live capital** (e.g. "max $X, stop if down Y%").
 - [ ] **Account setting (from the data/broker audit, Known Bugs #2):** whether to set `no_shorting=true` on the paper
       accounts as a broker-side backstop. Account settings need Jeff (CLAUDE.md §3).
@@ -293,6 +296,10 @@ Newest first, one line each; the full text is behind each [full] link. 2026-11-0
 
 ### Exploration ideas (each needs its own prereg; none urgent; full text: [open items][o11])
 
+- [ ] **G5 archive → earliest tests** ([note](research/topics/forward-data-archive.md)): ETF flow reversal on SPDR
+      sectors is testable **now** on SSGA's free history (new prereg, DEV only); FINRA short-volume veto: DEV 2018-08+
+      now (low power), clean forward 2027-11; Form 144 retained-shares and borrow-fee veto: forward from 2027-11.
+      Check the archive grows (paper-reports `data/forward/*`) at the 2026-12 monthly roll-over; size review 2027-11.
 - [ ] Unconventional ideas left (research/topics/alt-data-behavioral.md): tech links. Congressional leaders done (CG-1 ❌).
 - [ ] Follow-ups: merger arb hold-to-close variant (cut X-MA's 16× turnover); a forward-only daily CEF NAV archive;
       X-MM confirmation only with a clean OOS window.
@@ -367,6 +374,11 @@ Moved there on 2026-11-08: lease contention fix, items dated 11-01..11-04.
 Moved there on 2026-11-12: post-open 09:42 dispatch, weekly review 11-06, late-cron cut, duplicate monitor removed.
 Moved there on 2026-11-18: fixed Known Bugs (weekly-report dates, budget-RED releases, lab close entries, wide IEX quotes, EW band/DEEPHIST, monitor date pin).
 
+- 2026-11-18: **G5 forward-data archive** (`data/forward_archive.py`, `tests/test_forward_archive.py`; fail-soft keyless
+  monitor step after borrow fees, ~75 KB/day on paper-reports `data/forward/`): FINRA CNMS short volume (revisions kept),
+  EDGAR Form 144 index, SPDR ETF shares outstanding; iShares skipped (HTML gate), Alpaca options skipped (keys = Jeff
+  item) → [forward-data-archive](research/topics/forward-data-archive.md). No trials. monitor.yml changed: one release
+  verification due with the next batch.
 - 2026-11-18: **ISSUES.md self-prunes** (Jeff: "it should be self pruning"): `scripts/prune_issues.py` via
   `.githooks/pre-commit` (re-run `./scripts/setup.sh` on older clones); restored the `[full]`/`[h11]` link targets lost in
   24660260. Backlog condensing (≈ 14k chars) next, after the two running research branches merge.

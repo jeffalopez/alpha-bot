@@ -573,9 +573,20 @@ jobs:
           if [ ! -f src/alpha_bot/data/borrow_fees.py ]; then echo "::notice::borrow_fees not in this release; skipped"; exit 0; fi
           timeout 50 python -m alpha_bot.data.borrow_fees archive --out "$OUT/data/forward/borrow_fees" || true
 
+      # G5 forward archive (data/forward_archive.py; research/topics/forward-data-archive.md): FINRA daily short-sale
+      # volume, EDGAR Form 144 index, SPDR ETF shares outstanding. Keyless (no secrets in this step), ~75 KB/day,
+      # usually < 15 s. Same inert-safe / fail-soft / capped pattern as the borrow-fee step above.
+      - name: Forward-data archive (fail-soft)
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 2
+        run: |
+          if [ ! -f src/alpha_bot/data/forward_archive.py ]; then echo "::notice::forward_archive not in this release; skipped"; exit 0; fi
+          timeout 100 python -m alpha_bot.data.forward_archive run --out "$OUT/data/forward" || true
+
       - name: Commit lab, budget and combined files to paper-reports
         if: always()
         run: |
           cd "$OUT"
           # commit + push with retries (rebase, jitter; missing paths skipped): one tested script
-          bash "$GITHUB_WORKSPACE/scripts/push_paper_reports.sh" "monitor: slot4 daylab + combined $(date -u +%Y-%m-%dT%H:%MZ)" state/slot4 reports/slot4 reports/weekly reports/paper_adjust health/slot4.json health.json ops release/used/monitor-combined.json data/forward/borrow_fees
+          bash "$GITHUB_WORKSPACE/scripts/push_paper_reports.sh" "monitor: slot4 daylab + combined $(date -u +%Y-%m-%dT%H:%MZ)" state/slot4 reports/slot4 reports/weekly reports/paper_adjust health/slot4.json health.json ops release/used/monitor-combined.json data/forward/borrow_fees data/forward/finra_shvol data/forward/form144 data/forward/etf_shares
