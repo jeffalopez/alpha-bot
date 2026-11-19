@@ -55,6 +55,7 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
 
 *(Max 10 lines, newest first, one line each; pruned monthly. Detail goes into the topic file.)*
 
+- 2026-11-19: EFR-1 sector-SPDR flow reversal (2006–22, 12 trials) ❌: −0.78 pp/yr vs SPY, SPA 0.73, IC ≈ 0 → [etf-flow-reversal](research/results/etf-flow-reversal.md) (A).
 - 2026-11-18: GTAA-5 (Faber 5-ETF trend) closed as a duplicate of the etf_trend family, no run: no free DBC proxy before 2006, every reachable window already seen → [gtaa5-duplicate-check](research/results/gtaa5-duplicate-check.md) (C).
 - 2026-11-19: LH long-history near misses (one prereg'd run, unseen 1927–92): C3 growth-trend ❌, GP long leg ❌ (+1.9 pp, SPA 0.11, DD deeper), TM-B vol-scaled momentum winners ✅ all bars (+4.6 pp/yr, t 2.9) but lost at period costs and decays after 2008 → [long-history-near-misses](research/results/long-history-near-misses.md) (B).
 - 2026-11-18: audit follow-ups closed (from RESEARCH/repo, no web search): Alpaca account mode + 2026-10 liquidity facts → [alpaca-accounts-liquidity](research/topics/alpaca-accounts-liquidity.md) (B/A); LAB-TME-C confirmation registered (forward 2026-12 → 2029-11) → [prereg](research/prereg/lab_tme_confirm.md); E-13D/CL-1/tech links: no archive needed → [forward-data-archive](research/topics/forward-data-archive.md#ideas-that-need-no-archive-decided-2026-11-18).
@@ -141,7 +142,8 @@ we have is A on return or Sharpe.
 24. **A** · 2026-11-01 · Free IEX data is fine for daily-bar research; intraday strategies need SIP-quality data
     (free SIP is 15 min delayed) → [broker-alpaca-live](research/topics/broker-alpaca-live.md#alpaca-market-data-plans-free-iex-vs-paid-sip)
 25. **A** · 2026-11-01 · DSR/PSR formulas verified against the paper's worked example (unit-tested); 2026-11-18: our
-    gates hold their size but have ≈ 27% power for a +1 pp/yr edge on DEV (≈ 26y of data for 50%) →
+    gates hold their size but have ≈ 27% power for a +1 pp/yr edge on DEV (≈ 26y of data for 50%); DSR variance now
+    from the candidate's class (daily / intraday), N global, no verdict flipped →
     [validation-methods](research/topics/validation-methods.md)
 26. **A** (facts) / **B** ($) · 2026-11-01 · Live vehicles: SPY's 5-y tracking gap is −0.14 vs IVV −0.02 pp/yr (UIT); trade
     IVV/IEFA/GLDM/SGOV live (paper unchanged) for ≈ +11 (B1) / +10 (core) / +5 (growth) bps/yr; EFO/TYD block R7-1 live ≥ $100k →
@@ -201,6 +203,7 @@ Trial registry: `research/trials.csv` (N = 637 distinct by `trial_stats()` on 20
 | [results-exploration-stocks](research/topics/results-exploration-stocks.md) | SM-1; Freakonomics X1–X3; CEF/merger/macro; 13F/Wikipedia; FR-X4 | all ❌ (SM-1 beats IWM, C+) |
 | [results-exploration-edgar](research/topics/results-exploration-edgar.md) | E-13D, E-VETO, E-PEAD8K, E-FRI8K; CL-1 comment letters ([results](research/results/explore_comment_letters.md)) | not promising; CL-1 ❌ |
 | [long-history-near-misses](research/results/long-history-near-misses.md) | LH: C3, TM-B, GP near misses on unseen 1927–92 data (21 trials) | C3 ❌, GP ❌; TM-B ✅ (B, investable version untested) |
+| [etf-flow-reversal](research/results/etf-flow-reversal.md) | EFR-1 sector-SPDR flow reversal, 2006–22 (12 trials) | ❌ (A) |
 | [results-research-queue](research/topics/results-research-queue.md) | Research-queue batch 2026-11-02: core lag/tranches, R3-1 abroad/IWM/1928–60, Halloween, B1+SHY, trend definition, QQQ, GEM, country momentum | 3 ✅ (B/B−), 8 ❌ |
 
 ## Open questions
@@ -240,6 +243,7 @@ Trial registry: `research/trials.csv` (N = 637 distinct by `trial_stats()` on 20
 | [survivorship-universe](research/topics/survivorship-universe.md) | Delisted names in Alpaca; historical universe build | 2026-11-01 | 2027-04-30 |
 | [sweep_2026-11](research/topics/sweep_2026-11.md) | Whole-internet sweep 2026-11: 18 ideas ranked (grade, OOS evidence, free data, overlap, edge, runnable); short-sale-cost and smart-beta meta-evidence; queued/blocked ideas | 2026-11-03 | 2027-05-03 (LLM items); rest 2027-11-03 |
 | [forward-data-archive](research/topics/forward-data-archive.md) | G5 forward archive: free daily snapshots without free history (borrow fees, FINRA short volume, Form 144 index, SPDR ETF shares, Alpaca indicative options IV/greeks), schedule, storage, earliest test dates | 2026-11-18 | 2027-05-18 |
+| [etf-flow-reversal](research/topics/etf-flow-reversal.md) | ETF flow reversal (BDR 2021), SSGA share timing/quality, EFR-1 | 2026-11-19 | 2027-05-19 |
 | [validation-methods](research/topics/validation-methods.md) | Deflated Sharpe ratio (PSR/DSR); gate power (G3) | 2026-11-18 | none (formulas, own simulation) |
 | [backtest-results](research/topics/backtest-results.md) | Index of the eleven `results-*.md` files (see "Our backtest results" above) | 2026-11-01 | none (results) |
 

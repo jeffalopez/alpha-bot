@@ -79,7 +79,7 @@ def main() -> None:
     tid, name, fn, kw = next(t for t in TRIALS if t[0] == best)
     run(best, name, fn, kw, panel_for("QQQ"), "robustness", 2.0)
 
-    n_reg, var_reg = trial_stats()
+    n_reg, var_reg = trial_stats(variance_class="intraday")   # DSR variance rule 2026-11-18
     n_total = n_reg + a.prior_trials if a.log else len(rows) + 3 + a.prior_trials
     for r in rows:
         r["dsr"] = deflated_sharpe(r["sr_pp"], r["n_obs"], n_total, var_reg, r["skew"], r["kurt"])

@@ -26,6 +26,12 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
   (each step holds one account's pair; its own worktree, temp dir, cache, push; `!cancelled()`); paper-trade and the
   labs stay one job per slot (OPG / close windows: a slow or hung slot must never delay another's orders).
 
+- 2026-11-18: **DSR variance rule + stress-band rule + prereg-required logging** (Claude, gap G9). DSR: N = whole
+  registry; V = the candidate's class only (daily-bar vs intraday/auction rows; monthly/IC rows never), per-family V
+  rejected (too lenient); no past verdict flips. Stress bands: 63-session blocks, band = worse of p99 and the deepest
+  real episode. `log_trial` refuses trial rows without a committed prereg (exempt: rerun/walk_forward/stress/
+  methodology). [rules](research/topics/validation-methods.md), [README rule 12](research/README.md)
+
 - 2026-11-18: **Jeff pre-approves improvements** ("yes to all future ideas that would improve the bot"; also yes to the
   G10 options archive using the read-only paper data key). Claude no longer asks about engineering/research choices or
   paper/data-only keys; still asks for real money, new spending, live-account settings (CLAUDE.md §3/§4). No scheduled
@@ -35,6 +41,11 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 - 2026-11-18: **Standing order (Jeff): keep improving the bot at a professional level until a book beats SPY, then keep
   going to widen the gap.** Never "done": each session with no direct ask picks the top item from the improvement
   queue (gap analysis G5+, long-history reruns of near-misses, implementation-change track), under §6 rules unchanged.
+
+- 2026-11-19: **ETF flow reversal (EFR-1) closed for sector SPDRs** (Claude). One pre-registered run: 50% SPY + 50% in
+  the 3 sector SPDRs with the largest 1-month share outflows (SSGA shares, lag 1 session), pooled 2006–22: −0.78 pp/yr
+  vs SPY, SPA p 0.73, IC ≈ 0, DEV −2.45 pp; not "underpowered" (negative estimate). No slot/config/gate change
+  ([results](research/results/etf-flow-reversal.md)).
 
 - 2026-11-18: **GTAA-5 closed as a duplicate, no run, 0 trials** (Claude): Faber's 5-ETF 10-month-SMA sleeve is a
   lookback/weighting variant of the tested etf_trend family (4 of 5 assets in R3-2, VNQ in R5-1); no free DBC proxy
@@ -224,15 +235,11 @@ Newest first, one line each; the full text is behind each [full] link. 2026-11-0
   the morning run, sharing its per-slot concurrency group): dispatch it at night instead; per-slot lease claims and
   pushes contend at 13:06 (54–85 s claims push jobs past the minute: ~5 min/weekday); pytest-xdist for the 7-min suite
   (~3 min per verification / self-test; new dev dependency).
-- [ ] **DSR variance is dominated by the intraday rows** (Sharpe −2.6 … +0.2), so DSR ≈ 0 for any daily ETF/stock
-      trial. `trial_stats()`: apply the decided variance rule (daily-return rows only) and consider per-family
-      variance (keep N global). Needs a written decision before the next DSR-based verdict
-      (research/topics/results-rounds2-3.md → Round 3).
 
 ### Exploration ideas (each needs its own prereg; none urgent; full text: [open items][o11])
 
-- [ ] **G5 archive → earliest tests** ([note](research/topics/forward-data-archive.md)): ETF flow reversal on SPDR
-      sectors is testable **now** on SSGA's free history (new prereg, DEV only); FINRA short-volume veto: DEV 2018-08+
+- [ ] **G5 archive → earliest tests** ([note](research/topics/forward-data-archive.md)): ~~ETF flow reversal on SPDR
+      sectors~~ done 2026-11-19 (EFR-1 ❌); FINRA short-volume veto: DEV 2018-08+
       now (low power), clean forward 2027-11; Form 144 retained-shares and borrow-fee veto: forward from 2027-11.
       Check the archive grows (paper-reports `data/forward/*`) at the 2026-12 monthly roll-over; size review 2027-11.
 - [ ] **TM-B investable momentum (candidate, grade B, from LH 2026-11-19):** French VW winner decile × 20%-vol brake
@@ -298,17 +305,13 @@ Moved there on 2026-11-08: lease contention fix, items dated 11-01..11-04.
 Moved there on 2026-11-12: post-open 09:42 dispatch, weekly review 11-06, late-cron cut, duplicate monitor removed.
 Moved there on 2026-11-18: fixed Known Bugs (weekly-report dates, budget-RED releases, lab close entries, wide IEX quotes, EW band/DEEPHIST, monitor date pin).
 
+- 2026-11-19: **EFR-1 ETF flow reversal** (prereg `etf-flow-reversal.md`, `scripts/etf_flow_reversal.py`, new
+  `data/ssga_shares.py` + strategy + tests; 12 trials, N 729 → 741): SSGA history starts 2006-05-31; a row dated t is
+  public before the t+1 open (lag 1 used, lag 2 checked); broken 2014-10-07 rows cleaned point-in-time. ❌ → Decisions.
 - 2026-11-19: **LH long-history near-miss family** (prereg `research/prereg/long-history-near-misses.md`, run by
   `scripts/long_history_near_misses.py`, tests `tests/test_long_history_near_misses.py`; 21 trials + 2 reruns, N 708 → 729):
   C3 growth-trend 1961–92 ❌ (10.4% vs 10.7%, DD −27% vs −46%); GP top quintile 1963–89 ❌ (+1.9 pp, SPA 0.11, DD deeper);
   TM-B vol-scaled momentum winners 1927–89 ✅ all bars (14.8% vs 9.8%), grade B, caveats → Backlog candidate. Holdout untouched.
-- 2026-11-18: **G5 forward-data archive** (`data/forward_archive.py`, `tests/test_forward_archive.py`; fail-soft keyless
-  monitor step after borrow fees, ~75 KB/day on paper-reports `data/forward/`): FINRA CNMS short volume (revisions kept),
-  EDGAR Form 144 index, SPDR ETF shares outstanding; iShares skipped (HTML gate), Alpaca options skipped (keys = Jeff
-  item) → [forward-data-archive](research/topics/forward-data-archive.md). No trials. monitor.yml changed: one release
-  verification due with the next batch.
-- 2026-11-18: **Backlog condensed**: 38 lower-priority open items moved verbatim to [docs/BACKLOG_LATER.md](docs/BACKLOG_LATER.md)
-  (live list, not history); dropped the done FWD-FED-1 setup item (routine live, fed-score PRs merging). ISSUES.md ≈ 29.5k.
 - 2026-11-18: **ISSUES.md self-prunes** (Jeff: "it should be self pruning"): `scripts/prune_issues.py` via
   `.githooks/pre-commit` (re-run `./scripts/setup.sh` on older clones); restored the `[full]`/`[h11]` link targets lost in
   24660260. Backlog condensing (≈ 14k chars) next, after the two running research branches merge.

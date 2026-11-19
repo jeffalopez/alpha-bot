@@ -38,7 +38,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--set", choices=["b1", "round4", "round5"], default="b1")
     ap.add_argument("--paths", type=int, default=10_000)
-    ap.add_argument("--block", type=int, default=21)
+    ap.add_argument("--block", type=int, default=63)   # G9b rule 2026-11-18 (was 21)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out", type=Path, default=None)
     a = ap.parse_args()

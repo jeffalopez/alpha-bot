@@ -9,12 +9,13 @@ Trials (pre-registered 2026-10-31, see research/topics/results-round1.md):
   C1 best_A_voltarget (the A trial with the best DEV Sharpe, scaled by the B1 rule).
 
 Needs `scripts/build_stock_inputs.py` to have been run. Never touches the holdout.
+These trials predate prereg files: any new logged run needs `--prereg <id>` (a committed research/prereg/<id>.md,
+`research.check_prereg`); `--stress` rows are exempt.
 """
 from __future__ import annotations
 
 import argparse
 import json
-import math
 import os
 from pathlib import Path
 
@@ -104,13 +105,10 @@ def subperiods(run: R.DevRun) -> dict:
     return out
 
 
-def dsr_for(s: dict, family: list[str] | None = None) -> tuple[float, int]:
-    t = R.load_trials()
-    t = t[t["kind"] != "walk_forward"]
-    if family is not None:
-        t = t[t["strategy"].isin(family) & (t["kind"] != "stress")]
-    sr = pd.to_numeric(t["sharpe"], errors="coerce").dropna() / math.sqrt(R.TRADING_DAYS)
-    n, var = len(t), float(sr.var()) if len(sr) > 1 else 0.0
+def dsr_for(s: dict, family: list[str] | None = None, registry: Path | None = None) -> tuple[float, int]:
+    """DSR under the house rule (`research.trial_stats`: N = the whole registry, V = daily-class rows); with
+    `family`, N and V of that family's rows only (context, not the house number)."""
+    n, var = R.trial_stats(registry, strategy=family)
     sk, ku = s["moments"]
     return R.deflated_sharpe(s["sr_pp"], s["n_obs"], n, var, sk, ku), n
 
@@ -121,10 +119,13 @@ def main() -> None:
     ap.add_argument("--stress", default="", help="labels to rerun at 10 and 20 bps (kind=stress)")
     ap.add_argument("--c1-base", default="", help="override: A strategy name for C1 (else best A by Sharpe)")
     ap.add_argument("--notes", default="")
+    ap.add_argument("--prereg", default=None, help="committed research/prereg/<id>.md the logged rows belong to")
     ap.add_argument("--out", default="research_library_results.pkl")
     ap.add_argument("--no-spy-total-return", action="store_true",
                     help="use Alpaca's SPY as-is (misses 2 DEV dividends, ~15 bp/yr low); default patches it")
     a = ap.parse_args()
+    if a.prereg:
+        R.use_prereg(a.prereg)
     stocks, stock_cash, spy_panels, inputs, delist, uni = load_data(not a.no_spy_total_return)
     fund = {"signals": inputs["signals"]}
     hit = delist[delist["reason"] != ""]
