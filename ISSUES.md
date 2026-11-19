@@ -286,7 +286,8 @@ Moved there on 2026-11-18: fixed Known Bugs (weekly-report dates, budget-RED rel
   branch ≤ 30 days old that has no PR in any state and whose file isn't on main, only after the same `check`
   (score-only diff + validator), then merges it through the normal path, re-checked; a closed PR is never reopened;
   (2) `ai_analyst.md` / `fed_reader.md` step 6: always run after a push, retry 3× (idempotent), report "PR not
-  opened". **Main session: update the FWD-AI-1 and Fed reader routine prompts to match** (next400 reads the file).
+  opened". No routine update needed: all three score routines read their instructions from origin/main at run time
+  (checked 2026-11-18).
 
 - 2026-11-18: **B1 deployment row recorded** (`research/deployments.csv` `B1-paper-1`, release sha 9bd8a4d, BIL cash) with
   its quarterly review bands. Stress block-length check (`reports/stress/spy_voltarget_block63/_block126.md`): B1's p99
