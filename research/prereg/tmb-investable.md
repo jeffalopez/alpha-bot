@@ -188,3 +188,24 @@ any capital (CLAUDE.md §4, §6).
 
 Step 1: 1 row (`dev`, tracking check, no Sharpe). Step 2 (only if step 1 passes): 8 family rows at 10 bps (`dev`) +
 main @ 20 bps (`stress`) = 9. **Total 1 or 10 rows.** A re-run of this identical spec logs `kind="rerun"`.
+
+## Amendment A (2026-11-19, after the coverage-only `--dry-run`, before any return statistic)
+
+The first `--dry-run` printed only coverage counts and the top-10 caps on three dates. It showed two market-cap
+data errors, fixed here before any return was computed (data-integrity fixes; no bar, window or parameter changes):
+
+1. **Foreign private issuers are excluded** (latest periodic filing known at d is a 20-F / 40-F). Their 20-F share
+   count is in ordinary shares, not ADSs, so cap × ADS price was wrong by the ADS ratio (TSM showed $2.83 T at
+   2020-12-31 vs ≈ $0.57 T true; HSBC and DEO in the top 10 likewise). This also matches French / CRSP, whose
+   portfolios hold share codes 10 and 11 only (no ADRs, no foreign-incorporated 40-F listings). ≈ 123 names, ≈ 47
+   per decision.
+2. **Source 2 also accepts** us-gaap `WeightedAverageNumberOfShareOutstandingBasicAndDiluted` (loss-making filers
+   use it instead of `…Basic`) and then `WeightedAverageNumberOfDilutedSharesOutstanding`, in that priority, latest
+   period end first.
+3. **Second integrity rule:** a cap below half the name's 60-session median daily dollar volume (> 50%/day median
+   turnover) is a share-unit error (e.g. Class-A-equivalent shares priced at a B share) → ineligible.
+
+After the fixes (second `--dry-run`): ≈ 883–907 eligible names with a cap per decision; sources: filing share count
+67,485 cells, weighted-average shares 5,520, public float 410; no cap 2,588, implausible 182 + 57, no CIK 1,220,
+duplicate share classes 524. Top caps now match public figures (2020-12-31: AAPL $2.26 T, MSFT $1.68 T, AMZN
+$1.63 T, GOOG $1.19 T, META $0.78 T, TSLA $0.67 T).
