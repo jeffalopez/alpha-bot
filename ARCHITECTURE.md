@@ -256,9 +256,8 @@ Runner flow (venues A/B, the daily cloud research engineer, prereg checks, data 
 ```
 weekday 07:15 UTC / dispatch / push editing .github/workflows ─► concurrency `release` (never cancels a run)
   ├─ workflows (push runs only): workflow-structure tests (never budget-skipped)
-  ├─ tests: released / rollback hold / docs-only? ─► budget guard (--job release) ─► YAML parse, ruff, pytest
-  │    └─► slot ×7 / lab ×2 / rest: dry runs on a detached copy of paper-reports, each slot's own keys
-  │          (live.py + monitor; daylab run + monitor; virtual, combined)
+  ├─ tests: released / rollback hold / docs- or score-only (not push, not force)? ─► budget guard ─► parse, ruff, pytest
+  │    └─► dryrun (ONE job: a step per slot + lab, step-scoped keys, own detached copy) / rest (virtual, combined)
   └─► promote (ALL succeeded, ref = main): scripts/promote_release.sh ─► one atomic tag push:
         refs/tags/release/history/<UTC>-run<id> (append-only record) + last-green (force-moved, tags only)
 trading job (paper-trade, daylab, monitor, optional; Mac fallback): checkout ─► release.py resolve
@@ -278,7 +277,7 @@ visibility: LOG `release_hold` (the tag's `rollback:` annotation, in each job re
 
 ### Live paper trading (`.github/workflows/paper-trade.yml`)
 
-Engine flow (12:50 run, 13:50 retry and 14:45 post-open leg behind the keyless gate, reconcile, data checks, never-borrow clip, orders, shadow, virtual): [archived detail](./docs/history/architecture-detail-2026-11-02.md#live-paper-trading-githubworkflowspaper-tradeyml)
+Engine flow (dispatched morning + post-open runs, one matrix job per slot; late 12:50 backup cron behind the gate, reconcile, data checks, never-borrow clip, orders, shadow, virtual): [archived detail](./docs/history/architecture-detail-2026-11-02.md#live-paper-trading-githubworkflowspaper-tradeyml)
 
 The engine reads `state/<slot>/HALT_SAFE|DEGRADE` (stop after the order checks, status `held`) and `RESYNC`
 (trade toward the current target on the next run, reason `resume`).
@@ -291,7 +290,9 @@ Entry venue on paper (2026-11-03, `paper_close_style: day_limit_late`: one late 
 
 ### Monitoring (`.github/workflows/monitor.yml`, weekdays 21:30 UTC)
 
-Monitor flow (self-test, per-slot checks, tiers and flags, lab monitors, budget, combined health; tier clearing rules): [archived detail](./docs/history/architecture-detail-2026-11-02.md#monitoring-githubworkflowsmonitoryml-weekdays-2130-utc)
+Jobs (2026-11-18): keyless `selftest` gate ─► ONE `slots` job (a step per slot + lab: its own keys, fresh
+paper-reports worktree, own push; `!cancelled()`) ─► keyless `combined`. Monitor flow (self-test, per-slot checks,
+tiers and flags, lab monitors, budget, combined health; tier clearing rules): [archived detail](./docs/history/architecture-detail-2026-11-02.md#monitoring-githubworkflowsmonitoryml-weekdays-2130-utc)
 
 ### Actions minute budget (`ops/budget.py`, `config/budget.yml`)
 
@@ -350,11 +351,11 @@ Versions are locked with hashes in `requirements.txt` (runtime) and `requirement
 | `config/paper_slots.yml` | Slots 1–9 (strategy, params, account, key variables, order policy; optional `vehicles` map, unused on paper) and virtual tests (FWD-AI-1 top-100 pair from 2026-10-30; FWD-AI-2 next-400 pair + top-100 diagnostics from 2026-11-30). |
 | `config/budget.yml` | Optional-job priority list, costs, and the `research_run` switch. |
 | `config/expected_bands.json` | Expected-range bands per slot (built by `scripts/build_expected_bands.py`). |
-| `.github/workflows/paper-trade.yml` | Weekday pre-open paper run per trading slot, the gated post-open buy leg (14:45 UTC), prewarm, virtual forward tests. |
+| `.github/workflows/paper-trade.yml` | Pre-open paper run per trading slot (one job each), the post-open leg, prewarm, virtual forward tests. |
 | `.github/workflows/daylab.yml` | Day-trade lab runs (slots 4, 7); essential, never budget-guarded. |
-| `.github/workflows/monitor.yml` | After-close self-test, per-slot monitor, lab monitor, budget, combined, borrow-fee + forward-data archives. |
+| `.github/workflows/monitor.yml` | After-close self-test, every slot + lab monitor (one job), keyless budget/combined/archives. |
 | `.github/workflows/optional.yml` | Optional jobs dispatched by the surplus planner (`intraday` dry runs, `thorough` tests). |
-| `.github/workflows/release.yml` | Verifies main pre-market on weekdays / on dispatch / on workflow edits (tests + every slot/lab dry run); moves `last-green` only if all pass. |
+| `.github/workflows/release.yml` | Verifies main (pre-market, dispatch, workflow edits): tests + every slot/lab dry run; moves `last-green` only if all pass. |
 | `.github/workflows/research-run.yml` | Optional venue B for the research runner (fallback of `sandbox-run`): read-only `research` job on the research branch, push-only `publish` job. |
 | `scripts/research_dispatch.py` | Cloud research engineer's helper (stdlib): local prereg/branch checks; `sandbox-run` (default venue: the runner in the routine's own session, scrubbed env + empty HOME, commits the publish job's files; exit 6 = no data, fall back); budget pre-check, dispatch + poll research-run.yml, artifact, draft PR; exit 75 = try tomorrow. |
 | `ops/routines/research_engineer.md` | The daily cloud routine's prompt and settings (model, schedule, tools, network). |

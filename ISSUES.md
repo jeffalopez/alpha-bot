@@ -21,6 +21,11 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 ## 📌 Decisions made
 
+- 2026-11-18: **Actions minutes, round 3: merge per-slot jobs only where no slot waits on another's clock** (Claude).
+  monitor.yml's 9 slot/lab jobs and release.yml's 9 dry-run jobs are now steps of one job each, keys step-scoped
+  (each step holds one account's pair; its own worktree, temp dir, cache, push; `!cancelled()`); paper-trade and the
+  labs stay one job per slot (OPG / close windows: a slow or hung slot must never delay another's orders).
+
 - 2026-11-18: **Jeff pre-approves improvements** ("yes to all future ideas that would improve the bot"; also yes to the
   G10 options archive using the read-only paper data key). Claude no longer asks about engineering/research choices or
   paper/data-only keys; still asks for real money, new spending, live-account settings (CLAUDE.md §3/§4). No scheduled
@@ -116,6 +121,9 @@ Newest first, one line each; the full text is behind each [full] link. 2026-11-0
 - [ ] **Spend, only at go-live (now a precondition, not optional): GitHub Pro (about $4/month)**, then a `protect`
       ruleset, a `live` environment on a PR-only `live` branch, and live keys never on the Mac (security review
       #1, `docs/GO_LIVE.md` Part C). Nothing to do until go-live; click-by-click steps: [full][o11]
+      (2026-11-18 minutes cut: a normal month now projects ≈ 1,000–1,050 of the 2,000 free minutes, so Pro is not
+      needed earlier; Claude recommends against making the repo public for unlimited minutes: it would publish the
+      strategy/research code and the paper account numbers.)
 - [ ] **Optional, low priority:** a deploy key that can only touch this repo for the Mac, and a data-only paper
       account (keys `ALPACA_DATA_*`) for price reads that use slot1's trading keys today. [full][o11]
 - [ ] **Optional, low priority (G10 options archive):** OK to give the forward-data archive a read-only Alpaca data key
@@ -196,6 +204,10 @@ Newest first, one line each; the full text is behind each [full] link. 2026-11-0
 - [ ] **slot5 fund-closure contingency, rest** (weekly scout 2026-11-15): add a cheap EDGAR full-text check for 497
   liquidation supplements naming slot5's five funds to weekly maintenance (early warning only; the fallback itself is
   tested, Done 2026-11-18).
+- [ ] **Actions minutes, next candidates** (2026-11-18 cut): the prewarm cron fires 7–8 h late (≈13:00 UTC, on top of
+  the morning run, sharing its per-slot concurrency group): dispatch it at night instead; per-slot lease claims and
+  pushes contend at 13:06 (54–85 s claims push jobs past the minute: ~5 min/weekday); pytest-xdist for the 7-min suite
+  (~3 min per verification / self-test; new dev dependency).
 - [ ] **DSR variance is dominated by the intraday rows** (Sharpe −2.6 … +0.2), so DSR ≈ 0 for any daily ETF/stock
       trial. `trial_stats()`: apply the decided variance rule (daily-return rows only) and consider per-family
       variance (keep N global). Needs a written decision before the next DSR-based verdict
@@ -277,6 +289,17 @@ Moved there on 2026-11-02 (merge-scores session): close-review dashboard fixes, 
 Moved there on 2026-11-08: lease contention fix, items dated 11-01..11-04.
 Moved there on 2026-11-12: post-open 09:42 dispatch, weekly review 11-06, late-cron cut, duplicate monitor removed.
 Moved there on 2026-11-18: fixed Known Bugs (weekly-report dates, budget-RED releases, lab close entries, wide IEX quotes, EW band/DEEPHIST, monitor date pin).
+
+- 2026-11-18: **Actions minutes cut ~250/month** (budget RED: 1,593 used by 11-18, essential projected 1,904; measured
+  per-job times from the Actions API). (1) monitor.yml: `selftest` → ONE `slots` job (a step per trading slot + lab,
+  own keys in the step env, own fresh paper-reports worktree + push, so a failed push/conflict never reaches the next
+  slot; drilled in `tests/test_chaos_push.py`) → keyless `combined` (slot4's keys left it): ~11 → ~5 billed min a
+  weekday. (2) release.yml: `slot` ×7 + `lab` ×2 → one `dryrun` job (fail-fast as before): ~19 → ~12 per verification;
+  a dispatch now takes the docs-/score-only shortcuts too (`force=true` verifies anyway). (3) paper-trade.yml: the 13:50
+  retry cron dropped (all November crons fired 7–9 h late: a billed no-op behind the late gate; 12:50 stays as backup).
+  (4) budget.py: the profile counts non-practice dispatches (the real trading runs since 11-08; it counted only late
+  crons), measures the last 7 weekdays, ignores 0-minute legs; priors and RELEASE_COST (16 → 13) updated. Expected
+  normal month ≈ 1,000–1,050 incl. ~8 verified releases (was ≈ 1,300). Not merged: paper/lab matrix legs (timing).
 
 - 2026-11-18: **B1 deployment row recorded** (`research/deployments.csv` `B1-paper-1`, release sha 9bd8a4d, BIL cash) with
   its quarterly review bands. Stress block-length check (`reports/stress/spy_voltarget_block63/_block126.md`): B1's p99
