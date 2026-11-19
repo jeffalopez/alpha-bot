@@ -377,8 +377,13 @@ def parse(path: Path | str, *, strict: bool = True) -> Prereg:
     elif data.get("source") == "alpaca_universe":
         if not isinstance(data.get("universe_size", 500), int):
             errors.append("data.universe_size: an integer")
-        if set(data) - {"source", "universe_size"}:
-            errors.append(f"data: unknown keys {sorted(set(data) - {'source', 'universe_size'})}")
+        if data.get("universe_tag", "") not in ("", "v2", "v2_2000"):
+            errors.append("data.universe_tag: '' (v1 build), v2 or v2_2000 (EDGAR survivorship builds)")
+        if data.get("delisting") not in (None, "edgar"):
+            errors.append("data.delisting: edgar (EDGAR end-reason haircut) or omitted")
+        keys = {"source", "universe_size", "universe_tag", "delisting"}
+        if set(data) - keys:
+            errors.append(f"data: unknown keys {sorted(set(data) - keys)}")
     if raw.get("benchmark") != "SPY":
         errors.append("benchmark: only SPY (buy-and-hold) is supported (CLAUDE.md §4)")
     costs = raw.get("costs", {})

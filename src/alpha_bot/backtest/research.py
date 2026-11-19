@@ -738,14 +738,29 @@ def load_strategy_modules() -> None:
             importlib.import_module(f"alpha_bot.strategies.{mod.name}")
 
 
-def load_research_panels(universe_size: int = 500, loader: Callable | None = None) -> tuple[Panels, str]:
+def load_research_panels(universe_size: int = 500, loader: Callable | None = None, *, tag: str = "",
+                         delisting: str | None = None) -> tuple[Panels, str]:
+    """Alpaca universe panels for research. Defaults reproduce every logged row (v1 build, no haircut).
+    `tag="v2"` (or "v2_2000" for the top 2000) loads the EDGAR-augmented survivorship build; `delisting="edgar"`
+    clips to DEV and applies the delisting haircut with EDGAR end reasons and `EDGAR_HAIRCUTS`. New
+    pre-registrations use both (research/topics/survivorship-universe.md → Research defaults, 2026-11-18)."""
     if loader is not None:
         return loader(), "custom"
+    if delisting not in (None, "edgar"):
+        raise ValueError(f"delisting must be None or 'edgar', got {delisting!r}")
     import dotenv
     dotenv.load_dotenv(os.path.expanduser("~/alpha-bot/.env"))
     from alpha_bot.data.universe import load_universe
-    ud = load_universe(universe_size)
-    return ud.panels, f"alpaca_top{universe_size}_mdv60_px5_{ud.info.get('end', '')}"
+    ud = load_universe(universe_size, tag=tag)
+    uni = f"alpaca_top{universe_size}{tag}_mdv60_px5_{ud.info.get('end', '')}"
+    panels = ud.panels
+    if delisting == "edgar":
+        from alpha_bot.backtest.delisting import EDGAR_HAIRCUTS, apply_delisting_haircut, edgar_end_reason
+        panels, _ = clip_to_dev(panels)
+        panels, _ = apply_delisting_haircut(panels, ud.raw_close.loc[: panels.index[-1]],
+                                            end_reason=edgar_end_reason, haircut_by_reason=EDGAR_HAIRCUTS)
+        uni += "+haircut30/55edgar"
+    return panels, uni
 
 
 def main(argv: list[str] | None = None) -> None:

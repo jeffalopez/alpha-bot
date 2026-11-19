@@ -226,6 +226,25 @@ def test_candidates_reject_etfs_adrs_from_any_source():
     assert not syms & {"GSK", "SPYM", "SPLG", "QQQ"}
 
 
+@pytest.mark.parametrize("name,common", [
+    ("Energy Transfer LP Common Units", True),
+    ("Plains GP Holdings, L.P. Class A Units representing Limited Partner Interests", True),
+    ("Star Group, L.P. Common Units Representing Limited Partner Interest", True),
+    ("Brookfield Infrastructure Partners L.P. Limited Partnership Units", True),
+    ("Apple Inc. Common Stock", True),
+    ("Gores Holdings X, Inc. Units", False),                         # SPAC unit
+    ("Reinvent Technology Partners Z Units, each consisting of one Class A ordinary share", False),
+    ("ToughBuilt Industries, Inc. Class A Units", False),            # IPO unit, not an LP/LLC
+    ("Duke Energy Corporation Corporate Units", False),              # equity-unit bundle
+    ("PermRock Royalty Trust Trust Unit", False),
+    ("Energy Transfer LP 9.250% Series I Fixed Rate Perpetual Preferred Units", False),
+    ("Grayscale Avalanche Staking ETF Common Units of Fractional Undivided Beneficial Interest", False),
+])
+def test_is_common_keeps_mlp_common_units(name, common):
+    from alpha_bot.data.universe import _is_common
+    assert _is_common(name) is common
+
+
 def test_reconcile_adjusted_repairs_bad_adjustment_and_splits_ticker_transfer():
     idx = pd.bdate_range("2019-01-01", periods=6)
     raw = pd.DataFrame({"close": [94.0, 95, 83.4, 82, 82, 81]}, index=idx)

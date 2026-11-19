@@ -225,10 +225,10 @@ class DataProvider:
         d.meta = {**d.meta, "calendar": d.index}
         return d
 
-    def alpaca(self, universe_size: int):
+    def alpaca(self, universe_size: int, **kw):
         from alpha_bot.backtest.research import load_research_panels
 
-        return load_research_panels(universe_size)
+        return load_research_panels(universe_size, **kw)
 
     def deep(self, end: pd.Timestamp) -> dict:
         from alpha_bot.data import deephist as dh
@@ -531,7 +531,9 @@ class Runner:
                     d = self.provider.country(c, w.end, extend)
                     datasets.append((c, d, f"longhist_yahoo_{c}+CASH(DTB3)"))
             elif src == "alpaca_universe":
-                d, uni = self.provider.alpaca(int(pr.data.get("universe_size", 500)))
+                kw = {k: pr.data[k] for k in ("universe_tag", "delisting") if pr.data.get(k)}
+                kw = {("tag" if k == "universe_tag" else k): v for k, v in kw.items()}
+                d, uni = self.provider.alpaca(int(pr.data.get("universe_size", 500)), **kw)
                 d = d.clip(end=w.end)
                 datasets.append((None, d, uni))
             else:

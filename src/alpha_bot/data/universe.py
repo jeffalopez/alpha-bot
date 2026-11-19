@@ -49,10 +49,19 @@ LISTED_EXCHANGES = {"NYSE", "NASDAQ", "AMEX"}
 
 _NOT_COMMON = re.compile(
     r"\bETF\b|\bETN\b|\bETP\b|\bFund\b|iShares|SPDR|ProShares|Direxion|Invesco|Vanguard|WisdomTree|Grayscale|"
-    r"\bTrust, Series\b|\bIndex\b|Warrant|\bRights?\b|\bUnits?\b|Preferred|Depositary|\bADR\b|\bADS\b|"
+    r"\bTrust, Series\b|\bIndex\b|Warrant|\bRights?\b|Preferred|Depositary|\bADR\b|\bADS\b|"
     r"Debenture|\bNotes?\b|\d+(\.\d+)?%|Acquisition Corp|Bitcoin|Ether",
     re.IGNORECASE,
 )
+# "Units" usually means a SPAC unit (share + warrant), a trust unit or an equity-unit bundle (not common stock), but
+# MLPs and LLCs list their common equity as units: "Energy Transfer LP Common Units", "Plains GP Holdings, L.P. Class A
+# Units representing Limited Partner Interests", "Brookfield Infrastructure Partners L.P. Limited Partnership Units".
+# Those are allowed; preferred units are still caught by `_NOT_COMMON` ("Preferred", "%"). Fixed 2026-11-18: the old
+# blanket `\bUnits?\b` dropped ET after 2018-10 (research/topics/survivorship-universe.md).
+_UNITS = re.compile(r"\bUnits?\b", re.IGNORECASE)
+_EQUITY_UNITS = re.compile(r"\b(?:Common|Limited Partnership)\s+Units?\b(?!\s+of\b)"
+                           r"|\b(?:L\.P\.|LP|LLC)\b.{0,30}\bClass [A-Z]\s+Units?\b(?!\s+of\b)"
+                           r"|\bUnits?\s+representing\s+limited\s+partner", re.IGNORECASE)
 
 # Large US companies delisted (acquired, taken private, failed) 2016–2023 that are missing
 # from Alpaca's asset list but still have bars. Hand-maintained; see the module docstring.
@@ -80,7 +89,11 @@ class UniverseData:
 
 # ---------------------------------------------------------------- candidates
 def _is_common(name: str) -> bool:
-    return not (name and _NOT_COMMON.search(name))
+    if not name:
+        return True
+    if _NOT_COMMON.search(name):
+        return False
+    return not _UNITS.search(name) or bool(_EQUITY_UNITS.search(name))
 
 
 def candidate_symbols(assets: dict[str, list[dict]], corporate_actions: dict[str, str] | list[str] | None = None,

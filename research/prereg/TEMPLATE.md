@@ -11,7 +11,7 @@ strategy: alpha_bot.strategies.<module>:<Class>
 params: {}                             # overrides of the class's default_params
 free_params: []                        # ≤ 3 names, each a literature default (§4)
 plateau: true                          # also run every free param at x0.75 / x1.25 (§5, logged trials)
-data: {source: longhist, symbols: [SPY, CASH], extend: true}   # or {source: alpaca_universe, universe_size: 500}
+data: {source: longhist, symbols: [SPY, CASH], extend: true}   # or {source: alpaca_universe, universe_size: 500, universe_tag: v2, delisting: edgar}
 benchmark: SPY
 costs: {base_bps: 5, stress_bps: [10, 20], gate_bps: 10}
 speed_limit_basis: excess              # excess | absolute (risk-reduction sleeve)

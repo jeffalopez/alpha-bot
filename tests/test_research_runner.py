@@ -144,6 +144,8 @@ def test_valid_front_matter_parses_with_defaults(tmp_path):
     ({"kind": "rerun"}, "rerun_of"),
     ({"benchmark": "QQQ"}, "only SPY"),
     ({"data": {"source": "alpaca_universe", "universe_size": 500}}, "only the DEV window"),
+    ({"data": {"source": "alpaca_universe", "universe_tag": "v9"}}, "data.universe_tag"),
+    ({"data": {"source": "alpaca_universe", "delisting": "crsp"}}, "data.delisting"),
 ])
 def test_schema_refusals(tmp_path, patch, needle):
     fm = {**BASE, **patch}
@@ -151,6 +153,20 @@ def test_schema_refusals(tmp_path, patch, needle):
         fm["bars"] = [b for b in BASE["bars"] if b["metric"] not in ("spa_p",)]
     errs = P.validate(write_prereg(tmp_path / "x.md", fm))
     assert errs and any(needle in e for e in errs), errs
+
+
+def test_alpaca_universe_accepts_survivorship_keys(tmp_path):
+    fm = {**BASE, "windows": [w for w in BASE["windows"] if (w if isinstance(w, str) else w["name"]) == "DEV"],
+          "data": {"source": "alpaca_universe", "universe_size": 500, "universe_tag": "v2", "delisting": "edgar"}}
+    fm["bars"] = [b for b in BASE["bars"] if b.get("window", "DEV") == "DEV"]
+    errs = P.validate(write_prereg(tmp_path / "v2.md", fm))
+    assert not any("data" in e for e in errs), errs
+
+
+def test_load_research_panels_rejects_unknown_delisting_rule():
+    from alpha_bot.backtest.research import load_research_panels
+    with pytest.raises(ValueError):
+        load_research_panels(500, delisting="crsp")
 
 
 def test_missing_front_matter_and_missing_keys(tmp_path):

@@ -24,6 +24,15 @@ Optional EDGAR evidence (`end_reason=data.delisted.end_reason`, used by SM-1 sin
 an 8-K Item 1.03 bankruptcy always triggers the haircut, and a merger classification overrides the
 price rule only (not the Q-ticker or known-bankruptcy rules). Without it the rule is unchanged.
 
+Haircut by end reason (2026-11-18, opt-in so every logged result still reproduces): `haircut_by_reason`
+maps an EDGAR end reason to its own haircut. `EDGAR_HAIRCUTS` = 55% for an 8-K Item 1.03 bankruptcy
+(Shumway-Warther 1999: a −55% return corrects CRSP's missing performance-related Nasdaq delisting returns;
+Shumway 1997: those returns are large and negative on NYSE/AMEX too). Price / Q-ticker / known-bankruptcy
+hits without a mapped reason keep `haircut` (30%); a merger never gets one. `edgar_end_reason` is the
+fail-soft lookup (`data.delisted.end_reason`, None on any error). Research default for NEW
+pre-registrations (Claude, 2026-11-18): `end_reason=edgar_end_reason, haircut_by_reason=EDGAR_HAIRCUTS` on
+`load_universe(..., tag="v2")` panels (research/topics/survivorship-universe.md → Research defaults).
+
 Only use this on panels already clipped to the research window: "stops trading" must mean
 "stops before the window ends", which is known at the time.
 """
@@ -44,6 +53,17 @@ KNOWN_BANKRUPTCIES: dict[str, int] = {
     "SIVB": 2023, "FRC": 2023, "SBNY": 2023, "BBBY": 2023, "RAD": 2023,
 }
 DEFAULT_HAIRCUT = 0.30
+# per EDGAR end reason (opt-in): an 8-K Item 1.03 bankruptcy is the clearest "performance" delisting
+EDGAR_HAIRCUTS: dict[str, float] = {"bankruptcy": 0.55}
+
+
+def edgar_end_reason(instrument: str, last_date: pd.Timestamp) -> str | None:
+    """`data.delisted.end_reason`, fail-soft: a lookup failure (no table, bad row) means "no evidence"."""
+    try:
+        from alpha_bot.data.delisted import end_reason
+        return end_reason(instrument, last_date)
+    except Exception:  # noqa: BLE001 - must never stop a backtest; the price rule still applies
+        return None
 
 
 def classify_delistings(panels: Panels, raw_close: pd.DataFrame, min_price: float = 5.0,
@@ -84,11 +104,20 @@ def classify_delistings(panels: Panels, raw_close: pd.DataFrame, min_price: floa
 
 def apply_delisting_haircut(panels: Panels, raw_close: pd.DataFrame, haircut: float = DEFAULT_HAIRCUT,
                             min_price: float = 5.0,
-                            end_reason: Callable[[str, pd.Timestamp], str | None] | None = None
+                            end_reason: Callable[[str, pd.Timestamp], str | None] | None = None,
+                            haircut_by_reason: dict[str, float] | None = None
                             ) -> tuple[Panels, pd.DataFrame]:
     """Return (panels with a haircut bar appended for failed delistings, classification table).
-    `end_reason`: optional EDGAR classifier, see `classify_delistings`."""
+    `end_reason`: optional EDGAR classifier, see `classify_delistings`. `haircut_by_reason`: optional
+    {EDGAR end reason: haircut} for names that get a haircut (others keep `haircut`). The table gains a
+    `haircut` column (0 for names treated as acquisitions)."""
+    for k, v in {"default": haircut, **(haircut_by_reason or {})}.items():
+        if not 0.0 <= float(v) <= 1.0:
+            raise ValueError(f"haircut for {k!r} must be in [0, 1], got {v}")
     info = classify_delistings(panels, raw_close, min_price, end_reason)
+    by = haircut_by_reason or {}
+    info["haircut"] = [(float(by.get(e, haircut)) if isinstance(e, str) else float(haircut)) if r else 0.0
+                       for e, r in zip(info["end_reason"], info["reason"], strict=True)]
     hit = info[info["reason"] != ""]
     if hit.empty:
         return panels, info
@@ -98,7 +127,7 @@ def apply_delisting_haircut(panels: Panels, raw_close: pd.DataFrame, haircut: fl
     for s, r in hit.iterrows():
         i = idx.get_loc(r["last_date"]) + 1
         d = idx[i]
-        px = float(c.at[r["last_date"], s]) * (1 - haircut)
+        px = float(c.at[r["last_date"], s]) * (1 - float(r["haircut"]))
         c.at[d, s], h.at[d, s], lo.at[d, s], v.at[d, s] = px, px, px, 0.0
         o.at[d, s] = np.nan
         if uni is not None:

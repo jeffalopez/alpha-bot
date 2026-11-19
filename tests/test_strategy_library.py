@@ -5,7 +5,12 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from alpha_bot.backtest.delisting import apply_delisting_haircut, classify_delistings
+from alpha_bot.backtest.delisting import (
+    EDGAR_HAIRCUTS,
+    apply_delisting_haircut,
+    classify_delistings,
+    edgar_end_reason,
+)
 from alpha_bot.backtest.vector import Panels, run_vector_backtest
 from alpha_bot.data import stock_inputs as si
 from alpha_bot.data.universe import month_end_sessions
@@ -227,6 +232,36 @@ def test_delisting_classification_and_haircut():
     assert res0.equity.iloc[-1] == pytest.approx(100_000)
     assert res1.equity.iloc[-1] == pytest.approx(85_000)
     assert res1.weights["BUST"].iloc[-1] == 0.0
+
+
+def test_haircut_by_edgar_end_reason():
+    p, raw, idx = _delist_panels()
+    raw["TAKEN"] = 2.0                                # cheap, but EDGAR says merger → no haircut
+    raw.loc[idx[10]:, "TAKEN"] = np.nan
+    reasons = {"BUST": "bankruptcy", "TAKEN": "merger"}
+    hp, info = apply_delisting_haircut(p, raw, end_reason=lambda s, d: reasons.get(s),
+                                       haircut_by_reason=EDGAR_HAIRCUTS)
+    assert info.loc["BUST", "haircut"] == pytest.approx(0.55)
+    assert hp.close.at[idx[10], "BUST"] == pytest.approx(4.5)
+    assert info.loc["TAKEN", "haircut"] == 0.0 and np.isnan(hp.close.at[idx[10], "TAKEN"])
+    # same evidence without the mapping: the old uniform 30%, bit for bit
+    hp0, info0 = apply_delisting_haircut(p, raw, end_reason=lambda s, d: reasons.get(s))
+    assert hp0.close.at[idx[10], "BUST"] == pytest.approx(7.0) and info0.loc["BUST", "haircut"] == 0.30
+    # a price-rule hit with an unmapped reason keeps the default haircut
+    hp1, _ = apply_delisting_haircut(p, raw, end_reason=lambda s, d: "deregistration",
+                                     haircut_by_reason=EDGAR_HAIRCUTS)
+    assert hp1.close.at[idx[10], "BUST"] == pytest.approx(7.0)
+    with pytest.raises(ValueError):
+        apply_delisting_haircut(p, raw, haircut_by_reason={"bankruptcy": 1.5})
+
+
+def test_edgar_end_reason_is_fail_soft(monkeypatch):
+    from alpha_bot.data import delisted
+
+    def boom(*a, **k):
+        raise OSError("no table")
+    monkeypatch.setattr(delisted, "end_reason", boom)
+    assert edgar_end_reason("XYZ", pd.Timestamp("2020-01-01")) is None
 
 
 def test_known_bankruptcy_and_q_ticker():
