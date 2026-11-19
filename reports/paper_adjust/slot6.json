@@ -1,5 +1,5 @@
 {
- "as_of": "2026-11-18",
+ "as_of": "2026-11-19",
  "auction": {
   "auction_orders": 122,
   "expired": 116,
@@ -472,6 +472,30 @@
    "per_share": 0.1,
    "qty": 602.0,
    "symbol": "PBI"
+  },
+  {
+   "amount": 7.1,
+   "ex_date": "2026-11-17",
+   "holdings_source": "broker snapshot after the close",
+   "per_share": 0.05,
+   "qty": 142.0,
+   "symbol": "FTI"
+  },
+  {
+   "amount": 25.11,
+   "ex_date": "2026-11-17",
+   "holdings_source": "broker snapshot after the close",
+   "per_share": 0.81,
+   "qty": 31.0,
+   "symbol": "VRSN"
+  },
+  {
+   "amount": 106.56,
+   "ex_date": "2026-11-18",
+   "holdings_source": "broker snapshot after the close",
+   "per_share": 0.72,
+   "qty": 148.0,
+   "symbol": "AUGO"
   }
  ],
  "fees": [
@@ -586,11 +610,19 @@
    "split_value": 0.0
   },
   "2026-11-17": {
-   "adjusted": 980971.31,
-   "ca_adjusted": 980971.37,
-   "dividends": 315.1,
+   "adjusted": 981003.52,
+   "ca_adjusted": 981003.58,
+   "dividends": 347.31,
    "fees": 0.06,
    "raw": 980656.27,
+   "split_value": 0.0
+  },
+  "2026-11-18": {
+   "adjusted": 974643.16,
+   "ca_adjusted": 974643.22,
+   "dividends": 453.87,
+   "fees": 0.06,
+   "raw": 974189.35,
    "split_value": 0.0
   }
  },
@@ -599,14 +631,14 @@
  "splits": [],
  "strategy": "smallmid_composite",
  "totals": {
-  "adjusted_return": -0.01902869,
-  "ca_adjusted_return": -0.01902863,
-  "days": 12,
-  "dividends": 315.1,
+  "adjusted_return": -0.02535684,
+  "ca_adjusted_return": -0.02535678,
+  "days": 13,
+  "dividends": 453.87,
   "dividends_unknown": 0,
-  "end": "2026-11-17",
+  "end": "2026-11-18",
   "fees": 0.06,
-  "raw_return": -0.01934373,
+  "raw_return": -0.02581065,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-10-30"

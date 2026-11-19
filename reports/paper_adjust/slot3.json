@@ -1,5 +1,5 @@
 {
- "as_of": "2026-11-18",
+ "as_of": "2026-11-19",
  "auction": {
   "auction_orders": 60,
   "expired": 60,
@@ -440,6 +440,14 @@
    "per_share": 0.39,
    "qty": 293.0,
    "symbol": "KR"
+  },
+  {
+   "amount": 31.2,
+   "ex_date": "2026-11-18",
+   "holdings_source": "broker snapshot after the close",
+   "per_share": 0.48,
+   "qty": 65.0,
+   "symbol": "EXPE"
   }
  ],
  "fees": [],
@@ -549,6 +557,14 @@
    "fees": 0,
    "raw": 952136.18,
    "split_value": 0.0
+  },
+  "2026-11-18": {
+   "adjusted": 957275.92,
+   "ca_adjusted": 957275.92,
+   "dividends": 417.25,
+   "fees": 0,
+   "raw": 956858.67,
+   "split_value": 0.0
   }
  },
  "slot": "slot3",
@@ -556,14 +572,14 @@
  "splits": [],
  "strategy": "quality_core",
  "totals": {
-  "adjusted_return": -0.04747777,
-  "ca_adjusted_return": -0.04747777,
-  "days": 12,
-  "dividends": 386.05,
+  "adjusted_return": -0.04272408,
+  "ca_adjusted_return": -0.04272408,
+  "days": 13,
+  "dividends": 417.25,
   "dividends_unknown": 0,
-  "end": "2026-11-17",
+  "end": "2026-11-18",
   "fees": 0,
-  "raw_return": -0.04786382,
+  "raw_return": -0.04314133,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-10-30"
