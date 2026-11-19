@@ -166,18 +166,26 @@ def claim(root: Path, keys: Iterable[str], holder: str, *, ttl: timedelta, git: 
             for k in todo:
                 out[k] = Result("claimed", f"claimed (attempt {attempt})", recs[k])
             return out
-        # drop our unpushed claim only, then re-read on the new base
-        if git("reset", "-q", "--hard", "HEAD~1").returncode or not resync():
+        # drop our unpushed claim only, wait, THEN re-read on the new base
+        if git("reset", "-q", "--hard", "HEAD~1").returncode:
             for k in todo:
-                out[k] = Result("unavailable", "push rejected and the checkout could not re-sync")
+                out[k] = Result("unavailable", "push rejected and the claim could not be undone")
             return out
         # short waits, wide jitter: a rejected push only means another job won this round, so retry soon and
         # spread the contenders apart rather than back off (2026-11-04: 2 s x attempt up to 4 left 2 of 7 slots
         # without a lease after 75 s)
         wait = base_sleep * min(attempt, 2) + random.random() * 2 * base_sleep   # noqa: S311 - jitter, not crypto
         if deadline_s is not None and _time.monotonic() - started + wait > deadline_s:
+            resync()            # fail open on the latest branch, as before
             break
         sleep(wait)
+        # Re-sync AFTER the wait (2026-11-18): fetching before it left a base that was 4-8 s old at the next push,
+        # stale whenever another of the ~9 contenders pushed meanwhile, so each round let only ~one job through
+        # (13:06 claims of 54-85 s). Fetch -> push is now ~2 round trips; the lease rules are unchanged.
+        if not resync():
+            for k in todo:
+                out[k] = Result("unavailable", "push rejected and the checkout could not re-sync")
+            return out
     for k in todo:
         out[k] = Result("unavailable", f"push rejected {attempt} times")
     return out

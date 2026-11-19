@@ -522,3 +522,48 @@ def test_contended_claim_retries_soon_with_wide_jitter_until_the_deadline(tmp_pa
     assert waits and max(waits) <= 4 * 2.0
     assert sum(waits) <= 105
     assert len(waits) >= 15                                           # ~2x the tries the old backoff allowed
+
+
+def test_a_rejected_claim_resyncs_after_its_wait_so_the_next_push_has_a_fresh_base(tmp_path):
+    """2026-11-18 (13:06 claims of 54-85 s): the re-sync ran BEFORE the 2-8 s wait, so the next push almost always
+    left from a base another contender had already moved. Now: reject -> undo -> wait -> fetch/rebase -> push."""
+    (tmp_path / "leases").mkdir()
+    events: list[str] = []
+    pushes = [1, 1, 0]                                                # rejected twice, then lands
+
+    def git(*args):
+        if "reset" in args:
+            lease.path(tmp_path, "slot3").unlink(missing_ok=True)
+        if "push" in args:
+            events.append("push")
+            return subprocess.CompletedProcess(args, pushes.pop(0), "", "")
+        return subprocess.CompletedProcess(args, 0, "", "")
+
+    r = lease.claim(tmp_path, ["slot3"], "github:1.1:slot3", ttl=timedelta(minutes=35), git=git,
+                    resync=lambda: events.append("resync") or True, sleep=lambda s: events.append("sleep"),
+                    now=lambda: datetime(2026, 11, 18, 13, 6, tzinfo=UTC), deadline_s=105)["slot3"]
+    assert r.status == "claimed" and "attempt 3" in r.why
+    assert events == ["push", "sleep", "resync", "push", "sleep", "resync", "push"]
+
+
+def test_concurrent_claims_of_nine_slots_all_land_quickly(remote, tmp_path):
+    """Nine jobs claiming their own slot's lease at once against one paper-reports (a local bare repo): every claim
+    lands, none is 'unavailable', each slot's lease is on the remote."""
+    import threading
+
+    clones = [_clone(remote, tmp_path / f"c{i}") for i in range(9)]
+    res: dict[int, lease.Result] = {}
+
+    def go(i: int) -> None:
+        git = lease._git_in(clones[i])
+        res[i] = lease.claim(clones[i], [f"slot{i}"], f"github:1.1:slot{i}", ttl=timedelta(minutes=35), git=git,
+                             resync=lease._resync(git, "paper-reports", "origin"), base_sleep=0.05,
+                             deadline_s=105)[f"slot{i}"]
+    ts = [threading.Thread(target=go, args=(i,)) for i in range(9)]
+    for t in ts:
+        t.start()
+    for t in ts:
+        t.join()
+    assert {r.status for r in res.values()} == {"claimed"}
+    for i in range(9):
+        assert f"slot{i}" in _remote_file(remote, f"leases/slot{i}.json")
