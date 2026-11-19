@@ -200,3 +200,120 @@ def test_monitor_step_is_fail_soft_keyless_and_committed():
     for d in ("finra_shvol", "form144", "etf_shares"):
         assert f" data/forward/{d}" in runs[i_commit]
     assert step.get("env") is None                                          # keyless: no secrets in this step
+
+
+# ------------------------------------------------------------------ G10 options (Alpaca indicative feed)
+OPT_SPY = (FIX / "options_snapshots_SPY_sample.json").read_bytes()
+STOCK_SNAP = (FIX / "stock_snapshots_sample.json").read_bytes()
+KEYS = {fa.KEY_ENV: "KEYVALUE123", fa.SECRET_ENV: "SECRETVALUE456"}
+
+
+class KeyedWeb:
+    """Records (url, headers); routes on the URL prefix so query details don't need to be spelled out."""
+
+    def __init__(self, routes: dict[str, list[bytes | None]]):
+        self.routes, self.calls = routes, []
+
+    def __call__(self, url, headers=None):
+        self.calls.append((url, headers))
+        for prefix, pages in self.routes.items():
+            if url.startswith(prefix) and pages:
+                return pages.pop(0) if len(pages) > 1 else pages[0]
+        return None
+
+
+def test_monthly_expiries_third_fridays_with_min_dte():
+    assert fa.monthly_expiries(date(2026, 11, 18)) == [date(2026, 12, 18), date(2027, 1, 15)]
+    assert fa.monthly_expiries(date(2026, 12, 10)) == [date(2027, 1, 15), date(2027, 2, 19)]   # Dec 18 is < 14 d
+    assert all(d.weekday() == 4 and 15 <= d.day <= 21 for d in fa.monthly_expiries(date(2027, 3, 1), n=12))
+
+
+def test_parse_option_snapshots_and_spots():
+    rows, token = fa.parse_option_snapshots(OPT_SPY, "SPY", 676.25)
+    assert token is None and len(rows) == 4                                  # the non-OCC key is dropped
+    put = next(r for r in rows if r[2] == "SPY261218P00690000")
+    assert dict(zip(fa.OPTIONS_COLUMNS, put, strict=True)) == {
+        "underlying": "SPY", "spot": "676.25", "contract": "SPY261218P00690000", "expiration": "2026-12-18",
+        "type": "put", "strike": "690", "bid": "6.28", "ask": "6.52", "bid_size": "130", "ask_size": "221",
+        "quote_t": "2026-11-18T21:14:59Z", "last": "6.49", "last_t": "2026-11-18T21:02:36Z", "day_volume": "3967",
+        "iv": "0.2615", "delta": "-0.2016", "gamma": "0.0051", "theta": "-0.24", "vega": "0.5888", "rho": "-0.1262"}
+    deep = next(r for r in rows if r[2] == "SPY261218C00560000")
+    assert deep[14:] == [""] * 6 and deep[11] == ""                          # no IV/greeks/trade: blanks, not errors
+    assert fa.parse_option_snapshots(b"<html>", "SPY", None) is None
+    assert fa.parse_option_snapshots(b'{"message": "forbidden"}', "SPY", None) is None
+    assert fa.parse_spots(STOCK_SNAP) == {"SPY": 676.25, "QQQ": 601.5}
+    assert fa.parse_spots(b"oops") == {} and fa.parse_spots(None) == {}
+
+
+def test_options_archive_point_in_time_keyed_and_once_per_day(tmp_path):
+    web = KeyedWeb({fa.STOCK_SNAP_URL: [STOCK_SNAP], fa.OPTIONS_URL.format(u="SPY"): [OPT_SPY]})
+    [p] = fa.archive_options(tmp_path, web, NOW, underlyings=("SPY", "QQQ"), env=KEYS)
+    assert p == tmp_path / "options" / "2026-11-18.csv.gz"
+    head, df = _read(p)
+    assert "source=alpaca_options_indicative" in head and "fetched_utc=2026-11-18T21:40:00Z" in head
+    assert "KEYVALUE123" not in gzip.decompress(p.read_bytes()).decode()
+    # the Thursday 12-17 daily is dropped (only the listed monthly kept); the fake serves the same page for January,
+    # whose max date is 12-18 again, so each of the 3 contracts appears twice
+    assert set(df["expiration"]) == {"2026-12-18"} and len(df) == 3 * 2
+    assert list(df.columns) == fa.OPTIONS_COLUMNS
+    # keys only as headers, only to Alpaca; strikes bounded around the IEX spot; feed pinned to the free one
+    assert all(h == {"APCA-API-KEY-ID": "KEYVALUE123", "APCA-API-SECRET-KEY": "SECRETVALUE456"} for _u, h in web.calls)
+    assert all(u.startswith(fa.ALPACA_DATA + "/") and "KEYVALUE" not in u for u, _h in web.calls)
+    spy = [u for u, _h in web.calls if "/options/snapshots/SPY" in u]
+    assert len(spy) == 2
+    assert all("feed=indicative" in u and "strike_price_gte=541" in u and "strike_price_lte=811.5" in u for u in spy)
+    assert "expiration_date_gte=2026-12-17&expiration_date_lte=2026-12-18" in spy[0]
+    assert fa.archive_options(tmp_path, web, NOW, underlyings=("SPY",), env=KEYS) == []      # never overwritten
+
+
+def test_options_archive_without_keys_or_data_is_a_quiet_skip(tmp_path, capsys):
+    web = KeyedWeb({})
+    assert fa.archive_options(tmp_path, web, NOW, env={}) == [] and web.calls == []
+    assert "not set; skipped" in capsys.readouterr().err
+    assert fa.archive_options(tmp_path, web, NOW, env={fa.KEY_ENV: "k", fa.SECRET_ENV: "  "}) == []
+    # keys present, but Alpaca refuses / returns junk: no file, no exception
+    web = KeyedWeb({fa.ALPACA_DATA: [b"<html>"]})
+    assert fa.archive_options(tmp_path, web, NOW, underlyings=("SPY",), env=KEYS) == []
+    assert not (tmp_path / "options").exists()
+
+
+def test_options_pagination_is_followed_and_capped(tmp_path):
+    page = OPT_SPY.replace(b'"next_page_token": null', b'"next_page_token": "abc"')
+    web = KeyedWeb({fa.OPTIONS_URL.format(u="SPY"): [page]})                # never-ending pages, no spot
+    [p] = fa.archive_options(tmp_path, web, NOW, underlyings=("SPY",), env=KEYS)
+    opt_calls = [u for u, _h in web.calls if "/options/" in u]
+    assert len(opt_calls) == 2 * fa.OPTIONS_MAX_PAGES and "page_token=abc" in opt_calls[1]
+    assert "strike_price" not in opt_calls[0]                                  # no spot: whole expiry
+    assert p.stat().st_size < 5_000
+
+
+def test_options_is_not_a_default_source():
+    assert "options" in fa.SOURCES and "options" not in fa.DEFAULT_SOURCES
+
+
+def test_http_getter_sends_but_never_logs_headers(capsys):
+    seen = {}
+
+    def opener(req, timeout):
+        seen.update(req.header_items())
+        raise urllib.error.HTTPError(req.full_url, 401, "Unauthorized", {}, None)
+    get = fa.HttpGetter(opener=opener)
+    assert get("https://data.alpaca.markets/x", headers={"APCA-API-KEY-ID": "KEYVALUE123"}) is None
+    assert seen.get("Apca-api-key-id") == "KEYVALUE123"
+    assert "KEYVALUE123" not in capsys.readouterr().err
+
+
+def test_monitor_options_step_is_fail_soft_scoped_and_committed():
+    wf = yaml.safe_load((REPO / ".github" / "workflows" / "monitor.yml").read_text())
+    steps = wf["jobs"]["daylab"]["steps"]
+    runs = [s.get("run", "") for s in steps]
+    i_opt = next(i for i, r in enumerate(runs) if "--sources options" in r)
+    i_fa = next(i for i, r in enumerate(runs) if "alpha_bot.data.forward_archive run" in r)
+    i_commit = next(i for i, r in enumerate(runs) if "push_paper_reports.sh" in r)
+    assert i_fa < i_opt < i_commit
+    step = steps[i_opt]
+    assert step.get("continue-on-error") is True and "always()" in step["if"] and step["timeout-minutes"] <= 2
+    run = step["run"]
+    assert 'grep -q "def archive_options"' in run and run.index("exit 0") < run.index("python -m")
+    assert "timeout 100 " in run and run.rstrip().endswith("|| true")
+    assert " data/forward/options" in runs[i_commit]
