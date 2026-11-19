@@ -95,9 +95,13 @@ def test_cli_and_slot_order_policy(tmp_path):
     p = config_from_args(a, resolve_slot(a)).order_policy
     assert (p.mode, p.collar_pct) == ("collar", 0.03)
     slots = load_slots()
-    assert [(s.order_policy, s.collar_pct) for s in slots.trading_slots().values()] == [
-        ("collar", 0.02), ("collar", 0.02), ("collar", 0.02), ("collar", 0.05), ("collar", 0.02),
-        ("collar", 0.02), ("collar", 0.02)]                       # slots 1, 2, 3, 5, 6, 8, 9
+    # every trading slot collars: 5% on a book holding 2x/3x funds (they gap ~3x as far), else 2% (slot5 today;
+    # slot2 too from its 2026-12-01 switch to SB-3)
+    from alpha_bot.data.levered import FUNDS
+    levered = {f.symbol for f in FUNDS.values()}
+    got = {n: (s.order_policy, s.collar_pct) for n, s in slots.trading_slots().items()}
+    want = {n: ("collar", 0.05 if set(s.symbols or ()) & levered else 0.02) for n, s in slots.trading_slots().items()}
+    assert got == want and got["slot5"] == ("collar", 0.05) and got["slot1"] == ("collar", 0.02)
     a = build_parser().parse_args(["--slot", "slot1", "--root", str(tmp_path)])
     p = config_from_args(a, resolve_slot(a, env={})).order_policy
     assert (p.mode, p.collar_pct, p.max_retries) == ("collar", 0.02, 3)

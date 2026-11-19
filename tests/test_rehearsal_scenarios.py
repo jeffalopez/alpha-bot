@@ -370,7 +370,7 @@ def test_monitor_before_the_mornings_run_does_not_halt(desk_factory):
 
 
 # ====================================================================== month end: prewarm + rebalance
-STOCK_SLOTS = ["slot2", "slot3", "slot6"]
+STOCK_SLOTS = [s for s in CFG.trading_slots() if CFG.slot(s).fundamentals]   # slot2 (until 12-01), slot3, slot6
 NOV30, DEC1 = date(2026, 11, 30), date(2026, 12, 1)
 
 
@@ -440,8 +440,11 @@ def test_december_first_is_the_monthly_rebalance(month):
         ids = [o["client_order_id"] for o in desk.brokers[s].orders.values()]
         assert len(ids) == len(set(ids))
     # STMOM re-sorts on last month's returns × turnover: its book always changes at a month end (quality_core's
-    # slow fake fundamentals may legitimately leave its top 50 unchanged inside the exit buffer)
-    assert {o["side"] for o in month["dec1"]["slot2"]["orders"]} == {"buy", "sell"}
+    # slow fake fundamentals may legitimately leave its top 50 unchanged inside the exit buffer). Checked on whichever
+    # slot runs STMOM (slot2 until its 2026-12-01 switch; none after it).
+    for s in STOCK_SLOTS:
+        if CFG.slot(s).strategy == "stmom_top500_long":
+            assert {o["side"] for o in month["dec1"][s]["orders"]} == {"buy", "sell"}, s
 
 
 def _short_sells(desk, s: str, d: date) -> list[dict]:

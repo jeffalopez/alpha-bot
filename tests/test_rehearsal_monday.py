@@ -2,7 +2,7 @@
 on the `Desk` harness of tests/test_rehearsal_week.py (real `LiveEngine`, `DayLab`, monitor, combined health,
 and `ops/fallback`; `FakeBroker` + `PaperFillModel` paper fills; no network).
 
-Slots: slot1 (B1, SPY/BIL, $100k, fractional legs rejected pre-market), slot2 (stmom, opg_whole, cost_log),
+Slots: slot1 (B1, SPY/BIL, $100k, fractional legs rejected pre-market), slot3 (quality_core, opg_whole, cost_log),
 slot5 (leveraged ETFs, 5% collar), slot6 (small/mid, ~100 names, cost_log), slot9 (control, max margin
 multiplier 1) and the lab slot4.
 
@@ -58,9 +58,9 @@ from alpha_bot.execution import telemetry
 from alpha_bot.execution.daylab import DayLab, LabParams, run_lab_monitor
 from alpha_bot.execution.fake import NY, FakeBroker, PaperFillModel
 
-SLOTS = ["slot1", "slot2", "slot5", "slot6", "slot9"]
+SLOTS = ["slot1", "slot3", "slot5", "slot6", "slot9"]
 LAB = "slot4"
-GAP_SLOTS = ("slot2", "slot6")              # one name each opens outside the 2% collar
+GAP_SLOTS = ("slot3", "slot6")              # one name each opens outside the 2% collar
 GAP = 0.03
 OPG_END, PO_LO, PO_HI, CLS_END = time(9, 25), time(9, 35), time(11, 0), time(15, 50)
 
@@ -369,9 +369,9 @@ def test_morning_bootstraps_every_slot_clipped_to_cash(monday):
 
 def test_order_counts_are_representative(monday):
     n = {s: len(monday.am[s]["orders"]) for s in SLOTS}
-    assert n["slot6"] >= 50 and n["slot2"] >= 20, n         # the rehearsal universes are subsets of the real ones
+    assert n["slot6"] >= 50 and n["slot3"] >= 20, n         # the rehearsal universes are subsets of the real ones
     assert n["slot9"] <= 2 and n["slot1"] <= 4, n
-    for s in ("slot2", "slot6"):                            # cost_log slots: Monday's fills logged by Tuesday
+    for s in ("slot3", "slot6"):                            # cost_log slots: Monday's fills logged by Tuesday
         assert (monday.desk.root / "reports" / s / "costs.csv").exists(), s
 
 
@@ -456,13 +456,13 @@ def test_postopen_buys_only_within_cash_and_never_sells(monday):
 
 
 def test_postopen_respects_whole_only(monday):
-    """opg_whole slots (slot2, slot6) and any whole-only day: the post-open pass stays whole."""
+    """opg_whole slots (slot3, slot6) and any whole-only day: the post-open pass stays whole."""
     for s, rep in monday.po.items():
         whole = CFG.slot(s).order_style == "opg_whole" or \
             (monday.state_am[s].get("whole_only") or {}).get("fill_date") == str(MON)
         if whole:
             assert all(o["qty"] == int(o["qty"]) for o in rep["orders"]), (s, rep["orders"])
-    assert "slot2" in monday.po and monday.po["slot2"]["orders"], "an opg_whole slot ran the pass"
+    assert "slot3" in monday.po and monday.po["slot3"]["orders"], "an opg_whole slot ran the pass"
 
 
 def test_postopen_reruns_and_the_mac_race_add_nothing(monday):

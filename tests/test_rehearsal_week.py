@@ -54,6 +54,8 @@ BULK = CACHE / "bulk_all"
 LIVE = CACHE / "live"
 CFG = load_slots()
 TRADING = list(CFG.trading_slots())                    # slot1 2 3 5 6 8 9
+STOCK = [s for s in TRADING if CFG.slot(s).fundamentals]          # the monthly stock slots (from config)
+COST_LOG = [s for s in TRADING if CFG.slot(s).cost_log]
 FIRST_REAL = date(2020, 1, 2)
 LAST_REAL = date(2026, 10, 30)
 WORLD_END = date(2026, 12, 4)
@@ -888,12 +890,14 @@ def test_state_reports_and_health_persist(week):
     assert health["day"] == str(FRI) and "bands" in health, sorted(health)
     assert all(f'"{s}"' in json.dumps(health) for s in TRADING)
     assert (root / "reports" / "weekly" / f"{FRI}.md").exists()
-    for s in ("slot2", "slot3", "slot6"):
+    assert COST_LOG
+    for s in COST_LOG:
         assert (root / "reports" / s / "costs.csv").exists(), s
 
 
 def test_stock_slots_reconcile_only_after_the_rebalance(week):
-    for s in ("slot2", "slot3", "slot6"):
+    assert len(STOCK) >= 2
+    for s in STOCK:
         for day in (week.wed, week.thu_retry, week.next_mon):
             rep = day[s]
             if rep["trade_reason"] is None:

@@ -30,7 +30,7 @@ OFF = ON.replace("enabled: true", "enabled: false")
 RESEARCH_WORST = 40          # research job timeout-minutes
 PUBLISH_WORST = 5            # publish job timeout-minutes
 WF_OF = {"paper": ("paper-trade", "paper slot1"), "virtual": ("paper-trade", "virtual forward tests"),
-         "prewarm": ("paper-trade", "prewarm slot2"), "lab": ("daylab", "day-trade lab (slot4)"),
+         "prewarm": ("paper-trade", "prewarm slot3"), "lab": ("daylab", "day-trade lab (slot4)"),
          "monitor": ("monitor", "monitor slot1"), "selftest": ("monitor", "selftest")}
 
 

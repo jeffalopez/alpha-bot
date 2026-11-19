@@ -73,7 +73,7 @@ def test_paper_detection_present_vs_missing(tmp_path):
     write(tmp_path / "reports/slot1/runs.log", "2026-11-02T08:52:00-05:00 spy_voltarget execute noop: kill switch\n")
     assert "runs.log" in fb.paper_ran(tmp_path, s1, MON)
     # state alone is evidence too
-    write(tmp_path / "state/slot2/stmom_top500_long.json", json.dumps({"last_completed": "2026-11-02"}))
+    write(tmp_path / "state/slot2/engine.json", json.dumps({"last_completed": "2026-11-02"}))
     assert "last_completed" in fb.paper_ran(tmp_path, CFG.slot("slot2"), MON)
 
 
@@ -720,7 +720,7 @@ def test_postopen_window_same_et_and_pt(d):
 
 def test_postopen_plan_runs_only_slots_with_a_due_pass(tmp_path):
     write(tmp_path / "state/slot1/spy_voltarget.json", _po_state("due"))
-    write(tmp_path / "state/slot2/stmom_top500_long.json", _po_state(None))          # nothing deferred
+    write(tmp_path / "state/slot2/engine.json", _po_state(None))          # nothing deferred
     jobs = by_name(fb.plan("postopen", at(MON, 10, 16), sess(MON), FRI, CFG, tmp_path, KEYS))
     assert jobs["postopen:slot1"].action == "run" and jobs["postopen:slot1"].kind == "paper_postopen"
     assert jobs["postopen:slot2"].action == "present" and "nothing to complete" in jobs["postopen:slot2"].reason
