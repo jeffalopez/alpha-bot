@@ -55,6 +55,7 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
 
 *(Max 10 lines, newest first, one line each; pruned monthly. Detail goes into the topic file.)*
 
+- 2026-11-19: EFR-1 sector-SPDR flow reversal (2006–22, 12 trials) ❌: −0.78 pp/yr vs SPY, SPA 0.73, IC ≈ 0 → [etf-flow-reversal](research/results/etf-flow-reversal.md) (A).
 - 2026-11-18: GTAA-5 (Faber 5-ETF trend) closed as a duplicate of the etf_trend family, no run: no free DBC proxy before 2006, every reachable window already seen → [gtaa5-duplicate-check](research/results/gtaa5-duplicate-check.md) (C).
 - 2026-11-19: LH long-history near misses (one prereg'd run, unseen 1927–92): C3 growth-trend ❌, GP long leg ❌ (+1.9 pp, SPA 0.11, DD deeper), TM-B vol-scaled momentum winners ✅ all bars (+4.6 pp/yr, t 2.9) but lost at period costs and decays after 2008 → [long-history-near-misses](research/results/long-history-near-misses.md) (B).
 - 2026-11-18: audit follow-ups closed (from RESEARCH/repo, no web search): Alpaca account mode + 2026-10 liquidity facts → [alpaca-accounts-liquidity](research/topics/alpaca-accounts-liquidity.md) (B/A); LAB-TME-C confirmation registered (forward 2026-12 → 2029-11) → [prereg](research/prereg/lab_tme_confirm.md); E-13D/CL-1/tech links: no archive needed → [forward-data-archive](research/topics/forward-data-archive.md#ideas-that-need-no-archive-decided-2026-11-18).
@@ -65,13 +66,6 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
   slot5's UPRO/TMF/TYD are grandfathered 3× and can't be replaced by a new 3× fund (A); no closure notice found; Fed FSR
   2026-11 flags stock + long-bond sell-off risk (A facts); vol/LETF/trend papers C; no drafts → [leverage-costs-taxes](research/topics/leverage-costs-taxes.md#weekly-research-scout-2026-11-15-focus-risk--allocation--trend--vol-targeting--leveraged-etfs).
 - 2026-11-14: gap analysis: signal coverage near saturated (long-only ≈ 0 after costs); biggest gaps are goal framing, IRA vs taxable, gate power and real execution → [gap-analysis-2026-11](research/topics/gap-analysis-2026-11.md) (B/C).
-- 2026-11-14: news shocks + buy-the-dip (fresh search + own tables, Jeff's ask): no free dip edge over weeks–years (AQR
-  196 rules, B); index 1–5 day reversal real but gross (Baltussen, B); news moves drift, no-news reverse (small caps, B);
-  queued NS-1/2/3 → [news-shocks](research/topics/news-shocks.md). Psychology: mispricing is overpricing in small retail
-  names (short side, A/B); mood/anchoring effects dead for us; queued lottery-veto → [behavioral-psychology](research/topics/behavioral-psychology.md).
-- 2026-11-14: all four tests ❌ FAIL (ns1 MAC(5) tilt, ns2 8-K bad-news veto, ns3 B1 shock freeze, lottery-veto; 50 registry rows) → results in [news-shocks](research/topics/news-shocks.md) / [behavioral-psychology](research/topics/behavioral-psychology.md) (C).
-- 2026-11-03: whole-internet sweep (18 ideas graded, fresh search): almost nothing clears the bar; anomaly profits are short-leg
-  and die after borrow fees (MPP JF 2025, A), smart-beta indexes −0.44%/yr after launch (A); queued `factor-mom-styles`, 3 blocked → [sweep_2026-11](research/topics/sweep_2026-11.md) (B/C).
 
 ## Current conclusions
 
@@ -208,6 +202,7 @@ Trial registry: `research/trials.csv` (N = 637 distinct by `trial_stats()` on 20
 | [results-exploration-stocks](research/topics/results-exploration-stocks.md) | SM-1; Freakonomics X1–X3; CEF/merger/macro; 13F/Wikipedia; FR-X4 | all ❌ (SM-1 beats IWM, C+) |
 | [results-exploration-edgar](research/topics/results-exploration-edgar.md) | E-13D, E-VETO, E-PEAD8K, E-FRI8K; CL-1 comment letters ([results](research/results/explore_comment_letters.md)) | not promising; CL-1 ❌ |
 | [long-history-near-misses](research/results/long-history-near-misses.md) | LH: C3, TM-B, GP near misses on unseen 1927–92 data (21 trials) | C3 ❌, GP ❌; TM-B ✅ (B, investable version untested) |
+| [etf-flow-reversal](research/results/etf-flow-reversal.md) | EFR-1 sector-SPDR flow reversal, 2006–22 (12 trials) | ❌ (A) |
 | [results-research-queue](research/topics/results-research-queue.md) | Research-queue batch 2026-11-02: core lag/tranches, R3-1 abroad/IWM/1928–60, Halloween, B1+SHY, trend definition, QQQ, GEM, country momentum | 3 ✅ (B/B−), 8 ❌ |
 
 ## Open questions
@@ -247,6 +242,7 @@ Trial registry: `research/trials.csv` (N = 637 distinct by `trial_stats()` on 20
 | [survivorship-universe](research/topics/survivorship-universe.md) | Delisted names in Alpaca; historical universe build | 2026-11-01 | 2027-04-30 |
 | [sweep_2026-11](research/topics/sweep_2026-11.md) | Whole-internet sweep 2026-11: 18 ideas ranked (grade, OOS evidence, free data, overlap, edge, runnable); short-sale-cost and smart-beta meta-evidence; queued/blocked ideas | 2026-11-03 | 2027-05-03 (LLM items); rest 2027-11-03 |
 | [forward-data-archive](research/topics/forward-data-archive.md) | G5 forward archive: free daily snapshots without free history (borrow fees, FINRA short volume, Form 144 index, SPDR ETF shares, Alpaca indicative options IV/greeks), schedule, storage, earliest test dates | 2026-11-18 | 2027-05-18 |
+| [etf-flow-reversal](research/topics/etf-flow-reversal.md) | ETF flow reversal (BDR 2021), SSGA share timing/quality, EFR-1 | 2026-11-19 | 2027-05-19 |
 | [validation-methods](research/topics/validation-methods.md) | Deflated Sharpe ratio (PSR/DSR); gate power (G3) | 2026-11-18 | none (formulas, own simulation) |
 | [backtest-results](research/topics/backtest-results.md) | Index of the eleven `results-*.md` files (see "Our backtest results" above) | 2026-11-01 | none (results) |
 
