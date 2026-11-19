@@ -185,23 +185,14 @@ Newest first, one line each; the full text is behind each [full] link. 2026-11-0
   not change any number. Then run the independent audit (CLAUDE.md §6) and take the single-shot verdict.
 - [ ] Review the shadow-test tracking error after ~20 paper sessions. It must be small and
       explained before any live proposal (CLAUDE.md §4).
-- [ ] **Collared orders: verify on paper (first execute runs, from 2026-11-02).** Check in the first reports: (1)
-      Alpaca accepts OPG *limit* orders and pre-market fractional `day` *limit* orders (broker_status
-      `accepted`/`new`, not `rejected`); (2) how paper fills a limit-on-open (check fill price ≤ limit and fill time);
-      (3) `collar_unfilled` rows only on real gap days. If fractional limits are rejected, switch the slot to
-      `--order-style opg_whole` (and re-check G5 at $10k). Count G6 sessions from the first collared fill.
 - [ ] **Live mode code path (only after G1, before G7):** hook 8 in `docs/GO_LIVE.md` Part F (`--live`, live
       settings/broker, four-lock check, hard caps) + scaling-playbook scope (GO_LIVE D.4/D.6). [full][o11]
 
 ### Ops, monitoring and workflows
 
-- [ ] **slot5 fund-closure contingency (weekly scout 2026-11-15, [18f-4 entry](research/topics/leverage-costs-taxes.md#weekly-research-scout-2026-11-15-focus-risk--allocation--trend--vol-targeting--leveraged-etfs)):**
-  UPRO/TMF/TYD are grandfathered 3× (no new 3× fund can replace one). Check, read-only: does the live data path give NaN
-  (not a stale price) for a delisted fund so `growth_weights(available=)` falls back to 1×; add a cheap EDGAR full-text
-  check for 497 liquidation supplements naming slot5's five funds to weekly maintenance. No strategy change.
-
-### Research process and harness
-
+- [ ] **slot5 fund-closure contingency, rest** (weekly scout 2026-11-15): add a cheap EDGAR full-text check for 497
+  liquidation supplements naming slot5's five funds to weekly maintenance (early warning only; the fallback itself is
+  tested, Done 2026-11-18).
 - [ ] **DSR variance is dominated by the intraday rows** (Sharpe −2.6 … +0.2), so DSR ≈ 0 for any daily ETF/stock
       trial. `trial_stats()`: apply the decided variance rule (daily-return rows only) and consider per-family
       variance (keep N global). Needs a written decision before the next DSR-based verdict
@@ -297,6 +288,23 @@ Moved there on 2026-11-18: fixed Known Bugs (weekly-report dates, budget-RED rel
   (2) `ai_analyst.md` / `fed_reader.md` step 6: always run after a push, retry 3× (idempotent), report "PR not
   opened". **Main session: update the FWD-AI-1 and Fed reader routine prompts to match** (next400 reads the file).
 
+- 2026-11-18: **B1 deployment row recorded** (`research/deployments.csv` `B1-paper-1`, release sha 9bd8a4d, BIL cash) with
+  its quarterly review bands. Stress block-length check (`reports/stress/spy_voltarget_block63/_block126.md`): B1's p99
+  drawdowns barely move vs 21-session blocks (63d −19.5%, 252d −29.5%, 756d −38.6…−40.0%), but the real 2000–02 fall
+  (−44.9%) is beyond every bootstrap p99, so the 3-year band uses the real episode (−45%). Bands are review triggers
+  for a probable bug, never an automatic pause (CLAUDE.md §4). Nothing in trading reads the file.
+- 2026-11-18: **Mac chores**: `chmod 700 ~/alpha-bot/logs ~/alpha-bot-fallback` (security review #6); `.venv` re-synced to
+  the hash lock (`pip_install.sh dev`, 32 pins, `pip check` clean; re-run after any lock change). Pinned-SHA rule stays
+  enforced by `tests/test_security.py`.
+- 2026-11-18: **Collared orders verified on paper** (paper-reports, 11-02..11-18, 7 trading slots, 686 submitted legs):
+  (1) Alpaca accepts both: 393 OPG limits (`new`) and 19 fractional pre-market `day` limits (`accepted`), 0 rejected,
+  so no `opg_whole` switch; (2) paper fills OPG limits rarely (11 of 390, the known no-auction artifact; the post-open
+  pass fills the rest: 254 of 281) and no fill ever breached its limit (0 of 299); (3) 0 `collar_unfilled` rows, as
+  expected with no open gap beyond the collar. G6 session count starts at the first collared fill, 2026-11-02.
+- 2026-11-18: **slot5 survives a 3× fund closure** (UPRO/TMF/TYD are grandfathered, no replacement possible): verified
+  the growth book moves a closed fund's leg to 1× through its underlying (no weight on the dead fund, still fully
+  invested, no borrowing, history unchanged); the engine freezes the stale symbol, which then carries 0 target weight,
+  so no frozen-weight abort. Test `test_core_growth_falls_back_to_1x_when_a_3x_fund_stops_trading`.
 - 2026-11-18: **Top-100 AI ledgers can't stall on a delisting**: `max_missing: 5` on all five top-100 virtual entries
   (benchmark, tilt, h3, q5, q1; same value on both v1 books, so the comparison is unchanged; plumbing, no rule change).
   The strategies already skip names without a close; new test covers a dead name in both books.
