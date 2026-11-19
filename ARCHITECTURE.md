@@ -31,6 +31,8 @@ Three kinds of work run on it:
   minute-budget guard. Everything is written to the `paper-reports` branch; no emails or notifications.
 
 ## Module map (`src/alpha_bot/`)
+Rows shortened for the size cap; full text: [architecture-detail-2026-11-18](./docs/history/architecture-detail-2026-11-18.md).
+
 
 Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research code.
 
@@ -52,8 +54,8 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `data/benchmark.py` | Total-return SPY benchmark: patches distributions Alpaca missed. |
 | `data/crosscheck.py` | Cross-source price validation, Alpaca vs Yahoo: research audit (`symbol_report`) and the daily held-symbol check (`today_check`). |
 | `data/bulk.py` | `BulkBars`: batched multi-symbol daily downloads, grow-only per-symbol cache, `split_segments()`. |
-| `data/universe.py` | Survivorship-aware month-end top-N universe by median raw dollar volume (`build_membership`); `load_universe(fixes="auto")` returns the `dq1` data-fixed copy when built. |
-| `data/panel_fixes.py` | Research-only data fixes `dq1` for the Alpaca universe panels (ticker handoffs, late-print closes confirmed by Yahoo, spin-offs/stock dividends Alpaca ignored or mis-factored); not used by the live path. |
+| `data/universe.py` | Survivorship-aware month-end top-N universe by median raw dollar volume (`build_membership`) … |
+| `data/panel_fixes.py` | Research-only data fixes `dq1` for the Alpaca universe panels (ticker handoffs, late-print closes confirmed by Yahoo, spin-offs/stock dividends … |
 | `data/delisted.py` | Dead US tickers from SEC Form 3/4/5 data to close the survivorship gap (`v2` universe). |
 | `data/minute.py` | `MinuteBars`: 1-minute SIP bars, regular session from Alpaca's calendar, DEV only. |
 | `data/longhist.py` | Pre-2016 daily history (Yahoo total return, FRED DTB3 as `CASH`, VIXCLS as `VIX`); `long_panels`. |
@@ -63,11 +65,11 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `data/alfred.py` | ALFRED vintages: macro series as known on each decision date. |
 | `data/edgar.py` | SEC EDGAR fundamentals keyed by filing date (`fundamentals_as_of`, `fundamentals_panel`) and Form 4 trades. |
 | `data/edgar_search.py` | EDGAR quarterly form index, full-text search and filing-document text, for event studies. |
-| `data/edgar_filings.py` | FWD-AI-1/2: new 8-K 2.02 / 10-Q / 10-K filings per universe since a date → capped section packets for the AI-analyst routines (`--kinds earnings_release`: next-400). |
+| `data/edgar_filings.py` | FWD-AI-1/2: new 8-K 2.02 / 10-Q / 10-K filings per universe since a date → capped section packets for the AI-analyst routines (`--kinds earnings_release` … |
 | `data/fed_docs.py` | FWD-FED-1: new FOMC statements, press-conference transcripts (PDF, `pdf` extra) and minutes from the Fed's RSS feed, packets with the prior statement as context. |
-| `data/top100.py` | FWD-AI-1 universe: top-100 domestic-filer US stocks by market cap, `research/universe/top100_us_<date>.csv` (quarterly); `--exclude` → FWD-AI-2 `next400_us_<date>.csv` (ranks 101–500). |
-| `data/borrow_fees.py` | Forward archive (`borrow-fee-veto`): IBKR's public stock-loan file (FTP, fail-soft) → fee/rebate/available, paper-reports `data/forward/borrow_fees/<asof>.csv.gz` (monitor). |
-| `data/forward_archive.py` | G5 forward archive (fail-soft, monitor): FINRA short vol, EDGAR Form 144 index, SPDR ETF shares (keyless); `options` = Alpaca indicative chain (own step, slot4 data key) → `data/forward/{finra_shvol,form144,etf_shares,options}/` ([note](research/topics/forward-data-archive.md)). |
+| `data/top100.py` | FWD-AI-1 universe: top-100 domestic-filer US stocks by market cap, `research/universe/top100_us_<date>.csv` (quarterly) … |
+| `data/borrow_fees.py` | Forward archive (`borrow-fee-veto`): IBKR's public stock-loan file (FTP, fail-soft) → fee/rebate/available, paper-reports … |
+| `data/forward_archive.py` | G5 forward archive (fail-soft, monitor): FINRA short vol, EDGAR Form 144 index, SPDR ETF shares (keyless) … |
 | `data/events.py` | EDGAR event table (activist 13Ds, red flags) keyed by acceptance time, DEV only. |
 | `data/comment_letters.py`, `data/fomc_dates.py` | CL-1 UPLOAD/CORRESP dated by EDGAR dissemination day; FOMC meetings 1993–2022 + cycle week. DEV only. |
 | `data/stock_inputs.py` | Month-end point-in-time signal panels for the stock strategies (`strategies/library.py`). |
@@ -120,7 +122,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `research/runner.py` | Autonomous research runner: runs a committed prereg end to end, logs trials, gates, writes `research/results/`. |
 | `research/ai_scores.py` | FWD-AI-1 score rows: strict schema (rubric v1.0), validator, append-only `research/ai_scores/<date>.jsonl`, point-in-time company score with decay. |
 | `research/fed_scores.py` | FWD-FED-1 score rows: strict schema (rubric v1.0), validator, append-only `research/fed_scores/<date>.jsonl`, 21-day point-in-time signal, P1 events. |
-| `research/forward_exam.py` | Paper forward exam FX-2026-11 evaluator (`research/prereg/forward_exam_2026-11.md`): rules A/B/C, verdict timing, reviews, control void, audit check, append-only verdict log; forward data only. |
+| `research/forward_exam.py` | Paper forward exam FX-2026-11 evaluator (`research/prereg/forward_exam_2026-11.md`) … |
 
 **Strategies (`strategies/`)**: subclass `Strategy` or `SignalStrategy` and register by name.
 
@@ -130,7 +132,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `strategies/signal.py` | `SignalStrategy` for the vector engine, `@register_signal`, `scores_to_weights()`. |
 | `strategies/builtin.py` | `buy_and_hold` (benchmark, slot9 control) and `trend_sma`. |
 | `strategies/smoke.py` | `momentum_12_1` pipeline smoke test (not a candidate). |
-| `strategies/ai_tilt.py` | FWD-AI-1 virtual: `top100_capweight` (10% cap, monthly) and `ai_tilt_top100` (±50% cap-weight tilt by AI-analyst scores known before each decision); FWD-AI-2: `next400_capweight` / `ai_tilt_next400` (earnings-release scores of the next-400 routine), diagnostics `ai_tilt_top100_h3` (3-month signal mean) and `ai_quintile_top100` (q5/q1 legs). |
+| `strategies/ai_tilt.py` | FWD-AI-1 virtual: `top100_capweight` (10% cap, monthly) and `ai_tilt_top100` (±50% cap-weight tilt by AI-analyst scores known before each decision) … |
 | `strategies/fed_dial.py` | FWD-FED-1 virtual `spy_voltarget_fed`: B1 exposure × (1 + 0.5 s), capped to [0, 1], s = Fed-reader signal known before each close. |
 | `strategies/library.py` | Round-1 library: `quality_core` (A1, slot3), A2–A3, B1 `spy_voltarget` (slot1), B2 `spy_trend_vol`, C1 `best_A_voltarget`. |
 | `strategies/round2.py` | R2-1 `stmom_top500_long` (slot2, learning) and R2-2 `spy_vixtarget` (both failed). |
@@ -167,7 +169,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `strategies/rq_country_mom.py` | ⚗️ Research queue COUNTRY-MOM `country_mom`: top 3 of 8 markets by 12-1 momentum, cash filter. |
 | `strategies/rq_ni_quarterly.py` | ⚗️ Research queue NI-Q `ni_quarterly`: net-issuance top 50 of the top 500, quarterly; loads the DEV panel. |
 | `strategies/rq_comment_letters.py` | ⚗️ CL-1: next-open event exit/avoid overlay on EW top-500 and A1. |
-| `strategies/rq_ns1_mac5_tilt.py`, `strategies/rq_news_veto.py`, `strategies/rq_ns3_shock_freeze.py`, `strategies/rq_lottery_veto.py` | ⚗️ News-shock/psychology tests 2026-11-14 (NS-1 MAC(5) tilt, NS-2 8-K veto, NS-3 B1 shock freeze, LOT-1 MAX5 veto): all FAIL. |
+| `strategies/rq_ns1_mac5_tilt.py`, `strategies/rq_news_veto.py`, `strategies/rq_ns3_shock_freeze.py`, `strategies/rq_lottery_veto.py` | ⚗️ News-shock/psychology tests 2026-11-14 (NS-1 MAC(5) tilt, NS-2 8-K veto, NS-3 B1 shock freeze, LOT-1 MAX5 veto) … |
 
 **Machine learning (`ml/`)** ⚗️
 
@@ -190,22 +192,22 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | Module | Responsibility |
 |---|---|
 | `execution/base.py` | `Broker` / `ExecutionBroker` protocols. |
-| `execution/alpaca_broker.py` | `AlpacaBroker`: paper only, paced (`RequestPacer`, ≤ 170 req/min), jittered retries, idempotent ids (client-id look-up after any rejection); refuses orders under `ALPHA_BOT_RESEARCH_ONLY=1`. |
+| `execution/alpaca_broker.py` | `AlpacaBroker`: paper only, paced (`RequestPacer`, ≤ 170 req/min), jittered retries, idempotent ids (client-id look-up after any rejection) … |
 | `execution/fake.py` | `FakeBroker` / `FakeData` for offline tests and failure drills (`margin_multiplier=` reservation model, `api=ApiModel` 429 + latency, `FakeTradingClient`). |
-| `execution/live.py` | `LiveEngine` + CLI: daily pre-open paper run per slot (strategy → vehicle map → corporate actions → safeguards → rebalance → buying-power clip → orders → report); `--phase postopen` completes legs the auction left unfilled (sells then buys, day limits capped at the original collar, spread guard on wide IEX quotes); kill switch fails closed. A `vehicles` map trades a substitute symbol after the decision. |
-| `execution/postopen.py` | Post-open pass rules, stdlib only (due whenever the morning sent legs): ET window [open + 5, 11:00), `blocker(state)` eligibility, `gate` CLI for the workflow step. |
+| `execution/live.py` | `LiveEngine` + CLI: daily pre-open paper run per slot (strategy → vehicle map → corporate actions → safeguards → rebalance → buying-power clip → … |
+| `execution/postopen.py` | Post-open pass rules, stdlib only (due whenever the morning sent legs) … |
 | `execution/rebalance.py` | Pure `plan_rebalance`: targets + positions → OPG whole-share + `day` fractional legs (sells first, buys budgeted against them). |
 | `execution/orders_policy.py` | Pure protective order policy: collared limit orders vs market-on-open. |
 | `execution/safeguards.py` | Bug safeguards: data integrity, pre-trade validation, turnover, reconciliation, idempotency. |
-| `execution/corpactions.py` | Corporate actions on held symbols (pure): dead positions, split ex-date freeze, paper's split ledger (shares owed) and the planners' live-equivalent view. |
-| `execution/shadow.py` | Paper shadow test: fills and equity vs the simulator; `plan_engine_legs` = the engine's plan → collar → never-borrow clip and `plan_postopen_legs` = the post-open pass (`postopen_limit`: current-price collar capped at the original), both shared with `small_account` (the simulators keep the real-auction model). |
+| `execution/corpactions.py` | Corporate actions on held symbols (pure) … |
+| `execution/shadow.py` | Paper shadow test: fills and equity vs the simulator … |
 | `execution/costlog.py` | Per-order cost log: real paper fills vs the modeled cost (slots with `cost_log: true`). |
-| `execution/telemetry.py` | Execution telemetry, every slot (observation only): quote/timestamps/resizes at submission → `reports/<slot>/execution.json`; fill + official-open join (monitor after the close, else next run) → `reports/<slot>/execution.csv` and `reports/<slot>/fill_explanations_needed.md`, `health/<slot>.json` `execution`. |
+| `execution/telemetry.py` | Execution telemetry, every slot (observation only) … |
 | `execution/state.py` | Per-strategy JSON state, written atomically. |
 | `execution/report.py` | Daily report `reports/<slot>/YYYY-MM-DD.{md,json}`. |
-| `execution/slots.py` | Parses and validates `config/paper_slots.yml` (`Slot`, `VirtualSpec`, `SlotsConfig`); a virtual entry's `max_missing` (≤ 5% of its symbols) lets the runner proceed when that many symbols lack a bar (next-400: 8; top-100 ledgers: 5, since 2026-11-18). |
+| `execution/slots.py` | Parses and validates `config/paper_slots.yml` (`Slot`, `VirtualSpec`, `SlotsConfig`) … |
 | `execution/vehicles.py` | Pure signal → traded symbol map (`vehicles:` slot option, go-live only): validation, run-time fallback, transitions, `--vehicles-preview` text. |
-| `execution/virtual.py` | Virtual forward tests: strategies without an account, simulated on live data (the ledgers listed in `config/paper_slots.yml`: FWD-0 funds, SCV-1, C2, SB-2/SB-3, queue PASSes, FWD-AI-1/2, FWD-FED-1, slot5 `financing_gap`). |
+| `execution/virtual.py` | Virtual forward tests: strategies without an account, simulated on live data (the ledgers listed in `config/paper_slots.yml` … |
 | `execution/daylab.py` | Day-trade labs (slots 4 and 7): auction-only overnight sleeves, measured against real auctions. |
 
 **Monitoring (`monitor/`)**
@@ -224,7 +226,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `monitor/digest.py` | Weekly plain-English one-pager for Jeff. |
 | `monitor/combined.py` | Root `health.json` and weekly digest over all slots and the virtual leaderboard. |
 | `monitor/bands.py` | Expected-range bands: where each slot's live metrics sit vs its pre-2023 bootstrap fan. |
-| `monitor/paper_adjust.py` | Paper-vs-live measurement for every slot (observation only): dividends, live fees, splits, auction expiries → `reports/paper_adjust/<slot>.json` (raw / `ca_adjusted` / `adjusted`); read by combined, bands. |
+| `monitor/paper_adjust.py` | Paper-vs-live measurement for every slot (observation only) … |
 | `monitor/crosscheck.py` | LOG check `data_crosscheck`: held symbols vs Yahoo after the close (≤ 20 s), `reports/monitor/<slot>/crosscheck.csv`. |
 
 **Ops (`ops/`)**: standard library only; runs inside Actions or launchd.
@@ -233,13 +235,13 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 |---|---|
 | `ops/__init__.py` | Package docstring. |
 | `ops/budget.py` | GitHub Actions minute-budget guard (2,000 min/month), surplus planner, `ops/budget.json`. |
-| `ops/fallback.py` | Local fallback runner on Jeff's Mac: `dispatch` first asks GitHub (workflow_dispatch) to run a job whose cron didn't fire; `run` runs it locally only when GitHub's run left no trace by the deadline. |
-| `ops/cloud_dispatch.py` | The same dispatch check from a cloud routine (`GH_TOKEN` only, no Mac/`gh`/Alpaca): `fallback.dispatch_phase` + stateless `github_runs_gate`; `--phase release` (budget-gated); `--check-token`. |
-| `ops/merge_scores.py` | `fallback merge-scores`: merges a valid score-only AI-routine PR (one dated score file + inbox line; no fork/conflict); opens the PR for a valid pushed score branch that has none. |
-| `ops/golive.py` | Read-only GO_LIVE Part B gates G1–G9 per candidate (slot1/8/5) from repo + paper-reports (`ls-tree`/`show`; hook `golive_verdict`). Enables nothing. Not stdlib-only. |
+| `ops/fallback.py` | Local fallback runner on Jeff's Mac: `dispatch` first asks GitHub (workflow_dispatch) to run a job whose cron didn't fire … |
+| `ops/cloud_dispatch.py` | The same dispatch check from a cloud routine (`GH_TOKEN` only, no Mac/`gh`/Alpaca) … |
+| `ops/merge_scores.py` | `fallback merge-scores`: merges a valid score-only AI-routine PR (one dated score file + inbox line … |
+| `ops/golive.py` | Read-only GO_LIVE Part B gates G1–G9 per candidate (slot1/8/5) from repo + paper-reports (`ls-tree`/`show` … |
 | `ops/release.py` | Release pointer: which commit trading runs (`last-green` if recorded green, else newest record). |
 | `ops/precheck.py` | Keyless no-op gates (retries, lab triggers, monitor non-session, self-test reuse); fail open. |
-| `ops/lease.py` | Per-slot lease `leases/<slot>.json` on paper-reports (M5): claimed by push before an engine runs (paper, labs; Actions + fallback), released in the result commit; held → no-op; fail open. |
+| `ops/lease.py` | Per-slot lease `leases/<slot>.json` on paper-reports (M5) … |
 
 ## Data flows
 
@@ -339,7 +341,7 @@ Versions are locked with hashes in `requirements.txt` (runtime) and `requirement
 |---|---|
 | `.githooks/pre-push` | Runs the doc gate before every push. |
 | `scripts/check_docs.py` | Doc gate (CLAUDE.md §2): ISSUES.md every push, ARCHITECTURE.md on structural changes, size caps. |
-| `scripts/prune_issues.py` | Self-pruning ISSUES.md, run by `.githooks/pre-commit` whenever ISSUES.md is committed: `[x]` items, Done > 7 days, Decisions > 30 days → the month's `docs/history/` file, verbatim. |
+| `scripts/prune_issues.py` | Self-pruning ISSUES.md, run by `.githooks/pre-commit` whenever ISSUES.md is committed: `[x]` items, Done > 7 d, Decisions > 30 d, then oldest first to 31k chars → the month's `docs/history/` file. |
 | `scripts/setup.sh` | Points `core.hooksPath` at `.githooks` (once per clone). |
 | `scripts/promote_release.sh` | release.yml's tag-only promote: green record + `last-green` in one atomic push. |
 | `scripts/rollback_release.sh` | Move `last-green` back to a commit that has a green release record (refuses others). |

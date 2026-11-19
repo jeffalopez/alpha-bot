@@ -427,7 +427,7 @@ at our 5 bps floor, or have no free history.
   cost_min: 5
   source: "research/results/lab_tme_tlt_month_end.md caveat 1"
   family: tlt_month_end
-  blocked_by: "DEV and PRE_DEV are both already seen for this idea, so only the forward lab (slot7, from 2027-02-03) is unseen data."
+  blocked_by: "DEV and PRE_DEV are both already seen. Registered 2026-11-18 as research/prereg/lab_tme_confirm.md (forward TLT closes 2026-12 -> 2029-11, verdict on/after 2029-12-01); not runnable before then."
   result: null
 - id: llm-pit
   status: blocked

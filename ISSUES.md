@@ -59,6 +59,10 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
   contribution cap vs a rollover/ACATS of existing IRA/401(k) money (Alpaca: rollovers maybe unsupported, gap G2), Roth
   income limit, withdrawal lock. Next: G5 forward-data archive (G3 gate power done 2026-11-18; G5 done 2026-11-18).
 
+- 2026-11-18: **Audit follow-ups decided** (Claude): R7-1 live cap ≤ $25k until a new prereg (EFO/TYD); role key
+  `champion` kept (an identifier), digest says "drawdown-control book"; lab cadence adopted; no R2I-2 re-proposal on
+  auction costs. Text: `docs/GO_LIVE.md` Part B → "How each book is judged".
+
 - 2026-11-18: **Jeff reads nothing but this chat** (no boards, reports or dashboards). Removed the phone dashboard
   (`monitor/dashboard.py`, `DASHBOARD.md` + SVGs, its monitor/release/dry-run steps, 27 tests). Reports, health
   files, alerts and the weekly digest stay: Claude and the self-healing code read them. New output for Jeff = a chat
@@ -121,8 +125,8 @@ Newest first, one line each; the full text is behind each [full] link. 2026-11-0
 - [ ] **Optional spend:** E3, a forward-only Claude filing reader (about $8–10/month, $25 hard cap). It logs only, with no trading for 12–24 months. (Also covers the older "LLM analysis of 10-Ks and earnings calls" idea.)
 - [ ] **Later, after paper trading proves out (see [`docs/GO_LIVE.md`](./docs/GO_LIVE.md) Part A):**
       first live test size (Claude recommends **$5,000**, or $25,000 / wait for a fix if fractional `day` orders
-      fail; an amount you'd be fine losing, no borrowing), account type (taxable vs IRA; C6 says the trading
-      strategies belong in an IRA at scale), and consent of anyone who co-owns the money. Nothing to do now.
+      fail; an amount you'd be fine losing, no borrowing), account type (IRA, Decisions
+      2026-11-18), and consent of anyone who co-owns the money. Nothing to do now.
 - [ ] **Spend, only at go-live (now a precondition, not optional): GitHub Pro (about $4/month)**, then a `protect`
       ruleset, a `live` environment on a PR-only `live` branch, and live keys never on the Mac (security review
       #1, `docs/GO_LIVE.md` Part C). Nothing to do until go-live; click-by-click steps: [full][o11]
@@ -284,76 +288,9 @@ Moved there on 2026-11-08: lease contention fix, items dated 11-01..11-04.
 Moved there on 2026-11-12: post-open 09:42 dispatch, weekly review 11-06, late-cron cut, duplicate monitor removed.
 Moved there on 2026-11-18: fixed Known Bugs (weekly-report dates, budget-RED releases, lab close entries, wide IEX quotes, EW band/DEEPHIST, monitor date pin).
 
-- 2026-11-18: **Research-harness debts closed** (G9 + pro-process upgrade; no new trials, no verdict changed):
-  (1) `trial_stats()` DSR variance by class (`sharpe_class`; `variance_class="intraday"` in the intraday/LAB-TME
-  scripts): V 5.97e-4 → 1.38e-4/day, SR₀ 1.23 → 0.59 at N = 729; e.g. NI-Q DEV DSR 0.05 → 0.51, B1 DEV 0.13 → 0.70,
-  R3-1 PRE_DEV 0.02 → 0.81; no row of a DSR-barred idea reaches 0.95. (2) `run_strategy_library.dsr_for` →
-  `trial_stats()` (+ `--prereg`). (3) Stress: default block 21 → 63, `kill_thresholds(episode_dd=)`. (4) `log_trial` /
-  `run_dev` / research CLI need a committed `research/prereg/<id>.md` for `research/trials.csv` (`use_prereg`, `prereg=`,
-  `ALPHA_BOT_PREREG`; error says how). (5) `validation spa --window DEV|PRE_DEV|start:end` (round1 now runs).
-  (6) TEMPLATE: start-date robustness check named up front; Sharpe reported rf = 0 and vs T-bills.
-  Tests: `tests/test_research_rules.py`.
-- 2026-11-18: **Forward exam evaluator: first real-data dry run, two bugs fixed** (`scripts/forward_exam.py status`,
-  paper-reports to 11-17, 11 sessions, PROGRESS ONLY). (1) Holdings were baseline + every fill, but the engine's
-  `baseline` is the broker count AFTER those fills: positions doubled, so B3 showed false 197% gross / SPY > 100% and
-  dividends would have doubled. Now baseline − earlier fills (`paper_adjust.start_from_baseline`, also fixes the same
-  latent fallback in paper_adjust; no report used it yet). (2) A same-day run died on HTTP 403 (SIP bars for today):
-  data now ends yesterday. Added `--as-of`/`--paper-root`, `--single-shot` (required for verdict/review), a 2027-05-06
-  calendar floor read from the prereg, ambiguities in the status output, and `golive_verdict` (G1 read
-  `ops/golive.py` expected; verdict JSONs use `result`, so G1 could never have passed). No number or rule changed.
-  Readings so far (not scored): A1–A3, A6, C, B3 inside for all three; A7 slightly above for B1 (1.86% vs 1.5%) and
-  core (1.77%); A4 core 10 / growth 11 bps (post-open fills); growth A1 3.0%, A7 10.7%, B2 25.8× on 11 sessions;
-  A5 needs written explanations of the day-0 fills. Tests +6 (`tests/test_forward_exam.py`, `test_paper_adjust.py`).
-- 2026-11-18: **Fixed: pre-open sizing mixed two price times** (was "Needs Claude review"). Root cause: the pre-open
-  plan took equity from the broker's `acct.equity` (marked at the extended-hours price) while weighing holdings at
-  the decision close, so after an up evening a slot's weight read low (slot9: ~$14–15k SPY top-ups on 11-04/09/11 at
-  a real 98.4%) and after a down one high (a needless sell). It also broke the capital cap: cash = cash − (broker
-  equity − cap) went negative after an up evening and the leverage check aborted the slot. Fix (`execution/live.py`
-  `decision_marks`): equity = cash + Σ qty × decision close. Dead / ex-date-today / frozen names, or names with no
-  usable close, keep the broker's mark. The cap offset, buying-power offset, clip and `equity_adj` all use the same
-  basis; the report logs `plan.equity_basis` when the two figures differ. Interactions checked: **post-open pass**
-  and **shadow simulator** (collar branch, `equity_ref`) already used close-based equity, so the pre-open plan now
-  matches both and tracking error can only shrink. **Reconciliation** compares shares, not equity, and the monitor's
-  `equity_sanity` still reads the broker, so there are no new halts. **raise_cash / kill-switch flatten**: sell-only,
-  same basis, otherwise unchanged. **Day labs (slots 4/7)** size in `daylab.py` from a flat book, so they are
-  unaffected. **`paper_adjust`** is monitor-only. Paper split ledger: `planning_view` gets the same close marks.
-  When marks equal the close, behaviour is byte-identical (the vehicles no-map golden passes unchanged). Forward
-  exam: an engine bug fix, not a strategy change (§8.3 not invoked, no A item failed, no clock restart, prereg
-  unchanged; dated note in `forward_exam_2026-11_notes.md`). Tests: `tests/test_preopen_price_time.py` reproduces the
-  11-11 numbers (failed before the fix), plus down-evening, out-of-band, capital-cap and a property test (orders
-  invariant to the evening mark). Two tests that leaned on the old basis were updated: the `test_bp_clip` gap-up D2
-  buy, and the `test_corporate_actions` unbooked-split fail-safe, which now aborts on the turnover guard as the old
-  engine did the day after. The full suite and the thorough property profile pass.
-- 2026-11-18: **G10 options archive** (Jeff approved the key 2026-11-18): `forward_archive` source `options` saves
-  Alpaca's free *indicative* chain (bid/ask, sizes, last trade, day volume, Alpaca's Black-Scholes IV + greeks) for
-  SPY, QQQ, IWM, TLT + 14 large names, next 2 monthly expiries (DTE ≥ 14), strikes ±20% of the IEX spot →
-  paper-reports `data/forward/options/<date>.csv.gz` (live test: 2,560 rows, ~100 KB, 17 s; OPRA = 403, not
-  signed/paid). New monitor step "Options archive" holds slot4's pair as `ALPACA_DATA_*` (only that step; the
-  keyless archive step stays keyless; one account per job kept); fail-soft, 100 s cap. Tests extended
-  (`test_security`, `test_slots`, `test_forward_archive`). Release verification covers the monitor.yml change.
-  Earliest G10 test ≈ 2028-11 (24 months, weak prior).
-- 2026-11-18: **Orphan score branches** (`research/ai-scores-2026-11-13` pushed, no PR): the routine logs aren't
-  kept, so the exact failure is unknown; the gap is structural: PR creation was a single unretried last step, and
-  nothing downstream looked at branches (only PRs). Fix: (1) `merge-scores` now opens a PR for a `research/<kind>-<date>`
-  branch ≤ 30 days old that has no PR in any state and whose file isn't on main, only after the same `check`
-  (score-only diff + validator), then merges it through the normal path, re-checked; a closed PR is never reopened;
-  (2) `ai_analyst.md` / `fed_reader.md` step 6: always run after a push, retry 3× (idempotent), report "PR not
-  opened". No routine update needed: all three score routines read their instructions from origin/main at run time
-  (checked 2026-11-18).
-
-- 2026-11-18: **B1 deployment row recorded** (`research/deployments.csv` `B1-paper-1`, release sha 9bd8a4d, BIL cash) with
-  its quarterly review bands. Stress block-length check (`reports/stress/spy_voltarget_block63/_block126.md`): B1's p99
-  drawdowns barely move vs 21-session blocks (63d −19.5%, 252d −29.5%, 756d −38.6…−40.0%), but the real 2000–02 fall
-  (−44.9%) is beyond every bootstrap p99, so the 3-year band uses the real episode (−45%). Bands are review triggers
-  for a probable bug, never an automatic pause (CLAUDE.md §4). Nothing in trading reads the file.
-- 2026-11-18: **Mac chores**: `chmod 700 ~/alpha-bot/logs ~/alpha-bot-fallback` (security review #6); `.venv` re-synced to
-  the hash lock (`pip_install.sh dev`, 32 pins, `pip check` clean; re-run after any lock change). Pinned-SHA rule stays
-  enforced by `tests/test_security.py`.
-- 2026-11-18: **Collared orders verified on paper** (paper-reports, 11-02..11-18, 7 trading slots, 686 submitted legs):
-  (1) Alpaca accepts both: 393 OPG limits (`new`) and 19 fractional pre-market `day` limits (`accepted`), 0 rejected,
-  so no `opg_whole` switch; (2) paper fills OPG limits rarely (11 of 390, the known no-auction artifact; the post-open
-  pass fills the rest: 254 of 281) and no fill ever breached its limit (0 of 299); (3) 0 `collar_unfilled` rows, as
-  expected with no open gap beyond the collar. G6 session count starts at the first collared fill, 2026-11-02.
+- 2026-11-18: **RESEARCH.md pruned** to 31.1k (3 oldest What's-new entries → `research/archive/whats_new_2026-11.md`).
+- 2026-11-18: **ARCHITECTURE.md back under the cap** (39,988 → 37.5k): 23 module-map rows over 180 chars shortened to
+  their first clause; full text verbatim in [architecture-detail-2026-11-18](docs/history/architecture-detail-2026-11-18.md).
 - 2026-11-18: **slot5 survives a 3× fund closure** (UPRO/TMF/TYD are grandfathered, no replacement possible): verified
   the growth book moves a closed fund's leg to 1× through its underlying (no weight on the dead fund, still fully
   invested, no borrowing, history unchanged); the engine freezes the stale symbol, which then carries 0 target weight,
