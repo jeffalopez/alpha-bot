@@ -21,6 +21,10 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 ## 📌 Decisions made
 
+- 2026-11-19: **Jeff: "if it makes the bot better please implement; I shouldn't have to approve upgrades each time."**
+  Standing approval for improvements, including one-time `BUDGET_OVERRIDE=force_release` release runs that keep the
+  month under the 2,000-minute cap. Still Jeff's: real money / live, new paid spend, live-account settings.
+
 - 2026-11-18: **No point-in-time CIK→ticker source beyond today's cascade; not built** (Claude). SEC submissions JSON
   carries only *current* `tickers`/`exchanges`; `formerNames` are dated names, not tickers, and matching them to
   Alpaca asset names would be fuzzy with unknown precision. The PIT tier that exists (Form 3/4/5 issuer trading
@@ -151,12 +155,9 @@ Newest first, one line each; the full text is behind each [full] link. 2026-11-0
 - 2026-11-02: **Release pipeline adversarial review**: 1 critical (budget burn per push) + 4 high fixed, open
   items ranked in `reports/preflight/release_pipeline_review.md`.
 - 2026-10-31: **No notifications to Jeff; the bot self-heals** (Jeff). [full][d10]
-- 2026-10-31: **Foundational decisions** (scope US stocks/ETFs, research tracks and rounds 1-2, hosting, B1 as DEV candidate, OPG execution design, hands-off, medium risk, Python, Alpaca, Claude picks strategies, one engine, paper first): one-line index in [done-2026-10][d10i], full text [full][d10]
-- 2026-10-31: earlier one-line decisions rolled to [done-2026-11](docs/history/done-2026-11.md#decisions-rolled-from-issuesmd-on-2026-11-03).
 
 ## 🙋 Needs Jeff (decisions Claude can't make)
 
-- [ ] **1-minute paste, no decision** (2026-11-18): the weekly maintenance routine can only be edited by you ([routine](https://claude.ai/code/routines/trig_01P92hg9GoMk5KUYfRbP6m83)). After step 5b add: `5c. SLOT5 FUND-CLOSURE WATCH (early warning only): run PYTHONPATH=src .venv/bin/python scripts/fund_closure_watch.py (exit 0 none, 1 filings to read, 2 a query failed) and put the result in the review's slot5 section. Only a board-approved closure/liquidation notice naming UPRO, EFO, TYD, TMF or UGL matters (prospectuses say 'may liquidate'); if one exists, add it with the link under Needs Claude review in ISSUES.md; never change slot5 yourself.` Until then a main session runs the script.
 - [ ] **Later, only at go-live for the growth book:** it holds 2×/3× daily-reset leveraged ETFs (no margin, no loan,
       but leveraged exposure: in a 1987-style crash it can lose about a third in days, like SPY, and about half in
       the worst one-day case). Whether real money may use leveraged ETFs is your call then; nothing to do now.
