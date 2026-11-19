@@ -100,15 +100,15 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `backtest/intraday.py` | Minute-bar backtester for single-instrument day strategies (flat every night). |
 | `backtest/costs.py` | Per-name cost model from daily bars (range-based spread proxy) for small/mid caps. |
 | `backtest/delisting.py` | Delisting haircut: conservative exit bar for names that stop trading in distress. |
-| `backtest/research.py` | DEV harness: `DEV`/`HOLDOUT`, `clip_to_dev`, `run_dev`, sweeps, walk-forward, trial registry, DSR. |
+| `backtest/research.py` | DEV harness: `DEV`/`HOLDOUT`, `clip_to_dev`, `run_dev`, sweeps, walk-forward, registry (`log_trial` needs a prereg), DSR (`trial_stats`). |
 | `backtest/periods.py` | Extra windows before DEV (`PRE_DEV` 1993–2015): `run_predev`. |
-| `backtest/validation.py` | Return store, `trial_stats`, Hansen SPA, PBO, Harvey-Liu haircut, Carver speed limit. |
+| `backtest/validation.py` | Return store, Hansen SPA, PBO, Harvey-Liu haircut, Carver speed limit. |
 | `backtest/holdout.py` | **The only** code path that evaluates the holdout; flag-gated, logs to `research/holdout_log.csv`. |
 | `backtest/events.py` | Event-study harness: next-open entry after acceptance, CARs, clustered t-stats (DEV only). |
 | `backtest/xsection.py` | Shared evaluation for cross-sectional explorations: monthly IC, quintiles, portfolios. |
 | `backtest/academic.py` | OSAP and Ken French academic portfolio returns, long-leg-vs-market metrics. |
 | `backtest/monthly_proxy.py` | Monthly approximations of the core portfolio's rules for the 1970–1992 check. |
-| `backtest/stress.py` | Crash rehearsals: historical episodes, shocks, block bootstrap, `reports/stress/`. |
+| `backtest/stress.py` | Crash rehearsals: episodes, shocks, block bootstrap, review bands, `reports/stress/`. |
 | `backtest/leverage.py` | ⚗️ Levered-portfolio simulation (research only; live stays gross ≤ 1). |
 | `backtest/small_account.py` | Small-account simulator ($2k–$1M) under real broker constraints; buys budgeted like the live engine (`shadow.plan_engine_legs`). |
 | `backtest/tax.py` | After-tax lot ledger for a taxable account (lot methods, wash sales, §1256, federal + state); research only. |

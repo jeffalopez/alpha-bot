@@ -75,10 +75,14 @@ neighbors are logged as trials. **Pass requires every neighbor to also clear the
 ## 6. Primary metric
 **PSR of daily excess-over-SPY returns** (`probabilistic_sharpe` on strategy − SPY, same window),
 SPY buy-and-hold over exactly the same dates. Secondary: Sharpe, max drawdown, CAGR, per-year table.
+**Report every Sharpe twice: rf = 0 (`sharpe`) and in excess of T-bills (`sharpe_tbill`)**, for the strategy, SPY
+and every comparator, and judge Sharpe comparisons on the T-bill basis (a cash-heavy book's rf = 0 Sharpe counts
+T-bill yield as skill: R5-1's DEV edge over R3-2 shrank from +0.15 to +0.03 net of T-bills).
 
 ## 7. Pass bars (all must hold; decided now)
 - PSR(excess vs SPY) ≥ 0.80 on DEV (or the pre-2016 window, for the confirmation track if DEV is seen).
-- DSR > 0.95 with **N = the full registry** (`trial_stats()`, ISSUES.md rule).
+- DSR > 0.95 with **N = the full registry** (`trial_stats()`, ISSUES.md rule: V from daily-class rows; an
+  intraday / auction-fill strategy uses `variance_class="intraday"`).
 - **Hansen SPA vs SPY** (`validation.spa_registry`, stationary bootstrap, excess mode) over this
   idea's family *including all its plateau neighbors*: p(SPA_c) ≤ 0.10.
 - **Carver speed limit** at 10 bps (`validation.speed_limit_from_returns`, `basis="excess"` for an
@@ -94,6 +98,12 @@ SPY buy-and-hold over exactly the same dates. Secondary: Sharpe, max drawdown, C
 - **DEV:** 2016-01-01 → 2022-12-31 (`research.run_dev`), all design and comparison.
 - **PRE_DEV:** 1993 → 2015 (`periods.run_predev`), once, DEV-frozen params, `robustness_predev`.
   Pre-committed pass rule: <…>.
+- **Start-date robustness (ETF / allocation strategies; name it now):** the window start depends on the youngest
+  fund's first bar, and one year more or less can move Sharpe a lot (R3-2 PRE_DEV 0.817 from 2007-02-28 vs 0.679
+  from 2008-01-02). Name the alternative start dates here (e.g. the first bar of every leg, and +12 months), run
+  them as logged `robustness` rows with the same frozen spec, and pre-commit what they must show (e.g. the primary
+  bar's sign holds at every start). Results are reported next to the primary window, never used to pick a start.
+  Start dates: <…>. Rule: <…>.
 - **Holdout:** 2023-01-01 → today, once, via `backtest/holdout.py` only, after every bar above.
   Pre-committed pass rule: <…>. Look number expected: <#>.
 
@@ -112,5 +122,7 @@ with `ref: bench.<m>` / `<comparator label>.<m>` (× `times` + `plus`); INTL bar
 not computed by the runner yet: run them by hand if §7 needs them.
 
 ## 10. Trial accounting
-Expected number of registry rows (base + plateau + stress + robustness): <n>. Every row is logged;
-re-runs of identical specs use `kind="rerun"`.
+Expected number of registry rows (base + plateau + stress + robustness + start-date checks): <n>. Every row is
+logged; re-runs of identical specs use `kind="rerun"`. Hand-run scripts must name this file when they log
+(`research.use_prereg("<id>")` or `log_trial(..., prereg="<id>")`; research/README.md → Rules): `log_trial`
+refuses trial rows for `research/trials.csv` without a committed prereg.

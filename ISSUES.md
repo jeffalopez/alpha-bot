@@ -21,6 +21,12 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 ## 📌 Decisions made
 
+- 2026-11-18: **DSR variance rule + stress-band rule + prereg-required logging** (Claude, gap G9). DSR: N = whole
+  registry; V = the candidate's class only (daily-bar vs intraday/auction rows; monthly/IC rows never), per-family V
+  rejected (too lenient); no past verdict flips. Stress bands: 63-session blocks, band = worse of p99 and the deepest
+  real episode. `log_trial` refuses trial rows without a committed prereg (exempt: rerun/walk_forward/stress/
+  methodology). [rules](research/topics/validation-methods.md), [README rule 12](research/README.md)
+
 - 2026-11-18: **Jeff pre-approves improvements** ("yes to all future ideas that would improve the bot"; also yes to the
   G10 options archive using the read-only paper data key). Claude no longer asks about engineering/research choices or
   paper/data-only keys; still asks for real money, new spending, live-account settings (CLAUDE.md §3/§4). No scheduled
@@ -196,10 +202,6 @@ Newest first, one line each; the full text is behind each [full] link. 2026-11-0
 - [ ] **slot5 fund-closure contingency, rest** (weekly scout 2026-11-15): add a cheap EDGAR full-text check for 497
   liquidation supplements naming slot5's five funds to weekly maintenance (early warning only; the fallback itself is
   tested, Done 2026-11-18).
-- [ ] **DSR variance is dominated by the intraday rows** (Sharpe −2.6 … +0.2), so DSR ≈ 0 for any daily ETF/stock
-      trial. `trial_stats()`: apply the decided variance rule (daily-return rows only) and consider per-family
-      variance (keep N global). Needs a written decision before the next DSR-based verdict
-      (research/topics/results-rounds2-3.md → Round 3).
 
 ### Exploration ideas (each needs its own prereg; none urgent; full text: [open items][o11])
 
@@ -278,6 +280,15 @@ Moved there on 2026-11-08: lease contention fix, items dated 11-01..11-04.
 Moved there on 2026-11-12: post-open 09:42 dispatch, weekly review 11-06, late-cron cut, duplicate monitor removed.
 Moved there on 2026-11-18: fixed Known Bugs (weekly-report dates, budget-RED releases, lab close entries, wide IEX quotes, EW band/DEEPHIST, monitor date pin).
 
+- 2026-11-18: **Research-harness debts closed** (G9 + pro-process upgrade; no new trials, no verdict changed):
+  (1) `trial_stats()` DSR variance by class (`sharpe_class`; `variance_class="intraday"` in the intraday/LAB-TME
+  scripts): V 5.97e-4 → 1.38e-4/day, SR₀ 1.23 → 0.59 at N = 729; e.g. NI-Q DEV DSR 0.05 → 0.51, B1 DEV 0.13 → 0.70,
+  R3-1 PRE_DEV 0.02 → 0.81; no row of a DSR-barred idea reaches 0.95. (2) `run_strategy_library.dsr_for` →
+  `trial_stats()` (+ `--prereg`). (3) Stress: default block 21 → 63, `kill_thresholds(episode_dd=)`. (4) `log_trial` /
+  `run_dev` / research CLI need a committed `research/prereg/<id>.md` for `research/trials.csv` (`use_prereg`, `prereg=`,
+  `ALPHA_BOT_PREREG`; error says how). (5) `validation spa --window DEV|PRE_DEV|start:end` (round1 now runs).
+  (6) TEMPLATE: start-date robustness check named up front; Sharpe reported rf = 0 and vs T-bills.
+  Tests: `tests/test_research_rules.py`.
 - 2026-11-18: **B1 deployment row recorded** (`research/deployments.csv` `B1-paper-1`, release sha 9bd8a4d, BIL cash) with
   its quarterly review bands. Stress block-length check (`reports/stress/spy_voltarget_block63/_block126.md`): B1's p99
   drawdowns barely move vs 21-session blocks (63d −19.5%, 252d −29.5%, 756d −38.6…−40.0%), but the real 2000–02 fall
