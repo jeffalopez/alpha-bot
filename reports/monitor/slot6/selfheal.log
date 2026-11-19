@@ -11,3 +11,4 @@
 2026-11-05T16:47:19-05:00 slot6/smallmid_composite alert_resolve: cash_drag [LOG] clean for 1 consecutive check(s) run=42115638419
 2026-11-06T16:47:06-05:00 slot6/smallmid_composite alert_resolve: engine_alerts [LOG] clean for 1 consecutive check(s) run=42299435368
 2026-11-06T16:47:06-05:00 slot6/smallmid_composite alert_resolve: turnover_mismatch [LOG] clean for 1 consecutive check(s) run=42299435368
+2026-11-19T16:47:30-05:00 slot6/smallmid_composite alert_open: tracking_gap [LOG] cumulative gap -1.39% > ±1% run=44622093435
