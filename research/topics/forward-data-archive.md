@@ -49,7 +49,7 @@ still needs its own prereg, family count and audit before any look (CLAUDE.md §
 |---|---|---|
 | Borrow fees | QUEUE `borrow-fee-veto` (MPP JF 2025, A/B) on the G6 veto-overlay class | 2027-11 (12 mo) |
 | FINRA short volume | sweep #5 short-volume-ratio veto (C). History from 2018-08 already exists, so a DEV-window look (2018-08 → 2022-12, 4.4 y, low power) is possible now; the archive adds revision-exact data | now (DEV, low power); clean forward 2027-11 |
-| ETF shares outstanding | sweep #12 ETF creation/redemption flow reversal (Brown-Davies-Ringgenberg RF 2021, B) on sector SPDRs | **now** on SSGA's own history (DEV 2016–2022, 11 sectors + SPY; treat as revised data) → re-queue as a new idea; forward check 2027-11 |
+| ETF shares outstanding | sweep #12 ETF creation/redemption flow reversal (Brown-Davies-Ringgenberg RF 2021, B) on sector SPDRs | ~~now on SSGA's own history~~ ✎ 2026-11-19: done as EFR-1 (history starts 2006-05-31, not 1998; row dated t is public before the t+1 open): ❌ FAIL on the 9 sector SPDRs 2006–22 → [etf-flow-reversal](etf-flow-reversal.md). The archive still pins as-of restatements; no forward re-test queued |
 | Form 144 | sweep #6 retained-shares signal (B−); EDGAR XML only from 2023-04-13 (holdout era) | 2027-11 forward (EDGAR itself is the history; the archive pins as-of timing) |
 | Alpaca options (skipped) | G10 skew veto | blocked on the Jeff item; ≥ 2 years after it starts |
 

@@ -55,6 +55,7 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
 
 *(Max 10 lines, newest first, one line each; pruned monthly. Detail goes into the topic file.)*
 
+- 2026-11-19: EFR-1 ETF flow reversal on the 9 sector SPDRs (SSGA shares, lag 1 session, pooled 2006–22, 12 trials) ❌: −0.78 pp/yr vs SPY, SPA 0.73, IC ≈ 0; the source paper itself finds ≈ no effect in sector ETFs → [etf-flow-reversal](research/results/etf-flow-reversal.md) (A test / B mechanism).
 - 2026-11-19: LH long-history near misses (one prereg'd run, unseen 1927–92): C3 growth-trend ❌, GP long leg ❌ (+1.9 pp, SPA 0.11, DD deeper), TM-B vol-scaled momentum winners ✅ all bars (+4.6 pp/yr, t 2.9) but lost at period costs and decays after 2008 → [long-history-near-misses](research/results/long-history-near-misses.md) (B).
 - 2026-11-18: G5 forward archive (fresh search + live files): FINRA short volume, EDGAR Form 144 index, SPDR ETF shares outstanding saved daily (monitor); SPDR funds DO have free shares history (✎ sweep #12); Alpaca options = Jeff item → [forward-data-archive](research/topics/forward-data-archive.md) (A facts).
 - 2026-11-18: gate power (G3, own simulation, synthetic, not a trial): a real +1 pp/yr edge at TE 4% passes SPA ≈ 27% on DEV, 53% on 1993+, 90% on 1926+; DEV fails say little below ≈ 2 pp/yr; return claims need ≥ 30y; implementation changes get a non-inferiority bar → [gate_power_2026-11](research/results/gate_power_2026-11.md) (A arithmetic / B model).
@@ -70,8 +71,6 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
 - 2026-11-14: all four tests ❌ FAIL (ns1 MAC(5) tilt, ns2 8-K bad-news veto, ns3 B1 shock freeze, lottery-veto; 50 registry rows) → results in [news-shocks](research/topics/news-shocks.md) / [behavioral-psychology](research/topics/behavioral-psychology.md) (C).
 - 2026-11-03: whole-internet sweep (18 ideas graded, fresh search): almost nothing clears the bar; anomaly profits are short-leg
   and die after borrow fees (MPP JF 2025, A), smart-beta indexes −0.44%/yr after launch (A); queued `factor-mom-styles`, 3 blocked → [sweep_2026-11](research/topics/sweep_2026-11.md) (B/C).
-- 2026-11-03: CL-1 SEC comment letters (top-500, dated by EDGAR dissemination day, not the letter date) ❌ FAIL: day-1
-  −0.2% then no 50-day drift (−0.34%, t −0.8); 50-day exit lowers EW and A1; SPA p 0.61 → [sec-comment-letters](research/topics/sec-comment-letters.md) (C).
 
 ## Current conclusions
 
@@ -208,6 +207,7 @@ Trial registry: `research/trials.csv` (N = 637 distinct by `trial_stats()` on 20
 | [results-exploration-stocks](research/topics/results-exploration-stocks.md) | SM-1; Freakonomics X1–X3; CEF/merger/macro; 13F/Wikipedia; FR-X4 | all ❌ (SM-1 beats IWM, C+) |
 | [results-exploration-edgar](research/topics/results-exploration-edgar.md) | E-13D, E-VETO, E-PEAD8K, E-FRI8K; CL-1 comment letters ([results](research/results/explore_comment_letters.md)) | not promising; CL-1 ❌ |
 | [long-history-near-misses](research/results/long-history-near-misses.md) | LH: C3, TM-B, GP near misses on unseen 1927–92 data (21 trials) | C3 ❌, GP ❌; TM-B ✅ (B, investable version untested) |
+| [etf-flow-reversal](research/results/etf-flow-reversal.md) | EFR-1 sector-SPDR flow reversal on SSGA shares outstanding, 2006–22 (12 trials) | ❌ (A) |
 | [results-research-queue](research/topics/results-research-queue.md) | Research-queue batch 2026-11-02: core lag/tranches, R3-1 abroad/IWM/1928–60, Halloween, B1+SHY, trend definition, QQQ, GEM, country momentum | 3 ✅ (B/B−), 8 ❌ |
 
 ## Open questions
@@ -246,6 +246,7 @@ Trial registry: `research/trials.csv` (N = 637 distinct by `trial_stats()` on 20
 | [survivorship-universe](research/topics/survivorship-universe.md) | Delisted names in Alpaca; historical universe build | 2026-11-01 | 2027-04-30 |
 | [sweep_2026-11](research/topics/sweep_2026-11.md) | Whole-internet sweep 2026-11: 18 ideas ranked (grade, OOS evidence, free data, overlap, edge, runnable); short-sale-cost and smart-beta meta-evidence; queued/blocked ideas | 2026-11-03 | 2027-05-03 (LLM items); rest 2027-11-03 |
 | [forward-data-archive](research/topics/forward-data-archive.md) | G5 forward archive: free daily snapshots without free history (borrow fees, FINRA short volume, Form 144 index, SPDR ETF shares), schedule, storage, earliest test dates | 2026-11-18 | 2027-05-18 |
+| [etf-flow-reversal](research/topics/etf-flow-reversal.md) | ETF creation/redemption flow reversal (Brown-Davies-Ringgenberg), SSGA share-data timing and quality, EFR-1 test | 2026-11-19 | 2027-05-19 |
 | [validation-methods](research/topics/validation-methods.md) | Deflated Sharpe ratio (PSR/DSR); gate power (G3) | 2026-11-18 | none (formulas, own simulation) |
 | [backtest-results](research/topics/backtest-results.md) | Index of the eleven `results-*.md` files (see "Our backtest results" above) | 2026-11-01 | none (results) |
 
