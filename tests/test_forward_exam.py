@@ -409,7 +409,7 @@ def test_assemble_slot_dividends_turnover_exposure_and_shadow():
              {"fill_date": str(idx[6].date()), "symbol": "SPY", "side": "sell", "qty": 100.0, "fill_price": spy[6],
               "open": spy[6], "slippage_bps": 1.0, "notional": 100 * spy[6], "client_order_id": "ab-2"}]
     eq = {str(t.date()): 1e5 + (900 if t >= day0 else 0) * (spy[i] - spy[3]) for i, t in enumerate(idx)}
-    state = {"shadow_fills": fills, "equity_log": eq, "baseline": {"positions": {}},
+    state = {"shadow_fills": fills, "equity_log": eq, "baseline": {"positions": {"SPY": 800.0}},   # after all fills
              "start": {"session": str(idx[2].date()), "cash": 1e5, "positions_value": {}},
              "decisions": [{"fill_date": str(day0.date()), "decision_date": str(idx[2].date()), "trade": True,
                             "reason": "bootstrap", "weights": {"SPY": 0.93, "BIL": 0.0}},
@@ -423,6 +423,7 @@ def test_assemble_slot_dividends_turnover_exposure_and_shadow():
     assert d.turnover[idx[6]] == pytest.approx(100 * spy[6] / eq[str(idx[5].date())])
     assert d.exposure[idx[4]] == pytest.approx(900 * spy[4] / eq[str(idx[4].date())])
     assert d.rebalances == [idx[6]]
+    assert d.hard_limit_breaches == [] and not any("baseline" in p for p in d.problems)
     assert d.shadow_equity is not None and d.shadow_equity.index[0] == day0
     r = FX.paper_returns(d, 1, len(d.sessions) - 1)
     assert r[ex] > FX.paper_returns(d, 1, len(d.sessions) - 1, adjusted=False)[ex]
@@ -472,21 +473,116 @@ def test_research_rerun_with_the_real_b1_strategy():
     assert all(0 <= w["SPY"] <= 1 for w in out["targets"].values())
 
 
-def test_script_offline_status(tmp_path, capsys, monkeypatch):
+def _script():
     import importlib.util
-
-    monkeypatch.setenv("ALPHA_BOT_RESEARCH_ONLY", "")     # main() sets it to 1; monkeypatch restores it afterwards
 
     spec = importlib.util.spec_from_file_location("fx_script", FX.ROOT / "scripts" / "forward_exam.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
+    return mod
+
+
+def _paper_root(tmp_path: Path) -> Path:
     st = tmp_path / "state" / "slot1"
     st.mkdir(parents=True)
     (st / "spy_voltarget.json").write_text(json.dumps({
         "shadow_fills": [{"fill_date": "2026-11-02", "symbol": "SPY", "side": "buy", "qty": 5.0}],
         "equity_log": {"2026-11-02": 1e5, "2026-11-03": 1e5, "2026-11-04": 1e5}, "decisions": []}))
-    assert mod.main(["status", "--offline", "--root", str(tmp_path), "--today", "2026-11-05"]) == 0
-    out = json.loads(capsys.readouterr().out)
-    b1 = next(r for r in out if r.get("candidate") == "b1")
+    return tmp_path
+
+
+def test_script_offline_status(tmp_path, capsys, monkeypatch):
+    monkeypatch.setenv("ALPHA_BOT_RESEARCH_ONLY", "")     # main() sets it to 1; monkeypatch restores it afterwards
+    mod = _script()
+    root = _paper_root(tmp_path)
+    assert mod.main(["status", "--offline", "--root", str(root), "--today", "2026-11-05"]) == 0
+    cap = capsys.readouterr()
+    out = json.loads(cap.out)
+    assert "NOT A VERDICT" in out["report"] and "NOT A VERDICT" in cap.err      # labelled as a dry run
+    assert out["ambiguities"] == FX.AMBIGUITIES and out["as_of"] == "2026-11-05"
+    b1 = next(r for r in out["candidates"] if r.get("candidate") == "b1")
     assert b1["day0"] == "2026-11-02" and b1["sessions_elapsed"] == 2 and b1["session_126_date"] == "2027-05-05"
-    assert mod.main(["verdict", "--root", str(tmp_path)]) == 3          # one candidate per look
+    # --paper-root / --as-of are the same options, and the output is deterministic
+    assert mod.main(["status", "--offline", "--paper-root", str(root), "--as-of", "2026-11-05"]) == 0
+    assert capsys.readouterr().out == cap.out
+    assert mod.main(["verdict", "--root", str(root)]) == 3          # one candidate per look
+
+
+def test_script_verdict_refusals(tmp_path, capsys, monkeypatch):
+    monkeypatch.setenv("ALPHA_BOT_RESEARCH_ONLY", "")
+    mod = _script()
+    root = _paper_root(tmp_path)
+    assert mod.main(["verdict", "--candidate", "b1", "--root", str(root), "--as-of", "2027-06-01"]) == 3
+    assert "--single-shot" in capsys.readouterr().err                 # the one-time look must be confirmed
+    for day in ("2026-11-18", "2027-05-05"):                          # before §8.2's earliest pass
+        assert mod.main(["verdict", "--candidate", "b1", "--single-shot", "--root", str(root), "--as-of", day]) == 3
+        assert "no verdict before 2027-05-06" in capsys.readouterr().err
+    assert mod.earliest_verdict() == date(2027, 5, 6)                 # read from the committed prereg
+
+
+def test_script_data_end_is_the_last_completed_day():
+    mod = _script()
+    assert mod.data_end(date(2026, 11, 18), now=date(2026, 11, 18)) == date(2026, 11, 17)
+    assert mod.data_end(date(2026, 11, 10), now=date(2026, 11, 18)) == date(2026, 11, 10)
+
+
+def test_golive_verdict_reads_the_log(tmp_path):
+    mod = _script()
+    assert mod.golive_verdict("slot1", repo_dir=tmp_path, today=date(2027, 6, 1))["verdict"] == "PENDING"
+    assert mod.golive_verdict("slot2", repo_dir=tmp_path, today=date(2027, 6, 1))["verdict"] == "PENDING"
+    out = tmp_path / "reports" / "forward_exam"
+    FX.append_record({"kind": "verdict", "candidate": "core", "slot": "slot8", "day0": "2026-11-02",
+                      "result": FX.SUSPENDED}, out)
+    assert mod.golive_verdict("slot8", repo_dir=tmp_path, today=date(2027, 6, 1))["verdict"] == "PENDING"
+    FX.append_record({"kind": "verdict", "candidate": "b1", "slot": "slot1", "day0": "2026-11-02",
+                      "session_date": "2027-05-05", "result": FX.PASS}, out)
+    g = mod.golive_verdict("slot1", repo_dir=tmp_path, today=date(2027, 6, 1))
+    assert g["verdict"] == "PASS" and "verdicts.jsonl" in g["evidence"]
+    FX.append_record({"kind": "review12", "candidate": "b1", "slot": "slot1", "day0": "2026-11-02",
+                      "session_date": "2027-11-03", "result": FX.FAIL}, out)
+    assert mod.golive_verdict("slot1", repo_dir=tmp_path, today=date(2027, 12, 1))["verdict"] == "FAIL"
+    FX.append_record({"kind": "verdict", "candidate": "growth", "slot": "slot5", "day0": "2026-11-02",
+                      "result": FX.FAIL}, out)
+    assert mod.golive_verdict("slot5", repo_dir=tmp_path, today=date(2027, 6, 1))["verdict"] == "FAIL"
+
+
+def test_evaluation_is_deterministic():
+    def run():
+        return json.dumps(FX._clean(FX.evaluate_exam("b1", make(seed=3), TH, control=make(slot="slot9", beta=1.0,
+                                                                                          seed=9))), sort_keys=True)
+    assert run() == run()
+    st = [json.dumps(FX._clean(FX.status("core", make(slot="slot8"), TH)), sort_keys=True) for _ in range(2)]
+    assert st[0] == st[1]
+
+
+def test_assemble_slot_baseline_is_the_position_after_all_fills():
+    """Real slot1 shape (paper-reports 2026-11-18): `baseline` is the broker count after every recorded fill, so
+    the holdings are NOT baseline + fills (that doubled them and showed a false 197% gross / SPY > 100%)."""
+    idx = pd.bdate_range("2026-10-30", periods=12)
+    px = {"SPY": 680.0, "BIL": 91.4}
+    rows = [("2026-11-02", "BIL", "buy", 35.646711), ("2026-11-02", "SPY", "buy", 2.077703),
+            ("2026-11-02", "SPY", "buy", 124.0), ("2026-11-06", "BIL", "buy", 177.278954),
+            ("2026-11-06", "SPY", "sell", 0.90581), ("2026-11-06", "SPY", "sell", 21.14464)]
+    fl = [{"fill_date": d, "symbol": s, "side": sd, "qty": q, "fill_price": px[s], "open": px[s], "slippage_bps": 0.0,
+           "notional": q * px[s], "client_order_id": f"ab-{i}"} for i, (d, s, sd, q) in enumerate(rows)]
+
+    def sign(f):
+        return 1.0 if f["side"] == "buy" else -1.0
+
+    eq = {}
+    for t in idx:
+        done = [f for f in fl if f["fill_date"] <= str(t.date())]
+        eq[str(t.date())] = 1e5 - sum(sign(f) * f["notional"] for f in done) + sum(
+            sign(f) * f["qty"] * px[f["symbol"]] for f in done)
+    state = {"shadow_fills": fl, "equity_log": eq,
+             "baseline": {"as_of": "2026-11-18T08:06:53-05:00", "positions": {"BIL": 212.925665, "SPY": 104.027253}},
+             "start": {"session": "2026-10-30", "cash": 1e5, "equity": 1e5, "positions_value": {}}, "decisions": []}
+    sb, tb = _bars(idx, np.full(12, px["SPY"]))
+    bb, btr = _bars(idx, np.full(12, px["BIL"]))
+    d = FX.assemble_slot("slot1", state, {}, {"SPY": sb, "BIL": bb}, {"SPY": tb, "BIL": btr}, cand="b1")
+    assert d.hard_limit_breaches == [] and not any("baseline" in p for p in d.problems)
+    assert d.exposure[pd.Timestamp("2026-11-03")] == pytest.approx(126.077703 * 680 / eq["2026-11-03"])
+    assert d.exposure.max() < 1.0
+    state["baseline"]["positions"] = {"BIL": 425.85, "SPY": 208.05}       # inconsistent with the fills: flagged
+    d2 = FX.assemble_slot("slot1", state, {}, {"SPY": sb, "BIL": bb}, {"SPY": tb, "BIL": btr}, cand="b1")
+    assert any("baseline" in p for p in d2.problems)

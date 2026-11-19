@@ -27,6 +27,13 @@ conflict or API error leaves the PR open, logs why, and moves on; the next sched
 loop). PR contents are untrusted data: nothing from the PR is executed; the file is written to a fresh temp dir that
 holds only that file, and the validator runs there with a minimal environment (no secrets). Idempotent: a merged PR is
 no longer open, and a score file already on ``main`` is never merged again.
+
+**Pushed score branch with no PR** (2026-11-13: the FWD-AI-1 routine pushed ``research/ai-scores-2026-11-13`` but its
+PR step never ran, so nothing merged it): before merging, every ``research/<kind>-<date>`` branch of this repo dated
+within ``ORPHAN_MAX_AGE_DAYS`` that has NO pull request in any state (a closed one is a deliberate decision and is
+left alone) and whose score file is not on ``main`` goes through the same ``check`` (same diff rules, same validator
+on the branch head's bytes). Only if it passes is a PR opened for it (``POST .../pulls``, not a draft); it then
+goes through the normal merge path above in the same run, re-checked. A failed check opens nothing and is logged.
 """
 from __future__ import annotations
 
@@ -69,6 +76,7 @@ MAX_SCORE_BYTES = 20 * 1024 * 1024
 MAX_INBOX_LINE = 400
 MERGEABLE_POLLS = 4          # GitHub computes `mergeable` lazily (null at first)
 MERGEABLE_WAIT_S = 3.0
+ORPHAN_MAX_AGE_DAYS = 30     # a score branch older than this with no PR is left for a human-led session
 
 Validator = Callable[[str, bytes, str], tuple[int, str]]     # (module, file bytes, date) -> (exit code, output)
 
@@ -104,6 +112,27 @@ class GithubApi:
             if not got or len(got) < 100:
                 break
         return out
+
+    def score_branches(self) -> list[tuple[str, str]]:
+        """(branch, head sha) for every ``research/...`` branch of this repo (matching-refs, paged)."""
+        got: list = []
+        for page in range(1, 11):
+            batch = self._json("GET", f"/repos/{self.slug}/git/matching-refs/heads/research/?per_page=100&page={page}")
+            got += batch or []
+            if not batch or len(batch) < 100:
+                break
+        return [(str(r["ref"]).removeprefix("refs/heads/"), str((r.get("object") or {}).get("sha") or ""))
+                for r in got if isinstance(r, dict) and str(r.get("ref", "")).startswith("refs/heads/")]
+
+    def pulls_for_branch(self, branch: str) -> list[dict]:
+        """Every PR (open, closed or merged) whose head is ``branch`` of this repo."""
+        owner = self.slug.split("/")[0]
+        q = urllib.parse.urlencode({"state": "all", "head": f"{owner}:{branch}", "per_page": 100})
+        return self._json("GET", f"/repos/{self.slug}/pulls?{q}") or []
+
+    def create_pull(self, branch: str, title: str, body: str) -> dict:
+        return self._json("POST", f"/repos/{self.slug}/pulls",
+                          {"title": title, "head": branch, "base": "main", "body": body, "draft": False})
 
     def pull(self, number: int) -> dict:
         return self._json("GET", f"/repos/{self.slug}/pulls/{number}")
@@ -273,13 +302,77 @@ def check(api, c: Candidate, slug: str, validate: Validator) -> str | None:
     return None
 
 
+# ====================================================================== pushed branch, no PR
+ORPHAN_BODY = """The routine pushed `{branch}` but no pull request was opened for it (its PR step did not run).
+`merge-scores` opened this one after the same checks it applies before every merge: the branch adds only
+`{score}` (plus at most its own *Research inbox* line), the file is not on `main` yet, and
+`python -m {validator} validate` (the verified release's code) passed on the branch head's bytes ({sha}).
+It is merged by the normal score-PR path, re-checked.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+"""
+
+
+def open_orphans(api, slug: str, validate: Validator, open_heads: set[str], *, dry_run: bool = False,
+                 today: date | None = None) -> tuple[list[dict], list[dict]]:
+    """(new PR dicts, log records) for pushed score branches that never got a PR and pass ``check``.
+    One branch's failure never stops the next; nothing is opened for a branch that fails any check."""
+    today = today or date.today()
+    tag = f"merge-scores{' [dry-run]' if dry_run else ''}"
+    created, records = [], []
+    for branch, sha in sorted(api.score_branches()):
+        m = BRANCH_RE.match(branch)
+        if not m or branch in open_heads:
+            continue
+        try:
+            day = date.fromisoformat(m.group(2))
+        except ValueError:
+            continue
+        if not 0 <= (today - day).days <= ORPHAN_MAX_AGE_DAYS:
+            continue
+        k = KINDS[m.group(1)]
+        score = f"{k.directory}/{m.group(2)}.jsonl"
+        rec = {"number": None, "branch": branch}
+        try:
+            if api.file(score, "main") is not None:
+                continue                               # already merged (the usual case for an old branch)
+            if api.pulls_for_branch(branch):
+                continue                               # a PR exists or was closed on purpose: never reopen
+            pseudo = {"state": "open", "base": {"ref": "main", "repo": {"full_name": slug}},
+                      "head": {"ref": branch, "sha": sha, "repo": {"full_name": slug, "fork": False}}}
+            why = check(api, Candidate(0, branch, m.group(1), m.group(2), sha, pseudo), slug, validate)
+            if why is not None:
+                rec["result"] = f"no PR, none opened: {why}"
+            elif dry_run:
+                rec["result"] = "no PR: checks passed: would open one and merge it"
+            else:
+                title = f"research({m.group(1)}): {m.group(2)} (PR opened by merge-scores)"
+                pr = api.create_pull(branch, title, ORPHAN_BODY.format(
+                    branch=branch, score=score, validator=k.validator, sha=sha))
+                created.append(pr)
+                rec["result"] = f"no PR: opened #{pr.get('number')}"
+        except Exception as e:  # noqa: BLE001 - API error on this branch: nothing opened, look again next start
+            rec["result"] = f"no PR, none opened: error {type(e).__name__} {getattr(e, 'code', '') or ''}".strip()
+        log.info("%s: %s: %s", tag, branch, rec["result"])
+        records.append(rec)
+    return created, records
+
+
 # ====================================================================== run
 def merge_all(api, slug: str, validate: Validator, *, dry_run: bool = False,
-              sleep: Callable[[float], None] = _time.sleep) -> list[dict]:
-    """Check and merge every open score PR once. Never raises for one PR's failure."""
+              sleep: Callable[[float], None] = _time.sleep, today: date | None = None) -> list[dict]:
+    """Open PRs for valid score branches that have none, then check and merge every open score PR once. Never
+    raises for one PR's failure."""
     tag = f"merge-scores{' [dry-run]' if dry_run else ''}"
     results = []
-    cands = candidates(api.open_pulls())
+    pulls = api.open_pulls()
+    try:
+        heads = {str((p.get("head") or {}).get("ref") or "") for p in pulls}
+        created, results = open_orphans(api, slug, validate, heads, dry_run=dry_run, today=today)
+        pulls = pulls + created
+    except Exception as e:  # noqa: BLE001 - branch listing failed: merging open PRs still goes ahead
+        log.warning("%s: listing score branches failed (%s %s)", tag, type(e).__name__, getattr(e, "code", "") or "")
+    cands = candidates(pulls)
     if not cands:
         log.info("%s: no open score PRs", tag)
     for c in cands:

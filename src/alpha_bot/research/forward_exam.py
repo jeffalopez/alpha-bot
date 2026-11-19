@@ -1070,8 +1070,14 @@ def assemble_slot(slot: str, state: dict, reports: dict[str, dict], split_bars: 
     if gaps:
         problems.append(f"paper equity missing on {len(gaps)} sessions (first {gaps[:3]})")
     fills = [f for f in fills if pd.Timestamp(f["fill_date"]) >= day0]
-    # holdings at each close from the baseline + every fill (reports are pre-open snapshots: cross-checked below)
-    base = {s: float(q) for s, q in ((state.get("baseline") or {}).get("positions") or {}).items()}
+    # holdings at each close (reports are pre-open snapshots: cross-checked below). The engine's `baseline` is the
+    # broker's share count taken at a run's pre-open reconciliation (execution/state.py), i.e. AFTER every fill
+    # dated before its `as_of` day; the holdings before the first fill are baseline − Σ those signed fills, and
+    # each fill is then added on its fill date (paper_adjust.start_from_baseline).
+    from alpha_bot.monitor.paper_adjust import start_from_baseline
+
+    base = start_from_baseline(state.get("baseline"), [{"date": f["fill_date"], **f} for f in
+                                                       state.get("shadow_fills") or []])
     all_fills = sorted(state.get("shadow_fills") or [], key=lambda f: f["fill_date"])
     syms = sorted(set(base) | {f["symbol"] for f in all_fills} | {"SPY"})
     close = pd.DataFrame({s: split_bars[s]["close"] for s in syms if s in split_bars}).sort_index()
@@ -1079,6 +1085,9 @@ def assemble_slot(slot: str, state: dict, reports: dict[str, dict], split_bars: 
     held = pd.DataFrame(0.0, index=allcal, columns=syms)
     for s, q in base.items():
         held[s] += q
+    pre = {s: q for s, q in base.items() if abs(q) > 1e-6}
+    if pre and not ((state.get("start") or {}).get("positions_value") or {}):
+        problems.append(f"baseline − fills implies {pre} before the first fill, but the slot started in cash")
     for f in all_fills:
         t = pd.Timestamp(f["fill_date"])
         sign = 1.0 if f["side"] == "buy" else -1.0

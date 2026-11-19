@@ -3,6 +3,15 @@
 The pre-registration [forward_exam_2026-11.md](forward_exam_2026-11.md) stays byte-identical (its sha256 goes into
 the verdict record). Dated observations that affect how its numbers are READ, never its rules, go here.
 
+## 2026-11-18: pre-open sizing at one price time (engine fix; no rule, threshold or spec changed)
+
+The pre-open plan took equity from the broker's extended-hours mark while weighing holdings at the decision close,
+so after an up evening a fully invested slot looked under-weight. slot9 sent ~$14-15k SPY top-up legs on 11-04, 11-09
+and 11-11 at a real ~98.4%. None of them filled (OPG expired; the post-open pass, already on the close basis, found
+nothing to do), so no exam book traded on it. From 2026-11-18 the engine plans on cash + held shares x decision close,
+the basis the shadow simulator already uses. This is an engine/order-code bug fix (§4: not a strategy change). No A
+item failed for it, so §8.3 is not invoked and no clock restarts.
+
 ## 2026-11-03: known paper-execution artifact (no rule, threshold or spec changed)
 
 Alpaca PAPER has no real opening auction: on day 0 (2026-11-02) 229 of 238 OPG LIMIT orders across the paper
