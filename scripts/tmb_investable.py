@@ -9,7 +9,9 @@ min(1, 20% / σ̂₁₂₆) of the unscaled portfolio's own realized vol, rest i
 French `Hi PRIOR` (T1 corr ≥ 0.80, T2 market-relative corr ≥ 0.60); only if it passes, step 2 = the 8-config DEV
 return test vs SPY at 10 bps (+ main at 20 bps). Applies the research runner's rules itself (prereg + script
 committed and clean, prereg sha256 locked in `research/prereg_runs.csv`, `ALPHA_BOT_RESEARCH_ONLY=1`, DEV clip).
-Everything is computed first, then logged, then printed. Output: registry rows and
+Everything is computed first, then logged, then printed. Erratum (2026-11-19): the first `--log` run held VSLR at
+38% on 2020-08-31 (an XBRL share count 1,000× too large); the low-turnover bound in `turnover_implausible` fixes it,
+and the corrected run is logged as `kind="rerun"` (same prereg). Output: registry rows and
 `research/results/tmb-investable.json` (the write-up `.md` is written by hand from it). Never touches the holdout.
 """
 from __future__ import annotations
@@ -139,10 +141,15 @@ def foreign_filer(forms: pd.DataFrame | None, d: pd.Timestamp) -> bool:
     return bool(last.isin(FPI_FORMS).any())
 
 
-def turnover_implausible(cap: float, median_dollar_volume: float, max_daily: float = 0.5) -> bool:
-    """A median daily dollar volume above `max_daily` × cap means the share count is in the wrong unit
-    (e.g. Class-A-equivalent shares priced at a B share)."""
-    return bool(math.isfinite(median_dollar_volume) and cap > 0 and median_dollar_volume / cap > max_daily)
+def turnover_implausible(cap: float, median_dollar_volume: float, max_daily: float = 0.5,
+                         min_daily: float = 1e-4) -> bool:
+    """A median daily dollar volume above `max_daily` × cap (prereg Amendment A), or below `min_daily` × cap
+    (erratum 2026-11-19, after the first run: VSLR's 2020-08 10-Q share count was 1,000× too large, $3.9 T cap at
+    0.0014%/day turnover), means the share count is in the wrong unit."""
+    if not (math.isfinite(median_dollar_volume) and cap > 0):
+        return False
+    t = median_dollar_volume / cap
+    return bool(t > max_daily or t < min_daily)
 
 
 def plausible(cap: float) -> bool:

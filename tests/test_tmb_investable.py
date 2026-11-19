@@ -137,6 +137,7 @@ def test_foreign_filer_and_integrity_rules():
     assert T.foreign_filer(forms, pd.Timestamp("2019-04-30"))
     assert not T.plausible(5e12) and not T.plausible(1e7) and T.plausible(1e11)
     assert T.turnover_implausible(3.7e8, 1e9) and not T.turnover_implausible(5e11, 1e9)
+    assert T.turnover_implausible(3.87e12, 5.6e7)        # VSLR 2020-08: 1,000x share-count error
 
 
 def test_parse_fallback_facts_tags_and_forms():
