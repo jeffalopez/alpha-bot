@@ -55,6 +55,7 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
 
 *(Max 10 lines, newest first, one line each; pruned monthly. Detail goes into the topic file.)*
 
+- 2026-11-18: X-MA-H merger arb held to close (own data, no web) ❌: 0.37%/yr vs BIL 0.89%, max DD −13% (3 deal breaks), turnover 16× → 10×; deals + SPY 6.2% vs 11.6% → [merger_arb_hold](research/results/merger_arb_hold.md) (B).
 - 2026-11-19: TMB-I investable TM-B (VW momentum decile of the PIT top 1000 × vol brake, DEV): tracks French `Hi PRIOR` (corr 0.95) but ❌: 6.7% vs SPY 10.4%, SPA 0.39 → [tmb-investable](research/results/tmb-investable.md) (C).
 - 2026-11-19: EFR-1 sector-SPDR flow reversal (2006–22, 12 trials) ❌: −0.78 pp/yr vs SPY, SPA 0.73, IC ≈ 0 → [etf-flow-reversal](research/results/etf-flow-reversal.md) (A).
 - 2026-11-18: FP1 data quality (own data, no web except 2 delisting papers): staleness-fixed fundamentals caches → 65 reruns, **no verdict changed** (A1 +0.005, SM-1 −0.002 Sharpe); GP/SUE "0.16/0.17" was EW-vs-VW, like-with-like 0.70–0.79 / 0.48 → [fundamentals_panel_fix](research/results/fundamentals_panel_fix_2026-11.md) (A); new preregs use v2 + EDGAR end-reason haircut → [survivorship-universe](research/topics/survivorship-universe.md#research-defaults-delisting-haircut-by-end-reason-mlp-units-share-counts-2026-11-18).
@@ -62,7 +63,6 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
 - 2026-11-19: LH long-history near misses (one prereg'd run, unseen 1927–92): C3 growth-trend ❌, GP long leg ❌ (+1.9 pp, SPA 0.11, DD deeper), TM-B vol-scaled momentum winners ✅ all bars (+4.6 pp/yr, t 2.9) but lost at period costs and decays after 2008 → [long-history-near-misses](research/results/long-history-near-misses.md) (B).
 - 2026-11-18: audit follow-ups closed (from RESEARCH/repo, no web search): Alpaca account mode + 2026-10 liquidity facts → [alpaca-accounts-liquidity](research/topics/alpaca-accounts-liquidity.md) (B/A); LAB-TME-C confirmation registered (forward 2026-12 → 2029-11) → [prereg](research/prereg/lab_tme_confirm.md); E-13D/CL-1/tech links: no archive needed → [forward-data-archive](research/topics/forward-data-archive.md#ideas-that-need-no-archive-decided-2026-11-18).
 - 2026-11-18: G5 forward archive (fresh search + live files): FINRA short volume, EDGAR Form 144 index, SPDR ETF shares outstanding saved daily (monitor); SPDR funds DO have free shares history (✎ sweep #12); Alpaca options added same day (Jeff OK'd the key; free indicative feed has IV + greeks, OPRA 403, no free IV history) → [forward-data-archive](research/topics/forward-data-archive.md) (A facts).
-- 2026-11-18: gate power (G3, own simulation, synthetic, not a trial): a real +1 pp/yr edge at TE 4% passes SPA ≈ 27% on DEV, 53% on 1993+, 90% on 1926+; DEV fails say little below ≈ 2 pp/yr; return claims need ≥ 30y; implementation changes get a non-inferiority bar → [gate_power_2026-11](research/results/gate_power_2026-11.md) (A arithmetic / B model).
 
 ## Current conclusions
 
@@ -201,6 +201,7 @@ Trial registry: `research/trials.csv` (N = 637 distinct by `trial_stats()` on 20
 | [results-exploration-edgar](research/topics/results-exploration-edgar.md) | E-13D, E-VETO, E-PEAD8K, E-FRI8K; CL-1 comment letters ([results](research/results/explore_comment_letters.md)) | not promising; CL-1 ❌ |
 | [long-history-near-misses](research/results/long-history-near-misses.md) | LH: C3, TM-B, GP near misses on unseen 1927–92 data (21 trials) | C3 ❌, GP ❌; TM-B ✅ (B; investable version ❌ below) |
 | [tmb-investable](research/results/tmb-investable.md) | TMB-I: VW momentum decile of the point-in-time top 1000 × vol brake, DEV; tracking gate vs French + 8-config return test (10 trials + 10 reruns) | ❌ (C); tracks `Hi PRIOR` |
+| [merger_arb_hold](research/results/merger_arb_hold.md) | X-MA-H: X-MA's cash deals held to close / break, T-bill sleeve, DEV (10 trials) | ❌ (B); merger arb closed |
 | [etf-flow-reversal](research/results/etf-flow-reversal.md) | EFR-1 sector-SPDR flow reversal, 2006–22 (12 trials) | ❌ (A) |
 | [results-research-queue](research/topics/results-research-queue.md) | Research-queue batch 2026-11-02: core lag/tranches, R3-1 abroad/IWM/1928–60, Halloween, B1+SHY, trend definition, QQQ, GEM, country momentum | 3 ✅ (B/B−), 8 ❌ |
 

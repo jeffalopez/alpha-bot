@@ -21,7 +21,8 @@ Nothing about how decisions are made changes; only the account does.
 
 1. **The amount.** Pick an amount you'd be fine losing entirely. The bot runs unattended and a
    strategy can lose money for years, even when it works as designed (B1 fell 43% in the 2000–02
-   rehearsal). Claude's recommendation for the first test is **$5,000** (why: Part G). With fractional
+   rehearsal). **Jeff's decision (2026-11-19): start with $1,000**, adding by proof (ISSUES.md Decisions); Claude's earlier
+  recommendation was $5,000 (why: Part G). With fractional
    shares, $5,000 tracks the model as well as $1 million does; below $5,000 the bot works for B1 alone,
    but portfolios skip small trades. If fractional orders don't work, the minimum is $25,000 (better:
    wait for a fix). Any later increase follows the capital ladder in Part D and needs your yes each time.

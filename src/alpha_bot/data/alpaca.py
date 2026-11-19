@@ -8,7 +8,9 @@ Daily bars are returned with unadjusted splits repaired (`data/corporate_actions
 Alpaca's adjusted series sometimes leaves a split in place (BIL's 1-for-2 reverse split on
 2017-11-30 shows as +100%). A clean-ratio jump is repaired when Alpaca's corporate-actions
 feed confirms a split on that date, or when the instrument is too quiet to move that much
-(cash ETFs). Repairs are logged and kept in `AlpacaDataSource.repairs`. The on-disk cache
+(cash ETFs). Repairs are logged and kept in `AlpacaDataSource.repairs`. Hand-listed non-split
+defects (`corporate_actions.KNOWN_BAR_PATCHES`: XLF 2016, EWA 2019-03-06) are fixed too
+(`AlpacaDataSource.patches`). The on-disk cache
 keeps Alpaca's bars as delivered, written atomically.
 """
 from __future__ import annotations
@@ -30,6 +32,7 @@ from alpha_bot.config import Settings, load_settings
 from alpha_bot.core.types import Timeframe
 from alpha_bot.data.corporate_actions import (
     SplitRepair,
+    apply_known_bar_patches,
     fetch_split_actions,
     repair_unadjusted_splits,
     split_candidates,
@@ -58,6 +61,7 @@ class AlpacaDataSource:
         self.split_lookup = split_lookup or self._fetch_splits
         self.log = log or (lambda _m: None)
         self.repairs: list[SplitRepair] = []
+        self.patches: list[dict] = []
 
     def get_bars(
         self, symbols: list[str], timeframe: Timeframe, start: datetime, end: datetime
@@ -97,11 +101,14 @@ class AlpacaDataSource:
             return None
 
     def _repair(self, sym: str, bars: pd.DataFrame) -> pd.DataFrame:
-        if bars.empty or not split_candidates(bars):
+        if bars.empty:
             return bars
-        fixed, reps = repair_unadjusted_splits(bars, symbol=sym, splits=self.split_lookup(sym), log=self.log)
-        self.repairs += reps
-        return fixed
+        if split_candidates(bars):
+            bars, reps = repair_unadjusted_splits(bars, symbol=sym, splits=self.split_lookup(sym), log=self.log)
+            self.repairs += reps
+        bars, applied = apply_known_bar_patches(bars, sym, log=self.log)   # XLF 2016, EWA 2019; no-op elsewhere
+        self.patches += applied
+        return bars
 
     def _cache_path(self, sym: str, tf: Timeframe, start: datetime, end: datetime) -> Path | None:
         if self.cache_dir is None:

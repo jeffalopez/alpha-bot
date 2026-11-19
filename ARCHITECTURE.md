@@ -50,7 +50,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 |---|---|
 | `data/base.py` | `DataSource` protocol: `get_bars(symbols, timeframe, start, end)`. |
 | `data/alpaca.py` | `AlpacaDataSource`: adjusted SIP bars with a pickle cache; daily bars split-repaired. |
-| `data/corporate_actions.py` | Detects and repairs splits Alpaca's adjusted bars miss (e.g. BIL 2017). |
+| `data/corporate_actions.py` | Detects and repairs splits Alpaca's adjusted bars miss (e.g. BIL 2017); `KNOWN_BAR_PATCHES`: hand-checked non-split defects (XLF 2016, EWA 2019-03-06), applied by `BulkBars` / `AlpacaDataSource`. |
 | `data/benchmark.py` | Total-return SPY benchmark: patches distributions Alpaca missed. |
 | `data/crosscheck.py` | Cross-source price validation, Alpaca vs Yahoo: research audit (`symbol_report`) and the daily held-symbol check (`today_check`). |
 | `data/bulk.py` | `BulkBars`: batched multi-symbol daily downloads, grow-only per-symbol cache, `split_segments()`. |
@@ -84,6 +84,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `data/wikiviews.py` | ⚗️ Wikipedia daily pageviews per stock and the attention-shock signal (XWIKI). |
 | `data/cef.py` | ⚗️ Closed-end funds: point-in-time list, NAV and discount panels (X-CEF). |
 | `data/merger_deals.py` | ⚗️ All-cash US takeover deals from EDGAR, point-in-time (X-MA). |
+| `data/merger_breaks.py` | ⚗️ Deal-break dates from the target's 8-K item 1.02 (X-MA-H). |
 | `data/macro_predictors.py` | ⚗️ Goyal equity-premium predictors with release lags (X-MM). |
 | `data/congress.py` | ⚗️ CG-1: House Clerk PTR filings (PDF text via optional `pypdf`) and the GPO leadership roster, point-in-time. |
 | `data/xlsx.py` | Dependency-free `.xlsx` reader (Goyal data). |
@@ -108,7 +109,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `backtest/periods.py` | Extra windows before DEV (`PRE_DEV` 1993–2015): `run_predev`. |
 | `backtest/validation.py` | Return store, Hansen SPA, PBO, Harvey-Liu haircut, Carver speed limit. |
 | `backtest/holdout.py` | **The only** code path that evaluates the holdout; flag-gated, logs to `research/holdout_log.csv`. |
-| `backtest/events.py` | Event-study harness: next-open entry after acceptance, CARs, clustered t-stats (DEV only). |
+| `backtest/events.py` | Event-study harness: next-open entry after acceptance, CARs, clustered t-stats (DEV only); opt-in delisting haircut in CARs (`delist_haircut=`, from `delisting.delisting_haircuts`). |
 | `backtest/xsection.py` | Shared evaluation for cross-sectional explorations: monthly IC, quintiles, portfolios. |
 | `backtest/academic.py` | OSAP and Ken French academic portfolio returns, long-leg-vs-market metrics. |
 | `backtest/monthly_proxy.py` | Monthly approximations of the core portfolio's rules for the 1970–1992 check. |
@@ -153,6 +154,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `strategies/ml.py` | ⚗️ E1 `lgbm_ranker` and baseline `ml_feature_composite`. |
 | `strategies/freakonomics.py` | ⚗️ Freakonomics round 1 (X1–X3, all failed). |
 | `strategies/explore_special.py` | ⚗️ X-CEF, X-MA, X-MM strategies. |
+| `strategies/merger_hold.py` | ⚗️ X-MA-H merger arb held to close: own event simulator (no re-weighting). |
 | `strategies/explore_geo.py` | ⚗️ FR-X4 geographic lead-lag. |
 | `strategies/explore_pead.py` | ⚗️ E-PEAD8K post-earnings drift keyed to the 8-K. |
 | `strategies/explore_lowvol.py` | ⚗️ LV-1 `lowvol_top500`. |
@@ -380,4 +382,4 @@ Versions are locked with hashes in `requirements.txt` (runtime) and `requirement
 | Robustness and reruns | `scripts/robustness_gates.py`, `scripts/robustness_gates_extra.py`, `scripts/longhist_checks.py`, `scripts/slot_audit.py`, `scripts/rerun_stmom_for_audit.py`, `scripts/rerun_stmom_v2.py`, `scripts/rerun_data_fixes.py`, `scripts/rerun_dq1.py` (`dq1` reruns, `kind="rerun"`), `scripts/rerun_fp1.py` (FP1 fundamentals-cache reruns, `kind="rerun"`), `scripts/gp_sue_diagnostics.py` (GP/SUE vs OSAP legs; no trials), `scripts/rerun_band_rf_fixes.py` |
 | Forward exam (G1), slot checkpoints | `scripts/forward_exam.py` (`status` dry run; `verdict`/`review` need `--single-shot`; paper-reports read-only (git archive); log in reports/forward_exam; `golive_verdict` → G1), `scripts/slot_checkpoints.py` (SC-2026-11 KEEP/REPLACE per slot + ranked bench, its prereg; read-only), `scripts/ai_analyst_readout.py` (FWD-AI/FED prereg bars) |
 | Reports (live readiness) | `scripts/stress_rehearsal.py` (`reports/stress/`), `scripts/live_readiness_study.py`, `scripts/scaling_playbook.py`, `scripts/tax_analysis.py` (C6), `scripts/tlh_study.py`, `scripts/outcomes_report.py`, `scripts/levered_tracking_study.py` (slot5), `scripts/smallmid_collar_study.py`, `scripts/execution_vehicle_study.py`, `scripts/regret_profile.py` (G1 rolling trail vs SPY), `scripts/gate_power.py` (G3; no trials) |
-| Explorations ⚗️ | `scripts/intraday_trials.py`, `scripts/intraday_round2.py`, `scripts/run_e1_lgbm.py`, `scripts/explore_events.py`, `scripts/explore_friday_8k.py`, `scripts/explore_pead_8k.py`, `scripts/explore_13f.py`, `scripts/explore_wiki.py`, `scripts/explore_cef_merger_macro.py`, `scripts/explore_freakonomics_r1.py`, `scripts/explore_geo_leadlag.py`, `scripts/explore_smallmid.py`, `scripts/explore_lowvol_top500.py`, `scripts/explore_sector_rs.py`, `scripts/explore_netiss_smallmid.py`, `scripts/c1_factor_etf.py`, `scripts/explore_d8_diversifier_trend.py`, `scripts/explore_tlt_month_end.py`, `scripts/explore_congress.py` (CG-1), `scripts/p7_return_stacking.py`, `scripts/explore_scv1_smallvalue_tilt.py` (SCV-1), `scripts/scv_intl.py` (SCV-INTL; French international loader `academic.load_french_intl`), `scripts/explore_roni_method.py` (RONI-1), `scripts/explore_theme_mom.py` (TM-1), `scripts/explore_eap_8k.py` (EAP-1), `scripts/explore_comment_letters.py` (CL-1), `scripts/explore_news_veto.py` (NS-2), `scripts/superbot_2026_11.py` (SB super-bot family), `scripts/long_history_near_misses.py` (LH), `scripts/tmb_investable.py` (TMB-I; point-in-time caps from SEC filings), `scripts/rq_lottery_veto.py` (LOT-1), `scripts/etf_flow_reversal.py` (EFR-1) |
+| Explorations ⚗️ | `scripts/intraday_trials.py`, `scripts/intraday_round2.py`, `scripts/run_e1_lgbm.py`, `scripts/explore_events.py`, `scripts/explore_friday_8k.py`, `scripts/explore_pead_8k.py`, `scripts/explore_13f.py`, `scripts/explore_wiki.py`, `scripts/explore_cef_merger_macro.py`, `scripts/explore_freakonomics_r1.py`, `scripts/explore_geo_leadlag.py`, `scripts/explore_smallmid.py`, `scripts/explore_lowvol_top500.py`, `scripts/explore_sector_rs.py`, `scripts/explore_netiss_smallmid.py`, `scripts/c1_factor_etf.py`, `scripts/explore_d8_diversifier_trend.py`, `scripts/explore_tlt_month_end.py`, `scripts/explore_congress.py` (CG-1), `scripts/p7_return_stacking.py`, `scripts/explore_scv1_smallvalue_tilt.py` (SCV-1), `scripts/scv_intl.py` (SCV-INTL; French international loader `academic.load_french_intl`), `scripts/explore_roni_method.py` (RONI-1), `scripts/explore_theme_mom.py` (TM-1), `scripts/explore_eap_8k.py` (EAP-1), `scripts/explore_comment_letters.py` (CL-1), `scripts/explore_news_veto.py` (NS-2), `scripts/superbot_2026_11.py` (SB super-bot family), `scripts/long_history_near_misses.py` (LH), `scripts/tmb_investable.py` (TMB-I; point-in-time caps from SEC filings), `scripts/rq_lottery_veto.py` (LOT-1), `scripts/etf_flow_reversal.py` (EFR-1), `scripts/merger_arb_hold.py` (X-MA-H) |

@@ -25,6 +25,13 @@ Detection (`detect_unadjusted_splits`), on bars with volume > 0:
 Repair (`apply_split_repairs`): every bar before d gets its prices multiplied by the split's
 price multiplier and its volume divided by it, so the series is continuous and the last
 bar is unchanged. Each repair is logged and returned as a `SplitRepair`.
+
+Known non-split defects (`KNOWN_BAR_PATCHES`, `apply_known_bar_patches`, run after the split repair by
+`BulkBars` and `AlpacaDataSource`): a short hand-checked list of days where Alpaca's adjusted bars are wrong
+for another reason (XLF 2016: XLRE spin-off ignored and dividends applied 2-4×; EWA 2019-03-06: a late
+FINRA TRF print taken as the close). Each patch sets that day's return to the official one and heals itself
+(nothing changes once the delivered bars already agree). The broad, data-driven versions of these fixes for
+the research stock panels live in `data/panel_fixes.py` (they need minute bars and Yahoo).
 """
 from __future__ import annotations
 
@@ -186,6 +193,103 @@ def repair_unadjusted_splits(adj: pd.DataFrame, raw: pd.DataFrame | None = None,
         if log:
             log(f"[split-repair] {r}")
     return apply_split_repairs(adj, reps), reps
+
+
+# ---------------------------------------------------------------- known non-split defects (hand-listed)
+@dataclass(frozen=True)
+class BarPatch:
+    """One known defect in Alpaca's adjusted daily bars that isn't a split, with the right ex-date return.
+
+    `kind`:
+    - "history": the day's move is wrong because a distribution's factor is missing or wrong (spin-off
+      ignored, dividend applied several times). Every bar before `date` is rescaled (prices only, as a
+      dividend/spin-off factor; volume left alone) so the close-to-close return on `date` is `target_return`.
+    - "close": that one close is a bad print (a late FINRA TRF/ADF trade taken as the close). The close
+      becomes previous close × (1 + `target_return`); the high/low are pulled in if the bad print set them.
+
+    `target_return` = the official close-to-close total return that day (Yahoo official close plus the
+    dividend, research/results/data_crosscheck_2026-11.md, `…_dev_flags.csv`). The patch is computed from the
+    delivered bars each time, so it heals itself: if Alpaca fixes its data, the day's move already matches
+    and nothing is changed."""
+    symbol: str
+    date: str
+    kind: str                # history | close
+    target_return: float
+    note: str
+
+
+# Each entry was root-caused against Yahoo's official close, Alpaca's raw bars and Alpaca's trades feed
+# (research/results/data_crosscheck_2026-11.md → Root causes). DEV-era dates only.
+KNOWN_BAR_PATCHES: dict[str, tuple[BarPatch, ...]] = {
+    "XLF": (
+        BarPatch("XLF", "2016-03-18", "history", 0.008877, "2016-03 dividend applied several times (+2.11% vs +0.89%)"),
+        BarPatch("XLF", "2016-06-17", "history", -0.00084, "2016-06 dividend applied several times (+0.43% vs −0.08%)"),
+        BarPatch("XLF", "2016-09-19", "history", 0.006376,
+                 "XLRE in-kind spin-off ignored, 2016-09 dividend over-applied (−17.80% vs +0.64%)"),
+    ),
+    "EWA": (
+        BarPatch("EWA", "2019-03-06", "close", 0.000935,
+                 "16:00:00.58 FINRA TRF print (condition H) at 23.52 taken as the close; official 21.41"),
+    ),
+}
+PATCH_TOL = 0.002          # |log gap| between the delivered move and the target at or below which nothing is done
+PATCH_MAX = 0.35           # a gap above this means the bars aren't the ones the patch was written for: skip, log
+
+
+def apply_known_bar_patches(bars: pd.DataFrame, symbol: str, log: Callable[[str], None] | None = None,
+                            patches: dict[str, tuple[BarPatch, ...]] | None = None
+                            ) -> tuple[pd.DataFrame, list[dict]]:
+    """Apply `KNOWN_BAR_PATCHES[symbol]` to adjusted daily bars (after split repair). Returns (bars, applied
+    records); the input is not modified, and a symbol with no patch comes back as the same object."""
+    table = KNOWN_BAR_PATCHES if patches is None else patches
+    todo = table.get(symbol, ())
+    if not todo or bars is None or bars.empty or "close" not in bars.columns:
+        return bars, []
+    out = None
+    applied: list[dict] = []
+    for p in todo:
+        b = out if out is not None else bars
+        tr = _traded(b)
+        d = pd.Timestamp(p.date)
+        if d not in tr.index:
+            continue
+        i = tr.index.get_loc(d)
+        if i == 0:
+            continue
+        prev, cur = float(tr["close"].iloc[i - 1]), float(tr["close"].iloc[i])
+        gap = math.log((cur / prev) / (1 + p.target_return))
+        if abs(gap) <= PATCH_TOL:
+            continue                                   # already right (vendor fixed it, or applied before)
+        if abs(gap) > PATCH_MAX:
+            if log:
+                log(f"[bar-patch] {symbol} {p.date}: move {cur / prev - 1:+.2%} too far from target "
+                    f"{p.target_return:+.2%}; not patched")
+            continue
+        out = b.copy()
+        px = [c for c in PRICE_COLS if c in out.columns]
+        out[px] = out[px].astype(float)
+        days = _session_dates(out.index)
+        if p.kind == "history":
+            m = math.exp(gap)                           # (1 + r_delivered) / (1 + target)
+            out.loc[days < d, px] = out.loc[days < d, px] * m
+        elif p.kind == "close":
+            new = prev * (1 + p.target_return)
+            row = days == d
+            out.loc[row, "close"] = new
+            if "high" in out.columns:
+                hi = out.loc[row, "high"]
+                lo_open = out.loc[row, "open"] if "open" in out.columns else pd.Series(new, index=hi.index)
+                set_by_print = hi >= cur * (1 - 1e-9)
+                out.loc[row, "high"] = np.where(set_by_print, np.maximum(lo_open, new), np.maximum(hi, new))
+            if "low" in out.columns:
+                out.loc[row, "low"] = np.minimum(out.loc[row, "low"], new)
+        else:
+            raise ValueError(f"unknown BarPatch kind {p.kind!r}")
+        rec = {**asdict(p), "delivered_return": cur / prev - 1}
+        applied.append(rec)
+        if log:
+            log(f"[bar-patch] {symbol} {p.date} ({p.kind}): {cur / prev - 1:+.2%} → {p.target_return:+.2%}; {p.note}")
+    return (out if out is not None else bars), applied
 
 
 # ---------------------------------------------------------------- Alpaca corporate actions (network)

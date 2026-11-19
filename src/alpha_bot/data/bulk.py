@@ -27,7 +27,9 @@ file and truncated SPY/QQQ/IEF to 2016–2022):
 Adjusted bars (`adjustment=all`) are returned with unadjusted splits repaired (see
 `data/corporate_actions.py`; e.g. BIL's 2017-11-30 1-for-2 reverse split). The cache keeps
 Alpaca's bars as delivered; the repair is applied on every read and logged
-(`BulkBars.repairs`). Pass `repair_splits=False` to get Alpaca's bars untouched.
+(`BulkBars.repairs`). The hand-listed non-split defects in `corporate_actions.KNOWN_BAR_PATCHES` (XLF's
+2016 XLRE spin-off and over-applied dividends, EWA's 2019-03-06 late print) are fixed the same way
+(`BulkBars.patches`). Pass `repair_splits=False` to get Alpaca's bars untouched.
 
 Facts about Alpaca's data (probed 2026-10-31, see research/topics/survivorship-universe.md → Alpaca historical
 universe data):
@@ -59,6 +61,7 @@ import requests
 from alpha_bot.config import Settings, load_settings
 from alpha_bot.data.corporate_actions import (
     SplitRepair,
+    apply_known_bar_patches,
     fetch_split_actions,
     repair_unadjusted_splits,
     split_candidates,
@@ -185,6 +188,7 @@ class BulkBars:
         self.requests_made = 0
         self.repair_splits = repair_splits
         self.repairs: list[SplitRepair] = []
+        self.patches: list[dict] = []             # hand-listed non-split defects fixed (`KNOWN_BAR_PATCHES`)
 
     # ---------- cache ----------
     def _dir(self, adjustment: str) -> Path:
@@ -357,13 +361,14 @@ class BulkBars:
                             columns=["symbol", "ex_date", "multiplier"])
 
     def _repair(self, sym: str, df: pd.DataFrame) -> pd.DataFrame:
-        if not split_candidates(df):
-            return df
-        live = df[df["volume"] > 0]
-        raw = self.fetch([sym], live.index[0].date(), live.index[-1].date(), adjustment="raw")[sym]
-        fixed, reps = repair_unadjusted_splits(df, raw, symbol=sym, splits=self._split_actions(sym), log=self.log)
-        self.repairs += [r for r in reps if r not in self.repairs]
-        return fixed
+        if split_candidates(df):
+            live = df[df["volume"] > 0]
+            raw = self.fetch([sym], live.index[0].date(), live.index[-1].date(), adjustment="raw")[sym]
+            df, reps = repair_unadjusted_splits(df, raw, symbol=sym, splits=self._split_actions(sym), log=self.log)
+            self.repairs += [r for r in reps if r not in self.repairs]
+        df, applied = apply_known_bar_patches(df, sym, log=self.log)   # XLF 2016, EWA 2019-03-06; no-op elsewhere
+        self.patches += [a for a in applied if a not in self.patches]
+        return df
 
     def _download(self, batch: list[str], start: date, end: date, adjustment: str) -> dict[str, pd.DataFrame]:
         rows: dict[str, list[dict]] = {}
