@@ -1,0 +1,19 @@
+{
+ "age_days": 0.64,
+ "alerts": [],
+ "at": "2026-11-19T21:46:41+00:00",
+ "job": "monitor/slots",
+ "main_sha": "450bbd76e8fdc32a92603dfcb55ea6d7d477dff5",
+ "record": {
+  "at": "2026-11-19T06:22:21+00:00",
+  "name": "release/history/20261119T062221Z-run44470552650",
+  "run_id": 44470552650,
+  "sha": "f3d8077e223338e46e87ecb9de7981b979825869"
+ },
+ "ref": "f3d8077e223338e46e87ecb9de7981b979825869",
+ "requested": "last-green",
+ "sha": "f3d8077e223338e46e87ecb9de7981b979825869",
+ "source": "last-green",
+ "tag_sha": "f3d8077e223338e46e87ecb9de7981b979825869",
+ "tag_subject": "last-green: f3d8077e223338e46e87ecb9de7981b979825869 (run 44470552650, 20261119T062221Z)"
+}
