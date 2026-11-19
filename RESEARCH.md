@@ -55,6 +55,7 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
 
 *(Max 10 lines, newest first, one line each; pruned monthly. Detail goes into the topic file.)*
 
+- 2026-11-19: LH long-history near misses (one prereg'd run, unseen 1927–92): C3 growth-trend ❌, GP long leg ❌ (+1.9 pp, SPA 0.11, DD deeper), TM-B vol-scaled momentum winners ✅ all bars (+4.6 pp/yr, t 2.9) but lost at period costs and decays after 2008 → [long-history-near-misses](research/results/long-history-near-misses.md) (B).
 - 2026-11-18: gate power (G3, own simulation, synthetic, not a trial): a real +1 pp/yr edge at TE 4% passes SPA ≈ 27% on DEV, 53% on 1993+, 90% on 1926+; DEV fails say little below ≈ 2 pp/yr; return claims need ≥ 30y; implementation changes get a non-inferiority bar → [gate_power_2026-11](research/results/gate_power_2026-11.md) (A arithmetic / B model).
 - 2026-11-15: regret profile (G1, descriptive): B1 trails SPY ~75% of windows by ~0.3 pp/yr; core trails ~2/3 by 1–3 pp/yr, DD −17% vs −51%; growth beats SPY ~2/3 of 5y windows, ≈ same-risk mix → [regret_profile_2026-11](research/results/regret_profile_2026-11.md) (C).
 - 2026-11-15: weekly scout (risk/allocation/LETFs; fresh search, primary SEC + Fed docs): rule 18f-4 caps new LETFs at 2×;
@@ -72,15 +73,6 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
   −0.2% then no 50-day drift (−0.34%, t −0.8); 50-day exit lowers EW and A1; SPA p 0.61 → [sec-comment-letters](research/topics/sec-comment-letters.md) (C).
 - 2026-11-03: research queue refilled: `fomc-cycle` (FOMC even weeks, DEV post-sample; table `data/fomc_dates.py`), `tom-oos`
   (turn of month 1928–92 + 7 countries), `redflag-exit5` blocked (DEV seen, no power) → [QUEUE](research/QUEUE.md).
-- 2026-11-02: tax-loss harvesting (taxable account, not a trial): SPY + zero-tracking substitute +0.10 pp/yr after full
-  sale, +0.18 held to step-up (DEV; 2001–15 +0.35/+0.59), mostly rate arbitrage + step-up; substitute tracking as large;
-  B1/core still trail SPY after tax (−2.0/−4.6 pp) → [tax-aware](research/topics/tax-aware.md), [tlh_2026-11](research/results/tlh_2026-11.md) (B−).
-- 2026-11-02: LLM Fed reader (FWD-FED-1, forward-only): Fed words move stocks on the day [B], post-event drift
-  1–3 wk [C], no out-of-sample LLM-Fedspeak return test [C] → plausible but small; event-only change-in-tone dial on B1,
-  likely FAIL by power (N ≈ 16 events/yr) → [fed-communication](research/topics/fed-communication.md) (C).
-- 2026-11-02: NI-Q quarterly net-issuance top 50 of the top 500 (DEV, Mac) ❌ FAIL: beats EW top-500 but not SPY
-  (Sharpe 0.60 vs 0.68, PSR 0.51, SPA p 0.75, speed limit); daily corr with A1 0.89, adds nothing to slot3/slot6 →
-  [ni-quarterly](research/results/ni-quarterly.md) (C).
 
 ## Current conclusions
 
@@ -216,6 +208,7 @@ Trial registry: `research/trials.csv` (N = 637 distinct by `trial_stats()` on 20
 | [results-intraday](research/topics/results-intraday.md) | S3 pre-registered intraday; R2I-1 … R2I-5 | nothing graduates |
 | [results-exploration-stocks](research/topics/results-exploration-stocks.md) | SM-1; Freakonomics X1–X3; CEF/merger/macro; 13F/Wikipedia; FR-X4 | all ❌ (SM-1 beats IWM, C+) |
 | [results-exploration-edgar](research/topics/results-exploration-edgar.md) | E-13D, E-VETO, E-PEAD8K, E-FRI8K; CL-1 comment letters ([results](research/results/explore_comment_letters.md)) | not promising; CL-1 ❌ |
+| [long-history-near-misses](research/results/long-history-near-misses.md) | LH: C3, TM-B, GP near misses on unseen 1927–92 data (21 trials) | C3 ❌, GP ❌; TM-B ✅ (B, investable version untested) |
 | [results-research-queue](research/topics/results-research-queue.md) | Research-queue batch 2026-11-02: core lag/tranches, R3-1 abroad/IWM/1928–60, Halloween, B1+SHY, trend definition, QQQ, GEM, country momentum | 3 ✅ (B/B−), 8 ❌ |
 
 ## Open questions
