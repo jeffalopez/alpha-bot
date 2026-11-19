@@ -94,9 +94,6 @@ Newest first, one line each; the full text is behind each [full] link. 2026-11-0
 
 ## 🙋 Needs Jeff (decisions Claude can't make)
 
-- [x] **Which kind of ride for the real money** (answered 2026-11-17): neither A nor B; beat the S&P 500 and keep
-      improving until a book does (Decisions 2026-11-17, Goals 1).
-- [x] **Slot 7–9 GitHub secrets** (confirmed 2026-11-10): slots 7, 8, 9 each trade and report their own broker equity.
 - [ ] **Later, only at go-live for the growth book:** it holds 2×/3× daily-reset leveraged ETFs (no margin, no loan,
       but leveraged exposure: in a 1987-style crash it can lose about a third in days, like SPY, and about half in
       the worst one-day case). Whether real money may use leveraged ETFs is your call then; nothing to do now.
@@ -108,13 +105,8 @@ Newest first, one line each; the full text is behind each [full] link. 2026-11-0
 - [ ] **Spend, only at go-live (now a precondition, not optional): GitHub Pro (about $4/month)**, then a `protect`
       ruleset, a `live` environment on a PR-only `live` branch, and live keys never on the Mac (security review
       #1, `docs/GO_LIVE.md` Part C). Nothing to do until go-live; click-by-click steps: [full][o11]
-- [x] **Two free security clicks** (Jeff, done 2026-11-10; workflows use only GitHub's own pinned actions and open no PRs): repo → Settings → Actions → General:
-      (a) allow only your own and selected actions plus GitHub's; (b) workflow permissions = read-only, untick
-      "Allow GitHub Actions to create and approve pull requests". Exact choices: [full][o11]
 - [ ] **Optional, low priority:** a deploy key that can only touch this repo for the Mac, and a data-only paper
       account (keys `ALPACA_DATA_*`) for price reads that use slot1's trading keys today. [full][o11]
-- [x] **Token for the cloud dispatcher** (2026-11-03): Jeff created it; the environment's own GH_TOKEN already dispatches,
-      so it is a spare.
 - [ ] **Optional, low priority (G10 options archive):** OK to give the forward-data archive a read-only Alpaca data key
       (one slot's, or the `ALPACA_DATA_*` account above) for a daily SPY + large-name implied-vol/skew snapshot? The
       archive step is keyless today; a key there is a credential change. Free; without it G10 stays blocked.
@@ -387,7 +379,17 @@ Moved there on 2026-11-18: fixed Known Bugs (weekly-report dates, budget-RED rel
   EDGAR Form 144 index, SPDR ETF shares outstanding; iShares skipped (HTML gate), Alpaca options skipped (keys = Jeff
   item) → [forward-data-archive](research/topics/forward-data-archive.md). No trials. monitor.yml changed: one release
   verification due with the next batch.
+- 2026-11-18: **ISSUES.md self-prunes** (Jeff: "it should be self pruning"): `scripts/prune_issues.py` via
+  `.githooks/pre-commit` (re-run `./scripts/setup.sh` on older clones); restored the `[full]`/`[h11]` link targets lost in
+  24660260. Backlog condensing (≈ 14k chars) next, after the two running research branches merge.
 - 2026-11-18: **G3 gate-power study** (synthetic, not a trial; `scripts/gate_power.py`, `tests/test_gate_power.py`) →
   [gate_power_2026-11](research/results/gate_power_2026-11.md): SPA power at +1 pp/yr, TE 4% = 27% DEV / 53% 30y / 90% 96y;
   speed limit = ≈ 0.35 pp × turnover minimum edge; DD ≤ SPY a coin flip at β 1. Rule in Decisions. Rolled the 11-13/11-15 Done
   lines to [Nov 2026][h11].
+
+[h10]: ./docs/history/done-2026-10.md
+[h11]: ./docs/history/done-2026-11.md
+[d10]: ./docs/history/done-2026-10.md#decisions-full-text
+[d11]: ./docs/history/done-2026-11.md#decisions-full-text
+[o11]: ./docs/history/done-2026-11.md#full-text-of-open-items-condensed-in-issuesmd
+[d10i]: ./docs/history/done-2026-10.md#decision-index-removed-from-issuesmd-2026-11-03

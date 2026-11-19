@@ -339,6 +339,7 @@ Versions are locked with hashes in `requirements.txt` (runtime) and `requirement
 |---|---|
 | `.githooks/pre-push` | Runs the doc gate before every push. |
 | `scripts/check_docs.py` | Doc gate (CLAUDE.md §2): ISSUES.md every push, ARCHITECTURE.md on structural changes, size caps. |
+| `scripts/prune_issues.py` | Self-pruning ISSUES.md, run by `.githooks/pre-commit` whenever ISSUES.md is committed: `[x]` items, Done > 7 days, Decisions > 30 days → the month's `docs/history/` file, verbatim. |
 | `scripts/setup.sh` | Points `core.hooksPath` at `.githooks` (once per clone). |
 | `scripts/promote_release.sh` | release.yml's tag-only promote: green record + `last-green` in one atomic push. |
 | `scripts/rollback_release.sh` | Move `last-green` back to a commit that has a green release record (refuses others). |
