@@ -207,7 +207,11 @@ jobs:
       - name: Full test suite
         if: steps.budget.outputs.run == 'true'
         timeout-minutes: 15
-        run: pytest -q
+        # pytest-xdist (dev lock since 2026-11-18): one worker per runner core (~5.5 -> ~3 min on 2 cores, measured on
+        # the Mac); a commit whose lock predates it runs serial. The suite is xdist-safe (tmp_path only; checked 2/4 workers).
+        run: |
+          N=""; if python -c "import xdist" 2>/dev/null; then N="-n auto"; fi
+          pytest -q $N
 
   # Every slot's and lab's dry run in ONE job (2026-11-18, Actions minutes): they were 9 matrix jobs of ~20-40 s
   # each (install ~15 s, the dry runs ~5 s), ~10 billed minutes a verification; one job bills ~2-3. Isolation kept

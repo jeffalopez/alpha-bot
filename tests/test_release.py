@@ -541,7 +541,7 @@ def test_release_workflow_triggers_concurrency_and_permissions():
         assert job["permissions"].get("contents") == ("write" if jid in ("promote", "promote_scores") else "read"), jid
         assert "--execute" not in json.dumps(job), jid
     t = jobs["tests"]["steps"]
-    assert any(s.get("run") == "ruff check ." for s in t) and any(s.get("run") == "pytest -q" for s in t)
+    assert any(s.get("run") == "ruff check ." for s in t) and any("pytest -q $N" in (s.get("run") or "") for s in t)
 
 
 def test_tag_moves_only_after_every_check_passed():

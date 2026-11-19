@@ -65,7 +65,7 @@ The bot moves through stages, and it doesn't advance until the current stage pro
 python3.12 -m venv .venv && PIP=".venv/bin/python -m pip" bash scripts/pip_install.sh dev   # the locked versions
 .venv/bin/pip install -e ".[ml]"                   # optional: ML research (E1); macOS: brew install libomp
 cp .env.example .env                               # then add your Alpaca *paper* API keys
-.venv/bin/pytest -q                                # run the tests
+.venv/bin/pytest -q                                # run the tests (add `-n auto` for all cores: pytest-xdist)
 ```
 
 If you open the repo in **Claude Code**, you can skip this step: `.claude/settings.json`

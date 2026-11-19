@@ -150,3 +150,18 @@ def test_lock_script_keeps_both_locks_consistent():
     sh = (ROOT / "scripts" / "lock_deps.sh").read_text()
     assert "--generate-hashes" in sh and "--universal" in sh and "--python-version 3.12" in sh
     assert '-c "$tmp/requirements-dev.txt"' in sh and "pyproject-sha256" in sh
+
+
+def test_xdist_is_dev_only_and_the_suite_uses_it_only_when_installed():
+    """2026-11-18: pytest-xdist runs release verification and the self-test on every runner core. It is in the dev lock
+    only (never what trading installs), and the workflows pass `-n auto` only when the checked-out release has it:
+    a release from before the lock would otherwise exit "unrecognized arguments" = an unknown self-test failure."""
+    assert "pytest-xdist" in parse_lock(ROOT / "requirements-dev.txt")
+    assert "pytest-xdist" not in parse_lock(ROOT / "requirements.txt")
+    guard = 'N=""; if python -c "import xdist" 2>/dev/null; then N="-n auto"; fi'
+    rel = next(s for s in yaml.safe_load((WF / "release.yml").read_text())["jobs"]["tests"]["steps"]
+               if s.get("name") == "Full test suite")
+    assert guard in rel["run"] and "pytest -q $N" in rel["run"]
+    st = next(s for s in yaml.safe_load((WF / "monitor.yml").read_text())["jobs"]["selftest"]["steps"]
+              if s.get("name") == "Offline tests")
+    assert guard in st["run"] and st["run"].index(guard) < st["run"].index("pytest -q $N >")
