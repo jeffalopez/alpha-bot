@@ -27,6 +27,7 @@ Results are split by round. Each file keeps the original sections verbatim (newe
 - [Results: research-queue batch (core lag/tranches, R3-1 abroad/IWM/1928–60, Halloween, B1+SHY, trend definition, QQQ, GEM, country momentum)](results-research-queue.md): 3 PASS (core-lag1, core-tranche B; b1-shy-riskoff B−), 8 FAIL; run on the Mac 2026-11-02
   - [Mac batch 2026-11-02: 10 preregs + 1 rerun, one run each](results-research-queue.md#mac-batch-2026-11-02-10-preregs--1-rerun-one-run-each)
 - [LH long-history near-miss re-tests (C3 1961–92, TM-B 1927–89, GP 1963–89)](../results/long-history-near-misses.md): C3 ❌, GP ❌ (underpowered, DD deeper), TM-B vol-scaled momentum winners ✅ all bars (grade B; lost at period costs, decays after 2008, DEV-window −4.5 pp)
+- [EFR-1 ETF flow reversal on the 9 sector SPDRs (pooled 2006-08..2022-12, SSGA shares lag 1)](../results/etf-flow-reversal.md): ❌ FAIL (−0.78 pp/yr vs SPY, SPA p 0.73, rank IC ≈ 0; 12 trials; closed for sector SPDRs)
 - [SCV-1 small-cap value tilt (Ken French 1926–2015)](../results/explore_scv1_smallvalue_tilt.md): exploration PASS (grade B); post-1993 +0.9 pp/yr, t 1.45
 - [CL-1 SEC comment letters (top 500, EDGAR dissemination day, DEV)](../results/explore_comment_letters.md): exploration ❌ FAIL (grade C); CAR50 −0.34% (t −0.8), exit overlay lowers EW and A1, SPA p 0.61
 - [RONI-1 Roni's "Investing 101" method (steps 3–7 as rules, top 500, DEV)](../results/roni_method_2026-11.md): exploration ❌ FAIL (grade C); 6.7%/yr vs SPY 11.2%, trend gate costs most, insider boost ≈ 0

@@ -37,6 +37,11 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
   negative, so not "underpowered"). Unscaled variant (13.9%, DD deeper than SPY) is not a candidate: picking it now
   would be tuning. ([results](research/results/tmb-investable.md))
 
+- 2026-11-19: **ETF flow reversal (EFR-1) closed for sector SPDRs** (Claude). One pre-registered run: 50% SPY + 50% in
+  the 3 sector SPDRs with the largest 1-month share outflows (SSGA shares, lag 1 session), pooled 2006–22: −0.78 pp/yr
+  vs SPY, SPA p 0.73, IC ≈ 0, DEV −2.45 pp; not "underpowered" (negative estimate). No slot/config/gate change
+  ([results](research/results/etf-flow-reversal.md)).
+
 - 2026-11-18: **GTAA-5 closed as a duplicate, no run, 0 trials** (Claude): Faber's 5-ETF 10-month-SMA sleeve is a
   lookback/weighting variant of the tested etf_trend family (4 of 5 assets in R3-2, VNQ in R5-1); no free DBC proxy
   before 2006, so every reachable window is already seen → [check](research/results/gtaa5-duplicate-check.md).
@@ -225,8 +230,8 @@ Newest first, one line each; the full text is behind each [full] link. 2026-11-0
 
 ### Exploration ideas (each needs its own prereg; none urgent; full text: [open items][o11])
 
-- [ ] **G5 archive → earliest tests** ([note](research/topics/forward-data-archive.md)): ETF flow reversal on SPDR
-      sectors is testable **now** on SSGA's free history (new prereg, DEV only); FINRA short-volume veto: DEV 2018-08+
+- [ ] **G5 archive → earliest tests** ([note](research/topics/forward-data-archive.md)): ~~ETF flow reversal on SPDR
+      sectors~~ done 2026-11-19 (EFR-1 ❌); FINRA short-volume veto: DEV 2018-08+
       now (low power), clean forward 2027-11; Form 144 retained-shares and borrow-fee veto: forward from 2027-11.
       Check the archive grows (paper-reports `data/forward/*`) at the 2026-12 monthly roll-over; size review 2027-11.
 ### Lower priority
@@ -286,13 +291,9 @@ Moved there on 2026-11-08: lease contention fix, items dated 11-01..11-04.
 Moved there on 2026-11-12: post-open 09:42 dispatch, weekly review 11-06, late-cron cut, duplicate monitor removed.
 Moved there on 2026-11-18: fixed Known Bugs (weekly-report dates, budget-RED releases, lab close entries, wide IEX quotes, EW band/DEEPHIST, monitor date pin).
 
-- 2026-11-18: **slot5 survives a 3× fund closure** (UPRO/TMF/TYD are grandfathered, no replacement possible): verified
-  the growth book moves a closed fund's leg to 1× through its underlying (no weight on the dead fund, still fully
-  invested, no borrowing, history unchanged); the engine freezes the stale symbol, which then carries 0 target weight,
-  so no frozen-weight abort. Test `test_core_growth_falls_back_to_1x_when_a_3x_fund_stops_trading`.
-- 2026-11-18: **Top-100 AI ledgers can't stall on a delisting**: `max_missing: 5` on all five top-100 virtual entries
-  (benchmark, tilt, h3, q5, q1; same value on both v1 books, so the comparison is unchanged; plumbing, no rule change).
-  The strategies already skip names without a close; new test covers a dead name in both books.
+- 2026-11-19: **EFR-1 ETF flow reversal** (prereg `etf-flow-reversal.md`, `scripts/etf_flow_reversal.py`, new
+  `data/ssga_shares.py` + strategy + tests; 12 trials, N 729 → 741): SSGA history starts 2006-05-31; a row dated t is
+  public before the t+1 open (lag 1 used, lag 2 checked); broken 2014-10-07 rows cleaned point-in-time. ❌ → Decisions.
 - 2026-11-19: **TMB-I investable TM-B** (prereg `research/prereg/tmb-investable.md` + Amendment A, run by
   `scripts/tmb_investable.py`, strategy `strategies/tmb_investable.py`, tests `tests/test_tmb_investable.py`; 10 trials + 10
   reruns, N 729 → 739): tracking gate ✅, return test ❌ (6.7% vs 10.4%, DD −31.9% vs −33.8%). The too-good check found

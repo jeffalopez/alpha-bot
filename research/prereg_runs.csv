@@ -21,3 +21,4 @@ ns3-shock-freeze,research/prereg/ns3-shock-freeze.md,a94e076c035941cb4f2d5b0340b
 ns3-shock-freeze-2p5,research/prereg/ns3-shock-freeze-2p5.md,6d06337e6ff6c4fe93e7914c47e6888414037ec825d34e39e0f85d8243978651,e92cd2795fbcb20069ce86e5a8f5810f1f87a5dd,2026-11-14T19:03:48+00:00,2026-11-14T19:03:48+00:00,1,FAIL
 long-history-near-misses,research/prereg/long-history-near-misses.md,f82e72243d133e6b653920e2ec7fb4d257a4ab37f7e34bb51af3e7487f109832,dac4020c3cce286921fe778cb3c4ea20c67cacfc,2026-11-19T02:12:07+00:00,2026-11-19T02:12:07+00:00,1,PASS
 tmb-investable,research/prereg/tmb-investable.md,fa90adc7b76a64446966a0dc4a184feca65d35434df6f117b27684049191eb68,bfe5e9662877d18d3815570f50fea24223992144,2026-11-19T03:55:46+00:00,2026-11-19T04:10:47+00:00,2,FAIL
+etf-flow-reversal,research/prereg/etf-flow-reversal.md,586babd01679f6e35b2dec4a92b61bb2ea643a114faf236a96a42e2cae7ccbed,a3c776445d9552477fba5d5eae1170a88dbc15f4,2026-11-19T04:13:46+00:00,2026-11-19T04:13:46+00:00,1,FAIL
