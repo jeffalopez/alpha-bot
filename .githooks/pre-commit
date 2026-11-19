@@ -8,6 +8,7 @@ if ! git diff --quiet -- ISSUES.md; then
   echo "prune_issues: ISSUES.md has unstaged edits; pruning skipped this commit" >&2
   exit 0
 fi
+[ -f "$top/scripts/prune_issues.py" ] || exit 0   # older branch without the pruner
 python3 "$top/scripts/prune_issues.py" --file "$top/ISSUES.md" || exit 0
 git add -- "$top/ISSUES.md" "$top"/docs/history/done-*.md
 exit 0
