@@ -21,6 +21,12 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 ## 📌 Decisions made
 
+- 2026-11-18: **DSR variance rule + stress-band rule + prereg-required logging** (Claude, gap G9). DSR: N = whole
+  registry; V = the candidate's class only (daily-bar vs intraday/auction rows; monthly/IC rows never), per-family V
+  rejected (too lenient); no past verdict flips. Stress bands: 63-session blocks, band = worse of p99 and the deepest
+  real episode. `log_trial` refuses trial rows without a committed prereg (exempt: rerun/walk_forward/stress/
+  methodology). [rules](research/topics/validation-methods.md), [README rule 12](research/README.md)
+
 - 2026-11-18: **Jeff pre-approves improvements** ("yes to all future ideas that would improve the bot"; also yes to the
   G10 options archive using the read-only paper data key). Claude no longer asks about engineering/research choices or
   paper/data-only keys; still asks for real money, new spending, live-account settings (CLAUDE.md §3/§4). No scheduled
@@ -212,10 +218,6 @@ Newest first, one line each; the full text is behind each [full] link. 2026-11-0
 
 ### Ops, monitoring and workflows
 
-- [ ] **DSR variance is dominated by the intraday rows** (Sharpe −2.6 … +0.2), so DSR ≈ 0 for any daily ETF/stock
-      trial. `trial_stats()`: apply the decided variance rule (daily-return rows only) and consider per-family
-      variance (keep N global). Needs a written decision before the next DSR-based verdict
-      (research/topics/results-rounds2-3.md → Round 3).
 
 ### Exploration ideas (each needs its own prereg; none urgent; full text: [open items][o11])
 
@@ -286,9 +288,6 @@ Moved there on 2026-11-08: lease contention fix, items dated 11-01..11-04.
 Moved there on 2026-11-12: post-open 09:42 dispatch, weekly review 11-06, late-cron cut, duplicate monitor removed.
 Moved there on 2026-11-18: fixed Known Bugs (weekly-report dates, budget-RED releases, lab close entries, wide IEX quotes, EW band/DEEPHIST, monitor date pin).
 
-- 2026-11-18: **RESEARCH.md pruned** to 31.1k (3 oldest What's-new entries → `research/archive/whats_new_2026-11.md`).
-- 2026-11-18: **ARCHITECTURE.md back under the cap** (39,988 → 37.5k): 23 module-map rows over 180 chars shortened to
-  their first clause; full text verbatim in [architecture-detail-2026-11-18](docs/history/architecture-detail-2026-11-18.md).
 - 2026-11-18: **Top-100 AI ledgers can't stall on a delisting**: `max_missing: 5` on all five top-100 virtual entries
   (benchmark, tilt, h3, q5, q1; same value on both v1 books, so the comparison is unchanged; plumbing, no rule change).
   The strategies already skip names without a close; new test covers a dead name in both books.

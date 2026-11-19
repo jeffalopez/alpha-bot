@@ -224,7 +224,7 @@ def main() -> None:
         hashes = [log_trial(row, returns=frame).get("returns_hash") for row, frame in pending]
         out["returns_hashes"] = hashes
     out["rows"] = len(pending)
-    n, var = trial_stats()
+    n, var = trial_stats(variance_class="intraday")   # auction-fill strategy: DSR variance rule 2026-11-18
     b = dev[0]
     sr_pp = (b["sharpe_rf0"] or 0.0) / math.sqrt(252)
     out["registry_after"] = (n, var)
