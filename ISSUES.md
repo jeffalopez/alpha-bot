@@ -31,6 +31,10 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
   going to widen the gap.** Never "done": each session with no direct ask picks the top item from the improvement
   queue (gap analysis G5+, long-history reruns of near-misses, implementation-change track), under §6 rules unchanged.
 
+- 2026-11-18: **GTAA-5 closed as a duplicate, no run, 0 trials** (Claude): Faber's 5-ETF 10-month-SMA sleeve is a
+  lookback/weighting variant of the tested etf_trend family (4 of 5 assets in R3-2, VNQ in R5-1); no free DBC proxy
+  before 2006, so every reachable window is already seen → [check](research/results/gtaa5-duplicate-check.md).
+
 - 2026-11-19: **Long-history near-miss re-tests (LH family): C3 growth-trend closed, GP underpowered, TM-B momentum
   winners to an investable-implementation test** (Claude). One pre-registered run on unseen 1927–92 data
   ([results](research/results/long-history-near-misses.md)). A long-history pass on a published anomaly is evidence the
@@ -227,12 +231,7 @@ Everything else open (audits, data quality, tax, scaling, budget, ops chores, ex
 
 ## 🔎 Needs Claude review (weekly maintenance 2026-11-13; code not changed unattended)
 
-- [ ] **Pre-open sizing mixes two price times** (`execution/live.py` ~L808): `plan_equity` = broker `acct.equity`
-      (marked at the extended-hours price) but holdings are valued at the decision close (`prices`). After an up
-      evening the weight reads low: slot9 sent ~$14–15k SPY top-ups on 11-04/11-09/11-11 at a real ~98.4% (band 1%
-      around 0.99; 11-11: equity 993,273 vs `last_equity` 984,847 = cash + qty × close). Harmless on paper (OPG
-      expired, post-open found nothing). Fix idea: plan on cash + Σ qty × prices (or `last_equity`); decide vs
-      capital cap, `equity_adj` and shadow parity, then test on all slots.
+(none open)
 
 ## 🐛 Known Bugs
 
@@ -294,6 +293,26 @@ Moved there on 2026-11-18: fixed Known Bugs (weekly-report dates, budget-RED rel
   Readings so far (not scored): A1–A3, A6, C, B3 inside for all three; A7 slightly above for B1 (1.86% vs 1.5%) and
   core (1.77%); A4 core 10 / growth 11 bps (post-open fills); growth A1 3.0%, A7 10.7%, B2 25.8× on 11 sessions;
   A5 needs written explanations of the day-0 fills. Tests +6 (`tests/test_forward_exam.py`, `test_paper_adjust.py`).
+- 2026-11-18: **Fixed: pre-open sizing mixed two price times** (was "Needs Claude review"). Root cause: the pre-open
+  plan took equity from the broker's `acct.equity` (marked at the extended-hours price) while weighing holdings at
+  the decision close, so after an up evening a slot's weight read low (slot9: ~$14–15k SPY top-ups on 11-04/09/11 at
+  a real 98.4%) and after a down one high (a needless sell). It also broke the capital cap: cash = cash − (broker
+  equity − cap) went negative after an up evening and the leverage check aborted the slot. Fix (`execution/live.py`
+  `decision_marks`): equity = cash + Σ qty × decision close. Dead / ex-date-today / frozen names, or names with no
+  usable close, keep the broker's mark. The cap offset, buying-power offset, clip and `equity_adj` all use the same
+  basis; the report logs `plan.equity_basis` when the two figures differ. Interactions checked: **post-open pass**
+  and **shadow simulator** (collar branch, `equity_ref`) already used close-based equity, so the pre-open plan now
+  matches both and tracking error can only shrink. **Reconciliation** compares shares, not equity, and the monitor's
+  `equity_sanity` still reads the broker, so there are no new halts. **raise_cash / kill-switch flatten**: sell-only,
+  same basis, otherwise unchanged. **Day labs (slots 4/7)** size in `daylab.py` from a flat book, so they are
+  unaffected. **`paper_adjust`** is monitor-only. Paper split ledger: `planning_view` gets the same close marks.
+  When marks equal the close, behaviour is byte-identical (the vehicles no-map golden passes unchanged). Forward
+  exam: an engine bug fix, not a strategy change (§8.3 not invoked, no A item failed, no clock restart, prereg
+  unchanged; dated note in `forward_exam_2026-11_notes.md`). Tests: `tests/test_preopen_price_time.py` reproduces the
+  11-11 numbers (failed before the fix), plus down-evening, out-of-band, capital-cap and a property test (orders
+  invariant to the evening mark). Two tests that leaned on the old basis were updated: the `test_bp_clip` gap-up D2
+  buy, and the `test_corporate_actions` unbooked-split fail-safe, which now aborts on the turnover guard as the old
+  engine did the day after. The full suite and the thorough property profile pass.
 - 2026-11-18: **G10 options archive** (Jeff approved the key 2026-11-18): `forward_archive` source `options` saves
   Alpaca's free *indicative* chain (bid/ask, sizes, last trade, day volume, Alpaca's Black-Scholes IV + greeks) for
   SPY, QQQ, IWM, TLT + 14 large names, next 2 monthly expiries (DTE ≥ 14), strikes ±20% of the IEX spot →
