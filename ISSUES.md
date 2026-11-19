@@ -198,13 +198,9 @@ Newest first, one line each; the full text is behind each [full] link. 2026-11-0
 
 ### Ops, monitoring and workflows
 
-- [ ] **slot5 fund-closure contingency (weekly scout 2026-11-15, [18f-4 entry](research/topics/leverage-costs-taxes.md#weekly-research-scout-2026-11-15-focus-risk--allocation--trend--vol-targeting--leveraged-etfs)):**
-  UPRO/TMF/TYD are grandfathered 3× (no new 3× fund can replace one). Check, read-only: does the live data path give NaN
-  (not a stale price) for a delisted fund so `growth_weights(available=)` falls back to 1×; add a cheap EDGAR full-text
-  check for 497 liquidation supplements naming slot5's five funds to weekly maintenance. No strategy change.
-
-### Research process and harness
-
+- [ ] **slot5 fund-closure contingency, rest** (weekly scout 2026-11-15): add a cheap EDGAR full-text check for 497
+  liquidation supplements naming slot5's five funds to weekly maintenance (early warning only; the fallback itself is
+  tested, Done 2026-11-18).
 - [ ] **DSR variance is dominated by the intraday rows** (Sharpe −2.6 … +0.2), so DSR ≈ 0 for any daily ETF/stock
       trial. `trial_stats()`: apply the decided variance rule (daily-return rows only) and consider per-family
       variance (keep N global). Needs a written decision before the next DSR-based verdict
@@ -287,6 +283,10 @@ Moved there on 2026-11-08: lease contention fix, items dated 11-01..11-04.
 Moved there on 2026-11-12: post-open 09:42 dispatch, weekly review 11-06, late-cron cut, duplicate monitor removed.
 Moved there on 2026-11-18: fixed Known Bugs (weekly-report dates, budget-RED releases, lab close entries, wide IEX quotes, EW band/DEEPHIST, monitor date pin).
 
+- 2026-11-18: **slot5 survives a 3× fund closure** (UPRO/TMF/TYD are grandfathered, no replacement possible): verified
+  the growth book moves a closed fund's leg to 1× through its underlying (no weight on the dead fund, still fully
+  invested, no borrowing, history unchanged); the engine freezes the stale symbol, which then carries 0 target weight,
+  so no frozen-weight abort. Test `test_core_growth_falls_back_to_1x_when_a_3x_fund_stops_trading`.
 - 2026-11-18: **Top-100 AI ledgers can't stall on a delisting**: `max_missing: 5` on all five top-100 virtual entries
   (benchmark, tilt, h3, q5, q1; same value on both v1 books, so the comparison is unchanged; plumbing, no rule change).
   The strategies already skip names without a close; new test covers a dead name in both books.
