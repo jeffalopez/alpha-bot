@@ -286,6 +286,8 @@ Moved there on 2026-11-08: lease contention fix, items dated 11-01..11-04.
 Moved there on 2026-11-12: post-open 09:42 dispatch, weekly review 11-06, late-cron cut, duplicate monitor removed.
 Moved there on 2026-11-18: fixed Known Bugs (weekly-report dates, budget-RED releases, lab close entries, wide IEX quotes, EW band/DEEPHIST, monitor date pin).
 
+- 2026-11-18: **ARCHITECTURE.md back under the cap** (39,988 → 37.5k): 23 module-map rows over 180 chars shortened to
+  their first clause; full text verbatim in [architecture-detail-2026-11-18](docs/history/architecture-detail-2026-11-18.md).
 - 2026-11-18: **slot5 survives a 3× fund closure** (UPRO/TMF/TYD are grandfathered, no replacement possible): verified
   the growth book moves a closed fund's leg to 1× through its underlying (no weight on the dead fund, still fully
   invested, no borrowing, history unchanged); the engine freezes the stale symbol, which then carries 0 target weight,
