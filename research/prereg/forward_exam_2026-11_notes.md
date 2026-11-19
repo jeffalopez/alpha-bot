@@ -3,6 +3,37 @@
 The pre-registration [forward_exam_2026-11.md](forward_exam_2026-11.md) stays byte-identical (its sha256 goes into
 the verdict record). Dated observations that affect how its numbers are READ, never its rules, go here.
 
+## 2026-11-18 (later): first progress run, growth fidelity decomposed; evaluator re-run start fixed
+
+Progress only (11 sessions, paper data to the 11-17 close; nothing passes or fails, §8.2). The growth book (slot5)
+read A1 2.96%, A7 10.7%, B2 25.8×, A4 11.2 bps, A5 11 fills. Day-by-day decomposition (paper − simulator daily
+return, share of the squared tracking difference):
+
+- **A7 was mostly an evaluator bug** (research code, not the engine; no paper record changes). `day0_weights` added
+  the day-0 fills to the engine's `baseline`, which is the broker count AFTER every fill (the same mistake
+  `assemble_slot` had fixed earlier on 11-18), so the re-run started at 193% gross for growth. Fixed with a failing
+  test first: A7 B1 1.86% → 0.60%, core 1.77% → 0.50%, growth 10.72% → 3.48%.
+- **Growth A1 2.96% = one day.** 11-06 is 93.6% of it: the 11-05 de-lever (held L 3.09 → 2.26 as the core's
+  63-day σ̂ rose 6.7% → 8.8%; research weights identical, A6 2/2) was 93% turnover, which paper filled in the
+  post-open pass at 10:03 instead of the open while UPRO rose 1.9%: paper +0.83% vs simulator +0.25% (+58 bps;
+  the fills vs the open account for +54 bps). 11-09 is 6.1% (−15 bps): the never-borrow cap (Alpaca
+  `non_marginable_buying_power`, which on the paper margin account nets out the 3× fund margin requirement) cut the
+  11-06 buys ×0.80, so ~$100k waited for the 11-09 repair. Every other day |Δ| ≤ 2 bps. Growth A7 after the fix:
+  11-06 72%, 11-05/11-04 20% (the re-run starts from day-0 holdings, which were ~97% invested; paper completed the
+  bootstrap on 11-03, as §4 specifies), 11-09 8%.
+- **B2 25.8× = one rebalance annualized over 11 sessions.** 11-06's de-lever is 0.93 of the 1.13 traded; the rest
+  is the bootstrap completion (0.03), its B remainder on 11-09 (0.10, the same trade, not extra) and the 11-16
+  core rebalance (0.07). The research code makes the same trades. Over 126 sessions the same 1.13 is 2.3×.
+- **A4/A5 = post-open drift.** Every > 25 bps fill and the A4 excess are post-open fills measured against the
+  open, plus two ~$25 EFO fractional remainders; written per fill in `docs/history/forward_exam_explanations.md`.
+- **No engine bug found.** No spurious trades: every slot5 trade is a decision, its repair, or the bootstrap
+  completion. The old pre-open sizing bug moved slot5's sizing equity by ≤ 0.2% (11-06: $920,713 vs $918,937). The
+  `available` mask never flipped (all funds had bars every day). Window-start sensitivity of the held-L band (1400
+  sessions vs history from 2020: L 3.085 vs 3.112 before 11-05) is the spec as frozen (§4: the re-run uses the
+  slot's lookback), not a fault.
+
+No rule, threshold, reading or spec changed; nothing here invokes §8.3 or §8.4.
+
 ## 2026-11-18: pre-open sizing at one price time (engine fix; no rule, threshold or spec changed)
 
 The pre-open plan took equity from the broker's extended-hours mark while weighing holdings at the decision close,

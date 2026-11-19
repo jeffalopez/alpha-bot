@@ -193,9 +193,17 @@ Newest first, one line each; the full text is behind each [full] link. 2026-11-0
   `research/audit/<YYYY-MM>_forward_exam_*.md` with the lines `Audit date:`, `Evaluator commit:`, `Candidates:`,
   `Audit verdict: CLEARED`; then `scripts/forward_exam.py verdict --candidate <b1|core|growth> --single-shot` once per
   candidate (refused before 2027-05-06); log each in RESEARCH.md and Decisions (§8.5). Before then: rerun `status`
-  monthly (read-only). Explanations for A5 fills > 25 bps and A6 disagreements go here or in docs/history with the
-  order id or `slotN YYYY-MM-DD`; the 2026-11-02 day-0 fills already need them (OPG-expiry artifact, exam notes):
-  slot1 `ab-20261102-slot1-448013-SPY-bp`, slot8 `…-028f07-EFA-bp`/`-SPY-bp`, slot5 11 fills (see the status output).
+  monthly (read-only). Explanations for A5 fills > 25 bps and A6 disagreements: append them (order id or
+  `slotN YYYY-MM-DD`) to [forward_exam_explanations](docs/history/forward_exam_explanations.md); all 14 through
+  2026-11-17 are written there (slot1 1, slot8 2, slot5 11).
+- [ ] **Forward exam: day-0 post-open fills vs §8.4 (flagged 2026-11-18, NOT acted on; for the auditor/orchestrator).**
+  The evaluator's stricter reading "A4/A5 include the day-0 fills" puts control slot9's A4 at +29.1 bps (its only
+  real fill: $983k bought post-open at 10:15 on day 0, the OPG-expiry artifact). Buy-and-hold barely trades again,
+  so at the verdict the §8.4 control-void check (slot9 A1–A4) would fire: exam suspended, every clock restarts.
+  Same reading drives slot5 A4 (day 0 +69 bps; after day 0 −42) and slot8 A4 (+21; after −25). Growth A1 is also
+  likely to stay > 1% on paper: each large rebalance fills ~30 min after the open (11-06 alone gave 2.96%). Both
+  are the documented paper OPG artifact (exam notes 2026-11-03), a §8.3/§8.4 matter: decide before session 126,
+  not by changing a reading after the fact. Decomposition: exam notes 2026-11-18 (later).
 - [ ] **Forward exam: prereg ambiguities for the auditor** (2026-11-18 check against §5–§8, no new ones found): the
   evaluator's `AMBIGUITIES` list (19 readings, each the stricter or most literal; printed by `status` and in every
   verdict) is the full list. The auditor must confirm or reject each before the verdict; none may be re-read after a
@@ -286,12 +294,6 @@ Moved there on 2026-11-08: lease contention fix, items dated 11-01..11-04.
 Moved there on 2026-11-12: post-open 09:42 dispatch, weekly review 11-06, late-cron cut, duplicate monitor removed.
 Moved there on 2026-11-18: fixed Known Bugs (weekly-report dates, budget-RED releases, lab close entries, wide IEX quotes, EW band/DEEPHIST, monitor date pin).
 
-- 2026-11-18: **ARCHITECTURE.md back under the cap** (39,988 → 37.5k): 23 module-map rows over 180 chars shortened to
-  their first clause; full text verbatim in [architecture-detail-2026-11-18](docs/history/architecture-detail-2026-11-18.md).
-- 2026-11-18: **slot5 survives a 3× fund closure** (UPRO/TMF/TYD are grandfathered, no replacement possible): verified
-  the growth book moves a closed fund's leg to 1× through its underlying (no weight on the dead fund, still fully
-  invested, no borrowing, history unchanged); the engine freezes the stale symbol, which then carries 0 target weight,
-  so no frozen-weight abort. Test `test_core_growth_falls_back_to_1x_when_a_3x_fund_stops_trading`.
 - 2026-11-18: **Top-100 AI ledgers can't stall on a delisting**: `max_missing: 5` on all five top-100 virtual entries
   (benchmark, tilt, h3, q5, q1; same value on both v1 books, so the comparison is unchanged; plumbing, no rule change).
   The strategies already skip names without a close; new test covers a dead name in both books.
