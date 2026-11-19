@@ -67,7 +67,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `data/fed_docs.py` | FWD-FED-1: new FOMC statements, press-conference transcripts (PDF, `pdf` extra) and minutes from the Fed's RSS feed, packets with the prior statement as context. |
 | `data/top100.py` | FWD-AI-1 universe: top-100 domestic-filer US stocks by market cap, `research/universe/top100_us_<date>.csv` (quarterly); `--exclude` → FWD-AI-2 `next400_us_<date>.csv` (ranks 101–500). |
 | `data/borrow_fees.py` | Forward archive (`borrow-fee-veto`): IBKR's public stock-loan file (FTP, fail-soft) → fee/rebate/available, paper-reports `data/forward/borrow_fees/<asof>.csv.gz` (monitor). |
-| `data/forward_archive.py` | G5 forward archive (fail-soft, keyless, monitor): FINRA short volume, EDGAR Form 144 index, SPDR ETF shares → `data/forward/{finra_shvol,form144,etf_shares}/` ([note](research/topics/forward-data-archive.md)). |
+| `data/forward_archive.py` | G5 forward archive (fail-soft, monitor): FINRA short vol, EDGAR Form 144 index, SPDR ETF shares (keyless); `options` = Alpaca indicative chain (own step, slot4 data key) → `data/forward/{finra_shvol,form144,etf_shares,options}/` ([note](research/topics/forward-data-archive.md)). |
 | `data/events.py` | EDGAR event table (activist 13Ds, red flags) keyed by acceptance time, DEV only. |
 | `data/comment_letters.py`, `data/fomc_dates.py` | CL-1 UPLOAD/CORRESP dated by EDGAR dissemination day; FOMC meetings 1993–2022 + cycle week. DEV only. |
 | `data/stock_inputs.py` | Month-end point-in-time signal panels for the stock strategies (`strategies/library.py`). |
@@ -235,7 +235,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `ops/budget.py` | GitHub Actions minute-budget guard (2,000 min/month), surplus planner, `ops/budget.json`. |
 | `ops/fallback.py` | Local fallback runner on Jeff's Mac: `dispatch` first asks GitHub (workflow_dispatch) to run a job whose cron didn't fire; `run` runs it locally only when GitHub's run left no trace by the deadline. |
 | `ops/cloud_dispatch.py` | The same dispatch check from a cloud routine (`GH_TOKEN` only, no Mac/`gh`/Alpaca): `fallback.dispatch_phase` + stateless `github_runs_gate`; `--phase release` (budget-gated); `--check-token`. |
-| `ops/merge_scores.py` | `fallback merge-scores`: merges a valid score-only AI-routine PR (one dated score file + inbox line; no fork/conflict). |
+| `ops/merge_scores.py` | `fallback merge-scores`: merges a valid score-only AI-routine PR (one dated score file + inbox line; no fork/conflict); opens the PR for a valid pushed score branch that has none. |
 | `ops/golive.py` | Read-only GO_LIVE Part B gates G1–G9 per candidate (slot1/8/5) from repo + paper-reports (`ls-tree`/`show`; hook `golive_verdict`). Enables nothing. Not stdlib-only. |
 | `ops/release.py` | Release pointer: which commit trading runs (`last-green` if recorded green, else newest record). |
 | `ops/precheck.py` | Keyless no-op gates (retries, lab triggers, monitor non-session, self-test reuse); fail open. |
