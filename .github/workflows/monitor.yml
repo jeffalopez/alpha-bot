@@ -24,7 +24,7 @@
 #             prices (daily SIP bars), checks flat-by-open / reconciliation / missed runs, writes health/<lab>.json,
 #             state/<lab>/HALT_SAFE (blocks lab entries), on Fridays reports/weekly/<lab>/. Missing keys -> health
 #             "not_configured" (green), nothing else.
-#   combined  (after every slot pushed; keyless) the Actions minute budget refresh (ops/budget.json: used / projected /
+#   combined  (after every slot pushed; no key but the options step's slot4 data pair) the Actions minute budget refresh (ops/budget.json: used / projected /
 #             reserve / tier / odds of hitting the cap, budget-skipped jobs), the after-close surplus dispatch
 #             (config/budget.yml optional jobs, only in the SURPLUS tier), monitor/combined.py: health.json (worst
 #             tier, all slots, open alerts, leaderboard of paper slots + virtual forward tests, budget) and on
@@ -827,8 +827,9 @@ jobs:
           if [ "$mrc" != 0 ]; then echo "::error::$SLOT: lab monitor exit $mrc"; exit "$mrc"; fi
           exit "$prc"
 
-  # Keyless (no secret anywhere in this job): budget bookkeeping, the after-close surplus dispatch, combined health +
-  # weekly digest, and the fail-soft external-data archives. Runs after every slot's monitor pushed.
+  # No broker key except slot4's pair in the ONE options-archive step (data reads only, as ALPACA_DATA_*): budget
+  # bookkeeping, the after-close surplus dispatch, combined health + weekly digest, and the fail-soft external-data
+  # archives. Runs after every slot's monitor pushed.
   combined:
     name: monitor combined
     needs: [selftest, slots]
@@ -953,9 +954,24 @@ jobs:
           if [ ! -f src/alpha_bot/data/forward_archive.py ]; then echo "::notice::forward_archive not in this release; skipped"; exit 0; fi
           timeout 100 python -m alpha_bot.data.forward_archive run --out "$OUT/data/forward" || true
 
+      # G10 options snapshot (forward_archive `options`; Jeff approved the key 2026-11-18): Alpaca's free indicative
+      # chain (bid/ask, IV, greeks) for SPY + 17 large names, ~100 KB/day, ~20 s. Its own step so the key reaches
+      # only this one command: slot4's paper pair (data API reads only, never orders) under the module's
+      # ALPACA_DATA_* names. Same inert-safe / fail-soft / capped pattern as the steps above.
+      - name: Options archive (fail-soft, slot4 data key)
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          ALPACA_DATA_API_KEY: ${{ secrets.ALPACA_PAPER4_API_KEY }}       # slot4's own keys, this step only
+          ALPACA_DATA_SECRET_KEY: ${{ secrets.ALPACA_PAPER4_SECRET_KEY }}
+        run: |
+          if ! grep -q "def archive_options" src/alpha_bot/data/forward_archive.py 2>/dev/null; then echo "::notice::options archive not in this release; skipped"; exit 0; fi
+          timeout 100 python -m alpha_bot.data.forward_archive run --out "$OUT/data/forward" --sources options || true
+
       - name: Commit budget and combined files to paper-reports
         if: always()
         run: |
           cd "$OUT"
           # commit + push with retries (rebase, jitter; missing paths skipped): one tested script
-          bash "$GITHUB_WORKSPACE/scripts/push_paper_reports.sh" "monitor: combined $(date -u +%Y-%m-%dT%H:%MZ)" reports/weekly reports/paper_adjust health.json ops release/used/monitor-combined.json data/forward/borrow_fees data/forward/finra_shvol data/forward/form144 data/forward/etf_shares
+          bash "$GITHUB_WORKSPACE/scripts/push_paper_reports.sh" "monitor: combined $(date -u +%Y-%m-%dT%H:%MZ)" reports/weekly reports/paper_adjust health.json ops release/used/monitor-combined.json data/forward/borrow_fees data/forward/finra_shvol data/forward/form144 data/forward/etf_shares data/forward/options

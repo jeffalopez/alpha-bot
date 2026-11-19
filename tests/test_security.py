@@ -154,8 +154,7 @@ def test_settings_repr_never_shows_keys():
 # ---------------------------------------------------------------------------------- review 2026-11-02 (night batch)
 SECRET_NAME = re.compile(r"secrets(?:\.([A-Z0-9_]+)|\[matrix\.(key_env|secret_env)\])")
 KEYLESS_JOBS = {("paper-trade.yml", "gate"), ("daylab.yml", "gate"), ("monitor.yml", "selftest"),
-                ("monitor.yml", "combined"), ("release.yml", "workflows"), ("release.yml", "tests"),
-                ("release.yml", "promote")}
+                ("release.yml", "workflows"), ("release.yml", "tests"), ("release.yml", "promote")}
 
 
 def _secret_refs(x) -> set[str]:
@@ -226,10 +225,22 @@ def test_per_step_key_jobs_run_only_the_per_slot_code(name, jid):
             assert 'env "$KEY_ENV=$SLOT_KEY" "$SECRET_ENV=$SLOT_SECRET"' in s["run"] or "daylab monitor" in s["run"]
 
 
-def test_monitor_combined_job_is_keyless():
-    """The budget / combined / external-data archive steps share no job with a broker key (2026-11-18)."""
+def test_monitor_combined_job_holds_only_the_options_archive_data_key():
+    """The budget / combined / external-data archive steps share no job with a trading slot's monitor keys
+    (2026-11-18); the one exception is the G10 options archive (Jeff, 2026-11-18): slot4's own pair, data reads only,
+    renamed ALPACA_DATA_*, in that one step."""
     job = _wf("monitor.yml")["jobs"]["combined"]
-    assert not _secret_refs(job), sorted(_secret_refs(job))
+    assert not _secret_refs(job.get("env") or {}), "no job-wide keys"
+    holders = [s.get("name") for s in job["steps"] if _secret_refs(s)]
+    assert len(holders) == 1 and "Options archive" in holders[0], holders
+    assert _secret_refs(job) == {"ALPACA_PAPER4_API_KEY", "ALPACA_PAPER4_SECRET_KEY"}
+    opt = next(s for s in job["steps"] if "Options archive" in s.get("name", ""))
+    assert set(opt["env"]) == {"ALPACA_DATA_API_KEY", "ALPACA_DATA_SECRET_KEY"}
+    assert "--sources options" in opt["run"] and opt["run"].count("python -m") == 1    # the key reaches one command
+    assert "echo $ALPACA" not in opt["run"] and "set -x" not in opt["run"]                 # never printed
+    for s in job["steps"]:                       # the keyless archive step stays keyless
+        if "Forward-data archive" in s.get("name", ""):
+            assert not s.get("env") and "--sources" not in s["run"]
 
 
 @pytest.mark.parametrize("name", ["paper-trade.yml", "daylab.yml", "monitor.yml", "optional.yml"])

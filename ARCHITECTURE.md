@@ -67,7 +67,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `data/fed_docs.py` | FWD-FED-1: new FOMC statements, press-conference transcripts (PDF, `pdf` extra) and minutes from the Fed's RSS feed, packets with the prior statement as context. |
 | `data/top100.py` | FWD-AI-1 universe: top-100 domestic-filer US stocks by market cap, `research/universe/top100_us_<date>.csv` (quarterly); `--exclude` → FWD-AI-2 `next400_us_<date>.csv` (ranks 101–500). |
 | `data/borrow_fees.py` | Forward archive (`borrow-fee-veto`): IBKR's public stock-loan file (FTP, fail-soft) → fee/rebate/available, paper-reports `data/forward/borrow_fees/<asof>.csv.gz` (monitor). |
-| `data/forward_archive.py` | G5 forward archive (fail-soft, keyless, monitor): FINRA short volume, EDGAR Form 144 index, SPDR ETF shares → `data/forward/{finra_shvol,form144,etf_shares}/` ([note](research/topics/forward-data-archive.md)). |
+| `data/forward_archive.py` | G5 forward archive (fail-soft, monitor): FINRA short vol, EDGAR Form 144 index, SPDR ETF shares (keyless); `options` = Alpaca indicative chain (own step, slot4 data key) → `data/forward/{finra_shvol,form144,etf_shares,options}/` ([note](research/topics/forward-data-archive.md)). |
 | `data/events.py` | EDGAR event table (activist 13Ds, red flags) keyed by acceptance time, DEV only. |
 | `data/comment_letters.py`, `data/fomc_dates.py` | CL-1 UPLOAD/CORRESP dated by EDGAR dissemination day; FOMC meetings 1993–2022 + cycle week. DEV only. |
 | `data/stock_inputs.py` | Month-end point-in-time signal panels for the stock strategies (`strategies/library.py`). |
@@ -235,7 +235,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `ops/budget.py` | GitHub Actions minute-budget guard (2,000 min/month), surplus planner, `ops/budget.json`. |
 | `ops/fallback.py` | Local fallback runner on Jeff's Mac: `dispatch` first asks GitHub (workflow_dispatch) to run a job whose cron didn't fire; `run` runs it locally only when GitHub's run left no trace by the deadline. |
 | `ops/cloud_dispatch.py` | The same dispatch check from a cloud routine (`GH_TOKEN` only, no Mac/`gh`/Alpaca): `fallback.dispatch_phase` + stateless `github_runs_gate`; `--phase release` (budget-gated); `--check-token`. |
-| `ops/merge_scores.py` | `fallback merge-scores`: merges a valid score-only AI-routine PR (one dated score file + inbox line; no fork/conflict). |
+| `ops/merge_scores.py` | `fallback merge-scores`: merges a valid score-only AI-routine PR (one dated score file + inbox line; no fork/conflict); opens the PR for a valid pushed score branch that has none. |
 | `ops/golive.py` | Read-only GO_LIVE Part B gates G1–G9 per candidate (slot1/8/5) from repo + paper-reports (`ls-tree`/`show`; hook `golive_verdict`). Enables nothing. Not stdlib-only. |
 | `ops/release.py` | Release pointer: which commit trading runs (`last-green` if recorded green, else newest record). |
 | `ops/precheck.py` | Keyless no-op gates (retries, lab triggers, monitor non-session, self-test reuse); fail open. |
@@ -256,8 +256,8 @@ Runner flow (venues A/B, the daily cloud research engineer, prereg checks, data 
 ```
 weekday 07:15 UTC / dispatch / push editing .github/workflows ─► concurrency `release` (never cancels a run)
   ├─ workflows (push runs only): workflow-structure tests (never budget-skipped)
-  ├─ tests: released / rollback hold / docs- or score-only (not push, not force)? ─► budget guard ─► parse, ruff, pytest
-  │    └─► dryrun (ONE job: a step per slot + lab, step-scoped keys, own detached copy) / rest (virtual, combined)
+  ├─ tests: released / rollback hold / docs- or score-only? ─► budget guard ─► parse, ruff, pytest
+  │    └─► dryrun (a step per slot/lab, own keys + copy) / rest (virtual, combined)
   └─► promote (ALL succeeded, ref = main): scripts/promote_release.sh ─► one atomic tag push:
         refs/tags/release/history/<UTC>-run<id> (append-only record) + last-green (force-moved, tags only)
 trading job (paper-trade, daylab, monitor, optional; Mac fallback): checkout ─► release.py resolve
@@ -267,17 +267,16 @@ rollback: scripts/rollback_release.sh <sha> (must have a record) ─► last-gre
   (only a workflow_dispatch promotes again; back to the newest record = "repromote", no hold)
 ```
 
-Code and `config/` follow the release; state stays on `paper-reports`; workflow YAML is always main's (read at
-trigger time): keep it thin and compatible with the release. Older code refuses newer-schema state.
-Dependencies follow the release too: every install is `scripts/pip_install.sh` from the checked-out commit
-(hash-locked `requirements.txt` / `requirements-dev.txt`), and the data caches carry a format marker
-(`data/cache_format.py`), so a rollback also rolls back the packages and never reads a newer cache. Same-day
-visibility: LOG `release_hold` (the tag's `rollback:` annotation, in each job record) and `release_failed`
+Code, `config/` and dependencies follow the release (state stays on `paper-reports`; workflow YAML is always main's,
+read at trigger time: keep it thin and release-compatible; older code refuses newer-schema state): every install is
+`scripts/pip_install.sh` from the checked-out commit (hash-locked `requirements.txt` / `requirements-dev.txt`) and
+caches carry a format marker (`data/cache_format.py`), so a rollback rolls back packages, never reads a newer cache.
+Same-day visibility: LOG `release_hold` (the tag's `rollback:` annotation, in each job record) and `release_failed`
 (newest release.yml run's outcome in `ops/budget.json`) in `health.json` → `release`.
 
 ### Live paper trading (`.github/workflows/paper-trade.yml`)
 
-Engine flow (dispatched morning + post-open runs, one matrix job per slot; late 12:50 backup cron behind the gate, reconcile, data checks, never-borrow clip, orders, shadow, virtual): [archived detail](./docs/history/architecture-detail-2026-11-02.md#live-paper-trading-githubworkflowspaper-tradeyml)
+Engine flow (dispatched morning + post-open runs, a job per slot; 12:50 backup cron gated, reconcile, data checks, never-borrow clip, orders, shadow, virtual): [archived detail](./docs/history/architecture-detail-2026-11-02.md#live-paper-trading-githubworkflowspaper-tradeyml)
 
 The engine reads `state/<slot>/HALT_SAFE|DEGRADE` (stop after the order checks, status `held`) and `RESYNC`
 (trade toward the current target on the next run, reason `resume`).
@@ -290,9 +289,8 @@ Entry venue on paper (2026-11-03, `paper_close_style: day_limit_late`: one late 
 
 ### Monitoring (`.github/workflows/monitor.yml`, weekdays 21:30 UTC)
 
-Jobs (2026-11-18): keyless `selftest` gate ─► ONE `slots` job (a step per slot + lab: its own keys, fresh
-paper-reports worktree, own push; `!cancelled()`) ─► keyless `combined`. Monitor flow (self-test, per-slot checks,
-tiers and flags, lab monitors, budget, combined health; tier clearing rules): [archived detail](./docs/history/architecture-detail-2026-11-02.md#monitoring-githubworkflowsmonitoryml-weekdays-2130-utc)
+Jobs: `selftest` gate ─► `slots` (a step per slot/lab: own keys, worktree, push) ─► `combined`. Monitor flow
+(self-test, per-slot checks, tiers and flags, lab monitors, budget, combined health; tier clearing rules): [archived detail](./docs/history/architecture-detail-2026-11-02.md#monitoring-githubworkflowsmonitoryml-weekdays-2130-utc)
 
 ### Actions minute budget (`ops/budget.py`, `config/budget.yml`)
 
@@ -353,7 +351,7 @@ Versions are locked with hashes in `requirements.txt` (runtime) and `requirement
 | `config/expected_bands.json` | Expected-range bands per slot (built by `scripts/build_expected_bands.py`). |
 | `.github/workflows/paper-trade.yml` | Pre-open paper run per trading slot (one job each), the post-open leg, prewarm, virtual forward tests. |
 | `.github/workflows/daylab.yml` | Day-trade lab runs (slots 4, 7); essential, never budget-guarded. |
-| `.github/workflows/monitor.yml` | After-close self-test, every slot + lab monitor (one job), keyless budget/combined/archives. |
+| `.github/workflows/monitor.yml` | After-close self-test, every slot + lab monitor (one job), budget, combined, archives. |
 | `.github/workflows/optional.yml` | Optional jobs dispatched by the surplus planner (`intraday` dry runs, `thorough` tests). |
 | `.github/workflows/release.yml` | Verifies main (pre-market, dispatch, workflow edits): tests + every slot/lab dry run; moves `last-green` only if all pass. |
 | `.github/workflows/research-run.yml` | Optional venue B for the research runner (fallback of `sandbox-run`): read-only `research` job on the research branch, push-only `publish` job. |
@@ -380,6 +378,6 @@ Versions are locked with hashes in `requirements.txt` (runtime) and `requirement
 | Cache and table builders | `scripts/build_data_fixes.py` (`dq1` panels), `scripts/build_stock_inputs.py`, `scripts/build_delisted.py` (`v2` universe), `scripts/build_events.py`, `scripts/build_monitor_reference.py` (`monitor/reference/`), `scripts/build_expected_bands.py` (`config/expected_bands.json`) |
 | Rounds 1–8 trials | `scripts/run_strategy_library.py`, `scripts/validation_round1.py`, `scripts/osap_check.py`, `scripts/run_round2.py`, `scripts/round3_trials.py`, `scripts/round4_trials.py`, `scripts/round4_macro_trials.py`, `scripts/round4_lazy_prices.py`, `scripts/lazy_prices_diagnostics.py`, `scripts/round5_trials.py`, `scripts/round5_core_levered.py`, `scripts/round6_crash_only.py`, `scripts/round7_growth.py`, `scripts/bear_markets_oos.py` (R8-BEAR) |
 | Robustness and reruns | `scripts/robustness_gates.py`, `scripts/robustness_gates_extra.py`, `scripts/longhist_checks.py`, `scripts/slot_audit.py`, `scripts/rerun_stmom_for_audit.py`, `scripts/rerun_stmom_v2.py`, `scripts/rerun_data_fixes.py`, `scripts/rerun_dq1.py` (`dq1` reruns, `kind="rerun"`), `scripts/rerun_band_rf_fixes.py` |
-| Forward exam (G1), slot checkpoints | `scripts/forward_exam.py` (`status`/`verdict`/`review`; paper-reports read-only via git archive; verdict log in reports/forward_exam), `scripts/slot_checkpoints.py` (SC-2026-11 KEEP/REPLACE per slot + ranked bench, `research/prereg/slot_checkpoints_2026-11.md`; read-only) |
+| Forward exam (G1), slot checkpoints | `scripts/forward_exam.py` (`status` dry run; `verdict`/`review` need `--single-shot`; paper-reports read-only (git archive); log in reports/forward_exam; `golive_verdict` → G1), `scripts/slot_checkpoints.py` (SC-2026-11 KEEP/REPLACE per slot + ranked bench, its prereg; read-only) |
 | Reports (live readiness) | `scripts/stress_rehearsal.py` (`reports/stress/`), `scripts/live_readiness_study.py`, `scripts/scaling_playbook.py`, `scripts/tax_analysis.py` (C6), `scripts/tlh_study.py`, `scripts/outcomes_report.py`, `scripts/levered_tracking_study.py` (slot5), `scripts/smallmid_collar_study.py`, `scripts/execution_vehicle_study.py`, `scripts/regret_profile.py` (G1 rolling trail vs SPY), `scripts/gate_power.py` (G3 gate power on synthetic edges; logs no trials) |
 | Explorations ⚗️ | `scripts/intraday_trials.py`, `scripts/intraday_round2.py`, `scripts/run_e1_lgbm.py`, `scripts/explore_events.py`, `scripts/explore_friday_8k.py`, `scripts/explore_pead_8k.py`, `scripts/explore_13f.py`, `scripts/explore_wiki.py`, `scripts/explore_cef_merger_macro.py`, `scripts/explore_freakonomics_r1.py`, `scripts/explore_geo_leadlag.py`, `scripts/explore_smallmid.py`, `scripts/explore_lowvol_top500.py`, `scripts/explore_sector_rs.py`, `scripts/explore_netiss_smallmid.py`, `scripts/c1_factor_etf.py`, `scripts/explore_d8_diversifier_trend.py`, `scripts/explore_tlt_month_end.py`, `scripts/explore_congress.py` (CG-1), `scripts/p7_return_stacking.py`, `scripts/explore_scv1_smallvalue_tilt.py` (SCV-1), `scripts/scv_intl.py` (SCV-INTL; French international loader `academic.load_french_intl`), `scripts/explore_roni_method.py` (RONI-1), `scripts/explore_theme_mom.py` (TM-1), `scripts/explore_eap_8k.py` (EAP-1), `scripts/explore_comment_letters.py` (CL-1), `scripts/explore_news_veto.py` (NS-2), `scripts/superbot_2026_11.py` (SB super-bot family), `scripts/long_history_near_misses.py` (LH long-history near-miss family: C3 / TM-B / GP on French, ALFRED and OSAP data; test `tests/test_long_history_near_misses.py`), `scripts/rq_lottery_veto.py` (LOT-1) |
