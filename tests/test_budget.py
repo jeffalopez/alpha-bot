@@ -208,6 +208,34 @@ def test_budget_skipped_jobs_do_not_lower_the_projection():
     assert s["skipped_jobs"] and all(x["class"] == "virtual" for x in s["skipped_jobs"])
 
 
+def test_profile_counts_dispatched_routine_runs_over_the_recent_window():
+    """2026-11-18: the trading / lab / monitor runs are dispatched on time (cloud dispatcher, Mac fallback) while the
+    crons fire hours late as 1-minute no-ops, so the profile counts non-practice dispatches too (practice ones are
+    class `manual`), only over the last PROFILE_WINDOW weekdays (a schedule change shows within a week), and never a
+    job that billed nothing (skipped matrix legs / gates)."""
+    cache = _sched_month(10, NORMAL)                       # Nov 2-13, cron-driven
+    for rid, run in list(cache["runs"].items()):           # from Nov 9: the same work arrives by dispatch, + 0-min legs
+        if run["c"] >= "2026-11-09":
+            run["ev"] = "workflow_dispatch"
+            cache["runs"][f"{rid}-skipped"] = {**run, "jobs": [[run["jobs"][0][0], run["jobs"][0][1], 0,
+                                                                run["jobs"][0][3], 0]]}
+        if run["c"] >= "2026-11-09" and run["jobs"][0][1] == "monitor":   # the shape change: 6 x 1 -> 2 x 3
+            run["jobs"][0][2] = 3 if rid.endswith(("-0", "-1")) else 0
+    d = date(2026, 11, 13)
+    cache["runs"]["practice"] = {"a": 1, "wf": "paper-trade", "ev": "workflow_dispatch", "c": f"{d}T15:00:00Z",
+                                 "jobs": [["paper slot1", "manual", 13, f"{d}T15:10:00Z", 0]]}
+    s = B.summarize(cache, {}, datetime(2026, 11, 16, 6, tzinfo=UTC))
+    p = s["profile"]
+    assert B.window_start(date(2026, 11, 16)) == date(2026, 11, 5)          # 7 weekdays back
+    assert p["paper"]["jobs_per_weekday"] == pytest.approx(10)              # dispatched runs count, 0-min ones don't
+    assert p["monitor"]["jobs_per_weekday"] < 6 and p["monitor"]["avg_minutes"] > 1   # the new shape shows already
+    assert p["paper"]["avg_minutes"] == pytest.approx(2)                    # the practice run is `manual`
+    assert B.is_routine({"ev": "workflow_dispatch", "cls": "lab"}) and B.is_routine({"ev": "schedule", "cls": "x"})
+    assert not B.is_routine({"ev": "workflow_dispatch", "cls": "manual"})
+    assert not B.is_routine({"ev": "workflow_dispatch", "cls": "release"})  # releases are surplus spending
+    assert not B.is_routine({"ev": "push", "cls": "release"})
+
+
 def test_prior_profile_until_three_weekdays_are_measured():
     s = B.summarize(B.empty_cache("2026-11"), {}, datetime(2026, 11, 1, 18, tzinfo=UTC))
     assert all(v["source"] == "prior" for v in s["profile"].values())
@@ -432,12 +460,12 @@ GUARDED_JOBS = [("paper-trade.yml", "prewarm", "prewarm"), ("paper-trade.yml", "
 # release.yml `workflows`: the workflow-structure check of every push to main is never budget-skipped (~2 min):
 # GitHub runs main's workflow YAML at trigger time whatever the release tag says.
 ESSENTIAL_JOBS = [("paper-trade.yml", "paper"), ("daylab.yml", "lab"), ("daylab.yml", "lab7"),
-                  ("monitor.yml", "slot"), ("monitor.yml", "daylab"), ("monitor.yml", "daylab7"),
+                  ("monitor.yml", "slots"), ("monitor.yml", "combined"),
                   ("release.yml", "workflows")]
 # Jobs that run only after a guarded job said yes (they `need` it and check its `run` output).
 FOLLOWER_JOBS = [("research-run.yml", "publish", "research")]
 # release.yml's dry runs and promote: they need the guarded `tests` job and run only if it said yes.
-RELEASE_FOLLOWERS = [("release.yml", j) for j in ("slot", "lab", "rest", "promote", "promote_scores")]
+RELEASE_FOLLOWERS = [("release.yml", j) for j in ("dryrun", "rest", "promote", "promote_scores")]
 
 
 @pytest.mark.parametrize("wf_name, job_id, guard_job", GUARDED_JOBS)
@@ -609,15 +637,17 @@ def test_essential_jobs_never_call_the_guard(wf_name, job_id):
 def test_slot_dry_run_follows_the_selftest_guard_and_virtual_runs_once_a_day():
     mon = _wf("monitor.yml")
     assert mon["jobs"]["selftest"]["outputs"]["run"] == "${{ steps.budget.outputs.run }}"
-    dry = next(s for s in mon["jobs"]["slot"]["steps"] if s.get("id") == "selftest")
-    assert "needs.selftest.outputs.run != 'false'" in dry["if"]
+    # each slot step's self-test dry run runs only when SELFTEST_DRYRUN (the guard said yes) is true
+    assert "needs.selftest.outputs.run != 'false'" in mon["jobs"]["slots"]["env"]["SELFTEST_DRYRUN"]
+    keyed = [s for s in mon["jobs"]["slots"]["steps"] if "alpha_bot.execution.live" in s.get("run", "")]
+    assert keyed and all('if [ "$SELFTEST_DRYRUN" = "true" ]; then' in s["run"] for s in keyed)
     v = _wf("paper-trade.yml")["jobs"]["virtual"]
     assert "github.event.schedule != '50 13 * * 1-5'" in v["if"]
     lab = _wf("daylab.yml")["jobs"]["lab"]
     disp = next(s for s in lab["steps"] if "budget surplus" in s.get("run", ""))
     assert "--window intraday" in disp["run"] and "'20 19 * * 1-5'" in disp["if"]
     assert lab["permissions"]["actions"] == "write"                    # the jobs that dispatch
-    assert mon["jobs"]["daylab"]["permissions"]["actions"] == "write"
+    assert mon["jobs"]["combined"]["permissions"]["actions"] == "write"
 
 
 def test_optional_intraday_matrix_matches_the_trading_slots():

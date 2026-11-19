@@ -154,7 +154,8 @@ def test_settings_repr_never_shows_keys():
 # ---------------------------------------------------------------------------------- review 2026-11-02 (night batch)
 SECRET_NAME = re.compile(r"secrets(?:\.([A-Z0-9_]+)|\[matrix\.(key_env|secret_env)\])")
 KEYLESS_JOBS = {("paper-trade.yml", "gate"), ("daylab.yml", "gate"), ("monitor.yml", "selftest"),
-                ("release.yml", "workflows"), ("release.yml", "tests"), ("release.yml", "promote")}
+                ("monitor.yml", "combined"), ("release.yml", "workflows"), ("release.yml", "tests"),
+                ("release.yml", "promote")}
 
 
 def _secret_refs(x) -> set[str]:
@@ -169,13 +170,39 @@ def _stem(name: str) -> str:
     return name.replace("_API_KEY", "").replace("_SECRET_KEY", "")
 
 
+# Jobs that run several slots one after another, each slot in its own step (2026-11-18, Actions minutes: one billed job
+# instead of 9). Their keys are STEP-scoped: nothing job-wide, and each step holds exactly one account's pair.
+PER_STEP_KEY_JOBS = {("monitor.yml", "slots"), ("release.yml", "dryrun")}
+# ... and they run only the per-slot code each key already ran with as its own matrix job (no external-data parser,
+# no budget / dispatch / combined step): every `python -m` module of these jobs is one of these.
+PER_STEP_KEY_MODULES = {"alpha_bot.execution.live", "alpha_bot.monitor", "alpha_bot.execution.daylab"}
+
+
 def test_each_job_holds_at_most_one_accounts_key_pair():
     """Per job (job env + every step env): one account's two secrets at most; each matrix row's pair names one
-    account; the keyless gate / self-test / promote jobs get no secret at all."""
+    account; the keyless gate / self-test / promote jobs get no secret at all. The per-step-key jobs: no secret in
+    the job env, each step one account's pair at most, every slot of config/paper_slots.yml exactly once."""
+    from alpha_bot.execution.slots import load_slots
+
+    cfg = load_slots()
     for name, jid, job in _jobs():
         refs = _secret_refs(job)
         if (name, jid) in KEYLESS_JOBS:
             assert not refs, f"{name}:{jid} is keyless but references {sorted(refs)}"
+            continue
+        if (name, jid) in PER_STEP_KEY_JOBS:
+            assert not _secret_refs(job.get("env") or {}) and "strategy" not in job, f"{name}:{jid}: job-wide keys"
+            pairs = []
+            for s in job["steps"]:
+                r = _secret_refs(s)
+                if not r:
+                    continue
+                assert len(r) == 2 and len({_stem(x) for x in r}) == 1, f"{name}:{jid}:{s.get('name')} holds {r}"
+                assert not any(_secret_refs(v) for k, v in s.items() if k != "env"), s.get("name")   # env only
+                slot = s["env"]["SLOT"]
+                assert r == {cfg.slot(slot).key_env, cfg.slot(slot).secret_env}, f"{slot} holds {r}"
+                pairs.append(slot)
+            assert sorted(pairs) == sorted(cfg.slots), f"{name}:{jid}: {pairs}"       # each slot once, own keys
             continue
         if refs == {"matrix.key_env", "matrix.secret_env"}:
             for row in job["strategy"]["matrix"]["include"]:
@@ -184,11 +211,25 @@ def test_each_job_holds_at_most_one_accounts_key_pair():
         assert len(refs) <= 2 and len({_stem(r) for r in refs}) <= 1, f"{name}:{jid} holds {sorted(refs)}"
 
 
-def test_monitor_slot4_keys_are_scoped_to_one_step():
-    job = _wf("monitor.yml")["jobs"]["daylab"]
-    assert not _secret_refs(job.get("env") or {}), "slot4's keys must not be job-wide (budget/combined steps)"
-    holders = [s.get("name") for s in job["steps"] if _secret_refs(s)]
-    assert len(holders) == 1 and "Day-trade lab monitor" in holders[0], holders
+@pytest.mark.parametrize("name, jid", sorted(PER_STEP_KEY_JOBS))
+def test_per_step_key_jobs_run_only_the_per_slot_code(name, jid):
+    """A per-step-key job holds every slot's keys over its run (one step at a time), so it runs nothing else: only the
+    engine / monitor / lab modules (plus the release resolver and the push script), no budget, combined or archive."""
+    job = _wf(name)["jobs"][jid]
+    mods = set()
+    for s in job["steps"]:
+        mods |= set(re.findall(r"python3? -m ([a-z_.]+)", s.get("run", "")))
+        assert "budget" not in s.get("run", "") and "forward_archive" not in s.get("run", ""), s.get("name")
+    assert mods and mods <= PER_STEP_KEY_MODULES, sorted(mods - PER_STEP_KEY_MODULES)
+    for s in job["steps"]:
+        if _secret_refs(s):
+            assert 'env "$KEY_ENV=$SLOT_KEY" "$SECRET_ENV=$SLOT_SECRET"' in s["run"] or "daylab monitor" in s["run"]
+
+
+def test_monitor_combined_job_is_keyless():
+    """The budget / combined / external-data archive steps share no job with a broker key (2026-11-18)."""
+    job = _wf("monitor.yml")["jobs"]["combined"]
+    assert not _secret_refs(job), sorted(_secret_refs(job))
 
 
 @pytest.mark.parametrize("name", ["paper-trade.yml", "daylab.yml", "monitor.yml", "optional.yml"])

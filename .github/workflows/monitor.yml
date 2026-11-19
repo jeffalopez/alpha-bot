@@ -12,36 +12,36 @@
 #             ::notice::) when the code is last-green and its green record is < 72 h old (release.yml promotes only
 #             after ruff + the full suite passed on that sha), or the same sha already passed today
 #             (ops/selftest.json, written by the combined job) -- never while a self-test DEGRADE hold is open.
-#   slot      matrix over config/paper_slots.yml's slots (tests/test_slots.py keeps the lists equal):
-#             an engine dry run on a COPY of that slot's state, then src/alpha_bot/monitor/run.py
-#             with that slot's keys only: heartbeat, safeguard outcomes, broker fills/equity sanity,
-#             drift → tiered alerts. Writes state/<slot>/{monitor.json,HALT_SAFE,DEGRADE,RESYNC},
-#             alerts/<slot>/, health/<slot>.json, reports/monitor/<slot>/, and on Fridays
-#             reports/weekly/<slot>/YYYY-MM-DD.md. A failed self-test sets DEGRADE for that slot.
-#   daylab    (after the slot matrix) the day-trade lab (slot4, role daylab; not in the matrix): execution/daylab.py monitor with
-#             slot4's keys only. Refreshes fills, attaches official auction prices (daily SIP bars) to
-#             them, checks flat-by-open / reconciliation / missed runs, writes health/slot4.json, the
-#             state/slot4/HALT_SAFE flag (blocks lab entries), and on Fridays reports/weekly/slot4/.
-#             Missing ALPACA_PAPER4_* secrets -> health "not_configured" (green), nothing else.
-#             Then, in the same job (a separate job would bill its own rounded-up minute): the Actions minute
-#             budget refresh (ops/budget.json: used / projected / reserve / tier / odds of hitting the cap,
-#             budget-skipped jobs), the after-close surplus dispatch (config/budget.yml optional jobs, only in the
-#             SURPLUS tier), and monitor/combined.py: health.json (worst tier, all slots, open alerts,
-#             leaderboard of paper slots + virtual forward tests, budget) and on Fridays
-#             reports/weekly/YYYY-MM-DD.md.
+#   slots     ONE job, one step per slot of config/paper_slots.yml (tests/test_slots.py keeps the lists equal), each
+#             step with that slot's two keys only (step env) in its own fresh paper-reports worktree, pushing its
+#             own commit; `!cancelled()` on every step, so one slot's failure never skips another:
+#             trading slots: an engine dry run on a COPY of the slot's state, then src/alpha_bot/monitor/run.py:
+#             heartbeat, safeguard outcomes, broker fills/equity sanity, drift → tiered alerts. Writes
+#             state/<slot>/{monitor.json,HALT_SAFE,DEGRADE,RESYNC}, alerts/<slot>/, health/<slot>.json,
+#             reports/monitor/<slot>/, and on Fridays reports/weekly/<slot>/YYYY-MM-DD.md. A failed self-test sets
+#             DEGRADE for that slot.
+#             day-trade labs (slot4, slot7): execution/daylab.py monitor. Refreshes fills, attaches official auction
+#             prices (daily SIP bars), checks flat-by-open / reconciliation / missed runs, writes health/<lab>.json,
+#             state/<lab>/HALT_SAFE (blocks lab entries), on Fridays reports/weekly/<lab>/. Missing keys -> health
+#             "not_configured" (green), nothing else.
+#   combined  (after every slot pushed; keyless) the Actions minute budget refresh (ops/budget.json: used / projected /
+#             reserve / tier / odds of hitting the cap, budget-skipped jobs), the after-close surplus dispatch
+#             (config/budget.yml optional jobs, only in the SURPLUS tier), monitor/combined.py: health.json (worst
+#             tier, all slots, open alerts, leaderboard of paper slots + virtual forward tests, budget) and on
+#             Fridays reports/weekly/YYYY-MM-DD.md, and the fail-soft forward-data archives.
 # No GitHub Issues, no emails (Jeff's choice): the files are read by the scheduled maintenance agent.
 #
 # Stock slots (slot2, slot3, slot6): the self-test dry run takes the full path on a month-end evening (universe +
 # EDGAR inputs, ~5-10 min with a warm cache) and is light (reconcile-only) on other days. It has its own
-# step timeout and continue-on-error: a slow data build is not a code failure, so a timeout leaves the
-# self-test "not run" (no DEGRADE) and the monitor still runs. The cache restore prefers the slot's own entry.
+# 15-minute cap (`timeout 900`): a slow data build is not a code failure, so a timeout leaves the self-test
+# "not run" (no DEGRADE) and the monitor still runs. Each stock slot restores its own data-cache entry first.
 #
 # Budget (jobs bill rounded up to the minute; GitHub Free blocks ALL runs at 2,000 min/month): selftest ~1 min
-# (reused) or ~4 (pytest) + 7 slots × ~1.15 + 2 lab monitors ≈ 12 min × ~22 weekdays ≈ 260 min/month, plus ~24 min
-# on the month-end evening (stock-slot dry runs). A manual dispatch is a practice run (run name "monitor (practice
+# (reused) or ~7 (pytest) + slots ~2-3 + combined ~1 ≈ 5 min × ~22 weekdays ≈ 110 min/month (was 9 slot/lab jobs,
+# ~12 min a weekday, until 2026-11-18), plus ~20 min on the month-end evening (stock-slot dry runs, now in sequence). A manual dispatch is a practice run (run name "monitor (practice
 # run)", budget class `manual`): the gate asks the guard (`--job manual`); force=true overrides. A dispatch with
-# fallback=true (the Mac fallback, cron missing) is the real monitor: run name "monitor", essential, no practice guard. The slot and lab jobs are essential and never budget-guarded; the
-# self-test (the pytest job and each slot's dry-run step) is: its job starts with a "Budget guard" step
+# fallback=true (the Mac fallback, cron missing) is the real monitor: run name "monitor", essential, no practice guard. The slots and combined jobs are essential and never budget-guarded;
+# the self-test (the pytest job and each slot's dry run, via SELFTEST_DRYRUN) is: its job starts with a "Budget guard" step
 # (src/alpha_bot/ops/budget.py, stdlib only) that in AMBER lets it run on Mondays only and in RED never.
 #
 # Code: every job checks out the verified release (`last-green`, resolved to a sha by src/alpha_bot/ops/release.py;
@@ -219,67 +219,36 @@ jobs:
           tail -5 "$RUNNER_TEMP/pytest.log"
           exit 0
 
-  slot:
-    name: monitor ${{ matrix.slot }}
+  # Every slot's monitor in ONE job (2026-11-18, Actions minutes): the 7 trading slots + the 2 day-trade labs were 9
+  # matrix/lab jobs of ~25-60 s each (install ~15 s, the monitor < 5 s, a contended push ~10-30 s), 9-11 billed
+  # minutes a weekday; one job bills ~2-3. Isolation kept per STEP: each slot step holds only its own two keys (step
+  # env, never job-wide; tests/test_security.py), works in its OWN fresh paper-reports worktree with its own temp
+  # dir and data cache, and pushes its own commit; every step runs `if: !cancelled()`, so one slot's failure (or
+  # timeout: per-step caps below) never skips another slot. The job runs only the per-slot monitor code that ran with
+  # each key before (tests/test_security.py lists its modules); the keyless steps (budget, combined, the external-data
+  # archives) stay in the separate `combined` job.
+  slots:
+    name: monitor slots + labs
     needs: selftest
     if: ${{ always() && needs.selftest.outputs.go != 'false' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 120         # backstop only: each slot step has its own cap (7 x 32 + 2 x 12 worst case is rarer)
     permissions:
       contents: write            # push monitor files to paper-reports
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - slot: slot1
-            key_env: ALPACA_API_KEY
-            secret_env: ALPACA_SECRET_KEY
-          - slot: slot2
-            key_env: ALPACA_PAPER2_API_KEY
-            secret_env: ALPACA_PAPER2_SECRET_KEY
-          - slot: slot3
-            key_env: ALPACA_PAPER3_API_KEY
-            secret_env: ALPACA_PAPER3_SECRET_KEY
-          - slot: slot5
-            key_env: ALPACA_PAPER5_API_KEY
-            secret_env: ALPACA_PAPER5_SECRET_KEY
-          - slot: slot6
-            key_env: ALPACA_PAPER6_API_KEY
-            secret_env: ALPACA_PAPER6_SECRET_KEY
-          - slot: slot8
-            key_env: ALPACA_PAPER8_API_KEY
-            secret_env: ALPACA_PAPER8_SECRET_KEY
-          - slot: slot9
-            key_env: ALPACA_PAPER9_API_KEY
-            secret_env: ALPACA_PAPER9_SECRET_KEY
     env:
-      SLOT: ${{ matrix.slot }}
-      KEY_ENV: ${{ matrix.key_env }}
-      SECRET_ENV: ${{ matrix.secret_env }}
-      SLOT_KEY: ${{ secrets[matrix.key_env] }}
-      SLOT_SECRET: ${{ secrets[matrix.secret_env] }}
       TESTS_RC: ${{ needs.selftest.outputs.tests_rc }}
       TESTS_FAILED: ${{ needs.selftest.outputs.tests_failed }}
-      PAPER_STRATEGY: ${{ vars.PAPER_STRATEGY || '' }}     # slot1-only overrides (back-compat)
+      # the self-test engine dry run (scheduled runs and selftest=true dispatches; never when the guard said no)
+      SELFTEST_DRYRUN: ${{ (github.event_name == 'schedule' || inputs.selftest) && needs.selftest.outputs.run != 'false' }}
+      PAPER_STRATEGY: ${{ vars.PAPER_STRATEGY || '' }}     # slot1-only overrides (back-compat; not secrets)
       PAPER_PARAMS: ${{ vars.PAPER_PARAMS || '' }}
       PAPER_SYMBOLS: ${{ vars.PAPER_SYMBOLS || '' }}
     steps:
-      # A configured slot whose paper keys don't exist yet (slot5): skip every step cleanly, never fall back
-      # to another slot's keys. The combined job reports it as "not started" (monitor/combined.py).
-      - name: Keys present?
-        id: keys
-        run: |
-          if [ -z "$SLOT_KEY" ] || [ -z "$SLOT_SECRET" ]; then
-            echo "run=false" >> "$GITHUB_OUTPUT"; echo "::notice::$SLOT: $KEY_ENV / $SECRET_ENV not set; skipping"
-          else echo "run=true" >> "$GITHUB_OUTPUT"; fi
-
       # Code = the verified release (src/alpha_bot/ops/release.py), never main HEAD: this first checkout only
       # provides git credentials and the resolver's fallback copy; the second one is the code that runs.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
-        if: steps.keys.outputs.run == 'true'
       - name: Release ref
         id: release
-        if: steps.keys.outputs.run == 'true'
         env:
           REF_INPUT: ${{ inputs.ref }}
           RELEASE_JOB: ${{ github.workflow }}/${{ github.job }}
@@ -299,223 +268,623 @@ jobs:
           python3 "$RUNNER_TEMP/release_ref.py" resolve --requested "$REF_INPUT" --github-output \
             --record "$RUNNER_TEMP/release_used.json"
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
-        if: steps.keys.outputs.run == 'true'
         with:
           ref: ${{ steps.release.outputs.ref }}
 
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065   # v5.6.0
-        if: steps.keys.outputs.run == 'true'
         with:
           python-version: "3.12"
           cache: pip
 
       - name: Install
-        if: steps.keys.outputs.run == 'true'
         run: if [ -f scripts/pip_install.sh ]; then bash scripts/pip_install.sh; else pip install -e .; fi   # locked deps (M3)
 
       - name: Month key for the data cache
-        if: steps.keys.outputs.run == 'true'
         id: month
         run: echo "ym=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
 
-      - name: Restore live data cache (read-only)
-        if: steps.keys.outputs.run == 'true'
+      # data/cache/live, read-only (never saved here): each stock slot (config `fundamentals:`) gets its own entry
+      # first, as its matrix job did (its month-end self-test dry run takes the full EDGAR path); the other slots
+      # share the newest entry (they read no EDGAR inputs).
+      - name: Restore live data cache (read-only), slot2
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830   # v4.3.0
         with:
           path: data/cache/live
           key: live-none
           restore-keys: |
-            live-${{ steps.month.outputs.ym }}-${{ matrix.slot }}-
+            live-${{ steps.month.outputs.ym }}-slot2-
+            live-${{ steps.month.outputs.ym }}-
+            live-
+      - name: Keep slot2's data cache apart
+        run: mkdir -p "$RUNNER_TEMP/cache" && if [ -d data/cache/live ]; then mv data/cache/live "$RUNNER_TEMP/cache/slot2"; fi
+
+      - name: Restore live data cache (read-only), slot3
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830   # v4.3.0
+        with:
+          path: data/cache/live
+          key: live-none
+          restore-keys: |
+            live-${{ steps.month.outputs.ym }}-slot3-
+            live-${{ steps.month.outputs.ym }}-
+            live-
+      - name: Keep slot3's data cache apart
+        run: mkdir -p "$RUNNER_TEMP/cache" && if [ -d data/cache/live ]; then mv data/cache/live "$RUNNER_TEMP/cache/slot3"; fi
+
+      - name: Restore live data cache (read-only), slot6
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830   # v4.3.0
+        with:
+          path: data/cache/live
+          key: live-none
+          restore-keys: |
+            live-${{ steps.month.outputs.ym }}-slot6-
+            live-${{ steps.month.outputs.ym }}-
+            live-
+      - name: Keep slot6's data cache apart
+        run: mkdir -p "$RUNNER_TEMP/cache" && if [ -d data/cache/live ]; then mv data/cache/live "$RUNNER_TEMP/cache/slot6"; fi
+
+      - name: Restore live data cache (read-only), the other slots
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830   # v4.3.0
+        with:
+          path: data/cache/live
+          key: live-none
+          restore-keys: |
             live-${{ steps.month.outputs.ym }}-
             live-
 
-      - name: Check out the paper-reports branch
-        if: steps.keys.outputs.run == 'true'
+      - name: Monitor slot1 (self-test dry run + monitor + commit; slot1's keys only)
+        id: slot1
+        if: ${{ !cancelled() }}
+        timeout-minutes: 32
+        env:
+          SLOT: slot1
+          KEY_ENV: ALPACA_API_KEY
+          SECRET_ENV: ALPACA_SECRET_KEY
+          SLOT_KEY: ${{ secrets.ALPACA_API_KEY }}
+          SLOT_SECRET: ${{ secrets.ALPACA_SECRET_KEY }}
         run: |
-          if git ls-remote --exit-code --heads origin paper-reports >/dev/null; then
-            git fetch --depth=50 origin paper-reports:refs/remotes/origin/paper-reports
-            git worktree add -B paper-reports "$OUT" origin/paper-reports
-          else
-            git worktree add --detach "$OUT"
-            cd "$OUT"
-            git checkout --orphan paper-reports
-            git rm -rfq . || true
+          # monitor.yml's former per-slot matrix job, as ONE step with this slot's two keys only (step env). Every slot step
+          # runs this identical script (tests/test_slots.py); a slot's failure never stops the next one (`!cancelled()`).
+          if [ -z "$SLOT_KEY" ] || [ -z "$SLOT_SECRET" ]; then
+            # a configured slot whose paper keys don't exist yet: skip cleanly, never fall back to another slot's keys
+            echo "::notice::$SLOT: $KEY_ENV / $SECRET_ENV not set; skipping"; exit 0
           fi
-
-      - name: Self-test dry run (engine on a copy of this slot's state)
-        id: selftest
-        if: ${{ steps.keys.outputs.run == 'true' && (github.event_name == 'schedule' || inputs.selftest) && needs.selftest.outputs.run != 'false' }}
-        timeout-minutes: 15
-        continue-on-error: true
-        run: |
+          T="$RUNNER_TEMP/$SLOT"; W="$T/out"; mkdir -p "$T/st" "$T/rep"
+          # this slot's OWN fresh paper-reports worktree (as its matrix job had): a crash, a failed push or a rebase
+          # conflict here never reaches the next slot's files or push
+          if git ls-remote --exit-code --heads origin paper-reports >/dev/null; then
+            git fetch -q --depth=50 origin +paper-reports:refs/remotes/origin/paper-reports
+            git worktree add -q -B "paper-reports-$SLOT" "$W" origin/paper-reports
+          else
+            git worktree add -q --detach "$W"
+            (cd "$W" && git checkout -q --orphan paper-reports && { git rm -rfq . || true; })
+          fi
+          CACHE=data/cache/live
+          if [ -d "$RUNNER_TEMP/cache/$SLOT" ]; then CACHE="$RUNNER_TEMP/cache/$SLOT"; fi   # a stock slot's own data cache
           set +e
-          mkdir -p "$RUNNER_TEMP/st" "$RUNNER_TEMP/rep"
-          if [ -d "$OUT/state/$SLOT" ]; then cp -r "$OUT/state/$SLOT/." "$RUNNER_TEMP/st/"
-          elif [ "$SLOT" = "slot1" ] && [ -d "$OUT/state/paper" ]; then cp -r "$OUT/state/paper/." "$RUNNER_TEMP/st/"; fi
-          env "$KEY_ENV=$SLOT_KEY" "$SECRET_ENV=$SLOT_SECRET" \
-            python -m alpha_bot.execution.live --slot "$SLOT" --dry-run \
-            --state-dir "$RUNNER_TEMP/st" --report-dir "$RUNNER_TEMP/rep" --cache-dir data/cache/live \
-            > "$RUNNER_TEMP/dryrun.log" 2>&1
-          echo "dryrun_rc=$?" >> "$GITHUB_OUTPUT"
-          tail -20 "$RUNNER_TEMP/dryrun.log"
-          exit 0
-
-      - name: Run the monitor (${{ matrix.slot }})
-        if: steps.keys.outputs.run == 'true'
-        run: |
+          DRYRUN_RC=""
+          if [ "$SELFTEST_DRYRUN" = "true" ]; then
+            # self-test: engine dry run on a COPY of this slot's state (15 min cap; a timeout = "not run", no DEGRADE)
+            if [ -d "$W/state/$SLOT" ]; then cp -r "$W/state/$SLOT/." "$T/st/"
+            elif [ "$SLOT" = "slot1" ] && [ -d "$W/state/paper" ]; then cp -r "$W/state/paper/." "$T/st/"; fi
+            timeout 900 env "$KEY_ENV=$SLOT_KEY" "$SECRET_ENV=$SLOT_SECRET" \
+              python -m alpha_bot.execution.live --slot "$SLOT" --dry-run \
+              --state-dir "$T/st" --report-dir "$T/rep" --cache-dir "$CACHE" \
+              > "$T/dryrun.log" 2>&1
+            rc=$?
+            tail -20 "$T/dryrun.log"
+            if [ "$rc" = 124 ]; then echo "::warning::$SLOT: self-test dry run timed out (15 min): not run, no DEGRADE"
+            else DRYRUN_RC=$rc; fi
+          fi
           ARGS=""
           if [ -n "$TESTS_RC" ]; then ARGS="--tests-rc $TESTS_RC"; fi
           if [ -n "$DRYRUN_RC" ]; then
-            ARGS="$ARGS --dryrun-rc $DRYRUN_RC --dryrun-log $RUNNER_TEMP/dryrun.log"
+            ARGS="$ARGS --dryrun-rc $DRYRUN_RC --dryrun-log $T/dryrun.log"
           fi
-          env "$KEY_ENV=$SLOT_KEY" "$SECRET_ENV=$SLOT_SECRET" \
-            python -m alpha_bot.monitor --root "$OUT" --slot "$SLOT" \
-            --weekly "$WEEKLY" --cache-dir data/cache/live $ARGS ${TESTS_FAILED:+--tests-failed "$TESTS_FAILED"}
-        env:
-          DRYRUN_RC: ${{ steps.selftest.outputs.dryrun_rc }}
-
-      - name: Commit monitor files to paper-reports
-        if: always() && steps.keys.outputs.run == 'true'
-        run: |
-          cd "$OUT"
+          timeout 600 env "$KEY_ENV=$SLOT_KEY" "$SECRET_ENV=$SLOT_SECRET" \
+            python -m alpha_bot.monitor --root "$W" --slot "$SLOT" \
+            --weekly "$WEEKLY" --cache-dir "$CACHE" $ARGS ${TESTS_FAILED:+--tests-failed "$TESTS_FAILED"}
+          mrc=$?
+          # commit + push whatever the monitor wrote, even after a failure (rebase, jitter, retries: the one tested script)
+          cd "$W"
           mkdir -p release/used
           cp "$RUNNER_TEMP/release_used.json" "release/used/monitor-${SLOT}.json" 2>/dev/null || true   # which release ran (health.json)
-          # commit + push with retries (rebase, jitter; missing paths skipped): one tested script
           bash "$GITHUB_WORKSPACE/scripts/push_paper_reports.sh" "monitor: ${SLOT} $(date -u +%Y-%m-%dT%H:%MZ)" state reports alerts health "release/used/monitor-${SLOT}.json"
+          prc=$?
+          if [ "$mrc" != 0 ]; then echo "::error::$SLOT: monitor exit $mrc"; exit "$mrc"; fi
+          exit "$prc"
 
-  daylab7:
-    name: monitor slot7 (day-trade lab)
-    needs: selftest
-    if: ${{ always() && needs.selftest.outputs.go != 'false' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: write            # push lab monitor files to paper-reports
-    env:
-      ALPACA_PAPER7_API_KEY: ${{ secrets.ALPACA_PAPER7_API_KEY }}     # slot7's own keys only
-      ALPACA_PAPER7_SECRET_KEY: ${{ secrets.ALPACA_PAPER7_SECRET_KEY }}
-    steps:
-      # Code = the verified release (src/alpha_bot/ops/release.py), never main HEAD: this first checkout only
-      # provides git credentials and the resolver's fallback copy; the second one is the code that runs.
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
-      - name: Release ref
-        id: release
+      - name: Monitor slot2 (self-test dry run + monitor + commit; slot2's keys only)
+        id: slot2
+        if: ${{ !cancelled() }}
+        timeout-minutes: 32
         env:
-          REF_INPUT: ${{ inputs.ref }}
-          RELEASE_JOB: ${{ github.workflow }}/${{ github.job }}
+          SLOT: slot2
+          KEY_ENV: ALPACA_PAPER2_API_KEY
+          SECRET_ENV: ALPACA_PAPER2_SECRET_KEY
+          SLOT_KEY: ${{ secrets.ALPACA_PAPER2_API_KEY }}
+          SLOT_SECRET: ${{ secrets.ALPACA_PAPER2_SECRET_KEY }}
         run: |
-          # main's own resolver only while NO last-green exists (ls-remote exit 2); if it exists, its copy or fail
-          rc=0; git ls-remote --exit-code origin refs/tags/last-green >/dev/null 2>&1 || rc=$?
-          if [ "$rc" = 2 ]; then
-            cp src/alpha_bot/ops/release.py "$RUNNER_TEMP/release_ref.py"; echo "resolver: this checkout's copy (no last-green)"
-          else
-            for i in 1 2 3; do
-              git fetch -q --depth=1 origin +refs/tags/last-green:refs/tags/last-green && break
-              sleep $((5 * i))
-            done
-            git show last-green:src/alpha_bot/ops/release.py > "$RUNNER_TEMP/release_ref.py"
-            echo "resolver: last-green's copy"
+          # monitor.yml's former per-slot matrix job, as ONE step with this slot's two keys only (step env). Every slot step
+          # runs this identical script (tests/test_slots.py); a slot's failure never stops the next one (`!cancelled()`).
+          if [ -z "$SLOT_KEY" ] || [ -z "$SLOT_SECRET" ]; then
+            # a configured slot whose paper keys don't exist yet: skip cleanly, never fall back to another slot's keys
+            echo "::notice::$SLOT: $KEY_ENV / $SECRET_ENV not set; skipping"; exit 0
           fi
-          python3 "$RUNNER_TEMP/release_ref.py" resolve --requested "$REF_INPUT" --github-output \
-            --record "$RUNNER_TEMP/release_used.json"
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
-        with:
-          ref: ${{ steps.release.outputs.ref }}
-
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065   # v5.6.0
-        with:
-          python-version: "3.12"
-          cache: pip
-
-      - name: Install
-        run: if [ -f scripts/pip_install.sh ]; then bash scripts/pip_install.sh; else pip install -e .; fi   # locked deps (M3)
-
-      - name: Check out the paper-reports branch
-        run: |
+          T="$RUNNER_TEMP/$SLOT"; W="$T/out"; mkdir -p "$T/st" "$T/rep"
+          # this slot's OWN fresh paper-reports worktree (as its matrix job had): a crash, a failed push or a rebase
+          # conflict here never reaches the next slot's files or push
           if git ls-remote --exit-code --heads origin paper-reports >/dev/null; then
-            git fetch --depth=50 origin paper-reports:refs/remotes/origin/paper-reports
-            git worktree add -B paper-reports "$OUT" origin/paper-reports
+            git fetch -q --depth=50 origin +paper-reports:refs/remotes/origin/paper-reports
+            git worktree add -q -B "paper-reports-$SLOT" "$W" origin/paper-reports
           else
-            git worktree add --detach "$OUT"
-            cd "$OUT"
-            git checkout --orphan paper-reports
-            git rm -rfq . || true
+            git worktree add -q --detach "$W"
+            (cd "$W" && git checkout -q --orphan paper-reports && { git rm -rfq . || true; })
           fi
+          CACHE=data/cache/live
+          if [ -d "$RUNNER_TEMP/cache/$SLOT" ]; then CACHE="$RUNNER_TEMP/cache/$SLOT"; fi   # a stock slot's own data cache
+          set +e
+          DRYRUN_RC=""
+          if [ "$SELFTEST_DRYRUN" = "true" ]; then
+            # self-test: engine dry run on a COPY of this slot's state (15 min cap; a timeout = "not run", no DEGRADE)
+            if [ -d "$W/state/$SLOT" ]; then cp -r "$W/state/$SLOT/." "$T/st/"
+            elif [ "$SLOT" = "slot1" ] && [ -d "$W/state/paper" ]; then cp -r "$W/state/paper/." "$T/st/"; fi
+            timeout 900 env "$KEY_ENV=$SLOT_KEY" "$SECRET_ENV=$SLOT_SECRET" \
+              python -m alpha_bot.execution.live --slot "$SLOT" --dry-run \
+              --state-dir "$T/st" --report-dir "$T/rep" --cache-dir "$CACHE" \
+              > "$T/dryrun.log" 2>&1
+            rc=$?
+            tail -20 "$T/dryrun.log"
+            if [ "$rc" = 124 ]; then echo "::warning::$SLOT: self-test dry run timed out (15 min): not run, no DEGRADE"
+            else DRYRUN_RC=$rc; fi
+          fi
+          ARGS=""
+          if [ -n "$TESTS_RC" ]; then ARGS="--tests-rc $TESTS_RC"; fi
+          if [ -n "$DRYRUN_RC" ]; then
+            ARGS="$ARGS --dryrun-rc $DRYRUN_RC --dryrun-log $T/dryrun.log"
+          fi
+          timeout 600 env "$KEY_ENV=$SLOT_KEY" "$SECRET_ENV=$SLOT_SECRET" \
+            python -m alpha_bot.monitor --root "$W" --slot "$SLOT" \
+            --weekly "$WEEKLY" --cache-dir "$CACHE" $ARGS ${TESTS_FAILED:+--tests-failed "$TESTS_FAILED"}
+          mrc=$?
+          # commit + push whatever the monitor wrote, even after a failure (rebase, jitter, retries: the one tested script)
+          cd "$W"
+          mkdir -p release/used
+          cp "$RUNNER_TEMP/release_used.json" "release/used/monitor-${SLOT}.json" 2>/dev/null || true   # which release ran (health.json)
+          bash "$GITHUB_WORKSPACE/scripts/push_paper_reports.sh" "monitor: ${SLOT} $(date -u +%Y-%m-%dT%H:%MZ)" state reports alerts health "release/used/monitor-${SLOT}.json"
+          prc=$?
+          if [ "$mrc" != 0 ]; then echo "::error::$SLOT: monitor exit $mrc"; exit "$mrc"; fi
+          exit "$prc"
 
-      - name: Day-trade lab monitor (no-op "not_configured" without slot7 keys)
-        run: python -m alpha_bot.execution.daylab monitor --slot slot7 --root "$OUT" --weekly "$WEEKLY"
-
-      - name: Commit lab monitor files to paper-reports
-        if: always()
-        run: |
-          cd "$OUT"
-          # commit + push with retries (rebase, jitter; missing paths skipped): one tested script
-          bash "$GITHUB_WORKSPACE/scripts/push_paper_reports.sh" "monitor: slot7 daylab $(date -u +%Y-%m-%dT%H:%MZ)" state/slot7 reports/slot7 reports/weekly/slot7 health/slot7.json
-
-  daylab:
-    name: monitor slot4 (day-trade lab) + combined
-    needs: [selftest, slot, daylab7]
-    if: ${{ always() && needs.selftest.outputs.go != 'false' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: write            # push lab, budget and combined files to paper-reports
-      actions: write             # budget: read the Actions runs/jobs API; dispatch optional.yml in the SURPLUS tier
-    # slot4's keys are scoped to the ONE step that handles slot4 (step env, never job-wide): the keyless budget,
-    # combined steps of this job never see them in their environment.
-    steps:
-      # Code = the verified release (src/alpha_bot/ops/release.py), never main HEAD: this first checkout only
-      # provides git credentials and the resolver's fallback copy; the second one is the code that runs.
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
-      - name: Release ref
-        id: release
+      - name: Monitor slot3 (self-test dry run + monitor + commit; slot3's keys only)
+        id: slot3
+        if: ${{ !cancelled() }}
+        timeout-minutes: 32
         env:
-          REF_INPUT: ${{ inputs.ref }}
-          RELEASE_JOB: ${{ github.workflow }}/${{ github.job }}
+          SLOT: slot3
+          KEY_ENV: ALPACA_PAPER3_API_KEY
+          SECRET_ENV: ALPACA_PAPER3_SECRET_KEY
+          SLOT_KEY: ${{ secrets.ALPACA_PAPER3_API_KEY }}
+          SLOT_SECRET: ${{ secrets.ALPACA_PAPER3_SECRET_KEY }}
         run: |
-          # main's own resolver only while NO last-green exists (ls-remote exit 2); if it exists, its copy or fail
-          rc=0; git ls-remote --exit-code origin refs/tags/last-green >/dev/null 2>&1 || rc=$?
-          if [ "$rc" = 2 ]; then
-            cp src/alpha_bot/ops/release.py "$RUNNER_TEMP/release_ref.py"; echo "resolver: this checkout's copy (no last-green)"
-          else
-            for i in 1 2 3; do
-              git fetch -q --depth=1 origin +refs/tags/last-green:refs/tags/last-green && break
-              sleep $((5 * i))
-            done
-            git show last-green:src/alpha_bot/ops/release.py > "$RUNNER_TEMP/release_ref.py"
-            echo "resolver: last-green's copy"
+          # monitor.yml's former per-slot matrix job, as ONE step with this slot's two keys only (step env). Every slot step
+          # runs this identical script (tests/test_slots.py); a slot's failure never stops the next one (`!cancelled()`).
+          if [ -z "$SLOT_KEY" ] || [ -z "$SLOT_SECRET" ]; then
+            # a configured slot whose paper keys don't exist yet: skip cleanly, never fall back to another slot's keys
+            echo "::notice::$SLOT: $KEY_ENV / $SECRET_ENV not set; skipping"; exit 0
           fi
-          python3 "$RUNNER_TEMP/release_ref.py" resolve --requested "$REF_INPUT" --github-output \
-            --record "$RUNNER_TEMP/release_used.json"
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
-        with:
-          ref: ${{ steps.release.outputs.ref }}
-
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065   # v5.6.0
-        with:
-          python-version: "3.12"
-          cache: pip
-
-      - name: Install
-        run: if [ -f scripts/pip_install.sh ]; then bash scripts/pip_install.sh; else pip install -e .; fi   # locked deps (M3)
-
-      - name: Check out the paper-reports branch
-        run: |
+          T="$RUNNER_TEMP/$SLOT"; W="$T/out"; mkdir -p "$T/st" "$T/rep"
+          # this slot's OWN fresh paper-reports worktree (as its matrix job had): a crash, a failed push or a rebase
+          # conflict here never reaches the next slot's files or push
           if git ls-remote --exit-code --heads origin paper-reports >/dev/null; then
-            git fetch --depth=50 origin paper-reports:refs/remotes/origin/paper-reports
-            git worktree add -B paper-reports "$OUT" origin/paper-reports
+            git fetch -q --depth=50 origin +paper-reports:refs/remotes/origin/paper-reports
+            git worktree add -q -B "paper-reports-$SLOT" "$W" origin/paper-reports
           else
-            git worktree add --detach "$OUT"
-            cd "$OUT"
-            git checkout --orphan paper-reports
-            git rm -rfq . || true
+            git worktree add -q --detach "$W"
+            (cd "$W" && git checkout -q --orphan paper-reports && { git rm -rfq . || true; })
           fi
+          CACHE=data/cache/live
+          if [ -d "$RUNNER_TEMP/cache/$SLOT" ]; then CACHE="$RUNNER_TEMP/cache/$SLOT"; fi   # a stock slot's own data cache
+          set +e
+          DRYRUN_RC=""
+          if [ "$SELFTEST_DRYRUN" = "true" ]; then
+            # self-test: engine dry run on a COPY of this slot's state (15 min cap; a timeout = "not run", no DEGRADE)
+            if [ -d "$W/state/$SLOT" ]; then cp -r "$W/state/$SLOT/." "$T/st/"
+            elif [ "$SLOT" = "slot1" ] && [ -d "$W/state/paper" ]; then cp -r "$W/state/paper/." "$T/st/"; fi
+            timeout 900 env "$KEY_ENV=$SLOT_KEY" "$SECRET_ENV=$SLOT_SECRET" \
+              python -m alpha_bot.execution.live --slot "$SLOT" --dry-run \
+              --state-dir "$T/st" --report-dir "$T/rep" --cache-dir "$CACHE" \
+              > "$T/dryrun.log" 2>&1
+            rc=$?
+            tail -20 "$T/dryrun.log"
+            if [ "$rc" = 124 ]; then echo "::warning::$SLOT: self-test dry run timed out (15 min): not run, no DEGRADE"
+            else DRYRUN_RC=$rc; fi
+          fi
+          ARGS=""
+          if [ -n "$TESTS_RC" ]; then ARGS="--tests-rc $TESTS_RC"; fi
+          if [ -n "$DRYRUN_RC" ]; then
+            ARGS="$ARGS --dryrun-rc $DRYRUN_RC --dryrun-log $T/dryrun.log"
+          fi
+          timeout 600 env "$KEY_ENV=$SLOT_KEY" "$SECRET_ENV=$SLOT_SECRET" \
+            python -m alpha_bot.monitor --root "$W" --slot "$SLOT" \
+            --weekly "$WEEKLY" --cache-dir "$CACHE" $ARGS ${TESTS_FAILED:+--tests-failed "$TESTS_FAILED"}
+          mrc=$?
+          # commit + push whatever the monitor wrote, even after a failure (rebase, jitter, retries: the one tested script)
+          cd "$W"
+          mkdir -p release/used
+          cp "$RUNNER_TEMP/release_used.json" "release/used/monitor-${SLOT}.json" 2>/dev/null || true   # which release ran (health.json)
+          bash "$GITHUB_WORKSPACE/scripts/push_paper_reports.sh" "monitor: ${SLOT} $(date -u +%Y-%m-%dT%H:%MZ)" state reports alerts health "release/used/monitor-${SLOT}.json"
+          prc=$?
+          if [ "$mrc" != 0 ]; then echo "::error::$SLOT: monitor exit $mrc"; exit "$mrc"; fi
+          exit "$prc"
 
-      - name: Day-trade lab monitor (no-op "not_configured" without slot4 keys)
+      - name: Monitor slot5 (self-test dry run + monitor + commit; slot5's keys only)
+        id: slot5
+        if: ${{ !cancelled() }}
+        timeout-minutes: 32
         env:
-          ALPACA_PAPER4_API_KEY: ${{ secrets.ALPACA_PAPER4_API_KEY }}     # slot4's own keys only, this step only
+          SLOT: slot5
+          KEY_ENV: ALPACA_PAPER5_API_KEY
+          SECRET_ENV: ALPACA_PAPER5_SECRET_KEY
+          SLOT_KEY: ${{ secrets.ALPACA_PAPER5_API_KEY }}
+          SLOT_SECRET: ${{ secrets.ALPACA_PAPER5_SECRET_KEY }}
+        run: |
+          # monitor.yml's former per-slot matrix job, as ONE step with this slot's two keys only (step env). Every slot step
+          # runs this identical script (tests/test_slots.py); a slot's failure never stops the next one (`!cancelled()`).
+          if [ -z "$SLOT_KEY" ] || [ -z "$SLOT_SECRET" ]; then
+            # a configured slot whose paper keys don't exist yet: skip cleanly, never fall back to another slot's keys
+            echo "::notice::$SLOT: $KEY_ENV / $SECRET_ENV not set; skipping"; exit 0
+          fi
+          T="$RUNNER_TEMP/$SLOT"; W="$T/out"; mkdir -p "$T/st" "$T/rep"
+          # this slot's OWN fresh paper-reports worktree (as its matrix job had): a crash, a failed push or a rebase
+          # conflict here never reaches the next slot's files or push
+          if git ls-remote --exit-code --heads origin paper-reports >/dev/null; then
+            git fetch -q --depth=50 origin +paper-reports:refs/remotes/origin/paper-reports
+            git worktree add -q -B "paper-reports-$SLOT" "$W" origin/paper-reports
+          else
+            git worktree add -q --detach "$W"
+            (cd "$W" && git checkout -q --orphan paper-reports && { git rm -rfq . || true; })
+          fi
+          CACHE=data/cache/live
+          if [ -d "$RUNNER_TEMP/cache/$SLOT" ]; then CACHE="$RUNNER_TEMP/cache/$SLOT"; fi   # a stock slot's own data cache
+          set +e
+          DRYRUN_RC=""
+          if [ "$SELFTEST_DRYRUN" = "true" ]; then
+            # self-test: engine dry run on a COPY of this slot's state (15 min cap; a timeout = "not run", no DEGRADE)
+            if [ -d "$W/state/$SLOT" ]; then cp -r "$W/state/$SLOT/." "$T/st/"
+            elif [ "$SLOT" = "slot1" ] && [ -d "$W/state/paper" ]; then cp -r "$W/state/paper/." "$T/st/"; fi
+            timeout 900 env "$KEY_ENV=$SLOT_KEY" "$SECRET_ENV=$SLOT_SECRET" \
+              python -m alpha_bot.execution.live --slot "$SLOT" --dry-run \
+              --state-dir "$T/st" --report-dir "$T/rep" --cache-dir "$CACHE" \
+              > "$T/dryrun.log" 2>&1
+            rc=$?
+            tail -20 "$T/dryrun.log"
+            if [ "$rc" = 124 ]; then echo "::warning::$SLOT: self-test dry run timed out (15 min): not run, no DEGRADE"
+            else DRYRUN_RC=$rc; fi
+          fi
+          ARGS=""
+          if [ -n "$TESTS_RC" ]; then ARGS="--tests-rc $TESTS_RC"; fi
+          if [ -n "$DRYRUN_RC" ]; then
+            ARGS="$ARGS --dryrun-rc $DRYRUN_RC --dryrun-log $T/dryrun.log"
+          fi
+          timeout 600 env "$KEY_ENV=$SLOT_KEY" "$SECRET_ENV=$SLOT_SECRET" \
+            python -m alpha_bot.monitor --root "$W" --slot "$SLOT" \
+            --weekly "$WEEKLY" --cache-dir "$CACHE" $ARGS ${TESTS_FAILED:+--tests-failed "$TESTS_FAILED"}
+          mrc=$?
+          # commit + push whatever the monitor wrote, even after a failure (rebase, jitter, retries: the one tested script)
+          cd "$W"
+          mkdir -p release/used
+          cp "$RUNNER_TEMP/release_used.json" "release/used/monitor-${SLOT}.json" 2>/dev/null || true   # which release ran (health.json)
+          bash "$GITHUB_WORKSPACE/scripts/push_paper_reports.sh" "monitor: ${SLOT} $(date -u +%Y-%m-%dT%H:%MZ)" state reports alerts health "release/used/monitor-${SLOT}.json"
+          prc=$?
+          if [ "$mrc" != 0 ]; then echo "::error::$SLOT: monitor exit $mrc"; exit "$mrc"; fi
+          exit "$prc"
+
+      - name: Monitor slot6 (self-test dry run + monitor + commit; slot6's keys only)
+        id: slot6
+        if: ${{ !cancelled() }}
+        timeout-minutes: 32
+        env:
+          SLOT: slot6
+          KEY_ENV: ALPACA_PAPER6_API_KEY
+          SECRET_ENV: ALPACA_PAPER6_SECRET_KEY
+          SLOT_KEY: ${{ secrets.ALPACA_PAPER6_API_KEY }}
+          SLOT_SECRET: ${{ secrets.ALPACA_PAPER6_SECRET_KEY }}
+        run: |
+          # monitor.yml's former per-slot matrix job, as ONE step with this slot's two keys only (step env). Every slot step
+          # runs this identical script (tests/test_slots.py); a slot's failure never stops the next one (`!cancelled()`).
+          if [ -z "$SLOT_KEY" ] || [ -z "$SLOT_SECRET" ]; then
+            # a configured slot whose paper keys don't exist yet: skip cleanly, never fall back to another slot's keys
+            echo "::notice::$SLOT: $KEY_ENV / $SECRET_ENV not set; skipping"; exit 0
+          fi
+          T="$RUNNER_TEMP/$SLOT"; W="$T/out"; mkdir -p "$T/st" "$T/rep"
+          # this slot's OWN fresh paper-reports worktree (as its matrix job had): a crash, a failed push or a rebase
+          # conflict here never reaches the next slot's files or push
+          if git ls-remote --exit-code --heads origin paper-reports >/dev/null; then
+            git fetch -q --depth=50 origin +paper-reports:refs/remotes/origin/paper-reports
+            git worktree add -q -B "paper-reports-$SLOT" "$W" origin/paper-reports
+          else
+            git worktree add -q --detach "$W"
+            (cd "$W" && git checkout -q --orphan paper-reports && { git rm -rfq . || true; })
+          fi
+          CACHE=data/cache/live
+          if [ -d "$RUNNER_TEMP/cache/$SLOT" ]; then CACHE="$RUNNER_TEMP/cache/$SLOT"; fi   # a stock slot's own data cache
+          set +e
+          DRYRUN_RC=""
+          if [ "$SELFTEST_DRYRUN" = "true" ]; then
+            # self-test: engine dry run on a COPY of this slot's state (15 min cap; a timeout = "not run", no DEGRADE)
+            if [ -d "$W/state/$SLOT" ]; then cp -r "$W/state/$SLOT/." "$T/st/"
+            elif [ "$SLOT" = "slot1" ] && [ -d "$W/state/paper" ]; then cp -r "$W/state/paper/." "$T/st/"; fi
+            timeout 900 env "$KEY_ENV=$SLOT_KEY" "$SECRET_ENV=$SLOT_SECRET" \
+              python -m alpha_bot.execution.live --slot "$SLOT" --dry-run \
+              --state-dir "$T/st" --report-dir "$T/rep" --cache-dir "$CACHE" \
+              > "$T/dryrun.log" 2>&1
+            rc=$?
+            tail -20 "$T/dryrun.log"
+            if [ "$rc" = 124 ]; then echo "::warning::$SLOT: self-test dry run timed out (15 min): not run, no DEGRADE"
+            else DRYRUN_RC=$rc; fi
+          fi
+          ARGS=""
+          if [ -n "$TESTS_RC" ]; then ARGS="--tests-rc $TESTS_RC"; fi
+          if [ -n "$DRYRUN_RC" ]; then
+            ARGS="$ARGS --dryrun-rc $DRYRUN_RC --dryrun-log $T/dryrun.log"
+          fi
+          timeout 600 env "$KEY_ENV=$SLOT_KEY" "$SECRET_ENV=$SLOT_SECRET" \
+            python -m alpha_bot.monitor --root "$W" --slot "$SLOT" \
+            --weekly "$WEEKLY" --cache-dir "$CACHE" $ARGS ${TESTS_FAILED:+--tests-failed "$TESTS_FAILED"}
+          mrc=$?
+          # commit + push whatever the monitor wrote, even after a failure (rebase, jitter, retries: the one tested script)
+          cd "$W"
+          mkdir -p release/used
+          cp "$RUNNER_TEMP/release_used.json" "release/used/monitor-${SLOT}.json" 2>/dev/null || true   # which release ran (health.json)
+          bash "$GITHUB_WORKSPACE/scripts/push_paper_reports.sh" "monitor: ${SLOT} $(date -u +%Y-%m-%dT%H:%MZ)" state reports alerts health "release/used/monitor-${SLOT}.json"
+          prc=$?
+          if [ "$mrc" != 0 ]; then echo "::error::$SLOT: monitor exit $mrc"; exit "$mrc"; fi
+          exit "$prc"
+
+      - name: Monitor slot8 (self-test dry run + monitor + commit; slot8's keys only)
+        id: slot8
+        if: ${{ !cancelled() }}
+        timeout-minutes: 32
+        env:
+          SLOT: slot8
+          KEY_ENV: ALPACA_PAPER8_API_KEY
+          SECRET_ENV: ALPACA_PAPER8_SECRET_KEY
+          SLOT_KEY: ${{ secrets.ALPACA_PAPER8_API_KEY }}
+          SLOT_SECRET: ${{ secrets.ALPACA_PAPER8_SECRET_KEY }}
+        run: |
+          # monitor.yml's former per-slot matrix job, as ONE step with this slot's two keys only (step env). Every slot step
+          # runs this identical script (tests/test_slots.py); a slot's failure never stops the next one (`!cancelled()`).
+          if [ -z "$SLOT_KEY" ] || [ -z "$SLOT_SECRET" ]; then
+            # a configured slot whose paper keys don't exist yet: skip cleanly, never fall back to another slot's keys
+            echo "::notice::$SLOT: $KEY_ENV / $SECRET_ENV not set; skipping"; exit 0
+          fi
+          T="$RUNNER_TEMP/$SLOT"; W="$T/out"; mkdir -p "$T/st" "$T/rep"
+          # this slot's OWN fresh paper-reports worktree (as its matrix job had): a crash, a failed push or a rebase
+          # conflict here never reaches the next slot's files or push
+          if git ls-remote --exit-code --heads origin paper-reports >/dev/null; then
+            git fetch -q --depth=50 origin +paper-reports:refs/remotes/origin/paper-reports
+            git worktree add -q -B "paper-reports-$SLOT" "$W" origin/paper-reports
+          else
+            git worktree add -q --detach "$W"
+            (cd "$W" && git checkout -q --orphan paper-reports && { git rm -rfq . || true; })
+          fi
+          CACHE=data/cache/live
+          if [ -d "$RUNNER_TEMP/cache/$SLOT" ]; then CACHE="$RUNNER_TEMP/cache/$SLOT"; fi   # a stock slot's own data cache
+          set +e
+          DRYRUN_RC=""
+          if [ "$SELFTEST_DRYRUN" = "true" ]; then
+            # self-test: engine dry run on a COPY of this slot's state (15 min cap; a timeout = "not run", no DEGRADE)
+            if [ -d "$W/state/$SLOT" ]; then cp -r "$W/state/$SLOT/." "$T/st/"
+            elif [ "$SLOT" = "slot1" ] && [ -d "$W/state/paper" ]; then cp -r "$W/state/paper/." "$T/st/"; fi
+            timeout 900 env "$KEY_ENV=$SLOT_KEY" "$SECRET_ENV=$SLOT_SECRET" \
+              python -m alpha_bot.execution.live --slot "$SLOT" --dry-run \
+              --state-dir "$T/st" --report-dir "$T/rep" --cache-dir "$CACHE" \
+              > "$T/dryrun.log" 2>&1
+            rc=$?
+            tail -20 "$T/dryrun.log"
+            if [ "$rc" = 124 ]; then echo "::warning::$SLOT: self-test dry run timed out (15 min): not run, no DEGRADE"
+            else DRYRUN_RC=$rc; fi
+          fi
+          ARGS=""
+          if [ -n "$TESTS_RC" ]; then ARGS="--tests-rc $TESTS_RC"; fi
+          if [ -n "$DRYRUN_RC" ]; then
+            ARGS="$ARGS --dryrun-rc $DRYRUN_RC --dryrun-log $T/dryrun.log"
+          fi
+          timeout 600 env "$KEY_ENV=$SLOT_KEY" "$SECRET_ENV=$SLOT_SECRET" \
+            python -m alpha_bot.monitor --root "$W" --slot "$SLOT" \
+            --weekly "$WEEKLY" --cache-dir "$CACHE" $ARGS ${TESTS_FAILED:+--tests-failed "$TESTS_FAILED"}
+          mrc=$?
+          # commit + push whatever the monitor wrote, even after a failure (rebase, jitter, retries: the one tested script)
+          cd "$W"
+          mkdir -p release/used
+          cp "$RUNNER_TEMP/release_used.json" "release/used/monitor-${SLOT}.json" 2>/dev/null || true   # which release ran (health.json)
+          bash "$GITHUB_WORKSPACE/scripts/push_paper_reports.sh" "monitor: ${SLOT} $(date -u +%Y-%m-%dT%H:%MZ)" state reports alerts health "release/used/monitor-${SLOT}.json"
+          prc=$?
+          if [ "$mrc" != 0 ]; then echo "::error::$SLOT: monitor exit $mrc"; exit "$mrc"; fi
+          exit "$prc"
+
+      - name: Monitor slot9 (self-test dry run + monitor + commit; slot9's keys only)
+        id: slot9
+        if: ${{ !cancelled() }}
+        timeout-minutes: 32
+        env:
+          SLOT: slot9
+          KEY_ENV: ALPACA_PAPER9_API_KEY
+          SECRET_ENV: ALPACA_PAPER9_SECRET_KEY
+          SLOT_KEY: ${{ secrets.ALPACA_PAPER9_API_KEY }}
+          SLOT_SECRET: ${{ secrets.ALPACA_PAPER9_SECRET_KEY }}
+        run: |
+          # monitor.yml's former per-slot matrix job, as ONE step with this slot's two keys only (step env). Every slot step
+          # runs this identical script (tests/test_slots.py); a slot's failure never stops the next one (`!cancelled()`).
+          if [ -z "$SLOT_KEY" ] || [ -z "$SLOT_SECRET" ]; then
+            # a configured slot whose paper keys don't exist yet: skip cleanly, never fall back to another slot's keys
+            echo "::notice::$SLOT: $KEY_ENV / $SECRET_ENV not set; skipping"; exit 0
+          fi
+          T="$RUNNER_TEMP/$SLOT"; W="$T/out"; mkdir -p "$T/st" "$T/rep"
+          # this slot's OWN fresh paper-reports worktree (as its matrix job had): a crash, a failed push or a rebase
+          # conflict here never reaches the next slot's files or push
+          if git ls-remote --exit-code --heads origin paper-reports >/dev/null; then
+            git fetch -q --depth=50 origin +paper-reports:refs/remotes/origin/paper-reports
+            git worktree add -q -B "paper-reports-$SLOT" "$W" origin/paper-reports
+          else
+            git worktree add -q --detach "$W"
+            (cd "$W" && git checkout -q --orphan paper-reports && { git rm -rfq . || true; })
+          fi
+          CACHE=data/cache/live
+          if [ -d "$RUNNER_TEMP/cache/$SLOT" ]; then CACHE="$RUNNER_TEMP/cache/$SLOT"; fi   # a stock slot's own data cache
+          set +e
+          DRYRUN_RC=""
+          if [ "$SELFTEST_DRYRUN" = "true" ]; then
+            # self-test: engine dry run on a COPY of this slot's state (15 min cap; a timeout = "not run", no DEGRADE)
+            if [ -d "$W/state/$SLOT" ]; then cp -r "$W/state/$SLOT/." "$T/st/"
+            elif [ "$SLOT" = "slot1" ] && [ -d "$W/state/paper" ]; then cp -r "$W/state/paper/." "$T/st/"; fi
+            timeout 900 env "$KEY_ENV=$SLOT_KEY" "$SECRET_ENV=$SLOT_SECRET" \
+              python -m alpha_bot.execution.live --slot "$SLOT" --dry-run \
+              --state-dir "$T/st" --report-dir "$T/rep" --cache-dir "$CACHE" \
+              > "$T/dryrun.log" 2>&1
+            rc=$?
+            tail -20 "$T/dryrun.log"
+            if [ "$rc" = 124 ]; then echo "::warning::$SLOT: self-test dry run timed out (15 min): not run, no DEGRADE"
+            else DRYRUN_RC=$rc; fi
+          fi
+          ARGS=""
+          if [ -n "$TESTS_RC" ]; then ARGS="--tests-rc $TESTS_RC"; fi
+          if [ -n "$DRYRUN_RC" ]; then
+            ARGS="$ARGS --dryrun-rc $DRYRUN_RC --dryrun-log $T/dryrun.log"
+          fi
+          timeout 600 env "$KEY_ENV=$SLOT_KEY" "$SECRET_ENV=$SLOT_SECRET" \
+            python -m alpha_bot.monitor --root "$W" --slot "$SLOT" \
+            --weekly "$WEEKLY" --cache-dir "$CACHE" $ARGS ${TESTS_FAILED:+--tests-failed "$TESTS_FAILED"}
+          mrc=$?
+          # commit + push whatever the monitor wrote, even after a failure (rebase, jitter, retries: the one tested script)
+          cd "$W"
+          mkdir -p release/used
+          cp "$RUNNER_TEMP/release_used.json" "release/used/monitor-${SLOT}.json" 2>/dev/null || true   # which release ran (health.json)
+          bash "$GITHUB_WORKSPACE/scripts/push_paper_reports.sh" "monitor: ${SLOT} $(date -u +%Y-%m-%dT%H:%MZ)" state reports alerts health "release/used/monitor-${SLOT}.json"
+          prc=$?
+          if [ "$mrc" != 0 ]; then echo "::error::$SLOT: monitor exit $mrc"; exit "$mrc"; fi
+          exit "$prc"
+
+      - name: Monitor slot4 (day-trade lab; slot4's keys only)
+        id: slot4
+        if: ${{ !cancelled() }}
+        timeout-minutes: 12
+        env:
+          SLOT: slot4
+          ALPACA_PAPER4_API_KEY: ${{ secrets.ALPACA_PAPER4_API_KEY }}
           ALPACA_PAPER4_SECRET_KEY: ${{ secrets.ALPACA_PAPER4_SECRET_KEY }}
-        run: python -m alpha_bot.execution.daylab monitor --slot slot4 --root "$OUT" --weekly "$WEEKLY"
+        run: |
+          # the day-trade lab monitor with this lab's two keys only (step env); no keys -> health "not_configured" (green).
+          # Refreshes fills, attaches official auction prices, checks flat-by-open / reconciliation / missed runs, writes
+          # health/<lab>.json, state/<lab>/HALT_SAFE (blocks lab entries) and on Fridays reports/weekly/<lab>/.
+          T="$RUNNER_TEMP/$SLOT"; W="$T/out"; mkdir -p "$T"
+          if git ls-remote --exit-code --heads origin paper-reports >/dev/null; then
+            git fetch -q --depth=50 origin +paper-reports:refs/remotes/origin/paper-reports
+            git worktree add -q -B "paper-reports-$SLOT" "$W" origin/paper-reports
+          else
+            git worktree add -q --detach "$W"
+            (cd "$W" && git checkout -q --orphan paper-reports && { git rm -rfq . || true; })
+          fi
+          set +e
+          timeout 480 python -m alpha_bot.execution.daylab monitor --slot "$SLOT" --root "$W" --weekly "$WEEKLY"
+          mrc=$?
+          cd "$W"
+          mkdir -p release/used
+          cp "$RUNNER_TEMP/release_used.json" "release/used/monitor-${SLOT}.json" 2>/dev/null || true   # which release ran (health.json)
+          bash "$GITHUB_WORKSPACE/scripts/push_paper_reports.sh" "monitor: ${SLOT} daylab $(date -u +%Y-%m-%dT%H:%MZ)" "state/$SLOT" "reports/$SLOT" "reports/weekly/$SLOT" "health/$SLOT.json" "release/used/monitor-${SLOT}.json"
+          prc=$?
+          if [ "$mrc" != 0 ]; then echo "::error::$SLOT: lab monitor exit $mrc"; exit "$mrc"; fi
+          exit "$prc"
+
+      - name: Monitor slot7 (day-trade lab; slot7's keys only)
+        id: slot7
+        if: ${{ !cancelled() }}
+        timeout-minutes: 12
+        env:
+          SLOT: slot7
+          ALPACA_PAPER7_API_KEY: ${{ secrets.ALPACA_PAPER7_API_KEY }}
+          ALPACA_PAPER7_SECRET_KEY: ${{ secrets.ALPACA_PAPER7_SECRET_KEY }}
+        run: |
+          # the day-trade lab monitor with this lab's two keys only (step env); no keys -> health "not_configured" (green).
+          # Refreshes fills, attaches official auction prices, checks flat-by-open / reconciliation / missed runs, writes
+          # health/<lab>.json, state/<lab>/HALT_SAFE (blocks lab entries) and on Fridays reports/weekly/<lab>/.
+          T="$RUNNER_TEMP/$SLOT"; W="$T/out"; mkdir -p "$T"
+          if git ls-remote --exit-code --heads origin paper-reports >/dev/null; then
+            git fetch -q --depth=50 origin +paper-reports:refs/remotes/origin/paper-reports
+            git worktree add -q -B "paper-reports-$SLOT" "$W" origin/paper-reports
+          else
+            git worktree add -q --detach "$W"
+            (cd "$W" && git checkout -q --orphan paper-reports && { git rm -rfq . || true; })
+          fi
+          set +e
+          timeout 480 python -m alpha_bot.execution.daylab monitor --slot "$SLOT" --root "$W" --weekly "$WEEKLY"
+          mrc=$?
+          cd "$W"
+          mkdir -p release/used
+          cp "$RUNNER_TEMP/release_used.json" "release/used/monitor-${SLOT}.json" 2>/dev/null || true   # which release ran (health.json)
+          bash "$GITHUB_WORKSPACE/scripts/push_paper_reports.sh" "monitor: ${SLOT} daylab $(date -u +%Y-%m-%dT%H:%MZ)" "state/$SLOT" "reports/$SLOT" "reports/weekly/$SLOT" "health/$SLOT.json" "release/used/monitor-${SLOT}.json"
+          prc=$?
+          if [ "$mrc" != 0 ]; then echo "::error::$SLOT: lab monitor exit $mrc"; exit "$mrc"; fi
+          exit "$prc"
+
+  # Keyless (no secret anywhere in this job): budget bookkeeping, the after-close surplus dispatch, combined health +
+  # weekly digest, and the fail-soft external-data archives. Runs after every slot's monitor pushed.
+  combined:
+    name: monitor combined
+    needs: [selftest, slots]
+    if: ${{ always() && needs.selftest.outputs.go != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write            # push budget and combined files to paper-reports
+      actions: write             # budget: read the Actions runs/jobs API; dispatch optional.yml in the SURPLUS tier
+    steps:
+      # Code = the verified release (src/alpha_bot/ops/release.py), never main HEAD: this first checkout only
+      # provides git credentials and the resolver's fallback copy; the second one is the code that runs.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
+      - name: Release ref
+        id: release
+        env:
+          REF_INPUT: ${{ inputs.ref }}
+          RELEASE_JOB: ${{ github.workflow }}/${{ github.job }}
+        run: |
+          # main's own resolver only while NO last-green exists (ls-remote exit 2); if it exists, its copy or fail
+          rc=0; git ls-remote --exit-code origin refs/tags/last-green >/dev/null 2>&1 || rc=$?
+          if [ "$rc" = 2 ]; then
+            cp src/alpha_bot/ops/release.py "$RUNNER_TEMP/release_ref.py"; echo "resolver: this checkout's copy (no last-green)"
+          else
+            for i in 1 2 3; do
+              git fetch -q --depth=1 origin +refs/tags/last-green:refs/tags/last-green && break
+              sleep $((5 * i))
+            done
+            git show last-green:src/alpha_bot/ops/release.py > "$RUNNER_TEMP/release_ref.py"
+            echo "resolver: last-green's copy"
+          fi
+          python3 "$RUNNER_TEMP/release_ref.py" resolve --requested "$REF_INPUT" --github-output \
+            --record "$RUNNER_TEMP/release_used.json"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
+        with:
+          ref: ${{ steps.release.outputs.ref }}
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065   # v5.6.0
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: if [ -f scripts/pip_install.sh ]; then bash scripts/pip_install.sh; else pip install -e .; fi   # locked deps (M3)
+
+      - name: Check out the paper-reports branch
+        run: |
+          if git ls-remote --exit-code --heads origin paper-reports >/dev/null; then
+            git fetch --depth=50 origin paper-reports:refs/remotes/origin/paper-reports
+            git worktree add -B paper-reports "$OUT" origin/paper-reports
+          else
+            git worktree add --detach "$OUT"
+            cd "$OUT"
+            git checkout --orphan paper-reports
+            git rm -rfq . || true
+          fi
 
       # Budget bookkeeping (never fails the job): full rescan of this month's billed minutes, the odds of
       # reaching the cap, then the after-close optional jobs if the month has spare minutes (SURPLUS).
@@ -584,9 +953,9 @@ jobs:
           if [ ! -f src/alpha_bot/data/forward_archive.py ]; then echo "::notice::forward_archive not in this release; skipped"; exit 0; fi
           timeout 100 python -m alpha_bot.data.forward_archive run --out "$OUT/data/forward" || true
 
-      - name: Commit lab, budget and combined files to paper-reports
+      - name: Commit budget and combined files to paper-reports
         if: always()
         run: |
           cd "$OUT"
           # commit + push with retries (rebase, jitter; missing paths skipped): one tested script
-          bash "$GITHUB_WORKSPACE/scripts/push_paper_reports.sh" "monitor: slot4 daylab + combined $(date -u +%Y-%m-%dT%H:%MZ)" state/slot4 reports/slot4 reports/weekly reports/paper_adjust health/slot4.json health.json ops release/used/monitor-combined.json data/forward/borrow_fees data/forward/finra_shvol data/forward/form144 data/forward/etf_shares
+          bash "$GITHUB_WORKSPACE/scripts/push_paper_reports.sh" "monitor: combined $(date -u +%Y-%m-%dT%H:%MZ)" reports/weekly reports/paper_adjust health.json ops release/used/monitor-combined.json data/forward/borrow_fees data/forward/finra_shvol data/forward/form144 data/forward/etf_shares

@@ -108,7 +108,7 @@ def test_every_workflow_install_goes_through_the_lock():
         else:
             assert line in (RUNTIME, DEV), (name, jid, line)
         seen += 1
-    assert seen >= 17
+    assert seen >= 15                            # 2026-11-18: monitor.yml + release.yml per-slot jobs merged
 
 
 def test_tests_and_self_tests_install_the_dev_lock_trading_the_runtime_lock():
