@@ -188,11 +188,6 @@ Newest first, one line each; the full text is behind each [full] link. 2026-11-0
   not change any number. Then run the independent audit (CLAUDE.md §6) and take the single-shot verdict.
 - [ ] Review the shadow-test tracking error after ~20 paper sessions. It must be small and
       explained before any live proposal (CLAUDE.md §4).
-- [ ] **Collared orders: verify on paper (first execute runs, from 2026-11-02).** Check in the first reports: (1)
-      Alpaca accepts OPG *limit* orders and pre-market fractional `day` *limit* orders (broker_status
-      `accepted`/`new`, not `rejected`); (2) how paper fills a limit-on-open (check fill price ≤ limit and fill time);
-      (3) `collar_unfilled` rows only on real gap days. If fractional limits are rejected, switch the slot to
-      `--order-style opg_whole` (and re-check G5 at $10k). Count G6 sessions from the first collared fill.
 - [ ] **Live mode code path (only after G1, before G7):** hook 8 in `docs/GO_LIVE.md` Part F (`--live`, live
       settings/broker, four-lock check, hard caps) + scaling-playbook scope (GO_LIVE D.4/D.6). [full][o11]
 
@@ -283,6 +278,11 @@ Moved there on 2026-11-08: lease contention fix, items dated 11-01..11-04.
 Moved there on 2026-11-12: post-open 09:42 dispatch, weekly review 11-06, late-cron cut, duplicate monitor removed.
 Moved there on 2026-11-18: fixed Known Bugs (weekly-report dates, budget-RED releases, lab close entries, wide IEX quotes, EW band/DEEPHIST, monitor date pin).
 
+- 2026-11-18: **Collared orders verified on paper** (paper-reports, 11-02..11-18, 7 trading slots, 686 submitted legs):
+  (1) Alpaca accepts both: 393 OPG limits (`new`) and 19 fractional pre-market `day` limits (`accepted`), 0 rejected,
+  so no `opg_whole` switch; (2) paper fills OPG limits rarely (11 of 390, the known no-auction artifact; the post-open
+  pass fills the rest: 254 of 281) and no fill ever breached its limit (0 of 299); (3) 0 `collar_unfilled` rows, as
+  expected with no open gap beyond the collar. G6 session count starts at the first collared fill, 2026-11-02.
 - 2026-11-18: **slot5 survives a 3× fund closure** (UPRO/TMF/TYD are grandfathered, no replacement possible): verified
   the growth book moves a closed fund's leg to 1× through its underlying (no weight on the dead fund, still fully
   invested, no borrowing, history unchanged); the engine freezes the stale symbol, which then carries 0 target weight,
