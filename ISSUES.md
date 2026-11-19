@@ -42,6 +42,12 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
   going to widen the gap.** Never "done": each session with no direct ask picks the top item from the improvement
   queue (gap analysis G5+, long-history reruns of near-misses, implementation-change track), under §6 rules unchanged.
 
+- 2026-11-19: **TM-B investable momentum: ❌ FAIL, closed as a return claim; no paper step** (Claude). TMB-I (VW top
+  decile 12-1 of the point-in-time top 1000, caps from SEC filings, same 20%-vol brake) tracks French `Hi PRIOR` (corr
+  0.95 / 0.85 market-relative) but on DEV 2017-08 → 2022 made 6.7% vs SPY 10.4% (SPA 0.39, 1 of 6 bars; point estimate
+  negative, so not "underpowered"). Unscaled variant (13.9%, DD deeper than SPY) is not a candidate: picking it now
+  would be tuning. ([results](research/results/tmb-investable.md))
+
 - 2026-11-19: **ETF flow reversal (EFR-1) closed for sector SPDRs** (Claude). One pre-registered run: 50% SPY + 50% in
   the 3 sector SPDRs with the largest 1-month share outflows (SSGA shares, lag 1 session), pooled 2006–22: −0.78 pp/yr
   vs SPY, SPA p 0.73, IC ≈ 0, DEV −2.45 pp; not "underpowered" (negative estimate). No slot/config/gate change
@@ -242,12 +248,6 @@ Newest first, one line each; the full text is behind each [full] link. 2026-11-0
       sectors~~ done 2026-11-19 (EFR-1 ❌); FINRA short-volume veto: DEV 2018-08+
       now (low power), clean forward 2027-11; Form 144 retained-shares and borrow-fee veto: forward from 2027-11.
       Check the archive grows (paper-reports `data/forward/*`) at the 2026-12 monthly roll-over; size review 2027-11.
-- [ ] **TM-B investable momentum (candidate, grade B, from LH 2026-11-19):** French VW winner decile × 20%-vol brake
-      PASSED every bar on 1927–89 (+4.6 pp/yr, t 2.9, DD −74% vs −84%) but lost at period costs, fades after 2008 and
-      trailed on 2016–22 (−4.5 pp). Next: a new prereg for an *investable* version (VW momentum decile of the top 1000,
-      or MTUM-like), first checked for tracking to French `Hi PRIOR` on DEV, then the normal backtest → paper path.
-      No slot/config change until that passes ([results](research/results/long-history-near-misses.md)).
-
 ### Lower priority
 
 Everything else open (audits, data quality, tax, scaling, budget, ops chores, exploration leads): [docs/BACKLOG_LATER.md](docs/BACKLOG_LATER.md). Pull an item back here when it becomes the next thing to do.
@@ -308,17 +308,15 @@ Moved there on 2026-11-18: fixed Known Bugs (weekly-report dates, budget-RED rel
 - 2026-11-19: **EFR-1 ETF flow reversal** (prereg `etf-flow-reversal.md`, `scripts/etf_flow_reversal.py`, new
   `data/ssga_shares.py` + strategy + tests; 12 trials, N 729 → 741): SSGA history starts 2006-05-31; a row dated t is
   public before the t+1 open (lag 1 used, lag 2 checked); broken 2014-10-07 rows cleaned point-in-time. ❌ → Decisions.
+- 2026-11-19: **TMB-I investable TM-B** (prereg `research/prereg/tmb-investable.md` + Amendment A, run by
+  `scripts/tmb_investable.py`, strategy `strategies/tmb_investable.py`, tests `tests/test_tmb_investable.py`; 10 trials + 10
+  reruns, N 729 → 739): tracking gate ✅, return test ❌ (6.7% vs 10.4%, DD −31.9% vs −33.8%). The too-good check found
+  a 1,000× XBRL share count (VSLR, 38% weight); fixed by a low-turnover cap bound, corrected run logged as `rerun`
+  (made the result worse). Backlog item "TM-B investable momentum" closed. Holdout untouched.
 - 2026-11-19: **LH long-history near-miss family** (prereg `research/prereg/long-history-near-misses.md`, run by
   `scripts/long_history_near_misses.py`, tests `tests/test_long_history_near_misses.py`; 21 trials + 2 reruns, N 708 → 729):
   C3 growth-trend 1961–92 ❌ (10.4% vs 10.7%, DD −27% vs −46%); GP top quintile 1963–89 ❌ (+1.9 pp, SPA 0.11, DD deeper);
   TM-B vol-scaled momentum winners 1927–89 ✅ all bars (14.8% vs 9.8%), grade B, caveats → Backlog candidate. Holdout untouched.
-- 2026-11-18: **ISSUES.md self-prunes** (Jeff: "it should be self pruning"): `scripts/prune_issues.py` via
-  `.githooks/pre-commit` (re-run `./scripts/setup.sh` on older clones); restored the `[full]`/`[h11]` link targets lost in
-  24660260. Backlog condensing (≈ 14k chars) next, after the two running research branches merge.
-- 2026-11-18: **G3 gate-power study** (synthetic, not a trial; `scripts/gate_power.py`, `tests/test_gate_power.py`) →
-  [gate_power_2026-11](research/results/gate_power_2026-11.md): SPA power at +1 pp/yr, TE 4% = 27% DEV / 53% 30y / 90% 96y;
-  speed limit = ≈ 0.35 pp × turnover minimum edge; DD ≤ SPY a coin flip at β 1. Rule in Decisions. Rolled the 11-13/11-15 Done
-  lines to [Nov 2026][h11].
 
 [h10]: ./docs/history/done-2026-10.md
 [h11]: ./docs/history/done-2026-11.md
