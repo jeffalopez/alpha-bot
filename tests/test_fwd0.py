@@ -114,6 +114,21 @@ def test_next_session_start_is_forward_only():
         resolve_start(NEXT_SESSION, date(2026, 10, 30), CAL[CAL <= pd.Timestamp("2026-11-06")], date(2026, 11, 6))
 
 
+def test_corrupt_ledger_errors_only_that_entry_and_is_never_overwritten(tmp_path):
+    """Chaos-drill follow-up (2): a corrupt virtual ledger is a typed StateUnreadable for that entry only; the
+    other entries still run and the bad file stays byte-identical (restore stays manual)."""
+    a, b = _spec({"GDE": 1.0}, name="fwd0_a"), _spec({"GDE": 1.0}, name="fwd0_b")
+    vcfg = _vcfg(a, b)
+    first, second = date(2026, 11, 4), date(2026, 11, 9)
+    data = FakeData(_flat(["SPY", "GDE"], second))
+    run_all(vcfg, tmp_path, data, CAL, first, log=lambda _m: None)
+    bad_p = tmp_path / "state/virtual/fwd0_a.json"
+    bad_p.write_text('{"version": 1, "trunc')
+    res = run_all(vcfg, tmp_path, data, CAL, second, log=lambda _m: None)
+    assert "StateUnreadable" in res["fwd0_a"]["error"] and bad_p.read_text() == '{"version": 1, "trunc'
+    assert "error" not in res["fwd0_b"] and res["fwd0_b"]["through"] == str(second)
+
+
 def test_run_all_new_entry_simulates_nothing_before_it_existed(tmp_path):
     spec = _spec({"GDE": 1.0}, start=NEXT_SESSION, name="fwd0_gde")
     vcfg = _vcfg(spec)

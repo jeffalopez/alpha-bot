@@ -6,6 +6,8 @@
 > follow-ups, share counts, GP/SUE check. Closed 2026-11-18 (ops round 4, ISSUES.md Done): budget first measured
 > week (profile measured), planner vs research share (planner subtracts research minutes), research rerun job (stays
 > off: reruns are Mac work, CLAUDE.md §7); "after the minutes cut" check moved to ISSUES.md Backlog (from 11-25).
+> follow-ups, share counts, GP/SUE check. Closed 2026-11-18: merger arb hold-to-close (X-MA-H ❌,
+> research/results/merger_arb_hold.md).
 > `[full][o11]` links point to `docs/history/done-2026-11.md#full-text-of-open-items-condensed-in-issuesmd`.
 
 ### Forward exam and go-live
@@ -17,8 +19,8 @@
       G5's 30). ((d) ✅ 2026-11-18: research/topics/alpaca-accounts-liquidity.md.)
 - [ ] **Execution vehicle** (`research/results/execution_vehicles_2026-11.md`): engine map ✅ (Done). At go-live
       (GO_LIVE Part G): re-measure spreads, `--vehicles-preview` live dry run (G7), the live slot's `vehicles:`. [full][o11]
-- [ ] Risk policy items not built yet: sector cap (SIC codes are now fetched in
-      `data/stock_inputs.py`; today's SIC, not point-in-time).
+- [ ] Risk policy at go-live: a blocking sector cap (today only a LOG-only `sector_concentration` check, decided
+      2026-11-18 in ISSUES.md Decisions); backtest it with point-in-time SIC first.
 
 ### Audit follow-ups (2026-11 audits; no config changed)
 
@@ -41,7 +43,6 @@ None open (the last one, own-research audit (e) `validation spa --window`, done 
       same-day VIX source would be needed before it could ever run on a paper slot. `stmom_top500_long` and `quality_core` have live inputs now
       (`data/live_inputs.py`), but `execution/virtual.py` needs an explicit symbol list: it would need the
       monthly top-500 universe and a `fundamentals:` field per virtual entry (or run them on a paper slot).
-- [ ] **Live inputs speed-up (optional):** cache the immutable per-month-end split-detection closes (~60 s/run).
 - [ ] Insider signals on a paper slot: the daily job should call
       `form4_live.load_insider_trades_live(as_of=today)` pre-open (D's index is posted about 10 pm ET on D), keep
       `lag_days=1`, and alert if the latest cached index day is more than 1 business day old.
@@ -54,16 +55,16 @@ None open (the last one, own-research audit (e) `validation spa --window`, done 
 
 ### Data quality (full text: [open items][o11])
 
-- [ ] Event harness gaps: PIT CIK→ticker for unmapped 13D subjects (36%), delisting haircut in CARs, every FTS
-      document per 10-K.
+- [ ] Event harness gap left: every FTS document per 10-K (the going-concern search keeps one per filing). (Closed
+      2026-11-18: delisting haircut in CARs, opt-in `events.abnormal_paths(delist_haircut=)`; PIT CIK→ticker decided
+      not buildable from free data, ISSUES.md → Decisions 2026-11-18.)
 
 ### Exploration ideas (each needs its own prereg; none urgent; full text: [open items][o11])
 
-- [ ] Follow-ups: merger arb hold-to-close variant (cut X-MA's 16× turnover); a forward-only daily CEF NAV archive;
-      X-MM confirmation only with a clean OOS window.
-- [ ] **E-13D forward prereg: commit `research/prereg/e13d_forward.md` before 2027-01-01** from the frozen design in
-      research/topics/forward-data-archive.md → Ideas that need no archive (no archive code: EDGAR keeps the record).
-      Never re-test on DEV.
+- [ ] Follow-ups: a forward-only daily CEF NAV archive; X-MM confirmation only with a clean OOS window.
+- [ ] **E-13D forward look on or after 2029-04-01** ([prereg](../research/prereg/e13d_forward.md), committed
+      2026-11-18; events 2027-01 → 2028-12). Before it: a fresh audit, and a harness path that admits only that window
+      (2023–2026 stay locked). Never re-test on DEV.
 - [ ] E2 (ChronoBERT Lazy Prices 2.0; research/topics/ai-ml-prediction.md → Frontier AI/ML); Lazy Prices phase 2
       (10-Qs, 10-K/A) as a new prereg.
 - [ ] Stock selection: an 8-K-timed SUE (forward data only); share-class duplicates can both be held. (GP coverage:

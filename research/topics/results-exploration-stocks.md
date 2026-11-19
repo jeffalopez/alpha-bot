@@ -234,6 +234,9 @@ Data sources and terms: [Unconventional edges → data sources](alt-data-behavio
   (≈ 1.6%/yr cost at 10 bps against 1.8% vol). A buy-and-hold-to-close variant (enter once, exit only
   on close/break) would trade far less: that is a **new hypothesis** for a future pre-registration,
   not a re-tune of this one. As a cash substitute today it is not better than BIL after realistic costs.
+- ✎ 2026-11-18 follow-up **X-MA-H** (hold each deal to close / 8-K 1.02 break / 365-day stop, own prereg): ❌ FAIL,
+  0.37%/yr vs BIL, max DD −13% (ROG, AKRX, PACB breaks), turnover 9.9×: holding removes the band's implicit stop-loss
+  → [merger_arb_hold](../results/merger_arb_hold.md). Merger arb closed as a T-bill substitute on this deal list.
 
 **X-MM (B1 × 0.5 when ≥ 3 of 5 point-in-time GWZ/VRP signals are bearish): ✅ PASS (exploration bar),
 but weak and not deployable.**

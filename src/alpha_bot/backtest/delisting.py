@@ -66,7 +66,7 @@ def edgar_end_reason(instrument: str, last_date: pd.Timestamp) -> str | None:
         return None
 
 
-def classify_delistings(panels: Panels, raw_close: pd.DataFrame, min_price: float = 5.0,
+def classify_delistings(panels: Panels | pd.DataFrame, raw_close: pd.DataFrame, min_price: float = 5.0,
                         end_reason: Callable[[str, pd.Timestamp], str | None] | None = None) -> pd.DataFrame:
     """One row per instrument whose bars end before the panel's last session:
     last date, last raw close, EDGAR end reason (if `end_reason` is given), reason ("" = treated as
@@ -75,8 +75,8 @@ def classify_delistings(panels: Panels, raw_close: pd.DataFrame, min_price: floa
     With `end_reason` (e.g. `data.delisted.end_reason`, called as f(instrument, last_date)), EDGAR
     evidence refines the price rule: "bankruptcy" always gets the haircut, and "merger" overrides the
     raw-close < `min_price` trigger (a cheap stock bought out for cash is paid the deal price). The Q
-    ticker and `KNOWN_BANKRUPTCIES` triggers are kept either way."""
-    close = panels.close
+    ticker and `KNOWN_BANKRUPTCIES` triggers are kept either way. `panels` may also be a close panel."""
+    close = panels.close if isinstance(panels, Panels) else panels
     end = close.index[-1]
     rows = []
     for s in close.columns:
@@ -102,6 +102,26 @@ def classify_delistings(panels: Panels, raw_close: pd.DataFrame, min_price: floa
     return pd.DataFrame(rows, columns=cols).set_index("instrument")
 
 
+def _with_haircuts(info: pd.DataFrame, haircut: float, haircut_by_reason: dict[str, float] | None) -> pd.DataFrame:
+    by = haircut_by_reason or {}
+    info["haircut"] = [(float(by.get(e, haircut)) if isinstance(e, str) else float(haircut)) if r else 0.0
+                       for e, r in zip(info["end_reason"], info["reason"], strict=True)]
+    return info
+
+
+def delisting_haircuts(close: pd.DataFrame, raw_close: pd.DataFrame, haircut: float = DEFAULT_HAIRCUT,
+                       min_price: float = 5.0, end_reason: Callable[[str, pd.Timestamp], str | None] | None = None,
+                       haircut_by_reason: dict[str, float] | None = None) -> pd.Series:
+    """instrument → haircut for every failed delisting in `close` (same rules as `apply_delisting_haircut`;
+    names treated as acquisitions are left out). For harnesses that cash out at the last close themselves,
+    e.g. the event-study CARs (`backtest/events.abnormal_paths(delist_haircut=...)`)."""
+    for k, v in {"default": haircut, **(haircut_by_reason or {})}.items():
+        if not 0.0 <= float(v) <= 1.0:
+            raise ValueError(f"haircut for {k!r} must be in [0, 1], got {v}")
+    info = _with_haircuts(classify_delistings(close, raw_close, min_price, end_reason), haircut, haircut_by_reason)
+    return info.loc[info["reason"] != "", "haircut"].astype(float)
+
+
 def apply_delisting_haircut(panels: Panels, raw_close: pd.DataFrame, haircut: float = DEFAULT_HAIRCUT,
                             min_price: float = 5.0,
                             end_reason: Callable[[str, pd.Timestamp], str | None] | None = None,
@@ -114,10 +134,7 @@ def apply_delisting_haircut(panels: Panels, raw_close: pd.DataFrame, haircut: fl
     for k, v in {"default": haircut, **(haircut_by_reason or {})}.items():
         if not 0.0 <= float(v) <= 1.0:
             raise ValueError(f"haircut for {k!r} must be in [0, 1], got {v}")
-    info = classify_delistings(panels, raw_close, min_price, end_reason)
-    by = haircut_by_reason or {}
-    info["haircut"] = [(float(by.get(e, haircut)) if isinstance(e, str) else float(haircut)) if r else 0.0
-                       for e, r in zip(info["end_reason"], info["reason"], strict=True)]
+    info = _with_haircuts(classify_delistings(panels, raw_close, min_price, end_reason), haircut, haircut_by_reason)
     hit = info[info["reason"] != ""]
     if hit.empty:
         return panels, info

@@ -191,7 +191,8 @@ change (also listed in ISSUES.md → Known Bugs).
   ```
   A ready test (`tests/test_order_path_gaps.py::test_unrecognized_kill_switch_value_fails_closed`, 4 cases) is
   marked `xfail(strict=False)`. Remove the marker with the fix.
-- **F2 (low): `get_orders` paging can skip or loop** (`alpaca_broker.py:173-189`). After a full page of 500
+- **F2 (low): `get_orders` paging can skip or loop** (FIXED 2026-11-18, `tests/test_execution_robustness.py`)
+  (`alpaca_broker.py:173-189`). After a full page of 500
   it sets `until = min(submitted_at)`. If Alpaca's `until` is exclusive, orders sharing that exact timestamp
   that didn't fit the page are skipped (reconciliation could miss an unknown order). If it is inclusive and
   500 orders share one timestamp, the loop never advances. Only reachable above 500 orders in the look-back

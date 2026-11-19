@@ -253,6 +253,94 @@ def test_alpaca_data_source_repairs_daily_bars():
     assert out["close"].pct_change().abs().max() < 0.001 and len(src.repairs) == 1
 
 
+# ------------------------------------------------------------------ 2b. known non-split defects (XLF, EWA)
+def xlf_like() -> pd.DataFrame:
+    """Alpaca-style XLF 2016: the XLRE spin-off ignored (−17.8% on 2016-09-19) and the 03-18 / 06-17 dividends
+    over-applied (+2.11% / +0.43% where the official total return was +0.89% / −0.08%)."""
+    idx = pd.bdate_range("2016-01-04", "2016-12-30")
+    c = pd.Series(20.0 * np.exp(np.cumsum(np.full(len(idx), 0.0002))), index=idx)
+    for d, r in (("2016-03-18", 0.021053), ("2016-06-17", 0.004338), ("2016-09-19", -0.178005)):
+        i = idx.get_loc(pd.Timestamp(d))
+        c.iloc[:i] = c.iloc[:i] * (c.iloc[i] / c.iloc[i - 1]) / (1 + r)
+    return pd.DataFrame({"open": c, "high": c * 1.005, "low": c * 0.995, "close": c, "volume": 1e6, "vwap": c})
+
+
+def ewa_like() -> pd.DataFrame:
+    idx = pd.bdate_range("2019-02-01", "2019-04-30")
+    c = pd.Series(16.0 * np.exp(np.cumsum(np.full(len(idx), 0.0001))), index=idx)
+    bad = pd.Timestamp("2019-03-06")
+    b = pd.DataFrame({"open": c, "high": c * 1.003, "low": c * 0.997, "close": c, "volume": 1e6})
+    b.loc[bad, "close"] = b.loc[bad, "high"] = c[bad] * 1.0999           # the late TRF print, +10%
+    return b
+
+
+def test_known_bar_patches_fix_xlf_history_and_heal_themselves():
+    adj = xlf_like()
+    logs = []
+    fixed, applied = ca.apply_known_bar_patches(adj, "XLF", log=logs.append)
+    assert [a["date"] for a in applied] == ["2016-03-18", "2016-06-17", "2016-09-19"] and len(logs) == 3
+    r = fixed["close"].pct_change()
+    for p in ca.KNOWN_BAR_PATCHES["XLF"]:
+        assert r[pd.Timestamp(p.date)] == pytest.approx(p.target_return, abs=1e-9)
+    assert fixed["close"].iloc[-1] == adj["close"].iloc[-1]                 # last bar is the anchor
+    assert (fixed["vwap"] / fixed["close"]).sub(1).abs().max() < 1e-12      # every price column rescaled together
+    assert (fixed["volume"] == adj["volume"]).all()                         # a distribution factor leaves volume
+    assert adj["close"].pct_change()[pd.Timestamp("2016-09-19")] < -0.17   # input untouched
+    again, applied2 = ca.apply_known_bar_patches(fixed, "XLF")               # already right: nothing to do
+    assert applied2 == [] and again is fixed
+    other, none = ca.apply_known_bar_patches(adj, "XLK")                     # unlisted symbol: same object back
+    assert none == [] and other is adj
+
+
+def test_known_bar_patches_replace_ewa_late_print_close():
+    adj = ewa_like()
+    fixed, applied = ca.apply_known_bar_patches(adj, "EWA")
+    d = pd.Timestamp("2019-03-06")
+    prev = adj["close"].iloc[adj.index.get_loc(d) - 1]
+    assert len(applied) == 1 and applied[0]["delivered_return"] == pytest.approx(0.0999 + 0.0001, abs=2e-4)
+    assert fixed.at[d, "close"] == pytest.approx(prev * 1.000935)
+    assert fixed.at[d, "high"] == pytest.approx(max(adj.at[d, "open"], fixed.at[d, "close"]))   # set by the print
+    assert fixed.at[d, "low"] <= fixed.at[d, "close"] <= fixed.at[d, "high"]
+    assert fixed["close"].pct_change().abs().max() < 0.01                   # no fake +10% / −9% pair left
+    other = fixed.drop(index=d)
+    assert other.equals(adj.drop(index=d).astype(other.dtypes.to_dict()))  # only that bar changes
+
+
+def test_known_bar_patches_skip_bars_they_were_not_written_for():
+    adj = ewa_like()
+    d = pd.Timestamp("2019-03-06")
+    adj.loc[d, "close"] *= 2.0                                                # +120%: not the known defect
+    logs = []
+    fixed, applied = ca.apply_known_bar_patches(adj, "EWA", log=logs.append)
+    assert applied == [] and fixed is adj and "not patched" in logs[0]
+    assert ca.apply_known_bar_patches(adj.loc["2019-03-06":], "EWA")[1] == []   # no previous bar in the window
+    assert ca.apply_known_bar_patches(adj.loc[:"2019-03-05"], "EWA")[1] == []   # date not in the window
+
+
+def test_bulkbars_and_alpaca_source_apply_known_bar_patches(tmp_path):
+    x = xlf_like()["close"]
+    fake = FakeAlpaca({"XLF": x}, raw={"XLF": x})
+    b = bulk(tmp_path, fake)
+    out = b.fetch(["XLF"], date(2016, 1, 4), date(2016, 12, 30))["XLF"]
+    assert out["close"].pct_change().min() > -0.05 and len(b.patches) == 3
+    assert pd.read_pickle(tmp_path / "bulk_all" / "XLF.pkl")["close"].pct_change().min() < -0.17   # cache as delivered
+    untouched = BulkBars(SETTINGS, cache_dir=tmp_path, session=fake, log=None, repair_splits=False)
+    assert untouched.fetch(["XLF"], date(2016, 1, 4), date(2016, 12, 30))["XLF"]["close"].pct_change().min() < -0.17
+
+    adj = ewa_like()
+    adj.index = (adj.index + pd.Timedelta(hours=5)).tz_localize("UTC")
+    df = adj.assign(symbol="EWA").set_index("symbol", append=True).reorder_levels([1, 0])
+
+    class Client:
+        def get_stock_bars(self, req):
+            return type("R", (), {"df": df})()
+
+    src = AlpacaDataSource(SETTINGS, cache_dir=None, client=Client(), split_lookup=lambda s: None, log=None)
+    got = src.get_bars(["EWA"], Timeframe.DAY, pd.Timestamp("2019-02-01", tz="UTC").to_pydatetime(),
+                       pd.Timestamp("2019-05-01", tz="UTC").to_pydatetime())["EWA"]
+    assert got["close"].pct_change().abs().max() < 0.01 and len(src.patches) == 1 and src.repairs == []
+
+
 # ------------------------------------------------------------------ 3. total-return benchmark
 def spy_like():
     """Raw closes; Alpaca-style adjusted closes that apply the 2016-06-17 dividend but miss 2016-03-18."""

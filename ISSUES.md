@@ -25,6 +25,26 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
   release start (no cron; never in [06:00, 12:00) ET); slot5's fund-closure watch runs in monitor.yml on Fridays (LOG
   alerts); release verification + self-test use pytest-xdist when the release's dev lock has it; the
   `research_rerun` optional job stays off for good (reruns are interactive work on the Mac, CLAUDE.md §7).
+- 2026-11-19: **Jeff's go-live terms** (chat): (1) **first live size $1,000**, in the IRA, more added step by step as
+  the live record proves out (Claude writes the steps in advance, tied to live-vs-paper record length, not to a good
+  month); (2) **risk policy = the goal** (beat SPY with falls no deeper than SPY's), no separate tolerance; (3)
+  **leverage only on proof**: a book must first win unlevered with real money, then leverage is added in steps; (4)
+  **no new paid tools without proof** (E3 Claude filing reader declined); (5) **GitHub Pro deferred**: at $1k it would
+  cost ~4.8%/yr, so go live on GO_LIVE Part C Option B (free) with the Mac as backup; buy Pro (~$4/mo) once live
+  capital passes ~$10k. Also closed: `no_shorting` account setting (pre-trade validation already blocks shorts) and the
+  optional deploy key / data-only account (not needed). Follow-up (Claude): at $1k the engine's $25 minimum trade
+  makes the multi-fund books skip top-ups (B1 is unaffected); study a lower floor for small accounts.
+
+- 2026-11-19: **Jeff: "if it makes the bot better please implement; I shouldn't have to approve upgrades each time."**
+  Standing approval for improvements, including one-time `BUDGET_OVERRIDE=force_release` release runs that keep the
+  month under the 2,000-minute cap. Still Jeff's: real money / live, new paid spend, live-account settings.
+
+- 2026-11-18: **No point-in-time CIK→ticker source beyond today's cascade; not built** (Claude). SEC submissions JSON
+  carries only *current* `tickers`/`exchanges`; `formerNames` are dated names, not tickers, and matching them to
+  Alpaca asset names would be fuzzy with unknown precision. The PIT tier that exists (Form 3/4/5 issuer trading
+  symbols by filing date) is already `map_ticker`'s second step. Unmapped 13D subjects are mostly non-Section-16 or
+  unlisted issuers (of 737 with cached submissions, 468 show no exchange today). E-13D's DEV study is closed (never
+  re-tested), and the forward test maps at the look with the same cascade, reporting the current-map-only share.
 
 - 2026-11-18: **Stock-research data defaults + GP/SUE verdict** (Claude, FP1). New preregs on Alpaca stock panels use
   the `v2` survivorship build and the EDGAR end-reason delisting haircut (`universe_tag: v2, delisting: edgar`; 55% for
@@ -60,6 +80,24 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 - 2026-11-18: **Standing order (Jeff): keep improving the bot at a professional level until a book beats SPY, then keep
   going to widen the gap.** Never "done": each session with no direct ask picks the top item from the improvement
   queue (gap analysis G5+, long-history reruns of near-misses, implementation-change track), under §6 rules unchanged.
+
+- 2026-11-18: **Execution robustness batch: decisions** (Claude; `tests/test_execution_robustness.py`). (1) Account
+  pin fails CLOSED: a pinned slot halts (`account_identity`) / the lab refuses when the broker omits `account_number`;
+  all 9 slots are pinned, so a correct slot can't be stopped. (2) Corrupt engine state / virtual ledger: restore stays
+  MANUAL, fail closed: typed `StateUnreadable` before any order, file kept, restore hint in the error (writes are
+  atomic, so a bad file = a bad merge/edit; the state holds what was submitted, a held slot beats a guess). (3) Sector cap: LOG-only
+  `sector_concentration` check (> 40% of target weight in one SIC 2-digit group), never blocks: the stock slots are
+  forward tests of strategies backtested without a cap, and SIC 73 is already 32/36/21% of slot2/3/6's latest
+  targets (none flagged; ETF slots have no SIC); a real-money cap belongs in the go-live risk policy. (4) Live-inputs
+  split-price cache: not built: the result cache already serves every run after a month's first and the stock slots
+  are `reconcile_only` off rebalance days, so it saves ~1 min per slot per month, while cached back-adjusted closes
+  can't detect a retroactive Alpaca corporate-action fix. (5) slot6 rate: a 100-order rebalance makes 117 calls
+  (one list call verifies), peak 117/min vs the pacer's 170 and Alpaca's 200: pacer unchanged.
+- 2026-11-18: **Merger arb closed as a T-bill substitute: hold-to-close X-MA-H ❌ FAIL; no paper step** (Claude). Same
+  deal list and entry band as X-MA, each deal held once to cash-out / 8-K 1.02 break / 365-day stop, 10% each, rest
+  BIL, per-name range costs: DEV 0.37%/yr vs BIL 0.89% (PSR 0.44, max DD −13%, turnover 9.9× vs X-MA's 16×); three
+  breaks (ROG, AKRX, PACB) erase ~156 closed deals' gains. Deals + SPY: 6.2% vs SPY 11.6% (DD −17.7% vs −33.8%);
+  family SPA vs SPY p 1.00. 10 rows, N 751 → 761 ([results](research/results/merger_arb_hold.md)).
 
 - 2026-11-19: **TM-B investable momentum: ❌ FAIL, closed as a return claim; no paper step** (Claude). TMB-I (VW top
   decile 12-1 of the point-in-time top 1000, caps from SEC filings, same 20%-vol brake) tracks French `Hi PRIOR` (corr
@@ -134,37 +172,14 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 - 2026-11-02: **SCV-1 forward check starts Mon 11-02** (virtual `fwd0_scv_avuv`/`_ijs`; not in the exam). [full][d11]
 - 2026-11-02: Merged the Linux-CI parity fixes (conftest strips workflow env; `tests/test_ci_env_parity.py`). [full][d11]
 - 2026-11-02: Roni's method (steps 3–7, rules-based) ❌ FAIL on DEV: 6.7%/yr vs SPY 11.2%, Sharpe 0.40 vs 0.57 (grade C; family roni_method, 13 rows) → [roni_method_2026-11](research/results/roni_method_2026-11.md).
-- 2026-11-02: Merged the P9 data-fix follow-ups: no verdict, grade or band changed; 83 `kind=rerun` rows → [data_fixes_followup_2026-11](research/results/data_fixes_followup_2026-11.md).
-- 2026-11-02: **Execution telemetry merged** (every paper slot; observation only, orders byte-identical). [full][d11]
-- 2026-11-02: **Post-open buy leg merged** (14:45 UTC cron, fallback `postopen` phase; re-run `install_fallback.sh` on the Mac). [full][d11]
-- 2026-11-02: **Mac practice-run tool merged** (`scripts/local_dryrun_all.sh`, 21/21 on main and last-green). [full][d11]
-- 2026-11-02: **OPG submission resilience merged** (`RequestPacer`, 429 backoff, mid-loop cutoff checks). [full][d11]
-- 2026-11-02: **Rule (Jeff): interactive work runs on the Mac.** Practice runs, backtests and checks run locally; Actions is for scheduled jobs plus one release verification per batch (CLAUDE.md §7).
 Newest first, one line each; the full text is behind each [full] link. 2026-11-01 decisions: rolled to [Nov 2026][h11] on 2026-11-14.
 
 - 2026-11-03: **Actions minutes: cut waste, never genuine work** (fail-open gates; no key-holding jobs merged). [full][d11]
 
 ## 🙋 Needs Jeff (decisions Claude can't make)
 
-- [ ] **Later, only at go-live for the growth book:** it holds 2×/3× daily-reset leveraged ETFs (no margin, no loan,
-      but leveraged exposure: in a 1987-style crash it can lose about a third in days, like SPY, and about half in
-      the worst one-day case). Whether real money may use leveraged ETFs is your call then; nothing to do now.
-- [ ] **Optional spend:** E3, a forward-only Claude filing reader (about $8–10/month, $25 hard cap). It logs only, with no trading for 12–24 months. (Also covers the older "LLM analysis of 10-Ks and earnings calls" idea.)
-- [ ] **Later, after paper trading proves out (see [`docs/GO_LIVE.md`](./docs/GO_LIVE.md) Part A):**
-      first live test size (Claude recommends **$5,000**, or $25,000 / wait for a fix if fractional `day` orders
-      fail; an amount you'd be fine losing, no borrowing), account type (IRA, Decisions
-      2026-11-18), and consent of anyone who co-owns the money. Nothing to do now.
-- [ ] **Spend, only at go-live (now a precondition, not optional): GitHub Pro (about $4/month)**, then a `protect`
-      ruleset, a `live` environment on a PR-only `live` branch, and live keys never on the Mac (security review
-      #1, `docs/GO_LIVE.md` Part C). Nothing to do until go-live; click-by-click steps: [full][o11]
-      (2026-11-18 minutes cut: a normal month now projects ≈ 1,000–1,050 of the 2,000 free minutes, so Pro is not
-      needed earlier; Claude recommends against making the repo public for unlimited minutes: it would publish the
-      strategy/research code and the paper account numbers.)
-- [ ] **Optional, low priority:** a deploy key that can only touch this repo for the Mac, and a data-only paper
-      account (keys `ALPACA_DATA_*`) for price reads that use slot1's trading keys today. [full][o11]
-- [ ] **Risk tolerance & eventual live capital** (e.g. "max $X, stop if down Y%").
-- [ ] **Account setting (from the data/broker audit, Known Bugs #2):** whether to set `no_shorting=true` on the paper
-      accounts as a broker-side backstop. Account settings need Jeff (CLAUDE.md §3).
+Nothing open. Go-live itself (a paper book passing the forward exam, earliest 2027-05-06) is Jeff's real-money call;
+his terms are recorded in Decisions 2026-11-19 (start $1k, add by proof, leverage only on proof, no new paid tools).
 
 ## 🔨 In Progress
 
@@ -201,9 +216,9 @@ Newest first, one line each; the full text is behind each [full] link. 2026-11-0
   (`- PAUSED: ai-analyst` / `- PAUSED: fed-reader` stop only that routine; each keeps one `- ai-analyst:` /
   `- fed-reader:` line here).
 
-- ai-analyst: 2026-11-17 scored 3 filings (2 earnings releases), 166 rows on file; research/ai-scores-2026-11-17
+- ai-analyst: 2026-11-19 scored 8 filings (6 earnings releases), 174 rows on file; research/ai-scores-2026-11-19
 
-- ai-analyst-next400: 2026-11-17 scored 40 filings (40 earnings releases), 320 rows on file; research/ai-scores-next400-2026-11-17
+- ai-analyst-next400: 2026-11-19 scored 40 filings (40 earnings releases), 360 rows on file; research/ai-scores-next400-2026-11-19
 
 - fed-reader: 2026-11-18 scored 1 documents (minutes), 4 rows on file; research/fed-scores-2026-11-18
 
@@ -275,31 +290,17 @@ Everything else open (audits, data quality, tax, scaling, budget, ops chores, ex
 
 ## 🐛 Known Bugs
 
-- [ ] **FWD-FED-1 lost one decision to the release lag** (2026-11-11 check): `fed_dial_b1` decided 11-06 and 11-09 on 11-04
-      code (no scores), so it missed the 11-06 move to ~96% SPY (s = +0.39). From 11-10 the scores count; the dial
-      (0.87 → 0.85) stays inside B1's 0.10 band around the held 0.80, so equal to control is correct now. Note at verdict.
-- [ ] **Flaky thorough-profile property test** (2026-11-03): `tests/property/test_prop_vector.py::test_caps_hold_right_after_each_rebalance`
-      found weight 0.050138 vs bound 0.050075 (vector backtest engine, research only; not trading). Check tolerance vs a real cap breach.
 - [ ] **Pre-flight review 2026-11-02, open items** (`reports/preflight/2026-11-02_review.md`). H1, H2, M3, M4, M5, M6
       ✅ fixed (M5 2026-11-03, reviewed twice; paper job 33 min, engine 22, lease TTL 35: per-slot lease `leases/<slot>.json`, `ops/lease.py`: paper + lab jobs (Actions and
       fallback) claim it by push before the engine, release it in the result commit; a 2nd runner no-ops/waits, so
       no state is dropped; fail open; `tests/test_lease.py`, both arrival orders). Live only after a release promotion;
-      watch 1 week: `lease … held` notices in runs / fallback.log, `leases/` left unreleased. Open, low: account pin fails open
-      without `account_number`; slot6 near 200 calls/min (closed 11-18: "a held run isn't retried at 13:50", see Done). Full text: [full][o11]
-- [ ] **Coverage audit 2026-11, open findings** (`reports/quality/coverage_2026-11.md` → Open findings): (1) and (3)
-      ✅ fixed; open: (2) `alpaca_broker.get_orders` paging can skip orders sharing a boundary timestamp (only
-      above 500 orders per window). [full][o11]
+      watch 1 week: `lease … held` notices in runs / fallback.log, `leases/` left unreleased. L2 "a held run isn't
+      retried at 13:50" ✅ closed 2026-11-18 (the cron is gone; the Mac's 09:12 ET deadline run retries any slot
+      without results and takes over a dead holder's lease). L1 account pin ✅ fails closed and L3 slot6 rate ✅ measured 2026-11-18
+      (Decisions). Full text: [full][o11]
 - [ ] **Research audit 2026-11 (data/broker/ops)** (`research/audit/2026-11_data_broker_ops_audit.md`): items 1, 3,
       4 fixed 2026-11-01. Open: (2) paper accounts allow shorting; `no_shorting=true` is an account setting (Needs
       Jeff); (5) never change the fractional leg to `notional`.
-- [ ] **Chaos-drill follow-ups (2026-11-01):** (1) ✅ fixed 2026-11-01: a corrupt `state/<lab>/daylab.json` now gives
-      a HALT_SAFE `state_unreadable` finding instead of a crash; (2) `execution/state.load_state`
-      and `execution/virtual.load_ledger` raise on a corrupt file; decide whether restoring stays manual.
-- [ ] **Low priority (no live strategy holds these yet):** Alpaca adjusted bars for **XLF** ignore the 2016-09-19 XLRE
-      spin-off (fake −17.8% day) and **EWA** has a bad 2019-03-06 print; `data/corporate_actions.py` only repairs
-      splits. Patch before anything trades XLF or EWA (research/topics/long-history-data.md → Long price history).
-      Root-caused 2026-11-01 (`research/results/data_crosscheck_2026-11.md`): XLF = ignored spin-off plus 2016
-      dividends applied 2-4×; EWA = a late FINRA TRF print taken as the daily close.
 - [ ] **Low priority (noise, not bias):** Alpaca's daily closes differ from the official close on
       volatile days (e.g. SPY 2020-03-12: 255.24 vs 248.11). Note it when an edge vs SPY is under
       ~0.2%/yr.
@@ -320,7 +321,10 @@ Moved there on 2026-11-03 (FWD-FED-1 session): paper vs live differences measure
 Moved there on 2026-11-02 (merge-scores session): close-review dashboard fixes, NI-Q `ni-quarterly` (❌ FAIL).
 Moved there on 2026-11-08: lease contention fix, items dated 11-01..11-04.
 Moved there on 2026-11-12: post-open 09:42 dispatch, weekly review 11-06, late-cron cut, duplicate monitor removed.
+2026-11-18: coverage audit F2 ✅ (`get_orders` pages overlap 1 µs, de-dupe by id, stop on no new id); chaos-drill
+(2), pre-flight L1/L3, sector cap, live-inputs price cache: decided (Decisions 2026-11-18).
 Moved there on 2026-11-18: fixed Known Bugs (weekly-report dates, budget-RED releases, lab close entries, wide IEX quotes, EW band/DEEPHIST, monitor date pin).
+Also 2026-11-18 (size cap): vector cap property, XLF/EWA bar patches, E-13D forward prereg, CAR delisting haircut, FWD-FED-1 lag note.
 
 [h10]: ./docs/history/done-2026-10.md
 [h11]: ./docs/history/done-2026-11.md

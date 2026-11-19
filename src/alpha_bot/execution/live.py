@@ -113,6 +113,7 @@ from alpha_bot.execution.safeguards import (
     check_data,
     check_frozen_weight,
     check_orders,
+    check_sector_concentration,
     cid_prefix,
     client_order_id,
     is_etf,
@@ -426,6 +427,7 @@ class Decision:
     weights: dict[str, float]
     turnover_history: pd.Series
     rebalance: str
+    sectors: dict[str, object] | None = None    # symbol -> SIC code (live inputs' meta), for the LOG check
 
 
 def _import_strategy_modules() -> None:
@@ -504,7 +506,9 @@ class SignalAdapter:
         row = W.loc[last] if last is not None else pd.Series(dtype=float)
         weights = {s: float(w) for s, w in row.items() if not (isinstance(w, float) and math.isnan(w)) and w != 0}
         hist = target_turnover_history(W.loc[dec[-24:]] if len(dec) else W.iloc[:0])
-        return Decision(t, t in dec, last, weights, hist, rb_name)
+        meta = fund.get("meta") if isinstance(fund, dict) else None
+        sectors = meta.get("sic") if isinstance(meta, dict) and isinstance(meta.get("sic"), dict) else None
+        return Decision(t, t in dec, last, weights, hist, rb_name, sectors)
 
 
 class BarAdapter:
@@ -551,6 +555,19 @@ def load_live_strategy(name: str, params: dict, cfg: LiveConfig):
 
 
 # ====================================================================== engine
+def account_identity_problem(expected: str | None, actual: str | None, slot: str | None) -> str | None:
+    """Why the connected account can't be this slot's (None = OK). Fails CLOSED (pre-flight 2026-11-02 L1): with
+    an `account:` pin, a missing or empty broker `account_number` halts too (Alpaca always returns it; every
+    slot in config/paper_slots.yml is pinned). No pin: nothing to check."""
+    if not expected:
+        return None
+    if not actual:
+        return f"broker returned no account_number; slot {slot} expects {expected} (pin fails closed)"
+    if actual != expected:
+        return f"connected to account {actual}, slot {slot} expects {expected}"
+    return None
+
+
 class RunAbort(Exception):
     pass
 
@@ -720,11 +737,10 @@ class LiveEngine:
         self._marks = {s: p.market_value for s, p in bpos.items()}    # the broker's own marks (corporate actions)
         rep["account"] = {"equity": acct.equity, "cash": acct.cash, "buying_power": acct.buying_power,
                           "last_equity": acct.last_equity, "account_number": acct.account_number}
-        if cfg.expected_account and acct.account_number and acct.account_number != cfg.expected_account:
+        bad_acct = account_identity_problem(cfg.expected_account, acct.account_number, cfg.slot)
+        if bad_acct:
             # wrong keys for this slot: never reconcile or trade against another slot's account
-            self.checks.add(Check("account_identity", False, "halt",
-                                  f"connected to account {acct.account_number}, slot {cfg.slot} expects "
-                                  f"{cfg.expected_account}"))
+            self.checks.add(Check("account_identity", False, "halt", bad_acct))
             rep["status"] = "halted"
             return self._finish(state, spath, rep, complete=False)
         prev_fills = self._reconcile(state, positions, fill_day, now)
@@ -804,6 +820,9 @@ class LiveEngine:
         assets = broker.get_assets(sorted(set(targets) | set(positions)))
         etfs = {s for s, a in assets.items() if is_etf(a.name)}
         self.checks.extend(validate_weights(targets, etfs, scfg))
+        sector = check_sector_concentration(targets, dec.sectors, scfg)      # log only: never blocks an order
+        if sector is not None:
+            self.checks.add(sector)
         if self.checks.aborted:
             rep["status"] = "aborted"
             return self._finish(state, spath, rep, complete=False)
@@ -1396,10 +1415,9 @@ class LiveEngine:
         acct = broker.get_account()
         rep["account"] = {"equity": acct.equity, "cash": acct.cash, "buying_power": acct.buying_power,
                           "last_equity": acct.last_equity, "account_number": acct.account_number}
-        if cfg.expected_account and acct.account_number and acct.account_number != cfg.expected_account:
-            self.checks.add(Check("account_identity", False, "halt",
-                                  f"connected to account {acct.account_number}, slot {cfg.slot} expects "
-                                  f"{cfg.expected_account}"))
+        bad_acct = account_identity_problem(cfg.expected_account, acct.account_number, cfg.slot)
+        if bad_acct:
+            self.checks.add(Check("account_identity", False, "halt", bad_acct))
             return self._postopen_finish(state, spath, rep, "halted")
         # Order (review 2026-11-02 #3 + rehearsal B1): orders first; unknown orders and the auction's settlement are
         # decided BEFORE the reconciliation, so neither a racing runner nor auction fills still landing between a

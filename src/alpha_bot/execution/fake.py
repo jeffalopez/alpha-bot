@@ -114,8 +114,9 @@ class FakeBroker:
                  fill_model: PaperFillModel | None = None, api: ApiModel | None = None,
                  opg_expire: bool | float | set[str] | frozenset[str] = False, opg_expire_market: bool = False,
                  fill_day_on_submit: bool = False, opg_expire_seed: int = 0,
-                 cls_expire: bool | set[str] | frozenset[str] = False) -> None:
+                 cls_expire: bool | set[str] | frozenset[str] = False, account_number: str | None = None) -> None:
         self.cash = cash
+        self.account_number = account_number   # the slot's pinned paper account (None: unpinned)
         self.api = api
         self._api_rng = random.Random(api.seed) if api is not None else None
         self._api_window: deque[float] = deque()
@@ -366,7 +367,7 @@ class FakeBroker:
         eq = self.equity()
         return Account(equity=eq, cash=self.cash, buying_power=max(self.cash, 0.0),
                        last_equity=self.last_equity if self.last_equity is not None else eq,
-                       order_buying_power=self.order_buying_power())
+                       order_buying_power=self.order_buying_power(), account_number=self.account_number)
 
     def get_positions(self) -> dict[str, Position]:
         self._maybe_fail("get_positions")

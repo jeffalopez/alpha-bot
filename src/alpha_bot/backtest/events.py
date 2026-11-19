@@ -7,7 +7,10 @@ Timing (spec: ``research/prereg/explore_events.md``):
   the next session's open. Nothing before the acceptance time is used.
 * Day 1 return = entry open → entry close; day k > 1 = close-to-close. The benchmark uses the
   same days (day 1 = its open → close). ``CAR_h`` = Σ_{k≤h} (r_stock − r_bench). After a
-  stock's last bar its abnormal return is 0 (cash-out at the last close, no haircut).
+  stock's last bar its abnormal return is 0 (cash-out at the last close). Opt-in delisting haircut
+  (``abnormal_paths(delist_haircut=...)``, e.g. ``backtest/delisting.delisting_haircuts`` with the EDGAR
+  end reason): a failed delisting's cash-out is last close × (1 − haircut), booked as an abnormal return
+  of −haircut on the session after its last bar. Off by default, so every logged CAR reproduces.
 * A horizon that would need a session after the price panel's last date (clipped to the
   DEV end) is NaN for that event: no 2023 data is ever touched (:class:`HoldoutViolation`
   if a panel or event extends past 2022-12-31).
@@ -18,7 +21,7 @@ strategy's own eligibility logic excludes flagged names without editing the stra
 """
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 
 import numpy as np
 import pandas as pd
@@ -61,14 +64,19 @@ def _check_panel(df: pd.DataFrame | pd.Series) -> None:
 # ===================================================================== returns
 def abnormal_paths(events: pd.DataFrame, opens: pd.DataFrame, closes: pd.DataFrame,
                    bench_open: pd.DataFrame, bench_close: pd.DataFrame, max_h: int = max(HORIZONS),
-                   raw_close: pd.DataFrame | None = None, min_price: float = 1.0, min_history: int = 20
-                   ) -> tuple[np.ndarray, pd.DataFrame]:
+                   raw_close: pd.DataFrame | None = None, min_price: float = 1.0, min_history: int = 20,
+                   delist_haircut: Mapping[str, float] | None = None) -> tuple[np.ndarray, pd.DataFrame]:
     """Daily abnormal returns for each event, shape (n_events, max_h); NaN past the panel end.
 
     ``events`` needs columns ``instrument``, ``entry`` (session), ``bench`` (column of the bench
     frames). Returns (paths, status) where status has ``ok`` and ``reason`` per event (rows kept in
     the same order). Data filter: prior-session raw close ≥ ``min_price`` and ≥ ``min_history``
     sessions of bars before entry.
+
+    ``delist_haircut`` (opt-in): instrument → haircut in [0, 1] for names whose bars end in a failure
+    (`backtest/delisting.delisting_haircuts`). If such a name's bars end before the panel's last session and
+    inside the event's horizon, the session after its last bar gets abnormal return −haircut (the holder
+    receives last close × (1 − haircut) instead of the last close, then sits in cash as before).
     """
     for f in (opens, closes, bench_open, bench_close):
         _check_panel(f)
@@ -104,10 +112,13 @@ def abnormal_paths(events: pd.DataFrame, opens: pd.DataFrame, closes: pd.DataFra
         cs = pd.Series(c).ffill().to_numpy()
         h_avail = min(max_h, n_days - p)
         ar = np.zeros(h_avail)
+        cut = float(delist_haircut.get(inst, 0.0)) if delist_haircut is not None and last_valid < n_days - 1 else 0.0
+        if not 0.0 <= cut <= 1.0:
+            raise ValueError(f"delisting haircut for {inst!r} must be in [0, 1], got {cut}")
         for k in range(h_avail):
             t = p + k
             if t > last_valid:
-                ar[k] = 0.0      # cashed out at the last close
+                ar[k] = -cut if t == last_valid + 1 else 0.0    # cashed out at the last close (× (1 − haircut))
                 continue
             rs = (c[p] / o[p] - 1) if k == 0 else (cs[t] / cs[t - 1] - 1)
             rb = (bc[p] / bo[p] - 1) if k == 0 else (bc[t] / bc[t - 1] - 1)

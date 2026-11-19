@@ -336,6 +336,14 @@ def test_wrong_account_for_slot_halts_before_any_order(world, tmp_path):  # noqa
     assert ok.run(date(2026, 11, 2), expected_account="PA3KM8HIF")["status"] == "ok"
 
 
+def test_pinned_slot_halts_when_the_broker_omits_account_number(world, tmp_path):  # noqa: F811
+    sim = _SlotSim(world, tmp_path, "slot2")                 # FakeBroker returns account_number=None
+    rep = sim.run(date(2026, 11, 2), expected_account="PA3KM8HIF")
+    assert rep["status"] == "halted" and sim.broker.submitted == []
+    bad = [c for c in rep["checks"] if c["name"] == "account_identity" and not c["ok"]]
+    assert bad and "fails closed" in bad[0]["detail"]
+
+
 def test_legacy_layout_is_copied_once_and_never_overwritten(tmp_path):
     slot = load_slots().slots["slot1"]
     (tmp_path / "state" / "paper").mkdir(parents=True)

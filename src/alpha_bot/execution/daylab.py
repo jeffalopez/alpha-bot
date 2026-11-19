@@ -130,7 +130,7 @@ import pandas as pd
 from alpha_bot.core.types import OrderRequest, Side
 from alpha_bot.execution.base import BrokerError, DuplicateClientOrderId, ExecutionBroker, SessionInfo
 from alpha_bot.execution.safeguards import client_order_id
-from alpha_bot.execution.state import save_state
+from alpha_bot.execution.state import StateUnreadable, save_state
 
 NY = ZoneInfo("America/New_York")
 STATE_VERSION = 1
@@ -522,10 +522,6 @@ def new_lab_state(params: dict) -> dict[str, Any]:
 
 
 RECOVERY_NAME = "daylab.recovery.json"   # the scratch state used while daylab.json is unreadable
-
-
-class StateUnreadable(ValueError):
-    """state/<slot>/daylab.json is truncated, corrupt or not a lab state."""
 
 
 def load_lab_state(path: Path, params: dict) -> dict[str, Any]:
@@ -1221,7 +1217,10 @@ class DayLab:
         try:
             if self.expected_account and not self.ignore_positions:
                 acct = self.broker.get_account().account_number
-                if acct and acct != self.expected_account:
+                if not acct:   # pre-flight 2026-11-02 L1: a pinned slot fails closed on a missing account_number
+                    raise RuntimeError(f"broker returned no account_number, but {self.slot} is pinned to "
+                                       f"{self.expected_account}")
+                if acct != self.expected_account:
                     raise RuntimeError(f"keys belong to account {acct}, but {self.slot} is {self.expected_account}")
             session, past = self._sessions(now.date())
             rep["session"] = str(session.date) if session else None

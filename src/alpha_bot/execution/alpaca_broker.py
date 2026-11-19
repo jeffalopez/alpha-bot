@@ -25,7 +25,7 @@ import random
 import time
 from collections import deque
 from collections.abc import Callable
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Any, TypeVar
 from zoneinfo import ZoneInfo
 
@@ -42,6 +42,7 @@ from alpha_bot.execution.base import (
 
 NY = ZoneInfo("America/New_York")
 T = TypeVar("T")
+ORDERS_PAGE = 500     # Alpaca's max `limit` for GET /v2/orders
 
 
 class LiveBrokerRefused(RuntimeError):
@@ -299,15 +300,30 @@ class AlpacaBroker:
 
         out: dict[str, OrderInfo] = {}
         until: datetime | None = None
-        while True:   # page backwards (max 500 per request)
-            req = GetOrdersRequest(status=QueryOrderStatus(status), limit=500, after=after, until=until,
+        while True:   # page backwards (max ORDERS_PAGE per request)
+            req = GetOrdersRequest(status=QueryOrderStatus(status), limit=ORDERS_PAGE, after=after, until=until,
                                    direction=Sort.DESC, nested=False)
             rows = self._call("get_orders", lambda r=req: self.client.get_orders(r))
+            new = 0
             for o in rows:
-                out[str(o["id"])] = parse_order(o)
-            if len(rows) < 500:
+                oid = str(o["id"])
+                new += oid not in out
+                out[oid] = parse_order(o)
+            stamps = [t for t in (_ts(o.get("submitted_at")) for o in rows) if t is not None]
+            if len(rows) < ORDERS_PAGE or not stamps:
                 break
-            until = min(_ts(o["submitted_at"]) for o in rows)
+            oldest = min(stamps)
+            # Coverage audit F2: the next page normally ends 1 µs AFTER the oldest timestamp seen, so orders
+            # sharing that timestamp that didn't fit are re-read whether Alpaca's `until` is exclusive or inclusive
+            # (overlap, de-duplicated by id above). A page with no new id means a full page sits on one timestamp:
+            # step to `until = oldest` once (moves past it if `until` is exclusive), and stop if that doesn't help
+            # either. Only orders beyond a full page on ONE timestamp can be missed (today: < 20 orders per run).
+            if new == 0:
+                if until == oldest:
+                    break
+                until = oldest
+            else:
+                until = oldest + timedelta(microseconds=1)
         return sorted(out.values(), key=lambda o: (o.submitted_at or datetime.min.replace(tzinfo=NY)))
 
     def get_order_by_client_id(self, client_order_id: str) -> OrderInfo | None:

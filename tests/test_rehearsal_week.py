@@ -397,7 +397,8 @@ class Desk:
             m = (multiplier or {}).get(s, 1 if s == "slot9" else None)
             c = (cash or {}).get(s, 100_000.0 if s == "slot1" else 1_000_000.0)
             brokers[s] = FakeBroker(cash=c, now=clock.now, assets=_assets(w), holidays=w.holidays,
-                                    margin_multiplier=m, fill_model=fm)
+                                    margin_multiplier=m, fill_model=fm,
+                                    account_number=CFG.slots[s].account if s in CFG.slots else None)
         return cls(root, w, clock, RehearsalData(w, clock), brokers)
 
     # ---------------------------------------------------------------- clock
