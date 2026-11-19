@@ -157,6 +157,9 @@ forward-only, **P4** = noted, don't spend on it now. "Edge" means honest after-c
   storage of a few MB/day. Must snapshot with a fetch timestamp so tests are point-in-time.
 - **Next action:** a short design note (which files, schedule, storage path, retention) and a `data/archive_*.py`
   collector per source; register nothing yet. Start with the IBKR borrow file and FINRA short volume (cheapest).
+- ✎ **2026-11-18 done:** `data/forward_archive.py` (FINRA CNMS short volume, EDGAR Form 144 index, SPDR ETF shares
+  outstanding) in the monitor beside borrow fees; Alpaca options skipped (needs keys in a keyless step: Jeff item);
+  design, dates and what each unblocks → [forward-data-archive](forward-data-archive.md).
 
 ### G6 (P2) · One missing veto-overlay class blocks three queued ideas
 

@@ -139,5 +139,5 @@ def test_monitor_step_is_fail_soft_inert_safe_and_committed():
     assert run.index("exit 0") < run.index("python -m")
     assert "timeout 50 " in run and run.rstrip().endswith("|| true")
     assert '--out "$OUT/data/forward/borrow_fees"' in run
-    assert runs[i_commit].rstrip().endswith("data/forward/borrow_fees")             # same commit as the monitor
+    assert " data/forward/borrow_fees" in runs[i_commit]                           # same commit as the monitor
     assert all(s.get("env") is None or not any("secrets." in str(v) for v in s["env"].values()) for s in [step])
