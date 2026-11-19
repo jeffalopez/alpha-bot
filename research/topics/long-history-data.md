@@ -107,8 +107,11 @@ What explains the gaps (checked against raw bars and dividend records):
   **XLF's adjusted bars ignore the 2016-09-19 XLRE spin-off** (a fake −17.8% day, CAGR −282 bp/yr;
   Yahoo treats the spin-off as a price adjustment and is continuous), and **EWA has a bad
   2019-03-06 print** (+10.0%, then −9.3% the next day). Large March-2020 one-day gaps (EWZ 922 bp,
-  XLE 577 bp, MDY 318 bp) are the known SIP-close timing noise; two-day sums agree. Any live or DEV
-  path that uses Alpaca XLF across 2016-09 needs a repair first (ISSUES → Known bugs).
+  XLE 577 bp, MDY 318 bp) are the known SIP-close timing noise; two-day sums agree. **Repaired
+  2026-11-18** in every Alpaca loader (`data/corporate_actions.KNOWN_BAR_PATCHES`, applied by `BulkBars` and
+  `AlpacaDataSource` after the split repair): XLF's 2016-03-18, 06-17 and 09-19 ex-date returns are set to the
+  official ones (CAGR gap vs Yahoo −282 → +8 bp/yr), EWA's 2019-03-06 close to the official 21.41-equivalent.
+  Their March-2020 late prints remain (the generic late-print class, `data/panel_fixes.py`).
 - Bond ETFs: 5–18 bp one-day differences on a few ex-dates (dividend timing).
 
 **Proxies for pre-inception history** (`extend=True`, Yahoo tickers), with tracking measured
