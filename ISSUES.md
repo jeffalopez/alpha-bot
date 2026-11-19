@@ -31,6 +31,10 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
   going to widen the gap.** Never "done": each session with no direct ask picks the top item from the improvement
   queue (gap analysis G5+, long-history reruns of near-misses, implementation-change track), under §6 rules unchanged.
 
+- 2026-11-18: **GTAA-5 closed as a duplicate, no run, 0 trials** (Claude): Faber's 5-ETF 10-month-SMA sleeve is a
+  lookback/weighting variant of the tested etf_trend family (4 of 5 assets in R3-2, VNQ in R5-1); no free DBC proxy
+  before 2006, so every reachable window is already seen → [check](research/results/gtaa5-duplicate-check.md).
+
 - 2026-11-19: **Long-history near-miss re-tests (LH family): C3 growth-trend closed, GP underpowered, TM-B momentum
   winners to an investable-implementation test** (Claude). One pre-registered run on unseen 1927–92 data
   ([results](research/results/long-history-near-misses.md)). A long-history pass on a published anomaly is evidence the
