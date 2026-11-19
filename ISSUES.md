@@ -179,9 +179,7 @@ Newest first, one line each; the full text is behind each [full] link. 2026-11-0
   `sb3_superbot`'s virtual record and slot5's 3× fills look sound. Re-point slot2-as-stock-slot tests to slot3/6:
   test_rehearsal_monday/_week/_scenarios, test_fallback, test_slots, test_local_dryrun, prewarm slot2
   (paper-trade.yml, test_budget, test_research_budget_safety); then a local dry run of slot2.
-- [ ] **FWD-AI-2 follow-ups** (routine live; next400 score PRs merging since 11-14): extend weekly maintenance 5b to it.
-  Refresh `next400_us_*.csv` with every `top100_us_*.csv` refresh (`--exclude`, prereg §4.1). Before 2027-06-01:
-  a readout script for the IC/IR/SPA bars of both preregs.
+- [ ] **FWD-AI-2 follow-up**: refresh `next400_us_*.csv` with every `top100_us_*.csv` refresh (`--exclude`, prereg §4.1).
 - [ ] **Build `scripts/forward_exam.py` before session 126 (2027-05-05)**: it implements
   `research/prereg/forward_exam_2026-11.md` §5–§8 exactly (research re-run on total-return bars, dividends
   added back to paper, block vol by SPY regime, B4 episodes, one-sided C test). Test it on synthetic data. It may
@@ -193,9 +191,6 @@ Newest first, one line each; the full text is behind each [full] link. 2026-11-0
 
 ### Ops, monitoring and workflows
 
-- [ ] **slot5 fund-closure contingency, rest** (weekly scout 2026-11-15): add a cheap EDGAR full-text check for 497
-  liquidation supplements naming slot5's five funds to weekly maintenance (early warning only; the fallback itself is
-  tested, Done 2026-11-18).
 - [ ] **DSR variance is dominated by the intraday rows** (Sharpe −2.6 … +0.2), so DSR ≈ 0 for any daily ETF/stock
       trial. `trial_stats()`: apply the decided variance rule (daily-return rows only) and consider per-family
       variance (keep N global). Needs a written decision before the next DSR-based verdict
@@ -278,6 +273,17 @@ Moved there on 2026-11-08: lease contention fix, items dated 11-01..11-04.
 Moved there on 2026-11-12: post-open 09:42 dispatch, weekly review 11-06, late-cron cut, duplicate monitor removed.
 Moved there on 2026-11-18: fixed Known Bugs (weekly-report dates, budget-RED releases, lab close entries, wide IEX quotes, EW band/DEEPHIST, monitor date pin).
 
+- 2026-11-18: **AI forward-test readout** (`scripts/ai_analyst_readout.py ai|fed`, `tests/test_ai_analyst_readout.py`):
+  the exact P1–P3 (+ V2 P5 SPA_c) bars of FWD-AI-1, FWD-AI-2 and FWD-FED-1, both AI IC bars at t ≥ 3.17, D-H / D-D /
+  D-S and by-model ICs as non-verdict diagnostics; progress mode by default, `--verdict --look N` refused before the
+  look date and needs `--audit` for P4. No number changed; its readings of ambiguous rules print with every run. First
+  run (progress): clocks not started (11-30); names with s≠0 if decided today: v1 81 (needs 50), V2 265 (needs 200);
+  P3 clean (166/166 and 320/320 valid, 0 timestamp faults); FED: 1 event (11-18 minutes, E −1.0), R pending.
+- 2026-11-18: **slot5 fund-closure early warning** (`scripts/fund_closure_watch.py`, recorded-fixture tests): 5 EDGAR
+  FTS queries (fund name AND liquidation words; 497/497K plus 424B3/8-K, since UGL is a commodity pool that never files
+  497), generic User-Agent, ≤ 4 req/s. Wired into the weekly maintenance routine as step 5c (reports hits; a real
+  closure supplement goes to Needs Claude review). Step 5b already covered the next-400 score PRs (prompt of 11-06).
+  2-year back-check: only annual prospectuses, no closure.
 - 2026-11-18: **B1 deployment row recorded** (`research/deployments.csv` `B1-paper-1`, release sha 9bd8a4d, BIL cash) with
   its quarterly review bands. Stress block-length check (`reports/stress/spy_voltarget_block63/_block126.md`): B1's p99
   drawdowns barely move vs 21-session blocks (63d −19.5%, 252d −29.5%, 756d −38.6…−40.0%), but the real 2000–02 fall
