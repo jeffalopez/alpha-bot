@@ -1,6 +1,6 @@
 # Survivorship and Alpaca's historical universe
 
-> **Last reviewed:** 2026-11-01 · **Re-verify by:** 2027-04-30
+> **Last reviewed:** 2026-11-18 · **Re-verify by:** 2027-04-30 (2026-11-18 section: 2027-05-18)
 > **Grade summary:** A (hands-on probes, re-probed 2026-11-01)
 > **Related slots:** slot2, slot3, slot6 (stock universes)
 > Part of the research knowledge base: read [RESEARCH.md](../../RESEARCH.md) first; conventions in [research/README.md](../README.md).
@@ -189,7 +189,61 @@ Terms: public US government data, free to use; declared User-Agent required.
     foreign issuers (Section 16 exempt: SHPG, ADRs), names with no Alpaca bars at all, and
     names whose Alpaca record is non-common by today's metadata. Example: **ET (Energy
     Transfer, "Common Units") is excluded by the `_NOT_COMMON` "Units" rule**, so it's
-    missing after 2018-10 (ETE covers it before that). That's a pre-existing filter issue.
+    missing after 2018-10 (ETE covers it before that). That's a pre-existing filter issue. *✎ 2026-11-18: fixed for future builds ([below](#research-defaults-delisting-haircut-by-end-reason-mlp-units-share-counts-2026-11-18)).*
 
 Sources: direct API probes (`/v2/assets`, `/v2/stocks/bars`, `/v1/corporate-actions`) on
 2026-10-31. Code in `src/alpha_bot/data/bulk.py` and `data/universe.py`.
+
+## Research defaults, delisting haircut by end reason, MLP units, share counts (2026-11-18)
+
+**Researched:** 2026-11-18 (code + cached data + 2 SEC probes; Shumway figures from a fresh search) ·
+**Re-verify by:** 2027-05-18 · By Claude.
+
+- **Delisting haircut by end reason (A, code).** `backtest/delisting.apply_delisting_haircut` already took an
+  optional EDGAR classifier (SM-1 uses it). It now also takes `haircut_by_reason`; `EDGAR_HAIRCUTS` = **55% for an
+  8-K Item 1.03 bankruptcy**, 30% (`DEFAULT_HAIRCUT`) for the price / Q-ticker / known-bankruptcy rules without a
+  mapped reason, 0 for a merger. `edgar_end_reason` is the fail-soft lookup. Why 55%: Shumway-Warther (JF 1999)
+  find that a −55% return corrects CRSP's missing performance-related Nasdaq delisting returns; Shumway (JF 1997)
+  shows those returns are large and negative on NYSE/AMEX too (B: abstracts read; the often-quoted NYSE/AMEX "−30%"
+  is the source of our default but was not re-found in the abstract, unverified). A bankruptcy confirmed by an
+  8-K is the clearest performance delisting, so it gets the Nasdaq-size haircut; SIVB's last print ($106) shows a
+  last listed price can be far above recovery.
+- **Decision (Claude): every NEW pre-registration on Alpaca stock panels uses the v2 survivorship build and the
+  EDGAR haircut** (`load_universe(n, tag="v2")` / `tag="v2_2000"`; prereg front-matter
+  `data: {source: alpaca_universe, universe_size: 500, universe_tag: v2, delisting: edgar}`, read by the research
+  runner through `research.load_research_panels(tag=, delisting=)`). Why: v2 adds the EDGAR dead tickers (the
+  2016–17 top-500 gap, the large top-1000/2000 gap) at no cost, and an end-reason haircut is strictly better
+  evidence than the price rule. **The code defaults stay v1 / uniform 30%** so every logged registry row and
+  every paper slot's evidence reproduces bit for bit; switching the default would silently change every rerun.
+  A rerun of an old spec keeps its old data; only new hypotheses get the new defaults.
+- **MLP "Common Units" fixed (A, code + Alpaca asset list 2026-11-18).** `_NOT_COMMON`'s blanket `\bUnits?\b`
+  dropped ET (Energy Transfer LP Common Units) after 2018-10 and every other MLP/LLC whose common equity trades
+  as units. Units are now allowed when they are "Common Units", "Limited Partnership Units", "Units representing
+  limited partner interests" or an LP/LLC's "Class A Units"; SPAC units, IPO units, trust units, equity-unit
+  bundles and preferred units stay excluded. On today's asset list this re-admits 14 active (ET, PAA, PAGP, SUN,
+  USAC, ARLP, KRP, BIP, OZ, ...) and 13 inactive names. Effect: future universe builds only; the cached builds
+  (and every logged result) are unchanged until a universe is rebuilt.
+- **Still invisible (documented limits, no cheap fix):** banks that file with bank regulators rather than the
+  SEC (FRC, SBNY: no EDGAR filings at all, so no end reason; the price rule and `KNOWN_BANKRUPTCIES` cover the big
+  ones) and same-ticker bankruptcy emergences (CHK 2021, OAS, WLL: one continuous Alpaca series and one EDGAR
+  (ticker, CIK) across the equity cancellation). A fix would need a CRSP-style delisting file (paid) or a
+  hand list; `KNOWN_BANKRUPTCIES` is that hand list for large names.
+- **Share counts (A, probe + cached data).** In the top 1000 of the v2_2000 build (DEV, every 3rd month-end)
+  12% of instrument-months have no cover-page `shares_out`: 81 foreign 20-F/40-F filers (711 of 27,558) and 235
+  domestic names (2,602), mostly multi-class filers (META, MA, V, BRK, CMCSA, UPS, F, LEN, NKE, FOXA, Z, UA...).
+  companyfacts drops dimensional facts; a probe of META's 2026-10 10-Q confirms the per-class
+  `dei:EntityCommonStockSharesOutstanding` (Class A 2,214M, Class B 342M) is in the filing's XBRL instance
+  (`*_htm.xml`), reachable under SEC fair access (2 requests per filing, about 1 MB each). **Not built:** the 235
+  names × ~28 periodic filings 2016–22 ≈ 13k requests and several GB, and pre-2019 filings use a different
+  instance layout. A *total* share count is already reachable from companyfacts:
+  `WeightedAverageNumberOfSharesOutstandingBasic` (all classes), the fallback R2-1 (`round2.share_events`) and
+  TMB-I use. Per-class counts only matter for class-level caps (BRK.A vs BRK.B), which no signal needs. **20-F /
+  40-F filers report ordinary shares, not ADSs** (the ADS ratio is not in companyfacts), so their caps are off by
+  the ratio: exclude them (as TMB-I does; they are outside CRSP share codes 10/11 anyway). The cap sanity checks
+  TMB-I wrote (cap in [$50M, $4T]; median dollar volume between 0.01% and 50% of cap, which catches 1,000× unit
+  errors like VSLR 2020-08) and the foreign-filer test now live in `data/share_counts.py` for every cap-based
+  signal.
+
+Sources (2026-11-18): [Shumway 1997, JF 52(1)](https://econpapers.repec.org/RePEc:bla:jfinan:v:52:y:1997:i:1:p:327-40) ·
+[Shumway & Warther 1999, JF 54(6)](https://ideas.repec.org/a/bla/jfinan/v54y1999i6p2361-2379.html) · EDGAR Archives
+filing index + instance probe (META 0001628280-26-066773) · Alpaca `/v2/assets` (paper keys, read-only).

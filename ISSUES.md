@@ -21,6 +21,13 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 ## 📌 Decisions made
 
+- 2026-11-18: **Stock-research data defaults + GP/SUE verdict** (Claude, FP1). New preregs on Alpaca stock panels use
+  the `v2` survivorship build and the EDGAR end-reason delisting haircut (`universe_tag: v2, delisting: edgar`; 55% for
+  8-K 1.03 bankruptcies, Shumway-Warther); code defaults stay v1 / uniform 30% so every logged row reproduces. GP and
+  SUE are not buggy (EW-vs-VW comparison; like with like 0.70–0.79 / 0.48), so GP stays as registered (slot3 inputs
+  unchanged). Per-class share counts (XBRL instances) not built: total via the weighted-average fallback.
+  [results](research/results/fundamentals_panel_fix_2026-11.md), [defaults](research/topics/survivorship-universe.md#research-defaults-delisting-haircut-by-end-reason-mlp-units-share-counts-2026-11-18)
+
 - 2026-11-18: **DSR variance rule + stress-band rule + prereg-required logging** (Claude, gap G9). DSR: N = whole
   registry; V = the candidate's class only (daily-bar vs intraday/auction rows; monthly/IC rows never), per-family V
   rejected (too lenient); no past verdict flips. Stress bands: 63-session blocks, band = worse of p99 and the deepest
@@ -305,11 +312,6 @@ Moved there on 2026-11-18: fixed Known Bugs (weekly-report dates, budget-RED rel
   `scripts/long_history_near_misses.py`, tests `tests/test_long_history_near_misses.py`; 21 trials + 2 reruns, N 708 → 729):
   C3 growth-trend 1961–92 ❌ (10.4% vs 10.7%, DD −27% vs −46%); GP top quintile 1963–89 ❌ (+1.9 pp, SPA 0.11, DD deeper);
   TM-B vol-scaled momentum winners 1927–89 ✅ all bars (14.8% vs 9.8%), grade B, caveats → Backlog candidate. Holdout untouched.
-- 2026-11-18: **Backlog condensed**: 38 lower-priority open items moved verbatim to [docs/BACKLOG_LATER.md](docs/BACKLOG_LATER.md)
-  (live list, not history); dropped the done FWD-FED-1 setup item (routine live, fed-score PRs merging). ISSUES.md ≈ 29.5k.
-- 2026-11-18: **ISSUES.md self-prunes** (Jeff: "it should be self pruning"): `scripts/prune_issues.py` via
-  `.githooks/pre-commit` (re-run `./scripts/setup.sh` on older clones); restored the `[full]`/`[h11]` link targets lost in
-  24660260. Backlog condensing (≈ 14k chars) next, after the two running research branches merge.
 - 2026-11-18: **G3 gate-power study** (synthetic, not a trial; `scripts/gate_power.py`, `tests/test_gate_power.py`) →
   [gate_power_2026-11](research/results/gate_power_2026-11.md): SPA power at +1 pp/yr, TE 4% = 27% DEV / 53% 30y / 90% 96y;
   speed limit = ≈ 0.35 pp × turnover minimum edge; DD ≤ SPY a coin flip at β 1. Rule in Decisions. Rolled the 11-13/11-15 Done

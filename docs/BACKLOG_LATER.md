@@ -2,6 +2,8 @@
 
 > Moved out of ISSUES.md on 2026-11-18 so the file read every session stays short. These items are live, not history:
 > pull one back into ISSUES.md → Backlog when it becomes the next thing to do, and delete it here when done.
+> Closed 2026-11-18 (FP1, research/results/fundamentals_panel_fix_2026-11.md): fundamentals cache rebuild, survivorship
+> follow-ups, share counts, GP/SUE check.
 > `[full][o11]` links point to `docs/history/done-2026-11.md#full-text-of-open-items-condensed-in-issuesmd`.
 
 ### Forward exam and go-live
@@ -56,21 +58,11 @@ None open (the last one, own-research audit (e) `validation spa --window`, done 
 - [ ] Fill `sharpe_excess` for the 161 registry rows without saved returns (older stock/intraday trials, monthly osap/deephist rows) only if a decision needs them: it takes deterministic `rerun`s, not new trials. (2026-11-01: the 171 rows *with* saved returns were backfilled; provenance in `research/trials_corrections.csv`.)
 - [ ] **Pro process upgrade still open** (research/topics/practitioner-lessons.md → professional quant funds):
       marginal-contribution admission for new sleeves. (Prereg enforced by `log_trial`: done 2026-11-18.)
-- [ ] Rebuild `data/cache/fundamentals_panel_dev.pkl` (and anything derived from it) after the
-      `fundamentals_panel` staleness fix merges: the cached copy has stale values in 3,519 of
-      91,449 rows (478 tickers) that `fundamentals_as_of` would have NaN'd.
 
 ### Data quality (full text: [open items][o11])
 
-- [ ] Survivorship: wire `delisted.end_reason()` into `backtest/delisting.py`; decide when research defaults to
-      `load_universe(tag="v2")`; fix `_NOT_COMMON` rejecting MLP "Common Units"; bank-only registrants and
-      same-ticker bankruptcy emergences are still invisible (research/topics/survivorship-universe.md).
-- [ ] Share counts missing for multi-class and 20-F filers (needs XBRL instance facts); matters for value-weighted
-      or turnover signals.
 - [ ] Event harness gaps: PIT CIK→ticker for unmapped 13D subjects (36%), delisting haircut in CARs, every FTS
       document per 10-K.
-- [ ] **GP and SUE implementation check** (corr with the academic legs 0.16 / 0.17 vs ≥ 0.3 expected): GP coverage,
-      financials exclusion (the SUE lag/EPS part was answered by E-PEAD8K).
 
 ### Exploration ideas (each needs its own prereg; none urgent; full text: [open items][o11])
 
@@ -81,7 +73,8 @@ None open (the last one, own-research audit (e) `validation spa --window`, done 
       Never re-test on DEV.
 - [ ] E2 (ChronoBERT Lazy Prices 2.0; research/topics/ai-ml-prediction.md → Frontier AI/ML); Lazy Prices phase 2
       (10-Qs, 10-K/A) as a new prereg.
-- [ ] Stock selection: an 8-K-timed SUE (forward data only); GP coverage ~57%; share-class duplicates can both be held.
+- [ ] Stock selection: an 8-K-timed SUE (forward data only); share-class duplicates can both be held. (GP coverage:
+      checked 2026-11-18, 71% of non-financials, financials excluded by design; `gp_sue_diagnostics.gp_fixed` adds 2 pts.)
 - [ ] SCV-1 follow-up (grade B): international check done 2026-11-01 (SCV-INTL ❌ narrow FAIL, pooled t 1.96;
       [scv_intl](research/results/scv_intl.md)); only forward paper data remain unseen. Equity-leg tilt choice, not a slot.
 

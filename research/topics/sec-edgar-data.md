@@ -150,6 +150,11 @@
   - Correction: the submissions JSON holds "at least one year **or** 1,000 filings, whichever is more", not
     "about the last 1,000" (**B**). The bulk `companyfacts.zip` and `submissions.zip` are rebuilt nightly
     at about 03:00 ET (**B**). The API updates in under a minute.
+- *✎ 2026-11-18 (FP1, **A**, own data):* the DEV fundamentals caches were rebuilt with the staleness-fixed
+  `fundamentals_panel` (3,519 of 91,449 rows had kept > 15-month-old values; 0.3–0.6% of ranked cells changed); no
+  verdict changed. Companyfacts has no dimensional facts: per-class share counts (META A/B, ...) are only in each
+  filing's XBRL instance (`*_htm.xml`, probed) → [fundamentals_panel_fix_2026-11](../results/fundamentals_panel_fix_2026-11.md),
+  [survivorship-universe → share counts](survivorship-universe.md#research-defaults-delisting-haircut-by-end-reason-mlp-units-share-counts-2026-11-18).
 
 Sources: [arkolith EDGAR API guide](https://arkolith.com/blog/sec-edgar-api-guide) ·
 [edgartools docs](https://edgartools.readthedocs.io/en/latest/configuration/) ·

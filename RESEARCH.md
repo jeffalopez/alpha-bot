@@ -57,16 +57,12 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
 
 - 2026-11-19: TMB-I investable TM-B (VW momentum decile of the PIT top 1000 × vol brake, DEV): tracks French `Hi PRIOR` (corr 0.95) but ❌: 6.7% vs SPY 10.4%, SPA 0.39 → [tmb-investable](research/results/tmb-investable.md) (C).
 - 2026-11-19: EFR-1 sector-SPDR flow reversal (2006–22, 12 trials) ❌: −0.78 pp/yr vs SPY, SPA 0.73, IC ≈ 0 → [etf-flow-reversal](research/results/etf-flow-reversal.md) (A).
+- 2026-11-18: FP1 data quality (own data, no web except 2 delisting papers): staleness-fixed fundamentals caches → 65 reruns, **no verdict changed** (A1 +0.005, SM-1 −0.002 Sharpe); GP/SUE "0.16/0.17" was EW-vs-VW, like-with-like 0.70–0.79 / 0.48 → [fundamentals_panel_fix](research/results/fundamentals_panel_fix_2026-11.md) (A); new preregs use v2 + EDGAR end-reason haircut → [survivorship-universe](research/topics/survivorship-universe.md#research-defaults-delisting-haircut-by-end-reason-mlp-units-share-counts-2026-11-18).
 - 2026-11-18: GTAA-5 (Faber 5-ETF trend) closed as a duplicate of the etf_trend family, no run: no free DBC proxy before 2006, every reachable window already seen → [gtaa5-duplicate-check](research/results/gtaa5-duplicate-check.md) (C).
 - 2026-11-19: LH long-history near misses (one prereg'd run, unseen 1927–92): C3 growth-trend ❌, GP long leg ❌ (+1.9 pp, SPA 0.11, DD deeper), TM-B vol-scaled momentum winners ✅ all bars (+4.6 pp/yr, t 2.9) but lost at period costs and decays after 2008 → [long-history-near-misses](research/results/long-history-near-misses.md) (B).
 - 2026-11-18: audit follow-ups closed (from RESEARCH/repo, no web search): Alpaca account mode + 2026-10 liquidity facts → [alpaca-accounts-liquidity](research/topics/alpaca-accounts-liquidity.md) (B/A); LAB-TME-C confirmation registered (forward 2026-12 → 2029-11) → [prereg](research/prereg/lab_tme_confirm.md); E-13D/CL-1/tech links: no archive needed → [forward-data-archive](research/topics/forward-data-archive.md#ideas-that-need-no-archive-decided-2026-11-18).
 - 2026-11-18: G5 forward archive (fresh search + live files): FINRA short volume, EDGAR Form 144 index, SPDR ETF shares outstanding saved daily (monitor); SPDR funds DO have free shares history (✎ sweep #12); Alpaca options added same day (Jeff OK'd the key; free indicative feed has IV + greeks, OPRA 403, no free IV history) → [forward-data-archive](research/topics/forward-data-archive.md) (A facts).
 - 2026-11-18: gate power (G3, own simulation, synthetic, not a trial): a real +1 pp/yr edge at TE 4% passes SPA ≈ 27% on DEV, 53% on 1993+, 90% on 1926+; DEV fails say little below ≈ 2 pp/yr; return claims need ≥ 30y; implementation changes get a non-inferiority bar → [gate_power_2026-11](research/results/gate_power_2026-11.md) (A arithmetic / B model).
-- 2026-11-15: regret profile (G1, descriptive): B1 trails SPY ~75% of windows by ~0.3 pp/yr; core trails ~2/3 by 1–3 pp/yr, DD −17% vs −51%; growth beats SPY ~2/3 of 5y windows, ≈ same-risk mix → [regret_profile_2026-11](research/results/regret_profile_2026-11.md) (C).
-- 2026-11-15: weekly scout (risk/allocation/LETFs; fresh search, primary SEC + Fed docs): rule 18f-4 caps new LETFs at 2×;
-  slot5's UPRO/TMF/TYD are grandfathered 3× and can't be replaced by a new 3× fund (A); no closure notice found; Fed FSR
-  2026-11 flags stock + long-bond sell-off risk (A facts); vol/LETF/trend papers C; no drafts → [leverage-costs-taxes](research/topics/leverage-costs-taxes.md#weekly-research-scout-2026-11-15-focus-risk--allocation--trend--vol-targeting--leveraged-etfs).
-- 2026-11-14: gap analysis: signal coverage near saturated (long-only ≈ 0 after costs); biggest gaps are goal framing, IRA vs taxable, gate power and real execution → [gap-analysis-2026-11](research/topics/gap-analysis-2026-11.md) (B/C).
 
 ## Current conclusions
 
@@ -131,8 +127,8 @@ we have is A on return or Sharpe.
     [leverage-costs-taxes](research/topics/leverage-costs-taxes.md#leveraged-etfs-for-the-cores-legs-funds-fees-inception-data-quality)
 20. **A** · 2026-11-01 · Alpaca has prices for delisted names (survivorship-free backtests possible) but not the
     historical *list* or delisting returns; SIP daily history starts 2016-01-04. Its adjusted bars miss many
-    spin-offs, and its daily close is sometimes a late print; research uses the `dq1` fixed panels →
-    [survivorship-universe](research/topics/survivorship-universe.md)
+    spin-offs, and its daily close is sometimes a late print; research uses the `dq1` fixed panels; new preregs
+    (2026-11-18) use the `v2` build + EDGAR end-reason haircuts → [survivorship-universe](research/topics/survivorship-universe.md)
 21. **A** · 2026-11-01 · SEC EDGAR fundamentals and Form 4 insider data are free and point-in-time (filing date) →
     [sec-edgar-data](research/topics/sec-edgar-data.md)
 22. **A** · 2026-11-01 · Free long price history (Yahoo total return, FRED DTB3, French) supports pre-2016 ETF
@@ -242,7 +238,7 @@ Trial registry: `research/trials.csv` (N = 637 distinct by `trial_stats()` on 20
 | [long-history-data](research/topics/long-history-data.md) | Pre-2016 price sources, proxies, cross-validation | 2026-11-01 | 2027-01-31 |
 | [sec-comment-letters](research/topics/sec-comment-letters.md) | SEC comment letters (UPLOAD/CORRESP): literature, release rule, dissemination-day dating, CL-1 test (❌) | 2026-11-02 | 2027-11-01 |
 | [sec-edgar-data](research/topics/sec-edgar-data.md) | EDGAR fundamentals and insider data; Lazy Prices text-similarity data | 2026-11-01 | 2027-04-30 |
-| [survivorship-universe](research/topics/survivorship-universe.md) | Delisted names in Alpaca; historical universe build | 2026-11-01 | 2027-04-30 |
+| [survivorship-universe](research/topics/survivorship-universe.md) | Delisted names in Alpaca; historical universe build; research defaults, share counts | 2026-11-18 | 2027-04-30 |
 | [sweep_2026-11](research/topics/sweep_2026-11.md) | Whole-internet sweep 2026-11: 18 ideas ranked (grade, OOS evidence, free data, overlap, edge, runnable); short-sale-cost and smart-beta meta-evidence; queued/blocked ideas | 2026-11-03 | 2027-05-03 (LLM items); rest 2027-11-03 |
 | [forward-data-archive](research/topics/forward-data-archive.md) | G5 forward archive: free daily snapshots without free history (borrow fees, FINRA short volume, Form 144 index, SPDR ETF shares, Alpaca indicative options IV/greeks), schedule, storage, earliest test dates | 2026-11-18 | 2027-05-18 |
 | [etf-flow-reversal](research/topics/etf-flow-reversal.md) | ETF flow reversal (BDR 2021), SSGA share timing/quality, EFR-1 | 2026-11-19 | 2027-05-19 |

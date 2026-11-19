@@ -334,6 +334,11 @@ itself trailed SPY by 0.6%/yr), to strip out our EW-vs-VW size tilt.
   before anything is concluded from their DEV numbers (GP covers only ~57% of names; our SUE
   uses the late 10-Q filing date and NI instead of EPS). Our accruals and momentum legs did far
   better than the academic ones in DEV (+6.6%, +5.2%), with t < 1: noise, not evidence.
+  *✎ 2026-11-18 (implementation check, A arithmetic): not a bug. The 0.16 / 0.17 compared our equal-weight legs with
+  OSAP's value-weight file. Like with like: GP 0.70 (EW vs EW) / 0.75 (VW vs VW; 0.79 with OSAP's June formation),
+  SUE 0.48 (EW vs EW, its academic weighting). GP covers 71% of non-financials (financials excluded by design); extra
+  COGS tags + an end-date tolerance add 2 pts and change no correlation, so GP stays as registered →
+  [fundamentals_panel_fix_2026-11](../results/fundamentals_panel_fix_2026-11.md#3-gp-and-sue-implementation-check-dev-diagnostics-nothing-logged).*
 - **Round 2 implication:** the long-only "top quintile of a cross-sectional anomaly" approach
   has had no detectable large-cap edge since ~2005, so tweaking the composite is unlikely to
   produce a holdout winner. Keep B1 as the round-1 candidate. If stock selection is revisited,
