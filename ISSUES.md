@@ -181,10 +181,21 @@ Newest first, one line each; the full text is behind each [full] link. 2026-11-0
   test_rehearsal_monday/_week/_scenarios, test_fallback, test_slots, test_local_dryrun, prewarm slot2
   (paper-trade.yml, test_budget, test_research_budget_safety); then a local dry run of slot2.
 - [ ] **FWD-AI-2 follow-up**: refresh `next400_us_*.csv` with every `top100_us_*.csv` refresh (`--exclude`, prereg §4.1).
-- [ ] **Build `scripts/forward_exam.py` before session 126 (2027-05-05)**: it implements
-  `research/prereg/forward_exam_2026-11.md` §5–§8 exactly (research re-run on total-return bars, dividends
-  added back to paper, block vol by SPY regime, B4 episodes, one-sided C test). Test it on synthetic data. It may
-  not change any number. Then run the independent audit (CLAUDE.md §6) and take the single-shot verdict.
+- [ ] **Forward exam verdict** (evaluator built 2026-11-01; real-data dry run done 2026-11-18, see Done; this
+  replaces a stale "Build `scripts/forward_exam.py`" line a doc merge had restored). After the session-126 close
+  (2027-05-05): a fresh independent audit of evaluator, data and reproducibility (CLAUDE.md §6) as a committed
+  `research/audit/<YYYY-MM>_forward_exam_*.md` with the lines `Audit date:`, `Evaluator commit:`, `Candidates:`,
+  `Audit verdict: CLEARED`; then `scripts/forward_exam.py verdict --candidate <b1|core|growth> --single-shot` once per
+  candidate (refused before 2027-05-06); log each in RESEARCH.md and Decisions (§8.5). Before then: rerun `status`
+  monthly (read-only). Explanations for A5 fills > 25 bps and A6 disagreements go here or in docs/history with the
+  order id or `slotN YYYY-MM-DD`; the 2026-11-02 day-0 fills already need them (OPG-expiry artifact, exam notes):
+  slot1 `ab-20261102-slot1-448013-SPY-bp`, slot8 `…-028f07-EFA-bp`/`-SPY-bp`, slot5 11 fills (see the status output).
+- [ ] **Forward exam: prereg ambiguities for the auditor** (2026-11-18 check against §5–§8, no new ones found): the
+  evaluator's `AMBIGUITIES` list (19 readings, each the stricter or most literal; printed by `status` and in every
+  verdict) is the full list. The auditor must confirm or reject each before the verdict; none may be re-read after a
+  forward result is seen. Top ones: ≥ 3 executed rebalances applied to all candidates (§8.1 names B1); A2 read at the
+  window end; A4 fails a fill without an official open; A5/A6 "explained" = order id / `slotN date` in ISSUES.md or
+  docs/history; B4 day-0 close may be the peak.
 - [ ] Review the shadow-test tracking error after ~20 paper sessions. It must be small and
       explained before any live proposal (CLAUDE.md §4).
 - [ ] **Live mode code path (only after G1, before G7):** hook 8 in `docs/GO_LIVE.md` Part F (`--live`, live
@@ -277,6 +288,17 @@ Moved there on 2026-11-18: fixed Known Bugs (weekly-report dates, budget-RED rel
   497), generic User-Agent, ≤ 4 req/s. Wired into the weekly maintenance routine as step 5c (reports hits; a real
   closure supplement goes to Needs Claude review). Step 5b already covered the next-400 score PRs (prompt of 11-06).
   2-year back-check: only annual prospectuses, no closure.
+- 2026-11-18: **Forward exam evaluator: first real-data dry run, two bugs fixed** (`scripts/forward_exam.py status`,
+  paper-reports to 11-17, 11 sessions, PROGRESS ONLY). (1) Holdings were baseline + every fill, but the engine's
+  `baseline` is the broker count AFTER those fills: positions doubled, so B3 showed false 197% gross / SPY > 100% and
+  dividends would have doubled. Now baseline − earlier fills (`paper_adjust.start_from_baseline`, also fixes the same
+  latent fallback in paper_adjust; no report used it yet). (2) A same-day run died on HTTP 403 (SIP bars for today):
+  data now ends yesterday. Added `--as-of`/`--paper-root`, `--single-shot` (required for verdict/review), a 2027-05-06
+  calendar floor read from the prereg, ambiguities in the status output, and `golive_verdict` (G1 read
+  `ops/golive.py` expected; verdict JSONs use `result`, so G1 could never have passed). No number or rule changed.
+  Readings so far (not scored): A1–A3, A6, C, B3 inside for all three; A7 slightly above for B1 (1.86% vs 1.5%) and
+  core (1.77%); A4 core 10 / growth 11 bps (post-open fills); growth A1 3.0%, A7 10.7%, B2 25.8× on 11 sessions;
+  A5 needs written explanations of the day-0 fills. Tests +6 (`tests/test_forward_exam.py`, `test_paper_adjust.py`).
 - 2026-11-18: **Fixed: pre-open sizing mixed two price times** (was "Needs Claude review"). Root cause: the pre-open
   plan took equity from the broker's `acct.equity` (marked at the extended-hours price) while weighing holdings at
   the decision close, so after an up evening a slot's weight read low (slot9: ~$14–15k SPY top-ups on 11-04/09/11 at
