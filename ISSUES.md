@@ -123,9 +123,6 @@ Newest first, one line each; the full text is behind each [full] link. 2026-11-0
       #1, `docs/GO_LIVE.md` Part C). Nothing to do until go-live; click-by-click steps: [full][o11]
 - [ ] **Optional, low priority:** a deploy key that can only touch this repo for the Mac, and a data-only paper
       account (keys `ALPACA_DATA_*`) for price reads that use slot1's trading keys today. [full][o11]
-- [ ] **Optional, low priority (G10 options archive):** OK to give the forward-data archive a read-only Alpaca data key
-      (one slot's, or the `ALPACA_DATA_*` account above) for a daily SPY + large-name implied-vol/skew snapshot? The
-      archive step is keyless today; a key there is a credential change. Free; without it G10 stays blocked.
 - [ ] **Risk tolerance & eventual live capital** (e.g. "max $X, stop if down Y%").
 - [ ] **Account setting (from the data/broker audit, Known Bugs #2):** whether to set `no_shorting=true` on the paper
       accounts as a broker-side backstop. Account settings need Jeff (CLAUDE.md §3).
@@ -230,9 +227,6 @@ Everything else open (audits, data quality, tax, scaling, budget, ops chores, ex
       around 0.99; 11-11: equity 993,273 vs `last_equity` 984,847 = cash + qty × close). Harmless on paper (OPG
       expired, post-open found nothing). Fix idea: plan on cash + Σ qty × prices (or `last_equity`); decide vs
       capital cap, `equity_adj` and shadow parity, then test on all slots.
-- [ ] **`research/ai-scores-2026-11-13` has no PR** (3 filings; diff = one new score file + the inbox line; validator
-      OK): `merge-scores` and step 5b only act on PRs. Open a PR (or merge) before the 11-30 decision, and find why
-      the routine skipped PR creation.
 
 ## 🐛 Known Bugs
 
@@ -282,6 +276,23 @@ Moved there on 2026-11-02 (merge-scores session): close-review dashboard fixes, 
 Moved there on 2026-11-08: lease contention fix, items dated 11-01..11-04.
 Moved there on 2026-11-12: post-open 09:42 dispatch, weekly review 11-06, late-cron cut, duplicate monitor removed.
 Moved there on 2026-11-18: fixed Known Bugs (weekly-report dates, budget-RED releases, lab close entries, wide IEX quotes, EW band/DEEPHIST, monitor date pin).
+
+- 2026-11-18: **G10 options archive** (Jeff approved the key 2026-11-18): `forward_archive` source `options` saves
+  Alpaca's free *indicative* chain (bid/ask, sizes, last trade, day volume, Alpaca's Black-Scholes IV + greeks) for
+  SPY, QQQ, IWM, TLT + 14 large names, next 2 monthly expiries (DTE ≥ 14), strikes ±20% of the IEX spot →
+  paper-reports `data/forward/options/<date>.csv.gz` (live test: 2,560 rows, ~100 KB, 17 s; OPRA = 403, not
+  signed/paid). New monitor step "Options archive" holds slot4's pair as `ALPACA_DATA_*` (only that step; the
+  keyless archive step stays keyless; one account per job kept); fail-soft, 100 s cap. Tests extended
+  (`test_security`, `test_slots`, `test_forward_archive`). Release verification covers the monitor.yml change.
+  Earliest G10 test ≈ 2028-11 (24 months, weak prior).
+- 2026-11-18: **Orphan score branches** (`research/ai-scores-2026-11-13` pushed, no PR): the routine logs aren't
+  kept, so the exact failure is unknown; the gap is structural: PR creation was a single unretried last step, and
+  nothing downstream looked at branches (only PRs). Fix: (1) `merge-scores` now opens a PR for a `research/<kind>-<date>`
+  branch ≤ 30 days old that has no PR in any state and whose file isn't on main, only after the same `check`
+  (score-only diff + validator), then merges it through the normal path, re-checked; a closed PR is never reopened;
+  (2) `ai_analyst.md` / `fed_reader.md` step 6: always run after a push, retry 3× (idempotent), report "PR not
+  opened". No routine update needed: all three score routines read their instructions from origin/main at run time
+  (checked 2026-11-18).
 
 - 2026-11-18: **B1 deployment row recorded** (`research/deployments.csv` `B1-paper-1`, release sha 9bd8a4d, BIL cash) with
   its quarterly review bands. Stress block-length check (`reports/stress/spy_voltarget_block63/_block126.md`): B1's p99
