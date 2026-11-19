@@ -3,7 +3,9 @@
 > Moved out of ISSUES.md on 2026-11-18 so the file read every session stays short. These items are live, not history:
 > pull one back into ISSUES.md → Backlog when it becomes the next thing to do, and delete it here when done.
 > Closed 2026-11-18 (FP1, research/results/fundamentals_panel_fix_2026-11.md): fundamentals cache rebuild, survivorship
-> follow-ups, share counts, GP/SUE check.
+> follow-ups, share counts, GP/SUE check. Closed 2026-11-18 (ops round 4, ISSUES.md Done): budget first measured
+> week (profile measured), planner vs research share (planner subtracts research minutes), research rerun job (stays
+> off: reruns are Mac work, CLAUDE.md §7); "after the minutes cut" check moved to ISSUES.md Backlog (from 11-25).
 > `[full][o11]` links point to `docs/history/done-2026-11.md#full-text-of-open-items-condensed-in-issuesmd`.
 
 ### Forward exam and go-live
@@ -24,20 +26,11 @@ None open (the last one, own-research audit (e) `validation spa --window`, done 
 
 ### Ops, monitoring and workflows
 
-- [ ] **Budget:** check the first measured week in `ops/budget.json` (profile `source: measured`). Slots 8/9 are
-  already in `optional.yml`'s intraday matrix.
-- [ ] **Budget: planner vs research share:** `plan_surplus` subtracts only `ops/dispatched/` costs from today's
-  share, not research minutes already spent. The routine's 23:00 UTC slot (after the 21:30 planner) avoids a same-day
-  double share; it could never reach the reserve anyway. Optional fix: subtract research minutes in the planner.
-- [ ] **Budget: research rerun job** (`config/budget.yml` `research_rerun`, disabled): needs a runner-side copy of the DEV
-  data caches before it can reproduce `research/trials.csv` returns hashes.
 - [ ] **Paper vs live follow-ups** (`monitor/paper_adjust.py`, 2026-11-02): (1) confirm on the first pay dates that
   paper credits nothing (`/v2/account/activities?activity_types=DIV`: AWK slot2 pay 12-01, BIL slots 1/8 ≈ 12-04) and
   that the ledgers accrued them; (2) ✅ decided 11-03 (Done log, `execution/corpactions.py`); left: on the first real
   split/merger of a held name, check the engine report's `corporate_actions` block against paper_adjust's ledger; (3) at go-live
   the live shadow test (G3) must add dividends/fees to the simulator side, since live receives/pays them.
-- [ ] **Budget: after the minutes cut ships,** check a week of `ops/budget.json` (gates ~1 min, lab ~17 jobs/day,
-  `::notice::` "Self-test reused") and refresh `DEFAULT_PROFILE` from measurements.
 - [ ] **Monitoring follow-ups:**
       maintenance agent reads `health.json` and `alerts/open/`, checks `health.json` → `day` is ≤ 3 days old (the
       monitor can't see its own missed runs) and keeps crons alive (GitHub disables them after 60 idle days in

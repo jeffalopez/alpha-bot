@@ -21,6 +21,11 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 ## 📌 Decisions made
 
+- 2026-11-18: **Ops round 4** (Claude): the stock-slot prewarm is dispatched at night by the cloud dispatcher's
+  release start (no cron; never in [06:00, 12:00) ET); slot5's fund-closure watch runs in monitor.yml on Fridays (LOG
+  alerts); release verification + self-test use pytest-xdist when the release's dev lock has it; the
+  `research_rerun` optional job stays off for good (reruns are interactive work on the Mac, CLAUDE.md §7).
+
 - 2026-11-18: **Stock-research data defaults + GP/SUE verdict** (Claude, FP1). New preregs on Alpaca stock panels use
   the `v2` survivorship build and the EDGAR end-reason delisting haircut (`universe_tag: v2, delisting: edgar`; 55% for
   8-K 1.03 bankruptcies, Shumway-Warther); code defaults stay v1 / uniform 30% so every logged row reproduces. GP and
@@ -138,18 +143,9 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 Newest first, one line each; the full text is behind each [full] link. 2026-11-01 decisions: rolled to [Nov 2026][h11] on 2026-11-14.
 
 - 2026-11-03: **Actions minutes: cut waste, never genuine work** (fail-open gates; no key-holding jobs merged). [full][d11]
-- 2026-11-02: **`research_run` enabled** (SURPLUS tier only; essential decisions proven unchanged). [full][d11]
-- 2026-11-02 01:02 UTC: **First verified release promoted** (`last-green` = 3e8e8f7, run 41369707547). [full][d11]
-- 2026-11-02: **Release pipeline + review fixes and the vehicle map merged**; post-open buy leg held. [full][d11]
-- 2026-11-02: **Release pipeline adversarial review**: 1 critical (budget burn per push) + 4 high fixed, open
-  items ranked in `reports/preflight/release_pipeline_review.md`.
-- 2026-10-31: **No notifications to Jeff; the bot self-heals** (Jeff). [full][d10]
-- 2026-10-31: **Foundational decisions** (scope US stocks/ETFs, research tracks and rounds 1-2, hosting, B1 as DEV candidate, OPG execution design, hands-off, medium risk, Python, Alpaca, Claude picks strategies, one engine, paper first): one-line index in [done-2026-10][d10i], full text [full][d10]
-- 2026-10-31: earlier one-line decisions rolled to [done-2026-11](docs/history/done-2026-11.md#decisions-rolled-from-issuesmd-on-2026-11-03).
 
 ## 🙋 Needs Jeff (decisions Claude can't make)
 
-- [ ] **1-minute paste, no decision** (2026-11-18): the weekly maintenance routine can only be edited by you ([routine](https://claude.ai/code/routines/trig_01P92hg9GoMk5KUYfRbP6m83)). After step 5b add: `5c. SLOT5 FUND-CLOSURE WATCH (early warning only): run PYTHONPATH=src .venv/bin/python scripts/fund_closure_watch.py (exit 0 none, 1 filings to read, 2 a query failed) and put the result in the review's slot5 section. Only a board-approved closure/liquidation notice naming UPRO, EFO, TYD, TMF or UGL matters (prospectuses say 'may liquidate'); if one exists, add it with the link under Needs Claude review in ISSUES.md; never change slot5 yourself.` Until then a main session runs the script.
 - [ ] **Later, only at go-live for the growth book:** it holds 2×/3× daily-reset leveraged ETFs (no margin, no loan,
       but leveraged exposure: in a 1987-style crash it can lose about a third in days, like SPY, and about half in
       the worst one-day case). Whether real money may use leveraged ETFs is your call then; nothing to do now.
@@ -221,9 +217,21 @@ Newest first, one line each; the full text is behind each [full] link. 2026-11-0
   (read-only); copy each slot's "verdict if today" into the weekly review. Act only on a checkpoint verdict, at the next
   month-end rebalance (prereg §7), logged in Decisions. First: 2027-02-03.
 - [ ] **2026-12-01: slot2 → flagship SB-3** (`superbot_growth`, gold_share 0.2, scv AVUV, BIL; collar 5% as slot5) if
-  `sb3_superbot`'s virtual record and slot5's 3× fills look sound. Re-point slot2-as-stock-slot tests to slot3/6:
-  test_rehearsal_monday/_week/_scenarios, test_fallback, test_slots, test_local_dryrun, prewarm slot2
-  (paper-trade.yml, test_budget, test_research_budget_safety); then a local dry run of slot2.
+  `sb3_superbot`'s virtual record and slot5's 3× fills look sound. Test prep ✅ 2026-11-18 (stock-slot tests now
+  use slot3/6 or read the stock set from config; with the switched config only the 4 guards below fail). Checklist,
+  all landed and released (`last-green`) before the 12-01 12:50 UTC run, i.e. merged by ~11-30 evening:
+  1. Decide on 11-30 from `sb3_superbot` (state/virtual on paper-reports; no data errors, turnover sane) and slot5's
+     3× fills (A5 explanations); log it in Decisions. Not sound → nothing below; slot2 stays stmom.
+  2. `config/paper_slots.yml` slot2: `role: flagship`, `strategy: superbot_growth`, `params: {cash_symbol: BIL,
+     gold_share: 0.2, scv_symbol: AVUV}`, `symbols:` = sb3_superbot's 13, `lookback: 1400`, `order_policy: collar`,
+     `collar_pct: 0.05`; delete `fundamentals`, `off_rebalance`, `order_style`, `cost_log`; keep account/keys/since.
+  3. Same commit, the 4 guards: `test_slots` plan (slot2 row) + `ROLE_WORDS["flagship"]` in monitor/combined.py;
+     paper-trade.yml `prewarm` matrix drops slot2 (test_prewarm_job...); monitor.yml `slots` job drops slot2's live
+     cache restore (test_monitor_slots_job...); `scripts/build_expected_bands.py` for slot2's new strategy
+     (test_committed_bands_cover_every_slot_with_provenance).
+  4. Local dry run (`scripts/local_dryrun_all.sh`, slot2's own keys): the plan sells all ~77 stmom names and buys the
+     13 ETFs within the bootstrap turnover limit, no unknown-position halt (first run: baseline = broker positions).
+  5. After the 12-01 open: slot2's fills, post-open buys from the sells' cash, monitor health; forward exam unchanged.
 - [ ] **FWD-AI-2 follow-up**: refresh `next400_us_*.csv` with every `top100_us_*.csv` refresh (`--exclude`, prereg §4.1).
 - [ ] **Forward exam verdict** (evaluator built 2026-11-01; real-data dry run done 2026-11-18, see Done; this
   replaces a stale "Build `scripts/forward_exam.py`" line a doc merge had restored). After the session-126 close
@@ -247,10 +255,9 @@ Newest first, one line each; the full text is behind each [full] link. 2026-11-0
 
 ### Ops, monitoring and workflows
 
-- [ ] **Actions minutes, next candidates** (2026-11-18 cut): the prewarm cron fires 7–8 h late (≈13:00 UTC, on top of
-  the morning run, sharing its per-slot concurrency group): dispatch it at night instead; per-slot lease claims and
-  pushes contend at 13:06 (54–85 s claims push jobs past the minute: ~5 min/weekday); pytest-xdist for the 7-min suite
-  (~3 min per verification / self-test; new dev dependency).
+- [ ] **Actions minutes, next check (from 2026-11-25):** a week of `ops/budget.json` after the round-3/4 cuts (gates
+  ~1 min, lab ~17 jobs/day, `::notice::` "Self-test reused", release ~3 min faster with xdist, 13:06 lease claims
+  in run logs ≤ ~30 s) and refresh `DEFAULT_PROFILE` from it. 11-18 snapshot: RED (used 1,593, reserve floor).
 
 ### Exploration ideas (each needs its own prereg; none urgent; full text: [open items][o11])
 
@@ -278,7 +285,7 @@ Everything else open (audits, data quality, tax, scaling, budget, ops chores, ex
       fallback) claim it by push before the engine, release it in the result commit; a 2nd runner no-ops/waits, so
       no state is dropped; fail open; `tests/test_lease.py`, both arrival orders). Live only after a release promotion;
       watch 1 week: `lease … held` notices in runs / fallback.log, `leases/` left unreleased. Open, low: account pin fails open
-      without `account_number`; a held run isn't retried at 13:50; slot6 near 200 calls/min. Full text: [full][o11]
+      without `account_number`; slot6 near 200 calls/min (closed 11-18: "a held run isn't retried at 13:50", see Done). Full text: [full][o11]
 - [ ] **Coverage audit 2026-11, open findings** (`reports/quality/coverage_2026-11.md` → Open findings): (1) and (3)
       ✅ fixed; open: (2) `alpaca_broker.get_orders` paging can skip orders sharing a boundary timestamp (only
       above 500 orders per window). [full][o11]
@@ -314,7 +321,6 @@ Moved there on 2026-11-02 (merge-scores session): close-review dashboard fixes, 
 Moved there on 2026-11-08: lease contention fix, items dated 11-01..11-04.
 Moved there on 2026-11-12: post-open 09:42 dispatch, weekly review 11-06, late-cron cut, duplicate monitor removed.
 Moved there on 2026-11-18: fixed Known Bugs (weekly-report dates, budget-RED releases, lab close entries, wide IEX quotes, EW band/DEEPHIST, monitor date pin).
-
 
 [h10]: ./docs/history/done-2026-10.md
 [h11]: ./docs/history/done-2026-11.md
