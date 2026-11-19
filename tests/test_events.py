@@ -337,6 +337,42 @@ def test_delisted_stock_abnormal_zero_after_last_bar_and_filters():
     assert not out["ok"].iloc[2] and out["reason"].iloc[2] == "no_entry_bar"   # already delisted
 
 
+def test_delisting_haircut_is_opt_in_and_booked_once_after_the_last_bar():
+    from alpha_bot.backtest.delisting import EDGAR_HAIRCUTS, delisting_haircuts
+    idx = _panel()
+    c = pd.Series(100.0, index=idx)
+    c.iloc[33:] = np.nan
+    c.iloc[32] = 3.0                                                       # a sub-$5 failure
+    o = c.copy()
+    alive = pd.Series(100.0, index=idx)
+    closes = pd.DataFrame({"X": c, "Y": alive})
+    opens = pd.DataFrame({"X": o, "Y": alive})
+    b = pd.DataFrame({"SPY": pd.Series(100.0, index=idx)})
+    ev = pd.DataFrame({"instrument": ["X", "Y", "X"], "entry": [idx[30], idx[30], idx[25]], "bench": ["SPY"] * 3})
+    base = BE.event_cars(ev, opens, closes, b, b, horizons=(5, 10))
+    cuts = delisting_haircuts(closes, closes, end_reason=lambda s, d: "bankruptcy" if s == "X" else None,
+                              haircut_by_reason=EDGAR_HAIRCUTS)
+    assert cuts.to_dict() == {"X": 0.55}                                   # Y never ends: not in the table
+    cut = BE.event_cars(ev, opens, closes, b, b, horizons=(5, 10), delist_haircut=cuts)
+    # X: −97% on day 3 (100 → 3), then −55% on the session after its last bar; Y unchanged
+    assert base["car_5"].iloc[0] == pytest.approx(-0.97)
+    assert cut["car_5"].iloc[0] == pytest.approx(-0.97 - 0.55)
+    assert cut["car_10"].iloc[0] == pytest.approx(cut["car_5"].iloc[0])     # booked once
+    assert cut["car_5"].iloc[1] == base["car_5"].iloc[1] == 0.0
+    # an entry whose 5-day window ends before the cash-out session only sees it at the longer horizon
+    assert cut["car_5"].iloc[2] == pytest.approx(base["car_5"].iloc[2])
+    assert cut["car_10"].iloc[2] == pytest.approx(base["car_10"].iloc[2] - 0.55)
+    # default (no table) = the logged behavior, bit for bit
+    p0, _ = BE.abnormal_paths(ev, opens, closes, b, b, 10)
+    p1, _ = BE.abnormal_paths(ev, opens, closes, b, b, 10, delist_haircut=None)
+    assert np.array_equal(p0, p1, equal_nan=True)
+    # a name whose last bar is the panel's last session is not a delisting, whatever the table says
+    p2, _ = BE.abnormal_paths(ev.iloc[[1]], opens, closes, b, b, 10, delist_haircut={"Y": 0.5})
+    assert np.nansum(p2) == 0.0
+    with pytest.raises(ValueError):
+        BE.abnormal_paths(ev.iloc[[0]], opens, closes, b, b, 10, delist_haircut={"X": 1.5})
+
+
 def test_panels_past_dev_are_refused():
     idx = pd.bdate_range("2022-12-01", "2023-01-10")
     p = pd.DataFrame({"X": 1.0}, index=idx)
