@@ -1,0 +1,11 @@
+{
+ "hits": {
+  "hits": [],
+  "total": {
+   "relation": "eq",
+   "value": 0
+  }
+ },
+ "timed_out": false,
+ "took": 3
+}

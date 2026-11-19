@@ -55,6 +55,7 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
 
 *(Max 10 lines, newest first, one line each; pruned monthly. Detail goes into the topic file.)*
 
+- 2026-11-19: TMB-I investable TM-B (VW momentum decile of the PIT top 1000 × vol brake, DEV): tracks French `Hi PRIOR` (corr 0.95) but ❌: 6.7% vs SPY 10.4%, SPA 0.39 → [tmb-investable](research/results/tmb-investable.md) (C).
 - 2026-11-19: EFR-1 sector-SPDR flow reversal (2006–22, 12 trials) ❌: −0.78 pp/yr vs SPY, SPA 0.73, IC ≈ 0 → [etf-flow-reversal](research/results/etf-flow-reversal.md) (A).
 - 2026-11-18: GTAA-5 (Faber 5-ETF trend) closed as a duplicate of the etf_trend family, no run: no free DBC proxy before 2006, every reachable window already seen → [gtaa5-duplicate-check](research/results/gtaa5-duplicate-check.md) (C).
 - 2026-11-19: LH long-history near misses (one prereg'd run, unseen 1927–92): C3 growth-trend ❌, GP long leg ❌ (+1.9 pp, SPA 0.11, DD deeper), TM-B vol-scaled momentum winners ✅ all bars (+4.6 pp/yr, t 2.9) but lost at period costs and decays after 2008 → [long-history-near-misses](research/results/long-history-near-misses.md) (B).
@@ -63,7 +64,7 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
 - 2026-11-18: gate power (G3, own simulation, synthetic, not a trial): a real +1 pp/yr edge at TE 4% passes SPA ≈ 27% on DEV, 53% on 1993+, 90% on 1926+; DEV fails say little below ≈ 2 pp/yr; return claims need ≥ 30y; implementation changes get a non-inferiority bar → [gate_power_2026-11](research/results/gate_power_2026-11.md) (A arithmetic / B model).
 - 2026-11-15: regret profile (G1, descriptive): B1 trails SPY ~75% of windows by ~0.3 pp/yr; core trails ~2/3 by 1–3 pp/yr, DD −17% vs −51%; growth beats SPY ~2/3 of 5y windows, ≈ same-risk mix → [regret_profile_2026-11](research/results/regret_profile_2026-11.md) (C).
 - 2026-11-15: weekly scout (risk/allocation/LETFs; fresh search, primary SEC + Fed docs): rule 18f-4 caps new LETFs at 2×;
-  slot5's UPRO/TMF/TYD are grandfathered 3× and can't be replaced by a new 3× fund (A); no closure notice found; Fed FSR
+  slot5's UPRO/TMF/TYD are grandfathered 3× and can't be replaced by a new 3× fund (A); no closure notice found (✎ 11-18: UGL files 424B3/8-K, not 497; weekly FTS check added); Fed FSR
   2026-11 flags stock + long-bond sell-off risk (A facts); vol/LETF/trend papers C; no drafts → [leverage-costs-taxes](research/topics/leverage-costs-taxes.md#weekly-research-scout-2026-11-15-focus-risk--allocation--trend--vol-targeting--leveraged-etfs).
 - 2026-11-14: gap analysis: signal coverage near saturated (long-only ≈ 0 after costs); biggest gaps are goal framing, IRA vs taxable, gate power and real execution → [gap-analysis-2026-11](research/topics/gap-analysis-2026-11.md) (B/C).
 
@@ -142,7 +143,8 @@ we have is A on return or Sharpe.
 24. **A** · 2026-11-01 · Free IEX data is fine for daily-bar research; intraday strategies need SIP-quality data
     (free SIP is 15 min delayed) → [broker-alpaca-live](research/topics/broker-alpaca-live.md#alpaca-market-data-plans-free-iex-vs-paid-sip)
 25. **A** · 2026-11-01 · DSR/PSR formulas verified against the paper's worked example (unit-tested); 2026-11-18: our
-    gates hold their size but have ≈ 27% power for a +1 pp/yr edge on DEV (≈ 26y of data for 50%) →
+    gates hold their size but have ≈ 27% power for a +1 pp/yr edge on DEV (≈ 26y of data for 50%); DSR variance now
+    from the candidate's class (daily / intraday), N global, no verdict flipped →
     [validation-methods](research/topics/validation-methods.md)
 26. **A** (facts) / **B** ($) · 2026-11-01 · Live vehicles: SPY's 5-y tracking gap is −0.14 vs IVV −0.02 pp/yr (UIT); trade
     IVV/IEFA/GLDM/SGOV live (paper unchanged) for ≈ +11 (B1) / +10 (core) / +5 (growth) bps/yr; EFO/TYD block R7-1 live ≥ $100k →
@@ -201,7 +203,8 @@ Trial registry: `research/trials.csv` (N = 637 distinct by `trial_stats()` on 20
 | [results-intraday](research/topics/results-intraday.md) | S3 pre-registered intraday; R2I-1 … R2I-5 | nothing graduates |
 | [results-exploration-stocks](research/topics/results-exploration-stocks.md) | SM-1; Freakonomics X1–X3; CEF/merger/macro; 13F/Wikipedia; FR-X4 | all ❌ (SM-1 beats IWM, C+) |
 | [results-exploration-edgar](research/topics/results-exploration-edgar.md) | E-13D, E-VETO, E-PEAD8K, E-FRI8K; CL-1 comment letters ([results](research/results/explore_comment_letters.md)) | not promising; CL-1 ❌ |
-| [long-history-near-misses](research/results/long-history-near-misses.md) | LH: C3, TM-B, GP near misses on unseen 1927–92 data (21 trials) | C3 ❌, GP ❌; TM-B ✅ (B, investable version untested) |
+| [long-history-near-misses](research/results/long-history-near-misses.md) | LH: C3, TM-B, GP near misses on unseen 1927–92 data (21 trials) | C3 ❌, GP ❌; TM-B ✅ (B; investable version ❌ below) |
+| [tmb-investable](research/results/tmb-investable.md) | TMB-I: VW momentum decile of the point-in-time top 1000 × vol brake, DEV; tracking gate vs French + 8-config return test (10 trials + 10 reruns) | ❌ (C); tracks `Hi PRIOR` |
 | [etf-flow-reversal](research/results/etf-flow-reversal.md) | EFR-1 sector-SPDR flow reversal, 2006–22 (12 trials) | ❌ (A) |
 | [results-research-queue](research/topics/results-research-queue.md) | Research-queue batch 2026-11-02: core lag/tranches, R3-1 abroad/IWM/1928–60, Halloween, B1+SHY, trend definition, QQQ, GEM, country momentum | 3 ✅ (B/B−), 8 ❌ |
 

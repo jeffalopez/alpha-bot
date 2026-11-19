@@ -21,6 +21,12 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 ## 📌 Decisions made
 
+- 2026-11-18: **DSR variance rule + stress-band rule + prereg-required logging** (Claude, gap G9). DSR: N = whole
+  registry; V = the candidate's class only (daily-bar vs intraday/auction rows; monthly/IC rows never), per-family V
+  rejected (too lenient); no past verdict flips. Stress bands: 63-session blocks, band = worse of p99 and the deepest
+  real episode. `log_trial` refuses trial rows without a committed prereg (exempt: rerun/walk_forward/stress/
+  methodology). [rules](research/topics/validation-methods.md), [README rule 12](research/README.md)
+
 - 2026-11-18: **Jeff pre-approves improvements** ("yes to all future ideas that would improve the bot"; also yes to the
   G10 options archive using the read-only paper data key). Claude no longer asks about engineering/research choices or
   paper/data-only keys; still asks for real money, new spending, live-account settings (CLAUDE.md §3/§4). No scheduled
@@ -30,6 +36,12 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 - 2026-11-18: **Standing order (Jeff): keep improving the bot at a professional level until a book beats SPY, then keep
   going to widen the gap.** Never "done": each session with no direct ask picks the top item from the improvement
   queue (gap analysis G5+, long-history reruns of near-misses, implementation-change track), under §6 rules unchanged.
+
+- 2026-11-19: **TM-B investable momentum: ❌ FAIL, closed as a return claim; no paper step** (Claude). TMB-I (VW top
+  decile 12-1 of the point-in-time top 1000, caps from SEC filings, same 20%-vol brake) tracks French `Hi PRIOR` (corr
+  0.95 / 0.85 market-relative) but on DEV 2017-08 → 2022 made 6.7% vs SPY 10.4% (SPA 0.39, 1 of 6 bars; point estimate
+  negative, so not "underpowered"). Unscaled variant (13.9%, DD deeper than SPY) is not a candidate: picking it now
+  would be tuning. ([results](research/results/tmb-investable.md))
 
 - 2026-11-19: **ETF flow reversal (EFR-1) closed for sector SPDRs** (Claude). One pre-registered run: 50% SPY + 50% in
   the 3 sector SPDRs with the largest 1-month share outflows (SSGA shares, lag 1 session), pooled 2006–22: −0.78 pp/yr
@@ -118,6 +130,7 @@ Newest first, one line each; the full text is behind each [full] link. 2026-11-0
 
 ## 🙋 Needs Jeff (decisions Claude can't make)
 
+- [ ] **1-minute paste, no decision** (2026-11-18): the weekly maintenance routine can only be edited by you ([routine](https://claude.ai/code/routines/trig_01P92hg9GoMk5KUYfRbP6m83)). After step 5b add: `5c. SLOT5 FUND-CLOSURE WATCH (early warning only): run PYTHONPATH=src .venv/bin/python scripts/fund_closure_watch.py (exit 0 none, 1 filings to read, 2 a query failed) and put the result in the review's slot5 section. Only a board-approved closure/liquidation notice naming UPRO, EFO, TYD, TMF or UGL matters (prospectuses say 'may liquidate'); if one exists, add it with the link under Needs Claude review in ISSUES.md; never change slot5 yourself.` Until then a main session runs the script.
 - [ ] **Later, only at go-live for the growth book:** it holds 2×/3× daily-reset leveraged ETFs (no margin, no loan,
       but leveraged exposure: in a 1987-style crash it can lose about a third in days, like SPY, and about half in
       the worst one-day case). Whether real money may use leveraged ETFs is your call then; nothing to do now.
@@ -189,9 +202,7 @@ Newest first, one line each; the full text is behind each [full] link. 2026-11-0
   `sb3_superbot`'s virtual record and slot5's 3× fills look sound. Re-point slot2-as-stock-slot tests to slot3/6:
   test_rehearsal_monday/_week/_scenarios, test_fallback, test_slots, test_local_dryrun, prewarm slot2
   (paper-trade.yml, test_budget, test_research_budget_safety); then a local dry run of slot2.
-- [ ] **FWD-AI-2 follow-ups** (routine live; next400 score PRs merging since 11-14): extend weekly maintenance 5b to it.
-  Refresh `next400_us_*.csv` with every `top100_us_*.csv` refresh (`--exclude`, prereg §4.1). Before 2027-06-01:
-  a readout script for the IC/IR/SPA bars of both preregs.
+- [ ] **FWD-AI-2 follow-up**: refresh `next400_us_*.csv` with every `top100_us_*.csv` refresh (`--exclude`, prereg §4.1).
 - [ ] **Forward exam verdict** (evaluator built 2026-11-01; real-data dry run done 2026-11-18, see Done; this
   replaces a stale "Build `scripts/forward_exam.py`" line a doc merge had restored). After the session-126 close
   (2027-05-05): a fresh independent audit of evaluator, data and reproducibility (CLAUDE.md §6) as a committed
@@ -222,26 +233,12 @@ Newest first, one line each; the full text is behind each [full] link. 2026-11-0
 
 ### Ops, monitoring and workflows
 
-- [ ] **slot5 fund-closure contingency, rest** (weekly scout 2026-11-15): add a cheap EDGAR full-text check for 497
-  liquidation supplements naming slot5's five funds to weekly maintenance (early warning only; the fallback itself is
-  tested, Done 2026-11-18).
-- [ ] **DSR variance is dominated by the intraday rows** (Sharpe −2.6 … +0.2), so DSR ≈ 0 for any daily ETF/stock
-      trial. `trial_stats()`: apply the decided variance rule (daily-return rows only) and consider per-family
-      variance (keep N global). Needs a written decision before the next DSR-based verdict
-      (research/topics/results-rounds2-3.md → Round 3).
-
 ### Exploration ideas (each needs its own prereg; none urgent; full text: [open items][o11])
 
 - [ ] **G5 archive → earliest tests** ([note](research/topics/forward-data-archive.md)): ~~ETF flow reversal on SPDR
       sectors~~ done 2026-11-19 (EFR-1 ❌); FINRA short-volume veto: DEV 2018-08+
       now (low power), clean forward 2027-11; Form 144 retained-shares and borrow-fee veto: forward from 2027-11.
       Check the archive grows (paper-reports `data/forward/*`) at the 2026-12 monthly roll-over; size review 2027-11.
-- [ ] **TM-B investable momentum (candidate, grade B, from LH 2026-11-19):** French VW winner decile × 20%-vol brake
-      PASSED every bar on 1927–89 (+4.6 pp/yr, t 2.9, DD −74% vs −84%) but lost at period costs, fades after 2008 and
-      trailed on 2016–22 (−4.5 pp). Next: a new prereg for an *investable* version (VW momentum decile of the top 1000,
-      or MTUM-like), first checked for tracking to French `Hi PRIOR` on DEV, then the normal backtest → paper path.
-      No slot/config change until that passes ([results](research/results/long-history-near-misses.md)).
-
 ### Lower priority
 
 Everything else open (audits, data quality, tax, scaling, budget, ops chores, exploration leads): [docs/BACKLOG_LATER.md](docs/BACKLOG_LATER.md). Pull an item back here when it becomes the next thing to do.
@@ -302,19 +299,15 @@ Moved there on 2026-11-18: fixed Known Bugs (weekly-report dates, budget-RED rel
 - 2026-11-19: **EFR-1 ETF flow reversal** (prereg `etf-flow-reversal.md`, `scripts/etf_flow_reversal.py`, new
   `data/ssga_shares.py` + strategy + tests; 12 trials, N 729 → 741): SSGA history starts 2006-05-31; a row dated t is
   public before the t+1 open (lag 1 used, lag 2 checked); broken 2014-10-07 rows cleaned point-in-time. ❌ → Decisions.
+- 2026-11-19: **TMB-I investable TM-B** (prereg `research/prereg/tmb-investable.md` + Amendment A, run by
+  `scripts/tmb_investable.py`, strategy `strategies/tmb_investable.py`, tests `tests/test_tmb_investable.py`; 10 trials + 10
+  reruns, N 729 → 739): tracking gate ✅, return test ❌ (6.7% vs 10.4%, DD −31.9% vs −33.8%). The too-good check found
+  a 1,000× XBRL share count (VSLR, 38% weight); fixed by a low-turnover cap bound, corrected run logged as `rerun`
+  (made the result worse). Backlog item "TM-B investable momentum" closed. Holdout untouched.
 - 2026-11-19: **LH long-history near-miss family** (prereg `research/prereg/long-history-near-misses.md`, run by
   `scripts/long_history_near_misses.py`, tests `tests/test_long_history_near_misses.py`; 21 trials + 2 reruns, N 708 → 729):
   C3 growth-trend 1961–92 ❌ (10.4% vs 10.7%, DD −27% vs −46%); GP top quintile 1963–89 ❌ (+1.9 pp, SPA 0.11, DD deeper);
   TM-B vol-scaled momentum winners 1927–89 ✅ all bars (14.8% vs 9.8%), grade B, caveats → Backlog candidate. Holdout untouched.
-- 2026-11-18: **Backlog condensed**: 38 lower-priority open items moved verbatim to [docs/BACKLOG_LATER.md](docs/BACKLOG_LATER.md)
-  (live list, not history); dropped the done FWD-FED-1 setup item (routine live, fed-score PRs merging). ISSUES.md ≈ 29.5k.
-- 2026-11-18: **ISSUES.md self-prunes** (Jeff: "it should be self pruning"): `scripts/prune_issues.py` via
-  `.githooks/pre-commit` (re-run `./scripts/setup.sh` on older clones); restored the `[full]`/`[h11]` link targets lost in
-  24660260. Backlog condensing (≈ 14k chars) next, after the two running research branches merge.
-- 2026-11-18: **G3 gate-power study** (synthetic, not a trial; `scripts/gate_power.py`, `tests/test_gate_power.py`) →
-  [gate_power_2026-11](research/results/gate_power_2026-11.md): SPA power at +1 pp/yr, TE 4% = 27% DEV / 53% 30y / 90% 96y;
-  speed limit = ≈ 0.35 pp × turnover minimum edge; DD ≤ SPY a coin flip at β 1. Rule in Decisions. Rolled the 11-13/11-15 Done
-  lines to [Nov 2026][h11].
 
 [h10]: ./docs/history/done-2026-10.md
 [h11]: ./docs/history/done-2026-11.md

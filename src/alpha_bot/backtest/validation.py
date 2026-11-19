@@ -25,6 +25,7 @@ touches the holdout and never selects anything by itself.
 
 CLI:
   python -m alpha_bot.backtest.validation spa --strategies spy_voltarget,spy_trend_vol [--mode vol_matched_rf]
+  python -m alpha_bot.backtest.validation spa --strategies round1 --window DEV   # one window's rows only
   python -m alpha_bot.backtest.validation pbo --family round1
   python -m alpha_bot.backtest.validation haircut --strategy spy_voltarget
   python -m alpha_bot.backtest.validation speed-limit --strategy spy_voltarget --cost-bps 10
@@ -108,12 +109,32 @@ def load_returns(digest: str, registry: Path | None = None) -> pd.DataFrame:
     return pd.read_parquet(returns_dir(registry) / f"{digest}.parquet")
 
 
+def resolve_window(window: str | tuple[Any, Any]) -> tuple[pd.Timestamp, pd.Timestamp]:
+    """(start, end) of a registry window filter: a prereg window name (DEV, PRE_DEV, INTL, DEEPHIST: the
+    widest bounds that window may take, `research.prereg.WINDOW_LIMITS`), "YYYY-MM-DD:YYYY-MM-DD", or a pair."""
+    if isinstance(window, str):
+        from alpha_bot.research.prereg import WINDOW_LIMITS
+        if window.upper() in WINDOW_LIMITS:
+            a, b = WINDOW_LIMITS[window.upper()]
+        elif ":" in window:
+            a, b = window.split(":", 1)
+        else:
+            raise ValueError(f"window must be one of {sorted(WINDOW_LIMITS)} or 'start:end', not {window!r}")
+    else:
+        a, b = window
+    start, end = pd.Timestamp(a), pd.Timestamp(b)
+    if start > end:
+        raise ValueError(f"window start {start.date()} is after its end {end.date()}")
+    return start, end
+
+
 def registry_returns(registry: Path | None = None, strategies: Iterable[str] | None = None,
-                     kinds: Iterable[str] = ("dev", "rerun"), slippage_bps: float | None = 5.0
-                     ) -> dict[str, pd.DataFrame]:
+                     kinds: Iterable[str] = ("dev", "rerun"), slippage_bps: float | None = 5.0,
+                     window: str | tuple[Any, Any] | None = None) -> dict[str, pd.DataFrame]:
     """Saved return series for registry rows, one per spec (strategy, params, slippage, period; the
     latest row with saved returns wins). Keys are strategy names (suffixed if a strategy has several
-    specs)."""
+    specs). `window` (`resolve_window`) keeps only rows whose period lies inside it, so a family logged on
+    several windows (e.g. round 1: DEV and 1993–2015 re-runs) yields one comparable set."""
     t = R.load_trials(registry)
     if t.empty or "returns_hash" not in t.columns:
         return {}
@@ -121,6 +142,11 @@ def registry_returns(registry: Path | None = None, strategies: Iterable[str] | N
     t = t[t["kind"].isin(list(kinds))]
     if strategies is not None:
         t = t[t["strategy"].isin(list(strategies))]
+    if window is not None:
+        ws, we = resolve_window(window)
+        ps = pd.to_datetime(t["period_start"], errors="coerce")
+        pe = pd.to_datetime(t["period_end"], errors="coerce")
+        t = t[(ps >= ws) & (pe <= we)]
     if slippage_bps is not None:
         t = t[pd.to_numeric(t["slippage_bps"], errors="coerce") == slippage_bps]
     t = t.drop_duplicates(["strategy", "params", "slippage_bps", "period_start", "period_end"], keep="last")
@@ -323,16 +349,21 @@ def spa_test(excess: pd.DataFrame | np.ndarray, *, n_boot: int = 2000, block_len
 
 def spa_registry(strategies: Iterable[str] | None = None, *, registry: Path | None = None,
                  kinds: Iterable[str] = ("dev", "rerun"), mode: str = "excess", slippage_bps: float | None = 5.0,
-                 **kw) -> SPAResult:
+                 window: str | tuple[Any, Any] | None = None, **kw) -> SPAResult:
     """SPA vs the saved benchmark (SPY) over every registry row with saved returns (one per spec)
-    for `strategies` (a list, a family name in FAMILIES, or None = all)."""
+    for `strategies` (a list, a family name in FAMILIES, or None = all), optionally only rows inside
+    `window` (`registry_returns`). Raises ValueError if the selected series share no dates."""
     if isinstance(strategies, str):
         strategies = FAMILIES.get(strategies, [strategies])
-    series = registry_returns(registry, strategies, kinds, slippage_bps)
+    series = registry_returns(registry, strategies, kinds, slippage_bps, window=window)
     if not series:
-        raise ValueError("no registry rows with saved returns match")
+        raise ValueError("no registry rows with saved returns match" + (f" inside window {window!r}" if window else ""))
     rf = kw.pop("rf", "auto" if mode == "vol_matched_rf" else None)
-    return spa_test(excess_matrix(series, mode, rf=rf), mode=mode, **kw)
+    ex = excess_matrix(series, mode, rf=rf)
+    if len(ex) < 30 and window is None:
+        raise ValueError(f"only {len(ex)} common dates across {len(series)} series: the rows span different "
+                         "windows; pass window= (CLI --window DEV / PRE_DEV / start:end)")
+    return spa_test(ex, mode=mode, **kw)
 
 
 def spa_vol_matched(series: dict[str, pd.DataFrame], *, rf: pd.Series | str = "auto", **kw) -> SPAResult:
@@ -788,6 +819,8 @@ def main(argv: list[str] | None = None) -> None:
                    help="vol_matched_rf: leverage financed at T-bills (default vol matching); "
                         "vol_matched: rf 0 (legacy)")
     s.add_argument("--n-boot", type=int, default=2000)
+    s.add_argument("--window", default=None,
+                   help="only rows inside this window: DEV, PRE_DEV, INTL, DEEPHIST or YYYY-MM-DD:YYYY-MM-DD")
     s = sub.add_parser("pbo")
     s.add_argument("--family", default="round1")
     s.add_argument("--mode", default="raw", choices=["raw", "excess", "vol_matched_rf", "vol_matched"])
@@ -803,7 +836,7 @@ def main(argv: list[str] | None = None) -> None:
     if a.cmd == "spa":
         strats = None if a.strategies == "all" else (a.strategies if a.strategies in FAMILIES
                                                      else a.strategies.split(","))
-        print(spa_registry(strats, mode=a.mode, n_boot=a.n_boot))
+        print(spa_registry(strats, mode=a.mode, n_boot=a.n_boot, window=a.window))
     elif a.cmd == "backfill-excess":
         print(backfill_sharpe_excess())
     elif a.cmd == "pbo":

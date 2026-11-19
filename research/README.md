@@ -43,6 +43,15 @@ All of `research/` and `RESEARCH.md` count as docs for the pre-push gate (`scrip
 10. **Sizes:** `wc -m RESEARCH.md` before editing; past 32,000 prune first (RESEARCH.md → Pruning rules). A topic
     file approaching 40,000: split it by sub-topic or round.
 11. Code comments and docs cite research as `research/topics/<file>.md → <section>`.
+12. **No trial row without a committed prereg** (2026-11-18, enforced by `research.log_trial` for
+    `research/trials.csv`): the research runner tags its rows itself; a hand-run script names its
+    `research/prereg/<id>.md` with `research.use_prereg("<id>")` (once, top of `main()`), `log_trial(..., prereg=)` /
+    `run_dev(..., prereg=)`, or `ALPHA_BOT_PREREG=<id>`; the row gets `[prereg-file:<id>]` in its notes. The file
+    must exist and be committed without later edits. **Exempt kinds:** `rerun` (identical-spec re-run of a logged
+    trial), `walk_forward` (summary of logged candidates), `stress` (cost/shock variant of a pre-registered trial)
+    and `methodology` (gate calibration, synthetic or harness checks: not a strategy test, not counted in N). Any
+    other kind (`dev`, `exploration`, `robustness_*`, `plateau`, `sweep`, …) needs the prereg. Other registry paths
+    (tests, scratch) are not checked.
 
 ## Where did an old RESEARCH.md section go?
 

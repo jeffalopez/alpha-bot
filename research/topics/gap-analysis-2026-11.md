@@ -126,7 +126,7 @@ forward-only, **P4** = noted, don't spend on it now. "Edge" means honest after-c
 - ✎ **Done 2026-11-18** (power curve + rule): on DEV a real +1 pp/yr edge at TE 4% passes SPA ≈ 27% (15% in a
   40-variant family); 50% power needs ≈ 26 years, 80% ≈ 72; the speed limit sets a ≈ 0.35 pp × turnover minimum edge.
   Return-claim vs implementation-change rule recorded → [gate_power_2026-11](../results/gate_power_2026-11.md),
-  [validation-methods](validation-methods.md#gate-power-gap-g3-2026-11-18-own-simulation-synthetic-data-not-a-trial). G9 still open.
+  [validation-methods](validation-methods.md#gate-power-gap-g3-2026-11-18-own-simulation-synthetic-data-not-a-trial). G9 done 2026-11-18 (see G9).
 
 ### G4 (P1, needs Jeff for money) · Paper trading cannot measure execution; a tiny live pilot can
 
@@ -211,6 +211,10 @@ forward-only, **P4** = noted, don't spend on it now. "Edge" means honest after-c
 - **Next action:** stationary bootstrap (Politis-Romano) with 63/126-session mean block length for `backtest/stress.py`;
   a per-family DSR variance decision in Decisions. Both are already in the backlog: raise them to "before 2027-02-03"
   (first checkpoint).
+- ✎ **Done 2026-11-18** (all three): (a) DSR variance by class (daily / intraday), N global, per-family V rejected;
+  no past verdict flips; (b) stress blocks 63 sessions by default and review band = worse of bootstrap p99 and the
+  deepest real episode (stationary bootstrap not adopted); (c) `validation spa --window`. Rules and numbers:
+  [validation-methods](validation-methods.md#dsr-variance-rule-gap-g9a-decided-2026-11-18-claude-a-as-arithmetic-b-as-a-modelling-choice).
 
 ### G10 (P3) · Options-implied stock signals, forward-only
 

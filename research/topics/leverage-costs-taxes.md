@@ -163,7 +163,11 @@ cannot drive a draft.
      doesn't apply to it. An EDGAR full-text search (form 497, 2025-01-01 → 2026-11-15) found no liquidation
      supplement naming any of the five funds. The hits were full prospectuses and SAIs with generic "may liquidate"
      wording. TYD's 497K of 2026-02-27 shows it active at 1.07% net. TYD (≈ $0.7M/day) and EFO (≈ $0.2M/day) are
-     the likeliest closure candidates because they are small and thin.
+     the likeliest closure candidates because they are small and thin. *2026-11-18 (fresh FTS queries):* a 497
+     search can't see UGL: it is a commodity pool (ProShares Trust II) that files 424B3 supplements and 8-Ks, never
+     497. A 497/497K/424B3/8-K search 2024-12-18 → 2026-11-18 (fund name AND liquidation words) found only annual
+     prospectuses (UGL: Trust II 424B3s each March; TMF also appears in GraniteShares filings). The weekly check is
+     `scripts/fund_closure_watch.py`. FTS accepts a quoted phrase AND an `(a OR b OR "c d")` group.
    - *Code:* `strategies/round7.py` → `growth_weights(..., available=)` moves a leg back to 1× when its fund has no
      price. A closure would therefore cut feasible leverage on that leg rather than break the run. Two things are
      **unverified**: whether the live data path gives NaN (not a stale last price) for a delisted symbol, and how the

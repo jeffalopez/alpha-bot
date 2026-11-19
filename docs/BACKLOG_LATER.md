@@ -18,8 +18,7 @@
 
 ### Audit follow-ups (2026-11 audits; no config changed)
 
-- [ ] **Own-research audit 2026-11, (e) (low):** `validation spa --strategies round1` needs a `--window` filter (the
-  family mixes 1993–2015 and DEV windows, so no common dates). (a), (b) closed 2026-11-18 (ISSUES.md → Done). [full][o11]
+None open (the last one, own-research audit (e) `validation spa --window`, done 2026-11-18).
 
 ### Ops, monitoring and workflows
 
@@ -54,15 +53,9 @@
 
 ### Research process and harness
 
-- [ ] `scripts/run_strategy_library.dsr_for` still uses its own (older) counting; switch it to
-      `trial_stats()` next time that script is touched.
 - [ ] Fill `sharpe_excess` for the 161 registry rows without saved returns (older stock/intraday trials, monthly osap/deephist rows) only if a decision needs them: it takes deterministic `rerun`s, not new trials. (2026-11-01: the 171 rows *with* saved returns were backfilled; provenance in `research/trials_corrections.csv`.)
-- [ ] **Pro process upgrades still open** (research/topics/practitioner-lessons.md → professional quant funds):
-      `research/prereg/<id>.md` enforced by `log_trial` for hand-run scripts (the runner already enforces it);
-      marginal-contribution admission for new sleeves.
-- [ ] Future ETF preregs should name a start-date robustness check up front and report Sharpe in excess of
-      T-bills next to rf = 0 (R3-2's PRE_DEV Sharpe was 0.817 from 2007-02-28 vs 0.679 from 2008-01-02; R5-1's DEV
-      edge over R3-2 shrank from +0.15 to +0.03 net of T-bills).
+- [ ] **Pro process upgrade still open** (research/topics/practitioner-lessons.md → professional quant funds):
+      marginal-contribution admission for new sleeves. (Prereg enforced by `log_trial`: done 2026-11-18.)
 - [ ] Rebuild `data/cache/fundamentals_panel_dev.pkl` (and anything derived from it) after the
       `fundamentals_panel` staleness fix merges: the cached copy has stale values in 3,519 of
       91,449 rows (478 tickers) that `fundamentals_as_of` would have NaN'd.
