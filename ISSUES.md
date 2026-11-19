@@ -23,9 +23,9 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 - 2026-11-18: **Jeff pre-approves improvements** ("yes to all future ideas that would improve the bot"; also yes to the
   G10 options archive using the read-only paper data key). Claude no longer asks about engineering/research choices or
-  paper/data-only keys; still asks for real money, new spending, live-account settings (CLAUDE.md §3/§4). Daily
-  improvement routine written (`ops/routines/improvement_engineer.md`); scheduled task `alpha-bot improvement engineer`
-  created on Jeff's approval: daily 18:17 PT, fresh session on the Mac bridge (first run 2026-11-19).
+  paper/data-only keys; still asks for real money, new spending, live-account settings (CLAUDE.md §3/§4). No scheduled
+  improvement session (Jeff: "I'm here now to keep you going"; created then removed the same evening): Claude keeps
+  working through open items within the conversation instead of stopping after each reply.
 
 - 2026-11-18: **Standing order (Jeff): keep improving the bot at a professional level until a book beats SPY, then keep
   going to widen the gap.** Never "done": each session with no direct ask picks the top item from the improvement
