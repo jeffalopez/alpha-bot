@@ -135,6 +135,7 @@ Newest first, one line each; the full text is behind each [full] link. 2026-11-0
 
 ## 🙋 Needs Jeff (decisions Claude can't make)
 
+- [ ] **1-minute paste, no decision** (2026-11-18): the weekly maintenance routine can only be edited by you ([routine](https://claude.ai/code/routines/trig_01P92hg9GoMk5KUYfRbP6m83)). After step 5b add: `5c. SLOT5 FUND-CLOSURE WATCH (early warning only): run PYTHONPATH=src .venv/bin/python scripts/fund_closure_watch.py (exit 0 none, 1 filings to read, 2 a query failed) and put the result in the review's slot5 section. Only a board-approved closure/liquidation notice naming UPRO, EFO, TYD, TMF or UGL matters (prospectuses say 'may liquidate'); if one exists, add it with the link under Needs Claude review in ISSUES.md; never change slot5 yourself.` Until then a main session runs the script.
 - [ ] **Later, only at go-live for the growth book:** it holds 2×/3× daily-reset leveraged ETFs (no margin, no loan,
       but leveraged exposure: in a 1987-style crash it can lose about a third in days, like SPY, and about half in
       the worst one-day case). Whether real money may use leveraged ETFs is your call then; nothing to do now.
@@ -209,9 +210,7 @@ Newest first, one line each; the full text is behind each [full] link. 2026-11-0
   `sb3_superbot`'s virtual record and slot5's 3× fills look sound. Re-point slot2-as-stock-slot tests to slot3/6:
   test_rehearsal_monday/_week/_scenarios, test_fallback, test_slots, test_local_dryrun, prewarm slot2
   (paper-trade.yml, test_budget, test_research_budget_safety); then a local dry run of slot2.
-- [ ] **FWD-AI-2 follow-ups** (routine live; next400 score PRs merging since 11-14): extend weekly maintenance 5b to it.
-  Refresh `next400_us_*.csv` with every `top100_us_*.csv` refresh (`--exclude`, prereg §4.1). Before 2027-06-01:
-  a readout script for the IC/IR/SPA bars of both preregs.
+- [ ] **FWD-AI-2 follow-up**: refresh `next400_us_*.csv` with every `top100_us_*.csv` refresh (`--exclude`, prereg §4.1).
 - [ ] **Forward exam verdict** (evaluator built 2026-11-01; real-data dry run done 2026-11-18, see Done; this
   replaces a stale "Build `scripts/forward_exam.py`" line a doc merge had restored). After the session-126 close
   (2027-05-05): a fresh independent audit of evaluator, data and reproducibility (CLAUDE.md §6) as a committed
@@ -234,13 +233,6 @@ Newest first, one line each; the full text is behind each [full] link. 2026-11-0
 
 ### Ops, monitoring and workflows
 
-- [ ] **slot5 fund-closure contingency, rest** (weekly scout 2026-11-15): add a cheap EDGAR full-text check for 497
-  liquidation supplements naming slot5's five funds to weekly maintenance (early warning only; the fallback itself is
-  tested, Done 2026-11-18).
-- [ ] **Actions minutes, next candidates** (2026-11-18 cut): the prewarm cron fires 7–8 h late (≈13:00 UTC, on top of
-  the morning run, sharing its per-slot concurrency group): dispatch it at night instead; per-slot lease claims and
-  pushes contend at 13:06 (54–85 s claims push jobs past the minute: ~5 min/weekday); pytest-xdist for the 7-min suite
-  (~3 min per verification / self-test; new dev dependency).
 
 ### Exploration ideas (each needs its own prereg; none urgent; full text: [open items][o11])
 
