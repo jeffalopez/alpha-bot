@@ -290,17 +290,6 @@ Everything else open (audits, data quality, tax, scaling, budget, ops chores, ex
 
 ## 🐛 Known Bugs
 
-- [ ] **Pre-flight review 2026-11-02, open items** (`reports/preflight/2026-11-02_review.md`). H1, H2, M3, M4, M5, M6
-      ✅ fixed (M5 2026-11-03, reviewed twice; paper job 33 min, engine 22, lease TTL 35: per-slot lease `leases/<slot>.json`, `ops/lease.py`: paper + lab jobs (Actions and
-      fallback) claim it by push before the engine, release it in the result commit; a 2nd runner no-ops/waits, so
-      no state is dropped; fail open; `tests/test_lease.py`, both arrival orders). Live only after a release promotion;
-      watch 1 week: `lease … held` notices in runs / fallback.log, `leases/` left unreleased. L2 "a held run isn't
-      retried at 13:50" ✅ closed 2026-11-18 (the cron is gone; the Mac's 09:12 ET deadline run retries any slot
-      without results and takes over a dead holder's lease). L1 account pin ✅ fails closed and L3 slot6 rate ✅ measured 2026-11-18
-      (Decisions). Full text: [full][o11]
-- [ ] **Research audit 2026-11 (data/broker/ops)** (`research/audit/2026-11_data_broker_ops_audit.md`): items 1, 3,
-      4 fixed 2026-11-01. Open: (2) paper accounts allow shorting; `no_shorting=true` is an account setting (Needs
-      Jeff); (5) never change the fractional leg to `notional`.
 - [ ] **Low priority (noise, not bias):** Alpaca's daily closes differ from the official close on
       volatile days (e.g. SPY 2020-03-12: 255.24 vs 248.11). Note it when an edge vs SPY is under
       ~0.2%/yr.
@@ -325,6 +314,10 @@ Moved there on 2026-11-12: post-open 09:42 dispatch, weekly review 11-06, late-c
 (2), pre-flight L1/L3, sector cap, live-inputs price cache: decided (Decisions 2026-11-18).
 Moved there on 2026-11-18: fixed Known Bugs (weekly-report dates, budget-RED releases, lab close entries, wide IEX quotes, EW band/DEEPHIST, monitor date pin).
 Also 2026-11-18 (size cap): vector cap property, XLF/EWA bar patches, E-13D forward prereg, CAR delisting haircut, FWD-FED-1 lag note.
+
+- 2026-11-19: Closed two stale Known Bugs: pre-flight 2026-11-02 leftovers (account pin now fails closed, slot6 rate
+  measured fine, held-run retry moot) and the data/broker audit (no_shorting decided not needed; "never switch the
+  fractional leg to notional" stays a rule in research/audit/2026-11_data_broker_ops_audit.md).
 
 [h10]: ./docs/history/done-2026-10.md
 [h11]: ./docs/history/done-2026-11.md
