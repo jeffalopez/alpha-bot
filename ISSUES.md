@@ -28,6 +28,18 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
   unchanged). Per-class share counts (XBRL instances) not built: total via the weighted-average fallback.
   [results](research/results/fundamentals_panel_fix_2026-11.md), [defaults](research/topics/survivorship-universe.md#research-defaults-delisting-haircut-by-end-reason-mlp-units-share-counts-2026-11-18)
 
+- 2026-11-18: **Forward exam A4 / §8.4: day-0 bootstrap fills are outside the A4 window** (independent ruling,
+  blind to results: [ruling](research/audit/2026-11_forward_exam_ruling_A4_day0.md)). §5 measures A over
+  "sessions 1–126" (§4: sessions after day 0), so A4 and the slot9 control-void A4 judge only fills inside the
+  window, identically for every slot; day-0 fills are reported next to A4, A5 still judges them. An A4 window with
+  no fill is NOT_TESTED (a buy-and-hold control is "not evaluable", not void; §8.4 voids only on a FAIL). No
+  rule, bound or spec changed. Evaluator + tests updated; replaces the 2026-11-18 §8.4 backlog item.
+
+- 2026-11-18: **Actions minutes, round 3: merge per-slot jobs only where no slot waits on another's clock** (Claude).
+  monitor.yml's 9 slot/lab jobs and release.yml's 9 dry-run jobs are now steps of one job each, keys step-scoped
+  (each step holds one account's pair; its own worktree, temp dir, cache, push; `!cancelled()`); paper-trade and the
+  labs stay one job per slot (OPG / close windows: a slow or hung slot must never delay another's orders).
+
 - 2026-11-18: **DSR variance rule + stress-band rule + prereg-required logging** (Claude, gap G9). DSR: N = whole
   registry; V = the candidate's class only (daily-bar vs intraday/auction rows; monthly/IC rows never), per-family V
   rejected (too lenient); no past verdict flips. Stress bands: 63-session blocks, band = worse of p99 and the deepest
@@ -137,6 +149,7 @@ Newest first, one line each; the full text is behind each [full] link. 2026-11-0
 
 ## 🙋 Needs Jeff (decisions Claude can't make)
 
+- [ ] **1-minute paste, no decision** (2026-11-18): the weekly maintenance routine can only be edited by you ([routine](https://claude.ai/code/routines/trig_01P92hg9GoMk5KUYfRbP6m83)). After step 5b add: `5c. SLOT5 FUND-CLOSURE WATCH (early warning only): run PYTHONPATH=src .venv/bin/python scripts/fund_closure_watch.py (exit 0 none, 1 filings to read, 2 a query failed) and put the result in the review's slot5 section. Only a board-approved closure/liquidation notice naming UPRO, EFO, TYD, TMF or UGL matters (prospectuses say 'may liquidate'); if one exists, add it with the link under Needs Claude review in ISSUES.md; never change slot5 yourself.` Until then a main session runs the script.
 - [ ] **Later, only at go-live for the growth book:** it holds 2×/3× daily-reset leveraged ETFs (no margin, no loan,
       but leveraged exposure: in a 1987-style crash it can lose about a third in days, like SPY, and about half in
       the worst one-day case). Whether real money may use leveraged ETFs is your call then; nothing to do now.
@@ -148,6 +161,9 @@ Newest first, one line each; the full text is behind each [full] link. 2026-11-0
 - [ ] **Spend, only at go-live (now a precondition, not optional): GitHub Pro (about $4/month)**, then a `protect`
       ruleset, a `live` environment on a PR-only `live` branch, and live keys never on the Mac (security review
       #1, `docs/GO_LIVE.md` Part C). Nothing to do until go-live; click-by-click steps: [full][o11]
+      (2026-11-18 minutes cut: a normal month now projects ≈ 1,000–1,050 of the 2,000 free minutes, so Pro is not
+      needed earlier; Claude recommends against making the repo public for unlimited minutes: it would publish the
+      strategy/research code and the paper account numbers.)
 - [ ] **Optional, low priority:** a deploy key that can only touch this repo for the Mac, and a data-only paper
       account (keys `ALPACA_DATA_*`) for price reads that use slot1's trading keys today. [full][o11]
 - [ ] **Risk tolerance & eventual live capital** (e.g. "max $X, stop if down Y%").
@@ -208,18 +224,16 @@ Newest first, one line each; the full text is behind each [full] link. 2026-11-0
   `sb3_superbot`'s virtual record and slot5's 3× fills look sound. Re-point slot2-as-stock-slot tests to slot3/6:
   test_rehearsal_monday/_week/_scenarios, test_fallback, test_slots, test_local_dryrun, prewarm slot2
   (paper-trade.yml, test_budget, test_research_budget_safety); then a local dry run of slot2.
-- [ ] **FWD-AI-2 follow-ups** (routine live; next400 score PRs merging since 11-14): extend weekly maintenance 5b to it.
-  Refresh `next400_us_*.csv` with every `top100_us_*.csv` refresh (`--exclude`, prereg §4.1). Before 2027-06-01:
-  a readout script for the IC/IR/SPA bars of both preregs.
+- [ ] **FWD-AI-2 follow-up**: refresh `next400_us_*.csv` with every `top100_us_*.csv` refresh (`--exclude`, prereg §4.1).
 - [ ] **Forward exam verdict** (evaluator built 2026-11-01; real-data dry run done 2026-11-18, see Done; this
   replaces a stale "Build `scripts/forward_exam.py`" line a doc merge had restored). After the session-126 close
   (2027-05-05): a fresh independent audit of evaluator, data and reproducibility (CLAUDE.md §6) as a committed
   `research/audit/<YYYY-MM>_forward_exam_*.md` with the lines `Audit date:`, `Evaluator commit:`, `Candidates:`,
   `Audit verdict: CLEARED`; then `scripts/forward_exam.py verdict --candidate <b1|core|growth> --single-shot` once per
   candidate (refused before 2027-05-06); log each in RESEARCH.md and Decisions (§8.5). Before then: rerun `status`
-  monthly (read-only). Explanations for A5 fills > 25 bps and A6 disagreements go here or in docs/history with the
-  order id or `slotN YYYY-MM-DD`; the 2026-11-02 day-0 fills already need them (OPG-expiry artifact, exam notes):
-  slot1 `ab-20261102-slot1-448013-SPY-bp`, slot8 `…-028f07-EFA-bp`/`-SPY-bp`, slot5 11 fills (see the status output).
+  monthly (read-only). Explanations for A5 fills > 25 bps and A6 disagreements: append them (order id or
+  `slotN YYYY-MM-DD`) to [forward_exam_explanations](docs/history/forward_exam_explanations.md); all 14 through
+  2026-11-17 are written there (slot1 1, slot8 2, slot5 11).
 - [ ] **Forward exam: prereg ambiguities for the auditor** (2026-11-18 check against §5–§8, no new ones found): the
   evaluator's `AMBIGUITIES` list (19 readings, each the stricter or most literal; printed by `status` and in every
   verdict) is the full list. The auditor must confirm or reject each before the verdict; none may be re-read after a
@@ -233,9 +247,10 @@ Newest first, one line each; the full text is behind each [full] link. 2026-11-0
 
 ### Ops, monitoring and workflows
 
-- [ ] **slot5 fund-closure contingency, rest** (weekly scout 2026-11-15): add a cheap EDGAR full-text check for 497
-  liquidation supplements naming slot5's five funds to weekly maintenance (early warning only; the fallback itself is
-  tested, Done 2026-11-18).
+- [ ] **Actions minutes, next candidates** (2026-11-18 cut): the prewarm cron fires 7–8 h late (≈13:00 UTC, on top of
+  the morning run, sharing its per-slot concurrency group): dispatch it at night instead; per-slot lease claims and
+  pushes contend at 13:06 (54–85 s claims push jobs past the minute: ~5 min/weekday); pytest-xdist for the 7-min suite
+  (~3 min per verification / self-test; new dev dependency).
 
 ### Exploration ideas (each needs its own prereg; none urgent; full text: [open items][o11])
 
@@ -300,22 +315,6 @@ Moved there on 2026-11-08: lease contention fix, items dated 11-01..11-04.
 Moved there on 2026-11-12: post-open 09:42 dispatch, weekly review 11-06, late-cron cut, duplicate monitor removed.
 Moved there on 2026-11-18: fixed Known Bugs (weekly-report dates, budget-RED releases, lab close entries, wide IEX quotes, EW band/DEEPHIST, monitor date pin).
 
-- 2026-11-19: **EFR-1 ETF flow reversal** (prereg `etf-flow-reversal.md`, `scripts/etf_flow_reversal.py`, new
-  `data/ssga_shares.py` + strategy + tests; 12 trials, N 729 → 741): SSGA history starts 2006-05-31; a row dated t is
-  public before the t+1 open (lag 1 used, lag 2 checked); broken 2014-10-07 rows cleaned point-in-time. ❌ → Decisions.
-- 2026-11-19: **TMB-I investable TM-B** (prereg `research/prereg/tmb-investable.md` + Amendment A, run by
-  `scripts/tmb_investable.py`, strategy `strategies/tmb_investable.py`, tests `tests/test_tmb_investable.py`; 10 trials + 10
-  reruns, N 729 → 739): tracking gate ✅, return test ❌ (6.7% vs 10.4%, DD −31.9% vs −33.8%). The too-good check found
-  a 1,000× XBRL share count (VSLR, 38% weight); fixed by a low-turnover cap bound, corrected run logged as `rerun`
-  (made the result worse). Backlog item "TM-B investable momentum" closed. Holdout untouched.
-- 2026-11-19: **LH long-history near-miss family** (prereg `research/prereg/long-history-near-misses.md`, run by
-  `scripts/long_history_near_misses.py`, tests `tests/test_long_history_near_misses.py`; 21 trials + 2 reruns, N 708 → 729):
-  C3 growth-trend 1961–92 ❌ (10.4% vs 10.7%, DD −27% vs −46%); GP top quintile 1963–89 ❌ (+1.9 pp, SPA 0.11, DD deeper);
-  TM-B vol-scaled momentum winners 1927–89 ✅ all bars (14.8% vs 9.8%), grade B, caveats → Backlog candidate. Holdout untouched.
-- 2026-11-18: **G3 gate-power study** (synthetic, not a trial; `scripts/gate_power.py`, `tests/test_gate_power.py`) →
-  [gate_power_2026-11](research/results/gate_power_2026-11.md): SPA power at +1 pp/yr, TE 4% = 27% DEV / 53% 30y / 90% 96y;
-  speed limit = ≈ 0.35 pp × turnover minimum edge; DD ≤ SPY a coin flip at β 1. Rule in Decisions. Rolled the 11-13/11-15 Done
-  lines to [Nov 2026][h11].
 
 [h10]: ./docs/history/done-2026-10.md
 [h11]: ./docs/history/done-2026-11.md

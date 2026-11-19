@@ -146,6 +146,59 @@ def test_a5_bad_fill_needs_explanation():
     assert rules(FX.evaluate_exam("b1", d, TH))["A5"] == FX.PASS
 
 
+def test_a4_excludes_day0_bootstrap_fills_for_every_slot():
+    """Ruling research/audit/2026-11_forward_exam_ruling_A4_day0.md: A4 judges fills on sessions 1..N only; the
+    day-0 bootstrap fill (session 0) is reported, not judged. A5 still sees it (explain-only, unchanged)."""
+    for slot in ("slot1", "slot9"):
+        d = make(slot=slot)
+        d.fills[0]["slippage_bps"] = 60.0                       # day-0 bootstrap, the dominant notional
+        a4, a5 = FX.rule_a4_a5(d, 1, 126, TH)
+        assert a4.status == FX.PASS and a4.value == pytest.approx(2.0), a4
+        assert "outside the window" in a4.detail and "60.00 bps" in a4.detail
+        assert a5.status == FX.FAIL                             # day-0 fill > 25 bps still needs a written cause
+        d.explained = {d.fills[0]["client_order_id"]}
+        assert FX.rule_a4_a5(d, 1, 126, TH)[1].status == FX.PASS
+    d = make()
+    d.fills[1]["slippage_bps"] = 40.0                           # a real in-window fill still fails A4
+    assert FX.rule_a4_a5(d, 1, 126, TH)[0].status == FX.FAIL
+    d = make()
+    d.fills[1]["slippage_bps"] = None                           # an in-window fill without an official open
+    assert FX.rule_a4_a5(d, 1, 126, TH)[0].status == FX.FAIL
+
+
+def test_a4_window_has_no_overlap_between_reviews():
+    d = make(n=510, rebal_at=(20, 252, 300))
+    s4 = FX.session_fills(d, 253, 504)
+    assert [f["fill_date"] for f in s4] == [str(d.sessions[300].date())]       # session 252 belongs to review12
+    assert str(d.sessions[252].date()) in {f["fill_date"] for f in FX.session_fills(d, 1, 252)}
+
+
+def _buy_and_hold_control(day0_bps: float) -> FX.ForwardData:
+    c = make(slot="slot9", beta=1.0, seed=9, rebal_at=())
+    c.fills[0]["slippage_bps"] = day0_bps                       # post-open bootstrap; never trades again
+    return c
+
+
+def test_control_without_post_day0_fills_is_not_evaluable_not_void(tmp_path):
+    ctrl = _buy_and_hold_control(80.0)
+    cv = FX.control_void(ctrl, ctrl.sessions[126], TH)
+    a4 = next(r for r in cv["rules"] if r["id"] == "A4")
+    assert a4["status"] == FX.NOT_TESTED and not cv["void"] and "not evaluable" in cv["note"]
+    res = FX.evaluate_exam("b1", make(), TH, control=ctrl)
+    assert res["result"] == FX.PASS and not res["control"]["void"], res.get("failed")
+    # same rule for every slot: the candidate-side A4 on the same data gives the same status
+    assert FX.rule_a4_a5(ctrl, 1, 126, TH)[0].status == FX.NOT_TESTED
+
+
+def test_control_post_day0_fill_over_bound_still_voids():
+    ctrl = _buy_and_hold_control(0.0)
+    ctrl.fills.append({"fill_date": str(ctrl.sessions[40].date()), "symbol": "SPY", "side": "buy", "qty": 5.0,
+                       "slippage_bps": 9.0, "notional": 3e3, "client_order_id": "ab-x-slot9-SPY"})
+    cv = FX.control_void(ctrl, ctrl.sessions[126], TH)
+    assert cv["void"] and next(r for r in cv["rules"] if r["id"] == "A4")["status"] == FX.FAIL
+    assert FX.evaluate_exam("b1", make(), TH, control=ctrl)["result"] == FX.SUSPENDED
+
+
 def test_a6_signal_fidelity_fail_and_disagreement():
     d = make()
     d.research_targets = {t: {"SPY": 0.85, "BIL": 0.15} for t in d.sessions}
@@ -553,6 +606,28 @@ def test_evaluation_is_deterministic():
     assert run() == run()
     st = [json.dumps(FX._clean(FX.status("core", make(slot="slot8"), TH)), sort_keys=True) for _ in range(2)]
     assert st[0] == st[1]
+
+
+def test_day0_weights_baseline_is_the_position_after_all_fills():
+    """Real slot5 shape (paper-reports 2026-11-18): `baseline` is the broker count after EVERY recorded fill, so
+    the day-0 holdings are baseline − fills after day 0, not baseline + day-0 fills (that started the A7 research
+    re-run at 193% gross for growth: A7 10.7% vs 3%)."""
+    idx = pd.bdate_range("2026-10-30", periods=12)
+    px = {"SPY": 700.0, "BIL": 90.0}
+    rows = [("2026-11-02", "SPY", "buy", 100.0), ("2026-11-02", "BIL", "buy", 300.0),
+            ("2026-11-06", "SPY", "sell", 40.0), ("2026-11-06", "BIL", "buy", 300.0)]
+    fl = [{"fill_date": d, "symbol": s, "side": sd, "qty": q, "fill_price": px[s], "notional": q * px[s]}
+          for d, s, sd, q in rows]
+    state = {"shadow_fills": fl, "equity_log": {"2026-11-02": 100_000.0},
+             "baseline": {"as_of": "2026-11-18T08:06:53-05:00", "positions": {"SPY": 60.0, "BIL": 600.0}}}
+    sb, _ = _bars(idx, np.full(12, px["SPY"]))
+    bb, _ = _bars(idx, np.full(12, px["BIL"]))
+    w = FX.day0_weights(state, {"SPY": sb, "BIL": bb}, pd.Timestamp("2026-11-02"))
+    assert w == pytest.approx({"SPY": 100 * 700 / 1e5, "BIL": 300 * 90 / 1e5})
+    # a baseline taken BEFORE day 0's fills (as_of on day 0, pre-open) is the pre-trade holding: + day-0 fills
+    state["baseline"] = {"as_of": "2026-11-02T08:06:53-05:00", "positions": {}}
+    w2 = FX.day0_weights(state, {"SPY": sb, "BIL": bb}, pd.Timestamp("2026-11-02"))
+    assert w2 == pytest.approx(w)
 
 
 def test_assemble_slot_baseline_is_the_position_after_all_fills():

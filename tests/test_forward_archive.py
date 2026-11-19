@@ -186,7 +186,7 @@ def test_run_isolates_sources_and_cli_exits_zero(tmp_path, monkeypatch):
 
 def test_monitor_step_is_fail_soft_keyless_and_committed():
     wf = yaml.safe_load((REPO / ".github" / "workflows" / "monitor.yml").read_text())
-    steps = wf["jobs"]["daylab"]["steps"]
+    steps = wf["jobs"]["combined"]["steps"]
     runs = [s.get("run", "") for s in steps]
     i_fa = next(i for i, r in enumerate(runs) if "alpha_bot.data.forward_archive run" in r)
     i_commit = next(i for i, r in enumerate(runs) if "push_paper_reports.sh" in r)
@@ -305,7 +305,7 @@ def test_http_getter_sends_but_never_logs_headers(capsys):
 
 def test_monitor_options_step_is_fail_soft_scoped_and_committed():
     wf = yaml.safe_load((REPO / ".github" / "workflows" / "monitor.yml").read_text())
-    steps = wf["jobs"]["daylab"]["steps"]
+    steps = wf["jobs"]["combined"]["steps"]
     runs = [s.get("run", "") for s in steps]
     i_opt = next(i for i, r in enumerate(runs) if "--sources options" in r)
     i_fa = next(i for i, r in enumerate(runs) if "alpha_bot.data.forward_archive run" in r)

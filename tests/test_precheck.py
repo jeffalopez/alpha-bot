@@ -335,7 +335,7 @@ def test_precheck_module_is_stdlib_only():
 
 # ====================================================================== workflow wiring
 GATES = {"paper-trade.yml": ("gate", ["paper", "virtual"]), "daylab.yml": ("gate", ["lab", "lab7"]),
-         "monitor.yml": ("selftest", ["slot", "daylab7", "daylab"])}
+         "monitor.yml": ("selftest", ["slots", "combined"])}
 
 
 @pytest.mark.parametrize("name", sorted(GATES))
@@ -396,11 +396,11 @@ def test_monitor_selftest_reuse_and_once_a_day_record_are_wired():
     assert "steps.pre.outputs.tests_rc" in st["outputs"]["tests_rc"]
     guard = next(s for s in st["steps"] if s.get("name") == "Budget guard")
     assert "steps.pre.outputs.reuse != 'true'" in guard["if"]
-    rec = next(s for s in mon["jobs"]["daylab"]["steps"] if "precheck record-selftest" in s.get("run", ""))
+    rec = next(s for s in mon["jobs"]["combined"]["steps"] if "precheck record-selftest" in s.get("run", ""))
     assert rec.get("continue-on-error") is True and "needs.selftest.outputs.ran == 'true'" in rec["if"]
-    names = [s.get("name") for s in mon["jobs"]["daylab"]["steps"]]
-    commit = next(i for i, s in enumerate(mon["jobs"]["daylab"]["steps"]) if "push_paper_reports" in s.get("run", ""))
-    assert names.index(rec["name"]) < commit and " ops " in mon["jobs"]["daylab"]["steps"][commit]["run"]
+    names = [s.get("name") for s in mon["jobs"]["combined"]["steps"]]
+    commit = next(i for i, s in enumerate(mon["jobs"]["combined"]["steps"]) if "push_paper_reports" in s.get("run", ""))
+    assert names.index(rec["name"]) < commit and " ops " in mon["jobs"]["combined"]["steps"][commit]["run"]
 
 
 def _late_step_output(tmp_path, now: str) -> str:

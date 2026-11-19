@@ -315,6 +315,40 @@ def test_already_released_step_drill(origin):
     assert fresh(c, "workflow_dispatch") == "new=true"
 
 
+def test_docs_only_shortcut_drill_dispatch_and_force(origin):
+    """The `Already released?` shell on a real docs-only diff: the pre-market run and a plain dispatch skip (code
+    identical to last-green), a forced dispatch and a push verify; a code change always verifies."""
+    step = next(s for s in _wf("release.yml")["jobs"]["tests"]["steps"] if s.get("id") == "fresh")
+    a = commit(origin, "v1")
+    assert promote(origin, a, 1).returncode == 0
+    (origin.dev / "NOTES.md").write_text("docs\n")
+    git(origin.dev, "add", "-A")
+    git(origin.dev, "commit", "-qm", "docs")
+    git(origin.dev, "push", "-q", "origin", "main")
+    docs = git(origin.dev, "rev-parse", "HEAD")
+    n = [0]
+
+    def fresh(head: str, event: str, shortcut: str) -> str:
+        n[0] += 1
+        d = runner_clone(origin, f"fresh-docs-{n[0]}")
+        git(d, "checkout", "-q", head)                             # actions/checkout: the run's sha
+        out = origin.tmp / f"gh_output_docs_{n[0]}"
+        out.write_text("")
+        p = subprocess.run(["bash", "-e", "-c", step["run"]], cwd=d, capture_output=True, text=True, timeout=60,
+                           env={**GIT_ENV, "GITHUB_SHA": head, "GITHUB_OUTPUT": str(out), "EVENT": event,
+                                "SHORTCUT": shortcut, "DOCS_ONLY": step["env"]["DOCS_ONLY"],
+                                "SCORES": step["env"]["SCORES"]})
+        assert p.returncode == 0, p.stderr
+        return out.read_text().strip()
+
+    assert fresh(docs, "schedule", "true") == "new=false"
+    assert fresh(docs, "workflow_dispatch", "true") == "new=false"           # 2026-11-18: dispatch skips too
+    assert fresh(docs, "workflow_dispatch", "false") == "new=true"           # force=true
+    assert fresh(docs, "push", "false") == "new=true"
+    code = commit(origin, "v2 code")
+    assert fresh(code, "workflow_dispatch", "true") == "new=true"
+
+
 def test_resolver_step_drill_main_copy_only_while_no_release_exists(origin):
     """The trading jobs' `Release ref` shell: before the seed it runs this checkout's (main's) resolver; once
     last-green exists it runs last-green's copy, and if that copy can't be read it FAILS (review 2026-11-02: it
@@ -483,7 +517,7 @@ def test_dispatch_ref_input_defaults_to_last_green(name):
 
 def test_committing_trading_jobs_record_the_release_they_ran():
     want = {("paper-trade.yml", "paper"), ("paper-trade.yml", "virtual"), ("daylab.yml", "lab"),
-            ("daylab.yml", "lab7"), ("monitor.yml", "slot"), ("monitor.yml", "daylab")}
+            ("daylab.yml", "lab7"), ("monitor.yml", "slots"), ("monitor.yml", "combined")}
     for name, jid in want:
         runs = " ".join(s.get("run", "") for s in _wf(name)["jobs"][jid]["steps"])
         assert "release_used.json" in runs and "release/used/" in runs, (name, jid)
@@ -514,7 +548,7 @@ def test_tag_moves_only_after_every_check_passed():
     jobs = _wf("release.yml")["jobs"]
     p = jobs["promote"]
     checks = set(jobs) - {"promote", "promote_scores"}
-    assert set(p["needs"]) == checks == {"workflows", "tests", "slot", "lab", "rest"}
+    assert set(p["needs"]) == checks == {"workflows", "tests", "dryrun", "rest"}
     for j in checks:
         assert f"needs.{j}.result == 'success'" in p["if"], j
     # not success(): it is false when the push-only `workflows` job is skipped (dispatch/schedule), run 41406964520
@@ -539,34 +573,45 @@ def test_release_slot_dry_run_sees_the_same_overrides_as_trading():
     """slot1's strategy can be overridden by repo variables; the verified dry run must run what trades."""
     rel = _wf("release.yml")
     paper = _wf("paper-trade.yml")
-    renv, penv = rel["jobs"]["slot"]["env"], paper["jobs"]["paper"]["env"]
+    renv, penv = rel["jobs"]["dryrun"]["env"], paper["jobs"]["paper"]["env"]
     for k in ("PAPER_STRATEGY", "PAPER_PARAMS", "PAPER_SYMBOLS"):
         assert f"vars.{k}" in penv[k] and renv[k] == f"${{{{ vars.{k} || '' }}}}", k
     assert rel["env"]["ALPHA_BOT_KILL_SWITCH"] == paper["env"]["ALPHA_BOT_KILL_SWITCH"]
 
 
 def test_release_dry_runs_cover_every_slot_lab_virtual_and_monitor():
+    """2026-11-18: the 7 slot + 2 lab matrix jobs are steps of ONE `dryrun` job (one billed job, ~8 minutes a
+    verification saved). Each step: one slot, its own two keys only (step env), its own detached copy."""
     cfg = load_slots()
     jobs = _wf("release.yml")["jobs"]
-    m = jobs["slot"]["strategy"]["matrix"]["include"]
-    assert [(x["slot"], x["key_env"], x["secret_env"]) for x in m] == \
-        [(s.name, s.key_env, s.secret_env) for s in cfg.trading_slots().values()]
-    ml = jobs["lab"]["strategy"]["matrix"]["include"]
-    assert [(x["slot"], x["key_env"], x["secret_env"]) for x in ml] == \
-        [(s.name, s.key_env, s.secret_env) for s in cfg.lab_slots().values()]
-    slot_run = " ".join(s.get("run", "") for s in jobs["slot"]["steps"])
+    d = jobs["dryrun"]
+    steps = [s for s in d["steps"] if "SLOT" in (s.get("env") or {})]
+    want = [(s.name, s.key_env, s.secret_env) for s in [*cfg.trading_slots().values(), *cfg.lab_slots().values()]]
+    assert [(s["env"]["SLOT"], s["env"]["KEY_ENV"], s["env"]["SECRET_ENV"]) for s in steps] == want
+    for s in steps:
+        c = cfg.slot(s["env"]["SLOT"])
+        assert s["env"]["SLOT_KEY"] == f"${{{{ secrets.{c.key_env} }}}}" and len(s["env"]) == 5
+        assert s.get("if") is None and s.get("continue-on-error") is None    # a failure stops the job (fail-fast)
+        assert s["timeout-minutes"] < d["timeout-minutes"]
+        assert 'worktree add -q --detach "$C" origin/paper-reports' in s["run"] and 'T="$RUNNER_TEMP/$SLOT"' in s["run"]
+        assert s["run"].index('-z "$SLOT_KEY"') < s["run"].index("python -m")   # no keys: skipped, as in trading
+    trading, labs = steps[:len(cfg.trading_slots())], steps[len(cfg.trading_slots()):]
+    assert len({s["run"] for s in trading}) == 1 and len({s["run"] for s in labs}) == 1
+    slot_run = trading[0]["run"]
     assert "alpha_bot.execution.live" in slot_run and "alpha_bot.monitor --root" in slot_run
     assert slot_run.count("--dry-run") == 2
-    lab_run = " ".join(s.get("run", "") for s in jobs["lab"]["steps"])
+    assert slot_run.count('env "$KEY_ENV=$SLOT_KEY" "$SECRET_ENV=$SLOT_SECRET"') == 2
+    lab_run = labs[0]["run"]
     assert "alpha_bot.execution.daylab run" in lab_run and "--dry-run" in lab_run
-    assert "alpha_bot.execution.daylab monitor" in lab_run and '--root "$OUT"' in lab_run   # monitor.yml runs it
+    assert "alpha_bot.execution.daylab monitor" in lab_run and '--root "$C"' in lab_run   # monitor.yml runs it
     rest = " ".join(s.get("run", "") for s in jobs["rest"]["steps"])
     for mod in ("alpha_bot.execution.virtual", "alpha_bot.monitor.combined"):
         assert f"python -m {mod} --" in rest and mod in rest
     assert rest.count("--dry-run") == 2
-    for jid in ("slot", "lab", "rest"):
-        assert "worktree add --detach" in json.dumps(jobs[jid]) and "push_paper_reports" not in json.dumps(jobs[jid])
-        assert jobs[jid]["needs"] == "tests"
+    assert "worktree add --detach" in json.dumps(jobs["rest"])
+    for jid in ("dryrun", "rest"):
+        assert "push_paper_reports" not in json.dumps(jobs[jid]) and "git push" not in json.dumps(jobs[jid])
+        assert jobs[jid]["needs"] == "tests" and jobs[jid]["permissions"] == {"contents": "read"}
 
 
 def test_workflow_check_job_runs_the_structure_tests_unguarded():
@@ -590,16 +635,25 @@ def test_workflow_check_job_runs_the_structure_tests_unguarded():
             "github.event_name != 'push'))") in cond
     # a skipped `workflows` job makes success() false, so promote must not gate on success() (run 41406964520)
     assert "success()" not in cond.replace("== 'success'", "") and cond.startswith("${{ !cancelled() && !failure() &&")
-    for need in ("tests", "slot", "lab", "rest"):
+    for need in ("tests", "dryrun", "rest"):
         assert f"needs.{need}.result == 'success'" in cond, need
 
 
 def test_pre_market_run_skips_a_docs_only_change_but_never_code():
-    """The pre-market run skips verification only when every changed path is documentation (the trading code is
-    byte-identical to last-green); a dispatch always verifies. Run the step's own shell logic on sample diffs."""
-    step = next(s for s in _wf("release.yml")["jobs"]["tests"]["steps"] if s.get("id") == "fresh")
+    """The pre-market run (and, since 2026-11-18, a dispatch without force=true) skips verification only when every
+    changed path is documentation (the trading code is byte-identical to last-green); a push or a forced dispatch
+    always verifies. Run the step's own shell logic on sample diffs."""
+    wf = _wf("release.yml")
+    step = next(s for s in wf["jobs"]["tests"]["steps"] if s.get("id") == "fresh")
     pat = step["env"]["DOCS_ONLY"]
-    assert '[ "$EVENT" = "schedule" ]' in step["run"]
+    assert step["run"].count('[ "$SHORTCUT" = "true" ]') == 2
+    assert step["env"]["SHORTCUT"] == ("${{ github.event_name == 'schedule' || "
+                                       "(github.event_name == 'workflow_dispatch' && !inputs.force) }}")
+    assert wf[True]["workflow_dispatch"]["inputs"]["force"] == {
+        "description": wf[True]["workflow_dispatch"]["inputs"]["force"]["description"], "type": "boolean",
+        "default": False}
+    # the rollback hold is decided before any shortcut (a hold is never skipped past as "docs only")
+    assert step["run"].index("Rollback hold") < step["run"].index('[ "$SHORTCUT" = "true" ]')
     assert "git diff --name-only refs/tags/last-green HEAD" in step["run"]
 
     def skips(changed: str) -> bool:

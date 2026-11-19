@@ -256,9 +256,8 @@ Runner flow (venues A/B, the daily cloud research engineer, prereg checks, data 
 ```
 weekday 07:15 UTC / dispatch / push editing .github/workflows ─► concurrency `release` (never cancels a run)
   ├─ workflows (push runs only): workflow-structure tests (never budget-skipped)
-  ├─ tests: released / rollback hold / docs-only? ─► budget guard (--job release) ─► YAML parse, ruff, pytest
-  │    └─► slot ×7 / lab ×2 / rest: dry runs on a detached copy of paper-reports, each slot's own keys
-  │          (live.py + monitor; daylab run + monitor; virtual, combined)
+  ├─ tests: released / rollback hold / docs- or score-only? ─► budget guard ─► parse, ruff, pytest
+  │    └─► dryrun (a step per slot/lab, own keys + copy) / rest (virtual, combined)
   └─► promote (ALL succeeded, ref = main): scripts/promote_release.sh ─► one atomic tag push:
         refs/tags/release/history/<UTC>-run<id> (append-only record) + last-green (force-moved, tags only)
 trading job (paper-trade, daylab, monitor, optional; Mac fallback): checkout ─► release.py resolve
@@ -268,17 +267,16 @@ rollback: scripts/rollback_release.sh <sha> (must have a record) ─► last-gre
   (only a workflow_dispatch promotes again; back to the newest record = "repromote", no hold)
 ```
 
-Code and `config/` follow the release; state stays on `paper-reports`; workflow YAML is always main's (read at
-trigger time): keep it thin and compatible with the release. Older code refuses newer-schema state.
-Dependencies follow the release too: every install is `scripts/pip_install.sh` from the checked-out commit
-(hash-locked `requirements.txt` / `requirements-dev.txt`), and the data caches carry a format marker
-(`data/cache_format.py`), so a rollback also rolls back the packages and never reads a newer cache. Same-day
-visibility: LOG `release_hold` (the tag's `rollback:` annotation, in each job record) and `release_failed`
+Code, `config/` and dependencies follow the release (state stays on `paper-reports`; workflow YAML is always main's,
+read at trigger time: keep it thin and release-compatible; older code refuses newer-schema state): every install is
+`scripts/pip_install.sh` from the checked-out commit (hash-locked `requirements.txt` / `requirements-dev.txt`) and
+caches carry a format marker (`data/cache_format.py`), so a rollback rolls back packages, never reads a newer cache.
+Same-day visibility: LOG `release_hold` (the tag's `rollback:` annotation, in each job record) and `release_failed`
 (newest release.yml run's outcome in `ops/budget.json`) in `health.json` → `release`.
 
 ### Live paper trading (`.github/workflows/paper-trade.yml`)
 
-Engine flow (12:50 run, 13:50 retry and 14:45 post-open leg behind the keyless gate, reconcile, data checks, never-borrow clip, orders, shadow, virtual): [archived detail](./docs/history/architecture-detail-2026-11-02.md#live-paper-trading-githubworkflowspaper-tradeyml)
+Engine flow (dispatched morning + post-open runs, a job per slot; 12:50 backup cron gated, reconcile, data checks, never-borrow clip, orders, shadow, virtual): [archived detail](./docs/history/architecture-detail-2026-11-02.md#live-paper-trading-githubworkflowspaper-tradeyml)
 
 The engine reads `state/<slot>/HALT_SAFE|DEGRADE` (stop after the order checks, status `held`) and `RESYNC`
 (trade toward the current target on the next run, reason `resume`).
@@ -291,7 +289,8 @@ Entry venue on paper (2026-11-03, `paper_close_style: day_limit_late`: one late 
 
 ### Monitoring (`.github/workflows/monitor.yml`, weekdays 21:30 UTC)
 
-Monitor flow (self-test, per-slot checks, tiers and flags, lab monitors, budget, combined health; tier clearing rules): [archived detail](./docs/history/architecture-detail-2026-11-02.md#monitoring-githubworkflowsmonitoryml-weekdays-2130-utc)
+Jobs: `selftest` gate ─► `slots` (a step per slot/lab: own keys, worktree, push) ─► `combined`. Monitor flow
+(self-test, per-slot checks, tiers and flags, lab monitors, budget, combined health; tier clearing rules): [archived detail](./docs/history/architecture-detail-2026-11-02.md#monitoring-githubworkflowsmonitoryml-weekdays-2130-utc)
 
 ### Actions minute budget (`ops/budget.py`, `config/budget.yml`)
 
@@ -350,11 +349,11 @@ Versions are locked with hashes in `requirements.txt` (runtime) and `requirement
 | `config/paper_slots.yml` | Slots 1–9 (strategy, params, account, key variables, order policy; optional `vehicles` map, unused on paper) and virtual tests (FWD-AI-1 top-100 pair from 2026-10-30; FWD-AI-2 next-400 pair + top-100 diagnostics from 2026-11-30). |
 | `config/budget.yml` | Optional-job priority list, costs, and the `research_run` switch. |
 | `config/expected_bands.json` | Expected-range bands per slot (built by `scripts/build_expected_bands.py`). |
-| `.github/workflows/paper-trade.yml` | Weekday pre-open paper run per trading slot, the gated post-open buy leg (14:45 UTC), prewarm, virtual forward tests. |
+| `.github/workflows/paper-trade.yml` | Pre-open paper run per trading slot (one job each), the post-open leg, prewarm, virtual forward tests. |
 | `.github/workflows/daylab.yml` | Day-trade lab runs (slots 4, 7); essential, never budget-guarded. |
-| `.github/workflows/monitor.yml` | After-close self-test, per-slot monitor, lab monitor, budget, combined, borrow-fee + forward-data archives. |
+| `.github/workflows/monitor.yml` | After-close self-test, every slot + lab monitor (one job), budget, combined, archives. |
 | `.github/workflows/optional.yml` | Optional jobs dispatched by the surplus planner (`intraday` dry runs, `thorough` tests). |
-| `.github/workflows/release.yml` | Verifies main pre-market on weekdays / on dispatch / on workflow edits (tests + every slot/lab dry run); moves `last-green` only if all pass. |
+| `.github/workflows/release.yml` | Verifies main (pre-market, dispatch, workflow edits): tests + every slot/lab dry run; moves `last-green` only if all pass. |
 | `.github/workflows/research-run.yml` | Optional venue B for the research runner (fallback of `sandbox-run`): read-only `research` job on the research branch, push-only `publish` job. |
 | `scripts/research_dispatch.py` | Cloud research engineer's helper (stdlib): local prereg/branch checks; `sandbox-run` (default venue: the runner in the routine's own session, scrubbed env + empty HOME, commits the publish job's files; exit 6 = no data, fall back); budget pre-check, dispatch + poll research-run.yml, artifact, draft PR; exit 75 = try tomorrow. |
 | `ops/routines/research_engineer.md` | The daily cloud routine's prompt and settings (model, schedule, tools, network). |
@@ -375,10 +374,10 @@ Versions are locked with hashes in `requirements.txt` (runtime) and `requirement
 
 | Group | Scripts |
 |---|---|
-| Checks (read-only) | `scripts/go_live_status.py` (G1–G9 table → `reports/golive/status.json`), `scripts/check_connection.py` (Alpaca keys), `scripts/check_live_inputs.py` (live = backtest inputs), `scripts/validate_form4_live.py` (Form 4 feed), `scripts/data_crosscheck.py` (Alpaca vs Yahoo: `dev`, `live`, `scan`), `scripts/liquidity_probe.py` |
+| Checks (read-only) | `scripts/go_live_status.py` (G1–G9 table → `reports/golive/status.json`), `scripts/check_connection.py` (Alpaca keys), `scripts/check_live_inputs.py` (live = backtest inputs), `scripts/validate_form4_live.py` (Form 4 feed), `scripts/data_crosscheck.py` (Alpaca vs Yahoo: `dev`, `live`, `scan`), `scripts/liquidity_probe.py`, `scripts/fund_closure_watch.py` (slot5 fund closures, EDGAR FTS) |
 | Cache and table builders | `scripts/build_data_fixes.py` (`dq1` panels), `scripts/build_stock_inputs.py`, `scripts/rebuild_fund_panels.py` (FP1: staleness-fixed DEV fundamentals panels + derived signal caches, originals kept as `*.pre_fp1.pkl`), `scripts/build_delisted.py` (`v2` universe), `scripts/build_events.py`, `scripts/build_monitor_reference.py` (`monitor/reference/`), `scripts/build_expected_bands.py` (`config/expected_bands.json`) |
 | Rounds 1–8 trials | `scripts/run_strategy_library.py`, `scripts/validation_round1.py`, `scripts/osap_check.py`, `scripts/run_round2.py`, `scripts/round3_trials.py`, `scripts/round4_trials.py`, `scripts/round4_macro_trials.py`, `scripts/round4_lazy_prices.py`, `scripts/lazy_prices_diagnostics.py`, `scripts/round5_trials.py`, `scripts/round5_core_levered.py`, `scripts/round6_crash_only.py`, `scripts/round7_growth.py`, `scripts/bear_markets_oos.py` (R8-BEAR) |
 | Robustness and reruns | `scripts/robustness_gates.py`, `scripts/robustness_gates_extra.py`, `scripts/longhist_checks.py`, `scripts/slot_audit.py`, `scripts/rerun_stmom_for_audit.py`, `scripts/rerun_stmom_v2.py`, `scripts/rerun_data_fixes.py`, `scripts/rerun_dq1.py` (`dq1` reruns, `kind="rerun"`), `scripts/rerun_fp1.py` (FP1 fundamentals-cache reruns, `kind="rerun"`), `scripts/gp_sue_diagnostics.py` (GP/SUE vs OSAP legs; no trials), `scripts/rerun_band_rf_fixes.py` |
-| Forward exam (G1), slot checkpoints | `scripts/forward_exam.py` (`status` dry run; `verdict`/`review` need `--single-shot`; paper-reports read-only (git archive); log in reports/forward_exam; `golive_verdict` → G1), `scripts/slot_checkpoints.py` (SC-2026-11 KEEP/REPLACE per slot + ranked bench, its prereg; read-only) |
+| Forward exam (G1), slot checkpoints | `scripts/forward_exam.py` (`status` dry run; `verdict`/`review` need `--single-shot`; paper-reports read-only (git archive); log in reports/forward_exam; `golive_verdict` → G1), `scripts/slot_checkpoints.py` (SC-2026-11 KEEP/REPLACE per slot + ranked bench, its prereg; read-only), `scripts/ai_analyst_readout.py` (FWD-AI/FED prereg bars) |
 | Reports (live readiness) | `scripts/stress_rehearsal.py` (`reports/stress/`), `scripts/live_readiness_study.py`, `scripts/scaling_playbook.py`, `scripts/tax_analysis.py` (C6), `scripts/tlh_study.py`, `scripts/outcomes_report.py`, `scripts/levered_tracking_study.py` (slot5), `scripts/smallmid_collar_study.py`, `scripts/execution_vehicle_study.py`, `scripts/regret_profile.py` (G1 rolling trail vs SPY), `scripts/gate_power.py` (G3; no trials) |
 | Explorations ⚗️ | `scripts/intraday_trials.py`, `scripts/intraday_round2.py`, `scripts/run_e1_lgbm.py`, `scripts/explore_events.py`, `scripts/explore_friday_8k.py`, `scripts/explore_pead_8k.py`, `scripts/explore_13f.py`, `scripts/explore_wiki.py`, `scripts/explore_cef_merger_macro.py`, `scripts/explore_freakonomics_r1.py`, `scripts/explore_geo_leadlag.py`, `scripts/explore_smallmid.py`, `scripts/explore_lowvol_top500.py`, `scripts/explore_sector_rs.py`, `scripts/explore_netiss_smallmid.py`, `scripts/c1_factor_etf.py`, `scripts/explore_d8_diversifier_trend.py`, `scripts/explore_tlt_month_end.py`, `scripts/explore_congress.py` (CG-1), `scripts/p7_return_stacking.py`, `scripts/explore_scv1_smallvalue_tilt.py` (SCV-1), `scripts/scv_intl.py` (SCV-INTL; French international loader `academic.load_french_intl`), `scripts/explore_roni_method.py` (RONI-1), `scripts/explore_theme_mom.py` (TM-1), `scripts/explore_eap_8k.py` (EAP-1), `scripts/explore_comment_letters.py` (CL-1), `scripts/explore_news_veto.py` (NS-2), `scripts/superbot_2026_11.py` (SB super-bot family), `scripts/long_history_near_misses.py` (LH), `scripts/tmb_investable.py` (TMB-I; point-in-time caps from SEC filings), `scripts/rq_lottery_veto.py` (LOT-1), `scripts/etf_flow_reversal.py` (EFR-1) |
