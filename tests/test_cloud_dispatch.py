@@ -284,7 +284,8 @@ def test_release_dispatches_when_the_cron_is_late(tmp_path):
     gh.run("release.yml", "schedule", datetime(2026, 11, 2, 15, 4, tzinfo=UTC), "completed", conclusion="success")
     gh.run("release.yml", "push", datetime(2026, 11, 3, 7, 30, tzinfo=UTC), "completed", conclusion="success")
     _, rc, line = _cd(tmp_path, datetime(2026, 11, 3, 8, 5, tzinfo=UTC), gh, phase="release")
-    assert rc == 0 and gh.posts == [("release.yml", {"ref": "main", "inputs": {}})] and "dispatched" in line
+    assert rc == 0 and gh.posts[0] == ("release.yml", {"ref": "main", "inputs": {}}) and "dispatched" in line
+    assert [wf for wf, _ in gh.posts[1:]] == ["paper-trade.yml"]          # Nov 3 is a month-edge night: + prewarm
 
 
 def test_release_skips_covered_already_green_budget_red_and_outside(tmp_path):
@@ -314,6 +315,59 @@ def test_release_skips_covered_already_green_budget_red_and_outside(tmp_path):
     _, rc, line = _cd(tmp_path, t, gh, phase="release")
     assert rc == 1 and "fail safe" in line
     assert gh.posts == []
+
+
+# ====================================================================== night prewarm (2026-11-18)
+PREWARM_BODY = {"ref": "main", "inputs": {"prewarm": "true", "execute": "false", "virtual": "false",
+                                          "ref": "last-green"}}
+
+
+def test_the_release_start_also_dispatches_the_month_edge_prewarm_before_the_morning(tmp_path):
+    """Tue 2026-12-01 (first session): the 08:05 UTC release start (03:05 EST) dispatches the prewarm too."""
+    gh = FakeGitHub()
+    gh.commits["last-green"] = "aaa"                                            # nothing to verify
+    t = datetime(2026, 12, 1, 8, 5, tzinfo=UTC)
+    _, rc, line = _cd(tmp_path, t, gh, phase="release")
+    assert rc == 0 and "already last-green" in line and "prewarm paper-trade.yml: dispatched" in line
+    assert gh.posts == [("paper-trade.yml", PREWARM_BODY)]
+    # EDT: the same start is 04:05 ET, still inside the window (and the job ends before 06:00 ET)
+    gh2 = FakeGitHub()
+    gh2.commits["last-green"] = "aaa"
+    _cd(tmp_path, datetime(2027, 6, 1, 8, 5, tzinfo=UTC), gh2, phase="release")
+    assert gh2.posts == [("paper-trade.yml", PREWARM_BODY)]
+    lo, hi = cd.PREWARM_WINDOW
+    assert time(0, 0) < lo and hi <= time(5, 30)                    # 30-min job + start-up ends before 06:00 ET
+
+
+def test_prewarm_skips_mid_month_non_sessions_covered_outside_and_budget(tmp_path):
+    t = datetime(2026, 12, 1, 8, 5, tzinfo=UTC)
+    gh = FakeGitHub()
+    assert "mid-month" in _cd(tmp_path, datetime(2026, 11, 17, 8, 5, tzinfo=UTC), gh, phase="prewarm")[2]
+    assert "not a trading session" in _cd(tmp_path, datetime(2026, 11, 28, 8, 5, tzinfo=UTC), gh, phase="prewarm")[2]
+    assert "outside" in _cd(tmp_path, datetime(2026, 12, 1, 13, 6, tzinfo=UTC), gh, phase="prewarm")[2]   # 08:06 ET
+    gh.run("paper-trade.yml", "workflow_dispatch", datetime(2026, 12, 1, 8, 0, tzinfo=UTC), "completed")
+    assert "already covers" in _cd(tmp_path, t, gh, phase="prewarm")[2]
+    gh = FakeGitHub()       # yesterday's post-open dispatch doesn't count (since 00:00 ET)
+    gh.run("paper-trade.yml", "workflow_dispatch", datetime(2026, 11, 30, 14, 43, tzinfo=UTC), "completed")
+    cache = B.empty_cache("2026-12")
+    cache["summary"] = {"month": "2026-12", "tier": B.RED, "headroom": 0}
+    write(tmp_path / "paper-reports" / B.CACHE_PATH, json.dumps(cache))
+    _, rc, line = _cd(tmp_path, t, gh, phase="prewarm")
+    assert rc == 0 and "budget guard says no" in line and gh.posts == []
+    cache["summary"] = {"month": "2026-12", "tier": B.AMBER, "headroom": 500}   # amber: first sessions only -> ok
+    write(tmp_path / "paper-reports" / B.CACHE_PATH, json.dumps(cache))
+    assert "dispatched" in _cd(tmp_path, t, gh, phase="prewarm")[2]
+    gh.fail = OSError("down")
+    _, rc, line = _cd(tmp_path, t, gh, phase="prewarm")
+    assert rc == 1 and "fail safe" in line
+
+
+def test_prewarm_dispatch_never_covers_the_morning_or_trades():
+    """The morning gate counts runs from the 12:50 UTC cron on, so a 03:05 ET prewarm never hides a missing morning
+    run; and the dispatched inputs select only the prewarm job (paper/virtual/gate are `!inputs.prewarm`)."""
+    s = cd.session_for(date(2026, 12, 1), set())
+    assert fb.dispatch_since("morning", s) > datetime.combine(date(2026, 12, 1), cd.PREWARM_WINDOW[1], NY)
+    assert cd.PREWARM_INPUTS["prewarm"] == "true" and cd.PREWARM_INPUTS["execute"] == "false"
 
 
 def test_release_window_is_after_the_cron_and_before_trading():

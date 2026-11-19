@@ -435,7 +435,7 @@ WORKFLOWS = {"paper": "paper-trade.yml", "virtual": "paper-trade.yml", "daylab_a
              "daylab_close": "daylab.yml"}
 POLL_S = 30
 MAX_GH_WAIT = timedelta(minutes=25)   # a run stuck longer than this: give up (the lock must not block all day)
-RUN_MAX_AGE_H = 6        # an unfinished run older than this isn't today's job (e.g. the 05:30 UTC prewarm)
+RUN_MAX_AGE_H = 6        # an unfinished run older than this isn't today's job (e.g. the night prewarm)
 GH_USER = "jeffalopez"
 QUEUED_STATUSES = ("queued", "waiting", "pending", "requested")
 QUEUED_STALE = timedelta(minutes=10)   # queued this long without a runner: treat as not running (see github_checker)

@@ -40,7 +40,7 @@ phase below hits its window in both regimes.
 
 | Phase | Crons (UTC) | ET (EST / EDT) | Window it hits (ET) | GitHub crons it backs up | Command |
 |---|---|---|---|---|---|
-| release | `5 8 * * 1-5` | 03:05 / 04:05 | 08:00-12:15 UTC | release.yml 07:15 UTC | `--phase release` |
+| release | `5 8 * * 1-5` | 03:05 / 04:05 | 08:00-12:15 UTC; prewarm 01:00-05:30 ET | release.yml 07:15 UTC; the stock slots' month-edge prewarm (no cron since 2026-11-18) | `--phase release` |
 | morning | `6 13 * * 1-5` and `1 14 * * 1-5` | 08:06 + 09:01 / 09:06 | EST 08:05-09:08, EDT 09:05-09:08 | paper-trade + daylab 12:50 (13:15, 13:50) UTC | `--phase morning` |
 | postopen | `43 14 * * 1-5` and `43 13 * * 1-5` | 09:43 | 09:42-09:56 (fixed ET: open + 12 .. open + 26) | none needed (paper-trade post-open leg, daylab repair) | `--phase postopen` |
 | afternoon | `31 20 * * 1-5` and `31 19 * * 1-5` | 15:31 | 15:30-15:36 | daylab 20:20 / 19:20 UTC | `--phase afternoon` |
@@ -53,7 +53,10 @@ morning window is only 3 minutes (09:05-09:08) and the close window 3 minutes in
 are late by more than that, the start is a no-op and the Mac (local run at 09:12 / 15:53 ET) or the late cron is the
 backup. Release: one start is enough (the trading runs use the existing `last-green` if verification doesn't run);
 it dispatches only if no release run since 07:00 UTC exists, main isn't already `last-green`, and the budget tier
-allows a release (`budget.decide`: never in RED or into the reserve). Trading dispatches are essential (named like
+allows a release (`budget.decide`: never in RED or into the reserve). The same start then runs the night prewarm
+(`cloud_dispatch._prewarm`, no routine change needed): on a session dated the 27th-31st or 1st-4th it dispatches
+paper-trade.yml with prewarm=true (a dry run that fills the stock slots' month-end input cache, never trades) unless a
+paper-trade dispatch already exists since 00:00 ET or the budget tier refuses it. Trading dispatches are essential (named like
 scheduled runs: never budget-skipped). Holidays: NYSE full-day closures come from `monitor/records.py`; early
 closes (13:00) are handled like the Mac does (no afternoon/close entries).
 

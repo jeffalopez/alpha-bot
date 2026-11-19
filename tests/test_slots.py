@@ -245,14 +245,15 @@ def test_repo_variable_overrides_apply_to_slot1_only():
 
 
 def test_cli_slot_resolution_sets_strategy_dirs_and_account(tmp_path):
-    a = build_parser().parse_args(["--slot", "slot2", "--root", str(tmp_path)])
+    # slot3 = the stock slot here (2026-11-18: slot2 switches to SB-3, an ETF book, at the 12-01 rebalance)
+    a = build_parser().parse_args(["--slot", "slot3", "--root", str(tmp_path)])
     slot = resolve_slot(a, env={})
     cfg = config_from_args(a, slot)
-    assert cfg.strategy == "stmom_top500_long" and cfg.params == {}
+    assert cfg.strategy == "quality_core" and cfg.params == {}
     assert cfg.symbols is None and cfg.lookback_sessions == 320 and cfg.universe_band is None
-    assert cfg.fundamentals == "alpha_bot.data.live_inputs:live_stmom_inputs" and cfg.light_off_rebalance
-    assert cfg.state_dir == tmp_path / "state" / "slot2" and cfg.report_dir == tmp_path / "reports" / "slot2"
-    assert (cfg.slot, cfg.expected_account, cfg.execute) == ("slot2", "PA3KM8HIF", False)
+    assert cfg.fundamentals == "alpha_bot.data.live_inputs:live_fundamentals" and cfg.light_off_rebalance
+    assert cfg.state_dir == tmp_path / "state" / "slot3" and cfg.report_dir == tmp_path / "reports" / "slot3"
+    assert (cfg.slot, cfg.expected_account, cfg.execute) == ("slot3", "PA3N9OKES", False)
     # explicit flags still win (the monitor's self-test runs on a copy of the state)
     a = build_parser().parse_args(["--slot", "slot3", "--state-dir", str(tmp_path / "copy")])
     cfg = config_from_args(a, resolve_slot(a, env={}))
@@ -704,9 +705,15 @@ def test_prewarm_job_is_dry_run_only_for_stock_slots_and_always_saves_the_cache(
     runs = " ".join(s.get("run", "") for s in pw["steps"])
     assert "--dry-run" in runs and "--execute" not in runs and "git push" not in runs
     assert pw["env"]["SLOT_KEY"] == "${{ secrets[matrix.key_env] }}"
-    cron = "30 5 27-31,1-4 * *"          # only the nights around the monthly rebalance (budget, 2026-11-03)
-    assert {"cron": cron} in wf[True]["schedule"] and cron in pw["if"]
-    assert cron in wf["jobs"]["paper"]["if"] and cron in wf["jobs"]["virtual"]["if"]
+    # 2026-11-18: no cron (it fired ~13:00 UTC on top of the morning run); dispatched at night (ops/cloud_dispatch.py)
+    assert not any("30 5" in c["cron"] for c in wf[True]["schedule"]) and "inputs.prewarm" in pw["if"]
+    for jid in ("paper", "virtual", "gate"):                 # a prewarm dispatch never trades or runs the others
+        assert "!inputs.prewarm" in wf["jobs"][jid]["if"]
+    night = pw["steps"][0]
+    assert night["id"] == "night" and "TZ=America/New_York" in night["run"] and '"$FORCE" != "true"' in night["run"]
+    assert '-ge 6 ] && [ "$h" -lt 12 ]' in night["run"]     # never in the pre-/post-open windows (same group)
+    for s in pw["steps"][1:]:
+        assert "steps.night.outputs.run == 'true'" in s.get("if", "") or "steps.budget.outputs.run" in s.get("if", "")
     for job in (wf["jobs"]["paper"], pw):
         save = [s for s in job["steps"] if s.get("uses", "").startswith("actions/cache/save")]
         assert save and "always()" in save[0]["if"]

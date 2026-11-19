@@ -41,9 +41,12 @@
 # Stock slots (slot2 stmom_top500_long, slot3 quality_core, slot6 SM-1 smallmid_composite; `fundamentals:`) need a
 # live universe and EDGAR inputs. They trade monthly and run reconcile-only on other days
 # (`off_rebalance: reconcile_only`), so a normal day costs ~1-2 min. The month-end inputs are built the
-# night before the rebalance by the `prewarm` job (05:30 UTC = 01:30 EDT / 00:30 EST, after EDGAR's daily index
-# for the session is out; only on the 27th-31st and 1st-4th: mid-month the stock slots only reconcile and nothing
-# reads the prewarmed inputs): an engine dry run on an empty state with the slot's own
+# night before the rebalance by the `prewarm` job, dispatched (prewarm=true) by the cloud dispatcher's night start
+# (ops/cloud_dispatch.py `_prewarm`: 03:05 EST / 04:05 EDT, after EDGAR's daily index for the session is out; only on
+# sessions dated the 27th-31st and 1st-4th: mid-month the stock slots only reconcile and nothing reads the prewarmed
+# inputs). No cron since 2026-11-18: the 05:30 UTC one fired ~13:00 UTC, on top of the morning run in the same
+# per-slot concurrency group; the job now refuses to start in [06:00, 12:00) ET unless force=true (the '30 5'
+# branches below are inert). It is an engine dry run on an empty state with the slot's own
 # keys, read-only at the broker, that fills data/cache/live and saves it. The morning run is then a
 # result-cache hit. The engine also re-checks the clock before submitting and aborts (retry next run)
 # if the OPG window has closed.
@@ -55,7 +58,7 @@
 #
 # Budget (Actions bills each job rounded up to the minute; GitHub Free blocks ALL runs at 2,000 min/month):
 # per weekday 7 slot jobs × ~1.5 min at the dispatched morning run and again at the post-open dispatch when a pass is
-# due, + virtual ~1, + one keyless gate (1 min) for the 12:50 backup cron, and prewarm 3 × ~2 on ~9 nights a month
+# due, + virtual ~1, + one keyless gate (1 min) for the 12:50 backup cron, and prewarm 3 × ~2 on ~6-7 nights a month
 # ≈ 15-25 min. The 7 slot jobs stay separate jobs (not steps of one job): each slot must reach the OPG cutoff on its
 # own clock, never queued behind another slot's slow or hung run. The paper jobs (post-open included) are essential and never budget-guarded. `prewarm` and `virtual` start with a "Budget guard" step
 # (src/alpha_bot/ops/budget.py, stdlib only, before any install): in AMBER the prewarm runs only the night
@@ -78,7 +81,8 @@ on:
     # '50 13' branches below are inert, kept for a cron's return.)
     # (no post-open cron since 2026-11-08: the pass is dispatched at 09:42 ET, ops/fallback.py dispatch_window;
     # GitHub's 14:45 cron fired hours late, a billed no-op)
-    - cron: "30 5 27-31,1-4 * *"  # prewarm stock slots' inputs around the monthly rebalance (never trades)
+    # (no prewarm cron since 2026-11-18: "30 5 27-31,1-4 * *" fired ~13:00 UTC, on top of the morning run; the
+    # prewarm is dispatched at night by ops/cloud_dispatch.py)
   workflow_dispatch:
     inputs:
       slot:
@@ -106,7 +110,7 @@ on:
         type: boolean
         default: false
       force:
-        description: "Practice run (execute=false): run even if the budget guard would refuse (logged)"
+        description: "Practice run (execute=false): run even if the budget guard would refuse (logged); prewarm: also in [06:00, 12:00) ET"
         type: boolean
         default: false
 
@@ -463,12 +467,26 @@ jobs:
       SECRET_ENV: ${{ matrix.secret_env }}
       SLOT_KEY: ${{ secrets[matrix.key_env] }}
       SLOT_SECRET: ${{ secrets[matrix.secret_env] }}
+      FORCE: ${{ inputs.force }}
     steps:
+      # Never on top of the trading runs (they share this slot's concurrency group): no start in [06:00, 12:00) ET,
+      # the pre-open and post-open windows, unless force=true (a deliberate daytime test). Shell only, ~1 s.
+      - name: Night only
+        id: night
+        run: |
+          h=$(TZ=America/New_York date +%H)
+          if [ "$FORCE" != "true" ] && [ "$h" -ge 6 ] && [ "$h" -lt 12 ]; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::prewarm $SLOT: $(TZ=America/New_York date +%H:%M) ET is inside the trading runs' window: skipped"
+          else echo "run=true" >> "$GITHUB_OUTPUT"; fi
+
       # Code = the verified release (src/alpha_bot/ops/release.py), never main HEAD: this first checkout only
       # provides git credentials and the resolver's fallback copy; the second one is the code that runs.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
+        if: steps.night.outputs.run == 'true'
       - name: Release ref
         id: release
+        if: steps.night.outputs.run == 'true'
         env:
           REF_INPUT: ${{ inputs.ref }}
           RELEASE_JOB: ${{ github.workflow }}/${{ github.job }}
@@ -488,11 +506,13 @@ jobs:
           python3 "$RUNNER_TEMP/release_ref.py" resolve --requested "$REF_INPUT" --github-output \
             --record "$RUNNER_TEMP/release_used.json"
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
+        if: steps.night.outputs.run == 'true'
         with:
           ref: ${{ steps.release.outputs.ref }}
 
       - name: Budget guard
         id: budget
+        if: steps.night.outputs.run == 'true'
         env:
           GITHUB_TOKEN: ${{ github.token }}
           BUDGET_OVERRIDE: ${{ vars.BUDGET_OVERRIDE }}

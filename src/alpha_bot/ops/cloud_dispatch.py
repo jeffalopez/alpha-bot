@@ -1,7 +1,7 @@
 """Cloud dispatcher: the Mac fallback's dispatch-first check, runnable from an Anthropic cloud routine.
 
-    python -m alpha_bot.ops.cloud_dispatch --phase morning|postopen|afternoon|close|evening|release|auto [--dry-run]
-                                           [--as-of ISO] [--repo owner/name] [--reports DIR]
+    python -m alpha_bot.ops.cloud_dispatch --phase morning|postopen|afternoon|close|evening|release|prewarm|auto
+                                           [--dry-run] [--as-of ISO] [--repo owner/name] [--reports DIR]
     python -m alpha_bot.ops.cloud_dispatch --check-token      # can this token dispatch? (nothing runs)
 
 Why: GitHub's ``schedule`` event is best effort; on 2026-11-02/03 this repo's crons came 7-8 h late (the 12:50 and
@@ -30,6 +30,11 @@ What it does (one start, a few seconds, prints ONE summary line):
    is not already ``last-green``, and the budget guard (``budget.decide("release", ..., catch_up=True)`` on the
    cached tier in ``ops/budget.json``) allows it: RED or the reserve floor means no release today (trading keeps
    the current last-green). The dispatched run re-checks the guard itself.
+7. ``prewarm`` (2026-11-18; also run by every ``release`` start, so the night routine needs no new schedule): on a
+   session whose day of month is 27-31 or 1-4, in 01:00-05:30 ET, dispatch paper-trade.yml with prewarm=true
+   (execute=false; the stock slots' dry run that fills the month-end input cache) unless a non-practice
+   paper-trade dispatch exists since 00:00 ET or the cached budget tier refuses ``prewarm``. Replaces the 05:30
+   UTC cron, which fired ~13:00 UTC on top of the morning run (same per-slot concurrency group).
 
 Exit 0: handled (dispatched, nothing missing, outside the window, not a session, disabled, budget-skipped, dry run).
 Exit 1: could not do its job (no token, paper-reports or the Actions API unreadable, a dispatch POST failed).
@@ -64,6 +69,16 @@ RELEASE_WF = "release.yml"
 RELEASE_SINCE = time(7, 0)                       # UTC: a release run created from here on is today's
 RELEASE_WINDOW = (time(8, 0), time(12, 15))      # UTC [from, until): cron 07:15 + 45 min .. 35 min before 12:50
 PHASES = (*fb.PHASES, "release")
+# Night prewarm of the stock slots' month-end inputs (paper-trade.yml `prewarm`, dispatched prewarm=true; 2026-11-18:
+# its 05:30 UTC cron fired ~13:00 UTC, on top of the morning run in the same per-slot concurrency group). Started by
+# the `release` routine (08:05 UTC = 03:05 EST / 04:05 EDT): no routine of its own. ET [from, until): after EDGAR's
+# daily index (~22:00 ET) and early enough that the 30-min job ends before 06:00 ET, when the morning window opens
+# (the job itself refuses to start in [06:00, 12:00) ET).
+PREWARM_WF = "paper-trade.yml"
+PREWARM_WINDOW = (time(1, 0), time(5, 30))
+PREWARM_DAYS = frozenset((27, 28, 29, 30, 31, 1, 2, 3, 4))   # = the old cron's days: around the monthly rebalance
+PREWARM_COST = 6.0                                           # 3 stock slots x ~2 min (the job re-checks the guard)
+PREWARM_INPUTS = {"prewarm": "true", "execute": "false", "virtual": "false", "ref": fb.RELEASE_INPUT}
 TOKEN_CHECK_REF = "alpha-bot-token-check/does-not-exist"
 
 
@@ -175,8 +190,16 @@ class CloudDispatch:
             return 0, f"disabled ({DISABLE_ENV})"
         if not self.token and not (self.dry_run and self.reports):
             return 1, "no GH_TOKEN/GITHUB_TOKEN in the environment: nothing dispatched"
-        if self.phase == "release":
-            return self._release(now)
+        if self.phase == "prewarm":
+            return self._prewarm(now)
+        if self.phase == "release":      # the night routine: release verification, then the month-edge prewarm
+            parts = []
+            for name, fn in (("release", self._release), ("prewarm", self._prewarm)):
+                try:
+                    parts.append(fn(now))
+                except Exception as e:  # noqa: BLE001 - one failing must not hide or block the other
+                    parts.append((1, f"{name}: error {type(e).__name__}: {str(e)[:120]}"))
+            return max(rc for rc, _ in parts), "; ".join(m for _, m in parts)
         hol = self._holidays()
         session = session_for(now.date(), hol)
         if session is None:
@@ -280,6 +303,51 @@ class CloudDispatch:
         return (1 if rec["result"].startswith("dispatch failed") else 0), f"release {RELEASE_WF}: {rec['result']}"
 
 
+    # -------------------------------------------------------------- paper-trade.yml prewarm (night, month edges)
+    def _prewarm(self, now: datetime) -> tuple[int, str]:
+        """Dispatch the stock slots' prewarm once per month-edge session night, inside PREWARM_WINDOW (ET)."""
+        from alpha_bot.ops import budget
+
+        d = now.date()
+        if d.day not in PREWARM_DAYS:
+            return 0, "prewarm: mid-month (nothing reads the prewarmed inputs): nothing to do"
+        if session_for(d, self._holidays()) is None:
+            return 0, f"prewarm: {d} is not a trading session: nothing to do"
+        lo, hi = (datetime.combine(d, t, NY) for t in PREWARM_WINDOW)
+        if not lo <= now < hi:
+            return 0, f"prewarm: outside the dispatch window ({lo:%H:%M}-{hi:%H:%M} ET): nothing to do"
+        since = datetime.combine(d, time(0, 0), NY)
+        gate = fb.github_runs_gate(self.slug, token_fn=lambda: self.token, get=self.get,
+                                   clock=lambda: now.astimezone(UTC))
+        covered, why = fb._safe_gate(gate, PREWARM_WF, since)
+        if covered:
+            return 0, f"prewarm: {why}: not dispatching"
+        if covered is None:
+            return 1, f"prewarm: GitHub runs unknown ({why}): not dispatching (fail safe)"
+        with self._checkout() as root:
+            if root is not None and (root / DISABLE_FILE).exists():
+                return 0, f"prewarm: disabled ({DISABLE_FILE} on {REPORTS_BRANCH})"
+            cache = budget.valid_cache(fb._json(root / budget.CACHE_PATH)) if root is not None else None
+        summary = (cache or {}).get("summary") or {}
+        if summary.get("month") == now.astimezone(UTC).strftime("%Y-%m"):
+            tier, headroom = summary.get("tier", budget.GREEN), summary.get("headroom")
+        else:
+            tier, headroom = budget.GREEN, None
+        ok, reason = budget.decide("prewarm", tier, d, headroom, PREWARM_COST)
+        if not ok:
+            return 0, f"prewarm: budget guard says no ({reason}): not dispatching"
+        rec = {"phase": "prewarm", "workflow": PREWARM_WF, "inputs": dict(PREWARM_INPUTS),
+               "at": now.isoformat(timespec="seconds")}
+        if self.dry_run:
+            rec["result"] = f"dry-run: would dispatch ({tier})"
+        else:
+            sent, detail = fb.github_dispatcher(self.slug, token_fn=lambda: self.token, post=self.post)(
+                PREWARM_WF, dict(PREWARM_INPUTS))
+            rec["result"] = ("dispatched" if sent else "dispatch failed") + f" ({detail}; budget {tier})"
+        self.dispatches.append(rec)
+        return (1 if rec["result"].startswith("dispatch failed") else 0), f"prewarm {PREWARM_WF}: {rec['result']}"
+
+
 # ====================================================================== token check
 def check_token(slug: str, token: str | None,
                 request: Callable[..., tuple[int, bytes]] | None = None) -> tuple[int, str]:
@@ -310,7 +378,7 @@ def check_token(slug: str, token: str | None,
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--phase", choices=(*PHASES, "auto"))
+    p.add_argument("--phase", choices=(*PHASES, "prewarm", "auto"))
     p.add_argument("--dry-run", action="store_true", help="decide and report; never POST a dispatch")
     p.add_argument("--as-of", help="ISO time to judge as (with --dry-run)")
     p.add_argument("--repo", default=os.environ.get("ALPHA_BOT_REPO") or DEFAULT_REPO)
