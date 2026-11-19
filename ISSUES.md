@@ -233,12 +233,6 @@ Everything else open (audits, data quality, tax, scaling, budget, ops chores, ex
 
 ## 🔎 Needs Claude review (weekly maintenance 2026-11-13; code not changed unattended)
 
-- [ ] **Pre-open sizing mixes two price times** (`execution/live.py` ~L808): `plan_equity` = broker `acct.equity`
-      (marked at the extended-hours price) but holdings are valued at the decision close (`prices`). After an up
-      evening the weight reads low: slot9 sent ~$14–15k SPY top-ups on 11-04/11-09/11-11 at a real ~98.4% (band 1%
-      around 0.99; 11-11: equity 993,273 vs `last_equity` 984,847 = cash + qty × close). Harmless on paper (OPG
-      expired, post-open found nothing). Fix idea: plan on cash + Σ qty × prices (or `last_equity`); decide vs
-      capital cap, `equity_adj` and shadow parity, then test on all slots.
 - [ ] **`research/ai-scores-2026-11-13` has no PR** (3 filings; diff = one new score file + the inbox line; validator
       OK): `merge-scores` and step 5b only act on PRs. Open a PR (or merge) before the 11-30 decision, and find why
       the routine skipped PR creation.
@@ -292,6 +286,26 @@ Moved there on 2026-11-08: lease contention fix, items dated 11-01..11-04.
 Moved there on 2026-11-12: post-open 09:42 dispatch, weekly review 11-06, late-cron cut, duplicate monitor removed.
 Moved there on 2026-11-18: fixed Known Bugs (weekly-report dates, budget-RED releases, lab close entries, wide IEX quotes, EW band/DEEPHIST, monitor date pin).
 
+- 2026-11-18: **Fixed: pre-open sizing mixed two price times** (was "Needs Claude review"). Root cause: the pre-open
+  plan took equity from the broker's `acct.equity` (marked at the extended-hours price) while weighing holdings at
+  the decision close, so after an up evening a slot's weight read low (slot9: ~$14–15k SPY top-ups on 11-04/09/11 at
+  a real 98.4%) and after a down one high (a needless sell). It also broke the capital cap: cash = cash − (broker
+  equity − cap) went negative after an up evening and the leverage check aborted the slot. Fix (`execution/live.py`
+  `decision_marks`): equity = cash + Σ qty × decision close. Dead / ex-date-today / frozen names, or names with no
+  usable close, keep the broker's mark. The cap offset, buying-power offset, clip and `equity_adj` all use the same
+  basis; the report logs `plan.equity_basis` when the two figures differ. Interactions checked: **post-open pass**
+  and **shadow simulator** (collar branch, `equity_ref`) already used close-based equity, so the pre-open plan now
+  matches both and tracking error can only shrink. **Reconciliation** compares shares, not equity, and the monitor's
+  `equity_sanity` still reads the broker, so there are no new halts. **raise_cash / kill-switch flatten**: sell-only,
+  same basis, otherwise unchanged. **Day labs (slots 4/7)** size in `daylab.py` from a flat book, so they are
+  unaffected. **`paper_adjust`** is monitor-only. Paper split ledger: `planning_view` gets the same close marks.
+  When marks equal the close, behaviour is byte-identical (the vehicles no-map golden passes unchanged). Forward
+  exam: an engine bug fix, not a strategy change (§8.3 not invoked, no A item failed, no clock restart, prereg
+  unchanged; dated note in `forward_exam_2026-11_notes.md`). Tests: `tests/test_preopen_price_time.py` reproduces the
+  11-11 numbers (failed before the fix), plus down-evening, out-of-band, capital-cap and a property test (orders
+  invariant to the evening mark). Two tests that leaned on the old basis were updated: the `test_bp_clip` gap-up D2
+  buy, and the `test_corporate_actions` unbooked-split fail-safe, which now aborts on the turnover guard as the old
+  engine did the day after. The full suite and the thorough property profile pass.
 - 2026-11-19: **LH long-history near-miss family** (prereg `research/prereg/long-history-near-misses.md`, run by
   `scripts/long_history_near_misses.py`, tests `tests/test_long_history_near_misses.py`; 21 trials + 2 reruns, N 708 → 729):
   C3 growth-trend 1961–92 ❌ (10.4% vs 10.7%, DD −27% vs −46%); GP top quintile 1963–89 ❌ (+1.9 pp, SPA 0.11, DD deeper);
