@@ -78,16 +78,25 @@ from alpha_bot.monitor.tiers import HEALTH, LOG, OK, RANK, save_json
 from alpha_bot.ops import budget as ops_budget
 
 NY = ZoneInfo("America/New_York")
-ROLE_WORDS = {"champion": "champion (main paper account)", "challenger_a": "challenger A (paper account 2)",
+# Words follow the 2026-11 literature audits (docs/GO_LIVE.md → "How each book is judged"): the role *keys* stay
+# (they are identifiers in config, reports and tests); only what a reader sees says what the evidence supports.
+ROLE_WORDS = {"champion": "drawdown-control book B1 (main paper account; judged on drawdowns vs SPY, not Sharpe)",
+              "challenger_a": "challenger A (paper account 2)",
               "challenger_b": "challenger B (paper account 3)",
               "daylab": "day-trade lab ({acct}, learning track)",
-              "growth": "growth (core x 20% vol via leveraged ETFs, paper account 5)",
+              "growth": "growth (core x 20% vol via leveraged ETFs, paper account 5; evidence grade C, "
+                        "backtest-only until its own forward record)",
               "challenger_core": "core portfolio shadow test ({acct})",
               "control": "control: buy-and-hold SPY ({acct}, measures paper-execution noise)",
-              "learning_stmom": "learning test: short-term momentum stocks ({acct})",
+              "learning_stmom": "learning test only: short-term momentum stocks ({acct}; never promoted on its "
+                                "paper record)",
               "learning_largecap": "learning test: quality large caps ({acct})",
               "learning_smallmid": "learning test: small/mid caps ({acct})"}
 CONTROL_ROLE = "control"
+# Printed under every day-lab section (intraday/alt-data audit 2026-11, follow-ups 1 and 3).
+LAB_NOTE = ("_Measurement only: every lab sleeve grades C as an edge (the overnight drift is about 0 since 2021), so "
+            "lab P&L is not evidence. Weekly = execution quality only; rules change at most once a lab quarter, "
+            "through a committed pre-registration._")
 RELEASE_WORKFLOW = "release"          # release.yml `name:` (the runs-list `name` field in ops/budget.json)
 RELEASE_FRESH_DAYS = 3            # release/used/<job>.json older than this is a job that no longer runs
 SHORT_HISTORY_DAYS = 126          # ~6 months: below this, rankings are mostly luck
@@ -406,7 +415,7 @@ def what_it_means(rows: list[dict]) -> list[str]:
     else:
         L.append("What that means: after six months or more, a lead like this starts to say something, but the main "
                  "test is still how each one behaved during market drops (see 'Worst drop').")
-    L.append("Nothing switches automatically: the champion keeps its account unless a challenger beats it over a "
+    L.append("Nothing switches automatically: B1 keeps the main account unless a challenger beats it over a "
              "full evaluation period, and any change is documented first.")
     return L
 
@@ -441,6 +450,8 @@ def render_weekly(root: Path, cfg, health: dict, today: date) -> str:
         w = role_words(s["role"], s["slot"])
         L += [f"## Day-trade lab ({account_word(s['slot'])}, learning track)" if s.get("lab")
               else f"## {w[:1].upper() + w[1:]}: `{s['strategy']}`", ""]
+        if s.get("lab"):
+            L += [LAB_NOTE, ""]
         p = Layout(root, s["slot"]).weekly_dir / f"{today}.md"
         if p.exists():
             L += [_demote(p.read_text()), ""]

@@ -110,8 +110,8 @@ caused by a multi-night lot. Fix the bug, then re-enable in the next window. Los
 
 - Confirm the session-63 date against the Alpaca calendar (§3.1). An unscheduled closure would move it.
 - Record the quarterly review's link (§3.2) and the dry-run outputs (§3.5).
-- Decide whether the confirmation prereg (§3.6) is a separate file or this file's §6. If it is this file, add
-  its bars here before registering.
+- ~~Decide whether the confirmation prereg (§3.6) is a separate file or this file's §6.~~ ✎ 2026-11-18: separate
+  file, registered: `research/prereg/lab_tme_confirm.md` (forward 2026-12 → 2029-11, verdict ≥ 2029-12-01). §3.6 holds.
 
 ## 9. Trial accounting
 
