@@ -450,7 +450,9 @@ at our 5 bps floor, or have no free history.
   why: >
     Covered by etf_trend_sleeve (32 rows), broad_trend_sleeve and D8. Standalone managed futures have a negative
     live record (evidence map R9, grade C). DBC has no free proxy before 2006.
-  result: null
+    Re-checked 2026-11-18 (no run): a lookback/weighting variant of etf_trend on already-seen windows only;
+    see research/results/gtaa5-duplicate-check.md.
+  result: research/results/gtaa5-duplicate-check.md
 - id: intl-diversifier
   status: dropped
   priority: 9

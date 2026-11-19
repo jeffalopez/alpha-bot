@@ -395,6 +395,28 @@ def _cash_for_buys(acct, existing: dict, prices: dict[str, float], offset: float
     return float(acct.cash) - offset - held
 
 
+def decision_marks(positions: dict[str, float], prices: dict[str, float], broker_marks: dict[str, float],
+                   keep: set[str]) -> dict[str, float]:
+    """Each held position's value at ONE price time: the decision close `prices`, the price `plan_rebalance` weighs
+    and sizes at (ISSUES.md "Pre-open sizing mixes two price times", 2026-11-18). Before the open the broker marks
+    `acct.equity` at the extended-hours price; planning on it with holdings at the close made the weight read low
+    after an up evening (needless top-ups) and high after a down one. The post-open pass (`_postopen_snapshot`)
+    and the shadow simulator (`simulate_equity`'s ``equity_ref``) already value at the prior close.
+
+    The broker's own mark (`broker_marks`, market value) is kept for `keep` (dead / ex-date-today / frozen names:
+    never traded, and a bad or unverified close must not resize the healthy names; corpactions keeps their mark
+    too) and where no finite positive close exists. No close and no mark: 0 (the planner never sizes on a guess)."""
+    out: dict[str, float] = {}
+    for s, q in positions.items():
+        px, mark = prices.get(s), broker_marks.get(s)
+        mark = float(mark) if mark is not None and math.isfinite(float(mark)) else None
+        if s not in keep and px is not None and math.isfinite(px) and px > 0:
+            out[s] = float(q) * float(px)
+        else:
+            out[s] = mark if mark is not None else 0.0
+    return out
+
+
 # ====================================================================== strategy adapters
 @dataclass
 class Decision:
@@ -807,13 +829,21 @@ class LiveEngine:
             rep["status"] = "aborted"
             return self._finish(state, spath, rep, complete=False)
 
-        equity = acct.equity if cfg.capital_cap is None else min(acct.equity, cfg.capital_cap)
-        cash = acct.cash - (acct.equity - equity)
+        # ONE price time (2026-11-18): equity = cash + holdings at the decision close, the prices the planner weighs
+        # at; not the broker's extended-hours `acct.equity` (see `decision_marks`). The capital-cap offset and the
+        # buying-power offset use the same basis, so cash + holdings = the capped equity at those prices.
+        eq_ref = acct.cash + sum(self._plan_marks.values())
+        basis = "decision_close"
+        if not (math.isfinite(eq_ref) and eq_ref > 0):      # never: fall back to the broker's figure, as before
+            eq_ref, basis = acct.equity, "broker"
+        equity = eq_ref if cfg.capital_cap is None else min(eq_ref, cfg.capital_cap)
+        offset = eq_ref - equity
+        cash = acct.cash - offset
         # corporate actions (execution/corpactions.py): live-equivalent shares + equity; identity without one
         plan_equity = equity + view.equity_adj if equity + view.equity_adj > 0 else equity
         plan = plan_rebalance(approved, view.positions, prices, plan_equity, cash,
                               fractionable={s: a.fractionable for s, a in assets.items()}, cfg=rcfg, frozen=frozen,
-                              buying_power=acct.buying_power - (acct.equity - equity), sell_caps=view.sell_caps)
+                              buying_power=acct.buying_power - offset, sell_caps=view.sell_caps)
         if reason == "raise_cash":      # real cash from real shares; never a dead / ex-date-today one
             # a name frozen only for its data (stale price, big move) is still sold, as before the corporate-action
             # change; the cure sizes on the prior close with a haircut (rebalance.raise_cash_plan)
@@ -839,6 +869,9 @@ class LiveEngine:
         rep["plan"] = {"turnover": plan.turnover, "turnover_limit": lim, "buy_notional": plan.buy_notional,
                        "sell_notional": plan.sell_notional, "buy_scale": plan.buy_scale, "notes": plan.notes,
                        "effective_targets": plan.effective_targets, "equity_used": plan_equity}
+        if basis != "decision_close" or abs(eq_ref - acct.equity) > 0.005:     # the two price times disagree
+            rep["plan"]["equity_basis"] = {"basis": basis, "decision_close_equity": eq_ref,
+                                           "broker_equity": acct.equity, "broker_last_equity": acct.last_equity}
         rep["skipped"] = [s.__dict__ for s in plan.skipped]
         if self.checks.aborted:
             rep["status"] = "aborted"
@@ -878,7 +911,7 @@ class LiveEngine:
         intents = [(client_order_id(fill_day.date(), cfg.strategy, o.symbol, o.side, o.leg, cfg.slot), o,
                     self._spec(o, prices, reason)) for o in plan.orders]
         planned = list(intents)                 # telemetry: quantities before the buying-power clip
-        intents, clip = self._clip_to_buying_power(intents, existing, acct, equity, prices)
+        intents, clip = self._clip_to_buying_power(intents, existing, acct, offset, prices)
         same_day_clip = bool(lt and lt.get("fill_date") == str(fill_day.date()) and lt.get("bp_clipped"))
         intents = self._defer_legs(state, intents, existing, clip, fill_day)
         po_syms = self._postopen_symbols(lt, clip, reason, fill_day, intents)   # any leg sent: a pass is due
@@ -1095,11 +1128,14 @@ class LiveEngine:
                          if s in last_ex and str((state["corporate"]["broker_split"])[s]) >= last_ex[s]}
             rep["notes"] += [f"corporate actions: {n}" for n in ca.settle(ledger, positions, caught_up)]
         owed = dict((ledger or {}).get("owed") or {}) if paper else {}
+        # holdings at the decision close (one price time); the broker's mark only where the close can't be used
+        self._plan_marks = decision_marks(positions, prices, getattr(self, "_marks", None) or {},
+                                          set(dead) | ex_today | set(self.checks.frozen))
         if flatten:     # an emergency sells what the broker holds (dead positions stay frozen)
             view = ca.View(dict(positions))
         else:
             # an ex-date-today symbol is frozen and keeps the broker's mark (price basis unknown until next session)
-            view = ca.planning_view(positions, prices, owed, set(dead) | ex_today, marks=getattr(self, "_marks", None))
+            view = ca.planning_view(positions, prices, owed, set(dead) | ex_today, marks=self._plan_marks)
         if dead or owed or ex_today or info.get("splits"):
             rep["corporate_actions"] = {"dead": dead, "owed": owed, "ex_date_today": sorted(ex_today),
                                         "equity_adj": view.equity_adj, "sell_caps": view.sell_caps,
@@ -1137,7 +1173,7 @@ class LiveEngine:
         self._veh = veh
         return veh
 
-    def _clip_to_buying_power(self, intents: list[tuple], existing: dict, acct, equity: float,
+    def _clip_to_buying_power(self, intents: list[tuple], existing: dict, acct, offset: float,
                               prices: dict[str, float]) -> tuple[list[tuple], dict | None]:
         """Cut the not-yet-submitted buy legs (`clip_buys_to_buying_power`) so that what they reserve at their
         LIMIT prices fits ``effective = min(broker order buying power, cash for buys)``, minus `BP_SAFETY`.
@@ -1149,7 +1185,7 @@ class LiveEngine:
           HALT_SAFEs the slot (`equity_sanity`). Never borrow is a design rule, not a margin setting.
         Legs already at the broker are left out of the sum (both figures already net them out). Market legs
         reserve at the sizing price (no bound exists for a market fill; every live slot uses the collar)."""
-        offset = acct.equity - equity                                # capital cap: same offset as the plan
+        # `offset`: the capital-cap offset, the plan's own (decision-close basis)
         obp = acct.order_buying_power
         if self.cfg.assume_cash_buying_power:      # dry-run only: emulate max_margin_multiplier=1
             obp = min(obp, acct.cash) if obp is not None else acct.cash

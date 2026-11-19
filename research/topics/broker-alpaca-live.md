@@ -252,7 +252,16 @@ Sources: [Orders at Alpaca](https://docs.alpaca.markets/docs/orders-at-alpaca),
   permit querying recent SIP data"). **Correction:** **IEX** daily bars start only **2018-11-01** (**A**).
   IEX share: SPY on 2026-10-30 was 2.47M of 77.9M shares, **3.2%**. The "2.5%" figure is C.
 
+- **Options data (fresh search + live call, 2026-11-18, A):** Basic includes options only on the free
+  **`indicative`** feed (trades delayed, quotes modified: not the OPRA NBBO); `feed=opra` returns 403 "OPRA
+  agreement is not signed" (OPRA = Algo Trader Plus). The chain endpoint `GET /v1beta1/options/snapshots/<underlying>`
+  (filters: type, strike, expiry, ≤ 1,000 contracts a page) returns latest quote/trade, bars and Alpaca's
+  Black-Scholes **implied vol + greeks** on the free feed (most contracts; deep ITM often none). Basic options history
+  is limited to the latest 15 minutes, so there is no free IV history: hence the daily forward archive
+  ([forward-data-archive](forward-data-archive.md) row 3). Re-verify by 2027-05-18.
+
 Sources: [Alpaca market data docs](https://docs.alpaca.markets/us/docs/about-market-data-api) ·
+[Alpaca option chain endpoint](https://docs.alpaca.markets/reference/optionchain) ·
 [Alpaca historical data guide](https://alpaca.markets/learn/fetch-historical-data) ·
 [Massive vs Alpaca](https://massive.com/compare/massive-vs-alpaca) ·
 [Alpaca API tutorial 2026](https://www.quantt.co.uk/resources/alpaca-api-tutorial)

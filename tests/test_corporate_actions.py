@@ -98,16 +98,23 @@ def test_ex_date_symbol_keeps_broker_mark_even_on_unadjusted_bars(world, tmp_pat
 
 
 def test_forward_split_lookup_failure_behaves_as_before(world, tmp_path):  # noqa: F811
-    """Fail safe: the lookup fails, nothing is booked, the engine trades the paper position as it always did
-    (here: a buy of about the shares paper didn't create, the failure mode the ledger removes)."""
+    """Fail safe: the lookup fails, nothing is booked, the engine sees the unsplit paper position at half its
+    value (the failure mode the ledger removes): it either buys about the shares paper didn't create, or the
+    turnover bug guard aborts that rebalance. Since the one-price-time fix (2026-11-18) the ex-date morning is
+    valued at the adjusted close, exactly as the old engine valued it the day after, so here the guard aborts."""
     sim = _sim(world, tmp_path)
     held = _split(sim, 2.0, lookup_works=False)
     r1 = sim.run(EX)
-    assert r1["status"] == "ok" and "corporate" not in sim.state()
+    assert "corporate" not in sim.state()
     assert any("split lookup failed" in n for n in r1["notes"])
     sim.trade_day(EX)
     r2 = sim.run(D4)
-    assert _qty(r1, "AAA", "buy") + _qty(r2, "AAA", "buy") > 0.5 * held
+    assert "corporate" not in sim.state()
+    for r in (r1, r2):
+        assert r["status"] == "ok" or (r["status"] == "aborted" and any(
+            c["name"] == "turnover" and not c["ok"] for c in r["checks"])), r["checks"]
+    bought = _qty(r1, "AAA", "buy") + _qty(r2, "AAA", "buy")
+    assert bought > 0.5 * held or {r1["status"], r2["status"]} == {"aborted"}
 
 
 # ------------------------------------------------------------------ (b) reverse split on paper

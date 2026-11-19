@@ -185,10 +185,14 @@ def test_gap_up_inside_the_collar_never_drives_cash_negative(world, tmp_path, m)
     assert sim.broker.cash >= 0
     acct = sim.broker.get_account()
     assert not [f for f in equity_findings(acct, sim.broker.get_positions(), None) if f.tier != "LOG"]
-    rep2 = sim.run(D2)                                       # repair buys the remainder, still within cash
+    # whatever remains is bought within cash. `_gap_trade` closes the broker at the gapped price, above the bars'
+    # close; since 2026-11-18 the engine weighs the book at the decision close only (one price time), where the
+    # gapped fills already sit at the 0.99 target, so D2 may have nothing to buy (the old mixed basis read the
+    # weight ~1% low and bought; ISSUES.md "Pre-open sizing mixes two price times")
+    rep2 = sim.run(D2)
     assert rep2["status"] == "ok" and not rep2["alerts"], rep2["checks"]
     assert rep2["trade_reason"] in ("repair", "rebalance_day")
-    assert any(o["side"] == "buy" for o in rep2["orders"])
+    assert all(o["side"] == "buy" for o in rep2["orders"])
     _gap_trade(sim, D2, 0.015)
     assert sim.broker.cash >= 0
     w = sim.broker.qty["SPY"] * sim.broker.prices["SPY"] / sim.broker.equity()

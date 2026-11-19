@@ -29,6 +29,7 @@ TRADING_CRITICAL: frozenset[str] = frozenset({
     "tests/test_postopen_paper_opg.py",   # the post-open pass on paper's expiring OPG limits (2026-11-03)
     "tests/test_postopen_sell_only.py",   # the sell-only pass of a kill-switch flatten / raise_cash (2026-11-03)
     "tests/test_postopen_spread_guard.py",   # the post-open spread guard on wide IEX quotes (2026-11-03)
+    "tests/test_preopen_price_time.py",   # pre-open sizing at one price time, the decision close (2026-11-18)
     "tests/test_orders_policy.py", "tests/test_order_path_gaps.py", "tests/test_small_account.py",
     "tests/test_slots.py", "tests/test_daylab.py", "tests/test_daylab_gaps.py", "tests/test_daylab_monday.py",
     "tests/test_daylab_multinight.py", "tests/test_daylab_gate_monday.py",   # engine runs.log/state through the gate
