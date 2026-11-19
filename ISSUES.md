@@ -181,8 +181,7 @@ Newest first, one line each; the full text is behind each [full] link. 2026-11-0
   (paper-trade.yml, test_budget, test_research_budget_safety); then a local dry run of slot2.
 - [ ] **FWD-AI-2 follow-ups** (routine live; next400 score PRs merging since 11-14): extend weekly maintenance 5b to it.
   Refresh `next400_us_*.csv` with every `top100_us_*.csv` refresh (`--exclude`, prereg §4.1). Before 2027-06-01:
-  a readout script for the IC/IR/SPA bars of both preregs. Risk to fix (plumbing, not a version): v1's two ledgers
-  have `max_missing` 0, so a delisted top-100 name would stall them (V2 entries tolerate 8).
+  a readout script for the IC/IR/SPA bars of both preregs.
 - [ ] **Build `scripts/forward_exam.py` before session 126 (2027-05-05)**: it implements
   `research/prereg/forward_exam_2026-11.md` §5–§8 exactly (research re-run on total-return bars, dividends
   added back to paper, block vol by SPY regime, B4 episodes, one-sided C test). Test it on synthetic data. It may
@@ -288,6 +287,9 @@ Moved there on 2026-11-08: lease contention fix, items dated 11-01..11-04.
 Moved there on 2026-11-12: post-open 09:42 dispatch, weekly review 11-06, late-cron cut, duplicate monitor removed.
 Moved there on 2026-11-18: fixed Known Bugs (weekly-report dates, budget-RED releases, lab close entries, wide IEX quotes, EW band/DEEPHIST, monitor date pin).
 
+- 2026-11-18: **Top-100 AI ledgers can't stall on a delisting**: `max_missing: 5` on all five top-100 virtual entries
+  (benchmark, tilt, h3, q5, q1; same value on both v1 books, so the comparison is unchanged; plumbing, no rule change).
+  The strategies already skip names without a close; new test covers a dead name in both books.
 - 2026-11-19: **LH long-history near-miss family** (prereg `research/prereg/long-history-near-misses.md`, run by
   `scripts/long_history_near_misses.py`, tests `tests/test_long_history_near_misses.py`; 21 trials + 2 reruns, N 708 → 729):
   C3 growth-trend 1961–92 ❌ (10.4% vs 10.7%, DD −27% vs −46%); GP top quintile 1963–89 ❌ (+1.9 pp, SPA 0.11, DD deeper);
