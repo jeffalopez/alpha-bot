@@ -536,6 +536,9 @@ def test_combined_weekly_has_a_day_trade_lab_section(tmp_path):
     assert res["health"]["slots"]["slot7"]["note"] == "not set up yet (no paper account 7 keys)"
     assert "## Day-trade lab (paper account 4, learning track)" in res["weekly"]
     assert "## Day-trade lab (paper account 7, learning track)" in res["weekly"]
+    # 2026-11 audits: labs are labelled measurement-only; slot1's heading says how B1 is judged
+    assert res["weekly"].count("Measurement only: every lab sleeve grades C as an edge") == 2
+    assert "## Drawdown-control book B1 (main paper account; judged on drawdowns vs SPY, not Sharpe)" in res["weekly"]
     assert "isn't set up yet" in res["weekly"]
     assert all(r["kind"] != "daylab" and "slot4" not in r["where"] and "slot7" not in r["where"]
                for r in res["health"]["leaderboard"])

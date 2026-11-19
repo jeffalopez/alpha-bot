@@ -49,6 +49,10 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
   contribution cap vs a rollover/ACATS of existing IRA/401(k) money (Alpaca: rollovers maybe unsupported, gap G2), Roth
   income limit, withdrawal lock. Next: G5 forward-data archive (G3 gate power done 2026-11-18; G5 done 2026-11-18).
 
+- 2026-11-18: **Audit follow-ups decided** (Claude): R7-1 live cap ≤ $25k until a new prereg (EFO/TYD); role key
+  `champion` kept (an identifier), digest says "drawdown-control book"; lab cadence adopted; no R2I-2 re-proposal on
+  auction costs. Text: `docs/GO_LIVE.md` Part B → "How each book is judged".
+
 - 2026-11-18: **Jeff reads nothing but this chat** (no boards, reports or dashboards). Removed the phone dashboard
   (`monitor/dashboard.py`, `DASHBOARD.md` + SVGs, its monitor/release/dry-run steps, 27 tests). Reports, health
   files, alerts and the weekly digest stay: Claude and the self-healing code read them. New output for Jeff = a chat
@@ -111,8 +115,8 @@ Newest first, one line each; the full text is behind each [full] link. 2026-11-0
 - [ ] **Optional spend:** E3, a forward-only Claude filing reader (about $8–10/month, $25 hard cap). It logs only, with no trading for 12–24 months. (Also covers the older "LLM analysis of 10-Ks and earnings calls" idea.)
 - [ ] **Later, after paper trading proves out (see [`docs/GO_LIVE.md`](./docs/GO_LIVE.md) Part A):**
       first live test size (Claude recommends **$5,000**, or $25,000 / wait for a fix if fractional `day` orders
-      fail; an amount you'd be fine losing, no borrowing), account type (taxable vs IRA; C6 says the trading
-      strategies belong in an IRA at scale), and consent of anyone who co-owns the money. Nothing to do now.
+      fail; an amount you'd be fine losing, no borrowing), account type (IRA, Decisions
+      2026-11-18), and consent of anyone who co-owns the money. Nothing to do now.
 - [ ] **Spend, only at go-live (now a precondition, not optional): GitHub Pro (about $4/month)**, then a `protect`
       ruleset, a `live` environment on a PR-only `live` branch, and live keys never on the Mac (security review
       #1, `docs/GO_LIVE.md` Part C). Nothing to do until go-live; click-by-click steps: [full][o11]
@@ -278,6 +282,10 @@ Moved there on 2026-11-08: lease contention fix, items dated 11-01..11-04.
 Moved there on 2026-11-12: post-open 09:42 dispatch, weekly review 11-06, late-cron cut, duplicate monitor removed.
 Moved there on 2026-11-18: fixed Known Bugs (weekly-report dates, budget-RED releases, lab close entries, wide IEX quotes, EW band/DEEPHIST, monitor date pin).
 
+- 2026-11-18: **2026-11 audit follow-ups closed**: literature + own-research (a) → GO_LIVE Part B "How each book is
+  judged" + digest words; intraday → lab note per lab section, `research/prereg/lab_tme_confirm.md` (no run), DatedGPT
+  = QUEUE `llm-pit`, decay chart → quarterly CI; tax items closed (IRA; fallback in GO_LIVE A.2); scaling (d) → topic
+  `alpaca-accounts-liquidity`; tech links, CL-1 dropped; E-13D forward design → topic `forward-data-archive`.
 - 2026-11-18: **B1 deployment row recorded** (`research/deployments.csv` `B1-paper-1`, release sha 9bd8a4d, BIL cash) with
   its quarterly review bands. Stress block-length check (`reports/stress/spy_voltarget_block63/_block126.md`): B1's p99
   drawdowns barely move vs 21-session blocks (63d −19.5%, 252d −29.5%, 756d −38.6…−40.0%), but the real 2000–02 fall

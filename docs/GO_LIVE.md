@@ -25,16 +25,17 @@ Nothing about how decisions are made changes; only the account does.
    shares, $5,000 tracks the model as well as $1 million does; below $5,000 the bot works for B1 alone,
    but portfolios skip small trades. If fractional orders don't work, the minimum is $25,000 (better:
    wait for a fix). Any later increase follows the capital ladder in Part D and needs your yes each time.
-2. **The account type: taxable or IRA.**
-   - *Taxable:* gains are taxed each year. B1 trades several times a year, so most gains would be
-     short-term (taxed like salary). Losses can offset other gains. Simple to add or withdraw money.
-   - *IRA (Traditional or Roth):* no tax on trades inside the account, which suits a strategy that
-     trades. But deposits are capped by annual IRA limits, withdrawals have rules, and losses inside
-     an IRA can't be deducted. A repurchase inside an IRA can also permanently cancel a loss you took
-     in a taxable account (wash-sale rule).
-   - If you're unsure, ask your tax preparer. Claude's default would be an IRA if you have room in
-     it, because trading-heavy strategies lose the least to taxes there. The choice also decides
-     whether a tax-loss-harvesting module is worth building (only for taxable).
+2. **The account type: an IRA (decided 2026-11-18, ISSUES.md → Decisions; Roth if you qualify).**
+   - *Why:* no tax on trades inside the account. In a taxable account no book beat SPY after tax
+     (C6, `research/results/c6_after_tax.md`), and the growth book only works tax-free.
+   - *What you still confirm at go-live:* the annual contribution cap vs moving existing IRA/401(k)
+     money (Alpaca may not support rollovers), the Roth income limit, and that withdrawals are locked
+     until retirement age. A repurchase inside an IRA can permanently cancel a loss you took in a
+     taxable account (wash-sale rule), so avoid trading the same funds in a taxable account.
+   - *Taxable fallback (only if an IRA is impossible):* plain SPY, or a book that beats SPY **after
+     tax** on paper; then the closed tax items come back (DBC → PDBC, a HIFO-capable broker, the TLH
+     swap at ≥ $50k, the wash-safe/holding-period/December-TLH preregs; `research/results/c6_after_tax.md`,
+     `research/results/tlh_2026-11.md`).
 3. **Whose money it is.** If the money is shared (a spouse or anyone else), get their agreement
    first. The approval note in ISSUES.md records that you did.
 4. **Cash only, no margin.** The bot never borrows. Alpaca doesn't offer true cash accounts (every account
@@ -82,13 +83,13 @@ Current status of every gate per candidate: `scripts/go_live_status.py` (read-on
 | G1 | **Holdout pass** | The strategy to go live passed its pre-registered holdout rule in its single look (B1: Sharpe ≥ SPY's and smaller max drawdown at 10 bps, 2023-01-01 → look date). A challenger needs its own pre-registered look. | `research/holdout_log.csv` row + research/topics/results-audit-holdouts.md entry |
 | G1 | **Holdout pass OR pre-registered forward exam pass** (`research/prereg/forward_exam_2026-11.md`) | Either the strategy passed its pre-registered holdout rule in its single look (B1's rule was Sharpe ≥ SPY's and smaller max drawdown at 10 bps, 2023-01-01 → look date), **or** it passed the pre-registered forward exam: a single-shot verdict at session 126 of its own paper slot on implementation fidelity, behavior bands, crash cushion and no shortfall vs its own simulation; beating SPY is reported, not required. A challenger needs its own pre-registration and its own forward clock. | `research/holdout_log.csv` row + RESEARCH.md entry, or the exam verdict in RESEARCH.md + `reports/forward_exam/` |
 | G2 | **Reliability suite** | `pytest -q` and `ruff check .` green on `main`, including the execution failure drills (`tests/test_execution.py`: API errors mid-run, landed timeouts, partial fills, rejections, missing data, kill switch) **and** the order-policy and small-account tests. The live code path (Part F) has its own drills on `FakeBroker` with `paper=False`, including "live key missing", "cap mismatch", "LIVE_ENABLED unset". | CI run on the go-live commit |
-| G3 | **Paper shadow test ≥ 3 months** | ≥ 63 sessions and ≥ 3 executed rebalances on the champion paper slot, with the collared order policy on for the last ≥ 21 sessions. Paper vs simulator (`execution/shadow.py`, same order policy, dividends added back): annualized tracking error **≤ 100 bps**, cumulative gap **within ±0.50%**, no 5-session break. Implementation shortfall: notional-weighted mean fill slippage vs the official open **≤ 5 bps** (the backtest assumption); every single fill worse than 25 bps explained in writing. | `reports/paper/*.json`, `health.json`, `reports/weekly/` |
+| G3 | **Paper shadow test ≥ 3 months** | ≥ 63 sessions and ≥ 3 executed rebalances on the candidate's own paper slot, with the collared order policy on for the last ≥ 21 sessions. Paper vs simulator (`execution/shadow.py`, same order policy, dividends added back): annualized tracking error **≤ 100 bps**, cumulative gap **within ±0.50%**, no 5-session break. Implementation shortfall: notional-weighted mean fill slippage vs the official open **≤ 5 bps** (the backtest assumption); every single fill worse than 25 bps explained in writing. | `reports/paper/*.json`, `health.json`, `reports/weekly/` |
 | G4 | **Monitor green ≥ 4 weeks** | `health.json` green for the last 4 consecutive weekly digests: no open HALT_SAFE or DEGRADE alert, no reconciliation halt that needed a human, every LOG alert of the period resolved with a cause. | `reports/weekly/*.md`, `alerts/resolved/` |
 | G5 | **Small-account simulation acceptable at the chosen amount** | At the approved capital and the order style that will actually be used (fractional legs only if G3 shows Alpaca accepted them; otherwise `opg_whole`): drag vs the research backtest **≤ 25 bps/yr** and tracking error vs research **≤ 30 bps** over DEV (`backtest/small_account.py`). | `reports/live_readiness/small_account_and_order_policy.md` (re-run if the strategy or engine defaults changed) |
 | G6 | **Protective orders live in the engine** | Collared limit orders (default 2%) wired into the engine (Part F hooks 1–6), tested, and used on paper for ≥ 21 sessions without an unexplained missed fill. | tests + paper reports |
 | G7 | **Key isolation and caps verified** | Part C set up by Jeff; a **read-only** live connection check (account + positions, no orders) succeeded; a dry run on the live account produced the same plan as the paper slot for the same day; capital cap from `config/live.json` matches the ISSUES.md approval. | dry-run report under `reports/live/` |
 | G8 | **Fresh facts** | research/topics/broker-alpaca-live.md entries on Alpaca order types, fees, paper limits and GitHub environments are inside their re-verify dates (re-verify if not). | its header and RESEARCH.md → Index dates |
-| G9 | **Jeff's approval** | ISSUES.md → Decisions has a dated line: amount, account type (taxable / IRA type), cash-only, co-owner consent, and Jeff's explicit "go". `LIVE_TRADING_APPROVED=yes` is set only after that line exists. | ISSUES.md |
+| G9 | **Jeff's approval** | ISSUES.md → Decisions has a dated line: amount, account type (IRA type; taxable only under the Part A fallback), cash-only, co-owner consent, and Jeff's explicit "go". `LIVE_TRADING_APPROVED=yes` is set only after that line exists. | ISSUES.md |
 
 > **G1 amendment (2026-11-01).** Both holdout looks failed: B1 at look #1 and R4-1 `core_portfolio` at look #2
 > (`research/holdout_log.csv`). CLAUDE.md §6 and ISSUES.md → Decisions forbid further looks for that
@@ -96,6 +97,34 @@ Current status of every gate per candidate: `scripts/go_live_status.py` (read-on
 > registered before any forward data existed (first fills 2026-11-02), and its thresholds come only from
 > 1993–2022 history. It tests what a short sample can test (the code and the model behave as designed), not
 > an edge vs SPY. G2–G9 are unchanged, and real money still needs Jeff's dated approval (G9).
+
+### How each book is judged (2026-11 audits; criteria text, no gate number changed)
+
+From `research/audit/2026-11_literature_strategy_audit.md` and `research/audit/2026-11_own_research_audit.md`.
+These say what evidence a go-live proposal may cite; G1–G9 above stay as written.
+
+- **B1 `spy_voltarget` (slot1, role key `champion`) is a drawdown-control book, not a Sharpe edge.** With a 1.0 cap
+  the literature supports crash and left-tail control [A], not a higher Sharpe [C]; it failed holdout look #1. Judge
+  its paper and live record on **max drawdown, worst month and time underwater vs SPY**, and expect about 0 Sharpe
+  edge. A proposal never cites B1's Sharpe as its reason. (The role key stays `champion`: it is an identifier in
+  config, reports and tests; the digest's words say "drawdown-control book".)
+- **R7-1 `core_growth` (slot5) is evidence grade C.** Its PASS used windows seen while designing it; never cite the
+  PRE_DEV PASS as validation. Before any live proposal it needs (1) **its own forward record**: G3 on slot5 itself,
+  with the real-vs-synthetic gap tracked per fund (TMF and TYD differed by ≈ 1 pp/yr in our data check), and
+  (2) **a pre-registered forward bar committed before that record is read**: the forward exam
+  (`research/prereg/forward_exam_2026-11.md`, slot5 is in it) is that bar; a different bar needs its own prereg.
+  Plus the Decisions 2026-11-17 rule (beat SPY's return on paper), Jeff's leveraged-ETF call, and the cap below.
+- **R7-1 live cap (decided 2026-11-18): ≤ $25,000 until a new pre-registration.** EFO and TYD are too thin
+  (ADV $0.2M / $0.7M, empty opening auctions, 19–24 bp median spreads; ceiling ≈ $25k by the Part D rule), so R7-1
+  stops at ladder rung R2 and is never proposed above it. Lifting it needs a new prereg of a liquid version (e.g.
+  unlevered IEFA/IEF legs with lower gross), not an execution tweak. Its thin legs trade as `day` limits after the
+  open, not OPG, before the first real dollar (scaling-playbook follow-up (b)).
+- **Learning slots are never promotion evidence.** slot2 `stmom_top500_long` (long-only top-500 STMOM was never
+  tested in the literature, no out-of-sample replication), slot3 and slot6 run to learn fills and decay. If one is
+  ever re-registered, its bar is excess return vs SPY, not a long-short spread.
+- **Stock sleeves: plan on about half the backtest return** (published signals keep ≈ half after publication) and
+  **≤ 20 bps/month net** for multi-signal composites. Any expected-return figure in a proposal uses these haircuts.
+- **Day-trade labs (slots 4 and 7) are measurement only**: every sleeve grades C as an edge; never a go-live path.
 
 Not a gate, by design: recent P&L. The holdout and paper period test *the code and the model*,
 not luck. A losing paper quarter doesn't block go-live if G1–G9 pass; a winning one doesn't
@@ -252,7 +281,7 @@ jobs:
 | Rung | Capital | Minimum time | Candidates allowed (capacity ceiling) |
 |---|---|---|---|
 | R1 | $5,000 (fractional verified) / $25,000 (whole shares only) | 3 months, ≥ 63 sessions and ≥ 3 executed rebalances | whichever cleared Part B |
-| R2 | $25,000 | 3 months, ≥ 3 rebalances | B1, R4-1, R7-1 (R7-1 stops here: EFO/TYD) |
+| R2 | $25,000 | 3 months, ≥ 3 rebalances | B1, R4-1, R7-1 (R7-1 stops here: EFO/TYD; live cap ≤ $25k until a new prereg, Part B) |
 | R3 | $100,000 | 3 months, ≥ 3 rebalances | B1, R4-1 |
 | R4 | $250,000 | 6 months | B1, R4-1 |
 | R5 | $1,000,000 | 6 months | B1 (ceiling ≈ $10M), R4-1 (≈ $2.9M, DBC) |
@@ -435,5 +464,5 @@ liquidity-aware costs from a read-only Alpaca probe, collared orders, 2027 FINRA
   so its sign is noise: read it as "no measurable cost", not as a benefit.
 - Fractional *limit* orders and pre-market fractional `day` orders at Alpaca are unverified until
   the first paper runs.
-- The 2% collar was chosen for B1 (the champion). Under it, R3-1 `spy_carver` missed a leg on 6.9%
+- The 2% collar was chosen for B1 (slot1). Under it, R3-1 `spy_carver` missed a leg on 6.9%
   of its DEV order days: re-check the collar for any challenger before it goes live.

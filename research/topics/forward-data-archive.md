@@ -53,6 +53,27 @@ still needs its own prereg, family count and audit before any look (CLAUDE.md §
 | Form 144 | sweep #6 retained-shares signal (B−); EDGAR XML only from 2023-04-13 (holdout era) | 2027-11 forward (EDGAR itself is the history; the archive pins as-of timing) |
 | Alpaca options (skipped) | G10 skew veto | blocked on the Jeff item; ≥ 2 years after it starts |
 
+## Ideas that need no archive (decided 2026-11-18)
+
+Three backlog leads asked for a "forward log". Checked against the G5 rule above (archive only what has no free
+*history*), none needs a new archive source or code: the record they need is kept permanently, with timestamps, by
+its publisher. Decisions (Claude, 2026-11-18; no code, nothing run):
+
+| Lead | Evidence so far | Point-in-time record already kept by | Decision |
+|---|---|---|---|
+| **E-13D** activist 13D drift without the 13G exclusion | DEV sensitivity row only (+2.4% CAR60, t 2.6, chosen with DEV in view); mostly small/micro caps (536 of 650 events vs IWM); filter precision ≈ 35% | EDGAR: every SC 13D with its acceptance time, forever | **Forward test designed, no archive.** Prereg to be committed before any post-2026-11-18 13D return is computed; spec below. Low value for the bot (small caps, costlier than 10 bps), so not queued for a run |
+| **CL-1** comment-letter conversations drift −0.9%/50d | Descriptive DEV line (t −2.3) after the pre-registered test failed (SPA p 0.61); driven by merger/registration/proxy reviews, i.e. the deal news itself | EDGAR: UPLOAD/CORRESP with dissemination dates | **Dropped.** The drift is the confound (deal-related reviews), the tradable large-cap version failed, and the exit overlay lowered both books' Sharpe. EDGAR keeps everything if a new hypothesis ever appears |
+| **Tech links** (patent-similarity momentum, Lee-Sun-Wang-Zhang JFE 2019) | 117 bp/mo EW but 69 VW, no post-publication test found; untested here | USPTO PatentsView: free full history | **Not a forward-log idea** (history exists, DEV-testable). Not pursued now: a large loader (assignee → CIK mapping) for a signal likely small in large caps, in the cross-sectional stock family where we plan on half the backtest return (literature audit). Reopen only via a QUEUE entry with a validated draft |
+
+**E-13D forward test (design, frozen when committed as `research/prereg/e13d_forward.md`):** events = initial SC 13D
+accepted 2027-01-01 → 2028-12-31 whose Item 4 matches the E-13D activist keywords, **no 13G exclusion**, and with
+PE/VC sponsors holding board-nomination rights after an IPO excluded (the precision fix, defined from the filer
+name list before any forward return is seen); entry at the next open after acceptance (5-business-day filing rule
+since Feb 2024); net CAR60 vs the size-matched ETF at 10 bp/side; bar: mean > 0 with clustered t ≥ 2.0, ≥ 300
+events. Look on or after 2029-04-01 (60 sessions after the last event), after the usual audit. Expected n ≈ 350–400
+activist 13Ds over two years (DEV pace ≈ 200 a year without the 13G exclusion). A PASS earns only a tradability
+study (small caps), never a slot.
+
 ## Sources read
 
 - FINRA daily short-sale volume files page (2026-11-18): https://www.finra.org/finra-data/browse-catalog/short-sale-volume-data/daily-short-sale-volume-files

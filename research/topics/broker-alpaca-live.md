@@ -268,7 +268,7 @@ Sources: [Alpaca market data docs](https://docs.alpaca.markets/us/docs/about-mar
   (defined by the 4-trades-in-5-days count) and the $25,000 minimum are gone.**
 - **Replacement:** new Rule 4210(d)(2) "intraday margin deficit": checked after trades that reduce the excess over
   maintenance margin (once-a-day calculation allowed), to be met promptly and within 15 business days; repeat
-  failures can bring a 90-day restriction. Maintenance margin is unchanged. A cash account (ours) never borrows.
+  failures can bring a 90-day restriction. Maintenance margin is unchanged. Our no-borrow account (margin type, multiplier 1; ✎ 2026-11-18: was "a cash account", Alpaca has none → [alpaca-accounts-liquidity](alpaca-accounts-liquidity.md)) never borrows.
 - **Transition:** brokers that need more time may phase in over 18 months, ending **2027-10-20** (exact date,
   Notice 26-10; Audit 2026-11: was "roughly Oct 2027"), and can keep stricter house rules.
 - **Alpaca:** switched live accounts on 2026-06-04 (no PDT label, no $25k minimum; margin accounts need $2,000 for
