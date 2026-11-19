@@ -65,6 +65,9 @@
    "am": 99489.27,
    "pm": 99853.14,
    "repair": 99858.62
+  },
+  "2026-11-19": {
+   "am": 99901.18
   }
  },
  "events": [
@@ -2052,10 +2055,48 @@
    "submitted_at": "2026-11-18T15:50:03-05:00",
    "symbol": "TLT",
    "tif": "day"
+  },
+  {
+   "cid": "ab-20261119-slot7-c4f84d-IWM-so11181",
+   "fill_px": null,
+   "filled_at": null,
+   "filled_qty": 0.0,
+   "kind": "exit",
+   "late": false,
+   "lot": "ab-20261118-slot7-c4f84d-IWM-bcls",
+   "order_id": "ebddcb6e-9ca0-45d6-a9e9-7b4f5bc79972",
+   "qty": 79.0,
+   "session": "2026-11-19",
+   "side": "sell",
+   "sleeve": "o_iwm",
+   "status": "new",
+   "submitted": true,
+   "submitted_at": "2026-11-19T08:07:48-05:00",
+   "symbol": "IWM",
+   "tif": "opg"
+  },
+  {
+   "cid": "ab-20261119-slot7-c516f6-TLT-so11181",
+   "fill_px": null,
+   "filled_at": null,
+   "filled_qty": 0.0,
+   "kind": "exit",
+   "late": false,
+   "lot": "ab-20261118-slot7-c516f6-TLT-bcls",
+   "order_id": "78ad0bd5-bad0-4e29-b0e6-e25703ff83ce",
+   "qty": 269.0,
+   "session": "2026-11-19",
+   "side": "sell",
+   "sleeve": "o_tlt",
+   "status": "new",
+   "submitted": true,
+   "submitted_at": "2026-11-19T08:07:48-05:00",
+   "symbol": "TLT",
+   "tif": "opg"
   }
  ],
  "params": {},
- "runs": 55,
+ "runs": 56,
  "sessions": {
   "2026-11-02": {
    "decision": {
