@@ -118,9 +118,14 @@ score-only PRs into `main` before each month-end decision, which is when the vir
 with the counts, any skipped/dropped filings, any `injection_flag`, and the trailer
 `🤖 Generated with [Claude Code](https://claude.com/claude-code)`. If a PR for an earlier unmerged scores branch is
 still open, open yours anyway (they merge independently: each adds a different dated file).
+**Step 6 is part of the run, not optional:** once step 5's push succeeded, always run it, even if anything earlier
+looked odd. The command is idempotent (it prints `PR opened: #N` or `PR exists: #N`). If it exits non-zero or prints
+neither line, wait 60 seconds and run it again, at most 3 tries in all. If every try fails, do not push or change
+anything else: say "PR not opened (exit <code>)" in the report; the Mac's `merge-scores` opens a PR for a pushed
+score branch that has none, after the same checks (2026-11-13: the branch was pushed but no PR was opened).
 
 **7. Report** (your final message, 8 lines max): filings listed / scored / skipped, earnings releases scored, rows
-on file, the PR URL, any injection flags or anomalies, and the model id you
+on file, the PR URL (or "PR not opened"), any injection flags or anomalies, and the model id you
 recorded. Then stop.
 
 PROMPT END
