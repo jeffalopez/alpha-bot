@@ -233,6 +233,10 @@ Newest first, one line each; the full text is behind each [full] link. 2026-11-0
 
 ### Ops, monitoring and workflows
 
+- [ ] **Actions minutes, next candidates** (2026-11-18 cut): the prewarm cron fires 7–8 h late (≈13:00 UTC, on top of
+  the morning run, sharing its per-slot concurrency group): dispatch it at night instead; per-slot lease claims and
+  pushes contend at 13:06 (54–85 s claims push jobs past the minute: ~5 min/weekday); pytest-xdist for the 7-min suite
+  (~3 min per verification / self-test; new dev dependency).
 
 ### Exploration ideas (each needs its own prereg; none urgent; full text: [open items][o11])
 
