@@ -461,8 +461,8 @@ jobs:
     permissions:
       contents: write            # push lab, budget and combined files to paper-reports
       actions: write             # budget: read the Actions runs/jobs API; dispatch optional.yml in the SURPLUS tier
-    # slot4's keys are scoped to the ONE step that handles slot4 (step env, never job-wide): the keyless budget,
-    # combined steps of this job never see them in their environment.
+    # slot4's keys are scoped to step env, never job-wide: the lab monitor step and the options-archive step (data
+    # reads only, as ALPACA_DATA_*); the keyless budget, combined and other archive steps never see them.
     steps:
       # Code = the verified release (src/alpha_bot/ops/release.py), never main HEAD: this first checkout only
       # provides git credentials and the resolver's fallback copy; the second one is the code that runs.
@@ -584,9 +584,24 @@ jobs:
           if [ ! -f src/alpha_bot/data/forward_archive.py ]; then echo "::notice::forward_archive not in this release; skipped"; exit 0; fi
           timeout 100 python -m alpha_bot.data.forward_archive run --out "$OUT/data/forward" || true
 
+      # G10 options snapshot (forward_archive `options`; Jeff approved the key 2026-11-18): Alpaca's free indicative
+      # chain (bid/ask, IV, greeks) for SPY + 17 large names, ~100 KB/day, ~20 s. Its own step so the key reaches
+      # only this one command: slot4's paper pair (already this job's only account; data API reads only, never orders)
+      # under the module's ALPACA_DATA_* names. Same inert-safe / fail-soft / capped pattern as the steps above.
+      - name: Options archive (fail-soft, slot4 data key)
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          ALPACA_DATA_API_KEY: ${{ secrets.ALPACA_PAPER4_API_KEY }}       # slot4's own keys, this step only
+          ALPACA_DATA_SECRET_KEY: ${{ secrets.ALPACA_PAPER4_SECRET_KEY }}
+        run: |
+          if ! grep -q "def archive_options" src/alpha_bot/data/forward_archive.py 2>/dev/null; then echo "::notice::options archive not in this release; skipped"; exit 0; fi
+          timeout 100 python -m alpha_bot.data.forward_archive run --out "$OUT/data/forward" --sources options || true
+
       - name: Commit lab, budget and combined files to paper-reports
         if: always()
         run: |
           cd "$OUT"
           # commit + push with retries (rebase, jitter; missing paths skipped): one tested script
-          bash "$GITHUB_WORKSPACE/scripts/push_paper_reports.sh" "monitor: slot4 daylab + combined $(date -u +%Y-%m-%dT%H:%MZ)" state/slot4 reports/slot4 reports/weekly reports/paper_adjust health/slot4.json health.json ops release/used/monitor-combined.json data/forward/borrow_fees data/forward/finra_shvol data/forward/form144 data/forward/etf_shares
+          bash "$GITHUB_WORKSPACE/scripts/push_paper_reports.sh" "monitor: slot4 daylab + combined $(date -u +%Y-%m-%dT%H:%MZ)" state/slot4 reports/slot4 reports/weekly reports/paper_adjust health/slot4.json health.json ops release/used/monitor-combined.json data/forward/borrow_fees data/forward/finra_shvol data/forward/form144 data/forward/etf_shares data/forward/options

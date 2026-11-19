@@ -127,7 +127,9 @@ which is when the virtual forward test can read them):
 `python scripts/research_dispatch.py open-pr --branch research/fed-scores-<today> --title "research(fed-scores): <today> (<n> documents)" --body-file <file>`
 with the counts, any dropped rows, any `injection_flag`, and the trailer
 `🤖 Generated with [Claude Code](https://claude.com/claude-code)`. If an earlier scores PR is still open, open yours
-anyway (each adds a different dated file).
+anyway (each adds a different dated file). Once step 5's push succeeded, always run step 6; it is idempotent
+(`PR opened: #N` / `PR exists: #N`): on a non-zero exit or neither line, wait 60 seconds and retry, at most 3 tries.
+If all fail, report "PR not opened"; the Mac's `merge-scores` opens a PR for a valid pushed score branch with none.
 
 **7. Report** (your final message, 6 lines max): documents listed / scored / not posted yet, rows on file, the PR
 URL, any injection flags or anomalies, and the model id you recorded. Then stop.

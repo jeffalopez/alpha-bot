@@ -667,7 +667,11 @@ def test_monitor_workflow_combines_after_slots():
     # the same job never get them in their environment
     assert "env" not in lab
     keyed = [s for s in lab["steps"] if "secrets." in str(s.get("env", {}))]
-    assert len(keyed) == 1 and set(keyed[0]["env"]) == {"ALPACA_PAPER4_API_KEY", "ALPACA_PAPER4_SECRET_KEY"}
+    assert len(keyed) == 2 and set(keyed[0]["env"]) == {"ALPACA_PAPER4_API_KEY", "ALPACA_PAPER4_SECRET_KEY"}
+    # the second is the G10 options archive: slot4's own pair renamed for the data reader, nothing else
+    assert keyed[1]["env"] == {"ALPACA_DATA_API_KEY": "${{ secrets.ALPACA_PAPER4_API_KEY }}",
+                               "ALPACA_DATA_SECRET_KEY": "${{ secrets.ALPACA_PAPER4_SECRET_KEY }}"}
+    assert "alpha_bot.data.forward_archive run" in keyed[1]["run"] and "--sources options" in keyed[1]["run"]
     assert "alpha_bot.execution.daylab monitor --slot slot4" in keyed[0]["run"]
     runs = [s.get("run", "") for s in lab["steps"]]
     i_lab = next(i for i, r in enumerate(runs) if "alpha_bot.execution.daylab monitor --slot slot4" in r)

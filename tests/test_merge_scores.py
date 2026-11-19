@@ -60,6 +60,31 @@ class FakeApi:
         self.readied: list[str] = []
         self.merge_reply: tuple[bool, str] = (True, "c" * 40)
         self.head_after: dict[int, str] = {}
+        self.branches: dict[str, str] = {}          # pushed research/... branches: name -> head sha
+        self.created: list[tuple[str, str]] = []    # (branch, title) of PRs opened by create_pull
+
+    def push_branch(self, branch, files, *, issues=None, number=99):
+        """A pushed branch with no PR: same bytes/diff bookkeeping as `add`, then the PR is forgotten."""
+        sha = self.add(number, branch, files, issues=issues)
+        del self.pulls[number], self.mergeable[number]
+        self.branches[branch] = sha
+        return sha
+
+    def score_branches(self):
+        return list(self.branches.items())
+
+    def pulls_for_branch(self, branch):
+        return [p for p in self.pulls.values() if p["head"]["ref"] == branch]
+
+    def create_pull(self, branch, title, body):
+        number = 100 + len(self.created)
+        self.created.append((branch, title))
+        sha = self.branches[branch]
+        self.pulls[number] = {"number": number, "state": "open", "draft": False, "node_id": f"PR_{number}",
+                              "head": {"ref": branch, "sha": sha, "repo": {"full_name": SLUG, "fork": False}},
+                              "base": {"ref": "main", "repo": {"full_name": SLUG}}, "body": body}
+        self.mergeable[number] = True
+        return json.loads(json.dumps(self.pulls[number]))
 
     def add(self, number, branch, files, *, fork=False, draft=True, mergeable=True, issues=None):
         sha = f"{number:040x}"
@@ -364,3 +389,99 @@ def test_plist_runs_after_the_routines_and_before_the_release_in_pst_and_pdt():
         utc = [datetime.combine(d, time(h, m), LA).astimezone(UTC).time() for h, m in hm]
         assert any(time(23, 15) <= t or t <= time(2, 0) for t in utc)          # after the 22:30 UTC Fed reader
         assert any(time(6, 5) <= t < time(7, 15) for t in utc)                  # after both AI runs, before release
+
+
+# ====================================================================== pushed score branch with no PR (2026-11-13)
+AI_LINE_OLD = ("- ai-analyst: 2026-11-03 scored 3 filings (2 earnings releases), 3 rows on file; "
+               "research/ai-scores-2026-11-03")
+AI_LINE_NEW = ("- ai-analyst: 2026-11-13 scored 3 filings (2 earnings releases), 6 rows on file; "
+               "research/ai-scores-2026-11-13")
+TODAY = date(2026, 11, 18)
+ORPHAN = "research/ai-scores-2026-11-13"
+
+
+def orphan(api, files=None, issues=True):
+    files = files or {"research/ai_scores/2026-11-13.jsonl": ("added", b'{"a": 1}\n')}
+    return api.push_branch(ORPHAN, files, issues=ISSUES_OLD.replace(AI_LINE_OLD, AI_LINE_NEW) if issues else None)
+
+
+def run_all(api, validate=ok_validator, dry_run=False, today=TODAY):
+    return M.merge_all(api, SLUG, validate, dry_run=dry_run, sleep=lambda s: None, today=today)
+
+
+def test_pushed_branch_without_pr_gets_one_after_the_same_checks_and_merges():
+    api = FakeApi()
+    sha = orphan(api)
+    seen = []
+    res = run_all(api, validate=lambda m, d, day: (seen.append((m, day)), (0, "OK"))[1])
+    assert api.created and api.created[0][0] == ORPHAN and "opened by merge-scores" in api.created[0][1]
+    assert res[0]["result"] == "no PR: opened #100" and res[1]["result"].startswith("merged")
+    assert api.merged == [(100, sha)]
+    assert seen == [("alpha_bot.research.ai_scores", "2026-11-13")] * 2          # validated before opening, and again
+    assert "validate` (the verified release's code) passed" in api.pulls[100]["body"]
+    assert run_all(api) == [] and len(api.created) == 1                          # idempotent: file now on main
+
+
+@pytest.mark.parametrize("setup,needle", [
+    (lambda api: orphan(api, files={"research/ai_scores/2026-11-13.jsonl": ("added", b"{}\n"),
+                                    "src/alpha_bot/evil.py": ("added", b"import os")}), "changes other files"),
+    (lambda api: orphan(api, files={"research/ai_scores/2026-11-13.jsonl": ("added", b"\n")}), "has no rows"),
+    (lambda api: api.push_branch(ORPHAN, {"research/ai_scores/2026-11-13.jsonl": ("added", b"{}\n")},
+                                 issues=ISSUES_OLD.replace("- something", "- edited")), "ISSUES.md"),
+])
+def test_pushed_branch_failing_a_check_gets_no_pr(setup, needle):
+    api = FakeApi()
+    setup(api)
+    [rec] = run_all(api)
+    assert rec["result"].startswith("no PR, none opened:") and needle in rec["result"], rec
+    assert api.created == [] and api.merged == []
+
+
+def test_failing_validator_on_a_pushed_branch_opens_nothing():
+    api = FakeApi()
+    orphan(api)
+    [rec] = run_all(api, validate=lambda m, d, day: (1, "row 1: score out of range"))
+    assert "validator" in rec["result"] and api.created == [] and api.merged == []
+
+
+def test_branches_with_a_pr_merged_file_or_old_date_are_left_alone():
+    api = FakeApi()
+    orphan(api)
+    api.pulls[5] = {"number": 5, "state": "closed", "head": {"ref": ORPHAN, "sha": "0" * 40, "repo": {}},
+                    "base": {"ref": "main", "repo": {"full_name": SLUG}}}       # closed on purpose: never reopened
+    api.branches["research/ai-scores-2026-10-01"] = "e" * 40                 # older than ORPHAN_MAX_AGE_DAYS
+    api.branches["research/fed-scores-2026-11-12"] = "f" * 40
+    api.files[("research/fed_scores/2026-11-12.jsonl", "main")] = b"{}\n"      # already merged
+    api.branches["research/rerun-r3-1"] = "1" * 40                           # not a score branch
+    assert run_all(api) == [] and api.created == []
+
+
+def test_branch_with_an_open_pr_is_not_opened_twice():
+    api = FakeApi()
+    sha = score_pr(api, number=7, day="2026-11-13", kind="ai-scores", directory="research/ai_scores", issues=False)
+    api.branches[ORPHAN] = sha
+    res = run_all(api)
+    assert api.created == [] and [r["number"] for r in res] == [7] and api.merged == [(7, sha)]
+
+
+def test_dry_run_reports_a_pushed_branch_but_opens_nothing():
+    api = FakeApi()
+    orphan(api)
+    [rec] = run_all(api, dry_run=True)
+    assert rec["result"] == "no PR: checks passed: would open one and merge it" and api.created == []
+
+
+def test_branch_listing_error_still_merges_open_prs():
+    api = FakeApi()
+    score_pr(api)
+    api.score_branches = lambda: 1 / 0
+    res = run_all(api)
+    assert [r["number"] for r in res] == [7] and res[0]["result"].startswith("merged")
+
+
+@pytest.mark.parametrize("routine", ["ai_analyst.md", "fed_reader.md"])
+def test_routines_retry_the_pr_step_and_name_the_backstop(routine):
+    text = (REPO / "ops" / "routines" / routine).read_text()
+    prompt = text.split("\nPROMPT START\n", 1)[1].split("\nPROMPT END", 1)[0]
+    assert "always run" in prompt and "at most 3 tries" in prompt and "PR not opened" in prompt
+    assert "`merge-scores` opens a PR" in prompt
