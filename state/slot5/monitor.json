@@ -4,63 +4,51 @@
    "check": "fill_slippage",
    "clean_checks": 0,
    "clear_after": 1,
-   "consecutive": 12,
-   "detail": "EFO sell +229.2 bps on 2026-11-17; EFO sell +74.6 bps on 2026-11-17",
+   "consecutive": 13,
+   "detail": "EFO sell +151.6 bps on 2026-11-18; EFO sell +305.0 bps on 2026-11-18",
    "evidence": {
     "fills": {
      "last": [
       {
-       "qty": 136.220796,
+       "qty": 119.56752,
        "side": "buy",
-       "slippage_bps": 13.162224415925738,
-       "symbol": "DBC"
-      },
-      {
-       "qty": 64.920669,
-       "side": "buy",
-       "slippage_bps": 3.0498723738459077,
+       "slippage_bps": -7.904884829229575,
        "symbol": "EFA"
       },
       {
-       "qty": 11.0,
-       "side": "buy",
-       "slippage_bps": 2.9452189279410845,
-       "symbol": "EFA"
-      },
-      {
-       "qty": 0.328681,
+       "qty": 0.798156,
        "side": "sell",
-       "slippage_bps": 229.21545667447086,
+       "slippage_bps": 151.6148325358846,
        "symbol": "EFO"
       },
       {
-       "qty": 59.947379,
+       "qty": 82.05468,
        "side": "sell",
-       "slippage_bps": 74.6487119437922,
+       "slippage_bps": 305.02392344497474,
        "symbol": "EFO"
       },
       {
-       "qty": 27.493246,
+       "qty": 33.093077,
        "side": "buy",
-       "slippage_bps": -5.035807635531686,
+       "slippage_bps": -37.120103085753755,
        "symbol": "SPY"
       },
       {
-       "qty": 0.179583,
+       "qty": 0.82854,
        "side": "sell",
-       "slippage_bps": 2.1581624788058473,
+       "slippage_bps": 2.204203731402954,
        "symbol": "UPRO"
       },
       {
-       "qty": 217.884891,
+       "qty": 235.0,
        "side": "sell",
-       "slippage_bps": 19.35463234160828,
+       "slippage_bps": 13.382665512083891,
        "symbol": "UPRO"
       }
      ],
-     "last_day": "2026-11-17",
-     "n": 29,
-     "weighted_bps": 11.16703415815012
+     "last_day": "2026-11-18",
+     "n": 35,
+     "weighted_bps": 11.282409284714705
     }
    },
    "first_seen": "2026-11-03",
@@ -124,13 +112,18 @@
      "day": "2026-11-18",
      "detail": "EFO sell +229.2 bps on 2026-11-17; EFO sell +74.6 bps on 2026-11-17",
      "tier": "LOG"
+    },
+    {
+     "day": "2026-11-19",
+     "detail": "EFO sell +151.6 bps on 2026-11-18; EFO sell +305.0 bps on 2026-11-18",
+     "tier": "LOG"
     }
    ],
    "id": "fill_slippage",
-   "last_eval": "2026-11-18",
-   "last_seen": "2026-11-18",
-   "occurrences": 12,
-   "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy core_growth --today 2026-11-18 --no-broker --dry-run",
+   "last_eval": "2026-11-19",
+   "last_seen": "2026-11-19",
+   "occurrences": 13,
+   "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy core_growth --today 2026-11-19 --no-broker --dry-run",
    "self_heal": [],
    "status": "open",
    "suggested_cause": "Opening-auction fills worse than open + 5 bps, or day legs filling away from the open.",
@@ -265,9 +258,18 @@
     "fill_slippage"
    ],
    "tier": "LOG"
+  },
+  {
+   "classification": "ok",
+   "day": "2026-11-19",
+   "health": "yellow",
+   "open": [
+    "fill_slippage"
+   ],
+   "tier": "LOG"
   }
  ],
- "last_check": "2026-11-18T16:47:04-05:00",
- "last_session_checked": "2026-11-18",
+ "last_check": "2026-11-19T16:47:25-05:00",
+ "last_session_checked": "2026-11-19",
  "version": 1
 }
