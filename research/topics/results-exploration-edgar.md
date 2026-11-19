@@ -98,7 +98,7 @@ The 13G-filer flag can't tell filer from subject in index rows: issuer CIKs are 
 subjects. 36% of 13D subjects are unmapped. The CFO heuristic gave about 11/16 true positives on a
 spot check (misses: "as previously announced" repeats, successor named in another 8-K). The
 going-concern search depends on EDGAR full-text search recall and keeps one document per filing.
-Abnormal returns are 0 after a delisting (no bankruptcy haircut), and CARs assume 10 bps, which is
+Abnormal returns are 0 after a delisting (no bankruptcy haircut; an opt-in `delist_haircut=` exists since 2026-11-18, off for these logged rows), and CARs assume 10 bps, which is
 optimistic for micro-caps. Today's universe CIK map was used for issuers.
 
 ### E-PEAD8K: post-earnings drift keyed to the 8-K Item 2.02 (EXPLORATION, DEV only, run 2026-10-31): ❌ not promising
