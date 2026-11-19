@@ -73,6 +73,7 @@ REVIEWED_NON_CRITICAL: frozenset[str] = frozenset({
     "tests/test_ci_env_parity.py",  # the test harness itself (conftest strips the workflow env); no trading logic
     "tests/test_security.py",  # workflow/repo security invariants (one broker-error redaction check): release gate
     "tests/test_paper_adjust.py",   # paper-vs-live measurement (dividends, fees, splits, auction flags): no order path
+    "tests/test_chaos_push.py",     # push-to-paper-reports drills; names trading modules only in a fake `python`
 })
 
 # a test file importing one of these is trading-relevant and must be classified in one of the two sets above

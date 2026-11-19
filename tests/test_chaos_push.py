@@ -217,14 +217,16 @@ def test_monitor_slots_job_isolates_every_slot(origin, tmp_path):
     $RUNNER_TEMP and workspace, as on Actions). slot2's push hits a rebase conflict and slot3's monitor fails: both
     steps fail, and every later slot still runs in its own fresh worktree and pushes; a slot without keys is
     skipped; each module sees only its own slot's two keys."""
-    from alpha_bot.execution.slots import load_slots
-
     bare, seed = origin
     _seed_reports(bare, seed)
-    cfg = load_slots()
+    # config/paper_slots.yml read as plain YAML: this drill imports no trading module (so monitor/selftest.py's
+    # DEGRADE classification of test files stays as it is)
+    conf = yaml.safe_load((REPO / "config" / "paper_slots.yml").read_text())["slots"]
+    labs = [n for n, c in conf.items() if c["role"] == "daylab"]
+    trading = [n for n in conf if n not in labs]
     job = _wf("monitor.yml")["jobs"]["slots"]
     steps = [s for s in job["steps"] if "SLOT" in (s.get("env") or {})]
-    assert [s["env"]["SLOT"] for s in steps] == list(cfg.trading_slots()) + list(cfg.lab_slots())
+    assert [s["env"]["SLOT"] for s in steps] == trading + labs
     ws = tmp_path / "ws"
     subprocess.run([GIT, "clone", "-q", str(bare), str(ws)], check=True)
     fake = tmp_path / "bin"
@@ -267,9 +269,8 @@ def test_monitor_slots_job_isolates_every_slot(origin, tmp_path):
     for x in seen:                                        # module [sub] slot ALPACA_*...
         slot = x[2] if x[0] == "alpha_bot.execution.daylab" else x[1]
         keys = set(x[3:] if x[0] == "alpha_bot.execution.daylab" else x[2:])
-        c = cfg.slot(slot)
-        assert keys == {c.key_env, c.secret_env}, (x, keys)
-    assert {x[1] for x in seen if x[0] != "alpha_bot.execution.daylab"} == set(cfg.trading_slots()) - {no_keys}
+        assert keys == {conf[slot]["key_env"], conf[slot]["secret_env"]}, (x, keys)
+    assert {x[1] for x in seen if x[0] != "alpha_bot.execution.daylab"} == set(trading) - {no_keys}
 
 
 @heavy
