@@ -64,6 +64,22 @@ def test_capweight_monthly_rows_and_cap(tmp_path):
     check_no_lookahead(s, p, dates=pd.DatetimeIndex(["2026-11-30", "2026-12-31"]))
 
 
+def test_a_dead_top100_name_drops_out_of_both_books_without_stalling(tmp_path):
+    """The virtual runner leaves a name with no bars (max_missing) out of the window entirely: benchmark and tilt
+    must then weight the rest, fully invested, with the dead name absent from both (2026-11-18 plumbing fix)."""
+    u = str(snap_dir(tmp_path))
+    full = panels()
+    cols = [c for c in full.close.columns if c != "CCC"]
+    p = Panels(**{k: getattr(full, k)[cols] for k in ("open", "high", "low", "close", "volume")})
+    p.meta["calendar"] = full.meta["calendar"]
+    d = pd.Timestamp("2026-11-30")
+    for strat in (Top100CapWeight(universe_dir=u, max_weight=1.0),           # 3 toy names: the 10% cap would bind
+                  AiTiltTop100(universe_dir=u, scores_dir=str(tmp_path / "none"), max_weight=1.0)):
+        W = strat.weights(p)
+        assert "CCC" not in W.columns or (W["CCC"].fillna(0) == 0).all()
+        assert np.isclose(W.loc[d].sum(), 1.0)
+
+
 def test_tilt_equals_benchmark_without_scores(tmp_path):
     u = str(snap_dir(tmp_path))
     p = panels()
@@ -289,6 +305,8 @@ def test_fwd_ai2_committed_snapshot_and_config_agree():
                                 ("ai_q1_top100", "ai_quintile_top100", {"leg": "bottom"})):
         e = cfg[name]
         assert (e["strategy"], e["params"], e["start"]) == (strat, params, "2026-11-30")
-        assert e["symbols"] == cfg["top100_capweight"]["symbols"] and "max_missing" not in e
-    assert cfg["top100_capweight"]["params"] == cfg["ai_tilt_top100"]["params"] == {}     # v1 untouched
+        assert e["symbols"] == cfg["top100_capweight"]["symbols"] and e["max_missing"] == 5
+    assert cfg["top100_capweight"]["params"] == cfg["ai_tilt_top100"]["params"] == {}     # v1 rules untouched
+    # plumbing only (2026-11-18): benchmark and tilt tolerate the same ≤ 5 dead names, so a delisting can't stall v1
+    assert cfg["top100_capweight"]["max_missing"] == cfg["ai_tilt_top100"]["max_missing"] == 5
     assert cfg["ai_tilt_top100"]["start"] == "2026-10-30"

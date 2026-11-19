@@ -21,6 +21,12 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 ## 📌 Decisions made
 
+- 2026-11-18: **Jeff pre-approves improvements** ("yes to all future ideas that would improve the bot"; also yes to the
+  G10 options archive using the read-only paper data key). Claude no longer asks about engineering/research choices or
+  paper/data-only keys; still asks for real money, new spending, live-account settings (CLAUDE.md §3/§4). No scheduled
+  improvement session (Jeff: "I'm here now to keep you going"; created then removed the same evening): Claude keeps
+  working through open items within the conversation instead of stopping after each reply.
+
 - 2026-11-18: **Standing order (Jeff): keep improving the bot at a professional level until a book beats SPY, then keep
   going to widen the gap.** Never "done": each session with no direct ask picks the top item from the improvement
   queue (gap analysis G5+, long-history reruns of near-misses, implementation-change track), under §6 rules unchanged.
@@ -172,8 +178,7 @@ Newest first, one line each; the full text is behind each [full] link. 2026-11-0
   (paper-trade.yml, test_budget, test_research_budget_safety); then a local dry run of slot2.
 - [ ] **FWD-AI-2 follow-ups** (routine live; next400 score PRs merging since 11-14): extend weekly maintenance 5b to it.
   Refresh `next400_us_*.csv` with every `top100_us_*.csv` refresh (`--exclude`, prereg §4.1). Before 2027-06-01:
-  a readout script for the IC/IR/SPA bars of both preregs. Risk to fix (plumbing, not a version): v1's two ledgers
-  have `max_missing` 0, so a delisted top-100 name would stall them (V2 entries tolerate 8).
+  a readout script for the IC/IR/SPA bars of both preregs.
 - [ ] **Build `scripts/forward_exam.py` before session 126 (2027-05-05)**: it implements
   `research/prereg/forward_exam_2026-11.md` §5–§8 exactly (research re-run on total-return bars, dividends
   added back to paper, block vol by SPY regime, B4 episodes, one-sided C test). Test it on synthetic data. It may
@@ -292,6 +297,9 @@ Moved there on 2026-11-18: fixed Known Bugs (weekly-report dates, budget-RED rel
   (2) `ai_analyst.md` / `fed_reader.md` step 6: always run after a push, retry 3× (idempotent), report "PR not
   opened". **Main session: update the FWD-AI-1 and Fed reader routine prompts to match** (next400 reads the file).
 
+- 2026-11-18: **Top-100 AI ledgers can't stall on a delisting**: `max_missing: 5` on all five top-100 virtual entries
+  (benchmark, tilt, h3, q5, q1; same value on both v1 books, so the comparison is unchanged; plumbing, no rule change).
+  The strategies already skip names without a close; new test covers a dead name in both books.
 - 2026-11-19: **LH long-history near-miss family** (prereg `research/prereg/long-history-near-misses.md`, run by
   `scripts/long_history_near_misses.py`, tests `tests/test_long_history_near_misses.py`; 21 trials + 2 reruns, N 708 → 729):
   C3 growth-trend 1961–92 ❌ (10.4% vs 10.7%, DD −27% vs −46%); GP top quintile 1963–89 ❌ (+1.9 pp, SPA 0.11, DD deeper);
