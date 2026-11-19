@@ -278,6 +278,11 @@ Moved there on 2026-11-08: lease contention fix, items dated 11-01..11-04.
 Moved there on 2026-11-12: post-open 09:42 dispatch, weekly review 11-06, late-cron cut, duplicate monitor removed.
 Moved there on 2026-11-18: fixed Known Bugs (weekly-report dates, budget-RED releases, lab close entries, wide IEX quotes, EW band/DEEPHIST, monitor date pin).
 
+- 2026-11-18: **B1 deployment row recorded** (`research/deployments.csv` `B1-paper-1`, release sha 9bd8a4d, BIL cash) with
+  its quarterly review bands. Stress block-length check (`reports/stress/spy_voltarget_block63/_block126.md`): B1's p99
+  drawdowns barely move vs 21-session blocks (63d −19.5%, 252d −29.5%, 756d −38.6…−40.0%), but the real 2000–02 fall
+  (−44.9%) is beyond every bootstrap p99, so the 3-year band uses the real episode (−45%). Bands are review triggers
+  for a probable bug, never an automatic pause (CLAUDE.md §4). Nothing in trading reads the file.
 - 2026-11-18: **Mac chores**: `chmod 700 ~/alpha-bot/logs ~/alpha-bot-fallback` (security review #6); `.venv` re-synced to
   the hash lock (`pip_install.sh dev`, 32 pins, `pip check` clean; re-run after any lock change). Pinned-SHA rule stays
   enforced by `tests/test_security.py`.

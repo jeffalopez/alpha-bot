@@ -11,8 +11,6 @@
       test); (b) `day` limit instead of OPG for thin legs (EFO, TYD) before R7-1 could trade real money; (c) G5 vs
       the no-borrow mode (B1 TE ≈ 45 bps under the clip fix, above G5's 30); (d) add to RESEARCH.md: no cash
       accounts, account-config fields, the 2026-10 liquidity snapshot.
-- [ ] Record B1's deployment row (kill rules from `reports/stress/spy_voltarget.md` p99 bands, BIL/SGOV cash)
-      in `research/deployments.csv`. Re-run `scripts/stress_rehearsal.py` with the deployed cash symbol first.
 - [ ] **Execution vehicle** (`research/results/execution_vehicles_2026-11.md`): engine map ✅ (Done). At go-live
       (GO_LIVE Part G): re-measure spreads, `--vehicles-preview` live dry run (G7), the live slot's `vehicles:`. [full][o11]
 - [ ] **R7-1 live blocker (≥ ≈ $100k): EFO and TYD are too thin**; any fix is a strategy change needing a new
@@ -80,8 +78,6 @@
 - [ ] Future ETF preregs should name a start-date robustness check up front and report Sharpe in excess of
       T-bills next to rf = 0 (R3-2's PRE_DEV Sharpe was 0.817 from 2007-02-28 vs 0.679 from 2008-01-02; R5-1's DEV
       edge over R3-2 shrank from +0.15 to +0.03 net of T-bills).
-- [ ] Stress bootstrap sensitivity: 63- and 126-session blocks, or a stationary bootstrap. 21-session blocks
-      understate multi-year bears (real 2000–02 B1 −44.9% is past the 5-year p99 of −43%).
 - [ ] Rebuild `data/cache/fundamentals_panel_dev.pkl` (and anything derived from it) after the
       `fundamentals_panel` staleness fix merges: the cached copy has stale values in 3,519 of
       91,449 rows (478 tickers) that `fundamentals_as_of` would have NaN'd.
