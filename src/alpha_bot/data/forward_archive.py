@@ -5,7 +5,8 @@ testable on never-seen data in 2-3 years if we save what is published each day, 
 Design note: `research/topics/forward-data-archive.md`. Nothing here trades, feeds a strategy or is a trial.
 Sibling of `data/borrow_fees.py` (IBKR borrow fees), same contract.
 
-Sources (no credentials; generic User-Agent, override with FORWARD_ARCHIVE_USER_AGENT; <= 4 requests/s overall):
+Sources (no credentials except `options`; generic User-Agent, override with FORWARD_ARCHIVE_USER_AGENT;
+<= 4 requests/s overall):
 
 * `finra`  FINRA Reg SHO daily short-sale volume, Consolidated NMS file
   `https://cdn.finra.org/equity/regsho/daily/CNMSshvol<YYYYMMDD>.txt` (posted by 18:00 ET on the trade date;
@@ -19,6 +20,13 @@ Sources (no credentials; generic User-Agent, override with FORWARD_ARCHIVE_USER_
 * `etf`  ETF shares outstanding from State Street's public NAV-history workbooks
   `https://www.ssga.com/library-content/products/fund-data/etfs/us/navhist-us-en-<ticker>.xlsx` (SPY, BIL and the
   11 Select Sector SPDRs). The last 10 rows per fund are archived each fetch day, so later restatements show up.
+* `options`  (G10; Jeff approved the key 2026-11-18) Alpaca's free **indicative** options snapshots
+  `https://data.alpaca.markets/v1beta1/options/snapshots/<underlying>?feed=indicative` for SPY + a fixed list of
+  large names (`OPTIONS_UNDERLYINGS`): bid/ask/sizes, last trade, day volume, Black-Scholes implied vol and greeks
+  (computed by Alpaca), the next two standard monthly expiries (3rd Friday; DTE >= 14), strikes within +-20% of the
+  IEX spot. Indicative = Alpaca's free derived feed (trades delayed, quotes modified; not OPRA). Needs a data key
+  in ALPACA_DATA_API_KEY / ALPACA_DATA_SECRET_KEY (monitor.yml maps slot4's paper pair to them in its own step
+  only); without one it logs and skips. Not in the default (keyless) source list: run with `--sources options`.
 
 Output (under `--out`, paper-reports `data/forward/`): `<source dir>/<date>.csv.gz`, one `#` header line (source,
 source_date, fetched_utc, url, sha256 of the body, rows) and a CSV body. An existing file is never overwritten.
@@ -32,11 +40,13 @@ import argparse
 import gzip
 import hashlib
 import io
+import json
 import os
 import re
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from collections.abc import Callable
 from datetime import UTC, date, datetime, timedelta
@@ -62,7 +72,19 @@ SSGA_URL = "https://www.ssga.com/library-content/products/fund-data/etfs/us/navh
 SSGA_TICKERS = ("SPY", "BIL", "XLB", "XLC", "XLE", "XLF", "XLI", "XLK", "XLP", "XLRE", "XLU", "XLV", "XLY")
 SSGA_KEEP_ROWS = 10
 
-Getter = Callable[[str], bytes | None]
+ALPACA_DATA = "https://data.alpaca.markets"
+OPTIONS_URL = ALPACA_DATA + "/v1beta1/options/snapshots/{u}"
+STOCK_SNAP_URL = ALPACA_DATA + "/v2/stocks/snapshots"
+# SPY + liquid index/rates ETFs + the largest optionable US names (fixed list: a forward test needs the same names)
+OPTIONS_UNDERLYINGS = ("SPY", "QQQ", "IWM", "TLT", "AAPL", "MSFT", "NVDA", "AMZN", "GOOGL", "META", "TSLA", "AVGO",
+                       "JPM", "LLY", "XOM", "UNH", "V", "WMT")
+OPTIONS_EXPIRIES = 2          # next N standard monthly expiries
+OPTIONS_MIN_DTE = 14
+OPTIONS_MONEYNESS = 0.20      # strikes within spot * (1 +- this)
+OPTIONS_MAX_PAGES = 4         # per (underlying, expiry) request, 1000 contracts a page
+KEY_ENV, SECRET_ENV = "ALPACA_DATA_API_KEY", "ALPACA_DATA_SECRET_KEY"
+
+Getter = Callable[..., bytes | None]   # get(url) or get(url, headers={...}) -> body or None
 
 
 def _log(msg: str) -> None:
@@ -81,7 +103,8 @@ class HttpGetter:
     def expired(self) -> bool:
         return time.monotonic() - self.t0 > self.deadline
 
-    def __call__(self, url: str) -> bytes | None:
+    def __call__(self, url: str, headers: dict[str, str] | None = None) -> bytes | None:
+        """`headers` (the Alpaca key pair) are sent but never logged: logs name only the URL, which holds no key."""
         if self.expired():
             _log(f"deadline reached; skipped {url}")
             return None
@@ -89,7 +112,7 @@ class HttpGetter:
         if wait > 0:
             time.sleep(wait)
         self._last = time.monotonic()
-        req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+        req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, **(headers or {})})
         try:
             with self.opener(req, timeout=self.timeout) as r:
                 data = r.read(MAX_BYTES + 1)
@@ -317,10 +340,137 @@ def archive_etf(out_dir: Path, get: Getter, now: datetime, tickers=SSGA_TICKERS)
     return [path] if _write_new(path, data) else []
 
 
-SOURCES = {"finra": archive_finra, "form144": archive_form144, "etf": archive_etf}
+# --- Alpaca indicative options snapshots (G10) ------------------------------------------------------------------
+
+_OCC = re.compile(r"^([A-Z.]{1,6})(\d{6})([CP])(\d{8})$")
+OPTIONS_COLUMNS = ["underlying", "spot", "contract", "expiration", "type", "strike", "bid", "ask", "bid_size",
+                   "ask_size",
+                   "quote_t", "last", "last_t", "day_volume", "iv", "delta", "gamma", "theta", "vega", "rho"]
 
 
-def run(out_dir: Path | str, sources=tuple(SOURCES), get: Getter | None = None,
+def monthly_expiries(today: date, n: int = OPTIONS_EXPIRIES, min_dte: int = OPTIONS_MIN_DTE) -> list[date]:
+    """The next `n` standard monthly expiries (3rd Friday) at least `min_dte` days out. A holiday Friday moves the
+    listed expiry to Thursday; the fetch asks for Thursday-Friday and keeps the latest date it gets back."""
+    out, y, m = [], today.year, today.month
+    while len(out) < n:
+        first = date(y, m, 1)
+        third_fri = first + timedelta(days=(4 - first.weekday()) % 7 + 14)
+        if (third_fri - today).days >= min_dte:
+            out.append(third_fri)
+        y, m = (y + 1, 1) if m == 12 else (y, m + 1)
+    return out
+
+
+def alpaca_keys(env=None) -> dict[str, str] | None:
+    env = os.environ if env is None else env
+    k, s = (env.get(KEY_ENV) or "").strip(), (env.get(SECRET_ENV) or "").strip()
+    return {"APCA-API-KEY-ID": k, "APCA-API-SECRET-KEY": s} if k and s else None
+
+
+def _num(v) -> str:
+    return "" if v is None else _fmt_num(v)
+
+
+def _ts(v) -> str:
+    """An RFC-3339 stamp cut to whole seconds UTC (Alpaca sends nanoseconds; seconds keep the file small)."""
+    m = re.match(r"^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)", str(v or ""))
+    return m.group(1) + "Z" if m else ""
+
+
+def parse_spots(raw: bytes | None) -> dict[str, float]:
+    """{symbol: price} from /v2/stocks/snapshots: the day's IEX close, else the last IEX trade; bad rows dropped."""
+    try:
+        js = json.loads(raw or b"{}")
+    except ValueError:
+        return {}
+    out = {}
+    for sym, snap in (js.items() if isinstance(js, dict) else []):
+        if not isinstance(snap, dict):
+            continue
+        for key, field in (("dailyBar", "c"), ("latestTrade", "p")):
+            try:
+                p = float((snap.get(key) or {}).get(field))
+            except (TypeError, ValueError):
+                continue
+            if p > 0 and p == p:
+                out[sym] = p
+                break
+    return out
+
+
+def parse_option_snapshots(raw: bytes, underlying: str, spot: float | None) -> tuple[list[list], str | None] | None:
+    """(rows in OPTIONS_COLUMNS order, next_page_token) from one snapshots page; None if it isn't one."""
+    try:
+        js = json.loads(raw)
+        snaps = js["snapshots"]
+        assert isinstance(snaps, dict)
+    except (ValueError, KeyError, TypeError, AssertionError):
+        return None
+    rows = []
+    for sym, s in snaps.items():
+        m = _OCC.match(sym)
+        if not m or not isinstance(s, dict):
+            continue
+        _root, ymd, cp, strike = m.groups()
+        q, t, g, bar = (s.get(k) or {} for k in ("latestQuote", "latestTrade", "greeks", "dailyBar"))
+        rows.append([underlying, _num(spot), sym, f"20{ymd[:2]}-{ymd[2:4]}-{ymd[4:]}", "call" if cp == "C" else "put",
+                     _fmt_num(int(strike) / 1000), _num(q.get("bp")), _num(q.get("ap")), _num(q.get("bs")),
+                     _num(q.get("as")), _ts(q.get("t")), _num(t.get("p")), _ts(t.get("t")), _num(bar.get("v")),
+                     _num(s.get("impliedVolatility")),
+                     *(_num(g.get(k)) for k in ("delta", "gamma", "theta", "vega", "rho"))])
+    nxt = js.get("next_page_token") if isinstance(js, dict) else None
+    return rows, (nxt or None)
+
+
+def archive_options(out_dir: Path, get: Getter, now: datetime, underlyings=OPTIONS_UNDERLYINGS,
+                    env=None) -> list[Path]:
+    path = out_dir / "options" / f"{now.date().isoformat()}.csv.gz"
+    if path.exists():
+        return []
+    keys = alpaca_keys(env)
+    if keys is None:
+        _log(f"options: {KEY_ENV} / {SECRET_ENV} not set; skipped")
+        return []
+    spots = parse_spots(get(STOCK_SNAP_URL + "?" + urllib.parse.urlencode(
+        {"symbols": ",".join(underlyings), "feed": "iex"}), headers=keys))
+    rows: list[list] = []
+    for u in underlyings:
+        spot = spots.get(u)
+        for exp in monthly_expiries(now.date()):
+            q = {"feed": "indicative", "limit": 1000, "expiration_date_gte": (exp - timedelta(days=1)).isoformat(),
+                 "expiration_date_lte": exp.isoformat()}
+            if spot:
+                q |= {"strike_price_gte": _fmt_num(round(spot * (1 - OPTIONS_MONEYNESS), 2)),
+                      "strike_price_lte": _fmt_num(round(spot * (1 + OPTIONS_MONEYNESS), 2))}
+            got: list[list] = []
+            for _page in range(OPTIONS_MAX_PAGES):
+                raw = get(OPTIONS_URL.format(u=u) + "?" + urllib.parse.urlencode(q), headers=keys)
+                parsed = parse_option_snapshots(raw, u, spot) if raw else None
+                if parsed is None:
+                    break
+                page_rows, token = parsed
+                got.extend(page_rows)
+                if not token:
+                    break
+                q["page_token"] = token
+            if got:                  # Thursday dailies (SPY/QQQ) dropped: keep the listed monthly date only
+                last = max(r[3] for r in got)
+                rows.extend(r for r in got if r[3] == last)
+            else:
+                _log(f"options: no {u} contracts for {exp}")
+    if not rows:
+        return []
+    rows.sort(key=lambda r: (r[0], r[3], r[4], float(r[5])))
+    data = render("alpaca_options_indicative", now.date().isoformat(), OPTIONS_URL.format(u="<underlying>"), now,
+                  OPTIONS_COLUMNS, rows)
+    return [path] if _write_new(path, data) else []
+
+
+SOURCES = {"finra": archive_finra, "form144": archive_form144, "etf": archive_etf, "options": archive_options}
+DEFAULT_SOURCES = ("finra", "form144", "etf")   # keyless; `options` needs the data key (its own monitor step)
+
+
+def run(out_dir: Path | str, sources=DEFAULT_SOURCES, get: Getter | None = None,
         now: datetime | None = None) -> dict[str, list[Path]]:
     """Run each source in turn; one source's failure never stops the next."""
     out_dir, now = Path(out_dir), now or datetime.now(UTC)
@@ -341,7 +491,7 @@ def main(argv: list[str] | None = None) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     a = sub.add_parser("run", help="fetch the sources and write new snapshots under --out")
     a.add_argument("--out", required=True, help="archive root (paper-reports: data/forward)")
-    a.add_argument("--sources", default=",".join(SOURCES), help=f"comma list from {sorted(SOURCES)}")
+    a.add_argument("--sources", default=",".join(DEFAULT_SOURCES), help=f"comma list from {sorted(SOURCES)}")
     args = ap.parse_args(argv)
     try:
         names = [s for s in (x.strip() for x in args.sources.split(",")) if s in SOURCES]
