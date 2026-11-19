@@ -321,3 +321,19 @@ def test_monitor_run_records_close_positions_read_only(tmp_path):
     run_monitor(MonitorConfig(root=tmp_path, strategy="buy_and_hold", slot="slot9", today=date(2026, 11, 5),
                               wait_s=0.0, weekly="off", write=False), b, None)
     assert "2026-11-05" not in json.loads(PA.snapshot_path(tmp_path, "slot9").read_text())["snapshots"]
+
+
+def test_start_from_baseline_does_not_double_count_fills():
+    """The engine's baseline is the broker count at the last pre-open reconciliation (after every earlier fill):
+    the fills-implied holdings must start from baseline − those fills (slot1's real shape, 2026-11-18)."""
+    fills = [{"date": "2026-11-02", "symbol": "SPY", "side": "buy", "qty": 126.077703},
+             {"date": "2026-11-02", "symbol": "BIL", "side": "buy", "qty": 35.646711},
+             {"date": "2026-11-06", "symbol": "SPY", "side": "sell", "qty": 22.05045},
+             {"date": "2026-11-06", "symbol": "BIL", "side": "buy", "qty": 177.278954},
+             {"date": "2026-11-18", "symbol": "SPY", "side": "sell", "qty": 10.0}]     # after the baseline
+    base = {"as_of": "2026-11-18T08:06:53-05:00", "positions": {"BIL": 212.925665, "SPY": 104.027253}}
+    start = PA.start_from_baseline(base, fills)
+    assert start == {}                                                   # the slot started in cash
+    h = PA.holdings_from_fills(fills, start)
+    assert h("2026-11-17") == pytest.approx({"BIL": 212.925665, "SPY": 104.027253})
+    assert h("2026-11-18")["SPY"] == pytest.approx(94.027253)
