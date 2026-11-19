@@ -1,0 +1,13 @@
+#!/bin/sh
+# Self-pruning ISSUES.md (CLAUDE.md §2; Jeff 2026-11-18): when a commit stages ISSUES.md, roll finished and
+# old items to docs/history/ (scripts/prune_issues.py) and stage the result. Skipped, never blocking, when
+# ISSUES.md also has unstaged edits (staging the whole file would sweep them into this commit).
+top="$(git rev-parse --show-toplevel)"
+git diff --cached --name-only | grep -qx "ISSUES.md" || exit 0
+if ! git diff --quiet -- ISSUES.md; then
+  echo "prune_issues: ISSUES.md has unstaged edits; pruning skipped this commit" >&2
+  exit 0
+fi
+python3 "$top/scripts/prune_issues.py" --file "$top/ISSUES.md" || exit 0
+git add -- "$top/ISSUES.md" "$top"/docs/history/done-*.md
+exit 0
