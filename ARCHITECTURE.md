@@ -196,12 +196,12 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `execution/postopen.py` | Post-open pass rules, stdlib only (due whenever the morning sent legs) … |
 | `execution/rebalance.py` | Pure `plan_rebalance`: targets + positions → OPG whole-share + `day` fractional legs (sells first, buys budgeted against them). |
 | `execution/orders_policy.py` | Pure protective order policy: collared limit orders vs market-on-open. |
-| `execution/safeguards.py` | Bug safeguards: data integrity, pre-trade validation, turnover, reconciliation, idempotency. |
+| `execution/safeguards.py` | Bug safeguards: data integrity, pre-trade validation, turnover, reconciliation, idempotency; LOG-only SIC-2 sector concentration. |
 | `execution/corpactions.py` | Corporate actions on held symbols (pure) … |
 | `execution/shadow.py` | Paper shadow test: fills and equity vs the simulator … |
 | `execution/costlog.py` | Per-order cost log: real paper fills vs the modeled cost (slots with `cost_log: true`). |
 | `execution/telemetry.py` | Execution telemetry, every slot (observation only) … |
-| `execution/state.py` | Per-strategy JSON state, written atomically. |
+| `execution/state.py` | Per-strategy JSON state, written atomically; a corrupt file is a typed `StateUnreadable` (fail closed, manual restore). |
 | `execution/report.py` | Daily report `reports/<slot>/YYYY-MM-DD.{md,json}`. |
 | `execution/slots.py` | Parses and validates `config/paper_slots.yml` (`Slot`, `VirtualSpec`, `SlotsConfig`) … |
 | `execution/vehicles.py` | Pure signal → traded symbol map (`vehicles:` slot option, go-live only): validation, run-time fallback, transitions, `--vehicles-preview` text. |

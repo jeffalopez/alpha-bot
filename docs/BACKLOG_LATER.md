@@ -15,8 +15,8 @@
       G5's 30). ((d) ✅ 2026-11-18: research/topics/alpaca-accounts-liquidity.md.)
 - [ ] **Execution vehicle** (`research/results/execution_vehicles_2026-11.md`): engine map ✅ (Done). At go-live
       (GO_LIVE Part G): re-measure spreads, `--vehicles-preview` live dry run (G7), the live slot's `vehicles:`. [full][o11]
-- [ ] Risk policy items not built yet: sector cap (SIC codes are now fetched in
-      `data/stock_inputs.py`; today's SIC, not point-in-time).
+- [ ] Risk policy at go-live: a blocking sector cap (today only a LOG-only `sector_concentration` check, decided
+      2026-11-18 in ISSUES.md Decisions); backtest it with point-in-time SIC first.
 
 ### Audit follow-ups (2026-11 audits; no config changed)
 
@@ -48,7 +48,6 @@ None open (the last one, own-research audit (e) `validation spa --window`, done 
       same-day VIX source would be needed before it could ever run on a paper slot. `stmom_top500_long` and `quality_core` have live inputs now
       (`data/live_inputs.py`), but `execution/virtual.py` needs an explicit symbol list: it would need the
       monthly top-500 universe and a `fundamentals:` field per virtual entry (or run them on a paper slot).
-- [ ] **Live inputs speed-up (optional):** cache the immutable per-month-end split-detection closes (~60 s/run).
 - [ ] Insider signals on a paper slot: the daily job should call
       `form4_live.load_insider_trades_live(as_of=today)` pre-open (D's index is posted about 10 pm ET on D), keep
       `lag_days=1`, and alert if the latest cached index day is more than 1 business day old.

@@ -56,6 +56,19 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
   going to widen the gap.** Never "done": each session with no direct ask picks the top item from the improvement
   queue (gap analysis G5+, long-history reruns of near-misses, implementation-change track), under §6 rules unchanged.
 
+- 2026-11-18: **Execution robustness batch: decisions** (Claude; `tests/test_execution_robustness.py`). (1) Account
+  pin fails CLOSED: a pinned slot halts (`account_identity`) / the lab refuses when the broker omits `account_number`;
+  all 9 slots are pinned, so a correct slot can't be stopped. (2) Corrupt engine state / virtual ledger: restore stays
+  MANUAL, fail closed: typed `StateUnreadable` before any order, file kept, restore hint in the error (writes are
+  atomic, so a bad file = a bad merge/edit; the state holds what was submitted, a held slot beats a guess). (3) Sector cap: LOG-only
+  `sector_concentration` check (> 40% of target weight in one SIC 2-digit group), never blocks: the stock slots are
+  forward tests of strategies backtested without a cap, and SIC 73 is already 32/36/21% of slot2/3/6's latest
+  targets (none flagged; ETF slots have no SIC); a real-money cap belongs in the go-live risk policy. (4) Live-inputs
+  split-price cache: not built: the result cache already serves every run after a month's first and the stock slots
+  are `reconcile_only` off rebalance days, so it saves ~1 min per slot per month, while cached back-adjusted closes
+  can't detect a retroactive Alpaca corporate-action fix. (5) slot6 rate: a 100-order rebalance makes 117 calls
+  (one list call verifies), peak 117/min vs the pacer's 170 and Alpaca's 200: pacer unchanged.
+
 - 2026-11-19: **TM-B investable momentum: ❌ FAIL, closed as a return claim; no paper step** (Claude). TMB-I (VW top
   decile 12-1 of the point-in-time top 1000, caps from SEC filings, same 20%-vol brake) tracks French `Hi PRIOR` (corr
   0.95 / 0.85 market-relative) but on DEV 2017-08 → 2022 made 6.7% vs SPY 10.4% (SPA 0.39, 1 of 6 bars; point estimate
@@ -138,14 +151,6 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 Newest first, one line each; the full text is behind each [full] link. 2026-11-01 decisions: rolled to [Nov 2026][h11] on 2026-11-14.
 
 - 2026-11-03: **Actions minutes: cut waste, never genuine work** (fail-open gates; no key-holding jobs merged). [full][d11]
-- 2026-11-02: **`research_run` enabled** (SURPLUS tier only; essential decisions proven unchanged). [full][d11]
-- 2026-11-02 01:02 UTC: **First verified release promoted** (`last-green` = 3e8e8f7, run 41369707547). [full][d11]
-- 2026-11-02: **Release pipeline + review fixes and the vehicle map merged**; post-open buy leg held. [full][d11]
-- 2026-11-02: **Release pipeline adversarial review**: 1 critical (budget burn per push) + 4 high fixed, open
-  items ranked in `reports/preflight/release_pipeline_review.md`.
-- 2026-10-31: **No notifications to Jeff; the bot self-heals** (Jeff). [full][d10]
-- 2026-10-31: **Foundational decisions** (scope US stocks/ETFs, research tracks and rounds 1-2, hosting, B1 as DEV candidate, OPG execution design, hands-off, medium risk, Python, Alpaca, Claude picks strategies, one engine, paper first): one-line index in [done-2026-10][d10i], full text [full][d10]
-- 2026-10-31: earlier one-line decisions rolled to [done-2026-11](docs/history/done-2026-11.md#decisions-rolled-from-issuesmd-on-2026-11-03).
 
 ## 🙋 Needs Jeff (decisions Claude can't make)
 
@@ -277,17 +282,12 @@ Everything else open (audits, data quality, tax, scaling, budget, ops chores, ex
       ✅ fixed (M5 2026-11-03, reviewed twice; paper job 33 min, engine 22, lease TTL 35: per-slot lease `leases/<slot>.json`, `ops/lease.py`: paper + lab jobs (Actions and
       fallback) claim it by push before the engine, release it in the result commit; a 2nd runner no-ops/waits, so
       no state is dropped; fail open; `tests/test_lease.py`, both arrival orders). Live only after a release promotion;
-      watch 1 week: `lease … held` notices in runs / fallback.log, `leases/` left unreleased. Open, low: account pin fails open
-      without `account_number`; a held run isn't retried at 13:50; slot6 near 200 calls/min. Full text: [full][o11]
-- [ ] **Coverage audit 2026-11, open findings** (`reports/quality/coverage_2026-11.md` → Open findings): (1) and (3)
-      ✅ fixed; open: (2) `alpaca_broker.get_orders` paging can skip orders sharing a boundary timestamp (only
-      above 500 orders per window). [full][o11]
+      watch 1 week: `lease … held` notices in runs / fallback.log, `leases/` left unreleased. Open, low: a held run
+      isn't retried at 13:50 (L2, intended). L1 account pin ✅ fails closed and L3 slot6 rate ✅ measured 2026-11-18
+      (Decisions). Full text: [full][o11]
 - [ ] **Research audit 2026-11 (data/broker/ops)** (`research/audit/2026-11_data_broker_ops_audit.md`): items 1, 3,
       4 fixed 2026-11-01. Open: (2) paper accounts allow shorting; `no_shorting=true` is an account setting (Needs
       Jeff); (5) never change the fractional leg to `notional`.
-- [ ] **Chaos-drill follow-ups (2026-11-01):** (1) ✅ fixed 2026-11-01: a corrupt `state/<lab>/daylab.json` now gives
-      a HALT_SAFE `state_unreadable` finding instead of a crash; (2) `execution/state.load_state`
-      and `execution/virtual.load_ledger` raise on a corrupt file; decide whether restoring stays manual.
 - [ ] **Low priority (no live strategy holds these yet):** Alpaca adjusted bars for **XLF** ignore the 2016-09-19 XLRE
       spin-off (fake −17.8% day) and **EWA** has a bad 2019-03-06 print; `data/corporate_actions.py` only repairs
       splits. Patch before anything trades XLF or EWA (research/topics/long-history-data.md → Long price history).
@@ -313,8 +313,9 @@ Moved there on 2026-11-03 (FWD-FED-1 session): paper vs live differences measure
 Moved there on 2026-11-02 (merge-scores session): close-review dashboard fixes, NI-Q `ni-quarterly` (❌ FAIL).
 Moved there on 2026-11-08: lease contention fix, items dated 11-01..11-04.
 Moved there on 2026-11-12: post-open 09:42 dispatch, weekly review 11-06, late-cron cut, duplicate monitor removed.
+2026-11-18: coverage audit F2 ✅ (`get_orders` pages overlap 1 µs, de-dupe by id, stop on no new id); chaos-drill
+(2), pre-flight L1/L3, sector cap, live-inputs price cache: decided (Decisions 2026-11-18).
 Moved there on 2026-11-18: fixed Known Bugs (weekly-report dates, budget-RED releases, lab close entries, wide IEX quotes, EW band/DEEPHIST, monitor date pin).
-
 
 [h10]: ./docs/history/done-2026-10.md
 [h11]: ./docs/history/done-2026-11.md
