@@ -192,7 +192,7 @@ def compare(tag: str) -> pd.DataFrame:
     used: dict[tuple, int] = {}
     for br, ar in zip(b, a, strict=False):
         k = _key(br)
-        if _key(ar) != k:
+        if _key(ar)[:3] != k[:3]:   # slippage may be a modeled average (spread cost) that moves
             raise RuntimeError(f"before/after rows out of order: {k} vs {_key(ar)}")
         cands = by_key.get(k, [])
         bret = _load(OUT / "before_returns", br.get("orig_spec_hash"))
@@ -234,11 +234,25 @@ def merge(tag: str) -> int:
         print(f"{tag} already merged ({done.read_text().strip()})")
         return 0
     new = pd.read_csv(reg, dtype=str, keep_default_na=False)
-    for _, r in new.iterrows():
+    cmp = compare(tag)
+    if len(cmp) != len(new):
+        raise RuntimeError(f"{tag}: {len(new)} registry rows vs {len(cmp)} compared rows")
+    # a row whose inputs FP1 didn't touch (identical daily returns, or identical IC/CAR notes) adds no
+    # information: it is listed in the results file, not logged
+    stats = ("sharpe", "cagr", "dd")
+    no_series = cmp["after_maxdiff_vs_before"].isna() & cmp["before_sharpe"].notna()
+    same_stats = no_series & np.logical_and.reduce([(cmp[f"before_{k}"] == cmp[f"after_{k}"]).to_numpy()
+                                                    for k in stats])
+    same = ((cmp["after_maxdiff_vs_before"] == 0.0) | same_stats
+            | (cmp["before_sharpe"].isna() & (cmp["notes_before"] == cmp["notes_after"]) & (cmp["notes_after"] != "")))
+    if not cmp["reproduces"].where(cmp["before_sharpe"].notna(), True).all():
+        raise RuntimeError(f"{tag}: a before run does not reproduce its registered row; not merging")
+    keep = new[~same.to_numpy()]
+    for _, r in keep.iterrows():
         R.append_row(R.trials_path(), R.TRIAL_FIELDS, r.to_dict())
-    done.write_text(f"{len(new)} rows merged {pd.Timestamp.now('UTC')}\n")
-    print(f"merged {len(new)} rows from {reg.name}")
-    return len(new)
+    done.write_text(f"{len(keep)} rows merged ({int(same.sum())} identical, not logged) {pd.Timestamp.now('UTC')}\n")
+    print(f"merged {len(keep)} of {len(new)} rows from {reg.name} ({int(same.sum())} identical to before)")
+    return len(keep)
 
 
 def main(argv: list[str] | None = None) -> int:

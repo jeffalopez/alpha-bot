@@ -32,6 +32,9 @@ from alpha_bot.backtest import research as R
 from alpha_bot.backtest import validation as V
 from alpha_bot.backtest.vector import Panels
 
+# cap sanity checks, centralized 2026-11-18 (identical rules; data/share_counts.py)
+from alpha_bot.data.share_counts import foreign_filer, plausible, turnover_implausible
+
 REPO = Path(__file__).resolve().parents[1]
 PREREG = REPO / "research" / "prereg" / "tmb-investable.md"
 ID, FAMILY = "tmb-investable", "tmb_investable"
@@ -44,7 +47,6 @@ CASH = "CASH"
 TOP = 1000
 BPS, STRESS_BPS, GATE_BPS = 10.0, 20.0, 10.0
 MAX_STALE = pd.Timedelta(days=456)
-CAP_MIN, CAP_MAX = 50e6, 4e12
 T1_MIN, T2_MIN = 0.80, 0.60
 TRACK_MONTHS = ("2017-02-01", "2022-12-31")
 PERIODIC = {"10-K", "10-K/A", "10-Q", "10-Q/A", "10-KT", "10-KT/A", "20-F", "20-F/A", "40-F", "40-F/A"}
@@ -100,7 +102,6 @@ def latest_fact(facts: pd.DataFrame, d: pd.Timestamp) -> pd.Series | None:
 
 WAVG_TAGS = ("WeightedAverageNumberOfSharesOutstandingBasic", "WeightedAverageNumberOfShareOutstandingBasicAndDiluted",
              "WeightedAverageNumberOfDilutedSharesOutstanding")
-FPI_FORMS = {"20-F", "20-F/A", "40-F", "40-F/A"}
 
 
 def parse_fallback_facts(raw: dict) -> dict[str, pd.DataFrame]:
@@ -129,31 +130,7 @@ def parse_fallback_facts(raw: dict) -> dict[str, pd.DataFrame]:
     return out
 
 
-def foreign_filer(forms: pd.DataFrame | None, d: pd.Timestamp) -> bool:
-    """True if the latest periodic filing known at d (filed ≤ d − 1) is a 20-F / 40-F (foreign private issuer:
-    outside CRSP share codes 10/11, and its 20-F share count is in ordinary shares, not ADSs)."""
-    if forms is None or forms.empty:
-        return False
-    f = forms[forms["filed"] <= d - pd.Timedelta(days=1)]
-    if f.empty:
-        return False
-    last = f[f["filed"] == f["filed"].iloc[-1]]["form"]
-    return bool(last.isin(FPI_FORMS).any())
 
-
-def turnover_implausible(cap: float, median_dollar_volume: float, max_daily: float = 0.5,
-                         min_daily: float = 1e-4) -> bool:
-    """A median daily dollar volume above `max_daily` × cap (prereg Amendment A), or below `min_daily` × cap
-    (erratum 2026-11-19, after the first run: VSLR's 2020-08 10-Q share count was 1,000× too large, $3.9 T cap at
-    0.0014%/day turnover), means the share count is in the wrong unit."""
-    if not (math.isfinite(median_dollar_volume) and cap > 0):
-        return False
-    t = median_dollar_volume / cap
-    return bool(t > max_daily or t < min_daily)
-
-
-def plausible(cap: float) -> bool:
-    return bool(math.isfinite(cap) and CAP_MIN <= cap <= CAP_MAX)
 
 
 # ===================================================================== preflight
