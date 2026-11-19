@@ -41,7 +41,7 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 - 2026-11-18: **Real money targets an IRA (Roth if Jeff qualifies), not taxable** (Jeff deferred to Claude). Why: C6, in
   taxable no book beats SPY after tax; the growth book only works tax-free. Open at go-live (GO_LIVE Part A): annual
   contribution cap vs a rollover/ACATS of existing IRA/401(k) money (Alpaca: rollovers maybe unsupported, gap G2), Roth
-  income limit, withdrawal lock. Next: G5 forward-data archive (G3 gate power done 2026-11-18).
+  income limit, withdrawal lock. Next: G5 forward-data archive (G3 gate power done 2026-11-18; G5 done 2026-11-18).
 
 - 2026-11-18: **Jeff reads nothing but this chat** (no boards, reports or dashboards). Removed the phone dashboard
   (`monitor/dashboard.py`, `DASHBOARD.md` + SVGs, its monitor/release/dry-run steps, 27 tests). Reports, health
@@ -99,9 +99,6 @@ Newest first, one line each; the full text is behind each [full] link. 2026-11-0
 
 ## 🙋 Needs Jeff (decisions Claude can't make)
 
-- [x] **Which kind of ride for the real money** (answered 2026-11-17): neither A nor B; beat the S&P 500 and keep
-      improving until a book does (Decisions 2026-11-17, Goals 1).
-- [x] **Slot 7–9 GitHub secrets** (confirmed 2026-11-10): slots 7, 8, 9 each trade and report their own broker equity.
 - [ ] **Later, only at go-live for the growth book:** it holds 2×/3× daily-reset leveraged ETFs (no margin, no loan,
       but leveraged exposure: in a 1987-style crash it can lose about a third in days, like SPY, and about half in
       the worst one-day case). Whether real money may use leveraged ETFs is your call then; nothing to do now.
@@ -113,13 +110,11 @@ Newest first, one line each; the full text is behind each [full] link. 2026-11-0
 - [ ] **Spend, only at go-live (now a precondition, not optional): GitHub Pro (about $4/month)**, then a `protect`
       ruleset, a `live` environment on a PR-only `live` branch, and live keys never on the Mac (security review
       #1, `docs/GO_LIVE.md` Part C). Nothing to do until go-live; click-by-click steps: [full][o11]
-- [x] **Two free security clicks** (Jeff, done 2026-11-10; workflows use only GitHub's own pinned actions and open no PRs): repo → Settings → Actions → General:
-      (a) allow only your own and selected actions plus GitHub's; (b) workflow permissions = read-only, untick
-      "Allow GitHub Actions to create and approve pull requests". Exact choices: [full][o11]
 - [ ] **Optional, low priority:** a deploy key that can only touch this repo for the Mac, and a data-only paper
       account (keys `ALPACA_DATA_*`) for price reads that use slot1's trading keys today. [full][o11]
-- [x] **Token for the cloud dispatcher** (2026-11-03): Jeff created it; the environment's own GH_TOKEN already dispatches,
-      so it is a spare.
+- [ ] **Optional, low priority (G10 options archive):** OK to give the forward-data archive a read-only Alpaca data key
+      (one slot's, or the `ALPACA_DATA_*` account above) for a daily SPY + large-name implied-vol/skew snapshot? The
+      archive step is keyless today; a key there is a credential change. Free; without it G10 stays blocked.
 - [ ] **Risk tolerance & eventual live capital** (e.g. "max $X, stop if down Y%").
 - [ ] **Account setting (from the data/broker audit, Known Bugs #2):** whether to set `no_shorting=true` on the paper
       accounts as a broker-side backstop. Account settings need Jeff (CLAUDE.md §3).
@@ -306,6 +301,10 @@ Newest first, one line each; the full text is behind each [full] link. 2026-11-0
 
 ### Exploration ideas (each needs its own prereg; none urgent; full text: [open items][o11])
 
+- [ ] **G5 archive → earliest tests** ([note](research/topics/forward-data-archive.md)): ETF flow reversal on SPDR
+      sectors is testable **now** on SSGA's free history (new prereg, DEV only); FINRA short-volume veto: DEV 2018-08+
+      now (low power), clean forward 2027-11; Form 144 retained-shares and borrow-fee veto: forward from 2027-11.
+      Check the archive grows (paper-reports `data/forward/*`) at the 2026-12 monthly roll-over; size review 2027-11.
 - [ ] Unconventional ideas left (research/topics/alt-data-behavioral.md): tech links. Congressional leaders done (CG-1 ❌).
 - [ ] Follow-ups: merger arb hold-to-close variant (cut X-MA's 16× turnover); a forward-only daily CEF NAV archive;
       X-MM confirmation only with a clean OOS window.
@@ -389,7 +388,22 @@ Moved there on 2026-11-18: fixed Known Bugs (weekly-report dates, budget-RED rel
   `scripts/long_history_near_misses.py`, tests `tests/test_long_history_near_misses.py`; 21 trials + 2 reruns, N 708 → 729):
   C3 growth-trend 1961–92 ❌ (10.4% vs 10.7%, DD −27% vs −46%); GP top quintile 1963–89 ❌ (+1.9 pp, SPA 0.11, DD deeper);
   TM-B vol-scaled momentum winners 1927–89 ✅ all bars (14.8% vs 9.8%), grade B, caveats → Backlog candidate. Holdout untouched.
+- 2026-11-18: **G5 forward-data archive** (`data/forward_archive.py`, `tests/test_forward_archive.py`; fail-soft keyless
+  monitor step after borrow fees, ~75 KB/day on paper-reports `data/forward/`): FINRA CNMS short volume (revisions kept),
+  EDGAR Form 144 index, SPDR ETF shares outstanding; iShares skipped (HTML gate), Alpaca options skipped (keys = Jeff
+  item) → [forward-data-archive](research/topics/forward-data-archive.md). No trials. monitor.yml changed: one release
+  verification due with the next batch.
+- 2026-11-18: **ISSUES.md self-prunes** (Jeff: "it should be self pruning"): `scripts/prune_issues.py` via
+  `.githooks/pre-commit` (re-run `./scripts/setup.sh` on older clones); restored the `[full]`/`[h11]` link targets lost in
+  24660260. Backlog condensing (≈ 14k chars) next, after the two running research branches merge.
 - 2026-11-18: **G3 gate-power study** (synthetic, not a trial; `scripts/gate_power.py`, `tests/test_gate_power.py`) →
   [gate_power_2026-11](research/results/gate_power_2026-11.md): SPA power at +1 pp/yr, TE 4% = 27% DEV / 53% 30y / 90% 96y;
   speed limit = ≈ 0.35 pp × turnover minimum edge; DD ≤ SPY a coin flip at β 1. Rule in Decisions. Rolled the 11-13/11-15 Done
   lines to [Nov 2026][h11].
+
+[h10]: ./docs/history/done-2026-10.md
+[h11]: ./docs/history/done-2026-11.md
+[d10]: ./docs/history/done-2026-10.md#decisions-full-text
+[d11]: ./docs/history/done-2026-11.md#decisions-full-text
+[o11]: ./docs/history/done-2026-11.md#full-text-of-open-items-condensed-in-issuesmd
+[d10i]: ./docs/history/done-2026-10.md#decision-index-removed-from-issuesmd-2026-11-03

@@ -41,7 +41,8 @@ The `pre-push` hook (`scripts/check_docs.py`) rejects a push unless the pushed c
   `research/archive/` are uncapped.
 
 Update `README.md` when setup steps, status, or user-facing behavior change.
-Updates must be real. Don't touch a doc just to get past the hook.
+ISSUES.md self-prunes on commit (`.githooks/pre-commit` → `scripts/prune_issues.py`, Jeff 2026-11-18); condensing
+the backlog stays a session's job. Updates must be real. Don't touch a doc just to get past the hook.
 
 If hooks aren't active (`git config core.hooksPath` doesn't print `.githooks`), run
 `./scripts/setup.sh`.

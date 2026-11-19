@@ -66,7 +66,8 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `data/edgar_filings.py` | FWD-AI-1/2: new 8-K 2.02 / 10-Q / 10-K filings per universe since a date → capped section packets for the AI-analyst routines (`--kinds earnings_release`: next-400). |
 | `data/fed_docs.py` | FWD-FED-1: new FOMC statements, press-conference transcripts (PDF, `pdf` extra) and minutes from the Fed's RSS feed, packets with the prior statement as context. |
 | `data/top100.py` | FWD-AI-1 universe: top-100 domestic-filer US stocks by market cap, `research/universe/top100_us_<date>.csv` (quarterly); `--exclude` → FWD-AI-2 `next400_us_<date>.csv` (ranks 101–500). |
-| `data/borrow_fees.py` | Forward archive (`borrow-fee-veto`): IBKR's public US stock-loan file (FTP, stdlib, fail-soft) → common stocks' fee/rebate/available + file timestamp, paper-reports `data/forward/borrow_fees/<asof>.csv.gz` (monitor). |
+| `data/borrow_fees.py` | Forward archive (`borrow-fee-veto`): IBKR's public stock-loan file (FTP, fail-soft) → fee/rebate/available, paper-reports `data/forward/borrow_fees/<asof>.csv.gz` (monitor). |
+| `data/forward_archive.py` | G5 forward archive (fail-soft, keyless, monitor): FINRA short volume, EDGAR Form 144 index, SPDR ETF shares → `data/forward/{finra_shvol,form144,etf_shares}/` ([note](research/topics/forward-data-archive.md)). |
 | `data/events.py` | EDGAR event table (activist 13Ds, red flags) keyed by acceptance time, DEV only. |
 | `data/comment_letters.py`, `data/fomc_dates.py` | CL-1 UPLOAD/CORRESP dated by EDGAR dissemination day; FOMC meetings 1993–2022 + cycle week. DEV only. |
 | `data/stock_inputs.py` | Month-end point-in-time signal panels for the stock strategies (`strategies/library.py`). |
@@ -338,6 +339,7 @@ Versions are locked with hashes in `requirements.txt` (runtime) and `requirement
 |---|---|
 | `.githooks/pre-push` | Runs the doc gate before every push. |
 | `scripts/check_docs.py` | Doc gate (CLAUDE.md §2): ISSUES.md every push, ARCHITECTURE.md on structural changes, size caps. |
+| `scripts/prune_issues.py` | Self-pruning ISSUES.md, run by `.githooks/pre-commit` whenever ISSUES.md is committed: `[x]` items, Done > 7 days, Decisions > 30 days → the month's `docs/history/` file, verbatim. |
 | `scripts/setup.sh` | Points `core.hooksPath` at `.githooks` (once per clone). |
 | `scripts/promote_release.sh` | release.yml's tag-only promote: green record + `last-green` in one atomic push. |
 | `scripts/rollback_release.sh` | Move `last-green` back to a commit that has a green release record (refuses others). |
@@ -350,7 +352,7 @@ Versions are locked with hashes in `requirements.txt` (runtime) and `requirement
 | `config/expected_bands.json` | Expected-range bands per slot (built by `scripts/build_expected_bands.py`). |
 | `.github/workflows/paper-trade.yml` | Weekday pre-open paper run per trading slot, the gated post-open buy leg (14:45 UTC), prewarm, virtual forward tests. |
 | `.github/workflows/daylab.yml` | Day-trade lab runs (slots 4, 7); essential, never budget-guarded. |
-| `.github/workflows/monitor.yml` | After-close self-test, per-slot monitor, lab monitor, budget, combined, borrow-fee archive. |
+| `.github/workflows/monitor.yml` | After-close self-test, per-slot monitor, lab monitor, budget, combined, borrow-fee + forward-data archives. |
 | `.github/workflows/optional.yml` | Optional jobs dispatched by the surplus planner (`intraday` dry runs, `thorough` tests). |
 | `.github/workflows/release.yml` | Verifies main pre-market on weekdays / on dispatch / on workflow edits (tests + every slot/lab dry run); moves `last-green` only if all pass. |
 | `.github/workflows/research-run.yml` | Optional venue B for the research runner (fallback of `sandbox-run`): read-only `research` job on the research branch, push-only `publish` job. |
