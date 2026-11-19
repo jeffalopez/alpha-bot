@@ -26,3 +26,8 @@ Superseded on 2026-11-15 by [RESEARCH.md → What's new](../../RESEARCH.md#whats
 - 2026-11-14: all four tests ❌ FAIL (ns1 MAC(5) tilt, ns2 8-K bad-news veto, ns3 B1 shock freeze, lottery-veto; 50 registry rows) → results in [news-shocks](../topics/news-shocks.md) / [behavioral-psychology](../topics/behavioral-psychology.md) (C).
 - 2026-11-03: whole-internet sweep (18 ideas graded, fresh search): almost nothing clears the bar; anomaly profits are short-leg
   and die after borrow fees (MPP JF 2025, A), smart-beta indexes −0.44%/yr after launch (A); queued `factor-mom-styles`, 3 blocked → [sweep_2026-11](../topics/sweep_2026-11.md) (B/C).
+
+## Pruned from RESEARCH.md → What's new on 2026-11-19 (10-line rule, EFR-1 session)
+
+- 2026-11-03: CL-1 SEC comment letters (top-500, dated by EDGAR dissemination day, not the letter date) ❌ FAIL: day-1
+  −0.2% then no 50-day drift (−0.34%, t −0.8); 50-day exit lowers EW and A1; SPA p 0.61 → [sec-comment-letters](../topics/sec-comment-letters.md) (C).
