@@ -21,6 +21,13 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 ## 📌 Decisions made
 
+- 2026-11-18: **No point-in-time CIK→ticker source beyond today's cascade; not built** (Claude). SEC submissions JSON
+  carries only *current* `tickers`/`exchanges`; `formerNames` are dated names, not tickers, and matching them to
+  Alpaca asset names would be fuzzy with unknown precision. The PIT tier that exists (Form 3/4/5 issuer trading
+  symbols by filing date) is already `map_ticker`'s second step. Unmapped 13D subjects are mostly non-Section-16 or
+  unlisted issuers (of 737 with cached submissions, 468 show no exchange today). E-13D's DEV study is closed (never
+  re-tested), and the forward test maps at the look with the same cascade, reporting the current-map-only share.
+
 - 2026-11-18: **Stock-research data defaults + GP/SUE verdict** (Claude, FP1). New preregs on Alpaca stock panels use
   the `v2` survivorship build and the EDGAR end-reason delisting haircut (`universe_tag: v2, delisting: edgar`; 55% for
   8-K 1.03 bankruptcies, Shumway-Warther); code defaults stay v1 / uniform 30% so every logged row reproduces. GP and
@@ -268,11 +275,6 @@ Everything else open (audits, data quality, tax, scaling, budget, ops chores, ex
 
 ## 🐛 Known Bugs
 
-- [ ] **FWD-FED-1 lost one decision to the release lag** (2026-11-11 check): `fed_dial_b1` decided 11-06 and 11-09 on 11-04
-      code (no scores), so it missed the 11-06 move to ~96% SPY (s = +0.39). From 11-10 the scores count; the dial
-      (0.87 → 0.85) stays inside B1's 0.10 band around the held 0.80, so equal to control is correct now. Note at verdict.
-- [ ] **Flaky thorough-profile property test** (2026-11-03): `tests/property/test_prop_vector.py::test_caps_hold_right_after_each_rebalance`
-      found weight 0.050138 vs bound 0.050075 (vector backtest engine, research only; not trading). Check tolerance vs a real cap breach.
 - [ ] **Pre-flight review 2026-11-02, open items** (`reports/preflight/2026-11-02_review.md`). H1, H2, M3, M4, M5, M6
       ✅ fixed (M5 2026-11-03, reviewed twice; paper job 33 min, engine 22, lease TTL 35: per-slot lease `leases/<slot>.json`, `ops/lease.py`: paper + lab jobs (Actions and
       fallback) claim it by push before the engine, release it in the result commit; a 2nd runner no-ops/waits, so
@@ -288,11 +290,6 @@ Everything else open (audits, data quality, tax, scaling, budget, ops chores, ex
 - [ ] **Chaos-drill follow-ups (2026-11-01):** (1) ✅ fixed 2026-11-01: a corrupt `state/<lab>/daylab.json` now gives
       a HALT_SAFE `state_unreadable` finding instead of a crash; (2) `execution/state.load_state`
       and `execution/virtual.load_ledger` raise on a corrupt file; decide whether restoring stays manual.
-- [ ] **Low priority (no live strategy holds these yet):** Alpaca adjusted bars for **XLF** ignore the 2016-09-19 XLRE
-      spin-off (fake −17.8% day) and **EWA** has a bad 2019-03-06 print; `data/corporate_actions.py` only repairs
-      splits. Patch before anything trades XLF or EWA (research/topics/long-history-data.md → Long price history).
-      Root-caused 2026-11-01 (`research/results/data_crosscheck_2026-11.md`): XLF = ignored spin-off plus 2016
-      dividends applied 2-4×; EWA = a late FINRA TRF print taken as the daily close.
 - [ ] **Low priority (noise, not bias):** Alpaca's daily closes differ from the official close on
       volatile days (e.g. SPY 2020-03-12: 255.24 vs 248.11). Note it when an edge vs SPY is under
       ~0.2%/yr.
@@ -314,7 +311,6 @@ Moved there on 2026-11-02 (merge-scores session): close-review dashboard fixes, 
 Moved there on 2026-11-08: lease contention fix, items dated 11-01..11-04.
 Moved there on 2026-11-12: post-open 09:42 dispatch, weekly review 11-06, late-cron cut, duplicate monitor removed.
 Moved there on 2026-11-18: fixed Known Bugs (weekly-report dates, budget-RED releases, lab close entries, wide IEX quotes, EW band/DEEPHIST, monitor date pin).
-
 
 [h10]: ./docs/history/done-2026-10.md
 [h11]: ./docs/history/done-2026-11.md

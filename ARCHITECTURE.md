@@ -50,7 +50,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 |---|---|
 | `data/base.py` | `DataSource` protocol: `get_bars(symbols, timeframe, start, end)`. |
 | `data/alpaca.py` | `AlpacaDataSource`: adjusted SIP bars with a pickle cache; daily bars split-repaired. |
-| `data/corporate_actions.py` | Detects and repairs splits Alpaca's adjusted bars miss (e.g. BIL 2017). |
+| `data/corporate_actions.py` | Detects and repairs splits Alpaca's adjusted bars miss (e.g. BIL 2017); `KNOWN_BAR_PATCHES`: hand-checked non-split defects (XLF 2016, EWA 2019-03-06), applied by `BulkBars` / `AlpacaDataSource`. |
 | `data/benchmark.py` | Total-return SPY benchmark: patches distributions Alpaca missed. |
 | `data/crosscheck.py` | Cross-source price validation, Alpaca vs Yahoo: research audit (`symbol_report`) and the daily held-symbol check (`today_check`). |
 | `data/bulk.py` | `BulkBars`: batched multi-symbol daily downloads, grow-only per-symbol cache, `split_segments()`. |
@@ -108,7 +108,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `backtest/periods.py` | Extra windows before DEV (`PRE_DEV` 1993–2015): `run_predev`. |
 | `backtest/validation.py` | Return store, Hansen SPA, PBO, Harvey-Liu haircut, Carver speed limit. |
 | `backtest/holdout.py` | **The only** code path that evaluates the holdout; flag-gated, logs to `research/holdout_log.csv`. |
-| `backtest/events.py` | Event-study harness: next-open entry after acceptance, CARs, clustered t-stats (DEV only). |
+| `backtest/events.py` | Event-study harness: next-open entry after acceptance, CARs, clustered t-stats (DEV only); opt-in delisting haircut in CARs (`delist_haircut=`, from `delisting.delisting_haircuts`). |
 | `backtest/xsection.py` | Shared evaluation for cross-sectional explorations: monthly IC, quintiles, portfolios. |
 | `backtest/academic.py` | OSAP and Ken French academic portfolio returns, long-leg-vs-market metrics. |
 | `backtest/monthly_proxy.py` | Monthly approximations of the core portfolio's rules for the 1970–1992 check. |

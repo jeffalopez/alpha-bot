@@ -750,8 +750,13 @@ def run_fed(repo: Path, paper: PaperSource, prices: Prices, history: GitHistory 
         pairs = [(e["E"], e["R"]) for e in done if all(by_doc[d]["model_id"] == mid for d in e["docs"])]
         diag[f"rho_model_{mid}"] = fed_rho(pairs)
     res["diagnostics"] = diag
-    res["notes"] = ["Known bug to note at the verdict (ISSUES.md): fed_dial_b1 decided 11-06 and 11-09 on 11-04 "
-                    "code (release lag) and missed one move."]
+    res["notes"] = ["Report at the verdict (moved here from ISSUES.md Known Bugs, 2026-11-18): fed_dial_b1 decided "
+                    "2026-11-06 and 2026-11-09 on 11-04 release code with no scores (release lag), so it missed the "
+                    "11-06 move to ~96% SPY (s = +0.39); from 11-10 the scores count, and the dial (0.87 -> 0.85) "
+                    "stayed inside B1's 0.10 band around the held 0.80, so dial = control was correct after that. "
+                    "It happened before the first counted event (the 11-18 minutes), so no P1 event is affected; P2 "
+                    "counts those sessions as dial = control (active return 0) where the rule would have held ~96% "
+                    "SPY: report P2 with and without them."]
     code = 0
     if verdict:
         res["mode"] = f"verdict look {look}"

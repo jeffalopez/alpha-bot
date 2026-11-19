@@ -61,16 +61,17 @@ None open (the last one, own-research audit (e) `validation spa --window`, done 
 
 ### Data quality (full text: [open items][o11])
 
-- [ ] Event harness gaps: PIT CIK→ticker for unmapped 13D subjects (36%), delisting haircut in CARs, every FTS
-      document per 10-K.
+- [ ] Event harness gap left: every FTS document per 10-K (the going-concern search keeps one per filing). (Closed
+      2026-11-18: delisting haircut in CARs, opt-in `events.abnormal_paths(delist_haircut=)`; PIT CIK→ticker decided
+      not buildable from free data, ISSUES.md → Decisions 2026-11-18.)
 
 ### Exploration ideas (each needs its own prereg; none urgent; full text: [open items][o11])
 
 - [ ] Follow-ups: merger arb hold-to-close variant (cut X-MA's 16× turnover); a forward-only daily CEF NAV archive;
       X-MM confirmation only with a clean OOS window.
-- [ ] **E-13D forward prereg: commit `research/prereg/e13d_forward.md` before 2027-01-01** from the frozen design in
-      research/topics/forward-data-archive.md → Ideas that need no archive (no archive code: EDGAR keeps the record).
-      Never re-test on DEV.
+- [ ] **E-13D forward look on or after 2029-04-01** ([prereg](../research/prereg/e13d_forward.md), committed
+      2026-11-18; events 2027-01 → 2028-12). Before it: a fresh audit, and a harness path that admits only that window
+      (2023–2026 stay locked). Never re-test on DEV.
 - [ ] E2 (ChronoBERT Lazy Prices 2.0; research/topics/ai-ml-prediction.md → Frontier AI/ML); Lazy Prices phase 2
       (10-Qs, 10-K/A) as a new prereg.
 - [ ] Stock selection: an 8-K-timed SUE (forward data only); share-class duplicates can both be held. (GP coverage:
