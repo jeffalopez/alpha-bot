@@ -371,6 +371,11 @@ but only +3.2 pp (t 1.41) before Jegadeesh-Titman's sample (1927–64), −1.5 p
 −4.5 pp 2016–22. Momentum's long-only winner leg existed for decades (B); harvestable today is unproven →
 [long-history-near-misses](../results/long-history-near-misses.md).
 
+✎ 2026-11-19 (own test, TMB-I, DEV 2017-08 → 2022): the investable copy (VW top decile of the point-in-time top 1000,
+caps from SEC filings, same brake) tracks `Hi PRIOR` (monthly corr 0.95; market-relative 0.85) and **fails**: 6.7% vs
+SPY 10.4%/yr, SPA p 0.39, DD −32% vs −34%; unscaled 13.9% but DD −39% (one year, 2020). Harvestable today in a form
+that beats SPY: no (C) → [tmb-investable](../results/tmb-investable.md).
+
 Sources: [JT 1993](https://ideas.repec.org/a/bla/jfinan/v48y1993i1p65-91.html) ·
 [MG 1999](https://ideas.repec.org/a/bla/jfinan/v54y1999i4p1249-1290.html) ·
 [BSC 2015](https://ideas.repec.org/a/eee/jfinec/v116y2015i1p111-120.html) ·
