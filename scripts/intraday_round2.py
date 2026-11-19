@@ -100,7 +100,7 @@ def main() -> None:
             log_run("R2I-5", "noise_area_momentum", {"long_only": True, "lookback": 14, "every": 30},
                     res, sym, i, f"{ce:g} mkt + {cx:g} CLS")
 
-    n_reg, var_reg = trial_stats()
+    n_reg, var_reg = trial_stats(variance_class="intraday")   # DSR variance rule 2026-11-18
     n_total = (n_reg if a.log else n_reg + len(rows)) + a.prior_trials
     for r in rows:
         r["dsr"] = deflated_sharpe(r["sr_pp"], r["n_obs"], n_total, var_reg, r["skew"], r["kurt"])
