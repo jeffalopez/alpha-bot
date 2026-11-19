@@ -32,8 +32,9 @@ already logged for that candidate and clock, when it is too early, or when no fr
     Candidates: b1, core, growth    (the candidate keys or `all`)
     Audit verdict: CLEARED
 
-Ambiguities in the prereg and the reading implemented here (always the stricter one) are listed in
-`AMBIGUITIES`; the verdict output repeats them.
+Ambiguities in the prereg and the reading implemented here (the stricter one where the text is silent; where
+the text decides, the text) are listed in `AMBIGUITIES`; the verdict output repeats them. Independent rulings:
+`research/audit/2026-11_forward_exam_ruling_A4_day0.md` (A4 / §8.4 window, 2026-11-18).
 """
 from __future__ import annotations
 
@@ -87,8 +88,13 @@ AMBIGUITIES = [
     "live). An executed rebalance = a `rebalance_day`/`resume` decision with at least one fill on or after its fill "
     "date (the day-0 bootstrap does not count). If the 3rd never comes by session 252 the item fails.",
     "§8.1 'the close after its 3rd rebalance' = the close of the 3rd executed rebalance's fill session.",
-    "§5 A1–A3, A7 and §7 C use returns over sessions 1..N (from the day-0 close). A4/A5 include the day-0 "
-    "(bootstrap) fills as well (stricter: more fills judged).",
+    "§5 A1–A3, A7 and §7 C use returns over sessions 1..N (from the day-0 close).",
+    "§5 A4 and §8.4 (ruling research/audit/2026-11_forward_exam_ruling_A4_day0.md, 2026-11-18, blind to "
+    "results): A4 judges only fills dated on window sessions a..b (the exam: sessions 1..N); the day-0 "
+    "(bootstrap) fills are dated on session 0, before the window §5 names ('sessions 1–126'), and are excluded "
+    "for every slot alike (count and weighted slippage still reported, not judged). A4 with no measurable fill "
+    "in the window is NOT_TESTED, never PASS or FAIL; §8.4 voids only on a FAIL, so a control with no fill "
+    "after day 0 is 'A4 not evaluable', not void. A5 still includes the day-0 fills (unchanged, explain-only).",
     "§5 A2 'cumulative gap within ±0.50%' is read at the end of the window; the path's maximum |gap| is reported.",
     "§5 A3 uses |gap(k) − gap(k−5)| (either sign), gap(0) = 0 at day 0.",
     "§5 A4: a window fill without an official open (slippage can't be measured) fails A4.",
@@ -395,22 +401,48 @@ def rule_a1_a3(d: ForwardData, a: int, b: int, th: dict) -> list[Rule]:
 
 
 def window_fills(d: ForwardData, a: int, b: int) -> list[dict]:
+    """A5's fills: sessions a−1..b (for the exam this includes the day-0 bootstrap fills)."""
     lo, hi = d.sessions[max(a - 1, 0)], d.sessions[b]
     return [f for f in d.fills if lo <= pd.Timestamp(f["fill_date"]) <= hi]
 
 
-def rule_a4_a5(d: ForwardData, a: int, b: int, th: dict) -> list[Rule]:
-    c = th["common"]
-    fills = [f for f in window_fills(d, a, b) if f.get("slippage_bps") is not None]
+def session_fills(d: ForwardData, a: int, b: int) -> list[dict]:
+    """A4's fills: those dated on window sessions a..b only (ruling 2026-11_forward_exam_ruling_A4_day0.md).
+    For the exam (a = 1) the day-0 bootstrap fills, dated on session 0, are outside the window."""
+    lo, hi = d.sessions[max(a, 1)], d.sessions[b]
+    return [f for f in d.fills if lo <= pd.Timestamp(f["fill_date"]) <= hi]
+
+
+def _wavg_bps(fills: list[dict]) -> float:
     n = np.array([float(f["notional"]) for f in fills])
     bps = np.array([float(f["slippage_bps"]) for f in fills])
-    wavg = float((n * bps).sum() / n.sum()) if len(fills) and n.sum() > 0 else 0.0
+    if not fills:
+        return float("nan")
+    return float((n * bps).sum() / n.sum()) if n.sum() > 0 else 0.0
+
+
+def rule_a4_a5(d: ForwardData, a: int, b: int, th: dict) -> list[Rule]:
+    c = th["common"]
+    # A4: window sessions a..b only (day-0 bootstrap fills excluded for every slot; ruling A4_day0)
+    in_win = session_fills(d, a, b)
+    fills4 = [f for f in in_win if f.get("slippage_bps") is not None]
+    missing = [f for f in in_win if f.get("slippage_bps") is None]
+    wavg = _wavg_bps(fills4)
+    ids = {id(f) for f in in_win}
+    before = [f for f in window_fills(d, a, b) if id(f) not in ids and f.get("slippage_bps") is not None]
+    note = (f"; {len(before)} fills on session {a - 1} (day-0 bootstrap when a = 1) outside the window, reported "
+            f"not judged: {_wavg_bps(before):.2f} bps" if before else "")
+    detail = (f"notional-weighted slippage vs official open over {len(fills4)} fills on sessions {a}..{b}"
+              + (f"; {len(missing)} fills without an official open (can't be judged)" if missing else "") + note)
+    if not fills4 and not missing:
+        a4 = Rule("A4", NOT_TESTED, None, c["a4_bps"], "no fill in the window: A4 not evaluable" + note)
+    else:
+        a4 = Rule("A4", _ok(math.isfinite(wavg) and wavg <= c["a4_bps"] and not missing),
+                  wavg if math.isfinite(wavg) else None, c["a4_bps"], detail)
+    # A5: unchanged (sessions a−1..b, i.e. the day-0 fills are still judged for an explanation)
+    fills = [f for f in window_fills(d, a, b) if f.get("slippage_bps") is not None]
     bad = [f for f in fills if float(f["slippage_bps"]) > c["a5_bps"]]
     unexpl = [f.get("client_order_id") for f in bad if f.get("client_order_id") not in d.explained]
-    missing = [f for f in window_fills(d, a, b) if f.get("slippage_bps") is None]
-    a4 = Rule("A4", _ok(wavg <= c["a4_bps"] and not missing), wavg, c["a4_bps"],
-              f"notional-weighted slippage vs official open over {len(fills)} fills"
-              + (f"; {len(missing)} fills without an official open (can't be judged)" if missing else ""))
     a5 = Rule("A5", _ok(not unexpl), len(bad), c["a5_bps"],
               f"{len(bad)} fills worse than {c['a5_bps']:g} bps; unexplained: {unexpl}" if bad
               else "no fill worse than 25 bps")
@@ -678,7 +710,10 @@ def control_void(control: ForwardData, through: pd.Timestamp, th: dict) -> dict:
     if n < 2:
         return {"void": False, "rules": [], "note": "control has < 2 sessions"}
     rules = rule_a1_a3(control, 1, n, th) + rule_a4_a5(control, 1, n, th)[:1]     # A1–A4 only
-    return {"void": any(r.status == FAIL for r in rules), "sessions": n, "rules": [r.as_dict() for r in rules]}
+    out = {"void": any(r.status == FAIL for r in rules), "sessions": n, "rules": [r.as_dict() for r in rules]}
+    if rules[-1].status == NOT_TESTED:      # ruling A4_day0: no fill after day 0 → not evaluable, not void
+        out["note"] = "control A4 not evaluable (no fill after day 0); void is decided on A1–A3"
+    return out
 
 
 def evaluate_exam(cand: str, d: ForwardData, th: dict, control: ForwardData | None = None,

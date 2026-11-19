@@ -21,6 +21,13 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 ## 📌 Decisions made
 
+- 2026-11-18: **Forward exam A4 / §8.4: day-0 bootstrap fills are outside the A4 window** (independent ruling,
+  blind to results: [ruling](research/audit/2026-11_forward_exam_ruling_A4_day0.md)). §5 measures A over
+  "sessions 1–126" (§4: sessions after day 0), so A4 and the slot9 control-void A4 judge only fills inside the
+  window, identically for every slot; day-0 fills are reported next to A4, A5 still judges them. An A4 window with
+  no fill is NOT_TESTED (a buy-and-hold control is "not evaluable", not void; §8.4 voids only on a FAIL). No
+  rule, bound or spec changed. Evaluator + tests updated; replaces the 2026-11-18 §8.4 backlog item.
+
 - 2026-11-18: **Actions minutes, round 3: merge per-slot jobs only where no slot waits on another's clock** (Claude).
   monitor.yml's 9 slot/lab jobs and release.yml's 9 dry-run jobs are now steps of one job each, keys step-scoped
   (each step holds one account's pair; its own worktree, temp dir, cache, push; `!cancelled()`); paper-trade and the
@@ -220,14 +227,6 @@ Newest first, one line each; the full text is behind each [full] link. 2026-11-0
   monthly (read-only). Explanations for A5 fills > 25 bps and A6 disagreements: append them (order id or
   `slotN YYYY-MM-DD`) to [forward_exam_explanations](docs/history/forward_exam_explanations.md); all 14 through
   2026-11-17 are written there (slot1 1, slot8 2, slot5 11).
-- [ ] **Forward exam: day-0 post-open fills vs §8.4 (flagged 2026-11-18, NOT acted on; for the auditor/orchestrator).**
-  The evaluator's stricter reading "A4/A5 include the day-0 fills" puts control slot9's A4 at +29.1 bps (its only
-  real fill: $983k bought post-open at 10:15 on day 0, the OPG-expiry artifact). Buy-and-hold barely trades again,
-  so at the verdict the §8.4 control-void check (slot9 A1–A4) would fire: exam suspended, every clock restarts.
-  Same reading drives slot5 A4 (day 0 +69 bps; after day 0 −42) and slot8 A4 (+21; after −25). Growth A1 is also
-  likely to stay > 1% on paper: each large rebalance fills ~30 min after the open (11-06 alone gave 2.96%). Both
-  are the documented paper OPG artifact (exam notes 2026-11-03), a §8.3/§8.4 matter: decide before session 126,
-  not by changing a reading after the fact. Decomposition: exam notes 2026-11-18 (later).
 - [ ] **Forward exam: prereg ambiguities for the auditor** (2026-11-18 check against §5–§8, no new ones found): the
   evaluator's `AMBIGUITIES` list (19 readings, each the stricter or most literal; printed by `status` and in every
   verdict) is the full list. The auditor must confirm or reject each before the verdict; none may be re-read after a

@@ -3,6 +3,14 @@
 The pre-registration [forward_exam_2026-11.md](forward_exam_2026-11.md) stays byte-identical (its sha256 goes into
 the verdict record). Dated observations that affect how its numbers are READ, never its rules, go here.
 
+## 2026-11-18 (ruling): A4 / §8.4 day-0 fills
+
+Independent ruling, made blind to results: [2026-11_forward_exam_ruling_A4_day0.md](../audit/2026-11_forward_exam_ruling_A4_day0.md).
+§5 measures section A over "sessions 1–126" and §4 defines sessions as those after day 0, so A4 (and the §8.4
+control-void A4) counts only fills dated inside the window; the day-0 bootstrap fills are excluded for every slot
+alike (reported next to A4, not judged; A5 unchanged). An A4 window with no fill is NOT_TESTED, and §8.4 voids only
+on a FAIL. This settles a reading; no rule, threshold or spec changed and nothing invokes §8.3 or §8.4.
+
 ## 2026-11-18 (later): first progress run, growth fidelity decomposed; evaluator re-run start fixed
 
 Progress only (11 sessions, paper data to the 11-17 close; nothing passes or fails, §8.2). The growth book (slot5)

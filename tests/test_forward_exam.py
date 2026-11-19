@@ -146,6 +146,59 @@ def test_a5_bad_fill_needs_explanation():
     assert rules(FX.evaluate_exam("b1", d, TH))["A5"] == FX.PASS
 
 
+def test_a4_excludes_day0_bootstrap_fills_for_every_slot():
+    """Ruling research/audit/2026-11_forward_exam_ruling_A4_day0.md: A4 judges fills on sessions 1..N only; the
+    day-0 bootstrap fill (session 0) is reported, not judged. A5 still sees it (explain-only, unchanged)."""
+    for slot in ("slot1", "slot9"):
+        d = make(slot=slot)
+        d.fills[0]["slippage_bps"] = 60.0                       # day-0 bootstrap, the dominant notional
+        a4, a5 = FX.rule_a4_a5(d, 1, 126, TH)
+        assert a4.status == FX.PASS and a4.value == pytest.approx(2.0), a4
+        assert "outside the window" in a4.detail and "60.00 bps" in a4.detail
+        assert a5.status == FX.FAIL                             # day-0 fill > 25 bps still needs a written cause
+        d.explained = {d.fills[0]["client_order_id"]}
+        assert FX.rule_a4_a5(d, 1, 126, TH)[1].status == FX.PASS
+    d = make()
+    d.fills[1]["slippage_bps"] = 40.0                           # a real in-window fill still fails A4
+    assert FX.rule_a4_a5(d, 1, 126, TH)[0].status == FX.FAIL
+    d = make()
+    d.fills[1]["slippage_bps"] = None                           # an in-window fill without an official open
+    assert FX.rule_a4_a5(d, 1, 126, TH)[0].status == FX.FAIL
+
+
+def test_a4_window_has_no_overlap_between_reviews():
+    d = make(n=510, rebal_at=(20, 252, 300))
+    s4 = FX.session_fills(d, 253, 504)
+    assert [f["fill_date"] for f in s4] == [str(d.sessions[300].date())]       # session 252 belongs to review12
+    assert str(d.sessions[252].date()) in {f["fill_date"] for f in FX.session_fills(d, 1, 252)}
+
+
+def _buy_and_hold_control(day0_bps: float) -> FX.ForwardData:
+    c = make(slot="slot9", beta=1.0, seed=9, rebal_at=())
+    c.fills[0]["slippage_bps"] = day0_bps                       # post-open bootstrap; never trades again
+    return c
+
+
+def test_control_without_post_day0_fills_is_not_evaluable_not_void(tmp_path):
+    ctrl = _buy_and_hold_control(80.0)
+    cv = FX.control_void(ctrl, ctrl.sessions[126], TH)
+    a4 = next(r for r in cv["rules"] if r["id"] == "A4")
+    assert a4["status"] == FX.NOT_TESTED and not cv["void"] and "not evaluable" in cv["note"]
+    res = FX.evaluate_exam("b1", make(), TH, control=ctrl)
+    assert res["result"] == FX.PASS and not res["control"]["void"], res.get("failed")
+    # same rule for every slot: the candidate-side A4 on the same data gives the same status
+    assert FX.rule_a4_a5(ctrl, 1, 126, TH)[0].status == FX.NOT_TESTED
+
+
+def test_control_post_day0_fill_over_bound_still_voids():
+    ctrl = _buy_and_hold_control(0.0)
+    ctrl.fills.append({"fill_date": str(ctrl.sessions[40].date()), "symbol": "SPY", "side": "buy", "qty": 5.0,
+                       "slippage_bps": 9.0, "notional": 3e3, "client_order_id": "ab-x-slot9-SPY"})
+    cv = FX.control_void(ctrl, ctrl.sessions[126], TH)
+    assert cv["void"] and next(r for r in cv["rules"] if r["id"] == "A4")["status"] == FX.FAIL
+    assert FX.evaluate_exam("b1", make(), TH, control=ctrl)["result"] == FX.SUSPENDED
+
+
 def test_a6_signal_fidelity_fail_and_disagreement():
     d = make()
     d.research_targets = {t: {"SPY": 0.85, "BIL": 0.15} for t in d.sessions}
