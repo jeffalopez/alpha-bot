@@ -21,6 +21,12 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 ## 📌 Decisions made
 
+- 2026-11-18: **Jeff pre-approves improvements** ("yes to all future ideas that would improve the bot"; also yes to the
+  G10 options archive using the read-only paper data key). Claude no longer asks about engineering/research choices or
+  paper/data-only keys; still asks for real money, new spending, live-account settings (CLAUDE.md §3/§4). Daily
+  improvement routine written (`ops/routines/improvement_engineer.md`); its scheduled task is waiting on a permission
+  Jeff must allow (Needs Jeff).
+
 - 2026-11-18: **Standing order (Jeff): keep improving the bot at a professional level until a book beats SPY, then keep
   going to widen the gap.** Never "done": each session with no direct ask picks the top item from the improvement
   queue (gap analysis G5+, long-history reruns of near-misses, implementation-change track), under §6 rules unchanged.
@@ -98,6 +104,10 @@ Newest first, one line each; the full text is behind each [full] link. 2026-11-0
 - 2026-10-31: earlier one-line decisions rolled to [done-2026-11](docs/history/done-2026-11.md#decisions-rolled-from-issuesmd-on-2026-11-03).
 
 ## 🙋 Needs Jeff (decisions Claude can't make)
+
+- [ ] **Allow the daily improvement session** (one click): Claude's attempt to create the scheduled task was blocked by
+      the permission check. Either approve it when Claude asks again, or add a permission rule for
+      `mcp__claude-code-remote__create_trigger`. Until then improvements happen only while you chat with Claude.
 
 - [ ] **Later, only at go-live for the growth book:** it holds 2×/3× daily-reset leveraged ETFs (no margin, no loan,
       but leveraged exposure: in a 1987-style crash it can lose about a third in days, like SPY, and about half in
