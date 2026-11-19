@@ -353,6 +353,19 @@ def is_auction_expiry(tif: Any, status: Any, qty: Any, filled: Any) -> bool:
 
 
 # -------------------------------------------------------------------------------------------- holdings at closes
+def start_from_baseline(baseline: dict | None, fills: list[dict]) -> dict[str, float]:
+    """Holdings before the first fill, from the engine's `baseline` (the broker's share count at a run's pre-open
+    reconciliation, so it already includes every fill dated before its `as_of` day): baseline − Σ those signed
+    fills. Feeding the baseline itself to `holdings_from_fills` would count every fill twice."""
+    b = (baseline or {}).get("positions") or {}
+    cut = str((baseline or {}).get("as_of") or "9999-12-31")[:10]
+    h = {s: float(q) for s, q in b.items()}
+    for f in fills:
+        if str(f["date"]) < cut:
+            h[f["symbol"]] = h.get(f["symbol"], 0.0) - (1.0 if f["side"] == "buy" else -1.0) * float(f["qty"])
+    return {s: q for s, q in h.items() if abs(q) > 1e-9}
+
+
 def holdings_from_fills(fills: list[dict], start: dict[str, float] | None = None) -> Callable[[str], dict]:
     """Close-of-day holdings implied by `start` + every fill dated ≤ that day."""
     def at(day: str) -> dict[str, float]:
@@ -385,9 +398,9 @@ class Holdings:
                 pos = r.get("positions")
                 if isinstance(pos, dict):
                     self.morning[k] = {s: float(p.get("qty") or 0.0) for s, p in pos.items() if isinstance(p, dict)}
-            b = ((rec.state or {}).get("baseline") or {}).get("positions")
-            if isinstance(b, dict) and (rec.state or {}).get("shadow_fills"):
-                base = {s: float(q) for s, q in b.items()}
+            bl = (rec.state or {}).get("baseline") or {}
+            if isinstance(bl.get("positions"), dict) and (rec.state or {}).get("shadow_fills"):
+                base = start_from_baseline(bl, fills)
         self.implied = holdings_from_fills(fills, base) if base is not None else None
 
     def broker_qty_after(self, symbol: str, day: str) -> float | None:
