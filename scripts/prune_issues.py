@@ -7,6 +7,9 @@ Mechanical, deterministic moves only (judgment calls such as condensing the back
 1. **Done** section: every dated item older than ``DONE_KEEP_DAYS`` days.
 2. **Resolved items** anywhere except Goals: every ``- [x]`` item (with its indented continuation lines).
 3. **Decisions made**: every dated item older than ``DECISION_KEEP_DAYS`` days.
+4. **Size cap**: if the file is still above ``TARGET_CHARS`` (the doc gate warns at 32,000), the oldest remaining Done
+   items go first (any age), then Decisions older than ``DECISION_MIN_DAYS``, oldest first, until it fits. Needs Jeff,
+   In Progress, Backlog and Known Bugs are never size-pruned: those need a session's judgment.
 
 Moved text goes verbatim to ``docs/history/done-YYYY-MM.md`` (the month of ``--today``), under one heading per run.
 Reference-link definitions (``[h11]: ...``) are never moved: they stay at the end of ISSUES.md. Stdlib only, so
@@ -23,6 +26,8 @@ from pathlib import Path
 
 DONE_KEEP_DAYS = 7
 DECISION_KEEP_DAYS = 30
+TARGET_CHARS = 31_000
+DECISION_MIN_DAYS = 7
 DATE_RE = re.compile(r"^- (?:\[[ x]\] )?(?:\*\*)?(\d{4}-\d{2}-\d{2})")
 LINKDEF_RE = re.compile(r"^\[[^\]]+\]: \S")
 
@@ -99,9 +104,38 @@ def prune(text: str, today: date) -> tuple[str, dict[str, list[str]]]:
         new = re.sub(r"\n{3,}", "\n\n", new)        # removing an item leaves no double gap
         out.append(new)
     new_text = "".join(out).rstrip("\n") + "\n"
+    new_text = _size_cap(new_text, today, moved, sum(len(x) for x in linkdefs) + 1)
     if linkdefs:
         new_text += "\n" + "".join(linkdefs)
     return new_text, moved
+
+
+def _size_cap(text: str, today: date, moved: dict[str, list[str]], extra: int) -> str:
+    """Rule 4: oldest Done items, then Decisions older than DECISION_MIN_DAYS, until ≤ TARGET_CHARS."""
+    if len(text) + extra <= TARGET_CHARS:
+        return text
+    cands: list[tuple[int, date, int, str, str]] = []
+    for part in re.split(r"(?m)^(?=## )", text):
+        if not part.startswith("## "):
+            continue
+        kind = section_kind(part.splitlines()[0])
+        if kind not in ("done", "decisions"):
+            continue
+        for pos, (is_item, chunk) in enumerate(split_items(part)):
+            d = item_date(chunk) if is_item else None
+            if d is None:
+                continue
+            if kind == "done":
+                cands.append((0, d, pos, kind, chunk))
+            elif d < today - timedelta(days=DECISION_MIN_DAYS):
+                cands.append((1, d, -pos, kind, chunk))     # same date: the lower one (older) first
+    for _, _, _, kind, chunk in sorted(cands):
+        if len(text) + extra <= TARGET_CHARS:
+            break
+        if chunk in text:
+            text = text.replace(chunk, "", 1)
+            moved[kind].append(chunk.rstrip("\n") + "\n")
+    return re.sub(r"\n{3,}", "\n\n", text)
 
 
 def history_block(moved: dict[str, list[str]], today: date) -> str:

@@ -113,3 +113,17 @@ def test_pre_commit_hook_prunes_a_staged_issues_file(tmp_path):
     staged = git("diff", "--cached", "--name-only").stdout.split()
     assert "ISSUES.md" in staged and any(s.startswith("docs/history/done-") for s in staged)
     assert "answered question" not in (repo / "ISSUES.md").read_text()
+
+
+def test_size_cap_rolls_oldest_done_then_old_decisions_never_open_items(monkeypatch):
+    monkeypatch.setattr(P, "TARGET_CHARS", 900)
+    filler = "x" * 120
+    done = "".join(f"- 2026-11-{d:02d}: done {d} {filler}\n" for d in (17, 16, 15))
+    doc = DOC.replace("- 2026-11-17: fresh done stays.\n", done) + ""
+    doc = doc.replace("- [ ] open question stays", f"- [ ] open question stays {filler}")
+    new, moved = P.prune(doc, TODAY)
+    assert len(new) <= 900, len(new)
+    gone = [m.split(":")[0] for m in moved["done"]]
+    assert gone[:2] == ["- 2026-11-02", "- 2026-11-15"]                  # age rule first, then oldest by date
+    assert "open question stays" in new and "open item stays" in new     # never size-pruned
+    assert "recent decision stays" in new                                # < 7 days old: kept

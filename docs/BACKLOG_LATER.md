@@ -8,33 +8,18 @@
 
 - [ ] **Scaling-playbook follow-ups (2026-11-01, `research/results/2026-11_scaling_playbook.md` §7):**
       (a) verify on paper that pending sells don't count as buying power at multiplier 1 (the slot7 borrowing-cap
-      test); (b) `day` limit instead of OPG for thin legs (EFO, TYD) before R7-1 could trade real money; (c) G5 vs
-      the no-borrow mode (B1 TE ≈ 45 bps under the clip fix, above G5's 30); (d) add to RESEARCH.md: no cash
-      accounts, account-config fields, the 2026-10 liquidity snapshot.
+      test); (b) `day` limit instead of OPG for thin legs (EFO, TYD) before R7-1 could trade real money (a GO_LIVE
+      Part B precondition since 2026-11-18); (c) G5 vs the no-borrow mode (B1 TE ≈ 45 bps under the clip fix, above
+      G5's 30). ((d) ✅ 2026-11-18: research/topics/alpaca-accounts-liquidity.md.)
 - [ ] **Execution vehicle** (`research/results/execution_vehicles_2026-11.md`): engine map ✅ (Done). At go-live
       (GO_LIVE Part G): re-measure spreads, `--vehicles-preview` live dry run (G7), the live slot's `vehicles:`. [full][o11]
-- [ ] **R7-1 live blocker (≥ ≈ $100k): EFO and TYD are too thin**; any fix is a strategy change needing a new
-      prereg before R7-1 can be proposed above ~$100k. [full][o11]
-- [ ] **Tax follow-ups** (`backtest/tax.py` ✅ built 2026-11-01, C6, `research/results/c6_after_tax.md`; each a proposal):
-      - pre-register the trade-changing tax tweaks (wash-safe re-entry, holding-period-aware band, December TLH) only if real
-        money goes taxable at scale;
-      - a HIFO-capable broker is needed for the lot-method gain (Alpaca is FIFO-only).
-      - TLH study ✅ 2026-11-02 (`backtest/tlh.py`, `research/results/tlh_2026-11.md`, not a trial): +0.1–0.35 pp/yr on SPY
-        (+0.2–0.6 if held to step-up), ≈ $10–60/yr at $5–10k. Decision: not for the first test; at ≥ $50k taxable add an
-        IVV ↔ IWB/SCHX swap (different index), whole-position harvests (works at FIFO Alpaca), DRIP off, household wash check.
 - [ ] Risk policy items not built yet: sector cap (SIC codes are now fetched in
       `data/stock_inputs.py`; today's SIC, not point-in-time).
 
 ### Audit follow-ups (2026-11 audits; no config changed)
 
-- [ ] **Intraday/alt-data audit** (`research/audit/2026-11_literature_intraday_altdata_audit.md`): every lab sleeve
-  grades C as an edge (overnight drift ≈ 0 since 2021); 5 follow-ups (lab labels, LAB-TME confirmation prereg,
-  lab cadence, no R2I-2 re-proposal, DatedGPT). [full][o11]
-- [ ] **Literature audit** (`research/audit/2026-11_literature_strategy_audit.md`): slot2 learning only, judge slot1
-  on drawdowns, slot5 grade C, stock sleeves ≈ half the backtest return. [full][o11]
-- [ ] **Needs review (own-research audit 2026-11, no verdict changed):** (a) slot5 `core_growth` is grade C:
-  own forward record + prereg bar before any live proposal; (b) consider renaming slot1's role `champion`;
-  (e) `validation spa --strategies round1` needs a `--window` filter (low). [full][o11]
+- [ ] **Own-research audit 2026-11, (e) (low):** `validation spa --strategies round1` needs a `--window` filter (the
+  family mixes 1993–2015 and DEV windows, so no common dates). (a), (b) closed 2026-11-18 (ISSUES.md → Done). [full][o11]
 
 ### Ops, monitoring and workflows
 
@@ -96,14 +81,13 @@
 
 ### Exploration ideas (each needs its own prereg; none urgent; full text: [open items][o11])
 
-- [ ] Unconventional ideas left (research/topics/alt-data-behavioral.md): tech links. Congressional leaders done (CG-1 ❌).
 - [ ] Follow-ups: merger arb hold-to-close variant (cut X-MA's 16× turnover); a forward-only daily CEF NAV archive;
       X-MM confirmation only with a clean OOS window.
-- [ ] E-13D: activist drift without the 13G exclusion (DEV +2.4% CAR60, t 2.6, sensitivity row only): forward log
-      of new 13Ds or a prereg; never re-test on DEV.
+- [ ] **E-13D forward prereg: commit `research/prereg/e13d_forward.md` before 2027-01-01** from the frozen design in
+      research/topics/forward-data-archive.md → Ideas that need no archive (no archive code: EDGAR keeps the record).
+      Never re-test on DEV.
 - [ ] E2 (ChronoBERT Lazy Prices 2.0; research/topics/ai-ml-prediction.md → Frontier AI/ML); Lazy Prices phase 2
       (10-Qs, 10-K/A) as a new prereg.
-- [ ] CL-1 lead: all comment-letter conversations drift −0.9%/50d on DEV (t −2.3, descriptive): forward log only.
 - [ ] Stock selection: an 8-K-timed SUE (forward data only); GP coverage ~57%; share-class duplicates can both be held.
 - [ ] SCV-1 follow-up (grade B): international check done 2026-11-01 (SCV-INTL ❌ narrow FAIL, pooled t 1.96;
       [scv_intl](research/results/scv_intl.md)); only forward paper data remain unseen. Equity-leg tilt choice, not a slot.
