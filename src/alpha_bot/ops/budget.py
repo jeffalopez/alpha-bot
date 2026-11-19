@@ -118,12 +118,13 @@ MANUAL_DAILY_FLOOR = 60.0      # practice minutes a day always allowed above the
 # release.yml: verified runs per UTC day by tier (rapid pushes are batched by its cancel-in-progress concurrency
 # group; the nightly catch-up run is exempt from the count, not from the tier or the reserve)
 RELEASE_MAX_PER_DAY = {SURPLUS: 4, GREEN: 2, AMBER: 1, RED: 0}
-RELEASE_COST = 16.0            # billed minutes of one verified release run (tests + 7 slots + 2 labs + rest + promote)
+RELEASE_COST = 13.0            # billed minutes of one verified release run (tests ~8, dryrun ~3, rest 1, promote 1)
 RELEASE_LEADER = "release tests"   # the guarded job: a run "counts" once this job ran the test suite (>= 2 min)
 RESEARCH_TASK = "research_run"                            # its config/budget.yml entry (must be enabled on main)
 PROFILE_CLASSES = ESSENTIAL + SCHEDULED_GUARDED
 GUARD_STEP = "Budget guard"      # every guard step's name starts with this (e.g. "Budget guard (practice run)")
 MIN_MEASURED_WEEKDAYS = 3      # below this, per-day job counts come from the prior profile
+PROFILE_WINDOW = 7             # weekdays the profile measures (2026-11-18: month-to-date lagged schedule changes)
 MIN_SAMPLES = 3                # below this, a class's per-job average comes from the prior profile
 AMBER_SHARE = {"selftest": 1 / 5, "virtual": 1 / 2, "prewarm": 2 / 9}   # share of its runs a class keeps in AMBER
 
@@ -136,26 +137,28 @@ STUCK_MINUTES = 30
 SURPLUS_Z = 3.3                # surplus spending keeps 3.3 sigma of the remaining cost (+ one hung job) free
 OVERRUN = 1.6                  # optional jobs time out at <= 1.6x their estimate; charged at that worst case
 
-# Prior profile (jobs per weekday, billed minutes per job) for the schedule as of 2026-11-03 (the minutes cut,
-# ISSUES.md "Actions minute budget"; every job bills >= 1 whole minute, so job COUNTS matter most):
-#   paper    7 slot jobs at 12:50 UTC + one keyless "paper gate" (1 min) each for the 13:50 retry and the 14:45
-#            post-open buy leg (execution/postopen.py); their 7 slot jobs run only when a slot hasn't completed today /
-#            has a post-open pass due. Measured 2026-11-01: slot jobs 1 min (some 2) -> (7 x 1.2 + 2) / 9 = 1.16,
-#            rounded up to 1.2 for the days a post-open pass is due (7 more jobs, ~1.5 each).
-#   virtual  1 run (12:50 trigger only).
+# Prior profile (jobs per weekday, billed minutes per job) for the schedule as of 2026-11-18 (the minutes cuts,
+# ISSUES.md "Actions minute budget"; every job bills >= 1 whole minute, so job COUNTS matter most). Measured from
+# paper-reports ops/budget.json, 2026-11-09..18 (dispatch-driven days; `is_routine`):
+#   paper    7 slot jobs at the dispatched morning run (~1.5 min each: a contended lease claim / push often crosses
+#            the minute) + the post-open dispatch on ~half the days (7 more) + 1 keyless gate for the late 12:50
+#            backup cron -> 7 + 3.5 + 1 = 11.5 jobs x ~1.4.
+#   virtual  1 run (the morning run only).
 #   prewarm  3 stock slots on ~9 nights a month (cron days 27-31 and 1-4) -> 27 / 21.7 jobs per weekday.
-#   lab      12:50 UTC: 2 lab jobs; the 7 other triggers: 1 keyless gate each + the 2 lab jobs on the 2 triggers that
-#            have work in the current DST regime (EST: 14:45, 20:20; EDT: 13:50, 19:20) -> 2 + 7 + 4 = 13 jobs.
-#   monitor  7 slot monitors + slot7 lab monitor + slot4 lab monitor & combined.
-#   selftest 1 job: ~1 min when it reuses release.yml's verified suite result, ~4 when it runs pytest.
+#   lab      2 labs x 4 dispatched runs (morning, repair, entry, late day-limit entry); the late-entry run waits
+#            ~3 min for its 15:50-15:57 window -> 8 jobs x ~2.
+#   monitor  since 2026-11-18 one `slots` job (every slot + lab, step-scoped keys, ~2-3 min) + the keyless
+#            `combined` job (~1) -> 2 jobs x 2 (was 9 jobs x 1.15).
+#   selftest the dispatched run (~1 min when it reuses release.yml's verified suite result, ~7 when it runs pytest) +
+#            the late monitor cron's duplicate skip (1) -> 2 x 1.5.
 # Replaced by measurements as the month runs (and by last month's measured profile after a rollover).
 DEFAULT_PROFILE: dict[str, dict[str, float]] = {
-    "paper": {"jobs_per_weekday": 9, "avg_minutes": 1.2},      # 7 trading slots + the retry and post-open gates
-    "virtual": {"jobs_per_weekday": 1, "avg_minutes": 1.5},
+    "paper": {"jobs_per_weekday": 11.5, "avg_minutes": 1.4},   # 7 slots + post-open on ~half the days + 1 late gate
+    "virtual": {"jobs_per_weekday": 1, "avg_minutes": 1.0},
     "prewarm": {"jobs_per_weekday": 1.25, "avg_minutes": 2.0},
-    "lab": {"jobs_per_weekday": 17, "avg_minutes": 1.0},       # 2 labs x 4 (12:50, repair, :20, :52) + 9 gates
-    "monitor": {"jobs_per_weekday": 9, "avg_minutes": 1.15},   # 7 slot monitors + 2 lab monitors (+ combined)
-    "selftest": {"jobs_per_weekday": 1, "avg_minutes": 2.0},
+    "lab": {"jobs_per_weekday": 8, "avg_minutes": 2.0},        # 2 labs x 4 dispatched runs (no gates on dispatches)
+    "monitor": {"jobs_per_weekday": 2, "avg_minutes": 2.0},    # `slots` (every slot + lab) + `combined`
+    "selftest": {"jobs_per_weekday": 2, "avg_minutes": 1.5},   # the dispatched run + the late cron's duplicate skip
 }
 # Month-edge extras (minutes above a normal day; estimates, conservative):
 #   first session of the month: the prewarm builds the stock slots' month-end inputs (~12 min each vs ~2)
@@ -609,19 +612,39 @@ def _iter_jobs(cache: dict, live: dict, month: str):
                    "minutes": minutes, "completed": completed, "skipped": bool(skipped)}
 
 
-def build_profile(jobs: list[dict], today: date, prior: dict | None) -> tuple[dict[str, dict[str, Any]], dict]:
-    """Per class: scheduled jobs per weekday and average billed minutes per (non-skipped) job.
+def is_routine(j: dict) -> bool:
+    """A job of the daily schedule: a cron run, or a non-practice dispatch of a scheduled class. Since 2026-11-08 the
+    trading, lab and monitor runs are started on time by workflow_dispatch (cloud dispatcher, Mac fallback) while
+    GitHub's crons fire hours late as 1-minute no-ops; counting only `schedule` runs left most of the essential cost
+    out of the profile (2026-11-18: ~10 min a weekday under-projected). Practice dispatches are class `manual`."""
+    return j["ev"] == "schedule" or (j["ev"] == "workflow_dispatch" and j["cls"] in PROFILE_CLASSES)
 
-    Also returns stats: measured weekdays and the coefficient of variation of daily scheduled totals."""
+
+def window_start(today: date, n: int | None = None) -> date:
+    """The first day of the profile window: the ``PROFILE_WINDOW`` weekdays before ``today``."""
+    n = PROFILE_WINDOW if n is None else n
+    d, k = today, 0
+    while k < n:
+        d -= timedelta(days=1)
+        if d.weekday() < 5:
+            k += 1
+    return d
+
+
+def build_profile(jobs: list[dict], today: date, prior: dict | None) -> tuple[dict[str, dict[str, Any]], dict]:
+    """Per class: routine jobs (``is_routine``) per weekday and average billed minutes per (non-skipped) job.
+
+    Also returns stats: measured weekdays and the coefficient of variation of daily routine totals."""
     prior = prior or DEFAULT_PROFILE
-    sched = [j for j in jobs if j["ev"] == "schedule" and j["completed"][:10] < str(today)]
+    since = str(window_start(today))       # the recent shape only: a schedule change shows within a week
+    sched = [j for j in jobs if is_routine(j) and since <= j["completed"][:10] < str(today)]
     normal = [j for j in sched if not is_month_edge(date.fromisoformat(j["completed"][:10]))]
     days = sorted({j["completed"][:10] for j in normal})
     wd = weekdays_between(date.fromisoformat(days[0]), date.fromisoformat(days[-1])) if days else 0
     out: dict[str, dict[str, Any]] = {}
     for cls in PROFILE_CLASSES:
         p = prior.get(cls) or DEFAULT_PROFILE[cls]
-        mine = [j for j in normal if j["cls"] == cls]
+        mine = [j for j in normal if j["cls"] == cls and j["minutes"] > 0]   # a skipped / never-started job bills 0
         ran = [j["minutes"] for j in mine if not j["skipped"] and j["minutes"] > 0]
         if wd >= MIN_MEASURED_WEEKDAYS:
             per_day, src_n = len(mine) / wd, "measured"
@@ -722,7 +745,7 @@ def summarize(cache: dict, live: dict, now: datetime, override: str | None = Non
     profile, stats = build_profile(jobs, today, prior)
     measured = stats["measured_weekdays"] >= MIN_MEASURED_WEEKDAYS
     future = weekdays_between(today + timedelta(days=1), month_end(today))
-    today_sched = sum(j["minutes"] for j in jobs if j["ev"] == "schedule" and j["completed"][:10] == str(today))
+    today_sched = sum(j["minutes"] for j in jobs if is_routine(j) and j["completed"][:10] == str(today))
     proj, daily, rest = {}, {}, {}
     for pol, label in ((GREEN, "full"), (AMBER, "amber"), (RED, "essential")):
         d = daily_cost(profile, pol)

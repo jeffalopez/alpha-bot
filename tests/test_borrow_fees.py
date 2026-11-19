@@ -127,7 +127,7 @@ def test_cli_always_exits_zero(tmp_path, monkeypatch):
 
 def test_monitor_step_is_fail_soft_inert_safe_and_committed():
     wf = yaml.safe_load((REPO / ".github" / "workflows" / "monitor.yml").read_text())
-    steps = wf["jobs"]["daylab"]["steps"]
+    steps = wf["jobs"]["combined"]["steps"]
     runs = [s.get("run", "") for s in steps]
     i_bf = next(i for i, r in enumerate(runs) if "alpha_bot.data.borrow_fees archive" in r)
     i_commit = next(i for i, r in enumerate(runs) if "push_paper_reports.sh" in r)

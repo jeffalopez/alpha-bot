@@ -151,9 +151,11 @@ def test_trading_matrix_equals_paper_trade_and_monitor_yml():
     paths = _paths(Path("/x"))
     jobs = LD.build_jobs(CFG, paths, Path("$OUT"))
     ours = {(j.slot, j.keys) for j in jobs if j.kind == "paper"}
-    for wf, job in (("paper-trade.yml", "paper"), ("monitor.yml", "slot")):
-        inc = _wf(wf)["jobs"][job]["strategy"]["matrix"]["include"]
-        assert {(m["slot"], (m["key_env"], m["secret_env"])) for m in inc} == ours
+    inc = _wf("paper-trade.yml")["jobs"]["paper"]["strategy"]["matrix"]["include"]
+    assert {(m["slot"], (m["key_env"], m["secret_env"])) for m in inc} == ours
+    # monitor.yml (2026-11-18): one step per slot in the `slots` job, each with its own keys in the step env
+    mon = [s["env"] for s in _wf("monitor.yml")["jobs"]["slots"]["steps"] if "SLOT_KEY" in (s.get("env") or {})]
+    assert {(e["SLOT"], (e["KEY_ENV"], e["SECRET_ENV"])) for e in mon} == ours
     assert {j.slot for j in jobs if j.kind == "monitor"} == {s for s, _ in ours}
     assert {j.slot for j in jobs if j.kind == "daylab"} == set(CFG.lab_slots())
 
@@ -188,16 +190,18 @@ def test_daylab_commands_match_daylab_yml():
 
 def test_monitor_commands_match_monitor_yml():
     wf = _wf("monitor.yml")["jobs"]
-    selftest = _cmd(_step(wf["slot"], "alpha_bot.execution.live"), "alpha_bot.execution.live")
-    monitor = _cmd(_step(wf["slot"], "alpha_bot.monitor --root"), "alpha_bot.monitor")
+    # every slot step runs the same script (tests/test_slots.py); its own temp dir T = $RUNNER_TEMP/<slot>, its own
+    # paper-reports worktree W (= the practice run's scratch root), CACHE = data/cache/live unless a stock slot's own
+    selftest = _cmd(_step(wf["slots"], "alpha_bot.execution.live"), "alpha_bot.execution.live")
+    monitor = _cmd(_step(wf["slots"], "alpha_bot.monitor --root"), "alpha_bot.monitor")
     rt = "$RUNNER_TEMP"
     for s in CFG.trading_slots():
-        dry, mon = LD.monitor_commands("python", s, Path("$OUT"), Path(f"{rt}/st"), Path(f"{rt}/rep"),
-                                       Path(f"{rt}/dryrun.log"), dryrun_rc="$DRYRUN_RC")
-        assert dry == _subst(selftest, SLOT=s)
-        # $ARGS = "--dryrun-rc $DRYRUN_RC --dryrun-log $RUNNER_TEMP/dryrun.log" (no --tests-rc: no pytest job)
-        assert mon == _subst(monitor, SLOT=s, WEEKLY="auto") + ["--dryrun-rc", "$DRYRUN_RC", "--dryrun-log",
-                                                                f"{rt}/dryrun.log", "--dry-run"]
+        dry, mon = LD.monitor_commands("python", s, Path("$OUT"), Path(f"{rt}/{s}/st"), Path(f"{rt}/{s}/rep"),
+                                       Path(f"{rt}/{s}/dryrun.log"), dryrun_rc="$DRYRUN_RC")
+        assert dry == _subst(selftest, SLOT=s, T=f"{rt}/{s}", CACHE="data/cache/live")
+        # $ARGS = "--dryrun-rc $DRYRUN_RC --dryrun-log $T/dryrun.log" (no --tests-rc: no pytest job)
+        assert mon == _subst(monitor, SLOT=s, WEEKLY="auto", W="$OUT", CACHE="data/cache/live") + [
+            "--dryrun-rc", "$DRYRUN_RC", "--dryrun-log", f"{rt}/{s}/dryrun.log", "--dry-run"]
     jobs = {j.name: j for j in LD.build_jobs(CFG, _paths(Path("/x")), Path("$OUT"))}
     for s in CFG.trading_slots():               # build_jobs wires monitor_commands with the per-slot temp dir
         j = jobs[f"monitor {s}"]
@@ -205,11 +209,13 @@ def test_monitor_commands_match_monitor_yml():
         assert j.steps == list(LD.monitor_commands("python", s, Path("$OUT"), tmp / "st", tmp / "rep",
                                                    tmp / "dryrun.log"))
         assert j.copy_state[1] == tmp / "st"
-    for name in ("daylab7", "daylab"):
-        lab = _cmd(_step(wf[name], "alpha_bot.execution.daylab monitor"), "alpha_bot.execution.daylab")
-        slot = lab[lab.index("--slot") + 1]
-        assert _ours(jobs[f"monitor {slot}"].steps[0]) == _subst(lab, WEEKLY="auto")
-    combined = _cmd(_step(wf["daylab"], "alpha_bot.monitor.combined"), "alpha_bot.monitor.combined")
+    labs = [s for s in wf["slots"]["steps"] if "alpha_bot.execution.daylab monitor" in s.get("run", "")]
+    assert [s["env"]["SLOT"] for s in labs] == list(CFG.lab_slots())
+    for step in labs:
+        slot = step["env"]["SLOT"]
+        lab = _cmd(step["run"], "alpha_bot.execution.daylab")
+        assert _ours(jobs[f"monitor {slot}"].steps[0]) == _subst(lab, SLOT=slot, WEEKLY="auto", W="$OUT")
+    combined = _cmd(_step(wf["combined"], "alpha_bot.monitor.combined"), "alpha_bot.monitor.combined")
     assert _ours(jobs["combined"].steps[0]) == _subst(combined, WEEKLY="auto") + ["--dry-run"]
 
 

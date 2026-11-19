@@ -606,11 +606,67 @@ def test_commit_steps_add_one_path_at_a_time(name):
     assert not bad, "\n".join(bad)
 
 
-@pytest.mark.parametrize("name", ["paper-trade.yml", "monitor.yml"])
+def slot_steps(job: dict) -> list[dict]:
+    """The per-slot steps of a merged job (monitor.yml `slots`, release.yml `dryrun`): every step with a SLOT env."""
+    return [s for s in job["steps"] if "SLOT" in (s.get("env") or {})]
+
+
+def test_monitor_slots_job_has_one_step_per_slot_with_only_its_own_keys():
+    """monitor.yml (2026-11-18): the 9 per-slot jobs are steps of ONE job. Key isolation per step: each slot step's
+    env holds exactly its own slot's two secrets (config/paper_slots.yml), nothing job-wide; every slot step runs
+    the same script and has `!cancelled()`, so one slot's failure never skips another."""
+    wf = _wf("monitor.yml")
+    job = wf["jobs"]["slots"]
+    cfg = load_slots()
+    assert "strategy" not in job and "secrets" not in yaml.safe_dump(job.get("env") or {})
+    steps = slot_steps(job)
+    trading = [s for s in steps if "SLOT_KEY" in s["env"]]
+    labs = [s for s in steps if "SLOT_KEY" not in s["env"]]
+    assert [(s["env"]["SLOT"], s["env"]["KEY_ENV"], s["env"]["SECRET_ENV"]) for s in trading] == [
+        (c.name, c.key_env, c.secret_env) for c in cfg.trading_slots().values()]
+    assert [s["env"]["SLOT"] for s in labs] == list(cfg.lab_slots())
+    for s in trading:
+        c = cfg.slot(s["env"]["SLOT"])
+        assert s["env"]["SLOT_KEY"] == f"${{{{ secrets.{c.key_env} }}}}"
+        assert s["env"]["SLOT_SECRET"] == f"${{{{ secrets.{c.secret_env} }}}}"
+        assert set(s["env"]) == {"SLOT", "KEY_ENV", "SECRET_ENV", "SLOT_KEY", "SLOT_SECRET"}
+    for s in labs:
+        c = cfg.slot(s["env"]["SLOT"])
+        assert s["env"] == {"SLOT": c.name, c.key_env: f"${{{{ secrets.{c.key_env} }}}}",
+                            c.secret_env: f"${{{{ secrets.{c.secret_env} }}}}"}
+    for group in (trading, labs):                          # one script per kind, only the env differs
+        assert len({s["run"] for s in group}) == 1
+    keyless = [s for s in job["steps"] if s not in steps]
+    assert "secrets" not in yaml.safe_dump(keyless)        # setup steps never see a key
+    for s in steps:
+        assert s["if"] == "${{ !cancelled() }}" and s.get("continue-on-error") is None, s["name"]
+        assert s["timeout-minutes"] < job["timeout-minutes"]
+        assert s["id"] == s["env"]["SLOT"]
+        # its own fresh paper-reports worktree and temp dir: nothing of one slot's run reaches the next slot
+        assert 'T="$RUNNER_TEMP/$SLOT"; W="$T/out"' in s["run"]
+        assert 'worktree add -q -B "paper-reports-$SLOT" "$W" origin/paper-reports' in s["run"]
+        assert '"$GITHUB_WORKSPACE/scripts/push_paper_reports.sh"' in s["run"]
+        assert "set +e" in s["run"] and 'exit "$mrc"' in s["run"]   # the push runs even after a monitor failure
+    run = trading[0]["run"]
+    assert run.index('-z "$SLOT_KEY"') < run.index("worktree add") < run.index("python -m")   # no keys: nothing runs
+    assert 'env "$KEY_ENV=$SLOT_KEY" "$SECRET_ENV=$SLOT_SECRET"' in run and '--slot "$SLOT"' in run
+    assert "timeout 900 " in run and '[ "$rc" = 124 ]' in run          # a dry-run timeout = not run (no DEGRADE)
+    assert run.index("python -m alpha_bot.monitor") < run.index("push_paper_reports")
+    # a stock slot's own cache entry first (as its matrix job had); the rest share the newest
+    stock = [c.name for c in cfg.slots.values() if c.fundamentals]
+    restores = [s for s in job["steps"] if str(s.get("uses", "")).startswith("actions/cache/restore")]
+    assert [r["with"]["restore-keys"].splitlines()[0] for r in restores] == \
+        [f"live-${{{{ steps.month.outputs.ym }}}}-{n}-" for n in stock] + ["live-${{ steps.month.outputs.ym }}-"]
+    assert all(r["with"]["key"] == "live-none" for r in restores)     # read-only: never saved by the monitor
+    assert not any(str(s.get("uses", "")).startswith("actions/cache/save") for s in job["steps"])
+    assert wf["env"]["TRADING_MODE"] == "paper"
+
+
+@pytest.mark.parametrize("name", ["paper-trade.yml"])
 def test_workflow_yaml_parses_and_matrix_matches_config(name):
     wf = _wf(name)
     assert wf["name"] and True in wf or "on" in wf                      # PyYAML reads `on:` as True
-    job = wf["jobs"]["paper" if name == "paper-trade.yml" else "slot"]
+    job = wf["jobs"]["paper"]
     mx = job["strategy"]["matrix"]["include"]
     assert job["strategy"]["fail-fast"] is False
     cfg = load_slots()
@@ -660,29 +716,26 @@ def test_prewarm_job_is_dry_run_only_for_stock_slots_and_always_saves_the_cache(
 
 def test_monitor_workflow_combines_after_slots():
     wf = _wf("monitor.yml")
-    assert "combined" not in wf["jobs"]               # merged into the lab monitor job (saves a billed minute a day)
-    lab = wf["jobs"]["daylab"]
-    assert lab["needs"] == ["selftest", "slot", "daylab7"] and "always()" in lab["if"]
-    # slot4's keys are scoped to the one step that handles slot4: the keyless budget / combined steps of
-    # the same job never get them in their environment
-    assert "env" not in lab
-    keyed = [s for s in lab["steps"] if "secrets." in str(s.get("env", {}))]
-    assert len(keyed) == 2 and set(keyed[0]["env"]) == {"ALPACA_PAPER4_API_KEY", "ALPACA_PAPER4_SECRET_KEY"}
-    # the second is the G10 options archive: slot4's own pair renamed for the data reader, nothing else
-    assert keyed[1]["env"] == {"ALPACA_DATA_API_KEY": "${{ secrets.ALPACA_PAPER4_API_KEY }}",
-                               "ALPACA_DATA_SECRET_KEY": "${{ secrets.ALPACA_PAPER4_SECRET_KEY }}"}
-    assert "alpha_bot.data.forward_archive run" in keyed[1]["run"] and "--sources options" in keyed[1]["run"]
-    assert "alpha_bot.execution.daylab monitor --slot slot4" in keyed[0]["run"]
-    runs = [s.get("run", "") for s in lab["steps"]]
-    i_lab = next(i for i, r in enumerate(runs) if "alpha_bot.execution.daylab monitor --slot slot4" in r)
+    assert set(wf["jobs"]) == {"selftest", "slots", "combined"}
+    comb = wf["jobs"]["combined"]
+    assert comb["needs"] == ["selftest", "slots"] and "always()" in comb["if"]
+    # since 2026-11-18 (slot4's lab monitor moved to `slots`) the budget / combined / external-data archive steps
+    # share no job with a monitor's keys; the only key is the G10 options archive's: slot4's own pair renamed for the
+    # data reader, in that one step (tests/test_security.py)
+    assert "env" not in comb
+    keyed = [s for s in comb["steps"] if "secrets." in str(s.get("env", {}))]
+    assert len(keyed) == 1 and keyed[0]["env"] == {"ALPACA_DATA_API_KEY": "${{ secrets.ALPACA_PAPER4_API_KEY }}",
+                                                   "ALPACA_DATA_SECRET_KEY": "${{ secrets.ALPACA_PAPER4_SECRET_KEY }}"}
+    assert "alpha_bot.data.forward_archive run" in keyed[0]["run"] and "--sources options" in keyed[0]["run"]
+    runs = [s.get("run", "") for s in comb["steps"]]
     i_bud = next(i for i, r in enumerate(runs) if "alpha_bot.ops.budget refresh" in r)
     i_comb = next(i for i, r in enumerate(runs) if "alpha_bot.monitor.combined" in r)
-    assert i_lab < i_bud < i_comb                      # combined reads the fresh budget summary
-    assert lab["steps"][i_bud].get("continue-on-error") is True and "always()" in lab["steps"][i_comb]["if"]
-    lab7 = wf["jobs"]["daylab7"]
-    assert lab7["needs"] == "selftest" and set(lab7["env"]) == {"ALPACA_PAPER7_API_KEY", "ALPACA_PAPER7_SECRET_KEY"}
-    assert any("alpha_bot.execution.daylab monitor --slot slot7" in s.get("run", "") for s in lab7["steps"])
-    assert wf["jobs"]["slot"]["needs"] == "selftest"
+    assert i_bud < i_comb                              # combined reads the fresh budget summary
+    assert comb["steps"][i_bud].get("continue-on-error") is True and "always()" in comb["steps"][i_comb]["if"]
+    labs = [s for s in wf["jobs"]["slots"]["steps"] if "alpha_bot.execution.daylab monitor" in s.get("run", "")]
+    assert [s["env"]["SLOT"] for s in labs] == ["slot4", "slot7"]
+    assert '--slot "$SLOT" --root "$W"' in labs[0]["run"]
+    assert wf["jobs"]["slots"]["needs"] == "selftest"
     assert "--execute" not in (WORKFLOWS / "monitor.yml").read_text()
 
 
@@ -697,7 +750,7 @@ def test_slot_without_keys_or_start_is_not_started_and_green(tmp_path):
     assert out.get("monitor_missing") and "monitor_missing" in out["open_alerts"]
 
 
-@pytest.mark.parametrize("name, job", [("paper-trade.yml", "paper"), ("monitor.yml", "slot")])
+@pytest.mark.parametrize("name, job", [("paper-trade.yml", "paper")])   # monitor.yml: the per-step check above
 def test_workflows_skip_a_slot_whose_keys_are_missing(name, job):
     steps = _wf(name)["jobs"][job]["steps"]
     gate = steps[0]

@@ -4,9 +4,10 @@
 # matrix below repeats only the slot names and the names of their key secrets, because GitHub
 # needs them to pick secrets; tests/test_slots.py fails if the two drift apart.
 #
-# Timing: market-on-open orders must be in before 09:28 ET. GitHub cron is UTC with no DST, and
-# scheduled runs often start 5–20 min late, so two entries fire before the open:
-#   12:50 UTC = 08:50 EDT / 07:50 EST    13:50 UTC = 09:50 EDT (outside window → no-op) / 08:50 EST
+# Timing: market-on-open orders must be in before 09:28 ET. The runs are started on time by workflow_dispatch (the
+# cloud dispatcher routines and the Mac fallback, ops/fallback.py); GitHub's own cron is only a backup (UTC, no DST;
+# in November 2026 it fired 7-9 h late every weekday). One backup entry: 12:50 UTC = 08:50 EDT / 07:50 EST (a 13:50
+# retry entry existed until 2026-11-18; the text below still describes it for a cron's return):
 # The engine decides: it does nothing outside [06:00, 09:25) ET, on market holidays, or once
 # today's run has completed. So the second entry is a retry in winter and a no-op in summer. It is gated: the keyless
 # `gate` job (src/alpha_bot/ops/precheck.py, stdlib, ~20 s, 1 billed minute) reads paper-reports and skips the 7 slot
@@ -53,9 +54,10 @@
 # persists its fetch markers every 100 companies.
 #
 # Budget (Actions bills each job rounded up to the minute; GitHub Free blocks ALL runs at 2,000 min/month):
-# per weekday 7 slot jobs × ~1.2 min + one keyless gate each (1 min) for the 13:50 retry and the 14:45 post-open
-# leg (their 7 slot jobs run only if a retry is needed / a pass is due) + virtual ~1.5, and prewarm 3 × ~2 on ~9
-# nights a month ≈ 14 min. The paper jobs (post-open included) are essential and never budget-guarded. `prewarm` and `virtual` start with a "Budget guard" step
+# per weekday 7 slot jobs × ~1.5 min at the dispatched morning run and again at the post-open dispatch when a pass is
+# due, + virtual ~1, + one keyless gate (1 min) for the 12:50 backup cron, and prewarm 3 × ~2 on ~9 nights a month
+# ≈ 15-25 min. The 7 slot jobs stay separate jobs (not steps of one job): each slot must reach the OPG cutoff on its
+# own clock, never queued behind another slot's slow or hung run. The paper jobs (post-open included) are essential and never budget-guarded. `prewarm` and `virtual` start with a "Budget guard" step
 # (src/alpha_bot/ops/budget.py, stdlib only, before any install): in AMBER the prewarm runs only the night
 # before the monthly rebalance and the virtual job every 2nd weekday; in RED neither runs (a skipped job still
 # bills its 1 minute). Virtual runs on the 12:50 trigger only: the 13:50 run would be an idempotent no-op that
@@ -71,7 +73,9 @@ run-name: ${{ github.event_name == 'workflow_dispatch' && !inputs.execute && !in
 on:
   schedule:
     - cron: "50 12 * * 1-5"
-    - cron: "50 13 * * 1-5"
+    # (no 13:50 retry cron since 2026-11-18: this repo's crons fired 7-9 h late on every weekday of November, so it
+    # was a billed no-op behind the `late` gate twice a day; the 12:50 one stays as the last GitHub-side backup. The
+    # '50 13' branches below are inert, kept for a cron's return.)
     # (no post-open cron since 2026-11-08: the pass is dispatched at 09:42 ET, ops/fallback.py dispatch_window;
     # GitHub's 14:45 cron fired hours late, a billed no-op)
     - cron: "30 5 27-31,1-4 * *"  # prewarm stock slots' inputs around the monthly rebalance (never trades)

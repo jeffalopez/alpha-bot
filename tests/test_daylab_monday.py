@@ -135,9 +135,9 @@ def test_workflow_has_a_post_open_repair_run_in_both_dst_regimes():
     from alpha_bot.ops import budget as B
 
     assert B.classify("daylab", "day-trade lab (slot7)") == "lab" and "lab" in B.ESSENTIAL
-    # 12:50 UTC: both labs; every other trigger: 1 keyless gate job, and both labs on the 3 triggers with work in
-    # the current DST regime (repair, :20 decision, :52 late day-limit entry; ops/precheck.py skips the rest)
-    assert B.DEFAULT_PROFILE["lab"]["jobs_per_weekday"] == 17   # a prior only (10 old crons); measured counts win
+    # 2026-11-18 prior: both labs on the 4 dispatched runs (morning, repair, entry, late day-limit entry), no gate jobs
+    # (gates run only on crons and practice dispatches); a prior only, measured counts (dispatches included) win
+    assert B.DEFAULT_PROFILE["lab"]["jobs_per_weekday"] == 8
 
 
 def test_cli_accepts_the_repair_phase():

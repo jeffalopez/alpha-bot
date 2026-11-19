@@ -21,6 +21,11 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 ## 📌 Decisions made
 
+- 2026-11-18: **Actions minutes, round 3: merge per-slot jobs only where no slot waits on another's clock** (Claude).
+  monitor.yml's 9 slot/lab jobs and release.yml's 9 dry-run jobs are now steps of one job each, keys step-scoped
+  (each step holds one account's pair; its own worktree, temp dir, cache, push; `!cancelled()`); paper-trade and the
+  labs stay one job per slot (OPG / close windows: a slow or hung slot must never delay another's orders).
+
 - 2026-11-18: **DSR variance rule + stress-band rule + prereg-required logging** (Claude, gap G9). DSR: N = whole
   registry; V = the candidate's class only (daily-bar vs intraday/auction rows; monthly/IC rows never), per-family V
   rejected (too lenient); no past verdict flips. Stress bands: 63-session blocks, band = worse of p99 and the deepest
@@ -142,6 +147,9 @@ Newest first, one line each; the full text is behind each [full] link. 2026-11-0
 - [ ] **Spend, only at go-live (now a precondition, not optional): GitHub Pro (about $4/month)**, then a `protect`
       ruleset, a `live` environment on a PR-only `live` branch, and live keys never on the Mac (security review
       #1, `docs/GO_LIVE.md` Part C). Nothing to do until go-live; click-by-click steps: [full][o11]
+      (2026-11-18 minutes cut: a normal month now projects ≈ 1,000–1,050 of the 2,000 free minutes, so Pro is not
+      needed earlier; Claude recommends against making the repo public for unlimited minutes: it would publish the
+      strategy/research code and the paper account numbers.)
 - [ ] **Optional, low priority:** a deploy key that can only touch this repo for the Mac, and a data-only paper
       account (keys `ALPACA_DATA_*`) for price reads that use slot1's trading keys today. [full][o11]
 - [ ] **Risk tolerance & eventual live capital** (e.g. "max $X, stop if down Y%").
@@ -233,6 +241,11 @@ Newest first, one line each; the full text is behind each [full] link. 2026-11-0
 
 ### Ops, monitoring and workflows
 
+- [ ] **Actions minutes, next candidates** (2026-11-18 cut): the prewarm cron fires 7–8 h late (≈13:00 UTC, on top of
+  the morning run, sharing its per-slot concurrency group): dispatch it at night instead; per-slot lease claims and
+  pushes contend at 13:06 (54–85 s claims push jobs past the minute: ~5 min/weekday); pytest-xdist for the 7-min suite
+  (~3 min per verification / self-test; new dev dependency).
+
 ### Exploration ideas (each needs its own prereg; none urgent; full text: [open items][o11])
 
 - [ ] **G5 archive → earliest tests** ([note](research/topics/forward-data-archive.md)): ~~ETF flow reversal on SPDR
@@ -296,14 +309,6 @@ Moved there on 2026-11-08: lease contention fix, items dated 11-01..11-04.
 Moved there on 2026-11-12: post-open 09:42 dispatch, weekly review 11-06, late-cron cut, duplicate monitor removed.
 Moved there on 2026-11-18: fixed Known Bugs (weekly-report dates, budget-RED releases, lab close entries, wide IEX quotes, EW band/DEEPHIST, monitor date pin).
 
-- 2026-11-19: **EFR-1 ETF flow reversal** (prereg `etf-flow-reversal.md`, `scripts/etf_flow_reversal.py`, new
-  `data/ssga_shares.py` + strategy + tests; 12 trials, N 729 → 741): SSGA history starts 2006-05-31; a row dated t is
-  public before the t+1 open (lag 1 used, lag 2 checked); broken 2014-10-07 rows cleaned point-in-time. ❌ → Decisions.
-- 2026-11-19: **TMB-I investable TM-B** (prereg `research/prereg/tmb-investable.md` + Amendment A, run by
-  `scripts/tmb_investable.py`, strategy `strategies/tmb_investable.py`, tests `tests/test_tmb_investable.py`; 10 trials + 10
-  reruns, N 729 → 739): tracking gate ✅, return test ❌ (6.7% vs 10.4%, DD −31.9% vs −33.8%). The too-good check found
-  a 1,000× XBRL share count (VSLR, 38% weight); fixed by a low-turnover cap bound, corrected run logged as `rerun`
-  (made the result worse). Backlog item "TM-B investable momentum" closed. Holdout untouched.
 - 2026-11-19: **LH long-history near-miss family** (prereg `research/prereg/long-history-near-misses.md`, run by
   `scripts/long_history_near_misses.py`, tests `tests/test_long_history_near_misses.py`; 21 trials + 2 reruns, N 708 → 729):
   C3 growth-trend 1961–92 ❌ (10.4% vs 10.7%, DD −27% vs −46%); GP top quintile 1963–89 ❌ (+1.9 pp, SPA 0.11, DD deeper);
