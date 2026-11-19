@@ -144,7 +144,7 @@ OVERRUN = 1.6                  # optional jobs time out at <= 1.6x their estimat
 #            the minute) + the post-open dispatch on ~half the days (7 more) + 1 keyless gate for the late 12:50
 #            backup cron -> 7 + 3.5 + 1 = 11.5 jobs x ~1.4.
 #   virtual  1 run (the morning run only).
-#   prewarm  3 stock slots on ~9 nights a month (cron days 27-31 and 1-4) -> 27 / 21.7 jobs per weekday.
+#   prewarm  3 stock slots on ~9 nights a month (days 27-31, 1-4; since 2026-11-18 sessions only, ~6-7: margin).
 #   lab      2 labs x 4 dispatched runs (morning, repair, entry, late day-limit entry); the late-entry run waits
 #            ~3 min for its 15:50-15:57 window -> 8 jobs x ~2.
 #   monitor  since 2026-11-18 one `slots` job (every slot + lab, step-scoped keys, ~2-3 min) + the keyless
@@ -734,6 +734,7 @@ def summarize(cache: dict, live: dict, now: datetime, override: str | None = Non
     optional_used = sum(j["minutes"] for j in jobs if j["cls"] in SURPLUS_CLASSES)
     surplus_today = sum(j["minutes"] for j in jobs if j["cls"] in SURPLUS_CLASSES and j["completed"][:10] == str(today))
     manual_today = sum(j["minutes"] for j in jobs if j["cls"] == "manual" and j["completed"][:10] == str(today))
+    research_today = sum(j["minutes"] for j in jobs if j["cls"] == "research" and j["completed"][:10] == str(today))
     releases_today = len({j["run"] for j in jobs if j["cls"] == "release" and j["name"] == RELEASE_LEADER
                           and j["minutes"] >= 2 and j["completed"][:10] == str(today)})
     by_cls: dict[str, int] = {}
@@ -771,7 +772,8 @@ def summarize(cache: dict, live: dict, now: datetime, override: str | None = Non
                for j in jobs if j["skipped"]]
     out = {"month": month, "as_of": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "cap": CAP, "target": TARGET,
            "used": used, "optional_used": optional_used, "surplus_used_today": surplus_today,
-           "releases_today": releases_today, "manual_today": manual_today, "days_left": round(days_left, 2),
+           "releases_today": releases_today, "manual_today": manual_today, "research_today": research_today,
+           "days_left": round(days_left, 2),
            "pct_used": round(100.0 * used / CAP, 1),
            "remaining": CAP - used,
            "used_by_class": dict(sorted(by_cls.items())), "used_by_workflow": dict(sorted(by_wf.items())),
@@ -885,8 +887,10 @@ def plan_surplus(summary: dict, tasks: list[dict], dispatched: list[dict], now: 
         return [], f"tier {summary['tier']}: no optional jobs"
     today = now.astimezone(NY).date()
     iso = today.isocalendar()[:2]
+    # today's share minus what the planner dispatched today AND the research jobs' measured minutes today (2026-11-18:
+    # research-run.yml is dispatched by the research agent, never recorded in ops/dispatched/, so it wasn't counted)
     allowance = summary["surplus"]["per_day"] - sum(x.get("cost", 0) for x in dispatched
-                                                    if x.get("day") == str(today))
+                                                    if x.get("day") == str(today)) - summary.get("research_today", 0)
     picks = []
     for t in tasks:
         if not t["enabled"] or t["window"] != window:

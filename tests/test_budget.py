@@ -159,7 +159,7 @@ def test_in_progress_runs_count_but_are_not_cached():
 def _sched_month(n_days: int, minutes_per_day: dict[str, tuple[int, int]], start=date(2026, 11, 2)):
     """A cache with `n_days` weekdays of scheduled runs: class -> (jobs per day, minutes per job)."""
     wf_of = {"paper": ("paper-trade", "paper slot1"), "virtual": ("paper-trade", "virtual forward tests"),
-             "prewarm": ("paper-trade", "prewarm slot2"), "lab": ("daylab", "day-trade lab (slot4)"),
+             "prewarm": ("paper-trade", "prewarm slot3"), "lab": ("daylab", "day-trade lab (slot4)"),
              "monitor": ("monitor", "monitor slot1"), "selftest": ("monitor", "selftest")}
     runs, d, k = {}, start, 0
     while k < n_days:
@@ -436,6 +436,15 @@ def test_plan_surplus_priority_cadence_and_allowance():
     # never outside SURPLUS
     for tier in (B.GREEN, B.AMBER, B.RED):
         assert B.plan_surplus(_surplus_summary(500, tier), tasks, [], now, "after_close", 5)[0] == []
+
+
+def test_plan_surplus_subtracts_research_minutes_already_spent_today():
+    """BACKLOG_LATER (2026-11-18): research-run.yml minutes (agent-dispatched, not in ops/dispatched/) come off the
+    planner's share of the day too, so planner + research can never spend more than one day's share."""
+    now = datetime(2026, 11, 17, 21, 35, tzinfo=UTC)
+    s = _surplus_summary(60)
+    assert [p["name"] for p in B.plan_surplus(s, _tasks(), [], now, "after_close", 5)[0]] == ["thorough_tests"]
+    assert B.plan_surplus({**s, "research_today": 25}, _tasks(), [], now, "after_close", 5)[0] == []   # 35 < 40
 
 
 def test_dispatch_records_are_read_back_for_cadence(tmp_path):

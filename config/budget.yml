@@ -38,7 +38,7 @@ optional_jobs:
     window: after_close
     cadence: weekly
     cost_minutes: 20
-    enabled: false               # needs the research data caches on the runner (they live on the dev machine)
+    enabled: false               # off for good (2026-11-18): the DEV data caches live on the Mac, where reruns run
     what: >
       Registry reproducibility check: re-run a frozen-spec row of research/trials.csv (kind="rerun") and
       compare its returns hash. Not wired yet: the DEV data caches aren't available on GitHub runners.
