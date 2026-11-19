@@ -53,6 +53,12 @@ carries ``paper_adjustments`` (totals + a plain line); ``performance.adjusted_re
 the adjusted equity of BOTH sides when both ledgers exist (else raw vs raw), and the control block adds the
 adjusted control vs SPY's total return. Raw broker equity is never changed and stays in ``performance.return``.
 
+**slot5 fund-closure watch** (``fund_watch``; scripts/fund_closure_watch.py, run Fridays by monitor.yml's combined
+job into ``reports/fund_watch/<day>.json`` = {day, exit_code, result}): the newest record of the last
+``FUND_WATCH_FRESH_DAYS`` days. Exit 1 (filings to READ) gives the LOG-tier alert ``fund_watch:fund_watch_hits``,
+exit 2 or any other failure (query failed, timeout, crash) ``fund_watch:fund_watch_failed``; neither changes a tier.
+A hit is a filing to read, not a closure (prospectuses carry generic "may liquidate" text).
+
 It only reads and summarizes: no broker calls, no flags, no trading decisions.
 """
 from __future__ import annotations
@@ -99,7 +105,9 @@ LAB_NOTE = ("_Measurement only: every lab sleeve grades C as an edge (the overni
             "through a committed pre-registration._")
 RELEASE_WORKFLOW = "release"          # release.yml `name:` (the runs-list `name` field in ops/budget.json)
 RELEASE_FRESH_DAYS = 3            # release/used/<job>.json older than this is a job that no longer runs
-SHORT_HISTORY_DAYS = 126          # ~6 months: below this, rankings are mostly luck
+FUND_WATCH_DIR = "reports/fund_watch"
+FUND_WATCH_FRESH_DAYS = 10        # a weekly (Friday) record; older = the watch stopped running (no alert from it)
+SHORT_HISTORY_DAYS = 126         # ~6 months: below this, rankings are mostly luck
 
 
 def _read(p: Path) -> dict | None:
@@ -341,6 +349,38 @@ def release_block(root: Path, now: datetime | None = None) -> dict[str, Any] | N
             "last_run": run, "alerts": sorted([*alerts.values(), *run_alerts], key=lambda a: a["id"])}
 
 
+def fund_watch_block(root: Path, today: date) -> dict[str, Any] | None:
+    """The newest slot5 fund-closure watch record (reports/fund_watch/<day>.json) and its LOG-tier alerts."""
+    d = root / FUND_WATCH_DIR
+    best = None
+    for p in sorted(d.glob("*.json")) if d.is_dir() else []:
+        try:
+            day = date.fromisoformat(p.stem)
+        except ValueError:
+            continue
+        if 0 <= (today - day).days <= FUND_WATCH_FRESH_DAYS:
+            best = (day, p)
+    if best is None:
+        return None
+    day, p = best
+    r = _read(p) or {}
+    res = r.get("result") if isinstance(r.get("result"), dict) else {}
+    rc = r.get("exit_code")
+    hits = [h for h in res.get("hits") or [] if isinstance(h, dict)]
+    errors = [str(e) for e in res.get("errors") or []]
+    out: dict[str, Any] = {"day": str(day), "exit_code": rc, "hits": len(hits), "errors": errors, "alerts": []}
+    if rc == 1:
+        out["alerts"].append({"id": "fund_watch_hits", "tier": LOG, "detail": (
+            f"slot5 fund-closure watch {day}: {len(hits)} filing(s) to READ (only a board-approved closure "
+            "supplement matters): " + "; ".join(f"{h.get('fund')} {h.get('form')} {h.get('file_date')} {h.get('url')}"
+                                                for h in hits[:5]))})
+    elif rc != 0:
+        why = "; ".join(errors[:3]) or f"exit code {rc} (timeout or crash: no result)"
+        out["alerts"].append({"id": "fund_watch_failed", "tier": LOG,
+                              "detail": f"slot5 fund-closure watch {day} incomplete: {why}"})
+    return out
+
+
 def build_health(root: Path, cfg, today: date) -> dict[str, Any]:
     slots = [slot_summary(root, s, today) for s in cfg.slots.values()]
     ctrl = next((s for s in cfg.slots.values() if s.role == CONTROL_ROLE), None)
@@ -369,6 +409,8 @@ def build_health(root: Path, cfg, today: date) -> dict[str, Any]:
             detail.append({**a, "slot": s["slot"], "strategy": s["strategy"]})
     release = release_block(root)
     rel_alerts = [f"release:{a['id']}" for a in (release or {}).get("alerts", [])]
+    fund_watch = fund_watch_block(root, today)
+    rel_alerts += [f"fund_watch:{a['id']}" for a in (fund_watch or {}).get("alerts", [])]
     return {"generated_at": datetime.now(NY).isoformat(timespec="seconds"), "day": str(today),
             "health": HEALTH[tier], "tier": tier, "layout": "slots",
             "slots": {s["slot"]: s for s in slots},
@@ -377,7 +419,8 @@ def build_health(root: Path, cfg, today: date) -> dict[str, Any]:
             "virtual": {"through": (virtual or {}).get("through"), "start": (virtual or {}).get("start"),
                         "rows": (virtual or {}).get("rows", []), "skipped": (virtual or {}).get("skipped", {}),
                         "financing_gap": (virtual or {}).get("financing_gap")},
-            "leaderboard": leaderboard(slots, virtual), "budget": budget_block(root), "release": release}
+            "leaderboard": leaderboard(slots, virtual), "budget": budget_block(root), "release": release,
+            "fund_watch": fund_watch}
 
 
 def bands_block(root: Path, cfg, health: dict) -> dict[str, Any]:

@@ -64,3 +64,83 @@ def test_parse_hits_fixture_fields():
     hits = W.parse_hits(json.loads((FIX / "efts_ugl_2026-03.json").read_text()), "UGL")
     assert [h["file_date"] for h in hits] == sorted([h["file_date"] for h in hits], reverse=True)
     assert all(h["form"] == "424B3" and h["filer"].startswith("ProShares Trust II") for h in hits)
+
+
+# ---------------------------------------------------------------------- automation (monitor.yml combined, 2026-11-18)
+def _combined_steps():
+    import yaml
+
+    wf = yaml.safe_load((ROOT / ".github" / "workflows" / "monitor.yml").read_text())
+    return wf["jobs"]["combined"]["steps"]
+
+
+def test_monitor_runs_the_watch_keyless_fail_soft_on_fridays_before_the_combined_health():
+    steps = _combined_steps()
+    runs = [s.get("run", "") for s in steps]
+    i = next(k for k, r in enumerate(runs) if "fund_closure_watch.py" in r)
+    i_comb = next(k for k, r in enumerate(runs) if "alpha_bot.monitor.combined" in r)
+    i_push = next(k for k, r in enumerate(runs) if "push_paper_reports.sh" in r)
+    assert i < i_comb < i_push                                   # combined.py reads the record it just wrote
+    s, run = steps[i], runs[i]
+    assert not s.get("env") and "secrets." not in str(s)         # keyless
+    assert s.get("continue-on-error") is True and "always()" in s["if"] and s["timeout-minutes"] <= 2
+    assert "[ ! -f scripts/fund_closure_watch.py ]" in run and run.index("exit 0") < run.index("timeout 90 ")
+    assert 'TZ=America/New_York date +%u)" != 5' in run and '"$WEEKLY" != force' in run       # Fridays (ET) / forced
+    assert run.index("date +%u") < run.index("timeout 90 ")
+    assert "|| rc=$?" in run and run.rstrip().endswith("exit 0")  # never fails the job
+    assert " reports/fund_watch " in runs[i_push]
+
+
+def test_monitor_step_record_writer_handles_a_result_and_a_crash(tmp_path):
+    """The step's inline `python3 -c` writer: {day, exit_code, result}; no/garbled JSON (timeout, crash) → null."""
+    import re
+    import subprocess
+
+    run = next(s["run"] for s in _combined_steps() if "fund_closure_watch.py" in s.get("run", ""))
+    prog = re.search(r"python3 -c '(.*?)' \"\$DAY\"", run, re.S).group(1)
+    good, bad = tmp_path / "good.json", tmp_path / "bad.json"
+    good.write_text(json.dumps({"hits": [], "errors": []}))
+    bad.write_text("Traceback ...")
+    for src, rc, want in ((good, "0", {"hits": [], "errors": []}), (bad, "124", None)):
+        dst = tmp_path / f"{rc}.json"
+        subprocess.run([sys.executable, "-c", prog, "2026-11-20", rc, str(src), str(dst)], check=True)
+        assert json.loads(dst.read_text()) == {"day": "2026-11-20", "exit_code": int(rc), "result": want}
+
+
+def _record(tmp_path, day: str, rc: int, result) -> None:
+    d = tmp_path / "reports" / "fund_watch"
+    d.mkdir(parents=True, exist_ok=True)
+    (d / f"{day}.json").write_text(json.dumps({"day": day, "exit_code": rc, "result": result}))
+
+
+def test_combined_raises_log_alerts_for_hits_and_failures(tmp_path):
+    from alpha_bot.monitor.combined import fund_watch_block
+
+    today = W.date(2026, 11, 20)
+    assert fund_watch_block(tmp_path, today) is None                       # never ran: no alert
+    hits = W.parse_hits(json.loads((FIX / "efts_ugl_2026-03.json").read_text()), "UGL")
+    _record(tmp_path, "2026-11-13", 0, {"hits": [], "errors": []})
+    b = fund_watch_block(tmp_path, today)
+    assert b["day"] == "2026-11-13" and b["alerts"] == []
+    _record(tmp_path, "2026-11-20", 1, {"hits": hits, "errors": []})       # newest record wins
+    b = fund_watch_block(tmp_path, today)
+    assert [a["id"] for a in b["alerts"]] == ["fund_watch_hits"] and b["alerts"][0]["tier"] == "LOG"
+    assert "UGL 424B3" in b["alerts"][0]["detail"] and "https://www.sec.gov/Archives/" in b["alerts"][0]["detail"]
+    _record(tmp_path, "2026-11-20", 2, {"hits": [], "errors": ["UPRO: URLError: timeout"]})
+    assert [a["id"] for a in fund_watch_block(tmp_path, today)["alerts"]] == ["fund_watch_failed"]
+    _record(tmp_path, "2026-11-20", 124, None)                              # timeout: no JSON result
+    a = fund_watch_block(tmp_path, today)["alerts"][0]
+    assert a["id"] == "fund_watch_failed" and "124" in a["detail"]
+    assert fund_watch_block(tmp_path, W.date(2026, 12, 15)) is None        # stale (> 10 days): no alert
+
+
+def test_combined_health_lists_the_alert_without_changing_the_tier(tmp_path):
+    from alpha_bot.execution.slots import load_slots
+    from alpha_bot.monitor.combined import build_health
+
+    cfg = load_slots()
+    base = build_health(tmp_path, cfg, W.date(2026, 11, 20))
+    _record(tmp_path, "2026-11-20", 2, {"hits": [], "errors": ["UPRO: URLError: timeout"]})
+    h = build_health(tmp_path, cfg, W.date(2026, 11, 20))
+    assert "fund_watch:fund_watch_failed" in h["open_alerts"] and h["tier"] == base["tier"]
+    assert h["fund_watch"]["exit_code"] == 2

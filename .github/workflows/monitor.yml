@@ -210,7 +210,9 @@ jobs:
         run: |
           if [ -f scripts/pip_install.sh ]; then bash scripts/pip_install.sh dev; else pip install -e ".[dev]" -q; fi   # locked deps (M3)
           set +e
-          pytest -q > "$RUNNER_TEMP/pytest.log" 2>&1
+          # pytest-xdist when the release's dev lock has it (2026-11-18): the summary's FAILED/ERROR lines are unchanged
+          N=""; if python -c "import xdist" 2>/dev/null; then N="-n auto"; fi
+          pytest -q $N > "$RUNNER_TEMP/pytest.log" 2>&1
           echo "tests_rc=$?" >> "$GITHUB_OUTPUT"
           grep -E "^(FAILED|ERROR) " "$RUNNER_TEMP/pytest.log" || true
           # failed node ids → the slot monitors: only trading-critical failures DEGRADE (monitor/selftest.py)
@@ -924,6 +926,26 @@ jobs:
           mkdir -p "$OUT/release/used"
           cp "$RUNNER_TEMP/release_used.json" "$OUT/release/used/monitor-combined.json" 2>/dev/null || true
 
+      # slot5 fund-closure early warning (scripts/fund_closure_watch.py; 2026-11-18, replaces a manual weekly paste):
+      # 5 EDGAR full-text queries, generic UA, the script's own 0.25 s pacing. Keyless (no secrets in this step),
+      # Fridays (ET) only unless weekly=force. Record = reports/fund_watch/<day>.json {day, exit_code, result};
+      # monitor/combined.py (next step) turns exit 1 (filings to read) / 2 (a query failed) into LOG-tier alerts.
+      # Same inert-safe / fail-soft / capped pattern as the archive steps below: never fails or holds up the job.
+      - name: slot5 fund-closure watch (fail-soft, Fridays)
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 2
+        run: |
+          if [ ! -f scripts/fund_closure_watch.py ]; then echo "::notice::fund_closure_watch not in this release; skipped"; exit 0; fi
+          if [ "$(TZ=America/New_York date +%u)" != 5 ] && [ "$WEEKLY" != force ]; then echo "not Friday: fund watch skipped"; exit 0; fi
+          DAY="$(TZ=America/New_York date +%F)"; D="$OUT/reports/fund_watch"; mkdir -p "$D" || exit 0
+          rc=0; PYTHONPATH=src timeout 90 python scripts/fund_closure_watch.py --json --today "$DAY" > "$RUNNER_TEMP/fw.json" || rc=$?
+          python3 -c 'import json,sys; d,rc,src,dst=sys.argv[1:]
+          try: res=json.load(open(src))
+          except Exception: res=None
+          json.dump({"day":d,"exit_code":int(rc),"result":res},open(dst,"w"),indent=1)' "$DAY" "$rc" "$RUNNER_TEMP/fw.json" "$D/$DAY.json" || true
+          echo "fund watch $DAY: exit $rc"; exit 0
+
       - name: Combined health + weekly digest
         if: always()
         # ALPHA_BOT_PAPER_ADJUST=1 (monitor/paper_adjust.py): dividends/fees/splits the paper broker leaves out, every
@@ -974,4 +996,4 @@ jobs:
         run: |
           cd "$OUT"
           # commit + push with retries (rebase, jitter; missing paths skipped): one tested script
-          bash "$GITHUB_WORKSPACE/scripts/push_paper_reports.sh" "monitor: combined $(date -u +%Y-%m-%dT%H:%MZ)" reports/weekly reports/paper_adjust health.json ops release/used/monitor-combined.json data/forward/borrow_fees data/forward/finra_shvol data/forward/form144 data/forward/etf_shares data/forward/options
+          bash "$GITHUB_WORKSPACE/scripts/push_paper_reports.sh" "monitor: combined $(date -u +%Y-%m-%dT%H:%MZ)" reports/weekly reports/paper_adjust reports/fund_watch health.json ops release/used/monitor-combined.json data/forward/borrow_fees data/forward/finra_shvol data/forward/form144 data/forward/etf_shares data/forward/options

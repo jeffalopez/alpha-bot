@@ -65,6 +65,7 @@ REVIEWED_NON_CRITICAL: frozenset[str] = frozenset({
     "tests/test_fallback.py", "tests/test_reliability_regressions.py", "tests/test_research_harness.py",
     "tests/test_fallback_dispatch.py",   # the Mac fallback's dispatch-first trigger (ops tooling, like test_fallback)
     "tests/test_cloud_dispatch.py",      # the same trigger from a cloud routine (ops/cloud_dispatch.py; no orders)
+    "tests/test_fund_closure_watch.py",  # slot5 EDGAR early warning + its LOG alert (loads slots only; no orders)
     "tests/test_research_runner.py", "tests/test_riskfree.py", "tests/test_round4.py",
     "tests/test_release.py",   # release-pipeline wiring + git drills; the schema guard is in test_execution.py
     "tests/test_lease.py",     # per-slot paper-reports lease (ops/lease.py, M5; fail open): ops tooling, git drills
