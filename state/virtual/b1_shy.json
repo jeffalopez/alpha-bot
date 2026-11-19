@@ -33,7 +33,7 @@
  ],
  "initial_equity": 100000.0,
  "inputs": [],
- "last_decision_date": "2026-11-17",
+ "last_decision_date": "2026-11-18",
  "last_target": {
   "decision_date": "2026-11-17",
   "fill_date": "2026-11-18",
@@ -54,7 +54,7 @@
   "SPY",
   "SHY"
  ],
- "through": "2026-11-17",
+ "through": "2026-11-18",
  "version": 1,
  "waiting": null
 }
