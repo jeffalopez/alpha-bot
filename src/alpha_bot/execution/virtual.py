@@ -55,6 +55,7 @@ from alpha_bot.execution.live import Decision, LiveConfig, load_live_strategy
 from alpha_bot.execution.rebalance import RebalanceConfig
 from alpha_bot.execution.shadow import simulate_equity
 from alpha_bot.execution.slots import NEXT_SESSION, FinancingGapConfig, VirtualConfig, VirtualSpec
+from alpha_bot.execution.state import read_json_object
 from alpha_bot.risk.manager import RiskLimits, RiskManager
 
 NY = ZoneInfo("America/New_York")
@@ -149,7 +150,7 @@ def new_ledger(spec: VirtualSpec, vcfg: VirtualConfig, start: date) -> dict[str,
 def load_ledger(path: Path, spec: VirtualSpec, vcfg: VirtualConfig, start: date | None = None) -> dict[str, Any]:
     if not path.exists():
         return new_ledger(spec, vcfg, start or vcfg.start)
-    led = json.loads(path.read_text())
+    led = read_json_object(path, "ledger")       # corrupt -> StateUnreadable: that entry errors, file kept
     if led.get("version") != LEDGER_VERSION:
         raise ValueError(f"ledger {path}: version {led.get('version')}, expected {LEDGER_VERSION}")
     if led.get("strategy") != spec.strategy:

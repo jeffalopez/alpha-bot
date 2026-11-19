@@ -30,6 +30,11 @@ Pre-trade validation (`validate_weights`, `check_orders`)
   its gross + 5%;
 - more than 300 orders, a single buy above the symbol cap + 5% of equity, a sell above the shares
   held, or buys above cash + sells → **abort**.
+- sector concentration (`check_sector_concentration`, stock books with SIC codes from the live inputs): more than
+  40% of target weight in one SIC 2-digit group → a failed check with action ``none`` (**log only**, never blocks
+  or changes an order). Decided 2026-11-18 (ISSUES.md Done): the stock slots are forward tests of pre-registered
+  strategies backtested without a sector cap, so a blocking cap would stop or change what is measured; SIC 73
+  already carries 21-36% of today's stock books. A real-money cap belongs in the go-live risk policy.
 
 Reconciliation (`reconcile_positions`)
 - broker positions vs. the engine's expected positions (last baseline + recorded fills), with a
@@ -78,6 +83,7 @@ class SafeguardConfig:
     turnover_hard_cap: float = 2.05
     max_turnover: float | None = None
     max_orders: int = 300
+    max_sector_weight: float = 0.40     # one SIC 2-digit group, log only (check_sector_concentration)
     qty_abs_tol: float = 1e-6
     qty_rel_tol: float = 1e-4
     rebaseline_after: int = 3
@@ -206,6 +212,41 @@ def validate_weights(targets: dict[str, object], etfs: set[str], cfg: SafeguardC
     if not out:
         out.append(Check("weights_valid", True, detail=f"{len(finite)} names, gross {gross:.4f}"))
     return out
+
+
+def sic2(code: object) -> str | None:
+    """SIC 2-digit major group ("73" for 7372), or None for a missing / non-numeric code."""
+    try:
+        c = int(code)  # type: ignore[call-overload]
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return f"{c:04d}"[:2] if 0 < c < 10000 else None
+
+
+def check_sector_concentration(targets: dict[str, float], sic_of: dict[str, object] | None,
+                               cfg: SafeguardConfig | None = None) -> Check | None:
+    """LOG-only concentration check: the largest SIC 2-digit group's share of target weight. None when there are
+    no SIC codes (ETF books). Never aborts: see the module docstring."""
+    cfg = cfg or SafeguardConfig()
+    if not sic_of or not targets:
+        return None
+    groups: dict[str, float] = {}
+    names: dict[str, int] = {}
+    unknown = 0.0
+    for s, w in targets.items():
+        g = sic2(sic_of.get(s))
+        if g is None:
+            unknown += abs(w)
+            continue
+        groups[g] = groups.get(g, 0.0) + abs(w)
+        names[g] = names.get(g, 0) + 1
+    if not groups:
+        return None
+    top = max(sorted(groups), key=lambda g: groups[g])
+    w = groups[top]
+    detail = (f"SIC {top}: {w:.1%} of target weight ({names[top]} names), threshold {cfg.max_sector_weight:.0%}, "
+              f"log only; {unknown:.1%} without a SIC code")
+    return Check("sector_concentration", w <= cfg.max_sector_weight + cfg.weight_tol, "none", detail)
 
 
 def target_turnover_history(decision_rows: pd.DataFrame) -> pd.Series:

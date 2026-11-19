@@ -421,6 +421,25 @@ def test_rolled_back_engine_refuses_newer_schema_state(world, tmp_path):
     assert not (tmp_path / "dry" / "state" / HALT_FILE).exists()
 
 
+@pytest.mark.parametrize("bad", ['{"version": 1, "strat', "", "[1, 2]", "<<<<<<< HEAD\n{}\n=======\n{}\n>>>>>>> x\n"])
+def test_corrupt_state_fails_closed_and_is_never_overwritten(world, tmp_path, bad):
+    """Chaos-drill follow-up (2): a truncated / garbage / conflicted state errors before any order (typed
+    StateUnreadable with the restore hint), the bad file stays byte-identical, and the error is recorded."""
+    from alpha_bot.execution.state import StateUnreadable
+
+    sim = Sim(world, tmp_path)
+    assert sim.run(date(2026, 11, 2))["status"] == "ok"
+    sim.trade_day(date(2026, 11, 2))
+    p = state_path(tmp_path / "state", sim.strategy)
+    p.write_text(bad)
+    n_orders = len(sim.broker.submitted)
+    rep = sim.run(date(2026, 11, 3))
+    assert rep["status"] == "error" and "StateUnreadable" in rep["error"] and "git log -p" in rep["error"]
+    assert len(sim.broker.submitted) == n_orders and p.read_text() == bad
+    with pytest.raises(StateUnreadable):
+        sim.state()
+
+
 def test_dry_run_places_nothing_and_keeps_real_state(world, tmp_path):
     sim = Sim(world, tmp_path)
     rep = sim.run(date(2026, 11, 2), execute=False)

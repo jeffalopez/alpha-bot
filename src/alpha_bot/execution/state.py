@@ -36,9 +36,32 @@ from typing import Any
 STATE_VERSION = 1
 MAX_ALERTS = 100
 SCHEMA_FLAG_ALERT = "state_schema_newer"
+UNREADABLE_HINT = "Restore the last good version from paper-reports history (git log -p -- <file>)"
 
 # {from_version: upgrade(state) -> state at from_version + 1}. Empty while the schema has one version.
 MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {}
+
+
+class StateUnreadable(ValueError):
+    """A state / ledger file is truncated, corrupt or not a JSON object. Restore policy (decided 2026-11-18): the
+    engine fails CLOSED and restoring stays MANUAL. Writes are atomic, so a bad file came from outside the engine
+    (a bad merge or edit on paper-reports), where "the previous version" is ambiguous and may be several runs
+    stale; the state holds what the engine already submitted and reconciled, so it is never guessed. The run
+    errors before any broker order (the monitor raises ``run_error`` + ``records_unreadable``) and the bad file
+    is never overwritten. Fix: ``git log -p -- <file>`` on paper-reports and restore the last good version."""
+
+
+def read_json_object(path: Path, what: str = "state") -> dict[str, Any]:
+    """``path`` parsed as a JSON object, or `StateUnreadable` (never a raw JSONDecodeError)."""
+    try:
+        v = json.loads(path.read_text())
+    except (OSError, ValueError) as e:            # ValueError includes JSONDecodeError and UnicodeDecodeError
+        raise StateUnreadable(f"{what} {path} is unreadable ({type(e).__name__}: {e}); not overwritten. "
+                              f"{UNREADABLE_HINT}") from e
+    if not isinstance(v, dict):
+        raise StateUnreadable(f"{what} {path} is not a JSON object ({type(v).__name__}); not overwritten. "
+                              f"{UNREADABLE_HINT}")
+    return v
 
 
 class StateSchemaNewer(ValueError):
@@ -78,7 +101,7 @@ def state_path(state_dir: Path, strategy: str) -> Path:
 def load_state(path: Path, strategy: str, params: dict) -> dict[str, Any]:
     if not path.exists():
         return new_state(strategy, params)
-    s = upgrade(json.loads(path.read_text()), path)
+    s = upgrade(read_json_object(path), path)
     if s.get("strategy") != strategy:
         raise ValueError(f"state {path} belongs to strategy {s.get('strategy')!r}, not {strategy!r}")
     return s

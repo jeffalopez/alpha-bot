@@ -440,6 +440,14 @@ def test_wrong_account_keys_refuse_to_trade(tmp_path):
     assert load_slots().slot("slot4").account == "PA3JTDXQT"
 
 
+def test_pinned_lab_refuses_when_the_broker_omits_account_number(tmp_path):
+    b = FakeBroker(cash=100_000.0, prices={"QQQ": 100.0, "SPY": 100.0}, now=ny(EST_DAY, 15, 27))
+    lab = make_lab(tmp_path, b, FakeLabData(history(EST_DAY, {"QQQ": -0.02, "SPY": -0.02})),
+                   expected_account="PA3JTDXQT")
+    rep = lab.run()
+    assert rep["status"] == "error" and "no account_number" in rep["error"] and b.submitted == []
+
+
 def test_submit_failure_is_recorded_and_retried_with_the_same_id(world):
     from alpha_bot.execution.base import BrokerError
 
