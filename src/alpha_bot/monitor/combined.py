@@ -409,7 +409,10 @@ def build_health(root: Path, cfg, today: date) -> dict[str, Any]:
             detail.append({**a, "slot": s["slot"], "strategy": s["strategy"]})
     release = release_block(root)
     rel_alerts = [f"release:{a['id']}" for a in (release or {}).get("alerts", [])]
-    fund_watch = fund_watch_block(root, today)
+    try:                                 # an early warning only: a bad record must never break health.json
+        fund_watch = fund_watch_block(root, today)
+    except Exception as e:  # noqa: BLE001
+        fund_watch = {"error": f"{type(e).__name__}: {e}"[:200], "alerts": []}
     rel_alerts += [f"fund_watch:{a['id']}" for a in (fund_watch or {}).get("alerts", [])]
     return {"generated_at": datetime.now(NY).isoformat(timespec="seconds"), "day": str(today),
             "health": HEALTH[tier], "tier": tier, "layout": "slots",

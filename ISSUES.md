@@ -23,7 +23,7 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 - 2026-11-18: **Ops round 4** (Claude): the stock-slot prewarm is dispatched at night by the cloud dispatcher's
   release start (no cron; never in [06:00, 12:00) ET); slot5's fund-closure watch runs in monitor.yml on Fridays (LOG
-  alerts); release verification + self-test use pytest-xdist when the release's dev lock has it; the
+  alerts; a malformed record never breaks health.json); release verification + self-test use pytest-xdist when the release's dev lock has it; the
   `research_rerun` optional job stays off for good (reruns are interactive work on the Mac, CLAUDE.md §7).
 - 2026-11-19: **Jeff's go-live terms** (chat): (1) **first live size $1,000**, in the IRA, more added step by step as
   the live record proves out (Claude writes the steps in advance, tied to live-vs-paper record length, not to a good

@@ -144,3 +144,6 @@ def test_combined_health_lists_the_alert_without_changing_the_tier(tmp_path):
     h = build_health(tmp_path, cfg, W.date(2026, 11, 20))
     assert "fund_watch:fund_watch_failed" in h["open_alerts"] and h["tier"] == base["tier"]
     assert h["fund_watch"]["exit_code"] == 2
+    _record(tmp_path, "2026-11-20", 1, {"hits": 7, "errors": None})            # malformed: health.json still builds
+    h = build_health(tmp_path, cfg, W.date(2026, 11, 20))
+    assert "error" in h["fund_watch"] and h["tier"] == base["tier"]
