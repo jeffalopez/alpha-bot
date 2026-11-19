@@ -21,10 +21,18 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 ## 📌 Decisions made
 
+- 2026-11-18: **Return claims vs implementation changes get different bars** (Claude, from the G3 gate-power study).
+  Return claims keep today's gates (they hold their 10% size but see a +1 pp/yr edge only ≈ 27% of the time on DEV;
+  verdicts below ≈ 2 pp/yr say "underpowered"; prefer ≥ 30y history). Implementation changes (vehicle, cash parking,
+  execution timing, rebalance mechanics, tax lots; same exposure, TE ≤ 1%/yr vs the base book, A/B-graded mechanism,
+  no DEV-fitted parameter) pass on a prereg'd non-inferiority check (core-lag1 bars) + expected value net of costs
+  ≥ 0 + worst 12-month shortfall ≤ 1 pp; no SPA vs SPY. No existing gate, prereg or slot changed.
+  [rule](research/results/gate_power_2026-11.md#rule-return-claims-vs-implementation-changes-claude-2026-11-18)
+
 - 2026-11-18: **Real money targets an IRA (Roth if Jeff qualifies), not taxable** (Jeff deferred to Claude). Why: C6, in
   taxable no book beats SPY after tax; the growth book only works tax-free. Open at go-live (GO_LIVE Part A): annual
   contribution cap vs a rollover/ACATS of existing IRA/401(k) money (Alpaca: rollovers maybe unsupported, gap G2), Roth
-  income limit, withdrawal lock. Next: G3 gate-power study (Claude), then G5 forward-data archive.
+  income limit, withdrawal lock. Next: G5 forward-data archive (G3 gate power done 2026-11-18).
 
 - 2026-11-18: **Jeff reads nothing but this chat** (no boards, reports or dashboards). Removed the phone dashboard
   (`monitor/dashboard.py`, `DASHBOARD.md` + SVGs, its monitor/release/dry-run steps, 27 tests). Reports, health
@@ -132,7 +140,7 @@ Newest first, one line each; the full text is behind each [full] link. 2026-11-0
   `research/topics/behavioral-psychology.md`. No free dip edge; 4 testable ideas queued `blocked` until their strategy
   classes exist (QUEUE: ns1-mac5-tilt, ns3-shock-freeze, ns2-news-veto, lottery-veto). Built + run on branches research/<id>; all 4 merged ❌ FAIL: ns1 (DEV Sharpe 0.53/0.55 vs SPY 0.61), ns2 (veto −0.9%/yr vs A1; vetoed names rebounded),
   ns3 (passes 1993–2015 but fails 1927–92 and family SPA p 0.27), lottery-veto (top 500 −0.03%/yr; ranks 501–2000 +1.9%/yr t 1.0, hint only).
-  Gap analysis → `research/topics/gap-analysis-2026-11.md`: top items goal/regret profile, IRA on Alpaca, gate power, execution pilot.
+  Gap analysis → `research/topics/gap-analysis-2026-11.md`: top items goal/regret profile, IRA on Alpaca, gate power (✅ G3 2026-11-18), execution pilot.
 
 ### Research inbox (the research engineer adds one line per result; the main session removes it on merge/drop)
 
@@ -388,8 +396,7 @@ Moved there on 2026-11-02 (merge-scores session): close-review dashboard fixes, 
 Moved there on 2026-11-08: lease contention fix, items dated 11-01..11-04.
 Moved there on 2026-11-12: post-open 09:42 dispatch, weekly review 11-06, late-cron cut, duplicate monitor removed.
 
-- 2026-11-13: weekly maintenance: all 9 slots healthy (LOG alerts only, explained), budget RED (no code cause), review
-  [weekly_2026-11-13](research/reviews/weekly_2026-11-13.md); fixed the weekly-report date mix; ARCHITECTURE.md back under 40k.
-- 2026-11-15: weekly research scout (focus 2: risk/allocation/LETFs) → [leverage-costs-taxes](research/topics/leverage-costs-taxes.md): rule 18f-4
-  grandfathering of slot5's 3× funds (A), Fed FSR 2026-11 (A facts), 3 C items; no drafts (academic hosts unreachable); RESEARCH.md
-  What's new pruned to 10 lines (4 → `research/archive/whats_new_2026-11.md`); ARCHITECTURE.md lab entry-venue detail archived (✎ it was already under the cap: `wc -m` 40,239 vs the gate's 39,715; now 39,351).
+- 2026-11-18: **G3 gate-power study** (synthetic, not a trial; `scripts/gate_power.py`, `tests/test_gate_power.py`) →
+  [gate_power_2026-11](research/results/gate_power_2026-11.md): SPA power at +1 pp/yr, TE 4% = 27% DEV / 53% 30y / 90% 96y;
+  speed limit = ≈ 0.35 pp × turnover minimum edge; DD ≤ SPY a coin flip at β 1. Rule in Decisions. Rolled the 11-13/11-15 Done
+  lines to [Nov 2026][h11].

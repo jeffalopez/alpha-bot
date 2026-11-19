@@ -55,6 +55,7 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
 
 *(Max 10 lines, newest first, one line each; pruned monthly. Detail goes into the topic file.)*
 
+- 2026-11-18: gate power (G3, own simulation, synthetic, not a trial): a real +1 pp/yr edge at TE 4% passes SPA ≈ 27% on DEV, 53% on 1993+, 90% on 1926+; DEV fails say little below ≈ 2 pp/yr; return claims need ≥ 30y; implementation changes get a non-inferiority bar → [gate_power_2026-11](research/results/gate_power_2026-11.md) (A arithmetic / B model).
 - 2026-11-15: regret profile (G1, descriptive): B1 trails SPY ~75% of windows by ~0.3 pp/yr; core trails ~2/3 by 1–3 pp/yr, DD −17% vs −51%; growth beats SPY ~2/3 of 5y windows, ≈ same-risk mix → [regret_profile_2026-11](research/results/regret_profile_2026-11.md) (C).
 - 2026-11-15: weekly scout (risk/allocation/LETFs; fresh search, primary SEC + Fed docs): rule 18f-4 caps new LETFs at 2×;
   slot5's UPRO/TMF/TYD are grandfathered 3× and can't be replaced by a new 3× fund (A); no closure notice found; Fed FSR
@@ -155,7 +156,8 @@ we have is A on return or Sharpe.
     [broker-alpaca-live](research/topics/broker-alpaca-live.md#pattern-day-trader-pdt-rule-status)
 24. **A** · 2026-11-01 · Free IEX data is fine for daily-bar research; intraday strategies need SIP-quality data
     (free SIP is 15 min delayed) → [broker-alpaca-live](research/topics/broker-alpaca-live.md#alpaca-market-data-plans-free-iex-vs-paid-sip)
-25. **A** · 2026-11-01 · DSR/PSR formulas verified against the paper's worked example (unit-tested) →
+25. **A** · 2026-11-01 · DSR/PSR formulas verified against the paper's worked example (unit-tested); 2026-11-18: our
+    gates hold their size but have ≈ 27% power for a +1 pp/yr edge on DEV (≈ 26y of data for 50%) →
     [validation-methods](research/topics/validation-methods.md)
 26. **A** (facts) / **B** ($) · 2026-11-01 · Live vehicles: SPY's 5-y tracking gap is −0.14 vs IVV −0.02 pp/yr (UIT); trade
     IVV/IEFA/GLDM/SGOV live (paper unchanged) for ≈ +11 (B1) / +10 (core) / +5 (growth) bps/yr; EFO/TYD block R7-1 live ≥ $100k →
@@ -251,7 +253,7 @@ Trial registry: `research/trials.csv` (N = 637 distinct by `trial_stats()` on 20
 | [sec-edgar-data](research/topics/sec-edgar-data.md) | EDGAR fundamentals and insider data; Lazy Prices text-similarity data | 2026-11-01 | 2027-04-30 |
 | [survivorship-universe](research/topics/survivorship-universe.md) | Delisted names in Alpaca; historical universe build | 2026-11-01 | 2027-04-30 |
 | [sweep_2026-11](research/topics/sweep_2026-11.md) | Whole-internet sweep 2026-11: 18 ideas ranked (grade, OOS evidence, free data, overlap, edge, runnable); short-sale-cost and smart-beta meta-evidence; queued/blocked ideas | 2026-11-03 | 2027-05-03 (LLM items); rest 2027-11-03 |
-| [validation-methods](research/topics/validation-methods.md) | Deflated Sharpe ratio (PSR/DSR) | 2026-11-01 | none (formulas) |
+| [validation-methods](research/topics/validation-methods.md) | Deflated Sharpe ratio (PSR/DSR); gate power (G3) | 2026-11-18 | none (formulas, own simulation) |
 | [backtest-results](research/topics/backtest-results.md) | Index of the eleven `results-*.md` files (see "Our backtest results" above) | 2026-11-01 | none (results) |
 
 Also: `research/audit/` (the four 2026-11 audit reports), `research/reviews/` (weekly per-account reviews),

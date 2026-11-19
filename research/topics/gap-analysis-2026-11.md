@@ -123,6 +123,10 @@ forward-only, **P4** = noted, don't spend on it now. "Edge" means honest after-c
 - **Next action:** add a "gate power" section to validation-methods.md with the curve; then a written rule (ISSUES →
   Decisions) separating *return claims* (current gates) from *implementation changes* (prior-weighted, non-inferiority
   bars like core-lag1's). Also close the two open validation debts (G9).
+- ✎ **Done 2026-11-18** (power curve + rule): on DEV a real +1 pp/yr edge at TE 4% passes SPA ≈ 27% (15% in a
+  40-variant family); 50% power needs ≈ 26 years, 80% ≈ 72; the speed limit sets a ≈ 0.35 pp × turnover minimum edge.
+  Return-claim vs implementation-change rule recorded → [gate_power_2026-11](../results/gate_power_2026-11.md),
+  [validation-methods](validation-methods.md#gate-power-gap-g3-2026-11-18-own-simulation-synthetic-data-not-a-trial). G9 still open.
 
 ### G4 (P1, needs Jeff for money) · Paper trading cannot measure execution; a tiny live pilot can
 

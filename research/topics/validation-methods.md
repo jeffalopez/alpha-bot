@@ -1,6 +1,6 @@
-# Validation methods: deflated Sharpe ratio
+# Validation methods: deflated Sharpe ratio, gate power
 
-> **Last reviewed:** 2026-11-01 · **Re-verify by:** none (formulas); re-derived 2026-11-01
+> **Last reviewed:** 2026-11-18 (gate power added) · **Re-verify by:** none (formulas, own simulation); DSR re-derived 2026-11-01
 > **Grade summary:** A
 > **Related slots:** all (validation gates)
 > Part of the research knowledge base: read [RESEARCH.md](../../RESEARCH.md) first; conventions in [research/README.md](../README.md).
@@ -39,3 +39,25 @@
 Sources: Bailey & López de Prado, "The Deflated Sharpe Ratio", *Journal of Portfolio
 Management* 40(5), 2014 ·
 [SSRN 2460551](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=2460551)
+
+## Gate power (gap G3, 2026-11-18, own simulation; synthetic data, not a trial)
+
+**Run:** `scripts/gate_power.py` → [gate_power_2026-11](../results/gate_power_2026-11.md) (all cells:
+[tables](../results/gate_power_2026-11_tables.md)). SPY (bootstrapped DEV / 1993–2022 / French 1926–2022 paths) plus a
+known after-cost edge and fat-tailed, crash-scaled tracking noise, through the frozen gates (Hansen SPA p ≤ 0.10,
+Sharpe vs SPY, Carver speed limit at 10 bps), 1,000 reps per cell. Monte Carlo matches Φ(IR·√years − 1.28) and the
+zero-edge false-positive rate is 8–13% for a 10% test [A, arithmetic; B as a model of our books].
+
+- **SPA power for a +1 pp/yr edge, one strategy:** TE 2%: 53% DEV / 94% 30y / 100% 96y; **TE 4%: 27% / 53% / 90%**;
+  TE 6%: 21% / 34% / 66%. +2 pp at TE 4%: 53% / 93% / 100%. +3 pp: 77% on DEV.
+- **History needed for +1 pp at TE 4%:** ≈ 26 years for 50% power, ≈ 72 for 80% (TE 2%: 7 / 18 years).
+- **Family penalty** (ρ 0.9, only the candidate has the edge, +1 pp, TE 4%): N = 3 → 20%, 10 → 16%, 40 → 15% on DEV
+  (73% at 96y for N = 40); ρ 0.5 and N = 40 at +2 pp: 17%. No penalty when the variants share the edge.
+- **Speed limit (excess basis) = a minimum edge of ≈ 0.35 pp/yr per unit of annual turnover** (turnover 4 → 1.4 pp),
+  whatever the history length. **Max DD ≤ SPY** is ≈ a coin flip for a β ≈ 1 book even with a real edge.
+  **Vol-matched SPA** has less power than the excess SPA for a return claim (it tests Sharpe, not money).
+- **So:** DEV failures say little about edges < 2 pp/yr ("underpowered", not "no edge"); return claims need ≥ 30
+  years of history; implementation changes get a non-inferiority + expected-value bar instead (rule in
+  [the results file](../results/gate_power_2026-11.md#rule-return-claims-vs-implementation-changes-claude-2026-11-18),
+  ISSUES.md → Decisions 2026-11-18). Context: Harvey & Liu (JF 2020) argue hurdles should weigh misses against false
+  discoveries, not the false-discovery rate alone [A as method; their numbers not read].
