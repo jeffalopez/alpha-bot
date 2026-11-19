@@ -291,6 +291,8 @@ Moved there on 2026-11-08: lease contention fix, items dated 11-01..11-04.
 Moved there on 2026-11-12: post-open 09:42 dispatch, weekly review 11-06, late-cron cut, duplicate monitor removed.
 Moved there on 2026-11-18: fixed Known Bugs (weekly-report dates, budget-RED releases, lab close entries, wide IEX quotes, EW band/DEEPHIST, monitor date pin).
 
+- 2026-11-18: **ARCHITECTURE.md back under the cap** (39,988 → 37.5k): 23 module-map rows over 180 chars shortened to
+  their first clause; full text verbatim in [architecture-detail-2026-11-18](docs/history/architecture-detail-2026-11-18.md).
 - 2026-11-18: **Top-100 AI ledgers can't stall on a delisting**: `max_missing: 5` on all five top-100 virtual entries
   (benchmark, tilt, h3, q5, q1; same value on both v1 books, so the comparison is unchanged; plumbing, no rule change).
   The strategies already skip names without a close; new test covers a dead name in both books.

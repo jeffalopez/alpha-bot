@@ -66,10 +66,6 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
   slot5's UPRO/TMF/TYD are grandfathered 3× and can't be replaced by a new 3× fund (A); no closure notice found; Fed FSR
   2026-11 flags stock + long-bond sell-off risk (A facts); vol/LETF/trend papers C; no drafts → [leverage-costs-taxes](research/topics/leverage-costs-taxes.md#weekly-research-scout-2026-11-15-focus-risk--allocation--trend--vol-targeting--leveraged-etfs).
 - 2026-11-14: gap analysis: signal coverage near saturated (long-only ≈ 0 after costs); biggest gaps are goal framing, IRA vs taxable, gate power and real execution → [gap-analysis-2026-11](research/topics/gap-analysis-2026-11.md) (B/C).
-- 2026-11-14: news shocks + buy-the-dip (fresh search + own tables, Jeff's ask): no free dip edge over weeks–years (AQR
-  196 rules, B); index 1–5 day reversal real but gross (Baltussen, B); news moves drift, no-news reverse (small caps, B);
-  queued NS-1/2/3 → [news-shocks](research/topics/news-shocks.md). Psychology: mispricing is overpricing in small retail
-  names (short side, A/B); mood/anchoring effects dead for us; queued lottery-veto → [behavioral-psychology](research/topics/behavioral-psychology.md).
 
 ## Current conclusions
 
