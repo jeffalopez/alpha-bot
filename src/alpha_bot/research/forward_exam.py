@@ -1200,9 +1200,14 @@ def assemble_slot(slot: str, state: dict, reports: dict[str, dict], split_bars: 
 
 
 def day0_weights(state: dict, split_bars: dict[str, pd.DataFrame], day0: pd.Timestamp) -> dict[str, float]:
-    """Paper holdings weights at the day-0 close (baseline + fills ≤ day 0, priced at the split close)."""
-    q: dict[str, float] = {s: float(x) for s, x in ((state.get("baseline") or {}).get("positions") or {}).items()}
-    for f in state.get("shadow_fills") or []:
+    """Paper holdings weights at the day-0 close, priced at the split close: the holdings before the first fill
+    (`paper_adjust.start_from_baseline`: the engine's `baseline` is the broker count AFTER every fill dated before
+    its `as_of` day, so those fills come off it, as in `assemble_slot`) + the fills ≤ day 0."""
+    from alpha_bot.monitor.paper_adjust import start_from_baseline
+
+    fills = state.get("shadow_fills") or []
+    q = start_from_baseline(state.get("baseline"), [{"date": f["fill_date"], **f} for f in fills])
+    for f in fills:
         if pd.Timestamp(f["fill_date"]) <= day0:
             q[f["symbol"]] = q.get(f["symbol"], 0.0) + (1 if f["side"] == "buy" else -1) * float(f["qty"])
     eq = float((state.get("equity_log") or {}).get(str(day0.date())) or 0.0)

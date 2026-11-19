@@ -555,6 +555,28 @@ def test_evaluation_is_deterministic():
     assert st[0] == st[1]
 
 
+def test_day0_weights_baseline_is_the_position_after_all_fills():
+    """Real slot5 shape (paper-reports 2026-11-18): `baseline` is the broker count after EVERY recorded fill, so
+    the day-0 holdings are baseline − fills after day 0, not baseline + day-0 fills (that started the A7 research
+    re-run at 193% gross for growth: A7 10.7% vs 3%)."""
+    idx = pd.bdate_range("2026-10-30", periods=12)
+    px = {"SPY": 700.0, "BIL": 90.0}
+    rows = [("2026-11-02", "SPY", "buy", 100.0), ("2026-11-02", "BIL", "buy", 300.0),
+            ("2026-11-06", "SPY", "sell", 40.0), ("2026-11-06", "BIL", "buy", 300.0)]
+    fl = [{"fill_date": d, "symbol": s, "side": sd, "qty": q, "fill_price": px[s], "notional": q * px[s]}
+          for d, s, sd, q in rows]
+    state = {"shadow_fills": fl, "equity_log": {"2026-11-02": 100_000.0},
+             "baseline": {"as_of": "2026-11-18T08:06:53-05:00", "positions": {"SPY": 60.0, "BIL": 600.0}}}
+    sb, _ = _bars(idx, np.full(12, px["SPY"]))
+    bb, _ = _bars(idx, np.full(12, px["BIL"]))
+    w = FX.day0_weights(state, {"SPY": sb, "BIL": bb}, pd.Timestamp("2026-11-02"))
+    assert w == pytest.approx({"SPY": 100 * 700 / 1e5, "BIL": 300 * 90 / 1e5})
+    # a baseline taken BEFORE day 0's fills (as_of on day 0, pre-open) is the pre-trade holding: + day-0 fills
+    state["baseline"] = {"as_of": "2026-11-02T08:06:53-05:00", "positions": {}}
+    w2 = FX.day0_weights(state, {"SPY": sb, "BIL": bb}, pd.Timestamp("2026-11-02"))
+    assert w2 == pytest.approx(w)
+
+
 def test_assemble_slot_baseline_is_the_position_after_all_fills():
     """Real slot1 shape (paper-reports 2026-11-18): `baseline` is the broker count after every recorded fill, so
     the holdings are NOT baseline + fills (that doubled them and showed a false 197% gross / SPY > 100%)."""
