@@ -25,6 +25,11 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
   going to widen the gap.** Never "done": each session with no direct ask picks the top item from the improvement
   queue (gap analysis G5+, long-history reruns of near-misses, implementation-change track), under §6 rules unchanged.
 
+- 2026-11-19: **Long-history near-miss re-tests (LH family): C3 growth-trend closed, GP underpowered, TM-B momentum
+  winners to an investable-implementation test** (Claude). One pre-registered run on unseen 1927–92 data
+  ([results](research/results/long-history-near-misses.md)). A long-history pass on a published anomaly is evidence the
+  anomaly *existed*; every such verdict must sit next to its post-2008 / DEV decay check before it changes anything.
+
 - 2026-11-18: **Return claims vs implementation changes get different bars** (Claude, from the G3 gate-power study).
   Return claims keep today's gates (they hold their 10% size but see a +1 pp/yr edge only ≈ 27% of the time on DEV;
   verdicts below ≈ 2 pp/yr say "underpowered"; prefer ≥ 30y history). Implementation changes (vehicle, cash parking,
@@ -310,6 +315,11 @@ Newest first, one line each; the full text is behind each [full] link. 2026-11-0
 - [ ] CL-1 lead: all comment-letter conversations drift −0.9%/50d on DEV (t −2.3, descriptive): forward log only.
 - [ ] Diversifying sleeve: multi-asset trend (GTAA-5), on DEV *and* pre-2016.
 - [ ] Stock selection: an 8-K-timed SUE (forward data only); GP coverage ~57%; share-class duplicates can both be held.
+- [ ] **TM-B investable momentum (candidate, grade B, from LH 2026-11-19):** French VW winner decile × 20%-vol brake
+      PASSED every bar on 1927–89 (+4.6 pp/yr, t 2.9, DD −74% vs −84%) but lost at period costs, fades after 2008 and
+      trailed on 2016–22 (−4.5 pp). Next: a new prereg for an *investable* version (VW momentum decile of the top 1000,
+      or MTUM-like), first checked for tracking to French `Hi PRIOR` on DEV, then the normal backtest → paper path.
+      No slot/config change until that passes ([results](research/results/long-history-near-misses.md)).
 - [ ] SCV-1 follow-up (grade B): international check done 2026-11-01 (SCV-INTL ❌ narrow FAIL, pooled t 1.96;
       [scv_intl](research/results/scv_intl.md)); only forward paper data remain unseen. Equity-leg tilt choice, not a slot.
 
@@ -374,6 +384,10 @@ Moved there on 2026-11-08: lease contention fix, items dated 11-01..11-04.
 Moved there on 2026-11-12: post-open 09:42 dispatch, weekly review 11-06, late-cron cut, duplicate monitor removed.
 Moved there on 2026-11-18: fixed Known Bugs (weekly-report dates, budget-RED releases, lab close entries, wide IEX quotes, EW band/DEEPHIST, monitor date pin).
 
+- 2026-11-19: **LH long-history near-miss family** (prereg `research/prereg/long-history-near-misses.md`, run by
+  `scripts/long_history_near_misses.py`, tests `tests/test_long_history_near_misses.py`; 21 trials + 2 reruns, N 708 → 729):
+  C3 growth-trend 1961–92 ❌ (10.4% vs 10.7%, DD −27% vs −46%); GP top quintile 1963–89 ❌ (+1.9 pp, SPA 0.11, DD deeper);
+  TM-B vol-scaled momentum winners 1927–89 ✅ all bars (14.8% vs 9.8%), grade B, caveats → Backlog candidate. Holdout untouched.
 - 2026-11-18: **G5 forward-data archive** (`data/forward_archive.py`, `tests/test_forward_archive.py`; fail-soft keyless
   monitor step after borrow fees, ~75 KB/day on paper-reports `data/forward/`): FINRA CNMS short volume (revisions kept),
   EDGAR Form 144 index, SPDR ETF shares outstanding; iShares skipped (HTML gate), Alpaca options skipped (keys = Jeff

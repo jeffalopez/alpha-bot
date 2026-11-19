@@ -365,6 +365,12 @@ the winning *industries* (TM-A) or the winning *stocks* (TM-B; in 2016–2022 th
 evidence is long-short and gross; long-only large-cap versions keep less of it. Our own test is
 [theme_momentum_2026-11](../results/theme_momentum_2026-11.md).
 
+✎ 2026-11-19 (own test, LH family, unseen 1927–89 French data): TM-B's long-only VW winner decile × 20%-vol brake beat
+the market by +4.6 pp/yr (t 2.9, SPA p 0.000 over 5 variants, DD −74% vs −84%) after 10 bps + constituent turnover;
+but only +3.2 pp (t 1.41) before Jegadeesh-Titman's sample (1927–64), −1.5 pp at period costs, ≈ +1 pp 2008–15 and
+−4.5 pp 2016–22. Momentum's long-only winner leg existed for decades (B); harvestable today is unproven →
+[long-history-near-misses](../results/long-history-near-misses.md).
+
 Sources: [JT 1993](https://ideas.repec.org/a/bla/jfinan/v48y1993i1p65-91.html) ·
 [MG 1999](https://ideas.repec.org/a/bla/jfinan/v54y1999i4p1249-1290.html) ·
 [BSC 2015](https://ideas.repec.org/a/eee/jfinec/v116y2015i1p111-120.html) ·
