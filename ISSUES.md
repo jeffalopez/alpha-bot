@@ -21,6 +21,10 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 ## 📌 Decisions made
 
+- 2026-11-18: **Standing order (Jeff): keep improving the bot at a professional level until a book beats SPY, then keep
+  going to widen the gap.** Never "done": each session with no direct ask picks the top item from the improvement
+  queue (gap analysis G5+, long-history reruns of near-misses, implementation-change track), under §6 rules unchanged.
+
 - 2026-11-18: **Return claims vs implementation changes get different bars** (Claude, from the G3 gate-power study).
   Return claims keep today's gates (they hold their 10% size but see a +1 pp/yr edge only ≈ 27% of the time on DEV;
   verdicts below ≈ 2 pp/yr say "underpowered"; prefer ≥ 30y history). Implementation changes (vehicle, cash parking,
@@ -324,37 +328,11 @@ Newest first, one line each; the full text is behind each [full] link. 2026-11-0
 
 ## 🐛 Known Bugs
 
-- [x] **Weekly report's "ahead/behind the S&P 500" mixed end dates** (found + fixed 2026-11-13, `monitor/digest.py`):
-      bot through today's close vs SPY through the last decision date (slot1: "−1.43%" shown, −0.61% same days). The
-      sentence now uses the shared days; the table columns still end on different days (footnoted).
-- [x] **Budget RED blocked every release; score files never reached the virtual tests** (found 2026-11-10; ✅ forced release run 42964177904 promoted `last-green` = 33d20af, 18 min, all 13 jobs green; then score-only diffs promote daily without a dry run: release.yml `SCORES` + `Score files valid` + `promote_scores`, ~2 min): `last-green`
-      is still b6a5a83 (11-04); releases 11-05..11-10 skipped (`red`: 1,209 of 2,000 min used, projected 2,333). So
-      `fed_dial_b1` reads no Fed scores and equals `fed_b1_control` (signal +0.39 since 11-06 should give ~95% SPY
-      vs 80%), and the 11-30 AI-tilt decisions would see zero scores. Also not live: 0409a89 lease fix, 09:42 post-open
-      dispatch. Trading itself is fine on 11-04 code. Jeff 2026-11-10: spend minutes now to verify, and if the month
-      runs out the Mac fallback (all phases) trades until 12-01. `BUDGET_OVERRIDE=force_release` forces a dispatched
-      release only (budget.py; schedule/push ignore it); set it, dispatch, unset it after the guard step. (This Mac's `gh` default was BrixAppTeam; switched to
-      jeffalopez 2026-11-10. The fallback always asked for jeffalopez's token, so it was unaffected.)
-- [x] **Lab close entries never went to GitHub** (found + fixed 2026-11-12): `dispatch_since('close')` reached back 15 min
-      to 15:31, so the 15:31 afternoon dispatch "covered" close; the Mac's 15:53 local run placed every entry 11-09..11-12
-      (no redundancy, last minutes of the window). afternoon/close now count runs from their window start − 1 min.
 - [ ] **FWD-FED-1 lost one decision to the release lag** (2026-11-11 check): `fed_dial_b1` decided 11-06 and 11-09 on 11-04
       code (no scores), so it missed the 11-06 move to ~96% SPY (s = +0.39). From 11-10 the scores count; the dial
       (0.87 → 0.85) stays inside B1's 0.10 band around the held 0.80, so equal to control is correct now. Note at verdict.
 - [ ] **Flaky thorough-profile property test** (2026-11-03): `tests/property/test_prop_vector.py::test_caps_hold_right_after_each_rebalance`
       found weight 0.050138 vs bound 0.050075 (vector backtest engine, research only; not trading). Check tolerance vs a real cap breach.
-- [x] **Monitor tests failed on the real date 2026-11-03** (runs.log uses the wall clock; the sim's lines read as that
-      session's late runs). Test-only: the engine clock is pinned in tests/test_monitor.py. Not a production bug.
-- [x] **Post-open buys pay the ask of wide IEX quotes** (close review 2026-11-02; 41 fills > 25 bps vs the IEX mid,
-      [table](docs/history/done-2026-11.md#2026-11-02-close-review-post-open-fill-explanations-forward-exam-a5-rule)).
-      Fixed 2026-11-02 (spread guard, `live.spread_guard`): a fresh IEX quote wider than 50 bps (half-spread = the A5
-      25 bps bar; 37 of the 41 were wider, mean +235 bps) caps a normal pass's buy at last trade × 1.0025 (sell ×
-      0.9975), still inside the collar; no fresh trade → old limit. Flatten/raise_cash unguarded. Unfilled → repair.
-      Telemetry `price_ref`. Pre-open legs don't use quotes. Watch: post-open unfilled rate by `price_ref`.
-- [x] **EW-universe 0.002 band; DEEPHIST `sharpe_tbill` 1954+ only** (both fixed 2026-11-02,
-      [detail](docs/history/done-2026-11.md#2026-11-02-research-tool-fixes-ew-universe-rebalance-band-deephist-t-bills)):
-      `ew_universe_v2` band = 0.25 × 1/N (`resolve_band`); French RF before DTB3 (1954-02). Reruns rows 985–991
-      (`rerun`; sidecar `trials_corrections.csv`): **no verdict changes**.
 - [ ] **Pre-flight review 2026-11-02, open items** (`reports/preflight/2026-11-02_review.md`). H1, H2, M3, M4, M5, M6
       ✅ fixed (M5 2026-11-03, reviewed twice; paper job 33 min, engine 22, lease TTL 35: per-slot lease `leases/<slot>.json`, `ops/lease.py`: paper + lab jobs (Actions and
       fallback) claim it by push before the engine, release it in the result commit; a 2nd runner no-ops/waits, so
@@ -395,6 +373,7 @@ Moved there on 2026-11-03 (FWD-FED-1 session): paper vs live differences measure
 Moved there on 2026-11-02 (merge-scores session): close-review dashboard fixes, NI-Q `ni-quarterly` (❌ FAIL).
 Moved there on 2026-11-08: lease contention fix, items dated 11-01..11-04.
 Moved there on 2026-11-12: post-open 09:42 dispatch, weekly review 11-06, late-cron cut, duplicate monitor removed.
+Moved there on 2026-11-18: fixed Known Bugs (weekly-report dates, budget-RED releases, lab close entries, wide IEX quotes, EW band/DEEPHIST, monitor date pin).
 
 - 2026-11-18: **G3 gate-power study** (synthetic, not a trial; `scripts/gate_power.py`, `tests/test_gate_power.py`) →
   [gate_power_2026-11](research/results/gate_power_2026-11.md): SPA power at +1 pp/yr, TE 4% = 27% DEV / 53% 30y / 90% 96y;
