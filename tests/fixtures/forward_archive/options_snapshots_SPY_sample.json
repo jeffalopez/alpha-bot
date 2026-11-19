@@ -1,0 +1,7 @@
+{"snapshots": {
+ "SPY261218P00690000": {"dailyBar": {"c": 6.49, "h": 7.53, "l": 5.5, "n": 616, "o": 6.06, "t": "2026-11-18T05:00:00Z", "v": 3967, "vw": 6.513807}, "greeks": {"delta": -0.2016, "gamma": 0.0051, "rho": -0.1262, "theta": -0.24, "vega": 0.5888}, "impliedVolatility": 0.2615, "latestQuote": {"ap": 6.52, "as": 221, "ax": "A", "bp": 6.28, "bs": 130, "bx": "E", "c": "A", "t": "2026-11-18T21:14:59.962583675Z"}, "latestTrade": {"c": "f", "p": 6.49, "s": 1, "t": "2026-11-18T21:02:36.626874325Z", "x": "W"}},
+ "SPY261218C00614000": {"greeks": {"delta": 0.9632, "gamma": 0.0011, "rho": 0.6869, "theta": -0.1338, "vega": 0.2018}, "impliedVolatility": 0.2985, "latestQuote": {"ap": 123.28, "as": 31, "ax": "I", "bp": 117.16, "bs": 47, "bx": "A", "c": " ", "t": "2026-11-18T21:14:18.27783383Z"}},
+ "SPY261218C00560000": {"latestQuote": {"ap": 178.1, "as": 10, "ax": "I", "bp": 171.9, "bs": 10, "bx": "A", "c": " ", "t": "2026-11-18T21:14:18.1Z"}},
+ "SPY261217P00690000": {"greeks": {"delta": -0.2, "gamma": 0.005, "rho": -0.12, "theta": -0.25, "vega": 0.58}, "impliedVolatility": 0.26, "latestQuote": {"ap": 6.4, "as": 5, "ax": "A", "bp": 6.2, "bs": 5, "bx": "E", "c": "A", "t": "2026-11-18T21:14:59Z"}},
+ "NOT-A-CONTRACT": {"impliedVolatility": 0.5}
+}, "next_page_token": null}

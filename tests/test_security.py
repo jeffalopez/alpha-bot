@@ -184,11 +184,20 @@ def test_each_job_holds_at_most_one_accounts_key_pair():
         assert len(refs) <= 2 and len({_stem(r) for r in refs}) <= 1, f"{name}:{jid} holds {sorted(refs)}"
 
 
-def test_monitor_slot4_keys_are_scoped_to_one_step():
+def test_monitor_slot4_keys_are_scoped_to_their_steps():
     job = _wf("monitor.yml")["jobs"]["daylab"]
     assert not _secret_refs(job.get("env") or {}), "slot4's keys must not be job-wide (budget/combined steps)"
     holders = [s.get("name") for s in job["steps"] if _secret_refs(s)]
-    assert len(holders) == 1 and "Day-trade lab monitor" in holders[0], holders
+    # exactly two holders, both slot4's own pair: the lab monitor and the G10 options archive (Jeff, 2026-11-18)
+    assert len(holders) == 2 and "Day-trade lab monitor" in holders[0] and "Options archive" in holders[1], holders
+    assert _secret_refs(job) == {"ALPACA_PAPER4_API_KEY", "ALPACA_PAPER4_SECRET_KEY"}
+    opt = next(s for s in job["steps"] if "Options archive" in s.get("name", ""))
+    assert set(opt["env"]) == {"ALPACA_DATA_API_KEY", "ALPACA_DATA_SECRET_KEY"}
+    assert "--sources options" in opt["run"] and opt["run"].count("python -m") == 1    # the key reaches one command
+    assert "echo $ALPACA" not in opt["run"] and "set -x" not in opt["run"]                 # never printed
+    for s in job["steps"]:                       # the keyless archive step stays keyless
+        if "Forward-data archive" in s.get("name", ""):
+            assert not s.get("env") and "--sources" not in s["run"]
 
 
 @pytest.mark.parametrize("name", ["paper-trade.yml", "daylab.yml", "monitor.yml", "optional.yml"])
