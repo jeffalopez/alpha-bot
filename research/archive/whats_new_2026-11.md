@@ -39,3 +39,7 @@ Superseded on 2026-11-15 by [RESEARCH.md → What's new](../../RESEARCH.md#whats
   slot5's UPRO/TMF/TYD are grandfathered 3× and can't be replaced by a new 3× fund (A); no closure notice found (✎ 11-18: UGL files 424B3/8-K, not 497; weekly FTS check added); Fed FSR
   2026-11 flags stock + long-bond sell-off risk (A facts); vol/LETF/trend papers C; no drafts → [leverage-costs-taxes](../topics/leverage-costs-taxes.md#weekly-research-scout-2026-11-15-focus-risk--allocation--trend--vol-targeting--leveraged-etfs).
 - 2026-11-14: gap analysis: signal coverage near saturated (long-only ≈ 0 after costs); biggest gaps are goal framing, IRA vs taxable, gate power and real execution → [gap-analysis-2026-11](../topics/gap-analysis-2026-11.md) (B/C).
+
+## Pruned from RESEARCH.md → What's new on 2026-11-18 (size, X-MA-H session)
+
+- 2026-11-18: gate power (G3, own simulation, synthetic, not a trial): a real +1 pp/yr edge at TE 4% passes SPA ≈ 27% on DEV, 53% on 1993+, 90% on 1926+; DEV fails say little below ≈ 2 pp/yr; return claims need ≥ 30y; implementation changes get a non-inferiority bar → [gate_power_2026-11](../results/gate_power_2026-11.md) (A arithmetic / B model).

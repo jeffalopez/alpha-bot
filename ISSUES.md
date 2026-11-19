@@ -56,6 +56,12 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
   going to widen the gap.** Never "done": each session with no direct ask picks the top item from the improvement
   queue (gap analysis G5+, long-history reruns of near-misses, implementation-change track), under §6 rules unchanged.
 
+- 2026-11-18: **Merger arb closed as a T-bill substitute: hold-to-close X-MA-H ❌ FAIL; no paper step** (Claude). Same
+  deal list and entry band as X-MA, each deal held once to cash-out / 8-K 1.02 break / 365-day stop, 10% each, rest
+  BIL, per-name range costs: DEV 0.37%/yr vs BIL 0.89% (PSR 0.44, max DD −13%, turnover 9.9× vs X-MA's 16×); three
+  breaks (ROG, AKRX, PACB) erase ~156 closed deals' gains. Deals + SPY: 6.2% vs SPY 11.6% (DD −17.7% vs −33.8%);
+  family SPA vs SPY p 1.00. 10 rows, N 751 → 761 ([results](research/results/merger_arb_hold.md)).
+
 - 2026-11-19: **TM-B investable momentum: ❌ FAIL, closed as a return claim; no paper step** (Claude). TMB-I (VW top
   decile 12-1 of the point-in-time top 1000, caps from SEC filings, same 20%-vol brake) tracks French `Hi PRIOR` (corr
   0.95 / 0.85 market-relative) but on DEV 2017-08 → 2022 made 6.7% vs SPY 10.4% (SPA 0.39, 1 of 6 bars; point estimate
@@ -143,9 +149,6 @@ Newest first, one line each; the full text is behind each [full] link. 2026-11-0
 - 2026-11-02: **Release pipeline + review fixes and the vehicle map merged**; post-open buy leg held. [full][d11]
 - 2026-11-02: **Release pipeline adversarial review**: 1 critical (budget burn per push) + 4 high fixed, open
   items ranked in `reports/preflight/release_pipeline_review.md`.
-- 2026-10-31: **No notifications to Jeff; the bot self-heals** (Jeff). [full][d10]
-- 2026-10-31: **Foundational decisions** (scope US stocks/ETFs, research tracks and rounds 1-2, hosting, B1 as DEV candidate, OPG execution design, hands-off, medium risk, Python, Alpaca, Claude picks strategies, one engine, paper first): one-line index in [done-2026-10][d10i], full text [full][d10]
-- 2026-10-31: earlier one-line decisions rolled to [done-2026-11](docs/history/done-2026-11.md#decisions-rolled-from-issuesmd-on-2026-11-03).
 
 ## 🙋 Needs Jeff (decisions Claude can't make)
 
@@ -314,7 +317,6 @@ Moved there on 2026-11-02 (merge-scores session): close-review dashboard fixes, 
 Moved there on 2026-11-08: lease contention fix, items dated 11-01..11-04.
 Moved there on 2026-11-12: post-open 09:42 dispatch, weekly review 11-06, late-cron cut, duplicate monitor removed.
 Moved there on 2026-11-18: fixed Known Bugs (weekly-report dates, budget-RED releases, lab close entries, wide IEX quotes, EW band/DEEPHIST, monitor date pin).
-
 
 [h10]: ./docs/history/done-2026-10.md
 [h11]: ./docs/history/done-2026-11.md

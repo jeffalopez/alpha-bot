@@ -3,7 +3,8 @@
 > Moved out of ISSUES.md on 2026-11-18 so the file read every session stays short. These items are live, not history:
 > pull one back into ISSUES.md → Backlog when it becomes the next thing to do, and delete it here when done.
 > Closed 2026-11-18 (FP1, research/results/fundamentals_panel_fix_2026-11.md): fundamentals cache rebuild, survivorship
-> follow-ups, share counts, GP/SUE check.
+> follow-ups, share counts, GP/SUE check. Closed 2026-11-18: merger arb hold-to-close (X-MA-H ❌,
+> research/results/merger_arb_hold.md).
 > `[full][o11]` links point to `docs/history/done-2026-11.md#full-text-of-open-items-condensed-in-issuesmd`.
 
 ### Forward exam and go-live
@@ -66,8 +67,7 @@ None open (the last one, own-research audit (e) `validation spa --window`, done 
 
 ### Exploration ideas (each needs its own prereg; none urgent; full text: [open items][o11])
 
-- [ ] Follow-ups: merger arb hold-to-close variant (cut X-MA's 16× turnover); a forward-only daily CEF NAV archive;
-      X-MM confirmation only with a clean OOS window.
+- [ ] Follow-ups: a forward-only daily CEF NAV archive; X-MM confirmation only with a clean OOS window.
 - [ ] **E-13D forward prereg: commit `research/prereg/e13d_forward.md` before 2027-01-01** from the frozen design in
       research/topics/forward-data-archive.md → Ideas that need no archive (no archive code: EDGAR keeps the record).
       Never re-test on DEV.
