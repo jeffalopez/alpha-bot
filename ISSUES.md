@@ -27,7 +27,8 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
   B1/R7-1 vol control, timing family exhausted), options overlay later (needs our own IV archive, ~2028), sentiment =
   the running FWD-AI-1/2 forward tests (no expansion before their verdicts), meta-allocator later (needs ≥ 2 proven
   books; slow quarterly risk-based rules, never performance chasing). Normal drawdowns stay "investigate, don't
-  auto-stop". **Add one catastrophic circuit breaker** aimed at bugs/bad data (proposed thresholds pending Jeff's OK):
+  auto-stop". **Catastrophic circuit breaker: deferred to the live-mode code path** (Jeff 2026-11-19: not worth it on paper;
+  pre-trade checks already block most bad orders). Design for then:
   halt new orders (no liquidation) if after-close broker equity is > 2% of equity below the value implied by
   prior holdings × official closes + cash, or on a one-day loss > 25% (unlevered books) / > 55% (R7-1 growth);
   auto re-check next session (reconcile + second price source), resume if explained.
@@ -182,7 +183,6 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 - 2026-11-02: **C2 `b1_gold` forward check starts Mon 11-02** (virtual, no orders; PASSed round 4, ρ 0.94 with B1; it was mislabeled "not implemented"). Not part of the pre-registered exam.
 - 2026-11-02: **SCV-1 forward check starts Mon 11-02** (virtual `fwd0_scv_avuv`/`_ijs`; not in the exam). [full][d11]
 - 2026-11-02: Merged the Linux-CI parity fixes (conftest strips workflow env; `tests/test_ci_env_parity.py`). [full][d11]
-- 2026-11-02: Roni's method (steps 3–7, rules-based) ❌ FAIL on DEV: 6.7%/yr vs SPY 11.2%, Sharpe 0.40 vs 0.57 (grade C; family roni_method, 13 rows) → [roni_method_2026-11](research/results/roni_method_2026-11.md).
 Newest first, one line each; the full text is behind each [full] link. 2026-11-01 decisions: rolled to [Nov 2026][h11] on 2026-11-14.
 
 - 2026-11-03: **Actions minutes: cut waste, never genuine work** (fail-open gates; no key-holding jobs merged). [full][d11]
@@ -277,7 +277,8 @@ his terms are recorded in Decisions 2026-11-19 (start $1k, add by proof, leverag
 - [ ] Review the shadow-test tracking error after ~20 paper sessions. It must be small and
       explained before any live proposal (CLAUDE.md §4).
 - [ ] **Live mode code path (only after G1, before G7):** hook 8 in `docs/GO_LIVE.md` Part F (`--live`, live
-      settings/broker, four-lock check, hard caps) + scaling-playbook scope (GO_LIVE D.4/D.6). [full][o11]
+      settings/broker, four-lock check, hard caps) + scaling-playbook scope (GO_LIVE D.4/D.6). [full][o11] Include the catastrophic
+      circuit breaker (Decisions 2026-11-19).
 
 ### Ops, monitoring and workflows
 
@@ -325,7 +326,6 @@ Moved there on 2026-11-12: post-open 09:42 dispatch, weekly review 11-06, late-c
 (2), pre-flight L1/L3, sector cap, live-inputs price cache: decided (Decisions 2026-11-18).
 Moved there on 2026-11-18: fixed Known Bugs (weekly-report dates, budget-RED releases, lab close entries, wide IEX quotes, EW band/DEEPHIST, monitor date pin).
 Also 2026-11-18 (size cap): vector cap property, XLF/EWA bar patches, E-13D forward prereg, CAR delisting haircut, FWD-FED-1 lag note.
-
 
 [h10]: ./docs/history/done-2026-10.md
 [h11]: ./docs/history/done-2026-11.md
