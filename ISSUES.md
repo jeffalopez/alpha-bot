@@ -227,7 +227,7 @@ his terms are recorded in Decisions 2026-11-19 (start $1k, add by proof, leverag
   (`- PAUSED: ai-analyst` / `- PAUSED: fed-reader` stop only that routine; each keeps one `- ai-analyst:` /
   `- fed-reader:` line here).
 
-- ai-analyst: 2026-11-19 scored 8 filings (6 earnings releases), 174 rows on file; research/ai-scores-2026-11-19
+- ai-analyst: 2026-11-20 scored 2 filings (1 earnings releases), 176 rows on file; research/ai-scores-2026-11-20
 
 - ai-analyst-next400: 2026-11-19 scored 40 filings (40 earnings releases), 360 rows on file; research/ai-scores-next400-2026-11-19
 
