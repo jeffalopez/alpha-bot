@@ -1,5 +1,5 @@
 {
- "as_of": "2026-11-19",
+ "as_of": "2026-11-20",
  "auction": {
   "auction_orders": 122,
   "expired": 116,
@@ -496,6 +496,30 @@
    "per_share": 0.72,
    "qty": 148.0,
    "symbol": "AUGO"
+  },
+  {
+   "amount": 0.24,
+   "ex_date": "2026-11-19",
+   "holdings_source": "broker snapshot after the close",
+   "per_share": 0.01,
+   "qty": 24.0,
+   "symbol": "AMG"
+  },
+  {
+   "amount": 23.77,
+   "ex_date": "2026-11-19",
+   "holdings_source": "broker snapshot after the close",
+   "per_share": 0.049,
+   "qty": 485.0,
+   "symbol": "CGAU"
+  },
+  {
+   "amount": 80.6,
+   "ex_date": "2026-11-19",
+   "holdings_source": "broker snapshot after the close",
+   "per_share": 1.3,
+   "qty": 62.0,
+   "symbol": "CHRD"
   }
  ],
  "fees": [
@@ -624,6 +648,14 @@
    "fees": 0.06,
    "raw": 974189.35,
    "split_value": 0.0
+  },
+  "2026-11-19": {
+   "adjusted": 957579.9,
+   "ca_adjusted": 957579.96,
+   "dividends": 558.48,
+   "fees": 0.06,
+   "raw": 957021.48,
+   "split_value": 0.0
   }
  },
  "slot": "slot6",
@@ -631,14 +663,14 @@
  "splits": [],
  "strategy": "smallmid_composite",
  "totals": {
-  "adjusted_return": -0.02535684,
-  "ca_adjusted_return": -0.02535678,
-  "days": 13,
-  "dividends": 453.87,
+  "adjusted_return": -0.0424201,
+  "ca_adjusted_return": -0.04242004,
+  "days": 14,
+  "dividends": 558.48,
   "dividends_unknown": 0,
-  "end": "2026-11-18",
+  "end": "2026-11-19",
   "fees": 0.06,
-  "raw_return": -0.02581065,
+  "raw_return": -0.04297852,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-10-30"

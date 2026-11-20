@@ -1,5 +1,5 @@
 {
- "as_of": "2026-11-19",
+ "as_of": "2026-11-20",
  "auction": {
   "auction_orders": 165,
   "expired": 161,
@@ -496,6 +496,14 @@
    "per_share": 0.48,
    "qty": 43.0,
    "symbol": "EXPE"
+  },
+  {
+   "amount": 59.28,
+   "ex_date": "2026-11-19",
+   "holdings_source": "broker snapshot after the close",
+   "per_share": 0.24,
+   "qty": 247.0,
+   "symbol": "CNP"
   }
  ],
  "fees": [],
@@ -613,6 +621,14 @@
    "fees": 0,
    "raw": 961784.57,
    "split_value": 0.0
+  },
+  "2026-11-19": {
+   "adjusted": 946546.52,
+   "ca_adjusted": 946546.52,
+   "dividends": 672.47,
+   "fees": 0,
+   "raw": 945874.05,
+   "split_value": 0.0
   }
  },
  "slot": "slot2",
@@ -620,14 +636,14 @@
  "splits": [],
  "strategy": "stmom_top500_long",
  "totals": {
-  "adjusted_return": -0.03760224,
-  "ca_adjusted_return": -0.03760224,
-  "days": 13,
-  "dividends": 613.19,
+  "adjusted_return": -0.05345348,
+  "ca_adjusted_return": -0.05345348,
+  "days": 14,
+  "dividends": 672.47,
   "dividends_unknown": 0,
-  "end": "2026-11-18",
+  "end": "2026-11-19",
   "fees": 0,
-  "raw_return": -0.03821543,
+  "raw_return": -0.05412595,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-10-30"
