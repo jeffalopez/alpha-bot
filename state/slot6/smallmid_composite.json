@@ -3,10 +3,14 @@
   {
    "message": "collared orders unfilled on 3 consecutive runs (['ARCB', 'CARG', 'IIPR', 'SAM']): persistent gap or bad limit?",
    "time": "2026-11-05T08:06:57-05:00"
+  },
+  {
+   "message": "position change of ['PCRX'] accepted: corporate action in the feed",
+   "time": "2026-11-20T08:06:51-05:00"
   }
  ],
  "baseline": {
-  "as_of": "2026-11-19T08:06:54.411222-05:00",
+  "as_of": "2026-11-20T08:06:51.033781-05:00",
   "positions": {
    "ACI": 711.0,
    "ALMS": 1460.0,
@@ -73,7 +77,6 @@
    "NTRS": 57.0,
    "OBDC": 950.0,
    "PBI": 602.0,
-   "PCRX": 269.0,
    "PEB": 455.0,
    "PFG": 87.0,
    "PGEN": 1899.0,
@@ -826,9 +829,10 @@
   "2026-11-13": 1006819.88,
   "2026-11-16": 990936.385,
   "2026-11-17": 980656.27,
-  "2026-11-18": 974189.35
+  "2026-11-18": 974189.35,
+  "2026-11-19": 957021.485
  },
- "last_completed": "2026-11-19",
+ "last_completed": "2026-11-20",
  "last_target": {
   "bp_clipped": false,
   "complete": true,
@@ -973,7 +977,7 @@
  "mismatch": null,
  "params": {},
  "pending": null,
- "runs": 14,
+ "runs": 15,
  "shadow_fills": [
   {
    "client_order_id": "ab-20261102-slot6-725a22-ALMS-bp",
