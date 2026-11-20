@@ -63,3 +63,6 @@ session,sleeve,symbol,kind,side,tif,late,qty,filled_qty,fill_px,filled_at,auctio
 2026-11-19,o_iwm,IWM,entry,buy,day,,66.0,66.0,265.212727,2026-11-19T20:50:15.468615+00:00,close,264.22,37.571985466653416,37.571985466653416,1.0,ab-20261119-slot7-c4f84d-IWM-bcls,day_limit_late,266.26
 2026-11-19,o_tlt,TLT,entry,buy,day,,221.0,221.0,80.33,2026-11-19T20:50:09.593832+00:00,close,80.35,-2.489110143123474,-2.489110143123474,1.0,ab-20261119-slot7-c516f6-TLT-bcls,day_limit_late,80.73
 2026-11-20,o_tlt,TLT,exit,sell,opg,False,221.0,38.0,80.75,2026-11-20T14:30:12.177536+00:00,,,,,1.0,ab-20261120-slot7-c516f6-TLT-so11191,opg,
+2026-11-20,r_spy,SPY,exit,sell,day,True,24.0,24.0,712.74,2026-11-20T14:43:55.493199+00:00,,,,,1.0,ab-20261120-slot7-01ebaa-SPY-sm11192,day,
+2026-11-20,o_iwm,IWM,exit,sell,day,True,66.0,66.0,264.034091,2026-11-20T14:43:56.813450+00:00,,,,,1.0,ab-20261120-slot7-c4f84d-IWM-sm11192,day,
+2026-11-20,o_tlt,TLT,exit,sell,day,True,183.0,183.0,80.93,2026-11-20T14:43:56.999227+00:00,,,,,1.0,ab-20261120-slot7-c516f6-TLT-sm11192,day,
