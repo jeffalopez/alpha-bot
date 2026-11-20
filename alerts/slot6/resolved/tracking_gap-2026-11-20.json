@@ -1,8 +1,8 @@
 {
  "check": "tracking_gap",
- "clean_checks": 0,
+ "clean_checks": 1,
  "clear_after": 1,
- "consecutive": 1,
+ "consecutive": 0,
  "detail": "cumulative gap -1.39% > \u00b11%",
  "evidence": {
   "tracking": {
@@ -22,12 +22,13 @@
   }
  ],
  "id": "tracking_gap",
- "last_eval": "2026-11-19",
+ "last_eval": "2026-11-20",
  "last_seen": "2026-11-19",
  "occurrences": 1,
  "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.execution.live --strategy smallmid_composite  --dry-run --state-dir /tmp/ab-state --report-dir /tmp/ab-reports   # after: cp -r <paper-reports>/state/paper /tmp/ab-state",
+ "resolved_at": "2026-11-20",
  "self_heal": [],
- "status": "open",
+ "status": "resolved",
  "suggested_cause": "Cumulative gap or tracking error above the comfort bound: slippage, fractional legs, cash buffer, or timing differences. Investigate before any live proposal.",
  "tier": "LOG",
  "title": "Paper results drift from the simulator"

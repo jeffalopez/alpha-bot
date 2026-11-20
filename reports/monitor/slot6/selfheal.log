@@ -12,3 +12,6 @@
 2026-11-06T16:47:06-05:00 slot6/smallmid_composite alert_resolve: engine_alerts [LOG] clean for 1 consecutive check(s) run=42299435368
 2026-11-06T16:47:06-05:00 slot6/smallmid_composite alert_resolve: turnover_mismatch [LOG] clean for 1 consecutive check(s) run=42299435368
 2026-11-19T16:47:30-05:00 slot6/smallmid_composite alert_open: tracking_gap [LOG] cumulative gap -1.39% > ±1% run=44622093435
+2026-11-20T16:47:19-05:00 slot6/smallmid_composite alert_open: engine_alerts [LOG] position change of ['PCRX'] accepted: corporate action in the feed run=44823240675
+2026-11-20T16:47:19-05:00 slot6/smallmid_composite alert_open: cash_drag [LOG] cash 4.6% vs intended 1.0% (+3.6% > 3%) run=44823240675
+2026-11-20T16:47:19-05:00 slot6/smallmid_composite alert_resolve: tracking_gap [LOG] clean for 1 consecutive check(s) run=44823240675
