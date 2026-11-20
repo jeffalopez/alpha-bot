@@ -1,0 +1,368 @@
+{
+ "day": "2026-11-20",
+ "evaluated": [
+  "bp_clipped",
+  "broker_unreachable",
+  "cash_drag",
+  "cash_overdraft",
+  "engine_alerts",
+  "equity_sanity",
+  "fill_slippage",
+  "kill_switch",
+  "late_run",
+  "missed_run",
+  "reconciliation_halt",
+  "records_unreadable",
+  "run_error",
+  "safeguard_abort",
+  "selftest_dryrun",
+  "selftest_tests",
+  "selftest_tests_other",
+  "stale_orders_canceled",
+  "tracking_break",
+  "tracking_gap",
+  "turnover_mismatch",
+  "unfilled_orders",
+  "weight_drift"
+ ],
+ "execution": {
+  "all": {
+   "a4_ok": false,
+   "a4_target_bps": 5.0,
+   "caveat": "paper fills are simulated by Alpaca (no real auction, no market impact)",
+   "clip_rate": 0.5833,
+   "filled": 13,
+   "fills_without_open": 0,
+   "needs_explanation": 7,
+   "notional": 33469.94,
+   "orders": 48,
+   "paper_auction_expired": 18,
+   "partial_rate": 0.0588,
+   "postopen": {
+    "filled": 22,
+    "needs_explanation": 4,
+    "notional": 2037037.63,
+    "orders": 22,
+    "shortfall_vs_mid_bps": 5.445,
+    "submitted": 22
+   },
+   "shortfall_vs_decision_bps": -23.723,
+   "shortfall_vs_mid_bps": -65.942,
+   "shortfall_vs_open_bps": 12.618,
+   "submitted": 34,
+   "worst_fill": {
+    "client_order_id": "ab-20261117-slot5-69cbf9-EFO-sf",
+    "fill_date": "2026-11-17",
+    "is_vs_open_bps": 229.215,
+    "side": "sell",
+    "symbol": "EFO"
+   },
+   "zero_fill_rate": 0.6176,
+   "zero_fill_rate_ex_paper_auction": 0.3125
+  },
+  "day": {
+   "a4_ok": null,
+   "a4_target_bps": 5.0,
+   "caveat": "paper fills are simulated by Alpaca (no real auction, no market impact)",
+   "clip_rate": null,
+   "filled": 0,
+   "fills_without_open": 0,
+   "needs_explanation": 0,
+   "notional": 0,
+   "orders": 0,
+   "paper_auction_expired": 0,
+   "partial_rate": null,
+   "postopen": {
+    "filled": 0,
+    "needs_explanation": 0,
+    "notional": 0,
+    "orders": 0,
+    "shortfall_vs_mid_bps": null,
+    "submitted": 0
+   },
+   "shortfall_vs_decision_bps": null,
+   "shortfall_vs_mid_bps": null,
+   "shortfall_vs_open_bps": null,
+   "submitted": 0,
+   "worst_fill": null,
+   "zero_fill_rate": null,
+   "zero_fill_rate_ex_paper_auction": null
+  },
+  "line": "13 orders filled on average 12.6 cents per $100 worse than the official open price \u2014 above our 5-cent target; 7 fill(s) more than 25 cents off need a written explanation",
+  "line_day": null,
+  "pending": 0
+ },
+ "fills": {
+  "last": [
+   {
+    "qty": 119.56752,
+    "side": "buy",
+    "slippage_bps": -7.904884829229575,
+    "symbol": "EFA"
+   },
+   {
+    "qty": 0.798156,
+    "side": "sell",
+    "slippage_bps": 151.6148325358846,
+    "symbol": "EFO"
+   },
+   {
+    "qty": 82.05468,
+    "side": "sell",
+    "slippage_bps": 305.02392344497474,
+    "symbol": "EFO"
+   },
+   {
+    "qty": 33.093077,
+    "side": "buy",
+    "slippage_bps": -37.120103085753755,
+    "symbol": "SPY"
+   },
+   {
+    "qty": 0.82854,
+    "side": "sell",
+    "slippage_bps": 2.204203731402954,
+    "symbol": "UPRO"
+   },
+   {
+    "qty": 235.0,
+    "side": "sell",
+    "slippage_bps": 13.382665512083891,
+    "symbol": "UPRO"
+   }
+  ],
+  "last_day": "2026-11-18",
+  "n": 35,
+  "weighted_bps": 11.282409284714705
+ },
+ "findings": [
+  {
+   "check": "fill_slippage",
+   "detail": "EFO sell +151.6 bps on 2026-11-18; EFO sell +305.0 bps on 2026-11-18",
+   "evidence": {
+    "fills": {
+     "last": [
+      {
+       "qty": 119.56752,
+       "side": "buy",
+       "slippage_bps": -7.904884829229575,
+       "symbol": "EFA"
+      },
+      {
+       "qty": 0.798156,
+       "side": "sell",
+       "slippage_bps": 151.6148325358846,
+       "symbol": "EFO"
+      },
+      {
+       "qty": 82.05468,
+       "side": "sell",
+       "slippage_bps": 305.02392344497474,
+       "symbol": "EFO"
+      },
+      {
+       "qty": 33.093077,
+       "side": "buy",
+       "slippage_bps": -37.120103085753755,
+       "symbol": "SPY"
+      },
+      {
+       "qty": 0.82854,
+       "side": "sell",
+       "slippage_bps": 2.204203731402954,
+       "symbol": "UPRO"
+      },
+      {
+       "qty": 235.0,
+       "side": "sell",
+       "slippage_bps": 13.382665512083891,
+       "symbol": "UPRO"
+      }
+     ],
+     "last_day": "2026-11-18",
+     "n": 35,
+     "weighted_bps": 11.282409284714705
+    }
+   },
+   "self_heal": [],
+   "tier": "LOG"
+  }
+ ],
+ "flags": {
+  "degrade": false,
+  "engine_hold": null,
+  "halt_safe": false,
+  "resync": false
+ },
+ "generated_at": "2026-11-20T16:47:15-05:00",
+ "health": "yellow",
+ "last_successful_run": {
+  "report": "reports/slot5/2026-11-20.json",
+  "run_ids": [
+   "44741373323"
+  ],
+  "session": "2026-11-20"
+ },
+ "last_weekly": "reports/weekly/slot5/2026-11-20.md",
+ "log": [],
+ "metrics": {
+  "fills": {
+   "last": [
+    {
+     "qty": 119.56752,
+     "side": "buy",
+     "slippage_bps": -7.904884829229575,
+     "symbol": "EFA"
+    },
+    {
+     "qty": 0.798156,
+     "side": "sell",
+     "slippage_bps": 151.6148325358846,
+     "symbol": "EFO"
+    },
+    {
+     "qty": 82.05468,
+     "side": "sell",
+     "slippage_bps": 305.02392344497474,
+     "symbol": "EFO"
+    },
+    {
+     "qty": 33.093077,
+     "side": "buy",
+     "slippage_bps": -37.120103085753755,
+     "symbol": "SPY"
+    },
+    {
+     "qty": 0.82854,
+     "side": "sell",
+     "slippage_bps": 2.204203731402954,
+     "symbol": "UPRO"
+    },
+    {
+     "qty": 235.0,
+     "side": "sell",
+     "slippage_bps": 13.382665512083891,
+     "symbol": "UPRO"
+    }
+   ],
+   "last_day": "2026-11-18",
+   "n": 35,
+   "weighted_bps": 11.282409284714705
+  },
+  "holdings": {
+   "cash_drag": -0.000261379673354465,
+   "cash_weight": 0.009738620326645646,
+   "drift_limit": 0.1,
+   "max_drift": {
+    "drift": -0.010888085928314042,
+    "symbol": "UPRO"
+   },
+   "source": "broker",
+   "target": {
+    "BIL": 2.2204460492503126e-16,
+    "DBC": 0.10539602239838183,
+    "EFA": 0.11422202850412878,
+    "EFO": 0.025891480804519335,
+    "SPY": 0.6554415512297389,
+    "UPRO": 0.09904891706323084
+   },
+   "weights": {
+    "DBC": 0.10864117691133715,
+    "EFA": 0.11428608477847851,
+    "EFO": 0.02456385021608482,
+    "SPY": 0.6546094383341617,
+    "UPRO": 0.0881608311349168
+   }
+  },
+  "score_input_psi": "not applicable (no logged score inputs for this strategy)",
+  "tracking": {
+   "as_of_report": "2026-11-20",
+   "cumulative_gap": -0.0010994655443650192,
+   "days": 14,
+   "gap_change_window": -5.18172903896108e-06,
+   "te_annualized": 0.03547456847985644
+  },
+  "turnover": {
+   "fill_date": "2026-11-18",
+   "planned": 0.07863852193140271,
+   "ratio": 0.992870287433075,
+   "realized": 0.07807785187334398
+  }
+ },
+ "monitor_run_id": "44823240675",
+ "open_alerts": [
+  "fill_slippage"
+ ],
+ "open_alerts_detail": [
+  {
+   "consecutive": 14,
+   "detail": "EFO sell +151.6 bps on 2026-11-18; EFO sell +305.0 bps on 2026-11-18",
+   "first_seen": "2026-11-03",
+   "id": "fill_slippage",
+   "last_seen": "2026-11-20",
+   "self_heal": [],
+   "tier": "LOG",
+   "title": "Fill prices are worse than the backtest assumes"
+  }
+ ],
+ "role": "growth",
+ "selftest": {
+  "dryrun_rc": 0,
+  "tests_rc": 0
+ },
+ "slot": "slot5",
+ "strategy": "core_growth",
+ "thresholds": {
+  "cash_drag": 0.03,
+  "fill_bps": 50.0,
+  "fill_min_n": 5,
+  "fill_weighted_bps": 15.0,
+  "gap_break": 0.02,
+  "gap_break_window": 5,
+  "gap_log": 0.01,
+  "ks_min_n": 40,
+  "ks_p": 0.001,
+  "psi": 0.25,
+  "te_log": 0.02,
+  "te_min_days": 20,
+  "turnover_hi": 1.25,
+  "turnover_lo": 0.8,
+  "turnover_min": 0.05,
+  "vol_ratio": 1.5,
+  "vol_window": 20,
+  "weight_drift_extra": 0.05,
+  "weight_drift_min": 0.1
+ },
+ "tier": "LOG",
+ "today": {
+  "calendar": "broker",
+  "crosscheck": {
+   "elapsed_s": 0.031967184000002646,
+   "errors": {
+    "alpaca": "HTTPError: 403 Client Error: Forbidden for url: https://data.alpaca.markets/v2/stocks/bars?symbols=DBC%2CEFA%2CEFO%2CSPY%2CUPRO&timeframe=1Day&start=2026-11-10&end=2026-11-20&adjustment=all&feed=sip&limit=10000"
+   },
+   "summary": {}
+  },
+  "heartbeat": {
+   "classification": "ok",
+   "expected": true,
+   "session": "2026-11-20"
+  },
+  "session": true
+ },
+ "today_broker": {
+  "cash": 8372.94,
+  "day_returns": null,
+  "equity": 859766.55,
+  "last_equity": 890413.58174612,
+  "orders": []
+ },
+ "tracking": {
+  "as_of_report": "2026-11-20",
+  "cumulative_gap": -0.0010994655443650192,
+  "days": 14,
+  "gap_change_window": -5.18172903896108e-06,
+  "te_annualized": 0.03547456847985644
+ },
+ "transitions": []
+}
