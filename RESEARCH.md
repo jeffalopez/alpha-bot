@@ -216,6 +216,8 @@ Trial registry: `research/trials.csv` (N = 637 distinct by `trial_stats()` on 20
   queue (`research/QUEUE.md`, refilled 2026-11-01) holds 11 runnable ideas; drafts for r31-oos, core-lag1, core-tranche.
 - **Point-in-time LLM tests** are now feasible for free (DatedGPT checkpoints): exploration track only.
 - Re-check Books when Carver's *The Art and Science of Trading* is out (2026-12-01).
+- **Unverified (Jeff, 2026-11-19):** Kalshi may now list CFTC-approved crypto perpetuals (e.g. BTCPERP). Not ruled out;
+  check before any crypto work. Out of scope for this bot (long-only IRA); relevant only to a separate funding-arb project.
 
 ## Index of topic files
 

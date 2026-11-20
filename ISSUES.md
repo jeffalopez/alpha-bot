@@ -21,6 +21,17 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 ## 📌 Decisions made
 
+- 2026-11-19: **Multi-strategy expansion assessed; plan agreed (Jeff).** Scope stays long-only in the IRA: no shorting,
+  margin or crypto in this system (funding-rate arb, if ever, is a separate project). No new strategy or research
+  modules until the May 2027 forward exam; pairs/stat-arb and crypto skipped, regime detection skipped (covered by
+  B1/R7-1 vol control, timing family exhausted), options overlay later (needs our own IV archive, ~2028), sentiment =
+  the running FWD-AI-1/2 forward tests (no expansion before their verdicts), meta-allocator later (needs ≥ 2 proven
+  books; slow quarterly risk-based rules, never performance chasing). Normal drawdowns stay "investigate, don't
+  auto-stop". **Add one catastrophic circuit breaker** aimed at bugs/bad data (proposed thresholds pending Jeff's OK):
+  halt new orders (no liquidation) if after-close broker equity is > 2% of equity below the value implied by
+  prior holdings × official closes + cash, or on a one-day loss > 25% (unlevered books) / > 55% (R7-1 growth);
+  auto re-check next session (reconcile + second price source), resume if explained.
+
 - 2026-11-18: **Ops round 4** (Claude): the stock-slot prewarm is dispatched at night by the cloud dispatcher's
   release start (no cron; never in [06:00, 12:00) ET); slot5's fund-closure watch runs in monitor.yml on Fridays (LOG
   alerts; a malformed record never breaks health.json); release verification + self-test use pytest-xdist when the release's dev lock has it; the
@@ -315,9 +326,6 @@ Moved there on 2026-11-12: post-open 09:42 dispatch, weekly review 11-06, late-c
 Moved there on 2026-11-18: fixed Known Bugs (weekly-report dates, budget-RED releases, lab close entries, wide IEX quotes, EW band/DEEPHIST, monitor date pin).
 Also 2026-11-18 (size cap): vector cap property, XLF/EWA bar patches, E-13D forward prereg, CAR delisting haircut, FWD-FED-1 lag note.
 
-- 2026-11-19: Closed two stale Known Bugs: pre-flight 2026-11-02 leftovers (account pin now fails closed, slot6 rate
-  measured fine, held-run retry moot) and the data/broker audit (no_shorting decided not needed; "never switch the
-  fractional leg to notional" stays a rule in research/audit/2026-11_data_broker_ops_audit.md).
 
 [h10]: ./docs/history/done-2026-10.md
 [h11]: ./docs/history/done-2026-11.md
