@@ -118,3 +118,19 @@ def test_orders_do_not_depend_on_the_extended_hours_mark(world, tmp_path_factory
     assert math.isclose(out[0][1], out[1][1], rel_tol=1e-12)
     assert out[0][1] == pytest.approx(e, rel=1e-9)
     assert pd.notna(out[0][1])
+
+
+def test_report_paper_return_uses_the_decision_close_like_its_spy_return(world, tmp_path):  # noqa: F811
+    """The report's `performance.paper_return` is compared with `spy_return` (SPY close-to-close through the
+    decision date) in health.json's leaderboard and the control's paper-noise line. It must be on the same
+    price time: last_equity (the decision close), not `acct.equity` marked at the extended-hours price. Before the
+    fix, slot9's 2026-11-20 pre-open report read -6.73% (932,679 at 08:08) against a -5.92% close-based return
+    (940,846), so the control's "paper-execution noise" showed -1.46% instead of -0.65%."""
+    sim, e = _at_weight(world, tmp_path, 0.984, -0.0087)       # a down evening, like 2026-11-20
+    acct = sim.broker.get_account()
+    assert acct.equity < acct.last_equity
+    rep = sim.run(D2)
+    assert rep["status"] == "ok", rep["checks"]
+    perf = rep["performance"]
+    assert perf["paper_return"] == pytest.approx(acct.last_equity / perf["start_equity"] - 1, rel=1e-12)
+    assert perf["equity"] == pytest.approx(acct.equity)        # the broker's own mark stays reported
