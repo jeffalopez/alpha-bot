@@ -327,6 +327,7 @@ Moved there on 2026-11-12: post-open 09:42 dispatch, weekly review 11-06, late-c
 Moved there on 2026-11-18: fixed Known Bugs (weekly-report dates, budget-RED releases, lab close entries, wide IEX quotes, EW band/DEEPHIST, monitor date pin).
 Also 2026-11-18 (size cap): vector cap property, XLF/EWA bar patches, E-13D forward prereg, CAR delisting haircut, FWD-FED-1 lag note.
 
+
 [h10]: ./docs/history/done-2026-10.md
 [h11]: ./docs/history/done-2026-11.md
 [d10]: ./docs/history/done-2026-10.md#decisions-full-text
