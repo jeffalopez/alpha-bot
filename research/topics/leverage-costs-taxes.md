@@ -1,6 +1,6 @@
 # Leverage, costs, taxes and leveraged ETFs
 
-> **Last reviewed:** 2026-11-15 (weekly scout: rule 18f-4, Fed FSR) · **Re-verify by:** 2027-01-31 (rates, fees); 2027-02-01 (LETF expense ratios); 2027-05-15 (18f-4, fund closures); 2027-10 (tax rules)
+> **Last reviewed:** 2026-11-22 (weekly scout: tick size / access fees, IRA, Kalshi) · **Re-verify by:** 2027-01-31 (rates, fees); 2027-10-15 (tick/access-fee compliance date); 2027-02-01 (LETF expense ratios); 2027-05-15 (18f-4, fund closures); 2027-10 (tax rules)
 > **Grade summary:** fees/rules mostly A (issuer and regulator pages); TYD fee A since 2026-11-01 (SEC 497K); cost/turnover estimates B; execution vehicles → [research/results/execution_vehicles_2026-11.md](../results/execution_vehicles_2026-11.md)
 > **Related slots:** slot5 R7-1 core_growth (LETF legs), slot1 B1 (tax drag), slots 1/5/8 live vehicle map
 > Part of the research knowledge base: read [RESEARCH.md](../../RESEARCH.md) first; conventions in [research/README.md](../README.md).
@@ -220,3 +220,37 @@ Sources: [SEC IC-34084 adopting release (rule 18f-4)](https://www.sec.gov/files/
 [arXiv 2604.27287](https://arxiv.org/html/2604.27287v1) · [Trainor JRFM 2026](https://mdpi-res.com/d_attachment/jrfm/jrfm-19-00020/article_deploy/jrfm-19-00020.pdf) ·
 [TTU September 2026 report](https://www.toptradersunplugged.com/trend-following-performance-report-september-2026/) ·
 [BarclayHedge SG Trend](https://portal.barclayhedge.com/cgi-bin/indices/displayHfIndex.cgi?indexCat=SG-Prime-Services-Indices&indexName=SG-Trend-Index)
+
+## Weekly research scout 2026-11-22 (focus: data, broker, regulation, costs)
+
+Catch-up run (the scheduled 11-22 run failed). Fresh search; every item below was read in its primary source. No
+*Re-verify by* date in RESEARCH.md or any topic file had passed, so nothing was due for re-verification.
+
+1. **Half-penny tick + lower access-fee caps delayed again, to November 2027 [A, SEC order].** SEC Release 34-105656
+   (2026-06-11, FR 2026-06-15) extends temporary exemptive relief for amended Rules 612 ($0.005 tick for
+   tick-constrained NMS stocks ≥ $1), 610(c) (access-fee cap $0.0030 → $0.0010/share) and 600(b)(89)(i)(F) to the
+   **first business day of November 2027**. The first delay (2025-10-31 order) had moved them to November 2026. Reason
+   given: overlapping 2026 projects (23/5 exchange trading, Rule 605). MEMX's request for a $0.0015 cap on half-penny
+   names: no position taken. Context: Cboe et al. v. SEC (D.C. Cir. No. 24-1350) is pending. Sample/OOS: n/a (rule).
+   **For the bot:** nothing changes in 2026–27. Our 5 bps slippage floor is far above any tick effect on the ETFs and
+   large caps we trade (one cent on SPY ≈ 0.15 bp). If the rules take effect, half-penny ticks would narrow quoted
+   spreads only on tick-constrained names, a small cost *reduction*; keep the floor, re-check in 2027-10.
+2. **Alpaca IRA [A/B, issuer pages]:** limited-margin, no-credit IRA that can buy with unsettled proceeds; rollovers
+   unclear → [alpaca-accounts-liquidity](alpaca-accounts-liquidity.md#alpaca-ira-accounts-what-an-ira-changes-for-the-bot-weekly-scout-2026-11-22).
+   Alpaca changelog for 2026-11-12…20: nothing affecting us.
+3. **SEC optional semiannual reporting (proposed, not adopted) [A, SEC fact sheet; B, law-firm status]** →
+   [sec-edgar-data](sec-edgar-data.md#weekly-research-scout-2026-11-22-semiannual-reporting-proposal). Data-pipeline risk
+   from FY2027 at the earliest; backlog line added.
+4. **Kalshi crypto perpetuals (Jeff's unverified note, out of scope) [B, trade press; CFTC approval reported by The
+   Block, CoinDesk, Fortune].** Confirmed: the CFTC approved KalshiEX's **BTCPERP** contract on 2026-05-29 (cash-settled
+   on the CF Benchmarks BTC index, no expiry), trading from 2026-06-03; Coinbase Financial Markets got a no-action
+   letter for perps the same day; more coins pending case-by-case review. Not tradable in this bot (no crypto in the
+   IRA, Alpaca docs; no derivatives). Noted only for a separate funding-arb project.
+
+**Drafts queued: none.** Nothing here is a return hypothesis; all items are cost, account or data facts.
+
+Sources: [SEC Release 34-105656 (PDF)](https://www.sec.gov/files/rules/exorders/2026/34-105656.pdf) ·
+[SEC adopting release 34-101070](https://www.sec.gov/rules/final/2024/34-101070.pdf) ·
+[MEMX exemptive request](https://memx.com/insights/memx-request-for-exemptive-relief-access-fee-cap) ·
+[The Block, 2026-05-29](https://www.theblock.co/news/regulation/2026-05-29-cftc-opens-door-for-crypto-perpetual-future-contracts-in-us-as-coinbase-kalshi-move-forward-403040) ·
+[CoinDesk, 2026-05-28](https://www.coindesk.com/policy/2026/05/28/u-s-cftc-opens-crypto-perp-door-with-approval-of-first-regulated-firm)

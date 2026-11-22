@@ -58,6 +58,9 @@ None open (the last one, own-research audit (e) `validation spa --window`, done 
 - [ ] Event harness gap left: every FTS document per 10-K (the going-concern search keeps one per filing). (Closed
       2026-11-18: delisting haircut in CARs, opt-in `events.abnormal_paths(delist_haircut=)`; PIT CIK→ticker decided
       not buildable from free data, ISSUES.md → Decisions 2026-11-18.)
+- [ ] **Form 10-S (SEC optional semiannual reporting, proposed 2026-05, not adopted; scout 2026-11-22):** if a final
+      rule passes, add `10-S`/`10-S/A` to the hard-coded periodic-form sets, handle 6-month facts in TTM math, flag
+      opt-in names (FWD-AI-1/2 scoring too). Check status by 2027-02-28 → `research/topics/sec-edgar-data.md`.
 
 ### Exploration ideas (each needs its own prereg; none urgent; full text: [open items][o11])
 

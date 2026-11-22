@@ -1,6 +1,6 @@
 # Alpaca account mode (no cash accounts, account-config fields) and the 2026-10 liquidity snapshot
 
-*Last reviewed:* 2026-11-18 · *Re-verify by:* 2027-01-31 (Alpaca support/API pages); liquidity: re-probe at every
+*Last reviewed:* 2026-11-22 (IRA section, weekly scout) · *Re-verify by:* 2027-01-31 (Alpaca support/API pages; IRA facts 2027-02-14); liquidity: re-probe at every
 capital-ladder rung (GO_LIVE Part D, P6) and at least quarterly once live · *Grade summary:* account facts B (Alpaca's
 own support and API reference pages, fetched 2026-11-01); pending-sell buying power C (forum + docs, untested at
 multiplier 1); liquidity A (measured, read-only probe) · *Related slots:* every live candidate (B1 slot1, R4-1 slot8,
@@ -42,8 +42,33 @@ Median $ volume per day (Aug–Oct 2026), quoted SIP spreads and the median open
 against the market maker's quote: the real cost is the spread, not 5 bps. Decision 2026-11-18 (GO_LIVE Part B →
 "How each book is judged"): R7-1's live cap is ≤ $25k until a new prereg of a liquid version.
 
+## Alpaca IRA accounts: what an IRA changes for the bot (weekly scout 2026-11-22)
+
+Fresh search, primary Alpaca pages read 2026-11-22 (closes most of gap G2 in
+[gap-analysis-2026-11](gap-analysis-2026-11.md#g2-p1--account-type-alpaca-now-offers-iras-to-trading-api-users-new-fact)).
+Source type: issuer pages (blog, docs, support, account agreement). Not net-of-costs or OOS questions: facts only.
+
+| Fact | Grade | Source | What it means for the bot |
+|---|---|---|---|
+| Traditional and Roth IRAs open to **Trading API** users (US tax residents, SSN or ITIN); equities and options through the same API; opened from the web dashboard; deposits and withdrawals in the web portal only, not the API | A (issuer) | Alpaca blog, published 2026-05-13, updated 2026-07-06 | The live engine needs no new broker code path: same `alpaca-py` trading client, a different key pair. Funding is a manual portal step at account opening (a one-time business action, CLAUDE.md §3), not a recurring one |
+| The account agreement is a **limited margin** agreement: "under no circumstances will any extension of credit or margin borrowing be made available"; it lets the IRA **buy with unsettled sale proceeds** (avoids Reg T settlement waits); no debit balances, no short selling, no naked options; any short/debit "immediately covered" from other IRA assets | A (issuer) | Supplemental Limited Margin Agreement, v.Sept_2025 (PDF text read) | Matches the never-borrow rule by construction (broker-side backstop for the no-leverage check, beyond `no_shorting`). Sell-then-buy rebalancing in one session works without good-faith violations, so the daily/monthly rebalancers need no T+1 settlement logic |
+| Same agreement still says the IRA is subject to the PDT rule ($25k) | C (stale) | same, v.Sept_2025 | Superseded: FINRA retired PDT on 2026-06-04 and the agreement's §13 conforms it to current rules ([PDT entry](broker-alpaca-live.md#pattern-day-trader-pdt-rule-status)). Irrelevant to daily books anyway |
+| "IRA accounts can only trade on limited margin and shorting is disabled" | B (support page dated 2024-09) | Alpaca support | Consistent with the agreement |
+| Broker-API IRA docs: 1× margin by default, options up to level 2, **no crypto**, ACH contributions tagged by `tax_year`, distributions need a reason (10% federal withholding unless opted out), **"IRA transfers and rollovers [are] not yet supported"**, no API transfers between a taxable account and the IRA; IRA sandbox needs Alpaca support to enable | B (Broker API page; may differ for Trading API) | docs.alpaca.markets/us/docs/ira-accounts-overview | Conflict to resolve before funding: the Trading-API blog says assets move "in or out via ACATS", the Broker-API docs say transfers/rollovers are unsupported, and the agreement names a "Rollover IRA" type. Until resolved, plan the first $1,000 (Jeff's go-live terms 2026-11-19) as a **direct contribution**, which fits under the IRS annual limit |
+| Fractional shares, OPG/CLS auction orders, leveraged-ETF eligibility, extended hours **in an IRA** | unverified | not stated on any page read | Still open (G2). Verify on the live IRA before the first trade: `/v2/account` + `/v2/account/configurations` fields and one dry-run `--vehicles-preview` (GO_LIVE Part G). Leveraged-ETF legs (R7-1) are the most likely restriction |
+| Paper accounts: no IRA paper mode found; paper rules are the taxable margin account's | B (absence) | blog, docs | Paper shadow results apply to the IRA only through the limited-margin rule above; the IRA's own first weeks at $1,000 are the real check |
+
+Also checked: Alpaca US changelog 2026-11-12…20 (10 entries: tokenization issuers, tax-ID enums, per-contract
+commission on multi-leg options, global-stocks v3 feeds split, queued journals cancelable): **nothing touches our
+order types, paper limits, data plan or fees** [A, issuer changelog].
+
 ## Sources
 
 - Alpaca support, "Cash accounts" (2026-11-01): https://alpaca.markets/support/alpaca-cash-accounts
 - Alpaca API reference, account configurations (2026-11-01): https://docs.alpaca.markets/reference/patchaccountconfig-1
 - Playbook and simulations: `research/results/2026-11_scaling_playbook.md`, `reports/live_readiness/scaling_playbook.md`
+- Alpaca blog, IRA accounts for Trading API users (read 2026-11-22): https://alpaca.markets/blog/alpaca-introduces-individual-retirement-accounts-for-trading-api-users/
+- Alpaca Supplemental Limited Margin Agreement (read 2026-11-22): https://files.alpaca.markets/disclosures/library/SupplementalLimitedMarginAgreement.pdf
+- Alpaca docs, IRA accounts overview (Broker API, read 2026-11-22): https://docs.alpaca.markets/us/docs/ira-accounts-overview
+- Alpaca support, "Can IRA trade on margin/short?" (read 2026-11-22): https://alpaca.markets/support/can-ira-trade-on-margin-short
+- Alpaca US changelog (read 2026-11-22): https://docs.alpaca.markets/us/changelog

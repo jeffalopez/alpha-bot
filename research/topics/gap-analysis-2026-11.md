@@ -101,6 +101,9 @@ forward-only, **P4** = noted, don't spend on it now. "Edge" means honest after-c
 - **Next action:** verify in Alpaca's Trading-API docs and support: IRA paper account availability, fractional and
   OPG/CLS orders in IRAs, leveraged-ETF eligibility, incoming rollover/ACATS. Add an entry to broker-alpaca-live.md
   and a one-line fact to GO_LIVE Part A's account-type question. (Account settings stay Jeff's call, CLAUDE.md §3.)
+- ✎ 2026-11-22 (weekly scout): mostly closed → [alpaca-accounts-liquidity](alpaca-accounts-liquidity.md#alpaca-ira-accounts-what-an-ira-changes-for-the-bot-weekly-scout-2026-11-22):
+  no-credit limited-margin IRA that buys with unsettled proceeds (A); rollover/ACATS conflict and IRA fractional/OPG/LETF
+  eligibility still unverified (check on the live IRA before the first trade).
 
 ### G3 (P1) · We've never measured our gates' power: "nothing passed" may mean "the test couldn't see it"
 

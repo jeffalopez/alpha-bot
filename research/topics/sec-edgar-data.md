@@ -1,6 +1,6 @@
 # SEC EDGAR fundamentals, insider data and Lazy Prices text signal data
 
-> **Last reviewed:** 2026-11-01 · **Re-verify by:** 2027-04-30
+> **Last reviewed:** 2026-11-22 (semiannual-reporting proposal) · **Re-verify by:** 2027-04-30 (semiannual rule status: 2027-02-28)
 > **Grade summary:** A for SEC endpoint facts (re-read and probed); Lazy Prices literature B
 > **Related slots:** slot3 A1, slot6 SM-1 (fundamental inputs)
 > Part of the research knowledge base: read [RESEARCH.md](../../RESEARCH.md) first; conventions in [research/README.md](../README.md).
@@ -162,6 +162,29 @@ Sources: [arkolith EDGAR API guide](https://arkolith.com/blog/sec-edgar-api-guid
 [SEC Insider Transactions Data Sets](https://www.sec.gov/data-research/sec-markets-data/insider-transactions-data-sets) ·
 [Data set readme (PDF)](https://www.sec.gov/files/insider_transactions_readme.pdf) ·
 [EDGAR daily index](https://www.sec.gov/Archives/edgar/daily-index/) (hands-on, 2026-10-31)
+
+## Weekly research scout 2026-11-22: semiannual reporting proposal
+
+**What [A, SEC fact sheet for Release 33-11414, read 2026-11-22]:** proposed 2026-05-05 (FR 2026-05-07, file
+S7-2026-15). Companies could elect, by a check box on the 10-K cover (or S-1/S-3/S-4/S-11/Form 10), to file **one
+semiannual report on a new Form 10-S** instead of three 10-Qs; same content as a 10-Q but for six months,
+auditor-reviewed, due 40/45 days after the half. Quarterly 10-Q stays the default.
+**Status [B, Skadden 2026-09-24 and other law-firm notes]:** comments closed 2026-07-06 with 200,000+ letters, the most
+ever, mostly opposed; no final rule or vote as of the latest notes found; commentators expect adoption in time for
+calendar-year companies to use it as early as FY2027 (others say elections from 2028). 8-K Item 2.02 applies only if a
+company still releases quarterly results; many are expected to keep quarterly releases. One mega-cap pharma said it
+would opt in.
+**What it means for the bot:** no effect on DEV/holdout data (all pre-2027). Live and forward pipelines hard-code
+10-Q form types (`data/edgar.py` PERIODIC_FORMS, `data/edgar_filings.py` FORMS, `data/top100.py`,
+`strategies/round2.py`, `data/events.py` EPS_FORMS, `research/ai_scores.py` KINDS), so a semiannual filer would
+silently lose two interim fundamentals updates a year and its 10-S text would not be scored (FWD-AI-1/2). Quarterly
+TTM sums would also mis-add a six-month period. Backlog (docs/BACKLOG_LATER.md): if a final rule is adopted, add
+`10-S`/`10-S/A` as periodic forms, handle 6-month duration facts in TTM math, and flag opt-in names. Re-check the rule
+status by 2027-02-28.
+Sources: [SEC fact sheet 33-11414](https://www.sec.gov/files/33-11414-fact-sheet.pdf) ·
+[Proposing release (PDF)](https://www.sec.gov/rules/proposed/2026/33-11414.pdf) ·
+[Federal Register 2026-05-07](https://www.federalregister.gov/documents/2026/05/07/2026-09095/semiannual-reporting) ·
+[Skadden 2026-09](https://www.skadden.com/insights/publications/2026/09/insights-september-2026/sec-semiannual-reporting)
 
 ## Lazy Prices signal data (10-K text similarity)
 

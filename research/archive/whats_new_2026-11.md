@@ -43,3 +43,8 @@ Superseded on 2026-11-15 by [RESEARCH.md → What's new](../../RESEARCH.md#whats
 ## Pruned from RESEARCH.md → What's new on 2026-11-18 (size, X-MA-H session)
 
 - 2026-11-18: gate power (G3, own simulation, synthetic, not a trial): a real +1 pp/yr edge at TE 4% passes SPA ≈ 27% on DEV, 53% on 1993+, 90% on 1926+; DEV fails say little below ≈ 2 pp/yr; return claims need ≥ 30y; implementation changes get a non-inferiority bar → [gate_power_2026-11](../results/gate_power_2026-11.md) (A arithmetic / B model).
+
+## Pruned from RESEARCH.md → What's new on 2026-11-22 (size, weekly scout)
+
+- 2026-11-18: G5 forward archive (fresh search + live files): FINRA short volume, EDGAR Form 144 index, SPDR ETF shares outstanding saved daily (monitor); SPDR funds DO have free shares history (✎ sweep #12); Alpaca options added same day (Jeff OK'd the key; free indicative feed has IV + greeks, OPRA 403, no free IV history) → [forward-data-archive](../topics/forward-data-archive.md) (A facts).
+- 2026-11-18: GTAA-5 (Faber 5-ETF trend) closed as a duplicate of the etf_trend family, no run: no free DBC proxy before 2006, every reachable window already seen → [gtaa5-duplicate-check](../results/gtaa5-duplicate-check.md) (C).
