@@ -21,6 +21,11 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 ## 📌 Decisions made
 
+- 2026-11-22: **Weekly review 11-20 (catch-up) + fix** (maintenance): [review](research/reviews/weekly_2026-11-20.md);
+  all 7 open alerts LOG and explained (no code cause). Fixed: report `paper_return` used the pre-open extended-hours
+  `acct.equity` vs a close-to-close SPY return (11-20 leaderboard ~0.8 pp low; control noise −0.64%, not −1.46%);
+  now `last_equity` (`execution/live.py`, test in `tests/test_preopen_price_time.py`). Report-only; ships next release.
+
 - 2026-11-22: **Weekly research scout (catch-up; data/broker/regulation)**: no new build, no draft. Tick/access-fee rule delayed to
   2027-11 (keep the 5 bps floor); plan to fund the first live $1,000 IRA by direct contribution (rollover support
   unclear); verify IRA fractional/OPG/LETF fields on the live account before its first trade → RESEARCH.md What's new.
@@ -181,12 +186,9 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
   `fwd_fed_reader`): Claude scores each FOMC statement / Chair press conference / minutes (change in tone, rubric
   1.0); virtual `fed_dial_b1` = B1 × (1 + 0.5 s) for 21 days vs `fed_b1_control`. Evidence C (priced on the day;
   drift one in-sample WP): likely FAIL by power, kept because it costs no money (~1/10 of the AI analyst's usage).
-- 2026-11-02: **FWD-AI-2 AI-analyst variants registered** ([prereg](research/prereg/forward_ai_analyst_2026-11-02_v2.md)): V2 = same rubric on the next 400 (ranks 101–500), earnings releases only, own routine (`ops/routines/ai_analyst_next400.md`, ≈ 1× v1's plan usage); zero-cost diagnostics D-H (3-month hold) and D-D (q5/q1 spread). 5 virtual ledgers from the 11-30 close. Cost: v1 §8 raises both versions' IC bar to t ≥ 3.17. Verdicts 2027-12-01 / 2028-12-01 (V2 the only realistic 12-month PASS: IC ≳ 0.046).
 - 2026-11-03: **Day labs enter via a late `day` limit on PAPER, not CLS** (paper has no closing auction; execution venue only, no rule changed). [full][d11]
 - 2026-11-03: **Kill-switch flatten and `raise_cash` get a sell-only post-open pass** (never a buy). [full][d11]
 - 2026-11-03: **The post-open pass completes every unfilled leg** (sells first, collar-bounded; simulators unchanged; no exam clock restart). [full][d11]
-- 2026-11-02 (✅ 11-03): launchd `dispatch`/`status` self-update the clone before parsing. [full][d11]
-- 2026-11-02: **Release promote fix** (`!cancelled() && !failure()` gate); AI analyst routine created (03:30 UTC Tue–Sat, PR-only). [full][d11]
 Newest first, one line each; the full text is behind each [full] link. 2026-11-01 decisions: rolled to [Nov 2026][h11] on 2026-11-14.
 
 - 2026-11-03: **Actions minutes: cut waste, never genuine work** (fail-open gates; no key-holding jobs merged). [full][d11]
@@ -300,7 +302,7 @@ his terms are recorded in Decisions 2026-11-19 (start $1k, add by proof, leverag
 
 Everything else open (audits, data quality, tax, scaling, budget, ops chores, exploration leads): [docs/BACKLOG_LATER.md](docs/BACKLOG_LATER.md). Pull an item back here when it becomes the next thing to do.
 
-## 🔎 Needs Claude review (weekly maintenance 2026-11-13; code not changed unattended)
+## 🔎 Needs Claude review (weekly maintenance 2026-11-20; code not changed unattended)
 
 (none open)
 
