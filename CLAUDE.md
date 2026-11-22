@@ -140,6 +140,9 @@ Add items that need Jeff's input to *Needs Jeff* in ISSUES.md, then ask him.
 - **Run interactive work on the Mac, not GitHub Actions** (Jeff, 2026-11-02). Practice/dry runs, backtests, reruns and
   checks done in a session run locally (`scripts/local_dryrun_all.sh` mimics Actions: each slot's own keys only,
   CI env). Actions minutes are for scheduled automation plus ONE release verification per change batch.
+- **Keep the Mac lean** (Jeff, 2026-11-22: 24 GB was too much): after a research run, delete raw downloads it
+  no longer needs (keep built panels, `data/cache/live*`, `data/cache/daylab`); results live as markdown/CSV in `research/`.
+  Background-agent worktrees are removed once merged. Target: the repo folder ≲ 10 GB.
 - **Stack:** Python ≥3.11 in a src layout (`src/alpha_bot/`). Use the venv at `.venv`
   (`python3.12 -m venv .venv && .venv/bin/pip install -e ".[dev]"`).
 - **Before every push:** `.venv/bin/ruff check .` and `.venv/bin/pytest -q` must both pass.
