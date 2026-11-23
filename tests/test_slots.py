@@ -61,6 +61,12 @@ ALL_KEYS = {"ALPACA_API_KEY": "k1", "ALPACA_SECRET_KEY": "s1", "ALPACA_PAPER2_AP
 # Slots added to config/paper_slots.yml whose workflow matrix entries are wired in a separate change (the
 # workflows are owned by another branch). Empty this set once paper-trade.yml / monitor.yml list them.
 WORKFLOW_PENDING: set[str] = set()
+# FWD-BENCH (research/prereg/forward_bench_2026-11.md): frozen specs of three backtested near misses, forward only.
+BENCH_FWD = {
+    "bench_qqq_voltarget": ("qqq_voltarget", ["QQQ", "BIL"], 320),
+    "bench_spy_crash_only": ("spy_crash_only", ["SPY", "BIL"], 320),
+    "bench_gem_dual_mom": ("gem_dual_mom", ["SPY", "EFA", "AGG", "BIL"], 400),
+}
 
 
 def _doc() -> dict:
@@ -111,7 +117,7 @@ def test_committed_config_parses_and_matches_the_plan():
                                  "core_growth", "b1_gold", "sb2_core_gold", "sb3_superbot", "b1_shy",
                                  "core_tranche", "top100_capweight", "ai_tilt_top100", "next400_capweight",
                                  "ai_tilt_next400", "ai_tilt_top100_h3", "ai_q5_top100", "ai_q1_top100",
-                                 "fed_b1_control", "fed_dial_b1"} | fwd0
+                                 "fed_b1_control", "fed_dial_b1"} | fwd0 | set(BENCH_FWD)
     for n in fwd0:                                    # FWD-0: buy-and-hold real funds, forward from the merge only
         assert v.strategies[n].strategy == "fixed_weights" and v.strategies[n].start == date(2026, 10, 30)
     assert v.strategies["fwd0_sso_ief"].params == {"weights": {"SSO": 0.5, "IEF": 0.5}, "rebalance": "monthly"}
@@ -142,7 +148,7 @@ def test_committed_config_parses_and_matches_the_plan():
     for n in fwd_fed:
         assert v.strategies[n].start == "next_session" and v.strategies[n].symbols == ["SPY", "BIL"]
     assert all(v.strategies[n].start is None
-               for n in set(v.strategies) - fwd0 - new_fwd - fwd_ai - fwd_ai2 - fwd_fed)  # old ledgers
+               for n in set(v.strategies) - fwd0 - new_fwd - fwd_ai - fwd_ai2 - fwd_fed - set(BENCH_FWD))  # old
     assert v.financing_gap.funds == ["UPRO", "EFO", "TYD", "TMF", "UGL"] and v.financing_gap.cash_symbol == "BIL"
     assert v.financing_gap.start == date(2026, 10, 30) and "fwd0_aqmix" in v.skipped
     assert v.strategies["spy_carver"].params["fdm"] == pytest.approx(1.131574531594665)   # the frozen R3-1 FDM
@@ -540,6 +546,72 @@ def test_virtual_run_all_writes_files_and_is_idempotent(tmp_path):
     assert again["t"]["unchanged"] and len(data.calls) == n_calls          # no data fetched, nothing rewritten
     led = load_ledger(tmp_path / "state/virtual/t.json", spec, vcfg)
     assert led["through"] == str(through)
+
+
+def test_forward_bench_entries_are_frozen_and_start_at_the_november_close():
+    v = load_slots().virtual
+    for name, (strategy, symbols, lookback) in BENCH_FWD.items():
+        e = v.strategies[name]
+        assert (e.strategy, e.symbols, e.lookback, e.params) == (strategy, symbols, lookback, {"cash_symbol": "BIL"})
+        assert e.start == date(2026, 11, 30) and list(e.inputs) == [] and e.max_missing == 0
+    _import_strategy_modules()
+    frozen = {   # the prereg's frozen defaults: a change to any of them is a new version, not this test
+        "qqq_voltarget": {"sigma_target": 0.16, "vol_window": 20, "band": 0.10, "symbol": "QQQ"},
+        "spy_crash_only": {"v_hi": 0.25, "v_target": 0.20, "vol_window": 20, "band": 0.10},
+        "gem_dual_mom": {"us_symbol": "SPY", "intl_symbol": "EFA", "bond_symbol": "AGG", "lookback": 252},
+    }
+    for strategy, want in frozen.items():
+        p = get_signal_strategy(strategy)(cash_symbol="BIL").params
+        assert {k: p[k] for k in p if k != "cash_symbol"} == pytest.approx(want)
+
+
+def _random_bars(symbols, days, seed: int, vol: float = 0.02, shock_after: date | None = None):
+    """Random-walk OHLCV (daily sd `vol`); after `shock_after` every path continues differently."""
+    idx = pd.DatetimeIndex(days)
+    out = {}
+    for i, s in enumerate(symbols):
+        rng = np.random.default_rng(seed + i)
+        r = rng.normal(0.0004 * (i - 1), vol if s != "BIL" else 0.0001, len(idx))
+        if shock_after is not None:
+            late = idx > pd.Timestamp(shock_after)
+            r[late] = np.random.default_rng(seed + 100 + i).normal(-0.003, 3 * vol, int(late.sum()))
+        close = pd.Series(100.0 * np.cumprod(1 + r), index=idx)
+        opn = close.shift(1).fillna(100.0)
+        out[s] = pd.DataFrame({"open": opn, "high": np.maximum(opn, close), "low": np.minimum(opn, close),
+                               "close": close, "volume": 1e6})
+    return out
+
+
+@pytest.mark.parametrize("name", sorted(BENCH_FWD))
+def test_forward_bench_runs_in_the_virtual_runner_offline_and_decides_causally(name):
+    vcfg = load_slots().virtual
+    spec = vcfg.strategies[name]
+    days = weekday_sessions(date(2025, 1, 1), date(2027, 2, 26))
+    cal = pd.DatetimeIndex(days)
+    start, mid, end = date(2026, 11, 30), date(2026, 12, 15), date(2027, 1, 29)
+    syms = sorted(set(spec.symbols) | {"SPY"})
+    led0 = new_ledger(spec, vcfg, spec.start)
+    full = FakeData(_random_bars(syms, [d for d in days if d <= end], seed=7))
+    led, res = update_ledger(spec, led0, full, cal, end)
+    assert led["waiting"] is None and led["last_decision_date"] == str(end)
+    decs = led["decisions"]
+    assert (decs[0]["decision_date"], decs[0]["fill_date"], decs[0]["reason"]) == (str(start), "2026-12-01",
+                                                                                    "bootstrap")
+    for d in decs:                                          # long-only, no leverage, only its own symbols
+        w = d["weights"]
+        assert d["decision_date"] >= str(start) and set(w) <= set(spec.symbols)
+        assert all(np.isfinite(x) and x >= -1e-12 for x in w.values()) and sum(w.values()) <= 1 + 1e-9
+    if name == "bench_gem_dual_mom":                        # monthly: trades only at month-end closes, one asset
+        assert [d["decision_date"] for d in decs] == ["2026-11-30", "2026-12-31", "2027-01-29"]
+        assert all(sum(1 for x in d["weights"].values() if x > 0) == 1 for d in decs)
+    assert res["metrics"]["days"] > 0 and np.isfinite(res["equity"]["equity"]).all()
+    # causality: other prices after `mid` change no decision made at or before `mid`
+    upto = [d for d in decs if d["decision_date"] <= str(mid)]
+    shocked = FakeData(_random_bars(syms, [d for d in days if d <= end], seed=7, shock_after=mid))
+    led_s, _ = update_ledger(spec, led0, shocked, cal, end)
+    assert [d for d in led_s["decisions"] if d["decision_date"] <= str(mid)] == upto
+    led_t, _ = update_ledger(spec, led0, FakeData(_random_bars(syms, [d for d in days if d <= mid], seed=7)), cal, mid)
+    assert led_t["decisions"] == upto
 
 
 def test_metrics_drawdown_and_sharpe_need_enough_days():

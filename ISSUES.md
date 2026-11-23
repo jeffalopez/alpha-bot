@@ -28,6 +28,11 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
   rebalance); breaker is live-only (not wired to paper, Jeff 11-19); a test fails while anything is armed. No key,
   secret, setting or workflow created; paper orders byte-identical (golden).
 
+- 2026-11-22: **FWD-BENCH forward family registered** ([prereg](research/prereg/forward_bench_2026-11.md); no new module):
+  frozen `qqq_voltarget`, `spy_crash_only`, `gem_dual_mom` run as virtual `bench_*` ledgers from the 11-30 close
+  (fill 12-01). KILL-only look 2027-12-01; one verdict 2028-11-30 vs SPY + same-risk SPY/BIL mix (power ≤ 13% at
+  IR ≤ 0.5); a PASS = grade-C bench candidate only. TMB-I, C3, GP, SCV-INTL, SB-1 rejected (inputs/redundancy). ≈ 1–2 s/day.
+
 - 2026-11-22: **Daily research engineer paused until the May 2027 exam** (inbox `- PAUSED:` line) to save Claude usage;
   its queue has nothing to run under the no-new-modules decision. AI analyst/Fed reader, weekly review and scout keep running.
 
@@ -189,11 +194,7 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
   broken premise, or forward corr > 0.90 at two looks; slots 1/5/8 stay under the forward exam; slot9 never; ranked
   bench (SB-3 first for slot2). Clear failures only; no real-money rule; no slot changed.
 - 2026-11-03: **Day labs enter via a late `day` limit on PAPER, not CLS** (paper has no closing auction; execution venue only, no rule changed). [full][d11]
-- 2026-11-03: **Kill-switch flatten and `raise_cash` get a sell-only post-open pass** (never a buy). [full][d11]
-- 2026-11-03: **The post-open pass completes every unfilled leg** (sells first, collar-bounded; simulators unchanged; no exam clock restart). [full][d11]
 Newest first, one line each; the full text is behind each [full] link. 2026-11-01 decisions: rolled to [Nov 2026][h11] on 2026-11-14.
-
-- 2026-11-03: **Actions minutes: cut waste, never genuine work** (fail-open gates; no key-holding jobs merged). [full][d11]
 
 ## 🙋 Needs Jeff (decisions Claude can't make)
 
@@ -268,6 +269,8 @@ his terms are recorded in Decisions 2026-11-19 (start $1k, add by proof, leverag
   4. Local dry run (`scripts/local_dryrun_all.sh`, slot2's own keys): the plan sells all ~77 stmom names and buys the
      13 ETFs within the bootstrap turnover limit, no unknown-position halt (first run: baseline = broker positions).
   5. After the 12-01 open: slot2's fills, post-open buys from the sells' cash, monitor health; forward exam unchanged.
+- [ ] **FWD-BENCH evaluator** `scripts/forward_bench.py` (prereg §10): write + synthetic tests before 2027-12-01
+  (look 1, KILL only); verdict 2028-11-30 after a fresh audit; log 3 registry rows then (§9).
 - [ ] **FWD-AI-2 follow-up**: refresh `next400_us_*.csv` with every `top100_us_*.csv` refresh (`--exclude`, prereg §4.1).
 - [ ] **Forward exam verdict** (evaluator built 2026-11-01; real-data dry run done 2026-11-18, see Done; this
   replaces a stale "Build `scripts/forward_exam.py`" line a doc merge had restored). After the session-126 close
