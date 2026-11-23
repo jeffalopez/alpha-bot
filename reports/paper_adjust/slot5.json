@@ -1,10 +1,10 @@
 {
- "as_of": "2026-11-20",
+ "as_of": "2026-11-23",
  "auction": {
-  "auction_orders": 24,
-  "expired": 23,
+  "auction_orders": 29,
+  "expired": 28,
   "expired_partial": 2,
-  "expired_zero_fill": 21,
+  "expired_zero_fill": 26,
   "orders": [
    {
     "date": "2026-11-02",
@@ -188,6 +188,46 @@
     "id": "ab-20261118-slot5-69cbf9-SPY-bw",
     "qty": 8.0,
     "symbol": "SPY",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-23",
+    "filled": 0.0,
+    "id": "ab-20261123-slot5-69cbf9-BIL-bw",
+    "qty": 5.0,
+    "symbol": "BIL",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-23",
+    "filled": 0.0,
+    "id": "ab-20261123-slot5-69cbf9-DBC-sw",
+    "qty": 540.0,
+    "symbol": "DBC",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-23",
+    "filled": 0.0,
+    "id": "ab-20261123-slot5-69cbf9-EFA-bw",
+    "qty": 18.0,
+    "symbol": "EFA",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-23",
+    "filled": 0.0,
+    "id": "ab-20261123-slot5-69cbf9-EFO-sw",
+    "qty": 349.0,
+    "symbol": "EFO",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-23",
+    "filled": 0.0,
+    "id": "ab-20261123-slot5-69cbf9-UPRO-sw",
+    "qty": 709.0,
+    "symbol": "UPRO",
     "tif": "opg"
    }
   ]
@@ -457,6 +497,14 @@
    "fees": 11.21,
    "raw": 890413.58,
    "split_value": 0.0
+  },
+  "2026-11-20": {
+   "adjusted": 855560.95,
+   "ca_adjusted": 855572.16,
+   "dividends": 0,
+   "fees": 11.21,
+   "raw": 855572.16,
+   "split_value": 0.0
   }
  },
  "slot": "slot5",
@@ -464,14 +512,14 @@
  "splits": [],
  "strategy": "core_growth",
  "totals": {
-  "adjusted_return": -0.10959763,
-  "ca_adjusted_return": -0.10958642,
-  "days": 14,
+  "adjusted_return": -0.14443905,
+  "ca_adjusted_return": -0.14442784,
+  "days": 15,
   "dividends": 0,
   "dividends_unknown": 0,
-  "end": "2026-11-19",
+  "end": "2026-11-20",
   "fees": 11.21,
-  "raw_return": -0.10958642,
+  "raw_return": -0.14442784,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-10-30"

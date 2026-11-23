@@ -1,5 +1,5 @@
 {
- "as_of": "2026-11-20",
+ "as_of": "2026-11-23",
  "auction": {
   "auction_orders": 165,
   "expired": 161,
@@ -629,6 +629,14 @@
    "fees": 0,
    "raw": 945874.05,
    "split_value": 0.0
+  },
+  "2026-11-20": {
+   "adjusted": 920561.21,
+   "ca_adjusted": 920561.21,
+   "dividends": 672.47,
+   "fees": 0,
+   "raw": 919888.74,
+   "split_value": 0.0
   }
  },
  "slot": "slot2",
@@ -636,14 +644,14 @@
  "splits": [],
  "strategy": "stmom_top500_long",
  "totals": {
-  "adjusted_return": -0.05345348,
-  "ca_adjusted_return": -0.05345348,
-  "days": 14,
+  "adjusted_return": -0.07943879,
+  "ca_adjusted_return": -0.07943879,
+  "days": 15,
   "dividends": 672.47,
   "dividends_unknown": 0,
-  "end": "2026-11-19",
+  "end": "2026-11-20",
   "fees": 0,
-  "raw_return": -0.05412595,
+  "raw_return": -0.08011126,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-10-30"
