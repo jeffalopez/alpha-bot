@@ -21,6 +21,13 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 ## 📌 Decisions made
 
+- 2026-11-22: **Live code path built, tested, INACTIVE** (Claude; GO_LIVE Part F hook 8 + the 11-19 circuit breaker,
+  [Part H](docs/GO_LIVE.md#part-h-the-live-code-path-built-2026-11-22-inactive)). `--live` refuses before any broker
+  call unless every lock passes (`LIVE_ENABLED`, `config/live.json`, Jeff's dated approval line, live workflow on
+  main, live keys, equal caps). Design calls: D.3's 1.10 bound is on post-trade holdings (gains may sit until the
+  rebalance); breaker is live-only (not wired to paper, Jeff 11-19); a test fails while anything is armed. No key,
+  secret, setting or workflow created; paper orders byte-identical (golden).
+
 - 2026-11-22: **Daily research engineer paused until the May 2027 exam** (inbox `- PAUSED:` line) to save Claude usage;
   its queue has nothing to run under the no-new-modules decision. AI analyst/Fed reader, weekly review and scout keep running.
 
@@ -181,14 +188,6 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
   sessions 63/126/252 (+252; labs quarterly). Learning slots 2/3/6: REPLACE if excess vs slot9 < own band p1 (from 126),
   broken premise, or forward corr > 0.90 at two looks; slots 1/5/8 stay under the forward exam; slot9 never; ranked
   bench (SB-3 first for slot2). Clear failures only; no real-money rule; no slot changed.
-- 2026-11-02: **Score-only PRs merge daily from the Mac** (`fallback merge-scores`, `ops/merge_scores.py`; launchd 16:45 /
-  22:40 / 23:10 PT weekdays): fed-scores / ai-scores / ai-scores-next400 PRs whose only change is one new dated score
-  file (+ the routine's own inbox line) and that pass main's validator; merge commit pinned to the checked sha; a
-  conflict or any failed check leaves the PR open. Weekly maintenance step 5b stays as the backup.
-- 2026-11-02: **FWD-FED-1 AI Fed reader registered** ([prereg](research/prereg/forward_fed_reader_2026-11.md), family
-  `fwd_fed_reader`): Claude scores each FOMC statement / Chair press conference / minutes (change in tone, rubric
-  1.0); virtual `fed_dial_b1` = B1 × (1 + 0.5 s) for 21 days vs `fed_b1_control`. Evidence C (priced on the day;
-  drift one in-sample WP): likely FAIL by power, kept because it costs no money (~1/10 of the AI analyst's usage).
 - 2026-11-03: **Day labs enter via a late `day` limit on PAPER, not CLS** (paper has no closing auction; execution venue only, no rule changed). [full][d11]
 - 2026-11-03: **Kill-switch flatten and `raise_cash` get a sell-only post-open pass** (never a buy). [full][d11]
 - 2026-11-03: **The post-open pass completes every unfilled leg** (sells first, collar-bounded; simulators unchanged; no exam clock restart). [full][d11]
@@ -287,9 +286,8 @@ his terms are recorded in Decisions 2026-11-19 (start $1k, add by proof, leverag
   docs/history; B4 day-0 close may be the peak.
 - [ ] Review the shadow-test tracking error after ~20 paper sessions. It must be small and
       explained before any live proposal (CLAUDE.md §4).
-- [ ] **Live mode code path (only after G1, before G7):** hook 8 in `docs/GO_LIVE.md` Part F (`--live`, live
-      settings/broker, four-lock check, hard caps) + scaling-playbook scope (GO_LIVE D.4/D.6). [full][o11] Include the catastrophic
-      circuit breaker (Decisions 2026-11-19).
+- [ ] **Live path, still to build before raising capital** (GO_LIVE Part H): monitor + weekly digest reading
+      `reports/live/`, and the live-vs-simulator shadow comparison on the live slot (Part G days 1–30).
 
 ### Ops, monitoring and workflows
 

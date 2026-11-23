@@ -1,12 +1,12 @@
 # Going live: checklist and runbook
 
-> **Status (2026-10-31): NOT live, and not close.** Everything runs on Alpaca *paper* accounts.
-> No live key exists, no live workflow exists, and the code refuses non-paper brokers
-> (`AlpacaBroker`, `LiveEngine`). This document says what has to be true before that changes,
+> **Status (2026-11-22): NOT live.** Everything runs on Alpaca *paper* accounts. The live code path (Part F
+> hook 8 + the circuit breaker) is **built, tested and inactive**: no live key, no `config/live.json`, no approval
+> line and no live workflow exist, and the engine refuses a live broker unless every lock passes (Part H). This document says what has to be true before that changes,
 > who decides what, and how the first month would run. Going live needs **Jeff and Claude to
 > agree** (ISSUES.md → Decisions, CLAUDE.md §3–4).
 
-Part A is for Jeff, in plain English. Part B is the exact gates Claude checks. Parts C–G are the
+Part A is for Jeff, in plain English. Part B is the exact gates Claude checks. Parts C–H are the
 design: key isolation, capital cap, kill switch, first 30 days, and the code still to build.
 
 ---
@@ -213,40 +213,9 @@ no margin, no automatic deposits, so the worst case is bounded by the cap either
 
 ### `live-trade.yml` template (do not commit before go-live)
 
-```yaml
-name: live-trade
-on:
-  schedule:
-    - cron: "55 12 * * 1-5"      # 5 min after paper; script no-ops outside [06:00, 09:25) ET
-    - cron: "55 13 * * 1-5"
-  workflow_dispatch: {}
-permissions: { contents: write }
-concurrency: { group: live-trade, cancel-in-progress: false }
-jobs:
-  live:
-    if: github.ref == 'refs/heads/main' && vars.LIVE_ENABLED == 'yes'
-    runs-on: ubuntu-latest
-    environment: live                     # Option A: env secrets + main-only deployment branch
-    timeout-minutes: 15
-    env:
-      TRADING_MODE: live
-      LIVE_TRADING_APPROVED: "yes"
-      ALPACA_LIVE_API_KEY: ${{ secrets.ALPACA_LIVE_API_KEY }}
-      ALPACA_LIVE_SECRET_KEY: ${{ secrets.ALPACA_LIVE_SECRET_KEY }}
-      LIVE_CAPITAL_CAP: ${{ vars.LIVE_CAPITAL_CAP }}
-      ALPHA_BOT_KILL_SWITCH: ${{ vars.ALPHA_BOT_KILL_SWITCH }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: { python-version: "3.12", cache: pip }
-      - run: pip install -e .
-      # ...check out live-reports into $OUT as paper-trade.yml does...
-      - run: >
-          python -m alpha_bot.execution.live --live --strategy "$(jq -r .strategy config/live.json)"
-          --capital-cap "$LIVE_CAPITAL_CAP" --order-policy collar --execute
-          --state-dir "$OUT/state/live" --report-dir "$OUT/reports/live"
-      # ...commit state/reports to live-reports...
-```
+The template is [`docs/templates/live-trade.yml`](templates/live-trade.yml) (built 2026-11-22, the security-review
+rules above applied; `tests/test_live_path.py` checks them). GitHub never runs it from `docs/`. On go-live day it is
+copied to `.github/workflows/` (Part H). Under Option B it has no `environment:`; with Pro, add `environment: live`.
 
 ---
 
@@ -321,7 +290,7 @@ HALT_SAFE/DEGRADE flags pause trading on bugs automatically and resume when chec
 never flatten. Loss-based pauses don't exist by design (hands-off decision): stop rules are about
 **bugs and tracking**, not P&L.
 
-## Part F: integration hooks in `execution/live.py` (hooks 1–7 done 2026-10-31; hook 8 not built)
+## Part F: integration hooks in `execution/live.py` (hooks 1–7 done 2026-10-31; hook 8 built inactive 2026-11-22)
 
 Why the order policy matters (`execution/orders_policy.py`, results in
 `reports/live_readiness/small_account_and_order_policy.md`): on B1's fill days, a flash crash at the
@@ -368,10 +337,64 @@ buying power hides this, a cash account would reject the last legs.
    test compares like with like.
 7. ✅ Kill-switch `flatten`: collared at 5% with retries (a crash shouldn't turn "flatten" into
    selling at the low; a persistent gap still sells within a session or two).
-8. Live mode, behind every lock in Part C: `--live` flag; `load_live_settings()`; a separate
-   `AlpacaLiveBroker` (the paper `AlpacaBroker` stays paper-only); `LiveEngine` accepts a non-paper
+8. ✅ (built, inactive, 2026-11-22; Part H) Live mode, behind every lock in Part C: `--live` flag; `load_live_settings()`;
+   a separate `AlpacaLiveBroker` (the paper `AlpacaBroker` stays paper-only); `LiveEngine` accepts a non-paper
    broker only when `--live` and all locks pass; `L-` client-id prefix; position-value hard check
-   (Part D.3); halt if the account isn't a cash account or has margin enabled.
+   (Part D.3); halt if the account has margin enabled (account-config check, Part D.4).
+
+## Part H: the live code path (built 2026-11-22, INACTIVE)
+
+**What exists** (all offline-tested on `FakeLiveBroker`, `tests/test_live_path.py`, `tests/property/test_prop_live.py`):
+
+- `python -m alpha_bot.execution.live --live --capital-cap N [--execute]` → `execution/live_mode.py`. It reads only
+  the process environment (never `.env`), and the live spec comes from `config/live.json` plus its paper shadow slot
+  (same strategy, params, symbols, collar). Paper-only flags (`--slot`, `--params`, `--now`, ...) are refused.
+- **Locks, checked before any broker object exists** (`execution/live_locks.py`; any failure → `refused`, nothing
+  else runs): L1 `LIVE_ENABLED=yes`; L2 `config/live.json` valid (`live_enabled: true`, `approved_by: "Jeff"`,
+  `active_cap ≤ capital_cap`, IRA type, pinned `account_number`, growth book ≤ $25k); L2b **Jeff's dated approval
+  line** in ISSUES.md → Decisions (or verbatim in `docs/history/done-*.md` after the pruner moves it), matching the
+  file's date, amount, account type and strategy, with no later `**LIVE TRADING REVOKED (Jeff)**` line; L3
+  `TRADING_MODE=live` + `LIVE_TRADING_APPROVED=yes` inside the `live-trade` workflow on `refs/heads/main` (never
+  the Mac, never another branch: the Option B mitigation in code); L4 both `ALPACA_LIVE_*` keys; and
+  `LIVE_CAPITAL_CAP` = `capital_cap` = the approved amount = `--capital-cap`. Not in a research process.
+  The approval line format (one line, exact): `- <date>: **LIVE TRADING APPROVED (Jeff)**: amount $<cap>;
+  account <roth_ira|traditional_ira|taxable>; strategy <name>; cash-only: yes; co-owner consent: <yes|not
+  applicable>; go.`
+- **Account check before the engine** (`execution/alpaca_live.config_problems`): `max_margin_multiplier` and the
+  account multiplier must be 1, the account ACTIVE, trading not blocked → else `halted`, nothing sent, the next run
+  re-checks. Shorting enabled / fractional trading off are notes (pre-trade validation refuses shorts; Jeff closed
+  the `no_shorting` setting 2026-11-19).
+- **Engine** = the paper engine (reconciliation halt + retry, data integrity, pre-trade validation, idempotent
+  client ids now `L-YYYYMMDD-…`, kill switch, never-borrow clip, post-open pass) + live hooks in `LiveModeEngine`:
+  sizing cap `active_cap`; every session fully checked (no reconcile-only days); cost log on; hard caps on the final
+  order list (collared limits only, `L-` ids, sells ≤ held, buy reserve ≤ cash, post-trade holdings ≤ `capital_cap`
+  × 1.10); a per-order gate re-reading the broker on every order path (morning, post-open, flatten).
+- **Part D.3 as built:** the 1.10 bound is on **post-trade** holdings, not on the morning's marks: market gains
+  above the cap are allowed to sit until the next rebalance trims them to the cap (a marks-based halt would stop a
+  winning book for good); an unplanned buy is caught by reconciliation (halt).
+- **Catastrophic circuit breaker** (`execution/circuit_breaker.py`, ISSUES.md Decisions 2026-11-19; live only, not
+  wired to paper): on each morning run, after-close broker equity (`last_equity`) vs positions × that session's
+  closes + cash; > 2% below, a one-day drop > 25% (unlevered) / > 55% (`book: growth`), or unverifiable → the
+  `CIRCUIT_BREAKER` hold flag (no new orders, nothing liquidated; flatten and the overdraft cure still sell). From
+  the next session each run re-checks: reconciliation passed + Yahoo's closes agree within 2% with the broker and
+  with our closes (+ for a one-day-loss trip, Yahoo confirms the trip day) → flag removed, the skipped trade
+  resumes; else it stays and alerts. A flag the re-check can't read never clears by itself.
+- **Inactive by construction:** `tests/test_live_path.py::test_repository_is_not_armed` fails if `config/live.json`
+  or `.github/workflows/live-trade.yml` exists, or any approval line appears anywhere in the repo's Markdown.
+  (Go-live day removes that test in the same reviewed commit that adds the file and the workflow.) Paper orders are
+  byte-identical to before (golden `tests/fixtures/live_mode_paper_golden.json`).
+
+**What remains for go-live day** (after a passing verdict and G1–G9; in this order):
+
+1. Jeff: open + fund the IRA (direct contribution, the approved amount only), create the live key, paste
+   `ALPACA_LIVE_API_KEY` / `ALPACA_LIVE_SECRET_KEY` as repository secrets, set variables `LIVE_CAPITAL_CAP` and (last)
+   `LIVE_ENABLED=yes`, write the approval line (or tell Claude to write his words verbatim).
+2. Claude, one reviewed commit: `config/live.json` (from the read-only connection check: `account_number`), the
+   workflow copied from `docs/templates/live-trade.yml`, the `vehicles` map, and `test_repository_is_not_armed`
+   turned into "armed exactly as approved".
+3. Day −7 / −1 checks of Part G with `workflow_dispatch` `execute=false` (a live dry run; all locks apply).
+4. Not built yet, needed before raising capital: the monitor and weekly digest reading `reports/live/`, and the
+   live-vs-simulator shadow comparison wired to the live slot (Part G days 1–30).
 
 ## Part G: the first 30 days (rung R1 of the Part D ladder)
 

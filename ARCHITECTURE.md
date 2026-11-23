@@ -41,7 +41,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | Module | Responsibility |
 |---|---|
 | `__init__.py` | Package marker (version). |
-| `config.py` | Settings from env/`.env`. Paper by default; live needs `TRADING_MODE=live` **and** `LIVE_TRADING_APPROVED=yes`; the repr hides keys. |
+| `config.py` | Paper settings from env/`.env` (default); `load_live_settings`: only `ALPACA_LIVE_*` + mode/approval/cap from the process env, never `.env`. Repr hides keys. |
 | `core/types.py` | Shared types: `Timeframe`, `Account` (incl. `order_buying_power`), `Position`, `OrderRequest` (OPG/day, market/limit, client id), `TargetWeights`. |
 
 **Data (`data/`)**: every research loader is point-in-time and refuses the holdout.
@@ -187,23 +187,27 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `portfolio/deployments.py` | Deployment registry `research/deployments.csv` (sha, frozen params, kill rules). |
 | `reports/metrics.py` | Metrics vs the benchmark: CAGR, vol, Sharpe (rf = 0 and excess of T-bills), max DD, alpha/beta. |
 
-**Execution (`execution/`)**: paper only; every order path goes through `ExecutionBroker`.
+**Execution (`execution/`)**: paper; the live path is built but INACTIVE (every lock in `execution/live_locks.py`, GO_LIVE Part F hook 8). Every order path goes through `ExecutionBroker`.
 
 | Module | Responsibility |
 |---|---|
 | `execution/base.py` | `Broker` / `ExecutionBroker` protocols. |
 | `execution/alpaca_broker.py` | `AlpacaBroker`: paper only, paced (`RequestPacer`, ≤ 170 req/min), jittered retries, idempotent ids (client-id look-up after any rejection) … |
-| `execution/fake.py` | `FakeBroker` / `FakeData` for offline tests and failure drills (`margin_multiplier=` reservation model, `api=ApiModel` 429 + latency, `FakeTradingClient`). |
+| `execution/fake.py` | `FakeBroker` / `FakeData` / `FakeLiveBroker` (paper=False) for offline tests and drills (reservation model, `ApiModel` 429 + latency, `FakeTradingClient`). |
+| `execution/alpaca_live.py` | `AlpacaLiveBroker` (live endpoint, only from a `LiveAuthorization`, `L-` ids only) + `config_problems` (margin multiplier 1, account active). |
+| `execution/live_locks.py` | The live locks, pure: `LIVE_ENABLED`, the go-live config file, Jeff's approval line, live workflow on main, live keys, cap agreement → `LiveAuthorization`. |
+| `execution/live_mode.py` | `--live`: locks before any broker call, account check, `LiveModeEngine` (circuit breaker hold, hard caps on the plan, per-order gate). |
+| `execution/circuit_breaker.py` | Live catastrophic breaker (pure): phantom loss > 2% / one-day loss > 25% (55% growth) → `CIRCUIT_BREAKER` hold; next-session re-check. |
 | `execution/live.py` | `LiveEngine` + CLI: daily pre-open paper run per slot (strategy → vehicle map → corporate actions → safeguards → rebalance → buying-power clip → … |
 | `execution/postopen.py` | Post-open pass rules, stdlib only (due whenever the morning sent legs) … |
-| `execution/rebalance.py` | Pure `plan_rebalance`: targets + positions → OPG whole-share + `day` fractional legs (sells first, buys budgeted against them). |
+| `execution/rebalance.py` | Pure `plan_rebalance`: targets + positions → OPG whole-share + `day` fractional legs. |
 | `execution/orders_policy.py` | Pure protective order policy: collared limit orders vs market-on-open. |
 | `execution/safeguards.py` | Bug safeguards: data integrity, pre-trade validation, turnover, reconciliation, idempotency; LOG-only SIC-2 sector concentration. |
 | `execution/corpactions.py` | Corporate actions on held symbols (pure) … |
 | `execution/shadow.py` | Paper shadow test: fills and equity vs the simulator … |
-| `execution/costlog.py` | Per-order cost log: real paper fills vs the modeled cost (slots with `cost_log: true`). |
+| `execution/costlog.py` | Per-order cost log: real fills vs the modeled cost (`cost_log: true`). |
 | `execution/telemetry.py` | Execution telemetry, every slot (observation only) … |
-| `execution/state.py` | Per-strategy JSON state, written atomically; a corrupt file is a typed `StateUnreadable` (fail closed, manual restore). |
+| `execution/state.py` | Per-strategy JSON state, atomic writes; a corrupt file is `StateUnreadable` (fail closed). |
 | `execution/report.py` | Daily report `reports/<slot>/YYYY-MM-DD.{md,json}`. |
 | `execution/slots.py` | Parses and validates `config/paper_slots.yml` (`Slot`, `VirtualSpec`, `SlotsConfig`) … |
 | `execution/vehicles.py` | Pure signal → traded symbol map (`vehicles:` slot option, go-live only): validation, run-time fallback, transitions, `--vehicles-preview` text. |
@@ -222,7 +226,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `monitor/heartbeat.py` | Dead-man checks, safeguard outcome → tier, after-close broker checks. |
 | `monitor/drift.py` | Implementation drift (fills, TE, turnover, cash, weights) and model drift (vol, KS, PSI). |
 | `monitor/tiers.py` | Alert tiers HALT_SAFE / DEGRADE / LOG, alert lifecycle (a same-day re-run with a passing self-test clears its DEGRADE), flag sync. |
-| `monitor/flags.py` | `HALT_SAFE` / `DEGRADE` / `RESYNC` flag files shared with the engine. |
+| `monitor/flags.py` | `HALT_SAFE` / `DEGRADE` / `RESYNC` (+ live `CIRCUIT_BREAKER`) flag files shared with the engine. |
 | `monitor/digest.py` | Weekly plain-English one-pager for Jeff. |
 | `monitor/combined.py` | Root `health.json` and weekly digest over all slots and the virtual leaderboard; LOG alerts from the Friday slot5 fund-closure watch. |
 | `monitor/bands.py` | Expected-range bands: where each slot's live metrics sit vs its pre-2023 bootstrap fan. |
@@ -377,9 +381,9 @@ Versions are locked with hashes in `requirements.txt` (runtime) and `requirement
 | Group | Scripts |
 |---|---|
 | Checks (read-only) | `scripts/go_live_status.py` (G1–G9 table → `reports/golive/status.json`), `scripts/check_connection.py` (Alpaca keys), `scripts/check_live_inputs.py` (live = backtest inputs), `scripts/validate_form4_live.py` (Form 4 feed), `scripts/data_crosscheck.py` (Alpaca vs Yahoo: `dev`, `live`, `scan`), `scripts/liquidity_probe.py`, `scripts/fund_closure_watch.py` (slot5 fund closures, EDGAR FTS) |
-| Cache and table builders | `scripts/build_data_fixes.py` (`dq1` panels), `scripts/build_stock_inputs.py`, `scripts/rebuild_fund_panels.py` (FP1: staleness-fixed DEV fundamentals panels + derived signal caches, originals kept as `*.pre_fp1.pkl`), `scripts/build_delisted.py` (`v2` universe), `scripts/build_events.py`, `scripts/build_monitor_reference.py` (`monitor/reference/`), `scripts/build_expected_bands.py` (`config/expected_bands.json`) |
+| Cache and table builders | `scripts/build_data_fixes.py` (`dq1` panels), `scripts/build_stock_inputs.py`, `scripts/rebuild_fund_panels.py` (FP1 panels), `scripts/build_delisted.py` (`v2` universe), `scripts/build_events.py`, `scripts/build_monitor_reference.py` (`monitor/reference/`), `scripts/build_expected_bands.py` (`config/expected_bands.json`) |
 | Rounds 1–8 trials | `scripts/run_strategy_library.py`, `scripts/validation_round1.py`, `scripts/osap_check.py`, `scripts/run_round2.py`, `scripts/round3_trials.py`, `scripts/round4_trials.py`, `scripts/round4_macro_trials.py`, `scripts/round4_lazy_prices.py`, `scripts/lazy_prices_diagnostics.py`, `scripts/round5_trials.py`, `scripts/round5_core_levered.py`, `scripts/round6_crash_only.py`, `scripts/round7_growth.py`, `scripts/bear_markets_oos.py` (R8-BEAR) |
 | Robustness and reruns | `scripts/robustness_gates.py`, `scripts/robustness_gates_extra.py`, `scripts/longhist_checks.py`, `scripts/slot_audit.py`, `scripts/rerun_stmom_for_audit.py`, `scripts/rerun_stmom_v2.py`, `scripts/rerun_data_fixes.py`, `scripts/rerun_dq1.py` (`dq1` reruns, `kind="rerun"`), `scripts/rerun_fp1.py` (FP1 fundamentals-cache reruns, `kind="rerun"`), `scripts/gp_sue_diagnostics.py` (GP/SUE vs OSAP legs; no trials), `scripts/rerun_band_rf_fixes.py` |
-| Forward exam (G1), slot checkpoints | `scripts/forward_exam.py` (`status` dry run; `verdict`/`review` need `--single-shot`; paper-reports read-only (git archive); log in reports/forward_exam; `golive_verdict` → G1), `scripts/slot_checkpoints.py` (SC-2026-11 KEEP/REPLACE per slot + ranked bench, its prereg; read-only), `scripts/ai_analyst_readout.py` (FWD-AI/FED prereg bars) |
+| Forward exam (G1), slot checkpoints | `scripts/forward_exam.py` (`status` dry run; `verdict`/`review` need `--single-shot`; `golive_verdict` → G1), `scripts/slot_checkpoints.py` (SC-2026-11 KEEP/REPLACE per slot + ranked bench, its prereg; read-only), `scripts/ai_analyst_readout.py` (FWD-AI/FED prereg bars) |
 | Reports (live readiness) | `scripts/stress_rehearsal.py` (`reports/stress/`), `scripts/live_readiness_study.py`, `scripts/scaling_playbook.py`, `scripts/tax_analysis.py` (C6), `scripts/tlh_study.py`, `scripts/outcomes_report.py`, `scripts/levered_tracking_study.py` (slot5), `scripts/smallmid_collar_study.py`, `scripts/execution_vehicle_study.py`, `scripts/regret_profile.py` (G1 rolling trail vs SPY), `scripts/gate_power.py` (G3; no trials) |
-| Explorations ⚗️ | `scripts/intraday_trials.py`, `scripts/intraday_round2.py`, `scripts/run_e1_lgbm.py`, `scripts/explore_events.py`, `scripts/explore_friday_8k.py`, `scripts/explore_pead_8k.py`, `scripts/explore_13f.py`, `scripts/explore_wiki.py`, `scripts/explore_cef_merger_macro.py`, `scripts/explore_freakonomics_r1.py`, `scripts/explore_geo_leadlag.py`, `scripts/explore_smallmid.py`, `scripts/explore_lowvol_top500.py`, `scripts/explore_sector_rs.py`, `scripts/explore_netiss_smallmid.py`, `scripts/c1_factor_etf.py`, `scripts/explore_d8_diversifier_trend.py`, `scripts/explore_tlt_month_end.py`, `scripts/explore_congress.py` (CG-1), `scripts/p7_return_stacking.py`, `scripts/explore_scv1_smallvalue_tilt.py` (SCV-1), `scripts/scv_intl.py` (SCV-INTL; French international loader `academic.load_french_intl`), `scripts/explore_roni_method.py` (RONI-1), `scripts/explore_theme_mom.py` (TM-1), `scripts/explore_eap_8k.py` (EAP-1), `scripts/explore_comment_letters.py` (CL-1), `scripts/explore_news_veto.py` (NS-2), `scripts/superbot_2026_11.py` (SB super-bot family), `scripts/long_history_near_misses.py` (LH), `scripts/tmb_investable.py` (TMB-I; point-in-time caps from SEC filings), `scripts/rq_lottery_veto.py` (LOT-1), `scripts/etf_flow_reversal.py` (EFR-1), `scripts/merger_arb_hold.py` (X-MA-H) |
+| Explorations ⚗️ | `scripts/intraday_trials.py`, `scripts/intraday_round2.py`, `scripts/run_e1_lgbm.py`, `scripts/explore_events.py`, `scripts/explore_friday_8k.py`, `scripts/explore_pead_8k.py`, `scripts/explore_13f.py`, `scripts/explore_wiki.py`, `scripts/explore_cef_merger_macro.py`, `scripts/explore_freakonomics_r1.py`, `scripts/explore_geo_leadlag.py`, `scripts/explore_smallmid.py`, `scripts/explore_lowvol_top500.py`, `scripts/explore_sector_rs.py`, `scripts/explore_netiss_smallmid.py`, `scripts/c1_factor_etf.py`, `scripts/explore_d8_diversifier_trend.py`, `scripts/explore_tlt_month_end.py`, `scripts/explore_congress.py` (CG-1), `scripts/p7_return_stacking.py`, `scripts/explore_scv1_smallvalue_tilt.py` (SCV-1), `scripts/scv_intl.py` (SCV-INTL), `scripts/explore_roni_method.py` (RONI-1), `scripts/explore_theme_mom.py` (TM-1), `scripts/explore_eap_8k.py` (EAP-1), `scripts/explore_comment_letters.py` (CL-1), `scripts/explore_news_veto.py` (NS-2), `scripts/superbot_2026_11.py` (SB super-bot family), `scripts/long_history_near_misses.py` (LH), `scripts/tmb_investable.py` (TMB-I), `scripts/rq_lottery_veto.py` (LOT-1), `scripts/etf_flow_reversal.py` (EFR-1), `scripts/merger_arb_hold.py` (X-MA-H) |
