@@ -4,6 +4,9 @@
   checks and validation (so the monitor can see the trigger clear), but submits nothing.
 - ``DEGRADE``: same effect on the engine (skip the rebalance, retry later). It differs only in how
   the monitor clears it (after 1 clean check instead of 2) and in the health colour (yellow, not red).
+- ``CIRCUIT_BREAKER``: the LIVE account's catastrophic circuit breaker tripped (execution/circuit_breaker.py). Same
+  effect on the engine as HALT_SAFE; written and cleared only by the live engine's automatic re-check, never by
+  the monitor. Paper state dirs never have it.
 - ``RESYNC``: a session had no completed run (missed or late). The next run trades toward the
   current target even if it isn't a rebalance day (reason ``resume``), then the engine deletes it.
 
@@ -21,7 +24,8 @@ from typing import Any
 HALT_FILE = "HALT_SAFE"
 DEGRADE_FILE = "DEGRADE"
 RESYNC_FILE = "RESYNC"
-HOLD_FILES = (("HALT_SAFE", HALT_FILE), ("DEGRADE", DEGRADE_FILE))
+BREAKER_FILE = "CIRCUIT_BREAKER"
+HOLD_FILES = (("CIRCUIT_BREAKER", BREAKER_FILE), ("HALT_SAFE", HALT_FILE), ("DEGRADE", DEGRADE_FILE))
 
 
 def _read(p: Path) -> dict[str, Any]:
@@ -33,7 +37,7 @@ def _read(p: Path) -> dict[str, Any]:
 
 
 def read_hold(state_dir: Path | str) -> dict[str, Any] | None:
-    """The strongest active hold flag, or None. HALT_SAFE wins over DEGRADE."""
+    """The strongest active hold flag, or None. CIRCUIT_BREAKER (live only) wins over HALT_SAFE over DEGRADE."""
     for tier, name in HOLD_FILES:
         p = Path(state_dir) / name
         if p.exists():

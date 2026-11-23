@@ -27,7 +27,8 @@ os.environ.setdefault("ALPHA_BOT_RF_OFFLINE", "1")
 # budget guard's release branch; GITHUB_RUN_ID leaked into reports (2026-11-02). Tests that need one set it with
 # monkeypatch. GITHUB_ACTIONS / CI stay: tests/test_chaos_push.py uses them on purpose to skip its heavy drills.
 CI_ENV_STRIPPED = ("ALPHA_BOT_KILL_SWITCH", "TRADING_MODE", "OUT", "WEEKLY", "COST", "LIVE_TRADING_APPROVED",
-                   "BUDGET_OVERRIDE", "BUDGET_FORCE", "GH_TOKEN", "PAPER_STRATEGY", "PAPER_PARAMS", "PAPER_SYMBOLS")
+                   "BUDGET_OVERRIDE", "BUDGET_FORCE", "GH_TOKEN", "PAPER_STRATEGY", "PAPER_PARAMS", "PAPER_SYMBOLS",
+                   "LIVE_ENABLED", "LIVE_CAPITAL_CAP", "ALPACA_LIVE_API_KEY", "ALPACA_LIVE_SECRET_KEY")
 for _k in list(os.environ):
     if _k in CI_ENV_STRIPPED or ((_k.startswith("GITHUB_") or _k.startswith("RUNNER_"))
                                  and _k not in ("GITHUB_ACTIONS",)):

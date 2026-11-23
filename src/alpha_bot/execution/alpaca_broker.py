@@ -166,15 +166,9 @@ class AlpacaBroker:
                  pace_per_min: int | None = 170, clock: Callable[[], float] = time.monotonic,
                  rng: random.Random | None = None) -> None:
         s = settings or load_settings()
-        if s.mode is not TradingMode.PAPER:
-            raise LiveBrokerRefused("AlpacaBroker is paper-only; live trading is not enabled in this codebase.")
+        self._check_mode(s)
         if client is None:
-            from alpaca.trading.client import TradingClient
-            if not s.api_key or not s.secret_key:
-                raise BrokerError("Missing ALPACA_API_KEY / ALPACA_SECRET_KEY")
-            client = TradingClient(s.api_key, s.secret_key, paper=True, raw_data=True)
-            if hasattr(client, "_retry"):
-                client._retry = 0     # alpaca-py's own 429 retry bypasses the pacer; ours (jittered) replaces it
+            client = self._make_client(s)
         self.client = client
         self.retries = retries
         self.backoff_s = backoff_s
@@ -182,6 +176,20 @@ class AlpacaBroker:
         self._rng = rng or random.Random()
         self.pacer = RequestPacer(pace_per_min, 60.0, clock, sleep) if pace_per_min else None
         self._assets: dict[str, AssetInfo] | None = None
+
+    def _check_mode(self, s: Settings) -> None:
+        if s.mode is not TradingMode.PAPER:
+            raise LiveBrokerRefused("AlpacaBroker is paper-only; the live account uses execution/alpaca_live.py.")
+
+    @staticmethod
+    def _make_client(s: Settings) -> Any:
+        from alpaca.trading.client import TradingClient
+        if not s.api_key or not s.secret_key:
+            raise BrokerError("Missing ALPACA_API_KEY / ALPACA_SECRET_KEY")
+        client = TradingClient(s.api_key, s.secret_key, paper=True, raw_data=True)
+        if hasattr(client, "_retry"):
+            client._retry = 0     # alpaca-py's own 429 retry bypasses the pacer; ours (jittered) replaces it
+        return client
 
     # ------------------------------------------------------------ plumbing
     def _paced(self, fn: Callable[[], T]) -> T:

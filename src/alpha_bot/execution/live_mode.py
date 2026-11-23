@@ -1,0 +1,364 @@
+"""`--live` mode: the daily engine on the LIVE Alpaca account (GO_LIVE Part F hook 8). Built and INACTIVE.
+
+    python -m alpha_bot.execution.live --live --capital-cap "$LIVE_CAPITAL_CAP" [--execute]
+        [--state-dir state/live] [--report-dir reports/live]
+
+Nothing here can run until Jeff arms it (docs/GO_LIVE.md Parts A, C): no `config/live.json`, no approval line, no
+`LIVE_ENABLED`, no live keys and no `live-trade.yml` workflow exist in the repository, and each is required.
+
+One run, in order (a failure at any step stops the run before the next):
+
+1. **Locks** (`live_locks.check_locks`): every lock and the cap agreement, BEFORE any broker object exists.
+2. **Live config** from `config/live.json` + its paper shadow slot (`paper_slot` in config/paper_slots.yml): the same
+   strategy, params, symbols, lookback and collared order policy as paper, plus the live-only settings: client ids
+   ``L-``, the pinned account number, sizing cap = ``active_cap``, every session checked (no reconcile-only days),
+   the cost log on, the vehicle map from `config/live.json`.
+3. **Account configuration** (`alpaca_live.config_problems`): margin multiplier 1, account active, trading not
+   blocked; else refuse (no engine run, nothing sent; the next scheduled run re-checks automatically).
+4. **The engine** (`LiveModeEngine` = `LiveEngine` + live hooks): reconciliation (halts on mismatch, retries next
+   run), data integrity, pre-trade validation (finite weights, caps, long-only, no leverage, turnover), idempotent
+   submission by client id, the kill switch, and:
+   - the **catastrophic circuit breaker** (execution/circuit_breaker.py) after the prices are known;
+   - **hard caps on the final order list** (`_final_order_checks`): collared limit orders only, ``L-`` ids, sells ≤
+     held (no shorts), buys reserve ≤ cash (never borrow), post-trade holdings ≤ ``capital_cap`` × 1.10 (Part D.3);
+   - a **per-order gate** in `_submit` on every order path (morning, post-open pass, flatten), re-reading the
+     broker: limit order, ``L-`` id, sells ≤ held − open sells, buys ≤ min(cash − open buys, buying power), and in
+     the post-open pass post-trade holdings ≤ ``capital_cap`` × 1.10.
+"""
+from __future__ import annotations
+
+import json
+import math
+import os
+from collections.abc import Callable
+from dataclasses import replace
+from datetime import date, datetime
+from pathlib import Path
+from typing import Any
+
+import pandas as pd
+
+from alpha_bot.core.types import OrderRequest
+from alpha_bot.execution import circuit_breaker as cb
+from alpha_bot.execution.live import NY, LiveConfig, LiveEngine
+from alpha_bot.execution.live_locks import LIVE_SLOT, LiveAuthorization, LockReport, check_locks
+from alpha_bot.execution.rebalance import RebalanceConfig
+from alpha_bot.execution.safeguards import Check, SafeguardConfig
+from alpha_bot.monitor.flags import BREAKER_FILE, HOLD_FILES, remove_flag, write_flag
+
+EXPOSURE_TOL = 1.10                     # Part D.3: holdings above capital_cap × 1.10 = something bought too much
+BREAKER_TIER = "CIRCUIT_BREAKER"
+SecondSource = Callable[[list[str], date], "dict[str, pd.Series] | None"]
+
+
+class LiveRefused(RuntimeError):
+    """A live run stopped before the engine (config or account check)."""
+
+
+def yahoo_second_source(symbols: list[str], day: date) -> dict[str, pd.Series] | None:
+    """Recent closes from Yahoo (data/crosscheck.YahooRecent), the independent second price source."""
+    from alpha_bot.data.crosscheck import YahooRecent
+
+    try:
+        got, _errors = YahooRecent().fetch(symbols, "1mo", budget_s=15.0)
+    except Exception:  # noqa: BLE001 - unavailable = not explained (the breaker stays; next session re-checks)
+        return None
+    return {s: df["close"] for s, df in got.items()}
+
+
+def _other_hold(state_dir: Path) -> dict | None:
+    """The monitor's hold (HALT_SAFE / DEGRADE), ignoring the circuit breaker's own flag."""
+    for tier, name in HOLD_FILES:
+        if name == BREAKER_FILE:
+            continue
+        p = Path(state_dir) / name
+        if p.exists():
+            try:
+                info = json.loads(p.read_text() or "{}")
+                info = info if isinstance(info, dict) else {}
+            except (OSError, ValueError):
+                info = {}
+            return {"tier": tier, "alerts": list(info.get("alerts", [])), "since": info.get("since")}
+    return None
+
+
+def _px(x: Any) -> float | None:
+    try:
+        v = float(x)
+    except (TypeError, ValueError):
+        return None
+    return v if math.isfinite(v) and v > 0 else None
+
+
+class LiveModeEngine(LiveEngine):
+    LIVE_CAPABLE = True
+
+    def __init__(self, cfg: LiveConfig, broker, data, log=print, live_auth: LiveAuthorization | None = None,
+                 second_source: SecondSource | None = None) -> None:
+        if getattr(broker, "paper", True):
+            raise RuntimeError("LiveModeEngine runs the live broker only (paper slots use LiveEngine)")
+        super().__init__(cfg, broker, data, log, live_auth=live_auth)
+        assert live_auth is not None
+        self.auth = live_auth
+        self.second_source = second_source or yahoo_second_source
+
+    # -------------------------------------------------------------- circuit breaker
+    def _hold_after_prices(self, state: dict, acct, positions: dict[str, float], prices: dict[str, float],
+                           t: pd.Timestamp, hold: dict | None) -> dict | None:
+        cfg, rep, day = self.cfg, self.report, t.date()
+        hist = cb.read_history(cfg.state_dir)
+        trip = cb.read_trip(cfg.state_dir)
+        info: dict[str, Any] = {"decision_date": str(day)}
+        out = hold
+        if trip is None:
+            v = cb.evaluate(positions, prices, acct.cash, acct.last_equity, cb.prev_equity(hist, day),
+                            self.auth.file.loss_limit)
+            info["verdict"] = v.as_dict()
+            if v.trip:
+                payload = {"since": str(day), "set_by": "circuit_breaker", "reasons": v.reasons,
+                           "alerts": [f"circuit_breaker: {r}" for r in v.reasons],
+                           "snapshot": {"positions": {s: q for s, q in positions.items() if abs(q) > 1e-12},
+                                        "cash": acct.cash, "broker_equity": acct.last_equity,
+                                        "closes": {s: prices.get(s) for s in positions}}, "rechecks": []}
+                if cfg.execute:
+                    write_flag(cfg.state_dir, BREAKER_FILE, payload)
+                self._alert(state, "circuit breaker TRIPPED (new orders halted, nothing liquidated; automatic "
+                                   "re-check next session): " + "; ".join(v.reasons))
+                out = {"tier": BREAKER_TIER, "alerts": payload["alerts"], "since": str(day)}
+            info["status"] = "tripped" if v.trip else "ok"
+        else:
+            symbols = sorted({s for s, q in positions.items() if abs(q) > 1e-12}
+                             | set((trip.get("snapshot") or {}).get("positions") or {}))
+            try:
+                since = date.fromisoformat(str(trip.get("since")))
+            except ValueError:
+                since = None
+            if since is None:
+                ok, notes = False, ["unreadable breaker record: stays halted (delete the flag only after review)"]
+            elif day <= since:
+                ok, notes = False, [f"tripped {since}; the automatic re-check runs from the next session"]
+            else:
+                second = self.second_source(symbols, day) if symbols else {}
+                # reconciled=True: the engine reached this point, so this run's reconciliation passed
+                ok, notes = cb.recheck(trip, today=day, reconciled=True, positions=positions, closes=prices,
+                                       cash=acct.cash, broker_equity=acct.last_equity, second=second)
+            info.update(status="cleared" if ok else "held", since=trip.get("since"), recheck=notes)
+            if ok:
+                if cfg.execute:
+                    remove_flag(cfg.state_dir, BREAKER_FILE)
+                self._alert(state, f"circuit breaker cleared after the re-check (tripped {since}): "
+                                   + "; ".join(notes))
+                out = _other_hold(cfg.state_dir)
+            else:
+                if cfg.execute and since is not None and day > since:
+                    trip.setdefault("rechecks", []).append({"day": str(day), "notes": notes})
+                    trip["rechecks"] = trip["rechecks"][-20:]
+                    write_flag(cfg.state_dir, BREAKER_FILE, trip)
+                    self._alert(state, "circuit breaker still holding: " + "; ".join(notes))
+                out = {"tier": BREAKER_TIER, "alerts": list(trip.get("alerts") or ["circuit_breaker"]),
+                       "since": trip.get("since")}
+        if cfg.execute and acct.last_equity is not None and math.isfinite(acct.last_equity):
+            cb.write_history(cfg.state_dir, hist, day, acct.last_equity)
+        rep["circuit_breaker"] = info
+        rep["monitor_hold"] = out
+        return out
+
+    # -------------------------------------------------------------- hard caps on the plan
+    def _final_order_checks(self, intents: list[tuple], existing: dict, positions: dict[str, float],
+                            prices: dict[str, float], acct) -> list[Check]:
+        cap = self.auth.file.capital_cap
+        bad: list[Check] = []
+        buys: dict[str, float] = {}
+        sells: dict[str, float] = {}
+        reserve = 0.0
+        for cid, o, spec in intents:
+            lp = _px(spec.limit_price)
+            if spec.order_type != "limit" or lp is None:
+                bad.append(Check("live_order_type", False, "abort", f"{cid}: live orders are collared limits",
+                                 o.symbol))
+                continue
+            if not str(cid).startswith("L-"):
+                bad.append(Check("live_client_id", False, "abort", f"{cid}: not a live 'L-' id", o.symbol))
+            if not (math.isfinite(o.qty) and o.qty > 0):
+                bad.append(Check("live_qty", False, "abort", f"{cid}: qty {o.qty}", o.symbol))
+                continue
+            if o.side.value == "buy":
+                buys[o.symbol] = buys.get(o.symbol, 0.0) + o.qty
+                if cid not in existing:
+                    reserve += o.qty * lp
+            else:
+                sells[o.symbol] = sells.get(o.symbol, 0.0) + o.qty
+        for s, q in sells.items():
+            if q > positions.get(s, 0.0) + 1e-9:
+                bad.append(Check("live_long_only", False, "abort", f"sell {q} > held {positions.get(s, 0.0)}", s))
+        if reserve > acct.cash + 0.01:
+            bad.append(Check("live_never_borrow", False, "abort",
+                             f"buys reserve ${reserve:,.2f} at their limits > cash ${acct.cash:,.2f}"))
+        post = 0.0
+        for s in set(positions) | set(buys) | set(sells):
+            q = positions.get(s, 0.0) + buys.get(s, 0.0) - sells.get(s, 0.0)
+            lims = [_px(spec.limit_price) or 0.0 for _c, o, spec in intents if o.symbol == s]
+            post += max(q, 0.0) * max([prices.get(s) or 0.0, *lims])
+        if post > cap * EXPOSURE_TOL:
+            bad.append(Check("live_capital_cap", False, "abort",
+                             f"post-trade holdings ${post:,.2f} > capital_cap ${cap:,.2f} × {EXPOSURE_TOL}"))
+        self.report["live_caps"] = {"capital_cap": cap, "active_cap": self.auth.file.active_cap,
+                                    "post_trade_holdings": post, "buy_reserve": reserve, "cash": acct.cash,
+                                    "ok": not bad}
+        return bad or [Check("live_hard_caps", True, "none", f"post-trade ${post:,.2f} ≤ ${cap * EXPOSURE_TOL:,.2f}")]
+
+    # -------------------------------------------------------------- per-order gate (every order path)
+    def _order_gate(self, req: OrderRequest) -> str | None:
+        if not str(req.client_order_id or "").startswith("L-"):
+            return f"client id {req.client_order_id!r} is not a live 'L-' id"
+        lp = _px(req.limit_price)
+        if req.order_type != "limit" or lp is None:
+            return "live orders are collared limit orders"
+        if not (math.isfinite(req.qty) and req.qty > 0):
+            return f"qty {req.qty}"
+        b = self.broker
+        pos = b.get_positions()
+        open_orders = [o for o in b.get_orders(status="open") if o.client_order_id != req.client_order_id]
+        held = pos[req.symbol].qty if req.symbol in pos else 0.0
+        if req.side.value == "sell":
+            pending = sum(o.qty - o.filled_qty for o in open_orders if o.symbol == req.symbol and o.side == "sell")
+            if req.qty + pending > held + 1e-9:
+                return f"sell {req.qty} + open sells {pending} > held {held} (long-only)"
+            return None
+        acct = b.get_account()
+        open_buys = sum((o.qty - o.filled_qty) * (o.limit_price or 0.0) for o in open_orders if o.side == "buy")
+        need = req.qty * lp
+        avail = acct.cash - open_buys
+        if acct.order_buying_power is not None:
+            avail = min(avail, acct.order_buying_power)
+        if need > avail + 0.01:
+            return f"buy reserves ${need:,.2f} > available ${avail:,.2f} (never borrow)"
+        if self.report.get("phase") == "postopen":
+            mv = sum(p.market_value for p in pos.values())
+            open_sells = sum((o.qty - o.filled_qty) * (o.limit_price or 0.0) for o in open_orders if o.side == "sell")
+            post = mv + open_buys + need - open_sells
+            cap = self.auth.file.capital_cap
+            if post > cap * EXPOSURE_TOL:
+                return f"post-trade holdings ${post:,.2f} > capital_cap ${cap:,.2f} × {EXPOSURE_TOL}"
+        return None
+
+    def _submit(self, req: OrderRequest) -> str:
+        try:
+            why = self._order_gate(req)
+        except Exception as e:  # noqa: BLE001 - can't verify = don't send
+            why = f"gate could not read the broker ({type(e).__name__}: {e})"
+        if why:
+            self.report.setdefault("live_gate_refused", []).append({"client_order_id": req.client_order_id,
+                                                                     "why": why})
+            return f"error: live pre-trade gate refused: {why}"
+        return super()._submit(req)
+
+
+# ====================================================================== wiring
+def live_config(auth: LiveAuthorization, repo: Path, *, execute: bool, state_dir: Path, report_dir: Path,
+                phase: str = "auto", slots_file: Path | None = None) -> LiveConfig:
+    """The live LiveConfig: the paper shadow slot's strategy spec + the live-only settings (module doc, step 2)."""
+    from alpha_bot.execution.slots import load_slots
+    from alpha_bot.execution.vehicles import VehicleConfigError, parse_vehicles
+
+    f = auth.file
+    slot = load_slots(slots_file or repo / "config" / "paper_slots.yml").slot(f.paper_slot)
+    if slot.strategy != f.strategy:
+        raise LiveRefused(f"paper slot {slot.name} runs {slot.strategy!r}, config/live.json says {f.strategy!r}")
+    policy = slot.policy()
+    if policy.mode != "collar":
+        raise LiveRefused(f"paper slot {slot.name} is not collared; live trades collared limit orders only")
+    try:
+        vehicles = parse_vehicles(f.vehicles, "config/live.json vehicles", slot.symbols)
+    except VehicleConfigError as e:
+        raise LiveRefused(str(e)) from None
+    rcfg = RebalanceConfig(order_style=slot.order_style) if slot.order_style not in (None, "opg") else None
+    return LiveConfig(strategy=f.strategy, params=dict(slot.params), execute=execute, order_policy=policy,
+                      symbols=list(slot.symbols) if slot.symbols else None, lookback_sessions=slot.lookback,
+                      fundamentals=slot.fundamentals, capital_cap=f.active_cap, state_dir=Path(state_dir),
+                      report_dir=Path(report_dir), rebalance=rcfg, slot=LIVE_SLOT, expected_account=f.account_number,
+                      universe_band=slot.universe_band, light_off_rebalance=False, cost_log=True,
+                      vehicles=vehicles, phase=phase,
+                      safeguards=replace(SafeguardConfig(), max_turnover=None, max_stock_weight=0.10))
+
+
+def _log(report_dir: Path, status: str, detail: str) -> None:
+    try:
+        p = Path(report_dir) / "runs.log"
+        p.parent.mkdir(parents=True, exist_ok=True)
+        with p.open("a") as fh:
+            fh.write(f"{datetime.now(NY).isoformat(timespec='seconds')} live {status}: {detail}\n")
+    except OSError:
+        pass
+
+
+def run_live(*, env: dict[str, str], repo: Path | str, today: date, cli_cap: float | None, execute: bool,
+             state_dir: Path | str = "state/live", report_dir: Path | str = "reports/live",
+             cli_strategy: str | None = None, phase: str = "auto", cache_dir: str = "data/cache/live",
+             broker_factory: Callable[[LiveAuthorization], Any] | None = None,
+             data_factory: Callable[[LiveAuthorization, Any], Any] | None = None,
+             second_source: SecondSource | None = None, log=print) -> dict[str, Any]:
+    """One live run (module doc). Returns {"status", "locks", ...}; "refused" before any broker call on a lock."""
+    repo, state_dir, report_dir = Path(repo), Path(state_dir), Path(report_dir)
+    locks: LockReport = check_locks(env, repo, today, cli_cap, cli_strategy)
+    out: dict[str, Any] = {"locks": locks.as_dict()}
+    if not locks.ok:
+        why = "; ".join(f"{c.name}: {c.detail}" for c in locks.failed)
+        log(f"[live] REFUSED (no broker call): {why}")
+        _log(report_dir, "refused", why)
+        return {**out, "status": "refused", "reason": why}
+    auth = locks.authorization
+    assert auth is not None
+    try:
+        cfg = live_config(auth, repo, execute=execute, state_dir=state_dir, report_dir=report_dir, phase=phase)
+    except (LiveRefused, Exception) as e:  # noqa: BLE001 - any config problem refuses
+        log(f"[live] REFUSED (config): {e}")
+        _log(report_dir, "refused", f"config: {e}")
+        return {**out, "status": "refused", "reason": f"config: {e}"}
+    if broker_factory is None:
+        from alpha_bot.execution.alpaca_live import AlpacaLiveBroker
+        broker_factory = AlpacaLiveBroker
+    broker = broker_factory(auth)
+    from alpha_bot.execution.alpaca_live import config_problems
+
+    try:
+        acfg, araw = broker.account_configuration()
+        halts, notes = config_problems(acfg, araw)
+    except Exception as e:  # noqa: BLE001
+        halts, notes = [f"account configuration unreadable: {type(e).__name__}: {e}"], []
+    out["account_config"] = {"halts": halts, "notes": notes}
+    for n in notes:
+        log(f"[live] note: {n}")
+    if halts:
+        why = "; ".join(halts)
+        log(f"[live] HALTED (account configuration; nothing sent; the next run re-checks): {why}")
+        _log(report_dir, "halted", f"account configuration: {why}")
+        return {**out, "status": "halted", "reason": why}
+    if data_factory is None:
+        from alpha_bot.data.live import AlpacaLiveData
+
+        def data_factory(a, b):
+            return AlpacaLiveData(a.settings.settings(), cache_dir=cache_dir, broker=b)
+    data = data_factory(auth, broker)
+    rep = LiveModeEngine(cfg, broker, data, log=log, live_auth=auth, second_source=second_source).run()
+    return {**out, **rep}
+
+
+def main_live(a) -> int:
+    """`python -m alpha_bot.execution.live --live ...` (argparse namespace from live.build_parser)."""
+    env = dict(os.environ)      # never .env: live keys are never on the Mac (GO_LIVE Part C)
+    if a.slot or a.params or a.symbols or a.now or getattr(a, "vehicles", None) or a.assume_cash_buying_power:
+        print("[live] REFUSED: --slot/--params/--symbols/--now/--vehicles/--assume-cash-buying-power are paper "
+              "options; the live spec comes from config/live.json")
+        return 2
+    rep = run_live(env=env, repo=Path.cwd(), today=datetime.now(NY).date(), cli_cap=a.capital_cap,
+                   execute=bool(a.execute), state_dir=a.state_dir or "state/live",
+                   report_dir=a.report_dir or "reports/live", cli_strategy=a.strategy, phase=a.phase,
+                   cache_dir=a.cache_dir)
+    print(f"[live] status={rep.get('status')} fill={rep.get('fill_date')} orders={len(rep.get('orders', []))}"
+          + (f" reason={rep.get('reason')}" if rep.get("reason") else ""))
+    if rep.get("status") == "refused":
+        return 2
+    if (rep.get("account_config") or {}).get("halts"):
+        return 3
+    return 1 if rep.get("status") == "error" else 0

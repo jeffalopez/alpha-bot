@@ -1,0 +1,608 @@
+"""Live-path drills (GO_LIVE Part F hook 8, gate G2): FakeBroker with paper=False (`FakeLiveBroker`).
+
+Covers: every lock refused separately (LIVE_ENABLED unset, config/live.json, Jeff's approval line, the live
+workflow, the live keys, the cap agreement) BEFORE any broker call; the hard caps; the circuit breaker (crash
+explained → no halt, phantom loss → halt, resume after an explained re-check, unexplained → stays halted);
+idempotency; paper orders byte-identical (golden); and that the repository itself is inactive (nothing armed).
+"""
+from __future__ import annotations
+
+import json
+from datetime import date, datetime, time
+from pathlib import Path
+
+import pandas as pd
+import pytest
+import yaml
+from test_vehicles import _sig
+from vehicle_scenario import SESSIONS, assets, run_scenario, world
+
+from alpha_bot.config import (
+    LiveSettingsError,
+    LiveTradingNotApproved,
+    TradingMode,
+    load_live_settings,
+    load_settings,
+)
+from alpha_bot.core.types import OrderRequest, Side
+from alpha_bot.execution import circuit_breaker as cb
+from alpha_bot.execution.alpaca_broker import AlpacaBroker, LiveBrokerRefused
+from alpha_bot.execution.alpaca_live import AlpacaLiveBroker, config_problems
+from alpha_bot.execution.fake import FakeBroker, FakeData, FakeLiveBroker
+from alpha_bot.execution.live import LiveConfig, LiveEngine, build_parser
+from alpha_bot.execution.live_locks import (
+    APPROVAL_RE,
+    LiveAuthorization,
+    approval_lines,
+    check_locks,
+)
+from alpha_bot.execution.live_mode import LiveModeEngine, live_config, main_live, run_live
+from alpha_bot.execution.orders_policy import OrderPolicy, OrderSpec
+from alpha_bot.execution.safeguards import cid_prefix
+from alpha_bot.execution.slots import SlotConfigError, parse_slots
+from alpha_bot.execution.state import state_path
+from alpha_bot.monitor.flags import BREAKER_FILE, read_hold
+
+NY = __import__("zoneinfo").ZoneInfo("America/New_York")
+REPO = Path(__file__).resolve().parents[1]
+FIXTURES = Path(__file__).parent / "fixtures"
+TODAY = date(2026, 10, 27)
+APPROVED = date(2026, 10, 20)
+ACCT = "LIVE123"
+STRAT = "test_vehicle_mix"
+DAYS = [date(2026, 10, 27), date(2026, 10, 28), date(2026, 10, 29), date(2026, 10, 30), date(2026, 11, 2),
+        date(2026, 11, 3), date(2026, 11, 4)]
+ENV = {"LIVE_ENABLED": "yes", "TRADING_MODE": "live", "LIVE_TRADING_APPROVED": "yes", "LIVE_CAPITAL_CAP": "1000",
+       "ALPACA_LIVE_API_KEY": "test-key", "ALPACA_LIVE_SECRET_KEY": "test-secret", "GITHUB_ACTIONS": "true",
+       "GITHUB_WORKFLOW": "live-trade", "GITHUB_REF": "refs/heads/main"}
+
+
+def approval(d=APPROVED, amount="1,000", account="roth_ira", strategy=STRAT, consent="not applicable") -> str:
+    return (f"- {d}: **LIVE TRADING APPROVED (Jeff)**: amount ${amount}; account {account}; strategy {strategy}; "
+            f"cash-only: yes; co-owner consent: {consent}; go.")
+
+
+def live_doc(**over) -> dict:
+    doc = {"live_enabled": True, "approved_by": "Jeff", "approval_date": str(APPROVED), "capital_cap": 1000,
+           "active_cap": 1000, "account_type": "roth_ira", "account_number": ACCT, "strategy": STRAT,
+           "paper_slot": "slot1", "book": "unlevered"}
+    doc.update(over)
+    return {k: v for k, v in doc.items() if v is not None}
+
+
+def arm(root: Path, doc: dict | None = None, line: str | None = None, extra_issues: str = "",
+        collar: bool = True) -> Path:
+    (root / "config").mkdir(parents=True, exist_ok=True)
+    if doc is not False:
+        (root / "config" / "live.json").write_text(json.dumps(doc or live_doc()))
+    line = approval() if line is None else line
+    (root / "ISSUES.md").write_text(f"# Issues\n\n## 📌 Decisions made\n\n{line}\n{extra_issues}\n## 📋 Backlog\n")
+    slot = {"role": "champion", "account": "PAX", "strategy": STRAT, "params": {}, "symbols": ["SPY", "BIL"],
+            "key_env": "ALPACA_API_KEY", "secret_env": "ALPACA_SECRET_KEY", "lookback": 320}
+    if collar:
+        slot.update(order_policy="collar", collar_pct=0.02)
+    (root / "config" / "paper_slots.yml").write_text(yaml.safe_dump({"version": 1, "slots": {"slot1": slot}}))
+    return root
+
+
+def never_called(_auth):
+    raise AssertionError("a broker was built although a lock failed")
+
+
+# ====================================================================== locks
+def test_all_locks_pass_gives_an_authorization(tmp_path):
+    rep = check_locks(ENV, arm(tmp_path), TODAY, 1000.0)
+    assert rep.ok, rep.as_dict()
+    assert rep.authorization.file.active_cap == 1000 and rep.authorization.file.account_number == ACCT
+
+
+@pytest.mark.parametrize("drop,lock", [
+    ("LIVE_ENABLED", "L1 LIVE_ENABLED"),                 # Jeff's repo variable unset
+    ("ALPACA_LIVE_API_KEY", "L4 live keys"),
+    ("ALPACA_LIVE_SECRET_KEY", "L4 live keys"),
+    ("TRADING_MODE", "L3 live workflow"),
+    ("LIVE_TRADING_APPROVED", "L3 live workflow"),
+    ("GITHUB_ACTIONS", "L3 live workflow"),              # the Mac (or any non-Actions process)
+    ("GITHUB_WORKFLOW", "L3 live workflow"),
+    ("GITHUB_REF", "L3 live workflow"),
+    ("LIVE_CAPITAL_CAP", "cap agreement"),
+])
+def test_each_env_lock_refuses_alone_before_any_broker_call(tmp_path, drop, lock):
+    env = {k: v for k, v in ENV.items() if k != drop}
+    rep = check_locks(env, arm(tmp_path), TODAY, 1000.0)
+    assert not rep.ok and rep.authorization is None
+    assert lock in {c.name for c in rep.failed}
+    out = run_live(env=env, repo=tmp_path, today=TODAY, cli_cap=1000.0, execute=True,
+                   state_dir=tmp_path / "s", report_dir=tmp_path / "r", broker_factory=never_called)
+    assert out["status"] == "refused"
+    assert "refused" in (tmp_path / "r" / "runs.log").read_text()
+
+
+@pytest.mark.parametrize("env_over", [{"LIVE_ENABLED": "no"}, {"LIVE_ENABLED": "true"}, {"TRADING_MODE": "paper"},
+                                      {"LIVE_TRADING_APPROVED": "no"}, {"GITHUB_REF": "refs/heads/research"},
+                                      {"GITHUB_WORKFLOW": "paper-trade"}, {"ALPACA_LIVE_API_KEY": " "},
+                                      {"ALPHA_BOT_RESEARCH_ONLY": "1"}])
+def test_wrong_lock_values_refuse(tmp_path, env_over):
+    rep = check_locks({**ENV, **env_over}, arm(tmp_path), TODAY, 1000.0)
+    assert not rep.ok and rep.authorization is None
+
+
+def test_missing_config_file_refuses(tmp_path):
+    rep = check_locks(ENV, arm(tmp_path, doc=False), TODAY, 1000.0)
+    assert {c.name for c in rep.failed} >= {"L2 config/live.json", "L2b approval line"}
+    out = run_live(env=ENV, repo=tmp_path, today=TODAY, cli_cap=1000.0, execute=True, state_dir=tmp_path / "s",
+                   report_dir=tmp_path / "r", broker_factory=never_called)
+    assert out["status"] == "refused"
+
+
+@pytest.mark.parametrize("over,why", [
+    ({"live_enabled": False}, "live_enabled"),
+    ({"approved_by": "Claude"}, "approved_by"),
+    ({"active_cap": 2000}, "active_cap"),
+    ({"capital_cap": 0}, "capital_cap"),
+    ({"capital_cap": float("nan")}, "capital_cap"),
+    ({"account_type": "margin"}, "account_type"),
+    ({"account_number": None}, "account_number"),
+    ({"approval_date": "2027-01-01"}, "future"),
+    ({"book": "levered"}, "book"),
+    ({"book": "growth", "capital_cap": 30000, "active_cap": 30000}, "growth"),
+    ({"paper_slot": None}, "paper_slot"),
+])
+def test_invalid_config_file_refuses(tmp_path, over, why):
+    rep = check_locks(ENV, arm(tmp_path, doc=live_doc(**over)), TODAY, 1000.0)
+    bad = {c.name: c.detail for c in rep.failed}
+    assert "L2 config/live.json" in bad and why in bad["L2 config/live.json"]
+
+
+@pytest.mark.parametrize("line,why", [
+    ("", "no approval line"),                                           # Jeff never wrote it
+    (approval(amount="5,000"), "says"),                                 # amount differs from the file
+    (approval(account="taxable"), "says"),
+    (approval(strategy="spy_voltarget"), "says"),
+    (approval(d=date(2026, 10, 21)), "no approval line"),               # another date
+    (approval().replace("; go.", "."), "no approval line"),             # no explicit "go"
+    (approval().replace("(Jeff)", "(Claude)"), "no approval line"),
+    (approval() + "\n" + approval(amount="2,000"), "conflicting"),
+    (approval() + "\n- 2026-10-22: **LIVE TRADING REVOKED (Jeff)**: stop", "revoked"),
+])
+def test_approval_line_lock(tmp_path, line, why):
+    rep = check_locks(ENV, arm(tmp_path, line=line), TODAY, 1000.0)
+    bad = {c.name: c.detail for c in rep.failed}
+    assert "L2b approval line" in bad and why in bad["L2b approval line"], bad
+
+
+def test_approval_line_outside_decisions_does_not_count(tmp_path):
+    root = arm(tmp_path, line="")
+    (root / "ISSUES.md").write_text(f"# Issues\n\n## 📋 Backlog\n\n{approval()}\n\n## 📌 Decisions made\n\n- x\n")
+    assert not check_locks(ENV, root, TODAY, 1000.0).ok
+
+
+def test_approval_line_archived_by_the_pruner_still_counts(tmp_path):
+    root = arm(tmp_path, line="")
+    (root / "docs" / "history").mkdir(parents=True)
+    (root / "docs" / "history" / "done-2026-11.md").write_text(f"### Moved\n\n{approval()}\n")
+    assert check_locks(ENV, root, TODAY, 1000.0).ok
+
+
+@pytest.mark.parametrize("cli_cap,env_cap", [(None, "1000"), (2000.0, "1000"), (1000.0, "2000"), (1000.0, "x")])
+def test_cap_agreement(tmp_path, cli_cap, env_cap):
+    rep = check_locks({**ENV, "LIVE_CAPITAL_CAP": env_cap}, arm(tmp_path), TODAY, cli_cap)
+    assert not rep.ok
+
+
+def test_cli_strategy_must_match(tmp_path):
+    assert not check_locks(ENV, arm(tmp_path), TODAY, 1000.0, cli_strategy="spy_voltarget").ok
+
+
+def test_authorization_cannot_be_forged(tmp_path):
+    rep = check_locks(ENV, arm(tmp_path), TODAY, 1000.0)
+    with pytest.raises(RuntimeError):
+        LiveAuthorization(rep.authorization.file, rep.authorization.settings, ())
+
+
+# ====================================================================== settings / brokers / engine refusal
+def test_live_settings_strict():
+    s = load_live_settings(ENV)
+    assert s.capital_cap == 1000 and "test-key" not in repr(s) and s.settings().mode is TradingMode.LIVE
+    with pytest.raises(LiveTradingNotApproved):
+        load_live_settings({**ENV, "LIVE_TRADING_APPROVED": ""})
+    for bad in ({"TRADING_MODE": "paper"}, {"LIVE_CAPITAL_CAP": "-5"}, {"LIVE_CAPITAL_CAP": "inf"},
+                {"ALPACA_LIVE_SECRET_KEY": ""}):
+        with pytest.raises(LiveSettingsError):
+            load_live_settings({**ENV, **bad})
+
+
+def test_paper_loader_never_reads_live_keys():
+    s = load_settings({"ALPACA_LIVE_API_KEY": "live", "ALPACA_LIVE_SECRET_KEY": "live"})
+    assert s.paper and s.api_key == "" and s.secret_key == ""
+
+
+def test_paper_broker_refuses_live_settings(tmp_path):
+    auth = check_locks(ENV, arm(tmp_path), TODAY, 1000.0).authorization
+    with pytest.raises(LiveBrokerRefused):
+        AlpacaBroker(auth.settings.settings(), client=object())
+
+
+def test_live_broker_needs_authorization_and_live_ids(tmp_path):
+    with pytest.raises(LiveBrokerRefused):
+        AlpacaLiveBroker(None, client=object())
+    auth = check_locks(ENV, arm(tmp_path), TODAY, 1000.0).authorization
+    b = AlpacaLiveBroker(auth, client=object(), pace_per_min=None)
+    assert b.paper is False
+    with pytest.raises(Exception, match="L-"):
+        b.submit_order(OrderRequest("SPY", 1, Side.BUY, "day", "ab-20261102-slot1-x", "limit", 500.0))
+
+
+def test_engine_refuses_a_live_broker_without_the_locks(tmp_path):
+    cfg = LiveConfig(strategy=STRAT, state_dir=tmp_path / "s", report_dir=tmp_path / "r")
+    fb = FakeLiveBroker(cash=1000.0)
+    with pytest.raises(RuntimeError, match="non-paper"):
+        LiveEngine(cfg, fb, FakeData(world()))
+    auth = check_locks(ENV, arm(tmp_path), TODAY, 1000.0).authorization
+    with pytest.raises(RuntimeError, match="non-paper"):          # the paper engine class, even with locks
+        LiveEngine(cfg, fb, FakeData(world()), live_auth=auth)
+    with pytest.raises(RuntimeError, match="refuses this live config"):   # a config the locks did not approve
+        LiveModeEngine(cfg, fb, FakeData(world()), live_auth=auth)
+    good = live_config(auth, tmp_path, execute=True, state_dir=tmp_path / "s", report_dir=tmp_path / "r")
+    for bad in ({"capital_cap": 5000.0}, {"slot": "slot1"}, {"order_policy": OrderPolicy("market")},
+                {"expected_account": "OTHER"}, {"strategy": "buy_and_hold"}, {"light_off_rebalance": True}):
+        with pytest.raises(RuntimeError, match="refuses this live config"):
+            LiveModeEngine(LiveConfig(**{**good.__dict__, **bad}), fb, FakeData(world()), live_auth=auth)
+    with pytest.raises(RuntimeError, match="live broker only"):
+        LiveModeEngine(good, FakeBroker(cash=1000.0), FakeData(world()), live_auth=auth)
+
+
+def test_live_config_copies_the_paper_slot_and_refuses_a_market_slot(tmp_path):
+    auth = check_locks(ENV, arm(tmp_path), TODAY, 1000.0).authorization
+    cfg = live_config(auth, tmp_path, execute=False, state_dir=tmp_path / "s", report_dir=tmp_path / "r")
+    assert (cfg.slot, cfg.capital_cap, cfg.expected_account, cfg.symbols) == ("live", 1000, ACCT, ["SPY", "BIL"])
+    assert cfg.order_policy.mode == "collar" and not cfg.light_off_rebalance
+    auth2 = check_locks(ENV, arm(tmp_path / "m", collar=False), TODAY, 1000.0).authorization
+    out = run_live(env=ENV, repo=tmp_path / "m", today=TODAY, cli_cap=1000.0, execute=True,
+                   state_dir=tmp_path / "s", report_dir=tmp_path / "r", broker_factory=never_called)
+    assert auth2 is not None and out["status"] == "refused" and "collared" in out["reason"]
+
+
+def test_live_cid_prefix_and_reserved_slot_names():
+    assert cid_prefix(date(2027, 5, 10), "spy_voltarget", "live").startswith("L-20270510-")
+    assert cid_prefix(date(2027, 5, 10), "spy_voltarget", "slot1").startswith("ab-20270510-slot1-")
+    base = {"role": "x", "strategy": "buy_and_hold", "key_env": "K1", "secret_env": "S1"}
+    with pytest.raises(SlotConfigError, match="reserved"):
+        parse_slots({"version": 1, "slots": {"live": base}})
+    with pytest.raises(SlotConfigError, match="ALPACA_LIVE"):
+        parse_slots({"version": 1, "slots": {"slot1": {**base, "key_env": "ALPACA_LIVE_API_KEY"}}})
+
+
+@pytest.mark.parametrize("cfg,acct,halt", [
+    ({"max_margin_multiplier": "1"}, {"multiplier": "1", "status": "ACTIVE"}, False),
+    ({"max_margin_multiplier": "4"}, {"multiplier": "1", "status": "ACTIVE"}, True),
+    ({"max_margin_multiplier": "1"}, {"multiplier": "2", "status": "ACTIVE"}, True),
+    ({}, {"multiplier": "1"}, True),
+    ({"max_margin_multiplier": "1"}, {"multiplier": "1", "status": "ACCOUNT_CLOSED"}, True),
+    ({"max_margin_multiplier": "1", "suspend_trade": True}, {"multiplier": "1"}, True),
+    ({"max_margin_multiplier": "1"}, {"multiplier": "1", "trading_blocked": True}, True),
+])
+def test_account_configuration_check(cfg, acct, halt):
+    assert bool(config_problems(cfg, acct)[0]) is halt
+
+
+def test_margin_account_halts_before_the_engine(tmp_path):
+    arm(tmp_path)
+    fb = FakeLiveBroker(cash=1000.0, account_number=ACCT, account_config={"max_margin_multiplier": "4"})
+    out = run_live(env=ENV, repo=tmp_path, today=TODAY, cli_cap=1000.0, execute=True, state_dir=tmp_path / "s",
+                   report_dir=tmp_path / "r", broker_factory=lambda a: fb, data_factory=lambda a, b: FakeData(world()))
+    assert out["status"] == "halted" and fb.submitted == []
+
+
+def test_cli_live_flag_refuses_without_locks(monkeypatch, tmp_path, capsys):
+    monkeypatch.chdir(tmp_path)
+    for k in ENV:
+        monkeypatch.delenv(k, raising=False)
+    a = build_parser().parse_args(["--live", "--capital-cap", "1000", "--execute"])
+    assert a.live and main_live(a) == 2
+    assert "REFUSED" in capsys.readouterr().out
+    a = build_parser().parse_args(["--live", "--slot", "slot1"])
+    assert main_live(a) == 2
+
+
+# ====================================================================== the engine on the fake live account
+class LiveDesk:
+    def __init__(self, tmp: Path, bars=None, cash=1000.0, book="unlevered", second="bars", doc=None, line=None,
+                 **bkw):
+        self.tmp = Path(tmp)
+        self.bars = bars or world()
+        cap = (doc or {}).get("capital_cap", 1000)
+        self.env = {**ENV, "LIVE_CAPITAL_CAP": str(cap)}
+        arm(self.tmp, doc=live_doc(book=book, **(doc or {})), line=line)
+        self.broker = FakeLiveBroker(cash=cash, assets=assets(), account_number=ACCT, **bkw)
+        self.second = second
+        self.cap = float(cap)
+
+    def px(self, d: date, col: str, bars=None) -> dict[str, float]:
+        return {s: float(df[col].loc[:pd.Timestamp(d)].iloc[-1]) for s, df in (bars or self.bars).items()}
+
+    def second_source(self, symbols, day):
+        if self.second is None:
+            return None
+        src = self.bars if self.second == "bars" else self.second
+        return {s: src[s]["close"] for s in symbols if s in src}
+
+    def run(self, d: date, execute=True) -> dict:
+        self.broker.now = datetime.combine(d, time(9, 0), NY)
+        if self.broker.last_equity is None:
+            self.broker.set_close(self.px(max(x for x in SESSIONS if x < d), "close"))
+        return run_live(env=self.env, repo=self.tmp, today=d, cli_cap=self.cap, execute=execute,
+                        state_dir=self.tmp / "state", report_dir=self.tmp / "reports",
+                        broker_factory=lambda a: self.broker, data_factory=lambda a, b: FakeData(self.bars),
+                        second_source=self.second_source, log=None)
+
+    def trade(self, d: date) -> None:
+        self.broker.fill_at_open(self.px(d, "open"), highs=self.px(d, "high"), lows=self.px(d, "low"))
+        self.broker.set_close(self.px(d, "close"))
+
+    def state(self) -> dict:
+        return json.loads(state_path(self.tmp / "state", STRAT).read_text())
+
+
+def crash(bars, day: date, pct: float, symbols=("SPY", "IVV", "VOO")):
+    out = {s: df.copy() for s, df in bars.items()}
+    for s in symbols:
+        m = out[s].index >= pd.Timestamp(day)
+        out[s].loc[m, ["open", "high", "low", "close"]] *= (1 - pct)
+    return out
+
+
+def test_live_run_trades_with_live_ids_inside_the_caps(tmp_path):
+    desk = LiveDesk(tmp_path)
+    rep = desk.run(DAYS[0])
+    assert rep["status"] == "ok", rep.get("error") or rep.get("checks")
+    assert rep["locks"]["ok"] and rep["slot"] == "live"
+    assert desk.broker.submitted and all(o.client_order_id.startswith("L-20261027-") for o in desk.broker.submitted)
+    assert all(o.order_type == "limit" and o.limit_price > 0 for o in desk.broker.submitted)
+    assert rep["live_caps"]["ok"] and rep["live_caps"]["post_trade_holdings"] <= 1000 * 1.10
+    reserve = sum(o.qty * o.limit_price for o in desk.broker.submitted if o.side is Side.BUY)
+    assert reserve <= 1000.0
+    assert rep["circuit_breaker"]["status"] == "ok"
+
+
+def test_sizing_uses_active_cap_when_the_account_holds_more(tmp_path):
+    desk = LiveDesk(tmp_path, cash=5000.0, doc={"capital_cap": 2000, "active_cap": 1500},
+                    line=approval(amount="2,000"))
+    rep = desk.run(DAYS[0])
+    assert rep["status"] == "ok", rep.get("checks")
+    bought = sum(o.qty * o.limit_price for o in desk.broker.submitted if o.side is Side.BUY)
+    assert 1000 < bought <= 1500 * 1.02
+
+
+def test_rerun_is_idempotent(tmp_path):
+    desk = LiveDesk(tmp_path)
+    desk.run(DAYS[0])
+    n = len(desk.broker.submitted)
+    assert desk.run(DAYS[0])["status"] == "noop"                  # already completed today
+    st = desk.state()
+    st.pop("last_completed")                                       # a crash after submission: re-plan the same day
+    state_path(tmp_path / "state", STRAT).write_text(json.dumps(st))
+    rep = desk.run(DAYS[0])
+    assert len(desk.broker.submitted) == n
+    assert all("already submitted" in r["status"] for r in rep["orders"])
+    cids = [o.client_order_id for o in desk.broker.submitted]
+    assert len(cids) == len(set(cids))
+
+
+def test_dry_run_submits_nothing_and_writes_no_breaker_files(tmp_path):
+    desk = LiveDesk(tmp_path)
+    desk.broker.last_equity = 500.0              # would trip
+    rep = desk.run(DAYS[0], execute=False)
+    assert desk.broker.submitted == [] and rep["circuit_breaker"]["status"] == "tripped"
+    assert not (tmp_path / "state" / BREAKER_FILE).exists()
+
+
+def test_kill_switch_halt_applies_live(tmp_path, monkeypatch):
+    monkeypatch.setenv("ALPHA_BOT_KILL_SWITCH", "halt")
+    desk = LiveDesk(tmp_path)
+    rep = desk.run(DAYS[0])
+    assert rep["status"] == "noop" and desk.broker.submitted == []
+
+
+def test_reconciliation_mismatch_halts_live(tmp_path):
+    desk = LiveDesk(tmp_path)
+    desk.run(DAYS[0])
+    desk.trade(DAYS[0])
+    desk.broker.qty["SPY"] = desk.broker.qty.get("SPY", 0.0) + 1      # a position nobody ordered
+    n = len(desk.broker.submitted)
+    rep = desk.run(DAYS[1])
+    assert rep["status"] == "halted" and len(desk.broker.submitted) == n
+
+
+# ---------------------------------------------------------------------- hard caps
+def _spec(sym, side, qty, lp, tif="opg"):
+    return OrderSpec(sym, side, qty, tif, "limit", lp, lp, "w")
+
+
+def _engine(tmp_path, cash=1000.0, positions=None):
+    auth = check_locks(ENV, arm(tmp_path), TODAY, 1000.0).authorization
+    cfg = live_config(auth, tmp_path, execute=True, state_dir=tmp_path / "s", report_dir=tmp_path / "r")
+    fb = FakeLiveBroker(cash=cash, positions=positions or {}, prices={"SPY": 500.0, "BIL": 90.0},
+                        account_number=ACCT, assets=assets())
+    return LiveModeEngine(cfg, fb, FakeData(world()), log=None, live_auth=auth), fb
+
+
+def _intent(cid, sym, side, qty, lp):
+    from alpha_bot.execution.rebalance import PlannedOrder
+    return (cid, PlannedOrder(sym, side, qty, "opg", lp), _spec(sym, side, qty, lp))
+
+
+def test_final_order_checks(tmp_path):
+    eng, fb = _engine(tmp_path, cash=1000.0, positions={"SPY": 1.0})
+    acct = fb.get_account()
+    ok = eng._final_order_checks([_intent("L-1-SPY-bw", "SPY", Side.BUY, 1, 505.0)], {}, {"SPY": 1.0},
+                                 {"SPY": 500.0}, acct)
+    assert all(c.ok for c in ok)
+    cases = [
+        [_intent("L-1-SPY-sw", "SPY", Side.SELL, 2, 495.0)],                   # sells more than held: a short
+        [_intent("L-1-BIL-bw", "BIL", Side.BUY, 12, 91.0)],                     # reserve 1092 > cash 1000
+        [_intent("ab-1-SPY-bw", "SPY", Side.BUY, 1, 505.0)],                    # paper id
+        [("L-1-SPY-bw", _intent("x", "SPY", Side.BUY, 1, 505.0)[1],
+          OrderSpec("SPY", Side.BUY, 1, "opg", "market", None, 500.0))],        # a market order
+    ]
+    for intents in cases:
+        assert any(c.action == "abort" for c in eng._final_order_checks(intents, {}, {"SPY": 1.0},
+                                                                         {"SPY": 500.0, "BIL": 90.0}, acct))
+    eng2, fb2 = _engine(tmp_path / "b", cash=1000.0, positions={"SPY": 2.0})   # holdings already 1000
+    out = eng2._final_order_checks([_intent("L-1-BIL-bw", "BIL", Side.BUY, 2, 91.0)], {}, {"SPY": 2.0},
+                                   {"SPY": 500.0, "BIL": 90.0}, fb2.get_account())
+    assert any(c.name == "live_capital_cap" for c in out)          # 1000 + 182 > 1100
+
+
+def test_per_order_gate(tmp_path):
+    eng, fb = _engine(tmp_path, cash=1000.0, positions={"SPY": 1.0})
+    sub = eng._submit
+    assert sub(OrderRequest("SPY", 2, Side.SELL, "opg", "L-1-SPY-sw", "limit", 495.0)).startswith("error: live")
+    assert sub(OrderRequest("BIL", 20, Side.BUY, "opg", "L-1-BIL-bw", "limit", 91.0)).startswith("error: live")
+    assert sub(OrderRequest("BIL", 1, Side.BUY, "opg", "ab-1-BIL-bw", "limit", 91.0)).startswith("error: live")
+    assert sub(OrderRequest("BIL", 1, Side.BUY, "opg", "L-1-BIL-bm", "market", None)).startswith("error: live")
+    assert fb.submitted == []
+    assert sub(OrderRequest("SPY", 1, Side.SELL, "opg", "L-1-SPY-sw", "limit", 495.0)) == "submitted"
+    assert sub(OrderRequest("SPY", 1, Side.SELL, "opg", "L-1-SPY-s2", "limit", 495.0)).startswith("error: live")
+    assert sub(OrderRequest("BIL", 10, Side.BUY, "opg", "L-1-BIL-bw", "limit", 91.0)) == "submitted"
+    assert sub(OrderRequest("BIL", 1, Side.BUY, "opg", "L-1-BIL-b2", "limit", 91.0)).startswith("error: live")
+    assert len(eng.report["live_gate_refused"]) == 6 and len(fb.submitted) == 2
+
+
+# ---------------------------------------------------------------------- circuit breaker
+def test_breaker_evaluate_units():
+    pos, px = {"SPY": 2.0}, {"SPY": 100.0}
+    assert not cb.evaluate(pos, px, 50.0, 250.0, 250.0, 0.25).trip
+    assert not cb.evaluate(pos, px, 50.0, 245.5, None, 0.25).trip          # 1.8% below: inside the tolerance
+    v = cb.evaluate(pos, px, 50.0, 240.0, None, 0.25)
+    assert v.trip and "phantom" in v.reasons[0]
+    assert not cb.evaluate(pos, px, 50.0, 260.0, None, 0.25).trip          # above our books: not a loss
+    assert cb.evaluate(pos, px, 50.0, 250.0, 340.0, 0.25).trip              # −26.5% one day
+    assert not cb.evaluate(pos, px, 50.0, 250.0, 340.0, 0.55).trip          # growth book limit
+    assert cb.evaluate(pos, {}, 50.0, 250.0, None, 0.25).trip               # unverifiable: fail closed
+    assert cb.evaluate(pos, px, 50.0, None, None, 0.25).trip
+    assert not cb.evaluate({}, {}, 1000.0, 1000.0, None, 0.25).trip         # all cash
+
+
+def _to_rebalance(desk: LiveDesk, upto: date) -> None:
+    for d in DAYS:
+        if d >= upto:
+            return
+        rep = desk.run(d)
+        assert rep["status"] == "ok", (d, rep.get("checks"), rep.get("error"))
+        desk.trade(d)
+
+
+def test_market_crash_explained_does_not_halt(tmp_path):
+    desk = LiveDesk(tmp_path, bars=crash(world(), date(2026, 10, 30), 0.12))     # −12% SPY on 10-30
+    _to_rebalance(desk, date(2026, 11, 3))
+    rep = desk.state()
+    assert not (tmp_path / "state" / BREAKER_FILE).exists() and not rep.get("held")
+    assert desk.state()["last_target"]["fill_date"] == "2026-11-02"            # the rebalance traded
+
+
+def test_phantom_loss_halts_new_orders_then_resumes_after_explained_recheck(tmp_path):
+    desk = LiveDesk(tmp_path)
+    _to_rebalance(desk, date(2026, 11, 2))
+    n = len(desk.broker.submitted)
+    true_eq = desk.broker.last_equity
+    desk.broker.last_equity = true_eq * 0.95                    # the broker says 5% less than holdings × closes
+    rep = desk.run(date(2026, 11, 2))                           # a rebalance day
+    assert rep["status"] == "held" and rep["circuit_breaker"]["status"] == "tripped"
+    assert len(desk.broker.submitted) == n                      # no new orders
+    assert desk.broker.qty and all(q > 0 for q in desk.broker.qty.values())     # nothing liquidated
+    assert read_hold(tmp_path / "state")["tier"] == "CIRCUIT_BREAKER"
+    assert any("TRIPPED" in a["message"] for a in desk.state()["alerts"])
+    desk.trade(date(2026, 11, 2))                               # nothing to fill; the close is consistent again
+    rep = desk.run(date(2026, 11, 3))
+    assert rep["circuit_breaker"]["status"] == "cleared", rep["circuit_breaker"]
+    assert not (tmp_path / "state" / BREAKER_FILE).exists()
+    assert rep["status"] == "ok" and rep["trade_reason"] == "resume" and len(desk.broker.submitted) > n
+
+
+def test_breaker_stays_when_the_second_source_is_missing_or_disagrees(tmp_path):
+    desk = LiveDesk(tmp_path, second=None)
+    _to_rebalance(desk, date(2026, 11, 2))
+    desk.broker.last_equity *= 0.9
+    assert desk.run(date(2026, 11, 2))["status"] == "held"
+    desk.trade(date(2026, 11, 2))
+    n = len(desk.broker.submitted)
+    rep = desk.run(date(2026, 11, 3))
+    assert rep["status"] == "held" and rep["circuit_breaker"]["status"] == "held"
+    assert "unavailable" in " ".join(rep["circuit_breaker"]["recheck"])
+    desk.second = crash(world(), date(2026, 10, 1), -0.10)      # second source 10% higher on SPY: disagrees
+    desk.trade(date(2026, 11, 3))
+    rep = desk.run(date(2026, 11, 4))
+    assert rep["status"] == "held" and len(desk.broker.submitted) == n
+    trip = json.loads((tmp_path / "state" / BREAKER_FILE).read_text())
+    assert len(trip["rechecks"]) == 2
+
+
+def test_postopen_pass_holds_under_the_breaker(tmp_path):
+    desk = LiveDesk(tmp_path)
+    desk.run(DAYS[0])
+    (tmp_path / "state" / BREAKER_FILE).write_text(json.dumps({"since": "2026-10-26", "reasons": ["x"]}))
+    n = len(desk.broker.submitted)
+    desk.broker.fill_at_open({s: p * 1.05 for s, p in desk.px(DAYS[0], "open").items()})     # collars miss
+    desk.broker.now = datetime.combine(DAYS[0], time(9, 50), NY)
+    out = run_live(env=desk.env, repo=tmp_path, today=DAYS[0], cli_cap=1000.0, execute=True,
+                   state_dir=tmp_path / "state", report_dir=tmp_path / "reports", phase="postopen",
+                   broker_factory=lambda a: desk.broker, data_factory=lambda a, b: FakeData(desk.bars),
+                   second_source=desk.second_source, log=None)
+    assert len(desk.broker.submitted) == n and out["status"] == "noop"
+
+
+@pytest.mark.parametrize("book,trips", [("unlevered", True), ("growth", False)])
+def test_one_day_loss_limit_by_book_and_resume_when_confirmed(tmp_path, book, trips):
+    # every fund −38% on 10-30 (inside the ±40% data-integrity bound): the book loses ≈ 37% in one day
+    bars = crash(world(), date(2026, 10, 30), 0.38, symbols=("SPY", "IVV", "VOO", "BIL", "SGOV"))
+    desk = LiveDesk(tmp_path, bars=bars, book=book, doc={"capital_cap": 1000})
+    for d in DAYS[:4]:
+        assert desk.run(d)["status"] == "ok"
+        desk.trade(d)
+    rep = desk.run(date(2026, 11, 2))
+    assert (rep["circuit_breaker"]["status"] == "tripped") is trips
+    assert (rep["status"] == "held") is trips
+    if trips:
+        assert "one-day loss" in " ".join(rep["circuit_breaker"]["verdict"]["reasons"])
+        desk.trade(date(2026, 11, 2))
+        rep = desk.run(date(2026, 11, 3))                      # second source confirms the crash: real prices
+        assert rep["circuit_breaker"]["status"] == "cleared", rep["circuit_breaker"]
+        assert rep["trade_reason"] == "resume"
+
+
+# ====================================================================== paper unchanged + repository inactive
+def test_paper_slot_orders_byte_identical_to_the_pre_live_engine(tmp_path, monkeypatch):
+    """tests/fixtures/live_mode_paper_golden.json = `run_scenario(slot="slot1")` on the engine BEFORE the live
+    code path (main 2ea0d745). The paper engine with the live hooks (no-ops) must reproduce it."""
+    monkeypatch.delenv("GITHUB_RUN_ID", raising=False)
+    golden = _sig(json.loads((FIXTURES / "live_mode_paper_golden.json").read_text()))
+    assert _sig(run_scenario(tmp_path, slot="slot1")) == golden
+
+
+def test_repository_is_not_armed():
+    """Nothing in the repository can trade real money: no live config, no live workflow, no approval line."""
+    assert not (REPO / "config" / "live.json").exists()
+    assert not (REPO / ".github" / "workflows" / "live-trade.yml").exists()
+    issues = (REPO / "ISSUES.md").read_text()
+    hist = [p.read_text(errors="ignore") for p in (REPO / "docs" / "history").glob("done-*.md")]
+    assert approval_lines(issues, hist) == []
+    assert not any(APPROVAL_RE.match(x) for p in REPO.glob("**/*.md") if ".claude" not in p.parts
+                   for x in p.read_text(errors="ignore").splitlines())
+    rep = check_locks(ENV, REPO, date(2030, 1, 1), 1000.0)    # even with every env lock set
+    assert not rep.ok and "L2 config/live.json" in {c.name for c in rep.failed}
+
+
+def test_live_workflow_template_is_inert_and_locked():
+    tpl = REPO / "docs" / "templates" / "live-trade.yml"
+    wf = yaml.safe_load(tpl.read_text())
+    job = wf["jobs"]["live"]
+    assert "refs/heads/main" in job["if"] and "vars.LIVE_ENABLED == 'yes'" in job["if"]
+    assert job["env"]["TRADING_MODE"] == "live"
+    text = tpl.read_text()
+    assert "cache: pip" not in text and "pip install -e ." not in text
+    for step in job["steps"]:
+        if "uses" in step:
+            assert "@" in step["uses"] and len(step["uses"].split("@")[1].split()[0]) == 40, step["uses"]
+        assert "${{" not in step.get("run", ""), step
+    assert "--live" in text and "--capital-cap" in text

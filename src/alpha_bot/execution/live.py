@@ -2,6 +2,8 @@
 
     python -m alpha_bot.execution.live --strategy NAME [--params JSON] [--execute]
     python -m alpha_bot.execution.live --slot slot2 [--root <paper-reports>] [--execute]
+    python -m alpha_bot.execution.live --live --capital-cap N [--execute]   (LIVE account; execution/live_mode.py,
+                                                                             inactive until every lock is armed)
 
 `--slot` reads ``config/paper_slots.yml`` (execution/slots.py): the strategy, params, symbols and
 lookback of that slot, its own key env vars (no fallback to other keys), ``state/<slot>/`` and
@@ -588,9 +590,16 @@ def kill_switch(state_dir: Path) -> str | None:
 
 
 class LiveEngine:
-    def __init__(self, cfg: LiveConfig, broker: ExecutionBroker, data, log=print) -> None:
+    def __init__(self, cfg: LiveConfig, broker: ExecutionBroker, data, log=print, live_auth=None) -> None:
         if not getattr(broker, "paper", False):
-            raise RuntimeError("LiveEngine refuses non-paper brokers")
+            # a live broker only behind every lock (execution/live_locks.py) AND a config those locks approved;
+            # the live hooks (circuit breaker, live pre-trade gate) are in execution/live_mode.LiveModeEngine
+            from alpha_bot.execution.live_locks import LiveAuthorization
+            if not isinstance(live_auth, LiveAuthorization) or not getattr(self, "LIVE_CAPABLE", False):
+                raise RuntimeError("LiveEngine refuses non-paper brokers")
+            bad = live_auth.problems_for(cfg)
+            if bad:
+                raise RuntimeError("LiveEngine refuses this live config: " + "; ".join(bad))
         self.cfg = cfg
         self.broker = broker
         self.data = data
@@ -777,6 +786,7 @@ class LiveEngine:
             rep["status"] = "aborted"
             return self._finish(state, spath, rep, complete=False)
         prices = {s: float(df["close"].loc[:t].iloc[-1]) for s, df in bars.items() if len(df.loc[:t])}
+        hold = self._hold_after_prices(state, acct, positions, prices, t, hold)
 
         self._record_previous_fills(state, prev_fills)
 
@@ -934,6 +944,13 @@ class LiveEngine:
         same_day_clip = bool(lt and lt.get("fill_date") == str(fill_day.date()) and lt.get("bp_clipped"))
         intents = self._defer_legs(state, intents, existing, clip, fill_day)
         po_syms = self._postopen_symbols(lt, clip, reason, fill_day, intents)   # any leg sent: a pass is due
+        extra = self._final_order_checks(intents, existing, positions, prices, acct)    # live only; paper: []
+        if extra:
+            self.checks.extend(extra)
+            if self.checks.aborted:     # refused before any intent is saved or any order sent
+                rep["status"] = "aborted"
+                rep["orders"] = [self._order_row(o, cid, "not submitted (aborted)", spec) for cid, o, spec in intents]
+                return self._finish(state, spath, rep, complete=False)
         error = None
         sent_at: dict[str, tuple] = {}          # telemetry: cid -> (submit time, ack time); observation only
         if cfg.execute:
@@ -1071,6 +1088,19 @@ class LiveEngine:
                 rep["notes"].append("monitor RESYNC flag consumed")
         self._performance(state, acct, positions, prices, t, rcfg)
         return self._finish(state, spath, rep, complete=not error)
+
+    # -------------------------------------------------------------- live hooks (no-ops on paper)
+    LIVE_CAPABLE = False        # only execution/live_mode.LiveModeEngine sets it
+
+    def _hold_after_prices(self, state: dict, acct, positions: dict[str, float], prices: dict[str, float],
+                           t: pd.Timestamp, hold: dict | None) -> dict | None:
+        """The hold to apply from here on. Paper: the monitor's, unchanged (live: + the circuit breaker)."""
+        return hold
+
+    def _final_order_checks(self, intents: list[tuple], existing: dict, positions: dict[str, float],
+                            prices: dict[str, float], acct) -> list[Check]:
+        """Checks on the final order list before anything is saved or sent. Paper: none (live: hard caps)."""
+        return []
 
     # -------------------------------------------------------------- pieces
     def _alert_once(self, state: dict, kind: str, symbol: str, fill_day: pd.Timestamp, msg: str) -> None:
@@ -2386,6 +2416,9 @@ def build_parser() -> argparse.ArgumentParser:
                         "postopen (execution/postopen.py: buy what this morning's budget deferred)")
     p.add_argument("--no-postopen", action="store_true",
                    help="never plan a post-open pass (clipped buys wait for the next run's repair, the old rule)")
+    p.add_argument("--live", action="store_true",
+                   help="the LIVE account (execution/live_mode.py, GO_LIVE Part F hook 8): refuses before any broker "
+                        "call unless every lock in execution/live_locks.py passes")
     return p
 
 
@@ -2476,6 +2509,9 @@ def config_from_args(a: argparse.Namespace, slot=None) -> LiveConfig:
 
 def main(argv: list[str] | None = None) -> int:
     a = build_parser().parse_args(argv)
+    if a.live:      # before .env is read: the live path takes only the process environment
+        from alpha_bot.execution.live_mode import main_live
+        return main_live(a)
     import dotenv
 
     dotenv.load_dotenv(os.path.expanduser("~/alpha-bot/.env"))

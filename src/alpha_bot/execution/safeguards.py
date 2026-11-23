@@ -351,9 +351,15 @@ def strategy_tag(strategy: str) -> str:
     return hashlib.sha1(strategy.encode()).hexdigest()[:6]
 
 
+LIVE_CID_SLOT = "live"     # = live_locks.LIVE_SLOT; a paper slot can't take this name (slots.py)
+
+
 def cid_prefix(fill_date: date, strategy: str, slot: str | None = None) -> str:
     """``ab-YYYYMMDD-<tag>-`` (single account) or ``ab-YYYYMMDD-<slot>-<tag>-`` (paper slots), so ids from
-    different slots can never collide even if two slots run the same strategy."""
+    different slots can never collide even if two slots run the same strategy. The live account (slot ``live``,
+    GO_LIVE Part C.4) uses ``L-YYYYMMDD-<tag>-``."""
+    if slot == LIVE_CID_SLOT:
+        return f"L-{fill_date:%Y%m%d}-{strategy_tag(strategy)}-"
     mid = f"{slot}-" if slot else ""
     return f"ab-{fill_date:%Y%m%d}-{mid}{strategy_tag(strategy)}-"
 

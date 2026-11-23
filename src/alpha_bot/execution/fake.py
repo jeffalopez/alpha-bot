@@ -455,6 +455,30 @@ class FakeBroker:
         return {s: self.assets[s] for s in symbols if s in self.assets}
 
 
+class FakeLiveBroker(FakeBroker):
+    """`FakeBroker` with ``paper = False`` for the live-path drills (tests/test_live_path.py): the account
+    configuration records of `execution/alpaca_live.AlpacaLiveBroker`, and its ``L-`` client-id rule."""
+    paper = False
+
+    def __init__(self, *args, account_config: dict | None = None, account_record: dict | None = None,
+                 **kw) -> None:
+        kw.setdefault("margin_multiplier", 1)
+        super().__init__(*args, **kw)
+        self.account_config = {"max_margin_multiplier": "1", "no_shorting": True, "fractional_trading": True,
+                               "suspend_trade": False, **(account_config or {})}
+        self.account_record = {"multiplier": "1", "status": "ACTIVE", "shorting_enabled": False,
+                               **(account_record or {})}
+
+    def account_configuration(self) -> tuple[dict, dict]:
+        self._maybe_fail("get_account_configurations")
+        return dict(self.account_config), dict(self.account_record)
+
+    def submit_order(self, order: OrderRequest) -> str:
+        if not str(order.client_order_id or "").startswith("L-"):
+            raise BrokerError(f"live orders need an 'L-' client id, got {order.client_order_id!r}", 422)
+        return super().submit_order(order)
+
+
 class FakeTradingClient:
     """alpaca-py `TradingClient(raw_data=True)` look-alike over a `FakeBroker` (raw dicts in, raw dicts out), so
     `AlpacaBroker(settings, client=FakeTradingClient(fb), sleep=fb.sleep, clock=fb.monotonic)` runs the real

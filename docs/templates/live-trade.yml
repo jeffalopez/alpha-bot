@@ -1,0 +1,68 @@
+# TEMPLATE ONLY: GitHub never runs files outside .github/workflows/. Do NOT copy it there before go-live
+# (docs/GO_LIVE.md Part B gates G1-G9 and Jeff's dated approval line; Part H "go-live day"). Copying it alone
+# still trades nothing: the engine refuses unless config/live.json, Jeff's approval line in ISSUES.md,
+# LIVE_ENABLED=yes, LIVE_CAPITAL_CAP and both live key secrets all exist and agree (execution/live_locks.py).
+#
+# Option B (GitHub Free, Jeff 2026-11-19): the live keys are repository secrets. Mitigations: only this file may
+# mention ALPACA_LIVE_ (tests/test_security.py), the job runs only on main with LIVE_ENABLED=yes, the engine checks
+# GITHUB_WORKFLOW/GITHUB_REF itself, and the account holds only the approved amount (no margin, no auto-deposit).
+# With GitHub Pro (Option A, once live capital passes ~$10k) add `environment: live` (main-only deployment branch)
+# and move the two secrets into it.
+#
+# Security (reports/security/2026-11_review.md): actions pinned to commit SHAs, hash-locked install, no pip cache
+# and no cache restore from other workflows, no `${{ }}` inside run blocks.
+name: live-trade
+on:
+  schedule:
+    - cron: "55 12 * * 1-5"       # 5 min after paper; the engine no-ops outside [06:00, 09:25) ET
+  workflow_dispatch:
+    inputs:
+      execute:
+        description: "Submit orders on the LIVE account (otherwise a dry run)"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: live-trade
+  cancel-in-progress: false
+jobs:
+  live:
+    if: github.ref == 'refs/heads/main' && vars.LIVE_ENABLED == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write                 # commits state/reports to the live-reports branch only
+    env:
+      TRADING_MODE: live
+      LIVE_TRADING_APPROVED: "yes"
+      LIVE_ENABLED: ${{ vars.LIVE_ENABLED }}
+      LIVE_CAPITAL_CAP: ${{ vars.LIVE_CAPITAL_CAP }}
+      ALPHA_BOT_KILL_SWITCH: ${{ vars.ALPHA_BOT_KILL_SWITCH }}
+      ALPACA_LIVE_API_KEY: ${{ secrets.ALPACA_LIVE_API_KEY }}
+      ALPACA_LIVE_SECRET_KEY: ${{ secrets.ALPACA_LIVE_SECRET_KEY }}
+      EXECUTE: ${{ github.event_name == 'schedule' || inputs.execute }}
+      OUT: ${{ github.workspace }}/../live-out
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065   # v5.6.0
+        with:
+          python-version: "3.12"
+      - name: Install (hash-locked)
+        run: bash scripts/pip_install.sh
+      - name: Check out live-reports
+        run: |
+          git fetch -q origin live-reports && git worktree add "$OUT" origin/live-reports \
+            || { git worktree add --detach "$OUT" && git -C "$OUT" checkout --orphan live-reports && git -C "$OUT" rm -rfq . || true; }
+      - name: Live run
+        run: |
+          mode=--dry-run; if [ "$EXECUTE" = "true" ]; then mode=--execute; fi
+          python -m alpha_bot.execution.live --live --capital-cap "$LIVE_CAPITAL_CAP" "$mode" \
+            --state-dir "$OUT/state/live" --report-dir "$OUT/reports/live" --cache-dir "$RUNNER_TEMP/live-cache"
+      - name: Commit state and reports to live-reports
+        if: always()
+        run: |
+          cd "$OUT"
+          git add -A state reports 2>/dev/null || true
+          git -c user.name=alpha-bot -c user.email=alpha-bot@users.noreply.github.com commit -qm "live run" || exit 0
+          git push -q origin HEAD:live-reports

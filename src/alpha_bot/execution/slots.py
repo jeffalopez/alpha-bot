@@ -264,8 +264,12 @@ def _parse_slots(doc: dict) -> SlotsConfig:
         for req in ("role", "strategy", "key_env", "secret_env"):
             if not s.get(req) or not isinstance(s[req], str):
                 raise SlotConfigError(f"{where}: missing {req}")
+        if name == "live":
+            raise SlotConfigError(f"{where}: the name 'live' is reserved for the live account (GO_LIVE Part C)")
         if s["key_env"] == s["secret_env"]:
             raise SlotConfigError(f"{where}: key_env and secret_env must differ")
+        if any(s[k].startswith("ALPACA_LIVE_") for k in ("key_env", "secret_env")):
+            raise SlotConfigError(f"{where}: paper slots never read the live key names (ALPACA_LIVE_*)")
         for env_name in (s["key_env"], s["secret_env"]):
             if env_name in seen_env:
                 raise SlotConfigError(f"{where}: {env_name} is already used by {seen_env[env_name]} "
