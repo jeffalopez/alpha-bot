@@ -261,6 +261,10 @@ ADV and p95 trade ≤ 1% of ADV" on today's volumes: B1 ≈ $10M (BIL), R4-1 ≈
 ≈ $195k/day with a 19/99 bps median/p90 spread and an empty opening auction; TYD ≈ $490k/day). Lifting R7-1's
 ceiling needs a new pre-registration, not an execution tweak.
 
+**Pace from INTL-R (2026-11-22, pre-set mapping, never an exam input; [results](../research/results/intl_robustness_2026-11.md)):**
+R4-1 and R7-1 held up on 12 untested foreign markets → ladder as written; B1 was MIXED (shallower DD 12/12,
+Sharpe vs local market only 4/12) → B1's minimum time at every rung from R2 upward is doubled (3 → 6 months, 6 → 12).
+
 **Promote (all must hold over the rung; Claude checks, records evidence in ISSUES.md, asks Jeff):** P1 time at rung;
 P2 live vs simulator TE ≤ 100 bps, cumulative gap ±0.50%, no 5-session break; P3 mean fill slippage vs the open
 ≤ 5 bps on legs with ≥ $100M ADV (≤ the per-symbol model on thinner legs), every fill worse than 25 bps explained;
