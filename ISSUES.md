@@ -21,6 +21,9 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 ## 📌 Decisions made
 
+- 2026-11-22: **Daily research engineer paused until the May 2027 exam** (inbox `- PAUSED:` line) to save Claude usage;
+  its queue has nothing to run under the no-new-modules decision. AI analyst/Fed reader, weekly review and scout keep running.
+
 - 2026-11-22: **Weekly review 11-20 (catch-up) + fix** (maintenance): [review](research/reviews/weekly_2026-11-20.md);
   all 7 open alerts LOG and explained (no code cause). Fixed: report `paper_return` used the pre-open extended-hours
   `acct.equity` vs a close-to-close SPY return (11-20 leaderboard ~0.8 pp low; control noise −0.64%, not −1.46%);
@@ -226,6 +229,8 @@ his terms are recorded in Decisions 2026-11-19 (start $1k, add by proof, leverag
   Gap analysis → `research/topics/gap-analysis-2026-11.md`: top items goal/regret profile, IRA on Alpaca, gate power (✅ G3 2026-11-18), execution pilot.
 
 ### Research inbox (the research engineer adds one line per result; the main session removes it on merge/drop)
+
+- PAUSED: no new research modules until the May 2027 forward exam (Jeff 2026-11-19); saves daily Claude usage. Remove this line to resume.
 
 - 2026-11-02: first engineer run (PR #1, rerun-r3-1-spy-carver) was blocked by a queue test that rejected an empty queue;
   test fixed on main, the routine resumes the branch on its next run.
