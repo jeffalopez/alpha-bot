@@ -508,6 +508,28 @@ virtual:
       symbols: [SPY, BIL]
       lookback: 320
       start: next_session
+    # FWD-BENCH (research/prereg/forward_bench_2026-11.md): three already-built near misses (failed only a significance
+    # or a drawdown bar in their backtests), frozen at their tested specs (cash = BIL, the backtests' CASH), forward
+    # only. Verdict at session 504 (2028-11-30) vs SPY and the same-risk SPY+BIL mix; not bench-eligible before a PASS.
+    # First decision = Mon 2026-11-30 close → first simulated fill Tue 12-01 open (future when this was merged).
+    bench_qqq_voltarget:               # MOM-QQQ: B1's frozen rule on QQQ (FAIL only on SPA p 0.18)
+      strategy: qqq_voltarget
+      params: {cash_symbol: BIL}       # σ* 0.16, vol window 20, band 0.10, symbol QQQ: strategy defaults
+      symbols: [QQQ, BIL]
+      lookback: 320                    # B1's own lookback
+      start: "2026-11-30"
+    bench_spy_crash_only:              # R6-1: 100% SPY unless 20-day vol > 25%, then 20%/σ̂ (FAIL only on DD ≤ 0.8× SPY)
+      strategy: spy_crash_only
+      params: {cash_symbol: BIL}       # v_hi 0.25, v_target 0.20, vol window 20, band 0.10: strategy defaults
+      symbols: [SPY, BIL]
+      lookback: 320
+      start: "2026-11-30"
+    bench_gem_dual_mom:                # GEM dual momentum: SPY vs BIL, then SPY vs EFA, else AGG; monthly (FAIL on SPA)
+      strategy: gem_dual_mom
+      params: {cash_symbol: BIL}       # lookback 252, SPY / EFA / AGG: strategy defaults
+      symbols: [SPY, EFA, AGG, BIL]
+      lookback: 400                    # 252-day returns at each month-end need ≥ 253 rows
+      start: "2026-11-30"
   # FWD-0 slot5 cost check: each R7-1 leveraged ETF vs m x underlying - (m-1) x T-bill (BIL) - fee, daily
   # (reports/virtual/financing_gap/; multiples and fees from data/levered.py FUNDS). Information only.
   financing_gap:
