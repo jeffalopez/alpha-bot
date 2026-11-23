@@ -111,6 +111,7 @@
     "max_retries": 3,
     "mode": "collar"
    },
+   "postopen": true,
    "reason": "rebalance_day",
    "trade": true,
    "weights": {
@@ -141,21 +142,41 @@
  },
  "last_completed": "2026-11-23",
  "last_target": {
-  "bp_clipped": true,
+  "bp_clipped": false,
   "complete": false,
   "decision_date": "2026-11-20",
   "fill_date": "2026-11-23",
   "partial_repairs": 0,
   "postopen": {
+   "at": "2026-11-23T09:45:26-05:00",
+   "budget": 33604.24445,
+   "clipped": false,
+   "orders": [
+    "ab-20261123-slot8-028f07-BIL-bp",
+    "ab-20261123-slot8-028f07-DBC-bp",
+    "ab-20261123-slot8-028f07-SPY-sp"
+   ],
    "sells": [
     "SPY"
    ],
-   "status": "due",
+   "skipped": [
+    {
+     "collar_pct": 0.02,
+     "current": 98.63499999999999,
+     "prior_close": 96.14,
+     "qty": 33.366401,
+     "reason": "price 98.6350 is above the original collar limit 98.0600 (prior close 96.1400 + 2.0%): not chasing the gap",
+     "side": "buy",
+     "symbol": "EFA"
+    }
+   ],
+   "status": "submitted",
    "symbols": [
     "BIL",
     "DBC",
     "EFA"
-   ]
+   ],
+   "why": null
   },
   "reason": "rebalance_day",
   "repair_attempts": 0,
@@ -197,14 +218,41 @@
   },
   "fill_date": "2026-11-23",
   "orders": {
+   "ab-20261123-slot8-028f07-BIL-bp": {
+    "current_price": 91.60499999999999,
+    "leg": "p",
+    "limit_price": 93.42,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 91.59,
+    "qty": 205.360992,
+    "side": "buy",
+    "symbol": "BIL",
+    "tif": "day"
+   },
    "ab-20261123-slot8-028f07-BIL-bw": {
     "leg": "w",
     "limit_price": 93.42,
     "order_type": "limit",
     "qty": 102.0,
     "side": "buy",
+    "superseded_by": "ab-20261123-slot8-028f07-BIL-bp",
     "symbol": "BIL",
     "tif": "opg"
+   },
+   "ab-20261123-slot8-028f07-DBC-bp": {
+    "current_price": 29.435000000000002,
+    "leg": "p",
+    "limit_price": 29.9,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 29.32,
+    "qty": 67.898187,
+    "side": "buy",
+    "symbol": "DBC",
+    "tif": "day"
    },
    "ab-20261123-slot8-028f07-DBC-bw": {
     "leg": "w",
@@ -212,6 +260,7 @@
     "order_type": "limit",
     "qty": 33.0,
     "side": "buy",
+    "superseded_by": "ab-20261123-slot8-028f07-DBC-bp",
     "symbol": "DBC",
     "tif": "opg"
    },
@@ -233,12 +282,26 @@
     "symbol": "SPY",
     "tif": "day"
    },
+   "ab-20261123-slot8-028f07-SPY-sp": {
+    "current_price": 718.2149999999999,
+    "leg": "p",
+    "limit_price": 703.86,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 689.81,
+    "qty": 28.982762,
+    "side": "sell",
+    "symbol": "SPY",
+    "tif": "day"
+   },
    "ab-20261123-slot8-028f07-SPY-sw": {
     "leg": "w",
     "limit_price": 676.02,
     "order_type": "limit",
     "qty": 29.0,
     "side": "sell",
+    "superseded_by": "ab-20261123-slot8-028f07-SPY-sp",
     "symbol": "SPY",
     "tif": "opg"
    }
