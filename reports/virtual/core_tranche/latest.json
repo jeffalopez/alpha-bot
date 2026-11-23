@@ -1,34 +1,34 @@
 {
- "generated_at": "2026-11-20T09:12:32-05:00",
+ "generated_at": "2026-11-23T09:12:35-05:00",
  "kind": "strategy",
- "last_decision_date": "2026-11-19",
+ "last_decision_date": "2026-11-20",
  "last_target": {
-  "decision_date": "2026-11-17",
-  "fill_date": "2026-11-18",
+  "decision_date": "2026-11-20",
+  "fill_date": "2026-11-23",
   "weights": {
-   "BIL": 0.5029437366770624,
-   "DBC": 0.04388722564123446,
-   "EFA": 0.04847066165770109,
-   "SPY": 0.40469837602400205
+   "BIL": 0.5729404283330269,
+   "DBC": 0.04714752329712085,
+   "EFA": 0.033082811138726735,
+   "SPY": 0.3468292372311255
   }
  },
  "metrics": {
-  "days": 14,
-  "equity": 96360.78550904247,
-  "excess_vs_spy": 0.016339025365129656,
+  "days": 15,
+  "equity": 94822.36341264247,
+  "excess_vs_spy": 0.03543847560210367,
   "first": "2026-10-30",
-  "last": "2026-11-19",
-  "max_drawdown": -0.0412311411089491,
-  "return": -0.03639214490957532,
+  "last": "2026-11-20",
+  "max_drawdown": -0.05653810638602019,
+  "return": -0.05177636587357526,
   "sharpe": null,
-  "spy_max_drawdown": -0.06643105854122922,
-  "spy_return": -0.052731170274704975,
-  "vol_annualized": 0.1599882073274217
+  "spy_max_drawdown": -0.10041600918089233,
+  "spy_return": -0.08721484147567893,
+  "vol_annualized": 0.16361641209605854
  },
  "name": "core_tranche",
  "start": "2026-10-30",
  "strategy": "core_tranche",
- "through": "2026-11-19",
- "trades": 6,
+ "through": "2026-11-20",
+ "trades": 7,
  "waiting": null
 }

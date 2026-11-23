@@ -2,16 +2,16 @@
 
 - Started at the close of **2026-10-30** with $100,000 of virtual cash; fills at the next open with 5 bps slippage; no broker account.
 - Params: `{}` · symbols SPY, BIL · signal inputs VIX
-- Data through 2026-11-19; last decision close 2026-11-18
-- Waiting for data on 2026-11-19: VIX (catches up next run)
+- Data through 2026-11-20; last decision close 2026-11-19
+- Waiting for data on 2026-11-20: VIX (catches up next run)
 
 | | Strategy | SPY |
 |---|---:|---:|
-| Return since start | -5.73% | -5.27% |
-| Worst drop from a high | -6.58% | -6.64% |
-| Volatility (annualized) | +26.66% | |
+| Return since start | -9.13% | -8.72% |
+| Worst drop from a high | -9.95% | -10.04% |
+| Volatility (annualized) | +28.84% | |
 
-Trading days simulated: 14.
+Trading days simulated: 15.
 
 ## Current target (decided 2026-10-30, filled 2026-11-02)
 

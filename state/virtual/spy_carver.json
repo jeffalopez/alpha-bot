@@ -29,17 +29,27 @@
     "BIL": 0.4919385797899736,
     "SPY": 0.5080614202100264
    }
+  },
+  {
+   "decision_date": "2026-11-20",
+   "fill_date": "2026-11-23",
+   "reason": "rebalance_day",
+   "trade": true,
+   "weights": {
+    "BIL": 0.6385111244144434,
+    "SPY": 0.36148887558555665
+   }
   }
  ],
  "initial_equity": 100000.0,
  "inputs": [],
- "last_decision_date": "2026-11-19",
+ "last_decision_date": "2026-11-20",
  "last_target": {
-  "decision_date": "2026-11-16",
-  "fill_date": "2026-11-17",
+  "decision_date": "2026-11-20",
+  "fill_date": "2026-11-23",
   "weights": {
-   "BIL": 0.4919385797899736,
-   "SPY": 0.5080614202100264
+   "BIL": 0.6385111244144434,
+   "SPY": 0.36148887558555665
   }
  },
  "lookback": 1000,
@@ -55,7 +65,7 @@
   "SPY",
   "BIL"
  ],
- "through": "2026-11-19",
+ "through": "2026-11-20",
  "version": 1,
  "waiting": null
 }
