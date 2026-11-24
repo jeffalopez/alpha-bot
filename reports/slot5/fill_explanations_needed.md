@@ -11,3 +11,4 @@ Every fill worse than 25 bps vs the official open must be explained in writing: 
 | 2026-11-17 | ab-20261117-slot5-69cbf9-EFO-sp | EFO | sell | 67.81 | 68.32 | 74.649 | 289.557 | yes |
 | 2026-11-18 | ab-20261118-slot5-69cbf9-EFO-sf | EFO | sell | 65.866 | 66.88 | 151.615 | 720.909 | **no** |
 | 2026-11-18 | ab-20261118-slot5-69cbf9-EFO-sp | EFO | sell | 64.84 | 66.88 | 305.024 | 410.876 | **no** |
+| 2026-11-23 | ab-20261123-slot5-69cbf9-EFO-sp | EFO | sell | 62.66 | 63.26 | 94.847 | 331.701 | **no** |
