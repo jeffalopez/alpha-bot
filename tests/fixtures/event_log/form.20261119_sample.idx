@@ -1,0 +1,27 @@
+Description:           Daily Index of EDGAR Dissemination Feed by Form Type
+Last Data Received:    Nov 19, 2026
+Comments:              webmaster@sec.gov
+Anonymous FTP:         ftp://ftp.sec.gov/edgar/
+ 
+ 
+ 
+ 
+Form Type   Company Name                                                  CIK
+      Date Filed  File Name
+---------------------------------------------------------------------------------------------------------------------------------------------
+424B4            Anthropic, PBC                                                2130357     20261119    edgar/data/2130357/0001628280-26-074944.txt                                                
+424B4            Eastern International Ltd.                                    2013320     20261119    edgar/data/2013320/0001493152-26-053278.txt                                                
+424B4            Medline Inc.                                                  2046386     20261119    edgar/data/2046386/0001193125-26-468586.txt                                                
+8-K/A            Covista Inc.                                                  730464      20261119    edgar/data/730464/0000730464-26-000096.txt                                                
+8-K/A            Cytosorbents Corp                                             1175151     20261119    edgar/data/1175151/0001104659-26-129936.txt                                                
+8-K/A            FRACTYL HEALTH, INC.                                          1572616     20261119    edgar/data/1572616/0001193125-26-468664.txt                                                
+8-K/A            IMMUCELL CORP /DE/                                            811641      20261119    edgar/data/811641/0001437749-26-037731.txt                                                
+8-K/A            LISATA THERAPEUTICS, INC.                                     320017      20261119    edgar/data/320017/0001140361-26-044916.txt                                                
+8-K              BERKSHIRE HATHAWAY INC                                        1067983     20261119    edgar/data/1067983/0001193125-26-468549.txt                                                
+8-K              INTERNATIONAL BUSINESS MACHINES CORP                          51143       20261119    edgar/data/51143/0001104659-26-130189.txt                                                
+8-K              Walmart Inc.                                                  104169      20261119    edgar/data/104169/0000104169-26-000168.txt                                                
+8-K              ACCURAY INC                                                   1138723     20261119    edgar/data/1138723/0001437749-26-037717.txt                                                
+8-K              AETERNUM RESOURCES, INC.                                      764630      20261119    edgar/data/764630/0001493152-26-053307.txt                                                
+8-K              AIR INDUSTRIES GROUP                                          1009891     20261119    edgar/data/1009891/0001213900-26-122096.txt                                                
+10-Q             Bath & Body Works, Inc.                                       701985      20261119    edgar/data/701985/0000701985-26-000033.txt                                                
+10-Q             BioNexus Gene Lab Corp                                        1737523     20261119    edgar/data/1737523/0001477932-26-007192.txt                                                

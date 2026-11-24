@@ -807,13 +807,15 @@ def test_monitor_workflow_combines_after_slots():
     comb = wf["jobs"]["combined"]
     assert comb["needs"] == ["selftest", "slots"] and "always()" in comb["if"]
     # since 2026-11-18 (slot4's lab monitor moved to `slots`) the budget / combined / external-data archive steps
-    # share no job with a monitor's keys; the only key is the G10 options archive's: slot4's own pair renamed for the
-    # data reader, in that one step (tests/test_security.py)
+    # share no job with a monitor's keys; the only key is slot4's own pair renamed for the data reader, in the G10
+    # options archive step and the FWD-EVENTS event-log step (2026-11-24) only (tests/test_security.py)
     assert "env" not in comb
     keyed = [s for s in comb["steps"] if "secrets." in str(s.get("env", {}))]
-    assert len(keyed) == 1 and keyed[0]["env"] == {"ALPACA_DATA_API_KEY": "${{ secrets.ALPACA_PAPER4_API_KEY }}",
-                                                   "ALPACA_DATA_SECRET_KEY": "${{ secrets.ALPACA_PAPER4_SECRET_KEY }}"}
+    assert len(keyed) == 2 and all(k["env"] == {"ALPACA_DATA_API_KEY": "${{ secrets.ALPACA_PAPER4_API_KEY }}",
+                                                "ALPACA_DATA_SECRET_KEY": "${{ secrets.ALPACA_PAPER4_SECRET_KEY }}"}
+                                   for k in keyed)
     assert "alpha_bot.data.forward_archive run" in keyed[0]["run"] and "--sources options" in keyed[0]["run"]
+    assert "alpha_bot.research.event_log run" in keyed[1]["run"]
     runs = [s.get("run", "") for s in comb["steps"]]
     i_bud = next(i for i, r in enumerate(runs) if "alpha_bot.ops.budget refresh" in r)
     i_comb = next(i for i, r in enumerate(runs) if "alpha_bot.monitor.combined" in r)
