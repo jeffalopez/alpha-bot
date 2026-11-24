@@ -16,6 +16,13 @@ before `src/alpha_bot/research/event_log.py`). Nothing below may change after a 
 Amendments must be dated, made before 2026-12-01, and may only make bars stricter or the event filters narrower.
 Allowed under the 2026-11-24 decision (ISSUES.md: forward-only, simulated, pre-registered tests may be added any time).
 
+**Amendment 2026-11-24 (parser wording only; before the recorder ran or any event was recorded; no price seen):**
+writing the 424B4 parser on four pre-window November 2026 texts (Medline, Janus Living, Anthropic, reAlpha; text
+only) showed other standard wordings, so §2.3 reads: the share-count phrase is "… outstanding (immediately)
+after / following / upon (the) completion of this offering"; each class's **first** figure counts even if tiny; an
+unlabelled figure is dropped when class-labelled ones exist (no double count); the prospectus date also reads
+"Prospectus dated Month D, YYYY" (never "preliminary"). Thresholds, windows and bars are unchanged.
+
 **Results seen so far:** none for these rules. Background only (no test of these specs ever ran here):
 `research/topics/news-shocks.md` (top-500 short-term reversal dead after 2016; DEV names vetoed after a news shock
 rebounded ≈ +1% CAR60) and `research/topics/behavioral-psychology.md` → *IPO event plays* (2026-11-24: lockup,

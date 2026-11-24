@@ -138,6 +138,10 @@ Grades: literature letters per RESEARCH.md → Research quality standard. "LC LO
   pre-registered forward log, not a strategy. Sources: [Field-Hanka](https://ideas.repec.org/a/bla/jfinan/v56y2001i2p471-500.html),
   [BJR 2003](https://ideas.repec.org/a/bla/jfinan/v58y2003i1p1-36.html), [Ritter 2004](https://site.warrington.ufl.edu/ritter/files/2016/01/The-IPO-Quiet-Period-Revisited-2004-02.pdf),
   [Nasdaq fast entry](https://nasdaq.com/articles/new-fast-tracks-account-older-company-ipos), [S&P decision](https://wtop.com/business-finance/2026/06/operator-of-sp-500-decides-against-fast-tracking-megacap-ipos-into-its-stock-indexes/).
+  ✎ 2026-11-24: registered as a forward-only log from 2026-12-01 (US IPOs ≥ $1 bn first-day cap via EDGAR 424B4:
+  quiet-period CAR5, lockup CAR(−5,+5) avoid signal, CRSP/Nasdaq-100 fast-entry windows descriptive; verdict
+  2028-11-30) → [FWD-EVENTS prereg](../prereg/fwd_events_2026-11.md). Parser note: 424B4 lockups vary (75/90/365
+  days in 3 Nov 2026 filings), so the 180-day default is a fallback only.
 
 ### Limited attention and salience (rows 11–16)
 - Cosemans-Frehen's measure (ST) is the gap between a salience-weighted and an equal-weighted average of last month's
