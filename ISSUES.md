@@ -21,6 +21,16 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 ## 📌 Decisions made
 
+- 2026-11-24: Jeff: continual improvement at every opportunity. Forward-only, simulated, pre-registered tests (no orders,
+  no real money, no backtest selection) may be added any time; the 'no new modules until May 2027' hold applies only to
+  backtest-designed strategies headed for paper slots or real money.
+
+- 2026-11-24: **FWD-EVENTS forward event log registered** (Claude; [prereg](research/prereg/fwd_events_2026-11.md), written
+  before any event is recorded): (A) top-100 one-day drops ≤ −8% → simulated buy next open, CAR60 vs SPY; (B) US IPOs
+  ≥ $1 bn first-day cap (EDGAR 424B4): quiet-period CAR5, lockup CAR(−5,+5) as an avoid signal, index fast-entry windows
+  (descriptive). Counting from 2026-12-01; first look 2027-12-01 (KILL only), verdict 2028-11-30; a PASS = candidate
+  for a separate strategy prereg only. No orders, no slot change; ≈ seconds/day in the monitor.
+
 - 2026-11-24: IPO event plays researched (Jeff's ask; fresh search → research/topics/behavioral-psychology.md):
   lockup expiry, quiet-period end, index fast entry are real but old/decayed evidence; candidate for a forward-only log only.
 
