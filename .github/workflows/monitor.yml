@@ -24,7 +24,7 @@
 #             prices (daily SIP bars), checks flat-by-open / reconciliation / missed runs, writes health/<lab>.json,
 #             state/<lab>/HALT_SAFE (blocks lab entries), on Fridays reports/weekly/<lab>/. Missing keys -> health
 #             "not_configured" (green), nothing else.
-#   combined  (after every slot pushed; no key but the options step's slot4 data pair) the Actions minute budget refresh (ops/budget.json: used / projected /
+#   combined  (after every slot pushed; no key but slot4's data pair in the options + event-log steps) the Actions minute budget refresh (ops/budget.json: used / projected /
 #             reserve / tier / odds of hitting the cap, budget-skipped jobs), the after-close surplus dispatch
 #             (config/budget.yml optional jobs, only in the SURPLUS tier), monitor/combined.py: health.json (worst
 #             tier, all slots, open alerts, leaderboard of paper slots + virtual forward tests, budget) and on
@@ -991,9 +991,24 @@ jobs:
           if ! grep -q "def archive_options" src/alpha_bot/data/forward_archive.py 2>/dev/null; then echo "::notice::options archive not in this release; skipped"; exit 0; fi
           timeout 100 python -m alpha_bot.data.forward_archive run --out "$OUT/data/forward" --sources options || true
 
+      # FWD-EVENTS forward event log (research/event_log.py; research/prereg/fwd_events_2026-11.md): top-100 one-day
+      # dips and large IPOs (EDGAR 424B4 index) with simulated fills, ~30 KB/day, usually < 15 s. Same key pattern as
+      # the options step (slot4's paper pair, data reads only, renamed ALPACA_DATA_*, this one command) and the same
+      # inert-safe / fail-soft / capped pattern: never fails or holds up the monitor.
+      - name: Event log (fail-soft, slot4 data key)
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          ALPACA_DATA_API_KEY: ${{ secrets.ALPACA_PAPER4_API_KEY }}       # slot4's own keys, this step only
+          ALPACA_DATA_SECRET_KEY: ${{ secrets.ALPACA_PAPER4_SECRET_KEY }}
+        run: |
+          if [ ! -f src/alpha_bot/research/event_log.py ]; then echo "::notice::event_log not in this release; skipped"; exit 0; fi
+          timeout 55 python -m alpha_bot.research.event_log run --out "$OUT/data/forward/events" || true
+
       - name: Commit budget and combined files to paper-reports
         if: always()
         run: |
           cd "$OUT"
           # commit + push with retries (rebase, jitter; missing paths skipped): one tested script
-          bash "$GITHUB_WORKSPACE/scripts/push_paper_reports.sh" "monitor: combined $(date -u +%Y-%m-%dT%H:%MZ)" reports/weekly reports/paper_adjust reports/fund_watch health.json ops release/used/monitor-combined.json data/forward/borrow_fees data/forward/finra_shvol data/forward/form144 data/forward/etf_shares data/forward/options
+          bash "$GITHUB_WORKSPACE/scripts/push_paper_reports.sh" "monitor: combined $(date -u +%Y-%m-%dT%H:%MZ)" reports/weekly reports/paper_adjust reports/fund_watch health.json ops release/used/monitor-combined.json data/forward/borrow_fees data/forward/finra_shvol data/forward/form144 data/forward/etf_shares data/forward/options data/forward/events

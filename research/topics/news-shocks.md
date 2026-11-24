@@ -407,6 +407,9 @@ All are designed on DEV 2016-01-01 → 2022-12-31 only, pre-registered from `res
 Not proposed: weekly-to-yearly buy-the-dip (AQR: no alpha), war/GPR timing (no return evidence), large-cap PEAD
 or analyst-revision drift (dead, or not free).
 
+- 2026-11-24 (no web): the single-stock version is now a forward-only log, never backtested: top-100 closes ≤ −8%,
+  buy next open, CAR60 vs SPY, news/no-news split by same-day 8-K ([FWD-EVENTS prereg](../prereg/fwd_events_2026-11.md), D).
+
 ---
 
 ## Results of NS-1..3 (2026-11-14, DEV, pre-registered; all ❌ FAIL)
