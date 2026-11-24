@@ -2,30 +2,31 @@
 
 - Started at the close of **2026-10-30** with $100,000 of virtual cash; fills at the next open with 5 bps slippage; no broker account.
 - Params: `{"cash_symbol": "BIL"}` · symbols SPY, EFA, IEF, TLT, GLD, DBC, BIL
-- Data through 2026-11-20; last decision close 2026-11-20
+- Data through 2026-11-23; last decision close 2026-11-23
 
 | | Strategy | SPY |
 |---|---:|---:|
-| Return since start | -6.53% | -8.72% |
+| Return since start | -4.39% | -4.42% |
 | Worst drop from a high | -7.42% | -10.04% |
-| Volatility (annualized) | +16.44% | |
+| Volatility (annualized) | +19.24% | |
 
-Trading days simulated: 15.
+Trading days simulated: 16.
 
-## Current target (decided 2026-11-20, filled 2026-11-23)
+## Current target (decided 2026-11-23, filled 2026-11-24)
 
 | Symbol | Weight |
 |---|---:|
-| BIL | 39.8% |
-| SPY | 31.2% |
-| GLD | 19.3% |
-| EFA | 6.0% |
-| DBC | 3.8% |
+| BIL | 44.8% |
+| SPY | 26.1% |
+| GLD | 19.5% |
+| EFA | 5.9% |
+| DBC | 3.7% |
 
 ## Recent trades
 
 | Decision | Fill | Reason | Weights |
 |---|---|---|---|
+| 2026-11-23 | 2026-11-24 | rebalance_day | BIL 45%, SPY 26%, GLD 19%, EFA 6%, DBC 4% |
 | 2026-11-20 | 2026-11-23 | rebalance_day | BIL 40%, SPY 31%, GLD 19%, EFA 6%, DBC 4% |
 | 2026-11-17 | 2026-11-18 | rebalance_day | BIL 37%, SPY 34%, GLD 20%, EFA 6%, DBC 4% |
 | 2026-11-16 | 2026-11-17 | rebalance_day | SPY 36%, BIL 34%, GLD 20%, EFA 6%, DBC 4% |

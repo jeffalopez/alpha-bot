@@ -2,15 +2,15 @@
 
 - Started at the close of **2026-10-30** with $100,000 of virtual cash; fills at the next open with 5 bps slippage; no broker account.
 - Params: `{"rebalance": "never", "weights": {"DBMF": 1.0}}` · symbols DBMF
-- Data through 2026-11-20; last decision close 2026-11-20
+- Data through 2026-11-23; last decision close 2026-11-23
 
 | | Strategy | SPY |
 |---|---:|---:|
-| Return since start | -2.51% | -8.72% |
+| Return since start | -2.17% | -4.42% |
 | Worst drop from a high | -3.64% | -10.04% |
-| Volatility (annualized) | +17.21% | |
+| Volatility (annualized) | +16.75% | |
 
-Trading days simulated: 15.
+Trading days simulated: 16.
 
 ## Current target (decided 2026-10-30, filled 2026-11-02)
 

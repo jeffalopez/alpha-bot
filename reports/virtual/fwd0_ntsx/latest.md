@@ -2,15 +2,15 @@
 
 - Started at the close of **2026-10-30** with $100,000 of virtual cash; fills at the next open with 5 bps slippage; no broker account.
 - Params: `{"rebalance": "never", "weights": {"NTSX": 1.0}}` · symbols NTSX
-- Data through 2026-11-20; last decision close 2026-11-20
+- Data through 2026-11-23; last decision close 2026-11-23
 
 | | Strategy | SPY |
 |---|---:|---:|
-| Return since start | -8.08% | -8.72% |
+| Return since start | -4.42% | -4.42% |
 | Worst drop from a high | -8.80% | -10.04% |
-| Volatility (annualized) | +22.99% | |
+| Volatility (annualized) | +28.56% | |
 
-Trading days simulated: 15.
+Trading days simulated: 16.
 
 ## Current target (decided 2026-10-30, filled 2026-11-02)
 
