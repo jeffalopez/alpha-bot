@@ -4,7 +4,7 @@
    "check": "fill_slippage",
    "clean_checks": 0,
    "clear_after": 1,
-   "consecutive": 15,
+   "consecutive": 16,
    "detail": "EFO sell +151.6 bps on 2026-11-18; EFO sell +305.0 bps on 2026-11-18",
    "evidence": {
     "fills": {
@@ -127,13 +127,18 @@
      "day": "2026-11-23",
      "detail": "EFO sell +151.6 bps on 2026-11-18; EFO sell +305.0 bps on 2026-11-18",
      "tier": "LOG"
+    },
+    {
+     "day": "2026-11-24",
+     "detail": "EFO sell +151.6 bps on 2026-11-18; EFO sell +305.0 bps on 2026-11-18",
+     "tier": "LOG"
     }
    ],
    "id": "fill_slippage",
-   "last_eval": "2026-11-23",
-   "last_seen": "2026-11-23",
-   "occurrences": 15,
-   "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy core_growth --today 2026-11-23 --no-broker --dry-run",
+   "last_eval": "2026-11-24",
+   "last_seen": "2026-11-24",
+   "occurrences": 16,
+   "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy core_growth --today 2026-11-24 --no-broker --dry-run",
    "self_heal": [],
    "status": "open",
    "suggested_cause": "Opening-auction fills worse than open + 5 bps, or day legs filling away from the open.",
@@ -295,9 +300,18 @@
     "fill_slippage"
    ],
    "tier": "LOG"
+  },
+  {
+   "classification": null,
+   "day": "2026-11-24",
+   "health": "yellow",
+   "open": [
+    "fill_slippage"
+   ],
+   "tier": "LOG"
   }
  ],
- "last_check": "2026-11-23T16:47:45-05:00",
+ "last_check": "2026-11-24T00:26:33-05:00",
  "last_session_checked": "2026-11-23",
  "version": 1
 }
