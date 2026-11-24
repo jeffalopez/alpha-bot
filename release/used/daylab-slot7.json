@@ -1,5 +1,5 @@
 {
- "age_days": 5.59,
+ "age_days": 5.6,
  "alerts": [
   {
    "detail": "trading runs a release 5.6 days old while main (5c25f18c4156) has moved on: release.yml has not promoted anything for > 3 days (failing checks? budget?)",
@@ -7,7 +7,7 @@
    "tier": "LOG"
   }
  ],
- "at": "2026-11-24T20:31:29+00:00",
+ "at": "2026-11-24T20:46:27+00:00",
  "job": "daylab/lab7",
  "main_sha": "5c25f18c4156f63c20a4e1215a1fc1ec8073e880",
  "record": {
