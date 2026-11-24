@@ -1,5 +1,5 @@
 {
- "age_days": 5.28,
+ "age_days": 5.35,
  "alerts": [
   {
    "detail": "trading runs a release 5.3 days old while main (b68851a9e933) has moved on: release.yml has not promoted anything for > 3 days (failing checks? budget?)",
@@ -7,7 +7,7 @@
    "tier": "LOG"
   }
  ],
- "at": "2026-11-24T13:06:28+00:00",
+ "at": "2026-11-24T14:43:30+00:00",
  "job": "paper-trade/paper",
  "main_sha": "b68851a9e933ce967356619d5d56df19f89e2806",
  "record": {
