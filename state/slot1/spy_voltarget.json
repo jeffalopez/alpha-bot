@@ -82,6 +82,7 @@
     "max_retries": 3,
     "mode": "collar"
    },
+   "postopen": true,
    "reason": "rebalance_day",
    "trade": true,
    "weights": {
@@ -111,19 +112,28 @@
  },
  "last_completed": "2026-11-24",
  "last_target": {
-  "bp_clipped": true,
+  "bp_clipped": false,
   "complete": false,
   "decision_date": "2026-11-23",
   "fill_date": "2026-11-24",
   "partial_repairs": 0,
   "postopen": {
+   "at": "2026-11-24T09:44:57-05:00",
+   "budget": 18692.259049999997,
+   "clipped": false,
+   "orders": [
+    "ab-20261124-slot1-448013-BIL-bp",
+    "ab-20261124-slot1-448013-SPY-sp"
+   ],
    "sells": [
     "SPY"
    ],
-   "status": "due",
+   "skipped": [],
+   "status": "submitted",
    "symbols": [
     "BIL"
-   ]
+   ],
+   "why": null
   },
   "reason": "rebalance_day",
   "repair_attempts": 0,
@@ -147,12 +157,26 @@
   },
   "fill_date": "2026-11-24",
   "orders": {
+   "ab-20261124-slot1-448013-BIL-bp": {
+    "current_price": 91.61500000000001,
+    "leg": "p",
+    "limit_price": 93.43,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 91.6,
+    "qty": 194.806588,
+    "side": "buy",
+    "symbol": "BIL",
+    "tif": "day"
+   },
    "ab-20261124-slot1-448013-BIL-bw": {
     "leg": "w",
     "limit_price": 93.43,
     "order_type": "limit",
     "qty": 10.0,
     "side": "buy",
+    "superseded_by": "ab-20261124-slot1-448013-BIL-bp",
     "symbol": "BIL",
     "tif": "opg"
    },
@@ -165,12 +189,26 @@
     "symbol": "SPY",
     "tif": "day"
    },
+   "ab-20261124-slot1-448013-SPY-sp": {
+    "current_price": 717.745,
+    "leg": "p",
+    "limit_price": 707.85,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 722.29,
+    "qty": 6.104135,
+    "side": "sell",
+    "symbol": "SPY",
+    "tif": "day"
+   },
    "ab-20261124-slot1-448013-SPY-sw": {
     "leg": "w",
     "limit_price": 707.85,
     "order_type": "limit",
     "qty": 24.0,
     "side": "sell",
+    "superseded_by": "ab-20261124-slot1-448013-SPY-sp",
     "symbol": "SPY",
     "tif": "opg"
    }
