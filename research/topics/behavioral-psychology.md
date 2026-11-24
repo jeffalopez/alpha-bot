@@ -126,6 +126,19 @@ Grades: literature letters per RESEARCH.md → Research quality standard. "LC LO
   (the closest match to IPOs big enough to enter a top-500; some high-valuation IPOs with smaller sales also enter, and they are untested here) earned −2.1% market-adjusted and +0.6% style-adjusted over three years
   (1980–2024, Ritter Table 16a) [A, fact]. Nothing to avoid at our size.
 
+- **IPO event plays pros watch (fresh search 2026-11-24, Jeff's ask; snippets of primary sources, grade B/C):**
+  (1) *Lockup expiry* (~180 days): negative abnormal return even without insider sales, volume +40% (Field-Hanka JF
+  2001, 1,948 IPOs 1988–97; replicated in UK/Germany/Nordics) [B] — for us an avoid/sell-before rule only;
+  (2) *Quiet-period end* (~25 days): +4.1% 5-day abnormal return when analysts initiate (Bradley-Jordan-Ritter JF 2003,
+  1996–2000), 3.1% unconditional (Ritter 2004), significant only in bull markets (Highfield et al. 2008) [B, old];
+  (3) *Index fast entry*: Nasdaq-100 fast entry for mega IPOs from 2026-05-01 (top-40 size, after 15 trading days);
+  S&P kept its 12-month seasoning (2026-06-04, SpaceX not fast-tracked); CRSP 5 days, Russell fast entry [A facts].
+  The S&P-addition effect fell from 7.6% to 0.8% (alt-data-behavioral, A), so predictable index flows are largely
+  front-run. Meaning: real, dated, long-only-compatible events, but evidence is pre-2010 and decayed; worth at most a
+  pre-registered forward log, not a strategy. Sources: [Field-Hanka](https://ideas.repec.org/a/bla/jfinan/v56y2001i2p471-500.html),
+  [BJR 2003](https://ideas.repec.org/a/bla/jfinan/v58y2003i1p1-36.html), [Ritter 2004](https://site.warrington.ufl.edu/ritter/files/2016/01/The-IPO-Quiet-Period-Revisited-2004-02.pdf),
+  [Nasdaq fast entry](https://nasdaq.com/articles/new-fast-tracks-account-older-company-ipos), [S&P decision](https://wtop.com/business-finance/2026/06/operator-of-sp-500-decides-against-fast-tracking-megacap-ipos-into-its-stock-indexes/).
+
 ### Limited attention and salience (rows 11–16)
 - Cosemans-Frehen's measure (ST) is the gap between a salience-weighted and an equal-weighted average of last month's
   daily returns, where a day is salient when the stock's return stands out from the cross-section's (θ = 0.1, δ = 0.7).
