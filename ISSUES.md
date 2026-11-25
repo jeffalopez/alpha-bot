@@ -200,14 +200,6 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
   files, alerts and the weekly digest stay: Claude and the self-healing code read them. New output for Jeff = a chat
   answer, never a page to keep up. The last `DASHBOARD.md` on `paper-reports` is left as is (stale, unused).
 
-- 2026-11-17: **Jeff picks "beat the S&P 500" over options A (smooth, trails) and B (S&P-like risk).** Target = beat
-  SPY's after-cost total return at no more than SPY's drawdown; keep researching until a book does. Consequences
-  (Claude): (1) research priority moves to raw-return-beating ideas at S&P-like risk (the growth line; core-style
-  "smooth but trails" books are no longer go-live candidates on their own); (2) real money goes only into a book
-  that beat SPY's return on paper, otherwise into SPY itself, so the downside is matching the S&P, not trailing it;
-  (3) no pre-registered exam rule, gate or holdout changes (changing them after seeing results would be tuning);
-  (4) leveraged ETFs at go-live stay Jeff's call (Needs Jeff).
-
 Newest first, one line each; the full text is behind each [full] link. 2026-11-01 decisions: rolled to [Nov 2026][h11] on 2026-11-14.
 
 ## 🙋 Needs Jeff (decisions Claude can't make)
@@ -254,7 +246,7 @@ his terms are recorded in Decisions 2026-11-19 (start $1k, add by proof, leverag
 
 - ai-analyst: 2026-11-24 scored 3 filings (1 earnings releases), 190 rows on file; research/ai-scores-2026-11-24
 
-- ai-analyst-next400: 2026-11-24 scored 5 filings (5 earnings releases), 424 rows on file; research/ai-scores-next400-2026-11-24
+- ai-analyst-next400: 2026-11-25 scored 6 filings (6 earnings releases), 430 rows on file; research/ai-scores-next400-2026-11-25
 
 - fed-reader: 2026-11-18 scored 1 documents (minutes), 4 rows on file; research/fed-scores-2026-11-18
 
