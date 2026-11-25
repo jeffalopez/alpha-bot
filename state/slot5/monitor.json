@@ -1,175 +1,5 @@
 {
- "alerts": {
-  "fill_slippage": {
-   "check": "fill_slippage",
-   "clean_checks": 0,
-   "clear_after": 1,
-   "consecutive": 16,
-   "detail": "EFO sell -74.9 bps on 2026-11-23; EFO sell +94.8 bps on 2026-11-23; SPY buy -97.9 bps on 2026-11-23; UPRO sell +248.3 bps on 2026-11-23; all-fill weighted shortfall +16.2 bps > 15 (n=45)",
-   "evidence": {
-    "fills": {
-     "last": [
-      {
-       "qty": 81.654912,
-       "side": "buy",
-       "slippage_bps": 1.0917030567680897,
-       "symbol": "BIL"
-      },
-      {
-       "qty": 0.56786,
-       "side": "sell",
-       "slippage_bps": -4.0677966101698715,
-       "symbol": "DBC"
-      },
-      {
-       "qty": 540.792065,
-       "side": "sell",
-       "slippage_bps": 30.508474576270707,
-       "symbol": "DBC"
-      },
-      {
-       "qty": 266.417906,
-       "side": "buy",
-       "slippage_bps": -31.33528757707449,
-       "symbol": "EFA"
-      },
-      {
-       "qty": 0.366034,
-       "side": "sell",
-       "slippage_bps": -74.92886500158224,
-       "symbol": "EFO"
-      },
-      {
-       "qty": 349.0,
-       "side": "sell",
-       "slippage_bps": 94.84666455896296,
-       "symbol": "EFO"
-      },
-      {
-       "qty": 117.650505,
-       "side": "buy",
-       "slippage_bps": -97.91872489058994,
-       "symbol": "SPY"
-      },
-      {
-       "qty": 8.0,
-       "side": "buy",
-       "slippage_bps": -16.014799884032094,
-       "symbol": "SPY"
-      },
-      {
-       "qty": 0.665442,
-       "side": "sell",
-       "slippage_bps": -14.282155609066649,
-       "symbol": "UPRO"
-      },
-      {
-       "qty": 709.0,
-       "side": "sell",
-       "slippage_bps": 248.2652993440182,
-       "symbol": "UPRO"
-      }
-     ],
-     "last_day": "2026-11-23",
-     "n": 45,
-     "weighted_bps": 16.15918757978882
-    }
-   },
-   "first_seen": "2026-11-03",
-   "history": [
-    {
-     "day": "2026-11-03",
-     "detail": "EFO buy +101.8 bps on 2026-11-02; UPRO buy +91.2 bps on 2026-11-02; all-fill weighted shortfall +69.0 bps > 15 (n=5)",
-     "tier": "LOG"
-    },
-    {
-     "day": "2026-11-04",
-     "detail": "all-fill weighted shortfall +67.9 bps > 15 (n=11)",
-     "tier": "LOG"
-    },
-    {
-     "day": "2026-11-05",
-     "detail": "all-fill weighted shortfall +67.9 bps > 15 (n=11)",
-     "tier": "LOG"
-    },
-    {
-     "day": "2026-11-06",
-     "detail": "all-fill weighted shortfall +67.9 bps > 15 (n=11)",
-     "tier": "LOG"
-    },
-    {
-     "day": "2026-11-09",
-     "detail": "EFA buy +59.2 bps on 2026-11-06; EFO sell +222.3 bps on 2026-11-06; SPY buy +60.2 bps on 2026-11-06; UPRO sell -190.5 bps on 2026-11-06",
-     "tier": "LOG"
-    },
-    {
-     "day": "2026-11-10",
-     "detail": "SPY buy +64.1 bps on 2026-11-09",
-     "tier": "LOG"
-    },
-    {
-     "day": "2026-11-11",
-     "detail": "SPY buy +64.1 bps on 2026-11-09",
-     "tier": "LOG"
-    },
-    {
-     "day": "2026-11-12",
-     "detail": "SPY buy +64.1 bps on 2026-11-09",
-     "tier": "LOG"
-    },
-    {
-     "day": "2026-11-13",
-     "detail": "SPY buy +64.1 bps on 2026-11-09",
-     "tier": "LOG"
-    },
-    {
-     "day": "2026-11-16",
-     "detail": "SPY buy +64.1 bps on 2026-11-09",
-     "tier": "LOG"
-    },
-    {
-     "day": "2026-11-17",
-     "detail": "SPY buy +64.1 bps on 2026-11-09",
-     "tier": "LOG"
-    },
-    {
-     "day": "2026-11-18",
-     "detail": "EFO sell +229.2 bps on 2026-11-17; EFO sell +74.6 bps on 2026-11-17",
-     "tier": "LOG"
-    },
-    {
-     "day": "2026-11-19",
-     "detail": "EFO sell +151.6 bps on 2026-11-18; EFO sell +305.0 bps on 2026-11-18",
-     "tier": "LOG"
-    },
-    {
-     "day": "2026-11-20",
-     "detail": "EFO sell +151.6 bps on 2026-11-18; EFO sell +305.0 bps on 2026-11-18",
-     "tier": "LOG"
-    },
-    {
-     "day": "2026-11-23",
-     "detail": "EFO sell +151.6 bps on 2026-11-18; EFO sell +305.0 bps on 2026-11-18",
-     "tier": "LOG"
-    },
-    {
-     "day": "2026-11-24",
-     "detail": "EFO sell +151.6 bps on 2026-11-18; EFO sell +305.0 bps on 2026-11-18",
-     "tier": "LOG"
-    }
-   ],
-   "id": "fill_slippage",
-   "last_eval": "2026-11-24",
-   "last_seen": "2026-11-24",
-   "occurrences": 16,
-   "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy core_growth --today 2026-11-24 --no-broker --dry-run",
-   "self_heal": [],
-   "status": "open",
-   "suggested_cause": "Opening-auction fills worse than open + 5 bps, or day legs filling away from the open.",
-   "tier": "LOG",
-   "title": "Fill prices are worse than the backtest assumes"
-  }
- },
+ "alerts": {},
  "history": [
   {
    "classification": null,
@@ -333,9 +163,16 @@
     "fill_slippage"
    ],
    "tier": "LOG"
+  },
+  {
+   "classification": "ok",
+   "day": "2026-11-25",
+   "health": "green",
+   "open": [],
+   "tier": "OK"
   }
  ],
- "last_check": "2026-11-24T23:27:44-05:00",
- "last_session_checked": "2026-11-24",
+ "last_check": "2026-11-25T16:47:28-05:00",
+ "last_session_checked": "2026-11-25",
  "version": 1
 }
