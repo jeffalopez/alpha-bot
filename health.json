@@ -4,15 +4,26 @@
   "built": "2026-11-01",
   "notes": [
    {
-    "detail": "slot1 volatility over the last 5 sessions = 33.8%/yr, at the 97th percentile of the pre-2023 backtest band (normal = 5th-95th)",
+    "detail": "slot1 volatility over the last 5 sessions = 33.6%/yr, at the 97th percentile of the pre-2023 backtest band (normal = 5th-95th)",
     "horizon": 5,
     "id": "band_outside",
     "metric": "vol",
-    "pct": 97.4,
+    "pct": 97.3,
     "sleeve": null,
     "slot": "slot1",
     "tier": "LOG",
-    "value": 0.3383035161071253
+    "value": 0.3360864261126291
+   },
+   {
+    "detail": "slot1 trading (turnover) over the last 5 sessions = 0.58x equity, at the 99th percentile of the pre-2023 backtest band (normal = 5th-95th)",
+    "horizon": 5,
+    "id": "band_outside",
+    "metric": "turnover",
+    "pct": 98.8,
+    "sleeve": null,
+    "slot": "slot1",
+    "tier": "LOG",
+    "value": 0.5756104709034572
    },
    {
     "detail": "slot4 sleeve l1_qqq, return over the last 5 sessions = +5.26%, above the 99th percentile of the pre-2023 backtest band (normal = 5th-95th)",
@@ -37,48 +48,15 @@
     "value": 0.03744210284375049
    },
    {
-    "detail": "slot4 sleeve l2_qqq, return over the last 5 sessions = +4.63%, at the 99th percentile of the pre-2023 backtest band (normal = 5th-95th)",
-    "horizon": 5,
-    "id": "band_outside",
-    "metric": "return",
-    "pct": 98.6,
-    "sleeve": "l2_qqq",
-    "slot": "slot4",
-    "tier": "LOG",
-    "value": 0.04626208816320653
-   },
-   {
-    "detail": "slot5 worst drop over the last 5 sessions = -7.77%, at the 4th percentile of the pre-2023 backtest band (normal = 5th-95th)",
-    "horizon": 5,
-    "id": "band_outside",
-    "metric": "drawdown",
-    "pct": 4.4,
-    "sleeve": null,
-    "slot": "slot5",
-    "tier": "LOG",
-    "value": -0.07774744472317141
-   },
-   {
-    "detail": "slot5 volatility over the last 5 sessions = 49.9%/yr, at the 97th percentile of the pre-2023 backtest band (normal = 5th-95th)",
+    "detail": "slot5 volatility over the last 5 sessions = 49.6%/yr, at the 97th percentile of the pre-2023 backtest band (normal = 5th-95th)",
     "horizon": 5,
     "id": "band_outside",
     "metric": "vol",
-    "pct": 96.7,
+    "pct": 96.6,
     "sleeve": null,
     "slot": "slot5",
     "tier": "LOG",
-    "value": 0.49906036567782674
-   },
-   {
-    "detail": "slot7 sleeve o_iwm, return over the last 5 sessions = +2.94%, at the 95th percentile of the pre-2023 backtest band (normal = 5th-95th)",
-    "horizon": 5,
-    "id": "band_outside",
-    "metric": "return",
-    "pct": 95.3,
-    "sleeve": "o_iwm",
-    "slot": "slot7",
-    "tier": "LOG",
-    "value": 0.029389916442299487
+    "value": 0.49621270384010935
    },
    {
     "detail": "slot7 sleeve r_spy, return over the last 5 sessions = +3.50%, at the 99th percentile of the pre-2023 backtest band (normal = 5th-95th)",
@@ -92,18 +70,7 @@
     "value": 0.034981062142302344
    },
    {
-    "detail": "slot8 worst drop over the last 5 sessions = -3.42%, at the 4th percentile of the pre-2023 backtest band (normal = 5th-95th)",
-    "horizon": 5,
-    "id": "band_outside",
-    "metric": "drawdown",
-    "pct": 4.0,
-    "sleeve": null,
-    "slot": "slot8",
-    "tier": "LOG",
-    "value": -0.03418015204126945
-   },
-   {
-    "detail": "slot8 volatility over the last 5 sessions = 22.1%/yr, at the 98th percentile of the pre-2023 backtest band (normal = 5th-95th)",
+    "detail": "slot8 volatility over the last 5 sessions = 22.0%/yr, at the 98th percentile of the pre-2023 backtest band (normal = 5th-95th)",
     "horizon": 5,
     "id": "band_outside",
     "metric": "vol",
@@ -111,29 +78,29 @@
     "sleeve": null,
     "slot": "slot8",
     "tier": "LOG",
-    "value": 0.22138749321568296
+    "value": 0.22008022572691427
    },
    {
-    "detail": "slot9 worst drop over the last 5 sessions = -6.67%, at the 2nd percentile of the pre-2023 backtest band (normal = 5th-95th)",
+    "detail": "slot9 worst drop over the last 5 sessions = -5.72%, at the 4th percentile of the pre-2023 backtest band (normal = 5th-95th)",
     "horizon": 5,
     "id": "band_outside",
     "metric": "drawdown",
-    "pct": 2.5,
+    "pct": 3.7,
     "sleeve": null,
     "slot": "slot9",
     "tier": "LOG",
-    "value": -0.06666292029796761
+    "value": -0.05724973812911305
    },
    {
-    "detail": "slot9 volatility over the last 5 sessions = 49.0%/yr, at the 98th percentile of the pre-2023 backtest band (normal = 5th-95th)",
+    "detail": "slot9 volatility over the last 5 sessions = 48.7%/yr, at the 98th percentile of the pre-2023 backtest band (normal = 5th-95th)",
     "horizon": 5,
     "id": "band_outside",
     "metric": "vol",
-    "pct": 97.6,
+    "pct": 97.5,
     "sleeve": null,
     "slot": "slot9",
     "tier": "LOG",
-    "value": 0.48979846234239643
+    "value": 0.48742352739309824
    }
   ],
   "slots": {
@@ -141,7 +108,7 @@
     "basis": "adjusted",
     "rows": [
      {
-      "end": "2026-11-23",
+      "end": "2026-11-24",
       "horizon": 5,
       "metrics": {
        "drawdown": {
@@ -149,52 +116,52 @@
         "p5": -0.0504021,
         "p50": -0.0214131,
         "p95": -0.00807556,
-        "pct": 6.4,
-        "value": -0.047679691680164504
+        "pct": 10.4,
+        "value": -0.03999058279108414
        },
        "excess": {
         "outside": false,
         "p5": -3.33067e-16,
         "p50": 0.000890448,
         "p95": 0.0230027,
-        "pct": 80.2,
-        "value": 0.006053871811603551
+        "pct": 75.8,
+        "value": 0.004599342244193005
        },
        "exposure": {
         "outside": false,
         "p5": 0.460373,
         "p50": 0.947455,
         "p95": 1.0,
-        "pct": 18.4,
-        "value": 0.7209189879770932
+        "pct": 16.9,
+        "value": 0.7008157647075917
        },
        "return": {
         "outside": false,
         "p5": -0.0436257,
         "p50": -0.0136998,
         "p95": -0.00360978,
-        "pct": 39.0,
-        "value": -0.017425725805352066
+        "pct": 49.9,
+        "value": -0.013745280414654837
        },
        "turnover": {
-        "outside": false,
+        "outside": true,
         "p5": 0.0,
         "p50": 0.0,
         "p95": 0.332507,
-        "pct": 84.9,
-        "value": 0.20137271450104413
+        "pct": 98.8,
+        "value": 0.5756104709034572
        },
        "vol": {
         "outside": true,
         "p5": 0.0481591,
         "p50": 0.132464,
         "p95": 0.28223,
-        "pct": 97.4,
-        "value": 0.3383035161071253
+        "pct": 97.3,
+        "value": 0.3360864261126291
        }
       },
       "regime": "down",
-      "start": "2026-11-16"
+      "start": "2026-11-17"
      }
     ],
     "strategy": "spy_voltarget"
@@ -203,7 +170,7 @@
     "basis": "adjusted",
     "rows": [
      {
-      "end": "2026-11-23",
+      "end": "2026-11-24",
       "horizon": 5,
       "metrics": {
        "drawdown": {
@@ -211,24 +178,24 @@
         "p5": -0.0850176,
         "p50": -0.0329683,
         "p95": -0.0088069,
-        "pct": 14.0,
-        "value": -0.06509523806718875
+        "pct": 33.8,
+        "value": -0.043471848900005994
        },
        "excess": {
         "outside": false,
         "p5": -0.0297236,
         "p50": -0.00354087,
         "p95": 0.019421,
-        "pct": 31.7,
-        "value": -0.009743347444137407
+        "pct": 90.9,
+        "value": 0.0146828025468142
        },
        "return": {
         "outside": false,
         "p5": -0.0788373,
         "p50": -0.0194379,
         "p95": 0.00873537,
-        "pct": 29.8,
-        "value": -0.03322294506109302
+        "pct": 81.8,
+        "value": -0.0036618201120336424
        },
        "turnover": {
         "outside": false,
@@ -243,12 +210,12 @@
         "p5": 0.0754526,
         "p50": 0.216531,
         "p95": 0.470898,
-        "pct": 88.1,
-        "value": 0.3958888703105395
+        "pct": 85.1,
+        "value": 0.37556319016515705
        }
       },
       "regime": "down",
-      "start": "2026-11-16"
+      "start": "2026-11-17"
      }
     ],
     "strategy": "stmom_top500_long"
@@ -257,7 +224,7 @@
     "basis": "adjusted",
     "rows": [
      {
-      "end": "2026-11-23",
+      "end": "2026-11-24",
       "horizon": 5,
       "metrics": {
        "drawdown": {
@@ -265,24 +232,24 @@
         "p5": -0.0785014,
         "p50": -0.029102,
         "p95": -0.00734893,
-        "pct": 8.6,
-        "value": -0.0672124558079773
+        "pct": 19.2,
+        "value": -0.05226464904705852
        },
        "excess": {
         "outside": false,
         "p5": -0.0242813,
         "p50": -0.00196813,
         "p95": 0.0167215,
-        "pct": 10.5,
-        "value": -0.01774856829412863
+        "pct": 89.1,
+        "value": 0.01115617100454891
        },
        "return": {
         "outside": false,
         "p5": -0.0699016,
         "p50": -0.0178689,
         "p95": 0.00694373,
-        "pct": 17.2,
-        "value": -0.04122816591108425
+        "pct": 72.1,
+        "value": -0.007188451654298933
        },
        "turnover": {
         "outside": false,
@@ -297,12 +264,12 @@
         "p5": 0.0667719,
         "p50": 0.178712,
         "p95": 0.471364,
-        "pct": 90.4,
-        "value": 0.38053504740022
+        "pct": 90.8,
+        "value": 0.3885326281932664
        }
       },
       "regime": "down",
-      "start": "2026-11-16"
+      "start": "2026-11-17"
      }
     ],
     "strategy": "quality_core"
@@ -318,8 +285,8 @@
         "p5": 0.0,
         "p50": 0.4,
         "p95": 0.8,
-        "pct": 76.8,
-        "value": 0.47058823529411764
+        "pct": 76.1,
+        "value": 0.4444444444444444
        },
        "return": {
         "outside": true,
@@ -332,7 +299,7 @@
       },
       "nights": 8,
       "regime": null,
-      "sessions": 17,
+      "sessions": 18,
       "sleeve": "l1_qqq"
      },
      {
@@ -343,8 +310,8 @@
         "p5": 0.0,
         "p50": 0.4,
         "p95": 0.8,
-        "pct": 75.3,
-        "value": 0.4117647058823529
+        "pct": 44.7,
+        "value": 0.3888888888888889
        },
        "return": {
         "outside": true,
@@ -357,24 +324,24 @@
       },
       "nights": 7,
       "regime": null,
-      "sessions": 17,
+      "sessions": 18,
       "sleeve": "l1_spy"
      },
      {
       "horizon": 5,
       "metrics": {
        "return": {
-        "outside": true,
+        "outside": false,
         "p5": -0.0271547,
         "p50": 0.000738683,
         "p95": 0.0246909,
-        "pct": 98.6,
-        "value": 0.04626208816320653
+        "pct": 52.7,
+        "value": 0.0013949307303581173
        }
       },
-      "nights": 15,
+      "nights": 16,
       "regime": null,
-      "sessions": 17,
+      "sessions": 18,
       "sleeve": "l2_qqq"
      }
     ],
@@ -384,24 +351,24 @@
     "basis": "adjusted",
     "rows": [
      {
-      "end": "2026-11-23",
+      "end": "2026-11-24",
       "horizon": 5,
       "metrics": {
        "drawdown": {
-        "outside": true,
+        "outside": false,
         "p5": -0.071004,
         "p50": -0.031951,
         "p95": -0.0103285,
-        "pct": 4.4,
-        "value": -0.07774744472317141
+        "pct": 7.3,
+        "value": -0.06553577864306437
        },
        "excess": {
         "outside": false,
         "p5": -0.0280114,
         "p50": -0.00480053,
         "p95": 0.0281915,
-        "pct": 25.0,
-        "value": -0.012822851127079815
+        "pct": 35.5,
+        "value": -0.009235104260899463
        },
        "exposure": {
         "outside": false,
@@ -409,35 +376,35 @@
         "p50": 1.0,
         "p95": 1.0,
         "pct": 8.8,
-        "value": 0.9854696358558449
+        "value": 0.9859518053810776
        },
        "return": {
         "outside": false,
         "p5": -0.0626889,
         "p50": -0.0220084,
         "p95": 0.000715002,
-        "pct": 24.6,
-        "value": -0.03630244874403543
+        "pct": 38.7,
+        "value": -0.027579726919747305
        },
        "turnover": {
         "outside": false,
         "p5": 0.0,
         "p50": 0.0425895,
         "p95": 0.628318,
-        "pct": 89.2,
-        "value": 0.40988228510799
+        "pct": 94.2,
+        "value": 0.5970239467420095
        },
        "vol": {
         "outside": true,
         "p5": 0.0765836,
         "p50": 0.191081,
         "p95": 0.404365,
-        "pct": 96.7,
-        "value": 0.49906036567782674
+        "pct": 96.6,
+        "value": 0.49621270384010935
        }
       },
       "regime": "down",
-      "start": "2026-11-16"
+      "start": "2026-11-17"
      }
     ],
     "strategy": "core_growth"
@@ -446,7 +413,7 @@
     "basis": "adjusted",
     "rows": [
      {
-      "end": "2026-11-23",
+      "end": "2026-11-24",
       "horizon": 5,
       "metrics": {
        "drawdown": {
@@ -454,24 +421,24 @@
         "p5": -0.092939,
         "p50": -0.0321015,
         "p95": -0.00965493,
-        "pct": 17.7,
-        "value": -0.05671203981730488
+        "pct": 27.4,
+        "value": -0.04685812952026924
        },
        "excess": {
         "outside": false,
         "p5": -0.0331163,
         "p50": -0.0011718,
         "p95": 0.0227155,
-        "pct": 40.9,
-        "value": -0.005566121177575822
+        "pct": 67.6,
+        "value": 0.005000215902794536
        },
        "return": {
         "outside": false,
         "p5": -0.078663,
         "p50": -0.0189877,
         "p95": 0.0112191,
-        "pct": 35.6,
-        "value": -0.02904571879453144
+        "pct": 60.4,
+        "value": -0.013344406756053306
        },
        "turnover": {
         "outside": false,
@@ -486,12 +453,12 @@
         "p5": 0.0918074,
         "p50": 0.201515,
         "p95": 0.503577,
-        "pct": 81.3,
-        "value": 0.327933494167415
+        "pct": 82.1,
+        "value": 0.33333606749917116
        }
       },
       "regime": "down",
-      "start": "2026-11-16"
+      "start": "2026-11-17"
      }
     ],
     "strategy": "smallmid_composite"
@@ -503,17 +470,17 @@
       "horizon": 5,
       "metrics": {
        "return": {
-        "outside": true,
+        "outside": false,
         "p5": -0.0254589,
         "p50": 0.000967135,
         "p95": 0.0270344,
-        "pct": 95.3,
-        "value": 0.029389916442299487
+        "pct": 68.6,
+        "value": 0.006328371785235932
        }
       },
-      "nights": 16,
+      "nights": 17,
       "regime": null,
-      "sessions": 17,
+      "sessions": 18,
       "sleeve": "o_iwm"
      },
      {
@@ -524,13 +491,13 @@
         "p5": -0.0280138,
         "p50": -0.00378283,
         "p95": 0.0207699,
-        "pct": 26.0,
-        "value": -0.011657370984990867
+        "pct": 61.5,
+        "value": -0.0002777866724267268
        }
       },
-      "nights": 15,
+      "nights": 16,
       "regime": null,
-      "sessions": 17,
+      "sessions": 18,
       "sleeve": "o_tlt"
      },
      {
@@ -541,8 +508,8 @@
         "p5": 0.0,
         "p50": 0.0,
         "p95": 0.4,
-        "pct": 90.9,
-        "value": 0.23529411764705882
+        "pct": 90.6,
+        "value": 0.2222222222222222
        },
        "return": {
         "outside": true,
@@ -555,7 +522,7 @@
       },
       "nights": 4,
       "regime": null,
-      "sessions": 17,
+      "sessions": 18,
       "sleeve": "r_spy"
      }
     ],
@@ -565,48 +532,48 @@
     "basis": "adjusted",
     "rows": [
      {
-      "end": "2026-11-23",
+      "end": "2026-11-24",
       "horizon": 5,
       "metrics": {
        "drawdown": {
-        "outside": true,
+        "outside": false,
         "p5": -0.0302793,
         "p50": -0.0119603,
         "p95": -0.0034596,
-        "pct": 4.0,
-        "value": -0.03418015204126945
+        "pct": 6.2,
+        "value": -0.028755767423378598
        },
        "excess": {
         "outside": false,
         "p5": -0.000217983,
         "p50": 0.00824944,
         "p95": 0.0418121,
-        "pct": 52.5,
-        "value": 0.008826766246389006
+        "pct": 45.5,
+        "value": 0.007301961898543374
        },
        "exposure": {
         "outside": false,
         "p5": 0.413609,
         "p50": 0.737613,
         "p95": 0.98462,
-        "pct": 16.8,
-        "value": 0.5426482979876497
+        "pct": 14.7,
+        "value": 0.5255763607474726
        },
        "return": {
         "outside": false,
         "p5": -0.0256571,
         "p50": -0.00800597,
         "p95": 0.000982967,
-        "pct": 21.8,
-        "value": -0.01465283137056661
+        "pct": 33.8,
+        "value": -0.011042660760304468
        },
        "turnover": {
         "outside": false,
         "p5": 0.0,
         "p50": 0.0,
         "p95": 0.335162,
-        "pct": 86.3,
-        "value": 0.1648235910101969
+        "pct": 91.6,
+        "value": 0.2465555165409186
        },
        "vol": {
         "outside": true,
@@ -614,11 +581,11 @@
         "p50": 0.074063,
         "p95": 0.16447,
         "pct": 98.5,
-        "value": 0.22138749321568296
+        "value": 0.22008022572691427
        }
       },
       "regime": "down",
-      "start": "2026-11-16"
+      "start": "2026-11-17"
      }
     ],
     "strategy": "core_portfolio"
@@ -627,7 +594,7 @@
     "basis": "adjusted",
     "rows": [
      {
-      "end": "2026-11-23",
+      "end": "2026-11-24",
       "horizon": 5,
       "metrics": {
        "drawdown": {
@@ -635,28 +602,28 @@
         "p5": -0.0473602,
         "p50": -0.0107519,
         "p95": -0.00044896,
-        "pct": 2.5,
-        "value": -0.06666292029796761
+        "pct": 3.7,
+        "value": -0.05724973812911305
        },
        "return": {
         "outside": false,
         "p5": -0.0381981,
         "p50": 0.00370475,
         "p95": 0.0376436,
-        "pct": 11.7,
-        "value": -0.023479597616955616
+        "pct": 15.6,
+        "value": -0.018344622658847842
        },
        "vol": {
         "outside": true,
         "p5": 0.042936,
         "p50": 0.124302,
         "p95": 0.34717,
-        "pct": 97.6,
-        "value": 0.48979846234239643
+        "pct": 97.5,
+        "value": 0.48742352739309824
        }
       },
       "regime": null,
-      "start": "2026-11-16"
+      "start": "2026-11-17"
      }
     ],
     "strategy": "buy_and_hold"
@@ -665,16 +632,16 @@
   "version": 1
  },
  "budget": {
-  "as_of": "2026-11-25T04:28:31Z",
+  "as_of": "2026-11-25T21:48:07Z",
   "cap": 2000,
-  "headroom": -52.0,
+  "headroom": -46.2,
   "month": "2026-11",
   "optional_dispatched": [],
   "override": null,
-  "p_cap": 0.0515,
+  "p_cap": 0.0378,
   "projected": 1990.0,
   "projected_essential": 1966.0,
-  "reserve": 263.0,
+  "reserve": 222.2,
   "skipped_jobs": [
    {
     "class": "release",
@@ -935,16 +902,10 @@
     "workflow": "monitor"
    },
    {
-    "class": "release",
+    "class": "selftest",
     "day": "2026-11-24",
-    "job": "release tests",
-    "workflow": "release"
-   },
-   {
-    "class": "release",
-    "day": "2026-11-24",
-    "job": "release tests",
-    "workflow": "release"
+    "job": "selftest",
+    "workflow": "monitor"
    },
    {
     "class": "virtual",
@@ -953,8 +914,32 @@
     "workflow": "paper-trade"
    },
    {
-    "class": "selftest",
+    "class": "release",
     "day": "2026-11-24",
+    "job": "release tests",
+    "workflow": "release"
+   },
+   {
+    "class": "release",
+    "day": "2026-11-24",
+    "job": "release tests",
+    "workflow": "release"
+   },
+   {
+    "class": "release",
+    "day": "2026-11-25",
+    "job": "release tests",
+    "workflow": "release"
+   },
+   {
+    "class": "virtual",
+    "day": "2026-11-25",
+    "job": "virtual forward tests",
+    "workflow": "paper-trade"
+   },
+   {
+    "class": "selftest",
+    "day": "2026-11-25",
     "job": "selftest",
     "workflow": "monitor"
    },
@@ -966,296 +951,296 @@
    }
   ],
   "tier": "red",
-  "tier_reason": "reserve floor: used 1789 + reserve 263 >= 2000",
-  "usage": "1,789 of 2,000 (89%)",
-  "used": 1789,
+  "tier_reason": "reserve floor: used 1824 + reserve 222 >= 2000",
+  "usage": "1,824 of 2,000 (91%)",
+  "used": 1824,
   "warnings": [],
   "words": [
-   "GitHub Actions minutes this month (2026-11): **1,789 of 2,000 (89%) used**, on course for about **1,990** by month-end. Budget level: \ud83d\udd34 red (only trading and monitoring run).",
-   "Chance of hitting the free limit this month: 5.15% (a 263-minute reserve is held back for trading and monitoring).",
-   "To stay under the free limit, 48 non-essential job run(s) were skipped this month (27 release test runs, 16 virtual forward test runs, 5 self-test runs). Trading and monitoring were never skipped."
+   "GitHub Actions minutes this month (2026-11): **1,824 of 2,000 (91%) used**, on course for about **1,990** by month-end. Budget level: \ud83d\udd34 red (only trading and monitoring run).",
+   "Chance of hitting the free limit this month: 3.78% (a 222-minute reserve is held back for trading and monitoring).",
+   "To stay under the free limit, 51 non-essential job run(s) were skipped this month (28 release test runs, 17 virtual forward test runs, 6 self-test runs). Trading and monitoring were never skipped."
   ]
  },
  "control": {
-  "adjusted_gap_vs_total_return": -0.015073309591382977,
-  "adjusted_return": -0.05930926999999997,
-  "days": 16,
+  "adjusted_gap_vs_total_return": -0.02403623223468998,
+  "adjusted_return": -0.07291676999999996,
+  "days": 17,
   "dividends_missed": 0.0,
-  "gap_vs_total_return": -0.015073309591382977,
-  "noise_vs_price": -0.015073309591382977,
-  "paper_return": -0.05930926999999997,
+  "gap_vs_total_return": -0.02403623223468998,
+  "noise_vs_price": -0.02403623223468998,
+  "paper_return": -0.07291676999999996,
   "slot": "slot9",
-  "spy_price_return": -0.04423596040861699,
-  "spy_total_return": -0.04423596040861699,
+  "spy_price_return": -0.048880537765309984,
+  "spy_total_return": -0.048880537765309984,
   "start": "2026-10-30"
  },
- "day": "2026-11-24",
- "generated_at": "2026-11-24T23:28:48-05:00",
+ "day": "2026-11-25",
+ "generated_at": "2026-11-25T16:48:23-05:00",
  "health": "yellow",
  "layout": "slots",
  "leaderboard": [
   {
-   "days": 16,
-   "excess_vs_spy": 0.017077423662039015,
+   "days": 17,
+   "excess_vs_spy": 0.020919560404632054,
    "kind": "virtual",
    "max_drawdown": -0.03806920390617785,
    "name": "etf_trend_sleeve",
-   "return": -0.027158536746577977,
-   "spy_return": -0.04423596040861699,
+   "return": -0.02796097736067793,
+   "spy_return": -0.048880537765309984,
    "start": "2026-10-30",
    "vs_control": null,
    "where": "virtual (simulated, no account)"
   },
   {
-   "days": 16,
-   "excess_vs_spy": 0.010823698892557743,
+   "days": 17,
+   "excess_vs_spy": 0.013484711071023336,
    "kind": "virtual",
    "max_drawdown": -0.05653810638602019,
    "name": "core_tranche",
-   "return": -0.03341226151605925,
-   "spy_return": -0.04423596040861699,
+   "return": -0.03539582669428665,
+   "spy_return": -0.048880537765309984,
    "start": "2026-10-30",
    "vs_control": null,
    "where": "virtual (simulated, no account)"
   },
   {
-   "days": 16,
-   "excess_vs_spy": 0.009353588447009953,
+   "days": 17,
+   "excess_vs_spy": 0.011939646913803004,
    "kind": "virtual",
    "max_drawdown": -0.058555699803564565,
    "name": "core_portfolio",
-   "return": -0.03488237196160704,
-   "spy_return": -0.04423596040861699,
+   "return": -0.03694089085150698,
+   "spy_return": -0.048880537765309984,
    "start": "2026-10-30",
    "vs_control": null,
    "where": "virtual (simulated, no account)"
   },
   {
-   "days": 16,
-   "excess_vs_spy": 0.009129326182810704,
+   "days": 17,
+   "excess_vs_spy": 0.011310236054937528,
    "kind": "virtual",
    "max_drawdown": -0.05921050282594931,
    "name": "b1_trend_blend",
-   "return": -0.03510663422580629,
-   "spy_return": -0.04423596040861699,
+   "return": -0.037570301710372456,
+   "spy_return": -0.048880537765309984,
    "start": "2026-10-30",
    "vs_control": null,
    "where": "virtual (simulated, no account)"
   },
   {
-   "days": 16,
-   "excess_vs_spy": 0.00594391040861697,
+   "days": 17,
+   "excess_vs_spy": 0.00938026776530998,
    "kind": "paper",
    "max_drawdown": -0.08654368470637364,
    "name": "smallmid_composite",
-   "return": -0.03829205000000002,
-   "spy_return": -0.04423596040861699,
+   "return": -0.039500270000000004,
+   "spy_return": -0.048880537765309984,
    "start": "2026-10-30",
-   "vs_control": 0.013317699999999988,
+   "vs_control": 0.02330632999999993,
    "where": "paper slot6 (learning_smallmid)"
   },
   {
-   "days": 16,
-   "excess_vs_spy": 0.005898150720882733,
+   "days": 17,
+   "excess_vs_spy": 0.008864158623348661,
    "kind": "virtual",
    "max_drawdown": -0.06826782516656671,
    "name": "spy_carver",
-   "return": -0.03833780968773426,
-   "spy_return": -0.04423596040861699,
+   "return": -0.04001637914196132,
+   "spy_return": -0.048880537765309984,
    "start": "2026-10-30",
    "vs_control": null,
    "where": "virtual (simulated, no account)"
   },
   {
-   "days": 16,
-   "excess_vs_spy": 0.005156550408616956,
+   "days": 17,
+   "excess_vs_spy": 0.0058635677653100515,
    "kind": "paper",
    "max_drawdown": -0.05767434041251451,
    "name": "core_portfolio",
-   "return": -0.03907941000000004,
-   "spy_return": -0.04423596040861699,
+   "return": -0.04301696999999993,
+   "spy_return": -0.048880537765309984,
    "start": "2026-10-30",
-   "vs_control": 0.015283329999999928,
+   "vs_control": 0.017946640000000014,
    "where": "paper slot8 (challenger_core)"
   },
   {
-   "days": 16,
-   "excess_vs_spy": 0.0011683370422287398,
+   "days": 17,
+   "excess_vs_spy": 0.0016545988620827456,
    "kind": "virtual",
    "max_drawdown": -0.0804123046154448,
    "name": "b1_shy",
-   "return": -0.04306762336638825,
-   "spy_return": -0.04423596040861699,
+   "return": -0.04722593890322724,
+   "spy_return": -0.048880537765309984,
    "start": "2026-10-30",
    "vs_control": null,
    "where": "virtual (simulated, no account)"
   },
   {
-   "days": 16,
-   "excess_vs_spy": 0.00034471731095442326,
+   "days": 17,
+   "excess_vs_spy": -0.0008493872426956761,
    "kind": "virtual",
    "max_drawdown": -0.07416090962243949,
    "name": "sb2_core_gold",
-   "return": -0.04389124309766257,
-   "spy_return": -0.04423596040861699,
+   "return": -0.04972992500800566,
+   "spy_return": -0.048880537765309984,
    "start": "2026-10-30",
    "vs_control": null,
    "where": "virtual (simulated, no account)"
   },
   {
-   "days": 16,
-   "excess_vs_spy": -0.0035600395913830685,
-   "kind": "paper",
-   "max_drawdown": -0.07955322503070661,
-   "name": "spy_voltarget",
-   "return": -0.04779600000000006,
-   "spy_return": -0.04423596040861699,
-   "start": "2026-10-30",
-   "vs_control": 0.00926348999999993,
-   "where": "paper slot1 (champion)"
-  },
-  {
-   "days": 16,
-   "excess_vs_spy": -0.004699884731271697,
-   "kind": "virtual",
-   "max_drawdown": -0.09947016115535212,
-   "name": "spy_vixtarget",
-   "return": -0.04893584513988869,
-   "spy_return": -0.04423596040861699,
-   "start": "2026-10-30",
-   "vs_control": null,
-   "where": "virtual (simulated, no account)"
-  },
-  {
-   "days": 14,
-   "excess_vs_spy": -0.004765747938820675,
-   "kind": "virtual",
-   "max_drawdown": -0.08053784418799337,
-   "name": "fed_b1_control",
-   "return": -0.04726591364439514,
-   "spy_return": -0.042500165705574466,
-   "start": "2026-11-03",
-   "vs_control": null,
-   "where": "virtual (simulated, no account)"
-  },
-  {
-   "days": 16,
-   "excess_vs_spy": -0.006078019698848469,
-   "kind": "virtual",
-   "max_drawdown": -0.09103194620022392,
-   "name": "b1_gold",
-   "return": -0.05031398010746546,
-   "spy_return": -0.04423596040861699,
-   "start": "2026-10-30",
-   "vs_control": null,
-   "where": "virtual (simulated, no account)"
-  },
-  {
-   "days": 16,
-   "excess_vs_spy": -0.006512419591383045,
+   "days": 17,
+   "excess_vs_spy": -0.001958392234690076,
    "kind": "paper",
    "max_drawdown": -0.10111985967331116,
    "name": "stmom_top500_long",
-   "return": -0.05074838000000004,
-   "spy_return": -0.04423596040861699,
+   "return": -0.05083893000000006,
+   "spy_return": -0.048880537765309984,
    "start": "2026-10-30",
-   "vs_control": 0.0028023999999999827,
+   "vs_control": 0.014268039999999926,
    "where": "paper slot2 (learning_stmom)"
   },
   {
-   "days": 16,
-   "excess_vs_spy": -0.008231467694449934,
+   "days": 15,
+   "excess_vs_spy": -0.004226186768067519,
    "kind": "virtual",
-   "max_drawdown": -0.10749889593794348,
-   "name": "top100_capweight",
-   "return": -0.052467428103066927,
-   "spy_return": -0.04423596040861699,
-   "start": "2026-10-30",
-   "vs_control": null,
-   "where": "virtual (simulated, no account)"
-  },
-  {
-   "days": 16,
-   "excess_vs_spy": -0.008231467694449934,
-   "kind": "virtual",
-   "max_drawdown": -0.10749889593794348,
-   "name": "ai_tilt_top100",
-   "return": -0.052467428103066927,
-   "spy_return": -0.04423596040861699,
-   "start": "2026-10-30",
-   "vs_control": null,
-   "where": "virtual (simulated, no account)"
-  },
-  {
-   "days": 14,
-   "excess_vs_spy": -0.014924928402546667,
-   "kind": "virtual",
-   "max_drawdown": -0.07562311978203473,
-   "name": "fed_dial_b1",
-   "return": -0.05742509410812113,
-   "spy_return": -0.042500165705574466,
+   "max_drawdown": -0.08053784418799337,
+   "name": "fed_b1_control",
+   "return": -0.05137936500098339,
+   "spy_return": -0.04715317823291587,
    "start": "2026-11-03",
    "vs_control": null,
    "where": "virtual (simulated, no account)"
   },
   {
-   "days": 16,
-   "excess_vs_spy": -0.015073309591382977,
+   "days": 17,
+   "excess_vs_spy": -0.004630855449078708,
+   "kind": "virtual",
+   "max_drawdown": -0.09947016115535212,
+   "name": "spy_vixtarget",
+   "return": -0.05351139321438869,
+   "spy_return": -0.048880537765309984,
+   "start": "2026-10-30",
+   "vs_control": null,
+   "where": "virtual (simulated, no account)"
+  },
+  {
+   "days": 17,
+   "excess_vs_spy": -0.005478462234689951,
+   "kind": "paper",
+   "max_drawdown": -0.07955322503070661,
+   "name": "spy_voltarget",
+   "return": -0.054358999999999935,
+   "spy_return": -0.048880537765309984,
+   "start": "2026-10-30",
+   "vs_control": 0.009684220000000021,
+   "where": "paper slot1 (champion)"
+  },
+  {
+   "days": 17,
+   "excess_vs_spy": -0.008888783333586336,
+   "kind": "virtual",
+   "max_drawdown": -0.09103194620022392,
+   "name": "b1_gold",
+   "return": -0.05776932109889632,
+   "spy_return": -0.048880537765309984,
+   "start": "2026-10-30",
+   "vs_control": null,
+   "where": "virtual (simulated, no account)"
+  },
+  {
+   "days": 17,
+   "excess_vs_spy": -0.011055908109624313,
+   "kind": "virtual",
+   "max_drawdown": -0.10749900726856743,
+   "name": "top100_capweight",
+   "return": -0.0599364458749343,
+   "spy_return": -0.048880537765309984,
+   "start": "2026-10-30",
+   "vs_control": null,
+   "where": "virtual (simulated, no account)"
+  },
+  {
+   "days": 17,
+   "excess_vs_spy": -0.011055908109624313,
+   "kind": "virtual",
+   "max_drawdown": -0.10749900726856743,
+   "name": "ai_tilt_top100",
+   "return": -0.0599364458749343,
+   "spy_return": -0.048880537765309984,
+   "start": "2026-10-30",
+   "vs_control": null,
+   "where": "virtual (simulated, no account)"
+  },
+  {
+   "days": 15,
+   "excess_vs_spy": -0.011748990778305157,
+   "kind": "virtual",
+   "max_drawdown": -0.07562311978203473,
+   "name": "fed_dial_b1",
+   "return": -0.05890216901122103,
+   "spy_return": -0.04715317823291587,
+   "start": "2026-11-03",
+   "vs_control": null,
+   "where": "virtual (simulated, no account)"
+  },
+  {
+   "days": 17,
+   "excess_vs_spy": -0.01767672223469008,
+   "kind": "paper",
+   "max_drawdown": -0.10592360441124249,
+   "name": "quality_core",
+   "return": -0.06655726000000006,
+   "spy_return": -0.048880537765309984,
+   "start": "2026-10-30",
+   "vs_control": 0.0010687899999999306,
+   "where": "paper slot3 (learning_largecap)"
+  },
+  {
+   "days": 17,
+   "excess_vs_spy": -0.02403623223468998,
    "kind": "paper",
    "max_drawdown": -0.09882279252960646,
    "name": "buy_and_hold",
-   "return": -0.05930926999999997,
-   "spy_return": -0.04423596040861699,
+   "return": -0.07291676999999996,
+   "spy_return": -0.048880537765309984,
    "start": "2026-10-30",
    "vs_control": 0.0,
    "where": "paper slot9 (control)"
   },
   {
-   "days": 16,
-   "excess_vs_spy": -0.023689279591383006,
-   "kind": "paper",
-   "max_drawdown": -0.10592360441124249,
-   "name": "quality_core",
-   "return": -0.06792524,
-   "spy_return": -0.04423596040861699,
-   "start": "2026-10-30",
-   "vs_control": -0.016625140000000038,
-   "where": "paper slot3 (learning_largecap)"
-  },
-  {
-   "days": 16,
-   "excess_vs_spy": -0.052842578892499215,
+   "days": 17,
+   "excess_vs_spy": -0.05638562604260211,
    "kind": "virtual",
    "max_drawdown": -0.15024149707739187,
    "name": "sb3_superbot",
-   "return": -0.0970785393011162,
-   "spy_return": -0.04423596040861699,
+   "return": -0.1052661638079121,
+   "spy_return": -0.048880537765309984,
    "start": "2026-10-30",
    "vs_control": null,
    "where": "virtual (simulated, no account)"
   },
   {
-   "days": 16,
-   "excess_vs_spy": -0.06358378076433435,
+   "days": 17,
+   "excess_vs_spy": -0.06208765927647253,
    "kind": "virtual",
    "max_drawdown": -0.16007066375129542,
    "name": "core_growth",
-   "return": -0.10781974117295134,
-   "spy_return": -0.04423596040861699,
+   "return": -0.11096819704178251,
+   "spy_return": -0.048880537765309984,
    "start": "2026-10-30",
    "vs_control": null,
    "where": "virtual (simulated, no account)"
   },
   {
-   "days": 16,
-   "excess_vs_spy": -0.06831871959138303,
+   "days": 17,
+   "excess_vs_spy": -0.07125472223468998,
    "kind": "paper",
    "max_drawdown": -0.15223821449221486,
    "name": "core_growth",
-   "return": -0.11255468000000002,
-   "spy_return": -0.04423596040861699,
+   "return": -0.12013525999999997,
+   "spy_return": -0.048880537765309984,
    "start": "2026-10-30",
-   "vs_control": -0.055133210000000044,
+   "vs_control": -0.05429417000000003,
    "where": "paper slot5 (growth)"
   }
  ],
@@ -1263,19 +1248,17 @@
   "slot2:cash_drag",
   "slot2:fill_slippage",
   "slot3:fill_slippage",
-  "slot5:fill_slippage",
   "slot6:cash_drag",
   "slot6:fill_slippage",
-  "slot8:fill_slippage",
   "release:release_stuck"
  ],
  "open_alerts_detail": [
   {
-   "consecutive": 17,
+   "consecutive": 18,
    "detail": "cash 4.2% vs intended 1.0% (+3.2% > 3%)",
    "first_seen": "2026-11-02",
    "id": "cash_drag",
-   "last_seen": "2026-11-24",
+   "last_seen": "2026-11-25",
    "self_heal": [],
    "slot": "slot2",
    "strategy": "stmom_top500_long",
@@ -1283,11 +1266,11 @@
    "title": "More idle cash than the strategy intends"
   },
   {
-   "consecutive": 16,
+   "consecutive": 17,
    "detail": "CLX buy -77.1 bps on 2026-11-05; CRL buy -159.3 bps on 2026-11-05; MRNA buy -356.2 bps on 2026-11-05; RBLX buy -318.7 bps on 2026-11-05; TSLA buy -662.1 bps on 2026-11-05",
    "first_seen": "2026-11-03",
    "id": "fill_slippage",
-   "last_seen": "2026-11-24",
+   "last_seen": "2026-11-25",
    "self_heal": [],
    "slot": "slot2",
    "strategy": "stmom_top500_long",
@@ -1295,11 +1278,11 @@
    "title": "Fill prices are worse than the backtest assumes"
   },
   {
-   "consecutive": 16,
+   "consecutive": 17,
    "detail": "ADSK buy -243.8 bps on 2026-11-03; DASH buy -160.8 bps on 2026-11-03; DKNG buy -110.0 bps on 2026-11-03; ETSY buy -148.7 bps on 2026-11-03; EXPE buy -195.8 bps on 2026-11-03; PINS buy -90.0 bps on 2026-11-03; TOST buy +195.4 bps on 2026-11-03; WSM buy -111.5 bps on 2026-11-03; WSM buy +214.5 bps on 2026-11-03",
    "first_seen": "2026-11-03",
    "id": "fill_slippage",
-   "last_seen": "2026-11-24",
+   "last_seen": "2026-11-25",
    "self_heal": [],
    "slot": "slot3",
    "strategy": "quality_core",
@@ -1307,23 +1290,11 @@
    "title": "Fill prices are worse than the backtest assumes"
   },
   {
-   "consecutive": 16,
-   "detail": "EFO sell -74.9 bps on 2026-11-23; EFO sell +94.8 bps on 2026-11-23; SPY buy -97.9 bps on 2026-11-23; UPRO sell +248.3 bps on 2026-11-23; all-fill weighted shortfall +16.2 bps > 15 (n=45)",
-   "first_seen": "2026-11-03",
-   "id": "fill_slippage",
-   "last_seen": "2026-11-24",
-   "self_heal": [],
-   "slot": "slot5",
-   "strategy": "core_growth",
-   "tier": "LOG",
-   "title": "Fill prices are worse than the backtest assumes"
-  },
-  {
-   "consecutive": 3,
-   "detail": "cash 4.5% vs intended 1.0% (+3.5% > 3%)",
+   "consecutive": 4,
+   "detail": "cash 4.4% vs intended 1.0% (+3.4% > 3%)",
    "first_seen": "2026-11-20",
    "id": "cash_drag",
-   "last_seen": "2026-11-24",
+   "last_seen": "2026-11-25",
    "self_heal": [],
    "slot": "slot6",
    "strategy": "smallmid_composite",
@@ -1331,26 +1302,14 @@
    "title": "More idle cash than the strategy intends"
   },
   {
-   "consecutive": 16,
+   "consecutive": 17,
    "detail": "CARG buy -149.7 bps on 2026-11-05; CARG buy +62.6 bps on 2026-11-05; KURA buy -184.9 bps on 2026-11-05; PTEN buy -183.5 bps on 2026-11-05; SAM buy +69.1 bps on 2026-11-05; YOU sell -71.4 bps on 2026-11-05",
    "first_seen": "2026-11-03",
    "id": "fill_slippage",
-   "last_seen": "2026-11-24",
+   "last_seen": "2026-11-25",
    "self_heal": [],
    "slot": "slot6",
    "strategy": "smallmid_composite",
-   "tier": "LOG",
-   "title": "Fill prices are worse than the backtest assumes"
-  },
-  {
-   "consecutive": 1,
-   "detail": "SPY sell +90.6 bps on 2026-11-23",
-   "first_seen": "2026-11-24",
-   "id": "fill_slippage",
-   "last_seen": "2026-11-24",
-   "self_heal": [],
-   "slot": "slot8",
-   "strategy": "core_portfolio",
    "tier": "LOG",
    "title": "Fill prices are worse than the backtest assumes"
   }
@@ -1358,7 +1317,7 @@
  "release": {
   "alerts": [
    {
-    "detail": "trading runs a release 5.6 days old while main (5c25f18c4156) has moved on: release.yml has not promoted anything for > 3 days (failing checks? budget?)",
+    "detail": "trading runs a release 6.6 days old while main (5c25f18c4156) has moved on: release.yml has not promoted anything for > 3 days (failing checks? budget?)",
     "id": "release_stuck",
     "jobs": [
      "daylab-slot4",
@@ -1389,11 +1348,11 @@
   ],
   "jobs": {
    "daylab-slot4": {
-    "age_days": 5.6,
+    "age_days": 6.6,
     "alerts": [
      "release_stuck"
     ],
-    "at": "2026-11-24T20:46:28+00:00",
+    "at": "2026-11-25T20:46:28+00:00",
     "record": "release/history/20261119T062221Z-run44470552650",
     "ref": "f3d8077e223338e46e87ecb9de7981b979825869",
     "released_at": "2026-11-19T06:22:21+00:00",
@@ -1401,11 +1360,11 @@
     "source": "last-green"
    },
    "daylab-slot7": {
-    "age_days": 5.6,
+    "age_days": 6.6,
     "alerts": [
      "release_stuck"
     ],
-    "at": "2026-11-24T20:46:27+00:00",
+    "at": "2026-11-25T20:46:26+00:00",
     "record": "release/history/20261119T062221Z-run44470552650",
     "ref": "f3d8077e223338e46e87ecb9de7981b979825869",
     "released_at": "2026-11-19T06:22:21+00:00",
@@ -1413,11 +1372,11 @@
     "source": "last-green"
    },
    "monitor-combined": {
-    "age_days": 5.92,
+    "age_days": 6.64,
     "alerts": [
      "release_stuck"
     ],
-    "at": "2026-11-25T04:28:13+00:00",
+    "at": "2026-11-25T21:47:53+00:00",
     "record": "release/history/20261119T062221Z-run44470552650",
     "ref": "f3d8077e223338e46e87ecb9de7981b979825869",
     "released_at": "2026-11-19T06:22:21+00:00",
@@ -1425,11 +1384,11 @@
     "source": "last-green"
    },
    "monitor-slot1": {
-    "age_days": 5.92,
+    "age_days": 6.64,
     "alerts": [
      "release_stuck"
     ],
-    "at": "2026-11-25T04:27:09+00:00",
+    "at": "2026-11-25T21:46:52+00:00",
     "record": "release/history/20261119T062221Z-run44470552650",
     "ref": "f3d8077e223338e46e87ecb9de7981b979825869",
     "released_at": "2026-11-19T06:22:21+00:00",
@@ -1437,11 +1396,11 @@
     "source": "last-green"
    },
    "monitor-slot2": {
-    "age_days": 5.92,
+    "age_days": 6.64,
     "alerts": [
      "release_stuck"
     ],
-    "at": "2026-11-25T04:27:09+00:00",
+    "at": "2026-11-25T21:46:52+00:00",
     "record": "release/history/20261119T062221Z-run44470552650",
     "ref": "f3d8077e223338e46e87ecb9de7981b979825869",
     "released_at": "2026-11-19T06:22:21+00:00",
@@ -1449,11 +1408,11 @@
     "source": "last-green"
    },
    "monitor-slot3": {
-    "age_days": 5.92,
+    "age_days": 6.64,
     "alerts": [
      "release_stuck"
     ],
-    "at": "2026-11-25T04:27:09+00:00",
+    "at": "2026-11-25T21:46:52+00:00",
     "record": "release/history/20261119T062221Z-run44470552650",
     "ref": "f3d8077e223338e46e87ecb9de7981b979825869",
     "released_at": "2026-11-19T06:22:21+00:00",
@@ -1461,11 +1420,11 @@
     "source": "last-green"
    },
    "monitor-slot4": {
-    "age_days": 5.92,
+    "age_days": 6.64,
     "alerts": [
      "release_stuck"
     ],
-    "at": "2026-11-25T04:27:09+00:00",
+    "at": "2026-11-25T21:46:52+00:00",
     "record": "release/history/20261119T062221Z-run44470552650",
     "ref": "f3d8077e223338e46e87ecb9de7981b979825869",
     "released_at": "2026-11-19T06:22:21+00:00",
@@ -1473,11 +1432,11 @@
     "source": "last-green"
    },
    "monitor-slot5": {
-    "age_days": 5.92,
+    "age_days": 6.64,
     "alerts": [
      "release_stuck"
     ],
-    "at": "2026-11-25T04:27:09+00:00",
+    "at": "2026-11-25T21:46:52+00:00",
     "record": "release/history/20261119T062221Z-run44470552650",
     "ref": "f3d8077e223338e46e87ecb9de7981b979825869",
     "released_at": "2026-11-19T06:22:21+00:00",
@@ -1485,11 +1444,11 @@
     "source": "last-green"
    },
    "monitor-slot6": {
-    "age_days": 5.92,
+    "age_days": 6.64,
     "alerts": [
      "release_stuck"
     ],
-    "at": "2026-11-25T04:27:09+00:00",
+    "at": "2026-11-25T21:46:52+00:00",
     "record": "release/history/20261119T062221Z-run44470552650",
     "ref": "f3d8077e223338e46e87ecb9de7981b979825869",
     "released_at": "2026-11-19T06:22:21+00:00",
@@ -1497,11 +1456,11 @@
     "source": "last-green"
    },
    "monitor-slot7": {
-    "age_days": 5.92,
+    "age_days": 6.64,
     "alerts": [
      "release_stuck"
     ],
-    "at": "2026-11-25T04:27:09+00:00",
+    "at": "2026-11-25T21:46:52+00:00",
     "record": "release/history/20261119T062221Z-run44470552650",
     "ref": "f3d8077e223338e46e87ecb9de7981b979825869",
     "released_at": "2026-11-19T06:22:21+00:00",
@@ -1509,11 +1468,11 @@
     "source": "last-green"
    },
    "monitor-slot8": {
-    "age_days": 5.92,
+    "age_days": 6.64,
     "alerts": [
      "release_stuck"
     ],
-    "at": "2026-11-25T04:27:09+00:00",
+    "at": "2026-11-25T21:46:52+00:00",
     "record": "release/history/20261119T062221Z-run44470552650",
     "ref": "f3d8077e223338e46e87ecb9de7981b979825869",
     "released_at": "2026-11-19T06:22:21+00:00",
@@ -1521,11 +1480,11 @@
     "source": "last-green"
    },
    "monitor-slot9": {
-    "age_days": 5.92,
+    "age_days": 6.64,
     "alerts": [
      "release_stuck"
     ],
-    "at": "2026-11-25T04:27:09+00:00",
+    "at": "2026-11-25T21:46:52+00:00",
     "record": "release/history/20261119T062221Z-run44470552650",
     "ref": "f3d8077e223338e46e87ecb9de7981b979825869",
     "released_at": "2026-11-19T06:22:21+00:00",
@@ -1533,11 +1492,11 @@
     "source": "last-green"
    },
    "paper-slot1": {
-    "age_days": 5.35,
+    "age_days": 6.28,
     "alerts": [
      "release_stuck"
     ],
-    "at": "2026-11-24T14:43:31+00:00",
+    "at": "2026-11-25T13:06:32+00:00",
     "record": "release/history/20261119T062221Z-run44470552650",
     "ref": "f3d8077e223338e46e87ecb9de7981b979825869",
     "released_at": "2026-11-19T06:22:21+00:00",
@@ -1545,11 +1504,11 @@
     "source": "last-green"
    },
    "paper-slot2": {
-    "age_days": 5.35,
+    "age_days": 6.28,
     "alerts": [
      "release_stuck"
     ],
-    "at": "2026-11-24T14:43:31+00:00",
+    "at": "2026-11-25T13:06:39+00:00",
     "record": "release/history/20261119T062221Z-run44470552650",
     "ref": "f3d8077e223338e46e87ecb9de7981b979825869",
     "released_at": "2026-11-19T06:22:21+00:00",
@@ -1557,11 +1516,11 @@
     "source": "last-green"
    },
    "paper-slot3": {
-    "age_days": 5.35,
+    "age_days": 6.28,
     "alerts": [
      "release_stuck"
     ],
-    "at": "2026-11-24T14:43:30+00:00",
+    "at": "2026-11-25T13:06:33+00:00",
     "record": "release/history/20261119T062221Z-run44470552650",
     "ref": "f3d8077e223338e46e87ecb9de7981b979825869",
     "released_at": "2026-11-19T06:22:21+00:00",
@@ -1569,11 +1528,11 @@
     "source": "last-green"
    },
    "paper-slot5": {
-    "age_days": 5.35,
+    "age_days": 6.28,
     "alerts": [
      "release_stuck"
     ],
-    "at": "2026-11-24T14:43:32+00:00",
+    "at": "2026-11-25T13:06:32+00:00",
     "record": "release/history/20261119T062221Z-run44470552650",
     "ref": "f3d8077e223338e46e87ecb9de7981b979825869",
     "released_at": "2026-11-19T06:22:21+00:00",
@@ -1581,11 +1540,11 @@
     "source": "last-green"
    },
    "paper-slot6": {
-    "age_days": 5.35,
+    "age_days": 6.28,
     "alerts": [
      "release_stuck"
     ],
-    "at": "2026-11-24T14:43:31+00:00",
+    "at": "2026-11-25T13:06:31+00:00",
     "record": "release/history/20261119T062221Z-run44470552650",
     "ref": "f3d8077e223338e46e87ecb9de7981b979825869",
     "released_at": "2026-11-19T06:22:21+00:00",
@@ -1593,11 +1552,11 @@
     "source": "last-green"
    },
    "paper-slot8": {
-    "age_days": 5.35,
+    "age_days": 6.28,
     "alerts": [
      "release_stuck"
     ],
-    "at": "2026-11-24T14:43:30+00:00",
+    "at": "2026-11-25T13:06:33+00:00",
     "record": "release/history/20261119T062221Z-run44470552650",
     "ref": "f3d8077e223338e46e87ecb9de7981b979825869",
     "released_at": "2026-11-19T06:22:21+00:00",
@@ -1605,11 +1564,11 @@
     "source": "last-green"
    },
    "paper-slot9": {
-    "age_days": 5.35,
+    "age_days": 6.28,
     "alerts": [
      "release_stuck"
     ],
-    "at": "2026-11-24T14:43:30+00:00",
+    "at": "2026-11-25T13:06:32+00:00",
     "record": "release/history/20261119T062221Z-run44470552650",
     "ref": "f3d8077e223338e46e87ecb9de7981b979825869",
     "released_at": "2026-11-19T06:22:21+00:00",
@@ -1619,13 +1578,13 @@
   },
   "last_run": {
    "conclusion": "success",
-   "created": "2026-11-24T18:51:47Z",
+   "created": "2026-11-25T17:56:59Z",
    "event": "schedule",
    "failed_jobs": [],
-   "run_id": "45464064543"
+   "run_id": "45670072993"
   },
   "latest": {
-   "age_days": 5.92,
+   "age_days": 6.64,
    "record": "release/history/20261119T062221Z-run44470552650",
    "released_at": "2026-11-19T06:22:21+00:00",
    "sha": "f3d8077e223338e46e87ecb9de7981b979825869",
@@ -1640,39 +1599,39 @@
      "a4_ok": true,
      "a4_target_bps": 5.0,
      "caveat": "paper fills are simulated by Alpaca (no real auction, no market impact)",
-     "clip_rate": 0.7143,
-     "filled": 4,
+     "clip_rate": 0.625,
+     "filled": 6,
      "fills_without_open": 0,
      "needs_explanation": 0,
-     "notional": 95977.74,
-     "orders": 14,
-     "paper_auction_expired": 4,
-     "partial_rate": 0.0,
+     "notional": 109426.46,
+     "orders": 16,
+     "paper_auction_expired": 5,
+     "partial_rate": 0.0909,
      "postopen": {
-      "filled": 6,
+      "filled": 8,
       "needs_explanation": 0,
-      "notional": 55092.21,
-      "orders": 6,
-      "shortfall_vs_mid_bps": 0.919,
-      "submitted": 6
+      "notional": 77319.77,
+      "orders": 8,
+      "shortfall_vs_mid_bps": 1.018,
+      "submitted": 8
      },
-     "shortfall_vs_decision_bps": 48.773,
-     "shortfall_vs_mid_bps": -8.268,
-     "shortfall_vs_open_bps": 0.517,
-     "submitted": 9,
+     "shortfall_vs_decision_bps": 56.458,
+     "shortfall_vs_mid_bps": -5.131,
+     "shortfall_vs_open_bps": 1.997,
+     "submitted": 11,
      "worst_fill": {
-      "client_order_id": "ab-20261102-slot1-448013-SPY-bw",
-      "fill_date": "2026-11-02",
-      "is_vs_open_bps": 0.527,
-      "side": "buy",
+      "client_order_id": "ab-20261124-slot1-448013-SPY-sw",
+      "fill_date": "2026-11-24",
+      "is_vs_open_bps": 13.116,
+      "side": "sell",
       "symbol": "SPY"
      },
-     "zero_fill_rate": 0.5556,
-     "zero_fill_rate_ex_paper_auction": 0.2
+     "zero_fill_rate": 0.4545,
+     "zero_fill_rate_ex_paper_auction": 0.1667
     },
-    "line": "4 orders filled on average 0.5 cents per $100 worse than the official open price \u2014 within our 5-cent target",
+    "line": "6 orders filled on average 2.0 cents per $100 worse than the official open price \u2014 within our 5-cent target",
     "line_day": null,
-    "pending": 4
+    "pending": 0
    },
    "flags": {
     "degrade": false,
@@ -1683,44 +1642,44 @@
    "health": "green",
    "health_file": "health/slot1.json",
    "last_successful_run": {
-    "report": "reports/slot1/2026-11-24.json",
+    "report": "reports/slot1/2026-11-25.json",
     "run_ids": [
-     "45399991745"
+     "45620210354"
     ],
-    "session": "2026-11-24"
+    "session": "2026-11-25"
    },
    "open_alerts": [],
    "open_alerts_detail": [],
    "paper_adjustments": {
-    "adjusted_return": -0.0415944,
-    "as_of": "2026-11-24",
+    "adjusted_return": -0.0457095,
+    "as_of": "2026-11-25",
     "auction": {
-     "auction_orders": 7,
-     "expired": 5,
-     "expired_partial": 0,
+     "auction_orders": 8,
+     "expired": 6,
+     "expired_partial": 1,
      "expired_zero_fill": 5
     },
-    "ca_adjusted_return": -0.0415888,
+    "ca_adjusted_return": -0.0457,
     "dividends": 0,
-    "fees": 0.56,
-    "line": "includes $0.00 of dividends the paper broker didn't pay; minus $0.56 of fees a real account would pay; 5 of 7 auction orders expired on paper (no real auction)",
+    "fees": 0.95,
+    "line": "includes $0.00 of dividends the paper broker didn't pay; minus $0.95 of fees a real account would pay; 6 of 8 auction orders expired on paper (no real auction)",
     "notes": [],
-    "raw_return": -0.0415888,
+    "raw_return": -0.0457,
     "split_value": 0.0,
     "splits": 0
    },
    "performance": {
-    "adjusted_return": -0.047801600000000055,
-    "as_of": "2026-11-24",
-    "days": 16,
+    "adjusted_return": -0.05436849999999994,
+    "as_of": "2026-11-25",
+    "days": 17,
     "max_drawdown": -0.07955322503070661,
-    "return": -0.04779600000000006,
-    "spy_return": -0.04423596040861699,
-    "spy_total_return": -0.04423596040861699,
+    "return": -0.054358999999999935,
+    "spy_return": -0.048880537765309984,
+    "spy_total_return": -0.048880537765309984,
     "start": "2026-10-30",
-    "vs_control": 0.00926348999999993,
+    "vs_control": 0.009684220000000021,
     "vs_control_basis": "adjusted",
-    "vs_control_days": 16,
+    "vs_control_days": 17,
     "vs_control_since": "2026-10-30"
    },
    "role": "champion",
@@ -1728,11 +1687,11 @@
    "strategy": "spy_voltarget",
    "tier": "OK",
    "tracking": {
-    "as_of_report": "2026-11-24",
-    "cumulative_gap": 0.0014161349624446373,
-    "days": 16,
-    "gap_change_window": -0.00016442629367841022,
-    "te_annualized": 0.005122843633910789
+    "as_of_report": "2026-11-25",
+    "cumulative_gap": 0.0015503598560990817,
+    "days": 17,
+    "gap_change_window": -2.695129732410706e-05,
+    "te_annualized": 0.004964559275180198
    }
   },
   "slot2": {
@@ -1785,12 +1744,11 @@
    "health": "yellow",
    "health_file": "health/slot2.json",
    "last_successful_run": {
-    "report": "reports/slot2/2026-11-24.json",
+    "report": "reports/slot2/2026-11-25.json",
     "run_ids": [
-     "45399991745",
-     "45417260962"
+     "45620210354"
     ],
-    "session": "2026-11-24"
+    "session": "2026-11-25"
    },
    "open_alerts": [
     "cash_drag",
@@ -1798,56 +1756,56 @@
    ],
    "open_alerts_detail": [
     {
-     "consecutive": 17,
+     "consecutive": 18,
      "detail": "cash 4.2% vs intended 1.0% (+3.2% > 3%)",
      "first_seen": "2026-11-02",
      "id": "cash_drag",
-     "last_seen": "2026-11-24",
+     "last_seen": "2026-11-25",
      "self_heal": [],
      "tier": "LOG",
      "title": "More idle cash than the strategy intends"
     },
     {
-     "consecutive": 16,
+     "consecutive": 17,
      "detail": "CLX buy -77.1 bps on 2026-11-05; CRL buy -159.3 bps on 2026-11-05; MRNA buy -356.2 bps on 2026-11-05; RBLX buy -318.7 bps on 2026-11-05; TSLA buy -662.1 bps on 2026-11-05",
      "first_seen": "2026-11-03",
      "id": "fill_slippage",
-     "last_seen": "2026-11-24",
+     "last_seen": "2026-11-25",
      "self_heal": [],
      "tier": "LOG",
      "title": "Fill prices are worse than the backtest assumes"
     }
    ],
    "paper_adjustments": {
-    "adjusted_return": -0.04805549,
-    "as_of": "2026-11-24",
+    "adjusted_return": -0.04112568,
+    "as_of": "2026-11-25",
     "auction": {
      "auction_orders": 165,
      "expired": 161,
      "expired_partial": 9,
      "expired_zero_fill": 152
     },
-    "ca_adjusted_return": -0.04805549,
+    "ca_adjusted_return": -0.04112568,
     "dividends": 672.47,
     "fees": 0,
     "line": "includes $672 of dividends the paper broker didn't pay; 161 of 165 auction orders expired on paper (no real auction)",
     "notes": [],
-    "raw_return": -0.04872796,
+    "raw_return": -0.04179815,
     "split_value": 0.0,
     "splits": 0
    },
    "performance": {
-    "adjusted_return": -0.050075910000000036,
-    "as_of": "2026-11-24",
-    "days": 16,
+    "adjusted_return": -0.05016646000000006,
+    "as_of": "2026-11-25",
+    "days": 17,
     "max_drawdown": -0.10111985967331116,
-    "return": -0.05074838000000004,
-    "spy_return": -0.04423596040861699,
-    "spy_total_return": -0.04423596040861699,
+    "return": -0.05083893000000006,
+    "spy_return": -0.048880537765309984,
+    "spy_total_return": -0.048880537765309984,
     "start": "2026-10-30",
-    "vs_control": 0.0028023999999999827,
+    "vs_control": 0.014268039999999926,
     "vs_control_basis": "adjusted",
-    "vs_control_days": 16,
+    "vs_control_days": 17,
     "vs_control_since": "2026-10-30"
    },
    "role": "learning_stmom",
@@ -1855,11 +1813,11 @@
    "strategy": "stmom_top500_long",
    "tier": "LOG",
    "tracking": {
-    "as_of_report": "2026-11-24",
-    "cumulative_gap": 0.0076298546724997696,
-    "days": 16,
-    "gap_change_window": -0.0003628099999999357,
-    "te_annualized": 0.03372841172799018
+    "as_of_report": "2026-11-25",
+    "cumulative_gap": 0.007789034672500139,
+    "days": 17,
+    "gap_change_window": -4.002999999974666e-05,
+    "te_annualized": 0.032691121431479016
    }
   },
   "slot3": {
@@ -1912,58 +1870,57 @@
    "health": "yellow",
    "health_file": "health/slot3.json",
    "last_successful_run": {
-    "report": "reports/slot3/2026-11-24.json",
+    "report": "reports/slot3/2026-11-25.json",
     "run_ids": [
-     "45399991745",
-     "45417260962"
+     "45620210354"
     ],
-    "session": "2026-11-24"
+    "session": "2026-11-25"
    },
    "open_alerts": [
     "fill_slippage"
    ],
    "open_alerts_detail": [
     {
-     "consecutive": 16,
+     "consecutive": 17,
      "detail": "ADSK buy -243.8 bps on 2026-11-03; DASH buy -160.8 bps on 2026-11-03; DKNG buy -110.0 bps on 2026-11-03; ETSY buy -148.7 bps on 2026-11-03; EXPE buy -195.8 bps on 2026-11-03; PINS buy -90.0 bps on 2026-11-03; TOST buy +195.4 bps on 2026-11-03; WSM buy -111.5 bps on 2026-11-03; WSM buy +214.5 bps on 2026-11-03",
      "first_seen": "2026-11-03",
      "id": "fill_slippage",
-     "last_seen": "2026-11-24",
+     "last_seen": "2026-11-25",
      "self_heal": [],
      "tier": "LOG",
      "title": "Fill prices are worse than the backtest assumes"
     }
    ],
    "paper_adjustments": {
-    "adjusted_return": -0.06748303,
-    "as_of": "2026-11-24",
+    "adjusted_return": -0.05432493,
+    "as_of": "2026-11-25",
     "auction": {
      "auction_orders": 60,
      "expired": 60,
      "expired_partial": 2,
      "expired_zero_fill": 58
     },
-    "ca_adjusted_return": -0.06748303,
+    "ca_adjusted_return": -0.05432493,
     "dividends": 417.25,
     "fees": 0,
     "line": "includes $417 of dividends the paper broker didn't pay; 60 of 60 auction orders expired on paper (no real auction)",
     "notes": [],
-    "raw_return": -0.06790028,
+    "raw_return": -0.05474218,
     "split_value": 0.0,
     "splits": 0
    },
    "performance": {
-    "adjusted_return": -0.06750799,
-    "as_of": "2026-11-24",
-    "days": 16,
+    "adjusted_return": -0.06614001000000005,
+    "as_of": "2026-11-25",
+    "days": 17,
     "max_drawdown": -0.10592360441124249,
-    "return": -0.06792524,
-    "spy_return": -0.04423596040861699,
-    "spy_total_return": -0.04423596040861699,
+    "return": -0.06655726000000006,
+    "spy_return": -0.048880537765309984,
+    "spy_total_return": -0.048880537765309984,
     "start": "2026-10-30",
-    "vs_control": -0.016625140000000038,
+    "vs_control": 0.0010687899999999306,
     "vs_control_basis": "adjusted",
-    "vs_control_days": 16,
+    "vs_control_days": 17,
     "vs_control_since": "2026-10-30"
    },
    "role": "learning_largecap",
@@ -1971,11 +1928,11 @@
    "strategy": "quality_core",
    "tier": "LOG",
    "tracking": {
-    "as_of_report": "2026-11-24",
-    "cumulative_gap": 0.0011101926325000067,
-    "days": 16,
-    "gap_change_window": 0.000616549999999938,
-    "te_annualized": 0.01655237756944974
+    "as_of_report": "2026-11-25",
+    "cumulative_gap": 0.0009699526324996599,
+    "days": 17,
+    "gap_change_window": 0.0002855800000001185,
+    "te_annualized": 0.016052868391665177
    }
   },
   "slot4": {
@@ -1987,27 +1944,27 @@
     "start": "2026-11-02",
     "total": {
      "close_fills": {
-      "mean_abs_bps": 18.209306179899208,
-      "mean_cost_bps": 11.071610393757105,
-      "n": 31,
+      "mean_abs_bps": 17.27750474641939,
+      "mean_cost_bps": 9.909015175712456,
+      "n": 34,
       "worst_bps": 58.18062289423942
      },
      "close_sells": {
       "n": 0
      },
-     "late_exits": 29,
+     "late_exits": 30,
      "open_fills": {
       "mean_abs_bps": 14.93428482917151,
       "mean_cost_bps": 14.93428482917151,
       "n": 3,
       "worst_bps": 29.878959724382035
      },
-     "pnl": 3575.100011999985,
-     "sessions_decided": 17,
+     "pnl": 2259.380043999983,
+     "sessions_decided": 18,
      "signals": {
-      "l1_qqq": 8,
-      "l1_spy": 7,
-      "l2_qqq": 17
+      "l1_qqq": 9,
+      "l1_spy": 8,
+      "l2_qqq": 18
      },
      "sleeves": {
       "l1_qqq": {
@@ -2025,38 +1982,38 @@
        "symbol": "SPY"
       },
       "l2_qqq": {
-       "avg_auction_bps": 52.064759905096594,
-       "avg_paper_bps": 30.841392108804357,
-       "nights": 15,
-       "pnl": 1217.4200509999896,
+       "avg_auction_bps": 28.241836059359066,
+       "avg_paper_bps": 0.8718317064738232,
+       "nights": 16,
+       "pnl": -98.29991700001187,
        "symbol": "QQQ"
       }
      },
-     "trips": 30
+     "trips": 31
     },
     "week": {
      "close_fills": {
-      "mean_abs_bps": 8.305942054239178,
-      "mean_cost_bps": -1.1685290317969832,
-      "n": 2,
+      "mean_abs_bps": 7.911710781972391,
+      "mean_cost_bps": -1.730092859168142,
+      "n": 5,
       "worst_bps": -9.474471086036163
      },
      "close_sells": {
       "n": 0
      },
-     "late_exits": 3,
+     "late_exits": 4,
      "open_fills": {
       "mean_abs_bps": 15.173840214668942,
       "mean_cost_bps": 15.173840214668942,
       "n": 2,
       "worst_bps": 29.878959724382035
      },
-     "pnl": 2853.029991999993,
-     "sessions_decided": 2,
+     "pnl": 1537.3100239999915,
+     "sessions_decided": 3,
      "signals": {
-      "l1_qqq": 0,
-      "l1_spy": 0,
-      "l2_qqq": 2
+      "l1_qqq": 1,
+      "l1_spy": 1,
+      "l2_qqq": 3
      },
      "sleeves": {
       "l1_qqq": {
@@ -2074,38 +2031,38 @@
        "symbol": "SPY"
       },
       "l2_qqq": {
-       "avg_auction_bps": 306.1779154567035,
-       "avg_paper_bps": 192.75945528988422,
-       "nights": 2,
-       "pnl": 754.2399959999981,
+       "avg_auction_bps": 94.41793642890106,
+       "avg_paper_bps": -21.050887916238565,
+       "nights": 3,
+       "pnl": -561.4799720000034,
        "symbol": "QQQ"
       }
      },
-     "trips": 4
+     "trips": 5
     }
    },
    "open_alerts": [],
    "open_alerts_detail": [],
    "paper_adjustments": {
-    "adjusted_return": 0.0354471,
-    "as_of": "2026-11-24",
+    "adjusted_return": 0.022278,
+    "as_of": "2026-11-25",
     "auction": {
-     "auction_orders": 31,
-     "expired": 30,
+     "auction_orders": 32,
+     "expired": 31,
      "expired_partial": 2,
-     "expired_zero_fill": 28
+     "expired_zero_fill": 29
     },
-    "ca_adjusted_return": 0.0356017,
+    "ca_adjusted_return": 0.0224384,
     "dividends": 0,
-    "fees": 15.46,
-    "line": "includes $0.00 of dividends the paper broker didn't pay; minus $15.46 of fees a real account would pay; 30 of 31 auction orders expired on paper (no real auction)",
+    "fees": 16.04,
+    "line": "includes $0.00 of dividends the paper broker didn't pay; minus $16.04 of fees a real account would pay; 31 of 32 auction orders expired on paper (no real auction)",
     "notes": [],
-    "raw_return": 0.0356017,
+    "raw_return": 0.0224384,
     "split_value": 0.0,
     "splits": 0
    },
    "performance": {
-    "adjusted_return": 0.0354471
+    "adjusted_return": 0.022278
    },
    "role": "daylab",
    "slot": "slot4",
@@ -2120,26 +2077,26 @@
      "a4_ok": false,
      "a4_target_bps": 5.0,
      "caveat": "paper fills are simulated by Alpaca (no real auction, no market impact)",
-     "clip_rate": 0.5781,
-     "filled": 17,
+     "clip_rate": 0.5758,
+     "filled": 19,
      "fills_without_open": 0,
      "needs_explanation": 8,
-     "notional": 39375.64,
-     "orders": 64,
-     "paper_auction_expired": 25,
-     "partial_rate": 0.0444,
+     "notional": 39893.73,
+     "orders": 66,
+     "paper_auction_expired": 26,
+     "partial_rate": 0.0638,
      "postopen": {
-      "filled": 28,
+      "filled": 31,
       "needs_explanation": 5,
-      "notional": 2276213.62,
-      "orders": 28,
-      "shortfall_vs_mid_bps": 5.795,
-      "submitted": 28
+      "notional": 2504705.51,
+      "orders": 31,
+      "shortfall_vs_mid_bps": 5.332,
+      "submitted": 31
      },
-     "shortfall_vs_decision_bps": 47.602,
-     "shortfall_vs_mid_bps": -27.442,
-     "shortfall_vs_open_bps": 8.297,
-     "submitted": 45,
+     "shortfall_vs_decision_bps": 48.217,
+     "shortfall_vs_mid_bps": -27.12,
+     "shortfall_vs_open_bps": 8.201,
+     "submitted": 47,
      "worst_fill": {
       "client_order_id": "ab-20261117-slot5-69cbf9-EFO-sf",
       "fill_date": "2026-11-17",
@@ -2147,12 +2104,12 @@
       "side": "sell",
       "symbol": "EFO"
      },
-     "zero_fill_rate": 0.6222,
-     "zero_fill_rate_ex_paper_auction": 0.25
+     "zero_fill_rate": 0.5957,
+     "zero_fill_rate_ex_paper_auction": 0.2381
     },
-    "line": "17 orders filled on average 8.3 cents per $100 worse than the official open price \u2014 above our 5-cent target; 8 fill(s) more than 25 cents off need a written explanation",
+    "line": "19 orders filled on average 8.2 cents per $100 worse than the official open price \u2014 above our 5-cent target; 8 fill(s) more than 25 cents off need a written explanation",
     "line_day": null,
-    "pending": 5
+    "pending": 0
    },
    "flags": {
     "degrade": false,
@@ -2160,72 +2117,59 @@
     "halt_safe": false,
     "resync": false
    },
-   "health": "yellow",
+   "health": "green",
    "health_file": "health/slot5.json",
    "last_successful_run": {
-    "report": "reports/slot5/2026-11-24.json",
+    "report": "reports/slot5/2026-11-25.json",
     "run_ids": [
-     "45399991745"
+     "45620210354"
     ],
-    "session": "2026-11-24"
+    "session": "2026-11-25"
    },
-   "open_alerts": [
-    "fill_slippage"
-   ],
-   "open_alerts_detail": [
-    {
-     "consecutive": 16,
-     "detail": "EFO sell -74.9 bps on 2026-11-23; EFO sell +94.8 bps on 2026-11-23; SPY buy -97.9 bps on 2026-11-23; UPRO sell +248.3 bps on 2026-11-23; all-fill weighted shortfall +16.2 bps > 15 (n=45)",
-     "first_seen": "2026-11-03",
-     "id": "fill_slippage",
-     "last_seen": "2026-11-24",
-     "self_heal": [],
-     "tier": "LOG",
-     "title": "Fill prices are worse than the backtest assumes"
-    }
-   ],
+   "open_alerts": [],
+   "open_alerts_detail": [],
    "paper_adjustments": {
-    "adjusted_return": -0.1059911,
-    "as_of": "2026-11-24",
+    "adjusted_return": -0.10968789,
+    "as_of": "2026-11-25",
     "auction": {
-     "auction_orders": 32,
-     "expired": 30,
-     "expired_partial": 2,
+     "auction_orders": 33,
+     "expired": 31,
+     "expired_partial": 3,
      "expired_zero_fill": 28
     },
-    "ca_adjusted_return": -0.10597735,
+    "ca_adjusted_return": -0.10967175,
     "dividends": 0,
-    "fees": 13.75,
-    "line": "includes $0.00 of dividends the paper broker didn't pay; minus $13.75 of fees a real account would pay; 30 of 32 auction orders expired on paper (no real auction)",
+    "fees": 16.14,
+    "line": "includes $0.00 of dividends the paper broker didn't pay; minus $16.14 of fees a real account would pay; 31 of 33 auction orders expired on paper (no real auction)",
     "notes": [],
-    "raw_return": -0.10597735,
+    "raw_return": -0.10967175,
     "split_value": 0.0,
     "splits": 0
    },
    "performance": {
-    "adjusted_return": -0.11256843000000002,
-    "as_of": "2026-11-24",
-    "days": 16,
+    "adjusted_return": -0.12015139999999996,
+    "as_of": "2026-11-25",
+    "days": 17,
     "max_drawdown": -0.15223821449221486,
-    "return": -0.11255468000000002,
-    "spy_return": -0.04423596040861699,
-    "spy_total_return": -0.04423596040861699,
+    "return": -0.12013525999999997,
+    "spy_return": -0.048880537765309984,
+    "spy_total_return": -0.048880537765309984,
     "start": "2026-10-30",
-    "vs_control": -0.055133210000000044,
+    "vs_control": -0.05429417000000003,
     "vs_control_basis": "adjusted",
-    "vs_control_days": 16,
+    "vs_control_days": 17,
     "vs_control_since": "2026-10-30"
    },
    "role": "growth",
    "slot": "slot5",
    "strategy": "core_growth",
-   "tier": "LOG",
+   "tier": "OK",
    "tracking": {
-    "as_of_report": "2026-11-24",
-    "cumulative_gap": -0.002479109706931326,
-    "days": 16,
-    "gap_change_window": -0.0014577395648622815,
-    "te_annualized": 0.0335795236108629
+    "as_of_report": "2026-11-25",
+    "cumulative_gap": -0.002087039882887609,
+    "days": 17,
+    "gap_change_window": -0.00103002727746615,
+    "te_annualized": 0.032594617166461
    }
   },
   "slot6": {
@@ -2278,12 +2222,11 @@
    "health": "yellow",
    "health_file": "health/slot6.json",
    "last_successful_run": {
-    "report": "reports/slot6/2026-11-24.json",
+    "report": "reports/slot6/2026-11-25.json",
     "run_ids": [
-     "45399991745",
-     "45417260962"
+     "45620210354"
     ],
-    "session": "2026-11-24"
+    "session": "2026-11-25"
    },
    "open_alerts": [
     "cash_drag",
@@ -2291,56 +2234,56 @@
    ],
    "open_alerts_detail": [
     {
-     "consecutive": 3,
-     "detail": "cash 4.5% vs intended 1.0% (+3.5% > 3%)",
+     "consecutive": 4,
+     "detail": "cash 4.4% vs intended 1.0% (+3.4% > 3%)",
      "first_seen": "2026-11-20",
      "id": "cash_drag",
-     "last_seen": "2026-11-24",
+     "last_seen": "2026-11-25",
      "self_heal": [],
      "tier": "LOG",
      "title": "More idle cash than the strategy intends"
     },
     {
-     "consecutive": 16,
+     "consecutive": 17,
      "detail": "CARG buy -149.7 bps on 2026-11-05; CARG buy +62.6 bps on 2026-11-05; KURA buy -184.9 bps on 2026-11-05; PTEN buy -183.5 bps on 2026-11-05; SAM buy +69.1 bps on 2026-11-05; YOU sell -71.4 bps on 2026-11-05",
      "first_seen": "2026-11-03",
      "id": "fill_slippage",
-     "last_seen": "2026-11-24",
+     "last_seen": "2026-11-25",
      "self_heal": [],
      "tier": "LOG",
      "title": "Fill prices are worse than the backtest assumes"
     }
    ],
    "paper_adjustments": {
-    "adjusted_return": -0.03754019,
-    "as_of": "2026-11-24",
+    "adjusted_return": -0.03208739,
+    "as_of": "2026-11-25",
     "auction": {
      "auction_orders": 122,
      "expired": 116,
      "expired_partial": 6,
      "expired_zero_fill": 110
     },
-    "ca_adjusted_return": -0.03754013,
-    "dividends": 592.82,
+    "ca_adjusted_return": -0.03208732,
+    "dividends": 937.9,
     "fees": 0.06,
-    "line": "includes $593 of dividends the paper broker didn't pay; minus $0.06 of fees a real account would pay; 116 of 122 auction orders expired on paper (no real auction)",
+    "line": "includes $938 of dividends the paper broker didn't pay; minus $0.06 of fees a real account would pay; 116 of 122 auction orders expired on paper (no real auction)",
     "notes": [],
-    "raw_return": -0.03813295,
+    "raw_return": -0.03302522,
     "split_value": 0.0,
     "splits": 0
    },
    "performance": {
-    "adjusted_return": -0.037699290000000024,
-    "as_of": "2026-11-24",
-    "days": 16,
+    "adjusted_return": -0.03856244,
+    "as_of": "2026-11-25",
+    "days": 17,
     "max_drawdown": -0.08654368470637364,
-    "return": -0.03829205000000002,
-    "spy_return": -0.04423596040861699,
-    "spy_total_return": -0.04423596040861699,
+    "return": -0.039500270000000004,
+    "spy_return": -0.048880537765309984,
+    "spy_total_return": -0.048880537765309984,
     "start": "2026-10-30",
-    "vs_control": 0.013317699999999988,
+    "vs_control": 0.02330632999999993,
     "vs_control_basis": "adjusted",
-    "vs_control_days": 16,
+    "vs_control_days": 17,
     "vs_control_since": "2026-10-30"
    },
    "role": "learning_smallmid",
@@ -2348,11 +2291,11 @@
    "strategy": "smallmid_composite",
    "tier": "LOG",
    "tracking": {
-    "as_of_report": "2026-11-24",
-    "cumulative_gap": -0.003801347689499801,
-    "days": 16,
-    "gap_change_window": 0.0003412500000002927,
-    "te_annualized": 0.058959378878509786
+    "as_of_report": "2026-11-25",
+    "cumulative_gap": -0.0038151276894999864,
+    "days": 17,
+    "gap_change_window": 0.00024016000000004478,
+    "te_annualized": 0.05709636110097707
    }
   },
   "slot7": {
@@ -2364,41 +2307,41 @@
     "start": "2026-11-02",
     "total": {
      "close_fills": {
-      "mean_abs_bps": 9.62362607038639,
-      "mean_cost_bps": 4.6509987413625025,
-      "n": 37,
+      "mean_abs_bps": 9.737523929183661,
+      "mean_cost_bps": 5.019903129853306,
+      "n": 39,
       "worst_bps": 45.71976929971466
      },
      "close_sells": {
       "n": 0
      },
-     "late_exits": 34,
+     "late_exits": 36,
      "open_fills": {
       "mean_abs_bps": 5.730960725232325,
       "mean_cost_bps": 4.241617894617799,
       "n": 8,
       "worst_bps": 16.54533421575288
      },
-     "pnl": 698.5095170000087,
-     "sessions_decided": 17,
+     "pnl": 437.6797070000076,
+     "sessions_decided": 18,
      "signals": {
-      "o_iwm": 17,
-      "o_tlt": 17,
+      "o_iwm": 18,
+      "o_tlt": 18,
       "r_spy": 4
      },
      "sleeves": {
       "o_iwm": {
-       "avg_auction_bps": 30.089589782887547,
-       "avg_paper_bps": 18.36869777643718,
-       "nights": 16,
-       "pnl": 477.8799270000003,
+       "avg_auction_bps": 19.709896162314006,
+       "avg_paper_bps": 3.7225716383740775,
+       "nights": 17,
+       "pnl": -39.92001300000027,
        "symbol": "IWM"
       },
       "o_tlt": {
-       "avg_auction_bps": -7.396780767158957,
-       "avg_paper_bps": -7.771580656660578,
-       "nights": 15,
-       "pnl": -300.94038799999225,
+       "avg_auction_bps": -0.20052688269787888,
+       "avg_paper_bps": -0.17361667026670424,
+       "nights": 16,
+       "pnl": -43.970257999992725,
        "symbol": "TLT"
       },
       "r_spy": {
@@ -2409,42 +2352,42 @@
        "symbol": "SPY"
       }
      },
-     "trips": 35
+     "trips": 37
     },
     "week": {
      "close_fills": {
-      "mean_abs_bps": 7.78426943190802,
-      "mean_cost_bps": -2.8606069961439884,
-      "n": 4,
+      "mean_abs_bps": 9.137724393583069,
+      "mean_cost_bps": 2.0411401082150635,
+      "n": 6,
       "worst_bps": -17.61733273124122
      },
      "close_sells": {
       "n": 0
      },
-     "late_exits": 5,
+     "late_exits": 7,
      "open_fills": {
       "n": 0
      },
-     "pnl": 967.2398900000017,
-     "sessions_decided": 2,
+     "pnl": 706.4100800000006,
+     "sessions_decided": 3,
      "signals": {
-      "o_iwm": 2,
-      "o_tlt": 2,
+      "o_iwm": 3,
+      "o_tlt": 3,
       "r_spy": 0
      },
      "sleeves": {
       "o_iwm": {
-       "avg_auction_bps": 151.28198143354976,
-       "avg_paper_bps": 138.58331405060542,
-       "nights": 2,
-       "pnl": 444.9398939999995,
+       "avg_auction_bps": 52.06625370007896,
+       "avg_paper_bps": 15.51706051019176,
+       "nights": 3,
+       "pnl": -72.86004600000103,
        "symbol": "IWM"
       },
       "o_tlt": {
-       "avg_auction_bps": -22.345898691252806,
-       "avg_paper_bps": -5.835612297286907,
-       "nights": 2,
-       "pnl": -7.959999999996512,
+       "avg_auction_bps": 21.017161333904227,
+       "avg_paper_bps": 34.04153951035586,
+       "nights": 3,
+       "pnl": 249.01013000000302,
        "symbol": "TLT"
       },
       "r_spy": {
@@ -2455,31 +2398,31 @@
        "symbol": "SPY"
       }
      },
-     "trips": 5
+     "trips": 7
     }
    },
    "open_alerts": [],
    "open_alerts_detail": [],
    "paper_adjustments": {
-    "adjusted_return": 0.00662594,
-    "as_of": "2026-11-24",
+    "adjusted_return": 0.00399748,
+    "as_of": "2026-11-25",
     "auction": {
-     "auction_orders": 37,
-     "expired": 36,
+     "auction_orders": 39,
+     "expired": 38,
      "expired_partial": 8,
-     "expired_zero_fill": 28
+     "expired_zero_fill": 30
     },
-    "ca_adjusted_return": 0.00678333,
+    "ca_adjusted_return": 0.00416427,
     "dividends": 0,
-    "fees": 15.74,
-    "line": "includes $0.00 of dividends the paper broker didn't pay; minus $15.74 of fees a real account would pay; 36 of 37 auction orders expired on paper (no real auction)",
+    "fees": 16.68,
+    "line": "includes $0.00 of dividends the paper broker didn't pay; minus $16.68 of fees a real account would pay; 38 of 39 auction orders expired on paper (no real auction)",
     "notes": [],
-    "raw_return": 0.00678333,
+    "raw_return": 0.00416427,
     "split_value": 0.0,
     "splits": 0
    },
    "performance": {
-    "adjusted_return": 0.00662594
+    "adjusted_return": 0.00399748
    },
    "role": "daylab",
    "slot": "slot7",
@@ -2494,39 +2437,39 @@
      "a4_ok": true,
      "a4_target_bps": 5.0,
      "caveat": "paper fills are simulated by Alpaca (no real auction, no market impact)",
-     "clip_rate": 0.7027,
-     "filled": 6,
+     "clip_rate": 0.6842,
+     "filled": 7,
      "fills_without_open": 0,
      "needs_explanation": 0,
-     "notional": 15340.67,
-     "orders": 37,
+     "notional": 15357.46,
+     "orders": 38,
      "paper_auction_expired": 15,
-     "partial_rate": 0.0417,
+     "partial_rate": 0.04,
      "postopen": {
-      "filled": 15,
+      "filled": 18,
       "needs_explanation": 0,
-      "notional": 1370867.17,
-      "orders": 15,
-      "shortfall_vs_mid_bps": 1.346,
-      "submitted": 15
+      "notional": 1504264.25,
+      "orders": 18,
+      "shortfall_vs_mid_bps": 1.265,
+      "submitted": 18
      },
-     "shortfall_vs_decision_bps": -33.514,
-     "shortfall_vs_mid_bps": -15.558,
-     "shortfall_vs_open_bps": -1.344,
-     "submitted": 24,
+     "shortfall_vs_decision_bps": -33.369,
+     "shortfall_vs_mid_bps": -15.538,
+     "shortfall_vs_open_bps": -1.342,
+     "submitted": 25,
      "worst_fill": {
-      "client_order_id": "ab-20261118-slot8-028f07-SPY-sf",
-      "fill_date": "2026-11-18",
-      "is_vs_open_bps": 0.245,
+      "client_order_id": "ab-20261124-slot8-028f07-SPY-sf",
+      "fill_date": "2026-11-24",
+      "is_vs_open_bps": 0.336,
       "side": "sell",
       "symbol": "SPY"
      },
-     "zero_fill_rate": 0.75,
-     "zero_fill_rate_ex_paper_auction": 0.4444
+     "zero_fill_rate": 0.72,
+     "zero_fill_rate_ex_paper_auction": 0.4
     },
-    "line": "6 orders filled on average 1.3 cents per $100 better than the official open price \u2014 within our 5-cent target",
+    "line": "7 orders filled on average 1.3 cents per $100 better than the official open price \u2014 within our 5-cent target",
     "line_day": null,
-    "pending": 4
+    "pending": 0
    },
    "flags": {
     "degrade": false,
@@ -2534,72 +2477,59 @@
     "halt_safe": false,
     "resync": false
    },
-   "health": "yellow",
+   "health": "green",
    "health_file": "health/slot8.json",
    "last_successful_run": {
-    "report": "reports/slot8/2026-11-24.json",
+    "report": "reports/slot8/2026-11-25.json",
     "run_ids": [
-     "45399991745"
+     "45620210354"
     ],
-    "session": "2026-11-24"
+    "session": "2026-11-25"
    },
-   "open_alerts": [
-    "fill_slippage"
-   ],
-   "open_alerts_detail": [
-    {
-     "consecutive": 1,
-     "detail": "SPY sell +90.6 bps on 2026-11-23",
-     "first_seen": "2026-11-24",
-     "id": "fill_slippage",
-     "last_seen": "2026-11-24",
-     "self_heal": [],
-     "tier": "LOG",
-     "title": "Fill prices are worse than the backtest assumes"
-    }
-   ],
+   "open_alerts": [],
+   "open_alerts_detail": [],
    "paper_adjustments": {
-    "adjusted_return": -0.03557456,
-    "as_of": "2026-11-24",
+    "adjusted_return": -0.03744708,
+    "as_of": "2026-11-25",
     "auction": {
      "auction_orders": 19,
      "expired": 19,
      "expired_partial": 1,
      "expired_zero_fill": 18
     },
-    "ca_adjusted_return": -0.03557041,
+    "ca_adjusted_return": -0.03744157,
     "dividends": 0,
-    "fees": 4.15,
-    "line": "includes $0.00 of dividends the paper broker didn't pay; minus $4.15 of fees a real account would pay; 19 of 19 auction orders expired on paper (no real auction)",
+    "fees": 5.51,
+    "line": "includes $0.00 of dividends the paper broker didn't pay; minus $5.51 of fees a real account would pay; 19 of 19 auction orders expired on paper (no real auction)",
     "notes": [],
-    "raw_return": -0.03557041,
+    "raw_return": -0.03744157,
     "split_value": 0.0,
     "splits": 0
    },
    "performance": {
-    "adjusted_return": -0.03908356000000004,
-    "as_of": "2026-11-24",
-    "days": 16,
+    "adjusted_return": -0.04302247999999993,
+    "as_of": "2026-11-25",
+    "days": 17,
     "max_drawdown": -0.05767434041251451,
-    "return": -0.03907941000000004,
-    "spy_return": -0.04423596040861699,
-    "spy_total_return": -0.04423596040861699,
+    "return": -0.04301696999999993,
+    "spy_return": -0.048880537765309984,
+    "spy_total_return": -0.048880537765309984,
     "start": "2026-10-30",
-    "vs_control": 0.015283329999999928,
+    "vs_control": 0.017946640000000014,
     "vs_control_basis": "adjusted",
-    "vs_control_days": 16,
+    "vs_control_days": 17,
     "vs_control_since": "2026-10-30"
    },
    "role": "challenger_core",
    "slot": "slot8",
    "strategy": "core_portfolio",
-   "tier": "LOG",
+   "tier": "OK",
    "tracking": {
-    "as_of_report": "2026-11-24",
-    "cumulative_gap": -0.0007535520711359212,
-    "days": 16,
-    "gap_change_window": -0.0001583632387626155,
-    "te_annualized": 0.007168648476593642
+    "as_of_report": "2026-11-25",
+    "cumulative_gap": -0.0004314339799111888,
+    "days": 17,
+    "gap_change_window": 0.00014045324343991972,
+    "te_annualized": 0.007093920243436118
    }
   },
   "slot9": {
@@ -2652,41 +2582,40 @@
    "health": "green",
    "health_file": "health/slot9.json",
    "last_successful_run": {
-    "report": "reports/slot9/2026-11-24.json",
+    "report": "reports/slot9/2026-11-25.json",
     "run_ids": [
-     "45399991745",
-     "45417260962"
+     "45620210354"
     ],
-    "session": "2026-11-24"
+    "session": "2026-11-25"
    },
    "open_alerts": [],
    "open_alerts_detail": [],
    "paper_adjustments": {
-    "adjusted_return": -0.05085789,
-    "as_of": "2026-11-24",
+    "adjusted_return": -0.05539372,
+    "as_of": "2026-11-25",
     "auction": {
      "auction_orders": 4,
      "expired": 4,
      "expired_partial": 0,
      "expired_zero_fill": 4
     },
-    "ca_adjusted_return": -0.05085789,
+    "ca_adjusted_return": -0.05539372,
     "dividends": 0,
     "fees": 0,
     "line": "includes $0.00 of dividends the paper broker didn't pay; 4 of 4 auction orders expired on paper (no real auction)",
     "notes": [],
-    "raw_return": -0.05085789,
+    "raw_return": -0.05539372,
     "split_value": 0.0,
     "splits": 0
    },
    "performance": {
-    "adjusted_return": -0.05930926999999997,
-    "as_of": "2026-11-24",
-    "days": 16,
+    "adjusted_return": -0.07291676999999996,
+    "as_of": "2026-11-25",
+    "days": 17,
     "max_drawdown": -0.09882279252960646,
-    "return": -0.05930926999999997,
-    "spy_return": -0.04423596040861699,
-    "spy_total_return": -0.04423596040861699,
+    "return": -0.07291676999999996,
+    "spy_return": -0.048880537765309984,
+    "spy_total_return": -0.048880537765309984,
     "start": "2026-10-30",
     "vs_control": 0.0
    },
@@ -2695,11 +2624,11 @@
    "strategy": "buy_and_hold",
    "tier": "OK",
    "tracking": {
-    "as_of_report": "2026-11-24",
-    "cumulative_gap": -0.002025212882693306,
-    "days": 16,
-    "gap_change_window": 0.00019300470953997895,
-    "te_annualized": 0.009723355529421458
+    "as_of_report": "2026-11-25",
+    "cumulative_gap": -0.0019868523770032454,
+    "days": 17,
+    "gap_change_window": 0.00014928903354016754,
+    "te_annualized": 0.009435915766295665
    }
   }
  },
@@ -2710,403 +2639,403 @@
    "cash_symbol": "BIL",
    "funds": {
     "EFO": {
-     "cum_gap": -0.002743561807227597,
-     "days": 16,
+     "cum_gap": -0.0034109777216906915,
+     "days": 17,
      "fee": 0.0128,
-     "gap_per_year": -0.04172500248491971,
-     "implied_spread": 0.04172500248491971,
+     "gap_per_year": -0.0498002747366841,
+     "implied_spread": 0.0498002747366841,
      "multiple": 2,
-     "spread_drift": 0.036725002484919715,
-     "tracking_error": 0.015879433372175927,
+     "spread_drift": 0.044800274736684104,
+     "tracking_error": 0.015493308899941827,
      "underlying": "EFA"
     },
     "TMF": {
-     "cum_gap": -0.0027100548593661615,
-     "days": 16,
+     "cum_gap": -0.0025133388307960252,
+     "days": 17,
      "fee": 0.0104,
-     "gap_per_year": -0.041215417652860374,
-     "implied_spread": 0.020607708826430187,
+     "gap_per_year": -0.03669474692962197,
+     "implied_spread": 0.018347373464810985,
      "multiple": 3,
-     "spread_drift": 0.015607708826430186,
-     "tracking_error": 0.010620772754052057,
+     "spread_drift": 0.013347373464810984,
+     "tracking_error": 0.010379667085331355,
      "underlying": "TLT"
     },
     "TYD": {
-     "cum_gap": 0.00039819635993906333,
-     "days": 16,
+     "cum_gap": -0.0007466316477784272,
+     "days": 17,
      "fee": 0.0108,
-     "gap_per_year": 0.006055902974073255,
-     "implied_spread": -0.0030279514870366277,
+     "gap_per_year": -0.010900822057565039,
+     "implied_spread": 0.005450411028782519,
      "multiple": 3,
-     "spread_drift": -0.008027951487036628,
-     "tracking_error": 0.015845248482549246,
+     "spread_drift": 0.0004504110287825193,
+     "tracking_error": 0.015989432769116112,
      "underlying": "IEF"
     },
     "UGL": {
-     "cum_gap": -0.0013332965765174923,
-     "days": 16,
+     "cum_gap": -0.0010902167135931377,
+     "days": 17,
      "fee": 0.0119,
-     "gap_per_year": -0.020277218767870198,
-     "implied_spread": 0.020277218767870198,
+     "gap_per_year": -0.01591716401845981,
+     "implied_spread": 0.01591716401845981,
      "multiple": 2,
-     "spread_drift": 0.015277218767870197,
-     "tracking_error": 0.019057151053917875,
+     "spread_drift": 0.01091716401845981,
+     "tracking_error": 0.01849475405695864,
      "underlying": "GLD"
     },
     "UPRO": {
-     "cum_gap": -0.0024754467339256022,
-     "days": 16,
+     "cum_gap": -0.0028531418957016257,
+     "days": 17,
      "fee": 0.0091,
-     "gap_per_year": -0.03764741907845187,
-     "implied_spread": 0.018823709539225936,
+     "gap_per_year": -0.04165587167724374,
+     "implied_spread": 0.02082793583862187,
      "multiple": 3,
-     "spread_drift": 0.013823709539225935,
-     "tracking_error": 0.027466123711413853,
+     "spread_drift": 0.015827935838621868,
+     "tracking_error": 0.026607813328210432,
      "underlying": "SPY"
     }
    },
    "start": "2026-10-30",
-   "through": "2026-11-23",
+   "through": "2026-11-24",
    "waiting": null
   },
   "rows": [
    {
-    "days": 16,
+    "days": 17,
     "error": null,
-    "excess_vs_spy": 0.02255956506585588,
+    "excess_vs_spy": 0.027818095910748797,
     "kind": "benchmark",
     "max_drawdown": -0.03641127905956121,
     "name": "fwd0_dbmf",
-    "return": -0.021676395342761112,
+    "return": -0.021062441854561187,
     "sharpe": null,
-    "spy_return": -0.04423596040861699,
+    "spy_return": -0.048880537765309984,
     "start": "2026-10-30",
     "strategy": "fixed_weights",
     "waiting": null
    },
    {
-    "days": 16,
+    "days": 17,
     "error": null,
-    "excess_vs_spy": 0.017077423662039015,
+    "excess_vs_spy": 0.020919560404632054,
     "kind": "strategy",
     "max_drawdown": -0.03806920390617785,
     "name": "etf_trend_sleeve",
-    "return": -0.027158536746577977,
+    "return": -0.02796097736067793,
     "sharpe": null,
-    "spy_return": -0.04423596040861699,
+    "spy_return": -0.048880537765309984,
     "start": "2026-10-30",
     "strategy": "etf_trend_sleeve",
     "waiting": null
    },
    {
-    "days": 16,
+    "days": 17,
     "error": null,
-    "excess_vs_spy": 0.010823698892557743,
+    "excess_vs_spy": 0.013484711071023336,
     "kind": "strategy",
     "max_drawdown": -0.05653810638602019,
     "name": "core_tranche",
-    "return": -0.03341226151605925,
+    "return": -0.03539582669428665,
     "sharpe": null,
-    "spy_return": -0.04423596040861699,
+    "spy_return": -0.048880537765309984,
     "start": "2026-10-30",
     "strategy": "core_tranche",
     "waiting": null
    },
    {
-    "days": 16,
+    "days": 17,
     "error": null,
-    "excess_vs_spy": 0.009353588447009953,
+    "excess_vs_spy": 0.011939646913803004,
     "kind": "strategy",
     "max_drawdown": -0.058555699803564565,
     "name": "core_portfolio",
-    "return": -0.03488237196160704,
+    "return": -0.03694089085150698,
     "sharpe": null,
-    "spy_return": -0.04423596040861699,
+    "spy_return": -0.048880537765309984,
     "start": "2026-10-30",
     "strategy": "core_portfolio",
     "waiting": null
    },
    {
-    "days": 16,
+    "days": 17,
     "error": null,
-    "excess_vs_spy": 0.009129326182810704,
+    "excess_vs_spy": 0.011310236054937528,
     "kind": "strategy",
     "max_drawdown": -0.05921050282594931,
     "name": "b1_trend_blend",
-    "return": -0.03510663422580629,
+    "return": -0.037570301710372456,
     "sharpe": null,
-    "spy_return": -0.04423596040861699,
+    "spy_return": -0.048880537765309984,
     "start": "2026-10-30",
     "strategy": "b1_trend_blend",
     "waiting": null
    },
    {
-    "days": 16,
+    "days": 17,
     "error": null,
-    "excess_vs_spy": 0.005898150720882733,
+    "excess_vs_spy": 0.009259001737797923,
+    "kind": "benchmark",
+    "max_drawdown": -0.04290948023151209,
+    "name": "fwd0_kmlm",
+    "return": -0.03962153602751206,
+    "sharpe": null,
+    "spy_return": -0.048880537765309984,
+    "start": "2026-10-30",
+    "strategy": "fixed_weights",
+    "waiting": null
+   },
+   {
+    "days": 17,
+    "error": null,
+    "excess_vs_spy": 0.008864158623348661,
     "kind": "strategy",
     "max_drawdown": -0.06826782516656671,
     "name": "spy_carver",
-    "return": -0.03833780968773426,
+    "return": -0.04001637914196132,
     "sharpe": null,
-    "spy_return": -0.04423596040861699,
+    "spy_return": -0.048880537765309984,
     "start": "2026-10-30",
     "strategy": "spy_carver",
     "waiting": null
    },
    {
-    "days": 16,
+    "days": 17,
     "error": null,
-    "excess_vs_spy": 0.0032992466995047653,
-    "kind": "benchmark",
-    "max_drawdown": -0.04290948023151209,
-    "name": "fwd0_kmlm",
-    "return": -0.04093671370911223,
-    "sharpe": null,
-    "spy_return": -0.04423596040861699,
-    "start": "2026-10-30",
-    "strategy": "fixed_weights",
-    "waiting": null
-   },
-   {
-    "days": 16,
-    "error": null,
-    "excess_vs_spy": 0.0011683370422287398,
+    "excess_vs_spy": 0.0016545988620827456,
     "kind": "strategy",
     "max_drawdown": -0.0804123046154448,
     "name": "b1_shy",
-    "return": -0.04306762336638825,
+    "return": -0.04722593890322724,
     "sharpe": null,
-    "spy_return": -0.04423596040861699,
+    "spy_return": -0.048880537765309984,
     "start": "2026-10-30",
     "strategy": "spy_voltarget",
     "waiting": null
    },
    {
-    "days": 16,
+    "days": 17,
     "error": null,
-    "excess_vs_spy": 0.00034471731095442326,
+    "excess_vs_spy": -4.201808320958289e-05,
+    "kind": "benchmark",
+    "max_drawdown": -0.08795085332238517,
+    "name": "fwd0_ntsx",
+    "return": -0.04892255584851957,
+    "sharpe": null,
+    "spy_return": -0.048880537765309984,
+    "start": "2026-10-30",
+    "strategy": "fixed_weights",
+    "waiting": null
+   },
+   {
+    "days": 17,
+    "error": null,
+    "excess_vs_spy": -0.0008493872426956761,
     "kind": "strategy",
     "max_drawdown": -0.07416090962243949,
     "name": "sb2_core_gold",
-    "return": -0.04389124309766257,
+    "return": -0.04972992500800566,
     "sharpe": null,
-    "spy_return": -0.04423596040861699,
+    "spy_return": -0.048880537765309984,
     "start": "2026-10-30",
     "strategy": "superbot_core",
     "waiting": null
    },
    {
-    "days": 16,
+    "days": 17,
     "error": null,
-    "excess_vs_spy": 5.347687297319048e-06,
+    "excess_vs_spy": -0.00176344765038694,
     "kind": "benchmark",
-    "max_drawdown": -0.08795085332238517,
-    "name": "fwd0_ntsx",
-    "return": -0.04423061272131967,
+    "max_drawdown": -0.09461495046312307,
+    "name": "fwd0_scv_ijs",
+    "return": -0.050643985415696924,
     "sharpe": null,
-    "spy_return": -0.04423596040861699,
+    "spy_return": -0.048880537765309984,
     "start": "2026-10-30",
     "strategy": "fixed_weights",
     "waiting": null
    },
    {
-    "days": 14,
+    "days": 15,
     "error": null,
-    "excess_vs_spy": -0.004765747938820675,
+    "excess_vs_spy": -0.004226186768067519,
     "kind": "strategy",
     "max_drawdown": -0.08053784418799337,
     "name": "fed_b1_control",
-    "return": -0.04726591364439514,
+    "return": -0.05137936500098339,
     "sharpe": null,
-    "spy_return": -0.042500165705574466,
+    "spy_return": -0.04715317823291587,
     "start": "2026-11-03",
     "strategy": "spy_voltarget",
     "waiting": null
    },
    {
-    "days": 16,
+    "days": 17,
     "error": null,
-    "excess_vs_spy": -0.003087649930779812,
-    "kind": "benchmark",
-    "max_drawdown": -0.09461495046312307,
-    "name": "fwd0_scv_ijs",
-    "return": -0.047323610339396804,
-    "sharpe": null,
-    "spy_return": -0.04423596040861699,
-    "start": "2026-10-30",
-    "strategy": "fixed_weights",
-    "waiting": null
-   },
-   {
-    "days": 16,
-    "error": null,
-    "excess_vs_spy": -0.004699884731271697,
+    "excess_vs_spy": -0.004630855449078708,
     "kind": "strategy",
     "max_drawdown": -0.09947016115535212,
     "name": "spy_vixtarget",
-    "return": -0.04893584513988869,
+    "return": -0.05351139321438869,
     "sharpe": null,
-    "spy_return": -0.04423596040861699,
+    "spy_return": -0.048880537765309984,
     "start": "2026-10-30",
     "strategy": "spy_vixtarget",
     "waiting": {
-     "decision_date": "2026-11-23",
+     "decision_date": "2026-11-24",
      "missing": [
       "VIX"
      ]
     }
    },
    {
-    "days": 16,
+    "days": 17,
     "error": null,
-    "excess_vs_spy": -0.006078019698848469,
+    "excess_vs_spy": -0.0046752644901151275,
+    "kind": "benchmark",
+    "max_drawdown": -0.09492540742680167,
+    "name": "fwd0_scv_avuv",
+    "return": -0.05355580225542511,
+    "sharpe": null,
+    "spy_return": -0.048880537765309984,
+    "start": "2026-10-30",
+    "strategy": "fixed_weights",
+    "waiting": null
+   },
+   {
+    "days": 17,
+    "error": null,
+    "excess_vs_spy": -0.007325733975156901,
+    "kind": "benchmark",
+    "max_drawdown": -0.09742266892359808,
+    "name": "fwd0_sso_ief",
+    "return": -0.056206271740466884,
+    "sharpe": null,
+    "spy_return": -0.048880537765309984,
+    "start": "2026-10-30",
+    "strategy": "fixed_weights",
+    "waiting": null
+   },
+   {
+    "days": 17,
+    "error": null,
+    "excess_vs_spy": -0.007474981527661462,
+    "kind": "benchmark",
+    "max_drawdown": -0.10127517378206174,
+    "name": "fwd0_rssb",
+    "return": -0.056355519292971445,
+    "sharpe": null,
+    "spy_return": -0.048880537765309984,
+    "start": "2026-10-30",
+    "strategy": "fixed_weights",
+    "waiting": null
+   },
+   {
+    "days": 17,
+    "error": null,
+    "excess_vs_spy": -0.008888783333586336,
     "kind": "strategy",
     "max_drawdown": -0.09103194620022392,
     "name": "b1_gold",
-    "return": -0.05031398010746546,
+    "return": -0.05776932109889632,
     "sharpe": null,
-    "spy_return": -0.04423596040861699,
+    "spy_return": -0.048880537765309984,
     "start": "2026-10-30",
     "strategy": "b1_gold",
     "waiting": null
    },
    {
-    "days": 16,
+    "days": 15,
     "error": null,
-    "excess_vs_spy": -0.006866599515808036,
-    "kind": "benchmark",
-    "max_drawdown": -0.09492540742680167,
-    "name": "fwd0_scv_avuv",
-    "return": -0.05110255992442503,
-    "sharpe": null,
-    "spy_return": -0.04423596040861699,
-    "start": "2026-10-30",
-    "strategy": "fixed_weights",
-    "waiting": null
-   },
-   {
-    "days": 16,
-    "error": null,
-    "excess_vs_spy": -0.007623757845849899,
-    "kind": "benchmark",
-    "max_drawdown": -0.09742266892359808,
-    "name": "fwd0_sso_ief",
-    "return": -0.05185971825446689,
-    "sharpe": null,
-    "spy_return": -0.04423596040861699,
-    "start": "2026-10-30",
-    "strategy": "fixed_weights",
-    "waiting": null
-   },
-   {
-    "days": 16,
-    "error": null,
-    "excess_vs_spy": -0.008231467694449934,
-    "kind": "strategy",
-    "max_drawdown": -0.10749889593794348,
-    "name": "top100_capweight",
-    "return": -0.052467428103066927,
-    "sharpe": null,
-    "spy_return": -0.04423596040861699,
-    "start": "2026-10-30",
-    "strategy": "top100_capweight",
-    "waiting": null
-   },
-   {
-    "days": 16,
-    "error": null,
-    "excess_vs_spy": -0.008231467694449934,
-    "kind": "strategy",
-    "max_drawdown": -0.10749889593794348,
-    "name": "ai_tilt_top100",
-    "return": -0.052467428103066927,
-    "sharpe": null,
-    "spy_return": -0.04423596040861699,
-    "start": "2026-10-30",
-    "strategy": "ai_tilt_top100",
-    "waiting": null
-   },
-   {
-    "days": 16,
-    "error": null,
-    "excess_vs_spy": -0.008988733319254316,
-    "kind": "benchmark",
-    "max_drawdown": -0.10127517378206174,
-    "name": "fwd0_rssb",
-    "return": -0.05322469372787131,
-    "sharpe": null,
-    "spy_return": -0.04423596040861699,
-    "start": "2026-10-30",
-    "strategy": "fixed_weights",
-    "waiting": null
-   },
-   {
-    "days": 16,
-    "error": null,
-    "excess_vs_spy": -0.011275384315372894,
-    "kind": "benchmark",
-    "max_drawdown": -0.1023968671653267,
-    "name": "fwd0_rsst",
-    "return": -0.055511344723989886,
-    "sharpe": null,
-    "spy_return": -0.04423596040861699,
-    "start": "2026-10-30",
-    "strategy": "fixed_weights",
-    "waiting": null
-   },
-   {
-    "days": 14,
-    "error": null,
-    "excess_vs_spy": -0.014924928402546667,
+    "excess_vs_spy": -0.011748990778305157,
     "kind": "strategy",
     "max_drawdown": -0.07562311978203473,
     "name": "fed_dial_b1",
-    "return": -0.05742509410812113,
+    "return": -0.05890216901122103,
     "sharpe": null,
-    "spy_return": -0.042500165705574466,
+    "spy_return": -0.04715317823291587,
     "start": "2026-11-03",
     "strategy": "spy_voltarget_fed",
     "waiting": null
    },
    {
-    "days": 16,
+    "days": 17,
     "error": null,
-    "excess_vs_spy": -0.052842578892499215,
+    "excess_vs_spy": -0.011055908109624313,
+    "kind": "strategy",
+    "max_drawdown": -0.10749900726856743,
+    "name": "top100_capweight",
+    "return": -0.0599364458749343,
+    "sharpe": null,
+    "spy_return": -0.048880537765309984,
+    "start": "2026-10-30",
+    "strategy": "top100_capweight",
+    "waiting": null
+   },
+   {
+    "days": 17,
+    "error": null,
+    "excess_vs_spy": -0.011055908109624313,
+    "kind": "strategy",
+    "max_drawdown": -0.10749900726856743,
+    "name": "ai_tilt_top100",
+    "return": -0.0599364458749343,
+    "sharpe": null,
+    "spy_return": -0.048880537765309984,
+    "start": "2026-10-30",
+    "strategy": "ai_tilt_top100",
+    "waiting": null
+   },
+   {
+    "days": 17,
+    "error": null,
+    "excess_vs_spy": -0.013985933258679917,
+    "kind": "benchmark",
+    "max_drawdown": -0.1023968671653267,
+    "name": "fwd0_rsst",
+    "return": -0.0628664710239899,
+    "sharpe": null,
+    "spy_return": -0.048880537765309984,
+    "start": "2026-10-30",
+    "strategy": "fixed_weights",
+    "waiting": null
+   },
+   {
+    "days": 17,
+    "error": null,
+    "excess_vs_spy": -0.05638562604260211,
     "kind": "strategy",
     "max_drawdown": -0.15024149707739187,
     "name": "sb3_superbot",
-    "return": -0.0970785393011162,
+    "return": -0.1052661638079121,
     "sharpe": null,
-    "spy_return": -0.04423596040861699,
+    "spy_return": -0.048880537765309984,
     "start": "2026-10-30",
     "strategy": "superbot_growth",
     "waiting": null
    },
    {
-    "days": 16,
+    "days": 17,
     "error": null,
-    "excess_vs_spy": -0.06358378076433435,
+    "excess_vs_spy": -0.06208765927647253,
     "kind": "strategy",
     "max_drawdown": -0.16007066375129542,
     "name": "core_growth",
-    "return": -0.10781974117295134,
+    "return": -0.11096819704178251,
     "sharpe": null,
-    "spy_return": -0.04423596040861699,
+    "spy_return": -0.048880537765309984,
     "start": "2026-10-30",
     "strategy": "core_growth",
     "waiting": null
    },
    {
-    "days": 16,
+    "days": 17,
     "error": null,
-    "excess_vs_spy": -0.06697896259106884,
+    "excess_vs_spy": -0.08120060275067587,
     "kind": "benchmark",
     "max_drawdown": -0.20257810054095582,
     "name": "fwd0_gde",
-    "return": -0.11121492299968583,
+    "return": -0.13008114051598585,
     "sharpe": null,
-    "spy_return": -0.04423596040861699,
+    "spy_return": -0.048880537765309984,
     "start": "2026-10-30",
     "strategy": "fixed_weights",
     "waiting": null
@@ -3189,6 +3118,6 @@
    "stmom_top500_long": "runs on paper slot2 instead (virtual runner has no top-500 universe)"
   },
   "start": "2026-10-30",
-  "through": "2026-11-23"
+  "through": "2026-11-24"
  }
 }
