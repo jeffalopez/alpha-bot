@@ -1,5 +1,64 @@
 {
- "alerts": {},
+ "alerts": {
+  "fill_slippage": {
+   "check": "fill_slippage",
+   "clean_checks": 0,
+   "clear_after": 1,
+   "consecutive": 1,
+   "detail": "SPY sell +90.6 bps on 2026-11-23",
+   "evidence": {
+    "fills": {
+     "last": [
+      {
+       "qty": 205.360992,
+       "side": "buy",
+       "slippage_bps": 1.0917030567680897,
+       "symbol": "BIL"
+      },
+      {
+       "qty": 67.898187,
+       "side": "buy",
+       "slippage_bps": -23.728813559321658,
+       "symbol": "DBC"
+      },
+      {
+       "qty": 0.917111,
+       "side": "sell",
+       "slippage_bps": -0.7179048223870943,
+       "symbol": "SPY"
+      },
+      {
+       "qty": 28.982762,
+       "side": "sell",
+       "slippage_bps": 90.57277760136984,
+       "symbol": "SPY"
+      }
+     ],
+     "last_day": "2026-11-23",
+     "n": 21,
+     "weighted_bps": 10.96153118459573
+    }
+   },
+   "first_seen": "2026-11-24",
+   "history": [
+    {
+     "day": "2026-11-24",
+     "detail": "SPY sell +90.6 bps on 2026-11-23",
+     "tier": "LOG"
+    }
+   ],
+   "id": "fill_slippage",
+   "last_eval": "2026-11-24",
+   "last_seen": "2026-11-24",
+   "occurrences": 1,
+   "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy core_portfolio --today 2026-11-24 --no-broker --dry-run",
+   "self_heal": [],
+   "status": "open",
+   "suggested_cause": "Opening-auction fills worse than open + 5 bps, or day legs filling away from the open.",
+   "tier": "LOG",
+   "title": "Fill prices are worse than the backtest assumes"
+  }
+ },
  "history": [
   {
    "classification": null,
@@ -143,14 +202,16 @@
    "tier": "OK"
   },
   {
-   "classification": null,
+   "classification": "ok",
    "day": "2026-11-24",
-   "health": "green",
-   "open": [],
-   "tier": "OK"
+   "health": "yellow",
+   "open": [
+    "fill_slippage"
+   ],
+   "tier": "LOG"
   }
  ],
- "last_check": "2026-11-24T00:26:40-05:00",
- "last_session_checked": "2026-11-23",
+ "last_check": "2026-11-24T23:27:50-05:00",
+ "last_session_checked": "2026-11-24",
  "version": 1
 }
