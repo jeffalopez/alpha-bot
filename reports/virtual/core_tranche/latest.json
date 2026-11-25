@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-11-24T09:12:32-05:00",
+ "generated_at": "2026-11-25T09:12:38-05:00",
  "kind": "strategy",
- "last_decision_date": "2026-11-23",
+ "last_decision_date": "2026-11-24",
  "last_target": {
   "decision_date": "2026-11-23",
   "fill_date": "2026-11-24",
@@ -13,22 +13,22 @@
   }
  },
  "metrics": {
-  "days": 16,
-  "equity": 96658.77384839408,
-  "excess_vs_spy": 0.010823698892557743,
+  "days": 17,
+  "equity": 96460.41733057133,
+  "excess_vs_spy": 0.013484711071023336,
   "first": "2026-10-30",
-  "last": "2026-11-23",
+  "last": "2026-11-24",
   "max_drawdown": -0.05653810638602019,
-  "return": -0.03341226151605925,
+  "return": -0.03539582669428665,
   "sharpe": null,
   "spy_max_drawdown": -0.10041600918089233,
-  "spy_return": -0.04423596040861699,
-  "vol_annualized": 0.18224321623293527
+  "spy_return": -0.048880537765309984,
+  "vol_annualized": 0.17645623770547378
  },
  "name": "core_tranche",
  "start": "2026-10-30",
  "strategy": "core_tranche",
- "through": "2026-11-23",
+ "through": "2026-11-24",
  "trades": 8,
  "waiting": null
 }
