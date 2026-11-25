@@ -3,50 +3,74 @@
  "clean_checks": 0,
  "clear_after": 1,
  "consecutive": 16,
- "detail": "EFO sell +151.6 bps on 2026-11-18; EFO sell +305.0 bps on 2026-11-18",
+ "detail": "EFO sell -74.9 bps on 2026-11-23; EFO sell +94.8 bps on 2026-11-23; SPY buy -97.9 bps on 2026-11-23; UPRO sell +248.3 bps on 2026-11-23; all-fill weighted shortfall +16.2 bps > 15 (n=45)",
  "evidence": {
   "fills": {
    "last": [
     {
-     "qty": 119.56752,
+     "qty": 81.654912,
      "side": "buy",
-     "slippage_bps": -7.904884829229575,
+     "slippage_bps": 1.0917030567680897,
+     "symbol": "BIL"
+    },
+    {
+     "qty": 0.56786,
+     "side": "sell",
+     "slippage_bps": -4.0677966101698715,
+     "symbol": "DBC"
+    },
+    {
+     "qty": 540.792065,
+     "side": "sell",
+     "slippage_bps": 30.508474576270707,
+     "symbol": "DBC"
+    },
+    {
+     "qty": 266.417906,
+     "side": "buy",
+     "slippage_bps": -31.33528757707449,
      "symbol": "EFA"
     },
     {
-     "qty": 0.798156,
+     "qty": 0.366034,
      "side": "sell",
-     "slippage_bps": 151.6148325358846,
+     "slippage_bps": -74.92886500158224,
      "symbol": "EFO"
     },
     {
-     "qty": 82.05468,
+     "qty": 349.0,
      "side": "sell",
-     "slippage_bps": 305.02392344497474,
+     "slippage_bps": 94.84666455896296,
      "symbol": "EFO"
     },
     {
-     "qty": 33.093077,
+     "qty": 117.650505,
      "side": "buy",
-     "slippage_bps": -37.120103085753755,
+     "slippage_bps": -97.91872489058994,
      "symbol": "SPY"
     },
     {
-     "qty": 0.82854,
+     "qty": 8.0,
+     "side": "buy",
+     "slippage_bps": -16.014799884032094,
+     "symbol": "SPY"
+    },
+    {
+     "qty": 0.665442,
      "side": "sell",
-     "slippage_bps": 2.204203731402954,
+     "slippage_bps": -14.282155609066649,
      "symbol": "UPRO"
     },
     {
-     "qty": 235.0,
+     "qty": 709.0,
      "side": "sell",
-     "slippage_bps": 13.382665512083891,
+     "slippage_bps": 248.2652993440182,
      "symbol": "UPRO"
     }
    ],
-   "last_day": "2026-11-18",
-   "n": 35,
-   "weighted_bps": 11.282409284714705
+   "last_day": "2026-11-23",
+   "n": 45,
+   "weighted_bps": 16.15918757978882
   }
  },
  "first_seen": "2026-11-03",
