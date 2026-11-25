@@ -35,3 +35,4 @@
 2026-11-23T09:43:52-05:00 quality_core execute noop: 09:43 ET is outside the OPG submission window [06:00, 09:25) run=45197227009
 2026-11-24T08:06:51-05:00 quality_core execute ok: fill 2026-11-24, 0 orders, reason=None run=45399991745
 2026-11-24T09:44:20-05:00 quality_core execute noop: 09:44 ET is outside the OPG submission window [06:00, 09:25) run=45417260962
+2026-11-25T08:07:44-05:00 quality_core execute ok: fill 2026-11-25, 0 orders, reason=None run=45620210354
