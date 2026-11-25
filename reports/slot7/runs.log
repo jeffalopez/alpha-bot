@@ -77,3 +77,4 @@
 2026-11-24T15:46:47-05:00 execute phase=auto status=ok session=2026-11-24 orders=2 entry=ok exit=-
 2026-11-25T08:07:17-05:00 execute phase=auto status=ok session=2026-11-25 orders=2 entry=before_window exit=-
 2026-11-25T09:43:49-05:00 execute phase=repair status=ok session=2026-11-25 orders=2 entry=- exit=-
+2026-11-25T15:31:51-05:00 execute phase=auto status=ok session=2026-11-25 orders=0 entry=decided_late_pending exit=-
