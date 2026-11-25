@@ -144,14 +144,14 @@
    "tier": "OK"
   },
   {
-   "classification": null,
+   "classification": "ok",
    "day": "2026-11-24",
    "health": "green",
    "open": [],
    "tier": "OK"
   }
  ],
- "last_check": "2026-11-24T00:26:24-05:00",
- "last_session_checked": "2026-11-23",
+ "last_check": "2026-11-24T23:27:33-05:00",
+ "last_session_checked": "2026-11-24",
  "version": 1
 }
