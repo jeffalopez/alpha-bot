@@ -1,10 +1,10 @@
 {
  "as_of": "2026-11-24",
  "auction": {
-  "auction_orders": 35,
-  "expired": 34,
+  "auction_orders": 37,
+  "expired": 36,
   "expired_partial": 8,
-  "expired_zero_fill": 26,
+  "expired_zero_fill": 28,
   "orders": [
    {
     "date": "2026-11-02",
@@ -275,6 +275,22 @@
     "filled": 0.0,
     "id": "ab-20261123-slot7-c516f6-TLT-so11201",
     "qty": 180.0,
+    "symbol": "TLT",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-24",
+    "filled": 0.0,
+    "id": "ab-20261124-slot7-c4f84d-IWM-so11231",
+    "qty": 98.0,
+    "symbol": "IWM",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-24",
+    "filled": 0.0,
+    "id": "ab-20261124-slot7-c516f6-TLT-so11231",
+    "qty": 320.0,
     "symbol": "TLT",
     "tif": "opg"
    }
@@ -681,6 +697,26 @@
    "symbol": "TLT",
    "taf": 0.0,
    "total": 0.31
+  },
+  {
+   "date": "2026-11-24",
+   "id": "ab-20261124-slot7-c4f84d-IWM-sm11232",
+   "price": 266.300408,
+   "qty": 98.0,
+   "sec": 0.54,
+   "symbol": "IWM",
+   "taf": 0.0,
+   "total": 0.54
+  },
+  {
+   "date": "2026-11-24",
+   "id": "ab-20261124-slot7-c516f6-TLT-sm11232",
+   "price": 81.725125,
+   "qty": 320.0,
+   "sec": 0.54,
+   "symbol": "TLT",
+   "taf": 0.0,
+   "total": 0.54
   }
  ],
  "notes": [],
@@ -813,6 +849,14 @@
    "fees": 14.66,
    "raw": 100563.12,
    "split_value": 0.0
+  },
+  "2026-11-24": {
+   "adjusted": 100668.09,
+   "ca_adjusted": 100683.83,
+   "dividends": 0,
+   "fees": 15.74,
+   "raw": 100683.83,
+   "split_value": 0.0
   }
  },
  "slot": "slot7",
@@ -820,14 +864,14 @@
  "splits": [],
  "strategy": "daylab",
  "totals": {
-  "adjusted_return": 0.0054297,
-  "ca_adjusted_return": 0.0055763,
-  "days": 15,
+  "adjusted_return": 0.00662594,
+  "ca_adjusted_return": 0.00678333,
+  "days": 16,
   "dividends": 0,
   "dividends_unknown": 0,
-  "end": "2026-11-23",
-  "fees": 14.66,
-  "raw_return": 0.0055763,
+  "end": "2026-11-24",
+  "fees": 15.74,
+  "raw_return": 0.00678333,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-11-02"

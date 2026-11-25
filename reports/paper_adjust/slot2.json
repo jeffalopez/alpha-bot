@@ -637,6 +637,14 @@
    "fees": 0,
    "raw": 919888.74,
    "split_value": 0.0
+  },
+  "2026-11-23": {
+   "adjusted": 951944.51,
+   "ca_adjusted": 951944.51,
+   "dividends": 672.47,
+   "fees": 0,
+   "raw": 951272.04,
+   "split_value": 0.0
   }
  },
  "slot": "slot2",
@@ -644,14 +652,14 @@
  "splits": [],
  "strategy": "stmom_top500_long",
  "totals": {
-  "adjusted_return": -0.07943879,
-  "ca_adjusted_return": -0.07943879,
-  "days": 15,
+  "adjusted_return": -0.04805549,
+  "ca_adjusted_return": -0.04805549,
+  "days": 16,
   "dividends": 672.47,
   "dividends_unknown": 0,
-  "end": "2026-11-20",
+  "end": "2026-11-23",
   "fees": 0,
-  "raw_return": -0.08011126,
+  "raw_return": -0.04872796,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-10-30"

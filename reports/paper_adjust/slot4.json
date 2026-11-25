@@ -1,7 +1,7 @@
 {
  "as_of": "2026-11-24",
  "auction": {
-  "auction_orders": 30,
+  "auction_orders": 31,
   "expired": 30,
   "expired_partial": 2,
   "expired_zero_fill": 28,
@@ -559,6 +559,16 @@
    "symbol": "SPY",
    "taf": 0.0,
    "total": 0.49
+  },
+  {
+   "date": "2026-11-24",
+   "id": "ab-20261124-slot4-c028b6-QQQ-so11231",
+   "price": 640.01,
+   "qty": 45.0,
+   "sec": 0.6,
+   "symbol": "QQQ",
+   "taf": 0.0,
+   "total": 0.6
   }
  ],
  "notes": [],
@@ -691,6 +701,14 @@
    "fees": 14.86,
    "raw": 104078.47,
    "split_value": 0.0
+  },
+  "2026-11-24": {
+   "adjusted": 103544.71,
+   "ca_adjusted": 103560.17,
+   "dividends": 0,
+   "fees": 15.46,
+   "raw": 103560.17,
+   "split_value": 0.0
   }
  },
  "slot": "slot4",
@@ -698,14 +716,14 @@
  "splits": [],
  "strategy": "daylab",
  "totals": {
-  "adjusted_return": 0.0406361,
-  "ca_adjusted_return": 0.0407847,
-  "days": 15,
+  "adjusted_return": 0.0354471,
+  "ca_adjusted_return": 0.0356017,
+  "days": 16,
   "dividends": 0,
   "dividends_unknown": 0,
-  "end": "2026-11-23",
-  "fees": 14.86,
-  "raw_return": 0.0407847,
+  "end": "2026-11-24",
+  "fees": 15.46,
+  "raw_return": 0.0356017,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-11-02"

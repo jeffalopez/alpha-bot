@@ -520,6 +520,14 @@
    "per_share": 1.3,
    "qty": 62.0,
    "symbol": "CHRD"
+  },
+  {
+   "amount": 34.34,
+   "ex_date": "2026-11-23",
+   "holdings_source": "broker snapshot after the close",
+   "per_share": 1.01,
+   "qty": 34.0,
+   "symbol": "R"
   }
  ],
  "fees": [
@@ -664,6 +672,14 @@
    "fees": 0.06,
    "raw": 934477.11,
    "split_value": 0.0
+  },
+  "2026-11-23": {
+   "adjusted": 962459.81,
+   "ca_adjusted": 962459.87,
+   "dividends": 592.82,
+   "fees": 0.06,
+   "raw": 961867.05,
+   "split_value": 0.0
   }
  },
  "slot": "slot6",
@@ -671,14 +687,14 @@
  "splits": [],
  "strategy": "smallmid_composite",
  "totals": {
-  "adjusted_return": -0.06496447,
-  "ca_adjusted_return": -0.06496441,
-  "days": 15,
-  "dividends": 558.48,
+  "adjusted_return": -0.03754019,
+  "ca_adjusted_return": -0.03754013,
+  "days": 16,
+  "dividends": 592.82,
   "dividends_unknown": 0,
-  "end": "2026-11-20",
+  "end": "2026-11-23",
   "fees": 0.06,
-  "raw_return": -0.06552289,
+  "raw_return": -0.03813295,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-10-30"

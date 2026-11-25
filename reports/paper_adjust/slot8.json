@@ -1,10 +1,10 @@
 {
  "as_of": "2026-11-24",
  "auction": {
-  "auction_orders": 16,
-  "expired": 16,
+  "auction_orders": 19,
+  "expired": 19,
   "expired_partial": 1,
-  "expired_zero_fill": 15,
+  "expired_zero_fill": 18,
   "orders": [
    {
     "date": "2026-11-02",
@@ -133,6 +133,30 @@
     "qty": 29.0,
     "symbol": "SPY",
     "tif": "opg"
+   },
+   {
+    "date": "2026-11-24",
+    "filled": 0.0,
+    "id": "ab-20261124-slot8-028f07-BIL-bw",
+    "qty": 134.0,
+    "symbol": "BIL",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-24",
+    "filled": 0.0,
+    "id": "ab-20261124-slot8-028f07-EFA-bw",
+    "qty": 3.0,
+    "symbol": "EFA",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-24",
+    "filled": 0.0,
+    "id": "ab-20261124-slot8-028f07-SPY-sw",
+    "qty": 91.0,
+    "symbol": "SPY",
+    "tif": "opg"
    }
   ]
  },
@@ -207,6 +231,26 @@
    "symbol": "SPY",
    "taf": 0.0,
    "total": 0.26
+  },
+  {
+   "date": "2026-11-23",
+   "id": "ab-20261123-slot8-028f07-SPY-sf",
+   "price": 724.382,
+   "qty": 0.917111,
+   "sec": 0.02,
+   "symbol": "SPY",
+   "taf": 0.0,
+   "total": 0.02
+  },
+  {
+   "date": "2026-11-23",
+   "id": "ab-20261123-slot8-028f07-SPY-sp",
+   "price": 717.769542,
+   "qty": 28.982762,
+   "sec": 0.43,
+   "symbol": "SPY",
+   "taf": 0.0,
+   "total": 0.43
   }
  ],
  "notes": [],
@@ -339,6 +383,14 @@
    "fees": 3.7,
    "raw": 945316.44,
    "split_value": 0.0
+  },
+  "2026-11-23": {
+   "adjusted": 964425.44,
+   "ca_adjusted": 964429.59,
+   "dividends": 0,
+   "fees": 4.15,
+   "raw": 964429.59,
+   "split_value": 0.0
   }
  },
  "slot": "slot8",
@@ -346,14 +398,14 @@
  "splits": [],
  "strategy": "core_portfolio",
  "totals": {
-  "adjusted_return": -0.05468726,
-  "ca_adjusted_return": -0.05468356,
-  "days": 15,
+  "adjusted_return": -0.03557456,
+  "ca_adjusted_return": -0.03557041,
+  "days": 16,
   "dividends": 0,
   "dividends_unknown": 0,
-  "end": "2026-11-20",
-  "fees": 3.7,
-  "raw_return": -0.05468356,
+  "end": "2026-11-23",
+  "fees": 4.15,
+  "raw_return": -0.03557041,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-10-30"

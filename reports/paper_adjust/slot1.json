@@ -1,10 +1,10 @@
 {
  "as_of": "2026-11-24",
  "auction": {
-  "auction_orders": 6,
-  "expired": 4,
+  "auction_orders": 7,
+  "expired": 5,
   "expired_partial": 0,
-  "expired_zero_fill": 4,
+  "expired_zero_fill": 5,
   "orders": [
    {
     "date": "2026-11-02",
@@ -36,6 +36,14 @@
     "id": "ab-20261118-slot1-448013-SPY-sw",
     "qty": 13.0,
     "symbol": "SPY",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-11-24",
+    "filled": 0.0,
+    "id": "ab-20261124-slot1-448013-BIL-bw",
+    "qty": 10.0,
+    "symbol": "BIL",
     "tif": "opg"
    }
   ]
@@ -213,6 +221,14 @@
    "fees": 0.56,
    "raw": 92890.14,
    "split_value": 0.0
+  },
+  "2026-11-23": {
+   "adjusted": 95840.56,
+   "ca_adjusted": 95841.12,
+   "dividends": 0,
+   "fees": 0.56,
+   "raw": 95841.12,
+   "split_value": 0.0
   }
  },
  "slot": "slot1",
@@ -220,14 +236,14 @@
  "splits": [],
  "strategy": "spy_voltarget",
  "totals": {
-  "adjusted_return": -0.0711042,
-  "ca_adjusted_return": -0.0710986,
-  "days": 15,
+  "adjusted_return": -0.0415944,
+  "ca_adjusted_return": -0.0415888,
+  "days": 16,
   "dividends": 0,
   "dividends_unknown": 0,
-  "end": "2026-11-20",
+  "end": "2026-11-23",
   "fees": 0.56,
-  "raw_return": -0.0710986,
+  "raw_return": -0.0415888,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-10-30"

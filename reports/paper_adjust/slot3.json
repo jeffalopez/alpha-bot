@@ -581,6 +581,14 @@
    "fees": 0,
    "raw": 906826.98,
    "split_value": 0.0
+  },
+  "2026-11-23": {
+   "adjusted": 932516.97,
+   "ca_adjusted": 932516.97,
+   "dividends": 417.25,
+   "fees": 0,
+   "raw": 932099.72,
+   "split_value": 0.0
   }
  },
  "slot": "slot3",
@@ -588,14 +596,14 @@
  "splits": [],
  "strategy": "quality_core",
  "totals": {
-  "adjusted_return": -0.09275577,
-  "ca_adjusted_return": -0.09275577,
-  "days": 15,
+  "adjusted_return": -0.06748303,
+  "ca_adjusted_return": -0.06748303,
+  "days": 16,
   "dividends": 417.25,
   "dividends_unknown": 0,
-  "end": "2026-11-20",
+  "end": "2026-11-23",
   "fees": 0,
-  "raw_return": -0.09317302,
+  "raw_return": -0.06790028,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-10-30"
