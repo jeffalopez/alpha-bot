@@ -1,0 +1,20 @@
+{
+ "day": "2026-11-27",
+ "exit_code": 0,
+ "result": {
+  "window": [
+   "2026-11-13",
+   "2026-11-27"
+  ],
+  "funds": {
+   "UPRO": "ProShares UltraPro S&P500",
+   "EFO": "ProShares Ultra MSCI EAFE",
+   "TYD": "Direxion Daily 7-10 Year Treasury Bull 3X",
+   "TMF": "Direxion Daily 20+ Year Treasury Bull 3X",
+   "UGL": "ProShares Ultra Gold"
+  },
+  "forms": "497,497K,424B3,8-K",
+  "hits": [],
+  "errors": []
+ }
+}

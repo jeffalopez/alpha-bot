@@ -1,5 +1,5 @@
 {
- "as_of": "2026-11-26",
+ "as_of": "2026-11-27",
  "auction": {
   "auction_orders": 165,
   "expired": 161,
@@ -504,6 +504,14 @@
    "per_share": 0.24,
    "qty": 247.0,
    "symbol": "CNP"
+  },
+  {
+   "amount": 23.52,
+   "ex_date": "2026-11-25",
+   "holdings_source": "broker snapshot after the close",
+   "per_share": 0.56,
+   "qty": 42.0,
+   "symbol": "EFX"
   }
  ],
  "fees": [],
@@ -653,6 +661,14 @@
    "fees": 0,
    "raw": 958201.85,
    "split_value": 0.0
+  },
+  "2026-11-25": {
+   "adjusted": 967443.01,
+   "ca_adjusted": 967443.01,
+   "dividends": 695.99,
+   "fees": 0,
+   "raw": 966747.02,
+   "split_value": 0.0
   }
  },
  "slot": "slot2",
@@ -660,14 +676,14 @@
  "splits": [],
  "strategy": "stmom_top500_long",
  "totals": {
-  "adjusted_return": -0.04112568,
-  "ca_adjusted_return": -0.04112568,
-  "days": 17,
-  "dividends": 672.47,
+  "adjusted_return": -0.03255699,
+  "ca_adjusted_return": -0.03255699,
+  "days": 18,
+  "dividends": 695.99,
   "dividends_unknown": 0,
-  "end": "2026-11-24",
+  "end": "2026-11-25",
   "fees": 0,
-  "raw_return": -0.04179815,
+  "raw_return": -0.03325298,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-10-30"

@@ -1,5 +1,5 @@
 {
- "as_of": "2026-11-26",
+ "as_of": "2026-11-27",
  "auction": {
   "auction_orders": 60,
   "expired": 60,
@@ -448,6 +448,14 @@
    "per_share": 0.48,
    "qty": 65.0,
    "symbol": "EXPE"
+  },
+  {
+   "amount": 145.08,
+   "ex_date": "2026-11-25",
+   "holdings_source": "broker snapshot after the close",
+   "per_share": 1.17,
+   "qty": 124.0,
+   "symbol": "TMUS"
   }
  ],
  "fees": [],
@@ -597,6 +605,14 @@
    "fees": 0,
    "raw": 945257.82,
    "split_value": 0.0
+  },
+  "2026-11-25": {
+   "adjusted": 954578.63,
+   "ca_adjusted": 954578.63,
+   "dividends": 562.33,
+   "fees": 0,
+   "raw": 954016.3,
+   "split_value": 0.0
   }
  },
  "slot": "slot3",
@@ -604,14 +620,14 @@
  "splits": [],
  "strategy": "quality_core",
  "totals": {
-  "adjusted_return": -0.05432493,
-  "ca_adjusted_return": -0.05432493,
-  "days": 17,
-  "dividends": 417.25,
+  "adjusted_return": -0.04542137,
+  "ca_adjusted_return": -0.04542137,
+  "days": 18,
+  "dividends": 562.33,
   "dividends_unknown": 0,
-  "end": "2026-11-24",
+  "end": "2026-11-25",
   "fees": 0,
-  "raw_return": -0.05474218,
+  "raw_return": -0.0459837,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-10-30"
