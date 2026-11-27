@@ -1,5 +1,5 @@
 {
- "day": "2026-11-25",
+ "day": "2026-11-26",
  "execution": {
   "all": {
    "a4_ok": true,
@@ -104,7 +104,7 @@
   "halt_safe": false,
   "resync": false
  },
- "generated_at": "2026-11-25T16:47:33-05:00",
+ "generated_at": "2026-11-26T22:43:22-05:00",
  "health": "green",
  "last_successful_run": {
   "report": "reports/slot8/2026-11-25.json",
@@ -146,12 +146,12 @@
    "weighted_bps": 8.295544600682812
   },
   "holdings": {
-   "cash_drag": 0.0006703898438349901,
-   "cash_weight": 0.01067038984383499,
+   "cash_drag": 0.000614970291468838,
+   "cash_weight": 0.010614970291468838,
    "drift_limit": 0.1,
    "max_drift": {
-    "drift": -0.005172600289840235,
-    "symbol": "SPY"
+    "drift": -0.007032189697521396,
+    "symbol": "BIL"
    },
    "source": "broker",
    "target": {
@@ -161,10 +161,10 @@
     "SPY": 0.31993422711478403
    },
    "weights": {
-    "BIL": 0.5518527535934868,
-    "DBC": 0.04720763609517188,
-    "EFA": 0.07550759178418895,
-    "SPY": 0.3147616268249438
+    "BIL": 0.5490764224374205,
+    "DBC": 0.04696245048349807,
+    "EFA": 0.07513815052057073,
+    "SPY": 0.31820801057452175
    }
   },
   "score_input_psi": "not applicable (no logged score inputs for this strategy)",
@@ -182,7 +182,7 @@
    "realized": 0.1383344896742505
   }
  },
- "monitor_run_id": "45707373238",
+ "monitor_run_id": "45935710433",
  "open_alerts": [],
  "open_alerts_detail": [],
  "role": "challenger_core",
@@ -213,26 +213,14 @@
  "tier": "OK",
  "today": {
   "calendar": "broker",
-  "crosscheck": {
-   "elapsed_s": 0.03077271400000825,
-   "errors": {
-    "alpaca": "HTTPError: 403 Client Error: Forbidden for url: https://data.alpaca.markets/v2/stocks/bars?symbols=BIL%2CDBC%2CEFA%2CSPY&timeframe=1Day&start=2026-11-15&end=2026-11-25&adjustment=all&feed=sip&limit=10000"
-   },
-   "summary": {}
-  },
-  "heartbeat": {
-   "classification": "ok",
-   "expected": true,
-   "session": "2026-11-25"
-  },
-  "session": true
+  "session": false
  },
  "today_broker": {
   "cash": 10266.32,
   "day_returns": null,
-  "equity": 962131.67,
-  "last_equity": 962558.4333245,
-  "orders": []
+  "equity": 967154.85,
+  "last_equity": 962444.82901898,
+  "orders": null
  },
  "tracking": {
   "as_of_report": "2026-11-25",
@@ -241,12 +229,5 @@
   "gap_change_window": 0.00014045324343991972,
   "te_annualized": 0.007093920243436118
  },
- "transitions": [
-  {
-   "action": "resolve",
-   "detail": "clean for 1 consecutive check(s)",
-   "id": "fill_slippage",
-   "tier": "LOG"
-  }
- ]
+ "transitions": []
 }
