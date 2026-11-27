@@ -1,13 +1,13 @@
 {
- "age_days": 6.64,
+ "age_days": 7.89,
  "alerts": [
   {
-   "detail": "trading runs a release 6.6 days old while main (5c25f18c4156) has moved on: release.yml has not promoted anything for > 3 days (failing checks? budget?)",
+   "detail": "trading runs a release 7.9 days old while main (5c25f18c4156) has moved on: release.yml has not promoted anything for > 3 days (failing checks? budget?)",
    "id": "release_stuck",
    "tier": "LOG"
   }
  ],
- "at": "2026-11-25T21:46:52+00:00",
+ "at": "2026-11-27T03:42:43+00:00",
  "job": "monitor/slots",
  "main_sha": "5c25f18c4156f63c20a4e1215a1fc1ec8073e880",
  "record": {
