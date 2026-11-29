@@ -94,6 +94,8 @@ ROLE_WORDS = {"champion": "drawdown-control book B1 (main paper account; judged 
                         "backtest-only until its own forward record)",
               "challenger_core": "core portfolio shadow test ({acct})",
               "control": "control: buy-and-hold SPY ({acct}, measures paper-execution noise)",
+              "flagship": "flagship SB-3 superbot_growth ({acct}; core + gold + small-cap value at 20% vol via "
+                          "leveraged ETFs; learning record, not in the forward exam)",
               "learning_stmom": "learning test only: short-term momentum stocks ({acct}; never promoted on its "
                                 "paper record)",
               "learning_largecap": "learning test: quality large caps ({acct})",

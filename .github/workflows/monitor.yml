@@ -31,7 +31,7 @@
 #             Fridays reports/weekly/YYYY-MM-DD.md, and the fail-soft forward-data archives.
 # No GitHub Issues, no emails (Jeff's choice): the files are read by the scheduled maintenance agent.
 #
-# Stock slots (slot2, slot3, slot6): the self-test dry run takes the full path on a month-end evening (universe +
+# Stock slots (slot3, slot6): the self-test dry run takes the full path on a month-end evening (universe +
 # EDGAR inputs, ~5-10 min with a warm cache) and is light (reconcile-only) on other days. It has its own
 # 15-minute cap (`timeout 900`): a slow data build is not a code failure, so a timeout leaves the self-test
 # "not run" (no DEGRADE) and the monitor still runs. Each stock slot restores its own data-cache entry first.
@@ -288,18 +288,6 @@ jobs:
       # data/cache/live, read-only (never saved here): each stock slot (config `fundamentals:`) gets its own entry
       # first, as its matrix job did (its month-end self-test dry run takes the full EDGAR path); the other slots
       # share the newest entry (they read no EDGAR inputs).
-      - name: Restore live data cache (read-only), slot2
-        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830   # v4.3.0
-        with:
-          path: data/cache/live
-          key: live-none
-          restore-keys: |
-            live-${{ steps.month.outputs.ym }}-slot2-
-            live-${{ steps.month.outputs.ym }}-
-            live-
-      - name: Keep slot2's data cache apart
-        run: mkdir -p "$RUNNER_TEMP/cache" && if [ -d data/cache/live ]; then mv data/cache/live "$RUNNER_TEMP/cache/slot2"; fi
-
       - name: Restore live data cache (read-only), slot3
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830   # v4.3.0
         with:

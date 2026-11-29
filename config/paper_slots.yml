@@ -31,7 +31,7 @@
 #                                   (some name gaps every day), so a per-leg version was fixed before the run
 #                                   (scripts/smallmid_collar_study.py): tightest collar in {2,3,5,7,10}% with
 #                                   <= 5% of DEV entry/exit legs missing. 2% -> 4.65% missed => 2%
-#   slot2 stmom_top500_long, slot3 quality_core (top-500 large caps): 2%; large caps gap less than the small caps
+#   (old) slot2 stmom_top500_long, slot3 quality_core (top-500 large caps): 2%; large caps gap less than the small caps
 #                                   that pass the per-leg rule at 2%.
 # Every collar 1-5% gives the same flash-crash protection (a -10%/-20% open is far outside all of them).
 #
@@ -42,7 +42,9 @@
 # slot6) moved to the virtual list. slot2, slot3 and slot6 got stock-selection jobs the virtual runner can't do
 # (live stock universes + EDGAR inputs, real single-stock fills vs the modeled cost). All three are FORWARD /
 # LEARNING tests of strategies that FAILED their pre-registered bars: no live-money candidacy without a new
-# pre-registration.
+# pre-registration. slot2 switched to flagship SB-3 `superbot_growth` (ISSUES.md Decision 2026-11-29; the
+# first run is a `strategy_switch`: execution/live.py `previous_strategy_holdings`); the virtual sb3_superbot
+# entry keeps running as its shadow.
 #
 # Slots 7-9 (third login, 2026-11-01; ISSUES.md "Slots 7-9"): slot7 = second day-trade lab (different
 # sleeves from slot4), slot8 = R4-1 `core_portfolio` with real paper fills (the GO_LIVE G3 paper shadow test
@@ -77,20 +79,17 @@ slots:
     legacy_report_dir: reports/paper
 
   slot2:
-    role: learning_stmom               # forward/learning test (R2-1 failed its bar); real large-cap fills, 2nd book
+    role: flagship                     # SB-3 flagship v1 (Decision 2026-11-29); was learning_stmom (R2-1) to 11-30
     account: PA3KM8HIF
-    strategy: stmom_top500_long        # R2-1: short-term momentum on turnover, live top-500 universe, monthly
-    params: {}
+    strategy: superbot_growth          # SB-3: core_growth on [core + 20% gold + 25% SCV tilt]; = virtual sb3_superbot
+    params: {cash_symbol: BIL, gold_share: 0.2, scv_symbol: AVUV}   # tilt 0.25, σ* 20%, cap 2.5: defaults
+    symbols: [SPY, EFA, IEF, TLT, GLD, DBC, BIL, AVUV, UPRO, EFO, TYD, TMF, UGL]
     key_env: ALPACA_PAPER2_API_KEY
     secret_env: ALPACA_PAPER2_SECRET_KEY
-    lookback: 320
+    lookback: 1400                     # as slot5 / sb3_superbot
     since: "2026-11-02"
-    fundamentals: alpha_bot.data.live_inputs:live_stmom_inputs
-    off_rebalance: reconcile_only
-    order_style: opg_whole             # ~$13k positions (77 names on $1M)
-    cost_log: true
     order_policy: collar
-    collar_pct: 0.02                   # large caps, as slot3
+    collar_pct: 0.05                   # as slot5: 3x funds gap ~3x as far as SPY
 
   slot3:
     role: learning_largecap            # forward/learning test (A1 failed its bar); real large-cap stock fills
@@ -538,6 +537,6 @@ virtual:
     start: "2026-10-30"
   skipped:                             # wanted, but not runnable yet (see ISSUES.md)
     fwd0_aqmix: "AQMIX is a mutual fund, not on Alpaca (assets endpoint, 2026-11-01); fwd0_kmlm tracks managed futures instead"
-    stmom_top500_long: "runs on paper slot2 instead (virtual runner has no top-500 universe)"
+    stmom_top500_long: "ran on paper slot2 2026-11-02 to the SB-3 switch (virtual runner has no top-500 universe)"
     quality_core: "runs on paper slot3 instead (virtual runner has no top-500 universe)"
     smallmid_composite: "runs on paper slot6 instead (virtual runner has no rank-band universe)"

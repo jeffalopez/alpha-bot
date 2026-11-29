@@ -38,7 +38,7 @@
 # State and reports live on the `paper-reports` branch (never main), per slot:
 # state/<slot>/, reports/<slot>/; virtual: state/virtual/, reports/virtual/.
 #
-# Stock slots (slot2 stmom_top500_long, slot3 quality_core, slot6 SM-1 smallmid_composite; `fundamentals:`) need a
+# Stock slots (slot3 quality_core, slot6 SM-1 smallmid_composite; `fundamentals:`; slot2 left them 2026-12-01) need a
 # live universe and EDGAR inputs. They trade monthly and run reconcile-only on other days
 # (`off_rebalance: reconcile_only`), so a normal day costs ~1-2 min. The month-end inputs are built the
 # night before the rebalance by the `prewarm` job, dispatched (prewarm=true) by the cloud dispatcher's night start
@@ -449,9 +449,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - slot: slot2
-            key_env: ALPACA_PAPER2_API_KEY
-            secret_env: ALPACA_PAPER2_SECRET_KEY
           - slot: slot3
             key_env: ALPACA_PAPER3_API_KEY
             secret_env: ALPACA_PAPER3_SECRET_KEY

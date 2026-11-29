@@ -21,6 +21,19 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 ## 📌 Decisions made
 
+- 2026-11-29: **slot2 → flagship SB-3** (`superbot_growth` {cash BIL, gold_share 0.2, scv AVUV}, the exact
+  `sb3_superbot` spec; lookback 1400, collar 5% as slot5; account/keys/`since` kept). Why: the Decision 2026-11-02
+  conditions are met (11-27 review: virtual record sound, slot5's 3x fills mechanically sound). Checklist step 4's
+  expectation was wrong: a new strategy's first run is a `bootstrap` whose limit (new gross + 5%) assumes cash, but the
+  account holds the stmom book, so selling it too gave 194.9% > 127.1% → abort. Fix (not a loosened limit): a
+  `strategy_switch` trade reason, only on evidence (another strategy's state in the slot's dir whose positions
+  reconcile exactly with the broker), limit = held + new gross + 5%, 205% cap kept; tests + thorough properties green.
+  Local dry run (slot2's keys, --now 11-30 08:50): `strategy_switch` from stmom, 76 sells + 6 ETF buys (12 legs
+  cash-clipped to the post-open pass), turnover 194.9% ≤ limit 200.9%, status ok. Bands: slot2 = SB-3 rows (PRE_DEV +
+  DEV @10 bps, rerun diff 0). Trades from the first verified release carrying it (no rush; expected the 12-01 08:05 UTC
+  release). Fallback: if that release fails its checks, slot2 keeps stmom via `last-green`. Not in the forward exam;
+  exam and slot-checkpoint preregs unchanged (both already list slot2 as flagship SB-3).
+
 - 2026-11-29: Weekly review 11-27 (catch-up, [review](research/reviews/weekly_2026-11-27.md)): 6 LOG alerts, no code bug;
   `release_stuck` = budget RED (no release since 11-19; first chance the 12-01 ~08:05 UTC December release, before the
   12:50 run). SB-3 checklist item 1: virtual record sound (no errors, turnover 0.73 < core_growth 0.86, de-levered);
@@ -254,22 +267,10 @@ his terms are recorded in Decisions 2026-11-19 (start $1k, add by proof, leverag
 - [ ] **Weekly maintenance review: slot checkpoints.** Run `PYTHONPATH=src .venv/bin/python scripts/slot_checkpoints.py`
   (read-only); copy each slot's "verdict if today" into the weekly review. Act only on a checkpoint verdict, at the next
   month-end rebalance (prereg §7), logged in Decisions. First: 2027-02-03.
-- [ ] **2026-12-01: slot2 → flagship SB-3** (`superbot_growth`, gold_share 0.2, scv AVUV, BIL; collar 5% as slot5) if
-  `sb3_superbot`'s virtual record and slot5's 3× fills look sound. Test prep ✅ 2026-11-18 (stock-slot tests now
-  use slot3/6 or read the stock set from config; with the switched config only the 4 guards below fail). Checklist,
-  all landed and released (`last-green`) before the 12-01 12:50 UTC run, i.e. merged by ~11-30 evening:
-  1. Decide on 11-30 from `sb3_superbot` (state/virtual on paper-reports; no data errors, turnover sane) and slot5's
-     3× fills (A5 explanations); log it in Decisions. Not sound → nothing below; slot2 stays stmom.
-  2. `config/paper_slots.yml` slot2: `role: flagship`, `strategy: superbot_growth`, `params: {cash_symbol: BIL,
-     gold_share: 0.2, scv_symbol: AVUV}`, `symbols:` = sb3_superbot's 13, `lookback: 1400`, `order_policy: collar`,
-     `collar_pct: 0.05`; delete `fundamentals`, `off_rebalance`, `order_style`, `cost_log`; keep account/keys/since.
-  3. Same commit, the 4 guards: `test_slots` plan (slot2 row) + `ROLE_WORDS["flagship"]` in monitor/combined.py;
-     paper-trade.yml `prewarm` matrix drops slot2 (test_prewarm_job...); monitor.yml `slots` job drops slot2's live
-     cache restore (test_monitor_slots_job...); `scripts/build_expected_bands.py` for slot2's new strategy
-     (test_committed_bands_cover_every_slot_with_provenance).
-  4. Local dry run (`scripts/local_dryrun_all.sh`, slot2's own keys): the plan sells all ~77 stmom names and buys the
-     13 ETFs within the bootstrap turnover limit, no unknown-position halt (first run: baseline = broker positions).
-  5. After the 12-01 open: slot2's fills, post-open buys from the sells' cash, monitor health; forward exam unchanged.
+- [ ] **Post-switch review of slot2 SB-3** (after its first switch session, expected 2026-12-01; by 2026-12-03):
+  report has `trade_reason=strategy_switch` with both grosses; all ~76 stmom sells filled, post-open buys
+  from the sells' cash, repairs (if any) finish within the carried limit; monitor health ok; `sb3_superbot`
+  shadow vs slot2 fills; forward exam unchanged. If the release didn't carry it, check the next one.
 - [ ] **FWD-BENCH evaluator** `scripts/forward_bench.py` (prereg §10): write + synthetic tests before 2027-12-01
   (look 1, KILL only); verdict 2028-11-30 after a fresh audit; log 3 registry rows then (§9).
 - [ ] **FWD-AI-2 follow-up**: refresh `next400_us_*.csv` with every `top100_us_*.csv` refresh (`--exclude`, prereg §4.1).

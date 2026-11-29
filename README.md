@@ -117,7 +117,7 @@ question a simulation can't (slot audit, 2026-11-01, ISSUES.md):
 | Slot | Role | Strategy | The question only this account answers | Paper account |
 |---|---|---|---|---|
 | slot1 | champion | `spy_voltarget` (B1): S&P 500 vs Treasury bills, steady risk | Do real fills track the simulator well enough to go live (GO_LIVE G3 shadow test)? | PA33TQDMN ($100k) |
-| slot2 | learning (large caps) | `stmom_top500_long` (R2-1, failed its bar): short-term momentum among the 500 most traded US stocks, monthly | Forward record the simulator can't produce (no 500-stock universe there), plus a second large-cap fill sample | PA3KM8HIF ($1M) |
+| slot2 | flagship | `superbot_growth` (SB-3): the growth core plus 20% gold and a small-cap value tilt (AVUV), 20% volatility via leveraged ETFs; never borrows. Switched from `stmom_top500_long` (R2-1) on 2026-11-29; the first run sells the old stocks (`strategy_switch`) | Real fills of the flagship candidate (its simulated twin `sb3_superbot` keeps running) | PA3KM8HIF ($1M) |
 | slot3 | learning (large caps) | `quality_core` (A1, failed its bar): 50 quality stocks of the 500 most traded, monthly | Real single-stock fills vs the flat 5 bps cost model; forward record | PA3N9OKES ($1M) |
 | slot4 | day-trade lab | learning experiment: overnight QQQ/SPY bought in the closing auction, sold in the next opening auction (see below) | How realistic are auction fills? | PA3JTDXQT ($100k) |
 | slot5 | growth | `core_growth`: the core portfolio scaled to 20% volatility with leveraged ETFs (UPRO, TMF, TYD, UGL, EFO); never borrows | Go-live shadow test for the growth version; real fills of leveraged ETFs | PA3TDVDQG (second login) |
@@ -127,7 +127,7 @@ question a simulation can't (slot audit, 2026-11-01, ISSUES.md):
 | slot9 | control | `buy_and_hold` SPY through the same engine, collar and checks | Pure paper-execution noise: every slot's return is also shown "vs control" | PA3KSYXFK ($1M, third login) |
 | virtual | forward tests | `spy_vixtarget`, `etf_trend_sleeve`, `b1_trend_blend`, `spy_carver`, `core_portfolio`, `core_growth` | none (same ETFs as slots 1 and 5, 0.90–0.99 correlated with them) | none |
 
-The three learning slots are forward tests of strategies that failed their pre-registered bars.
+The learning slots (slot3, slot6) are forward tests of strategies that failed their pre-registered bars.
 They will not be proposed for real money without a new pre-registration. Stock slots trade once a
 month; on other days they only check the account. They log each order's real cost
 (`reports/<slot>/costs.csv`), and the weekly report has a "modeled vs real cost" line. Alpaca paper

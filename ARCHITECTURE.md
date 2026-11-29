@@ -139,7 +139,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `strategies/ai_tilt.py` | FWD-AI-1 virtual: `top100_capweight` (10% cap, monthly) and `ai_tilt_top100` (±50% cap-weight tilt by AI-analyst scores known before each decision) … |
 | `strategies/fed_dial.py` | FWD-FED-1 virtual `spy_voltarget_fed`: B1 exposure × (1 + 0.5 s), capped to [0, 1], s = Fed-reader signal known before each close. |
 | `strategies/library.py` | Round-1 library: `quality_core` (A1, slot3), A2–A3, B1 `spy_voltarget` (slot1), B2 `spy_trend_vol`, C1 `best_A_voltarget`. |
-| `strategies/round2.py` | R2-1 `stmom_top500_long` (slot2, learning) and R2-2 `spy_vixtarget` (both failed). |
+| `strategies/round2.py` | R2-1 `stmom_top500_long` (slot2 learning until the SB-3 switch) and R2-2 `spy_vixtarget` (both failed). |
 | `strategies/round3.py` | R3-1 `spy_carver`, R3-2 `etf_trend_sleeve` / `b1_trend_blend`. |
 | `strategies/round4.py` | C2 `b1_gold` and R4-1 `core_portfolio` (`CorePortfolio`, slot8). |
 | `strategies/round4_macro.py` | ⚗️ C3 `b1_growth_trend` (failed). |
@@ -203,7 +203,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `execution/postopen.py` | Post-open pass rules, stdlib only (due whenever the morning sent legs) … |
 | `execution/rebalance.py` | Pure `plan_rebalance`: targets + positions → OPG whole-share + `day` fractional legs. |
 | `execution/orders_policy.py` | Pure protective order policy: collared limit orders vs market-on-open. |
-| `execution/safeguards.py` | Bug safeguards: data integrity, pre-trade validation, turnover, reconciliation, idempotency; LOG-only SIC-2 sector concentration. |
+| `execution/safeguards.py` | Bug safeguards: data integrity, pre-trade validation, turnover (bootstrap; `strategy_switch` = held + new gross + 5%, evidence `live.previous_strategy_holdings`; 205% cap), reconciliation, idempotency; LOG-only SIC-2 sector concentration. |
 | `execution/corpactions.py` | Corporate actions on held symbols (pure) … |
 | `execution/shadow.py` | Paper shadow test: fills and equity vs the simulator … |
 | `execution/costlog.py` | Per-order cost log: real fills vs the modeled cost (`cost_log: true`). |
@@ -345,7 +345,7 @@ Versions are locked with hashes in `requirements.txt` (runtime) and `requirement
 |---|---|
 | `.githooks/pre-push` | Runs the doc gate before every push. |
 | `scripts/check_docs.py` | Doc gate (CLAUDE.md §2): ISSUES.md every push, ARCHITECTURE.md on structural changes, size caps. |
-| `scripts/prune_issues.py` | Self-pruning ISSUES.md, run by `.githooks/pre-commit` whenever ISSUES.md is committed: `[x]` items, Done > 7 d, Decisions > 30 d, then oldest first to 31k chars → the month's `docs/history/` file. |
+| `scripts/prune_issues.py` | Self-pruning ISSUES.md (`.githooks/pre-commit`): `[x]` items, Done > 7 d, Decisions > 30 d, then oldest to 31k chars → `docs/history/`. |
 | `scripts/setup.sh` | Points `core.hooksPath` at `.githooks` (once per clone). |
 | `scripts/promote_release.sh` | release.yml's tag-only promote: green record + `last-green` in one atomic push. |
 | `scripts/rollback_release.sh` | Move `last-green` back to a commit that has a green release record (refuses others). |
@@ -353,7 +353,7 @@ Versions are locked with hashes in `requirements.txt` (runtime) and `requirement
 | `scripts/lock_deps.sh` | Regenerates both lock files from `pyproject.toml` (a dependency bump = a normal PR through release). |
 | `scripts/push_paper_reports.sh` | The one commit+push step of every job that writes `paper-reports` (per-path add, backoff, rebase retry, never force). |
 | `.claude/settings.json` | `SessionStart` hook: runs `scripts/setup.sh` if hooks are off. |
-| `config/paper_slots.yml` | Slots 1–9 (strategy, params, account, key variables, order policy; optional `vehicles` map, unused on paper) and virtual tests (FWD-AI-1 top-100 pair from 2026-10-30; FWD-AI-2 next-400 pair + top-100 diagnostics and the FWD-BENCH trio `bench_*`, all from 2026-11-30). |
+| `config/paper_slots.yml` | Slots 1–9 (strategy, params, account, keys, order policy; `vehicles` map unused on paper; slot2 = flagship SB-3 `superbot_growth` since Decision 2026-11-29, an ETF slot) and the virtual forward tests (FWD-AI-1/2, FWD-BENCH `bench_*`). |
 | `config/budget.yml` | Optional-job priority list, costs, and the `research_run` switch. |
 | `config/expected_bands.json` | Expected-range bands per slot (built by `scripts/build_expected_bands.py`). |
 | `.github/workflows/paper-trade.yml` | Pre-open paper run per trading slot (one job each), the post-open leg, prewarm (dispatched at night by `cloud_dispatch`; no cron), virtual forward tests. |
@@ -362,15 +362,15 @@ Versions are locked with hashes in `requirements.txt` (runtime) and `requirement
 | `.github/workflows/optional.yml` | Optional jobs dispatched by the surplus planner (`intraday` dry runs, `thorough` tests). |
 | `.github/workflows/release.yml` | Verifies main (pre-market, dispatch, workflow edits): tests + every slot/lab dry run; moves `last-green` only if all pass. |
 | `.github/workflows/research-run.yml` | Optional venue B for the research runner (fallback of `sandbox-run`): read-only `research` job on the research branch, push-only `publish` job. |
-| `scripts/research_dispatch.py` | Cloud research engineer's helper (stdlib): local prereg/branch checks; `sandbox-run` (default venue: the runner in the routine's own session, scrubbed env + empty HOME, commits the publish job's files; exit 6 = no data, fall back); budget pre-check, dispatch + poll research-run.yml, artifact, draft PR; exit 75 = try tomorrow. |
+| `scripts/research_dispatch.py` | Cloud research engineer's helper (stdlib): prereg/branch checks, `sandbox-run` (exit 6 = no data), budget pre-check, dispatch + poll research-run.yml, draft PR (exit 75 = tomorrow). |
 | `ops/routines/research_engineer.md` | The daily cloud routine's prompt and settings (model, schedule, tools, network). |
-| `ops/routines/ai_analyst.md` | FWD-AI-1 daily scoring routine (prompt, settings); frozen rubric v1.0 in `ops/routines/ai_analyst_rubric.md`. `ops/routines/ai_analyst_next400.md`: the FWD-AI-2 next-400 routine (same procedure and rubric, scope overrides only). |
+| `ops/routines/ai_analyst.md` | FWD-AI-1 daily scoring routine; rubric v1.0 `ops/routines/ai_analyst_rubric.md`; FWD-AI-2: `ops/routines/ai_analyst_next400.md`. |
 | `ops/routines/cloud_dispatcher.md` | Haiku routines per phase (UTC crons for EST + EDT) running `ops/cloud_dispatch.py`; token needs Actions write. |
 | `ops/routines/fed_reader.md` | FWD-FED-1 weekday 22:30 UTC Fed-reader routine (PR-only, `research/fed-scores-<date>`); frozen rubric v1.0 in `ops/routines/fed_reader_rubric.md`. |
 | `research/QUEUE.md` | The research idea queue (YAML block; rules for picking, adding, removing; `tests/test_research_queue.py`). |
 | `ops/launchd/` | launchd plists for the fallback runner (morning, postopen, afternoon, close, evening; `dispatch`: the dispatch-first trigger). |
 | `scripts/install_fallback.sh`, `scripts/uninstall_fallback.sh` | Install / remove the launchd fallback agents. |
-| `scripts/local_dryrun_all.sh` → `scripts/local_dryrun.py` | Mac practice run (CLAUDE.md §7): every workflow job as a dry run with `ops/fallback.py`'s commands, one slot's keys per child, CI env, `.env` off, scratch `paper-reports` archive + COW cache; `--ref last-green` via `git worktree`. |
+| `scripts/local_dryrun_all.sh` → `scripts/local_dryrun.py` | Mac practice run (CLAUDE.md §7): every workflow job as a dry run, one slot's keys per child, CI env, scratch `paper-reports` + COW cache; `--ref last-green`. |
 | `docs/GO_LIVE.md` | Go-live runbook: gates G1–G9, key isolation, capital cap, kill switch. |
 | `docs/history/` | Archived history (change logs, done items, full decisions); uncapped. |
 | `RESEARCH.md`, `research/` | Knowledge base (`research/README.md`): topics, archive, audits, prereg, results, registries. |
@@ -387,4 +387,4 @@ Versions are locked with hashes in `requirements.txt` (runtime) and `requirement
 | Robustness and reruns | `scripts/robustness_gates.py`, `scripts/robustness_gates_extra.py`, `scripts/longhist_checks.py`, `scripts/slot_audit.py`, `scripts/rerun_stmom_for_audit.py`, `scripts/rerun_stmom_v2.py`, `scripts/rerun_data_fixes.py`, `scripts/rerun_dq1.py` (`dq1` reruns, `kind="rerun"`), `scripts/rerun_fp1.py` (FP1 fundamentals-cache reruns, `kind="rerun"`), `scripts/gp_sue_diagnostics.py` (GP/SUE vs OSAP legs; no trials), `scripts/rerun_band_rf_fixes.py` |
 | Forward exam (G1), slot checkpoints | `scripts/forward_exam.py` (`status` dry run; `verdict`/`review` need `--single-shot`; `golive_verdict` → G1), `scripts/slot_checkpoints.py` (SC-2026-11 KEEP/REPLACE per slot + ranked bench, its prereg; read-only), `scripts/ai_analyst_readout.py` (FWD-AI/FED prereg bars), `scripts/fwd_events_readout.py` (FWD-EVENTS bars) |
 | Reports (live readiness) | `scripts/stress_rehearsal.py` (`reports/stress/`), `scripts/live_readiness_study.py`, `scripts/scaling_playbook.py`, `scripts/tax_analysis.py` (C6), `scripts/tlh_study.py`, `scripts/outcomes_report.py`, `scripts/levered_tracking_study.py` (slot5), `scripts/smallmid_collar_study.py`, `scripts/execution_vehicle_study.py`, `scripts/regret_profile.py` (G1 rolling trail vs SPY), `scripts/gate_power.py` (G3; no trials) |
-| Explorations ⚗️ | `scripts/intraday_trials.py`, `scripts/intraday_round2.py`, `scripts/run_e1_lgbm.py`, `scripts/explore_events.py`, `scripts/explore_friday_8k.py`, `scripts/explore_pead_8k.py`, `scripts/explore_13f.py`, `scripts/explore_wiki.py`, `scripts/explore_cef_merger_macro.py`, `scripts/explore_freakonomics_r1.py`, `scripts/explore_geo_leadlag.py`, `scripts/explore_smallmid.py`, `scripts/explore_lowvol_top500.py`, `scripts/explore_sector_rs.py`, `scripts/explore_netiss_smallmid.py`, `scripts/c1_factor_etf.py`, `scripts/explore_d8_diversifier_trend.py`, `scripts/explore_tlt_month_end.py`, `scripts/explore_congress.py` (CG-1), `scripts/p7_return_stacking.py`, `scripts/explore_scv1_smallvalue_tilt.py` (SCV-1), `scripts/scv_intl.py` (SCV-INTL), `scripts/explore_roni_method.py` (RONI-1), `scripts/explore_theme_mom.py` (TM-1), `scripts/explore_eap_8k.py` (EAP-1), `scripts/explore_comment_letters.py` (CL-1), `scripts/explore_news_veto.py` (NS-2), `scripts/superbot_2026_11.py` (SB super-bot family), `scripts/long_history_near_misses.py` (LH), `scripts/tmb_investable.py` (TMB-I), `scripts/rq_lottery_veto.py` (LOT-1), `scripts/etf_flow_reversal.py` (EFR-1), `scripts/merger_arb_hold.py` (X-MA-H) |
+| Explorations ⚗️ (labels: [detail](./docs/history/architecture-detail-2026-11-29.md)) | `scripts/intraday_trials.py`, `scripts/intraday_round2.py`, `scripts/run_e1_lgbm.py`, `scripts/explore_events.py`, `scripts/explore_friday_8k.py`, `scripts/explore_pead_8k.py`, `scripts/explore_13f.py`, `scripts/explore_wiki.py`, `scripts/explore_cef_merger_macro.py`, `scripts/explore_freakonomics_r1.py`, `scripts/explore_geo_leadlag.py`, `scripts/explore_smallmid.py`, `scripts/explore_lowvol_top500.py`, `scripts/explore_sector_rs.py`, `scripts/explore_netiss_smallmid.py`, `scripts/c1_factor_etf.py`, `scripts/explore_d8_diversifier_trend.py`, `scripts/explore_tlt_month_end.py`, `scripts/explore_congress.py`, `scripts/p7_return_stacking.py`, `scripts/explore_scv1_smallvalue_tilt.py`, `scripts/scv_intl.py`, `scripts/explore_roni_method.py`, `scripts/explore_theme_mom.py`, `scripts/explore_eap_8k.py`, `scripts/explore_comment_letters.py`, `scripts/explore_news_veto.py`, `scripts/superbot_2026_11.py`, `scripts/long_history_near_misses.py`, `scripts/tmb_investable.py`, `scripts/rq_lottery_veto.py`, `scripts/etf_flow_reversal.py`, `scripts/merger_arb_hold.py` |

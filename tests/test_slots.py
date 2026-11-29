@@ -101,8 +101,15 @@ def test_committed_config_parses_and_matches_the_plan():
     assert (s6.off_rebalance, s6.order_style, s6.cost_log, s6.collar_pct) == ("reconcile_only", "opg_whole", True, 0.02)
     assert (s1.role, s1.strategy, s1.symbols, s1.key_env) == ("champion", "spy_voltarget", ["SPY", "BIL"],
                                                              "ALPACA_API_KEY")
-    assert (s2.role, s2.strategy, s2.key_env) == ("learning_stmom", "stmom_top500_long", "ALPACA_PAPER2_API_KEY")
-    assert s2.symbols is None and s2.fundamentals.endswith(":live_stmom_inputs") and s2.cost_log
+    # slot2 = flagship SB-3 from the 12-01 rebalance (Decision 2026-11-29): the exact spec of virtual sb3_superbot
+    sb3_syms = ["SPY", "EFA", "IEF", "TLT", "GLD", "DBC", "BIL", "AVUV", "UPRO", "EFO", "TYD", "TMF", "UGL"]
+    assert (s2.role, s2.strategy, s2.key_env, s2.secret_env) == ("flagship", "superbot_growth", "ALPACA_PAPER2_API_KEY",
+                                                                 "ALPACA_PAPER2_SECRET_KEY")
+    assert s2.params == {"cash_symbol": "BIL", "gold_share": 0.2, "scv_symbol": "AVUV"} and s2.symbols == sb3_syms
+    assert (s2.lookback, s2.order_policy, s2.collar_pct, s2.since) == (1400, "collar", 0.05, date(2026, 11, 2))
+    assert s2.fundamentals is None and s2.off_rebalance == "full" and s2.order_style is None and not s2.cost_log
+    sb3 = cfg.virtual.strategies["sb3_superbot"]
+    assert (sb3.strategy, sb3.params, sb3.symbols, sb3.lookback) == (s2.strategy, s2.params, s2.symbols, s2.lookback)
     assert (s3.role, s3.strategy, s3.symbols) == ("learning_largecap", "quality_core", None)
     assert s3.fundamentals.endswith(":live_fundamentals") and s3.cost_log and s3.off_rebalance == "reconcile_only"
     growth_syms = ["SPY", "EFA", "IEF", "TLT", "GLD", "DBC", "BIL", "UPRO", "EFO", "TYD", "TMF", "UGL"]
