@@ -1,6 +1,6 @@
 # Intraday: auction fills, overnight drift, flow effects (literature)
 
-> **Last reviewed:** 2026-11-01 · **Re-verify by:** 2027-01-31 (Alpaca order rules); academic findings yearly
+> **Last reviewed:** 2026-11-29 (weekly scout: 23/5 trading, 0DTE gamma, paper fill readout) · **Re-verify by:** 2027-01-31 (Alpaca order rules; 23/5 launch status); academic findings yearly
 > **Grade summary:** B mostly; audit: the overnight drift has about vanished since 2021 (by its authors' account)
 > **Related slots:** slot4 and slot7 day-trade labs
 > Part of the research knowledge base: read [RESEARCH.md](../../RESEARCH.md) first; conventions in [research/README.md](../README.md).
@@ -125,3 +125,56 @@ readable, so the grade is **C** by the abstract-only rule) · for queue entry `t
 - **For the bot:** an honest out-of-sample test for us is pre-2016 US (Ken French daily, 1928–1992; PRE_DEV 1993–2015)
   and the 7 country ETFs 2000–2022 (mostly after McConnell-Xu's 2005 end). Costs matter: 24 sides/yr at 10 bps ≈ 2.4%/yr
   against a ≈ 7%/yr gross TOM premium. Risk-adjusted claim only (≈ 25% of days invested) → `research/prereg/draft_20261102_tom-oos.md`.
+
+## Weekly research scout 2026-11-29 (focus: day trading / auctions / fill realism)
+
+**Researched:** 2026-11-29 (catch-up run; fresh search, nothing on these topics in RESEARCH.md before). No trials run.
+
+1. **23/5 US equity trading starts Sun 2026-12-06 (target, pending SIP readiness)** [A for dates/rules: Nasdaq trader
+   notice DN2026-8; SEC approval of Nasdaq's night session 2026-04-10; session rules as summarised by Databento, B].
+   - Venues at launch: Nasdaq, NYSE Arca, Cboe EDGX, MEMX, 24X; night session 21:00–04:00 ET. If the SIPs miss the
+     date, 24X alone may trade overnight from 2027-01-24.
+   - **The 09:30 opening and 16:00 closing auctions are unchanged**; the official close is still set at 16:00. No
+     auction opens the night session; Nasdaq rejects auction orders at night, Arca rejects MOO/LOC overnight.
+   - Overnight trades print with the Form T condition: they count in consolidated volume but **do not update the
+     consolidated last sale or daily high/low**; SIP assigns 21:00–24:00 trades to the *next* trade date.
+   - Liquidity is thin: ≈ 0.9% of US share volume in Aug 2026 (+359% y/y), 43% of it in ten names.
+   - **For the bot:** the labs' CLS→OPG legs and every daily strategy keep the same auction anchors. Two things to
+     watch: (a) Alpaca's daily bars after 12-06 (a daily bar's `open` must stay the 09:30 opening print and the
+     volume field may now include night trades; our fill_realism `auction_px` reads the official open/close, so it
+     is safe if Alpaca keeps the Form T exclusion); (b) the overnight drift (item 2) is now partly tradable
+     continuously, which more likely erodes than adds to the remaining close→open premium. No change needed now.
+2. **0DTE options dampen, not amplify, intraday S&P moves** (Adams et al., "Do S&P500 Options Increase Market
+   Volatility? Evidence from 0DTEs", SSRN 5641974, working paper) [C: read via Quantpedia's summary, SSRN blocked].
+   Realized S&P vol ≈ 60 bp annualized lower on 0DTE days (pre-2022 Tue/Thu identification); market makers stay net
+   **long** gamma on expiry days; higher net gamma predicts lower 10-minute vol, stronger E-mini order-flow reversal
+   and *negative* high-frequency momentum (fades within ≈ 1 h). A Princeton thesis (2026-04) also rejects the
+   gamma-feedback channel as the main driver. Related: option-*return* momentum papers (Da-Goyenko-Zhang;
+   Bali-Goyal-Mörke-Weigert, CFR WP 26-02) are about option returns, out of scope (long-only stocks/ETFs).
+   **For the bot:** consistent with item 7 (gamma-driven market intraday momentum) staying ❌; no reason to reopen it.
+3. **Closing auctions keep growing in absolute size** [B, vendor/exchange data]: record NYSE close (3.57 bn shares,
+   2026-03) and Nasdaq closing cross (Russell recon 2026-06); close share of total volume ≈ 6.6% (Liquidnet, Mar 2026)
+   to 9.6% (Rosenblatt, Jun 2026); NYSE D-orders > 55% of its close. **For the bot:** depth at our size (≤ $100k
+   legs) was never binding; supports item 1 (auction orders as the cost lever) for live, nothing new for paper.
+4. **Our own paper fill-realism readout, month 1 (2026-11-02 → 11-27)** [A as a measurement of Alpaca *paper*,
+   B as evidence about live; `reports/slot{4,7}/fill_realism.csv` on `paper-reports`, 157 filled legs]:
+   - Paper OPG sells: **11 of 13 logged were partial fills** (mean fill 55%; e.g. TLT 20/253, 34/335), far above the
+     documented "random partial 10% of the time" ([broker-alpaca-live](broker-alpaca-live.md)); the remainder is
+     repaired by a late `day` sell ≈ 15 min after the open (71 legs, mean +14.5 bp vs the official open, sd 69 bp:
+     ordinary post-open drift, not cost). Paper OPG therefore measures the simulator, as concluded for CLS.
+   - Late `day`-limit entries vs the official close (72 legs, all filled): median +4.5 bp, mean +7.4 bp, p90 +37 bp
+     (≈ 8 min of drift plus the spread) vs the 1 bp/side model. This is the paper venue's cost, not the live CLS cost.
+   - **For the bot:** lab P&L on paper is dominated by venue artefacts; the auction cost question can only be
+     answered on a live account (GO_LIVE already assumes this). The fill-realism report should keep separating
+     OPG-filled and repaired quantities.
+
+Sources: [Nasdaq trader notice DN2026-8](https://www.nasdaqtrader.com/TraderNews.aspx?id=DN2026-8) ·
+[Databento: 23/5 trading in US equities](https://databento.com/blog/us-equities-overnight-trading) ·
+[Markets Media: Nasdaq aims for 2026-12-06](https://www.marketsmedia.com/nasdaq-aims-to-debut-23-5-trading-on-6-december-2026/) ·
+[Harvard CorpGov: NYSE Arca and Nasdaq extended trading](https://corpgov.law.harvard.edu/2026/10/21/nyse-arca-and-nasdaq-to-launch-extended-trading-what-companies-should-consider/) ·
+[Quantpedia on Adams et al. 0DTE](https://quantpedia.com/do-sp500-0dtes-options-increase-market-volatility/) ·
+[Princeton thesis 2026 (0DTE)](https://theses-dissertations.princeton.edu/entities/publication/61115cd1-cb09-4a8b-9230-ff488fc2a386) ·
+[Bali et al. CFR WP 26-02](https://ideas.repec.org/p/zbw/cfrwps/336775.html) ·
+[Rosenblatt Jun 2026 volumes](https://www.rblt.com/market-structure-reports/us-securities-volumes-june-2026) ·
+[Liquidnet Q2 2026](https://www.liquidnet.com/expert-insights/iliquidity-landscape-us-edition-q2-2026-market-structure-outlook) ·
+[Alpaca paper trading docs](https://docs.alpaca.markets/docs/paper-trading)

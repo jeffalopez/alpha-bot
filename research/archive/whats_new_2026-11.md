@@ -48,3 +48,7 @@ Superseded on 2026-11-15 by [RESEARCH.md → What's new](../../RESEARCH.md#whats
 
 - 2026-11-18: G5 forward archive (fresh search + live files): FINRA short volume, EDGAR Form 144 index, SPDR ETF shares outstanding saved daily (monitor); SPDR funds DO have free shares history (✎ sweep #12); Alpaca options added same day (Jeff OK'd the key; free indicative feed has IV + greeks, OPRA 403, no free IV history) → [forward-data-archive](../topics/forward-data-archive.md) (A facts).
 - 2026-11-18: GTAA-5 (Faber 5-ETF trend) closed as a duplicate of the etf_trend family, no run: no free DBC proxy before 2006, every reachable window already seen → [gtaa5-duplicate-check](../results/gtaa5-duplicate-check.md) (C).
+
+## Pruned from RESEARCH.md → What's new on 2026-11-29 (size, weekly scout)
+
+- 2026-11-18: audit follow-ups: Alpaca account/liquidity facts → [alpaca-accounts-liquidity](../topics/alpaca-accounts-liquidity.md) (B/A); LAB-TME-C registered (forward 2026-12 → 2029-11) → [prereg](../prereg/lab_tme_confirm.md).

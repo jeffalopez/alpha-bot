@@ -21,6 +21,10 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 ## 📌 Decisions made
 
+- 2026-11-29: Weekly research scout (catch-up; intraday/auctions/fill realism): 23/5 trading from 12-06 leaves the
+  09:30/16:00 auctions and official prices unchanged (A); 0DTE gamma dampens intraday moves (C); paper OPG sells were
+  partial 11/13 (paper artefact). No prereg; one forward-only bar check queued in docs/BACKLOG_LATER.md (Ops).
+
 - 2026-11-29: Hand-merged score PRs #31–#34 (ai + next400, 11-25/11-26; files validate) before the 11-30 decision.
   Cause: the ISSUES.md pre-commit pruner ran inside the routines' commits, so score branches also touched
   docs/history and merge-scores (correctly) refused them. Fix: the hook now skips `research/*scores-*` branches.
@@ -189,11 +193,6 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
   no DEV-fitted parameter) pass on a prereg'd non-inferiority check (core-lag1 bars) + expected value net of costs
   ≥ 0 + worst 12-month shortfall ≤ 1 pp; no SPA vs SPY. No existing gate, prereg or slot changed.
   [rule](research/results/gate_power_2026-11.md#rule-return-claims-vs-implementation-changes-claude-2026-11-18)
-
-- 2026-11-18: **Real money targets an IRA (Roth if Jeff qualifies), not taxable** (Jeff deferred to Claude). Why: C6, in
-  taxable no book beats SPY after tax; the growth book only works tax-free. Open at go-live (GO_LIVE Part A): annual
-  contribution cap vs a rollover/ACATS of existing IRA/401(k) money (Alpaca: rollovers maybe unsupported, gap G2), Roth
-  income limit, withdrawal lock. Next: G5 forward-data archive (G3 gate power done 2026-11-18; G5 done 2026-11-18).
 
 Newest first, one line each; the full text is behind each [full] link. 2026-11-01 decisions: rolled to [Nov 2026][h11] on 2026-11-14.
 

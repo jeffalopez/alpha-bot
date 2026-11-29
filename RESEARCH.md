@@ -55,6 +55,7 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
 
 *(Max 10 lines, newest first, one line each; pruned monthly. Detail goes into the topic file.)*
 
+- 2026-11-29: scout (intraday): 23/5 trading from 12-06, auctions unchanged (A); 0DTE dampens intraday moves (C); paper OPG partial 11/13 → [intraday-literature](research/topics/intraday-literature.md#weekly-research-scout-2026-11-29-focus-day-trading--auctions--fill-realism).
 - 2026-11-24: FWD-EVENTS forward log from 12-01 (top-100 −8% dips CAR60; ≥ $1 bn IPOs: quiet-period CAR5, lockup avoid, fast entry), verdict 2028-11-30, power ≲ 35% → [prereg](research/prereg/fwd_events_2026-11.md).
 - 2026-11-22: INTL-R, exam books frozen on 12 untested markets (8 country ETFs 2000–22, 4 French regions 1993–22, 36 rows): core ✅ Sharpe and DD 12/12; growth ✅ 11/12, 12/12; B1 MIXED (DD 12/12, Sharpe 4/12) → B1 scales at half speed → [intl_robustness](research/results/intl_robustness_2026-11.md) (B).
 - 2026-11-22: FWD-BENCH: MOM-QQQ, R6-1, GEM virtual from 11-30, verdict 2028-11-30, power ≤ 13% → [prereg](research/prereg/forward_bench_2026-11.md).
@@ -64,7 +65,6 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
 - 2026-11-19: EFR-1 sector-SPDR flow reversal (2006–22, 12 trials) ❌: −0.78 pp/yr vs SPY, SPA 0.73, IC ≈ 0 → [etf-flow-reversal](research/results/etf-flow-reversal.md) (A).
 - 2026-11-18: FP1 staleness-fixed fundamentals → 65 reruns, **no verdict changed** → [fundamentals_panel_fix](research/results/fundamentals_panel_fix_2026-11.md) (A); defaults → [survivorship-universe](research/topics/survivorship-universe.md).
 - 2026-11-19: LH near misses on unseen 1927–92: C3 ❌, GP ❌, TM-B ✅ (+4.6 pp/yr) but lost at period costs, decays after 2008 → [long-history-near-misses](research/results/long-history-near-misses.md) (B).
-- 2026-11-18: audit follow-ups: Alpaca account/liquidity facts → [alpaca-accounts-liquidity](research/topics/alpaca-accounts-liquidity.md) (B/A); LAB-TME-C registered (forward 2026-12 → 2029-11) → [prereg](research/prereg/lab_tme_confirm.md).
 
 ## Current conclusions
 
