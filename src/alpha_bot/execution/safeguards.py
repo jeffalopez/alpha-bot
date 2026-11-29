@@ -27,7 +27,8 @@ Pre-trade validation (`validate_weights`, `check_orders`)
 - turnover above the limit → **abort**. The limit is `max_turnover` if set, else
   max(25%, 1.5 × the strategy's own largest per-rebalance target turnover in the lookback window),
   never above 205%. A first entry from cash (bootstrap) or a kill-switch flatten is allowed up to
-  its gross + 5%;
+  its gross + 5%; a strategy switch (a first entry out of the book another strategy's state in the slot
+  accounts for: execution/live.py `previous_strategy_holdings`) up to the held gross + the new gross + 5%;
 - more than 300 orders, a single buy above the symbol cap + 5% of equity, a sell above the shares
   held, or buys above cash + sells → **abort**.
 - sector concentration (`check_sector_concentration`, stock books with SIC codes from the live inputs): more than
@@ -257,8 +258,9 @@ def target_turnover_history(decision_rows: pd.DataFrame) -> pd.Series:
     return w.diff().abs().sum(axis=1).iloc[1:]
 
 
-def turnover_limit(history: pd.Series, cfg: SafeguardConfig | None = None, *, bootstrap_gross: float | None = None
-                   ) -> float:
+def turnover_limit(history: pd.Series, cfg: SafeguardConfig | None = None, *, bootstrap_gross: float | None = None,
+                   held_gross: float | None = None) -> float:
+    """`held_gross` (strategy switch only, with `bootstrap_gross`): the old book's gross, sold on the way in."""
     cfg = cfg or SafeguardConfig()
     if cfg.max_turnover is not None:
         lim = cfg.max_turnover
@@ -266,7 +268,7 @@ def turnover_limit(history: pd.Series, cfg: SafeguardConfig | None = None, *, bo
         h = float(history.max()) if len(history) else 0.0
         lim = max(cfg.turnover_floor, cfg.turnover_multiplier * h)
     if bootstrap_gross is not None:
-        lim = max(lim, bootstrap_gross + 0.05)
+        lim = max(lim, bootstrap_gross + (held_gross or 0.0) + 0.05)
     return min(lim, cfg.turnover_hard_cap)
 
 

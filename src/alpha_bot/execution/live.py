@@ -40,8 +40,9 @@ What one run does:
  3. Data: recent bars only (data/live.py), then integrity checks (stale, missing, implausible).
  4. Strategy targets for t. Any registered `SignalStrategy` or `Strategy`, picked by name. It
     trades only on its rebalance days (monthly → the first session after a month-end). It also
-    trades on the first run (bootstrap) and, up to 3 times, when the last rebalance didn't fully
-    fill (repair).
+    trades on the first run (bootstrap; ``strategy_switch`` when another strategy's state in the slot
+    accounts for the broker's holdings: the turnover limit then also covers selling them) and, up to
+    3 times, when the last rebalance didn't fully fill (repair).
  5. Pre-trade validation, RiskManager, plan_rebalance, order sanity and turnover checks.
  6. Idempotent submission: deterministic client_order_id, ids already at the broker are skipped,
     and the intent is saved before any order is sent.
@@ -574,6 +575,52 @@ class RunAbort(Exception):
     pass
 
 
+def previous_strategy_holdings(state_dir: Path, strategy: str, positions: dict[str, float], broker: Any,
+                                cfg: SafeguardConfig | None = None) -> dict[str, Any] | None:
+    """Evidence that the slot SWITCHED strategy (2026-11-29, slot2 stmom -> SB-3), or None.
+
+    Only asked for a strategy with no trade of its own yet (its first run). The evidence is explicit and
+    auditable: another strategy's state file in this slot's state dir (never a ``.dry-run`` copy), the most
+    recent one by baseline time, whose own expected positions (its baseline plus the recorded fills of its
+    pending orders, all terminal) match the broker's positions as reconciliation requires. Positions that no
+    previous state accounts for are NOT a switch: the run stays a plain bootstrap, with its own limit."""
+    if not positions:
+        return None
+    best: tuple[str, Path, dict] | None = None
+    for f in sorted(Path(state_dir).glob("*.json")):
+        if f.name.endswith(".dry-run.json") or f.name == f"{strategy}.json":
+            continue
+        try:
+            st = json.loads(f.read_text())
+        except (OSError, ValueError):
+            continue
+        if not isinstance(st, dict) or not isinstance(st.get("strategy"), str) or st["strategy"] == strategy:
+            continue
+        base = st.get("baseline")
+        if not isinstance(base, dict) or not isinstance(base.get("positions"), dict) or not base.get("as_of"):
+            continue
+        if best is None or str(base["as_of"]) > best[0]:
+            best = (str(base["as_of"]), f, st)
+    if best is None:
+        return None
+    _, f, st = best
+    expected = {k: float(v) for k, v in st["baseline"]["positions"].items()}
+    pend = st.get("pending")
+    for cid in (pend or {}).get("orders", []):
+        info = broker.get_order_by_client_id(cid)
+        if info is None:
+            continue
+        if not info.is_terminal:
+            return None                       # the previous strategy's trade is still working: no switch now
+        expected[info.symbol] = expected.get(info.symbol, 0.0) + info.signed_filled_qty
+    expected = {k: q for k, q in expected.items() if abs(q) > 1e-12}
+    _, bad = reconcile_positions(expected, positions, cfg)
+    if bad:
+        return None
+    return {"from_strategy": st["strategy"], "state_file": f.name, "baseline_as_of": st["baseline"]["as_of"],
+            "positions": len(expected)}
+
+
 def kill_switch(state_dir: Path) -> str | None:
     """'halt' / 'flatten' / None. Fails CLOSED: any other non-empty value (env var or KILL_SWITCH file),
     e.g. 'true', '1', 'stop', means 'halt'. A recognized 'flatten' from either source wins over 'halt'."""
@@ -809,7 +856,11 @@ class LiveEngine:
         elif overdrawn:
             reason = "raise_cash"                    # F3: cash < 0: sell just enough to restore it, then repair
         elif lt is None:
-            reason = "bootstrap"                     # first trade of this strategy: enter the latest target
+            # first trade of this strategy: enter the latest target; out of another strategy's book = a switch
+            switch = previous_strategy_holdings(cfg.state_dir, cfg.strategy, positions, broker, scfg)
+            reason = "strategy_switch" if switch else "bootstrap"
+            if switch:
+                rep["strategy_switch"] = switch
         elif dec.is_decision_day:
             reason = "rebalance_day"
         elif not lt.get("complete", True) and self._repairs_left(lt):
@@ -881,9 +932,12 @@ class LiveEngine:
                                 f"{[(o.symbol, o.qty) for o in plan.orders]} to restore it (allowed even under a "
                                 f"monitor hold); the target trade resumes as a repair")
         gross_now = sum(abs(q) * prices.get(s, 0.0) for s, q in positions.items()) / equity
-        boot = sum(approved.values()) if reason == "bootstrap" else (gross_now if reason == "kill_switch_flatten"
-                                                                     else None)
-        lim = turnover_limit(dec.turnover_history, scfg, bootstrap_gross=boot)
+        boot = sum(approved.values()) if reason in ("bootstrap", "strategy_switch") else (
+            gross_now if reason == "kill_switch_flatten" else None)
+        held = gross_now if reason == "strategy_switch" else None
+        lim = turnover_limit(dec.turnover_history, scfg, bootstrap_gross=boot, held_gross=held)
+        if held is not None:
+            rep.setdefault("strategy_switch", {}).update(gross_held=held, gross_target=boot)
         if veh.transitions and reason not in ("kill_switch_flatten", "raise_cash"):
             # a vehicle rotation sells the old symbol and buys its replacement: 2 × its value on top of the bug
             # guard sized on the strategy's own trading (the hard cap still bounds everything else)

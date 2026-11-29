@@ -21,6 +21,7 @@ NAMES = {"SPY": "S&P 500 fund (SPY): the 500 biggest US companies",
          "BIL": "Treasury bills fund (BIL): very short US government loans, basically cash that earns interest",
          "IEF": "medium-term US government bonds fund (IEF)", "GLD": "gold fund (GLD)", "QQQ": "Nasdaq-100 fund (QQQ)"}
 WHY = {"bootstrap": "first day: the bot bought its starting mix",
+       "strategy_switch": "strategy switch: the bot sold the old strategy's holdings and bought the new mix",
        "rebalance_day": "market swings changed the bot's target, so it rebalanced between stocks and Treasury bills "
                         "to keep its risk steady",
        "repair": "it finished an earlier trade that hadn't fully gone through",
