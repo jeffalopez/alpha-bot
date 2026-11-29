@@ -45,3 +45,23 @@ What A4 is made of (notional-weighted bps vs the open, all fills through 2026-11
 slot5 +11.2 (auction/pre-open +4.3 on $3.5k, post-open +11.2 on $2.0M; day 0 +69.0, after day 0 −42.2); slot9
 control +29.1 (its one day-0 post-open fill, $983k at 10:15). The morning orders' own fills (OPG auction and
 pre-open fractional legs) average +0.0 to +4.3 bps per slot; their only outliers are the two ~$25 EFO remainders (T).
+
+## A5 fills (2026-11-18 → 2026-11-25, checked 2026-11-29, weekly maintenance)
+
+The eight fills `scripts/forward_exam.py status` listed as unexplained on 2026-11-29. Same causes as above; source
+paper-reports `reports/<slot>/execution.csv` at 2f3e7418. "vs mid" = fill vs the quote mid at submission (≈ 0 means
+the fill was at the market; the A5 figure vs the open is then the market's own move after 09:30).
+
+| Slot | Order id | Side | Slippage | vs mid | Notional | Fill (ET) | Quote at submission | Cause |
+|---|---|---|---:|---:|---:|---|---|---|
+| slot1 | ab-20261118-slot1-448013-SPY-sp | sell | +25.1 | −0.5 | $9,580 | 09:43 | 731.47 / 731.51 | P: SPY fell open→09:43 |
+| slot5 | ab-20261118-slot5-69cbf9-EFO-sf | sell | +151.6 | +148.7 | $53 | 09:30 | 64.45 / 69.27 (prior close) | T |
+| slot5 | ab-20261118-slot5-69cbf9-EFO-sp | sell | +305.0 | +205.4 | $5,320 | 09:44 | 64.84 / 67.56 (411 bps) | W: filled at the bid |
+| slot5 | ab-20261123-slot5-69cbf9-DBC-sp | sell | +30.5 | +1.7 | $15,905 | 09:43 | 29.41 / 29.42 | P: gap-up open faded |
+| slot5 | ab-20261123-slot5-69cbf9-EFO-sp | sell | +94.8 | +102.7 | $21,868 | 09:43 | 62.26 / 64.36 (332 bps) | W (+ P) |
+| slot5 | ab-20261123-slot5-69cbf9-UPRO-sp | sell | +248.3 | −0.4 | $83,265 | 09:43 | 117.38 / 117.49 | P: 3× SPY's open→09:43 fall |
+| slot8 | ab-20261123-slot8-028f07-SPY-sp | sell | +90.6 | +6.2 | $20,803 | 09:45 | 717.89 / 718.54 | P: SPY opened ~+0.9% above the fill and faded |
+| slot8 | ab-20261124-slot8-028f07-EFA-bp | buy | +34.2 | −3.8 | $2,051 | 09:45 | 99.15 / 99.16 | P: EFA rose open→09:45 |
+
+Not listed by the evaluator (better than the open), but in `fill_explanations_needed.md` by its quote-mid test:
+ab-20261106-slot5-69cbf9-EFO-sp (sell −45.8 bps vs the open, +130.5 vs a 536 bps-wide quote's mid): W.

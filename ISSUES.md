@@ -21,6 +21,11 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 ## 📌 Decisions made
 
+- 2026-11-29: Weekly review 11-27 (catch-up, [review](research/reviews/weekly_2026-11-27.md)): 6 LOG alerts, no code bug;
+  `release_stuck` = budget RED (no release since 11-19; first chance the 12-01 ~08:05 UTC December release, before the
+  12:50 run). SB-3 checklist item 1: virtual record sound (no errors, turnover 0.73 < core_growth 0.86, de-levered);
+  slot5 3x fills sound mechanically (caveats: EFO wide quotes, provisional A1 TE 2.47%). 8 A5 fills explained.
+
 - 2026-11-29: Weekly research scout (catch-up; intraday/auctions/fill realism): 23/5 trading from 12-06 leaves the
   09:30/16:00 auctions and official prices unchanged (A); 0DTE gamma dampens intraday moves (C); paper OPG sells were
   partial 11/13 (paper artefact). No prereg; one forward-only bar check queued in docs/BACKLOG_LATER.md (Ops).
@@ -177,10 +182,6 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
   vs SPY, SPA p 0.73, IC ≈ 0, DEV −2.45 pp; not "underpowered" (negative estimate). No slot/config/gate change
   ([results](research/results/etf-flow-reversal.md)).
 
-- 2026-11-18: **GTAA-5 closed as a duplicate, no run, 0 trials** (Claude): Faber's 5-ETF 10-month-SMA sleeve is a
-  lookback/weighting variant of the tested etf_trend family (4 of 5 assets in R3-2, VNQ in R5-1); no free DBC proxy
-  before 2006, so every reachable window is already seen → [check](research/results/gtaa5-duplicate-check.md).
-
 - 2026-11-19: **Long-history near-miss re-tests (LH family): C3 growth-trend closed, GP underpowered, TM-B momentum
   winners to an investable-implementation test** (Claude). One pre-registered run on unseen 1927–92 data
   ([results](research/results/long-history-near-misses.md)). A long-history pass on a published anomaly is evidence the
@@ -279,8 +280,8 @@ his terms are recorded in Decisions 2026-11-19 (start $1k, add by proof, leverag
   `Audit verdict: CLEARED`; then `scripts/forward_exam.py verdict --candidate <b1|core|growth> --single-shot` once per
   candidate (refused before 2027-05-06); log each in RESEARCH.md and Decisions (§8.5). Before then: rerun `status`
   monthly (read-only). Explanations for A5 fills > 25 bps and A6 disagreements: append them (order id or
-  `slotN YYYY-MM-DD`) to [forward_exam_explanations](docs/history/forward_exam_explanations.md); all 14 through
-  2026-11-17 are written there (slot1 1, slot8 2, slot5 11).
+  `slotN YYYY-MM-DD`) to [forward_exam_explanations](docs/history/forward_exam_explanations.md); all 22 through
+  2026-11-25 are written there (slot1 2, slot8 4, slot5 16; 8 added 2026-11-29).
 - [ ] **Forward exam: prereg ambiguities for the auditor** (2026-11-18 check against §5–§8, no new ones found): the
   evaluator's `AMBIGUITIES` list (19 readings, each the stricter or most literal; printed by `status` and in every
   verdict) is the full list. The auditor must confirm or reject each before the verdict; none may be re-read after a
@@ -308,7 +309,7 @@ his terms are recorded in Decisions 2026-11-19 (start $1k, add by proof, leverag
 
 Everything else open (audits, data quality, tax, scaling, budget, ops chores, exploration leads): [docs/BACKLOG_LATER.md](docs/BACKLOG_LATER.md). Pull an item back here when it becomes the next thing to do.
 
-## 🔎 Needs Claude review (weekly maintenance 2026-11-20; code not changed unattended)
+## 🔎 Needs Claude review (weekly maintenance 2026-11-27; code not changed unattended)
 
 (none open)
 
