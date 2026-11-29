@@ -186,14 +186,6 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
   ([results](research/results/long-history-near-misses.md)). A long-history pass on a published anomaly is evidence the
   anomaly *existed*; every such verdict must sit next to its post-2008 / DEV decay check before it changes anything.
 
-- 2026-11-18: **Return claims vs implementation changes get different bars** (Claude, from the G3 gate-power study).
-  Return claims keep today's gates (they hold their 10% size but see a +1 pp/yr edge only ≈ 27% of the time on DEV;
-  verdicts below ≈ 2 pp/yr say "underpowered"; prefer ≥ 30y history). Implementation changes (vehicle, cash parking,
-  execution timing, rebalance mechanics, tax lots; same exposure, TE ≤ 1%/yr vs the base book, A/B-graded mechanism,
-  no DEV-fitted parameter) pass on a prereg'd non-inferiority check (core-lag1 bars) + expected value net of costs
-  ≥ 0 + worst 12-month shortfall ≤ 1 pp; no SPA vs SPY. No existing gate, prereg or slot changed.
-  [rule](research/results/gate_power_2026-11.md#rule-return-claims-vs-implementation-changes-claude-2026-11-18)
-
 Newest first, one line each; the full text is behind each [full] link. 2026-11-01 decisions: rolled to [Nov 2026][h11] on 2026-11-14.
 
 ## 🙋 Needs Jeff (decisions Claude can't make)
@@ -249,6 +241,14 @@ his terms are recorded in Decisions 2026-11-19 (start $1k, add by proof, leverag
 ## 📋 Backlog
 
 ### Forward exam and go-live
+
+- [ ] **By 2026-12-08: check daily bars after 23/5 trading starts (Sun 12-06)** (scout 2026-11-29): for the first
+  sessions after 12-06, compare Alpaca's daily-bar open/close for SPY, QQQ, IWM, TLT with the official 09:30 open and
+  official close. If the bar open picks up a night (Form T) print, fix the bar source before any decision or simulator
+  reads it (engine, virtual runner, labs, event log). Detail: docs/BACKLOG_LATER.md (Ops).
+- [ ] **GE 10-Q 0000040545-26-000064 (filed 2026-10-20) extracts no sections** (AI-analyst catch-up 2026-11-29): MD&A and
+  risk factors came back empty, so it is skipped forever. Check `data/edgar_filings` section parsing on this filing;
+  if it's a parser gap, fix and let the next run score it (no prereg change; late rows are reported as late).
 
 - [ ] **Weekly maintenance review: slot checkpoints.** Run `PYTHONPATH=src .venv/bin/python scripts/slot_checkpoints.py`
   (read-only); copy each slot's "verdict if today" into the weekly review. Act only on a checkpoint verdict, at the next
