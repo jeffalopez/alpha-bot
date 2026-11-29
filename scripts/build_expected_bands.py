@@ -42,7 +42,7 @@ FLAT = {"turnover": 0.01, "exposure": 0.05}
 # slot -> (strategy, [registry rows], cash symbol in the backtest panel or None, regime-conditioned)
 SLOTS = {
     "slot1": ("spy_voltarget", [209, 203], "CASH", True),
-    "slot2": ("stmom_top500_long", [443], None, True),
+    "slot2": ("superbot_growth", [811, 830], "CASH", True),   # SB-3 flagship from 2026-12-01 (was stmom, row 443)
     "slot3": ("quality_core", [450], None, True),
     "slot5": ("core_growth", [447, 448], "CASH", True),
     "slot6": ("smallmid_composite", [452], None, True),
@@ -109,6 +109,15 @@ def rerun_etf(slot: str) -> list[tuple[pd.Series, pd.DataFrame]]:
     from alpha_bot.strategies.round7 import CoreGrowth
 
     out = []
+    if slot == "slot2":                # SB-3 superbot_growth(gold_share=0.2): scripts/superbot_2026_11.py's own runs
+        import superbot_2026_11 as SB
+
+        from alpha_bot.strategies.superbot import SuperbotGrowth
+        for start, end in (SB.PRE_DEV, SB.DEV):
+            w = SB.Weights(SuperbotGrowth(gold_share=0.2), SB.sb_data(end), end)
+            res, _ = w.run(start, 10.0)
+            out.append((res.equity.pct_change().dropna(), tx(res, CASH)))
+        return out
     if slot == "slot1":
         data = long_panels(list(TREND_ASSETS) + [CASH], end=R.DEV[1], extend=True)
         data.meta = {**data.meta, "calendar": data.index}
@@ -217,7 +226,12 @@ def main(argv=None) -> None:
     ap.add_argument("--no-stock-reruns", action="store_true")
     ap.add_argument("--no-labs", action="store_true")
     ap.add_argument("--out", default=str(OUT))
+    ap.add_argument("--only", default=None, help="comma list of strategy slots to rebuild; the other entries are "
+                    "kept from the existing --out file (each rebuilt entry records its own build date and commit)")
     a = ap.parse_args(argv)
+    only = set(a.only.split(",")) if a.only else None
+    if only and not only <= set(SLOTS):
+        raise SystemExit(f"--only: unknown strategy slots {sorted(only - set(SLOTS))}")
     t0 = time.time()
     t = trials()
     out = {"version": B.BANDS_VERSION, "built": str(date.today()), "git_sha": R.git_sha(),
@@ -228,7 +242,15 @@ def main(argv=None) -> None:
                       "data_end": str(LAST.date()), "row_ids": "0-based pandas index of research/trials.csv",
                       "window": "trailing h sessions; live percentiles use the regime grid when SPY's return is known"},
            "horizons": list(B.HORIZONS), "grid": list(B.GRID), "metrics": list(B.METRICS), "slots": {}}
+    if only:
+        prev = json.loads(Path(a.out).read_text())
+        for k in ("version", "built", "git_sha", "method", "horizons", "grid", "metrics"):
+            out[k] = prev[k]
+        assert out["horizons"] == list(B.HORIZONS) and out["grid"] == list(B.GRID), "bands layout changed: full build"
+        out["slots"] = dict(prev["slots"])
     for i, (slot, (strat, rows, cash, regime)) in enumerate(SLOTS.items()):
+        if only and slot not in only:
+            continue
         ref = saved(t, rows)
         df = ref.copy()
         tx_note: dict = {"source": "identical-spec rerun of the rows above (not logged)"}
@@ -255,20 +277,25 @@ def main(argv=None) -> None:
                               "turnover_exposure": tx_note, "n_days": len(df),
                               "period": [str(df.index[0].date()), str(df.index[-1].date())], "regime": regime,
                               "omitted": omitted, "horizons": hz}
+        if only:
+            out["slots"][slot] = {"built": str(date.today()), "git_sha": R.git_sha(), **out["slots"][slot]}
         print(f"[bands] {slot} {strat}: {len(df)} days {df.index[0].date()}..{df.index[-1].date()} "
               f"({time.time() - t0:.0f}s)", flush=True)
 
-    slot, strat, rows = CONTROL
-    ref = saved(t, rows)
-    df = pd.DataFrame({"ret": ref["bench"]})
-    hz, _ = entry_for(df, a.paths, False, seed=900, metrics=("return", "drawdown", "vol"))
-    out["slots"][slot] = {"strategy": strat, "kind": "control", "sources": [source(t, r) for r in rows],
-                          "series": "the rows' `bench` column (SPY total return, same cost model)",
-                          "n_days": len(df), "period": [str(df.index[0].date()), str(df.index[-1].date())],
-                          "regime": False, "omitted": {"excess": "control is SPY: 0 by construction",
-                                                       "turnover": "buy-and-hold",
-                                                       "exposure": "always ~fully invested"},
-                          "horizons": hz}
+    if only:                           # the control (SPY) and the labs are kept as built
+        a.no_labs = True
+    else:
+        slot, strat, rows = CONTROL
+        ref = saved(t, rows)
+        df = pd.DataFrame({"ret": ref["bench"]})
+        hz, _ = entry_for(df, a.paths, False, seed=900, metrics=("return", "drawdown", "vol"))
+        out["slots"][slot] = {"strategy": strat, "kind": "control", "sources": [source(t, r) for r in rows],
+                              "series": "the rows' `bench` column (SPY total return, same cost model)",
+                              "n_days": len(df), "period": [str(df.index[0].date()), str(df.index[-1].date())],
+                              "regime": False, "omitted": {"excess": "control is SPY: 0 by construction",
+                                                           "turnover": "buy-and-hold",
+                                                           "exposure": "always ~fully invested"},
+                              "horizons": hz}
 
     if not a.no_labs:
         for j, (slot, sleeves) in enumerate(LABS.items()):
