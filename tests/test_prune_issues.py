@@ -127,3 +127,22 @@ def test_size_cap_rolls_oldest_done_then_old_decisions_never_open_items(monkeypa
     assert gone[:2] == ["- 2026-11-02", "- 2026-11-15"]                  # age rule first, then oldest by date
     assert "open question stays" in new and "open item stays" in new     # never size-pruned
     assert "recent decision stays" in new                                # < 7 days old: kept
+
+
+def test_pre_commit_hook_skips_score_routine_branches(tmp_path):
+    repo = tmp_path / "r"
+    (repo / "scripts").mkdir(parents=True)
+    (repo / "scripts" / "prune_issues.py").write_text((ROOT / "scripts" / "prune_issues.py").read_text())
+
+    def git(*a):
+        return subprocess.run(["git", *a], cwd=repo, check=True, capture_output=True, text=True)
+
+    git("init", "-q")
+    git("config", "user.email", "t@example.com")
+    git("config", "user.name", "t")
+    git("checkout", "-q", "-b", "research/ai-scores-2026-11-30")
+    (repo / "ISSUES.md").write_text(DOC.replace("2026-11-17", str(date.today())))
+    git("add", "ISSUES.md")
+    subprocess.run(["sh", str(ROOT / ".githooks" / "pre-commit")], cwd=repo, check=True)
+    assert "answered question" in (repo / "ISSUES.md").read_text()          # untouched on a score branch
+    assert not (repo / "docs").exists()

@@ -21,6 +21,10 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 ## 📌 Decisions made
 
+- 2026-11-29: Hand-merged score PRs #31–#34 (ai + next400, 11-25/11-26; files validate) before the 11-30 decision.
+  Cause: the ISSUES.md pre-commit pruner ran inside the routines' commits, so score branches also touched
+  docs/history and merge-scores (correctly) refused them. Fix: the hook now skips `research/*scores-*` branches.
+
 - 2026-11-24: Jeff: continual improvement at every opportunity. Forward-only, simulated, pre-registered tests (no orders,
   no real money, no backtest selection) may be added any time; the 'no new modules until May 2027' hold applies only to
   backtest-designed strategies headed for paper slots or real money.
@@ -190,15 +194,6 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
   taxable no book beats SPY after tax; the growth book only works tax-free. Open at go-live (GO_LIVE Part A): annual
   contribution cap vs a rollover/ACATS of existing IRA/401(k) money (Alpaca: rollovers maybe unsupported, gap G2), Roth
   income limit, withdrawal lock. Next: G5 forward-data archive (G3 gate power done 2026-11-18; G5 done 2026-11-18).
-
-- 2026-11-18: **Audit follow-ups decided** (Claude): R7-1 live cap ≤ $25k until a new prereg (EFO/TYD); role key
-  `champion` kept (an identifier), digest says "drawdown-control book"; lab cadence adopted; no R2I-2 re-proposal on
-  auction costs. Text: `docs/GO_LIVE.md` Part B → "How each book is judged".
-
-- 2026-11-18: **Jeff reads nothing but this chat** (no boards, reports or dashboards). Removed the phone dashboard
-  (`monitor/dashboard.py`, `DASHBOARD.md` + SVGs, its monitor/release/dry-run steps, 27 tests). Reports, health
-  files, alerts and the weekly digest stay: Claude and the self-healing code read them. New output for Jeff = a chat
-  answer, never a page to keep up. The last `DASHBOARD.md` on `paper-reports` is left as is (stale, unused).
 
 Newest first, one line each; the full text is behind each [full] link. 2026-11-01 decisions: rolled to [Nov 2026][h11] on 2026-11-14.
 

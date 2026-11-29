@@ -4,6 +4,9 @@
 # ISSUES.md also has unstaged edits (staging the whole file would sweep them into this commit).
 top="$(git rev-parse --show-toplevel)"
 git diff --cached --name-only | grep -qx "ISSUES.md" || exit 0
+# Score-routine branches (research/ai-scores-*, research/fed-scores-*) must stay score-file-only for merge-scores:
+# they only add their inbox line, so never prune there (2026-11-29: pruning made 4 score PRs unmergeable).
+case "$(git symbolic-ref --short -q HEAD)" in research/*scores-*) exit 0 ;; esac
 if ! git diff --quiet -- ISSUES.md; then
   echo "prune_issues: ISSUES.md has unstaged edits; pruning skipped this commit" >&2
   exit 0
