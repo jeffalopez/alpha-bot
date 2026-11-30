@@ -1,13 +1,13 @@
 {
- "day": "2026-11-27",
+ "day": "2026-11-30",
  "health": "green",
  "lab": {
   "start": "2026-11-02",
   "total": {
    "close_fills": {
-    "mean_abs_bps": 17.27750474641939,
-    "mean_cost_bps": 9.909015175712456,
-    "n": 34,
+    "mean_abs_bps": 17.924818765201213,
+    "mean_cost_bps": 10.766857467943051,
+    "n": 35,
     "worst_bps": 58.18062289423942
    },
    "close_sells": {
@@ -21,11 +21,11 @@
     "worst_bps": 29.878959724382035
    },
    "pnl": 2954.6999999999803,
-   "sessions_decided": 18,
+   "sessions_decided": 19,
    "signals": {
     "l1_qqq": 9,
     "l1_spy": 8,
-    "l2_qqq": 18
+    "l2_qqq": 19
    },
    "sleeves": {
     "l1_qqq": {
@@ -54,52 +54,27 @@
   },
   "week": {
    "close_fills": {
-    "mean_abs_bps": 7.911710781972391,
-    "mean_cost_bps": -1.730092859168142,
-    "n": 5,
-    "worst_bps": -9.474471086036163
+    "mean_abs_bps": 39.933495403783326,
+    "mean_cost_bps": 39.933495403783326,
+    "n": 1,
+    "worst_bps": 39.933495403783326
    },
    "close_sells": {
     "n": 0
    },
-   "late_exits": 7,
+   "late_exits": 0,
    "open_fills": {
-    "mean_abs_bps": 10.299583627898512,
-    "mean_cost_bps": 9.932203324993411,
-    "n": 3,
-    "worst_bps": 29.878959724382035
+    "n": 0
    },
-   "pnl": 2232.6299799999883,
-   "sessions_decided": 3,
+   "pnl": 0,
+   "sessions_decided": 1,
    "signals": {
-    "l1_qqq": 1,
-    "l1_spy": 1,
-    "l2_qqq": 3
+    "l1_qqq": 0,
+    "l1_spy": 0,
+    "l2_qqq": 1
    },
-   "sleeves": {
-    "l1_qqq": {
-     "avg_auction_bps": 483.57396772697905,
-     "avg_paper_bps": 315.5716234980432,
-     "nights": 2,
-     "pnl": 1461.1899949999984,
-     "symbol": "QQQ"
-    },
-    "l1_spy": {
-     "avg_auction_bps": 314.11783146074845,
-     "avg_paper_bps": 239.3990904365706,
-     "nights": 2,
-     "pnl": 1144.9099819999915,
-     "symbol": "SPY"
-    },
-    "l2_qqq": {
-     "avg_auction_bps": 117.30912219058919,
-     "avg_paper_bps": 1.4657235952025687,
-     "nights": 4,
-     "pnl": -373.4699970000014,
-     "symbol": "QQQ"
-    }
-   },
-   "trips": 8
+   "sleeves": {},
+   "trips": 0
   }
  },
  "open_alerts": [],
