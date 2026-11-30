@@ -14,12 +14,31 @@
    and then lose money.
 3. Never risk real money before a strategy passes backtest *and* paper trading.
 
-**Where things stand (2026-11-01):** nine paper accounts start trading Mon 2026-11-02 (slot1 B1 `spy_voltarget`,
-slot2 `stmom_top500_long`, slot3 `quality_core`, slot4 + slot7 day-trade labs, slot5 R7-1 `core_growth`, slot6
-`smallmid_composite`, slot8 R4-1 `core_portfolio`, slot9 SPY control; `config/paper_slots.yml`). Both holdout looks
-failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go-live gate G1. No real money.
+**Where things stand (2026-11-30):** nine paper accounts trading since 2026-11-02 (slot1 B1 `spy_voltarget`,
+slot2 flagship SB-3 `superbot_growth` from the 12-01 release (was `stmom_top500_long`), slot3 `quality_core`, slot4 +
+slot7 day-trade labs, slot5 R7-1 `core_growth`, slot6 `smallmid_composite`, slot8 R4-1 `core_portfolio`, slot9 SPY
+control; `config/paper_slots.yml`). Both holdout looks failed; the **forward exam** (earliest verdict 2027-05-06) is the
+path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. No real money yet.
 
 ## 📌 Decisions made
+
+- 2026-11-30: **Trading-path review (independent, changes since 11-17)**: 3 fixes, all tighten or are report-only
+  (`tests/test_review_trading_path_2026_11.py`, trading-critical). R1 live `_final_order_checks` now counts buy
+  orders already open at the broker against cash (never borrow; it compared new legs with the full cash). R2
+  `alpaca_live.config_problems` halts when the account record lacks `status` / `multiplier` (was read as ACTIVE / 1).
+  R3 `last_equity == 0` (funded after the last close): paper_return uses the broker equity like the start does, and no
+  0 enters `equity_log`. Reviewed without findings: `decision_marks`, `previous_strategy_holdings` (+ repair/12-01
+  rebalance carry the switch's limit), live locks, breaker, order paging, account pin, `StateUnreadable`, lease
+  re-sync, monitor/release step-scoped keys, fail-soft archive/event-log steps, merge-scores orphan PRs. slot2's
+  11-30 switch behaved as designed: 76 OPG sells + 6 buys clipped to $40k cash (never borrow), turnover 194.9% ≤
+  200.9%; post-open pass sold 73, bought $525k from filled sells; the rest is the 12-01 repair under the carried limit.
+
+- 2026-11-30: **Beat-SPY levers research pass (Claude; fresh search, [topic](research/topics/beat-spy-levers-2026-11.md)):** no
+  2023–26 source gives an A-grade return lever for SB-3/R7-1/core/B1. Best bets are small: liquid-only leveraged legs
+  (drop EFO/TYD; A facts, B effect) and a dynamic-speed trend sleeve (Goulding-Harvey-Mazzoleni, B futures / C+ ours).
+  Two forward-only DRAFTS, not registered: [FWD-LEAN](research/prereg/draft_20261130_fwd-lean.md) (zero-code SB-3 twin),
+  [FWD-TURN](research/prereg/draft_20261130_fwd-turn.md) (core twin, needs a sleeve module). Month-end rebalancing pressure
+  (HMM 2026, B): keep decisions out of a month's last week (ours already are). No config, slot or gate change.
 
 - 2026-11-30: **Fed reader calendar gate** (Jeff: cut usage): `ops/routines/fed_reader.md` step −1 stops the run unless a
   Fed release is due (meeting end/minutes day +3 business days) or it's a Monday sweep; ~250 → ~70 full runs a year.
@@ -155,35 +174,6 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
   (each step holds one account's pair; its own worktree, temp dir, cache, push; `!cancelled()`); paper-trade and the
   labs stay one job per slot (OPG / close windows: a slow or hung slot must never delay another's orders).
 
-- 2026-11-18: **DSR variance rule + stress-band rule + prereg-required logging** (Claude, gap G9). DSR: N = whole
-  registry; V = the candidate's class only (daily-bar vs intraday/auction rows; monthly/IC rows never), per-family V
-  rejected (too lenient); no past verdict flips. Stress bands: 63-session blocks, band = worse of p99 and the deepest
-  real episode. `log_trial` refuses trial rows without a committed prereg (exempt: rerun/walk_forward/stress/
-  methodology). [rules](research/topics/validation-methods.md), [README rule 12](research/README.md)
-
-- 2026-11-18: **Jeff pre-approves improvements** ("yes to all future ideas that would improve the bot"; also yes to the
-  G10 options archive using the read-only paper data key). Claude no longer asks about engineering/research choices or
-  paper/data-only keys; still asks for real money, new spending, live-account settings (CLAUDE.md §3/§4). No scheduled
-  improvement session (Jeff: "I'm here now to keep you going"; created then removed the same evening): Claude keeps
-  working through open items within the conversation instead of stopping after each reply.
-
-- 2026-11-18: **Standing order (Jeff): keep improving the bot at a professional level until a book beats SPY, then keep
-  going to widen the gap.** Never "done": each session with no direct ask picks the top item from the improvement
-  queue (gap analysis G5+, long-history reruns of near-misses, implementation-change track), under §6 rules unchanged.
-
-- 2026-11-18: **Execution robustness batch: decisions** (Claude; `tests/test_execution_robustness.py`). (1) Account
-  pin fails CLOSED: a pinned slot halts (`account_identity`) / the lab refuses when the broker omits `account_number`;
-  all 9 slots are pinned, so a correct slot can't be stopped. (2) Corrupt engine state / virtual ledger: restore stays
-  MANUAL, fail closed: typed `StateUnreadable` before any order, file kept, restore hint in the error (writes are
-  atomic, so a bad file = a bad merge/edit; the state holds what was submitted, a held slot beats a guess). (3) Sector cap: LOG-only
-  `sector_concentration` check (> 40% of target weight in one SIC 2-digit group), never blocks: the stock slots are
-  forward tests of strategies backtested without a cap, and SIC 73 is already 32/36/21% of slot2/3/6's latest
-  targets (none flagged; ETF slots have no SIC); a real-money cap belongs in the go-live risk policy. (4) Live-inputs
-  split-price cache: not built: the result cache already serves every run after a month's first and the stock slots
-  are `reconcile_only` off rebalance days, so it saves ~1 min per slot per month, while cached back-adjusted closes
-  can't detect a retroactive Alpaca corporate-action fix. (5) slot6 rate: a 100-order rebalance makes 117 calls
-  (one list call verifies), peak 117/min vs the pacer's 170 and Alpaca's 200: pacer unchanged.
-
 - 2026-11-19: **TM-B investable momentum: ❌ FAIL, closed as a return claim; no paper step** (Claude). TMB-I (VW top
   decile 12-1 of the point-in-time top 1000, caps from SEC filings, same 20%-vol brake) tracks French `Hi PRIOR` (corr
   0.95 / 0.85 market-relative) but on DEV 2017-08 → 2022 made 6.7% vs SPY 10.4% (SPA 0.39, 1 of 6 bars; point estimate
@@ -223,7 +213,6 @@ his terms are recorded in Decisions 2026-11-19 (start $1k, add by proof, leverag
   backup to the cloud dispatcher; optional after ~2 weeks of cloud dispatch working.
 - **Cloud dispatcher** ✅ live 2026-11-03: 10 Haiku routines `alpha-bot dispatch <phase>`; the environment's GH_TOKEN can
   dispatch (`--check-token` OK). First live day: afternoon/close correctly skipped phases the Mac had covered. Watch ~2 weeks.
-- **Score PR #2** ✅ merged by hand 2026-11-03 (inbox-line conflict); later ones merge daily via `merge-scores`.
 - **Day-trade labs (slot4, slot7)** start 2026-11-02. Review the fill-realism log after ~20 sessions: if paper fills
   differ from the auction prints by more than the 1 bp the research assumed, record it in
   research/topics/intraday-literature.md (Intraday round 2 → paper fills).
@@ -289,8 +278,8 @@ his terms are recorded in Decisions 2026-11-19 (start $1k, add by proof, leverag
   forward result is seen. Top ones: ≥ 3 executed rebalances applied to all candidates (§8.1 names B1); A2 read at the
   window end; A4 fails a fill without an official open; A5/A6 "explained" = order id / `slotN date` in ISSUES.md or
   docs/history; B4 day-0 close may be the peak.
-- [ ] Review the shadow-test tracking error after ~20 paper sessions. It must be small and
-      explained before any live proposal (CLAUDE.md §4).
+- [ ] **Due ~2026-12-01 (20 paper sessions since 11-02):** review the shadow-test tracking error. It must be small
+      and explained before any live proposal (CLAUDE.md §4).
 - [ ] **Live path, still to build before raising capital** (GO_LIVE Part H): monitor + weekly digest reading
       `reports/live/`, and the live-vs-simulator shadow comparison on the live slot (Part G days 1–30).
 
@@ -312,7 +301,10 @@ Everything else open (audits, data quality, tax, scaling, budget, ops chores, ex
 
 ## 🔎 Needs Claude review (weekly maintenance 2026-11-27; code not changed unattended)
 
-(none open)
+- [ ] **Breaker on the first live morning (review 2026-11-30, live path inactive):** an account funded after the
+  last close reports `last_equity` 0, so `circuit_breaker.evaluate` sees a 100% "phantom loss" and trips (fail
+  closed; the next session's re-check clears it). Decide before go-live: fund ≥ 1 session early (GO_LIVE step) or
+  treat 0 with no history as "not funded yet" in the breaker. No code changed.
 
 ## 🐛 Known Bugs
 
@@ -340,6 +332,11 @@ Moved there on 2026-11-12: post-open 09:42 dispatch, weekly review 11-06, late-c
 (2), pre-flight L1/L3, sector cap, live-inputs price cache: decided (Decisions 2026-11-18).
 Moved there on 2026-11-18: fixed Known Bugs (weekly-report dates, budget-RED releases, lab close entries, wide IEX quotes, EW band/DEEPHIST, monitor date pin).
 Also 2026-11-18 (size cap): vector cap property, XLF/EWA bar patches, E-13D forward prereg, CAR delisting haircut, FWD-FED-1 lag note.
+2026-11-30: trading-path review since 11-17: R1 live hard cap counts open buys, R2 account check fails closed on a
+missing status/multiplier, R3 `last_equity` 0 report/equity_log (Decisions 2026-11-30).
+2026-11-30: **docs restructure** — ARCHITECTURE.md is the map (39.2k → ~22k chars; full module rows in
+`docs/architecture/modules.md`, scripts/tooling/stack in `docs/architecture/tooling.md`, uncapped; the doc test reads
+both); README.md rewritten for current status and how Jeff interacts; docs/BACKLOG_LATER.md deduped and date-tagged.
 
 
 [h10]: ./docs/history/done-2026-10.md

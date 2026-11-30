@@ -29,10 +29,11 @@ def config_problems(cfg: dict[str, Any], account: dict[str, Any]) -> tuple[list[
     mult = str(cfg.get("max_margin_multiplier", "")).strip()
     if mult not in ("1", "1.0"):
         halts.append(f"max_margin_multiplier is {mult or 'missing'!r}, must be '1' (never borrow)")
-    amult = str(account.get("multiplier", "1")).strip()
+    # fail CLOSED (review 2026-11-30): a record without its multiplier or status can't show a cash-only, active account
+    amult = str(account.get("multiplier", "")).strip()
     if amult not in ("1", "1.0"):
-        halts.append(f"account multiplier is {amult!r}, must be '1'")
-    if str(account.get("status", "ACTIVE")).upper() != "ACTIVE":
+        halts.append(f"account multiplier is {amult or 'missing'!r}, must be '1'")
+    if str(account.get("status", "")).upper() != "ACTIVE":
         halts.append(f"account status {account.get('status')!r}")
     if account.get("trading_blocked") or account.get("account_blocked") or cfg.get("suspend_trade"):
         halts.append("trading is blocked or suspended on the account")

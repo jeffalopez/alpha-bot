@@ -1,12 +1,11 @@
 # Architecture
 
-> The **current** structure only, one line per module; detail lives in docstrings, and git history is the
-> changelog. Update it on structural changes (rules: CLAUDE.md §2); cap 40,000 chars, warning above 32,000.
-> `tests/test_architecture_doc.py` checks every `src/alpha_bot` module and script is listed and all paths exist.
-> Archived: the pre-2026-11-01 detailed text in
-> [`docs/history/architecture-detail-2026-11-01.md`](./docs/history/architecture-detail-2026-11-01.md), the old
-> change logs in [`docs/history/architecture-changelog-2026.md`](./docs/history/architecture-changelog-2026.md).
-> Six data-flow diagrams (research, runner, labs, monitoring, budget, fallback): `docs/history/architecture-detail-2026-11-02.md`.
+> The **map** of the current structure: overview, one short row per module, data flows, design rules. Detail lives in
+> [`docs/architecture/`](./docs/architecture/) (full module rows: `docs/architecture/modules.md`; scripts, repo
+> tooling and tech stack: `docs/architecture/tooling.md`; not size-capped) and in docstrings; git history is the
+> changelog, old snapshots are in `docs/history/`. Update it on structural changes (CLAUDE.md §2); cap 40,000 chars,
+> keep it ≲ 30,000 by putting detail in `docs/architecture/`. `tests/test_architecture_doc.py` checks every
+> `src/alpha_bot` module, script and workflow is listed (here or in `docs/architecture/`) and that all paths exist.
 
 ## Overview
 
@@ -31,226 +30,186 @@ Three kinds of work run on it:
   minute-budget guard. Everything is written to the `paper-reports` branch; no emails or notifications.
 
 ## Module map (`src/alpha_bot/`)
-Rows shortened for the size cap; full text: [architecture-detail-2026-11-18](./docs/history/architecture-detail-2026-11-18.md).
 
-
-Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research code.
+One short row per module; the full row text is in [`docs/architecture/modules.md`](./docs/architecture/modules.md)
+(add a new module to both). Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research code.
 
 **Core and config**
 
 | Module | Responsibility |
 |---|---|
 | `__init__.py` | Package marker (version). |
-| `config.py` | Paper settings from env/`.env` (default); `load_live_settings`: only `ALPACA_LIVE_*` + mode/approval/cap from the process env, never `.env`. Repr hides keys. |
-| `core/types.py` | Shared types: `Timeframe`, `Account` (incl. `order_buying_power`), `Position`, `OrderRequest` (OPG/day, market/limit, client id), `TargetWeights`. |
+| `config.py` | Paper settings from env/`.env`; `load_live_settings` reads live keys from the process env only. |
+| `core/types.py` | Shared types: `Timeframe`, `Account`, `Position`, `OrderRequest`, `TargetWeights`. |
 
 **Data (`data/`)**: every research loader is point-in-time and refuses the holdout.
 
 | Module | Responsibility |
 |---|---|
-| `data/base.py` | `DataSource` protocol: `get_bars(symbols, timeframe, start, end)`. |
-| `data/alpaca.py` | `AlpacaDataSource`: adjusted SIP bars with a pickle cache; daily bars split-repaired. |
-| `data/corporate_actions.py` | Detects and repairs splits Alpaca's adjusted bars miss (e.g. BIL 2017); `KNOWN_BAR_PATCHES`: hand-checked non-split defects (XLF 2016, EWA 2019-03-06), applied by `BulkBars` / `AlpacaDataSource`. |
-| `data/benchmark.py` | Total-return SPY benchmark: patches distributions Alpaca missed. |
-| `data/crosscheck.py` | Cross-source price validation, Alpaca vs Yahoo: research audit (`symbol_report`) and the daily held-symbol check (`today_check`). |
-| `data/bulk.py` | `BulkBars`: batched multi-symbol daily downloads, grow-only per-symbol cache, `split_segments()`. |
-| `data/universe.py` | Survivorship-aware month-end top-N universe by median raw dollar volume (`build_membership`) … |
-| `data/panel_fixes.py` | Research-only data fixes `dq1` for the Alpaca universe panels (ticker handoffs, late-print closes confirmed by Yahoo, spin-offs/stock dividends … |
-| `data/delisted.py` | Dead US tickers from SEC Form 3/4/5 data to close the survivorship gap (`v2` universe). |
-| `data/minute.py` | `MinuteBars`: 1-minute SIP bars, regular session from Alpaca's calendar, DEV only. |
-| `data/session_bars.py` | 23/5 guard: daily open rebuilt from the SIP trade tape by Alpaca's condition rules; fix flag `ALPHA_BOT_DAILY_OPEN_SOURCE=regular` (off). |
-| `data/longhist.py` | Pre-2016 daily history (Yahoo total return, FRED DTB3 as `CASH`, VIXCLS as `VIX`); `long_panels`. |
-| `data/deephist.py` | 1926/1954/1962→2022 monthly proxies (French market, DGS10 par bonds, gold, T-bills) for the deep-history check. |
-| `data/levered.py` | Leveraged-ETF series for R7-1: synthetic daily-reset funds spliced onto actual fund bars. |
-| `data/riskfree.py` | Daily 3-month T-bill returns (excess-of-T-bill Sharpe). |
-| `data/alfred.py` | ALFRED vintages: macro series as known on each decision date. |
-| `data/edgar.py` | SEC EDGAR fundamentals keyed by filing date (`fundamentals_as_of`, `fundamentals_panel`) and Form 4 trades. |
-| `data/edgar_search.py` | EDGAR quarterly form index, full-text search and filing-document text, for event studies. |
-| `data/edgar_filings.py` | FWD-AI-1/2: new 8-K 2.02 / 10-Q / 10-K filings per universe since a date → capped section packets for the AI-analyst routines (`--kinds earnings_release` … |
-| `data/fed_docs.py` | FWD-FED-1: new FOMC statements, press-conference transcripts (PDF, `pdf` extra) and minutes from the Fed's RSS feed, packets with the prior statement as context. |
-| `data/top100.py` | FWD-AI-1 universe: top-100 domestic-filer US stocks by market cap, `research/universe/top100_us_<date>.csv` (quarterly) … |
-| `data/borrow_fees.py` | Forward archive (`borrow-fee-veto`): IBKR's public stock-loan file (FTP, fail-soft) → fee/rebate/available, paper-reports … |
-| `data/ssga_shares.py` | Research loader: SPDR shares outstanding from State Street NAV history, clipped at 2022-12-31, point-in-time row cleaning (EFR-1). |
-| `data/forward_archive.py` | G5 forward archive (fail-soft, monitor): FINRA short vol, EDGAR Form 144 index, SPDR ETF shares (keyless) … |
-| `data/events.py` | EDGAR event table (activist 13Ds, red flags) keyed by acceptance time, DEV only. |
-| `data/comment_letters.py`, `data/fomc_dates.py` | CL-1 UPLOAD/CORRESP dated by EDGAR dissemination day; FOMC meetings 1993–2022 + cycle week. DEV only. |
-| `data/stock_inputs.py` | Month-end point-in-time signal panels for the stock strategies (`strategies/library.py`). |
-| `data/share_counts.py` | Cap sanity checks for SEC share counts (cap range, turnover unit-error test, 20-F/40-F filer test); shared by cap-based research (TMB-I). |
-| `data/filing_text.py` | ⚗️ Lazy Prices 10-K text similarity data (signal data only, holdout-guarded). |
-| `data/text_peers.py` | ⚗️ X1: Item 1 TF-IDF text peers outside the firm's SIC-2. |
-| `data/hype_text.py` | ⚗️ X2: buzzword density in 10-K text and real-investment growth. |
-| `data/geo.py` | ⚗️ Point-in-time HQ location from 10-K headers and a ZIP → CBSA crosswalk (FR-X4). |
-| `data/ff49.py` | ⚗️ Fama-French 49 industries from SIC (French's `Siccodes49`; TM-1). |
-| `data/thirteenf.py` | ⚗️ SEC 13F holdings, point-in-time, and concentrated managers' "best ideas". |
-| `data/wikiviews.py` | ⚗️ Wikipedia daily pageviews per stock and the attention-shock signal (XWIKI). |
-| `data/cef.py` | ⚗️ Closed-end funds: point-in-time list, NAV and discount panels (X-CEF). |
-| `data/merger_deals.py` | ⚗️ All-cash US takeover deals from EDGAR, point-in-time (X-MA). |
-| `data/merger_breaks.py` | ⚗️ Deal-break dates from the target's 8-K item 1.02 (X-MA-H). |
-| `data/macro_predictors.py` | ⚗️ Goyal equity-premium predictors with release lags (X-MM). |
-| `data/congress.py` | ⚗️ CG-1: House Clerk PTR filings (PDF text via optional `pypdf`) and the GPO leadership roster, point-in-time. |
-| `data/xlsx.py` | Dependency-free `.xlsx` reader (Goyal data). |
-| `data/live.py` | Live data path: recent bars through t, monthly cached live top-N universe (`AlpacaLiveData`). |
-| `data/live_inputs.py` | Live fundamentals provider for the paper engine (`--fundamentals`): quality and STMOM inputs. |
-| `data/form4_live.py` | Live Form 4 insider trades from EDGAR daily indexes, after the latest bulk quarter. |
-| `data/live_13d.py` | Forward-only activist 13D events for SM-1's live `activist_13d` input. |
-| `data/daylab_data.py` | Market data for the day-trade labs: IEX 1-min close windows, auction prints (live operation). |
-| `data/cache_format.py` | Format marker for `data/cache/{live,daylab}`: a cache written by another format or pandas/numpy is moved aside, never read. |
+| `data/base.py` | `DataSource` protocol. |
+| `data/alpaca.py` | `AlpacaDataSource`: adjusted SIP bars, pickle cache, split-repaired. |
+| `data/corporate_actions.py` | Repairs splits Alpaca misses; `KNOWN_BAR_PATCHES` for hand-checked bar defects. |
+| `data/benchmark.py` | Total-return SPY benchmark. |
+| `data/crosscheck.py` | Alpaca vs Yahoo price validation (research audit + daily held-symbol check). |
+| `data/bulk.py` | `BulkBars`: batched daily downloads, grow-only cache. |
+| `data/universe.py` | Survivorship-aware month-end top-N universe (`dq1` fixed copy when built). |
+| `data/panel_fixes.py` | Research-only `dq1` data fixes for the universe panels. |
+| `data/delisted.py` | Dead tickers from SEC Forms 3/4/5 (`v2` universe). |
+| `data/minute.py` | `MinuteBars`: 1-minute SIP bars, DEV only. |
+| `data/session_bars.py` | 23/5 guard: daily open from the SIP trade tape; fix flag (off). |
+| `data/longhist.py` | Pre-2016 daily history (Yahoo TR, T-bill `CASH`, `VIX`). |
+| `data/deephist.py` | 1926→2022 monthly proxies for the deep-history check. |
+| `data/levered.py` | Synthetic + actual leveraged-ETF series (R7-1). |
+| `data/riskfree.py` | Daily 3-month T-bill returns. |
+| `data/alfred.py` | ALFRED macro vintages. |
+| `data/edgar.py` | SEC fundamentals keyed by filing date; Form 4 trades. |
+| `data/edgar_search.py` | EDGAR form index, full-text search, filing text. |
+| `data/edgar_filings.py` | FWD-AI-1/2 filing packets for the AI-analyst routines. |
+| `data/fed_docs.py` | FWD-FED-1 FOMC document packets. |
+| `data/top100.py` | FWD-AI-1 top-100 US universe (quarterly CSV). |
+| `data/borrow_fees.py` | Forward archive of IBKR stock-loan fees (fail-soft). |
+| `data/ssga_shares.py` | SPDR shares outstanding, DEV-clipped (EFR-1). |
+| `data/forward_archive.py` | G5 forward archive: FINRA short volume, Form 144, SPDR shares. |
+| `data/events.py` | EDGAR event table (13Ds, red flags), DEV only. |
+| `data/comment_letters.py`, `data/fomc_dates.py` | CL-1 comment letters; FOMC dates + cycle week. DEV only. |
+| `data/stock_inputs.py` | Month-end point-in-time panels for the stock strategies. |
+| `data/share_counts.py` | Sanity checks for SEC share counts. |
+| `data/xlsx.py` | Dependency-free `.xlsx` reader. |
+| `data/live.py` | Live bars and cached live top-N universe (`AlpacaLiveData`). |
+| `data/live_inputs.py` | Live fundamentals for the paper engine. |
+| `data/form4_live.py` | Live Form 4 insider trades. |
+| `data/live_13d.py` | Forward-only activist 13D events (SM-1). |
+| `data/daylab_data.py` | Day-lab market data (IEX close windows, auction prints). |
+| `data/cache_format.py` | Cache format marker; foreign caches are moved aside. |
+| ⚗️ exploration data | `data/filing_text.py` (Lazy Prices), `data/text_peers.py` (X1), `data/hype_text.py` (X2), `data/geo.py` (FR-X4), `data/ff49.py` (TM-1), `data/thirteenf.py` (13F), `data/wikiviews.py` (XWIKI), `data/cef.py` (X-CEF), `data/merger_deals.py` (X-MA), `data/merger_breaks.py` (X-MA-H), `data/macro_predictors.py` (X-MM), `data/congress.py` (CG-1). |
 
 **Backtest and research harness (`backtest/`, `research/`)**
 
 | Module | Responsibility |
 |---|---|
-| `backtest/__main__.py` | CLI `python -m alpha_bot.backtest`: one strategy vs SPY buy-and-hold. |
-| `backtest/engine.py` | Bar-by-bar backtester: decide at close t, fill at open t+1, slippage + commission. |
-| `backtest/vector.py` | Fast cross-sectional engine (dates × symbols), same timing; `with_initial_decision`. |
-| `backtest/intraday.py` | Minute-bar backtester for single-instrument day strategies (flat every night). |
-| `backtest/costs.py` | Per-name cost model from daily bars (range-based spread proxy) for small/mid caps. |
-| `backtest/delisting.py` | Delisting haircut: conservative exit bar for names that stop trading in distress; opt-in EDGAR end reasons and per-reason haircuts (`EDGAR_HAIRCUTS`, used by new preregs). |
-| `backtest/research.py` | DEV harness: `DEV`/`HOLDOUT`, `clip_to_dev`, `run_dev`, sweeps, walk-forward, trial registry (prereg required), DSR. |
-| `backtest/periods.py` | Extra windows before DEV (`PRE_DEV` 1993–2015): `run_predev`. |
-| `backtest/validation.py` | Return store, Hansen SPA, PBO, Harvey-Liu haircut, Carver speed limit. |
-| `backtest/holdout.py` | **The only** code path that evaluates the holdout; flag-gated, logs to `research/holdout_log.csv`. |
-| `backtest/events.py` | Event-study harness: next-open entry after acceptance, CARs, clustered t-stats (DEV only); opt-in delisting haircut in CARs (`delist_haircut=`, from `delisting.delisting_haircuts`). |
-| `backtest/xsection.py` | Shared evaluation for cross-sectional explorations: monthly IC, quintiles, portfolios. |
-| `backtest/academic.py` | OSAP and Ken French academic portfolio returns, long-leg-vs-market metrics. |
-| `backtest/monthly_proxy.py` | Monthly approximations of the core portfolio's rules for the 1970–1992 check. |
-| `backtest/stress.py` | Crash rehearsals: episodes, shocks, block bootstrap, review bands, `reports/stress/`. |
-| `backtest/leverage.py` | ⚗️ Levered-portfolio simulation (research only; live stays gross ≤ 1). |
-| `backtest/small_account.py` | Small-account simulator ($2k–$1M) under real broker constraints; buys budgeted like the live engine (`shadow.plan_engine_legs`). |
-| `backtest/tax.py` | After-tax lot ledger for a taxable account (lot methods, wash sales, §1256, federal + state); research only. |
-| `backtest/tlh.py` | Tax-loss-harvesting simulator (own daily loop, substitute pairs, flat rates); research only. |
-| `backtest/outcomes.py` | Investor-outcome distributions (stationary bootstrap, alpha haircut); report only. |
-| `backtest/bear_episodes.py` | Ex-post bear/correction dating and per-episode crash metrics. |
-| `research/__init__.py` | Package marker for the autonomous research tooling. |
-| `research/prereg.py` | Parses and validates a pre-registration's YAML front-matter (schema v1, ≤ 3 free params, no holdout). |
-| `research/runner.py` | Autonomous research runner: runs a committed prereg end to end, logs trials, gates, writes `research/results/`. |
-| `research/ai_scores.py` | FWD-AI-1 score rows: strict schema (rubric v1.0), validator, append-only `research/ai_scores/<date>.jsonl`, point-in-time company score with decay. |
-| `research/fed_scores.py` | FWD-FED-1 score rows: strict schema (rubric v1.0), validator, append-only `research/fed_scores/<date>.jsonl`, 21-day point-in-time signal, P1 events. |
-| `research/forward_exam.py` | Paper forward exam FX-2026-11 evaluator (`research/prereg/forward_exam_2026-11.md`) … |
-| `research/event_log.py` | FWD-EVENTS forward log (fail-soft monitor step, slot4 data key): top-100 dips, 424B4 IPOs, simulated fills → paper-reports data/forward/events. |
+| `backtest/__main__.py` | CLI: one strategy vs SPY. |
+| `backtest/engine.py` | Bar-by-bar backtester: decide at close t, fill at open t+1, costs on. |
+| `backtest/vector.py` | Fast cross-sectional engine, same timing. |
+| `backtest/intraday.py` | Minute-bar backtester (flat every night). |
+| `backtest/costs.py` | Per-name cost model for small/mid caps. |
+| `backtest/delisting.py` | Delisting haircuts. |
+| `backtest/research.py` | DEV harness: `run_dev`, sweeps, walk-forward, trial registry, DSR. |
+| `backtest/periods.py` | Pre-DEV windows (`run_predev`). |
+| `backtest/validation.py` | Hansen SPA, PBO, Harvey-Liu, Carver speed limit. |
+| `backtest/holdout.py` | **The only** holdout path; flag-gated and logged. |
+| `backtest/events.py` | Event-study harness (DEV only). |
+| `backtest/xsection.py` | Cross-sectional evaluation (IC, quintiles). |
+| `backtest/academic.py` | OSAP / Ken French portfolio returns. |
+| `backtest/monthly_proxy.py` | Monthly proxy of the core rules (1970–1992). |
+| `backtest/stress.py` | Crash rehearsals (`reports/stress/`). |
+| `backtest/leverage.py` | ⚗️ Levered-portfolio simulation. |
+| `backtest/small_account.py` | Small-account simulator under broker constraints. |
+| `backtest/tax.py`, `backtest/tlh.py` | After-tax ledger; tax-loss-harvesting simulator (research only). |
+| `backtest/outcomes.py` | Investor-outcome distributions. |
+| `backtest/bear_episodes.py` | Bear/correction dating and crash metrics. |
+| `research/__init__.py` | Package marker for the research tooling. |
+| `research/prereg.py` | Pre-registration parser and validator. |
+| `research/runner.py` | Autonomous research runner. |
+| `research/ai_scores.py`, `research/fed_scores.py` | FWD-AI-1 / FWD-FED-1 score schemas, validators, point-in-time signals. |
+| `research/forward_exam.py` | Paper forward exam FX-2026-11 evaluator. |
+| `research/event_log.py` | FWD-EVENTS forward log. |
 
 **Strategies (`strategies/`)**: subclass `Strategy` or `SignalStrategy` and register by name.
 
 | Module | Responsibility |
 |---|---|
-| `strategies/base.py` | `Strategy` ABC and the `@register` registry. |
-| `strategies/signal.py` | `SignalStrategy` for the vector engine, `@register_signal`, `scores_to_weights()`. |
-| `strategies/builtin.py` | `buy_and_hold` (benchmark, slot9 control) and `trend_sma`. |
-| `strategies/smoke.py` | `momentum_12_1` pipeline smoke test (not a candidate). |
-| `strategies/ai_tilt.py` | FWD-AI-1 virtual: `top100_capweight` (10% cap, monthly) and `ai_tilt_top100` (±50% cap-weight tilt by AI-analyst scores known before each decision) … |
-| `strategies/fed_dial.py` | FWD-FED-1 virtual `spy_voltarget_fed`: B1 exposure × (1 + 0.5 s), capped to [0, 1], s = Fed-reader signal known before each close. |
-| `strategies/library.py` | Round-1 library: `quality_core` (A1, slot3), A2–A3, B1 `spy_voltarget` (slot1), B2 `spy_trend_vol`, C1 `best_A_voltarget`. |
-| `strategies/round2.py` | R2-1 `stmom_top500_long` (slot2 learning until the SB-3 switch) and R2-2 `spy_vixtarget` (both failed). |
-| `strategies/round3.py` | R3-1 `spy_carver`, R3-2 `etf_trend_sleeve` / `b1_trend_blend`. |
-| `strategies/round4.py` | C2 `b1_gold` and R4-1 `core_portfolio` (`CorePortfolio`, slot8). |
-| `strategies/round4_macro.py` | ⚗️ C3 `b1_growth_trend` (failed). |
-| `strategies/round4_text.py` | ⚗️ R4-1 Lazy Prices exclusion overlay on A1 (failed). |
-| `strategies/round5.py` | ⚗️ R5-1 `broad_trend_sleeve` (failed). |
-| `strategies/round6.py` | ⚗️ R6-1 `spy_crash_only` (failed). |
-| `strategies/stacking.py` | ⚗️ P7 return stacking and LEV-0 control. |
-| `strategies/round7.py` | R7-1 `core_growth` (`CoreGrowth`, slot5): the core at 20% vol through leveraged ETFs. |
-| `strategies/superbot.py` | SB super-bot combinations: `superbot_core` (core + SCV tilt + C2 gold sleeve) and `superbot_growth` (`CoreGrowth` on that base); composition only. |
-| `strategies/robustness.py` | Builders for the pre-committed R4-1 robustness gates (variants, country swaps). |
-| `strategies/smallmid.py` | SM-1 `smallmid_composite` (slot6, learning; failed as a candidate). |
-| `strategies/intraday.py` | ⚗️ Intraday research strategies (Gao momentum, noise-area, LAB-TME `tlt_month_end`). |
-| `strategies/ml.py` | ⚗️ E1 `lgbm_ranker` and baseline `ml_feature_composite`. |
-| `strategies/freakonomics.py` | ⚗️ Freakonomics round 1 (X1–X3, all failed). |
-| `strategies/explore_special.py` | ⚗️ X-CEF, X-MA, X-MM strategies. |
-| `strategies/merger_hold.py` | ⚗️ X-MA-H merger arb held to close: own event simulator (no re-weighting). |
-| `strategies/explore_geo.py` | ⚗️ FR-X4 geographic lead-lag. |
-| `strategies/explore_pead.py` | ⚗️ E-PEAD8K post-earnings drift keyed to the 8-K. |
-| `strategies/explore_lowvol.py` | ⚗️ LV-1 `lowvol_top500`. |
-| `strategies/explore_sector_rs.py` | ⚗️ SRS-1 `sector_rs_rotation`. |
-| `strategies/etf_flow_reversal.py` | ⚗️ EFR-1 `etf_flow_reversal`: SPY + sleeve in the 3 sectors with the largest share outflows (failed). |
-| `strategies/explore_roni.py` | ⚗️ RONI-1 `roni_method` (Investing 101 deck, steps 3–7). |
-| `strategies/explore_theme_mom.py` | ⚗️ TM-1 `industry_mom_top500`, `mom12_1_volscaled_top500`. |
-| `strategies/explore_eap.py` | ⚗️ EAP-1 `eap_8k_window` (earnings-announcement premium). |
-| `strategies/tmb_investable.py` | ⚗️ TMB-I `tmb_investable_vw_top1000`: VW top-decile 12-1 momentum, own-vol brake. |
-| `strategies/factor_etf.py` | ⚗️ C1 `factor_etf_blend`: equal-risk QUAL/USMV/MTUM blend. |
-| `strategies/explore_diversifier.py` | ⚗️ D8 diversifier-first trend sleeve. |
-| `strategies/rq_mom_qqq.py`, `strategies/rq_core_lag1.py`, `strategies/rq_core_tranche.py`, `strategies/rq_halloween_postpub.py`, `strategies/rq_r31_iwm.py`, `strategies/rq_gem_dual_mom.py`, `strategies/rq_country_mom.py` | ⚗️ Research queue: MOM-QQQ, CORE-LAG1, CORE-TRANCHE, HALLOWEEN-POSTPUB, R31-IWM (+ `symbol_buy_hold`), GEM-DUAL-MOM, COUNTRY-MOM (one module each; spec in its docstring and prereg). |
-| `strategies/rq_ni_quarterly.py` | ⚗️ Research queue NI-Q `ni_quarterly`: net-issuance top 50 of the top 500, quarterly; loads the DEV panel. |
-| `strategies/rq_comment_letters.py` | ⚗️ CL-1: next-open event exit/avoid overlay on EW top-500 and A1. |
-| `strategies/rq_ns1_mac5_tilt.py`, `strategies/rq_news_veto.py`, `strategies/rq_ns3_shock_freeze.py`, `strategies/rq_lottery_veto.py` | ⚗️ News-shock/psychology tests 2026-11-14 (NS-1 MAC(5) tilt, NS-2 8-K veto, NS-3 B1 shock freeze, LOT-1 MAX5 veto) … |
+| `strategies/base.py` | `Strategy` ABC and `@register`. |
+| `strategies/signal.py` | `SignalStrategy`, `@register_signal`, `scores_to_weights()`. |
+| `strategies/builtin.py` | `buy_and_hold` (slot9 control), `trend_sma`. |
+| `strategies/smoke.py` | `momentum_12_1` smoke test. |
+| `strategies/ai_tilt.py`, `strategies/fed_dial.py` | FWD-AI-1 and FWD-FED-1 virtual strategies. |
+| `strategies/library.py` | Round 1: `quality_core` (slot3), `spy_voltarget` (slot1), others. |
+| `strategies/round2.py` | R2-1 `stmom_top500_long`, R2-2 (failed). |
+| `strategies/round3.py` | R3-1, R3-2 trend sleeves. |
+| `strategies/round4.py` | C2 `b1_gold`, R4-1 `core_portfolio` (slot8). |
+| `strategies/round7.py` | R7-1 `core_growth` (slot5). |
+| `strategies/superbot.py` | `superbot_core` / `superbot_growth` (SB-3, slot2). |
+| `strategies/robustness.py` | R4-1 robustness-gate builders. |
+| `strategies/smallmid.py` | SM-1 `smallmid_composite` (slot6). |
+| ⚗️ failed or exploration | `strategies/round4_macro.py`, `strategies/round4_text.py`, `strategies/round5.py`, `strategies/round6.py`, `strategies/stacking.py`, `strategies/intraday.py`, `strategies/ml.py`, `strategies/freakonomics.py`, `strategies/explore_special.py`, `strategies/merger_hold.py`, `strategies/explore_geo.py`, `strategies/explore_pead.py`, `strategies/explore_lowvol.py`, `strategies/explore_sector_rs.py`, `strategies/etf_flow_reversal.py`, `strategies/explore_roni.py`, `strategies/explore_theme_mom.py`, `strategies/explore_eap.py`, `strategies/tmb_investable.py`, `strategies/factor_etf.py`, `strategies/explore_diversifier.py`. |
+| ⚗️ research queue | `strategies/rq_mom_qqq.py`, `strategies/rq_core_lag1.py`, `strategies/rq_core_tranche.py`, `strategies/rq_halloween_postpub.py`, `strategies/rq_r31_iwm.py`, `strategies/rq_gem_dual_mom.py`, `strategies/rq_country_mom.py`, `strategies/rq_ni_quarterly.py`, `strategies/rq_comment_letters.py`, `strategies/rq_ns1_mac5_tilt.py`, `strategies/rq_news_veto.py`, `strategies/rq_ns3_shock_freeze.py`, `strategies/rq_lottery_veto.py`. |
 
-**Machine learning (`ml/`)** ⚗️
-
-| Module | Responsibility |
-|---|---|
-| `ml/features.py` | E1 point-in-time feature panel (25 month-end features). |
-| `ml/ranker.py` | E1 LightGBM ranker with a purged, embargoed annual walk-forward (optional `ml` extra). |
+**Machine learning (`ml/`)** ⚗️: `ml/features.py` (E1 feature panel), `ml/ranker.py` (LightGBM walk-forward ranker).
 
 **Risk, portfolio, reports**
 
 | Module | Responsibility |
 |---|---|
-| `risk/manager.py` | `RiskManager`: final gate; per-symbol and gross caps, no shorts, drops invalid weights, `kill()`. |
-| `portfolio/allocator.py` | Combines sleeve weight panels (fixed / Ledoit-Wolf inverse-vol / blend), `PortfolioStrategy`. |
-| `portfolio/deployments.py` | Deployment registry `research/deployments.csv` (sha, frozen params, kill rules). |
-| `reports/metrics.py` | Metrics vs the benchmark: CAGR, vol, Sharpe (rf = 0 and excess of T-bills), max DD, alpha/beta. |
+| `risk/manager.py` | `RiskManager`: final gate (caps, no shorts, `kill()`). |
+| `portfolio/allocator.py` | Combines sleeve weights; `PortfolioStrategy`. |
+| `portfolio/deployments.py` | Deployment registry `research/deployments.csv`. |
+| `reports/metrics.py` | Metrics vs the benchmark. |
 
-**Execution (`execution/`)**: paper; the live path is built but INACTIVE (every lock in `execution/live_locks.py`, GO_LIVE Part F hook 8). Every order path goes through `ExecutionBroker`.
+**Execution (`execution/`)**: paper; the live path is built but INACTIVE (locks in `execution/live_locks.py`). Every
+order path goes through `ExecutionBroker`.
 
 | Module | Responsibility |
 |---|---|
 | `execution/base.py` | `Broker` / `ExecutionBroker` protocols. |
-| `execution/alpaca_broker.py` | `AlpacaBroker`: paper only, paced (`RequestPacer`, ≤ 170 req/min), jittered retries, idempotent ids (client-id look-up after any rejection) … |
-| `execution/fake.py` | `FakeBroker` / `FakeData` / `FakeLiveBroker` (paper=False) for offline tests and drills (reservation model, `ApiModel` 429 + latency, `FakeTradingClient`). |
-| `execution/alpaca_live.py` | `AlpacaLiveBroker` (live endpoint, only from a `LiveAuthorization`, `L-` ids only) + `config_problems` (margin multiplier 1, account active). |
-| `execution/live_locks.py` | The live locks, pure: `LIVE_ENABLED`, the go-live config file, Jeff's approval line, live workflow on main, live keys, cap agreement → `LiveAuthorization`. |
-| `execution/live_mode.py` | `--live`: locks before any broker call, account check, `LiveModeEngine` (circuit breaker hold, hard caps on the plan, per-order gate). |
-| `execution/circuit_breaker.py` | Live catastrophic breaker (pure): phantom loss > 2% / one-day loss > 25% (55% growth) → `CIRCUIT_BREAKER` hold; next-session re-check. |
-| `execution/live.py` | `LiveEngine` + CLI: daily pre-open paper run per slot (strategy → vehicle map → corporate actions → safeguards → rebalance → buying-power clip → … |
-| `execution/postopen.py` | Post-open pass rules, stdlib only (due whenever the morning sent legs) … |
-| `execution/rebalance.py` | Pure `plan_rebalance`: targets + positions → OPG whole-share + `day` fractional legs. |
-| `execution/orders_policy.py` | Pure protective order policy: collared limit orders vs market-on-open. |
-| `execution/safeguards.py` | Bug safeguards: data integrity, pre-trade validation, turnover (bootstrap; `strategy_switch` = held + new gross + 5%, evidence `live.previous_strategy_holdings`; 205% cap), reconciliation, idempotency; LOG-only SIC-2 sector concentration. |
-| `execution/corpactions.py` | Corporate actions on held symbols (pure) … |
-| `execution/shadow.py` | Paper shadow test: fills and equity vs the simulator … |
-| `execution/costlog.py` | Per-order cost log: real fills vs the modeled cost (`cost_log: true`). |
-| `execution/telemetry.py` | Execution telemetry, every slot (observation only) … |
-| `execution/state.py` | Per-strategy JSON state, atomic writes; a corrupt file is `StateUnreadable` (fail closed). |
-| `execution/report.py` | Daily report `reports/<slot>/YYYY-MM-DD.{md,json}`. |
-| `execution/slots.py` | Parses and validates `config/paper_slots.yml` (`Slot`, `VirtualSpec`, `SlotsConfig`) … |
-| `execution/vehicles.py` | Pure signal → traded symbol map (`vehicles:` slot option, go-live only): validation, run-time fallback, transitions, `--vehicles-preview` text. |
-| `execution/virtual.py` | Virtual forward tests: strategies without an account, simulated on live data (the ledgers listed in `config/paper_slots.yml` … |
-| `execution/daylab.py` | Day-trade labs (slots 4 and 7): auction-only overnight sleeves, measured against real auctions. |
+| `execution/alpaca_broker.py` | `AlpacaBroker`: paper, paced, idempotent ids. |
+| `execution/fake.py` | Fakes for offline tests and drills. |
+| `execution/alpaca_live.py` | `AlpacaLiveBroker` (only from a `LiveAuthorization`). |
+| `execution/live_locks.py` | The live locks → `LiveAuthorization`. |
+| `execution/live_mode.py` | `--live` mode: locks first, hard caps, per-order gate. |
+| `execution/circuit_breaker.py` | Live catastrophic-loss breaker. |
+| `execution/live.py` | `LiveEngine` + CLI: the daily pre-open paper run per slot. |
+| `execution/postopen.py` | Post-open pass rules. |
+| `execution/rebalance.py` | Pure `plan_rebalance` (OPG whole shares + fractional `day` legs). |
+| `execution/orders_policy.py` | Collared limit vs market-on-open policy. |
+| `execution/safeguards.py` | Bug safeguards: data integrity, pre-trade, turnover, reconciliation, idempotency. |
+| `execution/corpactions.py` | Corporate actions on held symbols. |
+| `execution/shadow.py` | Paper shadow test vs the simulator. |
+| `execution/costlog.py` | Per-order cost log vs the model. |
+| `execution/telemetry.py` | Execution telemetry (observation only). |
+| `execution/state.py` | Per-strategy JSON state; fail closed on corruption. |
+| `execution/report.py` | Daily slot report. |
+| `execution/slots.py` | Parses `config/paper_slots.yml`. |
+| `execution/vehicles.py` | Signal → traded symbol map (go-live only). |
+| `execution/virtual.py` | Virtual forward tests on live data. |
+| `execution/daylab.py` | Day-trade labs (slots 4, 7). |
 
 **Monitoring (`monitor/`)**
 
 | Module | Responsibility |
 |---|---|
 | `monitor/__init__.py` | Package docstring: tiers, heartbeat, drift, digest. |
-| `monitor/__main__.py` | CLI `python -m alpha_bot.monitor --root <paper-reports> --slot NAME`. |
-| `monitor/run.py` | The daily per-slot monitor run (after the close; before the close today is not evaluated). |
-| `monitor/selftest.py` | `TRADING_CRITICAL` test set: only those self-test failures DEGRADE; stale self-test holds clear. |
-| `monitor/records.py` | Reads the `paper-reports` layout (`Layout`), trading calendar, retries. |
-| `monitor/heartbeat.py` | Dead-man checks, safeguard outcome → tier, after-close broker checks. |
-| `monitor/drift.py` | Implementation drift (fills, TE, turnover, cash, weights) and model drift (vol, KS, PSI). |
-| `monitor/tiers.py` | Alert tiers HALT_SAFE / DEGRADE / LOG, alert lifecycle (a same-day re-run with a passing self-test clears its DEGRADE), flag sync. |
-| `monitor/flags.py` | `HALT_SAFE` / `DEGRADE` / `RESYNC` (+ live `CIRCUIT_BREAKER`) flag files shared with the engine. |
-| `monitor/digest.py` | Weekly plain-English one-pager for Jeff. |
-| `monitor/combined.py` | Root `health.json` and weekly digest over all slots and the virtual leaderboard; LOG alerts from the Friday slot5 fund-closure watch. |
-| `monitor/bands.py` | Expected-range bands: where each slot's live metrics sit vs its pre-2023 bootstrap fan. |
-| `monitor/paper_adjust.py` | Paper-vs-live measurement for every slot (observation only) … |
-| `monitor/crosscheck.py` | LOG check `data_crosscheck`: held symbols vs Yahoo after the close (≤ 20 s), `reports/monitor/<slot>/crosscheck.csv`. |
-| `monitor/bar_guard.py` | LOG check `daily_bar_23x5` from 2026-12-07: daily open vs trade-tape open (SPY/QQQ/IWM/TLT + held), `reports/monitor/<slot>/bar_guard.csv`. |
+| `monitor/__main__.py` | CLI. |
+| `monitor/run.py` | Daily per-slot monitor run after the close. |
+| `monitor/selftest.py` | `TRADING_CRITICAL` self-test set. |
+| `monitor/records.py` | Reads the `paper-reports` layout. |
+| `monitor/heartbeat.py` | Dead-man and after-close broker checks. |
+| `monitor/drift.py` | Implementation and model drift. |
+| `monitor/tiers.py` | Alert tiers HALT_SAFE / DEGRADE / LOG and lifecycle. |
+| `monitor/flags.py` | Flag files shared with the engine. |
+| `monitor/digest.py` | Weekly plain-English one-pager. |
+| `monitor/combined.py` | Root `health.json` and the weekly digest over all slots. |
+| `monitor/bands.py` | Expected-range bands vs the bootstrap fan. |
+| `monitor/paper_adjust.py` | Paper-vs-live measurement (observation only). |
+| `monitor/crosscheck.py` | LOG check: held symbols vs Yahoo. |
+| `monitor/bar_guard.py` | LOG check `daily_bar_23x5`: daily open vs trade tape, from 2026-12-07. |
 
-**Ops (`ops/`)**: standard library only; runs inside Actions or launchd.
+**Ops (`ops/`)**: standard library only; runs inside Actions, launchd or cloud routines.
 
 | Module | Responsibility |
 |---|---|
 | `ops/__init__.py` | Package docstring. |
-| `ops/budget.py` | GitHub Actions minute-budget guard (2,000 min/month), surplus planner, `ops/budget.json`. |
-| `ops/fallback.py` | Local fallback runner on Jeff's Mac: `dispatch` first asks GitHub (workflow_dispatch) to run a job whose cron didn't fire … |
-| `ops/cloud_dispatch.py` | The same dispatch check from a cloud routine (`GH_TOKEN` only, no Mac/`gh`/Alpaca) … |
-| `ops/merge_scores.py` | `fallback merge-scores`: merges a valid score-only AI-routine PR (one dated score file + inbox line … |
-| `ops/golive.py` | Read-only GO_LIVE Part B gates G1–G9 per candidate (slot1/8/5) from repo + paper-reports (`ls-tree`/`show` … |
-| `ops/release.py` | Release pointer: which commit trading runs (`last-green` if recorded green, else newest record). |
-| `ops/precheck.py` | Keyless no-op gates (retries, lab triggers, monitor non-session, self-test reuse); fail open. |
-| `ops/lease.py` | Per-slot lease `leases/<slot>.json` on paper-reports (M5) … |
+| `ops/budget.py` | Actions minute-budget guard and surplus planner. |
+| `ops/fallback.py` | Mac launchd fallback runner (dispatch first, then run locally). |
+| `ops/cloud_dispatch.py` | The dispatch check from a cloud routine. |
+| `ops/merge_scores.py` | Merges valid score-only routine PRs. |
+| `ops/golive.py` | Read-only GO_LIVE gates G1–G9. |
+| `ops/release.py` | Release pointer (`last-green`). |
+| `ops/precheck.py` | Keyless no-op gates (fail open). |
+| `ops/lease.py` | Per-slot lease on paper-reports. |
 
 ## Data flows
+
+Archived flow detail (diagrams as of 2026-11-02/13, not maintained): [2026-11-02](./docs/history/architecture-detail-2026-11-02.md), [2026-11-13](./docs/history/architecture-detail-2026-11-13.md).
 
 ### Research
 
@@ -333,60 +292,28 @@ PRs ─► API diff vs merge base + file bytes ─► validator from the clone (
 - **Multi-strategy.** Every style is a `Strategy` with its own `Timeframe` on the same engine;
   `portfolio/allocator.py` splits capital across vetted sleeves.
 
-## Tech stack
+## Tech stack and repo tooling
 
-Python ≥ 3.11, src layout, packaged with hatchling (`pyproject.toml`). Runtime: `alpaca-py`, `pandas`, `numpy`,
-`pyarrow`, `requests`, `python-dotenv`, `pyyaml`. Dev extra: `pytest`, `pytest-xdist` (release.yml + self-test run `-n auto`), `ruff`, `hypothesis`, `scipy`
-(research-only TF-IDF). Optional `ml` extra: `lightgbm`; optional `pdf` extra: `pypdf` (CG-1 only, imported lazily). CI and scheduling: GitHub Actions (private repo, Free plan).
-Versions are locked with hashes in `requirements.txt` (runtime) and `requirements-dev.txt` (+ dev), regenerated by
-`scripts/lock_deps.sh` (uv, universal markers, py3.12) and installed by `scripts/pip_install.sh`; pyproject keeps the ranges.
-
-## Repo tooling and layout
+Python ≥ 3.11, src layout, hatchling (`pyproject.toml`), hash-locked `requirements.txt` / `requirements-dev.txt`;
+CI and scheduling on GitHub Actions (private repo, Free plan). Full stack, the repo tooling table and every script
+by group: [`docs/architecture/tooling.md`](./docs/architecture/tooling.md). The anchors:
 
 | Path | Purpose |
 |---|---|
-| `.githooks/pre-push` | Runs the doc gate before every push. |
-| `scripts/check_docs.py` | Doc gate (CLAUDE.md §2): ISSUES.md every push, ARCHITECTURE.md on structural changes, size caps. |
-| `scripts/prune_issues.py` | Self-pruning ISSUES.md (`.githooks/pre-commit`): `[x]` items, Done > 7 d, Decisions > 30 d, then oldest to 31k chars → `docs/history/`. |
-| `scripts/setup.sh` | Points `core.hooksPath` at `.githooks` (once per clone). |
-| `scripts/promote_release.sh` | release.yml's tag-only promote: green record + `last-green` in one atomic push. |
-| `scripts/rollback_release.sh` | Move `last-green` back to a commit that has a green release record (refuses others). |
-| `scripts/pip_install.sh` | The one install step of every workflow job: the hash-locked deps, then the project with `--no-deps`. |
-| `scripts/lock_deps.sh` | Regenerates both lock files from `pyproject.toml` (a dependency bump = a normal PR through release). |
-| `scripts/push_paper_reports.sh` | The one commit+push step of every job that writes `paper-reports` (per-path add, backoff, rebase retry, never force). |
-| `.claude/settings.json` | `SessionStart` hook: runs `scripts/setup.sh` if hooks are off. |
-| `config/paper_slots.yml` | Slots 1–9 (strategy, params, account, keys, order policy; `vehicles` map unused on paper; slot2 = flagship SB-3 `superbot_growth` since Decision 2026-11-29, an ETF slot) and the virtual forward tests (FWD-AI-1/2, FWD-BENCH `bench_*`). |
-| `config/budget.yml` | Optional-job priority list, costs, and the `research_run` switch. |
-| `config/expected_bands.json` | Expected-range bands per slot (built by `scripts/build_expected_bands.py`). |
-| `.github/workflows/paper-trade.yml` | Pre-open paper run per trading slot (one job each), the post-open leg, prewarm (dispatched at night by `cloud_dispatch`; no cron), virtual forward tests. |
-| `.github/workflows/daylab.yml` | Day-trade lab runs (slots 4, 7); essential, never budget-guarded. |
-| `.github/workflows/monitor.yml` | After-close self-test, every slot + lab monitor (one job), budget, combined, archives. |
-| `.github/workflows/optional.yml` | Optional jobs dispatched by the surplus planner (`intraday` dry runs, `thorough` tests). |
-| `.github/workflows/release.yml` | Verifies main (pre-market, dispatch, workflow edits): tests + every slot/lab dry run; moves `last-green` only if all pass. |
-| `.github/workflows/research-run.yml` | Optional venue B for the research runner (fallback of `sandbox-run`): read-only `research` job on the research branch, push-only `publish` job. |
-| `scripts/research_dispatch.py` | Cloud research engineer's helper (stdlib): prereg/branch checks, `sandbox-run` (exit 6 = no data), budget pre-check, dispatch + poll research-run.yml, draft PR (exit 75 = tomorrow). |
-| `ops/routines/research_engineer.md` | The daily cloud routine's prompt and settings (model, schedule, tools, network). |
-| `ops/routines/ai_analyst.md` | FWD-AI-1 daily scoring routine; rubric v1.0 `ops/routines/ai_analyst_rubric.md`; FWD-AI-2: `ops/routines/ai_analyst_next400.md`. |
-| `ops/routines/cloud_dispatcher.md` | Haiku routines per phase (UTC crons for EST + EDT) running `ops/cloud_dispatch.py`; token needs Actions write. |
-| `ops/routines/fed_reader.md` | FWD-FED-1 weekday 22:30 UTC Fed-reader routine (PR-only, `research/fed-scores-<date>`); frozen rubric v1.0 in `ops/routines/fed_reader_rubric.md`. |
-| `research/QUEUE.md` | The research idea queue (YAML block; rules for picking, adding, removing; `tests/test_research_queue.py`). |
-| `ops/launchd/` | launchd plists for the fallback runner (morning, postopen, afternoon, close, evening; `dispatch`: the dispatch-first trigger). |
-| `scripts/install_fallback.sh`, `scripts/uninstall_fallback.sh` | Install / remove the launchd fallback agents. |
-| `scripts/local_dryrun_all.sh` → `scripts/local_dryrun.py` | Mac practice run (CLAUDE.md §7): every workflow job as a dry run, one slot's keys per child, CI env, scratch `paper-reports` + COW cache; `--ref last-green`. |
-| `docs/GO_LIVE.md` | Go-live runbook: gates G1–G9, key isolation, capital cap, kill switch. |
-| `docs/history/` | Archived history (change logs, done items, full decisions); uncapped. |
-| `RESEARCH.md`, `research/` | Knowledge base (`research/README.md`): topics, archive, audits, prereg, results, registries. |
-| `reports/` | Committed reports (stress, live readiness, security, quality). |
-| `tests/` | pytest suite, incl. `tests/property/` (hypothesis), `tests/replay/` (golden master), `tests/test_security.py` (workflow invariants). |
-
-**Scripts** (`scripts/`; one-shot research runners log trials only with `--log`):
-
-| Group | Scripts |
-|---|---|
-| Checks (read-only) | `scripts/go_live_status.py` (G1–G9 table → `reports/golive/status.json`), `scripts/check_connection.py` (Alpaca keys), `scripts/check_live_inputs.py` (live = backtest inputs), `scripts/validate_form4_live.py` (Form 4 feed), `scripts/data_crosscheck.py` (Alpaca vs Yahoo: `dev`, `live`, `scan`), `scripts/liquidity_probe.py`, `scripts/fund_closure_watch.py` (slot5 fund closures, EDGAR FTS) |
-| Cache and table builders | `scripts/build_data_fixes.py` (`dq1` panels), `scripts/build_stock_inputs.py`, `scripts/rebuild_fund_panels.py` (FP1 panels), `scripts/build_delisted.py` (`v2` universe), `scripts/build_events.py`, `scripts/build_monitor_reference.py` (`monitor/reference/`), `scripts/build_expected_bands.py` (`config/expected_bands.json`) |
-| Rounds 1–8 trials | `scripts/run_strategy_library.py`, `scripts/validation_round1.py`, `scripts/osap_check.py`, `scripts/run_round2.py`, `scripts/round3_trials.py`, `scripts/round4_trials.py`, `scripts/round4_macro_trials.py`, `scripts/round4_lazy_prices.py`, `scripts/lazy_prices_diagnostics.py`, `scripts/round5_trials.py`, `scripts/round5_core_levered.py`, `scripts/round6_crash_only.py`, `scripts/round7_growth.py`, `scripts/bear_markets_oos.py` (R8-BEAR), `scripts/intl_robustness.py` (INTL-R: exam books on 12 foreign markets) |
-| Robustness and reruns | `scripts/robustness_gates.py`, `scripts/robustness_gates_extra.py`, `scripts/longhist_checks.py`, `scripts/slot_audit.py`, `scripts/rerun_stmom_for_audit.py`, `scripts/rerun_stmom_v2.py`, `scripts/rerun_data_fixes.py`, `scripts/rerun_dq1.py` (`dq1` reruns, `kind="rerun"`), `scripts/rerun_fp1.py` (FP1 fundamentals-cache reruns, `kind="rerun"`), `scripts/gp_sue_diagnostics.py` (GP/SUE vs OSAP legs; no trials), `scripts/rerun_band_rf_fixes.py` |
-| Forward exam (G1), slot checkpoints | `scripts/forward_exam.py` (`status` dry run; `verdict`/`review` need `--single-shot`; `golive_verdict` → G1), `scripts/slot_checkpoints.py` (SC-2026-11 KEEP/REPLACE per slot + ranked bench, its prereg; read-only), `scripts/ai_analyst_readout.py` (FWD-AI/FED prereg bars), `scripts/fwd_events_readout.py` (FWD-EVENTS bars) |
-| Reports (live readiness) | `scripts/stress_rehearsal.py` (`reports/stress/`), `scripts/live_readiness_study.py`, `scripts/scaling_playbook.py`, `scripts/tax_analysis.py` (C6), `scripts/tlh_study.py`, `scripts/outcomes_report.py`, `scripts/levered_tracking_study.py` (slot5), `scripts/smallmid_collar_study.py`, `scripts/execution_vehicle_study.py`, `scripts/regret_profile.py` (G1 rolling trail vs SPY), `scripts/gate_power.py` (G3; no trials) |
-| Explorations ⚗️ (labels: [detail](./docs/history/architecture-detail-2026-11-29.md)) | `scripts/intraday_trials.py`, `scripts/intraday_round2.py`, `scripts/run_e1_lgbm.py`, `scripts/explore_events.py`, `scripts/explore_friday_8k.py`, `scripts/explore_pead_8k.py`, `scripts/explore_13f.py`, `scripts/explore_wiki.py`, `scripts/explore_cef_merger_macro.py`, `scripts/explore_freakonomics_r1.py`, `scripts/explore_geo_leadlag.py`, `scripts/explore_smallmid.py`, `scripts/explore_lowvol_top500.py`, `scripts/explore_sector_rs.py`, `scripts/explore_netiss_smallmid.py`, `scripts/c1_factor_etf.py`, `scripts/explore_d8_diversifier_trend.py`, `scripts/explore_tlt_month_end.py`, `scripts/explore_congress.py`, `scripts/p7_return_stacking.py`, `scripts/explore_scv1_smallvalue_tilt.py`, `scripts/scv_intl.py`, `scripts/explore_roni_method.py`, `scripts/explore_theme_mom.py`, `scripts/explore_eap_8k.py`, `scripts/explore_comment_letters.py`, `scripts/explore_news_veto.py`, `scripts/superbot_2026_11.py`, `scripts/long_history_near_misses.py`, `scripts/tmb_investable.py`, `scripts/rq_lottery_veto.py`, `scripts/etf_flow_reversal.py`, `scripts/merger_arb_hold.py` |
+| `.githooks/pre-push`, `scripts/check_docs.py` | Doc gate (CLAUDE.md §2). |
+| `.githooks/pre-commit`, `scripts/prune_issues.py` | Self-pruning ISSUES.md. |
+| `config/paper_slots.yml` | Slots 1–9 and the virtual forward tests: the source of truth. |
+| `config/budget.yml` | Optional jobs, costs, the `research_run` switch. |
+| `.github/workflows/paper-trade.yml` | Pre-open + post-open paper run per slot, virtual tests. |
+| `.github/workflows/daylab.yml` | Day-trade labs (slots 4, 7). |
+| `.github/workflows/monitor.yml` | After-close self-test, monitors, budget, combined health. |
+| `.github/workflows/release.yml` | Verifies main; moves `last-green` only if all pass. |
+| `.github/workflows/optional.yml` | Surplus-planner jobs. |
+| `.github/workflows/research-run.yml` | Research runner venue B. |
+| `ops/routines/` | Claude cloud-routine prompts (research engineer, AI analyst, Fed reader, cloud dispatcher). |
+| `ops/launchd/` | Mac fallback launchd plists. |
+| `docs/GO_LIVE.md` | Go-live runbook. |
+| `docs/architecture/` | Architecture detail (this file's overflow). |
+| `docs/history/` | Archived history; uncapped. |
+| `RESEARCH.md`, `research/` | Knowledge base. |
+| `tests/` | pytest suite (property, replay, security invariants). |
