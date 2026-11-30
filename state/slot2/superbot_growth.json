@@ -90,6 +90,7 @@
     "max_retries": 3,
     "mode": "collar"
    },
+   "postopen": true,
    "reason": "strategy_switch",
    "trade": true,
    "weights": {
@@ -113,6 +114,90 @@
   "fill_date": "2026-11-30",
   "partial_repairs": 0,
   "postopen": {
+   "at": "2026-11-30T09:44:09-05:00",
+   "budget": 863820.90145,
+   "clipped": true,
+   "orders": [
+    "ab-20261130-slot2-d55571-ACN-sp",
+    "ab-20261130-slot2-d55571-APA-sp",
+    "ab-20261130-slot2-d55571-AVUV-bp",
+    "ab-20261130-slot2-d55571-AWK-sp",
+    "ab-20261130-slot2-d55571-AZO-sp",
+    "ab-20261130-slot2-d55571-BBY-sp",
+    "ab-20261130-slot2-d55571-BIL-bp",
+    "ab-20261130-slot2-d55571-CASY-sp",
+    "ab-20261130-slot2-d55571-CCL-sp",
+    "ab-20261130-slot2-d55571-CLX-sp",
+    "ab-20261130-slot2-d55571-CMS-sp",
+    "ab-20261130-slot2-d55571-CNP-sp",
+    "ab-20261130-slot2-d55571-CPRT-sp",
+    "ab-20261130-slot2-d55571-CRL-sp",
+    "ab-20261130-slot2-d55571-CTSH-sp",
+    "ab-20261130-slot2-d55571-DBC-bp",
+    "ab-20261130-slot2-d55571-DG-sp",
+    "ab-20261130-slot2-d55571-DHI-sp",
+    "ab-20261130-slot2-d55571-DINO-sp",
+    "ab-20261130-slot2-d55571-DKNG-sp",
+    "ab-20261130-slot2-d55571-DLTR-sp",
+    "ab-20261130-slot2-d55571-DOW-sp",
+    "ab-20261130-slot2-d55571-DT-sp",
+    "ab-20261130-slot2-d55571-EFA-bp",
+    "ab-20261130-slot2-d55571-EFX-sp",
+    "ab-20261130-slot2-d55571-EIX-sp",
+    "ab-20261130-slot2-d55571-EQT-sp",
+    "ab-20261130-slot2-d55571-ETSY-sp",
+    "ab-20261130-slot2-d55571-EXE-sp",
+    "ab-20261130-slot2-d55571-EXPE-sp",
+    "ab-20261130-slot2-d55571-FICO-sp",
+    "ab-20261130-slot2-d55571-FIG-sp",
+    "ab-20261130-slot2-d55571-FIVE-sp",
+    "ab-20261130-slot2-d55571-FLUT-sp",
+    "ab-20261130-slot2-d55571-GIS-sp",
+    "ab-20261130-slot2-d55571-GLD-bp",
+    "ab-20261130-slot2-d55571-HAL-sp",
+    "ab-20261130-slot2-d55571-HALO-sp",
+    "ab-20261130-slot2-d55571-HUBS-sp",
+    "ab-20261130-slot2-d55571-INTU-sp",
+    "ab-20261130-slot2-d55571-KDP-sp",
+    "ab-20261130-slot2-d55571-KHC-sp",
+    "ab-20261130-slot2-d55571-KR-sp",
+    "ab-20261130-slot2-d55571-LULU-sp",
+    "ab-20261130-slot2-d55571-MDB-sp",
+    "ab-20261130-slot2-d55571-MDT-sp",
+    "ab-20261130-slot2-d55571-MLM-sp",
+    "ab-20261130-slot2-d55571-MRNA-sp",
+    "ab-20261130-slot2-d55571-NCLH-sp",
+    "ab-20261130-slot2-d55571-NI-sp",
+    "ab-20261130-slot2-d55571-NKE-sp",
+    "ab-20261130-slot2-d55571-NOW-sp",
+    "ab-20261130-slot2-d55571-NTAP-sp",
+    "ab-20261130-slot2-d55571-NXPI-sp",
+    "ab-20261130-slot2-d55571-OKTA-sp",
+    "ab-20261130-slot2-d55571-OTIS-sp",
+    "ab-20261130-slot2-d55571-P-sp",
+    "ab-20261130-slot2-d55571-PATH-sp",
+    "ab-20261130-slot2-d55571-PCG-sp",
+    "ab-20261130-slot2-d55571-PINS-sp",
+    "ab-20261130-slot2-d55571-PTC-sp",
+    "ab-20261130-slot2-d55571-PYPL-sp",
+    "ab-20261130-slot2-d55571-RBLX-sp",
+    "ab-20261130-slot2-d55571-RBRK-sp",
+    "ab-20261130-slot2-d55571-RIG-sp",
+    "ab-20261130-slot2-d55571-RVTY-sp",
+    "ab-20261130-slot2-d55571-SNPS-sp",
+    "ab-20261130-slot2-d55571-SPY-bp",
+    "ab-20261130-slot2-d55571-TLN-sp",
+    "ab-20261130-slot2-d55571-TOST-sp",
+    "ab-20261130-slot2-d55571-TSLA-sp",
+    "ab-20261130-slot2-d55571-TYL-sp",
+    "ab-20261130-slot2-d55571-ULTA-sp",
+    "ab-20261130-slot2-d55571-UTHR-sp",
+    "ab-20261130-slot2-d55571-VST-sp",
+    "ab-20261130-slot2-d55571-W-sp",
+    "ab-20261130-slot2-d55571-WSM-sp",
+    "ab-20261130-slot2-d55571-ZS-sp",
+    "ab-20261130-slot2-d55571-ZTS-sp"
+   ],
    "sells": [
     "ACN",
     "APA",
@@ -191,7 +276,27 @@
     "ZS",
     "ZTS"
    ],
-   "status": "due",
+   "skipped": [
+    {
+     "collar_pct": 0.05,
+     "current": 154.86,
+     "prior_close": 164.41,
+     "qty": 34.0,
+     "reason": "price 154.8600 is below the original collar limit 156.1900 (prior close 164.4100 - 5.0%): not chasing the gap",
+     "side": "sell",
+     "symbol": "DKS"
+    },
+    {
+     "collar_pct": 0.05,
+     "current": 30.235,
+     "prior_close": 32.15,
+     "qty": 353.0,
+     "reason": "price 30.2350 is below the original collar limit 30.5500 (prior close 32.1500 - 5.0%): not chasing the gap",
+     "side": "sell",
+     "symbol": "HPQ"
+    }
+   ],
+   "status": "submitted",
    "symbols": [
     "AVUV",
     "BIL",
@@ -199,7 +304,8 @@
     "EFA",
     "GLD",
     "SPY"
-   ]
+   ],
+   "why": null
   },
   "reason": "strategy_switch",
   "repair_attempts": 0,
@@ -266,14 +372,41 @@
   },
   "fill_date": "2026-11-30",
   "orders": {
+   "ab-20261130-slot2-d55571-ACN-sp": {
+    "current_price": 235.41,
+    "leg": "p",
+    "limit_price": 234.72,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 241.84,
+    "qty": 189.0,
+    "side": "sell",
+    "symbol": "ACN",
+    "tif": "day"
+   },
    "ab-20261130-slot2-d55571-ACN-sw": {
     "leg": "w",
     "limit_price": 229.75,
     "order_type": "limit",
     "qty": 189.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-ACN-sp",
     "symbol": "ACN",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-APA-sp": {
+    "current_price": 46.735,
+    "leg": "p",
+    "limit_price": 44.4,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 46.1,
+    "qty": 145.0,
+    "side": "sell",
+    "symbol": "APA",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-APA-sw": {
     "leg": "w",
@@ -281,8 +414,22 @@
     "order_type": "limit",
     "qty": 145.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-APA-sp",
     "symbol": "APA",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-AVUV-bp": {
+    "current_price": 119.78999999999999,
+    "leg": "p",
+    "limit_price": 125.77,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 119.9,
+    "qty": 486.283018,
+    "side": "buy",
+    "symbol": "AVUV",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-AVUV-bw": {
     "leg": "w",
@@ -290,8 +437,22 @@
     "order_type": "limit",
     "qty": 35.0,
     "side": "buy",
+    "superseded_by": "ab-20261130-slot2-d55571-AVUV-bp",
     "symbol": "AVUV",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-AWK-sp": {
+    "current_price": 152.89,
+    "leg": "p",
+    "limit_price": 152.51,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 153.76,
+    "qty": 75.0,
+    "side": "sell",
+    "symbol": "AWK",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-AWK-sw": {
     "leg": "w",
@@ -299,8 +460,22 @@
     "order_type": "limit",
     "qty": 75.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-AWK-sp",
     "symbol": "AWK",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-AZO-sp": {
+    "current_price": 3363.39,
+    "leg": "p",
+    "limit_price": 3354.99,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 3399.21,
+    "qty": 6.0,
+    "side": "sell",
+    "symbol": "AZO",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-AZO-sw": {
     "leg": "w",
@@ -308,8 +483,22 @@
     "order_type": "limit",
     "qty": 6.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-AZO-sp",
     "symbol": "AZO",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-BBY-sp": {
+    "current_price": 102.75,
+    "leg": "p",
+    "limit_price": 102.5,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 104.18,
+    "qty": 79.0,
+    "side": "sell",
+    "symbol": "BBY",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-BBY-sw": {
     "leg": "w",
@@ -317,8 +506,22 @@
     "order_type": "limit",
     "qty": 79.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-BBY-sp",
     "symbol": "BBY",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-BIL-bp": {
+    "current_price": 91.67500000000001,
+    "leg": "p",
+    "limit_price": 96.25,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 91.67,
+    "qty": 350.775455,
+    "side": "buy",
+    "symbol": "BIL",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-BIL-bw": {
     "leg": "w",
@@ -326,8 +529,22 @@
     "order_type": "limit",
     "qty": 25.0,
     "side": "buy",
+    "superseded_by": "ab-20261130-slot2-d55571-BIL-bp",
     "symbol": "BIL",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-CASY-sp": {
+    "current_price": 705.085,
+    "leg": "p",
+    "limit_price": 702.8,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 715.02,
+    "qty": 14.0,
+    "side": "sell",
+    "symbol": "CASY",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-CASY-sw": {
     "leg": "w",
@@ -335,8 +552,22 @@
     "order_type": "limit",
     "qty": 14.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-CASY-sp",
     "symbol": "CASY",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-CCL-sp": {
+    "current_price": 28.265,
+    "leg": "p",
+    "limit_price": 26.86,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 28.15,
+    "qty": 497.0,
+    "side": "sell",
+    "symbol": "CCL",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-CCL-sw": {
     "leg": "w",
@@ -344,8 +575,22 @@
     "order_type": "limit",
     "qty": 497.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-CCL-sp",
     "symbol": "CCL",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-CLX-sp": {
+    "current_price": 113.025,
+    "leg": "p",
+    "limit_price": 110.7,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 111.26,
+    "qty": 41.0,
+    "side": "sell",
+    "symbol": "CLX",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-CLX-sw": {
     "leg": "w",
@@ -353,8 +598,22 @@
     "order_type": "limit",
     "qty": 41.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-CLX-sp",
     "symbol": "CLX",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-CMS-sp": {
+    "current_price": 71.475,
+    "leg": "p",
+    "limit_price": 68.21,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 71.8,
+    "qty": 118.0,
+    "side": "sell",
+    "symbol": "CMS",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-CMS-sw": {
     "leg": "w",
@@ -362,8 +621,22 @@
     "order_type": "limit",
     "qty": 118.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-CMS-sp",
     "symbol": "CMS",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-CNP-sp": {
+    "current_price": 40.11,
+    "leg": "p",
+    "limit_price": 40.13,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 40.18,
+    "qty": 73.0,
+    "side": "sell",
+    "symbol": "CNP",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-CNP-sw": {
     "leg": "w",
@@ -371,8 +644,22 @@
     "order_type": "limit",
     "qty": 247.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-CNP-sp",
     "symbol": "CNP",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-CPRT-sp": {
+    "current_price": 32.69,
+    "leg": "p",
+    "limit_price": 31.54,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 33.2,
+    "qty": 340.0,
+    "side": "sell",
+    "symbol": "CPRT",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-CPRT-sw": {
     "leg": "w",
@@ -380,8 +667,22 @@
     "order_type": "limit",
     "qty": 340.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-CPRT-sp",
     "symbol": "CPRT",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-CRL-sp": {
+    "current_price": 352.165,
+    "leg": "p",
+    "limit_price": 351.16,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 337.39,
+    "qty": 20.0,
+    "side": "sell",
+    "symbol": "CRL",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-CRL-sw": {
     "leg": "w",
@@ -389,8 +690,22 @@
     "order_type": "limit",
     "qty": 20.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-CRL-sp",
     "symbol": "CRL",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-CTSH-sp": {
+    "current_price": 60.81,
+    "leg": "p",
+    "limit_price": 62.0,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 63.42,
+    "qty": 171.0,
+    "side": "sell",
+    "symbol": "CTSH",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-CTSH-sw": {
     "leg": "w",
@@ -398,8 +713,22 @@
     "order_type": "limit",
     "qty": 171.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-CTSH-sp",
     "symbol": "CTSH",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-DBC-bp": {
+    "current_price": 29.619999999999997,
+    "leg": "p",
+    "limit_price": 31.02,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 29.55,
+    "qty": 1131.291765,
+    "side": "buy",
+    "symbol": "DBC",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-DBC-bw": {
     "leg": "w",
@@ -407,8 +736,22 @@
     "order_type": "limit",
     "qty": 82.0,
     "side": "buy",
+    "superseded_by": "ab-20261130-slot2-d55571-DBC-bp",
     "symbol": "DBC",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-DG-sp": {
+    "current_price": 138.11,
+    "leg": "p",
+    "limit_price": 137.77,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 138.84,
+    "qty": 81.0,
+    "side": "sell",
+    "symbol": "DG",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-DG-sw": {
     "leg": "w",
@@ -416,8 +759,22 @@
     "order_type": "limit",
     "qty": 81.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-DG-sp",
     "symbol": "DG",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-DHI-sp": {
+    "current_price": 155.58,
+    "leg": "p",
+    "limit_price": 155.2,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 156.8,
+    "qty": 91.0,
+    "side": "sell",
+    "symbol": "DHI",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-DHI-sw": {
     "leg": "w",
@@ -425,8 +782,22 @@
     "order_type": "limit",
     "qty": 102.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-DHI-sp",
     "symbol": "DHI",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-DINO-sp": {
+    "current_price": 88.44,
+    "leg": "p",
+    "limit_price": 88.22,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 86.87,
+    "qty": 68.0,
+    "side": "sell",
+    "symbol": "DINO",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-DINO-sw": {
     "leg": "w",
@@ -434,8 +805,22 @@
     "order_type": "limit",
     "qty": 68.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-DINO-sp",
     "symbol": "DINO",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-DKNG-sp": {
+    "current_price": 17.685000000000002,
+    "leg": "p",
+    "limit_price": 16.94,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 17.83,
+    "qty": 180.0,
+    "side": "sell",
+    "symbol": "DKNG",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-DKNG-sw": {
     "leg": "w",
@@ -443,6 +828,7 @@
     "order_type": "limit",
     "qty": 180.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-DKNG-sp",
     "symbol": "DKNG",
     "tif": "opg"
    },
@@ -455,14 +841,41 @@
     "symbol": "DKS",
     "tif": "opg"
    },
+   "ab-20261130-slot2-d55571-DLTR-sp": {
+    "current_price": 148.18,
+    "leg": "p",
+    "limit_price": 147.81,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 148.53,
+    "qty": 69.0,
+    "side": "sell",
+    "symbol": "DLTR",
+    "tif": "day"
+   },
    "ab-20261130-slot2-d55571-DLTR-sw": {
     "leg": "w",
     "limit_price": 141.11,
     "order_type": "limit",
     "qty": 69.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-DLTR-sp",
     "symbol": "DLTR",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-DOW-sp": {
+    "current_price": 30.125,
+    "leg": "p",
+    "limit_price": 30.07,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 29.85,
+    "qty": 279.0,
+    "side": "sell",
+    "symbol": "DOW",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-DOW-sw": {
     "leg": "w",
@@ -470,8 +883,22 @@
     "order_type": "limit",
     "qty": 279.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-DOW-sp",
     "symbol": "DOW",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-DT-sp": {
+    "current_price": 46.51,
+    "leg": "p",
+    "limit_price": 45.08,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 47.45,
+    "qty": 116.0,
+    "side": "sell",
+    "symbol": "DT",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-DT-sw": {
     "leg": "w",
@@ -479,8 +906,22 @@
     "order_type": "limit",
     "qty": 116.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-DT-sp",
     "symbol": "DT",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-EFA-bp": {
+    "current_price": 100.445,
+    "leg": "p",
+    "limit_price": 105.46,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 100.52,
+    "qty": 523.813338,
+    "side": "buy",
+    "symbol": "EFA",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-EFA-bw": {
     "leg": "w",
@@ -488,8 +929,22 @@
     "order_type": "limit",
     "qty": 38.0,
     "side": "buy",
+    "superseded_by": "ab-20261130-slot2-d55571-EFA-bp",
     "symbol": "EFA",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-EFX-sp": {
+    "current_price": 182.0,
+    "leg": "p",
+    "limit_price": 181.55,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 185.45,
+    "qty": 42.0,
+    "side": "sell",
+    "symbol": "EFX",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-EFX-sw": {
     "leg": "w",
@@ -497,8 +952,22 @@
     "order_type": "limit",
     "qty": 42.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-EFX-sp",
     "symbol": "EFX",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-EIX-sp": {
+    "current_price": 63.33,
+    "leg": "p",
+    "limit_price": 63.18,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 63.53,
+    "qty": 144.0,
+    "side": "sell",
+    "symbol": "EIX",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-EIX-sw": {
     "leg": "w",
@@ -506,8 +975,22 @@
     "order_type": "limit",
     "qty": 144.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-EIX-sp",
     "symbol": "EIX",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-EQT-sp": {
+    "current_price": 51.78,
+    "leg": "p",
+    "limit_price": 49.27,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 51.86,
+    "qty": 240.0,
+    "side": "sell",
+    "symbol": "EQT",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-EQT-sw": {
     "leg": "w",
@@ -515,8 +998,22 @@
     "order_type": "limit",
     "qty": 240.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-EQT-sp",
     "symbol": "EQT",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-ETSY-sp": {
+    "current_price": 76.56,
+    "leg": "p",
+    "limit_price": 77.86,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 79.49,
+    "qty": 33.0,
+    "side": "sell",
+    "symbol": "ETSY",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-ETSY-sw": {
     "leg": "w",
@@ -524,8 +1021,22 @@
     "order_type": "limit",
     "qty": 33.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-ETSY-sp",
     "symbol": "ETSY",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-EXE-sp": {
+    "current_price": 87.16999999999999,
+    "leg": "p",
+    "limit_price": 86.58,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 87.45,
+    "qty": 89.0,
+    "side": "sell",
+    "symbol": "EXE",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-EXE-sw": {
     "leg": "w",
@@ -533,8 +1044,22 @@
     "order_type": "limit",
     "qty": 89.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-EXE-sp",
     "symbol": "EXE",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-EXPE-sp": {
+    "current_price": 241.01,
+    "leg": "p",
+    "limit_price": 240.41,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 246.62,
+    "qty": 43.0,
+    "side": "sell",
+    "symbol": "EXPE",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-EXPE-sw": {
     "leg": "w",
@@ -542,8 +1067,22 @@
     "order_type": "limit",
     "qty": 43.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-EXPE-sp",
     "symbol": "EXPE",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-FICO-sp": {
+    "current_price": 697.405,
+    "leg": "p",
+    "limit_price": 692.02,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 708.57,
+    "qty": 8.0,
+    "side": "sell",
+    "symbol": "FICO",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-FICO-sw": {
     "leg": "w",
@@ -551,8 +1090,22 @@
     "order_type": "limit",
     "qty": 8.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-FICO-sp",
     "symbol": "FICO",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-FIG-sp": {
+    "current_price": 17.44,
+    "leg": "p",
+    "limit_price": 16.85,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 17.73,
+    "qty": 195.0,
+    "side": "sell",
+    "symbol": "FIG",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-FIG-sw": {
     "leg": "w",
@@ -560,8 +1113,22 @@
     "order_type": "limit",
     "qty": 195.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-FIG-sp",
     "symbol": "FIG",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-FIVE-sp": {
+    "current_price": 215.69,
+    "leg": "p",
+    "limit_price": 215.16,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 215.14,
+    "qty": 21.0,
+    "side": "sell",
+    "symbol": "FIVE",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-FIVE-sw": {
     "leg": "w",
@@ -569,8 +1136,22 @@
     "order_type": "limit",
     "qty": 21.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-FIVE-sp",
     "symbol": "FIVE",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-FLUT-sp": {
+    "current_price": 70.045,
+    "leg": "p",
+    "limit_price": 69.87,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 71.43,
+    "qty": 62.0,
+    "side": "sell",
+    "symbol": "FLUT",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-FLUT-sw": {
     "leg": "w",
@@ -578,8 +1159,22 @@
     "order_type": "limit",
     "qty": 62.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-FLUT-sp",
     "symbol": "FLUT",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-GIS-sp": {
+    "current_price": 34.510000000000005,
+    "leg": "p",
+    "limit_price": 34.06,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 35.85,
+    "qty": 162.0,
+    "side": "sell",
+    "symbol": "GIS",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-GIS-sw": {
     "leg": "w",
@@ -587,8 +1182,22 @@
     "order_type": "limit",
     "qty": 201.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-GIS-sp",
     "symbol": "GIS",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-GLD-bp": {
+    "current_price": 331.67499999999995,
+    "leg": "p",
+    "limit_price": 348.25,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 334.4,
+    "qty": 520.289711,
+    "side": "buy",
+    "symbol": "GLD",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-GLD-bw": {
     "leg": "w",
@@ -596,8 +1205,22 @@
     "order_type": "limit",
     "qty": 37.0,
     "side": "buy",
+    "superseded_by": "ab-20261130-slot2-d55571-GLD-bp",
     "symbol": "GLD",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-HAL-sp": {
+    "current_price": 32.965,
+    "leg": "p",
+    "limit_price": 32.71,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 32.39,
+    "qty": 330.0,
+    "side": "sell",
+    "symbol": "HAL",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-HAL-sw": {
     "leg": "w",
@@ -605,8 +1228,22 @@
     "order_type": "limit",
     "qty": 330.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-HAL-sp",
     "symbol": "HAL",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-HALO-sp": {
+    "current_price": 94.705,
+    "leg": "p",
+    "limit_price": 94.47,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 94.8,
+    "qty": 41.0,
+    "side": "sell",
+    "symbol": "HALO",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-HALO-sw": {
     "leg": "w",
@@ -614,6 +1251,7 @@
     "order_type": "limit",
     "qty": 45.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-HALO-sp",
     "symbol": "HALO",
     "tif": "opg"
    },
@@ -626,14 +1264,41 @@
     "symbol": "HPQ",
     "tif": "opg"
    },
+   "ab-20261130-slot2-d55571-HUBS-sp": {
+    "current_price": 199.52,
+    "leg": "p",
+    "limit_price": 199.03,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 207.45,
+    "qty": 19.0,
+    "side": "sell",
+    "symbol": "HUBS",
+    "tif": "day"
+   },
    "ab-20261130-slot2-d55571-HUBS-sw": {
     "leg": "w",
     "limit_price": 197.08,
     "order_type": "limit",
     "qty": 19.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-HUBS-sp",
     "symbol": "HUBS",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-INTU-sp": {
+    "current_price": 266.59,
+    "leg": "p",
+    "limit_price": 265.93,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 271.94,
+    "qty": 101.0,
+    "side": "sell",
+    "symbol": "INTU",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-INTU-sw": {
     "leg": "w",
@@ -641,8 +1306,22 @@
     "order_type": "limit",
     "qty": 101.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-INTU-sp",
     "symbol": "INTU",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-KDP-sp": {
+    "current_price": 34.745,
+    "leg": "p",
+    "limit_price": 33.68,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 35.45,
+    "qty": 503.0,
+    "side": "sell",
+    "symbol": "KDP",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-KDP-sw": {
     "leg": "w",
@@ -650,8 +1329,22 @@
     "order_type": "limit",
     "qty": 503.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-KDP-sp",
     "symbol": "KDP",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-KHC-sp": {
+    "current_price": 25.979999999999997,
+    "leg": "p",
+    "limit_price": 25.17,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 26.49,
+    "qty": 440.0,
+    "side": "sell",
+    "symbol": "KHC",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-KHC-sw": {
     "leg": "w",
@@ -659,6 +1352,7 @@
     "order_type": "limit",
     "qty": 440.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-KHC-sp",
     "symbol": "KHC",
     "tif": "opg"
    },
@@ -671,14 +1365,41 @@
     "symbol": "KMB",
     "tif": "opg"
    },
+   "ab-20261130-slot2-d55571-KR-sp": {
+    "current_price": 66.72999999999999,
+    "leg": "p",
+    "limit_price": 67.89,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 69.36,
+    "qty": 224.0,
+    "side": "sell",
+    "symbol": "KR",
+    "tif": "day"
+   },
    "ab-20261130-slot2-d55571-KR-sw": {
     "leg": "w",
     "limit_price": 65.9,
     "order_type": "limit",
     "qty": 224.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-KR-sp",
     "symbol": "KR",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-LULU-sp": {
+    "current_price": 103.515,
+    "leg": "p",
+    "limit_price": 103.93,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 108.01,
+    "qty": 42.0,
+    "side": "sell",
+    "symbol": "LULU",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-LULU-sw": {
     "leg": "w",
@@ -686,8 +1407,22 @@
     "order_type": "limit",
     "qty": 42.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-LULU-sp",
     "symbol": "LULU",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-MDB-sp": {
+    "current_price": 322.29499999999996,
+    "leg": "p",
+    "limit_price": 322.84,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 320.12,
+    "qty": 32.0,
+    "side": "sell",
+    "symbol": "MDB",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-MDB-sw": {
     "leg": "w",
@@ -695,8 +1430,22 @@
     "order_type": "limit",
     "qty": 32.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-MDB-sp",
     "symbol": "MDB",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-MDT-sp": {
+    "current_price": 93.955,
+    "leg": "p",
+    "limit_price": 90.64,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 95.41,
+    "qty": 472.0,
+    "side": "sell",
+    "symbol": "MDT",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-MDT-sw": {
     "leg": "w",
@@ -704,8 +1453,22 @@
     "order_type": "limit",
     "qty": 472.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-MDT-sp",
     "symbol": "MDT",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-MLM-sp": {
+    "current_price": 542.5,
+    "leg": "p",
+    "limit_price": 541.15,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 542.57,
+    "qty": 22.0,
+    "side": "sell",
+    "symbol": "MLM",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-MLM-sw": {
     "leg": "w",
@@ -713,8 +1476,22 @@
     "order_type": "limit",
     "qty": 22.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-MLM-sp",
     "symbol": "MLM",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-MRNA-sp": {
+    "current_price": 242.255,
+    "leg": "p",
+    "limit_price": 239.65,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 228.64,
+    "qty": 133.0,
+    "side": "sell",
+    "symbol": "MRNA",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-MRNA-sw": {
     "leg": "w",
@@ -722,8 +1499,22 @@
     "order_type": "limit",
     "qty": 133.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-MRNA-sp",
     "symbol": "MRNA",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-NCLH-sp": {
+    "current_price": 16.915,
+    "leg": "p",
+    "limit_price": 16.13,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 16.97,
+    "qty": 170.0,
+    "side": "sell",
+    "symbol": "NCLH",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-NCLH-sw": {
     "leg": "w",
@@ -731,8 +1522,22 @@
     "order_type": "limit",
     "qty": 170.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-NCLH-sp",
     "symbol": "NCLH",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-NI-sp": {
+    "current_price": 45.175,
+    "leg": "p",
+    "limit_price": 42.94,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 45.2,
+    "qty": 181.0,
+    "side": "sell",
+    "symbol": "NI",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-NI-sw": {
     "leg": "w",
@@ -740,8 +1545,22 @@
     "order_type": "limit",
     "qty": 181.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-NI-sp",
     "symbol": "NI",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-NKE-sp": {
+    "current_price": 36.150000000000006,
+    "leg": "p",
+    "limit_price": 35.46,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 37.32,
+    "qty": 557.0,
+    "side": "sell",
+    "symbol": "NKE",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-NKE-sw": {
     "leg": "w",
@@ -749,8 +1568,22 @@
     "order_type": "limit",
     "qty": 557.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-NKE-sp",
     "symbol": "NKE",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-NOW-sp": {
+    "current_price": 90.26,
+    "leg": "p",
+    "limit_price": 90.04,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 92.8,
+    "qty": 361.0,
+    "side": "sell",
+    "symbol": "NOW",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-NOW-sw": {
     "leg": "w",
@@ -758,8 +1591,22 @@
     "order_type": "limit",
     "qty": 391.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-NOW-sp",
     "symbol": "NOW",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-NTAP-sp": {
+    "current_price": 174.075,
+    "leg": "p",
+    "limit_price": 165.38,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 172.67,
+    "qty": 78.0,
+    "side": "sell",
+    "symbol": "NTAP",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-NTAP-sw": {
     "leg": "w",
@@ -767,8 +1614,22 @@
     "order_type": "limit",
     "qty": 78.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-NTAP-sp",
     "symbol": "NTAP",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-NXPI-sp": {
+    "current_price": 252.95499999999998,
+    "leg": "p",
+    "limit_price": 251.29,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 253.19,
+    "qty": 96.0,
+    "side": "sell",
+    "symbol": "NXPI",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-NXPI-sw": {
     "leg": "w",
@@ -776,8 +1637,22 @@
     "order_type": "limit",
     "qty": 96.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-NXPI-sp",
     "symbol": "NXPI",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-OKTA-sp": {
+    "current_price": 213.145,
+    "leg": "p",
+    "limit_price": 211.14,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 207.46,
+    "qty": 74.0,
+    "side": "sell",
+    "symbol": "OKTA",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-OKTA-sw": {
     "leg": "w",
@@ -785,8 +1660,22 @@
     "order_type": "limit",
     "qty": 74.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-OKTA-sp",
     "symbol": "OKTA",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-OTIS-sp": {
+    "current_price": 78.64500000000001,
+    "leg": "p",
+    "limit_price": 78.71,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 79.5,
+    "qty": 139.0,
+    "side": "sell",
+    "symbol": "OTIS",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-OTIS-sw": {
     "leg": "w",
@@ -794,8 +1683,22 @@
     "order_type": "limit",
     "qty": 139.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-OTIS-sp",
     "symbol": "OTIS",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-P-sp": {
+    "current_price": 106.87,
+    "leg": "p",
+    "limit_price": 101.53,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 101.46,
+    "qty": 136.0,
+    "side": "sell",
+    "symbol": "P",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-P-sw": {
     "leg": "w",
@@ -803,8 +1706,22 @@
     "order_type": "limit",
     "qty": 136.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-P-sp",
     "symbol": "P",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-PATH-sp": {
+    "current_price": 12.309999999999999,
+    "leg": "p",
+    "limit_price": 12.02,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 12.65,
+    "qty": 203.0,
+    "side": "sell",
+    "symbol": "PATH",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-PATH-sw": {
     "leg": "w",
@@ -812,8 +1729,22 @@
     "order_type": "limit",
     "qty": 203.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-PATH-sp",
     "symbol": "PATH",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-PCG-sp": {
+    "current_price": 14.445,
+    "leg": "p",
+    "limit_price": 13.73,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 14.43,
+    "qty": 1011.0,
+    "side": "sell",
+    "symbol": "PCG",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-PCG-sw": {
     "leg": "w",
@@ -821,8 +1752,22 @@
     "order_type": "limit",
     "qty": 1011.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-PCG-sp",
     "symbol": "PCG",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-PINS-sp": {
+    "current_price": 19.955,
+    "leg": "p",
+    "limit_price": 19.31,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 20.32,
+    "qty": 205.0,
+    "side": "sell",
+    "symbol": "PINS",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-PINS-sw": {
     "leg": "w",
@@ -830,8 +1775,22 @@
     "order_type": "limit",
     "qty": 205.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-PINS-sp",
     "symbol": "PINS",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-PTC-sp": {
+    "current_price": 196.82,
+    "leg": "p",
+    "limit_price": 196.33,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 196.85,
+    "qty": 43.0,
+    "side": "sell",
+    "symbol": "PTC",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-PTC-sw": {
     "leg": "w",
@@ -839,8 +1798,22 @@
     "order_type": "limit",
     "qty": 43.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-PTC-sp",
     "symbol": "PTC",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-PYPL-sp": {
+    "current_price": 58.56,
+    "leg": "p",
+    "limit_price": 58.34,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 59.14,
+    "qty": 312.0,
+    "side": "sell",
+    "symbol": "PYPL",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-PYPL-sw": {
     "leg": "w",
@@ -848,8 +1821,22 @@
     "order_type": "limit",
     "qty": 312.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-PYPL-sp",
     "symbol": "PYPL",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-RBLX-sp": {
+    "current_price": 58.05,
+    "leg": "p",
+    "limit_price": 57.91,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 57.38,
+    "qty": 242.0,
+    "side": "sell",
+    "symbol": "RBLX",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-RBLX-sw": {
     "leg": "w",
@@ -857,8 +1844,22 @@
     "order_type": "limit",
     "qty": 242.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-RBLX-sp",
     "symbol": "RBLX",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-RBRK-sp": {
+    "current_price": 115.22999999999999,
+    "leg": "p",
+    "limit_price": 109.47,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 112.89,
+    "qty": 2.0,
+    "side": "sell",
+    "symbol": "RBRK",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-RBRK-sw": {
     "leg": "w",
@@ -866,8 +1867,22 @@
     "order_type": "limit",
     "qty": 84.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-RBRK-sp",
     "symbol": "RBRK",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-RIG-sp": {
+    "current_price": 5.235,
+    "leg": "p",
+    "limit_price": 4.98,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 5.18,
+    "qty": 474.0,
+    "side": "sell",
+    "symbol": "RIG",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-RIG-sw": {
     "leg": "w",
@@ -875,8 +1890,22 @@
     "order_type": "limit",
     "qty": 474.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-RIG-sp",
     "symbol": "RIG",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-RVTY-sp": {
+    "current_price": 152.79,
+    "leg": "p",
+    "limit_price": 152.94,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 151.27,
+    "qty": 40.0,
+    "side": "sell",
+    "symbol": "RVTY",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-RVTY-sw": {
     "leg": "w",
@@ -884,8 +1913,22 @@
     "order_type": "limit",
     "qty": 40.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-RVTY-sp",
     "symbol": "RVTY",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-SNPS-sp": {
+    "current_price": 425.42499999999995,
+    "leg": "p",
+    "limit_price": 404.16,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 420.07,
+    "qty": 73.0,
+    "side": "sell",
+    "symbol": "SNPS",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-SNPS-sw": {
     "leg": "w",
@@ -893,8 +1936,22 @@
     "order_type": "limit",
     "qty": 73.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-SNPS-sp",
     "symbol": "SNPS",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-SPY-bp": {
+    "current_price": 731.75,
+    "leg": "p",
+    "limit_price": 764.73,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 728.32,
+    "qty": 240.163666,
+    "side": "buy",
+    "symbol": "SPY",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-SPY-bw": {
     "leg": "w",
@@ -902,8 +1959,22 @@
     "order_type": "limit",
     "qty": 17.0,
     "side": "buy",
+    "superseded_by": "ab-20261130-slot2-d55571-SPY-bp",
     "symbol": "SPY",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-TLN-sp": {
+    "current_price": 369.71,
+    "leg": "p",
+    "limit_price": 368.79,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 359.64,
+    "qty": 17.0,
+    "side": "sell",
+    "symbol": "TLN",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-TLN-sw": {
     "leg": "w",
@@ -911,8 +1982,22 @@
     "order_type": "limit",
     "qty": 17.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-TLN-sp",
     "symbol": "TLN",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-TOST-sp": {
+    "current_price": 34.115,
+    "leg": "p",
+    "limit_price": 32.94,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 34.67,
+    "qty": 208.0,
+    "side": "sell",
+    "symbol": "TOST",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-TOST-sw": {
     "leg": "w",
@@ -920,8 +2005,22 @@
     "order_type": "limit",
     "qty": 208.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-TOST-sp",
     "symbol": "TOST",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-TSLA-sp": {
+    "current_price": 408.54499999999996,
+    "leg": "p",
+    "limit_price": 408.93,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 400.0,
+    "qty": 131.0,
+    "side": "sell",
+    "symbol": "TSLA",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-TSLA-sw": {
     "leg": "w",
@@ -929,8 +2028,22 @@
     "order_type": "limit",
     "qty": 131.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-TSLA-sp",
     "symbol": "TSLA",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-TYL-sp": {
+    "current_price": 419.625,
+    "leg": "p",
+    "limit_price": 412.28,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 422.47,
+    "qty": 17.0,
+    "side": "sell",
+    "symbol": "TYL",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-TYL-sw": {
     "leg": "w",
@@ -938,8 +2051,22 @@
     "order_type": "limit",
     "qty": 17.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-TYL-sp",
     "symbol": "TYL",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-ULTA-sp": {
+    "current_price": 648.61,
+    "leg": "p",
+    "limit_price": 646.99,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 642.5,
+    "qty": 16.0,
+    "side": "sell",
+    "symbol": "ULTA",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-ULTA-sw": {
     "leg": "w",
@@ -947,8 +2074,22 @@
     "order_type": "limit",
     "qty": 16.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-ULTA-sp",
     "symbol": "ULTA",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-UTHR-sp": {
+    "current_price": 589.48,
+    "leg": "p",
+    "limit_price": 588.01,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 597.72,
+    "qty": 16.0,
+    "side": "sell",
+    "symbol": "UTHR",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-UTHR-sw": {
     "leg": "w",
@@ -956,8 +2097,22 @@
     "order_type": "limit",
     "qty": 16.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-UTHR-sp",
     "symbol": "UTHR",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-VST-sp": {
+    "current_price": 128.755,
+    "leg": "p",
+    "limit_price": 126.0,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 122.65,
+    "qty": 150.0,
+    "side": "sell",
+    "symbol": "VST",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-VST-sw": {
     "leg": "w",
@@ -965,8 +2120,22 @@
     "order_type": "limit",
     "qty": 150.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-VST-sp",
     "symbol": "VST",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-W-sp": {
+    "current_price": 97.0,
+    "leg": "p",
+    "limit_price": 96.76,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 98.7,
+    "qty": 51.0,
+    "side": "sell",
+    "symbol": "W",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-W-sw": {
     "leg": "w",
@@ -974,8 +2143,22 @@
     "order_type": "limit",
     "qty": 51.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-W-sp",
     "symbol": "W",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-WSM-sp": {
+    "current_price": 210.455,
+    "leg": "p",
+    "limit_price": 209.93,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 212.86,
+    "qty": 43.0,
+    "side": "sell",
+    "symbol": "WSM",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-WSM-sw": {
     "leg": "w",
@@ -983,8 +2166,22 @@
     "order_type": "limit",
     "qty": 43.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-WSM-sp",
     "symbol": "WSM",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-ZS-sp": {
+    "current_price": 247.38,
+    "leg": "p",
+    "limit_price": 246.77,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 239.49,
+    "qty": 65.0,
+    "side": "sell",
+    "symbol": "ZS",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-ZS-sw": {
     "leg": "w",
@@ -992,8 +2189,22 @@
     "order_type": "limit",
     "qty": 65.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-ZS-sp",
     "symbol": "ZS",
     "tif": "opg"
+   },
+   "ab-20261130-slot2-d55571-ZTS-sp": {
+    "current_price": 81.61,
+    "leg": "p",
+    "limit_price": 81.41,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 82.45,
+    "qty": 158.0,
+    "side": "sell",
+    "symbol": "ZTS",
+    "tif": "day"
    },
    "ab-20261130-slot2-d55571-ZTS-sw": {
     "leg": "w",
@@ -1001,6 +2212,7 @@
     "order_type": "limit",
     "qty": 158.0,
     "side": "sell",
+    "superseded_by": "ab-20261130-slot2-d55571-ZTS-sp",
     "symbol": "ZTS",
     "tif": "opg"
    }
