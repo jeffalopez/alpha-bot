@@ -256,13 +256,13 @@ his terms are recorded in Decisions 2026-11-19 (start $1k, add by proof, leverag
 
 ### Forward exam and go-live
 
-- [ ] **By 2026-12-08: check daily bars after 23/5 trading starts (Sun 12-06)** (scout 2026-11-29): for the first
-  sessions after 12-06, compare Alpaca's daily-bar open/close for SPY, QQQ, IWM, TLT with the official 09:30 open and
-  official close. If the bar open picks up a night (Form T) print, fix the bar source before any decision or simulator
-  reads it (engine, virtual runner, labs, event log). Detail: docs/BACKLOG_LATER.md (Ops).
-- [ ] **GE 10-Q 0000040545-26-000064 (filed 2026-10-20) extracts no sections** (AI-analyst catch-up 2026-11-29): MD&A and
-  risk factors came back empty, so it is skipped forever. Check `data/edgar_filings` section parsing on this filing;
-  if it's a parser gap, fix and let the next run score it (no prereg change; late rows are reported as late).
+- [ ] **By 2026-12-09: verify the 23/5 daily-bar guard on its first sessions (Mon 12-07, Tue 12-08)** (built
+  2026-11-30, `monitor/bar_guard.py`): read each slot's `reports/monitor/<slot>/bar_guard.csv` on `paper-reports`
+  (rows for 12-07 and 12-08, SPY/QQQ/IWM/TLT + held). Pass = every row `ok` (0.0 bp: Alpaca's daily open equals the
+  first trade after 09:30 that its condition rules allow; 140/140 pre-launch). Any `daily_bar_23x5` alert: read the
+  rows; if it says SYSTEMATIC, set `ALPHA_BOT_DAILY_OPEN_SOURCE=regular` for the engine and log a Decision. Also
+  confirm 23/5 actually launched (SIP readiness; else 24X-only from 2027-01-24 and recheck then). Daily-lab
+  `auction_bars` (`data/daylab_data.py`) don't read the flag: patch them too if it is ever turned on.
 
 - [ ] **Weekly maintenance review: slot checkpoints.** Run `PYTHONPATH=src .venv/bin/python scripts/slot_checkpoints.py`
   (read-only); copy each slot's "verdict if today" into the weekly review. Act only on a checkpoint verdict, at the next
@@ -340,6 +340,7 @@ Moved there on 2026-11-12: post-open 09:42 dispatch, weekly review 11-06, late-c
 (2), pre-flight L1/L3, sector cap, live-inputs price cache: decided (Decisions 2026-11-18).
 Moved there on 2026-11-18: fixed Known Bugs (weekly-report dates, budget-RED releases, lab close entries, wide IEX quotes, EW band/DEEPHIST, monitor date pin).
 Also 2026-11-18 (size cap): vector cap property, XLF/EWA bar patches, E-13D forward prereg, CAR delisting haircut, FWD-FED-1 lag note.
+
 
 [h10]: ./docs/history/done-2026-10.md
 [h11]: ./docs/history/done-2026-11.md

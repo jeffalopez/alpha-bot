@@ -58,6 +58,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `data/panel_fixes.py` | Research-only data fixes `dq1` for the Alpaca universe panels (ticker handoffs, late-print closes confirmed by Yahoo, spin-offs/stock dividends … |
 | `data/delisted.py` | Dead US tickers from SEC Form 3/4/5 data to close the survivorship gap (`v2` universe). |
 | `data/minute.py` | `MinuteBars`: 1-minute SIP bars, regular session from Alpaca's calendar, DEV only. |
+| `data/session_bars.py` | 23/5 guard: daily open rebuilt from the SIP trade tape by Alpaca's condition rules; fix flag `ALPHA_BOT_DAILY_OPEN_SOURCE=regular` (off). |
 | `data/longhist.py` | Pre-2016 daily history (Yahoo total return, FRED DTB3 as `CASH`, VIXCLS as `VIX`); `long_panels`. |
 | `data/deephist.py` | 1926/1954/1962→2022 monthly proxies (French market, DGS10 par bonds, gold, T-bills) for the deep-history check. |
 | `data/levered.py` | Leveraged-ETF series for R7-1: synthetic daily-reset funds spliced onto actual fund bars. |
@@ -233,6 +234,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `monitor/bands.py` | Expected-range bands: where each slot's live metrics sit vs its pre-2023 bootstrap fan. |
 | `monitor/paper_adjust.py` | Paper-vs-live measurement for every slot (observation only) … |
 | `monitor/crosscheck.py` | LOG check `data_crosscheck`: held symbols vs Yahoo after the close (≤ 20 s), `reports/monitor/<slot>/crosscheck.csv`. |
+| `monitor/bar_guard.py` | LOG check `daily_bar_23x5` from 2026-12-07: daily open vs trade-tape open (SPY/QQQ/IWM/TLT + held), `reports/monitor/<slot>/bar_guard.csv`. |
 
 **Ops (`ops/`)**: standard library only; runs inside Actions or launchd.
 

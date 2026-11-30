@@ -1,6 +1,6 @@
 # Intraday: auction fills, overnight drift, flow effects (literature)
 
-> **Last reviewed:** 2026-11-29 (weekly scout: 23/5 trading, 0DTE gamma, paper fill readout) · **Re-verify by:** 2027-01-31 (Alpaca order rules; 23/5 launch status); academic findings yearly
+> **Last reviewed:** 2026-11-30 (Alpaca bar aggregation vs 23/5; 11-29 scout: 23/5 trading, 0DTE gamma, paper fill readout) · **Re-verify by:** 2027-01-31 (Alpaca order rules; 23/5 launch status); academic findings yearly
 > **Grade summary:** B mostly; audit: the overnight drift has about vanished since 2021 (by its authors' account)
 > **Related slots:** slot4 and slot7 day-trade labs
 > Part of the research knowledge base: read [RESEARCH.md](../../RESEARCH.md) first; conventions in [research/README.md](../README.md).
@@ -144,6 +144,20 @@ readable, so the grade is **C** by the abstract-only rule) · for queue entry `t
      volume field may now include night trades; our fill_realism `auction_px` reads the official open/close, so it
      is safe if Alpaca keeps the Form T exclusion); (b) the overnight drift (item 2) is now partly tradable
      continuously, which more likely erodes than adds to the remaining close→open premium. No change needed now.
+   - **Alpaca bar aggregation (fresh read 2026-11-30, [Alpaca market-data FAQ](https://docs.alpaca.markets/docs/market-data-faq)) [A for Alpaca's
+     rules, A for our own baseline]:** bars are built from SIP trades by condition code; the trade's SIP timestamp is
+     truncated to the New York day for daily bars. `T` (extended hours, which is how Form T night prints come) adds
+     to daily **volume** but sets neither daily open/close nor high/low; *minute* bars do use `T` trades. `U`, `I`
+     (odd lot), `Q`/`M` (official open/close markers), `H`, `C`, `N`, `R`, `V`, `W`, `7` never set the open; `Z`,
+     `4`, `P`, `G` set daily high/low (open/close only as the day's first trade), which is why a daily high can sit
+     above the 09:30–16:00 minute range (NVDA 2026-11-17: 46 bp, a non-minute print). So the 1-min 09:30 open is
+     **not** a valid reference: its first trade is often a `T`-flagged print in the first ms of 09:30 (MSFT 11-24:
+     minute 490.79 vs daily 490.13, the first `@` round lot; the Nasdaq cross, 490.17, came 1.6 s later). Rebuilt
+     from the trade tape with these rules, the daily open matched exactly on 140/140 symbol-days (20 symbols,
+     11-17…11-27). **For the bot:** by Alpaca's rules night prints can't move the daily open/high/low/close; the
+     monitor's `daily_bar_23x5` check (`monitor/bar_guard.py`) verifies it from 12-07, with a default-off fix flag
+     (`ALPHA_BOT_DAILY_OPEN_SOURCE=regular`, `data/session_bars.py`). Side effect to expect: 21:00–24:00 night
+     volume lands on that *calendar* day's bar (Alpaca dates by timestamp), not the SIP's next trade date.
 2. **0DTE options dampen, not amplify, intraday S&P moves** (Adams et al., "Do S&P500 Options Increase Market
    Volatility? Evidence from 0DTEs", SSRN 5641974, working paper) [C: read via Quantpedia's summary, SSRN blocked].
    Realized S&P vol ≈ 60 bp annualized lower on 0DTE days (pre-2022 Tue/Thu identification); market makers stay net

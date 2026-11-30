@@ -28,11 +28,12 @@ None open (the last one, own-research audit (e) `validation spa --window`, done 
 
 ### Ops, monitoring and workflows
 
-- [ ] **23/5 bar check after 2026-12-06 (scout 2026-11-29, research/topics/intraday-literature.md):** forward-only,
-      no orders, no trial. For the first 10 sessions after the night session starts, compare Alpaca SIP daily bars
-      (open, close, volume) for SPY/QQQ/IWM/TLT with the 1-min 09:30 open and the official 16:00 close; pass if the
-      open/close match within 0.5 bp as before (volume may differ: Form T night trades count in consolidated volume).
-      If a bar's open moves to a night print, fix the bar source before any daily decision reads it.
+- [ ] **23/5 bar check after 2026-12-06 (scout 2026-11-29, research/topics/intraday-literature.md):** automated
+      2026-11-30 as the monitor's `daily_bar_23x5` LOG check (`monitor/bar_guard.py`, every session from 12-07;
+      first-sessions verification in ISSUES.md). It compares the daily open with the trade-tape open, not the 1-min
+      09:30 open (minute bars include `T` prints; that reference was up to 13 bp off pre-launch). Not automated: the
+      close (Alpaca's daily close also skips `T`; a close check needs the 16:00 trade tape, ~10x the trades) and
+      volume (Form T night trades are meant to add to it). Revisit only if the open check ever fires.
 - [ ] **Paper vs live follow-ups** (`monitor/paper_adjust.py`, 2026-11-02): (1) confirm on the first pay dates that
   paper credits nothing (`/v2/account/activities?activity_types=DIV`: AWK slot2 pay 12-01, BIL slots 1/8 ≈ 12-04) and
   that the ledgers accrued them; (2) ✅ decided 11-03 (Done log, `execution/corpactions.py`); left: on the first real

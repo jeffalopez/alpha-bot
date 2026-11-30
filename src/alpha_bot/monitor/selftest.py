@@ -49,6 +49,7 @@ TRADING_CRITICAL: frozenset[str] = frozenset({
     # data/live*
     "tests/test_live_inputs.py", "tests/test_live_inputs_prices.py", "tests/test_form4_live.py",
     "tests/test_cache_format.py",       # the cache-format guard the live data layer runs on every open (M8)
+    "tests/test_bar_guard.py",          # 23/5 daily-open fix flag in data/live (default off) + monitor guard
     # monitor tiers / flags / run
     "tests/test_monitor.py", "tests/test_chaos_monitor.py", "tests/test_monitor_cli.py",
     "tests/property/test_prop_monitor.py",
