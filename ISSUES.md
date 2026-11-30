@@ -22,6 +22,14 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 
 ## 📌 Decisions made
 
+- 2026-11-30: **FWD-LEAN registered** (Claude; [prereg](research/prereg/fwd_lean_2026-11.md), committed before the ledger;
+  draft deleted): virtual `fwd_lean_sb3` = `sb3_superbot`'s exact spec with only `funds` = UPRO ×3, TMF ×3, UGL ×2 (EFA,
+  IEF held 1×; EFO, TYD dropped). Zero new code (`CoreGrowth` `funds` param). Day 0 = the 2026-12-31 close (first fill
+  2027-01-04 open); looks at sessions 252 (KILL only, ≈ 2028-01) and 504 (verdict, ≈ 2029-01): non-inferiority vs SB-3
+  (NW t vs a −1.0 pp/yr margin ≥ 1.28), cap share ≤ 15%, DD ≤ SB-3's + 2 pp, fresh audit. A PASS only sets SB-3's
+  vehicle set for live sizes where EFO/TYD block it. Cost ≈ 1–3 s/day in the virtual job (dry run: 5 s CPU for 20
+  sessions incl. a 1400-day warm-up); no orders, no slot change, no data/LLM spend.
+
 - 2026-11-30: **Beat-SPY levers research pass (Claude; fresh search, [topic](research/topics/beat-spy-levers-2026-11.md)):** no
   2023–26 source gives an A-grade return lever for SB-3/R7-1/core/B1. Best bets are small: liquid-only leveraged legs
   (drop EFO/TYD; A facts, B effect) and a dynamic-speed trend sleeve (Goulding-Harvey-Mazzoleni, B futures / C+ ours).
@@ -168,16 +176,6 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
   rejected (too lenient); no past verdict flips. Stress bands: 63-session blocks, band = worse of p99 and the deepest
   real episode. `log_trial` refuses trial rows without a committed prereg (exempt: rerun/walk_forward/stress/
   methodology). [rules](research/topics/validation-methods.md), [README rule 12](research/README.md)
-
-- 2026-11-18: **Jeff pre-approves improvements** ("yes to all future ideas that would improve the bot"; also yes to the
-  G10 options archive using the read-only paper data key). Claude no longer asks about engineering/research choices or
-  paper/data-only keys; still asks for real money, new spending, live-account settings (CLAUDE.md §3/§4). No scheduled
-  improvement session (Jeff: "I'm here now to keep you going"; created then removed the same evening): Claude keeps
-  working through open items within the conversation instead of stopping after each reply.
-
-- 2026-11-18: **Standing order (Jeff): keep improving the bot at a professional level until a book beats SPY, then keep
-  going to widen the gap.** Never "done": each session with no direct ask picks the top item from the improvement
-  queue (gap analysis G5+, long-history reruns of near-misses, implementation-change track), under §6 rules unchanged.
 
 - 2026-11-19: **TM-B investable momentum: ❌ FAIL, closed as a return claim; no paper step** (Claude). TMB-I (VW top
   decile 12-1 of the point-in-time top 1000, caps from SEC filings, same 20%-vol brake) tracks French `Hi PRIOR` (corr

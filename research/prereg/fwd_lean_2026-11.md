@@ -28,6 +28,11 @@ whose recommendation this is; the `sb3_superbot` virtual ledger since 2026-11-02
 twin exists**, on any data. It is not run on history before or after registration (that would be a backtest choice);
 the registering tests run it only on synthetic bars.
 
+**Disclosure 2026-11-30 (after this file was committed, before day 0; no rule changed):** to measure the runner's
+cost, one `--dry-run` (nothing written) ran the frozen spec from the 2026-10-30 close through 2026-11-27 on a
+scratch copy of the config. Its last target (11-23 decision) was identical to `sb3_superbot`'s (total exposure < 1,
+so no fund held and d = 0 by construction). Those sessions are before day 0 and never count.
+
 ## 1. Hypothesis
 
 `fwd_lean_sb3` (SB-3 with leverage only through UPRO, TMF and UGL) is **non-inferior** to `sb3_superbot` over two
