@@ -125,14 +125,14 @@ One short row per module; the full row text is in [`docs/architecture/modules.md
 | `strategies/ai_tilt.py`, `strategies/fed_dial.py` | FWD-AI-1 and FWD-FED-1 virtual strategies. |
 | `strategies/library.py` | Round 1: `quality_core` (slot3), `spy_voltarget` (slot1), others. |
 | `strategies/round2.py` | R2-1 `stmom_top500_long`, R2-2 (failed). |
-| `strategies/round3.py` | R3-1, R3-2 trend sleeves. |
+| `strategies/round3.py` | R3-1, R3-2 trend sleeves (`EtfTrendSleeve.trend_position` = the swappable on/off rule). |
 | `strategies/round4.py` | C2 `b1_gold`, R4-1 `core_portfolio` (slot8). |
 | `strategies/round7.py` | R7-1 `core_growth` (slot5). |
 | `strategies/superbot.py` | `superbot_core` / `superbot_growth` (SB-3, slot2). |
 | `strategies/robustness.py` | R4-1 robustness-gate builders. |
 | `strategies/smallmid.py` | SM-1 `smallmid_composite` (slot6). |
 | ⚗️ failed or exploration | `strategies/round4_macro.py`, `strategies/round4_text.py`, `strategies/round5.py`, `strategies/round6.py`, `strategies/stacking.py`, `strategies/intraday.py`, `strategies/ml.py`, `strategies/freakonomics.py`, `strategies/explore_special.py`, `strategies/merger_hold.py`, `strategies/explore_geo.py`, `strategies/explore_pead.py`, `strategies/explore_lowvol.py`, `strategies/explore_sector_rs.py`, `strategies/etf_flow_reversal.py`, `strategies/explore_roni.py`, `strategies/explore_theme_mom.py`, `strategies/explore_eap.py`, `strategies/tmb_investable.py`, `strategies/factor_etf.py`, `strategies/explore_diversifier.py`. |
-| ⚗️ research queue | `strategies/rq_mom_qqq.py`, `strategies/rq_core_lag1.py`, `strategies/rq_core_tranche.py`, `strategies/rq_halloween_postpub.py`, `strategies/rq_r31_iwm.py`, `strategies/rq_gem_dual_mom.py`, `strategies/rq_country_mom.py`, `strategies/rq_ni_quarterly.py`, `strategies/rq_comment_letters.py`, `strategies/rq_ns1_mac5_tilt.py`, `strategies/rq_news_veto.py`, `strategies/rq_ns3_shock_freeze.py`, `strategies/rq_lottery_veto.py`. |
+| ⚗️ research queue | `strategies/rq_mom_qqq.py`, `strategies/rq_core_lag1.py`, `strategies/rq_core_tranche.py`, `strategies/rq_core_turn.py` (FWD-TURN `core_turn`), `strategies/rq_halloween_postpub.py`, `strategies/rq_r31_iwm.py`, `strategies/rq_gem_dual_mom.py`, `strategies/rq_country_mom.py`, `strategies/rq_ni_quarterly.py`, `strategies/rq_comment_letters.py`, `strategies/rq_ns1_mac5_tilt.py`, `strategies/rq_news_veto.py`, `strategies/rq_ns3_shock_freeze.py`, `strategies/rq_lottery_veto.py`. |
 
 **Machine learning (`ml/`)** ⚗️: `ml/features.py` (E1 feature panel), `ml/ranker.py` (LightGBM walk-forward ranker).
 
@@ -302,7 +302,7 @@ by group: [`docs/architecture/tooling.md`](./docs/architecture/tooling.md). The 
 |---|---|
 | `.githooks/pre-push`, `scripts/check_docs.py` | Doc gate (CLAUDE.md §2). |
 | `.githooks/pre-commit`, `scripts/prune_issues.py` | Self-pruning ISSUES.md. |
-| `config/paper_slots.yml` | Slots 1–9 and the virtual forward tests (e.g. FWD-LEAN `fwd_lean_sb3`, a `funds`-only twin of SB-3): the source of truth. |
+| `config/paper_slots.yml` | Slots 1–9 and the virtual forward tests (e.g. FWD-LEAN `fwd_lean_sb3`, a `funds`-only twin of SB-3; FWD-TURN `fwd_turn_core`, the core with a dynamic trend rule): the source of truth. |
 | `config/budget.yml` | Optional jobs, costs, the `research_run` switch. |
 | `.github/workflows/paper-trade.yml` | Pre-open + post-open paper run per slot, virtual tests. |
 | `.github/workflows/daylab.yml` | Day-trade labs (slots 4, 7). |

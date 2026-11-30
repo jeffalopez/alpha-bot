@@ -360,7 +360,18 @@ virtual:
       symbols: [SPY, EFA, IEF, TLT, GLD, DBC, BIL, AVUV, UPRO, TMF, UGL]
       lookback: 1400
       start: "2026-12-31"                # day 0: decide at the Thu 12-31 close → first simulated fill Mon 2027-01-04 open
-    b1_shy:                            # research queue b1-shy-riskoff (PASS 2026-11-02, grade B-): B1 with its risk-off share in SHY, not BIL
+    # FWD-TURN (research/prereg/fwd_turn_2026-11.md): core_portfolio with only the trend sleeve's on/off rule
+    # replaced by the long-only GHM dynamic speed (strategies/rq_core_turn.py). turn_alphas = asset → [a_Co, a_Re],
+    # estimated ONCE on <= 2022-12-31 data (research/prereg/fwd_turn_alpha.json), frozen, never re-estimated.
+    fwd_turn_core:
+      strategy: core_turn
+      params: {cash_symbol: BIL,
+               turn_alphas: {SPY: [0.0, 0.0], EFA: [0.55457, 0.523927], IEF: [0.061276, 0.332705],
+                             TLT: [0.147444, 1.0], GLD: [0.0, 1.0], DBC: [0.653021, 1.0]}}
+      symbols: [SPY, EFA, IEF, TLT, GLD, DBC, BIL]
+      lookback: 1260                   # same warm-up as core_portfolio (the 252-session state signal fits inside)
+      start: "2026-12-31"                # day 0: decide at the Thu 12-31 close → first simulated fill Mon 2027-01-04 open
+    b1_shy:                          # research queue b1-shy-riskoff (PASS 2026-11-02, grade B-): B1 with its risk-off share in SHY, not BIL
       strategy: spy_voltarget          # forward check only; slot1's live B1 (BIL) is unchanged
       params: {cash_symbol: SHY}
       symbols: [SPY, SHY]

@@ -37,6 +37,15 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
   last_equity 0/missing) the circuit breaker is skipped as not evaluable (report note), never tripped; with any history
   a 0 equity still trips. `circuit_breaker.first_funded_session` + test.
 
+- 2026-11-30: **FWD-TURN registered** (Claude; [prereg](research/prereg/fwd_turn_2026-11.md) committed before any code or
+  data run; draft deleted): virtual `fwd_turn_core` = `core_portfolio` with only the trend sleeve's on/off rule swapped
+  for the long-only Goulding-Harvey-Mazzoleni dynamic speed (`strategies/rq_core_turn.py`). Formula signs verified on
+  the rendered equations of the authors' WP (Prop. 5, eqs. 22–23) + own derivation; the FAJ 2023 eq. 9 "1 −" is a
+  misprint. Mixing weights estimated once on ≤ 2022-12-31 longhist data (`scripts/fwd_turn_alpha.py` →
+  `research/prereg/fwd_turn_alpha.json`, a prereg artifact, no trial row), frozen in the config. Day 0 = 2026-12-31
+  close; looks at sessions 252 (KILL only) and 504 (PASS: NW t ≥ 1.28, DD ≤ core's, fresh audit). Golden test pins
+  every running ETF ledger/paper slot byte-identical. No orders, no slot change, no spend.
+
 - 2026-11-30: **FWD-LEAN registered** (Claude; [prereg](research/prereg/fwd_lean_2026-11.md), committed before the ledger;
   draft deleted): virtual `fwd_lean_sb3` = `sb3_superbot`'s exact spec with only `funds` = UPRO ×3, TMF ×3, UGL ×2 (EFA,
   IEF held 1×; EFO, TYD dropped). Zero new code (`CoreGrowth` `funds` param). Day 0 = the 2026-12-31 close (first fill
@@ -153,10 +162,6 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
   prior holdings × official closes + cash, or on a one-day loss > 25% (unlevered books) / > 55% (R7-1 growth);
   auto re-check next session (reconcile + second price source), resume if explained.
 
-- 2026-11-18: **Ops round 4** (Claude): the stock-slot prewarm is dispatched at night by the cloud dispatcher's
-  release start (no cron; never in [06:00, 12:00) ET); slot5's fund-closure watch runs in monitor.yml on Fridays (LOG
-  alerts; a malformed record never breaks health.json); release verification + self-test use pytest-xdist when the release's dev lock has it; the
-  `research_rerun` optional job stays off for good (reruns are interactive work on the Mac, CLAUDE.md §7).
 - 2026-11-19: **Jeff's go-live terms** (chat): (1) **first live size $1,000**, in the IRA, more added step by step as
   the live record proves out (Claude writes the steps in advance, tied to live-vs-paper record length, not to a good
   month); (2) **risk policy = the goal** (beat SPY with falls no deeper than SPY's), no separate tolerance; (3)
@@ -181,11 +186,6 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
   the 3 sector SPDRs with the largest 1-month share outflows (SSGA shares, lag 1 session), pooled 2006–22: −0.78 pp/yr
   vs SPY, SPA p 0.73, IC ≈ 0, DEV −2.45 pp; not "underpowered" (negative estimate). No slot/config/gate change
   ([results](research/results/etf-flow-reversal.md)).
-
-- 2026-11-19: **Long-history near-miss re-tests (LH family): C3 growth-trend closed, GP underpowered, TM-B momentum
-  winners to an investable-implementation test** (Claude). One pre-registered run on unseen 1927–92 data
-  ([results](research/results/long-history-near-misses.md)). A long-history pass on a published anomaly is evidence the
-  anomaly *existed*; every such verdict must sit next to its post-2008 / DEV decay check before it changes anything.
 
 Newest first, one line each; the full text is behind each [full] link. 2026-11-01 decisions: rolled to [Nov 2026][h11] on 2026-11-14.
 

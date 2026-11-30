@@ -180,11 +180,17 @@ class EtfTrendSleeve(SignalStrategy):
     default_params = {"assets": TREND_ASSETS, "cash_symbol": "CASH", "horizons": TREND_HORIZONS,
                       "vol_window": 63}
 
+    def trend_position(self, close: pd.DataFrame, cash: pd.Series) -> pd.DataFrame:
+        """Per-asset position in [0, 1] (NaN = not evaluable) at every row; row t uses data <= t. The frozen R3-2
+        rule is `trend_on` (0/1). Subclasses may swap the rule (FWD-TURN `rq_core_turn.DynamicTrendSleeve`);
+        everything else in the sleeve stays this class's."""
+        return trend_on(close, cash, self.params["horizons"])
+
     def decision_weights(self, data: Panels) -> pd.DataFrame:
         p = self.params
         assets = [a for a in p["assets"] if a in data.symbols]
         close = data.close[assets]
-        on = trend_on(close, data.close[p["cash_symbol"]], p["horizons"])
+        on = self.trend_position(close, data.close[p["cash_symbol"]])
         vol = close.pct_change(fill_method=None).rolling(p["vol_window"], min_periods=p["vol_window"]).std() \
             * math.sqrt(TRADING_DAYS)
         eligible = on.notna() & vol.notna() & (vol > 0) & close.notna()

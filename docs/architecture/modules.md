@@ -114,7 +114,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `strategies/fed_dial.py` | FWD-FED-1 virtual `spy_voltarget_fed`: B1 exposure × (1 + 0.5 s), capped to [0, 1], s = Fed-reader signal known before each close. |
 | `strategies/library.py` | Round-1 library: `quality_core` (A1, slot3), A2–A3, B1 `spy_voltarget` (slot1), B2 `spy_trend_vol`, C1 `best_A_voltarget`. |
 | `strategies/round2.py` | R2-1 `stmom_top500_long` (slot2 learning until the SB-3 switch) and R2-2 `spy_vixtarget` (both failed). |
-| `strategies/round3.py` | R3-1 `spy_carver`, R3-2 `etf_trend_sleeve` / `b1_trend_blend`. |
+| `strategies/round3.py` | R3-1 `spy_carver`, R3-2 `etf_trend_sleeve` / `b1_trend_blend`. `EtfTrendSleeve.trend_position` is the on/off rule hook (default `trend_on`, unchanged; pinned by `tests/replay/test_etf_ledger_golden.py`). |
 | `strategies/round4.py` | C2 `b1_gold` and R4-1 `core_portfolio` (`CorePortfolio`, slot8). |
 | `strategies/round4_macro.py` | ⚗️ C3 `b1_growth_trend` (failed). |
 | `strategies/round4_text.py` | ⚗️ R4-1 Lazy Prices exclusion overlay on A1 (failed). |
@@ -142,6 +142,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `strategies/factor_etf.py` | ⚗️ C1 `factor_etf_blend`: equal-risk QUAL/USMV/MTUM blend. |
 | `strategies/explore_diversifier.py` | ⚗️ D8 diversifier-first trend sleeve. |
 | `strategies/rq_mom_qqq.py`, `strategies/rq_core_lag1.py`, `strategies/rq_core_tranche.py`, `strategies/rq_halloween_postpub.py`, `strategies/rq_r31_iwm.py`, `strategies/rq_gem_dual_mom.py`, `strategies/rq_country_mom.py` | ⚗️ Research queue: MOM-QQQ, CORE-LAG1, CORE-TRANCHE, HALLOWEEN-POSTPUB, R31-IWM (+ `symbol_buy_hold`), GEM-DUAL-MOM, COUNTRY-MOM (one module each; spec in its docstring and prereg). |
+| `strategies/rq_core_turn.py` | ⚗️ FWD-TURN (forward-only virtual `fwd_turn_core`, prereg `research/prereg/fwd_turn_2026-11.md`): `core_turn` = R4-1 core with `DynamicTrendSleeve` (GHM 12/2-month states, long-only mixing positions from frozen `FWD_TURN_ALPHAS`); `ghm_alphas` / `turn_pairs` = the one-shot ≤ 2022 estimation used by `scripts/fwd_turn_alpha.py`. |
 | `strategies/rq_ni_quarterly.py` | ⚗️ Research queue NI-Q `ni_quarterly`: net-issuance top 50 of the top 500, quarterly; loads the DEV panel. |
 | `strategies/rq_comment_letters.py` | ⚗️ CL-1: next-open event exit/avoid overlay on EW top-500 and A1. |
 | `strategies/rq_ns1_mac5_tilt.py`, `strategies/rq_news_veto.py`, `strategies/rq_ns3_shock_freeze.py`, `strategies/rq_lottery_veto.py` | ⚗️ News-shock/psychology tests 2026-11-14 (NS-1 MAC(5) tilt, NS-2 8-K veto, NS-3 B1 shock freeze, LOT-1 MAX5 veto): all FAIL. |
@@ -186,7 +187,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `execution/report.py` | Daily report `reports/<slot>/YYYY-MM-DD.{md,json}`. |
 | `execution/slots.py` | Parses and validates `config/paper_slots.yml` (`Slot`, `VirtualSpec`, `SlotsConfig`); a virtual entry's `max_missing` (≤ 5% of its symbols) lets the runner proceed when that many symbols lack a bar (next-400: 8; top-100 ledgers: 5, since 2026-11-18). |
 | `execution/vehicles.py` | Pure signal → traded symbol map (`vehicles:` slot option, go-live only): validation, run-time fallback, transitions, `--vehicles-preview` text. |
-| `execution/virtual.py` | Virtual forward tests: strategies without an account, simulated on live data (the ledgers listed in `config/paper_slots.yml`: FWD-0 funds, SCV-1, C2, SB-2/SB-3, FWD-LEAN `fwd_lean_sb3` (SB-3 with `funds` = UPRO/TMF/UGL only, from 2026-12-31), queue PASSes, FWD-AI-1/2, FWD-FED-1, slot5 `financing_gap`). |
+| `execution/virtual.py` | Virtual forward tests: strategies without an account, simulated on live data (the ledgers listed in `config/paper_slots.yml`: FWD-0 funds, SCV-1, C2, SB-2/SB-3, FWD-LEAN `fwd_lean_sb3` (SB-3 with `funds` = UPRO/TMF/UGL only, from 2026-12-31), FWD-TURN `fwd_turn_core` (core with the dynamic trend rule, from 2026-12-31), queue PASSes, FWD-AI-1/2, FWD-FED-1, slot5 `financing_gap`). |
 | `execution/daylab.py` | Day-trade labs (slots 4 and 7): auction-only overnight sleeves, measured against real auctions. |
 
 **Monitoring (`monitor/`)**

@@ -69,6 +69,8 @@ REVIEWED_NON_CRITICAL: frozenset[str] = frozenset({
     "tests/test_budget.py", "tests/test_chaos_fallback.py", "tests/test_crosscheck.py",
     "tests/test_fwd0.py", "tests/test_forward_exam.py",
     "tests/test_fwd_lean.py",  # FWD-LEAN virtual twin of SB-3 (no orders); loads slots + the virtual runner only
+    "tests/test_fwd_turn.py",  # FWD-TURN virtual core twin (no orders); loads slots + the virtual runner only
+    "tests/replay/test_etf_ledger_golden.py",  # weights golden of the ETF ledgers/slots (like golden_replay)
     "tests/test_ai_tilt.py",   # FWD-AI-1 virtual strategies (no orders); uses the live adapter only to load them
     "tests/test_fallback.py", "tests/test_reliability_regressions.py", "tests/test_research_harness.py",
     "tests/test_fallback_dispatch.py",   # the Mac fallback's dispatch-first trigger (ops tooling, like test_fallback)

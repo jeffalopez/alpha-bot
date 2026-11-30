@@ -1,0 +1,286 @@
+{
+ "slot:slot1": {
+  "abs_sum": 1480.0,
+  "columns": [
+   "BIL",
+   "SPY"
+  ],
+  "rebalance_sha256": "0613b387c0ce7c647eb75938ef6e5bd880094e29f6d0b93ce166e31d1f436709",
+  "rows": 1500,
+  "weights_sha256": "4bee58e05e51fd3405db1e6d1bd9d0381a97e8f9889b6bf49ad5b9523a1ca561"
+ },
+ "slot:slot2": {
+  "abs_sum": 1500.0000000016,
+  "columns": [
+   "AVUV",
+   "BIL",
+   "DBC",
+   "EFA",
+   "EFO",
+   "GLD",
+   "IEF",
+   "SPY",
+   "TLT",
+   "TMF",
+   "TYD",
+   "UGL",
+   "UPRO"
+  ],
+  "rebalance_sha256": "b9f497799ff606cea3cf3bb26512aad0e2fd125d2d21328c76a1da419c4bacd9",
+  "rows": 1500,
+  "weights_sha256": "4333e09fbae666caf1c414cee2f695de4d0037bbc0a8010868771eceb8ecb638"
+ },
+ "slot:slot5": {
+  "abs_sum": 1500.0000000002,
+  "columns": [
+   "BIL",
+   "DBC",
+   "EFA",
+   "EFO",
+   "GLD",
+   "IEF",
+   "SPY",
+   "TLT",
+   "TMF",
+   "TYD",
+   "UGL",
+   "UPRO"
+  ],
+  "rebalance_sha256": "a7676e4e65111d9dc9e19da12e7c81136d5004c3e34d6e954620d73bbe46fb84",
+  "rows": 1500,
+  "weights_sha256": "43df1eb5136d452db4e4e975d2125285ed9139a338acfb8999cc478a0cdb701b"
+ },
+ "slot:slot8": {
+  "abs_sum": 1340.7591984281999,
+  "columns": [
+   "BIL",
+   "DBC",
+   "EFA",
+   "GLD",
+   "IEF",
+   "SPY",
+   "TLT"
+  ],
+  "rebalance_sha256": "05626440d760ddb44305ac4229fee430a78b3208a45721e12f572f9a9e0528f4",
+  "rows": 1500,
+  "weights_sha256": "cfa592c2947e70dff03c07234cfe87b8e922117d29fa7b8f726e6f6b5e092573"
+ },
+ "virtual:b1_gold": {
+  "abs_sum": 1479.9999999996999,
+  "columns": [
+   "BIL",
+   "GLD",
+   "SPY"
+  ],
+  "rebalance_sha256": "7d10804e4031c7d37b053c10e9f48a2200561e9ee9c947627c6f34a5d95cd393",
+  "rows": 1500,
+  "weights_sha256": "ac7ea76be29f2db85f5f5017a6390beeb57fe0e5812e8c1804a3cd0dcdf4a91c"
+ },
+ "virtual:b1_shy": {
+  "abs_sum": 1480.0,
+  "columns": [
+   "SHY",
+   "SPY"
+  ],
+  "rebalance_sha256": "0613b387c0ce7c647eb75938ef6e5bd880094e29f6d0b93ce166e31d1f436709",
+  "rows": 1500,
+  "weights_sha256": "4bee58e05e51fd3405db1e6d1bd9d0381a97e8f9889b6bf49ad5b9523a1ca561"
+ },
+ "virtual:b1_trend_blend": {
+  "abs_sum": 1479.9999999963998,
+  "columns": [
+   "BIL",
+   "DBC",
+   "EFA",
+   "GLD",
+   "IEF",
+   "SPY",
+   "TLT"
+  ],
+  "rebalance_sha256": "f7071c8e3c29e4a76ba4cb72359b39891e98a0c45d68bf597ab61cd57acd6a49",
+  "rows": 1500,
+  "weights_sha256": "9e752f4b90480e30a9afa8fca9f3f8133c9f067119ef55a9b040a84fc410450f"
+ },
+ "virtual:bench_gem_dual_mom": {
+  "abs_sum": 1241.0,
+  "columns": [
+   "AGG",
+   "BIL",
+   "EFA",
+   "SPY"
+  ],
+  "rebalance_sha256": "3e95153acb204e2a0c23864303dcb779edc7402118f108436ae408de68ceed50",
+  "rows": 1500,
+  "weights_sha256": "0b1db6d2eb8c8bfb14618fe890685ad60f95e76a54a804541670dc679e595623"
+ },
+ "virtual:bench_qqq_voltarget": {
+  "abs_sum": 1480.0,
+  "columns": [
+   "BIL",
+   "QQQ"
+  ],
+  "rebalance_sha256": "0613b387c0ce7c647eb75938ef6e5bd880094e29f6d0b93ce166e31d1f436709",
+  "rows": 1500,
+  "weights_sha256": "4bee58e05e51fd3405db1e6d1bd9d0381a97e8f9889b6bf49ad5b9523a1ca561"
+ },
+ "virtual:bench_spy_crash_only": {
+  "abs_sum": 1480.0,
+  "columns": [
+   "BIL",
+   "SPY"
+  ],
+  "rebalance_sha256": "5ca7e966fbb5428818e7ecf3e571eebd7d839274262b1d303c1005d05328d52f",
+  "rows": 1500,
+  "weights_sha256": "f0a3597013ed95f69801eaf0549608a0b5b6346af77f94f2b4532c698dc1604f"
+ },
+ "virtual:core_growth": {
+  "abs_sum": 1500.0000000002,
+  "columns": [
+   "BIL",
+   "DBC",
+   "EFA",
+   "EFO",
+   "GLD",
+   "IEF",
+   "SPY",
+   "TLT",
+   "TMF",
+   "TYD",
+   "UGL",
+   "UPRO"
+  ],
+  "rebalance_sha256": "a7676e4e65111d9dc9e19da12e7c81136d5004c3e34d6e954620d73bbe46fb84",
+  "rows": 1500,
+  "weights_sha256": "43df1eb5136d452db4e4e975d2125285ed9139a338acfb8999cc478a0cdb701b"
+ },
+ "virtual:core_portfolio": {
+  "abs_sum": 1340.7591984281999,
+  "columns": [
+   "BIL",
+   "DBC",
+   "EFA",
+   "GLD",
+   "IEF",
+   "SPY",
+   "TLT"
+  ],
+  "rebalance_sha256": "05626440d760ddb44305ac4229fee430a78b3208a45721e12f572f9a9e0528f4",
+  "rows": 1500,
+  "weights_sha256": "cfa592c2947e70dff03c07234cfe87b8e922117d29fa7b8f726e6f6b5e092573"
+ },
+ "virtual:core_tranche": {
+  "abs_sum": 1349.1915166782,
+  "columns": [
+   "BIL",
+   "DBC",
+   "EFA",
+   "GLD",
+   "IEF",
+   "SPY",
+   "TLT"
+  ],
+  "rebalance_sha256": "435a702d9b9c9a34ea6c7abe53ab6508ecaf6d48d99ea3aece445dd4dd8039f6",
+  "rows": 1500,
+  "weights_sha256": "59860f4d413fc1ddd72268d0fff24d12e1b671f7ea48a3042b0b5732d718dca3"
+ },
+ "virtual:etf_trend_sleeve": {
+  "abs_sum": 1241.0000000002,
+  "columns": [
+   "BIL",
+   "DBC",
+   "EFA",
+   "GLD",
+   "IEF",
+   "SPY",
+   "TLT"
+  ],
+  "rebalance_sha256": "d579eaba8690f2b1bbcf593f2952912af225655d67a61ea85b360654df06ebf8",
+  "rows": 1500,
+  "weights_sha256": "9a684668445caa702bfa3209d2590f8f5f4a3fa82bddb1c18647deacf8216d49"
+ },
+ "virtual:fed_b1_control": {
+  "abs_sum": 1480.0,
+  "columns": [
+   "BIL",
+   "SPY"
+  ],
+  "rebalance_sha256": "0613b387c0ce7c647eb75938ef6e5bd880094e29f6d0b93ce166e31d1f436709",
+  "rows": 1500,
+  "weights_sha256": "4bee58e05e51fd3405db1e6d1bd9d0381a97e8f9889b6bf49ad5b9523a1ca561"
+ },
+ "virtual:fed_dial_b1": {
+  "abs_sum": 1480.0,
+  "columns": [
+   "BIL",
+   "SPY"
+  ],
+  "rebalance_sha256": "0613b387c0ce7c647eb75938ef6e5bd880094e29f6d0b93ce166e31d1f436709",
+  "rows": 1500,
+  "weights_sha256": "4bee58e05e51fd3405db1e6d1bd9d0381a97e8f9889b6bf49ad5b9523a1ca561"
+ },
+ "virtual:fwd_lean_sb3": {
+  "abs_sum": 1499.9999999955,
+  "columns": [
+   "AVUV",
+   "BIL",
+   "DBC",
+   "EFA",
+   "GLD",
+   "IEF",
+   "SPY",
+   "TLT",
+   "TMF",
+   "UGL",
+   "UPRO"
+  ],
+  "rebalance_sha256": "2e9271be3f6aa2244bcf9d62e49992cb109d626dd14136423c02cb6546d0369f",
+  "rows": 1500,
+  "weights_sha256": "5132749cd46edcd407132c2e3ab12566aaa5bf4e51df7702c610649d41644e0d"
+ },
+ "virtual:sb2_core_gold": {
+  "abs_sum": 1368.540891567,
+  "columns": [
+   "BIL",
+   "DBC",
+   "EFA",
+   "GLD",
+   "IEF",
+   "SPY",
+   "TLT"
+  ],
+  "rebalance_sha256": "ac5d3d01a0b118a6a245249ca7b2df592e4d243e3358eb3294fddac1fcba3fb5",
+  "rows": 1500,
+  "weights_sha256": "eb5ddb4bc9f60002785a12601b9ae41ec9c54f93635afc6febc1bbab48638f5f"
+ },
+ "virtual:sb3_superbot": {
+  "abs_sum": 1500.0000000016,
+  "columns": [
+   "AVUV",
+   "BIL",
+   "DBC",
+   "EFA",
+   "EFO",
+   "GLD",
+   "IEF",
+   "SPY",
+   "TLT",
+   "TMF",
+   "TYD",
+   "UGL",
+   "UPRO"
+  ],
+  "rebalance_sha256": "b9f497799ff606cea3cf3bb26512aad0e2fd125d2d21328c76a1da419c4bacd9",
+  "rows": 1500,
+  "weights_sha256": "4333e09fbae666caf1c414cee2f695de4d0037bbc0a8010868771eceb8ecb638"
+ },
+ "virtual:spy_carver": {
+  "abs_sum": 1245.0,
+  "columns": [
+   "BIL",
+   "SPY"
+  ],
+  "rebalance_sha256": "46aede7dfa1ea54edd5d0d38e990685551e3bc250bbba63a3d2a7a59c974e9f0",
+  "rows": 1500,
+  "weights_sha256": "4c2ed7334447496606f6597879cf20f878a7a6e3bd999a728df4fc1061767d1a"
+ }
+}
