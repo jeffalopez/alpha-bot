@@ -58,8 +58,8 @@
 
 - [ ] **(2026-11-30) Forward twins from the beat-SPY levers pass** (research/topics/beat-spy-levers-2026-11.md; forward-only,
       allowed now per ISSUES.md Decision 2026-11-24): FWD-LEAN **registered 2026-11-30** (`fwd_lean_sb3`,
-      [prereg](../research/prereg/fwd_lean_2026-11.md); evaluator due before look 1 ≈ 2028-01). Still open: FWD-TURN (opt-in dynamic trend rule, golden test that running ledgers stay byte-identical, frozen α file;
-      first check the eqs. 8–10 signs against the JFE 2023 paper). Draft: `research/prereg/draft_20261130_fwd-turn.md`.
+      [prereg](../research/prereg/fwd_lean_2026-11.md); evaluator due before look 1 ≈ 2028-01). FWD-TURN **registered 2026-11-30** (`fwd_turn_core`,
+      [prereg](../research/prereg/fwd_turn_2026-11.md); formula signs verified on the authors' WP Prop. 5; evaluator due before look 1 ≈ 2028-01).
 - [ ] **(2026-10-31)** A forward-only daily CEF NAV archive; X-MM confirmation only with a clean OOS window.
 - [ ] **(2026-11-18) E-13D forward look on or after 2029-04-01** ([prereg](../research/prereg/e13d_forward.md);
       events 2027-01 → 2028-12). Before it: a fresh audit, and a harness path that admits only that window

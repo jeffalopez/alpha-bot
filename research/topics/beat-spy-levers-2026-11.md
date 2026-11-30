@@ -1,6 +1,6 @@
 # Beat-SPY levers for the leading books (SB-3 / R7-1 growth, R4-1 core, B1), 2023–2026 evidence
 
-*Last reviewed:* 2026-11-30 · *Re-verify by:* 2027-05-30 (LETF financing, trend-index record, gold); 2027-11-30 rest ·
+*Last reviewed:* 2026-11-30 (GHM formula check added the same day) · *Re-verify by:* 2027-05-30 (LETF financing, trend-index record, gold); 2027-11-30 rest ·
 *Grade summary:* nothing new is grade A on return. **B:** institutional rebalancing price pressure (Harvey-Mazzoleni-
 Melone 2026 WP), dynamic-speed trend (Goulding-Harvey-Mazzoleni JFE 2023 / FAJ 2023, long-short futures), all-equity
 international (Anarkulova-Cederburg-O'Doherty 2024), conditional vol-managed multifactor (DeMiguel et al. JF 2024,
@@ -23,7 +23,7 @@ worth roughly 0.1–0.3 pp/yr plus removing a live-scaling blocker; (2) **the tr
 idea with fresh peer-reviewed support (B), but its published gain is for long-short futures and its long-only size is
 unknown; (3) **don't move any decision into the last week of the month** (institutional rebalancing pressure, B); our
 first-of-month fills already sit on the cheap side of it. The biggest driver of "beat SPY" stays the regime: every
-book trails SPY in calm US bull markets (regret profile, both holdout looks). Two forward-only twins are drafted
+book trails SPY in calm US bull markets (regret profile, both holdout looks). Two forward-only twins are registered
 (§4). Everything else is "already covered" or "no change".
 
 ## 1. What was already covered (not redone)
@@ -86,7 +86,25 @@ Format per item: source type · sample · net of costs? · out of sample / repli
   and there is no independent out-of-sample replication. **Grade B** for long-short futures. For a long-only, 6-ETF
   sleeve held as ⅓ of the core's risk the gain is unknown and smaller (the short side is gone): **C+**.
 - **For us:** the only new signal-level idea with peer-reviewed support that fits the core/SB-3 design. It changes one
-  function (`trend_on`) and nothing else. → **Draft FWD-TURN (§4.2)**, forward only, against the running core.
+  function (`trend_on`) and nothing else. → **FWD-TURN (§4.2, registered 2026-11-30)**, forward only, against the running core.
+- **Formula check (2026-11-30, fresh, for FWD-TURN):** the mixing weights were verified on the *rendered* equations
+  (the earlier text extraction had lost the ± signs). Authors' working paper (Garg, Goulding, Harvey, Mazzoleni,
+  version 2020-12-11, [AEA 2021 preliminary](https://benny.aeaweb.org/conference/2021/preliminary/paper/492Ds6fk)),
+  §4 Proposition 5, p. 29: **eq. (22) a_Co = ½(1 − K·E[r|Co]/E[r²|Co]); eq. (23) a_Re = ½(1 + K·E[r|Re]/E[r²|Re])**,
+  K = E[r²|BuBe]P[BuBe] / (E[r|Bu]P[Bu] − E[r|Be]P[Be]) = 1/C, valid (a maximum) when E[r|Bu]P[Bu] > E[r|Be]P[Be];
+  r = the underlying's excess return in the month after the state; a = weight on FAST in w = (1 − a)w_SLOW + a·w_FAST,
+  w ∈ {−1, +1} (eq. 3, 20); a_Bu = a_Be = ½ (irrelevant: SLOW = FAST); estimates out of range are set to 0 or 1
+  (fn. 27); DYN uses only data before implementation (expanding window). States (Fig. 2): Bull r_{12} ≥ 0 and
+  r_1 ≥ 0, Correction r_{12} ≥ 0 > r_1, Bear both < 0, Rebound r_{12} < 0 ≤ r_1 (WP: 12- and 1-month; FAJ eq. 4: same
+  with x_SLOW, x_FAST = average monthly excess return over k_SLOW = 12, k_FAST = 2 months, eqs. 1–2). FAJ Appendix C
+  (p. 12) eq. (10) for C matches the WP (P[Bu]/P[BuBe]·E[r|Bu]/E[r²|BuBe] − P[Be]/P[BuBe]·E[r|Be]/E[r²|BuBe]); FAJ
+  re-estimates every 30 months from inception to the prior month and needs ≥ 12 months in each phase (else the asset
+  is excluded). **FAJ eq. (9) is printed with "1 −" — a misprint:** it contradicts the FAJ's own sentence ("after
+  rebounds … if returns tend to be positive, then a_Re > 0.5") and the WP. Independent re-derivation (maximize
+  mean/√second moment over the turning-point positions x_Co = 1 − 2a_Co, x_Re = 2a_Re − 1; FOC x_s = K·E[r|s]/E[r²|s])
+  confirms the WP signs, so the draft's reconstruction was right. Not read: the published JFE text (paywalled; assumed
+  equal to the WP, which the 2023 FAJ cites with the same intuition) and the WP's Appendix J proof. Grade of the
+  formula: **A** (two author documents + own derivation agree, one misprint identified).
 - **Practitioner context (C):** a CFA Institute blog (2026-01-28, "Decoding CTA allocations by trend horizon")
   regresses the SG Trend Index on 20/60/125/250/500-day sleeves over 5 years: ≈ ⅓ fast, ⅓ mid, ⅓ slow; managers
   with a slow (500-day) backbone had the better 5-y Sharpe (0.75 vs index 0.38). Short window, few managers: no
@@ -162,7 +180,7 @@ Format per item: source type · sample · net of costs? · out of sample / repli
 | # | Lever | Book | Expected size (pp/yr) | Evidence grade | Action |
 |---|---|---|---|---|---|
 | 1 | Liquid-only leveraged legs (drop EFO, TYD) | SB-3, R7-1 | +0.1–0.2, plus live scaling ≥ $100k unblocked | A facts / B effect | **FWD-LEAN registered** |
-| 2 | Dynamic-speed trend sleeve | core, SB-3, R7-1 (sleeve ≈ ⅓ of core risk) | +0.0–0.4 (unknown long-only) | B futures / C+ ours | **FWD-TURN draft** |
+| 2 | Dynamic-speed trend sleeve | core, SB-3, R7-1 (sleeve ≈ ⅓ of core risk) | +0.0–0.4 (unknown long-only) | B futures / C+ ours | **FWD-TURN registered** |
 | 3 | Keep decisions out of the month's last week | all | 0–0.05 | B | no change (rule noted) |
 | 4 | Destination (to-band) rebalancing | SB-3, R7-1 | < 0.05 | C | none now |
 | 5 | Gold share down / up | SB-3 | sign unknown; risk ↓ | C | none (selection on outcomes) |
@@ -173,7 +191,7 @@ no new source changes that. B1: nothing new. SB-3/R7-1: the only fresh, credible
 gains; their "beat SPY" case still rests on leverage applied to a diversified, trend-timed core, whose live analogue
 (risk parity) lost to SPY at equal risk (evidence map R10). Expect tenths of a point from anything here, not points.
 
-## 4. Forward-only twins (ISSUES.md Decision 2026-11-24 allows them any time; FWD-LEAN registered 2026-11-30, FWD-TURN a draft)
+## 4. Forward-only twins (ISSUES.md Decision 2026-11-24 allows them any time; both registered 2026-11-30)
 
 Both are paired twins: same data, same engine, one documented difference from a running ledger, so the paired
 difference has a small tracking error and the most power a two-year forward test can have.
@@ -184,8 +202,8 @@ held 1×). Zero new code (`funds` is a `CoreGrowth` param). Bars: non-inferiorit
 the daily difference > −1.28 against a −1.0 pp/yr margin), the capital-feasibility cap binding on ≤ 15% of sessions,
 drawdown ≤ SB-3's + 2 pp. A PASS changes only the default vehicle set for SB-3 at a live size where EFO/TYD block it.
 
-### 4.2 FWD-TURN → [draft_20261130_fwd-turn.md](../prereg/draft_20261130_fwd-turn.md)
-Virtual `core_turn`: R4-1 `core_portfolio` with its trend sleeve's on/off rule replaced by the long-only adaptation of
+### 4.2 FWD-TURN → registered 2026-11-30: [fwd_turn_2026-11.md](../prereg/fwd_turn_2026-11.md)
+Virtual `fwd_turn_core` (day 0 = 2026-12-31 close, registered strategy `core_turn`): R4-1 `core_portfolio` with its trend sleeve's on/off rule replaced by the long-only adaptation of
 Goulding-Harvey-Mazzoleni dynamic trend (12-month / 2-month signs; mixing weights from their eqs. 8–10, estimated once
 on ≤ 2022-12-31 monthly data and frozen). Bars: superiority vs the running `core_portfolio` ledger (one-sided NW t ≥
 1.28) and DD no deeper. Power ≤ 30% at a plausible IR: an honest long shot, kept because it is the only B-grade
@@ -203,6 +221,8 @@ rebalancing (too small to resolve), stacking/MF/factor ETFs/vol timing (covered 
 - Goulding, Harvey, Mazzoleni (2023), *Momentum turning points*, JFE 149(3) 378–406,
   [EconPapers abstract](https://econpapers.repec.org/RePEc:eee:jfinec:v:149:y:2023:i:3:p:378-406); *Breaking Bad
   Trends*, FAJ 2023, [full text](https://people.duke.edu/~charvey/Research/Published_Papers/P167_Breaking_bad_trends.pdf).
+  Working paper *Momentum Turning Points* (Garg, Goulding, Harvey, Mazzoleni, 2020-12-11),
+  [AEA 2021 preliminary PDF](https://benny.aeaweb.org/conference/2021/preliminary/paper/492Ds6fk) (§2, §4, Prop. 5 read 2026-11-30).
 - DeMiguel, Martín-Utrera, Uppal (2024), *A Multifactor Perspective on Volatility-Managed Portfolios*, JF 79(6),
   [LBS repository](https://lbsresearch.london.edu/id/eprint/3716) (abstract).
 - Anarkulova, Cederburg, O'Doherty (2024-12-06), *Beyond the Status Quo*,
