@@ -21,6 +21,11 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 ## 📌 Decisions made
 
+- 2026-11-30: **Fed reader calendar gate** (Jeff: cut usage): `ops/routines/fed_reader.md` step −1 stops the run unless a
+  Fed release is due (meeting end/minutes day +3 business days) or it's a Monday sweep; ~250 → ~70 full runs a year.
+  Scoring, rubric and prereg P3 timing unchanged. AI analysts stay daily (40-filing cap, freshness is part of their test).
+  Before 2027-12: add the Fed's 2028 calendar to the gate.
+
 - 2026-11-29: **slot2 → flagship SB-3** (`superbot_growth` {cash BIL, gold_share 0.2, scv AVUV}, the exact
   `sb3_superbot` spec; lookback 1400, collar 5% as slot5; account/keys/`since` kept). Why: the Decision 2026-11-02
   conditions are met (11-27 review: virtual record sound, slot5's 3x fills mechanically sound). Checklist step 4's
@@ -178,11 +183,6 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
   are `reconcile_only` off rebalance days, so it saves ~1 min per slot per month, while cached back-adjusted closes
   can't detect a retroactive Alpaca corporate-action fix. (5) slot6 rate: a 100-order rebalance makes 117 calls
   (one list call verifies), peak 117/min vs the pacer's 170 and Alpaca's 200: pacer unchanged.
-- 2026-11-18: **Merger arb closed as a T-bill substitute: hold-to-close X-MA-H ❌ FAIL; no paper step** (Claude). Same
-  deal list and entry band as X-MA, each deal held once to cash-out / 8-K 1.02 break / 365-day stop, 10% each, rest
-  BIL, per-name range costs: DEV 0.37%/yr vs BIL 0.89% (PSR 0.44, max DD −13%, turnover 9.9× vs X-MA's 16×); three
-  breaks (ROG, AKRX, PACB) erase ~156 closed deals' gains. Deals + SPY: 6.2% vs SPY 11.6% (DD −17.7% vs −33.8%);
-  family SPA vs SPY p 1.00. 10 rows, N 751 → 761 ([results](research/results/merger_arb_hold.md)).
 
 - 2026-11-19: **TM-B investable momentum: ❌ FAIL, closed as a return claim; no paper step** (Claude). TMB-I (VW top
   decile 12-1 of the point-in-time top 1000, caps from SEC filings, same 20%-vol brake) tracks French `Hi PRIOR` (corr

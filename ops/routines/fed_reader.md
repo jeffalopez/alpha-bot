@@ -64,6 +64,28 @@ notified. You never trade, never touch secrets, never merge pull requests, and n
 
 `<today>` is the UTC date (`date -u +%F`).
 
+**−1. Calendar gate (first, before anything else; saves Claude usage on the ~230 weekdays with nothing due).**
+Run exactly this (stdlib only, no setup) and, if it prints `SKIP`, finish immediately with the one-line report
+"calendar gate: no Fed release due" — do nothing else:
+```
+python3 -c "
+import datetime as d
+end=['2026-12-09','2027-01-27','2027-03-17','2027-04-28','2027-06-09','2027-07-28','2027-09-15','2027-10-27','2027-12-08']
+ev=[d.date.fromisoformat(x) for x in end]; ev+= [x+d.timedelta(days=21) for x in ev]   # statements/pressers, then minutes
+t=d.datetime.now(d.timezone.utc).date()
+def bd(a,b):  # business days from a to b
+    n=0; x=a
+    while x<b:
+        x+=d.timedelta(days=1); n+= x.weekday()<5
+    return n
+due=t.weekday()==0 or any(e<=t and bd(e,t)<=3 for e in ev) or t>max(ev)
+print('RUN' if due else 'SKIP')"
+```
+It runs on each release day and the 3 business days after (statement and press conference on a meeting's last day,
+minutes three weeks later), every Monday as a sweep for anything unscheduled or posted late, and always after the
+listed calendar ends (extend the list with the Fed's next-year calendar before then). Scores, rubric, cap and timing
+rules are unchanged (prereg P3: scored within 3 business days).
+
 **0. Set up** (stop on any failure; nothing has been written yet).
 ```
 git fetch origin --prune
