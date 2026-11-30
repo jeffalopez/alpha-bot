@@ -1,25 +1,19 @@
 {
- "age_days": 8.65,
- "alerts": [
-  {
-   "detail": "trading runs a release 8.6 days old while main (5c25f18c4156) has moved on: release.yml has not promoted anything for > 3 days (failing checks? budget?)",
-   "id": "release_stuck",
-   "tier": "LOG"
-  }
- ],
- "at": "2026-11-27T21:52:20+00:00",
+ "age_days": 0.06,
+ "alerts": [],
+ "at": "2026-11-30T21:47:15+00:00",
  "job": "monitor/slots",
- "main_sha": "5c25f18c4156f63c20a4e1215a1fc1ec8073e880",
+ "main_sha": "055939ba99ff17cf3cf2ba17186e607125c5b6bc",
  "record": {
-  "at": "2026-11-19T06:22:21+00:00",
-  "name": "release/history/20261119T062221Z-run44470552650",
-  "run_id": 44470552650,
-  "sha": "f3d8077e223338e46e87ecb9de7981b979825869"
+  "at": "2026-11-30T20:21:26+00:00",
+  "name": "release/history/20261130T202126Z-run46503531247",
+  "run_id": 46503531247,
+  "sha": "055939ba99ff17cf3cf2ba17186e607125c5b6bc"
  },
- "ref": "f3d8077e223338e46e87ecb9de7981b979825869",
+ "ref": "055939ba99ff17cf3cf2ba17186e607125c5b6bc",
  "requested": "last-green",
- "sha": "f3d8077e223338e46e87ecb9de7981b979825869",
+ "sha": "055939ba99ff17cf3cf2ba17186e607125c5b6bc",
  "source": "last-green",
- "tag_sha": "f3d8077e223338e46e87ecb9de7981b979825869",
- "tag_subject": "last-green: f3d8077e223338e46e87ecb9de7981b979825869 (run 44470552650, 20261119T062221Z)"
+ "tag_sha": "055939ba99ff17cf3cf2ba17186e607125c5b6bc",
+ "tag_subject": "last-green: 055939ba99ff17cf3cf2ba17186e607125c5b6bc (run 46503531247, 20261130T202126Z)"
 }
