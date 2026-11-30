@@ -339,12 +339,20 @@ _SECTION_SPECS: dict[str, dict[str, tuple[str, str, str]]] = {
     },
 }
 # Filers that do not number their headings (e.g. banks whose 10-K is the annual report): title-only lines.
+# Run-in headings (GE's 10-Q: "MANAGEMENT'S DISCUSSION AND ANALYSIS OF ... (MD&A). The consolidated ...", with the
+# Item numbers only in a cross-reference index at the back) are matched case-sensitively in capitals, so prose that
+# merely mentions "Management's Discussion and Analysis" never starts or ends a section.
+_RUN_IN_MDNA = r"^[^\S\n]*(?-i:MANAGEMENT.{0,3}S\s+DISCUSSION\s+AND\s+ANALYSIS\b[A-Z0-9 ,&()'’\-]*[.:])"
+_RUN_IN_MDNA_END = (r"^[^\S\n]*(?-i:(?:CONTROLS\s+AND\s+PROCEDURES|QUANTITATIVE\s+AND\s+QUALITATIVE\s+DISCLOSURES"
+                    r"|(?:CONSOLIDATED\s+)?FINANCIAL\s+STATEMENTS|(?:CONSOLIDATED\s+)?STATEMENTS?\s+OF\s+"
+                    r"(?:OPERATIONS|INCOME|EARNINGS))\b)")
 _TITLE_FALLBACK: dict[str, tuple[str, str]] = {
-    "mdna": (r"^[^\S\n]*Management.{0,3}s?\s+Discussion\s+and\s+Analysis[^\n]{0,80}$",
+    "mdna": (r"^[^\S\n]*Management.{0,3}s?\s+Discussion\s+and\s+Analysis[^\n]{0,80}$|" + _RUN_IN_MDNA,
              r"^[^\S\n]*(?:Quantitative\s+and\s+Qualitative\s+Disclosures|Consolidated\s+Financial\s+Statements"
              r"|Financial\s+Statements\s+and\s+Supplementary|Report\s+of\s+Independent\s+Registered"
-             r"|Notes\s+to\s+Consolidated\s+Financial|Consolidated\s+Statements?\s+of\s+(?:Income|Operations|Earnings))"
-             r"[^\n]{0,80}$"),
+             r"|Notes\s+to\s+Consolidated\s+Financial|Consolidated\s+Statements?\s+of\s+(?:Income|Operations|Earnings)"
+             r"|Controls\s+and\s+Procedures)"
+             r"[^\n]{0,80}$|" + _RUN_IN_MDNA_END),
     "risk_factors": (r"^[^\S\n]*Risk\s+Factors[^\n]{0,20}$",
                      r"^[^\S\n]*(?:Unresolved\s+Staff\s+Comments|Cybersecurity|Properties|Legal\s+Proceedings"
                      r"|Management.{0,3}s?\s+Discussion)[^\n]{0,40}$"),

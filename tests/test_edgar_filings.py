@@ -189,6 +189,27 @@ def test_extract_10q_sections() -> None:
     assert "Legal Proceedings" not in rf
 
 
+def test_extract_10q_run_in_mdna_heading_with_cross_reference_index() -> None:
+    """GE 10-Q 0000040545-26-000064 (excerpt): Item numbers only in a back-of-report cross-reference index, MD&A
+    under a run-in capitals heading ("MANAGEMENT'S DISCUSSION ... (MD&A). The consolidated ..."). It used to
+    extract nothing; risk factors are "Not applicable" there, so they stay missing."""
+    text = _fx("ge_10q_2026q3_excerpt.txt").decode()
+    sec = ef.extract_sections(text, "10-Q")
+    md = sec["mdna"]["text"]
+    assert md.startswith("MANAGEMENT'S DISCUSSION AND ANALYSIS OF FINANCIAL CONDITION")
+    assert "GE Aerospace" in md and len(md) > 3_000
+    assert "CONTROLS AND PROCEDURES" not in md and "STATEMENT OF OPERATIONS" not in md   # stops at Item 4
+    assert "FORWARD-LOOKING STATEMENTS" not in md and "TABLE OF CONTENTS" not in md
+    assert "risk_factors" not in sec
+
+
+def test_prose_mention_of_mdna_is_not_a_run_in_heading() -> None:
+    text = ("Item 2. Management's Discussion and Analysis\nSee pages 4-14.\nItem 3. Quantitative and Qualitative\n"
+            + "Management's Discussion and Analysis should be read with the notes. " * 80 + "\n"
+            + "Controls and Procedures\nEnd.\n")
+    assert "mdna" not in ef.extract_sections(text, "10-Q")
+
+
 def test_extract_earnings_release() -> None:
     sec = ef.extract_sections(ef.document_to_text(_fx("ex991.htm")), "8-K")
     assert "RESULTSMARKER" in sec["results"]["text"]
