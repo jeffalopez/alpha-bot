@@ -30,6 +30,17 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
   vehicle set for live sizes where EFO/TYD block it. Cost ≈ 1–3 s/day in the virtual job (dry run: 5 s CPU for 20
   sessions incl. a 1400-day warm-up); no orders, no slot change, no data/LLM spend.
 
+- 2026-11-30: **Trading-path review (independent, changes since 11-17)**: 3 fixes, all tighten or are report-only
+  (`tests/test_review_trading_path_2026_11.py`, trading-critical). R1 live `_final_order_checks` now counts buy
+  orders already open at the broker against cash (never borrow; it compared new legs with the full cash). R2
+  `alpaca_live.config_problems` halts when the account record lacks `status` / `multiplier` (was read as ACTIVE / 1).
+  R3 `last_equity == 0` (funded after the last close): paper_return uses the broker equity like the start does, and no
+  0 enters `equity_log`. Reviewed without findings: `decision_marks`, `previous_strategy_holdings` (+ repair/12-01
+  rebalance carry the switch's limit), live locks, breaker, order paging, account pin, `StateUnreadable`, lease
+  re-sync, monitor/release step-scoped keys, fail-soft archive/event-log steps, merge-scores orphan PRs. slot2's
+  11-30 switch behaved as designed: 76 OPG sells + 6 buys clipped to $40k cash (never borrow), turnover 194.9% ≤
+  200.9%; post-open pass sold 73, bought $525k from filled sells; the rest is the 12-01 repair under the carried limit.
+
 - 2026-11-30: **Beat-SPY levers research pass (Claude; fresh search, [topic](research/topics/beat-spy-levers-2026-11.md)):** no
   2023–26 source gives an A-grade return lever for SB-3/R7-1/core/B1. Best bets are small: liquid-only leveraged legs
   (drop EFO/TYD; A facts, B effect) and a dynamic-speed trend sleeve (Goulding-Harvey-Mazzoleni, B futures / C+ ours).
@@ -159,24 +170,6 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
   unchanged). Per-class share counts (XBRL instances) not built: total via the weighted-average fallback.
   [results](research/results/fundamentals_panel_fix_2026-11.md), [defaults](research/topics/survivorship-universe.md#research-defaults-delisting-haircut-by-end-reason-mlp-units-share-counts-2026-11-18)
 
-- 2026-11-18: **Forward exam A4 / §8.4: day-0 bootstrap fills are outside the A4 window** (independent ruling,
-  blind to results: [ruling](research/audit/2026-11_forward_exam_ruling_A4_day0.md)). §5 measures A over
-  "sessions 1–126" (§4: sessions after day 0), so A4 and the slot9 control-void A4 judge only fills inside the
-  window, identically for every slot; day-0 fills are reported next to A4, A5 still judges them. An A4 window with
-  no fill is NOT_TESTED (a buy-and-hold control is "not evaluable", not void; §8.4 voids only on a FAIL). No
-  rule, bound or spec changed. Evaluator + tests updated; replaces the 2026-11-18 §8.4 backlog item.
-
-- 2026-11-18: **Actions minutes, round 3: merge per-slot jobs only where no slot waits on another's clock** (Claude).
-  monitor.yml's 9 slot/lab jobs and release.yml's 9 dry-run jobs are now steps of one job each, keys step-scoped
-  (each step holds one account's pair; its own worktree, temp dir, cache, push; `!cancelled()`); paper-trade and the
-  labs stay one job per slot (OPG / close windows: a slow or hung slot must never delay another's orders).
-
-- 2026-11-18: **DSR variance rule + stress-band rule + prereg-required logging** (Claude, gap G9). DSR: N = whole
-  registry; V = the candidate's class only (daily-bar vs intraday/auction rows; monthly/IC rows never), per-family V
-  rejected (too lenient); no past verdict flips. Stress bands: 63-session blocks, band = worse of p99 and the deepest
-  real episode. `log_trial` refuses trial rows without a committed prereg (exempt: rerun/walk_forward/stress/
-  methodology). [rules](research/topics/validation-methods.md), [README rule 12](research/README.md)
-
 - 2026-11-19: **TM-B investable momentum: ❌ FAIL, closed as a return claim; no paper step** (Claude). TMB-I (VW top
   decile 12-1 of the point-in-time top 1000, caps from SEC filings, same 20%-vol brake) tracks French `Hi PRIOR` (corr
   0.95 / 0.85 market-relative) but on DEV 2017-08 → 2022 made 6.7% vs SPY 10.4% (SPA 0.39, 1 of 6 bars; point estimate
@@ -305,7 +298,10 @@ Everything else open (audits, data quality, tax, scaling, budget, ops chores, ex
 
 ## 🔎 Needs Claude review (weekly maintenance 2026-11-27; code not changed unattended)
 
-(none open)
+- [ ] **Breaker on the first live morning (review 2026-11-30, live path inactive):** an account funded after the
+  last close reports `last_equity` 0, so `circuit_breaker.evaluate` sees a 100% "phantom loss" and trips (fail
+  closed; the next session's re-check clears it). Decide before go-live: fund ≥ 1 session early (GO_LIVE step) or
+  treat 0 with no history as "not funded yet" in the breaker. No code changed.
 
 ## 🐛 Known Bugs
 
@@ -333,6 +329,8 @@ Moved there on 2026-11-12: post-open 09:42 dispatch, weekly review 11-06, late-c
 (2), pre-flight L1/L3, sector cap, live-inputs price cache: decided (Decisions 2026-11-18).
 Moved there on 2026-11-18: fixed Known Bugs (weekly-report dates, budget-RED releases, lab close entries, wide IEX quotes, EW band/DEEPHIST, monitor date pin).
 Also 2026-11-18 (size cap): vector cap property, XLF/EWA bar patches, E-13D forward prereg, CAR delisting haircut, FWD-FED-1 lag note.
+2026-11-30: trading-path review since 11-17: R1 live hard cap counts open buys, R2 account check fails closed on a
+missing status/multiplier, R3 `last_equity` 0 report/equity_log (Decisions 2026-11-30).
 2026-11-30: **docs restructure** — ARCHITECTURE.md is the map (39.2k → ~22k chars; full module rows in
 `docs/architecture/modules.md`, scripts/tooling/stack in `docs/architecture/tooling.md`, uncapped; the doc test reads
 both); README.md rewritten for current status and how Jeff interacts; docs/BACKLOG_LATER.md deduped and date-tagged.

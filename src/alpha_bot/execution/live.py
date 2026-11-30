@@ -2345,7 +2345,7 @@ class LiveEngine:
         rep = self.report
         bench = self.cfg.safeguards.benchmark
         ts = str(t.date())
-        if acct.last_equity is not None:
+        if acct.last_equity:        # 0 = no close yet (funded after it): never a 0 in the equity series
             state.setdefault("equity_log", {})[ts] = acct.last_equity
         if state.get("start") is None:
             state["start"] = {"session": ts, "equity": acct.last_equity or acct.equity, "cash": acct.cash,
@@ -2353,7 +2353,8 @@ class LiveEngine:
         st = state["start"]
         # paper_return is compared with spy_return (close-to-close through t), so it uses the same price time:
         # last_equity (t's close), not acct.equity, which Alpaca marks at the extended-hours price before the open
-        marked = acct.last_equity if acct.last_equity is not None else acct.equity
+        # (an account funded after the last close reports last_equity 0: the broker's equity, as for the start)
+        marked = acct.last_equity or acct.equity
         perf: dict[str, Any] = {"start_session": st["session"], "start_equity": st["equity"],
                                 "equity": acct.equity, "paper_return": marked / st["equity"] - 1}
         try:
