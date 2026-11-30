@@ -33,6 +33,13 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
   11-30 switch behaved as designed: 76 OPG sells + 6 buys clipped to $40k cash (never borrow), turnover 194.9% ≤
   200.9%; post-open pass sold 73, bought $525k from filled sells; the rest is the 12-01 repair under the carried limit.
 
+- 2026-11-30: **Beat-SPY levers research pass (Claude; fresh search, [topic](research/topics/beat-spy-levers-2026-11.md)):** no
+  2023–26 source gives an A-grade return lever for SB-3/R7-1/core/B1. Best bets are small: liquid-only leveraged legs
+  (drop EFO/TYD; A facts, B effect) and a dynamic-speed trend sleeve (Goulding-Harvey-Mazzoleni, B futures / C+ ours).
+  Two forward-only DRAFTS, not registered: [FWD-LEAN](research/prereg/draft_20261130_fwd-lean.md) (zero-code SB-3 twin),
+  [FWD-TURN](research/prereg/draft_20261130_fwd-turn.md) (core twin, needs a sleeve module). Month-end rebalancing pressure
+  (HMM 2026, B): keep decisions out of a month's last week (ours already are). No config, slot or gate change.
+
 - 2026-11-30: **Fed reader calendar gate** (Jeff: cut usage): `ops/routines/fed_reader.md` step −1 stops the run unless a
   Fed release is due (meeting end/minutes day +3 business days) or it's a Monday sweep; ~250 → ~70 full runs a year.
   Scoring, rubric and prereg P3 timing unchanged. AI analysts stay daily (40-filing cap, freshness is part of their test).
@@ -166,12 +173,6 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
   monitor.yml's 9 slot/lab jobs and release.yml's 9 dry-run jobs are now steps of one job each, keys step-scoped
   (each step holds one account's pair; its own worktree, temp dir, cache, push; `!cancelled()`); paper-trade and the
   labs stay one job per slot (OPG / close windows: a slow or hung slot must never delay another's orders).
-
-- 2026-11-18: **DSR variance rule + stress-band rule + prereg-required logging** (Claude, gap G9). DSR: N = whole
-  registry; V = the candidate's class only (daily-bar vs intraday/auction rows; monthly/IC rows never), per-family V
-  rejected (too lenient); no past verdict flips. Stress bands: 63-session blocks, band = worse of p99 and the deepest
-  real episode. `log_trial` refuses trial rows without a committed prereg (exempt: rerun/walk_forward/stress/
-  methodology). [rules](research/topics/validation-methods.md), [README rule 12](research/README.md)
 
 - 2026-11-19: **TM-B investable momentum: ❌ FAIL, closed as a return claim; no paper step** (Claude). TMB-I (VW top
   decile 12-1 of the point-in-time top 1000, caps from SEC filings, same 20%-vol brake) tracks French `Hi PRIOR` (corr

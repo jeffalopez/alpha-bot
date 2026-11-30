@@ -52,6 +52,10 @@
 
 ### Exploration ideas (each needs its own prereg; none before the May 2027 exam; full text: [open items][o11])
 
+- [ ] **(2026-11-30) Forward twins from the beat-SPY levers pass** (research/topics/beat-spy-levers-2026-11.md; forward-only,
+      allowed now per ISSUES.md Decision 2026-11-24): register FWD-LEAN (`sb3_lean` virtual entry + test, zero new code),
+      then FWD-TURN (opt-in dynamic trend rule, golden test that running ledgers stay byte-identical, frozen α file;
+      first check the eqs. 8–10 signs against the JFE 2023 paper). Drafts: `research/prereg/draft_20261130_fwd-{lean,turn}.md`.
 - [ ] **(2026-10-31)** A forward-only daily CEF NAV archive; X-MM confirmation only with a clean OOS window.
 - [ ] **(2026-11-18) E-13D forward look on or after 2029-04-01** ([prereg](../research/prereg/e13d_forward.md);
       events 2027-01 → 2028-12). Before it: a fresh audit, and a harness path that admits only that window
