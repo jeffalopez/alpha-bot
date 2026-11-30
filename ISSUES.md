@@ -21,6 +21,13 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
 
 ## 📌 Decisions made
 
+- 2026-11-30: **Thorough property/stress hunt** (no code bug found, tests only): whole suite under
+  `HYPOTHESIS_PROFILE=thorough` + seeds 1–10 + serial / reversed-module / loadfile orders all green. Added
+  `tests/property/test_prop_{strategies,postopen,gates}.py` (44 price-only strategies; morning → auction → post-open
+  money invariants; never-borrow clip; simulator equity identity; SPA/PBO/speed-limit/bootstrap determinism);
+  `test_prop_postopen` joins `selftest.TRADING_CRITICAL`. Two edge observations under *Needs Claude review*; neither
+  reachable with production settings, so code left as is.
+
 - 2026-11-30: **Fed reader calendar gate** (Jeff: cut usage): `ops/routines/fed_reader.md` step −1 stops the run unless a
   Fed release is due (meeting end/minutes day +3 business days) or it's a Monday sweep; ~250 → ~70 full runs a year.
   Scoring, rubric and prereg P3 timing unchanged. AI analysts stay daily (40-filing cap, freshness is part of their test).
@@ -171,19 +178,6 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
   going to widen the gap.** Never "done": each session with no direct ask picks the top item from the improvement
   queue (gap analysis G5+, long-history reruns of near-misses, implementation-change track), under §6 rules unchanged.
 
-- 2026-11-18: **Execution robustness batch: decisions** (Claude; `tests/test_execution_robustness.py`). (1) Account
-  pin fails CLOSED: a pinned slot halts (`account_identity`) / the lab refuses when the broker omits `account_number`;
-  all 9 slots are pinned, so a correct slot can't be stopped. (2) Corrupt engine state / virtual ledger: restore stays
-  MANUAL, fail closed: typed `StateUnreadable` before any order, file kept, restore hint in the error (writes are
-  atomic, so a bad file = a bad merge/edit; the state holds what was submitted, a held slot beats a guess). (3) Sector cap: LOG-only
-  `sector_concentration` check (> 40% of target weight in one SIC 2-digit group), never blocks: the stock slots are
-  forward tests of strategies backtested without a cap, and SIC 73 is already 32/36/21% of slot2/3/6's latest
-  targets (none flagged; ETF slots have no SIC); a real-money cap belongs in the go-live risk policy. (4) Live-inputs
-  split-price cache: not built: the result cache already serves every run after a month's first and the stock slots
-  are `reconcile_only` off rebalance days, so it saves ~1 min per slot per month, while cached back-adjusted closes
-  can't detect a retroactive Alpaca corporate-action fix. (5) slot6 rate: a 100-order rebalance makes 117 calls
-  (one list call verifies), peak 117/min vs the pacer's 170 and Alpaca's 200: pacer unchanged.
-
 - 2026-11-19: **TM-B investable momentum: ❌ FAIL, closed as a return claim; no paper step** (Claude). TMB-I (VW top
   decile 12-1 of the point-in-time top 1000, caps from SEC filings, same 20%-vol brake) tracks French `Hi PRIOR` (corr
   0.95 / 0.85 market-relative) but on DEV 2017-08 → 2022 made 6.7% vs SPY 10.4% (SPA 0.39, 1 of 6 bars; point estimate
@@ -312,7 +306,11 @@ Everything else open (audits, data quality, tax, scaling, budget, ops chores, ex
 
 ## 🔎 Needs Claude review (weekly maintenance 2026-11-27; code not changed unattended)
 
-(none open)
+- [ ] (2026-11-30 hunt) `plan_rebalance` in `order_style="day"` (the post-open pass) doesn't apply
+      `min_fractional_notional`: with `min_notional` < $1 it can emit a sub-$1 fractional `day` leg Alpaca rejects
+      (production min_notional is $25, so unreachable today). Harden only if a slot ever lowers `min_notional`.
+- [ ] (2026-11-30 hunt) `live.clip_buys_to_buying_power` returns a non-None info (→ `clipped`) when the budget is
+      negative and the plan has no buys; `info["legs"]` is empty so the post-open pass is a no-op. Cosmetic.
 
 ## 🐛 Known Bugs
 
@@ -340,6 +338,7 @@ Moved there on 2026-11-12: post-open 09:42 dispatch, weekly review 11-06, late-c
 (2), pre-flight L1/L3, sector cap, live-inputs price cache: decided (Decisions 2026-11-18).
 Moved there on 2026-11-18: fixed Known Bugs (weekly-report dates, budget-RED releases, lab close entries, wide IEX quotes, EW band/DEEPHIST, monitor date pin).
 Also 2026-11-18 (size cap): vector cap property, XLF/EWA bar patches, E-13D forward prereg, CAR delisting haircut, FWD-FED-1 lag note.
+2026-11-30: thorough hunt: full suite thorough (2754 ✅), hypothesis seeds 1–10, order variations; +3 property suites.
 
 [h10]: ./docs/history/done-2026-10.md
 [h11]: ./docs/history/done-2026-11.md

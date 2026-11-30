@@ -42,6 +42,7 @@ TRADING_CRITICAL: frozenset[str] = frozenset({
     "tests/test_vehicles.py",           # vehicle map + the no-map golden (paper engine must be unchanged)
     "tests/test_corporate_actions.py",  # splits / dead positions / asset rejections on held symbols (2026-11-03)
     "tests/property/test_prop_execution.py", "tests/property/test_prop_slots.py",
+    "tests/property/test_prop_postopen.py",   # morning legs → auction → post-open pass money invariants (2026-11-30)
     "tests/test_live_path.py",          # live-path drills + the paper golden (live hooks must be no-ops on paper)
     "tests/property/test_prop_live.py",   # live locks / circuit breaker / hard caps (shared flags + engine class)
     # risk/ (+ core order types)

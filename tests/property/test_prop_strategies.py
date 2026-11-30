@@ -67,6 +67,8 @@ def _price_only() -> list[str]:
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         for name in signal_strategies():
+            if not get_signal_strategy(name).__module__.startswith("alpha_bot."):
+                continue          # registered by another test module (order-dependent): not a product strategy
             try:
                 get_signal_strategy(name)().weights(base, None)
             except Exception:     # needs fundamentals / vintages / special inputs: out of scope here
