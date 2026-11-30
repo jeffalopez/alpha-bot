@@ -1,0 +1,1020 @@
+{
+ "account": {
+  "account_number": "PA3ZM6X06",
+  "buying_power": 518751.1,
+  "cash": 43302.88,
+  "equity": 994199.32,
+  "last_equity": 991628.58
+ },
+ "alerts": [],
+ "checks": [
+  {
+   "action": "none",
+   "detail": "98 broker positions match expected",
+   "name": "reconciliation",
+   "ok": true,
+   "symbol": null
+  },
+  {
+   "action": "none",
+   "detail": "SPY current through 2026-11-27",
+   "name": "benchmark_data",
+   "ok": true,
+   "symbol": null
+  }
+ ],
+ "decision": {
+  "is_decision_day": false,
+  "last_decision": "2026-11-04",
+  "light": true,
+  "n_targets": 100,
+  "rebalance": "monthly"
+ },
+ "decision_date": "2026-11-27",
+ "fill_date": "2026-11-30",
+ "generated_at": "2026-11-30T08:06:50-05:00",
+ "in_window": true,
+ "kill_switch": null,
+ "mode": "execute",
+ "monitor_hold": null,
+ "notes": [
+  "reconcile-only day (monthly strategy, not a rebalance day, nothing pending): universe and strategy not computed; holding"
+ ],
+ "now": "2026-11-30T08:06:51-05:00",
+ "order_policy": {
+  "collar_pct": 0.02,
+  "max_retries": 3,
+  "mode": "collar"
+ },
+ "orders": [],
+ "params": {},
+ "performance": {
+  "assumed_slippage_bps": 5.0,
+  "equity": 994199.32,
+  "paper_return": -0.008371420000000018,
+  "risk_adjusted": {
+   "days": 19,
+   "note": "needs 20 trading days",
+   "rf_source": "none"
+  },
+  "shadow_fills_last": [
+   {
+    "client_order_id": "ab-20261105-slot6-725a22-ARCB-bp",
+    "fill_date": "2026-11-05",
+    "fill_price": 141.471408,
+    "notional": 10044.469968,
+    "open": 141.33,
+    "pass": "postopen",
+    "qty": 71.0,
+    "side": "buy",
+    "slippage_bps": 10.005518998088547,
+    "symbol": "ARCB",
+    "tif": "day"
+   },
+   {
+    "client_order_id": "ab-20261105-slot6-725a22-CARG-bp",
+    "fill_date": "2026-11-05",
+    "fill_price": 36.219593,
+    "notional": 4455.0099390000005,
+    "open": 36.77,
+    "pass": "postopen",
+    "qty": 123.0,
+    "side": "buy",
+    "slippage_bps": -149.68914876257844,
+    "symbol": "CARG",
+    "tif": "day"
+   },
+   {
+    "client_order_id": "ab-20261105-slot6-725a22-CARG-bw",
+    "fill_date": "2026-11-05",
+    "fill_price": 37.0,
+    "notional": 5476.0,
+    "open": 36.77,
+    "qty": 148.0,
+    "side": "buy",
+    "slippage_bps": 62.550992657055545,
+    "symbol": "CARG",
+    "tif": "opg"
+   },
+   {
+    "client_order_id": "ab-20261105-slot6-725a22-IIPR-bp",
+    "fill_date": "2026-11-05",
+    "fill_price": 56.89,
+    "notional": 9671.3,
+    "open": 56.95,
+    "pass": "postopen",
+    "qty": 170.0,
+    "side": "buy",
+    "slippage_bps": -10.535557506584636,
+    "symbol": "IIPR",
+    "tif": "day"
+   },
+   {
+    "client_order_id": "ab-20261105-slot6-725a22-IIPR-bw",
+    "fill_date": "2026-11-05",
+    "fill_price": 57.16,
+    "notional": 342.96,
+    "open": 56.95,
+    "qty": 6.0,
+    "side": "buy",
+    "slippage_bps": 36.87445127304567,
+    "symbol": "IIPR",
+    "tif": "opg"
+   },
+   {
+    "client_order_id": "ab-20261105-slot6-725a22-KURA-bp",
+    "fill_date": "2026-11-05",
+    "fill_price": 7.43,
+    "notional": 2570.7799999999997,
+    "open": 7.57,
+    "pass": "postopen",
+    "qty": 346.0,
+    "side": "buy",
+    "slippage_bps": -184.9405548216654,
+    "symbol": "KURA",
+    "tif": "day"
+   },
+   {
+    "client_order_id": "ab-20261105-slot6-725a22-PTEN-bp",
+    "fill_date": "2026-11-05",
+    "fill_price": 10.7,
+    "notional": 2075.7999999999997,
+    "open": 10.9,
+    "pass": "postopen",
+    "qty": 194.0,
+    "side": "buy",
+    "slippage_bps": -183.4862385321112,
+    "symbol": "PTEN",
+    "tif": "day"
+   },
+   {
+    "client_order_id": "ab-20261105-slot6-725a22-SAM-bp",
+    "fill_date": "2026-11-05",
+    "fill_price": 231.62,
+    "notional": 9959.66,
+    "open": 230.03,
+    "pass": "postopen",
+    "qty": 43.0,
+    "side": "buy",
+    "slippage_bps": 69.12141894535483,
+    "symbol": "SAM",
+    "tif": "day"
+   },
+   {
+    "client_order_id": "ab-20261105-slot6-725a22-YOU-sp",
+    "fill_date": "2026-11-05",
+    "fill_price": 59.24,
+    "notional": 2606.56,
+    "open": 58.82,
+    "pass": "postopen",
+    "qty": 44.0,
+    "side": "sell",
+    "slippage_bps": -71.40428425705502,
+    "symbol": "YOU",
+    "tif": "day"
+   }
+  ],
+  "shadow_slippage_all": {
+   "max_abs_bps": 147.69765421372762,
+   "mean_bps": 57.748629505820674,
+   "n": 12,
+   "weighted_bps": 57.54068327801138
+  },
+  "shadow_slippage_last": {
+   "max_abs_bps": 62.550992657055545,
+   "mean_bps": 49.712721965050605,
+   "n": 2,
+   "weighted_bps": 61.037659237843165
+  },
+  "shadow_slippage_postopen": {
+   "max_abs_bps": 643.8206343419628,
+   "mean_bps": -34.56321318184396,
+   "n": 96,
+   "weighted_bps": -26.012289581411288
+  },
+  "sim_equity_last": 995453.1376894997,
+  "spy_return": -0.03625681469327258,
+  "spy_total_return": -0.03625681469327258,
+  "start_equity": 1000000.0,
+  "start_session": "2026-10-30",
+  "tracking": {
+   "cumulative_gap": -0.0038245576894996303,
+   "days": 19,
+   "last_day_gap": 3.356440740276412e-05,
+   "paper_return": -0.008371420000000018,
+   "sim_return": -0.004546862310500388,
+   "te_annualized": 0.05385034447576964
+  }
+ },
+ "positions": {
+  "ACI": {
+   "price": 12.9,
+   "qty": 711.0,
+   "value": 9171.9,
+   "weight": 0.009225413672582275
+  },
+  "ALMS": {
+   "price": 4.52,
+   "qty": 1460.0,
+   "value": 6599.2,
+   "weight": 0.006637703192152657
+  },
+  "AMG": {
+   "price": 375.58,
+   "qty": 24.0,
+   "value": 9013.92,
+   "weight": 0.009066511934447914
+  },
+  "AMPL": {
+   "price": 17.64,
+   "qty": 575.0,
+   "value": 10143.0,
+   "weight": 0.010202179579040549
+  },
+  "ANF": {
+   "price": 184.43,
+   "qty": 59.0,
+   "value": 10881.37,
+   "weight": 0.010944857616679925
+  },
+  "APPN": {
+   "price": 56.13,
+   "qty": 199.0,
+   "value": 11169.87,
+   "weight": 0.011235040876913899
+  },
+  "ARCB": {
+   "price": 130.97,
+   "qty": 71.0,
+   "value": 9298.87,
+   "weight": 0.00935312448212095
+  },
+  "AUGO": {
+   "price": 68.09,
+   "qty": 148.0,
+   "value": 10077.32,
+   "weight": 0.010136116367490575
+  },
+  "AXSM": {
+   "price": 147.91,
+   "qty": 67.0,
+   "value": 9909.97,
+   "weight": 0.009967789959864385
+  },
+  "BAND": {
+   "price": 38.32,
+   "qty": 206.0,
+   "value": 7893.92,
+   "weight": 0.007939977267335085
+  },
+  "BFH": {
+   "price": 93.92,
+   "qty": 91.0,
+   "value": 8546.72,
+   "weight": 0.008596586044737991
+  },
+  "BFLY": {
+   "price": 5.79,
+   "qty": 1537.0,
+   "value": 8899.23,
+   "weight": 0.00895115277286651
+  },
+  "BJRI": {
+   "price": 63.25,
+   "qty": 156.0,
+   "value": 9867.0,
+   "weight": 0.009924569250359174
+  },
+  "BOX": {
+   "price": 46.78,
+   "qty": 224.0,
+   "value": 10478.720000000001,
+   "weight": 0.010539858345507622
+  },
+  "BUSE": {
+   "price": 28.09,
+   "qty": 340.0,
+   "value": 9550.6,
+   "weight": 0.009606323206899801
+  },
+  "BWA": {
+   "price": 50.43,
+   "qty": 189.0,
+   "value": 9531.27,
+   "weight": 0.009586880425546862
+  },
+  "CAKE": {
+   "price": 111.2,
+   "qty": 86.0,
+   "value": 9563.2,
+   "weight": 0.00961899672190482
+  },
+  "CARG": {
+   "price": 33.04,
+   "qty": 271.0,
+   "value": 8953.84,
+   "weight": 0.009006081396233505
+  },
+  "CART": {
+   "price": 57.6,
+   "qty": 173.0,
+   "value": 9964.800000000001,
+   "weight": 0.010022939866826706
+  },
+  "CGAU": {
+   "price": 19.49,
+   "qty": 485.0,
+   "value": 9452.65,
+   "weight": 0.009507801715253637
+  },
+  "CHE": {
+   "price": 563.86,
+   "qty": 17.0,
+   "value": 9585.62,
+   "weight": 0.00964154753193756
+  },
+  "CHRD": {
+   "price": 134.0,
+   "qty": 62.0,
+   "value": 8308.0,
+   "weight": 0.008356473227119085
+  },
+  "CLYM": {
+   "price": 10.07,
+   "qty": 958.0,
+   "value": 9647.06,
+   "weight": 0.009703346005104892
+  },
+  "COKE": {
+   "price": 219.99,
+   "qty": 46.0,
+   "value": 10119.54,
+   "weight": 0.010178582701102633
+  },
+  "CROX": {
+   "price": 162.02,
+   "qty": 64.0,
+   "value": 10369.28,
+   "weight": 0.01042977981517831
+  },
+  "CSTM": {
+   "price": 20.87,
+   "qty": 425.0,
+   "value": 8869.75,
+   "weight": 0.008921500771092864
+  },
+  "CXW": {
+   "price": 30.3,
+   "qty": 317.0,
+   "value": 9605.1,
+   "weight": 0.00966114118846913
+  },
+  "DBX": {
+   "price": 37.14,
+   "qty": 270.0,
+   "value": 10027.8,
+   "weight": 0.010086307441851801
+  },
+  "DOCU": {
+   "price": 80.71,
+   "qty": 119.0,
+   "value": 9604.49,
+   "weight": 0.009660527629409362
+  },
+  "DVA": {
+   "price": 164.49,
+   "qty": 51.0,
+   "value": 8388.99,
+   "weight": 0.008437935765234682
+  },
+  "DXYZ": {
+   "price": 24.24,
+   "qty": 384.0,
+   "value": 9308.16,
+   "weight": 0.009362468684850841
+  },
+  "E": {
+   "price": 53.49,
+   "qty": 160.0,
+   "value": 8558.4,
+   "weight": 0.008608334191980739
+  },
+  "ECPG": {
+   "price": 103.69,
+   "qty": 97.0,
+   "value": 10057.93,
+   "weight": 0.010116613236066186
+  },
+  "ENS": {
+   "price": 132.4,
+   "qty": 60.0,
+   "value": 7944.0,
+   "weight": 0.007990349460307416
+  },
+  "EXEL": {
+   "price": 67.61,
+   "qty": 141.0,
+   "value": 9533.01,
+   "weight": 0.009588630577618983
+  },
+  "EXTR": {
+   "price": 25.77,
+   "qty": 434.0,
+   "value": 11184.18,
+   "weight": 0.011249434368955313
+  },
+  "FIGS": {
+   "price": 22.59,
+   "qty": 460.0,
+   "value": 10391.4,
+   "weight": 0.010452028874853787
+  },
+  "FMX": {
+   "price": 127.41,
+   "qty": 77.0,
+   "value": 9810.57,
+   "weight": 0.009867810008158123
+  },
+  "FTDR": {
+   "price": 93.83,
+   "qty": 111.0,
+   "value": 10415.13,
+   "weight": 0.01047589732811324
+  },
+  "FTI": {
+   "price": 60.36,
+   "qty": 142.0,
+   "value": 8571.12,
+   "weight": 0.008621128407128665
+  },
+  "GFF": {
+   "price": 108.01,
+   "qty": 93.0,
+   "value": 10044.93,
+   "weight": 0.010103537387251484
+  },
+  "GRDN": {
+   "price": 52.82,
+   "qty": 241.0,
+   "value": 12729.62,
+   "weight": 0.012803891276047143
+  },
+  "GRND": {
+   "price": 14.86,
+   "qty": 776.0,
+   "value": 11531.359999999999,
+   "weight": 0.011598639999069803
+  },
+  "GSAT": {
+   "price": 86.61,
+   "qty": 119.0,
+   "value": 10306.59,
+   "weight": 0.010366724048855717
+  },
+  "HAE": {
+   "price": 120.88,
+   "qty": 81.0,
+   "value": 9791.279999999999,
+   "weight": 0.009848407460186151
+  },
+  "HNGE": {
+   "price": 111.17,
+   "qty": 85.0,
+   "value": 9449.45,
+   "weight": 0.009504583044776173
+  },
+  "HSBC": {
+   "price": 83.37,
+   "qty": 114.0,
+   "value": 9504.18,
+   "weight": 0.00955963236828607
+  },
+  "IIPR": {
+   "price": 47.73,
+   "qty": 176.0,
+   "value": 8400.48,
+   "weight": 0.00844949280391783
+  },
+  "IMO": {
+   "price": 118.0,
+   "qty": 70.0,
+   "value": 8260.0,
+   "weight": 0.008308193169957108
+  },
+  "KNSA": {
+   "price": 103.225,
+   "qty": 106.0,
+   "value": 10941.849999999999,
+   "weight": 0.011005690488704015
+  },
+  "KOD": {
+   "price": 111.51,
+   "qty": 98.0,
+   "value": 10927.980000000001,
+   "weight": 0.010991739563853254
+  },
+  "KURA": {
+   "price": 8.41,
+   "qty": 1303.0,
+   "value": 10958.23,
+   "weight": 0.01102216605821054
+  },
+  "LINC": {
+   "price": 22.0,
+   "qty": 474.0,
+   "value": 10428.0,
+   "weight": 0.010488842418439797
+  },
+  "LRN": {
+   "price": 81.08,
+   "qty": 125.0,
+   "value": 10135.0,
+   "weight": 0.010194132902846886
+  },
+  "LSCC": {
+   "price": 103.62,
+   "qty": 105.0,
+   "value": 10880.1,
+   "weight": 0.01094358020683418
+  },
+  "M": {
+   "price": 24.42,
+   "qty": 405.0,
+   "value": 9890.1,
+   "weight": 0.009947804027868377
+  },
+  "MANH": {
+   "price": 253.36,
+   "qty": 38.0,
+   "value": 9627.68,
+   "weight": 0.009683852932025745
+  },
+  "MGY": {
+   "price": 23.18,
+   "qty": 370.0,
+   "value": 8576.6,
+   "weight": 0.008626640380321323
+  },
+  "MSGE": {
+   "price": 82.82,
+   "qty": 122.0,
+   "value": 10104.039999999999,
+   "weight": 0.01016299226597741
+  },
+  "MTCH": {
+   "price": 42.57,
+   "qty": 236.0,
+   "value": 10046.52,
+   "weight": 0.010105136664144974
+  },
+  "MTDR": {
+   "price": 47.98,
+   "qty": 160.0,
+   "value": 7676.799999999999,
+   "weight": 0.00772159047543907
+  },
+  "NGVT": {
+   "price": 58.54,
+   "qty": 132.0,
+   "value": 7727.28,
+   "weight": 0.007772365002221084
+  },
+  "NTRS": {
+   "price": 169.35,
+   "qty": 57.0,
+   "value": 9652.949999999999,
+   "weight": 0.009709270370452475
+  },
+  "OBDC": {
+   "price": 11.06,
+   "qty": 950.0,
+   "value": 10507.0,
+   "weight": 0.010568303345852218
+  },
+  "PBI": {
+   "price": 15.56,
+   "qty": 602.0,
+   "value": 9367.12,
+   "weight": 0.009421772688398139
+  },
+  "PEB": {
+   "price": 21.39,
+   "qty": 455.0,
+   "value": 9732.45,
+   "weight": 0.009789234215127004
+  },
+  "PFG": {
+   "price": 110.87,
+   "qty": 87.0,
+   "value": 9645.69,
+   "weight": 0.009701968011806728
+  },
+  "PGEN": {
+   "price": 4.785,
+   "qty": 1899.0,
+   "value": 9086.715,
+   "weight": 0.009139731658637627
+  },
+  "PGNY": {
+   "price": 36.41,
+   "qty": 335.0,
+   "value": 12197.349999999999,
+   "weight": 0.012268515733847012
+  },
+  "PTEN": {
+   "price": 10.355,
+   "qty": 931.0,
+   "value": 9640.505000000001,
+   "weight": 0.009696752759798711
+  },
+  "QLYS": {
+   "price": 206.33,
+   "qty": 43.0,
+   "value": 8872.19,
+   "weight": 0.008923955007331931
+  },
+  "R": {
+   "price": 283.56,
+   "qty": 34.0,
+   "value": 9641.04,
+   "weight": 0.009697290881269163
+  },
+  "RHLD": {
+   "price": 148.52,
+   "qty": 80.0,
+   "value": 11881.6,
+   "weight": 0.011950923482828373
+  },
+  "RNG": {
+   "price": 71.36,
+   "qty": 120.0,
+   "value": 8563.2,
+   "weight": 0.008613162197696938
+  },
+  "RSI": {
+   "price": 11.72,
+   "qty": 810.0,
+   "value": 9493.2,
+   "weight": 0.009548588305210269
+  },
+  "SAM": {
+   "price": 218.15,
+   "qty": 43.0,
+   "value": 9380.45,
+   "weight": 0.00943518046260583
+  },
+  "SBH": {
+   "price": 18.33,
+   "qty": 441.0,
+   "value": 8083.529999999999,
+   "weight": 0.008130693551470142
+  },
+  "SBLK": {
+   "price": 27.95,
+   "qty": 345.0,
+   "value": 9642.75,
+   "weight": 0.009699010858305556
+  },
+  "SEZL": {
+   "price": 149.33,
+   "qty": 72.0,
+   "value": 10751.76,
+   "weight": 0.01081449140399734
+  },
+  "SONO": {
+   "price": 17.89,
+   "qty": 606.0,
+   "value": 10841.34,
+   "weight": 0.010904594060675883
+  },
+  "SPB": {
+   "price": 81.12,
+   "qty": 112.0,
+   "value": 9085.44,
+   "weight": 0.009138449219619262
+  },
+  "SPHR": {
+   "price": 132.28,
+   "qty": 89.0,
+   "value": 11772.92,
+   "weight": 0.011841609386737461
+  },
+  "TALO": {
+   "price": 14.96,
+   "qty": 538.0,
+   "value": 8048.4800000000005,
+   "weight": 0.008095439051396657
+  },
+  "TDC": {
+   "price": 37.64,
+   "qty": 286.0,
+   "value": 10765.04,
+   "weight": 0.010827848886478822
+  },
+  "TENB": {
+   "price": 47.21,
+   "qty": 192.0,
+   "value": 9064.32,
+   "weight": 0.00911720599446799
+  },
+  "TIGO": {
+   "price": 79.45,
+   "qty": 123.0,
+   "value": 9772.35,
+   "weight": 0.009829367012642897
+  },
+  "TS": {
+   "price": 56.69,
+   "qty": 162.0,
+   "value": 9183.779999999999,
+   "weight": 0.009237362986729863
+  },
+  "TTC": {
+   "price": 106.4,
+   "qty": 90.0,
+   "value": 9576.0,
+   "weight": 0.00963187140381468
+  },
+  "TTE": {
+   "price": 85.83,
+   "qty": 102.0,
+   "value": 8754.66,
+   "weight": 0.008805739275701777
+  },
+  "UNFI": {
+   "price": 51.28,
+   "qty": 213.0,
+   "value": 10922.64,
+   "weight": 0.010986368407493983
+  },
+  "VCTR": {
+   "price": 119.04,
+   "qty": 85.0,
+   "value": 10118.4,
+   "weight": 0.010177436049745036
+  },
+  "VRSN": {
+   "price": 320.2,
+   "qty": 31.0,
+   "value": 9926.199999999999,
+   "weight": 0.009984114654192279
+  },
+  "VSXY": {
+   "price": 94.23,
+   "qty": 101.0,
+   "value": 9517.23,
+   "weight": 0.009572758508826983
+  },
+  "WRBY": {
+   "price": 23.14,
+   "qty": 399.0,
+   "value": 9232.86,
+   "weight": 0.009286729345177987
+  },
+  "YELP": {
+   "price": 20.05,
+   "qty": 512.0,
+   "value": 10265.6,
+   "weight": 0.010325494891708436
+  },
+  "YETI": {
+   "price": 38.38,
+   "qty": 215.0,
+   "value": 8251.7,
+   "weight": 0.008299844743406183
+  },
+  "YOU": {
+   "price": 55.71,
+   "qty": 168.0,
+   "value": 9359.28,
+   "weight": 0.009413886945728348
+  },
+  "ZETA": {
+   "price": 33.41,
+   "qty": 314.0,
+   "value": 10490.74,
+   "weight": 0.010551948476488599
+  }
+ },
+ "rebalance_config": {
+  "band": 0.002,
+  "cash_buffer": 0.01,
+  "min_fractional_notional": 1.0,
+  "min_notional": 25.0,
+  "order_style": "opg_whole",
+  "qty_decimals": 6
+ },
+ "reconciliation": {
+  "broker": {
+   "ACI": 711.0,
+   "ALMS": 1460.0,
+   "AMG": 24.0,
+   "AMPL": 575.0,
+   "ANF": 59.0,
+   "APPN": 199.0,
+   "ARCB": 71.0,
+   "AUGO": 148.0,
+   "AXSM": 67.0,
+   "BAND": 206.0,
+   "BFH": 91.0,
+   "BFLY": 1537.0,
+   "BJRI": 156.0,
+   "BOX": 224.0,
+   "BUSE": 340.0,
+   "BWA": 189.0,
+   "CAKE": 86.0,
+   "CARG": 271.0,
+   "CART": 173.0,
+   "CGAU": 485.0,
+   "CHE": 17.0,
+   "CHRD": 62.0,
+   "CLYM": 958.0,
+   "COKE": 46.0,
+   "CROX": 64.0,
+   "CSTM": 425.0,
+   "CXW": 317.0,
+   "DBX": 270.0,
+   "DOCU": 119.0,
+   "DVA": 51.0,
+   "DXYZ": 384.0,
+   "E": 160.0,
+   "ECPG": 97.0,
+   "ENS": 60.0,
+   "EXEL": 141.0,
+   "EXTR": 434.0,
+   "FIGS": 460.0,
+   "FMX": 77.0,
+   "FTDR": 111.0,
+   "FTI": 142.0,
+   "GFF": 93.0,
+   "GRDN": 241.0,
+   "GRND": 776.0,
+   "GSAT": 119.0,
+   "HAE": 81.0,
+   "HNGE": 85.0,
+   "HSBC": 114.0,
+   "IIPR": 176.0,
+   "IMO": 70.0,
+   "KNSA": 106.0,
+   "KOD": 98.0,
+   "KURA": 1303.0,
+   "LINC": 474.0,
+   "LRN": 125.0,
+   "LSCC": 105.0,
+   "M": 405.0,
+   "MANH": 38.0,
+   "MGY": 370.0,
+   "MSGE": 122.0,
+   "MTCH": 236.0,
+   "MTDR": 160.0,
+   "NGVT": 132.0,
+   "NTRS": 57.0,
+   "OBDC": 950.0,
+   "PBI": 602.0,
+   "PEB": 455.0,
+   "PFG": 87.0,
+   "PGEN": 1899.0,
+   "PGNY": 335.0,
+   "PTEN": 931.0,
+   "QLYS": 43.0,
+   "R": 34.0,
+   "RHLD": 80.0,
+   "RNG": 120.0,
+   "RSI": 810.0,
+   "SAM": 43.0,
+   "SBH": 441.0,
+   "SBLK": 345.0,
+   "SEZL": 72.0,
+   "SONO": 606.0,
+   "SPB": 112.0,
+   "SPHR": 89.0,
+   "TALO": 538.0,
+   "TDC": 286.0,
+   "TENB": 192.0,
+   "TIGO": 123.0,
+   "TS": 162.0,
+   "TTC": 90.0,
+   "TTE": 102.0,
+   "UNFI": 213.0,
+   "VCTR": 85.0,
+   "VRSN": 31.0,
+   "VSXY": 101.0,
+   "WRBY": 399.0,
+   "YELP": 512.0,
+   "YETI": 215.0,
+   "YOU": 168.0,
+   "ZETA": 314.0
+  },
+  "expected": {
+   "ACI": 711.0,
+   "ALMS": 1460.0,
+   "AMG": 24.0,
+   "AMPL": 575.0,
+   "ANF": 59.0,
+   "APPN": 199.0,
+   "ARCB": 71.0,
+   "AUGO": 148.0,
+   "AXSM": 67.0,
+   "BAND": 206.0,
+   "BFH": 91.0,
+   "BFLY": 1537.0,
+   "BJRI": 156.0,
+   "BOX": 224.0,
+   "BUSE": 340.0,
+   "BWA": 189.0,
+   "CAKE": 86.0,
+   "CARG": 271.0,
+   "CART": 173.0,
+   "CGAU": 485.0,
+   "CHE": 17.0,
+   "CHRD": 62.0,
+   "CLYM": 958.0,
+   "COKE": 46.0,
+   "CROX": 64.0,
+   "CSTM": 425.0,
+   "CXW": 317.0,
+   "DBX": 270.0,
+   "DOCU": 119.0,
+   "DVA": 51.0,
+   "DXYZ": 384.0,
+   "E": 160.0,
+   "ECPG": 97.0,
+   "ENS": 60.0,
+   "EXEL": 141.0,
+   "EXTR": 434.0,
+   "FIGS": 460.0,
+   "FMX": 77.0,
+   "FTDR": 111.0,
+   "FTI": 142.0,
+   "GFF": 93.0,
+   "GRDN": 241.0,
+   "GRND": 776.0,
+   "GSAT": 119.0,
+   "HAE": 81.0,
+   "HNGE": 85.0,
+   "HSBC": 114.0,
+   "IIPR": 176.0,
+   "IMO": 70.0,
+   "KNSA": 106.0,
+   "KOD": 98.0,
+   "KURA": 1303.0,
+   "LINC": 474.0,
+   "LRN": 125.0,
+   "LSCC": 105.0,
+   "M": 405.0,
+   "MANH": 38.0,
+   "MGY": 370.0,
+   "MSGE": 122.0,
+   "MTCH": 236.0,
+   "MTDR": 160.0,
+   "NGVT": 132.0,
+   "NTRS": 57.0,
+   "OBDC": 950.0,
+   "PBI": 602.0,
+   "PEB": 455.0,
+   "PFG": 87.0,
+   "PGEN": 1899.0,
+   "PGNY": 335.0,
+   "PTEN": 931.0,
+   "QLYS": 43.0,
+   "R": 34.0,
+   "RHLD": 80.0,
+   "RNG": 120.0,
+   "RSI": 810.0,
+   "SAM": 43.0,
+   "SBH": 441.0,
+   "SBLK": 345.0,
+   "SEZL": 72.0,
+   "SONO": 606.0,
+   "SPB": 112.0,
+   "SPHR": 89.0,
+   "TALO": 538.0,
+   "TDC": 286.0,
+   "TENB": 192.0,
+   "TIGO": 123.0,
+   "TS": 162.0,
+   "TTC": 90.0,
+   "TTE": 102.0,
+   "UNFI": 213.0,
+   "VCTR": 85.0,
+   "VRSN": 31.0,
+   "VSXY": 101.0,
+   "WRBY": 399.0,
+   "YELP": 512.0,
+   "YETI": 215.0,
+   "YOU": 168.0,
+   "ZETA": 314.0
+  },
+  "never_submitted": [],
+  "pending_fill_date": null,
+  "pending_orders": 0,
+  "unknown_orders": []
+ },
+ "run_id": "46425032036",
+ "skipped": [],
+ "slot": "slot6",
+ "status": "ok",
+ "strategy": "smallmid_composite",
+ "strategy_kind": "signal",
+ "trade_reason": null
+}
