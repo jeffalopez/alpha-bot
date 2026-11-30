@@ -25,7 +25,7 @@ Versions are locked with hashes in `requirements.txt` (runtime) and `requirement
 | `scripts/lock_deps.sh` | Regenerates both lock files from `pyproject.toml` (a dependency bump = a normal PR through release). |
 | `scripts/push_paper_reports.sh` | The one commit+push step of every job that writes `paper-reports` (per-path add, backoff, rebase retry, never force). |
 | `.claude/settings.json` | `SessionStart` hook: runs `scripts/setup.sh` if hooks are off. |
-| `config/paper_slots.yml` | Slots 1–9 (strategy, params, account, keys, order policy; `vehicles` map unused on paper; slot2 = flagship SB-3 `superbot_growth` since Decision 2026-11-29, an ETF slot) and the virtual forward tests (FWD-AI-1/2, FWD-BENCH `bench_*`). |
+| `config/paper_slots.yml` | Slots 1–9 (strategy, params, account, keys, order policy; `vehicles` map unused on paper; slot2 = flagship SB-3 `superbot_growth` since Decision 2026-11-29, an ETF slot) and the virtual forward tests (FWD-AI-1/2, FWD-BENCH `bench_*`, FWD-LEAN `fwd_lean_sb3`: SB-3's spec with only `funds` changed, prereg `research/prereg/fwd_lean_2026-11.md`). |
 | `config/budget.yml` | Optional-job priority list, costs, and the `research_run` switch. |
 | `config/expected_bands.json` | Expected-range bands per slot (built by `scripts/build_expected_bands.py`). |
 | `.github/workflows/paper-trade.yml` | Pre-open paper run per trading slot (one job each), the post-open leg, prewarm (dispatched at night by `cloud_dispatch`; no cron), virtual forward tests. |

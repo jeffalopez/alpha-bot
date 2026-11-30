@@ -107,7 +107,7 @@ Format per item: source type · sample · net of costs? · out of sample / repli
   UPRO (SSO costs more per borrowed unit), charge UGL its real ≈ 2.2%.
 - **For us:** this is the one place where SB-3/R7-1 visibly leak money that SPY doesn't. Size: the EFO leg's extra
   spread (≈ 1.3–1.6 pp over UPRO/TMF per borrowed unit) × its borrowed units (≈ 0.05–0.1 of the book, a rough estimate) ≈ 0.1–0.2 pp/yr,
-  plus spreads on a thin fund, plus closure risk. → **Draft FWD-LEAN (§4.1)**: a zero-code virtual twin of SB-3 with
+  plus spreads on a thin fund, plus closure risk. → **FWD-LEAN (§4.1, registered 2026-11-30)**: a zero-code virtual twin of SB-3 with
   only liquid funds. UGL is kept in the primary twin (liquid; its cost is a known, modelled leak).
 
 ### 2.4 Gold sizing after the 2024–26 rally (C)
@@ -161,7 +161,7 @@ Format per item: source type · sample · net of costs? · out of sample / repli
 
 | # | Lever | Book | Expected size (pp/yr) | Evidence grade | Action |
 |---|---|---|---|---|---|
-| 1 | Liquid-only leveraged legs (drop EFO, TYD) | SB-3, R7-1 | +0.1–0.2, plus live scaling ≥ $100k unblocked | A facts / B effect | **FWD-LEAN draft** |
+| 1 | Liquid-only leveraged legs (drop EFO, TYD) | SB-3, R7-1 | +0.1–0.2, plus live scaling ≥ $100k unblocked | A facts / B effect | **FWD-LEAN registered** |
 | 2 | Dynamic-speed trend sleeve | core, SB-3, R7-1 (sleeve ≈ ⅓ of core risk) | +0.0–0.4 (unknown long-only) | B futures / C+ ours | **FWD-TURN draft** |
 | 3 | Keep decisions out of the month's last week | all | 0–0.05 | B | no change (rule noted) |
 | 4 | Destination (to-band) rebalancing | SB-3, R7-1 | < 0.05 | C | none now |
@@ -173,13 +173,13 @@ no new source changes that. B1: nothing new. SB-3/R7-1: the only fresh, credible
 gains; their "beat SPY" case still rests on leverage applied to a diversified, trend-timed core, whose live analogue
 (risk parity) lost to SPY at equal risk (evidence map R10). Expect tenths of a point from anything here, not points.
 
-## 4. Forward-only drafts (not registered; ISSUES.md Decision 2026-11-24 allows them any time)
+## 4. Forward-only twins (ISSUES.md Decision 2026-11-24 allows them any time; FWD-LEAN registered 2026-11-30, FWD-TURN a draft)
 
 Both are paired twins: same data, same engine, one documented difference from a running ledger, so the paired
 difference has a small tracking error and the most power a two-year forward test can have.
 
-### 4.1 FWD-LEAN → [draft_20261130_fwd-lean.md](../prereg/draft_20261130_fwd-lean.md)
-Virtual `sb3_lean`: the exact `sb3_superbot` spec with `funds` = {SPY: UPRO ×3, TLT: TMF ×3, GLD: UGL ×2} (EFA and IEF
+### 4.1 FWD-LEAN → registered 2026-11-30: [fwd_lean_2026-11.md](../prereg/fwd_lean_2026-11.md)
+Virtual `fwd_lean_sb3` (day 0 = 2026-12-31 close): the exact `sb3_superbot` spec with `funds` = {SPY: UPRO ×3, TLT: TMF ×3, GLD: UGL ×2} (EFA and IEF
 held 1×). Zero new code (`funds` is a `CoreGrowth` param). Bars: non-inferiority vs `sb3_superbot` (paired NW t of
 the daily difference > −1.28 against a −1.0 pp/yr margin), the capital-feasibility cap binding on ≤ 15% of sessions,
 drawdown ≤ SB-3's + 2 pp. A PASS changes only the default vehicle set for SB-3 at a live size where EFO/TYD block it.

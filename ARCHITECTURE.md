@@ -302,7 +302,7 @@ by group: [`docs/architecture/tooling.md`](./docs/architecture/tooling.md). The 
 |---|---|
 | `.githooks/pre-push`, `scripts/check_docs.py` | Doc gate (CLAUDE.md §2). |
 | `.githooks/pre-commit`, `scripts/prune_issues.py` | Self-pruning ISSUES.md. |
-| `config/paper_slots.yml` | Slots 1–9 and the virtual forward tests: the source of truth. |
+| `config/paper_slots.yml` | Slots 1–9 and the virtual forward tests (e.g. FWD-LEAN `fwd_lean_sb3`, a `funds`-only twin of SB-3): the source of truth. |
 | `config/budget.yml` | Optional jobs, costs, the `research_run` switch. |
 | `.github/workflows/paper-trade.yml` | Pre-open + post-open paper run per slot, virtual tests. |
 | `.github/workflows/daylab.yml` | Day-trade labs (slots 4, 7). |
