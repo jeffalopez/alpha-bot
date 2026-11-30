@@ -14,10 +14,11 @@
    and then lose money.
 3. Never risk real money before a strategy passes backtest *and* paper trading.
 
-**Where things stand (2026-11-01):** nine paper accounts start trading Mon 2026-11-02 (slot1 B1 `spy_voltarget`,
-slot2 `stmom_top500_long`, slot3 `quality_core`, slot4 + slot7 day-trade labs, slot5 R7-1 `core_growth`, slot6
-`smallmid_composite`, slot8 R4-1 `core_portfolio`, slot9 SPY control; `config/paper_slots.yml`). Both holdout looks
-failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go-live gate G1. No real money.
+**Where things stand (2026-11-30):** nine paper accounts trading since 2026-11-02 (slot1 B1 `spy_voltarget`,
+slot2 flagship SB-3 `superbot_growth` from the 12-01 release (was `stmom_top500_long`), slot3 `quality_core`, slot4 +
+slot7 day-trade labs, slot5 R7-1 `core_growth`, slot6 `smallmid_composite`, slot8 R4-1 `core_portfolio`, slot9 SPY
+control; `config/paper_slots.yml`). Both holdout looks failed; the **forward exam** (earliest verdict 2027-05-06) is the
+path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. No real money yet.
 
 ## 📌 Decisions made
 
@@ -172,12 +173,6 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
   real episode. `log_trial` refuses trial rows without a committed prereg (exempt: rerun/walk_forward/stress/
   methodology). [rules](research/topics/validation-methods.md), [README rule 12](research/README.md)
 
-- 2026-11-18: **Jeff pre-approves improvements** ("yes to all future ideas that would improve the bot"; also yes to the
-  G10 options archive using the read-only paper data key). Claude no longer asks about engineering/research choices or
-  paper/data-only keys; still asks for real money, new spending, live-account settings (CLAUDE.md §3/§4). No scheduled
-  improvement session (Jeff: "I'm here now to keep you going"; created then removed the same evening): Claude keeps
-  working through open items within the conversation instead of stopping after each reply.
-
 - 2026-11-19: **TM-B investable momentum: ❌ FAIL, closed as a return claim; no paper step** (Claude). TMB-I (VW top
   decile 12-1 of the point-in-time top 1000, caps from SEC filings, same 20%-vol brake) tracks French `Hi PRIOR` (corr
   0.95 / 0.85 market-relative) but on DEV 2017-08 → 2022 made 6.7% vs SPY 10.4% (SPA 0.39, 1 of 6 bars; point estimate
@@ -217,7 +212,6 @@ his terms are recorded in Decisions 2026-11-19 (start $1k, add by proof, leverag
   backup to the cloud dispatcher; optional after ~2 weeks of cloud dispatch working.
 - **Cloud dispatcher** ✅ live 2026-11-03: 10 Haiku routines `alpha-bot dispatch <phase>`; the environment's GH_TOKEN can
   dispatch (`--check-token` OK). First live day: afternoon/close correctly skipped phases the Mac had covered. Watch ~2 weeks.
-- **Score PR #2** ✅ merged by hand 2026-11-03 (inbox-line conflict); later ones merge daily via `merge-scores`.
 - **Day-trade labs (slot4, slot7)** start 2026-11-02. Review the fill-realism log after ~20 sessions: if paper fills
   differ from the auction prints by more than the 1 bp the research assumed, record it in
   research/topics/intraday-literature.md (Intraday round 2 → paper fills).
@@ -250,10 +244,11 @@ his terms are recorded in Decisions 2026-11-19 (start $1k, add by proof, leverag
 
 ### Forward exam and go-live
 
-- [ ] **By 2026-12-08: check daily bars after 23/5 trading starts (Sun 12-06)** (scout 2026-11-29): for the first
-  sessions after 12-06, compare Alpaca's daily-bar open/close for SPY, QQQ, IWM, TLT with the official 09:30 open and
-  official close. If the bar open picks up a night (Form T) print, fix the bar source before any decision or simulator
-  reads it (engine, virtual runner, labs, event log). Detail: docs/BACKLOG_LATER.md (Ops).
+- [ ] **By 2026-12-08 (then through the 10th session): check daily bars after 23/5 trading starts (Sun 12-06)**
+  (scout 2026-11-29, research/topics/intraday-literature.md; forward-only, no orders, no trial): compare Alpaca's SIP
+  daily-bar open/close for SPY, QQQ, IWM, TLT with the 1-min 09:30 open and the official 16:00 close; pass if they
+  match within 0.5 bp as before (volume may differ: Form T night trades count). If the bar open picks up a night
+  print, fix the bar source before any decision or simulator reads it (engine, virtual runner, labs, event log).
 - [ ] **GE 10-Q 0000040545-26-000064 (filed 2026-10-20) extracts no sections** (AI-analyst catch-up 2026-11-29): MD&A and
   risk factors came back empty, so it is skipped forever. Check `data/edgar_filings` section parsing on this filing;
   if it's a parser gap, fix and let the next run score it (no prereg change; late rows are reported as late).
@@ -283,8 +278,8 @@ his terms are recorded in Decisions 2026-11-19 (start $1k, add by proof, leverag
   forward result is seen. Top ones: ≥ 3 executed rebalances applied to all candidates (§8.1 names B1); A2 read at the
   window end; A4 fails a fill without an official open; A5/A6 "explained" = order id / `slotN date` in ISSUES.md or
   docs/history; B4 day-0 close may be the peak.
-- [ ] Review the shadow-test tracking error after ~20 paper sessions. It must be small and
-      explained before any live proposal (CLAUDE.md §4).
+- [ ] **Due ~2026-12-01 (20 paper sessions since 11-02):** review the shadow-test tracking error. It must be small
+      and explained before any live proposal (CLAUDE.md §4).
 - [ ] **Live path, still to build before raising capital** (GO_LIVE Part H): monitor + weekly digest reading
       `reports/live/`, and the live-vs-simulator shadow comparison on the live slot (Part G days 1–30).
 
@@ -339,6 +334,9 @@ Moved there on 2026-11-18: fixed Known Bugs (weekly-report dates, budget-RED rel
 Also 2026-11-18 (size cap): vector cap property, XLF/EWA bar patches, E-13D forward prereg, CAR delisting haircut, FWD-FED-1 lag note.
 2026-11-30: trading-path review since 11-17: R1 live hard cap counts open buys, R2 account check fails closed on a
 missing status/multiplier, R3 `last_equity` 0 report/equity_log (Decisions 2026-11-30).
+2026-11-30: **docs restructure** — ARCHITECTURE.md is the map (39.2k → ~22k chars; full module rows in
+`docs/architecture/modules.md`, scripts/tooling/stack in `docs/architecture/tooling.md`, uncapped; the doc test reads
+both); README.md rewritten for current status and how Jeff interacts; docs/BACKLOG_LATER.md deduped and date-tagged.
 
 [h10]: ./docs/history/done-2026-10.md
 [h11]: ./docs/history/done-2026-11.md
