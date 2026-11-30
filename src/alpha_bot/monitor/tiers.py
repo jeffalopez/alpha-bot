@@ -140,6 +140,11 @@ CATALOG: dict[str, dict[str, str]] = {
                                  "has no bar for the day. LOG only: trading is unaffected. Persistent rows mean a "
                                  "loader defect (see research/results/data_crosscheck_2026-11.md).",
                         "reproduce": "cat <paper-reports>/reports/monitor/<slot>/crosscheck.csv | tail -20"},
+    "daily_bar_23x5": {"title": "A daily bar's open disagrees with the trade-tape open (23/5 guard)",
+                       "cause": "Since 23/5 trading (2026-12-06) a night (Form T) print may leak into Alpaca's daily "
+                                "open. LOG only: no order changes. If SYSTEMATIC, set "
+                                "ALPHA_BOT_DAILY_OPEN_SOURCE=regular (data/session_bars.py).",
+                       "reproduce": "cat <paper-reports>/reports/monitor/<slot>/bar_guard.csv | tail -20"},
     "selftest_tests": {"title": "The offline test suite failed in the monitor's self-test",
                        "cause": "A code change on main broke tests, or a dependency upgrade (pip install is "
                                 "unpinned).",

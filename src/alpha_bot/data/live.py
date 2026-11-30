@@ -26,7 +26,7 @@ from __future__ import annotations
 import json
 import os
 import tempfile
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Protocol
 
@@ -39,6 +39,7 @@ from alpha_bot.data.bulk import BulkBars, clean_bars
 CA_URL = "https://data.alpaca.markets/v1/corporate-actions"
 QUOTES_URL = "https://data.alpaca.markets/v2/stocks/quotes/latest"
 TRADES_URL = "https://data.alpaca.markets/v2/stocks/trades/latest"
+TRADES_HIST_URL = "https://data.alpaca.markets/v2/stocks/trades"
 PRICE_ACTION_TYPES = ("forward_split,reverse_split,unit_split,stock_dividend,spin_off,cash_merger,"
                       "stock_merger,stock_and_cash_merger,name_change,worthless_removal")
 
@@ -85,6 +86,9 @@ class AlpacaLiveData:
         return BulkBars(self.settings, cache_dir=tmp.name, log=None), tmp
 
     def daily_bars(self, symbols, start, end, adjustment="all"):
+        return self._regular_opens(self._daily_bars(symbols, start, end, adjustment), start, end, adjustment)
+
+    def _daily_bars(self, symbols, start, end, adjustment="all"):
         bulk, tmp = self._bulk()
         try:
             got = bulk.fetch(sorted(set(symbols)), start, end, adjustment=adjustment)
@@ -92,6 +96,50 @@ class AlpacaLiveData:
             tmp.cleanup()
         cols = ["open", "high", "low", "close", "volume"]
         return {s: clean_bars(df)[cols] for s, df in got.items() if not df.empty}
+
+    def _regular_opens(self, bars: dict[str, pd.DataFrame], start: date, end: date, adjustment: str
+                       ) -> dict[str, pd.DataFrame]:
+        """23/5 fix path (data/session_bars.py), only with ALPHA_BOT_DAILY_OPEN_SOURCE=regular: daily opens on and
+        after the 23/5 launch are replaced by the first regular trade's price. Default ("bar"): bars unchanged."""
+        from alpha_bot.data import session_bars as sb
+
+        if sb.daily_open_source() != "regular" or not bars:
+            return bars
+        days = sorted({d.date() for df in bars.values() for d in df.index
+                       if max(start, sb.NIGHT_SESSION_START) <= d.date() <= end})
+        if not days:
+            return bars
+        opens = sb.regular_opens(self.trades, sorted(bars), days)
+        if adjustment != "raw":
+            # trades are raw prices: scale each reference open by that day's adjustment (close_adj / close_raw)
+            raw = self._daily_bars(sorted(bars), days[0], days[-1], "raw")
+            opens = {d: {s: px * f for s, px in o.items()
+                         if (f := _adj_factor(bars.get(s), raw.get(s), d)) is not None} for d, o in opens.items()}
+        out, patches = sb.apply_regular_opens(bars, opens)
+        self.log(f"[live-data] {sb.FLAG_ENV}=regular: {len(patches)} daily open(s) replaced by trade-tape opens")
+        return out
+
+    def trades(self, symbols: list[str], start: datetime, end: datetime, feed: str = "sip", timeout: float = 60
+               ) -> dict[str, list[dict]]:
+        """symbol -> SIP trades in [start, end) as Alpaca returns them ({t, p, s, x, c, z}; read-only, free SIP
+        needs `end` 15+ minutes old). Used by the 23/5 daily-open guard (data/session_bars.py)."""
+        out: dict[str, list[dict]] = {}
+        syms = sorted(set(symbols))
+        for i in range(0, len(syms), 200):
+            params = {"symbols": ",".join(syms[i:i + 200]), "start": start.isoformat(), "end": end.isoformat(),
+                      "feed": feed, "limit": 10000}
+            token = None
+            while True:
+                r = requests.get(TRADES_HIST_URL, headers=self.headers, timeout=timeout,
+                                 params=dict(params, **({"page_token": token} if token else {})))
+                r.raise_for_status()
+                j = r.json()
+                for s, tt in (j.get("trades") or {}).items():
+                    out.setdefault(s, []).extend(tt)
+                token = j.get("next_page_token")
+                if not token:
+                    break
+        return out
 
     def corporate_action_symbols(self, symbols, start, end):
         if not symbols:
@@ -200,6 +248,14 @@ class AlpacaLiveData:
             for s, x in (r.json().get("trades") or {}).items():
                 out[s] = {"price": float(x.get("p") or 0.0), "ts": x.get("t")}
         return out
+
+
+def _adj_factor(adj: pd.DataFrame | None, raw: pd.DataFrame | None, day: date) -> float | None:
+    ts = pd.Timestamp(day)
+    if adj is None or raw is None or ts not in adj.index or ts not in raw.index:
+        return None
+    a, r = float(adj.at[ts, "close"]), float(raw.at[ts, "close"])
+    return a / r if r > 0 and a > 0 else None
 
 
 def _write_json(path: Path, obj) -> None:
