@@ -44,12 +44,14 @@ TRADING_CRITICAL: frozenset[str] = frozenset({
     "tests/property/test_prop_execution.py", "tests/property/test_prop_slots.py",
     "tests/property/test_prop_postopen.py",   # morning legs → auction → post-open pass money invariants (2026-11-30)
     "tests/test_live_path.py",          # live-path drills + the paper golden (live hooks must be no-ops on paper)
+    "tests/test_review_trading_path_2026_11.py",   # review 2026-11-30 (live caps, account check)
     "tests/property/test_prop_live.py",   # live locks / circuit breaker / hard caps (shared flags + engine class)
     # risk/ (+ core order types)
     "tests/test_foundation.py", "tests/property/test_prop_risk.py",
     # data/live*
     "tests/test_live_inputs.py", "tests/test_live_inputs_prices.py", "tests/test_form4_live.py",
     "tests/test_cache_format.py",       # the cache-format guard the live data layer runs on every open (M8)
+    "tests/test_bar_guard.py",          # 23/5 daily-open fix flag in data/live (default off) + monitor guard
     # monitor tiers / flags / run
     "tests/test_monitor.py", "tests/test_chaos_monitor.py", "tests/test_monitor_cli.py",
     "tests/property/test_prop_monitor.py",
@@ -66,6 +68,7 @@ REVIEWED_NON_CRITICAL: frozenset[str] = frozenset({
     "tests/replay/test_golden_replay.py", "tests/test_allocator.py", "tests/test_bands.py",
     "tests/test_budget.py", "tests/test_chaos_fallback.py", "tests/test_crosscheck.py",
     "tests/test_fwd0.py", "tests/test_forward_exam.py",
+    "tests/test_fwd_lean.py",  # FWD-LEAN virtual twin of SB-3 (no orders); loads slots + the virtual runner only
     "tests/test_ai_tilt.py",   # FWD-AI-1 virtual strategies (no orders); uses the live adapter only to load them
     "tests/test_fallback.py", "tests/test_reliability_regressions.py", "tests/test_research_harness.py",
     "tests/test_fallback_dispatch.py",   # the Mac fallback's dispatch-first trigger (ops tooling, like test_fallback)

@@ -350,6 +350,16 @@ virtual:
       symbols: [SPY, EFA, IEF, TLT, GLD, DBC, BIL, AVUV, UPRO, EFO, TYD, TMF, UGL]
       lookback: 1400
       start: "2026-10-30"                # decide at Fri 10-30 close → first simulated fill Mon 11-02 open (future)
+    # FWD-LEAN (research/prereg/fwd_lean_2026-11.md, registered 2026-11-30 before this entry): sb3_superbot's exact
+    # spec with ONLY `funds` changed (EFA, IEF held 1×; EFO, TYD dropped). Non-inferiority vs sb3_superbot; looks at
+    # sessions 252 / 504 after day 0. Forward only, no orders.
+    fwd_lean_sb3:
+      strategy: superbot_growth
+      params: {cash_symbol: BIL, gold_share: 0.2, scv_symbol: AVUV,
+               funds: {SPY: [UPRO, 3], TLT: [TMF, 3], GLD: [UGL, 2]}}
+      symbols: [SPY, EFA, IEF, TLT, GLD, DBC, BIL, AVUV, UPRO, TMF, UGL]
+      lookback: 1400
+      start: "2026-12-31"                # day 0: decide at the Thu 12-31 close → first simulated fill Mon 2027-01-04 open
     b1_shy:                            # research queue b1-shy-riskoff (PASS 2026-11-02, grade B-): B1 with its risk-off share in SHY, not BIL
       strategy: spy_voltarget          # forward check only; slot1's live B1 (BIL) is unchanged
       params: {cash_symbol: SHY}

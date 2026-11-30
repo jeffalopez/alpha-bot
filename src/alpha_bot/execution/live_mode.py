@@ -110,7 +110,11 @@ class LiveModeEngine(LiveEngine):
         trip = cb.read_trip(cfg.state_dir)
         info: dict[str, Any] = {"decision_date": str(day)}
         out = hold
-        if trip is None:
+        if trip is None and cb.first_funded_session(hist, acct.last_equity):
+            info["status"] = "not_evaluable_first_session"
+            rep.setdefault("notes", []).append("circuit breaker: first funded session, no prior equity to compare; "
+                                               "check starts after today's close")
+        elif trip is None:
             v = cb.evaluate(positions, prices, acct.cash, acct.last_equity, cb.prev_equity(hist, day),
                             self.auth.file.loss_limit)
             info["verdict"] = v.as_dict()
@@ -191,9 +195,13 @@ class LiveModeEngine(LiveEngine):
         for s, q in sells.items():
             if q > positions.get(s, 0.0) + 1e-9:
                 bad.append(Check("live_long_only", False, "abort", f"sell {q} > held {positions.get(s, 0.0)}", s))
-        if reserve > acct.cash + 0.01:
+        # buy orders already OPEN at the broker still spend cash (qty left x limit), as `_cash_for_buys` counts them
+        held = sum(max(float(o.qty) - float(o.filled_qty or 0.0), 0.0) * (_px(o.limit_price) or prices.get(o.symbol)
+                   or 0.0) for o in existing.values() if o.side == "buy" and not o.is_terminal)
+        if reserve + held > acct.cash + 0.01:
             bad.append(Check("live_never_borrow", False, "abort",
-                             f"buys reserve ${reserve:,.2f} at their limits > cash ${acct.cash:,.2f}"))
+                             f"buys reserve ${reserve:,.2f} at their limits + ${held:,.2f} in open buys > cash "
+                             f"${acct.cash:,.2f}"))
         post = 0.0
         for s in set(positions) | set(buys) | set(sells):
             q = positions.get(s, 0.0) + buys.get(s, 0.0) - sells.get(s, 0.0)
@@ -203,7 +211,8 @@ class LiveModeEngine(LiveEngine):
             bad.append(Check("live_capital_cap", False, "abort",
                              f"post-trade holdings ${post:,.2f} > capital_cap ${cap:,.2f} × {EXPOSURE_TOL}"))
         self.report["live_caps"] = {"capital_cap": cap, "active_cap": self.auth.file.active_cap,
-                                    "post_trade_holdings": post, "buy_reserve": reserve, "cash": acct.cash,
+                                    "post_trade_holdings": post, "buy_reserve": reserve, "open_buy_reserve": held,
+                                    "cash": acct.cash,
                                     "ok": not bad}
         return bad or [Check("live_hard_caps", True, "none", f"post-trade ${post:,.2f} ≤ ${cap * EXPOSURE_TOL:,.2f}")]
 

@@ -36,6 +36,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--cache-dir", default="data/cache/live")
     p.add_argument("--no-crosscheck", action="store_true",
                    help="skip the Alpaca-vs-Yahoo close check of held symbols (LOG tier, <= 20 s)")
+    p.add_argument("--no-bar-guard", action="store_true",
+                   help="skip the 23/5 daily-bar guard (LOG tier; active from 2026-12-07)")
     return p
 
 
@@ -80,7 +82,7 @@ def main(argv: list[str] | None = None) -> int:
                         expect_from=date.fromisoformat(a.expect_from) if a.expect_from else None, weekly=a.weekly,
                         tests_rc=a.tests_rc, tests_failed=_tests_failed(a.tests_failed), dryrun_rc=a.dryrun_rc,
                         dryrun_log=Path(a.dryrun_log) if a.dryrun_log else None, write=not a.dry_run,
-                        crosscheck=not a.no_crosscheck)
+                        crosscheck=not a.no_crosscheck, bar_guard=not a.no_bar_guard)
     broker = data = None
     if not a.no_broker:
         try:

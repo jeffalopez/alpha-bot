@@ -75,6 +75,7 @@ class MonitorConfig:
     wait_s: float = 2.0
     crosscheck: bool = False                # second-source close check of held symbols (CLI turns it on)
     crosscheck_budget_s: float = 20.0
+    bar_guard: bool = False                 # 23/5 daily-bar guard from 2026-12-07 (monitor/bar_guard.py; CLI on)
     run_id: str | None = field(default_factory=lambda: os.environ.get("GITHUB_RUN_ID"))
 
 
@@ -292,6 +293,26 @@ def run_monitor(cfg: MonitorConfig, broker=None, data=None, yahoo=None) -> dict[
         info["crosscheck"] = {"summary": res["summary"], "errors": res["errors"], "elapsed_s": res["elapsed_s"]}
         if cfg.write and res["rows"]:
             xc.append_csv(xcheck_path, res["rows"])
+
+    # 3c. 23/5 daily-bar guard (LOG only; monitor/bar_guard.py): daily open/range vs regular-hours minutes ------
+    if cfg.bar_guard and is_session and data is not None:
+        try:
+            from alpha_bot.monitor import bar_guard as bg
+
+            res = bg.run_bar_guard(sorted(positions or []), data, today, days)
+            if res["skipped"] is None:
+                path = lay.monitor_dir / bg.CSV_NAME
+                keys = {(r["day"], r["symbol"]) for r in res["rows"]}
+                hist = [r for r in bg.read_csv(path) if (r.get("day"), r.get("symbol")) not in keys]
+                f, ev = bg.findings_from(res, hist)
+                findings += f
+                if ev:
+                    evaluated.add(bg.CHECK)
+                info["bar_guard"] = {"rows": len(res["rows"]), "errors": res["errors"], "elapsed_s": res["elapsed_s"]}
+                if cfg.write and res["rows"]:
+                    bg.append_csv(path, res["rows"])
+        except Exception as e:  # noqa: BLE001 - observation only
+            log(f"bar_guard: failed ({type(e).__name__}: {e})"[:300])
 
     # 4. drift ----------------------------------------------------------------------------
     f, ev, metrics = drift.compute(rec, acct=acct, positions=positions, today=str(today))

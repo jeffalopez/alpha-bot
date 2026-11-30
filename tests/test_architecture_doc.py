@@ -1,4 +1,7 @@
-"""ARCHITECTURE.md matches the code: every module is listed, and every path it names exists."""
+"""ARCHITECTURE.md (the map) and docs/architecture/ (its detail files) match the code.
+
+Every module has a row in both the map and `docs/architecture/modules.md`; every script and workflow is listed in
+the map or a detail file; every path any of them names exists."""
 import ast
 import re
 from pathlib import Path
@@ -6,6 +9,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 PKG = ROOT / "src" / "alpha_bot"
 DOC = ROOT / "ARCHITECTURE.md"
+DETAIL_DIR = ROOT / "docs" / "architecture"
+MODULE_DETAIL = DETAIL_DIR / "modules.md"
 
 # Paths that live on the `paper-reports` branch or on the machine at run time, not in the repo tree.
 RUNTIME_PREFIXES = (
@@ -17,6 +22,11 @@ FILE_SUFFIXES = (".py", ".md", ".yml", ".yaml", ".sh", ".toml", ".json", ".csv",
 
 def _doc() -> str:
     return DOC.read_text()
+
+
+def _all_docs() -> str:
+    """The map plus every detail file under docs/architecture/."""
+    return "\n".join([_doc(), *(p.read_text() for p in sorted(DETAIL_DIR.glob("*.md")))])
 
 
 def _is_trivial_init(path: Path) -> bool:
@@ -54,22 +64,23 @@ def _exists(tok: str) -> bool:
 
 
 def test_every_src_module_is_listed():
-    text = _doc()
-    missing = [m for m in _modules() if f"`{m}`" not in text]
-    assert missing == [], f"add these modules to ARCHITECTURE.md's module map: {missing}"
+    for doc in (DOC, MODULE_DETAIL):
+        text = doc.read_text()
+        missing = [m for m in _modules() if f"`{m}`" not in text]
+        assert missing == [], f"add these modules to {doc.relative_to(ROOT)}: {missing}"
 
 
 def test_every_listed_path_exists():
-    missing = sorted({t for t in _mentioned_paths(_doc()) if not _exists(t)})
-    assert missing == [], f"ARCHITECTURE.md names paths that don't exist: {missing}"
+    missing = sorted({t for t in _mentioned_paths(_all_docs()) if not _exists(t)})
+    assert missing == [], f"ARCHITECTURE.md or docs/architecture/ names paths that don't exist: {missing}"
 
 
 def test_every_script_and_workflow_is_listed():
-    text = _doc()
+    text = _all_docs()
     names = [f"scripts/{p.name}" for p in (ROOT / "scripts").iterdir() if p.suffix in (".py", ".sh")]
     names += [f".github/workflows/{p.name}" for p in (ROOT / ".github" / "workflows").glob("*.yml")]
     missing = sorted(n for n in names if f"`{n}`" not in text)
-    assert missing == [], f"add these to ARCHITECTURE.md's repo tooling: {missing}"
+    assert missing == [], f"add these to docs/architecture/tooling.md (or ARCHITECTURE.md): {missing}"
 
 
 def test_path_extraction_rules():

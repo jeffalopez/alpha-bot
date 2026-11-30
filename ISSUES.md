@@ -14,10 +14,11 @@
    and then lose money.
 3. Never risk real money before a strategy passes backtest *and* paper trading.
 
-**Where things stand (2026-11-01):** nine paper accounts start trading Mon 2026-11-02 (slot1 B1 `spy_voltarget`,
-slot2 `stmom_top500_long`, slot3 `quality_core`, slot4 + slot7 day-trade labs, slot5 R7-1 `core_growth`, slot6
-`smallmid_composite`, slot8 R4-1 `core_portfolio`, slot9 SPY control; `config/paper_slots.yml`). Both holdout looks
-failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go-live gate G1. No real money.
+**Where things stand (2026-11-30):** nine paper accounts trading since 2026-11-02 (slot1 B1 `spy_voltarget`,
+slot2 flagship SB-3 `superbot_growth` from the 12-01 release (was `stmom_top500_long`), slot3 `quality_core`, slot4 +
+slot7 day-trade labs, slot5 R7-1 `core_growth`, slot6 `smallmid_composite`, slot8 R4-1 `core_portfolio`, slot9 SPY
+control; `config/paper_slots.yml`). Both holdout looks failed; the **forward exam** (earliest verdict 2027-05-06) is the
+path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. No real money yet.
 
 ## 📌 Decisions made
 
@@ -25,8 +26,38 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
   `HYPOTHESIS_PROFILE=thorough` + seeds 1–10 + serial / reversed-module / loadfile orders all green. Added
   `tests/property/test_prop_{strategies,postopen,gates}.py` (44 price-only strategies; morning → auction → post-open
   money invariants; never-borrow clip; simulator equity identity; SPA/PBO/speed-limit/bootstrap determinism);
-  `test_prop_postopen` joins `selftest.TRADING_CRITICAL`. Two edge observations under *Needs Claude review*; neither
+  `test_prop_postopen` joins `selftest.TRADING_CRITICAL`. Two edge notes under *Needs Claude review*, neither
   reachable with production settings, so code left as is.
+
+- 2026-11-30: **Breaker R4 decided**: on a live account's first funded session (no after-close history AND broker
+  last_equity 0/missing) the circuit breaker is skipped as not evaluable (report note), never tripped; with any history
+  a 0 equity still trips. `circuit_breaker.first_funded_session` + test.
+
+- 2026-11-30: **FWD-LEAN registered** (Claude; [prereg](research/prereg/fwd_lean_2026-11.md), committed before the ledger;
+  draft deleted): virtual `fwd_lean_sb3` = `sb3_superbot`'s exact spec with only `funds` = UPRO ×3, TMF ×3, UGL ×2 (EFA,
+  IEF held 1×; EFO, TYD dropped). Zero new code (`CoreGrowth` `funds` param). Day 0 = the 2026-12-31 close (first fill
+  2027-01-04 open); looks at sessions 252 (KILL only, ≈ 2028-01) and 504 (verdict, ≈ 2029-01): non-inferiority vs SB-3
+  (NW t vs a −1.0 pp/yr margin ≥ 1.28), cap share ≤ 15%, DD ≤ SB-3's + 2 pp, fresh audit. A PASS only sets SB-3's
+  vehicle set for live sizes where EFO/TYD block it. Cost ≈ 1–3 s/day in the virtual job (dry run: 5 s CPU for 20
+  sessions incl. a 1400-day warm-up); no orders, no slot change, no data/LLM spend.
+
+- 2026-11-30: **Trading-path review (independent, changes since 11-17)**: 3 fixes, all tighten or are report-only
+  (`tests/test_review_trading_path_2026_11.py`, trading-critical). R1 live `_final_order_checks` now counts buy
+  orders already open at the broker against cash (never borrow; it compared new legs with the full cash). R2
+  `alpaca_live.config_problems` halts when the account record lacks `status` / `multiplier` (was read as ACTIVE / 1).
+  R3 `last_equity == 0` (funded after the last close): paper_return uses the broker equity like the start does, and no
+  0 enters `equity_log`. Reviewed without findings: `decision_marks`, `previous_strategy_holdings` (+ repair/12-01
+  rebalance carry the switch's limit), live locks, breaker, order paging, account pin, `StateUnreadable`, lease
+  re-sync, monitor/release step-scoped keys, fail-soft archive/event-log steps, merge-scores orphan PRs. slot2's
+  11-30 switch behaved as designed: 76 OPG sells + 6 buys clipped to $40k cash (never borrow), turnover 194.9% ≤
+  200.9%; post-open pass sold 73, bought $525k from filled sells; the rest is the 12-01 repair under the carried limit.
+
+- 2026-11-30: **Beat-SPY levers research pass (Claude; fresh search, [topic](research/topics/beat-spy-levers-2026-11.md)):** no
+  2023–26 source gives an A-grade return lever for SB-3/R7-1/core/B1. Best bets are small: liquid-only leveraged legs
+  (drop EFO/TYD; A facts, B effect) and a dynamic-speed trend sleeve (Goulding-Harvey-Mazzoleni, B futures / C+ ours).
+  Two forward-only DRAFTS, not registered: [FWD-LEAN](research/prereg/fwd_lean_2026-11.md) (zero-code SB-3 twin; registered later the same day),
+  [FWD-TURN](research/prereg/draft_20261130_fwd-turn.md) (core twin, needs a sleeve module). Month-end rebalancing pressure
+  (HMM 2026, B): keep decisions out of a month's last week (ours already are). No config, slot or gate change.
 
 - 2026-11-30: **Fed reader calendar gate** (Jeff: cut usage): `ops/routines/fed_reader.md` step −1 stops the run unless a
   Fed release is due (meeting end/minutes day +3 business days) or it's a Monday sweep; ~250 → ~70 full runs a year.
@@ -136,48 +167,6 @@ failed; the **forward exam** (earliest verdict 2027-05-06) is now the path to go
   Standing approval for improvements, including one-time `BUDGET_OVERRIDE=force_release` release runs that keep the
   month under the 2,000-minute cap. Still Jeff's: real money / live, new paid spend, live-account settings.
 
-- 2026-11-18: **No point-in-time CIK→ticker source beyond today's cascade; not built** (Claude). SEC submissions JSON
-  carries only *current* `tickers`/`exchanges`; `formerNames` are dated names, not tickers, and matching them to
-  Alpaca asset names would be fuzzy with unknown precision. The PIT tier that exists (Form 3/4/5 issuer trading
-  symbols by filing date) is already `map_ticker`'s second step. Unmapped 13D subjects are mostly non-Section-16 or
-  unlisted issuers (of 737 with cached submissions, 468 show no exchange today). E-13D's DEV study is closed (never
-  re-tested), and the forward test maps at the look with the same cascade, reporting the current-map-only share.
-
-- 2026-11-18: **Stock-research data defaults + GP/SUE verdict** (Claude, FP1). New preregs on Alpaca stock panels use
-  the `v2` survivorship build and the EDGAR end-reason delisting haircut (`universe_tag: v2, delisting: edgar`; 55% for
-  8-K 1.03 bankruptcies, Shumway-Warther); code defaults stay v1 / uniform 30% so every logged row reproduces. GP and
-  SUE are not buggy (EW-vs-VW comparison; like with like 0.70–0.79 / 0.48), so GP stays as registered (slot3 inputs
-  unchanged). Per-class share counts (XBRL instances) not built: total via the weighted-average fallback.
-  [results](research/results/fundamentals_panel_fix_2026-11.md), [defaults](research/topics/survivorship-universe.md#research-defaults-delisting-haircut-by-end-reason-mlp-units-share-counts-2026-11-18)
-
-- 2026-11-18: **Forward exam A4 / §8.4: day-0 bootstrap fills are outside the A4 window** (independent ruling,
-  blind to results: [ruling](research/audit/2026-11_forward_exam_ruling_A4_day0.md)). §5 measures A over
-  "sessions 1–126" (§4: sessions after day 0), so A4 and the slot9 control-void A4 judge only fills inside the
-  window, identically for every slot; day-0 fills are reported next to A4, A5 still judges them. An A4 window with
-  no fill is NOT_TESTED (a buy-and-hold control is "not evaluable", not void; §8.4 voids only on a FAIL). No
-  rule, bound or spec changed. Evaluator + tests updated; replaces the 2026-11-18 §8.4 backlog item.
-
-- 2026-11-18: **Actions minutes, round 3: merge per-slot jobs only where no slot waits on another's clock** (Claude).
-  monitor.yml's 9 slot/lab jobs and release.yml's 9 dry-run jobs are now steps of one job each, keys step-scoped
-  (each step holds one account's pair; its own worktree, temp dir, cache, push; `!cancelled()`); paper-trade and the
-  labs stay one job per slot (OPG / close windows: a slow or hung slot must never delay another's orders).
-
-- 2026-11-18: **DSR variance rule + stress-band rule + prereg-required logging** (Claude, gap G9). DSR: N = whole
-  registry; V = the candidate's class only (daily-bar vs intraday/auction rows; monthly/IC rows never), per-family V
-  rejected (too lenient); no past verdict flips. Stress bands: 63-session blocks, band = worse of p99 and the deepest
-  real episode. `log_trial` refuses trial rows without a committed prereg (exempt: rerun/walk_forward/stress/
-  methodology). [rules](research/topics/validation-methods.md), [README rule 12](research/README.md)
-
-- 2026-11-18: **Jeff pre-approves improvements** ("yes to all future ideas that would improve the bot"; also yes to the
-  G10 options archive using the read-only paper data key). Claude no longer asks about engineering/research choices or
-  paper/data-only keys; still asks for real money, new spending, live-account settings (CLAUDE.md §3/§4). No scheduled
-  improvement session (Jeff: "I'm here now to keep you going"; created then removed the same evening): Claude keeps
-  working through open items within the conversation instead of stopping after each reply.
-
-- 2026-11-18: **Standing order (Jeff): keep improving the bot at a professional level until a book beats SPY, then keep
-  going to widen the gap.** Never "done": each session with no direct ask picks the top item from the improvement
-  queue (gap analysis G5+, long-history reruns of near-misses, implementation-change track), under §6 rules unchanged.
-
 - 2026-11-19: **TM-B investable momentum: ❌ FAIL, closed as a return claim; no paper step** (Claude). TMB-I (VW top
   decile 12-1 of the point-in-time top 1000, caps from SEC filings, same 20%-vol brake) tracks French `Hi PRIOR` (corr
   0.95 / 0.85 market-relative) but on DEV 2017-08 → 2022 made 6.7% vs SPY 10.4% (SPA 0.39, 1 of 6 bars; point estimate
@@ -217,7 +206,6 @@ his terms are recorded in Decisions 2026-11-19 (start $1k, add by proof, leverag
   backup to the cloud dispatcher; optional after ~2 weeks of cloud dispatch working.
 - **Cloud dispatcher** ✅ live 2026-11-03: 10 Haiku routines `alpha-bot dispatch <phase>`; the environment's GH_TOKEN can
   dispatch (`--check-token` OK). First live day: afternoon/close correctly skipped phases the Mac had covered. Watch ~2 weeks.
-- **Score PR #2** ✅ merged by hand 2026-11-03 (inbox-line conflict); later ones merge daily via `merge-scores`.
 - **Day-trade labs (slot4, slot7)** start 2026-11-02. Review the fill-realism log after ~20 sessions: if paper fills
   differ from the auction prints by more than the 1 bp the research assumed, record it in
   research/topics/intraday-literature.md (Intraday round 2 → paper fills).
@@ -250,13 +238,13 @@ his terms are recorded in Decisions 2026-11-19 (start $1k, add by proof, leverag
 
 ### Forward exam and go-live
 
-- [ ] **By 2026-12-08: check daily bars after 23/5 trading starts (Sun 12-06)** (scout 2026-11-29): for the first
-  sessions after 12-06, compare Alpaca's daily-bar open/close for SPY, QQQ, IWM, TLT with the official 09:30 open and
-  official close. If the bar open picks up a night (Form T) print, fix the bar source before any decision or simulator
-  reads it (engine, virtual runner, labs, event log). Detail: docs/BACKLOG_LATER.md (Ops).
-- [ ] **GE 10-Q 0000040545-26-000064 (filed 2026-10-20) extracts no sections** (AI-analyst catch-up 2026-11-29): MD&A and
-  risk factors came back empty, so it is skipped forever. Check `data/edgar_filings` section parsing on this filing;
-  if it's a parser gap, fix and let the next run score it (no prereg change; late rows are reported as late).
+- [ ] **By 2026-12-09: verify the 23/5 daily-bar guard on its first sessions (Mon 12-07, Tue 12-08)** (built
+  2026-11-30, `monitor/bar_guard.py`): read each slot's `reports/monitor/<slot>/bar_guard.csv` on `paper-reports`
+  (rows for 12-07 and 12-08, SPY/QQQ/IWM/TLT + held). Pass = every row `ok` (0.0 bp: Alpaca's daily open equals the
+  first trade after 09:30 that its condition rules allow; 140/140 pre-launch). Any `daily_bar_23x5` alert: read the
+  rows; if it says SYSTEMATIC, set `ALPHA_BOT_DAILY_OPEN_SOURCE=regular` for the engine and log a Decision. Also
+  confirm 23/5 actually launched (SIP readiness; else 24X-only from 2027-01-24 and recheck then). Daily-lab
+  `auction_bars` (`data/daylab_data.py`) don't read the flag: patch them too if it is ever turned on.
 
 - [ ] **Weekly maintenance review: slot checkpoints.** Run `PYTHONPATH=src .venv/bin/python scripts/slot_checkpoints.py`
   (read-only); copy each slot's "verdict if today" into the weekly review. Act only on a checkpoint verdict, at the next
@@ -283,8 +271,8 @@ his terms are recorded in Decisions 2026-11-19 (start $1k, add by proof, leverag
   forward result is seen. Top ones: ≥ 3 executed rebalances applied to all candidates (§8.1 names B1); A2 read at the
   window end; A4 fails a fill without an official open; A5/A6 "explained" = order id / `slotN date` in ISSUES.md or
   docs/history; B4 day-0 close may be the peak.
-- [ ] Review the shadow-test tracking error after ~20 paper sessions. It must be small and
-      explained before any live proposal (CLAUDE.md §4).
+- [ ] **Due ~2026-12-01 (20 paper sessions since 11-02):** review the shadow-test tracking error. It must be small
+      and explained before any live proposal (CLAUDE.md §4).
 - [ ] **Live path, still to build before raising capital** (GO_LIVE Part H): monitor + weekly digest reading
       `reports/live/`, and the live-vs-simulator shadow comparison on the live slot (Part G days 1–30).
 
@@ -306,11 +294,16 @@ Everything else open (audits, data quality, tax, scaling, budget, ops chores, ex
 
 ## 🔎 Needs Claude review (weekly maintenance 2026-11-27; code not changed unattended)
 
+- [ ] **Breaker on the first live morning (review 2026-11-30, live path inactive):** an account funded after the
+  last close reports `last_equity` 0, so `circuit_breaker.evaluate` sees a 100% "phantom loss" and trips (fail
+  closed; the next session's re-check clears it). Decide before go-live: fund ≥ 1 session early (GO_LIVE step) or
+  treat 0 with no history as "not funded yet" in the breaker. No code changed.
+
 - [ ] (2026-11-30 hunt) `plan_rebalance` in `order_style="day"` (the post-open pass) doesn't apply
-      `min_fractional_notional`: with `min_notional` < $1 it can emit a sub-$1 fractional `day` leg Alpaca rejects
-      (production min_notional is $25, so unreachable today). Harden only if a slot ever lowers `min_notional`.
+  `min_fractional_notional`: with `min_notional` < $1 it can emit a sub-$1 fractional `day` leg Alpaca rejects
+  (production min_notional is $25: unreachable today). Harden only if a slot ever lowers `min_notional`.
 - [ ] (2026-11-30 hunt) `live.clip_buys_to_buying_power` returns a non-None info (→ `clipped`) when the budget is
-      negative and the plan has no buys; `info["legs"]` is empty so the post-open pass is a no-op. Cosmetic.
+  negative and the plan has no buys; `info["legs"]` is empty, so the post-open pass is a no-op. Cosmetic.
 
 ## 🐛 Known Bugs
 
@@ -338,6 +331,11 @@ Moved there on 2026-11-12: post-open 09:42 dispatch, weekly review 11-06, late-c
 (2), pre-flight L1/L3, sector cap, live-inputs price cache: decided (Decisions 2026-11-18).
 Moved there on 2026-11-18: fixed Known Bugs (weekly-report dates, budget-RED releases, lab close entries, wide IEX quotes, EW band/DEEPHIST, monitor date pin).
 Also 2026-11-18 (size cap): vector cap property, XLF/EWA bar patches, E-13D forward prereg, CAR delisting haircut, FWD-FED-1 lag note.
+2026-11-30: trading-path review since 11-17: R1 live hard cap counts open buys, R2 account check fails closed on a
+missing status/multiplier, R3 `last_equity` 0 report/equity_log (Decisions 2026-11-30).
+2026-11-30: **docs restructure** — ARCHITECTURE.md is the map (39.2k → ~22k chars; full module rows in
+`docs/architecture/modules.md`, scripts/tooling/stack in `docs/architecture/tooling.md`, uncapped; the doc test reads
+both); README.md rewritten for current status and how Jeff interacts; docs/BACKLOG_LATER.md deduped and date-tagged.
 2026-11-30: thorough hunt: full suite thorough (2754 ✅), hypothesis seeds 1–10, order variations; +3 property suites.
 
 [h10]: ./docs/history/done-2026-10.md
