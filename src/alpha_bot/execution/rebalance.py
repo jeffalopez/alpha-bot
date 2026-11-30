@@ -183,6 +183,10 @@ def plan_rebalance(
         side = Side.BUY if dq > 0 else Side.SELL
         q = abs(dq)
         if cfg.order_style == "day":
+            if abs(q - math.trunc(q)) > EPS and q * px < cfg.min_fractional_notional:   # Alpaca rejects < $1 fractional
+                plan.notes.append(f"{s}: fractional day leg {q} (${q * px:.2f}) below "
+                                  f"${cfg.min_fractional_notional:.0f}, dropped")
+                return
             plan.orders.append(PlannedOrder(s, side, q, "day", px, "d"))
             return
         whole = float(math.floor(q + EPS))

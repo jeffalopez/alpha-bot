@@ -22,6 +22,10 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 
 ## 📌 Decisions made
 
+- 2026-11-30: Bug-hunt note 1 fixed: `plan_rebalance` day-style (post-open) now drops a fractional leg under Alpaca's $1
+  minimum with a note (regression test; could not happen at today's $25 min_notional). Note 2 (cosmetic `clipped`
+  flag with no buys) left as is: no behaviour impact.
+
 - 2026-11-30: **Thorough property/stress hunt** (no code bug found, tests only): whole suite under
   `HYPOTHESIS_PROFILE=thorough` + seeds 1–10 + serial / reversed-module / loadfile orders all green. Added
   `tests/property/test_prop_{strategies,postopen,gates}.py` (44 price-only strategies; morning → auction → post-open

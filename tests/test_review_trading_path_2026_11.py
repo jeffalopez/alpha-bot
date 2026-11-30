@@ -79,3 +79,13 @@ def test_r4_breaker_skips_only_the_first_funded_session():
     prev = cb.prev_equity({"2026-12-01": 1000.0}, _d(2026, 12, 2))
     v = cb.evaluate({}, {}, 1000.0, 0.0, prev, 0.25)
     assert v.trip                                                            # with history, a 0 equity trips
+
+
+def test_day_style_never_emits_a_sub_dollar_fractional_leg():
+    from alpha_bot.execution.rebalance import RebalanceConfig, plan_rebalance
+
+    cfg = RebalanceConfig(order_style="day", min_notional=0.0)
+    plan = plan_rebalance({"AAA": 0.005}, {}, {"AAA": 100.0},
+                          100.0, 100.0, cfg=cfg, fractionable={"AAA": True})  # $0.50 buy
+    assert not [o for o in plan.orders if o.symbol == "AAA"]
+    assert any("below $1" in n for n in plan.notes)
