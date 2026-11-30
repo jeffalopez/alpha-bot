@@ -1,19 +1,19 @@
 {
- "age_days": 0.49,
+ "age_days": 0.68,
  "alerts": [],
- "at": "2026-11-04T20:06:06+00:00",
+ "at": "2026-11-30T13:08:01+00:00",
  "job": "paper-trade/virtual",
- "main_sha": "0409a89e4595cfc284101ba8cb85c73d149f065b",
+ "main_sha": "8fa8543e661fb1feac47ab63ce9e21b76ff4c377",
  "record": {
-  "at": "2026-11-04T08:16:54+00:00",
-  "name": "release/history/20261104T081654Z-run41796969845",
-  "run_id": 41796969845,
-  "sha": "b6a5a83052647245eb59b7526d827a5c6b3ea646"
+  "at": "2026-11-29T20:52:46+00:00",
+  "name": "release/history/20261129T205246Z-run46308147731",
+  "run_id": 46308147731,
+  "sha": "8fa8543e661fb1feac47ab63ce9e21b76ff4c377"
  },
- "ref": "b6a5a83052647245eb59b7526d827a5c6b3ea646",
+ "ref": "8fa8543e661fb1feac47ab63ce9e21b76ff4c377",
  "requested": "last-green",
- "sha": "b6a5a83052647245eb59b7526d827a5c6b3ea646",
+ "sha": "8fa8543e661fb1feac47ab63ce9e21b76ff4c377",
  "source": "last-green",
- "tag_sha": "b6a5a83052647245eb59b7526d827a5c6b3ea646",
- "tag_subject": "last-green: b6a5a83052647245eb59b7526d827a5c6b3ea646 (run 41796969845, 20261104T081654Z)"
+ "tag_sha": "8fa8543e661fb1feac47ab63ce9e21b76ff4c377",
+ "tag_subject": "last-green: 8fa8543e661fb1feac47ab63ce9e21b76ff4c377 (run 46308147731, 20261129T205246Z)"
 }

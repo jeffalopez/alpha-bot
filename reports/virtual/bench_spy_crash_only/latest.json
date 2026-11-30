@@ -1,0 +1,18 @@
+{
+ "generated_at": "2026-11-30T08:08:41-05:00",
+ "kind": "strategy",
+ "last_decision_date": null,
+ "last_target": null,
+ "metrics": {
+  "days": 0,
+  "equity": null,
+  "first": null,
+  "last": null
+ },
+ "name": "bench_spy_crash_only",
+ "start": "2026-11-30",
+ "strategy": "spy_crash_only",
+ "through": "2026-11-27",
+ "trades": 0,
+ "waiting": null
+}

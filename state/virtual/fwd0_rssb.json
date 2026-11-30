@@ -12,7 +12,7 @@
  ],
  "initial_equity": 100000.0,
  "inputs": [],
- "last_decision_date": "2026-11-25",
+ "last_decision_date": "2026-11-27",
  "last_target": {
   "decision_date": "2026-10-30",
   "fill_date": "2026-11-02",
@@ -34,7 +34,7 @@
  "symbols": [
   "RSSB"
  ],
- "through": "2026-11-25",
+ "through": "2026-11-27",
  "version": 1,
  "waiting": null
 }

@@ -1,0 +1,24 @@
+{
+ "decisions": [],
+ "initial_equity": 100000.0,
+ "inputs": [],
+ "last_decision_date": null,
+ "last_target": null,
+ "lookback": 400,
+ "name": "bench_gem_dual_mom",
+ "params": {
+  "cash_symbol": "BIL"
+ },
+ "slippage_bps": 5.0,
+ "start": "2026-11-30",
+ "strategy": "gem_dual_mom",
+ "symbols": [
+  "SPY",
+  "EFA",
+  "AGG",
+  "BIL"
+ ],
+ "through": "2026-11-27",
+ "version": 1,
+ "waiting": null
+}
