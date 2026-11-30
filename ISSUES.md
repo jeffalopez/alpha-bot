@@ -22,6 +22,13 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 
 ## 📌 Decisions made
 
+- 2026-11-30: **Beat-SPY levers research pass (Claude; fresh search, [topic](research/topics/beat-spy-levers-2026-11.md)):** no
+  2023–26 source gives an A-grade return lever for SB-3/R7-1/core/B1. Best bets are small: liquid-only leveraged legs
+  (drop EFO/TYD; A facts, B effect) and a dynamic-speed trend sleeve (Goulding-Harvey-Mazzoleni, B futures / C+ ours).
+  Two forward-only DRAFTS, not registered: [FWD-LEAN](research/prereg/draft_20261130_fwd-lean.md) (zero-code SB-3 twin),
+  [FWD-TURN](research/prereg/draft_20261130_fwd-turn.md) (core twin, needs a sleeve module). Month-end rebalancing pressure
+  (HMM 2026, B): keep decisions out of a month's last week (ours already are). No config, slot or gate change.
+
 - 2026-11-30: **Fed reader calendar gate** (Jeff: cut usage): `ops/routines/fed_reader.md` step −1 stops the run unless a
   Fed release is due (meeting end/minutes day +3 business days) or it's a Monday sweep; ~250 → ~70 full runs a year.
   Scoring, rubric and prereg P3 timing unchanged. AI analysts stay daily (40-filing cap, freshness is part of their test).
