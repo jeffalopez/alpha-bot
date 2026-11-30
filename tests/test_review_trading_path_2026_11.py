@@ -66,3 +66,16 @@ def test_paper_return_on_an_account_funded_after_the_last_close(tmp_path):
     assert state["start"]["equity"] == 1000.0
     assert eng.report["performance"]["paper_return"] == 0.0
     assert "equity_log" not in state            # no 0 in the series the forward exam and the shadow read
+
+
+def test_r4_breaker_skips_only_the_first_funded_session():
+    from alpha_bot.execution import circuit_breaker as cb
+
+    assert cb.first_funded_session({}, 0.0) and cb.first_funded_session({}, None)
+    assert not cb.first_funded_session({"2026-12-01": 1000.0}, 0.0)      # history exists: a 0 is real, must trip
+    assert not cb.first_funded_session({}, 1000.0)                          # prior equity known: evaluate normally
+    from datetime import date as _d
+
+    prev = cb.prev_equity({"2026-12-01": 1000.0}, _d(2026, 12, 2))
+    v = cb.evaluate({}, {}, 1000.0, 0.0, prev, 0.25)
+    assert v.trip                                                            # with history, a 0 equity trips

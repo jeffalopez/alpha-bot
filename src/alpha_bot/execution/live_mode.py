@@ -110,7 +110,11 @@ class LiveModeEngine(LiveEngine):
         trip = cb.read_trip(cfg.state_dir)
         info: dict[str, Any] = {"decision_date": str(day)}
         out = hold
-        if trip is None:
+        if trip is None and cb.first_funded_session(hist, acct.last_equity):
+            info["status"] = "not_evaluable_first_session"
+            rep.setdefault("notes", []).append("circuit breaker: first funded session, no prior equity to compare; "
+                                               "check starts after today's close")
+        elif trip is None:
             v = cb.evaluate(positions, prices, acct.cash, acct.last_equity, cb.prev_equity(hist, day),
                             self.auth.file.loss_limit)
             info["verdict"] = v.as_dict()

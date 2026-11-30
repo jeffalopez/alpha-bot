@@ -22,6 +22,10 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 
 ## 📌 Decisions made
 
+- 2026-11-30: **Breaker R4 decided**: on a live account's first funded session (no after-close history AND broker
+  last_equity 0/missing) the circuit breaker is skipped as not evaluable (report note), never tripped; with any history
+  a 0 equity still trips. `circuit_breaker.first_funded_session` + test.
+
 - 2026-11-30: **FWD-LEAN registered** (Claude; [prereg](research/prereg/fwd_lean_2026-11.md), committed before the ledger;
   draft deleted): virtual `fwd_lean_sb3` = `sb3_superbot`'s exact spec with only `funds` = UPRO ×3, TMF ×3, UGL ×2 (EFA,
   IEF held 1×; EFO, TYD dropped). Zero new code (`CoreGrowth` `funds` param). Day 0 = the 2026-12-31 close (first fill
