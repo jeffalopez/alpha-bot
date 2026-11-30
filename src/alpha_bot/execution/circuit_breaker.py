@@ -179,6 +179,13 @@ def read_history(state_dir: Path | str) -> dict[str, float]:
         return {}
 
 
+def first_funded_session(history: Mapping[str, float], broker_equity: float | None) -> bool:
+    """No after-close history yet AND the broker reports no prior equity (0 / missing): the account was funded after
+    the last close, so there is nothing to compare against. The check is skipped (not evaluable), never tripped and
+    never silently passed; with any history, a 0 equity is real and still trips (review R4, 2026-11-30)."""
+    return not history and (broker_equity is None or not _finite(broker_equity) or float(broker_equity) <= 0)
+
+
 def prev_equity(history: Mapping[str, float], day: date) -> float | None:
     before = sorted(k for k in history if k < str(day))
     return history[before[-1]] if before else None
