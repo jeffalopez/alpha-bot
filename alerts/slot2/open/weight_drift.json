@@ -1,0 +1,56 @@
+{
+ "check": "weight_drift",
+ "clean_checks": 0,
+ "clear_after": 1,
+ "consecutive": 1,
+ "detail": "GLD weight off target by -15.4% (limit \u00b110%)",
+ "evidence": {
+  "holdings": {
+   "cash_drag": 0.4266364043490878,
+   "cash_weight": 0.4366364043490879,
+   "drift_limit": 0.1,
+   "max_drift": {
+    "drift": -0.15389261765719853,
+    "symbol": "GLD"
+   },
+   "source": "broker",
+   "target": {
+    "AVUV": 0.11096368391417939,
+    "BIL": 0.06119684148899762,
+    "DBC": 0.06362161515910622,
+    "EFA": 0.10020781956600039,
+    "GLD": 0.33111898812917806,
+    "SPY": 0.3328910517425382
+   },
+   "weights": {
+    "AVUV": 0.05938058048229837,
+    "BIL": 0.03295472688228836,
+    "DBC": 0.034028595166054464,
+    "DKS": 0.005251835218422778,
+    "EFA": 0.05392470557786329,
+    "GLD": 0.17722637047197953,
+    "HPQ": 0.011099191623135895,
+    "SPY": 0.1804075602494794,
+    "UTHR": 0.00909003014029183
+   }
+  }
+ },
+ "first_seen": "2026-11-30",
+ "history": [
+  {
+   "day": "2026-11-30",
+   "detail": "GLD weight off target by -15.4% (limit \u00b110%)",
+   "tier": "LOG"
+  }
+ ],
+ "id": "weight_drift",
+ "last_eval": "2026-11-30",
+ "last_seen": "2026-11-30",
+ "occurrences": 1,
+ "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy superbot_growth --today 2026-11-30 --no-broker --dry-run",
+ "self_heal": [],
+ "status": "open",
+ "suggested_cause": "Held/skipped rebalance, partial fills, or a large market move inside the band.",
+ "tier": "LOG",
+ "title": "Holdings drifted far from the target weights"
+}
