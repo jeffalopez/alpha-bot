@@ -1,0 +1,298 @@
+{
+ "day": "2026-12-01",
+ "evaluated": [
+  "broker_unreachable",
+  "records_unreadable",
+  "selftest_dryrun",
+  "selftest_tests",
+  "selftest_tests_other",
+  "stale_orders_canceled"
+ ],
+ "execution": {
+  "all": {
+   "a4_ok": false,
+   "a4_target_bps": 5.0,
+   "caveat": "paper fills are simulated by Alpaca (no real auction, no market impact)",
+   "clip_rate": 0.0488,
+   "filled": 13,
+   "fills_without_open": 0,
+   "needs_explanation": 26,
+   "notional": 122129.12,
+   "orders": 246,
+   "paper_auction_expired": 166,
+   "partial_rate": 0.0375,
+   "postopen": {
+    "filled": 74,
+    "needs_explanation": 17,
+    "notional": 837437.62,
+    "orders": 77,
+    "shortfall_vs_mid_bps": 22.165,
+    "submitted": 77
+   },
+   "shortfall_vs_decision_bps": 16.901,
+   "shortfall_vs_mid_bps": 143.902,
+   "shortfall_vs_open_bps": 48.917,
+   "submitted": 240,
+   "worst_fill": {
+    "client_order_id": "ab-20261103-slot2-a3e2b7-WSM-bw",
+    "fill_date": "2026-11-03",
+    "is_vs_open_bps": 198.578,
+    "side": "buy",
+    "symbol": "WSM"
+   },
+   "zero_fill_rate": 0.9458,
+   "zero_fill_rate_ex_paper_auction": 0.9459
+  },
+  "day": {
+   "a4_ok": null,
+   "a4_target_bps": 5.0,
+   "caveat": "paper fills are simulated by Alpaca (no real auction, no market impact)",
+   "clip_rate": null,
+   "filled": 0,
+   "fills_without_open": 0,
+   "needs_explanation": 0,
+   "notional": 0,
+   "orders": 0,
+   "paper_auction_expired": 0,
+   "partial_rate": null,
+   "postopen": {
+    "filled": 0,
+    "needs_explanation": 0,
+    "notional": 0,
+    "orders": 0,
+    "shortfall_vs_mid_bps": null,
+    "submitted": 0
+   },
+   "shortfall_vs_decision_bps": null,
+   "shortfall_vs_mid_bps": null,
+   "shortfall_vs_open_bps": null,
+   "submitted": 0,
+   "worst_fill": null,
+   "zero_fill_rate": null,
+   "zero_fill_rate_ex_paper_auction": null
+  },
+  "line": "13 orders filled on average 48.9 cents per $100 worse than the official open price \u2014 above our 5-cent target; 26 fill(s) more than 25 cents off need a written explanation",
+  "line_day": null,
+  "pending": 85
+ },
+ "fills": null,
+ "findings": [
+  {
+   "check": "cash_drag",
+   "detail": "cash 43.4% vs intended 1.0% (+42.4% > 3%)",
+   "evidence": {
+    "holdings": {
+     "cash_drag": 0.4244900167845407,
+     "cash_weight": 0.4344900167845408,
+     "drift_limit": 0.1,
+     "max_drift": {
+      "drift": -0.15381682698275734,
+      "symbol": "GLD"
+     },
+     "source": "broker",
+     "target": {
+      "AVUV": 0.11096368391417939,
+      "BIL": 0.06119684148899762,
+      "DBC": 0.06362161515910622,
+      "EFA": 0.10020781956600039,
+      "GLD": 0.33111898812917806,
+      "SPY": 0.3328910517425382
+     },
+     "weights": {
+      "AVUV": 0.06257586628467762,
+      "BIL": 0.032700414046618,
+      "DBC": 0.03347053682963861,
+      "DKS": 0.0052246126719147756,
+      "EFA": 0.05395581413865216,
+      "GLD": 0.17730216114642072,
+      "HPQ": 0.011041518508710114,
+      "SPY": 0.18013375863478026,
+      "UTHR": 0.009105305148728806
+     }
+    }
+   },
+   "self_heal": [],
+   "tier": "LOG"
+  },
+  {
+   "check": "weight_drift",
+   "detail": "GLD weight off target by -15.4% (limit \u00b110%)",
+   "evidence": {
+    "holdings": {
+     "cash_drag": 0.4244900167845407,
+     "cash_weight": 0.4344900167845408,
+     "drift_limit": 0.1,
+     "max_drift": {
+      "drift": -0.15381682698275734,
+      "symbol": "GLD"
+     },
+     "source": "broker",
+     "target": {
+      "AVUV": 0.11096368391417939,
+      "BIL": 0.06119684148899762,
+      "DBC": 0.06362161515910622,
+      "EFA": 0.10020781956600039,
+      "GLD": 0.33111898812917806,
+      "SPY": 0.3328910517425382
+     },
+     "weights": {
+      "AVUV": 0.06257586628467762,
+      "BIL": 0.032700414046618,
+      "DBC": 0.03347053682963861,
+      "DKS": 0.0052246126719147756,
+      "EFA": 0.05395581413865216,
+      "GLD": 0.17730216114642072,
+      "HPQ": 0.011041518508710114,
+      "SPY": 0.18013375863478026,
+      "UTHR": 0.009105305148728806
+     }
+    }
+   },
+   "self_heal": [],
+   "tier": "LOG"
+  }
+ ],
+ "flags": {
+  "degrade": false,
+  "engine_hold": null,
+  "halt_safe": false,
+  "resync": false
+ },
+ "generated_at": "2026-12-01T05:05:45-05:00",
+ "health": "yellow",
+ "last_successful_run": {
+  "report": "reports/slot2/2026-11-30.json",
+  "run_ids": [
+   "46425032036"
+  ],
+  "session": "2026-11-30"
+ },
+ "log": [
+  "05:05 ET is before 2026-12-01's close: today is not evaluated yet",
+  "self-heal: before today's close; leaving open orders alone (pre-open auction orders)"
+ ],
+ "metrics": {
+  "holdings": {
+   "cash_drag": 0.4244900167845407,
+   "cash_weight": 0.4344900167845408,
+   "drift_limit": 0.1,
+   "max_drift": {
+    "drift": -0.15381682698275734,
+    "symbol": "GLD"
+   },
+   "source": "broker",
+   "target": {
+    "AVUV": 0.11096368391417939,
+    "BIL": 0.06119684148899762,
+    "DBC": 0.06362161515910622,
+    "EFA": 0.10020781956600039,
+    "GLD": 0.33111898812917806,
+    "SPY": 0.3328910517425382
+   },
+   "weights": {
+    "AVUV": 0.06257586628467762,
+    "BIL": 0.032700414046618,
+    "DBC": 0.03347053682963861,
+    "DKS": 0.0052246126719147756,
+    "EFA": 0.05395581413865216,
+    "GLD": 0.17730216114642072,
+    "HPQ": 0.011041518508710114,
+    "SPY": 0.18013375863478026,
+    "UTHR": 0.009105305148728806
+   }
+  },
+  "score_input_psi": "not applicable (no logged score inputs for this strategy)"
+ },
+ "monitor_run_id": "46622961522",
+ "open_alerts": [
+  "bp_clipped",
+  "cash_drag",
+  "fill_slippage",
+  "weight_drift"
+ ],
+ "open_alerts_detail": [
+  {
+   "consecutive": 1,
+   "detail": "session 2026-11-30: buys cut by $979,359 to fit buying power $40,282 (repair buys the rest)",
+   "first_seen": "2026-11-30",
+   "id": "bp_clipped",
+   "last_seen": "2026-11-30",
+   "self_heal": [],
+   "tier": "LOG",
+   "title": "Buys were cut to fit the account's buying power"
+  },
+  {
+   "consecutive": 22,
+   "detail": "cash 43.4% vs intended 1.0% (+42.4% > 3%)",
+   "first_seen": "2026-11-02",
+   "id": "cash_drag",
+   "last_seen": "2026-12-01",
+   "self_heal": [],
+   "tier": "LOG",
+   "title": "More idle cash than the strategy intends"
+  },
+  {
+   "consecutive": 19,
+   "detail": "CLX buy -77.1 bps on 2026-11-05; CRL buy -159.3 bps on 2026-11-05; MRNA buy -356.2 bps on 2026-11-05; RBLX buy -318.7 bps on 2026-11-05; TSLA buy -662.1 bps on 2026-11-05",
+   "first_seen": "2026-11-03",
+   "id": "fill_slippage",
+   "last_seen": "2026-11-27",
+   "self_heal": [],
+   "tier": "LOG",
+   "title": "Fill prices are worse than the backtest assumes"
+  },
+  {
+   "consecutive": 2,
+   "detail": "GLD weight off target by -15.4% (limit \u00b110%)",
+   "first_seen": "2026-11-30",
+   "id": "weight_drift",
+   "last_seen": "2026-12-01",
+   "self_heal": [],
+   "tier": "LOG",
+   "title": "Holdings drifted far from the target weights"
+  }
+ ],
+ "role": "flagship",
+ "selftest": {
+  "dryrun_rc": 0,
+  "tests_rc": 0
+ },
+ "slot": "slot2",
+ "strategy": "superbot_growth",
+ "thresholds": {
+  "cash_drag": 0.03,
+  "fill_bps": 50.0,
+  "fill_min_n": 5,
+  "fill_weighted_bps": 15.0,
+  "gap_break": 0.02,
+  "gap_break_window": 5,
+  "gap_log": 0.01,
+  "ks_min_n": 40,
+  "ks_p": 0.001,
+  "psi": 0.25,
+  "te_log": 0.02,
+  "te_min_days": 20,
+  "turnover_hi": 1.25,
+  "turnover_lo": 0.8,
+  "turnover_min": 0.05,
+  "vol_ratio": 1.5,
+  "vol_window": 20,
+  "weight_drift_extra": 0.05,
+  "weight_drift_min": 0.1
+ },
+ "tier": "LOG",
+ "today": {
+  "calendar": "broker",
+  "pre_close": true,
+  "session": false
+ },
+ "today_broker": {
+  "cash": 426029.31,
+  "day_returns": null,
+  "equity": 980527.27,
+  "last_equity": 975604.39182131,
+  "orders": null
+ },
+ "tracking": null,
+ "transitions": []
+}

@@ -2,15 +2,15 @@
  "check": "cash_drag",
  "clean_checks": 0,
  "clear_after": 1,
- "consecutive": 21,
- "detail": "cash 43.7% vs intended 1.0% (+42.7% > 3%)",
+ "consecutive": 22,
+ "detail": "cash 43.4% vs intended 1.0% (+42.4% > 3%)",
  "evidence": {
   "holdings": {
-   "cash_drag": 0.4266364043490878,
-   "cash_weight": 0.4366364043490879,
+   "cash_drag": 0.4244900167845407,
+   "cash_weight": 0.4344900167845408,
    "drift_limit": 0.1,
    "max_drift": {
-    "drift": -0.15389261765719853,
+    "drift": -0.15381682698275734,
     "symbol": "GLD"
    },
    "source": "broker",
@@ -23,25 +23,20 @@
     "SPY": 0.3328910517425382
    },
    "weights": {
-    "AVUV": 0.05938058048229837,
-    "BIL": 0.03295472688228836,
-    "DBC": 0.034028595166054464,
-    "DKS": 0.005251835218422778,
-    "EFA": 0.05392470557786329,
-    "GLD": 0.17722637047197953,
-    "HPQ": 0.011099191623135895,
-    "SPY": 0.1804075602494794,
-    "UTHR": 0.00909003014029183
+    "AVUV": 0.06257586628467762,
+    "BIL": 0.032700414046618,
+    "DBC": 0.03347053682963861,
+    "DKS": 0.0052246126719147756,
+    "EFA": 0.05395581413865216,
+    "GLD": 0.17730216114642072,
+    "HPQ": 0.011041518508710114,
+    "SPY": 0.18013375863478026,
+    "UTHR": 0.009105305148728806
    }
   }
  },
  "first_seen": "2026-11-02",
  "history": [
-  {
-   "day": "2026-11-03",
-   "detail": "cash 18.4% vs intended 1.0% (+17.4% > 3%)",
-   "tier": "LOG"
-  },
   {
    "day": "2026-11-04",
    "detail": "cash 8.6% vs intended 1.0% (+7.6% > 3%)",
@@ -136,13 +131,18 @@
    "day": "2026-11-30",
    "detail": "cash 43.7% vs intended 1.0% (+42.7% > 3%)",
    "tier": "LOG"
+  },
+  {
+   "day": "2026-12-01",
+   "detail": "cash 43.4% vs intended 1.0% (+42.4% > 3%)",
+   "tier": "LOG"
   }
  ],
  "id": "cash_drag",
- "last_eval": "2026-11-30",
- "last_seen": "2026-11-30",
- "occurrences": 21,
- "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy superbot_growth --today 2026-11-30 --no-broker --dry-run",
+ "last_eval": "2026-12-01",
+ "last_seen": "2026-12-01",
+ "occurrences": 22,
+ "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy superbot_growth --today 2026-12-01 --no-broker --dry-run",
  "self_heal": [],
  "status": "open",
  "suggested_cause": "Unfilled buys, rounding, or a held rebalance.",
