@@ -1,9 +1,63 @@
 {
- "decisions": [],
+ "decisions": [
+  {
+   "decision_date": "2026-11-30",
+   "fill_date": "2026-12-01",
+   "reason": "bootstrap",
+   "trade": true,
+   "weights": {
+    "AMAT": 0.05,
+    "ANET": 0.05,
+    "AXP": 0.05,
+    "CRWD": 0.05,
+    "CSCO": 0.05,
+    "DELL": 0.05,
+    "GE": 0.05,
+    "GEV": 0.05,
+    "LLY": 0.05,
+    "MDT": 0.05,
+    "MU": 0.05,
+    "NVDA": 0.05,
+    "PANW": 0.05,
+    "SBUX": 0.05,
+    "SNDK": 0.05,
+    "STX": 0.05,
+    "TJX": 0.05,
+    "VZ": 0.05,
+    "WDC": 0.05,
+    "WMT": 0.05
+   }
+  }
+ ],
  "initial_equity": 100000.0,
  "inputs": [],
- "last_decision_date": null,
- "last_target": null,
+ "last_decision_date": "2026-11-30",
+ "last_target": {
+  "decision_date": "2026-11-30",
+  "fill_date": "2026-12-01",
+  "weights": {
+   "AMAT": 0.05,
+   "ANET": 0.05,
+   "AXP": 0.05,
+   "CRWD": 0.05,
+   "CSCO": 0.05,
+   "DELL": 0.05,
+   "GE": 0.05,
+   "GEV": 0.05,
+   "LLY": 0.05,
+   "MDT": 0.05,
+   "MU": 0.05,
+   "NVDA": 0.05,
+   "PANW": 0.05,
+   "SBUX": 0.05,
+   "SNDK": 0.05,
+   "STX": 0.05,
+   "TJX": 0.05,
+   "VZ": 0.05,
+   "WDC": 0.05,
+   "WMT": 0.05
+  }
+ },
  "lookback": 130,
  "name": "ai_q5_top100",
  "params": {
@@ -114,7 +168,7 @@
   "WMT",
   "XOM"
  ],
- "through": "2026-11-27",
+ "through": "2026-11-30",
  "version": 1,
  "waiting": null
 }

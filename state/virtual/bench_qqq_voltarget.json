@@ -1,9 +1,27 @@
 {
- "decisions": [],
+ "decisions": [
+  {
+   "decision_date": "2026-11-30",
+   "fill_date": "2026-12-01",
+   "reason": "bootstrap",
+   "trade": true,
+   "weights": {
+    "BIL": 0.5980323902403313,
+    "QQQ": 0.4019676097596687
+   }
+  }
+ ],
  "initial_equity": 100000.0,
  "inputs": [],
- "last_decision_date": null,
- "last_target": null,
+ "last_decision_date": "2026-11-30",
+ "last_target": {
+  "decision_date": "2026-11-30",
+  "fill_date": "2026-12-01",
+  "weights": {
+   "BIL": 0.5980323902403313,
+   "QQQ": 0.4019676097596687
+  }
+ },
  "lookback": 320,
  "name": "bench_qqq_voltarget",
  "params": {
@@ -16,7 +34,7 @@
   "QQQ",
   "BIL"
  ],
- "through": "2026-11-27",
+ "through": "2026-11-30",
  "version": 1,
  "waiting": null
 }

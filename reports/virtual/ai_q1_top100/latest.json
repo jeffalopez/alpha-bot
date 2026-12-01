@@ -1,18 +1,43 @@
 {
- "generated_at": "2026-11-30T08:08:40-05:00",
+ "generated_at": "2026-12-01T08:30:34-05:00",
  "kind": "strategy",
- "last_decision_date": null,
- "last_target": null,
+ "last_decision_date": "2026-11-30",
+ "last_target": {
+  "decision_date": "2026-11-30",
+  "fill_date": "2026-12-01",
+  "weights": {
+   "ABT": 0.05,
+   "AMGN": 0.05,
+   "BAC": 0.05,
+   "BRK.B": 0.05,
+   "CB": 0.05,
+   "DE": 0.05,
+   "GOOGL": 0.05,
+   "GS": 0.05,
+   "INTC": 0.05,
+   "ISRG": 0.05,
+   "LIN": 0.05,
+   "MCD": 0.05,
+   "META": 0.05,
+   "MO": 0.05,
+   "MRK": 0.05,
+   "NFLX": 0.05,
+   "PEP": 0.05,
+   "PG": 0.05,
+   "QCOM": 0.05,
+   "UBER": 0.05
+  }
+ },
  "metrics": {
   "days": 0,
-  "equity": null,
-  "first": null,
-  "last": null
+  "equity": 100000.0,
+  "first": "2026-11-30",
+  "last": "2026-11-30"
  },
  "name": "ai_q1_top100",
  "start": "2026-11-30",
  "strategy": "ai_quintile_top100",
- "through": "2026-11-27",
- "trades": 0,
+ "through": "2026-11-30",
+ "trades": 1,
  "waiting": null
 }
