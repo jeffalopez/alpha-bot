@@ -70,20 +70,38 @@
   "to_offset_min": 29.0,
   "window_min": 31.0
  },
- "entry_status": "decided_late_pending",
+ "entry_status": "ok",
  "equity": 102971.73,
- "events": [
-  {
-   "at": "2026-12-01T15:32:07-05:00",
-   "kind": "late_entry_pending",
-   "level": "info",
-   "msg": "1 day-limit entry decided; sent from close \u2212 10 min by a later run (paper_close_style day_limit_late)"
-  }
- ],
+ "events": [],
  "measured": 0,
  "mode": "execute",
- "now": "2026-12-01T15:31:56-05:00",
- "orders": [],
+ "now": "2026-12-01T15:46:52-05:00",
+ "orders": [
+  {
+   "cid": "ab-20261201-slot4-c028b6-QQQ-bcls",
+   "close_style": "day_limit_late",
+   "decision_time": "2026-12-01T15:31-05:00",
+   "fill_px": null,
+   "filled_at": null,
+   "filled_qty": 0.0,
+   "kind": "entry",
+   "limit_price": 674.26,
+   "limit_ref": "2026-12-01T15:49-05:00",
+   "limit_ref_px": 670.91,
+   "order_id": "f270eb60-912c-452f-b834-1ea27e3c4995",
+   "order_type": "limit",
+   "qty": 44.0,
+   "ref_price": 670.05,
+   "session": "2026-12-01",
+   "side": "buy",
+   "sleeve": "l2_qqq",
+   "status": "accepted",
+   "submitted": true,
+   "submitted_at": "2026-12-01T15:50:03-05:00",
+   "symbol": "QQQ",
+   "tif": "day"
+  }
+ ],
  "phase": "auto",
  "reconciliation": {
   "broker": {},
