@@ -56,6 +56,7 @@ from alpha_bot.data import edgar
 from alpha_bot.data.edgar import INSIDER_COLUMNS, DateLike, EdgarClient
 
 log = logging.getLogger(__name__)
+GONE_STATUS = (404, 410)     # a filing the index lists but the archive no longer serves: skipped for good
 
 ARCHIVES = "https://www.sec.gov/Archives/"
 DAILY_INDEX_URL = ARCHIVES + "edgar/daily-index/{year}/QTR{qtr}/"
@@ -421,6 +422,14 @@ def sync_day(
         try:
             raw = c.get(ARCHIVES + e["path"])
         except requests.RequestException as ex:
+            if getattr(getattr(ex, "response", None), "status_code", None) in GONE_STATUS:
+                # listed in the day's index but removed from the archive (2026-12-01: 0001999371-26-023092): permanent,
+                # so it is recorded as gone and never refetched or warned about again; it holds no trade to read
+                rec.setdefault("gone", []).append(acc)
+                rec["failed"].pop(acc, None)
+                rec["done"].append(acc)
+                log.info("form4_live: %s is gone from EDGAR (HTTP 404): skipped", acc)
+                continue
             rec["failed"][acc] = str(ex)[:200]
             log.warning("form4_live: fetch failed %s: %s", acc, ex)
             continue

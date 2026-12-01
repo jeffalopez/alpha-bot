@@ -42,6 +42,7 @@ class FakeClient:
         self.days = list(days)  # published index days (YYYYMMDD)
         self.calls: list[str] = []
         self.fail: set[str] = set()
+        self.gone: set[str] = set()     # 404: listed in the index, removed from the archive
         amend = _xml("0001072627-26-000056").replace(b"<documentType>4</documentType>",
                                                      b"<documentType>4/A</documentType>")
         later = _xml("0001072627-26-000055").replace(b"<value>2026-09-30</value>", b"<value>2026-10-05</value>")
@@ -59,10 +60,10 @@ class FakeClient:
         if m:
             return (FIX / f"master.{m.group(1)}.idx").read_bytes()
         acc = re.search(r"(\d{10}-\d{2}-\d{6})\.txt$", url).group(1)
-        if acc in self.fail:
+        if acc in self.fail or acc in self.gone:
             resp = requests.Response()
-            resp.status_code = 503
-            raise requests.HTTPError("503", response=resp)
+            resp.status_code = 404 if acc in self.gone else 503
+            raise requests.HTTPError(str(resp.status_code), response=resp)
         return self.docs[acc]
 
     def filing_calls(self) -> list[str]:
@@ -189,6 +190,22 @@ def test_failed_fetch_retried_next_run(client):
     assert "0001093557-26-000181" in set(df2.accession)
     assert client.filing_calls().count(
         "https://www.sec.gov/Archives/edgar/data/1093557/0001093557-26-000181.txt") == 2
+
+
+def test_gone_filing_is_skipped_for_good_without_a_warning(client, caplog):
+    """2026-12-01: a 404 (0001999371-26-023092, removed from EDGAR) was a warning and a retry on every run. A 404 is
+    permanent: recorded as gone, the day counts as complete, never refetched; a 503 still retries (test above)."""
+    acc = "0001093557-26-000181"
+    client.gone.add(acc)
+    with caplog.at_level("WARNING", logger="alpha_bot.data.form4_live"):
+        df = recent(client)
+    assert acc not in set(df.accession) and not [r for r in caplog.records if r.levelname == "WARNING"]
+    rec = json.loads((client.cache_dir / "insider_live/days/20261001.json").read_text())
+    assert acc in rec["gone"] and acc not in rec["failed"]
+    assert form4_live.feed_status(client)["incomplete_days"] == []
+    n = len(client.filing_calls())
+    recent(client)
+    assert len(client.filing_calls()) == n            # never refetched
 
 
 def test_issuer_filter_then_full_run(client):
