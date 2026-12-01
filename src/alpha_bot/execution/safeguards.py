@@ -25,7 +25,8 @@ Pre-trade validation (`validate_weights`, `check_orders`)
   A strategy emitting such weights has a bug. Clamping would trade something the backtest never
   saw;
 - turnover above the limit → **abort**. The limit is `max_turnover` if set, else
-  max(25%, 1.5 × the strategy's own largest per-rebalance target turnover in the lookback window),
+  max(25%, 1.5 × the strategy's own largest per-rebalance turnover in the lookback window, measured from the
+  price-drifted previous book as the plan is: `drifted_turnover_history`, 2026-12-01),
   never above 205%. A first entry from cash (bootstrap) or a kill-switch flatten is allowed up to
   its gross + 5%; a strategy switch (a first entry out of the book another strategy's state in the slot
   accounts for: execution/live.py `previous_strategy_holdings`) up to the held gross + the new gross + 5%;
@@ -58,6 +59,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from datetime import date
 
+import numpy as np
 import pandas as pd
 
 from alpha_bot.core.types import Side
@@ -256,6 +258,30 @@ def target_turnover_history(decision_rows: pd.DataFrame) -> pd.Series:
         return pd.Series(dtype=float)
     w = decision_rows.fillna(0.0)
     return w.diff().abs().sum(axis=1).iloc[1:]
+
+
+def drifted_turnover_history(decision_rows: pd.DataFrame, close: pd.DataFrame | None) -> pd.Series:
+    """Two-sided turnover Σ|w_t − drift(w_{t−1})| between consecutive decision rows, where drift(w) is the previous
+    target after the prices moved until t (the weight not invested, cash, keeps its value). This is what a live
+    rebalance plan trades (targets vs the drifted holdings), so the turnover guard compares like with like. Without
+    prices (``close`` None / empty) it is :func:`target_turnover_history`. A symbol with no price at either date is
+    held flat."""
+    if decision_rows is None or len(decision_rows) < 2:
+        return pd.Series(dtype=float)
+    w = decision_rows.fillna(0.0).astype(float)
+    if close is None or close.empty:
+        return target_turnover_history(w)
+    px = close.reindex(columns=w.columns).sort_index().ffill()
+    px = px.reindex(px.index.union(w.index)).ffill().reindex(w.index)
+    out = []
+    for i in range(1, len(w)):
+        prev, cur = w.iloc[i - 1], w.iloc[i]
+        g = (px.iloc[i] / px.iloc[i - 1]).replace([np.inf, -np.inf], np.nan).fillna(1.0)
+        grown = prev * g
+        total = float(grown.sum()) + (1.0 - float(prev.sum()))
+        drifted = grown / total if total > 0 and math.isfinite(total) else prev
+        out.append(float((cur - drifted).abs().sum()))
+    return pd.Series(out, index=w.index[1:])
 
 
 def turnover_limit(history: pd.Series, cfg: SafeguardConfig | None = None, *, bootstrap_gross: float | None = None,

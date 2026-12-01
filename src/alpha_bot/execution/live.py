@@ -119,6 +119,7 @@ from alpha_bot.execution.safeguards import (
     check_sector_concentration,
     cid_prefix,
     client_order_id,
+    drifted_turnover_history,
     is_etf,
     mismatch_signature,
     reconcile_positions,
@@ -453,6 +454,16 @@ def _accepts(func, name: str) -> bool:
     return any(p.name == name or p.kind is inspect.Parameter.VAR_KEYWORD for p in ps)
 
 
+def missed_rebalance(lt: dict | None, last_decision: pd.Timestamp | None, rebalance: str) -> bool:
+    """True when a calendar-scheduled strategy's latest decision (``last_decision``, its last rebalance date <= t)
+    is newer than the last trade's decision: that rebalance never traded (the run aborted, timed out or never
+    started), so the next session catches it up. Daily and custom-date schedules are left out: their decision dates
+    are recomputed over a moving window (banded changes), so a date mismatch there is not a missed trade."""
+    if lt is None or last_decision is None or rebalance in ("daily", "custom dates"):
+        return False
+    return str(lt.get("decision_date") or "") < str(pd.Timestamp(last_decision).date())
+
+
 class SignalAdapter:
     kind = "signal"
     default_band = 0.002
@@ -508,7 +519,10 @@ class SignalAdapter:
         last = dec.max() if len(dec) else None
         row = W.loc[last] if last is not None else pd.Series(dtype=float)
         weights = {s: float(w) for s, w in row.items() if not (isinstance(w, float) and math.isnan(w)) and w != 0}
-        hist = target_turnover_history(W.loc[dec[-24:]] if len(dec) else W.iloc[:0])
+        # the strategy's own turnover at each past rebalance, measured as the planner measures today's trade: from the
+        # book as it DRIFTED with prices since the previous rebalance (2026-12-01: target-to-target history left out
+        # drift, so quality_core's normal 29.9% month-start trade met a 25% "likely bug" limit)
+        hist = drifted_turnover_history(W.loc[dec[-24:]] if len(dec) else W.iloc[:0], panels.close)
         meta = fund.get("meta") if isinstance(fund, dict) else None
         sectors = meta.get("sic") if isinstance(meta, dict) and isinstance(meta.get("sic"), dict) else None
         return Decision(t, t in dec, last, weights, hist, rb_name, sectors)
@@ -867,6 +881,12 @@ class LiveEngine:
             reason = "repair"
         elif state.get("held") or resync:
             reason = "resume"                        # catch up a trade skipped by a hold or a missed session
+        elif missed_rebalance(lt, dec.last_decision, dec.rebalance):
+            # 2026-12-01: the month-start trade aborted (slot3) / never ran (slot6), so the strategy's latest decision
+            # was never traded; without this the slot held the old book for a whole month
+            reason = "resume"
+            rep["notes"].append(f"catching up the {dec.rebalance} rebalance of {dec.last_decision.date()}: the last "
+                                f"trade's decision was {lt.get('decision_date')}")
         elif veh.transitions:
             reason = "vehicle_transition"            # rotate a held symbol the vehicle map no longer targets
         rep["trade_reason"] = reason
@@ -1903,10 +1923,14 @@ class LiveEngine:
         rb = getattr(strat.strategy, "rebalance", "monthly")
         if not isinstance(rb, str) or rb == "daily":
             return False
-        if t in rebalance_dates(sessions, rb):
+        rdates = rebalance_dates(sessions, rb)
+        if t in rdates:
             return False
         lt = state.get("last_target")
         if lt is None or lt.get("fill_date") == str(fill_day.date()):
+            return False
+        past = rdates[rdates <= t]
+        if len(past) and missed_rebalance(lt, past.max(), rb):     # the full run catches it up (reason resume)
             return False
         if not lt.get("complete", True) and self._repairs_left(lt):
             return False
