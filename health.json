@@ -616,363 +616,26 @@
   "version": 1
  },
  "budget": {
-  "as_of": "2026-11-30T21:50:33Z",
+  "as_of": "2026-12-01T10:35:21Z",
   "cap": 2000,
-  "headroom": 51.0,
-  "month": "2026-11",
+  "headroom": 901.1,
+  "month": "2026-12",
   "optional_dispatched": [],
   "override": null,
   "p_cap": 0.0,
-  "projected": 1919.0,
-  "projected_essential": 1919.0,
-  "reserve": 30.0,
-  "skipped_jobs": [
-   {
-    "class": "release",
-    "day": "2026-11-02",
-    "job": "release tests",
-    "workflow": "release"
-   },
-   {
-    "class": "release",
-    "day": "2026-11-02",
-    "job": "release tests",
-    "workflow": "release"
-   },
-   {
-    "class": "release",
-    "day": "2026-11-02",
-    "job": "release tests",
-    "workflow": "release"
-   },
-   {
-    "class": "release",
-    "day": "2026-11-02",
-    "job": "release tests",
-    "workflow": "release"
-   },
-   {
-    "class": "release",
-    "day": "2026-11-02",
-    "job": "release tests",
-    "workflow": "release"
-   },
-   {
-    "class": "release",
-    "day": "2026-11-02",
-    "job": "release tests",
-    "workflow": "release"
-   },
-   {
-    "class": "release",
-    "day": "2026-11-02",
-    "job": "release tests",
-    "workflow": "release"
-   },
-   {
-    "class": "release",
-    "day": "2026-11-03",
-    "job": "release tests",
-    "workflow": "release"
-   },
-   {
-    "class": "release",
-    "day": "2026-11-04",
-    "job": "release tests",
-    "workflow": "release"
-   },
-   {
-    "class": "virtual",
-    "day": "2026-11-05",
-    "job": "virtual forward tests",
-    "workflow": "paper-trade"
-   },
-   {
-    "class": "release",
-    "day": "2026-11-05",
-    "job": "release tests",
-    "workflow": "release"
-   },
-   {
-    "class": "virtual",
-    "day": "2026-11-05",
-    "job": "virtual forward tests",
-    "workflow": "paper-trade"
-   },
-   {
-    "class": "virtual",
-    "day": "2026-11-06",
-    "job": "virtual forward tests",
-    "workflow": "paper-trade"
-   },
-   {
-    "class": "release",
-    "day": "2026-11-06",
-    "job": "release tests",
-    "workflow": "release"
-   },
-   {
-    "class": "virtual",
-    "day": "2026-11-06",
-    "job": "virtual forward tests",
-    "workflow": "paper-trade"
-   },
-   {
-    "class": "release",
-    "day": "2026-11-06",
-    "job": "release tests",
-    "workflow": "release"
-   },
-   {
-    "class": "release",
-    "day": "2026-11-09",
-    "job": "release tests",
-    "workflow": "release"
-   },
-   {
-    "class": "virtual",
-    "day": "2026-11-09",
-    "job": "virtual forward tests",
-    "workflow": "paper-trade"
-   },
-   {
-    "class": "release",
-    "day": "2026-11-09",
-    "job": "release tests",
-    "workflow": "release"
-   },
-   {
-    "class": "selftest",
-    "day": "2026-11-09",
-    "job": "selftest",
-    "workflow": "monitor"
-   },
-   {
-    "class": "virtual",
-    "day": "2026-11-10",
-    "job": "virtual forward tests",
-    "workflow": "paper-trade"
-   },
-   {
-    "class": "release",
-    "day": "2026-11-10",
-    "job": "release tests",
-    "workflow": "release"
-   },
-   {
-    "class": "selftest",
-    "day": "2026-11-10",
-    "job": "selftest",
-    "workflow": "monitor"
-   },
-   {
-    "class": "release",
-    "day": "2026-11-11",
-    "job": "release tests",
-    "workflow": "release"
-   },
-   {
-    "class": "release",
-    "day": "2026-11-11",
-    "job": "release tests",
-    "workflow": "release"
-   },
-   {
-    "class": "virtual",
-    "day": "2026-11-11",
-    "job": "virtual forward tests",
-    "workflow": "paper-trade"
-   },
-   {
-    "class": "virtual",
-    "day": "2026-11-12",
-    "job": "virtual forward tests",
-    "workflow": "paper-trade"
-   },
-   {
-    "class": "virtual",
-    "day": "2026-11-13",
-    "job": "virtual forward tests",
-    "workflow": "paper-trade"
-   },
-   {
-    "class": "virtual",
-    "day": "2026-11-16",
-    "job": "virtual forward tests",
-    "workflow": "paper-trade"
-   },
-   {
-    "class": "virtual",
-    "day": "2026-11-17",
-    "job": "virtual forward tests",
-    "workflow": "paper-trade"
-   },
-   {
-    "class": "virtual",
-    "day": "2026-11-18",
-    "job": "virtual forward tests",
-    "workflow": "paper-trade"
-   },
-   {
-    "class": "release",
-    "day": "2026-11-18",
-    "job": "release tests",
-    "workflow": "release"
-   },
-   {
-    "class": "release",
-    "day": "2026-11-19",
-    "job": "release tests",
-    "workflow": "release"
-   },
-   {
-    "class": "release",
-    "day": "2026-11-19",
-    "job": "release tests",
-    "workflow": "release"
-   },
-   {
-    "class": "release",
-    "day": "2026-11-19",
-    "job": "release tests",
-    "workflow": "release"
-   },
-   {
-    "class": "release",
-    "day": "2026-11-19",
-    "job": "release tests",
-    "workflow": "release"
-   },
-   {
-    "class": "virtual",
-    "day": "2026-11-19",
-    "job": "virtual forward tests",
-    "workflow": "paper-trade"
-   },
-   {
-    "class": "release",
-    "day": "2026-11-19",
-    "job": "release tests",
-    "workflow": "release"
-   },
-   {
-    "class": "virtual",
-    "day": "2026-11-20",
-    "job": "virtual forward tests",
-    "workflow": "paper-trade"
-   },
-   {
-    "class": "release",
-    "day": "2026-11-20",
-    "job": "release tests",
-    "workflow": "release"
-   },
-   {
-    "class": "virtual",
-    "day": "2026-11-23",
-    "job": "virtual forward tests",
-    "workflow": "paper-trade"
-   },
-   {
-    "class": "release",
-    "day": "2026-11-23",
-    "job": "release tests",
-    "workflow": "release"
-   },
-   {
-    "class": "selftest",
-    "day": "2026-11-23",
-    "job": "selftest",
-    "workflow": "monitor"
-   },
-   {
-    "class": "selftest",
-    "day": "2026-11-24",
-    "job": "selftest",
-    "workflow": "monitor"
-   },
-   {
-    "class": "virtual",
-    "day": "2026-11-24",
-    "job": "virtual forward tests",
-    "workflow": "paper-trade"
-   },
-   {
-    "class": "release",
-    "day": "2026-11-24",
-    "job": "release tests",
-    "workflow": "release"
-   },
-   {
-    "class": "release",
-    "day": "2026-11-24",
-    "job": "release tests",
-    "workflow": "release"
-   },
-   {
-    "class": "selftest",
-    "day": "2026-11-25",
-    "job": "selftest",
-    "workflow": "monitor"
-   },
-   {
-    "class": "virtual",
-    "day": "2026-11-25",
-    "job": "virtual forward tests",
-    "workflow": "paper-trade"
-   },
-   {
-    "class": "release",
-    "day": "2026-11-25",
-    "job": "release tests",
-    "workflow": "release"
-   },
-   {
-    "class": "selftest",
-    "day": "2026-11-25",
-    "job": "selftest",
-    "workflow": "monitor"
-   },
-   {
-    "class": "release",
-    "day": "2026-11-26",
-    "job": "release tests",
-    "workflow": "release"
-   },
-   {
-    "class": "selftest",
-    "day": "2026-11-27",
-    "job": "selftest",
-    "workflow": "monitor"
-   },
-   {
-    "class": "virtual",
-    "day": "2026-11-27",
-    "job": "virtual forward tests",
-    "workflow": "paper-trade"
-   },
-   {
-    "class": "release",
-    "day": "2026-11-27",
-    "job": "release tests",
-    "workflow": "release"
-   },
-   {
-    "class": "selftest",
-    "day": "2026-11-27",
-    "job": "selftest",
-    "workflow": "monitor"
-   }
-  ],
-  "tier": "surplus",
-  "tier_reason": "scheduled work projects to 1459 < 1800: spare minutes",
-  "usage": "1,919 of 2,000 (96%)",
-  "used": 1919,
+  "projected": 874.2,
+  "projected_essential": 850.2,
+  "reserve": 977.9,
+  "skipped_jobs": [],
+  "tier": "green",
+  "tier_reason": "projected 874 (scheduled 830)",
+  "usage": "121 of 2,000 (6%)",
+  "used": 121,
   "warnings": [],
   "words": [
-   "GitHub Actions minutes this month (2026-11): **1,919 of 2,000 (96%) used**, on course for about **1,919** by month-end. Budget level: \ud83d\udfe2 green with spare minutes (extra checks are being run).",
-   "Chance of hitting the free limit this month: under 0.01% (a 30-minute reserve is held back for trading and monitoring).",
-   "To stay under the free limit, 56 non-essential job run(s) were skipped this month (30 release test runs, 18 virtual forward test runs, 8 self-test runs). Trading and monitoring were never skipped."
+   "GitHub Actions minutes this month (2026-12): **121 of 2,000 (6%) used**, on course for about **874** by month-end. Budget level: \ud83d\udfe2 green (everything runs).",
+   "Chance of hitting the free limit this month: under 0.01% (a 978-minute reserve is held back for trading and monitoring).",
+   "No jobs have been skipped this month."
   ]
  },
  "control": {
@@ -988,7 +651,7 @@
   "spy_total_return": -0.03625681469327258,
   "start": "2026-10-30"
  },
- "day": "2026-11-30",
+ "day": "2026-12-01",
  "fund_watch": {
   "alerts": [],
   "day": "2026-11-27",
@@ -996,7 +659,7 @@
   "exit_code": 0,
   "hits": 0
  },
- "generated_at": "2026-11-30T16:50:54-05:00",
+ "generated_at": "2026-12-01T05:35:36-05:00",
  "health": "yellow",
  "layout": "slots",
  "leaderboard": [
@@ -1273,15 +936,16 @@
   "slot2:weight_drift",
   "slot3:fill_slippage",
   "slot6:cash_drag",
-  "slot6:fill_slippage"
+  "slot6:fill_slippage",
+  "release:release_failed"
  ],
  "open_alerts_detail": [
   {
-   "consecutive": 1,
-   "detail": "realized vol 25.1% > 1.5\u00d7 target 16%",
+   "consecutive": 2,
+   "detail": "realized vol 25.2% > 1.5\u00d7 target 16%",
    "first_seen": "2026-11-30",
    "id": "model_vol",
-   "last_seen": "2026-11-30",
+   "last_seen": "2026-12-01",
    "self_heal": [],
    "slot": "slot1",
    "strategy": "spy_voltarget",
@@ -1289,11 +953,23 @@
    "title": "Realized volatility is far above the strategy's target"
   },
   {
-   "consecutive": 21,
-   "detail": "cash 43.7% vs intended 1.0% (+42.7% > 3%)",
+   "consecutive": 1,
+   "detail": "session 2026-11-30: buys cut by $979,359 to fit buying power $40,282 (repair buys the rest)",
+   "first_seen": "2026-11-30",
+   "id": "bp_clipped",
+   "last_seen": "2026-11-30",
+   "self_heal": [],
+   "slot": "slot2",
+   "strategy": "superbot_growth",
+   "tier": "LOG",
+   "title": "Buys were cut to fit the account's buying power"
+  },
+  {
+   "consecutive": 22,
+   "detail": "cash 43.4% vs intended 1.0% (+42.4% > 3%)",
    "first_seen": "2026-11-02",
    "id": "cash_drag",
-   "last_seen": "2026-11-30",
+   "last_seen": "2026-12-01",
    "self_heal": [],
    "slot": "slot2",
    "strategy": "superbot_growth",
@@ -1313,23 +989,11 @@
    "title": "Fill prices are worse than the backtest assumes"
   },
   {
-   "consecutive": 1,
-   "detail": "session 2026-11-30: buys cut by $979,359 to fit buying power $40,282 (repair buys the rest)",
-   "first_seen": "2026-11-30",
-   "id": "bp_clipped",
-   "last_seen": "2026-11-30",
-   "self_heal": [],
-   "slot": "slot2",
-   "strategy": "superbot_growth",
-   "tier": "LOG",
-   "title": "Buys were cut to fit the account's buying power"
-  },
-  {
-   "consecutive": 1,
+   "consecutive": 2,
    "detail": "GLD weight off target by -15.4% (limit \u00b110%)",
    "first_seen": "2026-11-30",
    "id": "weight_drift",
-   "last_seen": "2026-11-30",
+   "last_seen": "2026-12-01",
    "self_heal": [],
    "slot": "slot2",
    "strategy": "superbot_growth",
@@ -1337,11 +1001,11 @@
    "title": "Holdings drifted far from the target weights"
   },
   {
-   "consecutive": 20,
+   "consecutive": 21,
    "detail": "ADSK buy -243.8 bps on 2026-11-03; DASH buy -160.8 bps on 2026-11-03; DKNG buy -110.0 bps on 2026-11-03; ETSY buy -148.7 bps on 2026-11-03; EXPE buy -195.8 bps on 2026-11-03; PINS buy -90.0 bps on 2026-11-03; TOST buy +195.4 bps on 2026-11-03; WSM buy -111.5 bps on 2026-11-03; WSM buy +214.5 bps on 2026-11-03",
    "first_seen": "2026-11-03",
    "id": "fill_slippage",
-   "last_seen": "2026-11-30",
+   "last_seen": "2026-12-01",
    "self_heal": [],
    "slot": "slot3",
    "strategy": "quality_core",
@@ -1349,11 +1013,11 @@
    "title": "Fill prices are worse than the backtest assumes"
   },
   {
-   "consecutive": 7,
-   "detail": "cash 4.4% vs intended 1.0% (+3.4% > 3%)",
+   "consecutive": 8,
+   "detail": "cash 4.3% vs intended 1.0% (+3.3% > 3%)",
    "first_seen": "2026-11-20",
    "id": "cash_drag",
-   "last_seen": "2026-11-30",
+   "last_seen": "2026-12-01",
    "self_heal": [],
    "slot": "slot6",
    "strategy": "smallmid_composite",
@@ -1361,11 +1025,11 @@
    "title": "More idle cash than the strategy intends"
   },
   {
-   "consecutive": 20,
+   "consecutive": 21,
    "detail": "CARG buy -149.7 bps on 2026-11-05; CARG buy +62.6 bps on 2026-11-05; KURA buy -184.9 bps on 2026-11-05; PTEN buy -183.5 bps on 2026-11-05; SAM buy +69.1 bps on 2026-11-05; YOU sell -71.4 bps on 2026-11-05",
    "first_seen": "2026-11-03",
    "id": "fill_slippage",
-   "last_seen": "2026-11-30",
+   "last_seen": "2026-12-01",
    "self_heal": [],
    "slot": "slot6",
    "strategy": "smallmid_composite",
@@ -1374,7 +1038,14 @@
   }
  ],
  "release": {
-  "alerts": [],
+  "alerts": [
+   {
+    "detail": "the latest release check (release.yml run 46603855144, workflow_dispatch, 2026-12-01T08:05:42Z) did not pass (release dry runs (slots + labs)): nothing new was promoted, trading stays on the last verified release",
+    "id": "release_failed",
+    "jobs": [],
+    "tier": "LOG"
+   }
+  ],
   "in_use": [
    "055939ba99ff17cf3cf2ba17186e607125c5b6bc",
    "8fa8543e661fb1feac47ab63ce9e21b76ff4c377"
@@ -1401,9 +1072,9 @@
     "source": "last-green"
    },
    "monitor-combined": {
-    "age_days": 0.06,
+    "age_days": 0.59,
     "alerts": [],
-    "at": "2026-11-30T21:50:17+00:00",
+    "at": "2026-12-01T10:35:01+00:00",
     "record": "release/history/20261130T202126Z-run46503531247",
     "ref": "055939ba99ff17cf3cf2ba17186e607125c5b6bc",
     "released_at": "2026-11-30T20:21:26+00:00",
@@ -1411,9 +1082,9 @@
     "source": "last-green"
    },
    "monitor-slot1": {
-    "age_days": 0.06,
+    "age_days": 0.57,
     "alerts": [],
-    "at": "2026-11-30T21:47:15+00:00",
+    "at": "2026-12-01T10:05:14+00:00",
     "record": "release/history/20261130T202126Z-run46503531247",
     "ref": "055939ba99ff17cf3cf2ba17186e607125c5b6bc",
     "released_at": "2026-11-30T20:21:26+00:00",
@@ -1421,9 +1092,9 @@
     "source": "last-green"
    },
    "monitor-slot2": {
-    "age_days": 0.06,
+    "age_days": 0.57,
     "alerts": [],
-    "at": "2026-11-30T21:47:15+00:00",
+    "at": "2026-12-01T10:05:14+00:00",
     "record": "release/history/20261130T202126Z-run46503531247",
     "ref": "055939ba99ff17cf3cf2ba17186e607125c5b6bc",
     "released_at": "2026-11-30T20:21:26+00:00",
@@ -1431,9 +1102,9 @@
     "source": "last-green"
    },
    "monitor-slot3": {
-    "age_days": 0.06,
+    "age_days": 0.57,
     "alerts": [],
-    "at": "2026-11-30T21:47:15+00:00",
+    "at": "2026-12-01T10:05:14+00:00",
     "record": "release/history/20261130T202126Z-run46503531247",
     "ref": "055939ba99ff17cf3cf2ba17186e607125c5b6bc",
     "released_at": "2026-11-30T20:21:26+00:00",
@@ -1441,9 +1112,9 @@
     "source": "last-green"
    },
    "monitor-slot4": {
-    "age_days": 0.06,
+    "age_days": 0.57,
     "alerts": [],
-    "at": "2026-11-30T21:47:15+00:00",
+    "at": "2026-12-01T10:05:14+00:00",
     "record": "release/history/20261130T202126Z-run46503531247",
     "ref": "055939ba99ff17cf3cf2ba17186e607125c5b6bc",
     "released_at": "2026-11-30T20:21:26+00:00",
@@ -1451,9 +1122,9 @@
     "source": "last-green"
    },
    "monitor-slot5": {
-    "age_days": 0.06,
+    "age_days": 0.57,
     "alerts": [],
-    "at": "2026-11-30T21:47:15+00:00",
+    "at": "2026-12-01T10:05:14+00:00",
     "record": "release/history/20261130T202126Z-run46503531247",
     "ref": "055939ba99ff17cf3cf2ba17186e607125c5b6bc",
     "released_at": "2026-11-30T20:21:26+00:00",
@@ -1461,9 +1132,9 @@
     "source": "last-green"
    },
    "monitor-slot6": {
-    "age_days": 0.06,
+    "age_days": 0.57,
     "alerts": [],
-    "at": "2026-11-30T21:47:15+00:00",
+    "at": "2026-12-01T10:05:14+00:00",
     "record": "release/history/20261130T202126Z-run46503531247",
     "ref": "055939ba99ff17cf3cf2ba17186e607125c5b6bc",
     "released_at": "2026-11-30T20:21:26+00:00",
@@ -1471,9 +1142,9 @@
     "source": "last-green"
    },
    "monitor-slot7": {
-    "age_days": 0.06,
+    "age_days": 0.57,
     "alerts": [],
-    "at": "2026-11-30T21:47:15+00:00",
+    "at": "2026-12-01T10:05:14+00:00",
     "record": "release/history/20261130T202126Z-run46503531247",
     "ref": "055939ba99ff17cf3cf2ba17186e607125c5b6bc",
     "released_at": "2026-11-30T20:21:26+00:00",
@@ -1481,9 +1152,9 @@
     "source": "last-green"
    },
    "monitor-slot8": {
-    "age_days": 0.06,
+    "age_days": 0.57,
     "alerts": [],
-    "at": "2026-11-30T21:47:15+00:00",
+    "at": "2026-12-01T10:05:14+00:00",
     "record": "release/history/20261130T202126Z-run46503531247",
     "ref": "055939ba99ff17cf3cf2ba17186e607125c5b6bc",
     "released_at": "2026-11-30T20:21:26+00:00",
@@ -1491,9 +1162,9 @@
     "source": "last-green"
    },
    "monitor-slot9": {
-    "age_days": 0.06,
+    "age_days": 0.57,
     "alerts": [],
-    "at": "2026-11-30T21:47:15+00:00",
+    "at": "2026-12-01T10:05:14+00:00",
     "record": "release/history/20261130T202126Z-run46503531247",
     "ref": "055939ba99ff17cf3cf2ba17186e607125c5b6bc",
     "released_at": "2026-11-30T20:21:26+00:00",
@@ -1582,14 +1253,16 @@
    }
   },
   "last_run": {
-   "conclusion": "success",
-   "created": "2026-11-30T20:12:11Z",
-   "event": "schedule",
-   "failed_jobs": [],
-   "run_id": "46503531247"
+   "conclusion": "failure",
+   "created": "2026-12-01T08:05:42Z",
+   "event": "workflow_dispatch",
+   "failed_jobs": [
+    "release dry runs (slots + labs)"
+   ],
+   "run_id": "46603855144"
   },
   "latest": {
-   "age_days": 0.06,
+   "age_days": 0.59,
    "record": "release/history/20261130T202126Z-run46503531247",
    "released_at": "2026-11-30T20:21:26+00:00",
    "sha": "055939ba99ff17cf3cf2ba17186e607125c5b6bc",
@@ -1658,11 +1331,11 @@
    ],
    "open_alerts_detail": [
     {
-     "consecutive": 1,
-     "detail": "realized vol 25.1% > 1.5\u00d7 target 16%",
+     "consecutive": 2,
+     "detail": "realized vol 25.2% > 1.5\u00d7 target 16%",
      "first_seen": "2026-11-30",
      "id": "model_vol",
-     "last_seen": "2026-11-30",
+     "last_seen": "2026-12-01",
      "self_heal": [],
      "tier": "LOG",
      "title": "Realized volatility is far above the strategy's target"
@@ -1670,7 +1343,7 @@
    ],
    "paper_adjustments": {
     "adjusted_return": -0.039121,
-    "as_of": "2026-11-30",
+    "as_of": "2026-12-01",
     "auction": {
      "auction_orders": 8,
      "expired": 6,
@@ -1776,11 +1449,21 @@
    ],
    "open_alerts_detail": [
     {
-     "consecutive": 21,
-     "detail": "cash 43.7% vs intended 1.0% (+42.7% > 3%)",
+     "consecutive": 1,
+     "detail": "session 2026-11-30: buys cut by $979,359 to fit buying power $40,282 (repair buys the rest)",
+     "first_seen": "2026-11-30",
+     "id": "bp_clipped",
+     "last_seen": "2026-11-30",
+     "self_heal": [],
+     "tier": "LOG",
+     "title": "Buys were cut to fit the account's buying power"
+    },
+    {
+     "consecutive": 22,
+     "detail": "cash 43.4% vs intended 1.0% (+42.4% > 3%)",
      "first_seen": "2026-11-02",
      "id": "cash_drag",
-     "last_seen": "2026-11-30",
+     "last_seen": "2026-12-01",
      "self_heal": [],
      "tier": "LOG",
      "title": "More idle cash than the strategy intends"
@@ -1796,21 +1479,11 @@
      "title": "Fill prices are worse than the backtest assumes"
     },
     {
-     "consecutive": 1,
-     "detail": "session 2026-11-30: buys cut by $979,359 to fit buying power $40,282 (repair buys the rest)",
-     "first_seen": "2026-11-30",
-     "id": "bp_clipped",
-     "last_seen": "2026-11-30",
-     "self_heal": [],
-     "tier": "LOG",
-     "title": "Buys were cut to fit the account's buying power"
-    },
-    {
-     "consecutive": 1,
+     "consecutive": 2,
      "detail": "GLD weight off target by -15.4% (limit \u00b110%)",
      "first_seen": "2026-11-30",
      "id": "weight_drift",
-     "last_seen": "2026-11-30",
+     "last_seen": "2026-12-01",
      "self_heal": [],
      "tier": "LOG",
      "title": "Holdings drifted far from the target weights"
@@ -1818,7 +1491,7 @@
    ],
    "paper_adjustments": {
     "adjusted_return": null,
-    "as_of": "2026-11-30",
+    "as_of": "2026-12-01",
     "auction": {
      "auction_orders": 240,
      "expired": 236,
@@ -1913,11 +1586,11 @@
    ],
    "open_alerts_detail": [
     {
-     "consecutive": 20,
+     "consecutive": 21,
      "detail": "ADSK buy -243.8 bps on 2026-11-03; DASH buy -160.8 bps on 2026-11-03; DKNG buy -110.0 bps on 2026-11-03; ETSY buy -148.7 bps on 2026-11-03; EXPE buy -195.8 bps on 2026-11-03; PINS buy -90.0 bps on 2026-11-03; TOST buy +195.4 bps on 2026-11-03; WSM buy -111.5 bps on 2026-11-03; WSM buy +214.5 bps on 2026-11-03",
      "first_seen": "2026-11-03",
      "id": "fill_slippage",
-     "last_seen": "2026-11-30",
+     "last_seen": "2026-12-01",
      "self_heal": [],
      "tier": "LOG",
      "title": "Fill prices are worse than the backtest assumes"
@@ -1925,7 +1598,7 @@
    ],
    "paper_adjustments": {
     "adjusted_return": -0.03250262,
-    "as_of": "2026-11-30",
+    "as_of": "2026-12-01",
     "auction": {
      "auction_orders": 60,
      "expired": 60,
@@ -2052,7 +1725,7 @@
    "open_alerts_detail": [],
    "paper_adjustments": {
     "adjusted_return": 0.0291911,
-    "as_of": "2026-11-30",
+    "as_of": "2026-12-01",
     "auction": {
      "auction_orders": 35,
      "expired": 34,
@@ -2137,7 +1810,7 @@
    "open_alerts_detail": [],
    "paper_adjustments": {
     "adjusted_return": -0.09866862,
-    "as_of": "2026-11-30",
+    "as_of": "2026-12-01",
     "auction": {
      "auction_orders": 33,
      "expired": 31,
@@ -2241,21 +1914,21 @@
    ],
    "open_alerts_detail": [
     {
-     "consecutive": 7,
-     "detail": "cash 4.4% vs intended 1.0% (+3.4% > 3%)",
+     "consecutive": 8,
+     "detail": "cash 4.3% vs intended 1.0% (+3.3% > 3%)",
      "first_seen": "2026-11-20",
      "id": "cash_drag",
-     "last_seen": "2026-11-30",
+     "last_seen": "2026-12-01",
      "self_heal": [],
      "tier": "LOG",
      "title": "More idle cash than the strategy intends"
     },
     {
-     "consecutive": 20,
+     "consecutive": 21,
      "detail": "CARG buy -149.7 bps on 2026-11-05; CARG buy +62.6 bps on 2026-11-05; KURA buy -184.9 bps on 2026-11-05; PTEN buy -183.5 bps on 2026-11-05; SAM buy +69.1 bps on 2026-11-05; YOU sell -71.4 bps on 2026-11-05",
      "first_seen": "2026-11-03",
      "id": "fill_slippage",
-     "last_seen": "2026-11-30",
+     "last_seen": "2026-12-01",
      "self_heal": [],
      "tier": "LOG",
      "title": "Fill prices are worse than the backtest assumes"
@@ -2263,7 +1936,7 @@
    ],
    "paper_adjustments": {
     "adjusted_return": -0.00741033,
-    "as_of": "2026-11-30",
+    "as_of": "2026-12-01",
     "auction": {
      "auction_orders": 122,
      "expired": 116,
@@ -2390,7 +2063,7 @@
    "open_alerts_detail": [],
    "paper_adjustments": {
     "adjusted_return": 0.00468994,
-    "as_of": "2026-11-30",
+    "as_of": "2026-12-01",
     "auction": {
      "auction_orders": 41,
      "expired": 40,
@@ -2475,7 +2148,7 @@
    "open_alerts_detail": [],
    "paper_adjustments": {
     "adjusted_return": -0.03105624,
-    "as_of": "2026-11-30",
+    "as_of": "2026-12-01",
     "auction": {
      "auction_orders": 19,
      "expired": 19,
@@ -2577,7 +2250,7 @@
    "open_alerts_detail": [],
    "paper_adjustments": {
     "adjusted_return": -0.04306556,
-    "as_of": "2026-11-30",
+    "as_of": "2026-12-01",
     "auction": {
      "auction_orders": 4,
      "expired": 4,
