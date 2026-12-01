@@ -29,7 +29,7 @@ ISSUES.md, 2026-11-01):
   < 1,800, the full projection < 1,950 and the profile is measured (>= 3 weekdays); else GREEN. The repo
   variable ``BUDGET_OVERRIDE`` (surplus | green | amber | red) forces a tier.
 - **Policy** (``decide``): essential jobs (paper-trade execute runs, day-lab runs, slot monitors incl. the lab
-  monitor + combined health, and the month-edge prewarm nights: ``month_start_prewarm``, 2026-12-01) are NEVER
+  monitor + combined health, and the month-start prewarm nights: ``month_start_prewarm``, 2026-12-01) are NEVER
   skipped. AMBER: the monitor self-test (pytest job and the per-slot dry-run step) on Mondays only, the other
   stock-slot prewarm nights skipped, the virtual forward tests every 2nd weekday (the ledger catches up). RED: all
   three skipped. SURPLUS: everything runs, and ``surplus`` dispatches optional jobs from
@@ -298,10 +298,11 @@ def prewarm_target(d: date) -> date:
 
 
 def month_start_prewarm(d: date) -> bool:
-    """True when a prewarm on ET date ``d`` prepares the month's last weekday (it brings the slot's EDGAR / Form 4
-    cache up to the eve of the month-end) or one of the next month's first two weekdays (the monthly rebalance's
-    input build): those three nights are essential (``decide``); the other month-edge nights stay guarded."""
-    return is_month_edge(prewarm_target(d))
+    """True when a prewarm on ET date ``d`` prepares one of a month's first two weekdays (the monthly rebalance's
+    input build): those nights are essential (``decide``), the other month-edge nights stay guarded. They fall in a
+    new budget month, so they never spend the old month's essential reserve."""
+    tgt = prewarm_target(d)
+    return tgt in first_weekdays(tgt, 2)
 
 
 def is_month_edge(d: date) -> bool:
@@ -340,7 +341,7 @@ def decide(job: str, tier: str, today_et: date, headroom: float | None = None,
         return True, f"{tier}: a self-test hold is open, so the self-test runs (~4 min) to be able to clear it"
     if job == "prewarm" and month_start_prewarm(today_et):
         # 2026-12-01: RED / the reserve floor skipped the 11-27 and 11-30 nights; the month-start build then ran cold
-        # and slot6 never traded. The last weekday's and the first two weekdays' nights are never skipped.
+        # and slot6 never traded. The nights before a month's first two weekdays are never skipped.
         return True, (f"{tier}: month-start prewarm (tonight prepares {prewarm_target(today_et)}) is essential: "
                       "never skipped by the budget guard")
     if tier == RED:

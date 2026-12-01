@@ -32,8 +32,8 @@ def test_essential_jobs_always_run(job, tier, d, headroom, cost):
 @given(st.sampled_from(B.GUARDED), tiers, days, minutes, st.floats(0, 100, allow_nan=False))
 def test_guarded_jobs_never_spend_into_the_reserve_or_run_in_red(job, tier, d, headroom, cost):
     run, _ = B.decide(job, tier, d, headroom, cost)
-    if tier == B.RED or headroom < cost:
-        assert not run
+    if (tier == B.RED or headroom < cost) and not (job == "prewarm" and B.month_start_prewarm(d)):
+        assert not run      # the month-start prewarm is essential (2026-12-01): a new month's budget
 
 
 @given(minutes, minutes, minutes, minutes, st.booleans())

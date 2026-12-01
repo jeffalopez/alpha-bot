@@ -804,12 +804,13 @@ def test_release_force_runs_only_on_a_dispatch(monkeypatch):
 
 def test_month_edge_prewarm_is_essential_even_red_or_under_the_reserve():
     """2026-12-01 incident: RED (11-27) and the reserve floor (11-30) skipped the month-end prewarms; the month-start
-    build then ran cold and slot6 never traded. The last weekday's and the first two weekdays' nights always run."""
-    for d in (date(2026, 11, 30), date(2026, 12, 1), date(2026, 12, 2), date(2027, 1, 30)):   # Sat -> Mon Feb 1
+    build then ran cold and slot6 never traded. The nights before a month's first two weekdays always run (a new
+    budget month: never the old month's reserve); the month-end nights stay guarded."""
+    for d in (date(2026, 12, 1), date(2026, 12, 2), date(2027, 1, 30)):   # Sat 2027-01-30 prepares Mon Feb 1
         assert B.month_start_prewarm(d), d
         ok, why = B.decide("prewarm", B.RED, d, headroom=-12.8, cost=6.0)
         assert ok and "essential" in why, d
-    for d in (date(2026, 11, 27), date(2026, 12, 3), date(2026, 11, 21)):   # other edge nights / mid-month: guarded
+    for d in (date(2026, 11, 27), date(2026, 11, 30), date(2026, 12, 3), date(2026, 11, 21)):   # other nights: guarded
         assert not B.month_start_prewarm(d), d
         assert not B.decide("prewarm", B.RED, d)[0]
         assert not B.decide("prewarm", B.GREEN, d, headroom=1.1, cost=6.0)[0]   # 11-30's reserve-floor skip

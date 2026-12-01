@@ -22,9 +22,9 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 
 ## 📌 Decisions made
 
-- 2026-12-01: **Month-start incident fixes** (slot6 never traded, slot3 aborted; Known Bugs). (1) Cache keys: a new
+- 2026-12-01: **Month-start incident fixes** (slot6 never traded, slot3 aborted; causes: [done-2026-12](docs/history/done-2026-12.md)). (1) Cache keys: a new
   month's restore now tries the slot's OWN previous-month entry before any other slot's (`live-<prev>-<slot>-`;
-  paper-trade, release, monitor). (2) Budget: the month-edge prewarm nights (last weekday, first two) are essential.
+  paper-trade, release, monitor). (2) Budget: the prewarm nights before a month's first two weekdays are essential.
   (3) One engine bound for stock slots, `ops/fallback.py STOCK_ENGINE_TIMEOUT_MIN` = 45 (was 22/24/18 by runner;
   paper job 57, lease TTL 60, release dryrun job 100; test-held equal). (4) A calendar-scheduled strategy whose
   latest rebalance never traded (aborted / timed out / not run) is caught up the next session (`missed_rebalance`,
