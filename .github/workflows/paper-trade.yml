@@ -224,7 +224,7 @@ jobs:
     needs: gate
     if: ${{ !cancelled() && github.event.schedule != '30 5 27-31,1-4 * *' && !inputs.prewarm && needs.gate.outputs.run != 'false' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 33          # a slot's first stock-strategy run builds the EDGAR cache cold (~5-15 min)
+    timeout-minutes: 57          # a stock slot's month-start run can build its inputs cold (2026-12-01: > 22 min)
     permissions:
       contents: write            # push state + reports to paper-reports
     strategy:
@@ -347,7 +347,9 @@ jobs:
       - name: Month key for the data cache
         if: steps.gate.outputs.run == 'true' && steps.due.outputs.run != 'false'
         id: month
-        run: echo "ym=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+        run: |   # prev: a slot's own last-month entry outranks another slot's newer one at a month start (2026-12-01)
+          echo "ym=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+          echo "prev=$(date -u -d "$(date -u +%Y-%m-01) -1 day" +%Y-%m)" >> "$GITHUB_OUTPUT"
 
       # data/cache/live: the monthly live universe (JSON) and, for slots with `fundamentals:` in
       # config/paper_slots.yml, the EDGAR inputs cache data/cache/live/edgar (tidy facts, memo, SIC,
@@ -363,6 +365,7 @@ jobs:
           key: live-${{ steps.month.outputs.ym }}-${{ matrix.slot }}-${{ github.run_id }}
           restore-keys: |
             live-${{ steps.month.outputs.ym }}-${{ matrix.slot }}-
+            live-${{ steps.month.outputs.prev }}-${{ matrix.slot }}-
             live-${{ steps.month.outputs.ym }}-
             live-
 
@@ -389,14 +392,14 @@ jobs:
         run: |
           if [ ! -f src/alpha_bot/ops/lease.py ]; then echo "release has no lease: running without one"; exit 0; fi
           PYTHONPATH=src python3 -m alpha_bot.ops.lease claim --root "$OUT" --key "$SLOT" \
-            --holder "github:${GITHUB_RUN_ID}.${GITHUB_RUN_ATTEMPT}:${SLOT}" --ttl-min 35 --deadline-s 105 --github-output
+            --holder "github:${GITHUB_RUN_ID}.${GITHUB_RUN_ATTEMPT}:${SLOT}" --ttl-min 60 --deadline-s 105 --github-output
 
-      # Job budget (33 min; lease TTL 35 > job timeout): setup ~2 (checkouts, resolve, install, cache restore) + claim ≤ 2 (105 s deadline) +
-      # engine ≤ 22 + cache save ≤ 1 + commit/push ≤ 4.5 (push_paper_reports.sh worst case) = ≤ 31.5. The commit step
+      # Job budget (57 min; lease TTL 60 > job timeout): setup ~2 (checkouts, resolve, install, cache restore) + claim ≤ 2 (105 s deadline) +
+      # engine ≤ 45 + cache save ≤ 1 + commit/push ≤ 4.5 (push_paper_reports.sh worst case) = ≤ 54.5. The commit step
       # must never be killed: it carries the results AND the lease release.
       - name: Run the paper engine (${{ matrix.slot }})
         if: steps.gate.outputs.run == 'true' && steps.due.outputs.run != 'false' && steps.lease.outputs.run != 'false'
-        timeout-minutes: 22      # leaves time for the cache save and the commit inside the job's 33 (budget above)
+        timeout-minutes: 45      # = ops/fallback.py STOCK_ENGINE_TIMEOUT_MIN; the cache save + commit fit the job's 57
         run: |
           MODE="--execute"
           if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$EXECUTE_INPUT" != "true" ]; then
@@ -441,7 +444,7 @@ jobs:
     name: prewarm ${{ matrix.slot }}
     if: ${{ github.event.schedule == '30 5 27-31,1-4 * *' || inputs.prewarm }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 52
     permissions:
       contents: read             # never commits
       actions: read              # the budget guard reads the Actions runs/jobs API
@@ -528,7 +531,9 @@ jobs:
       - name: Month key for the data cache
         if: steps.budget.outputs.run == 'true'
         id: month
-        run: echo "ym=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+        run: |   # prev: a slot's own last-month entry outranks another slot's newer one at a month start (2026-12-01)
+          echo "ym=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+          echo "prev=$(date -u -d "$(date -u +%Y-%m-01) -1 day" +%Y-%m)" >> "$GITHUB_OUTPUT"
 
       - name: Restore live data cache
         if: steps.budget.outputs.run == 'true'
@@ -538,12 +543,13 @@ jobs:
           key: live-${{ steps.month.outputs.ym }}-${{ matrix.slot }}-${{ github.run_id }}
           restore-keys: |
             live-${{ steps.month.outputs.ym }}-${{ matrix.slot }}-
+            live-${{ steps.month.outputs.prev }}-${{ matrix.slot }}-
             live-${{ steps.month.outputs.ym }}-
             live-
 
       - name: Dry run on an empty state (fills the cache; read-only at the broker)
         if: steps.budget.outputs.run == 'true'
-        timeout-minutes: 24
+        timeout-minutes: 45      # = ops/fallback.py STOCK_ENGINE_TIMEOUT_MIN
         run: |
           mkdir -p "$RUNNER_TEMP/pw"
           env "$KEY_ENV=$SLOT_KEY" "$SECRET_ENV=$SLOT_SECRET" \

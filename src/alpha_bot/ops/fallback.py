@@ -5,6 +5,7 @@
     python -m alpha_bot.ops.fallback run --phase morning|postopen|afternoon|close|evening [--dry-run [--as-of ISO]]
     python -m alpha_bot.ops.fallback dispatch [--phase P] [--dry-run [--as-of ISO]]   # ask GitHub to run what's missing
     python -m alpha_bot.ops.fallback merge-scores [--dry-run]    # merge valid score-only PRs (ops/merge_scores.py)
+    python -m alpha_bot.ops.fallback prewarm                     # month-edge nights: warm the stock slots' caches
 
 launchd (ops/launchd/, scripts/install_fallback.sh) starts ``run`` a few minutes after each GitHub
 schedule's grace deadline. The script itself decides from the ET clock and the Alpaca calendar whether
@@ -1014,7 +1015,13 @@ def subprocess_runner(argv: list[str], env: dict[str, str], cwd: Path, timeout: 
             fh.close()
 
 
-TIMEOUTS = {"paper": 22 * 60, "daylab_am": 25 * 60, "daylab_pm": 25 * 60, "virtual": 15 * 60,
+# ONE bound for a stock slot's engine run (live-input build + plan), wherever it runs: paper-trade.yml's engine and
+# prewarm steps, release.yml's per-slot dry-run steps (timeout-minutes) and the fallback's paper / prewarm jobs
+# (tests/test_month_start.py holds them equal). 2026-12-01: a cold SM-1 month-start build outran 18-24 min on every
+# runner. Inside the OPG window (a 08:05 ET start leaves 80 min) and still a bound on a hang.
+STOCK_ENGINE_TIMEOUT_MIN = 45
+TIMEOUTS = {"paper": STOCK_ENGINE_TIMEOUT_MIN * 60, "prewarm": STOCK_ENGINE_TIMEOUT_MIN * 60,
+            "daylab_am": 25 * 60, "daylab_pm": 25 * 60, "virtual": 15 * 60,
             "monitor": 30 * 60, "monitor_lab": 10 * 60, "combined": 10 * 60, "paper_postopen": 15 * 60,
             "daylab_repair": 25 * 60, "daylab_close": 12 * 60}
 
@@ -1548,6 +1555,47 @@ def setup(paths: Paths, origin: str | None = None, seed_cache: Path | None = Non
     return done
 
 
+# ====================================================================== night prewarm (Mac, no Actions minutes)
+def prewarm(paths: Paths, now: datetime | None = None, *, runner: Callable[..., int] = subprocess_runner,
+            env: dict[str, str] | None = None, cfg=None) -> list[dict]:
+    """The Mac's own month-edge prewarm (2026-12-01): on the nights the cloud dispatcher prewarms (sessions dated
+    the 27th-31st and 1st-4th, inside its 01:00-05:30 ET window, after EDGAR's daily index is out), run each stock
+    slot's engine as a dry run on an EMPTY scratch state in ``run/<slot>`` (the fallback's own per-slot cache, the
+    one its morning job reads), with only that slot's two keys. Never trades, commits or pushes; one slot at a
+    time (EDGAR's rate limit is per machine). Returns one record per slot."""
+    from alpha_bot.ops.cloud_dispatch import PREWARM_DAYS, PREWARM_WINDOW
+
+    now = (now or datetime.now(NY)).astimezone(NY)
+    d = now.date()
+    if d.day not in PREWARM_DAYS or d.weekday() >= 5:
+        return [{"result": f"{d}: not a month-edge session night: nothing to do"}]
+    if not PREWARM_WINDOW[0] <= now.time() < PREWARM_WINDOW[1]:
+        return [{"result": f"{now:%H:%M} ET is outside the prewarm window "
+                           f"{PREWARM_WINDOW[0]:%H:%M}-{PREWARM_WINDOW[1]:%H:%M}: nothing to do"}]
+    if cfg is None:
+        from alpha_bot.execution.slots import load_slots
+        cfg = load_slots(paths.code / "config" / "paper_slots.yml")
+    env = load_env(paths) if env is None else env
+    out = []
+    for s in cfg.trading_slots().values():
+        if not s.fundamentals:
+            continue
+        if not ((env.get(s.key_env) or "").strip() and (env.get(s.secret_env) or "").strip()):
+            out.append({"slot": s.name, "result": f"{s.key_env} / {s.secret_env} not set: skipped"})
+            continue
+        (paths.log_file.parent / "fallback-runs").mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix=f"fallback-prewarm-{s.name}-") as tmp:
+            argv = [str(paths.python), "-m", "alpha_bot.execution.live", "--slot", s.name, "--dry-run",
+                    "--root", tmp, "--cache-dir", "data/cache/live"]
+            t0 = _time.monotonic()
+            rc = runner(argv, job_env(paths, env, (s.key_env, s.secret_env), kill_switch=False),
+                        paths.run_dir(s.name), TIMEOUTS["prewarm"],
+                        paths.log_file.parent / "fallback-runs" / f"{d:%Y%m%d}-prewarm-{s.name}.log")
+        out.append({"slot": s.name, "rc": rc, "seconds": round(_time.monotonic() - t0)})
+        log.info("prewarm %s: rc=%s in %ss", s.name, rc, out[-1]["seconds"])
+    return out
+
+
 # ====================================================================== CLI
 CAFFEINATE = "/usr/bin/caffeinate"
 
@@ -1581,8 +1629,9 @@ def _setup_logging(paths: Paths, verbose: bool = True) -> None:
         log.addHandler(sh)
 
 
-COMMANDS = ("run", "status", "setup", "dispatch", "merge-scores")
-SELF_UPDATE = ("status", "dispatch", "merge-scores")   # `run` updates inside its own flow (Fallback._run); not `setup`
+COMMANDS = ("run", "status", "setup", "dispatch", "merge-scores", "prewarm")
+# `run` updates inside its own flow (Fallback._run); not `setup`
+SELF_UPDATE = ("status", "dispatch", "merge-scores", "prewarm")
 
 
 def self_update(argv: list[str]) -> None:
@@ -1655,6 +1704,19 @@ def main(argv: list[str] | None = None) -> int:
         res = Fallback(paths, a.phase or "", dry_run=dry, now=now).dispatch()
         return 0 if res.get("status") != "ok" or all(not d["result"].startswith("dispatch failed")
                                                     for d in res.get("dispatches", [])) else 1
+    if a.command == "prewarm":       # month-edge nights only (see `prewarm`); never trades, commits or pushes
+        if (paths.home / "DISABLE").exists():
+            return 0
+        keep_awake()
+        try:
+            with instance_lock(paths.lock):
+                res = prewarm(paths, now)
+        except LockBusy:
+            log.info("prewarm: another fallback instance holds the lock: skipped")
+            return 0
+        for r in res:
+            log.info("prewarm: %s", r)
+        return 1 if any(r.get("rc") not in (0, None) for r in res) else 0
     if not a.phase:
         p.error("--phase is required")
     if a.command == "run" and not dry:

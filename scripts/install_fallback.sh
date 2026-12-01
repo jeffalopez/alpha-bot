@@ -1,7 +1,8 @@
 #!/bin/sh
-# Install the local fallback runner (src/alpha_bot/ops/fallback.py) as seven launchd agents: five local phases,
+# Install the local fallback runner (src/alpha_bot/ops/fallback.py) as eight launchd agents: five local phases,
 # `dispatch` (asks GitHub to run a job whose cron did not fire, before the local deadline; a few seconds each) and
-# `merge-scores` (merges strictly valid score-only PRs of the AI routines; 16:45 / 22:40 / 23:10 PT, weekdays).
+# `merge-scores` (merges strictly valid score-only PRs of the AI routines; 16:45 / 22:40 / 23:10 PT, weekdays) and
+# `prewarm` (00:20 PT = 03:20 ET weekdays; acts only on month-edge nights: warms the stock slots' own caches).
 # Idempotent: re-running replaces the agents with the current plists.
 #
 #   ./scripts/install_fallback.sh            # set up ~/alpha-bot-fallback and load the agents
@@ -42,7 +43,7 @@ fi
 mkdir -p "$AGENTS" "$HOME_DIR/alpha-bot/logs"
 
 # 2. agents (bootout first, so re-running is safe)
-for phase in morning postopen afternoon close evening dispatch merge-scores; do
+for phase in morning postopen afternoon close evening dispatch merge-scores prewarm; do
   label="com.alphabot.fallback.$phase"
   dst="$AGENTS/$label.plist"
   sed "s#__HOME__#$HOME_DIR#g" "$REPO/ops/launchd/$label.plist" > "$dst"

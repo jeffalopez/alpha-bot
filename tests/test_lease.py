@@ -340,7 +340,11 @@ def test_fallback_first_github_arrives_mid_run_does_nothing_then_a_later_run_is_
     n = len(broker.submitted)
     assert n >= 1
 
-    # GitHub's 13:50 UTC retry (09:50 ET): lease released → claimed, on the fallback's state → zero new orders
+    # GitHub's 13:50 UTC retry (09:50 ET): a fresh checkout (as every Actions run has; the fallback's lease, TTL 55 min
+    # since 2026-12-01, would otherwise still look live in this stale clone) → lease released → claimed, on the
+    # fallback's state → zero new orders
+    _git(gh, "fetch", "-q", "origin")
+    _git(gh, "reset", "-q", "--hard", "origin/paper-reports")
     assert gh_claim(gh, at(MON, 9, 50), holder="github:43.1:slot1")
     assert json.loads((gh / "state/slot1/buy_and_hold.json").read_text())["last_completed"] == str(MON)
     rep = _engine(broker, data, gh, at(MON, 9, 50))

@@ -314,7 +314,8 @@ def test_release_skips_covered_already_green_budget_red_and_outside(tmp_path):
     write(tmp_path / "paper-reports" / B.CACHE_PATH, "{}")
     _, rc, line = _cd(tmp_path, t, gh, phase="release")
     assert rc == 1 and "fail safe" in line
-    assert gh.posts == []
+    # Nov 3 is November's 2nd weekday: the night routine's month-edge prewarm is essential (2026-12-01), never a release
+    assert [p for p in gh.posts if p[0] != "paper-trade.yml" or p[1]["inputs"].get("prewarm") != "true"] == []
 
 
 # ====================================================================== night prewarm (2026-11-18)
@@ -352,8 +353,12 @@ def test_prewarm_skips_mid_month_non_sessions_covered_outside_and_budget(tmp_pat
     cache = B.empty_cache("2026-12")
     cache["summary"] = {"month": "2026-12", "tier": B.RED, "headroom": 0}
     write(tmp_path / "paper-reports" / B.CACHE_PATH, json.dumps(cache))
-    _, rc, line = _cd(tmp_path, t, gh, phase="prewarm")
+    t3 = datetime(2026, 12, 3, 8, 5, tzinfo=UTC)     # Dec 3: a guarded month-edge night (not the last/first two)
+    _, rc, line = _cd(tmp_path, t3, gh, phase="prewarm")
     assert rc == 0 and "budget guard says no" in line and gh.posts == []
+    _, rc, line = _cd(tmp_path, t, gh, phase="prewarm")      # Dec 1, RED: the month-start prewarm is essential
+    assert rc == 0 and "dispatched" in line and "red" in line and len(gh.posts) == 1
+    gh.posts.clear()
     cache["summary"] = {"month": "2026-12", "tier": B.AMBER, "headroom": 500}   # amber: first sessions only -> ok
     write(tmp_path / "paper-reports" / B.CACHE_PATH, json.dumps(cache))
     assert "dispatched" in _cd(tmp_path, t, gh, phase="prewarm")[2]

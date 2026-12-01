@@ -168,7 +168,7 @@ def test_every_dispatch_window_has_a_launchd_start_in_both_dst_regimes(d):
 def test_install_scripts_load_the_dispatch_agent():
     for name in ("install_fallback.sh", "uninstall_fallback.sh"):
         text = (REPO / "scripts" / name).read_text()
-        assert "for phase in morning postopen afternoon close evening dispatch merge-scores; do" in text
+        assert "for phase in morning postopen afternoon close evening dispatch merge-scores prewarm; do" in text
 
 
 # ====================================================================== what is dispatched

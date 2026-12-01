@@ -29,9 +29,9 @@ ISSUES.md, 2026-11-01):
   < 1,800, the full projection < 1,950 and the profile is measured (>= 3 weekdays); else GREEN. The repo
   variable ``BUDGET_OVERRIDE`` (surplus | green | amber | red) forces a tier.
 - **Policy** (``decide``): essential jobs (paper-trade execute runs, day-lab runs, slot monitors incl. the lab
-  monitor + combined health) are NEVER skipped. AMBER: the monitor self-test (pytest job and the per-slot
-  dry-run step) on Mondays only, the stock-slot prewarm only on the night before a month's first sessions
-  (the monthly rebalance), the virtual forward tests every 2nd weekday (the ledger catches up). RED: all
+  monitor + combined health, and the month-edge prewarm nights: ``month_start_prewarm``, 2026-12-01) are NEVER
+  skipped. AMBER: the monitor self-test (pytest job and the per-slot dry-run step) on Mondays only, the other
+  stock-slot prewarm nights skipped, the virtual forward tests every 2nd weekday (the ledger catches up). RED: all
   three skipped. SURPLUS: everything runs, and ``surplus`` dispatches optional jobs from
   ``config/budget.yml`` (priority order, per-task cadence and cost estimate) spending at most
   min(1,950 - full projection, 2,000 - used - reserve - future scheduled non-essential minutes), spread
@@ -297,6 +297,13 @@ def prewarm_target(d: date) -> date:
     return d if d.weekday() < 5 else d + timedelta(days=7 - d.weekday())
 
 
+def month_start_prewarm(d: date) -> bool:
+    """True when a prewarm on ET date ``d`` prepares the month's last weekday (it brings the slot's EDGAR / Form 4
+    cache up to the eve of the month-end) or one of the next month's first two weekdays (the monthly rebalance's
+    input build): those three nights are essential (``decide``); the other month-edge nights stay guarded."""
+    return is_month_edge(prewarm_target(d))
+
+
 def is_month_edge(d: date) -> bool:
     return d in first_weekdays(d, 2) or d == last_weekday(d)
 
@@ -331,6 +338,11 @@ def decide(job: str, tier: str, today_et: date, headroom: float | None = None,
     if job == "selftest" and selftest_hold:
         # MR-1: a self-test DEGRADE holds trading and only a self-test run can clear it: never skip it then
         return True, f"{tier}: a self-test hold is open, so the self-test runs (~4 min) to be able to clear it"
+    if job == "prewarm" and month_start_prewarm(today_et):
+        # 2026-12-01: RED / the reserve floor skipped the 11-27 and 11-30 nights; the month-start build then ran cold
+        # and slot6 never traded. The last weekday's and the first two weekdays' nights are never skipped.
+        return True, (f"{tier}: month-start prewarm (tonight prepares {prewarm_target(today_et)}) is essential: "
+                      "never skipped by the budget guard")
     if tier == RED:
         return False, "red: only essential jobs run until the 1st of next month"
     if headroom is not None and headroom < (cost or 0):
@@ -375,10 +387,7 @@ def decide(job: str, tier: str, today_et: date, headroom: float | None = None,
         ok = today_et.weekday() == 0
         return ok, "amber: self-test runs on Mondays only" + ("" if ok else " (not Monday)")
     if job == "prewarm":
-        tgt = prewarm_target(today_et)
-        ok = tgt in first_weekdays(tgt, 2)
-        return ok, ("amber: prewarm runs only the night before the monthly rebalance"
-                    + (f" (tonight prepares {tgt})" if ok else ""))
+        return False, "amber: prewarm runs only on the month-edge nights (essential then; see above)"
     ok = weekday_index(today_et) % 2 == 0
     return ok, "amber: virtual forward tests run every 2nd weekday (the ledger catches up)" + (
         "" if ok else " (off day)")

@@ -293,7 +293,9 @@ def test_amber_policy_selftest_mondays_prewarm_before_rebalance_virtual_alternat
     assert all(a != b for a, b in zip(flags, flags[1:], strict=False)) and sum(flags) == len(wk) // 2
     for job in B.SCHEDULED_GUARDED:
         assert all(B.decide(job, B.GREEN, d)[0] for d in ESS_DAYS)
-        assert not any(B.decide(job, B.RED, d)[0] for d in ESS_DAYS)
+        # RED skips them all, except the month-edge prewarm (essential since 2026-12-01, test below)
+        assert not any(B.decide(job, B.RED, d)[0] for d in ESS_DAYS
+                       if not (job == "prewarm" and B.month_start_prewarm(d)))
 
 
 def test_prewarm_saturday_before_a_monday_first_session():
@@ -798,3 +800,16 @@ def test_release_force_runs_only_on_a_dispatch(monkeypatch):
     monkeypatch.setenv("GITHUB_EVENT_NAME", "workflow_dispatch")
     B.main(["check", "--job", "virtual"])                # other jobs: never forced by this value
     assert seen["force"] is False
+
+
+def test_month_edge_prewarm_is_essential_even_red_or_under_the_reserve():
+    """2026-12-01 incident: RED (11-27) and the reserve floor (11-30) skipped the month-end prewarms; the month-start
+    build then ran cold and slot6 never traded. The last weekday's and the first two weekdays' nights always run."""
+    for d in (date(2026, 11, 30), date(2026, 12, 1), date(2026, 12, 2), date(2027, 1, 30)):   # Sat -> Mon Feb 1
+        assert B.month_start_prewarm(d), d
+        ok, why = B.decide("prewarm", B.RED, d, headroom=-12.8, cost=6.0)
+        assert ok and "essential" in why, d
+    for d in (date(2026, 11, 27), date(2026, 12, 3), date(2026, 11, 21)):   # other edge nights / mid-month: guarded
+        assert not B.month_start_prewarm(d), d
+        assert not B.decide("prewarm", B.RED, d)[0]
+        assert not B.decide("prewarm", B.GREEN, d, headroom=1.1, cost=6.0)[0]   # 11-30's reserve-floor skip

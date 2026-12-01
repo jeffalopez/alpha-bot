@@ -4,7 +4,7 @@
 set -eu
 AGENTS="${HOME:?}/Library/LaunchAgents"
 UID_NUM="$(id -u)"
-for phase in morning postopen afternoon close evening dispatch merge-scores; do
+for phase in morning postopen afternoon close evening dispatch merge-scores prewarm; do
   label="com.alphabot.fallback.$phase"
   launchctl bootout "gui/$UID_NUM/$label" 2>/dev/null || true
   if [ -f "$AGENTS/$label.plist" ]; then

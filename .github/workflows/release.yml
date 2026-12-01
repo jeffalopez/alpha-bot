@@ -223,7 +223,7 @@ jobs:
     needs: tests
     if: ${{ needs.tests.outputs.run == 'true' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 60          # backstop: each step has its own cap (slots 18, labs 8); a normal run takes ~2-3
+    timeout-minutes: 100         # backstop: each step has its own cap (slots 45, labs 8); a normal run takes ~2-3
     permissions:
       contents: read             # never commits: works on detached copies of paper-reports
     env:
@@ -244,7 +244,9 @@ jobs:
 
       - name: Month key for the data cache
         id: month
-        run: echo "ym=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+        run: |   # prev: a slot's own last-month entry outranks another slot's newer one at a month start (2026-12-01)
+          echo "ym=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+          echo "prev=$(date -u -d "$(date -u +%Y-%m-01) -1 day" +%Y-%m)" >> "$GITHUB_OUTPUT"
 
       # data/cache/live, read-only: each stock slot (config `fundamentals:`) gets its own entry first, as its matrix
       # job did; the other slots share the newest entry.
@@ -255,6 +257,7 @@ jobs:
           key: live-none
           restore-keys: |
             live-${{ steps.month.outputs.ym }}-slot2-
+            live-${{ steps.month.outputs.prev }}-slot2-
             live-${{ steps.month.outputs.ym }}-
             live-
       - name: Keep slot2's data cache apart
@@ -267,6 +270,7 @@ jobs:
           key: live-none
           restore-keys: |
             live-${{ steps.month.outputs.ym }}-slot3-
+            live-${{ steps.month.outputs.prev }}-slot3-
             live-${{ steps.month.outputs.ym }}-
             live-
       - name: Keep slot3's data cache apart
@@ -279,6 +283,7 @@ jobs:
           key: live-none
           restore-keys: |
             live-${{ steps.month.outputs.ym }}-slot6-
+            live-${{ steps.month.outputs.prev }}-slot6-
             live-${{ steps.month.outputs.ym }}-
             live-
       - name: Keep slot6's data cache apart
@@ -301,7 +306,7 @@ jobs:
 
       - name: Dry run slot1 (engine + monitor on a copy; slot1's keys only)
         id: slot1
-        timeout-minutes: 18
+        timeout-minutes: 45      # = ops/fallback.py STOCK_ENGINE_TIMEOUT_MIN (a cold month-start build)
         env:
           SLOT: slot1
           KEY_ENV: ALPACA_API_KEY
@@ -330,7 +335,7 @@ jobs:
 
       - name: Dry run slot2 (engine + monitor on a copy; slot2's keys only)
         id: slot2
-        timeout-minutes: 18
+        timeout-minutes: 45      # = ops/fallback.py STOCK_ENGINE_TIMEOUT_MIN (a cold month-start build)
         env:
           SLOT: slot2
           KEY_ENV: ALPACA_PAPER2_API_KEY
@@ -359,7 +364,7 @@ jobs:
 
       - name: Dry run slot3 (engine + monitor on a copy; slot3's keys only)
         id: slot3
-        timeout-minutes: 18
+        timeout-minutes: 45      # = ops/fallback.py STOCK_ENGINE_TIMEOUT_MIN (a cold month-start build)
         env:
           SLOT: slot3
           KEY_ENV: ALPACA_PAPER3_API_KEY
@@ -388,7 +393,7 @@ jobs:
 
       - name: Dry run slot5 (engine + monitor on a copy; slot5's keys only)
         id: slot5
-        timeout-minutes: 18
+        timeout-minutes: 45      # = ops/fallback.py STOCK_ENGINE_TIMEOUT_MIN (a cold month-start build)
         env:
           SLOT: slot5
           KEY_ENV: ALPACA_PAPER5_API_KEY
@@ -417,7 +422,7 @@ jobs:
 
       - name: Dry run slot6 (engine + monitor on a copy; slot6's keys only)
         id: slot6
-        timeout-minutes: 18
+        timeout-minutes: 45      # = ops/fallback.py STOCK_ENGINE_TIMEOUT_MIN (a cold month-start build)
         env:
           SLOT: slot6
           KEY_ENV: ALPACA_PAPER6_API_KEY
@@ -446,7 +451,7 @@ jobs:
 
       - name: Dry run slot8 (engine + monitor on a copy; slot8's keys only)
         id: slot8
-        timeout-minutes: 18
+        timeout-minutes: 45      # = ops/fallback.py STOCK_ENGINE_TIMEOUT_MIN (a cold month-start build)
         env:
           SLOT: slot8
           KEY_ENV: ALPACA_PAPER8_API_KEY
@@ -475,7 +480,7 @@ jobs:
 
       - name: Dry run slot9 (engine + monitor on a copy; slot9's keys only)
         id: slot9
-        timeout-minutes: 18
+        timeout-minutes: 45      # = ops/fallback.py STOCK_ENGINE_TIMEOUT_MIN (a cold month-start build)
         env:
           SLOT: slot9
           KEY_ENV: ALPACA_PAPER9_API_KEY

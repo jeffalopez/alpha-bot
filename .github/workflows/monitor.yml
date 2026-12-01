@@ -283,7 +283,9 @@ jobs:
 
       - name: Month key for the data cache
         id: month
-        run: echo "ym=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+        run: |   # prev: a slot's own last-month entry outranks another slot's newer one at a month start (2026-12-01)
+          echo "ym=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+          echo "prev=$(date -u -d "$(date -u +%Y-%m-01) -1 day" +%Y-%m)" >> "$GITHUB_OUTPUT"
 
       # data/cache/live, read-only (never saved here): each stock slot (config `fundamentals:`) gets its own entry
       # first, as its matrix job did (its month-end self-test dry run takes the full EDGAR path); the other slots
@@ -295,6 +297,7 @@ jobs:
           key: live-none
           restore-keys: |
             live-${{ steps.month.outputs.ym }}-slot3-
+            live-${{ steps.month.outputs.prev }}-slot3-
             live-${{ steps.month.outputs.ym }}-
             live-
       - name: Keep slot3's data cache apart
@@ -307,6 +310,7 @@ jobs:
           key: live-none
           restore-keys: |
             live-${{ steps.month.outputs.ym }}-slot6-
+            live-${{ steps.month.outputs.prev }}-slot6-
             live-${{ steps.month.outputs.ym }}-
             live-
       - name: Keep slot6's data cache apart
