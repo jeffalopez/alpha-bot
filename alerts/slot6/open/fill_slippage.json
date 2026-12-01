@@ -2,7 +2,7 @@
  "check": "fill_slippage",
  "clean_checks": 0,
  "clear_after": 1,
- "consecutive": 20,
+ "consecutive": 21,
  "detail": "CARG buy -149.7 bps on 2026-11-05; CARG buy +62.6 bps on 2026-11-05; KURA buy -184.9 bps on 2026-11-05; PTEN buy -183.5 bps on 2026-11-05; SAM buy +69.1 bps on 2026-11-05; YOU sell -71.4 bps on 2026-11-05",
  "evidence": {
   "fills": {
@@ -69,11 +69,6 @@
  },
  "first_seen": "2026-11-03",
  "history": [
-  {
-   "day": "2026-11-03",
-   "detail": "ALMS buy -301.2 bps on 2026-11-02; AMPL buy -87.1 bps on 2026-11-02; ANF buy +137.3 bps on 2026-11-02; APPN buy +56.4 bps on 2026-11-02; AUGO buy -68.5 bps on 2026-11-02; AXSM buy -643.8 bps on 2026-11-02; BAND buy -247.8 bps on 2026-11-02; BFLY buy -261.1 bps on 2026-11-02; CAKE buy +99.4 bps on 2026-11-02; CART buy +106.3 bps on 2026-11-02; CHE buy -107.1 bps on 2026-11-02; CHRD buy +108.4 bps on 2026-11-02; CLYM buy +126.8 bps on 2026-11-02; CSTM buy +68.3 bps on 2026-11-02; CXW buy -226.2 bps on 2026-11-02; DVA buy -216.2 bps on 2026-11-02; DXYZ buy +73.6 bps on 2026-11-02; EXEL buy +107.4 bps on 2026-11-02; EXTR buy -70.0 bps on 2026-11-02; FTI buy +144.4 bps on 2026-11-02; GRND buy +181.8 bps on 2026-11-02; GSAT buy +87.3 bps on 2026-11-02; HAE buy +55.7 bps on 2026-11-02; HNGE buy +70.8 bps on 2026-11-02; IMO buy +93.2 bps on 2026-11-02; LINC buy +91.2 bps on 2026-11-02; LRN buy +112.3 bps on 2026-11-02; MANH buy +112.3 bps on 2026-11-02; MGY buy -70.9 bps on 2026-11-02; MTDR buy -205.4 bps on 2026-11-02; OBDC buy +76.8 bps on 2026-11-02; PBI buy +109.6 bps on 2026-11-02; PEB buy -68.0 bps on 2026-11-02; PFG buy +87.2 bps on 2026-11-02; PGEN buy -503.7 bps on 2026-11-02; QLYS buy -293.1 bps on 2026-11-02; R buy +95.4 bps on 2026-11-02; RHLD buy -229.4 bps on 2026-11-02; RNG buy -426.5 bps on 2026-11-02; RSI buy +100.8 bps on 2026-11-02; SBH buy +76.5 bps on 2026-11-02; SBLK buy -166.2 bps on 2026-11-02; SEZL buy +110.6 bps on 2026-11-02; SONO buy -103.7 bps on 2026-11-02; SPHR buy -56.3 bps on 2026-11-02; TALO buy -225.5 bps on 2026-11-02; TDC buy +146.0 bps on 2026-11-02; TENB buy -253.1 bps on 2026-11-02; TS buy -52.0 bps on 2026-11-02; TTC buy +183.3 bps on 2026-11-02; WRBY buy +207.4 bps on 2026-11-02; YELP buy +67.7 bps on 2026-11-02; YOU buy +147.7 bps on 2026-11-02",
-   "tier": "LOG"
-  },
   {
    "day": "2026-11-04",
    "detail": "GFF buy -113.7 bps on 2026-11-03; PGEN buy -234.3 bps on 2026-11-03; SPB buy -112.8 bps on 2026-11-03; VCTR buy +123.0 bps on 2026-11-03; YETI buy -137.0 bps on 2026-11-03",
@@ -168,13 +163,18 @@
    "day": "2026-11-30",
    "detail": "CARG buy -149.7 bps on 2026-11-05; CARG buy +62.6 bps on 2026-11-05; KURA buy -184.9 bps on 2026-11-05; PTEN buy -183.5 bps on 2026-11-05; SAM buy +69.1 bps on 2026-11-05; YOU sell -71.4 bps on 2026-11-05",
    "tier": "LOG"
+  },
+  {
+   "day": "2026-12-01",
+   "detail": "CARG buy -149.7 bps on 2026-11-05; CARG buy +62.6 bps on 2026-11-05; KURA buy -184.9 bps on 2026-11-05; PTEN buy -183.5 bps on 2026-11-05; SAM buy +69.1 bps on 2026-11-05; YOU sell -71.4 bps on 2026-11-05",
+   "tier": "LOG"
   }
  ],
  "id": "fill_slippage",
- "last_eval": "2026-11-30",
- "last_seen": "2026-11-30",
- "occurrences": 20,
- "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy smallmid_composite --today 2026-11-30 --no-broker --dry-run",
+ "last_eval": "2026-12-01",
+ "last_seen": "2026-12-01",
+ "occurrences": 21,
+ "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy smallmid_composite --today 2026-12-01 --no-broker --dry-run",
  "self_heal": [],
  "status": "open",
  "suggested_cause": "Opening-auction fills worse than open + 5 bps, or day legs filling away from the open.",

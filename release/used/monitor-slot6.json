@@ -1,9 +1,9 @@
 {
- "age_days": 0.06,
+ "age_days": 0.57,
  "alerts": [],
- "at": "2026-11-30T21:47:15+00:00",
+ "at": "2026-12-01T10:05:14+00:00",
  "job": "monitor/slots",
- "main_sha": "055939ba99ff17cf3cf2ba17186e607125c5b6bc",
+ "main_sha": "ca1e74c8ae06d3772abd965a5896b916fe927fb6",
  "record": {
   "at": "2026-11-30T20:21:26+00:00",
   "name": "release/history/20261130T202126Z-run46503531247",
