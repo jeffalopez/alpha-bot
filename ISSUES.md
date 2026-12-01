@@ -22,6 +22,17 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 
 ## 📌 Decisions made
 
+- 2026-12-01: **Month-start incident fixes** (slot6 never traded, slot3 aborted; Known Bugs). (1) Cache keys: a new
+  month's restore now tries the slot's OWN previous-month entry before any other slot's (`live-<prev>-<slot>-`;
+  paper-trade, release, monitor). (2) Budget: the month-edge prewarm nights (last weekday, first two) are essential.
+  (3) One engine bound for stock slots, `ops/fallback.py STOCK_ENGINE_TIMEOUT_MIN` = 45 (was 22/24/18 by runner;
+  paper job 57, lease TTL 60, release dryrun job 100; test-held equal). (4) A calendar-scheduled strategy whose
+  latest rebalance never traded (aborted / timed out / not run) is caught up the next session (`missed_rebalance`,
+  reason `resume`; daily / banded schedules excluded). (5) Turnover guard history = the strategy's own past
+  rebalances measured from the price-drifted book, like the plan (`drifted_turnover_history`); the 25% floor and
+  1.5× rule are unchanged, a whole-book spike still aborts (tests both ways). (6) Form 4 404 = gone, skipped for good.
+  (7) Mac `fallback prewarm` (launchd 00:20 PT, month-edge nights): warms the fallback's own run/<slot> caches.
+
 - 2026-11-30: Bug-hunt note 1 fixed: `plan_rebalance` day-style (post-open) now drops a fractional leg under Alpaca's $1
   minimum with a note (regression test; could not happen at today's $25 min_notional). Note 2 (cosmetic `clipped`
   flag with no buys) left as is: no behaviour impact.
@@ -171,21 +182,6 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
   capital passes ~$10k. Also closed: `no_shorting` account setting (pre-trade validation already blocks shorts) and the
   optional deploy key / data-only account (not needed). Follow-up (Claude): at $1k the engine's $25 minimum trade
   makes the multi-fund books skip top-ups (B1 is unaffected); study a lower floor for small accounts.
-
-- 2026-11-19: **Jeff: "if it makes the bot better please implement; I shouldn't have to approve upgrades each time."**
-  Standing approval for improvements, including one-time `BUDGET_OVERRIDE=force_release` release runs that keep the
-  month under the 2,000-minute cap. Still Jeff's: real money / live, new paid spend, live-account settings.
-
-- 2026-11-19: **TM-B investable momentum: ❌ FAIL, closed as a return claim; no paper step** (Claude). TMB-I (VW top
-  decile 12-1 of the point-in-time top 1000, caps from SEC filings, same 20%-vol brake) tracks French `Hi PRIOR` (corr
-  0.95 / 0.85 market-relative) but on DEV 2017-08 → 2022 made 6.7% vs SPY 10.4% (SPA 0.39, 1 of 6 bars; point estimate
-  negative, so not "underpowered"). Unscaled variant (13.9%, DD deeper than SPY) is not a candidate: picking it now
-  would be tuning. ([results](research/results/tmb-investable.md))
-
-- 2026-11-19: **ETF flow reversal (EFR-1) closed for sector SPDRs** (Claude). One pre-registered run: 50% SPY + 50% in
-  the 3 sector SPDRs with the largest 1-month share outflows (SSGA shares, lag 1 session), pooled 2006–22: −0.78 pp/yr
-  vs SPY, SPA p 0.73, IC ≈ 0, DEV −2.45 pp; not "underpowered" (negative estimate). No slot/config/gate change
-  ([results](research/results/etf-flow-reversal.md)).
 
 Newest first, one line each; the full text is behind each [full] link. 2026-11-01 decisions: rolled to [Nov 2026][h11] on 2026-11-14.
 

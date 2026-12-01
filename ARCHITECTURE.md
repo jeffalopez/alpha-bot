@@ -273,6 +273,11 @@ day-limit entries, 15:53 ET, dispatch 15:46–15:49, release pick, GitHub-trace 
 
 Dispatch first (2026-11-02): launchd `dispatch` asks GitHub to run a missing job before the Mac runs it itself (gate, windows, double-run safety): [archived detail](./docs/history/architecture-detail-2026-11-13.md#dispatch-first)
 
+Night prewarm (2026-12-01): launchd `prewarm` (00:20 PT = 03:20 ET, weekdays; acts on month-edge session nights only)
+─► `fallback prewarm` ─► each stock slot's engine `--dry-run` on an empty scratch state in `run/<slot>` (the Mac's own
+cache, read by its morning job), one slot at a time, that slot's keys only. Never trades or pushes. Stock-slot engine
+runs share one bound, `STOCK_ENGINE_TIMEOUT_MIN` (paper-trade engine + prewarm steps, release dry runs, fallback).
+
 Score merge: launchd `merge-scores` (16:45/22:40/23:10 PT) ─► open `research/{fed-scores,ai-scores,ai-scores-next400}-<date>`
 PRs ─► API diff vs merge base + file bytes ─► validator from the clone (`last-green`) ─► `PUT .../merge` at that sha.
 
