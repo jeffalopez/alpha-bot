@@ -1,0 +1,195 @@
+{
+ "account": {
+  "account_number": "PA3KM8HIF",
+  "buying_power": 501625.26,
+  "cash": 22932.17,
+  "equity": 980318.37,
+  "last_equity": 976200.81136306
+ },
+ "alerts": [],
+ "checks": [
+  {
+   "action": "none",
+   "detail": "5 broker positions match expected",
+   "name": "reconciliation",
+   "ok": true,
+   "symbol": null
+  },
+  {
+   "action": "none",
+   "detail": "SPY current through 2026-12-01",
+   "name": "benchmark_data",
+   "ok": true,
+   "symbol": null
+  },
+  {
+   "action": "none",
+   "detail": "turnover 1.2% \u2264 limit 200.9%",
+   "name": "turnover",
+   "ok": true,
+   "symbol": null
+  },
+  {
+   "action": "none",
+   "detail": "2 orders, buys $12,108, sells $0",
+   "name": "order_sanity",
+   "ok": true,
+   "symbol": null
+  }
+ ],
+ "decision_date": "2026-12-01",
+ "fill_date": "2026-12-02.postopen",
+ "generated_at": "2026-12-02T09:44:21-05:00",
+ "in_window": false,
+ "kill_switch": null,
+ "mode": "execute",
+ "notes": [],
+ "now": "2026-12-02T09:44:21-05:00",
+ "order_policy": {
+  "collar_pct": 0.05,
+  "max_retries": 3,
+  "mode": "collar"
+ },
+ "orders": [
+  {
+   "broker_status": "new",
+   "client_order_id": "ab-20261202-slot2-d55571-BIL-bp",
+   "est_notional": 7487.837769489999,
+   "est_price": 91.39,
+   "leg": "p",
+   "limit_price": 95.95,
+   "order_type": "limit",
+   "qty": 81.932791,
+   "side": "buy",
+   "status": "submitted",
+   "symbol": "BIL",
+   "tif": "day"
+  },
+  {
+   "broker_status": "new",
+   "client_order_id": "ab-20261202-slot2-d55571-GLD-bp",
+   "est_notional": 4620.40491202,
+   "est_price": 330.62,
+   "leg": "p",
+   "limit_price": 335.13,
+   "order_type": "limit",
+   "qty": 13.974971,
+   "side": "buy",
+   "status": "submitted",
+   "symbol": "GLD",
+   "tif": "day"
+  }
+ ],
+ "params": {
+  "cash_symbol": "BIL",
+  "gold_share": 0.2,
+  "scv_symbol": "AVUV"
+ },
+ "phase": "postopen",
+ "plan": {
+  "budget": 22817.509149999998,
+  "buy_notional": 12108.242681509999,
+  "clip": null,
+  "equity_used": 976176.1992475401,
+  "notes": [],
+  "open_buy_reserve": 0.0,
+  "sell_notional": 0.0,
+  "sells": [],
+  "skipped": [],
+  "symbols": [
+   "BIL",
+   "GLD"
+  ],
+  "turnover": 0.012403747080540707,
+  "turnover_limit": 2.008691158709703
+ },
+ "postopen": {
+  "at": "2026-12-02T09:44:21-05:00",
+  "budget": 22817.509149999998,
+  "clipped": false,
+  "orders": [
+   "ab-20261202-slot2-d55571-BIL-bp",
+   "ab-20261202-slot2-d55571-GLD-bp"
+  ],
+  "sells": [],
+  "skipped": [],
+  "status": "submitted",
+  "symbols": [
+   "BIL",
+   "GLD"
+  ],
+  "why": null
+ },
+ "postopen_prices": {
+  "BIL": {
+   "current": 91.39500000000001,
+   "guard_buy": null,
+   "guard_sell": null,
+   "price_ref": "mid",
+   "prior_close": 91.39
+  },
+  "GLD": {
+   "current": 329.1,
+   "guard_buy": 335.13,
+   "guard_sell": 333.47,
+   "price_ref": "guard_last",
+   "prior_close": 330.62
+  }
+ },
+ "postopen_window": [
+  "2026-12-02T09:35-05:00",
+  "2026-12-02T11:00-05:00"
+ ],
+ "rebalance_config": {
+  "band": 0.002,
+  "cash_buffer": 0.01,
+  "min_fractional_notional": 1.0,
+  "min_notional": 25.0,
+  "order_style": "opg",
+  "qty_decimals": 6
+ },
+ "reconciliation": {
+  "broker": {
+   "AVUV": 673.368114,
+   "BIL": 2583.762454,
+   "DBC": 2352.197777,
+   "GLD": 978.719772,
+   "SPY": 328.510122
+  },
+  "expected": {
+   "AVUV": 673.368114,
+   "BIL": 2583.762454,
+   "DBC": 2352.197777,
+   "GLD": 978.7197719999999,
+   "SPY": 328.510122
+  },
+  "never_submitted": [],
+  "pending_fill_date": "2026-12-02",
+  "pending_orders": 4,
+  "unknown_orders": []
+ },
+ "run_id": "46905905225",
+ "session": "2026-12-02",
+ "skipped": [],
+ "slot": "slot2",
+ "status": "ok",
+ "strategy": "superbot_growth",
+ "strategy_kind": "signal",
+ "superseded": [
+  {
+   "client_order_id": "ab-20261202-slot2-d55571-BIL-bw",
+   "side": "buy",
+   "status": "expired",
+   "superseded_by": "ab-20261202-slot2-d55571-BIL-bp",
+   "symbol": "BIL"
+  },
+  {
+   "client_order_id": "ab-20261202-slot2-d55571-GLD-bw",
+   "side": "buy",
+   "status": "expired",
+   "superseded_by": "ab-20261202-slot2-d55571-GLD-bp",
+   "symbol": "GLD"
+  }
+ ],
+ "trade_reason": "repair"
+}
