@@ -228,7 +228,7 @@ his terms are recorded in Decisions 2026-11-19 (start $1k, add by proof, leverag
 
 - ai-analyst: 2026-12-01 scored 2 filings (0 earnings releases), 202 rows on file; research/ai-scores-2026-12-01
 
-- ai-analyst-next400: 2026-12-01 scored 1 filings (1 earnings releases), 437 rows on file; research/ai-scores-next400-2026-12-01
+- ai-analyst-next400: 2026-12-02 scored 5 filings (5 earnings releases), 442 rows on file; research/ai-scores-next400-2026-12-02
 
 - fed-reader: 2026-11-18 scored 1 documents (minutes), 4 rows on file; research/fed-scores-2026-11-18
 
