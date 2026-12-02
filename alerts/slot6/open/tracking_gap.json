@@ -1,0 +1,34 @@
+{
+ "check": "tracking_gap",
+ "clean_checks": 0,
+ "clear_after": 1,
+ "consecutive": 1,
+ "detail": "tracking error 5.24%/yr > 2% over 20 days",
+ "evidence": {
+  "tracking": {
+   "as_of_report": "2026-12-02",
+   "cumulative_gap": -0.003689807689500002,
+   "days": 20,
+   "gap_change_window": 0.0001639650000002657,
+   "te_annualized": 0.05243248769371264
+  }
+ },
+ "first_seen": "2026-12-02",
+ "history": [
+  {
+   "day": "2026-12-02",
+   "detail": "tracking error 5.24%/yr > 2% over 20 days",
+   "tier": "LOG"
+  }
+ ],
+ "id": "tracking_gap",
+ "last_eval": "2026-12-02",
+ "last_seen": "2026-12-02",
+ "occurrences": 1,
+ "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.execution.live --strategy smallmid_composite  --dry-run --state-dir /tmp/ab-state --report-dir /tmp/ab-reports   # after: cp -r <paper-reports>/state/paper /tmp/ab-state",
+ "self_heal": [],
+ "status": "open",
+ "suggested_cause": "Cumulative gap or tracking error above the comfort bound: slippage, fractional legs, cash buffer, or timing differences. Investigate before any live proposal.",
+ "tier": "LOG",
+ "title": "Paper results drift from the simulator"
+}
