@@ -104,6 +104,9 @@
    "am": 103054.88,
    "pm": 102971.73,
    "repair": 102966.67
+  },
+  "2026-12-02": {
+   "am": 102747.91
   }
  },
  "events": [
@@ -2783,10 +2786,14 @@
    "tif": "opg"
   },
   {
+   "auction_kind": "open",
+   "auction_px": 661.38,
    "cid": "ab-20261201-slot4-c028b6-QQQ-sm11302",
+   "cost_bps": -2.620777767696758,
    "fill_px": 661.553333,
    "filled_at": "2026-12-01T14:43:53.819028+00:00",
    "filled_qty": 45.0,
+   "gap_bps": 2.620777767696758,
    "kind": "exit",
    "late": true,
    "lot": "ab-20261130-slot4-c028b6-QQQ-bcls",
@@ -2802,12 +2809,16 @@
    "tif": "day"
   },
   {
+   "auction_kind": "close",
+   "auction_px": 670.01,
    "cid": "ab-20261201-slot4-c028b6-QQQ-bcls",
    "close_style": "day_limit_late",
+   "cost_bps": 6.42460560290159,
    "decision_time": "2026-12-01T15:31-05:00",
-   "fill_px": null,
-   "filled_at": null,
-   "filled_qty": 0.0,
+   "fill_px": 670.440455,
+   "filled_at": "2026-12-01T20:50:22.352697+00:00",
+   "filled_qty": 44.0,
+   "gap_bps": 6.42460560290159,
    "kind": "entry",
    "limit_price": 674.26,
    "limit_ref": "2026-12-01T15:49-05:00",
@@ -2819,15 +2830,34 @@
    "session": "2026-12-01",
    "side": "buy",
    "sleeve": "l2_qqq",
-   "status": "accepted",
+   "status": "filled",
    "submitted": true,
    "submitted_at": "2026-12-01T15:50:03-05:00",
    "symbol": "QQQ",
    "tif": "day"
+  },
+  {
+   "cid": "ab-20261202-slot4-c028b6-QQQ-so12011",
+   "fill_px": null,
+   "filled_at": null,
+   "filled_qty": 0.0,
+   "kind": "exit",
+   "late": false,
+   "lot": "ab-20261201-slot4-c028b6-QQQ-bcls",
+   "order_id": "ddddffd6-9702-41a7-b350-84cec74959fb",
+   "qty": 44.0,
+   "session": "2026-12-02",
+   "side": "sell",
+   "sleeve": "l2_qqq",
+   "status": "new",
+   "submitted": true,
+   "submitted_at": "2026-12-02T08:07:09-05:00",
+   "symbol": "QQQ",
+   "tif": "opg"
   }
  ],
  "params": {},
- "runs": 85,
+ "runs": 86,
  "sessions": {
   "2026-11-02": {
    "decision": {
