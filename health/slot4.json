@@ -1,31 +1,31 @@
 {
- "day": "2026-12-01",
+ "day": "2026-12-02",
  "health": "green",
  "lab": {
   "start": "2026-11-02",
   "total": {
    "close_fills": {
-    "mean_abs_bps": 17.924818765201213,
-    "mean_cost_bps": 10.766857467943051,
-    "n": 35,
+    "mean_abs_bps": 17.605368399581778,
+    "mean_cost_bps": 10.64623936058079,
+    "n": 36,
     "worst_bps": 58.18062289423942
    },
    "close_sells": {
     "n": 0
    },
-   "late_exits": 33,
+   "late_exits": 35,
    "open_fills": {
     "mean_abs_bps": 11.338481235468045,
     "mean_cost_bps": 11.06294600828922,
     "n": 4,
     "worst_bps": 29.878959724382035
    },
-   "pnl": 2954.6999999999803,
-   "sessions_decided": 19,
+   "pnl": 2736.089914999971,
+   "sessions_decided": 20,
    "signals": {
     "l1_qqq": 9,
     "l1_spy": 8,
-    "l2_qqq": 19
+    "l2_qqq": 20
    },
    "sleeves": {
     "l1_qqq": {
@@ -43,38 +43,46 @@
      "symbol": "SPY"
     },
     "l2_qqq": {
-     "avg_auction_bps": 37.52070920149404,
-     "avg_paper_bps": 4.880286201947479,
-     "nights": 17,
-     "pnl": 89.71005799999011,
+     "avg_auction_bps": 38.16272303142446,
+     "avg_paper_bps": 0.46128913294444596,
+     "nights": 19,
+     "pnl": -128.90002700001935,
      "symbol": "QQQ"
     }
    },
-   "trips": 34
+   "trips": 36
   },
   "week": {
    "close_fills": {
-    "mean_abs_bps": 39.933495403783326,
-    "mean_cost_bps": 39.933495403783326,
-    "n": 1,
+    "mean_abs_bps": 23.17905050334246,
+    "mean_cost_bps": 23.17905050334246,
+    "n": 2,
     "worst_bps": 39.933495403783326
    },
    "close_sells": {
     "n": 0
    },
-   "late_exits": 0,
+   "late_exits": 2,
    "open_fills": {
     "n": 0
    },
-   "pnl": 0,
-   "sessions_decided": 1,
+   "pnl": -218.61008500000946,
+   "sessions_decided": 2,
    "signals": {
     "l1_qqq": 0,
     "l1_spy": 0,
-    "l2_qqq": 1
+    "l2_qqq": 2
    },
-   "sleeves": {},
-   "trips": 0
+   "sleeves": {
+    "l2_qqq": {
+     "avg_auction_bps": 49.076958140241715,
+     "avg_paper_bps": -37.10018595358133,
+     "nights": 2,
+     "pnl": -218.61008500000946,
+     "symbol": "QQQ"
+    }
+   },
+   "trips": 2
   }
  },
  "open_alerts": [],
