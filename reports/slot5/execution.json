@@ -6445,6 +6445,40 @@
    "symbol": "BIL",
    "tif": "day"
   },
+  "ab-20261202-slot5-69cbf9-BIL-bp": {
+   "ack_latency_ms": 23.0,
+   "ack_ts": "2026-12-02T14:44:08.686+00:00",
+   "client_order_id": "ab-20261202-slot5-69cbf9-BIL-bp",
+   "collar_pct": 0.05,
+   "decided_at": "2026-12-02T14:44:07.000+00:00",
+   "decision_date": "2026-12-01",
+   "decision_price": 91.39,
+   "fill_date": "2026-12-02",
+   "final": false,
+   "leg": "p",
+   "limit_price": 95.95,
+   "order_type": "limit",
+   "phase": "postopen",
+   "planned_qty": 70.999969,
+   "policy": "collar",
+   "price_ref": "mid",
+   "quote_ask": 91.4,
+   "quote_bid": 91.39,
+   "quote_mid": 91.395,
+   "quote_staleness_s": 48.08,
+   "quote_ts": "2026-12-02T14:43:20.584+00:00",
+   "resize_reason": "collar",
+   "side": "buy",
+   "slot": "slot5",
+   "spread_bps": 1.094,
+   "strategy": "core_growth",
+   "submit_status": "submitted",
+   "submit_ts": "2026-12-02T14:44:08.663+00:00",
+   "submitted": true,
+   "submitted_qty": 70.999969,
+   "symbol": "BIL",
+   "tif": "day"
+  },
   "ab-20261202-slot5-69cbf9-BIL-bw": {
    "ack_latency_ms": 36.0,
    "ack_ts": "2026-12-02T11:22:29.528+00:00",
@@ -6480,6 +6514,6 @@
    "tif": "opg"
   }
  },
- "updated_at": "2026-12-02T11:22:29+00:00",
+ "updated_at": "2026-12-02T14:44:08+00:00",
  "version": 1
 }

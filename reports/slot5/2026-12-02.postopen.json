@@ -1,0 +1,158 @@
+{
+ "account": {
+  "account_number": "PA3TDVDQG",
+  "buying_power": 462367.65,
+  "cash": 13945.26,
+  "equity": 910790.06,
+  "last_equity": 910338.97111571
+ },
+ "alerts": [],
+ "checks": [
+  {
+   "action": "none",
+   "detail": "3 broker positions match expected",
+   "name": "reconciliation",
+   "ok": true,
+   "symbol": null
+  },
+  {
+   "action": "none",
+   "detail": "SPY current through 2026-12-01",
+   "name": "benchmark_data",
+   "ok": true,
+   "symbol": null
+  },
+  {
+   "action": "none",
+   "detail": "turnover 0.7% \u2264 limit 205.0%",
+   "name": "turnover",
+   "ok": true,
+   "symbol": null
+  },
+  {
+   "action": "none",
+   "detail": "1 orders, buys $6,489, sells $0",
+   "name": "order_sanity",
+   "ok": true,
+   "symbol": null
+  }
+ ],
+ "decision_date": "2026-12-01",
+ "fill_date": "2026-12-02.postopen",
+ "generated_at": "2026-12-02T09:44:07-05:00",
+ "in_window": false,
+ "kill_switch": null,
+ "mode": "execute",
+ "notes": [],
+ "now": "2026-12-02T09:44:07-05:00",
+ "order_policy": {
+  "collar_pct": 0.05,
+  "max_retries": 3,
+  "mode": "collar"
+ },
+ "orders": [
+  {
+   "broker_status": "new",
+   "client_order_id": "ab-20261202-slot5-69cbf9-BIL-bp",
+   "est_notional": 6488.687166909999,
+   "est_price": 91.39,
+   "leg": "p",
+   "limit_price": 95.95,
+   "order_type": "limit",
+   "qty": 70.999969,
+   "side": "buy",
+   "status": "submitted",
+   "symbol": "BIL",
+   "tif": "day"
+  }
+ ],
+ "params": {
+  "cash_symbol": "BIL"
+ },
+ "phase": "postopen",
+ "plan": {
+  "budget": 13875.5337,
+  "buy_notional": 6488.687166909999,
+  "clip": null,
+  "equity_used": 910338.96401195,
+  "notes": [],
+  "open_buy_reserve": 0.0,
+  "sell_notional": 0.0,
+  "sells": [],
+  "skipped": [],
+  "symbols": [
+   "BIL"
+  ],
+  "turnover": 0.0071277704497165984,
+  "turnover_limit": 2.05
+ },
+ "postopen": {
+  "at": "2026-12-02T09:44:07-05:00",
+  "budget": 13875.5337,
+  "clipped": false,
+  "orders": [
+   "ab-20261202-slot5-69cbf9-BIL-bp"
+  ],
+  "sells": [],
+  "skipped": [],
+  "status": "submitted",
+  "symbols": [
+   "BIL"
+  ],
+  "why": null
+ },
+ "postopen_prices": {
+  "BIL": {
+   "current": 91.39500000000001,
+   "guard_buy": null,
+   "guard_sell": null,
+   "price_ref": "mid",
+   "prior_close": 91.39
+  }
+ },
+ "postopen_window": [
+  "2026-12-02T09:35-05:00",
+  "2026-12-02T11:00-05:00"
+ ],
+ "rebalance_config": {
+  "band": 0.002,
+  "cash_buffer": 0.01,
+  "min_fractional_notional": 1.0,
+  "min_notional": 25.0,
+  "order_style": "opg",
+  "qty_decimals": 6
+ },
+ "reconciliation": {
+  "broker": {
+   "BIL": 3996.088719,
+   "DBC": 3190.718702,
+   "SPY": 589.574254
+  },
+  "expected": {
+   "BIL": 3996.088719,
+   "DBC": 3190.718702,
+   "SPY": 589.574254
+  },
+  "never_submitted": [],
+  "pending_fill_date": "2026-12-02",
+  "pending_orders": 2,
+  "unknown_orders": []
+ },
+ "run_id": "46905905225",
+ "session": "2026-12-02",
+ "skipped": [],
+ "slot": "slot5",
+ "status": "ok",
+ "strategy": "core_growth",
+ "strategy_kind": "signal",
+ "superseded": [
+  {
+   "client_order_id": "ab-20261202-slot5-69cbf9-BIL-bw",
+   "side": "buy",
+   "status": "expired",
+   "superseded_by": "ab-20261202-slot5-69cbf9-BIL-bp",
+   "symbol": "BIL"
+  }
+ ],
+ "trade_reason": "repair"
+}

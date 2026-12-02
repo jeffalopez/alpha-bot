@@ -189,6 +189,7 @@
     "max_retries": 3,
     "mode": "collar"
    },
+   "postopen": true,
    "reason": "repair",
    "trade": true,
    "weights": {
@@ -224,16 +225,25 @@
  },
  "last_completed": "2026-12-02",
  "last_target": {
+  "bp_clipped": false,
   "complete": false,
   "decision_date": "2026-12-01",
   "fill_date": "2026-12-02",
   "partial_repairs": 0,
   "postopen": {
+   "at": "2026-12-02T09:44:07-05:00",
+   "budget": 13875.5337,
+   "clipped": false,
+   "orders": [
+    "ab-20261202-slot5-69cbf9-BIL-bp"
+   ],
    "sells": [],
-   "status": "due",
+   "skipped": [],
+   "status": "submitted",
    "symbols": [
     "BIL"
-   ]
+   ],
+   "why": null
   },
   "reason": "repair",
   "repair_attempts": 1,
@@ -260,12 +270,26 @@
     "symbol": "BIL",
     "tif": "day"
    },
+   "ab-20261202-slot5-69cbf9-BIL-bp": {
+    "current_price": 91.39500000000001,
+    "leg": "p",
+    "limit_price": 95.95,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 91.39,
+    "qty": 70.999969,
+    "side": "buy",
+    "symbol": "BIL",
+    "tif": "day"
+   },
    "ab-20261202-slot5-69cbf9-BIL-bw": {
     "leg": "w",
     "limit_price": 95.95,
     "order_type": "limit",
     "qty": 71.0,
     "side": "buy",
+    "superseded_by": "ab-20261202-slot5-69cbf9-BIL-bp",
     "symbol": "BIL",
     "tif": "opg"
    }
