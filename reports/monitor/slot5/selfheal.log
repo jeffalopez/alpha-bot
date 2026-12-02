@@ -12,3 +12,4 @@
 2026-11-09T16:47:10-05:00 slot5/core_growth alert_resolve: bp_clipped [LOG] clean for 1 consecutive check(s) run=42705635274
 2026-11-09T16:47:10-05:00 slot5/core_growth alert_resolve: cash_drag [LOG] clean for 1 consecutive check(s) run=42705635274
 2026-11-25T16:47:28-05:00 slot5/core_growth alert_resolve: fill_slippage [LOG] clean for 1 consecutive check(s) run=45707373238
+2026-12-02T11:57:24-05:00 slot5/core_growth alert_open: tracking_gap [LOG] tracking error 2.92%/yr > 2% over 21 days run=46930008304
