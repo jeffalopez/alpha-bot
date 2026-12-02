@@ -295,51 +295,75 @@
    "check": "fill_slippage",
    "clean_checks": 0,
    "clear_after": 1,
-   "consecutive": 19,
-   "detail": "CLX buy -77.1 bps on 2026-11-05; CRL buy -159.3 bps on 2026-11-05; MRNA buy -356.2 bps on 2026-11-05; RBLX buy -318.7 bps on 2026-11-05; TSLA buy -662.1 bps on 2026-11-05",
+   "consecutive": 20,
+   "detail": "DKS sell -135.8 bps on 2026-12-01; UTHR sell +212.1 bps on 2026-12-01; all-fill weighted shortfall +35.3 bps > 15 (n=95)",
    "evidence": {
     "fills": {
      "last": [
       {
-       "qty": 41.0,
+       "qty": 187.085096,
        "side": "buy",
-       "slippage_bps": -77.0925110132159,
-       "symbol": "CLX"
+       "slippage_bps": 15.920898273840134,
+       "symbol": "AVUV"
       },
       {
-       "qty": 7.0,
+       "qty": 2232.219039,
        "side": "buy",
-       "slippage_bps": -159.3263463984973,
-       "symbol": "CRL"
+       "slippage_bps": 0.0,
+       "symbol": "BIL"
       },
       {
-       "qty": 133.0,
+       "qty": 1220.906012,
        "side": "buy",
-       "slippage_bps": -356.1731715824956,
-       "symbol": "MRNA"
+       "slippage_bps": 33.534540576793944,
+       "symbol": "DBC"
       },
       {
-       "qty": 52.0,
-       "side": "buy",
-       "slippage_bps": -318.66232974181673,
-       "symbol": "RBLX"
+       "qty": 34.0,
+       "side": "sell",
+       "slippage_bps": -135.82795126173554,
+       "symbol": "DKS"
       },
       {
-       "qty": 9.0,
-       "side": "buy",
-       "slippage_bps": -662.0870308991766,
-       "symbol": "TSLA"
+       "qty": 0.813338,
+       "side": "sell",
+       "slippage_bps": 0.29675058113687314,
+       "symbol": "EFA"
       },
       {
-       "qty": 23.0,
+       "qty": 523.0,
+       "side": "sell",
+       "slippage_bps": 11.375438943567184,
+       "symbol": "EFA"
+      },
+      {
+       "qty": 451.229577,
        "side": "buy",
-       "slippage_bps": -20.537395173712003,
-       "symbol": "VST"
+       "slippage_bps": -5.102500225110385,
+       "symbol": "GLD"
+      },
+      {
+       "qty": 353.0,
+       "side": "sell",
+       "slippage_bps": -9.810333551341088,
+       "symbol": "HPQ"
+      },
+      {
+       "qty": 88.346456,
+       "side": "buy",
+       "slippage_bps": 7.749619316945733,
+       "symbol": "SPY"
+      },
+      {
+       "qty": 16.0,
+       "side": "sell",
+       "slippage_bps": 212.11090283159928,
+       "symbol": "UTHR"
       }
      ],
-     "last_day": "2026-11-05",
-     "n": 87,
-     "weighted_bps": -83.40356573067109
+     "last_day": "2026-12-01",
+     "n": 95,
+     "weighted_bps": 35.33116496328912
     }
    },
    "first_seen": "2026-11-03",
@@ -438,13 +462,18 @@
      "day": "2026-11-27",
      "detail": "CLX buy -77.1 bps on 2026-11-05; CRL buy -159.3 bps on 2026-11-05; MRNA buy -356.2 bps on 2026-11-05; RBLX buy -318.7 bps on 2026-11-05; TSLA buy -662.1 bps on 2026-11-05",
      "tier": "LOG"
+    },
+    {
+     "day": "2026-12-02",
+     "detail": "DKS sell -135.8 bps on 2026-12-01; UTHR sell +212.1 bps on 2026-12-01; all-fill weighted shortfall +35.3 bps > 15 (n=95)",
+     "tier": "LOG"
     }
    ],
    "id": "fill_slippage",
-   "last_eval": "2026-11-27",
-   "last_seen": "2026-11-27",
-   "occurrences": 19,
-   "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy stmom_top500_long --today 2026-11-27 --no-broker --dry-run",
+   "last_eval": "2026-12-02",
+   "last_seen": "2026-12-02",
+   "occurrences": 20,
+   "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy superbot_growth --today 2026-12-02 --no-broker --dry-run",
    "self_heal": [],
    "status": "open",
    "suggested_cause": "Opening-auction fills worse than open + 5 bps, or day legs filling away from the open.",
@@ -753,9 +782,21 @@
     "weight_drift"
    ],
    "tier": "LOG"
+  },
+  {
+   "classification": null,
+   "day": "2026-12-02",
+   "health": "yellow",
+   "open": [
+    "bp_clipped",
+    "cash_drag",
+    "fill_slippage",
+    "weight_drift"
+   ],
+   "tier": "LOG"
   }
  ],
- "last_check": "2026-12-01T05:05:45-05:00",
+ "last_check": "2026-12-02T11:57:11-05:00",
  "last_session_checked": "2026-11-30",
  "version": 1
 }
