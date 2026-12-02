@@ -1,5 +1,5 @@
 {
- "as_of": "2026-12-01",
+ "as_of": "2026-12-02",
  "auction": {
   "auction_orders": 60,
   "expired": 60,
@@ -456,6 +456,14 @@
    "per_share": 1.17,
    "qty": 124.0,
    "symbol": "TMUS"
+  },
+  {
+   "amount": 62.65,
+   "ex_date": "2026-11-30",
+   "holdings_source": "broker snapshot after the close",
+   "per_share": 0.35,
+   "qty": 179.0,
+   "symbol": "EL"
   }
  ],
  "fees": [],
@@ -621,6 +629,14 @@
    "fees": 0,
    "raw": 966935.05,
    "split_value": 0.0
+  },
+  "2026-12-01": {
+   "adjusted": 969315.09,
+   "ca_adjusted": 969315.09,
+   "dividends": 624.98,
+   "fees": 0,
+   "raw": 968690.11,
+   "split_value": 0.0
   }
  },
  "slot": "slot3",
@@ -628,14 +644,14 @@
  "splits": [],
  "strategy": "quality_core",
  "totals": {
-  "adjusted_return": -0.03250262,
-  "ca_adjusted_return": -0.03250262,
-  "days": 19,
-  "dividends": 562.33,
+  "adjusted_return": -0.03068491,
+  "ca_adjusted_return": -0.03068491,
+  "days": 20,
+  "dividends": 624.98,
   "dividends_unknown": 0,
-  "end": "2026-11-27",
+  "end": "2026-12-01",
   "fees": 0,
-  "raw_return": -0.03306495,
+  "raw_return": -0.03130989,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-10-30"

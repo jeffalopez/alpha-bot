@@ -1,5 +1,5 @@
 {
- "as_of": "2026-12-01",
+ "as_of": "2026-12-02",
  "auction": {
   "auction_orders": 122,
   "expired": 116,
@@ -560,6 +560,46 @@
    "per_share": 0.25,
    "qty": 93.0,
    "symbol": "GFF"
+  },
+  {
+   "amount": 22.75,
+   "ex_date": "2026-11-30",
+   "holdings_source": "broker snapshot after the close",
+   "per_share": 0.25,
+   "qty": 91.0,
+   "symbol": "BFH"
+  },
+  {
+   "amount": 9.5,
+   "ex_date": "2026-11-30",
+   "holdings_source": "broker snapshot after the close",
+   "per_share": 0.01,
+   "qty": 950.0,
+   "symbol": "OBDC"
+  },
+  {
+   "amount": 32.13,
+   "ex_date": "2026-12-01",
+   "holdings_source": "broker snapshot after the close",
+   "per_share": 0.17,
+   "qty": 189.0,
+   "symbol": "BWA"
+  },
+  {
+   "amount": 93.1,
+   "ex_date": "2026-12-01",
+   "holdings_source": "broker snapshot after the close",
+   "per_share": 0.1,
+   "qty": 931.0,
+   "symbol": "PTEN"
+  },
+  {
+   "amount": 345.0,
+   "ex_date": "2026-12-01",
+   "holdings_source": "broker snapshot after the close",
+   "per_share": 1.0,
+   "qty": 345.0,
+   "symbol": "SBLK"
   }
  ],
  "fees": [
@@ -736,6 +776,14 @@
    "fees": 0.06,
    "raw": 991628.58,
    "split_value": 0.0
+  },
+  "2026-12-01": {
+   "adjusted": 1004100.19,
+   "ca_adjusted": 1004100.25,
+   "dividends": 1463.63,
+   "fees": 0.06,
+   "raw": 1002636.62,
+   "split_value": 0.0
   }
  },
  "slot": "slot6",
@@ -743,14 +791,14 @@
  "splits": [],
  "strategy": "smallmid_composite",
  "totals": {
-  "adjusted_return": -0.00741033,
-  "ca_adjusted_return": -0.00741027,
-  "days": 19,
-  "dividends": 961.15,
+  "adjusted_return": 0.00410019,
+  "ca_adjusted_return": 0.00410025,
+  "days": 20,
+  "dividends": 1463.63,
   "dividends_unknown": 0,
-  "end": "2026-11-27",
+  "end": "2026-12-01",
   "fees": 0.06,
-  "raw_return": -0.00837142,
+  "raw_return": 0.00263662,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-10-30"

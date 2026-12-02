@@ -1,10 +1,10 @@
 {
- "as_of": "2026-12-01",
+ "as_of": "2026-12-02",
  "auction": {
-  "auction_orders": 19,
-  "expired": 19,
-  "expired_partial": 1,
-  "expired_zero_fill": 18,
+  "auction_orders": 23,
+  "expired": 23,
+  "expired_partial": 2,
+  "expired_zero_fill": 21,
   "orders": [
    {
     "date": "2026-11-02",
@@ -157,6 +157,38 @@
     "qty": 91.0,
     "symbol": "SPY",
     "tif": "opg"
+   },
+   {
+    "date": "2026-12-01",
+    "filled": 0.0,
+    "id": "ab-20261201-slot8-028f07-BIL-bw",
+    "qty": 104.0,
+    "symbol": "BIL",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-01",
+    "filled": 0.0,
+    "id": "ab-20261201-slot8-028f07-DBC-bw",
+    "qty": 16.0,
+    "symbol": "DBC",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-01",
+    "filled": 0.0,
+    "id": "ab-20261201-slot8-028f07-EFA-sw",
+    "qty": 732.0,
+    "symbol": "EFA",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-01",
+    "filled": 95.0,
+    "id": "ab-20261201-slot8-028f07-SPY-sw",
+    "qty": 109.0,
+    "symbol": "SPY",
+    "tif": "opg"
    }
   ]
  },
@@ -271,6 +303,56 @@
    "symbol": "SPY",
    "taf": 0.0,
    "total": 1.35
+  },
+  {
+   "date": "2026-12-01",
+   "id": "ab-20261201-slot8-028f07-EFA-sf",
+   "price": 101.092,
+   "qty": 0.710493,
+   "sec": 0.01,
+   "symbol": "EFA",
+   "taf": 0.0,
+   "total": 0.01
+  },
+  {
+   "date": "2026-12-01",
+   "id": "ab-20261201-slot8-028f07-EFA-sp",
+   "price": 100.99,
+   "qty": 732.0,
+   "sec": 1.53,
+   "symbol": "EFA",
+   "taf": 0.0,
+   "total": 1.53
+  },
+  {
+   "date": "2026-12-01",
+   "id": "ab-20261201-slot8-028f07-SPY-sf",
+   "price": 735.5240000000001,
+   "qty": 0.002807,
+   "sec": 0.01,
+   "symbol": "SPY",
+   "taf": 0.0,
+   "total": 0.01
+  },
+  {
+   "date": "2026-12-01",
+   "id": "ab-20261201-slot8-028f07-SPY-sp",
+   "price": 735.918632,
+   "qty": 13.901344,
+   "sec": 0.22,
+   "symbol": "SPY",
+   "taf": 0.0,
+   "total": 0.22
+  },
+  {
+   "date": "2026-12-01",
+   "id": "ab-20261201-slot8-028f07-SPY-sw",
+   "price": 736.1199999999999,
+   "qty": 95.0,
+   "sec": 1.45,
+   "symbol": "SPY",
+   "taf": 0.0,
+   "total": 1.45
   }
  ],
  "notes": [],
@@ -435,6 +517,22 @@
    "fees": 5.51,
    "raw": 968949.27,
    "split_value": 0.0
+  },
+  "2026-11-30": {
+   "adjusted": 970543.92,
+   "ca_adjusted": 970549.43,
+   "dividends": 0,
+   "fees": 5.51,
+   "raw": 970549.43,
+   "split_value": 0.0
+  },
+  "2026-12-01": {
+   "adjusted": 972449.57,
+   "ca_adjusted": 972458.3,
+   "dividends": 0,
+   "fees": 8.73,
+   "raw": 972458.3,
+   "split_value": 0.0
   }
  },
  "slot": "slot8",
@@ -442,14 +540,14 @@
  "splits": [],
  "strategy": "core_portfolio",
  "totals": {
-  "adjusted_return": -0.03105624,
-  "ca_adjusted_return": -0.03105073,
-  "days": 19,
+  "adjusted_return": -0.02755043,
+  "ca_adjusted_return": -0.0275417,
+  "days": 21,
   "dividends": 0,
   "dividends_unknown": 0,
-  "end": "2026-11-27",
-  "fees": 5.51,
-  "raw_return": -0.03105073,
+  "end": "2026-12-01",
+  "fees": 8.73,
+  "raw_return": -0.0275417,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-10-30"
