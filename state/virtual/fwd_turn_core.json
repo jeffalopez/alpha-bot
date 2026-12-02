@@ -1,0 +1,53 @@
+{
+ "decisions": [],
+ "initial_equity": 100000.0,
+ "inputs": [],
+ "last_decision_date": null,
+ "last_target": null,
+ "lookback": 1260,
+ "name": "fwd_turn_core",
+ "params": {
+  "cash_symbol": "BIL",
+  "turn_alphas": {
+   "DBC": [
+    0.653021,
+    1.0
+   ],
+   "EFA": [
+    0.55457,
+    0.523927
+   ],
+   "GLD": [
+    0.0,
+    1.0
+   ],
+   "IEF": [
+    0.061276,
+    0.332705
+   ],
+   "SPY": [
+    0.0,
+    0.0
+   ],
+   "TLT": [
+    0.147444,
+    1.0
+   ]
+  }
+ },
+ "slippage_bps": 5.0,
+ "start": "2026-12-31",
+ "strategy": "core_turn",
+ "symbols": [
+  "SPY",
+  "EFA",
+  "IEF",
+  "TLT",
+  "GLD",
+  "DBC",
+  "BIL"
+ ],
+ "through": "2026-12-01",
+ "version": 1,
+ "waiting": null
+}

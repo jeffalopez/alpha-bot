@@ -1,0 +1,47 @@
+{
+ "decisions": [],
+ "initial_equity": 100000.0,
+ "inputs": [],
+ "last_decision_date": null,
+ "last_target": null,
+ "lookback": 1400,
+ "name": "fwd_lean_sb3",
+ "params": {
+  "cash_symbol": "BIL",
+  "funds": {
+   "GLD": [
+    "UGL",
+    2
+   ],
+   "SPY": [
+    "UPRO",
+    3
+   ],
+   "TLT": [
+    "TMF",
+    3
+   ]
+  },
+  "gold_share": 0.2,
+  "scv_symbol": "AVUV"
+ },
+ "slippage_bps": 5.0,
+ "start": "2026-12-31",
+ "strategy": "superbot_growth",
+ "symbols": [
+  "SPY",
+  "EFA",
+  "IEF",
+  "TLT",
+  "GLD",
+  "DBC",
+  "BIL",
+  "AVUV",
+  "UPRO",
+  "TMF",
+  "UGL"
+ ],
+ "through": "2026-12-01",
+ "version": 1,
+ "waiting": null
+}

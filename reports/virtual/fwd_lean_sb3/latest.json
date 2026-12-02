@@ -1,0 +1,18 @@
+{
+ "generated_at": "2026-12-02T06:24:25-05:00",
+ "kind": "strategy",
+ "last_decision_date": null,
+ "last_target": null,
+ "metrics": {
+  "days": 0,
+  "equity": null,
+  "first": null,
+  "last": null
+ },
+ "name": "fwd_lean_sb3",
+ "start": "2026-12-31",
+ "strategy": "superbot_growth",
+ "through": "2026-12-01",
+ "trades": 0,
+ "waiting": null
+}

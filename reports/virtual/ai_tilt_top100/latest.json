@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-12-01T08:30:23-05:00",
+ "generated_at": "2026-12-02T06:24:28-05:00",
  "kind": "strategy",
- "last_decision_date": "2026-11-30",
+ "last_decision_date": "2026-12-01",
  "last_target": {
   "decision_date": "2026-11-30",
   "fill_date": "2026-12-01",
@@ -109,22 +109,22 @@
   }
  },
  "metrics": {
-  "days": 20,
-  "equity": 95973.88072758392,
-  "excess_vs_spy": -0.010091288526839048,
+  "days": 21,
+  "equity": 96751.59700983239,
+  "excess_vs_spy": -0.010425595560914824,
   "first": "2026-10-30",
-  "last": "2026-11-30",
-  "max_drawdown": -0.10749914046352893,
-  "return": -0.040261192724160844,
-  "sharpe": -1.278468401038324,
+  "last": "2026-12-01",
+  "max_drawdown": -0.10749861684647344,
+  "return": -0.03248402990167609,
+  "sharpe": -0.9651982721695491,
   "spy_max_drawdown": -0.10041600918089233,
-  "spy_return": -0.030169904197321795,
-  "vol_annualized": 0.35717144612872137
+  "spy_return": -0.022058434340761268,
+  "vol_annualized": 0.3498205588997653
  },
  "name": "ai_tilt_top100",
  "start": "2026-10-30",
  "strategy": "ai_tilt_top100",
- "through": "2026-11-30",
+ "through": "2026-12-01",
  "trades": 2,
  "waiting": null
 }

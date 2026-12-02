@@ -13,7 +13,7 @@
  ],
  "initial_equity": 100000.0,
  "inputs": [],
- "last_decision_date": "2026-11-30",
+ "last_decision_date": "2026-12-01",
  "last_target": {
   "decision_date": "2026-11-30",
   "fill_date": "2026-12-01",
@@ -34,7 +34,7 @@
   "QQQ",
   "BIL"
  ],
- "through": "2026-11-30",
+ "through": "2026-12-01",
  "version": 1,
  "waiting": null
 }
