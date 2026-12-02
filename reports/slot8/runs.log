@@ -35,3 +35,4 @@
 2026-11-30T08:07:09-05:00 core_portfolio execute ok: fill 2026-11-30, 0 orders, reason=None run=46425032036
 2026-12-01T08:07:29-05:00 core_portfolio execute ok: fill 2026-12-01, 6 orders, reason=rebalance_day run=46652865031
 2026-12-02T06:22:15-05:00 core_portfolio execute ok: fill 2026-12-02, 0 orders, reason=None run=46870400982
+2026-12-02T09:44:34-05:00 core_portfolio execute noop: 09:44 ET is outside the OPG submission window [06:00, 09:25) run=46905905225
