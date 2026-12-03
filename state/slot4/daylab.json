@@ -109,6 +109,9 @@
    "am": 102747.91,
    "pm": 102717.61,
    "repair": 102718.71
+  },
+  "2026-12-03": {
+   "am": 102358.83
   }
  },
  "events": [
@@ -2851,10 +2854,14 @@
    "tif": "day"
   },
   {
+   "auction_kind": "open",
+   "auction_px": 665.46,
    "cid": "ab-20261202-slot4-c028b6-QQQ-so12011",
+   "cost_bps": -10.819583446035619,
    "fill_px": 666.18,
    "filled_at": "2026-12-02T14:30:10.811050+00:00",
    "filled_qty": 7.0,
+   "gap_bps": 10.819583446035619,
    "kind": "exit",
    "late": false,
    "lot": "ab-20261201-slot4-c028b6-QQQ-bcls",
@@ -2870,10 +2877,14 @@
    "tif": "opg"
   },
   {
+   "auction_kind": "open",
+   "auction_px": 665.46,
    "cid": "ab-20261202-slot4-c028b6-QQQ-sm12012",
+   "cost_bps": 15.997881164909744,
    "fill_px": 664.395405,
    "filled_at": "2026-12-02T14:44:15.297652+00:00",
    "filled_qty": 37.0,
+   "gap_bps": -15.997881164909744,
    "kind": "exit",
    "late": true,
    "lot": "ab-20261201-slot4-c028b6-QQQ-bcls",
@@ -2889,12 +2900,16 @@
    "tif": "day"
   },
   {
+   "auction_kind": "close",
+   "auction_px": 666.26,
    "cid": "ab-20261202-slot4-c028b6-QQQ-bcls",
    "close_style": "day_limit_late",
+   "cost_bps": 33.770600066040934,
    "decision_time": "2026-12-02T15:31-05:00",
-   "fill_px": null,
-   "filled_at": null,
-   "filled_qty": 0.0,
+   "fill_px": 668.51,
+   "filled_at": "2026-12-02T20:50:05.188380+00:00",
+   "filled_qty": 44.0,
+   "gap_bps": 33.770600066040934,
    "kind": "entry",
    "limit_price": 671.5,
    "limit_ref": "2026-12-02T15:49-05:00",
@@ -2906,15 +2921,34 @@
    "session": "2026-12-02",
    "side": "buy",
    "sleeve": "l2_qqq",
-   "status": "accepted",
+   "status": "filled",
    "submitted": true,
    "submitted_at": "2026-12-02T15:50:02-05:00",
    "symbol": "QQQ",
    "tif": "day"
+  },
+  {
+   "cid": "ab-20261203-slot4-c028b6-QQQ-so12021",
+   "fill_px": null,
+   "filled_at": null,
+   "filled_qty": 0.0,
+   "kind": "exit",
+   "late": false,
+   "lot": "ab-20261202-slot4-c028b6-QQQ-bcls",
+   "order_id": "31b60bc9-3a25-4b33-ad2f-e64ae1a98238",
+   "qty": 44.0,
+   "session": "2026-12-03",
+   "side": "sell",
+   "sleeve": "l2_qqq",
+   "status": "new",
+   "submitted": true,
+   "submitted_at": "2026-12-03T08:08:14-05:00",
+   "symbol": "QQQ",
+   "tif": "opg"
   }
  ],
  "params": {},
- "runs": 89,
+ "runs": 90,
  "sessions": {
   "2026-11-02": {
    "decision": {
