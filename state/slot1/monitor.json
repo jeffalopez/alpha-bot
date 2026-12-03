@@ -4,11 +4,11 @@
    "check": "model_vol",
    "clean_checks": 0,
    "clear_after": 1,
-   "consecutive": 3,
-   "detail": "realized vol 25.0% > 1.5\u00d7 target 16%",
+   "consecutive": 4,
+   "detail": "realized vol 24.2% > 1.5\u00d7 target 16%",
    "evidence": {
     "model_vol": {
-     "realized": 0.24981768787366018,
+     "realized": 0.24169366719874869,
      "target": 0.16,
      "window": 20
     }
@@ -29,13 +29,18 @@
      "day": "2026-12-02",
      "detail": "realized vol 25.0% > 1.5\u00d7 target 16%",
      "tier": "LOG"
+    },
+    {
+     "day": "2026-12-03",
+     "detail": "realized vol 24.2% > 1.5\u00d7 target 16%",
+     "tier": "LOG"
     }
    ],
    "id": "model_vol",
-   "last_eval": "2026-12-02",
-   "last_seen": "2026-12-02",
-   "occurrences": 3,
-   "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy spy_voltarget --today 2026-12-02 --no-broker --dry-run",
+   "last_eval": "2026-12-03",
+   "last_seen": "2026-12-03",
+   "occurrences": 4,
+   "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy spy_voltarget --today 2026-12-03 --no-broker --dry-run",
    "self_heal": [],
    "status": "open",
    "suggested_cause": "Model drift (vol estimate lagging a regime change) or wrong exposure. Model metrics never halt trading; review at the quarterly review.",
@@ -240,9 +245,18 @@
     "model_vol"
    ],
    "tier": "LOG"
+  },
+  {
+   "classification": "ok",
+   "day": "2026-12-03",
+   "health": "yellow",
+   "open": [
+    "model_vol"
+   ],
+   "tier": "LOG"
   }
  ],
- "last_check": "2026-12-02T11:57:06-05:00",
- "last_session_checked": "2026-11-30",
+ "last_check": "2026-12-03T16:06:17-05:00",
+ "last_session_checked": "2026-12-03",
  "version": 1
 }
