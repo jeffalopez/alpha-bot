@@ -1,0 +1,33 @@
+{
+ "check": "turnover_mismatch",
+ "clean_checks": 0,
+ "clear_after": 1,
+ "consecutive": 1,
+ "detail": "2026-12-02: traded 27.4% of equity vs planned 34.6% (ratio 0.79)",
+ "evidence": {
+  "turnover": {
+   "fill_date": "2026-12-02",
+   "planned": 0.3455103110910762,
+   "ratio": 0.7925418499257523,
+   "realized": 0.2738313811205437
+  }
+ },
+ "first_seen": "2026-12-03",
+ "history": [
+  {
+   "day": "2026-12-03",
+   "detail": "2026-12-02: traded 27.4% of equity vs planned 34.6% (ratio 0.79)",
+   "tier": "LOG"
+  }
+ ],
+ "id": "turnover_mismatch",
+ "last_eval": "2026-12-03",
+ "last_seen": "2026-12-03",
+ "occurrences": 1,
+ "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy smallmid_composite --today 2026-12-03 --no-broker --dry-run",
+ "self_heal": [],
+ "status": "open",
+ "suggested_cause": "Partial fills, rejections, or whole-share rounding.",
+ "tier": "LOG",
+ "title": "Traded amount differs from the plan"
+}

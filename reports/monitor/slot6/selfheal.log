@@ -17,3 +17,4 @@
 2026-11-20T16:47:19-05:00 slot6/smallmid_composite alert_resolve: tracking_gap [LOG] clean for 1 consecutive check(s) run=44823240675
 2026-11-23T16:47:49-05:00 slot6/smallmid_composite alert_resolve: engine_alerts [LOG] clean for 1 consecutive check(s) run=45273031125
 2026-12-02T11:57:33-05:00 slot6/smallmid_composite alert_open: tracking_gap [LOG] tracking error 5.24%/yr > 2% over 20 days run=46930008304
+2026-12-03T16:06:35-05:00 slot6/smallmid_composite alert_open: turnover_mismatch [LOG] 2026-12-02: traded 27.4% of equity vs planned 34.6% (ratio 0.79) run=47202885968
