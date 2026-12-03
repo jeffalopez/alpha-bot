@@ -42,3 +42,4 @@
 2026-12-02T06:22:27-05:00 spy_voltarget execute ok: fill 2026-12-02, 0 orders, reason=None run=46870400982
 2026-12-02T09:44:10-05:00 spy_voltarget execute noop: 09:44 ET is outside the OPG submission window [06:00, 09:25) run=46905905225
 2026-12-03T08:07:57-05:00 spy_voltarget execute ok: fill 2026-12-03, 0 orders, reason=None run=47112437099
+2026-12-03T09:44:35-05:00 spy_voltarget execute noop: 09:44 ET is outside the OPG submission window [06:00, 09:25) run=47130040685
