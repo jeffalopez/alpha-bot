@@ -1,331 +1,11 @@
 {
- "as_of": "2026-12-02",
+ "as_of": "2026-12-03",
  "auction": {
-  "auction_orders": 60,
-  "expired": 60,
-  "expired_partial": 2,
-  "expired_zero_fill": 58,
+  "auction_orders": 100,
+  "expired": 100,
+  "expired_partial": 5,
+  "expired_zero_fill": 95,
   "orders": [
-   {
-    "date": "2026-11-02",
-    "filled": 0.0,
-    "id": "ab-20261102-slot3-6b7c49-DKNG-bw",
-    "qty": 936.0,
-    "symbol": "DKNG",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-11-02",
-    "filled": 0.0,
-    "id": "ab-20261102-slot3-6b7c49-DLTR-bw",
-    "qty": 145.0,
-    "symbol": "DLTR",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-11-02",
-    "filled": 0.0,
-    "id": "ab-20261102-slot3-6b7c49-DPZ-bw",
-    "qty": 62.0,
-    "symbol": "DPZ",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-11-02",
-    "filled": 0.0,
-    "id": "ab-20261102-slot3-6b7c49-DT-bw",
-    "qty": 339.0,
-    "symbol": "DT",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-11-02",
-    "filled": 0.0,
-    "id": "ab-20261102-slot3-6b7c49-DXCM-bw",
-    "qty": 237.0,
-    "symbol": "DXCM",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-11-02",
-    "filled": 0.0,
-    "id": "ab-20261102-slot3-6b7c49-EAT-bw",
-    "qty": 92.0,
-    "symbol": "EAT",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-11-02",
-    "filled": 0.0,
-    "id": "ab-20261102-slot3-6b7c49-EL-bw",
-    "qty": 179.0,
-    "symbol": "EL",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-11-02",
-    "filled": 0.0,
-    "id": "ab-20261102-slot3-6b7c49-EOG-bw",
-    "qty": 117.0,
-    "symbol": "EOG",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-11-02",
-    "filled": 0.0,
-    "id": "ab-20261102-slot3-6b7c49-ETSY-bw",
-    "qty": 219.0,
-    "symbol": "ETSY",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-11-02",
-    "filled": 0.0,
-    "id": "ab-20261102-slot3-6b7c49-EXE-bw",
-    "qty": 215.0,
-    "symbol": "EXE",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-11-02",
-    "filled": 0.0,
-    "id": "ab-20261102-slot3-6b7c49-EXPE-bw",
-    "qty": 68.0,
-    "symbol": "EXPE",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-11-02",
-    "filled": 0.0,
-    "id": "ab-20261102-slot3-6b7c49-FANG-bw",
-    "qty": 92.0,
-    "symbol": "FANG",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-11-02",
-    "filled": 0.0,
-    "id": "ab-20261102-slot3-6b7c49-FICO-bw",
-    "qty": 26.0,
-    "symbol": "FICO",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-11-02",
-    "filled": 0.0,
-    "id": "ab-20261102-slot3-6b7c49-FTNT-bw",
-    "qty": 143.0,
-    "symbol": "FTNT",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-11-02",
-    "filled": 0.0,
-    "id": "ab-20261102-slot3-6b7c49-GM-bw",
-    "qty": 223.0,
-    "symbol": "GM",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-11-02",
-    "filled": 0.0,
-    "id": "ab-20261102-slot3-6b7c49-HALO-bw",
-    "qty": 149.0,
-    "symbol": "HALO",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-11-02",
-    "filled": 0.0,
-    "id": "ab-20261102-slot3-6b7c49-HCA-bw",
-    "qty": 40.0,
-    "symbol": "HCA",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-11-02",
-    "filled": 0.0,
-    "id": "ab-20261102-slot3-6b7c49-HIMS-bw",
-    "qty": 707.0,
-    "symbol": "HIMS",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-11-02",
-    "filled": 0.0,
-    "id": "ab-20261102-slot3-6b7c49-HUBS-bw",
-    "qty": 83.0,
-    "symbol": "HUBS",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-11-02",
-    "filled": 0.0,
-    "id": "ab-20261102-slot3-6b7c49-IDXX-bw",
-    "qty": 34.0,
-    "symbol": "IDXX",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-11-02",
-    "filled": 0.0,
-    "id": "ab-20261102-slot3-6b7c49-INTU-bw",
-    "qty": 57.0,
-    "symbol": "INTU",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-11-02",
-    "filled": 0.0,
-    "id": "ab-20261102-slot3-6b7c49-JBHT-bw",
-    "qty": 88.0,
-    "symbol": "JBHT",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-11-02",
-    "filled": 0.0,
-    "id": "ab-20261102-slot3-6b7c49-KR-bw",
-    "qty": 293.0,
-    "symbol": "KR",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-11-02",
-    "filled": 0.0,
-    "id": "ab-20261102-slot3-6b7c49-LULU-bw",
-    "qty": 182.0,
-    "symbol": "LULU",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-11-02",
-    "filled": 0.0,
-    "id": "ab-20261102-slot3-6b7c49-MDB-bw",
-    "qty": 55.0,
-    "symbol": "MDB",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-11-02",
-    "filled": 0.0,
-    "id": "ab-20261102-slot3-6b7c49-META-bw",
-    "qty": 31.0,
-    "symbol": "META",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-11-02",
-    "filled": 0.0,
-    "id": "ab-20261102-slot3-6b7c49-NET-bw",
-    "qty": 69.0,
-    "symbol": "NET",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-11-02",
-    "filled": 0.0,
-    "id": "ab-20261102-slot3-6b7c49-PINS-bw",
-    "qty": 1011.0,
-    "symbol": "PINS",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-11-02",
-    "filled": 0.0,
-    "id": "ab-20261102-slot3-6b7c49-QCOM-bw",
-    "qty": 118.0,
-    "symbol": "QCOM",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-11-02",
-    "filled": 0.0,
-    "id": "ab-20261102-slot3-6b7c49-RBRK-bw",
-    "qty": 157.0,
-    "symbol": "RBRK",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-11-02",
-    "filled": 0.0,
-    "id": "ab-20261102-slot3-6b7c49-RDDT-bw",
-    "qty": 212.0,
-    "symbol": "RDDT",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-11-02",
-    "filled": 0.0,
-    "id": "ab-20261102-slot3-6b7c49-TEAM-bw",
-    "qty": 101.0,
-    "symbol": "TEAM",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-11-02",
-    "filled": 0.0,
-    "id": "ab-20261102-slot3-6b7c49-TMUS-bw",
-    "qty": 124.0,
-    "symbol": "TMUS",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-11-02",
-    "filled": 0.0,
-    "id": "ab-20261102-slot3-6b7c49-TOST-bw",
-    "qty": 618.0,
-    "symbol": "TOST",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-11-02",
-    "filled": 0.0,
-    "id": "ab-20261102-slot3-6b7c49-TPR-bw",
-    "qty": 168.0,
-    "symbol": "TPR",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-11-02",
-    "filled": 0.0,
-    "id": "ab-20261102-slot3-6b7c49-TTD-bw",
-    "qty": 1594.0,
-    "symbol": "TTD",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-11-02",
-    "filled": 0.0,
-    "id": "ab-20261102-slot3-6b7c49-ULTA-bw",
-    "qty": 29.0,
-    "symbol": "ULTA",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-11-02",
-    "filled": 0.0,
-    "id": "ab-20261102-slot3-6b7c49-W-bw",
-    "qty": 168.0,
-    "symbol": "W",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-11-02",
-    "filled": 0.0,
-    "id": "ab-20261102-slot3-6b7c49-WMT-bw",
-    "qty": 158.0,
-    "symbol": "WMT",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-11-02",
-    "filled": 0.0,
-    "id": "ab-20261102-slot3-6b7c49-WSM-bw",
-    "qty": 77.0,
-    "symbol": "WSM",
-    "tif": "opg"
-   },
    {
     "date": "2026-11-03",
     "filled": 0.0,
@@ -405,6 +85,326 @@
     "qty": 75.0,
     "symbol": "WSM",
     "tif": "opg"
+   },
+   {
+    "date": "2026-12-02",
+    "filled": 16.0,
+    "id": "ab-20261202-slot3-6b7c49-BBY-sw",
+    "qty": 18.0,
+    "symbol": "BBY",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-02",
+    "filled": 42.0,
+    "id": "ab-20261202-slot3-6b7c49-CMG-sw",
+    "qty": 95.0,
+    "symbol": "CMG",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-02",
+    "filled": 0.0,
+    "id": "ab-20261202-slot3-6b7c49-DDOG-bw",
+    "qty": 3.0,
+    "symbol": "DDOG",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-02",
+    "filled": 0.0,
+    "id": "ab-20261202-slot3-6b7c49-DKNG-bw",
+    "qty": 36.0,
+    "symbol": "DKNG",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-02",
+    "filled": 0.0,
+    "id": "ab-20261202-slot3-6b7c49-DPZ-sw",
+    "qty": 7.0,
+    "symbol": "DPZ",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-02",
+    "filled": 0.0,
+    "id": "ab-20261202-slot3-6b7c49-DT-bw",
+    "qty": 12.0,
+    "symbol": "DT",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-02",
+    "filled": 0.0,
+    "id": "ab-20261202-slot3-6b7c49-EXPE-bw",
+    "qty": 2.0,
+    "symbol": "EXPE",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-02",
+    "filled": 0.0,
+    "id": "ab-20261202-slot3-6b7c49-FANG-bw",
+    "qty": 1.0,
+    "symbol": "FANG",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-02",
+    "filled": 0.0,
+    "id": "ab-20261202-slot3-6b7c49-FIG-bw",
+    "qty": 219.0,
+    "symbol": "FIG",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-02",
+    "filled": 0.0,
+    "id": "ab-20261202-slot3-6b7c49-HALO-sw",
+    "qty": 149.0,
+    "symbol": "HALO",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-02",
+    "filled": 0.0,
+    "id": "ab-20261202-slot3-6b7c49-HIMS-bw",
+    "qty": 105.0,
+    "symbol": "HIMS",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-02",
+    "filled": 0.0,
+    "id": "ab-20261202-slot3-6b7c49-HUBS-bw",
+    "qty": 2.0,
+    "symbol": "HUBS",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-02",
+    "filled": 0.0,
+    "id": "ab-20261202-slot3-6b7c49-IDXX-sw",
+    "qty": 29.0,
+    "symbol": "IDXX",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-02",
+    "filled": 0.0,
+    "id": "ab-20261202-slot3-6b7c49-INTU-bw",
+    "qty": 2.0,
+    "symbol": "INTU",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-02",
+    "filled": 80.0,
+    "id": "ab-20261202-slot3-6b7c49-JBHT-sw",
+    "qty": 88.0,
+    "symbol": "JBHT",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-02",
+    "filled": 0.0,
+    "id": "ab-20261202-slot3-6b7c49-LUV-bw",
+    "qty": 82.0,
+    "symbol": "LUV",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-02",
+    "filled": 0.0,
+    "id": "ab-20261202-slot3-6b7c49-LVS-bw",
+    "qty": 101.0,
+    "symbol": "LVS",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-02",
+    "filled": 0.0,
+    "id": "ab-20261202-slot3-6b7c49-MDB-sw",
+    "qty": 55.0,
+    "symbol": "MDB",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-02",
+    "filled": 0.0,
+    "id": "ab-20261202-slot3-6b7c49-NET-sw",
+    "qty": 69.0,
+    "symbol": "NET",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-02",
+    "filled": 0.0,
+    "id": "ab-20261202-slot3-6b7c49-NTAP-bw",
+    "qty": 21.0,
+    "symbol": "NTAP",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-02",
+    "filled": 0.0,
+    "id": "ab-20261202-slot3-6b7c49-QCOM-sw",
+    "qty": 118.0,
+    "symbol": "QCOM",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-02",
+    "filled": 0.0,
+    "id": "ab-20261202-slot3-6b7c49-RBRK-bw",
+    "qty": 6.0,
+    "symbol": "RBRK",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-02",
+    "filled": 0.0,
+    "id": "ab-20261202-slot3-6b7c49-TEAM-bw",
+    "qty": 5.0,
+    "symbol": "TEAM",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-02",
+    "filled": 0.0,
+    "id": "ab-20261202-slot3-6b7c49-TMUS-sw",
+    "qty": 11.0,
+    "symbol": "TMUS",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-02",
+    "filled": 0.0,
+    "id": "ab-20261202-slot3-6b7c49-TPR-sw",
+    "qty": 23.0,
+    "symbol": "TPR",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-02",
+    "filled": 0.0,
+    "id": "ab-20261202-slot3-6b7c49-TTD-sw",
+    "qty": 297.0,
+    "symbol": "TTD",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-02",
+    "filled": 0.0,
+    "id": "ab-20261202-slot3-6b7c49-VRSN-bw",
+    "qty": 11.0,
+    "symbol": "VRSN",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-02",
+    "filled": 0.0,
+    "id": "ab-20261202-slot3-6b7c49-W-bw",
+    "qty": 4.0,
+    "symbol": "W",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-02",
+    "filled": 0.0,
+    "id": "ab-20261202-slot3-6b7c49-WSM-bw",
+    "qty": 4.0,
+    "symbol": "WSM",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-02",
+    "filled": 0.0,
+    "id": "ab-20261202-slot3-6b7c49-XOM-bw",
+    "qty": 23.0,
+    "symbol": "XOM",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-03",
+    "filled": 0.0,
+    "id": "ab-20261203-slot3-6b7c49-DLTR-sw",
+    "qty": 15.0,
+    "symbol": "DLTR",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-03",
+    "filled": 0.0,
+    "id": "ab-20261203-slot3-6b7c49-EXPE-bw",
+    "qty": 1.0,
+    "symbol": "EXPE",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-03",
+    "filled": 0.0,
+    "id": "ab-20261203-slot3-6b7c49-FIG-bw",
+    "qty": 23.0,
+    "symbol": "FIG",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-03",
+    "filled": 0.0,
+    "id": "ab-20261203-slot3-6b7c49-FTNT-sw",
+    "qty": 13.0,
+    "symbol": "FTNT",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-03",
+    "filled": 0.0,
+    "id": "ab-20261203-slot3-6b7c49-INTU-bw",
+    "qty": 1.0,
+    "symbol": "INTU",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-03",
+    "filled": 0.0,
+    "id": "ab-20261203-slot3-6b7c49-LUV-bw",
+    "qty": 10.0,
+    "symbol": "LUV",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-03",
+    "filled": 0.0,
+    "id": "ab-20261203-slot3-6b7c49-MDB-sw",
+    "qty": 55.0,
+    "symbol": "MDB",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-03",
+    "filled": 0.0,
+    "id": "ab-20261203-slot3-6b7c49-NTAP-bw",
+    "qty": 3.0,
+    "symbol": "NTAP",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-03",
+    "filled": 0.0,
+    "id": "ab-20261203-slot3-6b7c49-TEAM-bw",
+    "qty": 4.0,
+    "symbol": "TEAM",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-03",
+    "filled": 0.0,
+    "id": "ab-20261203-slot3-6b7c49-XOM-bw",
+    "qty": 2.0,
+    "symbol": "XOM",
+    "tif": "opg"
    }
   ]
  },
@@ -466,7 +466,128 @@
    "symbol": "EL"
   }
  ],
- "fees": [],
+ "fees": [
+  {
+   "date": "2026-12-02",
+   "id": "ab-20261202-slot3-6b7c49-BBY-sw",
+   "price": 102.15,
+   "qty": 16.0,
+   "sec": 0.04,
+   "symbol": "BBY",
+   "taf": 0.0,
+   "total": 0.04
+  },
+  {
+   "date": "2026-12-02",
+   "id": "ab-20261202-slot3-6b7c49-CMG-sp",
+   "price": 38.45,
+   "qty": 53.0,
+   "sec": 0.05,
+   "symbol": "CMG",
+   "taf": 0.0,
+   "total": 0.05
+  },
+  {
+   "date": "2026-12-02",
+   "id": "ab-20261202-slot3-6b7c49-CMG-sw",
+   "price": 38.1,
+   "qty": 42.0,
+   "sec": 0.04,
+   "symbol": "CMG",
+   "taf": 0.0,
+   "total": 0.04
+  },
+  {
+   "date": "2026-12-02",
+   "id": "ab-20261202-slot3-6b7c49-DPZ-sp",
+   "price": 346.54,
+   "qty": 7.0,
+   "sec": 0.05,
+   "symbol": "DPZ",
+   "taf": 0.0,
+   "total": 0.05
+  },
+  {
+   "date": "2026-12-02",
+   "id": "ab-20261202-slot3-6b7c49-HALO-sp",
+   "price": 93.88,
+   "qty": 149.0,
+   "sec": 0.29,
+   "symbol": "HALO",
+   "taf": 0.0,
+   "total": 0.29
+  },
+  {
+   "date": "2026-12-02",
+   "id": "ab-20261202-slot3-6b7c49-IDXX-sp",
+   "price": 715.69,
+   "qty": 29.0,
+   "sec": 0.43,
+   "symbol": "IDXX",
+   "taf": 0.0,
+   "total": 0.43
+  },
+  {
+   "date": "2026-12-02",
+   "id": "ab-20261202-slot3-6b7c49-JBHT-sp",
+   "price": 240.35,
+   "qty": 8.0,
+   "sec": 0.04,
+   "symbol": "JBHT",
+   "taf": 0.0,
+   "total": 0.04
+  },
+  {
+   "date": "2026-12-02",
+   "id": "ab-20261202-slot3-6b7c49-JBHT-sw",
+   "price": 237.0,
+   "qty": 80.0,
+   "sec": 0.4,
+   "symbol": "JBHT",
+   "taf": 0.0,
+   "total": 0.4
+  },
+  {
+   "date": "2026-12-02",
+   "id": "ab-20261202-slot3-6b7c49-QCOM-sp",
+   "price": 167.29178,
+   "qty": 118.0,
+   "sec": 0.41,
+   "symbol": "QCOM",
+   "taf": 0.0,
+   "total": 0.41
+  },
+  {
+   "date": "2026-12-02",
+   "id": "ab-20261202-slot3-6b7c49-TMUS-sp",
+   "price": 171.09,
+   "qty": 11.0,
+   "sec": 0.04,
+   "symbol": "TMUS",
+   "taf": 0.0,
+   "total": 0.04
+  },
+  {
+   "date": "2026-12-02",
+   "id": "ab-20261202-slot3-6b7c49-TPR-sp",
+   "price": 131.362174,
+   "qty": 23.0,
+   "sec": 0.07,
+   "symbol": "TPR",
+   "taf": 0.0,
+   "total": 0.07
+  },
+  {
+   "date": "2026-12-02",
+   "id": "ab-20261202-slot3-6b7c49-TTD-sp",
+   "price": 15.171413,
+   "qty": 297.0,
+   "sec": 0.1,
+   "symbol": "TTD",
+   "taf": 0.0,
+   "total": 0.1
+  }
+ ],
  "notes": [],
  "role": "learning_largecap",
  "series": {
@@ -637,6 +758,14 @@
    "fees": 0,
    "raw": 968690.11,
    "split_value": 0.0
+  },
+  "2026-12-02": {
+   "adjusted": 967047.2,
+   "ca_adjusted": 967049.16,
+   "dividends": 624.98,
+   "fees": 1.96,
+   "raw": 966424.18,
+   "split_value": 0.0
   }
  },
  "slot": "slot3",
@@ -644,14 +773,14 @@
  "splits": [],
  "strategy": "quality_core",
  "totals": {
-  "adjusted_return": -0.03068491,
-  "ca_adjusted_return": -0.03068491,
-  "days": 20,
+  "adjusted_return": -0.0329528,
+  "ca_adjusted_return": -0.03295084,
+  "days": 21,
   "dividends": 624.98,
   "dividends_unknown": 0,
-  "end": "2026-12-01",
-  "fees": 0,
-  "raw_return": -0.03130989,
+  "end": "2026-12-02",
+  "fees": 1.96,
+  "raw_return": -0.03357582,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-10-30"
