@@ -58,3 +58,4 @@ Every fill worse than 25 bps vs the official open must be explained in writing: 
 | 2026-11-30 | ab-20261130-slot2-d55571-WSM-sp | WSM | sell | 210.18 | 213.72 | 165.637 | 653.98 | **no** |
 | 2026-11-30 | ab-20261130-slot2-d55571-ZS-sp | ZS | sell | 246.98 | 244.73 | -91.938 | 607.465 | **no** |
 | 2026-11-30 | ab-20261130-slot2-d55571-ZTS-sp | ZTS | sell | 81.45 | 82.03 | 70.706 | 1044.822 | **no** |
+| 2026-12-02 | ab-20261202-slot2-d55571-GLD-bp | GLD | buy | 334.281431 | 333.945 | 10.074 | 316.621 | **no** |

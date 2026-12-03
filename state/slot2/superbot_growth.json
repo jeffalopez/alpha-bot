@@ -1,12 +1,12 @@
 {
  "alerts": [],
  "baseline": {
-  "as_of": "2026-12-02T06:22:41.355346-05:00",
+  "as_of": "2026-12-03T08:08:01.745378-05:00",
   "positions": {
    "AVUV": 673.368114,
-   "BIL": 2582.994494,
+   "BIL": 2665.695245,
    "DBC": 2352.197777,
-   "GLD": 971.519288,
+   "GLD": 992.694743,
    "SPY": 328.510122
   }
  },
@@ -76,14 +76,16 @@
  "equity_log": {
   "2026-11-27": 980134.58,
   "2026-11-30": 975604.39182131,
-  "2026-12-01": 976200.81136306
+  "2026-12-01": 976200.81136306,
+  "2026-12-02": 981212.79463794
  },
- "last_completed": "2026-12-02",
+ "last_completed": "2026-12-03",
  "last_target": {
   "bp_clipped": false,
-  "complete": false,
+  "complete": true,
   "decision_date": "2026-12-01",
   "fill_date": "2026-12-02",
+  "partial_only": false,
   "partial_repairs": 0,
   "postopen": {
    "at": "2026-12-02T09:44:21-05:00",
@@ -119,76 +121,8 @@
   "gold_share": 0.2,
   "scv_symbol": "AVUV"
  },
- "pending": {
-  "fill_date": "2026-12-02",
-  "orders": {
-   "ab-20261202-slot2-d55571-BIL-bf": {
-    "leg": "f",
-    "limit_price": 95.95,
-    "order_type": "limit",
-    "qty": 0.76796,
-    "side": "buy",
-    "symbol": "BIL",
-    "tif": "day"
-   },
-   "ab-20261202-slot2-d55571-BIL-bp": {
-    "current_price": 91.39500000000001,
-    "leg": "p",
-    "limit_price": 95.95,
-    "order_type": "limit",
-    "pass": "postopen",
-    "price_ref": "mid",
-    "prior_close": 91.39,
-    "qty": 81.932791,
-    "side": "buy",
-    "symbol": "BIL",
-    "tif": "day"
-   },
-   "ab-20261202-slot2-d55571-BIL-bw": {
-    "leg": "w",
-    "limit_price": 95.95,
-    "order_type": "limit",
-    "qty": 82.0,
-    "side": "buy",
-    "superseded_by": "ab-20261202-slot2-d55571-BIL-bp",
-    "symbol": "BIL",
-    "tif": "opg"
-   },
-   "ab-20261202-slot2-d55571-GLD-bf": {
-    "leg": "f",
-    "limit_price": 347.15,
-    "order_type": "limit",
-    "qty": 0.200484,
-    "side": "buy",
-    "symbol": "GLD",
-    "tif": "day"
-   },
-   "ab-20261202-slot2-d55571-GLD-bp": {
-    "current_price": 329.1,
-    "leg": "p",
-    "limit_price": 335.13,
-    "order_type": "limit",
-    "pass": "postopen",
-    "price_ref": "guard_last",
-    "prior_close": 330.62,
-    "qty": 13.974971,
-    "side": "buy",
-    "symbol": "GLD",
-    "tif": "day"
-   },
-   "ab-20261202-slot2-d55571-GLD-bw": {
-    "leg": "w",
-    "limit_price": 347.15,
-    "order_type": "limit",
-    "qty": 21.0,
-    "side": "buy",
-    "superseded_by": "ab-20261202-slot2-d55571-GLD-bp",
-    "symbol": "GLD",
-    "tif": "opg"
-   }
-  }
- },
- "runs": 3,
+ "pending": null,
+ "runs": 4,
  "shadow_fills": [
   {
    "client_order_id": "ab-20261130-slot2-d55571-ACN-sp",
@@ -1416,6 +1350,68 @@
    "slippage_bps": 212.11090283159928,
    "symbol": "UTHR",
    "tif": "day"
+  },
+  {
+   "client_order_id": "ab-20261202-slot2-d55571-BIL-bf",
+   "fill_date": "2026-12-02",
+   "fill_price": 91.398,
+   "notional": 70.19000808,
+   "open": 91.39,
+   "qty": 0.76796,
+   "side": "buy",
+   "slippage_bps": 0.8753692964225124,
+   "symbol": "BIL",
+   "tif": "day"
+  },
+  {
+   "client_order_id": "ab-20261202-slot2-d55571-BIL-bp",
+   "fill_date": "2026-12-02",
+   "fill_price": 91.4,
+   "notional": 7488.6570974,
+   "open": 91.39,
+   "pass": "postopen",
+   "qty": 81.932791,
+   "side": "buy",
+   "slippage_bps": 1.0942116205270302,
+   "symbol": "BIL",
+   "tif": "day"
+  },
+  {
+   "client_order_id": "ab-20261202-slot2-d55571-GLD-bf",
+   "fill_date": "2026-12-02",
+   "fill_price": 333.952,
+   "notional": 66.952032768,
+   "open": 333.945,
+   "qty": 0.200484,
+   "side": "buy",
+   "slippage_bps": 0.20961535582175728,
+   "symbol": "GLD",
+   "tif": "day"
+  },
+  {
+   "client_order_id": "ab-20261202-slot2-d55571-GLD-bp",
+   "fill_date": "2026-12-02",
+   "fill_price": 334.281431,
+   "notional": 4671.573304063501,
+   "open": 333.945,
+   "pass": "postopen",
+   "qty": 13.974971,
+   "side": "buy",
+   "slippage_bps": 10.074443396368427,
+   "symbol": "GLD",
+   "tif": "day"
+  },
+  {
+   "client_order_id": "ab-20261202-slot2-d55571-GLD-bw",
+   "fill_date": "2026-12-02",
+   "fill_price": 334.04,
+   "notional": 2338.28,
+   "open": 333.945,
+   "qty": 7.0,
+   "side": "buy",
+   "slippage_bps": 2.844779829014321,
+   "symbol": "GLD",
+   "tif": "opg"
   }
  ],
  "start": {
