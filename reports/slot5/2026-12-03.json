@@ -1,0 +1,216 @@
+{
+ "account": {
+  "account_number": "PA3TDVDQG",
+  "buying_power": 457136.81,
+  "cash": 7455.85,
+  "equity": 906817.78,
+  "last_equity": 911119.62330716
+ },
+ "alerts": [],
+ "checks": [
+  {
+   "action": "none",
+   "detail": "3 broker positions match expected",
+   "name": "reconciliation",
+   "ok": true,
+   "symbol": null
+  },
+  {
+   "action": "none",
+   "detail": "SPY current through 2026-12-02",
+   "name": "benchmark_data",
+   "ok": true,
+   "symbol": null
+  }
+ ],
+ "decision": {
+  "gross": 1.0,
+  "is_decision_day": false,
+  "last_decision": "2026-11-30",
+  "n_targets": 3,
+  "rebalance": "custom dates"
+ },
+ "decision_date": "2026-12-02",
+ "fill_date": "2026-12-03",
+ "generated_at": "2026-12-03T08:08:02-05:00",
+ "in_window": true,
+ "kill_switch": null,
+ "mode": "execute",
+ "monitor_hold": null,
+ "notes": [
+  "1 leg(s) of 2026-12-02 unfilled in the opening auction were completed by the post-open pass (paper OPG artifact)",
+  "not a rebalance day (custom dates; last decision 2026-11-30): holding"
+ ],
+ "now": "2026-12-03T08:08:02-05:00",
+ "order_policy": {
+  "collar_pct": 0.05,
+  "max_retries": 3,
+  "mode": "collar"
+ },
+ "orders": [],
+ "params": {
+  "cash_symbol": "BIL"
+ },
+ "performance": {
+  "assumed_slippage_bps": 5.0,
+  "equity": 906817.78,
+  "paper_return": -0.08888037669283999,
+  "risk_adjusted": {
+   "bench_sharpe": -0.6964370612427393,
+   "bench_sharpe_excess": -0.8400717367349874,
+   "days": 22,
+   "rf_source": "FRED DTB3",
+   "sharpe": -2.2588850050545504,
+   "sharpe_excess": -2.361569765619269
+  },
+  "shadow_fills_last": [
+   {
+    "client_order_id": "ab-20261202-slot5-69cbf9-BIL-bf",
+    "fill_date": "2026-12-02",
+    "fill_price": 91.398,
+    "notional": 85.970421168,
+    "open": 91.39,
+    "qty": 0.940616,
+    "side": "buy",
+    "slippage_bps": 0.8753692964225124,
+    "symbol": "BIL",
+    "tif": "day"
+   },
+   {
+    "client_order_id": "ab-20261202-slot5-69cbf9-BIL-bp",
+    "fill_date": "2026-12-02",
+    "fill_price": 91.4,
+    "notional": 6489.3971666,
+    "open": 91.39,
+    "pass": "postopen",
+    "qty": 70.999969,
+    "side": "buy",
+    "slippage_bps": 1.0942116205270302,
+    "symbol": "BIL",
+    "tif": "day"
+   }
+  ],
+  "shadow_slippage_all": {
+   "max_abs_bps": 229.21545667447086,
+   "mean_bps": 24.864997984785873,
+   "n": 22,
+   "weighted_bps": 8.106796333040345
+  },
+  "shadow_slippage_last": {
+   "max_abs_bps": 0.8753692964225124,
+   "mean_bps": 0.8753692964225124,
+   "n": 1,
+   "weighted_bps": 0.8753692964225124
+  },
+  "shadow_slippage_postopen": {
+   "max_abs_bps": 305.02392344497474,
+   "mean_bps": 25.28978559289019,
+   "n": 36,
+   "weighted_bps": 11.713833625629794
+  },
+  "sim_equity_last": 913115.6610849767,
+  "spy_return": -0.02230985020907217,
+  "spy_total_return": -0.02230985020907217,
+  "start_equity": 1000000.0,
+  "start_session": "2026-10-30",
+  "tracking": {
+   "cumulative_gap": -0.0019960377778167615,
+   "days": 22,
+   "last_day_gap": 2.6166439510699746e-06,
+   "paper_return": -0.08888037669283999,
+   "sim_return": -0.08688433891502323,
+   "te_annualized": 0.028478254309891485
+  }
+ },
+ "positions": {
+  "BIL": {
+   "price": 91.39,
+   "qty": 4067.088688,
+   "value": 371691.23519632,
+   "weight": 0.4098852530177783
+  },
+  "DBC": {
+   "price": 30.2,
+   "qty": 3190.718702,
+   "value": 96359.7048004,
+   "weight": 0.10626137568718601
+  },
+  "SPY": {
+   "price": 738.86,
+   "qty": 589.574254,
+   "value": 435612.83331044,
+   "weight": 0.48037526713519
+  }
+ },
+ "previous_orders": [
+  {
+   "client_order_id": "ab-20261202-slot5-69cbf9-BIL-bf",
+   "filled_avg_price": 91.398,
+   "filled_qty": 0.940616,
+   "limit_price": 95.95,
+   "order_type": "limit",
+   "qty": 0.940616,
+   "side": "buy",
+   "status": "filled",
+   "symbol": "BIL"
+  },
+  {
+   "client_order_id": "ab-20261202-slot5-69cbf9-BIL-bp",
+   "filled_avg_price": 91.4,
+   "filled_qty": 70.999969,
+   "limit_price": 95.95,
+   "order_type": "limit",
+   "qty": 70.999969,
+   "side": "buy",
+   "status": "filled",
+   "symbol": "BIL"
+  },
+  {
+   "client_order_id": "ab-20261202-slot5-69cbf9-BIL-bw",
+   "filled_avg_price": null,
+   "filled_qty": 0.0,
+   "limit_price": 95.95,
+   "order_type": "limit",
+   "qty": 71.0,
+   "side": "buy",
+   "status": "expired",
+   "symbol": "BIL"
+  }
+ ],
+ "rebalance_config": {
+  "band": 0.002,
+  "cash_buffer": 0.01,
+  "min_fractional_notional": 1.0,
+  "min_notional": 25.0,
+  "order_style": "opg",
+  "qty_decimals": 6
+ },
+ "reconciliation": {
+  "broker": {
+   "BIL": 4067.088688,
+   "DBC": 3190.718702,
+   "SPY": 589.574254
+  },
+  "collar_unfilled": [],
+  "expected": {
+   "BIL": 4067.088688,
+   "DBC": 3190.718702,
+   "SPY": 589.574254
+  },
+  "never_submitted": [],
+  "pending_fill_date": "2026-12-02",
+  "pending_orders": 3,
+  "superseded_by_postopen": [
+   "ab-20261202-slot5-69cbf9-BIL-bw"
+  ],
+  "unknown_orders": []
+ },
+ "run_id": "47112437099",
+ "skipped": [],
+ "slot": "slot5",
+ "status": "ok",
+ "strategy": "core_growth",
+ "strategy_kind": "signal",
+ "trade_reason": null,
+ "universe_size": 12
+}

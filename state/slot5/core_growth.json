@@ -1,9 +1,9 @@
 {
  "alerts": [],
  "baseline": {
-  "as_of": "2026-12-02T06:22:27.250967-05:00",
+  "as_of": "2026-12-03T08:08:02.864931-05:00",
   "positions": {
-   "BIL": 3995.148103,
+   "BIL": 4067.088688,
    "DBC": 3190.718702,
    "SPY": 589.574254
   }
@@ -221,14 +221,16 @@
   "2026-11-25": 889797.82740202,
   "2026-11-27": 901347.51648578,
   "2026-11-30": 904307.33381602,
-  "2026-12-01": 910338.97111571
+  "2026-12-01": 910338.97111571,
+  "2026-12-02": 911119.62330716
  },
- "last_completed": "2026-12-02",
+ "last_completed": "2026-12-03",
  "last_target": {
   "bp_clipped": false,
-  "complete": false,
+  "complete": true,
   "decision_date": "2026-12-01",
   "fill_date": "2026-12-02",
+  "partial_only": false,
   "partial_repairs": 0,
   "postopen": {
    "at": "2026-12-02T09:44:07-05:00",
@@ -258,44 +260,8 @@
  "params": {
   "cash_symbol": "BIL"
  },
- "pending": {
-  "fill_date": "2026-12-02",
-  "orders": {
-   "ab-20261202-slot5-69cbf9-BIL-bf": {
-    "leg": "f",
-    "limit_price": 95.95,
-    "order_type": "limit",
-    "qty": 0.940616,
-    "side": "buy",
-    "symbol": "BIL",
-    "tif": "day"
-   },
-   "ab-20261202-slot5-69cbf9-BIL-bp": {
-    "current_price": 91.39500000000001,
-    "leg": "p",
-    "limit_price": 95.95,
-    "order_type": "limit",
-    "pass": "postopen",
-    "price_ref": "mid",
-    "prior_close": 91.39,
-    "qty": 70.999969,
-    "side": "buy",
-    "symbol": "BIL",
-    "tif": "day"
-   },
-   "ab-20261202-slot5-69cbf9-BIL-bw": {
-    "leg": "w",
-    "limit_price": 95.95,
-    "order_type": "limit",
-    "qty": 71.0,
-    "side": "buy",
-    "superseded_by": "ab-20261202-slot5-69cbf9-BIL-bp",
-    "symbol": "BIL",
-    "tif": "opg"
-   }
-  }
- },
- "runs": 22,
+ "pending": null,
+ "runs": 23,
  "shadow_fills": [
   {
    "client_order_id": "ab-20261102-slot5-69cbf9-DBC-bp",
@@ -1002,6 +968,31 @@
    "side": "sell",
    "slippage_bps": -6.118120513378678,
    "symbol": "SPY",
+   "tif": "day"
+  },
+  {
+   "client_order_id": "ab-20261202-slot5-69cbf9-BIL-bf",
+   "fill_date": "2026-12-02",
+   "fill_price": 91.398,
+   "notional": 85.970421168,
+   "open": 91.39,
+   "qty": 0.940616,
+   "side": "buy",
+   "slippage_bps": 0.8753692964225124,
+   "symbol": "BIL",
+   "tif": "day"
+  },
+  {
+   "client_order_id": "ab-20261202-slot5-69cbf9-BIL-bp",
+   "fill_date": "2026-12-02",
+   "fill_price": 91.4,
+   "notional": 6489.3971666,
+   "open": 91.39,
+   "pass": "postopen",
+   "qty": 70.999969,
+   "side": "buy",
+   "slippage_bps": 1.0942116205270302,
+   "symbol": "BIL",
    "tif": "day"
   }
  ],
