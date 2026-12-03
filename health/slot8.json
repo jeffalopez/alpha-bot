@@ -1,5 +1,5 @@
 {
- "day": "2026-12-02",
+ "day": "2026-12-03",
  "execution": {
   "all": {
    "a4_ok": true,
@@ -122,15 +122,15 @@
   "halt_safe": false,
   "resync": false
  },
- "generated_at": "2026-12-02T11:57:37-05:00",
+ "generated_at": "2026-12-03T16:06:38-05:00",
  "health": "green",
  "last_successful_run": {
-  "report": "reports/slot8/2026-12-02.json",
+  "report": "reports/slot8/2026-12-03.json",
   "run_ids": [
-   "46870400982",
-   "46905905225"
+   "47112437099",
+   "47130040685"
   ],
-  "session": "2026-12-02"
+  "session": "2026-12-03"
  },
  "metrics": {
   "fills": {
@@ -183,11 +183,11 @@
    "weighted_bps": 7.1132843396721
   },
   "holdings": {
-   "cash_drag": -0.0001059514077720574,
-   "cash_weight": 0.009894048592227943,
+   "cash_drag": -0.00010469635601808788,
+   "cash_weight": 0.009895303643981912,
    "drift_limit": 0.1,
    "max_drift": {
-    "drift": -0.00923214598640798,
+    "drift": -0.009011490040594317,
     "symbol": "BIL"
    },
    "source": "broker",
@@ -197,18 +197,18 @@
     "SPY": 0.23987924049838907
    },
    "weights": {
-    "BIL": 0.69550352424587,
-    "DBC": 0.055967050357180186,
-    "SPY": 0.23863537539238178
+    "BIL": 0.6957241801916837,
+    "DBC": 0.05572293596066568,
+    "SPY": 0.23865757569882204
    }
   },
   "score_input_psi": "not applicable (no logged score inputs for this strategy)",
   "tracking": {
-   "as_of_report": "2026-12-02",
-   "cumulative_gap": -0.00026343556977270755,
-   "days": 21,
-   "gap_change_window": 0.0004901165013632136,
-   "te_annualized": 0.006373537040875856
+   "as_of_report": "2026-12-03",
+   "cumulative_gap": -0.00026441073208260946,
+   "days": 22,
+   "gap_change_window": 0.00016702324782857936,
+   "te_annualized": 0.00622005943681281
   },
   "turnover": {
    "fill_date": "2026-12-01",
@@ -217,7 +217,7 @@
    "realized": 0.31890438836139046
   }
  },
- "monitor_run_id": "46930008304",
+ "monitor_run_id": "47202885968",
  "open_alerts": [],
  "open_alerts_detail": [],
  "role": "challenger_core",
@@ -251,22 +251,33 @@
  "tier": "OK",
  "today": {
   "calendar": "broker",
-  "pre_close": true,
-  "session": false
+  "crosscheck": {
+   "elapsed_s": 0.030284907999998723,
+   "errors": {
+    "alpaca": "HTTPError: 403 Client Error: Forbidden for url: https://data.alpaca.markets/v2/stocks/bars?symbols=BIL%2CDBC%2CSPY&timeframe=1Day&start=2026-11-23&end=2026-12-03&adjustment=all&feed=sip&limit=10000"
+   },
+   "summary": {}
+  },
+  "heartbeat": {
+   "classification": "ok",
+   "expected": true,
+   "session": "2026-12-03"
+  },
+  "session": true
  },
  "today_broker": {
   "cash": 9625.46,
   "day_returns": null,
-  "equity": 972853.52,
-  "last_equity": 972458.30050814,
-  "orders": null
+  "equity": 972730.13,
+  "last_equity": 972905.4655251,
+  "orders": []
  },
  "tracking": {
-  "as_of_report": "2026-12-02",
-  "cumulative_gap": -0.00026343556977270755,
-  "days": 21,
-  "gap_change_window": 0.0004901165013632136,
-  "te_annualized": 0.006373537040875856
+  "as_of_report": "2026-12-03",
+  "cumulative_gap": -0.00026441073208260946,
+  "days": 22,
+  "gap_change_window": 0.00016702324782857936,
+  "te_annualized": 0.00622005943681281
  },
  "transitions": []
 }
