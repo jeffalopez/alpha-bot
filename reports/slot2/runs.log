@@ -39,3 +39,4 @@
 2026-12-01T08:07:59-05:00 superbot_growth execute ok: fill 2026-12-01, 10 orders, reason=rebalance_day run=46652865031
 2026-12-02T06:22:47-05:00 superbot_growth execute ok: fill 2026-12-02, 4 orders, reason=repair run=46870400982
 2026-12-03T08:08:03-05:00 superbot_growth execute ok: fill 2026-12-03, 0 orders, reason=None run=47112437099
+2026-12-03T09:44:48-05:00 superbot_growth execute noop: 09:44 ET is outside the OPG submission window [06:00, 09:25) run=47130040685
