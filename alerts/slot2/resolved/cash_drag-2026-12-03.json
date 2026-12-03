@@ -1,8 +1,8 @@
 {
  "check": "cash_drag",
- "clean_checks": 0,
+ "clean_checks": 1,
  "clear_after": 1,
- "consecutive": 22,
+ "consecutive": 0,
  "detail": "cash 43.4% vs intended 1.0% (+42.4% > 3%)",
  "evidence": {
   "holdings": {
@@ -139,12 +139,13 @@
   }
  ],
  "id": "cash_drag",
- "last_eval": "2026-12-01",
+ "last_eval": "2026-12-03",
  "last_seen": "2026-12-01",
  "occurrences": 22,
  "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy superbot_growth --today 2026-12-01 --no-broker --dry-run",
+ "resolved_at": "2026-12-03",
  "self_heal": [],
- "status": "open",
+ "status": "resolved",
  "suggested_cause": "Unfilled buys, rounding, or a held rebalance.",
  "tier": "LOG",
  "title": "More idle cash than the strategy intends"

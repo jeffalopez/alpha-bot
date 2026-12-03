@@ -1,8 +1,8 @@
 {
  "check": "bp_clipped",
- "clean_checks": 0,
+ "clean_checks": 1,
  "clear_after": 1,
- "consecutive": 1,
+ "consecutive": 0,
  "detail": "session 2026-11-30: buys cut by $979,359 to fit buying power $40,282 (repair buys the rest)",
  "evidence": {
   "bp_clipped": {
@@ -128,12 +128,13 @@
   }
  ],
  "id": "bp_clipped",
- "last_eval": "2026-11-30",
+ "last_eval": "2026-12-03",
  "last_seen": "2026-11-30",
  "occurrences": 1,
  "reproduce": "jq .bp_clipped <paper-reports>/reports/<slot>/2026-11-30.json",
+ "resolved_at": "2026-12-03",
  "self_heal": [],
- "status": "open",
+ "status": "resolved",
  "suggested_cause": "Collared limit buys reserve buying power at their limit (prior close x (1 + collar)); at max_margin_multiplier 1 an all-in plan doesn't fit. The engine clipped the buys; the repair path buys the rest after the fills.",
  "tier": "LOG",
  "title": "Buys were cut to fit the account's buying power"

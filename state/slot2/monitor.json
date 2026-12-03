@@ -1,378 +1,52 @@
 {
  "alerts": {
-  "bp_clipped": {
-   "check": "bp_clipped",
-   "clean_checks": 0,
-   "clear_after": 1,
-   "consecutive": 1,
-   "detail": "session 2026-11-30: buys cut by $979,359 to fit buying power $40,282 (repair buys the rest)",
-   "evidence": {
-    "bp_clipped": {
-     "available": 40281.76905,
-     "binding": "cash",
-     "cash_available": 40484.19,
-     "clipped_reserve": 979359.09056799,
-     "emulated_multiplier_1": false,
-     "legs": [
-      {
-       "client_order_id": "ab-20261130-slot2-d55571-AVUV-bw",
-       "leg": "w",
-       "qty_after": 35.0,
-       "qty_before": 897.0,
-       "reserve_price": 125.89,
-       "symbol": "AVUV"
-      },
-      {
-       "client_order_id": "ab-20261130-slot2-d55571-AVUV-bf",
-       "leg": "f",
-       "qty_after": 0.0,
-       "qty_before": 0.923461,
-       "reserve_price": 125.89,
-       "symbol": "AVUV"
-      },
-      {
-       "client_order_id": "ab-20261130-slot2-d55571-BIL-bw",
-       "leg": "w",
-       "qty_after": 25.0,
-       "qty_before": 647.0,
-       "reserve_price": 96.25,
-       "symbol": "BIL"
-      },
-      {
-       "client_order_id": "ab-20261130-slot2-d55571-BIL-bf",
-       "leg": "f",
-       "qty_after": 0.0,
-       "qty_before": 0.708225,
-       "reserve_price": 96.25,
-       "symbol": "BIL"
-      },
-      {
-       "client_order_id": "ab-20261130-slot2-d55571-DBC-bw",
-       "leg": "w",
-       "qty_after": 82.0,
-       "qty_before": 2088.0,
-       "reserve_price": 31.02,
-       "symbol": "DBC"
-      },
-      {
-       "client_order_id": "ab-20261130-slot2-d55571-DBC-bf",
-       "leg": "f",
-       "qty_after": 0.0,
-       "qty_before": 0.934588,
-       "reserve_price": 31.02,
-       "symbol": "DBC"
-      },
-      {
-       "client_order_id": "ab-20261130-slot2-d55571-EFA-bw",
-       "leg": "w",
-       "qty_after": 38.0,
-       "qty_before": 967.0,
-       "reserve_price": 105.54,
-       "symbol": "EFA"
-      },
-      {
-       "client_order_id": "ab-20261130-slot2-d55571-EFA-bf",
-       "leg": "f",
-       "qty_after": 0.0,
-       "qty_before": 0.22334,
-       "reserve_price": 105.54,
-       "symbol": "EFA"
-      },
-      {
-       "client_order_id": "ab-20261130-slot2-d55571-GLD-bw",
-       "leg": "w",
-       "qty_after": 37.0,
-       "qty_before": 960.0,
-       "reserve_price": 351.12,
-       "symbol": "GLD"
-      },
-      {
-       "client_order_id": "ab-20261130-slot2-d55571-GLD-bf",
-       "leg": "f",
-       "qty_after": 0.0,
-       "qty_before": 0.71695,
-       "reserve_price": 351.12,
-       "symbol": "GLD"
-      },
-      {
-       "client_order_id": "ab-20261130-slot2-d55571-SPY-bw",
-       "leg": "w",
-       "qty_after": 17.0,
-       "qty_before": 443.0,
-       "reserve_price": 764.73,
-       "symbol": "SPY"
-      },
-      {
-       "client_order_id": "ab-20261130-slot2-d55571-SPY-bf",
-       "leg": "f",
-       "qty_after": 0.0,
-       "qty_before": 0.463133,
-       "reserve_price": 764.73,
-       "symbol": "SPY"
-      }
-     ],
-     "order_buying_power": 2724971.99,
-     "reserve_after": 39358.41,
-     "reserve_before": 1018717.50056799,
-     "safety": 0.005
-    },
-    "report": "reports/slot2/2026-11-30.json",
-    "run_ids": [
-     "46425032036"
-    ]
-   },
-   "first_seen": "2026-11-30",
-   "history": [
-    {
-     "day": "2026-11-30",
-     "detail": "session 2026-11-30: buys cut by $979,359 to fit buying power $40,282 (repair buys the rest)",
-     "tier": "LOG"
-    }
-   ],
-   "id": "bp_clipped",
-   "last_eval": "2026-11-30",
-   "last_seen": "2026-11-30",
-   "occurrences": 1,
-   "reproduce": "jq .bp_clipped <paper-reports>/reports/<slot>/2026-11-30.json",
-   "self_heal": [],
-   "status": "open",
-   "suggested_cause": "Collared limit buys reserve buying power at their limit (prior close x (1 + collar)); at max_margin_multiplier 1 an all-in plan doesn't fit. The engine clipped the buys; the repair path buys the rest after the fills.",
-   "tier": "LOG",
-   "title": "Buys were cut to fit the account's buying power"
-  },
-  "cash_drag": {
-   "check": "cash_drag",
-   "clean_checks": 0,
-   "clear_after": 1,
-   "consecutive": 22,
-   "detail": "cash 43.4% vs intended 1.0% (+42.4% > 3%)",
-   "evidence": {
-    "holdings": {
-     "cash_drag": 0.4244900167845407,
-     "cash_weight": 0.4344900167845408,
-     "drift_limit": 0.1,
-     "max_drift": {
-      "drift": -0.15381682698275734,
-      "symbol": "GLD"
-     },
-     "source": "broker",
-     "target": {
-      "AVUV": 0.11096368391417939,
-      "BIL": 0.06119684148899762,
-      "DBC": 0.06362161515910622,
-      "EFA": 0.10020781956600039,
-      "GLD": 0.33111898812917806,
-      "SPY": 0.3328910517425382
-     },
-     "weights": {
-      "AVUV": 0.06257586628467762,
-      "BIL": 0.032700414046618,
-      "DBC": 0.03347053682963861,
-      "DKS": 0.0052246126719147756,
-      "EFA": 0.05395581413865216,
-      "GLD": 0.17730216114642072,
-      "HPQ": 0.011041518508710114,
-      "SPY": 0.18013375863478026,
-      "UTHR": 0.009105305148728806
-     }
-    }
-   },
-   "first_seen": "2026-11-02",
-   "history": [
-    {
-     "day": "2026-11-04",
-     "detail": "cash 8.6% vs intended 1.0% (+7.6% > 3%)",
-     "tier": "LOG"
-    },
-    {
-     "day": "2026-11-05",
-     "detail": "cash 4.1% vs intended 1.0% (+3.1% > 3%)",
-     "tier": "LOG"
-    },
-    {
-     "day": "2026-11-06",
-     "detail": "cash 4.1% vs intended 1.0% (+3.1% > 3%)",
-     "tier": "LOG"
-    },
-    {
-     "day": "2026-11-09",
-     "detail": "cash 4.0% vs intended 1.0% (+3.0% > 3%)",
-     "tier": "LOG"
-    },
-    {
-     "day": "2026-11-10",
-     "detail": "cash 4.1% vs intended 1.0% (+3.1% > 3%)",
-     "tier": "LOG"
-    },
-    {
-     "day": "2026-11-11",
-     "detail": "cash 4.0% vs intended 1.0% (+3.0% > 3%)",
-     "tier": "LOG"
-    },
-    {
-     "day": "2026-11-12",
-     "detail": "cash 4.1% vs intended 1.0% (+3.1% > 3%)",
-     "tier": "LOG"
-    },
-    {
-     "day": "2026-11-13",
-     "detail": "cash 4.1% vs intended 1.0% (+3.1% > 3%)",
-     "tier": "LOG"
-    },
-    {
-     "day": "2026-11-16",
-     "detail": "cash 4.1% vs intended 1.0% (+3.1% > 3%)",
-     "tier": "LOG"
-    },
-    {
-     "day": "2026-11-17",
-     "detail": "cash 4.2% vs intended 1.0% (+3.2% > 3%)",
-     "tier": "LOG"
-    },
-    {
-     "day": "2026-11-18",
-     "detail": "cash 4.2% vs intended 1.0% (+3.2% > 3%)",
-     "tier": "LOG"
-    },
-    {
-     "day": "2026-11-19",
-     "detail": "cash 4.3% vs intended 1.0% (+3.3% > 3%)",
-     "tier": "LOG"
-    },
-    {
-     "day": "2026-11-20",
-     "detail": "cash 4.4% vs intended 1.0% (+3.4% > 3%)",
-     "tier": "LOG"
-    },
-    {
-     "day": "2026-11-23",
-     "detail": "cash 4.3% vs intended 1.0% (+3.3% > 3%)",
-     "tier": "LOG"
-    },
-    {
-     "day": "2026-11-24",
-     "detail": "cash 4.3% vs intended 1.0% (+3.3% > 3%)",
-     "tier": "LOG"
-    },
-    {
-     "day": "2026-11-25",
-     "detail": "cash 4.2% vs intended 1.0% (+3.2% > 3%)",
-     "tier": "LOG"
-    },
-    {
-     "day": "2026-11-26",
-     "detail": "cash 4.2% vs intended 1.0% (+3.2% > 3%)",
-     "tier": "LOG"
-    },
-    {
-     "day": "2026-11-27",
-     "detail": "cash 4.1% vs intended 1.0% (+3.1% > 3%)",
-     "tier": "LOG"
-    },
-    {
-     "day": "2026-11-30",
-     "detail": "cash 43.7% vs intended 1.0% (+42.7% > 3%)",
-     "tier": "LOG"
-    },
-    {
-     "day": "2026-12-01",
-     "detail": "cash 43.4% vs intended 1.0% (+42.4% > 3%)",
-     "tier": "LOG"
-    }
-   ],
-   "id": "cash_drag",
-   "last_eval": "2026-12-01",
-   "last_seen": "2026-12-01",
-   "occurrences": 22,
-   "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy superbot_growth --today 2026-12-01 --no-broker --dry-run",
-   "self_heal": [],
-   "status": "open",
-   "suggested_cause": "Unfilled buys, rounding, or a held rebalance.",
-   "tier": "LOG",
-   "title": "More idle cash than the strategy intends"
-  },
   "fill_slippage": {
    "check": "fill_slippage",
    "clean_checks": 0,
    "clear_after": 1,
-   "consecutive": 20,
-   "detail": "DKS sell -135.8 bps on 2026-12-01; UTHR sell +212.1 bps on 2026-12-01; all-fill weighted shortfall +35.3 bps > 15 (n=95)",
+   "consecutive": 21,
+   "detail": "all-fill weighted shortfall +35.1 bps > 15 (n=100)",
    "evidence": {
     "fills": {
      "last": [
       {
-       "qty": 187.085096,
+       "qty": 0.76796,
        "side": "buy",
-       "slippage_bps": 15.920898273840134,
-       "symbol": "AVUV"
-      },
-      {
-       "qty": 2232.219039,
-       "side": "buy",
-       "slippage_bps": 0.0,
+       "slippage_bps": 0.8753692964225124,
        "symbol": "BIL"
       },
       {
-       "qty": 1220.906012,
+       "qty": 81.932791,
        "side": "buy",
-       "slippage_bps": 33.534540576793944,
-       "symbol": "DBC"
+       "slippage_bps": 1.0942116205270302,
+       "symbol": "BIL"
       },
       {
-       "qty": 34.0,
-       "side": "sell",
-       "slippage_bps": -135.82795126173554,
-       "symbol": "DKS"
-      },
-      {
-       "qty": 0.813338,
-       "side": "sell",
-       "slippage_bps": 0.29675058113687314,
-       "symbol": "EFA"
-      },
-      {
-       "qty": 523.0,
-       "side": "sell",
-       "slippage_bps": 11.375438943567184,
-       "symbol": "EFA"
-      },
-      {
-       "qty": 451.229577,
+       "qty": 0.200484,
        "side": "buy",
-       "slippage_bps": -5.102500225110385,
+       "slippage_bps": 0.20961535582175728,
        "symbol": "GLD"
       },
       {
-       "qty": 353.0,
-       "side": "sell",
-       "slippage_bps": -9.810333551341088,
-       "symbol": "HPQ"
-      },
-      {
-       "qty": 88.346456,
+       "qty": 13.974971,
        "side": "buy",
-       "slippage_bps": 7.749619316945733,
-       "symbol": "SPY"
+       "slippage_bps": 10.074443396368427,
+       "symbol": "GLD"
       },
       {
-       "qty": 16.0,
-       "side": "sell",
-       "slippage_bps": 212.11090283159928,
-       "symbol": "UTHR"
+       "qty": 7.0,
+       "side": "buy",
+       "slippage_bps": 2.844779829014321,
+       "symbol": "GLD"
       }
      ],
-     "last_day": "2026-12-01",
-     "n": 95,
-     "weighted_bps": 35.33116496328912
+     "last_day": "2026-12-02",
+     "n": 100,
+     "weighted_bps": 35.10429093028366
     }
    },
    "first_seen": "2026-11-03",
    "history": [
-    {
-     "day": "2026-11-03",
-     "detail": "HALO buy +106.5 bps on 2026-11-02; TYL buy +94.1 bps on 2026-11-02; all-fill weighted shortfall +42.6 bps > 15 (n=6)",
-     "tier": "LOG"
-    },
     {
      "day": "2026-11-04",
      "detail": "ACN buy -227.2 bps on 2026-11-03; APA buy -52.9 bps on 2026-11-03; BBY buy -257.7 bps on 2026-11-03; CCL buy -247.5 bps on 2026-11-03; CTSH buy -108.5 bps on 2026-11-03; DG buy -134.8 bps on 2026-11-03; DHI buy -167.3 bps on 2026-11-03; DINO buy +176.3 bps on 2026-11-03; DKNG buy -110.6 bps on 2026-11-03; DKS buy -141.7 bps on 2026-11-03; DLTR buy -126.4 bps on 2026-11-03; DOW buy -196.0 bps on 2026-11-03; DT buy +315.2 bps on 2026-11-03; EFX buy -132.7 bps on 2026-11-03; EQT buy +106.3 bps on 2026-11-03; ETSY buy -148.7 bps on 2026-11-03; EXPE buy -223.1 bps on 2026-11-03; FIG buy -276.5 bps on 2026-11-03; FIVE buy -77.8 bps on 2026-11-03; FLUT buy -185.1 bps on 2026-11-03; GIS buy -55.4 bps on 2026-11-03; HALO buy +195.7 bps on 2026-11-03; HPQ buy -77.7 bps on 2026-11-03; INTU buy -260.1 bps on 2026-11-03; KDP buy -184.4 bps on 2026-11-03; LULU buy -67.7 bps on 2026-11-03; MLM buy -116.7 bps on 2026-11-03; NCLH buy -223.6 bps on 2026-11-03; NI buy -66.0 bps on 2026-11-03; NKE buy -139.0 bps on 2026-11-03; NXPI buy -160.2 bps on 2026-11-03; OKTA buy +60.4 bps on 2026-11-03; OTIS buy -113.9 bps on 2026-11-03; PATH buy -198.7 bps on 2026-11-03; PCG buy -98.6 bps on 2026-11-03; PINS buy -100.0 bps on 2026-11-03; RBRK buy +303.9 bps on 2026-11-03; RIG buy +50.0 bps on 2026-11-03; TOST buy +189.2 bps on 2026-11-03; TSLA buy -99.9 bps on 2026-11-03; TYL buy +98.7 bps on 2026-11-03; ULTA buy -178.1 bps on 2026-11-03; W buy -125.8 bps on 2026-11-03; WSM buy -111.9 bps on 2026-11-03; WSM buy +198.6 bps on 2026-11-03; ZS buy +50.7 bps on 2026-11-03",
@@ -467,79 +141,23 @@
      "day": "2026-12-02",
      "detail": "DKS sell -135.8 bps on 2026-12-01; UTHR sell +212.1 bps on 2026-12-01; all-fill weighted shortfall +35.3 bps > 15 (n=95)",
      "tier": "LOG"
+    },
+    {
+     "day": "2026-12-03",
+     "detail": "all-fill weighted shortfall +35.1 bps > 15 (n=100)",
+     "tier": "LOG"
     }
    ],
    "id": "fill_slippage",
-   "last_eval": "2026-12-02",
-   "last_seen": "2026-12-02",
-   "occurrences": 20,
-   "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy superbot_growth --today 2026-12-02 --no-broker --dry-run",
+   "last_eval": "2026-12-03",
+   "last_seen": "2026-12-03",
+   "occurrences": 21,
+   "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy superbot_growth --today 2026-12-03 --no-broker --dry-run",
    "self_heal": [],
    "status": "open",
    "suggested_cause": "Opening-auction fills worse than open + 5 bps, or day legs filling away from the open.",
    "tier": "LOG",
    "title": "Fill prices are worse than the backtest assumes"
-  },
-  "weight_drift": {
-   "check": "weight_drift",
-   "clean_checks": 0,
-   "clear_after": 1,
-   "consecutive": 2,
-   "detail": "GLD weight off target by -15.4% (limit \u00b110%)",
-   "evidence": {
-    "holdings": {
-     "cash_drag": 0.4244900167845407,
-     "cash_weight": 0.4344900167845408,
-     "drift_limit": 0.1,
-     "max_drift": {
-      "drift": -0.15381682698275734,
-      "symbol": "GLD"
-     },
-     "source": "broker",
-     "target": {
-      "AVUV": 0.11096368391417939,
-      "BIL": 0.06119684148899762,
-      "DBC": 0.06362161515910622,
-      "EFA": 0.10020781956600039,
-      "GLD": 0.33111898812917806,
-      "SPY": 0.3328910517425382
-     },
-     "weights": {
-      "AVUV": 0.06257586628467762,
-      "BIL": 0.032700414046618,
-      "DBC": 0.03347053682963861,
-      "DKS": 0.0052246126719147756,
-      "EFA": 0.05395581413865216,
-      "GLD": 0.17730216114642072,
-      "HPQ": 0.011041518508710114,
-      "SPY": 0.18013375863478026,
-      "UTHR": 0.009105305148728806
-     }
-    }
-   },
-   "first_seen": "2026-11-30",
-   "history": [
-    {
-     "day": "2026-11-30",
-     "detail": "GLD weight off target by -15.4% (limit \u00b110%)",
-     "tier": "LOG"
-    },
-    {
-     "day": "2026-12-01",
-     "detail": "GLD weight off target by -15.4% (limit \u00b110%)",
-     "tier": "LOG"
-    }
-   ],
-   "id": "weight_drift",
-   "last_eval": "2026-12-01",
-   "last_seen": "2026-12-01",
-   "occurrences": 2,
-   "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy superbot_growth --today 2026-12-01 --no-broker --dry-run",
-   "self_heal": [],
-   "status": "open",
-   "suggested_cause": "Held/skipped rebalance, partial fills, or a large market move inside the band.",
-   "tier": "LOG",
-   "title": "Holdings drifted far from the target weights"
   }
  },
  "history": [
@@ -794,9 +412,18 @@
     "weight_drift"
    ],
    "tier": "LOG"
+  },
+  {
+   "classification": "ok",
+   "day": "2026-12-03",
+   "health": "yellow",
+   "open": [
+    "fill_slippage"
+   ],
+   "tier": "LOG"
   }
  ],
- "last_check": "2026-12-02T11:57:11-05:00",
- "last_session_checked": "2026-11-30",
+ "last_check": "2026-12-03T16:06:22-05:00",
+ "last_session_checked": "2026-12-03",
  "version": 1
 }

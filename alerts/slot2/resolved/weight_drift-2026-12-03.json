@@ -1,8 +1,8 @@
 {
  "check": "weight_drift",
- "clean_checks": 0,
+ "clean_checks": 1,
  "clear_after": 1,
- "consecutive": 2,
+ "consecutive": 0,
  "detail": "GLD weight off target by -15.4% (limit \u00b110%)",
  "evidence": {
   "holdings": {
@@ -49,12 +49,13 @@
   }
  ],
  "id": "weight_drift",
- "last_eval": "2026-12-01",
+ "last_eval": "2026-12-03",
  "last_seen": "2026-12-01",
  "occurrences": 2,
  "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy superbot_growth --today 2026-12-01 --no-broker --dry-run",
+ "resolved_at": "2026-12-03",
  "self_heal": [],
- "status": "open",
+ "status": "resolved",
  "suggested_cause": "Held/skipped rebalance, partial fills, or a large market move inside the band.",
  "tier": "LOG",
  "title": "Holdings drifted far from the target weights"

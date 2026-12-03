@@ -12,3 +12,6 @@
 2026-11-06T16:47:00-05:00 slot2/stmom_top500_long alert_resolve: turnover_mismatch [LOG] clean for 1 consecutive check(s) run=42299435368
 2026-11-30T16:49:24-05:00 slot2/superbot_growth alert_open: bp_clipped [LOG] session 2026-11-30: buys cut by $979,359 to fit buying power $40,282 (repair buys the rest) run=46520303174
 2026-11-30T16:49:24-05:00 slot2/superbot_growth alert_open: weight_drift [LOG] GLD weight off target by -15.4% (limit ±10%) run=46520303174
+2026-12-03T16:06:22-05:00 slot2/superbot_growth alert_resolve: bp_clipped [LOG] clean for 1 consecutive check(s) run=47202885968
+2026-12-03T16:06:22-05:00 slot2/superbot_growth alert_resolve: cash_drag [LOG] clean for 1 consecutive check(s) run=47202885968
+2026-12-03T16:06:22-05:00 slot2/superbot_growth alert_resolve: weight_drift [LOG] clean for 1 consecutive check(s) run=47202885968
