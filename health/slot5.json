@@ -1,5 +1,5 @@
 {
- "day": "2026-12-03",
+ "day": "2026-12-04",
  "execution": {
   "all": {
    "a4_ok": false,
@@ -92,7 +92,7 @@
   "halt_safe": false,
   "resync": false
  },
- "generated_at": "2026-12-03T16:06:30-05:00",
+ "generated_at": "2026-12-04T06:00:32-05:00",
  "health": "yellow",
  "last_successful_run": {
   "report": "reports/slot5/2026-12-03.json",
@@ -102,6 +102,7 @@
   ],
   "session": "2026-12-03"
  },
+ "last_weekly": "reports/weekly/slot5/2026-12-04.md",
  "metrics": {
   "fills": {
    "last": [
@@ -123,12 +124,12 @@
    "weighted_bps": 11.666535553272235
   },
   "holdings": {
-   "cash_drag": -0.0018125241141993577,
-   "cash_weight": 0.008187475885800643,
+   "cash_drag": -0.0017850702856686898,
+   "cash_weight": 0.00821492971433131,
    "drift_limit": 0.1,
    "max_drift": {
-    "drift": -0.004170272180274048,
-    "symbol": "BIL"
+    "drift": -0.006080196571437935,
+    "symbol": "SPY"
    },
    "source": "broker",
    "target": {
@@ -137,9 +138,9 @@
     "SPY": 0.4827817647081255
    },
    "weights": {
-    "BIL": 0.4082537884941138,
-    "DBC": 0.10492179384551001,
-    "SPY": 0.4786369403920327
+    "BIL": 0.40975715913795885,
+    "DBC": 0.10532634576334352,
+    "SPY": 0.47670156813668757
    }
   },
   "score_input_psi": "not applicable (no logged score inputs for this strategy)",
@@ -157,17 +158,17 @@
    "realized": 0.007222988135627369
   }
  },
- "monitor_run_id": "47202885968",
+ "monitor_run_id": "47318718194",
  "open_alerts": [
   "tracking_gap"
  ],
  "open_alerts_detail": [
   {
-   "consecutive": 2,
+   "consecutive": 3,
    "detail": "tracking error 2.85%/yr > 2% over 22 days",
    "first_seen": "2026-12-02",
    "id": "tracking_gap",
-   "last_seen": "2026-12-03",
+   "last_seen": "2026-12-04",
    "self_heal": [],
    "tier": "LOG",
    "title": "Paper results drift from the simulator"
@@ -204,26 +205,15 @@
  "tier": "LOG",
  "today": {
   "calendar": "broker",
-  "crosscheck": {
-   "elapsed_s": 0.042290338000000816,
-   "errors": {
-    "alpaca": "HTTPError: 403 Client Error: Forbidden for url: https://data.alpaca.markets/v2/stocks/bars?symbols=BIL%2CDBC%2CSPY&timeframe=1Day&start=2026-11-23&end=2026-12-03&adjustment=all&feed=sip&limit=10000"
-   },
-   "summary": {}
-  },
-  "heartbeat": {
-   "classification": "ok",
-   "expected": true,
-   "session": "2026-12-03"
-  },
-  "session": true
+  "pre_close": true,
+  "session": false
  },
  "today_broker": {
   "cash": 7455.85,
   "day_returns": null,
-  "equity": 910640.85,
-  "last_equity": 911119.62330716,
-  "orders": []
+  "equity": 907597.54,
+  "last_equity": 910623.85635372,
+  "orders": null
  },
  "tracking": {
   "as_of_report": "2026-12-03",
