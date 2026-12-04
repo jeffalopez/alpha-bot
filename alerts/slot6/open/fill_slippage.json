@@ -2,7 +2,7 @@
  "check": "fill_slippage",
  "clean_checks": 0,
  "clear_after": 1,
- "consecutive": 23,
+ "consecutive": 24,
  "detail": "AAMI buy +126.2 bps on 2026-12-02; ALMS sell -86.0 bps on 2026-12-02; ANAB buy +90.4 bps on 2026-12-02; ASST buy +94.1 bps on 2026-12-02; AXSM sell -119.1 bps on 2026-12-02; CACC buy +114.0 bps on 2026-12-02; CAKE sell +88.4 bps on 2026-12-02; CAKE sell +69.3 bps on 2026-12-02; CLYM sell -242.6 bps on 2026-12-02; CSTM sell +168.2 bps on 2026-12-02; CSTM sell +98.1 bps on 2026-12-02; CVLT buy -121.1 bps on 2026-12-02; EXTR sell +54.5 bps on 2026-12-02; GFF sell +120.1 bps on 2026-12-02; GRDN sell -222.3 bps on 2026-12-02; HALO buy +183.3 bps on 2026-12-02; KURA sell -115.3 bps on 2026-12-02; LINC sell -75.7 bps on 2026-12-02; NGVT buy +193.1 bps on 2026-12-02; PGEN sell +59.7 bps on 2026-12-02; PGEN sell +80.8 bps on 2026-12-02; PVH buy -81.3 bps on 2026-12-02; RHLD sell +136.3 bps on 2026-12-02; RNST buy -54.3 bps on 2026-12-02; RSKD buy +135.9 bps on 2026-12-02; RSKD buy +97.1 bps on 2026-12-02; SLDE buy +57.5 bps on 2026-12-02; SPHR sell +154.0 bps on 2026-12-02; STRA buy +112.4 bps on 2026-12-02; VRSN sell +106.4 bps on 2026-12-02",
  "evidence": {
   "fills": {
@@ -274,11 +274,6 @@
  "first_seen": "2026-11-03",
  "history": [
   {
-   "day": "2026-11-06",
-   "detail": "CARG buy -149.7 bps on 2026-11-05; CARG buy +62.6 bps on 2026-11-05; KURA buy -184.9 bps on 2026-11-05; PTEN buy -183.5 bps on 2026-11-05; SAM buy +69.1 bps on 2026-11-05; YOU sell -71.4 bps on 2026-11-05",
-   "tier": "LOG"
-  },
-  {
    "day": "2026-11-09",
    "detail": "CARG buy -149.7 bps on 2026-11-05; CARG buy +62.6 bps on 2026-11-05; KURA buy -184.9 bps on 2026-11-05; PTEN buy -183.5 bps on 2026-11-05; SAM buy +69.1 bps on 2026-11-05; YOU sell -71.4 bps on 2026-11-05",
    "tier": "LOG"
@@ -372,13 +367,18 @@
    "day": "2026-12-03",
    "detail": "AAMI buy +126.2 bps on 2026-12-02; ALMS sell -86.0 bps on 2026-12-02; ANAB buy +90.4 bps on 2026-12-02; ASST buy +94.1 bps on 2026-12-02; AXSM sell -119.1 bps on 2026-12-02; CACC buy +114.0 bps on 2026-12-02; CAKE sell +88.4 bps on 2026-12-02; CAKE sell +69.3 bps on 2026-12-02; CLYM sell -242.6 bps on 2026-12-02; CSTM sell +168.2 bps on 2026-12-02; CSTM sell +98.1 bps on 2026-12-02; CVLT buy -121.1 bps on 2026-12-02; EXTR sell +54.5 bps on 2026-12-02; GFF sell +120.1 bps on 2026-12-02; GRDN sell -222.3 bps on 2026-12-02; HALO buy +183.3 bps on 2026-12-02; KURA sell -115.3 bps on 2026-12-02; LINC sell -75.7 bps on 2026-12-02; NGVT buy +193.1 bps on 2026-12-02; PGEN sell +59.7 bps on 2026-12-02; PGEN sell +80.8 bps on 2026-12-02; PVH buy -81.3 bps on 2026-12-02; RHLD sell +136.3 bps on 2026-12-02; RNST buy -54.3 bps on 2026-12-02; RSKD buy +135.9 bps on 2026-12-02; RSKD buy +97.1 bps on 2026-12-02; SLDE buy +57.5 bps on 2026-12-02; SPHR sell +154.0 bps on 2026-12-02; STRA buy +112.4 bps on 2026-12-02; VRSN sell +106.4 bps on 2026-12-02",
    "tier": "LOG"
+  },
+  {
+   "day": "2026-12-04",
+   "detail": "AAMI buy +126.2 bps on 2026-12-02; ALMS sell -86.0 bps on 2026-12-02; ANAB buy +90.4 bps on 2026-12-02; ASST buy +94.1 bps on 2026-12-02; AXSM sell -119.1 bps on 2026-12-02; CACC buy +114.0 bps on 2026-12-02; CAKE sell +88.4 bps on 2026-12-02; CAKE sell +69.3 bps on 2026-12-02; CLYM sell -242.6 bps on 2026-12-02; CSTM sell +168.2 bps on 2026-12-02; CSTM sell +98.1 bps on 2026-12-02; CVLT buy -121.1 bps on 2026-12-02; EXTR sell +54.5 bps on 2026-12-02; GFF sell +120.1 bps on 2026-12-02; GRDN sell -222.3 bps on 2026-12-02; HALO buy +183.3 bps on 2026-12-02; KURA sell -115.3 bps on 2026-12-02; LINC sell -75.7 bps on 2026-12-02; NGVT buy +193.1 bps on 2026-12-02; PGEN sell +59.7 bps on 2026-12-02; PGEN sell +80.8 bps on 2026-12-02; PVH buy -81.3 bps on 2026-12-02; RHLD sell +136.3 bps on 2026-12-02; RNST buy -54.3 bps on 2026-12-02; RSKD buy +135.9 bps on 2026-12-02; RSKD buy +97.1 bps on 2026-12-02; SLDE buy +57.5 bps on 2026-12-02; SPHR sell +154.0 bps on 2026-12-02; STRA buy +112.4 bps on 2026-12-02; VRSN sell +106.4 bps on 2026-12-02",
+   "tier": "LOG"
   }
  ],
  "id": "fill_slippage",
- "last_eval": "2026-12-03",
- "last_seen": "2026-12-03",
- "occurrences": 23,
- "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy smallmid_composite --today 2026-12-03 --no-broker --dry-run",
+ "last_eval": "2026-12-04",
+ "last_seen": "2026-12-04",
+ "occurrences": 24,
+ "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy smallmid_composite --today 2026-12-04 --no-broker --dry-run",
  "self_heal": [],
  "status": "open",
  "suggested_cause": "Opening-auction fills worse than open + 5 bps, or day legs filling away from the open.",
