@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-12-03T08:10:10-05:00",
+ "generated_at": "2026-12-04T08:08:52-05:00",
  "kind": "benchmark",
- "last_decision_date": "2026-12-02",
+ "last_decision_date": "2026-12-03",
  "last_target": {
   "decision_date": "2026-10-30",
   "fill_date": "2026-11-02",
@@ -10,22 +10,22 @@
   }
  },
  "metrics": {
-  "days": 22,
-  "equity": 98339.40734004878,
-  "excess_vs_spy": 0.005703923609559958,
+  "days": 23,
+  "equity": 97681.8184992488,
+  "excess_vs_spy": -0.001295402050332073,
   "first": "2026-10-30",
-  "last": "2026-12-02",
+  "last": "2026-12-03",
   "max_drawdown": -0.04290948023151209,
-  "return": -0.01660592659951221,
-  "sharpe": -1.0904865136032253,
+  "return": -0.02318181500751204,
+  "sharpe": -1.5133821308273674,
   "spy_max_drawdown": -0.10041600918089233,
-  "spy_return": -0.02230985020907217,
-  "vol_annualized": 0.16399934644462238
+  "spy_return": -0.021886412957179968,
+  "vol_annualized": 0.16144565505996397
  },
  "name": "fwd0_kmlm",
  "start": "2026-10-30",
  "strategy": "fixed_weights",
- "through": "2026-12-02",
+ "through": "2026-12-03",
  "trades": 1,
  "waiting": null
 }
