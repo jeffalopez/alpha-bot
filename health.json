@@ -945,25 +945,25 @@
   "version": 1
  },
  "budget": {
-  "as_of": "2026-12-03T21:07:26Z",
+  "as_of": "2026-12-04T11:02:06Z",
   "cap": 2000,
-  "headroom": 789.3,
+  "headroom": 731.5,
   "month": "2026-12",
   "optional_dispatched": [],
   "override": null,
   "p_cap": 0.0,
-  "projected": 1005.9,
-  "projected_essential": 981.9,
-  "reserve": 891.7,
+  "projected": 1056.6,
+  "projected_essential": 1032.6,
+  "reserve": 922.5,
   "skipped_jobs": [],
   "tier": "green",
-  "tier_reason": "projected 1006 (scheduled 944)",
-  "usage": "319 of 2,000 (16%)",
-  "used": 319,
+  "tier_reason": "projected 1057 (scheduled 993)",
+  "usage": "346 of 2,000 (17%)",
+  "used": 346,
   "warnings": [],
   "words": [
-   "GitHub Actions minutes this month (2026-12): **319 of 2,000 (16%) used**, on course for about **1,006** by month-end. Budget level: \ud83d\udfe2 green (everything runs).",
-   "Chance of hitting the free limit this month: under 0.01% (a 892-minute reserve is held back for trading and monitoring).",
+   "GitHub Actions minutes this month (2026-12): **346 of 2,000 (17%) used**, on course for about **1,057** by month-end. Budget level: \ud83d\udfe2 green (everything runs).",
+   "Chance of hitting the free limit this month: under 0.01% (a 922-minute reserve is held back for trading and monitoring).",
    "No jobs have been skipped this month."
   ]
  },
@@ -980,16 +980,25 @@
   "spy_total_return": -0.02230985020907217,
   "start": "2026-10-30"
  },
- "day": "2026-12-03",
+ "day": "2026-12-04",
  "fund_watch": {
-  "alerts": [],
-  "day": "2026-11-27",
-  "errors": [],
-  "exit_code": 0,
+  "alerts": [
+   {
+    "detail": "slot5 fund-closure watch 2026-12-04 incomplete: EFO: HTTPError: HTTP Error 500: Internal Server Error",
+    "id": "fund_watch_failed",
+    "tier": "LOG"
+   }
+  ],
+  "day": "2026-12-04",
+  "errors": [
+   "EFO: HTTPError: HTTP Error 500: Internal Server Error"
+  ],
+  "exit_code": 2,
   "hits": 0
  },
- "generated_at": "2026-12-03T16:07:42-05:00",
+ "generated_at": "2026-12-04T06:02:18-05:00",
  "health": "yellow",
+ "last_weekly": "reports/weekly/2026-12-04.md",
  "layout": "slots",
  "leaderboard": [
   {
@@ -1362,15 +1371,16 @@
   "slot6:cash_drag",
   "slot6:fill_slippage",
   "slot6:tracking_gap",
-  "slot6:turnover_mismatch"
+  "slot6:turnover_mismatch",
+  "fund_watch:fund_watch_failed"
  ],
  "open_alerts_detail": [
   {
-   "consecutive": 4,
+   "consecutive": 5,
    "detail": "realized vol 24.2% > 1.5\u00d7 target 16%",
    "first_seen": "2026-11-30",
    "id": "model_vol",
-   "last_seen": "2026-12-03",
+   "last_seen": "2026-12-04",
    "self_heal": [],
    "slot": "slot1",
    "strategy": "spy_voltarget",
@@ -1378,11 +1388,11 @@
    "title": "Realized volatility is far above the strategy's target"
   },
   {
-   "consecutive": 21,
+   "consecutive": 22,
    "detail": "all-fill weighted shortfall +35.1 bps > 15 (n=100)",
    "first_seen": "2026-11-03",
    "id": "fill_slippage",
-   "last_seen": "2026-12-03",
+   "last_seen": "2026-12-04",
    "self_heal": [],
    "slot": "slot2",
    "strategy": "superbot_growth",
@@ -1390,11 +1400,11 @@
    "title": "Fill prices are worse than the backtest assumes"
   },
   {
-   "consecutive": 23,
+   "consecutive": 24,
    "detail": "BBY sell +102.7 bps on 2026-12-02; CMG sell +116.7 bps on 2026-12-02; DDOG buy -95.2 bps on 2026-12-02; DKNG buy -56.0 bps on 2026-12-02; DPZ sell +146.4 bps on 2026-12-02; DT buy +234.6 bps on 2026-12-02; FIG buy +121.0 bps on 2026-12-02; HALO sell -65.4 bps on 2026-12-02; IDXX sell -68.2 bps on 2026-12-02; JBHT sell +126.6 bps on 2026-12-02; LVS buy -181.7 bps on 2026-12-02; NTAP buy +118.7 bps on 2026-12-02; RBRK buy -119.6 bps on 2026-12-02; TPR sell +152.0 bps on 2026-12-02; TTD sell -257.9 bps on 2026-12-02; W buy -183.6 bps on 2026-12-02; XOM buy -80.5 bps on 2026-12-02",
    "first_seen": "2026-11-03",
    "id": "fill_slippage",
-   "last_seen": "2026-12-03",
+   "last_seen": "2026-12-04",
    "self_heal": [],
    "slot": "slot3",
    "strategy": "quality_core",
@@ -1402,11 +1412,11 @@
    "title": "Fill prices are worse than the backtest assumes"
   },
   {
-   "consecutive": 1,
+   "consecutive": 2,
    "detail": "2026-12-02: traded 21.9% of equity vs planned 30.2% (ratio 0.73)",
    "first_seen": "2026-12-03",
    "id": "turnover_mismatch",
-   "last_seen": "2026-12-03",
+   "last_seen": "2026-12-04",
    "self_heal": [],
    "slot": "slot3",
    "strategy": "quality_core",
@@ -1414,11 +1424,11 @@
    "title": "Traded amount differs from the plan"
   },
   {
-   "consecutive": 2,
+   "consecutive": 3,
    "detail": "tracking error 2.85%/yr > 2% over 22 days",
    "first_seen": "2026-12-02",
    "id": "tracking_gap",
-   "last_seen": "2026-12-03",
+   "last_seen": "2026-12-04",
    "self_heal": [],
    "slot": "slot5",
    "strategy": "core_growth",
@@ -1426,11 +1436,11 @@
    "title": "Paper results drift from the simulator"
   },
   {
-   "consecutive": 10,
+   "consecutive": 11,
    "detail": "cash 4.4% vs intended 1.0% (+3.4% > 3%)",
    "first_seen": "2026-11-20",
    "id": "cash_drag",
-   "last_seen": "2026-12-03",
+   "last_seen": "2026-12-04",
    "self_heal": [],
    "slot": "slot6",
    "strategy": "smallmid_composite",
@@ -1438,11 +1448,11 @@
    "title": "More idle cash than the strategy intends"
   },
   {
-   "consecutive": 23,
+   "consecutive": 24,
    "detail": "AAMI buy +126.2 bps on 2026-12-02; ALMS sell -86.0 bps on 2026-12-02; ANAB buy +90.4 bps on 2026-12-02; ASST buy +94.1 bps on 2026-12-02; AXSM sell -119.1 bps on 2026-12-02; CACC buy +114.0 bps on 2026-12-02; CAKE sell +88.4 bps on 2026-12-02; CAKE sell +69.3 bps on 2026-12-02; CLYM sell -242.6 bps on 2026-12-02; CSTM sell +168.2 bps on 2026-12-02; CSTM sell +98.1 bps on 2026-12-02; CVLT buy -121.1 bps on 2026-12-02; EXTR sell +54.5 bps on 2026-12-02; GFF sell +120.1 bps on 2026-12-02; GRDN sell -222.3 bps on 2026-12-02; HALO buy +183.3 bps on 2026-12-02; KURA sell -115.3 bps on 2026-12-02; LINC sell -75.7 bps on 2026-12-02; NGVT buy +193.1 bps on 2026-12-02; PGEN sell +59.7 bps on 2026-12-02; PGEN sell +80.8 bps on 2026-12-02; PVH buy -81.3 bps on 2026-12-02; RHLD sell +136.3 bps on 2026-12-02; RNST buy -54.3 bps on 2026-12-02; RSKD buy +135.9 bps on 2026-12-02; RSKD buy +97.1 bps on 2026-12-02; SLDE buy +57.5 bps on 2026-12-02; SPHR sell +154.0 bps on 2026-12-02; STRA buy +112.4 bps on 2026-12-02; VRSN sell +106.4 bps on 2026-12-02",
    "first_seen": "2026-11-03",
    "id": "fill_slippage",
-   "last_seen": "2026-12-03",
+   "last_seen": "2026-12-04",
    "self_heal": [],
    "slot": "slot6",
    "strategy": "smallmid_composite",
@@ -1450,11 +1460,11 @@
    "title": "Fill prices are worse than the backtest assumes"
   },
   {
-   "consecutive": 2,
+   "consecutive": 3,
    "detail": "tracking error 5.11%/yr > 2% over 21 days",
    "first_seen": "2026-12-02",
    "id": "tracking_gap",
-   "last_seen": "2026-12-03",
+   "last_seen": "2026-12-04",
    "self_heal": [],
    "slot": "slot6",
    "strategy": "smallmid_composite",
@@ -1462,11 +1472,11 @@
    "title": "Paper results drift from the simulator"
   },
   {
-   "consecutive": 1,
+   "consecutive": 2,
    "detail": "2026-12-02: traded 27.4% of equity vs planned 34.6% (ratio 0.79)",
    "first_seen": "2026-12-03",
    "id": "turnover_mismatch",
-   "last_seen": "2026-12-03",
+   "last_seen": "2026-12-04",
    "self_heal": [],
    "slot": "slot6",
    "strategy": "smallmid_composite",
@@ -1477,6 +1487,7 @@
  "release": {
   "alerts": [],
   "in_use": [
+   "25b49606932207cdc76eab018ed0d76fe1e46127",
    "bdead09c406072a80ffde8225413cf40a14c971f"
   ],
   "jobs": {
@@ -1501,103 +1512,103 @@
     "source": "last-green"
    },
    "monitor-combined": {
-    "age_days": 0.54,
+    "age_days": 0.12,
     "alerts": [],
-    "at": "2026-12-03T21:06:59+00:00",
-    "record": "release/history/20261203T080637Z-run47063536294",
-    "ref": "bdead09c406072a80ffde8225413cf40a14c971f",
-    "released_at": "2026-12-03T08:06:37+00:00",
-    "sha": "bdead09c406072a80ffde8225413cf40a14c971f",
+    "at": "2026-12-04T11:01:46+00:00",
+    "record": "release/history/20261204T080636Z-run47294617729",
+    "ref": "25b49606932207cdc76eab018ed0d76fe1e46127",
+    "released_at": "2026-12-04T08:06:36+00:00",
+    "sha": "25b49606932207cdc76eab018ed0d76fe1e46127",
     "source": "last-green"
    },
    "monitor-slot1": {
-    "age_days": 0.54,
+    "age_days": 0.11,
     "alerts": [],
-    "at": "2026-12-03T21:05:54+00:00",
-    "record": "release/history/20261203T080637Z-run47063536294",
-    "ref": "bdead09c406072a80ffde8225413cf40a14c971f",
-    "released_at": "2026-12-03T08:06:37+00:00",
-    "sha": "bdead09c406072a80ffde8225413cf40a14c971f",
+    "at": "2026-12-04T10:44:46+00:00",
+    "record": "release/history/20261204T080636Z-run47294617729",
+    "ref": "25b49606932207cdc76eab018ed0d76fe1e46127",
+    "released_at": "2026-12-04T08:06:36+00:00",
+    "sha": "25b49606932207cdc76eab018ed0d76fe1e46127",
     "source": "last-green"
    },
    "monitor-slot2": {
-    "age_days": 0.54,
+    "age_days": 0.11,
     "alerts": [],
-    "at": "2026-12-03T21:05:54+00:00",
-    "record": "release/history/20261203T080637Z-run47063536294",
-    "ref": "bdead09c406072a80ffde8225413cf40a14c971f",
-    "released_at": "2026-12-03T08:06:37+00:00",
-    "sha": "bdead09c406072a80ffde8225413cf40a14c971f",
+    "at": "2026-12-04T10:44:46+00:00",
+    "record": "release/history/20261204T080636Z-run47294617729",
+    "ref": "25b49606932207cdc76eab018ed0d76fe1e46127",
+    "released_at": "2026-12-04T08:06:36+00:00",
+    "sha": "25b49606932207cdc76eab018ed0d76fe1e46127",
     "source": "last-green"
    },
    "monitor-slot3": {
-    "age_days": 0.54,
+    "age_days": 0.11,
     "alerts": [],
-    "at": "2026-12-03T21:05:54+00:00",
-    "record": "release/history/20261203T080637Z-run47063536294",
-    "ref": "bdead09c406072a80ffde8225413cf40a14c971f",
-    "released_at": "2026-12-03T08:06:37+00:00",
-    "sha": "bdead09c406072a80ffde8225413cf40a14c971f",
+    "at": "2026-12-04T10:44:46+00:00",
+    "record": "release/history/20261204T080636Z-run47294617729",
+    "ref": "25b49606932207cdc76eab018ed0d76fe1e46127",
+    "released_at": "2026-12-04T08:06:36+00:00",
+    "sha": "25b49606932207cdc76eab018ed0d76fe1e46127",
     "source": "last-green"
    },
    "monitor-slot4": {
-    "age_days": 0.54,
+    "age_days": 0.11,
     "alerts": [],
-    "at": "2026-12-03T21:05:54+00:00",
-    "record": "release/history/20261203T080637Z-run47063536294",
-    "ref": "bdead09c406072a80ffde8225413cf40a14c971f",
-    "released_at": "2026-12-03T08:06:37+00:00",
-    "sha": "bdead09c406072a80ffde8225413cf40a14c971f",
+    "at": "2026-12-04T10:44:46+00:00",
+    "record": "release/history/20261204T080636Z-run47294617729",
+    "ref": "25b49606932207cdc76eab018ed0d76fe1e46127",
+    "released_at": "2026-12-04T08:06:36+00:00",
+    "sha": "25b49606932207cdc76eab018ed0d76fe1e46127",
     "source": "last-green"
    },
    "monitor-slot5": {
-    "age_days": 0.54,
+    "age_days": 0.11,
     "alerts": [],
-    "at": "2026-12-03T21:05:54+00:00",
-    "record": "release/history/20261203T080637Z-run47063536294",
-    "ref": "bdead09c406072a80ffde8225413cf40a14c971f",
-    "released_at": "2026-12-03T08:06:37+00:00",
-    "sha": "bdead09c406072a80ffde8225413cf40a14c971f",
+    "at": "2026-12-04T10:44:46+00:00",
+    "record": "release/history/20261204T080636Z-run47294617729",
+    "ref": "25b49606932207cdc76eab018ed0d76fe1e46127",
+    "released_at": "2026-12-04T08:06:36+00:00",
+    "sha": "25b49606932207cdc76eab018ed0d76fe1e46127",
     "source": "last-green"
    },
    "monitor-slot6": {
-    "age_days": 0.54,
+    "age_days": 0.11,
     "alerts": [],
-    "at": "2026-12-03T21:05:54+00:00",
-    "record": "release/history/20261203T080637Z-run47063536294",
-    "ref": "bdead09c406072a80ffde8225413cf40a14c971f",
-    "released_at": "2026-12-03T08:06:37+00:00",
-    "sha": "bdead09c406072a80ffde8225413cf40a14c971f",
+    "at": "2026-12-04T10:44:46+00:00",
+    "record": "release/history/20261204T080636Z-run47294617729",
+    "ref": "25b49606932207cdc76eab018ed0d76fe1e46127",
+    "released_at": "2026-12-04T08:06:36+00:00",
+    "sha": "25b49606932207cdc76eab018ed0d76fe1e46127",
     "source": "last-green"
    },
    "monitor-slot7": {
-    "age_days": 0.54,
+    "age_days": 0.11,
     "alerts": [],
-    "at": "2026-12-03T21:05:54+00:00",
-    "record": "release/history/20261203T080637Z-run47063536294",
-    "ref": "bdead09c406072a80ffde8225413cf40a14c971f",
-    "released_at": "2026-12-03T08:06:37+00:00",
-    "sha": "bdead09c406072a80ffde8225413cf40a14c971f",
+    "at": "2026-12-04T10:44:46+00:00",
+    "record": "release/history/20261204T080636Z-run47294617729",
+    "ref": "25b49606932207cdc76eab018ed0d76fe1e46127",
+    "released_at": "2026-12-04T08:06:36+00:00",
+    "sha": "25b49606932207cdc76eab018ed0d76fe1e46127",
     "source": "last-green"
    },
    "monitor-slot8": {
-    "age_days": 0.54,
+    "age_days": 0.11,
     "alerts": [],
-    "at": "2026-12-03T21:05:54+00:00",
-    "record": "release/history/20261203T080637Z-run47063536294",
-    "ref": "bdead09c406072a80ffde8225413cf40a14c971f",
-    "released_at": "2026-12-03T08:06:37+00:00",
-    "sha": "bdead09c406072a80ffde8225413cf40a14c971f",
+    "at": "2026-12-04T10:44:46+00:00",
+    "record": "release/history/20261204T080636Z-run47294617729",
+    "ref": "25b49606932207cdc76eab018ed0d76fe1e46127",
+    "released_at": "2026-12-04T08:06:36+00:00",
+    "sha": "25b49606932207cdc76eab018ed0d76fe1e46127",
     "source": "last-green"
    },
    "monitor-slot9": {
-    "age_days": 0.54,
+    "age_days": 0.11,
     "alerts": [],
-    "at": "2026-12-03T21:05:54+00:00",
-    "record": "release/history/20261203T080637Z-run47063536294",
-    "ref": "bdead09c406072a80ffde8225413cf40a14c971f",
-    "released_at": "2026-12-03T08:06:37+00:00",
-    "sha": "bdead09c406072a80ffde8225413cf40a14c971f",
+    "at": "2026-12-04T10:44:46+00:00",
+    "record": "release/history/20261204T080636Z-run47294617729",
+    "ref": "25b49606932207cdc76eab018ed0d76fe1e46127",
+    "released_at": "2026-12-04T08:06:36+00:00",
+    "sha": "25b49606932207cdc76eab018ed0d76fe1e46127",
     "source": "last-green"
    },
    "paper-slot1": {
@@ -1683,16 +1694,16 @@
   },
   "last_run": {
    "conclusion": "success",
-   "created": "2026-12-03T08:59:06Z",
-   "event": "schedule",
+   "created": "2026-12-04T08:06:10Z",
+   "event": "workflow_dispatch",
    "failed_jobs": [],
-   "run_id": "47071547330"
+   "run_id": "47294617729"
   },
   "latest": {
-   "age_days": 0.54,
-   "record": "release/history/20261203T080637Z-run47063536294",
-   "released_at": "2026-12-03T08:06:37+00:00",
-   "sha": "bdead09c406072a80ffde8225413cf40a14c971f",
+   "age_days": 0.12,
+   "record": "release/history/20261204T080636Z-run47294617729",
+   "released_at": "2026-12-04T08:06:36+00:00",
+   "sha": "25b49606932207cdc76eab018ed0d76fe1e46127",
    "source": "last-green"
   }
  },
@@ -1759,11 +1770,11 @@
    ],
    "open_alerts_detail": [
     {
-     "consecutive": 4,
+     "consecutive": 5,
      "detail": "realized vol 24.2% > 1.5\u00d7 target 16%",
      "first_seen": "2026-11-30",
      "id": "model_vol",
-     "last_seen": "2026-12-03",
+     "last_seen": "2026-12-04",
      "self_heal": [],
      "tier": "LOG",
      "title": "Realized volatility is far above the strategy's target"
@@ -1771,7 +1782,7 @@
    ],
    "paper_adjustments": {
     "adjusted_return": -0.0336252,
-    "as_of": "2026-12-03",
+    "as_of": "2026-12-04",
     "auction": {
      "auction_orders": 8,
      "expired": 6,
@@ -1875,11 +1886,11 @@
    ],
    "open_alerts_detail": [
     {
-     "consecutive": 21,
+     "consecutive": 22,
      "detail": "all-fill weighted shortfall +35.1 bps > 15 (n=100)",
      "first_seen": "2026-11-03",
      "id": "fill_slippage",
-     "last_seen": "2026-12-03",
+     "last_seen": "2026-12-04",
      "self_heal": [],
      "tier": "LOG",
      "title": "Fill prices are worse than the backtest assumes"
@@ -1887,7 +1898,7 @@
    ],
    "paper_adjustments": {
     "adjusted_return": 0.00117852,
-    "as_of": "2026-12-03",
+    "as_of": "2026-12-04",
     "auction": {
      "auction_orders": 258,
      "expired": 253,
@@ -1991,21 +2002,21 @@
    ],
    "open_alerts_detail": [
     {
-     "consecutive": 23,
+     "consecutive": 24,
      "detail": "BBY sell +102.7 bps on 2026-12-02; CMG sell +116.7 bps on 2026-12-02; DDOG buy -95.2 bps on 2026-12-02; DKNG buy -56.0 bps on 2026-12-02; DPZ sell +146.4 bps on 2026-12-02; DT buy +234.6 bps on 2026-12-02; FIG buy +121.0 bps on 2026-12-02; HALO sell -65.4 bps on 2026-12-02; IDXX sell -68.2 bps on 2026-12-02; JBHT sell +126.6 bps on 2026-12-02; LVS buy -181.7 bps on 2026-12-02; NTAP buy +118.7 bps on 2026-12-02; RBRK buy -119.6 bps on 2026-12-02; TPR sell +152.0 bps on 2026-12-02; TTD sell -257.9 bps on 2026-12-02; W buy -183.6 bps on 2026-12-02; XOM buy -80.5 bps on 2026-12-02",
      "first_seen": "2026-11-03",
      "id": "fill_slippage",
-     "last_seen": "2026-12-03",
+     "last_seen": "2026-12-04",
      "self_heal": [],
      "tier": "LOG",
      "title": "Fill prices are worse than the backtest assumes"
     },
     {
-     "consecutive": 1,
+     "consecutive": 2,
      "detail": "2026-12-02: traded 21.9% of equity vs planned 30.2% (ratio 0.73)",
      "first_seen": "2026-12-03",
      "id": "turnover_mismatch",
-     "last_seen": "2026-12-03",
+     "last_seen": "2026-12-04",
      "self_heal": [],
      "tier": "LOG",
      "title": "Traded amount differs from the plan"
@@ -2013,7 +2024,7 @@
    ],
    "paper_adjustments": {
     "adjusted_return": -0.0329528,
-    "as_of": "2026-12-03",
+    "as_of": "2026-12-04",
     "auction": {
      "auction_orders": 100,
      "expired": 100,
@@ -2064,9 +2075,9 @@
     "start": "2026-11-02",
     "total": {
      "close_fills": {
-      "mean_abs_bps": 18.042266552729323,
-      "mean_cost_bps": 11.271222082349983,
-      "n": 37,
+      "mean_abs_bps": 18.217289108210988,
+      "mean_cost_bps": 10.324791931208336,
+      "n": 38,
       "worst_bps": 58.18062289423942
      },
      "close_sells": {
@@ -2102,7 +2113,7 @@
        "symbol": "SPY"
       },
       "l2_qqq": {
-       "avg_auction_bps": 32.579977914636416,
+       "avg_auction_bps": 28.902229281564775,
        "avg_paper_bps": -0.3712411506911522,
        "nights": 20,
        "pnl": -176.51999500001887,
@@ -2113,9 +2124,9 @@
     },
     "week": {
      "close_fills": {
-      "mean_abs_bps": 26.70956702424195,
-      "mean_cost_bps": 26.70956702424195,
-      "n": 3,
+      "mean_abs_bps": 26.205456183439612,
+      "mean_cost_bps": 13.858894352923311,
+      "n": 4,
       "worst_bps": 39.933495403783326
      },
      "close_sells": {
@@ -2137,7 +2148,7 @@
      },
      "sleeves": {
       "l2_qqq": {
-       "avg_auction_bps": -9.416238023653435,
+       "avg_auction_bps": -19.9358235980344,
        "avg_paper_bps": -30.12989614897673,
        "nights": 3,
        "pnl": -266.230053000009,
@@ -2151,7 +2162,7 @@
    "open_alerts_detail": [],
    "paper_adjustments": {
     "adjusted_return": 0.0264978,
-    "as_of": "2026-12-03",
+    "as_of": "2026-12-04",
     "auction": {
      "auction_orders": 38,
      "expired": 37,
@@ -2238,11 +2249,11 @@
    ],
    "open_alerts_detail": [
     {
-     "consecutive": 2,
+     "consecutive": 3,
      "detail": "tracking error 2.85%/yr > 2% over 22 days",
      "first_seen": "2026-12-02",
      "id": "tracking_gap",
-     "last_seen": "2026-12-03",
+     "last_seen": "2026-12-04",
      "self_heal": [],
      "tier": "LOG",
      "title": "Paper results drift from the simulator"
@@ -2250,7 +2261,7 @@
    ],
    "paper_adjustments": {
     "adjusted_return": -0.08890204,
-    "as_of": "2026-12-03",
+    "as_of": "2026-12-04",
     "auction": {
      "auction_orders": 38,
      "expired": 36,
@@ -2356,41 +2367,41 @@
    ],
    "open_alerts_detail": [
     {
-     "consecutive": 10,
+     "consecutive": 11,
      "detail": "cash 4.4% vs intended 1.0% (+3.4% > 3%)",
      "first_seen": "2026-11-20",
      "id": "cash_drag",
-     "last_seen": "2026-12-03",
+     "last_seen": "2026-12-04",
      "self_heal": [],
      "tier": "LOG",
      "title": "More idle cash than the strategy intends"
     },
     {
-     "consecutive": 23,
+     "consecutive": 24,
      "detail": "AAMI buy +126.2 bps on 2026-12-02; ALMS sell -86.0 bps on 2026-12-02; ANAB buy +90.4 bps on 2026-12-02; ASST buy +94.1 bps on 2026-12-02; AXSM sell -119.1 bps on 2026-12-02; CACC buy +114.0 bps on 2026-12-02; CAKE sell +88.4 bps on 2026-12-02; CAKE sell +69.3 bps on 2026-12-02; CLYM sell -242.6 bps on 2026-12-02; CSTM sell +168.2 bps on 2026-12-02; CSTM sell +98.1 bps on 2026-12-02; CVLT buy -121.1 bps on 2026-12-02; EXTR sell +54.5 bps on 2026-12-02; GFF sell +120.1 bps on 2026-12-02; GRDN sell -222.3 bps on 2026-12-02; HALO buy +183.3 bps on 2026-12-02; KURA sell -115.3 bps on 2026-12-02; LINC sell -75.7 bps on 2026-12-02; NGVT buy +193.1 bps on 2026-12-02; PGEN sell +59.7 bps on 2026-12-02; PGEN sell +80.8 bps on 2026-12-02; PVH buy -81.3 bps on 2026-12-02; RHLD sell +136.3 bps on 2026-12-02; RNST buy -54.3 bps on 2026-12-02; RSKD buy +135.9 bps on 2026-12-02; RSKD buy +97.1 bps on 2026-12-02; SLDE buy +57.5 bps on 2026-12-02; SPHR sell +154.0 bps on 2026-12-02; STRA buy +112.4 bps on 2026-12-02; VRSN sell +106.4 bps on 2026-12-02",
      "first_seen": "2026-11-03",
      "id": "fill_slippage",
-     "last_seen": "2026-12-03",
+     "last_seen": "2026-12-04",
      "self_heal": [],
      "tier": "LOG",
      "title": "Fill prices are worse than the backtest assumes"
     },
     {
-     "consecutive": 2,
+     "consecutive": 3,
      "detail": "tracking error 5.11%/yr > 2% over 21 days",
      "first_seen": "2026-12-02",
      "id": "tracking_gap",
-     "last_seen": "2026-12-03",
+     "last_seen": "2026-12-04",
      "self_heal": [],
      "tier": "LOG",
      "title": "Paper results drift from the simulator"
     },
     {
-     "consecutive": 1,
+     "consecutive": 2,
      "detail": "2026-12-02: traded 27.4% of equity vs planned 34.6% (ratio 0.79)",
      "first_seen": "2026-12-03",
      "id": "turnover_mismatch",
-     "last_seen": "2026-12-03",
+     "last_seen": "2026-12-04",
      "self_heal": [],
      "tier": "LOG",
      "title": "Traded amount differs from the plan"
@@ -2398,7 +2409,7 @@
    ],
    "paper_adjustments": {
     "adjusted_return": 0.00676455,
-    "as_of": "2026-12-03",
+    "as_of": "2026-12-04",
     "auction": {
      "auction_orders": 180,
      "expired": 173,
@@ -2449,9 +2460,9 @@
     "start": "2026-11-02",
     "total": {
      "close_fills": {
-      "mean_abs_bps": 10.090102032711298,
-      "mean_cost_bps": 5.892444599326573,
-      "n": 45,
+      "mean_abs_bps": 9.852418421797028,
+      "mean_cost_bps": 5.55657597535872,
+      "n": 47,
       "worst_bps": 45.71976929971466
      },
      "close_sells": {
@@ -2473,14 +2484,14 @@
      },
      "sleeves": {
       "o_iwm": {
-       "avg_auction_bps": 23.045338133490187,
+       "avg_auction_bps": 18.21709176972156,
        "avg_paper_bps": 1.0387650393481995,
        "nights": 21,
        "pnl": -176.769938000002,
        "symbol": "IWM"
       },
       "o_tlt": {
-       "avg_auction_bps": -10.266949149870982,
+       "avg_auction_bps": -8.375155577089178,
        "avg_paper_bps": -9.54801778815212,
        "nights": 20,
        "pnl": -565.7303379999844,
@@ -2498,9 +2509,9 @@
     },
     "week": {
      "close_fills": {
-      "mean_abs_bps": 12.381859705640949,
-      "mean_cost_bps": 11.56396415090281,
-      "n": 6,
+      "mean_abs_bps": 10.412529073287185,
+      "mean_cost_bps": 8.172856097197617,
+      "n": 8,
       "worst_bps": 30.782967836258113
      },
      "close_sells": {
@@ -2519,14 +2530,14 @@
      },
      "sleeves": {
       "o_iwm": {
-       "avg_auction_bps": 8.060038307149963,
+       "avg_auction_bps": -20.74258629711704,
        "avg_paper_bps": -42.254471521374626,
        "nights": 3,
        "pnl": -357.2599249999998,
        "symbol": "IWM"
       },
       "o_tlt": {
-       "avg_auction_bps": -70.0927940800905,
+       "avg_auction_bps": -37.53888861813863,
        "avg_paper_bps": -43.700696896821206,
        "nights": 3,
        "pnl": -373.71007999999205,
@@ -2540,7 +2551,7 @@
    "open_alerts_detail": [],
    "paper_adjustments": {
     "adjusted_return": -0.00267195,
-    "as_of": "2026-12-03",
+    "as_of": "2026-12-04",
     "auction": {
      "auction_orders": 47,
      "expired": 46,
@@ -2626,7 +2637,7 @@
    "open_alerts_detail": [],
    "paper_adjustments": {
     "adjusted_return": -0.02710326,
-    "as_of": "2026-12-03",
+    "as_of": "2026-12-04",
     "auction": {
      "auction_orders": 23,
      "expired": 23,
@@ -2729,7 +2740,7 @@
    "open_alerts_detail": [],
    "paper_adjustments": {
     "adjusted_return": -0.02944514,
-    "as_of": "2026-12-03",
+    "as_of": "2026-12-04",
     "auction": {
      "auction_orders": 4,
      "expired": 4,
