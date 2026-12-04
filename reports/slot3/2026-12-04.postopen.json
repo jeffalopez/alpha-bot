@@ -1,0 +1,439 @@
+{
+ "account": {
+  "account_number": "PA3N9OKES",
+  "buying_power": 494824.77,
+  "cash": 23748.47,
+  "equity": 978292.15,
+  "last_equity": 967009.83
+ },
+ "alerts": [],
+ "checks": [
+  {
+   "action": "none",
+   "detail": "50 broker positions match expected",
+   "name": "reconciliation",
+   "ok": true,
+   "symbol": null
+  },
+  {
+   "action": "none",
+   "detail": "SPY current through 2026-12-03",
+   "name": "benchmark_data",
+   "ok": true,
+   "symbol": null
+  },
+  {
+   "action": "none",
+   "detail": "turnover 0.5% \u2264 limit 45.9%",
+   "name": "turnover",
+   "ok": true,
+   "symbol": null
+  },
+  {
+   "action": "none",
+   "detail": "2 orders, buys $0, sells $4,752",
+   "name": "order_sanity",
+   "ok": true,
+   "symbol": null
+  },
+  {
+   "action": "none",
+   "detail": "turnover 0.8% \u2264 limit 45.9%",
+   "name": "turnover",
+   "ok": true,
+   "symbol": null
+  },
+  {
+   "action": "none",
+   "detail": "3 orders, buys $8,046, sells $0",
+   "name": "order_sanity",
+   "ok": true,
+   "symbol": null
+  }
+ ],
+ "decision_date": "2026-12-03",
+ "fill_date": "2026-12-04.postopen",
+ "generated_at": "2026-12-04T09:44:36-05:00",
+ "in_window": false,
+ "kill_switch": null,
+ "mode": "execute",
+ "notes": [
+  "post-open buy ADBE skipped: price 224.6100 is above the original collar limit 222.1600 (prior close 217.8100 + 2.0%): not chasing the gap"
+ ],
+ "now": "2026-12-04T09:44:36-05:00",
+ "order_policy": {
+  "collar_pct": 0.02,
+  "max_retries": 3,
+  "mode": "collar"
+ },
+ "orders": [
+  {
+   "broker_status": "filled",
+   "client_order_id": "ab-20261204-slot3-6b7c49-FTNT-sp",
+   "est_notional": 2139.54,
+   "est_price": 164.58,
+   "leg": "p",
+   "limit_price": 170.67,
+   "order_type": "limit",
+   "qty": 13.0,
+   "side": "sell",
+   "status": "submitted",
+   "symbol": "FTNT",
+   "tif": "day"
+  },
+  {
+   "broker_status": "filled",
+   "client_order_id": "ab-20261204-slot3-6b7c49-RBRK-sp",
+   "est_notional": 2612.2799999999997,
+   "est_price": 118.74,
+   "leg": "p",
+   "limit_price": 117.94,
+   "order_type": "limit",
+   "qty": 22.0,
+   "side": "sell",
+   "status": "submitted",
+   "symbol": "RBRK",
+   "tif": "day"
+  },
+  {
+   "broker_status": "new",
+   "client_order_id": "ab-20261204-slot3-6b7c49-APA-bp",
+   "est_notional": 2395.6000000000004,
+   "est_price": 45.2,
+   "leg": "p",
+   "limit_price": 45.16,
+   "order_type": "limit",
+   "qty": 53.0,
+   "side": "buy",
+   "status": "submitted",
+   "symbol": "APA",
+   "tif": "day"
+  },
+  {
+   "broker_status": "partially_filled",
+   "client_order_id": "ab-20261204-slot3-6b7c49-DXCM-bp",
+   "est_notional": 2146.2000000000003,
+   "est_price": 71.54,
+   "leg": "p",
+   "limit_price": 70.53,
+   "order_type": "limit",
+   "qty": 30.0,
+   "side": "buy",
+   "status": "submitted",
+   "symbol": "DXCM",
+   "tif": "day"
+  },
+  {
+   "broker_status": "new",
+   "client_order_id": "ab-20261204-slot3-6b7c49-NTAP-bp",
+   "est_notional": 3503.8,
+   "est_price": 175.19,
+   "leg": "p",
+   "limit_price": 173.42,
+   "order_type": "limit",
+   "qty": 20.0,
+   "side": "buy",
+   "status": "submitted",
+   "symbol": "NTAP",
+   "tif": "day"
+  }
+ ],
+ "params": {},
+ "phase": "postopen",
+ "plan": {
+  "budget": 28461.06955,
+  "buy_notional": 8045.6,
+  "clip": null,
+  "equity_used": 967093.25,
+  "notes": [],
+  "open_buy_reserve": 0.0,
+  "sell_notional": 4751.82,
+  "sells": [
+   "FTNT",
+   "MDB",
+   "RBRK"
+  ],
+  "skipped": [
+   {
+    "collar_pct": 0.02,
+    "current": 224.61,
+    "prior_close": 217.81,
+    "qty": 9.0,
+    "reason": "price 224.6100 is above the original collar limit 222.1600 (prior close 217.8100 + 2.0%): not chasing the gap",
+    "side": "buy",
+    "symbol": "ADBE"
+   }
+  ],
+  "symbols": [
+   "ADBE",
+   "APA",
+   "DXCM",
+   "FANG",
+   "NTAP"
+  ],
+  "turnover": 0.013233398203154445,
+  "turnover_limit": 0.4588531347768487
+ },
+ "postopen": {
+  "at": "2026-12-04T09:44:36-05:00",
+  "budget": 28461.06955,
+  "clipped": false,
+  "orders": [
+   "ab-20261204-slot3-6b7c49-APA-bp",
+   "ab-20261204-slot3-6b7c49-DXCM-bp",
+   "ab-20261204-slot3-6b7c49-FTNT-sp",
+   "ab-20261204-slot3-6b7c49-NTAP-bp",
+   "ab-20261204-slot3-6b7c49-RBRK-sp"
+  ],
+  "sells": [
+   "FTNT",
+   "MDB",
+   "RBRK"
+  ],
+  "skipped": [
+   {
+    "collar_pct": 0.02,
+    "current": 224.61,
+    "prior_close": 217.81,
+    "qty": 9.0,
+    "reason": "price 224.6100 is above the original collar limit 222.1600 (prior close 217.8100 + 2.0%): not chasing the gap",
+    "side": "buy",
+    "symbol": "ADBE"
+   }
+  ],
+  "status": "submitted",
+  "symbols": [
+   "ADBE",
+   "APA",
+   "DXCM",
+   "FANG",
+   "NTAP"
+  ],
+  "why": null
+ },
+ "postopen_prices": {
+  "ADBE": {
+   "current": 224.61,
+   "guard_buy": 225.17,
+   "guard_sell": 224.05,
+   "price_ref": "guard_last",
+   "prior_close": 217.81
+  },
+  "APA": {
+   "current": 44.275,
+   "guard_buy": null,
+   "guard_sell": null,
+   "price_ref": "mid",
+   "prior_close": 45.2
+  },
+  "DXCM": {
+   "current": 70.36,
+   "guard_buy": 70.53,
+   "guard_sell": 70.19,
+   "price_ref": "guard_last",
+   "prior_close": 71.54
+  },
+  "FANG": {
+   "current": 180.8,
+   "guard_buy": 181.25,
+   "guard_sell": 180.35,
+   "price_ref": "guard_last",
+   "prior_close": 181.5
+  },
+  "FTNT": {
+   "current": 174.14999999999998,
+   "guard_buy": null,
+   "guard_sell": null,
+   "price_ref": "mid",
+   "prior_close": 164.58
+  },
+  "MDB": {
+   "current": 260.87,
+   "guard_buy": 261.52,
+   "guard_sell": 260.22,
+   "price_ref": "guard_last",
+   "prior_close": null
+  },
+  "NTAP": {
+   "current": 176.4,
+   "guard_buy": 173.42,
+   "guard_sell": 172.56,
+   "price_ref": "guard_last",
+   "prior_close": 175.19
+  },
+  "RBRK": {
+   "current": 118.23,
+   "guard_buy": 118.52,
+   "guard_sell": 117.94,
+   "price_ref": "guard_last",
+   "prior_close": 118.74
+  }
+ },
+ "postopen_window": [
+  "2026-12-04T09:35-05:00",
+  "2026-12-04T11:00-05:00"
+ ],
+ "rebalance_config": {
+  "band": 0.002,
+  "cash_buffer": 0.01,
+  "min_fractional_notional": 1.0,
+  "min_notional": 25.0,
+  "order_style": "opg_whole",
+  "qty_decimals": 6
+ },
+ "reconciliation": {
+  "broker": {
+   "ADBE": 78.0,
+   "ADSK": 76.0,
+   "APA": 370.0,
+   "BBY": 188.0,
+   "CL": 204.0,
+   "CMG": 501.0,
+   "CRL": 54.0,
+   "DASH": 103.0,
+   "DDOG": 99.0,
+   "DECK": 238.0,
+   "DKNG": 1053.0,
+   "DLTR": 130.0,
+   "DPZ": 55.0,
+   "DT": 391.0,
+   "DXCM": 237.0,
+   "EAT": 92.0,
+   "EL": 163.0,
+   "EOG": 117.0,
+   "ETSY": 212.0,
+   "EXE": 215.0,
+   "EXPE": 75.0,
+   "FANG": 103.0,
+   "FICO": 26.0,
+   "FIG": 1075.0,
+   "FTNT": 130.0,
+   "GM": 223.0,
+   "HCA": 40.0,
+   "HIMS": 1151.0,
+   "HUBS": 93.0,
+   "INTU": 69.0,
+   "KR": 293.0,
+   "LULU": 182.0,
+   "LUV": 414.0,
+   "LVS": 527.0,
+   "META": 31.0,
+   "NTAP": 89.0,
+   "PINS": 966.0,
+   "RBRK": 184.0,
+   "RDDT": 212.0,
+   "TEAM": 132.0,
+   "TMUS": 113.0,
+   "TOST": 587.0,
+   "TPR": 145.0,
+   "TTD": 1297.0,
+   "ULTA": 29.0,
+   "VRSN": 57.0,
+   "W": 186.0,
+   "WMT": 158.0,
+   "WSM": 91.0,
+   "XOM": 117.0
+  },
+  "expected": {
+   "ADBE": 78.0,
+   "ADSK": 76.0,
+   "APA": 370.0,
+   "BBY": 188.0,
+   "CL": 204.0,
+   "CMG": 501.0,
+   "CRL": 54.0,
+   "DASH": 103.0,
+   "DDOG": 99.0,
+   "DECK": 238.0,
+   "DKNG": 1053.0,
+   "DLTR": 130.0,
+   "DPZ": 55.0,
+   "DT": 391.0,
+   "DXCM": 237.0,
+   "EAT": 92.0,
+   "EL": 163.0,
+   "EOG": 117.0,
+   "ETSY": 212.0,
+   "EXE": 215.0,
+   "EXPE": 75.0,
+   "FANG": 103.0,
+   "FICO": 26.0,
+   "FIG": 1075.0,
+   "FTNT": 130.0,
+   "GM": 223.0,
+   "HCA": 40.0,
+   "HIMS": 1151.0,
+   "HUBS": 93.0,
+   "INTU": 69.0,
+   "KR": 293.0,
+   "LULU": 182.0,
+   "LUV": 414.0,
+   "LVS": 527.0,
+   "META": 31.0,
+   "NTAP": 89.0,
+   "PINS": 966.0,
+   "RBRK": 184.0,
+   "RDDT": 212.0,
+   "TEAM": 132.0,
+   "TMUS": 113.0,
+   "TOST": 587.0,
+   "TPR": 145.0,
+   "TTD": 1297.0,
+   "ULTA": 29.0,
+   "VRSN": 57.0,
+   "W": 186.0,
+   "WMT": 158.0,
+   "WSM": 91.0,
+   "XOM": 117.0
+  },
+  "never_submitted": [],
+  "pending_fill_date": "2026-12-04",
+  "pending_orders": 8,
+  "unknown_orders": []
+ },
+ "run_id": "47357023693",
+ "session": "2026-12-04",
+ "skipped": [],
+ "slot": "slot3",
+ "status": "ok",
+ "strategy": "quality_core",
+ "strategy_kind": "signal",
+ "superseded": [
+  {
+   "client_order_id": "ab-20261204-slot3-6b7c49-APA-bw",
+   "side": "buy",
+   "status": "expired",
+   "superseded_by": "ab-20261204-slot3-6b7c49-APA-bp",
+   "symbol": "APA"
+  },
+  {
+   "client_order_id": "ab-20261204-slot3-6b7c49-DXCM-bw",
+   "side": "buy",
+   "status": "expired",
+   "superseded_by": "ab-20261204-slot3-6b7c49-DXCM-bp",
+   "symbol": "DXCM"
+  },
+  {
+   "client_order_id": "ab-20261204-slot3-6b7c49-FTNT-sw",
+   "side": "sell",
+   "status": "expired",
+   "superseded_by": "ab-20261204-slot3-6b7c49-FTNT-sp",
+   "symbol": "FTNT"
+  },
+  {
+   "client_order_id": "ab-20261204-slot3-6b7c49-NTAP-bw",
+   "side": "buy",
+   "status": "expired",
+   "superseded_by": "ab-20261204-slot3-6b7c49-NTAP-bp",
+   "symbol": "NTAP"
+  },
+  {
+   "client_order_id": "ab-20261204-slot3-6b7c49-RBRK-sw",
+   "side": "sell",
+   "status": "expired",
+   "superseded_by": "ab-20261204-slot3-6b7c49-RBRK-sp",
+   "symbol": "RBRK"
+  }
+ ],
+ "trade_reason": "repair"
+}
