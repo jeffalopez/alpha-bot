@@ -1,13 +1,13 @@
 {
- "day": "2026-12-03",
+ "day": "2026-12-04",
  "health": "green",
  "lab": {
   "start": "2026-11-02",
   "total": {
    "close_fills": {
-    "mean_abs_bps": 18.042266552729323,
-    "mean_cost_bps": 11.271222082349983,
-    "n": 37,
+    "mean_abs_bps": 18.217289108210988,
+    "mean_cost_bps": 10.324791931208336,
+    "n": 38,
     "worst_bps": 58.18062289423942
    },
    "close_sells": {
@@ -43,7 +43,7 @@
      "symbol": "SPY"
     },
     "l2_qqq": {
-     "avg_auction_bps": 32.579977914636416,
+     "avg_auction_bps": 28.902229281564775,
      "avg_paper_bps": -0.3712411506911522,
      "nights": 20,
      "pnl": -176.51999500001887,
@@ -54,9 +54,9 @@
   },
   "week": {
    "close_fills": {
-    "mean_abs_bps": 26.70956702424195,
-    "mean_cost_bps": 26.70956702424195,
-    "n": 3,
+    "mean_abs_bps": 26.205456183439612,
+    "mean_cost_bps": 13.858894352923311,
+    "n": 4,
     "worst_bps": 39.933495403783326
    },
    "close_sells": {
@@ -78,7 +78,7 @@
    },
    "sleeves": {
     "l2_qqq": {
-     "avg_auction_bps": -9.416238023653435,
+     "avg_auction_bps": -19.9358235980344,
      "avg_paper_bps": -30.12989614897673,
      "nights": 3,
      "pnl": -266.230053000009,

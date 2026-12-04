@@ -2961,10 +2961,14 @@
    "tif": "opg"
   },
   {
+   "auction_kind": "open",
+   "auction_px": 663.53,
    "cid": "ab-20261203-slot4-c028b6-QQQ-sm12022",
+   "cost_bps": -58.742302533421054,
    "fill_px": 667.427728,
    "filled_at": "2026-12-03T14:44:34.321769+00:00",
    "filled_qty": 44.0,
+   "gap_bps": 58.742302533421054,
    "kind": "exit",
    "late": true,
    "lot": "ab-20261202-slot4-c028b6-QQQ-bcls",
@@ -2980,12 +2984,16 @@
    "tif": "day"
   },
   {
+   "auction_kind": "close",
+   "auction_px": 672.16,
    "cid": "ab-20261203-slot4-c028b6-QQQ-bcls",
    "close_style": "day_limit_late",
+   "cost_bps": -24.6931236610326,
    "decision_time": "2026-12-03T15:32-05:00",
    "fill_px": 670.500227,
    "filled_at": "2026-12-03T20:50:11.470514+00:00",
    "filled_qty": 44.0,
+   "gap_bps": -24.6931236610326,
    "kind": "entry",
    "limit_price": 673.95,
    "limit_ref": "2026-12-03T15:49-05:00",
