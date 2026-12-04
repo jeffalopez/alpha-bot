@@ -116,7 +116,8 @@
    "repair": 99760.45
   },
   "2026-12-04": {
-   "am": 99708.02
+   "am": 99708.02,
+   "repair": 99973.95
   }
  },
  "events": [
@@ -407,6 +408,12 @@
    "kind": "late_entry_pending",
    "level": "info",
    "msg": "2 day-limit entries decided; sent from close \u2212 10 min by a later run (paper_close_style day_limit_late)"
+  },
+  {
+   "at": "2026-12-04T09:44:52-05:00",
+   "kind": "opg_partial_exit",
+   "level": "info",
+   "msg": "1 lot(s) partly filled in the opening auction of 2026-12-04; selling the rest at market"
   }
  ],
  "orders": [
@@ -3645,9 +3652,9 @@
   },
   {
    "cid": "ab-20261204-slot7-c4f84d-IWM-so12031",
-   "fill_px": null,
-   "filled_at": null,
-   "filled_qty": 0.0,
+   "fill_px": 277.17,
+   "filled_at": "2026-12-04T14:30:01.652239+00:00",
+   "filled_qty": 71.0,
    "kind": "exit",
    "late": false,
    "lot": "ab-20261203-slot7-c4f84d-IWM-bcls",
@@ -3656,7 +3663,7 @@
    "session": "2026-12-04",
    "side": "sell",
    "sleeve": "o_iwm",
-   "status": "new",
+   "status": "filled",
    "submitted": true,
    "submitted_at": "2026-12-04T08:07:26-05:00",
    "symbol": "IWM",
@@ -3664,9 +3671,9 @@
   },
   {
    "cid": "ab-20261204-slot7-c516f6-TLT-so12031",
-   "fill_px": null,
-   "filled_at": null,
-   "filled_qty": 0.0,
+   "fill_px": 80.26,
+   "filled_at": "2026-12-04T14:30:22.271980+00:00",
+   "filled_qty": 8.0,
    "kind": "exit",
    "late": false,
    "lot": "ab-20261203-slot7-c516f6-TLT-bcls",
@@ -3675,15 +3682,34 @@
    "session": "2026-12-04",
    "side": "sell",
    "sleeve": "o_tlt",
-   "status": "new",
+   "status": "expired",
    "submitted": true,
    "submitted_at": "2026-12-04T08:07:26-05:00",
    "symbol": "TLT",
    "tif": "opg"
+  },
+  {
+   "cid": "ab-20261204-slot7-c516f6-TLT-sm12032",
+   "fill_px": null,
+   "filled_at": null,
+   "filled_qty": 0.0,
+   "kind": "exit",
+   "late": true,
+   "lot": "ab-20261203-slot7-c516f6-TLT-bcls",
+   "order_id": "44db5c2d-32cd-41ce-a849-9779dbf67798",
+   "qty": 241.0,
+   "session": "2026-12-04",
+   "side": "sell",
+   "sleeve": "o_tlt",
+   "status": "accepted",
+   "submitted": true,
+   "submitted_at": "2026-12-04T09:44:52-05:00",
+   "symbol": "TLT",
+   "tif": "day"
   }
  ],
  "params": {},
- "runs": 94,
+ "runs": 95,
  "sessions": {
   "2026-11-02": {
    "decision": {
