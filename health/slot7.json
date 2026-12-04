@@ -1,13 +1,13 @@
 {
- "day": "2026-12-03",
+ "day": "2026-12-04",
  "health": "green",
  "lab": {
   "start": "2026-11-02",
   "total": {
    "close_fills": {
-    "mean_abs_bps": 10.090102032711298,
-    "mean_cost_bps": 5.892444599326573,
-    "n": 45,
+    "mean_abs_bps": 9.852418421797028,
+    "mean_cost_bps": 5.55657597535872,
+    "n": 47,
     "worst_bps": 45.71976929971466
    },
    "close_sells": {
@@ -29,14 +29,14 @@
    },
    "sleeves": {
     "o_iwm": {
-     "avg_auction_bps": 23.045338133490187,
+     "avg_auction_bps": 18.21709176972156,
      "avg_paper_bps": 1.0387650393481995,
      "nights": 21,
      "pnl": -176.769938000002,
      "symbol": "IWM"
     },
     "o_tlt": {
-     "avg_auction_bps": -10.266949149870982,
+     "avg_auction_bps": -8.375155577089178,
      "avg_paper_bps": -9.54801778815212,
      "nights": 20,
      "pnl": -565.7303379999844,
@@ -54,9 +54,9 @@
   },
   "week": {
    "close_fills": {
-    "mean_abs_bps": 12.381859705640949,
-    "mean_cost_bps": 11.56396415090281,
-    "n": 6,
+    "mean_abs_bps": 10.412529073287185,
+    "mean_cost_bps": 8.172856097197617,
+    "n": 8,
     "worst_bps": 30.782967836258113
    },
    "close_sells": {
@@ -75,14 +75,14 @@
    },
    "sleeves": {
     "o_iwm": {
-     "avg_auction_bps": 8.060038307149963,
+     "avg_auction_bps": -20.74258629711704,
      "avg_paper_bps": -42.254471521374626,
      "nights": 3,
      "pnl": -357.2599249999998,
      "symbol": "IWM"
     },
     "o_tlt": {
-     "avg_auction_bps": -70.0927940800905,
+     "avg_auction_bps": -37.53888861813863,
      "avg_paper_bps": -43.700696896821206,
      "nights": 3,
      "pnl": -373.71007999999205,

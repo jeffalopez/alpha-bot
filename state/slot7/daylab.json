@@ -3539,10 +3539,14 @@
    "tif": "opg"
   },
   {
+   "auction_kind": "open",
+   "auction_px": 274.8,
    "cid": "ab-20261203-slot7-c4f84d-IWM-sm12022",
+   "cost_bps": 42.00054585152824,
    "fill_px": 273.645825,
    "filled_at": "2026-12-03T14:44:53.123554+00:00",
    "filled_qty": 103.0,
+   "gap_bps": -42.00054585152824,
    "kind": "exit",
    "late": true,
    "lot": "ab-20261202-slot7-c4f84d-IWM-bcls",
@@ -3558,10 +3562,14 @@
    "tif": "day"
   },
   {
+   "auction_kind": "open",
+   "auction_px": 80.02,
    "cid": "ab-20261203-slot7-c516f6-TLT-sm12022",
+   "cost_bps": 14.996250937264755,
    "fill_px": 79.9,
    "filled_at": "2026-12-03T14:44:54.366065+00:00",
    "filled_qty": 362.0,
+   "gap_bps": -14.996250937264755,
    "kind": "exit",
    "late": true,
    "lot": "ab-20261202-slot7-c516f6-TLT-bcls",
@@ -3577,12 +3585,16 @@
    "tif": "day"
   },
   {
+   "auction_kind": "close",
+   "auction_px": 276.71,
    "cid": "ab-20261203-slot7-c4f84d-IWM-bcls",
    "close_style": "day_limit_late",
+   "cost_bps": -6.505005240143857,
    "decision_time": "2026-12-03T15:32-05:00",
    "fill_px": 276.53,
    "filled_at": "2026-12-03T20:50:12.435869+00:00",
    "filled_qty": 71.0,
+   "gap_bps": -6.505005240143857,
    "kind": "entry",
    "limit_price": 277.93,
    "limit_ref": "2026-12-03T15:49-05:00",
@@ -3601,12 +3613,16 @@
    "tif": "day"
   },
   {
+   "auction_kind": "close",
+   "auction_px": 79.87,
    "cid": "ab-20261203-slot7-c516f6-TLT-bcls",
    "close_style": "day_limit_late",
+   "cost_bps": 2.5040691123079384,
    "decision_time": "2026-12-03T15:32-05:00",
    "fill_px": 79.89,
    "filled_at": "2026-12-03T20:50:20.624102+00:00",
    "filled_qty": 249.0,
+   "gap_bps": 2.5040691123079384,
    "kind": "entry",
    "limit_price": 80.27,
    "limit_ref": "2026-12-03T15:49-05:00",
