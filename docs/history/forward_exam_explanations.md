@@ -65,3 +65,14 @@ the fill was at the market; the A5 figure vs the open is then the market's own m
 
 Not listed by the evaluator (better than the open), but in `fill_explanations_needed.md` by its quote-mid test:
 ab-20261106-slot5-69cbf9-EFO-sp (sell −45.8 bps vs the open, +130.5 vs a 536 bps-wide quote's mid): W.
+
+## A5 fills (2026-11-26 → 2026-12-04, checked 2026-12-04, weekly maintenance)
+
+Every exam-slot fill (slot1, slot5, slot8) since 11-26 more than 25 bps worse than the official open. Source:
+paper-reports `reports/<slot>/execution.csv` (12-04). slot1 did not trade. Both are the same 12-01 rebalance leg:
+the OPG buy expired on paper (no auction), and the ~09:44 post-open pass bought at the ask of a 1-cent quote.
+
+| Slot | Order id | Side | Slippage | vs mid | Notional | Fill (ET) | Quote at submission | Cause |
+|---|---|---|---:|---:|---:|---|---|---|
+| slot5 | ab-20261201-slot5-69cbf9-DBC-bp | buy | +33.5 | +1.7 | $13,382 | 09:44 | 29.91 / 29.92 | P: DBC rose from its 29.82 open |
+| slot8 | ab-20261201-slot8-028f07-DBC-bp | buy | +33.5 | +1.7 | $7,730 | 09:44 | 29.91 / 29.92 | P: same move, same minute |

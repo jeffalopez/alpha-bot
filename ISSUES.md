@@ -22,6 +22,10 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 
 ## 📌 Decisions made
 
+- 2026-12-04: Weekly review 12-04 ([review](research/reviews/weekly_2026-12-04.md)): 10 LOG alerts, no code bug, nothing
+  changed. slot2 SB-3 switch verified (11-30 → 12-02; book = `sb3_superbot` target; one-off cost ≈ 0.5 pp vs its twin). Shadow
+  TE reviewed (B1 0.43%, core 0.61%; growth 2.78% and slot6 5.06% from known one-off days, decaying). 2 A5 fills explained.
+
 - 2026-12-01: **Month-start incident fixes** (slot6 never traded, slot3 aborted; causes: [done-2026-12](docs/history/done-2026-12.md)). (1) Cache keys: a new
   month's restore now tries the slot's OWN previous-month entry before any other slot's (`live-<prev>-<slot>-`;
   paper-trade, release, monitor). (2) Budget: the prewarm nights before a month's first two weekdays are essential.
@@ -249,10 +253,6 @@ his terms are recorded in Decisions 2026-11-19 (start $1k, add by proof, leverag
 - [ ] **Weekly maintenance review: slot checkpoints.** Run `PYTHONPATH=src .venv/bin/python scripts/slot_checkpoints.py`
   (read-only); copy each slot's "verdict if today" into the weekly review. Act only on a checkpoint verdict, at the next
   month-end rebalance (prereg §7), logged in Decisions. First: 2027-02-03.
-- [ ] **Post-switch review of slot2 SB-3** (after its first switch session, expected 2026-12-01; by 2026-12-03):
-  report has `trade_reason=strategy_switch` with both grosses; all ~76 stmom sells filled, post-open buys
-  from the sells' cash, repairs (if any) finish within the carried limit; monitor health ok; `sb3_superbot`
-  shadow vs slot2 fills; forward exam unchanged. If the release didn't carry it, check the next one.
 - [ ] **FWD-BENCH evaluator** `scripts/forward_bench.py` (prereg §10): write + synthetic tests before 2027-12-01
   (look 1, KILL only); verdict 2028-11-30 after a fresh audit; log 3 registry rows then (§9).
 - [ ] **FWD-AI-2 follow-up**: refresh `next400_us_*.csv` with every `top100_us_*.csv` refresh (`--exclude`, prereg §4.1).
@@ -263,16 +263,14 @@ his terms are recorded in Decisions 2026-11-19 (start $1k, add by proof, leverag
   `Audit verdict: CLEARED`; then `scripts/forward_exam.py verdict --candidate <b1|core|growth> --single-shot` once per
   candidate (refused before 2027-05-06); log each in RESEARCH.md and Decisions (§8.5). Before then: rerun `status`
   monthly (read-only). Explanations for A5 fills > 25 bps and A6 disagreements: append them (order id or
-  `slotN YYYY-MM-DD`) to [forward_exam_explanations](docs/history/forward_exam_explanations.md); all 22 through
-  2026-11-25 are written there (slot1 2, slot8 4, slot5 16; 8 added 2026-11-29).
+  `slotN YYYY-MM-DD`) to [forward_exam_explanations](docs/history/forward_exam_explanations.md); all 24 through
+  2026-12-04 are written there (slot1 2, slot8 5, slot5 17; 2 added 2026-12-04).
 - [ ] **Forward exam: prereg ambiguities for the auditor** (2026-11-18 check against §5–§8, no new ones found): the
   evaluator's `AMBIGUITIES` list (19 readings, each the stricter or most literal; printed by `status` and in every
   verdict) is the full list. The auditor must confirm or reject each before the verdict; none may be re-read after a
   forward result is seen. Top ones: ≥ 3 executed rebalances applied to all candidates (§8.1 names B1); A2 read at the
   window end; A4 fails a fill without an official open; A5/A6 "explained" = order id / `slotN date` in ISSUES.md or
   docs/history; B4 day-0 close may be the peak.
-- [ ] **Due ~2026-12-01 (20 paper sessions since 11-02):** review the shadow-test tracking error. It must be small
-      and explained before any live proposal (CLAUDE.md §4).
 - [ ] **Live path, still to build before raising capital** (GO_LIVE Part H): monitor + weekly digest reading
       `reports/live/`, and the live-vs-simulator shadow comparison on the live slot (Part G days 1–30).
 
@@ -292,18 +290,10 @@ his terms are recorded in Decisions 2026-11-19 (start $1k, add by proof, leverag
 
 Everything else open (audits, data quality, tax, scaling, budget, ops chores, exploration leads): [docs/BACKLOG_LATER.md](docs/BACKLOG_LATER.md). Pull an item back here when it becomes the next thing to do.
 
-## 🔎 Needs Claude review (weekly maintenance 2026-11-27; code not changed unattended)
+## 🔎 Needs Claude review
 
-- [ ] **Breaker on the first live morning (review 2026-11-30, live path inactive):** an account funded after the
-  last close reports `last_equity` 0, so `circuit_breaker.evaluate` sees a 100% "phantom loss" and trips (fail
-  closed; the next session's re-check clears it). Decide before go-live: fund ≥ 1 session early (GO_LIVE step) or
-  treat 0 with no history as "not funded yet" in the breaker. No code changed.
-
-- [ ] (2026-11-30 hunt) `plan_rebalance` in `order_style="day"` (the post-open pass) doesn't apply
-  `min_fractional_notional`: with `min_notional` < $1 it can emit a sub-$1 fractional `day` leg Alpaca rejects
-  (production min_notional is $25: unreachable today). Harden only if a slot ever lowers `min_notional`.
-- [ ] (2026-11-30 hunt) `live.clip_buys_to_buying_power` returns a non-None info (→ `clipped`) when the budget is
-  negative and the plan has no buys; `info["legs"]` is empty, so the post-open pass is a no-op. Cosmetic.
+Nothing open (2026-12-04: the breaker first-session item and hunt note 1 were fixed by e0775f2f / 1d99c161; hunt
+note 2 was decided as cosmetic, Decisions 2026-11-30).
 
 ## 🐛 Known Bugs
 
@@ -337,6 +327,8 @@ missing status/multiplier, R3 `last_equity` 0 report/equity_log (Decisions 2026-
 `docs/architecture/modules.md`, scripts/tooling/stack in `docs/architecture/tooling.md`, uncapped; the doc test reads
 both); README.md rewritten for current status and how Jeff interacts; docs/BACKLOG_LATER.md deduped and date-tagged.
 2026-11-30: thorough hunt: full suite thorough (2754 ✅), hypothesis seeds 1–10, order variations; +3 property suites.
+2026-12-04: weekly maintenance + account review ([review](research/reviews/weekly_2026-12-04.md)); slot2 post-switch review and
+shadow-TE review done (backlog items closed); stale *Needs Claude review* items cleared; ruff + pytest (2837) green.
 
 [h10]: ./docs/history/done-2026-10.md
 [h11]: ./docs/history/done-2026-11.md
