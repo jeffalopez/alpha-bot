@@ -201,14 +201,14 @@
    "tier": "OK"
   },
   {
-   "classification": null,
+   "classification": "ok",
    "day": "2026-12-04",
    "health": "green",
    "open": [],
    "tier": "OK"
   }
  ],
- "last_check": "2026-12-04T06:01:23-05:00",
- "last_session_checked": "2026-12-03",
+ "last_check": "2026-12-04T21:59:46-05:00",
+ "last_session_checked": "2026-12-04",
  "version": 1
 }
