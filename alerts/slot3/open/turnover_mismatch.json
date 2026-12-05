@@ -3,13 +3,13 @@
  "clean_checks": 0,
  "clear_after": 1,
  "consecutive": 2,
- "detail": "2026-12-02: traded 21.9% of equity vs planned 30.2% (ratio 0.73)",
+ "detail": "2026-12-03: traded 5.9% of equity vs planned 7.6% (ratio 0.77)",
  "evidence": {
   "turnover": {
-   "fill_date": "2026-12-02",
-   "planned": 0.30168542599404974,
-   "ratio": 0.7267088185591764,
-   "realized": 0.2192374595006577
+   "fill_date": "2026-12-03",
+   "planned": 0.07607385196011963,
+   "ratio": 0.7718937843114237,
+   "realized": 0.05872093347664376
   }
  },
  "first_seen": "2026-12-03",
