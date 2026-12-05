@@ -86,15 +86,15 @@
   "halt_safe": false,
   "resync": false
  },
- "generated_at": "2026-12-04T06:01:28-05:00",
+ "generated_at": "2026-12-04T21:59:51-05:00",
  "health": "green",
  "last_successful_run": {
-  "report": "reports/slot9/2026-12-03.json",
+  "report": "reports/slot9/2026-12-04.json",
   "run_ids": [
-   "47112437099",
-   "47130040685"
+   "47340559453",
+   "47357023693"
   ],
-  "session": "2026-12-03"
+  "session": "2026-12-04"
  },
  "last_weekly": "reports/weekly/slot9/2026-12-04.md",
  "metrics": {
@@ -112,11 +112,11 @@
    "weighted_bps": 29.068056337638918
   },
   "holdings": {
-   "cash_drag": 0.006342887368357147,
-   "cash_weight": 0.016342887368357147,
+   "cash_drag": 0.006470050117585868,
+   "cash_weight": 0.016470050117585868,
    "drift_limit": 0.1,
    "max_drift": {
-    "drift": -0.016342886550987146,
+    "drift": -0.016470046640776892,
     "symbol": "SPY"
    },
    "source": "broker",
@@ -124,16 +124,16 @@
     "SPY": 1.0
    },
    "weights": {
-    "SPY": 0.9836571134490129
+    "SPY": 0.9835299533592231
    }
   },
   "score_input_psi": "not applicable (no logged score inputs for this strategy)",
   "tracking": {
-   "as_of_report": "2026-12-03",
-   "cumulative_gap": -0.002206305070523329,
-   "days": 22,
-   "gap_change_window": -0.00021945269352008356,
-   "te_annualized": 0.008265745684417115
+   "as_of_report": "2026-12-04",
+   "cumulative_gap": -0.002209802324603216,
+   "days": 23,
+   "gap_change_window": -0.0002456820991197928,
+   "te_annualized": 0.00808270557942513
   },
   "turnover": {
    "fill_date": "2026-11-11",
@@ -142,7 +142,7 @@
    "realized": 2.5644485832648536e-05
   }
  },
- "monitor_run_id": "47318718194",
+ "monitor_run_id": "47470600934",
  "open_alerts": [],
  "open_alerts_detail": [],
  "role": "control",
@@ -176,22 +176,33 @@
  "tier": "OK",
  "today": {
   "calendar": "broker",
-  "pre_close": true,
-  "session": false
+  "crosscheck": {
+   "elapsed_s": 0.11874565699997675,
+   "errors": {
+    "alpaca": "HTTPError: 403 Client Error: Forbidden for url: https://data.alpaca.markets/v2/stocks/bars?symbols=SPY&timeframe=1Day&start=2026-11-24&end=2026-12-04&adjustment=all&feed=sip&limit=10000"
+   },
+   "summary": {}
+  },
+  "heartbeat": {
+   "classification": "ok",
+   "expected": true,
+   "session": "2026-12-04"
+  },
+  "session": true
  },
  "today_broker": {
   "cash": 15755.65,
   "day_returns": null,
-  "equity": 964067.71,
+  "equity": 956624.29,
   "last_equity": 970968.37905968,
-  "orders": null
+  "orders": []
  },
  "tracking": {
-  "as_of_report": "2026-12-03",
-  "cumulative_gap": -0.002206305070523329,
-  "days": 22,
-  "gap_change_window": -0.00021945269352008356,
-  "te_annualized": 0.008265745684417115
+  "as_of_report": "2026-12-04",
+  "cumulative_gap": -0.002209802324603216,
+  "days": 23,
+  "gap_change_window": -0.0002456820991197928,
+  "te_annualized": 0.00808270557942513
  },
  "transitions": []
 }
