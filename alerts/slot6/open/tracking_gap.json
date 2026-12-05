@@ -3,14 +3,14 @@
  "clean_checks": 0,
  "clear_after": 1,
  "consecutive": 3,
- "detail": "tracking error 5.11%/yr > 2% over 21 days",
+ "detail": "tracking error 5.06%/yr > 2% over 22 days",
  "evidence": {
   "tracking": {
-   "as_of_report": "2026-12-03",
-   "cumulative_gap": -0.003934752780500039,
-   "days": 21,
-   "gap_change_window": -0.00013340509100023823,
-   "te_annualized": 0.05110505619770481
+   "as_of_report": "2026-12-04",
+   "cumulative_gap": -0.0015324620205003914,
+   "days": 22,
+   "gap_change_window": 0.002282665668999595,
+   "te_annualized": 0.05063220066747225
   }
  },
  "first_seen": "2026-12-02",
