@@ -110,15 +110,15 @@
   "halt_safe": false,
   "resync": false
  },
- "generated_at": "2026-12-04T05:45:22-05:00",
+ "generated_at": "2026-12-04T21:59:25-05:00",
  "health": "yellow",
  "last_successful_run": {
-  "report": "reports/slot2/2026-12-03.json",
+  "report": "reports/slot2/2026-12-04.json",
   "run_ids": [
-   "47112437099",
-   "47130040685"
+   "47340559453",
+   "47357023693"
   ],
-  "session": "2026-12-03"
+  "session": "2026-12-04"
  },
  "last_weekly": "reports/weekly/slot2/2026-12-04.md",
  "metrics": {
@@ -160,11 +160,11 @@
    "weighted_bps": 35.10429093028366
   },
   "holdings": {
-   "cash_drag": 0.0010765569076966325,
-   "cash_weight": 0.011076556907696633,
+   "cash_drag": 0.0009569403706445306,
+   "cash_weight": 0.01095694037064453,
    "drift_limit": 0.1,
    "max_drift": {
-    "drift": -0.004756548022124801,
+    "drift": -0.009473639042912096,
     "symbol": "SPY"
    },
    "source": "broker",
@@ -176,20 +176,20 @@
     "SPY": 0.2516128275667721
    },
    "weights": {
-    "AVUV": 0.08147660937829636,
-    "BIL": 0.2494591426402252,
-    "DBC": 0.07212209854214015,
-    "GLD": 0.33900930962916254,
-    "SPY": 0.2468562795446473
+    "AVUV": 0.08063763926488556,
+    "BIL": 0.246765215364153,
+    "DBC": 0.07086699014368286,
+    "GLD": 0.34863402245743985,
+    "SPY": 0.24213918852386002
    }
   },
   "score_input_psi": "not applicable (no logged score inputs for this strategy)",
   "tracking": {
-   "as_of_report": "2026-12-03",
-   "cumulative_gap": -0.009285065841141416,
-   "days": 3,
-   "gap_change_window": -0.009285065841141416,
-   "te_annualized": 0.062021924724477345
+   "as_of_report": "2026-12-04",
+   "cumulative_gap": -0.009235154989827965,
+   "days": 4,
+   "gap_change_window": -0.009235154989827965,
+   "te_annualized": 0.05660516482957983
   },
   "turnover": {
    "fill_date": "2026-12-02",
@@ -198,7 +198,7 @@
    "realized": 0.014992460846120256
   }
  },
- "monitor_run_id": "47318718194",
+ "monitor_run_id": "47470600934",
  "open_alerts": [
   "fill_slippage"
  ],
@@ -245,22 +245,33 @@
  "tier": "LOG",
  "today": {
   "calendar": "broker",
-  "pre_close": true,
-  "session": false
+  "crosscheck": {
+   "elapsed_s": 0.14072063799999057,
+   "errors": {
+    "alpaca": "HTTPError: 403 Client Error: Forbidden for url: https://data.alpaca.markets/v2/stocks/bars?symbols=AVUV%2CBIL%2CDBC%2CGLD%2CSPY&timeframe=1Day&start=2026-11-24&end=2026-12-04&adjustment=all&feed=sip&limit=10000"
+   },
+   "summary": {}
+  },
+  "heartbeat": {
+   "classification": "ok",
+   "expected": true,
+   "session": "2026-12-04"
+  },
+  "session": true
  },
  "today_broker": {
   "cash": 10823.11,
   "day_returns": null,
-  "equity": 977118.62,
+  "equity": 987785.79,
   "last_equity": 987722.19363781,
-  "orders": null
+  "orders": []
  },
  "tracking": {
-  "as_of_report": "2026-12-03",
-  "cumulative_gap": -0.009285065841141416,
-  "days": 3,
-  "gap_change_window": -0.009285065841141416,
-  "te_annualized": 0.062021924724477345
+  "as_of_report": "2026-12-04",
+  "cumulative_gap": -0.009235154989827965,
+  "days": 4,
+  "gap_change_window": -0.009235154989827965,
+  "te_annualized": 0.05660516482957983
  },
  "transitions": []
 }
