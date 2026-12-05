@@ -5,14 +5,14 @@
    "clean_checks": 0,
    "clear_after": 1,
    "consecutive": 3,
-   "detail": "tracking error 2.85%/yr > 2% over 22 days",
+   "detail": "tracking error 2.78%/yr > 2% over 23 days",
    "evidence": {
     "tracking": {
-     "as_of_report": "2026-12-03",
-     "cumulative_gap": -0.0019960377778167615,
-     "days": 22,
-     "gap_change_window": 9.10021050708476e-05,
-     "te_annualized": 0.028478254309891485
+     "as_of_report": "2026-12-04",
+     "cumulative_gap": -0.001994543732236731,
+     "days": 23,
+     "gap_change_window": 9.129386809092477e-05,
+     "te_annualized": 0.027825430009061694
     }
    },
    "first_seen": "2026-12-02",
@@ -263,7 +263,7 @@
    "tier": "LOG"
   },
   {
-   "classification": null,
+   "classification": "ok",
    "day": "2026-12-04",
    "health": "yellow",
    "open": [
@@ -272,7 +272,7 @@
    "tier": "LOG"
   }
  ],
- "last_check": "2026-12-04T06:00:32-05:00",
- "last_session_checked": "2026-12-03",
+ "last_check": "2026-12-04T21:59:35-05:00",
+ "last_session_checked": "2026-12-04",
  "version": 1
 }
