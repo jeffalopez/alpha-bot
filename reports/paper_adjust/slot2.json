@@ -1294,6 +1294,14 @@
    "fees": 20.75,
    "raw": 981212.79,
    "split_value": 0.0
+  },
+  "2026-12-03": {
+   "adjusted": 987799.09,
+   "ca_adjusted": 987819.84,
+   "dividends": 97.65,
+   "fees": 20.75,
+   "raw": 987722.19,
+   "split_value": 0.0
   }
  },
  "slot": "slot2",
@@ -1301,14 +1309,14 @@
  "splits": [],
  "strategy": "superbot_growth",
  "totals": {
-  "adjusted_return": 0.00117852,
-  "ca_adjusted_return": 0.00119969,
-  "days": 3,
+  "adjusted_return": 0.00781985,
+  "ca_adjusted_return": 0.00784103,
+  "days": 4,
   "dividends": 97.65,
   "dividends_unknown": 0,
-  "end": "2026-12-02",
+  "end": "2026-12-03",
   "fees": 20.75,
-  "raw_return": 0.00110006,
+  "raw_return": 0.0077414,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-11-27"

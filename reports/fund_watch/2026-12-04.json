@@ -16,7 +16,7 @@
   "forms": "497,497K,424B3,8-K",
   "hits": [],
   "errors": [
-   "EFO: HTTPError: HTTP Error 500: Internal Server Error"
+   "UGL: HTTPError: HTTP Error 500: Internal Server Error"
   ]
  }
 }

@@ -315,6 +315,14 @@
    "fees": 0.95,
    "raw": 96638.43,
    "split_value": 0.0
+  },
+  "2026-12-03": {
+   "adjusted": 96668.85,
+   "ca_adjusted": 96669.8,
+   "dividends": 0,
+   "fees": 0.95,
+   "raw": 96669.8,
+   "split_value": 0.0
   }
  },
  "slot": "slot1",
@@ -322,14 +330,14 @@
  "splits": [],
  "strategy": "spy_voltarget",
  "totals": {
-  "adjusted_return": -0.0336252,
-  "ca_adjusted_return": -0.0336157,
-  "days": 22,
+  "adjusted_return": -0.0333115,
+  "ca_adjusted_return": -0.033302,
+  "days": 23,
   "dividends": 0,
   "dividends_unknown": 0,
-  "end": "2026-12-02",
+  "end": "2026-12-03",
   "fees": 0.95,
-  "raw_return": -0.0336157,
+  "raw_return": -0.033302,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-10-30"
