@@ -146,6 +146,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `strategies/rq_ni_quarterly.py` | ⚗️ Research queue NI-Q `ni_quarterly`: net-issuance top 50 of the top 500, quarterly; loads the DEV panel. |
 | `strategies/rq_comment_letters.py` | ⚗️ CL-1: next-open event exit/avoid overlay on EW top-500 and A1. |
 | `strategies/rq_ns1_mac5_tilt.py`, `strategies/rq_news_veto.py`, `strategies/rq_ns3_shock_freeze.py`, `strategies/rq_lottery_veto.py` | ⚗️ News-shock/psychology tests 2026-11-14 (NS-1 MAC(5) tilt, NS-2 8-K veto, NS-3 B1 shock freeze, LOT-1 MAX5 veto): all FAIL. |
+| `strategies/rq_fomc_cycle.py` | ⚗️ FOMC-cycle even-week SPY timing (research queue, 2026-11-04): FAIL (gross Sharpe replicates 1994–2015; ~50 switches/yr cost 0.69 Sharpe; DEV gross 0.24 vs SPY 0.67). |
 
 **Machine learning (`ml/`)** ⚗️
 

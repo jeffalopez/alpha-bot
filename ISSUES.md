@@ -22,6 +22,12 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 
 ## 📌 Decisions made
 
+- 2026-12-05: **GitHub branches cleaned** (Jeff: one clean tree): 70 fully merged branches deleted (only `main` and
+  `paper-reports` remain after this). Salvaged before deleting the 5 unmerged ones: fomc-cycle FAIL results, prereg,
+  code, 4 trial rows + its prereg_runs row (count every trial; QUEUE → done); the stopped small-account floor study's
+  report (reports/live_readiness/small_account_floor.*); the cloud probe note (docs/history/probe_cloud_capability.md).
+  Dropped without salvage: rerun-r3-1 smoke test (reproduced on the Mac 11-02), tom-oos (never run; stays queued).
+
 - 2026-12-04: Weekly review 12-04 ([review](research/reviews/weekly_2026-12-04.md)): 10 LOG alerts, no code bug, nothing
   changed. slot2 SB-3 switch verified (11-30 → 12-02; book = `sb3_superbot` target; one-off cost ≈ 0.5 pp vs its twin). Shadow
   TE reviewed (B1 0.43%, core 0.61%; growth 2.78% and slot6 5.06% from known one-off days, decaying). 2 A5 fills explained.
@@ -236,7 +242,6 @@ his terms are recorded in Decisions 2026-11-19 (start $1k, add by proof, leverag
 
 - fed-reader: 2026-11-18 scored 1 documents (minutes), 4 rows on file; research/fed-scores-2026-11-18
 
-- 2026-11-04 research/fomc-cycle: FAIL (FOMC even weeks: gross Sharpe replicates 1994–2015 but ~50 switches/yr cost 0.69 Sharpe; DEV gross 0.24 vs SPY 0.67), PR #5; merge or drop: main session
 
 ## 📋 Backlog
 

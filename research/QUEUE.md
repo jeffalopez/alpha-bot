@@ -493,7 +493,7 @@ at our 5 bps floor, or have no free history.
     (look-ahead); SEC fails-to-deliver are not short interest. Unblocked only by a paid history.
   result: null
 - id: fomc-cycle
-  status: queued
+  status: done
   priority: 2
   hypothesis: >
     Holding SPY only on sessions in even weeks of the FOMC cycle (week 0 = trading days -1..+3 around a scheduled
@@ -510,7 +510,7 @@ at our 5 bps floor, or have no free history.
     Draft prereg ready (validated). Code: strategies/rq_fomc_cycle.py::FomcCycleEvenWeeks = 100% SPY on rows whose
     NEXT session is in an even week (fomc_dates.even_week), else 100% CASH, rebalance daily; 0 free params. The
     meeting table is on main (data/fomc_dates.py, tested). ~56 sides/yr: the speed limit at 10 bps is a real risk.
-  result: null
+  result: research/results/fomc-cycle.md
 - id: tom-oos
   status: queued
   priority: 3
