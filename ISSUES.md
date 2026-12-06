@@ -23,7 +23,8 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 ## 📌 Decisions made
 
 - 2026-12-05: GitHub repo setting `delete_branch_on_merge` turned on (Jeff: keep the repo clean): score and research
-  branches now disappear once merged. Local Mac checkout pruned to `main`.
+  branches now disappear once merged. Local Mac checkout pruned to `main`. The 4 salvaged fomc-cycle trial rows +
+  prereg_runs row are committed now (missed in the salvage commit).
 
 - 2026-12-05: **GitHub branches cleaned** (Jeff: one clean tree): 70 fully merged branches deleted (only `main` and
   `paper-reports` remain after this). Salvaged before deleting the 5 unmerged ones: fomc-cycle FAIL results, prereg,
