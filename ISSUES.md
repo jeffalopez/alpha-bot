@@ -24,8 +24,8 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 
 - 2026-12-05: **Mac backup network resilience**: `ops/fallback.Repo.git` retries network git commands (fetch/push/
   ls-remote/pull) 3× with 5 s/15 s backoff on transient errors (reset, early EOF, timeout, DNS), never on a real push
-  rejection; tests added. Switching the backup clones from SSH to HTTPS (gh credential helper) was blocked by the
-  permission check (credential change) and is not done; SSH + retries for now.
+  rejection; tests added. 2026-12-06 (Jeff approved): both backup clones (~/alpha-bot-fallback/code, /paper-reports)
+  switched from SSH to HTTPS via `gh auth setup-git`; fetch and a minimal-PATH `ls-remote` verified.
 
 - 2026-12-05: GitHub repo setting `delete_branch_on_merge` turned on (Jeff: keep the repo clean): score and research
   branches now disappear once merged. Local Mac checkout pruned to `main`. The 4 salvaged fomc-cycle trial rows +
@@ -192,16 +192,6 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
   prior holdings × official closes + cash, or on a one-day loss > 25% (unlevered books) / > 55% (R7-1 growth);
   auto re-check next session (reconcile + second price source), resume if explained.
 
-- 2026-11-19: **Jeff's go-live terms** (chat): (1) **first live size $1,000**, in the IRA, more added step by step as
-  the live record proves out (Claude writes the steps in advance, tied to live-vs-paper record length, not to a good
-  month); (2) **risk policy = the goal** (beat SPY with falls no deeper than SPY's), no separate tolerance; (3)
-  **leverage only on proof**: a book must first win unlevered with real money, then leverage is added in steps; (4)
-  **no new paid tools without proof** (E3 Claude filing reader declined); (5) **GitHub Pro deferred**: at $1k it would
-  cost ~4.8%/yr, so go live on GO_LIVE Part C Option B (free) with the Mac as backup; buy Pro (~$4/mo) once live
-  capital passes ~$10k. Also closed: `no_shorting` account setting (pre-trade validation already blocks shorts) and the
-  optional deploy key / data-only account (not needed). Follow-up (Claude): at $1k the engine's $25 minimum trade
-  makes the multi-fund books skip top-ups (B1 is unaffected); study a lower floor for small accounts.
-
 Newest first, one line each; the full text is behind each [full] link. 2026-11-01 decisions: rolled to [Nov 2026][h11] on 2026-11-14.
 
 ## 🙋 Needs Jeff (decisions Claude can't make)
@@ -250,7 +240,6 @@ his terms are recorded in Decisions 2026-11-19 (start $1k, add by proof, leverag
 - ai-analyst-next400: 2026-12-04 scored 5 filings (5 earnings releases), 448 rows on file; research/ai-scores-next400-2026-12-04
 
 - fed-reader: 2026-11-18 scored 1 documents (minutes), 4 rows on file; research/fed-scores-2026-11-18
-
 
 ## 📋 Backlog
 
