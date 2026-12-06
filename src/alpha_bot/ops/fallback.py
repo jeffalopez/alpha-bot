@@ -876,6 +876,19 @@ def commands(job: Job, paths: Paths, out: Path, *, dry_run: bool, now_arg: str |
 
 
 # ====================================================================== git
+NET_GIT_COMMANDS = frozenset({"fetch", "push", "ls-remote", "pull"})
+NET_TRIES = 3
+NET_BACKOFF_S = (5.0, 15.0)
+_TRANSIENT = ("connection reset", "early eof", "timed out", "could not resolve host", "broken pipe",
+              "unexpected disconnect", "operation timed out", "connection refused", "network is unreachable",
+              "ssh: connect to host", "remote end hung up", "the requested url returned error: 5", "tls")
+
+
+def _transient(text: str) -> bool:
+    t = text.lower()
+    return any(m in t for m in _TRANSIENT)
+
+
 class GitError(RuntimeError):
     pass
 
@@ -898,8 +911,18 @@ class Repo:
         self.dropped: list[str] = []          # subjects of local commits dropped after a conflict
 
     def git(self, *args: str, check: bool = True) -> subprocess.CompletedProcess:
-        p = subprocess.run([self.git_bin, "-C", str(self.path), *args], capture_output=True, text=True,
-                           timeout=300)
+        # Network commands get 3 tries with a short backoff: the Mac's link to GitHub drops now and then
+        # ("Connection reset by peer", "early EOF", timeouts; 2026-12-04/05). Local commands run once.
+        tries = NET_TRIES if args and args[0] in NET_GIT_COMMANDS else 1
+        for attempt in range(tries):
+            try:
+                p = subprocess.run([self.git_bin, "-C", str(self.path), *args], capture_output=True, text=True,
+                                   timeout=300)
+            except subprocess.TimeoutExpired as e:
+                p = subprocess.CompletedProcess(e.cmd, 124, "", f"timed out after {e.timeout}s")
+            if p.returncode == 0 or attempt == tries - 1 or not _transient(p.stderr + p.stdout):
+                break
+            self.sleep(NET_BACKOFF_S[min(attempt, len(NET_BACKOFF_S) - 1)])
         if check and p.returncode != 0:
             raise GitError(f"git {' '.join(args)}: {p.stderr.strip() or p.stdout.strip()}")
         return p

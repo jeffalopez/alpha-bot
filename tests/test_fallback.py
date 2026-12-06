@@ -805,3 +805,43 @@ def test_install_scripts_load_every_phase():
         text = (REPO / "scripts" / name).read_text()
         assert "for phase in morning postopen afternoon close evening dispatch merge-scores prewarm; do" in text
     assert set(fb.PHASES) == {"morning", "postopen", "afternoon", "close", "evening"}
+
+
+def test_repo_git_retries_transient_network_failures(tmp_path, monkeypatch):
+    import subprocess as sp
+
+    from alpha_bot.ops import fallback as fb
+
+    calls, slept = [], []
+
+    def fake_run(cmd, **kw):
+        calls.append(cmd)
+        if cmd[3] == "fetch" and len([c for c in calls if c[3] == "fetch"]) < 3:
+            return sp.CompletedProcess(cmd, 128, "", "Read from remote host github.com: Connection reset by peer")
+        if cmd[3] == "status":
+            return sp.CompletedProcess(cmd, 1, "", "fatal: Connection reset by peer")   # local: never retried
+        return sp.CompletedProcess(cmd, 0, "ok", "")
+
+    monkeypatch.setattr(fb.subprocess, "run", fake_run)
+    repo = fb.Repo(tmp_path, git="git", sleep=slept.append)
+    assert repo.git("fetch", "-q", "origin").returncode == 0
+    assert len([c for c in calls if c[3] == "fetch"]) == 3 and slept == [5.0, 15.0]
+    assert repo.git("status", check=False).returncode == 1
+    assert len([c for c in calls if c[3] == "status"]) == 1
+
+
+def test_repo_git_does_not_retry_a_real_rejection(tmp_path, monkeypatch):
+    import subprocess as sp
+
+    from alpha_bot.ops import fallback as fb
+
+    calls = []
+
+    def fake_run(cmd, **kw):
+        calls.append(cmd)
+        return sp.CompletedProcess(cmd, 1, "", "! [rejected] paper-reports -> paper-reports (fetch first)")
+
+    monkeypatch.setattr(fb.subprocess, "run", fake_run)
+    repo = fb.Repo(tmp_path, git="git", sleep=lambda _s: None)
+    assert repo.git("push", "-q", "origin", "HEAD", check=False).returncode == 1
+    assert len(calls) == 1                         # the existing rebase/retry loop handles rejections

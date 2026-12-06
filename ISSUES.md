@@ -22,6 +22,11 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 
 ## 📌 Decisions made
 
+- 2026-12-05: **Mac backup network resilience**: `ops/fallback.Repo.git` retries network git commands (fetch/push/
+  ls-remote/pull) 3× with 5 s/15 s backoff on transient errors (reset, early EOF, timeout, DNS), never on a real push
+  rejection; tests added. Switching the backup clones from SSH to HTTPS (gh credential helper) was blocked by the
+  permission check (credential change) and is not done; SSH + retries for now.
+
 - 2026-12-05: GitHub repo setting `delete_branch_on_merge` turned on (Jeff: keep the repo clean): score and research
   branches now disappear once merged. Local Mac checkout pruned to `main`. The 4 salvaged fomc-cycle trial rows +
   prereg_runs row are committed now (missed in the salvage commit).
