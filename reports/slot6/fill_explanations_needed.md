@@ -74,3 +74,7 @@ Every fill worse than 25 bps vs the official open must be explained in writing: 
 | 2026-12-03 | ab-20261203-slot6-725a22-PGNY-sp | PGNY | sell | 36.47 | 36.33 | -38.536 | 1390.813 | **no** |
 | 2026-12-03 | ab-20261203-slot6-725a22-SBH-bp | SBH | buy | 17.45 | 17.23 | 127.684 | 34.483 | **no** |
 | 2026-12-03 | ab-20261203-slot6-725a22-WIX-bp | WIX | buy | 64.78 | 66.37 | -239.566 | 142.702 | **no** |
+| 2026-12-04 | ab-20261204-slot6-725a22-CVLT-bw | CVLT | buy | 176.0 | 174.97 | 58.867 |  | **no** |
+| 2026-12-04 | ab-20261204-slot6-725a22-MTDR-bp | MTDR | buy | 48.174667 | 48.49 | -65.031 | 999.167 | **no** |
+| 2026-12-04 | ab-20261204-slot6-725a22-STRA-bp | STRA | buy | 53.36 | 52.92 | 83.144 | 1666.836 | **no** |
+| 2026-12-04 | ab-20261204-slot6-725a22-YETI-bp | YETI | buy | 37.1 | 37.1 | 0.0 | 223.008 | **no** |
