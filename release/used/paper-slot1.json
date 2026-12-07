@@ -1,13 +1,13 @@
 {
- "age_days": 3.21,
+ "age_days": 3.28,
  "alerts": [
   {
-   "detail": "trading runs a release 3.2 days old while main (fad92c2f6ba2) has moved on: release.yml has not promoted anything for > 3 days (failing checks? budget?)",
+   "detail": "trading runs a release 3.3 days old while main (fad92c2f6ba2) has moved on: release.yml has not promoted anything for > 3 days (failing checks? budget?)",
    "id": "release_stuck",
    "tier": "LOG"
   }
  ],
- "at": "2026-12-07T13:06:32+00:00",
+ "at": "2026-12-07T14:43:28+00:00",
  "job": "paper-trade/paper",
  "main_sha": "fad92c2f6ba20175db6f9f1527df038815bde705",
  "record": {
