@@ -1,8 +1,8 @@
 {
  "check": "model_vol",
- "clean_checks": 0,
+ "clean_checks": 1,
  "clear_after": 1,
- "consecutive": 5,
+ "consecutive": 0,
  "detail": "realized vol 24.2% > 1.5\u00d7 target 16%",
  "evidence": {
   "model_vol": {
@@ -40,12 +40,13 @@
   }
  ],
  "id": "model_vol",
- "last_eval": "2026-12-04",
+ "last_eval": "2026-12-07",
  "last_seen": "2026-12-04",
  "occurrences": 5,
  "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy spy_voltarget --today 2026-12-04 --no-broker --dry-run",
+ "resolved_at": "2026-12-07",
  "self_heal": [],
- "status": "open",
+ "status": "resolved",
  "suggested_cause": "Model drift (vol estimate lagging a regime change) or wrong exposure. Model metrics never halt trading; review at the quarterly review.",
  "tier": "LOG",
  "title": "Realized volatility is far above the strategy's target"
