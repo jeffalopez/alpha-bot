@@ -1,43 +1,11 @@
 {
- "as_of": "2026-12-04",
+ "as_of": "2026-12-07",
  "auction": {
-  "auction_orders": 110,
-  "expired": 107,
+  "auction_orders": 116,
+  "expired": 111,
   "expired_partial": 6,
-  "expired_zero_fill": 101,
+  "expired_zero_fill": 105,
   "orders": [
-   {
-    "date": "2026-11-03",
-    "filled": 0.0,
-    "id": "ab-20261103-slot3-6b7c49-TOST-bw",
-    "qty": 584.0,
-    "symbol": "TOST",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-11-03",
-    "filled": 28.0,
-    "id": "ab-20261103-slot3-6b7c49-EXPE-bw",
-    "qty": 65.0,
-    "symbol": "EXPE",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-11-03",
-    "filled": 32.0,
-    "id": "ab-20261103-slot3-6b7c49-WSM-bw",
-    "qty": 75.0,
-    "symbol": "WSM",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-12-02",
-    "filled": 16.0,
-    "id": "ab-20261202-slot3-6b7c49-BBY-sw",
-    "qty": 18.0,
-    "symbol": "BBY",
-    "tif": "opg"
-   },
    {
     "date": "2026-12-02",
     "filled": 42.0,
@@ -405,6 +373,38 @@
     "qty": 22.0,
     "symbol": "RBRK",
     "tif": "opg"
+   },
+   {
+    "date": "2026-12-07",
+    "filled": 0.0,
+    "id": "ab-20261207-slot3-6b7c49-ADBE-bw",
+    "qty": 9.0,
+    "symbol": "ADBE",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-07",
+    "filled": 0.0,
+    "id": "ab-20261207-slot3-6b7c49-ETSY-bw",
+    "qty": 26.0,
+    "symbol": "ETSY",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-07",
+    "filled": 0.0,
+    "id": "ab-20261207-slot3-6b7c49-FICO-bw",
+    "qty": 3.0,
+    "symbol": "FICO",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-07",
+    "filled": 0.0,
+    "id": "ab-20261207-slot3-6b7c49-HIMS-bw",
+    "qty": 142.0,
+    "symbol": "HIMS",
+    "tif": "opg"
    }
   ]
  },
@@ -464,6 +464,22 @@
    "per_share": 0.35,
    "qty": 179.0,
    "symbol": "EL"
+  },
+  {
+   "amount": 40.14,
+   "ex_date": "2026-12-04",
+   "holdings_source": "broker snapshot after the close",
+   "per_share": 0.18,
+   "qty": 223.0,
+   "symbol": "GM"
+  },
+  {
+   "amount": 67.14,
+   "ex_date": "2026-12-04",
+   "holdings_source": "broker snapshot after the close",
+   "per_share": 0.463,
+   "qty": 145.0,
+   "symbol": "TPR"
   }
  ],
  "fees": [
@@ -636,6 +652,36 @@
    "symbol": "NET",
    "taf": 0.0,
    "total": 0.44
+  },
+  {
+   "date": "2026-12-04",
+   "id": "ab-20261204-slot3-6b7c49-FTNT-sp",
+   "price": 173.8,
+   "qty": 13.0,
+   "sec": 0.05,
+   "symbol": "FTNT",
+   "taf": 0.0,
+   "total": 0.05
+  },
+  {
+   "date": "2026-12-04",
+   "id": "ab-20261204-slot3-6b7c49-MDB-sw",
+   "price": 261.69,
+   "qty": 55.0,
+   "sec": 0.3,
+   "symbol": "MDB",
+   "taf": 0.0,
+   "total": 0.3
+  },
+  {
+   "date": "2026-12-04",
+   "id": "ab-20261204-slot3-6b7c49-RBRK-sp",
+   "price": 118.01,
+   "qty": 22.0,
+   "sec": 0.06,
+   "symbol": "RBRK",
+   "taf": 0.0,
+   "total": 0.06
   }
  ],
  "notes": [],
@@ -824,6 +870,14 @@
    "fees": 2.63,
    "raw": 967009.83,
    "split_value": 0.0
+  },
+  "2026-12-04": {
+   "adjusted": 971933.07,
+   "ca_adjusted": 971936.11,
+   "dividends": 732.26,
+   "fees": 3.04,
+   "raw": 971203.85,
+   "split_value": 0.0
   }
  },
  "slot": "slot3",
@@ -831,14 +885,14 @@
  "splits": [],
  "strategy": "quality_core",
  "totals": {
-  "adjusted_return": -0.03236782,
-  "ca_adjusted_return": -0.03236519,
-  "days": 22,
-  "dividends": 624.98,
+  "adjusted_return": -0.02806693,
+  "ca_adjusted_return": -0.02806389,
+  "days": 23,
+  "dividends": 732.26,
   "dividends_unknown": 0,
-  "end": "2026-12-03",
-  "fees": 2.63,
-  "raw_return": -0.03299017,
+  "end": "2026-12-04",
+  "fees": 3.04,
+  "raw_return": -0.02879615,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-10-30"

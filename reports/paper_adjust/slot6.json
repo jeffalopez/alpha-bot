@@ -1,59 +1,11 @@
 {
- "as_of": "2026-12-04",
+ "as_of": "2026-12-07",
  "auction": {
-  "auction_orders": 189,
-  "expired": 182,
-  "expired_partial": 16,
-  "expired_zero_fill": 166,
+  "auction_orders": 195,
+  "expired": 188,
+  "expired_partial": 17,
+  "expired_zero_fill": 171,
   "orders": [
-   {
-    "date": "2026-12-02",
-    "filled": 0.0,
-    "id": "ab-20261202-slot6-725a22-HALO-bw",
-    "qty": 24.0,
-    "symbol": "HALO",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-12-02",
-    "filled": 0.0,
-    "id": "ab-20261202-slot6-725a22-IIPR-sw",
-    "qty": 176.0,
-    "symbol": "IIPR",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-12-02",
-    "filled": 0.0,
-    "id": "ab-20261202-slot6-725a22-INTA-bw",
-    "qty": 50.0,
-    "symbol": "INTA",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-12-02",
-    "filled": 0.0,
-    "id": "ab-20261202-slot6-725a22-JBHT-bw",
-    "qty": 9.0,
-    "symbol": "JBHT",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-12-02",
-    "filled": 0.0,
-    "id": "ab-20261202-slot6-725a22-KURA-sw",
-    "qty": 1303.0,
-    "symbol": "KURA",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-12-02",
-    "filled": 0.0,
-    "id": "ab-20261202-slot6-725a22-LINC-sw",
-    "qty": 474.0,
-    "symbol": "LINC",
-    "tif": "opg"
-   },
    {
     "date": "2026-12-02",
     "filled": 0.0,
@@ -405,6 +357,54 @@
     "qty": 55.0,
     "symbol": "YETI",
     "tif": "opg"
+   },
+   {
+    "date": "2026-12-04",
+    "filled": 1.0,
+    "id": "ab-20261204-slot6-725a22-CVLT-bw",
+    "qty": 14.0,
+    "symbol": "CVLT",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-07",
+    "filled": 0.0,
+    "id": "ab-20261207-slot6-725a22-ASST-bw",
+    "qty": 288.0,
+    "symbol": "ASST",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-07",
+    "filled": 0.0,
+    "id": "ab-20261207-slot6-725a22-BAND-bw",
+    "qty": 56.0,
+    "symbol": "BAND",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-07",
+    "filled": 0.0,
+    "id": "ab-20261207-slot6-725a22-CHRD-bw",
+    "qty": 16.0,
+    "symbol": "CHRD",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-07",
+    "filled": 0.0,
+    "id": "ab-20261207-slot6-725a22-TALO-bw",
+    "qty": 157.0,
+    "symbol": "TALO",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-07",
+    "filled": 0.0,
+    "id": "ab-20261207-slot6-725a22-VSXY-bw",
+    "qty": 31.0,
+    "symbol": "VSXY",
+    "tif": "opg"
    }
   ]
  },
@@ -616,6 +616,14 @@
    "per_share": 0.611,
    "qty": 70.0,
    "symbol": "IMO"
+  },
+  {
+   "amount": 50.16,
+   "ex_date": "2026-12-04",
+   "holdings_source": "broker snapshot after the close",
+   "per_share": 0.88,
+   "qty": 57.0,
+   "symbol": "NTRS"
   }
  ],
  "fees": [
@@ -1056,6 +1064,14 @@
    "fees": 3.69,
    "raw": 1006272.88,
    "split_value": 0.0
+  },
+  "2026-12-04": {
+   "adjusted": 1014977.75,
+   "ca_adjusted": 1014981.44,
+   "dividends": 1630.51,
+   "fees": 3.69,
+   "raw": 1013350.93,
+   "split_value": 0.0
   }
  },
  "slot": "slot6",
@@ -1063,14 +1079,14 @@
  "splits": [],
  "strategy": "smallmid_composite",
  "totals": {
-  "adjusted_return": 0.00784954,
-  "ca_adjusted_return": 0.00785322,
-  "days": 22,
-  "dividends": 1580.35,
+  "adjusted_return": 0.01497775,
+  "ca_adjusted_return": 0.01498144,
+  "days": 23,
+  "dividends": 1630.51,
   "dividends_unknown": 0,
-  "end": "2026-12-03",
+  "end": "2026-12-04",
   "fees": 3.69,
-  "raw_return": 0.00627288,
+  "raw_return": 0.01335093,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-10-30"

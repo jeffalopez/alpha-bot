@@ -1,10 +1,10 @@
 {
- "as_of": "2026-12-04",
+ "as_of": "2026-12-07",
  "auction": {
-  "auction_orders": 49,
-  "expired": 47,
+  "auction_orders": 52,
+  "expired": 50,
   "expired_partial": 10,
-  "expired_zero_fill": 37,
+  "expired_zero_fill": 40,
   "orders": [
    {
     "date": "2026-11-02",
@@ -379,6 +379,30 @@
     "filled": 8.0,
     "id": "ab-20261204-slot7-c516f6-TLT-so12031",
     "qty": 249.0,
+    "symbol": "TLT",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-07",
+    "filled": 0.0,
+    "id": "ab-20261207-slot7-01ebaa-SPY-so12041",
+    "qty": 25.0,
+    "symbol": "SPY",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-07",
+    "filled": 0.0,
+    "id": "ab-20261207-slot7-c4f84d-IWM-so12041",
+    "qty": 67.0,
+    "symbol": "IWM",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-07",
+    "filled": 0.0,
+    "id": "ab-20261207-slot7-c516f6-TLT-so12041",
+    "qty": 232.0,
     "symbol": "TLT",
     "tif": "opg"
    }
@@ -945,6 +969,36 @@
    "symbol": "TLT",
    "taf": 0.0,
    "total": 0.02
+  },
+  {
+   "date": "2026-12-07",
+   "id": "ab-20261207-slot7-01ebaa-SPY-sm12042",
+   "price": 723.4324,
+   "qty": 25.0,
+   "sec": 0.38,
+   "symbol": "SPY",
+   "taf": 0.0,
+   "total": 0.38
+  },
+  {
+   "date": "2026-12-07",
+   "id": "ab-20261207-slot7-c4f84d-IWM-sm12042",
+   "price": 274.453731,
+   "qty": 67.0,
+   "sec": 0.38,
+   "symbol": "IWM",
+   "taf": 0.0,
+   "total": 0.38
+  },
+  {
+   "date": "2026-12-07",
+   "id": "ab-20261207-slot7-c516f6-TLT-sm12042",
+   "price": 80.33,
+   "qty": 232.0,
+   "sec": 0.39,
+   "symbol": "TLT",
+   "taf": 0.0,
+   "total": 0.39
   }
  ],
  "notes": [],
@@ -1141,6 +1195,14 @@
    "fees": 21.83,
    "raw": 99972.74,
    "split_value": 0.0
+  },
+  "2026-12-07": {
+   "adjusted": 99626.73,
+   "ca_adjusted": 99649.71,
+   "dividends": 0,
+   "fees": 22.98,
+   "raw": 99649.71,
+   "split_value": 0.0
   }
  },
  "slot": "slot7",
@@ -1148,14 +1210,14 @@
  "splits": [],
  "strategy": "daylab",
  "totals": {
-  "adjusted_return": -0.00054547,
-  "ca_adjusted_return": -0.00032718,
-  "days": 23,
+  "adjusted_return": -0.00378709,
+  "ca_adjusted_return": -0.00355731,
+  "days": 24,
   "dividends": 0,
   "dividends_unknown": 0,
-  "end": "2026-12-04",
-  "fees": 21.83,
-  "raw_return": -0.00032718,
+  "end": "2026-12-07",
+  "fees": 22.98,
+  "raw_return": -0.00355731,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-11-02"
