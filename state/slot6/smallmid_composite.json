@@ -1410,6 +1410,7 @@
     "max_retries": 3,
     "mode": "collar"
    },
+   "postopen": true,
    "reason": "repair",
    "trade": true,
    "weights": {
@@ -1544,20 +1545,42 @@
  },
  "last_completed": "2026-12-07",
  "last_target": {
+  "bp_clipped": false,
   "complete": false,
   "decision_date": "2026-12-04",
   "fill_date": "2026-12-07",
   "partial_repairs": 0,
   "postopen": {
+   "at": "2026-12-07T09:44:13-05:00",
+   "budget": 27300.08365,
+   "clipped": false,
+   "orders": [
+    "ab-20261207-slot6-725a22-ASST-bp",
+    "ab-20261207-slot6-725a22-BAND-bp",
+    "ab-20261207-slot6-725a22-CHRD-bp",
+    "ab-20261207-slot6-725a22-TALO-bp"
+   ],
    "sells": [],
-   "status": "due",
+   "skipped": [
+    {
+     "collar_pct": 0.02,
+     "current": 79.1,
+     "prior_close": 75.92,
+     "qty": 31.0,
+     "reason": "price 79.1000 is above the original collar limit 77.4300 (prior close 75.9200 + 2.0%): not chasing the gap",
+     "side": "buy",
+     "symbol": "VSXY"
+    }
+   ],
+   "status": "submitted",
    "symbols": [
     "ASST",
     "BAND",
     "CHRD",
     "TALO",
     "VSXY"
-   ]
+   ],
+   "why": null
   },
   "reason": "repair",
   "repair_attempts": 3,
@@ -1670,6 +1693,19 @@
  "pending": {
   "fill_date": "2026-12-07",
   "orders": {
+   "ab-20261207-slot6-725a22-ASST-bp": {
+    "current_price": 10.25,
+    "leg": "p",
+    "limit_price": 10.45,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 10.345,
+    "qty": 288.0,
+    "side": "buy",
+    "symbol": "ASST",
+    "tif": "day"
+   },
    "ab-20261207-slot6-725a22-ASST-bw": {
     "leg": "w",
     "limit_price": 10.55,
@@ -1681,8 +1717,22 @@
     "quote_bid": 8.9,
     "quote_ts": "2026-12-04T21:00:01.620513438Z",
     "side": "buy",
+    "superseded_by": "ab-20261207-slot6-725a22-ASST-bp",
     "symbol": "ASST",
     "tif": "opg"
+   },
+   "ab-20261207-slot6-725a22-BAND-bp": {
+    "current_price": 37.94,
+    "leg": "p",
+    "limit_price": 38.03,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 38.19,
+    "qty": 56.0,
+    "side": "buy",
+    "symbol": "BAND",
+    "tif": "day"
    },
    "ab-20261207-slot6-725a22-BAND-bw": {
     "leg": "w",
@@ -1695,8 +1745,22 @@
     "quote_bid": 29.9,
     "quote_ts": "2026-12-04T21:00:01.666258092Z",
     "side": "buy",
+    "superseded_by": "ab-20261207-slot6-725a22-BAND-bp",
     "symbol": "BAND",
     "tif": "opg"
+   },
+   "ab-20261207-slot6-725a22-CHRD-bp": {
+    "current_price": 127.79499999999999,
+    "leg": "p",
+    "limit_price": 128.23,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 127.59,
+    "qty": 16.0,
+    "side": "buy",
+    "symbol": "CHRD",
+    "tif": "day"
    },
    "ab-20261207-slot6-725a22-CHRD-bw": {
     "leg": "w",
@@ -1709,8 +1773,22 @@
     "quote_bid": 118.98,
     "quote_ts": "2026-12-04T21:00:00.008058532Z",
     "side": "buy",
+    "superseded_by": "ab-20261207-slot6-725a22-CHRD-bp",
     "symbol": "CHRD",
     "tif": "opg"
+   },
+   "ab-20261207-slot6-725a22-TALO-bp": {
+    "current_price": 14.66,
+    "leg": "p",
+    "limit_price": 14.71,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 14.43,
+    "qty": 157.0,
+    "side": "buy",
+    "symbol": "TALO",
+    "tif": "day"
    },
    "ab-20261207-slot6-725a22-TALO-bw": {
     "leg": "w",
@@ -1723,6 +1801,7 @@
     "quote_bid": 12.33,
     "quote_ts": "2026-12-04T21:00:00.520142888Z",
     "side": "buy",
+    "superseded_by": "ab-20261207-slot6-725a22-TALO-bp",
     "symbol": "TALO",
     "tif": "opg"
    },
