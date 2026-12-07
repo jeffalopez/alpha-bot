@@ -22,6 +22,11 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 
 ## 📌 Decisions made
 
+- 2026-12-07: Release check failed (run 47777324971): one SEC 502 on a 13D filing crashed slot6's dry run after the
+  fetcher's retries, so last-green was not promoted (trading unaffected, ran on the previous release). Fix: `Live13D._filing`
+  skips a filing that still fails after retries (not cached, retried next run) + regression test. Note: slot6's release
+  dry run took 43 min; watch it on the next releases.
+
 - 2026-12-06: Jeff: continue as is. Declined (for now) a separate forward exam for slot2 SB-3 and a $1k live
   S&P-only execution pilot before the May 2027 exam; don't re-propose unless the situation changes.
 

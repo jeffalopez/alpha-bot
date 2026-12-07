@@ -278,3 +278,20 @@ def test_live_engine_uses_the_band_for_signal_universes(world, tmp_path):  # noq
     sim.broker.set_close(sim.close_of(date(2026, 10, 19)))
     out = rep.run()
     assert out["status"] == "ok" and seen["band"] == (1, 2) and out["universe_size"] == 2
+
+
+def test_live_13d_skips_a_filing_the_sec_keeps_failing_and_retries_next_run(tmp_path):
+    """2026-12-07: a persistent SEC 502 on one 13D filing crashed slot6's whole run (release dry run)."""
+    import requests
+
+    from alpha_bot.data.live_13d import Live13D
+
+    class Failing:
+        def get(self, url):
+            raise requests.HTTPError("502 Server Error: Bad Gateway")
+
+    logs = []
+    live = Live13D(tmp_path, fetcher=Failing(), log=logs.append)
+    assert live._filing("0001062993-26-003985", "edgar/data/1510281/0001062993-26-003985.txt") is None
+    assert any("skipped this run" in m for m in logs)
+    assert not (tmp_path / "sc13d" / "filings" / "0001062993-26-003985.json").exists()   # not cached: retried later

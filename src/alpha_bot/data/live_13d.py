@@ -31,6 +31,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 import pandas as pd
+import requests
 
 from alpha_bot.data import events as ev
 from alpha_bot.data.live_inputs import INDEX_URL, Fetcher, SecFetcher, _atomic_write
@@ -120,7 +121,11 @@ class Live13D:
         p = self.root / "filings" / f"{acc}.json"
         if p.exists():
             return json.loads(p.read_text())
-        body = self.fetcher.get(ev.filing_url(filename))
+        try:
+            body = self.fetcher.get(ev.filing_url(filename))
+        except requests.RequestException as e:      # SEC kept failing after the fetcher's retries (2026-12-07: 502)
+            self.log(f"[13d] {acc}: fetch failed after retries ({e}); skipped this run, retried next run")
+            return None                              # not cached, so the next run fetches it again
         if body is None:
             return None
         rec = parse_submission(body.decode("latin-1"))
