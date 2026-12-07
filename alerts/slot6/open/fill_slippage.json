@@ -2,132 +2,67 @@
  "check": "fill_slippage",
  "clean_checks": 0,
  "clear_after": 1,
- "consecutive": 24,
- "detail": "AAMI buy +275.1 bps on 2026-12-03; ANAB buy +142.9 bps on 2026-12-03; ASST buy +109.8 bps on 2026-12-03; CACC buy +91.4 bps on 2026-12-03; HALO buy -53.4 bps on 2026-12-03; INTA buy -159.8 bps on 2026-12-03; JBHT buy +53.5 bps on 2026-12-03; LSCC sell -302.5 bps on 2026-12-03; RNST buy +93.3 bps on 2026-12-03; RSKD buy -169.8 bps on 2026-12-03; SBH buy +127.7 bps on 2026-12-03; WIX buy -239.6 bps on 2026-12-03",
+ "consecutive": 25,
+ "detail": "CVLT buy +144.6 bps on 2026-12-04; CVLT buy +58.9 bps on 2026-12-04; MTDR buy -65.0 bps on 2026-12-04; PVH buy -138.9 bps on 2026-12-04; STRA buy +83.1 bps on 2026-12-04",
  "evidence": {
   "fills": {
    "last": [
     {
-     "qty": 33.0,
+     "qty": 24.0,
      "side": "buy",
-     "slippage_bps": 275.06042122223516,
-     "symbol": "AAMI"
-    },
-    {
-     "qty": 19.0,
-     "side": "buy",
-     "slippage_bps": 142.85714285714235,
-     "symbol": "ANAB"
-    },
-    {
-     "qty": 218.0,
-     "side": "buy",
-     "slippage_bps": 109.8039215686275,
-     "symbol": "ASST"
-    },
-    {
-     "qty": 62.0,
-     "side": "buy",
-     "slippage_bps": 9.008807733619228,
-     "symbol": "BRZE"
-    },
-    {
-     "qty": 6.0,
-     "side": "buy",
-     "slippage_bps": 91.37659909048467,
-     "symbol": "CACC"
-    },
-    {
-     "qty": 164.0,
-     "side": "buy",
-     "slippage_bps": 11.997600479902726,
-     "symbol": "CALY"
-    },
-    {
-     "qty": 26.0,
-     "side": "buy",
-     "slippage_bps": -53.41992248873994,
-     "symbol": "HALO"
-    },
-    {
-     "qty": 3.0,
-     "side": "buy",
-     "slippage_bps": 37.70818058028702,
-     "symbol": "HALO"
-    },
-    {
-     "qty": 57.0,
-     "side": "buy",
-     "slippage_bps": -159.75820379965478,
-     "symbol": "INTA"
+     "slippage_bps": 38.07985229633104,
+     "symbol": "BFH"
     },
     {
      "qty": 13.0,
      "side": "buy",
-     "slippage_bps": 53.49424401934311,
-     "symbol": "JBHT"
+     "slippage_bps": 144.59621649425713,
+     "symbol": "CVLT"
     },
     {
-     "qty": 105.0,
-     "side": "sell",
-     "slippage_bps": -302.52827198732126,
-     "symbol": "LSCC"
-    },
-    {
-     "qty": 63.0,
-     "side": "sell",
-     "slippage_bps": -38.53564547206201,
-     "symbol": "PGNY"
-    },
-    {
-     "qty": 75.0,
+     "qty": 1.0,
      "side": "buy",
-     "slippage_bps": 93.3084510797122,
-     "symbol": "RNST"
+     "slippage_bps": 58.86723438303765,
+     "symbol": "CVLT"
     },
     {
-     "qty": 216.0,
+     "qty": 45.0,
      "side": "buy",
-     "slippage_bps": -169.81132075471695,
-     "symbol": "RSKD"
+     "slippage_bps": -65.03052175706347,
+     "symbol": "MTDR"
     },
     {
-     "qty": 127.0,
+     "qty": 27.0,
      "side": "buy",
-     "slippage_bps": 127.68427161926832,
-     "symbol": "SBH"
+     "slippage_bps": -138.90317933943797,
+     "symbol": "PVH"
     },
     {
-     "qty": 339.0,
+     "qty": 108.0,
      "side": "buy",
-     "slippage_bps": -20.65404475043109,
-     "symbol": "UPBD"
+     "slippage_bps": -4.016064257027496,
+     "symbol": "SLDE"
     },
     {
      "qty": 48.0,
      "side": "buy",
-     "slippage_bps": 46.59643435980687,
-     "symbol": "VRNS"
+     "slippage_bps": 83.14436885865418,
+     "symbol": "STRA"
     },
     {
-     "qty": 42.0,
+     "qty": 55.0,
      "side": "buy",
-     "slippage_bps": -239.5660690070822,
-     "symbol": "WIX"
+     "slippage_bps": 0.0,
+     "symbol": "YETI"
     }
    ],
-   "last_day": "2026-12-03",
-   "n": 169,
-   "weighted_bps": -13.428137613489904
+   "last_day": "2026-12-04",
+   "n": 177,
+   "weighted_bps": -13.165421915055159
   }
  },
  "first_seen": "2026-11-03",
  "history": [
-  {
-   "day": "2026-11-09",
-   "detail": "CARG buy -149.7 bps on 2026-11-05; CARG buy +62.6 bps on 2026-11-05; KURA buy -184.9 bps on 2026-11-05; PTEN buy -183.5 bps on 2026-11-05; SAM buy +69.1 bps on 2026-11-05; YOU sell -71.4 bps on 2026-11-05",
-   "tier": "LOG"
-  },
   {
    "day": "2026-11-10",
    "detail": "CARG buy -149.7 bps on 2026-11-05; CARG buy +62.6 bps on 2026-11-05; KURA buy -184.9 bps on 2026-11-05; PTEN buy -183.5 bps on 2026-11-05; SAM buy +69.1 bps on 2026-11-05; YOU sell -71.4 bps on 2026-11-05",
@@ -222,13 +157,18 @@
    "day": "2026-12-04",
    "detail": "AAMI buy +126.2 bps on 2026-12-02; ALMS sell -86.0 bps on 2026-12-02; ANAB buy +90.4 bps on 2026-12-02; ASST buy +94.1 bps on 2026-12-02; AXSM sell -119.1 bps on 2026-12-02; CACC buy +114.0 bps on 2026-12-02; CAKE sell +88.4 bps on 2026-12-02; CAKE sell +69.3 bps on 2026-12-02; CLYM sell -242.6 bps on 2026-12-02; CSTM sell +168.2 bps on 2026-12-02; CSTM sell +98.1 bps on 2026-12-02; CVLT buy -121.1 bps on 2026-12-02; EXTR sell +54.5 bps on 2026-12-02; GFF sell +120.1 bps on 2026-12-02; GRDN sell -222.3 bps on 2026-12-02; HALO buy +183.3 bps on 2026-12-02; KURA sell -115.3 bps on 2026-12-02; LINC sell -75.7 bps on 2026-12-02; NGVT buy +193.1 bps on 2026-12-02; PGEN sell +59.7 bps on 2026-12-02; PGEN sell +80.8 bps on 2026-12-02; PVH buy -81.3 bps on 2026-12-02; RHLD sell +136.3 bps on 2026-12-02; RNST buy -54.3 bps on 2026-12-02; RSKD buy +135.9 bps on 2026-12-02; RSKD buy +97.1 bps on 2026-12-02; SLDE buy +57.5 bps on 2026-12-02; SPHR sell +154.0 bps on 2026-12-02; STRA buy +112.4 bps on 2026-12-02; VRSN sell +106.4 bps on 2026-12-02",
    "tier": "LOG"
+  },
+  {
+   "day": "2026-12-07",
+   "detail": "CVLT buy +144.6 bps on 2026-12-04; CVLT buy +58.9 bps on 2026-12-04; MTDR buy -65.0 bps on 2026-12-04; PVH buy -138.9 bps on 2026-12-04; STRA buy +83.1 bps on 2026-12-04",
+   "tier": "LOG"
   }
  ],
  "id": "fill_slippage",
- "last_eval": "2026-12-04",
- "last_seen": "2026-12-04",
- "occurrences": 24,
- "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy smallmid_composite --today 2026-12-04 --no-broker --dry-run",
+ "last_eval": "2026-12-07",
+ "last_seen": "2026-12-07",
+ "occurrences": 25,
+ "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy smallmid_composite --today 2026-12-07 --no-broker --dry-run",
  "self_heal": [],
  "status": "open",
  "suggested_cause": "Opening-auction fills worse than open + 5 bps, or day legs filling away from the open.",
