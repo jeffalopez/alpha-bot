@@ -22,6 +22,9 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 
 ## 📌 Decisions made
 
+- 2026-12-06: Jeff: continue as is. Declined (for now) a separate forward exam for slot2 SB-3 and a $1k live
+  S&P-only execution pilot before the May 2027 exam; don't re-propose unless the situation changes.
+
 - 2026-12-05: **Mac backup network resilience**: `ops/fallback.Repo.git` retries network git commands (fetch/push/
   ls-remote/pull) 3× with 5 s/15 s backoff on transient errors (reset, early EOF, timeout, DNS), never on a real push
   rejection; tests added. 2026-12-06 (Jeff approved): both backup clones (~/alpha-bot-fallback/code, /paper-reports)
