@@ -10,3 +10,5 @@
 2026-11-03T16:48:57-05:00 slot3/quality_core alert_resolve: cash_drag [LOG] clean for 1 consecutive check(s) run=41724770401
 2026-11-04T16:47:04-05:00 slot3/quality_core alert_resolve: turnover_mismatch [LOG] clean for 1 consecutive check(s) run=41919166240
 2026-12-03T16:06:27-05:00 slot3/quality_core alert_open: turnover_mismatch [LOG] 2026-12-02: traded 21.9% of equity vs planned 30.2% (ratio 0.73) run=47202885968
+2026-12-07T16:47:34-05:00 slot3/quality_core alert_open: engine_alerts [LOG] collared orders unfilled on 3 consecutive runs (['ADBE']): persistent gap or bad limit? run=47926662602
+2026-12-07T16:47:34-05:00 slot3/quality_core alert_resolve: turnover_mismatch [LOG] clean for 1 consecutive check(s) run=47926662602
