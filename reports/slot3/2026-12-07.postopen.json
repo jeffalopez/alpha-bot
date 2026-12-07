@@ -1,0 +1,340 @@
+{
+ "account": {
+  "account_number": "PA3N9OKES",
+  "buying_power": 499736.22,
+  "cash": 20683.33,
+  "equity": 978789.11,
+  "last_equity": 971203.85
+ },
+ "alerts": [],
+ "checks": [
+  {
+   "action": "none",
+   "detail": "50 broker positions match expected",
+   "name": "reconciliation",
+   "ok": true,
+   "symbol": null
+  },
+  {
+   "action": "none",
+   "detail": "SPY current through 2026-12-04",
+   "name": "benchmark_data",
+   "ok": true,
+   "symbol": null
+  },
+  {
+   "action": "none",
+   "detail": "turnover 0.4% \u2264 limit 45.9%",
+   "name": "turnover",
+   "ok": true,
+   "symbol": null
+  },
+  {
+   "action": "none",
+   "detail": "2 orders, buys $4,212, sells $0",
+   "name": "order_sanity",
+   "ok": true,
+   "symbol": null
+  }
+ ],
+ "decision_date": "2026-12-04",
+ "fill_date": "2026-12-07.postopen",
+ "generated_at": "2026-12-07T09:44:25-05:00",
+ "in_window": false,
+ "kill_switch": null,
+ "mode": "execute",
+ "notes": [
+  "post-open buy ADBE skipped: price 225.0300 is above the original collar limit 222.9700 (prior close 218.6000 + 2.0%): not chasing the gap",
+  "post-open buy FICO skipped: price 667.1900 is above the original collar limit 666.5200 (prior close 653.4600 + 2.0%): not chasing the gap"
+ ],
+ "now": "2026-12-07T09:44:25-05:00",
+ "order_policy": {
+  "collar_pct": 0.02,
+  "max_retries": 3,
+  "mode": "collar"
+ },
+ "orders": [
+  {
+   "broker_status": "new",
+   "client_order_id": "ab-20261207-slot3-6b7c49-ETSY-bp",
+   "est_notional": 2100.28,
+   "est_price": 80.78,
+   "leg": "p",
+   "limit_price": 81.44,
+   "order_type": "limit",
+   "qty": 26.0,
+   "side": "buy",
+   "status": "submitted",
+   "symbol": "ETSY",
+   "tif": "day"
+  },
+  {
+   "broker_status": "new",
+   "client_order_id": "ab-20261207-slot3-6b7c49-HIMS-bp",
+   "est_notional": 2111.54,
+   "est_price": 14.87,
+   "leg": "p",
+   "limit_price": 14.52,
+   "order_type": "limit",
+   "qty": 142.0,
+   "side": "buy",
+   "status": "submitted",
+   "symbol": "HIMS",
+   "tif": "day"
+  }
+ ],
+ "params": {},
+ "phase": "postopen",
+ "plan": {
+  "budget": 20579.913350000003,
+  "buy_notional": 4211.82,
+  "clip": null,
+  "equity_used": 971203.85,
+  "notes": [],
+  "open_buy_reserve": 0.0,
+  "sell_notional": 0.0,
+  "sells": [],
+  "skipped": [
+   {
+    "collar_pct": 0.02,
+    "current": 225.03,
+    "prior_close": 218.6,
+    "qty": 9.0,
+    "reason": "price 225.0300 is above the original collar limit 222.9700 (prior close 218.6000 + 2.0%): not chasing the gap",
+    "side": "buy",
+    "symbol": "ADBE"
+   },
+   {
+    "collar_pct": 0.02,
+    "current": 667.19,
+    "prior_close": 653.46,
+    "qty": 3.0,
+    "reason": "price 667.1900 is above the original collar limit 666.5200 (prior close 653.4600 + 2.0%): not chasing the gap",
+    "side": "buy",
+    "symbol": "FICO"
+   }
+  ],
+  "symbols": [
+   "ADBE",
+   "ETSY",
+   "FICO",
+   "HIMS"
+  ],
+  "turnover": 0.004336700271523841,
+  "turnover_limit": 0.4588531347768487
+ },
+ "postopen": {
+  "at": "2026-12-07T09:44:25-05:00",
+  "budget": 20579.913350000003,
+  "clipped": false,
+  "orders": [
+   "ab-20261207-slot3-6b7c49-ETSY-bp",
+   "ab-20261207-slot3-6b7c49-HIMS-bp"
+  ],
+  "sells": [],
+  "skipped": [
+   {
+    "collar_pct": 0.02,
+    "current": 225.03,
+    "prior_close": 218.6,
+    "qty": 9.0,
+    "reason": "price 225.0300 is above the original collar limit 222.9700 (prior close 218.6000 + 2.0%): not chasing the gap",
+    "side": "buy",
+    "symbol": "ADBE"
+   },
+   {
+    "collar_pct": 0.02,
+    "current": 667.19,
+    "prior_close": 653.46,
+    "qty": 3.0,
+    "reason": "price 667.1900 is above the original collar limit 666.5200 (prior close 653.4600 + 2.0%): not chasing the gap",
+    "side": "buy",
+    "symbol": "FICO"
+   }
+  ],
+  "status": "submitted",
+  "symbols": [
+   "ADBE",
+   "ETSY",
+   "FICO",
+   "HIMS"
+  ],
+  "why": null
+ },
+ "postopen_prices": {
+  "ADBE": {
+   "current": 225.03,
+   "guard_buy": 225.59,
+   "guard_sell": 224.47,
+   "price_ref": "guard_last",
+   "prior_close": 218.6
+  },
+  "ETSY": {
+   "current": 81.245,
+   "guard_buy": 81.44,
+   "guard_sell": 81.05,
+   "price_ref": "guard_last",
+   "prior_close": 80.78
+  },
+  "FICO": {
+   "current": 667.19,
+   "guard_buy": 668.85,
+   "guard_sell": 665.53,
+   "price_ref": "guard_last",
+   "prior_close": 653.46
+  },
+  "HIMS": {
+   "current": 14.239999999999998,
+   "guard_buy": 14.56,
+   "guard_sell": 14.5,
+   "price_ref": "guard_last",
+   "prior_close": 14.87
+  }
+ },
+ "postopen_window": [
+  "2026-12-07T09:35-05:00",
+  "2026-12-07T11:00-05:00"
+ ],
+ "rebalance_config": {
+  "band": 0.002,
+  "cash_buffer": 0.01,
+  "min_fractional_notional": 1.0,
+  "min_notional": 25.0,
+  "order_style": "opg_whole",
+  "qty_decimals": 6
+ },
+ "reconciliation": {
+  "broker": {
+   "ADBE": 78.0,
+   "ADSK": 76.0,
+   "APA": 423.0,
+   "BBY": 188.0,
+   "CL": 204.0,
+   "CMG": 501.0,
+   "CRL": 54.0,
+   "DASH": 103.0,
+   "DDOG": 99.0,
+   "DECK": 238.0,
+   "DKNG": 1053.0,
+   "DLTR": 130.0,
+   "DPZ": 55.0,
+   "DT": 391.0,
+   "DXCM": 267.0,
+   "EAT": 92.0,
+   "EL": 163.0,
+   "EOG": 117.0,
+   "ETSY": 212.0,
+   "EXE": 215.0,
+   "EXPE": 75.0,
+   "FANG": 103.0,
+   "FICO": 26.0,
+   "FIG": 1075.0,
+   "FTNT": 117.0,
+   "GM": 223.0,
+   "HCA": 40.0,
+   "HIMS": 1151.0,
+   "HUBS": 93.0,
+   "INTU": 69.0,
+   "KR": 293.0,
+   "LULU": 182.0,
+   "LUV": 414.0,
+   "LVS": 527.0,
+   "META": 31.0,
+   "NTAP": 109.0,
+   "PINS": 966.0,
+   "RBRK": 162.0,
+   "RDDT": 212.0,
+   "TEAM": 132.0,
+   "TMUS": 113.0,
+   "TOST": 587.0,
+   "TPR": 145.0,
+   "TTD": 1297.0,
+   "ULTA": 29.0,
+   "VRSN": 57.0,
+   "W": 186.0,
+   "WMT": 158.0,
+   "WSM": 91.0,
+   "XOM": 117.0
+  },
+  "expected": {
+   "ADBE": 78.0,
+   "ADSK": 76.0,
+   "APA": 423.0,
+   "BBY": 188.0,
+   "CL": 204.0,
+   "CMG": 501.0,
+   "CRL": 54.0,
+   "DASH": 103.0,
+   "DDOG": 99.0,
+   "DECK": 238.0,
+   "DKNG": 1053.0,
+   "DLTR": 130.0,
+   "DPZ": 55.0,
+   "DT": 391.0,
+   "DXCM": 267.0,
+   "EAT": 92.0,
+   "EL": 163.0,
+   "EOG": 117.0,
+   "ETSY": 212.0,
+   "EXE": 215.0,
+   "EXPE": 75.0,
+   "FANG": 103.0,
+   "FICO": 26.0,
+   "FIG": 1075.0,
+   "FTNT": 117.0,
+   "GM": 223.0,
+   "HCA": 40.0,
+   "HIMS": 1151.0,
+   "HUBS": 93.0,
+   "INTU": 69.0,
+   "KR": 293.0,
+   "LULU": 182.0,
+   "LUV": 414.0,
+   "LVS": 527.0,
+   "META": 31.0,
+   "NTAP": 109.0,
+   "PINS": 966.0,
+   "RBRK": 162.0,
+   "RDDT": 212.0,
+   "TEAM": 132.0,
+   "TMUS": 113.0,
+   "TOST": 587.0,
+   "TPR": 145.0,
+   "TTD": 1297.0,
+   "ULTA": 29.0,
+   "VRSN": 57.0,
+   "W": 186.0,
+   "WMT": 158.0,
+   "WSM": 91.0,
+   "XOM": 117.0
+  },
+  "never_submitted": [],
+  "pending_fill_date": "2026-12-07",
+  "pending_orders": 4,
+  "unknown_orders": []
+ },
+ "run_id": "47845250729",
+ "session": "2026-12-07",
+ "skipped": [],
+ "slot": "slot3",
+ "status": "ok",
+ "strategy": "quality_core",
+ "strategy_kind": "signal",
+ "superseded": [
+  {
+   "client_order_id": "ab-20261207-slot3-6b7c49-ETSY-bw",
+   "side": "buy",
+   "status": "expired",
+   "superseded_by": "ab-20261207-slot3-6b7c49-ETSY-bp",
+   "symbol": "ETSY"
+  },
+  {
+   "client_order_id": "ab-20261207-slot3-6b7c49-HIMS-bw",
+   "side": "buy",
+   "status": "expired",
+   "superseded_by": "ab-20261207-slot3-6b7c49-HIMS-bp",
+   "symbol": "HIMS"
+  }
+ ],
+ "trade_reason": "repair"
+}

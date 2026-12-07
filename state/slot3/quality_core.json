@@ -618,6 +618,7 @@
     "max_retries": 3,
     "mode": "collar"
    },
+   "postopen": true,
    "reason": "repair",
    "trade": true,
    "weights": {
@@ -702,19 +703,48 @@
  },
  "last_completed": "2026-12-07",
  "last_target": {
+  "bp_clipped": false,
   "complete": false,
   "decision_date": "2026-12-04",
   "fill_date": "2026-12-07",
   "partial_repairs": 0,
   "postopen": {
+   "at": "2026-12-07T09:44:25-05:00",
+   "budget": 20579.913350000003,
+   "clipped": false,
+   "orders": [
+    "ab-20261207-slot3-6b7c49-ETSY-bp",
+    "ab-20261207-slot3-6b7c49-HIMS-bp"
+   ],
    "sells": [],
-   "status": "due",
+   "skipped": [
+    {
+     "collar_pct": 0.02,
+     "current": 225.03,
+     "prior_close": 218.6,
+     "qty": 9.0,
+     "reason": "price 225.0300 is above the original collar limit 222.9700 (prior close 218.6000 + 2.0%): not chasing the gap",
+     "side": "buy",
+     "symbol": "ADBE"
+    },
+    {
+     "collar_pct": 0.02,
+     "current": 667.19,
+     "prior_close": 653.46,
+     "qty": 3.0,
+     "reason": "price 667.1900 is above the original collar limit 666.5200 (prior close 653.4600 + 2.0%): not chasing the gap",
+     "side": "buy",
+     "symbol": "FICO"
+    }
+   ],
+   "status": "submitted",
    "symbols": [
     "ADBE",
     "ETSY",
     "FICO",
     "HIMS"
-   ]
+   ],
+   "why": null
   },
   "reason": "repair",
   "repair_attempts": 3,
@@ -791,6 +821,19 @@
     "symbol": "ADBE",
     "tif": "opg"
    },
+   "ab-20261207-slot3-6b7c49-ETSY-bp": {
+    "current_price": 81.245,
+    "leg": "p",
+    "limit_price": 81.44,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 80.78,
+    "qty": 26.0,
+    "side": "buy",
+    "symbol": "ETSY",
+    "tif": "day"
+   },
    "ab-20261207-slot3-6b7c49-ETSY-bw": {
     "leg": "w",
     "limit_price": 82.39,
@@ -802,6 +845,7 @@
     "quote_bid": 74.91,
     "quote_ts": "2026-12-04T21:00:00.515250401Z",
     "side": "buy",
+    "superseded_by": "ab-20261207-slot3-6b7c49-ETSY-bp",
     "symbol": "ETSY",
     "tif": "opg"
    },
@@ -819,6 +863,19 @@
     "symbol": "FICO",
     "tif": "opg"
    },
+   "ab-20261207-slot3-6b7c49-HIMS-bp": {
+    "current_price": 14.239999999999998,
+    "leg": "p",
+    "limit_price": 14.52,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "guard_last",
+    "prior_close": 14.87,
+    "qty": 142.0,
+    "side": "buy",
+    "symbol": "HIMS",
+    "tif": "day"
+   },
    "ab-20261207-slot3-6b7c49-HIMS-bw": {
     "leg": "w",
     "limit_price": 15.16,
@@ -830,6 +887,7 @@
     "quote_bid": 12.77,
     "quote_ts": "2026-12-04T21:00:04.25106052Z",
     "side": "buy",
+    "superseded_by": "ab-20261207-slot3-6b7c49-HIMS-bp",
     "symbol": "HIMS",
     "tif": "opg"
    }
