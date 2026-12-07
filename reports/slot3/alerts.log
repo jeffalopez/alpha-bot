@@ -1,1 +1,2 @@
 2026-12-01T08:07:10-05:00 [slot3/quality_core] run aborted: turnover: turnover 29.9% > limit 25.0% (likely bug)
+2026-12-07T08:06:59-05:00 [slot3/quality_core] collared orders unfilled on 3 consecutive runs (['ADBE']): persistent gap or bad limit?

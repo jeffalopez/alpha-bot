@@ -34,3 +34,4 @@ Every fill worse than 25 bps vs the official open must be explained in writing: 
 | 2026-12-03 | ab-20261203-slot3-6b7c49-NET-sp | NET | sell | 370.99 | 368.0 | -81.25 | 174.183 | **no** |
 | 2026-12-03 | ab-20261203-slot3-6b7c49-NET-sw | NET | sell | 366.94 | 368.0 | 28.804 | 1110.513 | **no** |
 | 2026-12-03 | ab-20261203-slot3-6b7c49-VRSN-bw | VRSN | buy | 336.0 | 334.07 | 57.772 |  | **no** |
+| 2026-12-04 | ab-20261204-slot3-6b7c49-FANG-bw | FANG | buy | 181.99 | 181.44 | 30.313 |  | **no** |
