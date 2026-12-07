@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-12-04T08:08:49-05:00",
+ "generated_at": "2026-12-07T08:09:08-05:00",
  "kind": "strategy",
- "last_decision_date": "2026-12-02",
+ "last_decision_date": "2026-12-03",
  "last_target": {
   "decision_date": "2026-10-30",
   "fill_date": "2026-11-02",
@@ -10,25 +10,25 @@
   }
  },
  "metrics": {
-  "days": 23,
-  "equity": 97308.15357656113,
-  "excess_vs_spy": -0.005032051277208738,
+  "days": 24,
+  "equity": 95861.18538206114,
+  "excess_vs_spy": -0.00481375354719682,
   "first": "2026-10-30",
-  "last": "2026-12-03",
+  "last": "2026-12-04",
   "max_drawdown": -0.09947016115535212,
-  "return": -0.026918464234388706,
-  "sharpe": -0.8607445906160779,
+  "return": -0.041388146179388574,
+  "sharpe": -1.3634068323314272,
   "spy_max_drawdown": -0.10041600918089233,
-  "spy_return": -0.021886412957179968,
-  "vol_annualized": 0.2977949987571966
+  "spy_return": -0.036574392632191755,
+  "vol_annualized": 0.29468810146068963
  },
  "name": "spy_vixtarget",
  "start": "2026-10-30",
  "strategy": "spy_vixtarget",
- "through": "2026-12-03",
+ "through": "2026-12-04",
  "trades": 1,
  "waiting": {
-  "decision_date": "2026-12-03",
+  "decision_date": "2026-12-04",
   "missing": [
    "VIX"
   ]

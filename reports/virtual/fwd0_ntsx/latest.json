@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-12-04T08:08:51-05:00",
+ "generated_at": "2026-12-07T08:09:12-05:00",
  "kind": "benchmark",
- "last_decision_date": "2026-12-03",
+ "last_decision_date": "2026-12-04",
  "last_target": {
   "decision_date": "2026-10-30",
   "fill_date": "2026-11-02",
@@ -10,22 +10,22 @@
   }
  },
  "metrics": {
-  "days": 23,
-  "equity": 97085.06330446804,
-  "excess_vs_spy": -0.007262953998139587,
+  "days": 24,
+  "equity": 95962.34834188805,
+  "excess_vs_spy": -0.0038021239489277603,
   "first": "2026-10-30",
-  "last": "2026-12-03",
+  "last": "2026-12-04",
   "max_drawdown": -0.08795085332238517,
-  "return": -0.029149366955319556,
-  "sharpe": -1.221043967925801,
+  "return": -0.040376516581119515,
+  "sharpe": -1.691842606095992,
   "spy_max_drawdown": -0.10041600918089233,
-  "spy_return": -0.021886412957179968,
-  "vol_annualized": 0.24231512391945373
+  "spy_return": -0.036574392632191755,
+  "vol_annualized": 0.23936843298571264
  },
  "name": "fwd0_ntsx",
  "start": "2026-10-30",
  "strategy": "fixed_weights",
- "through": "2026-12-03",
+ "through": "2026-12-04",
  "trades": 1,
  "waiting": null
 }

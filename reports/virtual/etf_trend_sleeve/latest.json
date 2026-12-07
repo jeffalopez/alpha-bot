@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-12-04T08:08:49-05:00",
+ "generated_at": "2026-12-07T08:09:09-05:00",
  "kind": "strategy",
- "last_decision_date": "2026-12-03",
+ "last_decision_date": "2026-12-04",
  "last_target": {
   "decision_date": "2026-11-30",
   "fill_date": "2026-12-01",
@@ -11,22 +11,22 @@
   }
  },
  "metrics": {
-  "days": 23,
-  "equity": 98245.04433835231,
-  "excess_vs_spy": 0.004336856340703021,
+  "days": 24,
+  "equity": 98195.48525257231,
+  "excess_vs_spy": 0.018529245157914875,
   "first": "2026-10-30",
-  "last": "2026-12-03",
+  "last": "2026-12-04",
   "max_drawdown": -0.03806563528037443,
-  "return": -0.017549556616476947,
-  "sharpe": -2.2261741955726775,
+  "return": -0.01804514747427688,
+  "sharpe": -2.244575409946273,
   "spy_max_drawdown": -0.10041600918089233,
-  "spy_return": -0.021886412957179968,
-  "vol_annualized": 0.08553342393192676
+  "spy_return": -0.036574392632191755,
+  "vol_annualized": 0.083657297726157
  },
  "name": "etf_trend_sleeve",
  "start": "2026-10-30",
  "strategy": "etf_trend_sleeve",
- "through": "2026-12-03",
+ "through": "2026-12-04",
  "trades": 2,
  "waiting": null
 }

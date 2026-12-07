@@ -2,15 +2,15 @@
 
 - Started at the close of **2026-11-30** with $100,000 of virtual cash; fills at the next open with 5 bps slippage; no broker account.
 - Params: `{"cash_symbol": "BIL"}` · symbols SPY, EFA, AGG, BIL
-- Data through 2026-12-03; last decision close 2026-12-03
+- Data through 2026-12-04; last decision close 2026-12-04
 
 | | Strategy | SPY |
 |---|---:|---:|
-| Return since start | +0.85% | +0.85% |
-| Worst drop from a high | -0.14% | -0.03% |
-| Volatility (annualized) | +8.05% | |
+| Return since start | +0.41% | -0.66% |
+| Worst drop from a high | -0.44% | -1.50% |
+| Volatility (annualized) | +8.70% | |
 
-Trading days simulated: 3.
+Trading days simulated: 4.
 
 ## Current target (decided 2026-11-30, filled 2026-12-01)
 
