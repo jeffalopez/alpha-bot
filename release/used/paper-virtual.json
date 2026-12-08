@@ -1,25 +1,19 @@
 {
- "age_days": 3.21,
- "alerts": [
-  {
-   "detail": "trading runs a release 3.2 days old while main (fad92c2f6ba2) has moved on: release.yml has not promoted anything for > 3 days (failing checks? budget?)",
-   "id": "release_stuck",
-   "tier": "LOG"
-  }
- ],
- "at": "2026-12-07T13:08:43+00:00",
+ "age_days": 0.68,
+ "alerts": [],
+ "at": "2026-12-08T13:08:12+00:00",
  "job": "paper-trade/virtual",
- "main_sha": "fad92c2f6ba20175db6f9f1527df038815bde705",
+ "main_sha": "73a71251f98c7e4bf4789bf0513c92f8066354ff",
  "record": {
-  "at": "2026-12-04T08:06:36+00:00",
-  "name": "release/history/20261204T080636Z-run47294617729",
-  "run_id": 47294617729,
-  "sha": "25b49606932207cdc76eab018ed0d76fe1e46127"
+  "at": "2026-12-07T20:54:02+00:00",
+  "name": "release/history/20261207T205402Z-run47914787289",
+  "run_id": 47914787289,
+  "sha": "73a71251f98c7e4bf4789bf0513c92f8066354ff"
  },
- "ref": "25b49606932207cdc76eab018ed0d76fe1e46127",
+ "ref": "73a71251f98c7e4bf4789bf0513c92f8066354ff",
  "requested": "last-green",
- "sha": "25b49606932207cdc76eab018ed0d76fe1e46127",
+ "sha": "73a71251f98c7e4bf4789bf0513c92f8066354ff",
  "source": "last-green",
- "tag_sha": "25b49606932207cdc76eab018ed0d76fe1e46127",
- "tag_subject": "last-green: 25b49606932207cdc76eab018ed0d76fe1e46127 (run 47294617729, 20261204T080636Z)"
+ "tag_sha": "73a71251f98c7e4bf4789bf0513c92f8066354ff",
+ "tag_subject": "last-green: 73a71251f98c7e4bf4789bf0513c92f8066354ff (run 47914787289, 20261207T205402Z)"
 }

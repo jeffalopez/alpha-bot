@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-12-07T08:09:16-05:00",
+ "generated_at": "2026-12-08T08:08:46-05:00",
  "kind": "strategy",
- "last_decision_date": "2026-12-04",
+ "last_decision_date": "2026-12-07",
  "last_target": {
   "decision_date": "2026-11-30",
   "fill_date": "2026-12-01",
@@ -14,22 +14,22 @@
   }
  },
  "metrics": {
-  "days": 24,
-  "equity": 92609.56403493864,
-  "excess_vs_spy": -0.03732996701842184,
+  "days": 25,
+  "equity": 92169.23725995864,
+  "excess_vs_spy": -0.03254993936780892,
   "first": "2026-10-30",
-  "last": "2026-12-04",
+  "last": "2026-12-07",
   "max_drawdown": -0.15024149707739187,
-  "return": -0.0739043596506136,
-  "sharpe": -2.3461250203197532,
+  "return": -0.07830762740041364,
+  "sharpe": -2.4524327713787315,
   "spy_max_drawdown": -0.10041600918089233,
-  "spy_return": -0.036574392632191755,
-  "vol_annualized": 0.3218878029242063
+  "spy_return": -0.045757688032604715,
+  "vol_annualized": 0.3151598794041274
  },
  "name": "sb3_superbot",
  "start": "2026-10-30",
  "strategy": "superbot_growth",
- "through": "2026-12-04",
+ "through": "2026-12-07",
  "trades": 8,
  "waiting": null
 }
