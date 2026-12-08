@@ -1016,25 +1016,25 @@
   "version": 1
  },
  "budget": {
-  "as_of": "2026-12-07T21:48:38Z",
+  "as_of": "2026-12-08T07:14:55Z",
   "cap": 2000,
-  "headroom": 495.6,
+  "headroom": 176.1,
   "month": "2026-12",
   "optional_dispatched": [],
   "override": null,
   "p_cap": 0.0,
-  "projected": 1278.9,
-  "projected_essential": 1254.9,
-  "reserve": 981.4,
+  "projected": 1574.0,
+  "projected_essential": 1502.0,
+  "reserve": 1294.9,
   "skipped_jobs": [],
-  "tier": "green",
-  "tier_reason": "projected 1279 (scheduled 1130)",
-  "usage": "523 of 2,000 (26%)",
-  "used": 523,
+  "tier": "surplus",
+  "tier_reason": "scheduled work projects to 1425 < 1800: spare minutes",
+  "usage": "529 of 2,000 (26%)",
+  "used": 529,
   "warnings": [],
   "words": [
-   "GitHub Actions minutes this month (2026-12): **523 of 2,000 (26%) used**, on course for about **1,279** by month-end. Budget level: \ud83d\udfe2 green (everything runs).",
-   "Chance of hitting the free limit this month: under 0.01% (a 981-minute reserve is held back for trading and monitoring).",
+   "GitHub Actions minutes this month (2026-12): **529 of 2,000 (26%) used**, on course for about **1,574** by month-end. Budget level: \ud83d\udfe2 green with spare minutes (extra checks are being run).",
+   "Chance of hitting the free limit this month: under 0.01% (a 1,295-minute reserve is held back for trading and monitoring).",
    "No jobs have been skipped this month."
   ]
  },
@@ -1051,7 +1051,7 @@
   "spy_total_return": -0.036574392632191755,
   "start": "2026-10-30"
  },
- "day": "2026-12-07",
+ "day": "2026-12-08",
  "fund_watch": {
   "alerts": [
    {
@@ -1067,7 +1067,7 @@
   "exit_code": 2,
   "hits": 0
  },
- "generated_at": "2026-12-07T16:48:55-05:00",
+ "generated_at": "2026-12-08T02:15:04-05:00",
  "health": "yellow",
  "layout": "slots",
  "leaderboard": [
@@ -1445,26 +1445,14 @@
  ],
  "open_alerts_detail": [
   {
-   "consecutive": 23,
+   "consecutive": 24,
    "detail": "all-fill weighted shortfall +35.1 bps > 15 (n=100)",
    "first_seen": "2026-11-03",
    "id": "fill_slippage",
-   "last_seen": "2026-12-07",
+   "last_seen": "2026-12-08",
    "self_heal": [],
    "slot": "slot2",
    "strategy": "superbot_growth",
-   "tier": "LOG",
-   "title": "Fill prices are worse than the backtest assumes"
-  },
-  {
-   "consecutive": 25,
-   "detail": "APA buy -194.8 bps on 2026-12-04; DXCM buy -171.5 bps on 2026-12-04; FTNT sell -153.6 bps on 2026-12-04; MDB sell -110.1 bps on 2026-12-04; NTAP buy +168.0 bps on 2026-12-04; RBRK sell -261.7 bps on 2026-12-04",
-   "first_seen": "2026-11-03",
-   "id": "fill_slippage",
-   "last_seen": "2026-12-07",
-   "self_heal": [],
-   "slot": "slot3",
-   "strategy": "quality_core",
    "tier": "LOG",
    "title": "Fill prices are worse than the backtest assumes"
   },
@@ -1481,38 +1469,26 @@
    "title": "The engine raised alerts during its run"
   },
   {
-   "consecutive": 4,
-   "detail": "tracking error 2.72%/yr > 2% over 24 days",
-   "first_seen": "2026-12-02",
-   "id": "tracking_gap",
-   "last_seen": "2026-12-07",
-   "self_heal": [],
-   "slot": "slot5",
-   "strategy": "core_growth",
-   "tier": "LOG",
-   "title": "Paper results drift from the simulator"
-  },
-  {
-   "consecutive": 25,
-   "detail": "CVLT buy +144.6 bps on 2026-12-04; CVLT buy +58.9 bps on 2026-12-04; MTDR buy -65.0 bps on 2026-12-04; PVH buy -138.9 bps on 2026-12-04; STRA buy +83.1 bps on 2026-12-04",
+   "consecutive": 26,
+   "detail": "APA buy -194.8 bps on 2026-12-04; DXCM buy -171.5 bps on 2026-12-04; FTNT sell -153.6 bps on 2026-12-04; MDB sell -110.1 bps on 2026-12-04; NTAP buy +168.0 bps on 2026-12-04; RBRK sell -261.7 bps on 2026-12-04",
    "first_seen": "2026-11-03",
    "id": "fill_slippage",
-   "last_seen": "2026-12-07",
+   "last_seen": "2026-12-08",
    "self_heal": [],
-   "slot": "slot6",
-   "strategy": "smallmid_composite",
+   "slot": "slot3",
+   "strategy": "quality_core",
    "tier": "LOG",
    "title": "Fill prices are worse than the backtest assumes"
   },
   {
-   "consecutive": 4,
-   "detail": "tracking error 4.95%/yr > 2% over 23 days",
+   "consecutive": 5,
+   "detail": "tracking error 2.72%/yr > 2% over 24 days",
    "first_seen": "2026-12-02",
    "id": "tracking_gap",
-   "last_seen": "2026-12-07",
+   "last_seen": "2026-12-08",
    "self_heal": [],
-   "slot": "slot6",
-   "strategy": "smallmid_composite",
+   "slot": "slot5",
+   "strategy": "core_growth",
    "tier": "LOG",
    "title": "Paper results drift from the simulator"
   },
@@ -1527,6 +1503,30 @@
    "strategy": "smallmid_composite",
    "tier": "LOG",
    "title": "The engine raised alerts during its run"
+  },
+  {
+   "consecutive": 26,
+   "detail": "CVLT buy +144.6 bps on 2026-12-04; CVLT buy +58.9 bps on 2026-12-04; MTDR buy -65.0 bps on 2026-12-04; PVH buy -138.9 bps on 2026-12-04; STRA buy +83.1 bps on 2026-12-04",
+   "first_seen": "2026-11-03",
+   "id": "fill_slippage",
+   "last_seen": "2026-12-08",
+   "self_heal": [],
+   "slot": "slot6",
+   "strategy": "smallmid_composite",
+   "tier": "LOG",
+   "title": "Fill prices are worse than the backtest assumes"
+  },
+  {
+   "consecutive": 5,
+   "detail": "tracking error 4.95%/yr > 2% over 23 days",
+   "first_seen": "2026-12-02",
+   "id": "tracking_gap",
+   "last_seen": "2026-12-08",
+   "self_heal": [],
+   "slot": "slot6",
+   "strategy": "smallmid_composite",
+   "tier": "LOG",
+   "title": "Paper results drift from the simulator"
   }
  ],
  "release": {
@@ -1579,9 +1579,9 @@
     "source": "last-green"
    },
    "monitor-combined": {
-    "age_days": 0.04,
+    "age_days": 0.43,
     "alerts": [],
-    "at": "2026-12-07T21:48:21+00:00",
+    "at": "2026-12-08T07:14:31+00:00",
     "record": "release/history/20261207T205402Z-run47914787289",
     "ref": "73a71251f98c7e4bf4789bf0513c92f8066354ff",
     "released_at": "2026-12-07T20:54:02+00:00",
@@ -1589,9 +1589,9 @@
     "source": "last-green"
    },
    "monitor-slot1": {
-    "age_days": 0.04,
+    "age_days": 0.43,
     "alerts": [],
-    "at": "2026-12-07T21:46:50+00:00",
+    "at": "2026-12-08T07:13:13+00:00",
     "record": "release/history/20261207T205402Z-run47914787289",
     "ref": "73a71251f98c7e4bf4789bf0513c92f8066354ff",
     "released_at": "2026-12-07T20:54:02+00:00",
@@ -1599,9 +1599,9 @@
     "source": "last-green"
    },
    "monitor-slot2": {
-    "age_days": 0.04,
+    "age_days": 0.43,
     "alerts": [],
-    "at": "2026-12-07T21:46:50+00:00",
+    "at": "2026-12-08T07:13:13+00:00",
     "record": "release/history/20261207T205402Z-run47914787289",
     "ref": "73a71251f98c7e4bf4789bf0513c92f8066354ff",
     "released_at": "2026-12-07T20:54:02+00:00",
@@ -1609,9 +1609,9 @@
     "source": "last-green"
    },
    "monitor-slot3": {
-    "age_days": 0.04,
+    "age_days": 0.43,
     "alerts": [],
-    "at": "2026-12-07T21:46:50+00:00",
+    "at": "2026-12-08T07:13:13+00:00",
     "record": "release/history/20261207T205402Z-run47914787289",
     "ref": "73a71251f98c7e4bf4789bf0513c92f8066354ff",
     "released_at": "2026-12-07T20:54:02+00:00",
@@ -1619,9 +1619,9 @@
     "source": "last-green"
    },
    "monitor-slot4": {
-    "age_days": 0.04,
+    "age_days": 0.43,
     "alerts": [],
-    "at": "2026-12-07T21:46:50+00:00",
+    "at": "2026-12-08T07:13:13+00:00",
     "record": "release/history/20261207T205402Z-run47914787289",
     "ref": "73a71251f98c7e4bf4789bf0513c92f8066354ff",
     "released_at": "2026-12-07T20:54:02+00:00",
@@ -1629,9 +1629,9 @@
     "source": "last-green"
    },
    "monitor-slot5": {
-    "age_days": 0.04,
+    "age_days": 0.43,
     "alerts": [],
-    "at": "2026-12-07T21:46:50+00:00",
+    "at": "2026-12-08T07:13:13+00:00",
     "record": "release/history/20261207T205402Z-run47914787289",
     "ref": "73a71251f98c7e4bf4789bf0513c92f8066354ff",
     "released_at": "2026-12-07T20:54:02+00:00",
@@ -1639,9 +1639,9 @@
     "source": "last-green"
    },
    "monitor-slot6": {
-    "age_days": 0.04,
+    "age_days": 0.43,
     "alerts": [],
-    "at": "2026-12-07T21:46:50+00:00",
+    "at": "2026-12-08T07:13:13+00:00",
     "record": "release/history/20261207T205402Z-run47914787289",
     "ref": "73a71251f98c7e4bf4789bf0513c92f8066354ff",
     "released_at": "2026-12-07T20:54:02+00:00",
@@ -1649,9 +1649,9 @@
     "source": "last-green"
    },
    "monitor-slot7": {
-    "age_days": 0.04,
+    "age_days": 0.43,
     "alerts": [],
-    "at": "2026-12-07T21:46:50+00:00",
+    "at": "2026-12-08T07:13:13+00:00",
     "record": "release/history/20261207T205402Z-run47914787289",
     "ref": "73a71251f98c7e4bf4789bf0513c92f8066354ff",
     "released_at": "2026-12-07T20:54:02+00:00",
@@ -1659,9 +1659,9 @@
     "source": "last-green"
    },
    "monitor-slot8": {
-    "age_days": 0.04,
+    "age_days": 0.43,
     "alerts": [],
-    "at": "2026-12-07T21:46:50+00:00",
+    "at": "2026-12-08T07:13:13+00:00",
     "record": "release/history/20261207T205402Z-run47914787289",
     "ref": "73a71251f98c7e4bf4789bf0513c92f8066354ff",
     "released_at": "2026-12-07T20:54:02+00:00",
@@ -1669,9 +1669,9 @@
     "source": "last-green"
    },
    "monitor-slot9": {
-    "age_days": 0.04,
+    "age_days": 0.43,
     "alerts": [],
-    "at": "2026-12-07T21:46:50+00:00",
+    "at": "2026-12-08T07:13:13+00:00",
     "record": "release/history/20261207T205402Z-run47914787289",
     "ref": "73a71251f98c7e4bf4789bf0513c92f8066354ff",
     "released_at": "2026-12-07T20:54:02+00:00",
@@ -1783,7 +1783,7 @@
    "run_id": "47914787289"
   },
   "latest": {
-   "age_days": 0.04,
+   "age_days": 0.43,
    "record": "release/history/20261207T205402Z-run47914787289",
    "released_at": "2026-12-07T20:54:02+00:00",
    "sha": "73a71251f98c7e4bf4789bf0513c92f8066354ff",
@@ -1852,7 +1852,7 @@
    "open_alerts_detail": [],
    "paper_adjustments": {
     "adjusted_return": -0.0404635,
-    "as_of": "2026-12-07",
+    "as_of": "2026-12-08",
     "auction": {
      "auction_orders": 8,
      "expired": 6,
@@ -1956,11 +1956,11 @@
    ],
    "open_alerts_detail": [
     {
-     "consecutive": 23,
+     "consecutive": 24,
      "detail": "all-fill weighted shortfall +35.1 bps > 15 (n=100)",
      "first_seen": "2026-11-03",
      "id": "fill_slippage",
-     "last_seen": "2026-12-07",
+     "last_seen": "2026-12-08",
      "self_heal": [],
      "tier": "LOG",
      "title": "Fill prices are worse than the backtest assumes"
@@ -1968,7 +1968,7 @@
    ],
    "paper_adjustments": {
     "adjusted_return": 0.00788474,
-    "as_of": "2026-12-07",
+    "as_of": "2026-12-08",
     "auction": {
      "auction_orders": 258,
      "expired": 253,
@@ -2072,16 +2072,6 @@
    ],
    "open_alerts_detail": [
     {
-     "consecutive": 25,
-     "detail": "APA buy -194.8 bps on 2026-12-04; DXCM buy -171.5 bps on 2026-12-04; FTNT sell -153.6 bps on 2026-12-04; MDB sell -110.1 bps on 2026-12-04; NTAP buy +168.0 bps on 2026-12-04; RBRK sell -261.7 bps on 2026-12-04",
-     "first_seen": "2026-11-03",
-     "id": "fill_slippage",
-     "last_seen": "2026-12-07",
-     "self_heal": [],
-     "tier": "LOG",
-     "title": "Fill prices are worse than the backtest assumes"
-    },
-    {
      "consecutive": 1,
      "detail": "collared orders unfilled on 3 consecutive runs (['ADBE']): persistent gap or bad limit?",
      "first_seen": "2026-12-07",
@@ -2090,11 +2080,21 @@
      "self_heal": [],
      "tier": "LOG",
      "title": "The engine raised alerts during its run"
+    },
+    {
+     "consecutive": 26,
+     "detail": "APA buy -194.8 bps on 2026-12-04; DXCM buy -171.5 bps on 2026-12-04; FTNT sell -153.6 bps on 2026-12-04; MDB sell -110.1 bps on 2026-12-04; NTAP buy +168.0 bps on 2026-12-04; RBRK sell -261.7 bps on 2026-12-04",
+     "first_seen": "2026-11-03",
+     "id": "fill_slippage",
+     "last_seen": "2026-12-08",
+     "self_heal": [],
+     "tier": "LOG",
+     "title": "Fill prices are worse than the backtest assumes"
     }
    ],
    "paper_adjustments": {
     "adjusted_return": -0.02806693,
-    "as_of": "2026-12-07",
+    "as_of": "2026-12-08",
     "auction": {
      "auction_orders": 116,
      "expired": 111,
@@ -2246,7 +2246,7 @@
    "open_alerts_detail": [],
    "paper_adjustments": {
     "adjusted_return": 0.0121532,
-    "as_of": "2026-12-07",
+    "as_of": "2026-12-08",
     "auction": {
      "auction_orders": 42,
      "expired": 41,
@@ -2333,11 +2333,11 @@
    ],
    "open_alerts_detail": [
     {
-     "consecutive": 4,
+     "consecutive": 5,
      "detail": "tracking error 2.72%/yr > 2% over 24 days",
      "first_seen": "2026-12-02",
      "id": "tracking_gap",
-     "last_seen": "2026-12-07",
+     "last_seen": "2026-12-08",
      "self_heal": [],
      "tier": "LOG",
      "title": "Paper results drift from the simulator"
@@ -2345,7 +2345,7 @@
    ],
    "paper_adjustments": {
     "adjusted_return": -0.09645821,
-    "as_of": "2026-12-07",
+    "as_of": "2026-12-08",
     "auction": {
      "auction_orders": 38,
      "expired": 36,
@@ -2450,26 +2450,6 @@
    ],
    "open_alerts_detail": [
     {
-     "consecutive": 25,
-     "detail": "CVLT buy +144.6 bps on 2026-12-04; CVLT buy +58.9 bps on 2026-12-04; MTDR buy -65.0 bps on 2026-12-04; PVH buy -138.9 bps on 2026-12-04; STRA buy +83.1 bps on 2026-12-04",
-     "first_seen": "2026-11-03",
-     "id": "fill_slippage",
-     "last_seen": "2026-12-07",
-     "self_heal": [],
-     "tier": "LOG",
-     "title": "Fill prices are worse than the backtest assumes"
-    },
-    {
-     "consecutive": 4,
-     "detail": "tracking error 4.95%/yr > 2% over 23 days",
-     "first_seen": "2026-12-02",
-     "id": "tracking_gap",
-     "last_seen": "2026-12-07",
-     "self_heal": [],
-     "tier": "LOG",
-     "title": "Paper results drift from the simulator"
-    },
-    {
      "consecutive": 1,
      "detail": "collared orders unfilled on 3 consecutive runs (['VSXY']): persistent gap or bad limit?",
      "first_seen": "2026-12-07",
@@ -2478,11 +2458,31 @@
      "self_heal": [],
      "tier": "LOG",
      "title": "The engine raised alerts during its run"
+    },
+    {
+     "consecutive": 26,
+     "detail": "CVLT buy +144.6 bps on 2026-12-04; CVLT buy +58.9 bps on 2026-12-04; MTDR buy -65.0 bps on 2026-12-04; PVH buy -138.9 bps on 2026-12-04; STRA buy +83.1 bps on 2026-12-04",
+     "first_seen": "2026-11-03",
+     "id": "fill_slippage",
+     "last_seen": "2026-12-08",
+     "self_heal": [],
+     "tier": "LOG",
+     "title": "Fill prices are worse than the backtest assumes"
+    },
+    {
+     "consecutive": 5,
+     "detail": "tracking error 4.95%/yr > 2% over 23 days",
+     "first_seen": "2026-12-02",
+     "id": "tracking_gap",
+     "last_seen": "2026-12-08",
+     "self_heal": [],
+     "tier": "LOG",
+     "title": "Paper results drift from the simulator"
     }
    ],
    "paper_adjustments": {
     "adjusted_return": 0.01497775,
-    "as_of": "2026-12-07",
+    "as_of": "2026-12-08",
     "auction": {
      "auction_orders": 195,
      "expired": 188,
@@ -2631,7 +2631,7 @@
    "open_alerts_detail": [],
    "paper_adjustments": {
     "adjusted_return": -0.00378709,
-    "as_of": "2026-12-07",
+    "as_of": "2026-12-08",
     "auction": {
      "auction_orders": 52,
      "expired": 50,
@@ -2717,7 +2717,7 @@
    "open_alerts_detail": [],
    "paper_adjustments": {
     "adjusted_return": -0.03091459,
-    "as_of": "2026-12-07",
+    "as_of": "2026-12-08",
     "auction": {
      "auction_orders": 23,
      "expired": 23,
@@ -2820,7 +2820,7 @@
    "open_alerts_detail": [],
    "paper_adjustments": {
     "adjusted_return": -0.04337571,
-    "as_of": "2026-12-07",
+    "as_of": "2026-12-08",
     "auction": {
      "auction_orders": 4,
      "expired": 4,
