@@ -1,0 +1,604 @@
+{
+ "day": "2026-12-08",
+ "evaluated": [
+  "broker_unreachable",
+  "records_unreadable",
+  "selftest_dryrun",
+  "selftest_tests",
+  "selftest_tests_other",
+  "stale_orders_canceled"
+ ],
+ "execution": {
+  "all": {
+   "a4_ok": false,
+   "a4_target_bps": 5.0,
+   "caveat": "paper fills are simulated by Alpaca (no real auction, no market impact)",
+   "clip_rate": 0.6103,
+   "filled": 24,
+   "fills_without_open": 0,
+   "needs_explanation": 74,
+   "notional": 108586.69,
+   "orders": 195,
+   "paper_auction_expired": 96,
+   "partial_rate": 0.0872,
+   "postopen": {
+    "filled": 153,
+    "needs_explanation": 55,
+    "notional": 1217545.06,
+    "orders": 173,
+    "shortfall_vs_mid_bps": -12.113,
+    "submitted": 173
+   },
+   "shortfall_vs_decision_bps": 90.686,
+   "shortfall_vs_mid_bps": 102.175,
+   "shortfall_vs_open_bps": 64.328,
+   "submitted": 195,
+   "worst_fill": {
+    "client_order_id": "ab-20261202-slot6-725a22-SPHR-sw",
+    "fill_date": "2026-12-02",
+    "is_vs_open_bps": 153.991,
+    "side": "sell",
+    "symbol": "SPHR"
+   },
+   "zero_fill_rate": 0.8769,
+   "zero_fill_rate_ex_paper_auction": 0.9293
+  },
+  "day": {
+   "a4_ok": null,
+   "a4_target_bps": 5.0,
+   "caveat": "paper fills are simulated by Alpaca (no real auction, no market impact)",
+   "clip_rate": null,
+   "filled": 0,
+   "fills_without_open": 0,
+   "needs_explanation": 0,
+   "notional": 0,
+   "orders": 0,
+   "paper_auction_expired": 0,
+   "partial_rate": null,
+   "postopen": {
+    "filled": 0,
+    "needs_explanation": 0,
+    "notional": 0,
+    "orders": 0,
+    "shortfall_vs_mid_bps": null,
+    "submitted": 0
+   },
+   "shortfall_vs_decision_bps": null,
+   "shortfall_vs_mid_bps": null,
+   "shortfall_vs_open_bps": null,
+   "submitted": 0,
+   "worst_fill": null,
+   "zero_fill_rate": null,
+   "zero_fill_rate_ex_paper_auction": null
+  },
+  "line": "24 orders filled on average 64.3 cents per $100 worse than the official open price \u2014 above our 5-cent target; 74 fill(s) more than 25 cents off need a written explanation",
+  "line_day": null,
+  "pending": 3
+ },
+ "fills": {
+  "last": [
+   {
+    "qty": 24.0,
+    "side": "buy",
+    "slippage_bps": 38.07985229633104,
+    "symbol": "BFH"
+   },
+   {
+    "qty": 13.0,
+    "side": "buy",
+    "slippage_bps": 144.59621649425713,
+    "symbol": "CVLT"
+   },
+   {
+    "qty": 1.0,
+    "side": "buy",
+    "slippage_bps": 58.86723438303765,
+    "symbol": "CVLT"
+   },
+   {
+    "qty": 45.0,
+    "side": "buy",
+    "slippage_bps": -65.03052175706347,
+    "symbol": "MTDR"
+   },
+   {
+    "qty": 27.0,
+    "side": "buy",
+    "slippage_bps": -138.90317933943797,
+    "symbol": "PVH"
+   },
+   {
+    "qty": 108.0,
+    "side": "buy",
+    "slippage_bps": -4.016064257027496,
+    "symbol": "SLDE"
+   },
+   {
+    "qty": 48.0,
+    "side": "buy",
+    "slippage_bps": 83.14436885865418,
+    "symbol": "STRA"
+   },
+   {
+    "qty": 55.0,
+    "side": "buy",
+    "slippage_bps": 0.0,
+    "symbol": "YETI"
+   }
+  ],
+  "last_day": "2026-12-04",
+  "n": 177,
+  "weighted_bps": -13.165421915055159
+ },
+ "findings": [
+  {
+   "check": "fill_slippage",
+   "detail": "CVLT buy +144.6 bps on 2026-12-04; CVLT buy +58.9 bps on 2026-12-04; MTDR buy -65.0 bps on 2026-12-04; PVH buy -138.9 bps on 2026-12-04; STRA buy +83.1 bps on 2026-12-04",
+   "evidence": {
+    "fills": {
+     "last": [
+      {
+       "qty": 24.0,
+       "side": "buy",
+       "slippage_bps": 38.07985229633104,
+       "symbol": "BFH"
+      },
+      {
+       "qty": 13.0,
+       "side": "buy",
+       "slippage_bps": 144.59621649425713,
+       "symbol": "CVLT"
+      },
+      {
+       "qty": 1.0,
+       "side": "buy",
+       "slippage_bps": 58.86723438303765,
+       "symbol": "CVLT"
+      },
+      {
+       "qty": 45.0,
+       "side": "buy",
+       "slippage_bps": -65.03052175706347,
+       "symbol": "MTDR"
+      },
+      {
+       "qty": 27.0,
+       "side": "buy",
+       "slippage_bps": -138.90317933943797,
+       "symbol": "PVH"
+      },
+      {
+       "qty": 108.0,
+       "side": "buy",
+       "slippage_bps": -4.016064257027496,
+       "symbol": "SLDE"
+      },
+      {
+       "qty": 48.0,
+       "side": "buy",
+       "slippage_bps": 83.14436885865418,
+       "symbol": "STRA"
+      },
+      {
+       "qty": 55.0,
+       "side": "buy",
+       "slippage_bps": 0.0,
+       "symbol": "YETI"
+      }
+     ],
+     "last_day": "2026-12-04",
+     "n": 177,
+     "weighted_bps": -13.165421915055159
+    }
+   },
+   "self_heal": [],
+   "tier": "LOG"
+  },
+  {
+   "check": "tracking_gap",
+   "detail": "tracking error 4.95%/yr > 2% over 23 days",
+   "evidence": {
+    "tracking": {
+     "as_of_report": "2026-12-07",
+     "cumulative_gap": -0.001267811745499836,
+     "days": 23,
+     "gap_change_window": 0.0025225409439998403,
+     "te_annualized": 0.04948178630624585
+    }
+   },
+   "self_heal": [],
+   "tier": "LOG"
+  }
+ ],
+ "flags": {
+  "degrade": false,
+  "engine_hold": null,
+  "halt_safe": false,
+  "resync": false
+ },
+ "generated_at": "2026-12-08T02:14:03-05:00",
+ "health": "yellow",
+ "last_successful_run": {
+  "report": "reports/slot6/2026-12-07.json",
+  "run_ids": [
+   "47826914925"
+  ],
+  "session": "2026-12-07"
+ },
+ "log": [
+  "02:14 ET is before 2026-12-08's close: today is not evaluated yet",
+  "self-heal: before today's close; leaving open orders alone (pre-open auction orders)"
+ ],
+ "metrics": {
+  "fills": {
+   "last": [
+    {
+     "qty": 24.0,
+     "side": "buy",
+     "slippage_bps": 38.07985229633104,
+     "symbol": "BFH"
+    },
+    {
+     "qty": 13.0,
+     "side": "buy",
+     "slippage_bps": 144.59621649425713,
+     "symbol": "CVLT"
+    },
+    {
+     "qty": 1.0,
+     "side": "buy",
+     "slippage_bps": 58.86723438303765,
+     "symbol": "CVLT"
+    },
+    {
+     "qty": 45.0,
+     "side": "buy",
+     "slippage_bps": -65.03052175706347,
+     "symbol": "MTDR"
+    },
+    {
+     "qty": 27.0,
+     "side": "buy",
+     "slippage_bps": -138.90317933943797,
+     "symbol": "PVH"
+    },
+    {
+     "qty": 108.0,
+     "side": "buy",
+     "slippage_bps": -4.016064257027496,
+     "symbol": "SLDE"
+    },
+    {
+     "qty": 48.0,
+     "side": "buy",
+     "slippage_bps": 83.14436885865418,
+     "symbol": "STRA"
+    },
+    {
+     "qty": 55.0,
+     "side": "buy",
+     "slippage_bps": 0.0,
+     "symbol": "YETI"
+    }
+   ],
+   "last_day": "2026-12-04",
+   "n": 177,
+   "weighted_bps": -13.165421915055159
+  },
+  "holdings": {
+   "cash_drag": 0.01001712857955117,
+   "cash_weight": 0.02001712857955117,
+   "drift_limit": 0.1,
+   "max_drift": {
+    "drift": -0.002119615910210773,
+    "symbol": "M"
+   },
+   "source": "broker",
+   "target": {
+    "AAMI": 0.01,
+    "ACI": 0.01,
+    "AMG": 0.01,
+    "AMPL": 0.01,
+    "ANAB": 0.01,
+    "ANF": 0.01,
+    "APPN": 0.01,
+    "ARCB": 0.01,
+    "ASST": 0.01,
+    "AUGO": 0.01,
+    "BAND": 0.01,
+    "BFH": 0.01,
+    "BFLY": 0.01,
+    "BJRI": 0.01,
+    "BOX": 0.01,
+    "BRZE": 0.01,
+    "BUSE": 0.01,
+    "BWA": 0.01,
+    "CACC": 0.01,
+    "CALY": 0.01,
+    "CARG": 0.01,
+    "CART": 0.01,
+    "CGAU": 0.01,
+    "CHE": 0.01,
+    "CHRD": 0.01,
+    "COKE": 0.01,
+    "CROX": 0.01,
+    "CVLT": 0.01,
+    "CXW": 0.01,
+    "DBX": 0.01,
+    "DOCU": 0.01,
+    "DVA": 0.01,
+    "DXYZ": 0.01,
+    "E": 0.01,
+    "ECPG": 0.01,
+    "ENS": 0.01,
+    "EXEL": 0.01,
+    "EXTR": 0.01,
+    "FIGS": 0.01,
+    "FTDR": 0.01,
+    "GRDN": 0.01,
+    "GRND": 0.01,
+    "GSAT": 0.01,
+    "HAE": 0.01,
+    "HALO": 0.01,
+    "HNGE": 0.01,
+    "HSBC": 0.01,
+    "IMO": 0.01,
+    "INTA": 0.01,
+    "JBHT": 0.01,
+    "KNSA": 0.01,
+    "KOD": 0.01,
+    "LRN": 0.01,
+    "M": 0.01,
+    "MANH": 0.01,
+    "MGY": 0.01,
+    "MSGE": 0.01,
+    "MTCH": 0.01,
+    "MTDR": 0.01,
+    "NGVT": 0.01,
+    "NTRS": 0.01,
+    "OBDC": 0.01,
+    "PBI": 0.01,
+    "PEB": 0.01,
+    "PFG": 0.01,
+    "PGNY": 0.01,
+    "PTEN": 0.01,
+    "PVH": 0.01,
+    "QLYS": 0.01,
+    "R": 0.01,
+    "RNG": 0.01,
+    "RNST": 0.01,
+    "RSI": 0.01,
+    "RSKD": 0.01,
+    "SAM": 0.01,
+    "SBH": 0.01,
+    "SBLK": 0.01,
+    "SEZL": 0.01,
+    "SLDE": 0.01,
+    "SONO": 0.01,
+    "SPB": 0.01,
+    "SPHR": 0.01,
+    "STRA": 0.01,
+    "TALO": 0.01,
+    "TDC": 0.01,
+    "TENB": 0.01,
+    "TIGO": 0.01,
+    "TS": 0.01,
+    "TTC": 0.01,
+    "TTE": 0.01,
+    "UPBD": 0.01,
+    "VCTR": 0.01,
+    "VRNS": 0.01,
+    "VSXY": 0.01,
+    "WIX": 0.01,
+    "WRBY": 0.01,
+    "YELP": 0.01,
+    "YETI": 0.01,
+    "YOU": 0.01,
+    "ZETA": 0.01
+   },
+   "weights": {
+    "AAMI": 0.009994304234494319,
+    "ACI": 0.008911763602563277,
+    "AMG": 0.009523548325128903,
+    "AMPL": 0.0111538800028733,
+    "ANAB": 0.007903447876443996,
+    "ANF": 0.010576215956704422,
+    "APPN": 0.010630826944833542,
+    "ARCB": 0.009357610423387161,
+    "ASST": 0.010015274026285674,
+    "AUGO": 0.010673902557933601,
+    "BAND": 0.007966382121115728,
+    "BFH": 0.009842870107150962,
+    "BFLY": 0.008944594756137486,
+    "BJRI": 0.010113368483996563,
+    "BOX": 0.010936442759526316,
+    "BRZE": 0.00990231747733564,
+    "BUSE": 0.008908779286843445,
+    "BWA": 0.009428796301024226,
+    "CACC": 0.009372541949705387,
+    "CALY": 0.010635892323382004,
+    "CARG": 0.008966336789359944,
+    "CART": 0.009637350231245175,
+    "CGAU": 0.010083505431360107,
+    "CHE": 0.009382798048062545,
+    "CHRD": 0.009815414402528503,
+    "COKE": 0.010158610710309221,
+    "CROX": 0.010169274665148088,
+    "CVLT": 0.009868982869699495,
+    "CXW": 0.009816618076535503,
+    "DBX": 0.010308423359444804,
+    "DOCU": 0.010417251406028023,
+    "DVA": 0.00809552341003194,
+    "DXYZ": 0.009397013338608012,
+    "E": 0.008633028514330938,
+    "ECPG": 0.009996661843912987,
+    "ENS": 0.007901871162972019,
+    "EXEL": 0.009652089070245094,
+    "EXTR": 0.011237938228981911,
+    "FIGS": 0.010053363842589801,
+    "FTDR": 0.010403742403536248,
+    "GRDN": 0.010265807330965599,
+    "GRND": 0.011733533592855398,
+    "GSAT": 0.010108853413266838,
+    "HAE": 0.010308960536274373,
+    "HALO": 0.010687033547100865,
+    "HNGE": 0.010065500059850453,
+    "HSBC": 0.009365469121449385,
+    "IMO": 0.008509975229483185,
+    "INTA": 0.010090031135067474,
+    "JBHT": 0.009430865426589977,
+    "KNSA": 0.011715030835392437,
+    "KOD": 0.011313441416693668,
+    "LRN": 0.010305836952487615,
+    "M": 0.007880384089789227,
+    "MANH": 0.009674873027562533,
+    "MGY": 0.008402937772331866,
+    "MSGE": 0.010315784671553722,
+    "MTCH": 0.009881308093622402,
+    "MTDR": 0.009914991070380243,
+    "NGVT": 0.009077134484318253,
+    "NTRS": 0.009422171120126199,
+    "OBDC": 0.010045704098908897,
+    "PBI": 0.009048664112351052,
+    "PEB": 0.009989350270399398,
+    "PFG": 0.009276775258255968,
+    "PGNY": 0.010217023716665405,
+    "PTEN": 0.01008280610670976,
+    "PVH": 0.009406055815239104,
+    "QLYS": 0.009934966090264986,
+    "R": 0.010005972908958863,
+    "RNG": 0.00892668518116244,
+    "RNST": 0.009505304208361662,
+    "RSI": 0.010587755310821107,
+    "RSKD": 0.009681626036650562,
+    "SAM": 0.009256551545394572,
+    "SBH": 0.010040590971308919,
+    "SBLK": 0.009695295694805253,
+    "SEZL": 0.011388148786880136,
+    "SLDE": 0.009789808973652343,
+    "SONO": 0.01151408691025706,
+    "SPB": 0.008729322434890862,
+    "SPHR": 0.010872220285235526,
+    "STRA": 0.009528442602909429,
+    "TALO": 0.010073209542126685,
+    "TDC": 0.010037328119455236,
+    "TENB": 0.010237396645312794,
+    "TIGO": 0.009849734033306575,
+    "TS": 0.009342042243048701,
+    "TTC": 0.009551004029751361,
+    "TTE": 0.00896154198877008,
+    "UPBD": 0.010234859976950936,
+    "VCTR": 0.010346224691896014,
+    "VRNS": 0.00999696027548497,
+    "VSXY": 0.00806990803343671,
+    "WIX": 0.00927378099481707,
+    "WRBY": 0.009517997497890016,
+    "YELP": 0.009875777161821645,
+    "YETI": 0.009747073572544344,
+    "YOU": 0.009472456840005373,
+    "ZETA": 0.010613937707403103
+   }
+  },
+  "score_input_psi": "not applicable (no logged score inputs for this strategy)",
+  "tracking": {
+   "as_of_report": "2026-12-07",
+   "cumulative_gap": -0.001267811745499836,
+   "days": 23,
+   "gap_change_window": 0.0025225409439998403,
+   "te_annualized": 0.04948178630624585
+  },
+  "turnover": {
+   "fill_date": "2026-12-04",
+   "planned": 0.0193960936371825,
+   "ratio": 0.8514053804442225,
+   "realized": 0.01651393848229713
+  }
+ },
+ "monitor_run_id": "48008689908",
+ "open_alerts": [
+  "engine_alerts",
+  "fill_slippage",
+  "tracking_gap"
+ ],
+ "open_alerts_detail": [
+  {
+   "consecutive": 1,
+   "detail": "collared orders unfilled on 3 consecutive runs (['VSXY']): persistent gap or bad limit?",
+   "first_seen": "2026-12-07",
+   "id": "engine_alerts",
+   "last_seen": "2026-12-07",
+   "self_heal": [],
+   "tier": "LOG",
+   "title": "The engine raised alerts during its run"
+  },
+  {
+   "consecutive": 26,
+   "detail": "CVLT buy +144.6 bps on 2026-12-04; CVLT buy +58.9 bps on 2026-12-04; MTDR buy -65.0 bps on 2026-12-04; PVH buy -138.9 bps on 2026-12-04; STRA buy +83.1 bps on 2026-12-04",
+   "first_seen": "2026-11-03",
+   "id": "fill_slippage",
+   "last_seen": "2026-12-08",
+   "self_heal": [],
+   "tier": "LOG",
+   "title": "Fill prices are worse than the backtest assumes"
+  },
+  {
+   "consecutive": 5,
+   "detail": "tracking error 4.95%/yr > 2% over 23 days",
+   "first_seen": "2026-12-02",
+   "id": "tracking_gap",
+   "last_seen": "2026-12-08",
+   "self_heal": [],
+   "tier": "LOG",
+   "title": "Paper results drift from the simulator"
+  }
+ ],
+ "role": "learning_smallmid",
+ "selftest": {
+  "dryrun_rc": 0,
+  "tests_rc": 0
+ },
+ "slot": "slot6",
+ "strategy": "smallmid_composite",
+ "thresholds": {
+  "cash_drag": 0.03,
+  "fill_bps": 50.0,
+  "fill_min_n": 5,
+  "fill_weighted_bps": 15.0,
+  "gap_break": 0.02,
+  "gap_break_window": 5,
+  "gap_log": 0.01,
+  "ks_min_n": 40,
+  "ks_p": 0.001,
+  "psi": 0.25,
+  "te_log": 0.02,
+  "te_min_days": 20,
+  "turnover_hi": 1.25,
+  "turnover_lo": 0.8,
+  "turnover_min": 0.05,
+  "vol_ratio": 1.5,
+  "vol_window": 20,
+  "weight_drift_extra": 0.05,
+  "weight_drift_min": 0.1
+ },
+ "tier": "LOG",
+ "today": {
+  "calendar": "broker",
+  "pre_close": true,
+  "session": false
+ },
+ "today_broker": {
+  "cash": 20122.33,
+  "day_returns": null,
+  "equity": 1005255.57,
+  "last_equity": 1013350.925,
+  "orders": null
+ },
+ "tracking": {
+  "as_of_report": "2026-12-07",
+  "cumulative_gap": -0.001267811745499836,
+  "days": 23,
+  "gap_change_window": 0.0025225409439998403,
+  "te_annualized": 0.04948178630624585
+ },
+ "transitions": []
+}
