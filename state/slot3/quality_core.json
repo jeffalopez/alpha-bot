@@ -7,10 +7,18 @@
   {
    "message": "collared orders unfilled on 3 consecutive runs (['ADBE']): persistent gap or bad limit?",
    "time": "2026-12-07T08:06:59-05:00"
+  },
+  {
+   "message": "collared orders unfilled on 4 consecutive runs (['ADBE', 'FICO']): persistent gap or bad limit?",
+   "time": "2026-12-08T08:07:02-05:00"
+  },
+  {
+   "message": "trade of 2026-12-07 (repair) still incomplete after 3 repair(s) + 0 partial-fill repair(s): repairs exhausted, under target until the next rebalance or resume",
+   "time": "2026-12-08T08:07:02-05:00"
   }
  ],
  "baseline": {
-  "as_of": "2026-12-07T08:06:58.758068-05:00",
+  "as_of": "2026-12-08T08:07:01.519321-05:00",
   "positions": {
    "ADBE": 78.0,
    "ADSK": 76.0,
@@ -30,7 +38,7 @@
    "EAT": 92.0,
    "EL": 163.0,
    "EOG": 117.0,
-   "ETSY": 212.0,
+   "ETSY": 238.0,
    "EXE": 215.0,
    "EXPE": 75.0,
    "FANG": 103.0,
@@ -39,7 +47,7 @@
    "FTNT": 117.0,
    "GM": 223.0,
    "HCA": 40.0,
-   "HIMS": 1151.0,
+   "HIMS": 1293.0,
    "HUBS": 93.0,
    "INTU": 69.0,
    "KR": 293.0,
@@ -64,9 +72,9 @@
    "XOM": 117.0
   }
  },
- "collar_misses": 3,
+ "collar_misses": 4,
  "collar_partials": 0,
- "collar_unfilled_runs": 3,
+ "collar_unfilled_runs": 4,
  "cost_log": [
   {
    "client_order_id": "ab-20261103-slot3-6b7c49-EXPE-bw",
@@ -699,14 +707,17 @@
   "2026-12-01": 968690.115,
   "2026-12-02": 966424.18,
   "2026-12-03": 967009.83,
-  "2026-12-04": 971203.85
+  "2026-12-04": 971203.85,
+  "2026-12-07": 956868.15
  },
- "last_completed": "2026-12-07",
+ "last_completed": "2026-12-08",
  "last_target": {
   "bp_clipped": false,
   "complete": false,
   "decision_date": "2026-12-04",
+  "exhausted_alerted": true,
   "fill_date": "2026-12-07",
+  "partial_only": false,
   "partial_repairs": 0,
   "postopen": {
    "at": "2026-12-07T09:44:25-05:00",
@@ -804,96 +815,8 @@
  },
  "mismatch": null,
  "params": {},
- "pending": {
-  "fill_date": "2026-12-07",
-  "orders": {
-   "ab-20261207-slot3-6b7c49-ADBE-bw": {
-    "leg": "w",
-    "limit_price": 222.97,
-    "modeled_bps": 29.36,
-    "order_type": "limit",
-    "prior_close": 218.6,
-    "qty": 9.0,
-    "quote_ask": 0.0,
-    "quote_bid": 206.22,
-    "quote_ts": "2026-12-04T21:00:02.525835916Z",
-    "side": "buy",
-    "symbol": "ADBE",
-    "tif": "opg"
-   },
-   "ab-20261207-slot3-6b7c49-ETSY-bp": {
-    "current_price": 81.245,
-    "leg": "p",
-    "limit_price": 81.44,
-    "order_type": "limit",
-    "pass": "postopen",
-    "price_ref": "guard_last",
-    "prior_close": 80.78,
-    "qty": 26.0,
-    "side": "buy",
-    "symbol": "ETSY",
-    "tif": "day"
-   },
-   "ab-20261207-slot3-6b7c49-ETSY-bw": {
-    "leg": "w",
-    "limit_price": 82.39,
-    "modeled_bps": 47.41,
-    "order_type": "limit",
-    "prior_close": 80.78,
-    "qty": 26.0,
-    "quote_ask": 85.19,
-    "quote_bid": 74.91,
-    "quote_ts": "2026-12-04T21:00:00.515250401Z",
-    "side": "buy",
-    "superseded_by": "ab-20261207-slot3-6b7c49-ETSY-bp",
-    "symbol": "ETSY",
-    "tif": "opg"
-   },
-   "ab-20261207-slot3-6b7c49-FICO-bw": {
-    "leg": "w",
-    "limit_price": 666.52,
-    "modeled_bps": 36.37,
-    "order_type": "limit",
-    "prior_close": 653.46,
-    "qty": 3.0,
-    "quote_ask": 717.42,
-    "quote_bid": 606.64,
-    "quote_ts": "2026-12-04T21:00:02.093402046Z",
-    "side": "buy",
-    "symbol": "FICO",
-    "tif": "opg"
-   },
-   "ab-20261207-slot3-6b7c49-HIMS-bp": {
-    "current_price": 14.239999999999998,
-    "leg": "p",
-    "limit_price": 14.52,
-    "order_type": "limit",
-    "pass": "postopen",
-    "price_ref": "guard_last",
-    "prior_close": 14.87,
-    "qty": 142.0,
-    "side": "buy",
-    "symbol": "HIMS",
-    "tif": "day"
-   },
-   "ab-20261207-slot3-6b7c49-HIMS-bw": {
-    "leg": "w",
-    "limit_price": 15.16,
-    "modeled_bps": 55.54,
-    "order_type": "limit",
-    "prior_close": 14.87,
-    "qty": 142.0,
-    "quote_ask": 0.0,
-    "quote_bid": 12.77,
-    "quote_ts": "2026-12-04T21:00:04.25106052Z",
-    "side": "buy",
-    "superseded_by": "ab-20261207-slot3-6b7c49-HIMS-bp",
-    "symbol": "HIMS",
-    "tif": "opg"
-   }
-  }
- },
- "runs": 25,
+ "pending": null,
+ "runs": 26,
  "shadow_fills": [
   {
    "client_order_id": "ab-20261102-slot3-6b7c49-ADBE-bp",
@@ -2182,6 +2105,32 @@
    "side": "sell",
    "slippage_bps": -261.7391304347838,
    "symbol": "RBRK",
+   "tif": "day"
+  },
+  {
+   "client_order_id": "ab-20261207-slot3-6b7c49-ETSY-bp",
+   "fill_date": "2026-12-07",
+   "fill_price": 81.38,
+   "notional": 2115.88,
+   "open": 81.21,
+   "pass": "postopen",
+   "qty": 26.0,
+   "side": "buy",
+   "slippage_bps": 20.933382588350646,
+   "symbol": "ETSY",
+   "tif": "day"
+  },
+  {
+   "client_order_id": "ab-20261207-slot3-6b7c49-HIMS-bp",
+   "fill_date": "2026-12-07",
+   "fill_price": 14.52,
+   "notional": 2061.84,
+   "open": 14.61,
+   "pass": "postopen",
+   "qty": 142.0,
+   "side": "buy",
+   "slippage_bps": -61.60164271047264,
+   "symbol": "HIMS",
    "tif": "day"
   }
  ],
