@@ -1,3 +1,5 @@
 2026-11-05T08:06:57-05:00 [slot6/smallmid_composite] collared orders unfilled on 3 consecutive runs (['ARCB', 'CARG', 'IIPR', 'SAM']): persistent gap or bad limit?
 2026-11-20T08:06:51-05:00 [slot6/smallmid_composite] position change of ['PCRX'] accepted: corporate action in the feed
 2026-12-07T08:06:55-05:00 [slot6/smallmid_composite] collared orders unfilled on 3 consecutive runs (['VSXY']): persistent gap or bad limit?
+2026-12-08T08:06:57-05:00 [slot6/smallmid_composite] collared orders unfilled on 4 consecutive runs (['BAND', 'VSXY']): persistent gap or bad limit?
+2026-12-08T08:06:57-05:00 [slot6/smallmid_composite] trade of 2026-12-07 (repair) still incomplete after 3 repair(s) + 0 partial-fill repair(s): repairs exhausted, under target until the next rebalance or resume

@@ -78,3 +78,5 @@ Every fill worse than 25 bps vs the official open must be explained in writing: 
 | 2026-12-04 | ab-20261204-slot6-725a22-MTDR-bp | MTDR | buy | 48.174667 | 48.49 | -65.031 | 999.167 | **no** |
 | 2026-12-04 | ab-20261204-slot6-725a22-STRA-bp | STRA | buy | 53.36 | 52.92 | 83.144 | 1666.836 | **no** |
 | 2026-12-04 | ab-20261204-slot6-725a22-YETI-bp | YETI | buy | 37.1 | 37.1 | 0.0 | 223.008 | **no** |
+| 2026-12-07 | ab-20261207-slot6-725a22-ASST-bp | ASST | buy | 10.276458 | 10.235 | 40.506 | 39.024 | **no** |
+| 2026-12-07 | ab-20261207-slot6-725a22-CHRD-bp | CHRD | buy | 128.16 | 127.25 | 71.513 | 82.163 | **no** |

@@ -11,10 +11,18 @@
   {
    "message": "collared orders unfilled on 3 consecutive runs (['VSXY']): persistent gap or bad limit?",
    "time": "2026-12-07T08:06:55-05:00"
+  },
+  {
+   "message": "collared orders unfilled on 4 consecutive runs (['BAND', 'VSXY']): persistent gap or bad limit?",
+   "time": "2026-12-08T08:06:57-05:00"
+  },
+  {
+   "message": "trade of 2026-12-07 (repair) still incomplete after 3 repair(s) + 0 partial-fill repair(s): repairs exhausted, under target until the next rebalance or resume",
+   "time": "2026-12-08T08:06:57-05:00"
   }
  ],
  "baseline": {
-  "as_of": "2026-12-07T08:06:53.760609-05:00",
+  "as_of": "2026-12-08T08:06:56.678188-05:00",
   "positions": {
    "AAMI": 113.0,
    "ACI": 711.0,
@@ -24,7 +32,7 @@
    "ANF": 59.0,
    "APPN": 199.0,
    "ARCB": 71.0,
-   "ASST": 681.0,
+   "ASST": 969.0,
    "AUGO": 148.0,
    "BAND": 206.0,
    "BFH": 115.0,
@@ -40,7 +48,7 @@
    "CART": 173.0,
    "CGAU": 485.0,
    "CHE": 17.0,
-   "CHRD": 62.0,
+   "CHRD": 78.0,
    "COKE": 46.0,
    "CROX": 64.0,
    "CVLT": 57.0,
@@ -99,7 +107,7 @@
    "SPB": 112.0,
    "SPHR": 78.0,
    "STRA": 189.0,
-   "TALO": 538.0,
+   "TALO": 695.0,
    "TDC": 286.0,
    "TENB": 192.0,
    "TIGO": 123.0,
@@ -118,9 +126,9 @@
    "ZETA": 314.0
   }
  },
- "collar_misses": 3,
+ "collar_misses": 4,
  "collar_partials": 0,
- "collar_unfilled_runs": 3,
+ "collar_unfilled_runs": 4,
  "cost_log": [
   {
    "client_order_id": "ab-20261102-slot6-725a22-BOX-bw",
@@ -1541,14 +1549,17 @@
   "2026-12-01": 1002636.62,
   "2026-12-02": 1005230.3,
   "2026-12-03": 1006272.875,
-  "2026-12-04": 1013350.925
+  "2026-12-04": 1013350.925,
+  "2026-12-07": 1004672.365
  },
- "last_completed": "2026-12-07",
+ "last_completed": "2026-12-08",
  "last_target": {
   "bp_clipped": false,
   "complete": false,
   "decision_date": "2026-12-04",
+  "exhausted_alerted": true,
   "fill_date": "2026-12-07",
+  "partial_only": false,
   "partial_repairs": 0,
   "postopen": {
    "at": "2026-12-07T09:44:13-05:00",
@@ -1690,138 +1701,8 @@
  },
  "mismatch": null,
  "params": {},
- "pending": {
-  "fill_date": "2026-12-07",
-  "orders": {
-   "ab-20261207-slot6-725a22-ASST-bp": {
-    "current_price": 10.25,
-    "leg": "p",
-    "limit_price": 10.45,
-    "order_type": "limit",
-    "pass": "postopen",
-    "price_ref": "mid",
-    "prior_close": 10.345,
-    "qty": 288.0,
-    "side": "buy",
-    "symbol": "ASST",
-    "tif": "day"
-   },
-   "ab-20261207-slot6-725a22-ASST-bw": {
-    "leg": "w",
-    "limit_price": 10.55,
-    "modeled_bps": 84.27,
-    "order_type": "limit",
-    "prior_close": 10.345,
-    "qty": 288.0,
-    "quote_ask": 0.0,
-    "quote_bid": 8.9,
-    "quote_ts": "2026-12-04T21:00:01.620513438Z",
-    "side": "buy",
-    "superseded_by": "ab-20261207-slot6-725a22-ASST-bp",
-    "symbol": "ASST",
-    "tif": "opg"
-   },
-   "ab-20261207-slot6-725a22-BAND-bp": {
-    "current_price": 37.94,
-    "leg": "p",
-    "limit_price": 38.03,
-    "order_type": "limit",
-    "pass": "postopen",
-    "price_ref": "guard_last",
-    "prior_close": 38.19,
-    "qty": 56.0,
-    "side": "buy",
-    "symbol": "BAND",
-    "tif": "day"
-   },
-   "ab-20261207-slot6-725a22-BAND-bw": {
-    "leg": "w",
-    "limit_price": 38.95,
-    "modeled_bps": 73.61,
-    "order_type": "limit",
-    "prior_close": 38.19,
-    "qty": 56.0,
-    "quote_ask": 47.69,
-    "quote_bid": 29.9,
-    "quote_ts": "2026-12-04T21:00:01.666258092Z",
-    "side": "buy",
-    "superseded_by": "ab-20261207-slot6-725a22-BAND-bp",
-    "symbol": "BAND",
-    "tif": "opg"
-   },
-   "ab-20261207-slot6-725a22-CHRD-bp": {
-    "current_price": 127.79499999999999,
-    "leg": "p",
-    "limit_price": 128.23,
-    "order_type": "limit",
-    "pass": "postopen",
-    "price_ref": "guard_last",
-    "prior_close": 127.59,
-    "qty": 16.0,
-    "side": "buy",
-    "symbol": "CHRD",
-    "tif": "day"
-   },
-   "ab-20261207-slot6-725a22-CHRD-bw": {
-    "leg": "w",
-    "limit_price": 130.14,
-    "modeled_bps": 37.1,
-    "order_type": "limit",
-    "prior_close": 127.59,
-    "qty": 16.0,
-    "quote_ask": 132.04,
-    "quote_bid": 118.98,
-    "quote_ts": "2026-12-04T21:00:00.008058532Z",
-    "side": "buy",
-    "superseded_by": "ab-20261207-slot6-725a22-CHRD-bp",
-    "symbol": "CHRD",
-    "tif": "opg"
-   },
-   "ab-20261207-slot6-725a22-TALO-bp": {
-    "current_price": 14.66,
-    "leg": "p",
-    "limit_price": 14.71,
-    "order_type": "limit",
-    "pass": "postopen",
-    "price_ref": "mid",
-    "prior_close": 14.43,
-    "qty": 157.0,
-    "side": "buy",
-    "symbol": "TALO",
-    "tif": "day"
-   },
-   "ab-20261207-slot6-725a22-TALO-bw": {
-    "leg": "w",
-    "limit_price": 14.71,
-    "modeled_bps": 37.14,
-    "order_type": "limit",
-    "prior_close": 14.43,
-    "qty": 157.0,
-    "quote_ask": 16.8,
-    "quote_bid": 12.33,
-    "quote_ts": "2026-12-04T21:00:00.520142888Z",
-    "side": "buy",
-    "superseded_by": "ab-20261207-slot6-725a22-TALO-bp",
-    "symbol": "TALO",
-    "tif": "opg"
-   },
-   "ab-20261207-slot6-725a22-VSXY-bw": {
-    "leg": "w",
-    "limit_price": 77.43,
-    "modeled_bps": 60.29,
-    "order_type": "limit",
-    "prior_close": 75.92,
-    "qty": 31.0,
-    "quote_ask": 76.44,
-    "quote_bid": 75.34,
-    "quote_ts": "2026-12-07T13:07:51.84311366Z",
-    "side": "buy",
-    "symbol": "VSXY",
-    "tif": "opg"
-   }
-  }
- },
- "runs": 24,
+ "pending": null,
+ "runs": 25,
  "shadow_fills": [
   {
    "client_order_id": "ab-20261102-slot6-725a22-ALMS-bp",
@@ -4098,6 +3979,45 @@
    "side": "buy",
    "slippage_bps": 0.0,
    "symbol": "YETI",
+   "tif": "day"
+  },
+  {
+   "client_order_id": "ab-20261207-slot6-725a22-ASST-bp",
+   "fill_date": "2026-12-07",
+   "fill_price": 10.276458,
+   "notional": 2959.619904,
+   "open": 10.235,
+   "pass": "postopen",
+   "qty": 288.0,
+   "side": "buy",
+   "slippage_bps": 40.50610649731334,
+   "symbol": "ASST",
+   "tif": "day"
+  },
+  {
+   "client_order_id": "ab-20261207-slot6-725a22-CHRD-bp",
+   "fill_date": "2026-12-07",
+   "fill_price": 128.16,
+   "notional": 2050.56,
+   "open": 127.25,
+   "pass": "postopen",
+   "qty": 16.0,
+   "side": "buy",
+   "slippage_bps": 71.51277013752511,
+   "symbol": "CHRD",
+   "tif": "day"
+  },
+  {
+   "client_order_id": "ab-20261207-slot6-725a22-TALO-bp",
+   "fill_date": "2026-12-07",
+   "fill_price": 14.68,
+   "notional": 2304.7599999999998,
+   "open": 14.38,
+   "pass": "postopen",
+   "qty": 157.0,
+   "side": "buy",
+   "slippage_bps": 208.62308762169545,
+   "symbol": "TALO",
    "tif": "day"
   }
  ],
