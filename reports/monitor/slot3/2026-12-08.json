@@ -1,0 +1,460 @@
+{
+ "day": "2026-12-08",
+ "evaluated": [
+  "broker_unreachable",
+  "records_unreadable",
+  "selftest_dryrun",
+  "selftest_tests",
+  "selftest_tests_other",
+  "stale_orders_canceled"
+ ],
+ "execution": {
+  "all": {
+   "a4_ok": false,
+   "a4_target_bps": 5.0,
+   "caveat": "paper fills are simulated by Alpaca (no real auction, no market impact)",
+   "clip_rate": 0.7069,
+   "filled": 11,
+   "fills_without_open": 0,
+   "needs_explanation": 31,
+   "notional": 79319.02,
+   "orders": 116,
+   "paper_auction_expired": 61,
+   "partial_rate": 0.0517,
+   "postopen": {
+    "filled": 89,
+    "needs_explanation": 24,
+    "notional": 1186764.73,
+    "orders": 100,
+    "shortfall_vs_mid_bps": 19.59,
+    "submitted": 100
+   },
+   "shortfall_vs_decision_bps": -269.803,
+   "shortfall_vs_mid_bps": -528.016,
+   "shortfall_vs_open_bps": 43.007,
+   "submitted": 116,
+   "worst_fill": {
+    "client_order_id": "ab-20261103-slot3-6b7c49-WSM-bw",
+    "fill_date": "2026-11-03",
+    "is_vs_open_bps": 214.511,
+    "side": "buy",
+    "symbol": "WSM"
+   },
+   "zero_fill_rate": 0.9052,
+   "zero_fill_rate_ex_paper_auction": 0.9091
+  },
+  "day": {
+   "a4_ok": null,
+   "a4_target_bps": 5.0,
+   "caveat": "paper fills are simulated by Alpaca (no real auction, no market impact)",
+   "clip_rate": null,
+   "filled": 0,
+   "fills_without_open": 0,
+   "needs_explanation": 0,
+   "notional": 0,
+   "orders": 0,
+   "paper_auction_expired": 0,
+   "partial_rate": null,
+   "postopen": {
+    "filled": 0,
+    "needs_explanation": 0,
+    "notional": 0,
+    "orders": 0,
+    "shortfall_vs_mid_bps": null,
+    "submitted": 0
+   },
+   "shortfall_vs_decision_bps": null,
+   "shortfall_vs_mid_bps": null,
+   "shortfall_vs_open_bps": null,
+   "submitted": 0,
+   "worst_fill": null,
+   "zero_fill_rate": null,
+   "zero_fill_rate_ex_paper_auction": null
+  },
+  "line": "11 orders filled on average 43.0 cents per $100 worse than the official open price \u2014 above our 5-cent target; 31 fill(s) more than 25 cents off need a written explanation",
+  "line_day": null,
+  "pending": 2
+ },
+ "fills": {
+  "last": [
+   {
+    "qty": 53.0,
+    "side": "buy",
+    "slippage_bps": -194.77644975652964,
+    "symbol": "APA"
+   },
+   {
+    "qty": 30.0,
+    "side": "buy",
+    "slippage_bps": -171.52316399972278,
+    "symbol": "DXCM"
+   },
+   {
+    "qty": 11.0,
+    "side": "buy",
+    "slippage_bps": 30.313051146384495,
+    "symbol": "FANG"
+   },
+   {
+    "qty": 13.0,
+    "side": "sell",
+    "slippage_bps": -153.64841969971454,
+    "symbol": "FTNT"
+   },
+   {
+    "qty": 55.0,
+    "side": "sell",
+    "slippage_bps": -110.10662957811945,
+    "symbol": "MDB"
+   },
+   {
+    "qty": 20.0,
+    "side": "buy",
+    "slippage_bps": 168.0272508369063,
+    "symbol": "NTAP"
+   },
+   {
+    "qty": 22.0,
+    "side": "sell",
+    "slippage_bps": -261.7391304347838,
+    "symbol": "RBRK"
+   }
+  ],
+  "last_day": "2026-12-04",
+  "n": 100,
+  "weighted_bps": -35.550000589871615
+ },
+ "findings": [
+  {
+   "check": "fill_slippage",
+   "detail": "APA buy -194.8 bps on 2026-12-04; DXCM buy -171.5 bps on 2026-12-04; FTNT sell -153.6 bps on 2026-12-04; MDB sell -110.1 bps on 2026-12-04; NTAP buy +168.0 bps on 2026-12-04; RBRK sell -261.7 bps on 2026-12-04",
+   "evidence": {
+    "fills": {
+     "last": [
+      {
+       "qty": 53.0,
+       "side": "buy",
+       "slippage_bps": -194.77644975652964,
+       "symbol": "APA"
+      },
+      {
+       "qty": 30.0,
+       "side": "buy",
+       "slippage_bps": -171.52316399972278,
+       "symbol": "DXCM"
+      },
+      {
+       "qty": 11.0,
+       "side": "buy",
+       "slippage_bps": 30.313051146384495,
+       "symbol": "FANG"
+      },
+      {
+       "qty": 13.0,
+       "side": "sell",
+       "slippage_bps": -153.64841969971454,
+       "symbol": "FTNT"
+      },
+      {
+       "qty": 55.0,
+       "side": "sell",
+       "slippage_bps": -110.10662957811945,
+       "symbol": "MDB"
+      },
+      {
+       "qty": 20.0,
+       "side": "buy",
+       "slippage_bps": 168.0272508369063,
+       "symbol": "NTAP"
+      },
+      {
+       "qty": 22.0,
+       "side": "sell",
+       "slippage_bps": -261.7391304347838,
+       "symbol": "RBRK"
+      }
+     ],
+     "last_day": "2026-12-04",
+     "n": 100,
+     "weighted_bps": -35.550000589871615
+    }
+   },
+   "self_heal": [],
+   "tier": "LOG"
+  }
+ ],
+ "flags": {
+  "degrade": false,
+  "engine_hold": null,
+  "halt_safe": false,
+  "resync": false
+ },
+ "generated_at": "2026-12-08T02:13:52-05:00",
+ "health": "yellow",
+ "last_successful_run": {
+  "report": "reports/slot3/2026-12-07.json",
+  "run_ids": [
+   "47826914925"
+  ],
+  "session": "2026-12-07"
+ },
+ "log": [
+  "02:13 ET is before 2026-12-08's close: today is not evaluated yet",
+  "self-heal: before today's close; leaving open orders alone (pre-open auction orders)"
+ ],
+ "metrics": {
+  "fills": {
+   "last": [
+    {
+     "qty": 53.0,
+     "side": "buy",
+     "slippage_bps": -194.77644975652964,
+     "symbol": "APA"
+    },
+    {
+     "qty": 30.0,
+     "side": "buy",
+     "slippage_bps": -171.52316399972278,
+     "symbol": "DXCM"
+    },
+    {
+     "qty": 11.0,
+     "side": "buy",
+     "slippage_bps": 30.313051146384495,
+     "symbol": "FANG"
+    },
+    {
+     "qty": 13.0,
+     "side": "sell",
+     "slippage_bps": -153.64841969971454,
+     "symbol": "FTNT"
+    },
+    {
+     "qty": 55.0,
+     "side": "sell",
+     "slippage_bps": -110.10662957811945,
+     "symbol": "MDB"
+    },
+    {
+     "qty": 20.0,
+     "side": "buy",
+     "slippage_bps": 168.0272508369063,
+     "symbol": "NTAP"
+    },
+    {
+     "qty": 22.0,
+     "side": "sell",
+     "slippage_bps": -261.7391304347838,
+     "symbol": "RBRK"
+    }
+   ],
+   "last_day": "2026-12-04",
+   "n": 100,
+   "weighted_bps": -35.550000589871615
+  },
+  "holdings": {
+   "cash_drag": 0.0071926615953331625,
+   "cash_weight": 0.017192661595333163,
+   "drift_limit": 0.1,
+   "max_drift": {
+    "drift": -0.002536817888131919,
+    "symbol": "ADBE"
+   },
+   "source": "broker",
+   "target": {
+    "ADBE": 0.02,
+    "ADSK": 0.02,
+    "APA": 0.02,
+    "BBY": 0.02,
+    "CL": 0.02,
+    "CMG": 0.02,
+    "CRL": 0.02,
+    "DASH": 0.02,
+    "DDOG": 0.02,
+    "DECK": 0.02,
+    "DKNG": 0.02,
+    "DLTR": 0.02,
+    "DPZ": 0.02,
+    "DT": 0.02,
+    "DXCM": 0.02,
+    "EAT": 0.02,
+    "EL": 0.02,
+    "EOG": 0.02,
+    "ETSY": 0.02,
+    "EXE": 0.02,
+    "EXPE": 0.02,
+    "FANG": 0.02,
+    "FICO": 0.02,
+    "FIG": 0.02,
+    "FTNT": 0.02,
+    "GM": 0.02,
+    "HCA": 0.02,
+    "HIMS": 0.02,
+    "HUBS": 0.02,
+    "INTU": 0.02,
+    "KR": 0.02,
+    "LULU": 0.02,
+    "LUV": 0.02,
+    "LVS": 0.02,
+    "META": 0.02,
+    "NTAP": 0.02,
+    "PINS": 0.02,
+    "RBRK": 0.02,
+    "RDDT": 0.02,
+    "TEAM": 0.02,
+    "TMUS": 0.02,
+    "TOST": 0.02,
+    "TPR": 0.02,
+    "TTD": 0.02,
+    "ULTA": 0.02,
+    "VRSN": 0.02,
+    "W": 0.02,
+    "WMT": 0.02,
+    "WSM": 0.02,
+    "XOM": 0.02
+   },
+   "weights": {
+    "ADBE": 0.01746318211186808,
+    "ADSK": 0.01882666967932491,
+    "APA": 0.019448415843583873,
+    "BBY": 0.020170033045251362,
+    "CL": 0.020970792940100947,
+    "CMG": 0.01999223801630621,
+    "CRL": 0.019349232278898433,
+    "DASH": 0.019354648730656093,
+    "DDOG": 0.018161076921437567,
+    "DECK": 0.018890500480038243,
+    "DKNG": 0.019326170693914863,
+    "DLTR": 0.02033471401119095,
+    "DPZ": 0.020738760479805548,
+    "DT": 0.019675479751016963,
+    "DXCM": 0.021234001246763032,
+    "EAT": 0.02088700459791132,
+    "EL": 0.01926040247007283,
+    "EOG": 0.018232995317925355,
+    "ETSY": 0.020439918170330095,
+    "EXE": 0.018722173825415616,
+    "EXPE": 0.01988124242028772,
+    "FANG": 0.01939658737915284,
+    "FICO": 0.017691485553453404,
+    "FIG": 0.019416417113200166,
+    "FTNT": 0.020571683775588528,
+    "GM": 0.01959070186475622,
+    "HCA": 0.019795881223837693,
+    "HIMS": 0.019690531237151226,
+    "HUBS": 0.018066470675137485,
+    "INTU": 0.01960887822690452,
+    "KR": 0.02136983960709309,
+    "LULU": 0.0183585215874091,
+    "LUV": 0.019728904714603562,
+    "LVS": 0.02013499276888066,
+    "META": 0.02121349164385759,
+    "NTAP": 0.019585160417958002,
+    "PINS": 0.020385816150273788,
+    "RBRK": 0.019169239420490078,
+    "RDDT": 0.021517146262394652,
+    "TEAM": 0.018429218782350605,
+    "TMUS": 0.020008445706565663,
+    "TOST": 0.02140019256944274,
+    "TPR": 0.018905135316037307,
+    "TTD": 0.019346149067897923,
+    "ULTA": 0.019976280316127876,
+    "VRSN": 0.02070977204664869,
+    "W": 0.01910492947212126,
+    "WMT": 0.020619827698711412,
+    "WSM": 0.017913018430341654,
+    "XOM": 0.019742966656666718
+   }
+  },
+  "score_input_psi": "not applicable (no logged score inputs for this strategy)",
+  "tracking": {
+   "as_of_report": "2026-12-07",
+   "cumulative_gap": 0.0035137289324997933,
+   "days": 23,
+   "gap_change_window": 0.0026775163000001267,
+   "te_annualized": 0.01646707382513833
+  },
+  "turnover": {
+   "fill_date": "2026-12-04",
+   "planned": 0.03249375617299518,
+   "ratio": 0.9284652796410757,
+   "realized": 0.0301693244117489
+  }
+ },
+ "monitor_run_id": "48008689908",
+ "open_alerts": [
+  "engine_alerts",
+  "fill_slippage"
+ ],
+ "open_alerts_detail": [
+  {
+   "consecutive": 1,
+   "detail": "collared orders unfilled on 3 consecutive runs (['ADBE']): persistent gap or bad limit?",
+   "first_seen": "2026-12-07",
+   "id": "engine_alerts",
+   "last_seen": "2026-12-07",
+   "self_heal": [],
+   "tier": "LOG",
+   "title": "The engine raised alerts during its run"
+  },
+  {
+   "consecutive": 26,
+   "detail": "APA buy -194.8 bps on 2026-12-04; DXCM buy -171.5 bps on 2026-12-04; FTNT sell -153.6 bps on 2026-12-04; MDB sell -110.1 bps on 2026-12-04; NTAP buy +168.0 bps on 2026-12-04; RBRK sell -261.7 bps on 2026-12-04",
+   "first_seen": "2026-11-03",
+   "id": "fill_slippage",
+   "last_seen": "2026-12-08",
+   "self_heal": [],
+   "tier": "LOG",
+   "title": "Fill prices are worse than the backtest assumes"
+  }
+ ],
+ "role": "learning_largecap",
+ "selftest": {
+  "dryrun_rc": 0,
+  "tests_rc": 0
+ },
+ "slot": "slot3",
+ "strategy": "quality_core",
+ "thresholds": {
+  "cash_drag": 0.03,
+  "fill_bps": 50.0,
+  "fill_min_n": 5,
+  "fill_weighted_bps": 15.0,
+  "gap_break": 0.02,
+  "gap_break_window": 5,
+  "gap_log": 0.01,
+  "ks_min_n": 40,
+  "ks_p": 0.001,
+  "psi": 0.25,
+  "te_log": 0.02,
+  "te_min_days": 20,
+  "turnover_hi": 1.25,
+  "turnover_lo": 0.8,
+  "turnover_min": 0.05,
+  "vol_ratio": 1.5,
+  "vol_window": 20,
+  "weight_drift_extra": 0.05,
+  "weight_drift_min": 0.1
+ },
+ "tier": "LOG",
+ "today": {
+  "calendar": "broker",
+  "pre_close": true,
+  "session": false
+ },
+ "today_broker": {
+  "cash": 16505.61,
+  "day_returns": null,
+  "equity": 960038.09,
+  "last_equity": 971203.85,
+  "orders": null
+ },
+ "tracking": {
+  "as_of_report": "2026-12-07",
+  "cumulative_gap": 0.0035137289324997933,
+  "days": 23,
+  "gap_change_window": 0.0026775163000001267,
+  "te_annualized": 0.01646707382513833
+ },
+ "transitions": []
+}

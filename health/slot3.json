@@ -1,5 +1,5 @@
 {
- "day": "2026-12-07",
+ "day": "2026-12-08",
  "execution": {
   "all": {
    "a4_ok": false,
@@ -39,14 +39,14 @@
    "a4_ok": null,
    "a4_target_bps": 5.0,
    "caveat": "paper fills are simulated by Alpaca (no real auction, no market impact)",
-   "clip_rate": 0.0,
+   "clip_rate": null,
    "filled": 0,
    "fills_without_open": 0,
    "needs_explanation": 0,
    "notional": 0,
-   "orders": 4,
-   "paper_auction_expired": 4,
-   "partial_rate": 0.0,
+   "orders": 0,
+   "paper_auction_expired": 0,
+   "partial_rate": null,
    "postopen": {
     "filled": 0,
     "needs_explanation": 0,
@@ -58,10 +58,10 @@
    "shortfall_vs_decision_bps": null,
    "shortfall_vs_mid_bps": null,
    "shortfall_vs_open_bps": null,
-   "submitted": 4,
+   "submitted": 0,
    "worst_fill": null,
-   "zero_fill_rate": 1.0,
-   "zero_fill_rate_ex_paper_auction": 0.0
+   "zero_fill_rate": null,
+   "zero_fill_rate_ex_paper_auction": null
   },
   "line": "11 orders filled on average 43.0 cents per $100 worse than the official open price \u2014 above our 5-cent target; 31 fill(s) more than 25 cents off need a written explanation",
   "line_day": null,
@@ -122,7 +122,7 @@
   "halt_safe": false,
   "resync": false
  },
- "generated_at": "2026-12-07T16:47:34-05:00",
+ "generated_at": "2026-12-08T02:13:52-05:00",
  "health": "yellow",
  "last_successful_run": {
   "report": "reports/slot3/2026-12-07.json",
@@ -182,11 +182,11 @@
    "weighted_bps": -35.550000589871615
   },
   "holdings": {
-   "cash_drag": 0.0072338409424655015,
-   "cash_weight": 0.017233840942465502,
+   "cash_drag": 0.0071926615953331625,
+   "cash_weight": 0.017192661595333163,
    "drift_limit": 0.1,
    "max_drift": {
-    "drift": -0.0024493834277010927,
+    "drift": -0.002536817888131919,
     "symbol": "ADBE"
    },
    "source": "broker",
@@ -243,56 +243,56 @@
     "XOM": 0.02
    },
    "weights": {
-    "ADBE": 0.017550616572298908,
-    "ADSK": 0.018871762753586388,
-    "APA": 0.01959658056061382,
-    "BBY": 0.020206566027191418,
-    "CL": 0.021021021554055358,
-    "CMG": 0.02003489178263092,
-    "CRL": 0.019395576979417246,
-    "DASH": 0.019421439836963553,
-    "DDOG": 0.018052170155300248,
-    "DECK": 0.018985446561807694,
-    "DKNG": 0.01958135728798463,
-    "DLTR": 0.020383419107982418,
-    "DPZ": 0.020859642334743415,
-    "DT": 0.01961237809935729,
-    "DXCM": 0.021251406677898408,
-    "EAT": 0.021518478009361436,
-    "EL": 0.019306534408099166,
-    "EOG": 0.018276666441171506,
-    "ETSY": 0.020488875248966545,
-    "EXE": 0.018753547463663388,
-    "EXPE": 0.019928861375532524,
-    "FANG": 0.019376271196775697,
-    "FICO": 0.017733859668761426,
-    "FIG": 0.019305782641549574,
-    "FTNT": 0.020570870008882226,
-    "GM": 0.019637624925981013,
-    "HCA": 0.019843295724506292,
-    "HIMS": 0.019508185343824553,
-    "HUBS": 0.018109742943556335,
-    "INTU": 0.019846185849241384,
-    "KR": 0.02151280217191203,
-    "LULU": 0.018400593068630972,
-    "LUV": 0.01965080172300299,
-    "LVS": 0.020161209445366163,
-    "META": 0.021043229990874494,
-    "NTAP": 0.019633208297502175,
-    "PINS": 0.020404385041754316,
-    "RBRK": 0.018590998829718746,
-    "RDDT": 0.02137610595431162,
-    "TEAM": 0.018330588149885085,
-    "TMUS": 0.02005754919113939,
-    "TOST": 0.021203961229185504,
-    "TPR": 0.019209305934352213,
-    "TTD": 0.019216437275371243,
-    "ULTA": 0.019825796269824177,
-    "VRSN": 0.019426242789919265,
-    "W": 0.019150689025888363,
-    "WMT": 0.02077014494466283,
-    "WSM": 0.017955923154548595,
-    "XOM": 0.019817130072099738
+    "ADBE": 0.01746318211186808,
+    "ADSK": 0.01882666967932491,
+    "APA": 0.019448415843583873,
+    "BBY": 0.020170033045251362,
+    "CL": 0.020970792940100947,
+    "CMG": 0.01999223801630621,
+    "CRL": 0.019349232278898433,
+    "DASH": 0.019354648730656093,
+    "DDOG": 0.018161076921437567,
+    "DECK": 0.018890500480038243,
+    "DKNG": 0.019326170693914863,
+    "DLTR": 0.02033471401119095,
+    "DPZ": 0.020738760479805548,
+    "DT": 0.019675479751016963,
+    "DXCM": 0.021234001246763032,
+    "EAT": 0.02088700459791132,
+    "EL": 0.01926040247007283,
+    "EOG": 0.018232995317925355,
+    "ETSY": 0.020439918170330095,
+    "EXE": 0.018722173825415616,
+    "EXPE": 0.01988124242028772,
+    "FANG": 0.01939658737915284,
+    "FICO": 0.017691485553453404,
+    "FIG": 0.019416417113200166,
+    "FTNT": 0.020571683775588528,
+    "GM": 0.01959070186475622,
+    "HCA": 0.019795881223837693,
+    "HIMS": 0.019690531237151226,
+    "HUBS": 0.018066470675137485,
+    "INTU": 0.01960887822690452,
+    "KR": 0.02136983960709309,
+    "LULU": 0.0183585215874091,
+    "LUV": 0.019728904714603562,
+    "LVS": 0.02013499276888066,
+    "META": 0.02121349164385759,
+    "NTAP": 0.019585160417958002,
+    "PINS": 0.020385816150273788,
+    "RBRK": 0.019169239420490078,
+    "RDDT": 0.021517146262394652,
+    "TEAM": 0.018429218782350605,
+    "TMUS": 0.020008445706565663,
+    "TOST": 0.02140019256944274,
+    "TPR": 0.018905135316037307,
+    "TTD": 0.019346149067897923,
+    "ULTA": 0.019976280316127876,
+    "VRSN": 0.02070977204664869,
+    "W": 0.01910492947212126,
+    "WMT": 0.020619827698711412,
+    "WSM": 0.017913018430341654,
+    "XOM": 0.019742966656666718
    }
   },
   "score_input_psi": "not applicable (no logged score inputs for this strategy)",
@@ -310,22 +310,12 @@
    "realized": 0.0301693244117489
   }
  },
- "monitor_run_id": "47926662602",
+ "monitor_run_id": "48008689908",
  "open_alerts": [
   "engine_alerts",
   "fill_slippage"
  ],
  "open_alerts_detail": [
-  {
-   "consecutive": 25,
-   "detail": "APA buy -194.8 bps on 2026-12-04; DXCM buy -171.5 bps on 2026-12-04; FTNT sell -153.6 bps on 2026-12-04; MDB sell -110.1 bps on 2026-12-04; NTAP buy +168.0 bps on 2026-12-04; RBRK sell -261.7 bps on 2026-12-04",
-   "first_seen": "2026-11-03",
-   "id": "fill_slippage",
-   "last_seen": "2026-12-07",
-   "self_heal": [],
-   "tier": "LOG",
-   "title": "Fill prices are worse than the backtest assumes"
-  },
   {
    "consecutive": 1,
    "detail": "collared orders unfilled on 3 consecutive runs (['ADBE']): persistent gap or bad limit?",
@@ -335,6 +325,16 @@
    "self_heal": [],
    "tier": "LOG",
    "title": "The engine raised alerts during its run"
+  },
+  {
+   "consecutive": 26,
+   "detail": "APA buy -194.8 bps on 2026-12-04; DXCM buy -171.5 bps on 2026-12-04; FTNT sell -153.6 bps on 2026-12-04; MDB sell -110.1 bps on 2026-12-04; NTAP buy +168.0 bps on 2026-12-04; RBRK sell -261.7 bps on 2026-12-04",
+   "first_seen": "2026-11-03",
+   "id": "fill_slippage",
+   "last_seen": "2026-12-08",
+   "self_heal": [],
+   "tier": "LOG",
+   "title": "Fill prices are worse than the backtest assumes"
   }
  ],
  "role": "learning_largecap",
@@ -367,113 +367,16 @@
  },
  "tier": "LOG",
  "today": {
-  "bar_guard": {
-   "elapsed_s": 0.0,
-   "errors": {
-    "daily": "HTTPError: 403 Client Error: Forbidden for url: https://data.alpaca.markets/v2/stocks/bars?symbols=ADBE%2CADSK%2CAPA%2CBBY%2CCL%2CCMG%2CCRL%2CDASH%2CDDOG%2CDECK%2CDKNG%2CDLTR%2CDPZ%2CDT%2CDXCM%2CEAT%2CEL%2CEOG%2CETSY%2CEXE%2CEXPE%2CFANG%2CFICO%2CFIG%2CFTNT%2CGM%2CHCA%2CHIMS%2CHUBS%2CINTU%2CIWM%2CKR%"
-   },
-   "rows": 0
-  },
   "calendar": "broker",
-  "crosscheck": {
-   "elapsed_s": 0.2192748159999951,
-   "errors": {
-    "alpaca": "HTTPError: 403 Client Error: Forbidden for url: https://data.alpaca.markets/v2/stocks/bars?symbols=ADBE%2CADSK%2CAPA%2CBBY%2CCL%2CCMG%2CCRL%2CDASH%2CDDOG%2CDECK%2CDKNG%2CDLTR%2CDPZ%2CDT%2CDXCM%2CEAT%2CEL%2CEOG%2CETSY%2CEXE%2CEXPE%2CFANG%2CFICO%2CFIG%2CFTNT%2CGM%2CHCA%2CHIMS%2CHUBS%2CINTU%2CKR%2CLULU"
-   },
-   "summary": {}
-  },
-  "heartbeat": {
-   "classification": "ok",
-   "expected": true,
-   "session": "2026-12-07"
-  },
-  "session": true
+  "pre_close": true,
+  "session": false
  },
  "today_broker": {
   "cash": 16505.61,
   "day_returns": null,
-  "equity": 957744.13,
+  "equity": 960038.09,
   "last_equity": 971203.85,
-  "orders": [
-   {
-    "client_order_id": "ab-20261207-slot3-6b7c49-ADBE-bw",
-    "filled_at": null,
-    "filled_avg_price": null,
-    "filled_qty": 0.0,
-    "limit_price": 222.97,
-    "order_type": "limit",
-    "qty": 9.0,
-    "side": "buy",
-    "status": "expired",
-    "submitted_at": "2026-12-07T13:07:29.151505+00:00",
-    "symbol": "ADBE"
-   },
-   {
-    "client_order_id": "ab-20261207-slot3-6b7c49-ETSY-bp",
-    "filled_at": "2026-12-07T14:44:30.340544+00:00",
-    "filled_avg_price": 81.38,
-    "filled_qty": 26.0,
-    "limit_price": 81.44,
-    "order_type": "limit",
-    "qty": 26.0,
-    "side": "buy",
-    "status": "filled",
-    "submitted_at": "2026-12-07T14:44:28.301302+00:00",
-    "symbol": "ETSY"
-   },
-   {
-    "client_order_id": "ab-20261207-slot3-6b7c49-ETSY-bw",
-    "filled_at": null,
-    "filled_avg_price": null,
-    "filled_qty": 0.0,
-    "limit_price": 82.39,
-    "order_type": "limit",
-    "qty": 26.0,
-    "side": "buy",
-    "status": "expired",
-    "submitted_at": "2026-12-07T13:07:29.192789+00:00",
-    "symbol": "ETSY"
-   },
-   {
-    "client_order_id": "ab-20261207-slot3-6b7c49-FICO-bw",
-    "filled_at": null,
-    "filled_avg_price": null,
-    "filled_qty": 0.0,
-    "limit_price": 666.52,
-    "order_type": "limit",
-    "qty": 3.0,
-    "side": "buy",
-    "status": "expired",
-    "submitted_at": "2026-12-07T13:07:29.230693+00:00",
-    "symbol": "FICO"
-   },
-   {
-    "client_order_id": "ab-20261207-slot3-6b7c49-HIMS-bp",
-    "filled_at": "2026-12-07T14:47:51.763558+00:00",
-    "filled_avg_price": 14.52,
-    "filled_qty": 142.0,
-    "limit_price": 14.52,
-    "order_type": "limit",
-    "qty": 142.0,
-    "side": "buy",
-    "status": "filled",
-    "submitted_at": "2026-12-07T14:44:28.414556+00:00",
-    "symbol": "HIMS"
-   },
-   {
-    "client_order_id": "ab-20261207-slot3-6b7c49-HIMS-bw",
-    "filled_at": null,
-    "filled_avg_price": null,
-    "filled_qty": 0.0,
-    "limit_price": 15.16,
-    "order_type": "limit",
-    "qty": 142.0,
-    "side": "buy",
-    "status": "expired",
-    "submitted_at": "2026-12-07T13:07:29.272379+00:00",
-    "symbol": "HIMS"
-   }
-  ]
+  "orders": null
  },
  "tracking": {
   "as_of_report": "2026-12-07",
@@ -482,18 +385,5 @@
   "gap_change_window": 0.0026775163000001267,
   "te_annualized": 0.01646707382513833
  },
- "transitions": [
-  {
-   "action": "open",
-   "detail": "collared orders unfilled on 3 consecutive runs (['ADBE']): persistent gap or bad limit?",
-   "id": "engine_alerts",
-   "tier": "LOG"
-  },
-  {
-   "action": "resolve",
-   "detail": "clean for 1 consecutive check(s)",
-   "id": "turnover_mismatch",
-   "tier": "LOG"
-  }
- ]
+ "transitions": []
 }
