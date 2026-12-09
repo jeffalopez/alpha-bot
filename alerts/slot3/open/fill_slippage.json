@@ -2,66 +2,31 @@
  "check": "fill_slippage",
  "clean_checks": 0,
  "clear_after": 1,
- "consecutive": 26,
- "detail": "APA buy -194.8 bps on 2026-12-04; DXCM buy -171.5 bps on 2026-12-04; FTNT sell -153.6 bps on 2026-12-04; MDB sell -110.1 bps on 2026-12-04; NTAP buy +168.0 bps on 2026-12-04; RBRK sell -261.7 bps on 2026-12-04",
+ "consecutive": 27,
+ "detail": "HIMS buy -61.6 bps on 2026-12-07",
  "evidence": {
   "fills": {
    "last": [
     {
-     "qty": 53.0,
+     "qty": 26.0,
      "side": "buy",
-     "slippage_bps": -194.77644975652964,
-     "symbol": "APA"
+     "slippage_bps": 20.933382588350646,
+     "symbol": "ETSY"
     },
     {
-     "qty": 30.0,
+     "qty": 142.0,
      "side": "buy",
-     "slippage_bps": -171.52316399972278,
-     "symbol": "DXCM"
-    },
-    {
-     "qty": 11.0,
-     "side": "buy",
-     "slippage_bps": 30.313051146384495,
-     "symbol": "FANG"
-    },
-    {
-     "qty": 13.0,
-     "side": "sell",
-     "slippage_bps": -153.64841969971454,
-     "symbol": "FTNT"
-    },
-    {
-     "qty": 55.0,
-     "side": "sell",
-     "slippage_bps": -110.10662957811945,
-     "symbol": "MDB"
-    },
-    {
-     "qty": 20.0,
-     "side": "buy",
-     "slippage_bps": 168.0272508369063,
-     "symbol": "NTAP"
-    },
-    {
-     "qty": 22.0,
-     "side": "sell",
-     "slippage_bps": -261.7391304347838,
-     "symbol": "RBRK"
+     "slippage_bps": -61.60164271047264,
+     "symbol": "HIMS"
     }
    ],
-   "last_day": "2026-12-04",
-   "n": 100,
-   "weighted_bps": -35.550000589871615
+   "last_day": "2026-12-07",
+   "n": 102,
+   "weighted_bps": -35.49820200778476
   }
  },
  "first_seen": "2026-11-03",
  "history": [
-  {
-   "day": "2026-11-11",
-   "detail": "ADSK buy -243.8 bps on 2026-11-03; DASH buy -160.8 bps on 2026-11-03; DKNG buy -110.0 bps on 2026-11-03; ETSY buy -148.7 bps on 2026-11-03; EXPE buy -195.8 bps on 2026-11-03; PINS buy -90.0 bps on 2026-11-03; TOST buy +195.4 bps on 2026-11-03; WSM buy -111.5 bps on 2026-11-03; WSM buy +214.5 bps on 2026-11-03",
-   "tier": "LOG"
-  },
   {
    "day": "2026-11-12",
    "detail": "ADSK buy -243.8 bps on 2026-11-03; DASH buy -160.8 bps on 2026-11-03; DKNG buy -110.0 bps on 2026-11-03; ETSY buy -148.7 bps on 2026-11-03; EXPE buy -195.8 bps on 2026-11-03; PINS buy -90.0 bps on 2026-11-03; TOST buy +195.4 bps on 2026-11-03; WSM buy -111.5 bps on 2026-11-03; WSM buy +214.5 bps on 2026-11-03",
@@ -156,13 +121,18 @@
    "day": "2026-12-08",
    "detail": "APA buy -194.8 bps on 2026-12-04; DXCM buy -171.5 bps on 2026-12-04; FTNT sell -153.6 bps on 2026-12-04; MDB sell -110.1 bps on 2026-12-04; NTAP buy +168.0 bps on 2026-12-04; RBRK sell -261.7 bps on 2026-12-04",
    "tier": "LOG"
+  },
+  {
+   "day": "2026-12-09",
+   "detail": "HIMS buy -61.6 bps on 2026-12-07",
+   "tier": "LOG"
   }
  ],
  "id": "fill_slippage",
- "last_eval": "2026-12-08",
- "last_seen": "2026-12-08",
- "occurrences": 26,
- "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy quality_core --today 2026-12-08 --no-broker --dry-run",
+ "last_eval": "2026-12-09",
+ "last_seen": "2026-12-09",
+ "occurrences": 27,
+ "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy quality_core --today 2026-12-09 --no-broker --dry-run",
  "self_heal": [],
  "status": "open",
  "suggested_cause": "Opening-auction fills worse than open + 5 bps, or day legs filling away from the open.",
