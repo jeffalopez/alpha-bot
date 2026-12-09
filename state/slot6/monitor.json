@@ -38,72 +38,37 @@
    "check": "fill_slippage",
    "clean_checks": 0,
    "clear_after": 1,
-   "consecutive": 26,
-   "detail": "CVLT buy +144.6 bps on 2026-12-04; CVLT buy +58.9 bps on 2026-12-04; MTDR buy -65.0 bps on 2026-12-04; PVH buy -138.9 bps on 2026-12-04; STRA buy +83.1 bps on 2026-12-04",
+   "consecutive": 27,
+   "detail": "CHRD buy +71.5 bps on 2026-12-07; TALO buy +208.6 bps on 2026-12-07",
    "evidence": {
     "fills": {
      "last": [
       {
-       "qty": 24.0,
+       "qty": 288.0,
        "side": "buy",
-       "slippage_bps": 38.07985229633104,
-       "symbol": "BFH"
+       "slippage_bps": 40.50610649731334,
+       "symbol": "ASST"
       },
       {
-       "qty": 13.0,
+       "qty": 16.0,
        "side": "buy",
-       "slippage_bps": 144.59621649425713,
-       "symbol": "CVLT"
+       "slippage_bps": 71.51277013752511,
+       "symbol": "CHRD"
       },
       {
-       "qty": 1.0,
+       "qty": 157.0,
        "side": "buy",
-       "slippage_bps": 58.86723438303765,
-       "symbol": "CVLT"
-      },
-      {
-       "qty": 45.0,
-       "side": "buy",
-       "slippage_bps": -65.03052175706347,
-       "symbol": "MTDR"
-      },
-      {
-       "qty": 27.0,
-       "side": "buy",
-       "slippage_bps": -138.90317933943797,
-       "symbol": "PVH"
-      },
-      {
-       "qty": 108.0,
-       "side": "buy",
-       "slippage_bps": -4.016064257027496,
-       "symbol": "SLDE"
-      },
-      {
-       "qty": 48.0,
-       "side": "buy",
-       "slippage_bps": 83.14436885865418,
-       "symbol": "STRA"
-      },
-      {
-       "qty": 55.0,
-       "side": "buy",
-       "slippage_bps": 0.0,
-       "symbol": "YETI"
+       "slippage_bps": 208.62308762169545,
+       "symbol": "TALO"
       }
      ],
-     "last_day": "2026-12-04",
-     "n": 177,
-     "weighted_bps": -13.165421915055159
+     "last_day": "2026-12-07",
+     "n": 180,
+     "weighted_bps": -12.532734963034043
     }
    },
    "first_seen": "2026-11-03",
    "history": [
-    {
-     "day": "2026-11-11",
-     "detail": "CARG buy -149.7 bps on 2026-11-05; CARG buy +62.6 bps on 2026-11-05; KURA buy -184.9 bps on 2026-11-05; PTEN buy -183.5 bps on 2026-11-05; SAM buy +69.1 bps on 2026-11-05; YOU sell -71.4 bps on 2026-11-05",
-     "tier": "LOG"
-    },
     {
      "day": "2026-11-12",
      "detail": "CARG buy -149.7 bps on 2026-11-05; CARG buy +62.6 bps on 2026-11-05; KURA buy -184.9 bps on 2026-11-05; PTEN buy -183.5 bps on 2026-11-05; SAM buy +69.1 bps on 2026-11-05; YOU sell -71.4 bps on 2026-11-05",
@@ -198,13 +163,18 @@
      "day": "2026-12-08",
      "detail": "CVLT buy +144.6 bps on 2026-12-04; CVLT buy +58.9 bps on 2026-12-04; MTDR buy -65.0 bps on 2026-12-04; PVH buy -138.9 bps on 2026-12-04; STRA buy +83.1 bps on 2026-12-04",
      "tier": "LOG"
+    },
+    {
+     "day": "2026-12-09",
+     "detail": "CHRD buy +71.5 bps on 2026-12-07; TALO buy +208.6 bps on 2026-12-07",
+     "tier": "LOG"
     }
    ],
    "id": "fill_slippage",
-   "last_eval": "2026-12-08",
-   "last_seen": "2026-12-08",
-   "occurrences": 26,
-   "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy smallmid_composite --today 2026-12-08 --no-broker --dry-run",
+   "last_eval": "2026-12-09",
+   "last_seen": "2026-12-09",
+   "occurrences": 27,
+   "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy smallmid_composite --today 2026-12-09 --no-broker --dry-run",
    "self_heal": [],
    "status": "open",
    "suggested_cause": "Opening-auction fills worse than open + 5 bps, or day legs filling away from the open.",
@@ -215,15 +185,15 @@
    "check": "tracking_gap",
    "clean_checks": 0,
    "clear_after": 1,
-   "consecutive": 5,
-   "detail": "tracking error 4.95%/yr > 2% over 23 days",
+   "consecutive": 6,
+   "detail": "tracking error 4.84%/yr > 2% over 24 days",
    "evidence": {
     "tracking": {
-     "as_of_report": "2026-12-07",
-     "cumulative_gap": -0.001267811745499836,
-     "days": 23,
-     "gap_change_window": 0.0025225409439998403,
-     "te_annualized": 0.04948178630624585
+     "as_of_report": "2026-12-08",
+     "cumulative_gap": -0.0013556548905004906,
+     "days": 24,
+     "gap_change_window": 0.0024689027989991397,
+     "te_annualized": 0.04839426801109753
     }
    },
    "first_seen": "2026-12-02",
@@ -252,12 +222,17 @@
      "day": "2026-12-08",
      "detail": "tracking error 4.95%/yr > 2% over 23 days",
      "tier": "LOG"
+    },
+    {
+     "day": "2026-12-09",
+     "detail": "tracking error 4.84%/yr > 2% over 24 days",
+     "tier": "LOG"
     }
    ],
    "id": "tracking_gap",
-   "last_eval": "2026-12-08",
-   "last_seen": "2026-12-08",
-   "occurrences": 5,
+   "last_eval": "2026-12-09",
+   "last_seen": "2026-12-09",
+   "occurrences": 6,
    "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.execution.live --strategy smallmid_composite  --dry-run --state-dir /tmp/ab-state --report-dir /tmp/ab-reports   # after: cp -r <paper-reports>/state/paper /tmp/ab-state",
    "self_heal": [],
    "status": "open",
@@ -544,9 +519,20 @@
     "tracking_gap"
    ],
    "tier": "LOG"
+  },
+  {
+   "classification": null,
+   "day": "2026-12-09",
+   "health": "yellow",
+   "open": [
+    "engine_alerts",
+    "fill_slippage",
+    "tracking_gap"
+   ],
+   "tier": "LOG"
   }
  ],
- "last_check": "2026-12-08T02:14:03-05:00",
+ "last_check": "2026-12-09T01:00:23-05:00",
  "last_session_checked": "2026-12-07",
  "version": 1
 }
