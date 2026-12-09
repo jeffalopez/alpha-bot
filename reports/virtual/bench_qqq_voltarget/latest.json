@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-12-08T08:09:06-05:00",
+ "generated_at": "2026-12-09T08:08:45-05:00",
  "kind": "strategy",
- "last_decision_date": "2026-12-07",
+ "last_decision_date": "2026-12-08",
  "last_target": {
   "decision_date": "2026-11-30",
   "fill_date": "2026-12-01",
@@ -11,22 +11,22 @@
   }
  },
  "metrics": {
-  "days": 5,
-  "equity": 98953.25391828717,
-  "excess_vs_spy": 0.005605234702164341,
+  "days": 6,
+  "equity": 99294.87540002717,
+  "excess_vs_spy": 0.00462806415690542,
   "first": "2026-11-30",
-  "last": "2026-12-07",
+  "last": "2026-12-08",
   "max_drawdown": -0.016487364667886584,
-  "return": -0.010467460817128349,
+  "return": -0.007051245999728284,
   "sharpe": null,
   "spy_max_drawdown": -0.02440542222462727,
-  "spy_return": -0.01607269551929269,
-  "vol_annualized": 0.10196123099789481
+  "spy_return": -0.011679310156633704,
+  "vol_annualized": 0.09800533754116562
  },
  "name": "bench_qqq_voltarget",
  "start": "2026-11-30",
  "strategy": "qqq_voltarget",
- "through": "2026-12-07",
+ "through": "2026-12-08",
  "trades": 1,
  "waiting": null
 }

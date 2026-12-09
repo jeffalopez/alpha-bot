@@ -2,15 +2,15 @@
 
 - Started at the close of **2026-10-30** with $100,000 of virtual cash; fills at the next open with 5 bps slippage; no broker account.
 - Params: `{"rebalance": "monthly", "weights": {"IEF": 0.5, "SSO": 0.5}}` · symbols SSO, IEF
-- Data through 2026-12-07; last decision close 2026-12-07
+- Data through 2026-12-08; last decision close 2026-12-08
 
 | | Strategy | SPY |
 |---|---:|---:|
-| Return since start | -5.70% | -4.58% |
+| Return since start | -5.37% | -4.15% |
 | Worst drop from a high | -9.74% | -10.04% |
-| Volatility (annualized) | +26.11% | |
+| Volatility (annualized) | +25.64% | |
 
-Trading days simulated: 25.
+Trading days simulated: 26.
 
 ## Current target (decided 2026-11-30, filled 2026-12-01)
 

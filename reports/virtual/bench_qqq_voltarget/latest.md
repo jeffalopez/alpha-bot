@@ -2,15 +2,15 @@
 
 - Started at the close of **2026-11-30** with $100,000 of virtual cash; fills at the next open with 5 bps slippage; no broker account.
 - Params: `{"cash_symbol": "BIL"}` · symbols QQQ, BIL
-- Data through 2026-12-07; last decision close 2026-12-07
+- Data through 2026-12-08; last decision close 2026-12-08
 
 | | Strategy | SPY |
 |---|---:|---:|
-| Return since start | -1.05% | -1.61% |
+| Return since start | -0.71% | -1.17% |
 | Worst drop from a high | -1.65% | -2.44% |
-| Volatility (annualized) | +10.20% | |
+| Volatility (annualized) | +9.80% | |
 
-Trading days simulated: 5.
+Trading days simulated: 6.
 
 ## Current target (decided 2026-11-30, filled 2026-12-01)
 
