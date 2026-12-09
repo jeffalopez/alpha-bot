@@ -1,5 +1,5 @@
 {
- "day": "2026-12-08",
+ "day": "2026-12-09",
  "execution": {
   "all": {
    "a4_ok": true,
@@ -86,15 +86,14 @@
   "halt_safe": false,
   "resync": false
  },
- "generated_at": "2026-12-08T02:14:13-05:00",
+ "generated_at": "2026-12-09T01:00:36-05:00",
  "health": "green",
  "last_successful_run": {
-  "report": "reports/slot9/2026-12-07.json",
+  "report": "reports/slot9/2026-12-08.json",
   "run_ids": [
-   "47826914925",
-   "47845250729"
+   "48066538725"
   ],
-  "session": "2026-12-07"
+  "session": "2026-12-08"
  },
  "metrics": {
   "fills": {
@@ -111,11 +110,11 @@
    "weighted_bps": 29.068056337638918
   },
   "holdings": {
-   "cash_drag": 0.006566053031262864,
-   "cash_weight": 0.016566053031262865,
+   "cash_drag": 0.006645210145111191,
+   "cash_weight": 0.01664521014511119,
    "drift_limit": 0.1,
    "max_drift": {
-    "drift": -0.01656605510364262,
+    "drift": -0.016645212138650667,
     "symbol": "SPY"
    },
    "source": "broker",
@@ -123,16 +122,16 @@
     "SPY": 1.0
    },
    "weights": {
-    "SPY": 0.9834339448963574
+    "SPY": 0.9833547878613493
    }
   },
   "score_input_psi": "not applicable (no logged score inputs for this strategy)",
   "tracking": {
-   "as_of_report": "2026-12-07",
-   "cumulative_gap": -0.0020884913237032565,
-   "days": 24,
-   "gap_change_window": 2.6229405600819433e-06,
-   "te_annualized": 0.007929218518207907
+   "as_of_report": "2026-12-08",
+   "cumulative_gap": -0.002012644625843274,
+   "days": 25,
+   "gap_change_window": 0.00012874266581985871,
+   "te_annualized": 0.007776974749087446
   },
   "turnover": {
    "fill_date": "2026-11-11",
@@ -141,7 +140,7 @@
    "realized": 2.5644485832648536e-05
   }
  },
- "monitor_run_id": "48008689908",
+ "monitor_run_id": "48240145152",
  "open_alerts": [],
  "open_alerts_detail": [],
  "role": "control",
@@ -181,16 +180,16 @@
  "today_broker": {
   "cash": 15755.65,
   "day_returns": null,
-  "equity": 951080.5,
-  "last_equity": 956624.29332608,
+  "equity": 946557.59,
+  "last_equity": 947656.00909264,
   "orders": null
  },
  "tracking": {
-  "as_of_report": "2026-12-07",
-  "cumulative_gap": -0.0020884913237032565,
-  "days": 24,
-  "gap_change_window": 2.6229405600819433e-06,
-  "te_annualized": 0.007929218518207907
+  "as_of_report": "2026-12-08",
+  "cumulative_gap": -0.002012644625843274,
+  "days": 25,
+  "gap_change_window": 0.00012874266581985871,
+  "te_annualized": 0.007776974749087446
  },
  "transitions": []
 }
