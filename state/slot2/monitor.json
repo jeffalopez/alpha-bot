@@ -4,7 +4,7 @@
    "check": "fill_slippage",
    "clean_checks": 0,
    "clear_after": 1,
-   "consecutive": 24,
+   "consecutive": 25,
    "detail": "all-fill weighted shortfall +35.1 bps > 15 (n=100)",
    "evidence": {
     "fills": {
@@ -47,11 +47,6 @@
    },
    "first_seen": "2026-11-03",
    "history": [
-    {
-     "day": "2026-11-09",
-     "detail": "CLX buy -77.1 bps on 2026-11-05; CRL buy -159.3 bps on 2026-11-05; MRNA buy -356.2 bps on 2026-11-05; RBLX buy -318.7 bps on 2026-11-05; TSLA buy -662.1 bps on 2026-11-05",
-     "tier": "LOG"
-    },
     {
      "day": "2026-11-10",
      "detail": "CLX buy -77.1 bps on 2026-11-05; CRL buy -159.3 bps on 2026-11-05; MRNA buy -356.2 bps on 2026-11-05; RBLX buy -318.7 bps on 2026-11-05; TSLA buy -662.1 bps on 2026-11-05",
@@ -146,13 +141,18 @@
      "day": "2026-12-08",
      "detail": "all-fill weighted shortfall +35.1 bps > 15 (n=100)",
      "tier": "LOG"
+    },
+    {
+     "day": "2026-12-09",
+     "detail": "all-fill weighted shortfall +35.1 bps > 15 (n=100)",
+     "tier": "LOG"
     }
    ],
    "id": "fill_slippage",
-   "last_eval": "2026-12-08",
-   "last_seen": "2026-12-08",
-   "occurrences": 24,
-   "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy superbot_growth --today 2026-12-08 --no-broker --dry-run",
+   "last_eval": "2026-12-09",
+   "last_seen": "2026-12-09",
+   "occurrences": 25,
+   "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy superbot_growth --today 2026-12-09 --no-broker --dry-run",
    "self_heal": [],
    "status": "open",
    "suggested_cause": "Opening-auction fills worse than open + 5 bps, or day legs filling away from the open.",
@@ -448,9 +448,18 @@
     "fill_slippage"
    ],
    "tier": "LOG"
+  },
+  {
+   "classification": null,
+   "day": "2026-12-09",
+   "health": "yellow",
+   "open": [
+    "fill_slippage"
+   ],
+   "tier": "LOG"
   }
  ],
- "last_check": "2026-12-08T02:13:46-05:00",
+ "last_check": "2026-12-09T01:00:04-05:00",
  "last_session_checked": "2026-12-07",
  "version": 1
 }
