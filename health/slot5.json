@@ -1,5 +1,5 @@
 {
- "day": "2026-12-08",
+ "day": "2026-12-09",
  "execution": {
   "all": {
    "a4_ok": false,
@@ -92,15 +92,14 @@
   "halt_safe": false,
   "resync": false
  },
- "generated_at": "2026-12-08T02:13:56-05:00",
+ "generated_at": "2026-12-09T01:00:16-05:00",
  "health": "yellow",
  "last_successful_run": {
-  "report": "reports/slot5/2026-12-07.json",
+  "report": "reports/slot5/2026-12-08.json",
   "run_ids": [
-   "47826914925",
-   "47845250729"
+   "48066538725"
   ],
-  "session": "2026-12-07"
+  "session": "2026-12-08"
  },
  "metrics": {
   "fills": {
@@ -123,11 +122,11 @@
    "weighted_bps": 11.666535553272235
   },
   "holdings": {
-   "cash_drag": -0.0017162982156196296,
-   "cash_weight": 0.00828370178438037,
+   "cash_drag": -0.0017005069460395757,
+   "cash_weight": 0.008299493053960424,
    "drift_limit": 0.1,
    "max_drift": {
-    "drift": -0.008672565208908412,
+    "drift": -0.01006576784921731,
     "symbol": "SPY"
    },
    "source": "broker",
@@ -137,18 +136,18 @@
     "SPY": 0.4827817647081255
    },
    "weights": {
-    "BIL": 0.413277853862117,
-    "DBC": 0.10432924719523391,
-    "SPY": 0.4741091994992171
+    "BIL": 0.4140656878730067,
+    "DBC": 0.10491882363339324,
+    "SPY": 0.4727159968589082
    }
   },
   "score_input_psi": "not applicable (no logged score inputs for this strategy)",
   "tracking": {
-   "as_of_report": "2026-12-07",
-   "cumulative_gap": -0.001974770915426749,
-   "days": 24,
-   "gap_change_window": 0.0001452447909807697,
-   "te_annualized": 0.027215702634932913
+   "as_of_report": "2026-12-08",
+   "cumulative_gap": -0.001960453792856698,
+   "days": 25,
+   "gap_change_window": 0.00016781225655082554,
+   "te_annualized": 0.02664433921319024
   },
   "turnover": {
    "fill_date": "2026-12-02",
@@ -157,17 +156,17 @@
    "realized": 0.007222988135627369
   }
  },
- "monitor_run_id": "48008689908",
+ "monitor_run_id": "48240145152",
  "open_alerts": [
   "tracking_gap"
  ],
  "open_alerts_detail": [
   {
-   "consecutive": 5,
-   "detail": "tracking error 2.72%/yr > 2% over 24 days",
+   "consecutive": 6,
+   "detail": "tracking error 2.66%/yr > 2% over 25 days",
    "first_seen": "2026-12-02",
    "id": "tracking_gap",
-   "last_seen": "2026-12-08",
+   "last_seen": "2026-12-09",
    "self_heal": [],
    "tier": "LOG",
    "title": "Paper results drift from the simulator"
@@ -210,16 +209,16 @@
  "today_broker": {
   "cash": 7455.85,
   "day_returns": null,
-  "equity": 900062.58,
-  "last_equity": 903563.45105456,
+  "equity": 898350.05,
+  "last_equity": 898459.53944702,
   "orders": null
  },
  "tracking": {
-  "as_of_report": "2026-12-07",
-  "cumulative_gap": -0.001974770915426749,
-  "days": 24,
-  "gap_change_window": 0.0001452447909807697,
-  "te_annualized": 0.027215702634932913
+  "as_of_report": "2026-12-08",
+  "cumulative_gap": -0.001960453792856698,
+  "days": 25,
+  "gap_change_window": 0.00016781225655082554,
+  "te_annualized": 0.02664433921319024
  },
  "transitions": []
 }
