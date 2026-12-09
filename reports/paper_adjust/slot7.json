@@ -1,27 +1,11 @@
 {
- "as_of": "2026-12-08",
+ "as_of": "2026-12-09",
  "auction": {
-  "auction_orders": 52,
-  "expired": 50,
+  "auction_orders": 54,
+  "expired": 52,
   "expired_partial": 10,
-  "expired_zero_fill": 40,
+  "expired_zero_fill": 42,
   "orders": [
-   {
-    "date": "2026-11-02",
-    "filled": 78.0,
-    "id": "ab-20261102-slot7-c4f84d-IWM-bcls",
-    "qty": 106.0,
-    "symbol": "IWM",
-    "tif": "cls"
-   },
-   {
-    "date": "2026-11-02",
-    "filled": 0.0,
-    "id": "ab-20261102-slot7-c516f6-TLT-bcls",
-    "qty": 365.0,
-    "symbol": "TLT",
-    "tif": "cls"
-   },
    {
     "date": "2026-11-03",
     "filled": 0.0,
@@ -403,6 +387,22 @@
     "filled": 0.0,
     "id": "ab-20261207-slot7-c516f6-TLT-so12041",
     "qty": 232.0,
+    "symbol": "TLT",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-08",
+    "filled": 0.0,
+    "id": "ab-20261208-slot7-c4f84d-IWM-so12071",
+    "qty": 76.0,
+    "symbol": "IWM",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-08",
+    "filled": 0.0,
+    "id": "ab-20261208-slot7-c516f6-TLT-so12071",
+    "qty": 258.0,
     "symbol": "TLT",
     "tif": "opg"
    }
@@ -999,6 +999,26 @@
    "symbol": "TLT",
    "taf": 0.0,
    "total": 0.39
+  },
+  {
+   "date": "2026-12-08",
+   "id": "ab-20261208-slot7-c4f84d-IWM-sm12072",
+   "price": 269.75,
+   "qty": 76.0,
+   "sec": 0.43,
+   "symbol": "IWM",
+   "taf": 0.0,
+   "total": 0.43
+  },
+  {
+   "date": "2026-12-08",
+   "id": "ab-20261208-slot7-c516f6-TLT-sm12072",
+   "price": 80.84,
+   "qty": 258.0,
+   "sec": 0.43,
+   "symbol": "TLT",
+   "taf": 0.0,
+   "total": 0.43
   }
  ],
  "notes": [],
@@ -1203,6 +1223,14 @@
    "fees": 22.98,
    "raw": 99649.71,
    "split_value": 0.0
+  },
+  "2026-12-08": {
+   "adjusted": 99570.89,
+   "ca_adjusted": 99594.73,
+   "dividends": 0,
+   "fees": 23.84,
+   "raw": 99594.73,
+   "split_value": 0.0
   }
  },
  "slot": "slot7",
@@ -1210,14 +1238,14 @@
  "splits": [],
  "strategy": "daylab",
  "totals": {
-  "adjusted_return": -0.00378709,
-  "ca_adjusted_return": -0.00355731,
-  "days": 24,
+  "adjusted_return": -0.00434546,
+  "ca_adjusted_return": -0.00410708,
+  "days": 25,
   "dividends": 0,
   "dividends_unknown": 0,
-  "end": "2026-12-07",
-  "fees": 22.98,
-  "raw_return": -0.00355731,
+  "end": "2026-12-08",
+  "fees": 23.84,
+  "raw_return": -0.00410708,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-11-02"
