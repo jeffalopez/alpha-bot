@@ -1,5 +1,5 @@
 {
- "day": "2026-12-09",
+ "day": "2026-12-10",
  "execution": {
   "all": {
    "a4_ok": false,
@@ -65,7 +65,7 @@
   },
   "line": "24 orders filled on average 41.3 cents per $100 worse than the official open price \u2014 above our 5-cent target; 55 fill(s) more than 25 cents off need a written explanation",
   "line_day": null,
-  "pending": 0
+  "pending": 9
  },
  "fills": {
   "last": [
@@ -110,14 +110,14 @@
   "halt_safe": false,
   "resync": false
  },
- "generated_at": "2026-12-09T01:00:04-05:00",
+ "generated_at": "2026-12-10T04:52:53-05:00",
  "health": "yellow",
  "last_successful_run": {
-  "report": "reports/slot2/2026-12-08.json",
+  "report": "reports/slot2/2026-12-09.json",
   "run_ids": [
-   "48066538725"
+   "48308625892"
   ],
-  "session": "2026-12-08"
+  "session": "2026-12-09"
  },
  "metrics": {
   "fills": {
@@ -158,36 +158,36 @@
    "weighted_bps": 35.10429093028366
   },
   "holdings": {
-   "cash_drag": 0.0010354526346322245,
-   "cash_weight": 0.011035452634632225,
+   "cash_drag": -0.00036493196323695264,
+   "cash_weight": 0.009635068036763159,
    "drift_limit": 0.1,
    "max_drift": {
-    "drift": -0.010347885554667091,
+    "drift": -0.004961586333920798,
     "symbol": "SPY"
    },
    "source": "broker",
    "target": {
-    "AVUV": 0.08387094252225737,
-    "BIL": 0.2520842809095871,
-    "DBC": 0.07282119449001388,
-    "GLD": 0.3396107545113695,
-    "SPY": 0.2516128275667721
+    "AVUV": 0.09420721726560384,
+    "BIL": 0.20032453820480867,
+    "DBC": 0.07253697403720868,
+    "GLD": 0.3503096186955672,
+    "SPY": 0.28262165179681153
    },
    "weights": {
-    "AVUV": 0.08000707118678617,
-    "BIL": 0.24858777833646123,
-    "DBC": 0.07084715333894653,
-    "GLD": 0.3482576042896774,
-    "SPY": 0.24126494201210502
+    "AVUV": 0.09584865311349637,
+    "BIL": 0.19806241734353505,
+    "DBC": 0.07106625480305011,
+    "GLD": 0.3477275417402528,
+    "SPY": 0.27766006546289074
    }
   },
   "score_input_psi": "not applicable (no logged score inputs for this strategy)",
   "tracking": {
-   "as_of_report": "2026-12-08",
-   "cumulative_gap": -0.009089702702656854,
-   "days": 6,
-   "gap_change_window": -0.0016002835532784587,
-   "te_annualized": 0.047825750951484135
+   "as_of_report": "2026-12-09",
+   "cumulative_gap": -0.009108442050767218,
+   "days": 7,
+   "gap_change_window": 7.008552541243329e-05,
+   "te_annualized": 0.0445525593460409
   },
   "turnover": {
    "fill_date": "2026-12-02",
@@ -196,17 +196,17 @@
    "realized": 0.014992460846120256
   }
  },
- "monitor_run_id": "48240145152",
+ "monitor_run_id": "48518982815",
  "open_alerts": [
   "fill_slippage"
  ],
  "open_alerts_detail": [
   {
-   "consecutive": 25,
+   "consecutive": 26,
    "detail": "all-fill weighted shortfall +35.1 bps > 15 (n=100)",
    "first_seen": "2026-11-03",
    "id": "fill_slippage",
-   "last_seen": "2026-12-09",
+   "last_seen": "2026-12-10",
    "self_heal": [],
    "tier": "LOG",
    "title": "Fill prices are worse than the backtest assumes"
@@ -247,18 +247,18 @@
   "session": false
  },
  "today_broker": {
-  "cash": 10823.11,
+  "cash": 9481.13,
   "day_returns": null,
-  "equity": 980758.14,
-  "last_equity": 983112.4383276,
+  "equity": 984023.15,
+  "last_equity": 991628.48346116,
   "orders": null
  },
  "tracking": {
-  "as_of_report": "2026-12-08",
-  "cumulative_gap": -0.009089702702656854,
-  "days": 6,
-  "gap_change_window": -0.0016002835532784587,
-  "te_annualized": 0.047825750951484135
+  "as_of_report": "2026-12-09",
+  "cumulative_gap": -0.009108442050767218,
+  "days": 7,
+  "gap_change_window": 7.008552541243329e-05,
+  "te_annualized": 0.0445525593460409
  },
  "transitions": []
 }
