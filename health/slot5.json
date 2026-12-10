@@ -1,5 +1,5 @@
 {
- "day": "2026-12-09",
+ "day": "2026-12-10",
  "execution": {
   "all": {
    "a4_ok": false,
@@ -65,7 +65,7 @@
   },
   "line": "22 orders filled on average 8.1 cents per $100 worse than the official open price \u2014 above our 5-cent target; 8 fill(s) more than 25 cents off need a written explanation",
   "line_day": null,
-  "pending": 0
+  "pending": 6
  },
  "fills": {
   "last": [
@@ -92,14 +92,14 @@
   "halt_safe": false,
   "resync": false
  },
- "generated_at": "2026-12-09T01:00:16-05:00",
+ "generated_at": "2026-12-10T04:53:00-05:00",
  "health": "yellow",
  "last_successful_run": {
-  "report": "reports/slot5/2026-12-08.json",
+  "report": "reports/slot5/2026-12-09.json",
   "run_ids": [
-   "48066538725"
+   "48308625892"
   ],
-  "session": "2026-12-08"
+  "session": "2026-12-09"
  },
  "metrics": {
   "fills": {
@@ -122,32 +122,32 @@
    "weighted_bps": 11.666535553272235
   },
   "holdings": {
-   "cash_drag": -0.0017005069460395757,
-   "cash_weight": 0.008299493053960424,
+   "cash_drag": -0.0005886494675191364,
+   "cash_weight": 0.009411350532480864,
    "drift_limit": 0.1,
    "max_drift": {
-    "drift": -0.01006576784921731,
+    "drift": -0.0073273222370734414,
     "symbol": "SPY"
    },
    "source": "broker",
    "target": {
-    "BIL": 0.41242406067438786,
-    "DBC": 0.10479417461748662,
-    "SPY": 0.4827817647081255
+    "BIL": 0.34820102994360724,
+    "DBC": 0.10521388239554774,
+    "SPY": 0.546585087660845
    },
    "weights": {
-    "BIL": 0.4140656878730067,
-    "DBC": 0.10491882363339324,
-    "SPY": 0.4727159968589082
+    "BIL": 0.3457232707044045,
+    "DBC": 0.10560761218819197,
+    "SPY": 0.5392577654237716
    }
   },
   "score_input_psi": "not applicable (no logged score inputs for this strategy)",
   "tracking": {
-   "as_of_report": "2026-12-08",
-   "cumulative_gap": -0.001960453792856698,
-   "days": 25,
-   "gap_change_window": 0.00016781225655082554,
-   "te_annualized": 0.02664433921319024
+   "as_of_report": "2026-12-09",
+   "cumulative_gap": -0.001966832472446667,
+   "days": 26,
+   "gap_change_window": 2.988030170469891e-05,
+   "te_annualized": 0.026107354856821755
   },
   "turnover": {
    "fill_date": "2026-12-02",
@@ -156,17 +156,17 @@
    "realized": 0.007222988135627369
   }
  },
- "monitor_run_id": "48240145152",
+ "monitor_run_id": "48518982815",
  "open_alerts": [
   "tracking_gap"
  ],
  "open_alerts_detail": [
   {
-   "consecutive": 6,
-   "detail": "tracking error 2.66%/yr > 2% over 25 days",
+   "consecutive": 7,
+   "detail": "tracking error 2.61%/yr > 2% over 26 days",
    "first_seen": "2026-12-02",
    "id": "tracking_gap",
-   "last_seen": "2026-12-09",
+   "last_seen": "2026-12-10",
    "self_heal": [],
    "tier": "LOG",
    "title": "Paper results drift from the simulator"
@@ -207,18 +207,18 @@
   "session": false
  },
  "today_broker": {
-  "cash": 7455.85,
+  "cash": 8453.57,
   "day_returns": null,
-  "equity": 898350.05,
-  "last_equity": 898459.53944702,
+  "equity": 898231.34,
+  "last_equity": 901528.48879477,
   "orders": null
  },
  "tracking": {
-  "as_of_report": "2026-12-08",
-  "cumulative_gap": -0.001960453792856698,
-  "days": 25,
-  "gap_change_window": 0.00016781225655082554,
-  "te_annualized": 0.02664433921319024
+  "as_of_report": "2026-12-09",
+  "cumulative_gap": -0.001966832472446667,
+  "days": 26,
+  "gap_change_window": 2.988030170469891e-05,
+  "te_annualized": 0.026107354856821755
  },
  "transitions": []
 }
