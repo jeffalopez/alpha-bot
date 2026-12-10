@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-12-09T08:08:45-05:00",
+ "generated_at": "2026-12-10T08:08:36-05:00",
  "kind": "strategy",
- "last_decision_date": "2026-12-08",
+ "last_decision_date": "2026-12-09",
  "last_target": {
   "decision_date": "2026-11-19",
   "fill_date": "2026-11-20",
@@ -11,22 +11,22 @@
   }
  },
  "metrics": {
-  "days": 24,
-  "equity": 94456.51881299308,
-  "excess_vs_spy": -0.015678730475491176,
+  "days": 25,
+  "equity": 94480.41996129305,
+  "excess_vs_spy": -0.0159567203844182,
   "first": "2026-11-03",
-  "last": "2026-12-08",
+  "last": "2026-12-09",
   "max_drawdown": -0.0756224215129353,
-  "return": -0.05543481187006927,
-  "sharpe": -3.0552547079773014,
+  "return": -0.055195800387069505,
+  "sharpe": -2.97958087731614,
   "spy_max_drawdown": -0.10041600918089233,
-  "spy_return": -0.03975608139457809,
-  "vol_annualized": 0.19002464713040243
+  "spy_return": -0.039239080002651305,
+  "vol_annualized": 0.18620072530315424
  },
  "name": "fed_dial_b1",
  "start": "2026-11-03",
  "strategy": "spy_voltarget_fed",
- "through": "2026-12-08",
+ "through": "2026-12-09",
  "trades": 4,
  "waiting": null
 }

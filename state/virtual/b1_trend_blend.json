@@ -73,7 +73,7 @@
  ],
  "initial_equity": 100000.0,
  "inputs": [],
- "last_decision_date": "2026-12-08",
+ "last_decision_date": "2026-12-09",
  "last_target": {
   "decision_date": "2026-12-08",
   "fill_date": "2026-12-09",
@@ -100,7 +100,7 @@
   "DBC",
   "BIL"
  ],
- "through": "2026-12-08",
+ "through": "2026-12-09",
  "version": 1,
  "waiting": null
 }

@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-12-09T08:08:20-05:00",
+ "generated_at": "2026-12-10T08:08:18-05:00",
  "kind": "strategy",
- "last_decision_date": "2026-12-08",
+ "last_decision_date": "2026-12-09",
  "last_target": {
   "decision_date": "2026-11-20",
   "fill_date": "2026-11-23",
@@ -11,22 +11,22 @@
   }
  },
  "metrics": {
-  "days": 26,
-  "equity": 96365.68527207036,
-  "excess_vs_spy": 0.005153703406142629,
+  "days": 27,
+  "equity": 96391.02317176036,
+  "excess_vs_spy": 0.004891018252298984,
   "first": "2026-10-30",
-  "last": "2026-12-08",
+  "last": "2026-12-09",
   "max_drawdown": -0.06826614013154853,
-  "return": -0.03634314727929644,
-  "sharpe": -1.7971966729117115,
+  "return": -0.036089768282396406,
+  "sharpe": -1.7511029709437878,
   "spy_max_drawdown": -0.10041600918089233,
-  "spy_return": -0.04149685068543907,
-  "vol_annualized": 0.18977151346660207
+  "spy_return": -0.04098078653469539,
+  "vol_annualized": 0.1861517845189696
  },
  "name": "spy_carver",
  "start": "2026-10-30",
  "strategy": "spy_carver",
- "through": "2026-12-08",
+ "through": "2026-12-09",
  "trades": 4,
  "waiting": null
 }
