@@ -1,5 +1,5 @@
 {
- "as_of": "2026-12-09",
+ "as_of": "2026-12-10",
  "auction": {
   "auction_orders": 195,
   "expired": 188,
@@ -624,6 +624,14 @@
    "per_share": 0.88,
    "qty": 57.0,
    "symbol": "NTRS"
+  },
+  {
+   "amount": 164.96,
+   "ex_date": "2026-12-08",
+   "holdings_source": "broker snapshot after the close",
+   "per_share": 1.031,
+   "qty": 160.0,
+   "symbol": "E"
   }
  ],
  "fees": [
@@ -1080,6 +1088,14 @@
    "fees": 3.69,
    "raw": 1004672.36,
    "split_value": 0.0
+  },
+  "2026-12-08": {
+   "adjusted": 1013252.05,
+   "ca_adjusted": 1013255.74,
+   "dividends": 1795.47,
+   "fees": 3.69,
+   "raw": 1011460.27,
+   "split_value": 0.0
   }
  },
  "slot": "slot6",
@@ -1087,14 +1103,14 @@
  "splits": [],
  "strategy": "smallmid_composite",
  "totals": {
-  "adjusted_return": 0.00629919,
-  "ca_adjusted_return": 0.00630288,
-  "days": 24,
-  "dividends": 1630.51,
+  "adjusted_return": 0.01325205,
+  "ca_adjusted_return": 0.01325574,
+  "days": 25,
+  "dividends": 1795.47,
   "dividends_unknown": 0,
-  "end": "2026-12-07",
+  "end": "2026-12-08",
   "fees": 3.69,
-  "raw_return": 0.00467236,
+  "raw_return": 0.01146027,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-10-30"

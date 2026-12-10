@@ -1,5 +1,5 @@
 {
- "as_of": "2026-12-09",
+ "as_of": "2026-12-10",
  "auction": {
   "auction_orders": 8,
   "expired": 6,
@@ -56,7 +56,16 @@
    }
   ]
  },
- "dividends": [],
+ "dividends": [
+  {
+   "amount": 152.96,
+   "ex_date": "2026-12-01",
+   "holdings_source": "broker snapshot after the close",
+   "per_share": 0.297,
+   "qty": 515.006427,
+   "symbol": "BIL"
+  }
+ ],
  "fees": [
   {
    "date": "2026-11-06",
@@ -301,43 +310,51 @@
    "split_value": 0.0
   },
   "2026-12-01": {
-   "adjusted": 96649.99,
-   "ca_adjusted": 96650.94,
-   "dividends": 0,
+   "adjusted": 96802.95,
+   "ca_adjusted": 96803.9,
+   "dividends": 152.96,
    "fees": 0.95,
    "raw": 96650.94,
    "split_value": 0.0
   },
   "2026-12-02": {
-   "adjusted": 96637.48,
-   "ca_adjusted": 96638.43,
-   "dividends": 0,
+   "adjusted": 96790.44,
+   "ca_adjusted": 96791.39,
+   "dividends": 152.96,
    "fees": 0.95,
    "raw": 96638.43,
    "split_value": 0.0
   },
   "2026-12-03": {
-   "adjusted": 96668.85,
-   "ca_adjusted": 96669.8,
-   "dividends": 0,
+   "adjusted": 96821.81,
+   "ca_adjusted": 96822.76,
+   "dividends": 152.96,
    "fees": 0.95,
    "raw": 96669.8,
    "split_value": 0.0
   },
   "2026-12-04": {
-   "adjusted": 95953.65,
-   "ca_adjusted": 95954.6,
-   "dividends": 0,
+   "adjusted": 96106.61,
+   "ca_adjusted": 96107.56,
+   "dividends": 152.96,
    "fees": 0.95,
    "raw": 95954.6,
    "split_value": 0.0
   },
   "2026-12-07": {
-   "adjusted": 95501.99,
-   "ca_adjusted": 95502.94,
-   "dividends": 0,
+   "adjusted": 95654.95,
+   "ca_adjusted": 95655.9,
+   "dividends": 152.96,
    "fees": 0.95,
    "raw": 95502.94,
+   "split_value": 0.0
+  },
+  "2026-12-08": {
+   "adjusted": 95872.05,
+   "ca_adjusted": 95873.0,
+   "dividends": 152.96,
+   "fees": 0.95,
+   "raw": 95720.04,
    "split_value": 0.0
   }
  },
@@ -346,14 +363,14 @@
  "splits": [],
  "strategy": "spy_voltarget",
  "totals": {
-  "adjusted_return": -0.0449801,
-  "ca_adjusted_return": -0.0449706,
-  "days": 25,
-  "dividends": 0,
+  "adjusted_return": -0.0412795,
+  "ca_adjusted_return": -0.04127,
+  "days": 26,
+  "dividends": 152.96,
   "dividends_unknown": 0,
-  "end": "2026-12-07",
+  "end": "2026-12-08",
   "fees": 0.95,
-  "raw_return": -0.0449706,
+  "raw_return": -0.0427996,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-10-30"

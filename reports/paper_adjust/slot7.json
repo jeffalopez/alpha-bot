@@ -1,27 +1,11 @@
 {
- "as_of": "2026-12-09",
+ "as_of": "2026-12-10",
  "auction": {
-  "auction_orders": 54,
-  "expired": 52,
+  "auction_orders": 56,
+  "expired": 54,
   "expired_partial": 10,
-  "expired_zero_fill": 42,
+  "expired_zero_fill": 44,
   "orders": [
-   {
-    "date": "2026-11-03",
-    "filled": 0.0,
-    "id": "ab-20261103-slot7-c4f84d-IWM-so11021",
-    "qty": 78.0,
-    "symbol": "IWM",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-11-04",
-    "filled": 0.0,
-    "id": "ab-20261104-slot7-c4f84d-IWM-so11031",
-    "qty": 106.0,
-    "symbol": "IWM",
-    "tif": "opg"
-   },
    {
     "date": "2026-11-04",
     "filled": 0.0,
@@ -405,10 +389,35 @@
     "qty": 258.0,
     "symbol": "TLT",
     "tif": "opg"
+   },
+   {
+    "date": "2026-12-09",
+    "filled": 0.0,
+    "id": "ab-20261209-slot7-c4f84d-IWM-so12081",
+    "qty": 100.0,
+    "symbol": "IWM",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-09",
+    "filled": 0.0,
+    "id": "ab-20261209-slot7-c516f6-TLT-so12081",
+    "qty": 338.0,
+    "symbol": "TLT",
+    "tif": "opg"
    }
   ]
  },
- "dividends": [],
+ "dividends": [
+  {
+   "amount": 118.62,
+   "ex_date": "2026-12-01",
+   "holdings_source": "implied by the fills",
+   "per_share": 0.325,
+   "qty": 365.0,
+   "symbol": "TLT"
+  }
+ ],
  "fees": [
   {
    "date": "2026-11-03",
@@ -1019,6 +1028,26 @@
    "symbol": "TLT",
    "taf": 0.0,
    "total": 0.43
+  },
+  {
+   "date": "2026-12-09",
+   "id": "ab-20261209-slot7-c4f84d-IWM-sm12082",
+   "price": 271.863299,
+   "qty": 100.0,
+   "sec": 0.57,
+   "symbol": "IWM",
+   "taf": 0.0,
+   "total": 0.57
+  },
+  {
+   "date": "2026-12-09",
+   "id": "ab-20261209-slot7-c516f6-TLT-sm12082",
+   "price": 80.698698,
+   "qty": 338.0,
+   "sec": 0.57,
+   "symbol": "TLT",
+   "taf": 0.0,
+   "total": 0.57
   }
  ],
  "notes": [],
@@ -1185,51 +1214,59 @@
    "split_value": 0.0
   },
   "2026-12-01": {
-   "adjusted": 100151.61,
-   "ca_adjusted": 100170.61,
-   "dividends": 0,
+   "adjusted": 100270.23,
+   "ca_adjusted": 100289.23,
+   "dividends": 118.62,
    "fees": 19.0,
    "raw": 100170.61,
    "split_value": 0.0
   },
   "2026-12-02": {
-   "adjusted": 100112.05,
-   "ca_adjusted": 100131.85,
-   "dividends": 0,
+   "adjusted": 100230.67,
+   "ca_adjusted": 100250.47,
+   "dividends": 118.62,
    "fees": 19.8,
    "raw": 100131.85,
    "split_value": 0.0
   },
   "2026-12-03": {
-   "adjusted": 99738.25,
-   "ca_adjusted": 99759.24,
-   "dividends": 0,
+   "adjusted": 99856.87,
+   "ca_adjusted": 99877.86,
+   "dividends": 118.62,
    "fees": 20.99,
    "raw": 99759.24,
    "split_value": 0.0
   },
   "2026-12-04": {
-   "adjusted": 99950.91,
-   "ca_adjusted": 99972.74,
-   "dividends": 0,
+   "adjusted": 100069.53,
+   "ca_adjusted": 100091.36,
+   "dividends": 118.62,
    "fees": 21.83,
    "raw": 99972.74,
    "split_value": 0.0
   },
   "2026-12-07": {
-   "adjusted": 99626.73,
-   "ca_adjusted": 99649.71,
-   "dividends": 0,
+   "adjusted": 99745.35,
+   "ca_adjusted": 99768.33,
+   "dividends": 118.62,
    "fees": 22.98,
    "raw": 99649.71,
    "split_value": 0.0
   },
   "2026-12-08": {
-   "adjusted": 99570.89,
-   "ca_adjusted": 99594.73,
-   "dividends": 0,
+   "adjusted": 99689.51,
+   "ca_adjusted": 99713.35,
+   "dividends": 118.62,
    "fees": 23.84,
    "raw": 99594.73,
+   "split_value": 0.0
+  },
+  "2026-12-09": {
+   "adjusted": 99930.91,
+   "ca_adjusted": 99955.89,
+   "dividends": 118.62,
+   "fees": 24.98,
+   "raw": 99837.27,
    "split_value": 0.0
   }
  },
@@ -1238,14 +1275,14 @@
  "splits": [],
  "strategy": "daylab",
  "totals": {
-  "adjusted_return": -0.00434546,
-  "ca_adjusted_return": -0.00410708,
-  "days": 25,
-  "dividends": 0,
+  "adjusted_return": -0.00074546,
+  "ca_adjusted_return": -0.00049567,
+  "days": 26,
+  "dividends": 118.62,
   "dividends_unknown": 0,
-  "end": "2026-12-08",
-  "fees": 23.84,
-  "raw_return": -0.00410708,
+  "end": "2026-12-09",
+  "fees": 24.98,
+  "raw_return": -0.00168181,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-11-02"
