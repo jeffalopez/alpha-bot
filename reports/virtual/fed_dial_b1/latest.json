@@ -1,32 +1,32 @@
 {
- "generated_at": "2026-12-10T08:08:36-05:00",
+ "generated_at": "2026-12-11T01:14:04-05:00",
  "kind": "strategy",
- "last_decision_date": "2026-12-09",
+ "last_decision_date": "2026-12-10",
  "last_target": {
-  "decision_date": "2026-11-19",
-  "fill_date": "2026-11-20",
+  "decision_date": "2026-12-10",
+  "fill_date": "2026-12-11",
   "weights": {
-   "BIL": 0.6588986021735422,
-   "SPY": 0.34110139782645776
+   "BIL": 0.5373507535270566,
+   "SPY": 0.46264924647294337
   }
  },
  "metrics": {
-  "days": 25,
-  "equity": 94480.41996129305,
-  "excess_vs_spy": -0.0159567203844182,
+  "days": 26,
+  "equity": 93552.23505347306,
+  "excess_vs_spy": 0.0029313781744204626,
   "first": "2026-11-03",
-  "last": "2026-12-09",
+  "last": "2026-12-10",
   "max_drawdown": -0.0756224215129353,
-  "return": -0.055195800387069505,
-  "sharpe": -2.97958087731614,
+  "return": -0.06447764946526935,
+  "sharpe": -3.4171909203725304,
   "spy_max_drawdown": -0.10041600918089233,
-  "spy_return": -0.039239080002651305,
-  "vol_annualized": 0.18620072530315424
+  "spy_return": -0.06740902763968981,
+  "vol_annualized": 0.18397562496827538
  },
  "name": "fed_dial_b1",
  "start": "2026-11-03",
  "strategy": "spy_voltarget_fed",
- "through": "2026-12-09",
- "trades": 4,
+ "through": "2026-12-10",
+ "trades": 5,
  "waiting": null
 }

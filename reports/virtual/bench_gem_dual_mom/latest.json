@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-12-10T08:08:36-05:00",
+ "generated_at": "2026-12-11T01:14:04-05:00",
  "kind": "strategy",
- "last_decision_date": "2026-12-09",
+ "last_decision_date": "2026-12-10",
  "last_target": {
   "decision_date": "2026-11-30",
   "fill_date": "2026-12-01",
@@ -10,22 +10,22 @@
   }
  },
  "metrics": {
-  "days": 7,
-  "equity": 100640.89022652294,
-  "excess_vs_spy": 0.017556094318932347,
+  "days": 8,
+  "equity": 97409.27640042295,
+  "excess_vs_spy": 0.014233570640697302,
   "first": "2026-11-30",
-  "last": "2026-12-09",
-  "max_drawdown": -0.004758177098020067,
-  "return": 0.006408902265229388,
+  "last": "2026-12-10",
+  "max_drawdown": -0.034084084926633396,
+  "return": -0.025907235995770495,
   "sharpe": null,
-  "spy_max_drawdown": -0.02440542222462727,
-  "spy_return": -0.011147192053702959,
-  "vol_annualized": 0.0630484149637634
+  "spy_max_drawdown": -0.048269704266890257,
+  "spy_return": -0.040140806636467796,
+  "vol_annualized": 0.19435385686016401
  },
  "name": "bench_gem_dual_mom",
  "start": "2026-11-30",
  "strategy": "gem_dual_mom",
- "through": "2026-12-09",
+ "through": "2026-12-10",
  "trades": 1,
  "waiting": null
 }

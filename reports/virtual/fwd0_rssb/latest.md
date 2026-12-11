@@ -2,15 +2,15 @@
 
 - Started at the close of **2026-10-30** with $100,000 of virtual cash; fills at the next open with 5 bps slippage; no broker account.
 - Params: `{"rebalance": "never", "weights": {"RSSB": 1.0}}` · symbols RSSB
-- Data through 2026-12-09; last decision close 2026-12-09
+- Data through 2026-12-10; last decision close 2026-12-10
 
 | | Strategy | SPY |
 |---|---:|---:|
-| Return since start | -4.10% | -4.10% |
+| Return since start | -6.81% | -6.91% |
 | Worst drop from a high | -10.13% | -10.04% |
-| Volatility (annualized) | +24.75% | |
+| Volatility (annualized) | +25.58% | |
 
-Trading days simulated: 27.
+Trading days simulated: 28.
 
 ## Current target (decided 2026-10-30, filled 2026-11-02)
 
