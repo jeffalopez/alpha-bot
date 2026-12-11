@@ -1,38 +1,44 @@
 {
- "entry_status": "before_window",
- "equity": 102164.66,
- "events": [],
+ "equity": 102146.52,
+ "events": [
+  {
+   "at": "2026-12-11T09:43:56-05:00",
+   "kind": "opg_partial_exit",
+   "level": "info",
+   "msg": "1 lot(s) partly filled in the opening auction of 2026-12-11; selling the rest at market"
+  }
+ ],
  "measured": 0,
  "mode": "execute",
- "now": "2026-12-11T08:06:53-05:00",
+ "now": "2026-12-11T09:43:55-05:00",
  "orders": [
   {
-   "cid": "ab-20261211-slot4-c028b6-QQQ-so12101",
+   "cid": "ab-20261211-slot4-c028b6-QQQ-sm12102",
    "fill_px": null,
    "filled_at": null,
    "filled_qty": 0.0,
    "kind": "exit",
-   "late": false,
+   "late": true,
    "lot": "ab-20261210-slot4-c028b6-QQQ-bcls",
-   "order_id": "38d47446-f81b-4aad-9864-6274d5c067b8",
-   "qty": 46.0,
+   "order_id": "ad6bb1c8-b4f2-40b5-af66-0478b036608f",
+   "qty": 40.0,
    "session": "2026-12-11",
    "side": "sell",
    "sleeve": "l2_qqq",
-   "status": "new",
+   "status": "accepted",
    "submitted": true,
-   "submitted_at": "2026-12-11T08:06:54-05:00",
+   "submitted_at": "2026-12-11T09:43:56-05:00",
    "symbol": "QQQ",
-   "tif": "opg"
+   "tif": "day"
   }
  ],
- "phase": "auto",
+ "phase": "repair",
  "reconciliation": {
   "broker": {
-   "QQQ": 46.0
+   "QQQ": 40.0
   },
   "expected": {
-   "QQQ": 46.0
+   "QQQ": 40.0
   },
   "mismatch": {}
  },
