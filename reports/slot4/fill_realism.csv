@@ -98,3 +98,4 @@ session,sleeve,symbol,kind,side,tif,late,qty,filled_qty,fill_px,filled_at,auctio
 2026-12-10,l2_qqq,QQQ,exit,sell,day,True,42.0,42.0,655.73,2026-12-10T14:43:48.523549+00:00,open,646.71,139.475189806868,-139.475189806868,1.0,ab-20261210-slot4-c028b6-QQQ-sm12092,day,
 2026-12-10,l2_qqq,QQQ,entry,buy,day,,46.0,46.0,635.08,2026-12-10T20:50:08.511982+00:00,close,632.6,39.20328801770401,39.20328801770401,1.0,ab-20261210-slot4-c028b6-QQQ-bcls,day_limit_late,638.16
 2026-12-11,l2_qqq,QQQ,exit,sell,opg,False,46.0,6.0,634.3,2026-12-11T14:30:26.121768+00:00,,,,,1.0,ab-20261211-slot4-c028b6-QQQ-so12101,opg,
+2026-12-11,l2_qqq,QQQ,exit,sell,day,True,40.0,40.0,633.01775,2026-12-11T14:43:59.247215+00:00,,,,,1.0,ab-20261211-slot4-c028b6-QQQ-sm12102,day,
