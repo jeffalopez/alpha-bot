@@ -4,54 +4,43 @@
    "check": "fill_slippage",
    "clean_checks": 0,
    "clear_after": 1,
-   "consecutive": 26,
-   "detail": "all-fill weighted shortfall +35.1 bps > 15 (n=100)",
+   "consecutive": 27,
+   "detail": "all-fill weighted shortfall +34.5 bps > 15 (n=104)",
    "evidence": {
     "fills": {
      "last": [
       {
-       "qty": 0.76796,
+       "qty": 113.083825,
        "side": "buy",
-       "slippage_bps": 0.8753692964225124,
+       "slippage_bps": 36.91620879120894,
+       "symbol": "AVUV"
+      },
+      {
+       "qty": 0.963815,
+       "side": "sell",
+       "slippage_bps": -0.21867483052773196,
        "symbol": "BIL"
       },
       {
-       "qty": 81.932791,
-       "side": "buy",
-       "slippage_bps": 1.0942116205270302,
+       "qty": 534.000001,
+       "side": "sell",
+       "slippage_bps": -0.0,
        "symbol": "BIL"
       },
       {
-       "qty": 0.200484,
+       "qty": 51.046636,
        "side": "buy",
-       "slippage_bps": 0.20961535582175728,
-       "symbol": "GLD"
-      },
-      {
-       "qty": 13.974971,
-       "side": "buy",
-       "slippage_bps": 10.074443396368427,
-       "symbol": "GLD"
-      },
-      {
-       "qty": 7.0,
-       "side": "buy",
-       "slippage_bps": 2.844779829014321,
-       "symbol": "GLD"
+       "slippage_bps": 49.15399739691351,
+       "symbol": "SPY"
       }
      ],
-     "last_day": "2026-12-02",
-     "n": 100,
-     "weighted_bps": 35.10429093028366
+     "last_day": "2026-12-09",
+     "n": 104,
+     "weighted_bps": 34.54703932608006
     }
    },
    "first_seen": "2026-11-03",
    "history": [
-    {
-     "day": "2026-11-11",
-     "detail": "CLX buy -77.1 bps on 2026-11-05; CRL buy -159.3 bps on 2026-11-05; MRNA buy -356.2 bps on 2026-11-05; RBLX buy -318.7 bps on 2026-11-05; TSLA buy -662.1 bps on 2026-11-05",
-     "tier": "LOG"
-    },
     {
      "day": "2026-11-12",
      "detail": "CLX buy -77.1 bps on 2026-11-05; CRL buy -159.3 bps on 2026-11-05; MRNA buy -356.2 bps on 2026-11-05; RBLX buy -318.7 bps on 2026-11-05; TSLA buy -662.1 bps on 2026-11-05",
@@ -146,13 +135,18 @@
      "day": "2026-12-10",
      "detail": "all-fill weighted shortfall +35.1 bps > 15 (n=100)",
      "tier": "LOG"
+    },
+    {
+     "day": "2026-12-11",
+     "detail": "all-fill weighted shortfall +34.5 bps > 15 (n=104)",
+     "tier": "LOG"
     }
    ],
    "id": "fill_slippage",
-   "last_eval": "2026-12-10",
-   "last_seen": "2026-12-10",
-   "occurrences": 26,
-   "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy superbot_growth --today 2026-12-10 --no-broker --dry-run",
+   "last_eval": "2026-12-11",
+   "last_seen": "2026-12-11",
+   "occurrences": 27,
+   "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy superbot_growth --today 2026-12-11 --no-broker --dry-run",
    "self_heal": [],
    "status": "open",
    "suggested_cause": "Opening-auction fills worse than open + 5 bps, or day legs filling away from the open.",
@@ -466,9 +460,18 @@
     "fill_slippage"
    ],
    "tier": "LOG"
+  },
+  {
+   "classification": null,
+   "day": "2026-12-11",
+   "health": "yellow",
+   "open": [
+    "fill_slippage"
+   ],
+   "tier": "LOG"
   }
  ],
- "last_check": "2026-12-10T04:52:53-05:00",
+ "last_check": "2026-12-11T06:01:12-05:00",
  "last_session_checked": "2026-12-07",
  "version": 1
 }
