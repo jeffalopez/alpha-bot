@@ -1,19 +1,11 @@
 {
- "as_of": "2026-12-10",
+ "as_of": "2026-12-11",
  "auction": {
-  "auction_orders": 56,
-  "expired": 54,
+  "auction_orders": 58,
+  "expired": 55,
   "expired_partial": 10,
-  "expired_zero_fill": 44,
+  "expired_zero_fill": 45,
   "orders": [
-   {
-    "date": "2026-11-04",
-    "filled": 0.0,
-    "id": "ab-20261104-slot7-c516f6-TLT-so11031",
-    "qty": 367.0,
-    "symbol": "TLT",
-    "tif": "opg"
-   },
    {
     "date": "2026-11-05",
     "filled": 0.0,
@@ -403,6 +395,14 @@
     "filled": 0.0,
     "id": "ab-20261209-slot7-c516f6-TLT-so12081",
     "qty": 338.0,
+    "symbol": "TLT",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-10",
+    "filled": 0.0,
+    "id": "ab-20261210-slot7-c516f6-TLT-so12091",
+    "qty": 260.0,
     "symbol": "TLT",
     "tif": "opg"
    }
@@ -1048,6 +1048,26 @@
    "symbol": "TLT",
    "taf": 0.0,
    "total": 0.57
+  },
+  {
+   "date": "2026-12-10",
+   "id": "ab-20261210-slot7-c4f84d-IWM-so12091",
+   "price": 270.2,
+   "qty": 78.0,
+   "sec": 0.44,
+   "symbol": "IWM",
+   "taf": 0.0,
+   "total": 0.44
+  },
+  {
+   "date": "2026-12-10",
+   "id": "ab-20261210-slot7-c516f6-TLT-sm12092",
+   "price": 80.980384,
+   "qty": 260.0,
+   "sec": 0.44,
+   "symbol": "TLT",
+   "taf": 0.0,
+   "total": 0.44
   }
  ],
  "notes": [],
@@ -1268,6 +1288,14 @@
    "fees": 24.98,
    "raw": 99837.27,
    "split_value": 0.0
+  },
+  "2026-12-10": {
+   "adjusted": 99807.7,
+   "ca_adjusted": 99833.56,
+   "dividends": 118.62,
+   "fees": 25.86,
+   "raw": 99714.94,
+   "split_value": 0.0
   }
  },
  "slot": "slot7",
@@ -1275,14 +1303,14 @@
  "splits": [],
  "strategy": "daylab",
  "totals": {
-  "adjusted_return": -0.00074546,
-  "ca_adjusted_return": -0.00049567,
-  "days": 26,
+  "adjusted_return": -0.00197749,
+  "ca_adjusted_return": -0.00171891,
+  "days": 27,
   "dividends": 118.62,
   "dividends_unknown": 0,
-  "end": "2026-12-09",
-  "fees": 24.98,
-  "raw_return": -0.00168181,
+  "end": "2026-12-10",
+  "fees": 25.86,
+  "raw_return": -0.00290504,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-11-02"
