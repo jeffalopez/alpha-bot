@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-12-11T01:13:48-05:00",
+ "generated_at": "2026-12-12T01:12:59-05:00",
  "kind": "strategy",
- "last_decision_date": "2026-12-10",
+ "last_decision_date": "2026-12-11",
  "last_target": {
   "decision_date": "2026-12-08",
   "fill_date": "2026-12-09",
@@ -11,22 +11,22 @@
   }
  },
  "metrics": {
-  "days": 28,
-  "equity": 94034.9546489226,
-  "excess_vs_spy": 0.009449213032390213,
+  "days": 29,
+  "equity": 94227.41546450261,
+  "excess_vs_spy": 0.00900521906041818,
   "first": "2026-10-30",
-  "last": "2026-12-10",
+  "last": "2026-12-11",
   "max_drawdown": -0.0804110033474581,
-  "return": -0.059650453510773915,
-  "sharpe": -2.4576660477039756,
+  "return": -0.057725845354973826,
+  "sharpe": -2.3286517659412547,
   "spy_max_drawdown": -0.10041600918089233,
-  "spy_return": -0.06909966654316413,
-  "vol_annualized": 0.2157897379208247
+  "spy_return": -0.066731064415392,
+  "vol_annualized": 0.21225435908336346
  },
  "name": "b1_shy",
  "start": "2026-10-30",
  "strategy": "spy_voltarget",
- "through": "2026-12-10",
+ "through": "2026-12-11",
  "trades": 5,
  "waiting": null
 }
