@@ -22,6 +22,12 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 
 ## 📌 Decisions made
 
+- 2026-12-13: Jeff's Claude usage resets Sunday 12:00 PT and usually runs out by Friday. New agent-owned routines run the
+  weekly review (Sun 20:30 UTC) and weekly scout (Sun 21:30 UTC) right after the reset, on the Mac, with a dedupe step
+  (stop if that week's review/scout already exists). The old Friday review and Sunday-07:00 scout routines can't be
+  edited by agents and stay as they are (they rarely have usage). Trading-start helpers stay on: GitHub crons now fire
+  10–17 h late, so they and the Mac are the two dispatch paths.
+
 - 2026-12-13: Weekly review (catch-up for 12-11, research/reviews/weekly_2026-12-11.md). Fixed 3 ops bugs: (1) a 01:12 ET
   "outside the OPG window" no-op from a 17 h-late GitHub cron counted as evidence, so Fri 12-11 went untraded (no twin
   decision that day); (2) a pre-close monitor health file counted as "monitor ran", so nothing was evaluated after
