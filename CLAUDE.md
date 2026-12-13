@@ -152,6 +152,11 @@ Add items that need Jeff's input to *Needs Jeff* in ISSUES.md, then ask him.
 - **Strategies:** subclass `strategies.base.Strategy`, set a `timeframe`, return target
   weights, and register with `@register`. Each strategy goes through backtest → paper →
   live separately, and Jeff signs off at each stage.
+- **Cloud routines land their own docs** (Jeff, 2026-12-13: "it should be automatic"). A cloud session can push only
+  its `claude/*` branch, so after the push open a PR to `main` (`gh api repos/jeffalopez/alpha-bot/pulls`) and merge it
+  yourself (`merge_method=merge`) when every changed file is `*.md` or under `research/` or `docs/` (never `src/`,
+  `scripts/`, `config/`, `.github/`, `.githooks/` or `CLAUDE.md`) and `mergeable_state` is `clean`. Otherwise leave it
+  open and say so in the run's notification. If a web source's host is blocked, name it in the notification.
 - Small, focused commits in Conventional Commit style (`feat:`, `fix:`, `docs:`,
   `test:`, `chore:`).
 - Strategy logic must be deterministic and testable without network access. Inject data

@@ -22,6 +22,10 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 
 ## 📌 Decisions made
 
+- 2026-12-13: Jeff approved: cloud routines open and merge their own PR to `main` when it changes only docs/research
+  files and GitHub reports it clean (CLAUDE.md §7). Scout #2 merged as PR #47. Jeff is widening the cloud environment's
+  network access so scouts can read paper sites (lehigh.edu, dspace.mit.edu were blocked).
+
 - 2026-12-13: Weekly research scout #2 (scheduled run; risk/allocation again after the morning catch-up): cloud network
   policy blocked the paper PDFs (lehigh.edu, dspace.mit.edu), so all 5 items are C: downside-vol scaling (backlog: read
   first), stop-loss rules and SMA leverage rotation (nothing new), 18f-4 2× stance, Carver's book out. No drafts.
@@ -188,11 +192,6 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 
 - 2026-11-22: **Daily research engineer paused until the May 2027 exam** (inbox `- PAUSED:` line) to save Claude usage;
   its queue has nothing to run under the no-new-modules decision. AI analyst/Fed reader, weekly review and scout keep running.
-
-- 2026-11-22: **Weekly review 11-20 (catch-up) + fix** (maintenance): [review](research/reviews/weekly_2026-11-20.md);
-  all 7 open alerts LOG and explained (no code cause). Fixed: report `paper_return` used the pre-open extended-hours
-  `acct.equity` vs a close-to-close SPY return (11-20 leaderboard ~0.8 pp low; control noise −0.64%, not −1.46%);
-  now `last_equity` (`execution/live.py`, test in `tests/test_preopen_price_time.py`). Report-only; ships next release.
 
 Newest first, one line each; the full text is behind each [full] link. 2026-11-01 decisions: rolled to [Nov 2026][h11] on 2026-11-14.
 
