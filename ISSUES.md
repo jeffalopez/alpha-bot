@@ -23,9 +23,9 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 ## 📌 Decisions made
 
 - 2026-12-13: Jeff's Claude usage resets Sunday 12:00 PT and usually runs out by Friday. Jeff moved the cloud routines:
-  weekly review → Sun 12:30 PT, weekly scout → Sun 13:30 PT (CRON_TZ=America/Los_Angeles); Claude's temporary Mac copies
-  deleted. Mac-free. Trading-start helpers stay on (GitHub crons fire 10–17 h late). If the reset is 13:00 in summer
-  (PDT), move the review to 13:30 PT before 2027-03-14.
+  weekly review → Sun 13:30 PT, weekly scout → Sun 14:30 PT (CRON_TZ=America/Los_Angeles): after the reset all year
+  (reset is fixed in UTC: 12:00 PST / 13:00 PDT). Claude's temporary Mac copies deleted; Mac-free. Trading-start
+  helpers stay on (GitHub crons fire 10–17 h late).
 
 - 2026-12-13: Weekly review (catch-up for 12-11, research/reviews/weekly_2026-12-11.md). Fixed 3 ops bugs: (1) a 01:12 ET
   "outside the OPG window" no-op from a 17 h-late GitHub cron counted as evidence, so Fri 12-11 went untraded (no twin
