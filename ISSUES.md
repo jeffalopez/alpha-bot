@@ -336,6 +336,9 @@ both); README.md rewritten for current status and how Jeff interacts; docs/BACKL
 2026-11-30: thorough hunt: full suite thorough (2754 ✅), hypothesis seeds 1–10, order variations; +3 property suites.
 2026-12-04: weekly maintenance + account review ([review](research/reviews/weekly_2026-12-04.md)); slot2 post-switch review and
 shadow-TE review done (backlog items closed); stale *Needs Claude review* items cleared; ruff + pytest (2837) green.
+2026-12-13: regular Sunday weekly review ([review](research/reviews/weekly_2026-12-13.md)): no new session since the
+12-11 catch-up written the same day (data still ends at the 12-09 close); 7 LOG alerts unchanged (class c), no code
+bug, no open score PRs, checkpoints unchanged; ruff + pytest (2851) green. 12-13 fixes ship with Mon's release.
 
 [h10]: ./docs/history/done-2026-10.md
 [h11]: ./docs/history/done-2026-11.md
