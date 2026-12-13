@@ -245,7 +245,10 @@ def paper_ran(root: Path, slot, day: date) -> str | None:
         st = _json(p)
         if st and st.get("last_completed") == str(day):
             return f"state {p.name} last_completed={day}"
-    lines = _runs_lines(root / "reports" / slot.name / "runs.log", day)
+    # a no-op for being outside the OPG window (e.g. GitHub's backup cron firing ~17 h late, at 01:12 ET of this
+    # session: 2026-12-11) is not evidence that this session's morning run happened
+    lines = [x for x in _runs_lines(root / "reports" / slot.name / "runs.log", day)
+             if "outside the OPG submission window" not in x]
     return f"runs.log: {lines[-1][:120]}" if lines else None
 
 
@@ -310,7 +313,12 @@ def virtual_ran(root: Path, names: list[str], last_session: date) -> str | None:
 
 def monitor_ran(root: Path, slot_name: str | None, day: date) -> str | None:
     h = _json(root / ("health.json" if slot_name is None else f"health/{slot_name}.json"))
-    return f"health day={day}" if h and h.get("day") == str(day) else None
+    if not h or h.get("day") != str(day):
+        return None
+    # a run before the day's close (e.g. GitHub's 17:30 cron firing after midnight) evaluated nothing: not evidence
+    if isinstance(h.get("today"), dict) and h["today"].get("pre_close"):
+        return None
+    return f"health day={day}"
 
 
 # ====================================================================== jobs

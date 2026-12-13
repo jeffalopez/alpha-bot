@@ -377,7 +377,7 @@ class BulkBars:
         failures = 0
         while batch:
             params = {"symbols": ",".join(batch), "timeframe": "1Day", "start": start.isoformat(),
-                      "end": end.isoformat(), "adjustment": adjustment, "feed": "sip", "limit": 10000}
+                      "end": sip_end_param(end), "adjustment": adjustment, "feed": "sip", "limit": 10000}
             if token:
                 params["page_token"] = token
             self.limiter.wait()
@@ -417,6 +417,19 @@ class BulkBars:
             df = df[[c for c in COLUMNS if c in df.columns]].astype(float)
             out[sym] = df[~df.index.duplicated(keep="last")].sort_index()
         return out
+
+
+def sip_end_param(end: date, now: datetime | None = None) -> str:
+    """The bars request's ``end``. Alpaca's free plan refuses SIP data from the last 15 minutes (403 "subscription
+    does not permit querying recent SIP data"), and a date-only end on today's UTC date reaches into them: the
+    after-close monitor's same-day bar guard and cross-check got 403 on 2026-12-07. Such an end becomes a UTC
+    timestamp 16 minutes ago; an earlier date is sent unchanged."""
+    from datetime import UTC
+
+    now = (now or datetime.now(UTC)).astimezone(UTC)
+    if end < now.date():
+        return end.isoformat()
+    return (now - timedelta(minutes=16)).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def default_end() -> date:

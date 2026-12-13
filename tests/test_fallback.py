@@ -77,6 +77,22 @@ def test_paper_detection_present_vs_missing(tmp_path):
     assert "last_completed" in fb.paper_ran(tmp_path, CFG.slot("slot2"), MON)
 
 
+def test_paper_detection_ignores_pre_window_noop(tmp_path):
+    """2026-12-11: GitHub's 12:50 UTC backup cron fired ~17 h late, at 01:12 ET of the next session. The engine
+    logged ``execute noop: 01:12 ET is outside the OPG submission window`` dated that session, and the dispatcher
+    and the morning fallback took it as evidence: the whole 12-11 session went untraded. A window no-op is not
+    evidence that the morning run happened."""
+    s1 = CFG.slot("slot1")
+    write(tmp_path / "reports/slot1/runs.log",
+          "2026-11-02T01:12:29-05:00 spy_voltarget execute noop: 01:12 ET is outside the OPG submission window "
+          "[06:00, 09:25) run=48726400425\n")
+    assert fb.paper_ran(tmp_path, s1, MON) is None
+    write(tmp_path / "reports/slot1/runs.log",
+          "2026-11-02T01:12:29-05:00 spy_voltarget execute noop: 01:12 ET is outside the OPG submission window "
+          "[06:00, 09:25) run=1\n2026-11-02T08:07:00-05:00 spy_voltarget execute ok: fill 2026-11-02, 0 orders\n")
+    assert "execute ok" in fb.paper_ran(tmp_path, s1, MON)
+
+
 def test_plan_runs_only_missing_slots_with_keys(tmp_path):
     write(tmp_path / "reports/slot1/runs.log", "2026-11-02T08:52:00-05:00 spy_voltarget execute ok: x\n")
     jobs = by_name(fb.plan("morning", at(MON, 9, 13), sess(MON), FRI, CFG, tmp_path, KEYS))
@@ -111,6 +127,17 @@ def test_daylab_and_virtual_and_monitor_detection(tmp_path):
     write(tmp_path / "health/slot1.json", json.dumps({"day": "2026-11-02"}))
     assert fb.monitor_ran(tmp_path, "slot1", MON) and fb.monitor_ran(tmp_path, "slot2", MON) is None
     assert fb.monitor_ran(tmp_path, None, MON) is None
+
+
+def test_monitor_detection_ignores_a_pre_close_run(tmp_path):
+    """2026-12-08..11: GitHub's 17:30 ET monitor cron fired after midnight (00:59-06:00 ET), so each run saw the new
+    day before its close (``today.pre_close``: nothing evaluated). Its health file, dated that day, made the evening
+    dispatcher skip the real after-close monitor: no session of that week was evaluated after its close."""
+    write(tmp_path / "health/slot1.json",
+          json.dumps({"day": "2026-11-02", "today": {"session": False, "pre_close": True}}))
+    assert fb.monitor_ran(tmp_path, "slot1", MON) is None
+    write(tmp_path / "health/slot1.json", json.dumps({"day": "2026-11-02", "today": {"session": True}}))
+    assert fb.monitor_ran(tmp_path, "slot1", MON)
 
 
 # ====================================================================== windows, DST, early close

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import json
 import threading
-from datetime import date
+from datetime import date, datetime
 
 import numpy as np
 import pandas as pd
@@ -413,3 +413,28 @@ def test_with_total_return_benchmark_only_touches_tagged_alpaca_panels(monkeypat
     assert on.bench_metrics.cagr > off.bench_metrics.cagr
     notes = list(research.load_trials(reg)["notes"].fillna(""))
     assert "[bench:spy_tr_patched]" in notes[0] and "[bench" not in notes[1]
+
+
+# ------------------------------------------------------------------ free-plan SIP end (2026-12-07 monitor 403)
+def test_sip_end_param_never_asks_for_the_last_15_minutes():
+    """A date-only ``end`` equal to today's UTC date asks Alpaca's free plan for 'recent SIP data' (403 Forbidden):
+    it broke the after-close monitor's bar guard and cross-check on 2026-12-07 (16:47 ET). Today's date becomes a
+    timestamp 16 minutes ago; any earlier date is sent unchanged."""
+    from datetime import UTC
+
+    from alpha_bot.data.bulk import sip_end_param
+
+    now = datetime(2026, 12, 7, 21, 47, tzinfo=UTC)
+    assert sip_end_param(date(2026, 12, 7), now) == "2026-12-07T21:31:00Z"
+    assert sip_end_param(date(2026, 12, 8), now) == "2026-12-07T21:31:00Z"
+    assert sip_end_param(date(2026, 12, 4), now) == "2026-12-04"
+
+
+def test_download_sends_a_safe_end_for_today(tmp_path, monkeypatch):
+    from alpha_bot.data import bulk as bulk_mod
+
+    fake = FakeAlpaca({"SPY": series()})
+    b = bulk(tmp_path, fake)
+    monkeypatch.setattr(bulk_mod, "sip_end_param", lambda end, now=None: "2022-12-29")
+    b._download(["SPY"], date(2022, 12, 1), date(2022, 12, 30), "all")
+    assert fake.calls[-1]["end"] == "2022-12-29"
