@@ -1,6 +1,6 @@
 # Leverage, costs, taxes and leveraged ETFs
 
-> **Last reviewed:** 2026-11-22 (weekly scout: tick size / access fees, IRA, Kalshi) · **Re-verify by:** 2027-01-31 (rates, fees); 2027-10-15 (tick/access-fee compliance date); 2027-02-01 (LETF expense ratios); 2027-05-15 (18f-4, fund closures); 2027-10 (tax rules)
+> **Last reviewed:** 2026-12-13 (weekly scout: ProShares closures, stock/bond/gold vol control, Q4 trend) · **Re-verify by:** 2027-01-31 (rates, fees); 2027-10-15 (tick/access-fee compliance date); 2027-02-01 (LETF expense ratios); 2027-05-15 (18f-4, fund closures); 2027-10 (tax rules)
 > **Grade summary:** fees/rules mostly A (issuer and regulator pages); TYD fee A since 2026-11-01 (SEC 497K); cost/turnover estimates B; execution vehicles → [research/results/execution_vehicles_2026-11.md](../results/execution_vehicles_2026-11.md)
 > **Related slots:** slot5 R7-1 core_growth (LETF legs), slot1 B1 (tax drag), slots 1/5/8 live vehicle map
 > Part of the research knowledge base: read [RESEARCH.md](../../RESEARCH.md) first; conventions in [research/README.md](../README.md).
@@ -220,6 +220,56 @@ Sources: [SEC IC-34084 adopting release (rule 18f-4)](https://www.sec.gov/files/
 [arXiv 2604.27287](https://arxiv.org/html/2604.27287v1) · [Trainor JRFM 2026](https://mdpi-res.com/d_attachment/jrfm/jrfm-19-00020/article_deploy/jrfm-19-00020.pdf) ·
 [TTU September 2026 report](https://www.toptradersunplugged.com/trend-following-performance-report-september-2026/) ·
 [BarclayHedge SG Trend](https://portal.barclayhedge.com/cgi-bin/indices/displayHfIndex.cgi?indexCat=SG-Prime-Services-Indices&indexName=SG-Trend-Index)
+
+## Weekly research scout 2026-12-13 (focus: risk / allocation / trend / vol targeting / leveraged ETFs)
+
+**Researched:** 2026-12-13 by the weekly scout (catch-up run; fresh search, RESEARCH.md checked first: vol targeting,
+trend, GEM/GTAA, risk parity, LETF fees and rule 18f-4 are covered and fresh). **Re-verify by:** 2027-05-15 (fund
+closures). arXiv full text was readable this run.
+
+1. **ProShares and Direxion closures: none of our vehicles [A].**
+   - *Source (primary, read):* ProShares press release 2026-12-09 ("Changes to ETF lineup"). Issuer page, no sample or costs.
+   - *What it says:* 11 funds close: BETE, BETH, BZQ, EMTY, EUDV, SBB, SDD, SKYU, TMDV, UBR, YXI. Last creation/redemption
+     and last trading day 2027-01-05, halted before the open 2027-01-06, cash at NAV ≈ 2027-01-20 / 01-27. None of UPRO,
+     UGL, EFO, SSO, UBT, UST, TQQQ, QLD is on the list (UBR ≠ UBT). Direxion's 2026 closures (10 funds, announced
+     2026-03-13, closed 2026-04-10) were single-stock and crypto funds; nothing found for TMF/TYD, and no Direxion
+     announcement found for 2026-12 (search, not exhaustive).
+   - *For us:* no change. Closures keep hitting small niche funds, consistent with TYD/EFO (thin) being the likeliest
+     of ours if any; `scripts/fund_closure_watch.py` stays the weekly check (ProShares Trust II funds such as UGL file
+     8-K/424B3, not 497).
+2. **Devanathan-Tzikas-Boyd, "Simple Dynamic Stock/Bond/Gold Portfolios" (arXiv 2609.07946, 2026-09-07) [B on
+   drawdown control; C on beating SPY].**
+   - *Source (read: main text and appendices C, E, G on arxiv.org/html):* working paper, not peer-reviewed. SPY/AGG/GLD
+     + cash (fed funds), daily data 2006-01 → 2026-01, monthly rebalance, long-only, no leverage, 5 bps half-spread
+     costs (Sharpe ranking unchanged at 10/20 bps; ETF expense ratios not stated). Public code (cvxgrp/simple-portfolio-code).
+   - *Results (full period, CAGR/vol/Sharpe/maxDD):* SPY 10.8/19.4/0.46/55.2%; 60/40 8.1/11.3/0.56/33.7%; 50/30/20
+     9.1/10.3/0.70/27.1%; 50/30/20 with vol control (scale down to 7% target, 11-day realized vol, never lever up)
+     7.8/7.3/0.82/15.9%; "simple Markowitz" (EWMA 252-day-half-life return forecast, 7% vol cap, weights within ℓ1 1
+     of 50/30/20) 10.4/9.3/0.91/15.8%; "Markowitz" (ridge forecast on 42 features) 11.6/9.0/1.08/18.1%, turnover 284%/yr.
+   - *OOS?* No. The 7% target and the 11-day window were picked "after a modest search" on the same 2006–2026 data.
+     Deflated Sharpe > 0.99 over 17 specs, but walk-forward hyperparameter selection did worse than the fixed spec
+     (Sharpe 0.93 vs 1.00 over 2011–26). Best Sharpe in only 2 of 4 five-year subperiods (2011–16: 0.86 vs 0.99 for 60/40);
+     the edge is largest in 2006–10 (2008).
+   - *For us:* the return claim (11.6% vs SPY 10.8%) is one in-sample margin of 0.8 pp/yr, C; it does not clear the
+     "beats SPY needs A" bar and sits in our saturated ETF-allocation family (gap-analysis-2026-11). The drawdown result
+     (max DD ≈ 16–18% vs SPY 55%, from scaling down with short-window vol) agrees with the vol-managed-market literature
+     we already rely on for B1 (conclusion 8): B. Gold as a third leg is the one ingredient our books don't share
+     (UGL is only a slot5 leg). Because the spec is fully published with code, it can be frozen as-is and tracked
+     forward without touching DEV or the holdout: proposed as a forward-only line in docs/BACKLOG_LATER.md (not drafted).
+3. **Trend in the 2026 Q4 AI-led sell-off [C, trade press].** BarclayHedge's CTA index −0.55% in October 2026 (YTD
+   +8.18%), IASG CTA index −0.63% (Institutional Investor, 2026-11-25): trend did not hedge the October equity drop.
+   FTSE Russell's December note says global equities fell again in November on AI capex worries while major sovereign
+   bonds rose, i.e. stock-bond diversification worked this time (no US numbers read). One-to-two-month data are noise;
+   no change. It is a useful counterpoint to the 2022 joint sell-off risk noted for slot5 in the 2026-11-15 entry.
+
+**Drafts queued: none.** One forward-only backlog line (item 2).
+
+Sources: [ProShares 2026-12-09 release](https://www.proshares.com/press-releases/proshares-announces-changes-to-etf-lineup-2026-dec) ·
+[Direxion closing ten ETFs (2026-03-13)](https://www.globenewswire.com/news-release/2026/03/13/3255820/0/en/Direxion-Closing-Ten-ETFs.html) ·
+[arXiv 2609.07946](https://arxiv.org/html/2609.07946) · [Boyd project page](https://web.stanford.edu/~boyd/papers/stock_bond_gold_portfolios.html) ·
+[AlphaMaven / BarclayHedge October](https://alpha-maven.com/story/managed-futures/currency-traders-help-ease-cta-losses-the-full-fx) ·
+[Institutional Investor 2026-11-25](https://www.institutionalinvestor.com/index%2Ephp/article/premium/managed-futures-take-hit-are-still-track-strong-year) ·
+[FTSE Russell December 2026 note](https://www.lseg.com/en/ftse-russell/market-insights/performance/december-2026)
 
 ## Weekly research scout 2026-11-22 (focus: data, broker, regulation, costs)
 

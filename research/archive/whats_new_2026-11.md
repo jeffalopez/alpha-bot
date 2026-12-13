@@ -52,3 +52,8 @@ Superseded on 2026-11-15 by [RESEARCH.md → What's new](../../RESEARCH.md#whats
 ## Pruned from RESEARCH.md → What's new on 2026-11-29 (size, weekly scout)
 
 - 2026-11-18: audit follow-ups: Alpaca account/liquidity facts → [alpaca-accounts-liquidity](../topics/alpaca-accounts-liquidity.md) (B/A); LAB-TME-C registered (forward 2026-12 → 2029-11) → [prereg](../prereg/lab_tme_confirm.md).
+
+## Pruned from RESEARCH.md → What's new on 2026-12-13 (size, weekly scout)
+
+- 2026-11-18: FP1 staleness-fixed fundamentals → 65 reruns, **no verdict changed** → [fundamentals_panel_fix](../results/fundamentals_panel_fix_2026-11.md) (A); defaults → [survivorship-universe](../topics/survivorship-universe.md).
+- 2026-11-19: LH near misses on unseen 1927–92: C3 ❌, GP ❌, TM-B ✅ (+4.6 pp/yr) but lost at period costs, decays after 2008 → [long-history-near-misses](../results/long-history-near-misses.md) (B).

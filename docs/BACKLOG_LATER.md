@@ -60,6 +60,10 @@
       allowed now per ISSUES.md Decision 2026-11-24): FWD-LEAN **registered 2026-11-30** (`fwd_lean_sb3`,
       [prereg](../research/prereg/fwd_lean_2026-11.md); evaluator due before look 1 ≈ 2028-01). FWD-TURN **registered 2026-11-30** (`fwd_turn_core`,
       [prereg](../research/prereg/fwd_turn_2026-11.md); formula signs verified on the authors' WP Prop. 5; evaluator due before look 1 ≈ 2028-01).
+- [ ] **(2026-12-13) FWD-SBG (proposed, not drafted):** freeze Devanathan-Tzikas-Boyd's published SPY/AGG/GLD + cash
+      "simple Markowitz" and 50/30/20-VC specs (arXiv 2609.07946, public code) as virtual forward books vs SPY; forward-only
+      (allowed per ISSUES.md Decision 2026-11-24), no DEV/holdout tuning; main question is maxDD vs SPY, low power like
+      FWD-BENCH → research/topics/leverage-costs-taxes.md → Weekly research scout 2026-12-13.
 - [ ] **(2026-10-31)** A forward-only daily CEF NAV archive; X-MM confirmation only with a clean OOS window.
 - [ ] **(2026-11-18) E-13D forward look on or after 2029-04-01** ([prereg](../research/prereg/e13d_forward.md);
       events 2027-01 → 2028-12). Before it: a fresh audit, and a harness path that admits only that window
