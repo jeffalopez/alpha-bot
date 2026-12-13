@@ -55,15 +55,13 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
 
 *(Max 10 lines, newest first, one line each; pruned monthly. Detail goes into the topic file.)*
 
-- 2026-12-13: scout (risk/allocation): ProShares 2026-12-09 closes 11 niche funds, none ours (A); Boyd et al. SPY/AGG/GLD vol control maxDD 16–18% vs SPY 55% (B), return edge in-sample (C) → forward-only line proposed; CTAs −0.6% Oct (C) → [leverage-costs-taxes](research/topics/leverage-costs-taxes.md#weekly-research-scout-2026-12-13-focus-risk--allocation--trend--vol-targeting--leveraged-etfs).
+- 2026-12-13: risk scouts: closures miss our LETFs (A), SPY/AGG/GLD vol ctrl DD (B); 3× LETF funding 0.5–0.9% vs our 0.5% (B); cond. vol target = R6-1+R7-1 (B); US stock-bond corr. −0.09 since 2022 (B) → [leverage-costs-taxes](research/topics/leverage-costs-taxes.md#weekly-research-scout-2026-12-13-focus-risk--allocation--trend--vol-targeting--leveraged-etfs).
 - 2026-11-30: beat-SPY levers 2023–26 (fresh search, 9 sources): nothing new is A on return; liquid-only LETF legs (A/B) and dynamic-speed trend (B futures, C+ ours) → 2 forward-only twins, both registered 11-30 (FWD-TURN formula signs verified on the authors' WP) → [beat-spy-levers](research/topics/beat-spy-levers-2026-11.md).
 - 2026-11-29: scout (intraday): 23/5 from 12-06, auctions same (A); Alpaca daily bars skip Form T (A); 0DTE dampens (C); paper OPG partial → [intraday-literature](research/topics/intraday-literature.md#weekly-research-scout-2026-11-29-focus-day-trading--auctions--fill-realism).
 - 2026-11-24: FWD-EVENTS forward log from 12-01 (top-100 −8% dips CAR60; ≥ $1 bn IPOs: quiet-period CAR5, lockup avoid, fast entry), verdict 2028-11-30, power ≲ 35% → [prereg](research/prereg/fwd_events_2026-11.md).
 - 2026-11-22: INTL-R, exam books frozen on 12 untested markets (8 country ETFs 2000–22, 4 French regions 1993–22, 36 rows): core ✅ Sharpe and DD 12/12; growth ✅ 11/12, 12/12; B1 MIXED (DD 12/12, Sharpe 4/12) → B1 scales at half speed → [intl_robustness](research/results/intl_robustness_2026-11.md) (B).
 - 2026-11-22: FWD-BENCH: MOM-QQQ, R6-1, GEM virtual from 11-30, verdict 2028-11-30, power ≤ 13% → [prereg](research/prereg/forward_bench_2026-11.md).
 - 2026-11-22: scout: tick/access-fee rules delayed to 2027-11 (A); Alpaca IRA = no-credit limited margin, buys with unsettled proceeds (A); rollover, IRA fractional/OPG/LETF unverified → [alpaca-accounts-liquidity](research/topics/alpaca-accounts-liquidity.md#alpaca-ira-accounts-what-an-ira-changes-for-the-bot-weekly-scout-2026-11-22); 10-S only proposed → [sec-edgar-data](research/topics/sec-edgar-data.md).
-- 2026-11-19: TMB-I investable TM-B (PIT top-1000 momentum decile × vol brake, DEV) ❌: 6.7% vs SPY 10.4%, SPA 0.39 → [tmb-investable](research/results/tmb-investable.md) (C).
-- 2026-11-19: EFR-1 sector-SPDR flow reversal (2006–22, 12 trials) ❌: −0.78 pp/yr vs SPY, SPA 0.73, IC ≈ 0 → [etf-flow-reversal](research/results/etf-flow-reversal.md) (A).
 
 ## Current conclusions
 
@@ -213,7 +211,7 @@ Trial registry: `research/trials.csv` (N = 637 distinct by `trial_stats()` on 20
   (`research/prereg/draft_202611_*.md`); priors: probably fail / probably a lower-beta effect. The daily engineer's
   queue (`research/QUEUE.md`, refilled 2026-11-01) holds 11 runnable ideas; drafts for r31-oos, core-lag1, core-tranche.
 - **Point-in-time LLM tests** are now feasible for free (DatedGPT checkpoints): exploration track only.
-- Re-check Books when Carver's *The Art and Science of Trading* is out (2026-12-01).
+- Re-check Books for Carver's *The Art and Science of Trading* (due 2026-12-01).
 - **Kalshi crypto perps (Jeff, 2026-11-19) ✓ 2026-11-22:** CFTC approved Kalshi's BTCPERP 2026-05-29, live 06-03 (B, press).
   Out of scope (no crypto in the IRA) → [leverage-costs-taxes](research/topics/leverage-costs-taxes.md).
 
@@ -224,7 +222,7 @@ Trial registry: `research/trials.csv` (N = 637 distinct by `trial_stats()` on 20
 | [strategy-evidence](research/topics/strategy-evidence.md) | What beats the market (verdict), stock-selection signals, timing/allocation/ML/intraday evidence review, monthly scout 2026-11 (anomaly decay, vol targeting, LLM look-ahead, attention) | 2026-11-01 | 2027-11-01 (scout Alpaca items 2027-01-31) |
 | [broker-alpaca-live](research/topics/broker-alpaca-live.md) | Broker choice, Alpaca paper limits (OPG LIMIT probe: 229/238 expired), paper vs live differences + adjustments, API rate limit, order types (OPG/CLS cutoffs, half days, fractional, client ids), paper CLS fills, data plans (+ indicative options feed), PDT rule, live readiness, GitHub key isolation and schedule reliability | 2026-11-02 | 2027-01-31 (order types 2027-04-30) |
 | [alpaca-accounts-liquidity](research/topics/alpaca-accounts-liquidity.md) | No cash accounts at Alpaca, account-config fields (multiplier, `no_shorting`, fractional), 2026-10 liquidity snapshot + capacity ceilings (R7-1 ≈ $25k); IRA facts | 2026-11-22 | 2027-01-31 (IRA 2027-02-14; liquidity: each ladder rung) |
-| [leverage-costs-taxes](research/topics/leverage-costs-taxes.md) | Taxes, margin rates, cost floors, pre-2016 stock data options; leveraged-ETF table for R7-1; weekly scout 2026-11-15 (rule 18f-4 grandfathering, Fed FSR 2026-11, vol/LETF/trend C items); scout 2026-11-22 (tick size, Kalshi); scout 2026-12-13 (closures, stock/bond/gold vol control) | 2026-12-13 | 2027-01-31 (LETF 2027-02-01; tick 2027-10-15; 18f-4 2027-05-15; tax 2027-10) |
+| [leverage-costs-taxes](research/topics/leverage-costs-taxes.md) | Taxes, margin rates, cost floors, pre-2016 stock data options; leveraged-ETF table for R7-1; weekly scout 2026-11-15 (rule 18f-4 grandfathering, Fed FSR 2026-11, vol/LETF/trend C items); scout 2026-11-22 (tick size, Kalshi); scout 2026-12-13 (closures, vol control, LETF funding, stock-bond corr.) | 2026-12-13 | 2027-01-31 (LETF 2027-02-01; tick 2027-10-15; 18f-4 2027-05-15; tax 2027-10) |
 | [tax-aware](research/topics/tax-aware.md) | Tax-loss harvesting: wash-sale rule, substantially identical funds, $3k offset, deferral vs step-up, graded literature, our TLH test | 2026-11-02 | 2027-10-31 |
 | [practitioner-lessons](research/topics/practitioner-lessons.md) | Book Playbook, how professional quant funds work, Investing 101 deck | 2026-11-01 | 2027-11-01 (Books: after 2026-12-01) |
 | [macro-cross-asset-options](research/topics/macro-cross-asset-options.md) | Macro timing, cross-asset signals, option overlays | 2026-11-01 | 2027-04-30 (options); yearly |

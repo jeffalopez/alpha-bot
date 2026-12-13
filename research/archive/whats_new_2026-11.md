@@ -57,3 +57,8 @@ Superseded on 2026-11-15 by [RESEARCH.md → What's new](../../RESEARCH.md#whats
 
 - 2026-11-18: FP1 staleness-fixed fundamentals → 65 reruns, **no verdict changed** → [fundamentals_panel_fix](../results/fundamentals_panel_fix_2026-11.md) (A); defaults → [survivorship-universe](../topics/survivorship-universe.md).
 - 2026-11-19: LH near misses on unseen 1927–92: C3 ❌, GP ❌, TM-B ✅ (+4.6 pp/yr) but lost at period costs, decays after 2008 → [long-history-near-misses](../results/long-history-near-misses.md) (B).
+
+## Pruned from RESEARCH.md → What's new on 2026-12-13, second pass (size; both rows are in "Our backtest results")
+
+- 2026-11-19: TMB-I investable TM-B (PIT top-1000 momentum decile × vol brake, DEV) ❌: 6.7% vs SPY 10.4%, SPA 0.39 → [tmb-investable](research/results/tmb-investable.md) (C).
+- 2026-11-19: EFR-1 sector-SPDR flow reversal (2006–22, 12 trials) ❌: −0.78 pp/yr vs SPY, SPA 0.73, IC ≈ 0 → [etf-flow-reversal](research/results/etf-flow-reversal.md) (A).

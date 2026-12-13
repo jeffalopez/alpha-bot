@@ -1,6 +1,6 @@
 # Leverage, costs, taxes and leveraged ETFs
 
-> **Last reviewed:** 2026-12-13 (weekly scout: ProShares closures, stock/bond/gold vol control, Q4 trend) · **Re-verify by:** 2027-01-31 (rates, fees); 2027-10-15 (tick/access-fee compliance date); 2027-02-01 (LETF expense ratios); 2027-05-15 (18f-4, fund closures); 2027-10 (tax rules)
+> **Last reviewed:** 2026-12-13 (weekly scout: ProShares closures, stock/bond/gold vol control, Q4 trend; 2nd pass: LETF funding spreads, conditional vol targeting, stock-bond correlation) · **Re-verify by:** 2027-01-31 (rates, fees); 2027-10-15 (tick/access-fee compliance date); 2027-02-01 (LETF expense ratios); 2027-05-15 (18f-4, fund closures); 2027-10 (tax rules)
 > **Grade summary:** fees/rules mostly A (issuer and regulator pages); TYD fee A since 2026-11-01 (SEC 497K); cost/turnover estimates B; execution vehicles → [research/results/execution_vehicles_2026-11.md](../results/execution_vehicles_2026-11.md)
 > **Related slots:** slot5 R7-1 core_growth (LETF legs), slot1 B1 (tax drag), slots 1/5/8 live vehicle map
 > Part of the research knowledge base: read [RESEARCH.md](../../RESEARCH.md) first; conventions in [research/README.md](../README.md).
@@ -262,9 +262,86 @@ closures). arXiv full text was readable this run.
    bonds rose, i.e. stock-bond diversification worked this time (no US numbers read). One-to-two-month data are noise;
    no change. It is a useful counterpoint to the 2022 joint sell-off risk noted for slot5 in the 2026-11-15 entry.
 
-**Drafts queued: none.** One forward-only backlog line (item 2).
+**Second pass, 2026-12-13 (manual re-run of the scout, same week; items 4–8).** RESEARCH.md and every topic file were
+checked first: vol targeting (Cederburg, Harvey et al., Wang-Yan, arXiv 2603.01298), R6-1, LETF fees/financing (our
+`levered_etf_tracking_2026-11`) and AQR's stock-bond paper are covered and fresh; only new material is below. PDFs
+were read as extracted text (arXiv, Erasmus repository).
 
-Sources: [ProShares 2026-12-09 release](https://www.proshares.com/press-releases/proshares-announces-changes-to-etf-lineup-2026-dec) ·
+4. **Murray-Sammon, "The Costs and Benefits of Leveraged ETFs" (HBS, arXiv 2611.01392 v2, 2026-11-03) [B; an
+   independent cross-check of our A measurement].**
+   - *Source (read: abstract, §1–4, Tables 1, 2, 7, 8):* working paper. CRSP + Bloomberg daily data, US long/inverse
+     daily-reset LETFs 2006 → 2025-09 (AUM ≥ $30 M once), ≈ 50 large unlevered ETFs as controls. Not a strategy test:
+     no trading costs, taxes or OOS split (descriptive).
+   - *Results:* funding spread over the risk-free rate on the borrowed (L−1)×, estimated from daily tracking residuals
+     (same identity as `data/levered.py`): **2× equity-index 0.4% (EW, t 1.5) / 0.5% (cap-weighted, t 2.5); 3×
+     equity-index 0.5% (EW, t 4.8) / 0.9% (cap-weighted, t 4.7)**; single-stock 2× 6.8–9.8%. AUM-weighted expense
+     ratios: equity-index 0.90%, bond LETFs 0.63%. Breakeven (2×, rf 4%, ER 1%, spread 0.5%): underlying must return
+     8.4%/yr at 1% daily vol, 16.9% at 2%. Investors in equity-index LETFs made $107.6 bn vs $61.1 bn in the
+     same-timed unlevered counterfactual, but their within-fund timing cost −8.8 pp/yr (flows contrarian, no skill).
+   - *For us (slot5 R7-1, slot2 SB-3):* our model's 0.50% swap spread sits at their equal-weighted 3× estimate and
+     below their cap-weighted 0.9%; our own UPRO measurement was 0.64. Worst case (0.9%) costs R7-1 ≈ 0.4 pp per
+     borrowed unit, i.e. ≈ 0.1–0.2 pp/yr at its typical borrowed exposure (rough). **No change**; the 1.0% stress
+     variant already in the evidence map brackets it. Leverage helps only on the low-vol, diversified underlyings we
+     use (their < 1.5% daily-vol bucket); it confirms that we never lever single stocks or high-vol sectors.
+5. **Murray-Sammon, "Measuring Longer-Horizon Leveraged ETF Performance" (arXiv 2610.39097, 2026-10-28) [A for the
+   identities (math, checked against their examples); B for the advice].**
+   - *Source (read: abstract and §1):* a methods note. Compounding a sample *arithmetic* mean overstates LETF wealth,
+     can rank funds backwards and makes infinite leverage look optimal; expected terminal wealth from simulations
+     depends on iid vs block resampling and is driven by a few infeasible paths. Judge ex post by realized terminal
+     wealth, ex ante by expected log return.
+   - *For us:* a check on our own measurement, not a strategy. Our verdicts use realized CAGR / terminal wealth and
+     drawdown on actual paths, and the SPA/CI bootstrap is a stationary block bootstrap of daily excess *means*
+     (`backtest/validation.py`), not compounded iid draws. **No issue found.** Rule kept for future work: never quote a
+     compounded arithmetic mean or iid-simulated terminal wealth for a levered book.
+6. **Bongaerts-Kang-van Dijk, "Conditional Volatility Targeting" (FAJ 76(4) 2020, 54–71) [B: peer-reviewed, net of
+   costs, 10 markets, but only 2 significant and no post-publication test].**
+   - *Source (read: full text, Exhibit 1, Tables 1 and 3):* equity-index futures in 10 markets, strategy period
+     1982–2019 (US factors 1973–2019); monthly rebalance; target = expanding-window long-run vol (no look-ahead);
+     costs 3–5 bps on futures, 25 bps on factors. Rule: scale by target/σ̂ (previous month, capped at 2×) only when
+     last month's vol is in the top or bottom expanding quintile, else hold 1×.
+   - *Results:* Sharpe +0.07 on average across markets (US +0.16, the only significant one besides Hong Kong), max DD
+     −6.6 pp on average (US −8.3 pp), turnover 1.4×/yr vs 2.1× for conventional vol targeting; momentum factor +0.23.
+     The conventional strategy raised Sharpe in 8/10 markets with deeper drawdowns in some.
+   - *For us (slot1 B1, slot5):* **not a new idea for our books.** Its unlevered half (de-risk only in extreme vol) is
+     our R6-1 `spy_crash_only`, which FAILED its drawdown bar (results-rounds6-7); its levered half (lever up in calm
+     months) is what R7-1/SB-3 already do through LETFs at a 20% vol target. The 2× cap in calm markets would add
+     LETF financing (item 4) for a 0.16 Sharpe gain that is one in-sample US number. Supports keeping B1 at half speed
+     (INTL-R); no draft.
+7. **Li-Yoldas, "Government Bonds' Safe-Haven Property and Inflationary Pressures" (Fed FEDS Note, 2026-10-16) [B:
+   official research note, descriptive, no strategy test].**
+   - *Source (read: full note, Tables 1–2):* daily US/euro-area/UK equities vs 10-y yields, 1990 → 2026-07-31; 1-y
+     rolling correlation of stock returns with yield *changes* (positive = bonds hedge).
+   - *Results:* US correlation **−0.26 pre-2000, +0.40 in 2000–21, −0.09 after 2021** (bonds no longer hedge on
+     average). Since 2021 a unit US inflation surprise moves the 10-y yield +0.155 pp (t 4.9; 0.048 before 2020) and
+     stocks −1.7% (t −3.0; insignificant before). Early 2026 (Middle East conflict): stocks and long bonds fell together.
+     Authors: a shock-mix change, not lost anchoring; hedging should improve if inflation pressures ease.
+   - *For us (slot8 core, slot5 R7-1 TMF leg, slot1 B1 cash leg):* the 2000–21 negative stock-bond correlation that
+     made Treasuries a crash hedge in our DEV and PRE_DEV windows has not held since 2022. Core's drawdown grade A comes
+     from 99 bears, most before 2022; in 2022 itself core lost −8.1% (DEV run, results-round4) vs SPY ≈ −18%.
+     Grade unchanged; this is a known risk for TMF in R7-1/SB-3, already noted 2026-11-15. B1 holds T-bills, not
+     duration, so it is unaffected. No draft (any correlation-timing rule would be new parameters on a regime we saw).
+8. **C items (not read in a primary source; may not drive a draft).**
+   - Gayed-Bilello, "Leverage for the Long Run" (SSRN 2741701, 2016; 2016 Charles H. Dow Award): S&P 500 TR at 1.25/2/3×
+     above its 200-day average, T-bills below, 1928–2015; reported 2× Sharpe 0.51 vs 0.30 buy-and-hold, with an assumed
+     1% leverage cost and no switching costs (CXO summary; SSRN returned 403). Our own unlevered 200-day SPY rule made
+     6.8% CAGR, Sharpe 0.59 vs SPY 8.9% CAGR on 1993-11 → 2015 (trials.csv `trend_sma`); the levered version is a member of the saturated
+     trend/leverage family behind R7-1/SB-3 and the return-stack trials (P7 ❌). **[C]**, no draft.
+   - Zhao, "Preying on Leveraged ETFs" (arXiv 2608.03703, 2026): speculators front-run Korean LETF close rebalancing
+     (≈ 75% next-day reversal on LETF-tracked stocks). Abstract only, Korea only. **[C]**; consistent with the US
+     rebalancing-pressure evidence in beat-spy-levers §2.1.
+   - Campbell-Pflueger-Viceira, "Bond-Stock Comovements" (ARFE draft 2026-05-29): per search snippet, real-yield
+     betas, not inflation, drove the rise in bond-stock betas since 2023. PDF returned 403; **unverified [C]**.
+
+**Drafts queued: none** (both runs). One forward-only backlog line (item 2). Items 4–7 change no parameter.
+
+Sources (second pass): [arXiv 2611.01392](https://arxiv.org/abs/2611.01392) · [arXiv 2610.39097](https://arxiv.org/abs/2610.39097) ·
+[Bongaerts-Kang-van Dijk (Erasmus repository PDF)](https://repub.eur.nl/pub/130215) ·
+[Fed FEDS Note 2026-10-16](https://www.federalreserve.gov/econres/notes/feds-notes/government-bonds-safe-haven-property-and-inflationary-pressures-20261016.html) ·
+[CXO on Gayed-Bilello](https://www.cxoadvisory.com/volatility-effects/leveraging-the-u-s-stock-market-based-on-sma-rules/) ·
+[arXiv 2608.03703](https://arxiv.org/abs/2608.03703) ·
+[Campbell-Pflueger-Viceira draft](https://campbell.scholars.harvard.edu/sites/g/files/omnuum5881/files/2026-06/CampbellPfluegerViceira_ARFE_20260529.pdf)
+
+Sources (first pass): [ProShares 2026-12-09 release](https://www.proshares.com/press-releases/proshares-announces-changes-to-etf-lineup-2026-dec) ·
 [Direxion closing ten ETFs (2026-03-13)](https://www.globenewswire.com/news-release/2026/03/13/3255820/0/en/Direxion-Closing-Ten-ETFs.html) ·
 [arXiv 2609.07946](https://arxiv.org/html/2609.07946) · [Boyd project page](https://web.stanford.edu/~boyd/papers/stock_bond_gold_portfolios.html) ·
 [AlphaMaven / BarclayHedge October](https://alpha-maven.com/story/managed-futures/currency-traders-help-ease-cta-losses-the-full-fx) ·

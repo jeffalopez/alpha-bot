@@ -33,6 +33,10 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
   close 12-08..12-11; (3) same-day SIP `end` → 403 silenced the bar guard/cross-check (`bulk.sip_end_param`).
 - 2026-12-13: Weekly research scout (catch-up; risk/allocation): no closure hits our LETFs (A); stock/bond/gold vol control
   cuts DD (B), return edge C; FWD-SBG proposed in docs/BACKLOG_LATER.md → research/topics/leverage-costs-taxes.md.
+  Manual 2nd pass: HBS estimate of 3× equity-LETF funding (0.5–0.9%/yr over T-bills) brackets our 0.50 model (B, no
+  change); conditional vol targeting (FAJ 2020) = R6-1 + R7-1 already (B, no draft); US stock-bond corr. −0.09 since
+  2022, so TMF/bond legs are not a crash hedge in this regime (B, known risk); Gayed-Bilello levered 200-day rule C.
+  No draft queued.
 - 2026-12-07: Release check failed (run 47777324971): one SEC 502 on a 13D filing crashed slot6's dry run after the
   fetcher's retries, so last-green was not promoted (trading unaffected, ran on the previous release). Fix: `Live13D._filing`
   skips a filing that still fails after retries (not cached, retried next run) + regression test. Note: slot6's release
