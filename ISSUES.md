@@ -22,6 +22,10 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 
 ## 📌 Decisions made
 
+- 2026-12-13: Weekly review (catch-up for 12-11, research/reviews/weekly_2026-12-11.md). Fixed 3 ops bugs: (1) a 01:12 ET
+  "outside the OPG window" no-op from a 17 h-late GitHub cron counted as evidence, so Fri 12-11 went untraded (no twin
+  decision that day); (2) a pre-close monitor health file counted as "monitor ran", so nothing was evaluated after
+  close 12-08..12-11; (3) same-day SIP `end` → 403 silenced the bar guard/cross-check (`bulk.sip_end_param`).
 - 2026-12-13: Weekly research scout (catch-up; risk/allocation): no closure hits our LETFs (A); stock/bond/gold vol control
   cuts DD (B), return edge C; FWD-SBG proposed in docs/BACKLOG_LATER.md → research/topics/leverage-costs-taxes.md.
 - 2026-12-07: Release check failed (run 47777324971): one SEC 502 on a 13D filing crashed slot6's dry run after the
@@ -190,18 +194,6 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
   research data deleted; trading caches and built panels kept). Rule in CLAUDE.md §7: research runs delete raw
   downloads they no longer need; target ≲ 10 GB.
 
-- 2026-11-19: **Multi-strategy expansion assessed; plan agreed (Jeff).** Scope stays long-only in the IRA: no shorting,
-  margin or crypto in this system (funding-rate arb, if ever, is a separate project). No new strategy or research
-  modules until the May 2027 forward exam; pairs/stat-arb and crypto skipped, regime detection skipped (covered by
-  B1/R7-1 vol control, timing family exhausted), options overlay later (needs our own IV archive, ~2028), sentiment =
-  the running FWD-AI-1/2 forward tests (no expansion before their verdicts), meta-allocator later (needs ≥ 2 proven
-  books; slow quarterly risk-based rules, never performance chasing). Normal drawdowns stay "investigate, don't
-  auto-stop". **Catastrophic circuit breaker: deferred to the live-mode code path** (Jeff 2026-11-19: not worth it on paper;
-  pre-trade checks already block most bad orders). Design for then:
-  halt new orders (no liquidation) if after-close broker equity is > 2% of equity below the value implied by
-  prior holdings × official closes + cash, or on a one-day loss > 25% (unlevered books) / > 55% (R7-1 growth);
-  auto re-check next session (reconcile + second price source), resume if explained.
-
 Newest first, one line each; the full text is behind each [full] link. 2026-11-01 decisions: rolled to [Nov 2026][h11] on 2026-11-14.
 
 ## 🙋 Needs Jeff (decisions Claude can't make)
@@ -255,13 +247,10 @@ his terms are recorded in Decisions 2026-11-19 (start $1k, add by proof, leverag
 
 ### Forward exam and go-live
 
-- [ ] **By 2026-12-09: verify the 23/5 daily-bar guard on its first sessions (Mon 12-07, Tue 12-08)** (built
-  2026-11-30, `monitor/bar_guard.py`): read each slot's `reports/monitor/<slot>/bar_guard.csv` on `paper-reports`
-  (rows for 12-07 and 12-08, SPY/QQQ/IWM/TLT + held). Pass = every row `ok` (0.0 bp: Alpaca's daily open equals the
-  first trade after 09:30 that its condition rules allow; 140/140 pre-launch). Any `daily_bar_23x5` alert: read the
-  rows; if it says SYSTEMATIC, set `ALPHA_BOT_DAILY_OPEN_SOURCE=regular` for the engine and log a Decision. Also
-  confirm 23/5 actually launched (SIP readiness; else 24X-only from 2027-01-24 and recheck then). Daily-lab
-  `auction_bars` (`data/daylab_data.py`) don't read the flag: patch them too if it is ever turned on.
+- [ ] **Mon 2026-12-14: confirm the after-close monitor and the 23/5 bar guard now run** (fixes 2026-12-13): the Mac
+  dispatcher should dispatch monitor.yml at ~18:00 ET, and `paper-reports` should then hold `reports/monitor/<slot>/bar_guard.csv`
+  (rows for the session, all `ok`). Any `daily_bar_23x5` alert saying SYSTEMATIC → set `ALPHA_BOT_DAILY_OPEN_SOURCE=regular`,
+  log a Decision, and patch the lab's `auction_bars` too. Local re-run 12-13: 12-07/12-10/12-11 all `ok` 0.0 bp.
 
 - [ ] **Weekly maintenance review: slot checkpoints.** Run `PYTHONPATH=src .venv/bin/python scripts/slot_checkpoints.py`
   (read-only); copy each slot's "verdict if today" into the weekly review. Act only on a checkpoint verdict, at the next
