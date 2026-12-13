@@ -11,7 +11,7 @@
 **Researched:** 2026-10-31 by the research agent, from free author papers, blogs, and
 reviews (no copyrighted text) · re-check when Carver's *The Art and Science of Trading*
 comes out (2026-12-01, Harriman House, per Carver's 2026-09-04 post [A]), since it covers unleveraged stock
-and ETF systems, exactly our setting · **audited 2026-11-01** (A/B/C grades: see Strategy evidence)
+and ETF systems, exactly our setting (2026-12-13: publisher lists it as out 2026-12-01; not yet read) · **audited 2026-11-01** (A/B/C grades: see Strategy evidence)
 
 - **Carver** (*Systematic Trading*, AFTS, qoppac blog):
   - ~~Live Sharpe is about 0.75× backtest~~ *Audit 2026-11: no Carver source found for 0.75× [C]; the nearest

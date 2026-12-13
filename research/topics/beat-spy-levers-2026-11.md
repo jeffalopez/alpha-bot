@@ -1,6 +1,6 @@
 # Beat-SPY levers for the leading books (SB-3 / R7-1 growth, R4-1 core, B1), 2023–2026 evidence
 
-*Last reviewed:* 2026-11-30 (GHM formula check added the same day) · *Re-verify by:* 2027-05-30 (LETF financing, trend-index record, gold); 2027-11-30 rest ·
+*Last reviewed:* 2026-12-13 (scout #2, §5: downside vol, stop-loss, SMA leverage; all C) · 2026-11-30 (GHM formula check added the same day) · *Re-verify by:* 2027-05-30 (LETF financing, trend-index record, gold); 2027-11-30 rest ·
 *Grade summary:* nothing new is grade A on return. **B:** institutional rebalancing price pressure (Harvey-Mazzoleni-
 Melone 2026 WP), dynamic-speed trend (Goulding-Harvey-Mazzoleni JFE 2023 / FAJ 2023, long-short futures), all-equity
 international (Anarkulova-Cederburg-O'Doherty 2024), conditional vol-managed multifactor (DeMiguel et al. JF 2024,
@@ -211,6 +211,65 @@ signal idea left that fits the design.
 
 **Not drafted:** month-end avoidance (already on the right side), gold share (selection risk), destination
 rebalancing (too small to resolve), stacking/MF/factor ETFs/vol timing (covered and negative).
+
+## 5. Weekly research scout 2026-12-13 #2 (focus: risk / allocation / trend / vol targeting / leveraged ETFs)
+
+**Researched:** 2026-12-13 by the scheduled weekly scout (second run of ISO week 50; the catch-up run earlier the same
+day covered ProShares closures, stock/bond/gold vol control and Q4 trend → [leverage-costs-taxes](leverage-costs-taxes.md#weekly-research-scout-2026-12-13-focus-risk--allocation--trend--vol-targeting--leveraged-etfs),
+so this run took sub-topics not yet in the knowledge base: grep of `research/` found no Wang-Yan, Kaminski-Lo or
+Gayed-Bilello entry, and `research/trials.csv` has no downside-vol or stop-loss trial). **Limit of this run:** the
+cloud session's network policy blocked WebFetch to the primary hosts (lehigh.edu, dspace.mit.edu), so every item
+below is from search-result abstracts and citing papers only. Per the quality standard that makes every item
+**grade C** (abstract-only) and none may drive a draft. **Re-verify by:** read the primary PDFs at the next scout
+that can reach them (≤ 2027-01-31).
+
+1. **Downside-volatility scaling beats total-volatility scaling (Wang & Yan, *J. Banking & Finance* 131, 2021,
+   106198) [C here; B-candidate once read].** *Type:* peer-reviewed. *What the abstract says:* scaling a factor by its
+   downside (negative-return) realized volatility instead of total volatility gives significantly better performance;
+   positive alphas for 89 of 94 anomaly portfolios; the authors attribute it to return timing (downside vol
+   negatively predicts returns). Same authors as Cederburg-O'Doherty-Wang-Yan (JFE 2020), whose real-time test is
+   our conclusion 8, which adds credibility. A citing paper (Mao, EFMA 2025) reports downside-managed portfolios turn
+   over much less than vol-managed ones and keep their Sharpe across 1–50 bps costs. *Not verified:* the sample
+   period, the market-factor numbers, the real-time (OOS) spanning test, any leverage cap. *For us:* the only
+   untested change to B1's (slot1) core estimator family (94 `spy_voltarget` rows, all total-vol 20-day). It is a
+   direct B1 analogue: `w = min(1, σ*/σ̂⁻_20d)`. **Not drafted** (grade C). Backlog: read the paper, then draft
+   if the market-factor and real-time results hold net of costs (ISSUES.md backlog line).
+2. **Stop-loss rules only help when returns have momentum after losses (Kaminski & Lo, *J. Financial Markets* 18,
+   2014, 234–254) [C, abstract and summaries].** *Type:* peer-reviewed. *What it says:* under a random walk a
+   stop-loss always lowers expected return (it only removes exposure); with momentum or regime switching it can
+   add return; on US equities with long bonds as the stop-out asset (monthly 1950–2004, earlier WP) some rules added
+   50–100 bps/month during stop-out periods; the later version (daily futures 1993–2011) finds value only at longer
+   sampling frequencies, and short-horizon rules have negative stopping premiums over large parameter ranges. Costs
+   and OOS checks not verified. *For us:* consistent with what we already have (R6-1 crash-only overlay FAILED; B1's
+   drawdown ratio 0.85× = late de-risking; trend sleeves). No new test: a price stop-loss is a slower, noisier
+   cousin of the trend/vol rules already in core/B1 and would add trials to a saturated family.
+3. **Leverage Rotation Strategy: S&P 500 at 1.25–3× above its 200-day SMA, T-bills below (Gayed & Bilello, SSRN
+   2016, Dow Award) [C, practitioner, summaries only].** *Sample:* 1928-10 → 2015-10 daily, 1%/yr leverage cost,
+   about 5 switches/yr, no trading costs or financing above T-bills in the summaries read. Reported: 2× rotation
+   gross Sharpe 0.51 vs buy-and-hold 0.30. CXO's own caveat: the 1928 start (just before the Depression) is very
+   favourable to SMA rules; another CXO-summarised study (10-month SMA, 1960–2011) finds no significant
+   risk-adjusted gain. *For us:* nothing new: this is C3 growth-trend / P7 stacking territory (SSO + trend), already
+   tested ([results-round4](results-round4.md), [results-stacking](results-stacking.md): stacks lose to SPY after
+   costs, B). Do not re-test; note it only so it isn't re-proposed.
+4. **Rule 18f-4 stance holds at 2× for new single-stock funds [C, crypto trade press; consistent with our A entry].**
+   One outlet reports the SEC's Investment Management director said in 2026-11 that 3×/5× single-stock funds won't
+   be approved; Cboe-listed 3× crypto/commodity funds (2026-10-02) are a separate rule-change path. *For us:* no
+   change; our 3× index LETFs (UPRO, TMF, TYD) stay grandfathered ([leverage-costs-taxes](leverage-costs-taxes.md)).
+5. **Carver, *The Art and Science of Trading* (Harriman House) [A for the fact only]:** publisher pages list it as
+   out 2026-12-01 (page count listed as 256 and 400 by different sellers). Not read; no review found on his blog.
+   The practitioner-lessons re-check stays open (one-line pointer there).
+
+**Drafts queued: none** (all items C). One backlog line: read Wang-Yan, then decide on a B1-downside-vol draft.
+
+Sources (search results, not opened): [Wang & Yan, JBF 2021 (RePEc)](https://ideas.repec.org/a/eee/jbfina/v131y2021ics0378426621001576.html) ·
+[author PDF](https://www.lehigh.edu/~xuy219/research/Downside.pdf) (blocked here) ·
+[Mao, EFMA 2025](https://www.efmaefm.org/0EFMAMEETINGS/EFMA%20ANNUAL%20MEETINGS/2025-Greece/papers/Downside_paper_r3.pdf) ·
+[Kaminski & Lo (RePEc)](https://econpapers.repec.org/RePEc:eee:finmar:v:18:y:2014:i:c:p:234-254) ·
+[MIT DSpace PDF](https://dspace.mit.edu/handle/1721.1/114876) (blocked here) ·
+[CXO on Gayed-Bilello](https://www.cxoadvisory.com/volatility-effects/leveraging-the-u-s-stock-market-based-on-sma-rules/) ·
+[QuantConnect replication](https://www.quantconnect.com/research/15351/leveraged-etfs-with-systematic-risk-management/) ·
+[cryptobriefing on 18f-4](https://cryptobriefing.com/sec-caps-leveraged-etfs-2x-limit/) ·
+[Harriman House book page](https://www.harriman-house.com/authors/robert-carver/the-art-and-science-of-trading/9781804094792)
 
 ## Sources (read this session unless marked)
 
