@@ -55,6 +55,7 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
 
 *(Max 10 lines, newest first, one line each; pruned monthly. Detail goes into the topic file.)*
 
+- 2026-12-13: scout #2: all C (PDF hosts blocked): downside-vol scaling (Wang-Yan 2021) = B1's untested estimator → read first; stop-loss, SMA leverage rotation: nothing new → [beat-spy-levers §5](research/topics/beat-spy-levers-2026-11.md#5-weekly-research-scout-2026-12-13-2-focus-risk--allocation--trend--vol-targeting--leveraged-etfs).
 - 2026-12-13: scout (risk/allocation): ProShares 2026-12-09 closes 11 niche funds, none ours (A); Boyd et al. SPY/AGG/GLD vol control maxDD 16–18% vs SPY 55% (B), return edge in-sample (C) → forward-only line proposed; CTAs −0.6% Oct (C) → [leverage-costs-taxes](research/topics/leverage-costs-taxes.md#weekly-research-scout-2026-12-13-focus-risk--allocation--trend--vol-targeting--leveraged-etfs).
 - 2026-11-30: beat-SPY levers 2023–26 (fresh search, 9 sources): nothing new is A on return; liquid-only LETF legs (A/B) and dynamic-speed trend (B futures, C+ ours) → 2 forward-only twins, both registered 11-30 (FWD-TURN formula signs verified on the authors' WP) → [beat-spy-levers](research/topics/beat-spy-levers-2026-11.md).
 - 2026-11-29: scout (intraday): 23/5 from 12-06, auctions same (A); Alpaca daily bars skip Form T (A); 0DTE dampens (C); paper OPG partial → [intraday-literature](research/topics/intraday-literature.md#weekly-research-scout-2026-11-29-focus-day-trading--auctions--fill-realism).
@@ -62,8 +63,6 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
 - 2026-11-22: INTL-R, exam books frozen on 12 untested markets (8 country ETFs 2000–22, 4 French regions 1993–22, 36 rows): core ✅ Sharpe and DD 12/12; growth ✅ 11/12, 12/12; B1 MIXED (DD 12/12, Sharpe 4/12) → B1 scales at half speed → [intl_robustness](research/results/intl_robustness_2026-11.md) (B).
 - 2026-11-22: FWD-BENCH: MOM-QQQ, R6-1, GEM virtual from 11-30, verdict 2028-11-30, power ≤ 13% → [prereg](research/prereg/forward_bench_2026-11.md).
 - 2026-11-22: scout: tick/access-fee rules delayed to 2027-11 (A); Alpaca IRA = no-credit limited margin, buys with unsettled proceeds (A); rollover, IRA fractional/OPG/LETF unverified → [alpaca-accounts-liquidity](research/topics/alpaca-accounts-liquidity.md#alpaca-ira-accounts-what-an-ira-changes-for-the-bot-weekly-scout-2026-11-22); 10-S only proposed → [sec-edgar-data](research/topics/sec-edgar-data.md).
-- 2026-11-19: TMB-I investable TM-B (PIT top-1000 momentum decile × vol brake, DEV) ❌: 6.7% vs SPY 10.4%, SPA 0.39 → [tmb-investable](research/results/tmb-investable.md) (C).
-- 2026-11-19: EFR-1 sector-SPDR flow reversal (2006–22, 12 trials) ❌: −0.78 pp/yr vs SPY, SPA 0.73, IC ≈ 0 → [etf-flow-reversal](research/results/etf-flow-reversal.md) (A).
 
 ## Current conclusions
 
@@ -212,10 +211,8 @@ Trial registry: `research/trials.csv` (N = 637 distinct by `trial_stats()` on 20
 - **Queued drafts (not registered, not run):** sector relative-strength rotation and low-vol top-500 sleeve
   (`research/prereg/draft_202611_*.md`); priors: probably fail / probably a lower-beta effect. The daily engineer's
   queue (`research/QUEUE.md`, refilled 2026-11-01) holds 11 runnable ideas; drafts for r31-oos, core-lag1, core-tranche.
-- **Point-in-time LLM tests** are now feasible for free (DatedGPT checkpoints): exploration track only.
-- Re-check Books when Carver's *The Art and Science of Trading* is out (2026-12-01).
-- **Kalshi crypto perps (Jeff, 2026-11-19) ✓ 2026-11-22:** CFTC approved Kalshi's BTCPERP 2026-05-29, live 06-03 (B, press).
-  Out of scope (no crypto in the IRA) → [leverage-costs-taxes](research/topics/leverage-costs-taxes.md).
+- **Point-in-time LLM tests** feasible free (DatedGPT): exploration only.
+- Re-check Books: Carver's *The Art and Science of Trading* is out (2026-12-01), not yet read.
 
 ## Index of topic files
 
@@ -243,7 +240,7 @@ Trial registry: `research/trials.csv` (N = 637 distinct by `trial_stats()` on 20
 | [sweep_2026-11](research/topics/sweep_2026-11.md) | Whole-internet sweep 2026-11: 18 ideas ranked (grade, OOS evidence, free data, overlap, edge, runnable); short-sale-cost and smart-beta meta-evidence; queued/blocked ideas | 2026-11-03 | 2027-05-03 (LLM items); rest 2027-11-03 |
 | [forward-data-archive](research/topics/forward-data-archive.md) | G5 forward archive: free daily snapshots without free history (borrow fees, FINRA short volume, Form 144 index, SPDR ETF shares, Alpaca indicative options IV/greeks), schedule, storage, earliest test dates | 2026-11-18 | 2027-05-18 |
 | [etf-flow-reversal](research/topics/etf-flow-reversal.md) | ETF flow reversal (BDR 2021), SSGA share timing/quality, EFR-1 | 2026-11-19 | 2027-05-19 |
-| [beat-spy-levers-2026-11](research/topics/beat-spy-levers-2026-11.md) | 2023–26 levers for SB-3/R7-1/core/B1: rebalancing pressure, dynamic trend speed, LETF legs, gold, vol-managed, IRA rebalancing, all-equity intl; FWD-LEAN/FWD-TURN preregs | 2026-11-30 | 2027-05-30 (LETF, trend, gold); 2027-11-30 rest |
+| [beat-spy-levers-2026-11](research/topics/beat-spy-levers-2026-11.md) | 2023–26 levers for SB-3/R7-1/core/B1: rebalancing pressure, dynamic trend speed, LETF legs, gold, vol-managed, IRA rebalancing, all-equity intl; FWD-LEAN/FWD-TURN preregs; scout 2026-12-13 #2 (downside vol, stop-loss, SMA leverage) | 2026-12-13 | 2027-05-30 (LETF, trend, gold); 2027-01-31 (§5 C items: read PDFs); 2027-11-30 rest |
 | [validation-methods](research/topics/validation-methods.md) | Deflated Sharpe ratio (PSR/DSR); gate power (G3) | 2026-11-18 | none (formulas, own simulation) |
 | [backtest-results](research/topics/backtest-results.md) | Index of the eleven `results-*.md` files (see "Our backtest results" above) | 2026-11-01 | none (results) |
 

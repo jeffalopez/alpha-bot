@@ -22,6 +22,9 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 
 ## 📌 Decisions made
 
+- 2026-12-13: Weekly research scout #2 (scheduled run; risk/allocation again after the morning catch-up): cloud network
+  policy blocked the paper PDFs (lehigh.edu, dspace.mit.edu), so all 5 items are C: downside-vol scaling (backlog: read
+  first), stop-loss rules and SMA leverage rotation (nothing new), 18f-4 2× stance, Carver's book out. No drafts.
 - 2026-12-13: Jeff's Claude usage resets Sunday 12:00 PT and usually runs out by Friday. Jeff moved the cloud routines:
   weekly review → Sun 13:30 PT, weekly scout → Sun 14:30 PT (CRON_TZ=America/Los_Angeles): after the reset all year
   (reset is fixed in UTC: 12:00 PST / 13:00 PDT). Claude's temporary Mac copies deleted; Mac-free. Trading-start
@@ -191,14 +194,6 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
   `acct.equity` vs a close-to-close SPY return (11-20 leaderboard ~0.8 pp low; control noise −0.64%, not −1.46%);
   now `last_equity` (`execution/live.py`, test in `tests/test_preopen_price_time.py`). Report-only; ships next release.
 
-- 2026-11-22: **Weekly research scout (catch-up; data/broker/regulation)**: no new build, no draft. Tick/access-fee rule delayed to
-  2027-11 (keep the 5 bps floor); plan to fund the first live $1,000 IRA by direct contribution (rollover support
-  unclear); verify IRA fractional/OPG/LETF fields on the live account before its first trade → RESEARCH.md What's new.
-
-- 2026-11-22: **Keep the Mac lean** (Jeff): repo folder 29 GB → 5.4 GB (finished agent worktrees + re-downloadable
-  research data deleted; trading caches and built panels kept). Rule in CLAUDE.md §7: research runs delete raw
-  downloads they no longer need; target ≲ 10 GB.
-
 Newest first, one line each; the full text is behind each [full] link. 2026-11-01 decisions: rolled to [Nov 2026][h11] on 2026-11-14.
 
 ## 🙋 Needs Jeff (decisions Claude can't make)
@@ -293,6 +288,9 @@ his terms are recorded in Decisions 2026-11-19 (start $1k, add by proof, leverag
       sectors~~ done 2026-11-19 (EFR-1 ❌); FINRA short-volume veto: DEV 2018-08+
       now (low power), clean forward 2027-11; Form 144 retained-shares and borrow-fee veto: forward from 2027-11.
       Check the archive grows (paper-reports `data/forward/*`) at the 2026-12 monthly roll-over; size review 2027-11.
+- [ ] **(2026-12-13 scout #2) B1 downside-vol estimator: read Wang-Yan (JBF 2021) first** ([note](research/topics/beat-spy-levers-2026-11.md#5-weekly-research-scout-2026-12-13-2-focus-risk--allocation--trend--vol-targeting--leveraged-etfs)):
+      grade C until the PDF's market-factor, real-time and cost results are read (cloud session couldn't reach it).
+      If B: draft `w = min(1, σ*/σ̂⁻_20d)` as a new candidate (DEV only); never edit slot1's running B1.
 ### Lower priority
 
 Everything else open (audits, data quality, tax, scaling, budget, ops chores, exploration leads): [docs/BACKLOG_LATER.md](docs/BACKLOG_LATER.md). Pull an item back here when it becomes the next thing to do.
