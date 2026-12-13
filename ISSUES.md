@@ -22,6 +22,10 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 
 ## 📌 Decisions made
 
+- 2026-12-13: The 14:30 PT scheduled scout found week 50's scout already done (12:25 PT catch-up, c4a9657). Planned
+  additions were Wang-Yan downside-vol scaling (B1), Kaminski-Lo stop-loss rules and the 2026 LETF papers. They were
+  not written up because the paper hosts are blocked (Needs Jeff). No drafts; nothing in RESEARCH.md changed.
+
 - 2026-12-13: Jeff's Claude usage resets Sunday 12:00 PT and usually runs out by Friday. Jeff moved the cloud routines:
   weekly review → Sun 13:30 PT, weekly scout → Sun 14:30 PT (CRON_TZ=America/Los_Angeles): after the reset all year
   (reset is fixed in UTC: 12:00 PST / 13:00 PDT). Claude's temporary Mac copies deleted; Mac-free. Trading-start
@@ -191,19 +195,16 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
   `acct.equity` vs a close-to-close SPY return (11-20 leaderboard ~0.8 pp low; control noise −0.64%, not −1.46%);
   now `last_equity` (`execution/live.py`, test in `tests/test_preopen_price_time.py`). Report-only; ships next release.
 
-- 2026-11-22: **Weekly research scout (catch-up; data/broker/regulation)**: no new build, no draft. Tick/access-fee rule delayed to
-  2027-11 (keep the 5 bps floor); plan to fund the first live $1,000 IRA by direct contribution (rollover support
-  unclear); verify IRA fractional/OPG/LETF fields on the live account before its first trade → RESEARCH.md What's new.
-
-- 2026-11-22: **Keep the Mac lean** (Jeff): repo folder 29 GB → 5.4 GB (finished agent worktrees + re-downloadable
-  research data deleted; trading caches and built panels kept). Rule in CLAUDE.md §7: research runs delete raw
-  downloads they no longer need; target ≲ 10 GB.
-
 Newest first, one line each; the full text is behind each [full] link. 2026-11-01 decisions: rolled to [Nov 2026][h11] on 2026-11-14.
 
 ## 🙋 Needs Jeff (decisions Claude can't make)
 
-Nothing open. Go-live itself (a paper book passing the forward exam, earliest 2027-05-06) is Jeff's real-money call;
+- **(2026-12-13) Cloud scout can't read papers.** The scheduled 14:30 PT scout (cloud) got DNS blocks on arxiv.org,
+  ideas.repec.org, dspace.mit.edu, lehigh.edu and repository.essex.ac.uk; WebSearch works, but snippets alone are grade C,
+  so the depth standard can't be met. Fix (Jeff, account setting): allow those academic hosts (plus ssrn.com, nber.org,
+  sec.gov) in the routine environment's network policy. Until then, cloud scouts log only C items.
+
+Go-live itself (a paper book passing the forward exam, earliest 2027-05-06) is Jeff's real-money call;
 his terms are recorded in Decisions 2026-11-19 (start $1k, add by proof, leverage only on proof, no new paid tools).
 
 ## 🔨 In Progress
