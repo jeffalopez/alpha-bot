@@ -1,0 +1,337 @@
+{
+ "day": "2026-12-14",
+ "evaluated": [
+  "bp_clipped",
+  "broker_unreachable",
+  "cash_drag",
+  "cash_overdraft",
+  "engine_alerts",
+  "equity_sanity",
+  "fill_slippage",
+  "kill_switch",
+  "late_run",
+  "missed_run",
+  "reconciliation_halt",
+  "records_unreadable",
+  "run_error",
+  "safeguard_abort",
+  "selftest_dryrun",
+  "selftest_tests",
+  "selftest_tests_other",
+  "stale_orders_canceled",
+  "tracking_break",
+  "tracking_gap",
+  "turnover_mismatch",
+  "unfilled_orders",
+  "weight_drift"
+ ],
+ "execution": {
+  "all": {
+   "a4_ok": false,
+   "a4_target_bps": 5.0,
+   "caveat": "paper fills are simulated by Alpaca (no real auction, no market impact)",
+   "clip_rate": 0.0935,
+   "filled": 25,
+   "fills_without_open": 0,
+   "needs_explanation": 55,
+   "notional": 161231.94,
+   "orders": 278,
+   "paper_auction_expired": 186,
+   "partial_rate": 0.0604,
+   "postopen": {
+    "filled": 166,
+    "needs_explanation": 44,
+    "notional": 2903532.65,
+    "orders": 169,
+    "shortfall_vs_mid_bps": 15.459,
+    "submitted": 169
+   },
+   "shortfall_vs_decision_bps": 2.942,
+   "shortfall_vs_mid_bps": 70.534,
+   "shortfall_vs_open_bps": 41.323,
+   "submitted": 265,
+   "worst_fill": {
+    "client_order_id": "ab-20261103-slot2-a3e2b7-WSM-bw",
+    "fill_date": "2026-11-03",
+    "is_vs_open_bps": 198.578,
+    "side": "buy",
+    "symbol": "WSM"
+   },
+   "zero_fill_rate": 0.9057,
+   "zero_fill_rate_ex_paper_auction": 0.8861
+  },
+  "day": {
+   "a4_ok": null,
+   "a4_target_bps": 5.0,
+   "caveat": "paper fills are simulated by Alpaca (no real auction, no market impact)",
+   "clip_rate": null,
+   "filled": 0,
+   "fills_without_open": 0,
+   "needs_explanation": 0,
+   "notional": 0,
+   "orders": 0,
+   "paper_auction_expired": 0,
+   "partial_rate": null,
+   "postopen": {
+    "filled": 0,
+    "needs_explanation": 0,
+    "notional": 0,
+    "orders": 0,
+    "shortfall_vs_mid_bps": null,
+    "submitted": 0
+   },
+   "shortfall_vs_decision_bps": null,
+   "shortfall_vs_mid_bps": null,
+   "shortfall_vs_open_bps": null,
+   "submitted": 0,
+   "worst_fill": null,
+   "zero_fill_rate": null,
+   "zero_fill_rate_ex_paper_auction": null
+  },
+  "line": "25 orders filled on average 41.3 cents per $100 worse than the official open price \u2014 above our 5-cent target; 55 fill(s) more than 25 cents off need a written explanation",
+  "line_day": null,
+  "pending": 0
+ },
+ "fills": {
+  "last": [
+   {
+    "qty": 113.083825,
+    "side": "buy",
+    "slippage_bps": 36.91620879120894,
+    "symbol": "AVUV"
+   },
+   {
+    "qty": 0.963815,
+    "side": "sell",
+    "slippage_bps": -0.21867483052773196,
+    "symbol": "BIL"
+   },
+   {
+    "qty": 534.000001,
+    "side": "sell",
+    "slippage_bps": -0.0,
+    "symbol": "BIL"
+   },
+   {
+    "qty": 51.046636,
+    "side": "buy",
+    "slippage_bps": 49.15399739691351,
+    "symbol": "SPY"
+   }
+  ],
+  "last_day": "2026-12-09",
+  "n": 104,
+  "weighted_bps": 34.54703932608006
+ },
+ "findings": [
+  {
+   "check": "fill_slippage",
+   "detail": "all-fill weighted shortfall +34.5 bps > 15 (n=104)",
+   "evidence": {
+    "fills": {
+     "last": [
+      {
+       "qty": 113.083825,
+       "side": "buy",
+       "slippage_bps": 36.91620879120894,
+       "symbol": "AVUV"
+      },
+      {
+       "qty": 0.963815,
+       "side": "sell",
+       "slippage_bps": -0.21867483052773196,
+       "symbol": "BIL"
+      },
+      {
+       "qty": 534.000001,
+       "side": "sell",
+       "slippage_bps": -0.0,
+       "symbol": "BIL"
+      },
+      {
+       "qty": 51.046636,
+       "side": "buy",
+       "slippage_bps": 49.15399739691351,
+       "symbol": "SPY"
+      }
+     ],
+     "last_day": "2026-12-09",
+     "n": 104,
+     "weighted_bps": 34.54703932608006
+    }
+   },
+   "self_heal": [],
+   "tier": "LOG"
+  }
+ ],
+ "flags": {
+  "degrade": false,
+  "engine_hold": null,
+  "halt_safe": false,
+  "resync": false
+ },
+ "generated_at": "2026-12-14T16:52:05-05:00",
+ "health": "yellow",
+ "last_successful_run": {
+  "report": "reports/slot2/2026-12-14.json",
+  "run_ids": [
+   "49293118911"
+  ],
+  "session": "2026-12-14"
+ },
+ "log": [],
+ "metrics": {
+  "fills": {
+   "last": [
+    {
+     "qty": 113.083825,
+     "side": "buy",
+     "slippage_bps": 36.91620879120894,
+     "symbol": "AVUV"
+    },
+    {
+     "qty": 0.963815,
+     "side": "sell",
+     "slippage_bps": -0.21867483052773196,
+     "symbol": "BIL"
+    },
+    {
+     "qty": 534.000001,
+     "side": "sell",
+     "slippage_bps": -0.0,
+     "symbol": "BIL"
+    },
+    {
+     "qty": 51.046636,
+     "side": "buy",
+     "slippage_bps": 49.15399739691351,
+     "symbol": "SPY"
+    }
+   ],
+   "last_day": "2026-12-09",
+   "n": 104,
+   "weighted_bps": 34.54703932608006
+  },
+  "holdings": {
+   "cash_drag": -9.69989879254056e-05,
+   "cash_weight": 0.009903001012074706,
+   "drift_limit": 0.1,
+   "max_drift": {
+    "drift": -0.005129651003579594,
+    "symbol": "SPY"
+   },
+   "source": "broker",
+   "target": {
+    "AVUV": 0.09420721726560384,
+    "BIL": 0.20032453820480867,
+    "DBC": 0.07253697403720868,
+    "GLD": 0.3503096186955672,
+    "SPY": 0.28262165179681153
+   },
+   "weights": {
+    "AVUV": 0.09082726129070776,
+    "BIL": 0.20368143467731262,
+    "DBC": 0.07002053379107041,
+    "GLD": 0.34807576416257,
+    "SPY": 0.27749200079323194
+   }
+  },
+  "score_input_psi": "not applicable (no logged score inputs for this strategy)",
+  "tracking": {
+   "as_of_report": "2026-12-14",
+   "cumulative_gap": -0.009127129975495474,
+   "days": 9,
+   "gap_change_window": 0.00010802501433249123,
+   "te_annualized": 0.03949844200509196
+  },
+  "turnover": {
+   "fill_date": "2026-12-09",
+   "planned": 0.1008329336177568,
+   "ratio": 1.0011601512396588,
+   "realized": 0.10094991507069188
+  }
+ },
+ "monitor_run_id": "49400882483",
+ "open_alerts": [
+  "fill_slippage"
+ ],
+ "open_alerts_detail": [
+  {
+   "consecutive": 28,
+   "detail": "all-fill weighted shortfall +34.5 bps > 15 (n=104)",
+   "first_seen": "2026-11-03",
+   "id": "fill_slippage",
+   "last_seen": "2026-12-14",
+   "self_heal": [],
+   "tier": "LOG",
+   "title": "Fill prices are worse than the backtest assumes"
+  }
+ ],
+ "role": "flagship",
+ "selftest": {
+  "dryrun_rc": 0,
+  "tests_rc": 0
+ },
+ "slot": "slot2",
+ "strategy": "superbot_growth",
+ "thresholds": {
+  "cash_drag": 0.03,
+  "fill_bps": 50.0,
+  "fill_min_n": 5,
+  "fill_weighted_bps": 15.0,
+  "gap_break": 0.02,
+  "gap_break_window": 5,
+  "gap_log": 0.01,
+  "ks_min_n": 40,
+  "ks_p": 0.001,
+  "psi": 0.25,
+  "te_log": 0.02,
+  "te_min_days": 20,
+  "turnover_hi": 1.25,
+  "turnover_lo": 0.8,
+  "turnover_min": 0.05,
+  "vol_ratio": 1.5,
+  "vol_window": 20,
+  "weight_drift_extra": 0.05,
+  "weight_drift_min": 0.1
+ },
+ "tier": "LOG",
+ "today": {
+  "bar_guard": {
+   "elapsed_s": 0.0,
+   "errors": {
+    "daily": "HTTPError: 403 Client Error: Forbidden for url: https://data.alpaca.markets/v2/stocks/bars?symbols=AVUV%2CBIL%2CDBC%2CGLD%2CIWM%2CQQQ%2CSPY%2CTLT&timeframe=1Day&start=2026-12-04&end=2026-12-14&adjustment=raw&feed=sip&limit=10000"
+   },
+   "rows": 0
+  },
+  "calendar": "broker",
+  "crosscheck": {
+   "elapsed_s": 0.0473372950000055,
+   "errors": {
+    "alpaca": "HTTPError: 403 Client Error: Forbidden for url: https://data.alpaca.markets/v2/stocks/bars?symbols=AVUV%2CBIL%2CDBC%2CGLD%2CSPY&timeframe=1Day&start=2026-12-04&end=2026-12-14&adjustment=all&feed=sip&limit=10000"
+   },
+   "summary": {}
+  },
+  "heartbeat": {
+   "classification": "ok",
+   "expected": true,
+   "session": "2026-12-14"
+  },
+  "session": true
+ },
+ "today_broker": {
+  "cash": 9481.13,
+  "day_returns": null,
+  "equity": 957399.68,
+  "last_equity": 966304.53363176,
+  "orders": []
+ },
+ "tracking": {
+  "as_of_report": "2026-12-14",
+  "cumulative_gap": -0.009127129975495474,
+  "days": 9,
+  "gap_change_window": 0.00010802501433249123,
+  "te_annualized": 0.03949844200509196
+ },
+ "transitions": []
+}
