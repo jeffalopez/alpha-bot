@@ -1,13 +1,13 @@
 {
- "age_days": 4.28,
+ "age_days": 4.52,
  "alerts": [
   {
-   "detail": "trading runs a release 4.3 days old while main (9e985b51a6e4) has moved on: release.yml has not promoted anything for > 3 days (failing checks? budget?)",
+   "detail": "trading runs a release 4.5 days old while main (9e985b51a6e4) has moved on: release.yml has not promoted anything for > 3 days (failing checks? budget?)",
    "id": "release_stuck",
    "tier": "LOG"
   }
  ],
- "at": "2026-12-14T14:43:27+00:00",
+ "at": "2026-12-14T20:31:27+00:00",
  "job": "daylab/lab",
  "main_sha": "9e985b51a6e4a6d35274d1d3e5ef73271b7e14c8",
  "record": {
