@@ -94,6 +94,9 @@ Residual risk: GitHub always runs `main`'s workflow files, so those are kept thi
 **Actions minutes:** the repo is private on GitHub Free (2,000 min/month; at the cap GitHub blocks every workflow).
 A budget guard (`ops/budget.py`, `config/budget.yml`) keeps a reserve for trading and monitoring, which are never
 skipped, and spends spare minutes on optional checks. Override with the repo variable `BUDGET_OVERRIDE`.
+The 2,000 minutes are the whole account's, so the guard also counts Jeff's other private repos (Screeps, Brix) with
+the `ACCOUNT_ACTIONS_TOKEN` secret: a fine-grained token with read access to Actions and Metadata on all repositories.
+Without it the guard can't see them and never spends spare minutes.
 
 ## Setup (after cloning)
 

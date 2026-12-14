@@ -264,6 +264,12 @@ Jobs: `selftest` gate ─► `slots` (a step per slot/lab: own keys, worktree, p
 
 Budget flow (Actions API → `ops/budget.json` → tier; guarded vs essential jobs, `tests/test_budget.py` classes every job): [archived detail](./docs/history/architecture-detail-2026-11-02.md#actions-minute-budget-opsbudgetpy-configbudgetyml)
 
+Account-wide (2026-12-14): the 2,000 minutes are shared by every private repo on Jeff's account. `refresh_others`
+reads the other repos' runs/jobs with the `ACCOUNT_ACTIONS_TOKEN` secret (passed only to the guard steps), caches
+them under `others` in `ops/budget.json`, and `summarize` reports `used` as the account total (`used_own`,
+`used_other_repos`, `other_repos`), projecting the others at their month-to-date pace. No token or an unreadable
+repo = blind = tier capped at AMBER. `BUDGET_ACCOUNT_REPOS` (comma list, or `none`) overrides the repo list.
+
 Gates (`ops/precheck.py`, 2026-11-03; keyless no-op gates, fail open): [archived detail](./docs/history/architecture-detail-2026-11-13.md#gates)
 
 ### Local fallback (`ops/fallback.py`, launchd on Jeff's Mac)
