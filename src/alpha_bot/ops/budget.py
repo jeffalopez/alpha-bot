@@ -24,8 +24,10 @@ ISSUES.md, 2026-11-01):
   repo. With the ``ACCOUNT_ACTIONS_TOKEN`` secret (a fine-grained token, Actions + Metadata read on all of Jeff's
   repositories) ``refresh_others`` counts every other private repo the same way (runs/jobs API, cached in
   ``ops/budget.json`` under ``others``), ``used`` is the account total, and the projection adds the other repos'
-  month-to-date pace for the calendar days left. Without the token, or if another repo can't be read, the month is
-  **blind**: the tier is capped at AMBER (no surplus/optional/research spending on minutes we can't see).
+  month-to-date pace for the calendar days left. The token is optional (2026-12-14, Jeff: nothing to set up): without
+  it the other repos are **estimated** at ``OTHER_REPOS_ALLOWANCE`` minutes a month (``BUDGET_OTHER_REPOS_MINUTES``),
+  spread evenly over the calendar month, and the tiers work as usual. Only a configured token that can't read a repo
+  makes the month **blind** (tier capped at AMBER).
 - **Projection** = used + rest of today + remaining weekdays x daily cost + month-edge extras still ahead.
   ``scheduled`` = the full projection minus the minutes already spent on optional (surplus) jobs.
 - **Reserve (hard floor)** = remaining weekdays (incl. the rest of today) x essential daily cost x 1.3 + 30.
@@ -108,6 +110,11 @@ SURPLUS_BELOW = 1800           # SURPLUS when the scheduled projection is below 
 RED_USED = 1940                # RED when used reaches this
 ACCOUNT_TOKEN_ENV = "ACCOUNT_ACTIONS_TOKEN"   # read-only token for the other repos sharing the account's minutes
 ACCOUNT_REPOS_ENV = "BUDGET_ACCOUNT_REPOS"   # optional comma list; default: every private repo the token lists
+# Without the token the other repos (screeps-womper) are assumed to use this many minutes a month, evenly spread.
+# 2026-12: their Test gate (~640 min) moved to manual / the Mac; deploys can run on the Mac runner. Override with
+# BUDGET_OTHER_REPOS_MINUTES.
+OTHER_REPOS_ALLOWANCE = 500
+OTHER_REPOS_ALLOWANCE_ENV = "BUDGET_OTHER_REPOS_MINUTES"
 RESERVE_SAFETY = 1.3           # reserve = remaining weekdays x essential daily x 1.3 + 30
 RESERVE_PAD = 30
 SKIP_COST = 1                  # a guarded job that starts and skips still bills one minute
@@ -627,8 +634,9 @@ def refresh_others(cache: dict, now: datetime, own_repo: str, token: str | None 
                    log: Callable[[str], None] = lambda _m: None) -> dict[str, Any]:
     """Count the minutes of every other private repo on the account into ``cache["others"]`` (never raises).
 
-    ``{"status": "ok" | "blind", "reason": str, "repos": {repo: {"cache": <refresh cache>, "live": {...}}}}``.
-    Blind = no token, or a repo (or the repo list) couldn't be read: summarize then caps the tier at AMBER. A repo
+    ``{"status": "ok" | "estimated" | "blind", "reason": str, "repos": {...}, "allowance": int}``.
+    Estimated = no token: summarize assumes ``allowance`` minutes a month for the other repos (no tier cap).
+    Blind = the token is set but a repo (or the repo list) couldn't be read: summarize caps the tier at AMBER. A repo
     that fails keeps its last cached runs (counted), so a transient error never lowers ``used``."""
     env_repos = os.environ.get(ACCOUNT_REPOS_ENV, "").strip()
     if repos is None and env_repos.lower() == "none":       # declared alone on the account (tests, forks)
@@ -641,7 +649,9 @@ def refresh_others(cache: dict, now: datetime, own_repo: str, token: str | None 
             if isinstance(v, dict) and valid_cache(v.get("cache")) and v["cache"].get("month") == month}
     out: dict[str, Any] = {"status": "ok", "reason": "", "repos": kept}
     if not token:
-        out.update(status="blind", reason=f"no {ACCOUNT_TOKEN_ENV}: the other repos' minutes are unseen")
+        allowance = other_repos_allowance()
+        out.update(status="estimated", allowance=allowance, repos={},
+                   reason=f"no {ACCOUNT_TOKEN_ENV}: the other repos are assumed to use {allowance} min a month")
         cache["others"] = out
         return cache
     if repos is None and env_repos:
@@ -675,6 +685,24 @@ def refresh_others(cache: dict, now: datetime, own_repo: str, token: str | None 
     log(f"[budget] other repos: {used} min this month ({out['status']}{': ' + out['reason'] if out['reason'] else ''})")
     cache["others"] = out
     return cache
+
+
+def other_repos_allowance() -> int:
+    """Minutes a month assumed for the other repos when they aren't counted (env override, else the default)."""
+    raw = os.environ.get(OTHER_REPOS_ALLOWANCE_ENV, "").strip()
+    try:
+        return max(0, int(float(raw))) if raw else OTHER_REPOS_ALLOWANCE
+    except ValueError:
+        return OTHER_REPOS_ALLOWANCE
+
+
+def others_estimate(allowance: float, now: datetime) -> tuple[int, float]:
+    """(assumed used so far, assumed still to come) this month: ``allowance`` spread evenly over the calendar month."""
+    ms = datetime.combine(month_start(now.date()), datetime.min.time(), UTC)
+    nxt = datetime.combine(month_end(now.date()) + timedelta(days=1), datetime.min.time(), UTC)
+    frac = min(max((now - ms).total_seconds() / (nxt - ms).total_seconds(), 0.0), 1.0)
+    used = round(allowance * frac)
+    return used, round(max(allowance - used, 0.0), 1)
 
 
 def others_used(others: dict | None, month: str) -> int:
@@ -830,8 +858,11 @@ def summarize(cache: dict, live: dict, now: datetime, override: str | None = Non
     jobs = list(_iter_jobs(cache, live, month))
     own_used = sum(j["minutes"] for j in jobs)
     others = cache.get("others") if isinstance(cache.get("others"), dict) else None
-    other_used = others_used(others, month) if others else 0
-    other_future = round(others_pace(other_used, now), 1) if others else 0.0
+    if others and others.get("status") == "estimated":     # no token: an assumed share, spread over the month
+        other_used, other_future = others_estimate(others.get("allowance", other_repos_allowance()), now)
+    else:
+        other_used = others_used(others, month) if others else 0
+        other_future = round(others_pace(other_used, now), 1) if others else 0.0
     used = own_used + other_used               # the account's minutes: every private repo shares the 2,000
     optional_used = sum(j["minutes"] for j in jobs if j["cls"] in SURPLUS_CLASSES)
     surplus_today = sum(j["minutes"] for j in jobs if j["cls"] in SURPLUS_CLASSES and j["completed"][:10] == str(today))
@@ -862,15 +893,15 @@ def summarize(cache: dict, live: dict, now: datetime, override: str | None = Non
     reserve = reserve_for(days_left, ess, stats["cv"])
     headroom = CAP - used - reserve
     tier, why = compute_tier(used, reserve, proj["full"], proj["scheduled"], measured)
-    if others is not None and others.get("status") != "ok" and tier in (SURPLUS, GREEN):
+    if others is not None and others.get("status") == "blind" and tier in (SURPLUS, GREEN):
         tier, why = AMBER, f"blind to the other repos ({others.get('reason')}); {why}"
     eff = override or tier
     spendable = spendable_minutes(used, proj["full"], proj["essential"], reserve, days_left, daily["full"],
                                   stats["cv"])
     surplus_days = future + (1 if today.weekday() < 5 else 0)
     warnings = []
-    if others is not None and others.get("status") != "ok":
-        warnings.append(f"account-wide minutes unseen: {others.get('reason')}; add the {ACCOUNT_TOKEN_ENV} secret")
+    if others is not None and others.get("status") == "blind":
+        warnings.append(f"account-wide minutes unseen: {others.get('reason')}; check the {ACCOUNT_TOKEN_ENV} secret")
     if proj["essential"] > CAP:
         warnings.append(f"essential jobs alone project to {proj['essential']:.0f} > {CAP}: the guard can't prevent "
                         "a block this month; cut a schedule (fewer slots or runs)")

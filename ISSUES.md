@@ -189,12 +189,7 @@ Newest first, one line each; the full text is behind each [full] link. 2026-11-0
 
 ## 🙋 Needs Jeff (decisions Claude can't make)
 
-- **`ACCOUNT_ACTIONS_TOKEN` secret (2026-12-14):** the budget guard now counts every private repo on the account
-  (screeps-womper spent ~1,190 of the shared 2,000 minutes in December unseen). It needs a fine-grained token,
-  Actions + Metadata read on all repositories, saved as this repo's Actions secret `ACCOUNT_ACTIONS_TOKEN`. Until
-  then the guard is blind to the other repos and caps the tier at AMBER (no surplus, optional or research runs).
-
-Go-live itself (a paper book passing the forward exam, earliest 2027-05-06) is Jeff's real-money call;
+Nothing open. Go-live itself (a paper book passing the forward exam, earliest 2027-05-06) is Jeff's real-money call;
 his terms are recorded in Decisions 2026-11-19 (start $1k, add by proof, leverage only on proof, no new paid tools).
 
 ## 🔨 In Progress
@@ -336,6 +331,8 @@ bug, no open score PRs, checkpoints unchanged; ruff + pytest (2851) green. 12-13
 2026-12-14: the release check after the account-minutes merge (#50) failed: the workflow security tests counted the
 guard's read-only `ACCOUNT_ACTIONS_TOKEN` as a broker key. Tests now exclude it from the key-pair rules and pin it to
 step env in `alpha_bot.ops.budget` steps only (`test_account_actions_token_reaches_only_the_budget_guard`).
+2026-12-14: Jeff wants nothing to set up, so the token is optional: without it the guard assumes the other repos use
+500 min a month (`BUDGET_OTHER_REPOS_MINUTES`), spread over the month, and no longer caps the tier at AMBER.
 
 [h10]: ./docs/history/done-2026-10.md
 [h11]: ./docs/history/done-2026-11.md

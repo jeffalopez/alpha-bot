@@ -267,8 +267,9 @@ Budget flow (Actions API → `ops/budget.json` → tier; guarded vs essential jo
 Account-wide (2026-12-14): the 2,000 minutes are shared by every private repo on Jeff's account. `refresh_others`
 reads the other repos' runs/jobs with the `ACCOUNT_ACTIONS_TOKEN` secret (passed only to the guard steps), caches
 them under `others` in `ops/budget.json`, and `summarize` reports `used` as the account total (`used_own`,
-`used_other_repos`, `other_repos`), projecting the others at their month-to-date pace. No token or an unreadable
-repo = blind = tier capped at AMBER. `BUDGET_ACCOUNT_REPOS` (comma list, or `none`) overrides the repo list.
+`used_other_repos`, `other_repos`), projecting the others at their month-to-date pace. The token is optional: without it the
+others are `estimated` at `OTHER_REPOS_ALLOWANCE` (500 min/month, env `BUDGET_OTHER_REPOS_MINUTES`) spread evenly over
+the calendar month, tiers unchanged. A set token that can't read a repo = blind = tier capped at AMBER. `BUDGET_ACCOUNT_REPOS` (comma list, or `none`) overrides the repo list.
 
 Gates (`ops/precheck.py`, 2026-11-03; keyless no-op gates, fail open): [archived detail](./docs/history/architecture-detail-2026-11-13.md#gates)
 

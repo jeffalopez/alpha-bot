@@ -29,7 +29,7 @@ os.environ.setdefault("ALPHA_BOT_RF_OFFLINE", "1")
 CI_ENV_STRIPPED = ("ALPHA_BOT_KILL_SWITCH", "TRADING_MODE", "OUT", "WEEKLY", "COST", "LIVE_TRADING_APPROVED",
                    "BUDGET_OVERRIDE", "BUDGET_FORCE", "GH_TOKEN", "PAPER_STRATEGY", "PAPER_PARAMS", "PAPER_SYMBOLS",
                    "LIVE_ENABLED", "LIVE_CAPITAL_CAP", "ALPACA_LIVE_API_KEY", "ALPACA_LIVE_SECRET_KEY",
-                   "ACCOUNT_ACTIONS_TOKEN", "BUDGET_ACCOUNT_REPOS")
+                   "ACCOUNT_ACTIONS_TOKEN", "BUDGET_ACCOUNT_REPOS", "BUDGET_OTHER_REPOS_MINUTES")
 for _k in list(os.environ):
     if _k in CI_ENV_STRIPPED or ((_k.startswith("GITHUB_") or _k.startswith("RUNNER_"))
                                  and _k not in ("GITHUB_ACTIONS",)):
