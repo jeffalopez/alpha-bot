@@ -1,5 +1,5 @@
 {
- "as_of": "2026-12-11",
+ "as_of": "2026-12-14",
  "auction": {
   "auction_orders": 116,
   "expired": 111,
@@ -480,6 +480,14 @@
    "per_share": 0.463,
    "qty": 145.0,
    "symbol": "TPR"
+  },
+  {
+   "amount": 39.18,
+   "ex_date": "2026-12-11",
+   "holdings_source": "implied by the fills",
+   "per_share": 0.248,
+   "qty": 158.0,
+   "symbol": "WMT"
   }
  ],
  "fees": [
@@ -902,6 +910,14 @@
    "fees": 3.04,
    "raw": 958268.54,
    "split_value": 0.0
+  },
+  "2026-12-11": {
+   "adjusted": 929415.59,
+   "ca_adjusted": 929418.63,
+   "dividends": 771.44,
+   "fees": 3.04,
+   "raw": 928647.19,
+   "split_value": 0.0
   }
  },
  "slot": "slot3",
@@ -909,14 +925,14 @@
  "splits": [],
  "strategy": "quality_core",
  "totals": {
-  "adjusted_return": -0.04100224,
-  "ca_adjusted_return": -0.0409992,
-  "days": 26,
-  "dividends": 732.26,
+  "adjusted_return": -0.07058441,
+  "ca_adjusted_return": -0.07058137,
+  "days": 27,
+  "dividends": 771.44,
   "dividends_unknown": 0,
-  "end": "2026-12-09",
+  "end": "2026-12-11",
   "fees": 3.04,
-  "raw_return": -0.04173146,
+  "raw_return": -0.07135281,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-10-30"

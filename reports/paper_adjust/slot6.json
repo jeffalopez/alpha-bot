@@ -1,5 +1,5 @@
 {
- "as_of": "2026-12-11",
+ "as_of": "2026-12-14",
  "auction": {
   "auction_orders": 195,
   "expired": 188,
@@ -632,6 +632,30 @@
    "per_share": 1.031,
    "qty": 160.0,
    "symbol": "E"
+  },
+  {
+   "amount": 42.5,
+   "ex_date": "2026-12-10",
+   "holdings_source": "engine report before the next open",
+   "per_share": 0.5,
+   "qty": 85.0,
+   "symbol": "VCTR"
+  },
+  {
+   "amount": 25.2,
+   "ex_date": "2026-12-10",
+   "holdings_source": "engine report before the next open",
+   "per_share": 0.15,
+   "qty": 168.0,
+   "symbol": "YOU"
+  },
+  {
+   "amount": 11.3,
+   "ex_date": "2026-12-11",
+   "holdings_source": "implied by the fills",
+   "per_share": 0.1,
+   "qty": 113.0,
+   "symbol": "AAMI"
   }
  ],
  "fees": [
@@ -1104,6 +1128,14 @@
    "fees": 3.69,
    "raw": 1006782.21,
    "split_value": 0.0
+  },
+  "2026-12-11": {
+   "adjusted": 976016.07,
+   "ca_adjusted": 976019.76,
+   "dividends": 1874.47,
+   "fees": 3.69,
+   "raw": 974145.29,
+   "split_value": 0.0
   }
  },
  "slot": "slot6",
@@ -1111,14 +1143,14 @@
  "splits": [],
  "strategy": "smallmid_composite",
  "totals": {
-  "adjusted_return": 0.00857399,
-  "ca_adjusted_return": 0.00857768,
-  "days": 26,
-  "dividends": 1795.47,
+  "adjusted_return": -0.02398393,
+  "ca_adjusted_return": -0.02398024,
+  "days": 27,
+  "dividends": 1874.47,
   "dividends_unknown": 0,
-  "end": "2026-12-09",
+  "end": "2026-12-11",
   "fees": 3.69,
-  "raw_return": 0.00678221,
+  "raw_return": -0.02585471,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-10-30"
