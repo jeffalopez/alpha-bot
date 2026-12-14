@@ -185,11 +185,6 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
   rebalance); breaker is live-only (not wired to paper, Jeff 11-19); a test fails while anything is armed. No key,
   secret, setting or workflow created; paper orders byte-identical (golden).
 
-- 2026-11-22: **FWD-BENCH forward family registered** ([prereg](research/prereg/forward_bench_2026-11.md); no new module):
-  frozen `qqq_voltarget`, `spy_crash_only`, `gem_dual_mom` run as virtual `bench_*` ledgers from the 11-30 close
-  (fill 12-01). KILL-only look 2027-12-01; one verdict 2028-11-30 vs SPY + same-risk SPY/BIL mix (power ≤ 13% at
-  IR ≤ 0.5); a PASS = grade-C bench candidate only. TMB-I, C3, GP, SCV-INTL, SB-1 rejected (inputs/redundancy). ≈ 1–2 s/day.
-
 Newest first, one line each; the full text is behind each [full] link. 2026-11-01 decisions: rolled to [Nov 2026][h11] on 2026-11-14.
 
 ## 🙋 Needs Jeff (decisions Claude can't make)
@@ -338,6 +333,9 @@ shadow-TE review done (backlog items closed); stale *Needs Claude review* items 
 2026-12-13: regular Sunday weekly review ([review](research/reviews/weekly_2026-12-13.md)): no new session since the
 12-11 catch-up written the same day (data still ends at the 12-09 close); 7 LOG alerts unchanged (class c), no code
 bug, no open score PRs, checkpoints unchanged; ruff + pytest (2851) green. 12-13 fixes ship with Mon's release.
+2026-12-14: the release check after the account-minutes merge (#50) failed: the workflow security tests counted the
+guard's read-only `ACCOUNT_ACTIONS_TOKEN` as a broker key. Tests now exclude it from the key-pair rules and pin it to
+step env in `alpha_bot.ops.budget` steps only (`test_account_actions_token_reaches_only_the_budget_guard`).
 
 [h10]: ./docs/history/done-2026-10.md
 [h11]: ./docs/history/done-2026-11.md

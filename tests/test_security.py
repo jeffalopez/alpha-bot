@@ -157,12 +157,41 @@ KEYLESS_JOBS = {("paper-trade.yml", "gate"), ("daylab.yml", "gate"), ("monitor.y
                 ("release.yml", "workflows"), ("release.yml", "tests"), ("release.yml", "promote")}
 
 
+# The read-only GitHub token the minute guard uses to count the other repos' Actions minutes (2026-12-14). It is not
+# a broker key, so the key-pair rules below don't count it; it has its own rule: it reaches only the budget command.
+ACCOUNT_TOKEN = "ACCOUNT_ACTIONS_TOKEN"
+
+
 def _secret_refs(x) -> set[str]:
+    """Broker / data keys referenced anywhere in x (the minute guard's read-only GitHub token excluded)."""
     out = set()
     for _path, s in _strings(x):
         for m in SECRET_NAME.finditer(s):
             out.add(m.group(1) or f"matrix.{m.group(2)}")
-    return out
+    return out - {ACCOUNT_TOKEN}
+
+
+def test_account_actions_token_reaches_only_the_budget_guard():
+    """ACCOUNT_ACTIONS_TOKEN (read-only Actions + Metadata, all repos) sits only in a step env, under its own name,
+    in a step that runs one command: `python -m alpha_bot.ops.budget`. Never workflow- or job-wide, never in a run."""
+    ref = "${{ secrets.%s }}" % ACCOUNT_TOKEN
+    holders = 0
+    for name in WF_FILES:
+        wf = _wf(name)
+        assert ACCOUNT_TOKEN not in str(wf.get("env") or {}), f"{name}: workflow-wide token"
+        for jid, job in wf["jobs"].items():
+            assert ACCOUNT_TOKEN not in str(job.get("env") or {}), f"{name}:{jid}: job-wide token"
+            for s in job.get("steps", []):
+                if ACCOUNT_TOKEN not in str(s):
+                    continue
+                holders += 1
+                where = f"{name}:{jid}:{s.get('name')}"
+                assert (s.get("env") or {}).get(ACCOUNT_TOKEN) == ref, where
+                assert not any(ACCOUNT_TOKEN in str(v) for k, v in s.items() if k != "env"), where
+                assert [k for k, v in s["env"].items() if ACCOUNT_TOKEN in str(v)] == [ACCOUNT_TOKEN], where
+                mods = re.findall(r"python3? -m ([a-z_.]+)", s.get("run", ""))
+                assert mods == ["alpha_bot.ops.budget"], f"{where}: {mods}"
+    assert holders, "the minute guard's steps pass the token"
 
 
 def _stem(name: str) -> str:
