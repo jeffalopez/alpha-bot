@@ -1,5 +1,5 @@
 """Account-wide minutes (2026-12-14): every private repo shares the 2,000, so the guard counts the other repos too,
-and caps the tier at AMBER when it can't see them. Offline."""
+or (no token) assumes a monthly share for them; a set token that can't read a repo caps the tier at AMBER. Offline."""
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
@@ -51,6 +51,7 @@ SCREEPS = [(_run(1, "Test gate", "2026-12-11T10:00:00Z"), [_job("gate", "2026-12
 def _env(monkeypatch):
     monkeypatch.delenv(B.ACCOUNT_REPOS_ENV, raising=False)
     monkeypatch.delenv(B.ACCOUNT_TOKEN_ENV, raising=False)
+    monkeypatch.delenv(B.OTHER_REPOS_ALLOWANCE_ENV, raising=False)
 
 
 def test_other_repos_count_toward_used_and_projection():
@@ -74,12 +75,34 @@ def test_the_shared_cap_turns_the_guard_red():
     assert s["used"] == 1920 and s["tier"] == B.RED
 
 
-def test_no_token_is_blind_and_caps_the_tier_at_amber():
+def test_no_token_estimates_the_other_repos_and_keeps_the_tier():
+    """Jeff (2026-12-14): nothing to set up. Without the token the other repos get an assumed monthly share, spread
+    over the calendar month, and the tier is NOT capped (optional jobs run when the numbers allow)."""
     cache = B.refresh_others(B.empty_cache("2026-12"), NOW, "jeffalopez/alpha-bot")
-    assert cache["others"]["status"] == "blind" and B.ACCOUNT_TOKEN_ENV in cache["others"]["reason"]
+    o = cache["others"]
+    assert o["status"] == "estimated" and o["allowance"] == B.OTHER_REPOS_ALLOWANCE and o["repos"] == {}
     s = B.summarize(cache, {}, NOW)
-    assert s["tier"] == B.AMBER and s["tier_reason"].startswith("blind")
-    assert any(B.ACCOUNT_TOKEN_ENV in w for w in s["warnings"])
+    frac = (NOW - datetime(2026, 12, 1, tzinfo=UTC)).total_seconds() / (31 * 86400)
+    assert s["used_other_repos"] == round(B.OTHER_REPOS_ALLOWANCE * frac) and s["used_own"] == 0
+    assert s["used_other_repos"] + s["other_repos"]["projected_more"] == pytest.approx(B.OTHER_REPOS_ALLOWANCE, abs=1)
+    assert not s["tier_reason"].startswith("blind") and not s["warnings"]
+    assert s["tier"] == B.summarize(B.empty_cache("2026-12"), {}, NOW)["tier"]   # an empty month stays as it was
+    assert s["projected"]["full"] > B.summarize(B.empty_cache("2026-12"), {}, NOW)["projected"]["full"]
+
+
+def test_the_allowance_can_be_overridden(monkeypatch):
+    monkeypatch.setenv(B.OTHER_REPOS_ALLOWANCE_ENV, "0")
+    cache = B.refresh_others(B.empty_cache("2026-12"), NOW, "jeffalopez/alpha-bot")
+    s = B.summarize(cache, {}, NOW)
+    assert s["used_other_repos"] == 0 and s["other_repos"]["projected_more"] == 0
+    monkeypatch.setenv(B.OTHER_REPOS_ALLOWANCE_ENV, "junk")
+    assert B.other_repos_allowance() == B.OTHER_REPOS_ALLOWANCE
+
+
+def test_a_big_assumed_share_still_tightens_the_tier(monkeypatch):
+    monkeypatch.setenv(B.OTHER_REPOS_ALLOWANCE_ENV, "1990")
+    cache = B.refresh_others(B.empty_cache("2026-12"), NOW, "jeffalopez/alpha-bot")
+    assert B.summarize(cache, {}, NOW)["tier"] in (B.AMBER, B.RED)
 
 
 def test_an_unreadable_repo_is_blind_but_keeps_its_last_count():
