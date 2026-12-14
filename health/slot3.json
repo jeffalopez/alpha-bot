@@ -1,5 +1,5 @@
 {
- "day": "2026-12-11",
+ "day": "2026-12-14",
  "execution": {
   "all": {
    "a4_ok": false,
@@ -92,16 +92,15 @@
   "halt_safe": false,
   "resync": false
  },
- "generated_at": "2026-12-11T06:01:16-05:00",
+ "generated_at": "2026-12-14T16:52:10-05:00",
  "health": "yellow",
  "last_successful_run": {
-  "report": "reports/slot3/2026-12-10.json",
+  "report": "reports/slot3/2026-12-14.json",
   "run_ids": [
-   "48552595280"
+   "49293118911"
   ],
-  "session": "2026-12-10"
+  "session": "2026-12-14"
  },
- "last_weekly": "reports/weekly/slot3/2026-12-11.md",
  "metrics": {
   "fills": {
    "last": [
@@ -123,12 +122,12 @@
    "weighted_bps": -35.49820200778476
   },
   "holdings": {
-   "cash_drag": 0.00781456834204118,
-   "cash_weight": 0.01781456834204118,
+   "cash_drag": 0.007961545647067468,
+   "cash_weight": 0.017961545647067468,
    "drift_limit": 0.1,
    "max_drift": {
-    "drift": -0.0029212367072453116,
-    "symbol": "ADBE"
+    "drift": -0.00300278181092287,
+    "symbol": "HIMS"
    },
    "source": "broker",
    "target": {
@@ -184,65 +183,65 @@
     "XOM": 0.02
    },
    "weights": {
-    "ADBE": 0.01707876329275469,
-    "ADSK": 0.018940067073809828,
-    "APA": 0.019179489190867975,
-    "BBY": 0.019996706178529337,
-    "CL": 0.021676535701088517,
-    "CMG": 0.021272379338317052,
-    "CRL": 0.019096242434844465,
-    "DASH": 0.018620700872495725,
-    "DDOG": 0.018597441860537908,
-    "DECK": 0.019201366693066817,
-    "DKNG": 0.018729645868645253,
-    "DLTR": 0.020344889809972146,
-    "DPZ": 0.021728774038849933,
-    "DT": 0.019484112092722966,
-    "DXCM": 0.021863784238655207,
-    "EAT": 0.020480795832511757,
-    "EL": 0.01873618645391042,
-    "EOG": 0.018136136324533654,
-    "ETSY": 0.01875183636914886,
-    "EXE": 0.019645392564038834,
-    "EXPE": 0.020099348036403515,
-    "FANG": 0.019955832917144523,
-    "FICO": 0.0175137230059334,
-    "FIG": 0.017995513741332524,
-    "FTNT": 0.021745179467237818,
-    "GM": 0.019269233359976688,
-    "HCA": 0.020601764280782406,
-    "HIMS": 0.018714201021261662,
-    "HUBS": 0.01741311024051772,
-    "INTU": 0.020703218903707465,
-    "KR": 0.02128785213968717,
-    "LULU": 0.018464741372360927,
-    "LUV": 0.018632897013336716,
-    "LVS": 0.02096572734400356,
-    "META": 0.021580693461559313,
-    "NTAP": 0.02022068344820389,
-    "PINS": 0.021237927938702498,
-    "RBRK": 0.018299521439622966,
-    "RDDT": 0.021508380060112728,
-    "TEAM": 0.01816469472158256,
-    "TMUS": 0.01971994012579877,
-    "TOST": 0.020584096066130455,
-    "TPR": 0.018775203311556604,
-    "TTD": 0.020437925857803425,
-    "ULTA": 0.020031891505203344,
-    "VRSN": 0.019656369090795725,
-    "W": 0.018061534797548757,
-    "WMT": 0.021230998803817618,
-    "WSM": 0.017989372498732063,
-    "XOM": 0.019762605032652255
+    "ADBE": 0.0173640258673419,
+    "ADSK": 0.018641458750516468,
+    "APA": 0.01873011515342618,
+    "BBY": 0.01928197868119841,
+    "CL": 0.021287069410857475,
+    "CMG": 0.020559220692480614,
+    "CRL": 0.018890049258442024,
+    "DASH": 0.019304493729390405,
+    "DDOG": 0.019101009492492316,
+    "DECK": 0.01969906750048447,
+    "DKNG": 0.018265395417786143,
+    "DLTR": 0.020746164149653315,
+    "DPZ": 0.021911636194777956,
+    "DT": 0.01975974604505604,
+    "DXCM": 0.022529390789153638,
+    "EAT": 0.0216969760494733,
+    "EL": 0.01925084501620213,
+    "EOG": 0.01763261265446259,
+    "ETSY": 0.01943230389904483,
+    "EXE": 0.01911259892039201,
+    "EXPE": 0.019648161074461195,
+    "FANG": 0.01849859864773032,
+    "FICO": 0.017635300531167967,
+    "FIG": 0.017687752214244536,
+    "FTNT": 0.021517160362511212,
+    "GM": 0.02019019807322551,
+    "HCA": 0.020873593446090376,
+    "HIMS": 0.01699721818907713,
+    "HUBS": 0.017336151824160716,
+    "INTU": 0.02077040945046132,
+    "KR": 0.02178988735032553,
+    "LULU": 0.018581433131460375,
+    "LUV": 0.019120009624992666,
+    "LVS": 0.0215344084782117,
+    "META": 0.022332229047663736,
+    "NTAP": 0.01956076699421473,
+    "PINS": 0.020666790171155285,
+    "RBRK": 0.017717133862440955,
+    "RDDT": 0.021729665853614796,
+    "TEAM": 0.017806062317648787,
+    "TMUS": 0.019451021097155144,
+    "TOST": 0.020920005568148797,
+    "TPR": 0.01912734415494985,
+    "TTD": 0.020620660983486902,
+    "ULTA": 0.01992986578811331,
+    "VRSN": 0.020367489114861092,
+    "W": 0.018287464300209232,
+    "WMT": 0.021096676330544673,
+    "WSM": 0.017785255757888953,
+    "XOM": 0.019263587945845834
    }
   },
   "score_input_psi": "not applicable (no logged score inputs for this strategy)",
   "tracking": {
-   "as_of_report": "2026-12-10",
-   "cumulative_gap": 0.0035080447125001024,
-   "days": 26,
-   "gap_change_window": 0.0029024506850003906,
-   "te_annualized": 0.015465883491031293
+   "as_of_report": "2026-12-14",
+   "cumulative_gap": 0.0034884097124997515,
+   "days": 27,
+   "gap_change_window": 0.00020081732250010198,
+   "te_annualized": 0.015166172602215094
   },
   "turnover": {
    "fill_date": "2026-12-07",
@@ -251,28 +250,17 @@
    "realized": 0.004301589208074083
   }
  },
- "monitor_run_id": "48768912133",
+ "monitor_run_id": "49400882483",
  "open_alerts": [
-  "engine_alerts",
   "fill_slippage"
  ],
  "open_alerts_detail": [
   {
-   "consecutive": 1,
-   "detail": "collared orders unfilled on 3 consecutive runs (['ADBE']): persistent gap or bad limit?",
-   "first_seen": "2026-12-07",
-   "id": "engine_alerts",
-   "last_seen": "2026-12-07",
-   "self_heal": [],
-   "tier": "LOG",
-   "title": "The engine raised alerts during its run"
-  },
-  {
-   "consecutive": 29,
+   "consecutive": 30,
    "detail": "HIMS buy -61.6 bps on 2026-12-07",
    "first_seen": "2026-11-03",
    "id": "fill_slippage",
-   "last_seen": "2026-12-11",
+   "last_seen": "2026-12-14",
    "self_heal": [],
    "tier": "LOG",
    "title": "Fill prices are worse than the backtest assumes"
@@ -308,23 +296,48 @@
  },
  "tier": "LOG",
  "today": {
+  "bar_guard": {
+   "elapsed_s": 0.0,
+   "errors": {
+    "daily": "HTTPError: 403 Client Error: Forbidden for url: https://data.alpaca.markets/v2/stocks/bars?symbols=ADBE%2CADSK%2CAPA%2CBBY%2CCL%2CCMG%2CCRL%2CDASH%2CDDOG%2CDECK%2CDKNG%2CDLTR%2CDPZ%2CDT%2CDXCM%2CEAT%2CEL%2CEOG%2CETSY%2CEXE%2CEXPE%2CFANG%2CFICO%2CFIG%2CFTNT%2CGM%2CHCA%2CHIMS%2CHUBS%2CINTU%2CIWM%2CKR%"
+   },
+   "rows": 0
+  },
   "calendar": "broker",
-  "pre_close": true,
-  "session": false
+  "crosscheck": {
+   "elapsed_s": 0.0524612459999787,
+   "errors": {
+    "alpaca": "HTTPError: 403 Client Error: Forbidden for url: https://data.alpaca.markets/v2/stocks/bars?symbols=ADBE%2CADSK%2CAPA%2CBBY%2CCL%2CCMG%2CCRL%2CDASH%2CDDOG%2CDECK%2CDKNG%2CDLTR%2CDPZ%2CDT%2CDXCM%2CEAT%2CEL%2CEOG%2CETSY%2CEXE%2CEXPE%2CFANG%2CFICO%2CFIG%2CFTNT%2CGM%2CHCA%2CHIMS%2CHUBS%2CINTU%2CKR%2CLULU"
+   },
+   "summary": {}
+  },
+  "heartbeat": {
+   "classification": "ok",
+   "expected": true,
+   "session": "2026-12-14"
+  },
+  "session": true
  },
  "today_broker": {
   "cash": 16505.6,
   "day_returns": null,
-  "equity": 926522.59,
-  "last_equity": 929523.89,
-  "orders": null
+  "equity": 918940.96,
+  "last_equity": 928647.19,
+  "orders": []
  },
  "tracking": {
-  "as_of_report": "2026-12-10",
-  "cumulative_gap": 0.0035080447125001024,
-  "days": 26,
-  "gap_change_window": 0.0029024506850003906,
-  "te_annualized": 0.015465883491031293
+  "as_of_report": "2026-12-14",
+  "cumulative_gap": 0.0034884097124997515,
+  "days": 27,
+  "gap_change_window": 0.00020081732250010198,
+  "te_annualized": 0.015166172602215094
  },
- "transitions": []
+ "transitions": [
+  {
+   "action": "resolve",
+   "detail": "clean for 1 consecutive check(s)",
+   "id": "engine_alerts",
+   "tier": "LOG"
+  }
+ ]
 }
