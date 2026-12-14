@@ -190,14 +190,16 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
   (fill 12-01). KILL-only look 2027-12-01; one verdict 2028-11-30 vs SPY + same-risk SPY/BIL mix (power ≤ 13% at
   IR ≤ 0.5); a PASS = grade-C bench candidate only. TMB-I, C3, GP, SCV-INTL, SB-1 rejected (inputs/redundancy). ≈ 1–2 s/day.
 
-- 2026-11-22: **Daily research engineer paused until the May 2027 exam** (inbox `- PAUSED:` line) to save Claude usage;
-  its queue has nothing to run under the no-new-modules decision. AI analyst/Fed reader, weekly review and scout keep running.
-
 Newest first, one line each; the full text is behind each [full] link. 2026-11-01 decisions: rolled to [Nov 2026][h11] on 2026-11-14.
 
 ## 🙋 Needs Jeff (decisions Claude can't make)
 
-Nothing open. Go-live itself (a paper book passing the forward exam, earliest 2027-05-06) is Jeff's real-money call;
+- **`ACCOUNT_ACTIONS_TOKEN` secret (2026-12-14):** the budget guard now counts every private repo on the account
+  (screeps-womper spent ~1,190 of the shared 2,000 minutes in December unseen). It needs a fine-grained token,
+  Actions + Metadata read on all repositories, saved as this repo's Actions secret `ACCOUNT_ACTIONS_TOKEN`. Until
+  then the guard is blind to the other repos and caps the tier at AMBER (no surplus, optional or research runs).
+
+Go-live itself (a paper book passing the forward exam, earliest 2027-05-06) is Jeff's real-money call;
 his terms are recorded in Decisions 2026-11-19 (start $1k, add by proof, leverage only on proof, no new paid tools).
 
 ## 🔨 In Progress

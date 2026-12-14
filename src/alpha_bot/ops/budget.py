@@ -19,6 +19,13 @@ ISSUES.md, 2026-11-01):
   built-in defaults, until 3 weekdays exist). Budget-skipped jobs are excluded from the averages, so skipping
   never lowers the projection by itself (no flip-flopping). Policies: ``full`` (everything scheduled runs),
   ``amber`` and ``essential`` (RED: essential jobs + the 1 minute each skipped guarded job still bills).
+- **Account-wide** (2026-12-14: the screeps-womper Actions work spent ~1,190 of the shared 2,000 minutes unseen and
+  the account reached 95% while this guard read ~715): the 2,000 minutes are the ACCOUNT's, shared by every private
+  repo. With the ``ACCOUNT_ACTIONS_TOKEN`` secret (a fine-grained token, Actions + Metadata read on all of Jeff's
+  repositories) ``refresh_others`` counts every other private repo the same way (runs/jobs API, cached in
+  ``ops/budget.json`` under ``others``), ``used`` is the account total, and the projection adds the other repos'
+  month-to-date pace for the calendar days left. Without the token, or if another repo can't be read, the month is
+  **blind**: the tier is capped at AMBER (no surplus/optional/research spending on minutes we can't see).
 - **Projection** = used + rest of today + remaining weekdays x daily cost + month-edge extras still ahead.
   ``scheduled`` = the full projection minus the minutes already spent on optional (surplus) jobs.
 - **Reserve (hard floor)** = remaining weekdays (incl. the rest of today) x essential daily cost x 1.3 + 30.
@@ -99,6 +106,8 @@ TARGET = 1950                  # surplus spending aims for this month-end
 AMBER_PROJECTED = 1850         # AMBER when the scheduled projection exceeds this
 SURPLUS_BELOW = 1800           # SURPLUS when the scheduled projection is below this
 RED_USED = 1940                # RED when used reaches this
+ACCOUNT_TOKEN_ENV = "ACCOUNT_ACTIONS_TOKEN"   # read-only token for the other repos sharing the account's minutes
+ACCOUNT_REPOS_ENV = "BUDGET_ACCOUNT_REPOS"   # optional comma list; default: every private repo the token lists
 RESERVE_SAFETY = 1.3           # reserve = remaining weekdays x essential daily x 1.3 + 30
 RESERVE_PAD = 30
 SKIP_COST = 1                  # a guarded job that starts and skips still bills one minute
@@ -612,6 +621,85 @@ def refresh(api: GitHub, cache: dict | None, now: datetime, full: bool = False,
     return cache, live
 
 
+# ====================================================================== other repos (account-wide minutes)
+def refresh_others(cache: dict, now: datetime, own_repo: str, token: str | None = None,
+                   repos: list[str] | None = None, getter: Getter | None = None,
+                   log: Callable[[str], None] = lambda _m: None) -> dict[str, Any]:
+    """Count the minutes of every other private repo on the account into ``cache["others"]`` (never raises).
+
+    ``{"status": "ok" | "blind", "reason": str, "repos": {repo: {"cache": <refresh cache>, "live": {...}}}}``.
+    Blind = no token, or a repo (or the repo list) couldn't be read: summarize then caps the tier at AMBER. A repo
+    that fails keeps its last cached runs (counted), so a transient error never lowers ``used``."""
+    env_repos = os.environ.get(ACCOUNT_REPOS_ENV, "").strip()
+    if repos is None and env_repos.lower() == "none":       # declared alone on the account (tests, forks)
+        cache["others"] = {"status": "ok", "reason": f"{ACCOUNT_REPOS_ENV}=none", "repos": {}}
+        return cache
+    token = token if token is not None else os.environ.get(ACCOUNT_TOKEN_ENV, "").strip()
+    prev = cache.get("others") if isinstance(cache.get("others"), dict) else {}
+    month = _month_key(now.date())
+    kept = {r: v for r, v in (prev.get("repos") or {}).items()
+            if isinstance(v, dict) and valid_cache(v.get("cache")) and v["cache"].get("month") == month}
+    out: dict[str, Any] = {"status": "ok", "reason": "", "repos": kept}
+    if not token:
+        out.update(status="blind", reason=f"no {ACCOUNT_TOKEN_ENV}: the other repos' minutes are unseen")
+        cache["others"] = out
+        return cache
+    if repos is None and env_repos:
+        repos = [r.strip() for r in env_repos.split(",") if r.strip()]
+    if repos is None:
+        try:
+            lister = GitHub(own_repo, token, getter)
+            listed, page = [], 1
+            while True:
+                batch = lister.get("/user/repos", {"visibility": "private", "affiliation": "owner",
+                                                   "per_page": 100, "page": page})
+                listed += [b["full_name"] for b in batch if isinstance(b, dict) and b.get("full_name")]
+                if len(batch) < 100 or page >= 10:
+                    break
+                page += 1
+            repos = listed
+        except Exception as e:  # noqa: BLE001 - blind, never fail the guard
+            out.update(status="blind", reason=f"can't list the account's repos ({type(e).__name__}: {e})")
+            cache["others"] = out
+            return cache
+    bad = []
+    for repo in sorted(set(repos) - {own_repo}):
+        try:
+            sub, live = refresh(GitHub(repo, token, getter), (kept.get(repo) or {}).get("cache"), now)
+            out["repos"][repo] = {"cache": sub, "live": live}
+        except Exception as e:  # noqa: BLE001
+            bad.append(f"{repo} ({type(e).__name__})")
+    if bad:
+        out.update(status="blind", reason="can't read " + ", ".join(bad))
+    used = others_used(out, month)
+    log(f"[budget] other repos: {used} min this month ({out['status']}{': ' + out['reason'] if out['reason'] else ''})")
+    cache["others"] = out
+    return cache
+
+
+def others_used(others: dict | None, month: str) -> int:
+    """Minutes the other repos billed this month (completed jobs + live elapsed)."""
+    total = 0
+    for v in ((others or {}).get("repos") or {}).values():
+        total += sum(j["minutes"] for j in _iter_jobs(v.get("cache") or {}, v.get("live") or {}, month))
+    return total
+
+
+def others_by_repo(others: dict | None, month: str) -> dict[str, int]:
+    return {r: sum(j["minutes"] for j in _iter_jobs(v.get("cache") or {}, v.get("live") or {}, month))
+            for r, v in sorted(((others or {}).get("repos") or {}).items())}
+
+
+def others_pace(used_other: float, now: datetime) -> float:
+    """Expected further minutes from the other repos this month: their month-to-date pace per calendar day
+    (at least one day elapsed) times the calendar days left, including the rest of today."""
+    ms = datetime.combine(month_start(now.date()), datetime.min.time(), UTC)
+    nxt = datetime.combine(month_end(now.date()) + timedelta(days=1), datetime.min.time(), UTC)
+    elapsed = max((now - ms).total_seconds() / 86400.0, 1.0)
+    left = max((nxt - now).total_seconds() / 86400.0, 0.0)
+    return used_other / elapsed * left
+
+
 # ====================================================================== profile + projection
 def _iter_jobs(cache: dict, live: dict, month: str):
     for rid, run in list(cache.get("runs", {}).items()) + list((live or {}).items()):
@@ -740,7 +828,11 @@ def summarize(cache: dict, live: dict, now: datetime, override: str | None = Non
     today = now.date()
     month = _month_key(today)
     jobs = list(_iter_jobs(cache, live, month))
-    used = sum(j["minutes"] for j in jobs)
+    own_used = sum(j["minutes"] for j in jobs)
+    others = cache.get("others") if isinstance(cache.get("others"), dict) else None
+    other_used = others_used(others, month) if others else 0
+    other_future = round(others_pace(other_used, now), 1) if others else 0.0
+    used = own_used + other_used               # the account's minutes: every private repo shares the 2,000
     optional_used = sum(j["minutes"] for j in jobs if j["cls"] in SURPLUS_CLASSES)
     surplus_today = sum(j["minutes"] for j in jobs if j["cls"] in SURPLUS_CLASSES and j["completed"][:10] == str(today))
     manual_today = sum(j["minutes"] for j in jobs if j["cls"] == "manual" and j["completed"][:10] == str(today))
@@ -762,7 +854,7 @@ def summarize(cache: dict, live: dict, now: datetime, override: str | None = Non
         d = daily_cost(profile, pol)
         rest[label] = max(0.0, d - today_sched) if today.weekday() < 5 else 0.0
         daily[label] = round(d, 1)
-        proj[label] = round(used + rest[label] + future * d + extras_ahead(today, pol), 1)
+        proj[label] = round(used + rest[label] + future * d + extras_ahead(today, pol) + other_future, 1)
     proj["scheduled"] = round(proj["full"] - optional_used, 1)
     ess = daily_cost(profile, RED)
     today_share = (rest["essential"] / ess) if ess else 0.0
@@ -770,18 +862,25 @@ def summarize(cache: dict, live: dict, now: datetime, override: str | None = Non
     reserve = reserve_for(days_left, ess, stats["cv"])
     headroom = CAP - used - reserve
     tier, why = compute_tier(used, reserve, proj["full"], proj["scheduled"], measured)
+    if others is not None and others.get("status") != "ok" and tier in (SURPLUS, GREEN):
+        tier, why = AMBER, f"blind to the other repos ({others.get('reason')}); {why}"
     eff = override or tier
     spendable = spendable_minutes(used, proj["full"], proj["essential"], reserve, days_left, daily["full"],
                                   stats["cv"])
     surplus_days = future + (1 if today.weekday() < 5 else 0)
     warnings = []
+    if others is not None and others.get("status") != "ok":
+        warnings.append(f"account-wide minutes unseen: {others.get('reason')}; add the {ACCOUNT_TOKEN_ENV} secret")
     if proj["essential"] > CAP:
         warnings.append(f"essential jobs alone project to {proj['essential']:.0f} > {CAP}: the guard can't prevent "
                         "a block this month; cut a schedule (fewer slots or runs)")
     skipped = [{"day": j["completed"][:10], "workflow": j["wf"], "job": j["name"], "class": j["cls"]}
                for j in jobs if j["skipped"]]
     out = {"month": month, "as_of": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "cap": CAP, "target": TARGET,
-           "used": used, "optional_used": optional_used, "surplus_used_today": surplus_today,
+           "used": used, "used_own": own_used, "used_other_repos": other_used,
+           "other_repos": {"status": (others or {}).get("status", "not checked"), "reason": (others or {}).get("reason", ""),
+                           "by_repo": others_by_repo(others, month), "projected_more": other_future},
+           "optional_used": optional_used, "surplus_used_today": surplus_today,
            "releases_today": releases_today, "manual_today": manual_today, "research_today": research_today,
            "days_left": round(days_left, 2),
            "pct_used": round(100.0 * used / CAP, 1),
@@ -796,7 +895,8 @@ def summarize(cache: dict, live: dict, now: datetime, override: str | None = Non
                           "red_used": RED_USED, "reserve": f"days x essential x {RESERVE_SAFETY} + {RESERVE_PAD}"},
            "skipped_jobs": skipped, "warnings": warnings}
     if sim_n:
-        out["odds"] = simulate(used, optional_used, now, profile, stats["cv"], measured, today_sched, n=sim_n)
+        out["odds"] = simulate(used + other_future, optional_used, now, profile, stats["cv"], measured, today_sched,
+                               n=sim_n)
     return out
 
 
@@ -1073,6 +1173,7 @@ def run_check(job: str, api: GitHub | None, now: datetime, override_raw: str | N
         if cache is None:
             cache = api.read_cache()
         cache2, live = refresh(api, cache, now, log=log)
+        cache2 = refresh_others(cache2, now, api.repo, getter=api._getter, log=log)
         summary = summarize(cache2, live, now, override)
         tier, headroom = summary["tier"], summary["headroom"]
         left_today = summary["surplus"]["per_day"] - summary.get("surplus_used_today", 0)
@@ -1178,6 +1279,7 @@ def main(argv: list[str] | None = None) -> int:
             if cache is None:
                 cache = api.read_cache()
             cache, live = refresh(api, cache, now, log=lambda m: print(m, file=sys.stderr))
+            cache = refresh_others(cache, now, api.repo, log=lambda m: print(m, file=sys.stderr))
             s = summarize(cache, live, now, parse_override(override_raw))
         tasks = load_tasks(a.config)
         disp = read_dispatched(a.root, s["month"])
@@ -1196,6 +1298,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"[budget] no cache ({type(e).__name__}: {e}); full scan")
     cache, live = refresh(api, cache, now, full=(a.cmd == "refresh" or getattr(a, "full", False)),
                           log=lambda m: print(m, file=sys.stderr))
+    cache = refresh_others(cache, now, api.repo, log=lambda m: print(m, file=sys.stderr))
     s = summarize(cache, live, now, parse_override(override_raw), sim_n=SIM_N)
     if a.cmd == "refresh":
         if not a.root:

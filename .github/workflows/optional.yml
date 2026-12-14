@@ -121,6 +121,7 @@ jobs:
         if: steps.keys.outputs.run == 'true'
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          ACCOUNT_ACTIONS_TOKEN: ${{ secrets.ACCOUNT_ACTIONS_TOKEN }}   # read-only: the other repos' minutes (ops/budget.py)
           BUDGET_OVERRIDE: ${{ vars.BUDGET_OVERRIDE }}
         run: PYTHONPATH=src python3 -m alpha_bot.ops.budget check --job optional --cost "$COST" --github-output
 
@@ -225,6 +226,7 @@ jobs:
         id: budget
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          ACCOUNT_ACTIONS_TOKEN: ${{ secrets.ACCOUNT_ACTIONS_TOKEN }}   # read-only: the other repos' minutes (ops/budget.py)
           BUDGET_OVERRIDE: ${{ vars.BUDGET_OVERRIDE }}
         run: PYTHONPATH=src python3 -m alpha_bot.ops.budget check --job optional --cost "$COST" --github-output
 
