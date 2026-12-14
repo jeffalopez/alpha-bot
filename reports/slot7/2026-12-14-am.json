@@ -1,0 +1,63 @@
+{
+ "entry_status": "before_window",
+ "equity": 99814.61,
+ "events": [],
+ "measured": 6,
+ "mode": "execute",
+ "now": "2026-12-14T08:06:59-05:00",
+ "orders": [
+  {
+   "cid": "ab-20261214-slot7-c4f84d-IWM-so12111",
+   "fill_px": null,
+   "filled_at": null,
+   "filled_qty": 0.0,
+   "kind": "exit",
+   "late": false,
+   "lot": "ab-20261211-slot7-c4f84d-IWM-bcls",
+   "order_id": "19dfddee-4a4c-4e22-b9c3-ec59558a083d",
+   "qty": 81.0,
+   "session": "2026-12-14",
+   "side": "sell",
+   "sleeve": "o_iwm",
+   "status": "new",
+   "submitted": true,
+   "submitted_at": "2026-12-14T08:06:59-05:00",
+   "symbol": "IWM",
+   "tif": "opg"
+  },
+  {
+   "cid": "ab-20261214-slot7-c516f6-TLT-so12111",
+   "fill_px": null,
+   "filled_at": null,
+   "filled_qty": 0.0,
+   "kind": "exit",
+   "late": false,
+   "lot": "ab-20261211-slot7-c516f6-TLT-bcls",
+   "order_id": "22b4a71a-d25b-47a4-80ed-13f40a4a978d",
+   "qty": 265.0,
+   "session": "2026-12-14",
+   "side": "sell",
+   "sleeve": "o_tlt",
+   "status": "new",
+   "submitted": true,
+   "submitted_at": "2026-12-14T08:06:59-05:00",
+   "symbol": "TLT",
+   "tif": "opg"
+  }
+ ],
+ "phase": "auto",
+ "reconciliation": {
+  "broker": {
+   "IWM": 81.0,
+   "TLT": 265.0
+  },
+  "expected": {
+   "IWM": 81.0,
+   "TLT": 265.0
+  },
+  "mismatch": {}
+ },
+ "session": "2026-12-14",
+ "slot": "slot7",
+ "status": "ok"
+}
