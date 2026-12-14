@@ -60,7 +60,7 @@ Superseded on 2026-11-15 by [RESEARCH.md → What's new](../../RESEARCH.md#whats
 
 ## Pruned from RESEARCH.md on 2026-12-13 (size, weekly scout #2)
 
-- 2026-11-19: TMB-I investable TM-B (PIT top-1000 momentum decile × vol brake, DEV) ❌: 6.7% vs SPY 10.4%, SPA 0.39 → [tmb-investable](research/results/tmb-investable.md) (C).
-- 2026-11-19: EFR-1 sector-SPDR flow reversal (2006–22, 12 trials) ❌: −0.78 pp/yr vs SPY, SPA 0.73, IC ≈ 0 → [etf-flow-reversal](research/results/etf-flow-reversal.md) (A).
+- 2026-11-19: TMB-I investable TM-B (PIT top-1000 momentum decile × vol brake, DEV) ❌: 6.7% vs SPY 10.4%, SPA 0.39 → [tmb-investable](../results/tmb-investable.md) (C).
+- 2026-11-19: EFR-1 sector-SPDR flow reversal (2006–22, 12 trials) ❌: −0.78 pp/yr vs SPY, SPA 0.73, IC ≈ 0 → [etf-flow-reversal](../results/etf-flow-reversal.md) (A).
 - (Open questions, answered) **Kalshi crypto perps (Jeff, 2026-11-19) ✓ 2026-11-22:** CFTC approved Kalshi's BTCPERP 2026-05-29, live 06-03 (B, press).
-  Out of scope (no crypto in the IRA) → [leverage-costs-taxes](research/topics/leverage-costs-taxes.md).
+  Out of scope (no crypto in the IRA) → [leverage-costs-taxes](../topics/leverage-costs-taxes.md).
