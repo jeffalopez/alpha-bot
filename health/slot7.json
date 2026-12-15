@@ -1,5 +1,5 @@
 {
- "day": "2026-12-14",
+ "day": "2026-12-15",
  "health": "green",
  "lab": {
   "start": "2026-11-02",
@@ -13,14 +13,14 @@
    "close_sells": {
     "n": 0
    },
-   "late_exits": 58,
+   "late_exits": 60,
    "open_fills": {
     "mean_abs_bps": 5.767839909343298,
     "mean_cost_bps": 0.8481941193881304,
     "n": 13,
     "worst_bps": -17.424832239645305
    },
-   "pnl": -105.40048699997747,
+   "pnl": -347.670486999975,
    "sessions_decided": 29,
    "signals": {
     "o_iwm": 29,
@@ -30,16 +30,16 @@
    "sleeves": {
     "o_iwm": {
      "avg_auction_bps": 12.186193080521038,
-     "avg_paper_bps": -0.9229556961603702,
-     "nights": 28,
-     "pnl": -213.95011599999492,
+     "avg_paper_bps": -2.850833472708118,
+     "nights": 29,
+     "pnl": -362.840115999995,
      "symbol": "IWM"
     },
     "o_tlt": {
      "avg_auction_bps": 2.5037095519818573,
-     "avg_paper_bps": -1.346872143489949,
-     "nights": 27,
-     "pnl": -234.70032399998394,
+     "avg_paper_bps": -2.5569258906906915,
+     "nights": 28,
+     "pnl": -328.0803239999814,
      "symbol": "TLT"
     },
     "r_spy": {
@@ -50,7 +50,7 @@
      "symbol": "SPY"
     }
    },
-   "trips": 61
+   "trips": 63
   },
   "week": {
    "close_fills": {
@@ -62,11 +62,11 @@
    "close_sells": {
     "n": 0
    },
-   "late_exits": 2,
+   "late_exits": 4,
    "open_fills": {
     "n": 0
    },
-   "pnl": 182.74028099999873,
+   "pnl": -59.52971899999879,
    "sessions_decided": 1,
    "signals": {
     "o_iwm": 1,
@@ -76,20 +76,20 @@
    "sleeves": {
     "o_iwm": {
      "avg_auction_bps": 68.75593542260194,
-     "avg_paper_bps": 70.68558695014771,
-     "nights": 1,
-     "pnl": 150.98003099999886,
+     "avg_paper_bps": 6.92708786705132,
+     "nights": 2,
+     "pnl": 2.09003099999876,
      "symbol": "IWM"
     },
     "o_tlt": {
      "avg_auction_bps": 41.57495720225057,
-     "avg_paper_bps": 14.646217768543579,
-     "nights": 1,
-     "pnl": 31.760249999999886,
+     "avg_paper_bps": -10.291079648283574,
+     "nights": 2,
+     "pnl": -61.61974999999755,
      "symbol": "TLT"
     }
    },
-   "trips": 2
+   "trips": 4
   }
  },
  "open_alerts": [],
