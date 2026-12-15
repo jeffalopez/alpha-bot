@@ -1,5 +1,5 @@
 {
- "as_of": "2026-12-14",
+ "as_of": "2026-12-15",
  "auction": {
   "auction_orders": 116,
   "expired": 111,
@@ -488,6 +488,14 @@
    "per_share": 0.248,
    "qty": 158.0,
    "symbol": "WMT"
+  },
+  {
+   "amount": 16.28,
+   "ex_date": "2026-12-14",
+   "holdings_source": "engine report before the next open",
+   "per_share": 0.525,
+   "qty": 31.0,
+   "symbol": "META"
   }
  ],
  "fees": [
@@ -918,6 +926,14 @@
    "fees": 3.04,
    "raw": 928647.19,
    "split_value": 0.0
+  },
+  "2026-12-14": {
+   "adjusted": 918287.56,
+   "ca_adjusted": 918290.6,
+   "dividends": 787.72,
+   "fees": 3.04,
+   "raw": 917502.88,
+   "split_value": 0.0
   }
  },
  "slot": "slot3",
@@ -925,14 +941,14 @@
  "splits": [],
  "strategy": "quality_core",
  "totals": {
-  "adjusted_return": -0.07058441,
-  "ca_adjusted_return": -0.07058137,
-  "days": 27,
-  "dividends": 771.44,
+  "adjusted_return": -0.08171244,
+  "ca_adjusted_return": -0.0817094,
+  "days": 28,
+  "dividends": 787.72,
   "dividends_unknown": 0,
-  "end": "2026-12-11",
+  "end": "2026-12-14",
   "fees": 3.04,
-  "raw_return": -0.07135281,
+  "raw_return": -0.08249712,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-10-30"
