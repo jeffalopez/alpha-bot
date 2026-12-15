@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-12-12T01:12:53-05:00",
+ "generated_at": "2026-12-15T05:22:51-05:00",
  "kind": "strategy",
- "last_decision_date": "2026-12-11",
+ "last_decision_date": "2026-12-14",
  "last_target": {
   "decision_date": "2026-12-08",
   "fill_date": "2026-12-09",
@@ -12,22 +12,22 @@
   }
  },
  "metrics": {
-  "days": 29,
-  "equity": 96130.31323089438,
-  "excess_vs_spy": 0.028034196724335714,
+  "days": 30,
+  "equity": 95783.35791218436,
+  "excess_vs_spy": 0.03496532103683869,
   "first": "2026-10-30",
-  "last": "2026-12-11",
+  "last": "2026-12-14",
   "max_drawdown": -0.059208379996714466,
-  "return": -0.03869686769105629,
-  "sharpe": -2.337221393201901,
+  "return": -0.04216642087815636,
+  "sharpe": -2.513116276558275,
   "spy_max_drawdown": -0.10041600918089233,
-  "spy_return": -0.066731064415392,
-  "vol_annualized": 0.142426489486491
+  "spy_return": -0.07713174191499506,
+  "vol_annualized": 0.14010637051267996
  },
  "name": "b1_trend_blend",
  "start": "2026-10-30",
  "strategy": "b1_trend_blend",
- "through": "2026-12-11",
+ "through": "2026-12-14",
  "trades": 6,
  "waiting": null
 }
