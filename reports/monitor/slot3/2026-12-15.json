@@ -1,12 +1,29 @@
 {
  "day": "2026-12-15",
  "evaluated": [
+  "bp_clipped",
   "broker_unreachable",
+  "cash_drag",
+  "cash_overdraft",
+  "engine_alerts",
+  "equity_sanity",
+  "fill_slippage",
+  "kill_switch",
+  "late_run",
+  "missed_run",
+  "reconciliation_halt",
   "records_unreadable",
+  "run_error",
+  "safeguard_abort",
   "selftest_dryrun",
   "selftest_tests",
   "selftest_tests_other",
-  "stale_orders_canceled"
+  "stale_orders_canceled",
+  "tracking_break",
+  "tracking_gap",
+  "turnover_mismatch",
+  "unfilled_orders",
+  "weight_drift"
  ],
  "execution": {
   "all": {
@@ -129,7 +146,7 @@
   "halt_safe": false,
   "resync": false
  },
- "generated_at": "2026-12-15T10:40:57-05:00",
+ "generated_at": "2026-12-15T16:47:39-05:00",
  "health": "yellow",
  "last_successful_run": {
   "report": "reports/slot3/2026-12-15.json",
@@ -139,9 +156,7 @@
   ],
   "session": "2026-12-15"
  },
- "log": [
-  "10:40 ET is before 2026-12-15's close: today is not evaluated yet"
- ],
+ "log": [],
  "metrics": {
   "fills": {
    "last": [
@@ -163,12 +178,12 @@
    "weighted_bps": -35.49820200778476
   },
   "holdings": {
-   "cash_drag": 0.008184475719969166,
-   "cash_weight": 0.018184475719969166,
+   "cash_drag": 0.008247251630435755,
+   "cash_weight": 0.018247251630435755,
    "drift_limit": 0.1,
    "max_drift": {
-    "drift": -0.0032904018664911827,
-    "symbol": "HIMS"
+    "drift": -0.003138626777129814,
+    "symbol": "HUBS"
    },
    "source": "broker",
    "target": {
@@ -224,56 +239,56 @@
     "XOM": 0.02
    },
    "weights": {
-    "ADBE": 0.01699427040723912,
-    "ADSK": 0.018517810768306327,
-    "APA": 0.01814470929820248,
-    "BBY": 0.019157797315037747,
-    "CL": 0.021515314291950624,
-    "CMG": 0.020557730703113855,
-    "CRL": 0.01915781934934819,
-    "DASH": 0.01901755994624201,
-    "DDOG": 0.01937352973997872,
-    "DECK": 0.019411280022340147,
-    "DKNG": 0.018416689809119303,
-    "DLTR": 0.02081674953091432,
-    "DPZ": 0.022001203888619515,
-    "DT": 0.020745920240004764,
-    "DXCM": 0.022558980423099083,
-    "EAT": 0.021468601553817707,
-    "EL": 0.01937753998447881,
-    "EOG": 0.017774119739488788,
-    "ETSY": 0.01937981502703175,
-    "EXE": 0.01932612842964455,
-    "EXPE": 0.01924256330730064,
-    "FANG": 0.01882351479135166,
-    "FICO": 0.017527919371786826,
-    "FIG": 0.017226286187595294,
-    "FTNT": 0.022057490534638638,
-    "GM": 0.020030499231481813,
-    "HCA": 0.020859000321183128,
-    "HIMS": 0.016709598133508818,
-    "HUBS": 0.016710126956959382,
-    "INTU": 0.02042157519032714,
-    "KR": 0.02138567542647656,
-    "LULU": 0.018247615036535145,
-    "LUV": 0.019010674224229494,
-    "LVS": 0.021511381167537074,
-    "META": 0.022860431824229484,
-    "NTAP": 0.02004972416734076,
-    "PINS": 0.020119782257384918,
-    "RBRK": 0.018704699619851956,
-    "RDDT": 0.021625662118634426,
-    "TEAM": 0.017752206617756155,
-    "TMUS": 0.01960280224868511,
-    "TOST": 0.02019989350156735,
-    "TPR": 0.019173045057862267,
-    "TTD": 0.020719412964545374,
-    "ULTA": 0.019667307692498373,
-    "VRSN": 0.020571298329767323,
-    "W": 0.01881874436314139,
-    "WMT": 0.02126103834947238,
-    "WSM": 0.01798795170515431,
-    "XOM": 0.019202984177172693
+    "ADBE": 0.01717710940123707,
+    "ADSK": 0.018203649967708898,
+    "APA": 0.017770109702623615,
+    "BBY": 0.01890905942391458,
+    "CL": 0.021366318241770467,
+    "CMG": 0.020548389078862472,
+    "CRL": 0.019176196994434798,
+    "DASH": 0.01911623365299705,
+    "DDOG": 0.020469753524355344,
+    "DECK": 0.019257275745560243,
+    "DKNG": 0.018730551298141117,
+    "DLTR": 0.02047973635940665,
+    "DPZ": 0.021893225099796843,
+    "DT": 0.0210509579398064,
+    "DXCM": 0.022657520016579242,
+    "EAT": 0.021036210318589963,
+    "EL": 0.019072322444997285,
+    "EOG": 0.017578081081537033,
+    "ETSY": 0.018873130061880534,
+    "EXE": 0.01915515897106532,
+    "EXPE": 0.01897567798871986,
+    "FANG": 0.018543475401421074,
+    "FICO": 0.01782096356888719,
+    "FIG": 0.01730928523276909,
+    "FTNT": 0.02238037661621602,
+    "GM": 0.01994186828216281,
+    "HCA": 0.020796135849072625,
+    "HIMS": 0.017153230194469828,
+    "HUBS": 0.016861373222870187,
+    "INTU": 0.020852988923828933,
+    "KR": 0.021436828232863747,
+    "LULU": 0.018209000678854892,
+    "LUV": 0.019451603845817,
+    "LVS": 0.0212419031524378,
+    "META": 0.022606577708809125,
+    "NTAP": 0.020450318503292,
+    "PINS": 0.020664468556203238,
+    "RBRK": 0.019252610456089975,
+    "RDDT": 0.022459676366437305,
+    "TEAM": 0.01803092370542584,
+    "TMUS": 0.019488085967266956,
+    "TOST": 0.020537898589563595,
+    "TPR": 0.01884475084070838,
+    "TTD": 0.020294394911181842,
+    "ULTA": 0.019232821669000453,
+    "VRSN": 0.020432475429346477,
+    "W": 0.01818262631608424,
+    "WMT": 0.021047973038960496,
+    "WSM": 0.01774220640730856,
+    "XOM": 0.018989242704786254
    }
   },
   "score_input_psi": "not applicable (no logged score inputs for this strategy)",
@@ -291,7 +306,7 @@
    "realized": 0.004301589208074083
   }
  },
- "monitor_run_id": "49577492322",
+ "monitor_run_id": "49655406855",
  "open_alerts": [
   "fill_slippage"
  ],
@@ -337,16 +352,34 @@
  },
  "tier": "LOG",
  "today": {
+  "bar_guard": {
+   "elapsed_s": 0.0,
+   "errors": {
+    "daily": "HTTPError: 403 Client Error: Forbidden for url: https://data.alpaca.markets/v2/stocks/bars?symbols=ADBE%2CADSK%2CAPA%2CBBY%2CCL%2CCMG%2CCRL%2CDASH%2CDDOG%2CDECK%2CDKNG%2CDLTR%2CDPZ%2CDT%2CDXCM%2CEAT%2CEL%2CEOG%2CETSY%2CEXE%2CEXPE%2CFANG%2CFICO%2CFIG%2CFTNT%2CGM%2CHCA%2CHIMS%2CHUBS%2CINTU%2CIWM%2CKR%"
+   },
+   "rows": 0
+  },
   "calendar": "broker",
-  "pre_close": true,
-  "session": false
+  "crosscheck": {
+   "elapsed_s": 0.04809723300000002,
+   "errors": {
+    "alpaca": "HTTPError: 403 Client Error: Forbidden for url: https://data.alpaca.markets/v2/stocks/bars?symbols=ADBE%2CADSK%2CAPA%2CBBY%2CCL%2CCMG%2CCRL%2CDASH%2CDDOG%2CDECK%2CDKNG%2CDLTR%2CDPZ%2CDT%2CDXCM%2CEAT%2CEL%2CEOG%2CETSY%2CEXE%2CEXPE%2CFANG%2CFICO%2CFIG%2CFTNT%2CGM%2CHCA%2CHIMS%2CHUBS%2CINTU%2CKR%2CLULU"
+   },
+   "summary": {}
+  },
+  "heartbeat": {
+   "classification": "ok",
+   "expected": true,
+   "session": "2026-12-15"
+  },
+  "session": true
  },
  "today_broker": {
   "cash": 16505.6,
   "day_returns": null,
-  "equity": 907675.33,
+  "equity": 904552.66,
   "last_equity": 917502.88,
-  "orders": null
+  "orders": []
  },
  "tracking": {
   "as_of_report": "2026-12-15",
