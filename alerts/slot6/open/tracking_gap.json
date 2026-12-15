@@ -2,15 +2,15 @@
  "check": "tracking_gap",
  "clean_checks": 0,
  "clear_after": 1,
- "consecutive": 9,
- "detail": "tracking error 4.55%/yr > 2% over 27 days",
+ "consecutive": 10,
+ "detail": "tracking error 4.47%/yr > 2% over 28 days",
  "evidence": {
   "tracking": {
-   "as_of_report": "2026-12-14",
-   "cumulative_gap": -0.0015772729654995876,
-   "days": 27,
-   "gap_change_window": -4.4810944999196245e-05,
-   "te_annualized": 0.04552958275199556
+   "as_of_report": "2026-12-15",
+   "cumulative_gap": -0.0015528729654995521,
+   "days": 28,
+   "gap_change_window": -0.000285061219999716,
+   "te_annualized": 0.04467906683142757
   }
  },
  "first_seen": "2026-12-02",
@@ -59,12 +59,17 @@
    "day": "2026-12-14",
    "detail": "tracking error 4.55%/yr > 2% over 27 days",
    "tier": "LOG"
+  },
+  {
+   "day": "2026-12-15",
+   "detail": "tracking error 4.47%/yr > 2% over 28 days",
+   "tier": "LOG"
   }
  ],
  "id": "tracking_gap",
- "last_eval": "2026-12-14",
- "last_seen": "2026-12-14",
- "occurrences": 9,
+ "last_eval": "2026-12-15",
+ "last_seen": "2026-12-15",
+ "occurrences": 10,
  "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.execution.live --strategy smallmid_composite  --dry-run --state-dir /tmp/ab-state --report-dir /tmp/ab-reports   # after: cp -r <paper-reports>/state/paper /tmp/ab-state",
  "self_heal": [],
  "status": "open",
