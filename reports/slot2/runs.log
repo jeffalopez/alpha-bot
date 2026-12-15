@@ -50,3 +50,4 @@
 2026-12-11T01:12:41-05:00 superbot_growth execute noop: 01:12 ET is outside the OPG submission window [06:00, 09:25) run=48726400425
 2026-12-12T01:11:54-05:00 superbot_growth execute noop: 2026-12-12 is not a trading day run=48940159612
 2026-12-14T08:07:02-05:00 superbot_growth execute ok: fill 2026-12-14, 0 orders, reason=None run=49293118911
+2026-12-15T05:21:12-05:00 superbot_growth execute noop: 05:21 ET is outside the OPG submission window [06:00, 09:25) run=49517438274
