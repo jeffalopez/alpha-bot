@@ -151,7 +151,8 @@
    "repair": 102756.18
   },
   "2026-12-15": {
-   "am": 103048.38
+   "am": 103048.38,
+   "repair": 102845.34
   }
  },
  "events": [
@@ -508,6 +509,12 @@
    "kind": "late_entry_pending",
    "level": "info",
    "msg": "3 day-limit entries decided; sent from close \u2212 10 min by a later run (paper_close_style day_limit_late)"
+  },
+  {
+   "at": "2026-12-15T09:43:52-05:00",
+   "kind": "opg_unfilled_exit",
+   "level": "info",
+   "msg": "3 lot(s) whose OPG sell of 2026-12-15 expired unfilled (paper has no real auction); selling at market"
   }
  ],
  "orders": [
@@ -4136,7 +4143,7 @@
    "session": "2026-12-15",
    "side": "sell",
    "sleeve": "l1_qqq",
-   "status": "new",
+   "status": "expired",
    "submitted": true,
    "submitted_at": "2026-12-15T08:06:56-05:00",
    "symbol": "QQQ",
@@ -4155,7 +4162,7 @@
    "session": "2026-12-15",
    "side": "sell",
    "sleeve": "l1_spy",
-   "status": "new",
+   "status": "expired",
    "submitted": true,
    "submitted_at": "2026-12-15T08:06:56-05:00",
    "symbol": "SPY",
@@ -4174,15 +4181,72 @@
    "session": "2026-12-15",
    "side": "sell",
    "sleeve": "l2_qqq",
-   "status": "new",
+   "status": "expired",
    "submitted": true,
    "submitted_at": "2026-12-15T08:06:56-05:00",
    "symbol": "QQQ",
    "tif": "opg"
+  },
+  {
+   "cid": "ab-20261215-slot4-75c6c3-QQQ-sm12142",
+   "fill_px": null,
+   "filled_at": null,
+   "filled_qty": 0.0,
+   "kind": "exit",
+   "late": true,
+   "lot": "ab-20261214-slot4-75c6c3-QQQ-bcls",
+   "order_id": "d55c34f8-b1d5-4529-a467-3710e0c58fa1",
+   "qty": 30.0,
+   "session": "2026-12-15",
+   "side": "sell",
+   "sleeve": "l1_qqq",
+   "status": "accepted",
+   "submitted": true,
+   "submitted_at": "2026-12-15T09:43:52-05:00",
+   "symbol": "QQQ",
+   "tif": "day"
+  },
+  {
+   "cid": "ab-20261215-slot4-d24505-SPY-sm12142",
+   "fill_px": null,
+   "filled_at": null,
+   "filled_qty": 0.0,
+   "kind": "exit",
+   "late": true,
+   "lot": "ab-20261214-slot4-d24505-SPY-bcls",
+   "order_id": "45cdbaa7-b014-44aa-83f9-3307bffdcdfe",
+   "qty": 27.0,
+   "session": "2026-12-15",
+   "side": "sell",
+   "sleeve": "l1_spy",
+   "status": "accepted",
+   "submitted": true,
+   "submitted_at": "2026-12-15T09:43:52-05:00",
+   "symbol": "SPY",
+   "tif": "day"
+  },
+  {
+   "cid": "ab-20261215-slot4-c028b6-QQQ-sm12142",
+   "fill_px": null,
+   "filled_at": null,
+   "filled_qty": 0.0,
+   "kind": "exit",
+   "late": true,
+   "lot": "ab-20261214-slot4-c028b6-QQQ-bcls",
+   "order_id": "dfcb1065-5bfa-4c1a-ac93-eab53fb89325",
+   "qty": 30.0,
+   "session": "2026-12-15",
+   "side": "sell",
+   "sleeve": "l2_qqq",
+   "status": "accepted",
+   "submitted": true,
+   "submitted_at": "2026-12-15T09:43:52-05:00",
+   "symbol": "QQQ",
+   "tif": "day"
   }
  ],
  "params": {},
- "runs": 122,
+ "runs": 123,
  "sessions": {
   "2026-11-02": {
    "decision": {
