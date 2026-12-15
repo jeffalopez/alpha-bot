@@ -400,8 +400,8 @@
         "p5": 0.190476,
         "p50": 0.333333,
         "p95": 0.52381,
-        "pct": 82.1,
-        "value": 0.4482758620689655
+        "pct": 80.5,
+        "value": 0.43333333333333335
        },
        "return": {
         "outside": true,
@@ -414,7 +414,7 @@
       },
       "nights": 13,
       "regime": null,
-      "sessions": 29,
+      "sessions": 30,
       "sleeve": "l1_qqq"
      },
      {
@@ -425,8 +425,8 @@
         "p5": 0.190476,
         "p50": 0.333333,
         "p95": 0.52381,
-        "pct": 73.4,
-        "value": 0.41379310344827586
+        "pct": 72.0,
+        "value": 0.4
        },
        "return": {
         "outside": true,
@@ -439,7 +439,7 @@
       },
       "nights": 12,
       "regime": null,
-      "sessions": 29,
+      "sessions": 30,
       "sleeve": "l1_spy"
      },
      {
@@ -456,7 +456,7 @@
       },
       "nights": 28,
       "regime": null,
-      "sessions": 29,
+      "sessions": 30,
       "sleeve": "l2_qqq"
      }
     ],
@@ -699,7 +699,7 @@
       },
       "nights": 29,
       "regime": null,
-      "sessions": 29,
+      "sessions": 30,
       "sleeve": "o_iwm"
      },
      {
@@ -716,7 +716,7 @@
       },
       "nights": 28,
       "regime": null,
-      "sessions": 29,
+      "sessions": 30,
       "sleeve": "o_tlt"
      },
      {
@@ -727,8 +727,8 @@
         "p5": 0.0,
         "p50": 0.047619,
         "p95": 0.238095,
-        "pct": 91.7,
-        "value": 0.20689655172413793
+        "pct": 91.0,
+        "value": 0.2
        },
        "return": {
         "outside": true,
@@ -741,7 +741,7 @@
       },
       "nights": 6,
       "regime": null,
-      "sessions": 29,
+      "sessions": 30,
       "sleeve": "r_spy"
      }
     ],
@@ -939,16 +939,16 @@
   "version": 1
  },
  "budget": {
-  "as_of": "2026-12-15T15:42:00Z",
+  "as_of": "2026-12-15T21:48:29Z",
   "cap": 2000,
-  "headroom": 550.4,
+  "headroom": 540.2,
   "month": "2026-12",
   "optional_dispatched": [],
   "override": null,
   "p_cap": 0.0,
-  "projected": 1310.9,
-  "projected_essential": 1268.3,
-  "reserve": 685.6,
+  "projected": 1320.7,
+  "projected_essential": 1279.6,
+  "reserve": 680.8,
   "skipped_jobs": [
    {
     "class": "release",
@@ -958,13 +958,13 @@
    }
   ],
   "tier": "surplus",
-  "tier_reason": "scheduled work projects to 1145 < 1800: spare minutes",
-  "usage": "764 of 2,000 (38%)",
-  "used": 764,
+  "tier_reason": "scheduled work projects to 1155 < 1800: spare minutes",
+  "usage": "779 of 2,000 (39%)",
+  "used": 779,
   "warnings": [],
   "words": [
-   "GitHub Actions minutes this month (2026-12): **764 of 2,000 (38%) used**, on course for about **1,311** by month-end. Budget level: \ud83d\udfe2 green with spare minutes (extra checks are being run).",
-   "Chance of hitting the free limit this month: under 0.01% (a 686-minute reserve is held back for trading and monitoring).",
+   "GitHub Actions minutes this month (2026-12): **779 of 2,000 (39%) used**, on course for about **1,321** by month-end. Budget level: \ud83d\udfe2 green with spare minutes (extra checks are being run).",
+   "Chance of hitting the free limit this month: under 0.01% (a 681-minute reserve is held back for trading and monitoring).",
    "To stay under the free limit, 1 non-essential job run(s) were skipped this month (1 release test run). Trading and monitoring were never skipped."
   ]
  },
@@ -989,7 +989,7 @@
   "exit_code": 0,
   "hits": 0
  },
- "generated_at": "2026-12-15T10:42:12-05:00",
+ "generated_at": "2026-12-15T16:48:38-05:00",
  "health": "yellow",
  "layout": "slots",
  "leaderboard": [
@@ -1434,7 +1434,7 @@
     "tier": "LOG"
    },
    {
-    "detail": "trading runs a release 5.3 days old while main (7c6f085d031c) has moved on: release.yml has not promoted anything for > 3 days (failing checks? budget?)",
+    "detail": "trading runs a release 5.5 days old while main (7c6f085d031c) has moved on: release.yml has not promoted anything for > 3 days (failing checks? budget?)",
     "id": "release_stuck",
     "jobs": [
      "daylab-slot4",
@@ -1466,11 +1466,11 @@
   ],
   "jobs": {
    "daylab-slot4": {
-    "age_days": 5.28,
+    "age_days": 5.53,
     "alerts": [
      "release_stuck"
     ],
-    "at": "2026-12-15T14:43:30+00:00",
+    "at": "2026-12-15T20:46:27+00:00",
     "record": "release/history/20261210T080615Z-run48501424808",
     "ref": "ef0f0493dce8f90217e0b4b7a11cd17175641080",
     "released_at": "2026-12-10T08:06:15+00:00",
@@ -1478,11 +1478,11 @@
     "source": "last-green"
    },
    "daylab-slot7": {
-    "age_days": 5.28,
+    "age_days": 5.53,
     "alerts": [
      "release_stuck"
     ],
-    "at": "2026-12-15T14:43:32+00:00",
+    "at": "2026-12-15T20:46:27+00:00",
     "record": "release/history/20261210T080615Z-run48501424808",
     "ref": "ef0f0493dce8f90217e0b4b7a11cd17175641080",
     "released_at": "2026-12-10T08:06:15+00:00",
@@ -1490,11 +1490,11 @@
     "source": "last-green"
    },
    "monitor-combined": {
-    "age_days": 5.32,
+    "age_days": 5.57,
     "alerts": [
      "release_stuck"
     ],
-    "at": "2026-12-15T15:41:37+00:00",
+    "at": "2026-12-15T21:48:14+00:00",
     "record": "release/history/20261210T080615Z-run48501424808",
     "ref": "ef0f0493dce8f90217e0b4b7a11cd17175641080",
     "released_at": "2026-12-10T08:06:15+00:00",
@@ -1502,11 +1502,11 @@
     "source": "last-green"
    },
    "monitor-slot1": {
-    "age_days": 5.32,
+    "age_days": 5.57,
     "alerts": [
      "release_stuck"
     ],
-    "at": "2026-12-15T15:40:19+00:00",
+    "at": "2026-12-15T21:47:03+00:00",
     "record": "release/history/20261210T080615Z-run48501424808",
     "ref": "ef0f0493dce8f90217e0b4b7a11cd17175641080",
     "released_at": "2026-12-10T08:06:15+00:00",
@@ -1514,11 +1514,11 @@
     "source": "last-green"
    },
    "monitor-slot2": {
-    "age_days": 5.32,
+    "age_days": 5.57,
     "alerts": [
      "release_stuck"
     ],
-    "at": "2026-12-15T15:40:19+00:00",
+    "at": "2026-12-15T21:47:03+00:00",
     "record": "release/history/20261210T080615Z-run48501424808",
     "ref": "ef0f0493dce8f90217e0b4b7a11cd17175641080",
     "released_at": "2026-12-10T08:06:15+00:00",
@@ -1526,11 +1526,11 @@
     "source": "last-green"
    },
    "monitor-slot3": {
-    "age_days": 5.32,
+    "age_days": 5.57,
     "alerts": [
      "release_stuck"
     ],
-    "at": "2026-12-15T15:40:19+00:00",
+    "at": "2026-12-15T21:47:03+00:00",
     "record": "release/history/20261210T080615Z-run48501424808",
     "ref": "ef0f0493dce8f90217e0b4b7a11cd17175641080",
     "released_at": "2026-12-10T08:06:15+00:00",
@@ -1538,11 +1538,11 @@
     "source": "last-green"
    },
    "monitor-slot4": {
-    "age_days": 5.32,
+    "age_days": 5.57,
     "alerts": [
      "release_stuck"
     ],
-    "at": "2026-12-15T15:40:19+00:00",
+    "at": "2026-12-15T21:47:03+00:00",
     "record": "release/history/20261210T080615Z-run48501424808",
     "ref": "ef0f0493dce8f90217e0b4b7a11cd17175641080",
     "released_at": "2026-12-10T08:06:15+00:00",
@@ -1550,11 +1550,11 @@
     "source": "last-green"
    },
    "monitor-slot5": {
-    "age_days": 5.32,
+    "age_days": 5.57,
     "alerts": [
      "release_stuck"
     ],
-    "at": "2026-12-15T15:40:19+00:00",
+    "at": "2026-12-15T21:47:03+00:00",
     "record": "release/history/20261210T080615Z-run48501424808",
     "ref": "ef0f0493dce8f90217e0b4b7a11cd17175641080",
     "released_at": "2026-12-10T08:06:15+00:00",
@@ -1562,11 +1562,11 @@
     "source": "last-green"
    },
    "monitor-slot6": {
-    "age_days": 5.32,
+    "age_days": 5.57,
     "alerts": [
      "release_stuck"
     ],
-    "at": "2026-12-15T15:40:19+00:00",
+    "at": "2026-12-15T21:47:03+00:00",
     "record": "release/history/20261210T080615Z-run48501424808",
     "ref": "ef0f0493dce8f90217e0b4b7a11cd17175641080",
     "released_at": "2026-12-10T08:06:15+00:00",
@@ -1574,11 +1574,11 @@
     "source": "last-green"
    },
    "monitor-slot7": {
-    "age_days": 5.32,
+    "age_days": 5.57,
     "alerts": [
      "release_stuck"
     ],
-    "at": "2026-12-15T15:40:19+00:00",
+    "at": "2026-12-15T21:47:03+00:00",
     "record": "release/history/20261210T080615Z-run48501424808",
     "ref": "ef0f0493dce8f90217e0b4b7a11cd17175641080",
     "released_at": "2026-12-10T08:06:15+00:00",
@@ -1586,11 +1586,11 @@
     "source": "last-green"
    },
    "monitor-slot8": {
-    "age_days": 5.32,
+    "age_days": 5.57,
     "alerts": [
      "release_stuck"
     ],
-    "at": "2026-12-15T15:40:19+00:00",
+    "at": "2026-12-15T21:47:03+00:00",
     "record": "release/history/20261210T080615Z-run48501424808",
     "ref": "ef0f0493dce8f90217e0b4b7a11cd17175641080",
     "released_at": "2026-12-10T08:06:15+00:00",
@@ -1598,11 +1598,11 @@
     "source": "last-green"
    },
    "monitor-slot9": {
-    "age_days": 5.32,
+    "age_days": 5.57,
     "alerts": [
      "release_stuck"
     ],
-    "at": "2026-12-15T15:40:19+00:00",
+    "at": "2026-12-15T21:47:03+00:00",
     "record": "release/history/20261210T080615Z-run48501424808",
     "ref": "ef0f0493dce8f90217e0b4b7a11cd17175641080",
     "released_at": "2026-12-10T08:06:15+00:00",
@@ -1716,7 +1716,7 @@
    "run_id": "49494029364"
   },
   "latest": {
-   "age_days": 5.32,
+   "age_days": 5.57,
    "record": "release/history/20261210T080615Z-run48501424808",
    "released_at": "2026-12-10T08:06:15+00:00",
    "sha": "ef0f0493dce8f90217e0b4b7a11cd17175641080",
@@ -2068,9 +2068,9 @@
     "start": "2026-11-02",
     "total": {
      "close_fills": {
-      "mean_abs_bps": 22.238893365075924,
-      "mean_cost_bps": 8.896035752497355,
-      "n": 53,
+      "mean_abs_bps": 23.192018253991904,
+      "mean_cost_bps": 10.563956584944332,
+      "n": 56,
       "worst_bps": -77.067983294834
      },
      "close_sells": {
@@ -2084,29 +2084,29 @@
       "worst_bps": 29.878959724382035
      },
      "pnl": 2879.7898739999796,
-     "sessions_decided": 29,
+     "sessions_decided": 30,
      "signals": {
-      "l1_qqq": 13,
-      "l1_spy": 12,
-      "l2_qqq": 29
+      "l1_qqq": 14,
+      "l1_spy": 13,
+      "l2_qqq": 30
      },
      "sleeves": {
       "l1_qqq": {
-       "avg_auction_bps": 63.50846144513654,
+       "avg_auction_bps": 65.34391984956883,
        "avg_paper_bps": 52.507445276029564,
        "nights": 13,
        "pnl": 1808.0999819999988,
        "symbol": "QQQ"
       },
       "l1_spy": {
-       "avg_auction_bps": 51.79967418279126,
+       "avg_auction_bps": 51.92792519420656,
        "avg_paper_bps": 42.48016316351143,
        "nights": 12,
        "pnl": 1329.0599069999978,
        "symbol": "SPY"
       },
       "l2_qqq": {
-       "avg_auction_bps": 7.479166263977924,
+       "avg_auction_bps": 10.332389636791444,
        "avg_paper_bps": -0.8905648070024176,
        "nights": 28,
        "pnl": -257.370015000017,
@@ -2117,9 +2117,9 @@
     },
     "week": {
      "close_fills": {
-      "mean_abs_bps": 54.817374020218836,
-      "mean_cost_bps": 54.817374020218836,
-      "n": 3,
+      "mean_abs_bps": 47.423965989196546,
+      "mean_cost_bps": 47.423965989196546,
+      "n": 6,
       "worst_bps": 63.74381133269935
      },
      "close_sells": {
@@ -2133,29 +2133,29 @@
       "worst_bps": 2.3379781165266955
      },
      "pnl": 708.8199960000043,
-     "sessions_decided": 1,
+     "sessions_decided": 2,
      "signals": {
-      "l1_qqq": 1,
-      "l1_spy": 1,
-      "l2_qqq": 1
+      "l1_qqq": 2,
+      "l1_spy": 2,
+      "l2_qqq": 2
      },
      "sleeves": {
       "l1_qqq": {
-       "avg_auction_bps": 15.767207330970034,
+       "avg_auction_bps": 51.56831401686324,
        "avg_paper_bps": 67.19397274650873,
        "nights": 2,
        "pnl": 344.62000800000305,
        "symbol": "QQQ"
       },
       "l1_spy": {
-       "avg_auction_bps": 32.04355655120672,
+       "avg_auction_bps": 42.69112143549081,
        "avg_paper_bps": 23.633438868232993,
        "nights": 2,
        "pnl": 129.71997000000033,
        "symbol": "SPY"
       },
       "l2_qqq": {
-       "avg_auction_bps": 15.767207330970034,
+       "avg_auction_bps": 51.56831401686324,
        "avg_paper_bps": 47.612451006259214,
        "nights": 2,
        "pnl": 234.48001800000088,
@@ -2168,7 +2168,7 @@
    "open_alerts": [],
    "open_alerts_detail": [],
    "paper_adjustments": {
-    "adjusted_return": 0.030201,
+    "adjusted_return": 0.0282426,
     "as_of": "2026-12-15",
     "auction": {
      "auction_orders": 54,
@@ -2176,17 +2176,17 @@
      "expired_partial": 7,
      "expired_zero_fill": 46
     },
-    "ca_adjusted_return": 0.0304838,
+    "ca_adjusted_return": 0.0285254,
     "dividends": 0,
     "fees": 28.28,
     "line": "includes $0.00 of dividends the paper broker didn't pay; minus $28.28 of fees a real account would pay; 53 of 54 auction orders expired on paper (no real auction)",
     "notes": [],
-    "raw_return": 0.0304838,
+    "raw_return": 0.0285254,
     "split_value": 0.0,
     "splits": 0
    },
    "performance": {
-    "adjusted_return": 0.030201
+    "adjusted_return": 0.0282426
    },
    "role": "daylab",
    "slot": "slot4",
@@ -2446,9 +2446,9 @@
     "start": "2026-11-02",
     "total": {
      "close_fills": {
-      "mean_abs_bps": 10.978501225224258,
-      "mean_cost_bps": 5.512980814180424,
-      "n": 63,
+      "mean_abs_bps": 10.720639921318819,
+      "mean_cost_bps": 5.40873256671436,
+      "n": 65,
       "worst_bps": -48.389847305828624
      },
      "close_sells": {
@@ -2462,22 +2462,22 @@
       "worst_bps": -17.424832239645305
      },
      "pnl": -347.670486999975,
-     "sessions_decided": 29,
+     "sessions_decided": 30,
      "signals": {
-      "o_iwm": 29,
-      "o_tlt": 29,
+      "o_iwm": 30,
+      "o_tlt": 30,
       "r_spy": 6
      },
      "sleeves": {
       "o_iwm": {
-       "avg_auction_bps": 12.186193080521038,
+       "avg_auction_bps": 11.990648733651623,
        "avg_paper_bps": -2.850833472708118,
        "nights": 29,
        "pnl": -362.840115999995,
        "symbol": "IWM"
       },
       "o_tlt": {
-       "avg_auction_bps": 2.5037095519818573,
+       "avg_auction_bps": 1.3949985260483522,
        "avg_paper_bps": -2.5569258906906915,
        "nights": 28,
        "pnl": -328.0803239999814,
@@ -2495,9 +2495,9 @@
     },
     "week": {
      "close_fills": {
-      "mean_abs_bps": 21.63069609149415,
-      "mean_cost_bps": 19.201742970287874,
-      "n": 2,
+      "mean_abs_bps": 12.114352469895785,
+      "mean_cost_bps": 10.663327870910623,
+      "n": 4,
       "worst_bps": 40.832439061782026
      },
      "close_sells": {
@@ -2508,22 +2508,22 @@
       "n": 0
      },
      "pnl": -59.52971899999879,
-     "sessions_decided": 1,
+     "sessions_decided": 2,
      "signals": {
-      "o_iwm": 1,
-      "o_tlt": 1,
+      "o_iwm": 2,
+      "o_tlt": 2,
       "r_spy": 0
      },
      "sleeves": {
       "o_iwm": {
-       "avg_auction_bps": 68.75593542260194,
+       "avg_auction_bps": 37.635671221954986,
        "avg_paper_bps": 6.92708786705132,
        "nights": 2,
        "pnl": 2.09003099999876,
        "symbol": "IWM"
       },
       "o_tlt": {
-       "avg_auction_bps": 41.57495720225057,
+       "avg_auction_bps": 6.517379014047142,
        "avg_paper_bps": -10.291079648283574,
        "nights": 2,
        "pnl": -61.61974999999755,
@@ -2536,7 +2536,7 @@
    "open_alerts": [],
    "open_alerts_detail": [],
    "paper_adjustments": {
-    "adjusted_return": -0.00154372,
+    "adjusted_return": -0.00291374,
     "as_of": "2026-12-15",
     "auction": {
      "auction_orders": 65,
@@ -2544,17 +2544,17 @@
      "expired_partial": 11,
      "expired_zero_fill": 51
     },
-    "ca_adjusted_return": -0.00125403,
+    "ca_adjusted_return": -0.00262406,
     "dividends": 118.62,
     "fees": 28.97,
     "line": "includes $119 of dividends the paper broker didn't pay; minus $28.97 of fees a real account would pay; 62 of 65 auction orders expired on paper (no real auction)",
     "notes": [],
-    "raw_return": -0.00244017,
+    "raw_return": -0.00381019,
     "split_value": 0.0,
     "splits": 0
    },
    "performance": {
-    "adjusted_return": -0.00154372
+    "adjusted_return": -0.00291374
    },
    "role": "daylab",
    "slot": "slot7",

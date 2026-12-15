@@ -1394,11 +1394,11 @@
    "split_value": 0.0
   },
   "2026-12-15": {
-   "adjusted": 99851.08,
-   "ca_adjusted": 99880.05,
+   "adjusted": 99714.07,
+   "ca_adjusted": 99743.04,
    "dividends": 118.62,
    "fees": 28.97,
-   "raw": 99761.43,
+   "raw": 99624.42,
    "split_value": 0.0
   }
  },
@@ -1407,14 +1407,14 @@
  "splits": [],
  "strategy": "daylab",
  "totals": {
-  "adjusted_return": -0.00154372,
-  "ca_adjusted_return": -0.00125403,
+  "adjusted_return": -0.00291374,
+  "ca_adjusted_return": -0.00262406,
   "days": 30,
   "dividends": 118.62,
   "dividends_unknown": 0,
   "end": "2026-12-15",
   "fees": 28.97,
-  "raw_return": -0.00244017,
+  "raw_return": -0.00381019,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-11-02"
