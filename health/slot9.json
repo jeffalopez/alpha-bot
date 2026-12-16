@@ -1,5 +1,5 @@
 {
- "day": "2026-12-15",
+ "day": "2026-12-16",
  "execution": {
   "all": {
    "a4_ok": true,
@@ -81,20 +81,25 @@
   "weighted_bps": 29.068056337638918
  },
  "flags": {
-  "degrade": false,
-  "engine_hold": null,
+  "degrade": true,
+  "engine_hold": {
+   "alerts": [
+    "selftest_tests"
+   ],
+   "since": "2026-12-16",
+   "tier": "DEGRADE"
+  },
   "halt_safe": false,
   "resync": false
  },
- "generated_at": "2026-12-15T16:47:54-05:00",
- "health": "green",
+ "generated_at": "2026-12-16T18:30:40-05:00",
+ "health": "yellow",
  "last_successful_run": {
-  "report": "reports/slot9/2026-12-15.json",
+  "report": "reports/slot9/2026-12-16.json",
   "run_ids": [
-   "49517438274",
-   "49547027323"
+   "49732150549"
   ],
-  "session": "2026-12-15"
+  "session": "2026-12-16"
  },
  "metrics": {
   "fills": {
@@ -111,11 +116,11 @@
    "weighted_bps": 29.068056337638918
   },
   "holdings": {
-   "cash_drag": 0.007378567895881314,
-   "cash_weight": 0.017378567895881315,
+   "cash_drag": 0.0071773092124219565,
+   "cash_weight": 0.017177309212421957,
    "drift_limit": 0.1,
    "max_drift": {
-    "drift": -0.01737856540860394,
+    "drift": -0.017177310021373904,
     "symbol": "SPY"
    },
    "source": "broker",
@@ -123,16 +128,16 @@
     "SPY": 1.0
    },
    "weights": {
-    "SPY": 0.9826214345913961
+    "SPY": 0.9828226899786261
    }
   },
   "score_input_psi": "not applicable (no logged score inputs for this strategy)",
   "tracking": {
-   "as_of_report": "2026-12-15",
-   "cumulative_gap": -0.001753519956353311,
-   "days": 29,
-   "gap_change_window": 0.0003349713673499455,
-   "te_annualized": 0.0072547351946931505
+   "as_of_report": "2026-12-16",
+   "cumulative_gap": -0.001656689734013339,
+   "days": 30,
+   "gap_change_window": 0.0003559548918299349,
+   "te_annualized": 0.007141533468287067
   },
   "turnover": {
    "fill_date": "2026-11-11",
@@ -141,13 +146,30 @@
    "realized": 2.5644485832648536e-05
   }
  },
- "monitor_run_id": "49655406855",
- "open_alerts": [],
- "open_alerts_detail": [],
+ "monitor_run_id": null,
+ "open_alerts": [
+  "selftest_tests"
+ ],
+ "open_alerts_detail": [
+  {
+   "consecutive": 1,
+   "detail": "offline pytest exited 124; failed tests unknown (no FAILED/ERROR ids passed), so treated as trading-critical",
+   "first_seen": "2026-12-16",
+   "id": "selftest_tests",
+   "last_seen": "2026-12-16",
+   "self_heal": [
+    "DEGRADE flag set: engine runs checks but submits no orders until this clears"
+   ],
+   "tier": "DEGRADE",
+   "title": "The offline test suite failed in the monitor's self-test"
+  }
+ ],
  "role": "control",
  "selftest": {
   "dryrun_rc": 0,
-  "tests_rc": 0
+  "failed_critical": [],
+  "failed_other": [],
+  "tests_rc": 124
  },
  "slot": "slot9",
  "strategy": "buy_and_hold",
@@ -172,43 +194,56 @@
   "weight_drift_extra": 0.05,
   "weight_drift_min": 0.1
  },
- "tier": "OK",
+ "tier": "DEGRADE",
  "today": {
   "bar_guard": {
-   "elapsed_s": 0.0,
-   "errors": {
-    "daily": "HTTPError: 403 Client Error: Forbidden for url: https://data.alpaca.markets/v2/stocks/bars?symbols=IWM%2CQQQ%2CSPY%2CTLT&timeframe=1Day&start=2026-12-07&end=2026-12-15&adjustment=raw&feed=sip&limit=10000"
-   },
-   "rows": 0
+   "elapsed_s": 2.32,
+   "errors": {},
+   "rows": 8
   },
   "calendar": "broker",
   "crosscheck": {
-   "elapsed_s": 0.06676964099999338,
-   "errors": {
-    "alpaca": "HTTPError: 403 Client Error: Forbidden for url: https://data.alpaca.markets/v2/stocks/bars?symbols=SPY&timeframe=1Day&start=2026-12-05&end=2026-12-15&adjustment=all&feed=sip&limit=10000"
-   },
-   "summary": {}
+   "elapsed_s": 0.68,
+   "errors": {},
+   "summary": {
+    "max_abs_close_diff": 3.507011658854253e-08,
+    "median_abs_close_diff_bp": 0.0003507011658854253,
+    "rows": 1,
+    "status": {
+     "ok": 1
+    },
+    "symbols": 1
+   }
   },
   "heartbeat": {
    "classification": "ok",
    "expected": true,
-   "session": "2026-12-15"
+   "session": "2026-12-16"
   },
   "session": true
  },
  "today_broker": {
   "cash": 15755.65,
-  "day_returns": null,
-  "equity": 906613.83,
-  "last_equity": 917016.52506168,
+  "day_returns": {
+   "SPY": 0.011008321594028203
+  },
+  "equity": 917236.21,
+  "last_equity": 905567.10167432,
   "orders": []
  },
  "tracking": {
-  "as_of_report": "2026-12-15",
-  "cumulative_gap": -0.001753519956353311,
-  "days": 29,
-  "gap_change_window": 0.0003349713673499455,
-  "te_annualized": 0.0072547351946931505
+  "as_of_report": "2026-12-16",
+  "cumulative_gap": -0.001656689734013339,
+  "days": 30,
+  "gap_change_window": 0.0003559548918299349,
+  "te_annualized": 0.007141533468287067
  },
- "transitions": []
+ "transitions": [
+  {
+   "action": "open",
+   "detail": "offline pytest exited 124; failed tests unknown (no FAILED/ERROR ids passed), so treated as trading-critical",
+   "id": "selftest_tests",
+   "tier": "DEGRADE"
+  }
+ ]
 }

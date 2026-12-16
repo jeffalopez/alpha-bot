@@ -1,0 +1,2 @@
+day,symbol,status,close_alpaca,close_yahoo,close_diff,ret_alpaca,ret_yahoo,ret_diff,note
+2026-12-16,SPY,ok,696.15,696.1500244140625,-3.507011658854253e-08,0.011008321594028203,0.011008346296260685,-2.4702232481743636e-08,
