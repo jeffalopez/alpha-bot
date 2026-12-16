@@ -1,18 +1,50 @@
 {
  "alerts": {
+  "selftest_tests": {
+   "check": "selftest_tests",
+   "clean_checks": 0,
+   "clear_after": 1,
+   "consecutive": 1,
+   "detail": "offline pytest exited 124; failed tests unknown (no FAILED/ERROR ids passed), so treated as trading-critical",
+   "evidence": {
+    "failed_critical": [],
+    "failed_other": [],
+    "run_ids": []
+   },
+   "first_seen": "2026-12-16",
+   "history": [
+    {
+     "day": "2026-12-16",
+     "detail": "offline pytest exited 124; failed tests unknown (no FAILED/ERROR ids passed), so treated as trading-critical",
+     "tier": "DEGRADE"
+    }
+   ],
+   "id": "selftest_tests",
+   "last_eval": "2026-12-16",
+   "last_seen": "2026-12-16",
+   "occurrences": 1,
+   "reproduce": ".venv/bin/pytest -q",
+   "self_heal": [
+    "DEGRADE flag set: engine runs checks but submits no orders until this clears"
+   ],
+   "status": "open",
+   "suggested_cause": "A code change on main broke tests, or a dependency upgrade (pip install is unpinned).",
+   "tier": "DEGRADE",
+   "title": "The offline test suite failed in the monitor's self-test"
+  },
   "tracking_gap": {
    "check": "tracking_gap",
    "clean_checks": 0,
    "clear_after": 1,
-   "consecutive": 10,
-   "detail": "tracking error 2.47%/yr > 2% over 29 days",
+   "consecutive": 11,
+   "detail": "tracking error 2.42%/yr > 2% over 30 days",
    "evidence": {
     "tracking": {
-     "as_of_report": "2026-12-15",
-     "cumulative_gap": -0.002159304549046892,
-     "days": 29,
-     "gap_change_window": -0.00018453363362014308,
-     "te_annualized": 0.02467773131961161
+     "as_of_report": "2026-12-16",
+     "cumulative_gap": -0.0021455431922871027,
+     "days": 30,
+     "gap_change_window": -0.0001850893994304048,
+     "te_annualized": 0.02424969118243314
     }
    },
    "first_seen": "2026-12-02",
@@ -66,12 +98,17 @@
      "day": "2026-12-15",
      "detail": "tracking error 2.47%/yr > 2% over 29 days",
      "tier": "LOG"
+    },
+    {
+     "day": "2026-12-16",
+     "detail": "tracking error 2.42%/yr > 2% over 30 days",
+     "tier": "LOG"
     }
    ],
    "id": "tracking_gap",
-   "last_eval": "2026-12-15",
-   "last_seen": "2026-12-15",
-   "occurrences": 10,
+   "last_eval": "2026-12-16",
+   "last_seen": "2026-12-16",
+   "occurrences": 11,
    "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.execution.live --strategy core_growth --symbols SPY,EFA,IEF,TLT,GLD,DBC,BIL,UPRO,EFO,TYD,TMF,UGL --dry-run --state-dir /tmp/ab-state --report-dir /tmp/ab-reports   # after: cp -r <paper-reports>/state/paper /tmp/ab-state",
    "self_heal": [],
    "status": "open",
@@ -368,9 +405,19 @@
     "tracking_gap"
    ],
    "tier": "LOG"
+  },
+  {
+   "classification": "ok",
+   "day": "2026-12-16",
+   "health": "yellow",
+   "open": [
+    "selftest_tests",
+    "tracking_gap"
+   ],
+   "tier": "DEGRADE"
   }
  ],
- "last_check": "2026-12-15T16:47:43-05:00",
- "last_session_checked": "2026-12-15",
+ "last_check": "2026-12-16T18:27:13-05:00",
+ "last_session_checked": "2026-12-16",
  "version": 1
 }
