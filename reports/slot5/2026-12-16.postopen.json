@@ -1,0 +1,205 @@
+{
+ "account": {
+  "account_number": "PA3TDVDQG",
+  "buying_power": 441187.17,
+  "cash": 8765.7,
+  "equity": 873920.79,
+  "last_equity": 873143.45444189
+ },
+ "alerts": [],
+ "checks": [
+  {
+   "action": "none",
+   "detail": "3 broker positions match expected",
+   "name": "reconciliation",
+   "ok": true,
+   "symbol": null
+  },
+  {
+   "action": "none",
+   "detail": "SPY current through 2026-12-15",
+   "name": "benchmark_data",
+   "ok": true,
+   "symbol": null
+  },
+  {
+   "action": "none",
+   "detail": "turnover 4.3% \u2264 limit 205.0%",
+   "name": "turnover",
+   "ok": true,
+   "symbol": null
+  },
+  {
+   "action": "none",
+   "detail": "1 orders, buys $0, sells $37,182",
+   "name": "order_sanity",
+   "ok": true,
+   "symbol": null
+  },
+  {
+   "action": "none",
+   "detail": "turnover 4.1% \u2264 limit 205.0%",
+   "name": "turnover",
+   "ok": true,
+   "symbol": null
+  },
+  {
+   "action": "none",
+   "detail": "1 orders, buys $35,862, sells $0",
+   "name": "order_sanity",
+   "ok": true,
+   "symbol": null
+  }
+ ],
+ "decision_date": "2026-12-15",
+ "fill_date": "2026-12-16.postopen",
+ "generated_at": "2026-12-16T10:00:17-05:00",
+ "in_window": false,
+ "kill_switch": null,
+ "mode": "execute",
+ "notes": [],
+ "now": "2026-12-16T10:00:18-05:00",
+ "order_policy": {
+  "collar_pct": 0.05,
+  "max_retries": 3,
+  "mode": "collar"
+ },
+ "orders": [
+  {
+   "broker_status": "filled",
+   "client_order_id": "ab-20261216-slot5-69cbf9-SPY-sp",
+   "est_notional": 37182.05218151,
+   "est_price": 688.57,
+   "leg": "p",
+   "limit_price": 654.49,
+   "order_type": "limit",
+   "qty": 53.998943,
+   "side": "sell",
+   "status": "submitted",
+   "symbol": "SPY",
+   "tif": "day"
+  },
+  {
+   "broker_status": "new",
+   "client_order_id": "ab-20261216-slot5-69cbf9-BIL-bp",
+   "est_notional": 35861.987436840005,
+   "est_price": 91.53,
+   "leg": "p",
+   "limit_price": 96.1,
+   "order_type": "limit",
+   "qty": 391.805828,
+   "side": "buy",
+   "status": "submitted",
+   "symbol": "BIL",
+   "tif": "day"
+  }
+ ],
+ "params": {
+  "cash_symbol": "BIL"
+ },
+ "phase": "postopen",
+ "plan": {
+  "budget": 45734.66755,
+  "buy_notional": 35861.987436840005,
+  "clip": null,
+  "equity_used": 873161.68354486,
+  "notes": [],
+  "open_buy_reserve": 0.0,
+  "sell_notional": 37182.05218151,
+  "sells": [
+   "SPY"
+  ],
+  "skipped": [],
+  "symbols": [
+   "BIL"
+  ],
+  "turnover": 0.08365547155709147,
+  "turnover_limit": 2.05
+ },
+ "postopen": {
+  "at": "2026-12-16T10:00:18-05:00",
+  "budget": 45734.66755,
+  "clipped": false,
+  "orders": [
+   "ab-20261216-slot5-69cbf9-BIL-bp",
+   "ab-20261216-slot5-69cbf9-SPY-sp"
+  ],
+  "sells": [
+   "SPY"
+  ],
+  "skipped": [],
+  "status": "submitted",
+  "symbols": [
+   "BIL"
+  ],
+  "why": null
+ },
+ "postopen_prices": {
+  "BIL": {
+   "current": 91.535,
+   "guard_buy": null,
+   "guard_sell": null,
+   "price_ref": "mid",
+   "prior_close": 91.53
+  },
+  "SPY": {
+   "current": 688.9300000000001,
+   "guard_buy": null,
+   "guard_sell": null,
+   "price_ref": "mid",
+   "prior_close": 688.57
+  }
+ },
+ "postopen_window": [
+  "2026-12-16T09:35-05:00",
+  "2026-12-16T11:00-05:00"
+ ],
+ "rebalance_config": {
+  "band": 0.002,
+  "cash_buffer": 0.01,
+  "min_fractional_notional": 1.0,
+  "min_notional": 25.0,
+  "order_style": "opg",
+  "qty_decimals": 6
+ },
+ "reconciliation": {
+  "broker": {
+   "BIL": 3394.987173,
+   "DBC": 3190.718702,
+   "SPY": 672.436584
+  },
+  "expected": {
+   "BIL": 3394.987173,
+   "DBC": 3190.718702,
+   "SPY": 672.4365839999999
+  },
+  "never_submitted": [],
+  "pending_fill_date": "2026-12-16",
+  "pending_orders": 3,
+  "unknown_orders": []
+ },
+ "run_id": null,
+ "session": "2026-12-16",
+ "skipped": [],
+ "slot": "slot5",
+ "status": "ok",
+ "strategy": "core_growth",
+ "strategy_kind": "signal",
+ "superseded": [
+  {
+   "client_order_id": "ab-20261216-slot5-69cbf9-BIL-bw",
+   "side": "buy",
+   "status": "expired",
+   "superseded_by": "ab-20261216-slot5-69cbf9-BIL-bp",
+   "symbol": "BIL"
+  },
+  {
+   "client_order_id": "ab-20261216-slot5-69cbf9-SPY-sw",
+   "side": "sell",
+   "status": "expired",
+   "superseded_by": "ab-20261216-slot5-69cbf9-SPY-sp",
+   "symbol": "SPY"
+  }
+ ],
+ "trade_reason": "rebalance_day"
+}
