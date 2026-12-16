@@ -22,6 +22,12 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 
 ## 📌 Decisions made
 
+- 2026-12-15: **Decision journal** (Jeff: learn from mistakes and wins): `research/decisions.md` + CLAUDE.md §7 rule.
+  Big calls are logged before the outcome with a checkable expectation; the weekly review grades outcome and process
+  separately. Seeded D1 (slot2 → SB-3: too early, process sound), D2 (dispatch design: **flawed**, 12-11 missed:
+  a late cron's 01:12 ET no-op read as "ran"; fix 69cb5ae5 was stuck behind the failing release; re-verified today),
+  D3 (forward exam as designed).
+
 - 2026-12-15: Release check failed (02:55 UTC): PRs #50–#52 (account-wide minutes guard, from another session) were
   merged with 2 ruff errors and 4 failing tests. Fixed: the lint lines; test_precheck / test_research_runner now allow
   only the guard's read-only `ACCOUNT_ACTIONS_TOKEN` (placement enforced by test_security), no broker key. Suite green.
@@ -182,13 +188,6 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
   markets vs local buy-and-hold, 10 bps: core HOLDS UP (Sharpe 12/12, DD 12/12, more money 9/12), growth HOLDS UP
   (11/12, 12/12, 12/12; synthetic 2× leg), B1 MIXED (DD 12/12, Sharpe 4/12, money 2/12). Pre-set use: scaling pace only,
   B1's rung times from R2 doubled (GO_LIVE Part D); exam, gates, slots unchanged. Grade B (correlated markets, shared US sleeve).
-
-- 2026-11-22: **Live code path built, tested, INACTIVE** (Claude; GO_LIVE Part F hook 8 + the 11-19 circuit breaker,
-  [Part H](docs/GO_LIVE.md#part-h-the-live-code-path-built-2026-11-22-inactive)). `--live` refuses before any broker
-  call unless every lock passes (`LIVE_ENABLED`, `config/live.json`, Jeff's dated approval line, live workflow on
-  main, live keys, equal caps). Design calls: D.3's 1.10 bound is on post-trade holdings (gains may sit until the
-  rebalance); breaker is live-only (not wired to paper, Jeff 11-19); a test fails while anything is armed. No key,
-  secret, setting or workflow created; paper orders byte-identical (golden).
 
 Newest first, one line each; the full text is behind each [full] link. 2026-11-01 decisions: rolled to [Nov 2026][h11] on 2026-11-14.
 

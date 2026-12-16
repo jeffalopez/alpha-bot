@@ -12,6 +12,7 @@ Restructured 2026-11-01 (Jeff approved a hard size cap on RESEARCH.md; ISSUES.md
 | `research/topics/results-*.md` | Our own backtest/holdout results by round; index in `topics/backtest-results.md` | same |
 | `research/archive/` | Superseded material, each file starting with a "Superseded on <date> by <link>" note | none |
 | `research/audit/` | The 2026-11 audit reports (own research, strategy literature, intraday/alt-data, data/broker) | none |
+| `research/decisions.md` | Decision journal: big calls with checkable expectations, graded (outcome vs process) by the weekly review; lessons | none |
 | `research/reviews/` | Weekly per-account reviews (written by the weekly maintenance routine) | none |
 | `research/QUEUE.md` | The idea queue the daily research engineer picks from (`ops/routines/research_engineer.md`); rules inside | none |
 | `research/universe/` | FWD-AI-1/2 dated universe snapshots `top100_us_<date>.csv`, `next400_us_<date>.csv` (`data/top100.py`) | none |

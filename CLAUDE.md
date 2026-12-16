@@ -157,6 +157,9 @@ Add items that need Jeff's input to *Needs Jeff* in ISSUES.md, then ask him.
   yourself (`merge_method=merge`) when every changed file is `*.md` or under `research/` or `docs/` (never `src/`,
   `scripts/`, `config/`, `.github/`, `.githooks/` or `CLAUDE.md`) and `mergeable_state` is `clean`. Otherwise leave it
   open and say so in the run's notification. If a web source's host is blocked, name it in the notification.
+- **Decision journal** (Jeff, 2026-12-15: learn from mistakes and wins): big calls go in `research/decisions.md`
+  *before* the outcome is known, with a checkable expectation and a review date. The weekly review grades each due
+  entry on outcome and process separately. A flawed process adds a lesson there.
 - Small, focused commits in Conventional Commit style (`feat:`, `fix:`, `docs:`,
   `test:`, `chore:`).
 - Strategy logic must be deterministic and testable without network access. Inject data
