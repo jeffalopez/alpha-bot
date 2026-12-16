@@ -51,3 +51,8 @@
 2026-12-16T09:12:39-05:00 phase=morning job=paper:slot9 session=2026-12-16 rc=0 reason=missing on paper-reports after the deadline
 2026-12-16T09:12:39-05:00 phase=morning job=daylab_am:slot4 session=2026-12-16 rc=0 reason=missing on paper-reports after the deadline
 2026-12-16T09:12:39-05:00 phase=morning job=daylab_am:slot7 session=2026-12-16 rc=0 reason=missing on paper-reports after the deadline
+2026-12-16T10:00:43-05:00 phase=postopen job=postopen:slot2 session=2026-12-16 rc=0 reason=missing on paper-reports after the deadline
+2026-12-16T10:00:43-05:00 phase=postopen job=postopen:slot5 session=2026-12-16 rc=0 reason=missing on paper-reports after the deadline
+2026-12-16T10:00:43-05:00 phase=postopen job=postopen:slot8 session=2026-12-16 rc=0 reason=missing on paper-reports after the deadline
+2026-12-16T10:00:43-05:00 phase=postopen job=daylab_repair:slot4 session=2026-12-16 rc=0 reason=missing on paper-reports after the deadline
+2026-12-16T10:00:43-05:00 phase=postopen job=daylab_repair:slot7 session=2026-12-16 rc=0 reason=missing on paper-reports after the deadline
