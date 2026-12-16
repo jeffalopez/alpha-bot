@@ -2,30 +2,31 @@
 
 - Started at the close of **2026-10-30** with $100,000 of virtual cash; fills at the next open with 5 bps slippage; no broker account.
 - Params: `{"cash_symbol": "BIL", "gold_share": 0.2, "scv_symbol": "AVUV"}` · symbols SPY, EFA, IEF, TLT, GLD, DBC, BIL, AVUV, UPRO, EFO, TYD, TMF, UGL
-- Data through 2026-12-14; last decision close 2026-12-14
+- Data through 2026-12-15; last decision close 2026-12-15
 
 | | Strategy | SPY |
 |---|---:|---:|
-| Return since start | -10.33% | -7.71% |
-| Worst drop from a high | -15.02% | -10.04% |
-| Volatility (annualized) | +29.80% | |
+| Return since start | -10.49% | -8.89% |
+| Worst drop from a high | -15.02% | -10.20% |
+| Volatility (annualized) | +29.30% | |
 
-Trading days simulated: 30.
+Trading days simulated: 31.
 
-## Current target (decided 2026-12-08, filled 2026-12-09)
+## Current target (decided 2026-12-15, filled 2026-12-16)
 
 | Symbol | Weight |
 |---|---:|
-| GLD | 35.0% |
-| SPY | 28.3% |
-| BIL | 20.0% |
-| AVUV | 9.4% |
+| GLD | 35.1% |
+| SPY | 25.5% |
+| BIL | 23.6% |
+| AVUV | 8.5% |
 | DBC | 7.3% |
 
 ## Recent trades
 
 | Decision | Fill | Reason | Weights |
 |---|---|---|---|
+| 2026-12-15 | 2026-12-16 | rebalance_day | GLD 35%, SPY 25%, BIL 24%, AVUV 8%, DBC 7% |
 | 2026-12-08 | 2026-12-09 | rebalance_day | GLD 35%, SPY 28%, BIL 20%, AVUV 9%, DBC 7% |
 | 2026-11-30 | 2026-12-01 | rebalance_day | GLD 34%, BIL 25%, SPY 25%, AVUV 8%, DBC 7% |
 | 2026-11-23 | 2026-11-24 | rebalance_day | SPY 33%, GLD 33%, AVUV 11%, EFA 10%, DBC 6%, BIL 6% |

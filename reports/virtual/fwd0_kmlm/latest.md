@@ -2,15 +2,15 @@
 
 - Started at the close of **2026-10-30** with $100,000 of virtual cash; fills at the next open with 5 bps slippage; no broker account.
 - Params: `{"rebalance": "never", "weights": {"KMLM": 1.0}}` · symbols KMLM
-- Data through 2026-12-14; last decision close 2026-12-14
+- Data through 2026-12-15; last decision close 2026-12-15
 
 | | Strategy | SPY |
 |---|---:|---:|
-| Return since start | -4.00% | -7.71% |
-| Worst drop from a high | -4.78% | -10.04% |
-| Volatility (annualized) | +15.73% | |
+| Return since start | -4.65% | -8.89% |
+| Worst drop from a high | -4.78% | -10.20% |
+| Volatility (annualized) | +15.54% | |
 
-Trading days simulated: 30.
+Trading days simulated: 31.
 
 ## Current target (decided 2026-10-30, filled 2026-11-02)
 

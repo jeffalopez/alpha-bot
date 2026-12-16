@@ -2,15 +2,15 @@
 
 - Started at the close of **2026-10-30** with $100,000 of virtual cash; fills at the next open with 5 bps slippage; no broker account.
 - Params: `{}` · symbols AAPL, ABBV, ABT, ACN, ADI, AMAT, AMD, AMGN, AMZN, ANET, APH, AVGO, AXP, BA, BAC, BLK, BMY, BRK.B, C, CAT, CB, COF, COP, COST, CRM, CRWD, CSCO, CVX, DE, DELL, DHR, DIS, ETN, GE, GEV, GILD, GOOGL, GS, HD, IBM, INTC, ISRG, JNJ, JPM, KLAC, KO, LIN, LLY, LMT, LOW, LRCX, MA, MCD, MDT, META, MO, MPC, MRK, MRVL, MS, MSFT, MU, NEE, NFLX, NVDA, ORCL, PANW, PEP, PFE, PG, PGR, PLD, PLTR, PM, QCOM, RTX, SBUX, SCCO, SCHW, SHOP, SNDK, SPGI, STX, T, TJX, TMO, TMUS, TSLA, TXN, UBER, UNH, UNP, V, VRTX, VZ, WDC, WELL, WFC, WMT, XOM
-- Data through 2026-12-14; last decision close 2026-12-14
+- Data through 2026-12-15; last decision close 2026-12-15
 
 | | Strategy | SPY |
 |---|---:|---:|
-| Return since start | -9.30% | -7.71% |
-| Worst drop from a high | -10.75% | -10.04% |
-| Volatility (annualized) | +30.91% | |
+| Return since start | -10.44% | -8.89% |
+| Worst drop from a high | -11.09% | -10.20% |
+| Volatility (annualized) | +30.51% | |
 
-Trading days simulated: 30.
+Trading days simulated: 31.
 
 ## Current target (decided 2026-11-30, filled 2026-12-01)
 

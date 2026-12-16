@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-12-15T05:23:06-05:00",
+ "generated_at": "2026-12-16T01:10:03-05:00",
  "kind": "strategy",
- "last_decision_date": "2026-12-14",
+ "last_decision_date": "2026-12-15",
  "last_target": {
   "decision_date": "2026-11-30",
   "fill_date": "2026-12-01",
@@ -407,22 +407,22 @@
   }
  },
  "metrics": {
-  "days": 10,
-  "equity": 97771.30403863188,
-  "excess_vs_spy": 0.026135787753016393,
+  "days": 11,
+  "equity": 96894.34996604607,
+  "excess_vs_spy": 0.02945487880143094,
   "first": "2026-11-30",
-  "last": "2026-12-14",
-  "max_drawdown": -0.031591637842153464,
-  "return": -0.022286959613681212,
+  "last": "2026-12-15",
+  "max_drawdown": -0.04027777275198963,
+  "return": -0.031056500339539328,
   "sharpe": null,
-  "spy_max_drawdown": -0.056481506534267756,
-  "spy_return": -0.048422747366697605,
-  "vol_annualized": 0.12091004706499901
+  "spy_max_drawdown": -0.06846776157363554,
+  "spy_return": -0.06051137914097027,
+  "vol_annualized": 0.11916120062819954
  },
  "name": "next400_capweight",
  "start": "2026-11-30",
  "strategy": "next400_capweight",
- "through": "2026-12-14",
+ "through": "2026-12-15",
  "trades": 1,
  "waiting": null
 }

@@ -31,7 +31,7 @@
  ],
  "initial_equity": 100000.0,
  "inputs": [],
- "last_decision_date": "2026-12-14",
+ "last_decision_date": "2026-12-15",
  "last_target": {
   "decision_date": "2026-11-30",
   "fill_date": "2026-12-01",
@@ -168,7 +168,7 @@
   "WMT",
   "XOM"
  ],
- "through": "2026-12-14",
+ "through": "2026-12-15",
  "version": 1,
  "waiting": null
 }
