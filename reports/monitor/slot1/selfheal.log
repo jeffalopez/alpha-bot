@@ -6,3 +6,5 @@
 2026-11-19T16:47:11-05:00 slot1/spy_voltarget alert_resolve: fill_slippage [LOG] clean for 1 consecutive check(s) run=44622093435
 2026-11-30T16:47:53-05:00 slot1/spy_voltarget alert_open: model_vol [LOG] realized vol 25.1% > 1.5× target 16% run=46520303174
 2026-12-07T16:47:21-05:00 slot1/spy_voltarget alert_resolve: model_vol [LOG] clean for 1 consecutive check(s) run=47926662602
+2026-12-16T18:17:13-05:00 slot1/spy_voltarget alert_open: selftest_tests [DEGRADE] offline pytest exited 124; failed tests unknown (no FAILED/ERROR ids passed), so treated as trading-critical
+2026-12-16T18:17:13-05:00 slot1/spy_voltarget set_DEGRADE: selftest_tests
