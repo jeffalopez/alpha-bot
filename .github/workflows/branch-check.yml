@@ -1,0 +1,76 @@
+# Pre-merge check (2026-12-15): lint + the full suite on every push of CODE to a branch other than main.
+#
+# Why: PRs #50-#52 were merged with 2 ruff errors and 4 failing tests; release.yml then failed on every run for two
+# days, so last-green (the code trading runs) stayed on 12-09 and a dispatcher fix that would have saved the 12-11
+# morning run waited behind it (research/decisions.md D2, lesson L1). With this check a PR's head commit carries a red
+# status before it is merged, and a PR's mergeable_state is `unstable` instead of `clean`, so the cloud routines'
+# merge rule (CLAUDE.md §7: merge only when `clean`) refuses it too.
+#
+# Trigger: `push` only (trusted; `pull_request*` stay forbidden, tests/test_security.py). Branches: all but main
+# (release.yml verifies main) and paper-reports (state, never code). Paths: code only; the daily score branches
+# (research/*) and docs-only pushes start nothing (0 minutes).
+#
+# Budget: one guarded job, class `manual` (ops/budget.py classify): skipped only when it would spend into the
+# essential reserve or past the day's practice share; ~6-8 billed minutes a code push. No secrets at all: it runs the
+# pushed branch's own code, so it gets only the read-only GITHUB_TOKEN (this repo's minutes are what the guard sees).
+name: branch-check
+
+on:
+  push:
+    branches-ignore: [main, paper-reports]
+    paths:
+      - "src/**"
+      - "tests/**"
+      - "scripts/**"
+      - ".github/**"
+      - ".githooks/**"
+      - "config/**"
+      - "pyproject.toml"
+      - "requirements*"
+
+permissions:
+  contents: read
+
+env:
+  TRADING_MODE: paper                       # hardcoded: no workflow but live-trade.yml ever trades live
+
+concurrency:
+  group: branch-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: branch check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read              # the budget guard reads the Actions runs/jobs API
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
+
+      - name: Budget guard
+        id: budget
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          BUDGET_OVERRIDE: ${{ vars.BUDGET_OVERRIDE }}
+        run: PYTHONPATH=src python3 -m alpha_bot.ops.budget check --job manual --cost 8 --github-output
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065   # v5.6.0
+        if: steps.budget.outputs.run == 'true'
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        if: steps.budget.outputs.run == 'true'
+        run: if [ -f scripts/pip_install.sh ]; then bash scripts/pip_install.sh dev; else pip install -e ".[dev]" -q; fi   # locked deps (M3)
+
+      - name: Lint
+        if: steps.budget.outputs.run == 'true'
+        run: ruff check .
+
+      - name: Full test suite
+        if: steps.budget.outputs.run == 'true'
+        timeout-minutes: 15
+        run: pytest -q -n auto

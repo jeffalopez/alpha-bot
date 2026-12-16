@@ -467,7 +467,7 @@ def _wf(name):
 GUARDED_JOBS = [("paper-trade.yml", "prewarm", "prewarm"), ("paper-trade.yml", "virtual", "virtual"),
                 ("monitor.yml", "selftest", "selftest"), ("optional.yml", "intraday", "optional"),
                 ("optional.yml", "thorough", "optional"), ("research-run.yml", "research", "research"),
-                ("release.yml", "tests", "release")]
+                ("release.yml", "tests", "release"), ("branch-check.yml", "check", "manual")]
 # release.yml `workflows`: the workflow-structure check of every push to main is never budget-skipped (~2 min):
 # GitHub runs main's workflow YAML at trigger time whatever the release tag says.
 ESSENTIAL_JOBS = [("paper-trade.yml", "paper"), ("daylab.yml", "lab"), ("daylab.yml", "lab7"),

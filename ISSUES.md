@@ -22,6 +22,10 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 
 ## 📌 Decisions made
 
+- 2026-12-15: **Pre-merge check** `.github/workflows/branch-check.yml`: ruff + full suite on every code push to a
+  non-main branch (push trigger only; no secrets; budget class `manual`, ~6-8 min). A broken PR now shows red and
+  its `mergeable_state` isn't `clean`. Why: PRs #50–#52 froze last-green 12-09 → 12-16 and held back the 12-11 fix.
+
 - 2026-12-15: **Decision journal** (Jeff: learn from mistakes and wins): `research/decisions.md` + CLAUDE.md §7 rule.
   Big calls are logged before the outcome with a checkable expectation; the weekly review grades outcome and process
   separately. Seeded D1 (slot2 → SB-3: too early, process sound), D2 (dispatch design: **flawed**, 12-11 missed:
@@ -182,12 +186,6 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 
 - 2026-11-24: IPO event plays researched (Jeff's ask; fresh search → research/topics/behavioral-psychology.md):
   lockup expiry, quiet-period end, index fast entry are real but old/decayed evidence; candidate for a forward-only log only.
-
-- 2026-11-22: **INTL-R: how far to trust the exam books abroad** (Claude; [prereg](research/prereg/intl_robustness_2026-11.md),
-  [results](research/results/intl_robustness_2026-11.md), 36 `robustness_intl` rows). Frozen B1/core/growth on 12 untested
-  markets vs local buy-and-hold, 10 bps: core HOLDS UP (Sharpe 12/12, DD 12/12, more money 9/12), growth HOLDS UP
-  (11/12, 12/12, 12/12; synthetic 2× leg), B1 MIXED (DD 12/12, Sharpe 4/12, money 2/12). Pre-set use: scaling pace only,
-  B1's rung times from R2 doubled (GO_LIVE Part D); exam, gates, slots unchanged. Grade B (correlated markets, shared US sleeve).
 
 Newest first, one line each; the full text is behind each [full] link. 2026-11-01 decisions: rolled to [Nov 2026][h11] on 2026-11-14.
 

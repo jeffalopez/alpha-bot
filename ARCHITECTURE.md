@@ -320,6 +320,7 @@ by group: [`docs/architecture/tooling.md`](./docs/architecture/tooling.md). The 
 | `.github/workflows/daylab.yml` | Day-trade labs (slots 4, 7). |
 | `.github/workflows/monitor.yml` | After-close self-test, monitors, budget, combined health. |
 | `.github/workflows/release.yml` | Verifies main; moves `last-green` only if all pass. |
+| `.github/workflows/branch-check.yml` | Lint + full tests on every code push to a non-main branch (no secrets; guarded as `manual`), so a PR shows red before merge. |
 | `.github/workflows/optional.yml` | Surplus-planner jobs. |
 | `.github/workflows/research-run.yml` | Research runner venue B. |
 | `ops/routines/` | Claude cloud-routine prompts (research engineer, AI analyst, Fed reader, cloud dispatcher). |

@@ -242,6 +242,8 @@ def classify(workflow: str, job_name: str) -> str:
         return "research"
     elif wf.startswith("release"):
         return "release"
+    elif wf.startswith("branch-check"):     # pre-merge lint + tests of a pushed code branch: on-demand spending
+        return "manual"
     return "other"
 
 

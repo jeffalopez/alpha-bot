@@ -114,7 +114,7 @@ def test_every_workflow_install_goes_through_the_lock():
 def test_tests_and_self_tests_install_the_dev_lock_trading_the_runtime_lock():
     dev_jobs = {(n, j) for n, j, s in _install_steps() if "pip_install.sh dev" in s["run"]}
     assert dev_jobs == {("release.yml", "workflows"), ("release.yml", "tests"), ("monitor.yml", "selftest"),
-                        ("optional.yml", "thorough")}
+                        ("optional.yml", "thorough"), ("branch-check.yml", "check")}
 
 
 def test_pip_cache_key_follows_the_lock():
