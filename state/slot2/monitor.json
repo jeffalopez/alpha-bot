@@ -1,10 +1,63 @@
 {
  "alerts": {
+  "data_crosscheck": {
+   "check": "data_crosscheck",
+   "clean_checks": 0,
+   "clear_after": 1,
+   "consecutive": 1,
+   "detail": "1/5 held symbol(s) disagree with Yahoo: AVUV diverged (ret +0.56%)",
+   "evidence": {
+    "rows": [
+     {
+      "close_alpaca": 108.36,
+      "close_diff": -5.632627919638367e-09,
+      "close_yahoo": 108.36000061035156,
+      "day": "2026-12-16",
+      "note": "ret +0.56%",
+      "ret_alpaca": 0.006688963210702337,
+      "ret_diff": 0.005580290363784268,
+      "ret_yahoo": 0.0011086728469180684,
+      "status": "diverged",
+      "symbol": "AVUV"
+     }
+    ],
+    "summary": {
+     "max_abs_close_diff": 3.507011658854253e-08,
+     "median_abs_close_diff_bp": 0.00010928733695791948,
+     "rows": 5,
+     "status": {
+      "diverged": 1,
+      "ok": 4
+     },
+     "symbols": 5
+    }
+   },
+   "first_seen": "2026-12-16",
+   "history": [
+    {
+     "day": "2026-12-16",
+     "detail": "1/5 held symbol(s) disagree with Yahoo: AVUV diverged (ret +0.56%)",
+     "tier": "LOG"
+    }
+   ],
+   "id": "data_crosscheck",
+   "last_eval": "2026-12-16",
+   "last_seen": "2026-12-16",
+   "occurrences": 1,
+   "reproduce": "cat <paper-reports>/reports/monitor/<slot>/crosscheck.csv | tail -20",
+   "self_heal": [
+    "recorded only; trading is unaffected (review in the weekly digest)"
+   ],
+   "status": "open",
+   "suggested_cause": "Alpaca's SIP daily close or adjustment differs from Yahoo's by > 0.5% (bad or late print, a dividend/split one source applied and the other didn't), or one source has no bar for the day. LOG only: trading is unaffected. Persistent rows mean a loader defect (see research/results/data_crosscheck_2026-11.md).",
+   "tier": "LOG",
+   "title": "A held symbol's close disagrees with a second source (Yahoo)"
+  },
   "fill_slippage": {
    "check": "fill_slippage",
    "clean_checks": 0,
    "clear_after": 1,
-   "consecutive": 29,
+   "consecutive": 30,
    "detail": "all-fill weighted shortfall +34.5 bps > 15 (n=104)",
    "evidence": {
     "fills": {
@@ -41,11 +94,6 @@
    },
    "first_seen": "2026-11-03",
    "history": [
-    {
-     "day": "2026-11-16",
-     "detail": "CLX buy -77.1 bps on 2026-11-05; CRL buy -159.3 bps on 2026-11-05; MRNA buy -356.2 bps on 2026-11-05; RBLX buy -318.7 bps on 2026-11-05; TSLA buy -662.1 bps on 2026-11-05",
-     "tier": "LOG"
-    },
     {
      "day": "2026-11-17",
      "detail": "CLX buy -77.1 bps on 2026-11-05; CRL buy -159.3 bps on 2026-11-05; MRNA buy -356.2 bps on 2026-11-05; RBLX buy -318.7 bps on 2026-11-05; TSLA buy -662.1 bps on 2026-11-05",
@@ -140,18 +188,55 @@
      "day": "2026-12-15",
      "detail": "all-fill weighted shortfall +34.5 bps > 15 (n=104)",
      "tier": "LOG"
+    },
+    {
+     "day": "2026-12-16",
+     "detail": "all-fill weighted shortfall +34.5 bps > 15 (n=104)",
+     "tier": "LOG"
     }
    ],
    "id": "fill_slippage",
-   "last_eval": "2026-12-15",
-   "last_seen": "2026-12-15",
-   "occurrences": 29,
-   "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy superbot_growth --today 2026-12-15 --no-broker --dry-run",
+   "last_eval": "2026-12-16",
+   "last_seen": "2026-12-16",
+   "occurrences": 30,
+   "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy superbot_growth --today 2026-12-16 --no-broker --dry-run",
    "self_heal": [],
    "status": "open",
    "suggested_cause": "Opening-auction fills worse than open + 5 bps, or day legs filling away from the open.",
    "tier": "LOG",
    "title": "Fill prices are worse than the backtest assumes"
+  },
+  "selftest_tests": {
+   "check": "selftest_tests",
+   "clean_checks": 0,
+   "clear_after": 1,
+   "consecutive": 1,
+   "detail": "offline pytest exited 124; failed tests unknown (no FAILED/ERROR ids passed), so treated as trading-critical",
+   "evidence": {
+    "failed_critical": [],
+    "failed_other": [],
+    "run_ids": []
+   },
+   "first_seen": "2026-12-16",
+   "history": [
+    {
+     "day": "2026-12-16",
+     "detail": "offline pytest exited 124; failed tests unknown (no FAILED/ERROR ids passed), so treated as trading-critical",
+     "tier": "DEGRADE"
+    }
+   ],
+   "id": "selftest_tests",
+   "last_eval": "2026-12-16",
+   "last_seen": "2026-12-16",
+   "occurrences": 1,
+   "reproduce": ".venv/bin/pytest -q",
+   "self_heal": [
+    "DEGRADE flag set: engine runs checks but submits no orders until this clears"
+   ],
+   "status": "open",
+   "suggested_cause": "A code change on main broke tests, or a dependency upgrade (pip install is unpinned).",
+   "tier": "DEGRADE",
+   "title": "The offline test suite failed in the monitor's self-test"
   }
  },
  "history": [
@@ -487,9 +572,20 @@
     "fill_slippage"
    ],
    "tier": "LOG"
+  },
+  {
+   "classification": "ok",
+   "day": "2026-12-16",
+   "health": "yellow",
+   "open": [
+    "data_crosscheck",
+    "fill_slippage",
+    "selftest_tests"
+   ],
+   "tier": "DEGRADE"
   }
  ],
- "last_check": "2026-12-15T16:47:35-05:00",
- "last_session_checked": "2026-12-15",
+ "last_check": "2026-12-16T18:19:43-05:00",
+ "last_session_checked": "2026-12-16",
  "version": 1
 }

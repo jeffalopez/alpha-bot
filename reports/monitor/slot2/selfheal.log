@@ -15,3 +15,6 @@
 2026-12-03T16:06:22-05:00 slot2/superbot_growth alert_resolve: bp_clipped [LOG] clean for 1 consecutive check(s) run=47202885968
 2026-12-03T16:06:22-05:00 slot2/superbot_growth alert_resolve: cash_drag [LOG] clean for 1 consecutive check(s) run=47202885968
 2026-12-03T16:06:22-05:00 slot2/superbot_growth alert_resolve: weight_drift [LOG] clean for 1 consecutive check(s) run=47202885968
+2026-12-16T18:19:44-05:00 slot2/superbot_growth alert_open: data_crosscheck [LOG] 1/5 held symbol(s) disagree with Yahoo: AVUV diverged (ret +0.56%)
+2026-12-16T18:19:44-05:00 slot2/superbot_growth alert_open: selftest_tests [DEGRADE] offline pytest exited 124; failed tests unknown (no FAILED/ERROR ids passed), so treated as trading-critical
+2026-12-16T18:19:44-05:00 slot2/superbot_growth set_DEGRADE: selftest_tests
