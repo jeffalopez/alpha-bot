@@ -1,0 +1,114 @@
+{
+ "decision": {
+  "decided_at": "2026-12-16T15:42:29-05:00",
+  "decision_time": "2026-12-16T15:42-05:00",
+  "feed": "iex",
+  "session": "2026-12-16",
+  "sleeves": {
+   "l1_qqq": {
+    "fraction": 0.3,
+    "n_history": 252,
+    "r_late": 0.0010933570748010712,
+    "reason": "no_sell_off",
+    "signal": false,
+    "strategy": "overnight_after_late_selloff",
+    "symbol": "QQQ",
+    "threshold": -0.0006200385562072183
+   },
+   "l1_spy": {
+    "fraction": 0.3,
+    "n_history": 252,
+    "r_late": -0.00018633718430183244,
+    "reason": "no_sell_off",
+    "signal": false,
+    "strategy": "overnight_after_late_selloff",
+    "symbol": "SPY",
+    "threshold": -0.0004535491525934356
+   },
+   "l2_qqq": {
+    "fraction": 0.3,
+    "reason": "every_night",
+    "signal": true,
+    "strategy": "overnight_hold",
+    "symbol": "QQQ"
+   }
+  },
+  "symbols": {
+   "QQQ": {
+    "last_price": 640.93,
+    "late": {
+     "p_from": 640.23,
+     "p_from_bar": "2026-12-16T14:59:00-05:00",
+     "p_to": 640.93,
+     "p_to_bar": "2026-12-16T15:41:00-05:00",
+     "r": 0.0010933570748010712
+    },
+    "selloff": {
+     "n_history": 252,
+     "reason": "no_sell_off",
+     "signal": false,
+     "threshold": -0.0006200385562072183
+    }
+   },
+   "SPY": {
+    "last_price": 697.53,
+    "late": {
+     "p_from": 697.66,
+     "p_from_bar": "2026-12-16T14:59:00-05:00",
+     "p_to": 697.53,
+     "p_to_bar": "2026-12-16T15:41:00-05:00",
+     "r": -0.00018633718430183244
+    },
+    "selloff": {
+     "n_history": 252,
+     "reason": "no_sell_off",
+     "signal": false,
+     "threshold": -0.0004535491525934356
+    }
+   }
+  },
+  "to_offset_min": 18.0,
+  "window_min": 42.0
+ },
+ "entry_status": "ok",
+ "equity": 103114.54,
+ "events": [],
+ "measured": 0,
+ "mode": "execute",
+ "now": "2026-12-16T15:42:28-05:00",
+ "orders": [
+  {
+   "cid": "ab-20261216-slot4-c028b6-QQQ-bcls",
+   "close_style": "day_limit_late",
+   "decision_time": "2026-12-16T15:42-05:00",
+   "fill_px": null,
+   "filled_at": null,
+   "filled_qty": 0.0,
+   "kind": "entry",
+   "limit_price": 643.23,
+   "limit_ref": "2026-12-16T15:49-05:00",
+   "limit_ref_px": 640.03,
+   "order_id": "52659ecc-77c3-46fb-a83d-e50bd4cfae5d",
+   "order_type": "limit",
+   "qty": 46.0,
+   "ref_price": 640.93,
+   "session": "2026-12-16",
+   "side": "buy",
+   "sleeve": "l2_qqq",
+   "status": "accepted",
+   "submitted": true,
+   "submitted_at": "2026-12-16T15:50:21-05:00",
+   "symbol": "QQQ",
+   "tif": "day"
+  }
+ ],
+ "phase": "auto",
+ "reconciliation": {
+  "broker": {},
+  "expected": {},
+  "mismatch": {}
+ },
+ "session": "2026-12-16",
+ "slot": "slot4",
+ "status": "ok"
+}
