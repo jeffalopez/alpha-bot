@@ -8,3 +8,5 @@
 2026-11-18T16:46:55-05:00 slot8/core_portfolio alert_resolve: fill_slippage [LOG] clean for 1 consecutive check(s) run=44404866814
 2026-11-24T23:27:50-05:00 slot8/core_portfolio alert_open: fill_slippage [LOG] SPY sell +90.6 bps on 2026-11-23 run=45546803222
 2026-11-25T16:47:33-05:00 slot8/core_portfolio alert_resolve: fill_slippage [LOG] clean for 1 consecutive check(s) run=45707373238
+2026-12-16T18:30:19-05:00 slot8/core_portfolio alert_open: selftest_tests [DEGRADE] offline pytest exited 124; failed tests unknown (no FAILED/ERROR ids passed), so treated as trading-critical
+2026-12-16T18:30:19-05:00 slot8/core_portfolio set_DEGRADE: selftest_tests
