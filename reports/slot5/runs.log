@@ -49,3 +49,4 @@
 2026-12-15T05:21:26-05:00 core_growth execute noop: 05:21 ET is outside the OPG submission window [06:00, 09:25) run=49517438274
 2026-12-15T08:07:09-05:00 core_growth execute ok: fill 2026-12-15, 0 orders, reason=None run=49547027323
 2026-12-16T01:08:54-05:00 core_growth execute noop: 01:08 ET is outside the OPG submission window [06:00, 09:25) run=49732150549
+2026-12-16T09:12:24-05:00 core_growth execute ok: fill 2026-12-16, 3 orders, reason=rebalance_day
