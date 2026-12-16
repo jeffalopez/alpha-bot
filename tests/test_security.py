@@ -174,7 +174,7 @@ def _secret_refs(x) -> set[str]:
 def test_account_actions_token_reaches_only_the_budget_guard():
     """ACCOUNT_ACTIONS_TOKEN (read-only Actions + Metadata, all repos) sits only in a step env, under its own name,
     in a step that runs one command: `python -m alpha_bot.ops.budget`. Never workflow- or job-wide, never in a run."""
-    ref = "${{ secrets.%s }}" % ACCOUNT_TOKEN
+    ref = "${{ secrets." + ACCOUNT_TOKEN + " }}"
     holders = 0
     for name in WF_FILES:
         wf = _wf(name)

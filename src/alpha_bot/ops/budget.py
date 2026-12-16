@@ -909,7 +909,8 @@ def summarize(cache: dict, live: dict, now: datetime, override: str | None = Non
                for j in jobs if j["skipped"]]
     out = {"month": month, "as_of": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "cap": CAP, "target": TARGET,
            "used": used, "used_own": own_used, "used_other_repos": other_used,
-           "other_repos": {"status": (others or {}).get("status", "not checked"), "reason": (others or {}).get("reason", ""),
+           "other_repos": {"status": (others or {}).get("status", "not checked"),
+                           "reason": (others or {}).get("reason", ""),
                            "by_repo": others_by_repo(others, month), "projected_more": other_future},
            "optional_used": optional_used, "surplus_used_today": surplus_today,
            "releases_today": releases_today, "manual_today": manual_today, "research_today": research_today,

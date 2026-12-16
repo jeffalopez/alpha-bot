@@ -494,7 +494,8 @@ def test_research_workflow_guard_first_research_only_and_never_main():
     # secrets only in the runner step, and the Alpaca keys reach the runner only for alpaca_universe preregs
     for s in [*steps, *pub["steps"]]:
         if s is not run:
-            assert "secrets." not in json.dumps(s), s.get("name")
+            # only the minute guard's read-only Actions-usage token may appear outside the runner step
+            assert "secrets." not in json.dumps(s).replace("${{ secrets.ACCOUNT_ACTIONS_TOKEN }}", ""), s.get("name")
     for k in ("SLOT_KEY", "SLOT_SECRET"):
         v = run["env"][k]
         assert v.startswith("${{ steps.src.outputs.alpaca == 'true' && secrets.") and v.endswith("|| '' }}")
