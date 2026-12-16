@@ -1,0 +1,97 @@
+{
+ "decision": {
+  "decided_at": "2026-12-16T15:42:29-05:00",
+  "decision_time": "2026-12-16T15:42-05:00",
+  "feed": "iex",
+  "session": "2026-12-16",
+  "sleeves": {
+   "o_iwm": {
+    "fraction": 0.3,
+    "reason": "every_night",
+    "signal": true,
+    "strategy": "overnight_hold",
+    "symbol": "IWM"
+   },
+   "o_tlt": {
+    "fraction": 0.3,
+    "reason": "every_night",
+    "signal": true,
+    "strategy": "overnight_hold",
+    "symbol": "TLT"
+   },
+   "r_spy": {
+    "fraction": 0.3,
+    "prev_close": 688.57,
+    "prev_session": "2026-12-15",
+    "r_day": 0.013012475129616341,
+    "reason": "no_down_day",
+    "signal": false,
+    "strategy": "overnight_after_down_day",
+    "symbol": "SPY",
+    "threshold": -0.015
+   }
+  },
+  "symbols": {
+   "IWM": {
+    "last_price": 259.09,
+    "late": {
+     "p_from": 259.17,
+     "p_from_bar": "2026-12-16T14:59:00-05:00",
+     "p_to": 259.09,
+     "p_to_bar": "2026-12-16T15:41:00-05:00",
+     "r": -0.00030867770189468846
+    }
+   },
+   "SPY": {
+    "day": {
+     "prev_close": 688.57,
+     "prev_session": "2026-12-15",
+     "r": 0.013012475129616341
+    },
+    "last_price": 697.53,
+    "late": {
+     "p_from": 697.66,
+     "p_from_bar": "2026-12-16T14:59:00-05:00",
+     "p_to": 697.53,
+     "p_to_bar": "2026-12-16T15:41:00-05:00",
+     "r": -0.00018633718430183244
+    }
+   },
+   "TLT": {
+    "last_price": 81.57,
+    "late": {
+     "p_from": 81.56,
+     "p_from_bar": "2026-12-16T14:59:00-05:00",
+     "p_to": 81.57,
+     "p_to_bar": "2026-12-16T15:41:00-05:00",
+     "r": 0.00012260912211847774
+    }
+   }
+  },
+  "to_offset_min": 18.0,
+  "window_min": 42.0
+ },
+ "entry_status": "decided_late_pending",
+ "equity": 99445.16,
+ "events": [
+  {
+   "at": "2026-12-16T15:42:42-05:00",
+   "kind": "late_entry_pending",
+   "level": "info",
+   "msg": "2 day-limit entries decided; sent from close \u2212 10 min by a later run (paper_close_style day_limit_late)"
+  }
+ ],
+ "measured": 0,
+ "mode": "execute",
+ "now": "2026-12-16T15:42:28-05:00",
+ "orders": [],
+ "phase": "auto",
+ "reconciliation": {
+  "broker": {},
+  "expected": {},
+  "mismatch": {}
+ },
+ "session": "2026-12-16",
+ "slot": "slot7",
+ "status": "ok"
+}
