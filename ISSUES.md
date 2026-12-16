@@ -22,6 +22,11 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 
 ## 📌 Decisions made
 
+- 2026-12-15: Release check failed (02:55 UTC): PRs #50–#52 (account-wide minutes guard, from another session) were
+  merged with 2 ruff errors and 4 failing tests. Fixed: the lint lines; test_precheck / test_research_runner now allow
+  only the guard's read-only `ACCOUNT_ACTIONS_TOKEN` (placement enforced by test_security), no broker key. Suite green.
+  Rule reminder for every session: ruff + full pytest before merging any PR to main (CLAUDE.md §7).
+
 - 2026-12-13: Jeff approved: cloud routines open and merge their own PR to `main` when it changes only docs/research
   files and GitHub reports it clean (CLAUDE.md §7). Scout #2 merged as PR #47. Jeff is widening the cloud environment's
   network access so scouts can read paper sites (lehigh.edu, dspace.mit.edu were blocked).

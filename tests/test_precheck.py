@@ -344,8 +344,8 @@ def test_gates_are_keyless_read_only_and_their_jobs_fail_open(name):
     gid, gated = GATES[name]
     g = wf["jobs"][gid]
     text = yaml.safe_dump(g)
-    # the one allowed secret: the read-only Actions-usage token of the minute guard (its placement is enforced by
-    # tests/test_security.py::test_account_actions_token_reaches_only_the_budget_guard); no broker key may ever reach a gate
+    # the one allowed secret: the minute guard's read-only Actions-usage token (placement enforced by
+    # tests/test_security.py::test_account_actions_token_reaches_only_the_budget_guard); never a broker key
     keys = text.replace("${{ secrets.ACCOUNT_ACTIONS_TOKEN }}", "")
     assert "secrets" not in keys, f"{name}:{gid} must never hold a key"
     assert g["permissions"]["contents"] == "read" and "push_paper_reports" not in text
