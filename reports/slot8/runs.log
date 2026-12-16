@@ -50,3 +50,4 @@
 2026-12-14T08:07:11-05:00 core_portfolio execute ok: fill 2026-12-14, 0 orders, reason=None run=49293118911
 2026-12-15T05:21:29-05:00 core_portfolio execute noop: 05:21 ET is outside the OPG submission window [06:00, 09:25) run=49517438274
 2026-12-15T08:07:27-05:00 core_portfolio execute ok: fill 2026-12-15, 0 orders, reason=None run=49547027323
+2026-12-16T01:08:33-05:00 core_portfolio execute noop: 01:08 ET is outside the OPG submission window [06:00, 09:25) run=49732150549
