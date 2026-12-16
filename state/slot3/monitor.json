@@ -4,7 +4,7 @@
    "check": "fill_slippage",
    "clean_checks": 0,
    "clear_after": 1,
-   "consecutive": 31,
+   "consecutive": 32,
    "detail": "HIMS buy -61.6 bps on 2026-12-07",
    "evidence": {
     "fills": {
@@ -29,11 +29,6 @@
    },
    "first_seen": "2026-11-03",
    "history": [
-    {
-     "day": "2026-11-18",
-     "detail": "ADSK buy -243.8 bps on 2026-11-03; DASH buy -160.8 bps on 2026-11-03; DKNG buy -110.0 bps on 2026-11-03; ETSY buy -148.7 bps on 2026-11-03; EXPE buy -195.8 bps on 2026-11-03; PINS buy -90.0 bps on 2026-11-03; TOST buy +195.4 bps on 2026-11-03; WSM buy -111.5 bps on 2026-11-03; WSM buy +214.5 bps on 2026-11-03",
-     "tier": "LOG"
-    },
     {
      "day": "2026-11-19",
      "detail": "ADSK buy -243.8 bps on 2026-11-03; DASH buy -160.8 bps on 2026-11-03; DKNG buy -110.0 bps on 2026-11-03; ETSY buy -148.7 bps on 2026-11-03; EXPE buy -195.8 bps on 2026-11-03; PINS buy -90.0 bps on 2026-11-03; TOST buy +195.4 bps on 2026-11-03; WSM buy -111.5 bps on 2026-11-03; WSM buy +214.5 bps on 2026-11-03",
@@ -128,18 +123,55 @@
      "day": "2026-12-15",
      "detail": "HIMS buy -61.6 bps on 2026-12-07",
      "tier": "LOG"
+    },
+    {
+     "day": "2026-12-16",
+     "detail": "HIMS buy -61.6 bps on 2026-12-07",
+     "tier": "LOG"
     }
    ],
    "id": "fill_slippage",
-   "last_eval": "2026-12-15",
-   "last_seen": "2026-12-15",
-   "occurrences": 31,
-   "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy quality_core --today 2026-12-15 --no-broker --dry-run",
+   "last_eval": "2026-12-16",
+   "last_seen": "2026-12-16",
+   "occurrences": 32,
+   "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy quality_core --today 2026-12-16 --no-broker --dry-run",
    "self_heal": [],
    "status": "open",
    "suggested_cause": "Opening-auction fills worse than open + 5 bps, or day legs filling away from the open.",
    "tier": "LOG",
    "title": "Fill prices are worse than the backtest assumes"
+  },
+  "selftest_tests": {
+   "check": "selftest_tests",
+   "clean_checks": 0,
+   "clear_after": 1,
+   "consecutive": 1,
+   "detail": "offline pytest exited 124; failed tests unknown (no FAILED/ERROR ids passed), so treated as trading-critical",
+   "evidence": {
+    "failed_critical": [],
+    "failed_other": [],
+    "run_ids": []
+   },
+   "first_seen": "2026-12-16",
+   "history": [
+    {
+     "day": "2026-12-16",
+     "detail": "offline pytest exited 124; failed tests unknown (no FAILED/ERROR ids passed), so treated as trading-critical",
+     "tier": "DEGRADE"
+    }
+   ],
+   "id": "selftest_tests",
+   "last_eval": "2026-12-16",
+   "last_seen": "2026-12-16",
+   "occurrences": 1,
+   "reproduce": ".venv/bin/pytest -q",
+   "self_heal": [
+    "DEGRADE flag set: engine runs checks but submits no orders until this clears"
+   ],
+   "status": "open",
+   "suggested_cause": "A code change on main broke tests, or a dependency upgrade (pip install is unpinned).",
+   "tier": "DEGRADE",
+   "title": "The offline test suite failed in the monitor's self-test"
   }
  },
  "history": [
@@ -453,9 +485,19 @@
     "fill_slippage"
    ],
    "tier": "LOG"
+  },
+  {
+   "classification": "ok",
+   "day": "2026-12-16",
+   "health": "yellow",
+   "open": [
+    "fill_slippage",
+    "selftest_tests"
+   ],
+   "tier": "DEGRADE"
   }
  ],
- "last_check": "2026-12-15T16:47:39-05:00",
- "last_session_checked": "2026-12-15",
+ "last_check": "2026-12-16T18:24:31-05:00",
+ "last_session_checked": "2026-12-16",
  "version": 1
 }

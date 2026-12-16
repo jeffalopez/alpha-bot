@@ -1,5 +1,5 @@
 {
- "day": "2026-12-15",
+ "day": "2026-12-16",
  "execution": {
   "all": {
    "a4_ok": false,
@@ -87,20 +87,25 @@
   "weighted_bps": -35.49820200778476
  },
  "flags": {
-  "degrade": false,
-  "engine_hold": null,
+  "degrade": true,
+  "engine_hold": {
+   "alerts": [
+    "selftest_tests"
+   ],
+   "since": "2026-12-16",
+   "tier": "DEGRADE"
+  },
   "halt_safe": false,
   "resync": false
  },
- "generated_at": "2026-12-15T16:47:39-05:00",
+ "generated_at": "2026-12-16T18:24:31-05:00",
  "health": "yellow",
  "last_successful_run": {
-  "report": "reports/slot3/2026-12-15.json",
+  "report": "reports/slot3/2026-12-16.json",
   "run_ids": [
-   "49517438274",
-   "49547027323"
+   "49732150549"
   ],
-  "session": "2026-12-15"
+  "session": "2026-12-16"
  },
  "metrics": {
   "fills": {
@@ -123,11 +128,11 @@
    "weighted_bps": -35.49820200778476
   },
   "holdings": {
-   "cash_drag": 0.008247251630435755,
-   "cash_weight": 0.018247251630435755,
+   "cash_drag": 0.008090300956864862,
+   "cash_weight": 0.018090300956864862,
    "drift_limit": 0.1,
    "max_drift": {
-    "drift": -0.003138626777129814,
+    "drift": -0.0033346215102990073,
     "symbol": "HUBS"
    },
    "source": "broker",
@@ -184,65 +189,65 @@
     "XOM": 0.02
    },
    "weights": {
-    "ADBE": 0.01717710940123707,
-    "ADSK": 0.018203649967708898,
-    "APA": 0.017770109702623615,
-    "BBY": 0.01890905942391458,
-    "CL": 0.021366318241770467,
-    "CMG": 0.020548389078862472,
-    "CRL": 0.019176196994434798,
-    "DASH": 0.01911623365299705,
-    "DDOG": 0.020469753524355344,
-    "DECK": 0.019257275745560243,
-    "DKNG": 0.018730551298141117,
-    "DLTR": 0.02047973635940665,
-    "DPZ": 0.021893225099796843,
-    "DT": 0.0210509579398064,
-    "DXCM": 0.022657520016579242,
-    "EAT": 0.021036210318589963,
-    "EL": 0.019072322444997285,
-    "EOG": 0.017578081081537033,
-    "ETSY": 0.018873130061880534,
-    "EXE": 0.01915515897106532,
-    "EXPE": 0.01897567798871986,
-    "FANG": 0.018543475401421074,
-    "FICO": 0.01782096356888719,
-    "FIG": 0.01730928523276909,
-    "FTNT": 0.02238037661621602,
-    "GM": 0.01994186828216281,
-    "HCA": 0.020796135849072625,
-    "HIMS": 0.017153230194469828,
-    "HUBS": 0.016861373222870187,
-    "INTU": 0.020852988923828933,
-    "KR": 0.021436828232863747,
-    "LULU": 0.018209000678854892,
-    "LUV": 0.019451603845817,
-    "LVS": 0.0212419031524378,
-    "META": 0.022606577708809125,
-    "NTAP": 0.020450318503292,
-    "PINS": 0.020664468556203238,
-    "RBRK": 0.019252610456089975,
-    "RDDT": 0.022459676366437305,
-    "TEAM": 0.01803092370542584,
-    "TMUS": 0.019488085967266956,
-    "TOST": 0.020537898589563595,
-    "TPR": 0.01884475084070838,
-    "TTD": 0.020294394911181842,
-    "ULTA": 0.019232821669000453,
-    "VRSN": 0.020432475429346477,
-    "W": 0.01818262631608424,
-    "WMT": 0.021047973038960496,
-    "WSM": 0.01774220640730856,
-    "XOM": 0.018989242704786254
+    "ADBE": 0.017149902544991973,
+    "ADSK": 0.018048740261568462,
+    "APA": 0.017603679248231908,
+    "BBY": 0.019238875488584772,
+    "CL": 0.021222784923445683,
+    "CMG": 0.019499618325513446,
+    "CRL": 0.02004935288726052,
+    "DASH": 0.018746350561045275,
+    "DDOG": 0.020241603983303297,
+    "DECK": 0.019313360321188768,
+    "DKNG": 0.018119345219136874,
+    "DLTR": 0.020803692659009006,
+    "DPZ": 0.021825173883066176,
+    "DT": 0.021474132873137774,
+    "DXCM": 0.022711374605529595,
+    "EAT": 0.020334973066433587,
+    "EL": 0.01884753419474158,
+    "EOG": 0.017215301455549368,
+    "ETSY": 0.019357704881623698,
+    "EXE": 0.019157704995608725,
+    "EXPE": 0.01889630663516062,
+    "FANG": 0.018423487965570206,
+    "FICO": 0.01870494330713446,
+    "FIG": 0.017379785140850205,
+    "FTNT": 0.02233949844745814,
+    "GM": 0.020212724122515843,
+    "HCA": 0.020955709231730818,
+    "HIMS": 0.017756774185091435,
+    "HUBS": 0.016665378489700993,
+    "INTU": 0.02045647672362133,
+    "KR": 0.021582565516293218,
+    "LULU": 0.018148126439033595,
+    "LUV": 0.018898608255944437,
+    "LVS": 0.01987512019392536,
+    "META": 0.023089618581102957,
+    "NTAP": 0.021219387292764805,
+    "PINS": 0.02011616565058512,
+    "RBRK": 0.02023933524281639,
+    "RDDT": 0.022724230801622076,
+    "TEAM": 0.017657377047527328,
+    "TMUS": 0.01924667316059837,
+    "TOST": 0.020265771001533404,
+    "TPR": 0.018914829202420887,
+    "TTD": 0.020370450906801323,
+    "ULTA": 0.01964268937505647,
+    "VRSN": 0.02047413344306292,
+    "W": 0.01901178223791455,
+    "WMT": 0.02067644590996068,
+    "WSM": 0.018182036985248538,
+    "XOM": 0.018822062924733974
    }
   },
   "score_input_psi": "not applicable (no logged score inputs for this strategy)",
   "tracking": {
-   "as_of_report": "2026-12-15",
-   "cumulative_gap": 0.0031195697124998256,
-   "days": 28,
-   "gap_change_window": -0.0003941592199999677,
-   "te_annualized": 0.01495505311133882
+   "as_of_report": "2026-12-16",
+   "cumulative_gap": 0.0029673097124998105,
+   "days": 29,
+   "gap_change_window": -0.0005094099999997104,
+   "te_annualized": 0.014701605952544071
   },
   "turnover": {
    "fill_date": "2026-12-07",
@@ -251,26 +256,41 @@
    "realized": 0.004301589208074083
   }
  },
- "monitor_run_id": "49655406855",
+ "monitor_run_id": null,
  "open_alerts": [
-  "fill_slippage"
+  "fill_slippage",
+  "selftest_tests"
  ],
  "open_alerts_detail": [
   {
-   "consecutive": 31,
+   "consecutive": 32,
    "detail": "HIMS buy -61.6 bps on 2026-12-07",
    "first_seen": "2026-11-03",
    "id": "fill_slippage",
-   "last_seen": "2026-12-15",
+   "last_seen": "2026-12-16",
    "self_heal": [],
    "tier": "LOG",
    "title": "Fill prices are worse than the backtest assumes"
+  },
+  {
+   "consecutive": 1,
+   "detail": "offline pytest exited 124; failed tests unknown (no FAILED/ERROR ids passed), so treated as trading-critical",
+   "first_seen": "2026-12-16",
+   "id": "selftest_tests",
+   "last_seen": "2026-12-16",
+   "self_heal": [
+    "DEGRADE flag set: engine runs checks but submits no orders until this clears"
+   ],
+   "tier": "DEGRADE",
+   "title": "The offline test suite failed in the monitor's self-test"
   }
  ],
  "role": "learning_largecap",
  "selftest": {
   "dryrun_rc": 0,
-  "tests_rc": 0
+  "failed_critical": [],
+  "failed_other": [],
+  "tests_rc": 124
  },
  "slot": "slot3",
  "strategy": "quality_core",
@@ -295,43 +315,108 @@
   "weight_drift_extra": 0.05,
   "weight_drift_min": 0.1
  },
- "tier": "LOG",
+ "tier": "DEGRADE",
  "today": {
   "bar_guard": {
-   "elapsed_s": 0.0,
+   "elapsed_s": 36.96,
    "errors": {
-    "daily": "HTTPError: 403 Client Error: Forbidden for url: https://data.alpaca.markets/v2/stocks/bars?symbols=ADBE%2CADSK%2CAPA%2CBBY%2CCL%2CCMG%2CCRL%2CDASH%2CDDOG%2CDECK%2CDKNG%2CDLTR%2CDPZ%2CDT%2CDXCM%2CEAT%2CEL%2CEOG%2CETSY%2CEXE%2CEXPE%2CFANG%2CFICO%2CFIG%2CFTNT%2CGM%2CHCA%2CHIMS%2CHUBS%2CINTU%2CIWM%2CKR%"
+    "2026-12-15": "out of time budget",
+    "2026-12-16": "out of time budget"
    },
    "rows": 0
   },
   "calendar": "broker",
   "crosscheck": {
-   "elapsed_s": 0.04809723300000002,
-   "errors": {
-    "alpaca": "HTTPError: 403 Client Error: Forbidden for url: https://data.alpaca.markets/v2/stocks/bars?symbols=ADBE%2CADSK%2CAPA%2CBBY%2CCL%2CCMG%2CCRL%2CDASH%2CDDOG%2CDECK%2CDKNG%2CDLTR%2CDPZ%2CDT%2CDXCM%2CEAT%2CEL%2CEOG%2CETSY%2CEXE%2CEXPE%2CFANG%2CFICO%2CFIG%2CFTNT%2CGM%2CHCA%2CHIMS%2CHUBS%2CINTU%2CKR%2CLULU"
-   },
-   "summary": {}
+   "elapsed_s": 24.69,
+   "errors": {},
+   "summary": {
+    "max_abs_close_diff": null,
+    "median_abs_close_diff_bp": null,
+    "rows": 50,
+    "status": {
+     "no_yahoo": 50
+    },
+    "symbols": 50
+   }
   },
   "heartbeat": {
    "classification": "ok",
    "expected": true,
-   "session": "2026-12-15"
+   "session": "2026-12-16"
   },
   "session": true
  },
  "today_broker": {
   "cash": 16505.6,
-  "day_returns": null,
-  "equity": 904552.66,
-  "last_equity": 917502.88,
+  "day_returns": {
+   "ADBE": 0.01594992933575612,
+   "ADSK": -0.00032275912947243857,
+   "APA": 0.0,
+   "BBY": 0.02626950978236975,
+   "CL": -0.0051720498205615195,
+   "CMG": -0.0442048517520216,
+   "CRL": 0.05460432102608803,
+   "DASH": -0.010841076959733131,
+   "DDOG": -0.0039031171469816606,
+   "DECK": 0.011095890410959042,
+   "DKNG": -0.024844720496894568,
+   "DLTR": 0.030411574659362284,
+   "DPZ": 0.0055406662685904,
+   "DT": 0.033835362079637,
+   "DXCM": 0.01446065659197493,
+   "EAT": -0.02494802494802506,
+   "EL": -0.0032123960695389364,
+   "EOG": -0.010174740101747348,
+   "ETSY": 0.03457409730935446,
+   "EXE": -0.005702950657079042,
+   "EXPE": 0.004456873197588029,
+   "FANG": -0.0015965612526864792,
+   "FICO": 0.07877565742015857,
+   "FIG": 0.020547945205479534,
+   "FTNT": 0.014743589743589691,
+   "GM": 0.020521696130547662,
+   "HCA": 0.018478353321425667,
+   "HIMS": 0.03405315614617943,
+   "HUBS": -0.0019027743677877407,
+   "INTU": -0.01139194139194144,
+   "KR": 0.01767905711695361,
+   "LULU": 0.0003869113420298387,
+   "LUV": -0.02621634388285321,
+   "LVS": -0.06088864509051006,
+   "META": 0.03069695311074616,
+   "NTAP": 0.04673227650421352,
+   "PINS": -0.01705426356589157,
+   "RBRK": 0.06274583255291266,
+   "RDDT": 0.018530085363314575,
+   "TEAM": -0.008983489802525058,
+   "TMUS": -0.011484665725651322,
+   "TOST": 0.011912427559562122,
+   "TPR": 0.011988776464586293,
+   "TTD": 0.011307420494699683,
+   "ULTA": 0.0321848480044058,
+   "VRSN": 0.01060778932437012,
+   "W": 0.048572071059141075,
+   "WMT": -0.007726819541375773,
+   "WSM": 0.03368110682694492,
+   "XOM": 0.0018413694332675146
+  },
+  "equity": 912400.52,
+  "last_equity": 903357.58,
   "orders": []
  },
  "tracking": {
-  "as_of_report": "2026-12-15",
-  "cumulative_gap": 0.0031195697124998256,
-  "days": 28,
-  "gap_change_window": -0.0003941592199999677,
-  "te_annualized": 0.01495505311133882
+  "as_of_report": "2026-12-16",
+  "cumulative_gap": 0.0029673097124998105,
+  "days": 29,
+  "gap_change_window": -0.0005094099999997104,
+  "te_annualized": 0.014701605952544071
  },
- "transitions": []
+ "transitions": [
+  {
+   "action": "open",
+   "detail": "offline pytest exited 124; failed tests unknown (no FAILED/ERROR ids passed), so treated as trading-critical",
+   "id": "selftest_tests",
+   "tier": "DEGRADE"
+  }
+ ]
 }
