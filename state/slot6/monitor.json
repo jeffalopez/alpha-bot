@@ -4,7 +4,7 @@
    "check": "fill_slippage",
    "clean_checks": 0,
    "clear_after": 1,
-   "consecutive": 32,
+   "consecutive": 33,
    "detail": "CHRD buy +71.5 bps on 2026-12-07; TALO buy +208.6 bps on 2026-12-07",
    "evidence": {
     "fills": {
@@ -35,11 +35,6 @@
    },
    "first_seen": "2026-11-03",
    "history": [
-    {
-     "day": "2026-11-19",
-     "detail": "CARG buy -149.7 bps on 2026-11-05; CARG buy +62.6 bps on 2026-11-05; KURA buy -184.9 bps on 2026-11-05; PTEN buy -183.5 bps on 2026-11-05; SAM buy +69.1 bps on 2026-11-05; YOU sell -71.4 bps on 2026-11-05",
-     "tier": "LOG"
-    },
     {
      "day": "2026-11-20",
      "detail": "CARG buy -149.7 bps on 2026-11-05; CARG buy +62.6 bps on 2026-11-05; KURA buy -184.9 bps on 2026-11-05; PTEN buy -183.5 bps on 2026-11-05; SAM buy +69.1 bps on 2026-11-05; YOU sell -71.4 bps on 2026-11-05",
@@ -134,13 +129,18 @@
      "day": "2026-12-16",
      "detail": "CHRD buy +71.5 bps on 2026-12-07; TALO buy +208.6 bps on 2026-12-07",
      "tier": "LOG"
+    },
+    {
+     "day": "2026-12-17",
+     "detail": "CHRD buy +71.5 bps on 2026-12-07; TALO buy +208.6 bps on 2026-12-07",
+     "tier": "LOG"
     }
    ],
    "id": "fill_slippage",
-   "last_eval": "2026-12-16",
-   "last_seen": "2026-12-16",
-   "occurrences": 32,
-   "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy smallmid_composite --today 2026-12-16 --no-broker --dry-run",
+   "last_eval": "2026-12-17",
+   "last_seen": "2026-12-17",
+   "occurrences": 33,
+   "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy smallmid_composite --today 2026-12-17 --no-broker --dry-run",
    "self_heal": [],
    "status": "open",
    "suggested_cause": "Opening-auction fills worse than open + 5 bps, or day legs filling away from the open.",
@@ -151,7 +151,7 @@
    "check": "selftest_tests",
    "clean_checks": 0,
    "clear_after": 1,
-   "consecutive": 1,
+   "consecutive": 2,
    "detail": "offline pytest exited 124; failed tests unknown (no FAILED/ERROR ids passed), so treated as trading-critical",
    "evidence": {
     "failed_critical": [],
@@ -164,12 +164,17 @@
      "day": "2026-12-16",
      "detail": "offline pytest exited 124; failed tests unknown (no FAILED/ERROR ids passed), so treated as trading-critical",
      "tier": "DEGRADE"
+    },
+    {
+     "day": "2026-12-17",
+     "detail": "offline pytest exited 124; failed tests unknown (no FAILED/ERROR ids passed), so treated as trading-critical",
+     "tier": "DEGRADE"
     }
    ],
    "id": "selftest_tests",
-   "last_eval": "2026-12-16",
-   "last_seen": "2026-12-16",
-   "occurrences": 1,
+   "last_eval": "2026-12-17",
+   "last_seen": "2026-12-17",
+   "occurrences": 2,
    "reproduce": ".venv/bin/pytest -q",
    "self_heal": [
     "DEGRADE flag set: engine runs checks but submits no orders until this clears"
@@ -183,15 +188,15 @@
    "check": "tracking_gap",
    "clean_checks": 0,
    "clear_after": 1,
-   "consecutive": 11,
-   "detail": "tracking error 4.39%/yr > 2% over 29 days",
+   "consecutive": 12,
+   "detail": "tracking error 4.31%/yr > 2% over 30 days",
    "evidence": {
     "tracking": {
-     "as_of_report": "2026-12-16",
-     "cumulative_gap": -0.0015187429654998086,
-     "days": 29,
-     "gap_change_window": -0.000163088074999318,
-     "te_annualized": 0.04387450427805549
+     "as_of_report": "2026-12-17",
+     "cumulative_gap": -0.0013454579655005627,
+     "days": 30,
+     "gap_change_window": -3.5588315000723014e-05,
+     "te_annualized": 0.043117964603317314
     }
    },
    "first_seen": "2026-12-02",
@@ -250,12 +255,17 @@
      "day": "2026-12-16",
      "detail": "tracking error 4.39%/yr > 2% over 29 days",
      "tier": "LOG"
+    },
+    {
+     "day": "2026-12-17",
+     "detail": "tracking error 4.31%/yr > 2% over 30 days",
+     "tier": "LOG"
     }
    ],
    "id": "tracking_gap",
-   "last_eval": "2026-12-16",
-   "last_seen": "2026-12-16",
-   "occurrences": 11,
+   "last_eval": "2026-12-17",
+   "last_seen": "2026-12-17",
+   "occurrences": 12,
    "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.execution.live --strategy smallmid_composite  --dry-run --state-dir /tmp/ab-state --report-dir /tmp/ab-reports   # after: cp -r <paper-reports>/state/paper /tmp/ab-state",
    "self_heal": [],
    "status": "open",
@@ -606,9 +616,20 @@
     "tracking_gap"
    ],
    "tier": "DEGRADE"
+  },
+  {
+   "classification": "ok",
+   "day": "2026-12-17",
+   "health": "yellow",
+   "open": [
+    "fill_slippage",
+    "selftest_tests",
+    "tracking_gap"
+   ],
+   "tier": "DEGRADE"
   }
  ],
- "last_check": "2026-12-16T18:29:57-05:00",
- "last_session_checked": "2026-12-16",
+ "last_check": "2026-12-17T18:16:34-05:00",
+ "last_session_checked": "2026-12-17",
  "version": 1
 }
