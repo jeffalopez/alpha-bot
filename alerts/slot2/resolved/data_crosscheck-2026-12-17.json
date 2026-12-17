@@ -1,8 +1,8 @@
 {
  "check": "data_crosscheck",
- "clean_checks": 0,
+ "clean_checks": 1,
  "clear_after": 1,
- "consecutive": 1,
+ "consecutive": 0,
  "detail": "1/5 held symbol(s) disagree with Yahoo: AVUV diverged (ret +0.56%)",
  "evidence": {
   "rows": [
@@ -39,14 +39,15 @@
   }
  ],
  "id": "data_crosscheck",
- "last_eval": "2026-12-16",
+ "last_eval": "2026-12-17",
  "last_seen": "2026-12-16",
  "occurrences": 1,
  "reproduce": "cat <paper-reports>/reports/monitor/<slot>/crosscheck.csv | tail -20",
+ "resolved_at": "2026-12-17",
  "self_heal": [
   "recorded only; trading is unaffected (review in the weekly digest)"
  ],
- "status": "open",
+ "status": "resolved",
  "suggested_cause": "Alpaca's SIP daily close or adjustment differs from Yahoo's by > 0.5% (bad or late print, a dividend/split one source applied and the other didn't), or one source has no bar for the day. LOG only: trading is unaffected. Persistent rows mean a loader defect (see research/results/data_crosscheck_2026-11.md).",
  "tier": "LOG",
  "title": "A held symbol's close disagrees with a second source (Yahoo)"

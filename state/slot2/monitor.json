@@ -1,104 +1,82 @@
 {
  "alerts": {
-  "data_crosscheck": {
-   "check": "data_crosscheck",
-   "clean_checks": 0,
-   "clear_after": 1,
-   "consecutive": 1,
-   "detail": "1/5 held symbol(s) disagree with Yahoo: AVUV diverged (ret +0.56%)",
-   "evidence": {
-    "rows": [
-     {
-      "close_alpaca": 108.36,
-      "close_diff": -5.632627919638367e-09,
-      "close_yahoo": 108.36000061035156,
-      "day": "2026-12-16",
-      "note": "ret +0.56%",
-      "ret_alpaca": 0.006688963210702337,
-      "ret_diff": 0.005580290363784268,
-      "ret_yahoo": 0.0011086728469180684,
-      "status": "diverged",
-      "symbol": "AVUV"
-     }
-    ],
-    "summary": {
-     "max_abs_close_diff": 3.507011658854253e-08,
-     "median_abs_close_diff_bp": 0.00010928733695791948,
-     "rows": 5,
-     "status": {
-      "diverged": 1,
-      "ok": 4
-     },
-     "symbols": 5
-    }
-   },
-   "first_seen": "2026-12-16",
-   "history": [
-    {
-     "day": "2026-12-16",
-     "detail": "1/5 held symbol(s) disagree with Yahoo: AVUV diverged (ret +0.56%)",
-     "tier": "LOG"
-    }
-   ],
-   "id": "data_crosscheck",
-   "last_eval": "2026-12-16",
-   "last_seen": "2026-12-16",
-   "occurrences": 1,
-   "reproduce": "cat <paper-reports>/reports/monitor/<slot>/crosscheck.csv | tail -20",
-   "self_heal": [
-    "recorded only; trading is unaffected (review in the weekly digest)"
-   ],
-   "status": "open",
-   "suggested_cause": "Alpaca's SIP daily close or adjustment differs from Yahoo's by > 0.5% (bad or late print, a dividend/split one source applied and the other didn't), or one source has no bar for the day. LOG only: trading is unaffected. Persistent rows mean a loader defect (see research/results/data_crosscheck_2026-11.md).",
-   "tier": "LOG",
-   "title": "A held symbol's close disagrees with a second source (Yahoo)"
-  },
   "fill_slippage": {
    "check": "fill_slippage",
    "clean_checks": 0,
    "clear_after": 1,
-   "consecutive": 30,
-   "detail": "all-fill weighted shortfall +34.5 bps > 15 (n=104)",
+   "consecutive": 31,
+   "detail": "all-fill weighted shortfall +33.8 bps > 15 (n=114)",
    "evidence": {
     "fills": {
      "last": [
       {
-       "qty": 113.083825,
-       "side": "buy",
-       "slippage_bps": 36.91620879120894,
+       "qty": 0.546068,
+       "side": "sell",
+       "slippage_bps": 5.4764004269736155,
        "symbol": "AVUV"
       },
       {
-       "qty": 0.963815,
+       "qty": 40.963622,
        "side": "sell",
-       "slippage_bps": -0.21867483052773196,
-       "symbol": "BIL"
+       "slippage_bps": 26.453798672668725,
+       "symbol": "AVUV"
       },
       {
-       "qty": 534.000001,
-       "side": "sell",
-       "slippage_bps": -0.0,
-       "symbol": "BIL"
-      },
-      {
-       "qty": 51.046636,
+       "qty": 308.835944,
        "side": "buy",
-       "slippage_bps": 49.15399739691351,
+       "slippage_bps": 1.0925379656945289,
+       "symbol": "BIL"
+      },
+      {
+       "qty": 86.943604,
+       "side": "buy",
+       "slippage_bps": -10.507880910682887,
+       "symbol": "DBC"
+      },
+      {
+       "qty": 0.301598,
+       "side": "sell",
+       "slippage_bps": 1.4980824544585936,
+       "symbol": "GLD"
+      },
+      {
+       "qty": 14.952317,
+       "side": "sell",
+       "slippage_bps": 2.19463087248295,
+       "symbol": "GLD"
+      },
+      {
+       "qty": 1.0,
+       "side": "sell",
+       "slippage_bps": 2.996164908916077,
+       "symbol": "GLD"
+      },
+      {
+       "qty": 0.216816,
+       "side": "sell",
+       "slippage_bps": 0.23124729007006906,
+       "symbol": "SPY"
+      },
+      {
+       "qty": 14.98294,
+       "side": "sell",
+       "slippage_bps": 42.52227200462366,
+       "symbol": "SPY"
+      },
+      {
+       "qty": 15.0,
+       "side": "sell",
+       "slippage_bps": -2.890591125885855,
        "symbol": "SPY"
       }
      ],
-     "last_day": "2026-12-09",
-     "n": 104,
-     "weighted_bps": 34.54703932608006
+     "last_day": "2026-12-16",
+     "n": 114,
+     "weighted_bps": 33.817080392776006
     }
    },
    "first_seen": "2026-11-03",
    "history": [
-    {
-     "day": "2026-11-17",
-     "detail": "CLX buy -77.1 bps on 2026-11-05; CRL buy -159.3 bps on 2026-11-05; MRNA buy -356.2 bps on 2026-11-05; RBLX buy -318.7 bps on 2026-11-05; TSLA buy -662.1 bps on 2026-11-05",
-     "tier": "LOG"
-    },
     {
      "day": "2026-11-18",
      "detail": "CLX buy -77.1 bps on 2026-11-05; CRL buy -159.3 bps on 2026-11-05; MRNA buy -356.2 bps on 2026-11-05; RBLX buy -318.7 bps on 2026-11-05; TSLA buy -662.1 bps on 2026-11-05",
@@ -193,13 +171,18 @@
      "day": "2026-12-16",
      "detail": "all-fill weighted shortfall +34.5 bps > 15 (n=104)",
      "tier": "LOG"
+    },
+    {
+     "day": "2026-12-17",
+     "detail": "all-fill weighted shortfall +33.8 bps > 15 (n=114)",
+     "tier": "LOG"
     }
    ],
    "id": "fill_slippage",
-   "last_eval": "2026-12-16",
-   "last_seen": "2026-12-16",
-   "occurrences": 30,
-   "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy superbot_growth --today 2026-12-16 --no-broker --dry-run",
+   "last_eval": "2026-12-17",
+   "last_seen": "2026-12-17",
+   "occurrences": 31,
+   "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy superbot_growth --today 2026-12-17 --no-broker --dry-run",
    "self_heal": [],
    "status": "open",
    "suggested_cause": "Opening-auction fills worse than open + 5 bps, or day legs filling away from the open.",
@@ -210,7 +193,7 @@
    "check": "selftest_tests",
    "clean_checks": 0,
    "clear_after": 1,
-   "consecutive": 1,
+   "consecutive": 2,
    "detail": "offline pytest exited 124; failed tests unknown (no FAILED/ERROR ids passed), so treated as trading-critical",
    "evidence": {
     "failed_critical": [],
@@ -223,12 +206,17 @@
      "day": "2026-12-16",
      "detail": "offline pytest exited 124; failed tests unknown (no FAILED/ERROR ids passed), so treated as trading-critical",
      "tier": "DEGRADE"
+    },
+    {
+     "day": "2026-12-17",
+     "detail": "offline pytest exited 124; failed tests unknown (no FAILED/ERROR ids passed), so treated as trading-critical",
+     "tier": "DEGRADE"
     }
    ],
    "id": "selftest_tests",
-   "last_eval": "2026-12-16",
-   "last_seen": "2026-12-16",
-   "occurrences": 1,
+   "last_eval": "2026-12-17",
+   "last_seen": "2026-12-17",
+   "occurrences": 2,
    "reproduce": ".venv/bin/pytest -q",
    "self_heal": [
     "DEGRADE flag set: engine runs checks but submits no orders until this clears"
@@ -583,9 +571,19 @@
     "selftest_tests"
    ],
    "tier": "DEGRADE"
+  },
+  {
+   "classification": "ok",
+   "day": "2026-12-17",
+   "health": "yellow",
+   "open": [
+    "fill_slippage",
+    "selftest_tests"
+   ],
+   "tier": "DEGRADE"
   }
  ],
- "last_check": "2026-12-16T18:19:43-05:00",
- "last_session_checked": "2026-12-16",
+ "last_check": "2026-12-17T18:15:40-05:00",
+ "last_session_checked": "2026-12-17",
  "version": 1
 }
