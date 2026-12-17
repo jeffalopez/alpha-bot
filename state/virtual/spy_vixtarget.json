@@ -24,7 +24,7 @@
  "inputs": [
   "VIX"
  ],
- "last_decision_date": "2026-12-14",
+ "last_decision_date": "2026-12-15",
  "last_target": {
   "decision_date": "2026-12-11",
   "fill_date": "2026-12-14",
@@ -43,10 +43,10 @@
   "SPY",
   "BIL"
  ],
- "through": "2026-12-15",
+ "through": "2026-12-16",
  "version": 1,
  "waiting": {
-  "decision_date": "2026-12-15",
+  "decision_date": "2026-12-16",
   "missing": [
    "VIX"
   ]

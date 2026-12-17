@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-16T01:09:56-05:00",
+ "generated_at": "2026-12-17T09:13:18-05:00",
  "kind": "strategy",
  "last_decision_date": null,
  "last_target": null,
@@ -12,7 +12,7 @@
  "name": "fwd_lean_sb3",
  "start": "2026-12-31",
  "strategy": "superbot_growth",
- "through": "2026-12-15",
+ "through": "2026-12-16",
  "trades": 0,
  "waiting": null
 }
