@@ -1,5 +1,5 @@
 {
- "day": "2026-12-16",
+ "day": "2026-12-17",
  "execution": {
   "all": {
    "a4_ok": true,
@@ -92,7 +92,7 @@
   "halt_safe": false,
   "resync": false
  },
- "generated_at": "2026-12-16T18:30:40-05:00",
+ "generated_at": "2026-12-17T18:17:05-05:00",
  "health": "yellow",
  "last_successful_run": {
   "report": "reports/slot9/2026-12-16.json",
@@ -116,11 +116,11 @@
    "weighted_bps": 29.068056337638918
   },
   "holdings": {
-   "cash_drag": 0.0071773092124219565,
-   "cash_weight": 0.017177309212421957,
+   "cash_drag": 0.006735458193161728,
+   "cash_weight": 0.016735458193161728,
    "drift_limit": 0.1,
    "max_drift": {
-    "drift": -0.017177310021373904,
+    "drift": -0.01673545691003897,
     "symbol": "SPY"
    },
    "source": "broker",
@@ -128,16 +128,16 @@
     "SPY": 1.0
    },
    "weights": {
-    "SPY": 0.9828226899786261
+    "SPY": 0.983264543089961
    }
   },
   "score_input_psi": "not applicable (no logged score inputs for this strategy)",
   "tracking": {
-   "as_of_report": "2026-12-16",
-   "cumulative_gap": -0.001656689734013339,
-   "days": 30,
-   "gap_change_window": 0.0003559548918299349,
-   "te_annualized": 0.007141533468287067
+   "as_of_report": "2026-12-17",
+   "cumulative_gap": -0.001739530940033207,
+   "days": 31,
+   "gap_change_window": 0.0003083048049901116,
+   "te_annualized": 0.007021552413437271
   },
   "turnover": {
    "fill_date": "2026-11-11",
@@ -152,11 +152,11 @@
  ],
  "open_alerts_detail": [
   {
-   "consecutive": 1,
+   "consecutive": 2,
    "detail": "offline pytest exited 124; failed tests unknown (no FAILED/ERROR ids passed), so treated as trading-critical",
    "first_seen": "2026-12-16",
    "id": "selftest_tests",
-   "last_seen": "2026-12-16",
+   "last_seen": "2026-12-17",
    "self_heal": [
     "DEGRADE flag set: engine runs checks but submits no orders until this clears"
    ],
@@ -197,17 +197,17 @@
  "tier": "DEGRADE",
  "today": {
   "bar_guard": {
-   "elapsed_s": 2.32,
+   "elapsed_s": 1.64,
    "errors": {},
    "rows": 8
   },
   "calendar": "broker",
   "crosscheck": {
-   "elapsed_s": 0.68,
+   "elapsed_s": 0.57,
    "errors": {},
    "summary": {
-    "max_abs_close_diff": 3.507011658854253e-08,
-    "median_abs_close_diff_bp": 0.0003507011658854253,
+    "max_abs_close_diff": 2.0369381736884407e-08,
+    "median_abs_close_diff_bp": 0.00020369381736884407,
     "rows": 1,
     "status": {
      "ok": 1
@@ -216,34 +216,27 @@
    }
   },
   "heartbeat": {
-   "classification": "ok",
+   "classification": "held",
    "expected": true,
-   "session": "2026-12-16"
+   "session": "2026-12-17"
   },
   "session": true
  },
  "today_broker": {
   "cash": 15755.65,
   "day_returns": {
-   "SPY": 0.011008321594028203
+   "SPY": 0.033024491848021365
   },
-  "equity": 917236.21,
-  "last_equity": 905567.10167432,
+  "equity": 941453.16,
+  "last_equity": 915362.4322924,
   "orders": []
  },
  "tracking": {
-  "as_of_report": "2026-12-16",
-  "cumulative_gap": -0.001656689734013339,
-  "days": 30,
-  "gap_change_window": 0.0003559548918299349,
-  "te_annualized": 0.007141533468287067
+  "as_of_report": "2026-12-17",
+  "cumulative_gap": -0.001739530940033207,
+  "days": 31,
+  "gap_change_window": 0.0003083048049901116,
+  "te_annualized": 0.007021552413437271
  },
- "transitions": [
-  {
-   "action": "open",
-   "detail": "offline pytest exited 124; failed tests unknown (no FAILED/ERROR ids passed), so treated as trading-critical",
-   "id": "selftest_tests",
-   "tier": "DEGRADE"
-  }
- ]
+ "transitions": []
 }
