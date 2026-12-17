@@ -83,3 +83,5 @@
 2026-12-17T10:00:27-05:00 phase=postopen job=daylab_repair:slot7 session=2026-12-17 rc=0 reason=missing on paper-reports after the deadline
 2026-12-17T15:40:25-05:00 phase=afternoon job=daylab_pm:slot4 session=2026-12-17 rc=0 reason=missing on paper-reports after the deadline
 2026-12-17T15:40:25-05:00 phase=afternoon job=daylab_pm:slot7 session=2026-12-17 rc=0 reason=missing on paper-reports after the deadline
+2026-12-17T15:53:21-05:00 phase=close job=daylab_close:slot4 session=2026-12-17 rc=0 reason=missing on paper-reports after the deadline
+2026-12-17T15:53:21-05:00 phase=close job=daylab_close:slot7 session=2026-12-17 rc=0 reason=missing on paper-reports after the deadline
