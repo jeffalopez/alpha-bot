@@ -1,0 +1,334 @@
+{
+ "day": "2026-12-17",
+ "evaluated": [
+  "bp_clipped",
+  "broker_unreachable",
+  "cash_drag",
+  "cash_overdraft",
+  "daily_bar_23x5",
+  "data_crosscheck",
+  "engine_alerts",
+  "equity_sanity",
+  "fill_slippage",
+  "kill_switch",
+  "late_run",
+  "missed_run",
+  "model_vol",
+  "reconciliation_halt",
+  "records_unreadable",
+  "run_error",
+  "safeguard_abort",
+  "selftest_dryrun",
+  "selftest_tests",
+  "selftest_tests_other",
+  "stale_orders_canceled",
+  "tracking_break",
+  "tracking_gap",
+  "turnover_mismatch",
+  "unfilled_orders",
+  "weight_drift"
+ ],
+ "execution": {
+  "all": {
+   "a4_ok": true,
+   "a4_target_bps": 5.0,
+   "caveat": "paper fills are simulated by Alpaca (no real auction, no market impact)",
+   "clip_rate": 0.6,
+   "filled": 8,
+   "fills_without_open": 0,
+   "needs_explanation": 0,
+   "notional": 110185.82,
+   "orders": 20,
+   "paper_auction_expired": 6,
+   "partial_rate": 0.0714,
+   "postopen": {
+    "filled": 10,
+    "needs_explanation": 0,
+    "notional": 95651.66,
+    "orders": 10,
+    "shortfall_vs_mid_bps": 1.011,
+    "submitted": 10
+   },
+   "shortfall_vs_decision_bps": 55.877,
+   "shortfall_vs_mid_bps": -5.129,
+   "shortfall_vs_open_bps": 1.985,
+   "submitted": 14,
+   "worst_fill": {
+    "client_order_id": "ab-20261124-slot1-448013-SPY-sw",
+    "fill_date": "2026-11-24",
+    "is_vs_open_bps": 13.116,
+    "side": "sell",
+    "symbol": "SPY"
+   },
+   "zero_fill_rate": 0.4286,
+   "zero_fill_rate_ex_paper_auction": 0.125
+  },
+  "day": {
+   "a4_ok": null,
+   "a4_target_bps": 5.0,
+   "caveat": "paper fills are simulated by Alpaca (no real auction, no market impact)",
+   "clip_rate": null,
+   "filled": 0,
+   "fills_without_open": 0,
+   "needs_explanation": 0,
+   "notional": 0,
+   "orders": 0,
+   "paper_auction_expired": 0,
+   "partial_rate": null,
+   "postopen": {
+    "filled": 0,
+    "needs_explanation": 0,
+    "notional": 0,
+    "orders": 0,
+    "shortfall_vs_mid_bps": null,
+    "submitted": 0
+   },
+   "shortfall_vs_decision_bps": null,
+   "shortfall_vs_mid_bps": null,
+   "shortfall_vs_open_bps": null,
+   "submitted": 0,
+   "worst_fill": null,
+   "zero_fill_rate": null,
+   "zero_fill_rate_ex_paper_auction": null
+  },
+  "line": "8 orders filled on average 2.0 cents per $100 worse than the official open price \u2014 within our 5-cent target",
+  "line_day": null,
+  "pending": 0
+ },
+ "fills": {
+  "last": [
+   {
+    "qty": 0.405881,
+    "side": "sell",
+    "slippage_bps": -0.21867483052773196,
+    "symbol": "BIL"
+   },
+   {
+    "qty": 103.990914,
+    "side": "sell",
+    "slippage_bps": -0.0,
+    "symbol": "BIL"
+   },
+   {
+    "qty": 12.157349,
+    "side": "buy",
+    "slippage_bps": 46.24629614244924,
+    "symbol": "SPY"
+   },
+   {
+    "qty": 1.0,
+    "side": "buy",
+    "slippage_bps": 0.2769239289968084,
+    "symbol": "SPY"
+   }
+  ],
+  "last_day": "2026-12-09",
+  "n": 18,
+  "weighted_bps": -1.2827370288412485
+ },
+ "findings": [
+  {
+   "check": "selftest_tests",
+   "detail": "offline pytest exited 124; failed tests unknown (no FAILED/ERROR ids passed), so treated as trading-critical",
+   "evidence": {
+    "failed_critical": [],
+    "failed_other": [],
+    "run_ids": []
+   },
+   "self_heal": [
+    "DEGRADE flag set: engine runs checks but submits no orders until this clears"
+   ],
+   "tier": "DEGRADE"
+  }
+ ],
+ "flags": {
+  "degrade": true,
+  "engine_hold": {
+   "alerts": [
+    "selftest_tests"
+   ],
+   "since": "2026-12-16",
+   "tier": "DEGRADE"
+  },
+  "halt_safe": false,
+  "resync": false
+ },
+ "generated_at": "2026-12-17T18:15:25-05:00",
+ "health": "yellow",
+ "last_successful_run": {
+  "report": "reports/slot1/2026-12-17.json",
+  "run_ids": [],
+  "session": "2026-12-17"
+ },
+ "log": [],
+ "metrics": {
+  "exposure": {
+   "live_mean": 0.6709291358421372,
+   "live_n": 31,
+   "ref_mean": 0.8746799091940977,
+   "ref_period": "DEV 2016-01-04..2022-12-30"
+  },
+  "fills": {
+   "last": [
+    {
+     "qty": 0.405881,
+     "side": "sell",
+     "slippage_bps": -0.21867483052773196,
+     "symbol": "BIL"
+    },
+    {
+     "qty": 103.990914,
+     "side": "sell",
+     "slippage_bps": -0.0,
+     "symbol": "BIL"
+    },
+    {
+     "qty": 12.157349,
+     "side": "buy",
+     "slippage_bps": 46.24629614244924,
+     "symbol": "SPY"
+    },
+    {
+     "qty": 1.0,
+     "side": "buy",
+     "slippage_bps": 0.2769239289968084,
+     "symbol": "SPY"
+    }
+   ],
+   "last_day": "2026-12-09",
+   "n": 18,
+   "weighted_bps": -1.2827370288412485
+  },
+  "holdings": {
+   "cash_drag": -9.01207835536516e-05,
+   "cash_weight": 0.009909879216446349,
+   "drift_limit": 0.15000000000000002,
+   "max_drift": {
+    "drift": -0.008906238512619513,
+    "symbol": "SPY"
+   },
+   "source": "broker",
+   "target": {
+    "BIL": 0.39628957485205796,
+    "SPY": 0.603710425147942
+   },
+   "weights": {
+    "BIL": 0.3952859230755642,
+    "SPY": 0.5948041866353225
+   }
+  },
+  "model_vol": {
+   "realized": 0.18789888150280723,
+   "target": 0.16,
+   "window": 20
+  },
+  "score_input_psi": "not applicable (no logged score inputs for this strategy)",
+  "tracking": {
+   "as_of_report": "2026-12-17",
+   "cumulative_gap": 0.0012013601030916865,
+   "days": 31,
+   "gap_change_window": -0.0003474364767076521,
+   "te_annualized": 0.003859356773917314
+  },
+  "turnover": {
+   "fill_date": "2026-12-09",
+   "planned": 0.19931409091701008,
+   "ratio": 1.000676410918215,
+   "realized": 0.19944890914426042
+  }
+ },
+ "monitor_run_id": null,
+ "open_alerts": [
+  "selftest_tests"
+ ],
+ "open_alerts_detail": [
+  {
+   "consecutive": 2,
+   "detail": "offline pytest exited 124; failed tests unknown (no FAILED/ERROR ids passed), so treated as trading-critical",
+   "first_seen": "2026-12-16",
+   "id": "selftest_tests",
+   "last_seen": "2026-12-17",
+   "self_heal": [
+    "DEGRADE flag set: engine runs checks but submits no orders until this clears"
+   ],
+   "tier": "DEGRADE",
+   "title": "The offline test suite failed in the monitor's self-test"
+  }
+ ],
+ "role": "champion",
+ "selftest": {
+  "dryrun_rc": 0,
+  "failed_critical": [],
+  "failed_other": [],
+  "tests_rc": 124
+ },
+ "slot": "slot1",
+ "strategy": "spy_voltarget",
+ "thresholds": {
+  "cash_drag": 0.03,
+  "fill_bps": 50.0,
+  "fill_min_n": 5,
+  "fill_weighted_bps": 15.0,
+  "gap_break": 0.02,
+  "gap_break_window": 5,
+  "gap_log": 0.01,
+  "ks_min_n": 40,
+  "ks_p": 0.001,
+  "psi": 0.25,
+  "te_log": 0.02,
+  "te_min_days": 20,
+  "turnover_hi": 1.25,
+  "turnover_lo": 0.8,
+  "turnover_min": 0.05,
+  "vol_ratio": 1.5,
+  "vol_window": 20,
+  "weight_drift_extra": 0.05,
+  "weight_drift_min": 0.1
+ },
+ "tier": "DEGRADE",
+ "today": {
+  "bar_guard": {
+   "elapsed_s": 2.1,
+   "errors": {},
+   "rows": 10
+  },
+  "calendar": "broker",
+  "crosscheck": {
+   "elapsed_s": 0.64,
+   "errors": {},
+   "summary": {
+    "max_abs_close_diff": 2.0369381736884407e-08,
+    "median_abs_close_diff_bp": 0.00015185386337268625,
+    "rows": 2,
+    "status": {
+     "ok": 2
+    },
+    "symbols": 2
+   }
+  },
+  "heartbeat": {
+   "classification": "ok",
+   "expected": true,
+   "session": "2026-12-17"
+  },
+  "session": true
+ },
+ "today_broker": {
+  "cash": 942.42,
+  "day_returns": {
+   "BIL": 0.0,
+   "SPY": 0.033024491848021365
+  },
+  "equity": 95099.04,
+  "last_equity": 93512.15627533,
+  "orders": []
+ },
+ "tracking": {
+  "as_of_report": "2026-12-17",
+  "cumulative_gap": 0.0012013601030916865,
+  "days": 31,
+  "gap_change_window": -0.0003474364767076521,
+  "te_annualized": 0.003859356773917314
+ },
+ "transitions": []
+}

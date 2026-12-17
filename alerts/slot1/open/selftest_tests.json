@@ -2,7 +2,7 @@
  "check": "selftest_tests",
  "clean_checks": 0,
  "clear_after": 1,
- "consecutive": 1,
+ "consecutive": 2,
  "detail": "offline pytest exited 124; failed tests unknown (no FAILED/ERROR ids passed), so treated as trading-critical",
  "evidence": {
   "failed_critical": [],
@@ -15,12 +15,17 @@
    "day": "2026-12-16",
    "detail": "offline pytest exited 124; failed tests unknown (no FAILED/ERROR ids passed), so treated as trading-critical",
    "tier": "DEGRADE"
+  },
+  {
+   "day": "2026-12-17",
+   "detail": "offline pytest exited 124; failed tests unknown (no FAILED/ERROR ids passed), so treated as trading-critical",
+   "tier": "DEGRADE"
   }
  ],
  "id": "selftest_tests",
- "last_eval": "2026-12-16",
- "last_seen": "2026-12-16",
- "occurrences": 1,
+ "last_eval": "2026-12-17",
+ "last_seen": "2026-12-17",
+ "occurrences": 2,
  "reproduce": ".venv/bin/pytest -q",
  "self_heal": [
   "DEGRADE flag set: engine runs checks but submits no orders until this clears"
