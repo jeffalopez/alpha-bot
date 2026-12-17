@@ -1,7 +1,7 @@
 {
  "alerts": [],
  "baseline": {
-  "as_of": "2026-12-16T09:12:28.178749-05:00",
+  "as_of": "2026-12-17T09:12:46.207258-05:00",
   "positions": {
    "SPY": 1292.259976
   }
@@ -480,13 +480,24 @@
   "2026-12-09": 952321.067606,
   "2026-12-11": 927173.68847304,
   "2026-12-14": 917016.52506168,
-  "2026-12-15": 905567.10167432
+  "2026-12-15": 905567.10167432,
+  "2026-12-16": 915362.4322924
  },
- "last_completed": "2026-12-16",
+ "held": {
+  "alerts": [
+   "selftest_tests"
+  ],
+  "last": "2026-12-17",
+  "since": "2026-12-17",
+  "skipped_reason": "rebalance_day",
+  "tier": "DEGRADE"
+ },
+ "last_completed": "2026-12-17",
  "last_target": {
-  "complete": false,
+  "complete": true,
   "decision_date": "2026-12-15",
   "fill_date": "2026-12-16",
+  "partial_only": false,
   "partial_repairs": 0,
   "reason": "rebalance_day",
   "repair_attempts": 0,
@@ -501,11 +512,8 @@
    "SPY"
   ]
  },
- "pending": {
-  "fill_date": "2026-12-16",
-  "orders": {}
- },
- "runs": 31,
+ "pending": null,
+ "runs": 32,
  "shadow_fills": [
   {
    "client_order_id": "ab-20261102-slot9-037ce9-SPY-bp",
