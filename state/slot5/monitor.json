@@ -4,7 +4,7 @@
    "check": "selftest_tests",
    "clean_checks": 0,
    "clear_after": 1,
-   "consecutive": 1,
+   "consecutive": 2,
    "detail": "offline pytest exited 124; failed tests unknown (no FAILED/ERROR ids passed), so treated as trading-critical",
    "evidence": {
     "failed_critical": [],
@@ -17,12 +17,17 @@
      "day": "2026-12-16",
      "detail": "offline pytest exited 124; failed tests unknown (no FAILED/ERROR ids passed), so treated as trading-critical",
      "tier": "DEGRADE"
+    },
+    {
+     "day": "2026-12-17",
+     "detail": "offline pytest exited 124; failed tests unknown (no FAILED/ERROR ids passed), so treated as trading-critical",
+     "tier": "DEGRADE"
     }
    ],
    "id": "selftest_tests",
-   "last_eval": "2026-12-16",
-   "last_seen": "2026-12-16",
-   "occurrences": 1,
+   "last_eval": "2026-12-17",
+   "last_seen": "2026-12-17",
+   "occurrences": 2,
    "reproduce": ".venv/bin/pytest -q",
    "self_heal": [
     "DEGRADE flag set: engine runs checks but submits no orders until this clears"
@@ -36,15 +41,15 @@
    "check": "tracking_gap",
    "clean_checks": 0,
    "clear_after": 1,
-   "consecutive": 11,
-   "detail": "tracking error 2.42%/yr > 2% over 30 days",
+   "consecutive": 12,
+   "detail": "tracking error 2.38%/yr > 2% over 31 days",
    "evidence": {
     "tracking": {
-     "as_of_report": "2026-12-16",
-     "cumulative_gap": -0.0021455431922871027,
-     "days": 30,
-     "gap_change_window": -0.0001850893994304048,
-     "te_annualized": 0.02424969118243314
+     "as_of_report": "2026-12-17",
+     "cumulative_gap": -0.002289815763676595,
+     "days": 31,
+     "gap_change_window": -0.00032298329122992797,
+     "te_annualized": 0.023842901541809687
     }
    },
    "first_seen": "2026-12-02",
@@ -103,12 +108,17 @@
      "day": "2026-12-16",
      "detail": "tracking error 2.42%/yr > 2% over 30 days",
      "tier": "LOG"
+    },
+    {
+     "day": "2026-12-17",
+     "detail": "tracking error 2.38%/yr > 2% over 31 days",
+     "tier": "LOG"
     }
    ],
    "id": "tracking_gap",
-   "last_eval": "2026-12-16",
-   "last_seen": "2026-12-16",
-   "occurrences": 11,
+   "last_eval": "2026-12-17",
+   "last_seen": "2026-12-17",
+   "occurrences": 12,
    "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.execution.live --strategy core_growth --symbols SPY,EFA,IEF,TLT,GLD,DBC,BIL,UPRO,EFO,TYD,TMF,UGL --dry-run --state-dir /tmp/ab-state --report-dir /tmp/ab-reports   # after: cp -r <paper-reports>/state/paper /tmp/ab-state",
    "self_heal": [],
    "status": "open",
@@ -415,9 +425,19 @@
     "tracking_gap"
    ],
    "tier": "DEGRADE"
+  },
+  {
+   "classification": "ok",
+   "day": "2026-12-17",
+   "health": "yellow",
+   "open": [
+    "selftest_tests",
+    "tracking_gap"
+   ],
+   "tier": "DEGRADE"
   }
  ],
- "last_check": "2026-12-16T18:27:13-05:00",
- "last_session_checked": "2026-12-16",
+ "last_check": "2026-12-17T18:16:11-05:00",
+ "last_session_checked": "2026-12-17",
  "version": 1
 }
