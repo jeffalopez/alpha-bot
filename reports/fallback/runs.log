@@ -95,3 +95,13 @@
 2026-12-17T18:17:19-05:00 phase=evening job=monitor_lab:slot4 session=2026-12-17 rc=0 reason=missing on paper-reports after the deadline
 2026-12-17T18:17:19-05:00 phase=evening job=monitor_lab:slot7 session=2026-12-17 rc=0 reason=missing on paper-reports after the deadline
 2026-12-17T18:17:19-05:00 phase=evening job=combined session=2026-12-17 rc=0 reason=missing on paper-reports after the deadline
+2026-12-18T09:21:55-05:00 phase=morning job=paper:slot1 session=2026-12-18 rc=0 reason=missing on paper-reports after the deadline
+2026-12-18T09:21:55-05:00 phase=morning job=paper:slot2 session=2026-12-18 rc=0 reason=missing on paper-reports after the deadline
+2026-12-18T09:21:55-05:00 phase=morning job=paper:slot3 session=2026-12-18 rc=0 reason=missing on paper-reports after the deadline
+2026-12-18T09:21:55-05:00 phase=morning job=paper:slot5 session=2026-12-18 rc=0 reason=missing on paper-reports after the deadline
+2026-12-18T09:21:55-05:00 phase=morning job=paper:slot6 session=2026-12-18 rc=0 reason=missing on paper-reports after the deadline
+2026-12-18T09:21:55-05:00 phase=morning job=paper:slot8 session=2026-12-18 rc=0 reason=missing on paper-reports after the deadline
+2026-12-18T09:21:55-05:00 phase=morning job=paper:slot9 session=2026-12-18 rc=0 reason=missing on paper-reports after the deadline
+2026-12-18T09:21:55-05:00 phase=morning job=daylab_am:slot4 session=2026-12-18 rc=0 reason=missing on paper-reports after the deadline
+2026-12-18T09:21:55-05:00 phase=morning job=daylab_am:slot7 session=2026-12-18 rc=0 reason=missing on paper-reports after the deadline
+2026-12-18T09:21:55-05:00 phase=morning job=virtual session=2026-12-18 rc=0 reason=missing on paper-reports after the deadline
