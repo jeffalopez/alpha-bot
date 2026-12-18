@@ -1,0 +1,82 @@
+{
+ "entry_status": "before_window",
+ "equity": 103832.71,
+ "events": [],
+ "measured": 0,
+ "mode": "execute",
+ "now": "2026-12-18T09:20:29-05:00",
+ "orders": [
+  {
+   "cid": "ab-20261218-slot4-75c6c3-QQQ-so12171",
+   "fill_px": null,
+   "filled_at": null,
+   "filled_qty": 0.0,
+   "kind": "exit",
+   "late": false,
+   "lot": "ab-20261217-slot4-75c6c3-QQQ-bcls",
+   "order_id": "582984a8-df5c-4f1c-aad0-f07e385a87a3",
+   "qty": 41.0,
+   "session": "2026-12-18",
+   "side": "sell",
+   "sleeve": "l1_qqq",
+   "status": "new",
+   "submitted": true,
+   "submitted_at": "2026-12-18T09:20:30-05:00",
+   "symbol": "QQQ",
+   "tif": "opg"
+  },
+  {
+   "cid": "ab-20261218-slot4-d24505-SPY-so12171",
+   "fill_px": null,
+   "filled_at": null,
+   "filled_qty": 0.0,
+   "kind": "exit",
+   "late": false,
+   "lot": "ab-20261217-slot4-d24505-SPY-bcls",
+   "order_id": "c861e2c5-d06c-453a-af4b-8752067ab902",
+   "qty": 38.0,
+   "session": "2026-12-18",
+   "side": "sell",
+   "sleeve": "l1_spy",
+   "status": "new",
+   "submitted": true,
+   "submitted_at": "2026-12-18T09:20:30-05:00",
+   "symbol": "SPY",
+   "tif": "opg"
+  },
+  {
+   "cid": "ab-20261218-slot4-c028b6-QQQ-so12171",
+   "fill_px": null,
+   "filled_at": null,
+   "filled_qty": 0.0,
+   "kind": "exit",
+   "late": false,
+   "lot": "ab-20261217-slot4-c028b6-QQQ-bcls",
+   "order_id": "b5bc40a6-5095-4a87-aa1b-ea812e0f1a62",
+   "qty": 41.0,
+   "session": "2026-12-18",
+   "side": "sell",
+   "sleeve": "l2_qqq",
+   "status": "new",
+   "submitted": true,
+   "submitted_at": "2026-12-18T09:20:31-05:00",
+   "symbol": "QQQ",
+   "tif": "opg"
+  }
+ ],
+ "phase": "auto",
+ "reconciliation": {
+  "broker": {
+   "QQQ": 82.0,
+   "SPY": 38.0
+  },
+  "expected": {
+   "QQQ": 82.0,
+   "SPY": 38.0
+  },
+  "mismatch": {}
+ },
+ "session": "2026-12-18",
+ "slot": "slot4",
+ "status": "ok"
+}
