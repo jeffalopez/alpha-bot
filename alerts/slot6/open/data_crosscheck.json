@@ -1,0 +1,53 @@
+{
+ "check": "data_crosscheck",
+ "clean_checks": 0,
+ "clear_after": 1,
+ "consecutive": 1,
+ "detail": "1/100 held symbol(s) disagree with Yahoo: RNST diverged (ret +0.71%)",
+ "evidence": {
+  "rows": [
+   {
+    "close_alpaca": 33.26,
+    "close_diff": 5.0465029488577784e-08,
+    "close_yahoo": 33.2599983215332,
+    "day": "2026-12-18",
+    "note": "ret +0.71%",
+    "ret_alpaca": -0.0018007202881152873,
+    "ret_diff": 0.0071385836296899985,
+    "ret_yahoo": -0.008939303917805286,
+    "status": "diverged",
+    "symbol": "RNST"
+   }
+  ],
+  "summary": {
+   "max_abs_close_diff": 5.4432902185652665e-08,
+   "median_abs_close_diff_bp": 0.0002514037455991769,
+   "rows": 100,
+   "status": {
+    "diverged": 1,
+    "ok": 99
+   },
+   "symbols": 100
+  }
+ },
+ "first_seen": "2026-12-18",
+ "history": [
+  {
+   "day": "2026-12-18",
+   "detail": "1/100 held symbol(s) disagree with Yahoo: RNST diverged (ret +0.71%)",
+   "tier": "LOG"
+  }
+ ],
+ "id": "data_crosscheck",
+ "last_eval": "2026-12-18",
+ "last_seen": "2026-12-18",
+ "occurrences": 1,
+ "reproduce": "cat <paper-reports>/reports/monitor/<slot>/crosscheck.csv | tail -20",
+ "self_heal": [
+  "recorded only; trading is unaffected (review in the weekly digest)"
+ ],
+ "status": "open",
+ "suggested_cause": "Alpaca's SIP daily close or adjustment differs from Yahoo's by > 0.5% (bad or late print, a dividend/split one source applied and the other didn't), or one source has no bar for the day. LOG only: trading is unaffected. Persistent rows mean a loader defect (see research/results/data_crosscheck_2026-11.md).",
+ "tier": "LOG",
+ "title": "A held symbol's close disagrees with a second source (Yahoo)"
+}
