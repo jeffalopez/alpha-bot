@@ -1,5 +1,5 @@
 {
- "day": "2026-12-17",
+ "day": "2026-12-18",
  "execution": {
   "all": {
    "a4_ok": false,
@@ -104,13 +104,14 @@
   "halt_safe": false,
   "resync": false
  },
- "generated_at": "2026-12-17T18:16:11-05:00",
+ "generated_at": "2026-12-18T18:16:16-05:00",
  "health": "yellow",
  "last_successful_run": {
-  "report": "reports/slot5/2026-12-17.json",
+  "report": "reports/slot5/2026-12-18.json",
   "run_ids": [],
-  "session": "2026-12-17"
+  "session": "2026-12-18"
  },
+ "last_weekly": "reports/weekly/slot5/2026-12-18.md",
  "metrics": {
   "fills": {
    "last": [
@@ -138,11 +139,11 @@
    "weighted_bps": 12.401705950377622
   },
   "holdings": {
-   "cash_drag": 0.0013097316866597982,
-   "cash_weight": 0.011309731686659798,
+   "cash_drag": 0.0012228631793163199,
+   "cash_weight": 0.01122286317931632,
    "drift_limit": 0.1,
    "max_drift": {
-    "drift": -0.012674088814326356,
+    "drift": -0.015532753101057062,
     "symbol": "BIL"
    },
    "source": "broker",
@@ -152,18 +153,18 @@
     "SPY": 0.4926318338488674
    },
    "weights": {
-    "BIL": 0.3882897100570481,
-    "DBC": 0.10431543660173867,
-    "SPY": 0.4960851178879245
+    "BIL": 0.3854310457703174,
+    "DBC": 0.10344327952463506,
+    "SPY": 0.49990281494111793
    }
   },
   "score_input_psi": "not applicable (no logged score inputs for this strategy)",
   "tracking": {
-   "as_of_report": "2026-12-17",
-   "cumulative_gap": -0.002289815763676595,
-   "days": 31,
-   "gap_change_window": -0.00032298329122992797,
-   "te_annualized": 0.023842901541809687
+   "as_of_report": "2026-12-18",
+   "cumulative_gap": -0.002330038901866449,
+   "days": 32,
+   "gap_change_window": -0.0001200044895195429,
+   "te_annualized": 0.02345640896294982
   },
   "turnover": {
    "fill_date": "2026-12-16",
@@ -179,11 +180,11 @@
  ],
  "open_alerts_detail": [
   {
-   "consecutive": 2,
+   "consecutive": 3,
    "detail": "offline pytest exited 124; failed tests unknown (no FAILED/ERROR ids passed), so treated as trading-critical",
    "first_seen": "2026-12-16",
    "id": "selftest_tests",
-   "last_seen": "2026-12-17",
+   "last_seen": "2026-12-18",
    "self_heal": [
     "DEGRADE flag set: engine runs checks but submits no orders until this clears"
    ],
@@ -191,11 +192,11 @@
    "title": "The offline test suite failed in the monitor's self-test"
   },
   {
-   "consecutive": 12,
-   "detail": "tracking error 2.38%/yr > 2% over 31 days",
+   "consecutive": 13,
+   "detail": "tracking error 2.35%/yr > 2% over 32 days",
    "first_seen": "2026-12-02",
    "id": "tracking_gap",
-   "last_seen": "2026-12-17",
+   "last_seen": "2026-12-18",
    "self_heal": [],
    "tier": "LOG",
    "title": "Paper results drift from the simulator"
@@ -234,7 +235,7 @@
  "tier": "DEGRADE",
  "today": {
   "bar_guard": {
-   "elapsed_s": 1.71,
+   "elapsed_s": 2.16,
    "errors": {},
    "rows": 12
   },
@@ -243,8 +244,8 @@
    "elapsed_s": 0.59,
    "errors": {},
    "summary": {
-    "max_abs_close_diff": 2.0369381736884407e-08,
-    "median_abs_close_diff_bp": 0.00018295909787191533,
+    "max_abs_close_diff": 2.0138353873377923e-08,
+    "median_abs_close_diff_bp": 3.332704778813422e-05,
     "rows": 3,
     "status": {
      "ok": 3
@@ -255,27 +256,27 @@
   "heartbeat": {
    "classification": "ok",
    "expected": true,
-   "session": "2026-12-17"
+   "session": "2026-12-18"
   },
   "session": true
  },
  "today_broker": {
   "cash": 10097.79,
   "day_returns": {
-   "BIL": 0.0,
-   "DBC": 0.02027263194687179,
-   "SPY": 0.033024491848021365
+   "BIL": 0.0003277255844438276,
+   "DBC": -0.0006851661527920161,
+   "SPY": 0.011472036043051359
   },
-  "equity": 892840.81,
-  "last_equity": 878552.64715791,
+  "equity": 899751.68,
+  "last_equity": 894621.14537166,
   "orders": []
  },
  "tracking": {
-  "as_of_report": "2026-12-17",
-  "cumulative_gap": -0.002289815763676595,
-  "days": 31,
-  "gap_change_window": -0.00032298329122992797,
-  "te_annualized": 0.023842901541809687
+  "as_of_report": "2026-12-18",
+  "cumulative_gap": -0.002330038901866449,
+  "days": 32,
+  "gap_change_window": -0.0001200044895195429,
+  "te_annualized": 0.02345640896294982
  },
  "transitions": []
 }
