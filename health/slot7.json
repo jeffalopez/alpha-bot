@@ -1,6 +1,6 @@
 {
- "day": "2026-12-17",
- "health": "green",
+ "day": "2026-12-18",
+ "health": "yellow",
  "lab": {
   "start": "2026-11-02",
   "total": {
@@ -13,14 +13,14 @@
    "close_sells": {
     "n": 0
    },
-   "late_exits": 63,
+   "late_exits": 65,
    "open_fills": {
     "mean_abs_bps": 5.986434057650425,
     "mean_cost_bps": 1.4181915384063404,
     "n": 14,
     "worst_bps": -17.424832239645305
    },
-   "pnl": -644.1905549999711,
+   "pnl": -583.0905649999733,
    "sessions_decided": 32,
    "signals": {
     "o_iwm": 32,
@@ -29,17 +29,17 @@
    },
    "sleeves": {
     "o_iwm": {
-     "avg_auction_bps": 14.529789314819961,
-     "avg_paper_bps": -1.3744029281310113,
-     "nights": 31,
-     "pnl": -250.2100459999923,
+     "avg_auction_bps": 13.415156620836637,
+     "avg_paper_bps": 0.7904069864993897,
+     "nights": 32,
+     "pnl": -101.43005599999236,
      "symbol": "IWM"
     },
     "o_tlt": {
-     "avg_auction_bps": -3.8645476015567817,
-     "avg_paper_bps": -7.931153835713929,
-     "nights": 30,
-     "pnl": -737.2304619999802,
+     "avg_auction_bps": -4.820758121363396,
+     "avg_paper_bps": -8.955233368201885,
+     "nights": 31,
+     "pnl": -824.9104619999822,
      "symbol": "TLT"
     },
     "r_spy": {
@@ -50,7 +50,7 @@
      "symbol": "SPY"
     }
    },
-   "trips": 67
+   "trips": 69
   },
   "week": {
    "close_fills": {
@@ -62,14 +62,14 @@
    "close_sells": {
     "n": 0
    },
-   "late_exits": 7,
+   "late_exits": 9,
    "open_fills": {
     "mean_abs_bps": 8.82815798564307,
     "mean_cost_bps": 8.82815798564307,
     "n": 1,
     "worst_bps": 8.82815798564307
    },
-   "pnl": -356.049786999995,
+   "pnl": -294.94979699999703,
    "sessions_decided": 4,
    "signals": {
     "o_iwm": 4,
@@ -78,27 +78,35 @@
    },
    "sleeves": {
     "o_iwm": {
-     "avg_auction_bps": 44.49149948185793,
-     "avg_paper_bps": 13.480463917644181,
-     "nights": 4,
-     "pnl": 114.72010100000148,
+     "avg_auction_bps": 31.36550820695705,
+     "avg_paper_bps": 24.36427400212371,
+     "nights": 5,
+     "pnl": 263.5000910000014,
      "symbol": "IWM"
     },
     "o_tlt": {
-     "avg_auction_bps": -35.49040718699076,
-     "avg_paper_bps": -46.730712357161416,
-     "nights": 4,
-     "pnl": -470.76988799999646,
+     "avg_auction_bps": -35.093740492704974,
+     "avg_paper_bps": -45.32009375429724,
+     "nights": 5,
+     "pnl": -558.4498879999985,
      "symbol": "TLT"
     }
    },
-   "trips": 8
+   "trips": 10
   }
  },
- "open_alerts": [],
- "open_alerts_detail": [],
+ "open_alerts": [
+  "missed_afternoon_run"
+ ],
+ "open_alerts_detail": [
+  {
+   "detail": "no afternoon decision recorded for 2026-12-18 (cron skipped or late?)",
+   "id": "missed_afternoon_run",
+   "tier": "LOG"
+  }
+ ],
  "role": "daylab",
  "slot": "slot7",
  "status": "ok",
- "tier": "OK"
+ "tier": "LOG"
 }
