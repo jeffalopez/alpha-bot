@@ -168,23 +168,15 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
   11-30 switch behaved as designed: 76 OPG sells + 6 buys clipped to $40k cash (never borrow), turnover 194.9% ≤
   200.9%; post-open pass sold 73, bought $525k from filled sells; the rest is the 12-01 repair under the carried limit.
 
-- 2026-11-30: **Beat-SPY levers research pass (Claude; fresh search, [topic](research/topics/beat-spy-levers-2026-11.md)):** no
-  2023–26 source gives an A-grade return lever for SB-3/R7-1/core/B1. Best bets are small: liquid-only leveraged legs
-  (drop EFO/TYD; A facts, B effect) and a dynamic-speed trend sleeve (Goulding-Harvey-Mazzoleni, B futures / C+ ours).
-  Two forward-only DRAFTS, not registered: [FWD-LEAN](research/prereg/fwd_lean_2026-11.md) (zero-code SB-3 twin; registered later the same day),
-  [FWD-TURN](research/prereg/fwd_turn_2026-11.md) (core twin with a sleeve option; registered later the same day). Month-end rebalancing pressure
-  (HMM 2026, B): keep decisions out of a month's last week (ours already are). No config, slot or gate change.
-
-- 2026-11-30: **Fed reader calendar gate** (Jeff: cut usage): `ops/routines/fed_reader.md` step −1 stops the run unless a
-  Fed release is due (meeting end/minutes day +3 business days) or it's a Monday sweep; ~250 → ~70 full runs a year.
-  Scoring, rubric and prereg P3 timing unchanged. AI analysts stay daily (40-filing cap, freshness is part of their test).
-  Before 2027-12: add the Fed's 2028 calendar to the gate.
-
 Newest first, one line each; the full text is behind each [full] link. 2026-11-01 decisions: rolled to [Nov 2026][h11] on 2026-11-14.
 
 ## 🙋 Needs Jeff (decisions Claude can't make)
 
-Nothing open. Go-live itself (a paper book passing the forward exam, earliest 2027-05-06) is Jeff's real-money call;
+- [ ] **GitHub Actions billing block (since 2026-12-16)**: the account's included minutes are used up (other repos
+      count). Options: a small spending limit ($5-10/month) or wait for the monthly reset. Until then the Mac is
+      the only runner: it must stay on power with the lid open (it sleeps lid-closed; 12-18 lost two lab phases).
+
+Go-live itself (a paper book passing the forward exam, earliest 2027-05-06) is Jeff's real-money call;
 his terms are recorded in Decisions 2026-11-19 (start $1k, add by proof, leverage only on proof, no new paid tools).
 
 ## 🔨 In Progress
@@ -263,6 +255,25 @@ his terms are recorded in Decisions 2026-11-19 (start $1k, add by proof, leverag
       `reports/live/`, and the live-vs-simulator shadow comparison on the live slot (Part G days 1–30).
 
 ### Ops, monitoring and workflows
+
+- [ ] **From the 2026-12-20 reviews** (post-mortem, order-path bug hunt, attribution; evidence in research/decisions.md
+      L3-L6 and the 12-20 Decisions):
+  - **Buying-power clip leaves cash overnight** (slot5 11-06→11-09 −15 bp; slot2's switch left 43% cash on 12-01):
+    one post-open pass at 09:42 can't buy with sells that fill at 09:44-09:49. Check `postopen.due_in` after a
+    partly-funded pass and add a second pass (~10:15 ET) the same day. Largest recurring avoidable cost found.
+  - **Live path, before any go-live**: (a) kill-switch `flatten` needs strategy, data and reconciliation healthy
+    (live.py: decide/check_data/reconcile run before the flatten branch): branch right after positions are read;
+    (b) the circuit breaker reads a deposit > 2% or a withdrawal as a loss: net account activities (CSD/CSW/JNLC).
+  - **One "session not traded" check per slot** at 09:30 and 16:05 ET: `late_run` and `missed_afternoon_run` are LOG
+    while `missed_run` is HALT_SAFE, though all mean no orders; a hold that makes a run a no-op counts too.
+  - **Record gaps**: `equity_log` has no 12-10 row (all 7 slots) and no 11-30 row (slots 3, 6); the weekly report
+    mixes adjusted figures ending 12-14 with a table through 12-17; DASHBOARD.md stale since 11-17; virtual
+    `core_growth` vs the engine sim differ 55 bp on 11-09 with identical weights (UPRO/EFO pricing?).
+  - **Paper has no opening auction** (639 of 661 whole-share OPG orders expired): benchmark paper tracking against
+    the ~09:45 price so that artifact stops masking real shortfall.
+  - Smaller: monthly "GitHub off" rehearsal (L5); cache + retry the Alpaca calendar call (failed 3× on 12-04);
+    a dedicated fine-grained token for the fallback (12-16 `gh auth token` hiccup); rotate `logs/fallback*.log`;
+    slot3's 12-01 abort (turnover 29.9% > 25% ops guard on a normal monthly rebalance).
 
 - [ ] **Actions minutes, next check (from 2026-11-25):** a week of `ops/budget.json` after the round-3/4 cuts (gates
   ~1 min, lab ~17 jobs/day, `::notice::` "Self-test reused", release ~3 min faster with xdist, 13:06 lease claims

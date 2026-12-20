@@ -20,9 +20,25 @@ can win by luck. Only a process grade changes how we decide.
 | D1 | 2026-11-29 | slot2 → SB-3 `superbot_growth` (stmom retired) | keep stmom; wait for the May forward exam | Tracks its virtual twin `sb3_superbot` within ~1 pp after the switch cost; drawdowns no deeper than SPY's on the same days; no execution surprises | 2027-03-01 | 12-15 interim: account −2.5% vs SPY −7.7% (same report window). Too early to grade: it fell less, but two weeks is noise | Sound so far: the switch met the 11-02 written conditions, and the switch-cost overshoot (≈0.5 pp) was predicted and logged |
 | D2 | 2026-11-08 | Trading runs started by our own dispatchers (cloud helpers + Mac), GitHub cron demoted to backup | rely on GitHub cron | Every trading day gets a morning run before 09:25 ET | 2027-01-04 | **Worse**: missed 2026-12-11 (a late GitHub cron's 01:12 ET no-op was read as "already ran") | Flawed: no end-to-end check that "a run happened" means "a run *traded in the window*". Lesson L1 |
 | D3 | 2026-12-06 | Keep the forward exam as designed (no separate exam for SB-3, no $1k live pilot yet) | add an SB-3 exam; start a tiny live pilot | Verdict on 2027-05-06 at the earliest, read by the pre-registered rules only | 2027-05-06 | | |
+| D4 | 2026-12-20 | A self-test that times out (exit 124) is "no result": LOG only, never a trading hold; a real test failure still holds | keep "unknown = hold" for timeouts; drop the nightly self-test | No slot is held by a timeout again; a real trading-critical test failure still sets DEGRADE the same evening (check both in the monitor records) | 2027-02-01 | | |
+| D5 | 2026-12-20 | When GitHub Actions is blocked, the Mac verifies and promotes releases itself (`scripts/local_release.sh`: same checks, same promote script) and runs the morning from 08:05 ET | wait for the block to end; pay for minutes (Jeff's call, still open) | last-green never lags main by > 1 session during a block; every blocked-day morning run completes before 08:45 ET | 2027-01-15 | | |
 
 ## Lessons (from *flawed* process grades)
 
 - **L1 (D2, 2026-12-15):** evidence that a job "ran" must prove it did its job in the window that matters. A record
   that only says "it started" isn't enough. Applied: `ops/fallback.paper_ran` ignores out-of-window no-ops. A missed
   morning now has to show up in the weekly review's per-day run table, not just in a monitor alert.
+- **L2 (2026-12-20, own slip):** never chain test → commit → push with `;`. b3adaf01 went to main with two doc tests
+  red. Applied: the push step runs only behind `&&` of a green full suite.
+- **L3 (D2 again, 12-16..12-18):** "the run exited ok" is not "the slot could trade". All 7 slots ran held for two
+  sessions and every daily check read ok; I told Jeff everything was working. A status report now starts from the
+  hold flags and `health.json`, not from runs.log. Applied: `fallback recheck` releases a self-test hold before the open.
+- **L4 (12-16..12-18):** a safety hold has a cost too: it blocks risk-reducing trades. A hold must come from evidence
+  that the code is wrong, never from a check that failed to finish (D4).
+- **L5 (December as a whole):** every backup was tested alone, never as the only runner. The Mac-only week exposed
+  five faults at once (13-min self-test in a 15-min limit, python 3.9 on launchd's PATH, a lock held by dispatch,
+  an 12-minute morning window, a missing prewarm agent). Applied: fixes for all five. Still open: a monthly
+  rehearsal that runs one full day with GitHub dispatch switched off (backlog).
+- **L6 (12-14..12-20):** one external dependency must not be able to freeze releases: a red PR merge, a billing
+  block, then a FRED 403 each did. Applied: branch-check, the Mac release path, the Cboe fallback for VIX.
+
