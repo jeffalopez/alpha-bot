@@ -33,7 +33,9 @@ What one run does:
  1. Clock and calendar. In `--execute` mode, if today isn't a trading day, or it's outside
     [06:00, 09:25) ET, or today's run already completed, or the kill switch says ``halt``,
     the run does nothing except append a line to ``runs.log``. A dry run plans for the next
-    session anyway and says so.
+    session anyway and says so. The kill switch is read before those no-ops: ``halt`` (or ``flatten``
+    on a run that would submit nothing) before the open also cancels this fill day's OWN resting
+    orders (`_kill_switch_stand_down`), so a switch set after the morning's submission still counts.
  2. Reconciliation (safeguards.py). Broker positions are checked against the baseline plus the
     fills of the orders the last run recorded. Unknown orders or a mismatch → halt, alert, and
     retry next run.
@@ -694,6 +696,45 @@ class LiveEngine:
             fh.write(f"{datetime.now(NY).isoformat(timespec='seconds')} {self.cfg.strategy} {mode} {status}: "
                      f"{detail}{f' run={run_id}' if run_id else ''}\n")
 
+    def _kill_switch_stand_down(self, ks: str, today: date, pre_open: bool, why: str | None) -> dict[str, Any]:
+        """The kill switch (``halt``, or ``flatten`` on a run that submits nothing: the day already completed or
+        the window is closed) with orders possibly resting for today's open: before the open, cancel THIS slot +
+        strategy + fill day's own open orders (ids with `cid_prefix`; a foreign order is never touched) and say
+        what was cancelled in the report and runs.log. After the open there is nothing to cancel. Never changes
+        the state. A failed cancel is an error (the order may fill); the next run tries again."""
+        cfg, rep = self.cfg, self.report
+        reason = f"kill switch = {ks}" + (f" ({why})" if why else "")
+        if not pre_open:
+            reason += "; the market is open or closed today, so there are no resting opening orders: nothing to cancel"
+            self._runs_log("noop", reason)
+            rep.update(status="noop", reason=reason)
+            return rep
+        prefix = cid_prefix(today, cfg.strategy, cfg.slot)
+        since = datetime.combine(today - timedelta(days=1), time(12, 0), NY)
+        mine = [o for o in self.broker.get_orders(after=since, status="open")
+                if (o.client_order_id or "").startswith(prefix) and not o.is_terminal]
+        done: list[str] = []
+        failed: dict[str, str] = {}
+        for o in mine:
+            try:
+                self.broker.cancel_order(o.id)
+                done.append(o.client_order_id)
+            except BrokerError as e:
+                failed[o.client_order_id] = str(e)[:300]
+        rep["kill_switch_cancelled"] = done
+        reason += (f"; cancelled {len(done)} own open order(s) for {today}: {', '.join(done)}" if done else
+                   f"; no own open orders for {today} to cancel")
+        if failed:
+            rep["kill_switch_cancel_failed"] = failed
+            msg = f"{reason}; could not cancel {len(failed)} (they may fill at the open): {failed}"
+            self._runs_log("error", msg)
+            self.log(f"ALERT: {msg}")
+            rep.update(status="error", error=msg, reason=reason)
+            return rep
+        self._runs_log("noop", reason)
+        rep.update(status="noop", reason=reason)
+        return rep
+
     # -------------------------------------------------------------- main
     def run(self) -> dict[str, Any]:
         cfg = self.cfg
@@ -772,7 +813,14 @@ class LiveEngine:
         elif not in_window:
             why_not = (f"{now:%H:%M} ET is outside the OPG submission window "
                        f"[{cfg.window_start:%H:%M}, {cfg.window_end:%H:%M})")
+        # The kill switch is read BEFORE every no-op below (review 2026-12-20): set after the morning's submission,
+        # it was never seen ("already ran today") and the resting opening orders filled at the open.
+        ks = kill_switch(cfg.state_dir)
+        rep["kill_switch"] = ks
+        pre_open = bool(is_session and sess is not None and not clock.is_open and now < sess.open.astimezone(NY))
         if cfg.execute and why_not:
+            if ks:
+                return self._kill_switch_stand_down(ks, today, pre_open, why_not)
             self._runs_log("noop", why_not)
             rep.update(status="noop", reason=why_not)
             return rep
@@ -780,12 +828,15 @@ class LiveEngine:
             rep["notes"].append(f"dry-run: {why_not}; planning for the next session {fill_day.date()}")
 
         state = load_state(spath, cfg.strategy, cfg.params)
-        if cfg.execute and state.get("last_completed") == str(fill_day.date()):
+        completed = cfg.execute and state.get("last_completed") == str(fill_day.date())
+        if cfg.execute and (ks == "halt" or (ks and completed)):
+            # the day stays completed: no later run re-submits, with the switch still on or released
+            return self._kill_switch_stand_down(ks, today, pre_open,
+                                                f"already completed for {fill_day.date()}" if completed else None)
+        if completed:
             self._runs_log("noop", f"already completed for {fill_day.date()}")
             rep.update(status="noop", reason="already ran today")
             return rep
-        ks = kill_switch(cfg.state_dir)
-        rep["kill_switch"] = ks
         if ks == "halt":
             self._runs_log("noop", "kill switch: halt")
             rep.update(status="noop", reason="kill switch = halt")

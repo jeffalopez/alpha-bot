@@ -366,3 +366,80 @@ def test_universe_requires_a_broker_and_reads_its_month_cache(tmp_path):
         d.universe(10, date(2026, 10, 30), None)
     (tmp_path / "universe_top10_2026-10-30.json").write_text('["AAA", "BBB"]')
     assert d.universe(10, date(2026, 10, 30), None) == ["AAA", "BBB"]
+
+
+# ====================================================================== review 2026-12-20: four order-path bugs
+def _open(sim) -> list:
+    return sim.broker.get_orders(status="open")
+
+
+@pytest.mark.parametrize("ks", ["halt", "flatten"])
+def test_kill_switch_set_after_the_morning_submission_cancels_own_resting_orders(world, tmp_path, monkeypatch, ks):
+    """Bug A: 06:30 submits the OPG orders and completes the day; the switch is set at 08:00. The next run before
+    the open must cancel this fill day's own resting orders (they would fill at the open) and submit nothing; a
+    foreign order is never touched; the day stays completed (no re-submission while the switch is on or after)."""
+    sim = Sim(world, tmp_path)
+    assert sim.run(D1, at=time(6, 30))["status"] == "ok"
+    own = [o.client_order_id for o in _open(sim)]
+    assert own and sim.state()["last_completed"] == str(D1)
+    sim.broker.submit_order(OrderRequest("SPY", 1, Side.BUY, "opg", "someone-else-1"))
+    n = len(sim.broker.submitted)
+    monkeypatch.setenv("ALPHA_BOT_KILL_SWITCH", ks)
+    rep = sim.run(D1, at=time(8, 0))
+    assert rep["status"] == "noop" and rep["kill_switch"] == ks and "kill switch" in rep["reason"]
+    assert sorted(rep["kill_switch_cancelled"]) == sorted(own)
+    assert [o.client_order_id for o in _open(sim)] == ["someone-else-1"], "own orders rest / a foreign one was hit"
+    assert len(sim.broker.submitted) == n and sim.state()["last_completed"] == str(D1)
+    log = (tmp_path / "reports" / "runs.log").read_text().splitlines()[-1]
+    assert "kill switch" in log and f"cancelled {len(own)}" in log
+    rep2 = sim.run(D1, at=time(8, 30))                  # still on: nothing left to cancel, nothing re-submitted
+    assert rep2["status"] == "noop" and rep2["kill_switch_cancelled"] == [] and len(sim.broker.submitted) == n
+    monkeypatch.delenv("ALPHA_BOT_KILL_SWITCH")
+    rep3 = sim.run(D1, at=time(9, 0))                   # released the same morning: the day stays completed
+    assert rep3["status"] == "noop" and len(sim.broker.submitted) == n
+    sim.broker.cancel_order(next(o.id for o in _open(sim)))
+    sim.trade_day(D1)
+    assert not sim.broker.qty, "a cancelled order filled at the open"
+
+
+def test_kill_switch_after_the_window_but_before_the_open_still_cancels(world, tmp_path, monkeypatch):
+    """09:26 is outside the submission window [06:00, 09:25) but the auction hasn't run: the orders still rest."""
+    sim = Sim(world, tmp_path)
+    assert sim.run(D1, at=time(6, 30))["status"] == "ok"
+    own = [o.client_order_id for o in _open(sim)]
+    monkeypatch.setenv("ALPHA_BOT_KILL_SWITCH", "halt")
+    rep = sim.run(D1, at=time(9, 26))
+    assert rep["status"] == "noop" and sorted(rep["kill_switch_cancelled"]) == sorted(own) and not _open(sim)
+
+
+def test_kill_switch_after_the_open_reports_nothing_to_cancel(world, tmp_path, monkeypatch):
+    sim = Sim(world, tmp_path)
+    assert sim.run(D1, at=time(6, 30))["status"] == "ok"
+    sim.trade_day(D1)
+    monkeypatch.setenv("ALPHA_BOT_KILL_SWITCH", "halt")
+    rep = sim.run(D1, at=time(11, 0), phase="morning")
+    assert rep["status"] == "noop" and "kill_switch_cancelled" not in rep
+    assert "nothing to cancel" in rep["reason"] and "kill switch" in rep["reason"]
+
+
+def test_kill_switch_cancel_failure_is_an_error_not_a_quiet_noop(world, tmp_path, monkeypatch):
+    sim = Sim(world, tmp_path)
+    assert sim.run(D1, at=time(6, 30))["status"] == "ok"
+    n_open = len(_open(sim))
+    monkeypatch.setenv("ALPHA_BOT_KILL_SWITCH", "halt")
+    sim.broker.fail["cancel_order"] = [BrokerError("cancel rejected: order is locked for the auction", 422)]
+    rep = sim.run(D1, at=time(8, 0))
+    assert rep["status"] == "error" and "could not cancel" in rep["error"]
+    assert len(rep["kill_switch_cancel_failed"]) == 1 and len(_open(sim)) == 1 and n_open >= 1
+    assert len(rep["kill_switch_cancelled"]) == n_open - 1
+    rep2 = sim.run(D1, at=time(8, 5))                   # the next run tries the rest again
+    assert rep2["status"] == "noop" and not _open(sim)
+
+
+def test_kill_switch_dry_run_never_cancels(world, tmp_path, monkeypatch):
+    sim = Sim(world, tmp_path)
+    assert sim.run(D1, at=time(6, 30))["status"] == "ok"
+    n_open = len(_open(sim))
+    monkeypatch.setenv("ALPHA_BOT_KILL_SWITCH", "halt")
+    rep = sim.run(D1, at=time(8, 0), execute=False)
+    assert rep["status"] == "noop" and len(_open(sim)) == n_open
