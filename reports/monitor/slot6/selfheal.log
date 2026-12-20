@@ -25,3 +25,5 @@
 2026-12-16T18:29:57-05:00 slot6/smallmid_composite alert_open: selftest_tests [DEGRADE] offline pytest exited 124; failed tests unknown (no FAILED/ERROR ids passed), so treated as trading-critical
 2026-12-16T18:29:57-05:00 slot6/smallmid_composite set_DEGRADE: selftest_tests
 2026-12-18T18:16:45-05:00 slot6/smallmid_composite alert_open: data_crosscheck [LOG] 1/100 held symbol(s) disagree with Yahoo: RNST diverged (ret +0.71%)
+2026-12-20T15:45:31-05:00 slot6/smallmid_composite alert_resolve: selftest_tests [DEGRADE] clean for 1 consecutive check(s)
+2026-12-20T15:45:31-05:00 slot6/smallmid_composite clear_DEGRADE: trigger cleared; trading resumes next run
