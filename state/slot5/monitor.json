@@ -1,52 +1,10 @@
 {
  "alerts": {
-  "selftest_tests": {
-   "check": "selftest_tests",
-   "clean_checks": 0,
-   "clear_after": 1,
-   "consecutive": 3,
-   "detail": "offline pytest exited 124; failed tests unknown (no FAILED/ERROR ids passed), so treated as trading-critical",
-   "evidence": {
-    "failed_critical": [],
-    "failed_other": [],
-    "run_ids": []
-   },
-   "first_seen": "2026-12-16",
-   "history": [
-    {
-     "day": "2026-12-16",
-     "detail": "offline pytest exited 124; failed tests unknown (no FAILED/ERROR ids passed), so treated as trading-critical",
-     "tier": "DEGRADE"
-    },
-    {
-     "day": "2026-12-17",
-     "detail": "offline pytest exited 124; failed tests unknown (no FAILED/ERROR ids passed), so treated as trading-critical",
-     "tier": "DEGRADE"
-    },
-    {
-     "day": "2026-12-18",
-     "detail": "offline pytest exited 124; failed tests unknown (no FAILED/ERROR ids passed), so treated as trading-critical",
-     "tier": "DEGRADE"
-    }
-   ],
-   "id": "selftest_tests",
-   "last_eval": "2026-12-18",
-   "last_seen": "2026-12-18",
-   "occurrences": 3,
-   "reproduce": ".venv/bin/pytest -q",
-   "self_heal": [
-    "DEGRADE flag set: engine runs checks but submits no orders until this clears"
-   ],
-   "status": "open",
-   "suggested_cause": "A code change on main broke tests, or a dependency upgrade (pip install is unpinned).",
-   "tier": "DEGRADE",
-   "title": "The offline test suite failed in the monitor's self-test"
-  },
   "tracking_gap": {
    "check": "tracking_gap",
    "clean_checks": 0,
    "clear_after": 1,
-   "consecutive": 13,
+   "consecutive": 14,
    "detail": "tracking error 2.35%/yr > 2% over 32 days",
    "evidence": {
     "tracking": {
@@ -123,12 +81,17 @@
      "day": "2026-12-18",
      "detail": "tracking error 2.35%/yr > 2% over 32 days",
      "tier": "LOG"
+    },
+    {
+     "day": "2026-12-20",
+     "detail": "tracking error 2.35%/yr > 2% over 32 days",
+     "tier": "LOG"
     }
    ],
    "id": "tracking_gap",
-   "last_eval": "2026-12-18",
-   "last_seen": "2026-12-18",
-   "occurrences": 13,
+   "last_eval": "2026-12-20",
+   "last_seen": "2026-12-20",
+   "occurrences": 14,
    "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.execution.live --strategy core_growth --symbols SPY,EFA,IEF,TLT,GLD,DBC,BIL,UPRO,EFO,TYD,TMF,UGL --dry-run --state-dir /tmp/ab-state --report-dir /tmp/ab-reports   # after: cp -r <paper-reports>/state/paper /tmp/ab-state",
    "self_heal": [],
    "status": "open",
@@ -455,9 +418,18 @@
     "tracking_gap"
    ],
    "tier": "DEGRADE"
+  },
+  {
+   "classification": null,
+   "day": "2026-12-20",
+   "health": "yellow",
+   "open": [
+    "tracking_gap"
+   ],
+   "tier": "LOG"
   }
  ],
- "last_check": "2026-12-18T18:16:16-05:00",
+ "last_check": "2026-12-20T15:45:25-05:00",
  "last_session_checked": "2026-12-18",
  "version": 1
 }
