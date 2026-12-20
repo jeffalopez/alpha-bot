@@ -149,14 +149,6 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
   close; looks at sessions 252 (KILL only) and 504 (PASS: NW t ≥ 1.28, DD ≤ core's, fresh audit). Golden test pins
   every running ETF ledger/paper slot byte-identical. No orders, no slot change, no spend.
 
-- 2026-11-30: **FWD-LEAN registered** (Claude; [prereg](research/prereg/fwd_lean_2026-11.md), committed before the ledger;
-  draft deleted): virtual `fwd_lean_sb3` = `sb3_superbot`'s exact spec with only `funds` = UPRO ×3, TMF ×3, UGL ×2 (EFA,
-  IEF held 1×; EFO, TYD dropped). Zero new code (`CoreGrowth` `funds` param). Day 0 = the 2026-12-31 close (first fill
-  2027-01-04 open); looks at sessions 252 (KILL only, ≈ 2028-01) and 504 (verdict, ≈ 2029-01): non-inferiority vs SB-3
-  (NW t vs a −1.0 pp/yr margin ≥ 1.28), cap share ≤ 15%, DD ≤ SB-3's + 2 pp, fresh audit. A PASS only sets SB-3's
-  vehicle set for live sizes where EFO/TYD block it. Cost ≈ 1–3 s/day in the virtual job (dry run: 5 s CPU for 20
-  sessions incl. a 1400-day warm-up); no orders, no slot change, no data/LLM spend.
-
 Newest first, one line each; the full text is behind each [full] link. 2026-11-01 decisions: rolled to [Nov 2026][h11] on 2026-11-14.
 
 ## 🙋 Needs Jeff (decisions Claude can't make)
@@ -335,6 +327,10 @@ self-test holds were cleared by today's recheck; the release alerts clear with t
 other 8 alerts are LOG and classified (b)/(c), no threshold loosened; no open score PRs; no journal entry due. The
 12-14 check is closed: `bar_guard.csv` has rows for 12-15..12-18, all `ok`. New gaps logged in the backlog: the
 exam's 12-10 equity hole and the forward archives on Mac-only days.
+2026-12-20 (weekly review, class a): the Mac fallback's `combined` job ran without monitor.yml's
+`ALPHA_BOT_PAPER_ADJUST=1` and never committed `reports/paper_adjust`, so on Mac-only days the adjusted series, the
+expected-range bands and the weekly page's adjusted figures froze (at 12-14). Fix: `fallback.STEP_ENV` (test-held
+equal to the workflow step's env) + `reports/paper_adjust` in the job's commit paths; regression test. Measurement only.
 
 [h10]: ./docs/history/done-2026-10.md
 [h11]: ./docs/history/done-2026-11.md

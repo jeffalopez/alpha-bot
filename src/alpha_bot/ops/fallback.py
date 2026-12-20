@@ -441,8 +441,9 @@ def plan(phase: str, now: datetime, session: Session | None, prev_session: date 
                     (f"state/{lab.name}", f"reports/{lab.name}", f"reports/weekly/{lab.name}",
                      f"health/{lab.name}.json"),
                     f"monitor {lab.name} daylab"), monitor_ran(root, lab.name, day))
-        add(Job("combined", "combined", None, win["monitor"], None, ("health.json", "reports/weekly"),
-                "monitor combined"), monitor_ran(root, None, day))
+        add(Job("combined", "combined", None, win["monitor"], None,
+                ("health.json", "reports/weekly", "reports/paper_adjust"), "monitor combined"),
+            monitor_ran(root, None, day))
     return jobs
 
 
@@ -877,6 +878,11 @@ def job_env(paths: Paths, env: dict[str, str], keys: tuple[str, str] | None, *, 
         for k in keys:
             out[k] = env.get(k, "")
     return out
+
+
+# monitor.yml's step env (no secrets) for a job kind: the combined step refreshes the paper-adjust ledgers
+# (monitor/paper_adjust.py; measurement only, never raises). Test-held equal to the workflow's step env.
+STEP_ENV: dict[str, dict[str, str]] = {"combined": {"ALPHA_BOT_PAPER_ADJUST": "1"}}
 
 
 def commands(job: Job, paths: Paths, out: Path, *, dry_run: bool, now_arg: str | None) -> list[list[str]]:
@@ -1525,7 +1531,7 @@ class Fallback:
 
     def _one(self, j: Job, out: Path, env: dict[str, str], now_arg: str | None) -> None:
         argv = commands(j, self.paths, out, dry_run=self.dry_run, now_arg=now_arg)[0]
-        cenv = job_env(self.paths, env, j.keys, kill_switch=j.kind in TRADING_KINDS)
+        cenv = job_env(self.paths, env, j.keys, kill_switch=j.kind in TRADING_KINDS) | STEP_ENV.get(j.kind, {})
         cwd = self.paths.run_dir(j.slot or j.kind)
         log.info("%s: running %s", j.name, " ".join(argv[1:]))
         j.rc = self.runner(argv, cenv, cwd, TIMEOUTS[j.kind], self._logfile(j))
