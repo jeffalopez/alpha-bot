@@ -1,6 +1,6 @@
 # Leverage, costs, taxes and leveraged ETFs
 
-> **Last reviewed:** 2026-12-13 (weekly scout: ProShares closures, stock/bond/gold vol control, Q4 trend) · **Re-verify by:** 2027-01-31 (rates, fees); 2027-10-15 (tick/access-fee compliance date); 2027-02-01 (LETF expense ratios); 2027-05-15 (18f-4, fund closures); 2027-10 (tax rules)
+> **Last reviewed:** 2026-12-20 (weekly scout: TAF/CAT/Section 31 fees, Alpaca 605 costs, API changes, FRED access) · 2026-12-13 (ProShares closures, stock/bond/gold vol control) · **Re-verify by:** 2027-01-31 (rates, fees); 2027-03-31 (Section 31); 2027-10-15 (tick/access-fee compliance date); 2027-02-01 (LETF expense ratios); 2027-05-15 (18f-4, fund closures); 2027-10 (tax rules)
 > **Grade summary:** fees/rules mostly A (issuer and regulator pages); TYD fee A since 2026-11-01 (SEC 497K); cost/turnover estimates B; execution vehicles → [research/results/execution_vehicles_2026-11.md](../results/execution_vehicles_2026-11.md)
 > **Related slots:** slot5 R7-1 core_growth (LETF legs), slot1 B1 (tax drag), slots 1/5/8 live vehicle map
 > Part of the research knowledge base: read [RESEARCH.md](../../RESEARCH.md) first; conventions in [research/README.md](../README.md).
@@ -304,3 +304,92 @@ Sources: [SEC Release 34-105656 (PDF)](https://www.sec.gov/files/rules/exorders/
 [MEMX exemptive request](https://memx.com/insights/memx-request-for-exemptive-relief-access-fee-cap) ·
 [The Block, 2026-05-29](https://www.theblock.co/news/regulation/2026-05-29-cftc-opens-door-for-crypto-perpetual-future-contracts-in-us-as-coinbase-kalshi-move-forward-403040) ·
 [CoinDesk, 2026-05-28](https://www.coindesk.com/policy/2026/05/28/u-s-cftc-opens-crypto-perp-door-with-approval-of-first-regulated-firm)
+
+## Weekly research scout 2026-12-20 (focus: data, broker, regulation, costs)
+
+**Researched:** 2026-12-20 by the weekly scout (ISO week 51 → focus 3). RESEARCH.md checked first: no *Re-verify by*
+date in the Index or any topic header had passed, so nothing was due; the items below are new facts, each read in its
+primary source (FINRA rule-filing PDFs via `pdftotext`, Alpaca's fee-schedule PDF and Rule 605 CSVs, Alpaca's docs
+markdown, SEC advisories) plus own read-only HTTP probes. **Re-verify by:** 2027-03-31 (Section 31 rate: changes 60 days
+after the FY2027 SEC appropriation); 2027-05-15 (Alpaca 605 costs, monthly); 2028-10-31 (TAF schedule).
+
+1. **FINRA TAF stays at 2026 rates through 2028 [A, SR-FINRA-2026-020] → `paper_adjust.TAF_2027` is wrong.**
+   - *Source (primary, read: filing text + Exhibit 5 fee table):* SR-FINRA-2026-020 (filed Sept 2026, immediately
+     effective under 19(b)(3)(A)(ii)): "from January 1, 2027 through December 31, 2028, fees would remain at 2026
+     rates"; the 2027/2028/2029 steps of SR-FINRA-2024-019 move to 2029/2030/2031. Covered equity sales:
+     **$0.000195/share, cap $9.79/trade in 2026, 2027 and 2028**; $0.000232/$11.61 from 2029; $0.000240/$12.05 in
+     2030; $0.000249/$12.50 in 2031. Reason given: revenues above target (FINRA rebated $100m of 2025 fees, March 2026).
+   - SR-FINRA-2026-021 (read): the TAF pause covers transactions **2026-10-01 → 12-31**, assessment resumes 2027-01-01
+     (matches our `TAF_PAUSE`). Alpaca's fee schedule (revised 2026-12-11) shows TAF "$0 per share" now.
+   - *For us:* `src/alpha_bot/monitor/paper_adjust.py` sets `TAF_2027 = (0.000232, 11.61)` for every year ≥ 2027, so
+     from 2027-01-01 it would overstate live TAF by 19% (cap +$1.82). Dollar effect is tiny (a 1,000-share sale: $0.232
+     vs $0.195), well under 0.1 bp/yr for every slot, but it's a wrong number in the measurement code. Fix: 2027–28 =
+     2026 rates, 0.000232/11.61 from 2029 (backlog line; scouts don't edit `src/`).
+2. **CAT fee: Alpaca passes through $0.000003/share now; CAT Fee 2027-1 = $0.000008 per executed equivalent share from
+   January 2027 [A, SR-FINRA-2026-031 + Alpaca fee schedule].**
+   - *Sources (read):* SR-FINRA-2026-031 (Dec 2026, immediately effective): CAT Fee 2027-1 replaces 2026-1
+     ($0.000001), first invoice Feb 2027 for January trades, planned for six months; each of the buyer's and seller's
+     executing broker pays shares × **one-third** × rate (≈ $0.0000027/share per side). Alpaca's Brokerage Fee Schedule
+     (rev. 2026-12-11): equities pay SEC $0.0000206 × trade value (sells), TAF (sells), CAT $0.000003/share (buys and
+     sells); "each fee type is aggregated separately at the daily, per-account level", then rounded **up** to the cent.
+   - *For us:* not modeled in `paper_adjust` (documented). Size: ≤ $0.01 per fee type per trading day from the
+     round-up, i.e. ≲ $5/yr for a daily-trading lab (< 1 bp/yr at $100k); keep unmodeled. Whether Alpaca's per-share
+     CAT rate changes in January is not yet published (C).
+3. **SEC Section 31 stays $20.60 per $1m of sales [A, SEC advisory 2026-2]; timing of the FY2027 change C.** The
+   rate in force since 2026-04-04 "will remain in effect until 60 calendar days after" the FY2027 appropriation is
+   enacted. Advisory 2027-1 (read) is the Section 6(b) registration fee only ($87.00/m from 2026-10-01), not Section 31.
+   Search found FY2027 FSGG bills in committee and a further CR (2026-12-12) but no enacted SEC appropriation (C, not
+   exhaustive), so the earliest change is late Feb 2027. *For us:* `SEC_RATE` is right; re-check by 2027-03-31.
+4. **Alpaca's own Rule 605 execution-quality summaries (Aug–Oct 2026) [B: official, three months, retail-flow
+   averages, regular-session market and marketable-limit orders only].**
+   - *Source (primary, read):* alpaca.markets/disclosures/605-reports → monthly ZIPs (CSV + PDF) for reporter
+     `APCA` (agency flow) and `ALPO` (fractional executions); first reports under amended Rule 605 (compliance
+     2026-08-01). Fields: effective spread % (= 2 × |price − mid| / mid), quoted spread, % price improved, realized spread.
+   - *Results (APCA, S&P 500 stocks, market orders, by notional bucket $1k–$50k):* effective spread **1.8–3.2 bp**
+     (Aug 2.0–2.5, Sep 1.8–2.1, Oct 2.7–3.1), i.e. **≈ 1–1.6 bp per side**; E/Q 0.32–0.49; 95–99% of shares price
+     improved; 1-min realized spread ≈ effective (little adverse selection). Non-S&P 500 stocks: effective 7–11 bp
+     (≈ 4–5 bp per side) but average price $6–$35 (low-priced retail flow, not our small/mid universe). ALPO buckets
+     are thin and noisy (some rows 600+ bp on a few orders): unusable.
+   - *For us:* our 5 bp/side floor is ≈ 3–4× Alpaca's measured live market-order cost on S&P 500 names: conservative,
+     keep it (CLAUDE.md §6 minimum). The non-S&P figure supports per-name spread costs below the top 500. Auction
+     (OPG/CLS) orders are not separable in the summary, so it says nothing about our main live execution path (C).
+     Useful as an external check for the GO_LIVE shadow test; a monthly archive of the summary CSV is proposed (backlog).
+5. **Alpaca API changes Nov–Dec 2026: none breaks us [A, Alpaca changelog markdown + grep of `src/`].** Read: portfolio
+   history `extended_hours`/`date_start`/`date_end` deprecated, removed **2027-05-31** (we don't call portfolio
+   history yet; the planned equity-log backfill must use `start`/`end` with an explicit offset and
+   `intraday_reporting`); clock `phase` gains `overnight`, calendar days gain `overnight_start/end` (v3 + broker v2;
+   we use v2 trading clock/calendar); `easy_to_borrow` removed from assets (unused; `borrow_status` replaces it); orders
+   gain `origin`/`broker_reason` (null for ours); global v3 stocks moved under `/v3/stocks/{feed}` (unused); new `bruce`
+   overnight ATS feed; index data (SPX, VIX bars since 2026-09-21) **needs a paid subscription** (403 otherwise).
+   Paper-trading page unchanged since 2026-07-07 (still no dividends, regulatory fees; conclusion 29 stands).
+6. **FRED's keyless `fredgraph.csv` sits behind Akamai bot management [B, own probe 2026-12-20].** From this cloud
+   session: DTB3 403 on 6/6 tries, VIXCLS 403 on 3 of 6 (`server: AkamaiGHost`, `_abck`/`bm_sz` bot cookies, "Access
+   Denied"); the keyed API `api.stlouisfed.org` answers normally (400 "api_key is not set" without a key); Cboe's
+   VIX_History.csv answers 307 → `cdn-api.cboe.com` 200 (requests follows it). Same symptom as the Mac's 12-20 403. No
+   official FRED notice found (search: a Statalist thread ties keyless failures to the Nov 2025 API v2 launch, C).
+   *For us:* `riskfree.py` already tries the keyed API first; but `longhist.Downloader.fred` (the VIX path in
+   `execution/virtual.fred_vix`) uses the keyless CSV as its **primary** source, so it will fail often; the Cboe
+   fallback covers VIX, nothing covers other keyless series. Backlog: keyed API first everywhere.
+7. **SEC optional semiannual reporting (Form 10-S): still a proposal [C, search only].** Comment period closed
+   2026-07-06 with a record ~200,000 letters (Skadden, Goodwin); no adopting release found on 2026-12-20. Nothing
+   changes for EDGAR pipelines yet; [sec-edgar-data](sec-edgar-data.md) re-verify date (2027-02-28) stands.
+
+**Network note:** lehigh.edu and dspace.mit.edu (blocked 12-13) now answer through the proxy; SSRN (Cloudflare) and
+NBER (Varnish) return their own 403 to scripted fetches; not a proxy block.
+
+**Drafts queued: none.** Every item is a cost, data or API fact; none is a return hypothesis.
+
+Sources: [SR-FINRA-2026-020 (PDF)](https://www.finra.org/sites/default/files/2026-09/SR-FINRA-2026-020.pdf) ·
+[SR-FINRA-2026-021 (PDF)](https://www.finra.org/sites/default/files/2026-09/SR-FINRA-2026-021.pdf) ·
+[SR-FINRA-2026-031 (PDF)](https://www.finra.org/sites/default/files/2026-12/SR-FINRA-2026-031.pdf) ·
+[Alpaca Brokerage Fee Schedule (PDF, rev. 2026-12-11)](https://files.alpaca.markets/disclosures/library/BrokFeeSched.pdf) ·
+[Alpaca regulatory fees doc](https://docs.alpaca.markets/us/docs/regulatory-fees.md) ·
+[Alpaca 605 reports](https://alpaca.markets/disclosures/605-reports) ·
+[SEC fee rate advisory 2026-2](https://www.sec.gov/rules-regulations/fee-rate-advisories/2026-2) ·
+[SEC fee rate advisory 2027-1](https://www.sec.gov/rules-regulations/fee-rate-advisories/2027-1) ·
+[Alpaca changelog](https://docs.alpaca.markets/us/changelog) ·
+[portfolio-history deprecation](https://docs.alpaca.markets/us/changelog/2026-12-02-portfolio-history-params-2734cfc.md) ·
+[calendar overnight fields](https://docs.alpaca.markets/us/changelog/2026-12-03-calendar-markets-c195d7e.md) ·
+[Alpaca historical index data](https://docs.alpaca.markets/us/docs/historical-index-data.md) ·
+[Alpaca paper trading](https://docs.alpaca.markets/us/docs/paper-trading.md) ·
+[Skadden on 10-S comments (2026-09)](https://www.skadden.com/insights/publications/2026/09/insights-september-2026/sec-semiannual-reporting)
