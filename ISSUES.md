@@ -22,6 +22,14 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 
 ## 📌 Decisions made
 
+- 2026-12-20: **GitHub Actions billing block** (since 12-16 08:06 UTC: account-wide minutes; every job "not started").
+  The Mac's local runs traded every session, but last-green froze (score files stopped reaching trading) and each
+  dispatch made a dead run + a failure email. Fixes: `ops/gh_block.py` recognises the block from the newest completed
+  run, and the shared dispatch gate then doesn't dispatch (ends by itself when a cron run starts normally);
+  `scripts/local_release.sh` runs release.yml's checks on the Mac (clean origin/main, ruff, full suite, every dry
+  run) and the same `promote_release.sh` (records named `-run9<yymmddHHMM>`). Same gate, other machine: no check
+  loosened. Needs Jeff only for money: a spending limit, or wait for the reset.
+
 - 2026-12-15: **Pre-merge check** `.github/workflows/branch-check.yml`: ruff + full suite on every code push to a
   non-main branch (push trigger only; no secrets; budget class `manual`, ~6-8 min). A broken PR now shows red and
   its `mergeable_state` isn't `clean`. Why: PRs #50–#52 froze last-green 12-09 → 12-16 and held back the 12-11 fix.
@@ -177,15 +185,6 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 - 2026-11-24: Jeff: continual improvement at every opportunity. Forward-only, simulated, pre-registered tests (no orders,
   no real money, no backtest selection) may be added any time; the 'no new modules until May 2027' hold applies only to
   backtest-designed strategies headed for paper slots or real money.
-
-- 2026-11-24: **FWD-EVENTS forward event log registered** (Claude; [prereg](research/prereg/fwd_events_2026-11.md), written
-  before any event is recorded): (A) top-100 one-day drops ≤ −8% → simulated buy next open, CAR60 vs SPY; (B) US IPOs
-  ≥ $1 bn first-day cap (EDGAR 424B4): quiet-period CAR5, lockup CAR(−5,+5) as an avoid signal, index fast-entry windows
-  (descriptive). Counting from 2026-12-01; first look 2027-12-01 (KILL only), verdict 2028-11-30; a PASS = candidate
-  for a separate strategy prereg only. No orders, no slot change; ≈ seconds/day in the monitor.
-
-- 2026-11-24: IPO event plays researched (Jeff's ask; fresh search → research/topics/behavioral-psychology.md):
-  lockup expiry, quiet-period end, index fast entry are real but old/decayed evidence; candidate for a forward-only log only.
 
 Newest first, one line each; the full text is behind each [full] link. 2026-11-01 decisions: rolled to [Nov 2026][h11] on 2026-11-14.
 

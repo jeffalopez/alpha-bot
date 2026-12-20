@@ -705,6 +705,9 @@ def github_runs_gate(slug: str | None, token_fn: Callable[[], str | None] | None
     dispatch), or a ``schedule`` run that is queued (< QUEUED_STALE) / in progress, or any ``schedule`` run when
     ``completed_counts`` (release: a finished scheduled verification is today's). The token is never logged."""
     from alpha_bot.ops.budget import is_practice
+    from alpha_bot.ops.gh_block import actions_blocked
+
+    block: list[tuple[bool | None, str]] = []      # judged once per gate (3 API calls), not once per workflow
 
     def gate(workflow: str, since: datetime, completed_counts: bool = False) -> tuple[bool | None, str]:
         if not slug:
@@ -712,6 +715,12 @@ def github_runs_gate(slug: str | None, token_fn: Callable[[], str | None] | None
         token = (token_fn or _gh_token)()
         if not token:
             return None, "no token"
+        if not block:
+            block.append(actions_blocked(slug, token, get or _github_get, clock()))
+        if block[0][0]:
+            # 2026-12-16: a dispatch into a billing-blocked account only makes a dead run and a failure email;
+            # the Mac's local run at the phase's deadline is the remedy (ops/gh_block.py)
+            return True, block[0][1]
         try:
             data = (get or _github_get)(
                 f"https://api.github.com/repos/{slug}/actions/workflows/{workflow}/runs?per_page=30", token)
