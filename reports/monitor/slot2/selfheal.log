@@ -19,3 +19,5 @@
 2026-12-16T18:19:44-05:00 slot2/superbot_growth alert_open: selftest_tests [DEGRADE] offline pytest exited 124; failed tests unknown (no FAILED/ERROR ids passed), so treated as trading-critical
 2026-12-16T18:19:44-05:00 slot2/superbot_growth set_DEGRADE: selftest_tests
 2026-12-17T18:15:40-05:00 slot2/superbot_growth alert_resolve: data_crosscheck [LOG] clean for 1 consecutive check(s)
+2026-12-20T15:45:14-05:00 slot2/superbot_growth alert_resolve: selftest_tests [DEGRADE] clean for 1 consecutive check(s)
+2026-12-20T15:45:14-05:00 slot2/superbot_growth clear_DEGRADE: trigger cleared; trading resumes next run

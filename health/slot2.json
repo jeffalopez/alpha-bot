@@ -1,5 +1,5 @@
 {
- "day": "2026-12-18",
+ "day": "2026-12-20",
  "execution": {
   "all": {
    "a4_ok": false,
@@ -135,25 +135,18 @@
   "weighted_bps": 33.817080392776006
  },
  "flags": {
-  "degrade": true,
-  "engine_hold": {
-   "alerts": [
-    "selftest_tests"
-   ],
-   "since": "2026-12-16",
-   "tier": "DEGRADE"
-  },
+  "degrade": false,
+  "engine_hold": null,
   "halt_safe": false,
   "resync": false
  },
- "generated_at": "2026-12-18T18:15:42-05:00",
+ "generated_at": "2026-12-20T15:45:14-05:00",
  "health": "yellow",
  "last_successful_run": {
   "report": "reports/slot2/2026-12-18.json",
   "run_ids": [],
   "session": "2026-12-18"
  },
- "last_weekly": "reports/weekly/slot2/2026-12-18.md",
  "metrics": {
   "fills": {
    "last": [
@@ -223,11 +216,11 @@
    "weighted_bps": 33.817080392776006
   },
   "holdings": {
-   "cash_drag": -0.00023232505289465244,
-   "cash_weight": 0.009767674947105348,
+   "cash_drag": -0.00021125688554584146,
+   "cash_weight": 0.009788743114454159,
    "drift_limit": 0.1,
    "max_drift": {
-    "drift": -0.013178604740435695,
+    "drift": -0.013445151655727294,
     "symbol": "GLD"
    },
    "source": "broker",
@@ -239,11 +232,11 @@
     "SPY": 0.25469931293792036
    },
    "weights": {
-    "AVUV": 0.08675804762683546,
-    "BIL": 0.23048133550708,
-    "DBC": 0.0734004216716634,
-    "GLD": 0.33742983347702776,
-    "SPY": 0.2621626905388428
+    "AVUV": 0.08581172737363557,
+    "BIL": 0.23095475869113746,
+    "DBC": 0.07355874106452055,
+    "GLD": 0.33716328656173616,
+    "SPY": 0.2627227386899969
    }
   },
   "score_input_psi": "not applicable (no logged score inputs for this strategy)",
@@ -263,39 +256,24 @@
  },
  "monitor_run_id": null,
  "open_alerts": [
-  "fill_slippage",
-  "selftest_tests"
+  "fill_slippage"
  ],
  "open_alerts_detail": [
   {
-   "consecutive": 32,
+   "consecutive": 33,
    "detail": "all-fill weighted shortfall +33.8 bps > 15 (n=114)",
    "first_seen": "2026-11-03",
    "id": "fill_slippage",
-   "last_seen": "2026-12-18",
+   "last_seen": "2026-12-20",
    "self_heal": [],
    "tier": "LOG",
    "title": "Fill prices are worse than the backtest assumes"
-  },
-  {
-   "consecutive": 3,
-   "detail": "offline pytest exited 124; failed tests unknown (no FAILED/ERROR ids passed), so treated as trading-critical",
-   "first_seen": "2026-12-16",
-   "id": "selftest_tests",
-   "last_seen": "2026-12-18",
-   "self_heal": [
-    "DEGRADE flag set: engine runs checks but submits no orders until this clears"
-   ],
-   "tier": "DEGRADE",
-   "title": "The offline test suite failed in the monitor's self-test"
   }
  ],
  "role": "flagship",
  "selftest": {
   "dryrun_rc": 0,
-  "failed_critical": [],
-  "failed_other": [],
-  "tests_rc": 124
+  "tests_rc": 0
  },
  "slot": "slot2",
  "strategy": "superbot_growth",
@@ -320,46 +298,17 @@
   "weight_drift_extra": 0.05,
   "weight_drift_min": 0.1
  },
- "tier": "DEGRADE",
+ "tier": "LOG",
  "today": {
-  "bar_guard": {
-   "elapsed_s": 1.71,
-   "errors": {},
-   "rows": 16
-  },
   "calendar": "broker",
-  "crosscheck": {
-   "elapsed_s": 0.67,
-   "errors": {},
-   "summary": {
-    "max_abs_close_diff": 2.9239274557113504e-08,
-    "median_abs_close_diff_bp": 0.00016433806537818896,
-    "rows": 5,
-    "status": {
-     "ok": 5
-    },
-    "symbols": 5
-   }
-  },
-  "heartbeat": {
-   "classification": "ok",
-   "expected": true,
-   "session": "2026-12-18"
-  },
-  "session": true
+  "session": false
  },
  "today_broker": {
   "cash": 9468.17,
-  "day_returns": {
-   "AVUV": 0.009970993473531697,
-   "BIL": 0.0003277255844438276,
-   "DBC": -0.0006851661527920161,
-   "GLD": -0.015330640643886895,
-   "SPY": 0.011472036043051359
-  },
-  "equity": 969337.13,
-  "last_equity": 968602.29201309,
-  "orders": []
+  "day_returns": null,
+  "equity": 967250.84,
+  "last_equity": 967250.83564146,
+  "orders": null
  },
  "tracking": {
   "as_of_report": "2026-12-18",
@@ -368,5 +317,12 @@
   "gap_change_window": 0.00015576598076882942,
   "te_annualized": 0.033169905774193154
  },
- "transitions": []
+ "transitions": [
+  {
+   "action": "resolve",
+   "detail": "clean for 1 consecutive check(s)",
+   "id": "selftest_tests",
+   "tier": "DEGRADE"
+  }
+ ]
 }
