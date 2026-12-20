@@ -8,3 +8,5 @@
 2026-12-07T16:47:21-05:00 slot1/spy_voltarget alert_resolve: model_vol [LOG] clean for 1 consecutive check(s) run=47926662602
 2026-12-16T18:17:13-05:00 slot1/spy_voltarget alert_open: selftest_tests [DEGRADE] offline pytest exited 124; failed tests unknown (no FAILED/ERROR ids passed), so treated as trading-critical
 2026-12-16T18:17:13-05:00 slot1/spy_voltarget set_DEGRADE: selftest_tests
+2026-12-20T15:45:10-05:00 slot1/spy_voltarget alert_resolve: selftest_tests [DEGRADE] clean for 1 consecutive check(s)
+2026-12-20T15:45:10-05:00 slot1/spy_voltarget clear_DEGRADE: trigger cleared; trading resumes next run
