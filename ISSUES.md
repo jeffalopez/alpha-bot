@@ -22,6 +22,10 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 
 ## 📌 Decisions made
 
+- 2026-12-20: **Jeff: no paid GitHub minutes; routines stay on their current models.** The billing block runs until
+  the monthly reset; until then the Mac is the only runner (Jeff keeps it plugged in, lid open). The dispatch gate
+  resumes GitHub by itself when a run starts normally.
+
 - 2026-12-20: Weekly research scout (focus 3: data/broker/regulation/costs; 7 items, primary sources read): FINRA keeps
   TAF at 2026 rates through 2028 (A) while `paper_adjust.TAF_2027` assumes the 2029 rate from 2027-01-01; CAT 2027-1 and
   Section 31 unchanged in effect (A); Alpaca's own Rule 605 data: S&P 500 market orders ≈ 1–1.6 bp/side live (B: our
@@ -155,11 +159,7 @@ Newest first, one line each; the full text is behind each [full] link. 2026-11-0
 
 ## 🙋 Needs Jeff (decisions Claude can't make)
 
-- [ ] **GitHub Actions billing block (since 2026-12-16)**: the account's included minutes are used up (other repos
-      count). Options: a small spending limit ($5-10/month) or wait for the monthly reset. Until then the Mac is
-      the only runner: it must stay on power with the lid open (it sleeps lid-closed; 12-18 lost two lab phases).
-
-Go-live itself (a paper book passing the forward exam, earliest 2027-05-06) is Jeff's real-money call;
+Nothing open. Go-live itself (a paper book passing the forward exam, earliest 2027-05-06) is Jeff's real-money call;
 his terms are recorded in Decisions 2026-11-19 (start $1k, add by proof, leverage only on proof, no new paid tools).
 
 ## 🔨 In Progress
