@@ -170,6 +170,10 @@ def test_postopen_after_a_perfect_unclipped_morning_is_a_no_op(m):
     # production min_notional ($25 ≥ Alpaca's $1 fractional minimum): with min_notional < $1 the morning drops a
     # sub-$1 fractional remainder (opg split) that the single-`day`-order pass would then send.
     rcfg = replace(rcfg, min_notional=25.0)
+    # the engine only ever plans targets the risk manager capped at gross ≤ 1 (no leverage, CLAUDE.md §4). With
+    # gross 2.0 (found by the thorough profile, 2026-12-20: BBB 1.0 + DDD 1.0) the morning is cash-limited without
+    # a recorded clip, so "perfect unclipped morning" doesn't describe it and the pass rightly finds a buy to make.
+    assume(sum(targets.values()) <= 1.0 + 1e-9)
     day = plan_engine_legs(targets, positions, prices, equity, cash, policy=policy, rcfg=rcfg, fractionable=frac,
                            order_buying_power=obp)
     assume(day.clip is None and day.legs)

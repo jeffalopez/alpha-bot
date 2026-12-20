@@ -22,6 +22,18 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 
 ## 📌 Decisions made
 
+- 2026-12-20: **Four order-path bugs fixed** (independent review; tests first; thorough property run 209 green, suite
+  2,937). (A) A kill switch set after the morning's submission was never read ("already ran today") and the resting
+  opening orders filled: it is now read before every no-op and, before the open, cancels this slot + strategy +
+  day's OWN open orders (a failed cancel = `error`; releasing the switch the same morning does not re-submit).
+  (B) A position with a null `market_value` (delisted / halted) crashed every run: parsed as unmarked; with a
+  `capital_cap` (live only) and no usable price, new buys are held (`capital_cap_unmarked`, fail closed). (C) One
+  order's own 422 rejection stopped every later leg, again on each rerun: that symbol is skipped under the
+  `MAX_ASSET_REJECTIONS` cap; 401/403, other 4xx, 429/5xx/network and any buying-power/account text still stop.
+  (D) `raise_cash_plan` crashed on a NaN close. Also: a property test generated targets with gross 2.0 (never
+  planned in production); constrained to gross ≤ 1. Still open in the backlog: flatten's dependencies, the breaker
+  and deposits.
+
 - 2026-12-20: The virtual runner's VIX input falls back to **Cboe's own VIX history** when FRED fails (FRED answered
   403 to this Mac and one ledger's error failed a release dry run). Same number (VIXCLS is Cboe's close); a ledger
   needs its exact decision date's bar from either source, so no decision can differ. Plumbing, not a version change.
