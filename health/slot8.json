@@ -1,5 +1,5 @@
 {
- "day": "2026-12-18",
+ "day": "2026-12-20",
  "execution": {
   "all": {
    "a4_ok": true,
@@ -93,25 +93,18 @@
   "weighted_bps": 8.117307669611073
  },
  "flags": {
-  "degrade": true,
-  "engine_hold": {
-   "alerts": [
-    "selftest_tests"
-   ],
-   "since": "2026-12-16",
-   "tier": "DEGRADE"
-  },
+  "degrade": false,
+  "engine_hold": null,
   "halt_safe": false,
   "resync": false
  },
- "generated_at": "2026-12-18T18:17:02-05:00",
- "health": "yellow",
+ "generated_at": "2026-12-20T15:45:35-05:00",
+ "health": "green",
  "last_successful_run": {
   "report": "reports/slot8/2026-12-18.json",
   "run_ids": [],
   "session": "2026-12-18"
  },
- "last_weekly": "reports/weekly/slot8/2026-12-18.md",
  "metrics": {
   "fills": {
    "last": [
@@ -139,11 +132,11 @@
    "weighted_bps": 8.117307669611073
   },
   "holdings": {
-   "cash_drag": 0.0016440719210915333,
-   "cash_weight": 0.011644071921091534,
+   "cash_drag": 0.001644326599379995,
+   "cash_weight": 0.011644326599379995,
    "drift_limit": 0.1,
    "max_drift": {
-    "drift": -0.01731588104212045,
+    "drift": -0.017370257025350222,
     "symbol": "BIL"
    },
    "source": "broker",
@@ -153,9 +146,9 @@
     "SPY": 0.2566818260585653
    },
    "weights": {
-    "BIL": 0.6731909733567326,
-    "DBC": 0.05100368312608354,
-    "SPY": 0.2641612739795327
+    "BIL": 0.6731365973735028,
+    "DBC": 0.05100479867490631,
+    "SPY": 0.2642142723827272
    }
   },
   "score_input_psi": "not applicable (no logged score inputs for this strategy)",
@@ -174,29 +167,12 @@
   }
  },
  "monitor_run_id": null,
- "open_alerts": [
-  "selftest_tests"
- ],
- "open_alerts_detail": [
-  {
-   "consecutive": 3,
-   "detail": "offline pytest exited 124; failed tests unknown (no FAILED/ERROR ids passed), so treated as trading-critical",
-   "first_seen": "2026-12-16",
-   "id": "selftest_tests",
-   "last_seen": "2026-12-18",
-   "self_heal": [
-    "DEGRADE flag set: engine runs checks but submits no orders until this clears"
-   ],
-   "tier": "DEGRADE",
-   "title": "The offline test suite failed in the monitor's self-test"
-  }
- ],
+ "open_alerts": [],
+ "open_alerts_detail": [],
  "role": "challenger_core",
  "selftest": {
   "dryrun_rc": 0,
-  "failed_critical": [],
-  "failed_other": [],
-  "tests_rc": 124
+  "tests_rc": 0
  },
  "slot": "slot8",
  "strategy": "core_portfolio",
@@ -221,44 +197,17 @@
   "weight_drift_extra": 0.05,
   "weight_drift_min": 0.1
  },
- "tier": "DEGRADE",
+ "tier": "OK",
  "today": {
-  "bar_guard": {
-   "elapsed_s": 3.92,
-   "errors": {},
-   "rows": 12
-  },
   "calendar": "broker",
-  "crosscheck": {
-   "elapsed_s": 0.65,
-   "errors": {},
-   "summary": {
-    "max_abs_close_diff": 2.0138353873377923e-08,
-    "median_abs_close_diff_bp": 3.332704778813422e-05,
-    "rows": 3,
-    "status": {
-     "ok": 3
-    },
-    "symbols": 3
-   }
-  },
-  "heartbeat": {
-   "classification": "ok",
-   "expected": true,
-   "session": "2026-12-18"
-  },
-  "session": true
+  "session": false
  },
  "today_broker": {
   "cash": 11270.63,
-  "day_returns": {
-   "BIL": 0.0003277255844438276,
-   "DBC": -0.0006851661527920161,
-   "SPY": 0.011472036043051359
-  },
-  "equity": 967928.58,
-  "last_equity": 964827.27358433,
-  "orders": []
+  "day_returns": null,
+  "equity": 967907.41,
+  "last_equity": 967907.40518958,
+  "orders": null
  },
  "tracking": {
   "as_of_report": "2026-12-18",
@@ -267,5 +216,12 @@
   "gap_change_window": -6.15508103981588e-05,
   "te_annualized": 0.005141736890476125
  },
- "transitions": []
+ "transitions": [
+  {
+   "action": "resolve",
+   "detail": "clean for 1 consecutive check(s)",
+   "id": "selftest_tests",
+   "tier": "DEGRADE"
+  }
+ ]
 }

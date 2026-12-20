@@ -10,3 +10,5 @@
 2026-11-25T16:47:33-05:00 slot8/core_portfolio alert_resolve: fill_slippage [LOG] clean for 1 consecutive check(s) run=45707373238
 2026-12-16T18:30:19-05:00 slot8/core_portfolio alert_open: selftest_tests [DEGRADE] offline pytest exited 124; failed tests unknown (no FAILED/ERROR ids passed), so treated as trading-critical
 2026-12-16T18:30:19-05:00 slot8/core_portfolio set_DEGRADE: selftest_tests
+2026-12-20T15:45:35-05:00 slot8/core_portfolio alert_resolve: selftest_tests [DEGRADE] clean for 1 consecutive check(s)
+2026-12-20T15:45:35-05:00 slot8/core_portfolio clear_DEGRADE: trigger cleared; trading resumes next run
