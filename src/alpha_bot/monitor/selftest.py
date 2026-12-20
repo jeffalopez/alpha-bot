@@ -14,8 +14,9 @@ research, the fallback, the budget guard, the release pipeline); `tests/test_mon
 that every test file importing a trading module is in exactly one of the two lists, so a new test can't drift
 out unclassified.
 
-Unknown failures (pytest exited non-zero but no ``FAILED``/``ERROR`` node ids were passed: a crash, a timeout,
-a collection error with no id) stay DEGRADE: they can't be shown to be harmless.
+Unknown failures (pytest exited non-zero but no ``FAILED``/``ERROR`` node ids were passed: a crash, a
+collection error with no id) stay DEGRADE: they can't be shown to be harmless. One exception (2026-12-20): exit
+124, the runner's timeout, is "did not finish", not a failure: LOG ``selftest_incomplete``, no hold (monitor/run.py).
 """
 from __future__ import annotations
 

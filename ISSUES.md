@@ -22,6 +22,15 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 
 ## 📌 Decisions made
 
+- 2026-12-20: **All 7 stock slots were on a DEGRADE hold 12-17..12-18** (found by the December post-mortem, not by any
+  alert). The Mac's evening self-test (`pytest -q` serial, 15-min limit) exited 124 on 12-16/17/18 while the Mac
+  slept lid-closed; "failed tests unknown" = trading-critical = no orders. slot9 shows `held`; the others had
+  no rebalance due (cost ≈ 0, luck). Fix: exit 124 is "did not finish" → LOG `selftest_incomplete`, opens no hold and
+  clears none (a real failure still holds; unknown non-zero exits still DEGRADE); the Mac self-test runs with xdist
+  and passes its FAILED ids to the monitor like monitor.yml. Risk-tier call (mine, CLAUDE.md §3): the release
+  pipeline already ran the full suite on the exact sha; a timeout adds no evidence, and a hold also blocks
+  risk-reducing trades. research/decisions.md D4.
+
 - 2026-12-20: **GitHub Actions billing block** (since 12-16 08:06 UTC: account-wide minutes; every job "not started").
   The Mac's local runs traded every session, but last-green froze (score files stopped reaching trading) and each
   dispatch made a dead run + a failure email. Fixes: `ops/gh_block.py` recognises the block from the newest completed
@@ -178,14 +187,6 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 - 2026-11-29: Weekly research scout (catch-up; intraday/auctions/fill realism): 23/5 trading from 12-06 leaves the
   09:30/16:00 auctions and official prices unchanged (A); 0DTE gamma dampens intraday moves (C); paper OPG sells were
   partial 11/13 (paper artefact). No prereg; one forward-only bar check queued in docs/BACKLOG_LATER.md (Ops).
-
-- 2026-11-29: Hand-merged score PRs #31–#34 (ai + next400, 11-25/11-26; files validate) before the 11-30 decision.
-  Cause: the ISSUES.md pre-commit pruner ran inside the routines' commits, so score branches also touched
-  docs/history and merge-scores (correctly) refused them. Fix: the hook now skips `research/*scores-*` branches.
-
-- 2026-11-24: Jeff: continual improvement at every opportunity. Forward-only, simulated, pre-registered tests (no orders,
-  no real money, no backtest selection) may be added any time; the 'no new modules until May 2027' hold applies only to
-  backtest-designed strategies headed for paper slots or real money.
 
 Newest first, one line each; the full text is behind each [full] link. 2026-11-01 decisions: rolled to [Nov 2026][h11] on 2026-11-14.
 

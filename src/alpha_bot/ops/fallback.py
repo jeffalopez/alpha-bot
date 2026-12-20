@@ -1450,9 +1450,17 @@ class Fallback:
     def _selftest(self) -> int | None:
         if self.dry_run:
             return None
-        argv = [str(self.paths.python), "-m", "pytest", "-q"]
+        import importlib.util
+
+        # as monitor.yml's self-test: xdist when installed (~2 min instead of ~6 serial, far inside the limit)
+        par = ["-n", "auto"] if importlib.util.find_spec("xdist") else []
+        argv = [str(self.paths.python), "-m", "pytest", "-q", *par]
         cenv = job_env(self.paths, {}, None, kill_switch=False)
-        return self.runner(argv, cenv, self.paths.code, 15 * 60, self.paths.log_file.parent / "fallback-pytest.log")
+        return self.runner(argv, cenv, self.paths.code, 15 * 60, self._pytest_log)
+
+    @property
+    def _pytest_log(self) -> Path:
+        return self.paths.log_file.parent / "fallback-pytest.log"
 
     def _monitor(self, j: Job, out: Path, env: dict[str, str], tests_rc: int | None, now_arg: str | None) -> None:
         """monitor.yml's slot job: a dry run on a COPY of the slot's state, then the monitor itself."""
@@ -1475,6 +1483,9 @@ class Fallback:
                     "--cache-dir", "data/cache/live"]
             if tests_rc is not None:
                 argv += ["--tests-rc", str(tests_rc)]
+                if tests_rc != 0 and self._pytest_log.exists():
+                    # the failed node ids, as monitor.yml passes them: only trading-critical failures DEGRADE
+                    argv += ["--tests-failed", f"@{self._pytest_log}"]
             argv += ["--dryrun-rc", str(drc), "--dryrun-log", str(dlog)]
             if self.dry_run:
                 argv.append("--dry-run")

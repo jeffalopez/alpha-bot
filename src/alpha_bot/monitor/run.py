@@ -49,11 +49,12 @@ from alpha_bot.monitor.tiers import (
 )
 
 NY = ZoneInfo("America/New_York")
-SELFTEST_CHECKS = {"selftest_tests", "selftest_tests_other", "selftest_dryrun"}
+SELFTEST_CHECKS = {"selftest_tests", "selftest_tests_other", "selftest_dryrun", "selftest_incomplete"}
 # M3: an open self-test DEGRADE whose last failing result is this many sessions old clears when today's self-test
 # was skipped (budget guard): the engine's own pre-trade checks still run every day, and a stale result must not
 # hold trading for a week (budget AMBER: self-test on Mondays only) or until the 1st of the month (RED).
 SELFTEST_STALE_SESSIONS = 2
+TESTS_TIMEOUT_RC = 124          # the test runner's timeout (coreutils `timeout`, ops/fallback.py's runner)
 
 
 @dataclass
@@ -322,8 +323,19 @@ def run_monitor(cfg: MonitorConfig, broker=None, data=None, yahoo=None) -> dict[
 
     # 5. self-test -------------------------------------------------------------------------
     selftest: dict[str, Any] = {}
-    if cfg.tests_rc is not None:
-        evaluated |= {"selftest_tests", "selftest_tests_other"}
+    # A self-test that did not FINISH (exit 124 = the runner's timeout: 2026-12-16..18 the Mac slept through its 15
+    # minutes) is no result: it neither opens the DEGRADE hold nor clears an open one. That hold stopped every slot's
+    # orders for three sessions on code release.yml had already verified. LOG only; the stale rule below still
+    # clears an old failure after SELFTEST_STALE_SESSIONS sessions without a result.
+    tests_done = cfg.tests_rc is not None and cfg.tests_rc != TESTS_TIMEOUT_RC
+    if cfg.tests_rc == TESTS_TIMEOUT_RC:
+        evaluated.add("selftest_incomplete")
+        selftest.update(tests_rc=cfg.tests_rc, incomplete=True)
+        findings.append(Finding("selftest_incomplete", LOG,
+                                "the offline test suite did not finish (timeout, exit 124): no result, no hold",
+                                {"run_ids": [cfg.run_id] if cfg.run_id else []}))
+    if tests_done:
+        evaluated |= {"selftest_tests", "selftest_tests_other", "selftest_incomplete"}
         selftest["tests_rc"] = cfg.tests_rc
         if cfg.tests_rc != 0:
             ev_ids = {"run_ids": [cfg.run_id] if cfg.run_id else []}
@@ -369,7 +381,7 @@ def run_monitor(cfg: MonitorConfig, broker=None, data=None, yahoo=None) -> dict[
     evaluated.add("records_unreadable")
     if is_session:                          # restored placeholder alerts clear like any session check
         evaluated |= {aid for aid in mstate["alerts"] if aid.endswith(RESTORED_SUFFIX)}
-    stale_rc = {"selftest_tests": cfg.tests_rc, "selftest_dryrun": cfg.dryrun_rc}
+    stale_rc = {"selftest_tests": cfg.tests_rc if tests_done else None, "selftest_dryrun": cfg.dryrun_rc}
     for aid, rc in stale_rc.items():         # M3: a skipped self-test never keeps an old DEGRADE forever
         a = mstate["alerts"].get(aid)
         if rc is not None or not a or a.get("status") != "open" or aid in {x.check for x in findings}:

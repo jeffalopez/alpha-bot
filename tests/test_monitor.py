@@ -637,3 +637,23 @@ def test_weekly_digest_compares_bot_and_spy_over_the_same_days(tmp_path):
                        holdings_asof="n/a", metrics={}, resolved=[])
     # same days (through 11-05): bot +1.00% vs SPY +1.20% → behind by 0.20%, not "even with" (+1.20% vs +1.20%)
     assert "**behind** the S&P 500 (-0.20% difference over the same days, through 2026-11-05)" in md
+
+
+def test_a_selftest_that_timed_out_is_no_result_never_a_hold(world, tmp_path):  # noqa: F811
+    """2026-12-16..18: the Mac slept through its self-test (exit 124) three evenings in a row; "failed tests
+    unknown" put a DEGRADE hold on all 7 slots, on code release.yml had already verified. A timeout is no result:
+    LOG only, it opens no hold, and it does not clear a real failure's hold either."""
+    sim = RootSim(world, tmp_path)
+    sd = tmp_path / "state" / "paper"
+    sun = date(2026, 11, 1)
+    out = _monitor(sim, tmp_path, sun, tests_rc=124, dryrun_rc=0)
+    assert read_hold(sd) is None, out["findings"]
+    assert "selftest_tests" not in out["health"]["open_alerts"]
+    assert "selftest_incomplete" in out["health"]["open_alerts"]
+    assert out["health"]["selftest"]["incomplete"] is True
+    out = _monitor(sim, tmp_path, sun, tests_rc=1, dryrun_rc=0)               # a real failure still holds
+    assert read_hold(sd)["tier"] == DEGRADE
+    out = _monitor(sim, tmp_path, sun, tests_rc=124, dryrun_rc=0)             # a timeout doesn't release it
+    assert read_hold(sd)["tier"] == DEGRADE and "selftest_tests" in out["health"]["open_alerts"]
+    out = _monitor(sim, tmp_path, sun, tests_rc=0, dryrun_rc=0)               # a finished, passing run does
+    assert read_hold(sd) is None and "selftest_incomplete" not in out["health"]["open_alerts"]
