@@ -243,13 +243,19 @@ def raise_cash_plan(positions: dict[str, float], prices: dict[str, float], cash:
 
     Whole-share OPG sells of the largest holdings first, sized at ``price × (1 − haircut)`` so a sell filling at
     its collar limit (or a gap down) still covers the overdraft. Never sells more than is held, never buys.
+    A holding without a finite positive price is skipped (the others cover; any shortfall is noted).
     Empty when cash is already ≥ 0."""
     plan = RebalancePlan(orders=[], skipped=[], effective_targets={}, equity=equity)
     need = buffer * equity - cash
     if cash >= 0 or need <= 0:
         return plan
-    for s in sorted(positions, key=lambda x: -positions[x] * prices.get(x, 0.0)):
-        px, held = prices.get(s, 0.0), positions[s]
+    def usable(sym: str) -> float:      # a NaN / inf / ≤ 0 close can't size a sell (`nan <= 0` is False)
+        px = prices.get(sym)
+        return float(px) if px is not None and math.isfinite(px) and px > 0 else 0.0
+
+    unpriced = sorted(s for s in positions if positions[s] >= 1 and usable(s) <= 0)
+    for s in sorted(positions, key=lambda x: -positions[x] * usable(x)):
+        px, held = usable(s), positions[s]
         if need <= EPS or px <= 0 or held < 1:
             continue
         q = float(min(math.floor(held + EPS), math.ceil(need / (px * (1 - haircut)))))
@@ -258,5 +264,7 @@ def raise_cash_plan(positions: dict[str, float], prices: dict[str, float], cash:
             need -= q * px * (1 - haircut)
     if need > EPS:
         plan.notes.append(f"raise_cash: holdings can't cover the overdraft (short by ${need:,.0f})")
+        if unpriced:
+            plan.notes.append(f"raise_cash: {unpriced} have no usable close and were not sold")
     plan.sell_notional = sum(o.notional for o in plan.orders)
     return plan

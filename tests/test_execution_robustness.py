@@ -123,3 +123,28 @@ def test_sector_concentration_never_changes_orders(world, tmp_path, monkeypatch)
     sc = [c for c in r1["checks"] if c["name"] == "sector_concentration"]
     assert sc and not sc[0]["ok"] and sc[0]["action"] == "none"
     assert not [c for c in r0["checks"] if c["name"] == "sector_concentration"]
+
+
+# ====================================================================== raise_cash_plan on a bad close (2026-12-20)
+def test_raise_cash_plan_skips_a_nan_or_non_positive_close_and_sells_the_rest():
+    """Bug D: `nan <= 0` is False, so a NaN close reached `math.ceil(nan)` and the overdraft cure crashed. A holding
+    without a finite positive close is skipped; the others raise the cash, largest value first."""
+    from alpha_bot.core.types import Side
+    from alpha_bot.execution.rebalance import raise_cash_plan
+
+    nan, inf = float("nan"), float("inf")
+    plan = raise_cash_plan({"A": 10.0, "B": 5.0}, {"A": nan, "B": 100.0}, -200.0, 1000.0)
+    assert [(o.symbol, o.side, o.qty) for o in plan.orders] == [("B", Side.SELL, 3.0)] and not plan.notes
+    plan = raise_cash_plan({"A": 10.0, "B": 5.0, "C": 50.0, "D": 9.0, "E": 4.0},
+                           {"A": nan, "B": 100.0, "C": inf, "D": -5.0, "E": 300.0}, -200.0, 1000.0)
+    assert [(o.symbol, o.qty) for o in plan.orders] == [("E", 1.0)]         # E ($1,200) before B ($500)
+
+
+def test_raise_cash_plan_reports_the_shortfall_when_only_unpriced_holdings_are_left():
+    from alpha_bot.execution.rebalance import raise_cash_plan
+
+    plan = raise_cash_plan({"A": 10.0, "B": 1.0}, {"A": float("nan"), "B": 100.0}, -200.0, 1000.0)
+    assert [(o.symbol, o.qty) for o in plan.orders] == [("B", 1.0)]
+    assert any("can't cover the overdraft (short by $110)" in n for n in plan.notes)
+    plan = raise_cash_plan({"A": 10.0}, {"A": float("nan")}, -200.0, 1000.0)
+    assert plan.orders == [] and any("short by $205" in n for n in plan.notes)
