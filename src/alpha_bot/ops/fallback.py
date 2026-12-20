@@ -1143,6 +1143,72 @@ class Fallback:
             (self.reexec or _reexec_self)()
         return res
 
+    # -------------------------------------------------------------- release a self-test hold (2026-12-20)
+    def recheck(self) -> dict:
+        """Re-run the self-test and the monitor of every slot that is on a hold opened ONLY by self-test alerts, now,
+        whatever the day or hour. 2026-12-16..18: a self-test hold could only clear at the next evening's monitor, so
+        every morning in between ran held. The monitor decides as always: the hold goes only if the tests pass."""
+        p = self.paths
+        if (p.home / "DISABLE").exists():
+            return {"status": "disabled"}
+        try:
+            with instance_lock(p.lock):
+                return self._recheck()
+        except LockBusy as e:
+            log.info("recheck: %s; exiting", e)
+            return {"status": "busy"}
+
+    def _recheck(self) -> dict:
+        from alpha_bot.monitor.flags import read_hold
+
+        p = self.paths
+        env = self.env if self.env is not None else load_env(p)
+        if self.update_code and p.code_dir is None:
+            self._update_code()
+        if self.cfg is None:
+            from alpha_bot.execution.slots import load_slots
+            self.cfg = load_slots(p.code / "config" / "paper_slots.yml")
+        repo = self.repo or Repo(p.reports, rejected_dir=p.rejected)
+        try:
+            log.info("recheck: paper-reports %s", repo.sync())
+        except GitError as e:
+            log.error("recheck: paper-reports unavailable (%s): doing nothing", e)
+            return {"status": "git_unavailable", "error": str(e)}
+        held = {}
+        for name in self.cfg.slots:
+            h = read_hold(repo.path / "state" / name)
+            if h and h.get("alerts") and set(h["alerts"]) <= SELFTEST_HOLD_ALERTS:
+                held[name] = h
+        if not held:
+            log.info("recheck: no slot is on a self-test hold: nothing to do")
+            return {"status": "no_selftest_hold"}
+        now = self.clock()
+        try:
+            rows = (self.calendar or alpaca_sessions(self.cfg, env))(now.date() - timedelta(days=10), now.date())
+        except Exception as e:  # noqa: BLE001 - unknown calendar: never act
+            log.error("recheck: calendar unavailable (%s): doing nothing", e)
+            return {"status": "no_calendar", "error": str(e)}
+        past = [s for s in rows if s.open.astimezone(NY) <= now]
+        if not past:
+            return {"status": "no_session"}
+        session = past[-1]
+        prev = max((s.date for s in rows if s.date < session.date), default=None)
+        at = windows("evening", session)["monitor"][0] + timedelta(minutes=1)
+        todo = [j for j in plan("evening", at, session, prev, self.cfg, repo.path, env)
+                if j.kind == "monitor" and j.slot in held and j.action != "skip"]
+        for j in todo:
+            j.action = "run"
+            h = held[j.slot]
+            j.reason = f"recheck: {h['tier']} hold since {h.get('since')} ({h['alerts']})"
+            log.info("recheck: %-18s %s", j.name, j.reason)
+        if not todo:
+            return {"status": "no_selftest_hold"}
+        self._act(todo, repo, env, session, "recheck")
+        left = [n for n in held if read_hold(repo.path / "state" / n)]
+        log.info("recheck: %d hold(s) released, %d left%s", len(held) - len(left), len(left),
+                 f" ({', '.join(left)})" if left else "")
+        return {"status": "ok", "released": sorted(set(held) - set(left)), "left": left}
+
     # -------------------------------------------------------------- dispatch first (see dispatch_window)
     def dispatch(self) -> dict:
         """Ask GitHub to run every missing job of the phases whose dispatch window is open now (``phase`` None =
@@ -1456,6 +1522,9 @@ class Fallback:
         par = ["-n", "auto"] if importlib.util.find_spec("xdist") else []
         argv = [str(self.paths.python), "-m", "pytest", "-q", *par]
         cenv = job_env(self.paths, {}, None, kill_switch=False)
+        # tests that start `python3` (the stdlib-only checks, the release-step drills) must get this interpreter, not
+        # macOS's 3.9: under launchd's bare PATH four of them failed every night (2026-12)
+        cenv["PATH"] = f"{self.paths.python.parent}{os.pathsep}{cenv['PATH']}"
         return self.runner(argv, cenv, self.paths.code, 15 * 60, self._pytest_log)
 
     @property
@@ -1680,7 +1749,8 @@ def _setup_logging(paths: Paths, verbose: bool = True) -> None:
         log.addHandler(sh)
 
 
-COMMANDS = ("run", "status", "setup", "dispatch", "merge-scores", "prewarm")
+COMMANDS = ("run", "status", "setup", "dispatch", "merge-scores", "prewarm", "recheck")
+SELFTEST_HOLD_ALERTS = frozenset({"selftest_tests", "selftest_dryrun"})   # `recheck` releases only these holds
 # `run` updates inside its own flow (Fallback._run); not `setup`
 SELF_UPDATE = ("status", "dispatch", "merge-scores", "prewarm")
 
@@ -1755,6 +1825,9 @@ def main(argv: list[str] | None = None) -> int:
         res = Fallback(paths, a.phase or "", dry_run=dry, now=now).dispatch()
         return 0 if res.get("status") != "ok" or all(not d["result"].startswith("dispatch failed")
                                                     for d in res.get("dispatches", [])) else 1
+    if a.command == "recheck":       # any day, any hour: re-test and release a self-test hold (see `recheck`)
+        res = Fallback(paths, "evening").recheck()
+        return 0 if res.get("status") in ("ok", "no_selftest_hold", "busy", "disabled") else 1
     if a.command == "prewarm":       # month-edge nights only (see `prewarm`); never trades, commits or pushes
         if (paths.home / "DISABLE").exists():
             return 0

@@ -872,3 +872,47 @@ def test_repo_git_does_not_retry_a_real_rejection(tmp_path, monkeypatch):
     repo = fb.Repo(tmp_path, git="git", sleep=lambda _s: None)
     assert repo.git("push", "-q", "origin", "HEAD", check=False).returncode == 1
     assert len(calls) == 1                         # the existing rebase/retry loop handles rejections
+
+
+# ====================================================================== recheck: release a self-test hold (2026-12-20)
+def _recheck_fallback(remote, tmp_path, flags, runner_rc=0):
+    from alpha_bot.monitor.flags import write_flag
+
+    seed = _clone(remote, tmp_path / "seed2")
+    for slot, alerts in flags.items():
+        write_flag(seed / "state" / slot, "DEGRADE", {"tier": "DEGRADE", "alerts": alerts, "since": "2026-10-30"})
+    _git(seed, "add", "-A")
+    _git(seed, "commit", "-qm", "monitor: holds")
+    _git(seed, "push", "-q", "origin", "HEAD:paper-reports")
+    paths = _paths(tmp_path)
+    repo = fb.Repo(_clone(remote, paths.home / "paper-reports"), sleep=lambda s: None)
+    calls: list = []
+    envs: list = []
+    sun = date(2026, 11, 1)
+    f = fb.Fallback(paths, "evening", now=at(sun, 12, 0), env=KEYS, cfg=CFG,
+                    runner=lambda *a: calls.append(a[0]) or envs.append(a[1]) or runner_rc,
+                    calendar=_fake_calendar([sess(FRI)]), repo=repo, update_code=False)
+    f.envs = envs
+    return f, calls
+
+
+@MAC_ONLY
+def test_recheck_reruns_the_selftest_and_only_the_held_slots_monitors_on_a_sunday(remote, tmp_path):
+    f, calls = _recheck_fallback(remote, tmp_path, {"slot1": ["selftest_tests"]})
+    res = f.recheck()
+    assert res["status"] == "ok"
+    tests = [c for c in calls if "pytest" in c]
+    mons = [c for c in calls if "alpha_bot.monitor" in c]
+    assert len(tests) == 1 and len(mons) == 1
+    assert tests[0][-2:] == ["-n", "auto"]                       # xdist: minutes inside the limit, not 13 of 15
+    assert f.envs[0]["PATH"].split(":")[0] == str(f.paths.python.parent)   # `python3` in tests = this interpreter
+    m = mons[0]
+    assert m[m.index("--slot") + 1] == "slot1" and m[m.index("--tests-rc") + 1] == "0"
+    # the fake monitor released nothing, so the hold is reported as left: the monitor decides, never recheck itself
+    assert res["released"] == [] and res["left"] == ["slot1"]
+
+
+@MAC_ONLY
+def test_recheck_leaves_other_holds_and_healthy_slots_alone(remote, tmp_path):
+    f, calls = _recheck_fallback(remote, tmp_path, {"slot1": ["selftest_tests", "reconciliation_halt"]})
+    assert f.recheck()["status"] == "no_selftest_hold" and calls == []

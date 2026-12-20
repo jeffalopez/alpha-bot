@@ -30,6 +30,9 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
   and passes its FAILED ids to the monitor like monitor.yml. Risk-tier call (mine, CLAUDE.md §3): the release
   pipeline already ran the full suite on the exact sha; a timeout adds no evidence, and a hold also blocks
   risk-reducing trades. research/decisions.md D4.
+  Root causes found by re-running it the Mac's way: serial = 13 min of the 15-min limit, and launchd's bare PATH gave
+  4 tests macOS's python 3.9 (they failed nightly). Now xdist + the venv first on PATH. New `fallback recheck`:
+  re-tests and re-runs the monitors of slots held ONLY by self-test alerts, any day or hour (the monitor decides).
 
 - 2026-12-20: **GitHub Actions billing block** (since 12-16 08:06 UTC: account-wide minutes; every job "not started").
   The Mac's local runs traded every session, but last-green froze (score files stopped reaching trading) and each
@@ -183,10 +186,6 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
   `release_stuck` = budget RED (no release since 11-19; first chance the 12-01 ~08:05 UTC December release, before the
   12:50 run). SB-3 checklist item 1: virtual record sound (no errors, turnover 0.73 < core_growth 0.86, de-levered);
   slot5 3x fills sound mechanically (caveats: EFO wide quotes, provisional A1 TE 2.47%). 8 A5 fills explained.
-
-- 2026-11-29: Weekly research scout (catch-up; intraday/auctions/fill realism): 23/5 trading from 12-06 leaves the
-  09:30/16:00 auctions and official prices unchanged (A); 0DTE gamma dampens intraday moves (C); paper OPG sells were
-  partial 11/13 (paper artefact). No prereg; one forward-only bar check queued in docs/BACKLOG_LATER.md (Ops).
 
 Newest first, one line each; the full text is behind each [full] link. 2026-11-01 decisions: rolled to [Nov 2026][h11] on 2026-11-14.
 
