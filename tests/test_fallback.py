@@ -951,3 +951,32 @@ def test_morning_acts_from_0805_when_github_is_blocked_and_only_then(tmp_path):
     a = by_name(fb.plan("morning", at(MON, 8, 10), s, FRI, CFG, root, KEYS))["paper:slot1"]
     b = by_name(fb.plan("morning", at(MON, 8, 10), s, FRI, CFG, root, KEYS, early=True))["paper:slot1"]
     assert a.action == "skip" and "before the deadline" in a.reason and b.action == "run"
+
+
+# ====================================================================== combined: paper-adjust ledgers (2026-12-20)
+def test_the_mac_combined_monitor_refreshes_the_paper_adjust_ledgers_like_monitor_yml(tmp_path):
+    """Weekly review 2026-12-20: on the Mac-only days (GitHub billing block from 12-16) the combined monitor ran
+    without monitor.yml's ALPHA_BOT_PAPER_ADJUST=1 and never committed reports/paper_adjust, so every adjusted
+    series, the expected-range bands and the weekly page's adjusted figures froze at 12-14."""
+    import yaml
+
+    wf = yaml.safe_load((REPO / ".github/workflows/monitor.yml").read_text())
+    step = next(s for s in wf["jobs"]["combined"]["steps"] if "alpha_bot.monitor.combined" in (s.get("run") or ""))
+    want = {k: v for k, v in (step.get("env") or {}).items() if k.startswith("ALPHA_BOT_")}
+    assert want == {"ALPHA_BOT_PAPER_ADJUST": "1"}
+    assert fb.STEP_ENV["combined"] == want
+
+    jobs = by_name(fb.plan("evening", at(MON, 18, 17), sess(MON), FRI, CFG, tmp_path, KEYS))
+    comb = jobs["combined"]
+    assert "reports/paper_adjust" in comb.commit_paths
+
+    envs: list = []
+    f = fb.Fallback(_paths(tmp_path), "evening", now=at(MON, 18, 17), env=KEYS, cfg=CFG,
+                    calendar=_fake_calendar([sess(FRI), sess(MON)]),
+                    runner=lambda argv, env, *a: envs.append((argv, env)) or 0)
+    f._one(comb, tmp_path / "out", KEYS, None)
+    argv, env = envs[0]
+    assert "alpha_bot.monitor.combined" in argv and env["ALPHA_BOT_PAPER_ADJUST"] == "1"
+    assert not any(k in env for k in KEYS)                   # still no broker key for the combined step
+    f._one(jobs["monitor_lab:slot4"], tmp_path / "out", KEYS, None)
+    assert "ALPHA_BOT_PAPER_ADJUST" not in envs[1][1]        # only the combined step gets it
