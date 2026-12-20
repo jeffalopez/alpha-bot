@@ -66,6 +66,7 @@ TRADING_CRITICAL: frozenset[str] = frozenset({
 
 # import a trading module, but test research / backtests / ops tooling / reporting: failures are LOG
 REVIEWED_NON_CRITICAL: frozenset[str] = frozenset({
+    "tests/test_vix_fallback.py",   # the virtual (simulated) runner's VIX input source: never a paper order
     "tests/property/test_prop_engine.py", "tests/property/test_prop_fallback.py",
     "tests/replay/test_golden_replay.py", "tests/test_allocator.py", "tests/test_bands.py",
     "tests/test_budget.py", "tests/test_chaos_fallback.py", "tests/test_crosscheck.py",

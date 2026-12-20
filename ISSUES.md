@@ -22,6 +22,10 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 
 ## 📌 Decisions made
 
+- 2026-12-20: The virtual runner's VIX input falls back to **Cboe's own VIX history** when FRED fails (FRED answered
+  403 to this Mac and one ledger's error failed a release dry run). Same number (VIXCLS is Cboe's close); a ledger
+  needs its exact decision date's bar from either source, so no decision can differ. Plumbing, not a version change.
+
 - 2026-12-20: **Mac-only days made safe** (post-mortem findings 3-4). (1) 12-18: slots 4/7 missed the afternoon and
   close phases: a `dispatch` frozen by sleep held `fallback.lock` and the phases exited at once; trading phases now
   wait up to 240 s for the lock, dispatch holds a keep-awake, a busy exit is an ERROR. (2) Mornings ran 09:12-09:20
@@ -175,19 +179,6 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
   Fed release is due (meeting end/minutes day +3 business days) or it's a Monday sweep; ~250 → ~70 full runs a year.
   Scoring, rubric and prereg P3 timing unchanged. AI analysts stay daily (40-filing cap, freshness is part of their test).
   Before 2027-12: add the Fed's 2028 calendar to the gate.
-
-- 2026-11-29: **slot2 → flagship SB-3** (`superbot_growth` {cash BIL, gold_share 0.2, scv AVUV}, the exact
-  `sb3_superbot` spec; lookback 1400, collar 5% as slot5; account/keys/`since` kept). Why: the Decision 2026-11-02
-  conditions are met (11-27 review: virtual record sound, slot5's 3x fills mechanically sound). Checklist step 4's
-  expectation was wrong: a new strategy's first run is a `bootstrap` whose limit (new gross + 5%) assumes cash, but the
-  account holds the stmom book, so selling it too gave 194.9% > 127.1% → abort. Fix (not a loosened limit): a
-  `strategy_switch` trade reason, only on evidence (another strategy's state in the slot's dir whose positions
-  reconcile exactly with the broker), limit = held + new gross + 5%, 205% cap kept; tests + thorough properties green.
-  Local dry run (slot2's keys, --now 11-30 08:50): `strategy_switch` from stmom, 76 sells + 6 ETF buys (12 legs
-  cash-clipped to the post-open pass), turnover 194.9% ≤ limit 200.9%, status ok. Bands: slot2 = SB-3 rows (PRE_DEV +
-  DEV @10 bps, rerun diff 0). Trades from the first verified release carrying it (no rush; expected the 12-01 08:05 UTC
-  release). Fallback: if that release fails its checks, slot2 keeps stmom via `last-green`. Not in the forward exam;
-  exam and slot-checkpoint preregs unchanged (both already list slot2 as flagship SB-3).
 
 Newest first, one line each; the full text is behind each [full] link. 2026-11-01 decisions: rolled to [Nov 2026][h11] on 2026-11-14.
 

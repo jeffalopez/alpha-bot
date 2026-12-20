@@ -39,6 +39,7 @@ from __future__ import annotations
 import argparse
 import copy
 import json
+import logging
 import math
 import os
 import sys
@@ -59,6 +60,7 @@ from alpha_bot.execution.state import read_json_object
 from alpha_bot.risk.manager import RiskLimits, RiskManager
 
 NY = ZoneInfo("America/New_York")
+log = logging.getLogger(__name__)
 LEDGER_VERSION = 1
 BENCHMARK = "SPY"
 InputsProvider = Callable[[str, date, date], pd.DataFrame]
@@ -71,8 +73,33 @@ def fred_vix(name: str, start: date, end: date) -> pd.DataFrame:
         raise KeyError(f"no provider for input {name!r}")
     from alpha_bot.data.longhist import VIX_SERIES, Downloader, vix_frame
 
-    s = Downloader(pause=0.0).fred(VIX_SERIES)
+    dl = Downloader(pause=0.0, retries=1)
+    try:
+        s = dl.fred(VIX_SERIES)
+    except Exception as e:  # noqa: BLE001 - 2026-12-20: FRED answered 403 (Akamai) and failed a release dry run
+        # Same number from its publisher: VIXCLS is Cboe's VIX close. A ledger needs the bar of its exact decision
+        # date whichever source has it (it waits otherwise), so the source can't change a decision.
+        log.warning("FRED %s unavailable (%s): using Cboe's VIX history", VIX_SERIES, type(e).__name__)
+        s = cboe_vix_close(dl.session.get(CBOE_VIX_URL, timeout=60))
     return vix_frame(s, pd.Timestamp(end)).loc[pd.Timestamp(start):]
+
+
+CBOE_VIX_URL = "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv"
+
+
+def cboe_vix_close(resp) -> pd.Series:
+    """Cboe's VIX_History.csv (DATE mm/dd/yyyy, OPEN, HIGH, LOW, CLOSE) → close by date."""
+    from io import StringIO
+
+    resp.raise_for_status()
+    df = pd.read_csv(StringIO(resp.text))
+    df.columns = [c.strip().upper() for c in df.columns]
+    s = pd.to_numeric(df["CLOSE"], errors="coerce")
+    s.index = pd.to_datetime(df["DATE"], format="%m/%d/%Y")
+    s = s.dropna().sort_index()
+    if len(s) < 5000 or not (5 < float(s.iloc[-1]) < 150):
+        raise ValueError(f"Cboe VIX history looks wrong ({len(s)} rows, last {s.iloc[-1] if len(s) else None})")
+    return s.rename("VIXCLS")
 
 
 # ====================================================================== fixed weights (FWD-0)
