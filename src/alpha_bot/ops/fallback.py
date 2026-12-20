@@ -109,6 +109,7 @@ POSTOPEN_SINCE = timedelta(minutes=5)       # = postopen.START_AFTER_OPEN: runs 
 LAB_REPAIR_WINDOW = timedelta(minutes=120)   # = daylab LabParams.repair_window_min (repair acts in [open, +120))
 PUSH_ATTEMPTS = 5
 REEXEC_ENV = "ALPHA_BOT_FALLBACK_REEXECED"   # set in the re-exec'd process: re-exec at most once per start
+EARLY_MORNING = timedelta(minutes=85)   # morning 'act from' when GitHub Actions is blocked: 08:05 ET
 MAX_WAIT_S = 15 * 60          # started early: wait for the deadline at most this long, else do nothing
 
 
@@ -164,15 +165,25 @@ class LockBusy(RuntimeError):
 
 
 @contextlib.contextmanager
-def instance_lock(path: Path) -> Iterator[None]:
-    """Exclusive non-blocking ``flock``; released by the OS even if the process dies."""
+def instance_lock(path: Path, wait_s: float = 0.0, sleep: Callable[[float], None] = _time.sleep,
+                  poll_s: float = 5.0) -> Iterator[None]:
+    """Exclusive ``flock``; released by the OS even if the process dies. ``wait_s`` = how long to keep trying before
+    giving up (0 = one try). 2026-12-18: a ``dispatch`` holding the lock made the afternoon and close day-lab runs
+    exit at once ("another instance"), and both phases were missed; trading phases now wait (LOCK_WAIT_S)."""
     path.parent.mkdir(parents=True, exist_ok=True)
     fh = open(path, "a+")  # noqa: SIM115 - held for the duration of the context
     try:
-        try:
-            fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError as e:
-            raise LockBusy(f"another fallback instance holds {path}") from e
+        waited = 0.0
+        while True:
+            try:
+                fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError as e:
+                if waited >= wait_s:
+                    raise LockBusy(f"another fallback instance holds {path}"
+                                   + (f" (waited {waited:.0f}s)" if wait_s else "")) from e
+                sleep(poll_s)
+                waited += poll_s
         fh.seek(0)
         fh.truncate()
         fh.write(f"{os.getpid()} {datetime.now(NY).isoformat(timespec='seconds')}\n")
@@ -196,12 +207,15 @@ class Session:
         return self.close.astimezone(NY).time() < time(16, 0)
 
 
-def windows(phase: str, s: Session) -> dict[str, tuple[datetime, datetime]]:
-    """Job kind → [act from, act until) in ET for `phase` on session `s`."""
+def windows(phase: str, s: Session, early: bool = False) -> dict[str, tuple[datetime, datetime]]:
+    """Job kind → [act from, act until) in ET for `phase` on session `s`. ``early`` (morning only): GitHub is known
+    to be blocked (ops/gh_block.py), so nobody else will run it: act from open − EARLY_MORNING (08:05 ET, when the
+    dispatched Actions run would have started) instead of waiting for the last 18 minutes (12-16..12-18: the
+    Mac-only runs finished 5-13 minutes before the 09:25 cutoff)."""
     o, c = s.open.astimezone(NY), s.close.astimezone(NY)
     day = s.date
     if phase == "morning":
-        dl = o - timedelta(minutes=18)
+        dl = o - (EARLY_MORNING if early else timedelta(minutes=18))
         return {"paper": (dl, o - timedelta(minutes=6)),
                 "daylab_am": (dl, datetime.combine(day, time(12, 0), NY)),
                 "virtual": (dl, datetime.combine(day, time(16, 0), NY))}
@@ -339,11 +353,11 @@ class Job:
 
 
 def plan(phase: str, now: datetime, session: Session | None, prev_session: date | None, cfg, root: Path,
-         env: dict[str, str]) -> list[Job]:
+         env: dict[str, str], early: bool = False) -> list[Job]:
     """Every job of `phase` with its action (run / present / skip) and why. Pure: no network."""
     if session is None:
         return []
-    win = windows(phase, session)
+    win = windows(phase, session, early)
     day = session.date
     jobs: list[Job] = []
 
@@ -1106,6 +1120,7 @@ class Fallback:
     update_code: bool = True
     parallel: int = 4
     plan_only: bool = False                     # `status`: detection only, nothing runs (implies dry_run)
+    early: bool = False                         # morning: GitHub is blocked, act from open − EARLY_MORNING
     reexec: Callable[[], None] | None = None    # restart on new code (default: os.execve of this command)
     github_active: Callable[[str], bool | None] | None = None   # workflow file → run in progress? (None: unknown)
     github_dispatch: Callable[[str, dict[str, str]], tuple[bool, str]] | None = None   # default: github_dispatcher
@@ -1134,10 +1149,11 @@ class Fallback:
             log.info("%s: %s exists; fallback disabled", self.phase, p.home / "DISABLE")
             return {"status": "disabled"}
         try:
-            with instance_lock(p.lock):
+            with instance_lock(p.lock, wait_s=0.0 if self.dry_run or self.plan_only else LOCK_WAIT_S,
+                               sleep=self._sleep):
                 res = self._run()
         except LockBusy as e:
-            log.info("%s: %s; exiting", self.phase, e)
+            log.error("%s: %s; exiting WITHOUT running this phase", self.phase, e)
             return {"status": "busy"}
         if res.get("status") == "reexec":      # lock released first: the new process takes it again
             (self.reexec or _reexec_self)()
@@ -1292,7 +1308,7 @@ class Fallback:
         if session is None:
             log.info("%s: %s is not a trading session: nothing to do", tag, now.date())
             return {"status": "not_session", "day": str(now.date())}
-        lo = min(w[0] for w in windows(self.phase, session).values())
+        lo = min(w[0] for w in windows(self.phase, session, self.early).values())
         if now < lo and not self.dry_run:
             wait = (lo - now).total_seconds()
             if wait > MAX_WAIT_S:
@@ -1326,7 +1342,8 @@ class Fallback:
         gate = _GithubGate(check)
         while True:
             now = self.clock()
-            self.jobs = [done.get(j.name, j) for j in plan(self.phase, now, session, prev, self.cfg, repo.path, env)]
+            self.jobs = [done.get(j.name, j) for j in plan(self.phase, now, session, prev, self.cfg, repo.path, env,
+                                                         early=self.early)]
             for j in self.jobs:
                 if j.name not in done:
                     log.info("%s: %-18s %-7s %s", tag, j.name, j.action, j.reason)
@@ -1749,7 +1766,9 @@ def _setup_logging(paths: Paths, verbose: bool = True) -> None:
         log.addHandler(sh)
 
 
+LOCK_WAIT_S = 240.0     # a trading phase waits this long for a dispatch / recheck / other phase to release the lock
 COMMANDS = ("run", "status", "setup", "dispatch", "merge-scores", "prewarm", "recheck")
+BLOCK_MARK = "GitHub Actions is refusing to start jobs"      # ops/gh_block.py's reason, in a dispatch result
 SELFTEST_HOLD_ALERTS = frozenset({"selftest_tests", "selftest_dryrun"})   # `recheck` releases only these holds
 # `run` updates inside its own flow (Fallback._run); not `setup`
 SELF_UPDATE = ("status", "dispatch", "merge-scores", "prewarm")
@@ -1822,7 +1841,21 @@ def main(argv: list[str] | None = None) -> int:
         from alpha_bot.ops import merge_scores
         return 0 if merge_scores.run(paths, dry_run=dry).get("status") in ("ok", "disabled", "busy") else 1
     if a.command == "dispatch":      # --phase optional: every phase whose dispatch window is open now
+        if not dry:
+            keep_awake()             # a dispatch frozen by sleep while holding the lock cost 12-18's afternoon runs
         res = Fallback(paths, a.phase or "", dry_run=dry, now=now).dispatch()
+        et = (now or datetime.now(NY)).astimezone(NY)
+        if not dry and not a.phase and (et.time() < time(8, 30) or et.time() >= time(17, 0)):
+            # outside trading hours only (it holds the lock for the self-test's minutes): a self-test hold is
+            # released at the 08:06 ET tick, before the morning run, not at the next evening's monitor
+            Fallback(paths, "evening").recheck()
+        if not dry and any(d.get("phase") == "morning" and BLOCK_MARK in d.get("result", "")
+                           for d in res.get("dispatches", [])):
+            # GitHub won't run the morning (billing block): run it here now, with the whole window ahead
+            log.info("dispatch: GitHub Actions is blocked: running the morning phase locally now")
+            res2 = Fallback(paths, "morning", early=True).run()
+            if res2.get("status") == "reexec":
+                return 0
         return 0 if res.get("status") != "ok" or all(not d["result"].startswith("dispatch failed")
                                                     for d in res.get("dispatches", [])) else 1
     if a.command == "recheck":       # any day, any hour: re-test and release a self-test hold (see `recheck`)

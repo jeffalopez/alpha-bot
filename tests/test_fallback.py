@@ -916,3 +916,38 @@ def test_recheck_reruns_the_selftest_and_only_the_held_slots_monitors_on_a_sunda
 def test_recheck_leaves_other_holds_and_healthy_slots_alone(remote, tmp_path):
     f, calls = _recheck_fallback(remote, tmp_path, {"slot1": ["selftest_tests", "reconciliation_halt"]})
     assert f.recheck()["status"] == "no_selftest_hold" and calls == []
+
+
+def test_a_trading_phase_waits_for_the_lock_instead_of_skipping_the_phase(tmp_path):
+    """2026-12-18: `dispatch` held fallback.lock when the afternoon and close runs started; both exited at once and
+    the day-lab phases were missed. A phase now retries the lock for LOCK_WAIT_S."""
+    lock = tmp_path / "fallback.lock"
+    slept: list[float] = []
+    held = fb.instance_lock(lock)
+    held.__enter__()
+
+    def sleep(s):                       # the holder (a dispatch) finishes while the phase waits
+        slept.append(s)
+        if len(slept) == 2:
+            held.__exit__(None, None, None)
+    with fb.instance_lock(lock, wait_s=60, sleep=sleep):
+        assert len(slept) == 2
+    with fb.instance_lock(lock), pytest.raises(fb.LockBusy, match="waited 10s"):
+        with fb.instance_lock(lock, wait_s=10, sleep=lambda s: None):
+            pass
+    assert fb.LOCK_WAIT_S >= 120
+
+
+def test_morning_acts_from_0805_when_github_is_blocked_and_only_then(tmp_path):
+    """12-16..12-18: with Actions blocked the Mac was the only runner but still waited for open − 18 min; its runs
+    finished 5-13 minutes before the cutoff. Known-blocked mornings act from 08:05 ET; the cutoff never moves."""
+    s = sess(MON)
+    normal, early = fb.windows("morning", s), fb.windows("morning", s, early=True)
+    assert normal["paper"][0].time() == time(9, 12) and early["paper"][0].time() == time(8, 5)
+    assert early["paper"][1] == normal["paper"][1]
+    assert fb.windows("evening", s, early=True) == fb.windows("evening", s)
+    root = tmp_path / "pr"
+    root.mkdir()
+    a = by_name(fb.plan("morning", at(MON, 8, 10), s, FRI, CFG, root, KEYS))["paper:slot1"]
+    b = by_name(fb.plan("morning", at(MON, 8, 10), s, FRI, CFG, root, KEYS, early=True))["paper:slot1"]
+    assert a.action == "skip" and "before the deadline" in a.reason and b.action == "run"

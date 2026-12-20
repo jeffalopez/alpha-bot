@@ -22,6 +22,13 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 
 ## 📌 Decisions made
 
+- 2026-12-20: **Mac-only days made safe** (post-mortem findings 3-4). (1) 12-18: slots 4/7 missed the afternoon and
+  close phases: a `dispatch` frozen by sleep held `fallback.lock` and the phases exited at once; trading phases now
+  wait up to 240 s for the lock, dispatch holds a keep-awake, a busy exit is an ERROR. (2) Mornings ran 09:12-09:20
+  against the 09:25 cutoff: when the dispatch gate reports the billing block, the 08:06 ET tick runs the morning
+  phase locally at once (`windows(..., early=True)`: act from 08:05; the cutoff is unchanged). (3) The same tick
+  (outside 08:30-17:00 ET) runs `recheck`, so a self-test hold is released before the open.
+
 - 2026-12-20: **All 7 stock slots were on a DEGRADE hold 12-17..12-18** (found by the December post-mortem, not by any
   alert). The Mac's evening self-test (`pytest -q` serial, 15-min limit) exited 124 on 12-16/17/18 while the Mac
   slept lid-closed; "failed tests unknown" = trading-critical = no orders. slot9 shows `held`; the others had
@@ -181,11 +188,6 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
   DEV @10 bps, rerun diff 0). Trades from the first verified release carrying it (no rush; expected the 12-01 08:05 UTC
   release). Fallback: if that release fails its checks, slot2 keeps stmom via `last-green`. Not in the forward exam;
   exam and slot-checkpoint preregs unchanged (both already list slot2 as flagship SB-3).
-
-- 2026-11-29: Weekly review 11-27 (catch-up, [review](research/reviews/weekly_2026-11-27.md)): 6 LOG alerts, no code bug;
-  `release_stuck` = budget RED (no release since 11-19; first chance the 12-01 ~08:05 UTC December release, before the
-  12:50 run). SB-3 checklist item 1: virtual record sound (no errors, turnover 0.73 < core_growth 0.86, de-levered);
-  slot5 3x fills sound mechanically (caveats: EFO wide quotes, provisional A1 TE 2.47%). 8 A5 fills explained.
 
 Newest first, one line each; the full text is behind each [full] link. 2026-11-01 decisions: rolled to [Nov 2026][h11] on 2026-11-14.
 
