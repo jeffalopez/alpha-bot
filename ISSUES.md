@@ -29,6 +29,7 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
   `scripts/local_release.sh` runs release.yml's checks on the Mac (clean origin/main, ruff, full suite, every dry
   run) and the same `promote_release.sh` (records named `-run9<yymmddHHMM>`). Same gate, other machine: no check
   loosened. Needs Jeff only for money: a spending limit, or wait for the reset.
+  (Slip: b3adaf01 was pushed with 2 doc-listing tests red, a chained command; fixed in the next commit. Lesson L2.)
 
 - 2026-12-15: **Pre-merge check** `.github/workflows/branch-check.yml`: ruff + full suite on every code push to a
   non-main branch (push trigger only; no secrets; budget class `manual`, ~6-8 min). A broken PR now shows red and

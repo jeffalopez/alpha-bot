@@ -219,6 +219,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `ops/budget.py` | GitHub Actions minute-budget guard (2,000 min/month), surplus planner, `ops/budget.json`. |
 | `ops/fallback.py` | Local fallback runner on Jeff's Mac: `dispatch` first asks GitHub (workflow_dispatch) to run a job whose cron didn't fire; `run` runs it locally only when GitHub's run left no trace by the deadline. |
 | `ops/cloud_dispatch.py` | The same dispatch check from a cloud routine (`GH_TOKEN` only, no Mac/`gh`/Alpaca): `fallback.dispatch_phase` + stateless `github_runs_gate`; `--phase release` (budget-gated); `--check-token`. |
+| `ops/gh_block.py` | `actions_blocked`: the newest completed run was refused for billing (failed, no steps, billing annotation) → `github_runs_gate` reports the phase covered, so nobody dispatches into a blocked account; unknown is never blocked; ends by itself. CLI exit 0 = blocked. |
 | `ops/merge_scores.py` | `fallback merge-scores`: merges a valid score-only AI-routine PR (one dated score file + inbox line; no fork/conflict); opens the PR for a valid pushed score branch that has none. |
 | `ops/golive.py` | Read-only GO_LIVE Part B gates G1–G9 per candidate (slot1/8/5) from repo + paper-reports (`ls-tree`/`show`; hook `golive_verdict`). Enables nothing. Not stdlib-only. |
 | `ops/release.py` | Release pointer: which commit trading runs (`last-green` if recorded green, else newest record). |

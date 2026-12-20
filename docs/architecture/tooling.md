@@ -20,6 +20,7 @@ Versions are locked with hashes in `requirements.txt` (runtime) and `requirement
 | `scripts/prune_issues.py` | Self-pruning ISSUES.md (`.githooks/pre-commit`): `[x]` items, Done > 7 d, Decisions > 30 d, then oldest to 31k chars → `docs/history/`. |
 | `scripts/setup.sh` | Points `core.hooksPath` at `.githooks` (once per clone). |
 | `scripts/promote_release.sh` | release.yml's tag-only promote: green record + `last-green` in one atomic push. |
+| `scripts/local_release.sh` | Verified release from the Mac when Actions can't run release.yml: clean origin/main, ruff, full suite, every dry run, then `scripts/promote_release.sh` (`--check`, `--only-when-blocked`). |
 | `scripts/rollback_release.sh` | Move `last-green` back to a commit that has a green release record (refuses others). |
 | `scripts/pip_install.sh` | The one install step of every workflow job: the hash-locked deps, then the project with `--no-deps`. |
 | `scripts/lock_deps.sh` | Regenerates both lock files from `pyproject.toml` (a dependency bump = a normal PR through release). |

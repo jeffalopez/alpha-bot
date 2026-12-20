@@ -201,8 +201,7 @@ order path goes through `ExecutionBroker`.
 | `ops/budget.py` | Actions minute-budget guard and surplus planner. |
 | `ops/fallback.py` | Mac launchd fallback runner (dispatch first, then run locally). |
 | `ops/cloud_dispatch.py` | The dispatch check from a cloud routine. |
-| `ops/gh_block.py` | Detects GitHub refusing to start jobs (billing block); the dispatch gate then stops dispatching. |
-| `scripts/local_release.sh` | Verified release from the Mac (ruff, tests, all dry runs, then `promote_release.sh`) when Actions can't run release.yml. |
+| `ops/gh_block.py` | Detects GitHub refusing to start jobs (billing block): no dispatch, Mac release. |
 | `ops/merge_scores.py` | Merges valid score-only routine PRs. |
 | `ops/golive.py` | Read-only GO_LIVE gates G1–G9. |
 | `ops/release.py` | Release pointer (`last-green`). |
