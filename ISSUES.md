@@ -157,17 +157,6 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
   vehicle set for live sizes where EFO/TYD block it. Cost ≈ 1–3 s/day in the virtual job (dry run: 5 s CPU for 20
   sessions incl. a 1400-day warm-up); no orders, no slot change, no data/LLM spend.
 
-- 2026-11-30: **Trading-path review (independent, changes since 11-17)**: 3 fixes, all tighten or are report-only
-  (`tests/test_review_trading_path_2026_11.py`, trading-critical). R1 live `_final_order_checks` now counts buy
-  orders already open at the broker against cash (never borrow; it compared new legs with the full cash). R2
-  `alpaca_live.config_problems` halts when the account record lacks `status` / `multiplier` (was read as ACTIVE / 1).
-  R3 `last_equity == 0` (funded after the last close): paper_return uses the broker equity like the start does, and no
-  0 enters `equity_log`. Reviewed without findings: `decision_marks`, `previous_strategy_holdings` (+ repair/12-01
-  rebalance carry the switch's limit), live locks, breaker, order paging, account pin, `StateUnreadable`, lease
-  re-sync, monitor/release step-scoped keys, fail-soft archive/event-log steps, merge-scores orphan PRs. slot2's
-  11-30 switch behaved as designed: 76 OPG sells + 6 buys clipped to $40k cash (never borrow), turnover 194.9% ≤
-  200.9%; post-open pass sold 73, bought $525k from filled sells; the rest is the 12-01 repair under the carried limit.
-
 Newest first, one line each; the full text is behind each [full] link. 2026-11-01 decisions: rolled to [Nov 2026][h11] on 2026-11-14.
 
 ## 🙋 Needs Jeff (decisions Claude can't make)
@@ -225,11 +214,6 @@ his terms are recorded in Decisions 2026-11-19 (start $1k, add by proof, leverag
 
 ### Forward exam and go-live
 
-- [ ] **Mon 2026-12-14: confirm the after-close monitor and the 23/5 bar guard now run** (fixes 2026-12-13): the Mac
-  dispatcher should dispatch monitor.yml at ~18:00 ET, and `paper-reports` should then hold `reports/monitor/<slot>/bar_guard.csv`
-  (rows for the session, all `ok`). Any `daily_bar_23x5` alert saying SYSTEMATIC → set `ALPHA_BOT_DAILY_OPEN_SOURCE=regular`,
-  log a Decision, and patch the lab's `auction_bars` too. Local re-run 12-13: 12-07/12-10/12-11 all `ok` 0.0 bp.
-
 - [ ] **Weekly maintenance review: slot checkpoints.** Run `PYTHONPATH=src .venv/bin/python scripts/slot_checkpoints.py`
   (read-only); copy each slot's "verdict if today" into the weekly review. Act only on a checkpoint verdict, at the next
   month-end rebalance (prereg §7), logged in Decisions. First: 2027-02-03.
@@ -266,11 +250,18 @@ his terms are recorded in Decisions 2026-11-19 (start $1k, add by proof, leverag
     (b) the circuit breaker reads a deposit > 2% or a withdrawal as a loss: net account activities (CSD/CSW/JNLC).
   - **One "session not traded" check per slot** at 09:30 and 16:05 ET: `late_run` and `missed_afternoon_run` are LOG
     while `missed_run` is HALT_SAFE, though all mean no orders; a hold that makes a run a no-op counts too.
-  - **Record gaps**: `equity_log` has no 12-10 row (all 7 slots) and no 11-30 row (slots 3, 6); the weekly report
+  - **Record gaps**: `equity_log` has no 12-10 row (all 7 slots) and no 11-30 row (slots 3, 6). **Blocks the exam:**
+    `forward_exam` refuses a verdict when a window session lacks paper equity (slots 1/5/8 miss 12-10). Cause:
+    `LiveEngine._performance` logs the prior close only when a run gets that far (12-11 was untraded). Backfill from
+    Alpaca's portfolio history (+ log any session a run skipped) before 2027-05-05. The weekly report
     mixes adjusted figures ending 12-14 with a table through 12-17; DASHBOARD.md stale since 11-17; virtual
     `core_growth` vs the engine sim differ 55 bp on 11-09 with identical weights (UPRO/EFO pricing?).
   - **Paper has no opening auction** (639 of 661 whole-share OPG orders expired): benchmark paper tracking against
     the ~09:45 price so that artifact stops masking real shortfall.
+  - **G5 forward archives stop on Mac-only days** (weekly review 12-20): borrow fees, FINRA short volume, Form 144,
+    ETF shares and options snapshots are monitor.yml-only steps; nothing after 12-15 during the billing block, and
+    borrow-fee/options snapshots can't be re-fetched. Add them to the fallback's evening phase (fail-soft, capped,
+    slot4 data key for options/events only, as in the workflow); FINRA/Form 144 days can be backfilled.
   - Smaller: monthly "GitHub off" rehearsal (L5); cache + retry the Alpaca calendar call (failed 3× on 12-04);
     a dedicated fine-grained token for the fallback (12-16 `gh auth token` hiccup); rotate `logs/fallback*.log`;
     slot3's 12-01 abort (turnover 29.9% > 25% ops guard on a normal monthly rebalance).
@@ -339,6 +330,11 @@ guard's read-only `ACCOUNT_ACTIONS_TOKEN` as a broker key. Tests now exclude it 
 step env in `alpha_bot.ops.budget` steps only (`test_account_actions_token_reaches_only_the_budget_guard`).
 2026-12-14: Jeff wants nothing to set up, so the token is optional: without it the guard assumes the other repos use
 500 min a month (`BUDGET_OTHER_REPOS_MINUTES`), spread over the month, and no longer caps the tier at AMBER.
+2026-12-20: regular Sunday weekly review ([review](research/reviews/weekly_2026-12-20.md)): the 12-16..12-18
+self-test holds were cleared by today's recheck; the release alerts clear with today's local release (`d543215`); the
+other 8 alerts are LOG and classified (b)/(c), no threshold loosened; no open score PRs; no journal entry due. The
+12-14 check is closed: `bar_guard.csv` has rows for 12-15..12-18, all `ok`. New gaps logged in the backlog: the
+exam's 12-10 equity hole and the forward archives on Mac-only days.
 
 [h10]: ./docs/history/done-2026-10.md
 [h11]: ./docs/history/done-2026-11.md
