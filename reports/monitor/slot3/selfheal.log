@@ -15,3 +15,5 @@
 2026-12-14T16:52:10-05:00 slot3/quality_core alert_resolve: engine_alerts [LOG] clean for 1 consecutive check(s) run=49400882483
 2026-12-16T18:24:32-05:00 slot3/quality_core alert_open: selftest_tests [DEGRADE] offline pytest exited 124; failed tests unknown (no FAILED/ERROR ids passed), so treated as trading-critical
 2026-12-16T18:24:32-05:00 slot3/quality_core set_DEGRADE: selftest_tests
+2026-12-20T15:45:19-05:00 slot3/quality_core alert_resolve: selftest_tests [DEGRADE] clean for 1 consecutive check(s)
+2026-12-20T15:45:19-05:00 slot3/quality_core clear_DEGRADE: trigger cleared; trading resumes next run
