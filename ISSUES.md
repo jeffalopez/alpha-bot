@@ -22,6 +22,12 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 
 ## 📌 Decisions made
 
+- 2026-12-20: Weekly research scout (focus 3: data/broker/regulation/costs; 7 items, primary sources read): FINRA keeps
+  TAF at 2026 rates through 2028 (A) while `paper_adjust.TAF_2027` assumes the 2029 rate from 2027-01-01; CAT 2027-1 and
+  Section 31 unchanged in effect (A); Alpaca's own Rule 605 data: S&P 500 market orders ≈ 1–1.6 bp/side live (B: our
+  5 bp floor is conservative); no Alpaca API change breaks us (A); fredgraph CSV bot-blocked (B); 10-S still proposed
+  (C). No drafts (no return hypotheses). → research/topics/leverage-costs-taxes.md.
+
 - 2026-12-20: The Mac release gate refused a release (2 red tests): the dispatch tick's new `recheck` ran only
   after 17:00 ET, so the tests passed by day and failed by night. Now fail-soft, no second code update, and tested
   with the clock pinned both ways (lesson L7: a time-of-day branch needs a test on each side of it).
@@ -145,17 +151,6 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
   minimum with a note (regression test; could not happen at today's $25 min_notional). Note 2 (cosmetic `clipped`
   flag with no buys) left as is: no behaviour impact.
 
-- 2026-11-30: **Thorough property/stress hunt** (no code bug found, tests only): whole suite under
-  `HYPOTHESIS_PROFILE=thorough` + seeds 1–10 + serial / reversed-module / loadfile orders all green. Added
-  `tests/property/test_prop_{strategies,postopen,gates}.py` (44 price-only strategies; morning → auction → post-open
-  money invariants; never-borrow clip; simulator equity identity; SPA/PBO/speed-limit/bootstrap determinism);
-  `test_prop_postopen` joins `selftest.TRADING_CRITICAL`. Two edge notes under *Needs Claude review*, neither
-  reachable with production settings, so code left as is.
-
-- 2026-11-30: **Breaker R4 decided**: on a live account's first funded session (no after-close history AND broker
-  last_equity 0/missing) the circuit breaker is skipped as not evaluable (report note), never tripped; with any history
-  a 0 equity still trips. `circuit_breaker.first_funded_session` + test.
-
 Newest first, one line each; the full text is behind each [full] link. 2026-11-01 decisions: rolled to [Nov 2026][h11] on 2026-11-14.
 
 ## 🙋 Needs Jeff (decisions Claude can't make)
@@ -278,6 +273,12 @@ his terms are recorded in Decisions 2026-11-19 (start $1k, add by proof, leverag
 - [ ] **(2026-12-13 scout #2) B1 downside-vol estimator: read Wang-Yan (JBF 2021) first** ([note](research/topics/beat-spy-levers-2026-11.md#5-weekly-research-scout-2026-12-13-2-focus-risk--allocation--trend--vol-targeting--leveraged-etfs)):
       grade C until the PDF's market-factor, real-time and cost results are read (cloud session couldn't reach it).
       If B: draft `w = min(1, σ*/σ̂⁻_20d)` as a new candidate (DEV only); never edit slot1's running B1.
+- [ ] **(2026-12-20 scout) Cost/data fixes, small** ([note](research/topics/leverage-costs-taxes.md#weekly-research-scout-2026-12-20-focus-data-broker-regulation-costs)):
+      (a) **before 2027-01-02**: `monitor/paper_adjust.py` TAF = 2026 rates for 2027–28, $0.000232/$11.61 from 2029
+      (SR-FINRA-2026-020) + test; (b) `longhist.Downloader.fred` keyless CSV is Akamai-blocked: keyed FRED API first
+      (as `riskfree.py`), CSV last; (c) the equity-log backfill must use portfolio history `start`/`end` +
+      `intraday_reporting` (old params removed 2027-05-31); (d) archive Alpaca's monthly Rule 605 summary CSV
+      (`APCA*.csv`) as a live-cost reference for the GO_LIVE shadow test.
 ### Lower priority
 
 Everything else open (audits, data quality, tax, scaling, budget, ops chores, exploration leads): [docs/BACKLOG_LATER.md](docs/BACKLOG_LATER.md). Pull an item back here when it becomes the next thing to do.
