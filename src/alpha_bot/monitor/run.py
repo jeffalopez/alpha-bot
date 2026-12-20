@@ -440,7 +440,7 @@ def run_monitor(cfg: MonitorConfig, broker=None, data=None, yahoo=None) -> dict[
     weekly_text = None
     if cfg.weekly == "force" or (cfg.weekly == "auto" and today.weekday() == 4):
         if acct is not None and positions is not None:
-            hold = {s: p.market_value for s, p in positions.items()}
+            hold = {s: p.market_value or 0.0 for s, p in positions.items()}    # display only (weekly digest)
             cash, eq_total, asof = acct.cash, acct.equity, f"{today}, after the close (from the broker)"
         else:
             r = rec.latest_report() or {}

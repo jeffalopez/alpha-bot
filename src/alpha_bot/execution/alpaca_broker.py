@@ -229,7 +229,8 @@ class AlpacaBroker:
 
     def get_positions(self) -> dict[str, Position]:
         rows = self._call("get_positions", self.client.get_all_positions)
-        return {p["symbol"]: Position(p["symbol"], float(p["qty"]), float(p["market_value"])) for p in rows}
+        # `market_value` is null for a position the broker can't mark (delisted / halted): None, never a crash or 0
+        return {p["symbol"]: Position(p["symbol"], float(p["qty"]), _f(p.get("market_value"))) for p in rows}
 
     @staticmethod
     def build_request(order: OrderRequest):

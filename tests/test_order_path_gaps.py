@@ -443,3 +443,29 @@ def test_kill_switch_dry_run_never_cancels(world, tmp_path, monkeypatch):
     monkeypatch.setenv("ALPHA_BOT_KILL_SWITCH", "halt")
     rep = sim.run(D1, at=time(8, 0), execute=False)
     assert rep["status"] == "noop" and len(_open(sim)) == n_open
+
+
+def test_position_with_a_null_market_value_parses_as_unmarked():
+    """Bug B: alpaca-py types `market_value` Optional (a delisted / halted name has no mark); `float(None)` crashed
+    every run of the slot. It parses as None ("no mark"), never as 0."""
+    b = _broker()
+    b.client.get_all_positions = lambda: [{"symbol": "DEAD", "qty": "10", "market_value": None},
+                                          {"symbol": "GONE", "qty": "2"},
+                                          {"symbol": "SPY", "qty": "1", "market_value": "500"}]
+    p = b.get_positions()
+    assert p["DEAD"].qty == 10 and p["DEAD"].market_value is None and p["GONE"].market_value is None
+    assert p["SPY"].market_value == 500
+
+
+def test_monitor_reads_an_unmarked_position_without_crashing():
+    from alpha_bot.core.types import Account, Position
+    from alpha_bot.monitor.drift import current_weights
+    from alpha_bot.monitor.heartbeat import equity_findings
+
+    acct = Account(equity=1000.0, cash=100.0, buying_power=100.0, last_equity=1000.0)
+    pos = {"DEAD": Position("DEAD", 10, None), "SPY": Position("SPY", 1, 500.0)}
+    assert equity_findings(acct, pos, {"SPY": 0.0, "DEAD": 0.0}) == []     # unmarked = its return is unknown
+    big = Account(equity=1000.0, cash=100.0, buying_power=100.0, last_equity=500.0)
+    assert [f.check for f in equity_findings(big, pos, {"SPY": 0.0, "DEAD": 0.0})] == ["equity_sanity"]
+    w, cash_w, src = current_weights(None, acct, pos)
+    assert w == {"SPY": 0.5} and cash_w == 0.1 and src == "broker"

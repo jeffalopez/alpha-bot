@@ -24,7 +24,7 @@ class Side(StrEnum):
 class Position:
     symbol: str
     qty: float
-    market_value: float
+    market_value: float | None    # None: the broker has no mark (a delisted / halted name); never read it as 0
 
 
 @dataclass(frozen=True)

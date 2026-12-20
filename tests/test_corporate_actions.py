@@ -183,6 +183,37 @@ def test_dead_position_frozen_alerted_once_rest_of_slot_trades(world, tmp_path):
     assert not any("AAA: held but" in a for a in rep["alerts"]), "alerted once, not every run"
 
 
+def _dead_unmarked(world, tmp_path, **cfg):  # noqa: F811
+    """AAA is held, dead (inactive asset) and the broker reports no market value for it (alpaca: null)."""
+    sim = _sim(world, tmp_path)
+    sim.cfg_kw.update(cfg)
+    sim.broker.assets = {"AAA": AssetInfo("AAA", False, False, "AAA Inc", "inactive"),
+                         "BBB": AssetInfo("BBB", True, True, "BBB Inc"), "SPY": AssetInfo("SPY", True, True, "SPY ETF")}
+    sim.broker.cash += 80_000                                # BBB is under target even with AAA counted as $0
+    real = sim.broker.get_positions
+    sim.broker.get_positions = lambda: {s: Position(s, p.qty, None if s == "AAA" else p.market_value)
+                                        for s, p in real().items()}
+    return sim
+
+
+def test_unmarked_dead_position_does_not_crash_the_run(world, tmp_path):  # noqa: F811
+    sim = _dead_unmarked(world, tmp_path)
+    rep = sim.run(EX)
+    assert rep["status"] == "ok", rep.get("error") or rep["checks"]
+    assert _qty(rep, "AAA", "buy") == 0 and _qty(rep, "AAA", "sell") == 0 and _qty(rep, "BBB", "buy") > 0
+
+
+def test_unmarked_position_under_a_capital_cap_holds_new_buys(world, tmp_path):  # noqa: F811
+    """A capital cap can't be evaluated when a held position has no value (no usable close, no broker mark): it
+    counted as $0, so the capped equity was understated by exactly that position. Fail closed: no buys."""
+    sim = _dead_unmarked(world, tmp_path, capital_cap=150_000.0)
+    n = len(sim.broker.submitted)
+    rep = sim.run(EX)
+    assert rep["status"] == "aborted", rep.get("error") or rep["checks"]
+    bad = [c for c in rep["checks"] if c["name"] == "capital_cap_unmarked"]
+    assert bad and "AAA" in bad[0]["detail"] and len(sim.broker.submitted) == n
+
+
 def test_asset_rejection_skips_only_that_symbol(world, tmp_path):  # noqa: F811
     sim = _sim(world, tmp_path)
     sim.broker.cash += 30_000

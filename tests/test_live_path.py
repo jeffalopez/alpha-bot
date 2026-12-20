@@ -469,6 +469,20 @@ def test_per_order_gate(tmp_path):
     assert len(eng.report["live_gate_refused"]) == 6 and len(fb.submitted) == 2
 
 
+def test_per_order_gate_fails_closed_when_a_held_position_has_no_mark(tmp_path):
+    """Review 2026-12-20 (bug B): a held position without a broker mark can't be counted as $0 in the post-open
+    capital-cap check; the buy is refused with the reason (sells still go)."""
+    from alpha_bot.core.types import Position
+
+    eng, fb = _engine(tmp_path, cash=1000.0, positions={"SPY": 1.0})
+    eng.report["phase"] = "postopen"
+    fb.get_positions = lambda: {"SPY": Position("SPY", 1.0, None)}
+    out = eng._submit(OrderRequest("BIL", 1, Side.BUY, "day", "L-1-BIL-bw", "limit", 91.0))
+    assert out.startswith("error: live pre-trade gate refused") and "no market value" in out and "SPY" in out
+    assert fb.submitted == []
+    assert eng._submit(OrderRequest("SPY", 1, Side.SELL, "day", "L-1-SPY-sw", "limit", 495.0)) == "submitted"
+
+
 # ---------------------------------------------------------------------- circuit breaker
 def test_breaker_evaluate_units():
     pos, px = {"SPY": 2.0}, {"SPY": 100.0}

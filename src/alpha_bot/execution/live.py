@@ -424,6 +424,20 @@ def decision_marks(positions: dict[str, float], prices: dict[str, float], broker
     return out
 
 
+def unvalued_positions(positions: dict[str, float], prices: dict[str, float], broker_marks: dict[str, float],
+                       keep: set[str]) -> list[str]:
+    """Held symbols `decision_marks` values at 0 for want of any price: no usable close (or kept on the broker's
+    mark) and no finite broker mark (Alpaca reports a null market value for a delisted / halted name)."""
+    out = []
+    for s, q in positions.items():
+        px, mark = prices.get(s), broker_marks.get(s)
+        has_mark = mark is not None and math.isfinite(float(mark))
+        has_close = s not in keep and px is not None and math.isfinite(px) and px > 0
+        if abs(q) > 1e-12 and not has_mark and not has_close:
+            out.append(s)
+    return sorted(out)
+
+
 # ====================================================================== strategy adapters
 @dataclass
 class Decision:
@@ -1002,6 +1016,16 @@ class LiveEngine:
             rep["notes"].append(f"raise_cash: cash {acct.cash:,.2f} < 0; selling "
                                 f"{[(o.symbol, o.qty) for o in plan.orders]} to restore it (allowed even under a "
                                 f"monitor hold); the target trade resumes as a repair")
+        unvalued = getattr(self, "_unvalued", None) or []
+        if (cfg.capital_cap is not None and unvalued and reason not in ("kill_switch_flatten", "raise_cash")
+                and any(o.side is Side.BUY for o in plan.orders)):
+            # a position with no close and no broker mark counts as $0 above, which understates what is deployed
+            # by exactly that position: the cap can't be evaluated, so no new buys (fail closed, review 2026-12-20)
+            self.checks.add(Check("capital_cap_unmarked", False, "abort",
+                                  f"held {unvalued} have no usable price or broker market value: capital_cap "
+                                  f"${cfg.capital_cap:,.2f} can't be evaluated, new buys are held"))
+            rep["status"] = "aborted"
+            return self._finish(state, spath, rep, complete=False)
         gross_now = sum(abs(q) * prices.get(s, 0.0) for s, q in positions.items()) / equity
         boot = sum(approved.values()) if reason in ("bootstrap", "strategy_switch") else (
             gross_now if reason == "kill_switch_flatten" else None)
@@ -1303,8 +1327,9 @@ class LiveEngine:
             rep["notes"] += [f"corporate actions: {n}" for n in ca.settle(ledger, positions, caught_up)]
         owed = dict((ledger or {}).get("owed") or {}) if paper else {}
         # holdings at the decision close (one price time); the broker's mark only where the close can't be used
-        self._plan_marks = decision_marks(positions, prices, getattr(self, "_marks", None) or {},
-                                          set(dead) | ex_today | set(self.checks.frozen))
+        keep = set(dead) | ex_today | set(self.checks.frozen)
+        self._plan_marks = decision_marks(positions, prices, getattr(self, "_marks", None) or {}, keep)
+        self._unvalued = unvalued_positions(positions, prices, getattr(self, "_marks", None) or {}, keep)
         if flatten:     # an emergency sells what the broker holds (dead positions stay frozen)
             view = ca.View(dict(positions))
         else:

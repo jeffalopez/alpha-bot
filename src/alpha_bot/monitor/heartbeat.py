@@ -212,8 +212,9 @@ def equity_findings(acct, positions: dict[str, Any], day_returns: dict[str, floa
     r = eq / last - 1
     ev["equity_return"] = r
     if day_returns is not None:
-        w = {s: p.market_value / eq for s, p in positions.items()}
-        missing = [s for s in w if s not in day_returns]
+        # no broker mark (a delisted / halted name): its weight is unknown, like a missing return
+        w = {s: p.market_value / eq for s, p in positions.items() if p.market_value is not None}
+        missing = [s for s in positions if s not in w or s not in day_returns]
         if not missing:
             expl = sum(w[s] * day_returns[s] for s in w)
             if timing:

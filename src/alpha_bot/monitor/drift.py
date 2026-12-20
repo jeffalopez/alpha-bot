@@ -136,8 +136,9 @@ def current_weights(rec: PaperRecords, acct=None, positions: dict | None = None
                     ) -> tuple[dict[str, float] | None, float | None, str]:
     """Holdings weights and cash weight, from the broker (post-close) or the latest report."""
     if acct is not None and positions is not None and acct.equity:
-        return ({s: p.market_value / acct.equity for s, p in positions.items()}, acct.cash / acct.equity,
-                "broker")
+        # a position the broker can't mark (delisted / halted) has no weight to compare (LOG-only findings)
+        return ({s: p.market_value / acct.equity for s, p in positions.items() if p.market_value is not None},
+                acct.cash / acct.equity, "broker")
     r = rec.latest_report()
     if not r or not r.get("account") or r.get("positions") is None:
         return None, None, "none"

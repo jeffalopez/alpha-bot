@@ -243,7 +243,11 @@ class LiveModeEngine(LiveEngine):
         if need > avail + 0.01:
             return f"buy reserves ${need:,.2f} > available ${avail:,.2f} (never borrow)"
         if self.report.get("phase") == "postopen":
-            mv = sum(p.market_value for p in pos.values())
+            unmarked = sorted(s for s, p in pos.items() if abs(p.qty) > 1e-12 and not (
+                p.market_value is not None and math.isfinite(p.market_value)))
+            if unmarked:    # a missing mark is not $0: the cap can't be evaluated, so no buy (fail closed)
+                return f"held {unmarked} have no market value at the broker: capital_cap can't be checked"
+            mv = sum(p.market_value for p in pos.values() if p.market_value is not None)
             open_sells = sum((o.qty - o.filled_qty) * (o.limit_price or 0.0) for o in open_orders if o.side == "sell")
             post = mv + open_buys + need - open_sells
             cap = self.auth.file.capital_cap
