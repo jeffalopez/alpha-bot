@@ -42,3 +42,6 @@ can win by luck. Only a process grade changes how we decide.
 - **L6 (12-14..12-20):** one external dependency must not be able to freeze releases: a red PR merge, a billing
   block, then a FRED 403 each did. Applied: branch-check, the Mac release path, the Cboe fallback for VIX.
 
+- **L7 (2026-12-20, own slip):** code that branches on the time of day needs a test on each side of the branch
+  with the clock pinned. The dispatch tick's off-hours `recheck` passed every daytime test run and failed after
+  17:00 ET; the Mac release gate caught it before it traded.

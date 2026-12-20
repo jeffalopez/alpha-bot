@@ -22,6 +22,10 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 
 ## 📌 Decisions made
 
+- 2026-12-20: The Mac release gate refused a release (2 red tests): the dispatch tick's new `recheck` ran only
+  after 17:00 ET, so the tests passed by day and failed by night. Now fail-soft, no second code update, and tested
+  with the clock pinned both ways (lesson L7: a time-of-day branch needs a test on each side of it).
+
 - 2026-12-20: **Four order-path bugs fixed** (independent review; tests first; thorough property run 209 green, suite
   2,937). (A) A kill switch set after the morning's submission was never read ("already ran today") and the resting
   opening orders filled: it is now read before every no-op and, before the open, cancels this slot + strategy +
@@ -151,23 +155,6 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 - 2026-11-30: **Breaker R4 decided**: on a live account's first funded session (no after-close history AND broker
   last_equity 0/missing) the circuit breaker is skipped as not evaluable (report note), never tripped; with any history
   a 0 equity still trips. `circuit_breaker.first_funded_session` + test.
-
-- 2026-11-30: **FWD-TURN registered** (Claude; [prereg](research/prereg/fwd_turn_2026-11.md) committed before any code or
-  data run; draft deleted): virtual `fwd_turn_core` = `core_portfolio` with only the trend sleeve's on/off rule swapped
-  for the long-only Goulding-Harvey-Mazzoleni dynamic speed (`strategies/rq_core_turn.py`). Formula signs verified on
-  the rendered equations of the authors' WP (Prop. 5, eqs. 22–23) + own derivation; the FAJ 2023 eq. 9 "1 −" is a
-  misprint. Mixing weights estimated once on ≤ 2022-12-31 longhist data (`scripts/fwd_turn_alpha.py` →
-  `research/prereg/fwd_turn_alpha.json`, a prereg artifact, no trial row), frozen in the config. Day 0 = 2026-12-31
-  close; looks at sessions 252 (KILL only) and 504 (PASS: NW t ≥ 1.28, DD ≤ core's, fresh audit). Golden test pins
-  every running ETF ledger/paper slot byte-identical. No orders, no slot change, no spend.
-
-- 2026-11-30: **FWD-LEAN registered** (Claude; [prereg](research/prereg/fwd_lean_2026-11.md), committed before the ledger;
-  draft deleted): virtual `fwd_lean_sb3` = `sb3_superbot`'s exact spec with only `funds` = UPRO ×3, TMF ×3, UGL ×2 (EFA,
-  IEF held 1×; EFO, TYD dropped). Zero new code (`CoreGrowth` `funds` param). Day 0 = the 2026-12-31 close (first fill
-  2027-01-04 open); looks at sessions 252 (KILL only, ≈ 2028-01) and 504 (verdict, ≈ 2029-01): non-inferiority vs SB-3
-  (NW t vs a −1.0 pp/yr margin ≥ 1.28), cap share ≤ 15%, DD ≤ SB-3's + 2 pp, fresh audit. A PASS only sets SB-3's
-  vehicle set for live sizes where EFO/TYD block it. Cost ≈ 1–3 s/day in the virtual job (dry run: 5 s CPU for 20
-  sessions incl. a 1400-day warm-up); no orders, no slot change, no data/LLM spend.
 
 Newest first, one line each; the full text is behind each [full] link. 2026-11-01 decisions: rolled to [Nov 2026][h11] on 2026-11-14.
 

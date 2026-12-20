@@ -1812,6 +1812,11 @@ def self_update(argv: list[str]) -> None:
         _reexec_self()
 
 
+def _off_hours(et: datetime) -> bool:
+    """Outside 08:30-17:00 ET: when the dispatch tick may also run `recheck` (it holds the lock for minutes)."""
+    return et.time() < time(8, 30) or et.time() >= time(17, 0)
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     self_update(argv)
@@ -1844,11 +1849,13 @@ def main(argv: list[str] | None = None) -> int:
         if not dry:
             keep_awake()             # a dispatch frozen by sleep while holding the lock cost 12-18's afternoon runs
         res = Fallback(paths, a.phase or "", dry_run=dry, now=now).dispatch()
-        et = (now or datetime.now(NY)).astimezone(NY)
-        if not dry and not a.phase and (et.time() < time(8, 30) or et.time() >= time(17, 0)):
+        if not dry and not a.phase and _off_hours((now or datetime.now(NY)).astimezone(NY)):
             # outside trading hours only (it holds the lock for the self-test's minutes): a self-test hold is
             # released at the 08:06 ET tick, before the morning run, not at the next evening's monitor
-            Fallback(paths, "evening").recheck()
+            try:
+                Fallback(paths, "evening", update_code=False).recheck()     # the dispatch above already updated
+            except Exception as e:  # noqa: BLE001 - a side step: it must never break the dispatch command
+                log.warning("dispatch: recheck failed (%s: %s); carrying on", type(e).__name__, e)
         if not dry and any(d.get("phase") == "morning" and BLOCK_MARK in d.get("result", "")
                            for d in res.get("dispatches", [])):
             # GitHub won't run the morning (billing block): run it here now, with the whole window ahead

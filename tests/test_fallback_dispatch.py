@@ -509,6 +509,29 @@ def test_self_update_unchanged_or_failing_carries_on(monkeypatch, tmp_path):
     assert calls == {"update": 1, "reexec": 0}                              # fail safe: the existing code runs
 
 
+@pytest.mark.parametrize("off_hours", [True, False])
+def test_dispatch_tick_rechecks_only_off_hours_and_a_failing_recheck_never_breaks_it(monkeypatch, tmp_path,
+                                                                                      off_hours):
+    """2026-12-20: the tick's `recheck` ran (and crashed) only after 17:00 ET, so two tests passed by day and failed
+    by night. Whatever the clock: it runs only off hours, without a second code update, and can't fail the tick."""
+    calls = _self_update_env(monkeypatch, tmp_path, changed=False)
+    seen = []
+
+    def recheck(self):
+        seen.append(self.update_code)
+        raise RuntimeError("recheck blew up")
+    monkeypatch.setattr(fb, "_off_hours", lambda et: off_hours)
+    monkeypatch.setattr(fb.Fallback, "recheck", recheck)
+    assert fb.main(["dispatch", "--home", str(tmp_path), "--log-file", str(tmp_path / "l.log")]) == 0
+    assert seen == ([False] if off_hours else []) and calls["update"] == 1
+
+
+def test_off_hours_is_outside_0830_to_1700_et():
+    d = date(2026, 12, 21)
+    assert [fb._off_hours(datetime.combine(d, t, NY)) for t in (time(8, 6), time(8, 30), time(16, 59), time(17, 46))] \
+        == [True, False, False, True]
+
+
 @pytest.mark.parametrize("extra,env", [(["--dry-run"], False), (["--as-of", "2026-11-02T09:00"], False),
                                        ([], True)])
 def test_self_update_skipped_on_dry_run_and_after_a_reexec(monkeypatch, tmp_path, extra, env):
