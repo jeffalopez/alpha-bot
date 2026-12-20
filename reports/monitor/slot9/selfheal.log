@@ -6,3 +6,5 @@
 2026-11-03T16:48:43-05:00 slot9/buy_and_hold alert_resolve: bp_clipped [LOG] clean for 1 consecutive check(s) run=41724770401
 2026-12-16T18:30:40-05:00 slot9/buy_and_hold alert_open: selftest_tests [DEGRADE] offline pytest exited 124; failed tests unknown (no FAILED/ERROR ids passed), so treated as trading-critical
 2026-12-16T18:30:40-05:00 slot9/buy_and_hold set_DEGRADE: selftest_tests
+2026-12-20T15:45:40-05:00 slot9/buy_and_hold alert_resolve: selftest_tests [DEGRADE] clean for 1 consecutive check(s)
+2026-12-20T15:45:40-05:00 slot9/buy_and_hold clear_DEGRADE: trigger cleared; trading resumes next run
