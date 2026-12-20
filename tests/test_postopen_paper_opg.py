@@ -368,3 +368,33 @@ def test_buys_scaled_to_cash_without_a_limit_clip_still_leave_the_trade_for_repa
     sim.broker.set_close(sim.close_of(D1))
     rep = sim.run(D2, AM, execute=False)
     assert rep["trade_reason"] == "repair" and "AAA" in {o["symbol"] for o in rep["orders"] if o["side"] == "buy"}
+
+
+def test_one_rejected_postopen_order_does_not_block_the_pass_and_is_retried(world, tmp_path):  # noqa: F811
+    """Review 2026-12-20 (bug C): a 422 about ONE post-open order stopped the legs after it. The others now go out;
+    the pass still ends as an error ("submitting"), so the next run retries that leg once, with no duplicates."""
+    from alpha_bot.execution.base import BrokerError
+
+    sim = _paper(world, tmp_path)
+    sim.run(OCT20, AM)
+    _auction(sim, OCT20)
+    plan = sim.run(OCT20, PO, execute=False)
+    bad = plan["orders"][0]["symbol"]                    # the first leg of the pass
+    real, on = sim.broker.submit_order, [True]
+
+    def submit(order):
+        if on[0] and order.symbol == bad:
+            raise BrokerError('{"code":42210000,"message":"invalid limit_price: sub-penny increment"}', 422)
+        return real(order)
+
+    sim.broker.submit_order = submit
+    rep = sim.run(OCT20, PO)
+    assert rep["status"] == "error" and list(rep["order_rejected"]) == [bad]
+    assert sorted(o.symbol for o in _po_orders(sim, Side.BUY)) == sorted({"AAA", "BBB", "SPY"} - {bad})
+    lt = sim.state()["last_target"]
+    assert lt["postopen"]["status"] == po.SUBMITTING and lt["bp_clipped"] is True
+    on[0] = False
+    rep = sim.run(OCT20, time(10, 45))
+    assert rep["status"] == "ok" and rep["postopen"]["status"] == "submitted"
+    assert sorted(o.symbol for o in _po_orders(sim, Side.BUY)) == ["AAA", "BBB", "SPY"]
+    assert sim.broker.cash >= 0

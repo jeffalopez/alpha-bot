@@ -405,3 +405,83 @@ def test_raise_cash_sells_a_data_frozen_name_but_never_a_dead_one(world, tmp_pat
         sold = {o["symbol"] for o in rep["orders"] if o["side"] == "sell"}
         assert ("CCC" in sold) is (not dead), rep["orders"]
         assert sold, "the overdraft is still cured from the tradable names"
+
+
+# ------------------------------------------------------------------ one order's own rejection (review 2026-12-20)
+def _reject(sim: Sim, sym: str, text: str, code: int) -> None:
+    real = sim.broker.submit_order
+
+    def submit(order):
+        if order.symbol == sym:
+            raise BrokerError(text, code)
+        return real(order)
+
+    sim.broker.submit_order = submit
+
+
+def _first_buy(world, tmp_path) -> tuple[Sim, str, str]:  # noqa: F811
+    """A slot about to buy both names; returns (sim, the symbol whose order goes out first, the other)."""
+    sim = _sim(world, tmp_path)
+    sim.broker.cash += 30_000
+    plan = sim.run(EX, execute=False)
+    syms = list(dict.fromkeys(o["symbol"] for o in plan["orders"] if o["side"] == "buy"))
+    assert sorted(syms) == ["AAA", "BBB"]
+    return sim, syms[0], syms[1]
+
+
+def test_one_orders_own_422_rejection_does_not_stop_the_other_orders(world, tmp_path):  # noqa: F811
+    """Bug C: a 422 about ONE order (here its price increment) stopped every later order, and every same-morning
+    rerun rebuilt the same list and stopped at the same symbol, so the other legs never went out."""
+    sim, bad, good = _first_buy(world, tmp_path)
+    _reject(sim, bad, '{"code":42210000,"message":"invalid limit_price 80.123. sub-penny increment does not '
+                      'fulfill minimum pricing criteria"}', 422)
+    rep = sim.run(EX)
+    assert rep["status"] == "ok", rep.get("error")
+    assert list(rep["order_rejected"]) == [bad] and "asset_rejected" not in rep
+    assert any(o.symbol == good for o in sim.broker.submitted if "-20261104-" in o.client_order_id)
+    assert not any(o.symbol == bad for o in sim.broker.submitted if "-20261104-" in o.client_order_id)
+    st = sim.state()
+    assert st["last_completed"] == str(EX)
+    assert sum(f"{bad}: order" in a["message"] and "skipped" in a["message"] for a in st["alerts"]) == 1
+    po_rec = (st["last_target"].get("postopen") or {})
+    assert bad not in (po_rec.get("symbols") or []) + (po_rec.get("sells") or [])
+
+
+@pytest.mark.parametrize("text,code", [
+    ('{"code":40310000,"message":"insufficient buying power"}', 403),         # the account: every buy
+    ('{"code":40110000,"message":"request is not authorized"}', 401),         # the keys
+    ('{"code":40310100,"message":"account is restricted from trading"}', 403),
+    ('{"code":42210000,"message":"insufficient buying power"}', 422),         # account wording under a 422
+    ('{"code":42210000,"message":"account is not authorized to trade"}', 422),
+    ('{"code":40010001,"message":"request body format is invalid"}', 400),    # our request: unknown scope
+    ("internal server error", 500),                                            # transient
+    ("connection reset", None),                                                # network
+])
+def test_account_level_and_transient_errors_still_stop_the_remaining_orders(world, tmp_path, text, code):  # noqa: F811
+    sim, bad, good = _first_buy(world, tmp_path)
+    sim.cfg_kw.update(submit_retries=0)
+    _reject(sim, bad, text, code)
+    rep = sim.run(EX)
+    assert rep["status"] == "error" and "order_rejected" not in rep
+    assert not [o for o in sim.broker.submitted if "-20261104-" in o.client_order_id]
+    assert sim.state()["last_completed"] != str(EX)
+
+
+def test_order_rejections_share_the_asset_rejection_cap(world, tmp_path):  # noqa: F811
+    """More than MAX_ASSET_REJECTIONS symbols refused in one run is an account problem: stop, as before."""
+    from alpha_bot.execution import live
+
+    sim, bad, good = _first_buy(world, tmp_path)
+    real = sim.broker.submit_order
+
+    def submit(order):
+        raise BrokerError('{"code":42210000,"message":"invalid limit_price: sub-penny increment"}', 422)
+
+    sim.broker.submit_order = submit
+    old, live.MAX_ASSET_REJECTIONS = live.MAX_ASSET_REJECTIONS, 1
+    try:
+        rep = sim.run(EX)
+    finally:
+        live.MAX_ASSET_REJECTIONS = old
+        sim.broker.submit_order = real
+    assert rep["status"] == "error" and list(rep["order_rejected"]) == [bad]

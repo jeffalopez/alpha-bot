@@ -150,6 +150,13 @@ PHASES = ("auto", "morning", "postopen")
 ASSET_REJECTION = re.compile(r"not (?:active|tradable|tradeable)|inactive|could not find asset|asset not found|"
                              r"unknown (?:asset|symbol)", re.IGNORECASE)
 MAX_ASSET_REJECTIONS = 3     # more symbols than this rejected in one run: treated as an account problem (stop)
+# A rejection about ONE order (its price increment, quantity, order type), not the account (review 2026-12-20):
+# Alpaca answers those with 422. It skips that symbol like an asset rejection, under the same cap. Everything else
+# keeps stopping the run: 401/403 (keys, a blocked or restricted account, buying power, which hit every order),
+# any other 4xx (unknown scope), 429/5xx/network, and a 422 whose text names the account or buying power.
+ORDER_REJECTION_CODES = frozenset({422})
+ACCOUNT_REJECTION = re.compile(r"buying power|insufficient|account|authoriz|forbidden|restricted|blocked|"
+                               r"suspended|day trad|margin|rate limit", re.I)
 # trade reasons whose post-open pass completes SELLS only (never a buy): the kill switch's flatten (everything still
 # held) and the F3 overdraft cure (exactly the planned cure); Alpaca PAPER lets their OPG sells expire every morning
 SELL_ONLY_POSTOPEN = po.SELL_ONLY
@@ -684,6 +691,7 @@ class LiveEngine:
         self.checks = CheckSet()
         self.report: dict[str, Any] = {}
         self._prev_intents: dict[str, dict] = {}     # pending-order records of the run reconciled this time
+        self._reject_codes: dict[str, int] = {}      # client order id -> HTTP status of its 4xx rejection this run
         self._veh = Resolution()                      # execution vehicles of this run (empty = identity)
 
     # -------------------------------------------------------------- helpers
@@ -1137,10 +1145,15 @@ class LiveEngine:
         sent = 0
         cutoff_at: str | None = None
         asset_rejected: dict[str, str] = {}     # symbol -> the broker's rejection (an asset problem, not the account)
+        order_rejected: dict[str, str] = {}     # symbol -> a rejection of that one order (not the account)
         for cid, o, spec in intents:
             if o.symbol in asset_rejected and cid not in existing:
                 rep["orders"].append(self._order_row(o, cid, "not submitted (the broker rejected this asset "
                                                              "earlier this run)", spec))
+                continue
+            if o.symbol in order_rejected and cid not in existing:
+                rep["orders"].append(self._order_row(o, cid, "not submitted (the broker rejected this symbol's "
+                                                             "order earlier this run)", spec))
                 continue
             if cid in existing:
                 rep["orders"].append(self._order_row(o, cid, f"already submitted ({existing[cid].status})", spec))
@@ -1184,8 +1197,9 @@ class LiveEngine:
                 self.log(f"fractional leg rejected, whole shares only today: {cid}")
                 rep["orders"].append(self._order_row(o, cid, status, spec))
                 continue
+            n_rejected = len(asset_rejected) + len(order_rejected)
             if (status.startswith("error: rejected") and ASSET_REJECTION.search(status)
-                    and len(asset_rejected) < MAX_ASSET_REJECTIONS):
+                    and n_rejected < MAX_ASSET_REJECTIONS):
                 # the asset itself is refused (delisted / merged / renamed, the asset list lagging): skip only this
                 # symbol, the other legs go on; one LOG alert per symbol (the next run's asset check freezes it)
                 asset_rejected[o.symbol] = status[:300]
@@ -1194,16 +1208,29 @@ class LiveEngine:
                                  f"is skipped, the slot's other orders go on")
                 rep["orders"].append(self._order_row(o, cid, status, spec))
                 continue
+            if self._order_only_rejection(cid, status) and n_rejected < MAX_ASSET_REJECTIONS:
+                # the broker refused this ONE order for its own parameters: stopping here blocked every later
+                # leg, and each same-morning rerun stopped at the same symbol again. Skip the symbol, go on; the
+                # next session's repair re-plans it
+                order_rejected[o.symbol] = status[:300]
+                self._alert_once(state, "order_rejected", o.symbol, fill_day,
+                                 f"{o.symbol}: order {cid} rejected for its own parameters ({status[:200]}); this "
+                                 f"symbol is skipped today, the slot's other orders go on")
+                rep["orders"].append(self._order_row(o, cid, status, spec))
+                continue
             if status.startswith("error"):
                 error = status
                 self._alert(state, f"order {cid} failed: {status}; remaining orders skipped, next run resumes")
             rep["orders"].append(self._order_row(o, cid, status, spec))
         if asset_rejected:
             rep["asset_rejected"] = asset_rejected
+        if order_rejected:
+            rep["order_rejected"] = order_rejected
+        if asset_rejected or order_rejected:
             rec = (state.get("last_target") or {}).get("postopen")
-            if cfg.execute and rec:             # the post-open pass never retries a refused asset
+            if cfg.execute and rec:             # the post-open pass never retries a refused asset / order
                 for k in ("symbols", "sells"):
-                    rec[k] = [x for x in rec.get(k) or [] if x not in asset_rejected]
+                    rec[k] = [x for x in rec.get(k) or [] if x not in asset_rejected and x not in order_rejected]
         if cfg.execute and not error:   # verify what the broker accepted
             try:                            # one paged list call instead of one lookup per order (rate limit)
                 seen = {o.client_order_id: o for o in broker.get_orders(after=since)}
@@ -1732,6 +1759,7 @@ class LiveEngine:
         sent_at: dict[str, tuple] = {}          # telemetry: cid -> (submit time, ack time); observation only
         error = None
         sold: list[str] = []
+        po_rejected: dict[str, str] = {}        # symbol -> a rejection of that one order (not the account)
         for side in (Side.SELL, Side.BUY):                    # sells first: their filled cash funds the buys
             if side is Side.BUY and sell_only:
                 break                                         # flatten / overdraft cure: never a buy
@@ -1824,11 +1852,23 @@ class LiveEngine:
                 if error:
                     rep["orders"].append(self._order_row(o, c, "not submitted (earlier error)", spec))
                     continue
+                if o.symbol in po_rejected:
+                    rep["orders"].append(self._order_row(o, c, "not submitted (the broker rejected this symbol's "
+                                                               "order earlier this run)", spec))
+                    continue
                 t_submit = datetime.now(UTC)
                 status = self._submit(OrderRequest(o.symbol, o.qty, o.side, "day", c, spec.order_type,
                                                    spec.limit_price))
                 sent_at[c] = (t_submit, datetime.now(UTC))
-                if status.startswith("error"):
+                if self._order_only_rejection(c, status) and len(po_rejected) < MAX_ASSET_REJECTIONS:
+                    # one order refused for its own parameters (review 2026-12-20): the pass's other legs still
+                    # go out (as in the morning run). The pass still ends as an error below, so it stays
+                    # "submitting" and a later run retries this leg, skipping the ids already at the broker
+                    po_rejected[o.symbol] = status[:300]
+                    self._alert_once(state, "order_rejected", o.symbol, fd,
+                                     f"{o.symbol}: post-open order {c} rejected for its own parameters "
+                                     f"({status[:200]}); skipped, the pass's other orders go on")
+                elif status.startswith("error"):
                     error = status
                     self._alert(state, f"post-open order {c} failed: {status}; the rest waits for the next run's "
                                        f"repair")
@@ -1837,6 +1877,10 @@ class LiveEngine:
                 rep["orders"].append(self._order_row(o, c, status, spec))
             if error:
                 break
+        if po_rejected:
+            rep["order_rejected"] = po_rejected
+            error = error or (f"post-open order(s) for {sorted(po_rejected)} rejected for their own parameters; "
+                              f"the pass's other orders were placed, a later run retries these")
         rec.setdefault("skipped", skipped)
         why = None if orders else ("nothing fits the budget (the sells' cash isn't there): repair next run"
                                    if clipped else "nothing left to complete (every leg filled)")
@@ -2210,12 +2254,20 @@ class LiveEngine:
                 if info is not None:
                     return f"submitted (confirmed after error: {e})"
                 if e.status_code is not None and 400 <= e.status_code < 500 and e.status_code != 429:
+                    self._reject_codes[req.client_order_id] = e.status_code
                     return f"error: rejected ({e})"
                 if attempt < self.cfg.submit_retries:
                     _time.sleep(self.cfg.retry_wait_s * (attempt + 1))
                     continue
                 return f"error: {e}"
         return "error: unreachable"
+
+    def _order_only_rejection(self, cid: str, status: str) -> bool:
+        """True when the broker refused THIS order for its own parameters (see `ORDER_REJECTION_CODES`); False for
+        anything that could hit every order (account, keys, buying power) or that we can't classify."""
+        detail = status.split("rejected:", 1)[-1]      # the broker's text, without our "submit SYM side qty" prefix
+        return (status.startswith("error: rejected") and self._reject_codes.get(cid) in ORDER_REJECTION_CODES
+                and not ACCOUNT_REJECTION.search(detail))
 
     def _spec(self, o, prices: dict[str, float], reason: str | None):
         return to_order_spec(o.symbol, o.side, o.qty, o.time_in_force, prices.get(o.symbol, o.est_price),
