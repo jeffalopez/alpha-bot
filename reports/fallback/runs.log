@@ -117,3 +117,10 @@
 2026-12-18T18:17:31-05:00 phase=evening job=monitor_lab:slot4 session=2026-12-18 rc=0 reason=missing on paper-reports after the deadline
 2026-12-18T18:17:31-05:00 phase=evening job=monitor_lab:slot7 session=2026-12-18 rc=0 reason=missing on paper-reports after the deadline
 2026-12-18T18:17:31-05:00 phase=evening job=combined session=2026-12-18 rc=0 reason=missing on paper-reports after the deadline
+2026-12-20T15:45:41-05:00 phase=evening job=monitor:slot1 session=2026-12-18 rc=0 reason=recheck: DEGRADE hold since 2026-12-16 (['selftest_tests'])
+2026-12-20T15:45:41-05:00 phase=evening job=monitor:slot2 session=2026-12-18 rc=0 reason=recheck: DEGRADE hold since 2026-12-16 (['selftest_tests'])
+2026-12-20T15:45:41-05:00 phase=evening job=monitor:slot3 session=2026-12-18 rc=0 reason=recheck: DEGRADE hold since 2026-12-16 (['selftest_tests'])
+2026-12-20T15:45:41-05:00 phase=evening job=monitor:slot5 session=2026-12-18 rc=0 reason=recheck: DEGRADE hold since 2026-12-16 (['selftest_tests'])
+2026-12-20T15:45:41-05:00 phase=evening job=monitor:slot6 session=2026-12-18 rc=0 reason=recheck: DEGRADE hold since 2026-12-16 (['selftest_tests'])
+2026-12-20T15:45:41-05:00 phase=evening job=monitor:slot8 session=2026-12-18 rc=0 reason=recheck: DEGRADE hold since 2026-12-16 (['selftest_tests'])
+2026-12-20T15:45:41-05:00 phase=evening job=monitor:slot9 session=2026-12-18 rc=0 reason=recheck: DEGRADE hold since 2026-12-16 (['selftest_tests'])
