@@ -1,13 +1,13 @@
 {
- "day": "2026-12-18",
- "health": "yellow",
+ "day": "2026-12-21",
+ "health": "green",
  "lab": {
   "start": "2026-11-02",
   "total": {
    "close_fills": {
-    "mean_abs_bps": 23.90561825167642,
-    "mean_cost_bps": 8.405300445985215,
-    "n": 60,
+    "mean_abs_bps": 23.93004943269499,
+    "mean_cost_bps": 7.8511820732017,
+    "n": 61,
     "worst_bps": -77.067983294834
    },
    "close_sells": {
@@ -21,11 +21,11 @@
     "worst_bps": 29.878959724382035
    },
    "pnl": 4001.1498589999865,
-   "sessions_decided": 32,
+   "sessions_decided": 33,
    "signals": {
     "l1_qqq": 15,
     "l1_spy": 14,
-    "l2_qqq": 32
+    "l2_qqq": 33
    },
    "sleeves": {
     "l1_qqq": {
@@ -54,66 +54,33 @@
   },
   "week": {
    "close_fills": {
-    "mean_abs_bps": 42.012786881221786,
-    "mean_cost_bps": 19.728025393740968,
-    "n": 10,
-    "worst_bps": 63.74381133269935
+    "mean_abs_bps": 25.395920293809215,
+    "mean_cost_bps": -25.395920293809215,
+    "n": 1,
+    "worst_bps": -25.395920293809215
    },
    "close_sells": {
     "n": 0
    },
-   "late_exits": 13,
+   "late_exits": 0,
    "open_fills": {
-    "mean_abs_bps": 6.812650977983854,
-    "mean_cost_bps": -5.253998900299391,
-    "n": 3,
-    "worst_bps": -10.702593805085314
+    "n": 0
    },
-   "pnl": 1830.1799810000114,
-   "sessions_decided": 4,
+   "pnl": 0,
+   "sessions_decided": 1,
    "signals": {
-    "l1_qqq": 3,
-    "l1_spy": 3,
-    "l2_qqq": 4
+    "l1_qqq": 0,
+    "l1_spy": 0,
+    "l2_qqq": 1
    },
-   "sleeves": {
-    "l1_qqq": {
-     "avg_auction_bps": 51.59687660943324,
-     "avg_paper_bps": 58.84825437074193,
-     "nights": 4,
-     "pnl": 579.6000280000054,
-     "symbol": "QQQ"
-    },
-    "l1_spy": {
-     "avg_auction_bps": 25.89210197201097,
-     "avg_paper_bps": 10.0421812611054,
-     "nights": 4,
-     "pnl": 120.95998200000122,
-     "symbol": "SPY"
-    },
-    "l2_qqq": {
-     "avg_auction_bps": 77.96326207885684,
-     "avg_paper_bps": 82.40834220233407,
-     "nights": 5,
-     "pnl": 1129.6199710000046,
-     "symbol": "QQQ"
-    }
-   },
-   "trips": 13
+   "sleeves": {},
+   "trips": 0
   }
  },
- "open_alerts": [
-  "missed_afternoon_run"
- ],
- "open_alerts_detail": [
-  {
-   "detail": "no afternoon decision recorded for 2026-12-18 (cron skipped or late?)",
-   "id": "missed_afternoon_run",
-   "tier": "LOG"
-  }
- ],
+ "open_alerts": [],
+ "open_alerts_detail": [],
  "role": "daylab",
  "slot": "slot4",
  "status": "ok",
- "tier": "LOG"
+ "tier": "OK"
 }
