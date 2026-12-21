@@ -1,13 +1,13 @@
 {
- "day": "2026-12-18",
- "health": "yellow",
+ "day": "2026-12-21",
+ "health": "green",
  "lab": {
   "start": "2026-11-02",
   "total": {
    "close_fills": {
-    "mean_abs_bps": 10.849321291381186,
-    "mean_cost_bps": 4.764981176366339,
-    "n": 69,
+    "mean_abs_bps": 10.701610568874663,
+    "mean_cost_bps": 4.472852392739128,
+    "n": 71,
     "worst_bps": -48.389847305828624
    },
    "close_sells": {
@@ -21,10 +21,10 @@
     "worst_bps": -17.424832239645305
    },
    "pnl": -583.0905649999733,
-   "sessions_decided": 32,
+   "sessions_decided": 33,
    "signals": {
-    "o_iwm": 32,
-    "o_tlt": 32,
+    "o_iwm": 33,
+    "o_tlt": 33,
     "r_spy": 6
    },
    "sleeves": {
@@ -54,59 +54,33 @@
   },
   "week": {
    "close_fills": {
-    "mean_abs_bps": 12.527373012395232,
-    "mean_cost_bps": 2.4836744770607995,
-    "n": 8,
-    "worst_bps": 40.832439061782026
+    "mean_abs_bps": 5.605590642399627,
+    "mean_cost_bps": -5.605590642399627,
+    "n": 2,
+    "worst_bps": -11.211181284799254
    },
    "close_sells": {
     "n": 0
    },
-   "late_exits": 9,
+   "late_exits": 0,
    "open_fills": {
-    "mean_abs_bps": 8.82815798564307,
-    "mean_cost_bps": 8.82815798564307,
-    "n": 1,
-    "worst_bps": 8.82815798564307
+    "n": 0
    },
-   "pnl": -294.94979699999703,
-   "sessions_decided": 4,
+   "pnl": 0,
+   "sessions_decided": 1,
    "signals": {
-    "o_iwm": 4,
-    "o_tlt": 4,
+    "o_iwm": 1,
+    "o_tlt": 1,
     "r_spy": 0
    },
-   "sleeves": {
-    "o_iwm": {
-     "avg_auction_bps": 31.36550820695705,
-     "avg_paper_bps": 24.36427400212371,
-     "nights": 5,
-     "pnl": 263.5000910000014,
-     "symbol": "IWM"
-    },
-    "o_tlt": {
-     "avg_auction_bps": -35.093740492704974,
-     "avg_paper_bps": -45.32009375429724,
-     "nights": 5,
-     "pnl": -558.4498879999985,
-     "symbol": "TLT"
-    }
-   },
-   "trips": 10
+   "sleeves": {},
+   "trips": 0
   }
  },
- "open_alerts": [
-  "missed_afternoon_run"
- ],
- "open_alerts_detail": [
-  {
-   "detail": "no afternoon decision recorded for 2026-12-18 (cron skipped or late?)",
-   "id": "missed_afternoon_run",
-   "tier": "LOG"
-  }
- ],
+ "open_alerts": [],
+ "open_alerts_detail": [],
  "role": "daylab",
  "slot": "slot7",
  "status": "ok",
- "tier": "LOG"
+ "tier": "OK"
 }
