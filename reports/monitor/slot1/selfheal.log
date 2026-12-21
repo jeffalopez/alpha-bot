@@ -10,3 +10,5 @@
 2026-12-16T18:17:13-05:00 slot1/spy_voltarget set_DEGRADE: selftest_tests
 2026-12-20T15:45:10-05:00 slot1/spy_voltarget alert_resolve: selftest_tests [DEGRADE] clean for 1 consecutive check(s)
 2026-12-20T15:45:10-05:00 slot1/spy_voltarget clear_DEGRADE: trigger cleared; trading resumes next run
+2026-12-21T18:40:47-05:00 slot1/spy_voltarget equity_log_backfill: 2026-12-10 = 94068.03 from reports/monitor/slot1/2026-12-11.json
+2026-12-21T18:40:47-05:00 slot1/spy_voltarget alert_open: selftest_incomplete [LOG] the offline test suite did not finish (timeout, exit 124): no result, no hold
