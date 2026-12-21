@@ -123,6 +123,15 @@ each prereg; no variant outside the prereg was run, on any data.
   Vol timing on SPY stays an exhausted family (≈ 140 rows before this round, research/QUEUE.md). Conclusion 8 holds: vol targeting is a drawdown
   tool, not a return or Sharpe edge, and the choice of estimator does not change that.
 
+## 5. Second idea of the round: none qualified (nothing run)
+
+The round allowed one more risk/allocation idea if it was graded A or B on a source actually read, untested, and
+needed no new data. Checked 2026-12-20: `tom-oos`, stop-loss and SMA-leverage are C; the stock/bond/gold
+vol-control paper is forward-only by design (its parameters were chosen on data through 2026); `factor-mom-styles`
+is labelled B in the queue, but its source (Ehsani-Linnainmaa JF 2022) was only read as an abstract and the full
+text could not be fetched today (nber.org and alphaarchitect.com blocked), which is C by the quality standard.
+It stays queued for the daily engineer with its draft; nothing was invented to fill the slot.
+
 ## Sources
 
 - Wang & Yan (2021), JBF 131, 106198: [authors' PDF](https://www.lehigh.edu/~xuy219/research/Downside.pdf) (read
