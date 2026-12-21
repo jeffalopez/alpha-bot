@@ -22,6 +22,13 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 
 ## 📌 Decisions made
 
+- 2026-12-20: **Research round: downside-vol sizing for B1 = FAIL; B1 stays** ([results](research/topics/results-downside-vol-2026-12.md)).
+  Wang-Yan (JBF 2021) read in full: grade B; for the market factor in real time the Sharpe gain is +0.02 (p 0.65)
+  with ~2× turnover. Pre-registered bar (before code): beat B1 on excess Sharpe, CAGR and drawdown on DEV and on
+  1993–2015. DEV 0.720 vs 0.672 (half of it 2020, drawdown 0.08 pp deeper); 1993–2015 0.398 vs 0.433 with a deeper
+  drawdown; 25-day neighbour below B1. 9 trials + 6 reruns logged; SPA vs SPY p = 1.0. No second idea met the
+  evidence bar (`factor-mom-styles` source unread: stays queued).
+
 - 2026-12-20: **Monitoring and record gaps closed** (review backlog). (1) `monitor/verdict.py`: one LOG finding
   `session_not_traded` per slot and session when no execute run acted in the order window (no run, late only, or
   held by a flag: on the real data it flags 12-11, 12-17, 12-18 on all 7 stock slots and 12-18 on slots 4/7);
@@ -150,12 +157,6 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
   branches now disappear once merged. Local Mac checkout pruned to `main`. The 4 salvaged fomc-cycle trial rows +
   prereg_runs row are committed now (missed in the salvage commit).
 
-- 2026-12-05: **GitHub branches cleaned** (Jeff: one clean tree): 70 fully merged branches deleted (only `main` and
-  `paper-reports` remain after this). Salvaged before deleting the 5 unmerged ones: fomc-cycle FAIL results, prereg,
-  code, 4 trial rows + its prereg_runs row (count every trial; QUEUE → done); the stopped small-account floor study's
-  report (reports/live_readiness/small_account_floor.*); the cloud probe note (docs/history/probe_cloud_capability.md).
-  Dropped without salvage: rerun-r3-1 smoke test (reproduced on the Mac 11-02), tom-oos (never run; stays queued).
-
 Newest first, one line each; the full text is behind each [full] link. 2026-11-01 decisions: rolled to [Nov 2026][h11] on 2026-11-14.
 
 ## 🙋 Needs Jeff (decisions Claude can't make)
@@ -271,9 +272,6 @@ his terms are recorded in Decisions 2026-11-19 (start $1k, add by proof, leverag
       sectors~~ done 2026-11-19 (EFR-1 ❌); FINRA short-volume veto: DEV 2018-08+
       now (low power), clean forward 2027-11; Form 144 retained-shares and borrow-fee veto: forward from 2027-11.
       Check the archive grows (paper-reports `data/forward/*`) at the 2026-12 monthly roll-over; size review 2027-11.
-- [ ] **(2026-12-13 scout #2) B1 downside-vol estimator: read Wang-Yan (JBF 2021) first** ([note](research/topics/beat-spy-levers-2026-11.md#5-weekly-research-scout-2026-12-13-2-focus-risk--allocation--trend--vol-targeting--leveraged-etfs)):
-      grade C until the PDF's market-factor, real-time and cost results are read (cloud session couldn't reach it).
-      If B: draft `w = min(1, σ*/σ̂⁻_20d)` as a new candidate (DEV only); never edit slot1's running B1.
 - [ ] **(2026-12-20 scout) Cost/data fixes, small** ([note](research/topics/leverage-costs-taxes.md#weekly-research-scout-2026-12-20-focus-data-broker-regulation-costs)):
       (a) **before 2027-01-02**: `monitor/paper_adjust.py` TAF = 2026 rates for 2027–28, $0.000232/$11.61 from 2029
       (SR-FINRA-2026-020) + test; (b) `longhist.Downloader.fred` keyless CSV is Akamai-blocked: keyed FRED API first
