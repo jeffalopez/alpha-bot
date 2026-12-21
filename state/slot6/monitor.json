@@ -1,63 +1,10 @@
 {
  "alerts": {
-  "data_crosscheck": {
-   "check": "data_crosscheck",
-   "clean_checks": 0,
-   "clear_after": 1,
-   "consecutive": 1,
-   "detail": "1/100 held symbol(s) disagree with Yahoo: RNST diverged (ret +0.71%)",
-   "evidence": {
-    "rows": [
-     {
-      "close_alpaca": 33.26,
-      "close_diff": 5.0465029488577784e-08,
-      "close_yahoo": 33.2599983215332,
-      "day": "2026-12-18",
-      "note": "ret +0.71%",
-      "ret_alpaca": -0.0018007202881152873,
-      "ret_diff": 0.0071385836296899985,
-      "ret_yahoo": -0.008939303917805286,
-      "status": "diverged",
-      "symbol": "RNST"
-     }
-    ],
-    "summary": {
-     "max_abs_close_diff": 5.4432902185652665e-08,
-     "median_abs_close_diff_bp": 0.0002514037455991769,
-     "rows": 100,
-     "status": {
-      "diverged": 1,
-      "ok": 99
-     },
-     "symbols": 100
-    }
-   },
-   "first_seen": "2026-12-18",
-   "history": [
-    {
-     "day": "2026-12-18",
-     "detail": "1/100 held symbol(s) disagree with Yahoo: RNST diverged (ret +0.71%)",
-     "tier": "LOG"
-    }
-   ],
-   "id": "data_crosscheck",
-   "last_eval": "2026-12-18",
-   "last_seen": "2026-12-18",
-   "occurrences": 1,
-   "reproduce": "cat <paper-reports>/reports/monitor/<slot>/crosscheck.csv | tail -20",
-   "self_heal": [
-    "recorded only; trading is unaffected (review in the weekly digest)"
-   ],
-   "status": "open",
-   "suggested_cause": "Alpaca's SIP daily close or adjustment differs from Yahoo's by > 0.5% (bad or late print, a dividend/split one source applied and the other didn't), or one source has no bar for the day. LOG only: trading is unaffected. Persistent rows mean a loader defect (see research/results/data_crosscheck_2026-11.md).",
-   "tier": "LOG",
-   "title": "A held symbol's close disagrees with a second source (Yahoo)"
-  },
   "fill_slippage": {
    "check": "fill_slippage",
    "clean_checks": 0,
    "clear_after": 1,
-   "consecutive": 35,
+   "consecutive": 36,
    "detail": "CHRD buy +71.5 bps on 2026-12-07; TALO buy +208.6 bps on 2026-12-07",
    "evidence": {
     "fills": {
@@ -88,11 +35,6 @@
    },
    "first_seen": "2026-11-03",
    "history": [
-    {
-     "day": "2026-11-24",
-     "detail": "CARG buy -149.7 bps on 2026-11-05; CARG buy +62.6 bps on 2026-11-05; KURA buy -184.9 bps on 2026-11-05; PTEN buy -183.5 bps on 2026-11-05; SAM buy +69.1 bps on 2026-11-05; YOU sell -71.4 bps on 2026-11-05",
-     "tier": "LOG"
-    },
     {
      "day": "2026-11-25",
      "detail": "CARG buy -149.7 bps on 2026-11-05; CARG buy +62.6 bps on 2026-11-05; KURA buy -184.9 bps on 2026-11-05; PTEN buy -183.5 bps on 2026-11-05; SAM buy +69.1 bps on 2026-11-05; YOU sell -71.4 bps on 2026-11-05",
@@ -187,32 +129,65 @@
      "day": "2026-12-20",
      "detail": "CHRD buy +71.5 bps on 2026-12-07; TALO buy +208.6 bps on 2026-12-07",
      "tier": "LOG"
+    },
+    {
+     "day": "2026-12-21",
+     "detail": "CHRD buy +71.5 bps on 2026-12-07; TALO buy +208.6 bps on 2026-12-07",
+     "tier": "LOG"
     }
    ],
    "id": "fill_slippage",
-   "last_eval": "2026-12-20",
-   "last_seen": "2026-12-20",
-   "occurrences": 35,
-   "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy smallmid_composite --today 2026-12-20 --no-broker --dry-run",
+   "last_eval": "2026-12-21",
+   "last_seen": "2026-12-21",
+   "occurrences": 36,
+   "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy smallmid_composite --today 2026-12-21 --no-broker --dry-run",
    "self_heal": [],
    "status": "open",
    "suggested_cause": "Opening-auction fills worse than open + 5 bps, or day legs filling away from the open.",
    "tier": "LOG",
    "title": "Fill prices are worse than the backtest assumes"
   },
+  "selftest_incomplete": {
+   "check": "selftest_incomplete",
+   "clean_checks": 0,
+   "clear_after": 1,
+   "consecutive": 1,
+   "detail": "the offline test suite did not finish (timeout, exit 124): no result, no hold",
+   "evidence": {
+    "run_ids": []
+   },
+   "first_seen": "2026-12-21",
+   "history": [
+    {
+     "day": "2026-12-21",
+     "detail": "the offline test suite did not finish (timeout, exit 124): no result, no hold",
+     "tier": "LOG"
+    }
+   ],
+   "id": "selftest_incomplete",
+   "last_eval": "2026-12-21",
+   "last_seen": "2026-12-21",
+   "occurrences": 1,
+   "reproduce": ".venv/bin/pytest -q",
+   "self_heal": [],
+   "status": "open",
+   "suggested_cause": "The runner hit its time limit (a sleeping Mac, a hung test). No result: LOG only, never a hold. The release pipeline verified this code before it traded.",
+   "tier": "LOG",
+   "title": "The offline test suite did not finish (timeout)"
+  },
   "tracking_gap": {
    "check": "tracking_gap",
    "clean_checks": 0,
    "clear_after": 1,
-   "consecutive": 14,
-   "detail": "tracking error 4.24%/yr > 2% over 31 days",
+   "consecutive": 15,
+   "detail": "tracking error 4.17%/yr > 2% over 32 days",
    "evidence": {
     "tracking": {
-     "as_of_report": "2026-12-18",
-     "cumulative_gap": -0.001320272965500302,
-     "days": 31,
-     "gap_change_window": -7.33833150005081e-05,
-     "te_annualized": 0.04239421884318492
+     "as_of_report": "2026-12-21",
+     "cumulative_gap": -0.0009734379654999792,
+     "days": 32,
+     "gap_change_window": 0.0006038349999996084,
+     "te_annualized": 0.04172156854456566
     }
    },
    "first_seen": "2026-12-02",
@@ -286,12 +261,17 @@
      "day": "2026-12-20",
      "detail": "tracking error 4.24%/yr > 2% over 31 days",
      "tier": "LOG"
+    },
+    {
+     "day": "2026-12-21",
+     "detail": "tracking error 4.17%/yr > 2% over 32 days",
+     "tier": "LOG"
     }
    ],
    "id": "tracking_gap",
-   "last_eval": "2026-12-20",
-   "last_seen": "2026-12-20",
-   "occurrences": 14,
+   "last_eval": "2026-12-21",
+   "last_seen": "2026-12-21",
+   "occurrences": 15,
    "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.execution.live --strategy smallmid_composite  --dry-run --state-dir /tmp/ab-state --report-dir /tmp/ab-reports   # after: cp -r <paper-reports>/state/paper /tmp/ab-state",
    "self_heal": [],
    "status": "open",
@@ -300,6 +280,20 @@
    "title": "Paper results drift from the simulator"
   }
  },
+ "equity_backfill": [
+  {
+   "at": "2026-12-21T18:42:10-05:00",
+   "equity": 992722.065,
+   "session": "2026-11-30",
+   "source": "reports/monitor/slot6/2026-12-01.json"
+  },
+  {
+   "at": "2026-12-21T18:42:10-05:00",
+   "equity": 978873.81,
+   "session": "2026-12-10",
+   "source": "reports/monitor/slot6/2026-12-11.json"
+  }
+ ],
  "history": [
   {
    "classification": null,
@@ -676,9 +670,20 @@
     "tracking_gap"
    ],
    "tier": "LOG"
+  },
+  {
+   "classification": "ok",
+   "day": "2026-12-21",
+   "health": "yellow",
+   "open": [
+    "fill_slippage",
+    "selftest_incomplete",
+    "tracking_gap"
+   ],
+   "tier": "LOG"
   }
  ],
- "last_check": "2026-12-20T15:45:31-05:00",
- "last_session_checked": "2026-12-18",
+ "last_check": "2026-12-21T18:42:10-05:00",
+ "last_session_checked": "2026-12-21",
  "version": 1
 }
