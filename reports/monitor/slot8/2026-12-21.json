@@ -1,0 +1,405 @@
+{
+ "day": "2026-12-21",
+ "evaluated": [
+  "bp_clipped",
+  "broker_unreachable",
+  "cash_drag",
+  "cash_overdraft",
+  "daily_bar_23x5",
+  "data_crosscheck",
+  "engine_alerts",
+  "equity_log_gap",
+  "equity_sanity",
+  "fill_slippage",
+  "kill_switch",
+  "late_run",
+  "missed_run",
+  "reconciliation_halt",
+  "records_unreadable",
+  "run_error",
+  "safeguard_abort",
+  "selftest_dryrun",
+  "selftest_incomplete",
+  "session_not_traded",
+  "stale_orders_canceled",
+  "tracking_break",
+  "tracking_gap",
+  "turnover_mismatch",
+  "unfilled_orders",
+  "weight_drift"
+ ],
+ "execution": {
+  "all": {
+   "a4_ok": true,
+   "a4_target_bps": 5.0,
+   "caveat": "paper fills are simulated by Alpaca (no real auction, no market impact)",
+   "clip_rate": 0.6071,
+   "filled": 14,
+   "fills_without_open": 0,
+   "needs_explanation": 0,
+   "notional": 88196.18,
+   "orders": 56,
+   "paper_auction_expired": 24,
+   "partial_rate": 0.0769,
+   "postopen": {
+    "filled": 27,
+    "needs_explanation": 0,
+    "notional": 1866333.23,
+    "orders": 27,
+    "shortfall_vs_mid_bps": 1.229,
+    "submitted": 27
+   },
+   "shortfall_vs_decision_bps": -41.501,
+   "shortfall_vs_mid_bps": 2.638,
+   "shortfall_vs_open_bps": -6.663,
+   "submitted": 39,
+   "worst_fill": {
+    "client_order_id": "ab-20261209-slot8-028f07-SPY-bw",
+    "fill_date": "2026-12-09",
+    "is_vs_open_bps": 1.523,
+    "side": "buy",
+    "symbol": "SPY"
+   },
+   "zero_fill_rate": 0.641,
+   "zero_fill_rate_ex_paper_auction": 0.2667
+  },
+  "day": {
+   "a4_ok": null,
+   "a4_target_bps": 5.0,
+   "caveat": "paper fills are simulated by Alpaca (no real auction, no market impact)",
+   "clip_rate": null,
+   "filled": 0,
+   "fills_without_open": 0,
+   "needs_explanation": 0,
+   "notional": 0,
+   "orders": 0,
+   "paper_auction_expired": 0,
+   "partial_rate": null,
+   "postopen": {
+    "filled": 0,
+    "needs_explanation": 0,
+    "notional": 0,
+    "orders": 0,
+    "shortfall_vs_mid_bps": null,
+    "submitted": 0
+   },
+   "shortfall_vs_decision_bps": null,
+   "shortfall_vs_mid_bps": null,
+   "shortfall_vs_open_bps": null,
+   "submitted": 0,
+   "worst_fill": null,
+   "zero_fill_rate": null,
+   "zero_fill_rate_ex_paper_auction": null
+  },
+  "line": "14 orders filled on average 6.7 cents per $100 better than the official open price \u2014 within our 5-cent target",
+  "line_day": null,
+  "pending": 0
+ },
+ "fills": {
+  "last": [
+   {
+    "qty": 176.296622,
+    "side": "buy",
+    "slippage_bps": 1.0925379656945289,
+    "symbol": "BIL"
+   },
+   {
+    "qty": 0.844856,
+    "side": "sell",
+    "slippage_bps": 0.23124729007006906,
+    "symbol": "SPY"
+   },
+   {
+    "qty": 24.998967,
+    "side": "sell",
+    "slippage_bps": 43.64792600086709,
+    "symbol": "SPY"
+   }
+  ],
+  "last_day": "2026-12-16",
+  "n": 41,
+  "weighted_bps": 8.117307669611073
+ },
+ "findings": [
+  {
+   "check": "data_crosscheck",
+   "detail": "1/3 held symbol(s) disagree with Yahoo: DBC diverged (ret +2.96%)",
+   "evidence": {
+    "rows": [
+     {
+      "close_alpaca": 28.46,
+      "close_diff": 3.216891686363965e-08,
+      "close_yahoo": 28.459999084472656,
+      "day": "2026-12-21",
+      "note": "ret +2.96%",
+      "ret_alpaca": 0.005298481102084196,
+      "ret_diff": 0.029638590459790226,
+      "ret_yahoo": -0.02434010935770603,
+      "status": "diverged",
+      "symbol": "DBC"
+     }
+    ],
+    "summary": {
+     "max_abs_close_diff": 3.216891686363965e-08,
+     "median_abs_close_diff_bp": 0.0002670100407442533,
+     "rows": 3,
+     "status": {
+      "diverged": 1,
+      "ok": 2
+     },
+     "symbols": 3
+    }
+   },
+   "self_heal": [
+    "recorded only; trading is unaffected (review in the weekly digest)"
+   ],
+   "tier": "LOG"
+  },
+  {
+   "check": "selftest_incomplete",
+   "detail": "the offline test suite did not finish (timeout, exit 124): no result, no hold",
+   "evidence": {
+    "run_ids": []
+   },
+   "self_heal": [],
+   "tier": "LOG"
+  }
+ ],
+ "flags": {
+  "degrade": false,
+  "engine_hold": null,
+  "halt_safe": false,
+  "resync": false
+ },
+ "generated_at": "2026-12-21T18:42:26-05:00",
+ "health": "yellow",
+ "last_successful_run": {
+  "report": "reports/slot8/2026-12-21.json",
+  "run_ids": [],
+  "session": "2026-12-21"
+ },
+ "log": [],
+ "metrics": {
+  "fills": {
+   "last": [
+    {
+     "qty": 176.296622,
+     "side": "buy",
+     "slippage_bps": 1.0925379656945289,
+     "symbol": "BIL"
+    },
+    {
+     "qty": 0.844856,
+     "side": "sell",
+     "slippage_bps": 0.23124729007006906,
+     "symbol": "SPY"
+    },
+    {
+     "qty": 24.998967,
+     "side": "sell",
+     "slippage_bps": 43.64792600086709,
+     "symbol": "SPY"
+    }
+   ],
+   "last_day": "2026-12-16",
+   "n": 41,
+   "weighted_bps": 8.117307669611073
+  },
+  "holdings": {
+   "cash_drag": 0.001636192026907731,
+   "cash_weight": 0.011636192026907731,
+   "drift_limit": 0.1,
+   "max_drift": {
+    "drift": -0.017705336325124832,
+    "symbol": "BIL"
+   },
+   "source": "broker",
+   "target": {
+    "BIL": 0.6905068543988531,
+    "DBC": 0.05281131954258157,
+    "SPY": 0.2566818260585653
+   },
+   "weights": {
+    "BIL": 0.6728015180737282,
+    "DBC": 0.04972857401895065,
+    "SPY": 0.2658337178234558
+   }
+  },
+  "score_input_psi": "not applicable (no logged score inputs for this strategy)",
+  "tracking": {
+   "as_of_report": "2026-12-21",
+   "cumulative_gap": -0.00047845817770930665,
+   "days": 33,
+   "gap_change_window": -6.506075007794987e-05,
+   "te_annualized": 0.0050609380429871885
+  },
+  "turnover": {
+   "fill_date": "2026-12-16",
+   "planned": 0.03561092802597208,
+   "ratio": 1.000554522869987,
+   "realized": 0.03563067509998394
+  }
+ },
+ "monitor_run_id": null,
+ "not_traded_recent": [
+  {
+   "detail": "it only ran outside the order window (1 runs.log line(s)). Due: unknown: no run got far enough to plan the day (the last report, 2026-12-10: rebalance schedule custom dates, last decision 2026-12-08)",
+   "due": "unknown: no run got far enough to plan the day (the last report, 2026-12-10: rebalance schedule custom dates, last decision 2026-12-08)",
+   "session": "2026-12-11",
+   "why": "late_only"
+  },
+  {
+   "detail": "the bot's own safety pause made the run a no-op (DEGRADE: selftest_tests, since 2026-12-16). Due: nothing was due (not a rebalance day, nothing pending)",
+   "due": "nothing was due (not a rebalance day, nothing pending)",
+   "held_by": [
+    "selftest_tests"
+   ],
+   "session": "2026-12-17",
+   "why": "held"
+  },
+  {
+   "detail": "the bot's own safety pause made the run a no-op (DEGRADE: selftest_tests, since 2026-12-16). Due: nothing was due (not a rebalance day, nothing pending)",
+   "due": "nothing was due (not a rebalance day, nothing pending)",
+   "held_by": [
+    "selftest_tests"
+   ],
+   "session": "2026-12-18",
+   "why": "held"
+  }
+ ],
+ "open_alerts": [
+  "data_crosscheck",
+  "selftest_incomplete"
+ ],
+ "open_alerts_detail": [
+  {
+   "consecutive": 1,
+   "detail": "1/3 held symbol(s) disagree with Yahoo: DBC diverged (ret +2.96%)",
+   "first_seen": "2026-12-21",
+   "id": "data_crosscheck",
+   "last_seen": "2026-12-21",
+   "self_heal": [
+    "recorded only; trading is unaffected (review in the weekly digest)"
+   ],
+   "tier": "LOG",
+   "title": "A held symbol's close disagrees with a second source (Yahoo)"
+  },
+  {
+   "consecutive": 1,
+   "detail": "the offline test suite did not finish (timeout, exit 124): no result, no hold",
+   "first_seen": "2026-12-21",
+   "id": "selftest_incomplete",
+   "last_seen": "2026-12-21",
+   "self_heal": [],
+   "tier": "LOG",
+   "title": "The offline test suite did not finish (timeout)"
+  }
+ ],
+ "role": "challenger_core",
+ "selftest": {
+  "dryrun_rc": 0,
+  "incomplete": true,
+  "tests_rc": 124
+ },
+ "slot": "slot8",
+ "strategy": "core_portfolio",
+ "thresholds": {
+  "cash_drag": 0.03,
+  "fill_bps": 50.0,
+  "fill_min_n": 5,
+  "fill_weighted_bps": 15.0,
+  "gap_break": 0.02,
+  "gap_break_window": 5,
+  "gap_log": 0.01,
+  "ks_min_n": 40,
+  "ks_p": 0.001,
+  "psi": 0.25,
+  "te_log": 0.02,
+  "te_min_days": 20,
+  "turnover_hi": 1.25,
+  "turnover_lo": 0.8,
+  "turnover_min": 0.05,
+  "vol_ratio": 1.5,
+  "vol_window": 20,
+  "weight_drift_extra": 0.05,
+  "weight_drift_min": 0.1
+ },
+ "tier": "LOG",
+ "today": {
+  "bar_guard": {
+   "elapsed_s": 2.67,
+   "errors": {},
+   "rows": 12
+  },
+  "calendar": "broker",
+  "crosscheck": {
+   "elapsed_s": 0.89,
+   "errors": {},
+   "summary": {
+    "max_abs_close_diff": 3.216891686363965e-08,
+    "median_abs_close_diff_bp": 0.0002670100407442533,
+    "rows": 3,
+    "status": {
+     "diverged": 1,
+     "ok": 2
+    },
+    "symbols": 3
+   }
+  },
+  "equity_log": {
+   "filled": [
+    {
+     "equity": 959491.01638491,
+     "session": "2026-12-10",
+     "source": "reports/monitor/slot8/2026-12-11.json"
+    }
+   ],
+   "missing": []
+  },
+  "heartbeat": {
+   "classification": "ok",
+   "expected": true,
+   "session": "2026-12-21",
+   "trade_verdict": {
+    "classification": "ok",
+    "could_trade": true,
+    "runs": 1,
+    "session": "2026-12-21",
+    "why": null
+   }
+  },
+  "session": true
+ },
+ "today_broker": {
+  "cash": 11270.63,
+  "day_returns": {
+   "BIL": 0.0001092060718577148,
+   "DBC": -0.02434007541995198,
+   "SPY": 0.0056228433165153024
+  },
+  "equity": 968584.05,
+  "last_equity": 967907.40518958,
+  "orders": []
+ },
+ "tracking": {
+  "as_of_report": "2026-12-21",
+  "cumulative_gap": -0.00047845817770930665,
+  "days": 33,
+  "gap_change_window": -6.506075007794987e-05,
+  "te_annualized": 0.0050609380429871885
+ },
+ "transitions": [
+  {
+   "action": "open",
+   "detail": "1/3 held symbol(s) disagree with Yahoo: DBC diverged (ret +2.96%)",
+   "id": "data_crosscheck",
+   "tier": "LOG"
+  },
+  {
+   "action": "open",
+   "detail": "the offline test suite did not finish (timeout, exit 124): no result, no hold",
+   "id": "selftest_incomplete",
+   "tier": "LOG"
+  }
+ ]
+}
