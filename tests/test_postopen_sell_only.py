@@ -255,3 +255,160 @@ def test_raise_cash_partial_fill_sells_only_the_rest(world, tmp_path):  # noqa: 
     got = {o.symbol: o.qty for o in _po_orders(sim)}
     assert got[s0] == pytest.approx(cure[s0] - morning) and morning + got[s0] == pytest.approx(cure[s0])
     _no_buys_after(sim, n)
+
+
+# ====================================================================== flatten needs only the broker (2026-12-20)
+def _boom(*_a, **_k):
+    raise RuntimeError("feed down")
+
+
+def _break(sim, monkeypatch, how):
+    """Break one thing the flatten must not depend on; it stays broken for the post-open pass too."""
+    from test_postopen_paper_opg import _TestThreeWay
+
+    from alpha_bot.execution import live as L
+
+    if how == "mismatch":                       # the broker holds what the state does not expect
+        sim.broker.qty["AAA"] += 7.0
+    elif how == "stale_benchmark":              # no SPY bar for the decision session
+        sim.data.bars = {**sim.bars, "SPY": sim.bars["SPY"].loc[:"2026-10-19"]}
+    elif how == "decide_raises":                # a bug in the strategy / a fundamentals feed down
+        monkeypatch.setattr(_TestThreeWay, "weights", _boom)
+    elif how == "strategy_unloadable":
+        monkeypatch.setattr(L, "load_live_strategy", _boom)
+    elif how == "universe_raises":
+        monkeypatch.setattr(L.SignalAdapter, "symbols", _boom)
+    elif how == "bars_down":
+        monkeypatch.setattr(sim.data, "daily_bars", _boom)
+    else:
+        raise AssertionError(how)
+
+
+@pytest.mark.parametrize("how", ["mismatch", "stale_benchmark", "decide_raises", "strategy_unloadable",
+                                 "universe_raises", "bars_down"])
+def test_flatten_needs_only_the_broker(world, tmp_path, monkeypatch, how):  # noqa: F811
+    """Review 2026-12-20: the flatten was decided after reconciliation, the universe, the data checks and
+    `decide`, so a position mismatch (halted), a stale benchmark bar (aborted) or a failing strategy (error) each
+    left it with 0 orders, every day. Now it sells what the BROKER holds, morning and post-open, and reports the
+    problem instead of stopping on it."""
+    sim = _held(world, tmp_path)
+    _break(sim, monkeypatch, how)
+    held = dict(sim.broker.qty)
+    monkeypatch.setenv("ALPHA_BOT_KILL_SWITCH", "flatten")
+    n = len(sim.broker.submitted)
+    rep = sim.run(OCT21, AM)
+    assert rep["status"] == "ok" and rep["trade_reason"] == "kill_switch_flatten", (rep.get("error"), rep["checks"])
+    sent = sim.broker.submitted[n:]
+    sold: dict[str, float] = {}
+    for o in sent:
+        assert o.side is Side.SELL and o.order_type == "limit" and o.client_order_id.startswith("ab-20261021-")
+        sold[o.symbol] = sold.get(o.symbol, 0.0) + o.qty
+    assert sold == pytest.approx(held)                                 # the broker's shares, no more (never short)
+    assert rep["strategy_kind"] == "flatten" and rep["universe_size"] == 0     # the strategy was never asked
+    assert rep["decision"]["rebalance"] == "kill_switch_flatten" and rep["decision"]["n_targets"] == 0
+    if how == "mismatch":
+        bad = [c for c in rep["checks"] if c["name"] == "reconcile_position" and not c["ok"]]
+        assert bad and all(c["action"] == "none" and "kill-switch flatten" in c["detail"] for c in bad)
+        assert any("reconciliation mismatch" in a for a in rep["alerts"])
+        assert rep["flatten"]["not_a_stop"]
+    if how == "bars_down":
+        assert rep["flatten"]["priced_at_broker_mark"] == ["AAA", "BBB", "SPY"]
+    rep2 = sim.run(OCT21, time(9, 10))                                 # a second runner the same morning
+    assert len(sim.broker.submitted) == n + len(sent) and rep2["status"] in ("ok", "noop")
+    assert len(sim.broker.get_orders(status="open")) == len(sent), "the re-run cancelled or added flatten sells"
+    sim.broker.opg_expire = True
+    _auction(sim, OCT21)
+    assert any(q >= 1 for q in sim.broker.qty.values())                # the OPG sells expired (Alpaca paper)
+    rep = sim.run(OCT21, PO)
+    assert rep["status"] == "ok" and rep["postopen_sell_only"] == "kill_switch_flatten", (rep.get("error"),
+                                                                                          rep["checks"])
+    assert not sim.broker.qty, sim.broker.qty                          # everything sold after the open
+    _no_buys_after(sim, n)
+    total: dict[str, float] = {}
+    for o in sim.broker.orders.values():
+        if o["client_order_id"].startswith("ab-20261021-"):
+            total[o["symbol"]] = total.get(o["symbol"], 0.0) + o["filled_qty"]
+    assert total == pytest.approx(held)
+    sim.broker.set_close(sim.close_of(OCT21))
+    rep = sim.run(OCT22, AM)                                           # still flatten, still broken: clean no-trade
+    assert rep["status"] == "ok" and not rep["orders"], (rep.get("error"), rep["checks"])
+
+
+def test_flatten_still_halts_in_the_wrong_account(world, tmp_path, monkeypatch):  # noqa: F811
+    sim = _held(world, tmp_path)
+    sim.cfg_kw.update(expected_account="PA111", slot="slot1")
+    sim.broker.account_number = "PA999"
+    monkeypatch.setenv("ALPHA_BOT_KILL_SWITCH", "flatten")
+    n = len(sim.broker.submitted)
+    rep = sim.run(OCT21, AM)
+    assert rep["status"] == "halted" and len(sim.broker.submitted) == n
+    assert any(c["name"] == "account_identity" and c["action"] == "halt" for c in rep["checks"])
+
+
+@pytest.mark.parametrize("policy, mark", [("collar", True), ("collar", False), ("market", False)])
+def test_flatten_held_name_without_a_close(world, tmp_path, monkeypatch, policy, mark):  # noqa: F811
+    """A held name with no bars at all: priced at the broker's own mark; with no mark either, a market policy
+    still sends its sell (no price needed) and a collar policy reports it as not sold (never an unpriced limit)."""
+    sim = _held(world, tmp_path)
+    if policy == "market":
+        from alpha_bot.execution.orders_policy import MARKET
+        sim.cfg_kw["order_policy"] = MARKET
+    sim.data.bars = {s: df for s, df in sim.bars.items() if s != "AAA"}
+    held = dict(sim.broker.qty)
+    if not mark:
+        sim.broker.prices.pop("AAA")                                   # the broker marks it at nothing usable
+    monkeypatch.setenv("ALPHA_BOT_KILL_SWITCH", "flatten")
+    n = len(sim.broker.submitted)
+    rep = sim.run(OCT21, AM)
+    assert rep["status"] == "ok", (rep.get("error"), rep["checks"])
+    sent = sim.broker.submitted[n:]
+    aaa = [o for o in sent if o.symbol == "AAA"]
+    assert all(o.side is Side.SELL for o in sent)
+    assert sum(o.qty for o in sent if o.symbol == "BBB") == pytest.approx(held["BBB"])
+    if policy == "collar" and mark:
+        px = sim.close_of(OCT20)["AAA"]                                # FakeBroker marks at the last close
+        assert sum(o.qty for o in aaa) == pytest.approx(held["AAA"])
+        assert all(o.limit_price == limit_price(Side.SELL, px, FLAT_COLLAR) for o in aaa)
+        assert rep["flatten"]["priced_at_broker_mark"] == ["AAA"] and not rep["flatten"].get("unsold")
+    elif policy == "market":
+        assert sum(o.qty for o in aaa) == pytest.approx(held["AAA"])
+        assert all(o.order_type == "market" and o.limit_price is None for o in aaa)
+        assert rep["flatten"]["unpriced_market"] == ["AAA"] and not rep["flatten"].get("unsold")
+    else:
+        assert not aaa and "AAA" in rep["flatten"]["unsold"]
+        assert any("AAA" in a and "not sold" in a for a in rep["alerts"])
+
+
+def test_flatten_never_sells_shares_another_open_sell_covers(world, tmp_path, monkeypatch):  # noqa: F811
+    """Not stopping on an unknown order must not turn into a short: shares a foreign open sell may still sell are
+    left to it."""
+    from datetime import datetime
+
+    from alpha_bot.core.types import OrderRequest
+
+    sim = _held(world, tmp_path)
+    held = dict(sim.broker.qty)
+    sim.broker.now = datetime.combine(OCT21, time(8, 0), po.NY)
+    sim.broker.submit_order(OrderRequest("AAA", 5.0, Side.SELL, "opg", "someone-else-1", "limit", 1.0))
+    monkeypatch.setenv("ALPHA_BOT_KILL_SWITCH", "flatten")
+    n = len(sim.broker.submitted)
+    rep = sim.run(OCT21, AM)
+    assert rep["status"] == "ok", (rep.get("error"), rep["checks"])
+    sent = sim.broker.submitted[n:]
+    assert sum(o.qty for o in sent if o.symbol == "AAA") == pytest.approx(held["AAA"] - 5.0)
+    assert any(c["name"] == "unknown_order" and c["action"] == "none" for c in rep["checks"])
+    assert [o.client_order_id for o in sim.broker.get_orders(status="open")].count("someone-else-1") == 1
+
+
+def test_flatten_rerun_keeps_its_own_resting_sells(world, tmp_path, monkeypatch):  # noqa: F811
+    """`_kill_switch_stand_down` (2026-12-20) cancelled the day's own resting orders on every later run with the
+    switch on, the flatten's own sells included: a second cron run undid the emergency exit."""
+    sim = _held(world, tmp_path)
+    monkeypatch.setenv("ALPHA_BOT_KILL_SWITCH", "flatten")
+    n = len(sim.broker.submitted)
+    assert sim.run(OCT21, AM)["status"] == "ok"
+    sells = len(sim.broker.submitted) - n
+    for at in (time(9, 10), time(9, 26)):                              # in the window (completed) / after it
+        rep = sim.run(OCT21, at)
+        assert rep["status"] == "noop" and not rep.get("kill_switch_cancelled"), rep
+        assert len(sim.broker.get_orders(status="open")) == sells and len(sim.broker.submitted) == n + sells

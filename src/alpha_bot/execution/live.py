@@ -76,7 +76,12 @@ turnover limit. No map and none recorded in the state → no change at all. ``--
 the mapped plan; ``--vehicles JSON`` previews a map that isn't in the slot file yet (dry run only).
 
 Kill switch: env ``ALPHA_BOT_KILL_SWITCH`` (or a file ``<state-dir>/KILL_SWITCH``) containing
-``halt`` (no trading) or ``flatten`` (sell everything at the next open).
+``halt`` (no trading) or ``flatten`` (sell everything at the next open). A flatten needs only the broker
+(review 2026-12-20): it never loads the strategy, its universe or its inputs (`FlattenOnly`), sells what the BROKER
+holds, and reports a reconciliation mismatch, an unknown order or bad / missing data instead of stopping on it
+(`_flatten_not_a_stop`); only the account-identity check and an untradable asset still stop a sell. A held name
+without a usable close is sized at the broker's own mark; with no price at all a market policy still sells it and
+a collar policy reports it (``report["flatten"]``). Never a buy, never more than held minus other open sells.
 
 Monitor hooks (monitor/flags.py): a ``<state-dir>/HALT_SAFE`` or ``DEGRADE`` flag makes the run do
 everything up to the order plan (reconciliation, data checks, validation) and then submit nothing
@@ -109,7 +114,7 @@ from alpha_bot.execution import corpactions as ca
 from alpha_bot.execution import postopen as po
 from alpha_bot.execution.base import BrokerError, DuplicateClientOrderId, ExecutionBroker, OrderInfo
 from alpha_bot.execution.orders_policy import MARKET, OrderPolicy, to_order_spec
-from alpha_bot.execution.rebalance import RebalanceConfig, plan_rebalance, raise_cash_plan
+from alpha_bot.execution.rebalance import PlannedOrder, RebalanceConfig, plan_rebalance, raise_cash_plan
 from alpha_bot.execution.report import write_report
 from alpha_bot.execution.safeguards import (
     Check,
@@ -582,6 +587,23 @@ class BarAdapter:
         return Decision(t, True, t, weights, target_turnover_history(rows), "daily")
 
 
+class FlattenOnly:
+    """Stands in for the strategy on a kill-switch flatten: no strategy module, universe, signal or fundamentals
+    is loaded (any of them failing must not stop the emergency exit); the target is empty."""
+    kind = "flatten"
+    default_band = RebalanceConfig.band
+    strategy = None
+
+    def lookback(self) -> int:
+        return 30
+
+    def symbols(self, data, t, sessions) -> list[str]:
+        return []
+
+    def decide(self, bars, symbols, t, calendar, benchmark) -> Decision:
+        return Decision(t, False, None, {}, pd.Series(dtype=float), "kill_switch_flatten")
+
+
 def load_live_strategy(name: str, params: dict, cfg: LiveConfig):
     from alpha_bot.strategies.base import get_strategy
     from alpha_bot.strategies.signal import get_signal_strategy
@@ -724,7 +746,8 @@ class LiveEngine:
     def _kill_switch_stand_down(self, ks: str, today: date, pre_open: bool, why: str | None) -> dict[str, Any]:
         """The kill switch (``halt``, or ``flatten`` on a run that submits nothing: the day already completed or
         the window is closed) with orders possibly resting for today's open: before the open, cancel THIS slot +
-        strategy + fill day's own open orders (ids with `cid_prefix`; a foreign order is never touched) and say
+        strategy + fill day's own open orders (ids with `cid_prefix`; a foreign order is never touched; under
+        ``flatten`` only the buys: a resting sell may be the flatten's own, and a re-run must not undo it) and say
         what was cancelled in the report and runs.log. After the open there is nothing to cancel. Never changes
         the state. A failed cancel is an error (the order may fill); the next run tries again."""
         cfg, rep = self.cfg, self.report
@@ -738,6 +761,8 @@ class LiveEngine:
         since = datetime.combine(today - timedelta(days=1), time(12, 0), NY)
         mine = [o for o in self.broker.get_orders(after=since, status="open")
                 if (o.client_order_id or "").startswith(prefix) and not o.is_terminal]
+        if ks == "flatten":     # a sell reduces exposure and may be the flatten's own: a later run never undoes it
+            mine = [o for o in mine if o.side != "sell"]
         done: list[str] = []
         failed: dict[str, str] = {}
         for o in mine:
@@ -748,7 +773,7 @@ class LiveEngine:
                 failed[o.client_order_id] = str(e)[:300]
         rep["kill_switch_cancelled"] = done
         reason += (f"; cancelled {len(done)} own open order(s) for {today}: {', '.join(done)}" if done else
-                   f"; no own open orders for {today} to cancel")
+                   f"; no own open {'buy ' if ks == 'flatten' else ''}orders for {today} to cancel")
         if failed:
             rep["kill_switch_cancel_failed"] = failed
             msg = f"{reason}; could not cancel {len(failed)} (they may fill at the open): {failed}"
@@ -759,6 +784,79 @@ class LiveEngine:
         self._runs_log("noop", reason)
         rep.update(status="noop", reason=reason)
         return rep
+
+    # -------------------------------------------------------------- kill-switch flatten (needs only the broker)
+    def _flatten_not_a_stop(self, why: str, names: set[str] | None = None) -> None:
+        """Kill-switch flatten: failed checks so far (all, or only `names`) stay in the report, listed under
+        ``flatten.not_a_stop``, but no longer halt, abort or freeze: the emergency exit sells anyway."""
+        out = []
+        for c in self.checks.checks:
+            if not c.ok and c.action != "none" and (names is None or c.name in names):
+                self.report.setdefault("flatten", {}).setdefault("not_a_stop", []).append(
+                    f"{c.name}{'[' + c.symbol + ']' if c.symbol else ''} ({c.action}): {c.detail}"[:300])
+                c = Check(c.name, False, "none", f"{c.detail} (kill-switch flatten: {why})", c.symbol)
+            out.append(c)
+        self.checks.checks = out
+
+    def _flatten_reconcile(self, state: dict, positions: dict[str, float], fill_day: pd.Timestamp, now: datetime):
+        """`_reconcile` for a flatten: a mismatch, an unknown or a stale order is alerted and reported as always,
+        but the BROKER's positions are what gets sold. Returns (previous fills, sellable shares): held minus what
+        open sell orders other than this fill day's own (stale / foreign) may still sell, so never a short."""
+        prev = None
+        try:
+            prev = self._reconcile(state, positions, fill_day, now)
+        except Exception as e:  # noqa: BLE001 - not being able to reconcile must not stop the exit either
+            self.checks.add(Check("reconciliation", False, "halt", f"could not reconcile ({type(e).__name__}: {e})"))
+            self._alert(state, f"kill-switch flatten: reconciliation failed ({type(e).__name__}: {e})"[:300])
+        self._flatten_not_a_stop("reported; the broker's positions are sold")
+        own = cid_prefix(fill_day.date(), self.cfg.strategy, self.cfg.slot)
+        sellable = dict(positions)
+        for o in self.broker.get_orders(status="open"):
+            if o.side == "sell" and o.symbol in sellable and not (o.client_order_id or "").startswith(own):
+                sellable[o.symbol] = max(sellable[o.symbol] - max(float(o.qty) - float(o.filled_qty or 0.0), 0.0), 0.0)
+        return prev, sellable
+
+    def _flatten_prices(self, positions: dict[str, float], prices: dict[str, float],
+                        marks: dict[str, float | None]) -> dict[str, float]:
+        """Sizing prices of a flatten: every usable close (a stale one too: the limit is then only a floor), and
+        for a held name without one the broker's own mark per share (``flatten.priced_at_broker_mark``)."""
+        out = {s: px for s, px in prices.items() if px is not None and math.isfinite(px) and px > 0}
+        by_mark = []
+        for s, q in positions.items():
+            mv = marks.get(s)
+            if s not in out and q > 1e-12 and mv is not None and math.isfinite(mv) and mv > 0:
+                out[s] = float(mv) / q
+                by_mark.append(s)
+        if by_mark:
+            self.report.setdefault("flatten", {})["priced_at_broker_mark"] = sorted(by_mark)
+        return out
+
+    def _flatten_unpriced(self, state: dict, plan, held: dict[str, float], sellable: dict[str, float],
+                          prices: dict[str, float], assets: dict, frozen: set[str], rcfg: RebalanceConfig,
+                          fill_day: pd.Timestamp) -> None:
+        """A held name with no close and no broker mark: a market policy needs no price, so its sell is still sent
+        (whole shares at the open + the fractional rest); a collar policy can't build a limit, so it is not sold.
+        Every held name the plan does not sell is listed in ``flatten.unsold`` and alerted once."""
+        info = self.report.setdefault("flatten", {})
+        market = self.cfg.policy_for("kill_switch_flatten").mode == "market"
+        for s in sorted(sellable):
+            q = sellable[s]
+            if s in frozen or s in prices or q <= 1e-9 or not market:
+                continue
+            whole = float(math.floor(q + 1e-9))
+            whole = whole - 1.0 if whole > q + 1e-12 else whole
+            a = assets.get(s)
+            if whole >= 1:
+                plan.orders.append(PlannedOrder(s, Side.SELL, whole, "opg", 0.0, "w"))
+            if q - whole > 1e-9 and a is not None and a.fractionable and rcfg.order_style != "opg_whole":
+                plan.orders.append(PlannedOrder(s, Side.SELL, q - whole, "day", 0.0, "f"))
+            info.setdefault("unpriced_market", []).append(s)
+        selling = {o.symbol for o in plan.orders}
+        why = {k.symbol: k.reason for k in plan.skipped}
+        for s in sorted(s for s, q in held.items() if q > 1e-9 and s not in selling):
+            r = why.get(s) or ("another open sell order covers it" if sellable.get(s, 0.0) <= 1e-9 else "no order")
+            info.setdefault("unsold", {})[s] = r
+            self._alert_once(state, "flatten_unsold", s, fill_day, f"kill-switch flatten: {s} not sold ({r})")
 
     # -------------------------------------------------------------- main
     def run(self) -> dict[str, Any]:
@@ -871,7 +969,11 @@ class LiveEngine:
         rep["monitor_hold"] = hold
 
         state["runs"] = state.get("runs", 0) + 1
-        strat = load_live_strategy(cfg.strategy, cfg.params, cfg)
+        # The flatten is decided HERE (review 2026-12-20), not after reconciliation, the universe, the data checks
+        # and `decide`: a mismatch (halted), a stale benchmark bar (aborted) or a failing strategy / feed (error)
+        # each left the emergency exit with 0 orders, every day. Only the account-identity check still stops it.
+        flat = ks == "flatten"
+        strat = FlattenOnly() if flat else load_live_strategy(cfg.strategy, cfg.params, cfg)
         rcfg = cfg.rebalance or RebalanceConfig(band=strat.default_band)
         scfg = cfg.safeguards
         rep.update(strategy_kind=strat.kind, rebalance_config=rcfg.__dict__)
@@ -889,7 +991,11 @@ class LiveEngine:
             self.checks.add(Check("account_identity", False, "halt", bad_acct))
             rep["status"] = "halted"
             return self._finish(state, spath, rep, complete=False)
-        prev_fills = self._reconcile(state, positions, fill_day, now)
+        sellable = positions
+        if flat:    # the broker's positions win: a mismatch is reported, not a reason to keep holding them
+            prev_fills, sellable = self._flatten_reconcile(state, positions, fill_day, now)
+        else:
+            prev_fills = self._reconcile(state, positions, fill_day, now)
         if self.checks.aborted:
             rep["status"] = "halted"
             return self._finish(state, spath, rep, complete=False)
@@ -915,15 +1021,26 @@ class LiveEngine:
             bars = self.data.daily_bars(need, start.date(), t.date(), "all")
         except Exception as e:  # noqa: BLE001
             self.checks.add(Check("data_fetch", False, "abort", f"bar download failed: {e}"))
-            rep["status"] = "aborted"
-            return self._finish(state, spath, rep, complete=False)
+            if not flat:
+                rep["status"] = "aborted"
+                return self._finish(state, spath, rep, complete=False)
+            bars = {}
         rep["universe_size"] = len(symbols)
         self.checks.extend(check_data(bars, need, t.date(), scfg, self.data.corporate_action_symbols))
+        if flat:    # stale / missing / implausible bars (the benchmark's too) price a sell, they never stop it
+            self._flatten_not_a_stop("sold at the last usable close or the broker's mark")
         if self.checks.aborted:
             rep["status"] = "aborted"
             return self._finish(state, spath, rep, complete=False)
         prices = {s: float(df["close"].loc[:t].iloc[-1]) for s, df in bars.items() if len(df.loc[:t])}
-        hold = self._hold_after_prices(state, acct, positions, prices, t, hold)
+        if flat:
+            prices = self._flatten_prices(positions, prices, self._marks)
+        try:
+            hold = self._hold_after_prices(state, acct, positions, prices, t, hold)
+        except Exception as e:  # noqa: BLE001 - a hold never stops a flatten, so neither does a failing hold check
+            if not flat:
+                raise
+            rep["notes"].append(f"kill-switch flatten: hold check failed ({type(e).__name__}: {e})"[:300])
 
         self._record_previous_fills(state, prev_fills)
 
@@ -990,6 +1107,8 @@ class LiveEngine:
                 self.checks.add(Check("asset_tradable", False, "freeze", "not tradable / unknown asset", s))
         view, known = self._corporate(state, positions, assets, prices, approved, fill_day,
                                          flatten=reason == "kill_switch_flatten")
+        if flat:    # never short: shares another open sell (stale / foreign) may still sell are left to it
+            view = ca.View(dict(sellable))
         for sig in sorted(self.checks.frozen & set(veh.active)):   # bad signal data must not drive the vehicle
             self.checks.add(Check("vehicle_signal_frozen", False, "freeze",
                                   f"signal symbol {sig} failed a data/asset check", veh.active[sig]))
@@ -1012,6 +1131,8 @@ class LiveEngine:
         basis = "decision_close"
         if not (math.isfinite(eq_ref) and eq_ref > 0):      # never: fall back to the broker's figure, as before
             eq_ref, basis = acct.equity, "broker"
+        if flat and not (math.isfinite(eq_ref) and eq_ref > 0):     # overdrawn past the holdings: still sell them
+            eq_ref, basis = max(sum(v for v in self._plan_marks.values() if math.isfinite(v)), 1.0), "holdings"
         equity = eq_ref if cfg.capital_cap is None else min(eq_ref, cfg.capital_cap)
         offset = eq_ref - equity
         cash = acct.cash - offset
@@ -1027,6 +1148,8 @@ class LiveEngine:
             rep["notes"].append(f"raise_cash: cash {acct.cash:,.2f} < 0; selling "
                                 f"{[(o.symbol, o.qty) for o in plan.orders]} to restore it (allowed even under a "
                                 f"monitor hold); the target trade resumes as a repair")
+        if flat:
+            self._flatten_unpriced(state, plan, positions, view.positions, prices, assets, frozen, rcfg, fill_day)
         unvalued = getattr(self, "_unvalued", None) or []
         if (cfg.capital_cap is not None and unvalued and reason not in ("kill_switch_flatten", "raise_cash")
                 and any(o.side is Side.BUY for o in plan.orders)):
@@ -1055,6 +1178,8 @@ class LiveEngine:
             # completes it, so it may use that trade's limit; the limit is carried until the trade completes
             lim = max(lim, float(lt["turnover_limit"]))
         self.checks.extend(check_orders(plan, positions, cash, etfs, lim, scfg))
+        if flat:    # sells only, each capped at the shares held (the oversell check stays): a mis-valued equity
+            self._flatten_not_a_stop("sells are capped at the shares held", {"turnover"})   # can't stop the exit
         rep["plan"] = {"turnover": plan.turnover, "turnover_limit": lim, "buy_notional": plan.buy_notional,
                        "sell_notional": plan.sell_notional, "buy_scale": plan.buy_scale, "notes": plan.notes,
                        "effective_targets": plan.effective_targets, "equity_used": plan_equity}
@@ -1107,6 +1232,8 @@ class LiveEngine:
         extra = self._final_order_checks(intents, existing, positions, prices, acct)    # live only; paper: []
         if extra:
             self.checks.extend(extra)
+            if flat:    # sells only lower the holdings: what is left above the cap is no reason to keep all of it
+                self._flatten_not_a_stop("a sell-only list never adds exposure", {"live_capital_cap"})
             if self.checks.aborted:     # refused before any intent is saved or any order sent
                 rep["status"] = "aborted"
                 rep["orders"] = [self._order_row(o, cid, "not submitted (aborted)", spec) for cid, o, spec in intents]
@@ -1617,7 +1744,8 @@ class LiveEngine:
         sell_syms = list(rec.get("sells") or [])
         if sell_only:
             rep["postopen_sell_only"] = sell_only
-        strat = load_live_strategy(cfg.strategy, cfg.params, cfg)
+        flat = sell_only == "kill_switch_flatten"       # needs only the broker, as in the morning (`FlattenOnly`)
+        strat = FlattenOnly() if flat else load_live_strategy(cfg.strategy, cfg.params, cfg)
         rcfg = cfg.rebalance or RebalanceConfig(band=strat.default_band)
         scfg = cfg.safeguards
         rep.update(strategy_kind=strat.kind, rebalance_config=rcfg.__dict__, trade_reason=lt.get("reason"))
@@ -1678,10 +1806,14 @@ class LiveEngine:
             return self._postopen_finish(state, spath, rep, "ok")
 
         acct = broker.get_account()                         # settled: cash and positions after the auction
-        positions = {s: p.qty for s, p in broker.get_positions().items()}
+        bpos = broker.get_positions()
+        positions = {s: p.qty for s, p in bpos.items()}
         rep["account"] = {"equity": acct.equity, "cash": acct.cash, "buying_power": acct.buying_power,
                           "last_equity": acct.last_equity, "account_number": acct.account_number}
-        self._reconcile(state, positions, fd, now)          # same fill day: checks only, the pending record stays
+        if flat:    # as in the morning: a mismatch is reported, the broker's (sellable) shares are sold
+            positions = self._flatten_reconcile(state, positions, fd, now)[1]
+        else:
+            self._reconcile(state, positions, fd, now)      # same fill day: checks only, the pending record stays
         if self.checks.aborted:
             return self._postopen_finish(state, spath, rep, "halted")
         if foreign and cfg.execute:                          # adopted above: the other runner's pass stands
@@ -1701,11 +1833,17 @@ class LiveEngine:
             bars = self.data.daily_bars(need, start.date(), t.date(), "all")
         except Exception as e:  # noqa: BLE001
             self.checks.add(Check("data_fetch", False, "abort", f"bar download failed: {e}"))
-            return self._postopen_finish(state, spath, rep, "aborted")      # not final: a later run retries
+            if not flat:
+                return self._postopen_finish(state, spath, rep, "aborted")      # not final: a later run retries
+            bars = {}
         self.checks.extend(check_data(bars, need, t.date(), scfg, self.data.corporate_action_symbols))
+        if flat:
+            self._flatten_not_a_stop("sold at the last usable close or the broker's mark")
         if self.checks.aborted:
             return self._postopen_finish(state, spath, rep, "aborted")
         prices = {s: float(df["close"].loc[:t].iloc[-1]) for s, df in bars.items() if len(df.loc[:t])}
+        if flat:
+            prices = self._flatten_prices(positions, prices, {s: p.market_value for s, p in bpos.items()})
         assets = broker.get_assets(sorted(set(targets) | set(positions)))
         etfs = {s for s, a in assets.items() if is_etf(a.name)}
         for s in sorted(set(targets) | set(positions)):
