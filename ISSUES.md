@@ -22,6 +22,9 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 
 ## 📌 Decisions made
 
+- 2026-12-20: `monitor/paper_adjust.py` TAF: 2026 rates ($0.000195, cap $9.79) through 2028; $0.000232/$11.61
+  from 2029, then 2030/2031 steps (SR-FINRA-2026-020; scout 12-20 item a, due before 2027-01-02).
+
 - 2026-12-20: **Research round: downside-vol sizing for B1 = FAIL; B1 stays** ([results](research/topics/results-downside-vol-2026-12.md)).
   Wang-Yan (JBF 2021) read in full: grade B; for the market factor in real time the Sharpe gain is +0.02 (p 0.65)
   with ~2× turnover. Pre-registered bar (before code): beat B1 on excess Sharpe, CAGR and drawdown on DEV and on
@@ -273,8 +276,7 @@ his terms are recorded in Decisions 2026-11-19 (start $1k, add by proof, leverag
       now (low power), clean forward 2027-11; Form 144 retained-shares and borrow-fee veto: forward from 2027-11.
       Check the archive grows (paper-reports `data/forward/*`) at the 2026-12 monthly roll-over; size review 2027-11.
 - [ ] **(2026-12-20 scout) Cost/data fixes, small** ([note](research/topics/leverage-costs-taxes.md#weekly-research-scout-2026-12-20-focus-data-broker-regulation-costs)):
-      (a) **before 2027-01-02**: `monitor/paper_adjust.py` TAF = 2026 rates for 2027–28, $0.000232/$11.61 from 2029
-      (SR-FINRA-2026-020) + test; (b) `longhist.Downloader.fred` keyless CSV is Akamai-blocked: keyed FRED API first
+      (a) ~~TAF rates~~ done 12-20; (b) `longhist.Downloader.fred` keyless CSV is Akamai-blocked: keyed FRED API first
       (as `riskfree.py`), CSV last; (c) the equity-log backfill must use portfolio history `start`/`end` +
       `intraday_reporting` (old params removed 2027-05-31); (d) archive Alpaca's monthly Rule 605 summary CSV
       (`APCA*.csv`) as a live-cost reference for the GO_LIVE shadow test.

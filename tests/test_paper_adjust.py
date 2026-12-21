@@ -48,8 +48,13 @@ def test_fee_schedule_dates():
     assert s.sec_rate == pytest.approx(20.60e-6) and s.taf_per_share == 0.0  # TAF paused Oct-Dec 2026
     s = PA.fee_schedule(date(2026, 9, 30))
     assert s.taf_per_share == 0.000195 and s.taf_cap == 9.79
-    s = PA.fee_schedule(date(2027, 1, 4))
-    assert s.taf_per_share == 0.000232 and s.taf_cap == 11.61
+    # SR-FINRA-2026-020: 2026 rates stay through 2028; the steps moved to 2029 / 2030 / 2031
+    for d in (date(2027, 1, 4), date(2028, 12, 29)):
+        s = PA.fee_schedule(d)
+        assert (s.taf_per_share, s.taf_cap) == (0.000195, 9.79), d
+    assert [(PA.fee_schedule(date(y, 6, 1)).taf_per_share, PA.fee_schedule(date(y, 6, 1)).taf_cap)
+            for y in (2029, 2030, 2031, 2035)] == [(0.000232, 11.61), (0.000240, 12.05), (0.000249, 12.50),
+                                                   (0.000249, 12.50)]
 
 
 def test_live_fees_sells_only_rounded_up_per_order():
@@ -58,8 +63,8 @@ def test_live_fees_sells_only_rounded_up_per_order():
         {"date": "2027-01-04", "symbol": "SPY", "side": "buy", "qty": 100, "price": 500.0, "id": "b"},
         {"date": "2027-01-04", "symbol": "X", "side": "sell", "qty": 100000, "price": 1.0, "id": "c"}])
     assert [r["id"] for r in rows] == ["a", "c"]
-    assert rows[0]["sec"] == 1.03 and rows[0]["taf"] == 0.03 and rows[0]["total"] == 1.06   # 50k × 20.6e-6; 0.0232↑
-    assert rows[1]["taf"] == 11.61                                                          # capped per trade
+    assert rows[0]["sec"] == 1.03 and rows[0]["taf"] == 0.02 and rows[0]["total"] == 1.05   # 50k × 20.6e-6; 0.0195↑
+    assert rows[1]["taf"] == 9.79                                # capped per trade (2026 rates through 2028)
 
 
 # --------------------------------------------------------------------------------- engine slot: dividends

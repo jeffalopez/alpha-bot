@@ -71,15 +71,17 @@ SOURCE = "Yahoo chart API events (div, split), ex-date keyed; frozen in this led
 # ------------------------------------------------------------------------------------------- live fee schedule
 SEC_FROM = date(2026, 4, 4)               # SEC fee rate advisory 2026-2: $20.60 per $1M of sales ($0 before)
 SEC_RATE = 20.60e-6
-TAF_2026 = (0.000195, 9.79)               # FINRA TAF per share sold, cap per trade
-TAF_2027 = (0.000232, 11.61)
+TAF_2026 = (0.000195, 9.79)               # FINRA TAF per share sold, cap per trade: 2026, and held for 2027-2028
+# SR-FINRA-2026-020 (read 2026-12-20): "from January 1, 2027 through December 31, 2028, fees would remain at 2026
+# rates"; the later steps of SR-FINRA-2024-019 each move two years out
+TAF_STEPS = ((2031, (0.000249, 12.50)), (2030, (0.000240, 12.05)), (2029, (0.000232, 11.61)))
 TAF_PAUSE = (date(2026, 10, 1), date(2026, 12, 31))   # SR-FINRA-2026-021
 
 
 def fee_schedule(d: date) -> FeeSchedule:
     """The regulatory fees a live Alpaca account pays on a sell filled on `d` (research/topics/
     leverage-costs-taxes.md, broker-alpaca-live.md; re-verify by 2027-01-31)."""
-    taf, cap = TAF_2027 if d.year >= 2027 else TAF_2026
+    taf, cap = next((r for y, r in TAF_STEPS if d.year >= y), TAF_2026)
     if TAF_PAUSE[0] <= d <= TAF_PAUSE[1]:
         taf = 0.0
     return FeeSchedule(sec_rate=SEC_RATE if d >= SEC_FROM else 0.0, taf_per_share=taf, taf_cap=cap)
