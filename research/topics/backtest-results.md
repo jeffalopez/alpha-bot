@@ -24,6 +24,7 @@ Results are split by round. Each file keeps the original sections verbatim (newe
   - [Round 6: R6-1 `spy_crash_only` (crash-only vol overlay), run once 2026-11-01: ❌ FAIL](results-rounds6-7.md#round-6-r6-1-spy_crash_only-crash-only-vol-overlay-run-once-2026-11-01--fail)
 - [Results: return stacking (P7 STK-T/G/B/MIX + LEV-0)](results-stacking.md): all four FAIL on PRE_DEV (grade B); beat LEV-0 at equal vol
   - [P7 return stacking, run once 2026-11-01: ❌ all four members FAIL](results-stacking.md#p7-return-stacking-run-once-2026-11-01--all-four-members-fail)
+- [Results: downside-volatility sizing for B1 (B1-DOWNSIDE-VOL, 2026-12-20)](results-downside-vol-2026-12.md): ❌ FAIL (B); better on DEV, worse on 1993–2015, deeper drawdown, more turnover; B1 stays
 - [Results: research-queue batch (core lag/tranches, R3-1 abroad/IWM/1928–60, Halloween, B1+SHY, trend definition, QQQ, GEM, country momentum)](results-research-queue.md): 3 PASS (core-lag1, core-tranche B; b1-shy-riskoff B−), 8 FAIL; run on the Mac 2026-11-02
   - [Mac batch 2026-11-02: 10 preregs + 1 rerun, one run each](results-research-queue.md#mac-batch-2026-11-02-10-preregs--1-rerun-one-run-each)
 - [LH long-history near-miss re-tests (C3 1961–92, TM-B 1927–89, GP 1963–89)](../results/long-history-near-misses.md): C3 ❌, GP ❌ (underpowered, DD deeper), TM-B vol-scaled momentum winners ✅ all bars (grade B; lost at period costs, decays after 2008, DEV-window −4.5 pp)

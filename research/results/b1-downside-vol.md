@@ -53,3 +53,47 @@
 **Reproduced:** True
 
 Data fingerprints: `{"DEV": "17fad075f2d3d26d", "PRE_DEV": "56495a9e7501b9d5"}`
+
+## Research engineer's reading (2026-12-20)
+
+Venue `mac_sandbox`: run on the Mac in a main-session research round (isolated worktree, the Mac's free-data
+caches, no broker keys used, `ALPHA_BOT_RESEARCH_ONLY=1`, 0 Actions minutes). Prereg committed alone (`e858200d`)
+before the strategy code (`6c6baf73`) and before any run on market data; one run. Full note:
+[`research/topics/results-downside-vol-2026-12.md`](../topics/results-downside-vol-2026-12.md).
+
+**Verdict: FAIL** (5 of 9 bars; the §5 plateau rule also fails). Every bar, at 5 bps:
+
+| Bar | Candidate | B1 | Result |
+|---|---|---|---|
+| DEV excess-of-T-bill Sharpe > B1 | 0.720 | 0.672 | ✅ (+0.049; bootstrap SE 0.046, 90% CI −0.03 … +0.12) |
+| DEV CAGR > B1 | 10.27% | 9.62% | ✅ (SPY 11.60%) |
+| DEV max DD ≤ B1 | −19.61% | −19.53% | ❌ (by 0.08 pp) |
+| DEV max DD ≤ SPY | −19.61% | SPY −33.72% | ✅ |
+| DEV speed limit @10 bps | cost 0.030 ≤ limit 0.205 | 0.020 ≤ 0.191 | ✅ |
+| PRE_DEV excess-of-T-bill Sharpe > B1 | 0.398 | 0.433 | ❌ (−0.035; bootstrap SE 0.022, 90% CI −0.07 … 0.00) |
+| PRE_DEV CAGR > B1 | 7.44% | 7.97% | ❌ (SPY 8.95%) |
+| PRE_DEV max DD ≤ B1 | −47.36% | −44.90% | ❌ (SPY −55.2%) |
+| PRE_DEV speed limit @10 bps | pass | pass | ✅ |
+
+- **Plateau (§5, read by hand):** 15 days 0.713 > B1's 0.672 ✅; **25 days 0.660 < 0.672 ❌** → the DEV edge is not
+  a plateau.
+- **Turnover:** 3.95×/yr vs B1 2.69 on DEV (+47%), 3.39 vs 2.48 on PRE_DEV (+37%): the noisier estimator trades
+  more, as the paper reports for the market factor.
+- **Where the difference comes from** (calendar-year return, candidate − B1, 5 bps, from the logged return series):
+  DEV 2020 +3.4 pp, 2016 +1.2, 2018 −2.1, others within ±1; PRE_DEV 2000 −4.5, 2010 −2.0, 2001 +2.4, and a steady
+  −0.7 to −1.7 in 1996–99 and 2012–15. Daily returns correlate 0.990 with B1's (tracking error 1.9%/yr), so this is
+  B1 plus noise: half the DEV edge is one year.
+- **Gates:** registry N = 809 after this run (+8 trials; 810 after the diagnostic). Family `b1_downside_vol` Hansen
+  SPA vs SPY: DEV p = 1.000 raw (0.141 vol-matched; 0.147 over all 7 family series once the diagnostic ran), PRE_DEV
+  p = 1.000 (0.121 vol-matched). Nothing in the family beats SPY: every run's CAGR is below SPY's.
+- **Hard-rule 10 / SUSPECT flags:** none (DEV Sharpe 0.805 < 1.5; excess Sharpe vs SPY −0.24; max DD 0.58× SPY's;
+  +0.049 over B1 < 0.15). Look-ahead diagnostic [`b1-downside-vol-lag1`](b1-downside-vol-lag1.md): PASS (one more
+  session of delay moves the excess Sharpe from 0.720 to 0.694). B1 comparator rows reproduce the registry exactly.
+
+**Meaning.** Sizing B1 by downside volatility instead of total volatility looked a little better in 2016–22 and a
+little worse in 1993–2015, with slightly deeper drawdowns in both and 40–50% more trading: no reliable improvement.
+B1 (slot1) stays as it is; no forward ledger is proposed and the idea is not to be retried with other parameters.
+
+**Evidence grade: B** for "the downside estimator does not reliably improve a long-only, capped B1" (pre-registered,
+net of costs, two windows that disagree in sign, the longer and previously unseen-for-this-idea one against);
+exploration track.

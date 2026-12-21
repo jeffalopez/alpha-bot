@@ -1,6 +1,6 @@
 # Beat-SPY levers for the leading books (SB-3 / R7-1 growth, R4-1 core, B1), 2023–2026 evidence
 
-*Last reviewed:* 2026-12-13 (scout #2, §5: downside vol, stop-loss, SMA leverage; all C) · 2026-11-30 (GHM formula check added the same day) · *Re-verify by:* 2027-05-30 (LETF financing, trend-index record, gold); 2027-11-30 rest ·
+*Last reviewed:* 2026-12-20 (§5 item 1: Wang-Yan read, B; tested, ❌) · 2026-12-13 (scout #2, §5: downside vol, stop-loss, SMA leverage; all C) · 2026-11-30 (GHM formula check added the same day) · *Re-verify by:* 2027-05-30 (LETF financing, trend-index record, gold); 2027-11-30 rest ·
 *Grade summary:* nothing new is grade A on return. **B:** institutional rebalancing price pressure (Harvey-Mazzoleni-
 Melone 2026 WP), dynamic-speed trend (Goulding-Harvey-Mazzoleni JFE 2023 / FAJ 2023, long-short futures), all-equity
 international (Anarkulova-Cederburg-O'Doherty 2024), conditional vol-managed multifactor (DeMiguel et al. JF 2024,
@@ -234,6 +234,16 @@ that can reach them (≤ 2027-01-31).
    untested change to B1's (slot1) core estimator family (94 `spy_voltarget` rows, all total-vol 20-day). It is a
    direct B1 analogue: `w = min(1, σ*/σ̂⁻_20d)`. **Not drafted** (grade C). Backlog: read the paper, then draft
    if the market-factor and real-time results hold net of costs (ISSUES.md backlog line).
+   **✎ 2026-12-20: read in full and tested → [results-downside-vol-2026-12](results-downside-vol-2026-12.md).**
+   Grade now **B**. Sample 1926-08 → 2018-12; estimator `sqrt(Σ f_j²·1[f_j<0])` over the month's daily returns
+   (two months if < 3 negative days). Market factor: in-sample Sharpe 0.59 vs 0.54 total-vol (p 0.09, full-sample
+   scaling constant, unlimited leverage, gross); real time 0.51 vs 0.48 (**+0.02, p 0.65, not significant**);
+   turnover about double (|Δw| 0.69 vs 0.36/month) and a lower break-even cost (58 vs 78 bps). No long-only capped
+   test in the paper; no independent market replication found. ✎ The Mao (EFMA 2025) line above was wrong: that
+   paper (Mao, Tang, Zhao) is a different method (a downside-state switch on total volatility), and Wang-Yan's own
+   Table 4 shows *higher* turnover for downside scaling. **Our pre-registered test (`b1-downside-vol`, 9 trials):
+   ❌ FAIL.** Excess Sharpe vs B1 +0.049 on DEV (SE 0.046) but −0.035 on 1993–2015 (SE 0.022); drawdown slightly
+   deeper in both; turnover +37–47%. **B1 stays; do not retry with other parameters.**
 2. **Stop-loss rules only help when returns have momentum after losses (Kaminski & Lo, *J. Financial Markets* 18,
    2014, 234–254) [C, abstract and summaries].** *Type:* peer-reviewed. *What it says:* under a random walk a
    stop-loss always lowers expected return (it only removes exposure); with momentum or regime switching it can
@@ -259,7 +269,8 @@ that can reach them (≤ 2027-01-31).
    out 2026-12-01 (page count listed as 256 and 400 by different sellers). Not read; no review found on his blog.
    The practitioner-lessons re-check stays open (one-line pointer there).
 
-**Drafts queued: none** (all items C). One backlog line: read Wang-Yan, then decide on a B1-downside-vol draft.
+**Drafts queued: none** (all items C). One backlog line: read Wang-Yan, then decide on a B1-downside-vol draft
+(✎ done 2026-12-20: read, registered, run once, FAIL; see item 1).
 
 Sources (search results, not opened): [Wang & Yan, JBF 2021 (RePEc)](https://ideas.repec.org/a/eee/jbfina/v131y2021ics0378426621001576.html) ·
 [author PDF](https://www.lehigh.edu/~xuy219/research/Downside.pdf) (blocked here) ·

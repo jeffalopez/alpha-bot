@@ -56,7 +56,8 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
 *(Max 10 lines, newest first, one line each; pruned monthly. Detail goes into the topic file.)*
 
 - 2026-12-20: scout (costs): TAF at 2026 rates through 2028 (A; `paper_adjust` wrong from 2027 → backlog); Alpaca 605: S&P 500 market orders ≈ 1–1.6 bp/side live (B; 5 bp floor conservative); fredgraph CSV bot-blocked (B) → [leverage-costs-taxes](research/topics/leverage-costs-taxes.md#weekly-research-scout-2026-12-20-focus-data-broker-regulation-costs).
-- 2026-12-13: scout #2, all C (PDFs blocked): downside-vol scaling (Wang-Yan 2021) → read first; stop-loss, SMA leverage: nothing new → [beat-spy-levers §5](research/topics/beat-spy-levers-2026-11.md#5-weekly-research-scout-2026-12-13-2-focus-risk--allocation--trend--vol-targeting--leveraged-etfs).
+- 2026-12-20: B1 sized by downside vol (Wang-Yan 2021, read: B): ❌ DEV +0.05 excess Sharpe, 1993–2015 −0.03, deeper DD; B1 stays → [results-downside-vol](research/topics/results-downside-vol-2026-12.md).
+- 2026-12-13: scout #2 (C): stop-loss, SMA leverage: nothing new → [beat-spy-levers §5](research/topics/beat-spy-levers-2026-11.md#5-weekly-research-scout-2026-12-13-2-focus-risk--allocation--trend--vol-targeting--leveraged-etfs).
 - 2026-12-13: scout (risk/allocation): ProShares 2026-12-09 closes 11 niche funds, none ours (A); Boyd et al. SPY/AGG/GLD vol control maxDD 16–18% vs SPY 55% (B), return edge in-sample (C) → forward-only line proposed; CTAs −0.6% Oct (C) → [leverage-costs-taxes](research/topics/leverage-costs-taxes.md#weekly-research-scout-2026-12-13-focus-risk--allocation--trend--vol-targeting--leveraged-etfs).
 - 2026-11-30: beat-SPY levers 2023–26 (fresh search, 9 sources): nothing new is A on return; liquid-only LETF legs (A/B) and dynamic-speed trend (B futures, C+ ours) → 2 forward-only twins, both registered 11-30 (FWD-TURN formula signs verified on the authors' WP) → [beat-spy-levers](research/topics/beat-spy-levers-2026-11.md).
 - 2026-11-29: scout (intraday): 23/5 from 12-06, auctions same (A); Alpaca daily bars skip Form T (A); 0DTE dampens (C); paper OPG partial → [intraday-literature](research/topics/intraday-literature.md#weekly-research-scout-2026-11-29-focus-day-trading--auctions--fill-realism).
@@ -92,8 +93,8 @@ we have is A on return or Sharpe.
    active +2.2%/yr [−1.5, +6.0]; forward paper is its only OOS test →
    [results-rounds6-7](research/topics/results-rounds6-7.md#round-7-r7-1-core_growth-core--20-vol-via-leveraged-etfs-run-once-2026-11-01--pass)
 8. **A** · 2026-11-01 · Vol targeting cuts drawdowns but its Sharpe gain is not reliable out of sample
-   (Cederburg et al. JFE 2020); a crash-only overlay (R6-1) FAILED →
-   [strategy-evidence](research/topics/strategy-evidence.md#timing-allocation-ml-and-intraday-evidence-review)
+   (Cederburg et al. JFE 2020); a crash-only overlay (R6-1) and a downside-vol estimator (2026-12-20, B) FAILED →
+   [strategy-evidence](research/topics/strategy-evidence.md#timing-allocation-ml-and-intraday-evidence-review), [results-downside-vol](research/topics/results-downside-vol-2026-12.md)
 9. **A** · 2026-11-01 · Published anomalies decay: −26% OOS, −58% post-publication (McLean-Pontiff); after costs
    the average anomaly earns a few bp/month (Chen-Velikov); after borrow fees ≈ 0, all in the short leg (MPP JF 2025).
    Assume ≈ 0 long-only → [strategy-evidence](research/topics/strategy-evidence.md#stock-selection-signals-what-survives-cross-sectional), [sweep_2026-11](research/topics/sweep_2026-11.md)
@@ -197,6 +198,7 @@ Trial registry: `research/trials.csv` (N = 637 distinct by `trial_stats()` on 20
 | [merger_arb_hold](research/results/merger_arb_hold.md) | X-MA-H: X-MA's cash deals held to close / break, T-bill sleeve, DEV (10 trials) | ❌ (B); merger arb closed |
 | [intl_robustness](research/results/intl_robustness_2026-11.md) | INTL-R: B1/core/growth frozen on 12 untested markets vs local B&H (36 trials) | core, growth hold up; B1 mixed (B) |
 | [etf-flow-reversal](research/results/etf-flow-reversal.md) | EFR-1 sector-SPDR flow reversal, 2006–22 (12 trials) | ❌ (A) |
+| [results-downside-vol](research/topics/results-downside-vol-2026-12.md) | B1 sized by downside vol, DEV + 1993–2015 (9 trials) | ❌ (B) |
 | [results-research-queue](research/topics/results-research-queue.md) | Research-queue batch 2026-11-02: core lag/tranches, R3-1 abroad/IWM/1928–60, Halloween, B1+SHY, trend definition, QQQ, GEM, country momentum | 3 ✅ (B/B−), 8 ❌ |
 
 ## Open questions
@@ -236,7 +238,7 @@ Trial registry: `research/trials.csv` (N = 637 distinct by `trial_stats()` on 20
 | [sweep_2026-11](research/topics/sweep_2026-11.md) | Whole-internet sweep 2026-11: 18 ideas ranked (grade, OOS evidence, free data, overlap, edge, runnable); short-sale-cost and smart-beta meta-evidence; queued/blocked ideas | 2026-11-03 | 2027-05-03 (LLM items); rest 2027-11-03 |
 | [forward-data-archive](research/topics/forward-data-archive.md) | G5 forward archive: free daily snapshots without free history (borrow fees, FINRA short volume, Form 144 index, SPDR ETF shares, Alpaca indicative options IV/greeks), schedule, storage, earliest test dates | 2026-11-18 | 2027-05-18 |
 | [etf-flow-reversal](research/topics/etf-flow-reversal.md) | ETF flow reversal (BDR 2021), SSGA share timing/quality, EFR-1 | 2026-11-19 | 2027-05-19 |
-| [beat-spy-levers-2026-11](research/topics/beat-spy-levers-2026-11.md) | 2023–26 levers for SB-3/R7-1/core/B1: rebalancing pressure, dynamic trend speed, LETF legs, gold, vol-managed, IRA rebalancing, all-equity intl; FWD-LEAN/FWD-TURN preregs; scout 2026-12-13 #2 (downside vol, stop-loss, SMA leverage) | 2026-12-13 | 2027-05-30 (LETF, trend, gold); 2027-01-31 (§5 C items: read PDFs); 2027-11-30 rest |
+| [beat-spy-levers-2026-11](research/topics/beat-spy-levers-2026-11.md) | 2023–26 levers for SB-3/R7-1/core/B1: rebalancing pressure, dynamic trend speed, LETF legs, gold, vol-managed, IRA rebalancing, all-equity intl; FWD-LEAN/FWD-TURN preregs; scout 2026-12-13 #2 (stop-loss, SMA leverage; downside vol tested 12-20 ❌) | 2026-12-20 | 2027-05-30 (LETF, trend, gold); 2027-01-31 (§5 items 2–3: read PDFs); 2027-11-30 rest |
 | [validation-methods](research/topics/validation-methods.md) | Deflated Sharpe ratio (PSR/DSR); gate power (G3) | 2026-11-18 | none (formulas, own simulation) |
 | [backtest-results](research/topics/backtest-results.md) | Index of the eleven `results-*.md` files (see "Our backtest results" above) | 2026-11-01 | none (results) |
 

@@ -36,3 +36,17 @@
 **Reproduced:** True
 
 Data fingerprints: `{"DEV": "17fad075f2d3d26d"}`
+
+## Research engineer's reading (2026-12-20)
+
+Venue `mac_sandbox` (see [`b1-downside-vol.md`](b1-downside-vol.md)); registered in the same commit as the primary
+(`e858200d`), run once, after it.
+
+**Verdict: PASS (diagnostic).** Delaying the raw exposure by one more session moves the DEV result at 5 bps from
+excess-of-T-bill Sharpe 0.720 to 0.694 (−0.026; allowed ±0.10) and CAGR from 10.27% to 9.94% (−0.33 pp; allowed
+±1.5 pp). That is the size of an honest one-day delay (the core's own lag test cost 0.023), not of a look-ahead.
+The synthetic-data tests (`tests/test_rq_b1_downside_vol.py`: truncating or changing future bars never changes an
+earlier weight) say the same. Registry N = 810 (+1 trial); the family SPA over all 7 series is in the gates above.
+
+This run is a harness check, not a candidate: the delayed book is never selectable, and its PASS says nothing
+about the idea, which FAILED its own bars. No hard-rule 10 flag. Grade: n/a (methodology check).
