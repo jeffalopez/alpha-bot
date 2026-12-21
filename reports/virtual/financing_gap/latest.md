@@ -1,13 +1,13 @@
 # Leveraged-ETF financing gap (FWD-0, data check)
 
-Each fund's daily return minus m × its underlying − (m − 1) × T-bill (BIL) − its fee, on total-return closes, sessions after 2026-10-30 through 2026-12-17. Negative = extra drag (financing over T-bills + tracking). The R7-1 simulation assumes 0.50%/yr of financing over T-bills on the borrowed part. Information only.
+Each fund's daily return minus m × its underlying − (m − 1) × T-bill (BIL) − its fee, on total-return closes, sessions after 2026-10-30 through 2026-12-18. Negative = extra drag (financing over T-bills + tracking). The R7-1 simulation assumes 0.50%/yr of financing over T-bills on the borrowed part. Information only.
 
 | Fund | Tracks | Days | Gap so far | Gap per year | Implied spread | vs assumed | Tracking error |
 |---|---|---:|---:|---:|---:|---:|---:|
-| UPRO | 3× SPY | 33 | -0.51% | -3.90% | +1.95% | +1.45% | +2.67% |
-| EFO | 2× EFA | 33 | +0.42% | +3.21% | -3.21% | -3.71% | +6.21% |
-| TYD | 3× IEF | 33 | -0.23% | -1.78% | +0.89% | +0.39% | +2.21% |
-| TMF | 3× TLT | 33 | -0.46% | -3.49% | +1.75% | +1.25% | +1.63% |
-| UGL | 2× GLD | 33 | +0.07% | +0.50% | -0.50% | -1.00% | +1.72% |
+| UPRO | 3× SPY | 34 | -0.52% | -3.86% | +1.93% | +1.43% | +2.63% |
+| EFO | 2× EFA | 34 | -0.25% | -1.84% | +1.84% | +1.34% | +6.39% |
+| TYD | 3× IEF | 34 | -0.30% | -2.20% | +1.10% | +0.60% | +2.18% |
+| TMF | 3× TLT | 34 | -0.34% | -2.55% | +1.28% | +0.78% | +1.64% |
+| UGL | 2× GLD | 34 | -0.01% | -0.08% | +0.08% | -0.42% | +1.71% |
 
 _Annualized numbers from a few weeks are mostly price noise (closing premium/discount); read them after 6-12 months._
