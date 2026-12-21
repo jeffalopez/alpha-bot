@@ -7,7 +7,7 @@ import os
 import plistlib
 import subprocess
 import sys as _sys
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 from pathlib import Path
 from unittest.mock import patch
 from zoneinfo import ZoneInfo
@@ -426,6 +426,118 @@ def test_unknown_calendar_fails_closed(tmp_path):
     f = fb.Fallback(_paths(tmp_path), "morning", now=at(MON, 9, 13), env=KEYS, cfg=CFG, calendar=boom,
                     runner=lambda *a: pytest.fail("must not run"))
     assert f.run()["status"] == "no_calendar"
+
+
+def test_calendar_is_retried_then_served_from_a_fresh_cache_that_covers_the_dates(tmp_path):
+    """2026-12-04: the Alpaca calendar call failed three times (DNS) and three phases did nothing. A short retry,
+    then the last good calendar; a date the cache does not cover, or an old cache, still fails closed."""
+    cache, slept, calls = tmp_path / "home" / "calendar.json", [], []
+    clock = {"now": at(MON, 8, 0)}
+    state = {"fail": 0}
+
+    def fetch(a, b):
+        calls.append((a, b))
+        if state["fail"]:
+            state["fail"] -= 1
+            raise OSError("nodename nor servname provided")
+        return [sess(d) for d in (MON, MON + timedelta(days=1), MON + timedelta(days=2)) if a <= d <= b]
+
+    cal = fb.resilient_calendar(fetch, cache, sleep=slept.append, clock=lambda: clock["now"])
+    # two failures, then it answers: no cache needed; the caller gets only the range it asked for
+    state["fail"] = 2
+    assert [s.date for s in cal(MON - timedelta(days=10), MON)] == [MON] and slept == [3.0, 8.0]
+    assert calls[-1] == (MON - timedelta(days=10), MON + timedelta(days=fb.CAL_AHEAD_DAYS))
+    saved = json.loads(cache.read_text())
+    assert saved["end"] == str(MON + timedelta(days=14)) and len(saved["sessions"]) == 3
+    # next morning Alpaca is unreachable all three times: yesterday's calendar covers today
+    tue = MON + timedelta(days=1)
+    clock["now"], state["fail"] = at(tue, 8, 0), 99
+    rows = cal(tue - timedelta(days=10), tue)
+    assert [s.date for s in rows] == [MON, tue] and rows[-1].open == sess(tue).open
+    # a range the cache does not cover (it started 10 days before Monday) fails closed with the real error
+    with pytest.raises(OSError, match="nodename"):
+        cal(MON - timedelta(days=30), tue)
+    # so does a date past its end, and a cache older than a week
+    with pytest.raises(OSError):
+        cal(MON, MON + timedelta(days=15))
+    clock["now"] = at(MON + timedelta(days=8), 8, 0)
+    with pytest.raises(OSError):
+        cal(MON - timedelta(days=2), MON + timedelta(days=8))
+    # a corrupt cache is no calendar
+    cache.write_text("{not json")
+    clock["now"] = at(tue, 8, 0)
+    with pytest.raises(OSError):
+        cal(tue - timedelta(days=10), tue)
+
+
+def test_run_uses_the_cached_calendar_when_alpaca_is_down_and_fails_closed_without_one(tmp_path, monkeypatch):
+    paths = _paths(tmp_path)
+
+    def down(cfg, env):
+        def get(a, b):
+            raise OSError("dns")
+        return get
+
+    monkeypatch.setattr(fb, "alpaca_sessions", down)
+    f = fb.Fallback(paths, "morning", now=at(date(2026, 11, 26), 9, 13), env=KEYS, cfg=CFG, sleep=lambda s: None,
+                    runner=lambda *a: pytest.fail("must not run"))
+    assert f.run()["status"] == "no_calendar"                       # no cache yet: unknown calendar, nothing runs
+    # a cache from the day before that knows 11-26 is Thanksgiving: the run sees a non-session, not an error
+    paths.calendar_cache.parent.mkdir(parents=True, exist_ok=True)
+    paths.calendar_cache.write_text(json.dumps(fb._calendar_to_json(
+        date(2026, 11, 15), date(2026, 12, 9), [sess(date(2026, 11, 25)), sess(date(2026, 11, 27))],
+        at(date(2026, 11, 25), 9, 0))))
+    f = fb.Fallback(paths, "morning", now=at(date(2026, 11, 26), 9, 13), env=KEYS, cfg=CFG, sleep=lambda s: None,
+                    runner=lambda *a: pytest.fail("must not run"))
+    assert f.run()["status"] == "not_session"
+
+
+def test_fallback_log_rotates_and_the_launchd_log_is_trimmed_to_its_tail(tmp_path, monkeypatch):
+    from logging.handlers import RotatingFileHandler
+
+    paths = _paths(tmp_path)
+    monkeypatch.setattr(fb.log, "handlers", [])
+    fb._setup_logging(paths, verbose=False)
+    h = fb.log.handlers[0]
+    assert isinstance(h, RotatingFileHandler) and (h.maxBytes, h.backupCount) == (fb.LOG_MAX_BYTES, fb.LOG_BACKUPS)
+    h.maxBytes = 2_000
+    for i in range(100):
+        fb.log.info("line %03d %s", i, "x" * 60)
+    h.close()
+    files = sorted(p.name for p in paths.log_file.parent.iterdir())
+    assert files == ["fallback.log", "fallback.log.1", "fallback.log.2", "fallback.log.3"]      # bounded
+    assert "line 099" in paths.log_file.read_text()
+    # launchd's stdout file: our stdout is that file, in append mode
+    lf = paths.log_file.with_name(fb.LAUNCHD_LOG_NAME)
+    lf.write_text("".join(f"old {i:05d}\n" for i in range(1000)))
+    fd = os.open(lf, os.O_WRONLY | os.O_APPEND)
+    try:
+        os.write(fd, b"this run, line 1\n")
+        assert fb.trim_appended_log(lf, fd, max_bytes=100_000, keep=500) == 0         # under the limit: untouched
+        removed = fb.trim_appended_log(lf, fd, max_bytes=5_000, keep=500)
+        os.write(fd, b"this run, line 2\n")
+    finally:
+        os.close(fd)
+    text = lf.read_text()
+    assert removed > 9_000 and len(text) < 1_000 and "\x00" not in text
+    lines = text.splitlines()
+    assert "older lines dropped" in lines[0] and lines[1].startswith("old 00") and len(lines[1]) == 9   # whole lines
+    assert lines[-2:] == ["this run, line 1", "this run, line 2"]                  # nothing of this run is lost
+    # not our stdout (another file), or not append mode: never touched
+    other = tmp_path / "other.log"
+    other.write_text("y" * 10_000)
+    fd = os.open(other, os.O_WRONLY | os.O_APPEND)
+    try:
+        assert fb.trim_appended_log(lf, fd, max_bytes=10, keep=5) == 0
+    finally:
+        os.close(fd)
+    lf.write_text("z\n" * 5_000)
+    fd = os.open(lf, os.O_WRONLY)
+    try:
+        assert fb.trim_appended_log(lf, fd, max_bytes=10, keep=5) == 0 and lf.stat().st_size == 10_000
+    finally:
+        os.close(fd)
+    assert fb.trim_appended_log(tmp_path / "missing.log") == 0
 
 
 def _engine_runner(broker, data, when, calls):

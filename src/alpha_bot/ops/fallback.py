@@ -56,6 +56,13 @@ marketable `day` limit in [close − 10, close − 3)); it runs a lab whose stat
 yet, or no decision at all (the engine decides then, capped at close − 16 as always). Early-close days: no
 afternoon or close entries (the lab's ``trade_early_close`` default); morning and evening run as usual.
 Non-sessions (weekends, holidays): nothing runs. Unknown calendar (Alpaca unreachable): nothing runs (fail closed).
+The calendar call is retried (3 tries, 3 s and 8 s apart) and every success is cached in ``calendar.json`` with the
+next 14 days (`resilient_calendar`; 2026-12-04: three DNS failures, three phases lost). The cache answers only a
+request whose whole date range it covers and only for 7 days after it was fetched; anything else still fails closed.
+
+Logs: ``logs/fallback.log`` (this module's logger) rotates at 2 MB, 3 old files kept. ``logs/fallback.launchd.log``
+(launchd's stdout/stderr of every job, append mode) is cut back to its last 256 KB when a run starts and finds it
+over 2 MB (`trim_appended_log`): the newest lines, this run's included, are the ones kept.
 
 Safety: paper only (``TRADING_MODE=paper`` is forced, as in the workflows). The kill switch and the
 monitor's flags are respected exactly as the engines do, because the engines read them: the
@@ -154,6 +161,10 @@ class Paths:
     @property
     def ledger(self) -> Path:
         return self.home / "dispatches.json"
+
+    @property
+    def calendar_cache(self) -> Path:
+        return self.home / "calendar.json"
 
     def run_dir(self, name: str) -> Path:
         return self.home / "run" / name
@@ -442,7 +453,7 @@ def plan(phase: str, now: datetime, session: Session | None, prev_session: date 
                      f"health/{lab.name}.json"),
                     f"monitor {lab.name} daylab"), monitor_ran(root, lab.name, day))
         add(Job("combined", "combined", None, win["monitor"], None,
-                ("health.json", "reports/weekly", "reports/paper_adjust"),
+                ("health.json", "reports/weekly", "reports/paper_adjust", "DASHBOARD.md"),
                 "monitor combined"), monitor_ran(root, None, day))
     return jobs
 
@@ -1108,6 +1119,74 @@ def alpaca_sessions(cfg, env: dict[str, str]) -> Callable[[date, date], list[Ses
     return get
 
 
+CAL_TRIES = 3
+CAL_BACKOFF_S = (3.0, 8.0)
+CAL_AHEAD_DAYS = 14          # fetched (and cached) beyond the requested end, so tomorrow's first run is covered
+CAL_CACHE_MAX_AGE_DAYS = 7   # an older cache is not trusted (an unscheduled closure would be missing from it)
+
+
+def _calendar_to_json(start: date, end: date, rows: list[Session], fetched: datetime) -> dict:
+    return {"fetched_at": fetched.isoformat(timespec="seconds"), "start": str(start), "end": str(end),
+            "sessions": [{"date": str(s.date), "open": s.open.isoformat(), "close": s.close.isoformat()}
+                         for s in rows]}
+
+
+def cached_calendar(path: Path, start: date, end: date, now: datetime) -> list[Session] | None:
+    """The cached sessions in [start, end], or None unless the cache covers that whole range and is fresh."""
+    try:
+        c = json.loads(path.read_text())
+        lo, hi = date.fromisoformat(c["start"]), date.fromisoformat(c["end"])
+        age = now - datetime.fromisoformat(c["fetched_at"])
+        rows = [Session(date.fromisoformat(s["date"]), datetime.fromisoformat(s["open"]),
+                        datetime.fromisoformat(s["close"])) for s in c["sessions"]]
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    if not (lo <= start and end <= hi) or not timedelta(0) <= age <= timedelta(days=CAL_CACHE_MAX_AGE_DAYS):
+        return None
+    return [s for s in rows if start <= s.date <= end]
+
+
+def resilient_calendar(fetch: Callable[[date, date], list[Session]], cache: Path, *,
+                       sleep: Callable[[float], None] = _time.sleep,
+                       clock: Callable[[], datetime] = lambda: datetime.now(NY)
+                       ) -> Callable[[date, date], list[Session]]:
+    """`fetch` with a short retry and an on-disk cache of the last successful answer. Each call asks for
+    `CAL_AHEAD_DAYS` more than requested and caches the lot; when every try fails, the cache answers if (and only
+    if) it covers the requested range and is at most `CAL_CACHE_MAX_AGE_DAYS` old. Otherwise the error is raised
+    and the caller fails closed, exactly as before. The engines still ask the broker themselves before any order,
+    so a session the cache gets wrong costs a no-op run, never an order."""
+    def get(start: date, end: date) -> list[Session]:
+        err: Exception | None = None
+        for i in range(CAL_TRIES):
+            try:
+                rows = fetch(start, end + timedelta(days=CAL_AHEAD_DAYS))
+            except Exception as e:  # noqa: BLE001 - network / DNS / broker: retried, then the cache, then raised
+                err = e
+                if i < CAL_TRIES - 1:
+                    wait = CAL_BACKOFF_S[min(i, len(CAL_BACKOFF_S) - 1)]
+                    log.warning("calendar: try %d of %d failed (%s: %s); again in %.0fs", i + 1, CAL_TRIES,
+                                type(e).__name__, e, wait)
+                    sleep(wait)
+                continue
+            try:
+                cache.parent.mkdir(parents=True, exist_ok=True)
+                tmp = cache.with_suffix(".json.tmp")
+                tmp.write_text(json.dumps(_calendar_to_json(start, end + timedelta(days=CAL_AHEAD_DAYS), rows,
+                                                            clock()), indent=1))
+                tmp.replace(cache)
+            except OSError as e:
+                log.warning("calendar: cache not written (%s)", e)
+            return [s for s in rows if start <= s.date <= end]
+        rows = cached_calendar(cache, start, end, clock())
+        if rows is None:
+            assert err is not None
+            raise err
+        log.warning("calendar: Alpaca unavailable after %d tries (%s: %s); using the cached calendar (%s)",
+                    CAL_TRIES, type(err).__name__, err, cache.name)
+        return rows
+    return get
+
+
 @dataclass
 class Fallback:
     paths: Paths
@@ -1144,6 +1223,11 @@ class Fallback:
     def _sleep(self, seconds: float) -> None:
         self.sleep(seconds)
         self._slept += seconds
+
+    def _calendar(self, env: dict[str, str]) -> Callable[[date, date], list[Session]]:
+        """The injected calendar (tests), else Alpaca's with a retry and the on-disk cache."""
+        return self.calendar or resilient_calendar(alpaca_sessions(self.cfg, env), self.paths.calendar_cache,
+                                                   sleep=self._sleep, clock=self.clock)
 
     # -------------------------------------------------------------- top level
     def run(self) -> dict:
@@ -1203,7 +1287,7 @@ class Fallback:
             return {"status": "no_selftest_hold"}
         now = self.clock()
         try:
-            rows = (self.calendar or alpaca_sessions(self.cfg, env))(now.date() - timedelta(days=10), now.date())
+            rows = self._calendar(env)(now.date() - timedelta(days=10), now.date())
         except Exception as e:  # noqa: BLE001 - unknown calendar: never act
             log.error("recheck: calendar unavailable (%s): doing nothing", e)
             return {"status": "no_calendar", "error": str(e)}
@@ -1251,7 +1335,7 @@ class Fallback:
         if self.cfg is None:
             from alpha_bot.execution.slots import load_slots
             self.cfg = load_slots(p.code / "config" / "paper_slots.yml")
-        cal = self.calendar or alpaca_sessions(self.cfg, env)
+        cal = self._calendar(env)
         try:
             rows = cal(now.date() - timedelta(days=10), now.date())
         except Exception as e:  # noqa: BLE001 - unknown calendar: dispatch nothing (the run fails closed too)
@@ -1300,7 +1384,7 @@ class Fallback:
         if self.cfg is None:
             from alpha_bot.execution.slots import load_slots
             self.cfg = load_slots(p.code / "config" / "paper_slots.yml")
-        cal = self.calendar or alpaca_sessions(self.cfg, env)
+        cal = self._calendar(env)
         try:
             rows = cal(now.date() - timedelta(days=10), now.date())
         except Exception as e:  # noqa: BLE001 - unknown calendar: never act
@@ -1755,12 +1839,49 @@ def keep_awake(pid: int | None = None, popen: Callable[..., object] = subprocess
         return None
 
 
+LOG_MAX_BYTES = 2_000_000       # logs/fallback.log: rotate here (about 4 months at December 2026's rate)
+LOG_BACKUPS = 3                 # fallback.log.1 .. .3
+APPENDED_LOG_KEEP = 256_000     # logs/fallback.launchd.log: what a trim keeps (the newest bytes)
+LAUNCHD_LOG_NAME = "fallback.launchd.log"
+
+
+def trim_appended_log(path: Path, fd: int = 1, max_bytes: int = LOG_MAX_BYTES, keep: int = APPENDED_LOG_KEEP) -> int:
+    """Cut launchd's stdout file back to its newest `keep` bytes once it is over `max_bytes`. Returns the bytes
+    removed (0 = nothing done).
+
+    launchd owns that file (StandardOutPath, shared by every fallback job) and never rotates it. It is trimmed in
+    place, and only when it is safe: `fd` (our stdout) must be that same file and be open in append mode, so what
+    this run writes after the trim lands at the new end. The tail is kept (from a line start), so lines this run
+    already wrote are the newest and survive. Any other case (a terminal, a pipe, a file not opened O_APPEND, an
+    error) leaves the file alone."""
+    try:
+        st, mine = os.stat(path), os.fstat(fd)
+        if (st.st_ino, st.st_dev) != (mine.st_ino, mine.st_dev) or st.st_size <= max_bytes:
+            return 0
+        if not fcntl.fcntl(fd, fcntl.F_GETFL) & os.O_APPEND:
+            return 0
+        with open(path, "rb") as f:
+            f.seek(st.st_size - keep)
+            tail = f.read()
+        cut = tail.find(b"\n")
+        tail = tail[cut + 1:] if cut >= 0 else tail
+        note = (f"[{datetime.now(NY):%Y-%m-%d %H:%M:%S} {path.name} was {st.st_size:,} bytes: older lines dropped, "
+                f"the newest {len(tail):,} bytes kept; the full history is in fallback.log and its rotations]\n")
+        os.truncate(path, 0)
+        os.write(fd, note.encode() + tail)           # append mode: lands at the (new) end
+        return st.st_size - len(tail)
+    except (OSError, ValueError):
+        return 0
+
+
 def _setup_logging(paths: Paths, verbose: bool = True) -> None:
+    from logging.handlers import RotatingFileHandler
+
     paths.log_file.parent.mkdir(parents=True, exist_ok=True)
     fmt = logging.Formatter("%(asctime)s %(levelname)s %(message)s")
     log.setLevel(logging.INFO)
     if not any(isinstance(h, logging.FileHandler) for h in log.handlers):
-        fh = logging.FileHandler(paths.log_file)
+        fh = RotatingFileHandler(paths.log_file, maxBytes=LOG_MAX_BYTES, backupCount=LOG_BACKUPS)
         fh.setFormatter(fmt)
         log.addHandler(fh)
     if verbose and not any(type(h) is logging.StreamHandler for h in log.handlers):
@@ -1835,6 +1956,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--origin", default=None, help="setup: clone URL (default: ~/alpha-bot's origin)")
     a = p.parse_args(argv)
     paths = Paths.default(a.home, python=a.python, log_file=a.log_file, code_dir=a.code_dir)
+    trim_appended_log(paths.log_file.with_name(LAUNCHD_LOG_NAME))     # launchd's stdout file; no-op in a terminal
     _setup_logging(paths)
     if a.command == "setup":
         for line in setup(paths, a.origin) or ["already set up"]:
