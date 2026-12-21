@@ -22,6 +22,16 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 
 ## 📌 Decisions made
 
+- 2026-12-20: **Live-path safety fixes (before any go-live).** (1) Kill-switch `flatten` needs only the broker: it no
+  longer loads the strategy/universe/inputs (`FlattenOnly`); a reconciliation mismatch, a stale or missing bar, or a
+  failing hold check is reported (`flatten.not_a_stop`), not a stop; it sells what the BROKER holds, minus shares
+  other open sells may still sell (never short), pricing an unpriced name at the broker's mark or (market policy)
+  with no price; names it can't sell are listed and alerted. The account-identity check still stops it. (2) The live
+  circuit breaker nets deposits / withdrawals / cash journals (`Broker.get_cash_flows`, CSD/CSW/JNLC, read-only)
+  out of both comparisons, each flow once; unreadable flows = the old comparison (fail closed). The Alpaca
+  activities call is written defensively and unverified against the live API: verify at go-live. Suite 2,995,
+  thorough properties 213 green.
+
 - 2026-12-20: `monitor/paper_adjust.py` TAF: 2026 rates ($0.000195, cap $9.79) through 2028; $0.000232/$11.61
   from 2029, then 2030/2031 steps (SR-FINRA-2026-020; scout 12-20 item a, due before 2027-01-02).
 
@@ -156,10 +166,6 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
   rejection; tests added. 2026-12-06 (Jeff approved): both backup clones (~/alpha-bot-fallback/code, /paper-reports)
   switched from SSH to HTTPS via `gh auth setup-git`; fetch and a minimal-PATH `ls-remote` verified.
 
-- 2026-12-05: GitHub repo setting `delete_branch_on_merge` turned on (Jeff: keep the repo clean): score and research
-  branches now disappear once merged. Local Mac checkout pruned to `main`. The 4 salvaged fomc-cycle trial rows +
-  prereg_runs row are committed now (missed in the salvage commit).
-
 Newest first, one line each; the full text is behind each [full] link. 2026-11-01 decisions: rolled to [Nov 2026][h11] on 2026-11-14.
 
 ## 🙋 Needs Jeff (decisions Claude can't make)
@@ -244,9 +250,6 @@ his terms are recorded in Decisions 2026-11-19 (start $1k, add by proof, leverag
   - **Buying-power clip leaves cash overnight** (slot5 11-06→11-09 −15 bp; slot2's switch left 43% cash on 12-01):
     one post-open pass at 09:42 can't buy with sells that fill at 09:44-09:49. Check `postopen.due_in` after a
     partly-funded pass and add a second pass (~10:15 ET) the same day. Largest recurring avoidable cost found.
-  - **Live path, before any go-live**: (a) kill-switch `flatten` needs strategy, data and reconciliation healthy
-    (live.py: decide/check_data/reconcile run before the flatten branch): branch right after positions are read;
-    (b) the circuit breaker reads a deposit > 2% or a withdrawal as a loss: net account activities (CSD/CSW/JNLC).
   - **One "session not traded" check per slot** at 09:30 and 16:05 ET: `late_run` and `missed_afternoon_run` are LOG
     while `missed_run` is HALT_SAFE, though all mean no orders; a hold that makes a run a no-op counts too.
   - **Record gaps**: `equity_log` has no 12-10 row (all 7 slots) and no 11-30 row (slots 3, 6). **Blocks the exam:**
