@@ -86,8 +86,8 @@ def _checks(out) -> set[str]:
 # ====================================================================== missing / corrupt files
 def test_missing_slot_dir_is_a_missed_run_not_a_crash(tmp_path):
     out = _monitor(tmp_path, MON)
-    assert "missed_run" in _checks(out) and out["health"]["tier"] == "HALT_SAFE"
-    assert (tmp_path / "health/slot1.json").exists() and (tmp_path / "state/slot1/HALT_SAFE").exists()
+    assert "missed_run" in _checks(out) and out["health"]["tier"] != "HALT_SAFE"      # LOG since 2026-12-20
+    assert (tmp_path / "health/slot1.json").exists() and not (tmp_path / "state/slot1/HALT_SAFE").exists()
     assert (tmp_path / "state/slot1/RESYNC").exists()
 
 

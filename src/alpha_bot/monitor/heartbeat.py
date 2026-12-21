@@ -4,7 +4,7 @@ Evaluated once per session day, after the close (monitor.yml, 21:30 UTC):
 
 | What happened today (records.classify) | Tier | Self-heal |
 |---|---|---|
-| no trace of an execute run (missed heartbeat) | HALT_SAFE | RESYNC flag: next run catches up |
+| no trace of an execute run (missed heartbeat) | LOG (HALT_SAFE until 2026-12-20) | RESYNC flag: next run catches up |
 | only runs outside the order window (late cron) | LOG | RESYNC flag |
 | run crashed (``error``), streak 1 / 2 / ≥3 sessions | LOG / DEGRADE / HALT_SAFE | engine retries next run |
 | reconciliation ``halted``, streak 1 / ≥2 | LOG / HALT_SAFE | engine retries, re-baselines after 3 days |
@@ -77,8 +77,12 @@ def heartbeat_findings(rec: PaperRecords, days: list[date], d: date, expect_from
     ev["alerts_log"] = alerts_log_for(rec, d)
     out: list[Finding] = []
     if cls == "missing":
-        out.append(Finding("missed_run", HALT_SAFE, f"no execute run recorded for session {d} (no report, no "
-                                                    f"runs.log line)", ev))
+        # LOG since 2026-12-20 (was HALT_SAFE): the hold needed two clean checks, so one missed day cost three, and
+        # with Actions blocked a sleeping Mac is the likely cause, not a broken engine. The RESYNC flag still makes
+        # the next run catch up; `session_not_traded` (monitor/verdict.py) keeps the day visible; a job that died
+        # mid-submit is the engine's own reconciliation's business (unknown orders halt there).
+        out.append(Finding("missed_run", LOG, f"no execute run recorded for session {d} (no report, no "
+                                              f"runs.log line)", ev))
     elif cls == "late":
         out.append(Finding("late_run", LOG, f"session {d}: runs only outside the order window "
                                             f"({len(ev['runs_log'])} runs.log lines); no orders possible", ev))

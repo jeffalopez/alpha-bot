@@ -132,7 +132,7 @@ def test_classify_and_streak_tiers(tmp_path):
     assert tiers[5] == [("safeguard_abort", HALT_SAFE)]          # 3 sessions in a row
     assert tiers[6] == [("late_run", LOG)]
     assert tiers[9] == [("reconciliation_halt", LOG)] and tiers[10] == [("reconciliation_halt", HALT_SAFE)]
-    assert tiers[11] == [("missed_run", HALT_SAFE)]
+    assert tiers[11] == [("missed_run", LOG)]                    # LOG since 2026-12-20: never a hold
 
 
 def test_holiday_and_not_started_expect_nothing(tmp_path, world):  # noqa: F811
@@ -277,7 +277,7 @@ def _monitor(sim, root, d: date, **kw):
     return run_monitor(cfg, sim.broker, None)
 
 
-def test_missed_run_halts_then_auto_resumes_and_weekly_digest(world, tmp_path):  # noqa: F811
+def test_missed_run_is_logged_caught_up_next_run_and_in_the_weekly_digest(world, tmp_path):  # noqa: F811
     sim = RootSim(world, tmp_path)
     sd = tmp_path / "state" / "paper"
     sim.run(date(2026, 11, 2))
@@ -292,36 +292,29 @@ def test_missed_run_halts_then_auto_resumes_and_weekly_digest(world, tmp_path): 
     # Nov 3: the paper run never happened
     sim.broker.set_close(sim.close_of(date(2026, 11, 3)))
     out = _monitor(sim, tmp_path, date(2026, 11, 3))
-    assert out["health"]["health"] == "red" and "missed_run" in out["health"]["open_alerts"]
-    assert (sd / HALT_FILE).exists() and (sd / RESYNC_FILE).exists()
+    # LOG since 2026-12-20 (was HALT_SAFE, which held Wednesday and Thursday too: one missed day cost three)
+    assert out["health"]["health"] != "red" and "missed_run" in out["health"]["open_alerts"]
+    assert not (sd / HALT_FILE).exists() and (sd / RESYNC_FILE).exists()
     alert = json.loads((tmp_path / "alerts" / "open" / "missed_run.json").read_text())
-    assert alert["tier"] == HALT_SAFE and alert["clear_after"] == 2 and "gh run list" in alert["reproduce"]
+    assert alert["tier"] == LOG and "gh run list" in alert["reproduce"]
     log = (tmp_path / "reports" / "monitor" / "selfheal.log").read_text()
-    assert "set_RESYNC" in log and "set_HALT_SAFE" in log and "run=m1" in log
-    # Nov 4, 5: engine runs but holds; the monitor counts clean checks and resumes after 2
-    for d, still_red in ((date(2026, 11, 4), True), (date(2026, 11, 5), False)):
-        rep = sim.run(d)
-        assert rep["status"] == "held"
-        sim.trade_day(d)
-        out = _monitor(sim, tmp_path, d)
-        assert (out["health"]["health"] == "red") is still_red
-    assert not (sd / HALT_FILE).exists()
-    assert (tmp_path / "alerts" / "resolved" / "missed_run-2026-11-05.json").exists()
-    assert "clear_HALT_SAFE" in (tmp_path / "reports" / "monitor" / "selfheal.log").read_text()
-    # Friday: trading resumes, RESYNC consumed, weekly digest written
-    rep = sim.run(date(2026, 11, 6))
+    assert "set_RESYNC" in log and "set_HALT_SAFE" not in log and "run=m1" in log
+    # Nov 4: the very next run trades (no hold) and consumes the RESYNC; the alert clears by itself
+    rep = sim.run(date(2026, 11, 4))
     assert rep["status"] == "ok" and not (sd / RESYNC_FILE).exists()
-    sim.trade_day(date(2026, 11, 6))
+    sim.trade_day(date(2026, 11, 4))
+    out = _monitor(sim, tmp_path, date(2026, 11, 4))
+    assert "missed_run" not in out["health"]["open_alerts"]
+    for d in (date(2026, 11, 5), date(2026, 11, 6)):
+        assert sim.run(d)["status"] == "ok"
+        sim.trade_day(d)
     out = _monitor(sim, tmp_path, date(2026, 11, 6), tests_rc=0, dryrun_rc=0)
     wk = (tmp_path / "reports" / "weekly" / "2026-11-06.md").read_text()
     assert wk.startswith("# Weekly bot report 2026-11-06")
-    assert "Fixed itself: The daily paper run did not happen" in wk
-    # the missed Tuesday cost three sessions, not one: the HALT_SAFE it raised held Wednesday and Thursday too.
-    # The digest counts days the bot could trade, not days it ran (monitor/verdict.py)
-    assert "could trade on 2 of 5 trading days" in wk and "S&P 500" in wk
+    # the missed Tuesday costs one session, and the digest says so in plain words (monitor/verdict.py)
+    assert "could trade on 4 of 5 trading days" in wk and "S&P 500" in wk
     assert "**Tue Nov 03**: it could not trade: no run at all" in wk
-    assert ("**Wed Nov 04**: it could not trade: the bot's own safety pause made the run a no-op (The daily paper "
-            "run did not happen)") in wk and "**Thu Nov 05**" in wk and "HALT_SAFE" not in wk
+    assert "**Wed Nov 04**" not in wk and "HALT_SAFE" not in wk
 
 
 def test_selftest_dryrun_failure_degrades_until_it_passes(world, tmp_path):  # noqa: F811
