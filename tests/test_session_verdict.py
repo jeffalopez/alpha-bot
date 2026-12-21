@@ -126,6 +126,23 @@ def test_a_held_no_op_that_reported_ok_turns_health_yellow_and_sets_no_hold(tmp_
         "session": "2026-12-18", "could_trade": True, "why": None, "classification": "ok", "runs": 0}
 
 
+def test_a_midday_monitor_run_already_says_the_morning_could_not_trade(tmp_path):
+    """2026-12-11: the only run was at 01:12. The order window closes at 09:25, so from 10:00 the verdict is known;
+    waiting for the after-close run (which did not happen that day) hid it. health.json shows it at once; before
+    10:00 nothing is judged."""
+    root = _december(tmp_path)
+    cfg = dict(root=root, strategy=S, wait_s=0.0, weekly="off", expect_from=date(2026, 12, 10),
+               today=date(2026, 12, 11))
+    early = run_monitor(MonitorConfig(now=datetime(2026, 12, 11, 9, 40, tzinfo=NY), write=False, **cfg))
+    assert early["findings"] == [] and "trade_verdict" not in early["health"]["today"]
+    out = run_monitor(MonitorConfig(now=datetime(2026, 12, 11, 11, 57, tzinfo=NY), **cfg))
+    h = out["health"]
+    assert h["today"]["pre_close"] is True and h["today"]["trade_verdict"]["why"] == "late_only"
+    assert h["not_traded_recent"][-1]["session"] == "2026-12-11" and h["not_traded_recent"][-1]["why"] == "late_only"
+    # display only before the close: no alert, no flag (the after-close run owns the alert and the self-healing)
+    assert h["open_alerts"] == [] and not (root / "state" / "paper" / "RESYNC").exists()
+
+
 def test_weekly_digest_counts_tradable_days_not_runs(tmp_path):
     root = _december(tmp_path)
     out = run_monitor(MonitorConfig(root=root, strategy=S, wait_s=0.0, weekly="force", write=False,

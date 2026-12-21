@@ -60,6 +60,9 @@ SELFTEST_CHECKS = {"selftest_tests", "selftest_tests_other", "selftest_dryrun", 
 # hold trading for a week (budget AMBER: self-test on Mondays only) or until the 1st of the month (RED).
 SELFTEST_STALE_SESSIONS = 2
 TESTS_TIMEOUT_RC = 124          # the test runner's timeout (coreutils `timeout`, ops/fallback.py's runner)
+# A monitor run before the close does not evaluate today. From 10:00 ET the morning order window (06:00-09:25) is
+# long over, so "could the slot trade today?" is already known: shown in health.json (no alert until the close).
+MORNING_VERDICT_FROM = time(10, 0)
 
 
 @dataclass
@@ -207,6 +210,7 @@ def run_monitor(cfg: MonitorConfig, broker=None, data=None, yahoo=None) -> dict[
         info["pre_close"] = True
 
     # 2. heartbeat --------------------------------------------------------------------
+    morning_miss: list[dict] = []
     if is_session:
         f, ev, hb = heartbeat.heartbeat_findings(rec, days, today, cfg.expect_from)
         info["heartbeat"] = hb
@@ -222,6 +226,18 @@ def run_monitor(cfg: MonitorConfig, broker=None, data=None, yahoo=None) -> dict[
                 else:
                     x.self_heal.append("(dry-run) would set RESYNC")
         findings += f
+
+    elif pre_close and now.astimezone(NY).time() >= MORNING_VERDICT_FROM:
+        # same-day truth, display only: the order window closed at 09:25, so a slot that could not trade is known
+        # now, hours before the after-close run. No alert from here (M4: today is evaluated after the close, and a
+        # checkout that lags the morning's push must not open one); health.json shows it in `today.trade_verdict`
+        # and `not_traded_recent`.
+        start = cfg.expect_from or rec.first_execute_day()
+        if start and today >= start:
+            v = vd.stock_verdict(rec, today)
+            info["trade_verdict"] = {k: x for k, x in v.items() if k != "runs_log"}
+            if not v["could_trade"]:
+                morning_miss = [vd.brief(v)]
 
     # 3. broker after the close ---------------------------------------------------------
     acct = positions = None
@@ -442,7 +458,7 @@ def run_monitor(cfg: MonitorConfig, broker=None, data=None, yahoo=None) -> dict[
               "last_successful_run": last_ok, "today": info,
               "not_traded_recent": vd.recent(rec, days, today if is_session else
                                              max([d for d in days if d < today], default=today),
-                                             cfg.expect_from or rec.first_execute_day()),
+                                             cfg.expect_from or rec.first_execute_day()) + morning_miss,
               "tracking": metrics.get("tracking"),
               "fills": metrics.get("fills"), "metrics": {k: v for k, v in metrics.items() if k != "thresholds"},
               "thresholds": metrics.get("thresholds"), "selftest": selftest, "transitions": transitions}
