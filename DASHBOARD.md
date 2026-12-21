@@ -1,3 +1,5 @@
+> ⛔ **RETIRED, NOT CURRENT.** This page is no longer updated: the dashboard was removed on 2026-11-18 (the owner reads only chat). Everything below is a frozen snapshot from the date in its "Updated" line. For the current state read `health.json`, `health/<slot>.json` and `reports/weekly/`.
+
 # alpha-bot dashboard
 
 _Updated Tue 17 Nov, 4:49 pm ET. Paper money only: no real money is at risk._

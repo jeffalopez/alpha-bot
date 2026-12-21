@@ -1,67 +1,11 @@
 {
- "as_of": "2026-12-15",
+ "as_of": "2026-12-21",
  "auction": {
-  "auction_orders": 54,
-  "expired": 53,
-  "expired_partial": 7,
-  "expired_zero_fill": 46,
+  "auction_orders": 61,
+  "expired": 60,
+  "expired_partial": 9,
+  "expired_zero_fill": 51,
   "orders": [
-   {
-    "date": "2026-11-06",
-    "filled": 0.0,
-    "id": "ab-20261106-slot4-75c6c3-QQQ-so11051",
-    "qty": 40.0,
-    "symbol": "QQQ",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-11-06",
-    "filled": 0.0,
-    "id": "ab-20261106-slot4-d24505-SPY-so11051",
-    "qty": 36.0,
-    "symbol": "SPY",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-11-06",
-    "filled": 0.0,
-    "id": "ab-20261106-slot4-c028b6-QQQ-so11051",
-    "qty": 40.0,
-    "symbol": "QQQ",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-11-09",
-    "filled": 0.0,
-    "id": "ab-20261109-slot4-c028b6-QQQ-so11061",
-    "qty": 45.0,
-    "symbol": "QQQ",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-11-10",
-    "filled": 0.0,
-    "id": "ab-20261110-slot4-c028b6-QQQ-so11091",
-    "qty": 43.0,
-    "symbol": "QQQ",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-11-11",
-    "filled": 0.0,
-    "id": "ab-20261111-slot4-c028b6-QQQ-so11101",
-    "qty": 44.0,
-    "symbol": "QQQ",
-    "tif": "opg"
-   },
-   {
-    "date": "2026-11-12",
-    "filled": 0.0,
-    "id": "ab-20261112-slot4-75c6c3-QQQ-so11111",
-    "qty": 43.0,
-    "symbol": "QQQ",
-    "tif": "opg"
-   },
    {
     "date": "2026-11-12",
     "filled": 0.0,
@@ -405,10 +349,75 @@
     "qty": 30.0,
     "symbol": "QQQ",
     "tif": "opg"
+   },
+   {
+    "date": "2026-12-16",
+    "filled": 29.0,
+    "id": "ab-20261216-slot4-75c6c3-QQQ-so12151",
+    "qty": 36.0,
+    "symbol": "QQQ",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-16",
+    "filled": 0.0,
+    "id": "ab-20261216-slot4-d24505-SPY-so12151",
+    "qty": 33.0,
+    "symbol": "SPY",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-16",
+    "filled": 11.0,
+    "id": "ab-20261216-slot4-c028b6-QQQ-so12151",
+    "qty": 36.0,
+    "symbol": "QQQ",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-17",
+    "filled": 0.0,
+    "id": "ab-20261217-slot4-c028b6-QQQ-so12161",
+    "qty": 46.0,
+    "symbol": "QQQ",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-18",
+    "filled": 0.0,
+    "id": "ab-20261218-slot4-75c6c3-QQQ-so12171",
+    "qty": 41.0,
+    "symbol": "QQQ",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-18",
+    "filled": 0.0,
+    "id": "ab-20261218-slot4-d24505-SPY-so12171",
+    "qty": 38.0,
+    "symbol": "SPY",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-18",
+    "filled": 0.0,
+    "id": "ab-20261218-slot4-c028b6-QQQ-so12171",
+    "qty": 41.0,
+    "symbol": "QQQ",
+    "tif": "opg"
    }
   ]
  },
- "dividends": [],
+ "dividends": [
+  {
+   "amount": 88.81,
+   "ex_date": "2026-12-18",
+   "holdings_source": "implied by the fills",
+   "per_share": 2.337,
+   "qty": 38.0,
+   "symbol": "SPY"
+  }
+ ],
  "fees": [
   {
    "date": "2026-11-04",
@@ -1009,6 +1018,96 @@
    "symbol": "SPY",
    "taf": 0.0,
    "total": 0.39
+  },
+  {
+   "date": "2026-12-16",
+   "id": "ab-20261216-slot4-75c6c3-QQQ-sm12152",
+   "price": 631.032857,
+   "qty": 7.0,
+   "sec": 0.1,
+   "symbol": "QQQ",
+   "taf": 0.0,
+   "total": 0.1
+  },
+  {
+   "date": "2026-12-16",
+   "id": "ab-20261216-slot4-75c6c3-QQQ-so12151",
+   "price": 636.04,
+   "qty": 29.0,
+   "sec": 0.38,
+   "symbol": "QQQ",
+   "taf": 0.0,
+   "total": 0.38
+  },
+  {
+   "date": "2026-12-16",
+   "id": "ab-20261216-slot4-c028b6-QQQ-sm12152",
+   "price": 631.1308,
+   "qty": 25.0,
+   "sec": 0.33,
+   "symbol": "QQQ",
+   "taf": 0.0,
+   "total": 0.33
+  },
+  {
+   "date": "2026-12-16",
+   "id": "ab-20261216-slot4-c028b6-QQQ-so12151",
+   "price": 635.83,
+   "qty": 11.0,
+   "sec": 0.15,
+   "symbol": "QQQ",
+   "taf": 0.0,
+   "total": 0.15
+  },
+  {
+   "date": "2026-12-16",
+   "id": "ab-20261216-slot4-d24505-SPY-sm12152",
+   "price": 688.87,
+   "qty": 33.0,
+   "sec": 0.47,
+   "symbol": "SPY",
+   "taf": 0.0,
+   "total": 0.47
+  },
+  {
+   "date": "2026-12-17",
+   "id": "ab-20261217-slot4-c028b6-QQQ-sm12162",
+   "price": 656.643478,
+   "qty": 46.0,
+   "sec": 0.63,
+   "symbol": "QQQ",
+   "taf": 0.0,
+   "total": 0.63
+  },
+  {
+   "date": "2026-12-18",
+   "id": "ab-20261218-slot4-75c6c3-QQQ-sm12172",
+   "price": 665.588781,
+   "qty": 41.0,
+   "sec": 0.57,
+   "symbol": "QQQ",
+   "taf": 0.0,
+   "total": 0.57
+  },
+  {
+   "date": "2026-12-18",
+   "id": "ab-20261218-slot4-c028b6-QQQ-sm12172",
+   "price": 665.486341,
+   "qty": 41.0,
+   "sec": 0.57,
+   "symbol": "QQQ",
+   "taf": 0.0,
+   "total": 0.57
+  },
+  {
+   "date": "2026-12-18",
+   "id": "ab-20261218-slot4-d24505-SPY-sm12172",
+   "price": 718.138421,
+   "qty": 38.0,
+   "sec": 0.57,
+   "symbol": "SPY",
+   "taf": 0.0,
+   "total": 0.57
   }
  ],
  "notes": [],
@@ -1261,6 +1360,38 @@
    "fees": 28.28,
    "raw": 102852.54,
    "split_value": 0.0
+  },
+  "2026-12-16": {
+   "adjusted": 103084.83,
+   "ca_adjusted": 103114.54,
+   "dividends": 0,
+   "fees": 29.71,
+   "raw": 103114.54,
+   "split_value": 0.0
+  },
+  "2026-12-17": {
+   "adjusted": 103826.13,
+   "ca_adjusted": 103856.47,
+   "dividends": 0,
+   "fees": 30.34,
+   "raw": 103856.47,
+   "split_value": 0.0
+  },
+  "2026-12-18": {
+   "adjusted": 103889.47,
+   "ca_adjusted": 103921.52,
+   "dividends": 88.81,
+   "fees": 32.05,
+   "raw": 103832.71,
+   "split_value": 0.0
+  },
+  "2026-12-21": {
+   "adjusted": 104025.71,
+   "ca_adjusted": 104057.76,
+   "dividends": 88.81,
+   "fees": 32.05,
+   "raw": 103968.95,
+   "split_value": 0.0
   }
  },
  "slot": "slot4",
@@ -1268,14 +1399,14 @@
  "splits": [],
  "strategy": "daylab",
  "totals": {
-  "adjusted_return": 0.0282426,
-  "ca_adjusted_return": 0.0285254,
-  "days": 30,
-  "dividends": 0,
+  "adjusted_return": 0.0402571,
+  "ca_adjusted_return": 0.0405776,
+  "days": 34,
+  "dividends": 88.81,
   "dividends_unknown": 0,
-  "end": "2026-12-15",
-  "fees": 28.28,
-  "raw_return": 0.0285254,
+  "end": "2026-12-21",
+  "fees": 32.05,
+  "raw_return": 0.0396895,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-11-02"

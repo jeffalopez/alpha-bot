@@ -1,5 +1,5 @@
 {
- "as_of": "2026-12-15",
+ "as_of": "2026-12-21",
  "auction": {
   "auction_orders": 10,
   "expired": 7,
@@ -72,6 +72,14 @@
    "per_share": 0.297,
    "qty": 515.006427,
    "symbol": "BIL"
+  },
+  {
+   "amount": 184.58,
+   "ex_date": "2026-12-18",
+   "holdings_source": "broker snapshot after the close",
+   "per_share": 2.337,
+   "qty": 78.980867,
+   "symbol": "SPY"
   }
  ],
  "fees": [
@@ -393,6 +401,14 @@
    "raw": 95742.27,
    "split_value": 0.0
   },
+  "2026-12-10": {
+   "adjusted": 94219.83,
+   "ca_adjusted": 94220.99,
+   "dividends": 152.96,
+   "fees": 1.16,
+   "raw": 94068.03,
+   "split_value": 0.0
+  },
   "2026-12-11": {
    "adjusted": 94373.52,
    "ca_adjusted": 94374.68,
@@ -408,6 +424,38 @@
    "fees": 1.16,
    "raw": 93605.04,
    "split_value": 0.0
+  },
+  "2026-12-15": {
+   "adjusted": 93061.18,
+   "ca_adjusted": 93062.34,
+   "dividends": 152.96,
+   "fees": 1.16,
+   "raw": 92909.38,
+   "split_value": 0.0
+  },
+  "2026-12-16": {
+   "adjusted": 93663.96,
+   "ca_adjusted": 93665.12,
+   "dividends": 152.96,
+   "fees": 1.16,
+   "raw": 93512.16,
+   "split_value": 0.0
+  },
+  "2026-12-17": {
+   "adjusted": 95479.73,
+   "ca_adjusted": 95480.89,
+   "dividends": 152.96,
+   "fees": 1.16,
+   "raw": 95327.93,
+   "split_value": 0.0
+  },
+  "2026-12-18": {
+   "adjusted": 96328.22,
+   "ca_adjusted": 96329.38,
+   "dividends": 337.54,
+   "fees": 1.16,
+   "raw": 95991.84,
+   "split_value": 0.0
   }
  },
  "slot": "slot1",
@@ -415,14 +463,14 @@
  "splits": [],
  "strategy": "spy_voltarget",
  "totals": {
-  "adjusted_return": -0.0624316,
-  "ca_adjusted_return": -0.06242,
-  "days": 29,
-  "dividends": 152.96,
+  "adjusted_return": -0.0367178,
+  "ca_adjusted_return": -0.0367062,
+  "days": 34,
+  "dividends": 337.54,
   "dividends_unknown": 0,
-  "end": "2026-12-14",
+  "end": "2026-12-18",
   "fees": 1.16,
-  "raw_return": -0.0639496,
+  "raw_return": -0.0400816,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-10-30"
