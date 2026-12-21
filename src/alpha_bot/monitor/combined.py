@@ -70,6 +70,10 @@ job into ``reports/fund_watch/<day>.json`` = {day, exit_code, result}): the newe
 exit 2 or any other failure (query failed, timeout, crash) ``fund_watch:fund_watch_failed``; neither changes a tier.
 A hit is a filing to read, not a closure (prospectuses carry generic "may liquidate" text).
 
+**Retired dashboard**: ``DASHBOARD.md`` (monitor/dashboard.py) was removed on 2026-11-18 (Jeff reads only chat;
+docs/history/done-2026-11.md) and its last page was left on paper-reports, where it reads like today's. A write run
+puts a "RETIRED, NOT CURRENT" banner on top of it once (`retire_dashboard`); the page below is kept as it was.
+
 It only reads and summarizes: no broker calls, no flags, no trading decisions.
 """
 from __future__ import annotations
@@ -740,6 +744,28 @@ def render_control(c: dict | None) -> list[str]:
     return L
 
 
+DASHBOARD_NAME = "DASHBOARD.md"
+DASHBOARD_BANNER = (
+    "> ⛔ **RETIRED, NOT CURRENT.** This page is no longer updated: the dashboard was removed on 2026-11-18 "
+    "(the owner reads only chat). Everything below is a frozen snapshot from the date in its \"Updated\" line. "
+    "For the current state read `health.json`, `health/<slot>.json` and `reports/weekly/`.\n\n")
+
+
+def retire_dashboard(root: Path) -> bool:
+    """Put the "retired" banner on top of a left-over DASHBOARD.md (once; its content is kept). True if added."""
+    p = Path(root) / DASHBOARD_NAME
+    try:
+        text = p.read_text()
+        if text.startswith(DASHBOARD_BANNER):
+            return False
+        tmp = p.with_suffix(".md.tmp")
+        tmp.write_text(DASHBOARD_BANNER + text)
+        tmp.replace(p)
+        return True
+    except (OSError, ValueError):          # no such file (the normal case on a fresh branch), or unreadable
+        return False
+
+
 def run_combined(root: Path | str, cfg, today: date, weekly: str = "auto", write: bool = True,
                  adjust: bool = False, actions: Any = None, now: datetime | None = None) -> dict[str, Any]:
     root = Path(root)
@@ -753,6 +779,7 @@ def run_combined(root: Path | str, cfg, today: date, weekly: str = "auto", write
         text = render_weekly(root, cfg, health, today)
         health["last_weekly"] = f"reports/weekly/{today}.md"
     if write:
+        retire_dashboard(root)
         save_json(root / "health.json", health)
         if text is not None:
             p = root / "reports" / "weekly" / f"{today}.md"

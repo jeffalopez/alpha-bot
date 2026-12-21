@@ -219,6 +219,23 @@ def test_combined_health_is_not_green_for_a_lab_that_missed_its_afternoon(tmp_pa
     assert complete_through(d, datetime(2026, 12, 19, 9, 0, tzinfo=NY)) == d
 
 
+def test_a_left_over_dashboard_is_marked_retired_once_and_kept(tmp_path):
+    """DASHBOARD.md on paper-reports stopped on 2026-11-17 (the dashboard was removed on 11-18) and still reads
+    like today's page. Not restored (the owner's decision): marked, so it can't be mistaken for current."""
+    from alpha_bot.monitor.combined import DASHBOARD_BANNER, retire_dashboard
+
+    cfg, old = load_slots(), "# alpha-bot dashboard\n\n_Updated Tue 17 Nov, 4:49 pm ET._\n"
+    run_combined(tmp_path, cfg, date(2026, 12, 18), weekly="off")
+    assert not (tmp_path / "DASHBOARD.md").exists()                  # never created
+    (tmp_path / "DASHBOARD.md").write_text(old)
+    run_combined(tmp_path, cfg, date(2026, 12, 18), weekly="off", write=False)
+    assert (tmp_path / "DASHBOARD.md").read_text() == old            # a dry run changes nothing
+    run_combined(tmp_path, cfg, date(2026, 12, 18), weekly="off")
+    text = (tmp_path / "DASHBOARD.md").read_text()
+    assert text == DASHBOARD_BANNER + old and text.startswith("> ⛔ **RETIRED, NOT CURRENT.**")
+    assert retire_dashboard(tmp_path) is False and (tmp_path / "DASHBOARD.md").read_text() == text   # once
+
+
 # ---------------------------------------------------------------------- equity log
 def _state(log: dict) -> dict:
     return {"version": 1, "strategy": S, "equity_log": log, "alerts": [], "start": None}
