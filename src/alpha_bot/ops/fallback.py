@@ -441,7 +441,8 @@ def plan(phase: str, now: datetime, session: Session | None, prev_session: date 
                     (f"state/{lab.name}", f"reports/{lab.name}", f"reports/weekly/{lab.name}",
                      f"health/{lab.name}.json"),
                     f"monitor {lab.name} daylab"), monitor_ran(root, lab.name, day))
-        add(Job("combined", "combined", None, win["monitor"], None, ("health.json", "reports/weekly"),
+        add(Job("combined", "combined", None, win["monitor"], None,
+                ("health.json", "reports/weekly", "reports/paper_adjust"),
                 "monitor combined"), monitor_ran(root, None, day))
     return jobs
 
@@ -901,7 +902,9 @@ def commands(job: Job, paths: Paths, out: Path, *, dry_run: bool, now_arg: str |
         return [[py, "-m", "alpha_bot.execution.daylab", "monitor", "--slot", job.slot, "--root", str(out),
                  "--weekly", "auto"]]
     if job.kind == "combined":
-        return [[py, "-m", "alpha_bot.monitor.combined", "--root", str(out), "--weekly", "auto",
+        # --paper-adjust = monitor.yml's ALPHA_BOT_PAPER_ADJUST=1 (job_env passes no such variable): without it
+        # the adjustment ledgers stopped on the last GitHub-run day (2026-12-15) while the Mac carried the monitor
+        return [[py, "-m", "alpha_bot.monitor.combined", "--root", str(out), "--weekly", "auto", "--paper-adjust",
                  *(["--dry-run"] if dry_run else [])]]
     raise ValueError(f"no single command for {job.kind}")   # monitor: see Fallback._monitor
 

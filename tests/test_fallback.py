@@ -216,6 +216,13 @@ def test_commands_match_the_workflows():
         "--cache-dir", "data/cache/live"]
     dry = fb.commands(j, paths, Path("/out"), dry_run=True, now_arg="2026-11-02T09:12:00-05:00")[0]
     assert "--dry-run" in dry and "--execute" not in dry and dry[-2:] == ["--now", "2026-11-02T09:12:00-05:00"]
+    # combined: monitor.yml sets ALPHA_BOT_PAPER_ADJUST=1; a child here gets no such variable (job_env), so the flag.
+    # Without it the paper-adjustment ledgers stopped on 2026-12-15 while the Mac carried the monitor
+    assert 'ALPHA_BOT_PAPER_ADJUST: "1"' in mon
+    jc = fb.Job("combined", "combined", None, (at(MON, 16, 30), at(MON, 18, 0)), None, (), "monitor combined")
+    assert fb.commands(jc, paths, Path("/out"), dry_run=False, now_arg=None)[0] == [
+        "/py", "-m", "alpha_bot.monitor.combined", "--root", "/out", "--weekly", "auto", "--paper-adjust"]
+    assert fb.commands(jc, paths, Path("/out"), dry_run=True, now_arg=None)[0][-2:] == ["--paper-adjust", "--dry-run"]
     j4 = fb.Job("daylab_pm:slot4", "daylab_pm", "slot4", (at(MON, 15, 40), at(MON, 15, 48)), None, (), "x")
     assert fb.commands(j4, paths, Path("/out"), dry_run=False, now_arg=None)[0][2:] == [
         "alpha_bot.execution.daylab", "run", "--slot", "slot4", "--root", "/out", "--execute", "--phase", "auto",
