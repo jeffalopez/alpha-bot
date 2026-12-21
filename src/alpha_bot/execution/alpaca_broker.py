@@ -15,11 +15,15 @@
   and the POSTs) waits for a slot in a rolling 60 s window of `pace_per_min` (default 170) requests, under
   Alpaca's 200/min per account (research/topics/broker-alpaca-live.md). alpaca-py's own silent 429 retry
   (3 × a fixed 3 s, invisible to the pacer) is turned off on the clients built here, so every attempt is paced.
+- `get_cash_flows` (deposits / withdrawals / cash journals, for the live circuit breaker) is the one call made
+  through the client's generic `get` (alpaca-py's trading client has no activities method); it is read-only, uses
+  the same `_call` retries and pacing, and is strict: see its docstring.
 - Research lock: with `ALPHA_BOT_RESEARCH_ONLY=1` (always set by the research runner and research-run.yml)
   `submit_order` and `cancel_order` raise `ResearchOnlyRefused` before touching the client.
 """
 from __future__ import annotations
 
+import math
 import os
 import random
 import time
@@ -34,6 +38,7 @@ from alpha_bot.core.types import Account, OrderRequest, Position
 from alpha_bot.execution.base import (
     AssetInfo,
     BrokerError,
+    CashFlow,
     ClockInfo,
     DuplicateClientOrderId,
     OrderInfo,
@@ -43,6 +48,7 @@ from alpha_bot.execution.base import (
 NY = ZoneInfo("America/New_York")
 T = TypeVar("T")
 ORDERS_PAGE = 500     # Alpaca's max `limit` for GET /v2/orders
+CASH_FLOW_TYPES = ("CSD", "CSW", "JNLC")    # account activities: cash deposit, cash withdrawal, cash journal
 
 
 class LiveBrokerRefused(RuntimeError):
@@ -158,8 +164,28 @@ def parse_order(o: dict) -> OrderInfo:
     )
 
 
+def parse_cash_flow(r: dict) -> CashFlow | None:
+    """One ``/v2/account/activities`` row → `CashFlow`; None for a row that is not an executed CSD / CSW / JNLC.
+    Strict (the endpoint's live shape is not verified from this repository): a cash row without an id, an ISO
+    date or a finite amount, or whose sign contradicts its type, raises `BrokerError`."""
+    kind = str(r.get("activity_type") or "").upper()
+    if kind not in CASH_FLOW_TYPES or r.get("status") not in (None, "", "executed"):
+        return None
+    try:
+        day, amount = date.fromisoformat(str(r["date"])[:10]), float(r["net_amount"])
+    except (KeyError, TypeError, ValueError) as e:
+        raise BrokerError(f"account activity {r.get('id')!r} ({kind}): unreadable date / net_amount ({e})") from e
+    if not r.get("id") or not math.isfinite(amount):
+        raise BrokerError(f"account activity {r.get('id')!r} ({kind}): no id or a non-finite amount")
+    if (kind == "CSD" and amount < 0) or (kind == "CSW" and amount > 0):
+        raise BrokerError(f"account activity {r['id']!r}: {kind} with net_amount {amount} (sign contradicts type)")
+    return CashFlow(str(r["id"]), day, amount, kind) if amount else None
+
+
 class AlpacaBroker:
     paper = True
+    ACTIVITIES_PAGE = 100        # Alpaca's max `page_size` for GET /v2/account/activities
+    ACTIVITIES_MAX_PAGES = 20
 
     def __init__(self, settings: Settings | None = None, client: Any | None = None, retries: int = 3,
                  backoff_s: float = 2.0, sleep: Callable[[float], None] = time.sleep,
@@ -375,6 +401,32 @@ class AlpacaBroker:
                                                    bool(a.get("fractionable")), a.get("name") or "",
                                                    a.get("status", "active")) for a in rows}
         return {s: self._assets[s] for s in symbols if s in self._assets}
+
+    def get_cash_flows(self, after: date) -> list[CashFlow]:
+        """Deposits, withdrawals and cash journals dated on or after `after` (GET /v2/account/activities, types
+        CSD / CSW / JNLC; asked two days wider and filtered here, since whether the API's `after` includes its
+        own date is not verified). Read-only. Any failure or surprise (HTTP error, a body that is not a list of
+        objects, an unreadable cash row, more than `ACTIVITIES_MAX_PAGES` pages) raises `BrokerError`, so the only
+        caller (the live circuit breaker) nets nothing and behaves as it did before this method existed."""
+        base = {"activity_types": ",".join(CASH_FLOW_TYPES), "after": str(after - timedelta(days=2)),
+                "direction": "desc", "page_size": self.ACTIVITIES_PAGE}
+        out: dict[str, CashFlow] = {}
+        token: str | None = None
+        for _ in range(self.ACTIVITIES_MAX_PAGES):
+            q = {**base, **({"page_token": token} if token else {})}
+            rows = self._call("get_account_activities", lambda q=q: self.client.get("/account/activities", q))
+            if not isinstance(rows, list) or not all(isinstance(r, dict) for r in rows):
+                raise BrokerError(f"get_account_activities: unexpected response {str(rows)[:120]!r}")
+            for r in rows:
+                f = parse_cash_flow(r)
+                if f is not None and f.day >= after:
+                    out[f.id] = f
+            if len(rows) < self.ACTIVITIES_PAGE:
+                return list(out.values())
+            token = str(rows[-1].get("id") or "")
+            if not token:
+                raise BrokerError("get_account_activities: a full page whose last row has no id (can't page on)")
+        raise BrokerError(f"get_account_activities: more than {self.ACTIVITIES_MAX_PAGES} pages")
 
     def raw_assets(self) -> list[dict]:
         """All active US-equity asset records (raw dicts; used by the live universe builder)."""

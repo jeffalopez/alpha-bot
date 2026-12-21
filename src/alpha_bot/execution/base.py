@@ -77,6 +77,17 @@ class AssetInfo:
     status: str = "active"
 
 
+@dataclass(frozen=True)
+class CashFlow:
+    """One external cash movement of the account: a deposit, a withdrawal or a cash journal (Alpaca account
+    activities ``CSD`` / ``CSW`` / ``JNLC``). Not a trade, a fee or a dividend. The broker dates it; it gives no
+    time of day, so which side of that day's close it fell on is not known from here."""
+    id: str                       # the broker's activity id (unique; what makes netting idempotent)
+    day: date                     # the broker's activity date
+    amount: float                 # signed: > 0 into the account, < 0 out of it
+    kind: str                     # "CSD" | "CSW" | "JNLC"
+
+
 class Broker(Protocol):
     def get_account(self) -> Account: ...
 
@@ -106,4 +117,9 @@ class ExecutionBroker(Broker, Protocol):
 
     def get_assets(self, symbols: list[str]) -> dict[str, AssetInfo]:
         """Asset records for `symbols`; unknown symbols are omitted."""
+        ...
+
+    def get_cash_flows(self, after: date) -> list[CashFlow]:
+        """External cash movements dated on or after `after`. Read-only. Raises `BrokerError` when they can't be
+        read or parsed in full (the live circuit breaker then nets nothing: execution/circuit_breaker.py)."""
         ...

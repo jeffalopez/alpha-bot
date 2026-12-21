@@ -63,6 +63,7 @@ from alpha_bot.core.types import Account, OrderRequest, Position, Side
 from alpha_bot.execution.base import (
     AssetInfo,
     BrokerError,
+    CashFlow,
     ClockInfo,
     DuplicateClientOrderId,
     OrderInfo,
@@ -135,6 +136,7 @@ class FakeBroker:
         self.orders: dict[str, dict] = {}
         self.fail: dict[str, list[Exception]] = {}
         self.submitted: list[OrderRequest] = []
+        self.cash_flows: list[CashFlow] = []    # deposits / withdrawals (`transfer`)
         self.last_equity: float | None = None
         self._ids = itertools.count(1)
         self.opg_expire, self.opg_expire_market = opg_expire, opg_expire_market
@@ -453,6 +455,19 @@ class FakeBroker:
             return {s: AssetInfo(s, True, True, f"{s} ETF" if s in ("SPY", "BIL", "QQQ") else f"{s} Inc")
                     for s in symbols}
         return {s: self.assets[s] for s in symbols if s in self.assets}
+
+    def transfer(self, amount: float, day: date | None = None, kind: str | None = None) -> CashFlow:
+        """A deposit (> 0) or withdrawal (< 0): moves the cash now and records the activity under `day` (default:
+        today). The after-close equity (`last_equity`) changes only at the next `set_close`, as at the broker."""
+        self.cash += amount
+        f = CashFlow(f"{(day or self.now.date()):%Y%m%d}000000000::{len(self.cash_flows) + 1}",
+                     day or self.now.date(), float(amount), kind or ("CSD" if amount > 0 else "CSW"))
+        self.cash_flows.append(f)
+        return f
+
+    def get_cash_flows(self, after: date) -> list[CashFlow]:
+        self._maybe_fail("get_cash_flows")
+        return [f for f in self.cash_flows if f.day >= after]
 
 
 class FakeLiveBroker(FakeBroker):
