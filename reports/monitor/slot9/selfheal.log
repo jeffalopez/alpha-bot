@@ -8,3 +8,5 @@
 2026-12-16T18:30:40-05:00 slot9/buy_and_hold set_DEGRADE: selftest_tests
 2026-12-20T15:45:40-05:00 slot9/buy_and_hold alert_resolve: selftest_tests [DEGRADE] clean for 1 consecutive check(s)
 2026-12-20T15:45:40-05:00 slot9/buy_and_hold clear_DEGRADE: trigger cleared; trading resumes next run
+2026-12-21T18:42:44-05:00 slot9/buy_and_hold equity_log_backfill: 2026-12-10 = 924860.54 from reports/monitor/slot9/2026-12-11.json
+2026-12-21T18:42:44-05:00 slot9/buy_and_hold alert_open: selftest_incomplete [LOG] the offline test suite did not finish (timeout, exit 124): no result, no hold

@@ -1,5 +1,5 @@
 {
- "day": "2026-12-20",
+ "day": "2026-12-21",
  "execution": {
   "all": {
    "a4_ok": true,
@@ -86,14 +86,12 @@
   "halt_safe": false,
   "resync": false
  },
- "generated_at": "2026-12-20T15:45:40-05:00",
- "health": "green",
+ "generated_at": "2026-12-21T18:42:44-05:00",
+ "health": "yellow",
  "last_successful_run": {
-  "report": "reports/slot9/2026-12-16.json",
-  "run_ids": [
-   "49732150549"
-  ],
-  "session": "2026-12-16"
+  "report": "reports/slot9/2026-12-21.json",
+  "run_ids": [],
+  "session": "2026-12-21"
  },
  "metrics": {
   "fills": {
@@ -110,11 +108,11 @@
    "weighted_bps": 29.068056337638918
   },
   "holdings": {
-   "cash_drag": 0.006485416010124085,
-   "cash_weight": 0.016485416010124085,
+   "cash_drag": 0.006375373215528219,
+   "cash_weight": 0.01637537321552822,
    "drift_limit": 0.1,
    "max_drift": {
-    "drift": -0.016485411884493262,
+    "drift": -0.01637537734895722,
     "symbol": "SPY"
    },
    "source": "broker",
@@ -122,16 +120,16 @@
     "SPY": 1.0
    },
    "weights": {
-    "SPY": 0.9835145881155067
+    "SPY": 0.9836246226510428
    }
   },
   "score_input_psi": "not applicable (no logged score inputs for this strategy)",
   "tracking": {
-   "as_of_report": "2026-12-18",
-   "cumulative_gap": -0.0019907867878432572,
-   "days": 32,
-   "gap_change_window": 6.131123558994478e-05,
-   "te_annualized": 0.006920209249429522
+   "as_of_report": "2026-12-21",
+   "cumulative_gap": -0.0020809503695932152,
+   "days": 33,
+   "gap_change_window": -0.0002415291099000516,
+   "te_annualized": 0.0068112342276488705
   },
   "turnover": {
    "fill_date": "2026-11-11",
@@ -141,12 +139,52 @@
   }
  },
  "monitor_run_id": null,
- "open_alerts": [],
- "open_alerts_detail": [],
+ "not_traded_recent": [
+  {
+   "detail": "it only ran outside the order window (1 runs.log line(s)). Due: unknown: no run got far enough to plan the day (the last report, 2026-12-10: rebalance schedule daily, last decision 2026-12-09)",
+   "due": "unknown: no run got far enough to plan the day (the last report, 2026-12-10: rebalance schedule daily, last decision 2026-12-09)",
+   "session": "2026-12-11",
+   "why": "late_only"
+  },
+  {
+   "detail": "the bot's own safety pause made the run a no-op (DEGRADE: selftest_tests, since 2026-12-16). Due: a trade day (rebalance_day), but the plan needed no orders",
+   "due": "a trade day (rebalance_day), but the plan needed no orders",
+   "held_by": [
+    "selftest_tests"
+   ],
+   "session": "2026-12-17",
+   "why": "held"
+  },
+  {
+   "detail": "the bot's own safety pause made the run a no-op (DEGRADE: selftest_tests, since 2026-12-16). Due: a trade day (rebalance_day), but the plan needed no orders",
+   "due": "a trade day (rebalance_day), but the plan needed no orders",
+   "held_by": [
+    "selftest_tests"
+   ],
+   "session": "2026-12-18",
+   "why": "held"
+  }
+ ],
+ "open_alerts": [
+  "selftest_incomplete"
+ ],
+ "open_alerts_detail": [
+  {
+   "consecutive": 1,
+   "detail": "the offline test suite did not finish (timeout, exit 124): no result, no hold",
+   "first_seen": "2026-12-21",
+   "id": "selftest_incomplete",
+   "last_seen": "2026-12-21",
+   "self_heal": [],
+   "tier": "LOG",
+   "title": "The offline test suite did not finish (timeout)"
+  }
+ ],
  "role": "control",
  "selftest": {
   "dryrun_rc": 0,
-  "tests_rc": 0
+  "incomplete": true,
+  "tests_rc": 124
  },
  "slot": "slot9",
  "strategy": "buy_and_hold",
@@ -171,31 +209,73 @@
   "weight_drift_extra": 0.05,
   "weight_drift_min": 0.1
  },
- "tier": "OK",
+ "tier": "LOG",
  "today": {
+  "bar_guard": {
+   "elapsed_s": 2.31,
+   "errors": {},
+   "rows": 8
+  },
   "calendar": "broker",
-  "session": false
+  "crosscheck": {
+   "elapsed_s": 0.74,
+   "errors": {},
+   "summary": {
+    "max_abs_close_diff": 2.6701004074425327e-08,
+    "median_abs_close_diff_bp": 0.0002670100407442533,
+    "rows": 1,
+    "status": {
+     "ok": 1
+    },
+    "symbols": 1
+   }
+  },
+  "equity_log": {
+   "filled": [
+    {
+     "equity": 924860.543116,
+     "session": "2026-12-10",
+     "source": "reports/monitor/slot9/2026-12-11.json"
+    }
+   ],
+   "missing": []
+  },
+  "heartbeat": {
+   "classification": "ok",
+   "expected": true,
+   "session": "2026-12-21",
+   "trade_verdict": {
+    "classification": "ok",
+    "could_trade": true,
+    "runs": 1,
+    "session": "2026-12-21",
+    "why": null
+   }
+  },
+  "session": true
  },
  "today_broker": {
   "cash": 15755.65,
-  "day_returns": null,
-  "equity": 955732.63,
+  "day_returns": {
+   "SPY": 0.0056228433165153024
+  },
+  "equity": 962155.17,
   "last_equity": 955732.63394264,
-  "orders": null
+  "orders": []
  },
  "tracking": {
-  "as_of_report": "2026-12-18",
-  "cumulative_gap": -0.0019907867878432572,
-  "days": 32,
-  "gap_change_window": 6.131123558994478e-05,
-  "te_annualized": 0.006920209249429522
+  "as_of_report": "2026-12-21",
+  "cumulative_gap": -0.0020809503695932152,
+  "days": 33,
+  "gap_change_window": -0.0002415291099000516,
+  "te_annualized": 0.0068112342276488705
  },
  "transitions": [
   {
-   "action": "resolve",
-   "detail": "clean for 1 consecutive check(s)",
-   "id": "selftest_tests",
-   "tier": "DEGRADE"
+   "action": "open",
+   "detail": "the offline test suite did not finish (timeout, exit 124): no result, no hold",
+   "id": "selftest_incomplete",
+   "tier": "LOG"
   }
  ]
 }
