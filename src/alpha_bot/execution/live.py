@@ -219,7 +219,10 @@ class LiveConfig:
     vehicles: dict[str, str] = field(default_factory=dict)   # signal -> traded symbol (execution/vehicles.py)
     phase: str = "auto"                       # auto | morning | postopen (execution/postopen.py)
     postopen: bool = True                     # unfilled / clipped legs get a same-morning post-open pass
-    postopen_sell_wait_s: float = 30.0        # post-open pass: how long to wait for its sells to fill before buying
+    postopen_sell_wait_s: float = 120.0       # post-open pass: how long to wait for its sells to fill before buying
+    #   (30 s until 2026-12-20: slot2's 11-30 sells took up to 304 s, p90 59 s; buys were cut to 54% and 43% of the
+    #   account sat in cash overnight)
+    postopen_funds_wait_s: float = 45.0       # ... then for the account's cash / buying power to stop changing
 
     def __post_init__(self) -> None:
         if self.phase not in PHASES:
@@ -1768,7 +1771,7 @@ class LiveEngine:
                 continue
             if side is Side.BUY and sold:                     # wait for this run's sells, then re-read the account
                 self._wait_terminal(sold)
-                acct = broker.get_account()
+                acct = self._funded_account(acct, sold, rep)
                 positions = {s: p.qty for s, p in broker.get_positions().items()}
                 existing = own_orders()
             view = view_of(positions)
@@ -1969,6 +1972,32 @@ class LiveEngine:
             if all(i is None or i.is_terminal for i in infos) or self.cfg.now is not None or mono() >= deadline:
                 return
             sleep(2.0)
+
+    def _funded_account(self, before, sold: list[str], rep: dict) -> Any:
+        """The account the post-open buys are sized from: read until cash and buying power are the same on two
+        reads 3 s apart (≤ `postopen_funds_wait_s`), so a figure still catching up with the sells' fills doesn't cut
+        the buys (slot5 11-06: sells filled in 7 s, buys still cut to 80%, the rest waited for the next open). What
+        was seen goes in the report (`postopen_funding`), so a cut that remains is known to be a real limit. Never
+        raises beyond the broker's own errors; with a fixed clock (tests, dry runs) it reads once."""
+        virtual = callable(getattr(self.broker, "sleep", None)) and callable(getattr(self.broker, "monotonic", None))
+        mono = self.broker.monotonic if virtual else _time.monotonic
+        sleep = self.broker.sleep if virtual else _time.sleep
+        start = mono()
+        deadline = start + max(self.cfg.postopen_funds_wait_s, 0.0)
+        acct, reads = self.broker.get_account(), 1
+        while self.cfg.now is None and mono() < deadline:
+            sleep(3.0)
+            nxt = self.broker.get_account()
+            reads += 1
+            same = (nxt.cash, nxt.buying_power) == (acct.cash, acct.buying_power)
+            acct = nxt
+            if same:
+                break
+        open_sells = sum(1 for c in sold if (i := self._lookup(c)) is not None and not i.is_terminal)
+        rep["postopen_funding"] = {"cash_before_sells": before.cash, "buying_power_before_sells": before.buying_power,
+                                   "cash": acct.cash, "buying_power": acct.buying_power, "reads": reads,
+                                   "waited_s": round(mono() - start, 1), "sells_still_open": open_sells}
+        return acct
 
     @staticmethod
     def _mark_superseded(pend: dict, existing: dict, orders: set[str], in_band: set[tuple[str, str]],

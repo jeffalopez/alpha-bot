@@ -745,3 +745,59 @@ def test_a_crashing_postopen_telemetry_never_fails_the_pass(world, tmp_path, mon
     sim, reps = _telemetry_day(world, tmp_path, True)
     assert reps[1]["status"] == "ok" and _po_orders(sim)
     assert any("telemetry" in n for n in reps[1]["notes"])
+
+
+# ====================================================================== post-open buys sized from a settled account
+class _LaggingBroker:
+    """An account whose cash / buying power catch up with the sells' fills a few reads late (virtual clock)."""
+
+    def __init__(self, reads):
+        self.reads, self.elapsed, self.n = list(reads), 0.0, 0
+
+    def get_account(self):
+        from types import SimpleNamespace
+        cash, bp = self.reads[min(self.n, len(self.reads) - 1)]
+        self.n += 1
+        return SimpleNamespace(cash=cash, buying_power=bp)
+
+    def sleep(self, s):
+        self.elapsed += s
+
+    def monotonic(self):
+        return self.elapsed
+
+
+def _funded(reads, wait=45.0, now=None, open_sells=()):
+    from types import SimpleNamespace
+
+    from alpha_bot.execution.live import LiveEngine
+    broker = _LaggingBroker(reads)
+    eng = SimpleNamespace(broker=broker, cfg=SimpleNamespace(postopen_funds_wait_s=wait, now=now),
+                          _lookup=lambda c: SimpleNamespace(is_terminal=c not in open_sells))
+    rep: dict = {}
+    before = SimpleNamespace(cash=12_746.14, buying_power=161_685.49)
+    acct = LiveEngine._funded_account(eng, before, ["s1", "s2"], rep)
+    return acct, rep["postopen_funding"], broker
+
+
+def test_postopen_buys_wait_for_cash_and_buying_power_to_settle():
+    """slot5 2026-11-06: the sells filled in 7 s but the buys were sized from a buying power still catching up, cut
+    to 80%, and the rest waited for the next open. The pass now reads until two reads agree."""
+    acct, f, broker = _funded([(476_000.0, 300_000.0), (476_000.0, 378_000.0), (476_000.0, 472_000.0),
+                               (476_000.0, 472_000.0), (476_000.0, 999_999.0)])
+    assert (acct.cash, acct.buying_power) == (476_000.0, 472_000.0)      # the settled figure, not the first read
+    assert f["reads"] == 4 and f["waited_s"] == 9.0 and f["sells_still_open"] == 0
+    assert f["buying_power_before_sells"] == 161_685.49 and f["buying_power"] == 472_000.0
+
+
+def test_postopen_funding_wait_is_bounded_and_reports_what_it_saw():
+    drifting = [(1_000.0 + i, 1_000.0 + i) for i in range(100)]             # never two equal reads
+    acct, f, broker = _funded(drifting, wait=12.0, open_sells=("s2",))
+    assert broker.elapsed == 12.0 and f["reads"] == 5 and f["sells_still_open"] == 1
+    assert acct.cash == drifting[4][0]                                        # the last read is used, never stale
+
+
+def test_postopen_funding_reads_once_with_a_fixed_clock():
+    from datetime import datetime
+    acct, f, broker = _funded([(5.0, 5.0), (9.0, 9.0)], now=datetime(2026, 11, 6, 10, 3))
+    assert f["reads"] == 1 and broker.elapsed == 0.0 and acct.cash == 5.0

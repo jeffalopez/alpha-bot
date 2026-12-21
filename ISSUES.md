@@ -22,6 +22,13 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 
 ## 📌 Decisions made
 
+- 2026-12-20: **Post-open buys are sized from a settled account.** Evidence: slot5 11-06 (sells filled in 7 s, buys
+  still cut to 80%: the buying-power figure was binding) and slot2 11-30 (sells took up to 304 s against a 30-s wait:
+  buys cut to 54%, 43% of the account in cash overnight). Now the pass waits up to 120 s for its sells, then reads
+  the account until cash and buying power agree on two reads 3 s apart (≤ 45 s), and records both figures before
+  and after (`postopen_funding`), so a cut that remains is known to be a real broker limit. Suite 2,943, thorough
+  property run 209 green. Check at the next rebalance (~12-31) whether a same-day second pass is still needed.
+
 - 2026-12-20: **Jeff: no paid GitHub minutes; routines stay on their current models.** The billing block runs until
   the monthly reset; until then the Mac is the only runner (Jeff keeps it plugged in, lid open). The dispatch gate
   resumes GitHub by itself when a run starts normally.
@@ -139,21 +146,6 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 - 2026-12-04: Weekly review 12-04 ([review](research/reviews/weekly_2026-12-04.md)): 10 LOG alerts, no code bug, nothing
   changed. slot2 SB-3 switch verified (11-30 → 12-02; book = `sb3_superbot` target; one-off cost ≈ 0.5 pp vs its twin). Shadow
   TE reviewed (B1 0.43%, core 0.61%; growth 2.78% and slot6 5.06% from known one-off days, decaying). 2 A5 fills explained.
-
-- 2026-12-01: **Month-start incident fixes** (slot6 never traded, slot3 aborted; causes: [done-2026-12](docs/history/done-2026-12.md)). (1) Cache keys: a new
-  month's restore now tries the slot's OWN previous-month entry before any other slot's (`live-<prev>-<slot>-`;
-  paper-trade, release, monitor). (2) Budget: the prewarm nights before a month's first two weekdays are essential.
-  (3) One engine bound for stock slots, `ops/fallback.py STOCK_ENGINE_TIMEOUT_MIN` = 45 (was 22/24/18 by runner;
-  paper job 57, lease TTL 60, release dryrun job 100; test-held equal). (4) A calendar-scheduled strategy whose
-  latest rebalance never traded (aborted / timed out / not run) is caught up the next session (`missed_rebalance`,
-  reason `resume`; daily / banded schedules excluded). (5) Turnover guard history = the strategy's own past
-  rebalances measured from the price-drifted book, like the plan (`drifted_turnover_history`); the 25% floor and
-  1.5× rule are unchanged, a whole-book spike still aborts (tests both ways). (6) Form 4 404 = gone, skipped for good.
-  (7) Mac `fallback prewarm` (launchd 00:20 PT, month-edge nights): warms the fallback's own run/<slot> caches.
-
-- 2026-11-30: Bug-hunt note 1 fixed: `plan_rebalance` day-style (post-open) now drops a fractional leg under Alpaca's $1
-  minimum with a note (regression test; could not happen at today's $25 min_notional). Note 2 (cosmetic `clipped`
-  flag with no buys) left as is: no behaviour impact.
 
 Newest first, one line each; the full text is behind each [full] link. 2026-11-01 decisions: rolled to [Nov 2026][h11] on 2026-11-14.
 
