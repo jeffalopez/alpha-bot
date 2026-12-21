@@ -1843,7 +1843,8 @@ class LiveEngine:
             return self._postopen_finish(state, spath, rep, "aborted")
         prices = {s: float(df["close"].loc[:t].iloc[-1]) for s, df in bars.items() if len(df.loc[:t])}
         if flat:
-            prices = self._flatten_prices(positions, prices, {s: p.market_value for s, p in bpos.items()})
+            prices = self._flatten_prices({s: p.qty for s, p in bpos.items()}, prices,
+                                          {s: p.market_value for s, p in bpos.items()})
         assets = broker.get_assets(sorted(set(targets) | set(positions)))
         etfs = {s for s, a in assets.items() if is_etf(a.name)}
         for s in sorted(set(targets) | set(positions)):
