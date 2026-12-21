@@ -874,8 +874,16 @@ def save_ledger(path: Path, ledger: dict, today: date) -> None:
 
 
 # ====================================================================== commands (mirror the workflows)
-def job_env(paths: Paths, env: dict[str, str], keys: tuple[str, str] | None, *, kill_switch: bool) -> dict[str, str]:
-    """The child's whole environment: no inherited secrets, this job's two key variables only."""
+# monitor.yml sets these on a job's step; a child here inherits nothing, so they are named per job kind. Without
+# ALPHA_BOT_PAPER_ADJUST the paper-adjustment ledgers (reports/paper_adjust) stopped on the last GitHub-run day
+# (2026-12-15) while the Mac carried the monitor.
+STEP_ENV: dict[str, dict[str, str]] = {"combined": {"ALPHA_BOT_PAPER_ADJUST": "1"}}
+
+
+def job_env(paths: Paths, env: dict[str, str], keys: tuple[str, str] | None, *, kill_switch: bool,
+            kind: str | None = None) -> dict[str, str]:
+    """The child's whole environment: no inherited secrets, this job's two key variables only (plus the fixed,
+    non-secret switches monitor.yml sets for that kind of job: `STEP_ENV`)."""
     out = {"PATH": os.environ.get("PATH") or "/usr/bin:/bin:/usr/sbin:/sbin",
            "HOME": str(paths.envhome), "LANG": "en_US.UTF-8", "PYTHONUNBUFFERED": "1",
            "PYTHONPATH": str(paths.code / "src"), "TRADING_MODE": "paper",
@@ -888,6 +896,7 @@ def job_env(paths: Paths, env: dict[str, str], keys: tuple[str, str] | None, *, 
     if keys:
         for k in keys:
             out[k] = env.get(k, "")
+    out.update(STEP_ENV.get(kind or "", {}))
     return out
 
 
@@ -913,9 +922,7 @@ def commands(job: Job, paths: Paths, out: Path, *, dry_run: bool, now_arg: str |
         return [[py, "-m", "alpha_bot.execution.daylab", "monitor", "--slot", job.slot, "--root", str(out),
                  "--weekly", "auto"]]
     if job.kind == "combined":
-        # --paper-adjust = monitor.yml's ALPHA_BOT_PAPER_ADJUST=1 (job_env passes no such variable): without it
-        # the adjustment ledgers stopped on the last GitHub-run day (2026-12-15) while the Mac carried the monitor
-        return [[py, "-m", "alpha_bot.monitor.combined", "--root", str(out), "--weekly", "auto", "--paper-adjust",
+        return [[py, "-m", "alpha_bot.monitor.combined", "--root", str(out), "--weekly", "auto",
                  *(["--dry-run"] if dry_run else [])]]
     raise ValueError(f"no single command for {job.kind}")   # monitor: see Fallback._monitor
 
@@ -1612,7 +1619,7 @@ class Fallback:
 
     def _one(self, j: Job, out: Path, env: dict[str, str], now_arg: str | None) -> None:
         argv = commands(j, self.paths, out, dry_run=self.dry_run, now_arg=now_arg)[0]
-        cenv = job_env(self.paths, env, j.keys, kill_switch=j.kind in TRADING_KINDS)
+        cenv = job_env(self.paths, env, j.keys, kill_switch=j.kind in TRADING_KINDS, kind=j.kind)
         cwd = self.paths.run_dir(j.slot or j.kind)
         log.info("%s: running %s", j.name, " ".join(argv[1:]))
         j.rc = self.runner(argv, cenv, cwd, TIMEOUTS[j.kind], self._logfile(j))
