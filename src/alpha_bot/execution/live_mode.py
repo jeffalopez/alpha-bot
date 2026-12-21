@@ -18,7 +18,9 @@ One run, in order (a failure at any step stops the run before the next):
 4. **The engine** (`LiveModeEngine` = `LiveEngine` + live hooks): reconciliation (halts on mismatch, retries next
    run), data integrity, pre-trade validation (finite weights, caps, long-only, no leverage, turnover), idempotent
    submission by client id, the kill switch, and:
-   - the **catastrophic circuit breaker** (execution/circuit_breaker.py) after the prices are known;
+   - the **catastrophic circuit breaker** (execution/circuit_breaker.py) after the prices are known, with
+     deposits / withdrawals (`Broker.get_cash_flows`) netted out of both of its comparisons and listed in
+     ``report["circuit_breaker"]["flows"]``; unreadable flows = nothing netted (fail closed);
    - **hard caps on the final order list** (`_final_order_checks`): collared limit orders only, ``L-`` ids, sells ≤
      held (no shorts), buys reserve ≤ cash (never borrow), post-trade holdings ≤ ``capital_cap`` × 1.10 (Part D.3);
    - a **per-order gate** in `_submit` on every order path (morning, post-open pass, flatten), re-reading the
@@ -32,7 +34,7 @@ import math
 import os
 from collections.abc import Callable
 from dataclasses import replace
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -110,19 +112,33 @@ class LiveModeEngine(LiveEngine):
         trip = cb.read_trip(cfg.state_dir)
         info: dict[str, Any] = {"decision_date": str(day)}
         out = hold
+        # deposits / withdrawals since the previous record (review 2026-12-20). `fl` None = they could not be read:
+        # nothing is netted and every comparison below is exactly the earlier one (fail closed)
+        fl, info["flows"] = self._cash_flows(hist, day)
+        after = fl.after if fl is not None else 0.0     # net external cash that arrived after this close
         if trip is None and cb.first_funded_session(hist, acct.last_equity):
             info["status"] = "not_evaluable_first_session"
             rep.setdefault("notes", []).append("circuit breaker: first funded session, no prior equity to compare; "
                                                "check starts after today's close")
+            if fl is not None:      # no equity at that close: all of it (the funding itself) came after
+                after = fl.before + fl.after + sum(fl.ambiguous)
+                info["flows"]["after_close"] = after
         elif trip is None:
-            v = cb.evaluate(positions, prices, acct.cash, acct.last_equity, cb.prev_equity(hist, day),
-                            self.auth.file.loss_limit)
+            if fl is None:
+                v = cb.evaluate(positions, prices, acct.cash, acct.last_equity, cb.prev_equity(hist, day),
+                                self.auth.file.loss_limit)
+            else:
+                v, after = cb.evaluate_flows(positions, prices, acct.cash, acct.last_equity,
+                                             cb.prev_equity(hist, day), self.auth.file.loss_limit, fl)
+                info["flows"] = v.detail["flows"]
             info["verdict"] = v.as_dict()
             if v.trip:
                 payload = {"since": str(day), "set_by": "circuit_breaker", "reasons": v.reasons,
                            "alerts": [f"circuit_breaker: {r}" for r in v.reasons],
                            "snapshot": {"positions": {s: q for s, q in positions.items() if abs(q) > 1e-12},
-                                        "cash": acct.cash, "broker_equity": acct.last_equity,
+                                        # the cash AT that close (the re-check compares it with that equity)
+                                        "cash": acct.cash - after, "broker_equity": acct.last_equity,
+                                        "flows": info["flows"],
                                         "closes": {s: prices.get(s) for s in positions}}, "rechecks": []}
                 if cfg.execute:
                     write_flag(cfg.state_dir, BREAKER_FILE, payload)
@@ -143,9 +159,11 @@ class LiveModeEngine(LiveEngine):
                 ok, notes = False, [f"tripped {since}; the automatic re-check runs from the next session"]
             else:
                 second = self.second_source(symbols, day) if symbols else {}
-                # reconciled=True: the engine reached this point, so this run's reconciliation passed
+                # reconciled=True: the engine reached this point, so this run's reconciliation passed.
+                # Cash at that close: only flows DATED after it are taken out (a same-day one is not placed by
+                # the books here: under a trip the books are what is in doubt, so it stays held one more day)
                 ok, notes = cb.recheck(trip, today=day, reconciled=True, positions=positions, closes=prices,
-                                       cash=acct.cash, broker_equity=acct.last_equity, second=second)
+                                       cash=acct.cash - after, broker_equity=acct.last_equity, second=second)
             info.update(status="cleared" if ok else "held", since=trip.get("since"), recheck=notes)
             if ok:
                 if cfg.execute:
@@ -162,10 +180,27 @@ class LiveModeEngine(LiveEngine):
                 out = {"tier": BREAKER_TIER, "alerts": list(trip.get("alerts") or ["circuit_breaker"]),
                        "since": trip.get("since")}
         if cfg.execute and acct.last_equity is not None and math.isfinite(acct.last_equity):
-            cb.write_history(cfg.state_dir, hist, day, acct.last_equity)
+            cb.write_history(cfg.state_dir, hist, day, acct.last_equity, None if fl is None else {
+                "seen": dict(fl.seen), "after": after, "rows": list(info["flows"].get("rows") or [])[-20:]})
         rep["circuit_breaker"] = info
         rep["monitor_hold"] = out
         return out
+
+    def _cash_flows(self, hist: dict[str, float], day: date) -> tuple[cb.Flows | None, dict[str, Any]]:
+        """(external cash since the previous record sorted around this close, its evidence), or (None, why) when
+        it can't be read: a broker error, an adapter without the method, an unreadable row or stored record. Never
+        raises: ANY failure fails CLOSED (nothing netted, the breaker compares as it did before; a deposit then
+        trips it and the usual next-session re-check applies)."""
+        try:
+            prev = cb.prev_record_day(hist, day)
+            base = cb.read_flow_base(self.cfg.state_dir, prev)
+            rows = self.broker.get_cash_flows((prev or day) - timedelta(days=cb.FLOW_LOOKBACK_DAYS))
+            fl = cb.split_flows(rows, day, prev, base)
+            return fl, {"before_close": fl.before, "after_close": fl.after, "carried_in": fl.carried,
+                        "rows": list(fl.rows), **({} if base is not None else {"baseline": "none"})}
+        except Exception as e:  # noqa: BLE001 - can't read = net nothing
+            return None, {"status": "unreadable", "error": f"{type(e).__name__}: {e}"[:300],
+                          "note": "nothing netted: the comparisons are the unadjusted ones (fail closed)"}
 
     # -------------------------------------------------------------- hard caps on the plan
     def _final_order_checks(self, intents: list[tuple], existing: dict, positions: dict[str, float],

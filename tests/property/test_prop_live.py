@@ -5,6 +5,9 @@
   makes it no approval at all.
 - Circuit breaker: with no previous record it trips iff the broker's after-close equity is more than 2% below
   positions × closes + cash; consistent books within the one-day limit never trip.
+- Circuit breaker and external cash (2026-12-20): for any history of deposits / withdrawals, on any side of the
+  close (a same-day one's side is not told), unchanged market values never trip; a real loss of X% trips exactly
+  when it would with no flow at all; a phantom gap trips at the same 2% with dated flows netted out.
 - Hard caps on the final order list: no abort ⇔ sells ≤ held, buy reserve ≤ cash and post-trade holdings ≤ cap × 1.10.
 """
 from __future__ import annotations
@@ -22,6 +25,7 @@ from hypothesis import strategies as st
 
 from alpha_bot.core.types import Side
 from alpha_bot.execution import circuit_breaker as cb
+from alpha_bot.execution.base import CashFlow
 from alpha_bot.execution.fake import FakeData, FakeLiveBroker
 from alpha_bot.execution.live_locks import approval_lines, check_locks
 from alpha_bot.execution.live_mode import EXPOSURE_TOL, LiveModeEngine, live_config
@@ -116,6 +120,61 @@ def test_consistent_books_within_the_limit_never_trip(qty, px, cash, move, limit
     v = cb.evaluate(qty, {s: px for s in qty}, cash, implied, prev, limit)
     assert v.trip is (v.one_day_loss is not None and v.one_day_loss > limit)
     assert not v.trip or move > limit - 1e-9
+
+
+T_CLOSE, T_PREV = date(2026, 10, 28), date(2026, 10, 23)
+# (days from the close's own day, cents, "really before the close" for a same-day flow: hidden from the breaker)
+a_flow = st.tuples(st.integers(-2, 2), st.integers(-300_000, 500_000).filter(lambda c: c != 0), st.booleans())
+books = (st.dictionaries(st.sampled_from(["A", "B", "C"]), st.floats(0.01, 100), max_size=3),
+         st.floats(1.0, 500.0), st.integers(0, 2_000_000), st.lists(a_flow, max_size=5), st.integers(-50_000, 50_000))
+
+
+def _with_flows(qty, px, cash_cents, flows, carry_cents, dated_only=False):
+    """(Flows as the breaker sees them, cash at the close, cash now, market value, the truth's after-close net)."""
+    rows = [CashFlow(f"f{i}", T_CLOSE + timedelta(days=off), c / 100, "CSD" if c > 0 else "CSW")
+            for i, (off, c, _pre) in enumerate(flows) if not (dated_only and off == 0)]
+    kept = [(off, c, pre) for off, c, pre in flows if not (dated_only and off == 0)]
+    carry = carry_cents / 100
+    before = carry + sum(c / 100 for off, c, pre in kept if off < 0 or (off == 0 and pre))
+    after = sum(c / 100 for off, c, pre in kept if off > 0 or (off == 0 and not pre))
+    cash0 = cash_cents / 100
+    cash_close, cash_now = cash0 + before, cash0 + before + after
+    mv = sum(q * px for q in qty.values())
+    assume(cash_close >= 0 and cash_now >= 0 and cash0 + mv > 1 and cash_close + mv > 1)   # only cash that exists
+    fl = cb.split_flows(rows, T_CLOSE, T_PREV, {"seen": {}, "after": carry})
+    return fl, cash0, cash_close, cash_now, mv, after
+
+
+@given(*books, st.sampled_from([0.25, 0.55]))
+def test_pure_deposits_and_withdrawals_never_trip_the_breaker(qty, px, cash_cents, flows, carry_cents, limit):
+    fl, cash0, cash_close, cash_now, mv, after = _with_flows(qty, px, cash_cents, flows, carry_cents)
+    v, netted = cb.evaluate_flows(qty, {s: px for s in qty}, cash_now, cash_close + mv, cash0 + mv, limit, fl)
+    assert not v.trip, v.reasons
+    assert abs(netted - after) < 0.006 and abs(v.one_day_loss) < 1e-6 and abs(v.gap) < 1e-6
+
+
+@given(*books, st.sampled_from([0.25, 0.55]), st.floats(0.0, 0.95))
+def test_a_real_loss_trips_at_the_same_threshold_with_or_without_flows(qty, px, cash_cents, flows, carry_cents,
+                                                                       limit, drop):
+    fl, cash0, cash_close, cash_now, mv, _after = _with_flows(qty, px, cash_cents, flows, carry_cents)
+    closes = {s: px * (1 - drop) for s in qty}
+    mv1 = sum(q * closes[s] for s, q in qty.items())
+    real = (mv - mv1) / (cash0 + mv)                            # the loss on what was there at the last record
+    assume(abs(real - limit) > 1e-6 and cash_close + mv1 > 1 and cash0 + mv1 > 1)
+    v, _ = cb.evaluate_flows(qty, closes, cash_now, cash_close + mv1, cash0 + mv, limit, fl)
+    plain = cb.evaluate(qty, closes, cash0, cash0 + mv1, cash0 + mv, limit)             # the same day, no flow
+    assert v.trip is plain.trip is (real > limit), (v.reasons, plain.reasons, real)
+    assert abs(v.one_day_loss - real) < 1e-6
+
+
+@given(*books, st.floats(-0.3, 0.3))
+def test_a_phantom_gap_trips_at_2pct_with_dated_flows_netted(qty, px, cash_cents, flows, carry_cents, g):
+    fl, _cash0, cash_close, cash_now, mv, _after = _with_flows(qty, px, cash_cents, flows, carry_cents,
+                                                               dated_only=True)
+    assume(abs(g - cb.GAP_TOL) > 1e-6)
+    v, _ = cb.evaluate_flows(qty, {s: px for s in qty}, cash_now, (cash_close + mv) * (1 - g), None, 0.25, fl)
+    assert any("phantom" in r for r in v.reasons) is (g > cb.GAP_TOL)
+    assert v.trip is (g > cb.GAP_TOL)
 
 
 def _engine(cash: float, positions: dict[str, float]):

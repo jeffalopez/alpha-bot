@@ -28,6 +28,7 @@ from alpha_bot.core.types import OrderRequest, Side
 from alpha_bot.execution import circuit_breaker as cb
 from alpha_bot.execution.alpaca_broker import AlpacaBroker, LiveBrokerRefused
 from alpha_bot.execution.alpaca_live import AlpacaLiveBroker, config_problems
+from alpha_bot.execution.base import BrokerError, CashFlow
 from alpha_bot.execution.fake import FakeBroker, FakeData, FakeLiveBroker
 from alpha_bot.execution.live import LiveConfig, LiveEngine, build_parser
 from alpha_bot.execution.live_locks import (
@@ -583,6 +584,196 @@ def test_one_day_loss_limit_by_book_and_resume_when_confirmed(tmp_path, book, tr
         rep = desk.run(date(2026, 11, 3))                      # second source confirms the crash: real prices
         assert rep["circuit_breaker"]["status"] == "cleared", rep["circuit_breaker"]
         assert rep["trade_reason"] == "resume"
+
+
+# ---------------------------------------------------------------------- circuit breaker: deposits / withdrawals
+def _flow(i, d, amount, kind=None):
+    return CashFlow(f"id{i}", d, amount, kind or ("CSD" if amount > 0 else "CSW"))
+
+
+def test_breaker_evaluate_nets_external_cash_flows():
+    """Review 2026-12-20: implied equity uses the cash NOW, the broker's equity is the last close, so $500 into a
+    $10,000 account after the close read as a 4.76% phantom loss and $3,000 out as a 30% one-day loss."""
+    px = {"SPY": 100.0}
+    assert cb.evaluate({"SPY": 100.0}, px, 500.0, 10_000.0, 10_000.0, 0.25).trip             # the old reading
+    v = cb.evaluate({"SPY": 100.0}, px, 500.0, 10_000.0, 10_000.0, 0.25, flows_after=500.0)
+    assert not v.trip and v.gap == pytest.approx(0.0) and v.implied == pytest.approx(10_000.0)
+    assert cb.evaluate({"SPY": 50.0}, px, 2_000.0, 7_000.0, 10_000.0, 0.25).trip             # $3,000 out, pre-close
+    v = cb.evaluate({"SPY": 50.0}, px, 2_000.0, 7_000.0, 10_000.0, 0.25, flows_before=-3_000.0)
+    assert not v.trip and v.one_day_loss == pytest.approx(0.0)
+    # a real 26% loss still trips with a $5,000 deposit on the same day (unnetted it would read as a 24% GAIN)
+    v = cb.evaluate({"SPY": 100.0}, {"SPY": 74.0}, 5_000.0, 12_400.0, 10_000.0, 0.25, flows_before=5_000.0)
+    assert v.trip and v.one_day_loss == pytest.approx(0.26)
+    assert not cb.evaluate({"SPY": 100.0}, {"SPY": 76.0}, 5_000.0, 12_600.0, 10_000.0, 0.25,
+                           flows_before=5_000.0).trip
+    # a real 3% phantom gap still trips with a deposit after the close netted out
+    assert cb.evaluate({"SPY": 100.0}, px, 500.0, 9_700.0, None, 0.25, flows_after=500.0).trip
+
+
+def test_split_flows_by_date_baseline_and_carry():
+    t, p = date(2026, 10, 28), date(2026, 10, 27)
+    flows = [_flow(1, p, 100.0), _flow(2, t, 200.0), _flow(3, date(2026, 10, 29), -50.0)]
+    # no baseline (first run, or the last read failed): what is dated up to the previous record is assumed in it
+    fl = cb.split_flows(flows, t, p, None)
+    assert (fl.before, fl.after, fl.ambiguous) == (0.0, -50.0, (200.0,)) and set(fl.seen) == {"id1", "id2", "id3"}
+    # with a baseline: seen ids are never netted twice; what the last record netted after ITS close is now inside
+    fl = cb.split_flows(flows, t, p, {"seen": {"id1": str(p)}, "after": 100.0})
+    assert (fl.before, fl.after, fl.ambiguous) == (100.0, -50.0, (200.0,))
+    # a new, back-dated row was not in the previous record's equity: before this close
+    assert cb.split_flows([_flow(9, date(2026, 10, 26), 70.0)], t, p, {"seen": {}, "after": 0.0}).before == 70.0
+    # the first evaluated session (no previous record at all): only this close's own day and later count
+    fl = cb.split_flows(flows, t, None, None)
+    assert (fl.before, fl.after, fl.ambiguous) == (0.0, -50.0, (200.0,))
+
+
+@pytest.mark.parametrize("pre_close", [True, False])
+def test_evaluate_flows_places_a_same_day_flow_by_the_books(pre_close):
+    """The broker gives a date, not a time: a flow dated on the close's own day is put on the side of the close
+    where positions × closes + cash agrees with the broker's equity (both checks then use that side)."""
+    fl = cb.split_flows([_flow(1, date(2026, 10, 28), 500.0)], date(2026, 10, 28), date(2026, 10, 27), None)
+    eq = 10_500.0 if pre_close else 10_000.0                               # the close's equity with / without it
+    v, after = cb.evaluate_flows({"SPY": 100.0}, {"SPY": 100.0}, 500.0, eq, 10_000.0, 0.25, fl)
+    assert not v.trip and after == (0.0 if pre_close else 500.0)
+    assert v.detail["flows"]["rows"][0]["where"] == ("before_close" if pre_close else "after_close")
+    assert v.as_dict()["flows"]["after_close"] == after
+
+
+def _session(desk: LiveDesk, d: date, flow: float | None = None) -> dict:
+    """One session: the morning run, the open, an optional cash movement DURING the session, the close."""
+    rep = desk.run(d)
+    desk.broker.fill_at_open(desk.px(d, "open"), highs=desk.px(d, "high"), lows=desk.px(d, "low"))
+    if flow:
+        desk.broker.transfer(flow, d)
+    desk.broker.set_close(desk.px(d, "close"))
+    return rep
+
+
+@pytest.mark.parametrize("dated", [date(2026, 10, 28), date(2026, 10, 29)])     # the close's own day / the next
+def test_deposit_after_the_close_does_not_trip_the_breaker(tmp_path, dated):
+    desk = LiveDesk(tmp_path)
+    _to_rebalance(desk, date(2026, 10, 29))
+    desk.broker.transfer(500.0, dated)                          # +50% of the account after the 10-28 close
+    rep = desk.run(date(2026, 10, 29))
+    assert rep["status"] == "ok" and rep["circuit_breaker"]["status"] == "ok", rep["circuit_breaker"]
+    fl = rep["circuit_breaker"]["flows"]
+    assert fl["after_close"] == 500.0 and fl["before_close"] == 0.0
+    assert [(r["kind"], r["amount"], r["where"]) for r in fl["rows"]] == [("CSD", 500.0, "after_close")]
+    assert rep["circuit_breaker"]["verdict"]["gap"] == pytest.approx(0.0, abs=1e-9)
+    assert not (tmp_path / "state" / BREAKER_FILE).exists()
+    desk.trade(date(2026, 10, 29))
+    rep = desk.run(date(2026, 10, 30))                          # now inside the after-close equity: no "gain"
+    assert rep["circuit_breaker"]["status"] == "ok"
+    assert rep["circuit_breaker"]["flows"]["before_close"] == 500.0 and not rep["circuit_breaker"]["flows"]["rows"]
+    assert abs(rep["circuit_breaker"]["verdict"]["one_day_loss"]) < 0.05
+
+
+def test_withdrawal_during_the_session_is_not_a_one_day_loss(tmp_path):
+    desk = LiveDesk(tmp_path, cash=2000.0)                      # cap $1,000: about $1,000 stays in cash
+    _session(desk, date(2026, 10, 27))
+    _session(desk, date(2026, 10, 28), flow=-800.0)             # 40% of the account out before the close
+    rep = desk.run(date(2026, 10, 29))
+    assert rep["status"] == "ok" and rep["circuit_breaker"]["status"] == "ok", rep["circuit_breaker"]
+    assert rep["circuit_breaker"]["flows"]["before_close"] == -800.0
+    assert abs(rep["circuit_breaker"]["verdict"]["one_day_loss"]) < 0.05
+
+
+def test_real_crash_with_a_deposit_the_same_day_still_trips(tmp_path):
+    """Unnetted, a $250 deposit on the crash day would hide a 37% loss as 12%: the threshold is on the loss."""
+    bars = crash(world(), date(2026, 10, 30), 0.38, symbols=("SPY", "IVV", "VOO", "BIL", "SGOV"))
+    desk = LiveDesk(tmp_path, bars=bars)
+    for d in DAYS[:3]:
+        assert _session(desk, d)["status"] == "ok"
+    _session(desk, date(2026, 10, 30), flow=250.0)
+    rep = desk.run(date(2026, 11, 2))
+    assert rep["status"] == "held" and rep["circuit_breaker"]["status"] == "tripped", rep["circuit_breaker"]
+    assert "one-day loss" in " ".join(rep["circuit_breaker"]["verdict"]["reasons"])
+    assert rep["circuit_breaker"]["verdict"]["one_day_loss"] > 0.30
+    trip = json.loads((tmp_path / "state" / BREAKER_FILE).read_text())
+    assert trip["snapshot"]["flows"]["before_close"] == 250.0   # the monitor's evidence carries the flows
+
+
+@pytest.mark.parametrize("how", ["error", "no_method", "garbage"])
+def test_unreadable_cash_flows_fail_closed(tmp_path, how):
+    """Activities can't be read: the breaker behaves exactly as before (a deposit trips it), never looser."""
+    desk = LiveDesk(tmp_path)
+    _to_rebalance(desk, date(2026, 10, 29))
+    desk.broker.transfer(500.0, date(2026, 10, 29))
+    if how == "error":
+        desk.broker.fail["get_cash_flows"] = [BrokerError("activities down", 503)]
+    elif how == "no_method":
+        desk.broker.get_cash_flows = None
+    else:
+        desk.broker.get_cash_flows = lambda after: [{"id": "x"}]
+    n = len(desk.broker.submitted)
+    rep = desk.run(date(2026, 10, 29))
+    assert rep["circuit_breaker"]["status"] == "tripped" and read_hold(tmp_path / "state")["tier"] == "CIRCUIT_BREAKER"
+    assert "phantom" in rep["circuit_breaker"]["verdict"]["reasons"][0] and len(desk.broker.submitted) == n
+    assert rep["circuit_breaker"]["flows"]["status"] == "unreadable"
+    assert rep["circuit_breaker"]["verdict"]["gap"] == pytest.approx(500 / 1500, rel=0.02)
+    if how == "error":                                          # readable again: the usual explained re-check clears
+        desk.trade(date(2026, 10, 29))
+        rep = desk.run(date(2026, 10, 30))
+        assert rep["circuit_breaker"]["status"] == "cleared", rep["circuit_breaker"]
+
+
+def test_dry_run_reads_flows_but_records_nothing(tmp_path):
+    desk = LiveDesk(tmp_path)
+    desk.broker.transfer(500.0, date(2026, 10, 26))
+    rep = desk.run(DAYS[0], execute=False)
+    assert rep["circuit_breaker"]["status"] == "ok" and not (tmp_path / "state" / cb.HISTORY_FILE).exists()
+
+
+def test_alpaca_adapter_reads_cash_flows_defensively():
+    """`AlpacaBroker.get_cash_flows` over a fake client (no network; the real endpoint is unverified from here):
+    CSD / CSW / JNLC only, signed, paged, client-side date filter; anything unexpected raises (= fail closed)."""
+    rows = [{"id": "20261029000000000::a", "activity_type": "CSD", "date": "2026-10-29", "net_amount": "500",
+             "status": "executed"},
+            {"id": "20261028000000000::b", "activity_type": "CSW", "date": "2026-10-28", "net_amount": "-300"},
+            {"id": "20261028000000000::c", "activity_type": "JNLC", "date": "2026-10-28", "net_amount": "-25.5"},
+            {"id": "20261028000000000::d", "activity_type": "CSD", "date": "2026-10-28", "net_amount": "9",
+             "status": "canceled"},
+            {"id": "20261028000000000::e", "activity_type": "FILL", "transaction_time": "2026-10-28T14:00:00Z"},
+            {"id": "20261020000000000::f", "activity_type": "CSD", "date": "2026-10-20", "net_amount": "1000"}]
+
+    class Client:
+        def __init__(self, rows, page=100):
+            self.rows, self.calls, self.page = rows, [], page
+
+        def get(self, path, params):
+            self.calls.append((path, dict(params)))
+            tok = params.get("page_token")
+            i = next((k + 1 for k, r in enumerate(self.rows) if r.get("id") == tok), 0) if tok else 0
+            return self.rows[i:i + self.page]
+
+    def broker(client):
+        return AlpacaBroker(load_settings({}), client=client, pace_per_min=None, sleep=lambda s: None)
+
+    c = Client(rows)
+    got = broker(c).get_cash_flows(date(2026, 10, 27))
+    assert [(f.id[-1], f.day, f.amount, f.kind) for f in got] == [
+        ("a", date(2026, 10, 29), 500.0, "CSD"), ("b", date(2026, 10, 28), -300.0, "CSW"),
+        ("c", date(2026, 10, 28), -25.5, "JNLC")]
+    path, params = c.calls[0]
+    assert path == "/account/activities" and params["activity_types"] == "CSD,CSW,JNLC"
+    assert params["after"] < "2026-10-27"                                  # asked one day wider, filtered here
+    paged = Client(rows, page=2)
+    b = broker(paged)
+    b.ACTIVITIES_PAGE = 2
+    assert b.get_cash_flows(date(2026, 10, 27)) == got and len(paged.calls) == 4
+    for bad in ([{"id": "x", "activity_type": "CSD", "date": "2026-10-29", "net_amount": "abc"}],
+                [{"id": "x", "activity_type": "CSD", "net_amount": "5"}],
+                [{"activity_type": "CSW", "date": "2026-10-29", "net_amount": "-5"}],
+                [{"id": "x", "activity_type": "CSW", "date": "2026-10-29", "net_amount": "5"}],    # sign vs type
+                [{"id": "x", "activity_type": "CSD", "date": "2026-10-29", "net_amount": "nan"}],
+                {"message": "forbidden"}, ["text"]):
+        with pytest.raises(BrokerError):
+            broker(Client(bad)).get_cash_flows(date(2026, 10, 27))
+
+    class Down:
+        def get(self, path, params):
+            raise RuntimeError("boom")
+    with pytest.raises(BrokerError):
+        broker(Down()).get_cash_flows(date(2026, 10, 27))
 
 
 # ====================================================================== paper unchanged + repository inactive
