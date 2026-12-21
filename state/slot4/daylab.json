@@ -4815,10 +4815,34 @@
    "submitted_at": "2026-12-18T10:05:36-05:00",
    "symbol": "QQQ",
    "tif": "day"
+  },
+  {
+   "cid": "ab-20261221-slot4-c028b6-QQQ-bcls",
+   "close_style": "day_limit_late",
+   "decision_time": "2026-12-21T15:40-05:00",
+   "fill_px": null,
+   "filled_at": null,
+   "filled_qty": 0.0,
+   "kind": "entry",
+   "limit_price": 679.36,
+   "limit_ref": "2026-12-21T15:52-05:00",
+   "limit_ref_px": 675.99,
+   "order_id": "a5ec82f6-6911-4eae-8423-803d88260672",
+   "order_type": "limit",
+   "qty": 44.0,
+   "ref_price": 676.15,
+   "session": "2026-12-21",
+   "side": "buy",
+   "sleeve": "l2_qqq",
+   "status": "accepted",
+   "submitted": true,
+   "submitted_at": "2026-12-21T15:53:24-05:00",
+   "symbol": "QQQ",
+   "tif": "day"
   }
  ],
  "params": {},
- "runs": 137,
+ "runs": 138,
  "sessions": {
   "2026-11-02": {
    "decision": {
