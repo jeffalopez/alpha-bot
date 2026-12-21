@@ -29,8 +29,11 @@ def test_slot_run_writes_health_and_flags_a_missed_run(tmp_path, capsys):
                      "--weekly", "off"]) == 0
     h = json.loads((tmp_path / "health" / "slot2.json").read_text())
     assert h["day"] == "2026-11-03"
-    # slot2 is expected from its `since` date and no run report exists: a missed run → HALT_SAFE
-    assert h["tier"] == "HALT_SAFE" and (tmp_path / "state" / "slot2" / "HALT_SAFE").exists()
+    # slot2 is expected from its `since` date and no run report exists: a missed run. LOG since 2026-12-20 (was
+    # HALT_SAFE): visible, never a hold; the RESYNC flag makes the next run catch up
+    assert "missed_run" in h["open_alerts"] and h["tier"] != "HALT_SAFE"
+    sd = tmp_path / "state" / "slot2"
+    assert not (sd / "HALT_SAFE").exists() and (sd / "RESYNC").exists()
 
 
 def test_lab_slot_and_missing_strategy_are_refused(tmp_path):

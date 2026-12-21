@@ -22,6 +22,19 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 
 ## 📌 Decisions made
 
+- 2026-12-20: **Monitoring and record gaps closed** (review backlog). (1) `monitor/verdict.py`: one LOG finding
+  `session_not_traded` per slot and session when no execute run acted in the order window (no run, late only, or
+  held by a flag: on the real data it flags 12-11, 12-17, 12-18 on all 7 stock slots and 12-18 on slots 4/7);
+  history in `not_traded_recent` / `sessions_not_traded` and first in the weekly page. (2) **`missed_run` is LOG,
+  not HALT_SAFE** (my risk-tier call): the hold needed two clean checks, so one missed day cost three; RESYNC still
+  makes the next run catch up (decisions.md D6). (3) `monitor/equity_log.py` back-fills a session's missing
+  `equity_log` row from the next session's report / monitor file / broker `last_equity` (the number the engine
+  would have written; add-only; logged in `monitor.json` + selfheal.log) and reports `equity_log_gap`. The
+  12-10 and 11-30 rows return at the next evening monitor: **forward-exam auditor: those rows are back-filled.**
+  (4) The Mac's combined job never set `ALPHA_BOT_PAPER_ADJUST=1`, so the adjustment ledgers stopped 12-14; fixed,
+  and the weekly page prints each section's through-date. (5) DASHBOARD.md (retired 11-18) gets a RETIRED banner.
+  (6) The fallback retries the Alpaca calendar and keeps a 7-day cache; its logs are bounded.
+
 - 2026-12-20: **Post-open buys are sized from a settled account.** Evidence: slot5 11-06 (sells filled in 7 s, buys
   still cut to 80%: the buying-power figure was binding) and slot2 11-30 (sells took up to 304 s against a 30-s wait:
   buys cut to 54%, 43% of the account in cash overnight). Now the pass waits up to 120 s for its sells, then reads
@@ -142,10 +155,6 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
   code, 4 trial rows + its prereg_runs row (count every trial; QUEUE → done); the stopped small-account floor study's
   report (reports/live_readiness/small_account_floor.*); the cloud probe note (docs/history/probe_cloud_capability.md).
   Dropped without salvage: rerun-r3-1 smoke test (reproduced on the Mac 11-02), tom-oos (never run; stays queued).
-
-- 2026-12-04: Weekly review 12-04 ([review](research/reviews/weekly_2026-12-04.md)): 10 LOG alerts, no code bug, nothing
-  changed. slot2 SB-3 switch verified (11-30 → 12-02; book = `sb3_superbot` target; one-off cost ≈ 0.5 pp vs its twin). Shadow
-  TE reviewed (B1 0.43%, core 0.61%; growth 2.78% and slot6 5.06% from known one-off days, decaying). 2 A5 fills explained.
 
 Newest first, one line each; the full text is behind each [full] link. 2026-11-01 decisions: rolled to [Nov 2026][h11] on 2026-11-14.
 

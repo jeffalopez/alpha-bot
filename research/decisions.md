@@ -22,6 +22,7 @@ can win by luck. Only a process grade changes how we decide.
 | D3 | 2026-12-06 | Keep the forward exam as designed (no separate exam for SB-3, no $1k live pilot yet) | add an SB-3 exam; start a tiny live pilot | Verdict on 2027-05-06 at the earliest, read by the pre-registered rules only | 2027-05-06 | | |
 | D4 | 2026-12-20 | A self-test that times out (exit 124) is "no result": LOG only, never a trading hold; a real test failure still holds | keep "unknown = hold" for timeouts; drop the nightly self-test | No slot is held by a timeout again; a real trading-critical test failure still sets DEGRADE the same evening (check both in the monitor records) | 2027-02-01 | | |
 | D5 | 2026-12-20 | When GitHub Actions is blocked, the Mac verifies and promotes releases itself (`scripts/local_release.sh`: same checks, same promote script) and runs the morning from 08:05 ET | wait for the block to end; pay for minutes (Jeff's call, still open) | last-green never lags main by > 1 session during a block; every blocked-day morning run completes before 08:45 ET | 2027-01-15 | | |
+| D6 | 2026-12-20 | `missed_run` is LOG, not HALT_SAFE: a missed day no longer holds the next two sessions | keep the halt (a missing run might mean a broken engine) | After any missed session the next run trades (RESYNC) and reconciles cleanly; no case where a halt would have prevented a bad order (check the monitor records) | 2027-03-01 | | |
 
 ## Lessons (from *flawed* process grades)
 
