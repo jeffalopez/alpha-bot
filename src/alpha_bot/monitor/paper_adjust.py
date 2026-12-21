@@ -583,7 +583,8 @@ def summary(led: dict | None) -> dict[str, Any] | None:
     if not isinstance(led, dict):
         return None
     t = led.get("totals") or {}
-    return {"as_of": led.get("as_of"), "dividends": t.get("dividends", 0.0), "fees": t.get("fees", 0.0),
+    return {"as_of": led.get("as_of"), "through": t.get("end"),     # `through`: the ledger's last equity date
+            "dividends": t.get("dividends", 0.0), "fees": t.get("fees", 0.0),
             "split_value": t.get("split_value", 0.0), "splits": t.get("splits", 0),
             "raw_return": t.get("raw_return"), "adjusted_return": t.get("adjusted_return"),
             "ca_adjusted_return": t.get("ca_adjusted_return"), "auction": {

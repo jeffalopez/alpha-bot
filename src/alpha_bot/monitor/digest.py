@@ -14,7 +14,8 @@ from typing import Any
 import pandas as pd
 
 from alpha_bot.execution import costlog
-from alpha_bot.monitor.records import PaperRecords, classify, week_start
+from alpha_bot.monitor import verdict as vd
+from alpha_bot.monitor.records import PaperRecords, week_start
 from alpha_bot.monitor.tiers import HALT_SAFE
 
 NAMES = {"SPY": "S&P 500 fund (SPY): the 500 biggest US companies",
@@ -235,7 +236,9 @@ def render_weekly(rec: PaperRecords, today: date, days: list[date], *, health: d
         L.append("")
     first = expect_from or rec.first_execute_day()
     ran = [d for d in days if ws <= d <= today and first is not None and d >= first]
-    ok = [d for d in ran if classify(rec, d)[0] in ("ok", "held")]
+    # "ran" is not "could trade": a run held by the bot's own safety pause, or outside the order window, placed
+    # nothing (2026-12-11, 12-16..18). One verdict per session (monitor/verdict.py)
+    blocked = [b for b in (vd.stock_verdict(rec, d) for d in ran) if not b["could_trade"]]
     st_ = health.get("selftest") or {}
     if not st_:
         selftest = "not run"
@@ -244,8 +247,10 @@ def render_weekly(rec: PaperRecords, today: date, days: list[date], *, health: d
     else:
         selftest = "FAILED (new trades are skipped until it passes again)"
     L += ["## Self-checks", "",
-          (f"- Daily runs: {len(ok)} of {len(ran)} trading days this week ran normally." if ran else
-           "- Daily runs: none expected yet this week (the bot hasn't started)."),
+          (f"- Daily runs: the bot could trade on {len(ran) - len(blocked)} of {len(ran)} trading days this week."
+           if ran else "- Daily runs: none expected yet this week (the bot hasn't started)."),
+          *[f"  - **{date.fromisoformat(b['session']):%a %b %d}**: it could not trade: {vd.plain(vd.brief(b))}."
+            for b in blocked],
           f"- Nightly self-test (tests + practice run): {selftest}.",
           "", "_You don't need to do anything. Machine-readable details for the maintenance check are in "
               "`health.json` and `alerts/` on this branch._", ""]

@@ -4,8 +4,11 @@
         [--tests-rc N --dryrun-rc N --dryrun-log FILE] [--weekly auto|force|off] [--no-broker] [--dry-run]
 
 1. Load the paper bot's records (records.py) and the trading calendar (broker, else built-in).
-2. Heartbeat (heartbeat.py) on session days: did today's run happen, what did its safeguards say.
-   Self-heal: a RESYNC flag after a missed/late session.
+2. Heartbeat (heartbeat.py) on session days: did today's run happen, what did its safeguards say, and the one
+   verdict "could the slot trade today?" (verdict.py: LOG ``session_not_traded``, never a hold; health.json keeps
+   ``today.trade_verdict`` and ``not_traded_recent``). Self-heal: a RESYNC flag after a missed/late session.
+   Then the equity log (equity_log.py): a past session without a row is filled from the next session's report or
+   monitor file, or reported as LOG ``equity_log_gap``.
 3. Broker after the close (if paper keys are present): cancel own leftover open orders, check
    today's fills, equity sanity. All broker calls retry with exponential backoff (2 s, 4 s).
 4. Drift (drift.py): implementation and model metrics.
@@ -29,7 +32,9 @@ import pandas as pd
 
 from alpha_bot.monitor import digest as dg
 from alpha_bot.monitor import drift, heartbeat
+from alpha_bot.monitor import equity_log as eqlog
 from alpha_bot.monitor import selftest as st
+from alpha_bot.monitor import verdict as vd
 from alpha_bot.monitor.flags import RESYNC_FILE, read_hold, request_resync, resync_requested
 from alpha_bot.monitor.records import Layout, classify, load_records, retry, sessions, week_start
 from alpha_bot.monitor.tiers import (
@@ -253,6 +258,21 @@ def run_monitor(cfg: MonitorConfig, broker=None, data=None, yahoo=None) -> dict[
             findings.append(Finding("broker_unreachable", LOG, f"{type(e).__name__}: {e}"[:500],
                                     {"log": log.lines[-10:]}, ["retried with backoff; fill/equity checks skipped"]))
 
+    # 3+. equity log (monitor/equity_log.py): the engine writes a session's row on the NEXT session's run, so a
+    # missed / aborted run leaves a hole. Fill it from what recorded the broker's figure; report what is left.
+    equity_rows: dict[str, Any] = {}
+    if is_session:
+        try:
+            f, equity_rows = eqlog.backfill(rec, days, today, acct, write=cfg.write)
+            findings += f
+            evaluated.add(eqlog.CHECK)
+            for row in equity_rows.get("filled", []):
+                healed("equity_log_backfill", f"{row['session']} = {row['equity']:.2f} from {row['source']}")
+            if equity_rows.get("filled") or equity_rows.get("missing") or equity_rows.get("would_fill"):
+                info["equity_log"] = equity_rows
+        except Exception as e:  # noqa: BLE001 - a record repair must never cost the monitor run
+            log(f"equity_log: check failed ({type(e).__name__}: {e})"[:300])
+
     # 3-. paper adjustments (monitor/paper_adjust.py): the broker's share counts after the close, so the combined
     # job can accrue the dividends paper never pays on the right shares. Observation only, never a finding.
     if cfg.write and cfg.slot and is_session and positions is not None:
@@ -419,7 +439,11 @@ def run_monitor(cfg: MonitorConfig, broker=None, data=None, yahoo=None) -> dict[
               "flags": {"halt_safe": (state_dir / "HALT_SAFE").exists(), "degrade": (state_dir / "DEGRADE").exists(),
                         "resync": (state_dir / RESYNC_FILE).exists(), "engine_hold": read_hold(state_dir)},
               "open_alerts": sorted(a["id"] for a in open_detail), "open_alerts_detail": open_detail,
-              "last_successful_run": last_ok, "today": info, "tracking": metrics.get("tracking"),
+              "last_successful_run": last_ok, "today": info,
+              "not_traded_recent": vd.recent(rec, days, today if is_session else
+                                             max([d for d in days if d < today], default=today),
+                                             cfg.expect_from or rec.first_execute_day()),
+              "tracking": metrics.get("tracking"),
               "fills": metrics.get("fills"), "metrics": {k: v for k, v in metrics.items() if k != "thresholds"},
               "thresholds": metrics.get("thresholds"), "selftest": selftest, "transitions": transitions}
     if acct is not None:     # after-close broker view, display only: values fetched above, no tier/alert use
@@ -430,6 +454,10 @@ def run_monitor(cfg: MonitorConfig, broker=None, data=None, yahoo=None) -> dict[
     if not cfg.write:
         health["flags"]["note"] = "dry-run: flags not written"
     mstate["last_check"] = health["generated_at"]
+    if equity_rows.get("filled"):
+        at = health["generated_at"]
+        mstate["equity_backfill"] = (mstate.get("equity_backfill", []) +
+                                     [{**r, "at": at} for r in equity_rows["filled"]])[-60:]
     if is_session:
         mstate["last_session_checked"] = str(today)
     mstate["history"] = ([h for h in mstate.get("history", []) if h["day"] != str(today)] +

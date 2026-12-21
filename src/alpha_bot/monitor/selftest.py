@@ -56,6 +56,7 @@ TRADING_CRITICAL: frozenset[str] = frozenset({
     "tests/test_bar_guard.py",          # 23/5 daily-open fix flag in data/live (default off) + monitor guard
     # monitor tiers / flags / run
     "tests/test_monitor.py", "tests/test_chaos_monitor.py", "tests/test_monitor_cli.py",
+    "tests/test_session_verdict.py",   # LOG verdict "could the slot trade?" + the equity-log back-fill (engine state)
     "tests/property/test_prop_monitor.py",
     # merge review pins (execution + monitor interactions)
     "tests/test_review_merge_2026_11_01.py",

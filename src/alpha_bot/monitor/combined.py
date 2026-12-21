@@ -19,6 +19,12 @@ virtual runner (``reports/virtual/leaderboard.json``). It writes:
 summary in ``ops/budget.json``: tier, used / projected / reserve, odds of reaching the 2,000-minute cap,
 budget-skipped jobs, optional jobs dispatched), and the weekly page says it in plain English.
 
+**Could each slot trade?** (monitor/verdict.py) Every slot entry carries ``trade_verdict`` (today's session) and
+``not_traded_recent`` (the last 10 sessions it could not trade: no run, only late runs, a run held by the monitor's
+own flag, abort / halt / crash; for a day lab a missed morning, afternoon or close phase, read here from the lab's
+state and runs.log once the session is over). ``sessions_not_traded`` lists them for all slots, and the weekly page
+opens with the week's. A lab's missed session adds the LOG alert ``session_not_traded`` (yellow); never a hold.
+
 The day-trade lab slots (role ``daylab``: slot4, slot7; execution/daylab.py) are summarised from their own
 ``health/<slot>.json`` (written by ``python -m alpha_bot.execution.daylab monitor --slot <slot>``). They are
 learning tracks: they never enter the leaderboard, and each weekly section is "Day-trade lab (paper account
@@ -53,6 +59,11 @@ carries ``paper_adjustments`` (totals + a plain line); ``performance.adjusted_re
 the adjusted equity of BOTH sides when both ledgers exist (else raw vs raw), and the control block adds the
 adjusted control vs SPY's total return. Raw broker equity is never changed and stays in ``performance.return``.
 
+**Through dates** (``through``): the last date each part covers (each account's own figures, ``vs_control``, the
+adjustment ledgers, the virtual tests); the weekly page prints them under the ranking table and in the adjustment
+section. A ledger that ends before its account's figures is ``paper_adjustments.stale`` + the LOG-tier note
+``paper_adjust:ledger_stale`` (no tier change), and ``vs_control`` then uses raw equity on both sides.
+
 **slot5 fund-closure watch** (``fund_watch``; scripts/fund_closure_watch.py, run Fridays by monitor.yml's combined
 job into ``reports/fund_watch/<day>.json`` = {day, exit_code, result}): the newest record of the last
 ``FUND_WATCH_FRESH_DAYS`` days. Exit 1 (filings to READ) gives the LOG-tier alert ``fund_watch:fund_watch_hits``,
@@ -69,7 +80,7 @@ import math
 import os
 import re
 import sys
-from datetime import date, datetime
+from datetime import date, datetime, time, timedelta
 from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -78,9 +89,10 @@ import pandas as pd
 
 from alpha_bot.monitor import bands as expected_bands
 from alpha_bot.monitor import paper_adjust
+from alpha_bot.monitor import verdict as vd
 from alpha_bot.monitor.digest import HEALTH_WORDS
-from alpha_bot.monitor.records import Layout, load_records
-from alpha_bot.monitor.tiers import HEALTH, LOG, OK, RANK, save_json
+from alpha_bot.monitor.records import Layout, load_records, sessions, week_start
+from alpha_bot.monitor.tiers import CATALOG, HEALTH, LOG, OK, RANK, save_json
 from alpha_bot.ops import budget as ops_budget
 
 NY = ZoneInfo("America/New_York")
@@ -132,7 +144,55 @@ def _pct(x: Any) -> str:
     return "n/a" if x is None or (isinstance(x, float) and not math.isfinite(x)) else f"{x:+.2%}"
 
 
-def lab_summary(root: Path, slot, today: date) -> dict[str, Any]:
+def complete_through(today: date, now: datetime | None = None) -> date:
+    """The last day whose trading session is over at `now`: `today` once it is past (or after 16:00 ET today),
+    else the day before. A lab's afternoon and close phases can't be judged missed before the close."""
+    now = (now or datetime.now(NY)).astimezone(NY)
+    if today < now.date() or (today == now.date() and now.time() >= time(16, 0)):
+        return today
+    return today - timedelta(days=1)
+
+
+def lab_verdicts(root: Path, slot, today: date, now: datetime | None = None) -> tuple[dict | None, list[dict]]:
+    """(the lab's verdict for `today` if that session is over, the recent sessions it could not trade), read from
+    the lab's own state and runs.log (monitor/verdict.py `lab_verdict`). (None, []) before the lab has started."""
+    lay = Layout(root, slot.name)
+    state = _read(lay.state_dir / "daylab.json")
+    start = (state or {}).get("start")
+    if not state or not start:
+        return None, []
+    first = max(date.fromisoformat(str(start)), slot.since or date.min)
+    last = complete_through(today, now)
+    log = lay.report_dir / "runs.log"
+    text = log.read_text(errors="replace") if log.exists() else ""
+    days, _ = sessions(today - timedelta(days=30), today)
+    vs = [vd.lab_verdict(state, text, d) for d in [d for d in days if first <= d <= last][-vd.RECENT_SESSIONS:]]
+    mine = next((v for v in vs if v["session"] == str(today)), None)
+    return mine, [vd.brief(v) for v in vs if not v["could_trade"]]
+
+
+def _with_lab_verdict(out: dict[str, Any], root: Path, slot, today: date, now: datetime | None) -> dict[str, Any]:
+    """Add the lab's trade verdict; a session it could not trade is a LOG alert here (yellow), never a hold."""
+    try:
+        mine, bad = lab_verdicts(root, slot, today, now)
+    except Exception as e:  # noqa: BLE001 - a summary line must never break health.json
+        out["trade_verdict_error"] = f"{type(e).__name__}: {e}"[:200]
+        return out
+    out["not_traded_recent"] = bad
+    if mine is None:
+        return out
+    out["trade_verdict"] = {k: v for k, v in mine.items() if k != "runs_log"}
+    if not mine["could_trade"]:
+        out["open_alerts"] = [*out.get("open_alerts", []), vd.CHECK]
+        out["open_alerts_detail"] = [*(out.get("open_alerts_detail") or []), {
+            "id": vd.CHECK, "tier": LOG, "title": CATALOG[vd.CHECK]["title"], "first_seen": str(today),
+            "last_seen": str(today), "detail": f"session {today}: the lab could not trade: {mine['detail']}"}]
+        if RANK.get(out.get("tier") or OK, 0) < RANK[LOG]:
+            out.update(tier=LOG, health=HEALTH[LOG])
+    return out
+
+
+def lab_summary(root: Path, slot, today: date, now: datetime | None = None) -> dict[str, Any]:
     lay = Layout(root, slot.name)
     h = _read(lay.health_path)
     out = {"slot": slot.name, "role": slot.role, "strategy": slot.strategy, "account": slot.account,
@@ -141,18 +201,21 @@ def lab_summary(root: Path, slot, today: date) -> dict[str, Any]:
         return out | {"health": HEALTH[OK], "tier": OK, "open_alerts": [], "not_started": True,
                       "note": "not started: no lab monitor result yet and its `since` date is in the future"}
     if h is None or h.get("day") != str(today):
-        return out | {"health": HEALTH[LOG], "tier": LOG, "monitor_missing": True, "open_alerts": ["monitor_missing"],
-                      "note": f"no lab monitor result for {today}" + (f" (last {h.get('day')})" if h else "")}
+        return _with_lab_verdict(out | {
+            "health": HEALTH[LOG], "tier": LOG, "monitor_missing": True, "open_alerts": ["monitor_missing"],
+            "note": f"no lab monitor result for {today}" + (f" (last {h.get('day')})" if h else "")},
+            root, slot, today, now)
     note = (f"not set up yet (no {account_word(slot.name)} keys)" if h.get("status") == "not_configured"
             else None)
-    return out | {"health": h.get("health"), "tier": h.get("tier"), "open_alerts": list(h.get("open_alerts", [])),
-                  "open_alerts_detail": h.get("open_alerts_detail", []), "status": h.get("status"),
-                  "lab_summary": h.get("lab"), **({"note": note} if note else {})}
+    out |= {"health": h.get("health"), "tier": h.get("tier"), "open_alerts": list(h.get("open_alerts", [])),
+            "open_alerts_detail": h.get("open_alerts_detail", []), "status": h.get("status"),
+            "lab_summary": h.get("lab"), **({"note": note} if note else {})}
+    return out if note else _with_lab_verdict(out, root, slot, today, now)
 
 
-def slot_summary(root: Path, slot, today: date) -> dict[str, Any]:
+def slot_summary(root: Path, slot, today: date, now: datetime | None = None) -> dict[str, Any]:
     if slot.role == "daylab":
-        return lab_summary(root, slot, today)
+        return lab_summary(root, slot, today, now)
     lay = Layout(root, slot.name)
     h = _read(lay.health_path)
     rec = load_records(root, slot.strategy, slot.name)
@@ -167,7 +230,9 @@ def slot_summary(root: Path, slot, today: date) -> dict[str, Any]:
            "health_file": str(lay.health_path.relative_to(root)),
            "performance": {"start": perf.get("start_session"), "days": days, "return": perf.get("paper_return"),
                            "spy_return": perf.get("spy_return"), "spy_total_return": perf.get("spy_total_return"),
-                           "max_drawdown": mdd, "as_of": rep.get("fill_date")}}
+                           "max_drawdown": mdd, "as_of": rep.get("fill_date"),
+                           # the close the figures end on (the report is written the next morning)
+                           "through": rep.get("decision_date") or (str(eq.index[-1].date()) if len(eq) else None)}}
     if h is None and not rec.state and (slot.since is None or slot.since > today):
         # configured but not started (e.g. slot5 before its paper keys exist): nothing to monitor yet
         out.update(health=HEALTH[OK], tier=OK, not_started=True,
@@ -184,7 +249,9 @@ def slot_summary(root: Path, slot, today: date) -> dict[str, Any]:
         return out
     out.update(health=h.get("health"), tier=h.get("tier"), open_alerts=list(h.get("open_alerts", [])),
                open_alerts_detail=h.get("open_alerts_detail", []), flags=h.get("flags"),
-               last_successful_run=h.get("last_successful_run"), tracking=h.get("tracking"))
+               last_successful_run=h.get("last_successful_run"), tracking=h.get("tracking"),
+               trade_verdict=((h.get("today") or {}).get("heartbeat") or {}).get("trade_verdict"),
+               not_traded_recent=h.get("not_traded_recent") or [])
     if h.get("execution"):                  # execution telemetry (execution/telemetry.py)
         out["execution"] = {k: (h["execution"] or {}).get(k) for k in ("line", "line_day", "all", "pending")}
     return out
@@ -199,11 +266,16 @@ def attach_adjustments(root: Path, out: dict[str, Any]) -> None:
     if adj:
         out["paper_adjustments"] = adj
         p = out.get("performance")
+        if isinstance(p, dict) and adj.get("through") and p.get("through") and adj["through"] < p["through"]:
+            # the ledger stopped being refreshed (2026-12-15..18: the Mac fallback's combined job never ran it):
+            # its figures end earlier than the account's own, and the report must say so
+            adj["stale"] = True
         if isinstance(p, dict) and adj.get("adjusted_return") is not None:
             # the ledger's adjustment (adjusted − raw over its own window) on top of the report's return, so the
             # window stays the report's, the one its SPY price and total returns cover
             delta = adj["adjusted_return"] - (adj.get("raw_return") or 0.0)
             p["adjusted_return"] = (p["return"] + delta) if p.get("return") is not None else adj["adjusted_return"]
+            p["adjusted_through"] = adj.get("through")
 
 
 def equity_series(root: Path, slot) -> pd.Series:
@@ -224,12 +296,19 @@ def measured_equity(root: Path, slot) -> tuple[pd.Series | None, bool]:
 
 
 def pair(root: Path, slot, ctrl) -> tuple[pd.Series, pd.Series, bool]:
-    """A slot's and the control's equity on the same basis: both adjusted if both ledgers exist, else both raw."""
+    """A slot's and the control's equity on the same basis: both adjusted if both ledgers exist AND reach the end
+    of their accounts' own equity logs, else both raw. A ledger that stopped being refreshed would otherwise end
+    "vs control" days before the return printed beside it (weekly 2026-12-18: adjusted through 12-14, table 12-17)."""
     a, a_adj = measured_equity(root, slot)
     c, c_adj = measured_equity(root, ctrl)
-    if a_adj and c_adj:
+    ra, rc = equity_series(root, slot), equity_series(root, ctrl)
+    if a_adj and c_adj and _covers(a, ra) and _covers(c, rc):
         return a, c, True
-    return equity_series(root, slot), equity_series(root, ctrl), False
+    return ra, rc, False
+
+
+def _covers(adj: pd.Series, raw: pd.Series) -> bool:
+    return not len(raw) or (len(adj) > 0 and adj.index[-1] >= raw.index[-1])
 
 
 def vs_control(eq: pd.Series, ctrl: pd.Series) -> dict[str, Any]:
@@ -240,7 +319,7 @@ def vs_control(eq: pd.Series, ctrl: pd.Series) -> dict[str, Any]:
     a = both["a"].iloc[-1] / both["a"].iloc[0] - 1
     c = both["c"].iloc[-1] / both["c"].iloc[0] - 1
     return {"vs_control": float(a - c), "vs_control_days": len(both) - 1,
-            "vs_control_since": str(both.index[0].date())}
+            "vs_control_since": str(both.index[0].date()), "vs_control_through": str(both.index[-1].date())}
 
 
 def control_tracking(s: dict) -> dict[str, Any]:
@@ -248,7 +327,8 @@ def control_tracking(s: dict) -> dict[str, Any]:
     p = s["performance"]
     r, px, tr = p.get("return"), p.get("spy_return"), p.get("spy_total_return")
     ar = p.get("adjusted_return")
-    return {"slot": s["slot"], "start": p.get("start"), "days": p.get("days"), "paper_return": r,
+    return {"slot": s["slot"], "start": p.get("start"), "through": p.get("through"), "days": p.get("days"),
+            "adjusted_through": p.get("adjusted_through"), "paper_return": r,
             "spy_price_return": px, "spy_total_return": tr,
             "noise_vs_price": r - px if r is not None and px is not None else None,
             "gap_vs_total_return": r - tr if r is not None and tr is not None else None,
@@ -267,14 +347,16 @@ def leaderboard(slots: list[dict], virtual: dict | None) -> list[dict]:
             continue
         ex = p["return"] - p["spy_return"] if p.get("spy_return") is not None else None
         rows.append({"name": s["strategy"], "where": f"paper {s['slot']} ({s['role']})", "kind": "paper",
-                     "start": p.get("start"), "days": p.get("days"), "return": p["return"],
+                     "start": p.get("start"), "through": p.get("through"), "days": p.get("days"),
+                     "vs_control_through": p.get("vs_control_through"), "return": p["return"],
                      "spy_return": p.get("spy_return"), "excess_vs_spy": ex, "max_drawdown": p.get("max_drawdown"),
                      "vs_control": p.get("vs_control")})
     for r in (virtual or {}).get("rows", []):
         if r.get("error") or r.get("return") is None or r.get("kind") == "benchmark":   # FWD-0 funds: not ranked
             continue
         rows.append({"name": r["name"], "where": "virtual (simulated, no account)", "kind": "virtual",
-                     "start": r.get("start"), "days": r.get("days"), "return": r["return"],
+                     "start": r.get("start"), "through": (virtual or {}).get("through"), "days": r.get("days"),
+                     "return": r["return"],
                      "spy_return": r.get("spy_return"), "excess_vs_spy": r.get("excess_vs_spy"),
                      "max_drawdown": r.get("max_drawdown"), "vs_control": None})
     return sorted(rows, key=lambda x: -(x["excess_vs_spy"] if x["excess_vs_spy"] is not None else -1e9))
@@ -383,8 +465,8 @@ def fund_watch_block(root: Path, today: date) -> dict[str, Any] | None:
     return out
 
 
-def build_health(root: Path, cfg, today: date) -> dict[str, Any]:
-    slots = [slot_summary(root, s, today) for s in cfg.slots.values()]
+def build_health(root: Path, cfg, today: date, now: datetime | None = None) -> dict[str, Any]:
+    slots = [slot_summary(root, s, today, now) for s in cfg.slots.values()]
     ctrl = next((s for s in cfg.slots.values() if s.role == CONTROL_ROLE), None)
     control = None
     for s in slots:
@@ -416,16 +498,46 @@ def build_health(root: Path, cfg, today: date) -> dict[str, Any]:
     except Exception as e:  # noqa: BLE001
         fund_watch = {"error": f"{type(e).__name__}: {e}"[:200], "alerts": []}
     rel_alerts += [f"fund_watch:{a['id']}" for a in (fund_watch or {}).get("alerts", [])]
+    through = through_block(slots, virtual)
+    if through["paper_adjust_stale"]:       # LOG-tier note (changes no tier): the adjusted figures are older
+        rel_alerts.append("paper_adjust:ledger_stale")
     return {"generated_at": datetime.now(NY).isoformat(timespec="seconds"), "day": str(today),
             "health": HEALTH[tier], "tier": tier, "layout": "slots",
             "slots": {s["slot"]: s for s in slots},
             "open_alerts": sorted(f"{s['slot']}:{a}" for s in slots for a in s["open_alerts"]) + rel_alerts,
             "open_alerts_detail": detail, "control": control,
+            # the one verdict per slot and session (monitor/verdict.py): every recent session a slot could not trade
+            "sessions_not_traded": sorted(({"slot": s["slot"], **b} for s in slots
+                                           for b in s.get("not_traded_recent") or []),
+                                          key=lambda b: (b["session"], b["slot"]), reverse=True),
             "virtual": {"through": (virtual or {}).get("through"), "start": (virtual or {}).get("start"),
                         "rows": (virtual or {}).get("rows", []), "skipped": (virtual or {}).get("skipped", {}),
                         "financing_gap": (virtual or {}).get("financing_gap")},
             "leaderboard": leaderboard(slots, virtual), "budget": budget_block(root), "release": release,
-            "fund_watch": fund_watch}
+            "fund_watch": fund_watch, "through": through}
+
+
+def through_block(slots: list[dict], virtual: dict | None) -> dict[str, Any]:
+    """The last date each part of health.json / the weekly page covers, so sections that end on different days
+    say so: every account's own figures, 'vs control', the paper-adjustment ledgers, the virtual tests."""
+    paper = {s["slot"]: (s.get("performance") or {}).get("through") for s in slots if not s.get("lab")}
+    adj = {s["slot"]: s["paper_adjustments"].get("through") for s in slots if s.get("paper_adjustments")}
+    vsc = {s["slot"]: s["performance"].get("vs_control_through") for s in slots
+           if (s.get("performance") or {}).get("vs_control_through")}
+    return {"paper": paper, "vs_control": vsc, "paper_adjust": adj, "virtual": (virtual or {}).get("through"),
+            "paper_adjust_stale": sorted(s["slot"] for s in slots if (s.get("paper_adjustments") or {}).get("stale"))}
+
+
+def _span(dates: Any) -> str:
+    ds = sorted({str(d) for d in dates if d})
+    return "n/a" if not ds else ds[0] if len(ds) == 1 else f"{ds[0]} to {ds[-1]} (they differ)"
+
+
+def through_line(health: dict) -> str:
+    """One line under the ranking table: the date each kind of figure ends on."""
+    t = health.get("through") or {}
+    return (f"_Figures end on: paper accounts {_span((t.get('paper') or {}).values())}; \"vs control\" "
+            f"{_span((t.get('vs_control') or {}).values())}; virtual strategies {t.get('virtual') or 'n/a'}._")
 
 
 def bands_block(root: Path, cfg, health: dict) -> dict[str, Any]:
@@ -475,6 +587,18 @@ def render_weekly(root: Path, cfg, health: dict, today: date) -> str:
         word = {"green": "🟢", "yellow": "🟡", "red": "🔴"}.get(s["health"], "⚪")
         L.append(f"- {word} {role_words(s['role'], s['slot'])}: `{s['strategy']}`"
                  + (f" ({s['note']})" if s.get("note") else ""))
+    L += ["", "## Could every account trade every day?", ""]
+    ws = week_start(today)
+    missed = [b for b in health.get("sessions_not_traded") or [] if str(ws) <= b["session"] <= str(today)]
+    if not missed:
+        L.append(f"Yes: no account was kept from trading on any trading day this week ({ws} → {today}).")
+    else:
+        L.append(f"No. This week ({ws} → {today}) these accounts ran on a trading day without being able to place "
+                 "an order (or did not run at all). A missed day never pauses the next one:")
+        L.append("")
+        for b in sorted(missed, key=lambda b: (b["session"], b["slot"])):
+            d = date.fromisoformat(b["session"])
+            L.append(f"- **{d:%a %b %d}**, {account_word(b['slot'])}: {vd.plain(b)}.")
     L += ["", "## Which strategy is doing best?", ""]
     L += what_it_means(rows)
     if rows:
@@ -489,7 +613,7 @@ def render_weekly(root: Path, cfg, health: dict, today: date) -> str:
                   "\"vs control\" = the account's return minus the buy-and-hold SPY control account's return over "
                   "the same days, so both carry the same paper fills and missing dividends (n/a for virtual "
                   "strategies). Virtual strategies are simulated at the next day's opening price with costs, "
-                  "dividends included, SPY on the same basis._"]
+                  "dividends included, SPY on the same basis._", "", through_line(health)]
     L += [""] + render_control(health.get("control"))
     L += render_adjustments(health)
     L += expected_bands.render(health.get("bands"))
@@ -573,11 +697,19 @@ def render_adjustments(health: dict) -> list[str]:
          "Alpaca's paper accounts pay no dividends, charge no regulatory fees, don't apply stock splits and have no "
          "real opening or closing auction. Every account below is measured the same way, so comparisons stay fair; "
          "the broker's own numbers are never changed.", ""]
+    t = health.get("through") or {}
     for slot, a in rows:
         raw, adj = a.get("raw_return"), a.get("adjusted_return")
         tail = f" (paper's own figure {_pct(raw)}, adjusted {_pct(adj)})" if raw is not None and adj is not None else ""
         w = account_word(slot)
         L.append(f"- {w[:1].upper() + w[1:]}: {a.get('line')}{tail}.")
+    ends = _span(a.get("through") for _, a in rows)
+    L += ["", f"_These adjustments are counted through {ends}._"]
+    if t.get("paper_adjust_stale"):
+        L += ["", f"⚠️ The adjustment record is behind: it ends {ends}, while the accounts' own figures above run "
+                  f"through {_span((t.get('paper') or {}).values())}. Dividends and fees after that date are not "
+                  "counted yet, and \"vs control\" falls back to the broker's own (unadjusted) figures until the "
+                  "record catches up."]
     return L + [""]
 
 
@@ -589,7 +721,8 @@ def render_control(c: dict | None) -> list[str]:
     if c.get("paper_return") is None or c.get("spy_price_return") is None:
         return L + [f"The control account ({c['slot']}, buy-and-hold SPY) has no full trading day yet.", ""]
     L += [f"The control account just holds the S&P 500 (SPY) through the same machinery as every other account. "
-          f"Since {c['start']} ({c.get('days') or 0} trading days) it returned {_pct(c['paper_return'])}; SPY's price "
+          f"Since {c['start']} ({c.get('days') or 0} trading days, through {c.get('through') or 'n/a'}) it "
+          f"returned {_pct(c['paper_return'])}; SPY's price "
           f"moved {_pct(c['spy_price_return'])} and SPY's official total return (with dividends) was "
           f"{_pct(c.get('spy_total_return'))}.",
           "",
@@ -599,7 +732,8 @@ def render_control(c: dict | None) -> list[str]:
           f"- Gap to SPY's official total return: {_pct(c.get('gap_vs_total_return'))} (of which dividends paper "
           f"accounts never receive: {_pct(c.get('dividends_missed'))})."]
     if c.get("adjusted_gap_vs_total_return") is not None:
-        L.append(f"- With the dividends paper didn't pay added back and a real account's fees taken off, the control "
+        L.append(f"- With the dividends paper didn't pay added back and a real account's fees taken off (counted "
+                 f"through {c.get('adjusted_through') or 'n/a'}), the control "
                  f"is {_pct(c['adjusted_gap_vs_total_return'])} from SPY's total return: that is the like-for-like "
                  "cost of paper fills.")
     L.append("")
@@ -607,12 +741,12 @@ def render_control(c: dict | None) -> list[str]:
 
 
 def run_combined(root: Path | str, cfg, today: date, weekly: str = "auto", write: bool = True,
-                 adjust: bool = False, actions: Any = None) -> dict[str, Any]:
+                 adjust: bool = False, actions: Any = None, now: datetime | None = None) -> dict[str, Any]:
     root = Path(root)
     if adjust:                      # paper_adjust ledgers first (measurement only; never raises)
         paper_adjust.run_all(root, cfg, today, actions if actions is not None else paper_adjust.YahooActions(),
                              write=write)
-    health = build_health(root, cfg, today)
+    health = build_health(root, cfg, today, now)
     health["bands"] = bands_block(root, cfg, health)
     text = None
     if weekly == "force" or (weekly == "auto" and today.weekday() == 4):

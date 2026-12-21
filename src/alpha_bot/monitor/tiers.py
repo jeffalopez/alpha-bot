@@ -55,6 +55,21 @@ CATALOG: dict[str, dict[str, str]] = {
                  "cause": "GitHub cron delay (both entries started too late), so no orders could be placed. "
                           "A RESYNC flag was set so the next run catches up.",
                  "reproduce": "gh run list --workflow paper-trade.yml --limit 10"},
+    "session_not_traded": {"title": "The account could not trade on a trading day",
+                           "cause": "No run, only runs outside the order window, a run made a no-op by the "
+                                    "monitor's own HALT_SAFE / DEGRADE flag, a crash, a safeguard abort, a "
+                                    "reconciliation halt or the kill switch; for a day lab, a missed morning, "
+                                    "afternoon or close phase. The evidence says which, and what was due. LOG only: "
+                                    "it never sets a hold (monitor/verdict.py); the cause has its own alert.",
+                           "reproduce": "jq .monitor_hold <paper-reports>/reports/<slot>/{day}.json ; grep ^{day} "
+                                        "<paper-reports>/reports/<slot>/runs.log ; " + _MON},
+    "equity_log_gap": {"title": "A past trading day has no paper-equity row",
+                       "cause": "The engine logs a session's closing equity on the NEXT session's run; that run "
+                                "never happened inside the order window, or stopped first (abort, halt, crash). "
+                                "The monitor fills the row from the next session's report or monitor file "
+                                "(monitor/equity_log.py); this alert means neither recorded the broker's figure. "
+                                "LOG only. Fill by hand from Alpaca's portfolio history if the day matters.",
+                       "reproduce": "jq '.equity_log | keys' <paper-reports>/state/<slot>/{strategy}.json ; " + _MON},
     "reconciliation_halt": {"title": "Broker positions do not match what the bot expected",
                             "cause": "Unknown orders, stale open orders, or a position mismatch (manual trade, "
                                      "corporate action, partial fill not recorded). The engine retries daily and "

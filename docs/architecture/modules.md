@@ -201,6 +201,8 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `monitor/selftest.py` | `TRADING_CRITICAL` test set: only those self-test failures DEGRADE; stale self-test holds clear. |
 | `monitor/records.py` | Reads the `paper-reports` layout (`Layout`), trading calendar, retries. |
 | `monitor/heartbeat.py` | Dead-man checks, safeguard outcome → tier, after-close broker checks. |
+| `monitor/verdict.py` | "Could this slot trade today?": one verdict per slot and session from the daily report, `runs.log` and (labs) the lab state. Not traded = no run, only late runs, a run held by the monitor's own flag (status `ok` or `held`), abort / halt / crash / kill switch, or a lab's missed morning / afternoon / close phase. LOG `session_not_traded` (yellow; never a hold), with why and what was due. `health.json`: `trade_verdict`, `not_traded_recent`, `sessions_not_traded`; the weekly digest lists the week's. |
+| `monitor/equity_log.py` | The engine logs a session's closing equity on the NEXT session's run, so a missed or aborted run leaves a hole. After each close the monitor fills holes from the next session's report (`account.last_equity`), its monitor file (`today_broker.last_equity`) or the broker (`last_equity`); rows are only added, never changed. Nothing to fill from → LOG `equity_log_gap`. |
 | `monitor/drift.py` | Implementation drift (fills, TE, turnover, cash, weights) and model drift (vol, KS, PSI). |
 | `monitor/tiers.py` | Alert tiers HALT_SAFE / DEGRADE / LOG, alert lifecycle (a same-day re-run with a passing self-test clears its DEGRADE), flag sync. |
 | `monitor/flags.py` | `HALT_SAFE` / `DEGRADE` / `RESYNC` (+ live `CIRCUIT_BREAKER`) flag files shared with the engine. |

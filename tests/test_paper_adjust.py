@@ -245,6 +245,40 @@ def test_combined_uses_adjusted_on_both_sides(tmp_path):
     assert h2["slots"]["slot1"]["performance"]["vs_control_basis"] == "raw"
 
 
+def test_stale_ledger_is_named_and_never_mixed_into_fresh_figures(tmp_path):
+    """Weekly 2026-12-18: the ledgers had stopped on 12-14 (the Mac's combined job never refreshed them) while the
+    table ran through 12-17, and nothing said so. Each section now prints its own end date; "vs control" uses the
+    adjusted equity only while both ledgers reach the end of their accounts' own figures."""
+    cfg = load_slots()
+    _engine(tmp_path)
+    run_combined(tmp_path, cfg, DAY, weekly="off", adjust=True, actions=PA.StaticActions(ACTS))
+    h = json.loads((tmp_path / "health.json").read_text())
+    assert h["through"]["paper_adjust"]["slot1"] == h["through"]["paper"]["slot1"] == "2026-11-06"
+    assert h["through"]["paper_adjust_stale"] == [] and "paper_adjust:ledger_stale" not in h["open_alerts"]
+    assert h["slots"]["slot1"]["performance"]["vs_control_through"] == "2026-11-06"
+    # two more sessions without the ledger refresh (run_combined without adjust, as the fallback did)
+    later, day = ["2026-11-09", "2026-11-10"], date(2026, 11, 10)
+    _state(tmp_path, "slot9", "buy_and_hold", {**{d: 1e6 for d in DAYS}, later[0]: 1.01e6, later[1]: 1.02e6})
+    _state(tmp_path, "slot1", "spy_voltarget", {**{d: 1e5 for d in DAYS}, later[0]: 1e5, later[1]: 1e5})
+    for s in cfg.slots:
+        (tmp_path / "health" / f"{s}.json").write_text(json.dumps({"day": str(day), "health": "green", "tier": "OK",
+                                                                    "open_alerts": []}))
+    out = run_combined(tmp_path, cfg, day, weekly="force", write=False)
+    h, s1 = out["health"], out["health"]["slots"]["slot1"]
+    assert h["through"]["paper"]["slot1"] == "2026-11-10" and h["through"]["paper_adjust"]["slot1"] == "2026-11-06"
+    assert h["through"]["paper_adjust_stale"] == ["slot1", "slot9"] and s1["paper_adjustments"]["stale"] is True
+    assert "paper_adjust:ledger_stale" in h["open_alerts"] and h["tier"] == "OK"      # a note, never a tier
+    # the comparison is current (raw on both sides through 11-10), not the stale adjusted one ending 11-06
+    assert s1["performance"]["vs_control_basis"] == "raw" and s1["performance"]["vs_control_through"] == "2026-11-10"
+    assert s1["performance"]["vs_control"] == pytest.approx(0.0 - 0.02)
+    assert s1["performance"]["adjusted_through"] == "2026-11-06"
+    md = out["weekly"]
+    assert '_Figures end on: paper accounts 2026-11-10; "vs control" 2026-11-10; virtual strategies n/a._' in md
+    assert "_These adjustments are counted through 2026-11-06._" in md
+    assert "⚠️ The adjustment record is behind: it ends 2026-11-06, while the accounts' own figures above run " \
+           "through 2026-11-10" in md
+
+
 def test_adjust_never_raises_on_garbage(tmp_path):
     cfg = load_slots()
     (tmp_path / "state" / "slot1").mkdir(parents=True)

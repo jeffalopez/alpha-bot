@@ -183,6 +183,8 @@ order path goes through `ExecutionBroker`.
 | `monitor/selftest.py` | `TRADING_CRITICAL` self-test set. |
 | `monitor/records.py` | Reads the `paper-reports` layout. |
 | `monitor/heartbeat.py` | Dead-man and after-close broker checks. |
+| `monitor/verdict.py` | One verdict per slot and session: could it trade? LOG `session_not_traded`, never a hold. |
+| `monitor/equity_log.py` | Fills `equity_log` rows a missed / aborted run left out; LOG `equity_log_gap`. |
 | `monitor/drift.py` | Implementation and model drift. |
 | `monitor/tiers.py` | Alert tiers HALT_SAFE / DEGRADE / LOG and lifecycle. |
 | `monitor/flags.py` | Flag files shared with the engine. |

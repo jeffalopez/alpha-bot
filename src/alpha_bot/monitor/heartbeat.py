@@ -12,7 +12,8 @@ Evaluated once per session day, after the close (monitor.yml, 21:30 UTC):
 | any mix of the bad statuses above, streak ≥3 | HALT_SAFE | |
 | engine alerts in today's report | LOG | engine repairs |
 | kill switch active | LOG | none (operator action) |
-| ``held`` (the monitor's own hold) | (alive, no finding) | |
+| ``held`` (the monitor's own hold) | (alive; LOG ``session_not_traded``) | |
+| the slot could not trade, whatever the reason (monitor/verdict.py) | LOG ``session_not_traded`` | none: never a hold |
 | buys cut to the broker's buying power (``bp_clipped`` in the report) | LOG | repair buys the rest |
 
 Streak = consecutive sessions (ending today) whose classification is aborted/halted/error; held
@@ -38,6 +39,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from alpha_bot.execution.postopen import topped_up as po_topped_up
+from alpha_bot.monitor import verdict as vd
 from alpha_bot.monitor.records import BAD, PaperRecords, alerts_log_for, classify, retry
 from alpha_bot.monitor.tiers import DEGRADE, HALT_SAFE, LOG, Finding
 
@@ -47,7 +49,7 @@ ABS_MOVE = 0.15
 OWN_PREFIX = "ab-"
 
 HEARTBEAT_CHECKS = {"missed_run", "late_run", "run_error", "reconciliation_halt", "safeguard_abort",
-                    "engine_alerts", "kill_switch", "bp_clipped"}
+                    "engine_alerts", "kill_switch", "bp_clipped", vd.CHECK}
 BROKER_CHECKS = {"unfilled_orders", "stale_orders_canceled", "equity_sanity", "cash_overdraft"}
 
 
@@ -109,6 +111,12 @@ def heartbeat_findings(rec: PaperRecords, days: list[date], d: date, expect_from
                             "run_ids": ev.get("run_ids", [])}))
     if rep.get("kill_switch") and cls != "kill_switch":
         out.append(Finding("kill_switch", LOG, f"session {d}: kill switch = {rep['kill_switch']}", ev))
+    # the one verdict: could the slot trade this session? (LOG, never a hold: monitor/verdict.py)
+    v = vd.stock_verdict(rec, d)
+    info["trade_verdict"] = {k: x for k, x in v.items() if k != "runs_log"}
+    f = vd.finding(v)
+    if f is not None:
+        out.append(f)
     return out, set(HEARTBEAT_CHECKS), info
 
 NY = ZoneInfo("America/New_York")

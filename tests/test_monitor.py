@@ -31,6 +31,7 @@ from alpha_bot.monitor.tiers import (
     sync_flags,
     write_alert_files,
 )
+from alpha_bot.monitor.verdict import CHECK as NOT_TRADED
 
 NY = ZoneInfo("America/New_York")
 CTX = {"strategy": "spy_voltarget", "symbols": "--symbols SPY,BIL"}
@@ -124,7 +125,9 @@ def test_classify_and_streak_tiers(tmp_path):
     for d in (date(2026, 11, 3), date(2026, 11, 4), date(2026, 11, 5), date(2026, 11, 6), date(2026, 11, 9),
               date(2026, 11, 10), date(2026, 11, 11)):
         f, _, _ = heartbeat_findings(rec, days, d, None)
-        tiers[d.day] = [(x.check, x.tier) for x in f]
+        # every one of these sessions placed no order: each also carries the one LOG verdict (monitor/verdict.py)
+        assert [(x.check, x.tier) for x in f][-1] == (NOT_TRADED, LOG)
+        tiers[d.day] = [(x.check, x.tier) for x in f if x.check != NOT_TRADED]
     assert tiers[3] == [("safeguard_abort", LOG)] and tiers[4] == [("safeguard_abort", LOG)]
     assert tiers[5] == [("safeguard_abort", HALT_SAFE)]          # 3 sessions in a row
     assert tiers[6] == [("late_run", LOG)]
@@ -141,7 +144,7 @@ def test_holiday_and_not_started_expect_nothing(tmp_path, world):  # noqa: F811
     f, ev, info = heartbeat_findings(rec, days, date(2026, 11, 25), None)
     assert f == [] and ev == set() and info["classification"] == "not_started"
     f, _, _ = heartbeat_findings(rec, days, date(2026, 11, 25), date(2026, 11, 2))
-    assert [x.check for x in f] == ["missed_run"]
+    assert [x.check for x in f] == ["missed_run", NOT_TRADED]
     # fallback calendar knows Thanksgiving too
     days2, src2 = sessions(date(2026, 11, 20), date(2026, 11, 27), None)
     assert src2 == "fallback" and date(2026, 11, 26) not in days2
@@ -313,7 +316,12 @@ def test_missed_run_halts_then_auto_resumes_and_weekly_digest(world, tmp_path): 
     wk = (tmp_path / "reports" / "weekly" / "2026-11-06.md").read_text()
     assert wk.startswith("# Weekly bot report 2026-11-06")
     assert "Fixed itself: The daily paper run did not happen" in wk
-    assert "4 of 5 trading days" in wk and "S&P 500" in wk
+    # the missed Tuesday cost three sessions, not one: the HALT_SAFE it raised held Wednesday and Thursday too.
+    # The digest counts days the bot could trade, not days it ran (monitor/verdict.py)
+    assert "could trade on 2 of 5 trading days" in wk and "S&P 500" in wk
+    assert "**Tue Nov 03**: it could not trade: no run at all" in wk
+    assert ("**Wed Nov 04**: it could not trade: the bot's own safety pause made the run a no-op (The daily paper "
+            "run did not happen)") in wk and "**Thu Nov 05**" in wk and "HALT_SAFE" not in wk
 
 
 def test_selftest_dryrun_failure_degrades_until_it_passes(world, tmp_path):  # noqa: F811
@@ -331,7 +339,11 @@ def test_selftest_dryrun_failure_degrades_until_it_passes(world, tmp_path):  # n
     assert rep["status"] == "held"
     sim.trade_day(date(2026, 11, 3))
     out = _monitor(sim, tmp_path, date(2026, 11, 3), tests_rc=0, dryrun_rc=0)
-    assert read_hold(sd) is None and out["health"]["health"] == "green", out["findings"]
+    # the hold is gone; the day it cost is said plainly (LOG, yellow) and sets no hold of its own
+    assert read_hold(sd) is None and out["health"]["open_alerts"] == [NOT_TRADED], out["findings"]
+    assert out["health"]["health"] == "yellow" and out["health"]["tier"] == LOG
+    v = out["health"]["today"]["heartbeat"]["trade_verdict"]
+    assert v["why"] == "held" and v["held_by"]["alerts"] == ["selftest_dryrun"]
 
 
 def test_same_day_rerun_with_passing_selftest_clears_degrade(world, tmp_path):  # noqa: F811
