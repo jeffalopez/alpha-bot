@@ -22,6 +22,13 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 
 ## 📌 Decisions made
 
+- 2026-12-22: **Same-morning top-up pass** (largest recurring avoidable cost found, 12-20 attribution). When the
+  post-open pass clipped its buys or left its own sells open, its record becomes `topup_due` (open) with
+  `topup_after` = start + 15 min (inside the window only); one more pass then BUYS ONLY, toward the same target at
+  the same collars, from what the cash then covers, ids `…-bq` (never colliding with `-bp`), ends final (≤ 1 extra
+  pass per fill day). Mac starts 10:15 / 10:40 ET; GitHub needs no change. Suite 3,018, thorough properties 214.
+  Watch at the ~12-31 rebalance: cash left after the pass (`postopen_funding`, the top-up's `round = 2` record).
+
 - 2026-12-22: **G5 forward archives run on the Mac** (weekly review 12-20): monitor.yml's archive steps (borrow fees,
   FINRA short volume / Form 144 / ETF shares, options with slot4's data key, event log) are now fallback evening
   jobs after the monitors are pushed: same commands, timeouts, keys and commit paths; fail-soft (never in the
@@ -170,10 +177,6 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
   close 12-08..12-11; (3) same-day SIP `end` → 403 silenced the bar guard/cross-check (`bulk.sip_end_param`).
 - 2026-12-13: Weekly research scout (catch-up; risk/allocation): no closure hits our LETFs (A); stock/bond/gold vol control
   cuts DD (B), return edge C; FWD-SBG proposed in docs/BACKLOG_LATER.md → research/topics/leverage-costs-taxes.md.
-- 2026-12-07: Release check failed (run 47777324971): one SEC 502 on a 13D filing crashed slot6's dry run after the
-  fetcher's retries, so last-green was not promoted (trading unaffected, ran on the previous release). Fix: `Live13D._filing`
-  skips a filing that still fails after retries (not cached, retried next run) + regression test. Note: slot6's release
-  dry run took 43 min; watch it on the next releases.
 
 Newest first, one line each; the full text is behind each [full] link. 2026-11-01 decisions: rolled to [Nov 2026][h11] on 2026-11-14.
 
@@ -256,9 +259,7 @@ his terms are recorded in Decisions 2026-11-19 (start $1k, add by proof, leverag
 
 - [ ] **From the 2026-12-20 reviews** (post-mortem, order-path bug hunt, attribution; evidence in research/decisions.md
       L3-L6 and the 12-20 Decisions):
-  - **Buying-power clip leaves cash overnight** (slot5 11-06→11-09 −15 bp; slot2's switch left 43% cash on 12-01):
-    one post-open pass at 09:42 can't buy with sells that fill at 09:44-09:49. Check `postopen.due_in` after a
-    partly-funded pass and add a second pass (~10:15 ET) the same day. Largest recurring avoidable cost found.
+  - ~~Buying-power clip leaves cash overnight~~ done 12-20 (settled-account sizing) + 12-22 (top-up pass).
   - ~~Session-not-traded check; equity_log gaps (exam blocker); weekly report dates; DASHBOARD~~ done 12-20
     (Decisions 12-20; the 12-10 / 11-30 rows are back-filled, verified 12-21). Closed 12-22: virtual `core_growth`
     vs the engine sim 55 bp on 11-06→11-09: identical decision AND fill dates and weights (checked both ledgers);
