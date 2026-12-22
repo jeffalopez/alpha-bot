@@ -44,6 +44,7 @@ Phases and windows (America/New_York, relative to the Alpaca calendar's open/clo
 | afternoon | day-lab entries | 15:20 / 15:36 | close − 20 (15:40) | close − 12 (15:48; CLS cutoff 15:50) |
 | close | day-lab late day-limit entries (paper) | 15:52 | close − 7 (15:53) | close − 3 (15:57) |
 | evening | monitor (per slot, lab, combined) | 17:30 EDT / 16:30 EST | 18:00 | 23:30 |
+| evening | forward-data archives (after the monitors) | in monitor.yml's combined job | 18:00 | 23:30 |
 
 The evening deadline is 18:00 ET, not 17:30: GitHub's 21:30 UTC cron *is* 17:30 EDT in summer, so a
 17:30 deadline would race every summer run. The post-open phase runs a slot only when its state says a pass is
@@ -55,6 +56,10 @@ open + 1 (the GitHub gate's own test, `precheck.LAB_POSTOPEN_FROM`). The close p
 marketable `day` limit in [close − 10, close − 3)); it runs a lab whose state shows a sized sleeve with no entry sent
 yet, or no decision at all (the engine decides then, capped at close − 16 as always). Early-close days: no
 afternoon or close entries (the lab's ``trade_early_close`` default); morning and evening run as usual.
+The evening's forward-data archives (borrow fees, FINRA short volume / Form 144 / ETF shares, options, the event
+log; `ARCHIVE_STEPS`) are monitor.yml's fail-soft combined-job steps, run only after the monitor jobs are committed and
+pushed: a failing archive never fails or delays a monitor and never sets the phase's exit code. A bounded catch-up
+(`archive:backfill`, `archive_gaps`) re-fetches missed FINRA / Form 144 days, the two sources with permanent history.
 Non-sessions (weekends, holidays): nothing runs. Unknown calendar (Alpaca unreachable): nothing runs (fail closed).
 The calendar call is retried (3 tries, 3 s and 8 s apart) and every success is cached in ``calendar.json`` with the
 next 14 days (`resilient_calendar`; 2026-12-04: three DNS failures, three phases lost). The cache answers only a
@@ -346,6 +351,110 @@ def monitor_ran(root: Path, slot_name: str | None, day: date) -> str | None:
     return f"health day={day}"
 
 
+# ====================================================================== forward-data archives (monitor.yml combined)
+# research/topics/forward-data-archive.md. monitor.yml's combined job runs these after the combined health step, each
+# fail-soft (`|| true`, continue-on-error, `timeout N`) and inert-safe (a release without the module skips). While
+# Actions is blocked (2026-12-16 on) the Mac runs them after its monitors; borrow fees and options are snapshots that
+# can never be fetched later, so every missed evening is lost for good.
+ARCHIVE_DATA_KEYS = ("ALPACA_PAPER4_API_KEY", "ALPACA_PAPER4_SECRET_KEY")   # monitor.yml: slot4's pair, ...
+ARCHIVE_DATA_AS = ("ALPACA_DATA_API_KEY", "ALPACA_DATA_SECRET_KEY")         # ... named so, in its own step
+FORWARD_MODULE = "src/alpha_bot/data/forward_archive.py"
+
+
+@dataclass(frozen=True)
+class ArchiveStep:
+    name: str
+    module: str                    # the module file in the release; absent → skipped (as monitor.yml's `if [ ! -f`)
+    marker: str | None             # text the module must contain (monitor.yml's grep for the options step)
+    argv: tuple[str, ...]          # after `python -m`; {out} = the paper-reports root
+    timeout: int                   # monitor.yml's `timeout N` (seconds)
+    data_key: bool                 # slot4's pair as ALPACA_DATA_* (monitor.yml gives it to the options/events steps)
+    commit_paths: tuple[str, ...]  # as monitor.yml's combined commit lists them
+
+
+ARCHIVE_STEPS = (
+    ArchiveStep("borrow_fees", "src/alpha_bot/data/borrow_fees.py", None,
+                ("alpha_bot.data.borrow_fees", "archive", "--out", "{out}/data/forward/borrow_fees"), 50, False,
+                ("data/forward/borrow_fees",)),
+    ArchiveStep("forward", FORWARD_MODULE, None,
+                ("alpha_bot.data.forward_archive", "run", "--out", "{out}/data/forward"),
+                100, False, ("data/forward/finra_shvol", "data/forward/form144", "data/forward/etf_shares")),
+    ArchiveStep("options", FORWARD_MODULE, "def archive_options",
+                ("alpha_bot.data.forward_archive", "run", "--out", "{out}/data/forward", "--sources", "options"), 100,
+                True, ("data/forward/options",)),
+    ArchiveStep("events", "src/alpha_bot/research/event_log.py", None,
+                ("alpha_bot.research.event_log", "run", "--out", "{out}/data/forward/events"), 55, True,
+                ("data/forward/events",)),
+    # not in monitor.yml: the Mac's catch-up of missed days (FINRA and EDGAR keep their files; see archive_gaps)
+    ArchiveStep("backfill", FORWARD_MODULE, '"--dates"',
+                ("alpha_bot.data.forward_archive", "run", "--out", "{out}/data/forward", "--sources", "finra,form144"),
+                100, False, ("data/forward/finra_shvol", "data/forward/form144")),
+)
+ARCHIVE_BY_NAME = {a.name: a for a in ARCHIVE_STEPS}
+DAY_ARG_STEPS = ("forward", "options")   # named by the ET session date (`--day`) when the release supports it
+BACKFILL_WINDOW_DAYS = 30                # catch-up looks this many calendar days back ...
+BACKFILL_FLOOR = date(2026, 11, 18)      # ... never before the G5 archive began
+BACKFILL_MAX_DAYS = 8                    # ... and fetches at most this many days per run (oldest first)
+
+
+def archive_gaps(root: Path, sessions: list[date], day: date, window: int = BACKFILL_WINDOW_DAYS) -> list[date]:
+    """Sessions before `day` (in the window, from BACKFILL_FLOOR) with no FINRA short-volume or no Form 144 file,
+    oldest first. Only these two sources can be fetched for a past day; `day` itself is the daily job's."""
+    lo = max(BACKFILL_FLOOR, day - timedelta(days=window))
+    d = root / "data" / "forward"
+    return sorted(x for x in set(sessions) if lo <= x < day and not (
+        (d / "finra_shvol" / f"{x}.csv.gz").exists() and (d / "form144" / f"{x}.csv.gz").exists()))
+
+
+def archive_present(root: Path, step: str, day: date, sessions: list[date] | None = None) -> str | None:
+    """Evidence that archive `step` already ran for session `day` (GitHub's combined job, or an earlier Mac run)."""
+    d = root / "data" / "forward"
+    one = {"borrow_fees": d / "borrow_fees" / f"{day}.csv.gz",       # named by IBKR's own (ET) timestamp
+           "forward": d / "etf_shares" / f"{day}.csv.gz",            # the run's one same-day file (FINRA/EDGAR lag)
+           "options": d / "options" / f"{day}.csv.gz"}.get(step)
+    if one is not None:
+        return f"{one.relative_to(root)} exists" if one.exists() else None
+    if step == "events":    # bars/<UTC fetch stamp>.csv.gz: a fetch after that session's close (ET)
+        bars = d / "events" / "bars"
+        for p in sorted(bars.glob("*.csv.gz")) if bars.is_dir() else []:
+            try:
+                t = datetime.strptime(p.name[:16], "%Y-%m-%dT%H%MZ").replace(tzinfo=UTC).astimezone(NY)
+            except ValueError:
+                continue
+            if t.date() == day and t.time() >= time(16, 0):
+                return f"events/bars/{p.name} fetched after the close"
+        return None
+    if step == "backfill":
+        if sessions is None:
+            return None
+        gaps = archive_gaps(root, sessions, day)
+        return None if gaps else f"no FINRA / Form 144 gaps in the last {BACKFILL_WINDOW_DAYS} days"
+    raise ValueError(f"unknown archive step {step!r}")
+
+
+def archive_command(step: str, paths: Paths, out: Path, day: date, sessions: list[date] | None = None
+                    ) -> tuple[list[str] | None, str]:
+    """(argv, why) of archive `step`: monitor.yml's command, or None when the release lacks it (inert-safe) or the
+    catch-up has nothing left. Plus, when the release supports them, `--day <session>` (forward, options: a run
+    after 00:00 UTC must not name today's snapshot by tomorrow's date) and the catch-up's `--dates`."""
+    a = ARCHIVE_BY_NAME[step]
+    try:
+        src = (paths.code / a.module).read_text(errors="replace")
+    except OSError:
+        return None, f"{a.module} not in this release: skipped"
+    if a.marker and a.marker not in src:
+        return None, f"{step} not in this release: skipped"
+    argv = [str(paths.python), "-m", *(x.replace("{out}", str(out)) for x in a.argv)]
+    if step in DAY_ARG_STEPS and '"--day"' in src:
+        argv += ["--day", str(day)]
+    if step == "backfill":
+        gaps = archive_gaps(out, sessions or [], day)
+        if not gaps:
+            return None, "nothing left to catch up"
+        argv += ["--dates", ",".join(str(x) for x in gaps[:BACKFILL_MAX_DAYS])]
+    return argv, "ok"
+
+
 # ====================================================================== jobs
 @dataclass
 class Job:
@@ -361,11 +470,13 @@ class Job:
     rc: int | None = None
     pushed: str | None = None
     lease: str | None = None       # holder id of the slot lease this run claimed (ops/lease.py), released on commit
+    step: str | None = None        # kind "archive": the ARCHIVE_STEPS name
 
 
 def plan(phase: str, now: datetime, session: Session | None, prev_session: date | None, cfg, root: Path,
-         env: dict[str, str], early: bool = False) -> list[Job]:
-    """Every job of `phase` with its action (run / present / skip) and why. Pure: no network."""
+         env: dict[str, str], early: bool = False, archive_sessions: list[date] | None = None) -> list[Job]:
+    """Every job of `phase` with its action (run / present / skip) and why. Pure: no network. `archive_sessions`:
+    the recent sessions the evening's archive catch-up looks at (None: no catch-up)."""
     if session is None:
         return []
     win = windows(phase, session, early)
@@ -455,6 +566,16 @@ def plan(phase: str, now: datetime, session: Session | None, prev_session: date 
         add(Job("combined", "combined", None, win["monitor"], None,
                 ("health.json", "reports/weekly", "reports/paper_adjust", "DASHBOARD.md"),
                 "monitor combined"), monitor_ran(root, None, day))
+        data_keys_ok = all((env.get(k) or "").strip() for k in ARCHIVE_DATA_KEYS)
+        for a in ARCHIVE_STEPS:     # after the monitors, always (Fallback._run acts on them last)
+            add(Job(f"archive:{a.name}", "archive", None, win["monitor"], ARCHIVE_DATA_KEYS if a.data_key else None,
+                    a.commit_paths, f"archive {a.name}", step=a.name),
+                archive_present(root, a.name, day, archive_sessions),
+                # without slot4's pair the options step does nothing and the event log only its EDGAR part; a
+                # planned job always has its keys (tests/property/test_prop_fallback.py), and the Mac has them
+                keys_ok=data_keys_ok or not a.data_key,
+                extra_skip="no calendar for the catch-up" if a.name == "backfill" and archive_sessions is None
+                else None)
     return jobs
 
 
@@ -467,7 +588,7 @@ def plan(phase: str, now: datetime, session: Session | None, prev_session: date 
 WORKFLOWS = {"paper": "paper-trade.yml", "virtual": "paper-trade.yml", "daylab_am": "daylab.yml",
              "daylab_pm": "daylab.yml", "monitor": "monitor.yml", "monitor_lab": "monitor.yml",
              "combined": "monitor.yml", "paper_postopen": "paper-trade.yml", "daylab_repair": "daylab.yml",
-             "daylab_close": "daylab.yml"}
+             "daylab_close": "daylab.yml", "archive": "monitor.yml"}
 POLL_S = 30
 MAX_GH_WAIT = timedelta(minutes=25)   # a run stuck longer than this: give up (the lock must not block all day)
 RUN_MAX_AGE_H = 6        # an unfinished run older than this isn't today's job (e.g. the night prewarm)
@@ -881,9 +1002,10 @@ STEP_ENV: dict[str, dict[str, str]] = {"combined": {"ALPHA_BOT_PAPER_ADJUST": "1
 
 
 def job_env(paths: Paths, env: dict[str, str], keys: tuple[str, str] | None, *, kill_switch: bool,
-            kind: str | None = None) -> dict[str, str]:
+            kind: str | None = None, key_as: tuple[str, str] | None = None) -> dict[str, str]:
     """The child's whole environment: no inherited secrets, this job's two key variables only (plus the fixed,
-    non-secret switches monitor.yml sets for that kind of job: `STEP_ENV`)."""
+    non-secret switches monitor.yml sets for that kind of job: `STEP_ENV`). ``key_as``: the names the child gets
+    them under (monitor.yml's archive steps: slot4's pair as ALPACA_DATA_*), instead of their own."""
     out = {"PATH": os.environ.get("PATH") or "/usr/bin:/bin:/usr/sbin:/sbin",
            "HOME": str(paths.envhome), "LANG": "en_US.UTF-8", "PYTHONUNBUFFERED": "1",
            "PYTHONPATH": str(paths.code / "src"), "TRADING_MODE": "paper",
@@ -894,8 +1016,8 @@ def job_env(paths: Paths, env: dict[str, str], keys: tuple[str, str] | None, *, 
         if env.get(k):
             out[k] = env[k]
     if keys:
-        for k in keys:
-            out[k] = env.get(k, "")
+        for k, name in zip(keys, key_as or keys, strict=True):
+            out[name] = env.get(k, "")
     out.update(STEP_ENV.get(kind or "", {}))
     return out
 
@@ -951,7 +1073,7 @@ IDENT = ("-c", "user.name=alpha-bot", "-c", "user.email=alpha-bot-fallback@users
 class Repo:
     """The local paper-reports clone. Plain pushes only; never --force."""
 
-    TRACKED = ("state", "reports", "alerts", "health", "health.json", leases.LEASE_DIR)
+    TRACKED = ("state", "reports", "alerts", "health", "health.json", leases.LEASE_DIR, "data/forward")
 
     def __init__(self, path: Path, git: str | None = None, sleep: Callable[[float], None] = _time.sleep,
                  rejected_dir: Path | None = None, branch: str = "paper-reports") -> None:
@@ -1215,6 +1337,8 @@ class Fallback:
     github_dispatch: Callable[[str, dict[str, str]], tuple[bool, str]] | None = None   # default: github_dispatcher
     github_runs: Callable[[str, datetime, bool], tuple[bool | None, str]] | None = None   # default: github_runs_gate
     jobs: list[Job] = field(default_factory=list)
+    archive_sessions: list[date] | None = None              # evening: the catch-up's sessions (None: no catch-up)
+    session_day: date | None = None                         # the session this run acts for (archive --day)
     dispatches: list[dict] = field(default_factory=list)    # `dispatch`: what was (or would be) dispatched, and why
     _slept: float = field(default=0.0, repr=False)
 
@@ -1434,10 +1558,13 @@ class Fallback:
         done: dict[str, Job] = {}          # run, or given up on (GitHub still running): final for this process
         ran: set[str] = set()
         gate = _GithubGate(check)
+        self.session_day = session.date
+        if self.phase == "evening" and self.archive_sessions is None:
+            self.archive_sessions = self._recent_sessions(cal, session.date, tag)
         while True:
             now = self.clock()
             self.jobs = [done.get(j.name, j) for j in plan(self.phase, now, session, prev, self.cfg, repo.path, env,
-                                                         early=self.early)]
+                                                         early=self.early, archive_sessions=self.archive_sessions)]
             for j in self.jobs:
                 if j.name not in done:
                     log.info("%s: %-18s %-7s %s", tag, j.name, j.action, j.reason)
@@ -1459,10 +1586,23 @@ class Fallback:
                         done[j.name] = j
                     else:
                         pending.append(j)
+            arch = [j for j in ready if j.kind == "archive"]
+            ready = [j for j in ready if j.kind != "archive"]
+            if arch and any(j.kind != "archive" for j in pending):
+                pending += arch            # never before a monitor still waiting for GitHub
+                wait = min(wait, POLL_S)
+                arch = []
             if ready:
                 self._act(ready, repo, env, session, tag)
                 done.update((j.name, j) for j in ready)
                 ran |= {j.name for j in ready}
+            if arch:     # the monitors are committed and pushed already: an archive can't fail or delay them
+                try:
+                    self._act(arch, repo, env, session, tag)
+                except Exception as e:  # noqa: BLE001 - fail-soft, as monitor.yml's continue-on-error steps
+                    log.error("%s: archives failed (%s: %s); the monitors are unaffected", tag, type(e).__name__, e)
+                done.update((j.name, j) for j in arch)
+                ran |= {j.name for j in arch}
             if not pending:
                 break
             log.info("%s: waiting %.0fs for GitHub (%s)", tag, wait, ", ".join(sorted({j.name for j in pending})))
@@ -1473,6 +1613,14 @@ class Fallback:
                 log.warning("%s: paper-reports sync failed while waiting (%s); re-checking the local copy", tag, e)
         return {"status": "ok", "ran": [j.name for j in self.jobs if j.name in ran],
                 "jobs": [j.__dict__ for j in self.jobs]}
+
+    def _recent_sessions(self, cal: Callable[[date, date], list[Session]], day: date, tag: str) -> list[date] | None:
+        """The sessions of the archive catch-up window; None (no catch-up tonight) if the calendar can't say."""
+        try:
+            return [s.date for s in cal(day - timedelta(days=BACKFILL_WINDOW_DAYS), day)]
+        except Exception as e:  # noqa: BLE001 - the catch-up is optional: the monitors never depend on it
+            log.warning("%s: no calendar for the archive catch-up (%s); skipped tonight", tag, e)
+            return None
 
     def _claim(self, ready: list[Job], repo: Repo, check: Callable[[str], bool | None], now: datetime
                ) -> tuple[list[Job], list[Job]]:
@@ -1611,6 +1759,33 @@ class Fallback:
                 j.rc, j.reason = 0, j.reason + "; dry-run: the lab monitor has no dry-run mode, not run"
                 continue
             self._one(j, out, env, now_arg)
+        for j in [x for x in rest if x.kind == "archive"]:
+            self._archive(j, out, env)
+
+    def _archive(self, j: Job, out: Path, env: dict[str, str]) -> None:
+        """One monitor.yml archive step, fail-soft: its result is logged, nothing it does can raise from here."""
+        if self.dry_run:
+            j.rc, j.reason = 0, j.reason + "; dry-run: the archives have no dry-run mode, not run"
+            return
+        try:
+            a = ARCHIVE_BY_NAME[j.step or ""]
+            argv, why = archive_command(a.name, self.paths, out, self.session_day or self.clock().date(),
+                                        self.archive_sessions)
+            if argv is None:
+                j.rc, j.reason = 0, f"{j.reason}; {why}"
+                log.info("%s: %s", j.name, why)
+                return
+            cenv = job_env(self.paths, env, j.keys, kill_switch=False, kind="archive",
+                           key_as=ARCHIVE_DATA_AS if a.data_key else None)
+            log.info("%s: running %s", j.name, " ".join(argv[1:]))
+            # cwd = the code checkout, as in the workflow (event_log's default --universe-dir is relative)
+            j.rc = self.runner(argv, cenv, self.paths.code, a.timeout, self._logfile(j))
+        except Exception as e:  # noqa: BLE001 - fail-soft (monitor.yml: continue-on-error, `|| true`)
+            j.rc, j.reason = 1, f"{j.reason}; failed ({type(e).__name__}: {e})"
+            log.warning("%s: failed (%s: %s); fail-soft, carrying on", j.name, type(e).__name__, e)
+            return
+        if j.rc:
+            log.warning("%s: exit %s (fail-soft: the phase's result is unaffected)", j.name, j.rc)
 
     def _logfile(self, j: Job, step: str = "") -> Path:
         d = self.paths.log_file.parent / "fallback-runs"
@@ -2017,9 +2192,13 @@ def main(argv: list[str] | None = None) -> int:
         p.error("--phase is required")
     if a.command == "run" and not dry:
         keep_awake()
-    res = Fallback(paths, a.phase, dry_run=dry, now=now, plan_only=a.command == "status").run()
-    failed = [j for j in res.get("jobs", []) if j.get("action") == "run" and j.get("rc") not in (0, None)]
-    return 1 if failed else 0
+    return run_rc(Fallback(paths, a.phase, dry_run=dry, now=now, plan_only=a.command == "status").run())
+
+
+def run_rc(res: dict) -> int:
+    """A phase's exit code: 1 if a job it ran failed. The archives never count (fail-soft, as in monitor.yml)."""
+    return 1 if [j for j in res.get("jobs", []) if j.get("action") == "run" and j.get("rc") not in (0, None)
+                 and j.get("kind") != "archive"] else 0
 
 
 if __name__ == "__main__":
