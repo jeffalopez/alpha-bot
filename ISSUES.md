@@ -251,22 +251,19 @@ his terms are recorded in Decisions 2026-11-19 (start $1k, add by proof, leverag
   - **Buying-power clip leaves cash overnight** (slot5 11-06→11-09 −15 bp; slot2's switch left 43% cash on 12-01):
     one post-open pass at 09:42 can't buy with sells that fill at 09:44-09:49. Check `postopen.due_in` after a
     partly-funded pass and add a second pass (~10:15 ET) the same day. Largest recurring avoidable cost found.
-  - **One "session not traded" check per slot** at 09:30 and 16:05 ET: `late_run` and `missed_afternoon_run` are LOG
-    while `missed_run` is HALT_SAFE, though all mean no orders; a hold that makes a run a no-op counts too.
-  - **Record gaps**: `equity_log` has no 12-10 row (all 7 slots) and no 11-30 row (slots 3, 6). **Blocks the exam:**
-    `forward_exam` refuses a verdict when a window session lacks paper equity (slots 1/5/8 miss 12-10). Cause:
-    `LiveEngine._performance` logs the prior close only when a run gets that far (12-11 was untraded). Backfill from
-    Alpaca's portfolio history (+ log any session a run skipped) before 2027-05-05. The weekly report
-    mixes adjusted figures ending 12-14 with a table through 12-17; DASHBOARD.md stale since 11-17; virtual
-    `core_growth` vs the engine sim differ 55 bp on 11-09 with identical weights (UPRO/EFO pricing?).
+  - ~~Session-not-traded check; equity_log gaps (exam blocker); weekly report dates; DASHBOARD~~ done 12-20
+    (Decisions 12-20; the 12-10 / 11-30 rows are back-filled, verified 12-21). Closed 12-22: virtual `core_growth`
+    vs the engine sim 55 bp on 11-06→11-09: identical decision AND fill dates and weights (checked both ledgers);
+    the gap is the two shadows' bookkeeping of that one weekend (the engine's price-only sim also books the 11-09
+    `repair` entry, the virtual pays dividends), one-off (no recurrence since; slot8's twins agree ≤ 1 bp).
   - **Paper has no opening auction** (639 of 661 whole-share OPG orders expired): benchmark paper tracking against
     the ~09:45 price so that artifact stops masking real shortfall.
   - **G5 forward archives stop on Mac-only days** (weekly review 12-20): borrow fees, FINRA short volume, Form 144,
     ETF shares and options snapshots are monitor.yml-only steps; nothing after 12-15 during the billing block, and
     borrow-fee/options snapshots can't be re-fetched. Add them to the fallback's evening phase (fail-soft, capped,
     slot4 data key for options/events only, as in the workflow); FINRA/Form 144 days can be backfilled.
-  - Smaller: monthly "GitHub off" rehearsal (L5); cache + retry the Alpaca calendar call (failed 3× on 12-04);
-    a dedicated fine-grained token for the fallback (12-16 `gh auth token` hiccup).
+  - Smaller: monthly "GitHub off" rehearsal (L5; the 12-16.. block is a live one); ~~calendar retry~~ done 12-20;
+    a dedicated fine-grained token for the fallback (12-16 `gh auth token` hiccup; a credential: Jeff's call).
 
 - [ ] **Actions minutes, next check (from 2026-11-25):** a week of `ops/budget.json` after the round-3/4 cuts (gates
   ~1 min, lab ~17 jobs/day, `::notice::` "Self-test reused", release ~3 min faster with xdist, 13:06 lease claims
