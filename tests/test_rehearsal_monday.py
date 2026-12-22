@@ -787,7 +787,13 @@ def test_paper_postopen_buys_everything_within_cash(paper_monday):
 
 def test_paper_reruns_and_the_mac_race_add_no_duplicates(paper_monday):
     pm = paper_monday
-    assert pm.n_before["mac_po"] == pm.n_before["mac_po_after"]
+    # the Mac's 10:15 / 10:16 runs add nothing but the one top-up pass (2026-12-22, execution/postopen.py) of a slot
+    # whose 09:45 pass left buys unfunded: buys only, leg "q" (``-bq``), never a first-pass or morning id again
+    for s, b in pm.desk.brokers.items():
+        new = b.submitted[pm.n_before["mac_po"][s]:pm.n_before["mac_po_after"][s]]
+        if pm.state_po[s]["last_target"].get("postopen", {}).get("status") != po.TOPUP:
+            assert not new, s
+        assert all(o.side.value == "buy" and o.client_order_id.endswith(f"-b{po.TOPUP_LEG}") for o in new), s
     for s, b in pm.desk.brokers.items():
         ids = [o["client_order_id"] for o in b.orders.values()]
         assert len(ids) == len(set(ids)), s
