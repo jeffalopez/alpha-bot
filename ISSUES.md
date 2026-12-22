@@ -22,6 +22,10 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 
 ## 📌 Decisions made
 
+- 2026-12-21: `longhist.Downloader.fred` asks the keyed FRED API first (`riskfree.fetch_fred_api`, key from env or
+  `~/alpha-bot/.env`, never logged), then the keyless CSV that Akamai has been refusing (scout 12-20 item b).
+  Same vintage either way; injected sessions (tests) and `ALPHA_BOT_FRED_KEYLESS=1` keep the CSV only.
+
 - 2026-12-20: **Live-path safety fixes (before any go-live).** (1) Kill-switch `flatten` needs only the broker: it no
   longer loads the strategy/universe/inputs (`FlattenOnly`); a reconciliation mismatch, a stale or missing bar, or a
   failing hold check is reported (`flatten.not_a_stop`), not a stop; it sells what the BROKER holds, minus shares
@@ -161,11 +165,6 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 - 2026-12-06: Jeff: continue as is. Declined (for now) a separate forward exam for slot2 SB-3 and a $1k live
   S&P-only execution pilot before the May 2027 exam; don't re-propose unless the situation changes.
 
-- 2026-12-05: **Mac backup network resilience**: `ops/fallback.Repo.git` retries network git commands (fetch/push/
-  ls-remote/pull) 3× with 5 s/15 s backoff on transient errors (reset, early EOF, timeout, DNS), never on a real push
-  rejection; tests added. 2026-12-06 (Jeff approved): both backup clones (~/alpha-bot-fallback/code, /paper-reports)
-  switched from SSH to HTTPS via `gh auth setup-git`; fetch and a minimal-PATH `ls-remote` verified.
-
 Newest first, one line each; the full text is behind each [full] link. 2026-11-01 decisions: rolled to [Nov 2026][h11] on 2026-11-14.
 
 ## 🙋 Needs Jeff (decisions Claude can't make)
@@ -265,8 +264,7 @@ his terms are recorded in Decisions 2026-11-19 (start $1k, add by proof, leverag
     borrow-fee/options snapshots can't be re-fetched. Add them to the fallback's evening phase (fail-soft, capped,
     slot4 data key for options/events only, as in the workflow); FINRA/Form 144 days can be backfilled.
   - Smaller: monthly "GitHub off" rehearsal (L5); cache + retry the Alpaca calendar call (failed 3× on 12-04);
-    a dedicated fine-grained token for the fallback (12-16 `gh auth token` hiccup); rotate `logs/fallback*.log`;
-    slot3's 12-01 abort (turnover 29.9% > 25% ops guard on a normal monthly rebalance).
+    a dedicated fine-grained token for the fallback (12-16 `gh auth token` hiccup).
 
 - [ ] **Actions minutes, next check (from 2026-11-25):** a week of `ops/budget.json` after the round-3/4 cuts (gates
   ~1 min, lab ~17 jobs/day, `::notice::` "Self-test reused", release ~3 min faster with xdist, 13:06 lease claims
@@ -279,8 +277,7 @@ his terms are recorded in Decisions 2026-11-19 (start $1k, add by proof, leverag
       now (low power), clean forward 2027-11; Form 144 retained-shares and borrow-fee veto: forward from 2027-11.
       Check the archive grows (paper-reports `data/forward/*`) at the 2026-12 monthly roll-over; size review 2027-11.
 - [ ] **(2026-12-20 scout) Cost/data fixes, small** ([note](research/topics/leverage-costs-taxes.md#weekly-research-scout-2026-12-20-focus-data-broker-regulation-costs)):
-      (a) ~~TAF rates~~ done 12-20; (b) `longhist.Downloader.fred` keyless CSV is Akamai-blocked: keyed FRED API first
-      (as `riskfree.py`), CSV last; (c) the equity-log backfill must use portfolio history `start`/`end` +
+      (a) ~~TAF rates~~ done 12-20; (b) ~~keyed FRED first~~ done 12-21; (c) the equity-log backfill must use portfolio history `start`/`end` +
       `intraday_reporting` (old params removed 2027-05-31); (d) archive Alpaca's monthly Rule 605 summary CSV
       (`APCA*.csv`) as a live-cost reference for the GO_LIVE shadow test.
 ### Lower priority

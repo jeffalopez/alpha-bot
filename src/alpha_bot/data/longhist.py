@@ -57,6 +57,7 @@ DEFAULT_END = pd.Timestamp("2022-12-31")   # last allowed date without allow_hol
 DEFAULT_CACHE = Path(os.path.expanduser("~/alpha-bot/data/cache/longhist"))
 YAHOO_URL = "https://query1.finance.yahoo.com/v8/finance/chart/{symbol}"
 FRED_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv"
+KEYLESS_ONLY_ENV = "ALPHA_BOT_FRED_KEYLESS"     # set (tests, offline drills): skip the keyed API
 CASH = "CASH"
 CASH_SERIES = "DTB3"
 VIX = "VIX"
@@ -93,6 +94,7 @@ class Downloader:
     """Raw downloads. Tests inject a fake with the same two methods."""
 
     def __init__(self, session: requests.Session | None = None, pause: float = 1.0, retries: int = 4) -> None:
+        self._own_session = session is None      # an injected session (tests) never goes to the keyed API
         self.session = session or requests.Session()
         self.pause = pause
         self.retries = retries
@@ -119,6 +121,16 @@ class Downloader:
         return j["result"][0]
 
     def fred(self, series: str) -> pd.Series:
+        """A FRED series: the keyed FRED API first when ``FRED_API_KEY`` is set (2026-12-20: the keyless fredgraph
+        CSV answered 403 from Akamai to this Mac), else / then the keyless CSV. Same values: both serve FRED's
+        current vintage; the key never appears in an error or a log."""
+        from alpha_bot.data import riskfree
+
+        if self._own_session and not os.environ.get(KEYLESS_ONLY_ENV):
+            try:
+                return riskfree.fetch_fred_api(series, session=self.session)
+            except Exception:  # noqa: BLE001 - no key, HTTP error, network: the keyless CSV is the fallback
+                pass
         r = self._get(FRED_URL, {"id": series})
         from io import StringIO
         df = pd.read_csv(StringIO(r.text))

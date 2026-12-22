@@ -105,8 +105,8 @@ def _load_env() -> None:
         pass
 
 
-def fetch_dtb3_api(api_key: str | None = None, session: Any = None) -> pd.Series:
-    """Full DTB3 history from the FRED API (current vintage). Errors never include the URL/key."""
+def fetch_fred_api(series: str, api_key: str | None = None, session: Any = None) -> pd.Series:
+    """Full history of a FRED series from the keyed FRED API (current vintage). Errors never include the URL/key."""
     import requests
 
     if api_key is None:
@@ -116,15 +116,20 @@ def fetch_dtb3_api(api_key: str | None = None, session: Any = None) -> pd.Series
         raise RuntimeError("FRED_API_KEY is not set")
     sess = session or requests.Session()
     try:
-        r = sess.get(FRED_API_URL, params={"series_id": SERIES, "api_key": api_key, "file_type": "json",
-                                           "observation_start": "1954-01-01"}, timeout=60)
+        r = sess.get(FRED_API_URL, params={"series_id": series, "api_key": api_key, "file_type": "json",
+                                           "observation_start": "1900-01-01"}, timeout=60)
     except requests.RequestException as e:
         raise RuntimeError(f"FRED request failed ({type(e).__name__})") from None
     if r.status_code != 200:
-        raise RuntimeError(f"FRED API HTTP {r.status_code} for {SERIES}")
+        raise RuntimeError(f"FRED API HTTP {r.status_code} for {series}")
     obs = r.json().get("observations", [])
     s = pd.Series({pd.Timestamp(o["date"]): pd.to_numeric(o["value"], errors="coerce") for o in obs}, dtype=float)
-    return s.dropna().sort_index().rename(SERIES)
+    return s.dropna().sort_index().rename(series)
+
+
+def fetch_dtb3_api(api_key: str | None = None, session: Any = None) -> pd.Series:
+    """Full DTB3 history from the FRED API (current vintage). Errors never include the URL/key."""
+    return fetch_fred_api(SERIES, api_key, session)
 
 
 def load_recent_dtb3(*, cache_dir: Path | str | None = None, max_age_hours: float = 20.0,
