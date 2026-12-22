@@ -176,3 +176,8 @@
 2026-12-22T18:22:03-05:00 phase=evening job=monitor_lab:slot4 session=2026-12-22 rc=0 reason=missing on paper-reports after the deadline
 2026-12-22T18:22:03-05:00 phase=evening job=monitor_lab:slot7 session=2026-12-22 rc=0 reason=missing on paper-reports after the deadline
 2026-12-22T18:22:03-05:00 phase=evening job=combined session=2026-12-22 rc=0 reason=missing on paper-reports after the deadline
+2026-12-22T18:23:24-05:00 phase=evening job=archive:borrow_fees session=2026-12-22 rc=0 reason=missing on paper-reports after the deadline
+2026-12-22T18:23:24-05:00 phase=evening job=archive:forward session=2026-12-22 rc=0 reason=missing on paper-reports after the deadline
+2026-12-22T18:23:24-05:00 phase=evening job=archive:options session=2026-12-22 rc=0 reason=missing on paper-reports after the deadline
+2026-12-22T18:23:24-05:00 phase=evening job=archive:events session=2026-12-22 rc=0 reason=missing on paper-reports after the deadline
+2026-12-22T18:23:24-05:00 phase=evening job=archive:backfill session=2026-12-22 rc=0 reason=missing on paper-reports after the deadline
