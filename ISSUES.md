@@ -22,6 +22,14 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 
 ## 📌 Decisions made
 
+- 2026-12-22: **G5 forward archives run on the Mac** (weekly review 12-20): monitor.yml's archive steps (borrow fees,
+  FINRA short volume / Form 144 / ETF shares, options with slot4's data key, event log) are now fallback evening
+  jobs after the monitors are pushed: same commands, timeouts, keys and commit paths; fail-soft (never in the
+  phase's exit code); skipped when GitHub already archived the day. `forward_archive --day` names files by the
+  session (a post-midnight-UTC Mac run no longer skips the next day), `--dates` + `archive:backfill` refill FINRA /
+  Form 144 (≤ 8 days per run, ≤ 30 days back). **Permanently lost:** borrow fees + options for 12-16..12-18 and
+  12-21 (snapshot-only sources); noted in research/topics/forward-data-archive.md.
+
 - 2026-12-21: Mac prewarm also starts at 22:05 PT Sun-Thu (01:05 ET, inside the window) besides 00:20 PT: the
   power log shows the Mac asleep most of the night, and with Actions blocked the 12-31 month-end is the first
   prewarm only the Mac can do. Checked the same night: FWD-LEAN / FWD-TURN ledgers plan correctly (scratch dry
@@ -258,10 +266,7 @@ his terms are recorded in Decisions 2026-11-19 (start $1k, add by proof, leverag
     `repair` entry, the virtual pays dividends), one-off (no recurrence since; slot8's twins agree ≤ 1 bp).
   - **Paper has no opening auction** (639 of 661 whole-share OPG orders expired): benchmark paper tracking against
     the ~09:45 price so that artifact stops masking real shortfall.
-  - **G5 forward archives stop on Mac-only days** (weekly review 12-20): borrow fees, FINRA short volume, Form 144,
-    ETF shares and options snapshots are monitor.yml-only steps; nothing after 12-15 during the billing block, and
-    borrow-fee/options snapshots can't be re-fetched. Add them to the fallback's evening phase (fail-soft, capped,
-    slot4 data key for options/events only, as in the workflow); FINRA/Form 144 days can be backfilled.
+  - ~~G5 forward archives on Mac-only days~~ done 12-22.
   - Smaller: monthly "GitHub off" rehearsal (L5; the 12-16.. block is a live one); ~~calendar retry~~ done 12-20;
     a dedicated fine-grained token for the fallback (12-16 `gh auth token` hiccup; a credential: Jeff's call).
 
