@@ -893,6 +893,43 @@ def test_postopen_plan_runs_only_slots_with_a_due_pass(tmp_path):
     assert early["postopen:slot1"].action == "skip" and "before the deadline" in early["postopen:slot1"].reason
 
 
+def test_postopen_plan_runs_the_one_topup_pass_from_its_time(tmp_path):
+    """execution/postopen.py top-up: a first pass that left buys unfunded (``topup_due``) is due again from its
+    ``topup_after``; before it the slot is present (nothing to do yet); once the top-up ran it is final."""
+    from alpha_bot.execution import postopen as po
+
+    st = json.loads(_po_state(po.TOPUP))
+    st["last_target"]["postopen"]["topup_after"] = at(MON, 10, 15).isoformat()
+    write(tmp_path / "state/slot1/spy_voltarget.json", json.dumps(st))
+    jobs = by_name(fb.plan("postopen", at(MON, 10, 10), sess(MON), FRI, CFG, tmp_path, KEYS))
+    assert jobs["postopen:slot1"].action == "present" and "not before 10:15" in jobs["postopen:slot1"].reason
+    for hh, mm in ((10, 15), (10, 40)):
+        jobs = by_name(fb.plan("postopen", at(MON, hh, mm), sess(MON), FRI, CFG, tmp_path, KEYS))
+        assert jobs["postopen:slot1"].action == "run", jobs["postopen:slot1"].reason
+    assert fb.postopen_not_due(tmp_path, CFG.slot("slot1"), MON) is None          # no clock: due (fail open)
+    st["last_target"]["postopen"].update(status="submitted", round=2)
+    write(tmp_path / "state/slot1/spy_voltarget.json", json.dumps(st))
+    jobs = by_name(fb.plan("postopen", at(MON, 10, 40), sess(MON), FRI, CFG, tmp_path, KEYS))
+    assert jobs["postopen:slot1"].action == "present" and "already ran" in jobs["postopen:slot1"].reason
+
+
+def test_postopen_launchd_starts_cover_the_topup_pass():
+    """10:00 ET (first pass), 10:15 (top-up after a ~09:45 / 10:00 pass), 10:20 (retry), 10:40 (top-up after a
+    10:20 pass); Pacific = ET - 3 h in both DST regimes, all inside the 11:00 window end."""
+    p = plistlib.loads((REPO / "ops/launchd/com.alphabot.fallback.postopen.plist").read_bytes())
+    cal = p["StartCalendarInterval"]
+    starts = sorted({(c["Hour"], c["Minute"]) for c in cal})
+    assert starts == [(7, 0), (7, 15), (7, 20), (7, 40)]
+    assert all({c["Weekday"] for c in cal if (c["Hour"], c["Minute"]) == s} == {1, 2, 3, 4, 5} for s in starts)
+    for d in (date(2026, 7, 15), date(2026, 12, 15)):                              # EDT and EST
+        lo, hi = fb.windows("postopen", sess(d))["paper_postopen"]
+        for hh, mm in starts:
+            t = datetime.combine(d, time(hh, mm), LA).astimezone(fb.NY)
+            assert lo <= t < hi
+    from alpha_bot.execution import postopen as po
+    assert (7, 0 + int(po.TOPUP_DELAY.total_seconds() // 60)) in starts     # a 10:00 Mac pass's top-up start
+
+
 def test_postopen_command_matches_the_workflow():
     paper = (REPO / ".github/workflows/paper-trade.yml").read_text()
     assert 'set -- --phase "$PHASE"' in paper and "PHASE=postopen" in paper

@@ -46,12 +46,13 @@ Phases and windows (America/New_York, relative to the Alpaca calendar's open/clo
 | evening | monitor (per slot, lab, combined) | 17:30 EDT / 16:30 EST | 18:00 | 23:30 |
 | evening | forward-data archives (after the monitors) | in monitor.yml's combined job | 18:00 | 23:30 |
 
-The evening deadline is 18:00 ET, not 17:30: GitHub's 21:30 UTC cron *is* 17:30 EDT in summer, so a
-17:30 deadline would race every summer run. The post-open phase runs a slot only when its state says a pass is
-due (`execution/postopen.blocker`: this morning sent legs and no pass has finished); otherwise the job
-is "present". The lab's post-open exit repair (sells what Alpaca's partial OPG fills left, and a multi-night lot's
-CLS exit, which on a 13:00 early close only that run can send) runs when no execute run of the lab is logged since
-open + 1 (the GitHub gate's own test, `precheck.LAB_POSTOPEN_FROM`). The close phase (2026-11-03) exists for labs with
+The evening deadline is 18:00 ET, not 17:30: GitHub's 21:30 UTC cron *is* 17:30 EDT in summer, so a 17:30 deadline
+would race every summer run. The post-open phase runs a slot only when its state says a pass is due
+(`execution/postopen.blocker`: this morning sent legs and no pass has finished, or the first pass left buys unfunded
+and its one top-up pass is due from ~15 min after it: launchd's 10:15 / 10:20 / 10:40 ET starts); otherwise the job is
+"present". The lab's post-open exit repair (sells what Alpaca's partial OPG fills left, and a multi-night lot's CLS
+exit, which on a 13:00 early close only that run can send) runs when no execute run of the lab is logged since open +
+1 (the GitHub gate's own test, `precheck.LAB_POSTOPEN_FROM`). The close phase (2026-11-03) exists for labs with
 ``paper_close_style: day_limit_late`` only (Alpaca paper has no real closing auction: the decided entry goes out as a
 marketable `day` limit in [close − 10, close − 3)); it runs a lab whose state shows a sized sleeve with no entry sent
 yet, or no decision at all (the engine decides then, capped at close − 16 as always). Early-close days: no
@@ -282,11 +283,12 @@ def paper_ran(root: Path, slot, day: date) -> str | None:
     return f"runs.log: {lines[-1][:120]}" if lines else None
 
 
-def postopen_not_due(root: Path, slot, day: date) -> str | None:
-    """Evidence that no post-open pass is (still) due for paper slot `slot` today: None = one is due (run it)."""
+def postopen_not_due(root: Path, slot, day: date, now: datetime | None = None) -> str | None:
+    """Evidence that no post-open pass is (still) due for paper slot `slot` today: None = one is due (run it). A
+    top-up pass (``topup_due``, execution/postopen.py) counts as due from its ``topup_after`` (with `now`)."""
     from alpha_bot.execution.postopen import due_in
 
-    rows = due_in(root / "state" / slot.name, str(day))
+    rows = due_in(root / "state" / slot.name, str(day), now)
     if any(b is None for _, b in rows):
         return None
     return "not due: " + ("; ".join(f"{n}: {b}" for n, b in rows)[:160] if rows else "no engine state")
@@ -527,7 +529,7 @@ def plan(phase: str, now: datetime, session: Session | None, prev_session: date 
         for s in cfg.trading_slots().values():
             add(Job(f"postopen:{s.name}", "paper_postopen", s.name, win["paper_postopen"], (s.key_env, s.secret_env),
                     (f"state/{s.name}", f"reports/{s.name}", f"alerts/{s.name}"), f"paper {s.name} (post-open)"),
-                postopen_not_due(root, s, day), since=s.since, keys_ok=has_keys(s))
+                postopen_not_due(root, s, day, now), since=s.since, keys_ok=has_keys(s))
         for lab in labs:   # the lab's post-open exit repair (daylab.yml `--phase repair`, dispatched ~09:42 ET)
             add(Job(f"daylab_repair:{lab.name}", "daylab_repair", lab.name, win["daylab_repair"],
                     (lab.key_env, lab.secret_env), (f"state/{lab.name}", f"reports/{lab.name}"),
