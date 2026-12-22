@@ -281,6 +281,8 @@ Gates (`ops/precheck.py`, 2026-11-03; keyless no-op gates, fail open): [archived
 Fallback flow (launchd phases morning / postopen / afternoon / evening; `close` added 2026-11-03 for the labs' paper late
 day-limit entries, 15:53 ET, dispatch 15:46–15:49, release pick, GitHub-trace plan, retries, no duplicate orders): [archived detail](./docs/history/architecture-detail-2026-11-02.md#local-fallback-opsfallbackpy-launchd-on-jeffs-mac)
 
+Forward-data archives on the Mac (2026-12-22; Actions billing-blocked since 12-16): the evening phase also runs monitor.yml's fail-soft combined-job archive steps (`ARCHIVE_STEPS`: borrow fees, FINRA / Form 144 / ETF shares, options and the event log with slot4's pair as `ALPACA_DATA_*`), only after the monitors are pushed, each present/absent by its own paper-reports file, never in the phase's exit code; plus a capped FINRA / Form 144 catch-up (`archive:backfill`, ≤ 8 days a run, 30-day window).
+
 Dispatch first (2026-11-02): launchd `dispatch` asks GitHub to run a missing job before the Mac runs it itself (gate, windows, double-run safety): [archived detail](./docs/history/architecture-detail-2026-11-13.md#dispatch-first)
 
 Night prewarm (2026-12-01): launchd `prewarm` (00:20 PT = 03:20 ET, weekdays; acts on month-edge session nights only)

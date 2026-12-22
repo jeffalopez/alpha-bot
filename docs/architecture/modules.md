@@ -44,7 +44,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `data/top100.py` | FWD-AI-1 universe: top-100 domestic-filer US stocks by market cap, `research/universe/top100_us_<date>.csv` (quarterly); `--exclude` → FWD-AI-2 `next400_us_<date>.csv` (ranks 101–500). |
 | `data/borrow_fees.py` | Forward archive (`borrow-fee-veto`): IBKR's public stock-loan file (FTP, fail-soft) → fee/rebate/available, paper-reports `data/forward/borrow_fees/<asof>.csv.gz` (monitor). |
 | `data/ssga_shares.py` | Research loader: SPDR shares outstanding from State Street NAV history, clipped at 2022-12-31, point-in-time row cleaning (EFR-1). |
-| `data/forward_archive.py` | G5 forward archive (fail-soft, monitor): FINRA short vol, EDGAR Form 144 index, SPDR ETF shares (keyless); `options` = Alpaca indicative chain (own step, slot4 data key) → `data/forward/{finra_shvol,form144,etf_shares,options}/` ([note](research/topics/forward-data-archive.md)). |
+| `data/forward_archive.py` | G5 forward archive (fail-soft, monitor): FINRA short vol, EDGAR Form 144 index, SPDR ETF shares (keyless); `options` = Alpaca indicative chain (own step, slot4 data key) → `data/forward/{finra_shvol,form144,etf_shares,options}/`; `--day` (name by the session date) and `--dates` (catch-up days) for the Mac fallback ([note](research/topics/forward-data-archive.md)). |
 | `data/events.py` | EDGAR event table (activist 13Ds, red flags) keyed by acceptance time, DEV only. |
 | `data/comment_letters.py`, `data/fomc_dates.py` | CL-1 UPLOAD/CORRESP dated by EDGAR dissemination day; FOMC meetings 1993–2022 + cycle week. DEV only. |
 | `data/stock_inputs.py` | Month-end point-in-time signal panels for the stock strategies (`strategies/library.py`). |
@@ -220,7 +220,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 |---|---|
 | `ops/__init__.py` | Package docstring. |
 | `ops/budget.py` | GitHub Actions minute-budget guard (2,000 min/month), surplus planner, `ops/budget.json`. |
-| `ops/fallback.py` | Local fallback runner on Jeff's Mac: `dispatch` first asks GitHub (workflow_dispatch) to run a job whose cron didn't fire; `run` runs it locally only when GitHub's run left no trace by the deadline. |
+| `ops/fallback.py` | Local fallback runner on Jeff's Mac: `dispatch` first asks GitHub (workflow_dispatch) to run a job whose cron didn't fire; `run` runs it locally only when GitHub's run left no trace by the deadline. Evening: also monitor.yml's forward-data archive steps (`ARCHIVE_STEPS`, after the monitors, fail-soft, same keys and commit paths) and a capped FINRA / Form 144 catch-up (`archive_gaps`). |
 | `ops/cloud_dispatch.py` | The same dispatch check from a cloud routine (`GH_TOKEN` only, no Mac/`gh`/Alpaca): `fallback.dispatch_phase` + stateless `github_runs_gate`; `--phase release` (budget-gated); `--check-token`. |
 | `ops/fallback.py recheck` | Any day/hour: re-run the self-test and the monitors of slots whose hold comes only from self-test alerts; the monitor releases the hold if the tests pass. |
 | `ops/gh_block.py` | `actions_blocked`: the newest completed run was refused for billing (failed, no steps, billing annotation) → `github_runs_gate` reports the phase covered, so nobody dispatches into a blocked account; unknown is never blocked; ends by itself. CLI exit 0 = blocked. |
