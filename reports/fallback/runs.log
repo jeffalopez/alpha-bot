@@ -160,3 +160,5 @@
 2026-12-22T08:08:03-05:00 phase=morning job=daylab_am:slot4 session=2026-12-22 rc=0 reason=missing on paper-reports after the deadline
 2026-12-22T08:08:03-05:00 phase=morning job=daylab_am:slot7 session=2026-12-22 rc=0 reason=missing on paper-reports after the deadline
 2026-12-22T08:08:03-05:00 phase=morning job=virtual session=2026-12-22 rc=0 reason=missing on paper-reports after the deadline
+2026-12-22T10:00:31-05:00 phase=postopen job=daylab_repair:slot4 session=2026-12-22 rc=0 reason=missing on paper-reports after the deadline
+2026-12-22T10:00:31-05:00 phase=postopen job=daylab_repair:slot7 session=2026-12-22 rc=0 reason=missing on paper-reports after the deadline
