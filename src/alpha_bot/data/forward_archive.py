@@ -31,6 +31,13 @@ Sources (no credentials except `options`; generic User-Agent, override with FORW
 Output (under `--out`, paper-reports `data/forward/`): `<source dir>/<date>.csv.gz`, one `#` header line (source,
 source_date, fetched_utc, url, sha256 of the body, rows) and a CSV body. An existing file is never overwritten.
 
+Two options for the Mac fallback (ops/fallback.py; monitor.yml passes neither):
+* `--day YYYY-MM-DD` names the `etf` and `options` snapshots by that (ET session) date instead of the fetch's UTC
+  date: the Mac's after-close run often ends after 00:00 UTC, and a file named by the next UTC date would make the
+  next session's run skip its own snapshot (2026-12-05 shows it: a Friday-evening options file named Saturday).
+* `--dates D1,D2,...` (catch-up of missed days; at most MAX_DATES) fetches exactly those days for `finra` and
+  `form144` instead of their usual lookback, skipping a day already archived. Both have permanent history.
+
 Fail-soft by design: per-request timeouts, a byte cap and an overall deadline; every error is logged and the CLI exits
 0, so the monitor step that runs it (monitor.yml, combined job) can never fail or be held up by it.
 """
@@ -196,9 +203,14 @@ def parse_finra(text: str, day: date | None = None, min_volume: float = FINRA_MI
     return out
 
 
-def archive_finra(out_dir: Path, get: Getter, now: datetime, lookback: int = FINRA_LOOKBACK) -> list[Path]:
+def archive_finra(out_dir: Path, get: Getter, now: datetime, lookback: int = FINRA_LOOKBACK,
+                  days: list[date] | None = None) -> list[Path]:
+    """The last `lookback` weekdays (a newer revision is kept beside the first copy), or exactly `days` (catch-up:
+    a day already archived is skipped, never re-fetched)."""
     written, d_out = [], out_dir / "finra_shvol"
-    for day in recent_weekdays(now, lookback):
+    todo = recent_weekdays(now, lookback) if days is None else \
+        [d for d in days if not (d_out / f"{d.isoformat()}.csv.gz").exists()]
+    for day in todo:
         url = FINRA_URL.format(ymd=day.strftime("%Y%m%d"))
         raw = get(url)
         if not raw:
@@ -240,9 +252,10 @@ def parse_form144(text: str) -> list[list] | None:
     return out
 
 
-def archive_form144(out_dir: Path, get: Getter, now: datetime, lookback: int = SEC_LOOKBACK) -> list[Path]:
+def archive_form144(out_dir: Path, get: Getter, now: datetime, lookback: int = SEC_LOOKBACK,
+                    days: list[date] | None = None) -> list[Path]:
     written, d_out = [], out_dir / "form144"
-    for day in recent_weekdays(now, lookback, include_today=False):
+    for day in recent_weekdays(now, lookback, include_today=False) if days is None else days:
         path = d_out / f"{day.isoformat()}.csv.gz"
         if path.exists():
             continue
@@ -313,8 +326,9 @@ def _xlsx_grid(data: bytes) -> list[list]:
     return [list(df.columns)] + df.values.tolist()
 
 
-def archive_etf(out_dir: Path, get: Getter, now: datetime, tickers=SSGA_TICKERS) -> list[Path]:
-    path = out_dir / "etf_shares" / f"{now.date().isoformat()}.csv.gz"
+def archive_etf(out_dir: Path, get: Getter, now: datetime, tickers=SSGA_TICKERS, day: date | None = None
+                ) -> list[Path]:
+    path = out_dir / "etf_shares" / f"{(day or now.date()).isoformat()}.csv.gz"
     if path.exists():
         return []
     rows: list[list] = []
@@ -423,8 +437,9 @@ def parse_option_snapshots(raw: bytes, underlying: str, spot: float | None) -> t
 
 
 def archive_options(out_dir: Path, get: Getter, now: datetime, underlyings=OPTIONS_UNDERLYINGS,
-                    env=None) -> list[Path]:
-    path = out_dir / "options" / f"{now.date().isoformat()}.csv.gz"
+                    env=None, day: date | None = None) -> list[Path]:
+    day = day or now.date()
+    path = out_dir / "options" / f"{day.isoformat()}.csv.gz"
     if path.exists():
         return []
     keys = alpaca_keys(env)
@@ -436,7 +451,7 @@ def archive_options(out_dir: Path, get: Getter, now: datetime, underlyings=OPTIO
     rows: list[list] = []
     for u in underlyings:
         spot = spots.get(u)
-        for exp in monthly_expiries(now.date()):
+        for exp in monthly_expiries(day):
             q = {"feed": "indicative", "limit": 1000, "expiration_date_gte": (exp - timedelta(days=1)).isoformat(),
                  "expiration_date_lte": exp.isoformat()}
             if spot:
@@ -461,24 +476,34 @@ def archive_options(out_dir: Path, get: Getter, now: datetime, underlyings=OPTIO
     if not rows:
         return []
     rows.sort(key=lambda r: (r[0], r[3], r[4], float(r[5])))
-    data = render("alpaca_options_indicative", now.date().isoformat(), OPTIONS_URL.format(u="<underlying>"), now,
+    data = render("alpaca_options_indicative", day.isoformat(), OPTIONS_URL.format(u="<underlying>"), now,
                   OPTIONS_COLUMNS, rows)
     return [path] if _write_new(path, data) else []
 
 
 SOURCES = {"finra": archive_finra, "form144": archive_form144, "etf": archive_etf, "options": archive_options}
 DEFAULT_SOURCES = ("finra", "form144", "etf")   # keyless; `options` needs the data key (its own monitor step)
+DAY_SOURCES = ("etf", "options")      # named by `day` when given (`--day`)
+DATED_SOURCES = ("finra", "form144")  # fetch exactly `dates` when given (`--dates`)
+MAX_DATES = 20                        # `--dates` beyond this are dropped (a catch-up is bounded per run)
 
 
 def run(out_dir: Path | str, sources=DEFAULT_SOURCES, get: Getter | None = None,
-        now: datetime | None = None) -> dict[str, list[Path]]:
-    """Run each source in turn; one source's failure never stops the next."""
+        now: datetime | None = None, day: date | None = None, dates: list[date] | None = None
+        ) -> dict[str, list[Path]]:
+    """Run each source in turn; one source's failure never stops the next. `day`: the date the `etf` / `options`
+    snapshots are named by (default: now's UTC date); `dates`: the exact days `finra` / `form144` fetch."""
     out_dir, now = Path(out_dir), now or datetime.now(UTC)
     get = get or HttpGetter()
     done: dict[str, list[Path]] = {}
     for name in sources:
+        kw: dict = {}
+        if day is not None and name in DAY_SOURCES:
+            kw["day"] = day
+        if dates is not None and name in DATED_SOURCES:
+            kw["days"] = sorted(dates)[:MAX_DATES]
         try:
-            done[name] = SOURCES[name](out_dir, get, now)
+            done[name] = SOURCES[name](out_dir, get, now, **kw)
         except Exception as e:      # noqa: BLE001
             _log(f"{name} failed ({type(e).__name__}: {e})")
             done[name] = []
@@ -492,10 +517,22 @@ def main(argv: list[str] | None = None) -> int:
     a = sub.add_parser("run", help="fetch the sources and write new snapshots under --out")
     a.add_argument("--out", required=True, help="archive root (paper-reports: data/forward)")
     a.add_argument("--sources", default=",".join(DEFAULT_SOURCES), help=f"comma list from {sorted(SOURCES)}")
+    a.add_argument("--day", default=None, help="YYYY-MM-DD the etf/options snapshots are named by (default: UTC today)")
+    a.add_argument("--dates", default=None, help=f"comma list of YYYY-MM-DD for finra/form144 (catch-up; "
+                                                 f"at most {MAX_DATES}), instead of their lookback")
     args = ap.parse_args(argv)
     try:
         names = [s for s in (x.strip() for x in args.sources.split(",")) if s in SOURCES]
-        run(args.out, names)
+        day = date.fromisoformat(args.day) if args.day else None
+        dates = None
+        if args.dates is not None:
+            dates = []
+            for x in (v.strip() for v in args.dates.split(",")):
+                try:
+                    dates.append(date.fromisoformat(x))
+                except ValueError:
+                    _log(f"--dates: {x!r} is not a date; ignored")
+        run(args.out, names, day=day, dates=dates)
     except Exception as e:          # noqa: BLE001  never fail the caller (the monitor)
         _log(f"run failed ({type(e).__name__}: {e})")
     return 0

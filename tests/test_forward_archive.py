@@ -6,7 +6,7 @@ import gzip
 import io
 import urllib.error
 import zipfile
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from xml.sax.saxutils import escape
 
@@ -317,3 +317,49 @@ def test_monitor_options_step_is_fail_soft_scoped_and_committed():
     assert 'grep -q "def archive_options"' in run and run.index("exit 0") < run.index("python -m")
     assert "timeout 100 " in run and run.rstrip().endswith("|| true")
     assert " data/forward/options" in runs[i_commit]
+
+
+# ------------------------------------------------------------------ the Mac fallback's options (--day, --dates)
+def test_day_names_the_etf_and_options_snapshots_by_the_session_not_the_utc_date(tmp_path):
+    """The Mac's after-close run often ends after 00:00 UTC: named by the UTC date, the 12-21 snapshot would take the
+    name 12-22 and the 12-22 run would then skip its own (2026-12-05: a Friday-evening options file named Saturday)."""
+    late = datetime(2026, 11, 19, 0, 40, tzinfo=UTC)                     # 19:40 ET on 11-18
+    web = KeyedWeb({fa.STOCK_SNAP_URL: [STOCK_SNAP], fa.OPTIONS_URL.format(u="SPY"): [OPT_SPY]})
+    [p] = fa.archive_options(tmp_path, web, late, underlyings=("SPY",), env=KEYS, day=date(2026, 11, 18))
+    head, _ = _read(p)
+    assert p.name == "2026-11-18.csv.gz" and "source_date=2026-11-18" in head
+    assert "fetched_utc=2026-11-19T00:40:00Z" in head                    # the fetch time stays the true one
+    xlsx = _xlsx(_spy_grid())
+    [e] = fa.archive_etf(tmp_path, FakeWeb({fa.SSGA_URL.format(t="spy"): xlsx}), late, tickers=("SPY",),
+                         day=date(2026, 11, 18))
+    assert e.name == "2026-11-18.csv.gz"
+    [u] = fa.archive_etf(tmp_path / "u", FakeWeb({fa.SSGA_URL.format(t="spy"): xlsx}), late, tickers=("SPY",))
+    assert u.name == "2026-11-19.csv.gz"                                 # no --day: as monitor.yml runs it
+
+
+def test_dates_catch_up_fetches_exactly_those_days_and_skips_archived_ones(tmp_path):
+    u17, u16 = fa.FINRA_URL.format(ymd="20261117"), fa.FINRA_URL.format(ymd="20261116")
+    s17, s16 = fa.SEC_URL.format(y=2026, q=4, ymd="20261117"), fa.SEC_URL.format(y=2026, q=4, ymd="20261116")
+    web = FakeWeb({u17: CNMS, s17: IDX})
+    later = datetime(2026, 12, 21, 23, 40, tzinfo=UTC)                 # weeks later: outside every lookback
+    done = fa.run(tmp_path, ("finra", "form144"), get=web, now=later, dates=[date(2026, 11, 17), date(2026, 11, 16)])
+    assert [p.name for p in done["finra"]] == ["2026-11-17.csv.gz"]
+    assert [p.name for p in done["form144"]] == ["2026-11-17.csv.gz"]
+    assert set(web.calls) == {u16, u17, s16, s17}                      # only those days, no lookback
+    web.calls.clear()
+    assert fa.run(tmp_path, ("finra", "form144"), get=web, now=later, dates=[date(2026, 11, 17)]) == {
+        "finra": [], "form144": []}
+    assert web.calls == []                                             # an archived day is never re-fetched
+    many = [date(2026, 10, 1) + timedelta(days=i) for i in range(40)]
+    fa.run(tmp_path / "m", ("form144",), get=web, now=later, dates=many)
+    assert len(web.calls) == fa.MAX_DATES                              # bounded per run
+
+
+def test_cli_passes_day_and_dates_and_ignores_a_bad_date(tmp_path, monkeypatch):
+    seen = {}
+    monkeypatch.setattr(fa, "run", lambda out, names, **kw: seen.update(names=names, **kw))
+    assert fa.main(["run", "--out", str(tmp_path), "--sources", "finra,form144", "--day", "2026-12-21",
+                    "--dates", "2026-12-16,bogus,2026-12-17"]) == 0
+    assert seen == {"names": ["finra", "form144"], "day": date(2026, 12, 21),
+                    "dates": [date(2026, 12, 16), date(2026, 12, 17)]}
+    assert fa.main(["run", "--out", str(tmp_path)]) == 0 and seen["day"] is None and seen["dates"] is None
