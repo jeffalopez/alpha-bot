@@ -2,15 +2,15 @@
  "check": "tracking_gap",
  "clean_checks": 0,
  "clear_after": 1,
- "consecutive": 15,
- "detail": "tracking error 2.31%/yr > 2% over 33 days",
+ "consecutive": 16,
+ "detail": "tracking error 2.24%/yr > 2% over 35 days",
  "evidence": {
   "tracking": {
-   "as_of_report": "2026-12-21",
-   "cumulative_gap": -0.0023426816389167104,
-   "days": 33,
-   "gap_change_window": -0.000169883696969797,
-   "te_annualized": 0.023088096443268105
+   "as_of_report": "2026-12-22",
+   "cumulative_gap": -0.002342491181106632,
+   "days": 35,
+   "gap_change_window": -0.00018318663205973973,
+   "te_annualized": 0.02240068614582756
   }
  },
  "first_seen": "2026-12-02",
@@ -89,12 +89,17 @@
    "day": "2026-12-21",
    "detail": "tracking error 2.31%/yr > 2% over 33 days",
    "tier": "LOG"
+  },
+  {
+   "day": "2026-12-22",
+   "detail": "tracking error 2.24%/yr > 2% over 35 days",
+   "tier": "LOG"
   }
  ],
  "id": "tracking_gap",
- "last_eval": "2026-12-21",
- "last_seen": "2026-12-21",
- "occurrences": 15,
+ "last_eval": "2026-12-22",
+ "last_seen": "2026-12-22",
+ "occurrences": 16,
  "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.execution.live --strategy core_growth --symbols SPY,EFA,IEF,TLT,GLD,DBC,BIL,UPRO,EFO,TYD,TMF,UGL --dry-run --state-dir /tmp/ab-state --report-dir /tmp/ab-reports   # after: cp -r <paper-reports>/state/paper /tmp/ab-state",
  "self_heal": [],
  "status": "open",
