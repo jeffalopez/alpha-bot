@@ -4,7 +4,7 @@
    "check": "selftest_incomplete",
    "clean_checks": 0,
    "clear_after": 1,
-   "consecutive": 1,
+   "consecutive": 2,
    "detail": "the offline test suite did not finish (timeout, exit 124): no result, no hold",
    "evidence": {
     "run_ids": []
@@ -15,12 +15,17 @@
      "day": "2026-12-21",
      "detail": "the offline test suite did not finish (timeout, exit 124): no result, no hold",
      "tier": "LOG"
+    },
+    {
+     "day": "2026-12-22",
+     "detail": "the offline test suite did not finish (timeout, exit 124): no result, no hold",
+     "tier": "LOG"
     }
    ],
    "id": "selftest_incomplete",
-   "last_eval": "2026-12-21",
-   "last_seen": "2026-12-21",
-   "occurrences": 1,
+   "last_eval": "2026-12-22",
+   "last_seen": "2026-12-22",
+   "occurrences": 2,
    "reproduce": ".venv/bin/pytest -q",
    "self_heal": [],
    "status": "open",
@@ -344,9 +349,18 @@
     "selftest_incomplete"
    ],
    "tier": "LOG"
+  },
+  {
+   "classification": "ok",
+   "day": "2026-12-22",
+   "health": "yellow",
+   "open": [
+    "selftest_incomplete"
+   ],
+   "tier": "LOG"
   }
  ],
- "last_check": "2026-12-21T18:40:47-05:00",
- "last_session_checked": "2026-12-21",
+ "last_check": "2026-12-22T18:17:39-05:00",
+ "last_session_checked": "2026-12-22",
  "version": 1
 }
