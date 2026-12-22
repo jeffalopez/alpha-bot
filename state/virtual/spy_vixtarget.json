@@ -43,7 +43,12 @@
   "SPY",
   "BIL"
  ],
- "through": "2026-12-18",
+ "through": "2026-12-21",
  "version": 1,
- "waiting": null
+ "waiting": {
+  "decision_date": "2026-12-21",
+  "missing": [
+   "VIX"
+  ]
+ }
 }
