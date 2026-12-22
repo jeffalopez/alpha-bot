@@ -1,32 +1,38 @@
 {
- "entry_status": "before_window",
- "equity": 103560.26,
- "events": [],
+ "equity": 103589.74,
+ "events": [
+  {
+   "at": "2026-12-22T10:00:23-05:00",
+   "kind": "opg_unfilled_exit",
+   "level": "info",
+   "msg": "1 lot(s) whose OPG sell of 2026-12-22 expired unfilled (paper has no real auction); selling at market"
+  }
+ ],
  "measured": 0,
  "mode": "execute",
- "now": "2026-12-22T08:06:45-05:00",
+ "now": "2026-12-22T10:00:20-05:00",
  "orders": [
   {
-   "cid": "ab-20261222-slot4-c028b6-QQQ-so12211",
+   "cid": "ab-20261222-slot4-c028b6-QQQ-sm12212",
    "fill_px": null,
    "filled_at": null,
    "filled_qty": 0.0,
    "kind": "exit",
-   "late": false,
+   "late": true,
    "lot": "ab-20261221-slot4-c028b6-QQQ-bcls",
-   "order_id": "ca01c5a2-fdf7-47fa-bef6-5b441fd35b10",
+   "order_id": "c78bc4e4-5413-4a2b-ba49-1883076547cc",
    "qty": 44.0,
    "session": "2026-12-22",
    "side": "sell",
    "sleeve": "l2_qqq",
-   "status": "new",
+   "status": "accepted",
    "submitted": true,
-   "submitted_at": "2026-12-22T08:06:46-05:00",
+   "submitted_at": "2026-12-22T10:00:25-05:00",
    "symbol": "QQQ",
-   "tif": "opg"
+   "tif": "day"
   }
  ],
- "phase": "auto",
+ "phase": "repair",
  "reconciliation": {
   "broker": {
    "QQQ": 44.0
