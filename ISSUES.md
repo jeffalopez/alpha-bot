@@ -22,6 +22,11 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 
 ## 📌 Decisions made
 
+- 2026-12-21: Mac prewarm also starts at 22:05 PT Sun-Thu (01:05 ET, inside the window) besides 00:20 PT: the
+  power log shows the Mac asleep most of the night, and with Actions blocked the 12-31 month-end is the first
+  prewarm only the Mac can do. Checked the same night: FWD-LEAN / FWD-TURN ledgers plan correctly (scratch dry
+  run, start pulled to 12-01, nothing written), so the 12-31 starts are mechanically ready.
+
 - 2026-12-21: `longhist.Downloader.fred` asks the keyed FRED API first (`riskfree.fetch_fred_api`, key from env or
   `~/alpha-bot/.env`, never logged), then the keyless CSV that Akamai has been refusing (scout 12-20 item b).
   Same vintage either way; injected sessions (tests) and `ALPHA_BOT_FRED_KEYLESS=1` keep the CSV only.
@@ -161,9 +166,6 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
   fetcher's retries, so last-green was not promoted (trading unaffected, ran on the previous release). Fix: `Live13D._filing`
   skips a filing that still fails after retries (not cached, retried next run) + regression test. Note: slot6's release
   dry run took 43 min; watch it on the next releases.
-
-- 2026-12-06: Jeff: continue as is. Declined (for now) a separate forward exam for slot2 SB-3 and a $1k live
-  S&P-only execution pilot before the May 2027 exam; don't re-propose unless the situation changes.
 
 Newest first, one line each; the full text is behind each [full] link. 2026-11-01 decisions: rolled to [Nov 2026][h11] on 2026-11-14.
 

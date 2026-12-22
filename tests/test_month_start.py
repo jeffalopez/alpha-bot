@@ -218,7 +218,9 @@ def test_prewarm_launchd_agent_is_installed_and_inside_the_window():
     p = plistlib.loads((REPO / "ops/launchd/com.alphabot.fallback.prewarm.plist").read_bytes())
     assert p["ProgramArguments"][-1] == "prewarm" and "--execute" not in p["ProgramArguments"]
     cal = p["StartCalendarInterval"]
-    assert {c["Weekday"] for c in cal} == {1, 2, 3, 4, 5}
+    # 00:20 PT Mon-Fri, and 22:05 PT Sun-Thu (= 01:05 ET of the next weekday: the Mac is often asleep after midnight)
+    assert {c["Weekday"] for c in cal if c["Hour"] == 0} == {1, 2, 3, 4, 5}
+    assert {c["Weekday"] for c in cal if c["Hour"] == 22} == {0, 1, 2, 3, 4}
     from alpha_bot.ops.cloud_dispatch import PREWARM_WINDOW
     la = ZoneInfo("America/Los_Angeles")
     for d in (date(2026, 7, 1), date(2026, 12, 1)):                       # EDT and EST
