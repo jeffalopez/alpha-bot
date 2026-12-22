@@ -142,6 +142,16 @@ def test_blocker_reasons():
     assert "already ran" in po.blocker(done, fd)
     wait = {**base, "last_target": {**base["last_target"], "postopen": {"status": po.WAITING}}}
     assert po.blocker(wait, fd) is None
+    # the one top-up pass (2026-12-22): due (open) from its topup_after; the GitHub gate says so too
+    t = datetime(2026, 11, 2, 10, 0, tzinfo=NY)
+    top = {**base, "last_target": {**base["last_target"], "postopen": {"status": po.TOPUP,
+                                                                      "topup_after": t.isoformat()}}}
+    assert po.blocker(top, fd) is None and po.blocker(top, fd, t) is None
+    assert "not before 10:00" in po.blocker(top, fd, t.replace(minute=0, hour=9))
+    final = {**base, "last_target": {**base["last_target"], "postopen": {"status": "submitted", "round": 2}}}
+    assert "already ran" in po.blocker(final, fd, t)
+    assert po.topup_after(t, t.replace(hour=11)) == t + po.TOPUP_DELAY
+    assert po.topup_after(t.replace(minute=50), t.replace(hour=11)) is None     # the window closes first
 
 
 def test_plan_postopen_legs_buys_only_the_clipped_symbols_within_cash():

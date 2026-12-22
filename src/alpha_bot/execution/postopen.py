@@ -47,6 +47,17 @@ never short. Kill switch: ``halt`` stops every pass; ``flatten`` stops every pas
 pass whose switch was cleared stands down (``skipped``). A monitor hold doesn't stop a sell-only pass (as in the
 morning). Sell-only passes don't mark the decision ``postopen`` (the simulators' real auction fills those sells).
 
+Top-up pass (2026-12-22): one more buy pass the same morning when the first left cash idle. 2026-11-30 slot2 (a
+switch, 79 sells, some filling up to 304 s late): the pass's buys were scaled x0.54 and 43% of the account sat in
+cash overnight (~12 bp); 2026-11-06 slot5: x0.80 (-15 bp). When a pass ends having clipped its buys (``clipped``)
+or with its own sells still open, its record is set to ``status = TOPUP`` (open) with ``topup_after`` = the pass's
+start + `TOPUP_DELAY` (only if that is still inside the window) instead of ``submitted``; the first pass's outcome is
+kept under ``pass1``. A run from ``topup_after`` on re-reads the account and buys, from what the cash then covers,
+toward the same target at the same collars (BUYS only, never a sell; the first pass's still-open orders count as
+done), with client ids of leg `TOPUP_LEG` (``…-<SYM>-bq``), which never collide with the first pass's ``p``. It
+sets ``round = 2`` and always ends final (``submitted`` / ``none``): at most one extra pass per fill day. Never for
+a sell-only pass. `blocker(state, fill_date, now)` says "not before HH:MM" until ``topup_after``.
+
 `blocker(state, fill_date)` is the pure eligibility test used by the engine, the GitHub gate step (``python3 -m
 alpha_bot.execution.postopen gate``, before any install), the keyless precheck (`ops/precheck.py`) and the Mac
 fallback (`ops/fallback.py`, phase ``postopen``).
@@ -69,8 +80,12 @@ END_BEFORE_CLOSE = timedelta(minutes=60)   # early closes (13:00): still well be
 DEFAULT_COLLAR = 0.02                      # market-policy slots: the post-open buy still has a protective limit
 FLATTEN_GAP_MULT = 2.0                     # flatten pass: a sell past its collar still gets a limit, ≤ 2× the collar
 SELL_ONLY = ("kill_switch_flatten", "raise_cash")   # trade reasons whose pass completes SELLS only, never a buy
+TOPUP_LEG = "q"                            # client-id leg tag of a top-up pass order (…-<SYM>-bq); never "p"
+LEGS = (LEG, TOPUP_LEG)
+TOPUP_DELAY = timedelta(minutes=15)        # the top-up acts from the first pass's start + this (late sells settle)
 DUE, WAITING, SUBMITTING = "due", "waiting", "submitting"   # a (later) run may act; any other status is final
-OPEN_STATUSES = (DUE, WAITING, SUBMITTING)
+TOPUP = "topup_due"                        # the first pass left buys unfunded: one top-up pass is due
+OPEN_STATUSES = (DUE, WAITING, SUBMITTING, TOPUP)
 LOG_NAME = "postopen.log"                  # own log file: runs.log is the monitor's / fallback's morning evidence
 REPORT_SUFFIX = ".postopen"                # reports/<slot>/<fill day>.postopen.{json,md}; never the morning report
 
@@ -83,11 +98,29 @@ def window(open_dt: datetime, close_dt: datetime) -> tuple[datetime, datetime]:
 
 
 def is_postopen_cid(cid: str) -> bool:
-    return str(cid).endswith((f"-b{LEG}", f"-s{LEG}"))
+    """A post-open pass order (first pass ``…-bp`` / ``…-sp`` or top-up ``…-bq``)."""
+    return str(cid).endswith(tuple(f"-{sd}{leg}" for leg in LEGS for sd in "bs"))
 
 
-def blocker(state: dict | None, fill_date: str) -> str | None:
-    """None when a post-open pass is due for `fill_date` (ISO date), else why not. Pure."""
+def pass_round(rec: dict | None) -> int:
+    """1 = the first pass, 2 = the top-up (a TOPUP record, or a top-up that died mid-submission)."""
+    rec = rec or {}
+    return 2 if rec.get("status") == TOPUP or int(rec.get("round") or 1) >= 2 or rec.get("pass1") else 1
+
+
+def leg_of(rec: dict | None) -> str:
+    return TOPUP_LEG if pass_round(rec) == 2 else LEG
+
+
+def topup_after(start: datetime, hi: datetime) -> datetime | None:
+    """When a top-up pass may act after a first pass that started at `start`; None if the window closes first."""
+    t = start + TOPUP_DELAY
+    return t if t < hi else None
+
+
+def blocker(state: dict | None, fill_date: str, now: datetime | None = None) -> str | None:
+    """None when a post-open pass is due for `fill_date` (ISO date), else why not. Pure. With `now`, a top-up pass
+    (`TOPUP`) is due only from its ``topup_after``."""
     if not state:
         return "no engine state"
     lt = state.get("last_target") or {}
@@ -106,6 +139,13 @@ def blocker(state: dict | None, fill_date: str) -> str | None:
     st = po.get("status")
     if st not in OPEN_STATUSES:
         return f"post-open pass already ran ({st})"
+    if st == TOPUP and now is not None and po.get("topup_after"):
+        try:
+            at = datetime.fromisoformat(str(po["topup_after"]))
+        except ValueError:
+            return None
+        if now < at:
+            return f"top-up pass not before {at.astimezone(NY):%H:%M} ET"
     return None
 
 
@@ -128,7 +168,7 @@ def state_files(state_dir: Path) -> list[Path]:
             and not p.name.endswith(".dry-run.json") and p.name not in ("monitor.json", "daylab.json")]
 
 
-def due_in(state_dir: Path, fill_date: str) -> list[tuple[str, str | None]]:
+def due_in(state_dir: Path, fill_date: str, now: datetime | None = None) -> list[tuple[str, str | None]]:
     """(state file name, blocker) for every engine state in `state_dir`."""
     out = []
     for p in state_files(state_dir):
@@ -137,14 +177,14 @@ def due_in(state_dir: Path, fill_date: str) -> list[tuple[str, str | None]]:
         except (OSError, ValueError):
             out.append((p.name, "unreadable state"))
             continue
-        out.append((p.name, blocker(st if isinstance(st, dict) else None, fill_date)))
+        out.append((p.name, blocker(st if isinstance(st, dict) else None, fill_date, now)))
     return out
 
 
 def gate(state_dir: Path, now: datetime, github_output: str | None = None) -> bool:
     """GitHub step: is a post-open pass due in `state_dir` today (ET)? Writes ``run=true|false``."""
     day = now.astimezone(NY).date()
-    rows = due_in(state_dir, str(day)) if day.weekday() < 5 else []
+    rows = due_in(state_dir, str(day), now) if day.weekday() < 5 else []
     run = any(b is None for _, b in rows)
     for name, b in rows:
         print(f"{name}: {'due' if b is None else b}")

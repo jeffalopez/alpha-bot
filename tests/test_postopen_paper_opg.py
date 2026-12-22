@@ -398,3 +398,141 @@ def test_one_rejected_postopen_order_does_not_block_the_pass_and_is_retried(worl
     assert rep["status"] == "ok" and rep["postopen"]["status"] == "submitted"
     assert sorted(o.symbol for o in _po_orders(sim, Side.BUY)) == ["AAA", "BBB", "SPY"]
     assert sim.broker.cash >= 0
+
+
+# ====================================================================== the top-up pass (2026-12-22)
+# 2026-11-30 slot2 (a switch, sells filling up to 304 s late): the pass's buys were scaled x0.54 and 43% of the
+# account sat in cash overnight. A pass that clipped its buys or left its own sells open now makes the slot due for
+# ONE top-up pass (leg "q") from its start + po.TOPUP_DELAY, buys only, within the cash then at hand.
+def _target_qty(sim: Sim, sym: str) -> float:
+    lt = sim.state()["last_target"]
+    prior = sim.close_of(sim.prev_session(D1))
+    return lt["weights"][sym] * sim.broker.equity() / prior[sym]
+
+
+def _late_fills(sim: Sim) -> None:
+    """The pass's day orders (its late sell, its scaled buy) trade after it ended, at the current prices."""
+    sim.broker.fill_at_open(dict(sim.broker.prices), tif="day")
+
+
+def test_late_sells_then_one_topup_pass_ends_the_day_fully_invested(world, tmp_path):  # noqa: F811
+    """The slot2-like case: the first pass's sell fills after its buys were budgeted (cash idle); the top-up pass
+    re-reads the account and buys the rest; the next morning reconciles and has nothing to repair."""
+    sim = _rotation(world, tmp_path, fill_now=False)
+    rep = sim.run(D1, PO)                                              # 09:45: sell BBB, buy AAA from cash only
+    assert rep["status"] == "ok"
+    rec = sim.state()["last_target"]["postopen"]
+    assert rec["status"] == po.TOPUP and rec["pass1"]["clipped"] is True and rec["pass1"]["sells_open"]
+    assert datetime.fromisoformat(rec["topup_after"]) == datetime.combine(D1, PO, NY) + po.TOPUP_DELAY
+    assert po.blocker(sim.state(), str(D1)) is None                    # due (an open status) ...
+    assert "not before 10:00" in po.blocker(sim.state(), str(D1), datetime.combine(D1, time(9, 55), NY))
+    first = [o.client_order_id for o in sim.broker.submitted]
+    _late_fills(sim)                                                   # the sell fills late: the cash is there now
+    assert "BBB" not in sim.broker.qty and _invested(sim) < 0.5
+    early = sim.run(D1, time(9, 55))                                   # ... not before its time
+    assert early["status"] == "noop" and len(sim.broker.submitted) == len(first)
+    cash = sim.broker.cash
+    rep = sim.run(D1, time(10, 5))                                     # the top-up pass
+    assert rep["status"] == "ok", (rep.get("error"), rep["checks"])
+    new = [o for o in sim.broker.submitted if o.client_order_id not in first]
+    assert new and all(o.side is Side.BUY and o.client_order_id.endswith(f"-b{po.TOPUP_LEG}") for o in new)
+    assert {o.symbol for o in new} == {"AAA"}
+    assert sum(o.qty * o.limit_price for o in new) <= cash * (1 - BP_SAFETY) + 1e-6           # never borrow
+    ids = [o.client_order_id for o in sim.broker.submitted]
+    assert len(ids) == len(set(ids))                                   # never collides with the first pass
+    st = sim.state()
+    rec = st["last_target"]["postopen"]
+    assert rec["status"] == "submitted" and rec["round"] == 2 and st["last_target"]["bp_clipped"] is False
+    assert set(rec["pass1"]["orders"]) < set(rec["orders"])
+    assert all(st["pending"]["orders"][o.client_order_id]["leg"] == po.TOPUP_LEG for o in new)
+    tq = _target_qty(sim, "AAA")
+    _late_fills(sim)
+    assert sim.broker.cash >= 0 and min(sim.broker.qty.values()) >= 0 and _invested(sim) > 0.93
+    assert sim.broker.qty["AAA"] <= tq * 1.001                         # never above the target
+    for at in (time(10, 20), time(10, 40)):                            # at most one extra pass per fill day
+        assert sim.run(D1, at)["status"] == "noop"
+    assert len(sim.broker.submitted) == len(ids)
+    sim.broker.set_close(sim.close_of(D1))
+    rep = sim.run(D2, AM)                                              # the next morning accepts the q fills
+    assert rep["status"] == "ok" and not rep["reconciliation"]["unknown_orders"], rep["checks"]
+    assert next(c for c in rep["checks"] if c["name"] == "reconciliation")["ok"] and not _flags(tmp_path)
+    assert rep["trade_reason"] is None, rep["notes"]                  # nothing left to repair
+
+
+def test_fully_funded_first_pass_has_no_topup(world, tmp_path):  # noqa: F811
+    sim = _rotation(world, tmp_path, fill_now=True)                   # the sell fills at once: buys unclipped
+    assert sim.run(D1, PO)["status"] == "ok"
+    rec = sim.state()["last_target"]["postopen"]
+    assert rec["status"] == "submitted" and "pass1" not in rec and "topup_after" not in rec
+    n = len(sim.broker.submitted)
+    for at in (time(10, 5), time(10, 20)):
+        rep = sim.run(D1, at, phase="postopen")
+        assert rep["status"] == "noop" and "already ran" in rep["reason"]
+    assert len(sim.broker.submitted) == n
+    assert not any(o.client_order_id.endswith(f"-b{po.TOPUP_LEG}") for o in sim.broker.submitted)
+
+
+def test_topup_that_still_lacks_cash_is_final_and_left_for_the_repair(world, tmp_path):  # noqa: F811
+    """The sell never fills: the top-up finds no new cash, buys only within what there is, and ends final (one
+    extra pass at most); the trade stays clipped for the next morning's repair."""
+    sim = _rotation(world, tmp_path, fill_now=False)
+    sim.run(D1, PO)
+    assert sim.state()["last_target"]["postopen"]["status"] == po.TOPUP
+    cash = sim.broker.cash
+    rep = sim.run(D1, time(10, 5))
+    assert rep["status"] == "ok"
+    new = [o for o in sim.broker.submitted if o.client_order_id.endswith(f"-b{po.TOPUP_LEG}")]
+    assert sum(o.qty * o.limit_price for o in new) <= cash * (1 - BP_SAFETY) + 1e-6
+    lt = sim.state()["last_target"]
+    assert lt["postopen"]["status"] in ("submitted", "none") and lt["postopen"]["round"] == 2
+    assert lt["bp_clipped"] is True
+    n = len(sim.broker.submitted)
+    assert sim.run(D1, time(10, 30))["status"] == "noop" and len(sim.broker.submitted) == n
+    assert sim.broker.cash >= 0 and min(sim.broker.qty.values()) >= 0
+    for oid in list(sim.broker.orders):                               # day orders expire at the close
+        sim.broker.cancel_order(oid)
+    sim.broker.set_close(sim.close_of(D1))
+    rep = sim.run(D2, AM, execute=False)
+    assert rep["status"] == "ok" and rep["trade_reason"] == "repair", rep["checks"]
+
+
+def test_topup_reruns_and_a_racer_on_a_stale_state_add_no_duplicates(world, tmp_path):  # noqa: F811
+    sim = _rotation(world, tmp_path, fill_now=False)
+    sim.run(D1, PO)
+    _late_fills(sim)
+    sp = state_path(tmp_path / "state", sim.strategy)
+    stale = tmp_path / "stale.json"
+    shutil.copy(sp, stale)                                            # taken before the top-up pushed
+    assert sim.run(D1, time(10, 5))["status"] == "ok"
+    n = len(sim.broker.submitted)
+    assert sim.run(D1, time(10, 6))["status"] == "noop"
+    shutil.copy(stale, sp)                                            # a racer on the stale (TOPUP) state
+    rep = sim.run(D1, time(10, 16))
+    assert rep["status"] == "ok" and len(sim.broker.submitted) == n and "adopted" in rep["postopen"]["why"]
+    ids = [o.client_order_id for o in sim.broker.submitted]
+    assert len(ids) == len(set(ids))
+    assert sim.state()["last_target"]["postopen"]["status"] == "submitted"
+    _late_fills(sim)
+    sim.broker.set_close(sim.close_of(D1))
+    rep = sim.run(D2, AM, execute=False)
+    assert rep["status"] == "ok" and not rep["reconciliation"]["unknown_orders"], rep["checks"]
+
+
+def test_no_topup_when_the_window_closes_first(world, tmp_path):  # noqa: F811
+    sim = _rotation(world, tmp_path, fill_now=False)
+    rep = sim.run(D1, time(10, 50))                                    # 10:50 + 15 min is past 11:00
+    assert rep["status"] == "ok"
+    lt = sim.state()["last_target"]
+    assert lt["postopen"]["status"] == "submitted" and lt["bp_clipped"] is True and "pass1" not in lt["postopen"]
+
+
+def test_topup_ids_and_telemetry_phase():
+    from alpha_bot.execution.safeguards import client_order_id
+
+    cid = client_order_id(D1, "s", "AAA", Side.BUY, po.TOPUP_LEG, "slot2")
+    assert cid.endswith("-bq") and po.is_postopen_cid(cid)
+    assert telemetry.phase_of({"client_order_id": cid}) == "postopen"
+    assert po.TOPUP_LEG != po.LEG and po.LEGS == ("p", "q")
+    assert not po.is_postopen_cid(client_order_id(D1, "s", "AAA", Side.BUY, "w", "slot2"))
+    assert po.pass_round({"status": po.TOPUP}) == 2 and po.leg_of({"status": po.DUE}) == "p"
+    assert po.leg_of({"status": po.SUBMITTING, "round": 2}) == "q"

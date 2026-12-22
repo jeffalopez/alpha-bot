@@ -260,3 +260,52 @@ def test_buy_clip_fits_any_budget_never_increases_and_keeps_whole_legs_whole(m, 
         if b.qty == math.trunc(b.qty):
             assert o.qty == math.trunc(o.qty), f"a whole-share leg became fractional: {b.qty} -> {o.qty}"
     assert info is None or out != legs or not info["legs"]   # negative budget, no buys: info but no clipped leg
+
+
+# ------------------------------------------------------------------ the top-up pass (2026-12-22)
+@given(auctions(), st.data())
+def test_topup_pass_after_late_sells_never_borrows_nor_exceeds_the_target(a, data):
+    """First pass (buys budgeted before its sells fill) → its legs fill / stay open / don't fill, its sells fill
+    late → the top-up pass (BUYS only, the first pass's open buys counted as held): never above the target, never
+    beyond cash, never a sell, and its ids (leg "q") never collide with the morning's nor the first pass's."""
+    from alpha_bot.execution import postopen as po
+
+    (targets, positions, prices, equity, cash, frac, rcfg, policy, obp), day, pos, c, open_buy, open_reserve, \
+        buys, sells, ref, obp2 = a
+    eq_post = c + sum(q * prices[s] for s, q in pos.items())
+    assume(eq_post > 1.0)
+    p1 = plan_postopen_legs(targets, pos, prices, eq_post, c, policy=policy, rcfg=rcfg, symbols=buys,
+                            sell_symbols=sells, fractionable=frac, open_buy_reserve=open_reserve,
+                            open_buy_qty=open_buy, ref_prices=ref)
+    pos2, c2, ob2, res2 = dict(pos), c, dict(open_buy), open_reserve
+    for o, s in p1.legs:
+        fate = data.draw(st.sampled_from(["full", "open", "none"]))
+        if fate == "none":
+            continue
+        if o.side is Side.SELL or fate == "full":                 # the late sell fills; a buy fills at its limit
+            pos2[o.symbol] = max(pos2.get(o.symbol, 0.0) + o.signed_qty, 0.0)
+            c2 -= o.signed_qty * s.limit_price
+        else:
+            ob2[o.symbol] = ob2.get(o.symbol, 0.0) + o.qty
+            res2 += o.qty * s.limit_price
+    assume(c2 >= 0)
+    eq2 = c2 + sum(q * prices[s] for s, q in pos2.items())
+    assume(eq2 > 1.0)
+    p2 = plan_postopen_legs(targets, pos2, prices, eq2, c2, policy=policy, rcfg=rcfg, symbols=buys,
+                            sell_symbols=[], fractionable=frac, open_buy_reserve=res2, open_buy_qty=ob2,
+                            ref_prices=ref)
+    eff = effective_weights(targets, rcfg.cash_buffer)
+    assert all(o.side is Side.BUY for o, _ in p2.legs), "the top-up sells"
+    assert p2.budget <= (c2 - res2) * (1 - BP_SAFETY) + TOL
+    reserve = sum(o.qty * s.limit_price for o, s in p2.legs)
+    assert reserve <= max(p2.budget, 0.0) + TOL * max(1.0, eq2), "top-up reserves more than its budget"
+    for o, _ in p2.legs:
+        assert o.symbol in buys
+        after = (pos2.get(o.symbol, 0.0) + ob2.get(o.symbol, 0.0) + o.qty) * prices[o.symbol]
+        assert after <= eff.get(o.symbol, 0.0) * eq2 + TOL * max(1.0, eq2), f"top-up past {o.symbol}'s target"
+    d = date(2026, 11, 30)
+    morning = {client_order_id(d, "x", o.symbol, o.side, o.leg, "slot1") for o, _ in day.legs}
+    first = {client_order_id(d, "x", o.symbol, o.side, po.LEG, "slot1") for o, _ in p1.legs}
+    top = [client_order_id(d, "x", o.symbol, o.side, po.TOPUP_LEG, "slot1") for o, _ in p2.legs]
+    assert len(set(top)) == len(top) and not (set(top) & (morning | first))
+    assert all(po.is_postopen_cid(x) for x in first | set(top))

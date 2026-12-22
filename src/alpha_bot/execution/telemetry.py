@@ -58,7 +58,7 @@ COLUMNS = [
     "fill_after_submit_s", "official_open", "open_vs_decision_bps", "is_vs_decision_bps", "is_vs_open_bps",
     "is_vs_mid_bps", "needs_explanation", "finalized_by", "finalized_at",
     "vs_open_bps", "open",       # aliases of is_vs_open_bps / official_open (costlog names)
-    "phase", "benchmark",        # preopen (OPG / pre-market legs) | postopen (`-bp`/`-sp`); official_open | quote_mid
+    "phase", "benchmark",    # preopen (OPG / pre-market legs) | postopen (`-bp`/`-sp`/`-bq`); official_open | quote_mid
     "paper_artifact",            # paper_auction_expiry: an OPG/CLS order Alpaca PAPER expired (no real auction)
     "price_ref",                 # post-open limit reference: mid | last | prior_close | wide_no_trade | guard_last
 ]
@@ -80,10 +80,11 @@ POSTOPEN = "postopen"            # the post-open pass's day limits (~09:45 ET, e
 
 
 def phase_of(rec: dict[str, Any]) -> str:
-    """``postopen`` for a post-open pass order (client id ``…-bp`` / ``…-sp``), else ``preopen``."""
+    """``postopen`` for a post-open pass order (client id ``…-bp`` / ``…-sp``, top-up ``…-bq``), else ``preopen``."""
     if rec.get("phase"):
         return str(rec["phase"])
-    return POSTOPEN if str(rec.get("client_order_id") or "").endswith(("-bp", "-sp")) else "preopen"
+    from alpha_bot.execution.postopen import is_postopen_cid  # stdlib-only module
+    return POSTOPEN if is_postopen_cid(str(rec.get("client_order_id") or "")) else "preopen"
 
 
 # ---------------------------------------------------------------------------------------------- helpers

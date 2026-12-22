@@ -1704,7 +1704,7 @@ class LiveEngine:
         t = sessions[sessions < fd].max()
         lo, hi = po.window(sess.open, sess.close)
         state = load_state(spath, cfg.strategy, cfg.params) if spath.exists() else None
-        why = po.blocker(state, str(today)) if cfg.postopen else "disabled (LiveConfig.postopen = False)"
+        why = po.blocker(state, str(today), now) if cfg.postopen else "disabled (LiveConfig.postopen = False)"
         if why is None and not lo <= now < hi:
             why = f"{now:%H:%M} ET is outside the post-open window [{lo:%H:%M}, {hi:%H:%M})"
             if not cfg.execute:
@@ -1722,6 +1722,7 @@ class LiveEngine:
         assert state is not None
         lt, pend = state["last_target"], state["pending"]
         rec = lt["postopen"]
+        rnd, leg = po.pass_round(rec), po.leg_of(rec)     # 2 = the top-up pass: buys only, leg "q"
         # sell-only pass (kill-switch flatten / raise_cash): the record and the trade reason must both say so
         sell_only = rec.get("sell_only") if rec.get("sell_only") in SELL_ONLY_POSTOPEN \
             and rec.get("sell_only") == lt.get("reason") else None
@@ -1741,7 +1742,7 @@ class LiveEngine:
         if hold and not sell_only:              # a hold never stops a flatten / overdraft cure (as in the morning)
             return self._postopen_noop(f"post-open pass: monitor {hold['tier']} hold (the next run resumes)")
         buy_syms = [] if sell_only else list(rec.get("symbols") or [])     # sell-only: never a buy
-        sell_syms = list(rec.get("sells") or [])
+        sell_syms = list(rec.get("sells") or []) if rnd == 1 else []     # the top-up never sells
         if sell_only:
             rep["postopen_sell_only"] = sell_only
         flat = sell_only == "kill_switch_flatten"       # needs only the broker, as in the morning (`FlattenOnly`)
@@ -1787,8 +1788,8 @@ class LiveEngine:
             for c in own:
                 o = existing[c]
                 pend["orders"][c] = {"symbol": o.symbol, "side": o.side, "qty": float(o.qty), "tif": o.time_in_force,
-                                     "leg": po.LEG, "order_type": o.order_type, "limit_price": o.limit_price,
-                                     "pass": "postopen", "adopted": True}
+                                     "leg": c.rsplit("-", 1)[-1][1:], "order_type": o.order_type,
+                                     "limit_price": o.limit_price, "pass": "postopen", "adopted": True}
             rec.update(status="submitted", at=now.isoformat(timespec="seconds"),
                        orders=sorted(set(rec.get("orders") or []) | set(own)),
                        why=f"racing runner: another runner's pass ({len(own)} order(s)) adopted, nothing submitted")
@@ -1800,7 +1801,8 @@ class LiveEngine:
             if unsettled:                       # (the other pass ran after the auction: not expected) no reconcile
                 return self._postopen_finish(state, spath, rep, "ok")
         elif unsettled:
-            rec.update(status=po.WAITING, why=f"auction not settled: {unsettled[:5]}")
+            if rnd == 1:                        # a top-up keeps its own (open) status
+                rec.update(status=po.WAITING, why=f"auction not settled: {unsettled[:5]}")
             rep["postopen"] = rec
             rep["notes"].append(f"post-open pass waits: {len(unsettled)} opening-auction order(s) still open")
             return self._postopen_finish(state, spath, rep, "ok")
@@ -1864,7 +1866,7 @@ class LiveEngine:
         frac = {} if whole_only else {s: a.fractionable for s, a in assets.items()}
 
         def cid_of(s: str, side: Side) -> str:
-            return client_order_id(fd.date(), cfg.strategy, s, side, po.LEG, cfg.slot)
+            return client_order_id(fd.date(), cfg.strategy, s, side, leg, cfg.slot)
 
         policy = cfg.policy_for(lt.get("reason"))           # the flatten's wider collar, else the slot's
         # flatten (an emergency): a sell beyond its collar still gets a protective limit down to
@@ -1894,6 +1896,7 @@ class LiveEngine:
         resumed = rec.get("status") == po.SUBMITTING          # a run died mid-submission: finish its pass
         clipped = resumed and bool(rec.get("clipped"))
         orders = set(rec.get("orders") or [])
+        prev = set((rec.get("pass1") or {}).get("orders") or []) if rnd == 2 else set()   # the first pass's
         existing0 = dict(existing)                            # the morning legs' final status (auction settled)
         skipped: list[dict] = []
         in_band: set[tuple[str, str]] = set()
@@ -1936,7 +1939,8 @@ class LiveEngine:
                 self.checks.add(Check("sell_only_pass", False, "abort", f"a {sell_only} pass planned a buy"))
             lim = max(float(lt.get("turnover_limit") or 0.0), post.plan.turnover)
             self.checks.extend(check_orders(post.plan, positions, acct.cash - offset, etfs, lim, scfg))
-            intents = [(cid_of(o.symbol, o.side), o, spec) for o, spec in post.legs]
+            intents = [(cid_of(o.symbol, o.side), replace(o, leg=leg), replace(spec, leg=leg))
+                       for o, spec in post.legs]
             skipped += post.skipped
             gap = {x["symbol"] for x in post.skipped}
             opened = {o.symbol for o in existing.values() if o.side == side.value and not o.is_terminal}
@@ -1974,7 +1978,7 @@ class LiveEngine:
                 rec["budget"] = post.budget
             orders |= {c for c, _, _ in intents}
             rec.update(status=po.SUBMITTING, at=now.isoformat(timespec="seconds"), orders=sorted(orders),
-                       clipped=clipped, skipped=skipped)
+                       clipped=clipped, skipped=skipped, round=rnd)
             lt["bp_clipped"] = True                 # until every order of the pass is at the broker
             rep["postopen"] = rec
             if cfg.execute:
@@ -2024,9 +2028,10 @@ class LiveEngine:
             error = error or (f"post-open order(s) for {sorted(po_rejected)} rejected for their own parameters; "
                               f"the pass's other orders were placed, a later run retries these")
         rec.setdefault("skipped", skipped)
-        why = None if orders else ("nothing fits the budget (the sells' cash isn't there): repair next run"
-                                   if clipped else "nothing left to complete (every leg filled)")
-        if skipped and not orders:
+        new = orders - prev                     # this pass's own orders (the top-up: beyond the first pass's)
+        why = None if new else ("nothing fits the budget (the sells' cash isn't there): repair next run"
+                                if clipped else "nothing left to complete (every leg filled)")
+        if skipped and not new:
             why = f"{len(skipped)} leg(s) skipped (price beyond the original collar): repair next run"
             if sell_only:
                 why = f"{len(skipped)} sell(s) skipped (price beyond the collar): the next morning's {sell_only} " \
@@ -2051,7 +2056,19 @@ class LiveEngine:
         if error:                               # stays "submitting": a later run re-plans, skipping ids at the broker
             rep["error"] = error
         else:
-            rec["status"] = "submitted" if orders else "none"
+            final = "submitted" if orders else "none"
+            open_sells = self._open_pass_sells(orders) if cfg.execute and rnd == 1 and not sell_only else []
+            after = po.topup_after(now, hi) if (cfg.execute and rnd == 1 and not sell_only and buy_syms
+                                                and (clipped or open_sells)) else None
+            if after is not None:               # one top-up pass later this morning buys what the cash then covers
+                rec["pass1"] = {"status": final, "orders": sorted(orders), "clipped": clipped,
+                                "budget": rec.get("budget"), "why": why, "sells_open": open_sells, "at": rec.get("at")}
+                rec.update(status=po.TOPUP, topup_after=after.isoformat(timespec="seconds"),
+                           topup_why="buys clipped" if clipped else f"{len(open_sells)} sell(s) still open")
+                rep["notes"].append(f"post-open top-up pass due from {after:%H:%M} ET ({rec['topup_why']}): it buys "
+                                    f"what the cash then covers")
+            else:
+                rec["status"] = final
             lt["bp_clipped"] = clipped          # every leg placed unclipped: no longer a clipped trade
         if cfg.execute:
             rep["superseded"] = self._mark_superseded(pend, existing0, orders, in_band, cid_of)
@@ -2062,6 +2079,11 @@ class LiveEngine:
                 if d.get("fill_date") == str(today):
                     d["postopen"] = True
         return self._postopen_finish(state, spath, rep, "error" if error else "ok")
+
+    def _open_pass_sells(self, orders: set[str]) -> list[str]:
+        """This fill day's first-pass sells (``…-sp``) still open at the broker (their cash isn't there yet)."""
+        return [c for c in sorted(orders) if c.endswith(f"-s{po.LEG}")
+                and (i := self._lookup(c)) is not None and not i.is_terminal]
 
     @staticmethod
     def _morning_filled(pend: dict, existing: dict, side: Side) -> dict[str, float]:
