@@ -1,5 +1,5 @@
 {
- "day": "2026-12-22",
+ "day": "2026-12-23",
  "execution": {
   "all": {
    "a4_ok": true,
@@ -86,12 +86,15 @@
   "halt_safe": false,
   "resync": false
  },
- "generated_at": "2026-12-22T18:21:17-05:00",
- "health": "yellow",
+ "generated_at": "2026-12-23T16:48:18-05:00",
+ "health": "green",
  "last_successful_run": {
-  "report": "reports/slot9/2026-12-22.json",
-  "run_ids": [],
-  "session": "2026-12-22"
+  "report": "reports/slot9/2026-12-23.json",
+  "run_ids": [
+   "51339540861",
+   "51359299698"
+  ],
+  "session": "2026-12-23"
  },
  "metrics": {
   "fills": {
@@ -108,11 +111,11 @@
    "weighted_bps": 29.068056337638918
   },
   "holdings": {
-   "cash_drag": 0.006436744647726112,
-   "cash_weight": 0.016436744647726112,
+   "cash_drag": 0.006307257835904087,
+   "cash_weight": 0.016307257835904088,
    "drift_limit": 0.1,
    "max_drift": {
-    "drift": -0.01643674121550398,
+    "drift": -0.016307253127642807,
     "symbol": "SPY"
    },
    "source": "broker",
@@ -120,16 +123,16 @@
     "SPY": 1.0
    },
    "weights": {
-    "SPY": 0.983563258784496
+    "SPY": 0.9836927468723572
    }
   },
   "score_input_psi": "not applicable (no logged score inputs for this strategy)",
   "tracking": {
-   "as_of_report": "2026-12-22",
-   "cumulative_gap": -0.002125649648303307,
-   "days": 35,
-   "gap_change_window": -0.0003721296919499961,
-   "te_annualized": 0.0066138791230286546
+   "as_of_report": "2026-12-23",
+   "cumulative_gap": -0.0020952672534833017,
+   "days": 36,
+   "gap_change_window": -0.0004385775194699626,
+   "te_annualized": 0.006522827630486628
   },
   "turnover": {
    "fill_date": "2026-11-11",
@@ -138,7 +141,7 @@
    "realized": 2.5644485832648536e-05
   }
  },
- "monitor_run_id": null,
+ "monitor_run_id": "51445633014",
  "not_traded_recent": [
   {
    "detail": "it only ran outside the order window (1 runs.log line(s)). Due: unknown: no run got far enough to plan the day (the last report, 2026-12-10: rebalance schedule daily, last decision 2026-12-09)",
@@ -165,26 +168,12 @@
    "why": "held"
   }
  ],
- "open_alerts": [
-  "selftest_incomplete"
- ],
- "open_alerts_detail": [
-  {
-   "consecutive": 2,
-   "detail": "the offline test suite did not finish (timeout, exit 124): no result, no hold",
-   "first_seen": "2026-12-21",
-   "id": "selftest_incomplete",
-   "last_seen": "2026-12-22",
-   "self_heal": [],
-   "tier": "LOG",
-   "title": "The offline test suite did not finish (timeout)"
-  }
- ],
+ "open_alerts": [],
+ "open_alerts_detail": [],
  "role": "control",
  "selftest": {
   "dryrun_rc": 0,
-  "incomplete": true,
-  "tests_rc": 124
+  "tests_rc": 0
  },
  "slot": "slot9",
  "strategy": "buy_and_hold",
@@ -209,20 +198,20 @@
   "weight_drift_extra": 0.05,
   "weight_drift_min": 0.1
  },
- "tier": "LOG",
+ "tier": "OK",
  "today": {
   "bar_guard": {
-   "elapsed_s": 1.54,
+   "elapsed_s": 0.99,
    "errors": {},
    "rows": 8
   },
   "calendar": "broker",
   "crosscheck": {
-   "elapsed_s": 0.68,
+   "elapsed_s": 0.26,
    "errors": {},
    "summary": {
-    "max_abs_close_diff": 1.6751792286662237e-08,
-    "median_abs_close_diff_bp": 0.00016751792286662237,
+    "max_abs_close_diff": 3.3241738250922026e-09,
+    "median_abs_close_diff_bp": 3.3241738250922026e-05,
     "rows": 1,
     "status": {
      "ok": 1
@@ -233,12 +222,12 @@
   "heartbeat": {
    "classification": "ok",
    "expected": true,
-   "session": "2026-12-22",
+   "session": "2026-12-23",
    "trade_verdict": {
     "classification": "ok",
     "could_trade": true,
-    "runs": 1,
-    "session": "2026-12-22",
+    "runs": 2,
+    "session": "2026-12-23",
     "why": null
    }
   },
@@ -247,18 +236,25 @@
  "today_broker": {
   "cash": 15755.65,
   "day_returns": {
-   "SPY": -0.0038005140263575043
+   "SPY": 0.007877041306436183
   },
-  "equity": 958562.68,
-  "last_equity": 961017.97724448,
+  "equity": 966174.09,
+  "last_equity": 957425.4945112,
   "orders": []
  },
  "tracking": {
-  "as_of_report": "2026-12-22",
-  "cumulative_gap": -0.002125649648303307,
-  "days": 35,
-  "gap_change_window": -0.0003721296919499961,
-  "te_annualized": 0.0066138791230286546
+  "as_of_report": "2026-12-23",
+  "cumulative_gap": -0.0020952672534833017,
+  "days": 36,
+  "gap_change_window": -0.0004385775194699626,
+  "te_annualized": 0.006522827630486628
  },
- "transitions": []
+ "transitions": [
+  {
+   "action": "resolve",
+   "detail": "clean for 1 consecutive check(s)",
+   "id": "selftest_incomplete",
+   "tier": "LOG"
+  }
+ ]
 }
