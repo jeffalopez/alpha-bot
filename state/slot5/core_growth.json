@@ -240,6 +240,7 @@
     "max_retries": 3,
     "mode": "collar"
    },
+   "postopen": true,
    "reason": "rebalance_day",
    "trade": true,
    "weights": {
@@ -290,20 +291,30 @@
  },
  "last_completed": "2026-12-23",
  "last_target": {
-  "bp_clipped": true,
+  "bp_clipped": false,
   "complete": false,
   "decision_date": "2026-12-22",
   "fill_date": "2026-12-23",
   "partial_repairs": 0,
   "postopen": {
+   "at": "2026-12-23T09:44:12-05:00",
+   "budget": 92448.7932,
+   "clipped": false,
+   "orders": [
+    "ab-20261223-slot5-69cbf9-DBC-bp",
+    "ab-20261223-slot5-69cbf9-SPY-bp"
+   ],
+   "round": 1,
    "sells": [
     "BIL"
    ],
-   "status": "due",
+   "skipped": [],
+   "status": "submitted",
    "symbols": [
     "DBC",
     "SPY"
-   ]
+   ],
+   "why": null
   },
   "reason": "rebalance_day",
   "repair_attempts": 0,
@@ -355,14 +366,41 @@
     "symbol": "BIL",
     "tif": "opg"
    },
+   "ab-20261223-slot5-69cbf9-DBC-bp": {
+    "current_price": 28.259999999999998,
+    "leg": "p",
+    "limit_price": 29.67,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 28.65,
+    "qty": 69.859265,
+    "side": "buy",
+    "symbol": "DBC",
+    "tif": "day"
+   },
    "ab-20261223-slot5-69cbf9-DBC-bw": {
     "leg": "w",
     "limit_price": 30.08,
     "order_type": "limit",
     "qty": 7.0,
     "side": "buy",
+    "superseded_by": "ab-20261223-slot5-69cbf9-DBC-bp",
     "symbol": "DBC",
     "tif": "opg"
+   },
+   "ab-20261223-slot5-69cbf9-SPY-bp": {
+    "current_price": 731.2850000000001,
+    "leg": "p",
+    "limit_price": 765.13,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 728.7,
+    "qty": 112.438085,
+    "side": "buy",
+    "symbol": "SPY",
+    "tif": "day"
    },
    "ab-20261223-slot5-69cbf9-SPY-bw": {
     "leg": "w",
@@ -370,6 +408,7 @@
     "order_type": "limit",
     "qty": 12.0,
     "side": "buy",
+    "superseded_by": "ab-20261223-slot5-69cbf9-SPY-bp",
     "symbol": "SPY",
     "tif": "opg"
    }
