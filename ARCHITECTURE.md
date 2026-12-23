@@ -129,6 +129,7 @@ One short row per module; the full row text is in [`docs/architecture/modules.md
 | `strategies/round4.py` | C2 `b1_gold`, R4-1 `core_portfolio` (slot8). |
 | `strategies/round7.py` | R7-1 `core_growth` (slot5). |
 | `strategies/superbot.py` | `superbot_core` / `superbot_growth` (SB-3, slot2). |
+| `strategies/fwd_mf.py` | ⚗️ FWD-MF `superbot_growth_mf` (SB-3 + 20% DBMF sleeve; forward-only virtual twin, prereg `fwd_mf_2026-12`). |
 | `strategies/robustness.py` | R4-1 robustness-gate builders. |
 | `strategies/smallmid.py` | SM-1 `smallmid_composite` (slot6). |
 | ⚗️ failed or exploration | `strategies/round4_macro.py`, `strategies/round4_text.py`, `strategies/round5.py`, `strategies/round6.py`, `strategies/stacking.py`, `strategies/intraday.py`, `strategies/ml.py`, `strategies/freakonomics.py`, `strategies/explore_special.py`, `strategies/merger_hold.py`, `strategies/explore_geo.py`, `strategies/explore_pead.py`, `strategies/explore_lowvol.py`, `strategies/explore_sector_rs.py`, `strategies/etf_flow_reversal.py`, `strategies/explore_roni.py`, `strategies/explore_theme_mom.py`, `strategies/explore_eap.py`, `strategies/tmb_investable.py`, `strategies/factor_etf.py`, `strategies/explore_diversifier.py`. |

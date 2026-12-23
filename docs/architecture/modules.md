@@ -147,6 +147,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `strategies/rq_comment_letters.py` | ⚗️ CL-1: next-open event exit/avoid overlay on EW top-500 and A1. |
 | `strategies/rq_ns1_mac5_tilt.py`, `strategies/rq_news_veto.py`, `strategies/rq_ns3_shock_freeze.py`, `strategies/rq_lottery_veto.py` | ⚗️ News-shock/psychology tests 2026-11-14 (NS-1 MAC(5) tilt, NS-2 8-K veto, NS-3 B1 shock freeze, LOT-1 MAX5 veto): all FAIL. |
 | `strategies/rq_fomc_cycle.py` | ⚗️ FOMC-cycle even-week SPY timing (research queue, 2026-11-04): FAIL (gross Sharpe replicates 1994–2015; ~50 switches/yr cost 0.69 Sharpe; DEV gross 0.24 vs SPY 0.67). |
+| `strategies/fwd_mf.py` | ⚗️ FWD-MF (forward-only virtual `fwd_mf_sb3`, prereg `research/prereg/fwd_mf_2026-12.md`): `superbot_core_mf` = SB-3's base + a drifting 20% managed-futures fund sleeve (DBMF, C2 mechanics); `superbot_growth_mf` = the unchanged growth engine on it (fund held 1×). |
 | `strategies/rq_b1_downside_vol.py` | ⚗️ B1 with a downside-volatility estimator (`spy_downvol_target`, Wang & Yan 2021; research round 2026-12-20, prereg `b1-downside-vol`): research only, not in any slot. |
 
 **Machine learning (`ml/`)** ⚗️
