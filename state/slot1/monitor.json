@@ -1,39 +1,5 @@
 {
- "alerts": {
-  "selftest_incomplete": {
-   "check": "selftest_incomplete",
-   "clean_checks": 0,
-   "clear_after": 1,
-   "consecutive": 2,
-   "detail": "the offline test suite did not finish (timeout, exit 124): no result, no hold",
-   "evidence": {
-    "run_ids": []
-   },
-   "first_seen": "2026-12-21",
-   "history": [
-    {
-     "day": "2026-12-21",
-     "detail": "the offline test suite did not finish (timeout, exit 124): no result, no hold",
-     "tier": "LOG"
-    },
-    {
-     "day": "2026-12-22",
-     "detail": "the offline test suite did not finish (timeout, exit 124): no result, no hold",
-     "tier": "LOG"
-    }
-   ],
-   "id": "selftest_incomplete",
-   "last_eval": "2026-12-22",
-   "last_seen": "2026-12-22",
-   "occurrences": 2,
-   "reproduce": ".venv/bin/pytest -q",
-   "self_heal": [],
-   "status": "open",
-   "suggested_cause": "The runner hit its time limit (a sleeping Mac, a hung test). No result: LOG only, never a hold. The release pipeline verified this code before it traded.",
-   "tier": "LOG",
-   "title": "The offline test suite did not finish (timeout)"
-  }
- },
+ "alerts": {},
  "equity_backfill": [
   {
    "at": "2026-12-21T18:40:47-05:00",
@@ -358,9 +324,16 @@
     "selftest_incomplete"
    ],
    "tier": "LOG"
+  },
+  {
+   "classification": "ok",
+   "day": "2026-12-23",
+   "health": "green",
+   "open": [],
+   "tier": "OK"
   }
  ],
- "last_check": "2026-12-22T18:17:39-05:00",
- "last_session_checked": "2026-12-22",
+ "last_check": "2026-12-23T16:47:24-05:00",
+ "last_session_checked": "2026-12-23",
  "version": 1
 }
