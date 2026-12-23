@@ -77,6 +77,7 @@ Every section of the pre-2026-11-01 RESEARCH.md moved verbatim (headings and anc
 | Item 4: geographic lead-lag (Parsons, Sabbatucci & Titman, RFS 2020) | `topics/freakonomics-edges.md` |
 | Intraday round 2: auction fills, overnight drift, and flow effects | `topics/intraday-literature.md` |
 | Structural edges: taxes, leverage, costs, and pre-2016 stock data | `topics/leverage-costs-taxes.md` |
+| After-tax standings of the slots vs SPY, tax-loss harvesting | `topics/after-tax-2026-12.md`, `topics/tax-aware.md` |
 | Leveraged ETFs for the core's legs (funds, fees, inception, data quality) | `topics/leverage-costs-taxes.md` |
 | Long price history (pre-2016) for ETF robustness checks | `topics/long-history-data.md` |
 | Macro, cross-asset, and options edges | `topics/macro-cross-asset-options.md` |

@@ -9,7 +9,8 @@
 > Part of the research knowledge base: read [RESEARCH.md](../../RESEARCH.md) first; conventions in [research/README.md](../README.md).
 > Our own test: [research/results/tlh_2026-11.md](../results/tlh_2026-11.md) (code `src/alpha_bot/backtest/tlh.py`).
 > Related: [leverage-costs-taxes](leverage-costs-taxes.md) → Structural edges (TLH literature summary, Alpaca FIFO),
-> [research/results/c6_after_tax.md](../results/c6_after_tax.md) (after-tax standing of the live candidates).
+> [research/results/c6_after_tax.md](../results/c6_after_tax.md) (after-tax standing of the live candidates);
+> forward: [after-tax-2026-12](after-tax-2026-12.md) (every slot vs SPY if sold today), FWD-TLH [prereg](../prereg/fwd_tlh_2026-12.md).
 
 General information for research, **not personal tax advice**. Source of each item: *RESEARCH.md* (already in
 the knowledge base, still fresh), *fresh* (searched 2026-11-02), or *standard rule* (statute text not re-fetched).
