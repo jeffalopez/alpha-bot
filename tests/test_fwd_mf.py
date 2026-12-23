@@ -39,7 +39,10 @@ def _proposed_entry() -> dict:
 def _config_with_entry():
     doc = yaml.safe_load((REPO / "config" / "paper_slots.yml").read_text())
     entry = _proposed_entry()
-    assert list(entry) == ["fwd_mf_sb3"] and "fwd_mf_sb3" not in doc["virtual"]["strategies"]
+    assert list(entry) == ["fwd_mf_sb3"]
+    have = doc["virtual"]["strategies"].get("fwd_mf_sb3")
+    if have is not None:            # added to the config 2026-12-22: it must be exactly the pre-registered entry
+        assert have == entry["fwd_mf_sb3"], "config entry differs from the prereg"
     doc["virtual"]["strategies"].update(entry)
     return parse_slots(doc)
 

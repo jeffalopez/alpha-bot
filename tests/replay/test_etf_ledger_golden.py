@@ -26,7 +26,7 @@ from alpha_bot.strategies.signal import get_signal_strategy, signal_strategies
 
 FIXTURE = Path(__file__).parent / "fixtures" / "etf_ledgers_golden_v1.json"
 REGEN = os.environ.get("REGEN_ETF_GOLDEN") == "1"
-NEW_SINCE_FIXTURE = {"fwd_turn_core"}          # forward twins added after the fixture (not running ledgers yet)
+NEW_SINCE_FIXTURE = {"fwd_turn_core", "fwd_mf_sb3"}   # forward twins added after the fixture (not running yet)
 CASH_LIKE = {"BIL", "SHY", "CASH"}
 
 

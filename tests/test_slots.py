@@ -124,7 +124,7 @@ def test_committed_config_parses_and_matches_the_plan():
                                  "core_growth", "b1_gold", "sb2_core_gold", "sb3_superbot", "b1_shy",
                                  "core_tranche", "top100_capweight", "ai_tilt_top100", "next400_capweight",
                                  "ai_tilt_next400", "ai_tilt_top100_h3", "ai_q5_top100", "ai_q1_top100",
-                                 "fed_b1_control", "fed_dial_b1", "fwd_lean_sb3", "fwd_turn_core"} \
+                                 "fed_b1_control", "fed_dial_b1", "fwd_lean_sb3", "fwd_turn_core", "fwd_mf_sb3"} \
         | fwd0 | set(BENCH_FWD)
     for n in fwd0:                                    # FWD-0: buy-and-hold real funds, forward from the merge only
         assert v.strategies[n].strategy == "fixed_weights" and v.strategies[n].start == date(2026, 10, 30)
@@ -157,9 +157,10 @@ def test_committed_config_parses_and_matches_the_plan():
         assert v.strategies[n].start == "next_session" and v.strategies[n].symbols == ["SPY", "BIL"]
     assert v.strategies["fwd_lean_sb3"].start == date(2026, 12, 31)   # FWD-LEAN (tests/test_fwd_lean.py)
     assert v.strategies["fwd_turn_core"].start == date(2026, 12, 31)  # FWD-TURN (tests/test_fwd_turn.py)
+    assert v.strategies["fwd_mf_sb3"].start == date(2026, 12, 31)     # FWD-MF (tests/test_fwd_mf.py)
     assert all(v.strategies[n].start is None
                for n in set(v.strategies) - fwd0 - new_fwd - fwd_ai - fwd_ai2 - fwd_fed - set(BENCH_FWD)
-               - {"fwd_lean_sb3", "fwd_turn_core"})  # old
+               - {"fwd_lean_sb3", "fwd_turn_core", "fwd_mf_sb3"})  # old
     assert v.financing_gap.funds == ["UPRO", "EFO", "TYD", "TMF", "UGL"] and v.financing_gap.cash_symbol == "BIL"
     assert v.financing_gap.start == date(2026, 10, 30) and "fwd0_aqmix" in v.skipped
     assert v.strategies["spy_carver"].params["fdm"] == pytest.approx(1.131574531594665)   # the frozen R3-1 FDM

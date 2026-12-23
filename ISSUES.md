@@ -22,6 +22,14 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 
 ## 📌 Decisions made
 
+- 2026-12-22: **New forward test FWD-MF** (`fwd_mf_sb3`, starts 2026-12-31 with FWD-LEAN / FWD-TURN): SB-3 with a 20%
+  managed-futures sleeve (DBMF) in its unlevered base, so the same 20% vol target can lever a less correlated base.
+  Trend premium grade A (Hurst-Ooi-Pedersen 2017, read in full), diversification B. Prereg
+  research/prereg/fwd_mf_2026-12.md (before code); verdict vs `sb3_superbot` at session 504 (t ≥ 1.28 and drawdown
+  no deeper), look 1 at 252 can only kill it; power ≤ 30%: "not proven" is the likely outcome. DEV sanity run only
+  (2 trial rows, N = 811): its edge there is all 2022, not evidence. 6 other candidates screened and rejected
+  (beat-spy-levers §6).
+
 - 2026-12-22: **Repo made public (Jeff)** to end the Actions billing block: public repos' GitHub-hosted minutes are
   free. Checked before: no secret in any commit on any branch (key-shaped strings and the actual key values); Jeff
   accepted that his two email addresses (commit author, SEC/EDGAR user agent) and paper account numbers become
@@ -169,14 +177,6 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 - 2026-12-13: Jeff approved: cloud routines open and merge their own PR to `main` when it changes only docs/research
   files and GitHub reports it clean (CLAUDE.md §7). Scout #2 merged as PR #47. Jeff is widening the cloud environment's
   network access so scouts can read paper sites (lehigh.edu, dspace.mit.edu were blocked).
-
-- 2026-12-13: Weekly research scout #2 (scheduled run; risk/allocation again after the morning catch-up): cloud network
-  policy blocked the paper PDFs (lehigh.edu, dspace.mit.edu), so all 5 items are C: downside-vol scaling (backlog: read
-  first), stop-loss rules and SMA leverage rotation (nothing new), 18f-4 2× stance, Carver's book out. No drafts.
-- 2026-12-13: Jeff's Claude usage resets Sunday 12:00 PT and usually runs out by Friday. Jeff moved the cloud routines:
-  weekly review → Sun 13:30 PT, weekly scout → Sun 14:30 PT (CRON_TZ=America/Los_Angeles): after the reset all year
-  (reset is fixed in UTC: 12:00 PST / 13:00 PDT). Claude's temporary Mac copies deleted; Mac-free. Trading-start
-  helpers stay on (GitHub crons fire 10–17 h late).
 
 Newest first, one line each; the full text is behind each [full] link. 2026-11-01 decisions: rolled to [Nov 2026][h11] on 2026-11-14.
 
