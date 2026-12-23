@@ -209,6 +209,8 @@ order path goes through `ExecutionBroker`.
 | `ops/gh_block.py` | Detects GitHub refusing to start jobs (billing block): no dispatch, Mac release. |
 | `ops/merge_scores.py` | Merges valid score-only routine PRs. |
 | `ops/golive.py` | Read-only GO_LIVE gates G1–G9. |
+| `ops/golive_plan.py` | GO_LIVE_PLAN decision table: exam verdicts → one action (book or SPY, $1k, ladder). |
+| `ops/drill.py` | Monthly GitHub-off rehearsal judges (L5); `scripts/resilience_drill.py`. |
 | `ops/release.py` | Release pointer (`last-green`). |
 | `ops/precheck.py` | Keyless no-op gates (fail open). |
 | `ops/lease.py` | Per-slot lease on paper-reports. |
