@@ -142,3 +142,39 @@ def test_last_months_other_repos_are_dropped():
 def test_old_caches_without_others_keep_their_behaviour():
     s = B.summarize(B.empty_cache("2026-12"), {}, NOW)
     assert s["used_other_repos"] == 0 and s["other_repos"]["status"] == "not checked"
+
+
+def test_a_public_repo_is_surplus_whatever_the_account_used():
+    """2026-12-22: the repo was made public, so its GitHub-hosted minutes are free. Only a positive 'public' from
+    the API lifts the cap; unknown or private keeps the capped rules (and the tier they give)."""
+    acct = Account({"jeffalopez/alpha-bot": [], "jeffalopez/screeps-womper": SCREEPS})
+    cache = B.refresh_others(B.empty_cache("2026-12"), NOW, "jeffalopez/alpha-bot", token="t", getter=acct)
+    capped = B.summarize(cache, {}, NOW)["tier"]
+    for vis, want in (("public", B.SURPLUS), ("private", capped), (None, capped)):
+        s = B.summarize({**cache, "visibility": vis}, {}, NOW)
+        assert s["tier"] == want, vis
+    assert "free" in B.summarize({**cache, "visibility": "public"}, {}, NOW)["tier_reason"]
+
+
+def test_refresh_reads_the_visibility_from_the_runs_without_an_extra_request():
+    class Api:
+        repo, requests = "o/r", 0
+
+        def __init__(self, runs):
+            self._runs = runs
+
+        def runs_since(self, t):
+            return self._runs
+
+        def jobs(self, rid):
+            return []
+
+        def get(self, path, params=None):
+            raise AssertionError("no extra request")
+    run = {"id": 1, "status": "completed", "created_at": "2026-12-22T15:00:00Z", "name": "release"}
+    for runs, before, want in (([{**run, "repository": {"private": False}}], None, "public"),
+                               ([{**run, "repository": {"private": True}}], "public", "private"),
+                               ([run], "public", "public"),               # no flag in the response: keep it
+                               ([], None, None)):
+        cache, _ = B.refresh(Api(runs), {**B.empty_cache("2026-12"), "visibility": before}, NOW)
+        assert cache.get("visibility") == want, (runs, before)

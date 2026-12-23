@@ -26,8 +26,8 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
   free. Checked before: no secret in any commit on any branch (key-shaped strings and the actual key values); Jeff
   accepted that his two email addresses (commit author, SEC/EDGAR user agent) and paper account numbers become
   visible. A release.yml dispatch started normally right after (the gate's block detection resumes dispatching by
-  itself). Follow-ups: `ops/budget.py` still rations a 2,000-minute cap that no longer binds: let the optional
-  jobs (thorough tests, intraday check) run; Actions logs are public now (secrets are masked; keep it that way).
+  itself). `ops/budget.py` reads `repository.private` from the runs it already lists: public = SURPLUS
+  (free minutes), so the optional jobs (weekly thorough tests, intraday check) run; private again = capped rules; Actions logs are public now (secrets are masked; keep it that way).
 
 - 2026-12-22: **Same-morning top-up pass** (largest recurring avoidable cost found, 12-20 attribution). When the
   post-open pass clipped its buys or left its own sells open, its record becomes `topup_due` (open) with

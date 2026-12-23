@@ -621,6 +621,11 @@ def refresh(api: GitHub, cache: dict | None, now: datetime, full: bool = False,
             live[rid] = rec
             if created and (oldest_open is None or created < oldest_open):
                 oldest_open = created
+    # 2026-12-22: a PUBLIC repo's GitHub-hosted minutes are free and outside the account's cap. Each run object
+    # carries `repository.private`: read it there (no extra request); no run with the flag = keep what we knew
+    flags = {(r.get("repository") or {}).get("private") for r in runs if isinstance(r, dict)} - {None}
+    if len(flags) == 1:
+        cache["visibility"] = "private" if flags.pop() else "public"
     pivot = oldest_open or newest           # next incremental scan starts here (minus a margin)
     if pivot is not None:
         cache["scan_from"] = (pivot - timedelta(minutes=10)).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -897,6 +902,10 @@ def summarize(cache: dict, live: dict, now: datetime, override: str | None = Non
     tier, why = compute_tier(used, reserve, proj["full"], proj["scheduled"], measured)
     if others is not None and others.get("status") == "blind" and tier in (SURPLUS, GREEN):
         tier, why = AMBER, f"blind to the other repos ({others.get('reason')}); {why}"
+    if cache.get("visibility") == "public":
+        # only a positive "public" from the API: the repo's own GitHub-hosted minutes are free and don't count
+        # toward the account's 2,000 (Jeff made it public 2026-12-22). Unknown or private: the capped rules above.
+        tier, why = SURPLUS, "public repository: GitHub-hosted Actions minutes are free (no monthly cap)"
     eff = override or tier
     spendable = spendable_minutes(used, proj["full"], proj["essential"], reserve, days_left, daily["full"],
                                   stats["cv"])
