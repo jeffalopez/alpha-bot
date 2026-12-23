@@ -8,6 +8,9 @@
 
 Part A is for Jeff, in plain English. Part B is the exact gates Claude checks. Parts C–H are the
 design: key isolation, capital cap, kill switch, first 30 days, and the code still to build.
+**Which book (or plain SPY) goes live after the forward exam, the $1,000 start, the deposit ladder from it, the
+leverage rule and the revert-to-SPY rules: [GO_LIVE_PLAN.md](GO_LIVE_PLAN.md)** (decision table written
+2026-12-22, before any verdict; `scripts/go_live_status.py --plan`).
 
 ---
 

@@ -8,6 +8,11 @@ pending gate can pass) and writes ``reports/golive/status.json``. Paper data is 
 <ref>:<path>`` (no checkout, no fetch: run ``git fetch origin paper-reports`` yourself for fresh data) or from
 ``--paper-root``. It never changes anything else, never contacts a broker and never enables live trading;
 G9 only looks for Jeff's dated approval line in ISSUES.md. Logic: ``src/alpha_bot/ops/golive.py``.
+
+``--plan`` prints instead the docs/GO_LIVE_PLAN.md decision-table action (``src/alpha_bot/ops/golive_plan.py``) from
+the forward exam's logged single-shot records (``reports/forward_exam/``) and the paper equity of each candidate vs
+the slot9 SPY control. ``--plan --propose BOOK --amount N`` exits 2 (REFUSED) unless the table allows exactly that.
+Neither writes anything.
 """
 from __future__ import annotations
 
@@ -19,6 +24,7 @@ from datetime import date
 from pathlib import Path
 
 from alpha_bot.ops import golive
+from alpha_bot.ops import golive_plan as GP
 
 REPO = Path(__file__).resolve().parents[1]
 
@@ -32,11 +38,24 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--out", default=None, help=f"default: <repo>/{golive.STATUS_PATH}")
     p.add_argument("--no-write", action="store_true")
     p.add_argument("--json", action="store_true", help="print the JSON instead of the table")
+    p.add_argument("--plan", action="store_true", help="the GO_LIVE_PLAN decision-table action (read-only)")
+    p.add_argument("--propose", choices=[*GP.BOOKS, "spy"], default=None, help="--plan: check this book ...")
+    p.add_argument("--amount", type=float, default=None, help="... at this first amount (exit 2 if not allowed)")
     a = p.parse_args(argv)
     repo = Path(a.repo_dir)
     today = date.fromisoformat(a.today) if a.today else date.today()
     git = shutil.which("git") or "/usr/bin/git"
     src = golive.DirSource(a.paper_root) if a.paper_root else golive.GitSource(repo, a.ref, git)
+    if a.plan:
+        plan = GP.decide(gather_evidence(repo, src), today, g5_at_start(repo, src))
+        print(json.dumps(plan.as_dict(), indent=1, ensure_ascii=False) if a.json else GP.render(plan))
+        if a.propose is not None:
+            bad = GP.check_proposal(plan, a.propose, a.amount if a.amount is not None else -1.0)
+            if bad:
+                print("REFUSED: " + "; ".join(bad), file=sys.stderr)
+                return 2
+            print(f"allowed by the table: {a.propose} at ${a.amount:,.0f} (still Jeff's call, G9)")
+        return 0
     status = golive.evaluate(repo, src, today)
     print(json.dumps(status, indent=1, ensure_ascii=False) if a.json else golive.render(status))
     if not a.no_write:
@@ -46,6 +65,90 @@ def main(argv: list[str] | None = None) -> int:
         if not a.json:
             print(f"[go-live status] wrote {out}")
     return 0
+
+
+def _equity(src: golive.Source, slot: str, strategy: str, lo: str, hi: str, cfg: dict) -> dict[str, float]:
+    """Morning account equity of a slot's execute reports with lo ≤ day ≤ hi (read-only)."""
+    sd = golive.load_slot(src, golive.Candidate(slot, slot, strategy, slot), cfg)
+    out = {}
+    for d, r in sd.reports.items():
+        eq = (r.get("account") or {}).get("equity")
+        if lo <= d <= hi and isinstance(eq, int | float) and eq > 0:
+            out[d] = float(eq)
+    return out
+
+
+def _vs_spy(rec: dict | None, out_dir: Path) -> float | None:
+    """Strategy return after live fees − SPY total return, from the evaluator's own record (prereg §7 'reported')."""
+    if not rec:
+        return None
+    p = out_dir / f"{rec['candidate']}_{rec['kind']}_{rec['day0']}.json"
+    try:
+        r = json.loads(p.read_text()).get("reported_vs_spy") or {}
+        s = r.get("strategy_return_after_live_fees", r.get("strategy_return"))
+        return float(s) - float(r["spy_total_return"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def _dd_pair(src: golive.Source, cfg: dict, cand: str, rec: dict | None) -> tuple[float | None, float | None]:
+    """Max drawdown of the candidate and of slot9 over the record's window, on the days both have equity."""
+    if not rec:
+        return None, None
+    b = GP.BOOKS[cand]
+    lo, hi = str(rec["day0"]), str(rec["session_date"])
+    me = _equity(src, b["slot"], b["strategy"], lo, hi, cfg)
+    sp = _equity(src, GP.SPY["slot"], GP.SPY["strategy"], lo, hi, cfg)
+    days = sorted(set(me) & set(sp))
+    return GP.max_drawdown([me[d] for d in days]), GP.max_drawdown([sp[d] for d in days])
+
+
+def g5_at_start(repo: Path, src: golive.Source) -> dict[str, bool | None]:
+    """GO_LIVE G5 per unlevered book at the first amount ($1,000): True pass, False fail, None not known yet."""
+    import yaml
+
+    cfg = yaml.safe_load((repo / "config" / "paper_slots.yml").read_text()) or {}
+    out: dict[str, bool | None] = {}
+    for cand in GP.ORDER:
+        b = GP.BOOKS[cand]
+        c = next((x for x in golive.CANDIDATES if x.slot == b["slot"]), None)
+        if c is None:
+            out[cand] = None
+            continue
+        g = golive.g5(golive.load_slot(src, c, cfg), repo, GP.START_CAPITAL)
+        out[cand] = {golive.PASS: True, golive.FAIL: False}.get(g.status)
+    return out
+
+
+def gather_evidence(repo: Path, src: golive.Source) -> dict[str, GP.Evidence]:
+    """Per candidate: the logged single-shot verdict / 12-month review, the vs-SPY figures, and a spec change (§9)."""
+    import yaml
+
+    from alpha_bot.research import forward_exam as FX
+
+    out_dir = repo / "reports" / "forward_exam"
+    log = FX.read_log(out_dir)
+    cfg = yaml.safe_load((repo / "config" / "paper_slots.yml").read_text()) or {}
+    try:
+        from alpha_bot.execution.slots import load_slots
+        slots = load_slots(repo / "config" / "paper_slots.yml").slots
+    except Exception:  # noqa: BLE001 - unreadable config: no spec check (the verdict log still decides)
+        slots = None
+    ev = {}
+    for cand in GP.BOOKS:
+        mine = [r for r in log if r.get("candidate") == cand]
+        v = next((r for r in reversed(mine) if r.get("kind") == "verdict" and r.get("result") in (GP.PASS, GP.FAIL)),
+                 None)
+        r12 = next((r for r in reversed(mine) if v and r.get("kind") == "review12" and r.get("day0") == v.get("day0")
+                    and r.get("result") in (GP.PASS, GP.FAIL)), None)
+        verdict = v["result"] if v else GP.PENDING
+        if slots is not None and verdict == GP.PENDING and FX.spec_check(cand, slots.get(GP.BOOKS[cand]["slot"])):
+            verdict = GP.ENDED
+        dd, cdd = _dd_pair(src, cfg, cand, v)
+        r12dd = _dd_pair(src, cfg, cand, r12)
+        ev[cand] = GP.Evidence(cand, verdict, _vs_spy(v, out_dir), dd, cdd, r12["result"] if r12 else None,
+                               _vs_spy(r12, out_dir), None if None in r12dd else r12dd[0] >= r12dd[1])
+    return ev
 
 
 if __name__ == "__main__":
