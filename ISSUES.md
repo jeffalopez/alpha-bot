@@ -22,6 +22,15 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 
 ## 📌 Decisions made
 
+- 2026-12-22: **Go-live is mechanical** (docs/GO_LIVE_PLAN.md, `ops/golive_plan.py`, `go_live_status.py --plan`;
+  journal D7), written before any verdict: plain SPY is the real-money default; one unlevered book (B1, then core)
+  replaces it only on an exam PASS plus beating SPY after live fees with no deeper fall than the control; $1,000
+  start, ladder by proof, leverage only after an unlevered live win; `--propose` refuses anything else. Account
+  type (IRA suggested by the after-tax note), the amount and going live stay Jeff's calls. **Monthly "GitHub off"
+  drill** (`scripts/resilience_drill.py`, `ops/drill.py`, read-only): launchd agents, Python/xdist, self-test
+  speed, calendar cache, plans per phase, gh auth, a dry-run push; the weekly review runs it the first weekend of
+  each month (plan §7). First run (offline): all checks that ran passed.
+
 - 2026-12-22: **After-tax measurement** (goal is after tax): `monitor/after_tax.py` (lots from each slot's own fills
   via `backtest/tax.py`, FIFO as Alpaca; short/long-term, wash sales, collectible GLD/IAU, 60/40 DBC; value if
   sold today) with assumed rates in `config/tax_rates.yml` (37/20% + 3.8% NIIT, no state: assumptions, not
