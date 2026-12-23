@@ -1,0 +1,15 @@
+# Tax-rate ASSUMPTIONS for the after-tax measurement (src/alpha_bot/monitor/after_tax.py). Not tax advice: a
+# taxable account's real rates depend on the household's income, filing status and state. Defaults = the top
+# 2026 US federal brackets (research/topics/tax-aware.md §1, grade A; Rev. Proc. 2025-32), no state tax.
+# Short-term gains, ordinary (non-qualified) dividends and interest-like fund income: federal_short + niit + state.
+# Long-term gains (held > 1 year) and qualified dividends: federal_long + niit + state.
+# Collectibles (GLD/IAU long-term gains): min(collectibles_cap, federal_short) + niit + state.
+# Section 1256 funds (DBC): 60% long-term / 40% short-term whatever the holding period.
+federal_short: 0.37
+federal_long: 0.20
+niit: 0.038            # net investment income tax (MAGI above $200k single / $250k joint)
+state: 0.0             # flat state rate on all investment income (e.g. 0.093 for California's 9.3% bracket)
+collectibles_cap: 0.28
+method: FIFO           # lot selection: FIFO (Alpaca's only method) | HIFO | LIFO | MINTAX
+loss_credit: true      # a net capital loss is worth its rate (other gains absorb it; the SEC after-tax-return
+                       # convention for a fund sale). false = a net loss is worth nothing (no other gains)

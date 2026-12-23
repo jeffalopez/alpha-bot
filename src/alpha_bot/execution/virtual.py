@@ -57,6 +57,7 @@ from alpha_bot.execution.rebalance import RebalanceConfig
 from alpha_bot.execution.shadow import simulate_equity
 from alpha_bot.execution.slots import NEXT_SESSION, FinancingGapConfig, VirtualConfig, VirtualSpec
 from alpha_bot.execution.state import read_json_object
+from alpha_bot.execution.tlh_swap import TLH_SWAP, TlhSwapAdapter
 from alpha_bot.risk.manager import RiskLimits, RiskManager
 
 NY = ZoneInfo("America/New_York")
@@ -146,11 +147,16 @@ class FixedWeightsAdapter:
 def make_adapter(spec: VirtualSpec, cfg: LiveConfig):
     if spec.strategy == FIXED_WEIGHTS:
         return FixedWeightsAdapter(spec.params, list(spec.symbols))
+    if spec.strategy == TLH_SWAP:
+        return TlhSwapAdapter(spec.params, list(spec.symbols))
     return load_live_strategy(spec.strategy, spec.params, cfg)
 
 
 def entry_kind(spec: VirtualSpec) -> str:
-    return "benchmark" if spec.strategy == FIXED_WEIGHTS else "strategy"
+    """benchmark (FWD-0 funds) | tax_test (FWD-TLH: a tax-mechanics test, never ranked) | strategy."""
+    if spec.strategy == FIXED_WEIGHTS:
+        return "benchmark"
+    return "tax_test" if spec.strategy == TLH_SWAP else "strategy"
 
 
 def resolve_start(start: date | str | None, default: date, calendar: pd.DatetimeIndex, through: date) -> date:
@@ -266,11 +272,48 @@ def equity_and_metrics(led: dict[str, Any], bars: dict[str, pd.DataFrame], cal: 
     st = {"session": str(start.date()), "cash": float(led["initial_equity"]), "positions_value": {}}
     decs = [d for d in led["decisions"] if pd.Timestamp(d["fill_date"]) <= L]
     rcfg = RebalanceConfig(band=band)
-    eq = simulate_equity(st, decs, bars, sess, rcfg, float(led["slippage_bps"])) if len(sess) else pd.Series(
-        dtype=float)
+    fills: list[dict] = []
+    eq = simulate_equity(st, decs, bars, sess, rcfg, float(led["slippage_bps"]), fills=fills) if len(sess) \
+        else pd.Series(dtype=float)
     spy = bars[BENCHMARK]["close"].reindex(eq.index).ffill() if BENCHMARK in bars else pd.Series(dtype=float)
     frame = pd.DataFrame({"equity": eq, "spy_close": spy})
-    return {"equity": frame, "metrics": metrics(frame)}
+    m = metrics(frame)
+    m.update(after_tax_metrics(frame, fills, bars, float(led["initial_equity"])))
+    return {"equity": frame, "metrics": m, "fills": fills}
+
+
+def after_tax_metrics(frame: pd.DataFrame, fills: list[dict], bars: dict[str, pd.DataFrame], e0: float
+                      ) -> dict[str, Any]:
+    """After tax if sold at the last close (monitor/after_tax.py, config/tax_rates.yml). Prices are total-return
+    adjusted, so dividends sit inside the gain for the book and for SPY alike. Measurement only: never raises."""
+    from alpha_bot.monitor import after_tax as at
+
+    try:
+        eq = frame["equity"].dropna()
+        if len(eq) < 2 or e0 <= 0:
+            return {}
+        T = eq.index[-1]
+        prices = {}
+        for s, df in bars.items():
+            c = df["close"][df.index <= T].dropna() if "close" in df else pd.Series(dtype=float)
+            if len(c):
+                prices[s] = float(c.iloc[-1])
+        rates = at.load_rates()
+        pos = at.tax_position(fills, T, prices, rates=rates)
+        ret = float(eq.iloc[-1]) / e0 - 1
+        after = ret - pos["tax_due"] / e0
+        spy = frame["spy_close"].dropna()
+        spy_r = float(spy.iloc[-1] / spy.iloc[0] - 1) if len(spy) >= 2 else None
+        spy_at = at.spy_after_tax(spy_r, spy_r, (T - eq.index[0]).days, rates) if spy_r is not None else None
+        return {"after_tax_return": after, "spy_after_tax_return": spy_at,
+                "after_tax_vs_spy": after - spy_at if spy_at is not None else None,
+                "tax": {"due": round(pos["tax_due"], 2), "realized_st": round(pos["realized"]["ST"], 2),
+                        "realized_lt": round(pos["realized"]["LT"] + pos["realized"]["COLL"], 2),
+                        "unrealized": round(sum(pos["unrealized"].values()), 2),
+                        "wash_disallowed": round(pos["wash_disallowed"], 2), "sales": pos["sales"],
+                        "method": pos["method"]}}
+    except Exception as e:  # noqa: BLE001 - a tax figure must never cost the forward record
+        return {"after_tax_error": f"{type(e).__name__}: {e}"[:200]}
 
 
 def _max_dd(x: pd.Series) -> float | None:
@@ -419,6 +462,8 @@ def render_strategy(led: dict[str, Any], m: dict[str, Any]) -> str:
     L += ["", "| | Strategy | SPY |", "|---|---:|---:|",
           f"| Return since start | {_pct(m.get('return'))} | {_pct(m.get('spy_return'))} |",
           f"| Worst drop from a high | {_pct(m.get('max_drawdown'))} | {_pct(m.get('spy_max_drawdown'))} |",
+          f"| After tax, if sold at the last close | {_pct(m.get('after_tax_return'))} | "
+          f"{_pct(m.get('spy_after_tax_return'))} |",
           f"| Volatility (annualized) | {_pct(m.get('vol_annualized'))} | |", "",
           f"Trading days simulated: {m.get('days', 0)}."]
     lt = led.get("last_target")
@@ -443,6 +488,9 @@ def leaderboard_rows(results: dict[str, dict[str, Any]]) -> list[dict[str, Any]]
                      "start": r.get("start"), "days": m.get("days"),
                      "return": m.get("return"), "spy_return": m.get("spy_return"),
                      "excess_vs_spy": m.get("excess_vs_spy"), "max_drawdown": m.get("max_drawdown"),
+                     "after_tax_return": m.get("after_tax_return"),
+                     "spy_after_tax_return": m.get("spy_after_tax_return"),
+                     "after_tax_vs_spy": m.get("after_tax_vs_spy"),
                      "sharpe": m.get("sharpe"), "error": r.get("error"), "waiting": r.get("waiting")})
     return sorted(rows, key=lambda x: (x["return"] is None, -(x["return"] or 0.0)))
 

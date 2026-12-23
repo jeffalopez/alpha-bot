@@ -59,6 +59,12 @@ carries ``paper_adjustments`` (totals + a plain line); ``performance.adjusted_re
 the adjusted equity of BOTH sides when both ledgers exist (else raw vs raw), and the control block adds the
 adjusted control vs SPY's total return. Raw broker equity is never changed and stays in ``performance.return``.
 
+**After tax** (monitor/after_tax.py, config/tax_rates.yml): each trading slot's entry carries ``after_tax`` = its
+(adjusted) return minus the tax due if everything were sold at its last close (FIFO lots from its own fills, wash
+sales, qualified vs ordinary dividends, assumed flat rates), SPY bought and held on the same terms, and the
+difference; virtual rows carry the runner's own after-tax figures. The ranking table adds "After tax (if sold
+today)" and "vs S&P 500 after tax"; a figure that can't be computed is "—" and never breaks the page.
+
 **Through dates** (``through``): the last date each part covers (each account's own figures, ``vs_control``, the
 adjustment ledgers, the virtual tests); the weekly page prints them under the ranking table and in the adjustment
 section. A ledger that ends before its account's figures is ``paper_adjustments.stale`` + the LOG-tier note
@@ -91,8 +97,8 @@ from zoneinfo import ZoneInfo
 
 import pandas as pd
 
+from alpha_bot.monitor import after_tax, paper_adjust
 from alpha_bot.monitor import bands as expected_bands
-from alpha_bot.monitor import paper_adjust
 from alpha_bot.monitor import verdict as vd
 from alpha_bot.monitor.digest import HEALTH_WORDS
 from alpha_bot.monitor.records import Layout, load_records, sessions, week_start
@@ -146,6 +152,17 @@ def role_words(role: str, slot: str) -> str:
 
 def _pct(x: Any) -> str:
     return "n/a" if x is None or (isinstance(x, float) and not math.isfinite(x)) else f"{x:+.2%}"
+
+
+def _dash(x: Any) -> str:
+    """A figure that may be impossible to compute (after tax): "—" then."""
+    return "—" if x is None or (isinstance(x, float) and not math.isfinite(x)) else f"{x:+.2%}"
+
+
+TAX_NOTE = ("_After tax = what would be left if everything were sold today and every tax paid, at assumed top 2026 "
+            "federal rates (config/tax_rates.yml: 40.8% short-term, 23.8% long-term incl. NIIT, no state; FIFO "
+            "lots, wash sales deferred; a loss counts as a tax saving), with SPY bought and held on the same terms. "
+            "Assumptions, not tax advice; \"—\" = not computable yet._")
 
 
 def complete_through(today: date, now: datetime | None = None) -> date:
@@ -282,6 +299,18 @@ def attach_adjustments(root: Path, out: dict[str, Any]) -> None:
             p["adjusted_through"] = adj.get("through")
 
 
+def attach_after_tax(root: Path, out: dict[str, Any], slot, rates) -> None:
+    """The slot's after-tax block (monitor/after_tax.py): its return if everything were sold at its last close and
+    every tax paid, vs SPY bought and held over the same days. Never raises: a failure is ``{"error": ...}``."""
+    try:
+        if rates is None:
+            raise ValueError("tax rates unavailable")
+        out["after_tax"] = after_tax.attach(out.get("performance") or {},
+                                            after_tax.slot_after_tax(root, slot, rates), rates)
+    except Exception as e:  # noqa: BLE001 - a tax figure must never cost the summary
+        out["after_tax"] = {"error": f"{type(e).__name__}: {e}"[:200]}
+
+
 def equity_series(root: Path, slot) -> pd.Series:
     """The slot's daily paper equity log (state/<slot>/<strategy>.json `equity_log`)."""
     rec = load_records(root, slot.strategy, slot.name)
@@ -350,19 +379,22 @@ def leaderboard(slots: list[dict], virtual: dict | None) -> list[dict]:
         if p.get("return") is None:
             continue
         ex = p["return"] - p["spy_return"] if p.get("spy_return") is not None else None
+        tax = s.get("after_tax") or {}
         rows.append({"name": s["strategy"], "where": f"paper {s['slot']} ({s['role']})", "kind": "paper",
                      "start": p.get("start"), "through": p.get("through"), "days": p.get("days"),
                      "vs_control_through": p.get("vs_control_through"), "return": p["return"],
                      "spy_return": p.get("spy_return"), "excess_vs_spy": ex, "max_drawdown": p.get("max_drawdown"),
-                     "vs_control": p.get("vs_control")})
+                     "vs_control": p.get("vs_control"), "after_tax_return": tax.get("return"),
+                     "after_tax_vs_spy": tax.get("vs_spy")})
     for r in (virtual or {}).get("rows", []):
-        if r.get("error") or r.get("return") is None or r.get("kind") == "benchmark":   # FWD-0 funds: not ranked
-            continue
+        if r.get("error") or r.get("return") is None or r.get("kind") in ("benchmark", "tax_test"):
+            continue                    # FWD-0 funds and the FWD-TLH tax test: not strategies, not ranked
         rows.append({"name": r["name"], "where": "virtual (simulated, no account)", "kind": "virtual",
                      "start": r.get("start"), "through": (virtual or {}).get("through"), "days": r.get("days"),
                      "return": r["return"],
                      "spy_return": r.get("spy_return"), "excess_vs_spy": r.get("excess_vs_spy"),
-                     "max_drawdown": r.get("max_drawdown"), "vs_control": None})
+                     "max_drawdown": r.get("max_drawdown"), "vs_control": None,
+                     "after_tax_return": r.get("after_tax_return"), "after_tax_vs_spy": r.get("after_tax_vs_spy")})
     return sorted(rows, key=lambda x: -(x["excess_vs_spy"] if x["excess_vs_spy"] is not None else -1e9))
 
 
@@ -473,8 +505,14 @@ def build_health(root: Path, cfg, today: date, now: datetime | None = None) -> d
     slots = [slot_summary(root, s, today, now) for s in cfg.slots.values()]
     ctrl = next((s for s in cfg.slots.values() if s.role == CONTROL_ROLE), None)
     control = None
-    for s in slots:
+    try:
+        rates = after_tax.load_rates()
+    except Exception:  # noqa: BLE001 - a bad rates file shows "—" in the after-tax columns, never breaks the page
+        rates = None
+    for s, slot in zip(slots, cfg.slots.values(), strict=True):
         attach_adjustments(root, s)
+        if not s.get("lab") and not s.get("not_started"):
+            attach_after_tax(root, s, slot, rates)
     if ctrl is not None:
         ceq = equity_series(root, ctrl)
         for s, slot in zip(slots, cfg.slots.values(), strict=True):
@@ -606,18 +644,19 @@ def render_weekly(root: Path, cfg, health: dict, today: date) -> str:
     L += ["", "## Which strategy is doing best?", ""]
     L += what_it_means(rows)
     if rows:
-        L += ["", "| # | Strategy | Where | Since | Return | S&P 500 same days | vs S&P 500 | vs control | "
-                  "Worst drop |",
-              "|---:|---|---|---|---:|---:|---:|---:|---:|"]
+        L += ["", "| # | Strategy | Where | Since | Return | After tax (if sold today) | S&P 500 same days | "
+                  "vs S&P 500 | vs S&P 500 after tax | vs control | Worst drop |",
+              "|---:|---|---|---|---:|---:|---:|---:|---:|---:|---:|"]
         for i, r in enumerate(rows, 1):
             L.append(f"| {i} | `{r['name']}` | {r['where']} | {r['start']} | {_pct(r['return'])} | "
-                     f"{_pct(r.get('spy_return'))} | {_pct(r.get('excess_vs_spy'))} | {_pct(r.get('vs_control'))} | "
-                     f"{_pct(r.get('max_drawdown'))} |")
+                     f"{_dash(r.get('after_tax_return'))} | {_pct(r.get('spy_return'))} | "
+                     f"{_pct(r.get('excess_vs_spy'))} | {_dash(r.get('after_tax_vs_spy'))} | "
+                     f"{_pct(r.get('vs_control'))} | {_pct(r.get('max_drawdown'))} |")
         L += ["", "_Paper accounts use real broker fills (no dividends paid in paper; SPY is price-only there). "
                   "\"vs control\" = the account's return minus the buy-and-hold SPY control account's return over "
                   "the same days, so both carry the same paper fills and missing dividends (n/a for virtual "
                   "strategies). Virtual strategies are simulated at the next day's opening price with costs, "
-                  "dividends included, SPY on the same basis._", "", through_line(health)]
+                  "dividends included, SPY on the same basis._", "", TAX_NOTE, "", through_line(health)]
     L += [""] + render_control(health.get("control"))
     L += render_adjustments(health)
     L += expected_bands.render(health.get("bands"))
@@ -639,13 +678,15 @@ def render_weekly(root: Path, cfg, health: dict, today: date) -> str:
           f"{v.get('start') or 'n/a'}, data through {v.get('through') or 'n/a'}.", ""]
     vr = [r for r in v.get("rows", []) if r.get("kind") != "benchmark"]
     if vr:
-        L += ["| Strategy | Days | Return | S&P 500 | vs S&P 500 | Worst drop |", "|---|---:|---:|---:|---:|---:|"]
+        L += ["| Strategy | Days | Return | S&P 500 | vs S&P 500 | vs S&P 500 after tax | Worst drop |",
+              "|---|---:|---:|---:|---:|---:|---:|"]
         for r in vr:
             if r.get("error"):
-                L.append(f"| `{r['name']}` | | error (retries next run) | | | |")
+                L.append(f"| `{r['name']}` | | error (retries next run) | | | | |")
                 continue
             L.append(f"| `{r['name']}` | {r.get('days') or 0} | {_pct(r.get('return'))} | "
-                     f"{_pct(r.get('spy_return'))} | {_pct(r.get('excess_vs_spy'))} | {_pct(r.get('max_drawdown'))} |")
+                     f"{_pct(r.get('spy_return'))} | {_pct(r.get('excess_vs_spy'))} | "
+                     f"{_dash(r.get('after_tax_vs_spy'))} | {_pct(r.get('max_drawdown'))} |")
     else:
         L.append("(no virtual results yet)")
     if v.get("skipped"):

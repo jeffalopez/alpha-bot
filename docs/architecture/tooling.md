@@ -28,6 +28,7 @@ Versions are locked with hashes in `requirements.txt` (runtime) and `requirement
 | `.claude/settings.json` | `SessionStart` hook: runs `scripts/setup.sh` if hooks are off. |
 | `config/paper_slots.yml` | Slots 1–9 (strategy, params, account, keys, order policy; `vehicles` map unused on paper; slot2 = flagship SB-3 `superbot_growth` since Decision 2026-11-29, an ETF slot) and the virtual forward tests (FWD-AI-1/2, FWD-BENCH `bench_*`, FWD-LEAN `fwd_lean_sb3`: SB-3's spec with only `funds` changed, prereg `research/prereg/fwd_lean_2026-11.md`; FWD-TURN `fwd_turn_core`: the core with `core_turn`'s dynamic trend rule and frozen `turn_alphas`, prereg `research/prereg/fwd_turn_2026-11.md`). |
 | `config/budget.yml` | Optional-job priority list, costs, and the `research_run` switch. |
+| `config/tax_rates.yml` | Assumed tax rates for the after-tax measurement (`monitor/after_tax.py`): top 2026 federal 37% / 20% + 3.8% NIIT, no state, FIFO, losses credited. Assumptions, not advice. |
 | `config/expected_bands.json` | Expected-range bands per slot (built by `scripts/build_expected_bands.py`). |
 | `.github/workflows/paper-trade.yml` | Pre-open paper run per trading slot (one job each), the post-open leg, prewarm (dispatched at night by `cloud_dispatch`; no cron), virtual forward tests. |
 | `.github/workflows/daylab.yml` | Day-trade lab runs (slots 4, 7); essential, never budget-guarded. |

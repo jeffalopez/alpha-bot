@@ -172,6 +172,7 @@ order path goes through `ExecutionBroker`.
 | `execution/slots.py` | Parses `config/paper_slots.yml`. |
 | `execution/vehicles.py` | Signal → traded symbol map (go-live only). |
 | `execution/virtual.py` | Virtual forward tests on live data. |
+| `execution/tlh_swap.py` | FWD-TLH tax-loss-harvesting swap adapter (virtual only). |
 | `execution/daylab.py` | Day-trade labs (slots 4, 7). |
 
 **Monitoring (`monitor/`)**
@@ -193,6 +194,7 @@ order path goes through `ExecutionBroker`.
 | `monitor/combined.py` | Root `health.json` and the weekly digest over all slots. |
 | `monitor/bands.py` | Expected-range bands vs the bootstrap fan. |
 | `monitor/paper_adjust.py` | Paper-vs-live measurement (observation only). |
+| `monitor/after_tax.py` | After-tax value if sold today, per slot and vs SPY (observation only). |
 | `monitor/crosscheck.py` | LOG check: held symbols vs Yahoo. |
 | `monitor/bar_guard.py` | LOG check `daily_bar_23x5`: daily open vs trade tape, from 2026-12-07. |
 

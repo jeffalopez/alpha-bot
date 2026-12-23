@@ -325,10 +325,16 @@ def _entry_policy(d: dict, default: OrderPolicy) -> OrderPolicy:
                        int(p.get("max_retries", default.max_retries)))
 
 
+def _record(fills: list[dict] | None, d: pd.Timestamp, o, price: float) -> None:
+    if fills is not None and o.qty > 0:
+        fills.append({"date": str(pd.Timestamp(d).date()), "symbol": o.symbol,
+                      "side": "sell" if o.side is Side.SELL else "buy", "qty": float(o.qty), "price": float(price)})
+
+
 def simulate_equity(start: dict, decisions: list[dict], bars: dict[str, pd.DataFrame], sessions: pd.DatetimeIndex,
                     rcfg: RebalanceConfig, slippage_bps: float = 5.0,
                     policy: OrderPolicy | None = None, vehicles: dict[str, str] | None = None,
-                    postopen: bool | None = None) -> pd.Series:
+                    postopen: bool | None = None, fills: list[dict] | None = None) -> pd.Series:
     """Simulated equity at each close in `sessions` (start session first).
 
     start = {"session", "cash", "positions_value": {sym: $}}; decisions = [{"fill_date", "weights",
@@ -336,7 +342,8 @@ def simulate_equity(start: dict, decisions: list[dict], bars: dict[str, pd.DataF
     bars = split-adjusted OHLC by symbol (session-date index). `policy` applies to decisions that don't log
     their own (None = market). `vehicles` maps signal-symbol decisions to traded symbols (see module doc).
     `postopen` None = each decision's own flag (decisions logged before the post-open pass existed have none: no
-    pass), True / False forces it.
+    pass), True / False forces it. `fills`: if a list is given, every simulated fill is appended to it as
+    {date, symbol, side, qty, price} (the after-tax ledger reads them; measurement only).
     """
     if vehicles:
         from alpha_bot.execution.vehicles import map_weights
@@ -391,6 +398,7 @@ def simulate_equity(start: dict, decisions: list[dict], bars: dict[str, pd.DataF
                         continue
                     cash += o.qty * fp if o.side is Side.SELL else -o.qty * fp
                     shares[o.symbol] = shares.get(o.symbol, 0.0) + o.signed_qty
+                    _record(fills, d, o, fp)
                 clipped = day.clipped                    # clipped buys: the post-open pass / the repair buys the rest
                 if clipped and po:
                     eq_post = cash + sum(q * ref.get(s, 0.0) for s, q in shares.items())
@@ -406,6 +414,7 @@ def simulate_equity(start: dict, decisions: list[dict], bars: dict[str, pd.DataF
                             continue
                         cash -= o.qty * fp
                         shares[o.symbol] = shares.get(o.symbol, 0.0) + o.qty
+                        _record(fills, d, o, fp)
                 if (unfilled or clipped) and left > 0:
                     retry = (w, pol, left - 1, po)
         elif todo is not None:
@@ -423,6 +432,7 @@ def simulate_equity(start: dict, decisions: list[dict], bars: dict[str, pd.DataF
                     else:
                         cash -= o.qty * o.est_price * (1 + slip)
                     shares[o.symbol] = shares.get(o.symbol, 0.0) + o.signed_qty
+                    _record(fills, d, o, o.est_price * (1 - slip if o.side is Side.SELL else 1 + slip))
                 clipped = day.clipped
                 if clipped and po:                       # post-open legs: market model, filled at the open
                     eq_post = cash + sum(q * px.get(s, 0.0) for s, q in shares.items())
@@ -432,6 +442,7 @@ def simulate_equity(start: dict, decisions: list[dict], bars: dict[str, pd.DataF
                     for o, _spec in post.legs:
                         cash -= o.qty * o.est_price * (1 + slip)
                         shares[o.symbol] = shares.get(o.symbol, 0.0) + o.qty
+                        _record(fills, d, o, o.est_price * (1 + slip))
                 if clipped and left > 0:
                     retry = (w, pol, left - 1, po)
         mark = sum(q * (close.at[d, s] if s in close and not math.isnan(close.at[d, s]) else 0.0)

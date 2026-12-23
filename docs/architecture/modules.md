@@ -190,7 +190,8 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `execution/report.py` | Daily report `reports/<slot>/YYYY-MM-DD.{md,json}`. |
 | `execution/slots.py` | Parses and validates `config/paper_slots.yml` (`Slot`, `VirtualSpec`, `SlotsConfig`); a virtual entry's `max_missing` (≤ 5% of its symbols) lets the runner proceed when that many symbols lack a bar (next-400: 8; top-100 ledgers: 5, since 2026-11-18). |
 | `execution/vehicles.py` | Pure signal → traded symbol map (`vehicles:` slot option, go-live only): validation, run-time fallback, transitions, `--vehicles-preview` text. |
-| `execution/virtual.py` | Virtual forward tests: strategies without an account, simulated on live data (the ledgers listed in `config/paper_slots.yml`: FWD-0 funds, SCV-1, C2, SB-2/SB-3, FWD-LEAN `fwd_lean_sb3` (SB-3 with `funds` = UPRO/TMF/UGL only, from 2026-12-31), FWD-TURN `fwd_turn_core` (core with the dynamic trend rule, from 2026-12-31), queue PASSes, FWD-AI-1/2, FWD-FED-1, slot5 `financing_gap`). |
+| `execution/virtual.py` | Virtual forward tests: strategies without an account, simulated on live data (the ledgers listed in `config/paper_slots.yml`: FWD-0 funds, SCV-1, C2, SB-2/SB-3, FWD-LEAN `fwd_lean_sb3` (SB-3 with `funds` = UPRO/TMF/UGL only, from 2026-12-31), FWD-TURN `fwd_turn_core` (core with the dynamic trend rule, from 2026-12-31), queue PASSes, FWD-AI-1/2, FWD-FED-1, slot5 `financing_gap`); each ledger's metrics also carry its after-tax return if sold at the last close (`monitor/after_tax.py`, from the simulator's own fills). |
+| `execution/tlh_swap.py` | FWD-TLH (`research/prereg/fwd_tlh_2026-12.md`): `strategy: tlh_swap`, a stateless virtual-only adapter that holds SPY and swaps the whole position into SCHX (and back) when it is ≥ 5% below cost, never re-buying a fund within 31 days of its loss sale; entry kind `tax_test` (not ranked). |
 | `execution/daylab.py` | Day-trade labs (slots 4 and 7): auction-only overnight sleeves, measured against real auctions. |
 
 **Monitoring (`monitor/`)**
@@ -212,6 +213,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research 
 | `monitor/combined.py` | Root `health.json` and weekly digest over all slots and the virtual leaderboard; LOG alerts from the Friday slot5 fund-closure watch. |
 | `monitor/bands.py` | Expected-range bands: where each slot's live metrics sit vs its pre-2023 bootstrap fan. |
 | `monitor/paper_adjust.py` | Paper-vs-live measurement for every slot (observation only): dividends, live fees, splits, auction expiries → `reports/paper_adjust/<slot>.json` (raw / `ca_adjusted` / `adjusted`); read by combined, bands. |
+| `monitor/after_tax.py` | After-tax measurement (observation only): FIFO tax lots from each slot's fills (`backtest/tax.py` ledger), short/long-term gains, wash sales on the same symbol, qualified vs ordinary dividends from the paper_adjust ledger, tax due if everything were sold today at flat assumed rates (`config/tax_rates.yml`); SPY bought and held on the same terms. Read by combined (weekly page columns "After tax (if sold today)" and "vs S&P 500 after tax"; "—" when not computable). |
 | `monitor/crosscheck.py` | LOG check `data_crosscheck`: held symbols vs Yahoo after the close (≤ 20 s), `reports/monitor/<slot>/crosscheck.csv`. |
 | `monitor/bar_guard.py` | LOG check `daily_bar_23x5` from 2026-12-07: daily open vs trade-tape open (SPY/QQQ/IWM/TLT + held, today and the previous session), `reports/monitor/<slot>/bar_guard.csv`. |
 
