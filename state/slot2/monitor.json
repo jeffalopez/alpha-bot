@@ -4,7 +4,7 @@
    "check": "fill_slippage",
    "clean_checks": 0,
    "clear_after": 1,
-   "consecutive": 35,
+   "consecutive": 36,
    "detail": "all-fill weighted shortfall +33.8 bps > 15 (n=114)",
    "evidence": {
     "fills": {
@@ -77,11 +77,6 @@
    },
    "first_seen": "2026-11-03",
    "history": [
-    {
-     "day": "2026-11-24",
-     "detail": "CLX buy -77.1 bps on 2026-11-05; CRL buy -159.3 bps on 2026-11-05; MRNA buy -356.2 bps on 2026-11-05; RBLX buy -318.7 bps on 2026-11-05; TSLA buy -662.1 bps on 2026-11-05",
-     "tier": "LOG"
-    },
     {
      "day": "2026-11-25",
      "detail": "CLX buy -77.1 bps on 2026-11-05; CRL buy -159.3 bps on 2026-11-05; MRNA buy -356.2 bps on 2026-11-05; RBLX buy -318.7 bps on 2026-11-05; TSLA buy -662.1 bps on 2026-11-05",
@@ -176,51 +171,23 @@
      "day": "2026-12-22",
      "detail": "all-fill weighted shortfall +33.8 bps > 15 (n=114)",
      "tier": "LOG"
+    },
+    {
+     "day": "2026-12-23",
+     "detail": "all-fill weighted shortfall +33.8 bps > 15 (n=114)",
+     "tier": "LOG"
     }
    ],
    "id": "fill_slippage",
-   "last_eval": "2026-12-22",
-   "last_seen": "2026-12-22",
-   "occurrences": 35,
-   "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy superbot_growth --today 2026-12-22 --no-broker --dry-run",
+   "last_eval": "2026-12-23",
+   "last_seen": "2026-12-23",
+   "occurrences": 36,
+   "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy superbot_growth --today 2026-12-23 --no-broker --dry-run",
    "self_heal": [],
    "status": "open",
    "suggested_cause": "Opening-auction fills worse than open + 5 bps, or day legs filling away from the open.",
    "tier": "LOG",
    "title": "Fill prices are worse than the backtest assumes"
-  },
-  "selftest_incomplete": {
-   "check": "selftest_incomplete",
-   "clean_checks": 0,
-   "clear_after": 1,
-   "consecutive": 2,
-   "detail": "the offline test suite did not finish (timeout, exit 124): no result, no hold",
-   "evidence": {
-    "run_ids": []
-   },
-   "first_seen": "2026-12-21",
-   "history": [
-    {
-     "day": "2026-12-21",
-     "detail": "the offline test suite did not finish (timeout, exit 124): no result, no hold",
-     "tier": "LOG"
-    },
-    {
-     "day": "2026-12-22",
-     "detail": "the offline test suite did not finish (timeout, exit 124): no result, no hold",
-     "tier": "LOG"
-    }
-   ],
-   "id": "selftest_incomplete",
-   "last_eval": "2026-12-22",
-   "last_seen": "2026-12-22",
-   "occurrences": 2,
-   "reproduce": ".venv/bin/pytest -q",
-   "self_heal": [],
-   "status": "open",
-   "suggested_cause": "The runner hit its time limit (a sleeping Mac, a hung test). No result: LOG only, never a hold. The release pipeline verified this code before it traded.",
-   "tier": "LOG",
-   "title": "The offline test suite did not finish (timeout)"
   }
  },
  "equity_backfill": [
@@ -625,9 +592,18 @@
     "selftest_incomplete"
    ],
    "tier": "LOG"
+  },
+  {
+   "classification": "ok",
+   "day": "2026-12-23",
+   "health": "yellow",
+   "open": [
+    "fill_slippage"
+   ],
+   "tier": "LOG"
   }
  ],
- "last_check": "2026-12-22T18:18:29-05:00",
- "last_session_checked": "2026-12-22",
+ "last_check": "2026-12-23T16:47:33-05:00",
+ "last_session_checked": "2026-12-23",
  "version": 1
 }
