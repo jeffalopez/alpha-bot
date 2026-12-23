@@ -64,7 +64,6 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
 - 2026-11-30: beat-SPY levers 2023–26 (fresh search, 9 sources): nothing new is A on return; liquid-only LETF legs (A/B) and dynamic-speed trend (B futures, C+ ours) → 2 forward-only twins, both registered 11-30 (FWD-TURN formula signs verified on the authors' WP) → [beat-spy-levers](research/topics/beat-spy-levers-2026-11.md).
 - 2026-11-29: scout (intraday): 23/5 from 12-06, auctions same (A); Alpaca daily bars skip Form T (A); 0DTE dampens (C); paper OPG partial → [intraday-literature](research/topics/intraday-literature.md#weekly-research-scout-2026-11-29-focus-day-trading--auctions--fill-realism).
 - 2026-11-24: FWD-EVENTS forward log from 12-01 (top-100 −8% dips CAR60; ≥ $1 bn IPOs: quiet-period CAR5, lockup avoid, fast entry), verdict 2028-11-30, power ≲ 35% → [prereg](research/prereg/fwd_events_2026-11.md).
-- 2026-11-22: INTL-R, exam books frozen on 12 untested markets (8 country ETFs 2000–22, 4 French regions 1993–22, 36 rows): core ✅ Sharpe and DD 12/12; growth ✅ 11/12, 12/12; B1 MIXED (DD 12/12, Sharpe 4/12) → B1 scales at half speed → [intl_robustness](research/results/intl_robustness_2026-11.md) (B).
 
 ## Current conclusions
 

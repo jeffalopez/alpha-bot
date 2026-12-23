@@ -22,6 +22,15 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 
 ## 📌 Decisions made
 
+- 2026-12-22: **After-tax measurement** (goal is after tax): `monitor/after_tax.py` (lots from each slot's own fills
+  via `backtest/tax.py`, FIFO as Alpaca; short/long-term, wash sales, collectible GLD/IAU, 60/40 DBC; value if
+  sold today) with assumed rates in `config/tax_rates.yml` (37/20% + 3.8% NIIT, no state: assumptions, not
+  advice); the weekly page gains "after tax" and "vs S&P 500 after tax" columns. 12-21 standings: every gap ≈ 0.6×
+  pre-tax (all short-term in a falling market); turnover is the real signal (growth ~8×/yr, labs ~115×, B1/core
+  3-4×). **FWD-TLH** forward test (`fwd_tlh_spy` SPY↔SCHX at −5%, 31-day wash rule, vs `fwd_tlh_spy_plain`), prereg
+  research/prereg/fwd_tlh_2026-12.md, starts 12-31. Go-live reading in research/topics/after-tax-2026-12.md: an
+  IRA first; growth books and labs never in a taxable account.
+
 - 2026-12-22: **New forward test FWD-MF** (`fwd_mf_sb3`, starts 2026-12-31 with FWD-LEAN / FWD-TURN): SB-3 with a 20%
   managed-futures sleeve (DBMF) in its unlevered base, so the same 20% vol target can lever a less correlated base.
   Trend premium grade A (Hurst-Ooi-Pedersen 2017, read in full), diversification B. Prereg
@@ -173,10 +182,6 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
   merged with 2 ruff errors and 4 failing tests. Fixed: the lint lines; test_precheck / test_research_runner now allow
   only the guard's read-only `ACCOUNT_ACTIONS_TOKEN` (placement enforced by test_security), no broker key. Suite green.
   Rule reminder for every session: ruff + full pytest before merging any PR to main (CLAUDE.md §7).
-
-- 2026-12-13: Jeff approved: cloud routines open and merge their own PR to `main` when it changes only docs/research
-  files and GitHub reports it clean (CLAUDE.md §7). Scout #2 merged as PR #47. Jeff is widening the cloud environment's
-  network access so scouts can read paper sites (lehigh.edu, dspace.mit.edu were blocked).
 
 Newest first, one line each; the full text is behind each [full] link. 2026-11-01 decisions: rolled to [Nov 2026][h11] on 2026-11-14.
 

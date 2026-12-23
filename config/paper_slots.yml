@@ -378,6 +378,20 @@ virtual:
       symbols: [SPY, EFA, IEF, TLT, GLD, DBC, BIL, AVUV, DBMF, UPRO, EFO, TYD, TMF, UGL]
       lookback: 1400
       start: "2026-12-31"
+    # FWD-TLH (research/prereg/fwd_tlh_2026-12.md, registered 2026-12-22 before this entry): tax-loss harvesting
+    # SPY<->SCHX vs plain SPY, measured after tax (monitor/after_tax.py); a tax_test, never ranked
+    fwd_tlh_spy:
+      strategy: tlh_swap
+      params: {start: "2026-12-31", primary: SPY, alternate: SCHX, threshold: 0.05, wash_days: 31}
+      symbols: [SPY, SCHX]
+      lookback: 800
+      start: "2026-12-31"
+    fwd_tlh_spy_plain:
+      strategy: fixed_weights
+      params: {weights: {SPY: 1.0}, rebalance: never}
+      symbols: [SPY]
+      lookback: 30
+      start: "2026-12-31"
     b1_shy:                          # research queue b1-shy-riskoff (PASS 2026-11-02, grade B-): B1 with its risk-off share in SHY, not BIL
       strategy: spy_voltarget          # forward check only; slot1's live B1 (BIL) is unchanged
       params: {cash_symbol: SHY}

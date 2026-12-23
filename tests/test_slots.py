@@ -37,6 +37,7 @@ from alpha_bot.execution.slots import (
     slot_keys,
     slot_settings,
 )
+from alpha_bot.execution.tlh_swap import TLH_SWAP
 from alpha_bot.execution.virtual import (
     FIXED_WEIGHTS,
     load_ledger,
@@ -124,7 +125,8 @@ def test_committed_config_parses_and_matches_the_plan():
                                  "core_growth", "b1_gold", "sb2_core_gold", "sb3_superbot", "b1_shy",
                                  "core_tranche", "top100_capweight", "ai_tilt_top100", "next400_capweight",
                                  "ai_tilt_next400", "ai_tilt_top100_h3", "ai_q5_top100", "ai_q1_top100",
-                                 "fed_b1_control", "fed_dial_b1", "fwd_lean_sb3", "fwd_turn_core", "fwd_mf_sb3"} \
+                                 "fed_b1_control", "fed_dial_b1", "fwd_lean_sb3", "fwd_turn_core", "fwd_mf_sb3",
+                                 "fwd_tlh_spy", "fwd_tlh_spy_plain"} \
         | fwd0 | set(BENCH_FWD)
     for n in fwd0:                                    # FWD-0: buy-and-hold real funds, forward from the merge only
         assert v.strategies[n].strategy == "fixed_weights" and v.strategies[n].start == date(2026, 10, 30)
@@ -158,9 +160,10 @@ def test_committed_config_parses_and_matches_the_plan():
     assert v.strategies["fwd_lean_sb3"].start == date(2026, 12, 31)   # FWD-LEAN (tests/test_fwd_lean.py)
     assert v.strategies["fwd_turn_core"].start == date(2026, 12, 31)  # FWD-TURN (tests/test_fwd_turn.py)
     assert v.strategies["fwd_mf_sb3"].start == date(2026, 12, 31)     # FWD-MF (tests/test_fwd_mf.py)
+    assert {v.strategies[n].start for n in ("fwd_tlh_spy", "fwd_tlh_spy_plain")} == {date(2026, 12, 31)}  # FWD-TLH
     assert all(v.strategies[n].start is None
                for n in set(v.strategies) - fwd0 - new_fwd - fwd_ai - fwd_ai2 - fwd_fed - set(BENCH_FWD)
-               - {"fwd_lean_sb3", "fwd_turn_core", "fwd_mf_sb3"})  # old
+               - {"fwd_lean_sb3", "fwd_turn_core", "fwd_mf_sb3", "fwd_tlh_spy", "fwd_tlh_spy_plain"})  # old
     assert v.financing_gap.funds == ["UPRO", "EFO", "TYD", "TMF", "UGL"] and v.financing_gap.cash_symbol == "BIL"
     assert v.financing_gap.start == date(2026, 10, 30) and "fwd0_aqmix" in v.skipped
     assert v.strategies["spy_carver"].params["fdm"] == pytest.approx(1.131574531594665)   # the frozen R3-1 FDM
@@ -179,9 +182,11 @@ def test_every_configured_strategy_is_registered_and_params_are_accepted():
     for v in cfg.virtual.strategies.values():                 # virtual-only buy-and-hold: validated by its adapter
         if v.strategy == FIXED_WEIGHTS:
             assert make_adapter(v, LiveConfig(strategy=v.strategy)).weights == v.params["weights"]
+        if v.strategy == TLH_SWAP:                            # FWD-TLH: a virtual-only adapter (tests/test_tlh_swap.py)
+            assert make_adapter(v, LiveConfig(strategy=v.strategy)).kind == "tlh"
     for name, params in [(s.strategy, s.params) for s in cfg.trading_slots().values()] + \
                         [(v.strategy, v.params) for v in cfg.virtual.strategies.values()
-                         if v.strategy != FIXED_WEIGHTS]:
+                         if v.strategy not in (FIXED_WEIGHTS, TLH_SWAP)]:
         ad = load_live_strategy(name, params, LiveConfig(strategy=name))     # what the live engine loads
         if ad.kind == "bar":                     # bar strategies (buy_and_hold): params are constructor args
             for k, val in params.items():
