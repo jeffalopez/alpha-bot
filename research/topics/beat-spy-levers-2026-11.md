@@ -1,6 +1,6 @@
 # Beat-SPY levers for the leading books (SB-3 / R7-1 growth, R4-1 core, B1), 2023–2026 evidence
 
-*Last reviewed:* 2026-12-20 (§5 item 1: Wang-Yan read, B; tested, ❌) · 2026-12-13 (scout #2, §5: downside vol, stop-loss, SMA leverage; all C) · 2026-11-30 (GHM formula check added the same day) · *Re-verify by:* 2027-05-30 (LETF financing, trend-index record, gold); 2027-11-30 rest ·
+*Last reviewed:* 2026-12-22 (§6: forward-bench screen, FWD-MF registered) · 2026-12-20 (§5 item 1: Wang-Yan read, B; tested, ❌) · 2026-12-13 (scout #2, §5: downside vol, stop-loss, SMA leverage; all C) · 2026-11-30 (GHM formula check added the same day) · *Re-verify by:* 2027-05-30 (LETF financing, trend-index record, gold); 2027-11-30 rest ·
 *Grade summary:* nothing new is grade A on return. **B:** institutional rebalancing price pressure (Harvey-Mazzoleni-
 Melone 2026 WP), dynamic-speed trend (Goulding-Harvey-Mazzoleni JFE 2023 / FAJ 2023, long-short futures), all-equity
 international (Anarkulova-Cederburg-O'Doherty 2024), conditional vol-managed multifactor (DeMiguel et al. JF 2024,
@@ -281,6 +281,46 @@ Sources (search results, not opened): [Wang & Yan, JBF 2021 (RePEc)](https://ide
 [QuantConnect replication](https://www.quantconnect.com/research/15351/leveraged-etfs-with-systematic-risk-management/) ·
 [cryptobriefing on 18f-4](https://cryptobriefing.com/sec-caps-leveraged-etfs-2x-limit/) ·
 [Harriman House book page](https://www.harriman-house.com/authors/robert-carver/the-art-and-science-of-trading/9781804094792)
+
+## 6. Forward-bench widening 2026-12-22 (candidate screen; one accepted: FWD-MF)
+
+**Researched:** 2026-12-22. RESEARCH.md, this file, `research/QUEUE.md`, `docs/BACKLOG_LATER.md`, the results files
+named below and `research/trials.csv` were read first; **fresh reading** only for the trend-following primary sources
+(HOP full text; CFM abstract). Bar applied: grade A/B, in scope, a causal story, ≤ 3 free params at literature
+defaults, not tested or running, and a path to the goal. Nothing below used data dated 2023-01-01 or later.
+
+**Accepted: FWD-MF** → [prereg](../prereg/fwd_mf_2026-12.md), virtual `fwd_mf_sb3` (`superbot_growth_mf`): SB-3 with
+80% SB-3 base + 20% DBMF (drifting, C2 mechanics) inside the unchanged growth engine. Evidence: trend premium **A**
+(Hurst-Ooi-Pedersen, *JPM* 2017, full text read: 67 markets 1880–2016, positive every decade, 1880–1984 out of sample
+vs MOP 2012, net of simulated costs and 2/20 fees; Lempérière et al. 2014, CFM, since 1800, t ≈ 10, independent);
+diversification of a 20% allocation **B** (HOP Exh. 6–7: positive in 8 of the 10 worst 60/40 drawdowns; 20% cut vol
+and max DD and raised return; simulated, one source; fails in sudden crashes). New for SB-3 because its own trend
+sleeve can't be short; inside the leverage engine a low-correlation sleeve buys more leverage at 20% vol (the path to
+the goal). DEV sanity (not evidence, [results](../results/fwd_mf_sanity_2026-12.md)): implementation checks ✅; the
+whole DEV gain is 2022, the twin trails SB-3 by 3–5 pp/yr in 2019–21. Power ≤ 30% at a plausible IR.
+
+**Rejected (one line each):**
+- *Managed futures alone or as a plain capital split* (vs `fwd0_kmlm`): already running (`fwd0_dbmf`, `fwd0_kmlm`,
+  `fwd0_rsst`); an 80/20 split of SB-3 and a fund is a near-linear mix of existing ledgers, no new information.
+- *Managed futures in the unlevered core (SB-2 style):* no path to the goal (an unlevered diversified book trails SPY in
+  bulls; D8: diversifier sleeves = de-risking).
+- *Defensive-sector / minimum-volatility tilt with trend overlay:* tested and failed: LV-1 ❌ (2020 DD as deep as
+  SPY's), C1 (USMV in a factor blend + B1 overlay: ρ 0.97 with B1, SPA p = 1.00); sector RS rotation ❌; low-vol is a
+  beta effect, long-only it trails in bulls.
+- *Dual / absolute momentum variants:* GEM runs (`bench_gem_dual_mom`, SPA ❌); absolute momentum on SPY/multi-asset
+  is B1/R3-1/R3-2/trend-def-12m/Faber/C3/GTAA-5 (duplicate); Keller VAA/DAA/PAA-type rules are SSRN in-sample (C).
+- *FWD-SBG (Devanathan-Tzikas-Boyd 50/30/20 SPY/AGG/GLD with vol control, backlog 2026-12-13):* return claim C
+  (in-sample, tuned on a window that overlaps our holdout); the 7%-vol spec has no path to SPY's return; the stock/
+  bond/gold + vol profile already runs as R4-1 core, SB-2 and C2 `b1_gold`. Stays in the backlog as a benchmark idea.
+- *B1 allowed to lever above 1× in calm markets:* the return path rests on a vol-timing Sharpe gain that is not
+  reliable out of sample (Cederburg et al., conclusion 8, A); B1 de-risks late (bear DD 0.85×, C), worse when levered
+  into a calm-period crash; R7-1/SB-3 already lever a better-diversified base.
+- *Factor (style) momentum:* queued as a PRE_DEV backtest (`factor-mom-styles`, draft prereg ready); a forward ledger
+  would skip its own pre-registered test.
+
+Sources: [Hurst, Ooi, Pedersen 2017 (Yale-hosted PDF)](https://fairmodel.econ.yale.edu/ec439/hurst.pdf) (full text;
+exhibit tables are images, numbers not extracted) · [AQR page](https://www.aqr.com/insights/research/journal-article/a-century-of-evidence-on-trend-following-investing) ·
+[Lempérière et al. 2014, arXiv 1404.3274](https://arxiv.org/abs/1404.3274) (abstract).
 
 ## Sources (read this session unless marked)
 
