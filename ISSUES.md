@@ -22,6 +22,13 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 
 ## 📌 Decisions made
 
+- 2026-12-22: **Repo made public (Jeff)** to end the Actions billing block: public repos' GitHub-hosted minutes are
+  free. Checked before: no secret in any commit on any branch (key-shaped strings and the actual key values); Jeff
+  accepted that his two email addresses (commit author, SEC/EDGAR user agent) and paper account numbers become
+  visible. A release.yml dispatch started normally right after (the gate's block detection resumes dispatching by
+  itself). Follow-ups: `ops/budget.py` still rations a 2,000-minute cap that no longer binds: let the optional
+  jobs (thorough tests, intraday check) run; Actions logs are public now (secrets are masked; keep it that way).
+
 - 2026-12-22: **Same-morning top-up pass** (largest recurring avoidable cost found, 12-20 attribution). When the
   post-open pass clipped its buys or left its own sells open, its record becomes `topup_due` (open) with
   `topup_after` = start + 15 min (inside the window only); one more pass then BUYS ONLY, toward the same target at
@@ -170,13 +177,6 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
   weekly review → Sun 13:30 PT, weekly scout → Sun 14:30 PT (CRON_TZ=America/Los_Angeles): after the reset all year
   (reset is fixed in UTC: 12:00 PST / 13:00 PDT). Claude's temporary Mac copies deleted; Mac-free. Trading-start
   helpers stay on (GitHub crons fire 10–17 h late).
-
-- 2026-12-13: Weekly review (catch-up for 12-11, research/reviews/weekly_2026-12-11.md). Fixed 3 ops bugs: (1) a 01:12 ET
-  "outside the OPG window" no-op from a 17 h-late GitHub cron counted as evidence, so Fri 12-11 went untraded (no twin
-  decision that day); (2) a pre-close monitor health file counted as "monitor ran", so nothing was evaluated after
-  close 12-08..12-11; (3) same-day SIP `end` → 403 silenced the bar guard/cross-check (`bulk.sip_end_param`).
-- 2026-12-13: Weekly research scout (catch-up; risk/allocation): no closure hits our LETFs (A); stock/bond/gold vol control
-  cuts DD (B), return edge C; FWD-SBG proposed in docs/BACKLOG_LATER.md → research/topics/leverage-costs-taxes.md.
 
 Newest first, one line each; the full text is behind each [full] link. 2026-11-01 decisions: rolled to [Nov 2026][h11] on 2026-11-14.
 
