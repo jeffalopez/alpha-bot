@@ -4,7 +4,7 @@
    "check": "fill_slippage",
    "clean_checks": 0,
    "clear_after": 1,
-   "consecutive": 37,
+   "consecutive": 38,
    "detail": "HIMS buy -61.6 bps on 2026-12-07",
    "evidence": {
     "fills": {
@@ -29,11 +29,6 @@
    },
    "first_seen": "2026-11-03",
    "history": [
-    {
-     "day": "2026-11-26",
-     "detail": "ADSK buy -243.8 bps on 2026-11-03; DASH buy -160.8 bps on 2026-11-03; DKNG buy -110.0 bps on 2026-11-03; ETSY buy -148.7 bps on 2026-11-03; EXPE buy -195.8 bps on 2026-11-03; PINS buy -90.0 bps on 2026-11-03; TOST buy +195.4 bps on 2026-11-03; WSM buy -111.5 bps on 2026-11-03; WSM buy +214.5 bps on 2026-11-03",
-     "tier": "LOG"
-    },
     {
      "day": "2026-11-27",
      "detail": "ADSK buy -243.8 bps on 2026-11-03; DASH buy -160.8 bps on 2026-11-03; DKNG buy -110.0 bps on 2026-11-03; ETSY buy -148.7 bps on 2026-11-03; EXPE buy -195.8 bps on 2026-11-03; PINS buy -90.0 bps on 2026-11-03; TOST buy +195.4 bps on 2026-11-03; WSM buy -111.5 bps on 2026-11-03; WSM buy +214.5 bps on 2026-11-03",
@@ -128,51 +123,23 @@
      "day": "2026-12-22",
      "detail": "HIMS buy -61.6 bps on 2026-12-07",
      "tier": "LOG"
+    },
+    {
+     "day": "2026-12-23",
+     "detail": "HIMS buy -61.6 bps on 2026-12-07",
+     "tier": "LOG"
     }
    ],
    "id": "fill_slippage",
-   "last_eval": "2026-12-22",
-   "last_seen": "2026-12-22",
-   "occurrences": 37,
-   "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy quality_core --today 2026-12-22 --no-broker --dry-run",
+   "last_eval": "2026-12-23",
+   "last_seen": "2026-12-23",
+   "occurrences": 38,
+   "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy quality_core --today 2026-12-23 --no-broker --dry-run",
    "self_heal": [],
    "status": "open",
    "suggested_cause": "Opening-auction fills worse than open + 5 bps, or day legs filling away from the open.",
    "tier": "LOG",
    "title": "Fill prices are worse than the backtest assumes"
-  },
-  "selftest_incomplete": {
-   "check": "selftest_incomplete",
-   "clean_checks": 0,
-   "clear_after": 1,
-   "consecutive": 2,
-   "detail": "the offline test suite did not finish (timeout, exit 124): no result, no hold",
-   "evidence": {
-    "run_ids": []
-   },
-   "first_seen": "2026-12-21",
-   "history": [
-    {
-     "day": "2026-12-21",
-     "detail": "the offline test suite did not finish (timeout, exit 124): no result, no hold",
-     "tier": "LOG"
-    },
-    {
-     "day": "2026-12-22",
-     "detail": "the offline test suite did not finish (timeout, exit 124): no result, no hold",
-     "tier": "LOG"
-    }
-   ],
-   "id": "selftest_incomplete",
-   "last_eval": "2026-12-22",
-   "last_seen": "2026-12-22",
-   "occurrences": 2,
-   "reproduce": ".venv/bin/pytest -q",
-   "self_heal": [],
-   "status": "open",
-   "suggested_cause": "The runner hit its time limit (a sleeping Mac, a hung test). No result: LOG only, never a hold. The release pipeline verified this code before it traded.",
-   "tier": "LOG",
-   "title": "The offline test suite did not finish (timeout)"
   }
  },
  "equity_backfill": [
@@ -559,9 +526,18 @@
     "selftest_incomplete"
    ],
    "tier": "LOG"
+  },
+  {
+   "classification": "ok",
+   "day": "2026-12-23",
+   "health": "yellow",
+   "open": [
+    "fill_slippage"
+   ],
+   "tier": "LOG"
   }
  ],
- "last_check": "2026-12-22T18:19:13-05:00",
- "last_session_checked": "2026-12-22",
+ "last_check": "2026-12-23T16:47:42-05:00",
+ "last_session_checked": "2026-12-23",
  "version": 1
 }
