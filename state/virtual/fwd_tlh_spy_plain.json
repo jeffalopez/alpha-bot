@@ -1,0 +1,24 @@
+{
+ "decisions": [],
+ "initial_equity": 100000.0,
+ "inputs": [],
+ "last_decision_date": null,
+ "last_target": null,
+ "lookback": 30,
+ "name": "fwd_tlh_spy_plain",
+ "params": {
+  "rebalance": "never",
+  "weights": {
+   "SPY": 1.0
+  }
+ },
+ "slippage_bps": 5.0,
+ "start": "2026-12-31",
+ "strategy": "fixed_weights",
+ "symbols": [
+  "SPY"
+ ],
+ "through": "2026-12-22",
+ "version": 1,
+ "waiting": null
+}

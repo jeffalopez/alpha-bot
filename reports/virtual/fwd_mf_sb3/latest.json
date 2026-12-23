@@ -1,0 +1,18 @@
+{
+ "generated_at": "2026-12-23T08:09:03-05:00",
+ "kind": "strategy",
+ "last_decision_date": null,
+ "last_target": null,
+ "metrics": {
+  "days": 0,
+  "equity": null,
+  "first": null,
+  "last": null
+ },
+ "name": "fwd_mf_sb3",
+ "start": "2026-12-31",
+ "strategy": "superbot_growth_mf",
+ "through": "2026-12-22",
+ "trades": 0,
+ "waiting": null
+}

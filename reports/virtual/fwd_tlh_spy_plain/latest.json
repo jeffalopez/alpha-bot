@@ -1,0 +1,18 @@
+{
+ "generated_at": "2026-12-23T08:09:03-05:00",
+ "kind": "benchmark",
+ "last_decision_date": null,
+ "last_target": null,
+ "metrics": {
+  "days": 0,
+  "equity": null,
+  "first": null,
+  "last": null
+ },
+ "name": "fwd_tlh_spy_plain",
+ "start": "2026-12-31",
+ "strategy": "fixed_weights",
+ "through": "2026-12-22",
+ "trades": 0,
+ "waiting": null
+}
