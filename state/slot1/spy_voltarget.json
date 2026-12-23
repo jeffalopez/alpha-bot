@@ -114,6 +114,7 @@
     "max_retries": 3,
     "mode": "collar"
    },
+   "postopen": true,
    "reason": "rebalance_day",
    "trade": true,
    "weights": {
@@ -163,19 +164,28 @@
  },
  "last_completed": "2026-12-23",
  "last_target": {
-  "bp_clipped": true,
+  "bp_clipped": false,
   "complete": false,
   "decision_date": "2026-12-22",
   "fill_date": "2026-12-23",
   "partial_repairs": 0,
   "postopen": {
+   "at": "2026-12-23T09:44:32-05:00",
+   "budget": 15339.3976,
+   "clipped": false,
+   "orders": [
+    "ab-20261223-slot1-448013-SPY-bp"
+   ],
+   "round": 1,
    "sells": [
     "BIL"
    ],
-   "status": "due",
+   "skipped": [],
+   "status": "submitted",
    "symbols": [
     "SPY"
-   ]
+   ],
+   "why": null
   },
   "reason": "rebalance_day",
   "repair_attempts": 0,
@@ -217,12 +227,26 @@
     "symbol": "BIL",
     "tif": "opg"
    },
+   "ab-20261223-slot1-448013-SPY-bp": {
+    "current_price": 731.01,
+    "leg": "p",
+    "limit_price": 743.27,
+    "order_type": "limit",
+    "pass": "postopen",
+    "price_ref": "mid",
+    "prior_close": 728.7,
+    "qty": 19.839053,
+    "side": "buy",
+    "symbol": "SPY",
+    "tif": "day"
+   },
    "ab-20261223-slot1-448013-SPY-bw": {
     "leg": "w",
     "limit_price": 743.27,
     "order_type": "limit",
     "qty": 1.0,
     "side": "buy",
+    "superseded_by": "ab-20261223-slot1-448013-SPY-bp",
     "symbol": "SPY",
     "tif": "opg"
    }
