@@ -1,51 +1,18 @@
 {
  "alerts": {
-  "selftest_incomplete": {
-   "check": "selftest_incomplete",
-   "clean_checks": 0,
-   "clear_after": 1,
-   "consecutive": 2,
-   "detail": "the offline test suite did not finish (timeout, exit 124): no result, no hold",
-   "evidence": {
-    "run_ids": []
-   },
-   "first_seen": "2026-12-21",
-   "history": [
-    {
-     "day": "2026-12-21",
-     "detail": "the offline test suite did not finish (timeout, exit 124): no result, no hold",
-     "tier": "LOG"
-    },
-    {
-     "day": "2026-12-22",
-     "detail": "the offline test suite did not finish (timeout, exit 124): no result, no hold",
-     "tier": "LOG"
-    }
-   ],
-   "id": "selftest_incomplete",
-   "last_eval": "2026-12-22",
-   "last_seen": "2026-12-22",
-   "occurrences": 2,
-   "reproduce": ".venv/bin/pytest -q",
-   "self_heal": [],
-   "status": "open",
-   "suggested_cause": "The runner hit its time limit (a sleeping Mac, a hung test). No result: LOG only, never a hold. The release pipeline verified this code before it traded.",
-   "tier": "LOG",
-   "title": "The offline test suite did not finish (timeout)"
-  },
   "tracking_gap": {
    "check": "tracking_gap",
    "clean_checks": 0,
    "clear_after": 1,
-   "consecutive": 16,
-   "detail": "tracking error 2.24%/yr > 2% over 35 days",
+   "consecutive": 17,
+   "detail": "tracking error 2.21%/yr > 2% over 36 days",
    "evidence": {
     "tracking": {
-     "as_of_report": "2026-12-22",
-     "cumulative_gap": -0.002342491181106632,
-     "days": 35,
-     "gap_change_window": -0.00018318663205973973,
-     "te_annualized": 0.02240068614582756
+     "as_of_report": "2026-12-23",
+     "cumulative_gap": -0.0023370354424266937,
+     "days": 36,
+     "gap_change_window": -0.00019149225013959104,
+     "te_annualized": 0.02207921077217445
     }
    },
    "first_seen": "2026-12-02",
@@ -129,12 +96,17 @@
      "day": "2026-12-22",
      "detail": "tracking error 2.24%/yr > 2% over 35 days",
      "tier": "LOG"
+    },
+    {
+     "day": "2026-12-23",
+     "detail": "tracking error 2.21%/yr > 2% over 36 days",
+     "tier": "LOG"
     }
    ],
    "id": "tracking_gap",
-   "last_eval": "2026-12-22",
-   "last_seen": "2026-12-22",
-   "occurrences": 16,
+   "last_eval": "2026-12-23",
+   "last_seen": "2026-12-23",
+   "occurrences": 17,
    "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.execution.live --strategy core_growth --symbols SPY,EFA,IEF,TLT,GLD,DBC,BIL,UPRO,EFO,TYD,TMF,UGL --dry-run --state-dir /tmp/ab-state --report-dir /tmp/ab-reports   # after: cp -r <paper-reports>/state/paper /tmp/ab-state",
    "self_heal": [],
    "status": "open",
@@ -499,9 +471,18 @@
     "tracking_gap"
    ],
    "tier": "LOG"
+  },
+  {
+   "classification": "ok",
+   "day": "2026-12-23",
+   "health": "yellow",
+   "open": [
+    "tracking_gap"
+   ],
+   "tier": "LOG"
   }
  ],
- "last_check": "2026-12-22T18:19:34-05:00",
- "last_session_checked": "2026-12-22",
+ "last_check": "2026-12-23T16:47:51-05:00",
+ "last_session_checked": "2026-12-23",
  "version": 1
 }
