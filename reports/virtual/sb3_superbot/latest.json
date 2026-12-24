@@ -1,47 +1,47 @@
 {
- "generated_at": "2026-12-23T08:09:02-05:00",
+ "generated_at": "2026-12-24T08:08:16-05:00",
  "kind": "strategy",
- "last_decision_date": "2026-12-22",
+ "last_decision_date": "2026-12-23",
  "last_target": {
-  "decision_date": "2026-12-22",
-  "fill_date": "2026-12-23",
+  "decision_date": "2026-12-23",
+  "fill_date": "2026-12-24",
   "weights": {
-   "AVUV": 0.10419524039815689,
-   "BIL": 0.1718133307986358,
-   "DBC": 0.0731029293473636,
-   "GLD": 0.338302778261373,
-   "SPY": 0.3125857211944707
+   "AVUV": 0.1127029063850826,
+   "BIL": 0.1371648588745482,
+   "DBC": 0.07284598094263474,
+   "GLD": 0.3391775346424866,
+   "SPY": 0.33810871915524776
   }
  },
  "metrics": {
-  "after_tax_return": -0.05789308325081034,
-  "after_tax_vs_spy": -0.03859095649510849,
-  "days": 36,
-  "equity": 90578.63184215681,
-  "excess_vs_spy": -0.061608737734340946,
+  "after_tax_return": -0.05599291380942127,
+  "after_tax_vs_spy": -0.04120195185737286,
+  "days": 37,
+  "equity": 90907.87284794629,
+  "excess_vs_spy": -0.06593653849342829,
   "first": "2026-10-30",
-  "last": "2026-12-22",
+  "last": "2026-12-23",
   "max_drawdown": -0.1502209362678263,
-  "return": -0.09421368157843191,
-  "sharpe": -2.372444487854257,
-  "spy_after_tax_return": -0.01930212675570185,
+  "return": -0.09092127152053708,
+  "sharpe": -2.246066159742787,
+  "spy_after_tax_return": -0.014790961952048409,
   "spy_max_drawdown": -0.10203841323006069,
-  "spy_return": -0.03260494384409096,
+  "spy_return": -0.024984733027108796,
   "tax": {
-   "due": -3632.06,
+   "due": -3492.84,
    "method": "FIFO",
    "realized_lt": -867.59,
-   "realized_st": -4459.91,
-   "sales": 68,
-   "unrealized": -4093.87,
-   "wash_disallowed": 2093.36
+   "realized_st": -4431.67,
+   "sales": 71,
+   "unrealized": -3792.87,
+   "wash_disallowed": 2113.37
   },
-  "vol_annualized": 0.27593207085376653
+  "vol_annualized": 0.2725584681265955
  },
  "name": "sb3_superbot",
  "start": "2026-10-30",
  "strategy": "superbot_growth",
- "through": "2026-12-22",
- "trades": 11,
+ "through": "2026-12-23",
+ "trades": 12,
  "waiting": null
 }

@@ -1,46 +1,46 @@
 {
- "generated_at": "2026-12-23T08:09:01-05:00",
+ "generated_at": "2026-12-24T08:08:16-05:00",
  "kind": "strategy",
- "last_decision_date": "2026-12-22",
+ "last_decision_date": "2026-12-23",
  "last_target": {
-  "decision_date": "2026-12-22",
-  "fill_date": "2026-12-23",
+  "decision_date": "2026-12-23",
+  "fill_date": "2026-12-24",
   "weights": {
-   "BIL": 0.5127404215345889,
-   "DBC": 0.043073550902712775,
-   "GLD": 0.1986112452015446,
-   "SPY": 0.24557478236115382
+   "BIL": 0.4923516617331829,
+   "DBC": 0.04292444817728559,
+   "GLD": 0.19908342499012788,
+   "SPY": 0.2656404650994037
   }
  },
  "metrics": {
-  "after_tax_return": -0.024102756566304694,
-  "after_tax_vs_spy": -0.0048006298106028425,
-  "days": 36,
-  "equity": 95993.49930177332,
-  "excess_vs_spy": -0.007460063138175821,
+  "after_tax_return": -0.022798554429457073,
+  "after_tax_vs_spy": -0.008007592477408664,
+  "days": 37,
+  "equity": 96219.00350583314,
+  "excess_vs_spy": -0.012825231914559754,
   "first": "2026-10-30",
-  "last": "2026-12-22",
+  "last": "2026-12-23",
   "max_drawdown": -0.07415606748504311,
-  "return": -0.04006500698226678,
-  "sharpe": -1.9281357553644431,
-  "spy_after_tax_return": -0.01930212675570185,
+  "return": -0.03780996494166855,
+  "sharpe": -1.7856980294306266,
+  "spy_after_tax_return": -0.014790961952048409,
   "spy_max_drawdown": -0.10203841323006069,
-  "spy_return": -0.03260494384409096,
+  "spy_return": -0.024984733027108796,
   "tax": {
-   "due": -1596.23,
+   "due": -1501.14,
    "method": "FIFO",
    "realized_lt": 0.0,
-   "realized_st": -613.5,
-   "sales": 13,
-   "unrealized": -3393.0,
-   "wash_disallowed": 1062.92
+   "realized_st": -544.41,
+   "sales": 14,
+   "unrealized": -3236.59,
+   "wash_disallowed": 1116.99
   },
-  "vol_annualized": 0.14319151329035318
+  "vol_annualized": 0.14147465906440018
  },
  "name": "sb2_core_gold",
  "start": "2026-10-30",
  "strategy": "superbot_core",
- "through": "2026-12-22",
- "trades": 10,
+ "through": "2026-12-23",
+ "trades": 11,
  "waiting": null
 }

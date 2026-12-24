@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-23T08:09:02-05:00",
+ "generated_at": "2026-12-24T08:08:17-05:00",
  "kind": "strategy",
  "last_decision_date": null,
  "last_target": null,
@@ -12,7 +12,7 @@
  "name": "fwd_turn_core",
  "start": "2026-12-31",
  "strategy": "core_turn",
- "through": "2026-12-22",
+ "through": "2026-12-23",
  "trades": 0,
  "waiting": null
 }

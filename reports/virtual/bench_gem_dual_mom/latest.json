@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-12-23T08:09:19-05:00",
+ "generated_at": "2026-12-24T08:08:30-05:00",
  "kind": "strategy",
- "last_decision_date": "2026-12-22",
+ "last_decision_date": "2026-12-23",
  "last_target": {
   "decision_date": "2026-11-30",
   "fill_date": "2026-12-01",
@@ -10,34 +10,34 @@
   }
  },
  "metrics": {
-  "after_tax_return": -0.008284774839529779,
-  "after_tax_vs_spy": -0.0067937134328991365,
-  "days": 16,
-  "equity": 98600.54479061998,
-  "excess_vs_spy": -0.011475867285302477,
+  "after_tax_return": -0.004493075827961754,
+  "after_tax_vs_spy": -0.007653477722450796,
+  "days": 17,
+  "equity": 99241.03448851999,
+  "excess_vs_spy": -0.012928171828464063,
   "first": "2026-11-30",
-  "last": "2026-12-22",
+  "last": "2026-12-23",
   "max_drawdown": -0.05579189564550069,
-  "return": -0.013994552093800183,
+  "return": -0.007589655114800142,
   "sharpe": null,
-  "spy_after_tax_return": -0.0014910614066306423,
+  "spy_after_tax_return": 0.0031604018944890416,
   "spy_max_drawdown": -0.06847362849154415,
-  "spy_return": -0.0025186848084977065,
+  "spy_return": 0.005338516713663921,
   "tax": {
-   "due": -570.98,
+   "due": -309.66,
    "method": "FIFO",
    "realized_lt": 0.0,
    "realized_st": 0.0,
    "sales": 0,
-   "unrealized": -1399.46,
+   "unrealized": -758.97,
    "wash_disallowed": 0.0
   },
-  "vol_annualized": 0.17210180178356757
+  "vol_annualized": 0.16900369624756476
  },
  "name": "bench_gem_dual_mom",
  "start": "2026-11-30",
  "strategy": "gem_dual_mom",
- "through": "2026-12-22",
+ "through": "2026-12-23",
  "trades": 1,
  "waiting": null
 }

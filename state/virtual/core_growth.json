@@ -119,18 +119,29 @@
     "DBC": 0.1050973855217349,
     "SPY": 0.5991906177997705
    }
+  },
+  {
+   "decision_date": "2026-12-23",
+   "fill_date": "2026-12-24",
+   "reason": "rebalance_day",
+   "trade": true,
+   "weights": {
+    "BIL": 0.24667207403694036,
+    "DBC": 0.10479540650011503,
+    "SPY": 0.6485325194629447
+   }
   }
  ],
  "initial_equity": 100000.0,
  "inputs": [],
- "last_decision_date": "2026-12-22",
+ "last_decision_date": "2026-12-23",
  "last_target": {
-  "decision_date": "2026-12-22",
-  "fill_date": "2026-12-23",
+  "decision_date": "2026-12-23",
+  "fill_date": "2026-12-24",
   "weights": {
-   "BIL": 0.2957119966784947,
-   "DBC": 0.1050973855217349,
-   "SPY": 0.5991906177997705
+   "BIL": 0.24667207403694036,
+   "DBC": 0.10479540650011503,
+   "SPY": 0.6485325194629447
   }
  },
  "lookback": 1400,
@@ -155,7 +166,7 @@
   "TMF",
   "UGL"
  ],
- "through": "2026-12-22",
+ "through": "2026-12-23",
  "version": 1,
  "waiting": null
 }

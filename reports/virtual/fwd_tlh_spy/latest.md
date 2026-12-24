@@ -2,7 +2,7 @@
 
 - Started at the close of **2026-12-31** with $100,000 of virtual cash; fills at the next open with 5 bps slippage; no broker account.
 - Params: `{"alternate": "SCHX", "primary": "SPY", "start": "2026-12-31", "threshold": 0.05, "wash_days": 31}` · symbols SPY, SCHX
-- Data through 2026-12-22; last decision close None
+- Data through 2026-12-23; last decision close None
 
 | | Strategy | SPY |
 |---|---:|---:|
