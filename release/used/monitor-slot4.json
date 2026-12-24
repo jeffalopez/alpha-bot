@@ -1,7 +1,7 @@
 {
- "age_days": 0.57,
+ "age_days": 1.57,
  "alerts": [],
- "at": "2026-12-23T21:46:51+00:00",
+ "at": "2026-12-24T21:46:45+00:00",
  "job": "monitor/slots",
  "main_sha": "a203a1338771f33e012539a2befb8cfbd3013ba5",
  "record": {
