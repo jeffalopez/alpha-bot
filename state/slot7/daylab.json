@@ -185,7 +185,8 @@
    "repair": 99312.29
   },
   "2026-12-24": {
-   "am": 99420.24
+   "am": 99420.24,
+   "repair": 99457.15
   }
  },
  "events": [
@@ -644,6 +645,12 @@
    "kind": "late_entry_pending",
    "level": "info",
    "msg": "2 day-limit entries decided; sent from close \u2212 10 min by a later run (paper_close_style day_limit_late)"
+  },
+  {
+   "at": "2026-12-24T09:44:22-05:00",
+   "kind": "opg_partial_exit",
+   "level": "info",
+   "msg": "2 lot(s) partly filled in the opening auction of 2026-12-24; selling the rest at market"
   }
  ],
  "orders": [
@@ -5797,9 +5804,9 @@
   },
   {
    "cid": "ab-20261224-slot7-c4f84d-IWM-so12231",
-   "fill_px": null,
-   "filled_at": null,
-   "filled_qty": 0.0,
+   "fill_px": 267.52,
+   "filled_at": "2026-12-24T14:30:01.752090+00:00",
+   "filled_qty": 19.0,
    "kind": "exit",
    "late": false,
    "lot": "ab-20261223-slot7-c4f84d-IWM-bcls",
@@ -5808,7 +5815,7 @@
    "session": "2026-12-24",
    "side": "sell",
    "sleeve": "o_iwm",
-   "status": "new",
+   "status": "expired",
    "submitted": true,
    "submitted_at": "2026-12-24T08:07:04-05:00",
    "symbol": "IWM",
@@ -5816,9 +5823,9 @@
   },
   {
    "cid": "ab-20261224-slot7-c516f6-TLT-so12231",
-   "fill_px": null,
-   "filled_at": null,
-   "filled_qty": 0.0,
+   "fill_px": 79.85,
+   "filled_at": "2026-12-24T14:30:24.993421+00:00",
+   "filled_qty": 40.0,
    "kind": "exit",
    "late": false,
    "lot": "ab-20261223-slot7-c516f6-TLT-bcls",
@@ -5827,15 +5834,53 @@
    "session": "2026-12-24",
    "side": "sell",
    "sleeve": "o_tlt",
-   "status": "new",
+   "status": "expired",
    "submitted": true,
    "submitted_at": "2026-12-24T08:07:04-05:00",
    "symbol": "TLT",
    "tif": "opg"
+  },
+  {
+   "cid": "ab-20261224-slot7-c4f84d-IWM-sm12232",
+   "fill_px": null,
+   "filled_at": null,
+   "filled_qty": 0.0,
+   "kind": "exit",
+   "late": true,
+   "lot": "ab-20261223-slot7-c4f84d-IWM-bcls",
+   "order_id": "d52940ae-c9b6-4c7a-83e2-f6d0043fcec0",
+   "qty": 89.0,
+   "session": "2026-12-24",
+   "side": "sell",
+   "sleeve": "o_iwm",
+   "status": "accepted",
+   "submitted": true,
+   "submitted_at": "2026-12-24T09:44:22-05:00",
+   "symbol": "IWM",
+   "tif": "day"
+  },
+  {
+   "cid": "ab-20261224-slot7-c516f6-TLT-sm12232",
+   "fill_px": null,
+   "filled_at": null,
+   "filled_qty": 0.0,
+   "kind": "exit",
+   "late": true,
+   "lot": "ab-20261223-slot7-c516f6-TLT-bcls",
+   "order_id": "e8a53d7b-ceca-47c2-8ad0-381fe0673730",
+   "qty": 322.0,
+   "session": "2026-12-24",
+   "side": "sell",
+   "sleeve": "o_tlt",
+   "status": "accepted",
+   "submitted": true,
+   "submitted_at": "2026-12-24T09:44:23-05:00",
+   "symbol": "TLT",
+   "tif": "day"
   }
  ],
  "params": {},
- "runs": 148,
+ "runs": 149,
  "sessions": {
   "2026-11-02": {
    "decision": {

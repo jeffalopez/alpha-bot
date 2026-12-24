@@ -1,59 +1,65 @@
 {
- "entry_status": "early_close",
- "equity": 99420.24,
- "events": [],
+ "equity": 99457.15,
+ "events": [
+  {
+   "at": "2026-12-24T09:44:22-05:00",
+   "kind": "opg_partial_exit",
+   "level": "info",
+   "msg": "2 lot(s) partly filled in the opening auction of 2026-12-24; selling the rest at market"
+  }
+ ],
  "measured": 0,
  "mode": "execute",
- "now": "2026-12-24T08:07:03-05:00",
+ "now": "2026-12-24T09:44:22-05:00",
  "orders": [
   {
-   "cid": "ab-20261224-slot7-c4f84d-IWM-so12231",
+   "cid": "ab-20261224-slot7-c4f84d-IWM-sm12232",
    "fill_px": null,
    "filled_at": null,
    "filled_qty": 0.0,
    "kind": "exit",
-   "late": false,
+   "late": true,
    "lot": "ab-20261223-slot7-c4f84d-IWM-bcls",
-   "order_id": "885da5ea-d948-4492-ab3c-eea3dd6b01b6",
-   "qty": 108.0,
+   "order_id": "d52940ae-c9b6-4c7a-83e2-f6d0043fcec0",
+   "qty": 89.0,
    "session": "2026-12-24",
    "side": "sell",
    "sleeve": "o_iwm",
-   "status": "new",
+   "status": "accepted",
    "submitted": true,
-   "submitted_at": "2026-12-24T08:07:04-05:00",
+   "submitted_at": "2026-12-24T09:44:22-05:00",
    "symbol": "IWM",
-   "tif": "opg"
+   "tif": "day"
   },
   {
-   "cid": "ab-20261224-slot7-c516f6-TLT-so12231",
+   "cid": "ab-20261224-slot7-c516f6-TLT-sm12232",
    "fill_px": null,
    "filled_at": null,
    "filled_qty": 0.0,
    "kind": "exit",
-   "late": false,
+   "late": true,
    "lot": "ab-20261223-slot7-c516f6-TLT-bcls",
-   "order_id": "f3d3e64d-32c2-4049-b324-9d776b217baf",
-   "qty": 362.0,
+   "order_id": "e8a53d7b-ceca-47c2-8ad0-381fe0673730",
+   "qty": 322.0,
    "session": "2026-12-24",
    "side": "sell",
    "sleeve": "o_tlt",
-   "status": "new",
+   "status": "accepted",
    "submitted": true,
-   "submitted_at": "2026-12-24T08:07:04-05:00",
+   "submitted_at": "2026-12-24T09:44:23-05:00",
    "symbol": "TLT",
-   "tif": "opg"
+   "tif": "day"
   }
  ],
- "phase": "auto",
+ "phase": "repair",
  "reconciliation": {
   "broker": {
-   "IWM": 108.0,
-   "TLT": 362.0
+   "IWM": 89.0,
+   "TLT": 322.0
   },
   "expected": {
-   "IWM": 108.0,
-   "TLT": 362.0
+   "IWM": 89.0,
+   "TLT": 322.0
   },
   "mismatch": {}
  },
