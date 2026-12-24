@@ -1,0 +1,208 @@
+{
+ "account": {
+  "account_number": "PA3SWK4K4",
+  "buying_power": 484937.3,
+  "cash": 617.67,
+  "equity": 969256.95,
+  "last_equity": 967269.8841138
+ },
+ "alerts": [],
+ "checks": [
+  {
+   "action": "none",
+   "detail": "3 broker positions match expected",
+   "name": "reconciliation",
+   "ok": true,
+   "symbol": null
+  },
+  {
+   "action": "none",
+   "detail": "SPY current through 2026-12-23",
+   "name": "benchmark_data",
+   "ok": true,
+   "symbol": null
+  },
+  {
+   "action": "none",
+   "detail": "turnover 2.5% \u2264 limit 125.9%",
+   "name": "turnover",
+   "ok": true,
+   "symbol": null
+  },
+  {
+   "action": "none",
+   "detail": "1 orders, buys $0, sells $23,750",
+   "name": "order_sanity",
+   "ok": true,
+   "symbol": null
+  },
+  {
+   "action": "none",
+   "detail": "turnover 1.3% \u2264 limit 125.9%",
+   "name": "turnover",
+   "ok": true,
+   "symbol": null
+  },
+  {
+   "action": "none",
+   "detail": "1 orders, buys $12,931, sells $0",
+   "name": "order_sanity",
+   "ok": true,
+   "symbol": null
+  }
+ ],
+ "decision_date": "2026-12-23",
+ "fill_date": "2026-12-24.postopen",
+ "generated_at": "2026-12-24T09:44:09-05:00",
+ "in_window": false,
+ "kill_switch": null,
+ "mode": "execute",
+ "notes": [],
+ "now": "2026-12-24T09:44:09-05:00",
+ "order_policy": {
+  "collar_pct": 0.02,
+  "max_retries": 3,
+  "mode": "collar"
+ },
+ "orders": [
+  {
+   "broker_status": "filled",
+   "client_order_id": "ab-20261224-slot8-028f07-BIL-sp",
+   "est_notional": 23749.707155440003,
+   "est_price": 91.28,
+   "leg": "p",
+   "limit_price": 89.5,
+   "order_type": "limit",
+   "qty": 260.185223,
+   "side": "sell",
+   "status": "submitted",
+   "symbol": "BIL",
+   "tif": "day"
+  },
+  {
+   "broker_status": "new",
+   "client_order_id": "ab-20261224-slot8-028f07-SPY-bp",
+   "est_notional": 12931.48998876,
+   "est_price": 734.44,
+   "leg": "p",
+   "limit_price": 749.12,
+   "order_type": "limit",
+   "qty": 17.607279,
+   "side": "buy",
+   "status": "submitted",
+   "symbol": "SPY",
+   "tif": "day"
+  }
+ ],
+ "params": {
+  "cash_symbol": "BIL"
+ },
+ "phase": "postopen",
+ "plan": {
+  "budget": 24255.891099999997,
+  "buy_notional": 12931.48998876,
+  "clip": null,
+  "equity_used": 967252.3001458,
+  "notes": [],
+  "open_buy_reserve": 0.0,
+  "sell_notional": 23749.707155440003,
+  "sells": [
+   "BIL"
+  ],
+  "skipped": [],
+  "symbols": [
+   "SPY"
+  ],
+  "turnover": 0.03792335523073934,
+  "turnover_limit": 1.2587318393649531
+ },
+ "postopen": {
+  "at": "2026-12-24T09:44:09-05:00",
+  "budget": 24255.891099999997,
+  "clipped": false,
+  "orders": [
+   "ab-20261224-slot8-028f07-BIL-sp",
+   "ab-20261224-slot8-028f07-SPY-bp"
+  ],
+  "round": 1,
+  "sells": [
+   "BIL"
+  ],
+  "skipped": [],
+  "status": "submitted",
+  "symbols": [
+   "SPY"
+  ],
+  "why": null
+ },
+ "postopen_funding": {
+  "buying_power": 490000.91,
+  "buying_power_before_sells": 484937.3,
+  "cash": 24377.78,
+  "cash_before_sells": 617.67,
+  "reads": 16,
+  "sells_still_open": 0,
+  "waited_s": 45.7
+ },
+ "postopen_prices": {
+  "BIL": {
+   "current": 91.32499999999999,
+   "guard_buy": null,
+   "guard_sell": null,
+   "price_ref": "mid",
+   "prior_close": 91.28
+  },
+  "SPY": {
+   "current": 738.91,
+   "guard_buy": null,
+   "guard_sell": null,
+   "price_ref": "mid",
+   "prior_close": 734.44
+  }
+ },
+ "postopen_window": [
+  "2026-12-24T09:35-05:00",
+  "2026-12-24T11:00-05:00"
+ ],
+ "rebalance_config": {
+  "band": 0.002,
+  "cash_buffer": 0.01,
+  "min_fractional_notional": 1.0,
+  "min_notional": 25.0,
+  "order_style": "opg",
+  "qty_decimals": 6
+ },
+ "reconciliation": {
+  "broker": {
+   "BIL": 6661.617513,
+   "DBC": 1692.421069,
+   "SPY": 422.661246
+  },
+  "expected": {
+   "BIL": 6661.617513,
+   "DBC": 1692.421069,
+   "SPY": 422.661246
+  },
+  "never_submitted": [],
+  "pending_fill_date": "2026-12-24",
+  "pending_orders": 3,
+  "unknown_orders": []
+ },
+ "run_id": "51607264353",
+ "session": "2026-12-24",
+ "skipped": [],
+ "slot": "slot8",
+ "status": "ok",
+ "strategy": "core_portfolio",
+ "strategy_kind": "signal",
+ "superseded": [
+  {
+   "client_order_id": "ab-20261224-slot8-028f07-BIL-sw",
+   "side": "sell",
+   "status": "expired",
+   "superseded_by": "ab-20261224-slot8-028f07-BIL-sp",
+   "symbol": "BIL"
+  }
+ ],
+ "trade_reason": "rebalance_day"
+}
