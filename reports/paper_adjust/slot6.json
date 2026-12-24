@@ -1,5 +1,5 @@
 {
- "as_of": "2026-12-23",
+ "as_of": "2026-12-24",
  "auction": {
   "auction_orders": 195,
   "expired": 188,
@@ -688,6 +688,14 @@
    "per_share": 0.41,
    "qty": 90.0,
    "symbol": "TTC"
+  },
+  {
+   "amount": 132.21,
+   "ex_date": "2026-12-22",
+   "holdings_source": "broker snapshot after the close",
+   "per_share": 0.39,
+   "qty": 339.0,
+   "symbol": "UPBD"
   }
  ],
  "fees": [
@@ -1234,11 +1242,19 @@
    "split_value": 0.0
   },
   "2026-12-22": {
-   "adjusted": 984736.91,
-   "ca_adjusted": 984740.6,
-   "dividends": 2068.09,
+   "adjusted": 984869.12,
+   "ca_adjusted": 984872.81,
+   "dividends": 2200.3,
    "fees": 3.69,
    "raw": 982672.51,
+   "split_value": 0.0
+  },
+  "2026-12-23": {
+   "adjusted": 983176.01,
+   "ca_adjusted": 983179.7,
+   "dividends": 2200.3,
+   "fees": 3.69,
+   "raw": 980979.4,
    "split_value": 0.0
   }
  },
@@ -1247,14 +1263,14 @@
  "splits": [],
  "strategy": "smallmid_composite",
  "totals": {
-  "adjusted_return": -0.01526309,
-  "ca_adjusted_return": -0.0152594,
-  "days": 36,
-  "dividends": 2068.09,
+  "adjusted_return": -0.01682399,
+  "ca_adjusted_return": -0.0168203,
+  "days": 37,
+  "dividends": 2200.3,
   "dividends_unknown": 0,
-  "end": "2026-12-22",
+  "end": "2026-12-23",
   "fees": 3.69,
-  "raw_return": -0.01732749,
+  "raw_return": -0.0190206,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-10-30"
