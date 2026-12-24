@@ -59,3 +59,4 @@
 2026-12-23T08:07:28-05:00 smallmid_composite execute ok: fill 2026-12-23, 0 orders, reason=None run=51339540861
 2026-12-23T09:43:57-05:00 smallmid_composite execute noop: 09:43 ET is outside the OPG submission window [06:00, 09:25) run=51359299698
 2026-12-24T08:06:47-05:00 smallmid_composite execute ok: fill 2026-12-24, 0 orders, reason=None run=51591174290
+2026-12-24T09:44:18-05:00 smallmid_composite execute noop: 09:44 ET is outside the OPG submission window [06:00, 09:25) run=51607264353
