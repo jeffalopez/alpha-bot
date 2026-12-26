@@ -4,7 +4,7 @@
    "check": "fill_slippage",
    "clean_checks": 0,
    "clear_after": 1,
-   "consecutive": 39,
+   "consecutive": 40,
    "detail": "CHRD buy +71.5 bps on 2026-12-07; TALO buy +208.6 bps on 2026-12-07",
    "evidence": {
     "fills": {
@@ -35,11 +35,6 @@
    },
    "first_seen": "2026-11-03",
    "history": [
-    {
-     "day": "2026-11-30",
-     "detail": "CARG buy -149.7 bps on 2026-11-05; CARG buy +62.6 bps on 2026-11-05; KURA buy -184.9 bps on 2026-11-05; PTEN buy -183.5 bps on 2026-11-05; SAM buy +69.1 bps on 2026-11-05; YOU sell -71.4 bps on 2026-11-05",
-     "tier": "LOG"
-    },
     {
      "day": "2026-12-01",
      "detail": "CARG buy -149.7 bps on 2026-11-05; CARG buy +62.6 bps on 2026-11-05; KURA buy -184.9 bps on 2026-11-05; PTEN buy -183.5 bps on 2026-11-05; SAM buy +69.1 bps on 2026-11-05; YOU sell -71.4 bps on 2026-11-05",
@@ -134,13 +129,18 @@
      "day": "2026-12-24",
      "detail": "CHRD buy +71.5 bps on 2026-12-07; TALO buy +208.6 bps on 2026-12-07",
      "tier": "LOG"
+    },
+    {
+     "day": "2026-12-25",
+     "detail": "CHRD buy +71.5 bps on 2026-12-07; TALO buy +208.6 bps on 2026-12-07",
+     "tier": "LOG"
     }
    ],
    "id": "fill_slippage",
-   "last_eval": "2026-12-24",
-   "last_seen": "2026-12-24",
-   "occurrences": 39,
-   "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy smallmid_composite --today 2026-12-24 --no-broker --dry-run",
+   "last_eval": "2026-12-25",
+   "last_seen": "2026-12-25",
+   "occurrences": 40,
+   "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy smallmid_composite --today 2026-12-25 --no-broker --dry-run",
    "self_heal": [],
    "status": "open",
    "suggested_cause": "Opening-auction fills worse than open + 5 bps, or day legs filling away from the open.",
@@ -151,7 +151,7 @@
    "check": "tracking_gap",
    "clean_checks": 0,
    "clear_after": 1,
-   "consecutive": 18,
+   "consecutive": 19,
    "detail": "tracking error 3.87%/yr > 2% over 37 days",
    "evidence": {
     "tracking": {
@@ -253,12 +253,17 @@
      "day": "2026-12-24",
      "detail": "tracking error 3.87%/yr > 2% over 37 days",
      "tier": "LOG"
+    },
+    {
+     "day": "2026-12-25",
+     "detail": "tracking error 3.87%/yr > 2% over 37 days",
+     "tier": "LOG"
     }
    ],
    "id": "tracking_gap",
-   "last_eval": "2026-12-24",
-   "last_seen": "2026-12-24",
-   "occurrences": 18,
+   "last_eval": "2026-12-25",
+   "last_seen": "2026-12-25",
+   "occurrences": 19,
    "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.execution.live --strategy smallmid_composite  --dry-run --state-dir /tmp/ab-state --report-dir /tmp/ab-reports   # after: cp -r <paper-reports>/state/paper /tmp/ab-state",
    "self_heal": [],
    "status": "open",
@@ -700,9 +705,19 @@
     "tracking_gap"
    ],
    "tier": "LOG"
+  },
+  {
+   "classification": null,
+   "day": "2026-12-25",
+   "health": "yellow",
+   "open": [
+    "fill_slippage",
+    "tracking_gap"
+   ],
+   "tier": "LOG"
   }
  ],
- "last_check": "2026-12-24T16:48:00-05:00",
+ "last_check": "2026-12-25T20:29:23-05:00",
  "last_session_checked": "2026-12-24",
  "version": 1
 }
