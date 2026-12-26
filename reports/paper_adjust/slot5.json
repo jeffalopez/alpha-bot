@@ -1,9 +1,9 @@
 {
- "as_of": "2026-12-24",
+ "as_of": "2026-12-25",
  "auction": {
-  "auction_orders": 46,
-  "expired": 43,
-  "expired_partial": 3,
+  "auction_orders": 47,
+  "expired": 44,
+  "expired_partial": 4,
   "expired_zero_fill": 40,
   "orders": [
    {
@@ -348,6 +348,14 @@
     "id": "ab-20261224-slot5-69cbf9-SPY-bw",
     "qty": 11.0,
     "symbol": "SPY",
+    "tif": "opg"
+   },
+   {
+    "date": "2026-12-24",
+    "filled": 178.0,
+    "id": "ab-20261224-slot5-69cbf9-BIL-sw",
+    "qty": 468.0,
+    "symbol": "BIL",
     "tif": "opg"
    }
   ]

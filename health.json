@@ -994,16 +994,25 @@
   "version": 1
  },
  "budget": {
-  "as_of": "2026-12-24T21:49:03Z",
+  "as_of": "2026-12-26T01:30:11Z",
   "cap": 2000,
-  "headroom": 254.6,
+  "headroom": 303.8,
   "month": "2026-12",
-  "optional_dispatched": [],
+  "optional_dispatched": [
+   {
+    "at": "2026-12-26T01:30:17Z",
+    "cost": 25.0,
+    "day": "2026-12-25",
+    "ok": true,
+    "task": "thorough_tests",
+    "window": "after_close"
+   }
+  ],
   "override": null,
   "p_cap": 0.0,
-  "projected": 1734.7,
-  "projected_essential": 1705.0,
-  "reserve": 319.4,
+  "projected": 1672.7,
+  "projected_essential": 1648.2,
+  "reserve": 245.2,
   "skipped_jobs": [
    {
     "class": "release",
@@ -1014,13 +1023,14 @@
   ],
   "tier": "surplus",
   "tier_reason": "public repository: GitHub-hosted Actions minutes are free (no monthly cap)",
-  "usage": "1,426 of 2,000 (71%)",
-  "used": 1426,
+  "usage": "1,451 of 2,000 (73%)",
+  "used": 1451,
   "warnings": [],
   "words": [
-   "GitHub Actions minutes this month (2026-12): **1,426 of 2,000 (71%) used**, on course for about **1,735** by month-end. Budget level: \ud83d\udfe2 green with spare minutes (extra checks are being run).",
-   "Chance of hitting the free limit this month: under 0.01% (a 319-minute reserve is held back for trading and monitoring).",
-   "To stay under the free limit, 1 non-essential job run(s) were skipped this month (1 release test run). Trading and monitoring were never skipped."
+   "GitHub Actions minutes this month (2026-12): **1,451 of 2,000 (73%) used**, on course for about **1,673** by month-end. Budget level: \ud83d\udfe2 green with spare minutes (extra checks are being run).",
+   "Chance of hitting the free limit this month: under 0.01% (a 245-minute reserve is held back for trading and monitoring).",
+   "To stay under the free limit, 1 non-essential job run(s) were skipped this month (1 release test run). Trading and monitoring were never skipped.",
+   "Spare minutes were used for 1 extra job run(s): thorough_tests."
   ]
  },
  "control": {
@@ -1038,10 +1048,25 @@
   "start": "2026-10-30",
   "through": "2026-12-23"
  },
- "day": "2026-12-24",
- "fund_watch": null,
- "generated_at": "2026-12-24T16:49:19-05:00",
+ "day": "2026-12-25",
+ "fund_watch": {
+  "alerts": [
+   {
+    "detail": "slot5 fund-closure watch 2026-12-25 incomplete: UGL: HTTPError: HTTP Error 500: Internal Server Error",
+    "id": "fund_watch_failed",
+    "tier": "LOG"
+   }
+  ],
+  "day": "2026-12-25",
+  "errors": [
+   "UGL: HTTPError: HTTP Error 500: Internal Server Error"
+  ],
+  "exit_code": 2,
+  "hits": 0
+ },
+ "generated_at": "2026-12-25T20:30:27-05:00",
  "health": "yellow",
+ "last_weekly": "reports/weekly/2026-12-25.md",
  "layout": "slots",
  "leaderboard": [
   {
@@ -1507,15 +1532,16 @@
   "slot3:fill_slippage",
   "slot5:tracking_gap",
   "slot6:fill_slippage",
-  "slot6:tracking_gap"
+  "slot6:tracking_gap",
+  "fund_watch:fund_watch_failed"
  ],
  "open_alerts_detail": [
   {
-   "consecutive": 37,
+   "consecutive": 38,
    "detail": "all-fill weighted shortfall +33.0 bps > 15 (n=119)",
    "first_seen": "2026-11-03",
    "id": "fill_slippage",
-   "last_seen": "2026-12-24",
+   "last_seen": "2026-12-25",
    "self_heal": [],
    "slot": "slot2",
    "strategy": "superbot_growth",
@@ -1523,11 +1549,11 @@
    "title": "Fill prices are worse than the backtest assumes"
   },
   {
-   "consecutive": 39,
+   "consecutive": 40,
    "detail": "HIMS buy -61.6 bps on 2026-12-07",
    "first_seen": "2026-11-03",
    "id": "fill_slippage",
-   "last_seen": "2026-12-24",
+   "last_seen": "2026-12-25",
    "self_heal": [],
    "slot": "slot3",
    "strategy": "quality_core",
@@ -1535,11 +1561,11 @@
    "title": "Fill prices are worse than the backtest assumes"
   },
   {
-   "consecutive": 18,
+   "consecutive": 19,
    "detail": "tracking error 2.18%/yr > 2% over 37 days",
    "first_seen": "2026-12-02",
    "id": "tracking_gap",
-   "last_seen": "2026-12-24",
+   "last_seen": "2026-12-25",
    "self_heal": [],
    "slot": "slot5",
    "strategy": "core_growth",
@@ -1547,11 +1573,11 @@
    "title": "Paper results drift from the simulator"
   },
   {
-   "consecutive": 39,
+   "consecutive": 40,
    "detail": "CHRD buy +71.5 bps on 2026-12-07; TALO buy +208.6 bps on 2026-12-07",
    "first_seen": "2026-11-03",
    "id": "fill_slippage",
-   "last_seen": "2026-12-24",
+   "last_seen": "2026-12-25",
    "self_heal": [],
    "slot": "slot6",
    "strategy": "smallmid_composite",
@@ -1559,11 +1585,11 @@
    "title": "Fill prices are worse than the backtest assumes"
   },
   {
-   "consecutive": 18,
+   "consecutive": 19,
    "detail": "tracking error 3.87%/yr > 2% over 37 days",
    "first_seen": "2026-12-02",
    "id": "tracking_gap",
-   "last_seen": "2026-12-24",
+   "last_seen": "2026-12-25",
    "self_heal": [],
    "slot": "slot6",
    "strategy": "smallmid_composite",
@@ -1598,9 +1624,9 @@
     "source": "last-green"
    },
    "monitor-combined": {
-    "age_days": 1.57,
+    "age_days": 2.72,
     "alerts": [],
-    "at": "2026-12-24T21:48:43+00:00",
+    "at": "2026-12-26T01:29:50+00:00",
     "record": "release/history/20261223T080615Z-run51282641637",
     "ref": "a203a1338771f33e012539a2befb8cfbd3013ba5",
     "released_at": "2026-12-23T08:06:15+00:00",
@@ -1608,9 +1634,9 @@
     "source": "last-green"
    },
    "monitor-slot1": {
-    "age_days": 1.57,
+    "age_days": 2.72,
     "alerts": [],
-    "at": "2026-12-24T21:46:45+00:00",
+    "at": "2026-12-26T01:28:44+00:00",
     "record": "release/history/20261223T080615Z-run51282641637",
     "ref": "a203a1338771f33e012539a2befb8cfbd3013ba5",
     "released_at": "2026-12-23T08:06:15+00:00",
@@ -1618,9 +1644,9 @@
     "source": "last-green"
    },
    "monitor-slot2": {
-    "age_days": 1.57,
+    "age_days": 2.72,
     "alerts": [],
-    "at": "2026-12-24T21:46:45+00:00",
+    "at": "2026-12-26T01:28:44+00:00",
     "record": "release/history/20261223T080615Z-run51282641637",
     "ref": "a203a1338771f33e012539a2befb8cfbd3013ba5",
     "released_at": "2026-12-23T08:06:15+00:00",
@@ -1628,9 +1654,9 @@
     "source": "last-green"
    },
    "monitor-slot3": {
-    "age_days": 1.57,
+    "age_days": 2.72,
     "alerts": [],
-    "at": "2026-12-24T21:46:45+00:00",
+    "at": "2026-12-26T01:28:44+00:00",
     "record": "release/history/20261223T080615Z-run51282641637",
     "ref": "a203a1338771f33e012539a2befb8cfbd3013ba5",
     "released_at": "2026-12-23T08:06:15+00:00",
@@ -1638,9 +1664,9 @@
     "source": "last-green"
    },
    "monitor-slot4": {
-    "age_days": 1.57,
+    "age_days": 2.72,
     "alerts": [],
-    "at": "2026-12-24T21:46:45+00:00",
+    "at": "2026-12-26T01:28:44+00:00",
     "record": "release/history/20261223T080615Z-run51282641637",
     "ref": "a203a1338771f33e012539a2befb8cfbd3013ba5",
     "released_at": "2026-12-23T08:06:15+00:00",
@@ -1648,9 +1674,9 @@
     "source": "last-green"
    },
    "monitor-slot5": {
-    "age_days": 1.57,
+    "age_days": 2.72,
     "alerts": [],
-    "at": "2026-12-24T21:46:45+00:00",
+    "at": "2026-12-26T01:28:44+00:00",
     "record": "release/history/20261223T080615Z-run51282641637",
     "ref": "a203a1338771f33e012539a2befb8cfbd3013ba5",
     "released_at": "2026-12-23T08:06:15+00:00",
@@ -1658,9 +1684,9 @@
     "source": "last-green"
    },
    "monitor-slot6": {
-    "age_days": 1.57,
+    "age_days": 2.72,
     "alerts": [],
-    "at": "2026-12-24T21:46:45+00:00",
+    "at": "2026-12-26T01:28:44+00:00",
     "record": "release/history/20261223T080615Z-run51282641637",
     "ref": "a203a1338771f33e012539a2befb8cfbd3013ba5",
     "released_at": "2026-12-23T08:06:15+00:00",
@@ -1668,9 +1694,9 @@
     "source": "last-green"
    },
    "monitor-slot7": {
-    "age_days": 1.57,
+    "age_days": 2.72,
     "alerts": [],
-    "at": "2026-12-24T21:46:45+00:00",
+    "at": "2026-12-26T01:28:44+00:00",
     "record": "release/history/20261223T080615Z-run51282641637",
     "ref": "a203a1338771f33e012539a2befb8cfbd3013ba5",
     "released_at": "2026-12-23T08:06:15+00:00",
@@ -1678,9 +1704,9 @@
     "source": "last-green"
    },
    "monitor-slot8": {
-    "age_days": 1.57,
+    "age_days": 2.72,
     "alerts": [],
-    "at": "2026-12-24T21:46:45+00:00",
+    "at": "2026-12-26T01:28:44+00:00",
     "record": "release/history/20261223T080615Z-run51282641637",
     "ref": "a203a1338771f33e012539a2befb8cfbd3013ba5",
     "released_at": "2026-12-23T08:06:15+00:00",
@@ -1688,9 +1714,9 @@
     "source": "last-green"
    },
    "monitor-slot9": {
-    "age_days": 1.57,
+    "age_days": 2.72,
     "alerts": [],
-    "at": "2026-12-24T21:46:45+00:00",
+    "at": "2026-12-26T01:28:44+00:00",
     "record": "release/history/20261223T080615Z-run51282641637",
     "ref": "a203a1338771f33e012539a2befb8cfbd3013ba5",
     "released_at": "2026-12-23T08:06:15+00:00",
@@ -1780,13 +1806,13 @@
   },
   "last_run": {
    "conclusion": "success",
-   "created": "2026-12-24T14:49:10Z",
+   "created": "2026-12-25T14:44:49Z",
    "event": "schedule",
    "failed_jobs": [],
-   "run_id": "51608237931"
+   "run_id": "51801747584"
   },
   "latest": {
-   "age_days": 1.57,
+   "age_days": 2.72,
    "record": "release/history/20261223T080615Z-run51282641637",
    "released_at": "2026-12-23T08:06:15+00:00",
    "sha": "a203a1338771f33e012539a2befb8cfbd3013ba5",
@@ -2103,7 +2129,7 @@
    "open_alerts_detail": [],
    "paper_adjustments": {
     "adjusted_return": -0.0303638,
-    "as_of": "2026-12-24",
+    "as_of": "2026-12-25",
     "auction": {
      "auction_orders": 12,
      "expired": 8,
@@ -2148,13 +2174,7 @@
     "gap_change_window": -0.0003210146857978158,
     "te_annualized": 0.0036967458378592893
    },
-   "trade_verdict": {
-    "classification": "ok",
-    "could_trade": true,
-    "runs": 2,
-    "session": "2026-12-24",
-    "why": null
-   }
+   "trade_verdict": null
   },
   "slot2": {
    "account": "PA3KM8HIF",
@@ -2174,26 +2194,26 @@
      "a4_ok": false,
      "a4_target_bps": 5.0,
      "caveat": "paper fills are simulated by Alpaca (no real auction, no market impact)",
-     "clip_rate": 0.1242,
-     "filled": 32,
+     "clip_rate": 0.1267,
+     "filled": 34,
      "fills_without_open": 0,
      "needs_explanation": 55,
-     "notional": 198376.71,
-     "orders": 298,
+     "notional": 200724.53,
+     "orders": 300,
      "paper_auction_expired": 196,
-     "partial_rate": 0.0681,
+     "partial_rate": 0.0676,
      "postopen": {
-      "filled": 174,
+      "filled": 177,
       "needs_explanation": 44,
-      "notional": 3046107.0,
-      "orders": 177,
-      "shortfall_vs_mid_bps": 14.813,
-      "submitted": 177
+      "notional": 3107696.84,
+      "orders": 180,
+      "shortfall_vs_mid_bps": 14.52,
+      "submitted": 180
      },
-     "shortfall_vs_decision_bps": 0.023,
-     "shortfall_vs_mid_bps": 54.514,
-     "shortfall_vs_open_bps": 33.514,
-     "submitted": 279,
+     "shortfall_vs_decision_bps": 0.441,
+     "shortfall_vs_mid_bps": 51.763,
+     "shortfall_vs_open_bps": 33.282,
+     "submitted": 281,
      "worst_fill": {
       "client_order_id": "ab-20261103-slot2-a3e2b7-WSM-bw",
       "fill_date": "2026-11-03",
@@ -2201,12 +2221,12 @@
       "side": "buy",
       "symbol": "WSM"
      },
-     "zero_fill_rate": 0.8853,
-     "zero_fill_rate_ex_paper_auction": 0.8434
+     "zero_fill_rate": 0.879,
+     "zero_fill_rate_ex_paper_auction": 0.8235
     },
-    "line": "32 orders filled on average 33.5 cents per $100 worse than the official open price \u2014 above our 5-cent target; 55 fill(s) more than 25 cents off need a written explanation",
+    "line": "34 orders filled on average 33.3 cents per $100 worse than the official open price \u2014 above our 5-cent target; 55 fill(s) more than 25 cents off need a written explanation",
     "line_day": null,
-    "pending": 5
+    "pending": 0
    },
    "flags": {
     "degrade": false,
@@ -2254,11 +2274,11 @@
    ],
    "open_alerts_detail": [
     {
-     "consecutive": 37,
+     "consecutive": 38,
      "detail": "all-fill weighted shortfall +33.0 bps > 15 (n=119)",
      "first_seen": "2026-11-03",
      "id": "fill_slippage",
-     "last_seen": "2026-12-24",
+     "last_seen": "2026-12-25",
      "self_heal": [],
      "tier": "LOG",
      "title": "Fill prices are worse than the backtest assumes"
@@ -2266,9 +2286,9 @@
    ],
    "paper_adjustments": {
     "adjusted_return": -0.01306424,
-    "as_of": "2026-12-24",
+    "as_of": "2026-12-25",
     "auction": {
-     "auction_orders": 271,
+     "auction_orders": 272,
      "expired": 266,
      "expired_partial": 19,
      "expired_zero_fill": 247
@@ -2276,7 +2296,7 @@
     "ca_adjusted_return": -0.01304007,
     "dividends": 1796.5,
     "fees": 23.69,
-    "line": "includes $1,796 of dividends the paper broker didn't pay; minus $23.69 of fees a real account would pay; 266 of 271 auction orders expired on paper (no real auction)",
+    "line": "includes $1,796 of dividends the paper broker didn't pay; minus $23.69 of fees a real account would pay; 266 of 272 auction orders expired on paper (no real auction)",
     "notes": [],
     "raw_return": -0.01487298,
     "split_value": 0.0,
@@ -2311,13 +2331,7 @@
     "gap_change_window": -0.00026436365879456414,
     "te_annualized": 0.028309116354359325
    },
-   "trade_verdict": {
-    "classification": "ok",
-    "could_trade": true,
-    "runs": 1,
-    "session": "2026-12-24",
-    "why": null
-   }
+   "trade_verdict": null
   },
   "slot3": {
    "account": "PA3N9OKES",
@@ -2418,11 +2432,11 @@
    ],
    "open_alerts_detail": [
     {
-     "consecutive": 39,
+     "consecutive": 40,
      "detail": "HIMS buy -61.6 bps on 2026-12-07",
      "first_seen": "2026-11-03",
      "id": "fill_slippage",
-     "last_seen": "2026-12-24",
+     "last_seen": "2026-12-25",
      "self_heal": [],
      "tier": "LOG",
      "title": "Fill prices are worse than the backtest assumes"
@@ -2430,7 +2444,7 @@
    ],
    "paper_adjustments": {
     "adjusted_return": -0.04291914,
-    "as_of": "2026-12-24",
+    "as_of": "2026-12-25",
     "auction": {
      "auction_orders": 116,
      "expired": 111,
@@ -2475,13 +2489,7 @@
     "gap_change_window": 0.0004150100000006596,
     "te_annualized": 0.013041862668184558
    },
-   "trade_verdict": {
-    "classification": "ok",
-    "could_trade": true,
-    "runs": 2,
-    "session": "2026-12-24",
-    "why": null
-   }
+   "trade_verdict": null
   },
   "slot4": {
    "account": "PA3JTDXQT",
@@ -2587,7 +2595,7 @@
    "open_alerts_detail": [],
    "paper_adjustments": {
     "adjusted_return": 0.0393054,
-    "as_of": "2026-12-24",
+    "as_of": "2026-12-25",
     "auction": {
      "auction_orders": 64,
      "expired": 63,
@@ -2612,20 +2620,7 @@
    "slot": "slot4",
    "status": "ok",
    "strategy": "daylab",
-   "tier": "OK",
-   "trade_verdict": {
-    "could_trade": true,
-    "early_close": true,
-    "missed": [],
-    "phases": {
-     "afternoon": null,
-     "close": null,
-     "morning": true
-    },
-    "runs": 2,
-    "session": "2026-12-24",
-    "why": null
-   }
+   "tier": "OK"
   },
   "slot5": {
    "account": "PA3TDVDQG",
@@ -2645,26 +2640,26 @@
      "a4_ok": true,
      "a4_target_bps": 5.0,
      "caveat": "paper fills are simulated by Alpaca (no real auction, no market impact)",
-     "clip_rate": 0.5652,
-     "filled": 26,
+     "clip_rate": 0.5532,
+     "filled": 28,
      "fills_without_open": 0,
      "needs_explanation": 8,
-     "notional": 123505.36,
-     "orders": 92,
-     "paper_auction_expired": 38,
-     "partial_rate": 0.0455,
+     "notional": 139834.54,
+     "orders": 94,
+     "paper_auction_expired": 39,
+     "partial_rate": 0.0588,
      "postopen": {
-      "filled": 42,
+      "filled": 44,
       "needs_explanation": 5,
-      "notional": 3317379.67,
-      "orders": 42,
-      "shortfall_vs_mid_bps": 4.237,
-      "submitted": 42
+      "notional": 3385867.74,
+      "orders": 44,
+      "shortfall_vs_mid_bps": 4.119,
+      "submitted": 44
      },
-     "shortfall_vs_decision_bps": 15.321,
-     "shortfall_vs_mid_bps": -8.386,
-     "shortfall_vs_open_bps": 3.018,
-     "submitted": 66,
+     "shortfall_vs_decision_bps": 13.02,
+     "shortfall_vs_mid_bps": -7.343,
+     "shortfall_vs_open_bps": 2.729,
+     "submitted": 68,
      "worst_fill": {
       "client_order_id": "ab-20261117-slot5-69cbf9-EFO-sf",
       "fill_date": "2026-11-17",
@@ -2672,12 +2667,12 @@
       "side": "sell",
       "symbol": "EFO"
      },
-     "zero_fill_rate": 0.6061,
-     "zero_fill_rate_ex_paper_auction": 0.1786
+     "zero_fill_rate": 0.5882,
+     "zero_fill_rate_ex_paper_auction": 0.1724
     },
-    "line": "26 orders filled on average 3.0 cents per $100 worse than the official open price \u2014 within our 5-cent target; 8 fill(s) more than 25 cents off need a written explanation",
+    "line": "28 orders filled on average 2.7 cents per $100 worse than the official open price \u2014 within our 5-cent target; 8 fill(s) more than 25 cents off need a written explanation",
     "line_day": null,
-    "pending": 4
+    "pending": 0
    },
    "flags": {
     "degrade": false,
@@ -2725,11 +2720,11 @@
    ],
    "open_alerts_detail": [
     {
-     "consecutive": 18,
+     "consecutive": 19,
      "detail": "tracking error 2.18%/yr > 2% over 37 days",
      "first_seen": "2026-12-02",
      "id": "tracking_gap",
-     "last_seen": "2026-12-24",
+     "last_seen": "2026-12-25",
      "self_heal": [],
      "tier": "LOG",
      "title": "Paper results drift from the simulator"
@@ -2737,17 +2732,17 @@
    ],
    "paper_adjustments": {
     "adjusted_return": -0.09590302,
-    "as_of": "2026-12-24",
+    "as_of": "2026-12-25",
     "auction": {
-     "auction_orders": 46,
-     "expired": 43,
-     "expired_partial": 3,
+     "auction_orders": 47,
+     "expired": 44,
+     "expired_partial": 4,
      "expired_zero_fill": 40
     },
     "ca_adjusted_return": -0.09587758,
     "dividends": 3037.88,
     "fees": 25.44,
-    "line": "includes $3,038 of dividends the paper broker didn't pay; minus $25.44 of fees a real account would pay; 43 of 46 auction orders expired on paper (no real auction)",
+    "line": "includes $3,038 of dividends the paper broker didn't pay; minus $25.44 of fees a real account would pay; 44 of 47 auction orders expired on paper (no real auction)",
     "notes": [],
     "raw_return": -0.09891546,
     "split_value": 0.0,
@@ -2782,13 +2777,7 @@
     "gap_change_window": -0.0002674910999419522,
     "te_annualized": 0.021774576654025664
    },
-   "trade_verdict": {
-    "classification": "ok",
-    "could_trade": true,
-    "runs": 1,
-    "session": "2026-12-24",
-    "why": null
-   }
+   "trade_verdict": null
   },
   "slot6": {
    "account": "PA3ZM6X06",
@@ -2890,21 +2879,21 @@
    ],
    "open_alerts_detail": [
     {
-     "consecutive": 39,
+     "consecutive": 40,
      "detail": "CHRD buy +71.5 bps on 2026-12-07; TALO buy +208.6 bps on 2026-12-07",
      "first_seen": "2026-11-03",
      "id": "fill_slippage",
-     "last_seen": "2026-12-24",
+     "last_seen": "2026-12-25",
      "self_heal": [],
      "tier": "LOG",
      "title": "Fill prices are worse than the backtest assumes"
     },
     {
-     "consecutive": 18,
+     "consecutive": 19,
      "detail": "tracking error 3.87%/yr > 2% over 37 days",
      "first_seen": "2026-12-02",
      "id": "tracking_gap",
-     "last_seen": "2026-12-24",
+     "last_seen": "2026-12-25",
      "self_heal": [],
      "tier": "LOG",
      "title": "Paper results drift from the simulator"
@@ -2912,7 +2901,7 @@
    ],
    "paper_adjustments": {
     "adjusted_return": -0.01682399,
-    "as_of": "2026-12-24",
+    "as_of": "2026-12-25",
     "auction": {
      "auction_orders": 195,
      "expired": 188,
@@ -2957,13 +2946,7 @@
     "gap_change_window": 0.0005744900000004272,
     "te_annualized": 0.03871262061821406
    },
-   "trade_verdict": {
-    "classification": "ok",
-    "could_trade": true,
-    "runs": 2,
-    "session": "2026-12-24",
-    "why": null
-   }
+   "trade_verdict": null
   },
   "slot7": {
    "account": "PA320QDK4",
@@ -3079,7 +3062,7 @@
    "open_alerts_detail": [],
    "paper_adjustments": {
     "adjusted_return": -0.00306963,
-    "as_of": "2026-12-24",
+    "as_of": "2026-12-25",
     "auction": {
      "auction_orders": 77,
      "expired": 73,
@@ -3104,20 +3087,7 @@
    "slot": "slot7",
    "status": "ok",
    "strategy": "daylab",
-   "tier": "OK",
-   "trade_verdict": {
-    "could_trade": true,
-    "early_close": true,
-    "missed": [],
-    "phases": {
-     "afternoon": null,
-     "close": null,
-     "morning": true
-    },
-    "runs": 2,
-    "session": "2026-12-24",
-    "why": null
-   }
+   "tier": "OK"
   },
   "slot8": {
    "account": "PA3SWK4K4",
@@ -3137,26 +3107,26 @@
      "a4_ok": true,
      "a4_target_bps": 5.0,
      "caveat": "paper fills are simulated by Alpaca (no real auction, no market impact)",
-     "clip_rate": 0.5968,
-     "filled": 15,
+     "clip_rate": 0.5938,
+     "filled": 17,
      "fills_without_open": 0,
      "needs_explanation": 0,
-     "notional": 88214.25,
-     "orders": 62,
+     "notional": 98554.58,
+     "orders": 64,
      "paper_auction_expired": 27,
-     "partial_rate": 0.0698,
+     "partial_rate": 0.0667,
      "postopen": {
-      "filled": 29,
+      "filled": 31,
       "needs_explanation": 0,
-      "notional": 1949423.08,
-      "orders": 29,
-      "shortfall_vs_mid_bps": 1.119,
-      "submitted": 29
+      "notional": 1986189.4,
+      "orders": 31,
+      "shortfall_vs_mid_bps": 1.085,
+      "submitted": 31
      },
-     "shortfall_vs_decision_bps": -41.492,
-     "shortfall_vs_mid_bps": 2.638,
-     "shortfall_vs_open_bps": -6.662,
-     "submitted": 43,
+     "shortfall_vs_decision_bps": -34.291,
+     "shortfall_vs_mid_bps": 14.028,
+     "shortfall_vs_open_bps": -6.218,
+     "submitted": 45,
      "worst_fill": {
       "client_order_id": "ab-20261209-slot8-028f07-SPY-bw",
       "fill_date": "2026-12-09",
@@ -3164,12 +3134,12 @@
       "side": "buy",
       "symbol": "SPY"
      },
-     "zero_fill_rate": 0.6512,
-     "zero_fill_rate_ex_paper_auction": 0.25
+     "zero_fill_rate": 0.6222,
+     "zero_fill_rate_ex_paper_auction": 0.2222
     },
-    "line": "15 orders filled on average 6.7 cents per $100 better than the official open price \u2014 within our 5-cent target",
+    "line": "17 orders filled on average 6.2 cents per $100 better than the official open price \u2014 within our 5-cent target",
     "line_day": null,
-    "pending": 4
+    "pending": 0
    },
    "flags": {
     "degrade": false,
@@ -3216,9 +3186,9 @@
    "open_alerts_detail": [],
    "paper_adjustments": {
     "adjusted_return": -0.02792882,
-    "as_of": "2026-12-24",
+    "as_of": "2026-12-25",
     "auction": {
-     "auction_orders": 31,
+     "auction_orders": 32,
      "expired": 31,
      "expired_partial": 3,
      "expired_zero_fill": 28
@@ -3226,7 +3196,7 @@
     "ca_adjusted_return": -0.02791786,
     "dividends": 4812.26,
     "fees": 10.96,
-    "line": "includes $4,812 of dividends the paper broker didn't pay; minus $10.96 of fees a real account would pay; 31 of 31 auction orders expired on paper (no real auction)",
+    "line": "includes $4,812 of dividends the paper broker didn't pay; minus $10.96 of fees a real account would pay; 31 of 32 auction orders expired on paper (no real auction)",
     "notes": [],
     "raw_return": -0.03273012,
     "split_value": 0.0,
@@ -3261,13 +3231,7 @@
     "gap_change_window": -0.00012159083523022307,
     "te_annualized": 0.004780138472762343
    },
-   "trade_verdict": {
-    "classification": "ok",
-    "could_trade": true,
-    "runs": 1,
-    "session": "2026-12-24",
-    "why": null
-   }
+   "trade_verdict": null
   },
   "slot9": {
    "account": "PA3KSYXFK",
@@ -3367,7 +3331,7 @@
    "open_alerts_detail": [],
    "paper_adjustments": {
     "adjusted_return": -0.03213692,
-    "as_of": "2026-12-24",
+    "as_of": "2026-12-25",
     "auction": {
      "auction_orders": 4,
      "expired": 4,
@@ -3408,13 +3372,7 @@
     "gap_change_window": -0.00041846830851022254,
     "te_annualized": 0.006431689764481471
    },
-   "trade_verdict": {
-    "classification": "ok",
-    "could_trade": true,
-    "runs": 2,
-    "session": "2026-12-24",
-    "why": null
-   }
+   "trade_verdict": null
   }
  },
  "through": {

@@ -1,7 +1,7 @@
 {
- "as_of": "2026-12-24",
+ "as_of": "2026-12-25",
  "auction": {
-  "auction_orders": 271,
+  "auction_orders": 272,
   "expired": 266,
   "expired_partial": 19,
   "expired_zero_fill": 247,
