@@ -1,0 +1,11 @@
+{
+ "day": "2026-12-25",
+ "rc": "0",
+ "summary": [
+  "  /home/runner/work/alpha-bot/alpha-bot/src/alpha_bot/execution/shadow.py:456: Pandas4Warning: Sorting by default when concatenating all DatetimeIndex is deprecated.  In the future, pandas will respect the default of `sort=False`. Specify `sort=True` or `sort=False` to silence this message. If you see this warnings when not directly calling concat, report a bug to pandas.",
+  "    both = pd.concat([paper.rename(\"paper\"), sim.rename(\"sim\")], axis=1).dropna()",
+  "",
+  "-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html",
+  "3064 passed, 23 skipped, 2 deselected, 35 warnings in 2052.08s (0:34:12)"
+ ]
+}
