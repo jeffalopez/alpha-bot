@@ -10,13 +10,12 @@
 
 ## How to use this file
 
-1. Read this file first: the quality standard, the current conclusions, the slot evidence and the Index.
+1. Read this file first: quality standard, conclusions, slot evidence, Index.
 2. Open only the topic files you need. Each starts with *Last reviewed*, *Re-verify by*, *Grade summary* and
    *Related slots*. If a topic is inside its *Re-verify by* date, use it and don't search the web.
-3. If it's stale or missing: research (primary sources), then **update the topic file in place** (date, re-verify
-   date, findings with A/B/C grades, what it means for the bot, source links), and update the matching one-line
-   conclusion, slot row and Index row here. Never add a duplicate section; mark retracted findings ~~like this~~
-   with a dated erratum.
+3. If it's stale or missing: research primary sources, then **update the topic file in place** (dated, graded A/B/C,
+   meaning for the bot, sources) and the matching conclusion, slot and Index rows here; retractions get ~~strikeout~~
+   and a dated erratum.
 4. Superseded material moves to [`research/archive/`](research/archive/) with a pointer to what replaced it
    (git keeps history; nothing is deleted).
 
@@ -55,6 +54,7 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
 
 *(Max 10 lines, newest first, one line each; pruned monthly. Detail goes into the topic file.)*
 
+- 2026-12-27: scout (intraday): 3rd-Friday expiry spike +11.7 bp/event post-2011 (B) → draft `draft_20261227_3fps_spy` (likely fails speed limit); 23/5 live, auctions same (A); live OPG/CLS: confirm with sales (A) → [intraday-literature](research/topics/intraday-literature.md#weekly-research-scout-2026-12-27-focus-day-trading--auctions--fill-realism).
 - 2026-12-22: bench screen: FWD-MF registered (SB-3 + 20% DBMF inside the growth engine; trend premium A, 20% diversifier B; virtual `fwd_mf_sb3` from 12-31, power ≤ 30%); 6 candidates rejected → [beat-spy-levers §6](research/topics/beat-spy-levers-2026-11.md#6-forward-bench-widening-2026-12-22-candidate-screen-one-accepted-fwd-mf).
 - 2026-12-22: after-tax value of every slot if sold today (assumed 40.8/23.8%): 7 weeks, all short-term, gaps ≈ 0.6× pre-tax; turnover is the tax problem (growth 8×/yr) → [after-tax](research/topics/after-tax-2026-12.md); FWD-TLH SPY↔SCHX registered → [prereg](research/prereg/fwd_tlh_2026-12.md).
 - 2026-12-20: scout (costs): TAF at 2026 rates through 2028 (A; `paper_adjust` wrong from 2027 → backlog); Alpaca 605: S&P 500 market orders ≈ 1–1.6 bp/side live (B; 5 bp floor conservative); fredgraph CSV bot-blocked (B) → [leverage-costs-taxes](research/topics/leverage-costs-taxes.md#weekly-research-scout-2026-12-20-focus-data-broker-regulation-costs).
@@ -62,8 +62,6 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
 - 2026-12-13: scout #2 (C): stop-loss, SMA leverage: nothing new → [beat-spy-levers §5](research/topics/beat-spy-levers-2026-11.md#5-weekly-research-scout-2026-12-13-2-focus-risk--allocation--trend--vol-targeting--leveraged-etfs).
 - 2026-12-13: scout (risk/allocation): ProShares 2026-12-09 closes 11 niche funds, none ours (A); Boyd et al. SPY/AGG/GLD vol control maxDD 16–18% vs SPY 55% (B), return edge in-sample (C) → forward-only line proposed; CTAs −0.6% Oct (C) → [leverage-costs-taxes](research/topics/leverage-costs-taxes.md#weekly-research-scout-2026-12-13-focus-risk--allocation--trend--vol-targeting--leveraged-etfs).
 - 2026-11-30: beat-SPY levers 2023–26 (fresh search, 9 sources): nothing new is A on return; liquid-only LETF legs (A/B) and dynamic-speed trend (B futures, C+ ours) → 2 forward-only twins, both registered 11-30 (FWD-TURN formula signs verified on the authors' WP) → [beat-spy-levers](research/topics/beat-spy-levers-2026-11.md).
-- 2026-11-29: scout (intraday): 23/5 from 12-06, auctions same (A); Alpaca daily bars skip Form T (A); 0DTE dampens (C); paper OPG partial → [intraday-literature](research/topics/intraday-literature.md#weekly-research-scout-2026-11-29-focus-day-trading--auctions--fill-realism).
-- 2026-11-24: FWD-EVENTS forward log from 12-01 (top-100 −8% dips CAR60; ≥ $1 bn IPOs: quiet-period CAR5, lockup avoid, fast entry), verdict 2028-11-30, power ≲ 35% → [prereg](research/prereg/fwd_events_2026-11.md).
 
 ## Current conclusions
 
@@ -206,10 +204,9 @@ Trial registry: `research/trials.csv` (N = 637 distinct by `trial_stats()` on 20
   pre-registered hypothesis) can change that. Next holdout use would be look #3.
 - **R7-1:** is the growth book's +2.2%/yr active return real? Only forward paper can tell (years, not months).
 - **Paper vs simulator fills** (GO_LIVE G3): auction fill realism on paper, especially for OPG/CLS and small caps.
-- **Queued drafts (not registered, not run):** sector RS rotation, low-vol top-500 sleeve
-  (`research/prereg/draft_202611_*.md`); priors: probably fail / a lower-beta effect. The daily engineer's
-  queue (`research/QUEUE.md`, refilled 2026-11-01) holds 11 runnable ideas; drafts for r31-oos, core-lag1, core-tranche.
-- Carver's *The Art and Science of Trading* (out 2026-12-01): not yet read.
+- **Unregistered drafts:** `research/prereg/draft_*.md` (newest: 3FPS, 2026-12-27); the research queue
+  (`research/QUEUE.md`) is paused until the May 2027 forward exam.
+- Carver's *The Art and Science of Trading* (2026): unread.
 
 ## Index of topic files
 
@@ -229,7 +226,7 @@ Trial registry: `research/trials.csv` (N = 637 distinct by `trial_stats()` on 20
 | [freakonomics-edges](research/topics/freakonomics-edges.md) | Incentive and linkage ideas X1–X4; geographic lead-lag | 2026-11-01 | 2027-11-01 (HUD 2027-01-31) |
 | [ai-ml-prediction](research/topics/ai-ml-prediction.md) | Frontier AI/ML (LLMs, foundation time-series models); LLM reading of filings/earnings text for FWD-AI-1 | 2026-11-02 | 2027-05-01 |
 | [fed-communication](research/topics/fed-communication.md) | Fed communication and stocks, LLM Fedspeak reading, post-FOMC drift; FWD-FED-1 design and Fed feed/URL facts | 2026-11-02 | 2027-05-01 |
-| [intraday-literature](research/topics/intraday-literature.md) | Auction fills, overnight drift, flow effects | 2026-11-01 | 2027-01-31 (Alpaca rules); yearly |
+| [intraday-literature](research/topics/intraday-literature.md) | Auction fills, overnight drift, flow effects; scouts 11-29, 12-27 (3FPS, 23/5, auction costs, fills) | 2026-12-27 | 2027-01-31 (Alpaca rules); yearly |
 | [long-history-data](research/topics/long-history-data.md) | Pre-2016 price sources, proxies, cross-validation | 2026-11-01 | 2027-01-31 |
 | [sec-comment-letters](research/topics/sec-comment-letters.md) | SEC comment letters (UPLOAD/CORRESP): literature, release rule, dissemination-day dating, CL-1 test (❌) | 2026-11-02 | 2027-11-01 |
 | [sec-edgar-data](research/topics/sec-edgar-data.md) | EDGAR fundamentals and insider data; Lazy Prices text-similarity data; semiannual 10-S proposal (2026-11-22) | 2026-11-22 | 2027-04-30 (10-S 2027-02-28) |
