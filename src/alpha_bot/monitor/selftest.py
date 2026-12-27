@@ -46,6 +46,8 @@ TRADING_CRITICAL: frozenset[str] = frozenset({
     "tests/property/test_prop_execution.py", "tests/property/test_prop_slots.py",
     "tests/property/test_prop_postopen.py",   # morning legs → auction → post-open pass money invariants (2026-11-30)
     "tests/test_live_path.py",          # live-path drills + the paper golden (live hooks must be no-ops on paper)
+    "tests/test_live_table_lock.py",    # lock L5: the go-live table / the named play-money exception
+    "tests/test_live_rehearsal.py",     # the read-only live rehearsal (locks + engine dry run + live monitor)
     "tests/test_review_trading_path_2026_11.py",   # review 2026-11-30 (live caps, account check)
     "tests/property/test_prop_live.py",   # live locks / circuit breaker / hard caps (shared flags + engine class)
     # risk/ (+ core order types)

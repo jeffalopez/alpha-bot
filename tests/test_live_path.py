@@ -86,6 +86,15 @@ def arm(root: Path, doc: dict | None = None, line: str | None = None, extra_issu
     return root
 
 
+@pytest.fixture(autouse=True)
+def _table_lock_not_under_test(monkeypatch):
+    """The scenario strategy (test_vehicle_mix) is no book of the go-live table: lock L5 has its own tests
+    (tests/test_live_table_lock.py); here it answers "allowed" so the other locks and the engine are what is tested."""
+    from alpha_bot.execution import live_locks
+
+    monkeypatch.setattr(live_locks, "table_problem", lambda *a, **k: (None, "L5 not under test here"))
+
+
 def never_called(_auth):
     raise AssertionError("a broker was built although a lock failed")
 
@@ -789,9 +798,9 @@ def test_paper_slot_orders_byte_identical_to_the_pre_live_engine(tmp_path, monke
 
 
 def test_repository_is_not_armed():
-    """Nothing in the repository can trade real money: no live config, no live workflow, no approval line."""
+    """Nothing in the repository can trade real money: no live config, no approval line. The live workflow exists
+    (2026-12-27, ready for switch-on) but is inert without config/live.json (test_live_workflow_is_inert_and_locked)."""
     assert not (REPO / "config" / "live.json").exists()
-    assert not (REPO / ".github" / "workflows" / "live-trade.yml").exists()
     issues = (REPO / "ISSUES.md").read_text()
     hist = [p.read_text(errors="ignore") for p in (REPO / "docs" / "history").glob("done-*.md")]
     assert approval_lines(issues, hist) == []
@@ -801,19 +810,79 @@ def test_repository_is_not_armed():
     assert not rep.ok and "L2 config/live.json" in {c.name for c in rep.failed}
 
 
-def test_live_workflow_template_is_inert_and_locked():
-    tpl = REPO / "docs" / "templates" / "live-trade.yml"
-    wf = yaml.safe_load(tpl.read_text())
-    job = wf["jobs"]["live"]
-    assert "refs/heads/main" in job["if"] and "vars.LIVE_ENABLED == 'yes'" in job["if"]
-    assert job["env"]["TRADING_MODE"] == "live"
-    text = tpl.read_text()
-    assert "cache: pip" not in text and "pip install -e ." not in text
-    for step in job["steps"]:
-        if "uses" in step:
-            assert "@" in step["uses"] and len(step["uses"].split("@")[1].split()[0]) == 40, step["uses"]
-        assert "${{" not in step.get("run", ""), step
-    assert "--live" in text and "--capital-cap" in text
+def test_live_workflow_is_inert_and_locked():
+    """.github/workflows/live-trade.yml (was docs/templates/live-trade.yml): both jobs only on main with
+    LIVE_ENABLED=yes; each job's FIRST step refuses unless config/live.json exists (notice, exit 0); `live` needs the
+    keyless gate's yes; the live keys only in the env of the one engine step; collared `--live` run with the cap."""
+    wf_path = REPO / ".github" / "workflows" / "live-trade.yml"
+    wf = yaml.safe_load(wf_path.read_text())
+    assert wf["name"] == "live-trade"                          # = live_locks.LIVE_WORKFLOW (lock L3)
+    # one writer of live-reports at a time: the engine and monitor.yml's live monitor share the group
+    assert wf["concurrency"]["group"] == "live-reports" and wf["permissions"] == {"contents": "read"}
+    mon = yaml.safe_load((REPO / ".github" / "workflows" / "monitor.yml").read_text())["jobs"]["live"]
+    assert mon["concurrency"]["group"] == "live-reports" and mon["concurrency"]["cancel-in-progress"] is False
+    assert "ref" not in wf[True]["workflow_dispatch"]["inputs"]                 # never an unverified commit
+    jobs = wf["jobs"]
+    assert set(jobs) == {"gate", "live"}
+    for jid, job in jobs.items():
+        assert "github.ref == 'refs/heads/main'" in job["if"] and "vars.LIVE_ENABLED == 'yes'" in job["if"], jid
+        assert job["env"]["TRADING_MODE"] == "live" and job["env"]["LIVE_TRADING_APPROVED"] == "yes", jid
+        first = job["steps"][0]
+        assert first.get("id") == "armed" and "contents/config/live.json" in first["run"], jid
+        assert "exit 1" not in first["run"] and "::notice::" in first["run"], jid           # inactive = no failure
+        for s in job["steps"][1:]:
+            assert "steps.armed.outputs.armed == 'true'" in str(s.get("if", "")), (jid, s.get("name", s.get("uses")))
+        for s in job["steps"]:
+            if "uses" in s:
+                assert len(s["uses"].split("@")[1].split()[0]) == 40, s["uses"]
+                assert "cache" not in (s.get("with") or {}), s["uses"]                    # no pip cache
+            assert "${{" not in s.get("run", ""), s
+            if "pip" in s.get("run", ""):      # the hash-locked install (tests/test_deps_lock.py canonical line)
+                assert s["run"].split("   #")[0].strip() == (
+                    "if [ -f scripts/pip_install.sh ]; then bash scripts/pip_install.sh; else pip install -e .; fi")
+    gate, live = jobs["gate"], jobs["live"]
+    assert gate["permissions"] == {"contents": "read"}
+    assert "alpha_bot.execution.live_gate --github-output" in gate["steps"][-1]["run"]
+    assert gate["outputs"]["armed"] == "${{ steps.locks.outputs.ok }}"
+    assert live["needs"] == "gate" and "needs.gate.outputs.armed == 'true'" in live["if"]
+    holders = [s for j in jobs.values() for s in j["steps"] if "ALPACA_LIVE_" in str(s)]
+    assert len(holders) == 1 and set(holders[0]["env"]) == {"ALPACA_LIVE_API_KEY", "ALPACA_LIVE_SECRET_KEY"}
+    assert "ALPACA_LIVE_" not in str({k: v for k, v in wf.items() if k != "jobs"}) + str(gate) + str(live["env"])
+    run = holders[0]["run"]
+    assert "python -m alpha_bot.execution.live --live --capital-cap \"$LIVE_CAPITAL_CAP\"" in run
+    assert "$OUT/state/live" in run and "$OUT/reports/live" in run
+    push = live["steps"][-1]
+    assert "scripts/push_paper_reports.sh" in push["run"] and push["env"]["PUSH_BRANCH"] == "live-reports"
+    assert "git push" not in push["run"]                                       # only the rebase-and-retry script
+    # the verified release: the gate resolves last-green, the live job checks out the gate's sha
+    rel = next(s for s in gate["steps"] if s.get("id") == "release")
+    assert 'release_ref.py" resolve --requested last-green' in rel["run"]
+    cos = [s for s in live["steps"] if str(s.get("uses", "")).startswith("actions/checkout")]
+    assert len(cos) == 1 and cos[0]["with"]["ref"] == "${{ needs.gate.outputs.ref }}"
+    assert gate["outputs"]["ref"] == "${{ steps.release.outputs.ref }}"
+    assert not (REPO / "docs" / "templates" / "live-trade.yml").exists()        # one copy only
+
+
+def test_live_gate_fails_closed_without_the_file_and_passes_every_keyless_lock(tmp_path, monkeypatch, capsys):
+    from alpha_bot.execution import live_gate
+
+    keyless = {k: v for k, v in ENV.items() if not k.startswith("ALPACA_LIVE_")}
+    ok, lines = live_gate.gate(keyless, REPO, date(2030, 1, 1))        # this repository: config/live.json absent
+    assert not ok and "config/live.json does not exist" in lines[0]
+    ok, lines = live_gate.gate(keyless, arm(tmp_path), TODAY)           # armed scratch repo, no keys in the gate
+    assert ok, lines
+    assert any("L4 live keys: checked by the engine step" in x for x in lines)
+    for drop in ("LIVE_ENABLED", "TRADING_MODE", "GITHUB_WORKFLOW", "LIVE_CAPITAL_CAP"):
+        bad = {k: v for k, v in keyless.items() if k != drop}
+        assert not live_gate.gate(bad, tmp_path, TODAY)[0], drop
+    assert not live_gate.gate({**keyless, "LIVE_CAPITAL_CAP": "2000"}, tmp_path, TODAY)[0]   # cap disagreement
+    # the CLI: exit 0 + ok=false + a notice in an inactive repository, never an exception
+    out = tmp_path / "gh_out"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(out))
+    for k in ENV:
+        monkeypatch.delenv(k, raising=False)
+    assert live_gate.main(["--repo", str(REPO), "--github-output"]) == 0
+    assert out.read_text() == "ok=false\n" and "::notice::live-trade not armed" in capsys.readouterr().out
 
 
 # ====================================================================== audit 2026-12-27 (H1, M1, M2, M3, LOW)

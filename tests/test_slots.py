@@ -820,9 +820,10 @@ def test_prewarm_job_is_dry_run_only_for_stock_slots_and_always_saves_the_cache(
 
 def test_monitor_workflow_combines_after_slots():
     wf = _wf("monitor.yml")
-    assert set(wf["jobs"]) == {"selftest", "slots", "combined"}
+    # `live` (2026-12-27): the real-money account's monitor, keyless, a no-op without config/live.json
+    assert set(wf["jobs"]) == {"selftest", "slots", "live", "combined"}
     comb = wf["jobs"]["combined"]
-    assert comb["needs"] == ["selftest", "slots"] and "always()" in comb["if"]
+    assert comb["needs"] == ["selftest", "slots", "live"] and "always()" in comb["if"]
     # since 2026-11-18 (slot4's lab monitor moved to `slots`) the budget / combined / external-data archive steps
     # share no job with a monitor's keys; the only key is slot4's own pair renamed for the data reader, in the G10
     # options archive step and the FWD-EVENTS event-log step (2026-11-24) only (tests/test_security.py)

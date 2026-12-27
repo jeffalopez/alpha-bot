@@ -13,7 +13,7 @@ each slot with its own keys, read-only at the broker) and only if ALL of them pa
   never moved or deleted; this is the green release record: sha, time, run id);
 - ``refs/tags/last-green`` -> the same commit (annotated, force-moved: the one allowed force push, tags only).
 
-Every trading job (paper-trade, daylab, monitor, optional; the Mac fallback too) asks this module which
+Every trading job (paper-trade, daylab, monitor, optional, live-trade; the Mac fallback too) asks this module which
 commit to run, then checks out exactly that sha (never the moving tag name, so a promote that lands while a
 job starts can't split it between two commits). Rules (``choose``), in order:
 

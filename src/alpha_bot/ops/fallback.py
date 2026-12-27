@@ -792,9 +792,27 @@ def dispatch_window(phase: str, s: Session) -> tuple[datetime, datetime]:
     raise ValueError(f"phase must be one of {PHASES}, got {phase!r}")
 
 
-def dispatch_requests(phase: str, jobs: list[Job]) -> list[tuple[str, dict[str, str]]]:
+LIVE_WF = "live-trade.yml"
+LIVE_PHASES = {"morning": "auto", "postopen": "postopen"}     # dispatcher phase -> live-trade.yml `phase` input
+LIVE_CONFIG = Path(__file__).resolve().parents[3] / "config" / "live.json"
+
+
+def live_armed(path: Path | None = None) -> bool:
+    """A live account is configured (config/live.json in this checkout of main). Only decides whether the
+    dispatchers ASK for a live-trade run; every lock is still checked by the workflow and the engine."""
+    try:
+        return (path or LIVE_CONFIG).is_file()
+    except OSError:
+        return False
+
+
+def dispatch_requests(phase: str, jobs: list[Job], live: bool = False) -> list[tuple[str, dict[str, str]]]:
     """(workflow file, inputs) to dispatch for the jobs of `phase` that are missing (action "run" at the local
-    deadline). Inputs mirror the scheduled run; strings, as the dispatch API takes them."""
+    deadline). Inputs mirror the scheduled run; strings, as the dispatch API takes them. `live` (config/live.json
+    exists): the morning and post-open phases also ask for ``live-trade.yml`` (execute=true; no ``ref``: the live
+    workflow always resolves the verified release itself). Its state is on live-reports, which this planner doesn't
+    read, so it is requested every phase; the de-duplication is GitHub's runs (`github_runs_gate`) and the engine's
+    own once-per-session idempotency (a second run is a no-op)."""
     missing = [j for j in jobs if j.action == "run"]
     trig = [j for j in missing if j.kind in DISPATCH_KINDS]
     out: list[tuple[str, dict[str, str]]] = []
@@ -808,6 +826,8 @@ def dispatch_requests(phase: str, jobs: list[Job]) -> list[tuple[str, dict[str, 
                                    "ref": RELEASE_INPUT}))
     if any(j.kind in ("monitor", "monitor_lab", "combined") for j in trig):
         out.append(("monitor.yml", {"fallback": "true", "ref": RELEASE_INPUT, "weekly": "auto", "selftest": "true"}))
+    if live and phase in LIVE_PHASES:
+        out.append((LIVE_WF, {"execute": "true", "phase": LIVE_PHASES[phase]}))
     return out
 
 
@@ -928,7 +948,8 @@ def dispatch_phase(ph: str, now: datetime, session: Session, prev: date | None, 
                    check: Callable[[str], bool | None] | None = None,
                    runs_gate: Callable[[str, datetime, bool], tuple[bool | None, str]] | None = None,
                    strict: bool = False, ledger: dict | None = None,
-                   on_sent: Callable[[], None] | None = None, tag: str = "dispatch") -> tuple[list[Job], list[dict]]:
+                   on_sent: Callable[[], None] | None = None, tag: str = "dispatch",
+                   live: bool | None = None) -> tuple[list[Job], list[dict]]:
     """Plan phase `ph` on the paper-reports checkout `root` and dispatch (workflow_dispatch) each missing workflow
     once. Shared by the Mac's ``dispatch`` and ``ops/cloud_dispatch.py``. A request is skipped when ``ledger`` (the
     Mac's dispatches.json day) has it, when ``runs_gate`` sees a covering run on GitHub, or when ``check`` sees one
@@ -940,7 +961,7 @@ def dispatch_phase(ph: str, now: datetime, session: Session, prev: date | None, 
         log.info("%s: %-9s %-18s %-7s %s", tag, ph, j.name, j.action, j.reason)
     out: list[dict] = []
     since = dispatch_since(ph, session)
-    for wf, inputs in dispatch_requests(ph, jobs):
+    for wf, inputs in dispatch_requests(ph, jobs, live=live_armed() if live is None else live):
         rec = {"phase": ph, "workflow": wf, "inputs": inputs, "at": now.isoformat(timespec="seconds")}
         key = f"{ph}/{wf}"
         busy: bool | None = None

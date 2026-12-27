@@ -81,6 +81,8 @@ def test_classify_jobs_and_budget_skip_detection():
     assert B.classify("monitor", "combined") == "monitor"
     assert B.classify("optional", "optional intraday slot1") == "optional"
     assert B.classify("research-run", "research run") == "research"
+    assert B.classify("live-trade", "live run") == "paper"         # real trading: the essential class
+    assert B.classify("live-trade", "live gate (keyless)") == "paper"
     assert B.classify("ci", "lint") == "other"
     steps = [{"name": n, "conclusion": c} for n, c in [
         ("Set up job", "success"), ("Run actions/checkout@v4", "success"), ("Budget guard", "success"),
@@ -472,7 +474,10 @@ GUARDED_JOBS = [("paper-trade.yml", "prewarm", "prewarm"), ("paper-trade.yml", "
 # GitHub runs main's workflow YAML at trigger time whatever the release tag says.
 ESSENTIAL_JOBS = [("paper-trade.yml", "paper"), ("daylab.yml", "lab"), ("daylab.yml", "lab7"),
                   ("monitor.yml", "slots"), ("monitor.yml", "combined"),
-                  ("release.yml", "workflows")]
+                  ("release.yml", "workflows"),
+                  # real-money trading (GO_LIVE Part H): never budget-skipped; unarmed, both jobs are skipped by
+                  # their `if:` (0 billed minutes)
+                  ("live-trade.yml", "gate"), ("live-trade.yml", "live"), ("monitor.yml", "live")]
 # Jobs that run only after a guarded job said yes (they `need` it and check its `run` output).
 FOLLOWER_JOBS = [("research-run.yml", "publish", "research")]
 # release.yml's dry runs and promote: they need the guarded `tests` job and run only if it said yes.

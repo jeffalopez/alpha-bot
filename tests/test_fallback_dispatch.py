@@ -548,3 +548,26 @@ def test_self_update_skips_when_a_run_holds_the_lock(monkeypatch, tmp_path):
     with fb.instance_lock(paths.lock):
         fb.self_update(["dispatch", "--home", str(tmp_path)])
     assert calls["update"] == 0
+
+
+def test_live_trade_is_dispatched_morning_and_postopen_only_when_a_live_account_exists(tmp_path):
+    """GO_LIVE switch-on: the paper dispatchers (cloud + Mac) also trigger live-trade.yml (its crons fire hours late),
+    with inputs the workflow declares, and never while config/live.json is absent (this repository: absent)."""
+    assert not fb.live_armed()                                            # nothing armed in the repository
+    assert fb.live_armed(tmp_path / "missing.json") is False
+    (tmp_path / "live.json").write_text("{}")
+    assert fb.live_armed(tmp_path / "live.json") is True
+    done = [_job("paper", "slot1", "present")]                           # paper already ran: live is still asked
+    assert fb.dispatch_requests("morning", done) == []
+    assert fb.dispatch_requests("morning", done, live=True) == [
+        ("live-trade.yml", {"execute": "true", "phase": "auto"})]
+    assert fb.dispatch_requests("postopen", [], live=True) == [
+        ("live-trade.yml", {"execute": "true", "phase": "postopen"})]
+    for ph in ("afternoon", "close", "evening"):
+        assert fb.dispatch_requests(ph, [], live=True) == []
+    declared = _wf("live-trade.yml")[True]["workflow_dispatch"]["inputs"]
+    for ph in ("morning", "postopen"):
+        reqs = fb.dispatch_requests(ph, [], live=True)
+        assert len(reqs) == 1
+        inputs = reqs[0][1]
+        assert set(inputs) <= set(declared) and inputs["phase"] in declared["phase"]["options"]

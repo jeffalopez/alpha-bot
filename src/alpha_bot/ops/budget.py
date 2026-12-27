@@ -229,6 +229,8 @@ def classify(workflow: str, job_name: str) -> str:
             return "virtual"
         if j.startswith("paper"):
             return "paper"
+    elif wf.startswith("live-trade"):     # the real-money run (GO_LIVE Part H): essential, like paper trading
+        return "paper"
     elif wf.startswith("daylab"):
         return "lab"
     elif wf.startswith("monitor"):
