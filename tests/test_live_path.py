@@ -890,6 +890,43 @@ def test_live_manual_trade_that_looks_like_a_split_still_halts(tmp_path):
     assert any(c["name"] == "reconcile_corporate_action" for c in rep["checks"])
 
 
+def _no_data(_auth, _broker):
+    raise RuntimeError("data client could not be built (feed down)")
+
+
+def test_live_data_source_failure_still_flattens_on_broker_marks(tmp_path, monkeypatch):
+    """Audit LOW: `data_factory` raising crashed `run_live` before the engine, so a kill-switch flatten never
+    happened. The flatten needs only the broker: it sells what is held, sized at the broker's marks."""
+    desk = LiveDesk(tmp_path, cash=500.0, doc={"capital_cap": 500, "active_cap": 500}, line=approval(amount="500"))
+    _session(desk, DAYS[0])
+    held = {s: q for s, q in desk.broker.qty.items() if q > 0}
+    assert held
+    monkeypatch.setenv("ALPHA_BOT_KILL_SWITCH", "flatten")
+    n = len(desk.broker.submitted)
+    rep = _run_at(desk, DAYS[1], time(9, 0), data_factory=_no_data)
+    assert rep["status"] == "ok", rep.get("error") or rep.get("checks")
+    assert "data source unavailable" in " ".join(rep["flatten"]["not_a_stop"])
+    assert set(rep["flatten"]["priced_at_broker_mark"]) == set(held)
+    sells = desk.broker.submitted[n:]
+    assert sells and all(o.side is Side.SELL for o in sells) and {o.symbol for o in sells} <= set(held)
+
+
+def test_live_data_source_failure_halt_still_cancels(tmp_path, monkeypatch):
+    desk = LiveDesk(tmp_path, cash=500.0, doc={"capital_cap": 500, "active_cap": 500}, line=approval(amount="500"))
+    assert desk.run(DAYS[0])["status"] == "ok"
+    monkeypatch.setenv("ALPHA_BOT_KILL_SWITCH", "halt")
+    rep = _run_at(desk, DAYS[0], time(9, 10), data_factory=_no_data)
+    assert rep["status"] == "noop" and rep["kill_switch_cancelled"] and not desk.broker.get_orders(status="open")
+
+
+def test_live_data_source_failure_otherwise_fails_closed(tmp_path):
+    desk = LiveDesk(tmp_path)
+    rep = _run_at(desk, DAYS[0], time(9, 0), data_factory=_no_data)
+    assert rep["status"] == "error" and "data source unavailable" in rep["error"] and "feed down" in rep["error"]
+    assert not desk.broker.submitted
+    assert "data source unavailable" in (tmp_path / "reports" / "runs.log").read_text()
+
+
 @pytest.mark.parametrize("cash", [500.0, 1000.0, 60.0])
 def test_live_cash_buffer_covers_the_collar_so_a_normal_rebalance_is_not_clipped(tmp_path, cash):
     """Audit M3: the 1% cash buffer < the 2% collar, so every all-in live plan reserved more than the cash at its

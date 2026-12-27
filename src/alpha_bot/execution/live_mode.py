@@ -18,8 +18,9 @@ One run, in order (a failure at any step stops the run before the next):
 3. **Account configuration** (`alpaca_live.config_problems`): margin multiplier 1, account active, trading not
    blocked; else refuse (no engine run, nothing sent; the next scheduled run re-checks automatically).
 4. **The engine** (`LiveModeEngine` = `LiveEngine` + live hooks): reconciliation (halts on mismatch, retries next
-   run; never re-baselines to unknown positions automatically, audit M1), data integrity, pre-trade validation (finite weights, caps, long-only, no leverage, turnover), idempotent
-   submission by client id, the kill switch, and:
+   run; never re-baselines to unknown positions automatically, audit M1), data integrity, pre-trade validation
+   (finite weights, caps, long-only, no leverage, turnover), idempotent submission by client id, the kill switch,
+   and:
    - the **catastrophic circuit breaker** (execution/circuit_breaker.py) after the prices are known, with
      deposits / withdrawals (`Broker.get_cash_flows`) netted out of both of its comparisons and listed in
      ``report["circuit_breaker"]["flows"]``; unreadable flows = nothing netted (fail closed);
@@ -44,7 +45,7 @@ import pandas as pd
 
 from alpha_bot.core.types import OrderRequest
 from alpha_bot.execution import circuit_breaker as cb
-from alpha_bot.execution.live import BP_SAFETY, NY, LiveConfig, LiveEngine
+from alpha_bot.execution.live import BP_SAFETY, NY, LiveConfig, LiveEngine, kill_switch
 from alpha_bot.execution.live_locks import LIVE_SLOT, LiveAuthorization, LockReport, check_locks
 from alpha_bot.execution.rebalance import RebalanceConfig
 from alpha_bot.execution.safeguards import Check, SafeguardConfig
@@ -59,6 +60,18 @@ def collar_cash_buffer(collar_pct: float) -> float:
     """The smallest cash buffer b with (1 - b) x (1 + collar) <= 1 - BP_SAFETY, plus 1 bp: an all-cash plan's buys,
     reserved at their collared limits, then fit the buying-power clip's budget (audit M3)."""
     return 1.0 - (1.0 - BP_SAFETY) / (1.0 + max(float(collar_pct), 0.0)) + 1e-4
+
+
+class DataUnavailable:
+    """Stands in for a data source that could not be built (audit LOW): every bar request fails with the reason, so
+    a kill-switch flatten sizes at the broker's marks and reports it under ``flatten.not_a_stop``."""
+    corporate_action_symbols = None
+
+    def __init__(self, why: str) -> None:
+        self.why = why
+
+    def daily_bars(self, *_a, **_k):
+        raise RuntimeError(self.why)
 
 
 class LiveRefused(RuntimeError):
@@ -376,7 +389,9 @@ def run_live(*, env: dict[str, str], repo: Path | str, today: date, cli_cap: flo
              broker_factory: Callable[[LiveAuthorization], Any] | None = None,
              data_factory: Callable[[LiveAuthorization, Any], Any] | None = None,
              second_source: SecondSource | None = None, log=print) -> dict[str, Any]:
-    """One live run (module doc). Returns {"status", "locks", ...}; "refused" before any broker call on a lock."""
+    """One live run (module doc). Returns {"status", "locks", ...}; "refused" before any broker call on a lock.
+    A data source that can't be built: with the kill switch set the engine still runs on the broker alone
+    (`DataUnavailable`); otherwise status "error" (fail closed, nothing sent)."""
     repo, state_dir, report_dir = Path(repo), Path(state_dir), Path(report_dir)
     locks: LockReport = check_locks(env, repo, today, cli_cap, cli_strategy)
     out: dict[str, Any] = {"locks": locks.as_dict()}
@@ -417,7 +432,20 @@ def run_live(*, env: dict[str, str], repo: Path | str, today: date, cli_cap: flo
 
         def data_factory(a, b):
             return AlpacaLiveData(a.settings.settings(), cache_dir=cache_dir, broker=b)
-    data = data_factory(auth, broker)
+    try:
+        data = data_factory(auth, broker)
+    except Exception as e:  # noqa: BLE001 - audit LOW: never a crash that skips the kill switch
+        why = f"data source unavailable: {type(e).__name__}: {e}"[:300]
+        say = log or (lambda _m: None)
+        if not kill_switch(state_dir):
+            # nothing to do without prices: fail closed, clearly (the next scheduled run retries)
+            say(f"[live] ERROR (nothing sent; the next run retries): {why}")
+            _log(report_dir, "error", why)
+            return {**out, "status": "error", "error": why}
+        # the kill switch needs only the broker: `halt` cancels the day's own resting orders, `flatten` sells what
+        # is held at the broker's marks (`LiveEngine._flatten_prices`); every price lookup fails with this reason
+        say(f"[live] {why}; the kill switch runs on the broker alone")
+        data = DataUnavailable(why)
     rep = LiveModeEngine(cfg, broker, data, log=log, live_auth=auth, second_source=second_source).run()
     return {**out, **rep}
 
