@@ -1143,7 +1143,8 @@ class LiveEngine:
             eq_ref, basis = acct.equity, "broker"
         if flat and not (math.isfinite(eq_ref) and eq_ref > 0):     # overdrawn past the holdings: still sell them
             eq_ref, basis = max(sum(v for v in self._plan_marks.values() if math.isfinite(v)), 1.0), "holdings"
-        equity = eq_ref if cfg.capital_cap is None else min(eq_ref, cfg.capital_cap)
+        cap = self._sizing_cap()
+        equity = eq_ref if cap is None else min(eq_ref, cap)
         offset = eq_ref - equity
         cash = acct.cash - offset
         # corporate actions (execution/corpactions.py): live-equivalent shares + equity; identity without one
@@ -1418,6 +1419,15 @@ class LiveEngine:
                            t: pd.Timestamp, hold: dict | None) -> dict | None:
         """The hold to apply from here on. Paper: the monitor's, unchanged (live: + the circuit breaker)."""
         return hold
+
+    def _first_run_problem(self, positions: dict[str, float]) -> str | None:
+        """Why the first run (no baseline yet) must not adopt the broker's positions. Paper: never (a slot adopts
+        what its account holds). Live: anything held that config/live.json doesn't list to keep (audit N1)."""
+        return None
+
+    def _sizing_cap(self) -> float | None:
+        """The most the strategy may size at. Paper: ``capital_cap`` (live: minus the owner's kept holdings)."""
+        return self.cfg.capital_cap
 
     def _final_order_checks(self, intents: list[tuple], existing: dict, positions: dict[str, float],
                             prices: dict[str, float], acct) -> list[Check]:
@@ -2142,7 +2152,8 @@ class LiveEngine:
         eq_ref = acct.cash + sum(q * prices.get(s, 0.0) for s, q in positions.items())
         if eq_ref <= 0:
             return None
-        equity = eq_ref if cfg.capital_cap is None else min(eq_ref, cfg.capital_cap)
+        cap = self._sizing_cap()
+        equity = eq_ref if cap is None else min(eq_ref, cap)
         offset = eq_ref - equity
         obp = acct.order_buying_power
         if cfg.assume_cash_buying_power:
@@ -2514,6 +2525,11 @@ class LiveEngine:
         cfg, scfg = self.cfg, self.cfg.safeguards
         base = state.get("baseline")
         if base is None:
+            why = self._first_run_problem(positions)
+            if why:     # live: never adopt (and later sell) what the account already held (audit N1, 2026-12-28)
+                self.checks.add(Check("first_run_holdings", False, "halt", why))
+                self._alert(state, why)
+                return None
             state["baseline"] = {"as_of": now.isoformat(), "positions": positions}
             self.checks.add(Check("reconciliation", True, detail="first run: baseline = broker positions"))
             return None

@@ -43,7 +43,7 @@ from typing import Any
 
 import pandas as pd
 
-from alpha_bot.core.types import OrderRequest
+from alpha_bot.core.types import OrderRequest, Position
 from alpha_bot.execution import circuit_breaker as cb
 from alpha_bot.execution.live import BP_SAFETY, NY, LiveConfig, LiveEngine, kill_switch
 from alpha_bot.execution.live_locks import LIVE_SLOT, LiveAuthorization, LockReport, check_locks
@@ -72,6 +72,38 @@ class DataUnavailable:
 
     def daily_bars(self, *_a, **_k):
         raise RuntimeError(self.why)
+
+
+FIRST_RUN_REFUSAL = ("the live account must start empty, or list the holdings to keep in config/live.json "
+                     "(keep_positions: {SYMBOL: shares})")
+
+
+class KeptHoldings:
+    """The live broker as the engine sees it when config/live.json lists ``keep_positions`` (audit N1, 2026-12-28):
+    every call goes to the broker, except that `get_positions` leaves out the owner's kept shares (a symbol held
+    beyond them shows only the excess, at its share of the market value). So the engine never plans, sells,
+    flattens or reconciles them; the live hooks add their value back where the capital cap is checked."""
+
+    def __init__(self, broker, keep: dict[str, float]) -> None:
+        self._broker = broker
+        self.keep = dict(keep)
+
+    def __getattr__(self, name: str):
+        return getattr(self._broker, name)
+
+    def get_positions(self) -> dict[str, Position]:
+        out = {}
+        for s, p in self._broker.get_positions().items():
+            k = self.keep.get(s, 0.0)
+            if k <= 0:
+                out[s] = p
+                continue
+            q = p.qty - k
+            if q <= 1e-9:
+                continue
+            mv = None if p.market_value is None or not p.qty else p.market_value * q / p.qty
+            out[s] = Position(s, q, mv)
+        return out
 
 
 class LiveRefused(RuntimeError):
@@ -124,10 +156,76 @@ class LiveModeEngine(LiveEngine):
                  second_source: SecondSource | None = None) -> None:
         if getattr(broker, "paper", True):
             raise RuntimeError("LiveModeEngine runs the live broker only (paper slots use LiveEngine)")
-        super().__init__(cfg, broker, data, log, live_auth=live_auth)
+        self.raw_broker = broker                    # the account as it is (kept holdings included)
+        keep = dict(getattr(getattr(live_auth, "file", None), "keep_positions", None) or {})
+        super().__init__(cfg, KeptHoldings(broker, keep) if keep else broker, data, log, live_auth=live_auth)
         assert live_auth is not None
         self.auth = live_auth
         self.second_source = second_source or yahoo_second_source
+
+    # -------------------------------------------------------------- the owner's holdings (audit N1, 2026-12-28)
+    def _first_run_problem(self, positions: dict[str, float]) -> str | None:
+        """The first live run never adopts what the account already holds (it would later sell anything the
+        strategy doesn't target): every holding must be listed in ``keep_positions`` with exactly its quantity."""
+        keep = self.auth.file.keep_positions
+        raw = {s: p.qty for s, p in self.raw_broker.get_positions().items() if abs(p.qty) > 1e-9}
+        bad = {s: q for s, q in raw.items() if not math.isclose(q, keep.get(s, 0.0), rel_tol=0.0, abs_tol=1e-6)}
+        if not bad:
+            if raw:
+                self.report.setdefault("notes", []).append(
+                    f"first live run: kept holdings {raw} (config/live.json keep_positions) are never traded")
+            return None
+        held = ", ".join(f"{s} {q:g}" + (f" (keep_positions lists {keep[s]:g})" if s in keep else "")
+                         for s, q in sorted(bad.items()))
+        return f"first live run: the account already holds {held}; {FIRST_RUN_REFUSAL}. Nothing is traded until then"
+
+    def _flatten_reconcile(self, state: dict, positions: dict[str, float], fill_day: pd.Timestamp, now: datetime):
+        """A flatten on the FIRST live run sells nothing: no position is the engine's yet (audit N1)."""
+        first = state.get("baseline") is None
+        prev, sellable = super()._flatten_reconcile(state, positions, fill_day, now)
+        if first and positions:
+            self.report.setdefault("notes", []).append(
+                f"kill-switch flatten on the first live run: {sorted(positions)} were never bought by the engine; "
+                f"nothing is sold")
+            sellable = {}
+        return prev, sellable
+
+    def _kept(self) -> dict[str, tuple[float, float | None]]:
+        """{symbol: (kept shares held now, the broker's mark per share or None)}: what of ``keep_positions`` the
+        account still holds."""
+        keep = self.auth.file.keep_positions
+        if not keep:
+            return {}
+        out = {}
+        for s, p in self.raw_broker.get_positions().items():
+            q = min(keep.get(s, 0.0), max(p.qty, 0.0))
+            if q > 1e-12:
+                mark = p.market_value / p.qty if p.market_value is not None and p.qty else None
+                out[s] = (q, _px(mark))
+        return out
+
+    def _kept_value(self, prices: dict[str, float] | None = None) -> float:
+        """The kept holdings at `prices` (else the broker's mark). Unpriced = can't check the cap: raises."""
+        v = 0.0
+        for s, (q, mark) in self._kept().items():
+            px = _px((prices or {}).get(s)) or mark
+            if px is None:
+                raise RuntimeError(f"kept holding {s} has no price and no broker mark: capital_cap can't be checked")
+            v += q * px
+        return v
+
+    def _sizing_cap(self) -> float | None:
+        """``capital_cap`` minus the kept holdings: they count toward the cap (audit N1)."""
+        cap = self.cfg.capital_cap
+        kept = self._kept_value()
+        if not kept:
+            return cap
+        left = cap - kept
+        self.report["kept_holdings"] = {"value": kept, "sizing_cap": left, "capital_cap": cap,
+                                        "positions": {s: q for s, (q, _m) in self._kept().items()}}
+        if left <= 0:
+            raise RuntimeError(f"kept holdings ${kept:,.2f} fill the capital cap ${cap:,.2f}: nothing left to trade")
+        return left
 
     # -------------------------------------------------------------- sizing (audit M3, 2026-12-27)
     def _rebalance_config(self, strat) -> RebalanceConfig:
@@ -149,6 +247,7 @@ class LiveModeEngine(LiveEngine):
     def _hold_after_prices(self, state: dict, acct, positions: dict[str, float], prices: dict[str, float],
                            t: pd.Timestamp, hold: dict | None) -> dict | None:
         cfg, rep, day = self.cfg, self.report, t.date()
+        positions, prices = self._with_kept(positions, prices, t)     # the breaker checks the whole account
         hist = cb.read_history(cfg.state_dir)
         trip = cb.read_trip(cfg.state_dir)
         info: dict[str, Any] = {"decision_date": str(day)}
@@ -227,6 +326,30 @@ class LiveModeEngine(LiveEngine):
         rep["monitor_hold"] = out
         return out
 
+    def _with_kept(self, positions: dict[str, float], prices: dict[str, float], t: pd.Timestamp
+                   ) -> tuple[dict[str, float], dict[str, float]]:
+        """Positions and closes with the kept holdings added back (the broker's equity includes them): their close
+        at `t` from the data source, else the broker's mark per share."""
+        kept = self._kept()
+        if not kept:
+            return positions, prices
+        positions, prices = dict(positions), dict(prices)
+        need = sorted(s for s in kept if _px(prices.get(s)) is None)
+        closes: dict[str, float] = {}
+        if need:
+            try:
+                bars = self.data.daily_bars(need, (t - pd.Timedelta(days=10)).date(), t.date(), "all")
+                closes = {s: float(df["close"].loc[:t].iloc[-1]) for s, df in bars.items() if len(df.loc[:t])}
+            except Exception:  # noqa: BLE001 - the broker's mark is the fallback
+                closes = {}
+        for s, (q, mark) in kept.items():
+            positions[s] = positions.get(s, 0.0) + q
+            if _px(prices.get(s)) is None:
+                px = _px(closes.get(s)) or mark
+                if px is not None:
+                    prices[s] = px
+        return positions, prices
+
     def _cash_flows(self, hist: dict[str, float], day: date) -> tuple[cb.Flows | None, dict[str, Any]]:
         """(external cash since the previous record sorted around this close, its evidence), or (None, why) when
         it can't be read: a broker error, an adapter without the method, an unreadable row or stored record. Never
@@ -278,7 +401,7 @@ class LiveModeEngine(LiveEngine):
             bad.append(Check("live_never_borrow", False, "abort",
                              f"buys reserve ${reserve:,.2f} at their limits + ${held:,.2f} in open buys > cash "
                              f"${acct.cash:,.2f}"))
-        post = 0.0
+        post = self._kept_value(prices)          # the owner's kept holdings count toward the cap (audit N1)
         for s in set(positions) | set(buys) | set(sells):
             q = positions.get(s, 0.0) + buys.get(s, 0.0) - sells.get(s, 0.0)
             lims = [_px(spec.limit_price) or 0.0 for _c, o, spec in intents if o.symbol == s]
@@ -323,7 +446,7 @@ class LiveModeEngine(LiveEngine):
                 p.market_value is not None and math.isfinite(p.market_value)))
             if unmarked:    # a missing mark is not $0: the cap can't be evaluated, so no buy (fail closed)
                 return f"held {unmarked} have no market value at the broker: capital_cap can't be checked"
-            mv = sum(p.market_value for p in pos.values() if p.market_value is not None)
+            mv = sum(p.market_value for p in pos.values() if p.market_value is not None) + self._kept_value()
             open_sells = sum((o.qty - o.filled_qty) * (o.limit_price or 0.0) for o in open_orders if o.side == "sell")
             post = mv + open_buys + need - open_sells
             cap = self.auth.file.capital_cap

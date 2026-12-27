@@ -110,6 +110,8 @@ class LiveFile:
     book: str
     vehicles: dict[str, str] = field(default_factory=dict)
     play_money: PlayMoney | None = None
+    # the owner's own holdings the engine never sells (audit N1, 2026-12-28): {symbol: shares}; counted toward the cap
+    keep_positions: dict[str, float] = field(default_factory=dict)
 
     @property
     def loss_limit(self) -> float:
@@ -209,7 +211,25 @@ def parse_live_file(doc: Any, today: date) -> LiveFile:
     if not isinstance(veh, dict) or not all(isinstance(k, str) and isinstance(v, str) for k, v in veh.items()):
         raise ValueError("vehicles must be a {signal: traded} map of strings")
     play = _parse_play_money(doc.get("play_money"), cap, strat, today)
-    return LiveFile(cap, active, acct, num.strip(), when, strat, slot, book, dict(veh), play)
+    keep = _parse_keep_positions(doc.get("keep_positions"))
+    return LiveFile(cap, active, acct, num.strip(), when, strat, slot, book, dict(veh), play, keep)
+
+
+def _parse_keep_positions(x: Any) -> dict[str, float]:
+    """Optional ``keep_positions: {"SYMBOL": shares}``: holdings already in the account that are the owner's, not
+    the strategy's (audit N1). The first live run refuses any holding not listed here with exactly its quantity."""
+    if x is None:
+        return {}
+    if not isinstance(x, dict):
+        raise ValueError("keep_positions must be a {SYMBOL: shares} map")
+    out: dict[str, float] = {}
+    for k, v in x.items():
+        if not (isinstance(k, str) and re.fullmatch(r"[A-Z][A-Z0-9.]{0,9}", k)):
+            raise ValueError(f"keep_positions: {k!r} is not an upper-case ticker")
+        if isinstance(v, bool) or not isinstance(v, int | float) or not math.isfinite(float(v)) or float(v) <= 0:
+            raise ValueError(f"keep_positions[{k}] must be a positive number of shares, got {v!r}")
+        out[k] = float(v)
+    return out
 
 
 def _parse_play_money(x: Any, cap: float, strategy: str, today: date) -> PlayMoney | None:

@@ -809,6 +809,81 @@ def test_alpaca_adapter_reads_cash_flows_defensively():
         broker(Down()).get_cash_flows(date(2026, 10, 27))
 
 
+
+
+# ====================================================================== the owner's holdings (audit N1, 2026-12-28)
+def test_first_live_run_refuses_an_account_that_already_holds_something(tmp_path):
+    """The first live run used to adopt whatever the account held as its baseline, then sell it toward the
+    strategy's target. Now: nothing is traded, a clear alert, no baseline; every later run re-checks."""
+    desk = LiveDesk(tmp_path, cash=1000.0, positions={"VOO": 0.5})
+    for _ in range(2):
+        rep = desk.run(DAYS[0])
+        assert rep["status"] == "halted", rep.get("status")
+        assert not desk.broker.submitted
+        bad = [c for c in rep["checks"] if c["name"] == "first_run_holdings"]
+        assert bad and "must start empty, or list the holdings to keep in config/live.json" in bad[0]["detail"]
+        assert "VOO 0.5" in bad[0]["detail"]
+        assert any("must start empty" in a for a in rep["alerts"])
+        assert desk.state().get("baseline") is None
+
+
+def test_listed_quantity_must_match_what_is_held(tmp_path):
+    desk = LiveDesk(tmp_path, cash=1000.0, positions={"VOO": 0.5}, doc={"keep_positions": {"VOO": 0.3}})
+    rep = desk.run(DAYS[0])
+    assert rep["status"] == "halted" and not desk.broker.submitted
+    assert "keep_positions lists 0.3" in next(c["detail"] for c in rep["checks"] if c["name"] == "first_run_holdings")
+
+
+def test_kept_holdings_are_never_sold_and_count_toward_the_cap(tmp_path):
+    desk = LiveDesk(tmp_path, cash=1000.0, positions={"VOO": 0.5}, doc={"keep_positions": {"VOO": 0.5}})
+    desk.broker.set_close(desk.px(max(x for x in SESSIONS if x < DAYS[0]), "close"))
+    voo = 0.5 * desk.px(max(x for x in SESSIONS if x < DAYS[0]), "close")["VOO"]
+    rep = desk.run(DAYS[0])
+    assert rep["status"] == "ok", rep.get("error") or [c for c in rep["checks"] if not c["ok"]]
+    assert desk.broker.submitted and not any(o.symbol == "VOO" for o in desk.broker.submitted)
+    kept = rep["kept_holdings"]
+    assert kept["value"] == pytest.approx(voo) and kept["sizing_cap"] == pytest.approx(1000 - voo)
+    bought = sum(o.qty * o.limit_price for o in desk.broker.submitted if o.side is Side.BUY)
+    assert bought <= (1000 - voo) * 1.0001                     # sized on the cap minus the kept value
+    assert rep["live_caps"]["post_trade_holdings"] >= voo     # the hard cap counts them
+    assert "VOO" not in desk.state()["baseline"]["positions"]
+    desk.trade(DAYS[0])
+    rep = desk.run(DAYS[1])                                    # later runs: reconciled without them, never sold
+    assert rep["status"] in ("ok", "noop"), rep.get("error") or [c for c in rep["checks"] if not c["ok"]]
+    assert not any(o.symbol == "VOO" for o in desk.broker.submitted)
+    assert desk.broker.get_positions()["VOO"].qty == pytest.approx(0.5)
+
+
+def test_kill_switch_flatten_never_sells_kept_holdings(tmp_path, monkeypatch):
+    desk = LiveDesk(tmp_path, cash=1000.0, positions={"VOO": 0.5}, doc={"keep_positions": {"VOO": 0.5}})
+    desk.run(DAYS[0])
+    desk.trade(DAYS[0])
+    n = len(desk.broker.submitted)
+    monkeypatch.setenv("ALPHA_BOT_KILL_SWITCH", "flatten")
+    desk.run(DAYS[1])
+    sells = [o for o in desk.broker.submitted[n:] if o.side is Side.SELL]
+    assert sells and not any(o.symbol == "VOO" for o in sells)
+
+
+def test_first_run_flatten_sells_nothing_it_did_not_buy(tmp_path, monkeypatch):
+    monkeypatch.setenv("ALPHA_BOT_KILL_SWITCH", "flatten")
+    desk = LiveDesk(tmp_path, cash=1000.0, positions={"VOO": 0.5})
+    desk.run(DAYS[0])
+    assert not any(o.side is Side.SELL for o in desk.broker.submitted)
+
+
+@pytest.mark.parametrize("keep", [[["VOO", 1]], {"VOO": 0}, {"VOO": -1}, {"VOO": True}, {"voo": 1}, {"VOO": "1"},
+                                  {"VOO": float("inf")}])
+def test_keep_positions_is_validated(tmp_path, keep):
+    rep = check_locks(ENV, arm(tmp_path, doc=live_doc(keep_positions=keep)), TODAY, 1000.0)
+    bad = {c.name: c.detail for c in rep.failed}
+    assert "keep_positions" in bad.get("L2 config/live.json", ""), bad
+
+
+def test_paper_first_run_still_adopts_the_account(tmp_path):
+    """Paper is unchanged: a slot's first run adopts what its account holds."""
+    eng = LiveEngine(LiveConfig(strategy=STRAT), FakeBroker(cash=1000.0, positions={"VOO": 0.5}), FakeData(world()))
+    assert eng._first_run_problem({"VOO": 0.5}) is None and eng._sizing_cap() is None
 # ====================================================================== paper unchanged + repository inactive
 def test_paper_slot_orders_byte_identical_to_the_pre_live_engine(tmp_path, monkeypatch):
     """tests/fixtures/live_mode_paper_golden.json = `run_scenario(slot="slot1")` on the engine BEFORE the live
