@@ -23,8 +23,9 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 ## 📌 Decisions made
 
 - 2026-12-28: **Live minimum trade scales with the account** (`rebalance.scaled_min_notional`: 0.5% of the capital,
-  $1-$25; used by `LiveModeEngine._rebalance_config` and by the small-account check). core_portfolio now PASSES the
-  check at $500 / $750 / $1,000 (fractional, the live path): 0.27 / 0.69 pp mean / max vs a $1M account (was 1-4 pp).
+  $1-$25; used by `LiveModeEngine._rebalance_config` and by the small-account check). ✎ 12-28 re-audit: the "PASS at
+  $500-$1,000" was WRONG: the check modeled a 1% cash buffer, the live engine uses 2.46%; with it all three FAIL
+  narrowly (cash 2.5% > 2.0%, path 1.60 > 1.5 pp). Fix in progress (model the live config; invest the reserve after the open).
   Paper slots unchanged ($25 at $1M). Suites 3,180 + thorough 216 green.
 
 - 2026-12-28: **Independent live-path audit → fixes** (verdict before: do not sign off). Engine: `halt` cancels the

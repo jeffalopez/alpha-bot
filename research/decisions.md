@@ -49,3 +49,7 @@ can win by luck. Only a process grade changes how we decide.
   17:00 ET; the Mac release gate caught it before it traded.
 - **L8 (2026-12-27, own slip, L2 again):** a docs-only commit is still a commit to main: run the full suite, not
   a hand-picked subset. The 12-27 ISSUES condense pushed a broken history anchor that `test_check_docs` catches.
+- **L9 (2026-12-28, own slip):** a measurement of the engine must USE the engine's configuration, not a copy of it.
+  The small-account check rebuilt the planner config by hand with the paper 1% buffer and published a PASS the live
+  engine (2.46% buffer) would not get; I repeated it to Jeff. Caught by the second audit. Applied: one source of
+  truth for the live config, with a test that the check and the engine agree.
