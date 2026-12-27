@@ -252,4 +252,4 @@ exam's 12-10 equity hole and the forward archives on Mac-only days.
 [d11]: ./docs/history/done-2026-11.md#decisions-full-text
 [o11]: ./docs/history/done-2026-11.md#full-text-of-open-items-condensed-in-issuesmd
 [d10i]: ./docs/history/done-2026-10.md#decision-index-removed-from-issuesmd-2026-11-03
-[d12]: ./docs/history/done-2026-12.md#decisions-full-text-2026-12-20-22
+[d12]: ./docs/history/done-2026-12.md

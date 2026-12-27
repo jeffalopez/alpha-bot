@@ -47,3 +47,5 @@ can win by luck. Only a process grade changes how we decide.
 - **L7 (2026-12-20, own slip):** code that branches on the time of day needs a test on each side of the branch
   with the clock pinned. The dispatch tick's off-hours `recheck` passed every daytime test run and failed after
   17:00 ET; the Mac release gate caught it before it traded.
+- **L8 (2026-12-27, own slip, L2 again):** a docs-only commit is still a commit to main: run the full suite, not
+  a hand-picked subset. The 12-27 ISSUES condense pushed a broken history anchor that `test_check_docs` catches.
