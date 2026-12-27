@@ -22,6 +22,18 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 
 ## 📌 Decisions made
 
+- 2026-12-28: **Independent live-path audit → fixes** (verdict before: do not sign off). Engine: `halt` cancels the
+  day's own resting orders until the close (flatten keeps its sells); live never re-baselines an unknown position and
+  needs the corporate-actions feed to accept a split; live sends fractional legs only in the post-open pass; live cash
+  buffer covers the collar; a data source that can't be built still lets a kill-switch flatten run. Workflow:
+  `.github/workflows/live-trade.yml` (inert: main + `LIVE_ENABLED` + `config/live.json` + every lock), runs the
+  verified `last-green`; live-reports pushes rebase-and-retry, one concurrency group with monitor.yml's new `live`
+  job; dispatchers add live to morning/post-open when armed; lock L5 runs the GO_LIVE_PLAN table (nothing before
+  2027-05-06 except an owner-approved `play_money` block, book b1/core/spy, ≤ $5,000). Read-only rehearsal:
+  `python -m alpha_bot.execution.live_rehearsal --paper-slot slot8 --cap 1000`. **Small-account check: core_portfolio
+  FAILS at $500/$750/$1,000** (the engine's $25 minimum trade leaves it 1-4 pp off target; T4g → SPY): next fix.
+  Suites 3,178 + thorough 216 green. Not armed: no config/live.json, no approval line, no keys.
+
 - 2026-12-27: **Live-account monitor built** (GO_LIVE Part H): `monitor/live.py` runs the paper slots' checks on the
   live engine's files plus live-only ones (impossible state or an order outside the plan = HALT_SAFE; caps, breaker,
   deposits, cash drag = LOG); `monitor/live_shadow.py` is the Part G live-vs-simulator comparison with GO_LIVE's bars
