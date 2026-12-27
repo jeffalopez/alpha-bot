@@ -412,14 +412,91 @@ def test_kill_switch_after_the_window_but_before_the_open_still_cancels(world, t
     assert rep["status"] == "noop" and sorted(rep["kill_switch_cancelled"]) == sorted(own) and not _open(sim)
 
 
-def test_kill_switch_after_the_open_reports_nothing_to_cancel(world, tmp_path, monkeypatch):
+def _mid_session(sim, d: date) -> tuple[list[str], list[str]]:
+    """The audit's H1 day (2026-12-27): the morning's whole-share OPG leg filled at the open, its fractional ``day``
+    leg still rests, and the post-open pass (``-bp`` / ``-sp``) and its top-up (``-bq``) have their own ``day`` limits
+    resting. Returns (own buy ids, own sell ids) open at the broker; a foreign buy and sell rest beside them."""
+    from alpha_bot.execution.safeguards import client_order_id
+    assert sim.run(d, at=time(6, 30))["status"] == "ok"
+    sim.broker.fill_at_open(sim.open_of(d), tif="opg")          # the auction: OPG legs filled, the day leg rests
+    sim.broker.now = datetime.combine(d, time(9, 45), NY)
+    px = sim.open_of(d)["SPY"]
+    for leg in ("p", "q"):
+        sim.broker.submit_order(OrderRequest("SPY", 0.5, Side.BUY, "day", client_order_id(d, sim.strategy, "SPY",
+                                                                                           Side.BUY, leg),
+                                             "limit", round(px * 1.02, 2)))
+    sim.broker.submit_order(OrderRequest("SPY", 1, Side.SELL, "day", client_order_id(d, sim.strategy, "SPY",
+                                                                                      Side.SELL, "p"),
+                                         "limit", round(px * 1.5, 2)))
+    sim.broker.submit_order(OrderRequest("SPY", 1, Side.BUY, "day", "someone-else-1", "limit", round(px * 0.5, 2)))
+    sim.broker.submit_order(OrderRequest("SPY", 1, Side.SELL, "day", "someone-else-2", "limit", round(px * 2, 2)))
+    own = [o for o in _open(sim) if o.client_order_id.startswith("ab-")]
+    buys = sorted(o.client_order_id for o in own if o.side == "buy")
+    sells = sorted(o.client_order_id for o in own if o.side == "sell")
+    assert any(c.endswith("-bf") for c in buys) and any(c.endswith("-bp") for c in buys)
+    assert any(c.endswith("-bq") for c in buys) and any(c.endswith("-sp") for c in sells)
+    return buys, sells
+
+
+@pytest.mark.parametrize("at,phase", [(time(9, 50), "auto"), (time(13, 0), "auto"), (time(10, 0), "postopen"),
+                                      (time(13, 0), "postopen"), (time(13, 0), "morning")])
+def test_kill_switch_halt_mid_session_cancels_the_days_own_resting_orders(world, tmp_path, monkeypatch, at, phase):
+    """Audit H1 (2026-12-27): ``halt`` set after the open cancelled nothing, so the morning's fractional ``day`` leg,
+    the post-open pass (``-bp`` / ``-sp``) and its top-up (``-bq``) kept filling all day. While the session is open,
+    every path (the post-open pass, a morning-phase run outside the window) cancels THIS fill day's own open orders;
+    a foreign order is never touched; nothing is submitted; the state is not changed."""
     sim = Sim(world, tmp_path)
-    assert sim.run(D1, at=time(6, 30))["status"] == "ok"
-    sim.trade_day(D1)
+    buys, sells = _mid_session(sim, D1)
+    n, before = len(sim.broker.submitted), sim.state()
     monkeypatch.setenv("ALPHA_BOT_KILL_SWITCH", "halt")
-    rep = sim.run(D1, at=time(11, 0), phase="morning")
+    rep = sim.run(D1, at=at, phase=phase)
+    assert rep["status"] == "noop" and "kill switch = halt" in rep["reason"], rep.get("error") or rep["reason"]
+    assert sorted(rep["kill_switch_cancelled"]) == sorted(buys + sells)
+    assert sorted(o.client_order_id for o in _open(sim)) == ["someone-else-1", "someone-else-2"]
+    assert len(sim.broker.submitted) == n and sim.state() == before
+    rep2 = sim.run(D1, at=at, phase=phase)                     # the next run: nothing left to cancel
+    assert rep2["status"] == "noop" and rep2["kill_switch_cancelled"] == []
+
+
+@pytest.mark.parametrize("at,phase", [(time(9, 50), "auto"), (time(13, 0), "auto"), (time(10, 0), "postopen")])
+def test_kill_switch_flatten_mid_session_cancels_own_buys_and_keeps_sells(world, tmp_path, monkeypatch, at, phase):
+    """``flatten`` mid-session: own resting BUYS are cancelled (they would add exposure), own sells stay (they lower
+    it and may be the flatten's own); foreign orders untouched; nothing submitted."""
+    sim = Sim(world, tmp_path)
+    buys, sells = _mid_session(sim, D1)
+    n = len(sim.broker.submitted)
+    monkeypatch.setenv("ALPHA_BOT_KILL_SWITCH", "flatten")
+    rep = sim.run(D1, at=at, phase=phase)
+    assert rep["status"] == "noop" and "kill switch = flatten" in rep["reason"], rep.get("error") or rep["reason"]
+    assert sorted(rep["kill_switch_cancelled"]) == buys
+    assert sorted(o.client_order_id for o in _open(sim)) == sorted(sells + ["someone-else-1", "someone-else-2"])
+    assert len(sim.broker.submitted) == n
+
+
+def test_kill_switch_mid_session_cancel_failure_is_an_error_retried_next_run(world, tmp_path, monkeypatch):
+    sim = Sim(world, tmp_path)
+    buys, sells = _mid_session(sim, D1)
+    monkeypatch.setenv("ALPHA_BOT_KILL_SWITCH", "halt")
+    sim.broker.fail["cancel_order"] = [BrokerError("cancel rejected", 500)]
+    rep = sim.run(D1, at=time(10, 0))
+    assert rep["status"] == "error" and "could not cancel" in rep["error"]
+    assert len(rep["kill_switch_cancel_failed"]) == 1
+    rep2 = sim.run(D1, at=time(10, 5))
+    assert rep2["status"] == "noop" and len(rep2["kill_switch_cancelled"]) == 1
+    assert sorted(o.client_order_id for o in _open(sim)) == ["someone-else-1", "someone-else-2"]
+
+
+@pytest.mark.parametrize("phase", ["auto", "morning", "postopen"])
+def test_kill_switch_after_the_close_has_nothing_to_cancel(world, tmp_path, monkeypatch, phase):
+    """After the close the day's ``day`` orders have expired at the broker: nothing to do, nothing touched."""
+    sim = Sim(world, tmp_path)
+    _mid_session(sim, D1)
+    n_open = len(_open(sim))
+    monkeypatch.setenv("ALPHA_BOT_KILL_SWITCH", "halt")
+    rep = sim.run(D1, at=time(16, 30), phase=phase)
     assert rep["status"] == "noop" and "kill_switch_cancelled" not in rep
-    assert "nothing to cancel" in rep["reason"] and "kill switch" in rep["reason"]
+    assert "kill switch" in rep["reason"] and "nothing to cancel" in rep["reason"]
+    assert len(_open(sim)) == n_open
 
 
 def test_kill_switch_cancel_failure_is_an_error_not_a_quiet_noop(world, tmp_path, monkeypatch):

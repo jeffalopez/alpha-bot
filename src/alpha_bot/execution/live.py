@@ -34,8 +34,10 @@ What one run does:
     [06:00, 09:25) ET, or today's run already completed, or the kill switch says ``halt``,
     the run does nothing except append a line to ``runs.log``. A dry run plans for the next
     session anyway and says so. The kill switch is read before those no-ops: ``halt`` (or ``flatten``
-    on a run that would submit nothing) before the open also cancels this fill day's OWN resting
-    orders (`_kill_switch_stand_down`), so a switch set after the morning's submission still counts.
+    on a run that would submit nothing) until the session closes also cancels this fill day's OWN resting
+    orders (`_kill_switch_stand_down`; ``flatten``: own buys only), so a switch set after the morning's
+    submission still counts: before the open the opening-auction legs, after it the fractional ``day``
+    legs and the post-open pass's ``-bp`` / ``-sp`` / ``-bq`` orders (audit H1, 2026-12-27).
  2. Reconciliation (safeguards.py). Broker positions are checked against the baseline plus the
     fills of the orders the last run recorded. Unknown orders or a mismatch → halt, alert, and
     retry next run.
@@ -743,18 +745,23 @@ class LiveEngine:
             fh.write(f"{datetime.now(NY).isoformat(timespec='seconds')} {self.cfg.strategy} {mode} {status}: "
                      f"{detail}{f' run={run_id}' if run_id else ''}\n")
 
-    def _kill_switch_stand_down(self, ks: str, today: date, pre_open: bool, why: str | None) -> dict[str, Any]:
-        """The kill switch (``halt``, or ``flatten`` on a run that submits nothing: the day already completed or
-        the window is closed) with orders possibly resting for today's open: before the open, cancel THIS slot +
+    def _kill_switch_stand_down(self, ks: str, today: date, live: bool, why: str | None,
+                                postopen: bool = False) -> dict[str, Any]:
+        """The kill switch (``halt``, or ``flatten`` on a run that submits nothing: the day already completed, the
+        window is closed, or the session is under way) with orders possibly resting for today: while the session
+        has not closed (`live`: before the open, for the opening auction; after it, the morning's fractional ``day``
+        legs, the post-open pass ``-bp`` / ``-sp`` and its top-up ``-bq``, audit H1 2026-12-27), cancel THIS slot +
         strategy + fill day's own open orders (ids with `cid_prefix`; a foreign order is never touched; under
-        ``flatten`` only the buys: a resting sell may be the flatten's own, and a re-run must not undo it) and say
-        what was cancelled in the report and runs.log. After the open there is nothing to cancel. Never changes
+        ``flatten`` only the buys: a resting sell lowers exposure and may be the flatten's own, and a re-run must
+        not undo it) and say what was cancelled in the report and the run log (`postopen`: the post-open log, never
+        the morning's runs.log). After the close there is nothing to cancel (``day`` orders expired). Never changes
         the state. A failed cancel is an error (the order may fill); the next run tries again."""
         cfg, rep = self.cfg, self.report
+        log = self._postopen_log if postopen else self._runs_log
         reason = f"kill switch = {ks}" + (f" ({why})" if why else "")
-        if not pre_open:
-            reason += "; the market is open or closed today, so there are no resting opening orders: nothing to cancel"
-            self._runs_log("noop", reason)
+        if not live:
+            reason += "; the session is closed today, so no orders of today rest: nothing to cancel"
+            log("noop", reason)
             rep.update(status="noop", reason=reason)
             return rep
         prefix = cid_prefix(today, cfg.strategy, cfg.slot)
@@ -776,12 +783,12 @@ class LiveEngine:
                    f"; no own open {'buy ' if ks == 'flatten' else ''}orders for {today} to cancel")
         if failed:
             rep["kill_switch_cancel_failed"] = failed
-            msg = f"{reason}; could not cancel {len(failed)} (they may fill at the open): {failed}"
-            self._runs_log("error", msg)
+            msg = f"{reason}; could not cancel {len(failed)} (they may still fill): {failed}"
+            log("error", msg)
             self.log(f"ALERT: {msg}")
             rep.update(status="error", error=msg, reason=reason)
             return rep
-        self._runs_log("noop", reason)
+        log("noop", reason)
         rep.update(status="noop", reason=reason)
         return rep
 
@@ -940,10 +947,12 @@ class LiveEngine:
         # it was never seen ("already ran today") and the resting opening orders filled at the open.
         ks = kill_switch(cfg.state_dir)
         rep["kill_switch"] = ks
-        pre_open = bool(is_session and sess is not None and not clock.is_open and now < sess.open.astimezone(NY))
+        # orders of today may rest until the close: the opening auction's before the open, the morning's fractional
+        # `day` legs and the post-open pass's after it (audit H1 2026-12-27: `halt` after the open cancelled nothing)
+        live_session = bool(is_session and sess is not None and now < sess.close.astimezone(NY))
         if cfg.execute and why_not:
             if ks:
-                return self._kill_switch_stand_down(ks, today, pre_open, why_not)
+                return self._kill_switch_stand_down(ks, today, live_session, why_not)
             self._runs_log("noop", why_not)
             rep.update(status="noop", reason=why_not)
             return rep
@@ -954,7 +963,7 @@ class LiveEngine:
         completed = cfg.execute and state.get("last_completed") == str(fill_day.date())
         if cfg.execute and (ks == "halt" or (ks and completed)):
             # the day stays completed: no later run re-submits, with the switch still on or released
-            return self._kill_switch_stand_down(ks, today, pre_open,
+            return self._kill_switch_stand_down(ks, today, live_session,
                                                 f"already completed for {fill_day.date()}" if completed else None)
         if completed:
             self._runs_log("noop", f"already completed for {fill_day.date()}")
@@ -1710,6 +1719,19 @@ class LiveEngine:
             if not cfg.execute:
                 rep["notes"].append(f"dry-run: {why}; planning anyway")
                 why = None
+        ks = kill_switch(cfg.state_dir)
+        if ks and cfg.execute:
+            # audit H1 (2026-12-27): the switch cancels this fill day's own resting orders whatever the pass's own
+            # state (due or not, inside its window or not); only a due flatten pass under "flatten" runs (its sells
+            # lower the exposure; it never buys)
+            lt0 = (state or {}).get("last_target") or {}
+            flatten_pass = (ks == "flatten" and why is None and lt0.get("reason") == "kill_switch_flatten"
+                            and (lt0.get("postopen") or {}).get("sell_only") == "kill_switch_flatten")
+            if not flatten_pass:
+                rep.update(phase="postopen", now=now.isoformat(timespec="seconds"), fill_date=str(today),
+                           decision_date=str(t.date()), in_window=False, kill_switch=ks)
+                return self._kill_switch_stand_down(ks, today, now < sess.close.astimezone(NY),
+                                                    "post-open pass: never buys", postopen=True)
         if why is not None and auto and state is not None and po.blocker(state, str(today)) is None:
             auto = False                # due, only too early (09:30-09:35): wait, never fall through
         if why is not None and auto:
@@ -1726,7 +1748,6 @@ class LiveEngine:
         # sell-only pass (kill-switch flatten / raise_cash): the record and the trade reason must both say so
         sell_only = rec.get("sell_only") if rec.get("sell_only") in SELL_ONLY_POSTOPEN \
             and rec.get("sell_only") == lt.get("reason") else None
-        ks = kill_switch(cfg.state_dir)
         rep["kill_switch"] = ks
         # The kill switch blocks every buy and every strategy order: "halt" stops the pass outright; "flatten" lets
         # only a sell-only pass run (its sells reduce risk). A flatten pass needs the switch still on "flatten".
