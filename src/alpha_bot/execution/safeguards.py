@@ -90,6 +90,7 @@ class SafeguardConfig:
     qty_abs_tol: float = 1e-6
     qty_rel_tol: float = 1e-4
     rebaseline_after: int | None = 3    # None: never re-baseline automatically (the live account, audit M1)
+    split_needs_feed: bool = False      # True: a clean split ratio alone is no proof (live, audit M1): feed only
 
 
 @dataclass(frozen=True)
@@ -358,7 +359,7 @@ def reconcile_positions(expected: dict[str, float], actual: dict[str, float], cf
         e, a = float(expected.get(s, 0.0)), float(actual.get(s, 0.0))
         if abs(a - e) <= cfg.qty_abs_tol + cfg.qty_rel_tol * max(abs(e), abs(a)):
             continue
-        if _is_clean_split(e, a):
+        if _is_clean_split(e, a) and not cfg.split_needs_feed:
             out.append(Check("reconcile_split", True, "none", f"expected {e:g}, broker {a:g}: split ratio "
                                                               f"{a / e:g} accepted", s))
             continue

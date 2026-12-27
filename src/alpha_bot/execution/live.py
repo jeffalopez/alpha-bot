@@ -270,6 +270,7 @@ QUOTE_MAX_SPREAD = 0.05    # post-open pass: a quote wider than this (of its mid
 SPREAD_GUARD = 0.005
 SPREAD_GUARD_CAP = 0.0025
 # post-open pass: a morning leg the re-plan leaves untraded for these reasons is complete (nothing left to trade)
+FRACTIONAL_TO_POSTOPEN = "fractional remainder left to the post-open pass (regular hours; live account)"
 IN_BAND_REASONS = ("within drift band", "rounds to zero", "below min notional", "dust exit")
 
 
@@ -1589,6 +1590,8 @@ class LiveEngine:
           (a second runner on a stale checkout, or a lost push). Only legs already at the broker are kept; the
           rest is deferred, so the race can never add an order the other runner's state doesn't know.
         - Fractional legs on a whole-shares-only day (a fractional leg was rejected earlier today).
+        - The live account (`PREMARKET_FRACTIONAL` False, audit M2): every fractional leg, left to the post-open pass
+          (`FRACTIONAL_TO_POSTOPEN`), which sends ``day`` limits in regular hours.
         Never touches legs already at the broker."""
         rep, fd = self.report, str(fill_day.date())
         if state.get("whole_only") and state["whole_only"].get("fill_date") != fd:
@@ -1607,6 +1610,8 @@ class LiveEngine:
                 if racing:
                     why = (f"racing runner: {len(foreign)} order(s) for {fd} at the broker are unknown to this "
                            f"state")
+                elif o.leg == "f" and not self.PREMARKET_FRACTIONAL and self.cfg.postopen:
+                    why = FRACTIONAL_TO_POSTOPEN
                 elif cid in prior:
                     why = "deferred by an earlier run today (buying-power clip)"
                 elif o.leg == "f" and state.get("whole_only"):
@@ -1640,13 +1645,16 @@ class LiveEngine:
         if any("racing runner" in d.get("reason", "") for d in self.report.get("deferred", [])):
             return [], []
         same_day = bool(lt and lt.get("fill_date") == str(fill_day.date()))
+        later = [d for d in self.report.get("deferred", []) if d.get("reason") == FRACTIONAL_TO_POSTOPEN]
+        later_buys = {d["symbol"] for d in later if d.get("side") == "buy"}
+        later_sells = {d["symbol"] for d in later if d.get("side") == "sell"}
         if reason in SELL_ONLY_POSTOPEN:
-            sells = {o.symbol for _c, o, _s in intents if o.side is Side.SELL}
+            sells = {o.symbol for _c, o, _s in intents if o.side is Side.SELL} | later_sells
             if same_day:
                 sells |= set((lt.get("postopen") or {}).get("sells") or [])
             return [], sorted(sells)
-        buys = set(clipped_symbols(clip)) | {o.symbol for _c, o, _s in intents if o.side is Side.BUY}
-        sells = {o.symbol for _c, o, _s in intents if o.side is Side.SELL}
+        buys = set(clipped_symbols(clip)) | {o.symbol for _c, o, _s in intents if o.side is Side.BUY} | later_buys
+        sells = {o.symbol for _c, o, _s in intents if o.side is Side.SELL} | later_sells
         if lt and lt.get("fill_date") == str(fill_day.date()):
             buys |= set((lt.get("postopen") or {}).get("symbols") or [])
             sells |= set((lt.get("postopen") or {}).get("sells") or [])
@@ -1775,6 +1783,10 @@ class LiveEngine:
         flat = sell_only == "kill_switch_flatten"       # needs only the broker, as in the morning (`FlattenOnly`)
         strat = FlattenOnly() if flat else load_live_strategy(cfg.strategy, cfg.params, cfg)
         rcfg = self._rebalance_config(strat)
+        if not self.PREMARKET_FRACTIONAL:
+            # live (audit M2): the morning left its fractional remainders to this pass; one below the $25 trade
+            # minimum (a fraction of a share) is still the morning's trade, bought down to the $1 fractional minimum
+            rcfg = replace(rcfg, min_notional=min(rcfg.min_notional, rcfg.min_fractional_notional))
         scfg = cfg.safeguards
         rep.update(strategy_kind=strat.kind, rebalance_config=rcfg.__dict__, trade_reason=lt.get("reason"))
 

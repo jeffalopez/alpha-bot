@@ -639,9 +639,12 @@ def test_evaluate_flows_places_a_same_day_flow_by_the_books(pre_close):
 
 
 def _session(desk: LiveDesk, d: date, flow: float | None = None) -> dict:
-    """One session: the morning run, the open, an optional cash movement DURING the session, the close."""
+    """One session: the morning run, the open, the post-open pass (live buys its fractional remainders there,
+    audit M2) and its fills, an optional cash movement DURING the session, the close."""
     rep = desk.run(d)
     desk.broker.fill_at_open(desk.px(d, "open"), highs=desk.px(d, "high"), lows=desk.px(d, "low"))
+    _run_at(desk, d, time(9, 50))
+    desk.broker.fill_at_open(desk.px(d, "open"), tif="day")
     if flow:
         desk.broker.transfer(flow, d)
     desk.broker.set_close(desk.px(d, "close"))
@@ -849,6 +852,44 @@ def test_live_never_rebaselines_an_unknown_position(tmp_path):
     assert desk.state()["mismatch"] is None
 
 
+@pytest.mark.parametrize("at", [time(9, 50), time(13, 0)])
+def test_live_kill_switch_halt_mid_session_cancels_own_resting_orders(tmp_path, monkeypatch, at):
+    """Audit H1 on the live path (the auditor's ks_repro): the day's own ``L-`` orders resting after the open are
+    cancelled by ``halt``; a foreign order is not."""
+    desk = LiveDesk(tmp_path, cash=500.0, doc={"capital_cap": 500, "active_cap": 500}, line=approval(amount="500"))
+    assert desk.run(DAYS[0])["status"] == "ok"
+    desk.broker.fill_at_open(desk.px(DAYS[0], "open"), tif="opg")
+    assert _run_at(desk, DAYS[0], time(9, 50))["status"] == "ok"           # the pass's fractional day legs rest
+    FakeBroker.submit_order(desk.broker, OrderRequest("BIL", 1, Side.BUY, "day", "owner-manual-1", "limit", 1.0))
+    own = sorted(o.client_order_id for o in desk.broker.get_orders(status="open") if o.client_order_id.startswith("L-"))
+    assert own
+    monkeypatch.setenv("ALPHA_BOT_KILL_SWITCH", "halt")
+    rep = _run_at(desk, DAYS[0], at)
+    assert rep["status"] == "noop" and sorted(rep["kill_switch_cancelled"]) == own
+    assert [o.client_order_id for o in desk.broker.get_orders(status="open")] == ["owner-manual-1"]
+
+
+def test_live_manual_trade_that_looks_like_a_split_still_halts(tmp_path):
+    """Audit M1, same class: a manual buy that doubles a whole-share position (1 -> 2 SPY) has a "clean split" ratio,
+    which the reconciliation accepted from the share counts alone, so it became the baseline at once. Live accepts a
+    split only with the corporate-actions feed's evidence (`_explain_by_corporate_action`); paper is unchanged."""
+    desk = LiveDesk(tmp_path)
+    assert desk.run(DAYS[0])["status"] == "ok"
+    desk.trade(DAYS[0])
+    held = desk.broker.qty["SPY"]
+    assert held == int(held) and held >= 1
+    desk.broker.qty["SPY"] = 2 * held                                       # the owner bought as many again
+    n = len(desk.broker.submitted)
+    rep = desk.run(DAYS[1])
+    assert rep["status"] == "halted" and len(desk.broker.submitted) == n
+    assert any(c["name"] == "reconcile_position" and c["symbol"] == "SPY" for c in rep["checks"])
+    data = FakeData(desk.bars)                                               # a real 2:1 split in the feed
+    data.actions = [{"kind": "split", "old": "SPY", "new": "SPY", "ratio": 2.0}]
+    rep = _run_at(desk, DAYS[1], time(9, 5), data_factory=lambda a, b: data)
+    assert rep["status"] != "halted", rep["checks"]
+    assert any(c["name"] == "reconcile_corporate_action" for c in rep["checks"])
+
+
 @pytest.mark.parametrize("cash", [500.0, 1000.0, 60.0])
 def test_live_cash_buffer_covers_the_collar_so_a_normal_rebalance_is_not_clipped(tmp_path, cash):
     """Audit M3: the 1% cash buffer < the 2% collar, so every all-in live plan reserved more than the cash at its
@@ -864,6 +905,61 @@ def test_live_cash_buffer_covers_the_collar_so_a_normal_rebalance_is_not_clipped
     assert rep["rebalance_config"]["cash_buffer"] >= 1 - (1 - 0.005) / 1.02
     # what the plan buys (now or in the post-open pass), reserved at the collar's limits, fits the cash
     assert planned * 1.02 <= cash * (1 - 0.005) + 1e-6
+
+
+def _refuse_premarket_fractional(broker) -> list[str]:
+    """Alpaca LIVE as the audit feared (M2): a fractional ``day`` order before the open is rejected."""
+    refused: list[str] = []
+    submit = broker.submit_order
+
+    def guarded(order: OrderRequest) -> str:
+        if order.qty != int(order.qty) and not broker._is_open():
+            refused.append(order.client_order_id)
+            raise BrokerError("fractional orders are not accepted outside regular market hours", 422)
+        return submit(order)
+
+    broker.submit_order = guarded
+    return refused
+
+
+@pytest.mark.parametrize("cash", [500.0, 60.0])
+def test_live_fractional_remainders_go_to_the_postopen_pass_not_premarket(tmp_path, cash):
+    """Audit M2: pre-market fractional ``day`` legs are unverified on Alpaca LIVE; a rejection set ``whole_only`` and a
+    $500 account (almost all fractional) sat in cash day after day. Live sends only whole shares pre-market; the
+    fractional rest is bought by the post-open pass (regular hours, ``day`` limits), even when the account holds no
+    whole share at all ($60). The account ends ~fully invested; nothing pre-market was fractional."""
+    desk = LiveDesk(tmp_path, cash=cash, doc={"capital_cap": cash, "active_cap": cash},
+                    line=approval(amount=f"{cash:,.0f}"))
+    refused = _refuse_premarket_fractional(desk.broker)
+    rep = desk.run(DAYS[0])
+    assert rep["status"] == "ok", rep.get("error") or rep.get("checks")
+    assert not refused and all(o.qty == int(o.qty) and o.time_in_force == "opg" for o in desk.broker.submitted)
+    deferred = [d for d in rep["deferred"] if d["leg"] == "f"]
+    assert deferred and all("post-open pass" in d["reason"] for d in deferred)
+    st = desk.state()
+    assert "whole_only" not in st
+    assert set(st["last_target"]["postopen"]["symbols"]) >= {d["symbol"] for d in deferred}
+    n = len(desk.broker.submitted)
+    desk.broker.fill_at_open(desk.px(DAYS[0], "open"))                      # the auction: the whole shares
+    out = _run_at(desk, DAYS[0], time(9, 50))
+    assert out["status"] == "ok" and out.get("phase") == "postopen", out.get("error") or out.get("reason")
+    new = desk.broker.submitted[n:]
+    assert new and all(o.time_in_force == "day" and o.client_order_id.endswith("-bp") for o in new)
+    assert {o.symbol for o in new} >= {d["symbol"] for d in deferred} and not refused
+    desk.broker.fill_at_open(desk.px(DAYS[0], "open"), tif="day")           # regular hours: the day limits fill
+    desk.broker.set_close(desk.px(DAYS[0], "close"))
+    assert desk.broker.cash < 0.04 * cash and desk.broker.cash >= 0, desk.broker.cash
+    rep2 = desk.run(DAYS[1])                                                # the next morning reconciles cleanly
+    assert rep2["status"] == "ok", rep2.get("checks")
+
+
+def test_paper_still_sends_fractional_legs_premarket(tmp_path):
+    """Paper is unchanged (Alpaca paper accepts them; its record and the shadow comparisons depend on the timing)."""
+    from test_execution import Sim
+    from test_execution import world as _w
+    sim = Sim(_w.__wrapped__(), tmp_path)
+    assert sim.run(date(2026, 11, 2), at=time(6, 30))["status"] == "ok"
+    assert any(o.client_order_id.endswith("-bf") and o.time_in_force == "day" for o in sim.broker.submitted)
 
 
 def test_paper_cash_buffer_is_unchanged(tmp_path):

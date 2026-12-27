@@ -102,6 +102,10 @@ def _px(x: Any) -> float | None:
 
 class LiveModeEngine(LiveEngine):
     LIVE_CAPABLE = True
+    # audit M2 (2026-12-27): a pre-market fractional `day` order is unverified on Alpaca LIVE; a rejection made the
+    # day whole-shares-only and a $500 account (almost all fractional) sat in cash. Live sends whole shares
+    # pre-market and leaves every fractional remainder to the post-open pass (`day` limits in regular hours)
+    PREMARKET_FRACTIONAL = False
 
     def __init__(self, cfg: LiveConfig, broker, data, log=print, live_auth: LiveAuthorization | None = None,
                  second_source: SecondSource | None = None) -> None:
@@ -349,9 +353,11 @@ def live_config(auth: LiveAuthorization, repo: Path, *, execute: bool, state_dir
                       universe_band=slot.universe_band, light_off_rebalance=False, cost_log=True,
                       vehicles=vehicles, phase=phase,
                       # never re-baseline to unknown positions (audit M1): an owner's manual trade halts until
-                      # resolved instead of being adopted after 3 sessions and then sold to target 0
+                      # resolved instead of being adopted after 3 sessions and then sold to target 0; nor take a
+                      # share count that merely looks like a split (1 -> 2 shares) as one: a split needs the
+                      # corporate-actions feed (`LiveEngine._explain_by_corporate_action`)
                       safeguards=replace(SafeguardConfig(), max_turnover=None, max_stock_weight=0.10,
-                                         rebaseline_after=None))
+                                         rebaseline_after=None, split_needs_feed=True))
 
 
 def _log(report_dir: Path, status: str, detail: str) -> None:
