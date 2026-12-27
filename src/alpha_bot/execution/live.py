@@ -2564,7 +2564,7 @@ class LiveEngine:
             m["count"] = len(m["days"])
             state["mismatch"] = m
             open_now = [o for o in self.broker.get_orders(status="open")]
-            if m["count"] >= scfg.rebaseline_after and not open_now:
+            if scfg.rebaseline_after is not None and m["count"] >= scfg.rebaseline_after and not open_now:
                 self._alert(state, f"mismatch persisted {m['count']} runs: re-baselining to broker positions "
                                    f"({sorted(bad)}; unknown orders {len(unknown)})")
                 self.checks.checks = [c if c.action != "halt" else Check(c.name, False, "none",
@@ -2575,6 +2575,16 @@ class LiveEngine:
                 state["mismatch"] = None
                 if state.get("last_target"):
                     state["last_target"]["complete"] = False
+                return None
+            if scfg.rebaseline_after is None:
+                # the live account (audit M1, 2026-12-27): a manual trade by the owner must never become the
+                # baseline, or the next trade sells it to its target. Halt every session until it is resolved
+                self._alert(state, f"reconciliation mismatch (session {m['count']}; never re-baselined "
+                                   f"automatically on this account): {bad} (symbol: (expected, broker) shares), "
+                                   f"unknown orders={len(unknown)}; trading halted. To resume: return the account "
+                                   f"to the expected positions (undo the manual trade / cancel the unknown order), "
+                                   f"or, if the broker's positions are intended, reset this slot's baseline to them "
+                                   f"by hand after review; the next run re-checks")
                 return None
             self._alert(state, f"reconciliation mismatch ({m['count']}/{scfg.rebaseline_after}): "
                                f"{ {s: v for s, v in bad.items()} } unknown={len(unknown)}; halted, will retry")

@@ -16,7 +16,7 @@ One run, in order (a failure at any step stops the run before the next):
 3. **Account configuration** (`alpaca_live.config_problems`): margin multiplier 1, account active, trading not
    blocked; else refuse (no engine run, nothing sent; the next scheduled run re-checks automatically).
 4. **The engine** (`LiveModeEngine` = `LiveEngine` + live hooks): reconciliation (halts on mismatch, retries next
-   run), data integrity, pre-trade validation (finite weights, caps, long-only, no leverage, turnover), idempotent
+   run; never re-baselines to unknown positions automatically, audit M1), data integrity, pre-trade validation (finite weights, caps, long-only, no leverage, turnover), idempotent
    submission by client id, the kill switch, and:
    - the **catastrophic circuit breaker** (execution/circuit_breaker.py) after the prices are known, with
      deposits / withdrawals (`Broker.get_cash_flows`) netted out of both of its comparisons and listed in
@@ -327,7 +327,10 @@ def live_config(auth: LiveAuthorization, repo: Path, *, execute: bool, state_dir
                       report_dir=Path(report_dir), rebalance=rcfg, slot=LIVE_SLOT, expected_account=f.account_number,
                       universe_band=slot.universe_band, light_off_rebalance=False, cost_log=True,
                       vehicles=vehicles, phase=phase,
-                      safeguards=replace(SafeguardConfig(), max_turnover=None, max_stock_weight=0.10))
+                      # never re-baseline to unknown positions (audit M1): an owner's manual trade halts until
+                      # resolved instead of being adopted after 3 sessions and then sold to target 0
+                      safeguards=replace(SafeguardConfig(), max_turnover=None, max_stock_weight=0.10,
+                                         rebaseline_after=None))
 
 
 def _log(report_dir: Path, status: str, detail: str) -> None:

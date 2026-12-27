@@ -89,7 +89,7 @@ class SafeguardConfig:
     max_sector_weight: float = 0.40     # one SIC 2-digit group, log only (check_sector_concentration)
     qty_abs_tol: float = 1e-6
     qty_rel_tol: float = 1e-4
-    rebaseline_after: int = 3
+    rebaseline_after: int | None = 3    # None: never re-baseline automatically (the live account, audit M1)
 
 
 @dataclass(frozen=True)

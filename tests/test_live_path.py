@@ -811,3 +811,39 @@ def test_live_workflow_template_is_inert_and_locked():
             assert "@" in step["uses"] and len(step["uses"].split("@")[1].split()[0]) == 40, step["uses"]
         assert "${{" not in step.get("run", ""), step
     assert "--live" in text and "--capital-cap" in text
+
+
+# ====================================================================== audit 2026-12-27 (H1, M1, M2, M3, LOW)
+def _run_at(desk: LiveDesk, d: date, at: time, phase: str = "auto", data_factory=None) -> dict:
+    desk.broker.now = datetime.combine(d, at, NY)
+    return run_live(env=desk.env, repo=desk.tmp, today=d, cli_cap=desk.cap, execute=True,
+                    state_dir=desk.tmp / "state", report_dir=desk.tmp / "reports", phase=phase,
+                    broker_factory=lambda a: desk.broker,
+                    data_factory=data_factory or (lambda a, b: FakeData(desk.bars)),
+                    second_source=desk.second_source, log=None)
+
+
+def test_live_never_rebaselines_an_unknown_position(tmp_path):
+    """Audit M1: the paper rule "accept the broker after 3 halted sessions" applied to the live account, so a manual
+    trade by the owner became the baseline and the next trade sold it to its target 0. Live: halt every session
+    until resolved, the alert says what to do, nothing is sold; once the position is back, trading resumes."""
+    desk = LiveDesk(tmp_path)
+    assert desk.run(DAYS[0])["status"] == "ok"
+    desk.trade(DAYS[0])
+    desk.broker.qty["SPY"] = desk.broker.qty.get("SPY", 0.0) + 1.0        # the owner bought one share by hand
+    n = len(desk.broker.submitted)
+    base = desk.state()["baseline"]
+    for i, d in enumerate(DAYS[1:6]):
+        rep = desk.run(d)
+        assert rep["status"] == "halted", (d, rep.get("status"), rep.get("error"))
+        assert len(desk.broker.submitted) == n, "a live mismatch traded"
+        st = desk.state()
+        assert st["baseline"] == base and st["mismatch"]["count"] == i + 1
+        msg = " ".join(rep["alerts"])
+        assert "never re-baselined automatically" in msg and "SPY" in msg
+        assert not any("re-baselin" in a and "persisted" in a for a in rep["alerts"])
+        desk.broker.set_close(desk.px(d, "close"))
+    desk.broker.qty["SPY"] -= 1.0                                           # resolved: the share is gone again
+    rep = desk.run(DAYS[6])
+    assert rep["status"] == "ok", rep.get("checks")
+    assert desk.state()["mismatch"] is None
