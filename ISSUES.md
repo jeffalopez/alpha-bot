@@ -197,6 +197,15 @@ his terms are recorded in Decisions 2026-11-19 (start $1k, add by proof, leverag
       (a) ~~TAF rates~~ done 12-20; (b) ~~keyed FRED first~~ done 12-21; (c) moot: the 12-20 equity-log back-fill
       reads the engine's own reports, not portfolio history (no caller of that endpoint); (d) archive Alpaca's monthly Rule 605 summary CSV
       (`APCA*.csv`) as a live-cost reference for the GO_LIVE shadow test.
+- [ ] **(2026-12-27 scout, intraday) 3rd-Friday expiry spike** ([note](research/topics/intraday-literature.md#weekly-research-scout-2026-12-27-focus-day-trading--auctions--fill-realism),
+      B, one study): (a) DRAFT lab-sleeve prereg `research/prereg/draft_20261227_3fps_spy.md` (CLS buy before an
+      a.m. expiry, OPG sell; prior: fails the 10 bp speed limit; register only if a lab sleeve slot opens under the
+      cadence rule); (b) zero-trade DEV check (prereg §8): SPY/QQQ open→close on a.m.-expiry Fridays vs other
+      Fridays; if ≈ −15 bp, stop scheduling index-ETF OPG *buys* on those opens (execution timing, no signal change).
+- [ ] **(2026-12-27 scout) Live auction TIFs:** Alpaca's order table marks whole-share OPG/CLS "Yes\*" ("contact
+      the sales team"). Before funding the live IRA: confirm the account accepts OPG/CLS and test the engine's
+      path when an auction TIF is rejected. Cost model: OPG costs more than CLS (BM 2023 large-ETF close deviation
+      3.6 bp; GJW 2026 "opening auctions are illiquid"); planning CLS 1.5–2.5 bp, OPG ≈ 2× (B).
 ### Lower priority
 
 Everything else open (audits, data quality, tax, scaling, budget, ops chores, exploration leads): [docs/BACKLOG_LATER.md](docs/BACKLOG_LATER.md). Pull an item back here when it becomes the next thing to do.
@@ -254,6 +263,7 @@ other 8 alerts are LOG and classified (b)/(c), no threshold loosened; no open sc
 12-14 check is closed: `bar_guard.csv` has rows for 12-15..12-18, all `ok`. New gaps logged in the backlog: the
 exam's 12-10 equity hole and the forward archives on Mac-only days.
 2026-12-27: regular Sunday weekly review ([review](research/reviews/weekly_2026-12-27.md)): health.json fresh (12-25); 6 LOG alerts, all known class (c) plus a transient fund-watch HTTP 500 (b); the 12-21/22 Mac self-test timeouts held nothing (D4 as designed); no code bug, no threshold loosened, no open score PRs, no journal entry due; PR #64 is stale (its fix is already on main); ruff + pytest (3077) green.
+2026-12-27: weekly research scout (focus 0, intraday; 9 items, primary sources read, grades in [intraday-literature](research/topics/intraday-literature.md#weekly-research-scout-2026-12-27-focus-day-trading--auctions--fill-realism)): 3FPS B → 1 draft; 23/5 live A; Alpaca auction TIFs A; auction costs A/B; 2026 overnight studies B; index effect gone A; pre-holiday C; fill months 1–2 measured. No trials, no strategy change.
 
 [h10]: ./docs/history/done-2026-10.md
 [h11]: ./docs/history/done-2026-11.md

@@ -1,6 +1,6 @@
 # Intraday: auction fills, overnight drift, flow effects (literature)
 
-> **Last reviewed:** 2026-11-30 (Alpaca bar aggregation vs 23/5; 11-29 scout: 23/5 trading, 0DTE gamma, paper fill readout) · **Re-verify by:** 2027-01-31 (Alpaca order rules; 23/5 launch status); academic findings yearly
+> **Last reviewed:** 2026-12-27 (12-27 scout: 3FPS expiry spike, 23/5 launched, Alpaca auction TIFs, auction costs, fill months 1–2; 11-30 bar aggregation) · **Re-verify by:** 2027-01-31 (Alpaca order rules; 23/5 launch status); academic findings yearly
 > **Grade summary:** B mostly; audit: the overnight drift has about vanished since 2021 (by its authors' account)
 > **Related slots:** slot4 and slot7 day-trade labs
 > Part of the research knowledge base: read [RESEARCH.md](../../RESEARCH.md) first; conventions in [research/README.md](../README.md).
@@ -192,3 +192,101 @@ Sources: [Nasdaq trader notice DN2026-8](https://www.nasdaqtrader.com/TraderNews
 [Rosenblatt Jun 2026 volumes](https://www.rblt.com/market-structure-reports/us-securities-volumes-june-2026) ·
 [Liquidnet Q2 2026](https://www.liquidnet.com/expert-insights/iliquidity-landscape-us-edition-q2-2026-market-structure-outlook) ·
 [Alpaca paper trading docs](https://docs.alpaca.markets/docs/paper-trading)
+
+## Weekly research scout 2026-12-27 (focus: day trading / auctions / fill realism)
+
+**Researched:** 2026-12-27 (fresh search: none of items 1–2, 5–6 was in RESEARCH.md; items 3–4 update earlier entries).
+Primary sources opened for every graded item; the 3FPS paper and the Bogousslavsky-Muravyev ETF footnote were
+re-read by the main session from the PDFs. No trials run. Blocked hosts: SSRN, nber.org, onlinelibrary.wiley.com,
+academia.edu (403), link.springer.com (503), nasdaq.com/23-5-trading (503), axios.com (403).
+
+1. **3rd-Friday price spike (3FPS): a.m.-settled index expiries** (Baltussen-Terstegge-Whelan, "The Derivative Payoff
+   Bias", WP Sept 2024, AEA 2025; not yet in a journal) **[B: one credible study, net of costs in futures, not
+   replicated, sample ends 2021]**. S&P 500 1992–2021, E-mini, NDX, DJIA. Since Feb 2003 the index's opening settlement
+   value (SOQ) on 3rd Fridays exceeds Thursday's close by **18.2 bp (t 4.5)** vs ≈ 1.3–2.1 bp on other nights, then
+   reverts **−16.4 bp** by Friday's close (full reversal by ≈ noon in E-mini); pre-2003 −3.3 bp (t −0.6). **Post-2011
+   (Table III, 2011-09 → 2021-12): +11.7 bp (t 2.34, sd 55.8 bp)** Thu close → Fri open, −15.7 bp Fri open → close.
+   Quarterly (witching) ≈ +26 / −37 bp, off-quarter ≈ +14 / −6 bp (agent read, appendix). NDX +14 bp, DJIA ≈ +12 bp.
+   Long-close/short-open/flat futures strategy: 27 → **24 bp net** of spreads (t 3.9 → 3.5, Table A.4). Mechanism:
+   dealers' "charm" hedging into the a.m. settlement; absent around p.m.-settled expiries. Caveats for us: the SOQ is
+   built from each constituent's own opening print, not SPY's 09:30 open (basis unmeasured); DEV 2016–2022 is mostly
+   inside the authors' sample (only 2022 is unseen), so a DEV test measures *implementability*, not out-of-sample
+   validity; press coverage from 2023 invites decay. **For the bot:** (a) the only B-grade, auction-only idea this
+   round → `research/prereg/draft_20261227_3fps_spy.md` (lab sleeve: CLS buy on the session before an a.m. expiry, OPG
+   sell). Prior: likely **fails Carver's speed limit at 10 bp** (24 auction sides/yr against ≈ 0.7 pre-cost Sharpe:
+   passes only at ≤ ≈ 1.5 bp/side), so its value is measurement, not return. (b) Zero-cost corollary: an index-ETF
+   **buy** at the open of an a.m.-expiry Friday pays a spike that reverts by the close; a sell there gains it.
+   Execution-timing check queued in ISSUES.md (no running strategy changed).
+2. **Index-inclusion effect is gone for S&P 500 changes** (Greenwood-Sammon, "The Disappearing Index Effect", JF 80(2)
+   2025; DASH copy read) **[A for "gone"; B for any Russell residual]**: S&P 500 addition abnormal return 7.4% (1990s)
+   → < 1% (2010–2020, n.s.), effective-day ≈ 0; deletions ≈ 0. Russell direct additions still gross-positive (R2000
+   8.3% → 3.1%, n.s. decline), multi-week window, small caps. **For the bot:** nothing auction-tradable; closed.
+3. **Overnight (close→open) ETF premium after costs, 2026 studies** [B each]: Salotra et al., *Risks* 14(4):84 (2026;
+   SPY + 9 sector SPDRs 1999–2025, CRSP): static overnight beats buy-and-hold gross in 8/10, but at 1 bp/trade B&H wins
+   in 7/10 and at 2 bp overnight loses in all 10. Wu-Pinsky, *Commodities* 5(4):26 (2026; 9 commodity ETFs 2007–2025):
+   Hansen SPA rejects in 0 of 27 fund-cost families (min p 0.107). Glasserman et al. (arXiv 2507.04481, S&P 500 stocks,
+   OOS 2011–2022): overnight − intraday 2.75 bp/day gross, explained by news topics; "not a viable trading strategy".
+   BLW: no new staff-report revision; the 2026-07 post attributes the decay to compressed closing-imbalance dispersion
+   and expects the drift back if it widens. **For the bot:** conclusion 13 unchanged (thin, ≈ vanished); `l2_qqq`,
+   `o_iwm`, `o_tlt` stay meters, not edges.
+4. **23/5 launched on schedule, Sun 2026-12-06 21:00 ET** [A: UTP Vendor Alert 2026-33, Cboe notice C2026110602,
+   Alpaca 23/5 FAQ (upd. 12-02) and blog 12-03; B: BMLL and Massive tape studies]. Regular-session behaviour,
+   auctions and official open/close unchanged; UTP SIP FAQ Q10: trades outside 09:30–16:00 "are not Last Sale
+   eligible" but count in volume. Night liquidity ≈ $8–9 bn/night (≈ 0.6–1.0% of dollar volume), mostly ATSs; median
+   night spreads ≈ 6–24 bp (BMLL first night), 8.6–12.4 bp top-15 names (Massive). Alpaca: "no API, workflow, field,
+   or TIF changes"; overnight orders limit-only DAY/GTC 20:00–04:00. **Own check:** `bar_guard.csv` (slots 1–3, 5, 6,
+   8, 9): 832/832 daily-open checks `ok` 12-15 → 12-24. **For the bot:** our auction anchors and daily bars are intact;
+   night spreads are far wider than any remaining overnight drift, so the night session gives no edge.
+5. **Alpaca order rules re-read 2026-12-27** ([orders-at-alpaca](https://docs.alpaca.markets/docs/orders-at-alpaca),
+   updatedAt 2026-11-24) [A]: OPG reject 09:28–19:00, CLS reject 15:50–19:00 (unchanged); fractional OPG/CLS "No";
+   **whole-share OPG/CLS are "Yes\*" with the footnote "Please contact the sales team for any TIF marked with a \*"**
+   (new to our notes). **For the bot:** before go-live, confirm the live (IRA) account accepts OPG/CLS orders; the
+   engine's fallback when an auction TIF is rejected must be tested (ISSUES.md backlog). Paper doc (upd. 2026-07-07):
+   still no auction simulation.
+6. **Auction cost at our size** [A as measurement, B as an ETF analogue]: Bogousslavsky-Muravyev (JFM 2023; June 2021
+   WP read, fn 11): **large ETFs (SPY, QQQ, sector SPDRs) average 3.63 bp absolute close-vs-midquote deviation, p99
+   16.32 bp** (large stocks 2.66 bp = 1.47 half-spread + 1.19 impact); ≈ 85% reverts by the next open. Goyal-Jegadeesh-Wu
+   (JFQA 61(6), online 2026-03-05; stocks 2012–2021): impact ∝ √size; large stocks at 0.5% ADV pay 3.2 bp (NYSE close)
+   vs 6.4 bp continuous; **opening auctions "illiquid … relatively large price impacts"**. **For the bot:** a small order
+   uncorrelated with the imbalance has ≈ 0 expected signed cost but ≈ 3–4 bp noise per side; OPG should be costed above
+   CLS. Planning numbers (inference, B): CLS 1.5 bp SPY/QQQ, 2 IWM, 2.5 TLT; OPG ≈ 2× those; stress CLS at 4 bp. The
+   1 bp base used for R2I is optimistic for OPG (already flagged in item 1 above).
+7. **Pre-holiday effect** [C as a live edge]: Plastun-Sibande-Gupta-Wohar (NAJEF 49, 2019; DJIA 1900–2018, accepted
+   MS read): pre-holiday day +0.31% (1950s, t 3.8) → +0.07% vs +0.04% (2010–18, t 0.30); trading simulation 2010–18 z
+   0.82; "since the 1980s the holiday effect disappeared". Dumitriu-Stefanescu (MPRA 100463, 2020): S&P 500 2010–2020
+   only PH−3 significant (t ≈ 2.1 among ≈ 96 dummies; overlaps turn of month). Lobão (JEFAS 2019) +0.17%/day S&P
+   1999–2017 (p 0.045, gross). Ariel 1990 abstract only. **For the bot:** decayed after publication; no draft.
+8. **Weekend gap and dividend-payment days** [B, no action]: BLW SR917 Table A.5 (E-mini 1998–2020): the Sunday reopen
+   hour is the only significantly negative overnight hour (−3.65 bp, t −2.39), so Friday nights drag on a close→open
+   long. Hartzmark-Solomon "Market-Wide Predictable Price Pressure" (AER 115(9) 2025; 2021 draft read): top-50
+   aggregate dividend-payment days +4.8 bp (t 3.34), top-5 days +12.8 bp (t 2.99), gross, CRSP 1926–2018, stronger
+   after 1990; needs point-in-time aggregate payment-date data we don't have free, and ≈ 5 bp ≈ an auction round
+   trip. Not drafted. Stivers-Sun (JBF 2013) OpEx-week returns: abstract only, no post-2010 primary update (C).
+9. **Our paper fill-realism, months 1–2 (2026-11-02 → 12-24; `reports/slot{4,7}/fill_realism.csv`, 298 legs)** [A as
+   a measurement of Alpaca paper]: late `day`-limit entries vs the official close: Nov median +5.0 / mean +8.1 bp
+   (n 75), **Dec median +3.7 / mean +2.4 bp, sd 28 bp (n 62)**; by symbol mean TLT +2.3 (sd 5.7), IWM +3.4, QQQ +7.0
+   (sd 32), SPY +10.4 bp. Paper OPG sells still mostly partial (Dec 14 logged, mean fill 48%); repaired late sells
+   Dec median +0.8 bp (sd 46). **For the bot:** the readout is stable: paper entries cost ≈ 2–8 bp vs the close on
+   average with ≈ 20–30 bp noise for QQQ/SPY (8 minutes of drift), ≈ 2 bp for TLT; still a venue artefact, not a
+   live auction cost. No change to the 11-29 conclusion.
+
+Sources: [Baltussen-Terstegge-Whelan (AEA 2025 PDF)](https://www.aeaweb.org/conference/2025/program/paper/N7rsBN2N) ·
+[Greenwood-Sammon (DASH)](https://dash.harvard.edu/server/api/core/bitstreams/647cc3b7-4803-4748-b181-e5ec8b343de7/content) ·
+[Salotra et al. 2026](https://www.mdpi.com/2227-9091/14/4/84) · [Wu-Pinsky 2026](https://www.mdpi.com/2813-2432/5/4/26) ·
+[Glasserman et al.](https://arxiv.org/html/2507.04481v1) · [BLW on FedInPrint](https://www.fedinprint.org/item/fednls/103479) ·
+[UTP Vendor Alert 2026-33](https://www.nasdaqtrader.com/TraderNews.aspx?id=UTP2026-33) ·
+[Cboe C2026110602](https://www.cboe.com/notices/content/?id=62438) ·
+[UTP SIP extended-hours FAQ](https://www.utpplan.com/DOC/Nasdaq%20UTP%20SIP%20Extended%20Trading%20Hours%20FAQ%20Finalized%20Version%201.pdf) ·
+[Alpaca 23/5 FAQ](https://docs.alpaca.markets/us/docs/nms-exchanges-235-overnight-dec-6-2026-faq) ·
+[Alpaca 23/5 blog](https://alpaca.markets/blog/alpaca-enables-23-5-trading/) ·
+[BMLL first night](https://www.bmlltech.com/news/market-insight/23-5-the-first-night) ·
+[Massive first week](https://massive.com/blog/inside-the-first-week-of-23-5-overnight-trading) ·
+[Alpaca orders](https://docs.alpaca.markets/docs/orders-at-alpaca) · [Alpaca paper](https://docs.alpaca.markets/docs/paper-trading) ·
+[Bogousslavsky-Muravyev WP](https://static1.squarespace.com/static/6310c0b9bb63a25599f4418c/t/634ffc92f81e226b2c30654f/1666186387645/who-trades-at-the-close_June2021.pdf) ·
+[Goyal-Jegadeesh-Wu JFQA](https://www.cambridge.org/core/journals/journal-of-financial-and-quantitative-analysis/article/price-impact-in-closing-auctions-opening-auctions-and-continuous-markets-a-benchmark-for-cost-of-trading-on-anomalies/0F72910A79C5B42CF6E85F55164CE846) ·
+[Plastun et al. 2019](https://repository.up.ac.za/server/api/core/bitstreams/1d1c2ddd-f5be-45b3-95f0-462abe301799/content) ·
+[Dumitriu-Stefanescu](https://mpra.ub.uni-muenchen.de/100463/1/MPRA_paper_100463.pdf) ·
+[Lobão 2019](https://www.emerald.com/insight/content/doi/10.1108/JEFAS-09-2018-0088/full/html) ·
+[Ariel 1990 (abstract)](https://econpapers.repec.org/article/blajfinan/v_3a45_3ay_3a1990_3ai_3a5_3ap_3a1611-26.htm) ·
+[BLW SR917](https://www.newyorkfed.org/medialibrary/media/research/staff_reports/sr917.pdf) ·
+[Hartzmark-Solomon draft](https://www.acem.sjtu.edu.cn/sffs/2021w/pdfs/1.pdf)
