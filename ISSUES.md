@@ -253,6 +253,7 @@ self-test holds were cleared by today's recheck; the release alerts clear with t
 other 8 alerts are LOG and classified (b)/(c), no threshold loosened; no open score PRs; no journal entry due. The
 12-14 check is closed: `bar_guard.csv` has rows for 12-15..12-18, all `ok`. New gaps logged in the backlog: the
 exam's 12-10 equity hole and the forward archives on Mac-only days.
+2026-12-27: regular Sunday weekly review ([review](research/reviews/weekly_2026-12-27.md)): health.json fresh (12-25); 6 LOG alerts, all known class (c) plus a transient fund-watch HTTP 500 (b); the 12-21/22 Mac self-test timeouts held nothing (D4 as designed); no code bug, no threshold loosened, no open score PRs, no journal entry due; PR #64 is stale (its fix is already on main); ruff + pytest (3077) green.
 
 [h10]: ./docs/history/done-2026-10.md
 [h11]: ./docs/history/done-2026-11.md
