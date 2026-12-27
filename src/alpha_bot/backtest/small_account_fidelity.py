@@ -38,7 +38,7 @@ from pathlib import Path
 from typing import Any
 
 from alpha_bot.core.types import Side
-from alpha_bot.execution.rebalance import RebalanceConfig, plan_rebalance
+from alpha_bot.execution.rebalance import RebalanceConfig, plan_rebalance, scaled_min_notional
 
 ENTRY_MAX_ERR = 0.010
 ENTRY_MAX_CASH = 0.020
@@ -114,10 +114,13 @@ def _good(x: Any) -> bool:
     return isinstance(x, int | float) and not isinstance(x, bool) and math.isfinite(x) and x > 0
 
 
-def _cfg(variant: str, min_notional: float | None = None) -> RebalanceConfig:
-    """The engine's default RebalanceConfig; `min_notional` only for a labeled what-if (never the verdict file)."""
+def _cfg(variant: str, min_notional: float | None = None, capital: float | None = None) -> RebalanceConfig:
+    """The LIVE engine's RebalanceConfig at `capital`: the default, with the minimum trade scaled to the account
+    (`rebalance.scaled_min_notional`, as `LiveModeEngine._rebalance_config` does). `min_notional` = a labeled what-if
+    (never the verdict file)."""
     cfg = RebalanceConfig(order_style="opg_whole" if variant == "whole" else "opg")
-    return cfg if min_notional is None else RebalanceConfig(order_style=cfg.order_style, min_notional=min_notional)
+    mn = min_notional if min_notional is not None else scaled_min_notional(capital, cfg.min_notional)
+    return RebalanceConfig(order_style=cfg.order_style, min_notional=mn)
 
 
 def _apply(plan, positions: dict[str, float], cash: float) -> float:
@@ -160,7 +163,7 @@ def entry_check(targets: dict[str, float], prices: dict[str, float], capital: fl
                 fractionable: dict[str, bool], variant: str,
                 min_notional: float | None = None) -> tuple[Entry, dict[str, float], float]:
     """Day 0 from cash. Returns (Entry, positions, cash)."""
-    cfg = _cfg(variant, min_notional)
+    cfg = _cfg(variant, min_notional, capital)
     plan = plan_rebalance(targets, {}, prices, capital, capital, fractionable=fractionable, cfg=cfg)
     positions: dict[str, float] = {}
     cash = _apply(plan, positions, capital)
@@ -188,7 +191,7 @@ def run_fidelity(strategy: str, snaps: list[Snapshot], capital: float, fractiona
     last = trade_days[-1]
     entry, _, _ = entry_check(last.targets, last.prices, capital, fractionable, variant, min_notional)
 
-    cfg = _cfg(variant, min_notional)
+    cfg = _cfg(variant, min_notional, capital)
     small, ref = _Book(capital), _Book(REF_CAPITAL)
     targets: dict[str, float] = {}
     marks: dict[str, float] = {}
@@ -236,7 +239,7 @@ def load_rows(repo: Path | str) -> list[dict[str, Any]]:
 
 
 def render(results: list[Fidelity]) -> str:
-    L = ["| capital | variant | max \\|weight error\\| (pp) | cash left | legs < min trade ($25) | "
+    L = ["| capital | variant | max \\|weight error\\| (pp) | cash left | legs < min trade (0.5% of capital, $1-$25) | "
          "fractional legs < $1 | unheld targets | vs $1M account: mean / max (pp) | trades skipped (< min trade) | "
          "vs target incl. drift: mean / max (pp) | verdict |", "|---|---|---|---|---|---|---|---|---|---|---|"]
     for f in results:

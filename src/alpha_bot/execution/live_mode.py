@@ -47,7 +47,7 @@ from alpha_bot.core.types import OrderRequest
 from alpha_bot.execution import circuit_breaker as cb
 from alpha_bot.execution.live import BP_SAFETY, NY, LiveConfig, LiveEngine, kill_switch
 from alpha_bot.execution.live_locks import LIVE_SLOT, LiveAuthorization, LockReport, check_locks
-from alpha_bot.execution.rebalance import RebalanceConfig
+from alpha_bot.execution.rebalance import RebalanceConfig, scaled_min_notional
 from alpha_bot.execution.safeguards import Check, SafeguardConfig
 from alpha_bot.monitor.flags import BREAKER_FILE, HOLD_FILES, remove_flag, write_flag
 
@@ -137,6 +137,9 @@ class LiveModeEngine(LiveEngine):
         With ``collar_cash_buffer`` the reserve of a cash-funded plan fits the clip's budget; the exposure is the
         same (~97.5%: what the clip used to leave), only without the clip."""
         rcfg = super()._rebalance_config(strat)
+        # small accounts: the smallest trade scales with the capital (`scaled_min_notional`, 2026-12-28)
+        rcfg = replace(rcfg, min_notional=min(rcfg.min_notional,
+                                               scaled_min_notional(self.auth.file.active_cap, rcfg.min_notional)))
         p = self.cfg.order_policy
         if p.mode != "collar":
             return rcfg

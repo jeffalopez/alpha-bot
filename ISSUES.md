@@ -22,6 +22,11 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 
 ## 📌 Decisions made
 
+- 2026-12-28: **Live minimum trade scales with the account** (`rebalance.scaled_min_notional`: 0.5% of the capital,
+  $1-$25; used by `LiveModeEngine._rebalance_config` and by the small-account check). core_portfolio now PASSES the
+  check at $500 / $750 / $1,000 (fractional, the live path): 0.27 / 0.69 pp mean / max vs a $1M account (was 1-4 pp).
+  Paper slots unchanged ($25 at $1M). Suites 3,180 + thorough 216 green.
+
 - 2026-12-28: **Independent live-path audit → fixes** (verdict before: do not sign off). Engine: `halt` cancels the
   day's own resting orders until the close (flatten keeps its sells); live never re-baselines an unknown position and
   needs the corporate-actions feed to accept a split; live sends fractional legs only in the post-open pass; live cash
@@ -30,8 +35,8 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
   verified `last-green`; live-reports pushes rebase-and-retry, one concurrency group with monitor.yml's new `live`
   job; dispatchers add live to morning/post-open when armed; lock L5 runs the GO_LIVE_PLAN table (nothing before
   2027-05-06 except an owner-approved `play_money` block, book b1/core/spy, ≤ $5,000). Read-only rehearsal:
-  `python -m alpha_bot.execution.live_rehearsal --paper-slot slot8 --cap 1000`. **Small-account check: core_portfolio
-  FAILS at $500/$750/$1,000** (the engine's $25 minimum trade leaves it 1-4 pp off target; T4g → SPY): next fix.
+  `python -m alpha_bot.execution.live_rehearsal --paper-slot slot8 --cap 1000`. Small-account check first failed at
+  $500-$1,000 (the fixed $25 minimum trade left core_portfolio 1-4 pp off target); fixed the same day, below.
   Suites 3,178 + thorough 216 green. Not armed: no config/live.json, no approval line, no keys.
 
 - 2026-12-27: **Live-account monitor built** (GO_LIVE Part H): `monitor/live.py` runs the paper slots' checks on the

@@ -42,16 +42,13 @@
     "orders": 4
    },
    "path_sessions": 37,
-   "path_mean": 0.037206,
-   "path_max": 0.074981,
-   "path_skipped_trades": 20,
-   "path_target_mean": 0.038031,
-   "path_target_max": 0.076369,
-   "verdict": "FAIL",
-   "reasons": [
-    "path mean distance from a $1M account 3.72 pp > 1.5",
-    "path max distance from a $1M account 7.50 pp > 3.0"
-   ],
+   "path_mean": 0.002708,
+   "path_max": 0.006949,
+   "path_skipped_trades": 8,
+   "path_target_mean": 0.005474,
+   "path_target_max": 0.01317,
+   "verdict": "PASS",
+   "reasons": [],
    "slot": "slot8"
   },
   {
@@ -153,15 +150,13 @@
     "orders": 5
    },
    "path_sessions": 37,
-   "path_mean": 0.010512,
-   "path_max": 0.032522,
-   "path_skipped_trades": 19,
-   "path_target_mean": 0.013867,
-   "path_target_max": 0.039956,
-   "verdict": "FAIL",
-   "reasons": [
-    "path max distance from a $1M account 3.25 pp > 3.0"
-   ],
+   "path_mean": 0.002707,
+   "path_max": 0.006949,
+   "path_skipped_trades": 8,
+   "path_target_mean": 0.005474,
+   "path_target_max": 0.01317,
+   "verdict": "PASS",
+   "reasons": [],
    "slot": "slot8"
   },
   {
@@ -261,15 +256,13 @@
     "orders": 5
    },
    "path_sessions": 37,
-   "path_mean": 0.009767,
-   "path_max": 0.032534,
-   "path_skipped_trades": 17,
-   "path_target_mean": 0.013122,
-   "path_target_max": 0.039969,
-   "verdict": "FAIL",
-   "reasons": [
-    "path max distance from a $1M account 3.25 pp > 3.0"
-   ],
+   "path_mean": 0.002707,
+   "path_max": 0.006949,
+   "path_skipped_trades": 8,
+   "path_target_mean": 0.005474,
+   "path_target_max": 0.01317,
+   "verdict": "PASS",
+   "reasons": [],
    "slot": "slot8"
   },
   {

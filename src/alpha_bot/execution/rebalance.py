@@ -109,6 +109,19 @@ def effective_weights(targets: dict[str, float], cash_buffer: float) -> dict[str
     return {s: w * scale for s, w in targets.items() if w > 0}
 
 
+LIVE_MIN_NOTIONAL_SHARE = 0.005     # small live accounts: smallest trade = 0.5% of the capital (2026-12-28)
+FRACTIONAL_MIN_NOTIONAL = 1.0       # Alpaca's minimum notional for a fractional order
+
+
+def scaled_min_notional(capital: float | None, base: float = 25.0) -> float:
+    """The smallest trade for an account of `capital`: `base` ($25) at $5,000 and up, 0.5% of the capital below that,
+    never under Alpaca's $1 fractional minimum. 2026-12-28 small-account check: the fixed $25 left core_portfolio
+    1-4 pp off target at $500-$1,000 (a $25 floor is 2.5-5% of such an account); scaled, it tracks within ~0.3 pp."""
+    if capital is None or not math.isfinite(capital) or capital <= 0:
+        return base
+    return max(FRACTIONAL_MIN_NOTIONAL, min(base, LIVE_MIN_NOTIONAL_SHARE * capital))
+
+
 def plan_rebalance(
     targets: dict[str, float],
     positions: dict[str, float],
