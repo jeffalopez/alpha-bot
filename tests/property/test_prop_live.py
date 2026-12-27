@@ -39,6 +39,8 @@ TODAY = date(2026, 10, 27)
 LINE = ("- 2026-10-20: **LIVE TRADING APPROVED (Jeff)**: amount $1,000; account roth_ira; strategy buy_and_hold; "
         "cash-only: yes; co-owner consent: not applicable; go.")
 
+PLAY = "- 2026-10-20: **PLAY MONEY ACCOUNT APPROVED (Jeff)**: book spy; max amount $1,000; go."
+
 
 def _repo() -> Path:
     root = Path(tempfile.mkdtemp(prefix="alpha_live_prop_"))
@@ -46,8 +48,10 @@ def _repo() -> Path:
     (root / "config" / "live.json").write_text(json.dumps({
         "live_enabled": True, "approved_by": "Jeff", "approval_date": "2026-10-20", "capital_cap": 1000,
         "active_cap": 1000, "account_type": "roth_ira", "account_number": "LIVE1", "strategy": "buy_and_hold",
-        "paper_slot": "slot1", "book": "unlevered"}))
-    (root / "ISSUES.md").write_text(f"## 📌 Decisions made\n\n{LINE}\n")
+        "paper_slot": "slot1", "book": "unlevered",
+        # before 2027-05-06 the go-live table (lock L5) allows nothing: the named play-money exception
+        "play_money": {"book": "spy", "max_amount": 1000, "approval_date": "2026-10-20"}}))
+    (root / "ISSUES.md").write_text(f"## 📌 Decisions made\n\n{LINE}\n{PLAY}\n")
     (root / "config" / "paper_slots.yml").write_text(yaml.safe_dump({"version": 1, "slots": {"slot1": {
         "role": "champion", "strategy": "buy_and_hold", "params": {"symbols": ["SPY"]}, "key_env": "K",
         "secret_env": "S", "order_policy": "collar", "collar_pct": 0.02}}}))

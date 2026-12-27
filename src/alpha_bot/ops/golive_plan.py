@@ -156,7 +156,8 @@ def _jeff(book_label: str, capital: float) -> list[str]:
 
 def decide(evidence: dict[str, Evidence], today: date, g5_at_start: dict[str, bool | None] | None = None) -> Plan:
     """The decision table. Exactly one action; the walk over ORDER is fixed in advance. `g5_at_start`: GO_LIVE G5
-    at $1,000 per book (True pass / False fail / None not known yet); a chosen book failing it falls back to T4g."""
+    at $1,000 per book (True pass / False fail / None not known yet); a chosen book failing it falls back to T4g
+    (`start_check`: G5 and the small-account fidelity check)."""
     classes = {c: classify(evidence.get(c, Evidence(c))) for c in BOOKS}
     g = classes["growth"]
     growth = ("growth: never the first live book (leverage only on proof); "
@@ -178,9 +179,11 @@ def decide(evidence: dict[str, Evidence], today: date, g5_at_start: dict[str, bo
                 row += "r"
             if (g5_at_start or {}).get(c) is False:
                 return Plan(SPY_DEFAULT, "spy", START_CAPITAL, "T4g",
-                            f"{BOOKS[c]['label']} qualifies (row {row}) but fails GO_LIVE G5 at ${START_CAPITAL:,.0f}: "
+                            f"{BOOKS[c]['label']} qualifies (row {row}) but fails GO_LIVE G5 or the small-account "
+                            f"fidelity check at ${START_CAPITAL:,.0f}: "
                             "plain SPY at $1,000; Claude asks Jeff once whether to start the book at the smallest "
-                            "amount that passes G5 (scripts/scaling_playbook.py)", classes, growth,
+                            "amount that passes both (scripts/scaling_playbook.py, "
+                            "scripts/small_account_fidelity.py)", classes, growth,
                             live_config("spy", START_CAPITAL), _jeff(SPY["label"], START_CAPITAL))
             return Plan(GO_BOOK, c, START_CAPITAL, row,
                         f"{BOOKS[c]['label']} passed the exam and beat SPY after costs with no deeper fall"
@@ -191,6 +194,47 @@ def decide(evidence: dict[str, Evidence], today: date, g5_at_start: dict[str, bo
                 "no unlevered book passed the exam AND beat SPY with no deeper fall: real money holds plain SPY "
                 "(the default until a book proves it)", classes, growth, live_config("spy", START_CAPITAL),
                 _jeff(SPY["label"], START_CAPITAL))
+
+
+EVIDENCE_PATH = "reports/golive/plan_evidence.json"   # written by scripts/go_live_status.py --plan --write-evidence
+
+
+def start_check(g5: bool | None, fidelity: bool | None) -> bool | None:
+    """Row T4g's input per book at $1,000: GO_LIVE G5 (DEV drag/TE, scaling_results.json) AND the small-account
+    fidelity check (backtest/small_account_fidelity.py on the book's paper record). False if either fails, True only
+    if both pass, else None (not known yet)."""
+    if g5 is False or fidelity is False:
+        return False
+    return True if (g5 is True and fidelity is True) else None
+
+
+def book_of(strategy: str) -> str | None:
+    """The table's book key for a strategy name ("b1" / "core" / "growth" / "spy"), None if it is no book."""
+    if strategy == SPY["strategy"]:
+        return "spy"
+    return next((k for k, b in BOOKS.items() if b["strategy"] == strategy), None)
+
+
+def evidence_record(evidence: dict[str, Evidence], g5_at_start: dict[str, bool | None] | None,
+                    generated: str) -> dict[str, Any]:
+    """The committed evidence the live lock re-runs the table on (execution/live_locks.py, lock L5)."""
+    return {"generated": generated, "evidence": {c: asdict(e) for c, e in evidence.items()},
+            "g5_at_start": dict(g5_at_start or {})}
+
+
+def evidence_from_record(doc: Any) -> tuple[dict[str, Evidence], dict[str, bool | None]]:
+    """Inverse of `evidence_record` (ValueError on a malformed record). Missing candidates stay PENDING."""
+    if not isinstance(doc, dict):
+        raise ValueError("plan evidence must be a JSON object")
+    ev = {}
+    for c, e in (doc.get("evidence") or {}).items():
+        if not isinstance(e, dict):
+            raise ValueError(f"evidence for {c!r} must be an object")
+        ev[c] = Evidence(**{**e, "cand": c})
+    g5 = doc.get("g5_at_start") or {}
+    if not isinstance(g5, dict) or not all(v in (True, False, None) for v in g5.values()):
+        raise ValueError("g5_at_start must map books to true / false / null")
+    return ev, dict(g5)
 
 
 def leverage_allowed(growth: Evidence, live_book: str | None, live_sessions: int, live_excess: float | None,

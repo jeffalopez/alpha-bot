@@ -12,7 +12,7 @@ from __future__ import annotations
 from datetime import datetime
 
 import pandas as pd
-from test_live_path import _engine, _intent
+from test_live_path import _engine, _intent, _table_lock_not_under_test  # noqa: F401 (autouse fixture)
 
 from alpha_bot.core.types import Side
 from alpha_bot.execution.alpaca_live import config_problems

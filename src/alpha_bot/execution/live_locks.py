@@ -19,6 +19,18 @@ pass, each set by a different action, or the run refuses:
 - **L4 the live keys** ``ALPACA_LIVE_API_KEY`` / ``ALPACA_LIVE_SECRET_KEY`` (Jeff pastes them into GitHub).
 - **Cap agreement**: ``LIVE_CAPITAL_CAP`` (repo variable) == ``capital_cap`` (file) == the approved amount == the
   CLI ``--capital-cap``. Raising the cap therefore needs all three changed (Part D.5).
+- **L5 the go-live decision table** (docs/GO_LIVE_PLAN.md, `ops/golive_plan.decide`), re-run on the committed
+  evidence ``reports/golive/plan_evidence.json`` (absent = every book pending) for TODAY: refuses unless
+  `golive_plan.check_proposal` allows exactly the configured book (``strategy``) and amount (``capital_cap``).
+  Before 2027-05-06 the table says NOT_YET, so nothing passes. ONE separate, explicitly named exception:
+  a **play-money account** (Jeff-approved, small, outside the table): ``config/live.json`` carries
+  ``"play_money": {"book": "b1"|"core"|"spy", "max_amount": N, "approval_date": "YYYY-MM-DD"}`` (N ≤ $5,000,
+  ``capital_cap`` ≤ N, the book = the configured strategy) AND ISSUES.md Decisions (or docs/history) holds the
+  matching line, not revoked (``PLAY_RE``)::
+
+      - <date>: **PLAY MONEY ACCOUNT APPROVED (Jeff)**: book <b1|core|spy>; max amount $<N>; go.
+
+  Without that block the table governs; with it, the table is reported (not enforced) and every other lock applies.
 - Not a research process (``ALPHA_BOT_RESEARCH_ONLY`` unset).
 
 `LiveAuthorization` can only be built here (module token), and `LiveEngine` accepts a non-paper broker only with
@@ -48,6 +60,12 @@ APPROVAL_RE = re.compile(
     r" amount \$(?P<amount>\d[\d,]*(?:\.\d{1,2})?);"
     r" account (?P<account>[a-z_]+); strategy (?P<strategy>[A-Za-z0-9_]+); cash-only: yes;"
     r" co-owner consent: (?P<consent>yes|not applicable); go\.\s*$")
+PLAY_RE = re.compile(
+    r"^- (?P<date>\d{4}-\d{2}-\d{2}): \*\*PLAY MONEY ACCOUNT APPROVED \(Jeff\)\*\*:"
+    r" book (?P<book>[a-z0-9_]+); max amount \$(?P<amount>\d[\d,]*(?:\.\d{1,2})?); go\.\s*$")
+PLAY_BOOKS = ("b1", "core", "spy")       # unlevered only: a levered book is never the first live book
+PLAY_MONEY_MAX = 5_000.0                 # a "play money" account is small by definition; above it the table governs
+EVIDENCE_PATH = Path("reports/golive/plan_evidence.json")   # = ops/golive_plan.EVIDENCE_PATH
 REVOKE_RE = re.compile(r"^- (?P<date>\d{4}-\d{2}-\d{2}): \*\*LIVE TRADING REVOKED \(Jeff\)\*\*")
 DECISIONS_HEADING = re.compile(r"^## .*Decisions made")
 _TOKEN = object()
@@ -70,6 +88,14 @@ class LockCheck:
 
 
 @dataclass(frozen=True)
+class PlayMoney:
+    """The owner-approved play-money exception to the go-live table (module doc, L5)."""
+    book: str
+    max_amount: float
+    approval_date: date
+
+
+@dataclass(frozen=True)
 class LiveFile:
     """`config/live.json`, validated."""
     capital_cap: float
@@ -81,6 +107,7 @@ class LiveFile:
     paper_slot: str
     book: str
     vehicles: dict[str, str] = field(default_factory=dict)
+    play_money: PlayMoney | None = None
 
     @property
     def loss_limit(self) -> float:
@@ -179,7 +206,36 @@ def parse_live_file(doc: Any, today: date) -> LiveFile:
     veh = doc.get("vehicles") or {}
     if not isinstance(veh, dict) or not all(isinstance(k, str) and isinstance(v, str) for k, v in veh.items()):
         raise ValueError("vehicles must be a {signal: traded} map of strings")
-    return LiveFile(cap, active, acct, num.strip(), when, strat, slot, book, dict(veh))
+    play = _parse_play_money(doc.get("play_money"), cap, strat, today)
+    return LiveFile(cap, active, acct, num.strip(), when, strat, slot, book, dict(veh), play)
+
+
+def _parse_play_money(x: Any, cap: float, strategy: str, today: date) -> PlayMoney | None:
+    if x is None:
+        return None
+    from alpha_bot.ops.golive_plan import BOOKS as TABLE_BOOKS
+    from alpha_bot.ops.golive_plan import SPY as TABLE_SPY
+
+    if not isinstance(x, dict):
+        raise ValueError("play_money must be an object {book, max_amount, approval_date}")
+    book = x.get("book")
+    if book not in PLAY_BOOKS:
+        raise ValueError(f"play_money.book must be one of {PLAY_BOOKS}, got {book!r}")
+    amount = _money(x.get("max_amount"), "play_money.max_amount")
+    if amount > PLAY_MONEY_MAX:
+        raise ValueError(f"play_money.max_amount {amount:,.0f} > ${PLAY_MONEY_MAX:,.0f}: above it the table governs")
+    if cap > amount + 0.005:
+        raise ValueError(f"capital_cap {cap:,.2f} > play_money.max_amount {amount:,.2f}")
+    want = TABLE_SPY["strategy"] if book == "spy" else TABLE_BOOKS[book]["strategy"]
+    if strategy != want:
+        raise ValueError(f"play_money.book {book!r} trades {want!r}, config/live.json says {strategy!r}")
+    try:
+        when = date.fromisoformat(str(x.get("approval_date")))
+    except ValueError:
+        raise ValueError(f"play_money.approval_date must be YYYY-MM-DD, got {x.get('approval_date')!r}") from None
+    if when > today:
+        raise ValueError(f"play_money.approval_date {when} is in the future")
+    return PlayMoney(book, amount, when)
 
 
 def _decision_lines(issues_text: str) -> list[str]:
@@ -228,6 +284,53 @@ def approval_problem(f: LiveFile, issues_text: str, history_texts: list[str] = (
     if rev:
         return f"live trading revoked on {max(rev)}"
     return None
+
+
+def play_lines(issues_text: str, history_texts: list[str] = ()) -> list[dict]:
+    """Every play-money approval line (ISSUES.md Decisions + the archived history files)."""
+    lines = _decision_lines(issues_text) + [x for t in history_texts for x in t.splitlines()]
+    out = []
+    for line in lines:
+        m = PLAY_RE.match(line)
+        if m:
+            out.append({"date": date.fromisoformat(m["date"]), "book": m["book"],
+                        "amount": float(m["amount"].replace(",", ""))})
+    return out
+
+
+def table_problem(f: LiveFile, repo: Path, today: date, issues_text: str,
+                  history_texts: list[str] = ()) -> tuple[str | None, str]:
+    """(None = allowed, detail). L5: the go-live table, or the named play-money exception (module doc)."""
+    from alpha_bot.ops import golive_plan as GP
+
+    book = GP.book_of(f.strategy)
+    p = repo / EVIDENCE_PATH
+    try:
+        ev, g5 = GP.evidence_from_record(json.loads(p.read_text())) if p.exists() else ({}, {})
+        plan = GP.decide(ev, today, g5)
+        table = f"table row {plan.row} {plan.action}" + (f" ({plan.book} ${plan.capital:,.0f})" if plan.book else "")
+    except (ValueError, TypeError, OSError) as e:
+        plan, table = None, f"plan evidence unreadable ({type(e).__name__}: {e})"
+    if f.play_money is not None:
+        pm = f.play_money
+        hits = [x for x in play_lines(issues_text, history_texts) if x["date"] == pm.approval_date]
+        ok = [x for x in hits if x["book"] == pm.book and math.isclose(x["amount"], pm.max_amount, abs_tol=0.005)]
+        if not hits:
+            return f"play_money: no PLAY MONEY approval line dated {pm.approval_date} in ISSUES.md Decisions", table
+        if not ok or len({(x["book"], x["amount"]) for x in hits}) > 1:
+            return (f"play_money: the approval line(s) dated {pm.approval_date} do not say book {pm.book}, max amount "
+                    f"${pm.max_amount:,.2f}"), table
+        rev = [d for d in revocations(issues_text, history_texts) if d >= pm.approval_date]
+        if rev:
+            return f"play_money: live trading revoked on {max(rev)}", table
+        return None, (f"play-money exception (Jeff {pm.approval_date}: {pm.book} ≤ ${pm.max_amount:,.0f}); "
+                      f"the table alone would say: {table}")
+    if book is None:
+        return f"strategy {f.strategy!r} is no book of the go-live table", table
+    if plan is None:
+        return table, table
+    bad = GP.check_proposal(plan, book, f.capital_cap)
+    return ("; ".join(bad) if bad else None), table
 
 
 def _yes(env: dict[str, str], name: str) -> bool:
@@ -297,6 +400,16 @@ def check_locks(env: dict[str, str], repo: Path | str, today: date, cli_cap: flo
         "caps disagree or are missing: " + ", ".join(f"{k}={v}" for k, v in caps.items()))
     if cli_strategy is not None and lf is not None and cli_strategy != lf.strategy:
         add("strategy", False, f"--strategy {cli_strategy!r} is not the approved {lf.strategy!r}")
+    if lf is None:
+        add("L5 go-live table", False, "no valid config/live.json to check")
+    else:
+        try:
+            issues5 = (repo / "ISSUES.md").read_text()
+        except OSError:
+            issues5 = ""
+        hist5 = [h.read_text(errors="ignore") for h in sorted((repo / "docs" / "history").glob("done-*.md"))]
+        why5, table5 = table_problem(lf, repo, today, issues5, hist5)
+        add("L5 go-live table", why5 is None, table5 if why5 is None else f"{why5} [{table5}]")
     research = env.get("ALPHA_BOT_RESEARCH_ONLY", "").strip().lower() not in ("", "0", "false", "no")
     add("not research", not research, "research-only process" if research else "trading process")
 

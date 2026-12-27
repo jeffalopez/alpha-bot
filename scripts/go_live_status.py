@@ -12,7 +12,8 @@ G9 only looks for Jeff's dated approval line in ISSUES.md. Logic: ``src/alpha_bo
 ``--plan`` prints instead the docs/GO_LIVE_PLAN.md decision-table action (``src/alpha_bot/ops/golive_plan.py``) from
 the forward exam's logged single-shot records (``reports/forward_exam/``) and the paper equity of each candidate vs
 the slot9 SPY control. ``--plan --propose BOOK --amount N`` exits 2 (REFUSED) unless the table allows exactly that.
-Neither writes anything.
+``--plan --write-evidence`` also writes that evidence to ``reports/golive/plan_evidence.json``, which the live lock L5
+(execution/live_locks.py) re-runs the table on; otherwise ``--plan`` writes nothing.
 """
 from __future__ import annotations
 
@@ -41,13 +42,21 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--plan", action="store_true", help="the GO_LIVE_PLAN decision-table action (read-only)")
     p.add_argument("--propose", choices=[*GP.BOOKS, "spy"], default=None, help="--plan: check this book ...")
     p.add_argument("--amount", type=float, default=None, help="... at this first amount (exit 2 if not allowed)")
+    p.add_argument("--write-evidence", action="store_true",
+                   help=f"--plan: also write the table's evidence to {GP.EVIDENCE_PATH} (live lock L5 reads it)")
     a = p.parse_args(argv)
     repo = Path(a.repo_dir)
     today = date.fromisoformat(a.today) if a.today else date.today()
     git = shutil.which("git") or "/usr/bin/git"
     src = golive.DirSource(a.paper_root) if a.paper_root else golive.GitSource(repo, a.ref, git)
     if a.plan:
-        plan = GP.decide(gather_evidence(repo, src), today, g5_at_start(repo, src))
+        ev, g5 = gather_evidence(repo, src), g5_at_start(repo, src)
+        plan = GP.decide(ev, today, g5)
+        if a.write_evidence:
+            out = repo / GP.EVIDENCE_PATH
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_text(json.dumps(GP.evidence_record(ev, g5, str(today)), indent=1) + "\n")
+            print(f"[go-live plan] wrote {out} (live lock L5 re-runs the table on it)")
         print(json.dumps(plan.as_dict(), indent=1, ensure_ascii=False) if a.json else GP.render(plan))
         if a.propose is not None:
             bad = GP.check_proposal(plan, a.propose, a.amount if a.amount is not None else -1.0)
@@ -104,8 +113,14 @@ def _dd_pair(src: golive.Source, cfg: dict, cand: str, rec: dict | None) -> tupl
 
 
 def g5_at_start(repo: Path, src: golive.Source) -> dict[str, bool | None]:
-    """GO_LIVE G5 per unlevered book at the first amount ($1,000): True pass, False fail, None not known yet."""
+    """Row T4g's check per unlevered book at the first amount ($1,000): GO_LIVE G5 AND the small-account fidelity
+    check (reports/live_readiness/small_account_fidelity.json, scripts/small_account_fidelity.py) for the order style
+    paper showed (fractional / whole; unknown = fails only if both fail). True pass, False fail, None not known yet."""
     import yaml
+
+    from alpha_bot.backtest import small_account_fidelity as FID
+
+    fid_rows = FID.load_rows(repo)
 
     cfg = yaml.safe_load((repo / "config" / "paper_slots.yml").read_text()) or {}
     out: dict[str, bool | None] = {}
@@ -115,8 +130,16 @@ def g5_at_start(repo: Path, src: golive.Source) -> dict[str, bool | None]:
         if c is None:
             out[cand] = None
             continue
-        g = golive.g5(golive.load_slot(src, c, cfg), repo, GP.START_CAPITAL)
-        out[cand] = {golive.PASS: True, golive.FAIL: False}.get(g.status)
+        sd = golive.load_slot(src, c, cfg)
+        g = golive.g5(sd, repo, GP.START_CAPITAL)
+        g5 = {golive.PASS: True, golive.FAIL: False}.get(g.status)
+        variant = {"accepted": "fractional", "rejected": "whole"}.get(golive._fractional_status(sd) or "")
+        both = [FID.verdict_at(fid_rows, b["strategy"], GP.START_CAPITAL, v) for v in ("fractional", "whole")]
+        if variant is not None:
+            fid = FID.verdict_at(fid_rows, b["strategy"], GP.START_CAPITAL, variant)
+        else:
+            fid = False if both == [False, False] else (True if both == [True, True] else None)
+        out[cand] = GP.start_check(g5, fid)
     return out
 
 
