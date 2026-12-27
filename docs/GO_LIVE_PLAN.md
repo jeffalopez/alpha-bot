@@ -51,7 +51,7 @@ capacity. Growth is never the first book (§4).
 | T3 | b1 is final and not qualifying; core qualifies | GO_BOOK: propose core | core, $1,000 |
 | T3r | as T3, core qualifying at its 12-month review | GO_BOOK: propose core | core, $1,000 |
 | T4 | no unlevered book qualifies (any mix of fail / trails, growth's result ignored) | SPY_DEFAULT | plain SPY, $1,000 |
-| T4g | the T2/T3 book fails GO_LIVE G5 at $1,000 | SPY_DEFAULT; Claude asks Jeff once whether to start that book at the smallest amount passing G5 (`scripts/scaling_playbook.py`) | plain SPY, $1,000 |
+| T4g | the T2/T3 book fails the small-account check at $1,000: GO_LIVE G5 (DEV drag/TE, `scripts/scaling_playbook.py`) OR the fidelity check on its own paper record (`scripts/small_account_fidelity.py`) | SPY_DEFAULT; Claude asks Jeff once whether to start that book at the smallest amount passing both | plain SPY, $1,000 |
 
 - GO_BOOK proposes; it never enables. GO_LIVE G2–G9 must all pass first (`scripts/go_live_status.py`).
 - A book in T4 that later qualifies at its 12-month review replaces plain SPY (T2r/T3r), never a live book.
@@ -118,14 +118,21 @@ says yes in chat, Claude records his words. A loss alone is never a trigger (GO_
 1. Monthly until the verdict: `scripts/forward_exam.py status` (read-only) and this plan's
    `scripts/go_live_status.py --plan` (prints T0).
 2. After session 126: the independent audit, then `scripts/forward_exam.py verdict --candidate <c> --single-shot`
-   per candidate; then `go_live_status.py --plan` for the row and `go_live_status.py` for G1–G9.
+   per candidate; then `go_live_status.py --plan` for the row and `go_live_status.py` for G1–G9;
+   `go_live_status.py --plan --write-evidence` commits the table's evidence (`reports/golive/plan_evidence.json`),
+   which the live lock L5 re-runs the table on every run (execution/live_locks.py).
 3. Claude writes the proposal (row, evidence, G1–G9) and asks Jeff the §6 question.
-4. After Jeff's steps: one reviewed commit with `config/live.json`, the `live-trade` workflow from
-   `docs/templates/live-trade.yml` and the armed-repository test (GO_LIVE Part H); the read-only live check, the
+4. After Jeff's steps: one reviewed commit with `config/live.json` and the armed-repository test (GO_LIVE Part H;
+   `.github/workflows/live-trade.yml` already exists, inert without the file); the live rehearsal, the read-only
+   live check, the
    day −7 / −1 dry runs (`execute=false`), then day 0 on the next rebalance day. The live path runs only in GitHub
    Actions on `main` (lock L3), never on the Mac: while Actions is blocked, go-live waits.
 5. Weekly: the review reads the live digest, Part D P/D rules and §5; Claude halts or lowers `active_cap` itself
    and asks Jeff only for a raise or a revert.
+
+### Small-account check (T4g; 2026-12-27, numbers: GO_LIVE Part H)
+
+G5 AND the fidelity check on the book's paper record (`golive_plan.start_check`). Core: G5 fails at $500 and $750, passes at $1,000 (TE 29.8); fidelity fails at all three (the $25 minimum trade). Today T4g applies to core: plain SPY at $1,000.
 
 ## 8. Monthly "GitHub off" rehearsal (lesson L5)
 

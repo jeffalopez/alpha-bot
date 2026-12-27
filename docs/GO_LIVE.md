@@ -1,8 +1,8 @@
 # Going live: checklist and runbook
 
-> **Status (2026-11-22): NOT live.** Everything runs on Alpaca *paper* accounts. The live code path (Part F
+> **Status (2026-12-27): NOT live.** Everything runs on Alpaca *paper* accounts. The live code path (Part F
 > hook 8 + the circuit breaker) is **built, tested and inactive**: no live key, no `config/live.json`, no approval
-> line and no live workflow exist, and the engine refuses a live broker unless every lock passes (Part H). This document says what has to be true before that changes,
+> line exist (the `live-trade` workflow is committed but inert without the file; switch-on checklist in Part H), and the engine refuses a live broker unless every lock passes (Part H). This document says what has to be true before that changes,
 > who decides what, and how the first month would run. Going live needs **Jeff and Claude to
 > agree** (ISSUES.md → Decisions, CLAUDE.md §3–4).
 
@@ -168,8 +168,8 @@ are the approval; the daily runs are automatic.
    branches limited to `main`, and `main` protected (no force-push, no deletion, required status
    check = tests). A workflow on any other branch can't read the live keys.
 3. **A separate workflow file** `.github/workflows/live-trade.yml` (template below). It is the only
-   file allowed to mention `ALPACA_LIVE_`; a test fails the build if any other workflow does. It is
-   **not committed until G1–G9 pass.**
+   file allowed to mention `ALPACA_LIVE_`; a test fails the build if any other workflow does. **Committed 2026-12-27, inert:**
+   it does nothing until `config/live.json` exists and every lock passes (Part H, switch-on checklist).
 4. **Separate everything else:** state in `state/live/`, reports in `reports/live/`, branch
    `live-reports`, client-order-id prefix `L-`, its own concurrency group.
 5. **Arming = four independent locks**, all required, each set by a different action:
@@ -214,11 +214,14 @@ no margin, no automatic deposits, so the worst case is bounded by the cap either
   ranges; not use `cache: pip` or restore any data cache other workflows write (the paper jobs' caches hold
   pickles); keep `${{ }}` out of `run:` blocks.
 
-### `live-trade.yml` template (do not commit before go-live)
+### The `live-trade.yml` workflow (committed inert, 2026-12-27)
 
-The template is [`docs/templates/live-trade.yml`](templates/live-trade.yml) (built 2026-11-22, the security-review
-rules above applied; `tests/test_live_path.py` checks them). GitHub never runs it from `docs/`. On go-live day it is
-copied to `.github/workflows/` (Part H). Under Option B it has no `environment:`; with Pro, add `environment: live`.
+[`.github/workflows/live-trade.yml`](../.github/workflows/live-trade.yml) replaces the 2026-11-22 template (`docs/templates/`, removed:
+one copy only). The security-review rules above apply (`tests/test_security.py`, `tests/test_live_path.py`), plus the
+2026-12-27 audit's: it runs the **verified release** (`last-green` via `ops/release.py`, no `ref` input), pushes to
+`live-reports` only through `scripts/push_paper_reports.sh` (rebase + retry, never `--force`), and shares the
+concurrency group `live-reports` with the live monitor. Under Option B it has no `environment:`; with Pro, add
+`environment: live` to its `live` job.
 
 ---
 
@@ -386,10 +389,20 @@ buying power hides this, a cash account would reject the last legs.
   the next session each run re-checks: reconciliation passed + Yahoo's closes agree within 2% with the broker and
   with our closes (+ for a one-day-loss trip, Yahoo confirms the trip day) → flag removed, the skipped trade
   resumes; else it stays and alerts. A flag the re-check can't read never clears by itself.
+- **L5, the go-live table (2026-12-27):** `check_locks` re-runs the GO_LIVE_PLAN decision table
+  (`ops/golive_plan.decide`) on the committed evidence `reports/golive/plan_evidence.json` (`scripts/go_live_status.py
+  --plan --write-evidence`; absent = every book pending) for the run's date, and refuses unless the table allows
+  exactly the configured book and `capital_cap`. Before 2027-05-06 it says NOT_YET: nothing passes. **One named
+  exception, the play-money account:** `config/live.json` carries `"play_money": {"book": "b1"|"core"|"spy",
+  "max_amount": N, "approval_date": "YYYY-MM-DD"}` (N ≤ $5,000, `capital_cap` ≤ N, the book = the strategy) and
+  ISSUES.md Decisions holds Jeff's matching line, format exactly: `- <date>: **PLAY MONEY ACCOUNT APPROVED (Jeff)**:
+  book <b1|core|spy>; max amount $<N>; go.` (a revocation line refuses it too). Without the block, the table governs.
 - **Inactive by construction:** `tests/test_live_path.py::test_repository_is_not_armed` fails if `config/live.json`
-  or `.github/workflows/live-trade.yml` exists, or any approval line appears anywhere in the repo's Markdown.
-  (Go-live day removes that test in the same reviewed commit that adds the file and the workflow.) Paper orders are
-  byte-identical to before (golden `tests/fixtures/live_mode_paper_golden.json`).
+  exists or any approval line (live or play-money) appears anywhere in the repo's Markdown; the workflow exists but
+  `test_live_workflow_is_inert_and_locked` checks that each job's first step refuses without the file, that the keys
+  sit only in the engine step, and the release / push / concurrency rules. (Go-live day turns the first test into
+  "armed exactly as approved" in the same reviewed commit that adds the file.) Paper orders are byte-identical to
+  before (golden `tests/fixtures/live_mode_paper_golden.json`).
 
 **What remains for go-live day** (after a passing verdict and G1–G9; in this order):
 
@@ -397,16 +410,81 @@ buying power hides this, a cash account would reject the last legs.
    `ALPACA_LIVE_API_KEY` / `ALPACA_LIVE_SECRET_KEY` as repository secrets, set variables `LIVE_CAPITAL_CAP` and (last)
    `LIVE_ENABLED=yes`, write the approval line (or tell Claude to write his words verbatim).
 2. Claude, one reviewed commit: `config/live.json` (from the read-only connection check: `account_number`), the
-   workflow copied from `docs/templates/live-trade.yml`, the `vehicles` map, and `test_repository_is_not_armed`
-   turned into "armed exactly as approved".
+   `vehicles` map, and `test_repository_is_not_armed` turned into "armed exactly as approved" (the workflow is already
+   on main, inert).
 3. Day −7 / −1 checks of Part G with `workflow_dispatch` `execute=false` (a live dry run; all locks apply).
 4. ✅ (built 2026-12-27, inactive until `config/live.json` exists) The live monitor and weekly digest reading
    `reports/live/` (`monitor/live.py`) and the Part G live-vs-simulator shadow comparison (`monitor/live_shadow.py`,
    the bar is this file's Part G + D1/D2 numbers; files `reports/monitor/live/shadow/`). Go-live day also adds its
    step to `monitor.yml` (a `live-reports` worktree; the monitor commits its flags there, so the live engine obeys
-   them) and `--live-root` to the combined step. Known limits: fees are modeled from the SEC/TAF schedule (the
+   them) and `--live-root` to the combined step. **Done 2026-12-27:** monitor.yml job `live` (no-op without
+   config/live.json; pushes its flags to `live-reports` with the rebase-and-retry script; concurrency `live-reports`
+   shared with the engine) and the combined step's `--live-root` (a read-only checkout of `live-reports`, only when the
+   file and the branch exist). Known limits: fees are modeled from the SEC/TAF schedule (the
    engine doesn't record the broker's fee activities yet, so "fees > 2× model" waits for them); the simulator has
    no capital cap, so cash held above `active_cap` is left out of the comparison.
+
+### Switch-on checklist: a small play-money account (e.g. Jeff's brother, $500–$1,000, `core_portfolio`)
+
+Nothing here is active until step 4. Real money, the amount, the account, the keys and the approval stay Jeff's
+(CLAUDE.md §3). Before 2027-05-06 the go-live table (lock L5) allows nothing, so a January 2027 account runs only
+through the **play-money exception**, which Jeff approves with its own line.
+
+**By hand (Jeff, or his brother for his own account), once:**
+
+1. Open an Alpaca **live** account in the account holder's own name; fund it with only the agreed amount
+   ($500–$1,000), no automatic deposits. In its settings: margin multiplier 1 (`max_margin_multiplier = "1"`),
+   shorting off, fractional trading on.
+2. Create a **live trading API key** in that account. Paste it into GitHub → Settings → Secrets and variables →
+   Actions as the two secrets `ALPACA_LIVE_API_KEY` and `ALPACA_LIVE_SECRET_KEY` (nobody else sees or handles it).
+3. Tell Claude in plain words (or write them): the amount, the account type (taxable unless it is an IRA), the
+   book (`core`), and the go. Claude writes Jeff's two lines verbatim into ISSUES.md → Decisions (the live approval
+   line, Part H format, and the play-money line), and `config/live.json` with `capital_cap` = `active_cap` = the
+   amount, the account number from the read-only check, `strategy: core_portfolio`, `paper_slot: slot8`, and the
+   `play_money` block (book `core`, `max_amount` = the amount, the same date).
+4. Set the repository variables `LIVE_CAPITAL_CAP` = the amount, then (last) `LIVE_ENABLED` = `yes`.
+
+**The gate before step 4: the rehearsal** (on the Mac, paper key, no real money; Claude runs it):
+
+    PYTHONPATH=src .venv/bin/python -m alpha_bot.execution.live_rehearsal --paper-slot slot8 --cap <amount>
+
+It builds a scratch copy of the armed state outside the repository, runs every lock (incl. L5 via the play-money
+block), the live engine in dry run on a fresh $<amount> cash-only account (slot8's paper key for clock, calendar,
+assets and prices; nothing can be sent), the live monitor and its shadow test, and writes `rehearsal.json`. Exit 0 =
+locks ok, engine ok/noop, monitor ran. Any failure = no step 4.
+
+**Automatic after step 4, in order:**
+
+1. The dispatchers (cloud routine + Mac fallback, `ops/fallback.py`) see config/live.json and add a `live-trade.yml`
+   dispatch to each morning and post-open phase; the backup crons are 12:55 and 14:50 UTC.
+2. Day −1: Claude dispatches `live-trade` with execute=false (a live dry run on the real account, every lock
+   applies) and compares its plan with slot8's for the same day (Part G G7).
+3. Day 0, the next slot8 rebalance day: the morning run enters the target with collared `L-` orders; the post-open
+   pass buys what the never-borrow clip held back.
+4. Every evening the monitor's `live` job checks the account and writes its health, alerts and any hold flag to
+   `live-reports`; the next morning's run obeys a flag. The combined health and the Friday digest get a live section.
+5. To stop: `ALPHA_BOT_KILL_SWITCH` = `halt` (keep) or `flatten` (sell), or `LIVE_ENABLED` = `no` (Part A).
+
+**Small-account check for core at this size** (GO_LIVE_PLAN row T4g, 2026-12-27)
+
+Two checks, both at the first amount, both must pass (`golive_plan.start_check`):
+
+- **GO_LIVE G5** (DEV 2016–2022, the engine's never-borrow budget, collared orders, liquidity costs): drag vs research
+  ≤ 25 bps/yr and TE ≤ 30 bps. R4-1 `core_portfolio`, fractional legs: $500 drag +12.3 / TE 57.4 (FAIL), $750
+  +28.1 / 34.4 (FAIL), $1,000 +14.5 / 29.8 (PASS, at the limit), $2,000 +11.0 / 22.1 (PASS). Whole shares fail at
+  every amount ≤ $2,000 (TE 131–463). Rows in `reports/live_readiness/scaling_results.json`.
+- **Fidelity on the book's own paper record** (`scripts/small_account_fidelity.py`, slot8 2026-11-02 → 12-24, 12
+  trading sessions; bar pre-set in `backtest/small_account_fidelity.py`): entry from cash, fractional, is exact at
+  every amount (1% cash buffer, no leg dropped); whole shares can't buy SPY ($734 a share). Over the record the $25
+  minimum trade skips 17–20 rebalance legs, and the account drifts from what a $1M account holds by mean 0.98 / max
+  3.25 pp at $1,000, 1.05 / 3.25 at $750, 3.72 / 7.50 at $500: FAIL at all three (bar 1.5 / 3.0). A what-if with a
+  $5 minimum (not the engine today) gives 0.27 / 0.69 at all three: the minimum trade is the cause.
+
+So today row T4g applies to core: plain SPY at $1,000, unless the minimum trade is scaled for small accounts (an
+engine change, then both checks re-run) or the amount is raised. A play-money account (live_locks L5 exception) is
+outside the table, but this check still says what core would do at that size.
+
+The rehearsal and the monitor's `live_weight_drift` show the drift; the fix is an engine change (a minimum trade scaled to small accounts), not a setting.
 
 ## Part G: the first 30 days (rung R1 of the Part D ladder)
 

@@ -104,6 +104,7 @@ One short row per module; the full row text is in [`docs/architecture/modules.md
 | `backtest/stress.py` | Crash rehearsals (`reports/stress/`). |
 | `backtest/leverage.py` | ⚗️ Levered-portfolio simulation. |
 | `backtest/small_account.py` | Small-account simulator under broker constraints. |
+| `backtest/small_account_fidelity.py` | $500–$1,000 fidelity check on a slot's paper record (GO_LIVE_PLAN T4g). |
 | `backtest/tax.py`, `backtest/tlh.py` | After-tax ledger; tax-loss-harvesting simulator (research only). |
 | `backtest/outcomes.py` | Investor-outcome distributions. |
 | `backtest/bear_episodes.py` | Bear/correction dating and crash metrics. |
@@ -155,7 +156,9 @@ order path goes through `ExecutionBroker`.
 | `execution/alpaca_broker.py` | `AlpacaBroker`: paper, paced, idempotent ids. |
 | `execution/fake.py` | Fakes for offline tests and drills. |
 | `execution/alpaca_live.py` | `AlpacaLiveBroker` (only from a `LiveAuthorization`). |
-| `execution/live_locks.py` | The live locks → `LiveAuthorization`. |
+| `execution/live_locks.py` | The live locks (incl. L5 the go-live table / play-money exception) → `LiveAuthorization`. |
+| `execution/live_gate.py` | Keyless pre-flight of live-trade.yml (every lock but the keys). |
+| `execution/live_rehearsal.py` | Read-only live rehearsal on a paper key (locks, engine dry run, monitor, shadow). |
 | `execution/live_mode.py` | `--live` mode: locks first, hard caps, per-order gate. |
 | `execution/circuit_breaker.py` | Live catastrophic-loss breaker. |
 | `execution/live.py` | `LiveEngine` + CLI: the daily pre-open paper run per slot. |
@@ -335,6 +338,7 @@ by group: [`docs/architecture/tooling.md`](./docs/architecture/tooling.md). The 
 | `.github/workflows/branch-check.yml` | Lint + full tests on every code push to a non-main branch (no secrets; guarded as `manual`), so a PR shows red before merge. |
 | `.github/workflows/optional.yml` | Surplus-planner jobs. |
 | `.github/workflows/research-run.yml` | Research runner venue B. |
+| `.github/workflows/live-trade.yml` | LIVE run, INACTIVE until config/live.json + every lock (GO_LIVE switch-on checklist). |
 | `ops/routines/` | Claude cloud-routine prompts (research engineer, AI analyst, Fed reader, cloud dispatcher). |
 | `ops/launchd/` | Mac fallback launchd plists. |
 | `docs/GO_LIVE.md` | Go-live runbook. |
