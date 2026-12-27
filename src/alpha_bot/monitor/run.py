@@ -171,7 +171,10 @@ def _before_close(day: date, now: datetime | None, broker, log, wait_s: float) -
     return now < close
 
 
-def run_monitor(cfg: MonitorConfig, broker=None, data=None, yahoo=None) -> dict[str, Any]:
+def run_monitor(cfg: MonitorConfig, broker=None, data=None, yahoo=None, extra=None) -> dict[str, Any]:
+    """One monitor run. `extra` (the LIVE account's checks, monitor/live.LiveChecks): an object with
+    ``checks(ctx) -> {"findings", "evaluated", "drop", "health"}`` (called after the self-test, before the alert
+    lifecycle; ``drop`` = checks it replaces) and ``weekly(health, text) -> text``. None = paper, unchanged."""
     log = _Log()
     root = Path(cfg.root)
     lay = Layout(root, cfg.slot)
@@ -395,6 +398,19 @@ def run_monitor(cfg: MonitorConfig, broker=None, data=None, yahoo=None) -> dict[
             findings.append(Finding("selftest_dryrun", DEGRADE, f"engine dry run exited {cfg.dryrun_rc}",
                                     {"log_excerpt": _tail(cfg.dryrun_log),
                                      "run_ids": [cfg.run_id] if cfg.run_id else []}))
+    # 5+. account-specific checks (the LIVE account: monitor/live.py); a crash there is a LOG finding, never lost
+    extra_out: dict[str, Any] = {}
+    if extra is not None:
+        try:
+            extra_out = extra.checks({"rec": rec, "days": days, "today": today, "is_session": is_session,
+                                      "acct": acct, "positions": positions, "today_orders": today_orders,
+                                      "state_dir": state_dir, "layout": lay, "write": cfg.write, "log": log}) or {}
+        except Exception as e:  # noqa: BLE001 - the extra checks must never cost the monitor run
+            extra_out = {"findings": [Finding("live_monitor_error", LOG, f"{type(e).__name__}: {e}"[:500])],
+                         "evaluated": set()}
+        drop = set(extra_out.get("drop") or ())
+        findings = [x for x in findings if x.check not in drop] + list(extra_out.get("findings") or [])
+        evaluated = (evaluated - drop) | set(extra_out.get("evaluated") or ()) | {"live_monitor_error"}
     for x in findings:
         if x.tier in ("HALT_SAFE", "DEGRADE") and cfg.write:
             x.self_heal.append(f"{x.tier} flag set: engine runs checks but submits no orders until this clears")
@@ -467,6 +483,7 @@ def run_monitor(cfg: MonitorConfig, broker=None, data=None, yahoo=None) -> dict[
                                   "orders": today_orders, "day_returns": day_rets}
     if execution is not None:
         health["execution"] = execution
+    health.update(extra_out.get("health") or {})
     if not cfg.write:
         health["flags"]["note"] = "dry-run: flags not written"
     mstate["last_check"] = health["generated_at"]
@@ -525,6 +542,8 @@ def run_monitor(cfg: MonitorConfig, broker=None, data=None, yahoo=None) -> dict[
                     telemetry.weekly_section(lay.report_dir, week_start(today), today))
         except Exception as e:  # noqa: BLE001 - observation only
             log(f"telemetry: weekly section failed ({type(e).__name__}: {e})"[:300])
+        if extra is not None:
+            weekly_text = extra.weekly(health, weekly_text)
         weekly_path = lay.weekly_dir / f"{today}.md"
         health["last_weekly"] = str(weekly_path.relative_to(root))
 

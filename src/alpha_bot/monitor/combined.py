@@ -99,6 +99,7 @@ import pandas as pd
 
 from alpha_bot.monitor import after_tax, paper_adjust
 from alpha_bot.monitor import bands as expected_bands
+from alpha_bot.monitor import live as live_mon
 from alpha_bot.monitor import verdict as vd
 from alpha_bot.monitor.digest import HEALTH_WORDS
 from alpha_bot.monitor.records import Layout, load_records, sessions, week_start
@@ -142,6 +143,8 @@ def _read(p: Path) -> dict | None:
 
 
 def account_word(slot: str) -> str:
+    if slot == live_mon.LIVE:
+        return "the LIVE (real-money) account"
     n = "".join(ch for ch in slot if ch.isdigit())
     return f"paper account {n}" if n else slot
 
@@ -501,8 +504,14 @@ def fund_watch_block(root: Path, today: date) -> dict[str, Any] | None:
     return out
 
 
-def build_health(root: Path, cfg, today: date, now: datetime | None = None) -> dict[str, Any]:
+def build_health(root: Path, cfg, today: date, now: datetime | None = None, live_root: Path | None = None,
+                 repo: Path | None = None) -> dict[str, Any]:
     slots = [slot_summary(root, s, today, now) for s in cfg.slots.values()]
+    try:            # the LIVE account (monitor/live.py): "not configured" while config/live.json is absent
+        live = live_mon.combined_block(repo or Path.cwd(), live_root or root, today)
+    except Exception as e:  # noqa: BLE001 - never break the paper page; a broken live block is itself an alert
+        live = {"configured": True, "label": live_mon.LABEL, "tier": LOG, "health": HEALTH[LOG],
+                "open_alerts": ["live_block_error"], "note": f"{type(e).__name__}: {e}"[:200]}
     ctrl = next((s for s in cfg.slots.values() if s.role == CONTROL_ROLE), None)
     control = None
     try:
@@ -528,8 +537,12 @@ def build_health(root: Path, cfg, today: date, now: datetime | None = None) -> d
     for s in slots:
         if RANK.get(s["tier"] or OK, 0) > RANK[tier]:
             tier = s["tier"]
+    if live.get("configured") and RANK.get(live.get("tier") or OK, 0) > RANK[tier]:
+        tier = live["tier"]
     virtual = _read(root / "reports" / "virtual" / "leaderboard.json")
     detail = []
+    for a in live.get("open_alerts_detail", []) or []:
+        detail.append({**a, "slot": "live", "strategy": live.get("strategy")})
     for s in slots:
         for a in s.get("open_alerts_detail", []) or []:
             detail.append({**a, "slot": s["slot"], "strategy": s["strategy"]})
@@ -543,14 +556,19 @@ def build_health(root: Path, cfg, today: date, now: datetime | None = None) -> d
     through = through_block(slots, virtual)
     if through["paper_adjust_stale"]:       # LOG-tier note (changes no tier): the adjusted figures are older
         rel_alerts.append("paper_adjust:ledger_stale")
+    health = HEALTH[tier]
+    if live.get("health") == "red":         # the live circuit breaker holds (LOG tier, red by design)
+        health = "red"
     return {"generated_at": datetime.now(NY).isoformat(timespec="seconds"), "day": str(today),
-            "health": HEALTH[tier], "tier": tier, "layout": "slots",
-            "slots": {s["slot"]: s for s in slots},
-            "open_alerts": sorted(f"{s['slot']}:{a}" for s in slots for a in s["open_alerts"]) + rel_alerts,
+            "health": health, "tier": tier, "layout": "slots",
+            "slots": {s["slot"]: s for s in slots}, "live": live,
+            "open_alerts": sorted(f"{s['slot']}:{a}" for s in slots for a in s["open_alerts"])
+            + sorted(f"LIVE:{a}" for a in live.get("open_alerts", []) or []) + rel_alerts,
             "open_alerts_detail": detail, "control": control,
             # the one verdict per slot and session (monitor/verdict.py): every recent session a slot could not trade
-            "sessions_not_traded": sorted(({"slot": s["slot"], **b} for s in slots
-                                           for b in s.get("not_traded_recent") or []),
+            "sessions_not_traded": sorted([*({"slot": s["slot"], **b} for s in slots
+                                             for b in s.get("not_traded_recent") or []),
+                                           *({"slot": "live", **b} for b in live.get("not_traded_recent") or [])],
                                           key=lambda b: (b["session"], b["slot"]), reverse=True),
             "virtual": {"through": (virtual or {}).get("through"), "start": (virtual or {}).get("start"),
                         "rows": (virtual or {}).get("rows", []), "skipped": (virtual or {}).get("skipped", {}),
@@ -622,14 +640,20 @@ def what_it_means(rows: list[dict]) -> list[str]:
     return L
 
 
-def render_weekly(root: Path, cfg, health: dict, today: date) -> str:
+def render_weekly(root: Path, cfg, health: dict, today: date, live_root: Path | None = None) -> str:
     rows = health["leaderboard"]
     L = [f"# Weekly bot report {today}", "", f"**Overall health:** {HEALTH_WORDS[health['health']]}", ""]
+    live = health.get("live") or {}
+    if live.get("configured"):
+        word = {"green": "🟢", "yellow": "🟡", "red": "🔴"}.get(live.get("health"), "⚪")
+        L.append(f"- {word} **{live_mon.LABEL}**: `{live.get('strategy')}`" + (
+            f" ({live['note']})" if live.get("note") else ""))
     for s in health["slots"].values():
         word = {"green": "🟢", "yellow": "🟡", "red": "🔴"}.get(s["health"], "⚪")
         L.append(f"- {word} {role_words(s['role'], s['slot'])}: `{s['strategy']}`"
                  + (f" ({s['note']})" if s.get("note") else ""))
-    L += ["", "## Could every account trade every day?", ""]
+    L += [""] + live_mon.weekly_block(live_root or root, today, live)
+    L += ["## Could every account trade every day?", ""]
     ws = week_start(today)
     missed = [b for b in health.get("sessions_not_traded") or [] if str(ws) <= b["session"] <= str(today)]
     if not missed:
@@ -808,16 +832,19 @@ def retire_dashboard(root: Path) -> bool:
 
 
 def run_combined(root: Path | str, cfg, today: date, weekly: str = "auto", write: bool = True,
-                 adjust: bool = False, actions: Any = None, now: datetime | None = None) -> dict[str, Any]:
+                 adjust: bool = False, actions: Any = None, now: datetime | None = None,
+                 live_root: Path | str | None = None, repo: Path | str | None = None) -> dict[str, Any]:
     root = Path(root)
+    live_root = Path(live_root) if live_root else None
+    repo = Path(repo) if repo else None
     if adjust:                      # paper_adjust ledgers first (measurement only; never raises)
         paper_adjust.run_all(root, cfg, today, actions if actions is not None else paper_adjust.YahooActions(),
                              write=write)
-    health = build_health(root, cfg, today, now)
+    health = build_health(root, cfg, today, now, live_root=live_root, repo=repo)
     health["bands"] = bands_block(root, cfg, health)
     text = None
     if weekly == "force" or (weekly == "auto" and today.weekday() == 4):
-        text = render_weekly(root, cfg, health, today)
+        text = render_weekly(root, cfg, health, today, live_root=live_root)
         health["last_weekly"] = f"reports/weekly/{today}.md"
     if write:
         retire_dashboard(root)
@@ -836,6 +863,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--today", default=None)
     p.add_argument("--weekly", default="auto", choices=["auto", "force", "off"])
     p.add_argument("--dry-run", action="store_true")
+    p.add_argument("--live-root", default=None, help="checkout of live-reports (the LIVE account's health/weekly); "
+                                                     "default --root. Ignored while config/live.json is absent")
     p.add_argument("--paper-adjust", action="store_true",
                    help="first refresh reports/paper_adjust/<slot>.json (free Yahoo dividend/split data)")
     a = p.parse_args(argv)
@@ -844,7 +873,8 @@ def main(argv: list[str] | None = None) -> int:
     cfg = load_slots(a.slots_file)
     today = date.fromisoformat(a.today) if a.today else datetime.now(NY).date()
     adjust = a.paper_adjust or os.environ.get("ALPHA_BOT_PAPER_ADJUST") == "1"     # monitor.yml sets the env var
-    out = run_combined(Path(a.root), cfg, today, a.weekly, write=not a.dry_run, adjust=adjust)
+    out = run_combined(Path(a.root), cfg, today, a.weekly, write=not a.dry_run, adjust=adjust,
+                       live_root=a.live_root)
     h = out["health"]
     print(f"[combined] {h['day']}: health={h['health']} tier={h['tier']} open={h['open_alerts']}")
     for r in h["leaderboard"]:

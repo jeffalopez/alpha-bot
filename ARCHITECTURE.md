@@ -191,7 +191,9 @@ order path goes through `ExecutionBroker`.
 | `monitor/tiers.py` | Alert tiers HALT_SAFE / DEGRADE / LOG and lifecycle. |
 | `monitor/flags.py` | Flag files shared with the engine. |
 | `monitor/digest.py` | Weekly plain-English one-pager. |
-| `monitor/combined.py` | Root `health.json` and the weekly digest over all slots. |
+| `monitor/combined.py` | Root `health.json` and the weekly digest over all slots (+ the LIVE account's section). |
+| `monitor/live.py` | LIVE account monitor on `live-reports` (paper checks + live-only checks); no-op without config/live.json. |
+| `monitor/live_shadow.py` | GO_LIVE Part G live-vs-simulator shadow test: daily gap, attribution, D1/D2 bar. |
 | `monitor/bands.py` | Expected-range bands vs the bootstrap fan. |
 | `monitor/paper_adjust.py` | Paper-vs-live measurement (observation only). |
 | `monitor/after_tax.py` | After-tax value if sold today, per slot and vs SPY (observation only). |

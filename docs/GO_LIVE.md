@@ -400,8 +400,13 @@ buying power hides this, a cash account would reject the last legs.
    workflow copied from `docs/templates/live-trade.yml`, the `vehicles` map, and `test_repository_is_not_armed`
    turned into "armed exactly as approved".
 3. Day −7 / −1 checks of Part G with `workflow_dispatch` `execute=false` (a live dry run; all locks apply).
-4. Not built yet, needed before raising capital: the monitor and weekly digest reading `reports/live/`, and the
-   live-vs-simulator shadow comparison wired to the live slot (Part G days 1–30).
+4. ✅ (built 2026-12-27, inactive until `config/live.json` exists) The live monitor and weekly digest reading
+   `reports/live/` (`monitor/live.py`) and the Part G live-vs-simulator shadow comparison (`monitor/live_shadow.py`,
+   the bar is this file's Part G + D1/D2 numbers; files `reports/monitor/live/shadow/`). Go-live day also adds its
+   step to `monitor.yml` (a `live-reports` worktree; the monitor commits its flags there, so the live engine obeys
+   them) and `--live-root` to the combined step. Known limits: fees are modeled from the SEC/TAF schedule (the
+   engine doesn't record the broker's fee activities yet, so "fees > 2× model" waits for them); the simulator has
+   no capital cap, so cash held above `active_cap` is left out of the comparison.
 
 ## Part G: the first 30 days (rung R1 of the Part D ladder)
 
