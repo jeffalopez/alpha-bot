@@ -1,0 +1,334 @@
+{
+ "generated": "2026-12-27",
+ "slot": "slot8",
+ "record": "2026-11-02 .. 2026-12-24",
+ "rows": [
+  {
+   "strategy": "core_portfolio",
+   "capital": 500.0,
+   "variant": "fractional",
+   "entry": {
+    "capital": 500.0,
+    "variant": "fractional",
+    "rows": [
+     {
+      "symbol": "BIL",
+      "target": 0.604112,
+      "held": 0.604112,
+      "error_pp": -0.0,
+      "dollars": 302.06
+     },
+     {
+      "symbol": "DBC",
+      "target": 0.051589,
+      "held": 0.051589,
+      "error_pp": -0.0,
+      "dollars": 25.79
+     },
+     {
+      "symbol": "SPY",
+      "target": 0.334298,
+      "held": 0.334298,
+      "error_pp": -0.0,
+      "dollars": 167.15
+     }
+    ],
+    "cash": 5.0,
+    "cash_weight": 0.01,
+    "max_abs_err": 0.0,
+    "unheld": [],
+    "below_min_trade": [],
+    "below_min_fractional": [],
+    "orders": 4
+   },
+   "path_sessions": 37,
+   "path_mean": 0.037206,
+   "path_max": 0.074981,
+   "path_skipped_trades": 20,
+   "path_target_mean": 0.038031,
+   "path_target_max": 0.076369,
+   "verdict": "FAIL",
+   "reasons": [
+    "path mean distance from a $1M account 3.72 pp > 1.5",
+    "path max distance from a $1M account 7.50 pp > 3.0"
+   ],
+   "slot": "slot8"
+  },
+  {
+   "strategy": "core_portfolio",
+   "capital": 500.0,
+   "variant": "whole",
+   "entry": {
+    "capital": 500.0,
+    "variant": "whole",
+    "rows": [
+     {
+      "symbol": "BIL",
+      "target": 0.604112,
+      "held": 0.54768,
+      "error_pp": -5.643,
+      "dollars": 273.84
+     },
+     {
+      "symbol": "DBC",
+      "target": 0.051589,
+      "held": 0.0,
+      "error_pp": -5.159,
+      "dollars": 0.0
+     },
+     {
+      "symbol": "SPY",
+      "target": 0.334298,
+      "held": 0.0,
+      "error_pp": -33.43,
+      "dollars": 0.0
+     }
+    ],
+    "cash": 226.16,
+    "cash_weight": 0.45232,
+    "max_abs_err": 0.3343,
+    "unheld": [
+     "DBC",
+     "SPY"
+    ],
+    "below_min_trade": [
+     "DBC",
+     "SPY"
+    ],
+    "below_min_fractional": [],
+    "orders": 1
+   },
+   "path_sessions": 37,
+   "path_mean": 0.539735,
+   "path_max": 0.807243,
+   "path_skipped_trades": 0,
+   "path_target_mean": 0.540059,
+   "path_target_max": 0.80722,
+   "verdict": "FAIL",
+   "reasons": [
+    "entry max weight error 33.43 pp > 1.0",
+    "entry cash 45.23% > 2.0%",
+    "targets left unheld at entry: ['DBC', 'SPY']",
+    "path mean distance from a $1M account 53.97 pp > 1.5",
+    "path max distance from a $1M account 80.72 pp > 3.0"
+   ],
+   "slot": "slot8"
+  },
+  {
+   "strategy": "core_portfolio",
+   "capital": 750.0,
+   "variant": "fractional",
+   "entry": {
+    "capital": 750.0,
+    "variant": "fractional",
+    "rows": [
+     {
+      "symbol": "BIL",
+      "target": 0.604112,
+      "held": 0.604112,
+      "error_pp": -0.0,
+      "dollars": 453.08
+     },
+     {
+      "symbol": "DBC",
+      "target": 0.051589,
+      "held": 0.051589,
+      "error_pp": -0.0,
+      "dollars": 38.69
+     },
+     {
+      "symbol": "SPY",
+      "target": 0.334298,
+      "held": 0.334298,
+      "error_pp": -0.0,
+      "dollars": 250.72
+     }
+    ],
+    "cash": 7.5,
+    "cash_weight": 0.010001,
+    "max_abs_err": 0.0,
+    "unheld": [],
+    "below_min_trade": [],
+    "below_min_fractional": [],
+    "orders": 5
+   },
+   "path_sessions": 37,
+   "path_mean": 0.010512,
+   "path_max": 0.032522,
+   "path_skipped_trades": 19,
+   "path_target_mean": 0.013867,
+   "path_target_max": 0.039956,
+   "verdict": "FAIL",
+   "reasons": [
+    "path max distance from a $1M account 3.25 pp > 3.0"
+   ],
+   "slot": "slot8"
+  },
+  {
+   "strategy": "core_portfolio",
+   "capital": 750.0,
+   "variant": "whole",
+   "entry": {
+    "capital": 750.0,
+    "variant": "whole",
+    "rows": [
+     {
+      "symbol": "BIL",
+      "target": 0.604112,
+      "held": 0.486827,
+      "error_pp": -11.729,
+      "dollars": 365.12
+     },
+     {
+      "symbol": "DBC",
+      "target": 0.051589,
+      "held": 0.03792,
+      "error_pp": -1.367,
+      "dollars": 28.44
+     },
+     {
+      "symbol": "SPY",
+      "target": 0.334298,
+      "held": 0.0,
+      "error_pp": -33.43,
+      "dollars": 0.0
+     }
+    ],
+    "cash": 356.44,
+    "cash_weight": 0.475253,
+    "max_abs_err": 0.3343,
+    "unheld": [
+     "SPY"
+    ],
+    "below_min_trade": [
+     "SPY"
+    ],
+    "below_min_fractional": [],
+    "orders": 2
+   },
+   "path_sessions": 37,
+   "path_mean": 0.466063,
+   "path_max": 0.703702,
+   "path_skipped_trades": 0,
+   "path_target_mean": 0.46642,
+   "path_target_max": 0.70363,
+   "verdict": "FAIL",
+   "reasons": [
+    "entry max weight error 33.43 pp > 1.0",
+    "entry cash 47.53% > 2.0%",
+    "targets left unheld at entry: ['SPY']",
+    "path mean distance from a $1M account 46.61 pp > 1.5",
+    "path max distance from a $1M account 70.37 pp > 3.0"
+   ],
+   "slot": "slot8"
+  },
+  {
+   "strategy": "core_portfolio",
+   "capital": 1000.0,
+   "variant": "fractional",
+   "entry": {
+    "capital": 1000.0,
+    "variant": "fractional",
+    "rows": [
+     {
+      "symbol": "BIL",
+      "target": 0.604112,
+      "held": 0.604112,
+      "error_pp": -0.0,
+      "dollars": 604.11
+     },
+     {
+      "symbol": "DBC",
+      "target": 0.051589,
+      "held": 0.051589,
+      "error_pp": -0.0,
+      "dollars": 51.59
+     },
+     {
+      "symbol": "SPY",
+      "target": 0.334298,
+      "held": 0.334298,
+      "error_pp": -0.0,
+      "dollars": 334.3
+     }
+    ],
+    "cash": 10.0,
+    "cash_weight": 0.01,
+    "max_abs_err": 0.0,
+    "unheld": [],
+    "below_min_trade": [],
+    "below_min_fractional": [],
+    "orders": 5
+   },
+   "path_sessions": 37,
+   "path_mean": 0.009767,
+   "path_max": 0.032534,
+   "path_skipped_trades": 17,
+   "path_target_mean": 0.013122,
+   "path_target_max": 0.039969,
+   "verdict": "FAIL",
+   "reasons": [
+    "path max distance from a $1M account 3.25 pp > 3.0"
+   ],
+   "slot": "slot8"
+  },
+  {
+   "strategy": "core_portfolio",
+   "capital": 1000.0,
+   "variant": "whole",
+   "entry": {
+    "capital": 1000.0,
+    "variant": "whole",
+    "rows": [
+     {
+      "symbol": "BIL",
+      "target": 0.604112,
+      "held": 0.54768,
+      "error_pp": -5.643,
+      "dollars": 547.68
+     },
+     {
+      "symbol": "DBC",
+      "target": 0.051589,
+      "held": 0.02844,
+      "error_pp": -2.315,
+      "dollars": 28.44
+     },
+     {
+      "symbol": "SPY",
+      "target": 0.334298,
+      "held": 0.0,
+      "error_pp": -33.43,
+      "dollars": 0.0
+     }
+    ],
+    "cash": 423.88,
+    "cash_weight": 0.42388,
+    "max_abs_err": 0.3343,
+    "unheld": [
+     "SPY"
+    ],
+    "below_min_trade": [
+     "SPY"
+    ],
+    "below_min_fractional": [],
+    "orders": 2
+   },
+   "path_sessions": 37,
+   "path_mean": 0.4746,
+   "path_max": 0.775457,
+   "path_skipped_trades": 0,
+   "path_target_mean": 0.474957,
+   "path_target_max": 0.775385,
+   "verdict": "FAIL",
+   "reasons": [
+    "entry max weight error 33.43 pp > 1.0",
+    "entry cash 42.39% > 2.0%",
+    "targets left unheld at entry: ['SPY']",
+    "path mean distance from a $1M account 47.46 pp > 1.5",
+    "path max distance from a $1M account 77.55 pp > 3.0"
+   ],
+   "slot": "slot8"
+  }
+ ]
+}

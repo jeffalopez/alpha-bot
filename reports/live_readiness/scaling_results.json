@@ -2902,6 +2902,54 @@
    "postopen_clipped": 0,
    "cash_short": 0,
    "max_order_usd": 862428.4865364907
+  },
+  {
+   "strategy": "core_portfolio",
+   "variant": "fractional",
+   "capital": 500.0,
+   "drag_vs_research_bps": 12.330326416256643,
+   "te_vs_research_bps": 57.42390336972608,
+   "source": "scaling_playbook.run_row 2026-12-27: $500/$750/$1,000 (same configs, DEV)"
+  },
+  {
+   "strategy": "core_portfolio",
+   "variant": "whole",
+   "capital": 500.0,
+   "drag_vs_research_bps": 69.92119312688727,
+   "te_vs_research_bps": 463.0235742795528,
+   "source": "scaling_playbook.run_row 2026-12-27: $500/$750/$1,000 (same configs, DEV)"
+  },
+  {
+   "strategy": "core_portfolio",
+   "variant": "fractional",
+   "capital": 750.0,
+   "drag_vs_research_bps": 28.071684593526935,
+   "te_vs_research_bps": 34.39345840855434,
+   "source": "scaling_playbook.run_row 2026-12-27: $500/$750/$1,000 (same configs, DEV)"
+  },
+  {
+   "strategy": "core_portfolio",
+   "variant": "whole",
+   "capital": 750.0,
+   "drag_vs_research_bps": 152.15050759598503,
+   "te_vs_research_bps": 334.5229197583427,
+   "source": "scaling_playbook.run_row 2026-12-27: $500/$750/$1,000 (same configs, DEV)"
+  },
+  {
+   "strategy": "core_portfolio",
+   "variant": "fractional",
+   "capital": 1000.0,
+   "drag_vs_research_bps": 14.51926016341254,
+   "te_vs_research_bps": 29.81302904882803,
+   "source": "scaling_playbook.run_row 2026-12-27: $500/$750/$1,000 (same configs, DEV)"
+  },
+  {
+   "strategy": "core_portfolio",
+   "variant": "whole",
+   "capital": 1000.0,
+   "drag_vs_research_bps": 45.62588397093003,
+   "te_vs_research_bps": 241.58790227848536,
+   "source": "scaling_playbook.run_row 2026-12-27: $500/$750/$1,000 (same configs, DEV)"
   }
  ],
  "capacity": [
