@@ -847,3 +847,29 @@ def test_live_never_rebaselines_an_unknown_position(tmp_path):
     rep = desk.run(DAYS[6])
     assert rep["status"] == "ok", rep.get("checks")
     assert desk.state()["mismatch"] is None
+
+
+@pytest.mark.parametrize("cash", [500.0, 1000.0, 60.0])
+def test_live_cash_buffer_covers_the_collar_so_a_normal_rebalance_is_not_clipped(tmp_path, cash):
+    """Audit M3: the 1% cash buffer < the 2% collar, so every all-in live plan reserved more than the cash at its
+    limits ($499.78 vs $497.50 at $500) and the buying-power clip cut a leg (trade incomplete, repair churn). Live
+    sizes with a buffer that covers the collar: nothing clipped, the reserve fits, ~97.5% still invested."""
+    desk = LiveDesk(tmp_path, cash=cash, doc={"capital_cap": cash, "active_cap": cash},
+                    line=approval(amount=f"{cash:,.0f}"))
+    rep = desk.run(DAYS[0])
+    assert rep["status"] == "ok", rep.get("error") or rep.get("checks")
+    assert "bp_clipped" not in rep and not desk.state()["last_target"].get("bp_clipped")
+    planned = rep["plan"]["buy_notional"]                        # at the prior close
+    assert planned >= 0.97 * cash
+    assert rep["rebalance_config"]["cash_buffer"] >= 1 - (1 - 0.005) / 1.02
+    # what the plan buys (now or in the post-open pass), reserved at the collar's limits, fits the cash
+    assert planned * 1.02 <= cash * (1 - 0.005) + 1e-6
+
+
+def test_paper_cash_buffer_is_unchanged(tmp_path):
+    """Paper slots keep their 1% buffer (their record, the research sims and the shadow comparisons depend on it)."""
+    from test_execution import Sim
+    from test_execution import world as _w
+    sim = Sim(_w.__wrapped__(), tmp_path, order_policy=OrderPolicy("collar", 0.02, 3))
+    rep = sim.run(date(2026, 11, 2), at=time(6, 30))
+    assert rep["status"] == "ok" and rep["rebalance_config"]["cash_buffer"] == 0.01

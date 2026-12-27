@@ -983,7 +983,7 @@ class LiveEngine:
         # each left the emergency exit with 0 orders, every day. Only the account-identity check still stops it.
         flat = ks == "flatten"
         strat = FlattenOnly() if flat else load_live_strategy(cfg.strategy, cfg.params, cfg)
-        rcfg = cfg.rebalance or RebalanceConfig(band=strat.default_band)
+        rcfg = self._rebalance_config(strat)
         scfg = cfg.safeguards
         rep.update(strategy_kind=strat.kind, rebalance_config=rcfg.__dict__)
 
@@ -1406,6 +1406,12 @@ class LiveEngine:
 
     # -------------------------------------------------------------- live hooks (no-ops on paper)
     LIVE_CAPABLE = False        # only execution/live_mode.LiveModeEngine sets it
+    PREMARKET_FRACTIONAL = True     # fractional `day` legs go pre-market (live: left to the post-open pass, M2)
+
+    def _rebalance_config(self, strat) -> RebalanceConfig:
+        """The planner's settings: the configured ones, else the strategy's band. Paper: exactly that (live: a cash
+        buffer that covers the collar, audit M3)."""
+        return self.cfg.rebalance or RebalanceConfig(band=strat.default_band)
 
     def _hold_after_prices(self, state: dict, acct, positions: dict[str, float], prices: dict[str, float],
                            t: pd.Timestamp, hold: dict | None) -> dict | None:
@@ -1768,7 +1774,7 @@ class LiveEngine:
             rep["postopen_sell_only"] = sell_only
         flat = sell_only == "kill_switch_flatten"       # needs only the broker, as in the morning (`FlattenOnly`)
         strat = FlattenOnly() if flat else load_live_strategy(cfg.strategy, cfg.params, cfg)
-        rcfg = cfg.rebalance or RebalanceConfig(band=strat.default_band)
+        rcfg = self._rebalance_config(strat)
         scfg = cfg.safeguards
         rep.update(strategy_kind=strat.kind, rebalance_config=rcfg.__dict__, trade_reason=lt.get("reason"))
 

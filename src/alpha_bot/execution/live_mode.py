@@ -12,7 +12,9 @@ One run, in order (a failure at any step stops the run before the next):
 2. **Live config** from `config/live.json` + its paper shadow slot (`paper_slot` in config/paper_slots.yml): the same
    strategy, params, symbols, lookback and collared order policy as paper, plus the live-only settings: client ids
    ``L-``, the pinned account number, sizing cap = ``active_cap``, every session checked (no reconcile-only days),
-   the cost log on, the vehicle map from `config/live.json`.
+   the cost log on, the vehicle map from `config/live.json`, never an automatic re-baseline (audit M1). The engine
+   also sizes with a cash buffer that covers the collar (`collar_cash_buffer`, audit M3) and leaves fractional
+   remainders to the post-open pass instead of sending them pre-market (`PREMARKET_FRACTIONAL`, audit M2).
 3. **Account configuration** (`alpaca_live.config_problems`): margin multiplier 1, account active, trading not
    blocked; else refuse (no engine run, nothing sent; the next scheduled run re-checks automatically).
 4. **The engine** (`LiveModeEngine` = `LiveEngine` + live hooks): reconciliation (halts on mismatch, retries next
@@ -42,7 +44,7 @@ import pandas as pd
 
 from alpha_bot.core.types import OrderRequest
 from alpha_bot.execution import circuit_breaker as cb
-from alpha_bot.execution.live import NY, LiveConfig, LiveEngine
+from alpha_bot.execution.live import BP_SAFETY, NY, LiveConfig, LiveEngine
 from alpha_bot.execution.live_locks import LIVE_SLOT, LiveAuthorization, LockReport, check_locks
 from alpha_bot.execution.rebalance import RebalanceConfig
 from alpha_bot.execution.safeguards import Check, SafeguardConfig
@@ -51,6 +53,12 @@ from alpha_bot.monitor.flags import BREAKER_FILE, HOLD_FILES, remove_flag, write
 EXPOSURE_TOL = 1.10                     # Part D.3: holdings above capital_cap × 1.10 = something bought too much
 BREAKER_TIER = "CIRCUIT_BREAKER"
 SecondSource = Callable[[list[str], date], "dict[str, pd.Series] | None"]
+
+
+def collar_cash_buffer(collar_pct: float) -> float:
+    """The smallest cash buffer b with (1 - b) x (1 + collar) <= 1 - BP_SAFETY, plus 1 bp: an all-cash plan's buys,
+    reserved at their collared limits, then fit the buying-power clip's budget (audit M3)."""
+    return 1.0 - (1.0 - BP_SAFETY) / (1.0 + max(float(collar_pct), 0.0)) + 1e-4
 
 
 class LiveRefused(RuntimeError):
@@ -103,6 +111,19 @@ class LiveModeEngine(LiveEngine):
         assert live_auth is not None
         self.auth = live_auth
         self.second_source = second_source or yahoo_second_source
+
+    # -------------------------------------------------------------- sizing (audit M3, 2026-12-27)
+    def _rebalance_config(self, strat) -> RebalanceConfig:
+        """A cash buffer that covers the collar: a collared buy reserves cash at its LIMIT (prior close x (1 +
+        collar)), so with the 1% default buffer under a 2% collar every all-in plan reserved more than the cash
+        ($499.78 vs $497.50 at $500) and the buying-power clip cut a leg every time (trade incomplete, repair churn).
+        With ``collar_cash_buffer`` the reserve of a cash-funded plan fits the clip's budget; the exposure is the
+        same (~97.5%: what the clip used to leave), only without the clip."""
+        rcfg = super()._rebalance_config(strat)
+        p = self.cfg.order_policy
+        if p.mode != "collar":
+            return rcfg
+        return replace(rcfg, cash_buffer=max(rcfg.cash_buffer, collar_cash_buffer(p.collar_pct)))
 
     # -------------------------------------------------------------- circuit breaker
     def _hold_after_prices(self, state: dict, acct, positions: dict[str, float], prices: dict[str, float],
