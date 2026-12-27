@@ -8,6 +8,7 @@ idempotency; paper orders byte-identical (golden); and that the repository itsel
 from __future__ import annotations
 
 import json
+import re
 from datetime import date, datetime, time
 from pathlib import Path
 
@@ -33,9 +34,11 @@ from alpha_bot.execution.fake import FakeBroker, FakeData, FakeLiveBroker
 from alpha_bot.execution.live import LiveConfig, LiveEngine, build_parser
 from alpha_bot.execution.live_locks import (
     APPROVAL_RE,
+    PLAY_RE,
     LiveAuthorization,
     approval_lines,
     check_locks,
+    play_lines,
 )
 from alpha_bot.execution.live_mode import LiveModeEngine, live_config, main_live, run_live
 from alpha_bot.execution.orders_policy import OrderPolicy, OrderSpec
@@ -190,8 +193,26 @@ def test_approval_line_outside_decisions_does_not_count(tmp_path):
 def test_approval_line_archived_by_the_pruner_still_counts(tmp_path):
     root = arm(tmp_path, line="")
     (root / "docs" / "history").mkdir(parents=True)
-    (root / "docs" / "history" / "done-2026-11.md").write_text(f"### Moved\n\n{approval()}\n")
+    # exactly what scripts/prune_issues.py writes (history_block): "## Auto-rolled ..." then "### Decisions"
+    (root / "docs" / "history" / "done-2026-11.md").write_text(
+        f"# Done\n\n## Auto-rolled from ISSUES.md on 2026-11-20 (scripts/prune_issues.py, verbatim)\n\n"
+        f"### Decisions\n\n{approval()}\n")
     assert check_locks(ENV, root, TODAY, 1000.0).ok
+    (root / "docs" / "history" / "done-2026-11.md").write_text(f"# Done\n\n## Decisions (full text)\n\n### Condensed"
+                                                               f"\n\n{approval()}\n")
+    assert check_locks(ENV, root, TODAY, 1000.0).ok
+
+
+@pytest.mark.parametrize("heading", ["## Done", "### Done items", "## Auto-rolled from ISSUES.md\n\n### Done items",
+                                     "## Decisions (full text)\n\n## Backlog", "### Moved"])
+def test_history_approval_outside_a_decisions_section_does_not_count(tmp_path, heading):
+    """Audit N6: in docs/history only a line under a Decisions heading counts (never a Done / Backlog section, a
+    quoted example or a fixture pasted into the history)."""
+    root = arm(tmp_path, line="")
+    (root / "docs" / "history").mkdir(parents=True)
+    (root / "docs" / "history" / "done-2026-11.md").write_text(f"# Done\n\n{heading}\n\n{approval()}\n")
+    rep = check_locks(ENV, root, TODAY, 1000.0)
+    assert not rep.ok and "L2b approval line" in {c.name for c in rep.failed}
 
 
 @pytest.mark.parametrize("cli_cap,env_cap", [(None, "1000"), (2000.0, "1000"), (1000.0, "2000"), (1000.0, "x")])
@@ -803,9 +824,13 @@ def test_repository_is_not_armed():
     assert not (REPO / "config" / "live.json").exists()
     issues = (REPO / "ISSUES.md").read_text()
     hist = [p.read_text(errors="ignore") for p in (REPO / "docs" / "history").glob("done-*.md")]
-    assert approval_lines(issues, hist) == []
-    assert not any(APPROVAL_RE.match(x) for p in REPO.glob("**/*.md") if ".claude" not in p.parts
-                   for x in p.read_text(errors="ignore").splitlines())
+    assert approval_lines(issues, hist) == [] and play_lines(issues, hist) == []
+    # no approval line and no play-money line anywhere (audit N6: the play-money line is the L5 exception's own lock)
+    md = [x for p in REPO.glob("**/*.md") if ".claude" not in p.parts and ".git" not in p.parts
+          for x in p.read_text(errors="ignore").splitlines()]
+    assert not any(APPROVAL_RE.match(x) or PLAY_RE.match(x) for x in md)
+    dated = re.compile(r"^\s*- \d{4}-\d{2}-\d{2}: \*\*(LIVE TRADING|PLAY MONEY ACCOUNT) APPROVED")   # even malformed
+    assert not [x for x in md if dated.match(x)]
     rep = check_locks(ENV, REPO, date(2030, 1, 1), 1000.0)    # even with every env lock set
     assert not rep.ok and "L2 config/live.json" in {c.name for c in rep.failed}
 
@@ -861,6 +886,56 @@ def test_live_workflow_is_inert_and_locked():
     assert len(cos) == 1 and cos[0]["with"]["ref"] == "${{ needs.gate.outputs.ref }}"
     assert gate["outputs"]["ref"] == "${{ steps.release.outputs.ref }}"
     assert not (REPO / "docs" / "templates" / "live-trade.yml").exists()        # one copy only
+
+
+def test_live_workflow_runs_only_a_verified_release():
+    """Audit N6 (2026-12-28): an empty ref would make the live job's checkout default to main HEAD, and the resolver's
+    `main-fallback` / `unresolved` sources are unverified code: the gate fails on them, and the live job's `if:`
+    requires a non-empty ref from a verified source."""
+    import subprocess
+
+    jobs = yaml.safe_load((REPO / ".github" / "workflows" / "live-trade.yml").read_text())["jobs"]
+    gate, live = jobs["gate"], jobs["live"]
+    assert gate["outputs"]["source"] == "${{ steps.release.outputs.source }}"
+    i = next(k for k, s in enumerate(gate["steps"]) if s.get("id") == "release")
+    chk = gate["steps"][i + 1]
+    assert chk["env"] == {"REF": "${{ steps.release.outputs.ref }}", "SOURCE": "${{ steps.release.outputs.source }}"}
+    cond = " ".join(live["if"].split())
+    assert "needs.gate.outputs.ref != ''" in cond
+    assert "(needs.gate.outputs.source == 'last-green' || needs.gate.outputs.source == 'newest-record')" in cond
+    for ref, source, refused in (("abc", "last-green", False), ("abc", "newest-record", False),
+                                 ("abc", "main-fallback", True), ("last-green", "unresolved", True),
+                                 ("abc", "manual", True), ("abc", "", True), ("", "last-green", True)):
+        r = subprocess.run(["bash", "-c", chk["run"]], env={"REF": ref, "SOURCE": source, "PATH": "/usr/bin:/bin"},
+                           capture_output=True, text=True)
+        assert (r.returncode != 0) == refused, (ref, source, r.stdout)
+
+
+def test_live_practice_dispatch_is_named_a_practice_run():
+    """Audit N5: a manual dry run (execute=false) carries the PRACTICE_MARK run-name, so `github_runs_gate` doesn't
+    take it for the phase's real (dispatcher / cron) run; execute=true and scheduled runs are named plainly."""
+    from alpha_bot.ops.budget import PRACTICE_MARK, is_practice
+
+    rn = yaml.safe_load((REPO / ".github" / "workflows" / "live-trade.yml").read_text())["run-name"]
+    assert rn == ("${{ github.event_name == 'workflow_dispatch' && !inputs.execute && 'live-trade (practice run)' "
+                  "|| 'live-trade' }}")
+    assert PRACTICE_MARK in rn
+    assert is_practice({"event": "workflow_dispatch", "display_title": "live-trade (practice run)"})
+    assert not is_practice({"event": "workflow_dispatch", "display_title": "live-trade"})
+
+
+def test_monitor_live_job_runs_only_the_release_on_real_runs():
+    """Audit N2: monitor.yml's `live` job writes live-reports (holds, KILL_SWITCH, pending orders, the breaker
+    record). It always resolves `last-green` (never the dispatch's `ref` input) and runs only on the cron or the
+    dispatchers' fallback=true run, never on a practice dispatch."""
+    live = yaml.safe_load((REPO / ".github" / "workflows" / "monitor.yml").read_text())["jobs"]["live"]
+    cond = " ".join(live["if"].split())
+    assert "(github.event_name == 'schedule' || inputs.fallback)" in cond
+    rel = next(s for s in live["steps"] if s.get("id") == "release")
+    assert "resolve --requested last-green --github-output" in rel["run"]
+    assert "REF_INPUT" not in str(live) and "inputs.ref" not in str(live)
+    cos = [s for s in live["steps"] if str(s.get("uses", "")).startswith("actions/checkout")]
+    assert cos[-1]["with"]["ref"] == "${{ steps.release.outputs.ref }}"
 
 
 def test_live_gate_fails_closed_without_the_file_and_passes_every_keyless_lock(tmp_path, monkeypatch, capsys):

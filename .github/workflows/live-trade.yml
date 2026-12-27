@@ -40,6 +40,9 @@
 # no cache restore from other workflows, no `${{ }}` inside run blocks, read-only token except the push job.
 # Budget: both jobs are essential (real trading, tests/test_budget.py); while unarmed they are skipped (0 minutes).
 name: live-trade
+# a manual dispatch with execute=false is a practice (dry) run: named so `fallback.github_runs_gate` and the budget scan
+# never count it as the phase's real run (budget.PRACTICE_MARK, as paper-trade.yml; audit N5 2026-12-28)
+run-name: ${{ github.event_name == 'workflow_dispatch' && !inputs.execute && 'live-trade (practice run)' || 'live-trade' }}
 on:
   schedule:
     - cron: "55 12 * * 1-5"       # backup: morning run (OPG orders)
@@ -71,6 +74,7 @@ jobs:
     outputs:
       armed: ${{ steps.locks.outputs.ok }}
       ref: ${{ steps.release.outputs.ref }}
+      source: ${{ steps.release.outputs.source }}
     env:
       TRADING_MODE: live
       LIVE_TRADING_APPROVED: "yes"
@@ -115,6 +119,16 @@ jobs:
           fi
           python3 "$RUNNER_TEMP/release_ref.py" resolve --requested last-green --github-output \
             --record "$RUNNER_TEMP/release_used.json"
+      # live runs only a VERIFIED release: never an empty ref (the checkout would default to main HEAD) nor the
+      # resolver's `main-fallback` / `unresolved` (unverified) sources (audit N6, 2026-12-28)
+      - name: Refuse an unverified release
+        if: steps.armed.outputs.armed == 'true'
+        env:
+          REF: ${{ steps.release.outputs.ref }}
+          SOURCE: ${{ steps.release.outputs.source }}
+        run: |
+          case "$SOURCE" in last-green|newest-record) ;; *) echo "::error::live-trade refuses release source '$SOURCE' (unverified code)"; exit 1 ;; esac
+          if [ -z "$REF" ]; then echo "::error::live-trade refuses an empty release ref"; exit 1; fi
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
         if: steps.armed.outputs.armed == 'true'
         with:
@@ -135,7 +149,10 @@ jobs:
   live:
     name: live run
     needs: gate
-    if: github.ref == 'refs/heads/main' && vars.LIVE_ENABLED == 'yes' && needs.gate.outputs.armed == 'true'
+    if: >-
+      github.ref == 'refs/heads/main' && vars.LIVE_ENABLED == 'yes' && needs.gate.outputs.armed == 'true'
+      && needs.gate.outputs.ref != ''
+      && (needs.gate.outputs.source == 'last-green' || needs.gate.outputs.source == 'newest-record')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

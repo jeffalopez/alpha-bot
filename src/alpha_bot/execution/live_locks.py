@@ -6,8 +6,9 @@ pass, each set by a different action, or the run refuses:
 - **L1 `LIVE_ENABLED=yes`**: the GitHub repository variable only Jeff sets (GO_LIVE Part A, go-live day step 4).
 - **L2 `config/live.json`** on the checked-out commit: valid, ``live_enabled: true``, ``approved_by: "Jeff"``,
   ``active_cap ≤ capital_cap``, an IRA (or the Part A taxable fallback), the growth book ≤ $25,000 (Part B).
-- **L2b Jeff's dated approval line** in ISSUES.md → Decisions (or verbatim in ``docs/history/done-*.md``, where the
-  pre-commit pruner moves decisions after 30 days), matching the file's date, amount, account type and strategy,
+- **L2b Jeff's dated approval line** in ISSUES.md → Decisions (or verbatim under a Decisions heading of
+  ``docs/history/done-*.md``, where the pre-commit pruner moves decisions after 30 days), matching the file's date,
+  amount, account type and strategy,
   with no later revocation line. Format (one line; ``APPROVAL_RE``)::
 
       - <date>: **LIVE TRADING APPROVED (Jeff)**: amount $<cap>; account <roth_ira|traditional_ira|taxable>;
@@ -68,6 +69,7 @@ PLAY_MONEY_MAX = 5_000.0                 # a "play money" account is small by de
 EVIDENCE_PATH = Path("reports/golive/plan_evidence.json")   # = ops/golive_plan.EVIDENCE_PATH
 REVOKE_RE = re.compile(r"^- (?P<date>\d{4}-\d{2}-\d{2}): \*\*LIVE TRADING REVOKED \(Jeff\)\*\*")
 DECISIONS_HEADING = re.compile(r"^## .*Decisions made")
+DECISION_WORD = re.compile(r"\bDecisions?\b")       # a docs/history heading over archived decisions
 _TOKEN = object()
 
 
@@ -250,9 +252,31 @@ def _decision_lines(issues_text: str) -> list[str]:
     return out
 
 
+def _history_decision_lines(text: str) -> list[str]:
+    """Lines of a ``docs/history/done-*.md`` file that sit under a Decisions heading only (audit N6, 2026-12-28):
+    a ``## `` heading naming Decisions (``## Decisions (full text)``) with all its subsections, or a ``### Decisions``
+    subsection (what `scripts/prune_issues.py` writes under ``## Auto-rolled ...``). Never a Done / Backlog section,
+    a quoted example or a test fixture pasted into the history."""
+    out, h2, h3 = [], False, False
+    for line in text.splitlines():
+        if line.startswith("# "):
+            h2 = h3 = False
+        elif line.startswith("## "):
+            h2, h3 = bool(DECISION_WORD.search(line)), False
+        elif line.startswith("### "):
+            h3 = bool(DECISION_WORD.search(line))
+        elif h2 or h3:
+            out.append(line)
+    return out
+
+
+def _all_decision_lines(issues_text: str, history_texts: list[str] = ()) -> list[str]:
+    return _decision_lines(issues_text) + [x for t in history_texts for x in _history_decision_lines(t)]
+
+
 def approval_lines(issues_text: str, history_texts: list[str] = ()) -> list[dict]:
     """Every approval line: ISSUES.md Decisions + the archived history files (moved there verbatim)."""
-    lines = _decision_lines(issues_text) + [x for t in history_texts for x in t.splitlines()]
+    lines = _all_decision_lines(issues_text, history_texts)
     out = []
     for line in lines:
         m = APPROVAL_RE.match(line)
@@ -263,7 +287,7 @@ def approval_lines(issues_text: str, history_texts: list[str] = ()) -> list[dict
 
 
 def revocations(issues_text: str, history_texts: list[str] = ()) -> list[date]:
-    lines = _decision_lines(issues_text) + [x for t in history_texts for x in t.splitlines()]
+    lines = _all_decision_lines(issues_text, history_texts)
     return [date.fromisoformat(m["date"]) for m in (REVOKE_RE.match(x) for x in lines) if m]
 
 
@@ -288,7 +312,7 @@ def approval_problem(f: LiveFile, issues_text: str, history_texts: list[str] = (
 
 def play_lines(issues_text: str, history_texts: list[str] = ()) -> list[dict]:
     """Every play-money approval line (ISSUES.md Decisions + the archived history files)."""
-    lines = _decision_lines(issues_text) + [x for t in history_texts for x in t.splitlines()]
+    lines = _all_decision_lines(issues_text, history_texts)
     out = []
     for line in lines:
         m = PLAY_RE.match(line)
