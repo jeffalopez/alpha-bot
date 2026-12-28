@@ -22,6 +22,17 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 
 ## 📌 Decisions made
 
+- 2026-12-28: **Second live audit → fixes** (verdict before: do not sign off). N1 live refuses a first run on a
+  non-empty account unless the holdings are listed in `config/live.json` `keep_positions` (never traded, counted
+  toward the cap); N2 monitor.yml's `live` job runs only scheduled / dispatcher runs on `last-green`; N3 the
+  small-account check now uses the engine's own `live_rebalance_config` / `live_postopen_config` (test: identical),
+  and live invests the collar reserve left after the post-open fills (to the 1% target, `-bq`, same guards):
+  core_portfolio PASSES the fidelity bars at $500/$750/$1,000 (entry cash 1.1%, 0.26/0.66 pp vs $1M); N4 emergency
+  procedure documented; N5 live practice runs named as such; N6 refuse an empty/unverified ref, approval scans
+  limited to Decisions. Suites 3,208 + thorough 216. **Still open before sign-off:** G5 (tracking cost) re-run
+  with live settings (fails at $500/$750 on its old rows); the shadow simulator doesn't model the post-open cash
+  top-up (live runs ~1.5% more invested than the sim); then a final audit.
+
 - 2026-12-28: **Live minimum trade scales with the account** (`rebalance.scaled_min_notional`: 0.5% of the capital,
   $1-$25; used by `LiveModeEngine._rebalance_config` and by the small-account check). ✎ 12-28 re-audit: the "PASS at
   $500-$1,000" was WRONG: the check modeled a 1% cash buffer, the live engine uses 2.46%; with it all three FAIL
