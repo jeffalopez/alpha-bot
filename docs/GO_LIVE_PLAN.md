@@ -122,11 +122,10 @@ says yes in chat, Claude records his words. A loss alone is never a trigger (GO_
    `go_live_status.py --plan --write-evidence` commits the table's evidence (`reports/golive/plan_evidence.json`),
    which the live lock L5 re-runs the table on every run (execution/live_locks.py).
 3. Claude writes the proposal (row, evidence, G1–G9) and asks Jeff the §6 question.
-4. After Jeff's steps: one reviewed commit with `config/live.json` and the armed-repository test (GO_LIVE Part H;
-   `.github/workflows/live-trade.yml` already exists, inert without the file); the live rehearsal, the read-only
-   live check, the
-   day −7 / −1 dry runs (`execute=false`), then day 0 on the next rebalance day. The live path runs only in GitHub
-   Actions on `main` (lock L3), never on the Mac: while Actions is blocked, go-live waits.
+4. After Jeff's steps: one reviewed commit with `config/live.json` and the armed-repository test (GO_LIVE Part H);
+   the rehearsal + its evidence line, the read-only live check; `LIVE_ENABLED=yes` after 09:25 ET, then the dry
+   run (`execute=false`); the first execute run is a bootstrap the next morning (not a rebalance day). Live runs
+   only in GitHub Actions on `main` (lock L3), never on the Mac: while Actions is blocked, go-live waits.
 5. Weekly: the review reads the live digest, Part D P/D rules and §5; Claude halts or lowers `active_cap` itself
    and asks Jeff only for a raise or a revert.
 

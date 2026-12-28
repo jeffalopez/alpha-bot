@@ -56,22 +56,25 @@ Nothing about how decisions are made changes; only the account does.
 2. Create the live API key in Alpaca and paste it into GitHub yourself (Part C has the exact
    names). Claude never sees or handles live keys.
 3. Write (or tell Claude to write) the approval line in ISSUES.md with the date, the amount, the
-   account type, and "co-owner consent: yes/not applicable".
+   account type, and "co-owner consent: yes/not applicable" (`yes` = the account holder's written consent when
+   the account is in someone else's name; a play-money line also ends `account holder consent: yes; go.`).
 4. Turn the live switch on in GitHub: Settings → Secrets and variables → Actions → Variables →
-   `LIVE_ENABLED` = `yes`.
+   `LIVE_ENABLED` = `yes`, on a trading day **after 09:25 ET**: the next morning's run is the first real trade
+   (a bootstrap into the current target; Part H, "Timing of the switch-on").
 
 **How to stop it, any time, for any reason (no permission needed from anyone):**
 
 - **Pause trading, keep what it holds:** GitHub → Settings → Secrets and variables → Actions →
   Variables → set `ALPHA_BOT_KILL_SWITCH` to `halt`. Delete the variable to resume.
 - **Sell everything at the next market open:** same place, set it to `flatten`.
-- **Turn live off completely:** set `LIVE_ENABLED` to `no` (or delete it), or GitHub → Actions →
-  `live-trade` → "Disable workflow".
-- **Emergency, from your phone:** in the Alpaca app or dashboard, "Close all positions", then
-  revoke the API key. The bot can't trade without the key.
-- **Right now, not at the next scheduled run** (orders may already be resting for today): set
-  `ALPHA_BOT_KILL_SWITCH` as above, then GitHub → Actions → `live-trade` → "Run workflow" with
-  **execute = true** (Part E, "Emergency procedure").
+- **Turn live off completely, always in this order** (Part E, "Emergency procedure"): (1) set
+  `ALPHA_BOT_KILL_SWITCH` (`halt` or `flatten`); (2) GitHub → Actions → `live-trade` → "Run workflow" with
+  **execute = true**: that run cancels the orders resting for today (and, under `flatten`, sells); (3) only then
+  set `LIVE_ENABLED` to `no` (or "Disable workflow"). `LIVE_ENABLED = no` skips every job, the cancelling run too,
+  so setting it first would leave today's resting orders live.
+- **Emergency, from your phone** (only if GitHub can't be reached): in the Alpaca app or dashboard cancel the
+  open orders and "Close all positions", then revoke the API key, and tell Claude. The bot can't trade without
+  the key.
 
 **What you won't be asked to do:** watch it, approve trades, or react to losses. Claude monitors
 everything automatically and fixes bugs; you only hear about real-money decisions (more money,
@@ -312,8 +315,12 @@ So, to stop **now**:
 2. GitHub → Actions → `live-trade` → "Run workflow" → **execute = true** (phase `auto`). That run cancels this
    fill day's own open orders (`L-` ids only; under `flatten` only the buys: the flatten's own sells go out in the
    next morning window, or sell in the Alpaca app now, step 3). It is not a practice run (the dispatchers count it).
-3. Or, independent of GitHub: in the Alpaca app or dashboard cancel the open orders (and "Close all positions" for
-   a flatten), then revoke the API key.
+3. Only after that run has finished: `LIVE_ENABLED` = `no` (or "Disable workflow"), if live is to stay off.
+   Never before step 2: `LIVE_ENABLED = no` skips every job, the step-2 run included, so the day's resting orders
+   would stay live. The order is always: kill switch → `live-trade` with execute = true → `LIVE_ENABLED = no`.
+4. Or, only if GitHub can't be reached: in the Alpaca app or dashboard cancel the open orders (and "Close all
+   positions" for a flatten), then revoke the API key, and tell Jeff/Claude (the next run then halts on the
+   reconciliation mismatch until it is resolved, by design).
 
 Why setting the switch does not itself start a run: a repository-variable change emits no workflow event, and the
 `KILL_SWITCH` file lives on the `live-reports` branch, where a push-triggered real-money run would fail lock L3 by
@@ -417,7 +424,9 @@ buying power hides this, a cash account would reject the last legs.
   exception, the play-money account:** `config/live.json` carries `"play_money": {"book": "b1"|"core"|"spy",
   "max_amount": N, "approval_date": "YYYY-MM-DD"}` (N ≤ $5,000, `capital_cap` ≤ N, the book = the strategy) and
   ISSUES.md Decisions holds Jeff's matching line, format exactly: `- <date>: **PLAY MONEY ACCOUNT APPROVED (Jeff)**:
-  book <b1|core|spy>; max amount $<N>; go.` (a revocation line refuses it too). Without the block, the table governs.
+  book <b1|core|spy>; max amount $<N>; account holder consent: yes; go.` (`yes` = the account holder's written
+  consent to this bot trading his account by API key, on file; final audit 2026-12-28. A revocation line refuses it
+  too). Without the block, the table governs.
 - **Inactive by construction:** `tests/test_live_path.py::test_repository_is_not_armed` fails if `config/live.json`
   exists or any approval line (live or play-money) appears anywhere in the repo's Markdown; the workflow exists but
   `test_live_workflow_is_inert_and_locked` checks that each job's first step refuses without the file, that the keys
@@ -428,12 +437,15 @@ buying power hides this, a cash account would reject the last legs.
 **What remains for go-live day** (after a passing verdict and G1–G9; in this order):
 
 1. Jeff: open + fund the IRA (direct contribution, the approved amount only), create the live key, paste
-   `ALPACA_LIVE_API_KEY` / `ALPACA_LIVE_SECRET_KEY` as repository secrets, set variables `LIVE_CAPITAL_CAP` and (last)
-   `LIVE_ENABLED=yes`, write the approval line (or tell Claude to write his words verbatim).
+   `ALPACA_LIVE_API_KEY` / `ALPACA_LIVE_SECRET_KEY` as repository secrets, set variables `LIVE_CAPITAL_CAP` and (last,
+   after the rehearsal evidence line and after 09:25 ET on a trading day) `LIVE_ENABLED=yes`, write the approval line
+   (or tell Claude to write his words verbatim).
 2. Claude, one reviewed commit: `config/live.json` (from the read-only connection check: `account_number`), the
    `vehicles` map, and `test_repository_is_not_armed` turned into "armed exactly as approved" (the workflow is already
    on main, inert).
-3. Day −7 / −1 checks of Part G with `workflow_dispatch` `execute=false` (a live dry run; all locks apply).
+3. Day −7 / −1 checks of Part G. A `live-trade` dispatch with `execute=false` (a live dry run; all locks apply)
+   needs `LIVE_ENABLED=yes`, which also arms the next morning: so it runs on the switch-on day after 09:25 ET, and
+   the first execute run (a bootstrap) is the next morning (Part H, "Timing of the switch-on").
 4. ✅ (built 2026-12-27, inactive until `config/live.json` exists) The live monitor and weekly digest reading
    `reports/live/` (`monitor/live.py`) and the Part G live-vs-simulator shadow comparison (`monitor/live_shadow.py`,
    the bar is this file's Part G + D1/D2 numbers; files `reports/monitor/live/shadow/`). Go-live day also adds its
@@ -447,47 +459,102 @@ buying power hides this, a cash account would reject the last legs.
 
 ### Switch-on checklist: a small play-money account (e.g. Jeff's brother, $500–$1,000, `core_portfolio`)
 
-Nothing here is active until step 4. Real money, the amount, the account, the keys and the approval stay Jeff's
+Nothing here is active until step 5. Real money, the amount, the account, the keys and the approval stay Jeff's
 (CLAUDE.md §3). Before 2027-05-06 the go-live table (lock L5) allows nothing, so a January 2027 account runs only
 through the **play-money exception**, which Jeff approves with its own line.
 
-**By hand (Jeff, or his brother for his own account), once:**
+**By hand (Jeff, and the account holder for his own account), once:**
 
-1. Open an Alpaca **live** account in the account holder's own name; fund it with only the agreed amount
-   ($500–$1,000), no automatic deposits. The account must **start empty** (cash only): the first live run refuses to
-   trade while it holds anything (audit 2 N1), unless each holding the owner wants to keep is listed in
-   `config/live.json` as `"keep_positions": {"SYMBOL": shares}` with exactly its quantity. Kept shares are never
-   sold (not by a rebalance, nor a flatten) and count toward the capital cap. In its settings: margin multiplier 1 (`max_margin_multiplier = "1"`),
-   shorting off, fractional trading on.
-2. Create a **live trading API key** in that account. Paste it into GitHub → Settings → Secrets and variables →
-   Actions as the two secrets `ALPACA_LIVE_API_KEY` and `ALPACA_LIVE_SECRET_KEY` (nobody else sees or handles it).
-3. Tell Claude in plain words (or write them): the amount, the account type (taxable unless it is an IRA), the
-   book (`core`), and the go. Claude writes Jeff's two lines verbatim into ISSUES.md → Decisions (the live approval
-   line, Part H format, and the play-money line), and `config/live.json` with `capital_cap` = `active_cap` = the
-   amount, the account number from the read-only check, `strategy: core_portfolio`, `paper_slot: slot8`, and the
-   `play_money` block (book `core`, `max_amount` = the amount, the same date).
-4. Set the repository variables `LIVE_CAPITAL_CAP` = the amount, then (last) `LIVE_ENABLED` = `yes`.
+1. **Owner item, before anything else (Jeff).** (a) Confirm that Alpaca's terms (customer agreement, API terms)
+   allow Jeff's bot to trade an account in the brother's own name by an API key the brother creates; if they
+   don't, or it is unclear, stop here. (b) Get the account holder's **written** consent (a message or email Jeff
+   keeps) to this bot trading his account, at this amount, with this stop procedure. The approval lines record
+   it: the live line says `account taxable` (unless it is an IRA) and `co-owner consent: yes`, and the play-money
+   line ends `account holder consent: yes; go.` (lock L5 refuses a line without it).
+2. The account holder opens an Alpaca **live** account in his own name and funds it with only the agreed amount
+   ($500–$1,000), no automatic deposits. The account must **start EMPTY: cash only**, no shares transferred in or
+   bought by hand. The first live run refuses to trade while it holds anything (audit 2 N1). **`keep_positions` is
+   not to be used for this play-money account**: `config/live.json` carries no `keep_positions` (it exists for an
+   account that must keep shares it already holds; the first run refuses an entry the account doesn't hold in
+   exactly that quantity). In its settings: margin multiplier 1 (`max_margin_multiplier = "1"`), shorting off,
+   fractional trading on.
+3. **The key, and who handles it.** The account holder creates the **live trading API key** in his own account
+   (only he can). He gives it to Jeff directly, and **Jeff** pastes it into GitHub → Settings → Secrets and
+   variables → Actions as `ALPACA_LIVE_API_KEY` / `ALPACA_LIVE_SECRET_KEY` (only a repository admin can). Nobody
+   else sees or handles it: not Claude, not a chat, not a file. Rotating or revoking it later is the holder's
+   call, but he tells Jeff first (a revoked key stops every run).
+4. Tell Claude in plain words: the amount, the account type, the book (`core`), the consent from item 1, and the
+   go. Claude writes Jeff's two lines verbatim into ISSUES.md → Decisions (the live approval line, Part H format,
+   and the play-money line), and `config/live.json` with `capital_cap` = `active_cap` = the amount, the account
+   number from the read-only check, `strategy: core_portfolio`, `paper_slot: slot8`, the `play_money` block (book
+   `core`, `max_amount` = the amount, the same date) and no `keep_positions`.
+5. **Switch-on**, only after the rehearsal evidence line below exists: set `LIVE_CAPITAL_CAP` = the amount, then
+   (last) `LIVE_ENABLED` = `yes`, **on a trading day after 09:25 ET** (see the timing below).
 
-**The gate before step 4: the rehearsal** (on the Mac, paper key, no real money; Claude runs it):
+**What the account holder must not do** once the bot runs (each one either halts the bot or fights it):
+
+- no manual trades and no orders of his own in that account (buy, sell, cancel, "close all"), except in an
+  emergency (below): the next run halts on the reconciliation mismatch until it is resolved;
+- no deposits or withdrawals while orders are open (in practice: tell Jeff first, and Claude picks the moment;
+  the circuit breaker nets cash flows out, but an unexplained one halts);
+- no margin, options, shorting or crypto, and no change to the margin / shorting / fractional settings (the
+  account check halts every run);
+- don't revoke, rotate or regenerate the API key without telling Jeff first;
+- close positions himself **only in an emergency** (Jeff and Claude unreachable, or GitHub down), then tell Jeff.
+
+**The gate before step 5: the rehearsal** (on the Mac, paper key, no real money; Claude runs it):
 
     PYTHONPATH=src .venv/bin/python -m alpha_bot.execution.live_rehearsal --paper-slot slot8 --cap <amount>
 
 It builds a scratch copy of the armed state outside the repository, runs every lock (incl. L5 via the play-money
 block), the live engine in dry run on a fresh $<amount> cash-only account (slot8's paper key for clock, calendar,
 assets and prices; nothing can be sent), the live monitor and its shadow test, and writes `rehearsal.json`. Exit 0 =
-locks ok, engine ok/noop, monitor ran. Any failure = no step 4.
+locks ok, engine ok/noop, monitor ran. Any failure = no step 5. **Required evidence**, written by Claude into
+ISSUES.md → Decisions before step 5, one line, exactly:
 
-**Automatic after step 4, in order:**
+    - <YYYY-MM-DD>: **LIVE REHEARSAL**: exit 0; slot8; cap $<amount>; last-green <40-hex sha>; rehearsal.json read.
+
+The date is the rehearsal's own day and the sha is `git rev-parse last-green` at that moment. If `last-green` moves
+before step 5, re-run the rehearsal and write a new line: the switch-on runs the code the rehearsal ran.
+
+**Also before step 5: exercise the live cash policy against a real broker** (final audit M4, 2026-12-28; not built,
+needs a paper key, so Jeff's). The live engine's post-open leftover-cash top-up (`INVEST_LEFTOVER`, `…-bq` orders,
+the 1% target vs ~2.46% morning buffer) has run only on `FakeBroker` and in dry runs: paper slots don't use it and the
+rehearsal can't send. The safest real exercise is an **execute-mode rehearsal on a dedicated paper account**: the
+account holder's own Alpaca login comes with paper accounts; one is reset to the play amount ($500–$1,000, cash
+only), its paper key is stored like the others, and `LiveModeEngine` runs against it with `execute=True` for at
+least 3 sessions (the bootstrap morning, its post-open pass + top-up, and a re-run), every order pinned to that
+paper account number. Effect on every existing slot's record: none. Rejected: turning the live cash policy on for a
+running paper slot (slot2 is the SB-3 flagship, whose own fills are its G3 evidence, and its 5% collar would mean a
+~5.7% morning buffer; slots 3 and 6 trade whole shares at the auction, not the live fractional path, and the paper
+shadow simulator doesn't model the top-up, so their tracking checks would alert on a running slot); the exam slots
+1, 5, 8 and 9 are never touched. Pass = every `-bq` leg accepted and filled or expired cleanly, reconciliation
+clean the next morning, cash after the top-up within 1.0-1.5% of equity.
+
+**Timing of the switch-on (the first trade is the next morning):**
+
+- Every `live-trade` run, a dry run too, needs `LIVE_ENABLED = yes` (lock L1), and once it is set the dispatchers
+  add a live dispatch to every morning and post-open phase. So the day −1 dry run happens on the switch-on day,
+  **after 09:25 ET**, when that day's morning window (06:00–09:25 ET) is closed: the dry run plans for the next
+  session and nothing can trade until the next morning. Set before 09:25 on a trading day, the same morning's
+  dispatch would trade at once.
+- The **first execute run is a bootstrap**: no live trade exists yet, so it enters the current target in the first
+  morning window after `LIVE_ENABLED = yes`, whatever slot8's rebalance calendar (it does **not** wait for the
+  next slot8 rebalance day).
+
+**Automatic after step 5, in order:**
 
 1. The dispatchers (cloud routine + Mac fallback, `ops/fallback.py`) see config/live.json and add a `live-trade.yml`
    dispatch to each morning and post-open phase; the backup crons are 12:55 and 14:50 UTC.
-2. Day −1: Claude dispatches `live-trade` with execute=false (a live dry run on the real account, every lock
-   applies) and compares its plan with slot8's for the same day (Part G G7).
-3. Day 0, the next slot8 rebalance day: the morning run enters the target with collared `L-` orders; the post-open
-   pass buys what the never-borrow clip held back.
+2. Switch-on day, after 09:25 ET: Claude dispatches `live-trade` with execute=false (a live dry run on the real
+   account, every lock applies) and compares its plan with slot8's for the next session (Part G G7).
+3. Next trading morning (day 0): the bootstrap enters the target with collared `L-` orders (whole shares
+   pre-open); the post-open pass buys the fractional remainders, then the top-up invests the leftover cash.
 4. Every evening the monitor's `live` job checks the account and writes its health, alerts and any hold flag to
    `live-reports`; the next morning's run obeys a flag. The combined health and the Friday digest get a live section.
-5. To stop: `ALPHA_BOT_KILL_SWITCH` = `halt` (keep) or `flatten` (sell), or `LIVE_ENABLED` = `no` (Part A).
+5. To stop, always in this order (Part E, "Emergency procedure"): `ALPHA_BOT_KILL_SWITCH` = `halt` (keep) or
+   `flatten` (sell) → dispatch `live-trade` with **execute = true** (cancels today's resting orders; under `flatten`
+   it sells) → only then, to keep live off, `LIVE_ENABLED` = `no` (it skips every job, the cancelling run too).
 
 **Small-account check for core at this size** (GO_LIVE_PLAN row T4g, 2026-12-27)
 
@@ -523,8 +590,8 @@ but these checks still say what core would do at that size.
 |---|---|---|
 | Day −14 | Hook 8 merged with the **buying-power clip** (Part D.4) and the account-config check; its drills pass on `FakeBroker` with a no-borrow buying-power model. | not merged → no go-live |
 | Day −7 | Read-only live connection check (account, positions, clock, **`/v2/account/configurations`**: `max_margin_multiplier = "1"`, `no_shorting = true`, `fractional_trading = true`). `scripts/liquidity_probe.py` re-run; every leg of the chosen strategy is `fractionable` and passes P6 at the R1 amount. No orders. | any error or config mismatch → fix before go-live |
-| Day −1 | Live **dry run**: full plan on the live account, compared with the paper slot's plan for the same day; check that no planned buy reserves more than the buying power at its limit price. | plans differ beyond rounding → bug |
-| Day 0 | First executed run on the next rebalance day of the chosen strategy (not a forced bootstrap on a random day: bootstrap enters the current target at the next open with collared orders). Entering from 100% cash, the clip fix buys ≈ 98% on day 0 and the rest on the repair run. | — |
+| Day −1 | The switch-on day: `LIVE_ENABLED=yes` after 09:25 ET (the morning window 06:00–09:25 ET is closed), then the live **dry run**: full plan on the live account for the next session, compared with the paper slot's plan for the same day; check that no planned buy reserves more than the buying power at its limit price. | plans differ beyond rounding → `halt` before the next morning |
+| Day 0 | The next trading morning: the first executed run is a **bootstrap** (no live trade exists yet), entering the current target in the first morning window after `LIVE_ENABLED=yes` with collared orders, whatever the strategy's rebalance calendar (it does not wait for a rebalance day). Whole shares pre-open, then the post-open pass buys the fractional remainders and the top-up invests the leftover cash. | — |
 | Days 1–30 | Paper slot keeps running the same strategy. Daily: live vs simulator (`small_account` model in the live account mode: no-borrow + clip, collar, 2027 TAF; the engine's own shadow simulator replays the live decisions with the live trade day since 2026-12-28, `shadow.simulate_equity(live=True)`: whole shares at the open, post-open fractions, the leftover-cash top-up to the 1% target, so the comparison carries no cash-policy gap) vs paper (fills, fees, positions, equity, buying-power clips). The monitor runs for live too; its weekly digest gets a live section. | reconciliation halt not self-healed within 2 runs → `halt`, Claude fixes; live-vs-sim cumulative gap beyond ±0.50% or a fill worse than 25 bps → investigate before the next rebalance; fees > 2× model → investigate; a clipped buy not completed within 2 runs → bug; Part D demotion rules D1–D5 apply from day 1 |
 | Day 30 | Written review in ISSUES.md: tracking, slippage per leg vs the per-symbol model, fees, clips and repairs, every alert and its fix; ladder criteria P2–P5 so far. | — |
 | Month 3 | First promotion review (P1–P8, Part D ladder). Claude proposes R2 only if every criterion passes; Jeff decides. | any P fails → stay at R1 for another 3 months |
