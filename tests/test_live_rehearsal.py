@@ -77,4 +77,5 @@ def test_scratch_repo_never_inside_the_repository_and_the_lock_env_holds_no_real
     repo, doc = LR.scratch_repo(tmp_path / "s", "slot1", 1000.0, date(2027, 1, 5),
                                 slots_file(tmp_path, strategy="core_portfolio"))
     assert doc["play_money"] == {"book": "core", "max_amount": 1000.0, "approval_date": "2027-01-05"}
-    assert "PLAY MONEY ACCOUNT APPROVED (Jeff)**: book core; max amount $1,000; go." in (repo / "ISSUES.md").read_text()
+    assert ("PLAY MONEY ACCOUNT APPROVED (Jeff)**: book core; max amount $1,000; account holder consent: yes; go."
+            in (repo / "ISSUES.md").read_text())

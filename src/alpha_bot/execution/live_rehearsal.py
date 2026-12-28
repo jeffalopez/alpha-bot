@@ -133,7 +133,8 @@ def scratch_repo(out: Path, slot_name: str, cap: float, today: date, slots_file:
              f"{slot.strategy}; cash-only: yes; co-owner consent: not applicable; go."]
     if book in ("b1", "core", "spy"):
         doc["play_money"] = {"book": book, "max_amount": cap, "approval_date": str(today)}
-        lines.append(f"- {today}: **PLAY MONEY ACCOUNT APPROVED (Jeff)**: book {book}; max amount ${amount}; go.")
+        lines.append(f"- {today}: **PLAY MONEY ACCOUNT APPROVED (Jeff)**: book {book}; max amount ${amount}; "
+                     "account holder consent: yes; go.")
     (repo / "config" / "live.json").write_text(json.dumps(doc, indent=1))
     (repo / "ISSUES.md").write_text("# Rehearsal scratch copy\n\n## 📌 Decisions made\n\n" + "\n".join(lines)
                                     + "\n\n## 📋 Backlog\n")

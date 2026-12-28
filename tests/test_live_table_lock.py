@@ -25,8 +25,8 @@ def approval(amount="1,000", account="taxable", strategy="core_portfolio", d=APP
             "cash-only: yes; co-owner consent: not applicable; go.")
 
 
-def play(book="core", amount="1,000", d=APPROVED) -> str:
-    return f"- {d}: **PLAY MONEY ACCOUNT APPROVED (Jeff)**: book {book}; max amount ${amount}; go."
+def play(book="core", amount="1,000", d=APPROVED, consent="account holder consent: yes; ") -> str:
+    return f"- {d}: **PLAY MONEY ACCOUNT APPROVED (Jeff)**: book {book}; max amount ${amount}; {consent}go."
 
 
 def arm(root: Path, *, strategy="core_portfolio", cap=1000, play_money=None, lines=(), evidence=None) -> Path:
@@ -67,6 +67,8 @@ def test_play_money_exception_with_its_approval_line_passes(tmp_path):
 
 @pytest.mark.parametrize("lines, why", [
     ((), "no PLAY MONEY approval line"),
+    ((play(consent=""),), "account holder consent: yes"),               # final audit: the holder's consent
+    ((play(consent="account holder consent: no; "),), "no PLAY MONEY approval line"),
     ((play(amount="750"),), "do not say"),
     ((play(book="b1"),), "do not say"),
     ((play(), play(book="spy")), "do not say"),                          # conflicting lines the same day

@@ -31,7 +31,11 @@ pass, each set by a different action, or the run refuses:
   ``capital_cap`` ≤ N, the book = the configured strategy) AND ISSUES.md Decisions (or docs/history) holds the
   matching line, not revoked (``PLAY_RE``)::
 
-      - <date>: **PLAY MONEY ACCOUNT APPROVED (Jeff)**: book <b1|core|spy>; max amount $<N>; go.
+      - <date>: **PLAY MONEY ACCOUNT APPROVED (Jeff)**: book <b1|core|spy>; max amount $<N>;
+        account holder consent: yes; go.
+
+  ``account holder consent: yes`` (final audit, 2026-12-28) = the account holder's WRITTEN consent to this bot trading
+  the account by API key, on file before the line is written (an older line without it no longer matches).
 
   Without that block the table governs; with it, the table is reported (not enforced) and every other lock applies.
 - Not a research process (``ALPHA_BOT_RESEARCH_ONLY`` unset).
@@ -65,7 +69,8 @@ APPROVAL_RE = re.compile(
     r" co-owner consent: (?P<consent>yes|not applicable); go\.\s*$")
 PLAY_RE = re.compile(
     r"^- (?P<date>\d{4}-\d{2}-\d{2}): \*\*PLAY MONEY ACCOUNT APPROVED \(Jeff\)\*\*:"
-    r" book (?P<book>[a-z0-9_]+); max amount \$(?P<amount>\d[\d,]*(?:\.\d{1,2})?); go\.\s*$")
+    r" book (?P<book>[a-z0-9_]+); max amount \$(?P<amount>\d[\d,]*(?:\.\d{1,2})?);"
+    r" account holder consent: yes; go\.\s*$")
 PLAY_BOOKS = ("b1", "core", "spy")       # unlevered only: a levered book is never the first live book
 PLAY_MONEY_MAX = 5_000.0                 # a "play money" account is small by definition; above it the table governs
 EVIDENCE_PATH = Path("reports/golive/plan_evidence.json")   # = ops/golive_plan.EVIDENCE_PATH
@@ -362,7 +367,8 @@ def table_problem(f: LiveFile, repo: Path, today: date, issues_text: str,
         hits = [x for x in play_lines(issues_text, history_texts) if x["date"] == pm.approval_date]
         ok = [x for x in hits if x["book"] == pm.book and math.isclose(x["amount"], pm.max_amount, abs_tol=0.005)]
         if not hits:
-            return f"play_money: no PLAY MONEY approval line dated {pm.approval_date} in ISSUES.md Decisions", table
+            return (f"play_money: no PLAY MONEY approval line dated {pm.approval_date} in ISSUES.md Decisions (it ends "
+                    f"'; account holder consent: yes; go.')"), table
         if not ok or len({(x["book"], x["amount"]) for x in hits}) > 1:
             return (f"play_money: the approval line(s) dated {pm.approval_date} do not say book {pm.book}, max amount "
                     f"${pm.max_amount:,.2f}"), table
