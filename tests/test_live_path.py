@@ -1016,16 +1016,19 @@ def test_monitor_live_job_runs_only_the_release_on_real_runs():
 
 def test_monitor_live_job_refuses_an_unverified_release():
     """Final audit L3 (2026-12-28): the `live` job (it writes live-reports) refuses an empty ref or an unverified
-    resolver source before its code checkout, exactly as live-trade.yml's gate does (audit N6)."""
+    resolver source right after the release checkout, before any project code runs, exactly as live-trade.yml's gate
+    does (audit N6)."""
     import subprocess
 
     live = yaml.safe_load((REPO / ".github" / "workflows" / "monitor.yml").read_text())["jobs"]["live"]
     steps = live["steps"]
     i = next(k for k, s in enumerate(steps) if s.get("id") == "release")
-    chk = steps[i + 1]
+    assert str(steps[i + 1].get("uses", "")).startswith("actions/checkout")      # the release checkout
+    chk = steps[i + 2]
     assert "if" not in chk                                  # always runs (a skipped check would pass)
     assert chk["env"] == {"REF": "${{ steps.release.outputs.ref }}", "SOURCE": "${{ steps.release.outputs.source }}"}
-    assert str(steps[i + 2].get("uses", "")).startswith("actions/checkout")      # before the code checkout
+    assert "python" not in chk["run"] and "pip" not in chk["run"]
+    assert not any("python -m" in s.get("run", "") or "setup-python" in s.get("uses", "") for s in steps[:i + 2])
     for ref, source, refused in (("abc", "last-green", False), ("abc", "newest-record", False),
                                  ("abc", "main-fallback", True), ("last-green", "unresolved", True),
                                  ("abc", "manual", True), ("abc", "", True), ("", "last-green", True)):

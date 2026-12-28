@@ -39,7 +39,8 @@ TODAY = date(2026, 10, 27)
 LINE = ("- 2026-10-20: **LIVE TRADING APPROVED (Jeff)**: amount $1,000; account roth_ira; strategy buy_and_hold; "
         "cash-only: yes; co-owner consent: not applicable; go.")
 
-PLAY = "- 2026-10-20: **PLAY MONEY ACCOUNT APPROVED (Jeff)**: book spy; max amount $1,000; go."
+PLAY = ("- 2026-10-20: **PLAY MONEY ACCOUNT APPROVED (Jeff)**: book spy; max amount $1,000; "
+        "account holder consent: yes; go.")
 
 
 def _repo() -> Path:
