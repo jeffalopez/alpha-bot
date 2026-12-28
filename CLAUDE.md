@@ -160,6 +160,8 @@ Add items that need Jeff's input to *Needs Jeff* in ISSUES.md, then ask him.
 - **Decision journal** (Jeff, 2026-12-15: learn from mistakes and wins): big calls go in `research/decisions.md`
   *before* the outcome is known, with a checkable expectation and a review date. The weekly review grades each due
   entry on outcome and process separately. A flawed process adds a lesson there.
+- **Monthly resilience drill** (lesson L5): the weekly review on the first weekend of each month runs
+  `scripts/resilience_drill.py` (read-only; plan: docs/GO_LIVE_PLAN.md) and reports any FAIL as a bug to fix.
 - Small, focused commits in Conventional Commit style (`feat:`, `fix:`, `docs:`,
   `test:`, `chore:`).
 - Strategy logic must be deterministic and testable without network access. Inject data

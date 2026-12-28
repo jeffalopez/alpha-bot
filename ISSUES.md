@@ -214,10 +214,8 @@ his terms are recorded in Decisions 2026-11-19 (start $1k, add by proof, leverag
   forward result is seen. Top ones: ≥ 3 executed rebalances applied to all candidates (§8.1 names B1); A2 read at the
   window end; A4 fails a fill without an official open; A5/A6 "explained" = order id / `slotN date` in ISSUES.md or
   docs/history; B4 day-0 close may be the peak.
-- [ ] **Live monitor: wire it into monitor.yml before the live account is funded.** `monitor/live.py` +
-      `monitor/live_shadow.py` exist (12-27); the workflow step (fetch `live-reports`, run, push; combined job gets
-      `--live-root`) is written out in GO_LIVE.md Part H. A no-op until `config/live.json` exists, so it waits for
-      go-live; also record the broker's actual fee charges so the "fees > 2× model" rule can fire.
+- [ ] **Live fees:** record the broker's actual fee charges so the live monitor's "fees > 2× model" rule can fire
+      (the live monitor itself is wired into monitor.yml since 12-28).
 
 ### Ops, monitoring and workflows
 
