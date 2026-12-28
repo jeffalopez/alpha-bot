@@ -342,3 +342,107 @@ def test_a_postopen_fill_far_from_its_reference_still_needs_an_explanation(tmp_p
     assert r["is_vs_fill_ref_bps"] == pytest.approx(50.0) and r["needs_explanation"]    # only ~10 bps vs the open
     md = (tmp_path / tm.EXPLAIN_NAME).read_text()
     assert "| vs open (bps) | vs fill-time ref (bps) |" in md and "| 9.96 | 50.0 |" in md
+
+
+# ====================================================================== wide IEX quotes (2026-12-28)
+def _po_rec(cid: str, bid: float, ask: float, **kw) -> dict:
+    return {"slot": "slot6", "fill_date": "2026-12-02", "submitted": True, "symbol": cid.split("-")[-2],
+            "side": "buy" if cid.endswith(("-bp", "-bq")) else "sell", "phase": "postopen",
+            "client_order_id": cid, **tm.quote_fields(bid, ask, None, None), **kw}
+
+
+def _fill(px: float, q: float = 10) -> dict:
+    return {"status": "filled", "qty": q, "filled_qty": q, "filled_avg_price": px}
+
+
+def test_the_reference_thresholds_match_the_post_open_pass():
+    from alpha_bot.execution import live
+
+    assert tm.MID_REF_MAX_SPREAD_BPS == pytest.approx(live.SPREAD_GUARD * 1e4)
+    assert tm.GUARD_CAP == pytest.approx(live.SPREAD_GUARD_CAP)
+
+
+def test_a_wide_iex_quote_is_no_fill_time_reference(tmp_path):
+    """IEX quotes wider than 50 bps are usually one side at the NBBO and the other far off (2026-11/12: fills at -1 / 0
+    / +1 half IEX spreads from the mid). Their mid is no reference: the last trade if the pass read one, else none
+    (the row is reported, not judged on the mid); at exactly 50 bps the mid is still used."""
+    recs = [_po_rec("ab-20261202-s6-h-AAA-bp", 95.0, 105.0),                       # 1000 bps wide, no trade
+            _po_rec("ab-20261202-s6-h-BBB-bp", 95.0, 105.0, quote_last=101.0),     # wide, the pass read a trade
+            _po_rec("ab-20261202-s6-h-CCC-sp", 99.75, 100.25),                     # exactly 50 bps: mid
+            _po_rec("ab-20261202-s6-h-DDD-bp", 95.0, 105.0)]                       # wide, paid 1% over the IEX ask
+    tm.record_submissions(tmp_path, recs)
+    fills = {"ab-20261202-s6-h-AAA-bp": _fill(104.9), "ab-20261202-s6-h-BBB-bp": _fill(101.1),
+             "ab-20261202-s6-h-CCC-sp": _fill(99.99), "ab-20261202-s6-h-DDD-bp": _fill(106.05)}
+    tm.finalize(tmp_path, fills, {"2026-12-02": {}}, "monitor", date(2026, 12, 9))
+    rows = {r["symbol"]: r for r in tm.read_rows(tmp_path)}
+    a, b, c, d = rows["AAA"], rows["BBB"], rows["CCC"], rows["DDD"]
+    assert a["fill_ref_kind"] == tm.FILL_REF_WIDE and a["is_vs_fill_ref_bps"] is None and a["fill_ref_price"] is None
+    assert a["is_vs_mid_bps"] == pytest.approx(490.0)            # still reported vs the IEX mid...
+    assert not a["needs_explanation"]                             # ...but inside the displayed ask: not flagged
+    assert b["fill_ref_kind"] == tm.FILL_REF_LAST and b["is_vs_fill_ref_bps"] == pytest.approx(9.9, abs=0.01)
+    assert c["fill_ref_kind"] == tm.FILL_REF_MID and c["is_vs_fill_ref_bps"] == pytest.approx(1.0, abs=0.01)
+    assert d["fill_ref_kind"] == tm.FILL_REF_WIDE and d["needs_explanation"]   # 100 bps beyond the IEX ask
+    po = tm.summary(list(rows.values()))["postopen"]
+    assert po["unjudged_wide_quote"] == 2
+    judged = 10 * (101.1 + 99.99)
+    assert po["fill_ref_coverage"] == pytest.approx(judged / (judged + 10 * (104.9 + 106.05)), abs=1e-4)
+    assert po["shortfall_vs_fill_ref_bps"] == pytest.approx((9.901 * 1011 + 1.0 * 999.9) / judged, abs=0.01)
+    week = "\n".join(tm.weekly_section(tmp_path, date(2026, 12, 2), date(2026, 12, 2)))
+    assert "2 fill(s) had only an IEX quote too wide to price" in week
+    refs = tm.fill_refs(tmp_path)
+    assert refs["ab-20261202-s6-h-AAA-bp"] == (None, tm.FILL_REF_WIDE)
+    assert "DDD" in (tmp_path / tm.EXPLAIN_NAME).read_text() and "AAA" not in (tmp_path / tm.EXPLAIN_NAME).read_text()
+
+
+def test_submission_records_keep_the_last_trade_time():
+    o = type("O", (), {"symbol": "AAA", "side": "buy", "leg": "p", "time_in_force": "day", "qty": 1})()
+    r = tm.submission_record(slot="s", strategy="s", cid="c-AAA-bp", fill_date="2026-12-02", decision_date="d",
+                             decided_at=None, decision_price=1.0,
+                             quote={"last": 2.5, "last_ts": "2026-12-02T15:00:01Z"},
+                             submit_ts=None, ack_ts=None, submit_status="submitted", planned_qty=1, resize_reason=[],
+                             policy=None, phase="postopen", order=o, spec=None)
+    assert r["quote_last"] == 2.5 and r["quote_last_ts"] == "2026-12-02T15:00:01.000+00:00"
+
+
+def test_records_from_before_quote_last_recover_the_guards_last_trade_from_the_pass_report(tmp_path):
+    """Before 2026-12-27 a guard_last order didn't record the last trade it priced off; its pass report's guard limits
+    (last x (1 +/- 0.25%), tick-rounded) give it back within a tick. A top-up (-bq) order never borrows it."""
+    import json
+
+    from alpha_bot.execution.live import spread_guard
+    from alpha_bot.execution.orders_policy import Side
+
+    q = {"quote_bid": 95.0, "quote_ask": 105.0, "quote_ts": "2026-12-02T15:00:00Z", "last": 100.37,
+         "last_ts": "2026-12-02T15:00:00Z"}
+    g, ref = spread_guard(q)
+    assert ref == "guard_last"
+    (tmp_path / "2026-12-02.postopen.json").write_text(json.dumps({"postopen": {"round": 1}, "postopen_prices": {
+        "AAA": {"guard_buy": g[Side.BUY], "guard_sell": g[Side.SELL], "price_ref": "guard_last"},
+        "BBB": {"guard_buy": None, "guard_sell": None, "price_ref": "wide_no_trade"}}}))
+    assert tm.guard_refs(tmp_path)[("2026-12-02", "AAA")] == pytest.approx(100.37, abs=0.01)
+    recs = [_po_rec("ab-20261202-s6-h-AAA-bp", 95.0, 105.0, price_ref="guard_last"),
+            _po_rec("ab-20261202-s6-h-AAA-bq", 95.0, 105.0, price_ref="guard_last"),
+            _po_rec("ab-20261202-s6-h-BBB-bp", 95.0, 105.0, price_ref="wide_no_trade")]
+    tm.record_submissions(tmp_path, recs)
+    refs = tm.fill_refs(tmp_path)
+    assert refs["ab-20261202-s6-h-AAA-bp"][1] == tm.FILL_REF_LAST
+    assert refs["ab-20261202-s6-h-AAA-bp"][0] == pytest.approx(100.37, abs=0.01)
+    assert refs["ab-20261202-s6-h-AAA-bq"] == (None, tm.FILL_REF_WIDE)
+    assert refs["ab-20261202-s6-h-BBB-bp"] == (None, tm.FILL_REF_WIDE)
+    # an execution.csv row written before the fill_ref columns existed gets the same reference on read
+    tm.finalize(tmp_path, {r["client_order_id"]: _fill(100.5) for r in recs}, {"2026-12-02": {}}, "monitor",
+                date(2026, 12, 9))
+    p = tmp_path / tm.CSV_NAME
+    import csv
+    with p.open(newline="") as fh:
+        old = [{k: v for k, v in r.items() if not k.startswith(("fill_ref", "is_vs_fill_ref"))}
+               for r in csv.DictReader(fh)]
+    with p.open("w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=[c for c in tm.COLUMNS if not c.startswith(("fill_ref", "is_vs_fill_ref"))])
+        w.writeheader()
+        w.writerows(old)
+    rows = {r["client_order_id"][-6:]: r for r in tm.read_rows(tmp_path)}
+    assert rows["AAA-bp"]["fill_ref_kind"] == tm.FILL_REF_LAST
+    assert rows["AAA-bp"]["is_vs_fill_ref_bps"] == pytest.approx(12.95, abs=1.5)
+    assert rows["AAA-bq"]["fill_ref_kind"] == tm.FILL_REF_WIDE and rows["AAA-bq"]["is_vs_fill_ref_bps"] is None
+    assert rows["BBB-bp"]["fill_ref_kind"] == tm.FILL_REF_WIDE

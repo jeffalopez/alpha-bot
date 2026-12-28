@@ -65,7 +65,9 @@ COLUMNS = [
     # auction (639 of 661 whole-share OPG orders expired) and fills ~14+ min late in the post-open pass, so "vs the
     # official open" mixes paper TIMING with real price shortfall. `fill_ref_kind`: official_open (an opening
     # order: it trades at the open) | postopen_mid (the pass's quote mid at submission, ~09:45 ET) | postopen_last
-    # (its last trade, when the quote gave no usable mid). Pure execution quality; paper alerts judge this one.
+    # (its last trade, when the quote gave no usable mid or one wider than `MID_REF_MAX_SPREAD_BPS`) |
+    # postopen_wide_quote (an IEX quote too wide for its mid to mean anything and no last trade: no reference, the
+    # row is not judged on it). Pure execution quality; paper alerts judge this one.
     "fill_ref_price", "fill_ref_kind", "is_vs_fill_ref_bps",
 ]
 PAPER_AUCTION_EXPIRY = "paper_auction_expiry"
@@ -84,22 +86,40 @@ def paper_artifact(tif: Any, status: Any, qty: Any, filled_qty: Any) -> str:
     return ""
 POSTOPEN = "postopen"            # the post-open pass's day limits (~09:45 ET, execution/postopen.py)
 FILL_REF_OPEN, FILL_REF_MID, FILL_REF_LAST = "official_open", "postopen_mid", "postopen_last"
+FILL_REF_WIDE = "postopen_wide_quote"
+# The pass's quotes are IEX-only (free data plan). An IEX quote wider than this is usually one side near the
+# consolidated NBBO and the other far away, so its mid is not the market's mid: 2026-11-02..12-24, post-open fills
+# under wider IEX quotes sat at -1 / 0 / +1 half IEX spreads from that mid (trimodal), giving ±300-800 bp "costs"
+# per fill that drove slot2 +14.5 / slot3 +19.3 / slot6 -11.9 bp; against the last trade the same fills cost +6 to
+# +9 bp (research/topics/execution-postopen-cost-2026-12.md). Equal to live.SPREAD_GUARD (the pass itself stops
+# pricing off such a mid there; a test pins the two together).
+MID_REF_MAX_SPREAD_BPS = 50.0
+GUARD_CAP = 0.0025               # = live.SPREAD_GUARD_CAP: the guard limit's distance from its last trade
 
 
 def fill_ref(rec: dict[str, Any], official_open: Any = None) -> tuple[float | None, str | None]:
     """(price, kind) of an order's fill-time reference (the `fill_ref_*` columns): the official open for an
-    opening (pre-open) order; for a post-open order the pass's own quote mid at submission, else the last trade it
-    read (``quote_last``; also when the pass itself priced off it, ``price_ref`` last / guard_last). No new data:
-    both were read by the run that sent the order. (None, None) if unknown."""
+    opening (pre-open) order; for a post-open order the pass's own quote mid at submission when that (IEX) quote is
+    at most `MID_REF_MAX_SPREAD_BPS` wide, else the last trade it read (``quote_last``; also when the pass itself
+    priced off it, ``price_ref`` last / guard_last). A wider quote with no last trade: (None, `FILL_REF_WIDE`), no
+    reference (its mid is not the market's). No new data: all were read by the run that sent the order. (None,
+    None) if unknown."""
     if phase_of(rec) != POSTOPEN:
         op = _num(official_open)
         return (op, FILL_REF_OPEN) if op and op > 0 else (None, None)
     mid, last = _num(rec.get("quote_mid")), _num(rec.get("quote_last"))
-    if last and last > 0 and str(rec.get("price_ref") or "") in ("last", "guard_last"):
+    has_last = bool(last and last > 0)
+    if has_last and str(rec.get("price_ref") or "") in ("last", "guard_last"):
         return last, FILL_REF_LAST          # the pass priced off the last trade (no mid / a too-wide spread)
     if mid and mid > 0:
-        return mid, FILL_REF_MID
-    return (last, FILL_REF_LAST) if last and last > 0 else (None, None)
+        sp = _num(rec.get("spread_bps"))
+        if sp is None:
+            b, a = _num(rec.get("quote_bid")), _num(rec.get("quote_ask"))
+            sp = (a - b) / mid * 1e4 if b is not None and a is not None else None
+        if sp is None or sp <= MID_REF_MAX_SPREAD_BPS + 1e-9:
+            return mid, FILL_REF_MID
+        return (last, FILL_REF_LAST) if has_last else (None, FILL_REF_WIDE)
+    return (last, FILL_REF_LAST) if has_last else (None, None)
 
 
 def phase_of(rec: dict[str, Any]) -> str:
@@ -160,8 +180,52 @@ def quote_fields(bid: Any, ask: Any, quote_ts: Any, at: Any) -> dict[str, Any]:
 
 def fill_refs(report_dir: Path | str) -> dict[str, tuple[float | None, str | None]]:
     """client order id → `fill_ref` of every post-open submission record in execution.json (read-only)."""
-    return {cid: fill_ref(r) for cid, r in load(report_dir)["orders"].items()
-            if isinstance(r, dict) and phase_of({"client_order_id": cid, **r}) == POSTOPEN}
+    out, g = {}, None
+    for cid, r in load(report_dir)["orders"].items():
+        if isinstance(r, dict) and phase_of({"client_order_id": cid, **r}) == POSTOPEN:
+            if _needs_guard_ref({"client_order_id": cid, **r}):
+                g = guard_refs(report_dir) if g is None else g
+                r = with_guard_ref({"client_order_id": cid, **r}, g)
+            out[cid] = fill_ref(r)
+    return out
+
+
+def guard_refs(report_dir: Path | str) -> dict[tuple[str, str], float]:
+    """(fill date, symbol) → the last trade a post-open FIRST pass priced off under a too-wide IEX quote (``price_ref``
+    guard_last), recovered from that pass's report (``<fill date>.postopen.json`` → ``postopen_prices``): guard_buy =
+    ref × (1 + `GUARD_CAP`) rounded down to the tick, guard_sell = ref × (1 − cap) rounded up, ref = the trade clamped
+    to the quote; the mean of the two inversions is within a tick of it. For records written before ``quote_last``
+    was recorded (2026-12-27). Read-only; never raises."""
+    out: dict[tuple[str, str], float] = {}
+    try:
+        files = sorted(Path(report_dir).glob("*.postopen.json"))
+    except OSError:
+        return out
+    for f in files:
+        try:
+            d = json.loads(f.read_text())
+            if not isinstance(d, dict) or int((d.get("postopen") or {}).get("round") or 1) != 1:
+                continue
+            for sym, v in (d.get("postopen_prices") or {}).items():
+                gb, gs = _num((v or {}).get("guard_buy")), _num((v or {}).get("guard_sell"))
+                if gb and gs and gb > 0 and gs > 0:
+                    out[(f.name[:10], sym)] = round((gb / (1 + GUARD_CAP) + gs / (1 - GUARD_CAP)) / 2, 6)
+        except (OSError, ValueError, TypeError, AttributeError):
+            continue
+    return out
+
+
+def _needs_guard_ref(rec: dict[str, Any]) -> bool:
+    return (str(rec.get("price_ref") or "") == "guard_last" and not _num(rec.get("quote_last"))
+            and str(rec.get("client_order_id") or "").endswith(("-bp", "-sp")))
+
+
+def with_guard_ref(rec: dict[str, Any], refs: dict[tuple[str, str], float]) -> dict[str, Any]:
+    """`rec` with ``quote_last`` from `guard_refs` when it priced off a last trade it didn't record, else `rec`."""
+    if not _needs_guard_ref(rec):
+        return rec
+    px = refs.get((str(rec.get("fill_date") or ""), str(rec.get("symbol") or "")))
+    return {**rec, "quote_last": px} if px else rec
 
 
 # ---------------------------------------------------------------------------------------------- files
@@ -192,6 +256,7 @@ def read_rows(report_dir: Path | str) -> list[dict[str, Any]]:
         return []
     with p.open(newline="") as fh:
         rows = list(csv.DictReader(fh))
+    g: dict[tuple[str, str], float] | None = None
     for r in rows:
         for k in ("notional", "filled_qty", "submitted_qty", "is_vs_open_bps", "is_vs_mid_bps",
                   "is_vs_decision_bps", "spread_bps", "fill_price", "official_open", "fill_ref_price",
@@ -203,10 +268,16 @@ def read_rows(report_dir: Path | str) -> list[dict[str, Any]]:
             r[k] = _num(r.get(k))
         r["phase"] = phase_of(r)                     # rows written before the column existed: from the client id
         if r.get("is_vs_fill_ref_bps") is None and not r.get("fill_ref_kind"):   # rows written before 2026-12-27
-            px, kind = fill_ref(r, r.get("official_open"))
+            src = r
+            if _needs_guard_ref(r):
+                g = guard_refs(report_dir) if g is None else g
+                src = with_guard_ref(r, g)
+            px, kind = fill_ref(src, r.get("official_open"))
             if px is not None:
                 r.update(fill_ref_price=px, fill_ref_kind=kind,
                          is_vs_fill_ref_bps=bps(r.get("fill_price"), px, r.get("side") or "buy"))
+            elif kind:
+                r["fill_ref_kind"] = kind            # a too-wide IEX quote: no reference (not judged on its mid)
     return rows
 
 
@@ -283,7 +354,8 @@ def submission_record(*, slot: str | None, strategy: str, cid: str, order, spec,
         **quote_fields(q.get("bid", q.get("quote_bid")), q.get("ask", q.get("quote_ask")),
                        q.get("ts", q.get("quote_ts")), submit_ts or decided_at),
         "phase": phase, "final": False, "price_ref": q.get("price_ref"),
-        **({"quote_last": _num(q.get("last"))} if _num(q.get("last")) else {}),
+        **({"quote_last": _num(q.get("last")), "quote_last_ts": iso(q.get("last_ts"))} if _num(q.get("last"))
+           else {}),
     }
 
 
@@ -317,6 +389,10 @@ def build_row(rec: dict[str, Any], fill: dict[str, Any] | None, official_open: f
     ref_px, ref_kind = fill_ref(rec, official_open)
     vs_ref = bps(px, ref_px, side)
     judge = (vs_ref if vs_ref is not None else vs_mid) if post else vs_open
+    if post and ref_kind == FILL_REF_WIDE:
+        # no reference: judged on the one sure bound, the displayed IEX far touch (the NBBO's is at least as good),
+        # so a fill more than A5 beyond the ask a buy could see (bid for a sell) still needs an explanation
+        judge = bps(px, rec.get("quote_ask") if side == "buy" else rec.get("quote_bid"), side)
     return {
         **{k: rec.get(k) for k in COLUMNS if k in rec},
         "filled_qty": fq, "fill_ratio": round(fq / qty, 6) if qty else None, "fill_price": px,
@@ -396,6 +472,11 @@ def summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
              "notional": round(sum(r.get("notional") or 0.0 for r in p_fill), 2),
              "shortfall_vs_mid_bps": _wavg(p_fill, "is_vs_mid_bps"),
              "shortfall_vs_fill_ref_bps": _wavg(p_fill, "is_vs_fill_ref_bps"),
+             # share of the filled notional the fill-time reference covers (the rest: IEX quote too wide, no trade)
+             "fill_ref_coverage": (round(sum(r["notional"] for r in p_fill if r.get("is_vs_fill_ref_bps") is not None)
+                                         / sum(r.get("notional") or 0.0 for r in p_fill), 4)
+                                   if sum(r.get("notional") or 0.0 for r in p_fill) > 0 else None),
+             "unjudged_wide_quote": sum(r.get("fill_ref_kind") == FILL_REF_WIDE for r in p_fill),
              "shortfall_vs_open_bps": _wavg(p_fill, "is_vs_open_bps"),
              "needs_explanation": sum(bool(r.get("needs_explanation")) for r in post)}
     n_explain = sum(bool(r.get("needs_explanation")) for r in rows)
@@ -459,7 +540,8 @@ def write_explanations(report_dir: Path | str, explained: set[str] | None = None
             explained = set()
     L = ["# Fills that need a written explanation (G3 / forward exam A5)", "",
          f"Every fill worse than {A5_BPS:g} bps vs the official open (an opening order) or vs its fill-time "
-         "reference (a post-open order: the quote mid at submission) must be explained in writing: put its client "
+         "reference (a post-open order: the quote mid at submission, else the last trade; with only an IEX quote too "
+         "wide to price, its displayed far touch) must be explained in writing: put its client "
          "order id and the cause (not \"the strategy\") in ISSUES.md or docs/history/*.md. Generated by "
          "execution/telemetry.py; do not edit.", "",
          "| fill date | client order id | symbol | side | fill | official open | vs open (bps) | "
@@ -500,10 +582,13 @@ def weekly_section(report_dir: Path | str, start: date, end: date) -> list[str]:
              f"{pr(s['clip_rate'])}; fills needing an explanation: {s['needs_explanation']}"
              f"{' (see fill_explanations_needed.md)' if s['needs_explanation'] else ''}.")
     po = s.get("postopen") or {}
+    cov = po.get("fill_ref_coverage")
     if po.get("filled"):
         L.append(f"- Post-open pass (~09:45 ET): {po['filled']} fill(s), ${po.get('notional') or 0:,.0f}; vs the "
-                 f"fill-time reference (pure execution) {f(po.get('shortfall_vs_fill_ref_bps'))}, vs the official "
-                 f"open (what a live opening order would face; on paper mostly timing) "
+                 f"fill-time reference (pure execution) {f(po.get('shortfall_vs_fill_ref_bps'))}"
+                 + (f" (covers {po['fill_ref_coverage']:.0%} of it: {po.get('unjudged_wide_quote') or 0} fill(s) had "
+                    "only an IEX quote too wide to price)" if cov is not None and cov < 1.0 else "")
+                 + f", vs the official open (what a live opening order would face; on paper mostly timing) "
                  f"{f(po.get('shortfall_vs_open_bps'))}.")
     if s.get("paper_auction_expired"):
         L.append(f"- {s['paper_auction_expired']} auction order(s) (OPG/CLS) expired unfilled or part-filled on paper, "
