@@ -48,10 +48,10 @@ from typing import Any
 
 from alpha_bot.core.types import Side
 from alpha_bot.execution.live import SignalAdapter
-from alpha_bot.execution.live_mode import live_postopen_config, live_rebalance_config
+from alpha_bot.execution.live_mode import live_rebalance_config
 from alpha_bot.execution.orders_policy import OrderPolicy
 from alpha_bot.execution.rebalance import RebalanceConfig
-from alpha_bot.execution.shadow import plan_engine_legs, plan_postopen_legs
+from alpha_bot.execution.shadow import LiveSteps, live_steps_of, live_trade_day
 
 ENTRY_MAX_ERR = 0.010
 ENTRY_MAX_CASH = 0.020
@@ -64,15 +64,6 @@ RESULTS_PATH = "reports/live_readiness/small_account_fidelity.json"
 DEFAULT_POLICY = OrderPolicy("collar", 0.02, 3)     # slot8's (config/paper_slots.yml); the script passes the slot's
 
 
-@dataclass(frozen=True)
-class LiveSteps:
-    """The live engine's planner settings for one account: the morning's, the post-open pass's, the top-up's."""
-    morning: RebalanceConfig
-    postopen: RebalanceConfig
-    topup: RebalanceConfig
-    policy: OrderPolicy
-
-
 def live_steps(variant: str, capital: float, policy: OrderPolicy = DEFAULT_POLICY, min_notional: float | None = None,
                band: float = SignalAdapter.default_band) -> LiveSteps:
     """`LiveModeEngine`'s settings at `capital` (= its ``active_cap``): `live_rebalance_config` on the paper base
@@ -82,8 +73,7 @@ def live_steps(variant: str, capital: float, policy: OrderPolicy = DEFAULT_POLIC
     morning = live_rebalance_config(base, capital, policy)
     if min_notional is not None:
         morning = replace(morning, min_notional=float(min_notional))
-    return LiveSteps(morning, live_postopen_config(morning, topup=False), live_postopen_config(morning, topup=True),
-                     policy)
+    return live_steps_of(morning, policy)
 
 
 @dataclass(frozen=True)
@@ -150,15 +140,6 @@ def _good(x: Any) -> bool:
     return isinstance(x, int | float) and not isinstance(x, bool) and math.isfinite(x) and x > 0
 
 
-def _apply(orders, positions: dict[str, float], cash: float) -> float:
-    """Fill `orders` (PlannedOrder) at their sizing price."""
-    for o in orders:
-        q = o.qty if o.side is Side.BUY else -o.qty
-        positions[o.symbol] = positions.get(o.symbol, 0.0) + q
-        cash -= q * o.est_price
-    return cash
-
-
 @dataclass
 class _Day:
     orders: int = 0
@@ -168,33 +149,19 @@ class _Day:
 
 def _trade_day(targets: dict[str, float], positions: dict[str, float], cash: float, prices: dict[str, float],
                fractionable: dict[str, bool], steps: LiveSteps) -> tuple[float, _Day]:
-    """One live trade day (module doc): morning whole shares, the post-open pass (sells, then buys), the leftover-
-    cash top-up. Mutates `positions`; returns (cash, what happened)."""
-    out = _Day()
+    """One live trade day (module doc; `shadow.live_trade_day`, the two-step the other live simulators share),
+    every leg filled at its sizing price (the prior close). Mutates `positions`; returns (cash, what happened)."""
+    book = {"cash": cash}
 
-    def equity() -> float:
-        return cash + sum(q * prices[k] for k, q in positions.items() if k in prices)
+    def fill(o, _spec, _phase) -> bool:
+        q = o.qty if o.side is Side.BUY else -o.qty
+        positions[o.symbol] = positions.get(o.symbol, 0.0) + q
+        book["cash"] -= q * o.est_price
+        return True
 
-    m = plan_engine_legs(targets, positions, prices, equity(), cash, policy=steps.policy, rcfg=steps.morning,
-                         fractionable=fractionable, order_buying_power=cash)
-    out.skipped += m.plan.skipped
-    out.notes += m.plan.notes
-    morning = [o for o, _ in m.legs if o.leg != "f"]         # fractional remainders: left to the post-open pass
-    buys = sorted({o.symbol for o in m.plan.orders if o.side is Side.BUY})
-    sells = sorted({o.symbol for o in m.plan.orders if o.side is Side.SELL})
-    cash = _apply(morning, positions, cash)
-    out.orders += len(morning)
-    for rcfg, syms, sell_syms in ((steps.postopen, [], sells), (steps.postopen, buys, []), (steps.topup, buys, [])):
-        if not (syms or sell_syms):
-            continue
-        p = plan_postopen_legs(targets, positions, prices, equity(), cash, policy=steps.policy, rcfg=rcfg,
-                               symbols=syms, sell_symbols=sell_syms, fractionable=fractionable,
-                               order_buying_power=cash)
-        legs = [o for o, _ in p.legs]
-        out.notes += p.plan.notes
-        cash = _apply(legs, positions, cash)
-        out.orders += len(legs)
-    return cash, out
+    d = live_trade_day(targets, positions, prices, lambda: book["cash"], steps=steps, fractionable=fractionable,
+                       fill=fill)
+    return book["cash"], _Day(d.orders, list(d.morning.plan.skipped), d.notes)
 
 
 def _weights(positions: dict[str, float], cash: float, prices: dict[str, float]) -> dict[str, float]:

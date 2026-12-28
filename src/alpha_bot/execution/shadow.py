@@ -40,6 +40,7 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 
 import numpy as np
@@ -283,6 +284,79 @@ def clipped_symbols(clip: dict | None) -> list[str]:
     return sorted({r["symbol"] for r in (clip or {}).get("legs", []) if r["qty_after"] < r["qty_before"]})
 
 
+# ====================================================================== the LIVE account's trade day
+@dataclass(frozen=True)
+class LiveSteps:
+    """The live engine's planner settings for one account: the morning's, the post-open pass's, the top-up's."""
+    morning: RebalanceConfig
+    postopen: RebalanceConfig
+    topup: RebalanceConfig
+    policy: OrderPolicy
+
+
+def live_steps_of(morning: RebalanceConfig, policy: OrderPolicy) -> LiveSteps:
+    """`LiveSteps` from the live engine's morning settings (`live_mode.live_rebalance_config`'s output, which
+    `LiveModeEngine._rebalance_config` returns): the post-open pass and the top-up come from the engine's own
+    `live_mode.live_postopen_config` (imported lazily: live_mode imports this module). Never restated (lesson L9)."""
+    from alpha_bot.execution.live_mode import live_postopen_config
+    return LiveSteps(morning, live_postopen_config(morning, topup=False), live_postopen_config(morning, topup=True),
+                     policy)
+
+
+@dataclass
+class LiveDay:
+    """What one simulated live trade day did."""
+    morning: EngineLegs
+    orders: int = 0
+    unfilled: bool = False          # a leg did not fill (collar beyond the day's range)
+    clipped: bool = False           # buys still cut after the last buy pass: the next run's repair buys the rest
+    notes: list[str] = field(default_factory=list)
+
+
+Fill = Callable[[PlannedOrder, OrderSpec, str], bool]
+
+
+def live_trade_day(targets: dict[str, float], positions: dict[str, float], prices: dict[str, float],
+                   cash: Callable[[], float], *, steps: LiveSteps, fractionable: dict[str, bool] | None,
+                   fill: Fill) -> LiveDay:
+    """One trade day of the LIVE engine (`LiveModeEngine`), shared by the simulators that model the live account
+    (the shadow simulator in live mode, `backtest/small_account.py`'s G5 run, the small-account fidelity check):
+
+    1. morning (pre-open): `plan_engine_legs` with ``steps.morning`` (the collar-covering cash buffer) at the sizing
+       `prices` (the prior close); only the whole-share legs are sent (``PREMARKET_FRACTIONAL`` False, audit M2),
+       sells first; every fractional remainder is left to the post-open pass;
+    2. the post-open pass (``steps.postopen``) for the morning's symbols: its sells, then its buys re-planned from
+       the account after the sells (the engine waits for them, then re-reads the account);
+    3. the leftover-cash top-up (``steps.topup``: the target cash buffer, ``INVEST_LEFTOVER``) for the same buys.
+
+    `fill(order, spec, phase)` fills one leg (phase ``open`` / ``postopen``) and updates the caller's book:
+    `positions` (this dict, mutated) and the cash `cash()` reads. False = the leg did not fill."""
+    def equity() -> float:
+        return cash() + sum(q * prices[k] for k, q in positions.items() if k in prices)
+
+    m = plan_engine_legs(targets, positions, prices, equity(), cash(), policy=steps.policy, rcfg=steps.morning,
+                         fractionable=fractionable, order_buying_power=cash())
+    day = LiveDay(m, clipped=m.clipped, notes=list(m.plan.notes))
+    for o, spec in sorted((x for x in m.legs if x[0].leg != "f"), key=lambda x: x[0].side is Side.BUY):
+        day.orders += 1
+        day.unfilled |= not fill(o, spec, "open")
+    buys = sorted({o.symbol for o in m.plan.orders if o.side is Side.BUY})
+    sells = sorted({o.symbol for o in m.plan.orders if o.side is Side.SELL})
+    for rcfg, syms, sell_syms in ((steps.postopen, [], sells), (steps.postopen, buys, []), (steps.topup, buys, [])):
+        if not (syms or sell_syms):
+            continue
+        p = plan_postopen_legs(targets, positions, prices, equity(), cash(), policy=steps.policy, rcfg=rcfg,
+                               symbols=syms, sell_symbols=sell_syms, fractionable=fractionable,
+                               order_buying_power=cash())
+        day.notes += p.plan.notes
+        if syms:
+            day.clipped = p.clipped
+        for o, spec in p.legs:
+            day.orders += 1
+            day.unfilled |= not fill(o, spec, "postopen")
+    return day
+
+
 def fill_slippage(orders: list[OrderInfo], opens: dict[str, float], fill_date: str) -> list[dict]:
     rows = []
     for o in orders:
@@ -334,7 +408,8 @@ def _record(fills: list[dict] | None, d: pd.Timestamp, o, price: float) -> None:
 def simulate_equity(start: dict, decisions: list[dict], bars: dict[str, pd.DataFrame], sessions: pd.DatetimeIndex,
                     rcfg: RebalanceConfig, slippage_bps: float = 5.0,
                     policy: OrderPolicy | None = None, vehicles: dict[str, str] | None = None,
-                    postopen: bool | None = None, fills: list[dict] | None = None) -> pd.Series:
+                    postopen: bool | None = None, fills: list[dict] | None = None,
+                    live: bool = False) -> pd.Series:
     """Simulated equity at each close in `sessions` (start session first).
 
     start = {"session", "cash", "positions_value": {sym: $}}; decisions = [{"fill_date", "weights",
@@ -344,6 +419,10 @@ def simulate_equity(start: dict, decisions: list[dict], bars: dict[str, pd.DataF
     `postopen` None = each decision's own flag (decisions logged before the post-open pass existed have none: no
     pass), True / False forces it. `fills`: if a list is given, every simulated fill is appended to it as
     {date, symbol, side, qty, price} (the after-tax ledger reads them; measurement only).
+    `live` (the LIVE account, `LiveModeEngine`; collared decisions): each trade day is `live_trade_day` with the
+    engine's own settings from `rcfg` (its `live_rebalance_config`) via `live_steps_of`: whole shares at the open,
+    then the post-open pass and the leftover-cash top-up to the target buffer, priced on the day's bar. Off (paper,
+    the forward exam, virtual entries): unchanged, byte for byte.
     """
     if vehicles:
         from alpha_bot.execution.vehicles import map_weights
@@ -384,7 +463,23 @@ def simulate_equity(start: dict, decisions: list[dict], bars: dict[str, pd.DataF
             w, pol, left, po = todo
             ref = {s: float(close[s].iloc[i - 1]) for s in close if not math.isnan(close[s].iloc[i - 1])}
             equity_ref = cash + sum(q * ref.get(s, 0.0) for s, q in shares.items())
-            if equity_ref > 0:
+            if equity_ref > 0 and live:
+                def fill(o, spec, _phase, d=d) -> bool:
+                    nonlocal cash
+                    fp = simulate_fill(spec, _at(opn, d, o.symbol), _at(hi, d, o.symbol), _at(lo, d, o.symbol),
+                                       slippage_bps)
+                    if fp is None:
+                        return False
+                    cash += o.qty * fp if o.side is Side.SELL else -o.qty * fp
+                    shares[o.symbol] = shares.get(o.symbol, 0.0) + o.signed_qty
+                    _record(fills, d, o, fp)
+                    return True
+
+                lday = live_trade_day(w, shares, ref, lambda: cash, steps=live_steps_of(rcfg, pol),  # noqa: B023
+                                      fractionable={s: True for s in ref}, fill=fill)
+                if (lday.unfilled or lday.clipped) and left > 0:
+                    retry = (w, pol, left - 1, po)
+            elif equity_ref > 0:
                 rc = RebalanceConfig(min_notional=rcfg.min_notional, band=rcfg.band, cash_buffer=rcfg.cash_buffer,
                                      order_style=rcfg.order_style)
                 day = plan_engine_legs(w, shares, ref, equity_ref, cash, policy=pol,

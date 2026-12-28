@@ -2795,7 +2795,7 @@ class LiveEngine:
                 sessions = spy.loc[pd.Timestamp(s0):t].index
                 decs = [d for d in state.get("decisions", []) if pd.Timestamp(d["fill_date"]) <= t]
                 sim = simulate_equity(st, decs, sb, sessions, rcfg, self.cfg.slippage_bps,
-                                      policy=self.cfg.order_policy)
+                                      policy=self.cfg.order_policy, live=self.LIVE_CAPABLE)
                 paper = pd.Series({pd.Timestamp(k): v for k, v in state.get("equity_log", {}).items()}).sort_index()
                 perf["tracking"] = tracking(paper, sim)
                 perf["sim_equity_last"] = float(sim.iloc[-1]) if len(sim) else None
