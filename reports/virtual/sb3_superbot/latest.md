@@ -2,16 +2,16 @@
 
 - Started at the close of **2026-10-30** with $100,000 of virtual cash; fills at the next open with 5 bps slippage; no broker account.
 - Params: `{"cash_symbol": "BIL", "gold_share": 0.2, "scv_symbol": "AVUV"}` · symbols SPY, EFA, IEF, TLT, GLD, DBC, BIL, AVUV, UPRO, EFO, TYD, TMF, UGL
-- Data through 2026-12-23; last decision close 2026-12-23
+- Data through 2026-12-24; last decision close 2026-12-24
 
 | | Strategy | SPY |
 |---|---:|---:|
-| Return since start | -9.09% | -2.50% |
+| Return since start | -8.74% | -1.73% |
 | Worst drop from a high | -15.02% | -10.20% |
-| After tax, if sold at the last close | -5.60% | -1.48% |
-| Volatility (annualized) | +27.26% | |
+| After tax, if sold at the last close | -5.39% | -1.02% |
+| Volatility (annualized) | +26.93% | |
 
-Trading days simulated: 37.
+Trading days simulated: 38.
 
 ## Current target (decided 2026-12-23, filled 2026-12-24)
 

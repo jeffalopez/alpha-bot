@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-12-24T08:08:13-05:00",
+ "generated_at": "2026-12-28T08:08:40-05:00",
  "kind": "strategy",
- "last_decision_date": "2026-12-23",
+ "last_decision_date": "2026-12-24",
  "last_target": {
   "decision_date": "2026-11-30",
   "fill_date": "2026-12-01",
@@ -11,34 +11,34 @@
   }
  },
  "metrics": {
-  "after_tax_return": -0.012058816353516442,
-  "after_tax_vs_spy": 0.002732145598531967,
-  "days": 37,
-  "equity": 98164.26918972746,
-  "excess_vs_spy": 0.006627424924383396,
+  "after_tax_return": -0.01222505114455044,
+  "after_tax_vs_spy": -0.0019845498568145173,
+  "days": 38,
+  "equity": 98145.84300002745,
+  "excess_vs_spy": -0.0012434259326039587,
   "first": "2026-10-30",
-  "last": "2026-12-23",
+  "last": "2026-12-24",
   "max_drawdown": -0.038070805598890756,
-  "return": -0.0183573081027254,
-  "sharpe": -1.823247858467487,
-  "spy_after_tax_return": -0.014790961952048409,
+  "return": -0.01854156999972545,
+  "sharpe": -1.818200444204504,
+  "spy_after_tax_return": -0.010240501287735923,
   "spy_max_drawdown": -0.10203841323006069,
-  "spy_return": -0.024984733027108796,
+  "spy_return": -0.01729814406712149,
   "tax": {
-   "due": -629.85,
+   "due": -631.65,
    "method": "FIFO",
    "realized_lt": 0.0,
    "realized_st": -986.16,
    "sales": 2,
-   "unrealized": -849.57,
+   "unrealized": -868.0,
    "wash_disallowed": 0.0
   },
-  "vol_annualized": 0.06796047668581977
+  "vol_annualized": 0.06704037209239624
  },
  "name": "etf_trend_sleeve",
  "start": "2026-10-30",
  "strategy": "etf_trend_sleeve",
- "through": "2026-12-23",
+ "through": "2026-12-24",
  "trades": 2,
  "waiting": null
 }
