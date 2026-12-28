@@ -366,3 +366,11 @@ def test_committed_top100_and_next400_snapshots_are_paired():
     """v2 prereg §4.1: every top100_us refresh lands with its next400_us (same close, --exclude, disjoint)."""
     assert T.pairing_problems() == [], "run python -m alpha_bot.data.top100 --asof <date> (writes both files)"
     assert T.main(["--check"]) == 0
+
+
+def test_ads_issuers_are_valued_per_ads_not_per_ordinary_share():
+    """2026-12-28: BeOne Medicines (ONC, CIK 1651308) reports ordinary shares, its US line is an ADS of 13: valued
+    13x too high and ranked 101 in next400_us_2026-10-30.csv. The ratio now applies to every future build."""
+    from alpha_bot.data import top100
+    assert top100.CLASS_RATIO[1651308] == pytest.approx(1 / 13)
+    assert top100.CLASS_RATIO[1067983] == 1500.0

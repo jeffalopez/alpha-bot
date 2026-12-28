@@ -49,7 +49,11 @@ from alpha_bot.data.edgar import FACTS_URL, TICKERS_URL, EdgarClient
 
 UNIVERSE_DIR = Path(__file__).resolve().parents[3] / "research" / "universe"
 MAX_SHARES_AGE = 400                    # days; mega-cap share counts drift a few %/yr
-CLASS_RATIO = {1067983: 1500.0}         # CIK → traded-class shares per reported share (BRK: A-equivalents → B)
+CLASS_RATIO = {1067983: 1500.0,         # CIK → traded-class shares per reported share (BRK: A-equivalents → B)
+               # ADS issuers report ordinary shares; the US line is the ADS. BeOne Medicines (ONC): 1 ADS = 13
+               # ordinary shares (2026-12-28: ranked 101 at $547 bn in next400_us_2026-10-30.csv, true ~$42 bn;
+               # that snapshot and its V2 ledgers keep the error: prereg amendments closed 2026-11-30)
+               1651308: 1.0 / 13.0}
 # Issuers whose company facts carry no usable undimensioned share count (per-class cover pages only): read by hand
 # from the cover page of the 10-Q named (traded-class equivalents). Refresh with each quarterly snapshot.
 MANUAL_SHARES = {

@@ -22,6 +22,15 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 
 ## 📌 Decisions made
 
+- 2026-12-28: **FWD-AI-2 universe pairing automated** (`top100.py --asof` writes top-100 + next-400 together;
+  `--check` fails on divergence; next refresh: first weekend of Feb 2027, by hand per prereg v1 §4.1). **Data error
+  found:** BeOne Medicines (ONC) valued per ordinary share, not per ADS (13:1): ranked 101 at $547 bn (true ~$42 bn)
+  in next400_us_2026-10-30.csv, so `next400_capweight` and both V2 ledgers give it the 10% cap. Fixed for future
+  builds (`CLASS_RATIO` 1/13); the existing snapshot/ledgers keep it (prereg amendments closed 11-30): **auditor note
+  for the FWD-AI-2 verdict.** 3rd-Friday zero-trade DEV check: overnight leg ~nothing (SPY t 0.2), intraday fall on
+  expiry days mostly quarterly + 2020: does not support registering `x3f-spy`; no execution change (a market move,
+  not a cost, weak evidence).
+
 - 2026-12-28: **Final live audit → fixes**: a kill switch / flatten can never be stopped by kept holdings (cap or
   pricing); a normal run with kept value ≥ cap fails closed (`kept_holdings_cap`); unheld `keep_positions` entries
   refused; monitor.yml's live job refuses an unverified release source; the play-money approval line must record
