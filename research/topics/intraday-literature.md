@@ -217,6 +217,32 @@ academia.edu (403), link.springer.com (503), nasdaq.com/23-5-trading (503), axio
    passes only at ≤ ≈ 1.5 bp/side), so its value is measurement, not return. (b) Zero-cost corollary: an index-ETF
    **buy** at the open of an a.m.-expiry Friday pays a spike that reverts by the close; a sell there gains it.
    Execution-timing check queued in ISSUES.md (no running strategy changed).
+   **(b) done 2026-12-27 (draft §8 zero-trade check, own DEV data, descriptive, no trial row per draft §10;
+   `scripts/measure_3fps_expiry.py`, tests `tests/test_measure_3fps.py`) [A as a measurement of our prints, B as
+   evidence for the effect].** SIP daily bars 2016-01-04 → 2022-12-30, 84 a.m.-expiry sessions E (3rd Friday; Thu
+   2019-04-18 and 2022-04-14 for Good Friday), vs 272 other Fridays and ≈ 1,405 other sessions. Mean bp (sd, iid t):
+
+   | | SPY close→open | SPY open→close | QQQ close→open | QQQ open→close |
+   |---|---|---|---|---|
+   | E (n 84) | +4.7 (61, t 0.7) | **−15.8** (91, t −1.6) | +8.3 (68, t 1.1) | **−29.7** (114, t −2.4) |
+   | other Fridays | +2.1 | +4.9 | −0.8 | +3.4 |
+   | other sessions | +3.4 | +2.2 | +4.5 | +4.3 |
+   | E − other Fridays (Welch t) | +2.7 (0.3) | −20.7 (−1.8) | +9.1 (1.0) | −33.0 (−2.3) |
+   | E quarterly (n 28) / off-quarter (n 56) | +0.6 / +6.8 | −46.2 / −0.5 | +10.1 / +7.4 | −47.2 / −20.9 |
+
+   E open→close by year, SPY: 2016 +3, 2017 +8, 2018 −20, 2019 +6, 2020 **−71**, 2021 −27, 2022 −9 (QQQ: −4, +4, −56,
+   −19, −85, −26, −22). Reading: the **intraday reversal is there** (SPY −15.8 bp ≈ the paper's −15.7; QQQ larger),
+   but noisy (SPY t −1.6) and lumpy (2020 alone, incl. the 2020-03-20 quad witching, carries much of it; quarterly
+   ≫ off-quarter, as in the paper). The **overnight spike, the leg the lab sleeve would buy, is not visible in SPY's
+   opening print**: +4.7 bp on E vs +3.4 on other nights (diff +1.6 bp, t 0.2), far below the SOQ's +11.7 and below
+   the 10 bp/side round trip; QQQ +8.3 vs +4.5 (t 0.6). Consistent with the SOQ-vs-ETF-open basis flagged above: the
+   constituents' own opening prints carry the spike, SPY's 09:30 print mostly doesn't. **Verdict for the draft: does
+   not support registering the `x3f-spy` lab sleeve** (an edge of ≈ +1–4 bp over an ordinary night against ≥ 10 bp of
+   costs; the speed-limit fail predicted in §7 is now the likely result even before costs); keep it unregistered,
+   whatever the lab cadence. **Execution-timing corollary:** SPY ≈ −15 bp meets ISSUES' "≈ −15 bp" trigger: an
+   index-ETF OPG *buy* on an a.m.-expiry session pays ≈ 15–30 bp vs that day's close on average (mostly quarterly
+   months), so deferring such buys (or using CLS that day) is a reasonable no-signal execution rule; the decision
+   and any config change belong to the main session (not made here).
 2. **Index-inclusion effect is gone for S&P 500 changes** (Greenwood-Sammon, "The Disappearing Index Effect", JF 80(2)
    2025; DASH copy read) **[A for "gone"; B for any Russell residual]**: S&P 500 addition abnormal return 7.4% (1990s)
    → < 1% (2010–2020, n.s.), effective-day ≈ 0; deletions ≈ 0. Russell direct additions still gross-positive (R2000
