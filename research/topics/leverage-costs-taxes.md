@@ -354,6 +354,9 @@ after the FY2027 SEC appropriation); 2027-05-15 (Alpaca 605 costs, monthly); 202
      keep it (CLAUDE.md §6 minimum). The non-S&P figure supports per-name spread costs below the top 500. Auction
      (OPG/CLS) orders are not separable in the summary, so it says nothing about our main live execution path (C).
      Useful as an external check for the GO_LIVE shadow test; a monthly archive of the summary CSV is proposed (backlog).
+     ✎ 2026-12-27: built, `data/rule605.py` (summary CSV only; ZIP link format
+     `files.alpaca.markets/disclosures/library/SEC+Rule+605/<APCA|ALPO><YYYYMM>.zip`, checked 2026-12-27; Oct 2026 APCA
+     S&P 500 market orders $1k–$50k = 1.47 bp/side by `monthly_cost_bps`, matching item 4).
 5. **Alpaca API changes Nov–Dec 2026: none breaks us [A, Alpaca changelog markdown + grep of `src/`].** Read: portfolio
    history `extended_hours`/`date_start`/`date_end` deprecated, removed **2027-05-31** (we don't call portfolio
    history yet; the planned equity-log backfill must use `start`/`end` with an explicit offset and

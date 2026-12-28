@@ -36,7 +36,10 @@ SESSIONS = [d for d in (DAY - timedelta(days=n) for n in range(40, -1, -1)) if d
             and d not in (date(2026, 11, 26), date(2026, 12, 25))]
 ARCHIVE_MODULES = {"alpha_bot.data.borrow_fees", "alpha_bot.data.forward_archive", "alpha_bot.research.event_log"}
 WORKFLOW_STEP = {"borrow_fees": "Borrow-fee archive", "forward": "Forward-data archive",
-                 "options": "Options archive", "events": "Event log"}
+                 "options": "Options archive", "events": "Event log", "rule605": "Rule 605 archive"}
+# Mac steps whose monitor.yml step is written but not yet applied (a session can't edit .github/). Ratchet: once the
+# workflow carries the step, the test below fails until the name is removed here, so parity is then fully checked.
+PENDING_WORKFLOW = {"rule605"}
 
 
 @pytest.fixture(autouse=True)
@@ -54,7 +57,10 @@ def test_archive_steps_mirror_monitor_yml_commands_keys_caps_and_commit_paths():
     commit = next(s["run"] for s in steps if "push_paper_reports.sh" in s.get("run", ""))
     for name, title in WORKFLOW_STEP.items():
         a = fb.ARCHIVE_BY_NAME[name]
-        step = next(s for s in steps if (s.get("name") or "").startswith(title))
+        step = next((s for s in steps if (s.get("name") or "").startswith(title)), None)
+        if name in PENDING_WORKFLOW:
+            assert step is None, f"monitor.yml now has {title!r}: remove {name!r} from PENDING_WORKFLOW"
+            continue
         cmd = "python -m " + " ".join(f'"{x.replace("{out}", "$OUT")}"' if "{out}" in x else x for x in a.argv)
         assert f"timeout {a.timeout} {cmd} || true" in step["run"], name
         assert step.get("continue-on-error") is True and "always()" in step["if"]
@@ -72,7 +78,7 @@ def test_archive_steps_mirror_monitor_yml_commands_keys_caps_and_commit_paths():
     assert combined.index("Combined health + weekly digest") < combined.index("Borrow-fee archive (fail-soft)")
     # every data/forward path the workflow commits is committed by one of the Mac's archive jobs
     wf_paths = {w for w in commit.split() if w.startswith("data/forward/")}
-    assert wf_paths == {p for a in fb.ARCHIVE_STEPS for p in a.commit_paths}
+    assert wf_paths == {p for a in fb.ARCHIVE_STEPS for p in a.commit_paths if a.name not in PENDING_WORKFLOW}
 
 
 def test_archive_commands_are_the_workflows_plus_day_and_inert_safe(tmp_path):
@@ -112,6 +118,7 @@ def test_plan_evening_archives_present_vs_missing(tmp_path):
     for rel in ("borrow_fees/2026-12-21.csv.gz", "etf_shares/2026-12-21.csv.gz", "options/2026-12-21.csv.gz",
                 "events/bars/2026-12-21T2148Z.csv.gz"):
         write(root / "data/forward" / rel, "x")
+    write(root / "data/forward/rule605/checked.json", '{"checked_utc": "2026-12-18T23:10:00Z"}')   # 3 days ago
     for d in SESSIONS:
         if d >= fb.BACKFILL_FLOOR and d < DAY:
             write(root / f"data/forward/finra_shvol/{d}.csv.gz", "x")
@@ -127,6 +134,19 @@ def test_plan_evening_archives_present_vs_missing(tmp_path):
     assert j["archive:events"].action == "skip" and "keys not set" in j["archive:events"].reason
     assert j["archive:borrow_fees"].action == "run" and j["archive:forward"].action == "run"     # keyless
     assert j["archive:backfill"].action == "skip" and "no calendar" in j["archive:backfill"].reason
+
+
+def test_rule605_evidence_is_an_index_check_within_the_week(tmp_path):
+    assert fb.archive_present(tmp_path, "rule605", DAY) is None
+    stamp = tmp_path / "data/forward/rule605/checked.json"
+    write(stamp, '{"checked_utc": "2026-12-14T23:00:00Z"}')            # 7 days before: due again
+    assert fb.archive_present(tmp_path, "rule605", DAY) is None
+    write(stamp, '{"checked_utc": "2026-12-15T23:30:00Z"}')
+    assert "within 7 days" in fb.archive_present(tmp_path, "rule605", DAY)
+    write(stamp, "garbage")
+    assert fb.archive_present(tmp_path, "rule605", DAY) is None
+    argv, _ = fb.archive_command("rule605", _paths(tmp_path), Path("/pr"), DAY)
+    assert argv == ["/py", "-m", "alpha_bot.data.rule605", "archive", "--out", "/pr/data/forward/rule605"]
 
 
 def test_event_log_evidence_is_a_fetch_after_that_sessions_close_in_et(tmp_path):

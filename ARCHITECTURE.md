@@ -70,6 +70,7 @@ One short row per module; the full row text is in [`docs/architecture/modules.md
 | `data/borrow_fees.py` | Forward archive of IBKR stock-loan fees (fail-soft). |
 | `data/ssga_shares.py` | SPDR shares outstanding, DEV-clipped (EFR-1). |
 | `data/forward_archive.py` | G5 forward archive: FINRA short volume, Form 144, SPDR shares. |
+| `data/rule605.py` | Monthly archive of Alpaca's SEC Rule 605 summaries + bp/side reader (live-cost reference). |
 | `data/events.py` | EDGAR event table (13Ds, red flags), DEV only. |
 | `data/comment_letters.py`, `data/fomc_dates.py` | CL-1 comment letters; FOMC dates + cycle week. DEV only. |
 | `data/stock_inputs.py` | Month-end point-in-time panels for the stock strategies. |

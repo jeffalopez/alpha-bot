@@ -387,6 +387,12 @@ ARCHIVE_STEPS = (
     ArchiveStep("events", "src/alpha_bot/research/event_log.py", None,
                 ("alpha_bot.research.event_log", "run", "--out", "{out}/data/forward/events"), 55, True,
                 ("data/forward/events",)),
+    # Alpaca's monthly SEC Rule 605 summaries (data/rule605.py; keyless; reads the index at most weekly). monitor.yml
+    # gets the same step ("Rule 605 archive (fail-soft)"); until it does, tests/test_fallback_archive.py lists it
+    # as pending
+    ArchiveStep("rule605", "src/alpha_bot/data/rule605.py", None,
+                ("alpha_bot.data.rule605", "archive", "--out", "{out}/data/forward/rule605"), 60, False,
+                ("data/forward/rule605",)),
     # not in monitor.yml: the Mac's catch-up of missed days (FINRA and EDGAR keep their files; see archive_gaps)
     ArchiveStep("backfill", FORWARD_MODULE, '"--dates"',
                 ("alpha_bot.data.forward_archive", "run", "--out", "{out}/data/forward", "--sources", "finra,form144"),
@@ -426,6 +432,12 @@ def archive_present(root: Path, step: str, day: date, sessions: list[date] | Non
             if t.date() == day and t.time() >= time(16, 0):
                 return f"events/bars/{p.name} fetched after the close"
         return None
+    if step == "rule605":   # monthly reports: an index read within the module's own interval is the evidence
+        from alpha_bot.data.rule605 import CHECK_EVERY_DAYS, checked_recently
+
+        now = datetime.combine(day, time(23, 59), tzinfo=NY)
+        return (f"rule605 index checked within {CHECK_EVERY_DAYS} days"
+                if checked_recently(d / "rule605", now) else None)
     if step == "backfill":
         if sessions is None:
             return None
