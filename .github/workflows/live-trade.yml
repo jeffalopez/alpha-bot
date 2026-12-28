@@ -34,7 +34,9 @@
 # ops/cloud_dispatch.py and the Mac's `fallback dispatch`): whenever config/live.json exists they add a
 # `live-trade.yml` dispatch (execute=true) to the morning and post-open phases. A late run is a no-op: the engine acts
 # only in [06:00, 09:25) ET (morning) and [open + 5 min, 11:00) ET (`--phase postopen`, the post-open buy / top-up
-# leg). A manual dispatch defaults to execute=false: a live DRY RUN, every lock applies, nothing is sent.
+# leg). A manual dispatch defaults to execute=false: a live DRY RUN, every lock applies, nothing is sent (and nothing
+# resting is cancelled: the kill switch's emergency run needs execute=true, docs/GO_LIVE.md Part E); its run name
+# says "(practice run)" so the dispatchers never take it for the phase's real run.
 #
 # Security (reports/security/2026-11_review.md): actions pinned to commit SHAs, hash-locked install, no pip cache and
 # no cache restore from other workflows, no `${{ }}` inside run blocks, read-only token except the push job.

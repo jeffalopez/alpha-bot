@@ -5,7 +5,9 @@ pass, each set by a different action, or the run refuses:
 
 - **L1 `LIVE_ENABLED=yes`**: the GitHub repository variable only Jeff sets (GO_LIVE Part A, go-live day step 4).
 - **L2 `config/live.json`** on the checked-out commit: valid, ``live_enabled: true``, ``approved_by: "Jeff"``,
-  ``active_cap ≤ capital_cap``, an IRA (or the Part A taxable fallback), the growth book ≤ $25,000 (Part B).
+  ``active_cap ≤ capital_cap``, an IRA (or the Part A taxable fallback), the growth book ≤ $25,000 (Part B);
+  optional ``keep_positions: {SYMBOL: shares}``, the owner's holdings the engine never trades (audit 2 N1:
+  `live_mode.KeptHoldings`; without it the first live run refuses an account that holds anything).
 - **L2b Jeff's dated approval line** in ISSUES.md → Decisions (or verbatim under a Decisions heading of
   ``docs/history/done-*.md``, where the pre-commit pruner moves decisions after 30 days), matching the file's date,
   amount, account type and strategy,

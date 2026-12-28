@@ -132,7 +132,7 @@ says yes in chat, Claude records his words. A loss alone is never a trigger (GO_
 
 ### Small-account check (T4g; 2026-12-27, numbers: GO_LIVE Part H)
 
-G5 AND the fidelity check on the book's paper record (`golive_plan.start_check`). Core: G5 fails at $500 and $750, passes at $1,000 (TE 29.8); fidelity fails at all three (the $25 minimum trade). Today T4g applies to core: plain SPY at $1,000.
+G5 AND the fidelity check on the book's paper record (`golive_plan.start_check`). Core: G5 fails at $500 and $750, passes at $1,000 (TE 29.8). Fidelity (re-run 2026-12-28 with the live engine's own settings and its post-open leftover-cash top-up, audit 2 N3): PASS at $500, $750 and $1,000. So core passes T4g at $1,000 only; below it T4g still means plain SPY.
 
 ## 8. Monthly "GitHub off" rehearsal (lesson L5)
 

@@ -69,6 +69,9 @@ Nothing about how decisions are made changes; only the account does.
   `live-trade` → "Disable workflow".
 - **Emergency, from your phone:** in the Alpaca app or dashboard, "Close all positions", then
   revoke the API key. The bot can't trade without the key.
+- **Right now, not at the next scheduled run** (orders may already be resting for today): set
+  `ALPHA_BOT_KILL_SWITCH` as above, then GitHub → Actions → `live-trade` → "Run workflow" with
+  **execute = true** (Part E, "Emergency procedure").
 
 **What you won't be asked to do:** watch it, approve trades, or react to losses. Claude monitors
 everything automatically and fixes bugs; you only hear about real-money decisions (more money,
@@ -297,7 +300,25 @@ in 12 months → back to R1 with a written review. Losses are not a trigger.
 
 The switch also works through a `KILL_SWITCH` file in the state directory. The monitor's
 HALT_SAFE/DEGRADE flags pause trading on bugs automatically and resume when checks clear; they
-never flatten. Loss-based pauses don't exist by design (hands-off decision): stop rules are about
+never flatten.
+
+**Emergency procedure (audit 2 N4, 2026-12-28).** The switch acts at the *next* live run, and a manual dispatch
+defaults to `execute = false`: a dry run, which never cancels anything. Orders already resting for today (the
+morning's opening-auction legs, the post-open `day` limits) stay live until a run with `execute = true` cancels them.
+So, to stop **now**:
+
+1. GitHub → Settings → Secrets and variables → Actions → Variables: `ALPHA_BOT_KILL_SWITCH` = `halt` (keep the
+   holdings) or `flatten` (sell them).
+2. GitHub → Actions → `live-trade` → "Run workflow" → **execute = true** (phase `auto`). That run cancels this
+   fill day's own open orders (`L-` ids only; under `flatten` only the buys: the flatten's own sells go out in the
+   next morning window, or sell in the Alpaca app now, step 3). It is not a practice run (the dispatchers count it).
+3. Or, independent of GitHub: in the Alpaca app or dashboard cancel the open orders (and "Close all positions" for
+   a flatten), then revoke the API key.
+
+Why setting the switch does not itself start a run: a repository-variable change emits no workflow event, and the
+`KILL_SWITCH` file lives on the `live-reports` branch, where a push-triggered real-money run would fail lock L3 by
+design (live runs only from `refs/heads/main`, workflow `live-trade`). Widening L3 to another branch or trigger is
+exactly what that lock prevents, so the extra dispatch in step 2 stays a deliberate, one-click action. Loss-based pauses don't exist by design (hands-off decision): stop rules are about
 **bugs and tracking**, not P&L.
 
 ## Part F: integration hooks in `execution/live.py` (hooks 1–7 done 2026-10-31; hook 8 built inactive 2026-11-22)
@@ -433,7 +454,10 @@ through the **play-money exception**, which Jeff approves with its own line.
 **By hand (Jeff, or his brother for his own account), once:**
 
 1. Open an Alpaca **live** account in the account holder's own name; fund it with only the agreed amount
-   ($500–$1,000), no automatic deposits. In its settings: margin multiplier 1 (`max_margin_multiplier = "1"`),
+   ($500–$1,000), no automatic deposits. The account must **start empty** (cash only): the first live run refuses to
+   trade while it holds anything (audit 2 N1), unless each holding the owner wants to keep is listed in
+   `config/live.json` as `"keep_positions": {"SYMBOL": shares}` with exactly its quantity. Kept shares are never
+   sold (not by a rebalance, nor a flatten) and count toward the capital cap. In its settings: margin multiplier 1 (`max_margin_multiplier = "1"`),
    shorting off, fractional trading on.
 2. Create a **live trading API key** in that account. Paste it into GitHub → Settings → Secrets and variables →
    Actions as the two secrets `ALPACA_LIVE_API_KEY` and `ALPACA_LIVE_SECRET_KEY` (nobody else sees or handles it).
@@ -474,17 +498,19 @@ Two checks, both at the first amount, both must pass (`golive_plan.start_check`)
   +28.1 / 34.4 (FAIL), $1,000 +14.5 / 29.8 (PASS, at the limit), $2,000 +11.0 / 22.1 (PASS). Whole shares fail at
   every amount ≤ $2,000 (TE 131–463). Rows in `reports/live_readiness/scaling_results.json`.
 - **Fidelity on the book's own paper record** (`scripts/small_account_fidelity.py`, slot8 2026-11-02 → 12-24, 12
-  trading sessions; bar pre-set in `backtest/small_account_fidelity.py`): entry from cash, fractional, is exact at
-  every amount (1% cash buffer, no leg dropped); whole shares can't buy SPY ($734 a share). Over the record the $25
-  minimum trade skips 17–20 rebalance legs, and the account drifts from what a $1M account holds by mean 0.98 / max
-  3.25 pp at $1,000, 1.05 / 3.25 at $750, 3.72 / 7.50 at $500: FAIL at all three (bar 1.5 / 3.0). A what-if with a
-  $5 minimum (not the engine today) gives 0.27 / 0.69 at all three: the minimum trade is the cause.
+  trading sessions; bar pre-set in `backtest/small_account_fidelity.py`, unchanged). Re-run 2026-12-28 after audit 2
+  N3: the check now takes the live engine's own settings (`live_mode.live_rebalance_config`; it had restated a 1%
+  cash buffer while the engine sizes pre-open with the collar-covering ~2.46%, so the PASS published earlier that day
+  was wrong: with the real buffer entry cash was 2.5% > 2.0%, FAIL at all three) and models the engine's two steps
+  (morning whole shares, then the post-open pass and its new leftover-cash top-up to the 1% target buffer).
+  Fractional: entry max error 0.08 pp, cash 1.1%, no leg dropped; vs a $1M account mean / max 0.26 / 0.66 pp at
+  $500, 0.24 / 0.59 at $750, 0.26 / 0.66 at $1,000: **PASS at all three** (bar 1.5 / 3.0). Whole shares can't buy
+  SPY ($734 a share): FAIL. Without the top-up (the engine before N3) the same run fails at all three on entry cash.
 
-So today row T4g applies to core: plain SPY at $1,000, unless the minimum trade is scaled for small accounts (an
-engine change, then both checks re-run) or the amount is raised. A play-money account (live_locks L5 exception) is
-outside the table, but this check still says what core would do at that size.
-
-The rehearsal and the monitor's `live_weight_drift` show the drift; the fix is an engine change (a minimum trade scaled to small accounts), not a setting.
+T4g combines this with G5 (`golive_plan.start_check`): at $1,000 both pass (G5 TE 29.8, at its limit); at $500 and
+$750 G5 fails, so T4g still sends core to plain SPY below $1,000. G5's rows predate the live settings (1% buffer,
+fixed minimum trade) and are not re-run here. A play-money account (live_locks L5 exception) is outside the table,
+but these checks still say what core would do at that size.
 
 ## Part G: the first 30 days (rung R1 of the Part D ladder)
 
