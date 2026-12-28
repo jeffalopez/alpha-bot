@@ -24,6 +24,9 @@ One run, in order (a failure at any step stops the run before the next):
    - the **catastrophic circuit breaker** (execution/circuit_breaker.py) after the prices are known, with
      deposits / withdrawals (`Broker.get_cash_flows`) netted out of both of its comparisons and listed in
      ``report["circuit_breaker"]["flows"]``; unreadable flows = nothing netted (fail closed);
+   - the **fees actually charged** (`Broker.get_fees`, Alpaca activity ``FEE``) over the last `FEE_LOOKBACK_DAYS`
+     through the close, in ``report["fees"]`` (``by_day``; read-only; unreadable = ``unknown``, never a measured
+     0), for the live shadow's "fees > 2x model" rule (monitor/live_shadow.py, GO_LIVE Part G);
    - **hard caps on the final order list** (`_final_order_checks`): collared limit orders only, ``L-`` ids, sells ≤
      held (no shorts), buys reserve ≤ cash (never borrow), post-trade holdings ≤ ``capital_cap`` × 1.10 (Part D.3);
    - a **per-order gate** in `_submit` on every order path (morning, post-open pass, flatten), re-reading the
@@ -54,6 +57,8 @@ from alpha_bot.execution.safeguards import Check, CheckSet, SafeguardConfig
 from alpha_bot.execution.state import load_state
 from alpha_bot.monitor.flags import BREAKER_FILE, HOLD_FILES, remove_flag, write_flag
 
+FEE_LOOKBACK_DAYS = 10                  # fee activities re-read per run (a late-posted fee is caught by later runs)
+FEES_NONE_PAPER = "none charged (paper)"
 EXPOSURE_TOL = 1.10                     # Part D.3: holdings above capital_cap × 1.10 = something bought too much
 BREAKER_TIER = "CIRCUIT_BREAKER"
 SecondSource = Callable[[list[str], date], "dict[str, pd.Series] | None"]
@@ -92,6 +97,32 @@ def live_postopen_config(rcfg: RebalanceConfig, topup: bool) -> RebalanceConfig:
     if topup and rcfg.target_cash_buffer is not None:
         rcfg = replace(rcfg, cash_buffer=rcfg.target_cash_buffer, target_cash_buffer=None)
     return rcfg
+
+
+def fee_record(broker, day: date, lookback: int = FEE_LOOKBACK_DAYS) -> dict[str, Any]:
+    """The fees the broker charged, by activity date, over [day − lookback, day] (``report["fees"]``). Read-only and
+    never raises. ``status``: ``ok`` (``by_day`` holds every charged day of the window; a day not in it was charged
+    nothing), ``none_charged_paper`` (a paper account: Alpaca paper charges no fees), ``unknown`` (no fee reader or
+    the read failed: nothing about the window is known, never a false 0)."""
+    lo = day - timedelta(days=lookback)
+    if getattr(broker, "paper", False):
+        return {"status": "none_charged_paper", "note": FEES_NONE_PAPER}
+    fn = getattr(broker, "get_fees", None)
+    if fn is None:
+        return {"status": "unknown", "error": "this broker adapter has no fee reader"}
+    try:
+        rows = [f for f in fn(lo) if lo <= f.day <= day]
+        by_day: dict[str, float] = {}
+        for f in rows:
+            if not math.isfinite(float(f.amount)):
+                raise ValueError(f"fee {f.id}: non-finite amount")
+            by_day[str(f.day)] = round(by_day.get(str(f.day), 0.0) + float(f.amount), 2)
+    except Exception as e:  # noqa: BLE001 - can't read = unknown (the shadow then uses the model, rule not evaluated)
+        return {"status": "unknown", "error": f"{type(e).__name__}: {e}"[:300]}
+    return {"status": "ok", "window": [str(lo), str(day)], "by_day": dict(sorted(by_day.items())),
+            "total": round(sum(by_day.values()), 2),
+            "rows": [{"id": f.id, "day": str(f.day), "amount": f.amount, "description": f.description}
+                     for f in sorted(rows, key=lambda f: (f.day, f.id))][-20:]}
 
 
 class DataUnavailable:
@@ -420,6 +451,7 @@ class LiveModeEngine(LiveEngine):
                 "seen": dict(fl.seen), "after": after, "rows": list(info["flows"].get("rows") or [])[-20:]})
         rep["circuit_breaker"] = info
         rep["monitor_hold"] = out
+        rep["fees"] = fee_record(self.broker, day)
         return out
 
     def _with_kept(self, positions: dict[str, float], prices: dict[str, float], t: pd.Timestamp

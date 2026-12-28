@@ -465,7 +465,8 @@ class LiveChecks:
         block["shadow"] = {k: summ.get(k) for k in ("verdict", "sessions", "start", "through", "live_return",
                                                      "sim_return", "cumulative_gap", "te_annualized", "attribution",
                                                      "residual", "worst_fill", "part_g_day", "in_part_g",
-                                                     "fees_model", "fees_measured", "flows_unknown", "breaches")}
+                                                     "fees_model", "fees_measured", "fees_model_measured_sessions",
+                                                     "fees_sessions_measured", "flows_unknown", "breaches")}
         block["shadow"]["files"] = f"{(lay.monitor_dir / SHADOW_DIR).relative_to(lay.root)}/"
         block["performance"] = {**live_twr(rec), "spy_return": (latest.get("performance") or {}).get("spy_return")}
         if ctx.get("write"):

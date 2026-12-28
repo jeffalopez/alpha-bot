@@ -88,6 +88,16 @@ class CashFlow:
     kind: str                     # "CSD" | "CSW" | "JNLC"
 
 
+@dataclass(frozen=True)
+class FeeCharge:
+    """One fee the broker charged the account (Alpaca account activity ``FEE``: the regulatory SEC Section 31 /
+    FINRA TAF / CAT pass-throughs, aggregated by Alpaca per fee type, day and account). Paper charges none."""
+    id: str                       # the broker's activity id
+    day: date                     # the broker's activity date
+    amount: float                 # charged, in dollars: > 0 a charge, < 0 a refund
+    description: str = ""         # the broker's text (e.g. which fee), for the record only
+
+
 class Broker(Protocol):
     def get_account(self) -> Account: ...
 
@@ -123,3 +133,7 @@ class ExecutionBroker(Broker, Protocol):
         """External cash movements dated on or after `after`. Read-only. Raises `BrokerError` when they can't be
         read or parsed in full (the live circuit breaker then nets nothing: execution/circuit_breaker.py)."""
         ...
+
+    # optional (read with getattr; an adapter without it = fees unknown):
+    # def get_fees(self, after: date) -> list[FeeCharge]: fee activities dated on or after `after`; raises
+    # `BrokerError` when they can't be read or parsed in full (the live engine then records them as unknown).

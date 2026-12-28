@@ -364,3 +364,43 @@ def test_capped_drift_intends_the_target_cash_buffer_when_live_reports_one():
     assert abs(m["intended_cash"] - 0.01) < 1e-12
     rep["rebalance_config"] = {"cash_buffer": 0.0246}                      # a report without it: as before
     assert abs(capped_drift(rec, rep, 1000.0)[2]["intended_cash"] - 0.0246) < 1e-12
+
+
+def _fees_block(m: FakeLiveMonth, d: date, block: dict) -> None:
+    rp = m.lay.report_dir / f"{d}.json"
+    rep = json.loads(rp.read_text())
+    rep["fees"] = block
+    rp.write_text(json.dumps(rep))
+
+
+def test_fees_charged_from_the_engine_reports_feed_the_two_times_model_rule(tmp_path):
+    """The live engine's ``fees`` blocks (`live_mode.fee_record`) are the measured fees: 10× the modeled SEC/TAF on
+    the 05-17 sell fires ``live_fees_high``; a window that charged nothing is a measured 0; an unreadable read
+    (``unknown``) or a paper account (``none_charged_paper``) is not measured, so the rule can't pass on it."""
+    sell, nxt = date(2027, 5, 17), date(2027, 5, 18)
+    m = FakeLiveMonth(tmp_path).run(until=nxt)
+    from alpha_bot.monitor.records import load_records
+
+    rec = load_records(m.root, STRAT, "live")
+    rows = ls.sessions_table(rec)
+    model = next(r["fees_model"] for r in rows if r["session"] == str(sell))
+    assert model > 0 and all(r["fees_measured"] is None for r in rows)        # no fee block yet: unknown
+    assert ls.summarize(rows, nxt)["fees_sessions_measured"] == 0
+    for status in ("unknown", "none_charged_paper"):
+        _fees_block(m, nxt, {"status": status})
+        assert ls.measured_fees(load_records(m.root, STRAT, "live")) == {}
+    _fees_block(m, nxt, {"status": "ok", "window": [str(date(2027, 5, 7)), str(sell)],
+                         "by_day": {str(sell): round(10 * model, 2)}, "total": round(10 * model, 2)})
+    rec = load_records(m.root, STRAT, "live")
+    meas = ls.measured_fees(rec)
+    assert meas[str(sell)] == pytest.approx(10 * model, abs=0.01) and meas[str(date(2027, 5, 14))] == 0.0
+    s = ls.summarize(ls.sessions_table(rec), nxt)
+    assert "live_fees_high" in [b["check"] for b in s["breaches"]]
+    assert s["fees_model_measured_sessions"] == pytest.approx(model) and s["fees_sessions_measured"] >= 5
+    out = lm.run_live_monitor(m.repo, m.root, today=nxt, now=datetime.combine(nxt, time(18), NY))
+    assert {f.check for f in out["findings"]} >= {"live_fees_high"}
+    # charged as modeled: no finding
+    _fees_block(m, nxt, {"status": "ok", "window": [str(date(2027, 5, 7)), str(sell)],
+                         "by_day": {str(sell): round(model, 2)}, "total": round(model, 2)})
+    s = ls.summarize(ls.sessions_table(load_records(m.root, STRAT, "live")), nxt)
+    assert "live_fees_high" not in [b["check"] for b in s["breaches"]]

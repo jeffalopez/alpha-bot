@@ -20,8 +20,12 @@ Attribution of each session's gap (live − sim, as a fraction of the previous c
 
 - ``slippage``: auction fills' cost beyond the model, −Σ (slippage_bps − model_bps) × notional;
 - ``fees``: SEC + FINRA TAF a live account pays on its sells (`monitor/paper_adjust.fee_schedule`; the simulator
-  charges none). Modeled from the schedule: the engine does not record the broker's fee activities yet, so the
-  "fees > 2× model" rule is evaluated only when measured fees are passed in (``fees_by_day``);
+  charges none). Measured when known: the live engine records the broker's ``FEE`` activities by date in each
+  report's ``fees`` (`live_mode.fee_record`, a window of the last 10 days, so a fee posted a day late is caught by
+  the next report); `measured_fees` merges them (the newest readable report wins for each day). A session no
+  readable report covers (``unknown``, a paper ``none_charged_paper``) is NOT measured: it uses the model and is
+  left out of the "fees > 2× model" rule, which compares measured fees with the model over the measured sessions
+  only (never a false pass from a missing read);
 - ``cash_drag``: idle cash beyond what the strategy intends, −(live cash weight − intended cash weight) × the
   holdings' return that session (intended = 1 − Σ target weights + the cash buffer, `monitor/drift.py`'s rule);
 - ``timing``: post-open fills (~09:45 ET) vs the open the simulator fills at, PLUS the residual (trades done on a
@@ -95,12 +99,38 @@ def _fees_model(fills: list[dict]) -> float:
     return float(sum(r["total"] for r in live_fees(rows)))
 
 
+def measured_fees(rec: PaperRecords) -> dict[str, float]:
+    """Session → fees the broker actually charged that day, from the engine reports' ``fees`` blocks (status ``ok``
+    only; every day of a block's window is known: a day absent from ``by_day`` was charged 0). Reports are read
+    oldest first, so a later report (which saw any late-posted fee) wins for the days it covers."""
+    out: dict[str, float] = {}
+    days = sorted(str(k) for k in ((rec.state or {}).get("equity_log") or {}))
+    for k in sorted(rec.reports):
+        fb = rec.reports[k].get("fees")
+        if not isinstance(fb, dict) or fb.get("status") != "ok" or not isinstance(fb.get("window"), list):
+            continue
+        try:
+            lo, hi = (str(x) for x in fb["window"])
+            by = {str(d): float(v) for d, v in (fb.get("by_day") or {}).items()}
+        except (TypeError, ValueError):
+            continue
+        if not all(math.isfinite(v) for v in by.values()):
+            continue
+        for d in {*days, *by}:
+            if lo <= d <= hi:
+                out[d] = by.get(d, 0.0)
+    return out
+
+
 def sessions_table(rec: PaperRecords, fees_by_day: Mapping[str, float] | None = None,
                    cap: float | None = None) -> list[dict[str, Any]]:
     """One row per session with a complete live + simulator record (oldest first). Pure over the records.
     `cap`: the sizing cap (``active_cap``; a report's ``live_caps.active_cap`` wins): cash the engine holds because
-    equity is above it is outside the compared book, like an idle deposit (module doc)."""
+    equity is above it is outside the compared book, like an idle deposit (module doc). `fees_by_day`: measured
+    fees by session (default: the engine reports' ``fees`` blocks, `measured_fees`)."""
     st = rec.state or {}
+    if fees_by_day is None:
+        fees_by_day = measured_fees(rec)
     eq = {str(k): _f(v) for k, v in (st.get("equity_log") or {}).items()}
     eq = {k: v for k, v in eq.items() if v is not None and v > 0}
     eq_days = sorted(eq)
@@ -237,10 +267,14 @@ def summarize(rows: list[dict], today: date, clip_streak: int = 0) -> dict[str, 
     worst = max(fills, key=lambda f: float(f["slippage_bps"]), default=None)
     months = _month_slippage(rows)
     fees_m = sum(r["fees_model"] for r in rows)
-    meas = [r["fees_measured"] for r in rows if r["fees_measured"] is not None]
+    mrows = [r for r in rows if r["fees_measured"] is not None]
+    meas = [r["fees_measured"] for r in mrows]
+    fees_m_meas = float(sum(r["fees_model"] for r in mrows))     # the model over the measured sessions only
     out.update(live_return=lr, sim_return=sr, cumulative_gap=lr - sr, te_annualized=te, attribution=attr,
                residual=float(sum(r["residual"] for r in rows)), months=months,
                fees_model=fees_m, fees_measured=float(sum(meas)) if meas else None,
+               fees_model_measured_sessions=fees_m_meas if meas else None,
+               fees_sessions_measured=len(mrows),
                worst_fill={k: worst.get(k) for k in ("symbol", "side", "slippage_bps", "client_order_id")}
                | {"session": next(r["session"] for r in rows if worst in r["fills"])} if worst else None,
                flows_unknown=[r["session"] for r in rows if not r["flows_known"]],
@@ -266,9 +300,10 @@ def summarize(rows: list[dict], today: date, clip_streak: int = 0) -> dict[str, 
                          "detail": f"session {last['session']}: " + ", ".join(
                              f"{f['symbol']} {f['side']} {float(f['slippage_bps']):+.1f} bps vs the open"
                              for f in bad) + f" (> {FILL_WORSE_BPS:g} bps: investigate before the next rebalance)"})
-    if meas and fees_m > 0 and sum(meas) > FEES_RATIO * fees_m:
+    if meas and fees_m_meas > 0 and sum(meas) > FEES_RATIO * fees_m_meas:
         breaches.append({"check": "live_fees_high", "tier": LOG,
-                         "detail": f"fees ${sum(meas):,.2f} > {FEES_RATIO:g}× model ${fees_m:,.2f}"})
+                         "detail": f"fees charged ${sum(meas):,.2f} > {FEES_RATIO:g}× model ${fees_m_meas:,.2f} "
+                                   f"over the {len(mrows)} session(s) whose fees are known"})
     if clip_streak > CLIP_RUNS:
         breaches.append({"check": "live_clip_unfinished", "tier": LOG,
                          "detail": f"buys clipped on {clip_streak} runs in a row (Part G: a clipped buy not completed "

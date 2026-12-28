@@ -66,6 +66,7 @@ from alpha_bot.execution.base import (
     CashFlow,
     ClockInfo,
     DuplicateClientOrderId,
+    FeeCharge,
     OrderInfo,
     SessionInfo,
 )
@@ -137,6 +138,7 @@ class FakeBroker:
         self.fail: dict[str, list[Exception]] = {}
         self.submitted: list[OrderRequest] = []
         self.cash_flows: list[CashFlow] = []    # deposits / withdrawals (`transfer`)
+        self.fees: list[FeeCharge] = []         # fee activities (`charge_fee`); paper charges none
         self.last_equity: float | None = None
         self._ids = itertools.count(1)
         self.opg_expire, self.opg_expire_market = opg_expire, opg_expire_market
@@ -468,6 +470,18 @@ class FakeBroker:
     def get_cash_flows(self, after: date) -> list[CashFlow]:
         self._maybe_fail("get_cash_flows")
         return [f for f in self.cash_flows if f.day >= after]
+
+    def charge_fee(self, amount: float, day: date | None = None, description: str = "REG/TAF fee") -> FeeCharge:
+        """A fee activity (as a live account's SEC / TAF charge): takes the cash and records it under `day`."""
+        self.cash -= amount
+        f = FeeCharge(f"{(day or self.now.date()):%Y%m%d}000000000::fee{len(self.fees) + 1}", day or self.now.date(),
+                      float(amount), description)
+        self.fees.append(f)
+        return f
+
+    def get_fees(self, after: date) -> list[FeeCharge]:
+        self._maybe_fail("get_fees")
+        return [f for f in self.fees if f.day >= after]
 
 
 class FakeLiveBroker(FakeBroker):

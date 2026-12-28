@@ -17,7 +17,8 @@
   (3 × a fixed 3 s, invisible to the pacer) is turned off on the clients built here, so every attempt is paced.
 - `get_cash_flows` (deposits / withdrawals / cash journals, for the live circuit breaker) is the one call made
   through the client's generic `get` (alpaca-py's trading client has no activities method); it is read-only, uses
-  the same `_call` retries and pacing, and is strict: see its docstring.
+  the same `_call` retries and pacing, and is strict: see its docstring. `get_fees` (activity type ``FEE``, the
+  regulatory fees, for the live shadow's "fees > 2x model" rule) reads the same endpoint the same strict way.
 - Research lock: with `ALPHA_BOT_RESEARCH_ONLY=1` (always set by the research runner and research-run.yml)
   `submit_order` and `cancel_order` raise `ResearchOnlyRefused` before touching the client.
 """
@@ -41,6 +42,7 @@ from alpha_bot.execution.base import (
     CashFlow,
     ClockInfo,
     DuplicateClientOrderId,
+    FeeCharge,
     OrderInfo,
     SessionInfo,
 )
@@ -49,6 +51,9 @@ NY = ZoneInfo("America/New_York")
 T = TypeVar("T")
 ORDERS_PAGE = 500     # Alpaca's max `limit` for GET /v2/orders
 CASH_FLOW_TYPES = ("CSD", "CSW", "JNLC")    # account activities: cash deposit, cash withdrawal, cash journal
+FEE_TYPES = ("FEE",)    # account activities: fees (SEC / TAF / CAT pass-throughs; Alpaca's fee schedule rev. 2026-12-11
+# aggregates each fee type per day and account). The live row shape is not verified from this repository: the parse
+# is strict and any surprise makes the fees UNKNOWN (never a measured 0). Re-verify on the first live statement.
 
 
 class LiveBrokerRefused(RuntimeError):
@@ -180,6 +185,20 @@ def parse_cash_flow(r: dict) -> CashFlow | None:
     if (kind == "CSD" and amount < 0) or (kind == "CSW" and amount > 0):
         raise BrokerError(f"account activity {r['id']!r}: {kind} with net_amount {amount} (sign contradicts type)")
     return CashFlow(str(r["id"]), day, amount, kind) if amount else None
+
+
+def parse_fee(r: dict) -> FeeCharge | None:
+    """One ``/v2/account/activities`` row → `FeeCharge` (amount charged > 0); None for a row that is not an executed
+    ``FEE``. Strict, as `parse_cash_flow`: a fee row without an id, an ISO date or a finite amount raises."""
+    if str(r.get("activity_type") or "").upper() not in FEE_TYPES or r.get("status") not in (None, "", "executed"):
+        return None
+    try:
+        day, amount = date.fromisoformat(str(r["date"])[:10]), float(r["net_amount"])
+    except (KeyError, TypeError, ValueError) as e:
+        raise BrokerError(f"account activity {r.get('id')!r} (FEE): unreadable date / net_amount ({e})") from e
+    if not r.get("id") or not math.isfinite(amount):
+        raise BrokerError(f"account activity {r.get('id')!r} (FEE): no id or a non-finite amount")
+    return FeeCharge(str(r["id"]), day, -amount, str(r.get("description") or "")[:120]) if amount else None
 
 
 class AlpacaBroker:
@@ -402,15 +421,13 @@ class AlpacaBroker:
                                                    a.get("status", "active")) for a in rows}
         return {s: self._assets[s] for s in symbols if s in self._assets}
 
-    def get_cash_flows(self, after: date) -> list[CashFlow]:
-        """Deposits, withdrawals and cash journals dated on or after `after` (GET /v2/account/activities, types
-        CSD / CSW / JNLC; asked two days wider and filtered here, since whether the API's `after` includes its
-        own date is not verified). Read-only. Any failure or surprise (HTTP error, a body that is not a list of
-        objects, an unreadable cash row, more than `ACTIVITIES_MAX_PAGES` pages) raises `BrokerError`, so the only
-        caller (the live circuit breaker) nets nothing and behaves as it did before this method existed."""
-        base = {"activity_types": ",".join(CASH_FLOW_TYPES), "after": str(after - timedelta(days=2)),
+    def _activities(self, types: tuple[str, ...], after: date, parse: Callable[[dict], Any]) -> list:
+        """Rows of GET /v2/account/activities of `types` dated on or after `after`, parsed by `parse` (None =
+        skipped). Read-only; strict: an HTTP error, a body that is not a list of objects, a row `parse` refuses or
+        more than `ACTIVITIES_MAX_PAGES` pages raises `BrokerError`."""
+        base = {"activity_types": ",".join(types), "after": str(after - timedelta(days=2)),
                 "direction": "desc", "page_size": self.ACTIVITIES_PAGE}
-        out: dict[str, CashFlow] = {}
+        out: dict[str, Any] = {}
         token: str | None = None
         for _ in range(self.ACTIVITIES_MAX_PAGES):
             q = {**base, **({"page_token": token} if token else {})}
@@ -418,7 +435,7 @@ class AlpacaBroker:
             if not isinstance(rows, list) or not all(isinstance(r, dict) for r in rows):
                 raise BrokerError(f"get_account_activities: unexpected response {str(rows)[:120]!r}")
             for r in rows:
-                f = parse_cash_flow(r)
+                f = parse(r)
                 if f is not None and f.day >= after:
                     out[f.id] = f
             if len(rows) < self.ACTIVITIES_PAGE:
@@ -427,6 +444,19 @@ class AlpacaBroker:
             if not token:
                 raise BrokerError("get_account_activities: a full page whose last row has no id (can't page on)")
         raise BrokerError(f"get_account_activities: more than {self.ACTIVITIES_MAX_PAGES} pages")
+
+    def get_fees(self, after: date) -> list[FeeCharge]:
+        """Fees the broker charged (activity type ``FEE``) dated on or after `after`. Read-only; raises
+        `BrokerError` on any failure or surprise (the live engine then records the fees as unknown)."""
+        return self._activities(FEE_TYPES, after, parse_fee)
+
+    def get_cash_flows(self, after: date) -> list[CashFlow]:
+        """Deposits, withdrawals and cash journals dated on or after `after` (GET /v2/account/activities, types
+        CSD / CSW / JNLC; asked two days wider and filtered here, since whether the API's `after` includes its
+        own date is not verified). Read-only. Any failure or surprise (HTTP error, a body that is not a list of
+        objects, an unreadable cash row, more than `ACTIVITIES_MAX_PAGES` pages) raises `BrokerError`, so the only
+        caller (the live circuit breaker) nets nothing and behaves as it did before this method existed."""
+        return self._activities(CASH_FLOW_TYPES, after, parse_cash_flow)
 
     def raw_assets(self) -> list[dict]:
         """All active US-equity asset records (raw dicts; used by the live universe builder)."""

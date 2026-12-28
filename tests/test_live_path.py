@@ -809,6 +809,71 @@ def test_alpaca_adapter_reads_cash_flows_defensively():
         broker(Down()).get_cash_flows(date(2026, 10, 27))
 
 
+def test_alpaca_adapter_reads_fees_defensively():
+    """`AlpacaBroker.get_fees` over a fake client: activity type FEE only (charged = −net_amount), paged and filtered
+    like the cash flows; anything unexpected raises, so the live engine records the fees as unknown."""
+    rows = [{"id": "20261029000000000::a", "activity_type": "FEE", "date": "2026-10-29", "net_amount": "-0.07",
+             "description": "REG fee", "status": "executed"},
+            {"id": "20261029000000000::b", "activity_type": "FEE", "date": "2026-10-29", "net_amount": "-0.01",
+             "description": "TAF fee"},
+            {"id": "20261028000000000::c", "activity_type": "CSD", "date": "2026-10-28", "net_amount": "500"},
+            {"id": "20261020000000000::d", "activity_type": "FEE", "date": "2026-10-20", "net_amount": "-0.02"}]
+
+    class Client:
+        def __init__(self, rows):
+            self.rows, self.calls = rows, []
+
+        def get(self, path, params):
+            self.calls.append((path, dict(params)))
+            return self.rows
+
+    c = Client(rows)
+    b = AlpacaBroker(load_settings({}), client=c, pace_per_min=None, sleep=lambda s: None)
+    got = b.get_fees(date(2026, 10, 27))
+    assert [(f.id[-1], f.day, f.amount, f.description) for f in got] == [
+        ("a", date(2026, 10, 29), 0.07, "REG fee"), ("b", date(2026, 10, 29), 0.01, "TAF fee")]
+    assert c.calls[0][1]["activity_types"] == "FEE"
+    for bad in ([{"id": "x", "activity_type": "FEE", "date": "2026-10-29", "net_amount": "abc"}],
+                [{"activity_type": "FEE", "date": "2026-10-29", "net_amount": "-1"}],
+                [{"id": "x", "activity_type": "FEE", "date": "2026-10-29", "net_amount": "inf"}], {"error": 1}):
+        with pytest.raises(BrokerError):
+            AlpacaBroker(load_settings({}), client=Client(bad), pace_per_min=None, sleep=lambda s: None
+                         ).get_fees(date(2026, 10, 27))
+
+
+@pytest.mark.parametrize("how", ["ok", "error", "no_method", "garbage"])
+def test_live_report_records_the_fees_actually_charged(tmp_path, how):
+    """Each live run records the broker's FEE activities of the last days in ``report["fees"]`` (read-only); an
+    unreadable read is ``unknown`` (never a measured 0) and never changes the run or its orders."""
+    desk = LiveDesk(tmp_path)
+    _session(desk, DAYS[0])
+    desk.broker.charge_fee(0.07, DAYS[0])
+    desk.broker.charge_fee(0.01, DAYS[0], "TAF fee")
+    desk.broker.charge_fee(0.03, DAYS[1])                        # dated after the close the run reads: next run's
+    if how == "error":
+        desk.broker.fail["get_fees"] = [BrokerError("activities down", 503)]
+    elif how == "no_method":
+        desk.broker.get_fees = None
+    elif how == "garbage":
+        desk.broker.get_fees = lambda after: [{"id": "x"}]
+    rep = desk.run(DAYS[1])
+    assert rep["status"] == "ok"
+    fees = rep["fees"]
+    if how == "ok":
+        assert fees["status"] == "ok" and fees["by_day"] == {str(DAYS[0]): 0.08} and fees["total"] == 0.08
+        assert fees["window"][1] == str(DAYS[0]) and len(fees["rows"]) == 2
+    else:
+        assert fees["status"] == "unknown" and "by_day" not in fees and fees["error"]
+
+
+def test_paper_accounts_record_none_charged():
+    from alpha_bot.execution.live_mode import FEES_NONE_PAPER, fee_record
+
+    paper = FakeBroker(cash=1000.0)
+    assert paper.paper and fee_record(paper, DAYS[0]) == {"status": "none_charged_paper", "note": FEES_NONE_PAPER}
+    assert FEES_NONE_PAPER == "none charged (paper)"
+
+
 
 
 # ====================================================================== the owner's holdings (audit N1, 2026-12-28)

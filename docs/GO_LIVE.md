@@ -453,9 +453,12 @@ buying power hides this, a cash account would reject the last legs.
    them) and `--live-root` to the combined step. **Done 2026-12-27:** monitor.yml job `live` (no-op without
    config/live.json; pushes its flags to `live-reports` with the rebase-and-retry script; concurrency `live-reports`
    shared with the engine) and the combined step's `--live-root` (a read-only checkout of `live-reports`, only when the
-   file and the branch exist). Known limits: fees are modeled from the SEC/TAF schedule (the
-   engine doesn't record the broker's fee activities yet, so "fees > 2× model" waits for them); the simulator has
-   no capital cap, so cash held above `active_cap` is left out of the comparison.
+   file and the branch exist). Fees (2026-12-27): each live run records the broker's `FEE` activities of the last 10
+   days in `report["fees"]` (`live_mode.fee_record`, read-only; unreadable = `unknown`, never a measured 0; a paper
+   account: "none charged (paper)"), and "fees > 2× model" compares them with the modeled SEC/TAF over the sessions
+   whose fees are known (`live_shadow.measured_fees`). Alpaca's live `FEE` row shape is unverified from here (strict
+   parse): check it on the first live statement. Known limit: the simulator has no capital cap, so cash held above
+   `active_cap` is left out of the comparison.
 
 ### Switch-on checklist: a small play-money account (e.g. Jeff's brother, $500–$1,000, `core_portfolio`)
 
