@@ -1,19 +1,19 @@
 {
- "age_days": 1.28,
+ "age_days": 0.31,
  "alerts": [],
- "at": "2026-12-24T14:43:34+00:00",
+ "at": "2026-12-28T13:06:26+00:00",
  "job": "paper-trade/paper",
- "main_sha": "a203a1338771f33e012539a2befb8cfbd3013ba5",
+ "main_sha": "49a68e3c42734d911871494021ae7ac99d1202bc",
  "record": {
-  "at": "2026-12-23T08:06:15+00:00",
-  "name": "release/history/20261223T080615Z-run51282641637",
-  "run_id": 51282641637,
-  "sha": "a203a1338771f33e012539a2befb8cfbd3013ba5"
+  "at": "2026-12-28T05:36:46+00:00",
+  "name": "release/history/20261228T053646Z-run92612280536",
+  "run_id": 92612280536,
+  "sha": "49a68e3c42734d911871494021ae7ac99d1202bc"
  },
- "ref": "a203a1338771f33e012539a2befb8cfbd3013ba5",
+ "ref": "49a68e3c42734d911871494021ae7ac99d1202bc",
  "requested": "last-green",
- "sha": "a203a1338771f33e012539a2befb8cfbd3013ba5",
+ "sha": "49a68e3c42734d911871494021ae7ac99d1202bc",
  "source": "last-green",
- "tag_sha": "a203a1338771f33e012539a2befb8cfbd3013ba5",
- "tag_subject": "last-green: a203a1338771f33e012539a2befb8cfbd3013ba5 (run 51282641637, 20261223T080615Z)"
+ "tag_sha": "49a68e3c42734d911871494021ae7ac99d1202bc",
+ "tag_subject": "last-green: 49a68e3c42734d911871494021ae7ac99d1202bc (run 92612280536, 20261228T053646Z)"
 }
