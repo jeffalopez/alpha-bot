@@ -113,6 +113,7 @@ One short row per module; the full row text is in [`docs/architecture/modules.md
 | `research/runner.py` | Autonomous research runner. |
 | `research/ai_scores.py`, `research/fed_scores.py` | FWD-AI-1 / FWD-FED-1 score schemas, validators, point-in-time signals. |
 | `research/forward_exam.py` | Paper forward exam FX-2026-11 evaluator. |
+| `scripts/forward_bench.py` | FWD-BENCH forward-test evaluator (status, look 1 KILL-only, single-shot verdict). |
 | `research/event_log.py` | FWD-EVENTS forward log. |
 
 **Strategies (`strategies/`)**: subclass `Strategy` or `SignalStrategy` and register by name.
