@@ -1,8 +1,8 @@
 {
  "check": "fill_slippage",
- "clean_checks": 0,
+ "clean_checks": 1,
  "clear_after": 1,
- "consecutive": 40,
+ "consecutive": 0,
  "detail": "HIMS buy -61.6 bps on 2026-12-07",
  "evidence": {
   "fills": {
@@ -129,12 +129,13 @@
   }
  ],
  "id": "fill_slippage",
- "last_eval": "2026-12-25",
+ "last_eval": "2026-12-28",
  "last_seen": "2026-12-25",
  "occurrences": 40,
  "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy quality_core --today 2026-12-25 --no-broker --dry-run",
+ "resolved_at": "2026-12-28",
  "self_heal": [],
- "status": "open",
+ "status": "resolved",
  "suggested_cause": "Opening-auction fills worse than open + 5 bps, or day legs filling away from the open.",
  "tier": "LOG",
  "title": "Fill prices are worse than the backtest assumes"

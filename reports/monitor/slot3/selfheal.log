@@ -21,3 +21,4 @@
 2026-12-21T18:41:28-05:00 slot3/quality_core equity_log_backfill: 2026-12-10 = 929523.89 from reports/monitor/slot3/2026-12-11.json
 2026-12-21T18:41:28-05:00 slot3/quality_core alert_open: selftest_incomplete [LOG] the offline test suite did not finish (timeout, exit 124): no result, no hold
 2026-12-23T16:47:42-05:00 slot3/quality_core alert_resolve: selftest_incomplete [LOG] clean for 1 consecutive check(s) run=51445633014
+2026-12-28T16:47:11-05:00 slot3/quality_core alert_resolve: fill_slippage [LOG] clean for 1 consecutive check(s) run=52392319776
