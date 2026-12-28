@@ -348,3 +348,19 @@ def test_combined_page_shows_live_section(tmp_path):
     res2 = run_combined(paper, load_slots(), date(2027, 5, 21), weekly="force", write=False)
     assert res2["health"]["live"]["configured"] is False
     assert "No real-money account is configured yet" in res2["weekly"]
+
+
+def test_capped_drift_intends_the_target_cash_buffer_when_live_reports_one():
+    """Audit 2 N3: live sizes pre-open with ~2.46% but the post-open top-up invests down to the 1% target buffer;
+    the monitor's intended cash is the target one."""
+    from types import SimpleNamespace
+
+    from alpha_bot.monitor.live import capped_drift
+
+    rec = SimpleNamespace(state={"last_target": {"weights": {"SPY": 1.0}}, "params": {}}, strategy="core_portfolio")
+    rep = {"account": {"equity": 1000.0, "cash": 10.0}, "positions": {"SPY": {"value": 990.0}},
+           "rebalance_config": {"cash_buffer": 0.0246, "target_cash_buffer": 0.01}}
+    _f, _s, m = capped_drift(rec, rep, 1000.0)
+    assert abs(m["intended_cash"] - 0.01) < 1e-12
+    rep["rebalance_config"] = {"cash_buffer": 0.0246}                      # a report without it: as before
+    assert abs(capped_drift(rec, rep, 1000.0)[2]["intended_cash"] - 0.0246) < 1e-12

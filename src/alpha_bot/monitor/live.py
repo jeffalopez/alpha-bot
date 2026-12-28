@@ -242,7 +242,8 @@ def capped_drift(rec: PaperRecords, rep: dict, cap: float | None) -> tuple[list[
         return [], set(), {}
     w = {s: float((p or {}).get("value") or 0.0) / book for s, p in pos.items()}
     cash_w = (cash - excluded) / book
-    buf = _num((rep.get("rebalance_config") or {}).get("cash_buffer"))
+    rc = rep.get("rebalance_config") or {}       # live: the post-open top-up invests down to the target buffer
+    buf = _num(rc.get("target_cash_buffer") or rc.get("cash_buffer"))
     exp_cash = max(0.0, 1.0 - sum(float(x) for x in lt.values())) + (buf if buf is not None else 0.01)
     drag = cash_w - exp_cash
     drift = {s: w.get(s, 0.0) - float(lt.get(s, 0.0)) for s in set(w) | set(lt)}

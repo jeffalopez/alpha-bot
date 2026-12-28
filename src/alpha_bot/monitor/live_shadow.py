@@ -175,7 +175,8 @@ def sessions_table(rec: PaperRecords, fees_by_day: Mapping[str, float] | None = 
                     b1 += q * px1
             dec = [d for d in decisions if str(d.get("fill_date")) <= t and d.get("weights")]
             if b0 > 0 and dec:
-                buf = _f((rep_t.get("rebalance_config") or {}).get("cash_buffer"))
+                rc = rep_t.get("rebalance_config") or {}     # live: the top-up invests down to the target buffer
+                buf = _f(rc.get("target_cash_buffer") or rc.get("cash_buffer"))
                 intended = max(0.0, 1.0 - sum(float(w) for w in dec[-1]["weights"].values())) + (
                     buf if buf is not None else 0.01)
                 # cash that arrived after close p (a deposit) is netted out of r_live, so out of the weight too
