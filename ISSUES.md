@@ -22,6 +22,15 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 
 ## 📌 Decisions made
 
+- 2026-12-28: **Measurement upgrades** (no trading change; golden/replay identical). (1) Every fill gets a second
+  benchmark, the fill-time reference (official open for auction fills, the pass's quote mid / last trade for
+  post-open fills): `execution.csv` `fill_ref_*`; paper fill alerts judge execution vs it, the open stays reported.
+  Real data: post-open fills vs fill-time ref slot2 +14.5 bp, slot3 +19.3, slot6 −11.9 (watch). (2) Live fees: the
+  broker's FEE activities are read (fail = unknown, never 0) and the live monitor's "fees > 2× model" rule now
+  compares them (Alpaca's live FEE row shape to confirm on the first statement). (3) Alpaca's monthly Rule 605
+  summary is archived (Mac + monitor.yml, fail-soft, weekly check) with a cost reader for the live shadow test
+  (Oct 2026 APCA S&P 500 market orders: 1.47 bp/side).
+
 - 2026-12-28: **FWD-BENCH evaluator built** (`scripts/forward_bench.py`, 11 months early): `status` read-only;
   `look1` refused ≤ 2027-12-01 (KILL t ≤ −2.33 or ENDED only); `verdict` refused ≤ 2028-11-30 and until look 1 is
   logged; both need `--single-shot` + a committed CLEARED audit; constants verified against the committed prereg
@@ -227,9 +236,6 @@ his terms are recorded in Decisions 2026-11-19 (start $1k, add by proof, leverag
   forward result is seen. Top ones: ≥ 3 executed rebalances applied to all candidates (§8.1 names B1); A2 read at the
   window end; A4 fails a fill without an official open; A5/A6 "explained" = order id / `slotN date` in ISSUES.md or
   docs/history; B4 day-0 close may be the peak.
-- [ ] **Live fees:** record the broker's actual fee charges so the live monitor's "fees > 2× model" rule can fire
-      (the live monitor itself is wired into monitor.yml since 12-28).
-
 ### Ops, monitoring and workflows
 
 - [ ] **From the 2026-12-20 reviews** (post-mortem, order-path bug hunt, attribution; evidence in research/decisions.md
@@ -240,8 +246,7 @@ his terms are recorded in Decisions 2026-11-19 (start $1k, add by proof, leverag
     vs the engine sim 55 bp on 11-06→11-09: identical decision AND fill dates and weights (checked both ledgers);
     the gap is the two shadows' bookkeeping of that one weekend (the engine's price-only sim also books the 11-09
     `repair` entry, the virtual pays dividends), one-off (no recurrence since; slot8's twins agree ≤ 1 bp).
-  - **Paper has no opening auction** (639 of 661 whole-share OPG orders expired): benchmark paper tracking against
-    the ~09:45 price so that artifact stops masking real shortfall.
+  - ~~Paper has no opening auction: fill-time benchmark~~ done 12-28.
   - ~~G5 forward archives on Mac-only days~~ done 12-22.
   - Smaller: monthly "GitHub off" rehearsal (L5; the 12-16.. block is a live one); ~~calendar retry~~ done 12-20;
     a dedicated fine-grained token for the fallback (12-16 `gh auth token` hiccup; a credential: Jeff's call).
@@ -254,8 +259,8 @@ his terms are recorded in Decisions 2026-11-19 (start $1k, add by proof, leverag
       Check the archive grows (paper-reports `data/forward/*`) at the 2026-12 monthly roll-over; size review 2027-11.
 - [ ] **(2026-12-20 scout) Cost/data fixes, small** ([note](research/topics/leverage-costs-taxes.md#weekly-research-scout-2026-12-20-focus-data-broker-regulation-costs)):
       (a) ~~TAF rates~~ done 12-20; (b) ~~keyed FRED first~~ done 12-21; (c) moot: the 12-20 equity-log back-fill
-      reads the engine's own reports, not portfolio history (no caller of that endpoint); (d) archive Alpaca's monthly Rule 605 summary CSV
-      (`APCA*.csv`) as a live-cost reference for the GO_LIVE shadow test.
+      reads the engine's own reports, not portfolio history (no caller of that endpoint); (d) ~~Rule 605 archive~~ done 12-28 (was: archive Alpaca's monthly Rule 605 summary CSV
+      (`APCA*.csv`) as a live-cost reference for the GO_LIVE shadow test).
 - [ ] **(2026-12-27 scout, intraday) 3rd-Friday expiry spike** ([note](research/topics/intraday-literature.md#weekly-research-scout-2026-12-27-focus-day-trading--auctions--fill-realism),
       B, one study): (a) DRAFT lab-sleeve prereg `research/prereg/draft_20261227_3fps_spy.md` (CLS buy before an
       a.m. expiry, OPG sell; prior: fails the 10 bp speed limit; register only if a lab sleeve slot opens under the

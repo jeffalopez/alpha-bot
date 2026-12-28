@@ -39,7 +39,7 @@ WORKFLOW_STEP = {"borrow_fees": "Borrow-fee archive", "forward": "Forward-data a
                  "options": "Options archive", "events": "Event log", "rule605": "Rule 605 archive"}
 # Mac steps whose monitor.yml step is written but not yet applied (a session can't edit .github/). Ratchet: once the
 # workflow carries the step, the test below fails until the name is removed here, so parity is then fully checked.
-PENDING_WORKFLOW = {"rule605"}
+PENDING_WORKFLOW: set[str] = set()
 
 
 @pytest.fixture(autouse=True)

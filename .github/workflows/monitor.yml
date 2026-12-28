@@ -1071,6 +1071,14 @@ jobs:
           if [ ! -f src/alpha_bot/data/forward_archive.py ]; then echo "::notice::forward_archive not in this release; skipped"; exit 0; fi
           timeout 100 python -m alpha_bot.data.forward_archive run --out "$OUT/data/forward" || true
 
+      - name: Rule 605 archive (fail-soft)
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 2
+        run: |
+          if [ ! -f src/alpha_bot/data/rule605.py ]; then echo "::notice::rule605 not in this release; skipped"; exit 0; fi
+          timeout 60 python -m alpha_bot.data.rule605 archive --out "$OUT/data/forward/rule605" || true
+
       # G10 options snapshot (forward_archive `options`; Jeff approved the key 2026-11-18): Alpaca's free indicative
       # chain (bid/ask, IV, greeks) for SPY + 17 large names, ~100 KB/day, ~20 s. Its own step so the key reaches
       # only this one command: slot4's paper pair (data API reads only, never orders) under the module's
@@ -1106,4 +1114,4 @@ jobs:
         run: |
           cd "$OUT"
           # commit + push with retries (rebase, jitter; missing paths skipped): one tested script
-          bash "$GITHUB_WORKSPACE/scripts/push_paper_reports.sh" "monitor: combined $(date -u +%Y-%m-%dT%H:%MZ)" reports/weekly reports/paper_adjust reports/fund_watch health.json ops release/used/monitor-combined.json data/forward/borrow_fees data/forward/finra_shvol data/forward/form144 data/forward/etf_shares data/forward/options data/forward/events
+          bash "$GITHUB_WORKSPACE/scripts/push_paper_reports.sh" "monitor: combined $(date -u +%Y-%m-%dT%H:%MZ)" reports/weekly reports/paper_adjust reports/fund_watch health.json ops release/used/monitor-combined.json data/forward/borrow_fees data/forward/finra_shvol data/forward/form144 data/forward/etf_shares data/forward/options data/forward/events data/forward/rule605
