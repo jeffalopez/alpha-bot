@@ -22,6 +22,13 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 
 ## 📌 Decisions made
 
+- 2026-12-28: **G5 re-run with the live engine's own settings** (`scaling_playbook.py --g5-live`, imports
+  `live_rebalance_config` / `live_postopen_config`; old config reproduces the old rows exactly): core_portfolio
+  fractional drag / TE = +24.7 / 17.6 bp at $500 (drag AT the 25 bp bar; 13.7 bp is per-order fee rounding),
+  +20.3 / 17.5 at $750, +18.0 / 17.5 at $1,000: PASS; combined T4g (G5 + fidelity) PASS at all three. Whole shares
+  only FAIL everywhere. Shadow simulator models the live cash policy (`shadow.live_trade_day`, live only; paper
+  byte-identical): no systematic live-vs-sim gap, a slippage leak still shows. Suites 3,222 + thorough 216.
+
 - 2026-12-28: **Second live audit → fixes** (verdict before: do not sign off). N1 live refuses a first run on a
   non-empty account unless the holdings are listed in `config/live.json` `keep_positions` (never traded, counted
   toward the cap); N2 monitor.yml's `live` job runs only scheduled / dispatcher runs on `last-green`; N3 the
@@ -29,9 +36,7 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
   and live invests the collar reserve left after the post-open fills (to the 1% target, `-bq`, same guards):
   core_portfolio PASSES the fidelity bars at $500/$750/$1,000 (entry cash 1.1%, 0.26/0.66 pp vs $1M); N4 emergency
   procedure documented; N5 live practice runs named as such; N6 refuse an empty/unverified ref, approval scans
-  limited to Decisions. Suites 3,208 + thorough 216. **Still open before sign-off:** G5 (tracking cost) re-run
-  with live settings (fails at $500/$750 on its old rows); the shadow simulator doesn't model the post-open cash
-  top-up (live runs ~1.5% more invested than the sim); then a final audit.
+  limited to Decisions. Suites 3,208 + thorough 216. G5 and the shadow sim: done below; final audit next.
 
 - 2026-12-28: **Live minimum trade scales with the account** (`rebalance.scaled_min_notional`: 0.5% of the capital,
   $1-$25; used by `LiveModeEngine._rebalance_config` and by the small-account check). ✎ 12-28 re-audit: the "PASS at
