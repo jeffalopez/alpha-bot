@@ -202,17 +202,26 @@ class LiveModeEngine(LiveEngine):
     def _first_run_problem(self, positions: dict[str, float]) -> str | None:
         """The first live run never adopts what the account already holds (it would later sell anything the
         strategy doesn't target): every holding must be listed in ``keep_positions`` with exactly its quantity."""
-        keep = self.auth.file.keep_positions
+        keep = self.auth.file.keep_positions or {}
         raw = {s: p.qty for s, p in self.raw_broker.get_positions().items() if abs(p.qty) > 1e-9}
         bad = {s: q for s, q in raw.items() if not math.isclose(q, keep.get(s, 0.0), rel_tol=0.0, abs_tol=1e-6)}
-        if not bad:
+        # final audit L2 (2026-12-28): a listed entry the account doesn't hold would be bought by the strategy, then
+        # hidden by `KeptHoldings` (never reconciled, never sold) and halt reconciliation for good
+        missing = {s: k for s, k in keep.items() if s not in raw}
+        if not bad and not missing:
             if raw:
                 self.report.setdefault("notes", []).append(
                     f"first live run: kept holdings {raw} (config/live.json keep_positions) are never traded")
             return None
-        held = ", ".join(f"{s} {q:g}" + (f" (keep_positions lists {keep[s]:g})" if s in keep else "")
-                         for s, q in sorted(bad.items()))
-        return f"first live run: the account already holds {held}; {FIRST_RUN_REFUSAL}. Nothing is traded until then"
+        why = []
+        if bad:
+            why.append("the account already holds " + ", ".join(
+                f"{s} {q:g}" + (f" (keep_positions lists {keep[s]:g})" if s in keep else "")
+                for s, q in sorted(bad.items())))
+        if missing:
+            why.append("keep_positions lists " + ", ".join(f"{s} {k:g}" for s, k in sorted(missing.items()))
+                       + ", not held by the account (remove the entry)")
+        return f"first live run: {'; '.join(why)}; {FIRST_RUN_REFUSAL}. Nothing is traded until then"
 
     def _flatten_reconcile(self, state: dict, positions: dict[str, float], fill_day: pd.Timestamp, now: datetime):
         """A flatten on the FIRST live run sells nothing: no position is the engine's yet (audit N1)."""
@@ -249,18 +258,43 @@ class LiveModeEngine(LiveEngine):
             v += q * px
         return v
 
+    def _standing_down(self) -> bool:
+        """A kill switch is set (``halt`` / ``flatten``) or this run is a flatten: it sells only what the engine
+        bought, so nothing about the kept holdings (never sold) may stop it (final audit M1, 2026-12-28)."""
+        return bool(kill_switch(self.cfg.state_dir)) or self.report.get("trade_reason") == "kill_switch_flatten"
+
+    def _kept_value_or_why(self, prices: dict[str, float] | None = None) -> tuple[float | None, str | None]:
+        """(`_kept_value`, None), or (None, why) when the kept holdings can't be priced."""
+        try:
+            return self._kept_value(prices), None
+        except Exception as e:  # noqa: BLE001 - the caller decides: fail closed, or ignore under a stand-down
+            return None, str(e)
+
     def _sizing_cap(self) -> float | None:
-        """``capital_cap`` minus the kept holdings: they count toward the cap (audit N1)."""
+        """``capital_cap`` minus the kept holdings: they count toward the cap (audit N1). When they fill the cap or
+        can't be priced (final audit M1, 2026-12-28): a stand-down (kill switch, flatten) sizes against the cap and
+        goes on, as it never buys and never sells a kept share; a normal run fails CLOSED with a clear alert and an
+        abort check (no orders at all, the next run re-checks), never an exception."""
         cap = self.cfg.capital_cap
-        kept = self._kept_value()
-        if not kept:
+        kept, why = self._kept_value_or_why()
+        if why is None and not kept:
             return cap
-        left = cap - kept
+        left = None if kept is None else cap - kept
         self.report["kept_holdings"] = {"value": kept, "sizing_cap": left, "capital_cap": cap,
-                                        "positions": {s: q for s, (q, _m) in self._kept().items()}}
-        if left <= 0:
-            raise RuntimeError(f"kept holdings ${kept:,.2f} fill the capital cap ${cap:,.2f}: nothing left to trade")
-        return left
+                                        "positions": {s: q for s, (q, _m) in self._kept().items()},
+                                        **({"unpriced": why} if why else {})}
+        if left is not None and left > 0:
+            return left
+        problem = why or f"kept holdings ${kept:,.2f} fill the capital cap ${cap:,.2f}: nothing left to trade"
+        if self._standing_down():
+            self.report.setdefault("notes", []).append(
+                f"kill switch: {problem}; ignored (kept holdings are never sold): sized against the capital cap")
+            return cap
+        msg = (f"{problem}; no new orders (fail closed) until config/live.json keep_positions or capital_cap is "
+               f"fixed, or the kept shares have a price again")
+        self.checks.add(Check("kept_holdings_cap", False, "abort", msg))
+        self._alert({}, f"kept holdings: {msg}")
+        return cap
 
     # -------------------------------------------------------------- sizing (audit M3, 2026-12-27)
     def _rebalance_config(self, strat) -> RebalanceConfig:
@@ -463,7 +497,13 @@ class LiveModeEngine(LiveEngine):
             bad.append(Check("live_never_borrow", False, "abort",
                              f"buys reserve ${reserve:,.2f} at their limits + ${held:,.2f} in open buys > cash "
                              f"${acct.cash:,.2f}"))
-        post = self._kept_value(prices)          # the owner's kept holdings count toward the cap (audit N1)
+        # the owner's kept holdings count toward the cap (audit N1). Unpriceable: a normal run already aborted in
+        # `_sizing_cap`; a flatten's sell-only list never adds exposure, so they count as 0 here (final audit M1)
+        post, why = self._kept_value_or_why(prices)
+        if why is not None:
+            if not self._standing_down():
+                bad.append(Check("live_capital_cap", False, "abort", why))
+            post = 0.0
         for s in set(positions) | set(buys) | set(sells):
             q = positions.get(s, 0.0) + buys.get(s, 0.0) - sells.get(s, 0.0)
             lims = [_px(spec.limit_price) or 0.0 for _c, o, spec in intents if o.symbol == s]

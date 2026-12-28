@@ -871,6 +871,15 @@ jobs:
           fi
           python3 "$RUNNER_TEMP/release_ref.py" resolve --requested "$REF_INPUT" --github-output \
             --record "$RUNNER_TEMP/release_used.json"
+      # as live-trade.yml (audit N6): never an empty ref (the checkout would default to main HEAD) nor the resolver's
+      # `main-fallback` / `unresolved` (unverified) sources: this job writes live-reports (final audit L3, 2026-12-28)
+      - name: Refuse an unverified release
+        env:
+          REF: ${{ steps.release.outputs.ref }}
+          SOURCE: ${{ steps.release.outputs.source }}
+        run: |
+          case "$SOURCE" in last-green|newest-record) ;; *) echo "::error::monitor live refuses release source '$SOURCE' (unverified code)"; exit 1 ;; esac
+          if [ -z "$REF" ]; then echo "::error::monitor live refuses an empty release ref"; exit 1; fi
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
         with:
           ref: ${{ steps.release.outputs.ref }}

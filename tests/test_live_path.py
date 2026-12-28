@@ -1014,6 +1014,26 @@ def test_monitor_live_job_runs_only_the_release_on_real_runs():
     assert cos[-1]["with"]["ref"] == "${{ steps.release.outputs.ref }}"
 
 
+def test_monitor_live_job_refuses_an_unverified_release():
+    """Final audit L3 (2026-12-28): the `live` job (it writes live-reports) refuses an empty ref or an unverified
+    resolver source before its code checkout, exactly as live-trade.yml's gate does (audit N6)."""
+    import subprocess
+
+    live = yaml.safe_load((REPO / ".github" / "workflows" / "monitor.yml").read_text())["jobs"]["live"]
+    steps = live["steps"]
+    i = next(k for k, s in enumerate(steps) if s.get("id") == "release")
+    chk = steps[i + 1]
+    assert "if" not in chk                                  # always runs (a skipped check would pass)
+    assert chk["env"] == {"REF": "${{ steps.release.outputs.ref }}", "SOURCE": "${{ steps.release.outputs.source }}"}
+    assert str(steps[i + 2].get("uses", "")).startswith("actions/checkout")      # before the code checkout
+    for ref, source, refused in (("abc", "last-green", False), ("abc", "newest-record", False),
+                                 ("abc", "main-fallback", True), ("last-green", "unresolved", True),
+                                 ("abc", "manual", True), ("abc", "", True), ("", "last-green", True)):
+        r = subprocess.run(["bash", "-c", chk["run"]], env={"REF": ref, "SOURCE": source, "PATH": "/usr/bin:/bin"},
+                           capture_output=True, text=True)
+        assert (r.returncode != 0) == refused, (ref, source, r.stdout)
+
+
 def test_live_gate_fails_closed_without_the_file_and_passes_every_keyless_lock(tmp_path, monkeypatch, capsys):
     from alpha_bot.execution import live_gate
 
@@ -1306,3 +1326,79 @@ def test_paper_cash_buffer_is_unchanged(tmp_path):
     sim = Sim(_w.__wrapped__(), tmp_path, order_policy=OrderPolicy("collar", 0.02, 3))
     rep = sim.run(date(2026, 11, 2), at=time(6, 30))
     assert rep["status"] == "ok" and rep["rebalance_config"]["cash_buffer"] == 0.01
+
+
+# ---------------------------------------------------------------- final audit (2026-12-28): kept holdings vs cap
+def _kept_desk(tmp_path):
+    desk = LiveDesk(tmp_path, cash=1000.0, positions={"VOO": 0.5}, doc={"keep_positions": {"VOO": 0.5}})
+    desk.run(DAYS[0])
+    desk.trade(DAYS[0])
+    return desk
+
+
+def _raise_unpriced(self, prices=None):
+    raise RuntimeError("kept holding VOO has no price and no broker mark: capital_cap can't be checked")
+
+
+@pytest.mark.parametrize("kept_value", [lambda self, prices=None: 1200.0, _raise_unpriced],
+                         ids=["kept_above_cap", "kept_unpriced"])
+def test_kill_switch_flatten_runs_whatever_the_kept_holdings(tmp_path, monkeypatch, kept_value):
+    """Final audit M1: kept holdings at/above the cap (or a kept holding with no price) raised inside the flatten's
+    sizing, so the emergency exit sent nothing, every day. Kept shares are never sold, so neither matters to it."""
+    desk = _kept_desk(tmp_path)
+    held = {s for s, p in desk.broker.get_positions().items() if s != "VOO" and p.qty > 0}
+    assert held
+    n = len(desk.broker.submitted)
+    monkeypatch.setenv("ALPHA_BOT_KILL_SWITCH", "flatten")
+    monkeypatch.setattr(LiveModeEngine, "_kept_value", kept_value)
+    rep = desk.run(DAYS[1])
+    assert rep["status"] != "error", rep.get("error")
+    sells = [o for o in desk.broker.submitted[n:] if o.side is Side.SELL]
+    assert {o.symbol for o in sells} == held and not any(o.side is Side.BUY for o in desk.broker.submitted[n:])
+    assert not any(o.symbol == "VOO" for o in sells)
+
+
+def test_halt_stands_down_whatever_the_kept_holdings(tmp_path, monkeypatch):
+    desk = _kept_desk(tmp_path)
+    n = len(desk.broker.submitted)
+    monkeypatch.setenv("ALPHA_BOT_KILL_SWITCH", "halt")
+    monkeypatch.setattr(LiveModeEngine, "_kept_value", _raise_unpriced)
+    rep = desk.run(DAYS[1])
+    assert rep["status"] != "error", rep.get("error")
+    assert len(desk.broker.submitted) == n
+
+
+@pytest.mark.parametrize("kept_value, words", [(lambda self, prices=None: 1000.0, "fill the capital cap"),
+                                               (_raise_unpriced, "no price")], ids=["kept_fills_cap", "unpriced"])
+def test_normal_run_fails_closed_when_kept_holdings_fill_the_cap(tmp_path, monkeypatch, kept_value, words):
+    """Normal runs: kept value >= the cap (or unpriceable) = no orders, a clear alert, never an exception."""
+    desk = LiveDesk(tmp_path, cash=1000.0, positions={"VOO": 0.5}, doc={"keep_positions": {"VOO": 0.5}})
+    monkeypatch.setattr(LiveModeEngine, "_kept_value", kept_value)
+    for _ in range(2):          # the same every day: aborted, not an error
+        rep = desk.run(DAYS[0])
+        assert rep["status"] == "aborted", (rep.get("status"), rep.get("error"))
+        assert not desk.broker.submitted
+        bad = [c for c in rep["checks"] if c["name"] == "kept_holdings_cap" and not c["ok"]]
+        assert bad and words in bad[0]["detail"] and "no new orders" in bad[0]["detail"]
+        assert any("kept holdings" in a for a in rep["alerts"])
+
+
+def test_first_run_refuses_a_keep_entry_the_account_does_not_hold(tmp_path):
+    """Final audit L2: a keep_positions entry not held was bought by the strategy, hidden by KeptHoldings and then
+    a permanent reconcile halt. The first run now refuses it."""
+    desk = LiveDesk(tmp_path, cash=1000.0, doc={"keep_positions": {"SPY": 5}})
+    for _ in range(2):
+        rep = desk.run(DAYS[0])
+        assert rep["status"] == "halted" and not desk.broker.submitted
+        detail = next(c["detail"] for c in rep["checks"] if c["name"] == "first_run_holdings")
+        assert "SPY" in detail and "not held" in detail
+        assert desk.state().get("baseline") is None
+
+
+def test_first_run_refuses_a_keep_entry_held_in_another_quantity_alongside_a_good_one(tmp_path):
+    desk = LiveDesk(tmp_path, cash=1000.0, positions={"VOO": 0.5},
+                    doc={"keep_positions": {"VOO": 0.5, "IVV": 2}})
+    rep = desk.run(DAYS[0])
+    assert rep["status"] == "halted" and not desk.broker.submitted
+    detail = next(c["detail"] for c in rep["checks"] if c["name"] == "first_run_holdings")
+    assert "IVV" in detail and "VOO" not in detail
