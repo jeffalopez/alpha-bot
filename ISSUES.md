@@ -22,6 +22,11 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 
 ## 📌 Decisions made
 
+- 2026-12-28: **Test isolation fix**: `forward_bench.py`'s main() (like forward_exam's) sets ALPHA_BOT_RESEARCH_ONLY=1
+  for its process; its tests leaked it into the shared xdist worker, so 8-9 order-path tests failed depending on
+  test order (the Mac release refused to promote: the gate worked). `tests/conftest.py` now restores the flag after
+  every test. My 12-28 "9 failures were my unclosed bracket" was wrong: it was this order-dependent leak (L10).
+
 - 2026-12-28: **Measurement upgrades** (no trading change; golden/replay identical). (1) Every fill gets a second
   benchmark, the fill-time reference (official open for auction fills, the pass's quote mid / last trade for
   post-open fills): `execution.csv` `fill_ref_*`; paper fill alerts judge execution vs it, the open stays reported.

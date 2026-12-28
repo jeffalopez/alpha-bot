@@ -53,3 +53,6 @@ can win by luck. Only a process grade changes how we decide.
   The small-account check rebuilt the planner config by hand with the paper 1% buffer and published a PASS the live
   engine (2.46% buffer) would not get; I repeated it to Jeff. Caught by the second audit. Applied: one source of
   truth for the live config, with a test that the check and the engine agree.
+- **L10 (2026-12-28, own slip):** a test failure that disappears on a re-run is a bug until explained, never "flaky".
+  I explained 9 failures by an unrelated edit; the real cause (a process-wide env flag leaking between tests) failed
+  the next release. Applied: a conftest guard; when a failure vanishes, find which test ran before it.

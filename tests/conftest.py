@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import os
 
+import pytest
 from hypothesis import HealthCheck, settings
 
 _COMMON = dict(deadline=None, print_blob=True,
@@ -38,3 +39,13 @@ for _k in list(os.environ):
 # The budget guard counts the other repos sharing the account's minutes (ops/budget.py refresh_others). The suite
 # models alpha-bot alone, as before 2026-12-14; tests/test_budget_account.py unsets this to test the account-wide path.
 os.environ["BUDGET_ACCOUNT_REPOS"] = "none"
+
+
+@pytest.fixture(autouse=True)
+def _restore_research_only_flag(monkeypatch):
+    """Scripts' main() sets ALPHA_BOT_RESEARCH_ONLY=1 for their whole process (correct in production: no order can
+    leave a research run). In the shared pytest worker it leaked into later tests (2026-12-28: forward_bench's tests
+    made 8 order-path tests fail depending on xdist order). Every test starts from the environment it was given and
+    any change is undone afterwards."""
+    monkeypatch.setenv("ALPHA_BOT_RESEARCH_ONLY", os.environ.get("ALPHA_BOT_RESEARCH_ONLY", ""))
+    yield
