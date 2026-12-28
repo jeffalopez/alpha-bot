@@ -138,7 +138,7 @@ Newest first, one line each; the full text is behind each [full] link. 2026-11-0
 
 ## 🙋 Needs Jeff (decisions Claude can't make)
 
-Nothing open. - [ ] **Brother's play-money live account (asked 2026-12-27)**: before switch-on, (1) Alpaca's terms: may Jeff's bot
+Nothing open. - [ ] **Brother's play-money live account (asked 2026-12-27; Jeff 2026-12-28: on hold, he'll raise it later)**: before switch-on, (1) Alpaca's terms: may Jeff's bot
       trade the brother's own account by his API key (he asks Alpaca support); (2) the brother's written consent;
       (3) recommended: a 3-session execute rehearsal on a paper account under the brother's login (new paper key)
       to exercise the post-open cash top-up on a real Alpaca system first; (4) the amount ($750-$1,000 preferred;
