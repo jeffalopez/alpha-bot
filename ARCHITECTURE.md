@@ -66,7 +66,7 @@ One short row per module; the full row text is in [`docs/architecture/modules.md
 | `data/edgar_search.py` | EDGAR form index, full-text search, filing text. |
 | `data/edgar_filings.py` | FWD-AI-1/2 filing packets for the AI-analyst routines. |
 | `data/fed_docs.py` | FWD-FED-1 FOMC document packets. |
-| `data/top100.py` | FWD-AI-1 top-100 US universe (quarterly CSV). |
+| `data/top100.py` | FWD-AI-1 top-100 US universe (quarterly CSV) + its paired FWD-AI-2 next-400 in one run; `--check` pairing. |
 | `data/borrow_fees.py` | Forward archive of IBKR stock-loan fees (fail-soft). |
 | `data/ssga_shares.py` | SPDR shares outstanding, DEV-clipped (EFR-1). |
 | `data/forward_archive.py` | G5 forward archive: FINRA short volume, Form 144, SPDR shares. |

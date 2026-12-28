@@ -1,6 +1,8 @@
 """Fixed top-100 US large-cap universe snapshot for the AI-analyst forward test (FWD-AI-1).
 
-    python -m alpha_bot.data.top100 --asof 2026-10-30 [--candidates 220] [--out research/universe/...csv]
+    python -m alpha_bot.data.top100 --asof 2026-10-30            # top-100 AND the paired next-400, one run
+    python -m alpha_bot.data.top100 --check                       # exit 1 if top100/next400 files are unpaired
+    python -m alpha_bot.data.top100 --asof 2026-10-30 --top-only [--candidates 220] [--out ...csv]
     python -m alpha_bot.data.top100 --asof 2026-10-30 --n 400 --candidates 1300 \
         --exclude research/universe/top100_us_2026-10-30.csv       # FWD-AI-2 next-400 (ranks 101-500)
 
@@ -26,6 +28,12 @@ Market cap is approximate (cover-page or diluted shares × one class's price), g
 ``--exclude <snapshot.csv>`` (FWD-AI-2, `research/prereg/forward_ai_analyst_2026-11-02_v2.md` §4.1): rank as above,
 drop every CIK of that snapshot, keep the next ``n``, ranks numbered after the excluded file's size (101-500), and
 write ``next<n>_us_<asof>.csv``: a universe disjoint from the top 100 by construction.
+
+Pairing (v2 prereg §4.1: the next-400 is refreshed with every top-100 refresh, same close): a plain top-100 build
+(``--asof`` only) now writes **both** files in one run, the next-400 excluding the top-100 it just wrote
+(``--next-candidates``, default 1300 as in the first build; ``--top-only`` skips it). ``--check`` exits 1 when the
+committed snapshots are unpaired (``pairing_problems``); ``tests/test_ai_tilt.py`` runs the same check on every
+commit, so a refresh that lands only one file fails loudly.
 """
 from __future__ import annotations
 
@@ -178,15 +186,76 @@ def snapshots(directory: Path | str = UNIVERSE_DIR, prefix: str = "top100_us") -
     return sorted(Path(directory).glob(f"{prefix}_*.csv"), key=snapshot_date)
 
 
+def pairing_problems(directory: Path | str = UNIVERSE_DIR, top: str = "top100_us",
+                     nxt: str = "next400_us") -> list[str]:
+    """Every way the committed top-100 / next-400 snapshots break v2 prereg §4.1's pairing (empty = paired): each
+    date has both files; the next-400 header names ``--exclude research/universe/<top100 of the same date>``; the
+    two share no CIK; next-400 ranks continue right after the top-100's (101, 102, ...)."""
+    d = Path(directory)
+    tops = {snapshot_date(p): p for p in snapshots(d, top)}
+    nexts = {snapshot_date(p): p for p in snapshots(d, nxt)}
+    out = [f"{tops[k].name}: no {nxt}_{k}.csv (refresh both files together)" for k in sorted(set(tops) - set(nexts))]
+    out += [f"{nexts[k].name}: no {top}_{k}.csv it could exclude" for k in sorted(set(nexts) - set(tops))]
+    for k in sorted(set(tops) & set(nexts)):
+        t, n = read_snapshot(tops[k]), read_snapshot(nexts[k])
+        want = f"--exclude research/universe/{tops[k].name}"
+        if want not in nexts[k].read_text().split("\n", 2)[1]:
+            out.append(f"{nexts[k].name}: header does not record {want}")
+        both = sorted(set(t["cik"]) & set(n["cik"]))
+        if both:
+            out.append(f"{nexts[k].name}: {len(both)} CIK(s) also in {tops[k].name}: {both[:5]}")
+        if list(n["rank"]) != list(range(len(t) + 1, len(t) + 1 + len(n))):
+            out.append(f"{nexts[k].name}: ranks are not {len(t) + 1}..{len(t) + len(n)}")
+    return out
+
+
+def cap_order_warnings(top: pd.DataFrame, nxt: pd.DataFrame) -> list[str]:
+    """Next-N names whose market cap beats the top-100's smallest: either a candidate past the top-100 build's
+    ``--candidates`` window or a share-count unit error (e.g. ordinary shares × an ADS price). Informational only."""
+    floor = float(top["market_cap"].min())
+    big = nxt[nxt["market_cap"] > floor]
+    return [f"{r.ticker} (rank {r.rank}): ${r.market_cap / 1e9:,.0f}B > top-100 floor ${floor / 1e9:,.0f}B"
+            for r in big.itertuples()]
+
+
+def build_pair(tickers_json: dict, facts_of: Callable[[int], dict], prices: PriceFn, asof: date,
+               directory: Path | str = UNIVERSE_DIR, candidates_top: int = 220, candidates_next: int = 1300,
+               n_next: int = 400, built: datetime | None = None, log=print) -> tuple[Path, Path]:
+    """Write ``top100_us_<asof>.csv`` and the paired ``next<n_next>_us_<asof>.csv`` (excluding every CIK of the
+    former, ranks numbered after it) from the same inputs in one run (v2 prereg §4.1)."""
+    d = Path(directory)
+    built = built or datetime.now(UTC)
+    top_path, next_path = d / f"top100_us_{asof}.csv", d / f"next{n_next}_us_{asof}.csv"
+    top = build(candidates(tickers_json, candidates_top), facts_of, prices, asof, 100, log=log)
+    write_snapshot(top, top_path, asof, candidates_top, built)
+    nxt = build(candidates(tickers_json, candidates_next), facts_of, prices, asof, n_next, log=log,
+                exclude=top["cik"], first_rank=len(top) + 1)
+    write_snapshot(nxt, next_path, asof, candidates_next, built, excluded=str(top_path))
+    for w in cap_order_warnings(top, nxt):
+        log(f"[top100] WARNING {next_path.name}: {w}")
+    return top_path, next_path
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--asof", required=True, help="close date YYYY-MM-DD (a trading session)")
+    p.add_argument("--asof", help="close date YYYY-MM-DD (a trading session)")
     p.add_argument("--candidates", type=int, default=220)
     p.add_argument("--n", type=int, default=100)
     p.add_argument("--out", default=None)
     p.add_argument("--cache-dir", default="data/cache/edgar")
     p.add_argument("--exclude", default=None, help="snapshot CSV whose CIKs are left out (next-N universe)")
+    p.add_argument("--next-candidates", type=int, default=1300, help="candidate CIKs for the paired next-400")
+    p.add_argument("--top-only", action="store_true", help="write the top-100 alone (breaks §4.1 pairing)")
+    p.add_argument("--check", action="store_true", help="exit 1 if the committed snapshots are unpaired")
     a = p.parse_args(argv)
+    if a.check:
+        probs = pairing_problems()
+        for m in probs:
+            print(f"[top100] UNPAIRED {m}")
+        print(f"[top100] {'pairing FAILED' if probs else 'pairing ok'}: {len(snapshots())} top-100 snapshot(s)")
+        return 1 if probs else 0
+    if not a.asof:
+        p.error("--asof is required (or --check)")
     asof = date.fromisoformat(a.asof)
     import os
 
@@ -214,6 +283,11 @@ def main(argv: list[str] | None = None) -> int:
         bars = data.daily_bars(symbols, d, d, "raw")
         return {s: float(df.loc[pd.Timestamp(d), "close"]) for s, df in bars.items() if pd.Timestamp(d) in df.index}
 
+    if not a.exclude and not a.top_only and a.n == 100 and a.out is None:
+        tp, np_ = build_pair(tickers, facts_of, prices, asof, candidates_top=a.candidates,
+                             candidates_next=a.next_candidates)
+        print(f"[top100] wrote {tp} and {np_} (paired, v2 prereg §4.1)")
+        return 0
     excl = read_snapshot(a.exclude) if a.exclude else None
     df = build(candidates(tickers, a.candidates), facts_of, prices, asof, a.n,
                exclude=excl["cik"] if excl is not None else (), first_rank=len(excl) + 1 if excl is not None else 1)

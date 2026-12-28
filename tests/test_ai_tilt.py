@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import json
-from datetime import date
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 import numpy as np
@@ -310,3 +310,59 @@ def test_fwd_ai2_committed_snapshot_and_config_agree():
     # plumbing only (2026-11-18): benchmark and tilt tolerate the same ≤ 5 dead names, so a delisting can't stall v1
     assert cfg["top100_capweight"]["max_missing"] == cfg["ai_tilt_top100"]["max_missing"] == 5
     assert cfg["ai_tilt_top100"]["start"] == "2026-10-30"
+
+
+# ------------------------------------------------------------------ top100 / next400 pairing (v2 prereg §4.1)
+def _pair_inputs(k: int = 8):
+    tickers = {str(i): {"ticker": f"T{i}", "cik_str": i + 1, "title": f"C{i}"} for i in range(k)}
+    fx = {i + 1: facts(dei=[{"end": "2026-10-15", "val": 100 - i, "accn": "a", "filed": "2026-10-20"}])
+          for i in range(k)}
+    return tickers, fx.__getitem__, (lambda syms, d: {s: 10.0 for s in syms})
+
+
+def test_build_pair_writes_both_files_paired(tmp_path):
+    tickers, fo, px = _pair_inputs(150)
+    tp, np_ = T.build_pair(tickers, fo, px, date(2026, 10, 30), tmp_path, candidates_top=150, candidates_next=150,
+                           n_next=40, built=datetime(2026, 11, 2, tzinfo=UTC), log=lambda m: None)
+    assert (tp.name, np_.name) == ("top100_us_2026-10-30.csv", "next40_us_2026-10-30.csv")
+    top, nxt = T.read_snapshot(tp), T.read_snapshot(np_)
+    assert len(top) == 100 and list(nxt["rank"]) == list(range(101, 141))
+    assert not set(top["cik"]) & set(nxt["cik"])
+    assert "--exclude research/universe/top100_us_2026-10-30.csv" in np_.read_text()
+    assert T.pairing_problems(tmp_path, nxt="next40_us") == []
+
+
+def test_pairing_problems_fail_loudly_on_divergence(tmp_path):
+    tickers, fo, px = _pair_inputs(150)
+    T.build_pair(tickers, fo, px, date(2026, 10, 30), tmp_path, candidates_top=150, candidates_next=150, n_next=40,
+                 log=lambda m: None)
+    # a later top-100 refresh without its next-N: unpaired
+    top = T.read_snapshot(tmp_path / "top100_us_2026-10-30.csv")
+    T.write_snapshot(top, tmp_path / "top100_us_2027-01-29.csv", date(2027, 1, 29), 150, datetime(2027, 2, 1))
+    probs = T.pairing_problems(tmp_path, nxt="next40_us")
+    assert len(probs) == 1 and "top100_us_2027-01-29.csv: no next40_us_2027-01-29.csv" in probs[0]
+    # a next-N built against the wrong (older) top-100, overlapping and misnumbered
+    bad = top.iloc[90:].copy()
+    T.write_snapshot(bad, tmp_path / "next40_us_2027-01-29.csv", date(2027, 1, 29), 150, datetime(2027, 2, 1),
+                     excluded="top100_us_2026-10-30.csv")
+    probs = T.pairing_problems(tmp_path, nxt="next40_us")
+    assert any("header does not record --exclude research/universe/top100_us_2027-01-29.csv" in m for m in probs)
+    assert any("CIK(s) also in top100_us_2027-01-29.csv" in m for m in probs)
+    assert any("ranks are not 101.." in m for m in probs)
+    # an orphan next-N
+    (tmp_path / "top100_us_2027-01-29.csv").unlink()
+    assert any("no top100_us_2027-01-29.csv it could exclude" in m for m in T.pairing_problems(tmp_path,
+                                                                                                nxt="next40_us"))
+
+
+def test_cap_order_warning_flags_names_above_the_top100_floor():
+    top = pd.DataFrame({"market_cap": [5e11, 1.2e11]})
+    nxt = pd.DataFrame({"ticker": ["ONC", "ADP"], "rank": [101, 102], "market_cap": [5.47e11, 1.1e11]})
+    w = T.cap_order_warnings(top, nxt)
+    assert len(w) == 1 and w[0].startswith("ONC (rank 101)")
+
+
+def test_committed_top100_and_next400_snapshots_are_paired():
+    """v2 prereg §4.1: every top100_us refresh lands with its next400_us (same close, --exclude, disjoint)."""
+    assert T.pairing_problems() == [], "run python -m alpha_bot.data.top100 --asof <date> (writes both files)"
+    assert T.main(["--check"]) == 0
