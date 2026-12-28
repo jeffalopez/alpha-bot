@@ -34,3 +34,5 @@
 2026-12-22T18:20:19-05:00 slot6/smallmid_composite alert_open: data_crosscheck [LOG] 1/100 held symbol(s) disagree with Yahoo: UPBD diverged (ret +1.35%)
 2026-12-23T16:48:03-05:00 slot6/smallmid_composite alert_resolve: data_crosscheck [LOG] clean for 1 consecutive check(s) run=51445633014
 2026-12-23T16:48:03-05:00 slot6/smallmid_composite alert_resolve: selftest_incomplete [LOG] clean for 1 consecutive check(s) run=51445633014
+2026-12-28T16:47:22-05:00 slot6/smallmid_composite alert_open: data_crosscheck [LOG] 1/100 held symbol(s) disagree with Yahoo: VRNS missing_alpaca (no Alpaca bar on the day; no Yahoo bar on the day) run=52392319776
+2026-12-28T16:47:22-05:00 slot6/smallmid_composite alert_resolve: fill_slippage [LOG] clean for 1 consecutive check(s) run=52392319776

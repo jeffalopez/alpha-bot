@@ -1,165 +1,71 @@
 {
  "alerts": {
-  "fill_slippage": {
-   "check": "fill_slippage",
+  "data_crosscheck": {
+   "check": "data_crosscheck",
    "clean_checks": 0,
    "clear_after": 1,
-   "consecutive": 40,
-   "detail": "CHRD buy +71.5 bps on 2026-12-07; TALO buy +208.6 bps on 2026-12-07",
+   "consecutive": 1,
+   "detail": "1/100 held symbol(s) disagree with Yahoo: VRNS missing_alpaca (no Alpaca bar on the day; no Yahoo bar on the day)",
    "evidence": {
-    "fills": {
-     "last": [
-      {
-       "qty": 288.0,
-       "side": "buy",
-       "slippage_bps": 40.50610649731334,
-       "symbol": "ASST"
-      },
-      {
-       "qty": 16.0,
-       "side": "buy",
-       "slippage_bps": 71.51277013752511,
-       "symbol": "CHRD"
-      },
-      {
-       "qty": 157.0,
-       "side": "buy",
-       "slippage_bps": 208.62308762169545,
-       "symbol": "TALO"
-      }
-     ],
-     "last_day": "2026-12-07",
-     "n": 180,
-     "weighted_bps": -12.532734963034043
+    "rows": [
+     {
+      "close_alpaca": null,
+      "close_diff": null,
+      "close_yahoo": null,
+      "day": "2026-12-28",
+      "note": "no Alpaca bar on the day; no Yahoo bar on the day",
+      "ret_alpaca": null,
+      "ret_diff": null,
+      "ret_yahoo": null,
+      "status": "missing_alpaca",
+      "symbol": "VRNS"
+     }
+    ],
+    "summary": {
+     "max_abs_close_diff": 5.243570400104147e-08,
+     "median_abs_close_diff_bp": 0.00023154459349861156,
+     "rows": 100,
+     "status": {
+      "missing_alpaca": 1,
+      "ok": 99
+     },
+     "symbols": 100
     }
    },
-   "first_seen": "2026-11-03",
+   "first_seen": "2026-12-28",
    "history": [
     {
-     "day": "2026-12-01",
-     "detail": "CARG buy -149.7 bps on 2026-11-05; CARG buy +62.6 bps on 2026-11-05; KURA buy -184.9 bps on 2026-11-05; PTEN buy -183.5 bps on 2026-11-05; SAM buy +69.1 bps on 2026-11-05; YOU sell -71.4 bps on 2026-11-05",
-     "tier": "LOG"
-    },
-    {
-     "day": "2026-12-02",
-     "detail": "CARG buy -149.7 bps on 2026-11-05; CARG buy +62.6 bps on 2026-11-05; KURA buy -184.9 bps on 2026-11-05; PTEN buy -183.5 bps on 2026-11-05; SAM buy +69.1 bps on 2026-11-05; YOU sell -71.4 bps on 2026-11-05",
-     "tier": "LOG"
-    },
-    {
-     "day": "2026-12-03",
-     "detail": "AAMI buy +126.2 bps on 2026-12-02; ALMS sell -86.0 bps on 2026-12-02; ANAB buy +90.4 bps on 2026-12-02; ASST buy +94.1 bps on 2026-12-02; AXSM sell -119.1 bps on 2026-12-02; CACC buy +114.0 bps on 2026-12-02; CAKE sell +88.4 bps on 2026-12-02; CAKE sell +69.3 bps on 2026-12-02; CLYM sell -242.6 bps on 2026-12-02; CSTM sell +168.2 bps on 2026-12-02; CSTM sell +98.1 bps on 2026-12-02; CVLT buy -121.1 bps on 2026-12-02; EXTR sell +54.5 bps on 2026-12-02; GFF sell +120.1 bps on 2026-12-02; GRDN sell -222.3 bps on 2026-12-02; HALO buy +183.3 bps on 2026-12-02; KURA sell -115.3 bps on 2026-12-02; LINC sell -75.7 bps on 2026-12-02; NGVT buy +193.1 bps on 2026-12-02; PGEN sell +59.7 bps on 2026-12-02; PGEN sell +80.8 bps on 2026-12-02; PVH buy -81.3 bps on 2026-12-02; RHLD sell +136.3 bps on 2026-12-02; RNST buy -54.3 bps on 2026-12-02; RSKD buy +135.9 bps on 2026-12-02; RSKD buy +97.1 bps on 2026-12-02; SLDE buy +57.5 bps on 2026-12-02; SPHR sell +154.0 bps on 2026-12-02; STRA buy +112.4 bps on 2026-12-02; VRSN sell +106.4 bps on 2026-12-02",
-     "tier": "LOG"
-    },
-    {
-     "day": "2026-12-04",
-     "detail": "AAMI buy +126.2 bps on 2026-12-02; ALMS sell -86.0 bps on 2026-12-02; ANAB buy +90.4 bps on 2026-12-02; ASST buy +94.1 bps on 2026-12-02; AXSM sell -119.1 bps on 2026-12-02; CACC buy +114.0 bps on 2026-12-02; CAKE sell +88.4 bps on 2026-12-02; CAKE sell +69.3 bps on 2026-12-02; CLYM sell -242.6 bps on 2026-12-02; CSTM sell +168.2 bps on 2026-12-02; CSTM sell +98.1 bps on 2026-12-02; CVLT buy -121.1 bps on 2026-12-02; EXTR sell +54.5 bps on 2026-12-02; GFF sell +120.1 bps on 2026-12-02; GRDN sell -222.3 bps on 2026-12-02; HALO buy +183.3 bps on 2026-12-02; KURA sell -115.3 bps on 2026-12-02; LINC sell -75.7 bps on 2026-12-02; NGVT buy +193.1 bps on 2026-12-02; PGEN sell +59.7 bps on 2026-12-02; PGEN sell +80.8 bps on 2026-12-02; PVH buy -81.3 bps on 2026-12-02; RHLD sell +136.3 bps on 2026-12-02; RNST buy -54.3 bps on 2026-12-02; RSKD buy +135.9 bps on 2026-12-02; RSKD buy +97.1 bps on 2026-12-02; SLDE buy +57.5 bps on 2026-12-02; SPHR sell +154.0 bps on 2026-12-02; STRA buy +112.4 bps on 2026-12-02; VRSN sell +106.4 bps on 2026-12-02",
-     "tier": "LOG"
-    },
-    {
-     "day": "2026-12-07",
-     "detail": "CVLT buy +144.6 bps on 2026-12-04; CVLT buy +58.9 bps on 2026-12-04; MTDR buy -65.0 bps on 2026-12-04; PVH buy -138.9 bps on 2026-12-04; STRA buy +83.1 bps on 2026-12-04",
-     "tier": "LOG"
-    },
-    {
-     "day": "2026-12-08",
-     "detail": "CVLT buy +144.6 bps on 2026-12-04; CVLT buy +58.9 bps on 2026-12-04; MTDR buy -65.0 bps on 2026-12-04; PVH buy -138.9 bps on 2026-12-04; STRA buy +83.1 bps on 2026-12-04",
-     "tier": "LOG"
-    },
-    {
-     "day": "2026-12-09",
-     "detail": "CHRD buy +71.5 bps on 2026-12-07; TALO buy +208.6 bps on 2026-12-07",
-     "tier": "LOG"
-    },
-    {
-     "day": "2026-12-10",
-     "detail": "CHRD buy +71.5 bps on 2026-12-07; TALO buy +208.6 bps on 2026-12-07",
-     "tier": "LOG"
-    },
-    {
-     "day": "2026-12-11",
-     "detail": "CHRD buy +71.5 bps on 2026-12-07; TALO buy +208.6 bps on 2026-12-07",
-     "tier": "LOG"
-    },
-    {
-     "day": "2026-12-14",
-     "detail": "CHRD buy +71.5 bps on 2026-12-07; TALO buy +208.6 bps on 2026-12-07",
-     "tier": "LOG"
-    },
-    {
-     "day": "2026-12-15",
-     "detail": "CHRD buy +71.5 bps on 2026-12-07; TALO buy +208.6 bps on 2026-12-07",
-     "tier": "LOG"
-    },
-    {
-     "day": "2026-12-16",
-     "detail": "CHRD buy +71.5 bps on 2026-12-07; TALO buy +208.6 bps on 2026-12-07",
-     "tier": "LOG"
-    },
-    {
-     "day": "2026-12-17",
-     "detail": "CHRD buy +71.5 bps on 2026-12-07; TALO buy +208.6 bps on 2026-12-07",
-     "tier": "LOG"
-    },
-    {
-     "day": "2026-12-18",
-     "detail": "CHRD buy +71.5 bps on 2026-12-07; TALO buy +208.6 bps on 2026-12-07",
-     "tier": "LOG"
-    },
-    {
-     "day": "2026-12-20",
-     "detail": "CHRD buy +71.5 bps on 2026-12-07; TALO buy +208.6 bps on 2026-12-07",
-     "tier": "LOG"
-    },
-    {
-     "day": "2026-12-21",
-     "detail": "CHRD buy +71.5 bps on 2026-12-07; TALO buy +208.6 bps on 2026-12-07",
-     "tier": "LOG"
-    },
-    {
-     "day": "2026-12-22",
-     "detail": "CHRD buy +71.5 bps on 2026-12-07; TALO buy +208.6 bps on 2026-12-07",
-     "tier": "LOG"
-    },
-    {
-     "day": "2026-12-23",
-     "detail": "CHRD buy +71.5 bps on 2026-12-07; TALO buy +208.6 bps on 2026-12-07",
-     "tier": "LOG"
-    },
-    {
-     "day": "2026-12-24",
-     "detail": "CHRD buy +71.5 bps on 2026-12-07; TALO buy +208.6 bps on 2026-12-07",
-     "tier": "LOG"
-    },
-    {
-     "day": "2026-12-25",
-     "detail": "CHRD buy +71.5 bps on 2026-12-07; TALO buy +208.6 bps on 2026-12-07",
+     "day": "2026-12-28",
+     "detail": "1/100 held symbol(s) disagree with Yahoo: VRNS missing_alpaca (no Alpaca bar on the day; no Yahoo bar on the day)",
      "tier": "LOG"
     }
    ],
-   "id": "fill_slippage",
-   "last_eval": "2026-12-25",
-   "last_seen": "2026-12-25",
-   "occurrences": 40,
-   "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy smallmid_composite --today 2026-12-25 --no-broker --dry-run",
-   "self_heal": [],
+   "id": "data_crosscheck",
+   "last_eval": "2026-12-28",
+   "last_seen": "2026-12-28",
+   "occurrences": 1,
+   "reproduce": "cat <paper-reports>/reports/monitor/<slot>/crosscheck.csv | tail -20",
+   "self_heal": [
+    "recorded only; trading is unaffected (review in the weekly digest)"
+   ],
    "status": "open",
-   "suggested_cause": "Opening-auction fills worse than open + 5 bps, or day legs filling away from the open.",
+   "suggested_cause": "Alpaca's SIP daily close or adjustment differs from Yahoo's by > 0.5% (bad or late print, a dividend/split one source applied and the other didn't), or one source has no bar for the day. LOG only: trading is unaffected. Persistent rows mean a loader defect (see research/results/data_crosscheck_2026-11.md).",
    "tier": "LOG",
-   "title": "Fill prices are worse than the backtest assumes"
+   "title": "A held symbol's close disagrees with a second source (Yahoo)"
   },
   "tracking_gap": {
    "check": "tracking_gap",
    "clean_checks": 0,
    "clear_after": 1,
-   "consecutive": 19,
-   "detail": "tracking error 3.87%/yr > 2% over 37 days",
+   "consecutive": 20,
+   "detail": "tracking error 3.82%/yr > 2% over 38 days",
    "evidence": {
     "tracking": {
-     "as_of_report": "2026-12-24",
-     "cumulative_gap": -0.0007709679655001356,
-     "days": 37,
-     "gap_change_window": 0.0005744900000004272,
-     "te_annualized": 0.03871262061821406
+     "as_of_report": "2026-12-28",
+     "cumulative_gap": -0.0005304529654999168,
+     "days": 38,
+     "gap_change_window": 0.0007898200000003852,
+     "te_annualized": 0.03819257100753487
     }
    },
    "first_seen": "2026-12-02",
@@ -258,12 +164,17 @@
      "day": "2026-12-25",
      "detail": "tracking error 3.87%/yr > 2% over 37 days",
      "tier": "LOG"
+    },
+    {
+     "day": "2026-12-28",
+     "detail": "tracking error 3.82%/yr > 2% over 38 days",
+     "tier": "LOG"
     }
    ],
    "id": "tracking_gap",
-   "last_eval": "2026-12-25",
-   "last_seen": "2026-12-25",
-   "occurrences": 19,
+   "last_eval": "2026-12-28",
+   "last_seen": "2026-12-28",
+   "occurrences": 20,
    "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.execution.live --strategy smallmid_composite  --dry-run --state-dir /tmp/ab-state --report-dir /tmp/ab-reports   # after: cp -r <paper-reports>/state/paper /tmp/ab-state",
    "self_heal": [],
    "status": "open",
@@ -715,9 +626,19 @@
     "tracking_gap"
    ],
    "tier": "LOG"
+  },
+  {
+   "classification": "ok",
+   "day": "2026-12-28",
+   "health": "yellow",
+   "open": [
+    "data_crosscheck",
+    "tracking_gap"
+   ],
+   "tier": "LOG"
   }
  ],
- "last_check": "2026-12-25T20:29:23-05:00",
- "last_session_checked": "2026-12-24",
+ "last_check": "2026-12-28T16:47:22-05:00",
+ "last_session_checked": "2026-12-28",
  "version": 1
 }
