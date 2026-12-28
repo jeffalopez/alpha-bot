@@ -1007,8 +1007,9 @@ def test_monitor_live_job_runs_only_the_release_on_real_runs():
     cond = " ".join(live["if"].split())
     assert "(github.event_name == 'schedule' || inputs.fallback)" in cond
     rel = next(s for s in live["steps"] if s.get("id") == "release")
-    assert "resolve --requested last-green --github-output" in rel["run"]
-    assert "REF_INPUT" not in str(live) and "inputs.ref" not in str(live)
+    assert rel["env"]["REF_INPUT"] == "last-green"          # a literal; the shared resolver step reads it
+    assert 'resolve --requested "$REF_INPUT" --github-output' in rel["run"]
+    assert "inputs.ref" not in str(live)
     cos = [s for s in live["steps"] if str(s.get("uses", "")).startswith("actions/checkout")]
     assert cos[-1]["with"]["ref"] == "${{ steps.release.outputs.ref }}"
 

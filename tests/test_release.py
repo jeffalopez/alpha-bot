@@ -492,7 +492,10 @@ def test_trading_jobs_run_the_release_ref_not_main_head(name, jid, job):
     assert rel["id"] == "release" and second == first + 2
     assert steps[second]["with"]["ref"] == "${{ steps.release.outputs.ref }}"
     assert "with" not in steps[first] or "ref" not in steps[first]["with"]
-    assert rel["env"]["REF_INPUT"] == "${{ inputs.ref }}"                 # dispatch input via env only
+    if (name, jid) == ("monitor.yml", "live"):     # writes live-reports: the release only, never the input (audit 2 N2)
+        assert rel["env"]["REF_INPUT"] == "last-green"
+    else:
+        assert rel["env"]["REF_INPUT"] == "${{ inputs.ref }}"             # dispatch input via env only
     assert 'resolve --requested "$REF_INPUT"' in rel["run"] and "git show last-green:" in rel["run"]
     assert rel["run"].count("python3 ") == 1 and "pip" not in rel["run"]
     assert steps[first].get("if") == rel.get("if") == steps[second].get("if")

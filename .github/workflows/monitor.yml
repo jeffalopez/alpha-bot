@@ -854,6 +854,7 @@ jobs:
       - name: Release ref
         id: release
         env:
+          REF_INPUT: last-green          # a literal, never `inputs.ref` (the shared resolver step below is unchanged)
           RELEASE_JOB: ${{ github.workflow }}/${{ github.job }}
         run: |
           # main's own resolver only while NO last-green exists (ls-remote exit 2); if it exists, its copy or fail
@@ -868,7 +869,7 @@ jobs:
             git show last-green:src/alpha_bot/ops/release.py > "$RUNNER_TEMP/release_ref.py"
             echo "resolver: last-green's copy"
           fi
-          python3 "$RUNNER_TEMP/release_ref.py" resolve --requested last-green --github-output \
+          python3 "$RUNNER_TEMP/release_ref.py" resolve --requested "$REF_INPUT" --github-output \
             --record "$RUNNER_TEMP/release_used.json"
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
         with:
