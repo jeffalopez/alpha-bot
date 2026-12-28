@@ -153,6 +153,11 @@ def render_markdown(r: dict) -> str:
         L.append(f"- Latest fills vs official open: n={sl.get('n', 0)}, notional-weighted "
                  f"{_bps(sl.get('weighted_bps'))}; all-time n={sa.get('n', 0)}, {_bps(sa.get('weighted_bps'))} "
                  f"(positive = worse than the open)")
+        fr = perf.get("shadow_slippage_fill_ref")
+        if fr and fr.get("n"):
+            L.append(f"- Post-open fills vs their fill-time reference (the pass's quote mid at submission, ~09:45 ET; "
+                     f"pure execution quality, without paper's timing): n={fr['n']}, notional-weighted "
+                     f"{_bps(fr.get('weighted_bps'))}")
         if last:
             L += ["", "| Fill date | Symbol | Side | Qty | Fill | Open | Slippage |",
                   "|---|---|---|---:|---:|---:|---:|"]

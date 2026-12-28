@@ -662,3 +662,41 @@ def test_a_selftest_that_timed_out_is_no_result_never_a_hold(world, tmp_path):  
     assert read_hold(sd)["tier"] == DEGRADE and "selftest_tests" in out["health"]["open_alerts"]
     out = _monitor(sim, tmp_path, sun, tests_rc=0, dryrun_rc=0)               # a finished, passing run does
     assert read_hold(sd) is None and "selftest_incomplete" not in out["health"]["open_alerts"]
+
+
+def test_fill_slippage_judges_paper_postopen_fills_on_their_fill_time_reference(tmp_path):
+    """Paper has no opening auction: a post-open fill (~09:45 ET) 80 bps above the 09:30 open but 1 bp above the
+    pass's own quote mid is timing, not execution: no finding; both benchmarks stay in the metrics. A post-open fill
+    with no recorded reference is reported, not judged; an opening order is still judged vs the open."""
+    from alpha_bot.execution import telemetry as tm
+
+    po = {"fill_date": "2026-11-02", "symbol": "SPY", "side": "buy", "qty": 100, "fill_price": 100.81,
+          "slippage_bps": 81.0, "notional": 10_081.0, "pass": "postopen", "client_order_id": "ab-20261102-SPY-bp"}
+    state = {"strategy": "spy_voltarget", "params": {}, "equity_log": {}, "shadow_fills": [po]}
+    root = _root(tmp_path, {"2026-11-02": _rep("2026-11-02")}, [], state)
+    rec = load_records(root, "spy_voltarget")
+    f, ev, m = drift.compute(rec)                            # no execution.json: reported, not judged
+    assert "fill_slippage" not in {x.check for x in f} and "fill_slippage" in ev
+    assert m["fills"]["weighted_bps"] == pytest.approx(81.0) and m["fills"]["n_judged"] == 0
+    tm.record_submissions(rec.report_dir, [{"client_order_id": "ab-20261102-SPY-bp", "phase": "postopen",
+                                            "symbol": "SPY", "side": "buy", "fill_date": "2026-11-02",
+                                            **tm.quote_fields(100.79, 100.81, None, None)}])
+    f, ev, m = drift.compute(load_records(root, "spy_voltarget"))
+    assert "fill_slippage" not in {x.check for x in f}
+    assert m["fills"]["weighted_ref_bps"] == pytest.approx(1.0, abs=0.01) and m["fills"]["weighted_bps"] == 81.0
+    assert m["fills"]["last"][0]["ref_slippage_bps"] == pytest.approx(1.0, abs=0.01)
+    assert json.loads((root / "state/paper/spy_voltarget.json").read_text()) == state       # state untouched
+    # the same fill 60 bps worse than its own reference IS an execution problem
+    tm.record_submissions(rec.report_dir, [])
+    doc = tm.load(rec.report_dir)
+    doc["orders"]["ab-20261102-SPY-bp"].update(tm.quote_fields(100.19, 100.21, None, None))
+    tm.save(rec.report_dir, doc)
+    f, _, _ = drift.compute(load_records(root, "spy_voltarget"))
+    fs = {x.check: x for x in f}
+    assert "fill_slippage" in fs and "vs its fill-time reference" in fs["fill_slippage"].detail
+    # an opening (auction) fill keeps the official-open benchmark
+    am = {**po, "pass": None, "client_order_id": "ab-20261102-SPY-bw"}
+    am.pop("pass")
+    root2 = _root(tmp_path / "b", {"2026-11-02": _rep("2026-11-02")}, [], {**state, "shadow_fills": [am]})
+    f, _, m = drift.compute(load_records(root2, "spy_voltarget"))
+    assert "fill_slippage" in {x.check for x in f} and m["fills"]["n_judged"] == 1

@@ -61,6 +61,12 @@ COLUMNS = [
     "phase", "benchmark",    # preopen (OPG / pre-market legs) | postopen (`-bp`/`-sp`/`-bq`); official_open | quote_mid
     "paper_artifact",            # paper_auction_expiry: an OPG/CLS order Alpaca PAPER expired (no real auction)
     "price_ref",                 # post-open limit reference: mid | last | prior_close | wide_no_trade | guard_last
+    # the second benchmark (2026-12-27): the price when the order could actually trade. Paper has no opening
+    # auction (639 of 661 whole-share OPG orders expired) and fills ~14+ min late in the post-open pass, so "vs the
+    # official open" mixes paper TIMING with real price shortfall. `fill_ref_kind`: official_open (an opening
+    # order: it trades at the open) | postopen_mid (the pass's quote mid at submission, ~09:45 ET) | postopen_last
+    # (its last trade, when the quote gave no usable mid). Pure execution quality; paper alerts judge this one.
+    "fill_ref_price", "fill_ref_kind", "is_vs_fill_ref_bps",
 ]
 PAPER_AUCTION_EXPIRY = "paper_auction_expiry"
 AUCTION_TIFS = ("opg", "cls")
@@ -77,6 +83,23 @@ def paper_artifact(tif: Any, status: Any, qty: Any, filled_qty: Any) -> str:
         return PAPER_AUCTION_EXPIRY
     return ""
 POSTOPEN = "postopen"            # the post-open pass's day limits (~09:45 ET, execution/postopen.py)
+FILL_REF_OPEN, FILL_REF_MID, FILL_REF_LAST = "official_open", "postopen_mid", "postopen_last"
+
+
+def fill_ref(rec: dict[str, Any], official_open: Any = None) -> tuple[float | None, str | None]:
+    """(price, kind) of an order's fill-time reference (the `fill_ref_*` columns): the official open for an
+    opening (pre-open) order; for a post-open order the pass's own quote mid at submission, else the last trade it
+    read (``quote_last``; also when the pass itself priced off it, ``price_ref`` last / guard_last). No new data:
+    both were read by the run that sent the order. (None, None) if unknown."""
+    if phase_of(rec) != POSTOPEN:
+        op = _num(official_open)
+        return (op, FILL_REF_OPEN) if op and op > 0 else (None, None)
+    mid, last = _num(rec.get("quote_mid")), _num(rec.get("quote_last"))
+    if last and last > 0 and str(rec.get("price_ref") or "") in ("last", "guard_last"):
+        return last, FILL_REF_LAST          # the pass priced off the last trade (no mid / a too-wide spread)
+    if mid and mid > 0:
+        return mid, FILL_REF_MID
+    return (last, FILL_REF_LAST) if last and last > 0 else (None, None)
 
 
 def phase_of(rec: dict[str, Any]) -> str:
@@ -135,6 +158,12 @@ def quote_fields(bid: Any, ask: Any, quote_ts: Any, at: Any) -> dict[str, Any]:
             "quote_staleness_s": _secs(quote_ts, at)}
 
 
+def fill_refs(report_dir: Path | str) -> dict[str, tuple[float | None, str | None]]:
+    """client order id → `fill_ref` of every post-open submission record in execution.json (read-only)."""
+    return {cid: fill_ref(r) for cid, r in load(report_dir)["orders"].items()
+            if isinstance(r, dict) and phase_of({"client_order_id": cid, **r}) == POSTOPEN}
+
+
 # ---------------------------------------------------------------------------------------------- files
 def load(report_dir: Path | str) -> dict[str, Any]:
     p = Path(report_dir) / JSON_NAME
@@ -165,13 +194,19 @@ def read_rows(report_dir: Path | str) -> list[dict[str, Any]]:
         rows = list(csv.DictReader(fh))
     for r in rows:
         for k in ("notional", "filled_qty", "submitted_qty", "is_vs_open_bps", "is_vs_mid_bps",
-                  "is_vs_decision_bps", "spread_bps", "fill_price", "official_open"):
+                  "is_vs_decision_bps", "spread_bps", "fill_price", "official_open", "fill_ref_price",
+                  "is_vs_fill_ref_bps"):
             r[k] = _num(r.get(k))
         for k in ("partial", "zero_fill", "clipped", "submitted", "needs_explanation"):
             r[k] = str(r.get(k)).lower() == "true"
         for k in ("vs_open_bps",):
             r[k] = _num(r.get(k))
         r["phase"] = phase_of(r)                     # rows written before the column existed: from the client id
+        if r.get("is_vs_fill_ref_bps") is None and not r.get("fill_ref_kind"):   # rows written before 2026-12-27
+            px, kind = fill_ref(r, r.get("official_open"))
+            if px is not None:
+                r.update(fill_ref_price=px, fill_ref_kind=kind,
+                         is_vs_fill_ref_bps=bps(r.get("fill_price"), px, r.get("side") or "buy"))
     return rows
 
 
@@ -248,6 +283,7 @@ def submission_record(*, slot: str | None, strategy: str, cid: str, order, spec,
         **quote_fields(q.get("bid", q.get("quote_bid")), q.get("ask", q.get("quote_ask")),
                        q.get("ts", q.get("quote_ts")), submit_ts or decided_at),
         "phase": phase, "final": False, "price_ref": q.get("price_ref"),
+        **({"quote_last": _num(q.get("last"))} if _num(q.get("last")) else {}),
     }
 
 
@@ -273,11 +309,14 @@ def build_row(rec: dict[str, Any], fill: dict[str, Any] | None, official_open: f
     vs_mid = bps(px, rec.get("quote_mid"), side)
     planned = _num(rec.get("planned_qty"))
     phase = phase_of(rec)
-    # benchmark: the opening auction legs vs the official open (G3 / A4-A5); a post-open order (~09:45 ET) vs the
-    # quote mid at its submission (its arrival price; drift since the 09:30 open is not an execution cost). The
-    # official-open aliases stay empty on post-open rows, so "fills vs the open" stays the auction's.
+    # benchmark: the opening auction legs vs the official open (G3 / A4-A5); a post-open order (~09:45 ET) vs its
+    # fill-time reference (the quote mid at its submission, else the last trade: its arrival price; drift since
+    # the 09:30 open is not an execution cost). The official-open aliases stay empty on post-open rows, so "fills
+    # vs the open" stays the auction's; is_vs_open_bps keeps every row's open comparison (what live would face).
     post = phase == POSTOPEN
-    judge = vs_mid if post else vs_open
+    ref_px, ref_kind = fill_ref(rec, official_open)
+    vs_ref = bps(px, ref_px, side)
+    judge = (vs_ref if vs_ref is not None else vs_mid) if post else vs_open
     return {
         **{k: rec.get(k) for k in COLUMNS if k in rec},
         "filled_qty": fq, "fill_ratio": round(fq / qty, 6) if qty else None, "fill_price": px,
@@ -291,6 +330,7 @@ def build_row(rec: dict[str, Any], fill: dict[str, Any] | None, official_open: f
         "open_vs_decision_bps": bps(official_open, rec.get("decision_price"), side),
         "is_vs_decision_bps": bps(px, rec.get("decision_price"), side), "is_vs_open_bps": vs_open,
         "is_vs_mid_bps": vs_mid,
+        "fill_ref_price": ref_px, "fill_ref_kind": ref_kind, "is_vs_fill_ref_bps": vs_ref,
         "vs_open_bps": None if post else vs_open, "open": None if post else _num(official_open),
         "needs_explanation": judge is not None and judge > A5_BPS,
         "phase": phase, "benchmark": "quote_mid" if post else "official_open",
@@ -355,6 +395,8 @@ def summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
     p_out = {"orders": len(post), "submitted": sum(bool(r.get("submitted")) for r in post), "filled": len(p_fill),
              "notional": round(sum(r.get("notional") or 0.0 for r in p_fill), 2),
              "shortfall_vs_mid_bps": _wavg(p_fill, "is_vs_mid_bps"),
+             "shortfall_vs_fill_ref_bps": _wavg(p_fill, "is_vs_fill_ref_bps"),
+             "shortfall_vs_open_bps": _wavg(p_fill, "is_vs_open_bps"),
              "needs_explanation": sum(bool(r.get("needs_explanation")) for r in post)}
     n_explain = sum(bool(r.get("needs_explanation")) for r in rows)
     rows = [r for r in rows if phase_of(r) != POSTOPEN]
@@ -369,6 +411,7 @@ def summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "notional": round(sum(r.get("notional") or 0.0 for r in filled), 2),
         "shortfall_vs_open_bps": wo, "shortfall_vs_mid_bps": _wavg(filled, "is_vs_mid_bps"),
         "shortfall_vs_decision_bps": _wavg(filled, "is_vs_decision_bps"),
+        "shortfall_vs_fill_ref_bps": _wavg(filled, "is_vs_fill_ref_bps"),
         "fills_without_open": len(filled) - len(judged),
         "worst_fill": {k: worst.get(k) for k in ("client_order_id", "symbol", "side", "fill_date", "is_vs_open_bps")}
         if worst else None,
@@ -415,18 +458,21 @@ def write_explanations(report_dir: Path | str, explained: set[str] | None = None
         except Exception:  # noqa: BLE001 - the list is still useful without the "explained" column
             explained = set()
     L = ["# Fills that need a written explanation (G3 / forward exam A5)", "",
-         f"Every fill worse than {A5_BPS:g} bps vs the official open must be explained in writing: put its client "
+         f"Every fill worse than {A5_BPS:g} bps vs the official open (an opening order) or vs its fill-time "
+         "reference (a post-open order: the quote mid at submission) must be explained in writing: put its client "
          "order id and the cause (not \"the strategy\") in ISSUES.md or docs/history/*.md. Generated by "
          "execution/telemetry.py; do not edit.", "",
-         "| fill date | client order id | symbol | side | fill | official open | vs open (bps) | spread (bps) | "
-         "explained |", "|:--|:--|:--|:--|--:|--:|--:|--:|:--|"]
+         "| fill date | client order id | symbol | side | fill | official open | vs open (bps) | "
+         "vs fill-time ref (bps) | spread (bps) | explained |", "|:--|:--|:--|:--|--:|--:|--:|--:|--:|:--|"]
     for r in rows:
         cid = r.get("client_order_id")
         L.append(f"| {r.get('fill_date')} | {cid} | {r.get('symbol')} | {r.get('side')} | {r.get('fill_price')} | "
-                 f"{r.get('official_open')} | {r.get('is_vs_open_bps')} | {r.get('spread_bps') or ''} | "
+                 f"{r.get('official_open')} | {r.get('is_vs_open_bps')} | "
+                 f"{'' if r.get('is_vs_fill_ref_bps') is None else r.get('is_vs_fill_ref_bps')} | "
+                 f"{r.get('spread_bps') or ''} | "
                  f"{'yes' if cid in explained else '**no**'} |")
     if not rows:
-        L.append("| none | | | | | | | | |")
+        L.append("| none | | | | | | | | | |")
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text("\n".join(L) + "\n")
     return p
@@ -453,6 +499,12 @@ def weekly_section(report_dir: Path | str, start: date, end: date) -> list[str]:
     L.append(f"- Partial fills {pr(s['partial_rate'])}, zero fills {pr(s['zero_fill_rate'])}, buying-power clips "
              f"{pr(s['clip_rate'])}; fills needing an explanation: {s['needs_explanation']}"
              f"{' (see fill_explanations_needed.md)' if s['needs_explanation'] else ''}.")
+    po = s.get("postopen") or {}
+    if po.get("filled"):
+        L.append(f"- Post-open pass (~09:45 ET): {po['filled']} fill(s), ${po.get('notional') or 0:,.0f}; vs the "
+                 f"fill-time reference (pure execution) {f(po.get('shortfall_vs_fill_ref_bps'))}, vs the official "
+                 f"open (what a live opening order would face; on paper mostly timing) "
+                 f"{f(po.get('shortfall_vs_open_bps'))}.")
     if s.get("paper_auction_expired"):
         L.append(f"- {s['paper_auction_expired']} auction order(s) (OPG/CLS) expired unfilled or part-filled on paper, "
                  "which has no real auction: a paper artifact (the post-open pass completes them), not a market "

@@ -10,8 +10,8 @@ Thresholds (`DriftThresholds`, conservative; B1 trades SPY/BIL at the open with 
 
 | Metric | Bound | Tier |
 |---|---|---|
-| per-fill shortfall vs official open (latest fill day) | \\|bps\\| > 50 | LOG |
-| notional-weighted shortfall, all fills (n ≥ 5) | > 15 bps (backtest assumes 5) | LOG |
+| per-fill shortfall vs fill-time reference (latest fill day) | \\|bps\\| > 50 | LOG |
+| notional-weighted shortfall vs fill-time reference, all judged fills (n ≥ 5) | > 15 bps (backtest assumes 5) | LOG |
 | paper − simulator cumulative gap | \\|gap\\| > 1.0% | LOG |
 | annualized daily tracking error (≥ 20 days) | > 2.0% | LOG |
 | change of the cumulative gap within 5 sessions | > 2.0% | **HALT_SAFE** (tracking break) |
@@ -21,6 +21,11 @@ Thresholds (`DriftThresholds`, conservative; B1 trades SPY/BIL at the open with 
 | B1 realized vol (20 sessions) vs σ target | > 1.5 × target | LOG |
 | SPY exposure distribution vs DEV backtest (KS, ≥ 40 daily samples) | p < 0.001 | LOG |
 | score-input PSI (stock strategies, when inputs are logged) | > 0.25 | LOG |
+
+Fill-time reference (2026-12-27): an opening order is judged vs the official open (``slippage_bps``); a post-open
+fill (~09:45 ET) vs the pass's quote mid at its submission (``ref_slippage_bps``), because paper has no opening auction
+and fills 14+ minutes late, so its "vs the open" is mostly timing, not execution. A post-open fill with no recorded
+reference (before 2026-12-27) is reported vs the open but not judged. ``metrics["fills"]`` keeps both benchmarks.
 
 Daily samples are autocorrelated, so KS p-values overstate significance; hence the strict p.
 """
@@ -66,6 +71,17 @@ class DriftThresholds:
 
 DRIFT_CHECKS = {"fill_slippage", "tracking_gap", "tracking_break", "turnover_mismatch", "cash_drag",
                 "weight_drift", "model_vol", "exposure_drift", "score_input_drift"}
+
+
+def fill_judge_bps(f: dict) -> float | None:
+    """The bps a paper fill is judged on: its fill-time reference (``ref_slippage_bps``, a post-open fill) if
+    recorded, else the official open for an opening order; None for a post-open fill without a reference (vs the
+    open it is mostly paper's timing: reported, not judged)."""
+    if f.get("ref_slippage_bps") is not None:
+        return float(f["ref_slippage_bps"])
+    if f.get("pass") == "postopen" or f.get("slippage_bps") is None:
+        return None
+    return float(f["slippage_bps"])
 
 
 # ---------------------------------------------------------------------- statistics
@@ -157,21 +173,40 @@ def compute(rec: PaperRecords, *, acct=None, positions: dict | None = None, toda
     evaluated: set[str] = set()
     m: dict[str, Any] = {"thresholds": asdict(th)}
 
-    # fills vs open ---------------------------------------------------------------
+    # fills vs open (reported) and vs the fill-time reference (judged) -------------------------------------------
     fills = [f for f in st.get("shadow_fills", []) if f.get("slippage_bps") is not None]
+    if any(f.get("pass") == "postopen" for f in fills):
+        try:        # the post-open fills' fill-time reference: the pass's own quote at submission (execution.json)
+            from alpha_bot.execution import telemetry
+            from alpha_bot.execution.shadow import with_fill_refs
+
+            fills = with_fill_refs(fills, telemetry.fill_refs(rec.report_dir))
+        except Exception:  # noqa: BLE001 - observation only: those fills are then reported, not judged
+            pass
     if fills:
         evaluated.add("fill_slippage")
         last_day = fills[-1]["fill_date"]
         last = [f for f in fills if f["fill_date"] == last_day]
-        n = np.array([f["notional"] for f in fills])
-        b = np.array([f["slippage_bps"] for f in fills])
-        wavg = float((n * b).sum() / n.sum()) if n.sum() > 0 else None
-        m["fills"] = {"n": len(fills), "weighted_bps": wavg, "last_day": last_day,
-                      "last": [{k: f[k] for k in ("symbol", "side", "qty", "slippage_bps")} for f in last]}
-        worst = [f for f in last if abs(f["slippage_bps"]) > th.fill_bps]
-        msgs = [f"{f['symbol']} {f['side']} {f['slippage_bps']:+.1f} bps on {last_day}" for f in worst]
-        if len(fills) >= th.fill_min_n and wavg is not None and wavg > th.fill_weighted_bps:
-            msgs.append(f"all-fill weighted shortfall {wavg:+.1f} bps > {th.fill_weighted_bps:g} (n={len(fills)})")
+
+        def _w(rows: list[dict], key) -> float | None:
+            n = np.array([float(f["notional"]) for f in rows])
+            b = np.array([float(key(f)) for f in rows])
+            return float((n * b).sum() / n.sum()) if len(rows) and n.sum() > 0 else None
+
+        judged = [f for f in fills if fill_judge_bps(f) is not None]
+        wavg = _w(fills, lambda f: f["slippage_bps"])
+        wref = _w(judged, fill_judge_bps)
+        m["fills"] = {"n": len(fills), "weighted_bps": wavg, "n_judged": len(judged), "weighted_ref_bps": wref,
+                      "last_day": last_day,
+                      "last": [{k: f.get(k) for k in ("symbol", "side", "qty", "slippage_bps", "ref_slippage_bps",
+                                                      "pass")} for f in last]}
+        worst = [f for f in last if fill_judge_bps(f) is not None and abs(fill_judge_bps(f)) > th.fill_bps]
+        msgs = [f"{f['symbol']} {f['side']} {fill_judge_bps(f):+.1f} bps vs "
+                f"{'its fill-time reference' if f.get('ref_slippage_bps') is not None else 'the open'} "
+                f"(vs open {f['slippage_bps']:+.1f}) on {last_day}" for f in worst]
+        if len(judged) >= th.fill_min_n and wref is not None and wref > th.fill_weighted_bps:
+            msgs.append(f"all-fill weighted shortfall vs fill-time reference {wref:+.1f} bps > "
+                        f"{th.fill_weighted_bps:g} (n={len(judged)}; vs the open {wavg:+.1f})")
         if msgs:
             out.append(Finding("fill_slippage", LOG, "; ".join(msgs), {"fills": m["fills"]}))
 

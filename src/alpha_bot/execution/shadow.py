@@ -358,6 +358,7 @@ def live_trade_day(targets: dict[str, float], positions: dict[str, float], price
 
 
 def fill_slippage(orders: list[OrderInfo], opens: dict[str, float], fill_date: str) -> list[dict]:
+    """Each fill vs the official open of its fill day (``slippage_bps``: what a live opening order faces)."""
     rows = []
     for o in orders:
         if o.filled_qty <= 0 or not o.filled_avg_price:
@@ -371,6 +372,34 @@ def fill_slippage(orders: list[OrderInfo], opens: dict[str, float], fill_date: s
                      "client_order_id": o.client_order_id,
                      **({"pass": "postopen"} if _po.is_postopen_cid(o.client_order_id) else {})})
     return rows
+
+
+def with_fill_refs(fills: list[dict], refs: dict[str, tuple[float | None, str | None]] | None) -> list[dict]:
+    """Copies of `fills` (``shadow_fills`` rows) where each post-open fill with a fill-time reference in `refs`
+    (client order id → (price, kind), `telemetry.fill_refs`: the pass's quote mid at submission, ~09:45 ET) also
+    carries ``ref_price`` / ``ref_kind`` / ``ref_slippage_bps`` (positive = worse). Pure execution quality: on paper,
+    with no opening auction and fills 14+ minutes late, the open benchmark is mostly timing. An opening order's
+    fill-time reference IS the open, so it gets nothing. Never mutates `fills` (the engine state stays as it was)."""
+    out = []
+    for f in fills:
+        ref, kind = (refs or {}).get(str(f.get("client_order_id") or "")) or (None, None)
+        px = f.get("fill_price")
+        if f.get("pass") == "postopen" and ref and ref > 0 and px and float(px) > 0:
+            sign = 1.0 if f.get("side") == "buy" else -1.0
+            f = {**f, "ref_price": ref, "ref_kind": kind, "ref_slippage_bps": sign * (float(px) / ref - 1) * 1e4}
+        out.append(f)
+    return out
+
+
+def fill_ref_summary(rows: list[dict]) -> dict:
+    """Post-open fills vs their fill-time reference (``ref_slippage_bps``); n=0 when none has one."""
+    ok = [r for r in rows if r.get("ref_slippage_bps") is not None]
+    if not ok:
+        return {"n": 0, "weighted_bps": None, "mean_bps": None}
+    n = np.array([r["notional"] for r in ok])
+    b = np.array([r["ref_slippage_bps"] for r in ok])
+    return {"n": len(ok), "weighted_bps": float((n * b).sum() / n.sum()) if n.sum() > 0 else None,
+            "mean_bps": float(b.mean()), "max_abs_bps": float(np.abs(b).max())}
 
 
 def slippage_summary(rows: list[dict], *, postopen: bool = False) -> dict:

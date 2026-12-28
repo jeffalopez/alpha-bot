@@ -144,12 +144,14 @@ from alpha_bot.execution.safeguards import (
 )
 from alpha_bot.execution.shadow import (
     clipped_symbols,
+    fill_ref_summary,
     fill_slippage,
     plan_cure_sells,
     plan_postopen_legs,
     simulate_equity,
     slippage_summary,
     tracking,
+    with_fill_refs,
 )
 from alpha_bot.execution.state import SCHEMA_FLAG_ALERT, StateSchemaNewer, load_state, save_state, state_path
 from alpha_bot.execution.vehicles import Resolution, map_weights, resolve
@@ -2811,6 +2813,15 @@ class LiveEngine:
         perf["shadow_slippage_all"] = slippage_summary(fills)
         if any(f.get("pass") == "postopen" for f in fills):
             perf["shadow_slippage_postopen"] = slippage_summary(fills, postopen=True)
+        if self.cfg.telemetry and any(f.get("pass") == "postopen" for f in fills):
+            try:        # post-open fills vs their fill-time reference (execution.json; report only, never state)
+                from alpha_bot.execution import telemetry
+
+                fr = fill_ref_summary(with_fill_refs(fills, telemetry.fill_refs(self.cfg.report_dir)))
+                if fr["n"]:
+                    perf["shadow_slippage_fill_ref"] = fr
+            except Exception as e:  # noqa: BLE001 - observation only
+                rep["notes"].append(f"shadow: fill-time references unavailable ({type(e).__name__}: {e})"[:300])
         perf["assumed_slippage_bps"] = self.cfg.slippage_bps
         rep["performance"] = perf
         rep["positions"] = {s: {"qty": q, "price": prices.get(s), "value": q * prices.get(s, float("nan")),

@@ -287,3 +287,58 @@ def test_plain_line_reads_as_cents_per_100_dollars():
     assert "better than" in tm.plain_line({"shortfall_vs_open_bps": -1.2, "filled": 1, "needs_explanation": 0})
 
 
+
+
+# ====================================================================== fill-time benchmark (2026-12-27)
+def test_rows_report_both_benchmarks_and_a_postopen_without_a_mid_uses_its_last_trade(tmp_path):
+    """Every fill carries "vs official open" (what live would face) AND "vs fill-time reference" (pure execution):
+    an opening order's reference is the open; a post-open order's is its quote mid at submission, else the last
+    trade the pass read (``quote_last``). A post-open fill 14 minutes late is judged on the second one only."""
+    base = {"slot": "slot2", "fill_date": "2026-11-02", "submitted": True, "symbol": "SPY", "phase": "postopen"}
+    q_last = tm.submission_record(
+        slot="slot2", strategy="s", cid="ab-20261102-s2-h-SPY-sp", fill_date="2026-11-02", decision_date="2026-10-30",
+        decided_at=None, decision_price=100.0, quote={"last": 99.0, "price_ref": "guard_last"}, submit_ts=None,
+        ack_ts=None, submit_status="submitted", planned_qty=4, resize_reason=[], policy=None, phase="postopen",
+        order=type("O", (), {"symbol": "SPY", "side": "sell", "leg": "sell", "time_in_force": "day", "qty": 4})(),
+        spec=None)
+    assert q_last["quote_last"] == 99.0 and q_last["quote_mid"] is None
+    tm.record_submissions(tmp_path, [
+        {"slot": "slot2", "fill_date": "2026-11-02", "submitted": True, "symbol": "SPY", "side": "buy",
+         "client_order_id": "ab-20261102-s2-h-SPY-bw", "decision_price": 100.0},
+        {**base, "side": "buy", "client_order_id": "ab-20261102-s2-h-SPY-bp", "decision_price": 100.0,
+         **tm.quote_fields(101.49, 101.51, None, None)},
+        q_last])
+    fills = {"ab-20261102-s2-h-SPY-bw": {"status": "filled", "qty": 10, "filled_qty": 10, "filled_avg_price": 100.03},
+             "ab-20261102-s2-h-SPY-bp": {"status": "filled", "qty": 5, "filled_qty": 5, "filled_avg_price": 101.52},
+             "ab-20261102-s2-h-SPY-sp": {"status": "filled", "qty": 4, "filled_qty": 4, "filled_avg_price": 98.97}}
+    tm.finalize(tmp_path, fills, {"2026-11-02": {"SPY": 100.0}}, "monitor", MON)
+    rows = {r["client_order_id"][-2:]: r for r in tm.read_rows(tmp_path)}
+    am, bp, sp = rows["bw"], rows["bp"], rows["sp"]
+    assert am["fill_ref_kind"] == "official_open" and am["is_vs_fill_ref_bps"] == pytest.approx(am["is_vs_open_bps"])
+    assert bp["fill_ref_kind"] == "postopen_mid" and bp["fill_ref_price"] == pytest.approx(101.5)
+    assert bp["is_vs_open_bps"] == pytest.approx(152.0) and bp["is_vs_fill_ref_bps"] == pytest.approx(1.97, abs=0.01)
+    assert sp["fill_ref_kind"] == "postopen_last" and sp["is_vs_fill_ref_bps"] == pytest.approx(3.03, abs=0.01)
+    assert sp["is_vs_open_bps"] == pytest.approx(103.0)          # sold 103 bps under the open: paper timing
+    assert not any(r["needs_explanation"] for r in rows.values())
+    s = tm.summary(tm.read_rows(tmp_path))
+    assert s["shortfall_vs_fill_ref_bps"] == pytest.approx(3.0)
+    assert s["postopen"]["shortfall_vs_open_bps"] > 100 and abs(s["postopen"]["shortfall_vs_fill_ref_bps"]) < 3
+    week = "\n".join(tm.weekly_section(tmp_path, MON, MON))
+    assert "vs the fill-time reference (pure execution)" in week and "vs the official open" in week
+    assert not (tmp_path / tm.EXPLAIN_NAME).exists()
+    refs = tm.fill_refs(tmp_path)
+    assert refs["ab-20261102-s2-h-SPY-bp"] == (pytest.approx(101.5), "postopen_mid")
+    assert "ab-20261102-s2-h-SPY-bw" not in refs                # an opening order's reference is the open
+
+
+def test_a_postopen_fill_far_from_its_reference_still_needs_an_explanation(tmp_path):
+    tm.record_submissions(tmp_path, [{"slot": "slot2", "fill_date": "2026-11-02", "submitted": True, "side": "buy",
+                                      "symbol": "AAA", "phase": "postopen", "client_order_id": "ab-20261102-a-bp",
+                                      **tm.quote_fields(99.9, 100.1, None, None)}])
+    tm.finalize(tmp_path, {"ab-20261102-a-bp": {"status": "filled", "qty": 1, "filled_qty": 1,
+                                                "filled_avg_price": 100.5}}, {"2026-11-02": {"AAA": 100.4}},
+                "monitor", MON)
+    r = tm.read_rows(tmp_path)[0]
+    assert r["is_vs_fill_ref_bps"] == pytest.approx(50.0) and r["needs_explanation"]    # only ~10 bps vs the open
+    md = (tmp_path / tm.EXPLAIN_NAME).read_text()
+    assert "| vs open (bps) | vs fill-time ref (bps) |" in md and "| 9.96 | 50.0 |" in md
