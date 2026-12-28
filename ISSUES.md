@@ -22,6 +22,12 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 
 ## 📌 Decisions made
 
+- 2026-12-28: **FWD-BENCH evaluator built** (`scripts/forward_bench.py`, 11 months early): `status` read-only;
+  `look1` refused ≤ 2027-12-01 (KILL t ≤ −2.33 or ENDED only); `verdict` refused ≤ 2028-11-30 and until look 1 is
+  logged; both need `--single-shot` + a committed CLEARED audit; constants verified against the committed prereg
+  lines; 13 AMBIGUITIES (strictest readings) printed for the auditor. 21 synthetic tests. First real status (17
+  sessions): all three members within noise of the same-risk SPY+BIL mix.
+
 - 2026-12-28: **FWD-AI-2 universe pairing automated** (`top100.py --asof` writes top-100 + next-400 together;
   `--check` fails on divergence; next refresh: first weekend of Feb 2027, by hand per prereg v1 §4.1). **Data error
   found:** BeOne Medicines (ONC) valued per ordinary share, not per ADS (13:1): ranked 101 at $547 bn (true ~$42 bn)
@@ -205,8 +211,6 @@ his terms are recorded in Decisions 2026-11-19 (start $1k, add by proof, leverag
 - [ ] **Weekly maintenance review: slot checkpoints.** Run `PYTHONPATH=src .venv/bin/python scripts/slot_checkpoints.py`
   (read-only); copy each slot's "verdict if today" into the weekly review. Act only on a checkpoint verdict, at the next
   month-end rebalance (prereg §7), logged in Decisions. First: 2027-02-03.
-- [ ] **FWD-BENCH evaluator** `scripts/forward_bench.py` (prereg §10): write + synthetic tests before 2027-12-01
-  (look 1, KILL only); verdict 2028-11-30 after a fresh audit; log 3 registry rows then (§9).
 - [ ] **FWD-AI-2 follow-up**: refresh `next400_us_*.csv` with every `top100_us_*.csv` refresh (`--exclude`, prereg §4.1).
 - [ ] **Forward exam verdict** (evaluator built 2026-11-01; real-data dry run done 2026-11-18, see Done; this
   replaces a stale "Build `scripts/forward_exam.py`" line a doc merge had restored). After the session-126 close
