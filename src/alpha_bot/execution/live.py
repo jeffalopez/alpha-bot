@@ -116,7 +116,13 @@ from alpha_bot.execution import corpactions as ca
 from alpha_bot.execution import postopen as po
 from alpha_bot.execution.base import BrokerError, DuplicateClientOrderId, ExecutionBroker, OrderInfo
 from alpha_bot.execution.orders_policy import MARKET, OrderPolicy, to_order_spec
-from alpha_bot.execution.rebalance import PlannedOrder, RebalanceConfig, plan_rebalance, raise_cash_plan
+from alpha_bot.execution.rebalance import (
+    PlannedOrder,
+    RebalanceConfig,
+    config_dict,
+    plan_rebalance,
+    raise_cash_plan,
+)
 from alpha_bot.execution.report import write_report
 from alpha_bot.execution.safeguards import (
     Check,
@@ -270,6 +276,7 @@ QUOTE_MAX_SPREAD = 0.05    # post-open pass: a quote wider than this (of its mid
 SPREAD_GUARD = 0.005
 SPREAD_GUARD_CAP = 0.0025
 # post-open pass: a morning leg the re-plan leaves untraded for these reasons is complete (nothing left to trade)
+TOPUP_INVEST = "invest the cash the fills left above the target cash buffer"     # live top-up (audit 2 N3)
 FRACTIONAL_TO_POSTOPEN = "fractional remainder left to the post-open pass (regular hours; live account)"
 IN_BAND_REASONS = ("within drift band", "rounds to zero", "below min notional", "dust exit")
 
@@ -986,7 +993,7 @@ class LiveEngine:
         strat = FlattenOnly() if flat else load_live_strategy(cfg.strategy, cfg.params, cfg)
         rcfg = self._rebalance_config(strat)
         scfg = cfg.safeguards
-        rep.update(strategy_kind=strat.kind, rebalance_config=rcfg.__dict__)
+        rep.update(strategy_kind=strat.kind, rebalance_config=config_dict(rcfg))
 
         # 2. account + reconciliation ---------------------------------------------------
         acct = broker.get_account()
@@ -1420,6 +1427,16 @@ class LiveEngine:
         """The hold to apply from here on. Paper: the monitor's, unchanged (live: + the circuit breaker)."""
         return hold
 
+    INVEST_LEFTOVER = False     # live: a post-open top-up invests the leftover cash (LiveModeEngine, audit 2 N3)
+
+    def _postopen_config(self, rcfg: RebalanceConfig, rnd: int) -> RebalanceConfig:
+        """The post-open pass's planner settings (`rnd` 2 = the top-up). Live (audit M2): the morning left its
+        fractional remainders to this pass; one below the trade minimum (a fraction of a share) is still the
+        morning's trade, bought down to the $1 fractional minimum. Paper: the morning's settings."""
+        if not self.PREMARKET_FRACTIONAL:
+            rcfg = replace(rcfg, min_notional=min(rcfg.min_notional, rcfg.min_fractional_notional))
+        return rcfg
+
     def _first_run_problem(self, positions: dict[str, float]) -> str | None:
         """Why the first run (no baseline yet) must not adopt the broker's positions. Paper: never (a slot adopts
         what its account holds). Live: anything held that config/live.json doesn't list to keep (audit N1)."""
@@ -1792,13 +1809,9 @@ class LiveEngine:
             rep["postopen_sell_only"] = sell_only
         flat = sell_only == "kill_switch_flatten"       # needs only the broker, as in the morning (`FlattenOnly`)
         strat = FlattenOnly() if flat else load_live_strategy(cfg.strategy, cfg.params, cfg)
-        rcfg = self._rebalance_config(strat)
-        if not self.PREMARKET_FRACTIONAL:
-            # live (audit M2): the morning left its fractional remainders to this pass; one below the $25 trade
-            # minimum (a fraction of a share) is still the morning's trade, bought down to the $1 fractional minimum
-            rcfg = replace(rcfg, min_notional=min(rcfg.min_notional, rcfg.min_fractional_notional))
+        rcfg = self._postopen_config(self._rebalance_config(strat), rnd)
         scfg = cfg.safeguards
-        rep.update(strategy_kind=strat.kind, rebalance_config=rcfg.__dict__, trade_reason=lt.get("reason"))
+        rep.update(strategy_kind=strat.kind, rebalance_config=config_dict(rcfg), trade_reason=lt.get("reason"))
 
         acct = broker.get_account()
         rep["account"] = {"equity": acct.equity, "cash": acct.cash, "buying_power": acct.buying_power,
@@ -2107,13 +2120,19 @@ class LiveEngine:
         else:
             final = "submitted" if orders else "none"
             open_sells = self._open_pass_sells(orders) if cfg.execute and rnd == 1 and not sell_only else []
-            after = po.topup_after(now, hi) if (cfg.execute and rnd == 1 and not sell_only and buy_syms
-                                                and (clipped or open_sells)) else None
+            topup = cfg.execute and rnd == 1 and not sell_only and bool(buy_syms)
+            after = po.topup_after(now, hi) if topup and (clipped or open_sells) else None
+            # live: the top-up also invests what the fills left above the target cash buffer, due at once (the
+            # same run does it once this pass's buys filled, `LiveModeEngine._postopen`; audit 2 N3)
+            invest = topup and after is None and self.INVEST_LEFTOVER and now < hi
+            if invest:
+                after = now
             if after is not None:               # one top-up pass later this morning buys what the cash then covers
                 rec["pass1"] = {"status": final, "orders": sorted(orders), "clipped": clipped,
                                 "budget": rec.get("budget"), "why": why, "sells_open": open_sells, "at": rec.get("at")}
                 rec.update(status=po.TOPUP, topup_after=after.isoformat(timespec="seconds"),
-                           topup_why="buys clipped" if clipped else f"{len(open_sells)} sell(s) still open")
+                           topup_why=TOPUP_INVEST if invest else
+                           "buys clipped" if clipped else f"{len(open_sells)} sell(s) still open")
                 rep["notes"].append(f"post-open top-up pass due from {after:%H:%M} ET ({rec['topup_why']}): it buys "
                                     f"what the cash then covers")
             else:

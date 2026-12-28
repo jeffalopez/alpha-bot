@@ -21,9 +21,9 @@
      {
       "symbol": "DBC",
       "target": 0.051589,
-      "held": 0.051589,
-      "error_pp": -0.0,
-      "dollars": 25.79
+      "held": 0.050828,
+      "error_pp": -0.076,
+      "dollars": 25.41
      },
      {
       "symbol": "SPY",
@@ -33,20 +33,20 @@
       "dollars": 167.15
      }
     ],
-    "cash": 5.0,
-    "cash_weight": 0.01,
-    "max_abs_err": 0.0,
+    "cash": 5.38,
+    "cash_weight": 0.010762,
+    "max_abs_err": 0.00076,
     "unheld": [],
     "below_min_trade": [],
     "below_min_fractional": [],
-    "orders": 4
+    "orders": 6
    },
    "path_sessions": 37,
-   "path_mean": 0.002708,
-   "path_max": 0.006949,
-   "path_skipped_trades": 8,
-   "path_target_mean": 0.005474,
-   "path_target_max": 0.01317,
+   "path_mean": 0.002565,
+   "path_max": 0.006553,
+   "path_skipped_trades": 7,
+   "path_target_mean": 0.006069,
+   "path_target_max": 0.012383,
    "verdict": "PASS",
    "reasons": [],
    "slot": "slot8"
@@ -96,18 +96,18 @@
     "orders": 1
    },
    "path_sessions": 37,
-   "path_mean": 0.539735,
-   "path_max": 0.807243,
+   "path_mean": 0.558679,
+   "path_max": 0.805355,
    "path_skipped_trades": 0,
-   "path_target_mean": 0.540059,
+   "path_target_mean": 0.559966,
    "path_target_max": 0.80722,
    "verdict": "FAIL",
    "reasons": [
     "entry max weight error 33.43 pp > 1.0",
     "entry cash 45.23% > 2.0%",
     "targets left unheld at entry: ['DBC', 'SPY']",
-    "path mean distance from a $1M account 53.97 pp > 1.5",
-    "path max distance from a $1M account 80.72 pp > 3.0"
+    "path mean distance from a $1M account 55.87 pp > 1.5",
+    "path max distance from a $1M account 80.54 pp > 3.0"
    ],
    "slot": "slot8"
   },
@@ -129,9 +129,9 @@
      {
       "symbol": "DBC",
       "target": 0.051589,
-      "held": 0.051589,
-      "error_pp": -0.0,
-      "dollars": 38.69
+      "held": 0.050828,
+      "error_pp": -0.076,
+      "dollars": 38.12
      },
      {
       "symbol": "SPY",
@@ -141,20 +141,20 @@
       "dollars": 250.72
      }
     ],
-    "cash": 7.5,
-    "cash_weight": 0.010001,
-    "max_abs_err": 0.0,
+    "cash": 8.07,
+    "cash_weight": 0.010762,
+    "max_abs_err": 0.00076,
     "unheld": [],
     "below_min_trade": [],
     "below_min_fractional": [],
-    "orders": 5
+    "orders": 7
    },
    "path_sessions": 37,
-   "path_mean": 0.002707,
-   "path_max": 0.006949,
-   "path_skipped_trades": 8,
-   "path_target_mean": 0.005474,
-   "path_target_max": 0.01317,
+   "path_mean": 0.002358,
+   "path_max": 0.005913,
+   "path_skipped_trades": 6,
+   "path_target_mean": 0.005712,
+   "path_target_max": 0.012382,
    "verdict": "PASS",
    "reasons": [],
    "slot": "slot8"
@@ -202,18 +202,18 @@
     "orders": 2
    },
    "path_sessions": 37,
-   "path_mean": 0.466063,
-   "path_max": 0.703702,
+   "path_mean": 0.468443,
+   "path_max": 0.701814,
    "path_skipped_trades": 0,
-   "path_target_mean": 0.46642,
+   "path_target_mean": 0.469732,
    "path_target_max": 0.70363,
    "verdict": "FAIL",
    "reasons": [
     "entry max weight error 33.43 pp > 1.0",
     "entry cash 47.53% > 2.0%",
     "targets left unheld at entry: ['SPY']",
-    "path mean distance from a $1M account 46.61 pp > 1.5",
-    "path max distance from a $1M account 70.37 pp > 3.0"
+    "path mean distance from a $1M account 46.84 pp > 1.5",
+    "path max distance from a $1M account 70.18 pp > 3.0"
    ],
    "slot": "slot8"
   },
@@ -235,9 +235,9 @@
      {
       "symbol": "DBC",
       "target": 0.051589,
-      "held": 0.051589,
-      "error_pp": -0.0,
-      "dollars": 51.59
+      "held": 0.050828,
+      "error_pp": -0.076,
+      "dollars": 50.83
      },
      {
       "symbol": "SPY",
@@ -247,20 +247,20 @@
       "dollars": 334.3
      }
     ],
-    "cash": 10.0,
-    "cash_weight": 0.01,
-    "max_abs_err": 0.0,
+    "cash": 10.76,
+    "cash_weight": 0.010762,
+    "max_abs_err": 0.00076,
     "unheld": [],
     "below_min_trade": [],
     "below_min_fractional": [],
-    "orders": 5
+    "orders": 7
    },
    "path_sessions": 37,
-   "path_mean": 0.002707,
-   "path_max": 0.006949,
-   "path_skipped_trades": 8,
-   "path_target_mean": 0.005474,
-   "path_target_max": 0.01317,
+   "path_mean": 0.002565,
+   "path_max": 0.006554,
+   "path_skipped_trades": 7,
+   "path_target_mean": 0.006069,
+   "path_target_max": 0.012382,
    "verdict": "PASS",
    "reasons": [],
    "slot": "slot8"
@@ -308,8 +308,8 @@
     "orders": 2
    },
    "path_sessions": 37,
-   "path_mean": 0.4746,
-   "path_max": 0.775457,
+   "path_mean": 0.473665,
+   "path_max": 0.773569,
    "path_skipped_trades": 0,
    "path_target_mean": 0.474957,
    "path_target_max": 0.775385,
@@ -318,8 +318,8 @@
     "entry max weight error 33.43 pp > 1.0",
     "entry cash 42.39% > 2.0%",
     "targets left unheld at entry: ['SPY']",
-    "path mean distance from a $1M account 47.46 pp > 1.5",
-    "path max distance from a $1M account 77.55 pp > 3.0"
+    "path mean distance from a $1M account 47.37 pp > 1.5",
+    "path max distance from a $1M account 77.36 pp > 3.0"
    ],
    "slot": "slot8"
   }

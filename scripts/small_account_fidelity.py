@@ -5,8 +5,10 @@
 
 Reads the slot's daily engine reports read-only (``git show <ref>:reports/<slot>/YYYY-MM-DD.json``; run ``git fetch
 origin paper-reports`` first for fresh data) and Alpaca's per-asset ``fractionable`` flags from the liquidity probe's
-record. No broker, no network. Writes ``reports/live_readiness/small_account_fidelity.json`` (rows read by
-scripts/go_live_status.py for GO_LIVE_PLAN row T4g) and ``.md`` (the table).
+record, and the slot's order policy (the live config copies it). The planner settings are the live engine's own
+(`live_mode.live_rebalance_config`). No broker, no network. Writes
+``reports/live_readiness/small_account_fidelity.json`` (rows read by scripts/go_live_status.py for GO_LIVE_PLAN row
+T4g) and ``.md`` (the table).
 """
 from __future__ import annotations
 
@@ -68,7 +70,10 @@ def main(argv: list[str] | None = None) -> int:
     if a.min_notional is not None:
         a.no_write = True
         print(f"WHAT-IF: engine minimum trade ${a.min_notional:,.2f} instead of the default (not written)")
-    results = [F.run_fidelity(strategy, snaps, float(c), frac, v, a.min_notional)
+    from alpha_bot.execution.slots import load_slots
+
+    policy = load_slots(repo / "config" / "paper_slots.yml").slot(a.slot).policy()   # the live config copies it
+    results = [F.run_fidelity(strategy, snaps, float(c), frac, v, a.min_notional, policy)
                for c in a.capital.split(",") for v in ("fractional", "whole")]
     table = F.render(results)
     span = f"{snaps[0].day} .. {snaps[-1].day}" if snaps else "-"

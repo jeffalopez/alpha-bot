@@ -45,10 +45,13 @@ import pandas as pd
 
 from alpha_bot.core.types import OrderRequest, Position
 from alpha_bot.execution import circuit_breaker as cb
-from alpha_bot.execution.live import BP_SAFETY, NY, LiveConfig, LiveEngine, kill_switch
+from alpha_bot.execution import postopen as po
+from alpha_bot.execution.live import BP_SAFETY, NY, TOPUP_INVEST, LiveConfig, LiveEngine, kill_switch
 from alpha_bot.execution.live_locks import LIVE_SLOT, LiveAuthorization, LockReport, check_locks
+from alpha_bot.execution.orders_policy import OrderPolicy
 from alpha_bot.execution.rebalance import RebalanceConfig, scaled_min_notional
-from alpha_bot.execution.safeguards import Check, SafeguardConfig
+from alpha_bot.execution.safeguards import Check, CheckSet, SafeguardConfig
+from alpha_bot.execution.state import load_state
 from alpha_bot.monitor.flags import BREAKER_FILE, HOLD_FILES, remove_flag, write_flag
 
 EXPOSURE_TOL = 1.10                     # Part D.3: holdings above capital_cap × 1.10 = something bought too much
@@ -60,6 +63,35 @@ def collar_cash_buffer(collar_pct: float) -> float:
     """The smallest cash buffer b with (1 - b) x (1 + collar) <= 1 - BP_SAFETY, plus 1 bp: an all-cash plan's buys,
     reserved at their collared limits, then fit the buying-power clip's budget (audit M3)."""
     return 1.0 - (1.0 - BP_SAFETY) / (1.0 + max(float(collar_pct), 0.0)) + 1e-4
+
+
+def live_rebalance_config(base: RebalanceConfig, active_cap: float | None, policy: OrderPolicy) -> RebalanceConfig:
+    """THE live engine's planner settings (`LiveModeEngine._rebalance_config`; the small-account fidelity check
+    imports this same function, so the two can't drift apart again: audit 2 N3, 2026-12-28), from the paper
+    settings `base`:
+
+    - the smallest trade scaled to the account (`scaled_min_notional`, 2026-12-28);
+    - under a collar, the cash buffer that covers it (`collar_cash_buffer`, audit M3: a pre-open buy reserves cash
+      at its LIMIT), with the configured buffer kept as ``target_cash_buffer``: sells stop at it, and the post-open
+      top-up (`live_postopen_config`) invests the fills' leftover cash down to it."""
+    rcfg = replace(base, min_notional=min(base.min_notional, scaled_min_notional(active_cap, base.min_notional)))
+    if policy.mode != "collar":
+        return rcfg
+    buf = collar_cash_buffer(policy.collar_pct)
+    if buf <= rcfg.cash_buffer:
+        return rcfg
+    return replace(rcfg, cash_buffer=buf, target_cash_buffer=rcfg.cash_buffer)
+
+
+def live_postopen_config(rcfg: RebalanceConfig, topup: bool) -> RebalanceConfig:
+    """The live post-open pass's settings from `live_rebalance_config`'s: fractional remainders bought down to the
+    $1 fractional minimum (audit M2); the top-up (`topup`) sizes with the target buffer (its buys are sized after
+    the fills are known, so the collar's reserve no longer needs the larger buffer; the budget clip still caps every
+    buy at the cash, reserved at its limit)."""
+    rcfg = replace(rcfg, min_notional=min(rcfg.min_notional, rcfg.min_fractional_notional))
+    if topup and rcfg.target_cash_buffer is not None:
+        rcfg = replace(rcfg, cash_buffer=rcfg.target_cash_buffer, target_cash_buffer=None)
+    return rcfg
 
 
 class DataUnavailable:
@@ -151,6 +183,9 @@ class LiveModeEngine(LiveEngine):
     # day whole-shares-only and a $500 account (almost all fractional) sat in cash. Live sends whole shares
     # pre-market and leaves every fractional remainder to the post-open pass (`day` limits in regular hours)
     PREMARKET_FRACTIONAL = False
+    # audit 2 N3 (2026-12-28): the post-open top-up invests what the fills left above the target cash buffer (~1%),
+    # in the same run once the pass's buys filled (`_postopen`)
+    INVEST_LEFTOVER = True
 
     def __init__(self, cfg: LiveConfig, broker, data, log=print, live_auth: LiveAuthorization | None = None,
                  second_source: SecondSource | None = None) -> None:
@@ -234,14 +269,41 @@ class LiveModeEngine(LiveEngine):
         ($499.78 vs $497.50 at $500) and the buying-power clip cut a leg every time (trade incomplete, repair churn).
         With ``collar_cash_buffer`` the reserve of a cash-funded plan fits the clip's budget; the exposure is the
         same (~97.5%: what the clip used to leave), only without the clip."""
-        rcfg = super()._rebalance_config(strat)
-        # small accounts: the smallest trade scales with the capital (`scaled_min_notional`, 2026-12-28)
-        rcfg = replace(rcfg, min_notional=min(rcfg.min_notional,
-                                               scaled_min_notional(self.auth.file.active_cap, rcfg.min_notional)))
-        p = self.cfg.order_policy
-        if p.mode != "collar":
-            return rcfg
-        return replace(rcfg, cash_buffer=max(rcfg.cash_buffer, collar_cash_buffer(p.collar_pct)))
+        return live_rebalance_config(super()._rebalance_config(strat), self.auth.file.active_cap,
+                                     self.cfg.order_policy)
+
+    def _postopen_config(self, rcfg: RebalanceConfig, rnd: int) -> RebalanceConfig:
+        return live_postopen_config(rcfg, topup=rnd == 2)
+
+    def _postopen(self, spath: Path, now: datetime, sessions: pd.DatetimeIndex, sess) -> dict[str, Any] | None:
+        """The post-open pass, then (execute) the leftover-cash top-up in the same run: the first pass set the
+        record to a top-up due at once (`TOPUP_INVEST`); once its buys are terminal (filled in seconds: marketable
+        ``day`` limits; ≤ ``postopen_sell_wait_s``) the top-up re-reads the account and buys toward the same target
+        with the target cash buffer (`live_postopen_config`), ids ``…-bq``. A later run does it if this one can't."""
+        out = super()._postopen(spath, now, sessions, sess)
+        if out is None or not self.cfg.execute or out.get("status") != "ok":
+            return out
+        st = load_state(spath, self.cfg.strategy, self.cfg.params) if spath.exists() else {}
+        rec = ((st.get("last_target") or {}).get("postopen") or {})
+        if rec.get("status") != po.TOPUP or rec.get("topup_why") != TOPUP_INVEST:
+            return out
+        buys = [c for c in (rec.get("pass1") or {}).get("orders") or [] if c.endswith(f"-b{po.LEG}")]
+        if buys:
+            self._wait_terminal(buys)
+            still = [c for c in buys if (i := self._lookup(c)) is not None and not i.is_terminal]
+            if still:       # sized on known fills only: a later post-open run of this window does the top-up
+                out.setdefault("notes", []).append(f"leftover-cash top-up left to a later run: {len(still)} post-open "
+                                                   f"buy(s) still open")
+                return out
+        first = {"status": out.get("status"), "orders": list(out.get("orders") or []),
+                 "plan": out.get("plan"), "report_paths": out.get("report_paths")}
+        base = {k: out[k] for k in ("strategy", "slot", "params", "mode", "order_policy", "generated_at", "run_id")
+                if k in out}
+        self.report = {**base, "orders": [], "skipped": [], "alerts": list(out.get("alerts") or []), "notes": [],
+                       "pass1": first}
+        self.checks = CheckSet()
+        later = self.cfg.now or self.broker.get_clock().timestamp
+        return super()._postopen(spath, later.astimezone(NY), sessions, sess) or out
 
     # -------------------------------------------------------------- circuit breaker
     def _hold_after_prices(self, state: dict, acct, positions: dict[str, float], prices: dict[str, float],

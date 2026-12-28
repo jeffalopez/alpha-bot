@@ -1209,6 +1209,86 @@ def test_live_fractional_remainders_go_to_the_postopen_pass_not_premarket(tmp_pa
     assert rep2["status"] == "ok", rep2.get("checks")
 
 
+
+
+@pytest.mark.parametrize("cash", [500.0, 1000.0])
+def test_live_postopen_top_up_invests_the_leftover_cash_down_to_the_target_buffer(tmp_path, cash):
+    """Audit 2 N3: the morning sizes with a buffer that covers the collar (~2.5%: a pre-open buy reserves at its
+    LIMIT). After the open the fills are known, so the same post-open run tops up (ids ``-bq``) toward the same
+    target with the configured 1% buffer: cash ends ~1%, never below 0, never above a target; the next morning sells
+    none of it back (the cash-buffer band)."""
+    desk = LiveDesk(tmp_path, cash=cash, doc={"capital_cap": cash, "active_cap": cash},
+                    line=approval(amount=f"{cash:,.0f}"), fill_day_on_submit=True)
+    rep = desk.run(DAYS[0])
+    assert rep["status"] == "ok", rep.get("error") or rep.get("checks")
+    rc = rep["rebalance_config"]
+    assert rc["cash_buffer"] > 0.024 and rc["target_cash_buffer"] == 0.01
+    desk.broker.fill_at_open(desk.px(DAYS[0], "open"))
+    desk.broker.prices = desk.px(DAYS[0], "open")             # regular hours: marketable day limits fill at once
+    n = len(desk.broker.submitted)
+    out = _run_at(desk, DAYS[0], time(9, 50))
+    assert out["status"] == "ok" and out.get("phase") == "postopen", out.get("error") or out.get("reason")
+    new = desk.broker.submitted[n:]
+    bp = [o for o in new if o.client_order_id.endswith("-bp")]
+    bq = [o for o in new if o.client_order_id.endswith("-bq")]
+    assert bp and bq and all(o.side is Side.BUY and o.time_in_force == "day" for o in bq)
+    assert out["pass1"]["orders"] and out["rebalance_config"]["cash_buffer"] == 0.01
+    assert "target_cash_buffer" not in out["rebalance_config"]
+    st = desk.state()["last_target"]["postopen"]
+    assert st["status"] in ("submitted", "none") and st["round"] == 2 and st["pass1"]["orders"]
+    eq = desk.broker.get_account().equity
+    tgt = desk.state()["last_target"]["weights"]
+    intended = max(1 - sum(tgt.values()), 0.01)          # the strategy's own cash (2% here), at least the 1% buffer
+    morning_only = 1 - min(sum(tgt.values()), 1 - rc["cash_buffer"])
+    assert 0 <= desk.broker.cash <= (intended + 0.002) * eq < morning_only * eq, (desk.broker.cash / eq, intended)
+    held = {s: p.market_value / eq for s, p in desk.broker.get_positions().items()}
+    assert all(held[s] <= tgt[s] + 0.002 for s in held), (held, tgt)     # never above a target (+ the open's move)
+    assert _run_at(desk, DAYS[0], time(10, 30))["status"] == "noop"              # done for the day
+    desk.broker.set_close(desk.px(DAYS[0], "close"))
+    n = len(desk.broker.submitted)
+    rep2 = desk.run(DAYS[1])
+    assert rep2["status"] == "ok", rep2.get("checks")
+    assert not [o for o in desk.broker.submitted[n:] if o.side is Side.SELL]   # nothing sold back to 2.5%
+
+
+def test_live_top_up_waits_for_known_fills(tmp_path):
+    """The leftover-cash top-up sizes on known fills only: with the pass's buys still open it is left to a later
+    post-open run (status stays due), which then buys with ids ``-bq``."""
+    desk = LiveDesk(tmp_path, cash=500.0, doc={"capital_cap": 500, "active_cap": 500}, line=approval(amount="500"))
+    desk.run(DAYS[0])
+    desk.broker.fill_at_open(desk.px(DAYS[0], "open"))
+    out = _run_at(desk, DAYS[0], time(9, 50))
+    assert out["status"] == "ok" and "pass1" not in out
+    assert any("top-up left to a later run" in x for x in out["notes"])
+    assert desk.state()["last_target"]["postopen"]["status"] == "topup_due"
+    desk.broker.fill_at_open(desk.px(DAYS[0], "open"), tif="day")
+    n = len(desk.broker.submitted)
+    out2 = _run_at(desk, DAYS[0], time(10, 5))
+    assert out2["status"] == "ok", out2.get("error") or out2.get("reason")
+    assert desk.broker.submitted[n:] and all(o.client_order_id.endswith("-bq") for o in desk.broker.submitted[n:])
+
+
+def test_the_fidelity_check_models_the_live_engine_config():
+    """Audit 2 N3: the small-account fidelity check sized with a 1% buffer while the live engine used ~2.46%. Both
+    now come from `live_mode.live_rebalance_config` / `live_postopen_config`; this pins them equal."""
+    from types import SimpleNamespace
+
+    from alpha_bot.backtest import small_account_fidelity as F
+    from alpha_bot.execution.live import SignalAdapter
+    from alpha_bot.execution.live_mode import collar_cash_buffer
+
+    pol = OrderPolicy("collar", 0.02, 3)
+    for cap in (500.0, 750.0, 1000.0):
+        eng = LiveModeEngine.__new__(LiveModeEngine)
+        eng.auth = SimpleNamespace(file=SimpleNamespace(active_cap=cap))
+        eng.cfg = SimpleNamespace(rebalance=None, order_policy=pol)
+        morning = LiveModeEngine._rebalance_config(eng, SimpleNamespace(default_band=SignalAdapter.default_band))
+        steps = F.live_steps("fractional", cap, pol)
+        assert steps.morning == morning
+        assert steps.postopen == LiveModeEngine._postopen_config(eng, morning, 1)
+        assert steps.topup == LiveModeEngine._postopen_config(eng, morning, 2)
+        assert morning.cash_buffer == pytest.approx(collar_cash_buffer(0.02)) and morning.target_cash_buffer == 0.01
+        assert steps.topup.cash_buffer == 0.01 and morning.min_notional == cap * 0.005
 def test_paper_still_sends_fractional_legs_premarket(tmp_path):
     """Paper is unchanged (Alpaca paper accepts them; its record and the shadow comparisons depend on the timing)."""
     from test_execution import Sim

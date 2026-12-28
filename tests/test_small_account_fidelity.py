@@ -23,13 +23,15 @@ def rep(day, targets, prices=PX, reason="rebalance_day"):
 def test_entry_with_fractional_shares_hits_the_target_and_whole_shares_cannot_buy_spy():
     t = {"SPY": 0.33, "BIL": 0.60, "DBC": 0.06}
     e, pos, cash = F.entry_check(t, PX, 1000.0, ALL_FRAC, "fractional")
-    assert e.max_abs_err < 1e-4 and e.unheld == [] and abs(e.cash_weight - 0.01) < 1e-3
+    # the live two-step (audit 2 N3): morning at the collar-covering buffer, the post-open top-up to the 1% target;
+    # a leg the top-up leaves inside the 0.2 pp drift band (DBC: 6% x 1.5%) stays that little under
+    assert e.max_abs_err < 2e-3 and e.unheld == [] and abs(e.cash_weight - 0.01) < 2e-3
     w, _, _ = F.entry_check(t, PX, 1000.0, ALL_FRAC, "whole")
     assert "SPY" in w.unheld and w.cash_weight > 0.30                    # a $700 share at a $330 target
     small, _, _ = F.entry_check(t, PX, 300.0, ALL_FRAC, "fractional", 25.0)    # what-if: the old fixed $25
     assert "DBC" in small.below_min_trade and "DBC" in small.unheld      # 6% of $300 = $18 < $25 minimum
     scaled, _, _ = F.entry_check(t, PX, 300.0, ALL_FRAC, "fractional")        # live: $1.50 minimum at $300
-    assert scaled.unheld == [] and scaled.max_abs_err < 1e-4
+    assert scaled.unheld == [] and scaled.max_abs_err < 2e-3
 
 
 def test_path_measures_the_size_cost_against_a_large_account():
@@ -97,3 +99,41 @@ def test_the_live_engine_uses_the_scaled_minimum(tmp_path):
     eng.cfg = SimpleNamespace(rebalance=RebalanceConfig(), order_policy=SimpleNamespace(mode="market"))
     rc = LiveModeEngine._rebalance_config(eng, SimpleNamespace(default_band=0.0))
     assert rc.min_notional == 2.5
+
+
+def test_target_cash_buffer_band_buys_to_the_collar_buffer_and_never_sells_back():
+    """Audit 2 N3: live buys to the collar-covering buffer (~2.46%) pre-open, the top-up invests to the 1% target; a
+    sell then stops at the 1% weights, so the next rebalance doesn't sell the top-up back (no churn). Paper (no
+    target buffer) is unchanged."""
+    from alpha_bot.execution.rebalance import RebalanceConfig, config_dict, plan_rebalance
+
+    px, t = {"SPY": 100.0, "BIL": 100.0}, {"SPY": 0.5, "BIL": 0.5}
+    live = RebalanceConfig(cash_buffer=0.0246, target_cash_buffer=0.01, min_notional=1.0)
+    held = {"SPY": 4.95, "BIL": 4.95}                          # after the top-up: 99% invested of $1,000
+    assert plan_rebalance(t, held, px, 1000.0, 10.0, fractionable=ALL_FRAC, cfg=live).orders == []
+    paper = RebalanceConfig(cash_buffer=0.0246, min_notional=1.0)    # without the band: sells back to 97.54%
+    sides = {o.side.value for o in plan_rebalance(t, held, px, 1000.0, 10.0, fractionable=ALL_FRAC, cfg=paper).orders}
+    assert sides == {"sell"}
+    over = plan_rebalance({"SPY": 0.4, "BIL": 0.6}, {"SPY": 5.5, "BIL": 4.4}, px, 1000.0, 10.0,
+                          fractionable=ALL_FRAC, cfg=live)
+    sold = sum(o.qty for o in over.orders if o.symbol == "SPY" and o.side.value == "sell")    # whole + fractional
+    assert 5.5 - sold == pytest.approx(0.4 * 0.99 * 1000 / 100, abs=1e-6)       # sells stop at the 1% target
+    bought = sum(o.qty for o in over.orders if o.symbol == "BIL" and o.side.value == "buy")
+    assert 4.4 + bought <= 0.6 * (1 - 0.0246) * 1000 / 100 + 1e-6               # buys only to the collar buffer
+    assert "target_cash_buffer" not in config_dict(RebalanceConfig())
+    assert config_dict(live)["target_cash_buffer"] == 0.01
+
+
+def test_without_the_top_up_the_live_book_would_fail_the_entry_cash_bar():
+    """The audit's finding, kept as a regression: with only the morning's collar-covering buffer, entry cash is
+    ~2.5% (> the pre-set 2.0% bar); the leftover-cash top-up brings it to ~1%."""
+    from dataclasses import replace
+
+    t = {"SPY": 0.33, "BIL": 0.60, "DBC": 0.06}
+    steps = F.live_steps("fractional", 500.0)
+    no_topup = replace(steps, topup=steps.postopen)
+    pos: dict[str, float] = {}
+    cash, _ = F._trade_day(t, pos, 500.0, PX, ALL_FRAC, no_topup)
+    assert cash / 500.0 > F.ENTRY_MAX_CASH
+    e, _, _ = F.entry_check(t, PX, 500.0, ALL_FRAC, "fractional")
+    assert e.cash_weight < 0.012

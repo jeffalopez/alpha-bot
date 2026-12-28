@@ -4,6 +4,11 @@ Rules (`plan_rebalance`):
 - **Cash buffer:** if the targets' gross exceeds `1 − cash_buffer` (default 1%), every weight is
   scaled down so that much stays in cash. That covers overnight gaps between the close we size at
   and the opening auction we fill in.
+- **Target cash buffer** (`target_cash_buffer`, live only; None = `cash_buffer`): when it is smaller than
+  `cash_buffer`, buys go up to the `cash_buffer` weights but a sell only brings a symbol down to the
+  `target_cash_buffer` weights; in between nothing trades. Live (audit 2 N3, 2026-12-28): pre-open buys reserve cash at
+  their collar LIMIT, so the morning sizes with a buffer that covers the collar (~2.5%), and the post-open top-up
+  invests what the fills left down to the configured 1%; without this band the next rebalance would sell that back.
 - **Drift band:** a symbol trades only if |target − current weight| ≥ `band`. A held symbol whose
   target is 0 is always sold in full (same rule as both backtest engines).
 - **Min trade notional:** trades smaller than `min_notional` (default $25) are skipped, except
@@ -36,6 +41,7 @@ class RebalanceConfig:
     min_notional: float = 25.0
     band: float = 0.002
     cash_buffer: float = 0.01
+    target_cash_buffer: float | None = None    # live: sells stop at this (smaller) buffer's weights (module doc)
     min_fractional_notional: float = 1.0
     order_style: str = "opg"           # "opg" | "opg_whole" | "day"
     qty_decimals: int = 6
@@ -99,6 +105,15 @@ def _trunc_frac(x: float, decimals: int) -> float:
     return math.floor(x * f + 1e-6) / f if x > 0 else 0.0
 
 
+def config_dict(cfg: RebalanceConfig) -> dict:
+    """The config as a report records it (``rebalance_config``): every field, ``target_cash_buffer`` only when set
+    (paper reports stay byte-identical to the ones before it existed)."""
+    d = dict(cfg.__dict__)
+    if d.get("target_cash_buffer") is None:
+        d.pop("target_cash_buffer", None)
+    return d
+
+
 def effective_weights(targets: dict[str, float], cash_buffer: float) -> dict[str, float]:
     bad = {s: w for s, w in targets.items() if not (isinstance(w, int | float) and math.isfinite(w)) or w < 0}
     if bad:
@@ -146,6 +161,8 @@ def plan_rebalance(
     if not (equity > 0 and math.isfinite(equity)):
         raise ValueError(f"equity must be positive and finite, got {equity}")
     tw_all = effective_weights(targets, cfg.cash_buffer)
+    tcb = cfg.target_cash_buffer
+    tw_hold = effective_weights(targets, tcb) if tcb is not None and tcb < cfg.cash_buffer else None
     plan = RebalancePlan(orders=[], skipped=[], effective_targets=tw_all, equity=equity)
 
     deltas: list[tuple[str, float, float, bool]] = []   # symbol, shares delta, price, full exit
@@ -166,6 +183,13 @@ def plan_rebalance(
             continue
         frac = bool(fractionable.get(sym, False)) and cfg.order_style != "opg_whole"
         full_exit = tw == 0.0 and cq > EPS
+        if tw_hold is not None and not full_exit and cw > tw:
+            hi = tw_hold.get(sym, tw)
+            if cw <= hi + EPS:
+                plan.skipped.append(Skipped(sym, f"within drift band (cash-buffer band: {cw:.4f} between the "
+                                                 f"buy target {tw:.4f} and the hold target {hi:.4f})", tw, cw))
+                continue
+            tw = hi                                          # a sell stops at the hold target
         if not full_exit and abs(tw - cw) < cfg.band:
             plan.skipped.append(Skipped(sym, f"within drift band (|Δw| {abs(tw - cw):.4f} < {cfg.band})", tw, cw))
             continue
