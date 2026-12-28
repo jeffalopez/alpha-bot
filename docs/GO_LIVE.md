@@ -493,10 +493,15 @@ locks ok, engine ok/noop, monitor ran. Any failure = no step 4.
 
 Two checks, both at the first amount, both must pass (`golive_plan.start_check`):
 
-- **GO_LIVE G5** (DEV 2016–2022, the engine's never-borrow budget, collared orders, liquidity costs): drag vs research
-  ≤ 25 bps/yr and TE ≤ 30 bps. R4-1 `core_portfolio`, fractional legs: $500 drag +12.3 / TE 57.4 (FAIL), $750
-  +28.1 / 34.4 (FAIL), $1,000 +14.5 / 29.8 (PASS, at the limit), $2,000 +11.0 / 22.1 (PASS). Whole shares fail at
-  every amount ≤ $2,000 (TE 131–463). Rows in `reports/live_readiness/scaling_results.json`.
+- **GO_LIVE G5** (DEV 2016–2022, collared orders, liquidity costs, 2027 fees): drag vs research ≤ 25 bps/yr and TE
+  ≤ 30 bps (bar unchanged). Re-run 2026-12-28 with the LIVE engine's trade day and settings (`scripts/scaling_playbook.py
+  --g5-live`: `small_account_fidelity.live_steps` = `live_mode.live_rebalance_config` / `live_postopen_config`,
+  imported, never restated; tests/test_scaling_g5_live.py pins them to `LiveModeEngine`): minimum trade 0.5% of the
+  capital, ~2.46% morning buffer, whole shares pre-open, the post-open pass and the top-up to the 1% target. R4-1
+  `core_portfolio`, fractional legs: $500 drag +24.7 / TE 17.6 (PASS, drag at the limit: per-order fee rounding is
+  13.7 bps/yr of it), $750 +20.3 / 17.5 (PASS), $1,000 +18.0 / 17.5 (PASS); idle cash ~1.4%. Whole shares only: FAIL
+  at all three (TE 244–461). The earlier rows (paper settings: 1% buffer, $25 minimum trade) read $500 FAIL (TE 57.4),
+  $750 FAIL (+28.1 / 34.4), $1,000 PASS (TE 29.8). Rows in `reports/live_readiness/scaling_results.json`.
 - **Fidelity on the book's own paper record** (`scripts/small_account_fidelity.py`, slot8 2026-11-02 → 12-24, 12
   trading sessions; bar pre-set in `backtest/small_account_fidelity.py`, unchanged). Re-run 2026-12-28 after audit 2
   N3: the check now takes the live engine's own settings (`live_mode.live_rebalance_config`; it had restated a 1%
@@ -507,9 +512,9 @@ Two checks, both at the first amount, both must pass (`golive_plan.start_check`)
   $500, 0.24 / 0.59 at $750, 0.26 / 0.66 at $1,000: **PASS at all three** (bar 1.5 / 3.0). Whole shares can't buy
   SPY ($734 a share): FAIL. Without the top-up (the engine before N3) the same run fails at all three on entry cash.
 
-T4g combines this with G5 (`golive_plan.start_check`): at $1,000 both pass (G5 TE 29.8, at its limit); at $500 and
-$750 G5 fails, so T4g still sends core to plain SPY below $1,000. G5's rows predate the live settings (1% buffer,
-fixed minimum trade) and are not re-run here. A play-money account (live_locks L5 exception) is outside the table,
+T4g combines this with G5 (`golive_plan.start_check`): with the live settings both pass at $500, $750 and $1,000
+(fractional legs, which paper shows Alpaca accepts), so core passes T4g at all three; at $500 G5's drag (+24.7) sits
+at its 25 bps limit. A play-money account (live_locks L5 exception) is outside the table,
 but these checks still say what core would do at that size.
 
 ## Part G: the first 30 days (rung R1 of the Part D ladder)
@@ -520,7 +525,7 @@ but these checks still say what core would do at that size.
 | Day −7 | Read-only live connection check (account, positions, clock, **`/v2/account/configurations`**: `max_margin_multiplier = "1"`, `no_shorting = true`, `fractional_trading = true`). `scripts/liquidity_probe.py` re-run; every leg of the chosen strategy is `fractionable` and passes P6 at the R1 amount. No orders. | any error or config mismatch → fix before go-live |
 | Day −1 | Live **dry run**: full plan on the live account, compared with the paper slot's plan for the same day; check that no planned buy reserves more than the buying power at its limit price. | plans differ beyond rounding → bug |
 | Day 0 | First executed run on the next rebalance day of the chosen strategy (not a forced bootstrap on a random day: bootstrap enters the current target at the next open with collared orders). Entering from 100% cash, the clip fix buys ≈ 98% on day 0 and the rest on the repair run. | — |
-| Days 1–30 | Paper slot keeps running the same strategy. Daily: live vs simulator (`small_account` model in the live account mode: no-borrow + clip, collar, 2027 TAF) vs paper (fills, fees, positions, equity, buying-power clips). The monitor runs for live too; its weekly digest gets a live section. | reconciliation halt not self-healed within 2 runs → `halt`, Claude fixes; live-vs-sim cumulative gap beyond ±0.50% or a fill worse than 25 bps → investigate before the next rebalance; fees > 2× model → investigate; a clipped buy not completed within 2 runs → bug; Part D demotion rules D1–D5 apply from day 1 |
+| Days 1–30 | Paper slot keeps running the same strategy. Daily: live vs simulator (`small_account` model in the live account mode: no-borrow + clip, collar, 2027 TAF; the engine's own shadow simulator replays the live decisions with the live trade day since 2026-12-28, `shadow.simulate_equity(live=True)`: whole shares at the open, post-open fractions, the leftover-cash top-up to the 1% target, so the comparison carries no cash-policy gap) vs paper (fills, fees, positions, equity, buying-power clips). The monitor runs for live too; its weekly digest gets a live section. | reconciliation halt not self-healed within 2 runs → `halt`, Claude fixes; live-vs-sim cumulative gap beyond ±0.50% or a fill worse than 25 bps → investigate before the next rebalance; fees > 2× model → investigate; a clipped buy not completed within 2 runs → bug; Part D demotion rules D1–D5 apply from day 1 |
 | Day 30 | Written review in ISSUES.md: tracking, slippage per leg vs the per-symbol model, fees, clips and repairs, every alert and its fix; ladder criteria P2–P5 so far. | — |
 | Month 3 | First promotion review (P1–P8, Part D ladder). Claude proposes R2 only if every criterion passes; Jeff decides. | any P fails → stay at R1 for another 3 months |
 

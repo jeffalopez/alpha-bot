@@ -39,6 +39,8 @@ TRADING_CRITICAL: frozenset[str] = frozenset({
     "tests/test_month_start.py",
     "tests/test_strategy_switch.py",    # a slot's strategy switch: turnover case + its evidence (2026-11-29)
     "tests/test_small_account_fidelity.py",   # the live minimum trade scaled to the account (2026-12-28)
+    "tests/test_scaling_g5_live.py",   # GO_LIVE G5 runs the live engine's own config (2026-12-28)
+    "tests/test_live_shadow_topup.py",   # the shadow simulator models the live cash policy (2026-12-28)
     "tests/test_execution_robustness.py",   # get_orders paging, fail-closed account pin, sector LOG check
     "tests/test_submit_pacing.py",      # rate-limit pacing, 429 backoff, mid-loop OPG cutoff (FakeBroker api mode)
     "tests/test_execution_telemetry.py",   # telemetry: orders byte-identical on/off, never fails a run

@@ -30,6 +30,12 @@ What it models (defaults = the paper engine's defaults):
   collared around that close within the same never-borrow budget; they are priced on the day's bar (at the open
   when marketable, else at the limit if reached). Only what is still clipped after it waits for the next close.
   Orders rows carry ``phase`` = open | postopen. `postopen=False` = the one-session rotation lag.
+- **The live account (`live`, GO_LIVE G5 since 2026-12-28):** each trade day is `shadow.live_trade_day`, the
+  LIVE engine's own steps and settings (`shadow.LiveSteps` from `live_mode.live_rebalance_config` /
+  `live_postopen_config`, never restated: lesson L9): pre-open whole shares only, sized with the collar-covering
+  cash buffer and the minimum trade scaled to the account; then the post-open pass (sells, then buys, fractional
+  remainders down to $1) and the leftover-cash top-up to the target buffer, all priced on the day's bar. Overrides
+  `rebalance` for planning (`rebalance` should be ``live.morning``), `postopen` and the clipped-day pass above.
 - **Fills:** `orders_policy.simulate_fill` (market, or collared limit orders), with `slippage_bps`
   against us. Buys are capped at available cash after sells (no margin): if an open gaps up past the
   cash buffer, the buy is cut to what cash allows (counted as a ``cash_short`` event).
@@ -72,7 +78,13 @@ from alpha_bot.backtest.vector import Panels, rebalance_dates, run_vector_backte
 from alpha_bot.core.types import Side
 from alpha_bot.execution.orders_policy import MARKET, OrderPolicy, simulate_fill, to_order_spec
 from alpha_bot.execution.rebalance import RebalanceConfig, plan_rebalance
-from alpha_bot.execution.shadow import clipped_symbols, plan_engine_legs, plan_postopen_legs
+from alpha_bot.execution.shadow import (
+    LiveSteps,
+    clipped_symbols,
+    live_trade_day,
+    plan_engine_legs,
+    plan_postopen_legs,
+)
 
 TRADING_DAYS = 252
 CAPITALS = (2_000.0, 5_000.0, 10_000.0, 25_000.0)
@@ -118,6 +130,7 @@ class SmallAccountConfig:
     bp_clip: bool = False             # cash account: shrink a buy to the buying power left instead of rejecting it
     engine_budget: bool = True        # the live engine's never-borrow clip (default); False = the legacy models
     postopen: bool = True             # engine_budget: clipped buys get the same-morning post-open pass (the engine's)
+    live: LiveSteps | None = None     # the LIVE engine's trade day (module doc); its settings, never restated
 
 
 def order_cost_bps(cfg: SmallAccountConfig, symbol: str, notional: float) -> float:
@@ -224,7 +237,23 @@ def simulate_small_account(weights: pd.DataFrame, panels: Panels, *, capital: fl
     for i, d in enumerate(idx):
         unfilled = False
         bp_rej = False
-        if pending is not None:
+        if pending is not None and cfg.live is not None:      # the live engine's trade day (module doc)
+            target, ref = pending
+
+            def fill(o, spec, phase: str, d=d) -> bool:
+                ev["orders"] += 1
+                return fill_leg(d, o, spec, o.qty, leg_row(d, o, spec, phase))
+
+            day = live_trade_day(target, shares, ref, lambda: cash, steps=cfg.live, fractionable=frac, fill=fill)
+            ev["skipped_min_notional"] += sum("min notional" in k.reason for k in day.morning.plan.skipped)
+            ev["dust_dropped"] += sum("below $" in n for n in day.notes)
+            ev["bp_clipped"] += int(day.morning.clipped)
+            ev["postopen_passes"] += 1
+            ev["postopen_clipped"] += int(day.clipped)
+            unfilled, bp_rej, pending = day.unfilled, day.clipped, None
+            if not unfilled and not bp_rej:
+                retries = 0
+        elif pending is not None:
             legs, clipped, post = pending
             legs = sorted(legs, key=lambda x: x[0].side is Side.BUY)              # sells first
             bp_left = cash                                   # cash account: pre-open cash only
@@ -287,6 +316,10 @@ def simulate_small_account(weights: pd.DataFrame, panels: Panels, *, capital: fl
                 continue
             held = {s: q for s, q in shares.items() if abs(q) > 1e-12}
             post = None
+            if cfg.live is not None:                         # planned and filled at the next session (above)
+                ev["rebalances"] += 1
+                pending = (target, prices)
+                continue
             if engine:
                 day = plan_engine_legs(target, held, prices, equity, cash, policy=pol, rcfg=cfg.rebalance,
                                        fractionable=frac)

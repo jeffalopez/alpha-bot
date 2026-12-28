@@ -42,6 +42,7 @@ from alpha_bot.backtest.small_account import (
     tracking_stats,
     with_vehicle,
 )
+from alpha_bot.backtest.small_account_fidelity import live_steps
 from alpha_bot.backtest.vector import Panels, rebalance_dates, run_vector_backtest
 from alpha_bot.data.levered import FUNDS, load_fund_bars, with_funds
 from alpha_bot.data.longhist import CASH, long_panels
@@ -56,6 +57,8 @@ CAPITALS = (2_000.0, 5_000.0, 10_000.0, 25_000.0, 50_000.0, 100_000.0, 250_000.0
 FEES_2027 = FeeSchedule(taf_per_share=0.000232, taf_cap=11.61)
 COLLAR = {"spy_voltarget": 0.02, "core_portfolio": 0.02, "core_growth": 0.05}
 VARIANT_CAPITALS = (10_000.0, 100_000.0, 1_000_000.0)
+G5_CAPITALS = (500.0, 750.0, 1_000.0)                 # the small live account's amounts (GO_LIVE_PLAN row T4g)
+G5_SLOT = {"spy_voltarget": "slot1", "core_portfolio": "slot8", "core_growth": "slot5"}   # the live config copies it
 TRADING_DAYS = 252
 
 
@@ -116,6 +119,57 @@ def configs(name: str, slip, imp) -> dict[str, SmallAccountConfig]:
             "cash_account": SmallAccountConfig(sells_fund_buys=False, engine_budget=False, **liq),
             "cash_account_clip": SmallAccountConfig(sells_fund_buys=False, bp_clip=True, engine_budget=False, **liq),
             "flat_5bps": SmallAccountConfig(fees=FEES_2027, policy=pol)}
+
+
+def slot_policy(name: str, repo: Path = Path(".")) -> OrderPolicy:
+    """The paper slot's order policy, which the live config copies (execution/live_mode.live_config)."""
+    from alpha_bot.execution.slots import load_slots
+
+    return load_slots(repo / "config" / "paper_slots.yml").slot(G5_SLOT[name]).policy()
+
+
+def live_g5_configs(capital: float, policy: OrderPolicy, slip, imp) -> dict[str, SmallAccountConfig]:
+    """GO_LIVE G5 at a live amount: the LIVE engine's own trade day and settings at `capital` (its ``active_cap``):
+    `small_account_fidelity.live_steps` = `live_mode.live_rebalance_config` / `live_postopen_config` (scaled minimum
+    trade, collar-covering cash buffer, whole shares pre-open, the post-open fractional pass, the leftover-cash
+    top-up). Nothing restated here (lesson L9); tests/test_scaling_g5_live.py pins it to `LiveModeEngine`."""
+    out = {}
+    for v in ("fractional", "whole"):
+        st = live_steps(v, capital, policy)
+        out[v] = SmallAccountConfig(rebalance=st.morning, policy=st.policy, live=st, slippage_by_symbol=slip,
+                                    impact=imp, fees=FEES_2027)
+    return out
+
+
+def g5_live(strategies: list[str], liq: dict, results: Path, capitals=G5_CAPITALS,
+            repo: Path = Path(".")) -> list[dict]:
+    """Re-run G5 at `capitals` with the live engine's configuration and replace those rows (fractional / whole) of
+    `results` (scaling_results.json, read by ops/golive.g5 and GO_LIVE_PLAN row T4g). Other rows are kept."""
+    data = build_data()
+    slip, imp = liquidity_inputs(liq, data)
+    rows = []
+    for name in strategies:
+        w, reb = candidate_weights(name, data)
+        ref = references(w, data, reb, start=reb[0], end=DEV[1])["research"]
+        pol = slot_policy(name, repo)
+        for cap in capitals:
+            for v, cfg in live_g5_configs(cap, pol, slip, imp).items():
+                r = run_row(name, v, cap, w, data, reb, cfg, ref)
+                rc = cfg.rebalance
+                r.update(source=f"scaling_playbook.g5_live {pd.Timestamp.today().date()}: the LIVE engine's config "
+                                f"(live_mode.live_rebalance_config / live_postopen_config), DEV",
+                         live_config={"cash_buffer": rc.cash_buffer, "target_cash_buffer": rc.target_cash_buffer,
+                                      "min_notional": rc.min_notional, "band": rc.band, "order_style": rc.order_style,
+                                      "policy": [pol.mode, pol.collar_pct, pol.max_retries]})
+                rows.append(r)
+                print(f"{name} {v} ${cap:,.0f}: drag {r['drag_vs_research_bps']:+.1f} bps/yr, TE "
+                      f"{r['te_vs_research_bps']:.1f} bps, idle cash {r['avg_idle_cash']:.2%}", flush=True)
+    doc = json.loads(results.read_text())
+    new = {(r["strategy"], r["variant"], float(r["capital"])) for r in rows}
+    doc["small_account"] = [r for r in doc.get("small_account") or []
+                            if (r.get("strategy"), r.get("variant"), float(r.get("capital") or 0)) not in new] + rows
+    results.write_text(json.dumps(doc, indent=1, default=str))
+    return rows
 
 
 def _cagr(eq: pd.Series) -> float:
@@ -261,8 +315,15 @@ def main(argv=None) -> None:
     ap.add_argument("--liquidity", type=Path, default=Path("reports/live_readiness/liquidity_probe.json"))
     ap.add_argument("--out", type=Path, default=Path("reports/live_readiness"))
     ap.add_argument("--strategies", default="spy_voltarget,core_portfolio,core_growth")
+    ap.add_argument("--g5-live", action="store_true",
+                    help="only re-run GO_LIVE G5 at $500/$750/$1,000 with the live engine's config (--strategies) and "
+                         "replace those rows of <out>/scaling_results.json")
+    ap.add_argument("--repo", type=Path, default=Path("."), help="where config/paper_slots.yml is (--g5-live)")
     a = ap.parse_args(argv)
     liq = json.loads(a.liquidity.read_text())
+    if a.g5_live:
+        g5_live(a.strategies.split(","), liq, a.out / "scaling_results.json", repo=a.repo)
+        return
     data = build_data()
     slip, imp = liquidity_inputs(liq, data)
     rows, caps, refs = [], [], {}
