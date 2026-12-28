@@ -22,6 +22,12 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 
 ## 📌 Decisions made
 
+- 2026-12-28: **Post-open "cost" was mostly the benchmark** ([note](research/topics/execution-postopen-cost-2026-12.md)):
+  the pass's IEX-only quotes are wide on small/mid names while paper fills at the NBBO; re-measured (IEX mid only
+  when its spread ≤ 50 bp, else the pass's last trade) slot2/3/6 cost +4.3/+3.8/+5.3 bp per traded dollar ≈ the
+  half-spread (was +14.5/+19.3/−11.9). No trading change: a passive-then-escalate limit would save ~0.1-0.2 bp of
+  equity per rebalance (noise; untestable on paper); SIP quotes are a paid plan (not proposed). Telemetry only.
+
 - 2026-12-28: **Test isolation fix**: `forward_bench.py`'s main() (like forward_exam's) sets ALPHA_BOT_RESEARCH_ONLY=1
   for its process; its tests leaked it into the shared xdist worker, so 8-9 order-path tests failed depending on
   test order (the Mac release refused to promote: the gate worked). `tests/conftest.py` now restores the flag after
