@@ -22,6 +22,14 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 
 ## 📌 Decisions made
 
+- 2026-12-28: **Final live audit → fixes**: a kill switch / flatten can never be stopped by kept holdings (cap or
+  pricing); a normal run with kept value ≥ cap fails closed (`kept_holdings_cap`); unheld `keep_positions` entries
+  refused; monitor.yml's live job refuses an unverified release source; the play-money approval line must record
+  the account holder's consent. GO_LIVE Part H: start EMPTY (no keep_positions), bootstrap timing, holder rules,
+  stop order (kill switch → execute dispatch → LIVE_ENABLED=no), required LIVE REHEARSAL evidence line. Suites
+  3,232 + thorough 216. **Auditor's verdict after these: sign off for a small play-money account once Jeff approves,
+  the owner items are settled and the rehearsal passes.**
+
 - 2026-12-28: **G5 re-run with the live engine's own settings** (`scaling_playbook.py --g5-live`, imports
   `live_rebalance_config` / `live_postopen_config`; old config reproduces the old rows exactly): core_portfolio
   fractional drag / TE = +24.7 / 17.6 bp at $500 (drag AT the 25 bp bar; 13.7 bp is per-order fee rounding),
@@ -130,7 +138,13 @@ Newest first, one line each; the full text is behind each [full] link. 2026-11-0
 
 ## 🙋 Needs Jeff (decisions Claude can't make)
 
-Nothing open. Go-live itself (a paper book passing the forward exam, earliest 2027-05-06) is Jeff's real-money call;
+Nothing open. - [ ] **Brother's play-money live account (asked 2026-12-27)**: before switch-on, (1) Alpaca's terms: may Jeff's bot
+      trade the brother's own account by his API key (he asks Alpaca support); (2) the brother's written consent;
+      (3) recommended: a 3-session execute rehearsal on a paper account under the brother's login (new paper key)
+      to exercise the post-open cash top-up on a real Alpaca system first; (4) the amount ($750-$1,000 preferred;
+      $500 passes G5 with no margin). Checklist: docs/GO_LIVE.md Part H.
+
+Go-live itself (a paper book passing the forward exam, earliest 2027-05-06) is Jeff's real-money call;
 his terms are recorded in Decisions 2026-11-19 (start $1k, add by proof, leverage only on proof, no new paid tools).
 
 ## 🔨 In Progress
