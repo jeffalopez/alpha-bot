@@ -273,8 +273,11 @@ def equity_and_metrics(led: dict[str, Any], bars: dict[str, pd.DataFrame], cal: 
     decs = [d for d in led["decisions"] if pd.Timestamp(d["fill_date"]) <= L]
     rcfg = RebalanceConfig(band=band)
     fills: list[dict] = []
-    eq = simulate_equity(st, decs, bars, sess, rcfg, float(led["slippage_bps"]), fills=fills) if len(sess) \
-        else pd.Series(dtype=float)
+    # FWD-TLH's rule sells one fund and buys the other at the SAME open (prereg §4): without the post-open leg the
+    # never-borrow budget leaves a harvest ~99% in cash until the next session, at a cost the rule never sees
+    po = True if led["strategy"] == TLH_SWAP else None
+    eq = simulate_equity(st, decs, bars, sess, rcfg, float(led["slippage_bps"]), postopen=po, fills=fills) \
+        if len(sess) else pd.Series(dtype=float)
     spy = bars[BENCHMARK]["close"].reindex(eq.index).ffill() if BENCHMARK in bars else pd.Series(dtype=float)
     frame = pd.DataFrame({"equity": eq, "spy_close": spy})
     m = metrics(frame)
