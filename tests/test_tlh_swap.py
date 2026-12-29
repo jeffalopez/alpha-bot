@@ -88,6 +88,51 @@ def test_harvests_at_5pct_below_cost_and_never_buys_back_within_31_days():
     assert res["metrics"]["after_tax_return"] > res["metrics"]["return"]       # a loss is a tax saving
 
 
+def _swap_day_bars():
+    """SPY = SCHX: -6% on Jan 15; the swap's fill day (Jan 18) opens at 94 and closes +4%; flat after."""
+    c = pd.Series(100.0, index=CAL)
+    c[c.index >= "2027-01-15"] = 94.0
+    c[c.index >= "2027-01-18"] = 94.0 * 1.04
+    o = c.shift(1).fillna(100.0)
+    b = pd.DataFrame({"open": o, "high": np.maximum(o, c), "low": np.minimum(o, c), "close": c, "volume": 1e6})
+    return {"SPY": b, "SCHX": b.copy()}
+
+
+def test_a_harvest_is_reinvested_at_the_same_open():
+    """Prereg §4 (Amendment 1): sell one fund and buy the other at the SAME open. Identical funds, so any gap to plain
+    SPY is the simulator: before the amendment the book sat ~99% in cash over the +4% swap day."""
+    bars = _swap_day_bars()
+    _, tlh = _run(bars, date(2027, 2, 26))
+    plain_spec = VirtualSpec(name="plain", strategy="fixed_weights", params={"weights": {"SPY": 1.0}},
+                             symbols=["SPY"], lookback=800, start=START)
+    _, plain = _run(bars, date(2027, 2, 26), spec=plain_spec)
+    swap = [f for f in tlh["fills"] if f["date"] == "2027-01-18"]
+    sold = sum(f["qty"] * f["price"] for f in swap if f["side"] == "sell")
+    bought = sum(f["qty"] * f["price"] for f in swap if f["side"] == "buy")
+    assert {f["symbol"] for f in swap if f["side"] == "sell"} == {"SPY"}
+    assert bought >= 0.975 * sold
+    assert bought <= sold + 0.02 * 100_000                                    # never borrows (only the 1% cash buffer)
+    assert tlh["metrics"]["return"] == pytest.approx(plain["metrics"]["return"], abs=0.0025)   # two 5 bp legs + dust
+
+
+def test_only_tlh_ledgers_replay_with_the_post_open_leg(monkeypatch):
+    """Amendment 1 touches no other virtual book: they keep `postopen=None` (their decisions' own setting)."""
+    from alpha_bot.execution import virtual
+
+    seen = []
+    real = virtual.simulate_equity
+    monkeypatch.setattr(virtual, "simulate_equity",
+                        lambda *a, **k: seen.append(k.get("postopen")) or real(*a, **k))
+    bars = _swap_day_bars()
+    _run(bars, date(2027, 1, 29))
+    assert seen and set(seen) == {True}
+    seen.clear()
+    _run(bars, date(2027, 1, 29), spec=VirtualSpec(name="plain", strategy="fixed_weights",
+                                                   params={"weights": {"SPY": 1.0}}, symbols=["SPY"], lookback=800,
+                                                   start=START))
+    assert seen and set(seen) == {None}
+
+
 def test_no_harvest_above_the_threshold_and_after_a_gain():
     bars = _market([("2026-12-01", 100.0), ("2027-01-15", 96.0), ("2027-02-01", 120.0), ("2027-03-01", 115.0)],
                    [("2026-12-01", 100.0)])
