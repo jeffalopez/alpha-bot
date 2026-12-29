@@ -1,0 +1,412 @@
+diff --git a/src/alpha_bot/monitor/combined.py b/src/alpha_bot/monitor/combined.py
+index 51712eeb..7a4f67ab 100644
+--- a/src/alpha_bot/monitor/combined.py
++++ b/src/alpha_bot/monitor/combined.py
+@@ -266,6 +266,12 @@ def slot_summary(root: Path, slot, today: date, now: datetime | None = None) ->
+         out.update(health=HEALTH[LOG], tier=LOG, monitor_missing=True,
+                    open_alerts=["monitor_missing"],
+                    note=f"no monitor result for {today}" + (f" (last {h.get('day')})" if h else ""))
++        try:        # what the engine's own files show; the last monitored day's list may stop earlier in the week
++            last = complete_through(today, now)
++            out["not_traded_recent"] = vd.recent(rec, sessions(today - timedelta(days=30), today)[0], last,
++                                                 slot.since or rec.first_execute_day())
++        except Exception:  # noqa: BLE001 - a summary line must never break health.json
++            out["not_traded_recent"] = list((h or {}).get("not_traded_recent") or [])
+         if h:
+             out["open_alerts"] += list(h.get("open_alerts", []))
+             out["tier"] = h["tier"] if RANK.get(h.get("tier"), 0) > RANK[LOG] else LOG
+@@ -662,7 +668,11 @@ def render_weekly(root: Path, cfg, health: dict, today: date, live_root: Path |
+     L += ["## Could every account trade every day?", ""]
+     ws = week_start(today)
+     missed = [b for b in health.get("sessions_not_traded") or [] if str(ws) <= b["session"] <= str(today)]
+-    if not missed:
++    unseen = [account_word(s["slot"]) for s in health["slots"].values() if s.get("monitor_missing")]
++    if not missed and unseen:
++        L.append(f"Not known for every account: {', '.join(unseen)} had no monitor result today. Nothing recorded this "
++                 f"week ({ws} → {today}) shows an account kept from trading.")
++    elif not missed:
+         L.append(f"Yes: no account was kept from trading on any trading day this week ({ws} → {today}).")
+     else:
+         L.append(f"No. This week ({ws} → {today}) these accounts ran on a trading day without being able to place "
+diff --git a/src/alpha_bot/monitor/digest.py b/src/alpha_bot/monitor/digest.py
+index 8be8a65d..0fafb2f6 100644
+--- a/src/alpha_bot/monitor/digest.py
++++ b/src/alpha_bot/monitor/digest.py
+@@ -127,11 +127,18 @@ def trades_in(rec: PaperRecords, start: date, end: date, today_orders: list[dict
+             got = [{"symbol": o["symbol"], "side": o["side"], "qty": o["filled_qty"],
+                     "notional": (o["filled_qty"] or 0) * (o["filled_avg_price"] or 0)} for o in today_orders]
+         filled: dict[tuple[str, str], float] = {}
++        shares: dict[tuple[str, str], float] = {}
+         for f in got:
+-            filled[(f["symbol"], f["side"])] = filled.get((f["symbol"], f["side"]), 0.0) + float(f.get("notional", 0))
++            key = (f["symbol"], f["side"])
++            filled[key] = filled.get(key, 0.0) + float(f.get("notional") or 0)
++            shares[key] = shares.get(key, 0.0) + float(f.get("qty") or 0)
++        # the fills include the post-open pass (on paper: nearly all of a trade), the report only the morning's legs:
++        # show what was really traded, also for a symbol only the pass traded
+         out.append({"day": k, "reason": r.get("trade_reason"), "legs": [
+-            {"symbol": s, "side": sd, "qty": a["qty"], "planned": a["notional"],
+-             "filled": filled.get((s, sd)) if got else None} for (s, sd), a in sorted(agg.items())]})
++            {"symbol": s, "side": sd, "qty": (agg.get((s, sd)) or {}).get("qty", 0.0),
++             "planned": (agg.get((s, sd)) or {}).get("notional", 0.0),
++             "filled": filled.get((s, sd), 0.0) if got else None,
++             "filled_qty": shares.get((s, sd), 0.0) if got else None} for s, sd in sorted(set(agg) | set(shares))]})
+     return out
+ 
+ 
+@@ -154,9 +161,17 @@ def render_weekly(rec: PaperRecords, today: date, days: list[date], *, health: d
+         s0 = pd.Timestamp(start["session"])
+         eq = equity.copy()
+         eq.loc[s0] = eq.get(s0, start.get("equity"))
+-        bw, bw_d = _ret(eq, max(base, s0), end)
++        # both rows end on the same day: the last one with a figure for the bot AND for SPY (2026-12-11 and 12-25: the
++        # bot's row ran one or two sessions past SPY's)
++        if len(eq.dropna()) and len(spy.dropna()):
++            end = min(end, eq.dropna().index.max(), spy.dropna().index.max())
++        # ... and start on the same day: a missing equity row (a day nothing ran) moves BOTH rows' starting point
++        w0 = max(base, s0)
++        have = eq.dropna().index
++        w0 = have[have <= w0].max() if (have <= w0).any() else w0
++        bw, bw_d = _ret(eq, w0, end)
+         bs, _ = _ret(eq, s0, end)
+-        sw, sw_d = _ret(spy, max(base, s0), end)
++        sw, sw_d = _ret(spy, w0, end)
+         ss, _ = _ret(spy, s0, end)
+         L += ["## How did it do?", "", f"| | This week | Since the start ({start['session']}) |", "|---|---:|---:|",
+               f"| The bot | {_pct(bw)} | {_pct(bs)} |", f"| S&P 500 (SPY) | {_pct(sw)} | {_pct(ss)} |", ""]
+@@ -172,6 +187,10 @@ def render_weekly(rec: PaperRecords, today: date, days: list[date], *, health: d
+                      f"Its goal is smaller drops than the S&P 500 in bad markets, so it can trail a little when "
+                      f"markets rise. Short-term differences mean very little.")
+         L.append(f"_Bot figures through {bw_d or 'n/a'}, S&P 500 through {sw_d or 'n/a'}._")
++        due = [x for x in days if s0.date() <= x <= base.date()]
++        if due and w0.date() < max(due):
++            L.append(f"_The bot's value at the {max(due)} close was not recorded, so \"this week\" starts at the "
++                     f"{w0.date()} close for both._")
+         L.append("")
+         L += risk_section(eq[eq.index >= s0], spy, rf)
+     L += ["## What it owns now", ""]
+@@ -197,8 +216,15 @@ def render_weekly(rec: PaperRecords, today: date, days: list[date], *, health: d
+         L.append(f"- **{d:%a %b} {d.day}**: {WHY.get(t['reason'], t['reason'] or 'scheduled trade')}.")
+         for g in t["legs"]:
+             verb = "Bought" if g["side"] == "buy" else "Sold"
+-            done = f", filled {_usd(g['filled'])}" if g["filled"] is not None else ", fill confirmed next morning"
+-            L.append(f"  - {verb} {round(g['qty'], 2):g} shares of {g['symbol']} (about {_usd(g['planned'])}{done})")
++            if g["filled"] is None:
++                L.append(f"  - {'Buy' if verb == 'Bought' else 'Sell'} order, {round(g['qty'], 2):,.10g} shares of "
++                         f"{g['symbol']} (about {_usd(g['planned'])}); fills confirmed next morning")
++            elif not g["filled_qty"]:
++                L.append(f"  - {'Buy' if verb == 'Bought' else 'Sell'} order for {round(g['qty'], 2):,.10g} shares of "
++                         f"{g['symbol']} did not fill")
++            else:
++                L.append(f"  - {verb} {round(g['filled_qty'], 2):,.10g} shares of {g['symbol']} for "
++                         f"{_usd(g['filled'])}")
+     if tr:
+         L.append("")
+     L += ["## Alerts", ""]
+@@ -242,10 +268,17 @@ def render_weekly(rec: PaperRecords, today: date, days: list[date], *, health: d
+     st_ = health.get("selftest") or {}
+     if not st_:
+         selftest = "not run"
++    elif {"selftest_tests", "selftest_dryrun"} & {a.get("id") for a in open_alerts}:   # what the DEGRADE hold follows
++        selftest = "FAILED (new trades are skipped until it passes again)"
++    elif st_.get("incomplete"):
++        selftest = "the tests did not finish in time, so there is no result (trading is not affected)"
++    elif st_.get("failed_other"):
++        selftest = "some tests outside the trading code failed (trading is not affected)"
+     elif st_.get("tests_rc") == 0 and st_.get("dryrun_rc") == 0:
+         selftest = "passed"
+     else:
+-        selftest = "FAILED (new trades are skipped until it passes again)"
++        part = [w for k, w in (("tests_rc", "tests"), ("dryrun_rc", "practice run")) if st_.get(k) == 0]
++        selftest = f"{' and '.join(part)} passed; the rest was not run" if part else "not run"
+     L += ["## Self-checks", "",
+           (f"- Daily runs: the bot could trade on {len(ran) - len(blocked)} of {len(ran)} trading days this week."
+            if ran else "- Daily runs: none expected yet this week (the bot hasn't started)."),
+diff --git a/src/alpha_bot/monitor/drift.py b/src/alpha_bot/monitor/drift.py
+index 7c51c197..ab279638 100644
+--- a/src/alpha_bot/monitor/drift.py
++++ b/src/alpha_bot/monitor/drift.py
+@@ -19,7 +19,7 @@ Thresholds (`DriftThresholds`, conservative; B1 trades SPY/BIL at the open with
+ | cash drag: cash weight − (1 − target gross + cash buffer) | > 3 pts | LOG |
+ | weight drift: max \\|w − target\\| | > strategy band + 5 pts (min 10 pts) | LOG |
+ | B1 realized vol (20 sessions) vs σ target | > 1.5 × target | LOG |
+-| SPY exposure distribution vs DEV backtest (KS, ≥ 40 daily samples) | p < 0.001 | LOG |
++| SPY exposure distribution vs DEV backtest (KS, ≥ 40 daily samples) | p < 0.001 and `window_share` < 1% | LOG |
+ | score-input PSI (stock strategies, when inputs are logged) | > 0.25 | LOG |
+ 
+ Fill-time reference (2026-12-27): an opening order is judged vs the official open (``slippage_bps``); a post-open
+@@ -66,6 +66,7 @@ class DriftThresholds:
+     vol_window: int = 20
+     ks_p: float = 0.001
+     ks_min_n: int = 40
++    window_share: float = 0.01
+     psi: float = 0.25
+ 
+ 
+@@ -101,6 +102,17 @@ def ks_2samp(a, b) -> tuple[float, float]:
+     return d, float(min(max(p, 0.0), 1.0))
+ 
+ 
++def window_share(reference, n: int, d: float, step: int = 5) -> float | None:
++    """Share of the reference's own contiguous n-day windows whose KS distance from the whole reference is ≥ `d`.
++    The weight changes a few times a month, so n daily values are only a handful of independent ones: 88% of B1's own
++    40-day backtest windows have p < 0.001. None when the reference holds fewer than 5 such windows."""
++    ref = np.asarray(reference, float)
++    if n < 1 or len(ref) < 5 * n:
++        return None
++    xs = [ks_2samp(ref[i:i + n], ref)[0] for i in range(0, len(ref) - n + 1, step)]
++    return float(np.mean(np.asarray(xs) >= d - 1e-12))
++
++
+ def psi(reference, live, bins: int = 10, eps: float = 1e-4) -> float:
+     """Population stability index of `live` vs `reference`, on reference-quantile bins."""
+     ref, liv = np.asarray(reference, float), np.asarray(live, float)
+@@ -297,8 +309,9 @@ def compute(rec: PaperRecords, *, acct=None, positions: dict | None = None, toda
+         if len(live_exp) >= th.ks_min_n:
+             evaluated.add("exposure_drift")
+             d, p = ks_2samp(live_exp, ref["spy_exposure_daily"])
+-            m["exposure"].update(ks_d=d, ks_p=p)
+-            if p < th.ks_p:
++            share = window_share(ref["spy_exposure_daily"], len(live_exp), d)
++            m["exposure"].update(ks_d=d, ks_p=p, window_share=share)
++            if p < th.ks_p and share is not None and share < th.window_share:
+                 out.append(Finding("exposure_drift", LOG, f"SPY exposure distribution differs from DEV backtest "
+                                                           f"(KS D={d:.2f}, p={p:.1e}; live mean "
+                                                           f"{m['exposure']['live_mean']:.2f} vs "
+diff --git a/src/alpha_bot/monitor/heartbeat.py b/src/alpha_bot/monitor/heartbeat.py
+index b41864cb..50b662cf 100644
+--- a/src/alpha_bot/monitor/heartbeat.py
++++ b/src/alpha_bot/monitor/heartbeat.py
+@@ -64,6 +64,21 @@ def bad_streak(rec: PaperRecords, days: list[date], d: date) -> tuple[int, list[
+     return n, kinds
+ 
+ 
++def postopen_finding(rec: PaperRecords, d: date, orders: list[dict]) -> Finding | None:
++    """LOG: the morning's trade needed the post-open pass and the pass never completed (`orders` = today's orders at
++    the broker after the close). On paper the opening-auction legs expire, so without the pass (almost) nothing of
++    the trade happened, while the morning run reads "ok"."""
++    lt = (rec.state or {}).get("last_target") or {}
++    po = lt.get("postopen") or {}
++    left = [o for o in orders if o.get("status") != "filled"]
++    if lt.get("fill_date") != str(d) or po.get("status") not in ("due", "waiting", "submitting") or not left:
++        return None
++    return Finding("postopen_missed", LOG,
++                   f"session {d}: {len(left)} of {len(orders)} orders of this morning's trade ({lt.get('reason')}) did "
++                   f"not fill at the open and the post-open pass never completed (status {po['status']})",
++                   {"postopen": po}, ["engine repairs an incomplete rebalance on up to 3 following runs"])
++
++
+ def heartbeat_findings(rec: PaperRecords, days: list[date], d: date, expect_from: date | None
+                        ) -> tuple[list[Finding], set[str], dict[str, Any]]:
+     """Findings for session `d`. Returns (findings, evaluated checks, info)."""
+diff --git a/src/alpha_bot/monitor/run.py b/src/alpha_bot/monitor/run.py
+index a4291a4e..9ecdca6d 100644
+--- a/src/alpha_bot/monitor/run.py
++++ b/src/alpha_bot/monitor/run.py
+@@ -269,6 +269,10 @@ def run_monitor(cfg: MonitorConfig, broker=None, data=None, yahoo=None, extra=No
+                                             + ", ".join(f"{o['symbol']} {o['side']} {o['status']}" for o in bad),
+                                             {"orders": today_orders},
+                                             ["engine repairs an incomplete rebalance on up to 3 following runs"]))
++                evaluated.add("postopen_missed")
++                missed_pass = heartbeat.postopen_finding(rec, today, today_orders)
++                if missed_pass is not None:
++                    findings.append(missed_pass)
+                 day_rets = _day_returns(data, sorted(positions), today)
+                 timing = _entry_timing(data, today_orders, today) if day_rets is not None else None
+                 findings += equity_check(acct, positions, data, today, day_rets, getattr(broker, "paper", False),
+@@ -499,7 +503,8 @@ def run_monitor(cfg: MonitorConfig, broker=None, data=None, yahoo=None, extra=No
+ 
+     weekly_path = None
+     weekly_text = None
+-    if cfg.weekly == "force" or (cfg.weekly == "auto" and today.weekday() == 4):
++    # not before Friday's close: Thursday's late monitor (Fri 2026-12-11 06:01 ET) wrote "this week" without Friday
++    if cfg.weekly == "force" or (cfg.weekly == "auto" and today.weekday() == 4 and not pre_close):
+         if acct is not None and positions is not None:
+             hold = {s: p.market_value or 0.0 for s, p in positions.items()}    # display only (weekly digest)
+             cash, eq_total, asof = acct.cash, acct.equity, f"{today}, after the close (from the broker)"
+@@ -518,7 +523,9 @@ def run_monitor(cfg: MonitorConfig, broker=None, data=None, yahoo=None, extra=No
+                 spy = None
+         resolved_dir_items = dg.resolved_between(root, week_start(today), today, lay.alerts_dir)
+         resolved_now = [a for a in alerts.values() if a.get("status") == "resolved"]
+-        weekly_eq = drift.equity_series(rec, str(today), acct.equity if acct is not None else None)
++        # the broker's equity belongs to the last finished session (a holiday Friday: Thursday's close, not Friday's)
++        eq_day = today if is_session else max((d for d in days if d < today), default=today)
++        weekly_eq = drift.equity_series(rec, str(eq_day), acct.equity if acct is not None else None)
+         weekly_rf = None
+         if len(weekly_eq) > 1:
+             from alpha_bot.data.riskfree import recent_tbill_returns  # never raises
+diff --git a/src/alpha_bot/monitor/tiers.py b/src/alpha_bot/monitor/tiers.py
+index a5371c11..e6e4ad81 100644
+--- a/src/alpha_bot/monitor/tiers.py
++++ b/src/alpha_bot/monitor/tiers.py
+@@ -98,6 +98,11 @@ CATALOG: dict[str, dict[str, str]] = {
+                             "max_margin_multiplier 1 an all-in plan doesn't fit. The engine clipped the buys; the "
+                             "repair path buys the rest after the fills.",
+                    "reproduce": "jq .bp_clipped <paper-reports>/reports/<slot>/{day}.json"},
++    "postopen_missed": {"title": "The post-open part of today's trade never ran",
++                        "cause": "The 09:42 ET dispatch (cloud or Mac) did not start, or the pass failed. Paper "
++                                 "expires nearly every opening-auction order, so most of the trade was not done "
++                                 "today; the next runs repair it (up to 3 times).",
++                        "reproduce": "tail <paper-reports>/reports/<slot>/postopen.log ; " + _MON},
+     "kill_switch": {"title": "The kill switch is active",
+                     "cause": "Repo variable ALPHA_BOT_KILL_SWITCH or state/paper/KILL_SWITCH is set.",
+                     "reproduce": "gh variable list ; ls <paper-reports>/state/paper"},
+diff --git a/src/alpha_bot/ops/golive.py b/src/alpha_bot/ops/golive.py
+index af05d9a7..6958e862 100644
+--- a/src/alpha_bot/ops/golive.py
++++ b/src/alpha_bot/ops/golive.py
+@@ -485,8 +485,10 @@ def g6(sd: SlotData, repo: Path, explain: str) -> Gate:
+     tail = _collar_tail(sd)
+     missed = []
+     for k in sd.days:
++        # an opening-auction leg that paper expired and the post-open pass filled the same morning was not missed
++        done = set((sd.reports[k].get("reconciliation") or {}).get("superseded_by_postopen") or [])
+         for o in sd.reports[k].get("previous_orders") or []:
+-            if (o.get("order_type") == "limit" and o.get("status") != "filled"
++            if (o.get("client_order_id") not in done and o.get("order_type") == "limit" and o.get("status") != "filled"
+                     and float(o.get("filled_qty") or 0) < float(o.get("qty") or 0)):
+                 missed.append(o.get("client_order_id") or k)
+     unexplained = [c for c in missed if not _explained(explain, c)]
+diff --git a/tests/test_monitor.py b/tests/test_monitor.py
+index ef1e71ac..75579c11 100644
+--- a/tests/test_monitor.py
++++ b/tests/test_monitor.py
+@@ -463,7 +463,8 @@ def test_weekly_digest_plain_english(tmp_path):
+                        metrics={"tracking": {"cumulative_gap": 0.0004, "days": 4},
+                                 "fills": {"n": 1, "weighted_bps": 2.0}}, resolved=[])
+     assert "# Weekly bot report 2026-11-06" in md and "🟡 **YELLOW**" in md
+-    assert "| The bot | +1.20% | +1.20% |" in md and "| S&P 500 (SPY) | +1.20% | +1.20% |" in md
++    # SPY is known through 11-05 only, so both rows end there (the bot's 11-06 figure is not set against SPY's 11-05)
++    assert "| The bot | +1.00% | +1.00% |" in md and "| S&P 500 (SPY) | +1.20% | +1.20% |" in md
+     assert "first day: the bot bought its starting mix" in md and "Bought 126 shares of SPY" in md
+     assert "S&P 500 fund (SPY)" in md and "Treasury bills" in md
+     assert "0.02% worse than the opening price" in md and "within ±1%" in md
+diff --git a/tests/test_monitor_truth.py b/tests/test_monitor_truth.py
+new file mode 100644
+index 00000000..81ad3b7f
+--- /dev/null
++++ b/tests/test_monitor_truth.py
+@@ -0,0 +1,123 @@
++"""Year-end review 2026-12-29 (chaos simulation): the monitor and the weekly page must not claim what isn't so.
++Reporting only: nothing here places or clears a hold (that part: tests/test_monitor_equity_check.py)."""
++from __future__ import annotations
++
++import json
++from datetime import date
++
++import numpy as np
++import pandas as pd
++import pytest
++
++from alpha_bot.monitor import drift, heartbeat
++from alpha_bot.monitor.digest import render_weekly, trades_in
++from alpha_bot.monitor.records import PaperRecords, sessions
++
++FRI = date(2026, 12, 18)
++MON = date(2026, 12, 14)
++
++
++def _rec(state=None, reports=None) -> PaperRecords:
++    return PaperRecords(None, "core_growth", state or {}, reports or {}, [], [], "slot5", [])
++
++
++def _weekly(rec, selftest=None, alerts=(), equity=None, spy=None) -> str:
++    days, _ = sessions(MON, FRI)
++    return render_weekly(rec, FRI, days, health={"health": "yellow", "open_alerts_detail": list(alerts),
++                                                 "selftest": selftest or {}},
++                         equity=equity if equity is not None else pd.Series(dtype=float),
++                         spy=spy if spy is not None else pd.Series(dtype=float), holdings=None, cash=None,
++                         total_equity=None, holdings_asof="n/a", metrics={}, resolved=[])
++
++
++def test_weekly_trades_show_the_shares_that_filled_not_only_the_mornings_leg():
++    # slot5, week of 2026-12-21 as published: "Bought 12 shares of SPY (about $8,744, filled $82,211)"
++    reports = {str(MON): {"status": "ok", "trade_reason": "rebalance_day", "orders": [
++        {"symbol": "SPY", "side": "buy", "qty": 12, "est_notional": 8_744.0, "status": "submitted"}]}}
++    fills = [{"fill_date": str(MON), "symbol": "SPY", "side": "buy", "qty": 113, "notional": 82_211.0},
++             {"fill_date": str(MON), "symbol": "BIL", "side": "sell", "qty": 5, "notional": 457.0}]
++    rec = _rec({"shadow_fills": fills}, reports)
++    legs = {g["symbol"]: g for g in trades_in(rec, MON, FRI)[0]["legs"]}
++    assert legs["SPY"]["filled_qty"] == 113 and legs["BIL"]["filled_qty"] == 5     # BIL: only the later pass traded it
++    md = _weekly(rec)
++    assert "Bought 113 shares of SPY for $82,211" in md and "Bought 12 shares" not in md
++
++
++def test_weekly_trades_say_so_when_an_order_did_not_fill():
++    reports = {str(MON): {"trade_reason": "rebalance_day", "orders": [
++        {"symbol": "SPY", "side": "buy", "qty": 12, "est_notional": 8_744.0, "status": "submitted"},
++        {"symbol": "BIL", "side": "sell", "qty": 5, "est_notional": 457.0, "status": "submitted"}]}}
++    fills = [{"fill_date": str(MON), "symbol": "BIL", "side": "sell", "qty": 5, "notional": 457.0}]
++    rec = _rec({"shadow_fills": fills}, reports)
++    assert "Buy order for 12 shares of SPY did not fill" in _weekly(rec)
++
++
++@pytest.mark.parametrize("st,alerts,want,never", [
++    ({"tests_rc": 124, "dryrun_rc": 0, "incomplete": True}, [], "did not finish", "FAILED"),
++    ({"tests_rc": 1, "dryrun_rc": 0, "failed_other": ["tests/test_after_tax.py::t"]}, [], "outside the trading code",
++     "FAILED"),
++    ({"tests_rc": 0}, [], "tests passed; the rest was not run", "FAILED"),
++    ({"tests_rc": 1, "dryrun_rc": 0}, ["selftest_tests"], "FAILED (new trades are skipped", "passed"),
++    ({"tests_rc": 0, "dryrun_rc": 0}, [], "passed", "FAILED")])
++def test_weekly_self_test_line_says_failed_only_when_it_holds_trading(st, alerts, want, never):
++    a = [{"id": i, "tier": "DEGRADE", "title": i, "first_seen": str(FRI)} for i in alerts]
++    line = next(x for x in _weekly(_rec(), st, a).splitlines() if "Nightly self-test" in x)
++    assert want in line and never not in line
++
++
++def test_weekly_rows_end_on_the_same_day():
++    rec = _rec({"start": {"session": "2026-12-11", "equity": 100.0}})
++    eq = pd.Series({pd.Timestamp("2026-12-11"): 100.0, pd.Timestamp("2026-12-17"): 101.0, pd.Timestamp(FRI): 105.0})
++    spy = pd.Series({pd.Timestamp("2026-12-11"): 10.0, pd.Timestamp("2026-12-17"): 10.2})
++    md = _weekly(rec, equity=eq, spy=spy)
++    assert "| The bot | +1.00% | +1.00% |" in md and "| S&P 500 (SPY) | +2.00% | +2.00% |" in md
++    assert "_Bot figures through 2026-12-17, S&P 500 through 2026-12-17._" in md
++
++
++def test_weekly_rows_start_on_the_same_day_when_the_bots_friday_row_is_missing():
++    rec = _rec({"start": {"session": "2026-12-04", "equity": 100.0}})
++    days, _ = sessions(date(2026, 12, 4), FRI)
++    eq = pd.Series({pd.Timestamp("2026-12-04"): 100.0, pd.Timestamp("2026-12-10"): 90.0, pd.Timestamp(FRI): 99.0})
++    spy = pd.Series({pd.Timestamp("2026-12-04"): 10.0, pd.Timestamp("2026-12-10"): 8.0,      # 12-11 is a big up day
++                     pd.Timestamp("2026-12-11"): 9.0, pd.Timestamp(FRI): 9.0})
++    md = render_weekly(rec, FRI, days, health={"health": "green"}, equity=eq, spy=spy, holdings=None, cash=None,
++                       total_equity=None, holdings_asof="n/a", metrics={}, resolved=[])
++    assert "| The bot | +10.00% | -1.00% |" in md and "| S&P 500 (SPY) | +12.50% | -10.00% |" in md
++    assert "2026-12-11 close was not recorded" in md and "starts at the 2026-12-10 close" in md
++
++
++# ---------------------------------------------------------------------- post-open pass
++def test_a_post_open_pass_that_never_ran_is_reported_only_when_orders_are_left():
++    st = {"last_target": {"fill_date": str(FRI), "reason": "rebalance_day", "postopen": {"status": "due"}}}
++    left = [{"status": "expired"}, {"status": "filled"}]
++    f = heartbeat.postopen_finding(_rec(st), FRI, left)
++    assert f.check == "postopen_missed" and f.tier == "LOG" and "1 of 2" in f.detail
++    assert heartbeat.postopen_finding(_rec(st), FRI, [{"status": "filled"}]) is None
++    st["last_target"]["postopen"]["status"] = "submitted"
++    assert heartbeat.postopen_finding(_rec(st), FRI, left) is None
++
++
++# ---------------------------------------------------------------------- exposure drift
++def test_the_backtests_own_windows_rarely_look_like_exposure_drift():
++    ref = drift.load_reference("spy_voltarget")["spy_exposure_daily"]
++    n, ks, now = 40, 0, 0
++    starts = range(0, len(ref) - n, 40)
++    for i in starts:
++        d, p = drift.ks_2samp(ref[i:i + n], ref)
++        ks += p < 0.001
++        now += p < 0.001 and drift.window_share(ref, n, d) < 0.01
++    assert ks > 0.7 * len(starts)          # the old rule alarmed on most of the reference itself
++    assert now <= 1
++    d, _ = drift.ks_2samp(np.full(n, 0.05), ref)
++    assert drift.window_share(ref, n, d) < 0.01                             # a book stuck near zero is still caught
++
++
++def test_g6_does_not_count_a_leg_the_post_open_pass_filled(tmp_path):
++    from alpha_bot.ops import golive as g
++
++    def leg(cid):
++        return {"client_order_id": cid, "order_type": "limit", "status": "expired", "qty": 5, "filled_qty": 0}
++    sd = g.SlotData(g.CANDIDATES[0], date(2026, 11, 2), "collar", reports={"2026-11-03": {
++        "previous_orders": [leg("a"), leg("b")], "reconciliation": {"superseded_by_postopen": ["a"]}}})
++    ev = g.g6(sd, tmp_path, "").evidence
++    assert "missed limit fills 1 (1 unexplained)" in ev, json.dumps(ev)

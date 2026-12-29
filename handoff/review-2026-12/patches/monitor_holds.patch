@@ -1,0 +1,167 @@
+diff --git a/src/alpha_bot/data/bulk.py b/src/alpha_bot/data/bulk.py
+index 3a6b1b81..3fc9a3df 100644
+--- a/src/alpha_bot/data/bulk.py
++++ b/src/alpha_bot/data/bulk.py
+@@ -423,13 +423,17 @@ def sip_end_param(end: date, now: datetime | None = None) -> str:
+     """The bars request's ``end``. Alpaca's free plan refuses SIP data from the last 15 minutes (403 "subscription
+     does not permit querying recent SIP data"), and a date-only end on today's UTC date reaches into them: the
+     after-close monitor's same-day bar guard and cross-check got 403 on 2026-12-07. Such an end becomes a UTC
+-    timestamp 16 minutes ago; an earlier date is sent unchanged."""
++    timestamp 16 minutes ago; an earlier date is sent unchanged. Alpaca reads a date-only end as the end of that day in
++    New York, not in UTC: a monitor after 19:00 ET (20:00 in summer; UTC is already on the next day) still got the 403
++    (2026-11-03..05, 11-24, 12-04 and, after the first fix, 12-25)."""
+     from datetime import UTC
++    from zoneinfo import ZoneInfo
+ 
+-    now = (now or datetime.now(UTC)).astimezone(UTC)
+-    if end < now.date():
++    cut = (now or datetime.now(UTC)).astimezone(UTC) - timedelta(minutes=16)
++    ny = ZoneInfo("America/New_York")
++    if datetime.combine(end + timedelta(days=1), datetime.min.time(), ny) <= cut:
+         return end.isoformat()
+-    return (now - timedelta(minutes=16)).strftime("%Y-%m-%dT%H:%M:%SZ")
++    return cut.strftime("%Y-%m-%dT%H:%M:%SZ")
+ 
+ 
+ def default_end() -> date:
+diff --git a/src/alpha_bot/monitor/heartbeat.py b/src/alpha_bot/monitor/heartbeat.py
+index 50b662cf..986bc286 100644
+--- a/src/alpha_bot/monitor/heartbeat.py
++++ b/src/alpha_bot/monitor/heartbeat.py
+@@ -44,6 +44,7 @@ from alpha_bot.monitor.records import BAD, PaperRecords, alerts_log_for, classif
+ from alpha_bot.monitor.tiers import DEGRADE, HALT_SAFE, LOG, Finding
+ 
+ UNEXPLAINED_MOVE = 0.03
++MISSING_WEIGHT = 0.05           # held names without a bar today: up to this weight the check still runs (limit widened)
+ OVERDRAFT_LOG = 0.02            # F3: cash overdrafts up to 2% of equity are LOG (engine raises cash), larger halt
+ ABS_MOVE = 0.15
+ OWN_PREFIX = "ab-"
+@@ -242,15 +243,22 @@ def equity_findings(acct, positions: dict[str, Any], day_returns: dict[str, floa
+         # no broker mark (a delisted / halted name): its weight is unknown, like a missing return
+         w = {s: p.market_value / eq for s, p in positions.items() if p.market_value is not None}
+         missing = [s for s in positions if s not in w or s not in day_returns]
+-        if not missing:
+-            expl = sum(w[s] * day_returns[s] for s in w)
++        w_missing = sum(abs(w[s]) for s in missing if s in w)
++        # no bar AND no mark (or a mark of 0: the merged name's shares are gone, its cash not yet booked): what it was
++        # worth yesterday is unknown, so no weight can be put on it
++        if all(w.get(s, 0.0) > 0 for s in missing) and w_missing <= MISSING_WEIGHT:
++            # exact: a position worth v after a return r made v x r / (1 + r). Weighting r by the END-of-day weight is
++            # wrong for large moves (a paper split, a crash day with 3x funds) and gave false HALT_SAFEs
++            limit = UNEXPLAINED_MOVE + w_missing
++            known = {s: r_ for s, r_ in day_returns.items() if s in w}
++            expl = sum(w[s] * eq / last * r_ / (1.0 + r_) for s, r_ in known.items() if r_ > -1.0)
+             if timing:
+                 expl += timing / last
+                 ev["entry_timing"] = timing
+-            ev.update(explained_return=expl, weights=w)
+-            if abs(r - expl) > UNEXPLAINED_MOVE:
++            ev.update(explained_return=expl, weights=w, **({"no_bar_today": missing} if missing else {}))
++            if abs(r - expl) > limit:
+                 return [Finding("equity_sanity", HALT_SAFE, f"equity moved {r:+.2%} but holdings explain "
+-                                                            f"{expl:+.2%} (limit ±{UNEXPLAINED_MOVE:.0%})", ev)]
++                                                            f"{expl:+.2%} (limit ±{limit:.1%})", ev)]
+             return []
+     if abs(r) > ABS_MOVE:
+         return [Finding("equity_sanity", HALT_SAFE, f"equity moved {r:+.2%} in a day (> ±{ABS_MOVE:.0%}, "
+diff --git a/src/alpha_bot/monitor/run.py b/src/alpha_bot/monitor/run.py
+index 9ecdca6d..ab185b9b 100644
+--- a/src/alpha_bot/monitor/run.py
++++ b/src/alpha_bot/monitor/run.py
+@@ -112,13 +112,13 @@ def _day_returns(data, symbols: list[str], today: date, adjustment: str = "split
+     except Exception:  # noqa: BLE001 - equity check falls back to the absolute bound
+         return None
+     out = {}
+-    for s in symbols:
++    for s in symbols:          # a held name without today's bar (merged, halted) is left out, not the whole check
+         df = bars.get(s)
+         if df is None or len(df) < 2 or pd.Timestamp(df.index.max()).date() != today:
+-            return None
++            continue
+         c = df["close"]
+         out[s] = float(c.iloc[-1] / c.iloc[-2] - 1)
+-    return out
++    return out or None
+ 
+ 
+ def _entry_timing(data, orders: list[dict] | None, today: date) -> float | None:
+diff --git a/src/alpha_bot/monitor/selftest.py b/src/alpha_bot/monitor/selftest.py
+index 473e9d87..f69d4d17 100644
+--- a/src/alpha_bot/monitor/selftest.py
++++ b/src/alpha_bot/monitor/selftest.py
+@@ -61,6 +61,7 @@ TRADING_CRITICAL: frozenset[str] = frozenset({
+     "tests/test_bar_guard.py",          # 23/5 daily-open fix flag in data/live (default off) + monitor guard
+     # monitor tiers / flags / run
+     "tests/test_monitor.py", "tests/test_chaos_monitor.py", "tests/test_monitor_cli.py",
++    "tests/test_monitor_equity_check.py",   # the evening equity check that can place HALT_SAFE (2026-12-29)
+     "tests/test_live_monitor.py",      # the LIVE account's monitor: HALT_SAFE / DEGRADE flags in state/live (Part G)
+     "tests/test_session_verdict.py",   # LOG verdict "could the slot trade?" + the equity-log back-fill (engine state)
+     "tests/property/test_prop_monitor.py",
+diff --git a/tests/test_monitor_equity_check.py b/tests/test_monitor_equity_check.py
+new file mode 100644
+index 00000000..4719efc6
+--- /dev/null
++++ b/tests/test_monitor_equity_check.py
+@@ -0,0 +1,62 @@
++"""Year-end review 2026-12-29: the evening equity check (it can place HALT_SAFE) also runs late in the evening and
++with a holding that has no bar today, and doesn't call a fully explained large move a bug."""
++from __future__ import annotations
++
++from datetime import UTC, date, datetime
++from types import SimpleNamespace as NS
++
++import pytest
++
++from alpha_bot.data.bulk import sip_end_param
++from alpha_bot.monitor import heartbeat
++from alpha_bot.monitor.tiers import HALT_SAFE
++
++
++@pytest.mark.parametrize("day,now", [
++    (date(2026, 12, 4), datetime(2026, 12, 5, 2, 59, tzinfo=UTC)),       # 21:59 ET, got a 403 with a date-only end
++    (date(2026, 12, 25), datetime(2026, 12, 26, 1, 29, tzinfo=UTC)),     # 20:29 ET, after the first fix
++    (date(2026, 12, 4), datetime(2026, 12, 5, 5, 10, tzinfo=UTC))])      # 00:10 ET: 10 minutes after the day ended
++def test_a_late_evening_monitor_never_asks_for_the_last_15_minutes(day, now):
++    p = sip_end_param(day, now)
++    assert "T" in p and (now - datetime.fromisoformat(p.replace("Z", "+00:00"))).total_seconds() >= 15 * 60
++
++
++def test_an_older_day_is_still_sent_as_a_date():
++    assert sip_end_param(date(2026, 12, 4), datetime(2026, 12, 5, 5, 17, tzinfo=UTC)) == "2026-12-04"
++
++
++# ---------------------------------------------------------------------- equity sanity
++def _book(w: dict[str, float], ret: dict[str, float], last=1e6):
++    pos = {s: NS(market_value=last * x * (1 + ret[s])) for s, x in w.items()}
++    cash = last * (1 - sum(w.values()))
++    return NS(equity=cash + sum(p.market_value for p in pos.values()), cash=cash, last_equity=last), pos
++
++
++@pytest.mark.parametrize("w,ret", [
++    ({"UPRO": .125, "SPY": .85}, {"UPRO": -.5, "SPY": -.01}),               # paper keeps the shares over a 2:1 split
++    ({"TMF": .05, "SPY": .90}, {"TMF": 9.0, "SPY": 0.0}),                   # 1:10 reverse split
++    ({"UPRO": .58, "SPY": .16, "EFO": .1}, {"UPRO": -.45, "SPY": -.15, "EFO": -.3})])      # a crash day
++def test_a_fully_explained_large_move_is_not_a_halt(w, ret):
++    acct, pos = _book(w, ret)
++    assert heartbeat.equity_findings(acct, pos, ret) == []
++    acct.equity -= .035 * acct.last_equity                                  # 3.5% that nothing explains: still caught
++    assert [f.tier for f in heartbeat.equity_findings(acct, pos, ret)] == [HALT_SAFE]
++
++
++def test_one_dead_holding_does_not_switch_the_check_off():
++    w = {**{f"S{i}": .098 for i in range(10)}, "DEAD": .01}
++    acct, pos = _book(w, dict.fromkeys(w, 0.0))
++    rets = {s: 0.0 for s in w if s != "DEAD"}
++    assert heartbeat.equity_findings(acct, pos, rets) == []
++    acct.equity *= .94                                                      # -6%, unexplained: was missed (< 15%)
++    assert [f.check for f in heartbeat.equity_findings(acct, pos, rets)] == ["equity_sanity"]
++
++
++def test_a_dead_holding_marked_to_zero_is_not_called_a_bug():
++    """A merged 4% name: its shares are gone (or marked 0) before its cash is booked, and it has no bar. Its weight is
++    unknown, so only the 15% limit applies, as before."""
++    w = {**{f"S{i}": .095 for i in range(10)}, "DEAD": .04}
++    acct, pos = _book(w, dict.fromkeys(w, 0.0))
++    acct.equity -= pos["DEAD"].market_value
++    pos["DEAD"].market_value = 0.0
++    assert heartbeat.equity_findings(acct, pos, {s: 0.0 for s in w if s != "DEAD"}) == []

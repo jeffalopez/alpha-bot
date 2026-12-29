@@ -1,0 +1,96 @@
+diff --git a/src/alpha_bot/execution/live.py b/src/alpha_bot/execution/live.py
+index ca54b4e..77730bf 100644
+--- a/src/alpha_bot/execution/live.py
++++ b/src/alpha_bot/execution/live.py
+@@ -1284,13 +1284,15 @@ class LiveEngine:
+                                                 "order_type": x.order_type, "limit_price": x.limit_price,
+                                                 "adopted": True})
+             state["pending"] = pend
++            # a later run of the same morning (a retry, a restart after a crash) is the same repair: counted once
++            again = bool(lt) and lt.get("fill_date") == str(fill_day.date())
+             state["last_target"] = {"decision_date": str(t.date()), "fill_date": str(fill_day.date()),
+                                     "weights": approved, "complete": False, "reason": reason,
+                                     "repair_attempts": ((lt or {}).get("repair_attempts", 0)
+-                                                        + (0 if (lt or {}).get("partial_only") else 1))
++                                                        + (0 if again or (lt or {}).get("partial_only") else 1))
+                                     if reason == "repair" else 0,
+                                     "partial_repairs": ((lt or {}).get("partial_repairs", 0)
+-                                                        + (1 if (lt or {}).get("partial_only") else 0))
++                                                        + (1 if not again and (lt or {}).get("partial_only") else 0))
+                                     if reason == "repair" else 0, "turnover_limit": lim}
+             if clip or same_day_clip:          # buys were cut to fit buying power: incomplete, repair buys the rest
+                 state["last_target"]["bp_clipped"] = True
+diff --git a/src/alpha_bot/ops/fallback.py b/src/alpha_bot/ops/fallback.py
+index 446c70b..ce038e1 100644
+--- a/src/alpha_bot/ops/fallback.py
++++ b/src/alpha_bot/ops/fallback.py
+@@ -280,6 +280,10 @@ def paper_ran(root: Path, slot, day: date) -> str | None:
+     # session: 2026-12-11) is not evidence that this session's morning run happened
+     lines = [x for x in _runs_lines(root / "reports" / slot.name / "runs.log", day)
+              if "outside the OPG submission window" not in x]
++    # one failed run (error / aborted: nothing completed) leaves room for ONE retry inside the window; a second
++    # failure, or any other outcome, is evidence (never a retry loop)
++    if len(lines) == 1 and re.search(r" execute (error|aborted): ", lines[0]):
++        return None
+     return f"runs.log: {lines[-1][:120]}" if lines else None
+ 
+ 
+diff --git a/tests/test_fallback.py b/tests/test_fallback.py
+index e7f0e73..8098aa0 100644
+--- a/tests/test_fallback.py
++++ b/tests/test_fallback.py
+@@ -93,6 +93,21 @@ def test_paper_detection_ignores_pre_window_noop(tmp_path):
+     assert "execute ok" in fb.paper_ran(tmp_path, s1, MON)
+ 
+ 
++@pytest.mark.parametrize("status", ["error", "aborted"])
++def test_one_failed_morning_run_leaves_room_for_one_retry(tmp_path, status):
++    """2026-12-29: a run that failed at 08:07 left 78 minutes of window unused. One retry, never a loop; an outcome
++    that is a decision (halted, held, noop, ok) is never retried."""
++    s1 = CFG.slot("slot1")
++    line = "2026-11-02T08:0{}:29-05:00 spy_voltarget execute {}: fill 2026-11-02, 0 orders, reason=None\n"
++    write(tmp_path / "reports/slot1/runs.log", line.format(7, status))
++    assert fb.paper_ran(tmp_path, s1, MON) is None
++    write(tmp_path / "reports/slot1/runs.log", line.format(7, status) + line.format(9, status))
++    assert status in fb.paper_ran(tmp_path, s1, MON)                                   # the retry failed too: done
++    for final in ("ok", "halted", "held", "noop"):
++        write(tmp_path / "reports/slot1/runs.log", line.format(7, final))
++        assert final in fb.paper_ran(tmp_path, s1, MON)
++
++
+ def test_plan_runs_only_missing_slots_with_keys(tmp_path):
+     write(tmp_path / "reports/slot1/runs.log", "2026-11-02T08:52:00-05:00 spy_voltarget execute ok: x\n")
+     jobs = by_name(fb.plan("morning", at(MON, 9, 13), sess(MON), FRI, CFG, tmp_path, KEYS))
+diff --git a/tests/test_month_start.py b/tests/test_month_start.py
+index 9afdee3..c770f61 100644
+--- a/tests/test_month_start.py
++++ b/tests/test_month_start.py
+@@ -209,6 +209,28 @@ def test_a_catch_up_never_reopens_exhausted_repairs(world, tmp_path):  # noqa: F
+     assert "repairs exhausted" in str(sim.state()["alerts"])
+ 
+ 
++def test_a_same_morning_retry_is_one_repair(world, tmp_path):  # noqa: F811
++    """Two runs a morning (the retry after a failed run) used two of the three repairs: the slot gave up a day early."""
++    def hook(sim, d):
++        if not NOV4 <= d <= date(2026, 11, 6):
++            return None
++        real = sim.broker.submit_order
++
++        def refuse(o):
++            if o.symbol == "AAA":
++                raise BrokerError("forbidden", 403)
++            return real(o)
++        sim.broker.submit_order = refuse
++        try:
++            sim.run(d)
++            return sim.run(d)
++        finally:
++            sim.broker.submit_order = real
++    sim, days = _banded_days(world, tmp_path, hook)
++    assert [x[2] for x in days[1:6]] == ["rebalance_day", "repair", "repair", "repair", None], days
++    assert _aaa(sim) == pytest.approx(0.3, abs=0.02) and sim.state()["last_target"]["complete"] is True
++
++
+ # ====================================================================== drift-aware turnover guard
+ def _book(n_names: int, swaps: int, seed: int = 0):
+     """Monthly equal-weight top-n book, `swaps` names replaced per month, and daily prices with real dispersion."""

@@ -1,0 +1,65 @@
+--- a/src/alpha_bot/execution/live.py
++++ b/src/alpha_bot/execution/live.py
+@@ -1313,6 +1313,12 @@
+                     state["last_target"]["postopen"]["sell_only"] = reason
+                 if reason == "raise_cash":          # the pass sells exactly the rest of this cure
+                     state["last_target"]["postopen"]["cure"] = self._cure_of(lt, fill_day, intents)
++                    # what this morning would have traded instead (its rebalance, a repair, a catch-up) is still owed
++                    same = (lt or {}).get("fill_date") == str(fill_day.date())      # a re-run keeps its own record
++                    state["last_target"]["postopen"]["owed"] = bool(
++                        (lt.get("postopen") or {}).get("owed") if same else
++                        lt is None or dec.is_decision_day or not lt.get("complete", True) or state.get("held") or resync
++                        or missed_rebalance(lt, dec.last_decision, dec.rebalance, state.get("last_completed")))
+             save_state(spath, state)            # intent recorded before anything is sent
+         sent = 0
+         cutoff_at: str | None = None
+@@ -2171,7 +2177,8 @@
+             rec.pop("short", None)
+             if short:
+                 rec["short"] = sorted(short)
+-            lt["bp_clipped"] = clipped or bool(short)      # every buy placed in full: no longer a clipped trade
++            # (an overdraft cure that took the place of a trade: that trade is still to do, the next run repairs)
++            lt["bp_clipped"] = clipped or bool(short) or bool(sell_only and rec.get("owed"))
+         if cfg.execute:
+             rep["superseded"] = self._mark_superseded(pend, existing0, orders, in_band, cid_of)
+         # the pass ran: the shadow simulator replays it for this day (not before). Not a sell-only pass: the
+--- a/tests/test_postopen_sell_only.py
++++ b/tests/test_postopen_sell_only.py
+@@ -17,8 +17,9 @@
+ from __future__ import annotations
+ 
+ import shutil
+-from datetime import time
++from datetime import date, time
+ 
++import pandas as pd
+ import pytest
+ from test_engine_budget_parity import OCT20, OCT21
+ from test_execution import world  # noqa: F401 - pytest fixture re-used
+@@ -257,6 +258,26 @@
+     _no_buys_after(sim, n)
+ 
+ 
++@pytest.mark.parametrize("overdraft", [False, True])
++def test_a_rebalance_an_overdraft_cure_replaced_is_made_the_next_morning(world, tmp_path, overdraft):  # noqa: F811
++    """2026-12-29: cash < 0 on a decision morning: the run only sells to restore it. The post-open pass finished those
++    sells and the trade was called complete, so the rebalance itself was never made (a monthly book: a whole month)."""
++    d1, d2, d3 = date(2026, 11, 2), date(2026, 11, 3), date(2026, 11, 4)
++    sim = _paper(world, tmp_path, strategy="test_monthly_alternating", symbols=("AAA", "BBB"), params={"w": 0.97},
++                 expire=False)
++    reasons = {}
++    for d in pd.bdate_range(OCT20, d3).date:
++        sim.broker.set_close(sim.close_of(sim.prev_session(d)))
++        if d == d1 and overdraft:
++            sim.broker.cash = -300.0
++        reasons[d] = sim.run(d, AM)["trade_reason"]
++        sim.broker.opg_expire = d >= d1
++        _auction(sim, d)
++        sim.run(d, PO)
++    assert (reasons[d1], reasons[d2]) == (("raise_cash", "repair") if overdraft else ("rebalance_day", None))
++    assert reasons[d3] is None and set(sim.broker.qty) == {"AAA"} and sim.broker.cash > 0
++
++
+ # ====================================================================== flatten needs only the broker (2026-12-20)
+ def _boom(*_a, **_k):
+     raise RuntimeError("feed down")

@@ -1,0 +1,614 @@
+diff --git a/docs/GO_LIVE_PLAN.md b/docs/GO_LIVE_PLAN.md
+index 55646b24..752dec9c 100644
+--- a/docs/GO_LIVE_PLAN.md
++++ b/docs/GO_LIVE_PLAN.md
+@@ -1,62 +1,53 @@
+ # Go-live plan: from the forward exam to real money (mechanical)
+ 
+-> Written **2026-12-22, before any forward-exam verdict exists** (earliest 2027-05-06). Nothing here enables live
++> Written **2026-12-22, before any forward-exam verdict exists** (earliest 2027-05-06); §1-§2 replaced on Jeff's yes
++> of <DATE>, also before any verdict (research/decisions.md D7, the row that replaces it). Nothing here enables live
+ > trading. Real money, its amount and switching an account to live are always Jeff's decision (CLAUDE.md §3/§4).
+ > This file adds the *decision rule* on top of [GO_LIVE.md](GO_LIVE.md) (gates, keys, caps, kill switch, first 30
+ > days), which it does not repeat. Code: `src/alpha_bot/ops/golive_plan.py`; journal entry D7.
+ 
+ ## For Jeff, in plain English
+ 
+-- In May 2027 the paper exam grades three books. This plan says, in advance, what we do with each possible result,
+-  so nobody picks after seeing the numbers.
+-- **The default for real money is plain S&P 500 (SPY).** A book replaces it only if it passed the exam **and**
+-  made more money than SPY on paper, after costs, without falling further than SPY did.
+-- **Only one book goes live**, with **$1,000** in your IRA. More money is added in steps, each step only after the
+-  live account has tracked its model for months (time and tracking, never a good month).
+-- **No leverage** until an unleveraged book has beaten SPY with real money for a year.
+-- If a live book breaks its rules, we stop it and go back to SPY. Losing money alone is not a rule (any book can
+-  trail SPY for a while); breaking the model, or trailing SPY for two full years, is.
+-- Your only jobs: say yes (or no), open and fund the IRA, and create the live key. Everything else is automatic.
++- **Real money goes into plain S&P 500 (SPY).** The paper exam cannot show that a book beats SPY; that takes decades.
++- **Being ahead of SPY for 6 or 12 months moves no money.** A book with no edge would be ahead often enough to be
++  proposed about half the time in May and two times in three by November (`r4rule` simulation, 2026-12-29).
++- **A book gets money only as a smoother ride you chose in advance**, in writing, knowing it should end with *less* than
++  SPY: about $23 a year per $1,000 for the core, $13 for B1 (a judgement: half of its past edge, less the stocks it
++  doesn't hold). 40% SPY + 60% T-bills gives nearly the same ride with no bot; compare that first.
++- **Only one book goes live**, with **$1,000** in your IRA; more in steps, after months of tracking, each with your yes.
++- **Stop date: 2027-11-03.** After it, hold SPY; no new strategy work without a new plan written before its data.
++- Your only jobs: choose (doing nothing = SPY), say yes, open and fund the IRA, create the live key.
+ 
+ ## 1. Inputs (all read-only, all logged before this decision)
+ 
+ Per candidate (b1 = slot1 B1, core = slot8 R4-1, growth = slot5 R7-1; control = slot9 SPY):
+ 
+ - **Verdict**: the single-shot record in `reports/forward_exam/verdicts.jsonl` (`scripts/forward_exam.py verdict`,
+-  prereg §8). PASS / FAIL; nothing logged = PENDING (too early, the B1 rebalance extension to ≤ session 252, or a
+-  control-void suspension, §8.4); a spec change = ENDED (§9, same as FAIL).
+-- **Beats SPY** (Goals 1; Decisions 2026-11-17): exam-window *strategy return after live fees − SPY total return*
+-  > 0 (the evaluator's `reported_vs_spy`, prereg §7: reported, never an exam criterion) **and** the book's max
+-  drawdown ≥ slot9's over the same days (no deeper fall; a tie is allowed). Paper equity of both slots from the
+-  paper-reports execute reports.
+-- **12-month review** (§10, session 252, 2027-11-03): one pre-set second look for a book that passed but trailed.
++  prereg §8). PASS / FAIL; nothing logged = PENDING; a spec change = ENDED (§9, same as FAIL). PASS means "works like its
++  model", nothing about SPY.
++- **Fall**: the book's max drawdown ≥ slot9's over the same days (a tie is allowed), from paper equity.
++- **Jeff's choice**: `config/golive_choice.json` (`book` b1 or core, `date`, his `words`), written by Claude from his
++  words and committed that day. No file = plain SPY. It counts only for a look it is dated before: the verdict
++  (2027-05-06), else the 12-month review (§10, session 252, 2027-11-03). Later needs a new plan.
++- **Reported, never used**: exam-window return after live fees − SPY total return (`reported_vs_spy`, prereg §7).
+ 
+ `PYTHONPATH=src .venv/bin/python scripts/go_live_status.py --plan` prints the row and action;
+ `--plan --propose <b1|core|growth|spy> --amount N` exits 2 (REFUSED) unless the table allows exactly that.
+ 
+ ## 2. The decision table
+ 
+-Each book gets one class: **qualifies** (PASS and beats SPY), **trails** (PASS, does not beat SPY), **fail**
+-(FAIL, ENDED, or a failed 12-month review), **pending**, or **unscored** (PASS but a figure is missing; fix the data,
+-never guess). The table walks the unlevered books in a fixed order, **b1 then core**. B1 is first because it is one
+-fund plus cash, so it tracks its model at $1,000 (the core skips trades under the $25 minimum) and has the largest
+-capacity. Growth is never the first book (§4).
+-
+ | Row | Condition | Action | Book, first capital |
+ |---|---|---|---|
+ | T0 | today < 2027-05-06 | NOT_YET: paper only, no real money (D3) | none |
+-| T1 | the first book in the walk is pending or unscored | WAIT for it (at most session 252); no book; if Jeff funds meanwhile, plain SPY | SPY only, $1,000 |
+-| T2 | b1 qualifies | GO_BOOK: propose B1 | B1, $1,000 |
+-| T2r | b1 trailed at the verdict, then passed its 12-month review and beat SPY over sessions 1–252 | GO_BOOK: propose B1 | B1, $1,000 |
+-| T3 | b1 is final and not qualifying; core qualifies | GO_BOOK: propose core | core, $1,000 |
+-| T3r | as T3, core qualifying at its 12-month review | GO_BOOK: propose core | core, $1,000 |
+-| T4 | no unlevered book qualifies (any mix of fail / trails, growth's result ignored) | SPY_DEFAULT | plain SPY, $1,000 |
++| T1 | the chosen book's verdict, review or fall is not final | WAIT; if Jeff funds meanwhile, plain SPY | SPY only, $1,000 |
++| T2 | Jeff chose B1; exam PASS; fell no deeper than SPY | GO_BOOK: propose B1 | B1, $1,000 |
++| T3 | Jeff chose core; same tests | GO_BOOK: propose core | core, $1,000 |
++| T4 | no choice, a late one, two at once, or the chosen book failed or fell deeper | SPY_DEFAULT | plain SPY, $1,000 |
+ | T4g | the T2/T3 book fails the small-account check at $1,000: GO_LIVE G5 (DEV drag/TE, `scripts/scaling_playbook.py`) OR the fidelity check on its own paper record (`scripts/small_account_fidelity.py`) | SPY_DEFAULT; Claude asks Jeff once whether to start that book at the smallest amount passing both | plain SPY, $1,000 |
+ 
+ - GO_BOOK proposes; it never enables. GO_LIVE G2–G9 must all pass first (`scripts/go_live_status.py`).
+-- A book in T4 that later qualifies at its 12-month review replaces plain SPY (T2r/T3r), never a live book.
+-- Plain SPY runs through the same live path (`buy_and_hold`, paper shadow slot9, SPY traded as IVV), so the
+-  plumbing is proven at $1,000 while no book has earned the money. No manual trading.
++- A failed choice is not replaced by the other book. Growth can't be chosen (§4).
++- Plain SPY runs through the same live path (`buy_and_hold`, paper shadow slot9, SPY traded as IVV).
+ 
+ ## 3. Starting capital, caps and the circuit breaker
+ 
+@@ -93,7 +84,7 @@ growth passed its exam, beat SPY on paper and passed its own 12-month review. Th
+ |---|---|---|
+ | §10 review fails on A (implementation) | `halt` now, then revert to SPY | Claude halts; Jeff's yes to revert |
+ | §10 review fails on B or C | revert to SPY at the next rebalance | Jeff's yes, Claude recommends |
+-| live + paper record trails SPY at the 24-month review | revert to SPY | Jeff's yes, Claude recommends |
++| live + paper record trails SPY at the 24-month review (core did in 78% of past windows, B1 in 90%) | show the cost in dollars, ask once if it is still worth it; no clear yes = revert to SPY | Jeff |
+ | trails SPY at the 12-month review | freeze the ladder, keep the book | Claude |
+ | unlevered book falls deeper than 1.05 × SPY in a ≥ 10% SPY fall | `halt` (a bug); revert unless a fix explains it | Claude halts; Jeff's yes |
+ | Part D D1–D4 | halt or lower `active_cap` one rung | Claude |
+@@ -106,7 +97,7 @@ says yes in chat, Claude records his words. A loss alone is never a trigger (GO_
+ 
+ ## 6. What Jeff does by hand (the only manual steps)
+ 
+-1. **Say yes** (or no) to the table's row: book, $1,000, IRA. Claude writes the approval line in his words
++1. **Choose before 2027-05-06** (or do nothing = SPY), then **say yes** (or no) to the table's row: book, $1,000, IRA. Claude writes the approval line in his words
+    (format: GO_LIVE Part H, `LIVE TRADING APPROVED (Jeff)`).
+ 2. **Open and fund** the Alpaca IRA with $1,000 only (direct contribution, no automatic deposits); turn on
+    fractional trading.
+diff --git a/docs/architecture/modules.md b/docs/architecture/modules.md
+index 5f85ed6e..f7bd3d1c 100644
+--- a/docs/architecture/modules.md
++++ b/docs/architecture/modules.md
+@@ -235,7 +235,7 @@ Paths are relative to `src/alpha_bot/`. ⚗️ = exploration or failed research
+ | `ops/gh_block.py` | `actions_blocked`: the newest completed run was refused for billing (failed, no steps, billing annotation) → `github_runs_gate` reports the phase covered, so nobody dispatches into a blocked account; unknown is never blocked; ends by itself. CLI exit 0 = blocked. |
+ | `ops/merge_scores.py` | `fallback merge-scores`: merges a valid score-only AI-routine PR (one dated score file + inbox line; no fork/conflict); opens the PR for a valid pushed score branch that has none. |
+ | `ops/golive.py` | Read-only GO_LIVE Part B gates G1–G9 per candidate (slot1/8/5) from repo + paper-reports (`ls-tree`/`show`; hook `golive_verdict`). Enables nothing. Not stdlib-only. |
+-| `ops/golive_plan.py` | docs/GO_LIVE_PLAN.md decision table, pure: per candidate verdict + vs-SPY figures (return after live fees, drawdown vs slot9) → exactly one action (NOT_YET / WAIT / GO_BOOK / SPY_DEFAULT, rows T0–T4g), `live_config`, ladder `next_rung`, `leverage_allowed`, `STOP_RULES`; `check_proposal` refuses anything else. Enables nothing. |
++| `ops/golive_plan.py` | docs/GO_LIVE_PLAN.md decision table, pure: Jeff's dated lower-risk choice (`CHOICE_PATH`, no file = plain SPY) + per candidate verdict and drawdown vs slot9 → exactly one action (NOT_YET / WAIT / GO_BOOK / SPY_DEFAULT, rows T0–T4g); the lead over SPY is reported, never used, `live_config`, ladder `next_rung`, `leverage_allowed`, `STOP_RULES`; `check_proposal` refuses anything else. Enables nothing. |
+ | `ops/drill.py` | Monthly GitHub-off rehearsal (lesson L5) judges, pure: launchd agents loaded, launchd python, self-test speed vs 15 min, calendar cache, fallback plan of a recent / next session, gh auth, push dry run → PASS/FAIL/SKIP. |
+ | `ops/release.py` | Release pointer: which commit trading runs (`last-green` if recorded green, else newest record). |
+ | `ops/precheck.py` | Keyless no-op gates (retries, lab triggers, monitor non-session, self-test reuse); fail open. |
+diff --git a/scripts/go_live_status.py b/scripts/go_live_status.py
+index 284bee94..85e63f93 100644
+--- a/scripts/go_live_status.py
++++ b/scripts/go_live_status.py
+@@ -157,6 +157,8 @@ def gather_evidence(repo: Path, src: golive.Source) -> dict[str, GP.Evidence]:
+         slots = load_slots(repo / "config" / "paper_slots.yml").slots
+     except Exception:  # noqa: BLE001 - unreadable config: no spec check (the verdict log still decides)
+         slots = None
++    choice = repo / GP.CHOICE_PATH                 # Jeff's lower-risk choice; absent = plain SPY
++    book, chosen = GP.parse_choice(json.loads(choice.read_text())) if choice.exists() else (None, None)
+     ev = {}
+     for cand in GP.BOOKS:
+         mine = [r for r in log if r.get("candidate") == cand]
+@@ -170,7 +172,8 @@ def gather_evidence(repo: Path, src: golive.Source) -> dict[str, GP.Evidence]:
+         dd, cdd = _dd_pair(src, cfg, cand, v)
+         r12dd = _dd_pair(src, cfg, cand, r12)
+         ev[cand] = GP.Evidence(cand, verdict, _vs_spy(v, out_dir), dd, cdd, r12["result"] if r12 else None,
+-                               _vs_spy(r12, out_dir), None if None in r12dd else r12dd[0] >= r12dd[1])
++                               _vs_spy(r12, out_dir), None if None in r12dd else r12dd[0] >= r12dd[1],
++                               chosen if cand == book else None)
+     return ev
+ 
+ 
+diff --git a/src/alpha_bot/ops/golive_plan.py b/src/alpha_bot/ops/golive_plan.py
+index fe81705c..435e3191 100644
+--- a/src/alpha_bot/ops/golive_plan.py
++++ b/src/alpha_bot/ops/golive_plan.py
+@@ -14,6 +14,11 @@ Inputs per candidate (`Evidence`):
+ - ``excess``: exam-window strategy return after live fees − SPY total return (the evaluator's ``reported_vs_spy``).
+ - ``max_dd`` / ``control_max_dd``: the candidate's and slot9's max drawdown over the same window (negative numbers).
+ - ``review12``: the §10 12-month review result, ``review12_excess`` / ``review12_dd_ok`` its own window's figures.
++- ``chosen``: the date Jeff chose this book as his *lower-risk* holding (`CHOICE_PATH`), None if he didn't.
++
++Real money holds plain SPY unless Jeff chose a book BEFORE the look that uses it, knowing it is expected to end with
++less money than SPY. Being ahead of SPY over 6 or 12 months is reported and never moves money: a book with no edge
++would have been proposed about half the time at the verdict and two times in three by the 12-month look.
+ """
+ from __future__ import annotations
+ 
+@@ -25,12 +30,17 @@ EARLIEST_VERDICT = date(2027, 5, 6)      # research/prereg/forward_exam_2026-11.
+ START_CAPITAL = 1_000.0                  # Jeff, Decisions 2026-11-19 (1): first live size $1,000, IRA
+ GROWTH_CAP_MAX = 25_000.0                # = execution/live_locks.GROWTH_CAP_MAX (GO_LIVE Part B)
+ 
++REVIEW_12M = date(2027, 11, 3)           # prereg §10, session 252: second and last look, and the project's stop date
++CHOICE_PATH = "config/golive_choice.json"   # {"book": "core", "date": "YYYY-MM-DD", "words": "..."}; absent = plain SPY
++# Expected cost vs SPY in pp/yr: half of 1993-2022's same-risk edge less the equity premium (5%) given up by holding
++# fewer stocks. A judgement, not a measurement; shown to Jeff beside every proposal.
++EXPECTED_COST_PP = {"b1": 1.3, "core": 2.3}
++
+ PASS, FAIL, PENDING, ENDED = "PASS", "FAIL", "PENDING", "ENDED"
+ VERDICTS = (PASS, FAIL, PENDING, ENDED)
+ 
+ # Candidate books, in the pre-set order the table walks (written before any verdict). B1 first: one fund + cash,
+-# the only book that tracks its model at $1,000 (the multi-fund core skips trades under the $25 minimum) and the
+-# largest capacity (Part D). Growth holds 2x/3x funds: leverage only on proof (Decisions 2026-11-19 (3)).
++# the largest capacity (Part D). Growth holds 2x/3x funds: leverage only on proof (Decisions 2026-11-19 (3)).
+ BOOKS: dict[str, dict[str, Any]] = {
+     "b1": {"slot": "slot1", "strategy": "spy_voltarget", "label": "B1 spy_voltarget", "levered": False,
+            "collar_pct": 0.02, "book": "unlevered"},
+@@ -65,9 +75,9 @@ LEVER_PROOF_SESSIONS = 252               # an unlevered book's live record lengt
+ 
+ # Actions (exactly one per plan).
+ NOT_YET = "NOT_YET"                      # before the earliest verdict: paper only, no real money (D3)
+-WAIT = "WAIT"                            # a higher-ranked book's verdict or evidence is missing: no book yet
+-GO_BOOK = "GO_BOOK"                      # propose this one book at $1,000 (Jeff's G9 still decides)
+-SPY_DEFAULT = "SPY_DEFAULT"              # no book proved it: real money (if any) holds plain SPY
++WAIT = "WAIT"                            # the chosen book's verdict, review or figures are missing: no book yet
++GO_BOOK = "GO_BOOK"                      # the lower-risk book Jeff chose, at $1,000 (his G9 still decides)
++SPY_DEFAULT = "SPY_DEFAULT"              # no book chosen, or the chosen one failed: real money holds plain SPY
+ ACTIONS = (NOT_YET, WAIT, GO_BOOK, SPY_DEFAULT)
+ 
+ 
+@@ -81,12 +91,15 @@ class Evidence:
+     review12: str | None = None
+     review12_excess: float | None = None
+     review12_dd_ok: bool | None = None
++    chosen: str | None = None            # ISO date of Jeff's lower-risk choice of this book
+ 
+     def __post_init__(self) -> None:
+         if self.cand not in BOOKS:
+             raise ValueError(f"unknown candidate {self.cand!r} (one of {sorted(BOOKS)})")
+         if self.verdict not in VERDICTS:
+             raise ValueError(f"verdict must be one of {VERDICTS}, got {self.verdict!r}")
++        if self.chosen is not None:
++            date.fromisoformat(self.chosen)          # ValueError on a malformed date: never a silent choice
+ 
+ 
+ @dataclass
+@@ -130,6 +143,31 @@ def classify(e: Evidence) -> str:
+     return "trails"
+ 
+ 
++def parse_choice(doc: Any) -> tuple[str, str]:
++    """(book, ISO date) of `CHOICE_PATH`. ValueError on anything else: a broken file is never a choice."""
++    if not isinstance(doc, dict) or doc.get("book") not in ORDER or not str(doc.get("words") or "").strip():
++        raise ValueError(f"{CHOICE_PATH}: needs book (one of {list(ORDER)}), date and Jeff's words")
++    return doc["book"], date.fromisoformat(str(doc.get("date"))).isoformat()
++
++
++def lower_risk(e: Evidence, today: date) -> str:
++    """The chosen book's state: ok / wait / fail / deeper / late. Returns vs SPY play no part. A choice counts only
++    for a look it was dated before: the verdict, else the 12-month review; after that it needs a new plan."""
++    if e.chosen is None or date.fromisoformat(e.chosen) > today or date.fromisoformat(e.chosen) >= REVIEW_12M:
++        return "late"
++    if e.verdict in (FAIL, ENDED) or e.review12 == FAIL:
++        return "fail"
++    if e.verdict == PENDING:
++        return "wait"
++    if date.fromisoformat(e.chosen) >= EARLIEST_VERDICT:            # chosen after the verdict: the second look only
++        if e.review12 != PASS or e.review12_dd_ok is None:
++            return "wait"
++        return "ok" if e.review12_dd_ok else "deeper"
++    if e.max_dd is None or e.control_max_dd is None:
++        return "wait"
++    return "ok" if e.max_dd >= e.control_max_dd else "deeper"
++
++
+ def live_config(book: str, capital: float) -> dict[str, Any]:
+     """The `config/live.json` content the table prescribes (Claude writes it on go-live day, Part H step 2).
+     `account_number` and `approval_date` come from the read-only live check and Jeff's approval line."""
+@@ -146,8 +184,10 @@ def live_config(book: str, capital: float) -> dict[str, Any]:
+                           if not spec["levered"] else "fund-embedded 2x/3x, gross ≤ 2.5"}}
+ 
+ 
+-def _jeff(book_label: str, capital: float) -> list[str]:
+-    return [f"say yes to real money: {book_label}, ${capital:,.0f}, in the IRA (Claude writes the approval line "
++def _jeff(book_label: str, capital: float, cost_pp: float = 0.0) -> list[str]:
++    cost = (f", knowing it is expected to end about ${capital * cost_pp / 100:,.0f} a year behind SPY" if cost_pp
++            else "")
++    return [f"say yes to real money: {book_label}, ${capital:,.0f}, in the IRA{cost} (Claude writes the approval line "
+             "in his words)",
+             f"open and fund the Alpaca IRA with ${capital:,.0f} only (direct contribution, no auto-deposit)",
+             "create the live API key; paste ALPACA_LIVE_API_KEY / ALPACA_LIVE_SECRET_KEY as GitHub secrets; set "
+@@ -155,10 +195,11 @@ def _jeff(book_label: str, capital: float) -> list[str]:
+ 
+ 
+ def decide(evidence: dict[str, Evidence], today: date, g5_at_start: dict[str, bool | None] | None = None) -> Plan:
+-    """The decision table. Exactly one action; the walk over ORDER is fixed in advance. `g5_at_start`: GO_LIVE G5
+-    at $1,000 per book (True pass / False fail / None not known yet); a chosen book failing it falls back to T4g
+-    (`start_check`: G5 and the small-account fidelity check)."""
+-    classes = {c: classify(evidence.get(c, Evidence(c))) for c in BOOKS}
++    """The decision table. Exactly one action. Plain SPY unless Jeff chose one unlevered book as a lower-risk holding
++    before the look (`lower_risk`) and it passed. `g5_at_start`: GO_LIVE G5 at $1,000 per book (True pass / False fail
++    / None not known yet); a chosen book failing it falls back to T4g (`start_check`)."""
++    evs = {c: evidence.get(c, Evidence(c)) for c in BOOKS}
++    classes = {c: classify(e) for c, e in evs.items()}
+     g = classes["growth"]
+     growth = ("growth: never the first live book (leverage only on proof); "
+               + ("eligible later as a leverage switch, see `leverage_allowed`" if g.startswith("qualifies")
+@@ -166,34 +207,37 @@ def decide(evidence: dict[str, Evidence], today: date, g5_at_start: dict[str, bo
+     if today < EARLIEST_VERDICT:
+         return Plan(NOT_YET, None, None, "T0", f"before {EARLIEST_VERDICT}: paper only, no real money (D3)",
+                     classes, growth)
+-    for c in ORDER:
+-        k = classes[c]
+-        if k in ("pending", "unscored"):
+-            what = "no verdict logged yet" if k == "pending" else "PASS, but the vs-SPY figures are missing"
+-            return Plan(WAIT, None, None, "T1", f"{BOOKS[c]['label']}: {what}; it ranks ahead, so no book is "
+-                        "chosen until it is final. Real money, if Jeff funds it meanwhile, holds plain SPY",
+-                        classes, growth)
+-        if k in ("qualifies", "qualifies_review12"):
+-            row = "T2" if c == ORDER[0] else "T3"
+-            if k == "qualifies_review12":
+-                row += "r"
+-            if (g5_at_start or {}).get(c) is False:
+-                return Plan(SPY_DEFAULT, "spy", START_CAPITAL, "T4g",
+-                            f"{BOOKS[c]['label']} qualifies (row {row}) but fails GO_LIVE G5 or the small-account "
+-                            f"fidelity check at ${START_CAPITAL:,.0f}: "
+-                            "plain SPY at $1,000; Claude asks Jeff once whether to start the book at the smallest "
+-                            "amount that passes both (scripts/scaling_playbook.py, "
+-                            "scripts/small_account_fidelity.py)", classes, growth,
+-                            live_config("spy", START_CAPITAL), _jeff(SPY["label"], START_CAPITAL))
+-            return Plan(GO_BOOK, c, START_CAPITAL, row,
+-                        f"{BOOKS[c]['label']} passed the exam and beat SPY after costs with no deeper fall"
+-                        + (" (at its 12-month review)" if k == "qualifies_review12" else "")
+-                        + "; every book ranked ahead is final and did not",
+-                        classes, growth, live_config(c, START_CAPITAL), _jeff(BOOKS[c]["label"], START_CAPITAL))
+-    return Plan(SPY_DEFAULT, "spy", START_CAPITAL, "T4",
+-                "no unlevered book passed the exam AND beat SPY with no deeper fall: real money holds plain SPY "
+-                "(the default until a book proves it)", classes, growth, live_config("spy", START_CAPITAL),
+-                _jeff(SPY["label"], START_CAPITAL))
++
++    def spy(row: str, why: str) -> Plan:
++        if today >= REVIEW_12M:
++            why += (f". The stop date ({REVIEW_12M}) has passed: hold SPY; new strategy work needs a new plan dated "
++                    "before its data")
++        return Plan(SPY_DEFAULT, "spy", START_CAPITAL, row, why, classes, growth, live_config("spy", START_CAPITAL),
++                    _jeff(SPY["label"], START_CAPITAL))
++
++    chosen = [c for c in ORDER if evs[c].chosen is not None]
++    if len(chosen) != 1:
++        return spy("T4", "no lower-risk book was chosen: plain SPY. No result of the exam says a book beats SPY"
++                   if not chosen else "two books are marked as chosen: plain SPY until Jeff names one")
++    c = chosen[0]
++    state, label = lower_risk(evs[c], today), BOOKS[c]["label"]
++    if state == "wait":
++        return Plan(WAIT, None, None, "T1", f"{label}: chosen {evs[c].chosen}, but its verdict, review or fall vs SPY "
++                    "is not final. Real money, if Jeff funds it meanwhile, holds plain SPY", classes, growth)
++    if state != "ok":
++        why = {"fail": "it failed the exam or its 12-month review", "deeper": "it fell deeper than SPY",
++               "late": "the choice is dated after the last look it could use (or in the future)"}[state]
++        return spy("T4", f"{label} was chosen, but {why}: plain SPY")
++    if (g5_at_start or {}).get(c) is False:
++        return spy("T4g", f"{label} was chosen and passed but fails GO_LIVE G5 or the small-account fidelity check at "
++                   f"${START_CAPITAL:,.0f}: plain SPY at $1,000; Claude asks Jeff once whether to start the book at "
++                   "the smallest amount that passes both (scripts/scaling_playbook.py, "
++                   "scripts/small_account_fidelity.py)")
++    return Plan(GO_BOOK, c, START_CAPITAL, "T2" if c == ORDER[0] else "T3",
++                f"Jeff chose {label} on {evs[c].chosen} as a lower-risk holding; it works like its model and fell no "
++                f"deeper than SPY. Expected to end with LESS money than SPY (about {EXPECTED_COST_PP[c]} pp a year); "
++                "not a SPY-beater", classes, growth, live_config(c, START_CAPITAL),
++                _jeff(label, START_CAPITAL, EXPECTED_COST_PP[c]))
+ 
+ 
+ EVIDENCE_PATH = "reports/golive/plan_evidence.json"   # written by scripts/go_live_status.py --plan --write-evidence
+@@ -293,7 +337,8 @@ def check_proposal(plan: Plan, book: str, amount: float) -> list[str]:
+ STOP_RULES: dict[str, tuple[str, str]] = {
+     "review_fail_A": ("halt now (kill switch `halt`); then revert to SPY", "Claude halts; Jeff's yes to revert"),
+     "review_fail_BC": ("revert to SPY at the next rebalance", "Jeff's yes (recommended by Claude)"),
+-    "trails_spy_24m": ("revert to SPY", "Jeff's yes (recommended by Claude)"),
++    "trails_spy_24m": ("show Jeff the cost in dollars and ask once if the smoother ride is still worth it; "
++                       "no clear yes = revert to SPY", "Jeff"),
+     "trails_spy_12m": ("freeze the ladder (no deposits); keep the book", "Claude"),
+     "crash_deeper_than_spy": ("halt (a bug for an unlevered book); revert to SPY unless a bug fix explains it",
+                               "Claude halts; Jeff's yes to revert"),
+diff --git a/tests/test_golive_plan.py b/tests/test_golive_plan.py
+index 25f4f797..5e27576a 100644
+--- a/tests/test_golive_plan.py
++++ b/tests/test_golive_plan.py
+@@ -14,13 +14,18 @@ AFTER = date(2027, 5, 7)
+ REPO = Path(__file__).resolve().parents[1]
+ 
+ 
+-def win(c: str) -> Evidence:
+-    """PASS, beat SPY after costs, fall no deeper than SPY's."""
+-    return Evidence(c, PASS, excess=0.01, max_dd=-0.05, control_max_dd=-0.08)
++EARLY = "2027-01-02"                     # chosen before the verdict
++MID = "2027-08-01"                       # chosen between the verdict and the 12-month review
++NOV = date(2027, 11, 5)
+ 
+ 
+-def trails(c: str, **kw) -> Evidence:
+-    return Evidence(c, PASS, excess=-0.02, max_dd=-0.04, control_max_dd=-0.08, **kw)
++def win(c: str, chosen: str | None = None) -> Evidence:
++    """PASS, ahead of SPY after costs, fall no deeper than SPY's."""
++    return Evidence(c, PASS, excess=0.01, max_dd=-0.05, control_max_dd=-0.08, chosen=chosen)
++
++
++def trails(c: str, chosen: str | None = None, **kw) -> Evidence:
++    return Evidence(c, PASS, excess=-0.02, max_dd=-0.04, control_max_dd=-0.08, chosen=chosen, **kw)
+ 
+ 
+ def ev(**kw: Evidence) -> dict[str, Evidence]:
+@@ -31,85 +36,97 @@ def ev(**kw: Evidence) -> dict[str, Evidence]:
+ 
+ # ------------------------------------------------------------------ the rows
+ def test_T0_before_earliest_verdict_nothing_even_if_all_win():
+-    p = GP.decide({c: win(c) for c in GP.BOOKS}, date(2027, 5, 5))
++    p = GP.decide({c: win(c, EARLY if c == "core" else None) for c in GP.BOOKS}, date(2027, 5, 5))
+     assert (p.action, p.row, p.book, p.capital) == (GP.NOT_YET, "T0", None, None)
+-    assert GP.check_proposal(p, "spy", 1000) and GP.check_proposal(p, "b1", 1000)
+-
+-
+-@pytest.mark.parametrize("b1", [Evidence("b1", PENDING), Evidence("b1", PASS, excess=0.01)])   # pending / unscored
+-def test_T1_wait_when_b1_not_final_even_if_core_wins(b1):
+-    p = GP.decide(ev(b1=b1, core=win("core")), AFTER)
+-    assert (p.action, p.row, p.book) == (GP.WAIT, "T1", None)
+-    assert GP.check_proposal(p, "core", 1000)                  # core may not jump the queue
+-    assert GP.check_proposal(p, "spy", 1000) == []             # plain SPY only, at $1,000
+-    assert GP.check_proposal(p, "spy", 5000)
+-
+-
+-def test_T1_wait_on_core_when_b1_failed():
+-    p = GP.decide(ev(core=Evidence("core", PENDING)), AFTER)
+-    assert (p.action, p.row) == (GP.WAIT, "T1") and "R4-1" in p.reason
+-
+-
+-def test_T2_b1_wins():
+-    p = GP.decide(ev(b1=win("b1"), core=win("core")), AFTER)
+-    assert (p.action, p.row, p.book, p.capital) == (GP.GO_BOOK, "T2", "b1", 1000.0)
+-    assert GP.check_proposal(p, "b1", 1000) == []
+-    assert GP.check_proposal(p, "core", 1000) and GP.check_proposal(p, "b1", 5000)
+-    cfg = p.live_config
+-    assert cfg["strategy"] == "spy_voltarget" and cfg["paper_slot"] == "slot1" and cfg["book"] == "unlevered"
+-    assert cfg["capital_cap"] == cfg["active_cap"] == 1000.0 and cfg["vehicles"]["SPY"] == "IVV"
+-    assert cfg["_settings"]["breaker_one_day"] == 0.25 and cfg["_settings"]["margin_multiplier"] == 1
+-    assert len(p.jeff_must) == 3
+-
+-
+-@pytest.mark.parametrize("b1", [Evidence("b1", FAIL), Evidence("b1", "ENDED"), trails("b1")])
+-def test_T3_core_wins_when_b1_final_and_not_qualifying(b1):
+-    p = GP.decide(ev(b1=b1, core=win("core")), AFTER)
+-    assert (p.action, p.row, p.book) == (GP.GO_BOOK, "T3", "core")
+-    assert p.live_config["paper_slot"] == "slot8"
+-
+-
+-def test_T2r_b1_trailed_at_verdict_but_qualifies_at_12_month_review():
+-    b1 = trails("b1", review12=PASS, review12_excess=0.005, review12_dd_ok=True)
+-    p = GP.decide(ev(b1=b1), AFTER)
+-    assert (p.action, p.row, p.book) == (GP.GO_BOOK, "T2r", "b1")
+-
+-
+-def test_T3r_core_qualifies_at_review():
+-    core = trails("core", review12=PASS, review12_excess=0.01, review12_dd_ok=True)
+-    assert GP.decide(ev(core=core), AFTER).row == "T3r"
++    assert GP.check_proposal(p, "spy", 1000) and GP.check_proposal(p, "core", 1000)
+ 
+ 
+ @pytest.mark.parametrize("b1,core", [
+-    (Evidence("b1", FAIL), Evidence("core", FAIL)),
+-    (trails("b1"), trails("core")),
+-    (Evidence("b1", PASS, excess=0.01, max_dd=-0.10, control_max_dd=-0.08), Evidence("core", FAIL)),  # deeper fall
+-    (Evidence("b1", PASS, excess=0.0, max_dd=-0.01, control_max_dd=-0.08), Evidence("core", FAIL)),   # a tie isn't more
+-    (trails("b1", review12=PASS, review12_excess=-0.01, review12_dd_ok=True), Evidence("core", FAIL)),
+-    (win("b1").__class__("b1", PASS, 0.02, -0.01, -0.05, review12=FAIL), Evidence("core", FAIL)),  # demoted
++    (win("b1"), win("core")),                                              # ahead of SPY: reported, moves nothing
++    (trails("b1", review12=PASS, review12_excess=0.05, review12_dd_ok=True), win("core")),
++    (Evidence("b1", PENDING), Evidence("core", PENDING)),                 # no choice: nothing to wait for
+ ])
+-def test_T4_spy_default(b1, core):
++def test_T4_without_a_choice_it_is_always_spy(b1, core):
+     p = GP.decide(ev(b1=b1, core=core, growth=win("growth")), AFTER)
+     assert (p.action, p.row, p.book, p.capital) == (GP.SPY_DEFAULT, "T4", "spy", 1000.0)
+     assert p.live_config["strategy"] == "buy_and_hold" and p.live_config["paper_slot"] == "slot9"
+     assert p.live_config["vehicles"] == {"SPY": "IVV"}
+-    assert GP.check_proposal(p, "spy", 1000) == []
+-    assert GP.check_proposal(p, "growth", 1000)                 # growth winning alone never goes live first
+-    assert "leverage switch" in p.growth
++    assert GP.check_proposal(p, "spy", 1000) == [] and GP.check_proposal(p, "spy", 5000)
++    assert all(GP.check_proposal(p, c, 1000) for c in GP.BOOKS)
++
++
++@pytest.mark.parametrize("make", [win, trails])
++@pytest.mark.parametrize("book,row,slot", [("b1", "T2", "slot1"), ("core", "T3", "slot8")])
++def test_T2_T3_a_chosen_book_goes_whatever_its_lead(make, book, row, slot):
++    """Six months ahead of or behind SPY is luck: the answer is the same either way."""
++    p = GP.decide(ev(**{book: make(book, EARLY)}), AFTER)
++    assert (p.action, p.row, p.book, p.capital) == (GP.GO_BOOK, row, book, 1000.0)
++    assert GP.check_proposal(p, book, 1000) == [] and GP.check_proposal(p, book, 5000)
++    assert "LESS money than SPY" in p.reason and "behind SPY" in p.jeff_must[0] and len(p.jeff_must) == 3
++    cfg = p.live_config
++    assert cfg["paper_slot"] == slot and cfg["book"] == "unlevered" and cfg["vehicles"]["SPY"] == "IVV"
++    assert cfg["capital_cap"] == cfg["active_cap"] == 1000.0
++    assert cfg["_settings"]["breaker_one_day"] == 0.25 and cfg["_settings"]["margin_multiplier"] == 1
++
++
++@pytest.mark.parametrize("core", [
++    Evidence("core", PENDING, chosen=EARLY),
++    Evidence("core", PASS, excess=0.01, chosen=EARLY),                     # the falls are missing
++    win("core", MID),                                                     # chosen after the verdict: second look only
++])
++def test_T1_waits_for_the_chosen_book_only(core):
++    p = GP.decide(ev(b1=win("b1"), core=core), date(2027, 8, 2))
++    assert (p.action, p.row, p.book) == (GP.WAIT, "T1", None) and "R4-1" in p.reason
++    assert GP.check_proposal(p, "core", 1000) and GP.check_proposal(p, "b1", 1000)
++    assert GP.check_proposal(p, "spy", 1000) == [] and GP.check_proposal(p, "spy", 5000)
++
++
++def test_second_look_and_stop_date():
++    ok = trails("core", MID, review12=PASS, review12_excess=-0.03, review12_dd_ok=True)
++    assert GP.decide(ev(core=ok), NOV).row == "T3"
++    deeper = trails("core", MID, review12=PASS, review12_excess=0.03, review12_dd_ok=False)
++    assert GP.decide(ev(core=deeper), NOV).row == "T4"
++    late = trails("core", "2027-11-03", review12=PASS, review12_excess=0.03, review12_dd_ok=True)
++    p = GP.decide(ev(core=late), NOV)
++    assert p.row == "T4" and "last look" in p.reason and "stop date" in p.reason
++    assert GP.decide(ev(core=trails("core", "2027-05-20")), AFTER).row == "T4"        # dated in the future
++    assert "stop date" not in GP.decide(ev(), AFTER).reason
++
++
++@pytest.mark.parametrize("core", [
++    Evidence("core", FAIL, chosen=EARLY),
++    Evidence("core", "ENDED", chosen=EARLY),
++    trails("core", EARLY, review12=FAIL),                                 # demoted
++    Evidence("core", PASS, excess=0.05, max_dd=-0.10, control_max_dd=-0.08, chosen=EARLY),       # deeper fall
++])
++def test_T4_a_chosen_book_that_failed_is_not_replaced_by_the_other(core):
++    p = GP.decide(ev(b1=win("b1"), core=core), AFTER)
++    assert (p.action, p.row, p.book) == (GP.SPY_DEFAULT, "T4", "spy") and "R4-1" in p.reason
++
++
++def test_two_choices_or_a_bad_choice_never_pick_a_book():
++    assert GP.decide(ev(b1=win("b1", EARLY), core=win("core", EARLY)), AFTER).book == "spy"
++    with pytest.raises(ValueError):
++        win("core", "soon")
++    assert GP.parse_choice({"book": "core", "date": EARLY, "words": "the smoother one"}) == ("core", EARLY)
++    for bad in ({}, [], {"book": "growth", "date": EARLY, "words": "x"}, {"book": "core", "date": "soon", "words": "x"},
++                {"book": "core", "date": EARLY, "words": " "}):
++        with pytest.raises(ValueError):
++            GP.parse_choice(bad)
+ 
+ 
+ def test_T4g_chosen_book_fails_g5_at_start():
+-    p = GP.decide(ev(b1=Evidence("b1", FAIL), core=win("core")), AFTER, {"b1": None, "core": False})
++    e = ev(core=win("core", EARLY))
++    p = GP.decide(e, AFTER, {"b1": None, "core": False})
+     assert (p.action, p.row, p.book, p.capital) == (GP.SPY_DEFAULT, "T4g", "spy", 1000.0)
+     assert GP.check_proposal(p, "core", 1000) and GP.check_proposal(p, "spy", 1000) == []
+     # G5 not known yet (None) or passing: the book stays proposed (G5 is still checked with G1-G9)
+-    assert GP.decide(ev(b1=Evidence("b1", FAIL), core=win("core")), AFTER, {"core": None}).row == "T3"
+-    assert GP.decide(ev(b1=win("b1")), AFTER, {"b1": True}).row == "T2"
++    assert GP.decide(e, AFTER, {"core": None}).row == GP.decide(e, AFTER, {"core": True}).row == "T3"
+ 
+ 
+-def test_growth_never_first_and_never_proposable():
+-    p = GP.decide({c: win(c) for c in GP.BOOKS}, AFTER)
+-    assert p.book == "b1"
++def test_growth_is_never_a_choice():
++    p = GP.decide(ev(growth=win("growth", EARLY)), AFTER)
++    assert p.book == "spy" and "leverage switch" in p.growth
+     assert any("levered" in r for r in GP.check_proposal(p, "growth", 1000))
+ 
+ 
+@@ -177,7 +194,7 @@ def test_live_config_passes_the_live_file_validator():
+ 
+ def test_plan_doc_names_every_row():
+     text = (REPO / "docs" / "GO_LIVE_PLAN.md").read_text()
+-    for row in ("T0", "T1", "T2", "T2r", "T3", "T3r", "T4", "T4g"):
++    for row in ("T0", "T1", "T2", "T3", "T4", "T4g"):
+         assert f"| {row} |" in text
+     assert len(text) <= 12_000
+ 
+@@ -205,9 +222,12 @@ def test_cli_plan_and_refusal(tmp_path, capsys, monkeypatch):
+             p = paper / "reports" / slot / f"2026-11-0{2 + i}.json"
+             p.parent.mkdir(parents=True, exist_ok=True)
+             p.write_text(json.dumps({"mode": "execute", "strategy": strat, "account": {"equity": eq}}))
++    assert mod.gather_evidence(repo, mod.golive.DirSource(paper))["b1"].chosen is None
++    (repo / GP.CHOICE_PATH).write_text(json.dumps({"book": "b1", "date": EARLY, "words": "the smoother one"}))
+     ev_ = mod.gather_evidence(repo, mod.golive.DirSource(paper))
+     assert ev_["b1"].verdict == PASS and ev_["b1"].excess == pytest.approx(0.02)
+     assert ev_["b1"].max_dd == pytest.approx(101 / 104 - 1) and ev_["b1"].control_max_dd == pytest.approx(95 / 105 - 1)
++    assert ev_["b1"].chosen == EARLY and ev_["core"].chosen is None
+     args = ["--repo-dir", str(repo), "--paper-root", str(paper), "--today", "2027-05-07", "--plan"]
+     assert mod.main(args + ["--propose", "b1", "--amount", "1000"]) == 0
+     assert "T2 -> GO_BOOK: b1" in capsys.readouterr().out
+diff --git a/tests/test_live_table_lock.py b/tests/test_live_table_lock.py
+index cf370b97..4621daa2 100644
+--- a/tests/test_live_table_lock.py
++++ b/tests/test_live_table_lock.py
+@@ -103,7 +103,7 @@ def test_play_money_block_is_validated(pm, strategy, cap, why):
+ 
+ 
+ def _won(c):
+-    return {"verdict": "PASS", "excess": 0.02, "max_dd": -0.05, "control_max_dd": -0.08}
++    return {"verdict": "PASS", "excess": 0.02, "max_dd": -0.05, "control_max_dd": -0.08, "chosen": "2027-01-02"}
+ 
+ 
+ def test_after_the_verdict_the_table_allows_exactly_its_book_and_amount(tmp_path):
+@@ -114,14 +114,18 @@ def test_after_the_verdict_the_table_allows_exactly_its_book_and_amount(tmp_path
+     assert not rep.ok and "first amount is $1,000" in l5(rep).detail
+     rep = check_locks(ENV, arm(tmp_path / "c", strategy="buy_and_hold", evidence=ev), JUNE, 1000.0)
+     assert not rep.ok and "book is 'core'" in l5(rep).detail
++    # the same passing, SPY-beating core without Jeff's dated choice: plain SPY only
++    ev0 = {**ev, "evidence": {**ev["evidence"], "core": {**_won("core"), "chosen": None}}}
++    assert not check_locks(ENV, arm(tmp_path / "f", evidence=ev0), JUNE, 1000.0).ok
++    assert check_locks(ENV, arm(tmp_path / "g", strategy="buy_and_hold", evidence=ev0), JUNE, 1000.0).ok
+     # T4g: core fails the small-account check at $1,000 -> plain SPY only
+     ev4 = {**ev, "g5_at_start": {"core": False}}
+     assert not check_locks(ENV, arm(tmp_path / "d", evidence=ev4), JUNE, 1000.0).ok
+     assert check_locks(ENV, arm(tmp_path / "e", strategy="buy_and_hold", evidence=ev4), JUNE, 1000.0).ok
+ 
+ 
+-def test_no_evidence_after_the_date_means_wait_spy_only_and_bad_evidence_refuses(tmp_path):
+-    assert not check_locks(ENV, arm(tmp_path / "a"), JUNE, 1000.0).ok                       # WAIT: no book
++def test_no_evidence_after_the_date_means_spy_only_and_bad_evidence_refuses(tmp_path):
++    assert not check_locks(ENV, arm(tmp_path / "a"), JUNE, 1000.0).ok                       # T4: no book
+     assert check_locks(ENV, arm(tmp_path / "b", strategy="buy_and_hold"), JUNE, 1000.0).ok   # plain SPY allowed
+     rep = check_locks(ENV, arm(tmp_path / "c", strategy="buy_and_hold", evidence={"evidence": {"core": 5}}),
+                       JUNE, 1000.0)
+@@ -131,7 +135,7 @@ def test_no_evidence_after_the_date_means_wait_spy_only_and_bad_evidence_refuses
+ 
+ 
+ def test_evidence_record_roundtrip():
+-    ev = {"core": GP.Evidence("core", GP.PASS, 0.01, -0.1, -0.2)}
++    ev = {"core": GP.Evidence("core", GP.PASS, 0.01, -0.1, -0.2, chosen="2027-01-02")}
+     rec = GP.evidence_record(ev, {"core": True, "b1": None}, "2027-05-06")
+     back, g5 = GP.evidence_from_record(json.loads(json.dumps(rec)))
+     assert back == ev and g5 == {"core": True, "b1": None}
+diff --git a/tests/test_small_account_fidelity.py b/tests/test_small_account_fidelity.py
+index f520507d..d6126f97 100644
+--- a/tests/test_small_account_fidelity.py
++++ b/tests/test_small_account_fidelity.py
+@@ -74,7 +74,8 @@ def test_start_check_combines_g5_and_fidelity(g5, fid, want):
+ 
+ 
+ def test_t4g_when_the_fidelity_check_fails():
+-    ev = {"b1": GP.Evidence("b1", GP.FAIL), "core": GP.Evidence("core", GP.PASS, 0.02, -0.05, -0.08)}
++    ev = {"b1": GP.Evidence("b1", GP.FAIL), "core": GP.Evidence("core", GP.PASS, 0.02, -0.05, -0.08,
++                                                                     chosen="2027-01-02")}
+     p = GP.decide(ev, GP.EARLIEST_VERDICT, {"core": GP.start_check(True, False)})
+     assert (p.row, p.book) == ("T4g", "spy") and "fidelity" in p.reason
+ 
