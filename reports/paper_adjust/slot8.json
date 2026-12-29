@@ -1,5 +1,5 @@
 {
- "as_of": "2026-12-28",
+ "as_of": "2026-12-29",
  "auction": {
   "auction_orders": 32,
   "expired": 31,
@@ -255,6 +255,23 @@
     "tif": "opg"
    }
   ]
+ },
+ "cross_check": {
+  "adjusted_return_checked": -0.02498605,
+  "credited": [],
+  "double_counted_usd": 0,
+  "fees_charged": 7.32,
+  "missing": [
+   {
+    "amount_est": 1455.48,
+    "ex_date": "2026-12-21",
+    "per_share_est": 0.86,
+    "qty": 1692.421069,
+    "symbol": "DBC"
+   }
+  ],
+  "missing_unattributed_usd": 0.0,
+  "missing_usd": 1455.48
  },
  "dividends": [
   {
@@ -858,6 +875,14 @@
    "fees": 11.46,
    "raw": 969745.34,
    "split_value": 0.0
+  },
+  "2026-12-28": {
+   "adjusted": 973558.47,
+   "ca_adjusted": 973569.93,
+   "dividends": 4812.26,
+   "fees": 11.46,
+   "raw": 968757.67,
+   "split_value": 0.0
   }
  },
  "slot": "slot8",
@@ -865,14 +890,14 @@
  "splits": [],
  "strategy": "core_portfolio",
  "totals": {
-  "adjusted_return": -0.02545386,
-  "ca_adjusted_return": -0.0254424,
-  "days": 38,
+  "adjusted_return": -0.02644153,
+  "ca_adjusted_return": -0.02643007,
+  "days": 39,
   "dividends": 4812.26,
   "dividends_unknown": 0,
-  "end": "2026-12-24",
+  "end": "2026-12-28",
   "fees": 11.46,
-  "raw_return": -0.03025466,
+  "raw_return": -0.03124233,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-10-30"

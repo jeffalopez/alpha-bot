@@ -1,5 +1,5 @@
 {
- "as_of": "2026-12-28",
+ "as_of": "2026-12-29",
  "auction": {
   "auction_orders": 272,
   "expired": 266,
@@ -407,6 +407,36 @@
     "tif": "opg"
    }
   ]
+ },
+ "cross_check": {
+  "adjusted_return_checked": -0.01110965,
+  "credited": [
+   {
+    "amount": 51.18,
+    "dividends": [],
+    "session": "2026-12-04"
+   }
+  ],
+  "double_counted_usd": 0,
+  "fees_charged": 21.37,
+  "missing": [
+   {
+    "amount_est": 471.87,
+    "ex_date": "2026-12-16",
+    "per_share_est": 0.6,
+    "qty": 786.451939,
+    "symbol": "AVUV"
+   },
+   {
+    "amount_est": 2097.66,
+    "ex_date": "2026-12-21",
+    "per_share_est": 0.86,
+    "qty": 2439.141381,
+    "symbol": "DBC"
+   }
+  ],
+  "missing_unattributed_usd": 0.0,
+  "missing_usd": 2569.53
  },
  "dividends": [
   {
@@ -1596,6 +1626,14 @@
    "fees": 24.37,
    "raw": 969501.78,
    "split_value": 0.0
+  },
+  "2026-12-28": {
+   "adjusted": 966676.1,
+   "ca_adjusted": 966700.47,
+   "dividends": 1796.5,
+   "fees": 24.37,
+   "raw": 964903.97,
+   "split_value": 0.0
   }
  },
  "slot": "slot2",
@@ -1603,14 +1641,14 @@
  "splits": [],
  "strategy": "superbot_growth",
  "totals": {
-  "adjusted_return": -0.00904026,
-  "ca_adjusted_return": -0.00901539,
-  "days": 19,
+  "adjusted_return": -0.01373126,
+  "ca_adjusted_return": -0.01370639,
+  "days": 20,
   "dividends": 1796.5,
   "dividends_unknown": 0,
-  "end": "2026-12-24",
+  "end": "2026-12-28",
   "fees": 24.37,
-  "raw_return": -0.01084831,
+  "raw_return": -0.0155393,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-11-27"

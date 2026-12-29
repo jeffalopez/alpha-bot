@@ -1,5 +1,5 @@
 {
- "as_of": "2026-12-28",
+ "as_of": "2026-12-29",
  "auction": {
   "auction_orders": 195,
   "expired": 188,
@@ -407,6 +407,32 @@
     "tif": "opg"
    }
   ]
+ },
+ "cross_check": {
+  "adjusted_return_checked": -0.01306907,
+  "credited": [
+   {
+    "amount": 50.91,
+    "dividends": [
+     {
+      "amount": 25.8,
+      "ex_date": "2026-11-10",
+      "symbol": "CAKE"
+     },
+     {
+      "amount": 25.11,
+      "ex_date": "2026-11-17",
+      "symbol": "VRSN"
+     }
+    ],
+    "session": "2026-11-25"
+   }
+  ],
+  "double_counted_usd": 50.91,
+  "fees_charged": 0.31,
+  "missing": [],
+  "missing_unattributed_usd": 0.0,
+  "missing_usd": 0.0
  },
  "dividends": [
   {
@@ -1264,6 +1290,14 @@
    "fees": 3.69,
    "raw": 988385.1,
    "split_value": 0.0
+  },
+  "2026-12-28": {
+   "adjusted": 986981.84,
+   "ca_adjusted": 986985.53,
+   "dividends": 2200.3,
+   "fees": 3.69,
+   "raw": 984785.22,
+   "split_value": 0.0
   }
  },
  "slot": "slot6",
@@ -1271,14 +1305,14 @@
  "splits": [],
  "strategy": "smallmid_composite",
  "totals": {
-  "adjusted_return": -0.00941828,
-  "ca_adjusted_return": -0.00941459,
-  "days": 38,
+  "adjusted_return": -0.01301816,
+  "ca_adjusted_return": -0.01301447,
+  "days": 39,
   "dividends": 2200.3,
   "dividends_unknown": 0,
-  "end": "2026-12-24",
+  "end": "2026-12-28",
   "fees": 3.69,
-  "raw_return": -0.0116149,
+  "raw_return": -0.01521478,
   "split_value": 0.0,
   "splits": 0,
   "start": "2026-10-30"
