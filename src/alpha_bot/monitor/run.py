@@ -269,6 +269,10 @@ def run_monitor(cfg: MonitorConfig, broker=None, data=None, yahoo=None, extra=No
                                             + ", ".join(f"{o['symbol']} {o['side']} {o['status']}" for o in bad),
                                             {"orders": today_orders},
                                             ["engine repairs an incomplete rebalance on up to 3 following runs"]))
+                evaluated.add("postopen_missed")
+                missed_pass = heartbeat.postopen_finding(rec, today, today_orders)
+                if missed_pass is not None:
+                    findings.append(missed_pass)
                 day_rets = _day_returns(data, sorted(positions), today)
                 timing = _entry_timing(data, today_orders, today) if day_rets is not None else None
                 findings += equity_check(acct, positions, data, today, day_rets, getattr(broker, "paper", False),
@@ -499,7 +503,8 @@ def run_monitor(cfg: MonitorConfig, broker=None, data=None, yahoo=None, extra=No
 
     weekly_path = None
     weekly_text = None
-    if cfg.weekly == "force" or (cfg.weekly == "auto" and today.weekday() == 4):
+    # not before Friday's close: Thursday's late monitor (Fri 2026-12-11 06:01 ET) wrote "this week" without Friday
+    if cfg.weekly == "force" or (cfg.weekly == "auto" and today.weekday() == 4 and not pre_close):
         if acct is not None and positions is not None:
             hold = {s: p.market_value or 0.0 for s, p in positions.items()}    # display only (weekly digest)
             cash, eq_total, asof = acct.cash, acct.equity, f"{today}, after the close (from the broker)"
@@ -518,7 +523,9 @@ def run_monitor(cfg: MonitorConfig, broker=None, data=None, yahoo=None, extra=No
                 spy = None
         resolved_dir_items = dg.resolved_between(root, week_start(today), today, lay.alerts_dir)
         resolved_now = [a for a in alerts.values() if a.get("status") == "resolved"]
-        weekly_eq = drift.equity_series(rec, str(today), acct.equity if acct is not None else None)
+        # the broker's equity belongs to the last finished session (a holiday Friday: Thursday's close, not Friday's)
+        eq_day = today if is_session else max((d for d in days if d < today), default=today)
+        weekly_eq = drift.equity_series(rec, str(eq_day), acct.equity if acct is not None else None)
         weekly_rf = None
         if len(weekly_eq) > 1:
             from alpha_bot.data.riskfree import recent_tbill_returns  # never raises

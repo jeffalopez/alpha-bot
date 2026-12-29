@@ -266,6 +266,12 @@ def slot_summary(root: Path, slot, today: date, now: datetime | None = None) -> 
         out.update(health=HEALTH[LOG], tier=LOG, monitor_missing=True,
                    open_alerts=["monitor_missing"],
                    note=f"no monitor result for {today}" + (f" (last {h.get('day')})" if h else ""))
+        try:        # what the engine's own files show; the last monitored day's list may stop earlier in the week
+            last = complete_through(today, now)
+            out["not_traded_recent"] = vd.recent(rec, sessions(today - timedelta(days=30), today)[0], last,
+                                                 slot.since or rec.first_execute_day())
+        except Exception:  # noqa: BLE001 - a summary line must never break health.json
+            out["not_traded_recent"] = list((h or {}).get("not_traded_recent") or [])
         if h:
             out["open_alerts"] += list(h.get("open_alerts", []))
             out["tier"] = h["tier"] if RANK.get(h.get("tier"), 0) > RANK[LOG] else LOG
@@ -662,7 +668,11 @@ def render_weekly(root: Path, cfg, health: dict, today: date, live_root: Path | 
     L += ["## Could every account trade every day?", ""]
     ws = week_start(today)
     missed = [b for b in health.get("sessions_not_traded") or [] if str(ws) <= b["session"] <= str(today)]
-    if not missed:
+    unseen = [account_word(s["slot"]) for s in health["slots"].values() if s.get("monitor_missing")]
+    if not missed and unseen:
+        L.append(f"Not known for every account: {', '.join(unseen)} had no monitor result today. Nothing recorded this "
+                 f"week ({ws} → {today}) shows an account kept from trading.")
+    elif not missed:
         L.append(f"Yes: no account was kept from trading on any trading day this week ({ws} → {today}).")
     else:
         L.append(f"No. This week ({ws} → {today}) these accounts ran on a trading day without being able to place "

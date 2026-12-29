@@ -24,6 +24,8 @@ With a broker (paper keys present) after the close:
   halt) → LOG ``stale_orders_canceled``;
 - today's recorded orders not ``filled`` → LOG ``unfilled_orders`` (the engine repairs); collared
   limit legs that expired unfilled are expected and not reported (`is_collar_miss`);
+- today's trade needed the post-open pass, it never completed (``last_target.postopen`` still due / waiting /
+  submitting) and orders are left unfilled → LOG ``postopen_missed`` (`postopen_finding`, 2026-12-29);
 - equity sanity → HALT_SAFE ``equity_sanity``: equity non-finite or ≤ 0; cash < −2% of equity (a
   smaller overdraft is LOG ``cash_overdraft``: the engine's next run sells to restore cash ≥ 0, F3);
   or an unexplained daily move, |r_equity − Σ wᵢ rᵢ − timing| > 3% when holdings' returns are known, else
@@ -62,6 +64,21 @@ def bad_streak(rec: PaperRecords, days: list[date], d: date) -> tuple[int, list[
         n += 1
         kinds.append(c)
     return n, kinds
+
+
+def postopen_finding(rec: PaperRecords, d: date, orders: list[dict]) -> Finding | None:
+    """LOG: the morning's trade needed the post-open pass and the pass never completed (`orders` = today's orders at
+    the broker after the close). On paper the opening-auction legs expire, so without the pass (almost) nothing of
+    the trade happened, while the morning run reads "ok"."""
+    lt = (rec.state or {}).get("last_target") or {}
+    po = lt.get("postopen") or {}
+    left = [o for o in orders if o.get("status") != "filled"]
+    if lt.get("fill_date") != str(d) or po.get("status") not in ("due", "waiting", "submitting") or not left:
+        return None
+    return Finding("postopen_missed", LOG,
+                   f"session {d}: {len(left)} of {len(orders)} orders of this morning's trade ({lt.get('reason')}) did "
+                   f"not fill at the open and the post-open pass never completed (status {po['status']})",
+                   {"postopen": po}, ["engine repairs an incomplete rebalance on up to 3 following runs"])
 
 
 def heartbeat_findings(rec: PaperRecords, days: list[date], d: date, expect_from: date | None

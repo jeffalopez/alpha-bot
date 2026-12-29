@@ -463,7 +463,8 @@ def test_weekly_digest_plain_english(tmp_path):
                        metrics={"tracking": {"cumulative_gap": 0.0004, "days": 4},
                                 "fills": {"n": 1, "weighted_bps": 2.0}}, resolved=[])
     assert "# Weekly bot report 2026-11-06" in md and "🟡 **YELLOW**" in md
-    assert "| The bot | +1.20% | +1.20% |" in md and "| S&P 500 (SPY) | +1.20% | +1.20% |" in md
+    # SPY is known through 11-05 only, so both rows end there (the bot's 11-06 figure is not set against SPY's 11-05)
+    assert "| The bot | +1.00% | +1.00% |" in md and "| S&P 500 (SPY) | +1.20% | +1.20% |" in md
     assert "first day: the bot bought its starting mix" in md and "Bought 126 shares of SPY" in md
     assert "S&P 500 fund (SPY)" in md and "Treasury bills" in md
     assert "0.02% worse than the opening price" in md and "within ±1%" in md

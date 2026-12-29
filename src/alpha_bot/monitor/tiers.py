@@ -98,6 +98,11 @@ CATALOG: dict[str, dict[str, str]] = {
                             "max_margin_multiplier 1 an all-in plan doesn't fit. The engine clipped the buys; the "
                             "repair path buys the rest after the fills.",
                    "reproduce": "jq .bp_clipped <paper-reports>/reports/<slot>/{day}.json"},
+    "postopen_missed": {"title": "The post-open part of today's trade never ran",
+                        "cause": "The 09:42 ET dispatch (cloud or Mac) did not start, or the pass failed. Paper "
+                                 "expires nearly every opening-auction order, so most of the trade was not done "
+                                 "today; the next runs repair it (up to 3 times).",
+                        "reproduce": "tail <paper-reports>/reports/<slot>/postopen.log ; " + _MON},
     "kill_switch": {"title": "The kill switch is active",
                     "cause": "Repo variable ALPHA_BOT_KILL_SWITCH or state/paper/KILL_SWITCH is set.",
                     "reproduce": "gh variable list ; ls <paper-reports>/state/paper"},

@@ -127,11 +127,18 @@ def trades_in(rec: PaperRecords, start: date, end: date, today_orders: list[dict
             got = [{"symbol": o["symbol"], "side": o["side"], "qty": o["filled_qty"],
                     "notional": (o["filled_qty"] or 0) * (o["filled_avg_price"] or 0)} for o in today_orders]
         filled: dict[tuple[str, str], float] = {}
+        shares: dict[tuple[str, str], float] = {}
         for f in got:
-            filled[(f["symbol"], f["side"])] = filled.get((f["symbol"], f["side"]), 0.0) + float(f.get("notional", 0))
+            key = (f["symbol"], f["side"])
+            filled[key] = filled.get(key, 0.0) + float(f.get("notional") or 0)
+            shares[key] = shares.get(key, 0.0) + float(f.get("qty") or 0)
+        # the fills include the post-open pass (on paper: nearly all of a trade), the report only the morning's legs:
+        # show what was really traded, also for a symbol only the pass traded
         out.append({"day": k, "reason": r.get("trade_reason"), "legs": [
-            {"symbol": s, "side": sd, "qty": a["qty"], "planned": a["notional"],
-             "filled": filled.get((s, sd)) if got else None} for (s, sd), a in sorted(agg.items())]})
+            {"symbol": s, "side": sd, "qty": (agg.get((s, sd)) or {}).get("qty", 0.0),
+             "planned": (agg.get((s, sd)) or {}).get("notional", 0.0),
+             "filled": filled.get((s, sd), 0.0) if got else None,
+             "filled_qty": shares.get((s, sd), 0.0) if got else None} for s, sd in sorted(set(agg) | set(shares))]})
     return out
 
 
@@ -154,9 +161,17 @@ def render_weekly(rec: PaperRecords, today: date, days: list[date], *, health: d
         s0 = pd.Timestamp(start["session"])
         eq = equity.copy()
         eq.loc[s0] = eq.get(s0, start.get("equity"))
-        bw, bw_d = _ret(eq, max(base, s0), end)
+        # both rows end on the same day: the last one with a figure for the bot AND for SPY (2026-12-11 and 12-25: the
+        # bot's row ran one or two sessions past SPY's)
+        if len(eq.dropna()) and len(spy.dropna()):
+            end = min(end, eq.dropna().index.max(), spy.dropna().index.max())
+        # ... and start on the same day: a missing equity row (a day nothing ran) moves BOTH rows' starting point
+        w0 = max(base, s0)
+        have = eq.dropna().index
+        w0 = have[have <= w0].max() if (have <= w0).any() else w0
+        bw, bw_d = _ret(eq, w0, end)
         bs, _ = _ret(eq, s0, end)
-        sw, sw_d = _ret(spy, max(base, s0), end)
+        sw, sw_d = _ret(spy, w0, end)
         ss, _ = _ret(spy, s0, end)
         L += ["## How did it do?", "", f"| | This week | Since the start ({start['session']}) |", "|---|---:|---:|",
               f"| The bot | {_pct(bw)} | {_pct(bs)} |", f"| S&P 500 (SPY) | {_pct(sw)} | {_pct(ss)} |", ""]
@@ -172,6 +187,10 @@ def render_weekly(rec: PaperRecords, today: date, days: list[date], *, health: d
                      f"Its goal is smaller drops than the S&P 500 in bad markets, so it can trail a little when "
                      f"markets rise. Short-term differences mean very little.")
         L.append(f"_Bot figures through {bw_d or 'n/a'}, S&P 500 through {sw_d or 'n/a'}._")
+        due = [x for x in days if s0.date() <= x <= base.date()]
+        if due and w0.date() < max(due):
+            L.append(f"_The bot's value at the {max(due)} close was not recorded, so \"this week\" starts at the "
+                     f"{w0.date()} close for both._")
         L.append("")
         L += risk_section(eq[eq.index >= s0], spy, rf)
     L += ["## What it owns now", ""]
@@ -197,8 +216,15 @@ def render_weekly(rec: PaperRecords, today: date, days: list[date], *, health: d
         L.append(f"- **{d:%a %b} {d.day}**: {WHY.get(t['reason'], t['reason'] or 'scheduled trade')}.")
         for g in t["legs"]:
             verb = "Bought" if g["side"] == "buy" else "Sold"
-            done = f", filled {_usd(g['filled'])}" if g["filled"] is not None else ", fill confirmed next morning"
-            L.append(f"  - {verb} {round(g['qty'], 2):g} shares of {g['symbol']} (about {_usd(g['planned'])}{done})")
+            if g["filled"] is None:
+                L.append(f"  - {'Buy' if verb == 'Bought' else 'Sell'} order, {round(g['qty'], 2):,.10g} shares of "
+                         f"{g['symbol']} (about {_usd(g['planned'])}); fills confirmed next morning")
+            elif not g["filled_qty"]:
+                L.append(f"  - {'Buy' if verb == 'Bought' else 'Sell'} order for {round(g['qty'], 2):,.10g} shares of "
+                         f"{g['symbol']} did not fill")
+            else:
+                L.append(f"  - {verb} {round(g['filled_qty'], 2):,.10g} shares of {g['symbol']} for "
+                         f"{_usd(g['filled'])}")
     if tr:
         L.append("")
     L += ["## Alerts", ""]
@@ -242,10 +268,17 @@ def render_weekly(rec: PaperRecords, today: date, days: list[date], *, health: d
     st_ = health.get("selftest") or {}
     if not st_:
         selftest = "not run"
+    elif {"selftest_tests", "selftest_dryrun"} & {a.get("id") for a in open_alerts}:   # what the DEGRADE hold follows
+        selftest = "FAILED (new trades are skipped until it passes again)"
+    elif st_.get("incomplete"):
+        selftest = "the tests did not finish in time, so there is no result (trading is not affected)"
+    elif st_.get("failed_other"):
+        selftest = "some tests outside the trading code failed (trading is not affected)"
     elif st_.get("tests_rc") == 0 and st_.get("dryrun_rc") == 0:
         selftest = "passed"
     else:
-        selftest = "FAILED (new trades are skipped until it passes again)"
+        part = [w for k, w in (("tests_rc", "tests"), ("dryrun_rc", "practice run")) if st_.get(k) == 0]
+        selftest = f"{' and '.join(part)} passed; the rest was not run" if part else "not run"
     L += ["## Self-checks", "",
           (f"- Daily runs: the bot could trade on {len(ran) - len(blocked)} of {len(ran)} trading days this week."
            if ran else "- Daily runs: none expected yet this week (the bot hasn't started)."),

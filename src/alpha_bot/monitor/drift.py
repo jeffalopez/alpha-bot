@@ -101,6 +101,19 @@ def ks_2samp(a, b) -> tuple[float, float]:
     return d, float(min(max(p, 0.0), 1.0))
 
 
+def window_share(reference, n: int, d: float, step: int = 5) -> float | None:
+    """Share of the reference's own contiguous n-day windows whose KS distance from the whole reference is ≥ `d`.
+    The weight changes a few times a month, so n daily values are only a handful of independent ones: 88% of B1's own
+    40-day backtest windows have p < 0.001. None when the reference holds fewer than 5 such windows.
+    Context only (metrics + the alert's text): the alert still fires on p alone. Gating it on this share would make
+    the LOG alert rarer and so loosen go-live gate G4 (weekly green), and go-live gates may only get stricter."""
+    ref = np.asarray(reference, float)
+    if n < 1 or len(ref) < 5 * n:
+        return None
+    xs = [ks_2samp(ref[i:i + n], ref)[0] for i in range(0, len(ref) - n + 1, step)]
+    return float(np.mean(np.asarray(xs) >= d - 1e-12))
+
+
 def psi(reference, live, bins: int = 10, eps: float = 1e-4) -> float:
     """Population stability index of `live` vs `reference`, on reference-quantile bins."""
     ref, liv = np.asarray(reference, float), np.asarray(live, float)
@@ -297,12 +310,18 @@ def compute(rec: PaperRecords, *, acct=None, positions: dict | None = None, toda
         if len(live_exp) >= th.ks_min_n:
             evaluated.add("exposure_drift")
             d, p = ks_2samp(live_exp, ref["spy_exposure_daily"])
-            m["exposure"].update(ks_d=d, ks_p=p)
+            try:            # context only: it must never cost the check itself
+                share = window_share(ref["spy_exposure_daily"], len(live_exp), d)
+            except Exception:  # noqa: BLE001
+                share = None
+            m["exposure"].update(ks_d=d, ks_p=p, window_share=share)
             if p < th.ks_p:
+                seen = "n/a" if share is None else f"{share:.0%}"
                 out.append(Finding("exposure_drift", LOG, f"SPY exposure distribution differs from DEV backtest "
                                                           f"(KS D={d:.2f}, p={p:.1e}; live mean "
                                                           f"{m['exposure']['live_mean']:.2f} vs "
-                                                          f"{m['exposure']['ref_mean']:.2f})",
+                                                          f"{m['exposure']['ref_mean']:.2f}; {seen} of the "
+                                                          f"backtest's own {len(live_exp)}-day windows are as far)",
                                    {"exposure": m["exposure"]}))
     # score inputs (stock strategies): only when both reference and the latest report carry them
     latest = rec.latest_report() or {}
