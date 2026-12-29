@@ -22,6 +22,11 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 
 ## 📌 Decisions made
 
+- 2026-12-29: `paper_adjust` cross-check skips a split's ex-date (it read the split value as a missing dividend; found by
+  mutation testing before any held name split). Open (P2, before a held name splits; the first needs a dated note in the
+  checkpoint prereg, statistic read from 2027-02-03): owed split shares outlive a sold position, and a missing price
+  that evening values them at $0 (`paper_adjust.series`).
+
 - 2026-12-29: **Independent review** (owner's request; [summary](research/topics/independent-review-2026-12.md)): no
   look-ahead, B1 replicates, no trading change made. Pushed: measurement only. `paper_adjust` cross-checks its dividends
   against the broker's own records (missed DBC / AVUV, double-counted credits), reported beside the unchanged booked series;
@@ -163,12 +168,6 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 - 2026-12-15: **Pre-merge check** `.github/workflows/branch-check.yml`: ruff + full suite on every code push to a
   non-main branch (push trigger only; no secrets; budget class `manual`, ~6-8 min). A broken PR now shows red and
   its `mergeable_state` isn't `clean`. Why: PRs #50–#52 froze last-green 12-09 → 12-16 and held back the 12-11 fix.
-
-- 2026-12-15: **Decision journal** (Jeff: learn from mistakes and wins): `research/decisions.md` + CLAUDE.md §7 rule.
-  Big calls are logged before the outcome with a checkable expectation; the weekly review grades outcome and process
-  separately. Seeded D1 (slot2 → SB-3: too early, process sound), D2 (dispatch design: **flawed**, 12-11 missed:
-  a late cron's 01:12 ET no-op read as "ran"; fix 69cb5ae5 was stuck behind the failing release; re-verified today),
-  D3 (forward exam as designed).
 
 Newest first, one line each; the full text is behind each [full] link. 2026-11-01 decisions: rolled to [Nov 2026][h11] on 2026-11-14.
 

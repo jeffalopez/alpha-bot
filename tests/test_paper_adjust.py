@@ -456,3 +456,24 @@ def test_cross_check_skips_a_close_record_taken_before_the_last_fill(tmp_path):
     PA.record_close_positions(tmp_path, "slot8", date(2026, 11, 3), {"DBC": {"qty": 900.0}, "BIL": {"qty": 100.0}})
     led = PA.run_all(tmp_path, cfg, DAY, PA.StaticActions({}), only="slot8")["slot8"]
     assert led["cross_check"]["credited"] == []
+
+
+def test_cross_check_does_not_call_a_split_a_missing_dividend(tmp_path):
+    """On a split's ex-date the prior close is already halved and paper keeps the old count: not a dividend."""
+    import types
+
+    ds = ["2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05"]
+    slot = types.SimpleNamespace(name="slot3", strategy="quality_core", role="learning")
+    p = tmp_path / "state/slot3/quality_core.json"
+    p.parent.mkdir(parents=True)
+    p.write_text(json.dumps({"equity_log": dict(zip(ds, [25000, 25000, 15000, 15000], strict=True))}))
+    for d, prev, px in ((ds[1], ds[0], 200.0), (ds[2], ds[1], 100.0), (ds[3], ds[2], 100.0)):
+        r = tmp_path / f"reports/slot3/{d}.json"
+        r.parent.mkdir(parents=True, exist_ok=True)
+        r.write_text(json.dumps({"mode": "execute", "strategy": "quality_core", "fill_date": d, "decision_date": prev,
+                                 "account": {"cash": 5000.0}, "positions": {"NVDA": {"qty": 100, "price": px}}}))
+    closes = dict(zip(ds, [200, 200, 100, 100], strict=True))
+    act = PA.StaticActions({"NVDA": {"splits": {ds[2]: 2.0}, "close": closes}})
+    led = PA.build_slot(tmp_path, slot, date(2026, 11, 5), act)
+    assert [s["ex_date"] for s in led["splits"]] == [ds[2]]
+    assert led["cross_check"]["missing"] == [] and PA.check_line(led) is None

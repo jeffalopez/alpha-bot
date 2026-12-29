@@ -630,6 +630,10 @@ def cross_check(root: Path | str, slot, led: dict) -> dict[str, Any]:
         px = {s: (q, _num(pos[s].get("price"))) for s, q in qty.items()}
         if day > last or not px or any(x is None for _, x in px.values()):
             continue
+        # a split goes ex this morning: the prior close is already split-adjusted while paper keeps the old share count,
+        # so the gap is the split value (booked above), not a dividend
+        if any(x["ex_date"] == day and x["symbol"] in px for x in led.get("splits") or []):
+            continue
         # (`raw` is the broker's `last_equity`, read this morning: it already holds the night's credits and fees)
         gap = float(ser[prev]["raw"]) - cash - sum(q * x for q, x in px.values()) - booked.get(day, 0.0)
         if gap <= CHECK_MIN_USD + PX_ROUND * sum(abs(q) for q, _ in px.values()):
