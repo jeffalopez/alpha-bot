@@ -7,10 +7,12 @@ and trades), row for row.
 from __future__ import annotations
 
 import json
+from datetime import date
 
 import numpy as np
 import pandas as pd
 import pytest
+import requests
 
 from alpha_bot.backtest.vector import Panels
 from alpha_bot.data import edgar
@@ -319,6 +321,56 @@ def test_live_insider_failure_falls_back_with_warning(world, tmp_path):
     assert (out["signals"]["insider"].fillna(0) == 0).all().all()
 
 
+@pytest.mark.parametrize("how", ["feed down", "filings refused", "a few filings refused"])
+def test_a_failed_insider_feed_is_never_cached_for_the_month(world, tmp_path, how):
+    """2026-12-29: the night prewarm's feed failed; the morning trade then got the understated counts as a cache hit."""
+    facts_json, raw, adj, trades = world
+    asof, healthy = pd.Timestamp("2022-07-29"), []
+
+    def feed(a, b):
+        if healthy:
+            return trades
+        if how == "feed down":
+            raise requests.ConnectionError("SEC down")
+        part = trades.iloc[:0].copy()
+        part.attrs["failed"] = li.MAX_FAILED_FORM4 + (how == "filings refused")
+        return part
+
+    def run(day):
+        return li.live_fundamentals(asof=asof, symbols=list(CIKS), cache_dir=tmp_path / "e", log=None, workers=1,
+                                    fetcher=FakeFetcher(_pages(facts_json)), opp_insider=True, insider_source=feed,
+                                    prices=FakePrices(raw.loc[:asof], adj.loc[:asof]), today=pd.Timestamp(day).date())
+    night = run("2022-07-30")
+    final = how == "a few filings refused"      # one filing SEC never serves must not force a rebuild every morning
+    assert night["meta"]["incomplete"] is not final and not night["signals"]["insider_opp"].iloc[-1].gt(0).any()
+    healthy.append(True)
+    morning = run("2022-08-01")
+    assert morning["meta"]["cache_hit"] is final
+    assert morning["signals"]["insider_opp"].iloc[-1].gt(0).any() == (not final)
+
+
+def test_form4_live_source_reports_unread_filings(tmp_path, monkeypatch):
+    from alpha_bot.data import form4_live
+    acc = [f"0000000001-26-{i:06d}" for i in range(8)]
+
+    class Client(edgar.EdgarClient):
+        def __init__(self, *_a, **_k):
+            self.cache_dir = tmp_path
+
+        def get(self, url, retries=4):
+            if url.endswith("index.json"):
+                return json.dumps({"directory": {"item": [{"name": "master.20261015.idx"}]}}).encode()
+            if url.endswith(".idx"):
+                return "".join(f"1001|CO|4|20261015|edgar/data/1001/{a}.txt\n" for a in acc).encode()
+            r = requests.Response()
+            r.status_code = 403
+            raise requests.HTTPError("403", response=r)
+    monkeypatch.setattr(edgar, "EdgarClient", Client)
+    df = li.form4_live_source(tmp_path, {1001})("2026-10-01", "2026-12-31")
+    assert len(df) == 0 and df.attrs["failed"] == 8
+    assert form4_live.failed_filings(Client(), "2026-10-16", "2026-12-31") == 0
+
+
 def test_prefer_successors():
     tmap = pd.DataFrame({"ticker": ["XOM"], "cik": [2115436], "title": ["x"]})
     cmap = pd.DataFrame({"base": ["XOM", "AAA"], "cik": [34088, 5], "source": ["form4", "form4"],
@@ -429,3 +481,46 @@ def test_live_smallmid_inputs_feed_sm1_and_flag_missing_13d_coverage(world, tmp_
     p.universe = p.close.notna()
     w = SmallMidComposite(top_n=2, exit_rank=3).weights(p, out)
     assert (w.loc[asof] > 0).sum() == 2 and w.loc[asof].max() == pytest.approx(0.02)     # 2% name cap
+
+
+# ====================================================================== a new quarter's EDGAR directory (2027-01-04)
+# Mon 2027-01-04 scans Dec 30 .. Jan 3 and so asks for 2027/QTR1, which may not exist yet: SEC answers 403 for anything
+# missing. That must not stop the stock slots' month-start rebalance.
+_Q4 = li.INDEX_URL.format(y=2026, q=4)
+
+
+class _NewQuarterFetcher:
+    def __init__(self, status: int = 403) -> None:
+        self.status, self.calls = status, []
+
+    def get(self, url):
+        self.calls.append(url)
+        if url == _Q4 + "index.json":
+            return json.dumps({"directory": {"item": [{"name": "master.20261230.idx"},
+                                                      {"name": "master.20261231.idx"}]}}).encode()
+        if url.startswith(_Q4):
+            return b"1001|CO|10-Q|20261231|edgar/data/1001/x.txt\n" if "1231" in url else b""
+        r = requests.Response()
+        r.status_code = self.status
+        raise requests.HTTPError(f"{self.status}", response=r)
+
+    def map(self, fn, items):
+        return [fn(x) for x in items]
+
+
+def _dec29_store(tmp_path, f):
+    st = li.EdgarStore(tmp_path, f, None)
+    st.state["index_through"] = "2026-12-29"
+    return st
+
+
+def test_a_quarter_without_a_directory_yet_is_no_error(tmp_path):
+    st = _dec29_store(tmp_path, _NewQuarterFetcher())
+    assert st.scan_daily_index(date(2027, 1, 4)) == {1001: "2026-12-31"}
+    assert st.state["index_through"] == "2026-12-31"        # the 2027 days are still to be read
+
+
+@pytest.mark.parametrize("today,status", [(date(2027, 1, 20), 403), (date(2027, 1, 4), 500)])
+def test_other_refusals_still_stop_the_build(tmp_path, today, status):
+    with pytest.raises(requests.HTTPError):
+        _dec29_store(tmp_path, _NewQuarterFetcher(status)).scan_daily_index(today)

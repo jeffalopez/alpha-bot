@@ -224,3 +224,40 @@ def test_momentum_12_1_uses_past_prices_only():
     t = 280
     assert m["A"].iloc[t] == pytest.approx(c["A"].iloc[t - 21] / c["A"].iloc[t - 252] - 1)
     assert m["A"].iloc[:252].isna().all()
+
+
+# ------------------------------------------------------------------ mutation run 2026-12-29
+def _px(n, **closes):
+    idx = pd.bdate_range("2020-01-01", periods=n)
+    return pd.DataFrame({s: pd.Series(c, index=idx, dtype=float) for s, c in closes.items()}, index=idx)
+
+
+def test_vector_engine_exits_small_positions_keeps_an_earlier_target_and_never_buys_a_dead_name():
+    # bugs: a position smaller than the band is held forever; a target decided before the window opens is lost (the
+    # window sits in cash); a name with a stray open after its last close is bought
+    px = _px(6, A=[10.0] * 6, B=[10.0] * 6)
+    w = pd.DataFrame(0.0, index=px.index, columns=px.columns)
+    w.iloc[0, 0] = 0.06
+    opens = _px(6, A=[10.0, 10.0, 5.0, 5.0, 5.0, 5.0], B=[10.0] * 6)                      # bought at 10, then halved
+    closes = _px(6, A=[10.0, 5.0, 5.0, 5.0, 5.0, 5.0], B=[10.0] * 6)
+    held = run_vector_backtest(w, opens, closes, band=0.05, slippage_bps=0).weights["A"]
+    assert 0 < held.iloc[1] < 0.05 and (held.iloc[2:] == 0).all()
+
+    early = pd.DataFrame({"A": [1.0], "B": [0.0]}, index=px.index[:1])                     # one row, before `start`
+    r = run_vector_backtest(early, px, px, start=px.index[3], slippage_bps=0, band=0.0)
+    assert r.weights["A"].iloc[-1] == pytest.approx(1.0)
+
+    close = _px(6, A=[10.0, 10.0, 10.0, None, None, None], B=[10.0] * 6)
+    both = pd.DataFrame(0.5, index=px.index, columns=px.columns)
+    r = run_vector_backtest(both, px, close, slippage_bps=0)
+    assert (r.weights["A"].iloc[3:] == 0).all() and r.equity.iloc[-1] == pytest.approx(100_000.0)
+
+
+def test_range_cost_of_a_fill_never_uses_the_fill_days_own_range():
+    # bug: the one-day shift dropped. (test_smallmid's look-ahead test can't see it: with a 3-day median one shocked
+    # day doesn't move the estimate; a 1-day window does)
+    c = _px(6, A=[100.0] * 6)
+    hi, lo = c + 1.0, c - 1.0
+    hi.iloc[3, 0] = 120.0
+    cost = K.range_cost_bps(hi, lo, c, window=1, min_periods=1)["A"]
+    assert cost.iloc[3] == pytest.approx(20.0) and cost.iloc[4] == pytest.approx(210.0)

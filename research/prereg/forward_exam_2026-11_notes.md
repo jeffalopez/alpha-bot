@@ -79,3 +79,17 @@ adds `paper_minus_control_dividend_adjusted` next to the raw paper-minus-control
 symbol is not applied by paper: it would make paper equity wrong from its ex-date, which is a §8.3 broker-plumbing
 fault (restart), not something the evaluator rewrites. The monitor's own adjusted series
 (`reports/paper_adjust/<slot>.json`) is informational and is not an input to any exam rule.
+
+## 2026-12-29: engine fixes for trades that could be lost (no strategy, rule, threshold or spec changed)
+
+An independent review found ways a decided trade could be dropped: (1) a buy the post-open or top-up pass skipped (no
+quote, spread too wide, price moved past its limit) was recorded as complete, so the shortfall was never repaired;
+(2) on books that trade only on change dates (slot1, slot2, slot5, slot8) a decision morning that failed or never ran was
+not caught up on the next session; (3) a catch-up after a proven miss could be refused by the turnover guard. None of
+them has fired on an exam slot since 2026-11-02. The fix keeps such a trade open for repair, catches a missed decision
+up on the next session, and lets that catch-up (only after a proven miss, capped, off for live) past the turnover guard.
+
+This is an engine/order-code bug fix (§4: not a strategy change). No A item failed for it, so §8.3 is not invoked and no
+clock restarts. If a catch-up ever fires on slot1, slot5 or slot8, the paper decides on a different date than the
+research re-run: explain both dates (the missed one and the catch-up) as `slotN YYYY-MM-DD` in
+docs/history/forward_exam_explanations.md for A6.

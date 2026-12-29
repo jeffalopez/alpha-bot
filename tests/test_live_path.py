@@ -1340,6 +1340,31 @@ def test_live_postopen_top_up_invests_the_leftover_cash_down_to_the_target_buffe
     assert not [o for o in desk.broker.submitted[n:] if o.side is Side.SELL]   # nothing sold back to 2.5%
 
 
+@pytest.mark.parametrize("gap_in_pass_1", [False, True])
+def test_a_gap_during_the_leftover_top_up_is_no_shortfall(tmp_path, gap_in_pass_1):
+    """2026-12-29: a buy the post-open pass skipped is repaired the next morning. The leftover-cash top-up only adds to
+    buys already placed in full, so a name that gaps between the two passes is not short: no whole-book repair for a
+    few dollars of idle cash. One the first pass skipped too still is."""
+    desk = LiveDesk(tmp_path, cash=500.0, doc={"capital_cap": 500, "active_cap": 500}, line=approval(amount="500"),
+                    fill_day_on_submit=True)
+    assert desk.run(DAYS[0])["status"] == "ok"
+    desk.broker.fill_at_open(desk.px(DAYS[0], "open"))
+    desk.broker.prices = desk.px(DAYS[0], "open")
+    prior, calls = desk.px(max(x for x in SESSIONS if x < DAYS[0]), "close"), []
+
+    class Quotes(FakeData):
+        def latest_quotes(self, syms, **_kw):
+            calls.append(syms)
+            gap = gap_in_pass_1 or len(calls) > 1
+            px = {s: prior[s] * 1.03 if gap else desk.broker.prices[s] for s in syms}
+            return {s: {"bid": p * 0.9999, "ask": p * 1.0001, "ts": desk.broker.now.isoformat()} for s, p in px.items()}
+    out = _run_at(desk, DAYS[0], time(9, 50), data_factory=lambda a, b: Quotes(desk.bars))
+    assert out["status"] == "ok" and len(calls) == 2, out.get("error") or out.get("reason")
+    lt = desk.state()["last_target"]
+    assert lt["postopen"]["round"] == 2 and any(x["side"] == "buy" for x in lt["postopen"]["skipped"])
+    assert lt["bp_clipped"] is gap_in_pass_1 and bool(lt["postopen"].get("short")) is gap_in_pass_1
+
+
 def test_live_top_up_waits_for_known_fills(tmp_path):
     """The leftover-cash top-up sizes on known fills only: with the pass's buys still open it is left to a later
     post-open run (status stays due), which then buys with ids ``-bq``."""

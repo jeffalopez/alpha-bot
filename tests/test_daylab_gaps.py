@@ -5,12 +5,15 @@ a residual position next to a working entry, and parameter validation. Offline (
 from __future__ import annotations
 
 from datetime import timedelta
+from types import SimpleNamespace
 
+import pandas as pd
 import pytest
-from test_daylab import EST_DAY, P, _enter_and_fill, ny, utc, world  # noqa: F401 - fixture re-used
+from test_daylab import EST_DAY, P, _enter_and_fill, ny, sess, utc, world  # noqa: F401 - fixture re-used
 
 from alpha_bot.execution.base import BrokerError
-from alpha_bot.execution.daylab import LabParams, Sleeve
+from alpha_bot.execution.daylab import DayLab, LabParams, Sleeve
+from alpha_bot.execution.fake import FakeBroker
 
 NXT = EST_DAY + timedelta(days=1)
 
@@ -108,3 +111,32 @@ def test_lab_params_validation(kw, msg):
     p = LabParams(**{**{"sleeves": P.sleeves}, **kw})
     with pytest.raises(ValueError, match=msg):
         p.validate()
+
+
+# ====================================================================== never margin (mutation run 2026-12-29)
+def _acct(cash, bp, obp=None):
+    return SimpleNamespace(cash=cash, buying_power=bp, order_buying_power=obp, equity=100_000.0)
+
+
+def test_lab_buys_fit_in_cash_even_when_buying_power_is_ample(tmp_path):
+    # bugs: overnight buys sized on margin buying power; the late day-limit entries take the LARGEST of cash and
+    # buying power, or forget the entries still working at the broker
+    lab = DayLab(LabParams(paper_close_style="day_limit_late"), FakeBroker(now=ny(EST_DAY, 15, 52)), None,
+                 state_dir=tmp_path, report_dir=tmp_path, log=lambda _m: None)
+    dec = {"sleeves": {n: {"signal": True, "symbol": n, "fraction": 0.3} for n in ("QQQ", "SPY")},
+           "symbols": {n: {"last_price": 100.0} for n in ("QQQ", "SPY")}}
+    q = lab.size(dec, 100_000, 20_000, 400_000)
+    assert 180 < sum(q.values()) * 1.04 <= 0.97 * 200
+
+    bars = pd.DataFrame({"close": [100.0]}, index=pd.DatetimeIndex([ny(EST_DAY, 15, 51)]))
+    lab.data = SimpleNamespace(window_bars=lambda *a: bars)
+    for working, room in ((0, 20_000.0), (100, 20_000.0 - 100 * 100.5)):
+        sent = []
+        lab._submit = lambda state, rep, rec, sent=sent: sent.append(rec)
+        lab.broker.get_account = lambda: _acct(20_000.0, 400_000.0, 400_000.0)
+        state = {"orders": [{"cid": "w", "kind": "entry", "side": "buy", "qty": working, "filled_qty": 0.0,
+                             "limit_price": 100.5, "submitted": True, "status": "accepted"}]}
+        todo = [lab._order("entry", n, n, "buy", "day", 298, EST_DAY, "cls", ref_price=100.0) for n in ("QQQ", "SPY")]
+        lab._late_entries(state, {}, sess(EST_DAY), todo)
+        cost = sum(o["qty"] * o["limit_price"] for o in sent)
+        assert 0.95 * room * 0.97 < cost <= room * 0.97 + 1e-6

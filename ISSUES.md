@@ -22,6 +22,17 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 
 ## 📌 Decisions made
 
+- 2026-12-29: **Lost-trade fixes + FWD-TLH same-open fix** (owner approved 2026-12-29; found by the independent review;
+  none had cost a trade on an exam slot). (1) A buy the post-open / top-up pass skips keeps the trade open for repair
+  instead of "complete". (2) A failed or missing decision morning on the change-date books (slots 1/2/5/8) is caught up
+  next session; this reverses part of the 2026-12-01 decision. (3) A new quarter's SEC index missing in its first 5 days
+  (403/404) no longer stops slots 3/6, and a partly failed insider feed is rebuilt, never cached. (4) A catch-up after a
+  proven miss gets a capped turnover allowance (off for live). Side effect: a turnover refusal on slots 1/2/5/8 now
+  repeats daily (HALT_SAFE on day 3) instead of going quiet. Forward exam: engine bug fix, §8.3 not invoked (dated note in
+  its notes file). (5) FWD-TLH: the virtual runner sells and buys a swap at the same open, as its prereg §4 says
+  (Amendment 1, before day 0, no bar changed). Rollback: `bash scripts/rollback_release.sh 4f377f84` + repo variable
+  `RELEASE_FREEZE=1` (else the nightly dispatcher re-promotes main).
+
 - 2026-12-29: `paper_adjust` cross-check skips a split's ex-date (it read the split value as a missing dividend; found by
   mutation testing before any held name split). Open (P2, before a held name splits; the first needs a dated note in the
   checkpoint prereg, statistic read from 2027-02-03): owed split shares outlive a sold position, and a missing price
@@ -32,9 +43,8 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
   against the broker's own records (missed DBC / AVUV, double-counted credits), reported beside the unchanged booked series;
   `after_tax` adds a netted figure beside the pre-registered one; the weekly ranking uses total return for paper rows like
   the virtual ones; research corrections marked ✎. No forward-exam or checkpoint input changes. **For the Jan 1 review:**
-  the go-live rule's odds, growth's A1 / A2 ruling, how the exam treats a dividend paper does pay, and three tested
-  order-path fixes that wait for the owner's yes (a skipped post-open buy called complete; a decision morning that fails is
-  never caught up on slots 1/2/5/8; a new quarter's SEC index answering 403 stops slots 3/6).
+  the go-live rule's odds, growth's A1 / A2 ruling, and how the exam treats a
+  dividend paper does pay. Its order-path fixes are the first entry above.
 
 - 2026-12-28: **Post-open "cost" was mostly the benchmark** ([note](research/topics/execution-postopen-cost-2026-12.md)):
   the pass's IEX-only quotes are wide on small/mid names while paper fills at the NBBO; re-measured (IEX mid only
@@ -160,14 +170,6 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 - 2026-12-20: The virtual runner's VIX input falls back to **Cboe's own VIX history** when FRED fails (FRED… ([full][d12])
 
 - 2026-12-20: **Mac-only days made safe** (post-mortem findings 3-4). (1) 12-18: slots 4/7 missed the… ([full][d12])
-
-- 2026-12-20: **All 7 stock slots were on a DEGRADE hold 12-17..12-18** (found by the December post-mortem,… ([full][d12])
-
-- 2026-12-20: **GitHub Actions billing block** (since 12-16 08:06 UTC: account-wide minutes; every job "not… ([full][d12])
-
-- 2026-12-15: **Pre-merge check** `.github/workflows/branch-check.yml`: ruff + full suite on every code push to a
-  non-main branch (push trigger only; no secrets; budget class `manual`, ~6-8 min). A broken PR now shows red and
-  its `mergeable_state` isn't `clean`. Why: PRs #50–#52 froze last-green 12-09 → 12-16 and held back the 12-11 fix.
 
 Newest first, one line each; the full text is behind each [full] link. 2026-11-01 decisions: rolled to [Nov 2026][h11] on 2026-11-14.
 

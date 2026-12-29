@@ -3,15 +3,18 @@ leveraged-ETF financing-gap tracker in the virtual runner, plus their weekly-dig
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from datetime import date
+from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
 import pytest
 import yaml
 
+from alpha_bot.execution import virtual
 from alpha_bot.execution.fake import FakeData, weekday_sessions
-from alpha_bot.execution.live import LiveConfig
+from alpha_bot.execution.live import Decision, LiveConfig
 from alpha_bot.execution.slots import (
     DEFAULT_CONFIG,
     NEXT_SESSION,
@@ -257,3 +260,51 @@ def test_weekly_digest_shows_fwd0_apart_from_the_rankings(tmp_path):
     assert "| UPRO (3× SPY) | 4 |" in text and "+3.00%" in text
     head = text.split("Real funds we're watching")[0]
     assert "fwd0_gde" not in head
+
+
+# ================================================================ the daily ledger update (mutation run 2026-12-29)
+def test_a_virtual_book_that_catches_up_decides_exactly_as_day_by_day(monkeypatch):
+    # bugs: on a multi-day catch-up the strategy is handed bars after its decision day (look-ahead), or a longer
+    # history than the daily run gives it (a moving start changes path-dependent weights)
+    seen = []
+
+    class Spy:
+        default_band = 0.01
+
+        def lookback(self):
+            return 30
+
+        def decide(self, bars, symbols, t, calendar, benchmark):
+            seen.append((t, bars["A"].index[0], bars["A"].index[-1], len(bars["A"])))
+            return Decision(t, True, t, {"A": 0.5}, pd.Series(dtype=float), "daily")
+
+    monkeypatch.setattr(virtual, "make_adapter", lambda spec, cfg: Spy())
+    spec, days = _spec({"A": 0.5}), [date(2026, 11, d) for d in (2, 3, 4, 5, 6)]
+    data = FakeData(_flat(["SPY", "A"], days[-1]))
+    led = new_ledger(spec, _vcfg(spec), days[0])
+    for d in days:
+        led, _ = update_ledger(spec, led, data, CAL, d)
+    daily, seen[:] = list(seen), []
+    update_ledger(spec, new_ledger(spec, _vcfg(spec), days[0]), data, CAL, days[-1])
+    assert seen == daily and [(t, n) for t, _, last, n in seen if last == t] == [(pd.Timestamp(d), 30) for d in days]
+
+
+def test_a_virtual_books_curve_includes_the_trade_filled_on_its_last_day():
+    # bug: today's fill shows up a day late, so every published last row is stale and is restated the next day
+    spec, d0, d1 = _spec({"A": 1.0}), date(2026, 11, 2), date(2026, 11, 3)
+    bars = _flat(["SPY", "A"], d1)
+    bars["A"].loc[pd.Timestamp(d1), ["high", "close"]] = 110.0
+    _, res = update_ledger(spec, new_ledger(spec, _vcfg(spec), d0), FakeData(bars), CAL, d1)
+    assert res["equity"]["equity"].iloc[-1] > 109_000 and len(res["fills"]) == 1
+
+
+def test_a_signal_only_input_is_never_traded_by_a_virtual_book(monkeypatch):
+    # bug: a strategy that returns a weight for its VIX input "buys" the index
+    strat = SimpleNamespace(default_band=0.01, lookback=lambda: 30, decide=lambda bars, symbols, t, *a: Decision(
+        t, True, t, {"A": 0.5, "VIX": 0.3}, pd.Series(dtype=float), "daily"))
+    monkeypatch.setattr(virtual, "make_adapter", lambda spec, cfg: strat)
+    spec, d = replace(_spec({"A": 0.5}), inputs=["VIX"]), date(2026, 11, 2)
+    bars = _flat(["SPY", "A", "VIX"], d)
+    vix = bars.pop("VIX")
+    led, _ = update_ledger(spec, new_ledger(spec, _vcfg(spec), d), FakeData(bars), CAL, d, lambda *a: vix)
+    assert led["last_target"]["weights"] == {"A": 0.5}

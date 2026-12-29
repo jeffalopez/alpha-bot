@@ -628,9 +628,10 @@ def live_config(auth: LiveAuthorization, repo: Path, *, execute: bool, state_dir
                       # never re-baseline to unknown positions (audit M1): an owner's manual trade halts until
                       # resolved instead of being adopted after 3 sessions and then sold to target 0; nor take a
                       # share count that merely looks like a split (1 -> 2 shares) as one: a split needs the
-                      # corporate-actions feed (`LiveEngine._explain_by_corporate_action`)
+                      # corporate-actions feed (`LiveEngine._explain_by_corporate_action`); nor widen the turnover
+                      # limit by itself after a missed decision (`catch_up_limit`): that abort waits for a person
                       safeguards=replace(SafeguardConfig(), max_turnover=None, max_stock_weight=0.10,
-                                         rebaseline_after=None, split_needs_feed=True))
+                                         rebaseline_after=None, split_needs_feed=True, catch_up_margin=None))
 
 
 def _log(report_dir: Path, status: str, detail: str) -> None:
