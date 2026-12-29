@@ -3,14 +3,17 @@
 > Written **2026-12-22, before any forward-exam verdict exists** (earliest 2027-05-06). Nothing here enables live
 > trading. Real money, its amount and switching an account to live are always Jeff's decision (CLAUDE.md §3/§4).
 > This file adds the *decision rule* on top of [GO_LIVE.md](GO_LIVE.md) (gates, keys, caps, kill switch, first 30
-> days), which it does not repeat. Code: `src/alpha_bot/ops/golive_plan.py`; journal entry D7.
+> days), which it does not repeat. Code: `src/alpha_bot/ops/golive_plan.py`; journal entry D7 (its bar
+> for "beats SPY" tightened 2026-12-29, also before any verdict; that only removes proposals).
 
 ## For Jeff, in plain English
 
 - In May 2027 the paper exam grades three books. This plan says, in advance, what we do with each possible result,
   so nobody picks after seeing the numbers.
 - **The default for real money is plain S&P 500 (SPY).** A book replaces it only if it passed the exam **and**
-  made more money than SPY on paper, after costs, without falling further than SPY did.
+  was ahead of SPY on paper, after costs, by more than luck explains (5 points over six months, more for a jumpier
+  book), without falling further than SPY did. A book with no edge is ahead at all about half the time, by that
+  much a few times in 100.
 - **Only one book goes live**, with **$1,000** in your IRA. More money is added in steps, each step only after the
   live account has tracked its model for months (time and tracking, never a good month).
 - **No leverage** until an unleveraged book has beaten SPY with real money for a year.
@@ -26,10 +29,10 @@ Per candidate (b1 = slot1 B1, core = slot8 R4-1, growth = slot5 R7-1; control = 
   prereg §8). PASS / FAIL; nothing logged = PENDING (too early, the B1 rebalance extension to ≤ session 252, or a
   control-void suspension, §8.4); a spec change = ENDED (§9, same as FAIL).
 - **Beats SPY** (Goals 1; Decisions 2026-11-17): exam-window *strategy return after live fees − SPY total return*
-  > 0 (the evaluator's `reported_vs_spy`, prereg §7: reported, never an exam criterion) **and** the book's max
-  drawdown ≥ slot9's over the same days (no deeper fall; a tie is allowed). Paper equity of both slots from the
-  paper-reports execute reports.
-- **12-month review** (§10, session 252, 2027-11-03): one pre-set second look for a book that passed but trailed.
+  (the evaluator's `reported_vs_spy`, prereg §7: never an exam criterion) > `required_lead` = max(1.25 × the
+  book's tracking error vs slot9 × √(n/252), 5 pp × √(max(n, 126)/126)) over its n daily returns, **and** its max
+  drawdown ≥ slot9's over the same days (a tie is allowed). Paper equity of both slots from the execute reports.
+- **12-month review** (§10, session 252, 2027-11-03): one pre-set second look, same bar (7.1 pp at 252 sessions).
 
 `PYTHONPATH=src .venv/bin/python scripts/go_live_status.py --plan` prints the row and action;
 `--plan --propose <b1|core|growth|spy> --amount N` exits 2 (REFUSED) unless the table allows exactly that.
@@ -37,8 +40,8 @@ Per candidate (b1 = slot1 B1, core = slot8 R4-1, growth = slot5 R7-1; control = 
 ## 2. The decision table
 
 Each book gets one class: **qualifies** (PASS and beats SPY), **trails** (PASS, does not beat SPY), **fail**
-(FAIL, ENDED, or a failed 12-month review), **pending**, or **unscored** (PASS but a figure is missing; fix the data,
-never guess). The table walks the unlevered books in a fixed order, **b1 then core**. B1 is first because it is one
+(FAIL, ENDED, or a failed 12-month review), **pending**, or **unscored** (PASS, ahead, but a figure is missing; fix the
+data, never guess). The table walks the unlevered books in a fixed order, **b1 then core**. B1 is first because it is one
 fund plus cash, so it tracks its model at $1,000 (the core skips trades under the $25 minimum) and has the largest
 capacity. Growth is never the first book (§4).
 
@@ -131,7 +134,7 @@ says yes in chat, Claude records his words. A loss alone is never a trigger (GO_
 
 ### Small-account check (T4g; 2026-12-27, numbers: GO_LIVE Part H)
 
-G5 AND the fidelity check on the book's paper record (`golive_plan.start_check`), both re-run 2026-12-28 with the live engine's own settings (`live_rebalance_config` / `live_postopen_config`, imported). Core, fractional legs: G5 PASS at $500 (drag +24.7 at its 25 limit, TE 17.6), $750 (+20.3 / 17.5), $1,000 (+18.0 / 17.5); fidelity PASS at all three. So core passes T4g at $500, $750 and $1,000 (whole shares: fail). Earlier G5 rows used paper settings.
+G5 AND the fidelity check on the book's paper record (`golive_plan.start_check`), both re-run 2026-12-28 with the live engine's own settings (`live_rebalance_config` / `live_postopen_config`, imported). Core, fractional legs: G5 PASS at $500 (drag +24.7 at its 25 limit, TE 17.6), $750 (+20.3 / 17.5), $1,000 (+18.0 / 17.5); fidelity PASS at all three. So core passes T4g at $500, $750 and $1,000 (whole shares: fail).
 
 ## 8. Monthly "GitHub off" rehearsal (lesson L5)
 
@@ -140,16 +143,12 @@ day with GitHub switched off:
 
     PYTHONPATH=src .venv/bin/python scripts/resilience_drill.py
 
-PASS / FAIL per item, exit 1 on any FAIL; read-only (never trades, commits or pushes): no DISABLE file; every
-`ops/launchd/` agent loaded (`launchctl list`); launchd's interpreter ≥ 3.11, importing the code clone, xdist
-present; the whole self-test within half its 15-minute limit; the calendar cache fresh (≤ 7 days) and covering the
-next session; the fallback's plan of every phase for the last session (every required job has its record; the
-fail-soft archives don't count) and for the next one (every job would run, no slot without keys);
-`fallback status --phase P --as-of` exit 0 per phase; `gh auth status`; `git push --dry-run` on paper-reports.
+PASS / FAIL per item, exit 1 on any FAIL; read-only (never trades, commits or pushes). Items (the judges in
+`ops/drill.py`): DISABLE file, launchd agents and interpreter, self-test time, calendar cache, the fallback's plan
+of every phase for the last and next session, `fallback status` per phase, `gh auth`, `git push --dry-run`.
 `--engines` adds `run --dry-run --as-of` per phase (engines read the paper broker, never order). `--offline --quick`
 is the no-network form (network items SKIP).
 
 **Weekly review instruction:** on the first weekend of each month, run the full form with `--engines` on the Mac,
 paste the PASS/FAIL table into the review, and open a fix (Known Bugs) for every FAIL before the next session.
-Two FAILs of the same item in a row: a decision-journal entry and a lesson. Routine prompts are unchanged; the
-review reads this section.
+Two FAILs of the same item in a row: a decision-journal entry and a lesson.

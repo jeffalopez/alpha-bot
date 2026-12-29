@@ -74,7 +74,8 @@ def test_start_check_combines_g5_and_fidelity(g5, fid, want):
 
 
 def test_t4g_when_the_fidelity_check_fails():
-    ev = {"b1": GP.Evidence("b1", GP.FAIL), "core": GP.Evidence("core", GP.PASS, 0.02, -0.05, -0.08)}
+    ev = {"b1": GP.Evidence("b1", GP.FAIL),
+          "core": GP.Evidence("core", GP.PASS, 0.10, -0.05, -0.08, te=0.05, sessions=126)}
     p = GP.decide(ev, GP.EARLIEST_VERDICT, {"core": GP.start_check(True, False)})
     assert (p.row, p.book) == ("T4g", "spy") and "fidelity" in p.reason
 

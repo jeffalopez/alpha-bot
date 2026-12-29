@@ -11,7 +11,8 @@ G9 only looks for Jeff's dated approval line in ISSUES.md. Logic: ``src/alpha_bo
 
 ``--plan`` prints instead the docs/GO_LIVE_PLAN.md decision-table action (``src/alpha_bot/ops/golive_plan.py``) from
 the forward exam's logged single-shot records (``reports/forward_exam/``) and the paper equity of each candidate vs
-the slot9 SPY control. ``--plan --propose BOOK --amount N`` exits 2 (REFUSED) unless the table allows exactly that.
+the slot9 SPY control (drawdowns, and the tracking error the "lead larger than luck" bar scales with).
+``--plan --propose BOOK --amount N`` exits 2 (REFUSED) unless the table allows exactly that.
 ``--plan --write-evidence`` also writes that evidence to ``reports/golive/plan_evidence.json``, which the live lock L5
 (execution/live_locks.py) re-runs the table on; otherwise ``--plan`` writes nothing.
 """
@@ -19,7 +20,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import shutil
+import statistics
 import sys
 from datetime import date
 from pathlib import Path
@@ -100,16 +103,21 @@ def _vs_spy(rec: dict | None, out_dir: Path) -> float | None:
         return None
 
 
-def _dd_pair(src: golive.Source, cfg: dict, cand: str, rec: dict | None) -> tuple[float | None, float | None]:
-    """Max drawdown of the candidate and of slot9 over the record's window, on the days both have equity."""
+def _window(src: golive.Source, cfg: dict, cand: str, rec: dict | None
+            ) -> tuple[float | None, float | None, float | None, int | None]:
+    """Over the record's window, on the days both have equity: max drawdown of the candidate and of slot9, and the
+    annualized tracking error of the candidate's daily returns vs slot9's with the number of returns behind it."""
     if not rec:
-        return None, None
+        return None, None, None, None
     b = GP.BOOKS[cand]
     lo, hi = str(rec["day0"]), str(rec["session_date"])
     me = _equity(src, b["slot"], b["strategy"], lo, hi, cfg)
     sp = _equity(src, GP.SPY["slot"], GP.SPY["strategy"], lo, hi, cfg)
     days = sorted(set(me) & set(sp))
-    return GP.max_drawdown([me[d] for d in days]), GP.max_drawdown([sp[d] for d in days])
+    act = [me[d1] / me[d0] - sp[d1] / sp[d0] for d0, d1 in zip(days, days[1:], strict=False)]
+    te = statistics.stdev(act) * math.sqrt(252) if len(act) >= 2 else None
+    return (GP.max_drawdown([me[d] for d in days]), GP.max_drawdown([sp[d] for d in days]), te,
+            len(act) if act else None)
 
 
 def g5_at_start(repo: Path, src: golive.Source) -> dict[str, bool | None]:
@@ -167,10 +175,11 @@ def gather_evidence(repo: Path, src: golive.Source) -> dict[str, GP.Evidence]:
         verdict = v["result"] if v else GP.PENDING
         if slots is not None and verdict == GP.PENDING and FX.spec_check(cand, slots.get(GP.BOOKS[cand]["slot"])):
             verdict = GP.ENDED
-        dd, cdd = _dd_pair(src, cfg, cand, v)
-        r12dd = _dd_pair(src, cfg, cand, r12)
+        dd, cdd, te, n = _window(src, cfg, cand, v)
+        r12dd, r12cdd, r12te, r12n = _window(src, cfg, cand, r12)
         ev[cand] = GP.Evidence(cand, verdict, _vs_spy(v, out_dir), dd, cdd, r12["result"] if r12 else None,
-                               _vs_spy(r12, out_dir), None if None in r12dd else r12dd[0] >= r12dd[1])
+                               _vs_spy(r12, out_dir), None if None in (r12dd, r12cdd) else r12dd >= r12cdd,
+                               te=te, sessions=n, review12_te=r12te, review12_sessions=r12n)
     return ev
 
 

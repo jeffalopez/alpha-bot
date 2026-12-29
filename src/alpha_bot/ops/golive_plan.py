@@ -14,9 +14,17 @@ Inputs per candidate (`Evidence`):
 - ``excess``: exam-window strategy return after live fees − SPY total return (the evaluator's ``reported_vs_spy``).
 - ``max_dd`` / ``control_max_dd``: the candidate's and slot9's max drawdown over the same window (negative numbers).
 - ``review12``: the §10 12-month review result, ``review12_excess`` / ``review12_dd_ok`` its own window's figures.
+- ``te`` / ``sessions`` (``review12_te`` / ``review12_sessions``): the annualized tracking error of the book's daily
+  returns vs slot9's over that window, and how many daily returns it rests on.
+
+"Beats SPY" means a lead larger than luck (revision of D7, 2026-12-29, before any verdict): being ahead by any margin
+over 6 or 12 months would propose a book with no edge at all about half the time by May and 60-75% by November
+(simulated). The lead must clear `required_lead` (a 1.25 sigma lead over the book's own tracking error and at least
+5 pp per 126 sessions); a book with no edge clears it a few % of the time. This only ever removes proposals.
 """
 from __future__ import annotations
 
+import math
 from dataclasses import asdict, dataclass, field
 from datetime import date
 from typing import Any
@@ -24,6 +32,16 @@ from typing import Any
 EARLIEST_VERDICT = date(2027, 5, 6)      # research/prereg/forward_exam_2026-11.md §8.2
 START_CAPITAL = 1_000.0                  # Jeff, Decisions 2026-11-19 (1): first live size $1,000, IRA
 GROWTH_CAP_MAX = 25_000.0                # = execution/live_locks.GROWTH_CAP_MAX (GO_LIVE Part B)
+
+# "Beats SPY" needs a lead larger than luck (D7 revision, 2026-12-29, written before any verdict; it only removes
+# proposals). Lead after live fees > max(LEAD_Z x tracking error x sqrt(n/252), LEAD_MIN x sqrt(max(n,126)/126)):
+# 5.0 pp at the 126-session verdict, 7.1 pp at the 252-session review, more for a noisier book. In a joint 126-day
+# block bootstrap of the books' own 1993-2022 returns, a book with no edge (same expected money as SPY) is then
+# proposed 2-4% of the time by November 2027 (any lead > 0: 46-67% by May, 59-75% by November).
+LEAD_Z = 1.25
+LEAD_MIN = 0.05                          # per 126 sessions
+LEAD_MIN_SESSIONS = 126                  # the margin never shrinks below the verdict window's (prereg §8.1)
+MIN_TE_RETURNS = 20                      # fewer daily returns: the tracking error is unknown (never a pass)
 
 PASS, FAIL, PENDING, ENDED = "PASS", "FAIL", "PENDING", "ENDED"
 VERDICTS = (PASS, FAIL, PENDING, ENDED)
@@ -81,6 +99,10 @@ class Evidence:
     review12: str | None = None
     review12_excess: float | None = None
     review12_dd_ok: bool | None = None
+    te: float | None = None              # annualized tracking error vs slot9 over the verdict window
+    sessions: int | None = None          # daily returns behind `te`
+    review12_te: float | None = None
+    review12_sessions: int | None = None
 
     def __post_init__(self) -> None:
         if self.cand not in BOOKS:
@@ -105,12 +127,25 @@ class Plan:
         return asdict(self)
 
 
-def beats_spy(excess: float | None, dd: float | None, control_dd: float | None) -> bool | None:
-    """Jeff's bar (Goals 1, Decisions 2026-11-17): more money than SPY after costs AND a fall no deeper than SPY's.
-    Strict on return (> 0), ties on drawdown allowed. None when any figure is missing (never a pass)."""
+def required_lead(te: float | None, sessions: int | None) -> float | None:
+    """The lead over SPY (after live fees, over the window) that counts as more than luck; None if unknown."""
+    if te is None or sessions is None or sessions < MIN_TE_RETURNS or not math.isfinite(te) or te < 0:
+        return None
+    return max(LEAD_Z * te * math.sqrt(sessions / 252),
+               LEAD_MIN * math.sqrt(max(sessions, LEAD_MIN_SESSIONS) / LEAD_MIN_SESSIONS))
+
+
+def beats_spy(excess: float | None, dd: float | None, control_dd: float | None, te: float | None = None,
+              sessions: int | None = None) -> bool | None:
+    """Jeff's bar (Goals 1, Decisions 2026-11-17): more money than SPY after costs AND a fall no deeper than SPY's,
+    where "more" is a lead larger than luck (`required_lead`, D7 revision). Ties on drawdown allowed. None when a
+    figure it needs is missing (never a pass); a book that trails or fell deeper is False whatever its noise."""
     if excess is None or dd is None or control_dd is None:
         return None
-    return excess > 0.0 and dd >= control_dd          # drawdowns are ≤ 0: a deeper fall is more negative
+    if not (excess > 0.0 and dd >= control_dd):       # drawdowns are ≤ 0: a deeper fall is more negative
+        return False
+    need = required_lead(te, sessions)
+    return None if need is None else excess > need
 
 
 def classify(e: Evidence) -> str:
@@ -119,14 +154,17 @@ def classify(e: Evidence) -> str:
         return "fail"
     if e.verdict == PENDING:
         return "pending"
-    b = beats_spy(e.excess, e.max_dd, e.control_max_dd)
+    b = beats_spy(e.excess, e.max_dd, e.control_max_dd, e.te, e.sessions)
     if b is None:
         return "unscored"
     if b:
         return "qualifies"
-    # PASS but trailing SPY at the verdict: one pre-set second look, the §10 12-month review (sessions 1-252)
-    if e.review12 == PASS and e.review12_excess is not None and e.review12_dd_ok is not None:
-        return "qualifies_review12" if (e.review12_excess > 0.0 and e.review12_dd_ok) else "trails"
+    # PASS but not ahead by more than luck at the verdict: one pre-set second look, the §10 12-month review (sessions
+    # 1-252), with the same bar on its own window (a missing figure there stays "trails", never a pass)
+    need = required_lead(e.review12_te, e.review12_sessions)
+    if (e.review12 == PASS and e.review12_excess is not None and e.review12_dd_ok is not None
+            and need is not None):
+        return "qualifies_review12" if (e.review12_excess > need and e.review12_dd_ok) else "trails"
     return "trails"
 
 
@@ -169,7 +207,8 @@ def decide(evidence: dict[str, Evidence], today: date, g5_at_start: dict[str, bo
     for c in ORDER:
         k = classes[c]
         if k in ("pending", "unscored"):
-            what = "no verdict logged yet" if k == "pending" else "PASS, but the vs-SPY figures are missing"
+            what = ("no verdict logged yet" if k == "pending" else
+                    "PASS, but the vs-SPY figures (lead, fall or tracking error) are missing")
             return Plan(WAIT, None, None, "T1", f"{BOOKS[c]['label']}: {what}; it ranks ahead, so no book is "
                         "chosen until it is final. Real money, if Jeff funds it meanwhile, holds plain SPY",
                         classes, growth)
@@ -185,13 +224,18 @@ def decide(evidence: dict[str, Evidence], today: date, g5_at_start: dict[str, bo
                             "amount that passes both (scripts/scaling_playbook.py, "
                             "scripts/small_account_fidelity.py)", classes, growth,
                             live_config("spy", START_CAPITAL), _jeff(SPY["label"], START_CAPITAL))
+            e = evidence[c]
+            lead, need = ((e.review12_excess, required_lead(e.review12_te, e.review12_sessions))
+                          if k == "qualifies_review12" else (e.excess, required_lead(e.te, e.sessions)))
             return Plan(GO_BOOK, c, START_CAPITAL, row,
-                        f"{BOOKS[c]['label']} passed the exam and beat SPY after costs with no deeper fall"
+                        f"{BOOKS[c]['label']} passed the exam and beat SPY after costs by more than luck "
+                        f"({lead:+.1%} vs {need:.1%} needed) with no deeper fall"
                         + (" (at its 12-month review)" if k == "qualifies_review12" else "")
                         + "; every book ranked ahead is final and did not",
                         classes, growth, live_config(c, START_CAPITAL), _jeff(BOOKS[c]["label"], START_CAPITAL))
     return Plan(SPY_DEFAULT, "spy", START_CAPITAL, "T4",
-                "no unlevered book passed the exam AND beat SPY with no deeper fall: real money holds plain SPY "
+                "no unlevered book passed the exam AND beat SPY by more than luck with no deeper fall: real "
+                "money holds plain SPY "
                 "(the default until a book proves it)", classes, growth, live_config("spy", START_CAPITAL),
                 _jeff(SPY["label"], START_CAPITAL))
 

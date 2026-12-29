@@ -103,7 +103,7 @@ def test_play_money_block_is_validated(pm, strategy, cap, why):
 
 
 def _won(c):
-    return {"verdict": "PASS", "excess": 0.02, "max_dd": -0.05, "control_max_dd": -0.08}
+    return {"verdict": "PASS", "excess": 0.10, "max_dd": -0.05, "control_max_dd": -0.08, "te": 0.05, "sessions": 126}
 
 
 def test_after_the_verdict_the_table_allows_exactly_its_book_and_amount(tmp_path):
@@ -131,7 +131,7 @@ def test_no_evidence_after_the_date_means_wait_spy_only_and_bad_evidence_refuses
 
 
 def test_evidence_record_roundtrip():
-    ev = {"core": GP.Evidence("core", GP.PASS, 0.01, -0.1, -0.2)}
+    ev = {"core": GP.Evidence("core", GP.PASS, 0.01, -0.1, -0.2, te=0.04, sessions=126)}
     rec = GP.evidence_record(ev, {"core": True, "b1": None}, "2027-05-06")
     back, g5 = GP.evidence_from_record(json.loads(json.dumps(rec)))
     assert back == ev and g5 == {"core": True, "b1": None}
