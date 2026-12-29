@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-12-28T08:08:50-05:00",
+ "generated_at": "2026-12-29T08:09:00-05:00",
  "kind": "strategy",
- "last_decision_date": "2026-12-24",
+ "last_decision_date": "2026-12-28",
  "last_target": {
   "decision_date": "2026-11-30",
   "fill_date": "2026-12-01",
@@ -109,34 +109,34 @@
   }
  },
  "metrics": {
-  "after_tax_return": -0.01699696088669994,
-  "after_tax_vs_spy": -0.006756459598964018,
-  "days": 38,
-  "equity": 97128.89174211152,
-  "excess_vs_spy": -0.011412938511763282,
+  "after_tax_return": -0.01820520438699047,
+  "after_tax_vs_spy": -0.006667939697507487,
+  "days": 39,
+  "equity": 96924.79655625159,
+  "excess_vs_spy": -0.011263411651195265,
   "first": "2026-10-30",
-  "last": "2026-12-24",
+  "last": "2026-12-28",
   "max_drawdown": -0.11094378438442143,
-  "return": -0.028711082578884772,
-  "sharpe": -0.4936581454287217,
-  "spy_after_tax_return": -0.010240501287735923,
+  "return": -0.030752034437484088,
+  "sharpe": -0.5330478656967556,
+  "spy_after_tax_return": -0.011537264689482983,
   "spy_max_drawdown": -0.10203841323006069,
-  "spy_return": -0.01729814406712149,
+  "spy_return": -0.019488622786288823,
   "tax": {
-   "due": -1171.41,
+   "due": -1254.68,
    "method": "FIFO",
    "realized_lt": 0.0,
    "realized_st": 115.22,
    "sales": 8,
-   "unrealized": -2986.33,
+   "unrealized": -3190.43,
    "wash_disallowed": 0.0
   },
-  "vol_annualized": 0.3015156309382177
+  "vol_annualized": 0.2975466489922459
  },
  "name": "ai_tilt_top100",
  "start": "2026-10-30",
  "strategy": "ai_tilt_top100",
- "through": "2026-12-24",
+ "through": "2026-12-28",
  "trades": 2,
  "waiting": null
 }

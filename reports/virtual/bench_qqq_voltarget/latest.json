@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-12-28T08:09:02-05:00",
+ "generated_at": "2026-12-29T08:09:12-05:00",
  "kind": "strategy",
- "last_decision_date": "2026-12-24",
+ "last_decision_date": "2026-12-28",
  "last_target": {
   "decision_date": "2026-12-22",
   "fill_date": "2026-12-23",
@@ -11,34 +11,34 @@
   }
  },
  "metrics": {
-  "after_tax_return": 0.008200731739322144,
-  "after_tax_vs_spy": 0.00034834857070709796,
-  "days": 18,
-  "equity": 101385.25873975035,
-  "excess_vs_spy": 0.0005884266397078175,
+  "after_tax_return": 0.0072642211918212945,
+  "after_tax_vs_spy": 0.0007489311324131104,
+  "days": 19,
+  "equity": 101227.06439051034,
+  "excess_vs_spy": 0.0012650863723193684,
   "first": "2026-11-30",
-  "last": "2026-12-24",
+  "last": "2026-12-28",
   "max_drawdown": -0.026512470981962966,
-  "return": 0.013852587397503502,
+  "return": 0.012270643905103462,
   "sharpe": null,
-  "spy_after_tax_return": 0.007852383168615047,
+  "spy_after_tax_return": 0.006515290059408184,
   "spy_max_drawdown": -0.06847362849154415,
-  "spy_return": 0.013264160757795684,
+  "spy_return": 0.011005557532784094,
   "tax": {
-   "due": 565.19,
+   "due": 500.64,
    "method": "FIFO",
    "realized_lt": 0.0,
    "realized_st": 16.53,
    "sales": 1,
-   "unrealized": 1368.73,
+   "unrealized": 1210.53,
    "wash_disallowed": 0.0
   },
-  "vol_annualized": 0.11406391180322774
+  "vol_annualized": 0.1111798860255552
  },
  "name": "bench_qqq_voltarget",
  "start": "2026-11-30",
  "strategy": "qqq_voltarget",
- "through": "2026-12-24",
+ "through": "2026-12-28",
  "trades": 2,
  "waiting": null
 }
