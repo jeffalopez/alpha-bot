@@ -87,7 +87,7 @@ Development lands on `main`, but trading never runs a change the moment it is me
 `release.yml` run lints, tests and dry-runs every account, lab, virtual test and the monitor; only if **all** pass
 does it move the `last-green` tag. Every trading run (and the Mac backup) uses the `last-green` commit, with packages
 from hash-locked `requirements*.txt`. Roll back with `bash scripts/rollback_release.sh <sha>` (refuses commits without
-a green record); `RELEASE_FREEZE=1` (repo variable) holds promotion; an urgent release: `gh workflow run release.yml`.
+a green record; it stays until `gh workflow run release.yml -f force=true`); `RELEASE_FREEZE=1` (repo variable) holds promotion; an urgent release: `gh workflow run release.yml`.
 Residual risk: GitHub always runs `main`'s workflow files, so those are kept thin. Details:
 [`ARCHITECTURE.md`](./ARCHITECTURE.md) → Verified release.
 

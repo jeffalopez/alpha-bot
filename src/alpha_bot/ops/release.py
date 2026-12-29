@@ -146,7 +146,7 @@ def choose(refs: dict[str, str] | None, requested: str | None = None, now: datet
     if out["source"] == "last-green" and (tag_subject or "").startswith("rollback:"):
         out["alerts"].append(_alert("release_hold", f"rollback hold: {tag_subject.strip()[:200]}. Nothing is "
                                     "promoted until a fix is on main and release.yml is dispatched "
-                                    "(gh workflow run release.yml)"))
+                                    "(gh workflow run release.yml -f force=true)"))
     rec = out["record"]
     if rec:
         age = (now - datetime.fromisoformat(rec["at"])).total_seconds() / 86400

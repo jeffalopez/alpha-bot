@@ -36,7 +36,7 @@
 # The pre-market run and a dispatch also skip (1 billed minute) when main differs from last-green only in
 # documentation (root *.md, docs/, research/{topics,archive,prereg,audit}/, research/*.md): the code, config, scripts
 # and tests that trade are byte-identical, so there is nothing to verify (score-only: validated + promoted, below).
-# A dispatch with force=true always verifies (2026-11-18; before, every dispatch did).
+# A dispatch with force=true always verifies (2026-11-18; before, every dispatch did), and only it ends a rollback hold.
 name: release
 
 on:
@@ -48,7 +48,7 @@ on:
   workflow_dispatch:
     inputs:
       force:
-        description: "Verify even when main differs from last-green only in docs / score files"
+        description: "Verify even when main differs from last-green only in docs / score files; ends a rollback hold"
         type: boolean
         default: false
 
@@ -113,13 +113,15 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
 
       # main HEAD already is the release (re-run), or was rolled back from, or a rollback hold is on (only a
-      # workflow_dispatch resumes; scripts/promote_release.sh enforces it too), or (pre-market run or dispatch) it differs
+      # force=true dispatch resumes; scripts/promote_release.sh enforces it too), or (pre-market run or dispatch) it differs
       # from last-green only in documentation (DOCS_ONLY; the code that trades is identical): nothing to verify.
       # The docs/score shortcuts also apply to a dispatch since 2026-11-18 (force=true verifies anyway).
       - name: Already released?
         id: fresh
         env:
           EVENT: ${{ github.event_name }}
+          # a rollback hold ends only on force=true: the nightly cloud dispatcher also sends plain dispatches
+          RESUME: ${{ github.event_name == 'workflow_dispatch' && inputs.force }}
           # docs-only / score-only shortcuts: the pre-market run and a dispatch without force=true (never a push)
           SHORTCUT: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.force) }}
           DOCS_ONLY: '^([^/]+\.md|docs/.*|research/(topics|archive|prereg|audit)/.*|research/[^/]+\.md)$'
@@ -136,9 +138,9 @@ jobs:
             echo "new=false" >> "$GITHUB_OUTPUT"; echo "$GITHUB_SHA already is last-green: nothing to verify"
           elif printf '%s\n' "$RECORDED" | grep -qx "$GITHUB_SHA"; then
             echo "new=false" >> "$GITHUB_OUTPUT"; echo "::notice::$GITHUB_SHA has a green record (rolled back from): not re-verified"
-          elif [ "${SUBJECT#rollback:}" != "$SUBJECT" ] && [ "$EVENT" != "workflow_dispatch" ]; then
+          elif [ "${SUBJECT#rollback:}" != "$SUBJECT" ] && [ "${RESUME:-}" != "true" ]; then
             echo "new=false" >> "$GITHUB_OUTPUT"
-            echo "::warning title=Rollback hold::$SUBJECT. Not verified on a $EVENT run; resume with: gh workflow run release.yml"
+            echo "::warning title=Rollback hold::$SUBJECT. Not verified on this $EVENT run; resume with: gh workflow run release.yml -f force=true"
           elif [ "$SHORTCUT" = "true" ] && [ -n "$HAVE_TAG" ] \
               && CHANGED=$(git diff --name-only refs/tags/last-green HEAD 2>/dev/null) \
               && ! printf '%s\n' "$CHANGED" | grep -v '^$' | grep -Eqv "$DOCS_ONLY"; then
@@ -618,7 +620,7 @@ jobs:
       cancel-in-progress: false
     env:
       RELEASE_FREEZE: ${{ vars.RELEASE_FREEZE }}
-      RELEASE_EVENT: ${{ github.event_name }}
+      RELEASE_RESUME: ${{ github.event_name == 'workflow_dispatch' && inputs.force }}
       SHA: ${{ github.sha }}
       RUN_ID: ${{ github.run_id }}
     steps:
@@ -643,7 +645,7 @@ jobs:
       cancel-in-progress: false
     env:
       RELEASE_FREEZE: ${{ vars.RELEASE_FREEZE }}
-      RELEASE_EVENT: ${{ github.event_name }}   # rollback hold: only a workflow_dispatch moves the tag on
+      RELEASE_RESUME: ${{ github.event_name == 'workflow_dispatch' && inputs.force }}   # rollback hold: only force=true ends it
       SHA: ${{ github.sha }}
       RUN_ID: ${{ github.run_id }}
     steps:

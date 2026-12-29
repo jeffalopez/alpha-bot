@@ -104,7 +104,8 @@ def test_rollback_hold_is_a_log_alert_from_the_tag_annotation():
     r = refs(sha("a"), sha("b"), [(NOW - timedelta(days=2), 1, sha("a")), (NOW - timedelta(days=1), 2, sha("b"))])
     c = R.choose(r, now=NOW, tag_subject=f"rollback: last-green -> {sha('a')} (record x; was {sha('b')})")
     assert c["sha"] == sha("a") and [a["id"] for a in c["alerts"]] == ["release_hold"]
-    assert "gh workflow run release.yml" in c["alerts"][0]["detail"] and c["tag_subject"].startswith("rollback:")
+    assert "gh workflow run release.yml -f force=true" in c["alerts"][0]["detail"]
+    assert c["tag_subject"].startswith("rollback:")
     for subj in ("repromote: last-green -> x", "release run 7", None):
         assert R.choose(r, now=NOW, tag_subject=subj)["alerts"] == [], subj
     # the hold is about the tag: a job that had to fall back to the newest record reports that instead
@@ -262,7 +263,7 @@ def test_rollback_drill_bad_code_never_reaches_trading_and_manual_rollback(origi
     assert script(ROLLBACK, ops).returncode == 2                             # usage
 
 
-def test_after_a_rollback_only_a_dispatch_moves_the_tag_forward_again(origin):
+def test_after_a_rollback_only_a_forced_dispatch_moves_the_tag_forward_again(origin):
     """Review 2026-11-02: a rollback must survive the next unrelated green commit (e.g. a docs push by a cloud
     routine), which would otherwise re-promote the very code that was rolled back from."""
     good = commit(origin, "v1 good")
@@ -272,12 +273,13 @@ def test_after_a_rollback_only_a_dispatch_moves_the_tag_forward_again(origin):
     ops = runner_clone(origin, "ops")
     assert script(ROLLBACK, ops, good).returncode == 0
     docs = commit(origin, "v3 docs only (still contains v2)")
-    for i, event in enumerate(("schedule", "push", "")):
-        r = promote(origin, docs, 10 + i, RELEASE_EVENT=event)
+    # a plain dispatch (the nightly cloud dispatcher's) is "false" too: it used to end the hold by itself
+    for i, resume in enumerate(("false", "", "workflow_dispatch")):
+        r = promote(origin, docs, 10 + i, RELEASE_RESUME=resume, RELEASE_EVENT="workflow_dispatch")
         assert r.returncode == 0 and "rollback hold" in r.stdout.lower(), r.stdout + r.stderr
         assert remote_tags(origin)[R.TAG_REF] == good and trading_pick(origin)["sha"] == good
     assert len(R.records(remote_tags(origin))) == 2                          # held: no record either
-    r = promote(origin, docs, 20, RELEASE_EVENT="workflow_dispatch")         # a deliberate resume
+    r = promote(origin, docs, 20, RELEASE_RESUME="true")         # a deliberate resume
     assert r.returncode == 0, r.stderr
     assert trading_pick(origin)["sha"] == docs
     nxt = commit(origin, "v4")                                               # normal promotion again
@@ -287,17 +289,18 @@ def test_after_a_rollback_only_a_dispatch_moves_the_tag_forward_again(origin):
 
 def test_already_released_step_drill(origin):
     """Runs release.yml's own `Already released?` shell against a local remote: new / already / rolled back from /
-    rollback hold (skipped unless dispatched)."""
+    rollback hold (skipped unless dispatched with force=true)."""
     step = next(s for s in _wf("release.yml")["jobs"]["tests"]["steps"] if s.get("id") == "fresh")
 
-    def fresh(head: str, event: str) -> str:
+    def fresh(head: str, event: str, resume: str = "false") -> str:
         d = origin.tmp / "fresh"
         if not d.exists():
             runner_clone(origin, "fresh")
         out = origin.tmp / "gh_output"
         out.write_text("")
         p = subprocess.run(["bash", "-e", "-c", step["run"]], cwd=d, capture_output=True, text=True, timeout=60,
-                           env={**GIT_ENV, "GITHUB_SHA": head, "GITHUB_OUTPUT": str(out), "EVENT": event})
+                           env={**GIT_ENV, "GITHUB_SHA": head, "GITHUB_OUTPUT": str(out), "EVENT": event,
+                                "RESUME": resume})
         assert p.returncode == 0, p.stderr
         return out.read_text().strip()
 
@@ -312,7 +315,8 @@ def test_already_released_step_drill(origin):
     assert fresh(b, "workflow_dispatch") == "new=false"                      # rolled back from
     c = commit(origin, "v3")
     assert fresh(c, "schedule") == "new=false" and fresh(c, "push") == "new=false"   # rollback hold
-    assert fresh(c, "workflow_dispatch") == "new=true"
+    assert fresh(c, "workflow_dispatch") == "new=false"                      # the nightly dispatcher's: still held
+    assert fresh(c, "workflow_dispatch", "true") == "new=true"               # force=true: the deliberate resume
 
 
 def test_docs_only_shortcut_drill_dispatch_and_force(origin):
@@ -562,13 +566,15 @@ def test_tag_moves_only_after_every_check_passed():
     assert p["steps"][0]["with"]["fetch-depth"] == 0
     assert p["concurrency"]["cancel-in-progress"] is False
     assert "RELEASE_FREEZE" in p["env"]
-    assert p["env"]["RELEASE_EVENT"] == "${{ github.event_name }}"          # rollback hold: only a dispatch resumes
+    assert p["env"]["RELEASE_RESUME"] == (                                   # rollback hold: only force=true ends it
+        "${{ github.event_name == 'workflow_dispatch' && inputs.force }}")
 
 
 def test_rollback_hold_is_checked_before_paying_for_a_verification():
     steps = _wf("release.yml")["jobs"]["tests"]["steps"]
     fresh = next(s for s in steps if s.get("id") == "fresh")
-    assert "rollback:" in fresh["run"] and "workflow_dispatch" in fresh["run"]
+    assert "rollback:" in fresh["run"] and '"${RESUME:-}" != "true"' in fresh["run"]
+    assert fresh["env"]["RESUME"] == "${{ github.event_name == 'workflow_dispatch' && inputs.force }}"
     assert fresh["env"]["EVENT"] == "${{ github.event_name }}"
 
 
@@ -704,7 +710,8 @@ def test_pre_market_run_promotes_a_score_only_change_after_validation():
     assert any("scripts/promote_release.sh" in r for r in runs)
     assert not any("pip install" in r or "python" in r for r in runs)
     assert p["concurrency"] == {"group": "release-promote", "cancel-in-progress": False}
-    assert "RELEASE_FREEZE" in p["env"] and p["env"]["RELEASE_EVENT"] == "${{ github.event_name }}"
+    assert "RELEASE_FREEZE" in p["env"] and p["env"]["RELEASE_RESUME"] == (
+        "${{ github.event_name == 'workflow_dispatch' && inputs.force }}")
 
 
 def test_release_module_is_stdlib_only():
@@ -809,3 +816,13 @@ def test_a_failed_release_run_and_a_rollback_hold_show_the_same_day(tmp_path):
     b = release_block(tmp_path)
     assert [a["id"] for a in b["alerts"]] == ["release_failed", "release_hold"]
     assert b["in_use"] == [sha("a")]
+
+
+def test_the_nightly_dispatcher_never_ends_a_rollback_hold():
+    """It sends release.yml a plain dispatch (no inputs), and only force=true ends a hold (2026-12-29)."""
+    import inspect
+
+    from alpha_bot.ops import cloud_dispatch, fallback
+    assert "(RELEASE_WF, {})" in inspect.getsource(cloud_dispatch.CloudDispatch._release)
+    assert "force" not in {k for _w, i in fallback.dispatch_requests("morning", []) for k in i}
+    assert "RELEASE_EVENT" not in (REPO / ".github/workflows/release.yml").read_text() + PROMOTE.read_text()
