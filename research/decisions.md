@@ -24,6 +24,7 @@ can win by luck. Only a process grade changes how we decide.
 | D5 | 2026-12-20 | When GitHub Actions is blocked, the Mac verifies and promotes releases itself (`scripts/local_release.sh`: same checks, same promote script) and runs the morning from 08:05 ET | wait for the block to end; pay for minutes (Jeff's call, still open) | last-green never lags main by > 1 session during a block; every blocked-day morning run completes before 08:45 ET | 2027-01-15 | | |
 | D6 | 2026-12-20 | `missed_run` is LOG, not HALT_SAFE: a missed day no longer holds the next two sessions | keep the halt (a missing run might mean a broken engine) | After any missed session the next run trades (RESYNC) and reconciles cleanly; no case where a halt would have prevented a bad order (check the monitor records) | 2027-03-01 | | |
 | D7 | 2026-12-22 | Go-live by the pre-written table (docs/GO_LIVE_PLAN.md, `go_live_status.py --plan`): plain SPY is the default; one unlevered book (B1, then core) replaces it only on an exam PASS plus beating SPY after costs with no deeper fall; $1,000 start, ladder by proof, leverage only after an unlevered live win | pick the book after seeing the verdicts; go live on an exam PASS alone; growth first | `--plan` prints the same row from the logged verdicts on every run; no live proposal outside it (`--propose` refuses); expect T4 (SPY) or T1 (wait) more likely than T2 (B1 beat SPY in 13.9% of historical 252-session windows) | 2027-05-20 | | |
+| D7a (revises D7) | 2026-12-29 | "Beats SPY" = a lead larger than luck: exam-window return after live fees − SPY > max(1.25 × tracking error vs slot9 × √(n/252), 5 pp × √(max(n,126)/126)) with no deeper fall; same walk (B1 then core), same 12-month look and bar; plain SPY default; play_money unchanged; only removes proposals | keep any lead > 0 (no-edge book proposed 46–67% by May, 59–75% by Nov); the review's pre-chosen "smoother ride" rule (would propose a trailing book); a fixed 15 pp margin (weaker) | --plan prints T4 or T1 on 2027-05-07 unless a book leads by ≥ 5 pp with no deeper fall; simulated GO_BOOK by Nov: 2.8–3.5% no edge, 5–9% at +2 pp, 16–17% at +4 pp | 2027-05-20 | | |
 
 ## Lessons (from *flawed* process grades)
 
@@ -56,3 +57,7 @@ can win by luck. Only a process grade changes how we decide.
 - **L10 (2026-12-28, own slip):** a test failure that disappears on a re-run is a bug until explained, never "flaky".
   I explained 9 failures by an unrelated edit; the real cause (a process-wide env flag leaking between tests) failed
   the next release. Applied: a conftest guard; when a failure vanishes, find which test ran before it.
+- **L11 (2026-12-29, own slip):** never run `pip install -e` from a worktree: it repoints the shared `.venv` at that
+  copy, and every later test in the main checkout silently imports the worktree's code (stray files, wrong repo root,
+  then "no module" once it was deleted). Trading was unaffected (its jobs set their own PYTHONPATH). Applied: after
+  any install, check `python -c "import alpha_bot;print(alpha_bot.__file__)"` points at the main checkout.

@@ -22,6 +22,12 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 
 ## 📌 Decisions made
 
+- 2026-12-29: **Review proposals merged (after the close)**: go-live rule D7a ("beats SPY" = a lead larger than luck:
+  ≥ ~5 pp at the May verdict with no deeper fall; no-edge proposals ~2% instead of ~50%; plain SPY default), rollback
+  hold until a `force=true` release dispatch, clearer monitor/weekly reports (new `postopen_missed`), the AI fetch fix
+  (live SEC/Fed check passed 07:45 PT), report fixes. Held on branch `hold/after-jan4` until Jan 4 has run: monitor
+  holds, overdraft on a decision morning, same-morning retry (local branch; the doc gate refuses pushing it alone).
+
 - 2026-12-29: **Repo settings (Jeff: "I defer to you on all")**: `main` and `paper-reports` protected against
   force-push and deletion (no PR or status-check requirement: direct and bot pushes unchanged; `last-green` and other
   tags untouched); Actions now require approval for every outside contributor's workflow run.
@@ -157,14 +163,6 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 
 - 2026-12-22: **G5 forward archives run on the Mac** (weekly review 12-20): monitor.yml's archive steps… ([full][d12])
 
-- 2026-12-21: Mac prewarm also starts at 22:05 PT Sun-Thu (01:05 ET, inside the window) besides 00:20 PT: the ([full][d12])
-
-- 2026-12-21: `longhist.Downloader.fred` asks the keyed FRED API first (`riskfree.fetch_fred_api`, key from… ([full][d12])
-
-- 2026-12-20: **Live-path safety fixes (before any go-live).** (1) Kill-switch `flatten` needs only the… ([full][d12])
-
-- 2026-12-20: `monitor/paper_adjust.py` TAF: 2026 rates ($0.000195, cap $9.79) through 2028; $0.000232/$11.61 ([full][d12])
-
 Newest first, one line each; the full text is behind each [full] link. 2026-11-01 decisions: rolled to [Nov 2026][h11] on 2026-11-14.
 
 ## 🙋 Needs Jeff (decisions Claude can't make)
@@ -245,6 +243,11 @@ his terms are recorded in Decisions 2026-11-19 (start $1k, add by proof, leverag
   docs/history; B4 day-0 close may be the peak.
 ### Ops, monitoring and workflows
 
+- [ ] **After 2027-01-04 (review scheduled Jan 5):** merge branch `hold/after-jan4` (monitor holds f75e902c,
+      overdraft 12a42986, same-morning retry 09f72339) after reviewing the Jan 4 session; then the private hardening list.
+- [ ] **Jan 1/Feb 3 exam rulings from the 12-29 review (G list):** dividends paper pays, growth A1/A2, owed split
+      shares, spin-off fix (slots 3/6), DBC/AVUV dividends in checkpoints, datarisk B1 first — write each ruling before
+      results are known.
 - [ ] **From the 2026-12-20 reviews** (post-mortem, order-path bug hunt, attribution; evidence in research/decisions.md
       L3-L6 and the 12-20 Decisions):
   - ~~Buying-power clip leaves cash overnight~~ done 12-20 (settled-account sizing) + 12-22 (top-up pass).
