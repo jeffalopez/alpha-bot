@@ -1304,7 +1304,9 @@ def offline_progress(cand: str, state: dict | None, today: date, restart_after: 
     log = sorted((state or {}).get("equity_log") or {})
     last = date.fromisoformat(log[-1]) if log else d0.date()
     horizon = max(today, d0.date())
-    cal, src = nyse_sessions(d0.date(), horizon.replace(year=horizon.year + 1))
+    # a year ahead; Feb 29 has no twin next year (date.replace raised ValueError on 2028-02-29)
+    cal, src = nyse_sessions(d0.date(), date(horizon.year + 1, horizon.month,
+                                             28 if (horizon.month, horizon.day) == (2, 29) else horizon.day))
     cal = [x for x in cal if x > d0.date()]
     elapsed = sum(1 for x in cal if x <= last)
     decs = sorted((state or {}).get("decisions") or [], key=lambda x: x["fill_date"])

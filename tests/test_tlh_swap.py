@@ -86,6 +86,13 @@ def test_harvests_at_5pct_below_cost_and_never_buys_back_within_31_days():
     cost = {s: next(f["price"] for f in fills if f["side"] == "buy" and f["symbol"] == s) for s in ("SPY", "SCHX")}
     assert t["realized"]["ST"] == pytest.approx(sum(f["qty"] * (f["price"] - cost[f["symbol"]]) for f in sold))
     assert res["metrics"]["after_tax_return"] > res["metrics"]["return"]       # a loss is a tax saving
+    # reported beside it (review 2026-12-29): the same book alone can use $3,000 of a net loss a year, not all of it
+    m = res["metrics"]
+    assert m["tax"]["due"] == pytest.approx(t["tax_due"], abs=0.01)                # frozen convention unchanged
+    assert m["tax"]["due_netted"] == pytest.approx(t["tax_due_netted"], abs=0.01)
+    assert m["tax"]["due"] < m["tax"]["due_netted"] < 0                             # smaller credit, still a credit
+    assert m["return"] < m["after_tax_return_netted"] < m["after_tax_return"]
+    assert m["tax"]["loss_carry"] == pytest.approx(t["loss_carry"], abs=0.01)
 
 
 def _swap_day_bars():

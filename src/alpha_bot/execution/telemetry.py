@@ -512,7 +512,9 @@ def summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
 
 def plain_line(s: dict[str, Any]) -> str | None:
     """'orders filled on average 0.8 cents per $100 worse than the official open price — within our 5-cent
-    target' (1 bp = 1 cent per $100)."""
+    target' (1 bp = 1 cent per $100). The figure covers the opening-auction orders only (`summary`); when the post-open
+    pass filled money too, the line says how much of the filled money it judges, so a small auction share isn't read
+    as the whole book's cost."""
     x = s.get("shortfall_vs_open_bps")
     if x is None:
         return None
@@ -521,7 +523,10 @@ def plain_line(s: dict[str, Any]) -> str | None:
     tgt = f"within our {A4_BPS:g}-cent target" if x <= A4_BPS else f"above our {A4_BPS:g}-cent target"
     tail = (f"; {s['needs_explanation']} fill(s) more than {A5_BPS:g} cents off need a written explanation"
             if s.get("needs_explanation") else "")
-    return (f"{s['filled']} orders filled on average {amt} the official open price — {tgt}{tail}")
+    auction, post = float(s.get("notional") or 0.0), float((s.get("postopen") or {}).get("notional") or 0.0)
+    scope = (f" (opening-auction orders only: {auction / (auction + post):.0%} of the money filled; the post-open "
+             f"pass's ${post:,.0f} is judged apart)" if post > 0 and auction > 0 else "")
+    return (f"{s['filled']} orders filled on average {amt} the official open price{scope} — {tgt}{tail}")
 
 
 def write_explanations(report_dir: Path | str, explained: set[str] | None = None) -> Path | None:

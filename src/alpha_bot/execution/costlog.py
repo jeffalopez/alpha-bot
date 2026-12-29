@@ -120,13 +120,17 @@ def append_csv(path: Path | str, rows: list[dict]) -> None:
 
 
 def digest_line(rows: list[dict]) -> str | None:
-    """The weekly digest's "modeled vs real cost" line (None when there's nothing to compare)."""
+    """The weekly digest's "modeled vs real cost" line (None when there's nothing to compare). The modeled figure is
+    always SM-1's range model (`modeled_cost_bps`), whatever the slot's own backtest charged (A1's, slot3: a flat
+    5 bps), so the line names the model instead of saying "the backtest assumed"."""
     s = cost_summary(rows)
     if s["vs_open_bps"] is None or s["modeled_bps"] is None:
         return None
     q = (f"; vs the quote when the order was placed {s['vs_quote_mid_bps']:+.1f} bps"
          if s["vs_quote_mid_bps"] is not None else "")
     ratio = f" ({s['real_over_modeled']:.2f}x the model)" if s["real_over_modeled"] is not None else ""
-    return (f"- Modeled vs real cost: the backtest assumed {s['modeled_bps']:.1f} bps per trade on these orders; "
+    return (f"- Modeled vs real cost: SM-1's cost model (the small/mid backtest's: at least "
+            f"{DEFAULT_FLOOR_BPS:g} bps, more for wide-ranging names) puts these orders at {s['modeled_bps']:.1f} "
+            f"bps per trade; "
             f"real paper fills cost {s['vs_open_bps']:+.1f} bps vs the opening price{ratio}{q}, over {s['fills']} "
             f"fills (${s['notional']:,.0f}). Caveat: {PAPER_CAVEAT}.")

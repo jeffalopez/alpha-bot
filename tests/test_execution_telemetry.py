@@ -287,6 +287,18 @@ def test_plain_line_reads_as_cents_per_100_dollars():
     assert "better than" in tm.plain_line({"shortfall_vs_open_bps": -1.2, "filled": 1, "needs_explanation": 0})
 
 
+def test_plain_line_says_how_much_of_the_money_the_auction_figure_judges():
+    """Review 2026-12-29: "within our 5-cent target" judged $139,835 of $3.53M filled; the post-open pass bought
+    the rest."""
+    s = {"shortfall_vs_open_bps": 0.8, "filled": 4, "needs_explanation": 0, "notional": 40_000.0,
+         "postopen": {"notional": 960_000.0, "filled": 30}}
+    assert tm.plain_line(s) == ("4 orders filled on average 0.8 cents per $100 worse than the official open price "
+                                "(opening-auction orders only: 4% of the money filled; the post-open pass's "
+                                "$960,000 is judged apart) — within our 5-cent target")
+    # no post-open money: as before
+    assert "(opening-auction" not in tm.plain_line({**s, "postopen": {"notional": 0.0}})
+
+
 
 
 # ====================================================================== fill-time benchmark (2026-12-27)

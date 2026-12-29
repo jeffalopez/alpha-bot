@@ -111,6 +111,17 @@ def test_cost_rows_sign_convention_and_summary():
     assert s["real_over_modeled"] == pytest.approx(50.0 / 30.0, rel=1e-3) and s["fills"] == 2
 
 
+def test_digest_cost_line_names_the_model_not_the_slots_backtest():
+    """slot3 (A1, registered at 5 bps) logs costs too: its line said "the backtest assumed" SM-1's 15+ bps."""
+    o = SimpleNamespace(symbol="X", side="buy", filled_qty=10, filled_avg_price=100.2, client_order_id="b",
+                        order_type="opg")
+    rows = costlog.cost_rows([o], {"b": {"prior_close": 100.0, "modeled_bps": 15.0}}, {"X": 100.0}, "2026-11-02")
+    line = costlog.digest_line(rows)
+    assert "backtest assumed" not in line
+    assert "SM-1's cost model" in line and "at least 15 bps" in line and "15.0 bps per trade" in line
+    assert "+20.0 bps vs the opening price (1.33x the model)" in line
+
+
 def test_modeled_cost_matches_the_backtest_panel():
     from alpha_bot.backtest.costs import range_cost_bps
     idx = pd.bdate_range("2026-09-01", periods=40)

@@ -661,3 +661,13 @@ def test_assemble_slot_baseline_is_the_position_after_all_fills():
     state["baseline"]["positions"] = {"BIL": 425.85, "SPY": 208.05}       # inconsistent with the fills: flagged
     d2 = FX.assemble_slot("slot1", state, {}, {"SPY": sb, "BIL": bb}, {"SPY": tb, "BIL": btr}, cand="b1")
     assert any("baseline" in p for p in d2.problems)
+
+
+def test_offline_progress_runs_on_feb_29_and_keeps_its_numbers():
+    """The progress printout asked the calendar for 'one year after today' with date.replace, which raised on
+    2028-02-29. Same day 0 and record: Feb 29 now answers, and Feb 28 / Mar 1 give the same session-126 date."""
+    state = {"shadow_fills": [{"fill_date": "2027-11-01", "qty": 10}], "equity_log": {"2028-02-28": 1.0}}
+    out = {d: FX.offline_progress("b1", state, d) for d in (date(2028, 2, 28), date(2028, 2, 29), date(2028, 3, 1))}
+    assert out[date(2028, 2, 29)]["day0"] == "2027-11-01"
+    assert len({(o["session_126_date"], o["sessions_elapsed"]) for o in out.values()}) == 1
+    assert out[date(2028, 2, 29)]["session_126_date"] is not None

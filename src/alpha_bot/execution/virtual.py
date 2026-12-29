@@ -308,9 +308,14 @@ def after_tax_metrics(frame: pd.DataFrame, fills: list[dict], bars: dict[str, pd
         spy = frame["spy_close"].dropna()
         spy_r = float(spy.iloc[-1] / spy.iloc[0] - 1) if len(spy) >= 2 else None
         spy_at = at.spy_after_tax(spy_r, spy_r, (T - eq.index[0]).days, rates) if spy_r is not None else None
+        # reported only (after_tax.py "Netted figure"): this book alone, ST/LT netted, $3,000 a year of a net loss.
+        # `after_tax_return` keeps the convention FWD-TLH froze; the netted one shows how much of a harvest's credit
+        # an investor with no other gains could actually use
         return {"after_tax_return": after, "spy_after_tax_return": spy_at,
                 "after_tax_vs_spy": after - spy_at if spy_at is not None else None,
-                "tax": {"due": round(pos["tax_due"], 2), "realized_st": round(pos["realized"]["ST"], 2),
+                "after_tax_return_netted": ret - pos["tax_due_netted"] / e0,
+                "tax": {"due": round(pos["tax_due"], 2), "due_netted": round(pos["tax_due_netted"], 2),
+                        "loss_carry": round(pos["loss_carry"], 2), "realized_st": round(pos["realized"]["ST"], 2),
                         "realized_lt": round(pos["realized"]["LT"] + pos["realized"]["COLL"], 2),
                         "unrealized": round(sum(pos["unrealized"].values()), 2),
                         "wash_disallowed": round(pos["wash_disallowed"], 2), "sales": pos["sales"],
@@ -467,6 +472,7 @@ def render_strategy(led: dict[str, Any], m: dict[str, Any]) -> str:
           f"| Worst drop from a high | {_pct(m.get('max_drawdown'))} | {_pct(m.get('spy_max_drawdown'))} |",
           f"| After tax, if sold at the last close | {_pct(m.get('after_tax_return'))} | "
           f"{_pct(m.get('spy_after_tax_return'))} |",
+          f"| After tax, this book alone (losses netted, $3,000 a year) | {_pct(m.get('after_tax_return_netted'))} | |",
           f"| Volatility (annualized) | {_pct(m.get('vol_annualized'))} | |", "",
           f"Trading days simulated: {m.get('days', 0)}."]
     lt = led.get("last_target")
