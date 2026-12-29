@@ -1,19 +1,19 @@
 {
- "age_days": 0.05,
+ "age_days": 0.25,
  "alerts": [],
- "at": "2026-12-28T21:46:40+00:00",
+ "at": "2026-12-29T21:46:42+00:00",
  "job": "monitor/slots",
- "main_sha": "4f377f84fea19bd9aca3f70f6760369bd62a23c4",
+ "main_sha": "30d3ebdec798e831916eeb8c36abaff2c61cfda7",
  "record": {
-  "at": "2026-12-28T20:38:02+00:00",
-  "name": "release/history/20261228T203802Z-run92612282037",
-  "run_id": 92612282037,
-  "sha": "4f377f84fea19bd9aca3f70f6760369bd62a23c4"
+  "at": "2026-12-29T15:51:44+00:00",
+  "name": "release/history/20261229T155144Z-run52555668882",
+  "run_id": 52555668882,
+  "sha": "30d3ebdec798e831916eeb8c36abaff2c61cfda7"
  },
- "ref": "4f377f84fea19bd9aca3f70f6760369bd62a23c4",
+ "ref": "30d3ebdec798e831916eeb8c36abaff2c61cfda7",
  "requested": "last-green",
- "sha": "4f377f84fea19bd9aca3f70f6760369bd62a23c4",
+ "sha": "30d3ebdec798e831916eeb8c36abaff2c61cfda7",
  "source": "last-green",
- "tag_sha": "4f377f84fea19bd9aca3f70f6760369bd62a23c4",
- "tag_subject": "last-green: 4f377f84fea19bd9aca3f70f6760369bd62a23c4 (run 92612282037, 20261228T203802Z)"
+ "tag_sha": "30d3ebdec798e831916eeb8c36abaff2c61cfda7",
+ "tag_subject": "last-green: 30d3ebdec798e831916eeb8c36abaff2c61cfda7 (run 52555668882, 20261229T155144Z)"
 }
