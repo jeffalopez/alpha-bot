@@ -146,7 +146,12 @@ replace any of them.
 
 ### What GitHub offers on this repo (researched 2026-10-31, research/topics/broker-alpaca-live.md → Live readiness)
 
-The repo is **private** on a personal **GitHub Free** account. From GitHub's docs on deployment
+> **2026-12-29: the repo has been PUBLIC since 2026-12-22.** Before any real money: run live from a separate PRIVATE
+> repo (config/live.json carries the account number, live state goes to `live-reports`, and Actions logs of a public
+> repo are public), and keep live keys in an environment limited to `main`, never as repository secrets. The text
+> below was written when the repo was private.
+
+The repo was **private** on a personal **GitHub Free** account. From GitHub's docs on deployment
 environments:
 
 | Feature | Private repo, Free | Private repo, Pro ($4/mo) | Public repo (any plan) |
@@ -460,7 +465,7 @@ buying power hides this, a cash account would reject the last legs.
    parse): check it on the first live statement. Known limit: the simulator has no capital cap, so cash held above
    `active_cap` is left out of the comparison.
 
-### Switch-on checklist: a small play-money account (e.g. Jeff's brother, $500–$1,000, `core_portfolio`)
+### Switch-on checklist: a small play-money account (a second account holder, $500–$1,000, `core_portfolio`)
 
 Nothing here is active until step 5. Real money, the amount, the account, the keys and the approval stay Jeff's
 (CLAUDE.md §3). Before 2027-05-06 the go-live table (lock L5) allows nothing, so a January 2027 account runs only
@@ -469,7 +474,7 @@ through the **play-money exception**, which Jeff approves with its own line.
 **By hand (Jeff, and the account holder for his own account), once:**
 
 1. **Owner item, before anything else (Jeff).** (a) Confirm that Alpaca's terms (customer agreement, API terms)
-   allow Jeff's bot to trade an account in the brother's own name by an API key the brother creates; if they
+   allow Jeff's bot to trade an account in the account holder's own name by an API key the account holder creates; if they
    don't, or it is unclear, stop here. (b) Get the account holder's **written** consent (a message or email Jeff
    keeps) to this bot trading his account, at this amount, with this stop procedure. The approval lines record
    it: the live line says `account taxable` (unless it is an IRA) and `co-owner consent: yes`, and the play-money

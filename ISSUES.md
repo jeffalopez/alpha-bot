@@ -169,9 +169,9 @@ Newest first, one line each; the full text is behind each [full] link. 2026-11-0
 
 ## 🙋 Needs Jeff (decisions Claude can't make)
 
-Nothing open. - [ ] **Brother's play-money live account (asked 2026-12-27; Jeff 2026-12-28: on hold, he'll raise it later)**: before switch-on, (1) Alpaca's terms: may Jeff's bot
-      trade the brother's own account by his API key (he asks Alpaca support); (2) the brother's written consent;
-      (3) recommended: a 3-session execute rehearsal on a paper account under the brother's login (new paper key)
+- [ ] **A second account holder's play-money live account (asked 2026-12-27; Jeff 2026-12-28: on hold)**: before switch-on, (1) Alpaca's terms: may Jeff's bot
+      trade the account holder's own account by their API key (they ask Alpaca support); (2) their written consent;
+      (3) recommended: a 3-session execute rehearsal on a paper account under the account holder's login (new paper key)
       to exercise the post-open cash top-up on a real Alpaca system first; (4) the amount ($750-$1,000 preferred;
       $500 passes G5 with no margin). Checklist: docs/GO_LIVE.md Part H.
 
