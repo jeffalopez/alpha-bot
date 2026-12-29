@@ -22,6 +22,10 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 
 ## 📌 Decisions made
 
+- 2026-12-29: **Repo settings (Jeff: "I defer to you on all")**: `main` and `paper-reports` protected against
+  force-push and deletion (no PR or status-check requirement: direct and bot pushes unchanged; `last-green` and other
+  tags untouched); Actions now require approval for every outside contributor's workflow run.
+
 - 2026-12-29: **Handoff from the independent review (Duet) taken over.** Merged the two fixes Jeff approved there
   (29dff5c7 order-path: skipped buys kept open, missed decision mornings caught up with a capped paper-only allowance,
   new-quarter SEC index gap and partial insider feed no longer stop slots 3/6; d32db42d FWD-TLH swap at the same open,
@@ -160,10 +164,6 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 - 2026-12-20: **Live-path safety fixes (before any go-live).** (1) Kill-switch `flatten` needs only the… ([full][d12])
 
 - 2026-12-20: `monitor/paper_adjust.py` TAF: 2026 rates ($0.000195, cap $9.79) through 2028; $0.000232/$11.61 ([full][d12])
-
-- 2026-12-20: **Research round: downside-vol sizing for B1 = FAIL; B1 stays**… ([full][d12])
-
-- 2026-12-20: **Monitoring and record gaps closed** (review backlog). (1) `monitor/verdict.py`: one LOG finding ([full][d12])
 
 Newest first, one line each; the full text is behind each [full] link. 2026-11-01 decisions: rolled to [Nov 2026][h11] on 2026-11-14.
 
