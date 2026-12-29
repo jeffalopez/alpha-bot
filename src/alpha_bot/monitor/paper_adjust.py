@@ -26,6 +26,18 @@ that can be measured and writes, per slot, ``reports/paper_adjust/<slot>.json``:
   OPG limit buys and the lab's CLS market buys (QQQ 0/43, TLT 0/365, IWM 78/106) expired. Counted per slot from
   the lab state / execution telemetry (``paper_artifact`` column) so fill statistics can be read without them.
 
+- **Cross-check** (``cross_check``, reported only, never booked): the ledger has one dividend source (Yahoo), and it can
+  miss one (DBC $0.8643 ex 2026-12-21 and AVUV $0.5969 ex 2026-12-16 were never in its feed). The repo's own records
+  show it: on an ex-date morning the engine report's prior closes are already dividend-adjusted, so broker equity at the
+  prior close − (cash + shares × those prices) = the dividends going ex. A gap the ledger doesn't explain is
+  ``missing``, split by symbol where the monitor's Alpaca-vs-Yahoo return check (``crosscheck.csv``) diverged. And
+  despite Alpaca's docs paper DID credit a few dividends on their pay date (FANG $108.56 on 2026-11-19, EXE $123.62 on
+  12-03) and does take the regulatory fees: cash that moved between the after-close and the next pre-open record is
+  ``credited`` (matched to an accrued dividend, so it is in the raw equity AND in this ledger) or ``fees_charged``.
+  ``adjusted_return_checked`` = the adjusted return with the attributed missing dividends in and the double-counted ones
+  out. ``dividends``, ``series`` and ``adjusted`` stay as they were: the slot checkpoints' pre-registered statistic
+  (research/prereg/slot_checkpoints_2026-11.md §4) reads them.
+
 Series per session (``series``): ``raw`` = the paper broker's own equity (never altered: broker state and the
 engine's records are untouched), ``ca_adjusted`` = raw + dividends + split value (what the forward exam's
 "dividend-adjusted paper equity" means), ``adjusted`` = ca_adjusted − live fees (the live-account equivalent,
@@ -527,7 +539,137 @@ def build_slot(root: Path | str, slot, today: date, actions: ActionSource | None
     out["fees"] = live_fees(f for f in fills if str(first) <= str(f["date"])[:10] <= str(last))
     out["series"] = series(raw, out, data)
     out["totals"] = totals(out, raw)
+    try:
+        out["cross_check"] = cross_check(root, slot, out)
+    except Exception as e:  # noqa: BLE001 - an extra look: it never costs the ledger
+        out["cross_check"] = {"error": f"{type(e).__name__}: {e}"[:200]}
     return out
+
+
+PX_ROUND = 0.005                          # report prices are rounded to the cent: ± half a cent a share
+CHECK_MIN_USD = 5.0                       # ignore smaller unexplained gaps
+XCHECK_MIN_DIFF = 0.002                   # an Alpaca-vs-Yahoo return difference this large on an ex-date = a dividend
+PAY_LAG_DAYS = 100                        # a credit is matched only to dividends that went ex within this many days
+
+
+def _implied_dividends(root: Path, slot_name: str) -> dict[tuple[str, str], float]:
+    """(symbol, ex-date) → $ per share implied by the monitor's second-source check: Alpaca's adjusted return minus
+    Yahoo's, when Yahoo's feed had no dividend that day. close/(1 + r) is each source's own (adjusted) prior close."""
+    p = root / "reports" / "monitor" / slot_name / "crosscheck.csv"
+    out: dict[tuple[str, str], float] = {}
+    if not p.exists():
+        return out
+    with p.open(newline="") as fh:
+        for r in csv.DictReader(fh):
+            c, ra, ry = _num(r.get("close_alpaca")), _num(r.get("ret_alpaca")), _num(r.get("ret_yahoo"))
+            if c is None or ra is None or ry is None or ra - ry < XCHECK_MIN_DIFF or ra <= -1 or ry <= -1:
+                continue
+            out[(str(r.get("symbol")), str(r.get("day")))] = c / (1 + ry) - c / (1 + ra)
+    return out
+
+
+def _match_credit(amount: float, due: list[dict], tol: float = 0.015) -> list[dict]:
+    """The accrued dividend (or the only pair of them) that equals a cash credit to the cent; [] if none does."""
+    one = [d for d in due if abs(d["amount"] - amount) <= tol]
+    if one:
+        return one[-1:]
+    two = [[a, b] for i, a in enumerate(due) for b in due[i + 1:] if abs(a["amount"] + b["amount"] - amount) <= 0.015]
+    return two[0] if len(two) == 1 else []
+
+
+def cross_check(root: Path | str, slot, led: dict) -> dict[str, Any]:
+    """Second look at the ledger from the broker's own records (module docstring "Cross-check"). Offline, reported
+    only: nothing here changes `led`. Engine slots only (a day lab has no morning report with prices)."""
+    root = Path(root)
+    out: dict[str, Any] = {"missing": [], "credited": [], "fees_charged": 0.0, "missing_usd": 0.0,
+                           "missing_unattributed_usd": 0.0, "double_counted_usd": 0.0}
+    ser = led.get("series") or {}
+    if slot.role == DAYLAB_ROLE or len(ser) < 2:
+        return out
+    from alpha_bot.monitor.records import load_records
+
+    reports = load_records(root, slot.strategy, slot.name).reports
+    first, last = min(ser), max(ser)
+    booked: dict[str, float] = {}
+    for d in led.get("dividends") or []:
+        booked[d["ex_date"]] = booked.get(d["ex_date"], 0.0) + float(d["amount"])
+    implied = _implied_dividends(root, slot.name)
+    snaps = (_read(snapshot_path(root, slot.name)) or {}).get("snapshots") or {}
+    matched: set[tuple[str, str]] = set()
+    for day in sorted(reports):
+        prev = max((k for k in ser if k < day), default=None)
+        rep = reports[day]
+        if prev is None or day <= first or str(rep.get("decision_date") or prev)[:10] != prev:
+            continue
+        cash = _num((rep.get("account") or {}).get("cash"))
+        pos = rep.get("positions")
+        if cash is None or not isinstance(pos, dict):
+            continue
+        # 1. cash that moved between the after-close record and this pre-open one (no order can fill in between)
+        # comparable only if both records hold the same shares (a monitor run before the day's last fill does not)
+        qty = {s: _num((p or {}).get("qty")) or 0.0 for s, p in pos.items() if isinstance(p, dict)}
+        close = snaps.get(prev)
+        same = isinstance(close, dict) and all(abs(float(close.get(s) or 0.0) - qty.get(s, 0.0)) <= 1e-6 *
+                                               max(1.0, abs(qty.get(s, 0.0))) for s in set(close) | set(qty))
+        mon = _read(root / "reports" / "monitor" / slot.name / f"{prev}.json") or {}
+        c0 = _num((mon.get("today_broker") or {}).get("cash")) if same else None
+        moved = round(cash - c0, 2) if c0 is not None else 0.0
+        # the fees paper takes that night (netted from a credit): the modeled ones, each rounded up to the cent
+        night = [float(f["total"]) for f in led.get("fees") or [] if f["date"] == prev]
+        if moved < 0:
+            out["fees_charged"] = round(out["fees_charged"] - moved, 2)
+        elif moved >= 1.0:
+            lo = str(date.fromisoformat(day) - timedelta(days=PAY_LAG_DAYS))
+            due = [d for d in led.get("dividends") or [] if lo <= d["ex_date"] < day and float(d["amount"]) > 0
+                   and (d["symbol"], d["ex_date"]) not in matched]
+            hit = _match_credit(moved, due) or _match_credit(moved + sum(night), due, 0.015 + 0.01 * len(night))
+            matched |= {(d["symbol"], d["ex_date"]) for d in hit}
+            out["credited"].append({"session": day, "amount": moved,
+                                    "dividends": [{k: d[k] for k in ("symbol", "ex_date", "amount")} for d in hit]})
+        # 2. dividends going ex this morning that the ledger doesn't have
+        px = {s: (q, _num(pos[s].get("price"))) for s, q in qty.items()}
+        if day > last or not px or any(x is None for _, x in px.values()):
+            continue
+        # (`raw` is the broker's `last_equity`, read this morning: it already holds the night's credits and fees)
+        gap = float(ser[prev]["raw"]) - cash - sum(q * x for q, x in px.values()) - booked.get(day, 0.0)
+        if gap <= CHECK_MIN_USD + PX_ROUND * sum(abs(q) for q, _ in px.values()):
+            continue
+        have = {d["symbol"] for d in led.get("dividends") or [] if d["ex_date"] == day}
+        rows = [{"symbol": s, "ex_date": day, "per_share_est": round(implied[(s, day)], 2), "qty": q,
+                 "amount_est": round(q * round(implied[(s, day)], 2), 2)}
+                for s, (q, _) in sorted(px.items()) if (s, day) in implied and s not in have and q > 0]
+        est = sum(r["amount_est"] for r in rows)
+        if rows and abs(est - gap) <= CHECK_MIN_USD + 2 * PX_ROUND * sum(abs(q) for q, _ in px.values()):
+            out["missing"] += rows
+            out["missing_usd"] = round(out["missing_usd"] + est, 2)
+        else:                           # real money, but no single symbol to pin it on
+            out["missing"].append({"symbol": None, "ex_date": day, "amount_est": round(gap, 2)})
+            out["missing_unattributed_usd"] = round(out["missing_unattributed_usd"] + gap, 2)
+    out["double_counted_usd"] = round(sum(d["amount"] for c in out["credited"] for d in c["dividends"]), 2)
+    t = led.get("totals") or {}
+    base = float(ser[first]["raw"])
+    if t.get("adjusted_return") is not None and base > 0:
+        out["adjusted_return_checked"] = round(
+            t["adjusted_return"] + (out["missing_usd"] - out["double_counted_usd"]) / base, 8)
+    return out
+
+
+def check_line(led: dict) -> str | None:
+    """One plain sentence on what the ledger leaves out or counts twice (None when the check found nothing)."""
+    c = led.get("cross_check") or {}
+    parts = []
+    named = [m for m in c.get("missing") or [] if m.get("symbol")]
+    if named:
+        parts.append("NOT counted: about " + _usd(c["missing_usd"]) + " of dividends our price source never listed ("
+                     + ", ".join(f"{m['symbol']} {m['ex_date']}" for m in named) + ")")
+    if c.get("missing_unattributed_usd"):
+        parts.append(f"about {_usd(c['missing_unattributed_usd'])} more that the broker's prices imply, symbol unknown")
+    if c.get("double_counted_usd"):
+        parts.append(f"counted twice: {_usd(c['double_counted_usd'])} the paper broker did pay")
+    if not parts:
+        return None
+    r = c.get("adjusted_return_checked")
+    return "; ".join(parts) + (f"; corrected return {r:+.2%}" if r is not None else "")
 
 
 def series(raw: pd.Series, led: dict, data: dict[str, dict]) -> dict[str, dict]:
@@ -592,7 +734,8 @@ def summary(led: dict | None) -> dict[str, Any] | None:
             "ca_adjusted_return": t.get("ca_adjusted_return"), "auction": {
                 k: (led.get("auction") or {}).get(k) for k in ("auction_orders", "expired", "expired_zero_fill",
                                                                "expired_partial")},
-            "line": plain_line(led), "notes": (led.get("notes") or [])[:10]}
+            "line": plain_line(led), "cross_check": led.get("cross_check"), "check_line": check_line(led),
+            "notes": (led.get("notes") or [])[:10]}
 
 
 def _usd(x: float) -> str:
@@ -651,6 +794,8 @@ def main(argv: list[str] | None = None) -> int:
                   write=not a.dry_run, only=a.slot)
     for name, led in res.items():
         print(f"[paper_adjust] {name}: " + (led.get("error") or plain_line(led)))
+        if check_line(led):
+            print(f"[paper_adjust] {name}: cross-check: {check_line(led)}")
     return 0
 
 

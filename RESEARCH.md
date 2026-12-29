@@ -54,15 +54,14 @@ or in-sample; **[C]** unverified, abstract-only, vendor or blog. ✎ marks a cor
 
 *(Max 10 lines, newest first, one line each; pruned monthly. Detail goes into the topic file.)*
 
+- 2026-12-29: independent review: no look-ahead, B1 replicates; 3 new ideas (8 runs) none promoted (C); a zero-edge book passes the go-live rule ~half the time → [independent-review](research/topics/independent-review-2026-12.md); source corrections marked ✎ (no verdict changes)
 - 2026-12-28: post-open fill cost slot2/3/6 (+14.5/+19.3/−11.9 bp) was mostly the IEX-mid benchmark (A); true ≈ +4–5 bp (B, NBBO half-spread); no trading change, telemetry reference fixed → [execution-postopen-cost](research/topics/execution-postopen-cost-2026-12.md)
-- 2026-12-27: scout (intraday): 3rd-Friday expiry spike +11.7 bp/event post-2011 (B) → draft `draft_20261227_3fps_spy` (likely fails speed limit; DEV zero-trade check: no overnight spike in SPY's open print, E open→close −16 bp SPY / −30 bp QQQ → don't register); 23/5 live, auctions same (A); live OPG/CLS: confirm with sales (A) → [intraday-literature](research/topics/intraday-literature.md#weekly-research-scout-2026-12-27-focus-day-trading--auctions--fill-realism).
+- 2026-12-27: scout (intraday): 3rd-Friday expiry spike +11.7 bp/event post-2011 (B) → draft `draft_20261227_3fps_spy` (DEV check: no overnight spike in SPY's open print → don't register); 23/5 live, auctions same (A); live OPG/CLS: confirm with sales (A) → [intraday-literature](research/topics/intraday-literature.md#weekly-research-scout-2026-12-27-focus-day-trading--auctions--fill-realism).
 - 2026-12-22: bench screen: FWD-MF registered (SB-3 + 20% DBMF inside the growth engine; trend premium A, 20% diversifier B; virtual `fwd_mf_sb3` from 12-31, power ≤ 30%); 6 candidates rejected → [beat-spy-levers §6](research/topics/beat-spy-levers-2026-11.md#6-forward-bench-widening-2026-12-22-candidate-screen-one-accepted-fwd-mf).
 - 2026-12-22: after-tax value of every slot if sold today (assumed 40.8/23.8%): 7 weeks, all short-term, gaps ≈ 0.6× pre-tax; turnover is the tax problem (growth 8×/yr) → [after-tax](research/topics/after-tax-2026-12.md); FWD-TLH SPY↔SCHX registered → [prereg](research/prereg/fwd_tlh_2026-12.md).
-- 2026-12-20: scout (costs): TAF at 2026 rates through 2028 (A; `paper_adjust` wrong from 2027 → backlog); Alpaca 605: S&P 500 market orders ≈ 1–1.6 bp/side live (B; 5 bp floor conservative); fredgraph CSV bot-blocked (B) → [leverage-costs-taxes](research/topics/leverage-costs-taxes.md#weekly-research-scout-2026-12-20-focus-data-broker-regulation-costs).
+- 2026-12-20: scout (costs): TAF at 2026 rates through 2028 (A); Alpaca 605: S&P 500 market orders ≈ 1–1.6 bp/side live (B; 5 bp floor conservative); fredgraph CSV bot-blocked (B) → [leverage-costs-taxes](research/topics/leverage-costs-taxes.md#weekly-research-scout-2026-12-20-focus-data-broker-regulation-costs).
 - 2026-12-20: B1 sized by downside vol (Wang-Yan 2021, read: B): ❌ DEV +0.05 excess Sharpe, 1993–2015 −0.03, deeper DD; B1 stays → [results-downside-vol](research/topics/results-downside-vol-2026-12.md).
-- 2026-12-13: scout #2 (C): stop-loss, SMA leverage: nothing new → [beat-spy-levers §5](research/topics/beat-spy-levers-2026-11.md#5-weekly-research-scout-2026-12-13-2-focus-risk--allocation--trend--vol-targeting--leveraged-etfs).
-- 2026-12-13: scout (risk/allocation): ProShares 2026-12-09 closes 11 niche funds, none ours (A); Boyd et al. SPY/AGG/GLD vol control maxDD 16–18% vs SPY 55% (B), return edge in-sample (C) → forward-only line proposed; CTAs −0.6% Oct (C) → [leverage-costs-taxes](research/topics/leverage-costs-taxes.md#weekly-research-scout-2026-12-13-focus-risk--allocation--trend--vol-targeting--leveraged-etfs).
-- 2026-11-30: beat-SPY levers 2023–26 (fresh search, 9 sources): nothing new is A on return; liquid-only LETF legs (A/B) and dynamic-speed trend (B futures, C+ ours) → 2 forward-only twins, both registered 11-30 → [beat-spy-levers](research/topics/beat-spy-levers-2026-11.md).
+- 2026-12-13: scout (risk/allocation): ProShares 2026-12-09 closes 11 niche funds, none ours (A); Boyd et al. SPY/AGG/GLD vol control maxDD 16–18% vs SPY 55% (B), return edge in-sample (C) → [leverage-costs-taxes](research/topics/leverage-costs-taxes.md#weekly-research-scout-2026-12-13-focus-risk--allocation--trend--vol-targeting--leveraged-etfs).
 
 ## Current conclusions
 
@@ -73,8 +72,8 @@ we have is A on return or Sharpe.
    family p = 0.18–0.73 on raw returns; DSR ≈ 0 for every candidate (N = 297 global, 70 for the ETF family) →
    [results-audit-holdouts](research/topics/results-audit-holdouts.md#-audit-erratum-and-evidence-grades-2026-11-01-own-research-audit)
 2. **A** · 2026-11-01 · R4-1 `core_portfolio` gives **much smaller drawdowns** than the market in **every** tested bear
-   (median ≈ 0.22× the market's drop over 99 US + intl bears since 1961, never worse; R8-BEAR). **B1 only
-   ≈ 0.85× (grade C: late de-risking)**; R7-1 growth ≈ 0.94× (no crash protection) →
+   (US median ≈ 0.34× the market's drop over 14 bears since 1961, 0.43× without 2000–02/2008, worst 0.55×; ✎ 12-29: the
+   "0.22×" pools in 85 correlated foreign bears; R8-BEAR). **B1 only ≈ 0.85× (grade C: late de-risking)**; growth ≈ 0.94× →
    [research/results/round8_bear_markets_oos.md](research/results/round8_bear_markets_oos.md)
 3. **C** · 2026-10-31 · B1's Sharpe ≥ SPY's **failed holdout look #1** (excess Sharpe 0.990 vs 1.045, 2023–26) →
    [results-audit-holdouts](research/topics/results-audit-holdouts.md#-holdout-look-1-b1-spy_voltarget-2026-10-31--fail-narrowly)
@@ -88,14 +87,15 @@ we have is A on return or Sharpe.
    [results-audit-holdouts](research/topics/results-audit-holdouts.md#key-results-restated-excess-of-t-bill-sharpe)
 7. **C** · 2026-11-01 · R7-1 `core_growth` (core × 20% vol via leveraged ETFs) PASSED its bars (PRE_DEV CAGR
    11.1% vs SPY 8.9%, excess Sharpe 0.49 vs 0.41, max DD −46% vs −55%) but was designed after seeing the data;
-   active +2.2%/yr [−1.5, +6.0]; forward paper is its only OOS test →
+   active +2.2%/yr [−1.5, +6.0]; forward paper is its only OOS test. **Closest live funds (risk parity) lost to SPY at SPY's
+   vol: AQRIX −1.7, ABRZX −3.9 pp/yr over 16–17 y** ([evidence map R10](research/results/evidence_map_2026-11.md)) →
    [results-rounds6-7](research/topics/results-rounds6-7.md#round-7-r7-1-core_growth-core--20-vol-via-leveraged-etfs-run-once-2026-11-01--pass)
 8. **A** · 2026-11-01 · Vol targeting cuts drawdowns but its Sharpe gain is not reliable out of sample
    (Cederburg et al. JFE 2020); a crash-only overlay (R6-1) and a downside-vol estimator (2026-12-20, B) FAILED →
    [strategy-evidence](research/topics/strategy-evidence.md#timing-allocation-ml-and-intraday-evidence-review), [results-downside-vol](research/topics/results-downside-vol-2026-12.md)
-9. **A** · 2026-11-01 · Published anomalies decay: −26% OOS, −58% post-publication (McLean-Pontiff); after costs
-   the average anomaly earns a few bp/month (Chen-Velikov); after borrow fees ≈ 0, all in the short leg (MPP JF 2025).
-   Assume ≈ 0 long-only → [strategy-evidence](research/topics/strategy-evidence.md#stock-selection-signals-what-survives-cross-sectional), [sweep_2026-11](research/topics/sweep_2026-11.md)
+9. **A** (decay) / **B** (long-only) · 2026-11-01 · Published anomalies decay: −26% OOS, −58% post-publication (McLean-Pontiff);
+   after costs the average long-short anomaly earns a few bp/month (Chen-Velikov), after borrow fees ≈ 0 (MPP JF 2025). Assume
+   ≈ 0 long-only: our own tests say so; ✎ 12-29: which leg pays is disputed (MPP: short; Blitz 2020: long) → [strategy-evidence](research/topics/strategy-evidence.md#stock-selection-signals-what-survives-cross-sectional), [sweep_2026-11](research/topics/sweep_2026-11.md)
 10. **B** · 2026-11-01 · Profitability/quality is the best-supported stock signal (gross, long-short); insider buys
     an overlay (opportunistic, not routine); our large-cap tests (A1, X3) and SM-1 still FAILED their bars →
     [strategy-evidence](research/topics/strategy-evidence.md#strategy-evidence-what-actually-beats-the-market)
@@ -104,8 +104,8 @@ we have is A on return or Sharpe.
     [results-rounds2-3](research/topics/results-rounds2-3.md#round-2-confirmation-r2-1-stmom-and-r2-2-vix-target-2026-10-31--both-fail)
 12. **C+** · 2026-10-31 · SM-1 small/mid composite beats IWM (PSR 0.948) but not SPY; failed its IC bar (t 1.99 vs
     2.0) → [results-exploration-stocks](research/topics/results-exploration-stocks.md#sm-1-smallmid-cap-composite-ranks-5012000-spread-costs-exploration-run-once-2026-10-31--fail-ic-t-199-vs-bar-20-beats-iwm-not-spy)
-13. **B** · 2026-11-01 · Overnight drift is real but thin (≈ +3.5 bp/night gross vs 2–5 bp costs), ≈ vanished since
-    2021 (its authors); nothing intraday graduates; labs are learning data only → [results-intraday](research/topics/results-intraday.md#intraday-round-2-r2i-1--r2i-5--exploration-trials-2026-10-31),
+13. **B** · 2026-11-01 · Overnight drift is real but thin (≈ +3.5 bp/night gross vs 2–5 bp costs); its 2–3 a.m. ET core is
+    ≈ 0 in 2021–25 (its authors; ✎ 12-29: they give no full close→open figure); nothing intraday graduates; labs = learning data → [results-intraday](research/topics/results-intraday.md#intraday-round-2-r2i-1--r2i-5--exploration-trials-2026-10-31),
     [intraday-literature](research/topics/intraday-literature.md)
 14. **A** · 2026-11-01 · Auction orders (OPG/CLS) are the main execution-cost lever; live Alpaca routes them to the
     primary auction. **Paper has no real auctions** (B/A: paper CLS = market order at the close, most expired
@@ -160,11 +160,11 @@ The 9 paper slots (`config/paper_slots.yml`). None is A-grade on "beats SPY"; ea
 | slot1 | B1 `spy_voltarget` | main candidate | Drawdown only ≈ 0.85× market across 1926–2015 bears (R8-BEAR, late de-risking); Sharpe ≥ SPY failed holdout #1 → [round8_bear_markets_oos](research/results/round8_bear_markets_oos.md), [results-audit-holdouts](research/topics/results-audit-holdouts.md) | DD **C** / Sharpe **C** |
 | slot2 | SB-3 `superbot_growth` (from 2026-12-01; stmom retired) | flagship candidate | SB family PASS on seen data (B / C) → [superbot prereg](research/prereg/superbot_2026-11.md), [beat-spy-levers](research/topics/beat-spy-levers-2026-11.md) | **C** |
 | slot3 | A1 `quality_core` | learning (failed bar) | Profitability literature [B]; A1 Sharpe below SPY on DEV → [results-round1](research/topics/results-round1.md), [strategy-evidence](research/topics/strategy-evidence.md) | **C** |
-| slot4 | day-trade lab 1 (R2I-2 / R2I-1 overnight, QQQ/SPY) | LAB, learning data | Overnight drift B, ≈ vanished since 2021; R2I-2 near miss → [results-intraday](research/topics/results-intraday.md), [intraday-literature](research/topics/intraday-literature.md) | **C** |
+| slot4 | day-trade lab 1 (R2I-2 / R2I-1 overnight, QQQ/SPY) | LAB, learning data | Overnight drift B, 2–3 a.m. part ≈ 0 since 2021; R2I-2 near miss → [results-intraday](research/topics/results-intraday.md), [intraday-literature](research/topics/intraday-literature.md) | **C** |
 | slot5 | R7-1 `core_growth` | growth book | PASS on seen data, noise-sized margin; LETF facts A → [results-rounds6-7](research/topics/results-rounds6-7.md), [leverage-costs-taxes](research/topics/leverage-costs-taxes.md) | **C** |
 | slot6 | SM-1 `smallmid_composite` | learning (failed IC bar) | Beats IWM C+, SPY C; anomaly decay A → [results-exploration-stocks](research/topics/results-exploration-stocks.md) | **C+ / C** |
 | slot7 | day-trade lab 2 (IWM/TLT overnight, SPY after down day) | LAB, learning data | Never backtested (r_spy); asset-class comparison of overnight drift → [intraday-literature](research/topics/intraday-literature.md) | none (LAB) |
-| slot8 | R4-1 `core_portfolio` | challenger, G3 shadow test | Drawdown **A** in all 99 tested bears (≈ 0.22× market, R8-BEAR); excess Sharpe B−; failed holdout #2 → [results-audit-holdouts](research/topics/results-audit-holdouts.md), [results-round4](research/topics/results-round4.md) | DD **A** / Sharpe **B−** |
+| slot8 | R4-1 `core_portfolio` | challenger, G3 shadow test | Drawdown **A** in every tested bear (US ≈ 0.34× market, R8-BEAR); excess Sharpe B−; failed holdout #2 → [results-audit-holdouts](research/topics/results-audit-holdouts.md), [results-round4](research/topics/results-round4.md) | DD **A** / Sharpe **B−** |
 | slot9 | buy-and-hold SPY | control | Paper-execution noise baseline (not a claim) | n/a |
 
 Virtual forward tests (no account, `virtual.strategies`): R2-2 `spy_vixtarget` (FAILED, C), R3-2 `b1_trend_blend` (B−, as
@@ -177,7 +177,7 @@ the core), `etf_trend_sleeve` (C), R3-1 `spy_carver` (C), R4-1 `core_portfolio`,
 
 Full index with every section and verdict: [research/topics/backtest-results.md](research/topics/backtest-results.md).
 Trial registry: `research/trials.csv` (N = 637 distinct by `trial_stats()` on 2026-11-02 after SB + the research-queue batch; 297 right after the 2026-11 dedup); holdout looks:
-`research/holdout_log.csv` (2 looks used, both FAILED).
+`research/holdout_log.csv` (2 looks used, both FAILED; ✎ 12-29: plus one unlogged pre-lock look, trend rule 2016–26 → results-audit-holdouts).
 
 | Round / file | What | Verdict (grade) |
 |---|---|---|
@@ -213,6 +213,7 @@ Trial registry: `research/trials.csv` (N = 637 distinct by `trial_stats()` on 20
 
 | Topic file | What's in it | Last reviewed | Re-verify by |
 |---|---|---|---|
+| [independent-review-2026-12](research/topics/independent-review-2026-12.md) | Outside review 2026-12-29: what replicates, years to know, go-live rule odds, paper dividends, 3 new ideas tested (N + 8), don't-redo list | 2026-12-29 | 2027-05-14 |
 | [strategy-evidence](research/topics/strategy-evidence.md) | What beats the market (verdict), stock-selection signals, timing/allocation/ML/intraday evidence review, monthly scout 2026-11 (anomaly decay, vol targeting, LLM look-ahead, attention) | 2026-11-01 | 2027-11-01 (scout Alpaca items 2027-01-31) |
 | [broker-alpaca-live](research/topics/broker-alpaca-live.md), [execution-postopen-cost](research/topics/execution-postopen-cost-2026-12.md) | Broker choice, Alpaca paper limits (OPG LIMIT probe: 229/238 expired), paper vs live differences + adjustments, API rate limit, order types (OPG/CLS cutoffs, half days, fractional, client ids), paper CLS fills, data plans (+ indicative options feed), PDT rule, live readiness, GitHub key isolation and schedule reliability | 2026-11-02 | 2027-01-31 (order types 2027-04-30) |
 | [alpaca-accounts-liquidity](research/topics/alpaca-accounts-liquidity.md) | No cash accounts at Alpaca, account-config fields (multiplier, `no_shorting`, fractional), 2026-10 liquidity snapshot + capacity ceilings (R7-1 ≈ $25k); IRA facts | 2026-11-22 | 2027-01-31 (IRA 2027-02-14; liquidity: each ladder rung) |

@@ -130,6 +130,11 @@ Format per item: source type · sample · net of costs? · out of sample / repli
 
 ### 2.4 Gold sizing after the 2024–26 rally (C)
 
+- ✎ **2026-12-29, was stale when written:** the rally had already reversed. GLD closed at 495.90 on 2026-01-29 and **322.87 on
+  2026-11-20 (−34.9%)** ([Yahoo closes](https://finance.yahoo.com/quote/GLD/history/)); it was −16.8% for the year on 12-22
+  ([Admiral Markets](https://admiralmarkets.com/analytics/traders-blog/gold-return-2026-worst-year-in-a-decade)). So "after
+  all-time highs" no longer describes today's price. The conclusion (**no change**, gold_share is registered) stands: changing
+  it after this fall would be selection on outcomes too.
 - **Source:** Duke Fuqua Insights (2024-05-28) on Erb & Harvey, "Is There Still a Golden Dilemma?" (2024; the paper
   itself was not found or read: **unverified**). Claims: over 10-year spans gold is about as volatile as the S&P 500
   and uncorrelated with inflation; historically, 10-year expected returns after all-time highs are "very low"; the

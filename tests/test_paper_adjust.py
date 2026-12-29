@@ -376,3 +376,83 @@ def test_start_from_baseline_does_not_double_count_fills():
     h = PA.holdings_from_fills(fills, start)
     assert h("2026-11-17") == pytest.approx({"BIL": 212.925665, "SPY": 104.027253})
     assert h("2026-11-18")["SPY"] == pytest.approx(94.027253)
+
+
+# ----------------------------------------------------------------------- cross-check: missing and double-counted
+def _check_root(tmp_path: Path, *, credit: float = 0.0, xcheck: bool = True) -> tuple:
+    """slot8 holds 1,000 DBC (close $30.00) and $1,000 cash. DBC goes ex $0.86 on 11-05 and Yahoo never lists it;
+    `credit` = cash the paper broker books in the night 11-03 -> 11-04 for a $0.30 dividend on 100 BIL (ex 11-03)."""
+    cfg = load_slots()
+    strat, eq = cfg.slots["slot8"].strategy, 1000 * 30.0 + 100 * 90.0 + 1000.0
+    log = {d: eq + (credit if d >= "2026-11-03" else 0.0) for d in DAYS}
+    log["2026-11-05"] -= 860.0                                       # the price falls by the distribution
+    log["2026-11-06"] -= 860.0
+    _state(tmp_path, "slot8", strat, log)
+    px = {"2026-11-03": 30.0, "2026-11-04": 30.0, "2026-11-05": 29.14, "2026-11-06": 29.14}    # prior close, adjusted
+    for k, d in enumerate(DAYS[1:], 1):
+        held = {"DBC": {"qty": 1000.0, "price": px[d]}, "BIL": {"qty": 100.0, "price": 89.7 if k == 1 else 90.0}}
+        cash = 1000.0 + (credit if d >= "2026-11-04" else 0.0)
+        p = tmp_path / "reports" / "slot8" / f"{d}.json"
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(json.dumps({"mode": "execute", "strategy": strat, "fill_date": d, "decision_date": DAYS[k - 1],
+                                 "positions": held, "account": {"cash": cash}}))
+        prev = date.fromisoformat(DAYS[k - 1])
+        PA.record_close_positions(tmp_path, "slot8", prev, {"DBC": {"qty": 1000.0}, "BIL": {"qty": 100.0}})
+        m = tmp_path / "reports" / "monitor" / "slot8" / f"{prev}.json"
+        m.write_text(json.dumps({"today_broker": {"cash": 1000.0 + (credit if str(prev) >= "2026-11-04" else 0.0)}}))
+    if xcheck:                                      # Alpaca (adjusted) 0.0%, Yahoo 29.14 / 30 - 1
+        (tmp_path / "reports" / "monitor" / "slot8" / "crosscheck.csv").write_text(
+            "day,symbol,status,close_alpaca,close_yahoo,close_diff,ret_alpaca,ret_yahoo,ret_diff,note\n"
+            f"2026-11-05,DBC,diverged,29.14,29.14,0,0.0,{29.14 / 30 - 1},{1 - 29.14 / 30},ret +2.87%\n")
+    acts = PA.StaticActions({"BIL": {"dividends": {"2026-11-03": 0.30}}})
+    return cfg, PA.run_all(tmp_path, cfg, DAY, acts, only="slot8")["slot8"]
+
+
+def test_cross_check_finds_a_dividend_the_source_never_listed(tmp_path):
+    _, led = _check_root(tmp_path)
+    c = led["cross_check"]
+    [m] = c["missing"]
+    assert (m["symbol"], m["ex_date"], m["per_share_est"], m["amount_est"]) == ("DBC", "2026-11-05", 0.86, 860.0)
+    assert c["credited"] == [] and c["double_counted_usd"] == 0
+    # reported only: the ledger the pre-registered slot checkpoints read is untouched
+    assert [d["symbol"] for d in led["dividends"]] == ["BIL"] and led["totals"]["dividends"] == 30.0
+    assert led["series"]["2026-11-06"]["dividends"] == 30.0
+    assert c["adjusted_return_checked"] == pytest.approx(led["totals"]["adjusted_return"] + 860.0 / 40000.0)
+    line = PA.check_line(led)
+    assert "NOT counted: about $860" in line and "DBC 2026-11-05" in line
+    assert PA.summary(led)["check_line"] == line
+
+
+def test_cross_check_flags_a_dividend_paper_did_pay(tmp_path):
+    _, led = _check_root(tmp_path, credit=30.0)
+    c = led["cross_check"]
+    [x] = c["credited"]
+    assert x["session"] == "2026-11-04" and x["amount"] == 30.0 and x["dividends"][0]["symbol"] == "BIL"
+    assert c["double_counted_usd"] == 30.0 and "counted twice: $30.00" in PA.check_line(led)
+    assert led["totals"]["dividends"] == 30.0                         # still accrued once in the frozen ledger
+
+
+def test_cross_check_without_a_second_source_reports_the_amount_unattributed(tmp_path):
+    _, led = _check_root(tmp_path, xcheck=False)
+    c = led["cross_check"]
+    assert c["missing"] == [{"symbol": None, "ex_date": "2026-11-05", "amount_est": 860.0}]
+    assert c["missing_usd"] == 0 and c["missing_unattributed_usd"] == 860.0
+    assert c["adjusted_return_checked"] == pytest.approx(led["totals"]["adjusted_return"])
+
+
+def test_cross_check_is_quiet_when_the_ledger_has_the_dividend_and_never_raises(tmp_path, monkeypatch):
+    cfg, _ = _check_root(tmp_path)
+    acts = PA.StaticActions({"BIL": {"dividends": {"2026-11-03": 0.30}}, "DBC": {"dividends": {"2026-11-05": 0.8643}}})
+    led = PA.run_all(tmp_path, cfg, DAY, acts, only="slot8")["slot8"]
+    assert led["cross_check"]["missing"] == [] and PA.check_line(led) is None
+    monkeypatch.setattr(PA, "_implied_dividends", lambda *a: 1 / 0)
+    led = PA.run_all(tmp_path, cfg, DAY, acts, only="slot8")["slot8"]
+    assert "ZeroDivisionError" in led["cross_check"]["error"] and led["totals"]["dividends"] == 894.3
+
+
+def test_cross_check_skips_a_close_record_taken_before_the_last_fill(tmp_path):
+    """The monitor's after-close cash is compared only when it saw the same shares as the next morning."""
+    cfg, _ = _check_root(tmp_path, credit=30.0)
+    PA.record_close_positions(tmp_path, "slot8", date(2026, 11, 3), {"DBC": {"qty": 900.0}, "BIL": {"qty": 100.0}})
+    led = PA.run_all(tmp_path, cfg, DAY, PA.StaticActions({}), only="slot8")["slot8"]
+    assert led["cross_check"]["credited"] == []

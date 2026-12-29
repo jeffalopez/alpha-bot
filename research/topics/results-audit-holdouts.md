@@ -1,10 +1,21 @@
 # Results: audit erratum, holdout looks, robustness gates, stress rehearsals
 
 > **Last reviewed:** 2026-11-01 · **Re-verify by:** none (results)
-> **Grade summary:** B1 DD A / Sharpe C; R4-1 DD A / Sharpe B−; both holdout looks FAIL
+> **Grade summary:** B1 DD ~~A~~ C (✎ cut by R8-BEAR 2026-11-01, median US ratio 0.85) / Sharpe C; R4-1 DD A / Sharpe B−; both holdout looks FAIL
 > **Related slots:** slot1 B1, slot8 R4-1, slot9 control
 > Part of the research knowledge base: read [RESEARCH.md](../../RESEARCH.md) first; conventions in [research/README.md](../README.md).
 > Moved here from RESEARCH.md on 2026-11-01 (restructure, content unchanged): Our backtest results → audit erratum, holdout looks, key results restated, robustness gates, B1 pre-2016 gate, stress rehearsals.
+
+### ✎ Erratum (2026-12-29): one undeclared look at 2016–2026 before the holdout was locked
+
+- Commit `cd326362` (2026-10-31 15:39 PT) ran `trend_sma` 200d on SPY and on SPY/QQQ/IWM/EFA/TLT/GLD (1/6 each) over
+  **2016-01 → 2026-10** (both rows are still in the `trend_sma` table below). The dev/holdout split was written 6 minutes later
+  (`10d3574a`, 15:45). The runs are in neither `trials.csv` nor `holdout_log.csv`.
+- `prereg/round3_etf_trend_sleeve.md` (committed 18:05 PT) says "no trend sleeve was ever run, and nothing was seen
+  pre-2016". Both are wrong: besides the run above, B1, a 200-day filter and Faber's rule had been run on 1993–2015 at
+  00:42–00:47 UTC (17:42–17:47 PT). The prereg stays as committed; this is its correction.
+- **Effect:** "2 looks used" means 2 *formal* looks; look #2 (the core) wasn't a clean one-shot, because a trend cousin of its
+  sleeve had been seen on that window. Both looks failed anyway and the bias favoured passing, so **no verdict changes**.
 
 ### 🔧 Audit erratum and evidence grades (2026-11-01, own-research audit)
 

@@ -58,6 +58,13 @@ Source type: issuer pages (blog, docs, support, account agreement). Not net-of-c
 | Fractional shares, OPG/CLS auction orders, leveraged-ETF eligibility, extended hours **in an IRA** | unverified | not stated on any page read | Still open (G2). Verify on the live IRA before the first trade: `/v2/account` + `/v2/account/configurations` fields and one dry-run `--vehicles-preview` (GO_LIVE Part G). Leveraged-ETF legs (R7-1) are the most likely restriction |
 | Paper accounts: no IRA paper mode found; paper rules are the taxable margin account's | B (absence) | blog, docs | Paper shadow results apply to the IRA only through the limited-margin rule above; the IRA's own first weeks at $1,000 are the real check |
 
+✎ **2026-12-29, the contribution limit caps the ladder [A, [IRS IR-2026-136](https://irs.gov/newsroom/401k-limit-increases-to-25500-for-2027-ira-limit-remains-7500)]:**
+$7,500 for 2026 and for 2027 ($8,600 from age 50). Roth phase-out 2027: $158–173k single, $250–260k joint. By contributions alone,
+under 50 and with later limits near $7,500, a first deposit after the 2027-05-06 verdict (2026's window closes at the April 2027
+tax deadline) reaches the $25,000 rung **no earlier than January 2030**, or January 2029 if a 2026 contribution is made in time.
+Anything faster needs an existing IRA/401(k) moved in, which is still the open transfer question above. At that pace
+$100k takes 13+ years of deposits.
+
 Also checked: Alpaca US changelog 2026-11-12…20 (10 entries: tokenization issuers, tax-ID enums, per-contract
 commission on multi-leg options, global-stocks v3 feeds split, queued journals cancelable): **nothing touches our
 order types, paper limits, data plan or fees** [A, issuer changelog].

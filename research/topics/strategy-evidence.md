@@ -20,7 +20,8 @@ details in `research/audit/2026-11_literature_strategy_audit.md`) · re-check ye
   unsustainable (authors are DFA-affiliated). *Audit 2026-11: corrected "19 international markets" (was a pooled
   18-market test); dropped "DFA ≈ 4.4%/yr 1982–2014" (no primary source; vendor figure).*
 - **Insider buying: moderate evidence, gross [B].** Lakonishok & Lee (RFS 2001, 1975–1995): purchases informative,
-  sales not, mainly in small firms. Jeng-Metrick-Zeckhauser (REStat 2003): purchases earn ≈ 40 bps/month abnormal;
+  sales not, mainly in small firms. Jeng-Metrick-Zeckhauser (REStat 2003): purchases earn ~~≈ 40 bps/month~~ > 6%/yr abnormal
+  (✎ 2026-12-29: 40 bps/month is the 1999 NBER draft), **for the insiders themselves from the day after the trade, not for a reader of the later filing**;
   no significant difference by firm size or for top executives. Cohen-Malloy-Pomorski (JF 2012): "opportunistic"
   buys earn ≈ 82 bps/month (value-weighted), routine buys ≈ 0; the most informed are *local, non-senior* insiders.
   *Audit 2026-11: corrected "strongest for CEO buys" (contradicted by JMZ and CMP).* No net-of-cost large-cap
@@ -67,8 +68,9 @@ of Ken French factor data) · re-check yearly
   half the backtest return.**
 - 65% of 452 anomalies fail |t| ≥ 1.96 (82% fail t ≥ 2.78) with NYSE breakpoints and value weights
   (Hou-Xue-Zhang, RFS 2020) [A].
-- Most *themes* replicate globally, except seasonality, leverage, and size (Jensen-Kelly-Pedersen, JF 2023;
-  judged on CAPM alpha, weaker in micro caps) [A]. In their tangency portfolio, profitability, investment and
+- Most *themes* replicate ~~globally~~, except seasonality, leverage, and size (Jensen-Kelly-Pedersen, JF 2023;
+  judged on CAPM alpha, weaker in micro caps) [A]. ✎ 2026-12-29: that by-theme result (10 of 13 themes ≥ 75%) is for the
+  **US**; the world figure, 84.9%, isn't split by theme in the text read. In their tangency portfolio, profitability, investment and
   size are the themes other factors displace.
 - **Net of costs and decay, the average anomaly earns about 4 bps/month (strongest ≈ 10 bps), and
   combinations about 20 bps/month (≈2.4%/yr)** (Chen & Velikov, JFQA 58(3) 2023, online 2022; 204 anomalies; price impact
@@ -154,8 +156,8 @@ Optional: ~~FINRA days-to-cover (free, using the publication date)~~ ✎ 2026-11
 **Don't bother:** analyst revisions (not free), short-term reversal, calendar
 seasonality, low-beta/BAB as alpha (use for sizing only), standalone Piotroski, asset
 growth, size, standalone value, deep learning stock pickers (Avramov-Cheng-Metzker, Mgmt Sci 2023: excluding
-microcaps, distressed firms or high-vol periods "considerably attenuates" ML profits [B]; the "−62%" figure is
-press-only [C]), and microcap-only anomalies. BAB's returns come mostly from hidden equal-weighting
+microcaps, distressed firms or high-vol periods "considerably attenuates" ML profits [B]; ✎ 2026-12-29: the same abstract says
+the signals stay profitable on the long side and in recent years; the "−62%" figure is press-only [C]), and microcap-only anomalies. BAB's returns come mostly from hidden equal-weighting
 (Novy-Marx & Velikov, JFE 2022) [B].
 
 **Combining:** equal-weight rank composites are the default. Trading the characteristics jointly cuts turnover
@@ -198,7 +200,7 @@ Beating SPY's CAGR from there requires leverage, which our risk policy currently
 
 | Approach | Evidence | Verdict / spec |
 |---|---|---|
-| **Volatility targeting (SPY)** | **Drawdown/left-tail benefit [B]; Sharpe gain not reliable [A].** Harvey et al. (JPM 2018): US equities 1927–2017 Sharpe 0.40 → ≈ 0.48–0.51, net ≈ gross, but *uncapped* (exposure > 1 in calm markets) and no gain in 1957–1987. Cederburg et al. (JFE 2020): 53 of 103 vol-managed strategies beat unmanaged (8 significant); real-time market combination Sharpe 0.42 vs 0.46. Bongaerts-Kang-van Dijk (FAJ 2020): plain vol targeting doesn't consistently help equity Sharpe; scaling only in extreme regimes trims max DD. *Audit 2026-11: was "moderate-strong"; with our 1.0 cap the expected benefit is drawdown, not Sharpe* | **#1 overlay.** `w = min(cap, σ_target/σ̂_20d)`, σ_target set from development-period SPY volatility, cap 1.0, rebalance only if \|Δw\| > 0.10 |
+| **Volatility targeting (SPY)** | **Drawdown/left-tail benefit [B]; Sharpe gain not reliable [A].** Harvey et al. (JPM 2018): US equities 1927–2017 Sharpe 0.40 → ≈ 0.48–0.51, net ≈ gross, but *uncapped* (exposure > 1 in calm markets) and no gain in 1957–1987. Cederburg et al. (JFE 2020): 53 of 103 vol-managed strategies beat unmanaged (8 significant); real-time market combination Sharpe 0.42 vs 0.46 (✎ 2026-12-29: that is a *mix* of managed and plain market, p 0.64; scaling the market directly, as B1 does, gives 0.51 vs 0.42 in sample 1926–2016, p 0.30: also not significant). Bongaerts-Kang-van Dijk (FAJ 2020): plain vol targeting doesn't consistently help equity Sharpe; scaling only in extreme regimes trims max DD. *Audit 2026-11: was "moderate-strong"; with our 1.0 cap the expected benefit is drawdown, not Sharpe* | **#1 overlay.** `w = min(cap, σ_target/σ̂_20d)`, σ_target set from development-period SPY volatility, cap 1.0, rebalance only if \|Δw\| > 0.10 |
 | **Multi-lookback trend, partial exposure** | Trend is strong over a century, multi-asset, gross (Hurst-Ooi-Pedersen, JPM 2017) [B], weak recently (SG Trend ≈ −4% 2023, −10.5% to 26 Jun 2025, +2.4% full-year 2025 [C, trade press]). Huang et al. (JFE 2020): single-asset time-series predictability is weak [B] | **#2.** `exposure = mean over n∈{1,3,6,9,12} months of 1[P > SMA_n]`, monthly, optional 2% band. Targets our 200-day whipsaw problem |
 | Trend × volatility combination | Hurst-Ooi-Pedersen construction | **#3.** `w = exposure × min(1, σ_target/σ̂)` |
 | Dual momentum (GEM) | Practitioner, in-sample; no audited post-2016 record [C] | #4. SPY vs BIL hurdle → SPY/VEU, else AGG. Test 12-month and blended 1/3/6/12-month as 2 pre-registered trials |
@@ -302,7 +304,7 @@ Sources: [Bowles-Reed-Ringgenberg](https://scholarsarchive.byu.edu/facpub/8595) 
 [Tobek-Hronec](https://ideas.repec.org/a/eee/finmar/v56y2021ics1386418120300574.html) ·
 [Brogaard et al.](https://www.aeaweb.org/conference/2024/program/paper/SNQSBFkB) ·
 [McLean-Pontiff](https://doi.org/10.1111/jofi.12365) · [Jensen-Kelly-Pedersen](https://doi.org/10.1111/jofi.13249) ·
-[Chen-Velikov](https://doi.org/10.1017/S0022109022001223) · [Cederburg et al.](https://doi.org/10.1016/j.jfineco.2020.04.015) ·
+[Chen-Velikov](https://doi.org/10.1017/S0022109022000874) · [Cederburg et al.](https://doi.org/10.1016/j.jfineco.2020.04.015) ·
 [MCFAM seminar](https://cse.umn.edu/node/165016) · [arXiv 2603.01298](https://arxiv.org/abs/2603.01298) ·
 [NextVoL white paper](https://concretumgroup.com/wp-content/uploads/2026/04/NextVol_WhitePaper.pdf) ·
 [Gao-Jiang-Yan](https://arxiv.org/abs/2512.23847) · [DatedGPT](https://arxiv.org/html/2603.11838) ·

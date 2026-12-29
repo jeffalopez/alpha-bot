@@ -60,7 +60,8 @@
     rather than Alpaca's 3.56% sweep: +2–10 bps. (2026-11 study: SGOV, 0.09%, auction $40M vs BIL $12M **[A]**.)
   - SEC fee is $20.60/M of sales (from 2026-04-04; $0 before) and FINRA TAF $0.000195/share, capped at
     $9.79/trade (passed through), so about 0.3 bps/yr for B1 [A]. *Audit 2026-11:* TAF is **paused 2026-10-01 →
-    12-31** (SR-FINRA-2026-021); 2027: $0.000232/share, cap $11.61.
+    12-31** (SR-FINRA-2026-021); ~~2027: $0.000232/share, cap $11.61~~ ✎ 2026-12-29: 2027 and 2028 stay at $0.000195 / $9.79;
+    $0.000232 / $11.61 starts in 2029 (SR-FINRA-2026-020, scout 12-20 item 1).
   - Real SPY-class slippage is likely 1–2 bps vs our 5 bps assumption, so our
     backtests are conservative.
   - Securities lending: skip. It's near 0 for mega-caps, payments-in-lieu are taxed as
@@ -313,7 +314,7 @@ primary source (FINRA rule-filing PDFs via `pdftotext`, Alpaca's fee-schedule PD
 markdown, SEC advisories) plus own read-only HTTP probes. **Re-verify by:** 2027-03-31 (Section 31 rate: changes 60 days
 after the FY2027 SEC appropriation); 2027-05-15 (Alpaca 605 costs, monthly); 2028-10-31 (TAF schedule).
 
-1. **FINRA TAF stays at 2026 rates through 2028 [A, SR-FINRA-2026-020] → `paper_adjust.TAF_2027` is wrong.**
+1. **FINRA TAF stays at 2026 rates through 2028 [A, SR-FINRA-2026-020] → ~~`paper_adjust.TAF_2027` is wrong~~ ✎ fixed (`TAF_2026` held to 2028, `TAF_STEPS` from 2029).**
    - *Source (primary, read: filing text + Exhibit 5 fee table):* SR-FINRA-2026-020 (filed Sept 2026, immediately
      effective under 19(b)(3)(A)(ii)): "from January 1, 2027 through December 31, 2028, fees would remain at 2026
      rates"; the 2027/2028/2029 steps of SR-FINRA-2024-019 move to 2029/2030/2031. Covered equity sales:

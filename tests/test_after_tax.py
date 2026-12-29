@@ -256,3 +256,44 @@ def test_virtual_spy_buy_and_hold_after_tax_matches_the_benchmark():
     # 99% invested (cash buffer) and bought one open later: within a few bp of SPY after tax
     assert m["after_tax_vs_spy"] == pytest.approx(m["excess_vs_spy"] * (1 - R.short), abs=5e-4)
     assert m["tax"]["due"] > 0 and m["tax"]["sales"] == 0
+
+
+# ====================================================================== netted figure (reported beside tax_due)
+def test_netted_tax_applies_the_law_to_this_account_alone():
+    """Harvest at -10% in March 2027 ($10,000 short-term loss), sold at +21% in December 2028. The committed convention
+    credits the loss at 40.8% and taxes the $31,000 long-term gain at 23.8%; the law gives $3,000 against other income
+    in 2027 and nets the other $7,000 against the 2028 gain."""
+    fills = [buy("2027-01-04", 1000, 100, "SPY"), sell("2027-03-01", 1000, 90, "SPY"),
+             buy("2027-03-01", 1800, 50, "SCHX")]
+    t = AT.tax_position(fills, "2028-12-29", {"SCHX": 50 * 121 / 90}, rates=R)
+    assert t["tax_due"] == pytest.approx(31000 * 0.238 - 10000 * 0.408)                       # unchanged convention
+    assert t["tax_due_netted"] == pytest.approx(24000 * 0.238 - 3000 * 0.408) and t["loss_carry"] == 0.0
+    plain = AT.tax_position(fills[:1], "2028-12-29", {"SPY": 121}, rates=R)
+    assert plain["tax_due_netted"] == pytest.approx(plain["tax_due"]) == pytest.approx(21000 * 0.238)
+    assert plain["tax_due"] - t["tax_due"] == pytest.approx(1700) and plain["tax_due"] - t["tax_due_netted"] == \
+        pytest.approx(510)
+
+
+def test_netted_tax_reports_an_unused_loss_and_respects_loss_credit():
+    fills = [buy("2026-11-02", 1000, 100), sell("2026-11-20", 1000, 50)]
+    t = AT.tax_position(fills, "2026-12-24", {}, rates=R)
+    assert t["tax_due"] == pytest.approx(-50000 * 0.408)
+    assert t["tax_due_netted"] == pytest.approx(-3000 * 0.408) and t["loss_carry"] == pytest.approx(47000)
+    off = AT.tax_position(fills, "2026-12-24", {}, rates=AT.TaxRates(loss_credit=False))
+    assert off["tax_due_netted"] == 0.0 and off["loss_carry"] == pytest.approx(50000)
+    assert AT.netted_tax([], R) == {"tax": 0.0, "carry": 0.0}
+
+
+def test_leaderboard_ranks_paper_and_virtual_on_the_same_basis():
+    """A paper account's raw return minus SPY's PRICE return next to a virtual total-return excess mis-ranked books
+    that hold T-bills: with a current ledger the account is ranked on its adjusted return vs SPY's total return."""
+    perf = {"return": -0.030, "spy_return": -0.0205, "adjusted_return": -0.024, "spy_total_return": -0.0173,
+            "start": "2026-10-30", "through": "2026-12-24", "days": 38}
+    s = {"slot": "slot8", "role": "core", "strategy": "core_portfolio", "performance": perf, "paper_adjustments": {}}
+    v = {"rows": [{"name": "twin", "return": -0.0257, "spy_return": -0.0173, "excess_vs_spy": -0.0084}]}
+    rows = leaderboard([s], v)
+    assert [r["name"] for r in rows] == ["core_portfolio", "twin"]
+    assert rows[0]["excess_vs_spy"] == pytest.approx(-0.0067) and rows[0]["basis"] == "total return"
+    assert rows[0]["raw_return"] == -0.030
+    [r] = leaderboard([{**s, "paper_adjustments": {"stale": True}}], None)       # ledger behind: paper's own figures
+    assert r["basis"] == "price only" and r["excess_vs_spy"] == pytest.approx(-0.0095) and r["return"] == -0.030

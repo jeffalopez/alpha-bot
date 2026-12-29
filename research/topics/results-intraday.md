@@ -208,8 +208,10 @@ floor (Sharpe ≥ SPY's 0.68, PSR ≥ 0.90, ≥ 4 positive years). What we learn
     Alpaca paper doesn't simulate auctions (it fills OPG/CLS like market orders), so that
     evidence needs live fills.
   - ✎ 2026-11-18 (intraday/alt-data audit follow-up 4, decided): **R2I-2 QQQ is not re-proposed on measured auction
-    costs alone.** The overnight drift behind it is ≈ 0 since 2021 (BLW 2026), so cheaper fills can't rescue it; a
-    re-proposal needs a new hypothesis with its own prereg.
+    costs alone.** ~~The overnight drift behind it is ≈ 0 since 2021 (BLW 2026), so cheaper fills can't rescue it~~; a
+    re-proposal needs a new hypothesis with its own prereg. ✎ 2026-12-29: **decision stands, reason corrected.** BLW 2026
+    report only the 2–3 a.m. ET hour, not close→open, and this trial's own 2021 and 2022 were positive (+12.2%, +4.7% at
+    1 bp/side). What decides it is above: it needs costs below the §6 floor, and its DSR ≈ 0.
 - **Deployable form:** long-only, as tested; no long/short variant was run.
 
 **Limitations:**

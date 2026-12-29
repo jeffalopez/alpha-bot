@@ -299,8 +299,8 @@ Sources: [FINRA Notice 26-10](https://www.finra.org/rules-guidance/notices/26-10
 GitHub plan features)
 
 **Regulatory fees (sales only).** SEC Section 31: $20.60 per $1M of sale proceeds (FY2026 rate). FINRA
-TAF 2026: **$0.000195/share, capped at $9.79 per trade** (up from $0.000166 / $8.30 in 2024–25; scheduled
-to rise to $0.000232 / $11.61 in 2027). Alpaca passes both through on sells, charges CAT on equity buys and
+TAF 2026: **$0.000195/share, capped at $9.79 per trade** (up from $0.000166 / $8.30 in 2024–25; ~~scheduled
+to rise to $0.000232 / $11.61 in 2027~~ ✎ 2026-12-29: held through 2028, $0.000232 / $11.61 from 2029, SR-FINRA-2026-020). Alpaca passes both through on sells, charges CAT on equity buys and
 sells, and **rounds fees up to the cent** (its example: a $0.00083 fee becomes $0.01); the docs don't say
 whether rounding is per order or per day, so we model per order (conservative). Rates sit in Alpaca's
 brokerage fee schedule, not its docs page.

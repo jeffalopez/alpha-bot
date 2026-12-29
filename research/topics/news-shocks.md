@@ -116,7 +116,7 @@ proven way to beat SPY.
   **compensation for bearing risk when intermediaries are constrained**, not free money; it comes with crash risk
   (2008-09-29 TARP: −8.2%, then −24% in 20 days).
 - **Overnight-after-sell-off** (Boyarchenko-Larsen-Whelan, RFS 2023) is the same liquidity story at the
-  overnight horizon; its authors report it **≈ vanished 2021–2025** ([intraday-literature](intraday-literature.md)).
+  overnight horizon; its authors report ~~it **≈ vanished 2021–2025**~~ ✎ 2026-12-29: its 2–3 a.m. ET part ≈ 0 in 2021–2025, no figure for the full night ([intraday-literature](intraday-literature.md)).
   Our R2I-2 (SPY/QQQ overnight after a late sell-off) was a DEV near miss whose edge leaned on 2020.
 - **VIX spikes:** practitioner tallies (VIX > 30: higher 12-month returns since 1990) are vendor or blog numbers
   with no method [C]. The one academic item found (Bandelli-Wang 2018, implied-volatility rank, 1/5/20-day

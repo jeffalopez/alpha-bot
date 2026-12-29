@@ -33,6 +33,12 @@ reads the slot's own fills and the paper-adjustment ledger, never a broker, and 
 - **Liquidation value** = equity − tax due. Taxes are not deducted along the way (paper accounts pay none), so the
   return lost by paying a year's tax early is not modeled: small over months, it understates the drag of
   high-turnover books over several years.
+- **Netted figure, reported beside it** (`tax_due_netted`, extra information only): the figure above values every
+  short-term loss at the short-term rate even when the same account's own long-term gains would absorb it, i.e. it
+  assumes *other short-term gains* elsewhere. `netted_tax` applies the law to this account alone: each calendar year's
+  short- and long-term results are netted, at most $3,000 a year of a net loss comes off other income, the rest is
+  carried forward (a carry left at the end is worth nothing here and is reported). ``tax_due`` and every after-tax
+  return built on it are unchanged: pre-registered tests (FWD-TLH) froze that convention.
 - **SPY benchmark, same treatment** (`spy_after_tax`): bought at the start and held, its dividends taxed (95%
   qualified) and its price gain taxed as if sold today (short- or long-term by the days held). Paper slots use the
   report's SPY price and total returns; virtual ledgers use total-return-adjusted prices for both the book and
@@ -238,6 +244,26 @@ def qualified_share(pieces: list[list], ex_date: pd.Timestamp, asof: pd.Timestam
     return ok / tot if tot > 0 else 1.0
 
 
+def netted_tax(realized: Iterable[Mapping], rates: TaxRates) -> dict[str, float]:
+    """Capital-gains tax on `run_ledger` rows ({date, gain, term, ...}, the liquidation included) for an investor with
+    no other gains: year by year, ST and LT netted, $3,000 a year of a net loss against other income (none when
+    `loss_credit` is false), the rest carried (`backtest/tlh.year_tax`). ``carry`` = the unused loss at the end."""
+    from alpha_bot.backtest import tlh
+
+    law = tlh.TaxRates(ordinary=rates.short, long_term=rates.long, collectible_cap=rates.collectible,
+                       ordinary_offset=3000.0 if rates.loss_credit else 0.0)
+    years: dict[int, dict[str, float]] = {}
+    for row in realized:
+        y = years.setdefault(pd.Timestamp(row["date"]).year, {"ST": 0.0, "LT": 0.0, "COLL": 0.0})
+        y[row["term"]] += float(row["gain"])
+    tax = carry_st = carry_lt = 0.0
+    for y in range(min(years), max(years) + 1) if years else ():
+        g = years.get(y, {"ST": 0.0, "LT": 0.0, "COLL": 0.0})
+        t = tlh.year_tax(g["ST"], g["LT"], g["COLL"], 0.0, 0.0, carry_st, carry_lt, law, y)
+        tax, carry_st, carry_lt = tax + t.tax, t.carry_st, t.carry_lt
+    return {"tax": tax, "carry": carry_st + carry_lt}
+
+
 def tax_position(fills: Iterable[Mapping], asof: date | str | pd.Timestamp, prices: Mapping[str, float], *,
                  rates: TaxRates | None = None, dividends: Iterable[Mapping] = (),
                  opening: Mapping[str, tuple[float, float]] | None = None,
@@ -301,6 +327,9 @@ def tax_position(fills: Iterable[Mapping], asof: date | str | pd.Timestamp, pric
                tax_realized=cap_realized * scale, tax_unrealized=cap_unrealized * scale,
                tax_dividends=r.long * q_amt + r.short * o_amt, notes=notes)
     out["tax_due"] = out["tax_realized"] + out["tax_unrealized"] + out["tax_dividends"]
+    # extra, reported only (module docstring "Netted figure"): `tax_due` keeps the committed convention
+    net = netted_tax(led.realized, r)
+    out["tax_due_netted"], out["loss_carry"] = net["tax"] + out["tax_dividends"], net["carry"]
     return out
 
 
@@ -420,7 +449,11 @@ def attach(perf: dict[str, Any], measured: dict[str, Any], rates: TaxRates) -> d
     days = days_held(perf.get("start") or measured["start"], perf.get("through") or measured["asof"])
     spy = spy_after_tax(perf.get("spy_return"), perf.get("spy_total_return"), days, rates)
     return {"return": at, "spy_return": spy, "vs_spy": (at - spy) if spy is not None else None,
-            "tax_due": round(measured["tax_due"], 2), "tax_drag": measured["tax_drag"],
+            "tax_due": round(measured["tax_due"], 2),
+            # this account alone, ST/LT netted, $3k a year of a net loss (reported only; `return` is unchanged)
+            "tax_due_netted": round(measured["tax_due_netted"], 2),
+            "return_netted": base - measured["tax_due_netted"] / measured["equity_start"],
+            "tax_drag": measured["tax_drag"],
             "short_term_realized": round(measured["realized"]["ST"], 2),
             "wash_disallowed": round(measured["wash_disallowed"], 2), "asof": measured["asof"],
             "method": measured["method"]}

@@ -381,12 +381,18 @@ def leaderboard(slots: list[dict], virtual: dict | None) -> list[dict]:
         p = s["performance"]
         if p.get("return") is None:
             continue
-        ex = p["return"] - p["spy_return"] if p.get("spy_return") is not None else None
+        # the virtual rows are total return vs SPY's total return: rank the accounts on the same basis (dividends added
+        # back, live fees off) when their ledger is current, else on paper's own price-only figures
+        adj = p.get("adjusted_return") if not (s.get("paper_adjustments") or {}).get("stale") else None
+        total = adj is not None and p.get("spy_total_return") is not None
+        ret, spy = (adj, p["spy_total_return"]) if total else (p["return"], p.get("spy_return"))
+        ex = ret - spy if spy is not None else None
         tax = s.get("after_tax") or {}
         rows.append({"name": s["strategy"], "where": f"paper {s['slot']} ({s['role']})", "kind": "paper",
                      "start": p.get("start"), "through": p.get("through"), "days": p.get("days"),
-                     "vs_control_through": p.get("vs_control_through"), "return": p["return"],
-                     "spy_return": p.get("spy_return"), "excess_vs_spy": ex, "max_drawdown": p.get("max_drawdown"),
+                     "vs_control_through": p.get("vs_control_through"), "return": ret,
+                     "basis": "total return" if total else "price only", "raw_return": p["return"],
+                     "spy_return": spy, "excess_vs_spy": ex, "max_drawdown": p.get("max_drawdown"),
                      "vs_control": p.get("vs_control"), "after_tax_return": tax.get("return"),
                      "after_tax_vs_spy": tax.get("vs_spy")})
     for r in (virtual or {}).get("rows", []):
@@ -676,9 +682,12 @@ def render_weekly(root: Path, cfg, health: dict, today: date, live_root: Path | 
                      f"{_dash(r.get('after_tax_return'))} | {_pct(r.get('spy_return'))} | "
                      f"{_pct(r.get('excess_vs_spy'))} | {_dash(r.get('after_tax_vs_spy'))} | "
                      f"{_pct(r.get('vs_control'))} | {_pct(r.get('max_drawdown'))} |")
-        L += ["", "_Paper accounts use real broker fills (no dividends paid in paper; SPY is price-only there). "
+        px_only = [r["where"] for r in rows if r.get("basis") == "price only"]
+        L += ["", "_Paper accounts use real broker fills, with the dividends paper leaves out added back and SPY's "
+                  "dividends included, like the virtual rows"
+                  + (f" (except {', '.join(px_only)}: no dividends on either side)" if px_only else "") + ". "
                   "\"vs control\" = the account's return minus the buy-and-hold SPY control account's return over "
-                  "the same days, so both carry the same paper fills and missing dividends (n/a for virtual "
+                  "the same days, so both carry the same paper fills (n/a for virtual "
                   "strategies). Virtual strategies are simulated at the next day's opening price with costs, "
                   "dividends included, SPY on the same basis._", "", TAX_NOTE, "", through_line(health)]
     L += [""] + render_control(health.get("control"))
@@ -763,15 +772,18 @@ def render_adjustments(health: dict) -> list[str]:
     if not rows:
         return []
     L = ["## What the paper broker leaves out (adjusted for)", "",
-         "Alpaca's paper accounts pay no dividends, charge no regulatory fees, don't apply stock splits and have no "
-         "real opening or closing auction. Every account below is measured the same way, so comparisons stay fair; "
-         "the broker's own numbers are never changed.", ""]
+         "Alpaca's paper accounts leave out nearly all dividends, don't apply stock splits and have no real opening or "
+         "closing auction. (Its docs say it charges no regulatory fees either; our cash records show it does, so the "
+         "small fee figures below are taken off twice.) Every account below is measured the same way, so comparisons "
+         "stay fair; the broker's own numbers are never changed.", ""]
     t = health.get("through") or {}
     for slot, a in rows:
         raw, adj = a.get("raw_return"), a.get("adjusted_return")
         tail = f" (paper's own figure {_pct(raw)}, adjusted {_pct(adj)})" if raw is not None and adj is not None else ""
         w = account_word(slot)
         L.append(f"- {w[:1].upper() + w[1:]}: {a.get('line')}{tail}.")
+        if a.get("check_line"):
+            L.append(f"  - Our second check: {a['check_line']}.")
     ends = _span(a.get("through") for _, a in rows)
     L += ["", f"_These adjustments are counted through {ends}._"]
     if t.get("paper_adjust_stale"):

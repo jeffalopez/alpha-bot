@@ -1,7 +1,7 @@
 # Intraday: auction fills, overnight drift, flow effects (literature)
 
 > **Last reviewed:** 2026-12-27 (12-27 scout: 3FPS expiry spike, 23/5 launched, Alpaca auction TIFs, auction costs, fill months 1–2; 11-30 bar aggregation) · **Re-verify by:** 2027-01-31 (Alpaca order rules; 23/5 launch status); academic findings yearly
-> **Grade summary:** B mostly; audit: the overnight drift has about vanished since 2021 (by its authors' account)
+> **Grade summary:** B mostly; audit: ~~the overnight drift has about vanished since 2021 (by its authors' account)~~ ✎ 2026-12-29: its 2–3 a.m. ET hour has; the full close→open gap since 2021 isn't reported (item 2)
 > **Related slots:** slot4 and slot7 day-trade labs
 > Part of the research knowledge base: read [RESEARCH.md](../../RESEARCH.md) first; conventions in [research/README.md](../README.md).
 > Moved here from RESEARCH.md on 2026-11-01 (restructure, content unchanged): "Intraday round 2: auction fills, overnight drift, and flow effects".
@@ -11,8 +11,10 @@
 **Researched:** 2026-10-31 (fresh web search, full text of Baltussen-Da-Soebhag 2025) · **Audit 2026-11-01**
 (primary papers, NY Fed, exchange/Alpaca docs; ✎ = corrected, [A/B/C] = grade; details in
 `research/audit/2026-11_literature_intraday_altdata_audit.md`) · **Re-verify by:** 2027-01-31 for Alpaca
-order rules; academic findings yearly. **Audit headline: the overnight drift behind R2I-2 and the labs has
-≈ vanished since 2021 by its authors' own account (item 2); Lou-Polk-Skouras was mis-cited (item 3).**
+order rules; academic findings yearly. **Audit headline: ~~the overnight drift behind R2I-2 and the labs has
+≈ vanished since 2021 by its authors' own account~~ ✎ 2026-12-29: the 2–3 a.m. ET hour of the overnight drift has faded to
+≈ 0 (2021–25, its authors); they don't report the close→open return our trades earn (item 2); Lou-Polk-Skouras was
+mis-cited (item 3).**
 
 **Question:** round 1 found intraday edges of ≈ 5–8 bp against ≈ 5 bp costs. Are there
 intraday-style edges > 10 bp a trade, or with very low turnover, that still work after 2015?
@@ -41,6 +43,11 @@ Can we trade more cheaply? Ranked by usefulness to this bot:
    - ✎ **Decay:** BLW, "The Disappearing Overnight Drift" (NY Fed, 2026-07-01): 2021–2025 the 2–3 a.m.
      return ≈ 0 in ES, NQ and YM; closing-imbalance dispersion fell 6.5% → 2.9% and the link "much
      narrower". The NightShares overnight ETFs (NSPY/NIWM) closed after 14 months.
+   - ✎ **2026-12-29, scope of that decay** (post and SR917 re-read): the post covers the 2–3 a.m. window only ("appears to
+     have faded") and gives **no 2021–25 close→open return**. In 1998–2020 that hour (3.7%/yr) equalled the whole
+     overnight return (16:15–9:30: 3.6%/yr) in the futures, so a smaller gap since is plausible, not shown. Our own
+     close→open legs after 1 bp/side ([results-intraday](results-intraday.md), DEV): SPY +11.8% (2021), −17.5% (2022);
+     after a sell-off, QQQ +12.2%, +4.7%. Read "≈ vanished" elsewhere in these files as "2–3 a.m. part ≈ 0; full gap unknown".
    - Tradable with one CLS buy and one OPG sell. → **R2I-2** (our SPY/QQQ 15:00 → 15:50 return is a
      price *proxy* for BLW's volume signal; its DEV edge leaned on 2020).
 3. **Unconditional overnight ("night trading")** (Cliff-Cooper-Gulen 2008 [B]; Lou-Polk-Skouras
@@ -64,8 +71,11 @@ Can we trade more cheaply? Ranked by usefulness to this bot:
      persists. Post-ETF work finds it concentrated in the first day of the month. [B]
    - Only 24 sides a year, so it's cost-insensitive. → **R2I-4.**
 6. **Cross-sectional end-of-day reversal (Baltussen-Da-Soebhag 2025)** [A].
-   - Stocks that fell from the open to 15:30 rebound in the last 30 minutes: **3.78 bp/day**
-     VW L-S (t 10.7; 1993–2019); ✎ 3.41 bp is a six-factor alpha in the top size quintile.
+   - ~~Stocks that fell from the open to 15:30 rebound in the last 30 minutes: **3.78 bp/day**
+     VW L-S (t 10.7; 1993–2019); ✎ 3.41 bp is a six-factor alpha in the top size quintile.~~
+     ✎ 2026-12-29 ([current version](https://academicweb.nd.edu/~zda/EOD.pdf)): the signal is the return from the **prior close to
+     15:00**; positions run 15:30 → close. **3.55 bp/day** VW L-S (t 11.05; 1993–2024), 3.43 six-factor alpha, 3.21 in the
+     largest quintile; driven by the losers (they bounce); no decay reported.
    - ✎ The authors: "might not be exploitable by many investors after transaction costs". ❌
 7. **Leveraged-ETF and gamma end-of-day flows.**
    - LETF rebalancing explains about ⅓ of late-day volatility (2006–2011, Rodier et al.); Barbon et al.:
@@ -253,7 +263,7 @@ academia.edu (403), link.springer.com (503), nasdaq.com/23-5-trading (503), axio
    Hansen SPA rejects in 0 of 27 fund-cost families (min p 0.107). Glasserman et al. (arXiv 2507.04481, S&P 500 stocks,
    OOS 2011–2022): overnight − intraday 2.75 bp/day gross, explained by news topics; "not a viable trading strategy".
    BLW: no new staff-report revision; the 2026-07 post attributes the decay to compressed closing-imbalance dispersion
-   and expects the drift back if it widens. **For the bot:** conclusion 13 unchanged (thin, ≈ vanished); `l2_qqq`,
+   and expects the drift back if it widens. **For the bot:** conclusion 13 unchanged (thin; ✎ 12-29: "≈ vanished" holds for the 2–3 a.m. hour only); `l2_qqq`,
    `o_iwm`, `o_tlt` stay meters, not edges.
 4. **23/5 launched on schedule, Sun 2026-12-06 21:00 ET** [A: UTP Vendor Alert 2026-33, Cboe notice C2026110602,
    Alpaca 23/5 FAQ (upd. 12-02) and blog 12-03; B: BMLL and Massive tape studies]. Regular-session behaviour,
