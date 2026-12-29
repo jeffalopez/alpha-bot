@@ -123,3 +123,15 @@ confirm "no material harm", not "better". Look 1 can only KILL, so it costs N1 n
 - Ledgers are append-only. Weekly reports may show the twin; nothing acts on interim numbers (no resizing, no switch
   of slot2's or slot5's funds before look 2).
 - Not in the forward exam FX-2026-11 or the slot-checkpoint prereg; changes neither.
+
+## Amendment 1 (2026-12-29, before day 0; no forward session exists)
+
+*Disclosure, no bar loosened:* arithmetic on SB-3's published average exposures and a synthetic-market check (independent
+review 2026-12-28/29, handoff/review-2026-12 writeups/r3_r3virtual.md §2), neither a backtest of this twin, indicate that
+the feasibility cap binds on most sessions when SB-3's gross exposure is above ~1.75×. A KILL or FAIL on cap share is
+therefore the most likely outcome in normal volatility. *Stricter, new bar N4 (look 2):* SB-3 must have held EFO or TYD on
+at least 25% of sessions; otherwise FAIL ("not tested"). The 25% is a judgment, not a derived number.
+
+**Note (2026-12-29, before day 0).** Purchases funded by same-day sales fill one session later in the virtual runner. This
+applies to the twin and its baseline alike and stays as is until look 2.
+

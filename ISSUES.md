@@ -22,6 +22,14 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 
 ## 📌 Decisions made
 
+- 2026-12-29: **Handoff from the independent review (Duet) taken over.** Merged the two fixes Jeff approved there
+  (29dff5c7 order-path: skipped buys kept open, missed decision mornings caught up with a capped paper-only allowance,
+  new-quarter SEC index gap and partial insider feed no longer stop slots 3/6; d32db42d FWD-TLH swap at the same open,
+  Amendment 1): reviewed, suite 3,375 + thorough 216; release after today's close. Before day 0 (my research call):
+  FWD-LEAN Amendment 1 (disclosure: likely FAIL on its cap share; stricter bar N4: SB-3 must hold EFO or TYD ≥ 25%
+  of sessions or FAIL "not tested"); dated notes that the one-day buying delay stays for LEAN/TURN/MF. Remaining
+  proposals (go-live rule, rollback hold, monitor, overdraft, retry-once, AI fetch) reviewed in the next days.
+
 - 2026-12-29: **Lost-trade fixes + FWD-TLH same-open fix** (owner approved 2026-12-29; found by the independent review;
   none had cost a trade on an exam slot). (1) A buy the post-open / top-up pass skips keeps the trade open for repair
   instead of "complete". (2) A failed or missing decision morning on the change-date books (slots 1/2/5/8) is caught up
@@ -156,20 +164,6 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 - 2026-12-20: **Research round: downside-vol sizing for B1 = FAIL; B1 stays**… ([full][d12])
 
 - 2026-12-20: **Monitoring and record gaps closed** (review backlog). (1) `monitor/verdict.py`: one LOG finding ([full][d12])
-
-- 2026-12-20: **Post-open buys are sized from a settled account.** Evidence: slot5 11-06 (sells filled in 7… ([full][d12])
-
-- 2026-12-20: **Jeff: no paid GitHub minutes; routines stay on their current models.** The billing block… ([full][d12])
-
-- 2026-12-20: Weekly research scout (focus 3: data/broker/regulation/costs; 7 items, primary sources read):… ([full][d12])
-
-- 2026-12-20: The Mac release gate refused a release (2 red tests): the dispatch tick's new `recheck` ran only ([full][d12])
-
-- 2026-12-20: **Four order-path bugs fixed** (independent review; tests first; thorough property run 209… ([full][d12])
-
-- 2026-12-20: The virtual runner's VIX input falls back to **Cboe's own VIX history** when FRED fails (FRED… ([full][d12])
-
-- 2026-12-20: **Mac-only days made safe** (post-mortem findings 3-4). (1) 12-18: slots 4/7 missed the… ([full][d12])
 
 Newest first, one line each; the full text is behind each [full] link. 2026-11-01 decisions: rolled to [Nov 2026][h11] on 2026-11-14.
 

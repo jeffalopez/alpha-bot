@@ -146,3 +146,7 @@ proven"**, accepted: the twin's value is an untouched record that a later, bette
   `kind="exploration"` row at the final look (or KILL), forward window only. Ledgers are append-only; nothing acts on
   interim numbers.
 - Not in FX-2026-11 or the slot checkpoints; changes neither.
+
+**Note (2026-12-29, before day 0).** Purchases funded by same-day sales fill one session later in the virtual runner. This
+applies to the twin and its baseline alike and stays as is until look 2 (independent review 2026-12-28/29: the effect on
+the pair's yearly gap is ≤ 0.1 point on average).
