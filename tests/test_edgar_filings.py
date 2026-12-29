@@ -41,6 +41,19 @@ def _fx(name: str) -> bytes:
     return (FIX / name).read_bytes()
 
 
+def _index_page(*rows: tuple[str, str], complete: bool = True) -> bytes:
+    """A filing's -index.htm page with (document, type) rows and, like every real one, the complete-submission row."""
+    sub = ('<tr><td>&nbsp;</td><td>Complete submission text file</td><td><a href="/Archives/edgar/data/1/2/'
+           '0000000001-26-000001.txt">0000000001-26-000001.txt</a></td><td>&nbsp;</td><td>9</td></tr>')
+    sub = sub if complete else ""
+    return ("<table><tr><th>Seq</th><th>Description</th><th>Document</th><th>Type</th><th>Size</th></tr>" + "".join(
+        f'<tr><td>{i}</td><td>x</td><td><a href="/Archives/edgar/data/1/2/{doc}">{doc}</a></td><td>{typ}</td>'
+        f"<td>{i}000</td></tr>" for i, (doc, typ) in enumerate(rows, 1)) + sub + "</table>").encode()
+
+
+MSFT_8K = "https://www.sec.gov/Archives/edgar/data/789019/000119312526436122/"
+
+
 def _routes() -> dict[str, bytes]:
     a = "https://www.sec.gov/Archives/edgar/data/"
     return {
@@ -51,8 +64,10 @@ def _routes() -> dict[str, bytes]:
         a + "320193/000032019326000020/aapl-20260926.htm": _fx("tenk.htm"),
         a + "789019/000119312526436133/msft-20260930.htm": _fx("tenq.txt"),
         a + "320193/000032019326000016/aapl-20260627.htm": _fx("tenq.txt"),
-        # MSFT's 8-K has no index.json route: falls back to the primary document.
-        a + "789019/000119312526436122/msft-8k.htm": _fx("ex991.htm"),
+        # AAPL's 8-K has no index page route (its type comes from the index.json file name); MSFT's has the page only.
+        MSFT_8K + "0001193125-26-436122-index.htm": _index_page(("msft-8k.htm", "8-K"), ("msft-q1.htm", "EX-99.1")),
+        MSFT_8K + "msft-q1.htm": _fx("ex991.htm"),
+        MSFT_8K + "msft-8k.htm": b"<p>Item 2.02 The press release is furnished as Exhibit 99.1.</p>",
     }
 
 
@@ -148,13 +163,61 @@ def test_choose_document_name_patterns(name: str) -> None:
     assert ef.choose_document(er, items) == name
 
 
-def test_choose_document_fallbacks() -> None:
+def test_index_json_without_a_991_name_is_not_guessed() -> None:
+    """Changed 2026-12-29: this test used to expect "slides.htm" (the largest other .htm) and, with no listing, the 8-K
+    itself. That scored supplements and cover pages as the release (17 of the Q3 2026 rows). Unknown now means no
+    packet, so the filing is retried."""
     er = _ref(form="8-K", items="2.02", primary_document="main.htm")
     items = [{"name": "main.htm", "size": 900, "type": ""}, {"name": "pr.htm", "size": 500, "type": ""},
              {"name": "slides.htm", "size": 700, "type": ""}, {"name": "R2.htm", "size": 9999, "type": ""}]
-    assert ef.choose_document(er, items) == "slides.htm"  # largest non-primary .htm
+    with pytest.raises(ef.DocumentNotFound):
+        ef.choose_document(er, items)
+    with pytest.raises(ef.DocumentNotFound):
+        ef.choose_document(er, [])
+    # Citigroup 2026-10-13: "c-20261013xex99d3.htm" used to win by sorting first.
+    citi = [{"name": n, "size": 1, "type": "text.gif"} for n in ("main.htm", "c-20261013xex99d3.htm", "c-ex99d1.htm")]
+    with pytest.raises(ef.DocumentNotFound):
+        ef.choose_document(er, citi)
+    # A full listing with no other document: the 8-K's own text is the disclosure (EOG 2026-10-08).
     assert ef.choose_document(er, [{"name": "main.htm", "size": 1, "type": ""}]) == "main.htm"
-    assert ef.choose_document(er, []) == "main.htm"
+
+
+def test_filing_index_page_gives_real_types() -> None:
+    items = ef.parse_filing_index_page(_fx("index_page_8k.htm"))
+    assert items[0] == {"name": "cop-20261105.htm", "size": 25093, "type": "8-K"}
+    assert [(it["name"], it["type"]) for it in items[1:3]] == [("cop-20261105x8kexx991.htm", "EX-99.1"),
+                                                               ("cop-20261105x8kexx992.htm", "EX-99.2")]
+    er = _ref(form="8-K", items="2.02,9.01", primary_document="cop-20261105.htm")
+    assert ef.choose_document(er, items) == "cop-20261105x8kexx991.htm"   # was: the EX-99.2 supplement
+    with pytest.raises(ValueError, match="no 8-K row"):
+        ef.parse_filing_index_page(b"<html><body>Request rate exceeded</body></html>")
+    # a page cut after its first rows must not read as "this 8-K has no exhibits" (the cover page would be scored)
+    with pytest.raises(ValueError, match="complete-submission"):
+        ef.parse_filing_index_page(_index_page(("main.htm", "8-K"), complete=False))
+    # the XBRL "Data Files" table is parsed too, and changes nothing
+    assert {it["type"] for it in items[5:]} == {"EX-101.SCH", "EX-101.LAB", "XML"}
+
+
+@pytest.mark.parametrize(("rows", "want"), [
+    # real Q3 2026 filings whose supplement was scored instead of the release (names and types from their index pages)
+    ([("c-20261013xex99d3.htm", "EX-99.3"), ("c-ex99d1.htm", "EX-99.1"), ("c-ex99d2.htm", "EX-99.2")], "c-ex99d1.htm"),
+    ([("earningsrelease3q26.htm", "EX-99.1"), ("financialtables3q26.htm", "EX-99.2")], "earningsrelease3q26.htm"),
+    ([("exhibit9913q26.htm", "EX-99.1"), ("exhibit9923q26.htm", "EX-99.2")], "exhibit9913q26.htm"),
+    ([("release.txt", "EX-99.1"), ("0000320193-26-000020.txt", "")], "release.txt"),
+    ([("ex99.htm", "EX-99")], "ex99.htm"),
+    ([("ex-10.htm", "EX-10.1")], "main.htm"),      # no EX-99 at all: results are in the 8-K's own text
+    ([], "main.htm"),
+    ([("supplement.htm", "EX-99.2")], None),        # exhibits, but no 99.1: don't guess
+    ([("release.pdf", "EX-99.1")], None),           # 99.1 isn't readable text
+])
+def test_choose_document_by_type(rows: list[tuple[str, str]], want: str | None) -> None:
+    er = _ref(form="8-K", items="2.02", primary_document="main.htm")
+    items = ef.parse_filing_index_page(_index_page(("main.htm", "8-K"), *rows))
+    if want is None:
+        with pytest.raises(ef.DocumentNotFound):
+            ef.choose_document(er, items)
+    else:
+        assert ef.choose_document(er, items) == want
 
 
 # ------------------------------------------------------------------ text + sections
@@ -277,11 +340,27 @@ def test_fetch_packet_earnings(client: FakeClient) -> None:
     json.dumps(p)  # serialisable
 
 
-def test_fetch_packet_without_index_uses_primary_and_reports_missing(client: FakeClient) -> None:
+def test_fetch_packet_uses_the_index_page_first(client: FakeClient) -> None:
     ref = _ref(ticker="MSFT", cik=789019, form="8-K", accession="0001193125-26-436122", items="2.02",
                primary_document="msft-8k.htm")
     p = ef.fetch_packet(ref, client=client, now=NOW)
-    assert p["document"] == "msft-8k.htm" and "results" in p["sections"]
+    assert p["document"] == "msft-q1.htm" and "results" in p["sections"]
+    assert p["source_urls"] == [ref.filing_index_url, MSFT_8K + "msft-q1.htm"]
+    assert not any(u.endswith("index.json") for u in client.calls)
+
+
+def test_fetch_packet_without_any_listing_is_not_the_cover_page(client: FakeClient) -> None:
+    """Changed 2026-12-29: expected the 8-K itself when index.json failed. On 2026-11-24 that 404 made four permanent
+    all-zero rows from cover pages (ZM, A, J, HPE)."""
+    ref = _ref(ticker="MSFT", cik=789019, form="8-K", accession="0001193125-26-436122", items="2.02",
+               primary_document="msft-8k.htm")
+    del client.routes[ref.filing_index_url]
+    with pytest.raises(ef.DocumentNotFound, match="no filing listing readable"):
+        ef.fetch_packet(ref, client=client, now=NOW)
+    assert MSFT_8K + "msft-8k.htm" not in client.calls
+
+
+def test_fetch_packet_reports_missing_sections(client: FakeClient) -> None:
     q = _ref(ticker="MSFT", cik=789019, form="10-Q", accession="0001193125-26-436133",
              primary_document="msft-20260930.htm")
     client.routes[q.archive_base + "msft-20260930.htm"] = b"Item 2. Management's Discussion\nnothing much"
@@ -361,6 +440,33 @@ def test_cli_records_fetch_errors(tmp_path: Path, client: FakeClient, monkeypatc
     assert sorted(p.name for p in out.iterdir()) == ["0001193125-26-436122.json", "index.json"]
 
 
+def test_skipped_release_is_logged_and_retried_and_takes_no_place(
+        tmp_path: Path, client: FakeClient, monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str]) -> None:
+    monkeypatch.setattr(ef, "_default_client", lambda cache_dir=ef.DEFAULT_CACHE_DIR: client)
+    page = client.routes.pop(MSFT_8K + "0001193125-26-436122-index.htm")
+    scored = tmp_path / "scored"
+    scored.mkdir()
+    args = ["--universe", str(_universe_csv(tmp_path)), "--since", "2026-10-01", "--until", "2026-10-31", "--max", "2",
+            "--skip-accessions", str(scored), "--out"]
+    assert ef.main([*args, str(tmp_path / "day1")]) == 0
+    index = json.loads((tmp_path / "day1" / "index.json").read_text())
+    assert [e["accession"] for e in index["errors"]] == ["0001193125-26-436122"]   # first in priority, not written
+    # the next two still fill the cap
+    assert [r["accession"] for r in index["filings"]] == ["0000320193-26-000019", "0000320193-26-000016"]
+    assert index["counts"]["over_cap"] == 2 and index["filings"][0]["document"] == "a8-kex991q4202609262026.htm"
+    assert "NOT WRITTEN, retried next run: MSFT 0001193125-26-436122 DocumentNotFound" in capsys.readouterr().out
+    # next day: AAPL's two have rows, MSFT has none, and SEC's listing is up
+    (scored / "2026-10-31.jsonl").write_text("".join(json.dumps({"accession": r["accession"]}) + "\n"
+                                                     for r in index["filings"]))
+    client.routes[MSFT_8K + "0001193125-26-436122-index.htm"] = page
+    assert ef.main([*args, str(tmp_path / "day2")]) == 0
+    index = json.loads((tmp_path / "day2" / "index.json").read_text())
+    first = index["filings"][0]
+    assert (first["accession"], first["document"]) == ("0001193125-26-436122", "msft-q1.htm")
+    assert index["errors"] == []
+
+
 def test_cli_nothing_new(tmp_path: Path, client: FakeClient, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(ef, "_default_client", lambda cache_dir=ef.DEFAULT_CACHE_DIR: client)
     out = tmp_path / "out"
@@ -374,3 +480,64 @@ def test_cli_fails_when_sec_unreachable(tmp_path: Path, monkeypatch: pytest.Monk
     monkeypatch.setattr(ef, "_default_client", lambda cache_dir=ef.DEFAULT_CACHE_DIR: dead)
     assert ef.main(["--universe", str(_universe_csv(tmp_path)), "--since", "2026-10-01",
                     "--out", str(tmp_path / "out")]) == 1
+
+
+# ------------------------------------------------------------------ live check (opt-in: pytest -m network)
+
+# Six companies whose Q3 2026 earnings 8-Ks cover every case of the 2026-12 review (handoff r5_r5ai §1, §5): an EX-99.1
+# named so no pattern catches it (COP), an EX-99.3 that sorts first (C), names the old code missed (PNC, TRV), an 8-K
+# with no exhibit (EOG, 2026-10-08) and one whose index.json gave 404 (ZM).
+LIVE_UNIVERSE = {"C": 831001, "COP": 1163165, "EOG": 821189, "PNC": 713676, "TRV": 86312, "ZM": 1585521}
+LIVE_KNOWN = {"0001104659-26-115323": "c-ex99d1.htm", "0001163165-26-000043": "cop-20261105x8kexx991.htm"}
+_SGML_DOC = re.compile(r"<TYPE>([^\r\n<]*)\s*<SEQUENCE>[^\r\n]*\s*<FILENAME>([^\r\n<]*)")
+
+
+def _release_from_headers(docs: list[tuple[str, str]], primary: str) -> str | None:
+    """What the rule should pick, read from the submission file's own <TYPE>/<FILENAME> headers, not the page."""
+    ex99 = [(n, t.upper()) for n, t in docs if t.upper().startswith("EX-99")]
+    text = [(n, t) for n, t in ex99 if n.lower().endswith((".htm", ".html", ".txt"))]
+    pick = [n for n, t in text if t in ("EX-99.1", "EX-99.01")] or [n for n, t in text if t == "EX-99"]
+    return pick[0] if pick else None if ex99 else primary
+
+
+@pytest.mark.network
+def test_live_index_pages_match_the_submission_headers(tmp_path: Path) -> None:
+    """Real SEC pages (read-only, ~50 requests at <= 5/s, User-Agent from SEC_USER_AGENT via edgar.USER_AGENT).
+
+    For every earnings 8-K the six companies filed 2026-10-08..11-30: the -index.htm parses (no index.json fallback),
+    its 8-K and EX-99* rows equal the complete submission file's <TYPE>/<FILENAME> headers, the file chosen is that
+    file's first EX-99.1 (else EX-99; the 8-K itself only with no EX-99 at all), and index.json alone never picks a
+    different file (it may only give up). Prints one line per filing."""
+    from alpha_bot.data.edgar import EdgarClient
+
+    c = EdgarClient(cache_dir=tmp_path, max_rps=ef.MAX_RPS)
+    refs = [r for r in ef.list_filings(LIVE_UNIVERSE, "2026-10-08", "2026-11-30", client=c)
+            if r.kind == "earnings_release"]
+    problems = [f"named filing not listed: {a}" for a in sorted(set(LIVE_KNOWN) - {r.accession for r in refs})]
+    problems += [f"no earnings 8-K listed for {t}" for t in sorted(set(LIVE_UNIVERSE) - {r.ticker for r in refs})]
+    for ref in refs:
+        headers = [(n.strip(), t.strip()) for t, n in _SGML_DOC.findall(
+            c.get(ref.archive_base + f"{ref.accession}.txt").decode("utf-8", "replace"))]
+        want = _release_from_headers(headers, ref.primary_document)
+        try:
+            page = ef.parse_filing_index_page(c.get(ref.filing_index_url))
+            got, urls = ef.find_document(ref, c)
+        except (ValueError, ef.DocumentNotFound) as e:
+            page, got, urls = [], None, [f"{type(e).__name__}: {e}"]
+        key = {(n, t.upper()) for n, t in headers if t.upper() == "8-K" or t.upper().startswith("EX-99")}
+        on_page = {(it["name"], it["type"].upper()) for it in page
+                   if it["type"].upper() == "8-K" or it["type"].upper().startswith("EX-99")}
+        try:
+            by_json = ef.choose_document(ref, ef.parse_filing_index(json.loads(c.get(ref.index_json_url))))
+        except Exception as e:  # noqa: BLE001 - only reported
+            by_json = f"({type(e).__name__})"
+        print(f"{ref.ticker:<4} {ref.accession} filed {ref.filed}: {got}  [headers: {want}; index.json: {by_json}]")
+        if on_page != key:
+            problems.append(f"{ref.accession}: page rows {sorted(on_page)} != headers {sorted(key)}")
+        if want is not None and urls != [ref.filing_index_url]:
+            problems.append(f"{ref.accession}: did not use the -index.htm page: {urls}")
+        if got != want or got != LIVE_KNOWN.get(ref.accession, got):
+            problems.append(f"{ref.accession}: chose {got}, headers say {want}")
+        if not by_json.startswith("(") and by_json != want:
+            problems.append(f"{ref.accession}: index.json fallback would pick {by_json}, not {want}")
+    assert refs and not problems, "\n".join(problems)

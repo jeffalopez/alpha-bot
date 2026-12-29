@@ -6,8 +6,10 @@ reads (MD&A, risk factors, results, guidance) and write one JSON packet per fili
 
 * ``https://data.sec.gov/submissions/CIK##########.json``: a company's recent filings (``filings.recent`` parallel
   arrays). One request per CIK, cached for a few hours.
-* ``https://www.sec.gov/Archives/edgar/data/{cik}/{adsh_nodash}/index.json``: a filing's directory listing (used to
-  find the press-release exhibit of an 8-K), and ``.../{filename}`` for the document itself.
+* ``https://www.sec.gov/Archives/edgar/data/{cik}/{adsh_nodash}/{accession}-index.htm``: a filing's index page, whose
+  Type column says which file is EX-99.1 (the press release of an 8-K); ``.../index.json`` (names only, no real types)
+  is the backup, and ``.../{filename}`` is the document itself. If neither says which file is the release, no packet is
+  written: the filing is listed under ``errors`` and, having no score row, is tried again on the next run.
 
 Fair access: the requests go through :class:`alpha_bot.data.edgar.EdgarClient` (declared User-Agent from
 ``SEC_USER_AGENT``, ≤ 5 requests/second, well under SEC's 10/s, retries on 429/5xx).
@@ -256,28 +258,92 @@ def parse_filing_index(raw: dict) -> list[dict]:
     return out
 
 
+_TR = re.compile(r"<tr\b.*?</tr>", re.IGNORECASE | re.DOTALL)
+_TD = re.compile(r"<td\b[^>]*>(.*?)</td>", re.IGNORECASE | re.DOTALL)
+_HREF_NAME = re.compile(r"""href=["'][^"']*?([^"'/=]+)["']""", re.IGNORECASE)
+_SUBMISSION_TXT = re.compile(r"^\d{10}-\d{2}-\d{6}\.txt$")
+
+
+def parse_filing_index_page(raw: bytes | str) -> list[dict]:
+    """Rows of a filing's ``-index.htm`` page (Seq, Description, Document, Type, Size), as :func:`parse_filing_index`.
+
+    Here ``type`` is the real document type ("8-K", "EX-99.1"). Raises ``ValueError`` if no 8-K row is found, or no
+    "Complete submission text file" row (``<accession>.txt``, the table's last row): a changed or cut page must read
+    as "unknown", never as "this filing has no exhibits".
+    """
+    s = raw.decode("utf-8", errors="replace") if isinstance(raw, bytes) else raw
+    out = []
+    for row in _TR.findall(s):
+        cells = _TD.findall(row)
+        link = _HREF_NAME.search(cells[2]) if len(cells) >= 4 else None
+        if link:
+            size = html_to_text(cells[4]).strip() if len(cells) > 4 else ""
+            out.append({"name": html.unescape(link.group(1)), "size": int(size) if size.isdigit() else None,
+                        "type": html_to_text(cells[3]).strip()})
+    if not any(_is_form_row(it) for it in out):
+        raise ValueError("no 8-K row on the filing index page")
+    if not any(_SUBMISSION_TXT.match(it["name"]) for it in out):
+        raise ValueError("no complete-submission row on the filing index page (cut short?)")
+    return out
+
+
 _EX991 = re.compile(r"(?:ex(?:hibit)?|exh)[-_.\s]?99[-_.]?0?1(?![0-9])", re.IGNORECASE)
-_EX99 = re.compile(r"(?:ex(?:hibit)?|exh)[-_.\s]?99(?![0-9])", re.IGNORECASE)
-_HTML_DOC = re.compile(r"\.html?$", re.IGNORECASE)
-_NOT_DOC = re.compile(r"(?:-index(?:-headers)?\.html?$|^R\d+\.htm$|^FilingSummary)", re.IGNORECASE)
+_EX99 = re.compile(r"(?:ex(?:hibit)?|exh)[-_.\s]?99(?=\.html?$)", re.IGNORECASE)
+_TYPE_991 = re.compile(r"EX-99(?:\.0?1)?$", re.IGNORECASE)
+_READABLE = re.compile(r"\.(?:html?|txt)$", re.IGNORECASE)
+_NOT_DOC = re.compile(r"(?:-index(?:-headers)?\.html?$|^R\d+\.htm$|^FilingSummary|^\d{10}-\d{2}-\d{6}\.txt$)",
+                      re.IGNORECASE)
+
+
+class DocumentNotFound(RuntimeError):
+    """The filing's listing can't tell which file is the press release: write no packet, retry on the next run."""
+
+
+def _is_form_row(it: dict) -> bool:
+    return str(it.get("type") or "").upper() == "8-K"
 
 
 def choose_document(ref: FilingRef, index_items: Iterable[dict] | None) -> str:
-    """File name to read: EX-99.1 for an earnings 8-K (by type, then name pattern, then largest other .htm)."""
-    if ref.kind != "earnings_release" or not index_items:
+    """File name to read: the primary document of a 10-K/10-Q, the EX-99.1 of an earnings 8-K.
+
+    With real types (``parse_filing_index_page``) the type decides. Without them (``index.json``: "type" is an icon
+    name) only a file name that says 99.1 (or a bare "ex99.htm") counts. The 8-K itself is read only when the listing
+    shows that it has no exhibit to read instead (some companies give an update in the 8-K's own text). Anything else
+    raises :class:`DocumentNotFound`: a guess would be scored once and never re-read.
+    """
+    if ref.kind != "earnings_release":
         return ref.primary_document
-    docs = [it for it in index_items if _HTML_DOC.search(it["name"]) and not _NOT_DOC.search(it["name"])]
-    typed = [it for it in docs if str(it.get("type", "")).upper().replace(" ", "") in ("EX-99.1", "EX-99")]
-    if typed:
-        return sorted(typed, key=lambda it: it["type"].upper() != "EX-99.1")[0]["name"]
-    for pat in (_EX991, _EX99):
-        hits = sorted((it for it in docs if pat.search(it["name"])), key=lambda it: it["name"])
-        if hits:
-            return hits[0]["name"]
-    others = [it for it in docs if it["name"] != ref.primary_document]
-    if others:
-        return max(others, key=lambda it: (it["size"] or 0, it["name"]))["name"]
+    items = list(index_items or [])
+    docs = [it for it in items if _READABLE.search(it["name"]) and not _NOT_DOC.search(it["name"])]
+    if any(_is_form_row(it) for it in items):
+        hits = sorted((it for it in docs if _TYPE_991.match(it["type"])), key=lambda it: it["type"].upper() == "EX-99")
+        others = [it for it in items if it["type"].upper().startswith("EX-99")]
+    else:
+        hits = [it for pat in (_EX991, _EX99) for it in sorted(docs, key=lambda it: it["name"])
+                if pat.search(it["name"])]
+        others = [it for it in docs if it["name"] != ref.primary_document]
+    if hits:
+        return hits[0]["name"]
+    if others or not docs:
+        raise DocumentNotFound(f"no EX-99.1 identified among {[it['name'] for it in others]}")
     return ref.primary_document
+
+
+def find_document(ref: FilingRef, client: _Client) -> tuple[str, list[str]]:
+    """(file name to read, listing URLs used): the ``-index.htm`` page, else ``index.json``, else DocumentNotFound."""
+    if ref.kind != "earnings_release":
+        return ref.primary_document, []
+    problems = []
+    for url in (ref.filing_index_url, ref.index_json_url):
+        try:
+            raw = client.get(url)
+            items = parse_filing_index(json.loads(raw)) if url.endswith(".json") else parse_filing_index_page(raw)
+        except Exception as e:  # noqa: BLE001 - try the other listing, then give up for this run
+            problems.append(f"{url.rsplit('/', 1)[-1]}: {type(e).__name__}: {e}")
+            log.warning("listing of %s failed: %s", ref.accession, problems[-1])
+            continue
+        return choose_document(ref, items), [url]
+    raise DocumentNotFound("no filing listing readable: " + "; ".join(problems))
 
 
 _IX_HEADER = re.compile(r"<ix:header>.*?</ix:header>", re.IGNORECASE | re.DOTALL)
@@ -525,17 +591,10 @@ def extract_sections(text: str, form: str, caps: dict | None = None) -> dict[str
 
 def fetch_packet(ref: FilingRef, client: _Client | None = None, caps: dict | None = None,
                  now: datetime | None = None) -> dict:
-    """Download the filing's main document and return a JSON-serialisable packet (see module docstring)."""
+    """Download the filing's main document and return a JSON-serialisable packet (see module docstring).
+    Raises if the right document can't be identified or read (:func:`run` lists it under ``errors``)."""
     c = client or _default_client()
-    index_items: list[dict] = []
-    urls: list[str] = []
-    if ref.kind == "earnings_release":
-        try:
-            index_items = parse_filing_index(json.loads(c.get(ref.index_json_url)))
-            urls.append(ref.index_json_url)
-        except Exception as e:  # noqa: BLE001 - fall back to the primary document
-            log.warning("index.json for %s failed: %s", ref.accession, e)
-    doc = choose_document(ref, index_items)
+    doc, urls = find_document(ref, c)
     doc_url = ref.archive_base + doc
     urls.append(doc_url)
     text = document_to_text(c.get(doc_url))
@@ -596,7 +655,9 @@ def _write_json(path: Path, obj: Any) -> None:
 def run(universe_path: Path | str, since: str, until: str | None, out_dir: Path | str, max_filings: int = 40,
         skip_path: Path | str | None = None, client: _Client | None = None, caps: dict | None = None,
         now: datetime | None = None, kinds: Iterable[str] | None = None) -> dict:
-    """List, skip already-scored, take the first ``max_filings`` by priority, write packets + ``index.json``.
+    """List, skip already-scored, write the first ``max_filings`` packets by priority + ``index.json``.
+    A filing without a packet goes to ``errors``, uses no place under the cap (at most ``max_filings`` failures are
+    tried) and, being unscored, is listed again on the next run while it is inside the ``since`` window.
     ``kinds`` (e.g. ``{"earnings_release"}``, the FWD-AI-2 next-400 scope) keeps only those filing kinds; None = all."""
     c = client or _default_client()
     universe = read_universe(universe_path)
@@ -606,11 +667,13 @@ def run(universe_path: Path | str, since: str, until: str | None, out_dir: Path 
         refs = [r for r in refs if r.kind in keep]
     skip = read_skip_accessions(skip_path)
     fresh = [r for r in refs if r.accession not in skip]
-    chosen, over = fresh[:max_filings], fresh[max_filings:]
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
-    rows, errors = [], []
-    for ref in chosen:
+    rows, errors, tried = [], [], 0
+    for ref in fresh:
+        if len(rows) >= max_filings or len(errors) >= max_filings:
+            break
+        tried += 1
         try:
             packet = fetch_packet(ref, client=c, caps=caps, now=now)
         except Exception as e:  # noqa: BLE001 - one bad filing must not lose the others
@@ -620,8 +683,9 @@ def run(universe_path: Path | str, since: str, until: str | None, out_dir: Path 
         name = f"{ref.accession}.json"
         _write_json(out / name, packet)
         rows.append({"ticker": ref.ticker, "form": ref.form, "kind": ref.kind, "accession": ref.accession,
-                     "filed": ref.filed, "accepted": ref.accepted, "path": name,
+                     "filed": ref.filed, "accepted": ref.accepted, "path": name, "document": packet["document"],
                      "missing": packet["missing"], "chars": sum(len(s["text"]) for s in packet["sections"].values())})
+    over = fresh[tried:]
     index = {
         "since": _iso(since), "until": _iso(until), "universe": str(universe_path), "universe_size": len(universe),
         "counts": {"listed": len(refs), "skipped_already_scored": len(refs) - len(fresh), "over_cap": len(over),
@@ -667,7 +731,9 @@ def main(argv: list[str] | None = None) -> int:
     for row in index["filings"]:
         miss = f" missing={','.join(row['missing'])}" if row["missing"] else ""
         print(f"  {row['ticker']:<6} {row['kind']:<16} {row['accession']} filed {row['filed']}"
-              f" {row['chars']} chars{miss}")
+              f" {row['chars']} chars {row['document']}{miss}")
+    for err in index["errors"]:
+        print(f"  NOT WRITTEN, retried next run: {err['ticker']} {err['accession']} {err['error']}")
     return 0
 
 

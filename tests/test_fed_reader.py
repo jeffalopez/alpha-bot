@@ -20,6 +20,7 @@ from alpha_bot.strategies.signal import check_no_lookahead
 
 ROOT = Path(__file__).resolve().parents[1]
 B = D.BASE
+REAL_PDF_TEXT = D.pdf_text   # kept before the autouse fake replaces it, for the opt-in live check
 
 
 def item(title: str, link: str, pub: str) -> str:
@@ -48,6 +49,10 @@ def page(body: str) -> bytes:
 
 
 WORDS = " ".join(f"word{i}" for i in range(80))
+OPENING = ("December 9, 2026 Chairman Warsh's Press Conference PRELIMINARY\nPage 1 of 4\n"
+           f"CHAIRMAN WARSH. Good day. {WORDS}")
+TRANSCRIPT = (f"{OPENING}\nMICHELLE SMITH. Thank you. Colby.\nCOLBY SMITH. Thank you. What is next?\n"
+              "CHAIRMAN WARSH. Not to my knowledge.")
 PAGES = {
     D.FEED_URL: FEED,
     f"{B}/newsevents/pressreleases/monetary20261028a.htm": page(f"<p>October statement {WORDS}</p>"),
@@ -70,7 +75,9 @@ def getter(pages=PAGES, log=None):
 
 @pytest.fixture(autouse=True)
 def fake_pdf(monkeypatch):
-    monkeypatch.setattr(D, "pdf_text", lambda raw: f"CHAIR: Good afternoon. {WORDS}")
+    # A complete transcript (Chair, moderator, reporter). It was one speaker and 80 words until 2026-12-29, i.e. the
+    # opening-statement-only PDF that must not be scored (test_opening_statement_only_is_not_the_transcript).
+    monkeypatch.setattr(D, "pdf_text", lambda raw: TRANSCRIPT)
 
 
 # ====================================================================== fetcher
@@ -119,11 +126,39 @@ def test_run_writes_packets_with_context_and_waits_for_transcripts(tmp_path):
     mn = json.loads((tmp_path / "p" / "minutes-20260916.json").read_text())
     assert "September statement" in mn["sections"]["context"]["text"]           # same meeting's statement
     pc = json.loads((tmp_path / "p" / "press_conference-20261028.json").read_text())
-    assert pc["published"] == "2026-10-28T18:30:00Z" and "CHAIR" in pc["sections"]["document"]["text"]
+    assert pc["published"] == "2026-10-28T18:30:00Z" and "COLBY SMITH" in pc["sections"]["document"]["text"]
     # transcript not posted yet -> listed as pending, not an error
     pages = {k: v for k, v in PAGES.items() if not k.endswith(".pdf")}
     idx2 = D.run(date(2026, 10, 1), tmp_path / "q", getter(pages))
     assert idx2["not_posted_yet"] == ["press_conference-20261028"] and idx2["counts"]["errors"] == 0
+
+
+def test_opening_statement_only_is_not_the_transcript(tmp_path, monkeypatch, capsys):
+    """2026-12-09: the evening's PDF held only the opening statement and became the meeting's one permanent row."""
+    monkeypatch.setattr(D, "pdf_text", lambda raw: OPENING + " word" * 1_800)
+    monkeypatch.setattr(D, "FedClient", lambda: getter())
+    assert D.main(["--since", "2026-10-28", "--out", str(tmp_path / "p")]) == 0
+    idx = json.loads((tmp_path / "p" / "index.json").read_text())
+    assert [r["doc_id"] for r in idx["docs"]] == ["statement-20261028"] and idx["errors"] == []
+    assert idx["not_posted_yet"] == ["press_conference-20261028"] and idx["counts"]["not_posted_yet"] == 1
+    assert [i["doc_id"] for i in idx["incomplete"]] == ["press_conference-20261028"]
+    assert "1 speaker" in idx["incomplete"][0]["reason"]
+    assert not (tmp_path / "p" / "press_conference-20261028.json").exists()
+    assert "NOT WRITTEN, retried next run: press_conference-20261028" in capsys.readouterr().out
+    # next run: the statement is scored, the full transcript is up
+    monkeypatch.setattr(D, "pdf_text", lambda raw: TRANSCRIPT)
+    sd = tmp_path / "scores"
+    sd.mkdir()
+    (sd / "2026-10-28.jsonl").write_text(json.dumps({"doc_id": "statement-20261028"}) + "\n")
+    idx = D.run(date(2026, 10, 28), tmp_path / "q", getter(), skip_path=sd)
+    assert [r["doc_id"] for r in idx["docs"]] == ["press_conference-20261028"] and idx["incomplete"] == []
+
+
+def test_check_transcript_accepts_either_sign_of_a_full_one():
+    D.check_transcript(TRANSCRIPT)                                     # short, but with questions (an unscheduled one)
+    D.check_transcript("Chair Warsh: Good day. " + "word " * 5_000)    # other label style, full length
+    with pytest.raises(D.IncompleteTranscript):
+        D.check_transcript(OPENING)
 
 
 def test_run_skips_scored_docs_and_caps(tmp_path):
@@ -289,3 +324,20 @@ def test_config_routine_and_rubric_wiring():
     assert "www.federalreserve.gov" in prompt and "No web search" in prompt
     assert "research/fed_scores/<today>.jsonl" in prompt and "tests/test_fed_reader.py" in prompt
     assert (ROOT / "research/prereg/forward_fed_reader_2026-11.md").exists()
+
+
+# ====================================================================== live check (opt-in: pytest -m network)
+@pytest.mark.network
+def test_live_presconf_transcripts_pass_the_completeness_check():
+    """Real Fed PDFs (read-only, 2 requests, fed_docs.FedClient): both 2026 press conferences the review named are full
+    transcripts now, so check_transcript must accept them, and by speakers, the test that decides first."""
+    pytest.importorskip("pypdf", reason="needs the pdf extra: .venv/bin/pip install -e '.[pdf]'")
+    get = D.FedClient()
+    for ymd in ("20261028", "20261209"):
+        raw = get(f"{B}/mediacenter/files/FOMCpresconf{ymd}.pdf")
+        assert raw is not None, f"FOMCpresconf{ymd}.pdf not posted"
+        text = REAL_PDF_TEXT(raw)
+        speakers = sorted(set(D.SPEAKER_RE.findall(text)))
+        print(f"FOMCpresconf{ymd}.pdf: {len(text.split())} words, {len(speakers)} speakers: {speakers[:8]}")
+        D.check_transcript(text)
+        assert len(speakers) >= D.PRESCONF_MIN_SPEAKERS, speakers
