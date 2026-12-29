@@ -9,16 +9,44 @@ validation, the transient-retry submit path. All offline; nothing reaches a real
 """
 from __future__ import annotations
 
+import json
 from datetime import date, datetime, time
+from types import SimpleNamespace
 
+import pandas as pd
 import pytest
+from test_corporate_actions import D4, EX, _qty, _split
+from test_corporate_actions import _sim as _ca_sim
 from test_execution import NY, Sim, world  # noqa: F401 - pytest fixture re-used
 
 from alpha_bot.config import load_settings
 from alpha_bot.core.types import OrderRequest, Side
+from alpha_bot.execution import corpactions as ca
+from alpha_bot.execution import postopen as po
 from alpha_bot.execution.alpaca_broker import AlpacaBroker, parse_order
 from alpha_bot.execution.base import AssetInfo, BrokerError, ClockInfo, DuplicateClientOrderId
-from alpha_bot.execution.live import kill_switch
+from alpha_bot.execution.fake import FakeBroker, FakeData
+from alpha_bot.execution.live import (
+    LiveConfig,
+    LiveEngine,
+    SignalAdapter,
+    _cash_for_buys,
+    kill_switch,
+    previous_strategy_holdings,
+)
+from alpha_bot.execution.orders_policy import OrderPolicy
+from alpha_bot.execution.rebalance import (
+    PlannedOrder,
+    RebalanceConfig,
+    RebalancePlan,
+    plan_rebalance,
+    raise_cash_plan,
+)
+from alpha_bot.execution.safeguards import SafeguardConfig, check_data, check_orders, validate_weights
+from alpha_bot.monitor import drift
+from alpha_bot.monitor.records import PaperRecords
+from alpha_bot.monitor.tiers import HALT_SAFE
+from alpha_bot.strategies.signal import SignalStrategy, register_signal
 
 D1, D2 = date(2026, 11, 2), date(2026, 11, 3)
 
@@ -546,3 +574,285 @@ def test_monitor_reads_an_unmarked_position_without_crashing():
     assert [f.check for f in equity_findings(big, pos, {"SPY": 0.0, "DEAD": 0.0})] == ["equity_sanity"]
     w, cash_w, src = current_weights(None, acct, pos)
     assert w == {"SPY": 0.5} and cash_w == 0.1 and src == "broker"
+
+
+# ====================================================================== mutation run 2026-12-29
+# Each test kills a one-line bug the suite let through; the comment in it names the bug.
+def test_a_dropped_sub_dollar_sell_remainder_never_funds_a_buy():
+    # bug: buys budgeted on the PLANNED sells; the $0.80 fractional rest of the sell is dropped, so the plan buys
+    # with money it won't have and check_orders aborts the whole run as leverage
+    px = {"OLD": 100.0, "NEW": 9.0}
+    p = plan_rebalance({"OLD": 0.49992, "NEW": 0.50008}, {"OLD": 100.0}, px, 10_000, 0.0,
+                       fractionable=dict.fromkeys(px, True), cfg=RebalanceConfig(cash_buffer=0.0))
+    assert [(o.symbol, o.qty) for o in p.orders if o.side is Side.SELL] == [("OLD", 50.0)]
+    assert any("dropped" in n for n in p.notes)
+    assert 4_990 < p.buy_notional <= p.sell_notional + 1e-6
+    assert all(c.ok for c in check_orders(p, {"OLD": 100.0}, 0.0, set(px), 2.0))
+
+
+def test_a_short_position_is_left_alone_not_bought_back():
+    # bug: the "never manage a short" skip gone; the planner then buys to cover (or adds to the target)
+    for targets in ({}, {"S": 0.5}):
+        p = plan_rebalance(targets, {"S": -10.0}, {"S": 100.0}, 10_000, 11_000, fractionable={"S": True})
+        assert not p.orders and "short position" in p.skipped[0].reason
+
+
+def test_raise_cash_still_covers_the_overdraft_when_every_sell_fills_5pct_lower():
+    # bug: the cure sized at the full prior close, so sells filling at the collar leave the account overdrawn
+    p = raise_cash_plan({"A": 100.0}, {"A": 100.0}, cash=-1_900.0, equity=10_000.0)
+    got = sum(o.qty for o in p.orders) * 100.0 * 0.95
+    assert -1_900.0 + got >= 0.005 * 10_000.0 and not p.notes
+
+
+def _order(symbol, side, qty, filled=0.0, limit=None, terminal=False):
+    return SimpleNamespace(symbol=symbol, side=side, qty=qty, filled_qty=filled, limit_price=limit,
+                           is_terminal=terminal)
+
+
+def test_cash_for_buys_nets_what_open_buys_can_still_spend_and_the_capital_cap():
+    # bugs: a crash re-run counts the cash of buys already resting at the broker as free (margin multiplier 4: the
+    # broker's buying power doesn't stop it), or reserves a part-filled buy's filled shares a second time
+    acct, px = SimpleNamespace(cash=10_000.0), {"M": 20.0}
+    existing = {"a": _order("L", "buy", 50, filled=20, limit=102.0), "b": _order("M", "buy", 10),
+                "c": _order("X", "sell", 100, limit=50.0), "d": _order("Y", "buy", 100, limit=50.0, terminal=True)}
+    assert _cash_for_buys(acct, existing, px, 0.0) == pytest.approx(10_000 - 30 * 102.0 - 10 * 20.0)
+    assert _cash_for_buys(acct, {}, px, 4_000.0) == pytest.approx(6_000.0)
+
+
+def test_universe_is_the_newest_completed_month_end_including_today():
+    # bug: on the rebalance day itself (t = the month's last session) the universe of a month earlier is traded
+    asked = []
+    data = SimpleNamespace(universe=lambda n, asof, sessions: asked.append(asof) or [],
+                           universe_band=lambda lo, hi, asof, sessions: asked.append(asof) or [])
+    ses = pd.DatetimeIndex(pd.bdate_range("2026-10-01", "2027-01-15")).drop([pd.Timestamp("2026-12-25"),
+                                                                             pd.Timestamp("2027-01-01")])
+    strat = SimpleNamespace(name="x")
+    for band in (None, (501, 2000)):
+        a = SignalAdapter.__new__(SignalAdapter)
+        a.strategy, a.cfg = strat, LiveConfig(strategy="x", universe_band=band)
+        a.symbols(data, date(2026, 12, 31), ses)
+        a.symbols(data, date(2026, 12, 30), ses)
+    assert asked == [date(2026, 12, 31), date(2026, 11, 30)] * 2
+
+
+def test_strategy_switch_evidence_is_the_newest_state_plus_its_recorded_fills(tmp_path):
+    # bugs: the OLDEST other strategy's state wins; the fills of its last orders are left out. Either way a real
+    # switch looks like a plain bootstrap and its turnover limit aborts the slot's first trade
+    def state(name, as_of, positions, orders):
+        (tmp_path / f"{name}.json").write_text(json.dumps({
+            "strategy": name, "baseline": {"as_of": as_of, "positions": positions},
+            "pending": {"fill_date": as_of[:10], "orders": orders}}))
+
+    state("older", "2026-11-02T08:00:00-05:00", {"OLD": 5.0}, {})
+    state("newer", "2026-11-30T08:00:00-05:00", {"AAA": 100.0}, {"c1": {}, "c2": {}, "never-sent": {}})
+    infos = {"c1": SimpleNamespace(symbol="AAA", is_terminal=True, signed_filled_qty=-40.0),
+             "c2": SimpleNamespace(symbol="BBB", is_terminal=True, signed_filled_qty=30.0)}
+    broker = SimpleNamespace(get_order_by_client_id=infos.get)
+    sw = previous_strategy_holdings(tmp_path, "mine", {"AAA": 60.0, "BBB": 30.0}, broker)
+    assert sw and sw["from_strategy"] == "newer" and sw["positions"] == 2
+    assert previous_strategy_holdings(tmp_path, "mine", {"AAA": 100.0}, broker) is None
+
+
+@pytest.mark.parametrize("env,file", [("halt", "flatten"), ("flatten", "halt"), ("typo", "flatten")])
+def test_flatten_from_either_source_beats_a_halt(tmp_path, monkeypatch, env, file):
+    # bug: only the first source is read, so the exit someone asked for in the other one never happens
+    monkeypatch.setenv("ALPHA_BOT_KILL_SWITCH", env)
+    (tmp_path / "KILL_SWITCH").write_text(file)
+    assert kill_switch(tmp_path) == "flatten"
+
+
+@register_signal
+class _TestGapWeights(SignalStrategy):
+    """Test-only: fixed weights given as params, every session."""
+    name = "test_gap_weights"
+    rebalance = "daily"
+    default_params = {"w": {}}
+
+    def weights(self, data, fundamentals=None):
+        return pd.DataFrame({s: self.params["w"].get(s, 0.0) for s in data.symbols}, index=data.index)
+
+
+def test_trimming_a_name_paper_did_not_split_sells_what_the_broker_holds_and_trades_on(world, tmp_path):
+    # bug: the morning plan forgets the split sell cap, wants more shares than paper holds, and the oversell check
+    # then aborts every order of the slot, every day
+    sim = _ca_sim(world, tmp_path)
+    held = _split(sim, 2.0)
+    assert sim.run(EX)["status"] == "ok"
+    sim.trade_day(EX)
+    p = tmp_path / "state" / "test_ca_hold.json"
+    st = json.loads(p.read_text())
+    st.update(strategy="test_gap_weights", params={"w": {"BBB": 0.4}})        # the target drops AAA altogether
+    (tmp_path / "state" / "test_gap_weights.json").write_text(json.dumps(st))
+    sim.strategy, sim.params = "test_gap_weights", {"w": {"BBB": 0.4}}
+    rep = sim.run(D4)
+    assert rep["status"] == "ok", rep["checks"]
+    assert _qty(rep, "AAA", "sell") == pytest.approx(held)
+
+
+@pytest.mark.parametrize("n_dead,status", [(3, "ok"), (4, "aborted")])
+def test_more_than_three_dead_names_at_once_is_a_broken_asset_list(world, tmp_path, n_dead, status):
+    # bug: any number of "dead" held names is excused from the frozen-weight abort, so a broken asset list
+    # freezes most of the book and trades the rest
+    names = [f"N{i}" for i in range(6)]
+    bars = {"SPY": world["SPY"], **{s: world["AAA"].copy() for s in names}}
+    sim = Sim(bars, tmp_path, strategy="test_gap_weights", params={"w": dict.fromkeys(names, 0.09)}, symbols=names,
+              safeguards=SafeguardConfig(max_turnover=2.0))
+    sim.broker.qty = {s: 100.0 for s in names}
+    sim.broker.assets = {s: AssetInfo(s, i >= n_dead, True, s) for i, s in enumerate(names)}
+    rep = sim.run(date(2026, 11, 2))
+    assert rep["status"] == status, rep["checks"]
+    assert any(c["name"] == "frozen_weight" and not c["ok"] for c in rep["checks"]) is (status == "aborted")
+
+
+def test_crash_rerun_of_a_clipped_morning_still_leaves_the_trade_for_repair(world, tmp_path):
+    # bug: the second run of the morning finds every order at the broker, sees no clip of its own and calls the trade
+    # whole; the cash the clip left over is then never invested
+    sim = Sim(world, tmp_path, order_policy=OrderPolicy("collar", 0.02), postopen=False)
+    assert sim.run(D2)["bp_clipped"]["clipped_reserve"] > 0
+    p = tmp_path / "state" / "buy_and_hold.json"
+    p.write_text(json.dumps({**json.loads(p.read_text()), "last_completed": None}))      # died before the end
+    rep = sim.run(D2, at=time(9, 10))
+    assert rep["status"] == "ok" and all(o["status"].startswith("already submitted") for o in rep["orders"])
+    assert sim.state()["last_target"]["bp_clipped"] is True
+
+
+def test_a_persistent_mismatch_is_never_rebaselined_while_orders_are_open(world, tmp_path):
+    # bug: on the third day the broker's positions become the truth although an open order can still change them
+    sim = Sim(world, tmp_path)
+    sim.run(D2)
+    sim.trade_day(D2)
+    sim.broker.qty["SPY"] -= 3
+    sim.broker.submit_order(OrderRequest("AAA", 1, Side.BUY, "day", "manual-1"))
+    days = [date(2026, 11, 4), date(2026, 11, 5), date(2026, 11, 6)]
+    assert [sim.run(d)["status"] for d in days] == ["halted"] * 3
+    assert sim.state()["mismatch"]["count"] == 3
+    for o in sim.broker.orders.values():
+        o["status"] = "canceled" if o["status"] == "accepted" else o["status"]
+    assert sim.run(date(2026, 11, 9))["status"] == "ok"         # nothing open any more: re-baselined, trades again
+
+
+def test_postopen_snapshot_keeps_the_capital_cap_and_counts_only_what_open_orders_have_left(tmp_path):
+    # bugs: the post-open pass budgets its buys on the whole account instead of the capped capital, or counts the
+    # filled part of an open morning leg twice (so the pass leaves the book short)
+    cfg = LiveConfig(strategy="buy_and_hold", capital_cap=60_000.0, state_dir=tmp_path, report_dir=tmp_path)
+    eng = LiveEngine(cfg, FakeBroker(cash=80_000.0), FakeData({}), log=None)
+    acct = SimpleNamespace(cash=80_000.0, order_buying_power=80_000.0)
+    existing = {"b": _order("B", "buy", 50, filled=20, limit=102.0),
+                "s": _order("A", "sell", 40, filled=15, limit=98.0),
+                "x": _order("B", "buy", 9, limit=102.0, terminal=True)}
+    equity, offset, obp, open_buys, open_qty, open_sell = eng._postopen_snapshot(
+        acct, {"A": 200.0}, existing, {"A": 100.0, "B": 100.0})
+    assert (equity, offset, obp) == (60_000.0, 40_000.0, 80_000.0)
+    assert open_buys == pytest.approx(30 * 102.0) and open_qty == {"B": 30.0} and open_sell == {"A": 25.0}
+
+
+def test_a_crash_rerun_on_a_split_ex_date_still_leaves_that_name_alone(world, tmp_path):
+    # bug: the re-run looks for splits only after its own first run, misses today's and trades the name on an
+    # unverified price basis
+    sim = _ca_sim(world, tmp_path)
+    sim.data.splits = [{"symbol": "AAA", "ex_date": EX, "ratio": 2.0}]
+    assert sim.run(EX)["status"] == "ok"
+    p = tmp_path / "state" / "test_ca_hold.json"
+    p.write_text(json.dumps({**json.loads(p.read_text()), "last_completed": None}))
+    rep = sim.run(EX, at=time(9, 10))
+    assert [c["symbol"] for c in rep["checks"] if c["name"] == "split_ex_date"] == ["AAA"]
+
+
+def test_an_old_split_the_broker_applied_does_not_clear_a_new_one_it_did_not(world, tmp_path):
+    # bug: a split accepted from the broker weeks ago wipes the shares owed for today's; the next run buys them
+    sim = _ca_sim(world, tmp_path)
+    p = tmp_path / "state" / "test_ca_hold.json"
+    p.write_text(json.dumps({**json.loads(p.read_text()), "corporate": {"broker_split": {"AAA": str(D2)}}}))
+    held = _split(sim, 2.0)
+    sim.run(EX)
+    sim.trade_day(EX)
+    rep = sim.run(D4)
+    assert rep["status"] == "ok" and sim.state()["corporate"]["paper_splits"]["owed"] == {"AAA": pytest.approx(held)}
+    assert _qty(rep, "AAA", "buy") < 0.05 * held
+
+
+def test_the_postopen_gate_opens_on_every_weekday(tmp_path):
+    # bug: no pass on Fridays (the GitHub step would skip it without a trace)
+    for day in range(2, 9):                                                              # Mon 2026-11-02 .. Sun 11-08
+        fd = f"2026-11-0{day}"
+        (tmp_path / "s.json").write_text(json.dumps({
+            "last_completed": fd, "pending": {"fill_date": fd, "orders": {}},
+            "last_target": {"fill_date": fd, "postopen": {"status": po.DUE, "symbols": ["SPY"]}}}))
+        assert po.gate(tmp_path, datetime(2026, 11, day, 9, 45, tzinfo=po.NY)) is (day <= 6), fd
+
+
+def test_a_clipped_postopen_pass_is_not_reported_as_topped_up(tmp_path):
+    # bug: the monitor is told every buy went out although the pass itself was cut to the cash at hand
+    f = tmp_path / "2026-11-02.postopen.json"
+    for clipped in (False, True):
+        f.write_text(json.dumps({"status": "ok", "mode": "execute",
+                                 "postopen": {"status": "submitted", "clipped": clipped}}))
+        assert po.topped_up(tmp_path, "2026-11-02") is (not clipped)
+
+
+def test_an_unexplained_jump_in_the_benchmark_stops_the_run_not_just_spy():
+    # bug: a bad SPY print only freezes SPY, and every other name is traded on the same broken feed
+    idx = pd.DatetimeIndex(pd.bdate_range("2026-10-19", "2026-10-30"))
+    bars = {s: pd.DataFrame({"close": c}, index=idx) for s, c in
+            {"SPY": [500.0] * 9 + [250.0], "AAA": [50.0] * 9 + [25.0]}.items()}
+    acts = {(c.symbol, c.action) for c in check_data(bars, ["AAA"], date(2026, 10, 30)) if not c.ok}
+    assert acts == {("SPY", "abort"), ("AAA", "freeze")}
+
+
+def test_pretrade_checks_catch_small_overshoots_not_only_gross_ones():
+    # bugs: 102% gross, one share more than held, a 0.5% overdraft, a 30% buy of one stock (judged at the ETF cap)
+    def fails(orders, held, cash):
+        p = RebalancePlan([PlannedOrder(s, side, q, "opg", 100.0) for s, side, q in orders], [], {}, 10_000.0)
+        p.buy_notional = sum(o.notional for o in p.orders if o.side is Side.BUY)
+        p.sell_notional = sum(o.notional for o in p.orders if o.side is Side.SELL)
+        return {c.name for c in check_orders(p, held, cash, {"ETF"}, 2.0) if not c.ok}
+
+    assert {c.name for c in validate_weights({"A": 0.52, "B": 0.5}, {"A", "B"}) if not c.ok} == {"gross_exposure"}
+    assert fails([("ETF", Side.SELL, 11.0)], {"ETF": 10.5}, 0.0) == {"oversell"}
+    assert fails([("ETF", Side.SELL, 10.0), ("ETF", Side.BUY, 60.0)], {"ETF": 10.0}, 4_950.0) == {"leverage"}
+    assert fails([("STK", Side.BUY, 30.0)], {}, 10_000.0) == {"order_notional"}
+    assert fails([("ETF", Side.BUY, 30.0)], {}, 10_000.0) == set()
+
+
+def test_a_bad_print_inside_the_last_five_sessions_still_freezes_the_name():
+    # bug: only the newest day's move is judged, so a print that broke the indicators days ago trades
+    idx = pd.DatetimeIndex(pd.bdate_range("2026-10-19", "2026-10-30"))
+    aaa = [50.0] * 7 + [20.0, 20.0, 20.0]
+    bars = {s: pd.DataFrame({"close": c}, index=idx) for s, c in {"SPY": [500.0] * 10, "AAA": aaa}.items()}
+    assert [c.symbol for c in check_data(bars, ["AAA"], date(2026, 10, 30)) if c.action == "freeze"] == ["AAA"]
+
+
+def test_split_ledger_compounds_splits_and_replaces_the_brokers_own_mark():
+    # bugs: a second split forgets the shares the first one still owes; the equity adjustment assumes the broker marks
+    # held x price even when it reports another mark (its value would then count twice)
+    led: dict = {}
+    for ex, r in ((date(2026, 11, 4), 2.0), (date(2026, 11, 6), 3.0)):
+        ca.book_splits(led, {"A": 10.0}, [{"symbol": "A", "ex_date": ex, "ratio": r}], None, ex, set())
+    assert led["owed"] == {"A": 50.0}                              # 10 x 2 x 3 = 60 live shares, 10 at the broker
+    v = ca.planning_view({"A": 10.0}, {"A": 5.0}, led["owed"], None, marks={"A": 300.0})
+    assert v.positions == {"A": 60.0} and v.sell_caps == {"A": 10.0} and v.equity_adj == pytest.approx(0.0)
+
+
+@pytest.mark.parametrize("sign", [1, -1])
+def test_tracking_break_halts_in_both_directions_over_exactly_five_sessions(tmp_path, sign):
+    # bugs: only a jump in our FAVOUR halts (a sudden loss vs the simulator doesn't); a four-session window; a break in
+    # the very first sessions (the gap starts at 0) goes unseen
+    def tier(gaps):
+        rec = PaperRecords(tmp_path, "spy_voltarget", {}, reports={
+            f"2026-11-{i:02d}": {"performance": {"tracking": {"cumulative_gap": sign * g}}}
+            for i, g in enumerate(gaps, 2)})
+        return {f.check: f.tier for f in drift.compute(rec)[0]}.get("tracking_break")
+
+    assert tier([0.0, 0.005, 0.009, 0.013, 0.017, 0.021]) == HALT_SAFE                   # +2.1 pts in 5 sessions
+    assert tier([0.0, 0.004, 0.007, 0.011, 0.015, 0.019, 0.023]) is None                 # 2.3 pts, but over 6
+    assert tier([0.03]) == HALT_SAFE
+
+
+def test_cash_drag_flags_idle_cash_not_the_cash_the_target_leaves(tmp_path):
+    # bug: the intended cash added instead of taken off, so a book that is meant to hold cash always alerts
+    def flagged(spy, cash):
+        rec = PaperRecords(tmp_path, "spy_voltarget", {"last_target": {"weights": {"SPY": spy}}}, reports={
+            "2026-11-02": {"account": {"equity": 100.0, "cash": cash}, "positions": {"SPY": {"weight": spy}}}})
+        return "cash_drag" in {f.check for f in drift.compute(rec)[0]}
+
+    assert not flagged(0.60, 41.0) and flagged(0.60, 45.0) and flagged(0.99, 6.0)

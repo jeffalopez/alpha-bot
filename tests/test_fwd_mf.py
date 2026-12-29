@@ -4,6 +4,7 @@ entry is added), merged into the real config and parsed with the real schema."""
 from __future__ import annotations
 
 import re
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
 
@@ -137,3 +138,19 @@ def test_update_ledger_runs_the_proposed_entry_offline_from_day0_only():
         w = d["weights"]
         assert all(np.isfinite(x) and x >= -1e-12 for x in w.values()) and sum(w.values()) <= 1 + 1e-9
         assert set(w) <= set(spec.symbols)
+
+
+def test_managed_futures_sleeve_waits_for_the_base_and_drifts_the_same_day():
+    # bugs: 20% in the fund while the base is still in its warm-up; the fund's return enters the drift a day late
+    p = panels(n=700, assets=[*ASSETS, "SCV", "DBMF"])
+    core = SuperbotCoreMF(cash_symbol="CASH")
+    w = core.weights(p)
+    base = w.drop(columns="DBMF").sum(axis=1)
+    assert (base == 0).sum() >= 10 and (w.loc[base == 0, "DBMF"] == 0).all() and (w.loc[base > 0, "DBMF"] > 0).all()
+    d = next(x for x, y in zip(w.index[500:], w.index[501:], strict=False)
+             if x not in core.rebalance and y not in core.rebalance)
+    close = p.close.copy()
+    close.loc[d:, "DBMF"] *= 1.04
+    up = SuperbotCoreMF(cash_symbol="CASH").weights(replace(p, close=close))
+    a, b = w.loc[d, "DBMF"], up.loc[d, "DBMF"]
+    assert b == pytest.approx(a * 1.04 / (1 + 0.04 * a), rel=2e-3)

@@ -30,6 +30,10 @@ Pre-trade validation (`validate_weights`, `check_orders`)
   never above 205%. A first entry from cash (bootstrap) or a kill-switch flatten is allowed up to
   its gross + 5%; a strategy switch (a first entry out of the book another strategy's state in the slot
   accounts for: execution/live.py `previous_strategy_holdings`) up to the held gross + the new gross + 5%;
+- one exception (`catch_up_limit`, 2026-12-29): when an earlier decision never traded because its morning failed, one
+  trade has to cover two or more decisions. It is allowed the smaller of what the strategy's own recorded path needs
+  and the sum of those decisions' own turnovers, + 5%, still never above 205%. Paper only: the live account waits
+  for a person;
 - more than 300 orders, a single buy above the symbol cap + 5% of equity, a sell above the shares
   held, or buys above cash + sells → **abort**.
 - sector concentration (`check_sector_concentration`, stock books with SIC codes from the live inputs): more than
@@ -85,6 +89,8 @@ class SafeguardConfig:
     turnover_multiplier: float = 1.5
     turnover_hard_cap: float = 2.05
     max_turnover: float | None = None
+    catch_up_margin: float | None = 0.05    # turnover room above the strategy's own path when a decision never traded
+    #                                         (`catch_up_limit`); None: never raise the limit (the live account)
     max_orders: int = 300
     max_sector_weight: float = 0.40     # one SIC 2-digit group, log only (check_sector_concentration)
     qty_abs_tol: float = 1e-6
@@ -297,6 +303,52 @@ def turnover_limit(history: pd.Series, cfg: SafeguardConfig | None = None, *, bo
     if bootstrap_gross is not None:
         lim = max(lim, bootstrap_gross + (held_gross or 0.0) + 0.05)
     return min(lim, cfg.turnover_hard_cap)
+
+
+def catch_up_limit(lt: dict | None, targets: dict[str, float], history: pd.Series, t: pd.Timestamp,
+                   closes: dict[str, pd.Series], last_completed: str | None, *, held: bool = False,
+                   cfg: SafeguardConfig | None = None) -> tuple[float, list[str]] | None:
+    """(turnover limit, the decision dates that never traded) for a trade that covers more than one decision, or None
+    when nothing was missed (the normal limit then stands alone).
+
+    Why: the 'likely bug' limit is sized on ONE decision's trade. After a morning that failed, the next trade covers
+    the missed decision too, can be larger without a bug, and was then refused every day for weeks (review 2026-12-29).
+
+    Missed = a decision date in ``history`` (the strategy's decisions ≤ t and their own turnovers) after the last trade
+    (``lt``, complete) and before the newest decision, that no COMPLETED run has seen: a run completed on session L
+    decided on the close before L, so only dates ≥ L are unseen. A monitor hold completes its runs without trading:
+    with ``held`` every date since the last trade counts. After an ordinary completed run yesterday the result is
+    always None, also when the moving window re-dates a banded decision.
+
+    The limit is the smaller of two independent figures, + ``cfg.catch_up_margin``, never above the hard cap:
+    the turnover from the recorded last target, drifted with prices, to ``targets``; and the sum of the turnovers of
+    the decisions since the last trade. A wrong share count at the broker, a damaged ``lt`` or a changed strategy
+    raises at most one of them, so the guard still sees it."""
+    cfg = cfg or SafeguardConfig()
+    if cfg.catch_up_margin is None or cfg.max_turnover is not None or history is None or not len(history):
+        return None
+    if not lt or not lt.get("decision_date") or not lt.get("complete", True) or not (last_completed or held):
+        return None
+    t0 = pd.Timestamp(lt["decision_date"])
+    since = history[(history.index > t0) & (history.index <= t)]
+    missed = [d for d in since.index[:-1] if held or d >= pd.Timestamp(last_completed)]
+    if not missed:
+        return None
+    old = {s: float(w) for s, w in (lt.get("weights") or {}).items()}
+    grown = {}
+    for s, w in old.items():
+        c = closes[s].dropna() if s in closes else pd.Series(dtype=float)
+        a, b = c.loc[:t0], c.loc[:t]
+        g = float(b.iloc[-1] / a.iloc[-1]) if len(a) and float(a.iloc[-1]) > 0 else 1.0
+        grown[s] = w * (g if math.isfinite(g) else 1.0)
+    total = sum(grown.values()) + 1.0 - sum(old.values())       # what isn't invested (cash) keeps its value
+    if not (math.isfinite(total) and total > 0):
+        return None
+    path = sum(abs(targets.get(s, 0.0) - grown.get(s, 0.0) / total) for s in set(targets) | set(grown))
+    need = min(path, float(since.sum()))
+    if not math.isfinite(need):
+        return None
+    return min(need + cfg.catch_up_margin, cfg.turnover_hard_cap), [str(d.date()) for d in missed]
 
 
 def check_orders(plan: RebalancePlan, positions: dict[str, float], cash: float, etfs: set[str],

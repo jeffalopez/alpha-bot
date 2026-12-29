@@ -128,6 +128,7 @@ from alpha_bot.execution.safeguards import (
     Check,
     CheckSet,
     SafeguardConfig,
+    catch_up_limit,
     check_data,
     check_frozen_weight,
     check_orders,
@@ -497,14 +498,23 @@ def _accepts(func, name: str) -> bool:
     return any(p.name == name or p.kind is inspect.Parameter.VAR_KEYWORD for p in ps)
 
 
-def missed_rebalance(lt: dict | None, last_decision: pd.Timestamp | None, rebalance: str) -> bool:
-    """True when a calendar-scheduled strategy's latest decision (``last_decision``, its last rebalance date <= t)
-    is newer than the last trade's decision: that rebalance never traded (the run aborted, timed out or never
-    started), so the next session catches it up. Daily and custom-date schedules are left out: their decision dates
-    are recomputed over a moving window (banded changes), so a date mismatch there is not a missed trade."""
-    if lt is None or last_decision is None or rebalance in ("daily", "custom dates"):
+def missed_rebalance(lt: dict | None, last_decision: pd.Timestamp | None, rebalance: str,
+                     last_completed: str | None = None) -> bool:
+    """True when the strategy's latest decision (``last_decision``, its last rebalance date <= t) never traded: the
+    morning after it aborted, errored, was halted or never ran. The next session then catches it up.
+
+    Calendar schedules (monthly, ...): the decision is newer than the last trade's. Daily: every day decides anyway.
+    Custom dates (banded books: slots 1, 2, 5, 8) are recomputed over a moving window, so a date that differs from the
+    last trade's is not a missed trade by itself (2026-12-01). There (2026-12-29) the decision must also be one that no
+    COMPLETED run has seen: a run that completed on session L decided on the close before L, so only a decision date
+    >= L is unseen, and after a completed run yesterday this can never fire. ``last_target`` newer than the decision
+    means it was acted on (a run that died after sending its orders, or whose repairs ran out): never trade it twice."""
+    if lt is None or last_decision is None or rebalance == "daily":
         return False
-    return str(lt.get("decision_date") or "") < str(pd.Timestamp(last_decision).date())
+    day = str(pd.Timestamp(last_decision).date())
+    if rebalance == "custom dates":
+        return bool(last_completed) and day >= str(last_completed) and str(lt.get("fill_date") or "") <= day
+    return str(lt.get("decision_date") or "") < day
 
 
 class SignalAdapter:
@@ -1093,7 +1103,7 @@ class LiveEngine:
             reason = "repair"
         elif state.get("held") or resync:
             reason = "resume"                        # catch up a trade skipped by a hold or a missed session
-        elif missed_rebalance(lt, dec.last_decision, dec.rebalance):
+        elif missed_rebalance(lt, dec.last_decision, dec.rebalance, state.get("last_completed")):
             # 2026-12-01: the month-start trade aborted (slot3) / never ran (slot6), so the strategy's latest decision
             # was never traded; without this the slot held the old book for a whole month
             reason = "resume"
@@ -1193,6 +1203,18 @@ class LiveEngine:
             rot = 2 * sum(abs(x["qty"]) * prices.get(x["held"], 0.0) for x in veh.transitions) / equity
             rep["vehicles"]["transition_turnover"] = rot
             lim += rot
+        if reason in ("rebalance_day", "resume") and not veh.enabled:
+            # an earlier decision never traded (its morning failed): this trade covers more than one decision
+            try:
+                up = catch_up_limit(lt, approved, dec.turnover_history, t, {s: df["close"] for s, df in bars.items()},
+                                    state.get("last_completed"), held=bool(state.get("held")), cfg=scfg)
+            except (TypeError, ValueError, KeyError, AttributeError) as e:      # damaged state: the normal limit stands
+                up = None
+                rep["notes"].append(f"catch-up turnover limit not computed ({type(e).__name__}: {e})"[:200])
+            if up is not None and up[0] > lim:
+                rep["notes"].append(f"turnover limit {lim:.1%} raised to {up[0]:.1%} for this trade: the decisions of "
+                                    f"{', '.join(up[1])} never traded (last trade: decision of {lt['decision_date']})")
+                lim = up[0]
         if reason != "kill_switch_flatten" and lt and not lt.get("complete", True) and lt.get("turnover_limit"):
             # the last trade is unfinished (e.g. a bootstrap whose collared legs all expired unfilled): this run
             # completes it, so it may use that trade's limit; the limit is carried until the trade completes
@@ -1960,6 +1982,7 @@ class LiveEngine:
         resumed = rec.get("status") == po.SUBMITTING          # a run died mid-submission: finish its pass
         clipped = resumed and bool(rec.get("clipped"))
         orders = set(rec.get("orders") or [])
+        gapped = {x["symbol"] for x in rec.get("skipped") or []}     # a top-up: what the first pass skipped
         prev = set((rec.get("pass1") or {}).get("orders") or []) if rnd == 2 else set()   # the first pass's
         existing0 = dict(existing)                            # the morning legs' final status (auction settled)
         skipped: list[dict] = []
@@ -2139,7 +2162,16 @@ class LiveEngine:
                                     f"what the cash then covers")
             else:
                 rec["status"] = final
-            lt["bp_clipped"] = clipped          # every leg placed unclipped: no longer a clipped trade
+            # A buy this pass skipped (price beyond the collar) is still short even when the pending record looks done:
+            # the morning's clip cut it to nothing, its clipped leg filled, or the first pass's order superseded it.
+            # (The live leftover-cash top-up only adds to buys placed in full: there, only what pass 1 skipped too.)
+            short = {x["symbol"] for x in skipped if x["side"] == "buy"}
+            if rnd == 2 and rec.get("topup_why") == TOPUP_INVEST:
+                short &= gapped
+            rec.pop("short", None)
+            if short:
+                rec["short"] = sorted(short)
+            lt["bp_clipped"] = clipped or bool(short)      # every buy placed in full: no longer a clipped trade
         if cfg.execute:
             rep["superseded"] = self._mark_superseded(pend, existing0, orders, in_band, cid_of)
         # the pass ran: the shadow simulator replays it for this day (not before). Not a sell-only pass: the

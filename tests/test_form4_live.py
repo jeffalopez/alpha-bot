@@ -265,6 +265,22 @@ def test_quarter_helpers():
     assert form4_live.quarter_of(date(2026, 10, 31)) == (2026, 4)
 
 
+def test_a_refused_quarter_listing_is_no_filings_only_while_the_quarter_is_new(tmp_path):
+    """SEC answers 403 both for a directory that doesn't exist yet and when it refuses us (2026-12-29): only the first
+    week of a quarter may read it as "nothing filed yet"."""
+    class Refused:
+        cache_dir = tmp_path
+
+        def get(self, url):
+            r = requests.Response()
+            r.status_code = 403
+            raise requests.HTTPError("403", response=r)
+    assert form4_live.index_days(2027, 1, Refused(), today=date(2027, 1, 4)) == []
+    for year, qtr, today in ((2026, 4, date(2027, 1, 4)), (2027, 1, date(2027, 1, 9))):
+        with pytest.raises(requests.HTTPError):
+            form4_live.index_days(year, qtr, Refused(), today=today)
+
+
 @pytest.mark.network
 def test_network_one_day(tmp_path):
     c = edgar.EdgarClient(cache_dir=tmp_path)

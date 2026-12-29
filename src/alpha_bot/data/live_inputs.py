@@ -82,6 +82,8 @@ INSIDER_DEDUPE_BUFFER_DAYS = 180   # earlier quarters loaded so 4/A duplicates d
 CIK_SPAN_DAYS = 365             # Form 4 issuer-CIK lookup window for current tickers
 INDEX_URL = "https://www.sec.gov/Archives/edgar/daily-index/{y}/QTR{q}/"
 MAX_INDEX_GAP_DAYS = 100        # older scan pointer → re-fetch everything instead
+NEW_QUARTER_GRACE_DAYS = 5      # calendar days into a quarter in which its index directory may not exist yet
+MAX_FAILED_FORM4 = 5            # more unread Form 4 filings than this: the insider counts are not final (not cached)
 SIC_MAX_AGE_DAYS = 180
 REFERENCE_SYMBOL = "SPY"        # its bars give the trading calendar before the engine's calendar
 INSIDER_SLIM = ["accession", "filing_date", "issuer_cik", "issuer_ticker", "owner_cik", "code",
@@ -262,7 +264,17 @@ class EdgarStore:
         quarters = sorted({(d.year, (d.month - 1) // 3 + 1) for d in pd.date_range(start, end, freq="D")})
         files: list[tuple[pd.Timestamp, str]] = []
         for y, q in quarters:
-            b = self.fetcher.get(INDEX_URL.format(y=y, q=q) + "index.json")
+            try:
+                b = self.fetcher.get(INDEX_URL.format(y=y, q=q) + "index.json")
+            except requests.HTTPError as e:
+                # SEC answers 403 for a directory it hasn't created: a new quarter has none until its first business
+                # day's index is posted (Mon 2027-01-04 08:00 ET asks for 2027/QTR1). Only for a quarter this young;
+                # any other refusal still stops the build. The pointer stays on the last file read: nothing is missed.
+                young = (end - pd.Timestamp(year=y, month=3 * q - 2, day=1)).days < NEW_QUARTER_GRACE_DAYS
+                if not young or e.response is None or e.response.status_code not in (403, 404):
+                    raise
+                self.log(f"[live-inputs] daily index {y}/QTR{q}: not there yet (HTTP {e.response.status_code})")
+                continue
             if b is None:
                 continue
             for it in json.loads(b).get("directory", {}).get("item", []):
@@ -602,9 +614,11 @@ def form4_live_source(root: Path, issuer_ciks: set[int] | None) -> InsiderSource
     client = edgar.EdgarClient(cache_dir=root)
 
     def fn(start, end):
-        return form4_live.load_recent_insider_trades(pd.Timestamp(start).date(), pd.Timestamp(end).date(),
-                                                     as_of=pd.Timestamp(end).date(), client=client,
-                                                     issuer_ciks=issuer_ciks)
+        df = form4_live.load_recent_insider_trades(pd.Timestamp(start).date(), pd.Timestamp(end).date(),
+                                                   as_of=pd.Timestamp(end).date(), client=client,
+                                                   issuer_ciks=issuer_ciks)
+        df.attrs["failed"] = form4_live.failed_filings(client, start, end)   # refused filings are only logged there
+        return df
     return fn
 
 
@@ -806,15 +820,20 @@ def live_fundamentals(panels=None, asof=None, symbols: list[str] | None = None, 
     tmap = store.ticker_map(refresh=refresh)
     if live_fn is FORM4_LIVE:
         live_fn = form4_live_source(root, _issuer_ciks(tmap, symbols))
-    live_through = None
+    live_through, live_failed = None, False
     if live_fn is not None and (bulk_through is None or bulk_through < asof):
         lo = (bulk_through + pd.Timedelta(days=1)) if bulk_through is not None else ins_start
         try:
             lt = live_fn(lo, asof)
+            unread = int(lt.attrs.get("failed") or 0)
+            if unread > MAX_FAILED_FORM4:       # e.g. SEC refusing us midway through the filings: never cached either
+                live_failed = True
+                warnings.append(f"{unread} Form 4 filings could not be fetched: insider counts are understated")
             lt = lt[(lt["filing_date"] >= lo) & (lt["filing_date"] <= asof)]
             trades = pd.concat([trades, lt[[c for c in INSIDER_SLIM if c in lt.columns]]], ignore_index=True)
             live_through = asof
         except Exception as e:  # noqa: BLE001 - fall back to the bulk sets
+            live_failed = True      # never cached for the month: the next run (the trade after a prewarm) retries
             warnings.append(f"live insider source failed ({type(e).__name__}: {e}); bulk sets only")
     trades = dedupe_trades(trades)
     covered = live_through or bulk_through
@@ -890,7 +909,7 @@ def live_fundamentals(panels=None, asof=None, symbols: list[str] | None = None, 
         "financial": sorted(financial), "missing_facts": missing_facts, "unresolved": unresolved,
         "insider_coverage": {"bulk_through": bulk_through, "live_through": live_through, "live_source": live_desc},
         "refresh": stats, "warnings": warnings, "built": pd.Timestamp.now().isoformat(), "cache_hit": False,
-        "incomplete": bool(stats["failed"]), "version": VERSION,
+        "incomplete": bool(stats["failed"]) or live_failed, "version": VERSION,
     }
     lap("assemble")
     meta["timings"] = {**tm, "total": round(time.monotonic() - t_start, 2)}

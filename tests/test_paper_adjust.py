@@ -477,3 +477,56 @@ def test_cross_check_does_not_call_a_split_a_missing_dividend(tmp_path):
     led = PA.build_slot(tmp_path, slot, date(2026, 11, 5), act)
     assert [s["ex_date"] for s in led["splits"]] == [ds[2]]
     assert led["cross_check"]["missing"] == [] and PA.check_line(led) is None
+
+
+# ----------------------------------------------------------------------- mutation run 2026-12-29
+def _ledger(tmp_path, slot, equity, held, acts, today=DAY):
+    cfg = load_slots()
+    strat = cfg.slots[slot].strategy
+    _state(tmp_path, slot, strat, equity)
+    for d, q in held.items():
+        _report(tmp_path, slot, strat, d, q)
+    return PA.run_all(tmp_path, cfg, today, PA.StaticActions(acts), only=slot)[slot]
+
+
+def test_ledger_dividends_wait_for_the_equity_row_and_pay_on_the_split_shares(tmp_path):
+    # bugs: a dividend booked before the session's equity exists (it raises the total but not the series); a dividend
+    # after a split paid on the shares paper still shows
+    held = {d: {"UPRO": 100.0} for d in DAYS[1:]}
+    acts = {"UPRO": {"splits": {DAYS[2]: 2.0}, "dividends": {DAYS[3]: 0.10, DAYS[4]: 5.0},
+                     "close": dict.fromkeys(DAYS, 50.0)}}
+    led = _ledger(tmp_path, "slot5", dict.fromkeys(DAYS[:4], 1e6), held, acts)
+    assert [(d["ex_date"], d["qty"], d["amount"]) for d in led["dividends"]] == [(DAYS[3], 200.0, 20.0)]
+    assert led["totals"]["dividends"] == led["series"][DAYS[3]]["dividends"] == 20.0
+
+
+def test_ledger_books_a_dividend_once_its_holdings_become_known(tmp_path):
+    # bug: the "holdings unknown" zero is frozen like a real entry and never corrected
+    acts = {"UPRO": {"dividends": {DAYS[3]: 0.5}}}
+    log = dict.fromkeys(DAYS, 1e6)
+    led = _ledger(tmp_path, "slot5", log, {DAYS[0]: {"UPRO": 100.0}}, acts)
+    assert led["totals"]["dividends_unknown"] == 1 and led["totals"]["dividends"] == 0.0
+    led = _ledger(tmp_path, "slot5", log, {DAYS[3]: {"UPRO": 100.0}}, acts)
+    assert led["totals"]["dividends_unknown"] == 0 and led["totals"]["dividends"] == 50.0
+
+
+def test_ledger_fees_count_from_their_own_day_and_the_taf_pause_includes_its_last_day():
+    # bugs: a later sell's fee lowers earlier days; the FINRA fee already charged on 2026-12-31
+    assert PA.fee_schedule(date(2026, 12, 31)).taf_per_share == 0.0 < PA.fee_schedule(date(2027, 1, 4)).taf_per_share
+    raw = pd.Series([1000.0, 1000.0], index=pd.DatetimeIndex(DAYS[:2]))
+    s = PA.series(raw, {"dividends": [], "splits": [], "fees": [{"date": DAYS[1], "total": 2.0}]}, {})
+    assert (s[DAYS[0]]["adjusted"], s[DAYS[1]]["adjusted"]) == (1000.0, 998.0)
+
+
+def test_cross_check_takes_double_counted_money_out_and_matches_a_dividend_once(tmp_path):
+    # bugs: the checked return ADDS what paper already paid; one accrued dividend explains two different credits
+    cfg, led = _check_root(tmp_path, credit=30.0)
+    want = led["totals"]["adjusted_return"] + (860.0 - 30.0) / 40_000.0
+    assert led["cross_check"]["adjusted_return_checked"] == pytest.approx(want)
+    p = tmp_path / "reports" / "slot8" / f"{DAYS[4]}.json"
+    r = json.loads(p.read_text())
+    r["account"]["cash"] += 30.0                                       # another $30 arrives on the last night
+    p.write_text(json.dumps(r))
+    acts = PA.StaticActions({"BIL": {"dividends": {DAYS[1]: 0.30}}})
+    c = PA.run_all(tmp_path, cfg, DAY, acts, only="slot8")["slot8"]["cross_check"]
+    assert [len(x["dividends"]) for x in c["credited"]] == [1, 0] and c["double_counted_usd"] == 30.0

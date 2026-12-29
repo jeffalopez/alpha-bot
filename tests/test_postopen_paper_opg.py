@@ -496,6 +496,62 @@ def test_topup_that_still_lacks_cash_is_final_and_left_for_the_repair(world, tmp
     assert rep["status"] == "ok" and rep["trade_reason"] == "repair", rep["checks"]
 
 
+def test_a_buy_the_topup_skips_is_repaired_the_next_morning(world, tmp_path):  # noqa: F811
+    """2026-12-29: pass 1 bought a little AAA (its filled order supersedes the morning's leg), AAA then ran past the
+    collar and the top-up skipped the rest: the trade was called complete at ~3% invested until the next decision."""
+    sim = _rotation(world, tmp_path, fill_now=False)
+    sim.run(D1, PO)
+    _late_fills(sim)
+    sim.overrides["AAA"] = sim.close_of(sim.prev_session(D1))["AAA"] * 1.03
+    rep = sim.run(D1, time(10, 5))
+    lt = sim.state()["last_target"]
+    assert rep["status"] == "ok" and lt["postopen"]["short"] == ["AAA"] and lt["bp_clipped"] is True
+    assert not po.topped_up(tmp_path / "reports", str(D1))             # the monitor must not call it bought
+    sim.overrides.clear()
+    sim.broker.set_close(sim.close_of(D1))
+    rep = sim.run(D2, AM)
+    assert rep["trade_reason"] == "repair" and {(o["symbol"], o["side"]) for o in rep["orders"]} == {("AAA", "buy")}
+
+
+def test_a_skipped_buy_the_morning_clip_cut_to_nothing_is_repaired(world, tmp_path):  # noqa: F811
+    """No cash before the sells fill: the clip drops the AAA buy entirely, so nothing is pending for it; the pass then
+    skips it (gap). Only the skip says the trade is short."""
+    sim = _paper(world, tmp_path, strategy="test_monthly_alternating", symbols=("AAA", "BBB"), params={"w": 0.97},
+                 expire=False)
+    prev = sim.prev_session(D1)
+    for d in (OCT20, OCT21, prev):
+        sim.broker.set_close(sim.close_of(sim.prev_session(d)))
+        sim.run(d, AM)
+        _auction(sim, d)
+        sim.run(d, PO)
+    sim.broker.set_close(sim.close_of(prev))
+    sim.broker.cash = 0.5
+    rep = sim.run(D1, AM)
+    assert {o["side"] for o in rep["orders"]} == {"sell"} and rep["bp_clipped"]
+    _auction(sim, D1)
+    sim.overrides["AAA"] = sim.close_of(prev)["AAA"] * 1.03
+    rep = sim.run(D1, PO)
+    assert rep["status"] == "ok" and rep["orders"] == [] and _invested(sim) == 0
+    assert sim.state()["last_target"]["bp_clipped"] is True
+    sim.overrides.clear()
+    sim.broker.set_close(sim.close_of(D1))
+    assert sim.run(D2, AM)["trade_reason"] == "repair"
+
+
+def test_a_filled_buy_halted_after_the_open_needs_no_repair(world, tmp_path):  # noqa: F811
+    """AAA filled in the auction and is halted (frozen) by 09:45: nothing is short, so no repair."""
+    sim = _paper(world, tmp_path, expire={"BBB"})
+    sim.run(OCT20, AM)
+    _auction(sim, OCT20)
+    sim.broker.assets["AAA"] = AssetInfo("AAA", False, True, "AAA ETF")
+    assert sim.run(OCT20, PO)["status"] == "ok"
+    lt = sim.state()["last_target"]
+    assert lt["bp_clipped"] is False and "short" not in lt["postopen"]
+    sim.broker.set_close(sim.close_of(OCT20))
+    rep = sim.run(OCT21, AM)
+    assert rep["trade_reason"] is None and rep["orders"] == []
+
+
 def test_topup_reruns_and_a_racer_on_a_stale_state_add_no_duplicates(world, tmp_path):  # noqa: F811
     sim = _rotation(world, tmp_path, fill_now=False)
     sim.run(D1, PO)

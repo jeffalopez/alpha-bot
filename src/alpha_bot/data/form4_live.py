@@ -281,6 +281,10 @@ def quarter_end(q: str) -> date:
     return (pd.Timestamp(year=y, month=3 * n, day=1) + pd.offsets.MonthEnd(0)).date()
 
 
+def _quarter_start(year: int, qtr: int) -> date:
+    return date(year, 3 * qtr - 2, 1)
+
+
 def bulk_end_date(client: EdgarClient | None = None) -> date:
     """Last filing date covered by SEC's bulk insider data sets (end of the latest quarter)."""
     return quarter_end(max(edgar.insider_quarters(edgar._client(client))))
@@ -311,7 +315,9 @@ def index_days(year: int, qtr: int, client, *, today: date | None = None) -> lis
         try:
             raw = client.get(DAILY_INDEX_URL.format(year=year, qtr=qtr) + "index.json")
         except requests.HTTPError as e:
-            if e.response is not None and e.response.status_code in (403, 404):
+            # only a quarter that has just begun has no listing; later a 403 is SEC refusing us, not "no filings"
+            if e.response is not None and e.response.status_code in (403, 404) and \
+                    today <= _quarter_start(year, qtr) + timedelta(days=7):
                 return []  # quarter not started yet
             raise
         _write_atomic(path, raw)
@@ -494,6 +500,11 @@ def feed_status(client: EdgarClient | None = None) -> dict:
         if rec["failed"] or len(rec["done"]) < len(rec["index"]):
             incomplete.append(d)
     return {"latest_day": days[-1] if days else None, "n_days": len(days), "incomplete_days": incomplete}
+
+
+def failed_filings(client, start: DateLike, end: DateLike) -> int:
+    """Filings of the cached days in [start, end] whose fetch failed and is still pending (a later sync retries)."""
+    return sum(len((_load_day(client, d) or {}).get("failed") or {}) for d in cached_days(client, start, end))
 
 
 def day_tables(client, days: Iterable[date]) -> dict[str, list[dict]]:
