@@ -1,5 +1,5 @@
 {
- "day": "2026-12-29",
+ "day": "2026-12-30",
  "execution": {
   "all": {
    "a4_ok": true,
@@ -73,7 +73,7 @@
    "zero_fill_rate": null,
    "zero_fill_rate_ex_paper_auction": null
   },
-  "line": "17 orders filled on average 6.2 cents per $100 better than the official open price \u2014 within our 5-cent target",
+  "line": "17 orders filled on average 6.2 cents per $100 better than the official open price (opening-auction orders only: 5% of the money filled; the post-open pass's $1,986,189 is judged apart) \u2014 within our 5-cent target",
   "line_day": null,
   "pending": 0
  },
@@ -124,14 +124,14 @@
   "halt_safe": false,
   "resync": false
  },
- "generated_at": "2026-12-29T16:47:43-05:00",
+ "generated_at": "2026-12-30T16:47:50-05:00",
  "health": "green",
  "last_successful_run": {
-  "report": "reports/slot8/2026-12-29.json",
+  "report": "reports/slot8/2026-12-30.json",
   "run_ids": [
-   "52526963729"
+   "52756151627"
   ],
-  "session": "2026-12-29"
+  "session": "2026-12-30"
  },
  "metrics": {
   "fills": {
@@ -176,12 +176,12 @@
    "weighted_ref_bps": 0.739612953810741
   },
   "holdings": {
-   "cash_drag": 0.00175519302372713,
-   "cash_weight": 0.011755193023727241,
+   "cash_drag": 0.001795059969488073,
+   "cash_weight": 0.011795059969488184,
    "drift_limit": 0.1,
    "max_drift": {
-    "drift": -0.005689101092297699,
-    "symbol": "BIL"
+    "drift": -0.00447305286044658,
+    "symbol": "SPY"
    },
    "source": "broker",
    "target": {
@@ -190,18 +190,18 @@
     "SPY": 0.3376750675064294
    },
    "weights": {
-    "BIL": 0.6045253560553299,
-    "DBC": 0.04872618798696736,
-    "SPY": 0.3349932590417876
+    "BIL": 0.6067083656335196,
+    "DBC": 0.048294560238534665,
+    "SPY": 0.3332020146459828
    }
   },
   "score_input_psi": "not applicable (no logged score inputs for this strategy)",
   "tracking": {
-   "as_of_report": "2026-12-29",
-   "cumulative_gap": -0.000608081635148916,
-   "days": 39,
-   "gap_change_window": -0.00012962345743960935,
-   "te_annualized": 0.004652836663042704
+   "as_of_report": "2026-12-30",
+   "cumulative_gap": -0.0006074000762584797,
+   "days": 40,
+   "gap_change_window": -0.00012859535969900193,
+   "te_annualized": 0.004592966071817934
   },
   "turnover": {
    "fill_date": "2026-12-24",
@@ -210,7 +210,7 @@
    "realized": 0.048700631726392885
   }
  },
- "monitor_run_id": "52620622990",
+ "monitor_run_id": "52846467977",
  "not_traded_recent": [
   {
    "detail": "the bot's own safety pause made the run a no-op (DEGRADE: selftest_tests, since 2026-12-16). Due: nothing was due (not a rebalance day, nothing pending)",
@@ -264,17 +264,17 @@
  "tier": "OK",
  "today": {
   "bar_guard": {
-   "elapsed_s": 0.54,
+   "elapsed_s": 0.84,
    "errors": {},
    "rows": 12
   },
   "calendar": "broker",
   "crosscheck": {
-   "elapsed_s": 0.3,
+   "elapsed_s": 0.36,
    "errors": {},
    "summary": {
-    "max_abs_close_diff": 2.744386606856608e-08,
-    "median_abs_close_diff_bp": 0.00026527292251721235,
+    "max_abs_close_diff": 3.0059997158105034e-08,
+    "median_abs_close_diff_bp": 0.0002007707933238123,
     "rows": 3,
     "status": {
      "ok": 3
@@ -285,12 +285,12 @@
   "heartbeat": {
    "classification": "ok",
    "expected": true,
-   "session": "2026-12-29",
+   "session": "2026-12-30",
    "trade_verdict": {
     "classification": "ok",
     "could_trade": true,
     "runs": 1,
-    "session": "2026-12-29",
+    "session": "2026-12-30",
     "why": null
    }
   },
@@ -299,20 +299,20 @@
  "today_broker": {
   "cash": 11371.06,
   "day_returns": {
-   "BIL": 0.00010948105977659495,
-   "DBC": -0.00961881011756327,
-   "SPY": -0.0031276232770993673
+   "BIL": 0.00021893814997264727,
+   "DBC": -0.01043165467625895,
+   "SPY": -0.009045594686731717
   },
-  "equity": 967322.27,
-  "last_equity": 968757.67196993,
+  "equity": 964052.75,
+  "last_equity": 967347.71231145,
   "orders": []
  },
  "tracking": {
-  "as_of_report": "2026-12-29",
-  "cumulative_gap": -0.000608081635148916,
-  "days": 39,
-  "gap_change_window": -0.00012962345743960935,
-  "te_annualized": 0.004652836663042704
+  "as_of_report": "2026-12-30",
+  "cumulative_gap": -0.0006074000762584797,
+  "days": 40,
+  "gap_change_window": -0.00012859535969900193,
+  "te_annualized": 0.004592966071817934
  },
  "transitions": []
 }
