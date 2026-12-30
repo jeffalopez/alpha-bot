@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-12-29T08:08:51-05:00",
+ "generated_at": "2026-12-30T08:08:42-05:00",
  "kind": "benchmark",
- "last_decision_date": "2026-12-28",
+ "last_decision_date": "2026-12-29",
  "last_target": {
   "decision_date": "2026-10-30",
   "fill_date": "2026-11-02",
@@ -10,34 +10,37 @@
   }
  },
  "metrics": {
-  "after_tax_return": -0.012932224916446454,
-  "after_tax_vs_spy": -0.0013949602269634712,
-  "days": 39,
-  "equity": 97815.50254789757,
-  "excess_vs_spy": -0.0023563517347354734,
+  "after_tax_return": -0.015818338007627213,
+  "after_tax_return_netted": -0.015818338007627213,
+  "after_tax_vs_spy": -0.0024656045556982788,
+  "days": 40,
+  "equity": 97327.98344465757,
+  "excess_vs_spy": -0.0041648725603010694,
   "first": "2026-10-30",
-  "last": "2026-12-28",
+  "last": "2026-12-29",
   "max_drawdown": -0.08789866620570486,
-  "return": -0.021844974521024296,
-  "sharpe": -0.5472750757472218,
-  "spy_after_tax_return": -0.011537264689482983,
+  "return": -0.02672016555342427,
+  "sharpe": -0.6853141473479354,
+  "spy_after_tax_return": -0.013352733451928934,
   "spy_max_drawdown": -0.10203841323006069,
-  "spy_return": -0.019488622786288823,
+  "spy_return": -0.0225552929931232,
   "tax": {
-   "due": -891.27,
+   "due": -1090.18,
+   "due_netted": -1090.18,
+   "loss_carry": 0.0,
    "method": "FIFO",
    "realized_lt": 0.0,
    "realized_st": 0.0,
    "sales": 0,
-   "unrealized": -2184.5,
+   "unrealized": -2672.02,
    "wash_disallowed": 0.0
   },
-  "vol_annualized": 0.21834072549412292
+  "vol_annualized": 0.21582037128096807
  },
  "name": "fwd0_ntsx",
  "start": "2026-10-30",
  "strategy": "fixed_weights",
- "through": "2026-12-28",
+ "through": "2026-12-29",
  "trades": 1,
  "waiting": null
 }

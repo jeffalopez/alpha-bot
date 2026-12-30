@@ -2,16 +2,17 @@
 
 - Started at the close of **2026-10-30** with $100,000 of virtual cash; fills at the next open with 5 bps slippage; no broker account.
 - Params: `{"rebalance": "monthly", "weights": {"IJS": 0.25, "SPY": 0.75}}` · symbols SPY, IJS
-- Data through 2026-12-28; last decision close 2026-12-28
+- Data through 2026-12-29; last decision close 2026-12-29
 
 | | Strategy | SPY |
 |---|---:|---:|
-| Return since start | -3.44% | -1.95% |
+| Return since start | -3.72% | -2.26% |
 | Worst drop from a high | -10.57% | -10.20% |
-| After tax, if sold at the last close | -2.04% | -1.15% |
-| Volatility (annualized) | +25.02% | |
+| After tax, if sold at the last close | -2.20% | -1.34% |
+| After tax, this book alone (losses netted, $3,000 a year) | -2.49% | |
+| Volatility (annualized) | +24.70% | |
 
-Trading days simulated: 39.
+Trading days simulated: 40.
 
 ## Current target (decided 2026-11-30, filled 2026-12-01)
 

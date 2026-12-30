@@ -1,0 +1,32 @@
+{
+ "decisions": [],
+ "initial_equity": 100000.0,
+ "inputs": [],
+ "last_decision_date": null,
+ "last_target": null,
+ "lookback": 1400,
+ "name": "fwd_ens_exam",
+ "params": {
+  "cash_symbol": "BIL"
+ },
+ "slippage_bps": 5.0,
+ "start": "2026-12-31",
+ "strategy": "exam_ensemble",
+ "symbols": [
+  "SPY",
+  "EFA",
+  "IEF",
+  "TLT",
+  "GLD",
+  "DBC",
+  "BIL",
+  "UPRO",
+  "EFO",
+  "TYD",
+  "TMF",
+  "UGL"
+ ],
+ "through": "2026-12-29",
+ "version": 1,
+ "waiting": null
+}
