@@ -1,59 +1,71 @@
 {
- "entry_status": "before_window",
- "equity": 99381.26,
- "events": [],
+ "equity": 99319.56,
+ "events": [
+  {
+   "at": "2026-12-30T09:43:47-05:00",
+   "kind": "opg_partial_exit",
+   "level": "info",
+   "msg": "1 lot(s) partly filled in the opening auction of 2026-12-30; selling the rest at market"
+  },
+  {
+   "at": "2026-12-30T09:43:47-05:00",
+   "kind": "opg_unfilled_exit",
+   "level": "info",
+   "msg": "1 lot(s) whose OPG sell of 2026-12-30 expired unfilled (paper has no real auction); selling at market"
+  }
+ ],
  "measured": 0,
  "mode": "execute",
- "now": "2026-12-30T08:07:18-05:00",
+ "now": "2026-12-30T09:43:46-05:00",
  "orders": [
   {
-   "cid": "ab-20261230-slot7-c4f84d-IWM-so12291",
+   "cid": "ab-20261230-slot7-c4f84d-IWM-sm12292",
    "fill_px": null,
    "filled_at": null,
    "filled_qty": 0.0,
    "kind": "exit",
-   "late": false,
+   "late": true,
    "lot": "ab-20261229-slot7-c4f84d-IWM-bcls",
-   "order_id": "c25c8951-c9b2-429f-a987-dc887af69d62",
+   "order_id": "ec297fb6-e241-4cb4-a345-84c2edcb363e",
    "qty": 70.0,
    "session": "2026-12-30",
    "side": "sell",
    "sleeve": "o_iwm",
-   "status": "new",
+   "status": "accepted",
    "submitted": true,
-   "submitted_at": "2026-12-30T08:07:19-05:00",
+   "submitted_at": "2026-12-30T09:43:47-05:00",
    "symbol": "IWM",
-   "tif": "opg"
+   "tif": "day"
   },
   {
-   "cid": "ab-20261230-slot7-c516f6-TLT-so12291",
+   "cid": "ab-20261230-slot7-c516f6-TLT-sm12292",
    "fill_px": null,
    "filled_at": null,
    "filled_qty": 0.0,
    "kind": "exit",
-   "late": false,
+   "late": true,
    "lot": "ab-20261229-slot7-c516f6-TLT-bcls",
-   "order_id": "d83a9bfd-ffdd-4b74-b9b8-0102ea3255af",
-   "qty": 236.0,
+   "order_id": "292819bd-2b87-4f31-87ff-9461d5af32c6",
+   "qty": 179.0,
    "session": "2026-12-30",
    "side": "sell",
    "sleeve": "o_tlt",
-   "status": "new",
+   "status": "accepted",
    "submitted": true,
-   "submitted_at": "2026-12-30T08:07:19-05:00",
+   "submitted_at": "2026-12-30T09:43:47-05:00",
    "symbol": "TLT",
-   "tif": "opg"
+   "tif": "day"
   }
  ],
- "phase": "auto",
+ "phase": "repair",
  "reconciliation": {
   "broker": {
    "IWM": 70.0,
-   "TLT": 236.0
+   "TLT": 179.0
   },
   "expected": {
    "IWM": 70.0,
-   "TLT": 236.0
+   "TLT": 179.0
   },
   "mismatch": {}
  },
