@@ -2,7 +2,7 @@
  "check": "data_crosscheck",
  "clean_checks": 0,
  "clear_after": 1,
- "consecutive": 2,
+ "consecutive": 3,
  "detail": "1/100 held symbol(s) disagree with Yahoo: VRNS missing_alpaca (no Alpaca bar on the day; no Yahoo bar on the day)",
  "evidence": {
   "rows": [
@@ -10,7 +10,7 @@
     "close_alpaca": null,
     "close_diff": null,
     "close_yahoo": null,
-    "day": "2026-12-29",
+    "day": "2026-12-30",
     "note": "no Alpaca bar on the day; no Yahoo bar on the day",
     "ret_alpaca": null,
     "ret_diff": null,
@@ -20,8 +20,8 @@
    }
   ],
   "summary": {
-   "max_abs_close_diff": 0.0003097366411451974,
-   "median_abs_close_diff_bp": 0.00024240072060699447,
+   "max_abs_close_diff": 5.5352315175838385e-08,
+   "median_abs_close_diff_bp": 0.00020839239334158322,
    "rows": 100,
    "status": {
     "missing_alpaca": 1,
@@ -41,12 +41,17 @@
    "day": "2026-12-29",
    "detail": "1/100 held symbol(s) disagree with Yahoo: VRNS missing_alpaca (no Alpaca bar on the day; no Yahoo bar on the day)",
    "tier": "LOG"
+  },
+  {
+   "day": "2026-12-30",
+   "detail": "1/100 held symbol(s) disagree with Yahoo: VRNS missing_alpaca (no Alpaca bar on the day; no Yahoo bar on the day)",
+   "tier": "LOG"
   }
  ],
  "id": "data_crosscheck",
- "last_eval": "2026-12-29",
- "last_seen": "2026-12-29",
- "occurrences": 2,
+ "last_eval": "2026-12-30",
+ "last_seen": "2026-12-30",
+ "occurrences": 3,
  "reproduce": "cat <paper-reports>/reports/monitor/<slot>/crosscheck.csv | tail -20",
  "self_heal": [
   "recorded only; trading is unaffected (review in the weekly digest)"
