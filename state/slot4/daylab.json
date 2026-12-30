@@ -199,7 +199,8 @@
    "repair": 104040.1
   },
   "2026-12-30": {
-   "am": 104215.72
+   "am": 104215.72,
+   "repair": 104119.36
   }
  },
  "events": [
@@ -652,6 +653,12 @@
    "kind": "late_entry_pending",
    "level": "info",
    "msg": "1 day-limit entry decided; sent from close \u2212 10 min by a later run (paper_close_style day_limit_late)"
+  },
+  {
+   "at": "2026-12-30T09:43:56-05:00",
+   "kind": "opg_unfilled_exit",
+   "level": "info",
+   "msg": "1 lot(s) whose OPG sell of 2026-12-30 expired unfilled (paper has no real auction); selling at market"
   }
  ],
  "orders": [
@@ -5212,15 +5219,34 @@
    "session": "2026-12-30",
    "side": "sell",
    "sleeve": "l2_qqq",
-   "status": "new",
+   "status": "expired",
    "submitted": true,
    "submitted_at": "2026-12-30T08:07:23-05:00",
    "symbol": "QQQ",
    "tif": "opg"
+  },
+  {
+   "cid": "ab-20261230-slot4-c028b6-QQQ-sm12292",
+   "fill_px": null,
+   "filled_at": null,
+   "filled_qty": 0.0,
+   "kind": "exit",
+   "late": true,
+   "lot": "ab-20261229-slot4-c028b6-QQQ-bcls",
+   "order_id": "c0e587f2-1172-4202-971e-e6cc07ca7f54",
+   "qty": 44.0,
+   "session": "2026-12-30",
+   "side": "sell",
+   "sleeve": "l2_qqq",
+   "status": "accepted",
+   "submitted": true,
+   "submitted_at": "2026-12-30T09:43:56-05:00",
+   "symbol": "QQQ",
+   "tif": "day"
   }
  ],
  "params": {},
- "runs": 157,
+ "runs": 158,
  "sessions": {
   "2026-11-02": {
    "decision": {
