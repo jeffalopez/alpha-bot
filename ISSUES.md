@@ -22,6 +22,12 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 
 ## 📌 Decisions made
 
+- 2026-12-29: **FWD-ENS forward test** (`fwd_ens_exam`, starts 2026-12-31; Jeff asked about combining strategies,
+  testing deferred to me): 1/3 each exam book (B1, core, growth), reset monthly; must beat the best single book and
+  SPY (risk-matched t ≥ 1.28 at session 504, no deeper drawdown, audit); look 1 can only kill. Prereg before code
+  (research/prereg/fwd_ens_2026-12.md); expectation stated: modest at best (DEV corr with core 0.99), prior < 10%.
+  DEV sanity only (not evidence), registry N = 812.
+
 - 2026-12-29: **Review proposals merged (after the close)**: go-live rule D7a ("beats SPY" = a lead larger than luck:
   ≥ ~5 pp at the May verdict with no deeper fall; no-edge proposals ~2% instead of ~50%; plain SPY default), rollback
   hold until a `force=true` release dispatch, clearer monitor/weekly reports (new `postopen_missed`), the AI fetch fix

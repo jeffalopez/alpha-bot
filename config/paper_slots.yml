@@ -392,6 +392,13 @@ virtual:
       symbols: [SPY]
       lookback: 30
       start: "2026-12-31"
+    # FWD-ENS (research/prereg/fwd_ens_2026-12.md, registered 2026-12-29 before this entry): 1/3 each exam book
+    fwd_ens_exam:
+      strategy: exam_ensemble
+      params: {cash_symbol: BIL}
+      symbols: [SPY, EFA, IEF, TLT, GLD, DBC, BIL, UPRO, EFO, TYD, TMF, UGL]
+      lookback: 1400
+      start: "2026-12-31"
     b1_shy:                          # research queue b1-shy-riskoff (PASS 2026-11-02, grade B-): B1 with its risk-off share in SHY, not BIL
       strategy: spy_voltarget          # forward check only; slot1's live B1 (BIL) is unchanged
       params: {cash_symbol: SHY}
