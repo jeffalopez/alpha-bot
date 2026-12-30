@@ -1,5 +1,5 @@
 {
- "day": "2026-12-29",
+ "day": "2026-12-30",
  "execution": {
   "all": {
    "a4_ok": false,
@@ -73,7 +73,7 @@
    "zero_fill_rate": null,
    "zero_fill_rate_ex_paper_auction": null
   },
-  "line": "34 orders filled on average 33.3 cents per $100 worse than the official open price \u2014 above our 5-cent target; 55 fill(s) more than 25 cents off need a written explanation",
+  "line": "34 orders filled on average 33.3 cents per $100 worse than the official open price (opening-auction orders only: 6% of the money filled; the post-open pass's $3,107,697 is judged apart) \u2014 above our 5-cent target; 55 fill(s) more than 25 cents off need a written explanation",
   "line_day": null,
   "pending": 0
  },
@@ -132,14 +132,14 @@
   "halt_safe": false,
   "resync": false
  },
- "generated_at": "2026-12-29T16:47:15-05:00",
+ "generated_at": "2026-12-30T16:47:15-05:00",
  "health": "yellow",
  "last_successful_run": {
-  "report": "reports/slot2/2026-12-29.json",
+  "report": "reports/slot2/2026-12-30.json",
   "run_ids": [
-   "52526963729"
+   "52756151627"
   ],
-  "session": "2026-12-29"
+  "session": "2026-12-30"
  },
  "metrics": {
   "fills": {
@@ -192,11 +192,11 @@
    "weighted_ref_bps": 5.1236496482426634
   },
   "holdings": {
-   "cash_drag": 0.0009147976011103093,
-   "cash_weight": 0.01091479760111042,
+   "cash_drag": 0.0009972069763049523,
+   "cash_weight": 0.010997206976305064,
    "drift_limit": 0.1,
    "max_drift": {
-    "drift": -0.0087552343463706,
+    "drift": -0.008376255694632517,
     "symbol": "GLD"
    },
    "source": "broker",
@@ -208,20 +208,20 @@
     "SPY": 0.33810871915524776
    },
    "weights": {
-    "AVUV": 0.11310329308415382,
-    "BIL": 0.13686693732695016,
-    "DBC": 0.07085582583349599,
-    "GLD": 0.330422300296116,
-    "SPY": 0.3378368500367114
+    "AVUV": 0.11230555012608033,
+    "BIL": 0.1379305076150812,
+    "DBC": 0.07051924714421123,
+    "GLD": 0.3308012789478541,
+    "SPY": 0.3374462075289236
    }
   },
   "score_input_psi": "not applicable (no logged score inputs for this strategy)",
   "tracking": {
-   "as_of_report": "2026-12-29",
-   "cumulative_gap": -0.009411057681718571,
-   "days": 20,
-   "gap_change_window": -0.00024887729181222173,
-   "te_annualized": 0.026880969156723312
+   "as_of_report": "2026-12-30",
+   "cumulative_gap": -0.009361108288675868,
+   "days": 21,
+   "gap_change_window": -0.00019276058821204867,
+   "te_annualized": 0.02624940505789487
   },
   "turnover": {
    "fill_date": "2026-12-24",
@@ -230,7 +230,7 @@
    "realized": 0.06621841102282615
   }
  },
- "monitor_run_id": "52620622990",
+ "monitor_run_id": "52846467977",
  "not_traded_recent": [
   {
    "detail": "the bot's own safety pause made the run a no-op (DEGRADE: selftest_tests, since 2026-12-16). Due: nothing was due (not a rebalance day, nothing pending)",
@@ -256,11 +256,11 @@
  ],
  "open_alerts_detail": [
   {
-   "consecutive": 1,
-   "detail": "tracking error 2.69%/yr > 2% over 20 days",
+   "consecutive": 2,
+   "detail": "tracking error 2.62%/yr > 2% over 21 days",
    "first_seen": "2026-12-29",
    "id": "tracking_gap",
-   "last_seen": "2026-12-29",
+   "last_seen": "2026-12-30",
    "self_heal": [],
    "tier": "LOG",
    "title": "Paper results drift from the simulator"
@@ -297,17 +297,17 @@
  "tier": "LOG",
  "today": {
   "bar_guard": {
-   "elapsed_s": 0.61,
+   "elapsed_s": 0.85,
    "errors": {},
    "rows": 16
   },
   "calendar": "broker",
   "crosscheck": {
-   "elapsed_s": 0.34,
+   "elapsed_s": 0.41,
    "errors": {},
    "summary": {
-    "max_abs_close_diff": 3.0118508798082644e-08,
-    "median_abs_close_diff_bp": 0.00026527292251721235,
+    "max_abs_close_diff": 3.409467685955292e-08,
+    "median_abs_close_diff_bp": 0.0002007707933238123,
     "rows": 5,
     "status": {
      "ok": 5
@@ -318,12 +318,12 @@
   "heartbeat": {
    "classification": "ok",
    "expected": true,
-   "session": "2026-12-29",
+   "session": "2026-12-30",
    "trade_verdict": {
     "classification": "ok",
     "could_trade": true,
     "runs": 1,
-    "session": "2026-12-29",
+    "session": "2026-12-30",
     "why": null
    }
   },
@@ -332,29 +332,22 @@
  "today_broker": {
   "cash": 10464.11,
   "day_returns": {
-   "AVUV": -0.0004416961130742081,
-   "BIL": 0.00010948105977659495,
-   "DBC": -0.00961881011756327,
-   "GLD": -0.014527992219317887,
-   "SPY": -0.0031276232770993673
+   "AVUV": -0.01581970835174551,
+   "BIL": 0.00021893814997264727,
+   "DBC": -0.01043165467625895,
+   "GLD": -0.006199111769059962,
+   "SPY": -0.009045594686731717
   },
-  "equity": 958708.57,
-  "last_equity": 964903.97197475,
+  "equity": 951524.33,
+  "last_equity": 958527.91726741,
   "orders": []
  },
  "tracking": {
-  "as_of_report": "2026-12-29",
-  "cumulative_gap": -0.009411057681718571,
-  "days": 20,
-  "gap_change_window": -0.00024887729181222173,
-  "te_annualized": 0.026880969156723312
+  "as_of_report": "2026-12-30",
+  "cumulative_gap": -0.009361108288675868,
+  "days": 21,
+  "gap_change_window": -0.00019276058821204867,
+  "te_annualized": 0.02624940505789487
  },
- "transitions": [
-  {
-   "action": "open",
-   "detail": "tracking error 2.69%/yr > 2% over 20 days",
-   "id": "tracking_gap",
-   "tier": "LOG"
-  }
- ]
+ "transitions": []
 }
