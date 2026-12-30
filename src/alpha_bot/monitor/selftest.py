@@ -80,6 +80,7 @@ REVIEWED_NON_CRITICAL: frozenset[str] = frozenset({
     "tests/test_fwd0.py", "tests/test_forward_exam.py",
     "tests/test_forward_bench.py",  # FWD-BENCH evaluator on synthetic ledgers; loads the slots config only
     "tests/test_fwd_mf.py",  # FWD-MF virtual twin of SB-3 (no orders); loads slots + the virtual runner only
+    "tests/test_fwd_ens.py",  # FWD-ENS virtual 1/3 mix of the exam books (no orders); slots + virtual runner only
     "tests/test_golive_plan.py",  # go-live decision table (read-only planning); imports live constants to compare
     "tests/test_fwd_lean.py",  # FWD-LEAN virtual twin of SB-3 (no orders); loads slots + the virtual runner only
     "tests/test_fwd_turn.py",  # FWD-TURN virtual core twin (no orders); loads slots + the virtual runner only
