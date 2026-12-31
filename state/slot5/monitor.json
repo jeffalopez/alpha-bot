@@ -4,24 +4,19 @@
    "check": "tracking_gap",
    "clean_checks": 0,
    "clear_after": 1,
-   "consecutive": 22,
-   "detail": "tracking error 2.09%/yr > 2% over 40 days",
+   "consecutive": 23,
+   "detail": "tracking error 2.07%/yr > 2% over 41 days",
    "evidence": {
     "tracking": {
-     "as_of_report": "2026-12-30",
-     "cumulative_gap": -0.0026286252380821606,
-     "days": 40,
-     "gap_change_window": -0.00028613405697552885,
-     "te_annualized": 0.020922447726619112
+     "as_of_report": "2026-12-31",
+     "cumulative_gap": -0.0026037939516522224,
+     "days": 41,
+     "gap_change_window": -0.0002667585092255287,
+     "te_annualized": 0.020660217575826572
     }
    },
    "first_seen": "2026-12-02",
    "history": [
-    {
-     "day": "2026-12-04",
-     "detail": "tracking error 2.85%/yr > 2% over 22 days",
-     "tier": "LOG"
-    },
     {
      "day": "2026-12-07",
      "detail": "tracking error 2.72%/yr > 2% over 24 days",
@@ -116,12 +111,17 @@
      "day": "2026-12-30",
      "detail": "tracking error 2.09%/yr > 2% over 40 days",
      "tier": "LOG"
+    },
+    {
+     "day": "2026-12-31",
+     "detail": "tracking error 2.07%/yr > 2% over 41 days",
+     "tier": "LOG"
     }
    ],
    "id": "tracking_gap",
-   "last_eval": "2026-12-30",
-   "last_seen": "2026-12-30",
-   "occurrences": 22,
+   "last_eval": "2026-12-31",
+   "last_seen": "2026-12-31",
+   "occurrences": 23,
    "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.execution.live --strategy core_growth --symbols SPY,EFA,IEF,TLT,GLD,DBC,BIL,UPRO,EFO,TYD,TMF,UGL --dry-run --state-dir /tmp/ab-state --report-dir /tmp/ab-reports   # after: cp -r <paper-reports>/state/paper /tmp/ab-state",
    "self_heal": [],
    "status": "open",
@@ -540,9 +540,18 @@
     "tracking_gap"
    ],
    "tier": "LOG"
+  },
+  {
+   "classification": "ok",
+   "day": "2026-12-31",
+   "health": "yellow",
+   "open": [
+    "tracking_gap"
+   ],
+   "tier": "LOG"
   }
  ],
- "last_check": "2026-12-30T16:47:31-05:00",
- "last_session_checked": "2026-12-30",
+ "last_check": "2026-12-31T17:02:20-05:00",
+ "last_session_checked": "2026-12-31",
  "version": 1
 }
