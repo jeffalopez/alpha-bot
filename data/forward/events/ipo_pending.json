@@ -1,1 +1,21 @@
-{}
+{
+ "edgar/data/2064307/0001193125-26-515375.txt": {
+  "cik": "2064307",
+  "company": "ContextLogic Holdings Inc.",
+  "date_filed": "2026-12-30",
+  "detected_utc": "2026-12-31T22:18:46Z",
+  "event_id": "I-0001193125-26-515375",
+  "exchange": "NASDAQ",
+  "file": "edgar/data/2064307/0001193125-26-515375.txt",
+  "first_close": "",
+  "first_trade": "",
+  "lockup_days": "180",
+  "lockup_src": "default",
+  "mcap": "",
+  "prospectus_date": "2026-12-30",
+  "qualified": "0",
+  "reason": "",
+  "shares_after": "",
+  "ticker": "LOGC"
+ }
+}
