@@ -13,3 +13,4 @@
 2026-12-21T18:40:47-05:00 slot1/spy_voltarget equity_log_backfill: 2026-12-10 = 94068.03 from reports/monitor/slot1/2026-12-11.json
 2026-12-21T18:40:47-05:00 slot1/spy_voltarget alert_open: selftest_incomplete [LOG] the offline test suite did not finish (timeout, exit 124): no result, no hold
 2026-12-23T16:47:24-05:00 slot1/spy_voltarget alert_resolve: selftest_incomplete [LOG] clean for 1 consecutive check(s) run=51445633014
+2026-12-31T16:47:03-05:00 slot1/spy_voltarget alert_open: exposure_drift [LOG] SPY exposure distribution differs from DEV backtest (KS D=0.66, p=5.5e-16; live mean 0.67 vs 0.87; 16% of the backtest's own 40-day windows are as far) run=53043392447

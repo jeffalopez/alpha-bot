@@ -1,5 +1,42 @@
 {
- "alerts": {},
+ "alerts": {
+  "exposure_drift": {
+   "check": "exposure_drift",
+   "clean_checks": 0,
+   "clear_after": 1,
+   "consecutive": 1,
+   "detail": "SPY exposure distribution differs from DEV backtest (KS D=0.66, p=5.5e-16; live mean 0.67 vs 0.87; 16% of the backtest's own 40-day windows are as far)",
+   "evidence": {
+    "exposure": {
+     "ks_d": 0.6622020431328036,
+     "ks_p": 5.508974944690993e-16,
+     "live_mean": 0.6739387515659334,
+     "live_n": 40,
+     "ref_mean": 0.8746799091940977,
+     "ref_period": "DEV 2016-01-04..2022-12-30",
+     "window_share": 0.15942028985507245
+    }
+   },
+   "first_seen": "2026-12-31",
+   "history": [
+    {
+     "day": "2026-12-31",
+     "detail": "SPY exposure distribution differs from DEV backtest (KS D=0.66, p=5.5e-16; live mean 0.67 vs 0.87; 16% of the backtest's own 40-day windows are as far)",
+     "tier": "LOG"
+    }
+   ],
+   "id": "exposure_drift",
+   "last_eval": "2026-12-31",
+   "last_seen": "2026-12-31",
+   "occurrences": 1,
+   "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy spy_voltarget --today 2026-12-31 --no-broker --dry-run",
+   "self_heal": [],
+   "status": "open",
+   "suggested_cause": "Market regime outside the DEV sample or an exposure bug (KS test).",
+   "tier": "LOG",
+   "title": "Exposure distribution differs from the backtest"
+  }
+ },
  "equity_backfill": [
   {
    "at": "2026-12-21T18:40:47-05:00",
@@ -366,9 +403,18 @@
    "health": "green",
    "open": [],
    "tier": "OK"
+  },
+  {
+   "classification": "ok",
+   "day": "2026-12-31",
+   "health": "yellow",
+   "open": [
+    "exposure_drift"
+   ],
+   "tier": "LOG"
   }
  ],
- "last_check": "2026-12-30T16:47:07-05:00",
- "last_session_checked": "2026-12-30",
+ "last_check": "2026-12-31T16:47:03-05:00",
+ "last_session_checked": "2026-12-31",
  "version": 1
 }
