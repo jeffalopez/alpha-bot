@@ -4,15 +4,39 @@
    "check": "data_crosscheck",
    "clean_checks": 0,
    "clear_after": 1,
-   "consecutive": 3,
-   "detail": "1/100 held symbol(s) disagree with Yahoo: VRNS missing_alpaca (no Alpaca bar on the day; no Yahoo bar on the day)",
+   "consecutive": 4,
+   "detail": "3/100 held symbol(s) disagree with Yahoo: OBDC diverged (ret +3.00%), TTE diverged (ret +0.84%), VRNS missing_alpaca (no Alpaca bar on the day; no Yahoo bar on the day)",
    "evidence": {
     "rows": [
+     {
+      "close_alpaca": 10.28,
+      "close_diff": 2.5975565698388436e-08,
+      "close_yahoo": 10.279999732971191,
+      "day": "2026-12-31",
+      "note": "ret +3.00%",
+      "ret_alpaca": 0.012807881773398977,
+      "ret_diff": 0.03001632388805775,
+      "ret_yahoo": -0.017208442114658773,
+      "status": "diverged",
+      "symbol": "OBDC"
+     },
+     {
+      "close_alpaca": 84.97,
+      "close_diff": -1.4366283496158871e-08,
+      "close_yahoo": 84.97000122070312,
+      "day": "2026-12-31",
+      "note": "ret +0.84%",
+      "ret_alpaca": 0.002714184564550415,
+      "ret_diff": 0.008447836202964298,
+      "ret_yahoo": -0.005733651638413884,
+      "status": "diverged",
+      "symbol": "TTE"
+     },
      {
       "close_alpaca": null,
       "close_diff": null,
       "close_yahoo": null,
-      "day": "2026-12-30",
+      "day": "2026-12-31",
       "note": "no Alpaca bar on the day; no Yahoo bar on the day",
       "ret_alpaca": null,
       "ret_diff": null,
@@ -22,12 +46,13 @@
      }
     ],
     "summary": {
-     "max_abs_close_diff": 5.5352315175838385e-08,
-     "median_abs_close_diff_bp": 0.00020839239334158322,
+     "max_abs_close_diff": 5.123525270711582e-08,
+     "median_abs_close_diff_bp": 0.00024399423370624618,
      "rows": 100,
      "status": {
+      "diverged": 2,
       "missing_alpaca": 1,
-      "ok": 99
+      "ok": 97
      },
      "symbols": 100
     }
@@ -48,12 +73,17 @@
      "day": "2026-12-30",
      "detail": "1/100 held symbol(s) disagree with Yahoo: VRNS missing_alpaca (no Alpaca bar on the day; no Yahoo bar on the day)",
      "tier": "LOG"
+    },
+    {
+     "day": "2026-12-31",
+     "detail": "3/100 held symbol(s) disagree with Yahoo: OBDC diverged (ret +3.00%), TTE diverged (ret +0.84%), VRNS missing_alpaca (no Alpaca bar on the day; no Yahoo bar on the day)",
+     "tier": "LOG"
     }
    ],
    "id": "data_crosscheck",
-   "last_eval": "2026-12-30",
-   "last_seen": "2026-12-30",
-   "occurrences": 3,
+   "last_eval": "2026-12-31",
+   "last_seen": "2026-12-31",
+   "occurrences": 4,
    "reproduce": "cat <paper-reports>/reports/monitor/<slot>/crosscheck.csv | tail -20",
    "self_heal": [
     "recorded only; trading is unaffected (review in the weekly digest)"
@@ -67,24 +97,19 @@
    "check": "tracking_gap",
    "clean_checks": 0,
    "clear_after": 1,
-   "consecutive": 22,
-   "detail": "cumulative gap -1.07% > \u00b11%; tracking error 4.53%/yr > 2% over 40 days",
+   "consecutive": 23,
+   "detail": "cumulative gap -1.07% > \u00b11%; tracking error 4.47%/yr > 2% over 41 days",
    "evidence": {
     "tracking": {
-     "as_of_report": "2026-12-30",
-     "cumulative_gap": -0.010735202965499568,
-     "days": 40,
-     "gap_change_window": -0.009885939999999649,
-     "te_annualized": 0.045279616742373616
+     "as_of_report": "2026-12-31",
+     "cumulative_gap": -0.010664492965500205,
+     "days": 41,
+     "gap_change_window": -0.00980466000000002,
+     "te_annualized": 0.044714383697512065
     }
    },
    "first_seen": "2026-12-02",
    "history": [
-    {
-     "day": "2026-12-04",
-     "detail": "tracking error 5.11%/yr > 2% over 21 days",
-     "tier": "LOG"
-    },
     {
      "day": "2026-12-07",
      "detail": "tracking error 4.95%/yr > 2% over 23 days",
@@ -179,12 +204,17 @@
      "day": "2026-12-30",
      "detail": "cumulative gap -1.07% > \u00b11%; tracking error 4.53%/yr > 2% over 40 days",
      "tier": "LOG"
+    },
+    {
+     "day": "2026-12-31",
+     "detail": "cumulative gap -1.07% > \u00b11%; tracking error 4.47%/yr > 2% over 41 days",
+     "tier": "LOG"
     }
    ],
    "id": "tracking_gap",
-   "last_eval": "2026-12-30",
-   "last_seen": "2026-12-30",
-   "occurrences": 22,
+   "last_eval": "2026-12-31",
+   "last_seen": "2026-12-31",
+   "occurrences": 23,
    "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.execution.live --strategy smallmid_composite  --dry-run --state-dir /tmp/ab-state --report-dir /tmp/ab-reports   # after: cp -r <paper-reports>/state/paper /tmp/ab-state",
    "self_heal": [],
    "status": "open",
@@ -666,9 +696,19 @@
     "tracking_gap"
    ],
    "tier": "LOG"
+  },
+  {
+   "classification": "ok",
+   "day": "2026-12-31",
+   "health": "yellow",
+   "open": [
+    "data_crosscheck",
+    "tracking_gap"
+   ],
+   "tier": "LOG"
   }
  ],
- "last_check": "2026-12-30T16:47:43-05:00",
- "last_session_checked": "2026-12-30",
+ "last_check": "2026-12-31T17:17:26-05:00",
+ "last_session_checked": "2026-12-31",
  "version": 1
 }

@@ -2,15 +2,39 @@
  "check": "data_crosscheck",
  "clean_checks": 0,
  "clear_after": 1,
- "consecutive": 3,
- "detail": "1/100 held symbol(s) disagree with Yahoo: VRNS missing_alpaca (no Alpaca bar on the day; no Yahoo bar on the day)",
+ "consecutive": 4,
+ "detail": "3/100 held symbol(s) disagree with Yahoo: OBDC diverged (ret +3.00%), TTE diverged (ret +0.84%), VRNS missing_alpaca (no Alpaca bar on the day; no Yahoo bar on the day)",
  "evidence": {
   "rows": [
+   {
+    "close_alpaca": 10.28,
+    "close_diff": 2.5975565698388436e-08,
+    "close_yahoo": 10.279999732971191,
+    "day": "2026-12-31",
+    "note": "ret +3.00%",
+    "ret_alpaca": 0.012807881773398977,
+    "ret_diff": 0.03001632388805775,
+    "ret_yahoo": -0.017208442114658773,
+    "status": "diverged",
+    "symbol": "OBDC"
+   },
+   {
+    "close_alpaca": 84.97,
+    "close_diff": -1.4366283496158871e-08,
+    "close_yahoo": 84.97000122070312,
+    "day": "2026-12-31",
+    "note": "ret +0.84%",
+    "ret_alpaca": 0.002714184564550415,
+    "ret_diff": 0.008447836202964298,
+    "ret_yahoo": -0.005733651638413884,
+    "status": "diverged",
+    "symbol": "TTE"
+   },
    {
     "close_alpaca": null,
     "close_diff": null,
     "close_yahoo": null,
-    "day": "2026-12-30",
+    "day": "2026-12-31",
     "note": "no Alpaca bar on the day; no Yahoo bar on the day",
     "ret_alpaca": null,
     "ret_diff": null,
@@ -20,12 +44,13 @@
    }
   ],
   "summary": {
-   "max_abs_close_diff": 5.5352315175838385e-08,
-   "median_abs_close_diff_bp": 0.00020839239334158322,
+   "max_abs_close_diff": 5.123525270711582e-08,
+   "median_abs_close_diff_bp": 0.00024399423370624618,
    "rows": 100,
    "status": {
+    "diverged": 2,
     "missing_alpaca": 1,
-    "ok": 99
+    "ok": 97
    },
    "symbols": 100
   }
@@ -46,12 +71,17 @@
    "day": "2026-12-30",
    "detail": "1/100 held symbol(s) disagree with Yahoo: VRNS missing_alpaca (no Alpaca bar on the day; no Yahoo bar on the day)",
    "tier": "LOG"
+  },
+  {
+   "day": "2026-12-31",
+   "detail": "3/100 held symbol(s) disagree with Yahoo: OBDC diverged (ret +3.00%), TTE diverged (ret +0.84%), VRNS missing_alpaca (no Alpaca bar on the day; no Yahoo bar on the day)",
+   "tier": "LOG"
   }
  ],
  "id": "data_crosscheck",
- "last_eval": "2026-12-30",
- "last_seen": "2026-12-30",
- "occurrences": 3,
+ "last_eval": "2026-12-31",
+ "last_seen": "2026-12-31",
+ "occurrences": 4,
  "reproduce": "cat <paper-reports>/reports/monitor/<slot>/crosscheck.csv | tail -20",
  "self_heal": [
   "recorded only; trading is unaffected (review in the weekly digest)"
