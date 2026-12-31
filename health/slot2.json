@@ -1,5 +1,5 @@
 {
- "day": "2026-12-30",
+ "day": "2026-12-31",
  "execution": {
   "all": {
    "a4_ok": false,
@@ -132,14 +132,14 @@
   "halt_safe": false,
   "resync": false
  },
- "generated_at": "2026-12-30T16:47:15-05:00",
+ "generated_at": "2026-12-31T16:47:09-05:00",
  "health": "yellow",
  "last_successful_run": {
-  "report": "reports/slot2/2026-12-30.json",
+  "report": "reports/slot2/2026-12-31.json",
   "run_ids": [
-   "52756151627"
+   "52969963076"
   ],
-  "session": "2026-12-30"
+  "session": "2026-12-31"
  },
  "metrics": {
   "fills": {
@@ -192,12 +192,12 @@
    "weighted_ref_bps": 5.1236496482426634
   },
   "holdings": {
-   "cash_drag": 0.0009972069763049523,
-   "cash_weight": 0.010997206976305064,
+   "cash_drag": 0.0009637320956403465,
+   "cash_weight": 0.010963732095640458,
    "drift_limit": 0.1,
    "max_drift": {
-    "drift": -0.008376255694632517,
-    "symbol": "GLD"
+    "drift": -0.005050918458043896,
+    "symbol": "SPY"
    },
    "source": "broker",
    "target": {
@@ -208,20 +208,20 @@
     "SPY": 0.33810871915524776
    },
    "weights": {
-    "AVUV": 0.11230555012608033,
-    "BIL": 0.1379305076150812,
-    "DBC": 0.07051924714421123,
-    "GLD": 0.3308012789478541,
-    "SPY": 0.3374462075289236
+    "AVUV": 0.1111001992729563,
+    "BIL": 0.1375783793054356,
+    "DBC": 0.07204239936784858,
+    "GLD": 0.3352574907005185,
+    "SPY": 0.33305780069720387
    }
   },
   "score_input_psi": "not applicable (no logged score inputs for this strategy)",
   "tracking": {
-   "as_of_report": "2026-12-30",
-   "cumulative_gap": -0.009361108288675868,
-   "days": 21,
-   "gap_change_window": -0.00019276058821204867,
-   "te_annualized": 0.02624940505789487
+   "as_of_report": "2026-12-31",
+   "cumulative_gap": -0.009304081993437241,
+   "days": 22,
+   "gap_change_window": -0.0001723432663348623,
+   "te_annualized": 0.02565986395259223
   },
   "turnover": {
    "fill_date": "2026-12-24",
@@ -230,7 +230,7 @@
    "realized": 0.06621841102282615
   }
  },
- "monitor_run_id": "52846467977",
+ "monitor_run_id": "53043392447",
  "not_traded_recent": [
   {
    "detail": "the bot's own safety pause made the run a no-op (DEGRADE: selftest_tests, since 2026-12-16). Due: nothing was due (not a rebalance day, nothing pending)",
@@ -256,11 +256,11 @@
  ],
  "open_alerts_detail": [
   {
-   "consecutive": 2,
-   "detail": "tracking error 2.62%/yr > 2% over 21 days",
+   "consecutive": 3,
+   "detail": "tracking error 2.57%/yr > 2% over 22 days",
    "first_seen": "2026-12-29",
    "id": "tracking_gap",
-   "last_seen": "2026-12-30",
+   "last_seen": "2026-12-31",
    "self_heal": [],
    "tier": "LOG",
    "title": "Paper results drift from the simulator"
@@ -297,17 +297,17 @@
  "tier": "LOG",
  "today": {
   "bar_guard": {
-   "elapsed_s": 0.85,
+   "elapsed_s": 0.26,
    "errors": {},
    "rows": 16
   },
   "calendar": "broker",
   "crosscheck": {
-   "elapsed_s": 0.41,
+   "elapsed_s": 0.22,
    "errors": {},
    "summary": {
-    "max_abs_close_diff": 3.409467685955292e-08,
-    "median_abs_close_diff_bp": 0.0002007707933238123,
+    "max_abs_close_diff": 4.0062457462575196e-08,
+    "median_abs_close_diff_bp": 0.00018944931068354265,
     "rows": 5,
     "status": {
      "ok": 5
@@ -318,12 +318,12 @@
   "heartbeat": {
    "classification": "ok",
    "expected": true,
-   "session": "2026-12-30",
+   "session": "2026-12-31",
    "trade_verdict": {
     "classification": "ok",
     "could_trade": true,
     "runs": 1,
-    "session": "2026-12-30",
+    "session": "2026-12-31",
     "why": null
    }
   },
@@ -332,22 +332,22 @@
  "today_broker": {
   "cash": 10464.11,
   "day_returns": {
-   "AVUV": -0.01581970835174551,
-   "BIL": 0.00021893814997264727,
-   "DBC": -0.01043165467625895,
-   "GLD": -0.006199111769059962,
-   "SPY": -0.009045594686731717
+   "AVUV": -0.00637571839080453,
+   "BIL": 0.0004377804531026097,
+   "DBC": 0.024718284260268897,
+   "GLD": 0.014430686155851413,
+   "SPY": -0.008497690547004666
   },
-  "equity": 951524.33,
-  "last_equity": 958527.91726741,
+  "equity": 954429.56,
+  "last_equity": 951240.44226887,
   "orders": []
  },
  "tracking": {
-  "as_of_report": "2026-12-30",
-  "cumulative_gap": -0.009361108288675868,
-  "days": 21,
-  "gap_change_window": -0.00019276058821204867,
-  "te_annualized": 0.02624940505789487
+  "as_of_report": "2026-12-31",
+  "cumulative_gap": -0.009304081993437241,
+  "days": 22,
+  "gap_change_window": -0.0001723432663348623,
+  "te_annualized": 0.02565986395259223
  },
  "transitions": []
 }
