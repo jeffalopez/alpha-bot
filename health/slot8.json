@@ -1,5 +1,5 @@
 {
- "day": "2026-12-30",
+ "day": "2026-12-31",
  "execution": {
   "all": {
    "a4_ok": true,
@@ -124,14 +124,14 @@
   "halt_safe": false,
   "resync": false
  },
- "generated_at": "2026-12-30T16:47:50-05:00",
+ "generated_at": "2026-12-31T17:17:31-05:00",
  "health": "green",
  "last_successful_run": {
-  "report": "reports/slot8/2026-12-30.json",
+  "report": "reports/slot8/2026-12-31.json",
   "run_ids": [
-   "52756151627"
+   "52969963076"
   ],
-  "session": "2026-12-30"
+  "session": "2026-12-31"
  },
  "metrics": {
   "fills": {
@@ -176,11 +176,11 @@
    "weighted_ref_bps": 0.739612953810741
   },
   "holdings": {
-   "cash_drag": 0.001795059969488073,
-   "cash_weight": 0.011795059969488184,
+   "cash_drag": 0.0018169111108597424,
+   "cash_weight": 0.011816911110859854,
    "drift_limit": 0.1,
    "max_drift": {
-    "drift": -0.00447305286044658,
+    "drift": -0.007236928843737056,
     "symbol": "SPY"
    },
    "source": "broker",
@@ -190,18 +190,18 @@
     "SPY": 0.3376750675064294
    },
    "weights": {
-    "BIL": 0.6067083656335196,
-    "DBC": 0.048294560238534665,
-    "SPY": 0.3332020146459828
+    "BIL": 0.6081649550529515,
+    "DBC": 0.04957999934384326,
+    "SPY": 0.33043813866269234
    }
   },
   "score_input_psi": "not applicable (no logged score inputs for this strategy)",
   "tracking": {
-   "as_of_report": "2026-12-30",
-   "cumulative_gap": -0.0006074000762584797,
-   "days": 40,
-   "gap_change_window": -0.00012859535969900193,
-   "te_annualized": 0.004592966071817934
+   "as_of_report": "2026-12-31",
+   "cumulative_gap": -0.0006056092113686518,
+   "days": 41,
+   "gap_change_window": -0.00012820277809910685,
+   "te_annualized": 0.004535347298743609
   },
   "turnover": {
    "fill_date": "2026-12-24",
@@ -210,7 +210,7 @@
    "realized": 0.048700631726392885
   }
  },
- "monitor_run_id": "52846467977",
+ "monitor_run_id": "53043392447",
  "not_traded_recent": [
   {
    "detail": "the bot's own safety pause made the run a no-op (DEGRADE: selftest_tests, since 2026-12-16). Due: nothing was due (not a rebalance day, nothing pending)",
@@ -264,17 +264,17 @@
  "tier": "OK",
  "today": {
   "bar_guard": {
-   "elapsed_s": 0.84,
+   "elapsed_s": 0.23,
    "errors": {},
    "rows": 12
   },
   "calendar": "broker",
   "crosscheck": {
-   "elapsed_s": 0.36,
+   "elapsed_s": 0.19,
    "errors": {},
    "summary": {
-    "max_abs_close_diff": 3.0059997158105034e-08,
-    "median_abs_close_diff_bp": 0.0002007707933238123,
+    "max_abs_close_diff": 4.0062457462575196e-08,
+    "median_abs_close_diff_bp": 0.00037123442764297465,
     "rows": 3,
     "status": {
      "ok": 3
@@ -285,12 +285,12 @@
   "heartbeat": {
    "classification": "ok",
    "expected": true,
-   "session": "2026-12-30",
+   "session": "2026-12-31",
    "trade_verdict": {
     "classification": "ok",
     "could_trade": true,
     "runs": 1,
-    "session": "2026-12-30",
+    "session": "2026-12-31",
     "why": null
    }
   },
@@ -299,20 +299,20 @@
  "today_broker": {
   "cash": 11371.06,
   "day_returns": {
-   "BIL": 0.00021893814997264727,
-   "DBC": -0.01043165467625895,
-   "SPY": -0.009045594686731717
+   "BIL": 0.0004377804531026097,
+   "DBC": 0.024718284260268897,
+   "SPY": -0.008497690547004666
   },
-  "equity": 964052.75,
-  "last_equity": 967347.71231145,
+  "equity": 962270.08,
+  "last_equity": 964052.75047074,
   "orders": []
  },
  "tracking": {
-  "as_of_report": "2026-12-30",
-  "cumulative_gap": -0.0006074000762584797,
-  "days": 40,
-  "gap_change_window": -0.00012859535969900193,
-  "te_annualized": 0.004592966071817934
+  "as_of_report": "2026-12-31",
+  "cumulative_gap": -0.0006056092113686518,
+  "days": 41,
+  "gap_change_window": -0.00012820277809910685,
+  "te_annualized": 0.004535347298743609
  },
  "transitions": []
 }
