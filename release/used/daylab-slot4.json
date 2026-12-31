@@ -1,7 +1,7 @@
 {
- "age_days": 0.21,
+ "age_days": 0.28,
  "alerts": [],
- "at": "2026-12-31T13:06:28+00:00",
+ "at": "2026-12-31T14:43:24+00:00",
  "job": "daylab/lab",
  "main_sha": "daf03b0d3ef9ef10ec549a34568045fd68384581",
  "record": {
