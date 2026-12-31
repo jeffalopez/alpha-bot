@@ -2,17 +2,17 @@
 
 - Started at the close of **2026-10-30** with $100,000 of virtual cash; fills at the next open with 5 bps slippage; no broker account.
 - Params: `{"cash_symbol": "SHY"}` · symbols SPY, SHY
-- Data through 2026-12-29; last decision close 2026-12-29
+- Data through 2026-12-30; last decision close 2026-12-30
 
 | | Strategy | SPY |
 |---|---:|---:|
-| Return since start | -3.17% | -2.26% |
+| Return since start | -3.82% | -3.14% |
 | Worst drop from a high | -8.04% | -10.20% |
-| After tax, if sold at the last close | -1.88% | -1.34% |
-| After tax, this book alone (losses netted, $3,000 a year) | -1.95% | |
-| Volatility (annualized) | +19.26% | |
+| After tax, if sold at the last close | -2.26% | -1.86% |
+| After tax, this book alone (losses netted, $3,000 a year) | -2.59% | |
+| Volatility (annualized) | +19.07% | |
 
-Trading days simulated: 40.
+Trading days simulated: 41.
 
 ## Current target (decided 2026-12-22, filled 2026-12-23)
 

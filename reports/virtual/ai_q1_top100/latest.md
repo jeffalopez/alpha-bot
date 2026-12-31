@@ -2,17 +2,17 @@
 
 - Started at the close of **2026-11-30** with $100,000 of virtual cash; fills at the next open with 5 bps slippage; no broker account.
 - Params: `{"leg": "bottom"}` · symbols AAPL, ABBV, ABT, ACN, ADI, AMAT, AMD, AMGN, AMZN, ANET, APH, AVGO, AXP, BA, BAC, BLK, BMY, BRK.B, C, CAT, CB, COF, COP, COST, CRM, CRWD, CSCO, CVX, DE, DELL, DHR, DIS, ETN, GE, GEV, GILD, GOOGL, GS, HD, IBM, INTC, ISRG, JNJ, JPM, KLAC, KO, LIN, LLY, LMT, LOW, LRCX, MA, MCD, MDT, META, MO, MPC, MRK, MRVL, MS, MSFT, MU, NEE, NFLX, NVDA, ORCL, PANW, PEP, PFE, PG, PGR, PLD, PLTR, PM, QCOM, RTX, SBUX, SCCO, SCHW, SHOP, SNDK, SPGI, STX, T, TJX, TMO, TMUS, TSLA, TXN, UBER, UNH, UNP, V, VRTX, VZ, WDC, WELL, WFC, WMT, XOM
-- Data through 2026-12-29; last decision close 2026-12-29
+- Data through 2026-12-30; last decision close 2026-12-30
 
 | | Strategy | SPY |
 |---|---:|---:|
-| Return since start | -0.27% | +0.78% |
+| Return since start | -1.06% | -0.13% |
 | Worst drop from a high | -5.55% | -6.85% |
-| After tax, if sold at the last close | -0.16% | +0.46% |
-| After tax, this book alone (losses netted, $3,000 a year) | -0.16% | |
-| Volatility (annualized) | +15.25% | |
+| After tax, if sold at the last close | -0.63% | -0.08% |
+| After tax, this book alone (losses netted, $3,000 a year) | -0.63% | |
+| Volatility (annualized) | +15.11% | |
 
-Trading days simulated: 20.
+Trading days simulated: 21.
 
 ## Current target (decided 2026-11-30, filled 2026-12-01)
 

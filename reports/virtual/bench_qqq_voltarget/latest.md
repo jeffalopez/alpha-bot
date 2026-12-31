@@ -2,17 +2,17 @@
 
 - Started at the close of **2026-11-30** with $100,000 of virtual cash; fills at the next open with 5 bps slippage; no broker account.
 - Params: `{"cash_symbol": "BIL"}` · symbols QQQ, BIL
-- Data through 2026-12-29; last decision close 2026-12-29
+- Data through 2026-12-30; last decision close 2026-12-30
 
 | | Strategy | SPY |
 |---|---:|---:|
-| Return since start | +0.93% | +0.78% |
+| Return since start | +0.54% | -0.13% |
 | Worst drop from a high | -2.65% | -6.85% |
-| After tax, if sold at the last close | +0.55% | +0.46% |
-| After tax, this book alone (losses netted, $3,000 a year) | +0.55% | |
-| Volatility (annualized) | +10.90% | |
+| After tax, if sold at the last close | +0.32% | -0.08% |
+| After tax, this book alone (losses netted, $3,000 a year) | +0.32% | |
+| Volatility (annualized) | +10.73% | |
 
-Trading days simulated: 20.
+Trading days simulated: 21.
 
 ## Current target (decided 2026-12-22, filled 2026-12-23)
 
