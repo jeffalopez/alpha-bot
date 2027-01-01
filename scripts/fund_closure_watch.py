@@ -57,6 +57,10 @@ def slot5_funds(config: Path = REPO / "config" / "paper_slots.yml") -> dict[str,
     return {f.symbol: f.note.split(" (")[0] for f in FUNDS.values() if f.symbol in symbols}
 
 
+RETRIES = 2                 # server errors (5xx) and timeouts are retried this many times
+RETRY_WAIT_S = 5.0
+
+
 def query_url(name: str, start: date, end: date) -> str:
     params = {"q": f'"{name}" {TERMS}', "forms": FORMS, "dateRange": "custom", "startdt": start.isoformat(),
               "enddt": end.isoformat()}
@@ -70,10 +74,21 @@ def http_getter() -> Getter:
         wait = MIN_INTERVAL_S - (time.monotonic() - last[0])
         if wait > 0:
             time.sleep(wait)
-        last[0] = time.monotonic()
         req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
-        with urllib.request.urlopen(req, timeout=TIMEOUT_S) as r:
-            return r.read(5_000_000)
+        for attempt in range(RETRIES + 1):
+            last[0] = time.monotonic()
+            try:
+                with urllib.request.urlopen(req, timeout=TIMEOUT_S) as r:
+                    return r.read(5_000_000)
+            except urllib.error.HTTPError as e:
+                # 2026-12-25: one 500 from EDGAR's search left the week's check incomplete: retry server errors
+                if e.code < 500 or attempt == RETRIES:
+                    raise
+            except (urllib.error.URLError, TimeoutError):
+                if attempt == RETRIES:
+                    raise
+            time.sleep(RETRY_WAIT_S * (attempt + 1))
+        raise RuntimeError("unreachable")
     return get
 
 

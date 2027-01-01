@@ -8,6 +8,8 @@ import urllib.error
 import urllib.parse
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 FIX = ROOT / "tests" / "fixtures" / "fund_watch"
 _spec = importlib.util.spec_from_file_location("fund_watch", ROOT / "scripts" / "fund_closure_watch.py")
@@ -147,3 +149,39 @@ def test_combined_health_lists_the_alert_without_changing_the_tier(tmp_path):
     _record(tmp_path, "2026-11-20", 1, {"hits": 7, "errors": None})            # malformed: health.json still builds
     h = build_health(tmp_path, cfg, W.date(2026, 11, 20))
     assert "error" in h["fund_watch"] and h["tier"] == base["tier"]
+
+
+def test_http_getter_retries_server_errors_not_client_errors(monkeypatch):
+    """2026-12-25: one HTTP 500 from EDGAR full-text search left the weekly check incomplete (UGL)."""
+    import urllib.error
+
+    calls = []
+
+    class Resp:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def read(self, n):
+            return b'{"hits": {"hits": []}}'
+
+    def fake_urlopen(req, timeout):
+        calls.append(1)
+        if len(calls) == 1:
+            raise urllib.error.HTTPError(req.full_url, 500, "Internal Server Error", {}, None)
+        return Resp()
+    monkeypatch.setattr(W.urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(W.time, "sleep", lambda s: None)
+    assert W.http_getter()("https://example.invalid/x") == b'{"hits": {"hits": []}}' and len(calls) == 2
+
+    calls.clear()
+
+    def not_found(req, timeout):
+        calls.append(1)
+        raise urllib.error.HTTPError(req.full_url, 404, "Not Found", {}, None)
+    monkeypatch.setattr(W.urllib.request, "urlopen", not_found)
+    with pytest.raises(urllib.error.HTTPError):
+        W.http_getter()("https://example.invalid/x")
+    assert len(calls) == 1

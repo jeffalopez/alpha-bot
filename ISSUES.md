@@ -22,6 +22,13 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 
 ## 📌 Decisions made
 
+- 2027-01-01: **Month-end review (12-31)**: every slot ran in the window (GitHub dispatch), no holds, no missed
+  sessions; nothing was due to trade (month-end decisions at the 12-31 close fill 2027-01-04). Prewarm for slots 3/6
+  ran on the Mac (12-30 22:05 PT: slot6 cold build 40 min; 00:20 PT rerun 85 s, cache warm for Jan 4). The six
+  forward ledgers are through 12-30; their day-0 decision is recorded by the Jan 4 morning run. Alerts: LOG
+  exposure_drift slot1 (calm stretch, held less SPY than DEV), known tracking_gap LOGs, and fund_watch_failed (one
+  EDGAR 500 on 12-25): `fund_closure_watch.py` now retries 5xx/timeouts twice.
+
 - 2026-12-29: **FWD-ENS forward test** (`fwd_ens_exam`, starts 2026-12-31; Jeff asked about combining strategies,
   testing deferred to me): 1/3 each exam book (B1, core, growth), reset monthly; must beat the best single book and
   SPY (risk-matched t ≥ 1.28 at session 504, no deeper drawdown, audit); look 1 can only kill. Prereg before code
@@ -156,18 +163,6 @@ path to go-live gate G1; after a pass, real money starts at $1,000 in the IRA. N
 - 2026-12-27: Closed the Actions-minutes check (moot since the repo went public 12-22; the guard reads visibility).
   Dec 31 readiness: every slot's morning plans cleanly on last-green (dry run for 12-28; a 12-31 dry run correctly
   aborts on stale bars until that session's data exists). GitHub ran every trading phase 12-23..12-26.
-
-- 2026-12-22: **Go-live is mechanical** (docs/GO_LIVE_PLAN.md, `ops/golive_plan.py`, `go_live_status.py --plan`; ([full][d12])
-
-- 2026-12-22: **After-tax measurement** (goal is after tax): `monitor/after_tax.py` (lots from each slot's… ([full][d12])
-
-- 2026-12-22: **New forward test FWD-MF** (`fwd_mf_sb3`, starts 2026-12-31 with FWD-LEAN / FWD-TURN): SB-3… ([full][d12])
-
-- 2026-12-22: **Repo made public (Jeff)** to end the Actions billing block: public repos' GitHub-hosted… ([full][d12])
-
-- 2026-12-22: **Same-morning top-up pass** (largest recurring avoidable cost found, 12-20 attribution). When the ([full][d12])
-
-- 2026-12-22: **G5 forward archives run on the Mac** (weekly review 12-20): monitor.yml's archive steps… ([full][d12])
 
 Newest first, one line each; the full text is behind each [full] link. 2026-11-01 decisions: rolled to [Nov 2026][h11] on 2026-11-14.
 
