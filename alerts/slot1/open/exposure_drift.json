@@ -2,7 +2,7 @@
  "check": "exposure_drift",
  "clean_checks": 0,
  "clear_after": 1,
- "consecutive": 1,
+ "consecutive": 2,
  "detail": "SPY exposure distribution differs from DEV backtest (KS D=0.66, p=5.5e-16; live mean 0.67 vs 0.87; 16% of the backtest's own 40-day windows are as far)",
  "evidence": {
   "exposure": {
@@ -21,13 +21,18 @@
    "day": "2026-12-31",
    "detail": "SPY exposure distribution differs from DEV backtest (KS D=0.66, p=5.5e-16; live mean 0.67 vs 0.87; 16% of the backtest's own 40-day windows are as far)",
    "tier": "LOG"
+  },
+  {
+   "day": "2027-01-01",
+   "detail": "SPY exposure distribution differs from DEV backtest (KS D=0.66, p=5.5e-16; live mean 0.67 vs 0.87; 16% of the backtest's own 40-day windows are as far)",
+   "tier": "LOG"
   }
  ],
  "id": "exposure_drift",
- "last_eval": "2026-12-31",
- "last_seen": "2026-12-31",
- "occurrences": 1,
- "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy spy_voltarget --today 2026-12-31 --no-broker --dry-run",
+ "last_eval": "2027-01-01",
+ "last_seen": "2027-01-01",
+ "occurrences": 2,
+ "reproduce": "PYTHONPATH=src .venv/bin/python -m alpha_bot.monitor --root <paper-reports> --strategy spy_voltarget --today 2027-01-01 --no-broker --dry-run",
  "self_heal": [],
  "status": "open",
  "suggested_cause": "Market regime outside the DEV sample or an exposure bug (KS test).",
