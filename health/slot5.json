@@ -1,5 +1,5 @@
 {
- "day": "2026-12-31",
+ "day": "2027-01-01",
  "execution": {
   "all": {
    "a4_ok": true,
@@ -124,7 +124,7 @@
   "halt_safe": false,
   "resync": false
  },
- "generated_at": "2026-12-31T17:02:20-05:00",
+ "generated_at": "2027-01-01T21:23:05-05:00",
  "health": "yellow",
  "last_successful_run": {
   "report": "reports/slot5/2026-12-31.json",
@@ -133,6 +133,7 @@
   ],
   "session": "2026-12-31"
  },
+ "last_weekly": "reports/weekly/slot5/2027-01-01.md",
  "metrics": {
   "fills": {
    "last": [
@@ -176,11 +177,11 @@
    "weighted_ref_bps": -0.13103877835442415
   },
   "holdings": {
-   "cash_drag": 0.0006968164725012754,
-   "cash_weight": 0.010696816472501276,
+   "cash_drag": 0.0006863934283763556,
+   "cash_weight": 0.010686393428376356,
    "drift_limit": 0.1,
    "max_drift": {
-    "drift": -0.009796463013973744,
+    "drift": -0.009438225361711572,
     "symbol": "SPY"
    },
    "source": "broker",
@@ -190,9 +191,9 @@
     "SPY": 0.6485325194629447
    },
    "weights": {
-    "BIL": 0.2473841003249632,
-    "DBC": 0.10318303007079842,
-    "SPY": 0.6387360564489709
+    "BIL": 0.247136829429303,
+    "DBC": 0.10308248788816533,
+    "SPY": 0.6390942941012331
    }
   },
   "score_input_psi": "not applicable (no logged score inputs for this strategy)",
@@ -210,7 +211,7 @@
    "realized": 0.09412797106179273
   }
  },
- "monitor_run_id": "53043392447",
+ "monitor_run_id": "53233586265",
  "not_traded_recent": [
   {
    "detail": "the bot's own safety pause made the run a no-op (DEGRADE: selftest_tests, since 2026-12-16). Due: nothing was due (not a rebalance day, nothing pending)",
@@ -236,11 +237,11 @@
  ],
  "open_alerts_detail": [
   {
-   "consecutive": 23,
+   "consecutive": 24,
    "detail": "tracking error 2.07%/yr > 2% over 41 days",
    "first_seen": "2026-12-02",
    "id": "tracking_gap",
-   "last_seen": "2026-12-31",
+   "last_seen": "2027-01-01",
    "self_heal": [],
    "tier": "LOG",
    "title": "Paper results drift from the simulator"
@@ -276,49 +277,15 @@
  },
  "tier": "LOG",
  "today": {
-  "bar_guard": {
-   "elapsed_s": 0.25,
-   "errors": {},
-   "rows": 12
-  },
   "calendar": "broker",
-  "crosscheck": {
-   "elapsed_s": 0.19,
-   "errors": {},
-   "summary": {
-    "max_abs_close_diff": 4.0062457462575196e-08,
-    "median_abs_close_diff_bp": 0.00037123442764297465,
-    "rows": 3,
-    "status": {
-     "ok": 3
-    },
-    "symbols": 3
-   }
-  },
-  "heartbeat": {
-   "classification": "ok",
-   "expected": true,
-   "session": "2026-12-31",
-   "trade_verdict": {
-    "classification": "ok",
-    "could_trade": true,
-    "runs": 1,
-    "session": "2026-12-31",
-    "why": null
-   }
-  },
-  "session": true
+  "session": false
  },
  "today_broker": {
   "cash": 9528.75,
-  "day_returns": {
-   "BIL": 0.0004377804531026097,
-   "DBC": 0.024718284260268897,
-   "SPY": -0.008497690547004666
-  },
-  "equity": 890802.42,
-  "last_equity": 894241.66605917,
-  "orders": []
+  "day_returns": null,
+  "equity": 891671.27,
+  "last_equity": 891671.27432153,
+  "orders": null
  },
  "tracking": {
   "as_of_report": "2026-12-31",
